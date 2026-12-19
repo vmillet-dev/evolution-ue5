@@ -1044,6 +1044,11 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.Events = Events;
 	Out.NextEventId = NextEventId;
 	Out.ClimateEventDrift = ClimateEventDrift;
+	Out.Zones = Zones;
+	Out.Blessings = Blessings;
+	Out.NextZoneId = NextZoneId;
+	Out.BlessingsGranted = BlessingsGranted;
+	Out.Colonies = Colonies;
 	for (int32 F = 0; F < Factors.Num(); ++F)
 	{
 		if (Factors[F] && Factors[F]->UsesOffsetLayer())
@@ -1198,6 +1203,16 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	{
 		if (!Snapshot.FoodLayout.IsEmpty())
 		{
+			if (S.KnownFoods >= 0)
+			{
+				const int32 Old = S.KnownFoods;
+				S.KnownFoods = (Old & (1 << Snapshot.FoodLayout.Num())) ? 1 << Foods.Num() : 0;
+				for (int32 I = 0; I < Snapshot.FoodLayout.Num(); ++I)
+				{
+					const int32 Food = FindFood(Snapshot.FoodLayout[I]);
+					if (Food != INDEX_NONE && (Old & (1 << I))) { S.KnownFoods |= 1 << Food; }
+				}
+			}
 			const auto Previous = MoveTemp(S.SelectionReport.FoodSources);
 			S.SelectionReport.FoodSources.Init(0.f, Foods.Num());
 			for (int32 I = 0; I < Snapshot.FoodLayout.Num() && I < Previous.Num(); ++I)
@@ -1294,6 +1309,15 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	}
 	// Event history (version 5), or the main events rebuilt from the lineage records.
 	ClimateEventDrift = Snapshot.Version >= 5 ? Snapshot.ClimateEventDrift : GlobalTemperatureDrift;
+	if (Snapshot.Version >= 11)
+	{
+		Zones = Snapshot.Zones;
+		Blessings = Snapshot.Blessings;
+		NextZoneId = Snapshot.NextZoneId;
+		BlessingsGranted = Snapshot.BlessingsGranted;
+		Colonies = Snapshot.Colonies;
+		RebuildZoneLayers();
+	}
 	EventCause = FEventCauseScope();
 	if (Snapshot.Version >= 5)
 	{

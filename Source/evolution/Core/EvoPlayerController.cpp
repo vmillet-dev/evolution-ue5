@@ -228,6 +228,7 @@ void AEvoPlayerController::SelectPower(int32 Index)
 		return;
 	}
 	SelectedPowerIndex = Index;
+	if (auto* Tool = UEvoPowerSubsystem::Get(this)) { Tool->FirstSite = INDEX_NONE; }
 	PendingConfirmCell = INDEX_NONE;
 	bApplyingPower = false;
 	OnSelectedPowerChanged.Broadcast(SelectedPowerIndex);
@@ -268,7 +269,7 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 	const bool bDoubleClick = (Now - LastClickTime) < DoubleClickTime && bSameArea;
 	LastClickTime = Now;
 	LastClickCell = HoveredCell;
-	if (bDoubleClick)
+	if (bDoubleClick && !GetSelectedPower())
 	{
 		const int32 Creature = Simulation->FindCreatureNearCell(HoveredCell, 1);
 		if (Creature != INDEX_NONE)
@@ -287,6 +288,30 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 		if (Creature != INDEX_NONE && Simulation->GetCreatureView(Creature, View))
 		{
 			SetInspectedSpecies(View.SpeciesId);
+		}
+		return;
+	}
+
+	if (Power->FindAction<UEvoAction_PairedRelease>())
+	{
+		if (Powers->FirstSite == INDEX_NONE)
+		{
+			if (!Simulation->IsCellLayerOpen(HoveredCell, 0))
+			{
+				ShowStatus(LOCTEXT("PairLand", "Choose a land cell."));
+				return;
+			}
+			Powers->FirstSite = HoveredCell;
+			Powers->ReleaseSpecies = InspectedSpecies;
+			ShowStatus(LOCTEXT("PairNext", "Site A marked. Choose site B to release both groups."));
+			return;
+		}
+		ApplySelectedPower();
+		if (Powers->FirstSite == INDEX_NONE)
+		{
+			SetInspectedSpecies(Powers->ReleaseSpecies);
+			ShowStatus(LOCTEXT("PairDone", "Both colonies are in place. Compare them in the species inspector."));
+			ClearPower();
 		}
 		return;
 	}

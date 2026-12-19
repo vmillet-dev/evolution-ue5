@@ -319,6 +319,8 @@ int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Ge
 	C.ReproCooldown = C.Phenotype.ReproCooldown;
 	if (bLandsDirty) { RefreshLands(); }
 	C.Ecology.BirthLand = C.Ecology.HomeLand = GetLandId(Cell);
+	C.Ecology.BornAt = ParentId != INDEX_NONE ? GetSimTime() : -1.f;
+	C.Ecology.BirthTemperature = Temperature.IsValidIndex(Cell) ? Temperature[Cell] : -1000.f;
 	C.HuntTimer = Rng.FRandRange(0.f, 1.f);
 
 	if (CreatureCount.IsValidIndex(Cell))
@@ -353,6 +355,12 @@ void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause, float C
 		return;
 	}
 	C.bAlive = false;
+	if (Colonies.IsValidIndex(C.Ecology.Colony))
+	{
+		auto& Group = Colonies[C.Ecology.Colony];
+		++Group.Deaths;
+		++Group.DeathsByCause.FindOrAdd(Cause);
+	}
 	C.DeathCause = static_cast<uint8>(FMath::Clamp(Cause, 0, 255));
 
 	if (CreatureCount.IsValidIndex(C.Cell) && CreatureCount[C.Cell] > 0)
@@ -468,7 +476,16 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		const FEvoCreatureTuning& T = GetTuning(C.Archetype);
 		const UEvoSpeciesArchetype* Archetype = GetArchetype(C.Archetype);
 
+		if (Colonies.IsValidIndex(C.Ecology.Colony))
+		{
+			auto& Group = Colonies[C.Ecology.Colony];
+			Group.Lived += Dt;
+			Group.TemperatureSeconds += Dt * Temperature[C.Cell];
+			Group.HumiditySeconds += Dt * Humidity[C.Cell];
+		}
+		const bool bJuvenile = C.Age < C.Phenotype.MaturityAge;
 		C.Age += Dt;
+		if (bJuvenile && C.Age >= C.Phenotype.MaturityAge) { C.Ecology.MaturityTemperature = Temperature[C.Cell]; }
 		C.ReproCooldown -= Dt;
 		C.HuntTimer -= Dt;
 		C.FeedTimer -= Dt;
@@ -597,6 +614,10 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 					const float LayerMass = LayerMasses[C.Layer][C.Cell];
 					const float MeanMass = LayerMass > 0.f ? LayerMass / Present : C.Phenotype.BodyMass;
 					Dominance = Present > 1 ? FMath::Clamp(C.Phenotype.BodyMass / MeanMass, 0.35f, 1.6f) : 1.f;
+					if (ZoneCompetition[C.Cell] != 1.f)
+					{
+						Dominance = FMath::Clamp(FMath::Lerp(1.f, Dominance, ZoneCompetition[C.Cell]), 0.35f, 1.6f);
+					}
 				}
 				const float Eaten = FMath::Min(CellFood - MinFood * 0.5f, C.Phenotype.EatRate * Dominance * Dt);
 				// Selection report: food eaten, and what body size won or lost compared with an even share.
@@ -635,11 +656,13 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 					Tally.FoodEnergy += Eaten * FoodValue;
 					Tally.FruitEnergy += Resource->Source == EEvoFoodSource::Fruit ? Eaten * FoodValue : 0.0;
 					Tally.FoodSources[Food] += Eaten * FoodValue;
+					Tally.LastMealCell[Food] = C.Cell;
 					Tally.LocalDiet[Biome[C.Cell]][Food] += static_cast<float>(Eaten * FoodValue);
 					Tally.CompetitionEnergy += (Eaten - EvenShare) * FoodValue;
 				}
 				C.State = EEvoCreatureState::Eating;
 				C.MealFood = static_cast<int8>(Food);
+				if (Colonies.IsValidIndex(C.Ecology.Colony)) { Colonies[C.Ecology.Colony].Meals.FindOrAdd(Resource->Id) += Eaten * FoodValue; }
 				HabitatMeasures.LayerMealSeconds[C.Layer] += Dt;
 				HabitatMeasures.LayerMealEnergy[C.Layer] += Eaten * FoodValue;
 				HabitatMeasures.BiomeEnergy[Biome[C.Cell]] += Eaten * FoodValue;
@@ -660,7 +683,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			}
 
 			FEvoCreature& Self = Creatures[Index];
-			if (Self.Age >= Self.Phenotype.MaturityAge && Self.ReproCooldown <= 0.f && Self.Energy >= Self.Phenotype.MaxEnergy * T.ReproEnergyThreshold && Self.FeedTimer <= 0.f)
+			if (Self.Age >= Self.Phenotype.MaturityAge && Self.ReproCooldown <= 0.f && Self.Energy >= Self.Phenotype.MaxEnergy * T.ReproEnergyThreshold * GetBlessingFactor(Self) && Self.FeedTimer <= 0.f)
 			{
 				TryReproduce(Index);
 			}
@@ -814,7 +837,8 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		* (Helper ? 1.f + Config->PackBonus * Helper->Phenotype.Sociability : 1.f)
 		* (Guard ? 1.f - Config->Vigilance * Guard->Phenotype.Caution : 1.f)
 		* (Prey.TargetCell != INDEX_NONE ? 0.85f : (Prey.State == EEvoCreatureState::Eating ? 1.25f : 1.f))
-		* (bPounce ? 0.85f : 1.f);
+		* (bPounce ? 0.85f : 1.f)
+		* ZoneHunting[Prey.Cell];
 
 	FEvoSelectionTally* HunterTally = Species.IsValidIndex(Hunter.SpeciesId) ? &Species[Hunter.SpeciesId].SelectionTally : nullptr;
 	FEvoSelectionTally* PreyTally = Species.IsValidIndex(Prey.SpeciesId) ? &Species[Prey.SpeciesId].SelectionTally : nullptr;
@@ -831,14 +855,17 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		{
 			Shared = FMath::Clamp(Helper->Phenotype.MaxEnergy - Helper->Energy, 0.f, 0.35f * Meat);
 			Helper->Energy += Shared;
+			if (Colonies.IsValidIndex(Helper->Ecology.Colony)) { Colonies[Helper->Ecology.Colony].Meals.FindOrAdd(TEXT("Hunting")) += Shared; }
 			Helper->FeedTimer = Archetype->FeedingTime;
 		}
 		Hunter.Energy = FMath::Min(Hunter.Phenotype.MaxEnergy, Hunter.Energy + Meat - Shared);
+		if (Colonies.IsValidIndex(Hunter.Ecology.Colony)) { Colonies[Hunter.Ecology.Colony].Meals.FindOrAdd(TEXT("Hunting")) += Hunter.Energy - EnergyBefore; }
 		// What a full hunter cannot eat stays on the spot for scavengers (commensalism).
 		const float Leftover = Meat > 0.f ? FMath::Clamp(1.f - (Hunter.Energy - EnergyBefore + Shared) / Meat, 0.f, 1.f) : 0.f;
 		if (HunterTally)
 		{
 			++HunterTally->Kills;
+			HunterTally->LastMealCell[EvoMaxFoods] = Prey.Cell;
 			HunterTally->MeatEnergy += Hunter.Energy - EnergyBefore + Shared;
 			HabitatMeasures.LayerMealEnergy[Hunter.Layer] += Hunter.Energy - EnergyBefore + Shared;
 			HabitatMeasures.BiomeEnergy[Biome[Prey.Cell]] += Hunter.Energy - EnergyBefore + Shared;
@@ -1031,11 +1058,11 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 			{
 				const int32 Prey = FMath::Max(0, GetLayerCount(Cell, Option) - GetLayerPredators(Cell, Option));
 				Score += bHunting ? Archetype->PreyAttraction * FMath::Min(Prey, 3) : 0.f;
-				Score -= T.CrowdPenalty * Predators;
+				Score -= T.CrowdPenalty * Predators * ZoneCompetition[Cell];
 			}
 			else
 			{
-				Score -= T.CrowdPenalty * Others;
+				Score -= T.CrowdPenalty * Others * ZoneCompetition[Cell];
 			}
 			Score -= Option != Layer ? LayerChangePenalty : 0.f;
 			if (Score > BestScore)
@@ -1228,6 +1255,7 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		Species[Parent.SpeciesId].Ecology.IslandOffspring += Children.Num();
 	}
 	const int32 ParentId = Parent.Id;
+	const int32 Colony = Parent.Ecology.Colony;
 	const int32 SpeciesId = Parent.SpeciesId;
 	const int32 Generation = (Mate ? FMath::Max(Mate->Generation, Parent.Generation) : Parent.Generation) + 1;
 	const int32 ParentCell = Parent.Cell;
@@ -1251,6 +1279,8 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		const FEvoPhenotype ChildPhenotype = ComputePhenotype(Children[K], ArchetypeIndex);
 		const int32 ChildIndex = AddCreature(SpeciesId, Children[K], Cell, Generation, FMath::Min(1.f, ChildEnergy / FMath::Max(ChildPhenotype.MaxEnergy, 1.f)), ParentId, MutationDistances[K], BirthLayer);
 		Creatures[ChildIndex].OtherParentId = OtherId;
+		Creatures[ChildIndex].Ecology.Colony = Colony;
+		if (Colonies.IsValidIndex(Colony)) { ++Colonies[Colony].Births; }
 		if (Species.IsValidIndex(SpeciesId))
 		{
 			++Species[SpeciesId].SelectionTally.Births;

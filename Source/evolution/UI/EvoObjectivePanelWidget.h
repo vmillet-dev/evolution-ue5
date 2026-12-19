@@ -20,6 +20,7 @@ protected:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> StepText;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> ChallengeText;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> DescriptionText;

@@ -3,6 +3,7 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Planet/EvoHexGrid.h"
+#include "Ecology/EvoFoodResource.h"
 
 const FEvoHabitat* UEvoSimulationSubsystem::Habitat(uint8 Layer) const
 {
@@ -55,7 +56,7 @@ float UEvoSimulationSubsystem::GetSunAngle() const
 
 bool UEvoSimulationSubsystem::IsNight(int32 Cell) const
 {
-	return (SunDirection | Grid->GetCellCenter(Cell)) < 0.f;
+	return (SunDirection | Grid->GetCellCenter(Cell)) < 0.f || (ZoneDark.IsValidIndex(Cell) && ZoneDark[Cell]);
 }
 
 void UEvoSimulationSubsystem::ObserveAbility(const FEvoCreature& C, EEvoAdaptation Ability)
@@ -266,9 +267,75 @@ void UEvoSimulationSubsystem::UpdateEcology(float Dt)
 	}
 }
 
+float UEvoSimulationSubsystem::LayerPotential(int32 Cell, uint8 Layer) const
+{
+	if (Layer >= EvoLayerCount || !IsLayerOpen(Cell, Layer)) { return 0.f; }
+	const FEvoHabitat* H = Habitat(Layer);
+	const int32 Hunters = GetLayerPredators(Cell, Layer);
+	const int32 Prey = FMath::Max(0, GetLayerCount(Cell, Layer) - Hunters);
+	// A niche for a body meeting the access requirements, not a forecast of its evolution.
+	float Energy = 0.f;
+	for (const int32 F : GetLayerFoods(Layer)) { Energy += GetFoodAmount(F, Cell) * Foods[F]->EnergyValue; }
+	const float Foraging = Energy / (1.f + 3.f * ZoneCompetition[Cell] * Prey + Hunters * ZoneHunting[Cell]);
+	const float Hunting = 20.f * Prey * ZoneHunting[Cell] / (1.f + Hunters * ZoneCompetition[Cell]);
+	const float Cost = H ? FMath::Max(H->BurnScale, 0.1f) : 1.f;
+	return FMath::Clamp(FMath::Max(Foraging, Hunting) / (80.f * Cost), 0.f, 1.f);
+}
+
+float UEvoSimulationSubsystem::HuntingOpportunity(int32 Cell) const
+{
+	if (!IsLayerOpen(Cell, 0)) { return 0.f; }
+	auto Available = [this](int32 At)
+	{
+		return FMath::Max(0, GetLayerCount(At, 0) - GetLayerPredators(At, 0)) * ZoneHunting[At];
+	};
+	float Prey = Available(Cell);
+	for (int32 Neighbor : Grid->GetNeighbors(Cell)) { Prey += Available(Neighbor); }
+	return FMath::Clamp(Prey / (8.f + GetLayerPredators(Cell, 0)), 0.f, 1.f);
+}
+
 TArray<float> UEvoSimulationSubsystem::GetEcologyMap(EEvoHeatmapSource Source) const
 {
 	TArray<float> Values;
+	const int32 N = Grid->Num();
+	if (Source == EEvoHeatmapSource::Potential)
+	{
+		// Per layer: food energy per occupant, discounted by the cost of living there. The best layer of each cell.
+		Values.Init(0.f, N);
+		for (int32 Cell = 0; Cell < N; ++Cell)
+		{
+			float Best = 0.f;
+			for (uint8 L = 0; L < EvoLayerCount; ++L)
+			{
+				Best = FMath::Max(Best, LayerPotential(Cell, L));
+			}
+			Values[Cell] = Best;
+		}
+	}
+	else if (Source == EEvoHeatmapSource::Refuges)
+	{
+		// Escapes from ground hunters: trees, burrows, water, sanctuaries.
+		Values.Init(0.f, N);
+		for (int32 Cell = 0; Cell < N; ++Cell)
+		{
+			float Refuge = 0.f;
+			Refuge = FMath::Max(Refuge, HasCanopy(Cell) ? 0.6f : 0.f);
+			Refuge = FMath::Max(Refuge, IsLayerOpen(Cell, static_cast<uint8>(EEvoHabitatLayer::Burrow)) ? 0.5f : 0.f);
+			Refuge = FMath::Max(Refuge, Altitude[Cell] < 0.f ? 0.4f : 0.f);
+			Refuge = FMath::Max(Refuge, ZoneHunting.IsValidIndex(Cell) ? 1.f - FMath::Min(ZoneHunting[Cell], 1.f) : 0.f);
+			Values[Cell] = Refuge;
+		}
+	}
+	else if (Source == EEvoHeatmapSource::Famine)
+	{
+		// Prey within a pounce (the cell and its neighbours): where released hunters would go hungry.
+		Values.Init(0.f, N);
+		for (int32 Cell = 0; Cell < N; ++Cell)
+		{
+			if (Altitude[Cell] < 0.f) { continue; }
+			Values[Cell] = 1.f - HuntingOpportunity(Cell);
+		}
+	}
 	if (Source == EEvoHeatmapSource::Health)
 	{
 		Values.Init(0.f, Grid->Num());
@@ -292,4 +359,163 @@ TArray<float> UEvoSimulationSubsystem::GetEcologyMap(EEvoHeatmapSource Source) c
 		}
 	}
 	return Values;
+}
+
+bool UEvoSimulationSubsystem::CanReleasePair(int32 SpeciesId, int32 A, int32 B, int32 Size) const
+{
+	return Species.IsValidIndex(SpeciesId) && Size > 0 && Size <= (Config->MaxCreatures - Creatures.Num()) / 2
+		&& A != B && IsLayerOpen(A, 0) && IsLayerOpen(B, 0)
+		&& Creatures.ContainsByPredicate([SpeciesId](const FEvoCreature& C) { return C.bAlive && C.SpeciesId == SpeciesId; });
+}
+
+void UEvoSimulationSubsystem::ReleasePair(int32 SpeciesId, int32 A, int32 B, int32 Size)
+{
+	if (!CanReleasePair(SpeciesId, A, B, Size)) { return; }
+	TArray<int32> Donors;
+	for (int32 I = 0; I < Creatures.Num(); ++I)
+	{
+		FEvoCreature& C = Creatures[I];
+		C.Ecology.Colony = INDEX_NONE;
+		if (C.bAlive && C.SpeciesId == SpeciesId) { Donors.Add(I); }
+	}
+	Colonies.Reset();
+	for (int32 Cell : { A, B })
+	{
+		FEvoColony& Group = Colonies.AddDefaulted_GetRef();
+		Group.SpeciesId = SpeciesId;
+		Group.Start = GetSimTime();
+		Group.Founders = Size;
+		Group.Cell = Cell;
+	}
+	// Take the same sample of existing genomes to each site, without a founder mutation.
+	for (int32 I = 0; I < Size; ++I)
+	{
+		const int32 Donor = Donors[Rng.RandRange(0, Donors.Num() - 1)];
+		const FEvoGenome Genome = Creatures[Donor].Genome;
+		const int32 Generation = Creatures[Donor].Generation;
+		for (int32 K = 0; K < 2; ++K)
+		{
+			const int32 Index = AddCreature(SpeciesId, Genome, Colonies[K].Cell, Generation, 0.8f);
+			FEvoCreature& C = Creatures[Index];
+			C.Age = C.Phenotype.MaturityAge;
+			C.Ecology.Colony = K;
+		}
+	}
+}
+
+bool UEvoSimulationSubsystem::ComparePopulations(int32 SpeciesId, FEvoPopulationComparison& Out) const
+{
+	if (!Species.IsValidIndex(SpeciesId) || !GenomeConfig)
+	{
+		return false;
+	}
+	const bool bPaired = Colonies.Num() == 2 && Colonies[0].SpeciesId == SpeciesId;
+	// Group the members by land mass (swimmers count on the land they last stood on); one land: inside / outside a zone.
+	TMap<int32, TArray<int32>> ByLand;
+	for (int32 I = 0; I < Creatures.Num(); ++I)
+	{
+		const FEvoCreature& C = Creatures[I];
+		if (!C.bAlive) { continue; }
+		if (bPaired)
+		{
+			if (Colonies.IsValidIndex(C.Ecology.Colony)) { ByLand.FindOrAdd(C.Ecology.Colony).Add(I); }
+			continue;
+		}
+		if (C.SpeciesId != SpeciesId) { continue; }
+		const int32 Land = GetLandId(C.Cell) != INDEX_NONE ? GetLandId(C.Cell) : C.Ecology.HomeLand;
+		ByLand.FindOrAdd(Land).Add(I);
+	}
+	TArray<TPair<FText, TArray<int32>>> Groups;
+	TArray<TPair<int32, TArray<int32>>> Lands;
+	for (TPair<int32, TArray<int32>>& Pair : ByLand) { if (Pair.Key != INDEX_NONE && Pair.Value.Num() >= 3) { Lands.Emplace(Pair.Key, Pair.Value); } }
+	Lands.Sort([](const TPair<int32, TArray<int32>>& A, const TPair<int32, TArray<int32>>& B) { return A.Value.Num() > B.Value.Num(); });
+	if (bPaired)
+	{
+		Groups.Emplace(NSLOCTEXT("EvoExperiments", "SiteA", "Colony A"), ByLand.FindOrAdd(0));
+		Groups.Emplace(NSLOCTEXT("EvoExperiments", "SiteB", "Colony B"), ByLand.FindOrAdd(1));
+	}
+	else if (Lands.Num() >= 2)
+	{
+		for (int32 K = 0; K < 2; ++K)
+		{
+			Groups.Emplace(FText::Format(NSLOCTEXT("EvoExperiments", "LandGroup", "Land {0}"), FText::AsNumber(Lands[K].Key + 1)), Lands[K].Value);
+		}
+	}
+	else
+	{
+		TArray<int32> Inside, Outside;
+		const FEvoExperimentZone* Zone = nullptr;
+		for (const FEvoExperimentZone& Z : Zones)
+		{
+			int32 Local = 0;
+			for (const FEvoCreature& C : Creatures)
+			{
+				Local += C.bAlive && C.SpeciesId == SpeciesId && ZoneOfCell[C.Cell] == Z.Id ? 1 : 0;
+			}
+			if (Local >= 3) { Zone = &Z; }
+		}
+		for (const TPair<int32, TArray<int32>>& Pair : ByLand)
+		{
+			for (const int32 I : Pair.Value)
+			{
+				const FEvoExperimentZone* Here = FindZoneAt(Creatures[I].Cell);
+				if (!Here) { Outside.Add(I); }
+				else if (Here == Zone) { Inside.Add(I); }
+			}
+		}
+		if (!Zone || Inside.Num() < 3 || Outside.Num() < 3) { return false; }
+		Groups.Emplace(FText::Format(NSLOCTEXT("EvoExperiments", "ZoneGroup", "Zone \"{0}\""), Zone->Label), Inside);
+		Groups.Emplace(NSLOCTEXT("EvoExperiments", "OutsideGroup", "Outside the zone"), Outside);
+	}
+	const int32 NumGenes = GenomeConfig->NumGenes();
+	FEvoPopulationGroup* Targets[2] = { &Out.A, &Out.B };
+	for (int32 K = 0; K < 2; ++K)
+	{
+		FEvoPopulationGroup& G = *Targets[K];
+		G = FEvoPopulationGroup();
+		G.Place = Groups[K].Key;
+		if (bPaired)
+		{
+			G.History = Colonies[K];
+			G.HomeCell = Colonies[K].Cell;
+		}
+		int32 Adults = 0, Young = 0;
+		int32 BiomeCounts[EvoBiomeCount] = {};
+		double GeneSums[EvoMaxGenes] = {};
+		for (const int32 I : Groups[K].Value)
+		{
+			const FEvoCreature& C = Creatures[I];
+			++G.Count;
+			G.SurvivingFounders += C.ParentId == INDEX_NONE ? 1 : 0;
+			(C.Age >= C.Phenotype.MaturityAge ? Adults : Young) += 1;
+			G.EnergyRatio += C.Energy / FMath::Max(C.Phenotype.MaxEnergy, 1.f);
+			G.SickShare += C.Ecology.Fever > 0.f ? 1.f : 0.f;
+			G.MeanAge += C.Age;
+			G.Temperature += Temperature[C.Cell];
+			G.Humidity += Humidity[C.Cell];
+			G.MeanGeneration += C.Generation;
+			++BiomeCounts[Biome[C.Cell]];
+			for (int32 Gene = 0; Gene < NumGenes; ++Gene) { GeneSums[Gene] += C.Genome.Genes[Gene]; }
+			if (!bPaired) { G.HomeCell = C.Cell; }
+		}
+		const float Count = FMath::Max(G.Count, 1);
+		G.YoungPerAdult = static_cast<float>(Young) / FMath::Max(Adults, 1);
+		G.EnergyRatio /= Count; G.SickShare /= Count; G.MeanAge /= Count; G.Temperature /= Count; G.Humidity /= Count; G.MeanGeneration /= Count;
+		int32 BestBiome = 0;
+		for (int32 B = 0; B < EvoBiomeCount; ++B) { BestBiome = BiomeCounts[B] > BiomeCounts[BestBiome] ? B : BestBiome; }
+		G.Biome = static_cast<EEvoBiome>(BestBiome);
+		for (int32 Gene = 0; Gene < NumGenes; ++Gene) { G.Genes.Values[Gene] = static_cast<float>(GeneSums[Gene] / Count); }
+	}
+	Out.TopGenes.Reset();
+	if (!Out.A.Count || !Out.B.Count)
+	{
+		Out.Divergence = 0.f;
+		return true;
+	}
+	Out.Divergence = GenomeConfig->GeneticDistance(Out.A.Genes.Values, Out.B.Genes.Values);
+	TArray<int32> Order;
+	for (int32 Gene = 0; Gene < NumGenes; ++Gene) { Order.Add(Gene); }
+	Order.Sort([&Out](int32 X, int32 Y) { return FMath::Abs(Out.A.Genes.Values[X] - Out.B.Genes.Values[X]) > FMath::Abs(Out.A.Genes.Values[Y] - Out.B.Genes.Values[Y]); });
+	for (int32 K = 0; K < FMath::Min(4, Order.Num()); ++K) { Out.TopGenes.Add(GenomeConfig->Genes[Order[K]].Id); }
+	return true;
 }

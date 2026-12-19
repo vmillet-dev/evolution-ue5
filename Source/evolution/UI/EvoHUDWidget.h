@@ -28,6 +28,21 @@ class EVOLUTION_API UEvoHUDWidget : public UEvoUserWidget
 public:
 	void ShowLineage(int32 SpeciesId, bool bDiscovery = false);
 	bool CloseLineage();
+	void ShowComparison(int32 SpeciesId);
+	UFUNCTION() void CloseComparison();
+	UFUNCTION() void FocusA();
+	UFUNCTION() void FocusB();
+	void RefreshComparison();
+	int32 ComparedSpecies = INDEX_NONE;
+	int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<class UBorder> ComparisonPanel;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<class UButton> ComparisonClose;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> GoA;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> GoB;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> ComparisonTitle;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> ComparisonA;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> ComparisonB;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> ComparisonNotes;
 
 protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoLineageWidget> Lineage;

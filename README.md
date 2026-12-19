@@ -129,9 +129,38 @@ Chaque pouvoir coûte de l'**énergie divine**, qui se recharge avec le temps et
 | — | Épidémie | frappe les troupeaux denses et les espèces peu diversifiées |
 | — | Volcan | lave, destruction, puis les sols les plus fertiles de la planète |
 | — | Météorite | cratère, incendie, extinction partielle |
+| Labo | Éclipse | impose la nuit pendant 3 minutes |
+| Labo | Sanctuaire | empêche les captures pendant 3 minutes |
+| Labo | Glaciation | abaisse la température cible de 18 °C au centre pendant 5 minutes |
+| Labo | Forêt dense | fait pousser des arbres dont le maintien dépend du climat |
+| Labo | Zone expérimentale | règle le climat, la repousse, la chasse, la concurrence, le rayon et la durée |
+| Labo | Bénédiction | favorise pendant 4 minutes la reproduction selon un caractère déjà présent |
+| Labo | Colonies jumelles | installe deux groupes de la même espèce sur deux sites au choix |
 
 Les pouvoirs les plus destructeurs demandent un second clic de confirmation. Ctrl+Z annule une
 modification du relief pendant quelques secondes.
+
+## L'expérience des deux îles
+
+1. Mettez le jeu en pause et choisissez une espèce vivante dans la fiche de droite.
+2. Ouvrez **Labo → Colonies jumelles**. Cliquez sur une rive, puis sur une autre.
+   Chaque colonie reçoit dix individus avec les mêmes génomes de départ. Le second clic
+   coûte 24 unités d'énergie. Échap annule le premier point.
+3. Sélectionnez **Zone expérimentale**. Cliquez sur les réglages pour faire défiler les valeurs.
+   Laissez l'humidité à +30 % et cliquez sur la première rive. Laissez la seconde intacte.
+   Les animaux restent libres de partir. Les durées suivent le temps de la simulation.
+4. Reprenez à ×1 ou ×10. Observez la végétation, puis ouvrez **Comparer les populations**.
+   **Voir A** et **Voir B** ramènent la caméra aux sites de départ. Comparez les repas, les décès,
+   les naissances et les gènes. Une différence entre les groupes peut aussi venir du hasard.
+   Un nouveau lâcher remplace le suivi précédent et laisse les animaux sur la planète.
+
+La carte **Potentiels** montre la meilleure couche de chaque case. Survolez-la pour lire les
+scores des différentes couches et les conditions d'accès. Avant un lâcher de chasseurs, consultez
+**Refuges** et **Famine**. Ces cartes donnent des indices à partir du milieu et des proies disponibles.
+
+Dans le journal, **Découvertes et repas** retrouve les innovations et les aliments qui ont
+atteint pour la première fois 10 % des apports énergétiques d'une espèce sur un bilan.
+Le bouton **Voir** ramène à la case du repas, même après un passage à ×100.
 
 ## Un monde vivant
 
@@ -155,9 +184,12 @@ il verdit sous vos yeux.
 ## Objectifs du prototype
 
 1. **Premier souffle** : amenez la vie à 300 individus.
-2. **Le grand froid** : la planète se refroidit, aidez une espèce à supporter -10 °C.
+2. **Le grand froid** demande dix individus d'une même espèce vivant à −10 °C ou moins.
+   Parmi eux, trois doivent être nés dans le froid après le début du défi et y avoir atteint
+   l'âge adulte. Vérifiez la température réelle sur la carte.
 
-Des conseils apparaissent au fil de la partie pour guider les premiers pas.
+Le directeur d'évolution propose aussi des défis facultatifs selon les habitats, les espèces
+et les événements de la partie. Il signale les occasions et les dangers sans modifier les gènes.
 
 ## Commandes
 

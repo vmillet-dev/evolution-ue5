@@ -3,6 +3,7 @@
 // simulation: no random draw and no change of state, so a seed plays the same game with or without it.
 
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "Ecology/EvoFoodResource.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Genetics/EvoInnovationDefinition.h"
@@ -588,6 +589,40 @@ void UEvoSimulationSubsystem::DetectReportEvents(FEvoSpecies& S, const FEvoSelec
 			Event.Consequence.Count = Main.Deaths;
 			Event.Consequence.Duration = Report.WindowSeconds;
 			AddEvent(Event);
+		}
+	}
+
+	// First meals: a food (or hunting) gives a real share of the energy for the first time. Easy to find again from the
+	// journal at high speed, without a forced pause (notable, not major).
+	{
+		float Eaten = Report.MeatEnergy;
+		for (const float Energy : Report.FoodSources) { Eaten += Energy; }
+		int32 Diet = 0;
+		const int32 HuntingBit = 1 << FMath::Min(Report.FoodSources.Num(), 30);
+		for (int32 F = 0; F < Report.FoodSources.Num() && F < 30; ++F)
+		{
+			Diet |= Eaten > 0.f && Report.FoodSources[F] >= 0.1f * Eaten ? (1 << F) : 0;
+		}
+		Diet |= Eaten > 0.f && Report.MeatEnergy >= 0.1f * Eaten ? HuntingBit : 0;
+		if (S.KnownFoods < 0)
+		{
+			S.KnownFoods = Diet;
+		}
+		else if (const int32 New = Diet & ~S.KnownFoods)
+		{
+			for (int32 Bit = 0; Bit <= 30; ++Bit)
+			{
+				if (!(New & (1 << Bit))) { continue; }
+				const bool bHunting = (1 << Bit) == HuntingBit;
+				const UEvoFoodResource* Food = bHunting ? nullptr : Foods.IsValidIndex(Bit) ? Foods[Bit].Get() : nullptr;
+				FEvoEvent Event = MakeEvent(EEvoEventType::NewFood, EEvoEventImportance::Notable);
+				Event.Species.Add({ S.Id, EEvoEventRole::Subject, Population });
+				Event.Context = MakeEventContext(S.Id, S.SelectionTally.LastMealCell[bHunting ? EvoMaxFoods : Bit]);
+				Event.Consequence.Trait = bHunting ? FName(TEXT("Hunting")) : (Food ? Food->Id : NAME_None);
+				Event.Consequence.After = bHunting ? Report.MeatEnergy / Eaten : Report.FoodSources[Bit] / Eaten;
+				AddEvent(Event);
+			}
+			S.KnownFoods |= New;
 		}
 	}
 

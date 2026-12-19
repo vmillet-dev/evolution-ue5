@@ -49,6 +49,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Powers")
 	void AddEnergy(float Amount);
 
+	/** Pending first click, cancelled when leaving the paired release tool. */
+	int32 FirstSite = INDEX_NONE;
+	int32 ReleaseSpecies = INDEX_NONE;
+
 	/** Pays and applies a power at a cell. Returns false (with a reason) if it could not be used. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Powers")
 	bool ExecutePower(UEvoPowerDefinition* Power, int32 Cell, FText& OutFailReason);

@@ -122,6 +122,7 @@ private:
 	int32 BuiltWorldGeneration = INDEX_NONE;
 	TArray<int32> BuiltChunkVersions;
 	int64 LastColoredStep = -1;
+	int32 LastExperimentVersion = INDEX_NONE;
 	float ColorTimer = 0.f;
 	bool bColorsDirty = true;
 

@@ -299,6 +299,7 @@ public:
 	/** True where the sun is below the horizon (local night of the cell). */
 	bool IsCellNight(int32 Cell) const { return IsNight(Cell); }
 	/** True if the habitat layer exists in the cell (trees for the canopy, water for swimmers, fertile soil for burrows...). */
+	int32 GetLayerCount(int32 Cell, uint8 Layer) const;
 	bool IsCellLayerOpen(int32 Cell, uint8 Layer) const { return IsLayerOpen(Cell, Layer); }
 	TArray<float> GetEcologyMap(EEvoHeatmapSource Source) const;
 	const struct FEvoHabitat* Habitat(uint8 Layer) const;
@@ -411,6 +412,40 @@ public:
 	void AddFertility(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta);
 	/** Removes a fraction of the plants (fire). */
 	void BurnPlants(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Fraction);
+
+	/** Dense forest: raises the tree cover of a zone (the climate then keeps it or lets it decline). */
+	void GrowTrees(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Amount);
+
+	/** Starts a zone of temporary conditions around its centre cell (radius in cells); returns its Id. */
+	int32 AddExperimentZone(const FEvoExperimentZone& Zone);
+
+	/** Starts a temporary selection on a lineage (never a mutation). */
+	void AddBlessing(const FEvoBlessing& Blessing);
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Experiments")
+	const TArray<FEvoExperimentZone>& GetExperimentZones() const { return Zones; }
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Experiments")
+	const TArray<FEvoBlessing>& GetBlessings() const { return Blessings; }
+
+	/** Blessings granted since the world was created (challenges "without blessing"). */
+	int32 GetBlessingsGranted() const { return BlessingsGranted; }
+
+	/** Compares the two largest populations of a species on different lands, or inside and outside a zone (false: one population). */
+	bool ComparePopulations(int32 SpeciesId, FEvoPopulationComparison& Out) const;
+	bool CanReleasePair(int32 SpeciesId, int32 A, int32 B, int32 Size) const;
+	void ReleasePair(int32 SpeciesId, int32 A, int32 B, int32 Size);
+	float LayerPotential(int32 Cell, uint8 Layer) const;
+	float HuntingOpportunity(int32 Cell) const;
+
+	/** Zone a cell belongs to (the most recent one), nullptr outside every zone. */
+	const FEvoExperimentZone* FindZoneAt(int32 Cell) const;
+	/** Combined local values after falloff and overlap. */
+	FEvoExperimentZone GetLocalEffects(int32 Cell) const;
+	int32 GetExperimentVersion() const { return ExperimentVersion; }
+
+	/** Reproduction energy threshold multiplier from the blessings on its lineage (1 without any). */
+	float GetBlessingFactor(const FEvoCreature& C) const;
 	void AddFactorOffset(int32 FactorIndex, TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta);
 	/** Cosmic rays: multiplies the mutation rate of births in the zone for a while (1 = double). */
 	void AddMutationBoost(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Boost);
@@ -582,7 +617,6 @@ private:
 	bool CanLandGlide(const FEvoCreature& Creature, int32 Target, uint8 TargetLayer) const;
 	void RecordGlide(const FEvoCreature& Creature, int32 LaunchCell);
 	/** Creatures / predators of one habitat layer of a cell. */
-	int32 GetLayerCount(int32 Cell, uint8 Layer) const;
 	int32 GetLayerPredators(int32 Cell, uint8 Layer) const;
 	/** True if a creature of that layer can stand in the cell (walkable ground, or a canopy). */
 	bool IsLayerOpen(int32 Cell, uint8 Layer) const;
@@ -724,6 +758,19 @@ private:
 	TArray<float> MutationBoost;
 	/** Observation for the visuals (seedlings): never read by the simulation, not saved. */
 	TArray<float> SeedingTime;
+	/** Experiments in progress and their per-cell effects (rebuilt when zones start or end). */
+	TArray<FEvoExperimentZone> Zones;
+	TArray<FEvoBlessing> Blessings;
+	int32 NextZoneId = 0;
+	int32 BlessingsGranted = 0;
+	int32 ExperimentVersion = 0;
+	TArray<FEvoColony> Colonies;
+	TArray<float> ZoneCompetition;
+	TArray<float> ZoneTemperature, ZoneHumidity, ZoneFood, ZoneHunting;
+	TArray<uint8> ZoneDark;
+	TArray<int32> ZoneOfCell;
+	void RebuildZoneLayers();
+	void UpdateExperiments(float Dt);
 	/** Land mass of each land cell (INDEX_NONE at sea), relabelled after the terrain changes. Counting only. */
 	TArray<int32> LandId;
 	bool bLandsDirty = true;

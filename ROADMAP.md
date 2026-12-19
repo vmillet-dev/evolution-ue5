@@ -595,20 +595,21 @@ Objectif : expérimenter à l'échelle de la planète.
 
 ### 5D — Expérimentation et découverte
 
-- [ ] Nouveaux pouvoirs : lumière, sanctuaire, glaciation, forêt dense (§7.1)
-- [ ] Zones expérimentales à paramètres temporaires (§7.2)
-- [ ] Bénédictions ciblées (§7.3)
-- [ ] Carte des potentiels évolutifs (§13.1, §13.2)
-- [ ] Comparaison de deux populations (§13.3)
-- [ ] Directeur d'évolution : détecte et signale, ne modifie jamais les gènes (§15)
-- [ ] Objectifs secondaires générés par l'écosystème (§11.2)
-- [ ] Calculer les potentiels par couche selon l'accès, les coûts, les aliments et les proies.
+- [x] Nouveaux pouvoirs : lumière, sanctuaire, glaciation, forêt dense (§7.1)
+- [x] Zones expérimentales à paramètres temporaires (§7.2)
+- [x] Bénédictions ciblées (§7.3)
+- [x] Carte des potentiels évolutifs (§13.1, §13.2)
+- [x] Comparaison de deux populations (§13.3)
+- [x] Directeur d'évolution : détecte et signale, ne modifie jamais les gènes (§15)
+- [x] Objectifs secondaires générés par l'écosystème (§11.2)
+- [x] Calculer les potentiels par couche selon l'accès, les coûts, les aliments et les proies.
   Prévisualiser les refuges et risques de famine avant un lâcher de prédateurs.
-- [ ] Revoir le défi du froid pour observer une population exposée à −10 °C et des jeunes nés
+- [x] Revoir le défi du froid pour observer une population exposée à −10 °C et des jeunes nés
   sur place atteignant la maturité. Éviter la validation simultanée des deux premiers objectifs.
-- [ ] À ×100, retrouver une découverte ou un repas marquant sans multiplier les pauses forcées.
+- [x] À ×100, retrouver une découverte ou un repas marquant sans multiplier les pauses forcées.
 - [ ] Tester avec des joueurs une rive arrosée face à une rive sèche. En deux minutes, identifier
   une conséquence visible, puis en cinq minutes formuler une nouvelle hypothèse à tester.
+  *(En cours, essai automatisé réalisé. Il reste à observer des joueurs sans les guider.)*
 
 **Terminé quand** : l'expérience des deux îles (§7.2) est faisable et lisible sans outil de développement.
 Le joueur peut expliquer les différences de régime, de survie et de descendance, même si les
@@ -728,6 +729,39 @@ populations restent une seule espèce. Il peut reconnaître une ressource abonda
 | 30 min, prédateurs dès 5 min | 10/10 | 519,8 [25..1227] | 2,4 | 1,5 | 0,9 | 70,8 | 0,156 | 0,165 | 0/10 |
 
 Rejeu identique sur 10/10 graines.
+
+#### 5D — Laboratoire, expérience des deux îles et découverte (19/12/2026)
+
+- Le bouton **Labo** ouvre les pouvoirs 11 à 20. Les dix premiers gardent leurs touches.
+  Éclipse réduit la vision diurne. Sanctuaire interdit la capture des proies. Glaciation refroidit
+  pendant cinq minutes. Forêt dense plante immédiatement, puis le climat reprend la main.
+  **Zone expérimentale** règle température et humidité cibles par décalage, repousse, succès de
+  chasse, concurrence, durée et rayon. Le survol donne les effets locaux cumulés. Une bénédiction
+  modifie temporairement le seuil d'énergie nécessaire pour se reproduire selon la variation
+  existante d'un gène dans la lignée majoritaire. Elle ne modifie aucun allèle.
+- **Colonies jumelles** installe simultanément le même échantillon de dix génomes sur les deux
+  sites. **Comparer les populations** suit la dernière paire, y compris après migration ou
+  spéciation. Les petits suivent le groupe du parent qui met bas. Les décès et les repas restent
+  comptés après extinction. Le climat moyen pondère chaque individu par son temps de vie.
+  Sans lâcher, l'inspecteur compare les résidents des deux terres les plus peuplées, ou ceux
+  d'une zone et du reste du monde hors zones, à partir de trois individus de chaque côté.
+- **Potentiels** retient la meilleure des sept couches ouvertes. Le score compare nourriture et
+  proies en tenant compte des occupants et du coût de la couche. Les conditions d'accès se lisent
+  au survol. **Refuges** indique les abris possibles. **Famine** estime les proies au sol à une
+  case de distance, sanctuaires compris. Ces indices ignorent la masse de chaque proie.
+- Le directeur signale les lignées menacées, l'isolement, les niches libres et les périodes
+  stables. Il propose jusqu'à deux défis facultatifs parmi six. Le défi principal du froid exige
+  dix individus de la même espèce à −10 °C ou moins, dont trois nés dans le froid pendant
+  l'objectif et ayant atteint la maturité dans le froid. Les introductions sont exclues de ce
+  dernier décompte. Les deux objectifs restent actifs au moins vingt secondes simulées chacun.
+- Le filtre **Découvertes et repas** retrouve les innovations, spéciations, adaptations et le
+  premier bilan où un aliment ou la chasse atteint 10 % des apports. **Voir** rejoint une case
+  de consommation du bilan. Le signal de repas ne déclenche aucune pause.
+- **Essai joueur restant** — Sur une nouvelle partie, demander de comparer une rive arrosée à
+  une rive témoin sans indiquer quels boutons utiliser. À deux minutes réelles, noter la première
+  conséquence montrée sur la planète et comment la personne reconnaît un stock abondant ou épuisé.
+  À cinq minutes, relever son explication des écarts et sa prochaine hypothèse, avec le paramètre
+  qu'elle changerait et celui qu'elle garderait fixe. Consigner aussi les aides nécessaires.
 
 ## Phase 6 — Chronique vivante
 
@@ -901,3 +935,21 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     (912 s) et île (828 s) réussies ; `events.txt` : cohérence PASSED ;
   - `bench_reference.txt` : nouvelles valeurs ci-dessus, rejeu 10/10 ; `bench_5c.txt` : tableau ci-dessus ;
   - `TestSaves.ps1` : témoins v2 à v9 chargés, même empreinte `b186be0a` pour les deux dispositions.
+- 19/12/2026 — Phase 5D, laboratoire et découverte. Compilation UE 5.9 réussie, sept pouvoirs
+  et leurs icônes ajoutés, six widgets et le prototype actualisés, français compilé
+  (506 entrées, aucune manquante). L'essai avec des joueurs reste à faire selon le protocole 5D.
+  - `laboratory.txt` a validé les six étapes de `evo.TestLab`. Le directeur et les trois cartes
+    laissent l'empreinte de simulation inchangée. À ×100, le filtre du journal retrouve un repas
+    et sélectionne la bonne espèce sans pause forcée. Les états contrôlés du défi du froid
+    vérifient les conditions de réussite. Sa difficulté en partie libre reste à évaluer.
+  - Graine 64352, cases 2324 et 902 sur les terres 0 et 4, dix génomes identiques d'un site
+    à l'autre. Après 65 s et rechargement, il reste 6 et 0 individus, avec 7 et 1 naissances
+    et 11 décès dans chaque groupe. Le bilan reste accessible après extinction.
+  - Essai distinct sur les rives 2324 et 719, même état initial rejoué avec et sans arrosage de A.
+    À 120 s simulées, l'humidité de A passe de 53,3 % à 82,1 % et son couvert arboré de 42,7 %
+    à 58,7 %. Sur B, l'humidité reste à 53,2 % et le couvert proche de 43 %. Avec arrosage,
+    A et B comptent respectivement 2 et 12 survivants, 2 et 20 naissances. Une seule graine
+    ne permet pas d'attribuer ces écarts démographiques à l'arrosage.
+  - `bench_reference.txt` retrouve les valeurs 5C et un rejeu identique sur 10/10 graines.
+    Les témoins v2 à v10 se chargent. Les deux dispositions en v11 donnent la même empreinte
+    `881b5c97`.

@@ -369,6 +369,26 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
 	float LayerChangeRings = 0.5f;
 
+	/** Evolution director: simulated seconds between two looks at the world. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Director", meta = (ClampMin = "5"))
+	float DirectorInterval = 30.f;
+
+	/** Seconds without adaptation, new structure, speciation, first meal or colonisation before the world is called stable. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Director", meta = (ClampMin = "60"))
+	float StagnationSeconds = 480.f;
+
+	/** A species at or under this population, down from at least three times as many, raises an alert. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Director", meta = (ClampMin = "1"))
+	int32 NearExtinctionPopulation = 6;
+
+	/** Food energy waiting in an empty habitat layer over the planet before it is pointed out as an opportunity. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Director", meta = (ClampMin = "0"))
+	float OpportunityEnergy = 1500.f;
+
+	/** Secondary challenges in progress at once. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Director", meta = (ClampMin = "0", ClampMax = "5"))
+	int32 MaxActiveChallenges = 2;
+
 	/** Journal: a gene change below this many times what chance produces is variation; above AdvantageSigmas with a measured pressure, a probable advantage; in between, possible drift. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events")
 	float DriftSigmas = 2.f;

@@ -33,6 +33,7 @@ TStatId UEvoPowerSubsystem::GetStatId() const
 void UEvoPowerSubsystem::InitializeForLevel(UEvoLevelDefinition* InLevel, float EnergyOverride)
 {
 	Level = InLevel;
+	FirstSite = ReleaseSpecies = INDEX_NONE;
 	AvailablePowersStorage.Reset();
 	AvailablePowers.Reset();
 	if (Level)
@@ -41,6 +42,11 @@ void UEvoPowerSubsystem::InitializeForLevel(UEvoLevelDefinition* InLevel, float 
 		{
 			if (Power)
 			{
+				if (const auto* Zone = Power->FindAction<UEvoAction_ExperimentZone>(); (Zone && Zone->bAdjustable) || Power->FindAction<UEvoAction_Blessing>())
+				{
+					// The controls edit only this world's copy of the experiment, never the asset.
+					Power = DuplicateObject<UEvoPowerDefinition>(Power, this);
+				}
 				AvailablePowersStorage.Add(Power);
 				AvailablePowers.Add(Power);
 			}

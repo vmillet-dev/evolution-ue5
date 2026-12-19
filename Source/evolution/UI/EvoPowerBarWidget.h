@@ -7,6 +7,8 @@
 #include "EvoPowerBarWidget.generated.h"
 
 class UHorizontalBox;
+class UButton;
+class UEvoChoiceButtonWidget;
 class UTextBlock;
 class UEvoPowerButtonWidget;
 class UEvoPowerDefinition;
@@ -25,6 +27,16 @@ protected:
 	virtual void Refresh() override;
 
 	void RebuildButtons();
+	UFUNCTION() void TogglePage();
+	UFUNCTION() void Adjust(int32 Index);
+	void UpdateControls(UEvoPowerDefinition* Selected);
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> PageButton;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> PageText;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UHorizontalBox> SettingsBox;
+	UPROPERTY(EditAnywhere, Category="Power bar") TSubclassOf<UEvoChoiceButtonWidget> SettingClass;
+	bool bLab = false;
+	int32 LastSelection = INDEX_NONE;
+	int32 WorldGeneration = INDEX_NONE;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UHorizontalBox> PowerBox;
@@ -39,7 +51,7 @@ protected:
 	TSubclassOf<UEvoPowerButtonWidget> PowerButtonClass;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Power bar")
-	FMargin ButtonPadding = FMargin(4.f, 0.f);
+	FMargin ButtonPadding = FMargin(1.f, 0.f);
 
 private:
 	UPROPERTY(Transient)

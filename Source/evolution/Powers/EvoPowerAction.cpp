@@ -2,6 +2,7 @@
 
 #include "Powers/EvoPowerAction.h"
 #include "Powers/EvoPowerSubsystem.h"
+#include "Genetics/EvoGenomeConfig.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Narrative/EvoJournalSubsystem.h"
@@ -32,6 +33,101 @@ void UEvoPowerAction::GetZone(const FEvoPowerContext& Context, TArray<int32>& Ou
 		OutCells.Add(Context.Cells[Index]);
 		OutWeights.Add(WeightExponent == 1.f ? Weight : FMath::Pow(FMath::Max(Weight, 0.f), WeightExponent));
 	}
+}
+
+void UEvoAction_ExperimentZone::Apply_Implementation(const FEvoPowerContext& Context) const
+{
+	FEvoExperimentZone Zone;
+	Zone.CenterCell = Context.CenterCell;
+	Zone.RadiusCells = Context.Power ? FMath::Max(Context.Power->RadiusCells, 0.6f) : 2.f;
+	Zone.Label = Label.IsEmpty() && Context.Power ? Context.Power->DisplayName : Label;
+	Zone.Color = Context.Power ? Context.Power->Color : Color;
+	Zone.Competition = Competition;
+	Zone.Duration = Duration;
+	Zone.TemperatureOffset = TemperatureOffset;
+	Zone.HumidityOffset = HumidityOffset;
+	Zone.FoodGrowth = FoodGrowth;
+	Zone.HuntingFactor = HuntingFactor;
+	Zone.bDarkness = bDarkness;
+	Context.Simulation->AddExperimentZone(Zone);
+}
+
+static int32 FindMainLineage(const FEvoPowerContext& Context)
+{
+	TMap<int32, int32> Counts;
+	TSet<int32> Area(Context.Cells);
+	int32 Best = INDEX_NONE, BestCount = 0;
+	for (const FEvoCreature& C : Context.Simulation->GetCreatures())
+	{
+		if (!C.bAlive || !Area.Contains(C.Cell)) { continue; }
+		const FEvoSpecies* Species = Context.Simulation->FindSpecies(C.SpeciesId);
+		if (!Species) { continue; }
+		const int32 Count = ++Counts.FindOrAdd(Species->LineageId);
+		if (Count > BestCount) { Best = Species->LineageId; BestCount = Count; }
+	}
+	return Best;
+}
+
+bool UEvoAction_Blessing::CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const
+{
+	if (Context.Simulation->GetGenomeConfig()->FindGene(Gene) == INDEX_NONE)
+	{
+		OutReason = LOCTEXT("UnknownGene", "This trait is unavailable.");
+		return false;
+	}
+	if (FindMainLineage(Context) == INDEX_NONE)
+	{
+		OutReason = LOCTEXT("BlessingNobody", "No creature here to bless.");
+		return false;
+	}
+	return true;
+}
+
+void UEvoAction_Blessing::Apply_Implementation(const FEvoPowerContext& Context) const
+{
+	FEvoBlessing Blessing;
+	Blessing.LineageId = FindMainLineage(Context);
+	if (Blessing.LineageId == INDEX_NONE) { return; }
+	Blessing.Gene = Gene;
+	Blessing.Direction = Direction;
+	Blessing.Strength = Strength;
+	Blessing.Duration = Duration;
+	Blessing.Label = Label.IsEmpty() && Context.Power ? Context.Power->DisplayName : Label;
+	Context.Simulation->AddBlessing(Blessing);
+}
+
+bool UEvoAction_PairedRelease::CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const
+{
+	if (!Context.Simulation->CanReleasePair(Context.Powers->ReleaseSpecies, Context.Powers->FirstSite, Context.CenterCell, GroupSize))
+	{
+		OutReason = LOCTEXT("PairInvalid", "Choose two different land cells, a living species and enough free space.");
+		return false;
+	}
+	return true;
+}
+
+void UEvoAction_PairedRelease::Apply_Implementation(const FEvoPowerContext& Context) const
+{
+	Context.Simulation->ReleasePair(Context.Powers->ReleaseSpecies, Context.Powers->FirstSite, Context.CenterCell, GroupSize);
+	Context.Powers->FirstSite = INDEX_NONE;
+}
+
+bool UEvoAction_GrowTrees::CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const
+{
+	if (!Context.Simulation->IsCellLayerOpen(Context.CenterCell, 0))
+	{
+		OutReason = LOCTEXT("ForestLand", "Choose a land cell.");
+		return false;
+	}
+	return true;
+}
+
+void UEvoAction_GrowTrees::Apply_Implementation(const FEvoPowerContext& Context) const
+{
+	TArray<int32> Cells;
+	TArray<float> Weights;
+	GetZone(Context, Cells, Weights);
+	Context.Simulation->GrowTrees(Cells, Weights, Amount);
 }
 
 void UEvoAction_ModifyAltitude::Apply_Implementation(const FEvoPowerContext& Context) const

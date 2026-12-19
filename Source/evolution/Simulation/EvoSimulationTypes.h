@@ -32,6 +32,12 @@ struct FEvoEcologyState
 	/** Land mass (connected land cells) where it was born and the last one it stood on (INDEX_NONE = unknown). Counting only. */
 	UPROPERTY() int32 BirthLand = INDEX_NONE;
 	UPROPERTY() int32 HomeLand = INDEX_NONE;
+	/** Temperature of its birth cell (very low: unknown). Objectives on natives of a climate. */
+	UPROPERTY() float BirthTemperature = -1000.f;
+	/** Monitoring only. Follows the parent bearing the litter, even across a speciation. */
+	UPROPERTY() int32 Colony = INDEX_NONE;
+	UPROPERTY() float BornAt = -1.f;
+	UPROPERTY() float MaturityTemperature = -1000.f;
 };
 
 USTRUCT()
@@ -103,6 +109,115 @@ struct FEvoActionRecord
 	int32 Cell = INDEX_NONE;
 	uint8 Layer = 0;
 	EEvoCreatureAction Action = EEvoCreatureAction::Birth;
+};
+
+/** The last paired release. Totals include individuals that died or dispersed. */
+USTRUCT()
+struct FEvoColony
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 SpeciesId = INDEX_NONE;
+	UPROPERTY() int32 Cell = INDEX_NONE;
+	UPROPERTY() float Start = 0.f;
+	UPROPERTY() int32 Founders = 0;
+	UPROPERTY() int32 Births = 0;
+	UPROPERTY() int32 Deaths = 0;
+	UPROPERTY() TMap<FName, float> Meals;
+	UPROPERTY() TMap<int32, int32> DeathsByCause;
+	UPROPERTY() double Lived = 0.0;
+	UPROPERTY() double TemperatureSeconds = 0.0;
+	UPROPERTY() double HumiditySeconds = 0.0;
+};
+
+/** One population of a species in the comparison screen (vision 13.3): where it lives and what it became. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoPopulationGroup
+{
+	GENERATED_BODY()
+
+	/** Land mass or experiment zone it was grouped by. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FText Place;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 Count = 0;
+	/** Young (below maturity) per adult: how fast it reproduces now. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float YoungPerAdult = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float EnergyRatio = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float SickShare = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float MeanAge = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Temperature = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Humidity = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") EEvoBiome Biome = EEvoBiome::Plain;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float MeanGeneration = 0.f;
+	FEvoGeneVector Genes;
+	int32 SurvivingFounders = 0;
+	FEvoColony History;
+	/** Cells where it lives (camera, overlays). */
+	int32 HomeCell = INDEX_NONE;
+};
+
+/** Two populations of a species side by side (two lands, or inside and outside an experiment zone). */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoPopulationComparison
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FEvoPopulationGroup A;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FEvoPopulationGroup B;
+	/** Genetic distance between the mean genomes of the two groups (the speciation threshold uses the same measure). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Divergence = 0.f;
+	/** Genes that differ most, largest first. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") TArray<FName> TopGenes;
+};
+
+/**
+ * A zone whose conditions the player sets for a while (vision 7.2: ecological laboratory, sanctuary, darkness,
+ * glaciation). Not a cage: animals come and go, the zone only shifts the conditions inside. Saved (version 11).
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoExperimentZone
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 Id = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 CenterCell = INDEX_NONE;
+	/** Derived footprint, rebuilt on load. Multiple zones may cover the same cell. */
+	TSet<int32> Cells;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float RadiusCells = 2.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FText Label;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FLinearColor Color = FLinearColor::White;
+	/** Degrees added to the target temperature, humidity added to the target humidity, while the zone lasts. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float TemperatureOffset = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float HumidityOffset = 0.f;
+	/** Multiplier of the regrowth of plants and produced foods. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float FoodGrowth = 1.f;
+	/** Multiplier of the success of hunts on prey inside (0 = sanctuary). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float HuntingFactor = 1.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Competition = 1.f;
+	/** Counts as night for every animal inside (shade: night vision matters). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") bool bDarkness = false;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Duration = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Remaining = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float StartTime = 0.f;
+};
+
+/**
+ * Temporary artificial selection on a lineage (vision 7.3, "favour the fast ones"): members whose gene lies on the
+ * favoured side of the species mean reproduce at a lower energy, the others at a higher one. It acts only on the
+ * variation already present: never a mutation. Costly, temporary and shown. Saved (version 11).
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoBlessing
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 LineageId = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FName Gene;
+	/** +1 favours high values of the gene, -1 low ones. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Direction = 1.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Strength = 0.3f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Duration = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Remaining = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FText Label;
 };
 
 /**
@@ -609,6 +724,7 @@ struct FEvoSelectionTally
 	double MeatEnergy = 0.0;
 	/** Part of FoodEnergy drawn from each food resource. */
 	double FoodSources[EvoMaxFoods] = {};
+	int32 LastMealCell[EvoMaxFoods + 1] = {};
 	float LocalDiet[EvoBiomeCount][EvoMaxFoods + 1] = {};
 	/** Food won (+) or lost (-) at shared cells because of body size, compared with an even share. */
 	double CompetitionEnergy = 0.0;
@@ -692,7 +808,9 @@ enum class EEvoEventType : uint8
 	/** First successful use by a species, with the innovation Id in Consequence.Trait. */
 	Innovation			UMETA(DisplayName = "Innovation"),
 	Migration,
-	Outbreak
+	Outbreak,
+	/** A species first drew a real share of its energy from a food (Trait = food Id or Hunting, After = share). */
+	NewFood				UMETA(DisplayName = "New food")
 };
 
 /** What brought an event about. */
@@ -1135,6 +1253,10 @@ struct EVOLUTION_API FEvoSpecies
 	UPROPERTY()
 	int32 AdaptationReferenceGeneration = -1;
 
+	/** Foods (bits, last bit = hunting) that already gave it a real share of its energy (-1 = unknown, older saves). */
+	UPROPERTY()
+	int32 KnownFoods = -1;
+
 	/** Recent high of the population, from which a collapse is measured (0 = unknown), its time and the deaths by cause then. */
 	UPROPERTY()
 	int32 RecentHighPopulation = 0;
@@ -1259,8 +1381,9 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 * 7: movement and timers, successful glides per species. 8: latent alleles and split diagnostics.
 	 * 9: stocks of the food resources with their own layer (carcasses).
 	 * 10: health, habitats, carried seeds, route history, hunting scraps and the last complete report.
+	 * 11: experiment zones and blessings in progress.
 	 */
-	static constexpr int32 CurrentVersion = 10;
+	static constexpr int32 CurrentVersion = 11;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -1310,4 +1433,11 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	UPROPERTY() TArray<FEvoEvent> Events;
 	UPROPERTY() int32 NextEventId = 0;
 	UPROPERTY() float ClimateEventDrift = 0.f;
+
+	/** Version 11: experiment zones and blessings in progress (older saves: none). */
+	UPROPERTY() TArray<FEvoExperimentZone> Zones;
+	UPROPERTY() TArray<FEvoBlessing> Blessings;
+	UPROPERTY() int32 NextZoneId = 0;
+	UPROPERTY() int32 BlessingsGranted = 0;
+	UPROPERTY() TArray<FEvoColony> Colonies;
 };

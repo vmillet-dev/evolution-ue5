@@ -3,6 +3,7 @@
 #include "UI/EvoObjectivePanelWidget.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Objectives/EvoObjective.h"
+#include "Narrative/EvoDirectorSubsystem.h"
 #include "Components/TextBlock.h"
 #include "Components/ProgressBar.h"
 
@@ -16,6 +17,15 @@ void UEvoObjectivePanelWidget::Refresh()
 		return;
 	}
 
+	TArray<FText> Lines;
+	if (const auto* Director = UEvoDirectorSubsystem::Get(this))
+	{
+		for (const auto& View : Director->GetActiveChallenges())
+		{
+			Lines.Add(FText::Format(LOCTEXT("OptionalGoal", "◇ {0} · {1}"), View.Description, View.Progress));
+		}
+	}
+	SetText(ChallengeText, FText::Join(FText::FromString(TEXT("\n")), Lines));
 	const int32 Count = Objectives->GetObjectiveCount();
 	if (Objectives->IsLevelComplete())
 	{

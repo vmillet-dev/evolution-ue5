@@ -243,6 +243,113 @@ public:
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
 };
 
+/**
+ * Ecological laboratory (vision 7.2): the zone of the power gets temporary conditions (temperature, humidity, food,
+ * hunting, darkness) for Duration seconds, then returns to normal. Animals come and go: it is not a cage.
+ * Sanctuary (no hunting), darkness and glaciation are zones too.
+ */
+UCLASS(meta = (DisplayName = "Experiment zone"))
+class EVOLUTION_API UEvoAction_ExperimentZone : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	/** Shown on the map, in the hover panel and in the journal. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+	FText Label;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+	FLinearColor Color = FLinearColor(0.6f, 0.85f, 1.f);
+
+	/** Simulated seconds the conditions last. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "5"))
+	float Duration = 180.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+	float TemperatureOffset = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+	float HumidityOffset = 0.f;
+
+	/** Regrowth of plants and produced foods (1 = unchanged). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0"))
+	float FoodGrowth = 1.f;
+
+	/** Success of hunts on prey inside (0 = sanctuary, 1 = unchanged). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0"))
+	float HuntingFactor = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0"))
+	float Competition = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+	bool bAdjustable = false;
+
+	/** Night inside, whatever the sun (night vision becomes an asset). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+	bool bDarkness = false;
+
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+};
+
+/**
+ * Blessing (vision 7.3): favours, for a while, the members of the most numerous lineage of the zone whose gene lies
+ * on one side of the species mean (they reproduce at a lower energy). Selection on existing variation, never a mutation.
+ */
+UCLASS(meta = (DisplayName = "Blessing (temporary selection)"))
+class EVOLUTION_API UEvoAction_Blessing : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+	FName Gene;
+
+	/** +1 favours high values of the gene, -1 low ones. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+	float Direction = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0", ClampMax = "1"))
+	float Strength = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "5"))
+	float Duration = 240.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+	FText Label;
+
+	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+};
+
+/** A paired release uses two clicks but pays only once, when both sites have been validated. */
+UCLASS(meta = (DisplayName = "Paired release"))
+class EVOLUTION_API UEvoAction_PairedRelease : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, Category = "Action", meta = (ClampMin = "1"))
+	int32 GroupSize = 10;
+
+	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+};
+
+/** Dense forest: raises the tree cover of the zone (the climate keeps it, or lets it decline where trees cannot live). */
+UCLASS(meta = (DisplayName = "Grow trees"))
+class EVOLUTION_API UEvoAction_GrowTrees : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0", ClampMax = "1"))
+	float Amount = 0.6f;
+
+	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+};
+
 /** Meteor impact: crater with a rim, fire, transient heat, fertile ashes, victims. */
 UCLASS(meta = (DisplayName = "Impact"))
 class EVOLUTION_API UEvoAction_Impact : public UEvoPowerAction

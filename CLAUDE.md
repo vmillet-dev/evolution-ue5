@@ -130,6 +130,9 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   garden with controls (same state and draws, gene shifted in every member; also checks lineages; restores the
   world). `evo.Bench` takes optional `[seedStart] [powerSlot] [powerMinute]`: unseen seeds, or the player's power on
   the most crowded cell (`bench_5c.txt`).
+- Run `laboratory.txt` in a disposable game with rendering enabled. The six `evo.TestLab` steps
+  (start, load, end, shores, bookmarks, cold) exercise the Lab powers, save/restore, comparison,
+  journal at ×100 and cold objective. The script writes the `EvoLabTest` slot and captures the UI.
 - Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
   (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
   snapshot version is bumped, add a fixture of the previous version first (`save_fixture.txt`, then copy
@@ -288,7 +291,9 @@ Consequences:
   creature parents, lineage records; v4: gene / module layouts, modules; v5: event history, event detection
   state of the species; older saves get events rebuilt from the lineage records; v6: tree cover, fruit,
   creature layers; older saves get trees at their capacity and everyone on the ground. v7 adds movement,
-  timers and glides per species; v8 latent alleles; v9 the stocks of food resources with their own layer, by Id)
+  timers and glides per species; v8 latent alleles; v9 food stocks by Id; v10 statistics, history and
+  speciation schedules; v11 temporary zones, blessings, paired colonies, birth and maturity temperatures
+  and known foods)
   in `UEvoSaveGame`,
   `UEvoSaveSubsystem` (autosave).
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own

@@ -187,7 +187,7 @@ void UEvoSimulationSubsystem::UpdateClimate(float Dt)
 		{
 			Target = (0.06f + 0.9f * WaterInfluence[Cell]) * HumidityScale;
 			Target *= FMath::Clamp(1.f - FMath::Max(0.f, Temperature[Cell] - 26.f) * 0.025f, 0.35f, 1.f);
-			Target = FMath::Clamp(Target + HumidityOffset[Cell], 0.f, 1.f);
+			Target = FMath::Clamp(Target + HumidityOffset[Cell] + ZoneHumidity[Cell], 0.f, 1.f);
 		}
 		Humidity[Cell] += (Target - Humidity[Cell]) * HumAlpha;
 	}
@@ -275,10 +275,10 @@ void UEvoSimulationSubsystem::UpdatePlants(float Dt)
 		if (Capacity > 0.5f && B < Capacity)
 		{
 			// Logistic growth plus wind-borne seeds on nearly empty ground.
-			B += GrowthRate * BiomeGrowth * B * (1.f - B / Capacity) * Dt;
+			B += GrowthRate * BiomeGrowth * ZoneFood[Cell] * B * (1.f - B / Capacity) * Dt;
 			if (B < Capacity * 0.15f)
 			{
-				B += SeedRate * BiomeGrowth * Capacity * Dt;
+				B += SeedRate * BiomeGrowth * ZoneFood[Cell] * Capacity * Dt;
 			}
 
 			// Slow dispersion from greener neighbours.
@@ -323,6 +323,6 @@ void UEvoSimulationSubsystem::UpdateTrees(float Dt)
 		float& Trees = TreeCover[Cell];
 		Trees += (TreeCapacity - Trees) * FMath::Min(1.f, (TreeCapacity > Trees ? Config->TreeGrowthRate * FMath::Lerp(Config->UnassistedTreeSpread, 1.f, FMath::Clamp(Trees / 0.5f, 0.f, 1.f)) : Config->TreeDeclineRate) * Dt);
 		const float FruitMax = Trees * Config->FruitCapacity;
-		Fruit[Cell] = Fruit[Cell] < FruitMax ? Fruit[Cell] + (FruitMax - Fruit[Cell]) * FruitStep : FruitMax;
+		Fruit[Cell] = Fruit[Cell] < FruitMax ? Fruit[Cell] + (FruitMax - Fruit[Cell]) * FMath::Min(1.f, FruitStep * ZoneFood[Cell]) : FruitMax;
 	}
 }

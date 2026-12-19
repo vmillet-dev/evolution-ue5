@@ -114,6 +114,18 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	PredatorCount.Init(0, N);
 	MutationBoost.Init(0.f, N);
 	SeedingTime.Init(-1.0e6f, N);
+	Zones.Reset();
+	Blessings.Reset();
+	NextZoneId = 0;
+	BlessingsGranted = 0;
+	Colonies.Reset();
+	ZoneTemperature.Init(0.f, N);
+	ZoneHumidity.Init(0.f, N);
+	ZoneFood.Init(1.f, N);
+	ZoneHunting.Init(1.f, N);
+	ZoneCompetition.Init(1.f, N);
+	ZoneDark.Init(0, N);
+	ZoneOfCell.Init(INDEX_NONE, N);
 	LandId.Init(INDEX_NONE, N);
 	bLandsDirty = true;
 	HabitatMeasures = FEvoHabitatMeasures();
@@ -314,6 +326,7 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 
 	UpdateCreatures(Dt);
 	RemoveDeadCreatures();
+	UpdateExperiments(Dt);
 
 	if (SimTime >= NextStatsTime)
 	{
@@ -429,7 +442,7 @@ float UEvoSimulationSubsystem::GetTargetTemperature(int32 Cell) const
 		return 0.f;
 	}
 	const float GlobalOffset = (Level ? Level->Planet.GlobalTemperatureOffset : 0.f) + GlobalTemperatureDrift;
-	return BaseTemperature[Cell] + GlobalOffset + TemperatureOffset[Cell] + TransientTemperature[Cell];
+	return BaseTemperature[Cell] + GlobalOffset + TemperatureOffset[Cell] + TransientTemperature[Cell] + ZoneTemperature[Cell];
 }
 
 FEvoCellInfo UEvoSimulationSubsystem::GetCellInfo(int32 Cell) const
@@ -684,6 +697,9 @@ TArray<FEvoHeatmapLayer> UEvoSimulationSubsystem::GetHeatmapLayers() const
 	}
 	Add(NSLOCTEXT("EvoUI", "Routes", "Migrations"), NSLOCTEXT("EvoUI", "PathKey", "Latest routes · blue departure to gold arrival"), EEvoHeatmapSource::Migration);
 	Add(NSLOCTEXT("EvoUI", "Health", "Health"), NSLOCTEXT("EvoUI", "HealthKey", "Red · fever   Violet · parasites"), EEvoHeatmapSource::Health);
+	Add(NSLOCTEXT("EvoUI", "PotentialMap", "Potentials"), NSLOCTEXT("EvoUI", "PotentialKey", "Best open layer · food or prey after crowding and costs · dark low, gold high"), EEvoHeatmapSource::Potential);
+	Add(NSLOCTEXT("EvoUI", "Refuges", "Refuges"), NSLOCTEXT("EvoUI", "RefugesKey", "Where prey escape hunters: dark none  >  green trees, burrows, water, sanctuaries"), EEvoHeatmapSource::Refuges);
+	Add(NSLOCTEXT("EvoUI", "Famine", "Famine"), NSLOCTEXT("EvoUI", "FamineKey", "For hunters before a release: green prey within reach  >  red famine"), EEvoHeatmapSource::Famine);
 	return Layers;
 }
 
@@ -940,6 +956,7 @@ int32 UEvoSimulationSubsystem::CreateSpecies(const FText& Name, const FEvoGenome
 
 	FEvoSpecies& NewSpecies = Species.AddDefaulted_GetRef();
 	NewSpecies.Id = Species.Num() - 1;
+	NewSpecies.KnownFoods = 0;
 	NewSpecies.Name = Name.IsEmptyOrWhitespace() ? GenerateSpeciesName(ArchetypeIndex) : Name;
 	NewSpecies.FounderGenome = CleanFounder;
 	NewSpecies.Archetype = ArchetypeIndex;
@@ -967,6 +984,7 @@ int32 UEvoSimulationSubsystem::CreateSpecies(const FText& Name, const FEvoGenome
 		FEvoSpecies& Daughter = Species[Id];
 		Daughter.LineageId = Parent.LineageId != INDEX_NONE ? Parent.LineageId : Parent.Id;
 		Daughter.LineageDepth = Parent.LineageDepth + 1;
+		Daughter.KnownFoods = Parent.KnownFoods;
 		Daughter.FoundedGeneration = Parent.MaxGeneration;
 		Daughter.MaxGeneration = Parent.MaxGeneration;
 		// It lives where its parent lived, and inherits the generation count: no milestones already passed.
@@ -1042,6 +1060,157 @@ void UEvoSimulationSubsystem::AddFertility(TConstArrayView<int32> Cells, TConstA
 	{
 		const float Weight = Weights.IsValidIndex(Index) ? Weights[Index] : 1.f;
 		Fertility[Cells[Index]] = FMath::Clamp(Fertility[Cells[Index]] + Delta * Weight, 0.f, 1.f);
+	}
+}
+
+void UEvoSimulationSubsystem::GrowTrees(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Amount)
+{
+	++ExperimentVersion;
+	for (int32 Index = 0; Index < Cells.Num(); ++Index)
+	{
+		const int32 Cell = Cells[Index];
+		if (TreeCover.IsValidIndex(Cell) && Altitude[Cell] >= 0.f)
+		{
+			const float Weight = Weights.IsValidIndex(Index) ? Weights[Index] : 1.f;
+			TreeCover[Cell] = FMath::Clamp(TreeCover[Cell] + Amount * Weight, 0.f, 1.f);
+		}
+	}
+	ClassifyBiomes();
+}
+
+int32 UEvoSimulationSubsystem::AddExperimentZone(const FEvoExperimentZone& Zone)
+{
+	FEvoExperimentZone& Added = Zones.Add_GetRef(Zone);
+	Added.Id = NextZoneId++;
+	Added.Remaining = Added.Duration;
+	Added.StartTime = GetSimTime();
+	RebuildZoneLayers();
+	return Added.Id;
+}
+
+void UEvoSimulationSubsystem::AddBlessing(const FEvoBlessing& Blessing)
+{
+	Blessings.RemoveAll([&Blessing](const FEvoBlessing& B) { return B.LineageId == Blessing.LineageId && B.Gene == Blessing.Gene; });
+	FEvoBlessing& Added = Blessings.Add_GetRef(Blessing);
+	Added.Remaining = Added.Duration;
+	++BlessingsGranted;
+}
+
+const FEvoExperimentZone* UEvoSimulationSubsystem::FindZoneAt(int32 Cell) const
+{
+	const int32 Id = ZoneOfCell.IsValidIndex(Cell) ? ZoneOfCell[Cell] : INDEX_NONE;
+	return Id == INDEX_NONE ? nullptr : Zones.FindByPredicate([Id](const FEvoExperimentZone& Z) { return Z.Id == Id; });
+}
+
+FEvoExperimentZone UEvoSimulationSubsystem::GetLocalEffects(int32 Cell) const
+{
+	FEvoExperimentZone Local;
+	if (ZoneOfCell.IsValidIndex(Cell))
+	{
+		Local.TemperatureOffset = ZoneTemperature[Cell];
+		Local.HumidityOffset = ZoneHumidity[Cell];
+		Local.FoodGrowth = ZoneFood[Cell];
+		Local.HuntingFactor = ZoneHunting[Cell];
+		Local.Competition = ZoneCompetition[Cell];
+		Local.bDarkness = ZoneDark[Cell] != 0;
+	}
+	return Local;
+}
+
+float UEvoSimulationSubsystem::GetBlessingFactor(const FEvoCreature& C) const
+{
+	float Factor = 1.f;
+	if (Blessings.IsEmpty() || !Species.IsValidIndex(C.SpeciesId) || !GenomeConfig)
+	{
+		return Factor;
+	}
+	const FEvoSpecies& S = Species[C.SpeciesId];
+	for (const FEvoBlessing& B : Blessings)
+	{
+		const int32 Gene = B.LineageId == S.LineageId ? GenomeConfig->FindGene(B.Gene) : INDEX_NONE;
+		if (Gene == INDEX_NONE)
+		{
+			continue;
+		}
+		// How far on the favoured side of the species mean, in standard deviations: those reproduce earlier.
+		const float Z = (C.Genome.Genes[Gene] - S.GeneMean.Values[Gene]) / FMath::Max(S.GeneStdDev.Values[Gene], 0.05f) * B.Direction;
+		Factor *= FMath::Clamp(1.f - B.Strength * 0.2f * FMath::Clamp(Z, -2.f, 2.f), 0.6f, 1.4f);
+	}
+	return FMath::Clamp(Factor, 0.6f, 1.4f);
+}
+
+void UEvoSimulationSubsystem::RebuildZoneLayers()
+{
+	++ExperimentVersion;
+	const int32 N = Grid->Num();
+	ZoneTemperature.Init(0.f, N);
+	ZoneHumidity.Init(0.f, N);
+	ZoneFood.Init(1.f, N);
+	ZoneHunting.Init(1.f, N);
+	ZoneCompetition.Init(1.f, N);
+	ZoneDark.Init(0, N);
+	ZoneOfCell.Init(INDEX_NONE, N);
+	TArray<int32> Cells;
+	TArray<float> Weights;
+	for (FEvoExperimentZone& Zone : Zones)
+	{
+		Zone.Cells.Reset();
+		if (!Grid->IsValidCell(Zone.CenterCell))
+		{
+			continue;
+		}
+		Grid->GatherCellsInRadius(Zone.CenterCell, Zone.RadiusCells, Cells, Weights);
+		for (int32 K = 0; K < Cells.Num(); ++K)
+		{
+			const int32 Cell = Cells[K];
+			const float W = Weights.IsValidIndex(K) ? Weights[K] : 1.f;
+			Zone.Cells.Add(Cell);
+			ZoneTemperature[Cell] += Zone.TemperatureOffset * W;
+			ZoneHumidity[Cell] += Zone.HumidityOffset * W;
+			ZoneFood[Cell] = FMath::Min(8.f, ZoneFood[Cell] * FMath::Lerp(1.f, Zone.FoodGrowth, W));
+			ZoneHunting[Cell] = Zone.HuntingFactor == 0.f ? 0.f : FMath::Min(8.f, ZoneHunting[Cell] * FMath::Lerp(1.f, Zone.HuntingFactor, W));
+			ZoneCompetition[Cell] = FMath::Min(8.f, ZoneCompetition[Cell] * FMath::Lerp(1.f, Zone.Competition, W));
+			ZoneDark[Cell] |= Zone.bDarkness ? 1 : 0;
+			ZoneOfCell[Cell] = Zone.Id;
+		}
+	}
+}
+
+void UEvoSimulationSubsystem::UpdateExperiments(float Dt)
+{
+	if (Zones.IsEmpty() && Blessings.IsEmpty())
+	{
+		return;
+	}
+	bool bChanged = false;
+	for (int32 Index = Zones.Num() - 1; Index >= 0; --Index)
+	{
+		FEvoExperimentZone& Zone = Zones[Index];
+		Zone.Remaining -= Dt;
+		if (Zone.Remaining <= 0.f)
+		{
+			FEvoEvent Event;
+			Event.Type = EEvoEventType::Custom;
+			Event.Category = EEvoEventCategory::Ecological;
+			Event.Importance = EEvoEventImportance::Minor;
+			Event.Context = MakeEventContext(INDEX_NONE, Zone.CenterCell);
+			Event.Text = FText::Format(NSLOCTEXT("EvoExperiments", "ZoneEnded", "The zone \"{0}\" ends after {1} s: its conditions return to normal."), Zone.Label, FText::AsNumber(FMath::RoundToInt(Zone.Duration)));
+			AddEvent(Event);
+			Zones.RemoveAt(Index);
+			bChanged = true;
+		}
+	}
+	for (int32 Index = Blessings.Num() - 1; Index >= 0; --Index)
+	{
+		Blessings[Index].Remaining -= Dt;
+		if (Blessings[Index].Remaining <= 0.f)
+		{
+			Blessings.RemoveAt(Index);
+		}
+	}
+	if (bChanged)
+	{
+		RebuildZoneLayers();
 	}
 }
 

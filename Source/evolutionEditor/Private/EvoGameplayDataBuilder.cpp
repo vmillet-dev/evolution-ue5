@@ -1025,6 +1025,27 @@ void FEvoContentBuilder::BuildGameplayData()
 				UEvoAction_JournalEntry* Entry = Act(P, NewObject<UEvoAction_JournalEntry>(P));
 				Entry->Message = LOCTEXT("MeteorJournal", "A meteor strikes the planet: {0} creatures perish, the ashes will feed new plants.");
 			} },
+		{ TEXT("DA_Power_Dark"), LOCTEXT("Dark", "Eclipse"), LOCTEXT("DarkDesc", "Night for 3 minutes. Animals without night vision see less far."),
+			TEXT("T_Icon_Dark"), TEXT("BP_FX_Mutation"), FLinearColor(0.55f, 0.4f, 1.f), 4.f, 8.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ExperimentZone>(P))->bDarkness = true; } },
+		{ TEXT("DA_Power_Sanctuary"), LOCTEXT("Sanctuary", "Sanctuary"), LOCTEXT("SanctuaryDesc", "Protect prey from capture for 3 minutes. Hunters may go hungry."),
+			TEXT("T_Icon_Sanctuary"), TEXT("BP_FX_Life"), FLinearColor(0.3f, 1.f, 0.72f), 3.f, 15.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ExperimentZone>(P))->HuntingFactor = 0.f; } },
+		{ TEXT("DA_Power_Ice"), LOCTEXT("Ice", "Glaciation"), LOCTEXT("IceDesc", "Cool a region for 5 minutes, down to 18 °C below its usual target at the centre."),
+			TEXT("T_Icon_Ice"), TEXT("BP_FX_Cold"), FLinearColor(0.4f, 0.78f, 1.f), 6.f, 18.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { auto* Z = Act(P, NewObject<UEvoAction_ExperimentZone>(P)); Z->TemperatureOffset = -18.f; Z->Duration = 300.f; } },
+		{ TEXT("DA_Power_Forest"), LOCTEXT("Dense", "Dense forest"), LOCTEXT("DenseDesc", "Grow trees. Canopy fruit follows, grass loses light and the climate determines how long the forest lasts."),
+			TEXT("T_Icon_Forest"), TEXT("BP_FX_Seed"), FLinearColor(0.35f, 0.92f, 0.4f), 3.f, 10.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_GrowTrees>(P))->Amount = 0.95f; } },
+		{ TEXT("DA_Power_Lab"), LOCTEXT("Lab", "Experimental zone"), LOCTEXT("LabDesc", "Click the settings to change them, then choose a site. Effects fade towards the edge. Animals move freely."),
+			TEXT("T_Icon_Lab"), TEXT("BP_FX_Water"), FLinearColor(0.2f, 0.86f, 0.85f), 4.f, 12.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { auto* Z = Act(P, NewObject<UEvoAction_ExperimentZone>(P)); Z->bAdjustable = true; Z->HumidityOffset = 0.3f; } },
+		{ TEXT("DA_Power_Bless"), LOCTEXT("Bless", "Blessing"), LOCTEXT("BlessDesc", "For 4 minutes, favour reproduction above the average of the chosen trait in the most common lineage here. No targeted mutation."),
+			TEXT("T_Icon_Bless"), TEXT("BP_FX_Life"), FLinearColor(1.f, 0.8f, 0.27f), 1.5f, 20.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Blessing>(P))->Gene = TEXT("Speed"); } },
+		{ TEXT("DA_Power_Pair"), LOCTEXT("Pair", "Twin colonies"), LOCTEXT("PairDesc", "Click two shores to settle the inspected species with identical starting genomes. Replaces the previous comparison."),
+			TEXT("T_Icon_Pair"), TEXT("BP_FX_Life"), FLinearColor(0.45f, 0.84f, 1.f), 0.f, 24.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_PairedRelease>(P)); } },
 	};
 
 	TArray<UEvoPowerDefinition*> Powers;
@@ -1081,12 +1102,27 @@ void FEvoContentBuilder::BuildGameplayData()
 
 		UEvoObjective_TemperatureTolerance* Cold = NewObject<UEvoObjective_TemperatureTolerance>(Prototype);
 		Cold->TargetTemperature = -10.f;
-		Cold->RequiredIndividuals = 25;
-		Cold->Description = LOCTEXT("ObjCold", "Evolve a species that survives -10 \u00B0C");
+		Cold->RequiredIndividuals = 10;
+		Cold->bRequireExposure = true;
+		Cold->RequiredNatives = 3;
+		Cold->Description = LOCTEXT("ColdNatives", "Raise a generation at −10 °C or colder");
 		Cold->EnergyReward = 40.f;
 		Cold->ClimateDriftPerMinute = -1.6f;
 		Cold->MaxClimateDrift = 14.f;
 		Prototype->Objectives.Add(Cold);
+
+		auto Challenge = [Prototype](UEvoObjective* Goal, FText Text)
+		{
+			Goal->Description = Text;
+			Goal->EnergyReward = 10.f;
+			Prototype->SecondaryObjectives.Add(Goal);
+		};
+		Challenge(NewObject<UEvoObjective_SurviveCold>(Prototype), LOCTEXT("SurviveIce", "10 in a cold zone after 2 min"));
+		Challenge(NewObject<UEvoObjective_Predators>(Prototype), LOCTEXT("HuntTogether", "Two hunting species of 4+"));
+		Challenge(NewObject<UEvoObjective_LayerResidents>(Prototype), LOCTEXT("Arboreal", "15 of one species in the canopy"));
+		Challenge(NewObject<UEvoObjective_Biomes>(Prototype), LOCTEXT("Expand", "Settle three biomes"));
+		Challenge(NewObject<UEvoObjective_NaturalSpeciation>(Prototype), LOCTEXT("Natural", "Speciation without a blessing"));
+		Challenge(NewObject<UEvoObjective_Generations>(Prototype), LOCTEXT("Century", "Reach generation 100"));
 
 		for (UEvoPowerDefinition* Power : Powers)
 		{
@@ -1110,7 +1146,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		AddHint(LOCTEXT("HintMaps", "The maps (bottom right) show temperature, humidity, altitude... each one is a pressure your creatures must adapt to."), 60.f, 0, 12.f);
 		AddHint(LOCTEXT("HintPredators", "Feeling bold? Release predators (9): the herds will evolve speed, vision and horns. Cosmic rays (0) speed up mutations."), 95.f, 0, 14.f);
 		AddHint(LOCTEXT("Hint4", "The great cold is coming: the whole planet cools down. Cool the zones where your creatures live (3) to speed up the selection of thick fur, or warm a refuge (4) if they suffer too much."), 3.f, 1, 16.f);
-		AddHint(LOCTEXT("Hint5", "Watch the cold tolerance bar in the inspector (right) and the journal: adaptation takes a few minutes at x10."), 30.f, 1, 14.f);
+		AddHint(LOCTEXT("ColdTip", "Check the actual temperature on the map. Young must be born in the cold after this challenge begins and reach adulthood there."), 30.f, 1, 14.f);
+		AddHint(LOCTEXT("LabTip", "Try Twin colonies in the Lab. Water one shore and compare the groups in the species inspector."), 46.f, 0, 12.f);
 		SaveAsset(Prototype);
 	}
 

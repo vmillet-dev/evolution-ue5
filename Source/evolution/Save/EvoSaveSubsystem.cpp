@@ -6,6 +6,7 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
+#include "Objectives/EvoObjective.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Kismet/GameplayStatics.h"
@@ -54,11 +55,13 @@ bool UEvoSaveSubsystem::SaveWorldToSlot(const UObject* WorldContextObject, const
 	if (const UEvoObjectiveSubsystem* Objectives = UEvoObjectiveSubsystem::Get(WorldContextObject))
 	{
 		Save->ObjectiveIndex = Objectives->GetCurrentObjectiveIndex();
+		if (const auto* Current = Objectives->GetCurrentObjective()) { Save->ObjectiveStartTime = Current->StartTime; }
 	}
 	if (const UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(WorldContextObject))
 	{
 		Save->Journal = Journal->GetEntries();
 	}
+	if (auto* Director = UEvoDirectorSubsystem::Get(WorldContextObject)) { Save->Director = Director->GetState(); }
 	Save->SavedAt = FDateTime::Now();
 
 	const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, SlotName, 0);
@@ -85,13 +88,17 @@ bool UEvoSaveSubsystem::LoadWorldFromSlot(const UObject* WorldContextObject, con
 	{
 		Journal->SetEntries(Save->Journal);
 	}
+	if (auto* Director = UEvoDirectorSubsystem::Get(WorldContextObject))
+	{
+		Director->Reset(Save->Simulation.Version >= 11 ? &Save->Director : nullptr);
+	}
 	if (UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(WorldContextObject))
 	{
 		Powers->InitializeForLevel(Level, Save->DivineEnergy);
 	}
 	if (UEvoObjectiveSubsystem* Objectives = UEvoObjectiveSubsystem::Get(WorldContextObject))
 	{
-		Objectives->StartLevel(Level, Save->ObjectiveIndex);
+		Objectives->StartLevel(Level, Save->ObjectiveIndex, Save->ObjectiveStartTime);
 	}
 	return true;
 }

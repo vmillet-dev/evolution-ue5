@@ -16,6 +16,11 @@ evo.Skip 120
 evo.Lineage
 evo.Events 2
 evo.Stats
+# Version 10 before the laboratory
+evo.Load EvoV10
+evo.Stats
+evo.Skip 120
+evo.Stats
 # Version 9 food web before new habitats and contact timers
 evo.Load EvoV9
 evo.Stats

@@ -6,6 +6,7 @@
 #include "GameFramework/SaveGame.h"
 #include "Simulation/EvoSimulationTypes.h"
 #include "Narrative/EvoJournalSubsystem.h"
+#include "Narrative/EvoDirectorSubsystem.h"
 #include "EvoSaveGame.generated.h"
 
 /**
@@ -35,6 +36,9 @@ public:
 
 	UPROPERTY()
 	int32 ObjectiveIndex = 0;
+
+	UPROPERTY() float ObjectiveStartTime = -1.f;
+	UPROPERTY() FEvoDirectorState Director;
 
 	UPROPERTY()
 	TArray<FEvoJournalEntry> Journal;

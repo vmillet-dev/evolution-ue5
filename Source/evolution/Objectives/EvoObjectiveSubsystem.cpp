@@ -26,7 +26,7 @@ TStatId UEvoObjectiveSubsystem::GetStatId() const
 	RETURN_QUICK_DECLARE_CYCLE_STAT(UEvoObjectiveSubsystem, STATGROUP_Tickables);
 }
 
-void UEvoObjectiveSubsystem::StartLevel(UEvoLevelDefinition* InLevel, int32 StartObjectiveIndex)
+void UEvoObjectiveSubsystem::StartLevel(UEvoLevelDefinition* InLevel, int32 StartObjectiveIndex, float StartTime)
 {
 	Level = InLevel;
 	CurrentIndex = FMath::Max(0, StartObjectiveIndex);
@@ -37,6 +37,8 @@ void UEvoObjectiveSubsystem::StartLevel(UEvoLevelDefinition* InLevel, int32 Star
 	ShownHints.Reset();
 	ActiveHintIndex = INDEX_NONE;
 	ActiveHint = FText::GetEmpty();
+	ActivateCurrent();
+	if (ActiveObjective && StartTime >= 0.f) { ActiveObjective->StartTime = StartTime; }
 	ApplyClimateEvent();
 	Evaluate();
 }
@@ -61,7 +63,13 @@ void UEvoObjectiveSubsystem::ApplyClimateEvent()
 
 UEvoObjective* UEvoObjectiveSubsystem::GetCurrentObjective() const
 {
-	return (Level && Level->Objectives.IsValidIndex(CurrentIndex)) ? Level->Objectives[CurrentIndex].Get() : nullptr;
+	return ActiveObjective;
+}
+
+void UEvoObjectiveSubsystem::ActivateCurrent()
+{
+	ActiveObjective = !bLevelComplete && Level->Objectives[CurrentIndex] ? DuplicateObject<UEvoObjective>(Level->Objectives[CurrentIndex].Get(), this) : nullptr;
+	if (ActiveObjective) { ActiveObjective->Activate(UEvoSimulationSubsystem::Get(this)); }
 }
 
 int32 UEvoObjectiveSubsystem::GetObjectiveCount() const
@@ -99,7 +107,7 @@ void UEvoObjectiveSubsystem::Evaluate()
 	CurrentProgress = FMath::Clamp(Objective->EvaluateProgress(Simulation), 0.f, 1.f);
 	CurrentProgressText = Objective->GetProgressText(Simulation);
 
-	if (CurrentProgress < 1.f)
+	if (CurrentProgress < 1.f || Simulation->GetSimTime() - Objective->StartTime < Objective->MinActiveSeconds)
 	{
 		return;
 	}
@@ -118,6 +126,7 @@ void UEvoObjectiveSubsystem::Evaluate()
 	TimeInObjective = 0.f;
 	CurrentProgress = 0.f;
 	bLevelComplete = CurrentIndex >= GetObjectiveCount();
+	ActivateCurrent();
 	ApplyClimateEvent();
 	OnObjectiveCompleted.Broadcast(CompletedIndex);
 
@@ -129,9 +138,9 @@ void UEvoObjectiveSubsystem::Evaluate()
 		}
 		OnLevelCompleted.Broadcast();
 	}
-	else
+	else if (ActiveObjective)
 	{
-		Evaluate();
+		CurrentProgressText = ActiveObjective->GetProgressText(Simulation);
 	}
 }
 

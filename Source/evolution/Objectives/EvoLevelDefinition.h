@@ -144,6 +144,10 @@ public:
 	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category = "Objectives")
 	TArray<TObjectPtr<UEvoObjective>> Objectives;
 
+	/** Optional challenges, proposed by the evolution director once the ecosystem makes each one relevant (vision 11.2). */
+	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category = "Objectives")
+	TArray<TObjectPtr<UEvoObjective>> SecondaryObjectives;
+
 	/** Powers available, in hotkey order (1 to 9, then 0). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Powers")
 	TArray<TObjectPtr<UEvoPowerDefinition>> Powers;

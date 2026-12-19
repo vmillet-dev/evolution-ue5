@@ -61,6 +61,11 @@ protected:
 
 	UFUNCTION() void HandleEntryAdded(const FEvoJournalEntry& Entry);
 	UFUNCTION() void HandleToggle();
+	UFUNCTION() void Filter();
+	void Rebuild();
+	bool bDiscoveries = false;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> FilterButton;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> FilterText;
 
 	void AddEntryWidget(const FEvoJournalEntry& Entry);
 

@@ -535,6 +535,39 @@ void FEvoContentBuilder::BuildTextures()
 	using namespace EvoIconPrivate;
 	constexpr int32 Size = 128;
 
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Dark"), Size, [](float X, float Y)
+	{
+		return FMath::Max(Circle(X,Y,61,65,43) * (1.f - Circle(X,Y,81,48,38)), Circle(X,Y,85,44,7));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Sanctuary"), Size, [](float X, float Y)
+	{
+		const float Shield = FMath::Max(FilledRect(X,Y,26,24,102,72), Triangle(X,Y,{26,71},{102,71},{64,114}));
+		return Shield * (1.f - FMath::Max(FilledRect(X,Y,58,39,70,83), FilledRect(X,Y,42,55,86,67)));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Ice"), Size, [](float X, float Y)
+	{
+		return FMath::Max3(Triangle(X,Y,{12,103},{31,43},{45,103}), Triangle(X,Y,{37,103},{64,12},{82,103}), Triangle(X,Y,{74,103},{95,34},{116,103}));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Forest"), Size, [](float X, float Y)
+	{
+		return FMath::Max3(Triangle(X,Y,{19,91},{64,12},{109,91}), Triangle(X,Y,{29,61},{64,10},{99,61}), FilledRect(X,Y,56,89,72,114));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Lab"), Size, [](float X, float Y)
+	{
+		const float Neck = FMath::Max(FilledRect(X,Y,42,16,86,25), FilledRect(X,Y,49,22,79,67));
+		const float Flask = FMath::Max(Neck, Triangle(X,Y,{14,108},{64,33},{114,108}));
+		return Flask * (1.f - FMath::Max3(FilledRect(X,Y,58,25,70,72), Circle(X,Y,50,87,7), Circle(X,Y,74,96,5)));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Bless"), Size, [](float X, float Y)
+	{
+		const float Star = FMath::Max(Ellipse(X,Y,60,67,12,48,0), Ellipse(X,Y,60,67,43,12,0));
+		return FMath::Max3(Star, Circle(X,Y,93,30,9), Circle(X,Y,27,98,6));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Pair"), Size, [](float X, float Y)
+	{
+		const float DX = FMath::Abs(X - 64.f);
+		return FMath::Max3(Circle(DX,Y,27,46,16), Ellipse(DX,Y,27,86,23,16,0), Segment(DX,Y,0,45,12,45,5));
+	});
 	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Water"), Size, [](float X, float Y)
 	{
 		return FMath::Max(Circle(X, Y, 64.f, 78.f, 30.f), Triangle(X, Y, FVector2f(64.f, 14.f), FVector2f(35.f, 70.f), FVector2f(93.f, 70.f)));

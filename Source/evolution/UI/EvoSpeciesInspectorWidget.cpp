@@ -21,6 +21,7 @@
 
 void UEvoSpeciesInspectorWidget::NativeConstruct()
 {
+	CompareButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleCompare);
 	LineageButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLineage);
 	PreviousButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePrevious);
 	NextButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNext);
@@ -73,6 +74,12 @@ void UEvoSpeciesInspectorWidget::HandleLineage()
 {
 	auto* Controller = GetEvoController();
 	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowLineage(DisplayedSpecies); }
+}
+
+void UEvoSpeciesInspectorWidget::HandleCompare()
+{
+	auto* Controller = GetEvoController();
+	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowComparison(DisplayedSpecies); }
 }
 
 void UEvoSpeciesInspectorWidget::HandlePrevious() { CycleSpecies(-1); }
@@ -239,7 +246,18 @@ void UEvoSpeciesInspectorWidget::Refresh()
 			: LOCTEXT("PreyNone", "Does not hunt · no attack during the last minute");
 	}
 	const FText NewLine = FText::FromString(TEXT("\n"));
-	SetText(DetailsText, FText::Join(NewLine, TArray<FText>{Diet, FoodLine, Hunting, Tolerance, Cause, Ecology}));
+	TArray<FText> Details = {Diet, FoodLine, Hunting, Tolerance, Cause, Ecology};
+	for (const FEvoBlessing& B : Simulation->GetBlessings())
+	{
+		if (B.LineageId != Species.LineageId) { continue; }
+		const auto* Config = Simulation->GetGenomeConfig();
+		const int32 Index = Config->FindGene(B.Gene);
+		if (Index != INDEX_NONE)
+		{
+			Details.Insert(FText::Format(LOCTEXT("BlessingActive", "Blessing · {0} · {1} s left"), Config->Genes[Index].DisplayName, FText::AsNumber(FMath::CeilToInt(B.Remaining))), 0);
+		}
+	}
+	SetText(DetailsText, FText::Join(NewLine, Details));
 	TArray<FText> Notes;
 	Notes.Add(FText::Format(LOCTEXT("TreeLink", "Fruit share of energy last minute · {0} successful seed deposits since founding"), FText::AsNumber(E.Dispersals)));
 	Notes.Add(FText::Format(LOCTEXT("Links", "Energy from hunting scraps {0} · lost to rivals {1} · drained by parasites {2}"),

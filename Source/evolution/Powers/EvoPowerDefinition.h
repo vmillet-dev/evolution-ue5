@@ -40,6 +40,16 @@ public:
 	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category = "Effect")
 	TArray<TObjectPtr<UEvoPowerAction>> Actions;
 
+	template<class T>
+	T* FindAction() const
+	{
+		for (UEvoPowerAction* Action : Actions)
+		{
+			if (T* Found = Cast<T>(Action)) { return Found; }
+		}
+		return nullptr;
+	}
+
 	/** Brush radius in cells. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect", meta = (ClampMin = "0", ClampMax = "12"))
 	float RadiusCells = 2.f;

@@ -67,7 +67,13 @@ enum class EEvoHeatmapSource : uint8
 	/** Stock of one food resource (carcasses...): its index is FEvoHeatmapLayer::FactorIndex. */
 	FoodResource	UMETA(DisplayName = "Food resource"),
 	Migration,
-	Health
+	Health,
+	/** Food energy of each layer per occupant, discounted by its living costs: under-exploited habitats (vision 13.2). */
+	Potential,
+	/** Where prey can escape hunters (canopy, burrows, water, sanctuaries). */
+	Refuges,
+	/** For hunters: little prey within reach (preview before releasing predators). */
+	Famine
 };
 
 /** Habitat layers (vision 8.2): where in a cell a creature lives. */

@@ -30,6 +30,8 @@ protected:
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> LineageButton;
 	UFUNCTION() void HandleLineage();
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> CompareButton;
+	UFUNCTION() void HandleCompare();
 	UFUNCTION() void HandlePrevious();
 	UFUNCTION() void HandleNext();
 	UFUNCTION() void HandleNameCommitted(const FText& Text, ETextCommit::Type CommitMethod);

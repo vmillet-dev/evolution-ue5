@@ -28,7 +28,7 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
 
-	void StartLevel(UEvoLevelDefinition* InLevel, int32 StartObjectiveIndex = 0);
+	void StartLevel(UEvoLevelDefinition* InLevel, int32 StartObjectiveIndex = 0, float StartTime = -1.f);
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Objectives")
 	UEvoObjective* GetCurrentObjective() const;
@@ -67,6 +67,8 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoLevelDefinition> Level;
 
+	UPROPERTY(Transient) TObjectPtr<UEvoObjective> ActiveObjective;
+	void ActivateCurrent();
 	int32 CurrentIndex = 0;
 	float CurrentProgress = 0.f;
 	FText CurrentProgressText;

@@ -6,6 +6,7 @@
 #include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
+#include "Ecology/EvoFoodResource.h"
 #include "Engine/World.h"
 
 #define LOCTEXT_NAMESPACE "EvoJournal"
@@ -19,6 +20,12 @@ namespace EvoJournalPrivate
 	}
 
 	/** Display name of a gene, module or factor Id. */
+	static FText FoodName(const UEvoSimulationSubsystem& Simulation, FName Id)
+	{
+		const UEvoFoodResource* Food = Simulation.GetFood(Simulation.FindFood(Id));
+		return Food ? Food->DisplayName : FText::FromName(Id);
+	}
+
 	static FText TraitName(const UEvoSimulationSubsystem& Simulation, FName Id)
 	{
 		if (const UEvoGenomeConfig* Genome = Simulation.GetGenomeConfig())
@@ -211,6 +218,7 @@ EEvoJournalCategory UEvoJournalSubsystem::GetEventJournalCategory(const UEvoSimu
 	case EEvoEventType::PopulationBoom:
 	case EEvoEventType::Migration:
 	case EEvoEventType::Colonization:
+	case EEvoEventType::NewFood:
 		return EEvoJournalCategory::Milestone;
 	case EEvoEventType::Adaptation:
 		return EEvoJournalCategory::Adaptation;
@@ -368,6 +376,12 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsyste
 		default:
 			return FText::Format(LOCTEXT("PressureOther", "New main threat for the {0}: {1}."), Subject, PressureName(Simulation, Cause));
 		}
+	case EEvoEventType::NewFood:
+		if (Result.Trait == FName(TEXT("Hunting")))
+		{
+			return FText::Format(LOCTEXT("FirstHunting", "Hunting first reaches 10% of the energy of the {0} ({1} this period)."), Subject, FText::AsPercent(Result.After));
+		}
+		return FText::Format(LOCTEXT("FirstFood", "For the {0}, {1} first reaches 10% of their energy ({2} this period)."), Subject, FoodName(Simulation, Result.Trait), FText::AsPercent(Result.After));
 	case EEvoEventType::Colonization:
 		if (Result.Trait == FName(TEXT("Canopy")))
 		{

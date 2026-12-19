@@ -373,7 +373,8 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, W.Text(TEXT("StepText"), LOCTEXT("ObjectiveStep", "OBJECTIVE"), 12, Accent, true));
 			F::AddV(Box, W.Text(TEXT("DescriptionText"), LOCTEXT("ObjectiveSample", "Reach 300 creatures"), 18, TextMain, true, ETextJustify::Left, 340.f), FMargin(0.f, 4.f));
 			F::AddV(Box, W.Size(W.Bar(TEXT("ProgressBar"), Accent), 0.f, 10.f), FMargin(0.f, 6.f, 0.f, 4.f));
-			F::AddV(Box, W.Text(TEXT("ProgressText"), FText::AsCultureInvariant(TEXT("0 / 300")), 13, TextDim));
+			F::AddV(Box, W.Text(TEXT("ProgressText"), FText::AsCultureInvariant(TEXT("0 / 300")), 12, TextDim, false, ETextJustify::Left, 345.f));
+			F::AddV(Box, W.Text(TEXT("ChallengeText"), FText::GetEmpty(), 11, Accent, false, ETextJustify::Left, 345.f), FMargin(0, 4, 0, 0));
 			Panel->SetContent(Box);
 			W.SetRoot(W.Size(Panel, 380.f, 0.f));
 			W.Finish();
@@ -418,7 +419,11 @@ void FEvoContentBuilder::BuildWidgets()
 			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
 			F::AddV(Box, W.Text(TEXT("InfoTitleText"), LOCTEXT("PowerTitleSample", "Observe"), 16, TextMain, true, ETextJustify::Center), FMargin(0.f), HAlign_Center);
 			F::AddV(Box, W.Size(W.Text(TEXT("InfoText"), LOCTEXT("PowerInfoSample", "Pick a power."), 13, TextDim, false, ETextJustify::Center, 640.f), 650.f, 0.f), FMargin(0.f, 2.f, 0.f, 8.f), HAlign_Center);
-			F::AddV(Box, W.Make<UHorizontalBox>(TEXT("PowerBox")), FMargin(0.f), HAlign_Center);
+			F::AddV(Box, W.Make<UHorizontalBox>(TEXT("SettingsBox")), FMargin(0, 2), HAlign_Center);
+			auto* Row = W.Make<UHorizontalBox>();
+			F::AddH(Row, W.Make<UHorizontalBox>(TEXT("PowerBox")));
+			F::AddH(Row, W.TextButton(TEXT("PageButton"), LOCTEXT("PageSample", "Lab"), 12, ButtonBackground, TEXT("PageText")), FMargin(6,0));
+			F::AddV(Box, Row, FMargin(0.f), HAlign_Center);
 			Panel->SetContent(Box);
 			W.SetRoot(Panel);
 			UClass* ButtonClass = ClassOf(TEXT("WBP_PowerButton"));
@@ -434,7 +439,10 @@ void FEvoContentBuilder::BuildWidgets()
 			UBorder* Panel = W.Panel(TEXT("Panel"), FMargin(12.f, 10.f));
 			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
 			UButton* Toggle = W.TextButton(TEXT("ToggleButton"), LOCTEXT("JournalToggle", "JOURNAL  -"), 12, FLinearColor(0.f, 0.f, 0.f, 0.f), TEXT("ToggleText"));
-			F::AddV(Box, Toggle, FMargin(0.f, 0.f, 0.f, 6.f), HAlign_Left);
+			auto* Header = W.Make<UHorizontalBox>();
+			F::AddH(Header, Toggle);
+			F::AddH(Header, W.TextButton(TEXT("FilterButton"), LOCTEXT("FilterSample", "Discoveries & meals"), 11, ButtonBackground, TEXT("FilterText")), FMargin(6,0));
+			F::AddV(Box, Header, FMargin(0,0,0,6));
 			UBorder* Body = W.Panel(TEXT("Body"), FMargin(0.f), FLinearColor::Transparent, 0.f, FLinearColor::Transparent);
 			Body->SetContent(W.Make<UScrollBox>(TEXT("EntryList")));
 			F::AddV(Box, Body, FMargin(0.f), HAlign_Fill, true);
@@ -475,6 +483,7 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, NameRow, FMargin(0.f, 6.f));
 
 			F::AddV(Box, W.Text(TEXT("PopulationText"), FText::AsCultureInvariant(TEXT("0")), 14, TextMain, true), FMargin(0.f, 2.f));
+			F::AddV(Box, W.TextButton(TEXT("CompareButton"), LOCTEXT("CompareGroups", "Compare populations"), 12), FMargin(0, 4));
 			F::AddV(Box, W.Text(TEXT("DetailsText"), FText::GetEmpty(), 12, TextDim, false, ETextJustify::Left, 340.f), FMargin(0.f, 2.f, 0.f, 8.f));
 			F::AddV(Box, W.Text(TEXT("GlidingText"), FText::GetEmpty(), 12, Accent, true, ETextJustify::Left, 340.f), FMargin(0.f, 0.f, 0.f, 8.f));
 			UWrapBox* GeneList = W.Make<UWrapBox>(TEXT("GeneList"));
@@ -519,7 +528,7 @@ void FEvoContentBuilder::BuildWidgets()
 			UWrapBox* ModeList = W.Make<UWrapBox>(TEXT("ModeList"));
 			ModeList->SetInnerSlotPadding(FVector2D(4.f, 4.f));
 			F::AddV(Box, ModeList, FMargin(0.f, 6.f));
-			F::AddV(Box, W.Text(TEXT("LegendText"), FText::GetEmpty(), 11, TextDim), FMargin(0.f, 2.f));
+			F::AddV(Box, W.Text(TEXT("LegendText"), FText::GetEmpty(), 11, TextDim, false, ETextJustify::Left, 345.f), FMargin(0.f, 2.f));
 			F::AddV(Box, W.Text(TEXT("CellInfoText"), FText::GetEmpty(), 12, TextMain, false, ETextJustify::Left, 350.f), FMargin(0.f, 4.f, 0.f, 0.f));
 			Panel->SetContent(Box);
 			W.SetRoot(W.Size(Panel, 380.f, 0.f));
@@ -606,7 +615,7 @@ void FEvoContentBuilder::BuildWidgets()
 			// they never depend on the in-memory state of the child Blueprints.
 			UUserWidget* JournalWidget = W.Child(ClassOf(TEXT("WBP_Journal")), TEXT("Journal"));
 			EvoBuilder::SetObject(JournalWidget, TEXT("EntryClass"), ClassOf(TEXT("WBP_JournalEntry")));
-			F::AddCanvas(Canvas, JournalWidget, FAnchors(0.f, 0.f, 0.f, 1.f), FVector2D(0.f, 0.f), FMargin(24.f, 210.f, 340.f, 250.f), false);
+			F::AddCanvas(Canvas, JournalWidget, FAnchors(0.f, 0.f, 0.f, 1.f), FVector2D(0.f, 0.f), FMargin(24.f, 248.f, 356.f, 230.f), false);
 			UUserWidget* InspectorWidget = W.Child(ClassOf(TEXT("WBP_SpeciesInspector")), TEXT("Inspector"));
 			EvoBuilder::SetObject(InspectorWidget, TEXT("GeneBarClass"), ClassOf(TEXT("WBP_GeneBar")));
 			F::AddCanvas(Canvas, InspectorWidget, FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FMargin(-24.f, 196.f, 0.f, 0.f), true);
@@ -615,6 +624,7 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddCanvas(Canvas, HeatmapWidget, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FMargin(-24.f, -24.f, 0.f, 0.f), true);
 			UUserWidget* PowerBarWidget = W.Child(ClassOf(TEXT("WBP_PowerBar")), TEXT("PowerBar"));
 			EvoBuilder::SetObject(PowerBarWidget, TEXT("PowerButtonClass"), ClassOf(TEXT("WBP_PowerButton")));
+			EvoBuilder::SetObject(PowerBarWidget, TEXT("SettingClass"), ClassOf(TEXT("WBP_ChoiceButton")));
 			F::AddCanvas(Canvas, PowerBarWidget, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -24.f, 0.f, 0.f), true);
 			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_Banner")), TEXT("Banner")), FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FMargin(0.f, 110.f, 0.f, 0.f), true);
 
@@ -629,6 +639,25 @@ void FEvoContentBuilder::BuildWidgets()
 			UBorder* StatusPill = W.Panel(TEXT("StatusPill"), FMargin(16.f, 6.f), FLinearColor(0.03f, 0.04f, 0.07f, 0.85f), 12.f, FLinearColor::Transparent);
 			StatusPill->SetContent(W.Text(TEXT("StatusText"), FText::GetEmpty(), 15, Gold, true, ETextJustify::Center));
 			F::AddCanvas(Canvas, StatusPill, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -318.f, 0.f, 0.f), true);
+
+			auto* Comparison = W.Panel(TEXT("ComparisonPanel"), FMargin(22.f), FLinearColor(0.018f,0.03f,0.05f,0.98f));
+			auto* Results = W.Make<UVerticalBox>();
+			auto* Head = W.Make<UHorizontalBox>();
+			F::AddH(Head, W.Text(TEXT("ComparisonTitle"), FText::GetEmpty(), 18, TextMain, true, ETextJustify::Left, 490), FMargin(0), true);
+			F::AddH(Head, W.TextButton(TEXT("ComparisonClose"), LOCTEXT("CloseResults", "Close"), 12));
+			F::AddV(Results, Head);
+			auto* Columns = W.Make<UHorizontalBox>();
+			for (int32 I = 0; I < 2; ++I)
+			{
+				auto* Stack = W.Make<UVerticalBox>();
+				F::AddV(Stack, W.TextButton(I ? TEXT("GoB") : TEXT("GoA"), I ? LOCTEXT("SiteB", "Go to B") : LOCTEXT("SiteA", "Go to A"), 12, I ? FLinearColor(0.37f,0.22f,0.06f) : FLinearColor(0.04f,0.26f,0.25f)));
+				F::AddV(Stack, W.Text(I ? TEXT("ComparisonB") : TEXT("ComparisonA"), FText::GetEmpty(), 13, TextMain, false, ETextJustify::Left, 303.f), FMargin(0,8));
+				F::AddH(Columns, W.Size(Stack, 306.f, 0.f), FMargin(6,0), false, VAlign_Top);
+			}
+			F::AddV(Results, Columns, FMargin(0,14,0,6));
+			F::AddV(Results, W.Text(TEXT("ComparisonNotes"), FText::GetEmpty(), 12, Accent, false, ETextJustify::Left, 630.f));
+			Comparison->SetContent(Results);
+			F::AddCanvas(Canvas, Comparison, FAnchors(0.5f,0.5f), FVector2D(0.5f,0.5f), FMargin(0,-38,0,0), true);
 
 			auto* Lineage = W.Child(ClassOf(TEXT("WBP_Lineage")), TEXT("Lineage"));
 			EvoBuilder::SetObject(Lineage, TEXT("NodeClass"), ClassOf(TEXT("WBP_ChoiceButton")));

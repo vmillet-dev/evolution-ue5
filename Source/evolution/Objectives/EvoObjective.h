@@ -36,6 +36,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate event", meta = (ClampMin = "0"))
 	float MaxClimateDrift = 15.f;
 
+	/** Simulated seconds the objective must stay active before it can be completed (two objectives never validate at once). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "0"))
+	float MinActiveSeconds = 20.f;
+
+	/** Secondary challenges: proposed by the evolution director only when this returns true (the ecosystem makes it relevant). */
+	UFUNCTION(BlueprintNativeEvent, BlueprintPure, Category = "Evolution|Objectives")
+	bool IsRelevant(const UEvoSimulationSubsystem* Simulation) const;
+
+	/** Simulated time when the objective became active (set by whoever activates it). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Objective")
+	float StartTime = 0.f;
+
 	/** Progress in [0, 1]; the objective is complete at 1. */
 	UFUNCTION(BlueprintNativeEvent, BlueprintPure, Category = "Evolution|Objectives")
 	float EvaluateProgress(const UEvoSimulationSubsystem* Simulation) const;
@@ -44,9 +56,13 @@ public:
 	UFUNCTION(BlueprintNativeEvent, BlueprintPure, Category = "Evolution|Objectives")
 	FText GetProgressText(const UEvoSimulationSubsystem* Simulation) const;
 
+	/** Called when it becomes active (records the start time and what the objective compares with). */
+	virtual void Activate(const UEvoSimulationSubsystem* Simulation);
+
 protected:
 	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const { return 0.f; }
 	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const;
+	virtual bool IsRelevant_Implementation(const UEvoSimulationSubsystem* Simulation) const { return true; }
 };
 
 /** Reach N individuals in a single species. */
@@ -86,9 +102,131 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
 	int32 RequiredIndividuals = 25;
 
+	/** Exposure instead of capability: the individuals must live where the temperature is reached. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective")
+	bool bRequireExposure = false;
+
+	/** Young born there after the objective started, grown up and still living there (0 = not required). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "0"))
+	int32 RequiredNatives = 0;
+
+	void Count(const UEvoSimulationSubsystem* Simulation, int32& OutIndividuals, int32& OutNatives) const;
+
 protected:
 	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+};
+
+/** Secondary: a species with N members living in a habitat layer (an arboreal species: the canopy). */
+UCLASS(meta = (DisplayName = "Layer residents"))
+class EVOLUTION_API UEvoObjective_LayerResidents : public UEvoObjective
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective")
+	EEvoHabitatLayer Layer = EEvoHabitatLayer::Canopy;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	int32 RequiredIndividuals = 15;
+
+protected:
+	int32 Best(const UEvoSimulationSubsystem* Simulation) const;
+	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual bool IsRelevant_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+};
+
+/** Secondary: a lineage reaching N generations. */
+UCLASS(meta = (DisplayName = "Lineage generations"))
+class EVOLUTION_API UEvoObjective_Generations : public UEvoObjective
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	int32 Generations = 100;
+
+protected:
+	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+};
+
+/** Secondary: N hunting species alive together. */
+UCLASS(meta = (DisplayName = "Coexisting predators"))
+class EVOLUTION_API UEvoObjective_Predators : public UEvoObjective
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	int32 RequiredSpecies = 2;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	int32 MinPopulation = 4;
+
+protected:
+	int32 Count(const UEvoSimulationSubsystem* Simulation) const;
+	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual bool IsRelevant_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+};
+
+/** Secondary: one species settled in N biomes. */
+UCLASS(meta = (DisplayName = "Biomes colonised"))
+class EVOLUTION_API UEvoObjective_Biomes : public UEvoObjective
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	int32 RequiredBiomes = 3;
+
+protected:
+	int32 Best(const UEvoSimulationSubsystem* Simulation) const;
+	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+};
+
+/** Secondary: a new species without any blessing since the challenge started. */
+UCLASS(meta = (DisplayName = "Speciation without blessing"))
+class EVOLUTION_API UEvoObjective_NaturalSpeciation : public UEvoObjective
+{
+	GENERATED_BODY()
+
+public:
+	virtual void Activate(const UEvoSimulationSubsystem* Simulation) override;
+
+protected:
+	friend class UEvoDirectorSubsystem;
+	UPROPERTY(Transient) int32 SpeciesAtStart = 0;
+	UPROPERTY(Transient) int32 BlessingsAtStart = 0;
+	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+};
+
+/** Secondary: N animals living inside a cold zone (glaciation) after it lasted a while. */
+UCLASS(meta = (DisplayName = "Survive a glaciation"))
+class EVOLUTION_API UEvoObjective_SurviveCold : public UEvoObjective
+{
+	GENERATED_BODY()
+
+public:
+	/** Zones at least this cold count (deg C added). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective")
+	float ZoneTemperatureOffset = -8.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	float MinZoneSeconds = 120.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	int32 RequiredIndividuals = 10;
+
+protected:
+	int32 Survivors(const UEvoSimulationSubsystem* Simulation, bool& bLongEnough) const;
+	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual bool IsRelevant_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 };
 
 /** Diversity: N species above a minimal population. */

@@ -9,6 +9,8 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Core/EvoPlayerController.h"
+#include "Powers/EvoPowerDefinition.h"
+#include "Creatures/EvoSpeciesArchetype.h"
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 
@@ -75,7 +77,29 @@ void UEvoHeatmapPanelWidget::Refresh()
 		SetText(CellInfoText, LOCTEXT("NoCell", "Hover the planet to inspect a cell."));
 		return;
 	}
-	SetText(CellInfoText, DescribeCell(*Simulation, Cell));
+	TArray<FText> Lines;
+	if (Layers.IsValidIndex(Active) && Layers[Active].Source == EEvoHeatmapSource::Potential)
+	{
+		TArray<FText> Potentials;
+		for (uint8 L = 0; L < EvoLayerCount; ++L)
+		{
+			if (!Simulation->IsCellLayerOpen(Cell, L)) { continue; }
+			if (const auto* H = Simulation->Habitat(L))
+			{
+				Potentials.Add(FText::Format(LOCTEXT("LayerScore", "{0} {1}"), H->Name, FText::AsPercent(Simulation->LayerPotential(Cell, L))));
+			}
+		}
+		Lines.Add(FText::Join(FText::FromString(TEXT(" · ")), Potentials));
+	}
+	const auto* Selected = Controller->GetSelectedPower();
+	const auto* Release = Selected ? Selected->FindAction<UEvoAction_IntroduceSpecies>() : nullptr;
+	if (Release && Release->Archetype && Release->Archetype->Diet != EEvoDiet::Herbivore)
+	{
+		Lines.Add(Simulation->HuntingOpportunity(Cell) < 0.5f ? LOCTEXT("LowPrey", "Famine risk · few exposed ground prey nearby") : LOCTEXT("HighPrey", "Exposed ground prey nearby"));
+		Lines.Add(LOCTEXT("RefugePreview", "See Refuges and Famine before releasing hunters."));
+	}
+	Lines.Add(DescribeCell(*Simulation, Cell));
+	SetText(CellInfoText, FText::Join(FText::FromString(TEXT("\n")), Lines));
 }
 
 FText UEvoHeatmapPanelWidget::DescribeCell(const UEvoSimulationSubsystem& SimulationRef, int32 Cell)
@@ -148,9 +172,18 @@ FText UEvoHeatmapPanelWidget::DescribeCell(const UEvoSimulationSubsystem& Simula
 			: FText::Format(LOCTEXT("FoodEntryAccess", "{0} {1} ({2}, {3})"), Food->DisplayName, Stock, LayerName, Access));
 	}
 	const FText FoodLine = Foods.Num() > 0 ? FText::Join(LOCTEXT("ReadoutSeparator", "  \u00B7  "), Foods) : LOCTEXT("NoFoodHere", "no food");
-	return FText::Format(LOCTEXT("CellInfoLayers", "{0}{1}  \u00B7  {2}\nGrass {3}  \u00B7  trees {4}  \u00B7  {5} creatures ({6} predators){7}\n{8}"),
+	const FText Description = FText::Format(LOCTEXT("CellInfoLayers", "{0}{1}  \u00B7  {2}\nGrass {3}  \u00B7  trees {4}  \u00B7  {5} creatures ({6} predators){7}\n{8}"),
 		BiomeName, Trend, FText::Join(LOCTEXT("ReadoutSeparator", "  \u00B7  "), Values), FText::AsPercent(Info.Food), FText::AsPercent(TreeCover),
 		FText::AsNumber(Info.CreatureCount), FText::AsNumber(Info.PredatorCount), Mutation, FoodLine);
+	if (const auto* Zone = Simulation->FindZoneAt(Cell))
+	{
+		const auto Local = Simulation->GetLocalEffects(Cell);
+		const FText Effect = FText::Format(LOCTEXT("ZoneInfo", "{0} · {1} s left · Δ {2} °C · moisture Δ {3} · growth ×{4} · hunting ×{5} · crowding ×{6}"),
+			Zone->Label, FText::AsNumber(FMath::CeilToInt(Zone->Remaining)), FText::AsNumber(Local.TemperatureOffset),
+			FText::AsPercent(Local.HumidityOffset), FText::AsNumber(Local.FoodGrowth), FText::AsNumber(Local.HuntingFactor), FText::AsNumber(Local.Competition));
+		return FText::Join(FText::FromString(TEXT("\n")), TArray<FText>{Effect, Description});
+	}
+	return Description;
 }
 
 #undef LOCTEXT_NAMESPACE

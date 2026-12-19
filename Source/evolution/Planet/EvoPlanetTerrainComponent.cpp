@@ -135,10 +135,11 @@ void UEvoPlanetTerrainComponent::TickComponent(float DeltaTime, ELevelTick TickT
 	}
 
 	ColorTimer -= DeltaTime;
-	if (bColorsDirty || (ColorTimer <= 0.f && Simulation->GetStepCount() != LastColoredStep))
+	if (bColorsDirty || LastExperimentVersion != Simulation->GetExperimentVersion() || (ColorTimer <= 0.f && Simulation->GetStepCount() != LastColoredStep))
 	{
 		ColorTimer = ColorRefreshInterval;
 		LastColoredStep = Simulation->GetStepCount();
+		LastExperimentVersion = Simulation->GetExperimentVersion();
 		ComputeCellColors();
 		ApplyColors(true);
 		bColorsDirty = false;
@@ -332,6 +333,18 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 					: (Ecology[Cell] == 1.f ? FLinearColor(1.f,0.09f,0.05f) : FLinearColor(0.65f,0.08f,1.f));
 			}
 			break;
+		case EEvoHeatmapSource::Potential:
+			// Dark: nothing to gain; teal then gold: food per occupant waiting to be used (cost of the layer included).
+			Color = Ecology.IsValidIndex(Cell) ? (Ecology[Cell] < 0.5f
+				? FMath::Lerp(FLinearColor(0.05f, 0.06f, 0.08f), FLinearColor(0.05f, 0.55f, 0.55f), Ecology[Cell] * 2.f)
+				: FMath::Lerp(FLinearColor(0.05f, 0.55f, 0.55f), FLinearColor(1.f, 0.82f, 0.25f), Ecology[Cell] * 2.f - 1.f)) : HeatmapWaterColor;
+			break;
+		case EEvoHeatmapSource::Refuges:
+			Color = Ecology.IsValidIndex(Cell) ? FMath::Lerp(FLinearColor(0.12f, 0.06f, 0.05f), FLinearColor(0.2f, 0.85f, 0.35f), Ecology[Cell]) : HeatmapWaterColor;
+			break;
+		case EEvoHeatmapSource::Famine:
+			Color = bWater ? HeatmapWaterColor : (Ecology.IsValidIndex(Cell) ? FMath::Lerp(FLinearColor(0.15f, 0.65f, 0.25f), FLinearColor(0.9f, 0.12f, 0.08f), Ecology[Cell]) : HeatmapWaterColor);
+			break;
 		case EEvoHeatmapSource::Biomes:
 		default:
 		{
@@ -354,6 +367,14 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 			}
 			break;
 		}
+		}
+		if (ActiveLayer.Source == EEvoHeatmapSource::Biomes)
+		{
+			if (const auto* Zone = Simulation->FindZoneAt(Cell))
+			{
+				Color = FMath::Lerp(Color, Zone->Color, Zone->CenterCell == Cell ? 0.7f : 0.28f);
+				if (Simulation->GetLocalEffects(Cell).bDarkness) { Color *= 0.45f; }
+			}
 		}
 		CellColors[Cell] = Color;
 	}
