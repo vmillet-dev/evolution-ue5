@@ -49,7 +49,7 @@ public:
 
 	/** Height of the highest peak (altitude 1) above the land base (fraction of the radius). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Shape")
-	float ReliefHeight = 0.065f;
+	float ReliefHeight = 0.08f;
 
 	/** Depth of the deepest abyss (altitude -1) below sea level (fraction of the radius). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Shape")
@@ -85,6 +85,18 @@ public:
 	/** Surface point at the centre of a cell (world space). */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
 	FVector GetCellWorldPosition(int32 Cell) const;
+
+	/**
+	 * Rendered ground radius (planet space) in a direction inside or next to Cell: the smooth terrain
+	 * surface once built, the cell's own altitude before. Everything standing on the ground uses it.
+	 */
+	float GetSurfaceRadius(const FVector& LocalDir, int32 Cell) const;
+
+	/** GetSurfaceRadius, but never below the sea surface. */
+	float GetGroundOrWaterRadius(const FVector& LocalDir, int32 Cell) const { return FMath::Max(GetSurfaceRadius(LocalDir, Cell), GetWaterRadius()); }
+
+	/** Version of the rendered relief (cached ground heights must be refreshed when it changes). */
+	int32 GetSurfaceVersion() const;
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
 	FVector GetCellNormal(int32 Cell) const;

@@ -287,8 +287,8 @@ class EVOLUTION_API UEvoFloraSet : public UPrimaryDataAsset
 public:
 	UEvoFloraSet()
 	{
-		// Four tree slots: dense forests look closed, and creatures living in the canopy sit among the crowns.
-		SlotsPerLayer[0] = 4; SlotsPerLayer[1] = 2; SlotsPerLayer[2] = 10; SlotsPerLayer[3] = 2; SlotsPerLayer[4] = 3; SlotsPerLayer[5] = 3;
+		// Seven tree slots spread over the cell: forests read as a closed carpet of crowns, creatures of the canopy sit among them.
+		SlotsPerLayer[0] = 7; SlotsPerLayer[1] = 2; SlotsPerLayer[2] = 10; SlotsPerLayer[3] = 2; SlotsPerLayer[4] = 3; SlotsPerLayer[5] = 3;
 	}
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora", meta = (TitleProperty = "Name"))
@@ -299,16 +299,16 @@ public:
 	int32 SlotsPerLayer[6];
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
-	FLinearColor LushLeafColor = FLinearColor(0.10f, 0.42f, 0.10f);
+	FLinearColor LushLeafColor = FLinearColor(0.07f, 0.38f, 0.025f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
-	FLinearColor DryLeafColor = FLinearColor(0.55f, 0.50f, 0.15f);
+	FLinearColor DryLeafColor = FLinearColor(0.36f, 0.36f, 0.07f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
-	FLinearColor ColdLeafColor = FLinearColor(0.08f, 0.26f, 0.20f);
+	FLinearColor ColdLeafColor = FLinearColor(0.03f, 0.20f, 0.09f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
-	FLinearColor HotLeafColor = FLinearColor(0.45f, 0.55f, 0.12f);
+	FLinearColor HotLeafColor = FLinearColor(0.28f, 0.44f, 0.05f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
 	TArray<FLinearColor> FlowerColors;

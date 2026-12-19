@@ -50,15 +50,15 @@ void UEvoBrushPreviewComponent::ShowCells(TConstArrayView<int32> Cells, TConstAr
 	TArray<int32> Indices;
 	TArray<FVector2D> UVs;
 	TArray<FLinearColor> Colors;
-	const TConstArrayView<float> Altitudes = Planet->GetAltitudes();
 
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
 	{
 		const int32 Cell = Cells[Index];
 		const float Weight = Weights.IsValidIndex(Index) ? Weights[Index] : 1.f;
 		const FVector Up = FVector(Grid->GetCellCenter(Cell));
-		const float Radius = FMath::Max(Planet->AltitudeToRadius(Altitudes[Cell]), Planet->GetWaterRadius()) + SurfaceOffset;
-		const FVector Center = Up * Radius;
+		// The cap follows the rendered ground (smooth relief) or the sea surface, through a ring of midpoints.
+		auto Lift = [&](const FVector& Dir) { return Dir * (Planet->GetGroundOrWaterRadius(Dir, Cell) + SurfaceOffset); };
+		const FVector Center = Lift(Up);
 		FLinearColor VertexColor = Color;
 		VertexColor.A = Weight;
 
@@ -68,27 +68,41 @@ void UEvoBrushPreviewComponent::ShowCells(TConstArrayView<int32> Cells, TConstAr
 		Colors.Add(VertexColor);
 
 		const TConstArrayView<int32> Corners = Grid->GetCellCorners(Cell);
-		const int32 FirstCorner = Positions.Num();
+		const int32 Count = Corners.Num();
+		const int32 FirstMid = Positions.Num();
 		for (const int32 Corner : Corners)
 		{
 			// Each corner pulled towards the centre so caps don't touch: the gaps outline the cells.
 			const FVector CornerDir = FMath::Lerp(Up, FVector(Grid->GetCorner(Corner)), CapScale).GetSafeNormal();
-			Positions.Add(CornerDir * Radius);
+			Positions.Add(Lift(FMath::Lerp(Up, CornerDir, 0.5f).GetSafeNormal()));
+			Normals.Add(Up);
+			UVs.Add(FVector2D(0.5f, 0.f));
+			Colors.Add(VertexColor);
+		}
+		const int32 FirstCorner = Positions.Num();
+		for (const int32 Corner : Corners)
+		{
+			const FVector CornerDir = FMath::Lerp(Up, FVector(Grid->GetCorner(Corner)), CapScale).GetSafeNormal();
+			Positions.Add(Lift(CornerDir));
 			Normals.Add(Up);
 			UVs.Add(FVector2D(1.f, 0.f));
 			Colors.Add(VertexColor);
 		}
-		for (int32 K = 0; K < Corners.Num(); ++K)
+		auto AddTriangle = [&](int32 A, int32 B, int32 C)
 		{
-			int32 A = FirstCorner + K;
-			int32 B = FirstCorner + (K + 1) % Corners.Num();
-			if ((FVector::CrossProduct(Positions[A] - Center, Positions[B] - Center) | Up) > 0.f)
+			if ((FVector::CrossProduct(Positions[B] - Positions[A], Positions[C] - Positions[A]) | Up) > 0.f)
 			{
-				Swap(A, B);
+				Swap(B, C);
 			}
-			Indices.Add(CenterIndex);
-			Indices.Add(A);
-			Indices.Add(B);
+			Indices.Append({ A, B, C });
+		};
+		for (int32 K = 0; K < Count; ++K)
+		{
+			const int32 M0 = FirstMid + K, M1 = FirstMid + (K + 1) % Count;
+			const int32 C0 = FirstCorner + K, C1 = FirstCorner + (K + 1) % Count;
+			AddTriangle(CenterIndex, M0, M1);
+			AddTriangle(M0, C0, C1);
+			AddTriangle(M0, C1, M1);
 		}
 	}
 

@@ -28,6 +28,12 @@ struct FEvoMeshData
 	void AddCylinder(const FVector3f& Base, float Height, float RadiusBottom, float RadiusTop, int32 Sides, const FLinearColor& Color, bool bCaps = true);
 	void AddCone(const FVector3f& Base, float Height, float Radius, int32 Sides, const FLinearColor& Color);
 	void AddRing(float InnerRadius, float OuterRadius, int32 Segments, float Z, const FLinearColor& Color);
+
+	/**
+	 * Appends a model exported from Blender (Tools/Art/Blender/build_flora.py): text triangles, one corner per line
+	 * "x y z nx ny nz r g b a" in Blender axes (right handed), read with Y mirrored into Unreal axes. False if missing.
+	 */
+	bool AppendEvoMesh(const FString& FilePath);
 };
 
 /**
@@ -78,7 +84,8 @@ private:
 	void BuildMaps();
 	void BuildSettings();
 
-	UStaticMesh* CreateStaticMesh(const FString& PackagePath, const FEvoMeshData& Data);
+	/** bLODs: adds two automatically reduced LODs (solid models only: thin leaves would vanish). */
+	UStaticMesh* CreateStaticMesh(const FString& PackagePath, const FEvoMeshData& Data, bool bLODs = false);
 	UTexture2D* CreateTexture(const FString& PackagePath, int32 Size, TFunctionRef<float(float X, float Y)> Coverage);
 	UBlueprint* CreateBlueprint(const FString& PackagePath, UClass* ParentClass, bool& bOutCreated);
 

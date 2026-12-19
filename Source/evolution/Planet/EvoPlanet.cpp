@@ -43,8 +43,9 @@ AEvoPlanet::AEvoPlanet()
 
 	Water = CreateDefaultSubobject<UEvoSphereMeshComponent>(TEXT("Water"));
 	Water->SetupAttachment(Root);
-	Water->Subdivisions = 5;
-	Water->bFlatShading = true;
+	// Smooth sea: the material draws ripples, glints and foam.
+	Water->Subdivisions = 6;
+	Water->bFlatShading = false;
 	Water->SetCastShadow(false);
 
 	Atmosphere = CreateDefaultSubobject<UEvoSphereMeshComponent>(TEXT("Atmosphere"));
@@ -154,8 +155,24 @@ FVector AEvoPlanet::GetCellWorldPosition(int32 Cell) const
 	{
 		return GetActorLocation();
 	}
-	const float Radius = FMath::Max(AltitudeToRadius(Altitudes[Cell]), GetWaterRadius());
-	return GetActorTransform().TransformPosition(FVector(Grid->GetCellCenter(Cell)) * Radius);
+	const FVector Dir(Grid->GetCellCenter(Cell));
+	return GetActorTransform().TransformPosition(Dir * GetGroundOrWaterRadius(Dir, Cell));
+}
+
+float AEvoPlanet::GetSurfaceRadius(const FVector& LocalDir, int32 Cell) const
+{
+	const float Radius = Terrain ? Terrain->GetSurfaceRadius(LocalDir, Cell) : -1.f;
+	if (Radius > 0.f)
+	{
+		return Radius;
+	}
+	const TConstArrayView<float> Altitudes = GetAltitudes();
+	return Altitudes.IsValidIndex(Cell) ? AltitudeToRadius(Altitudes[Cell]) : PlanetRadius;
+}
+
+int32 AEvoPlanet::GetSurfaceVersion() const
+{
+	return Terrain ? Terrain->GetSurfaceVersion() : 0;
 }
 
 FVector AEvoPlanet::GetCellNormal(int32 Cell) const
@@ -212,7 +229,7 @@ bool AEvoPlanet::TraceCell(const FVector& Origin, const FVector& Direction, int3
 		}
 		Hit = LocalOrigin + LocalDir * T;
 		Cell = Grid->FindNearestCell(FVector3f(Hit.GetSafeNormal()), Cell);
-		Radius = FMath::Max(AltitudeToRadius(Altitudes[Cell]), GetWaterRadius());
+		Radius = Altitudes.IsValidIndex(Cell) ? GetGroundOrWaterRadius(Hit.GetSafeNormal(), Cell) : GetWaterRadius();
 	}
 
 	OutCell = Cell;

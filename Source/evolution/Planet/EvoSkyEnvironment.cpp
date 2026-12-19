@@ -22,9 +22,9 @@ AEvoSkyEnvironment::AEvoSkyEnvironment()
 
 	Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
 	Sun->SetupAttachment(SunPivot);
-	Sun->SetIntensity(3.4f);
-	Sun->LightSourceAngle = 2.f;
-	Sun->SetLightColor(FLinearColor(1.f, 0.93f, 0.82f));
+	Sun->SetIntensity(3.2f);
+	Sun->LightSourceAngle = 4.f;
+	Sun->SetLightColor(FLinearColor(1.f, 0.95f, 0.86f));
 	Sun->SetMobility(EComponentMobility::Movable);
 	Sun->SetCastShadows(true);
 	Sun->ForwardShadingPriority = 1;
@@ -32,8 +32,8 @@ AEvoSkyEnvironment::AEvoSkyEnvironment()
 	FillLight = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("FillLight"));
 	FillLight->SetupAttachment(SunPivot);
 	FillLight->SetRelativeRotation(FRotator(0.f, 180.f, 0.f));
-	FillLight->SetIntensity(0.9f);
-	FillLight->SetLightColor(FLinearColor(0.45f, 0.55f, 1.f));
+	FillLight->SetIntensity(0.7f);
+	FillLight->SetLightColor(FLinearColor(0.5f, 0.72f, 0.95f));
 	FillLight->SetMobility(EComponentMobility::Movable);
 	FillLight->SetCastShadows(false);
 	FillLight->SetAffectTranslucentLighting(true);
@@ -48,7 +48,7 @@ AEvoSkyEnvironment::AEvoSkyEnvironment()
 	SkyLight->SetMobility(EComponentMobility::Movable);
 	SkyLight->SourceType = ESkyLightSourceType::SLS_CapturedScene;
 	SkyLight->bLowerHemisphereIsBlack = false;
-	SkyLight->SetIntensity(2.2f);
+	SkyLight->SetIntensity(1.8f);
 
 	SkyDome = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SkyDome"));
 	SkyDome->SetupAttachment(Root);
@@ -64,19 +64,23 @@ AEvoSkyEnvironment::AEvoSkyEnvironment()
 	PP.bOverride_AutoExposureMethod = true;
 	PP.AutoExposureMethod = EAutoExposureMethod::AEM_Manual;
 	PP.bOverride_AutoExposureBias = true;
-	PP.AutoExposureBias = 0.f;
+	PP.AutoExposureBias = -0.35f;
 	PP.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
 	PP.AutoExposureApplyPhysicalCameraExposure = false;
 	PP.bOverride_BloomIntensity = true;
-	PP.BloomIntensity = 0.55f;
+	PP.BloomIntensity = 0.4f;
 	PP.bOverride_BloomThreshold = true;
 	PP.BloomThreshold = 1.2f;
 	PP.bOverride_VignetteIntensity = true;
-	PP.VignetteIntensity = 0.25f;
+	PP.VignetteIntensity = 0.38f;
 	PP.bOverride_ColorSaturation = true;
-	PP.ColorSaturation = FVector4(1.08f, 1.08f, 1.08f, 1.f);
+	PP.ColorSaturation = FVector4(1.14f, 1.14f, 1.14f, 1.f);
 	PP.bOverride_ColorContrast = true;
-	PP.ColorContrast = FVector4(1.04f, 1.04f, 1.04f, 1.f);
+	PP.ColorContrast = FVector4(1.05f, 1.05f, 1.05f, 1.f);
+	PP.bOverride_AmbientOcclusionIntensity = true;
+	PP.AmbientOcclusionIntensity = 0.55f;
+	PP.bOverride_AmbientOcclusionRadius = true;
+	PP.AmbientOcclusionRadius = 120.f;
 	PP.bOverride_SceneFringeIntensity = true;
 	PP.SceneFringeIntensity = 0.f;
 	PP.bOverride_MotionBlurAmount = true;

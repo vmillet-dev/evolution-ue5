@@ -1,9 +1,10 @@
-// Evolution — faceted low poly terrain made of 20 chunks (one per icosahedron face).
+// Evolution — smooth planet terrain made of 20 chunks (one per icosahedron face).
 
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Planet/EvoGeneratedMeshComponent.h"
+#include "Planet/EvoTerrainSurface.h"
 #include "Core/EvoTypes.h"
 #include "EvoPlanetTerrainComponent.generated.h"
 
@@ -12,9 +13,12 @@ class AEvoPlanet;
 class UMaterialInstanceDynamic;
 
 /**
- * Each cell is a fan of flat-shaded triangles from its centre to its corners. Corner heights are
- * the average of the three surrounding cells, so the relief is continuous and soft. Only the
- * chunks whose relief changed are rebuilt; colours are refreshed a few times per second.
+ * Each cell is a fan of triangles from its centre to its corners, every fan triangle subdivided
+ * into a finer grid whose vertices sit on the smooth terrain surface (FEvoTerrainSurface): soft
+ * hills, curved coastlines and smooth normals, while each cell centre keeps the cell's altitude.
+ * Vertex colours blend the cells (biome colour, heatmaps); their alpha carries the snow cover that
+ * the material turns into snowfields on gentle slopes. Only the chunks whose relief changed are
+ * rebuilt; colours are refreshed a few times per second.
  */
 UCLASS(ClassGroup = (Evolution), meta = (BlueprintSpawnableComponent))
 class EVOLUTION_API UEvoPlanetTerrainComponent : public UEvoGeneratedMeshComponent
@@ -33,40 +37,57 @@ public:
 	/** Builds geometry and colours from raw data (editor preview). */
 	void BuildPreview(const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes);
 
+	/** Rendered ground radius in a direction (planet space, unit vector) inside or next to Cell; negative before the first build. */
+	float GetSurfaceRadius(const FVector& LocalDir, int32 Cell) const;
+
+	/** Changes whenever the rendered relief changes (cached heights of other visuals must be refreshed). */
+	int32 GetSurfaceVersion() const { return Surface.GetVersion(); }
+
+	const FEvoTerrainSurface& GetSurface() const { return Surface; }
+
 	/** Real seconds between colour refreshes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain")
 	float ColorRefreshInterval = 0.35f;
 
-	/** Per-facet brightness variation (gem-like low poly look). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain", meta = (ClampMin = "0", ClampMax = "0.3"))
-	float FacetJitter = 0.07f;
+	/** Each fan triangle of a cell is split into this many rows (finer coastlines and slopes, more vertices). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Shape", meta = (ClampMin = "1", ClampMax = "8"))
+	int32 CellSubdivisions = 4;
 
-	/** Splits every facet in four: softer cell borders, colours blended between neighbours, small bumps. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain")
-	bool bSubdivide = true;
+	/** Radius of the smoothing between cells, in cell spacings (about 1.3: soft relief, cell centres keep their altitude). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Shape", meta = (ClampMin = "0.8", ClampMax = "1.8"))
+	float SmoothRadius = 1.35f;
 
-	/** Height noise of the extra vertices (fraction of the relief height); 0 = smooth subdivision. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain", meta = (EditCondition = "bSubdivide", ClampMin = "0", ClampMax = "1"))
-	float SurfaceNoise = 0.1f;
+	/** Rolling hills on land, as a fraction of the relief height (faded out at the shore). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Shape", meta = (ClampMin = "0", ClampMax = "0.5"))
+	float DetailAmplitude = 0.15f;
+
+	/** Size of the hills: features per planet radius. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Shape", meta = (ClampMin = "1", ClampMax = "40"))
+	float DetailFrequency = 9.f;
+
+	/** Ridges and peaks on high ground, as a fraction of the relief height. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Shape", meta = (ClampMin = "0", ClampMax = "0.8"))
+	float MountainDetail = 0.3f;
 
 	/** Per-cell brightness and warmth variation (organic patchwork). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain", meta = (ClampMin = "0", ClampMax = "0.4"))
-	float CellJitter = 0.12f;
+	float CellJitter = 0.08f;
 
-	/** Cold cells are dusted with frost below this temperature (instant feedback when cooling). */
+	/** Cold cells start to get snow below this temperature (instant feedback when cooling). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain")
 	float FrostStartTemperature = 2.f;
 
+	/** Full snow cover below this temperature (steep slopes still show their rock). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain")
 	float FrostFullTemperature = -12.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain")
-	FLinearColor FrostColor = FLinearColor(0.82f, 0.9f, 0.97f);
 
 	/** Material scalar set to 1 while a heatmap is displayed (emissive boost, cell outlines). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FName HeatmapParameterName = TEXT("HeatmapAmount");
 
+	/** Heatmaps blend neighbouring cells with weights raised to this power (high: crisp cells). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps", meta = (ClampMin = "1", ClampMax = "16"))
+	float HeatmapSharpness = 6.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FEvoColorRamp FoodRamp;
@@ -98,24 +119,24 @@ private:
 		TArray<FVector2D> UVs;
 		TArray<int32> Triangles;
 		TArray<FLinearColor> Colors;
-		TArray<int32> VertexCell;	// owning cell
-		TArray<int32> VertexCorner;	// corner index, INDEX_NONE for the centre vertex
-		TArray<uint8> VertexKind;	// 0 centre, 1 corner, 2 centre-corner midpoint, 3 border midpoint (VertexCorner = neighbour cell)
-		TArray<float> FacetShade;	// per-vertex brightness factor (same for the 3 vertices of a facet)
+		TArray<FIntVector> VertexCells;		// cells blended into the vertex colour
+		TArray<FVector3f> VertexWeights;	// their smooth weights (sum 1)
 		bool bCreated = false;
 	};
 
 	AEvoPlanet* GetPlanet() const;
-	void BuildChunkGeometry(int32 Chunk, const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes);
-	void ComputeCornerRadii(const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes);
+	void RebuildSurface(const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes, TArray<int32>* OutDirtyChunks);
+	void BuildChunkGeometry(int32 Chunk, const FEvoHexGrid& Grid);
 	void ComputeCellColors();
-	void ApplyColors(bool bAllChunks);
+	void ApplyColors();
 	void SubmitChunk(int32 Chunk);
 	void EnsureMaterialInstance();
 
+	FEvoTerrainSurface Surface;
+	TArray<float> PreviousCellRadius;
 	TArray<FChunkMesh> Chunks;
-	TArray<float> CornerRadius;
 	TArray<FLinearColor> CellColors;
+	TArray<float> CellSnow;
 
 	int32 HeatmapLayer = 0;
 	FEvoHeatmapLayer ActiveLayer;

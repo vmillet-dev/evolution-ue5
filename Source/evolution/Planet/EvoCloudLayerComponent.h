@@ -29,11 +29,11 @@ public:
 	void BuildClouds(float PlanetRadius);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Clouds", meta = (ClampMin = "0", ClampMax = "200"))
-	int32 CloudCount = 34;
+	int32 CloudCount = 22;
 
 	/** Cloud altitude relative to the planet radius. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Clouds")
-	float Altitude = 1.11f;
+	float Altitude = 1.1f;
 
 	/** Puff size relative to the planet radius. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Clouds")

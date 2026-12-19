@@ -27,6 +27,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Isolement reproductif (§6) | Sur terrain continu, une seule paire compatible des deux groupes dans la même couche (cases voisines), ou un seul hybride vivant, empêche la séparation. Juger sur les hybrides réels (`MaxHybridShare`) reste une option désactivée : à 2 %, elle triple les spéciations comportementales en 90 min |
 | Forêts (§8.2, §8.3) | Le biome « forêt » est défini par le couvert arboré, qui suit le climat. Sous un couvert dense, l'ombre retire de l'herbe : la nourriture de la forêt est surtout dans la canopée |
 | Régimes (§4.2) | La chasse reste une morphologie d'archétype (prédateur). Chaque ressource alimentaire est digérée selon un trait génétique, pour tous : une lignée d'herbivores peut devenir charognarde sans chasser. Un aliment n'est mangé (ni recherché) que s'il rapporte au moins la dépense de base (`MinFoodIntake`). Les malus d'un gène de régime n'agissent qu'au-delà d'un seuil (0,15) : la dérive seule ne coûte presque rien, la spécialisation coûte cher |
+| Direction artistique | Planète-jouet colorée et propre (image de référence du 19/12/2026) : formes simples lisibles depuis l'orbite, détails doux de près. Le relief affiché est lissé entre les cases mais chaque centre de case garde son altitude, terres et mers restent du bon côté de l'eau, et rien du rendu ne nourrit la simulation |
 
 ## Acquis (prototype actuel)
 
@@ -946,6 +947,30 @@ progresser ses populations et leur diversité, ouvrir de nouvelles possibilités
 comparer les effets de ses gestes, retrouver son histoire et enrichir la collection commune. L'interface conserve
 toutes les informations de la 5D et les outils de création sont utilisables sans aide extérieure.
 
+## Direction artistique (chantier transversal, 12/2026)
+
+Rapprocher le rendu d'une planète colorée, propre et détaillée : relief doux, côtes courbes, plages,
+roche et neige, eau turquoise, forêts denses, ciel sarcelle. Pipeline : maillages de flore modélisés
+dans Blender (`Tools/Art/Blender/build_flora.py` → `Tools/Art/Meshes/*.evomesh`, lus par le
+générateur de contenu), planches 2D des créatures dans `Docs/Art/Creatures`
+(`Tools/Art/Concepts/creature_sheets.py`).
+
+- [x] Relief lissé partagé (`FEvoTerrainSurface`) : noyau de Wendland résolu pour passer par l'altitude
+  de chaque case, bruit de collines et de crêtes nul au rivage, cellules subdivisées et normales
+  lisses. Flore, créatures, particules, pinceau et caméra posent sur la même surface. Les cartes
+  gardent des cases nettes et leurs contours.
+- [x] Matériaux : plages au ras de l'eau, roche sur les pentes et les sommets, neige des cases froides
+  (alpha des sommets) sur les pentes douces, nuances d'herbe ; eau turquoise selon la profondeur,
+  écume, ondulations et reflets ; ciel sarcelle à halo autour de la planète ; atmosphère et nuages doux.
+- [x] Flore modélisée : sapin, épicéa, feuillu rond, arbre large, palmier, buisson, rocher facetté,
+  nuage. Deux essences nouvelles, arbres plus petits et plus nombreux répartis sur toute la case,
+  menue flore masquée de loin, LOD automatiques des modèles pleins.
+- [x] Palette (biomes, feuillages, fonds marins), exposition, occlusion ambiante et post-traitement.
+- [x] Planches de référence des créatures : fondateur herbivore, gènes visibles, modules, prédateur,
+  poses d'animation, formes émergentes.
+- [ ] Créatures modélisées et animées d'après les planches (prochaine étape, session dédiée).
+- [ ] Sol et herbe de près (relief fin, herbe animée), embruns et vagues au rivage.
+
 ## Réserve (§17, hors périmètre)
 
 Intelligence et culture, civilisation, réseaux de cavernes, écosystèmes nocturnes complexes,
@@ -1123,3 +1148,12 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
 - 19/12/2026 — Priorité à l'édition en cours de partie et à la recherche dès 6C. Répartition
   proposée des vingt actions existantes entre Édition, Pouvoirs et Labo après lecture de leurs
   définitions. Les seuils de diversité et d'effectifs restent à mesurer en jeu.
+- 20/12/2026 — Direction artistique, premier passage (relief lissé, matériaux, flore Blender, palette,
+  planches de créatures). Vérifié par `beauty.txt` (vues sans interface, `evo.Shot <nom> noui`,
+  `evo.Sun`) et `render_check.txt` : terraformation reconstruite localement (montagne rocheuse,
+  nouvelle côte), carte à cases nettes, `evo.TestCamera` PASSED (empreinte `98e00781` rendue et
+  sans rendu). Graine 8919 à 15 min, caméra à 0,6 rayon : 20 594 plantes dessinées, mise à jour
+  de la flore 3,8 ms toutes les 0,12 s (boucle 2,5 ms), image 6,1 ms. Simulation inchangée
+  (seules les couleurs par défaut des biomes et des fonds marins ont changé dans `UEvoBiomeSet`).
+  Défaut corrigé au passage : l'aide `UseOutput` des matériaux lisait le RVB au lieu de l'alpha
+  des couleurs de sommet (aussi pour l'opacité de l'aperçu du pinceau).

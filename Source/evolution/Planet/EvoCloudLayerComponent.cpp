@@ -42,18 +42,20 @@ void UEvoCloudLayerComponent::BuildClouds(float PlanetRadius)
 		const FVector Along = T1 * FMath::Cos(Heading) + T2 * FMath::Sin(Heading);
 		const FVector Across = FVector::CrossProduct(Dir, Along);
 
-		const int32 PuffCount = Rng.RandRange(3, 7);
+		// Each puff mesh is already a cluster of round lumps: a few of them, loosely grouped, make a cotton cloud.
+		const int32 PuffCount = Rng.RandRange(1, 4);
 		const float CloudScale = Rng.FRandRange(0.7f, 1.4f);
 		for (int32 Puff = 0; Puff < PuffCount; ++Puff)
 		{
 			const float T = PuffCount == 1 ? 0.f : (float(Puff) / (PuffCount - 1) - 0.5f);
 			const float Bulge = 1.f - FMath::Abs(T) * 1.2f;
-			const FVector Offset = Along * T * PlanetRadius * PuffSize * 3.2f * CloudScale
-				+ Across * Rng.FRandRange(-0.4f, 0.4f) * PlanetRadius * PuffSize * CloudScale;
+			const FVector Offset = Along * T * PlanetRadius * PuffSize * 2.2f * CloudScale
+				+ Across * Rng.FRandRange(-0.6f, 0.6f) * PlanetRadius * PuffSize * CloudScale;
 			const FVector Position = (Dir * CloudRadius + Offset).GetSafeNormal() * (CloudRadius + Bulge * PlanetRadius * PuffSize * 0.4f);
 			const float Size = BaseSize * CloudScale * FMath::Lerp(0.55f, 1.15f, FMath::Max(Bulge, 0.f)) * Rng.FRandRange(0.85f, 1.15f);
 			const FQuat Rotation = FRotationMatrix::MakeFromZX(Position.GetSafeNormal(), Along).ToQuat();
-			Transforms.Add(FTransform(Rotation, Position, FVector(Size * 1.25f, Size, Size * 0.7f)));
+			const FQuat Spin(Position.GetSafeNormal(), Rng.FRandRange(0.f, 2.f * PI));
+			Transforms.Add(FTransform(Spin * Rotation, Position, FVector(Size * 1.1f, Size, Size * 0.8f)));
 		}
 	}
 	Puffs->AddInstances(Transforms, false, false, false);

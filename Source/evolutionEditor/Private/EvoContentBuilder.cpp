@@ -187,7 +187,7 @@ void FEvoContentBuilder::SaveAsset(UObject* Asset)
 // ------------------------------------------------------------------------------------------------
 // Static meshes
 
-UStaticMesh* FEvoContentBuilder::CreateStaticMesh(const FString& PackagePath, const FEvoMeshData& Data)
+UStaticMesh* FEvoContentBuilder::CreateStaticMesh(const FString& PackagePath, const FEvoMeshData& Data, bool bLODs)
 {
 	if (AssetExists(PackagePath))
 	{
@@ -217,10 +217,21 @@ UStaticMesh* FEvoContentBuilder::CreateStaticMesh(const FString& PackagePath, co
 
 	TArray<FVertexInstanceID> Instances;
 	Instances.Reserve(VertexCount);
+	// Corners at the same position share one vertex (normals and colours stay per corner): LODs can then be reduced.
+	TMap<FVector3f, FVertexID> Welded;
 	for (int32 Index = 0; Index < VertexCount; ++Index)
 	{
-		const FVertexID Vertex = Description.CreateVertex();
-		Positions[Vertex] = Data.Positions[Index];
+		FVertexID Vertex;
+		if (const FVertexID* Found = Welded.Find(Data.Positions[Index]))
+		{
+			Vertex = *Found;
+		}
+		else
+		{
+			Vertex = Description.CreateVertex();
+			Positions[Vertex] = Data.Positions[Index];
+			Welded.Add(Data.Positions[Index], Vertex);
+		}
 		const FVertexInstanceID Instance = Description.CreateVertexInstance(Vertex);
 		Normals[Instance] = Data.Normals[Index];
 		UVs.Set(Instance, 0, Data.UVs.IsValidIndex(Index) ? Data.UVs[Index] : FVector2f::ZeroVector);
@@ -243,9 +254,27 @@ UStaticMesh* FEvoContentBuilder::CreateStaticMesh(const FString& PackagePath, co
 	SourceModel.BuildSettings.bRemoveDegenerates = false;
 	SourceModel.BuildSettings.bUseFullPrecisionUVs = false;
 
+	const FMeshBuildSettings BuildSettings = SourceModel.BuildSettings;
 	FMeshDescription* ModelDescription = Mesh->CreateMeshDescription(0);
 	*ModelDescription = MoveTemp(Description);
 	Mesh->CommitMeshDescription(0);
+
+	// Detailed models (trees, rocks...) get two lighter LODs, reduced automatically, for the many small instances far away.
+	if (bLODs && VertexCount / 3 >= 240)
+	{
+		const float Percent[] = { 0.45f, 0.2f };
+		const float Screen[] = { 0.1f, 0.035f };
+		for (int32 Lod = 0; Lod < 2; ++Lod)
+		{
+			FStaticMeshSourceModel& Model = Mesh->AddSourceModel();
+			Model.BuildSettings = BuildSettings;
+			Model.ReductionSettings.PercentTriangles = Percent[Lod];
+			Model.ReductionSettings.PercentVertices = Percent[Lod];
+			Model.ScreenSize.Default = Screen[Lod];
+		}
+		Mesh->SetAutoComputeLODScreenSize(false);
+		Mesh->GetSourceModel(0).ScreenSize.Default = 1.f;
+	}
 	Mesh->SetLightMapCoordinateIndex(0);
 	Mesh->Build(false);
 	Mesh->PostEditChange();

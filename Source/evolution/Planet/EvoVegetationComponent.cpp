@@ -178,7 +178,7 @@ void UEvoVegetationComponent::BuildSlots()
 		float R1 = Rng.FRand(), R2 = Rng.FRand();
 		if (R1 + R2 > 1.f) { R1 = 1.f - R1; R2 = 1.f - R2; }
 		const FVector3f Bary(1.f - R1 - R2, R1, R2);
-		Slot.Barycentric = FMath::Lerp(Bary, FVector3f(0.6f, 0.2f, 0.2f), Layer == static_cast<int32>(EEvoFloraLayer::Canopy) ? 0.35f : 0.12f);
+		Slot.Barycentric = FMath::Lerp(Bary, FVector3f(0.6f, 0.2f, 0.2f), Layer == static_cast<int32>(EEvoFloraLayer::Canopy) ? CanopyClumping : 0.12f);
 		Slot.Yaw = Rng.FRandRange(0.f, 2.f * PI);
 		Slot.Tilt = FVector2f(Rng.FRandRange(-1.f, 1.f), Rng.FRandRange(-1.f, 1.f));
 		Slot.SizeJitter = Rng.FRand();
@@ -306,13 +306,8 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 	const UEvoBiomeSet* BiomeSet = Simulation->GetBiomeSet();
 	const float MaxB = Simulation->GetMaxBiomass();
 	const float Spacing = Planet->GetCellSpacing();
-
-	CornerRadius.SetNumUninitialized(Grid.NumCorners());
-	for (int32 Corner = 0; Corner < Grid.NumCorners(); ++Corner)
-	{
-		const FIntVector& Cells = Grid.GetCornerCells(Corner);
-		CornerRadius[Corner] = (Planet->AltitudeToRadius(Altitudes[Cells.X]) + Planet->AltitudeToRadius(Altitudes[Cells.Y]) + Planet->AltitudeToRadius(Altitudes[Cells.Z])) / 3.f;
-	}
+	const int32 SurfaceVersion = Planet->GetSurfaceVersion();
+	const float Margin = ShoreMargin * Spacing;
 
 	for (FTypeRuntime& Type : Types)
 	{
@@ -475,16 +470,32 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		const FEvoFloraType& Type = Flora->Types[Slot.Type];
 		const bool bRipeness = Slot.Type == Desired && Types[Slot.Type].Food != INDEX_NONE && Type.FoodDisplay == EEvoFoodDisplay::Ripeness;
 
-		// Position on the facet (exact terrain height), on the sea surface or around a tree crown.
-		const FVector DirC = FVector(Grid.GetCellCenter(Cell));
-		const FVector DirA = FVector(Grid.GetCorner(Slot.CornerA));
-		const FVector DirB = FVector(Grid.GetCorner(Slot.CornerB));
+		// Position on the rendered ground (smooth terrain surface), on the sea surface or around a tree crown.
 		const FVector3f& W = Slot.Barycentric;
-		FVector Position = DirC * Planet->AltitudeToRadius(Altitude) * W.X + DirA * CornerRadius[Slot.CornerA] * W.Y + DirB * CornerRadius[Slot.CornerB] * W.Z;
+		const FVector Dir = (FVector(Grid.GetCellCenter(Cell)) * W.X + FVector(Grid.GetCorner(Slot.CornerA)) * W.Y + FVector(Grid.GetCorner(Slot.CornerB)) * W.Z).GetSafeNormal();
+		if (Slot.GroundVersion != SurfaceVersion)
+		{
+			Slot.GroundRadius = Planet->GetSurfaceRadius(Dir, Cell);
+			Slot.GroundVersion = SurfaceVersion;
+		}
+		FVector Position = Dir * Slot.GroundRadius;
 		float Sink = Type.Sink;
+		if (Type.Anchor == EEvoFloraAnchor::Ground)
+		{
+			// Smooth shores: land plants stay out of the water, water plants under it.
+			const bool bAquaticType = Type.Layer == EEvoFloraLayer::Aquatic;
+			if (bAquaticType ? Slot.GroundRadius > WaterRadius - Margin : Slot.GroundRadius < WaterRadius + Margin)
+			{
+				continue;
+			}
+		}
 		if (Type.Anchor == EEvoFloraAnchor::WaterSurface)
 		{
-			Position = Position.GetSafeNormal() * (WaterRadius + 0.5f);
+			if (Slot.GroundRadius > WaterRadius - Margin)
+			{
+				continue;
+			}
+			Position = Dir * (WaterRadius + 0.5f);
 		}
 		else if (Type.Anchor == EEvoFloraAnchor::TreeCrown)
 		{
@@ -526,11 +537,18 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		switch (Type.Tint)
 		{
 		case EEvoFloraTint::Leaves:
+		{
 			Color = FMath::Lerp(Flora->DryLeafColor, Flora->LushLeafColor, FMath::Clamp(Food * 1.3f, 0.f, 1.f));
 			Color = FMath::Lerp(Color, Flora->ColdLeafColor, FMath::Clamp((8.f - Temperature) / 16.f, 0.f, 1.f));
 			Color = FMath::Lerp(Color, Flora->HotLeafColor, FMath::Clamp((Temperature - 28.f) / 12.f, 0.f, 1.f));
-			Color *= Variation;
+			// Each plant its own shade: brighter or darker, a little yellower or bluer (a lively canopy).
+			const float Shade = FMath::Frac(Slot.Pick * 91.7f) * 2.f - 1.f;
+			const float Hue = FMath::Frac(Slot.Yaw * 5.3f + Slot.SizeJitter * 0.37f) * 2.f - 1.f;
+			Color *= 1.f + LeafVariation * Shade;
+			Color.R *= 1.f + LeafVariation * 1.6f * Hue;
+			Color.B *= 1.f - LeafVariation * 1.2f * Hue;
 			break;
+		}
 		case EEvoFloraTint::Flowers:
 			Color = Flora->FlowerColors.Num() > 0 ? Flora->FlowerColors[FMath::Min(FMath::FloorToInt(Slot.Pick * 7919.f) % Flora->FlowerColors.Num(), Flora->FlowerColors.Num() - 1)] : Type.FixedColor;
 			break;

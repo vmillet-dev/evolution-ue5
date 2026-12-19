@@ -35,6 +35,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "UnrealClient.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
@@ -690,13 +691,37 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoPredatorsCommand(TEXT("evo.Predat
 		UEvoDevSubsystem::IntroducePredators(World, FMath::RoundToInt(ArgFloat(Args, 0, 8.f)));
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoShotCommand(TEXT("evo.Shot"), TEXT("evo.Shot <name>: screenshot"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoShotCommand(TEXT("evo.Shot"), TEXT("evo.Shot <name> [noui]: screenshot (noui: the scene alone, without the interface)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		const FString Name = Args.IsValidIndex(0) ? Args[0] : TEXT("shot");
+		const bool bShowUI = !(Args.IsValidIndex(1) && Args[1].Equals(TEXT("noui"), ESearchCase::IgnoreCase));
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ScreenShotDir() / TEXT("Evolution") / (Name + TEXT(".png")));
-		FScreenshotRequest::RequestScreenshot(Path, true, false);
+		FScreenshotRequest::RequestScreenshot(Path, bShowUI, false);
 		UE_LOG(LogEvolution, Display, TEXT("Screenshot requested: %s"), *Path);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoSunCommand(TEXT("evo.Sun"), TEXT("evo.Sun [latitude longitude]: while paused, turns the sun towards that point of the planet (default: the camera's side, from the upper left)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		AEvoSkyEnvironment* Sky = nullptr;
+		for (TActorIterator<AEvoSkyEnvironment> It(World); It; ++It) { Sky = *It; break; }
+		if (!Sky)
+		{
+			return;
+		}
+		FVector Direction = Args.Num() >= 2 ? DirectionFromLatLon(ArgFloat(Args, 0, 0.f), ArgFloat(Args, 1, 0.f)) : FVector::UpVector;
+		const APlayerController* Controller = World->GetFirstPlayerController();
+		if (Args.Num() < 2 && Controller && Controller->PlayerCameraManager)
+		{
+			// Light from behind the camera, raised and shifted to the left: soft relief, no flat front lighting.
+			const FVector CameraDir = Controller->PlayerCameraManager->GetCameraLocation().GetSafeNormal();
+			const FRotator CameraRotation = Controller->PlayerCameraManager->GetCameraRotation();
+			const FVector Up = FRotationMatrix(CameraRotation).GetScaledAxis(EAxis::Z);
+			const FVector Right = FRotationMatrix(CameraRotation).GetScaledAxis(EAxis::Y);
+			Direction = (CameraDir + Up * 0.55f - Right * 0.6f).GetSafeNormal();
+		}
+		Sky->PointSunAt(Direction);
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoQuitCommand(TEXT("evo.Quit"), TEXT("evo.Quit"),

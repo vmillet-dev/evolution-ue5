@@ -49,11 +49,11 @@ public:
 
 	/** Sea-floor colour near the coast. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ocean")
-	FLinearColor ShallowSeabedColor = FLinearColor(0.45f, 0.58f, 0.42f);
+	FLinearColor ShallowSeabedColor = FLinearColor(0.58f, 0.56f, 0.38f);
 
 	/** Sea-floor colour in the abyss. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ocean")
-	FLinearColor DeepSeabedColor = FLinearColor(0.05f, 0.12f, 0.25f);
+	FLinearColor DeepSeabedColor = FLinearColor(0.03f, 0.13f, 0.17f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Classification")
 	float IceTemperature = -9.f;

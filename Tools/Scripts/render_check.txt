@@ -1,0 +1,37 @@
+# Checks of the smooth terrain and the new visuals: drawing cost, terraforming (local rebuild of the smoothed
+# relief, coasts and flora), heatmaps on the subdivided cells, and a rendered run against a headless replay.
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\render_check.txt
+wait 3
+evo.NewGame 8919
+evo.Skip 900
+evo.Gallery close
+evo.Speed 1
+evo.Camera 0.6 20 40
+wait 3
+evo.Visuals
+stat unit
+wait 3
+evo.Shot check_cost
+wait 1
+evo.Speed 0
+evo.Camera 0.7 15 -150
+wait 2
+evo.Sun
+wait 1
+evo.Shot check_before noui
+wait 1
+evo.Power 2 15 -150 6
+wait 2
+evo.Power 1 12 -146 4
+wait 3
+evo.Shot check_terraformed noui
+wait 1
+evo.Heatmap 3
+wait 2
+evo.Shot check_heatmap noui
+wait 1
+evo.Heatmap 0
+evo.Speed 1
+evo.TestCamera 25
+wait 70
+evo.Quit

@@ -94,7 +94,9 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   player's), `evo.SaveRemapped [slot]`, `evo.Checksum`, `evo.Creature [index]` (genotype, phenotype,
   performance per biome), `evo.TestTraits` (self-test of traits: PASSED / FAILED), `evo.Selection [speciesId]`
   (selection reports), `evo.Events [count] [speciesId]` (structured events with every field, then a summary and a
-  PASSED / FAILED consistency check), `evo.Shot <name>`, `evo.Quit`. `phenotype.txt` runs the creature commands,
+  PASSED / FAILED consistency check), `evo.Shot <name> [noui]` (noui: scene only), `evo.Sun [lat lon]` (while paused, light from the camera's side or towards a
+  point), `evo.Quit`. `beauty.txt` takes the art direction views without interface; `render_check.txt` checks drawing cost,
+  terraforming of the smooth relief, heatmaps and `evo.TestCamera`. `phenotype.txt` runs the creature commands,
   `selection.txt` the reports through predators and a global cooling, `events.txt` the events through powers,
   a cooling and a save / load, `canopy.txt` the canopy (stats, reports, screenshots of creatures in the trees).
   `evo.Gliding` reports individual requirements and successful landings per species.
@@ -160,6 +162,13 @@ Consequences:
 - Widget C++ classes use `BindWidget` names; the WBP trees in `EvoWidgetBuilder.cpp` must create widgets
   with exactly those names. HUD child widget instances need their class refs (EntryClass, GeneBarClass,
   ModeButtonClass, ...) set explicitly on the instance; CDO defaults are lost on regeneration.
+- Flora and cloud models are made in Blender: `Tools/Art/Blender/build_flora.py` (run inside Blender, or through the
+  Blender MCP socket) rebuilds `flora.blend` and exports `Tools/Art/Meshes/<Name>.evomesh` (text triangles: position,
+  corner normal, colour R = leaf mask, G = occlusion; Blender axes, read with Y mirrored). `EvoMeshTextureBuilder.cpp`
+  reads them (`FEvoMeshData::AppendEvoMesh`, procedural stand-in when missing); regenerate with `-Force -Only=Meshes`.
+  `CreateStaticMesh` welds vertices and adds two reduced LODs when asked (solid models only: thin leaves vanish).
+- Creature concept sheets: `Tools/Art/Concepts/creature_sheets.py` writes `Docs/Art/Creatures/*.svg` and `.png`
+  (parametric drawings mirroring the visible genes and modules); references for modelling, not game assets.
 - Procedural mesh components derive from `UEvoGeneratedMeshComponent`, which strips geometry from saved
   packages (maps would otherwise weigh ~80 MB). Geometry must always be rebuilt at load/BeginPlay.
 - Instanced meshes for creature parts, flora types and flocks are created at runtime (transient) from the
@@ -262,7 +271,12 @@ Consequences:
 - **Planet / display** (`Planet/`): `FEvoHexGrid` (geodesic hex grid, n=16 → 2562 cells, CSR neighbours,
   analytic picking), `EvoPlanetGenerator` (relief noise), `AEvoPlanet` (BP_Planet) converts sim state into
   visuals: subdivided flat-shaded terrain with blended vertex colours (linear) and heatmaps, water and
-  atmosphere spheres, flora (`UEvoVegetationComponent` + `UEvoFloraSet`: layered slots per cell, biome
+  atmosphere spheres. The rendered relief is smooth (`FEvoTerrainSurface`, `Planet/EvoTerrainSurface.h`): a Wendland kernel
+  solved to pass through each cell's own radius at its centre, plus hills / ridges faded out at the shore; cells are fans
+  subdivided `CellSubdivisions` times. Anything standing on the ground uses `AEvoPlanet::GetSurfaceRadius(dir, cell)` (or
+  `GetGroundOrWaterRadius`), never `AltitudeToRadius` of the cell. Vertex alpha carries the snow cover; `M_Terrain` adds
+  beaches, rock on slopes and snow from `PlanetCenter` / `WaterRadius` / `ReliefWorld` (set by the terrain component).
+  Flora (`UEvoVegetationComponent` + `UEvoFloraSet`: layered slots per cell, biome
   shares; trees follow the simulation's tree cover, other plants the grass; food types have `OwnSlots`, follow
   their stock as Stock or Ripeness, stand on the ground, the sea surface or the tree crowns; the slot update runs
   in parallel over fixed cell ranges), cell particles (`UEvoCellParticlesComponent`: `DA_Flora` > Particles read a

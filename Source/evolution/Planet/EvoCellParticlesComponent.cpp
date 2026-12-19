@@ -282,7 +282,6 @@ void UEvoCellParticlesComponent::TickComponent(float DeltaTime, ELevelTick TickT
 	}
 
 	const FEvoHexGrid& Grid = Simulation->GetGrid();
-	const TArray<float>& Altitudes = Simulation->GetAltitudes();
 	const float Spacing = Planet->GetCellSpacing();
 	const float WaterRadius = Planet->GetWaterRadius();
 	const float Zoom = GetZoomBlend(CameraLocal);
@@ -319,7 +318,7 @@ void UEvoCellParticlesComponent::TickComponent(float DeltaTime, ELevelTick TickT
 			const FVector Side = FVector::CrossProduct(Up, FMath::Abs(Up.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal();
 			const FVector Front = FVector::CrossProduct(Up, Side);
 			// Over the sea the specks hover above the surface, over land above the terrain.
-			const float Base = FMath::Max(Planet->AltitudeToRadius(Altitudes[Cell]), WaterRadius) + Def.Height * Spacing;
+			const float Base = Planet->GetGroundOrWaterRadius(Up, Cell) + Def.Height * Spacing;
 			const int32 Count = FMath::Min(Def.ParticlesPerCell, FMath::CeilToInt(Def.ParticlesPerCell * Share * FMath::Sqrt(Active.Signal)));
 			for (int32 P = 0; P < Count && Effect.Transforms.Num() < Effect.Capacity; ++P)
 			{

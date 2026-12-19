@@ -252,14 +252,28 @@ FVector UEvoCreatureRendererComponent::CellPosition(int32 Cell, uint8 Layer, int
 	const AEvoPlanet* Planet = GetPlanet();
 	const FEvoHexGrid& Grid = *Planet->GetGrid();
 	const FVector Dir = FVector(Grid.GetCellCenter(Cell));
-	const float Radius = Planet->AltitudeToRadius(FMath::Max(Planet->GetAltitudes()[Cell], 0.f));
+	const bool bLandCell = Planet->GetAltitudes()[Cell] >= 0.f;
+	const float WaterRadius = Planet->GetWaterRadius();
 
 	FVector T1, T2;
 	EvoCreaturePrivate::MakeTangentBasis(Dir, T1, T2);
 	const float Angle = EvoCreaturePrivate::Hash01(uint32(CreatureId) * 2654435761u) * 2.f * PI;
 	const float Distance = CellScatter * CachedSpacing * (0.25f + 0.75f * EvoCreaturePrivate::Hash01(uint32(CreatureId) * 40503u + 17u));
-	const FVector Offset = (T1 * FMath::Cos(Angle) + T2 * FMath::Sin(Angle)) * Distance;
-	const FVector Ground = (Dir * Radius + Offset).GetSafeNormal() * Radius;
+	FVector Offset = (T1 * FMath::Cos(Angle) + T2 * FMath::Sin(Angle)) * Distance;
+	// Stand on the rendered ground; on a land cell, step back towards the centre rather than into the sea.
+	FVector GroundDir = (Dir * Planet->PlanetRadius + Offset).GetSafeNormal();
+	float Radius = Planet->GetSurfaceRadius(GroundDir, Cell);
+	for (int32 Try = 0; Try < 2 && bLandCell && Radius < WaterRadius; ++Try)
+	{
+		Offset *= 0.45f;
+		GroundDir = (Dir * Planet->PlanetRadius + Offset).GetSafeNormal();
+		Radius = Planet->GetSurfaceRadius(GroundDir, Cell);
+	}
+	if (bLandCell)
+	{
+		Radius = FMath::Max(Radius, WaterRadius);
+	}
+	const FVector Ground = GroundDir * Radius;
 	if (Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy))
 	{
 		FVector Crown;
@@ -274,7 +288,7 @@ FVector UEvoCreatureRendererComponent::CellPosition(int32 Cell, uint8 Layer, int
 	case EEvoHabitatLayer::Air: return Ground + Dir * (1.45f * CanopyHeight * CachedSpacing);
 	case EEvoHabitatLayer::Understory: return Ground + Dir * (0.08f * CachedSpacing);
 	case EEvoHabitatLayer::Burrow: return Ground - Dir * (0.04f * CachedSpacing);
-	case EEvoHabitatLayer::Seabed: return Ground.GetSafeNormal() * Planet->AltitudeToRadius(Planet->GetAltitudes()[Cell]);
+	case EEvoHabitatLayer::Seabed: return GroundDir * Planet->GetSurfaceRadius(GroundDir, Cell);
 	case EEvoHabitatLayer::Water: return Ground.GetSafeNormal() * Planet->GetWaterRadius();
 	default: break;
 	}
@@ -1126,7 +1140,6 @@ void UEvoCreatureRendererComponent::UpdateRoutes()
 		return;
 	}
 	const FEvoHexGrid& Grid = *Planet->GetGrid();
-	const TConstArrayView<float> Altitudes = Planet->GetAltitudes();
 	const float Now = Simulation->GetSimTime();
 	const float Time = GetWorld()->GetTimeSeconds();
 	const int32 Pool = RouteMeshes->GetInstanceCount();
@@ -1134,7 +1147,8 @@ void UEvoCreatureRendererComponent::UpdateRoutes()
 	TArray<float> Colors;
 	auto Ground = [&](int32 Cell)
 	{
-		return FVector(Grid.GetCellCenter(Cell)) * (Planet->AltitudeToRadius(FMath::Max(Altitudes[Cell], 0.f)) + 0.02f * CachedSpacing);
+		const FVector Dir(Grid.GetCellCenter(Cell));
+		return Dir * (Planet->GetGroundOrWaterRadius(Dir, Cell) + 0.02f * CachedSpacing);
 	};
 	// The last migration of each species, along the path its group really took: a pulse runs from departure to arrival.
 	for (const FEvoSpecies& S : Simulation->GetAllSpecies())

@@ -55,6 +55,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vegetation")
 	float ClearViewRadius = 0.3f;
 
+	/** How far tree slots are pulled towards their cell centre (0: spread over the whole cell, closed forests; 1: clumps). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vegetation", meta = (ClampMin = "0", ClampMax = "1"))
+	float CanopyClumping = 0.08f;
+
+	/** Leaf colour variation between plants: brightness and a shift towards yellow or blue greens. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vegetation", meta = (ClampMin = "0", ClampMax = "0.5"))
+	float LeafVariation = 0.16f;
+
+	/** Land plants never stand closer to the sea surface than this (cell spacings), water plants never above it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vegetation", meta = (ClampMin = "0"))
+	float ShoreMargin = 0.01f;
+
 private:
 	struct FSlot
 	{
@@ -68,6 +80,8 @@ private:
 		float Threshold = 0.5f;		// plants ratio (or density) needed to appear
 		float Pick = 0.f;			// stable random value used to choose the type
 		float Scale = 0.f;			// current animated scale
+		float GroundRadius = -1.f;	// rendered ground under the slot (cached per terrain surface version)
+		int32 GroundVersion = INDEX_NONE;
 		int16 Type = INDEX_NONE;
 		/** Type owning this slot (FEvoFloraType::OwnSlots), INDEX_NONE for a shared slot of its layer. */
 		int16 FixedType = INDEX_NONE;
@@ -101,7 +115,6 @@ private:
 	float Timer = 0.f;
 	float LastUpdateMs = 0.f;
 	float LastLoopMs = 0.f;
-	TArray<float> CornerRadius;
 	/** Per-range outputs of the parallel update, joined in range order. */
 	struct FChunkOutput
 	{
