@@ -1,0 +1,13 @@
+# Ecological speciation (vision 6.1): replays the bench game of seed 1000 (predators from minute 5) until
+# climbers split from the ground dwellers, then captures the birth of the species and the gallery.
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\ecological.txt
+wait 3
+evo.NewGame 1000
+evo.UntilSplit Ecological 90 5
+wait 4
+evo.Shot ecological_split
+wait 2
+evo.Events 2
+evo.Lineage
+wait 1
+evo.Quit

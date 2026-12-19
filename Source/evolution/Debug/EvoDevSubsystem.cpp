@@ -170,8 +170,13 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoGalleryCommand(TEXT("evo.Gallery"
 		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
 		AEvoPlayerController* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 		if (!Simulation || !Controller || !Controller->GetHUDWidget()) { return; }
-		int32 SpeciesId = Args.IsValidIndex(0) ? FCString::Atoi(*Args[0]) : INDEX_NONE;
-		if (!Args.IsValidIndex(0))
+		int32 SpeciesId = Args.IsValidIndex(0) && Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : INDEX_NONE;
+		if (Args.IsValidIndex(0) && !Args[0].IsNumeric())
+		{
+			const FEvoSpecies* Named = Simulation->GetAllSpecies().FindByPredicate([&](const FEvoSpecies& S) { return S.Name.ToString() == Args[0]; });
+			SpeciesId = Named ? Named->Id : INDEX_NONE;
+		}
+		else if (!Args.IsValidIndex(0))
 		{
 			for (const FEvoSpecies& S : Simulation->GetAllSpecies())
 			{
@@ -373,6 +378,52 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoTestGlidingCommand(TEXT("evo.Test
 		Control.Cell = Sim->GetTreeCover().IndexOfByPredicate([](float Cover) { return Cover == 0.f; });
 		Check(TEXT("no canopy"), Control.Cell != INDEX_NONE && !Sim->CanLaunchGlide(Control));
 		UE_LOG(LogEvolution, Display, TEXT("evo.TestGliding: %s (%d failure(s))"), Failures == 0 ? TEXT("PASSED") : TEXT("FAILED"), Failures);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoNewGameCommand(TEXT("evo.NewGame"), TEXT("evo.NewGame <seed>: restart the level with this seed, paused"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		if (!Sim || !Sim->GetLevel() || Args.IsEmpty()) { return; }
+		Sim->StartNewGame(Sim->GetLevel(), FCString::Atoi(*Args[0]));
+		Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UE_LOG(LogEvolution, Display, TEXT("evo.NewGame: seed %d"), Sim->GetSeed());
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoUntilSplitCommand(TEXT("evo.UntilSplit"), TEXT("evo.UntilSplit <kind> [minutes] [predatorMinute]: simulate until a speciation of that kind (Geographic, Island, Climatic, Ecological, Behavioural); predators as in evo.Bench"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const int64 Kind = Args.IsEmpty() ? INDEX_NONE : StaticEnum<EEvoSplitKind>()->GetValueByNameString(Args[0]);
+		if (!Sim || Kind == INDEX_NONE) { UE_LOG(LogEvolution, Warning, TEXT("evo.UntilSplit: unknown kind")); return; }
+		const int32 Minutes = FMath::CeilToInt(ArgFloat(Args, 1, 90.f));
+		const int32 PredatorMinute = FMath::RoundToInt(ArgFloat(Args, 2, 0.f));
+		const int32 Known = Sim->GetAllSpecies().Num();
+		const int32 StepsPerMinute = FMath::CeilToInt(60.f / Sim->GetStepDuration());
+		bool bPredators = false;
+		for (int32 Minute = FMath::FloorToInt(Sim->GetSimTime() / 60.f); Minute < Minutes; ++Minute)
+		{
+			// The same rule as the bench, so a bench game can be replayed and watched.
+			if (PredatorMinute > 0 && Minute >= PredatorMinute && !bPredators && Sim->GetTotalPopulation() >= 60)
+			{
+				UEvoDevSubsystem::IntroducePredators(World, 8);
+				bPredators = true;
+			}
+			for (int32 Step = 0; Step < StepsPerMinute; ++Step)
+			{
+				Sim->RunHeadless(Sim->GetStepDuration());
+				for (int32 Id = Known; Id < Sim->GetAllSpecies().Num(); ++Id)
+				{
+					const FEvoSpecies& S = Sim->GetAllSpecies()[Id];
+					if (static_cast<int64>(S.SplitKind) != Kind) { continue; }
+					const FEvoSpecies* Parent = Sim->FindSpecies(S.ParentSpeciesId);
+					UE_LOG(LogEvolution, Display, TEXT("evo.UntilSplit: %s (id %d) from %s at %.1fs"), *S.Name.ToString(), S.Id,
+						Parent ? *Parent->Name.ToString() : TEXT("-"), Sim->GetSimTime());
+					return;
+				}
+			}
+		}
+		UE_LOG(LogEvolution, Display, TEXT("evo.UntilSplit: no %s speciation before %d min"), *Args[0], Minutes);
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoFindGlideCommand(TEXT("evo.FindGlide"), TEXT("evo.FindGlide <seed> [minutes]: restart and pause during the first natural glide"),
@@ -1058,6 +1109,7 @@ namespace EvoDevPrivate
 		int32 Membranes = 0;
 		/** Daughter species by kind of speciation (EEvoSplitKind). */
 		int32 SplitKinds[6] = {};
+		FEvoSpeciationDiagnostics Checks;
 		double MeanStepMs = 0.0;
 		double MaxStepMs = 0.0;
 		uint32 Checksum = 0;
@@ -1171,6 +1223,7 @@ namespace EvoDevPrivate
 			Run.GlidingSpecies += S.Glides > 0;
 			if (S.ParentSpeciesId != INDEX_NONE) { ++Run.SplitKinds[FMath::Min(5, static_cast<int32>(S.SplitKind))]; }
 		}
+		Run.Checks = Simulation.GetSpeciationDiagnostics();
 		MeasureGenetics(Simulation, Run);
 		int32 Land = 0, Wooded = 0, InCanopy = 0, PlantEaters = 0, Climbers = 0;
 		double ClimbingSum = 0.0;
@@ -1201,6 +1254,15 @@ namespace EvoDevPrivate
 		Run.Climbers = PlantEaters > 0 ? static_cast<float>(Climbers) / PlantEaters : 0.f;
 		Run.Checksum = Simulation.ComputeStateChecksum();
 		return Run;
+	}
+
+	static FString FormatChecks(const FEvoSpeciationDiagnostics& D)
+	{
+		const int32 Clustered = FMath::Max(1, D.Clustered());
+		return FString::Printf(TEXT("examined=%d close=%d noCriterion=%d parentBridge=%d groundBridge=%d canopyBridge=%d hybridVeto=%d noKind=%d splits=%d | far apart: canopyGap mean=%.2f max=%.2f climberGap mean=%.2f max=%.2f niche=%d (climatic %d, bridged %d) climberNiche=%d | hybrids %.1f%% (random mating %.1f%%, %d samples), climber niche %.1f%% (%d)"),
+			D.Checks, D.Close, D.NoCriterion, D.ParentBridge, D.GroundBridge, D.CanopyBridge, D.HybridVeto, D.NoKind, D.Splits,
+			D.CanopyGapSum / Clustered, D.MaxCanopyGap, D.ClimberGapSum / Clustered, D.MaxClimberGap, D.Niche, D.NicheClimatic, D.NicheBridged, D.ClimberNiche,
+			100.0 * D.HybridShareSum / FMath::Max(1, D.HybridSamples), 100.0 * D.RandomHybridShareSum / FMath::Max(1, D.HybridSamples), D.HybridSamples, 100.0 * D.ClimberHybridShareSum / FMath::Max(1, D.ClimberHybridSamples), D.ClimberHybridSamples);
 	}
 
 	static FString FormatSplitKinds(const int32 (&Counts)[6])
@@ -1257,6 +1319,7 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		UE_LOG(LogEvolution, Display, TEXT("  forest=%.0f%% of land  canopy=%.0f%% of creatures  climbing gene=%.3f  climbers=%.0f%%"), 100.f * Run.Forest, 100.f * Run.Canopy, Run.Climbing, 100.f * Run.Climbers);
 		UE_LOG(LogEvolution, Display, TEXT("  glides=%d glidingSpecies=%d livingWithMembrane=%d"), Run.Glides, Run.GlidingSpecies, Run.Membranes);
 		UE_LOG(LogEvolution, Display, TEXT("  speciation kinds:%s"), *FormatSplitKinds(Run.SplitKinds));
+		UE_LOG(LogEvolution, Display, TEXT("  speciation checks: %s"), *FormatChecks(Run.Checks));
 		LogStatistics(World);
 		Runs.Add(MoveTemp(Run));
 	}
@@ -1266,8 +1329,17 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 	int32 Survivors = 0, Identical = 0, Checked = 0;
 	int32 Discovered = 0, Landings = 0;
 	int32 SplitKinds[6] = {}, SeedsWithKind[6] = {};
+	FEvoSpeciationDiagnostics Checks;
 	for (const FEvoBenchRun& Run : Runs)
 	{
+		const FEvoSpeciationDiagnostics& R = Run.Checks;
+		Checks.Checks += R.Checks; Checks.Close += R.Close; Checks.NoCriterion += R.NoCriterion; Checks.ParentBridge += R.ParentBridge;
+		Checks.GroundBridge += R.GroundBridge; Checks.CanopyBridge += R.CanopyBridge; Checks.HybridVeto += R.HybridVeto; Checks.NoKind += R.NoKind; Checks.Splits += R.Splits;
+		Checks.CanopyGapSum += R.CanopyGapSum; Checks.ClimberGapSum += R.ClimberGapSum;
+		Checks.MaxCanopyGap = FMath::Max(Checks.MaxCanopyGap, R.MaxCanopyGap); Checks.MaxClimberGap = FMath::Max(Checks.MaxClimberGap, R.MaxClimberGap);
+		Checks.Niche += R.Niche; Checks.NicheClimatic += R.NicheClimatic; Checks.NicheBridged += R.NicheBridged; Checks.ClimberNiche += R.ClimberNiche;
+		Checks.HybridShareSum += R.HybridShareSum; Checks.RandomHybridShareSum += R.RandomHybridShareSum; Checks.HybridSamples += R.HybridSamples;
+		Checks.ClimberHybridShareSum += R.ClimberHybridShareSum; Checks.ClimberHybridSamples += R.ClimberHybridSamples;
 		for (int32 K = 0; K < 6; ++K)
 		{
 			SplitKinds[K] += Run.SplitKinds[K];
@@ -1309,6 +1381,7 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 	UE_LOG(LogEvolution, Display, TEXT("Bench summary: %s  %s  %s  %s"), *Forest.Format(TEXT("forest"), true), *Canopy.Format(TEXT("canopy"), true), *Climbing.Format(TEXT("climbingGene"), true), *Climbers.Format(TEXT("climbers"), true));
 	UE_LOG(LogEvolution, Display, TEXT("Bench gliding: %d / %d seeds, %d successful landings"), Discovered, Seeds, Landings);
 	UE_LOG(LogEvolution, Display, TEXT("Bench speciation kinds (total | seeds):%s |%s"), *FormatSplitKinds(SplitKinds), *FormatSplitKinds(SeedsWithKind));
+	UE_LOG(LogEvolution, Display, TEXT("Bench speciation checks: %s"), *FormatChecks(Checks));
 	if (Checked > 0)
 	{
 		UE_LOG(LogEvolution, Display, TEXT("Bench determinism: %d / %d seeds replay identically"), Identical, Checked);

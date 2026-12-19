@@ -369,6 +369,22 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "1"))
 	int32 IslandSize = 100;
 
+	/** Canopy niche of a group: share of members able to climb that live under a canopy (true), or share in the canopy
+	 *  at the moment of the check (false: climbers that are feeding on the ground count as ground dwellers, so the
+	 *  niche gap almost never reaches CanopyGap; kept for control runs). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation")
+	bool bNicheFromAccess = true;
+
+	/** On connected terrain, reproductive isolation is judged on realized gene flow: at most this share of the members
+	 *  whose two parents are alive may have one parent in each group. Negative: any compatible pair of the two groups
+	 *  sharing a layer in neighbouring cells, or any such hybrid, prevents the split. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMax = "0.5"))
+	float MaxHybridShare = -1.f;
+
+	/** Members with both parents alive needed to judge gene flow (fewer: no split). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "1"))
+	int32 MinHybridFamilies = 20;
+
 	/** Seconds of simulation between two checks for diverging populations. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "1"))
 	float SpeciationInterval = 12.f;

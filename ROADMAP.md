@@ -24,6 +24,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Intelligence et civilisation | En réserve (§17) |
 | Diversité génétique (§15.2) | Jamais maintenue artificiellement |
 | Fréquences de mise à jour par système (§16.4) | Pas de système général : la simulation coûte 0,05 à 0,06 ms par pas pour un budget de 9 ms par image. Un système passe à sa propre fréquence (pas fixe, donc déterministe) quand une mesure le montre ; premier cas : les arbres, une fois par seconde |
+| Isolement reproductif (§6) | Sur terrain continu, une seule paire compatible des deux groupes dans la même couche (cases voisines), ou un seul hybride vivant, empêche la séparation. Juger sur les hybrides réels (`MaxHybridShare`) reste une option désactivée : à 2 %, elle triple les spéciations comportementales en 90 min |
 | Forêts (§8.2, §8.3) | Le biome « forêt » est défini par le couvert arboré, qui suit le climat. Sous un couvert dense, l'ombre retire de l'herbe : la nourriture de la forêt est surtout dans la canopée |
 
 ## Acquis (prototype actuel)
@@ -286,15 +287,14 @@ Objectif : des créatures qui changent réellement de forme et de capacités.
 
 ### Spéciation
 - [x] Trois critères : génétique, isolement reproductif, différence écologique ou morphologique (§6)
-- [ ] Types de spéciation identifiés et expliqués (§6.1) *(en cours : quatre types sur cinq observés ;
-  la spéciation écologique, par étage de la forêt, n'apparaît ni au banc ni dans un scénario)*
+- [x] Types de spéciation identifiés et expliqués (§6.1)
 - [x] Événement spectaculaire : ralenti, caméra, comparaison, nom proposé (§6.2)
 - [x] Arbre phylogénétique
 - [x] Galerie des ancêtres et comparaison d'espèces (§12.2)
 
 **Terminé quand** : deux populations séparées par une montagne finissent visiblement différentes et
-ne se reproduisent plus entre elles. Critère atteint (`evo.TestMountain`, galerie) ; la phase reste
-ouverte tant que la spéciation écologique n'est pas observée.
+ne se reproduisent plus entre elles. Critère atteint (`evo.TestMountain`, galerie). **Phase terminée
+le 19/12/2026.**
 
 #### Spéciation racontée et galerie des ancêtres
 
@@ -302,8 +302,9 @@ ouverte tant que la spéciation écologique n'est pas observée.
   Une séparation géographique suppose deux régions sans passage. Elle devient insulaire quand la
   fille vit sur une terre de 100 cases au plus que la mère n'occupe pas. Sur un terrain continu,
   aucun couple voisin compatible ne doit relier les deux groupes. Le type est alors climatique (climats
-  écartés d'au moins 8 °C, confort décalé d'au moins 4 °C dans le même sens), écologique (écart de part en canopée de 0,65)
-  ou comportemental (écart de tempérament de reproduction). Le journal, le bandeau et la galerie
+  écartés d'au moins 8 °C, confort décalé d'au moins 4 °C dans le même sens), écologique (écart de
+  0,65 dans la part des membres qui savent grimper et vivent sous une canopée) ou comportemental
+  (écart de tempérament de reproduction). Le journal, le bandeau et la galerie
   l'expliquent en une phrase, avec la distance génétique à la séparation.
 - Naissance d'une espèce : le temps passe au quart de sa vitesse pendant 3 s, puis se met en pause
   si la pause automatique est activée (`SpeciationSlowMotion*` dans `DA_SimulationConfig`,
@@ -320,24 +321,48 @@ ouverte tant que la spéciation écologique n'est pas observée.
 - Vérification : `lineage.txt` (spéciation géographique par la montagne puis partie de 45 min avec
   prédateurs : 4 espèces, 2 éteintes, une séparation comportementale), `evolution.txt`
   (`evo.TestIsland` : spéciation insulaire à 936 s, 345 naissances sexuées sans croisement après
-  l'ouverture d'un isthme). Au banc, les filles sont 3 climatiques et 3 comportementales sur
-  30 parties ; aucune n'est écologique.
+  l'ouverture d'un isthme), `ecological.txt` (graine 1000 rejouée comme au banc : les Lumedor,
+  grimpeurs frugivores, se séparent des Pimulis restés au sol à 5052 s).
 - Limites : pas d'entrée de codex (phase 6) ; les profils sont des silhouettes 2D, pas le modèle 3D ;
   l'arbre est une liste indentée ; la forme intermédiaire dépend des 24 formes gardées par espèce.
 
-#### Valeurs de référence de la phase 3 (19/12/2026, hérédité et isolement)
+#### Pourquoi la spéciation écologique n'apparaissait pas
+
+`bench_speciation.txt` compte les raisons de chaque refus de séparation (ligne « speciation checks »
+du banc). Ces mesures portent sur 10 parties de 30 et de 90 minutes.
+- La niche se mesurait sur la couche occupée au moment du contrôle. Un grimpeur qui se nourrit au sol
+  comptait comme un habitant du sol. Entre deux groupes génétiquement assez éloignés, l'écart de
+  part en canopée valait 0,11 en moyenne et 0,63 au plus à 30 min, alors que l'écart de part des
+  grimpeurs atteignait 0,97. Le seuil de 0,65 n'a été franchi que 10 fois en 90 min.
+- Ces 10 cas ont tous été bloqués par l'isolement. Sur 3 426 paires de groupes assez éloignés,
+  2 523 étaient refusées parce qu'au moins une paire compatible se croisait au sol. Pourtant, les
+  hybrides réels restent rares : 3,8 % entre grimpeurs et marcheurs, contre 46 % si les
+  accouplements se faisaient au hasard.
+- Correction retenue : la niche se mesure par l'accès (savoir grimper et vivre sous une canopée).
+  La règle d'isolement reste stricte. Résultat : 1 spéciation écologique à 30 min et 4 à 90 min, dans
+  4 graines sur 10. Les autres types bougent peu (comportementales : 6 à 8 en 90 min).
+
+| Variante (10 parties) | Écologiques, 30 / 90 min | Comportementales, 90 min | Espèces vivantes, 90 min |
+|---|---|---|---|
+| Niche à l'instant, isolement strict (avant) | 0 / 0 | 6 | 1,3 |
+| Niche par l'accès, isolement strict (retenue) | 1 / 4 | 8 | 1,6 |
+| Niche à l'instant, hybrides ≤ 2 % | 0 / 0 | 20 | 3,2 |
+| Niche par l'accès, hybrides ≤ 2 % | 0 / 5 | 22 | 4,3 |
+| Niche par l'accès, hybrides ≤ 5 % | 1 / 4 | 34 | 4,4 |
+
+#### Valeurs de référence de la phase 3 (19/12/2026, hérédité, isolement et niche par l'accès)
 
 Même banc, mêmes graines. La dernière colonne donne le type des espèces filles.
 
 | Banc | Survie | Population | Espèces vivantes | Spéciations | Extinctions | Générations | Diversité | Dérive | ms / pas | Canopée | Gène d'escalade | Planage | Types de spéciation |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 10 min, sans prédateurs | 10/10 | 83 [10..156] | 1,1 [1..2] | 0,1 [0..1] | 0 | 25 [22..28] | 0,142 | 0,182 | 0,051 | 8,7 % | 0,112 | 1/10 | 1 climatique |
-| 12 min, prédateurs dès 3 min | 10/10 | 87 [15..163] | 1,4 [1..2] | 0,4 [0..1] | 0,8 [0..2] | 29 [25..32] | 0,140 | 0,194 | 0,050 | 9,3 % | 0,128 | 4/10 | 2 climatiques, 2 comportementales |
-| 30 min, prédateurs dès 5 min | 10/10 | 224 [24..316] | 1,2 [1..3] | 0,6 [0..3] | 1,3 [0..2] | 69 [63..77] | 0,187 | 0,265 | 0,060 | 19,5 % | 0,191 | 7/10 | 3 climatiques, 3 comportementales |
+| 12 min, prédateurs dès 3 min | 10/10 | 87 [15..163] | 1,5 [1..3] | 0,5 [0..1] | 0,8 [0..2] | 29 [25..32] | 0,137 | 0,194 | 0,050 | 9,3 % | 0,127 | 4/10 | 2 climatiques, 1 écologique, 2 comportementales |
+| 30 min, prédateurs dès 5 min | 10/10 | 212 [24..316] | 1,4 [1..3] | 0,8 [0..3] | 1,3 [0..2] | 69 [63..77] | 0,181 | 0,266 | 0,061 | 19,4 % | 0,187 | 7/10 | 3 climatiques, 1 écologique, 4 comportementales |
 
-Rejeu identique sur 10/10 graines. Avec les trois critères, la spéciation est huit fois plus rare
-qu'en phase 2 (0,6 contre 4,9 par partie de 30 min) et la diversité au sein des espèces monte
-(0,187 contre 0,128) : les populations varient davantage sans se scinder.
+Rejeu identique sur 10/10 graines. Avec les trois critères, la spéciation est six fois plus rare
+qu'en phase 2 (0,8 contre 4,9 par partie de 30 min) et la diversité au sein des espèces monte
+(0,181 contre 0,128) : les populations varient davantage sans se scinder.
 
 ## Phase 4 — Écosystème complexe
 
@@ -465,3 +490,10 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   (30/30 survies, 10/10 rejeux identiques, 0,060 ms/pas à 30 min, valeurs de la phase 3 ci-dessus).
   Correction : les profils de la galerie se dessinaient hors du cadre quand la fenêtre n'était pas
   dans le coin de l'écran. Ajout au dépôt de la sauvegarde témoin v5 et des scripts de la canopée.
+- 19/12/2026 — Phase 3 terminée : spéciation écologique. Le banc compte les raisons de refus et les
+  hybrides réels (`bench_speciation.txt`). La niche se mesurait à l'instant ; elle se mesure désormais
+  par l'accès (`bNicheFromAccess`). `MaxHybridShare` est une option désactivée. Nouveau texte
+  d'explication et commandes `evo.NewGame` et `evo.UntilSplit`. Compilation UE 5.9 ;
+  `bench_reference.txt` (30/30 survies, 10/10 rejeux identiques, 1 écologique à 12 et à 30 min),
+  `bench_speciation.txt` (4 écologiques en 90 min), `ecological.txt` (capture en français),
+  `evolution.txt` et `lineage.txt` inchangés (montagne, île, Fenubu comportementaux).

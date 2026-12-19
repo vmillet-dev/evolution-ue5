@@ -1,0 +1,8 @@
+# Speciation checks: why species do not split (ecological speciation, vision 6.1).
+# Read the "speciation checks" lines: rejection reasons, canopy and climber gaps between genetic clusters,
+# realized hybrid share against random mating. 30 minutes, then 90 minutes (slow niche specialisation).
+wait 3
+evo.Bench 10 30 5
+evo.Bench 10 90 5
+wait 1
+evo.Quit

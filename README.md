@@ -61,8 +61,8 @@ eux, meurent de faim si leurs proies leur échappent.
 
 Une population devient une **espèce fille** quand trois conditions sont réunies. Ses gènes ont
 divergé, elle ne se reproduit plus avec le reste de son espèce et son corps, son climat ou sa niche
-l'en distinguent. Le jeu dit comment elle est née : une montagne, une île, deux climats, deux étages
-de la forêt ou des préférences de reproduction qui ont divergé. À sa naissance, le temps ralentit et
+l'en distinguent. Le jeu dit comment elle est née : une montagne, une île, deux climats, une vie dans
+les arbres plutôt qu'au sol, ou des préférences de reproduction qui ont divergé. À sa naissance, le temps ralentit et
 la caméra rejoint la population. La galerie compare alors la nouvelle espèce à son espèce mère et
 propose un nom, que vous pouvez changer dans l'inspecteur.
 

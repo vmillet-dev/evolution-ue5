@@ -23,6 +23,38 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoSpeciesEvent, int32, SpeciesId);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoTimeSpeedEvent, EEvoTimeSpeed, NewSpeed);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoRecordedEvent, const FEvoEvent&, Event);
 
+/** Why the speciation checks of a game did not split a species (dev diagnostics: transient, observation only). */
+struct FEvoSpeciationDiagnostics
+{
+	/** Species large enough to be examined. */
+	int32 Checks = 0;
+	/** The two genetic clusters were too close or one was too small. */
+	int32 Close = 0;
+	/** Far enough apart, but no morphological, climatic or canopy difference. */
+	int32 NoCriterion = 0;
+	/** A living individual has one parent in each group. */
+	int32 ParentBridge = 0;
+	/** A compatible pair of the two groups shares a layer in the same or neighbouring cells (ground, canopy). */
+	int32 GroundBridge = 0;
+	int32 CanopyBridge = 0;
+	/** Realized hybrids above MaxHybridShare, or too few families to judge (when MaxHybridShare is used). */
+	int32 HybridVeto = 0;
+	/** Isolated, but neither climate, canopy nor temperament separates the groups. */
+	int32 NoKind = 0;
+	int32 Splits = 0;
+	/** Clusters far enough apart: canopy gap (share in the canopy now) and climber gap (share able to climb). */
+	double CanopyGapSum = 0.0, ClimberGapSum = 0.0;
+	float MaxCanopyGap = 0.f, MaxClimberGap = 0.f;
+	/** Clusters far enough apart whose canopy gap reaches the config's CanopyGap, and what stopped them. */
+	int32 Niche = 0, NicheClimatic = 0, NicheBridged = 0;
+	/** Clusters far enough apart whose climber gap reaches CanopyGap: the trees would separate them if climbers stayed up. */
+	int32 ClimberNiche = 0;
+	/** On connected terrain: realized gene flow between the clusters (hybrid share among members with both parents alive). */
+	double HybridShareSum = 0.0, RandomHybridShareSum = 0.0, ClimberHybridShareSum = 0.0;
+	int32 HybridSamples = 0, ClimberHybridSamples = 0;
+	int32 Clustered() const { return Checks - Close; }
+};
+
 /**
  * The simulation lives here, independent from rendering: the planet actor, the UI and the save
  * system only read its state. Fixed time step, recorded seed: the same seed replays the same game.
@@ -81,6 +113,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Time")
 	void SetTimeSpeed(EEvoTimeSpeed NewSpeed);
 	void PresentSplit(bool bPauseAfter);
+	const FEvoSpeciationDiagnostics& GetSpeciationDiagnostics() const { return SpeciationDiagnostics; }
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Time")
 	EEvoTimeSpeed GetTimeSpeed() const { return TimeSpeed; }
@@ -528,6 +561,7 @@ private:
 	float SplitSeconds = 0.f;
 	bool bPauseAfterSplit = false;
 	double NextSpeciationTime = 0.0;
+	FEvoSpeciationDiagnostics SpeciationDiagnostics;
 	double NextSelectionReportTime = 0.0;
 	float CurrentHistoryInterval = 2.f;
 	float GlobalTemperatureDrift = 0.f;

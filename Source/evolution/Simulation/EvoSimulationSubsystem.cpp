@@ -198,6 +198,7 @@ void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 S
 
 	bRunning = true;
 	SplitSeconds = 0.f;
+	SpeciationDiagnostics = FEvoSpeciationDiagnostics();
 	TimeSpeed = EEvoTimeSpeed::Normal;
 	SpeedBeforePause = EEvoTimeSpeed::Normal;
 	UpdateStatistics(true);

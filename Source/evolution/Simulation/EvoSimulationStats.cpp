@@ -262,6 +262,8 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		{
 			continue;
 		}
+		FEvoSpeciationDiagnostics& Diagnostics = SpeciationDiagnostics;
+		++Diagnostics.Checks;
 
 		if (Region.IsEmpty())
 		{
@@ -335,13 +337,14 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		const int32 CountA = Group.Num() - CountB;
 		if (CountA < MinCount || CountB < MinCount || GenomeConfig->GeneticDistance(CenterA, CenterB) < Config->SpeciationDistance)
 		{
+			++Diagnostics.Close;
 			continue;
 		}
 
 		struct FProfile
 		{
 			float Modules[EvoMaxModules] = {};
-			float Canopy = 0.f, Climate = 0.f, Comfort = 0.f, Temperament = 0.f;
+			float Canopy = 0.f, Climbers = 0.f, Climate = 0.f, Comfort = 0.f, Temperament = 0.f;
 			TSet<int32> Lands;
 		} Profile[2];
 		for (int32 K = 0; K < Group.Num(); ++K)
@@ -350,7 +353,10 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 			FProfile& P = Profile[InB[K]];
 			const float Weight = 1.f / (InB[K] ? CountB : CountA);
 			P.Lands.Add(Land[C.Cell]);
-			P.Canopy += C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy) ? Weight : 0.f;
+			const bool bCanopyNiche = Config->bNicheFromAccess ? CanClimb(C.Phenotype) && HasCanopy(C.Cell)
+				: C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy);
+			P.Canopy += bCanopyNiche ? Weight : 0.f;
+			P.Climbers += CanClimb(C.Phenotype) ? Weight : 0.f;
 			P.Climate += Temperature[C.Cell] * Weight;
 			P.Temperament += C.Phenotype.Sociability * Weight;
 			if (TemperatureFactor != INDEX_NONE)
@@ -376,7 +382,15 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		const bool bClimate = FMath::Abs(A.Climate - B.Climate) >= Config->ThermalGap
 			&& (A.Comfort - B.Comfort) * FMath::Sign(A.Climate - B.Climate) >= Config->ThermalGap * 0.5f;
 		const bool bNiche = FMath::Abs(A.Canopy - B.Canopy) >= Config->CanopyGap;
-		if (Shape < Config->MorphologyGap && !bClimate && !bNiche) { continue; }
+		const float CanopyGap = FMath::Abs(A.Canopy - B.Canopy), ClimberGap = FMath::Abs(A.Climbers - B.Climbers);
+		Diagnostics.CanopyGapSum += CanopyGap;
+		Diagnostics.ClimberGapSum += ClimberGap;
+		Diagnostics.MaxCanopyGap = FMath::Max(Diagnostics.MaxCanopyGap, CanopyGap);
+		Diagnostics.MaxClimberGap = FMath::Max(Diagnostics.MaxClimberGap, ClimberGap);
+		Diagnostics.Niche += bNiche;
+		Diagnostics.NicheClimatic += bNiche && bClimate;
+		Diagnostics.ClimberNiche += ClimberGap >= Config->CanopyGap;
+		if (Shape < Config->MorphologyGap && !bClimate && !bNiche) { ++Diagnostics.NoCriterion; continue; }
 
 		EEvoSplitKind Kind;
 		if (Separate != INDEX_NONE)
@@ -387,17 +401,41 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		}
 		else
 		{
-			// On connected terrain a genetic cluster alone is insufficient. Veto a split if
-			// any neighbouring pair can exchange genes, or if both parents bridge the groups.
+			// On connected terrain a genetic cluster alone is insufficient. Veto a split if the groups
+			// exchange genes: realized hybrids above MaxHybridShare, or else any hybrid or any compatible
+			// neighbouring pair.
 			TMap<int32, uint8> ById;
 			for (int32 K = 0; K < Group.Num(); ++K) { ById.Add(Creatures[Group[K]].Id, InB[K]); }
+			// Realized gene flow: the share of the members with both parents alive whose parents belong to
+			// different groups.
+			int32 Families = 0, Hybrids = 0;
+			for (int32 K = 0; K < Group.Num(); ++K)
+			{
+				const uint8* First = ById.Find(Creatures[Group[K]].ParentId);
+				const uint8* Second = ById.Find(Creatures[Group[K]].OtherParentId);
+				if (First && Second) { ++Families; Hybrids += *First != *Second; }
+			}
+			if (Families > 0)
+			{
+				const float Share = static_cast<float>(Hybrids) / Families;
+				Diagnostics.HybridShareSum += Share;
+				// Under random mating between the two groups: 2 pA pB.
+				Diagnostics.RandomHybridShareSum += 2.f * CountA * CountB / FMath::Square(static_cast<float>(Group.Num()));
+				++Diagnostics.HybridSamples;
+				if (ClimberGap >= Config->CanopyGap) { Diagnostics.ClimberHybridShareSum += Share; ++Diagnostics.ClimberHybridSamples; }
+			}
 			bool bExchange = false;
-			for (int32 K = 0; K < Group.Num() && !bExchange; ++K)
+			if (Config->MaxHybridShare >= 0.f)
+			{
+				bExchange = Families < Config->MinHybridFamilies || Hybrids > Config->MaxHybridShare * Families;
+				Diagnostics.HybridVeto += bExchange;
+			}
+			for (int32 K = 0; K < Group.Num() && !bExchange && Config->MaxHybridShare < 0.f; ++K)
 			{
 				const FEvoCreature& C = Creatures[Group[K]];
 				const uint8* First = ById.Find(C.ParentId);
 				const uint8* Second = ById.Find(C.OtherParentId);
-				if (First && Second && *First != *Second) { bExchange = true; break; }
+				if (First && Second && *First != *Second) { bExchange = true; ++Diagnostics.ParentBridge; break; }
 				if (InB[K]) { continue; }
 				const auto Adjacent = Grid->GetNeighbors(C.Cell);
 				for (int32 J = 0; J < Group.Num(); ++J)
@@ -407,15 +445,16 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 					if (Peer.Layer == C.Layer && (Peer.Cell == C.Cell || Adjacent.Contains(Peer.Cell)) && Compatible(C, Peer))
 					{
 						bExchange = true;
+						++(C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy) ? Diagnostics.CanopyBridge : Diagnostics.GroundBridge);
 						break;
 					}
 				}
 			}
-			if (bExchange) { continue; }
+			if (bExchange) { Diagnostics.NicheBridged += bNiche; continue; }
 			if (bClimate) { Kind = EEvoSplitKind::Climatic; }
 			else if (bNiche) { Kind = EEvoSplitKind::Ecological; }
 			else if (FMath::Abs(A.Temperament - B.Temperament) > Config->MateTemperamentGap) { Kind = EEvoSplitKind::Behavioural; }
-			else { continue; }
+			else { ++Diagnostics.NoKind; continue; }
 		}
 
 		// The group farther from the founders becomes the daughter species.
@@ -458,9 +497,11 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 			Species[DaughterId].TypeSpecimen = MakeSpecimen(Creatures[TypeIndex]);
 		}
 		const float Distance = GenomeConfig->GeneticDistance(CenterA, CenterB);
-		UE_LOG(LogEvolution, Log, TEXT("Speciation: %s splits from %s (%d individuals, distance %.2f, %s)"),
+		UE_LOG(LogEvolution, Log, TEXT("Speciation: %s splits from %s (%d individuals, distance %.2f, %s; daughter / parent: canopy niche %.2f / %.2f, climbers %.2f / %.2f, climate %.1f / %.1f, temperament %.2f / %.2f, shape gap %.2f)"),
 			*Species[DaughterId].Name.ToString(), *Species[SpeciesId].Name.ToString(), bDaughterIsB ? CountB : CountA, Distance,
-			*StaticEnum<EEvoSplitKind>()->GetNameStringByValue(static_cast<int64>(Kind)));
+			*StaticEnum<EEvoSplitKind>()->GetNameStringByValue(static_cast<int64>(Kind)),
+			Profile[bDaughterIsB].Canopy, Profile[!bDaughterIsB].Canopy, Profile[bDaughterIsB].Climbers, Profile[!bDaughterIsB].Climbers,
+			Profile[bDaughterIsB].Climate, Profile[!bDaughterIsB].Climate, Profile[bDaughterIsB].Temperament, Profile[!bDaughterIsB].Temperament, Shape);
 		UpdateStatistics(false);
 		// The parent lost part of its population: keep its form at the moment of the split, and do not
 		// count the members that left as a collapse.
@@ -468,6 +509,7 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		FEvoSpecies& Parent = Species[SpeciesId];
 		Parent.RecentHighPopulation = FMath::Max(Parent.Population, Parent.RecentHighPopulation - Species[DaughterId].Population);
 		RecordSpeciationEvent(DaughterId, SpeciesId, Group.Num(), Distance, bDaughterIsB ? CenterA : CenterB, DaughterCenter);
+		++Diagnostics.Splits;
 		OnSpeciation.Broadcast(DaughterId);
 
 		// One split per check keeps the journal readable.
@@ -1180,6 +1222,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 
 	bRunning = true;
 	SplitSeconds = 0.f;
+	SpeciationDiagnostics = FEvoSpeciationDiagnostics();
 	TimeSpeed = EEvoTimeSpeed::Normal;
 	SpeedBeforePause = EEvoTimeSpeed::Normal;
 	UpdateStatistics(false);

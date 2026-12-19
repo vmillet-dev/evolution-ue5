@@ -74,7 +74,9 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `balance.txt`). Its "Bench summary" lines give survival, species, speciations, extinctions,
   generations, genetic diversity and drift, ms per step; `checkDeterminism` = 1 replays each seed and
   compares state checksums, and a line on forests, canopy share, mean climbing gene and climbers; "Bench speciation
-  kinds" counts daughter species per kind of speciation (total, then seeds where it occurred). One CSV per
+  kinds" counts daughter species per kind of speciation (total, then seeds where it occurred) and "speciation
+  checks" why genetic clusters did not split (veto reasons, canopy / climber gaps, realized hybrids against
+  random mating; `bench_speciation.txt`, 30 and 90 minutes). One CSV per
   run in `Saved/Bench/`. `bench_reference.txt` runs the three
   reference configurations whose numbers are in `ROADMAP.md`: rerun it after any simulation change.
   `bench_canopy.txt` compares 30-minute games with a control run without canopy (`evo.Config MinCanopyCover 2`):
@@ -101,6 +103,9 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   herd with a mountain, reopens the pass and checks that the two species no longer interbreed (`evolution.txt`).
   `evo.Gallery [speciesId]` opens the species tree and the gallery of ancestors (default: the deepest living
   lineage). `lineage.txt` captures the birth of a species after the mountain, then the tree after a long run.
+  `evo.NewGame <seed>` restarts paused; `evo.UntilSplit <kind> [minutes] [predatorMinute]` simulates until a
+  speciation of that kind, with the bench's predator rule, so a bench game can be replayed and watched
+  (`ecological.txt`: seed 1000, ecological split at 5052 s).
 - Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
   (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
   snapshot version is bumped, add a fixture of the previous version first (`save_fixture.txt`, then copy
@@ -244,7 +249,10 @@ Consequences:
   a `TypeSpecimen`, `KeyEvents` and `AncestorForms` (bounded by the "Lineage" settings of
   `UEvoSimulationConfig`). Queries: `GetSpeciesAncestry`, `GetDaughterSpecies`. A daughter species records
   how it split (`SplitKind`: geographic, island, climatic, ecological, behavioural; `DescribeSplit`), its genetic
-  distance and morphological gap at the split. Its birth is presented by `PresentSplit` (slow motion, then
+  distance and morphological gap at the split. On connected terrain a split needs zero possible exchange (no
+  hybrid alive, no compatible pair of the two groups in one layer of neighbouring cells; `MaxHybridShare`
+  switches to realized gene flow). The canopy niche of a group is the share able to climb living under a
+  canopy (`bNicheFromAccess`): the layer of the moment hides climbers feeding on the ground. Its birth is presented by `PresentSplit` (slow motion, then
   pause if auto-pause is on; `SpeciationSlowMotion*` in the config's *Events*).
 
 ## Conventions and pitfalls

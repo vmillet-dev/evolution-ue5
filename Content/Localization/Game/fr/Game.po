@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-19 10:01\n"
-"PO-Revision-Date: 2026-12-19 10:01\n"
+"POT-Creation-Date: 2026-12-19 12:39\n"
+"PO-Revision-Date: 2026-12-19 12:39\n"
 "Language-Team: \n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
@@ -311,8 +311,8 @@ msgstr "Climatique · Les tolérances ont divergé sous deux climats."
 #. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(234)
 #: Source/evolution/Narrative/EvoJournalSubsystem.cpp(234)
 msgctxt "EvoJournal,SplitEcological"
-msgid "Ecological · The groups occupy different forest layers."
-msgstr "Écologique · Les groupes occupent des étages différents de la forêt."
+msgid "Ecological · One group lives in the trees, the other on the ground."
+msgstr "Écologique · Un groupe vit dans les arbres, l’autre au sol."
 
 #. Key:	SplitBehavioural
 #. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(235)
@@ -2072,92 +2072,92 @@ msgid "PAUSE  -  Space to resume"
 msgstr "PAUSE  -  Espace pour reprendre"
 
 #. Key:	Subtitle
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(649)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(649)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(650)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(650)
 msgctxt "EvoWidgets,Subtitle"
 msgid "A gardener god on a living planet"
 msgstr "Un dieu jardinier sur une planète vivante"
 
 #. Key:	NewGame
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(656)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(656)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(657)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(657)
 msgctxt "EvoWidgets,NewGame"
 msgid "New game"
 msgstr "Nouvelle partie"
 
 #. Key:	Continue
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(657)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(657)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(658)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(658)
 msgctxt "EvoWidgets,Continue"
 msgid "Continue"
 msgstr "Continuer"
 
 #. Key:	Language
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(658)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(658)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(659)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(659)
 msgctxt "EvoWidgets,Language"
 msgid "Language"
 msgstr "Langue"
 
 #. Key:	Quit
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(659)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(659)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(660)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(660)
 msgctxt "EvoWidgets,Quit"
 msgid "Quit"
 msgstr "Quitter"
 
 #. Key:	Footer
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(662)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(662)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(663)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(663)
 msgctxt "EvoWidgets,Footer"
 msgid "Prototype - phase 0  ·  right-drag to look around once in game"
 msgstr "Prototype - phase 0  ·  en jeu, clic droit glissé pour regarder autour"
 
 #. Key:	PauseTitle
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(680)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(680)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(681)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(681)
 msgctxt "EvoWidgets,PauseTitle"
 msgid "PAUSE"
 msgstr "PAUSE"
 
 #. Key:	Resume
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(685)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(685)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(686)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(686)
 msgctxt "EvoWidgets,Resume"
 msgid "Resume"
 msgstr "Reprendre"
 
 #. Key:	Save
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(686)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(686)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(687)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(687)
 msgctxt "EvoWidgets,Save"
 msgid "Save"
 msgstr "Sauvegarder"
 
 #. Key:	Load
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(687)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(687)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(688)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(688)
 msgctxt "EvoWidgets,Load"
 msgid "Load last save"
 msgstr "Charger la dernière sauvegarde"
 
 #. Key:	Restart
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(688)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(688)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(689)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(689)
 msgctxt "EvoWidgets,Restart"
 msgid "Restart level"
 msgstr "Recommencer le niveau"
 
 #. Key:	MainMenu
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(689)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(689)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(690)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(690)
 msgctxt "EvoWidgets,MainMenu"
 msgid "Main menu"
 msgstr "Menu principal"
 
 #. Key:	AutoPause
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(693)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(693)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(694)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(694)
 msgctxt "EvoWidgets,AutoPause"
 msgid "Pause on major events"
 msgstr "Pause sur les événements majeurs"
