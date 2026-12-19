@@ -124,6 +124,10 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	PendingDeaths.Reset();
 	Species.Reset();
 	NextCreatureId = 1;
+	Events.Reset();
+	NextEventId = 0;
+	ClimateEventDrift = 0.f;
+	EventCause = FEventCauseScope();
 }
 
 void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 SeedOverride)
@@ -166,12 +170,15 @@ void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 S
 
 	if (InLevel)
 	{
+		// The first species come from the level: their introduction events say so.
+		BeginEventCause(EEvoEventCauseKind::Level, InLevel->GetFName(), InLevel->Title, INDEX_NONE);
 		for (const FEvoSpeciesSpawn& Spawn : InLevel->InitialSpecies)
 		{
 			const int32 ArchetypeIndex = FMath::Max(0, FindArchetype(Spawn.Archetype));
 			const int32 SpeciesId = CreateSpecies(Spawn.Name, Spawn.Genome, ArchetypeIndex);
 			SpawnCreatures(SpeciesId, Spawn.Genome, FindSpawnCell(true), Spawn.Count, Spawn.SpreadRadius);
 		}
+		EndEventCause();
 	}
 
 	++TerrainVersion;
@@ -258,6 +265,7 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 	{
 		const bool bHistory = SimTime >= NextHistoryTime;
 		UpdateStatistics(bHistory);
+		DetectClimateEvent();
 		NextStatsTime = SimTime + Config->StatsInterval;
 	}
 	if (SimTime >= NextSpeciationTime)
@@ -789,6 +797,10 @@ int32 UEvoSimulationSubsystem::CreateSpecies(const FText& Name, const FEvoGenome
 	NewSpecies.DeathsByCause.Init(0, EvoDeath::NumCauses());
 	NewSpecies.HistorySampleInterval = CurrentHistoryInterval;
 	NewSpecies.AncestorFormInterval = Config->AncestorFormInterval;
+	// Event detection starts from the founders: the first adaptation is measured from them.
+	FMemory::Memcpy(NewSpecies.AdaptationReference.Values, CleanFounder.Genes, sizeof(NewSpecies.AdaptationReference.Values));
+	NewSpecies.AdaptationReferenceTime = static_cast<float>(SimTime);
+	NewSpecies.GenerationMilestonesReached = 0;
 	ResetSelectionTally(NewSpecies);
 	MarkSeenModules(NewSpecies, CleanFounder);
 
@@ -802,6 +814,12 @@ int32 UEvoSimulationSubsystem::CreateSpecies(const FText& Name, const FEvoGenome
 		Daughter.LineageDepth = Parent.LineageDepth + 1;
 		Daughter.FoundedGeneration = Parent.MaxGeneration;
 		Daughter.MaxGeneration = Parent.MaxGeneration;
+		// It lives where its parent lived, and inherits the generation count: no milestones already passed.
+		Daughter.ColonizedBiomes = Parent.ColonizedBiomes;
+		while (Config->GenerationMilestones.IsValidIndex(Daughter.GenerationMilestonesReached) && Daughter.MaxGeneration >= Config->GenerationMilestones[Daughter.GenerationMilestonesReached])
+		{
+			++Daughter.GenerationMilestonesReached;
+		}
 		for (int32 Module = 0; Module < Daughter.SeenModuleLevels.Num() && Module < Parent.SeenModuleLevels.Num(); ++Module)
 		{
 			Daughter.SeenModuleLevels[Module] |= Parent.SeenModuleLevels[Module];
@@ -837,6 +855,7 @@ int32 UEvoSimulationSubsystem::SpawnCreatures(int32 SpeciesId, const FEvoGenome&
 
 	FEvoGenome Founder = Genome;
 	GenomeConfig->Sanitize(Founder);
+	const bool bFirstFounders = Species[SpeciesId].TypeSpecimen.CreatureId == INDEX_NONE;
 	int32 Spawned = 0;
 	for (int32 Index = 0; Index < Count && Creatures.Num() < Config->MaxCreatures; ++Index)
 	{
@@ -852,7 +871,12 @@ int32 UEvoSimulationSubsystem::SpawnCreatures(int32 SpeciesId, const FEvoGenome&
 		{
 			S.TypeSpecimen = MakeSpecimen(C);
 		}
+		S.ColonizedBiomes |= Biome.IsValidIndex(Cell) ? 1 << Biome[Cell] : 0;
 		++Spawned;
+	}
+	if (bFirstFounders && Spawned > 0 && !Species.IsValidIndex(Species[SpeciesId].ParentSpeciesId))
+	{
+		RecordIntroductionEvent(Species[SpeciesId], CenterCell, Spawned);
 	}
 	return Spawned;
 }

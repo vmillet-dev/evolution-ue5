@@ -1,0 +1,25 @@
+# Structured events (vision 10.1): species events, predators and catastrophes caused by powers,
+# a global cooling, then the history saved and loaded.
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\events.txt
+wait 3
+evo.Skip 240
+# Predators through the power (cause: divine power), an epidemic and a meteor on the herd
+evo.Power 9 herd
+evo.Skip 300
+evo.Power 11 herd
+evo.Power 13 herd
+wait 3
+evo.Skip 120
+# Global cooling: climate events, then temperature and food pressures
+evo.Drift -8 24
+evo.Skip 420
+evo.Stats
+evo.Events 200
+# The history survives a save
+evo.Save EvoEvents
+evo.Load EvoEvents
+evo.Events 3
+evo.Skip 180
+evo.Events 8
+wait 1
+evo.Quit

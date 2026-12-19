@@ -215,6 +215,19 @@ void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause)
 	{
 		++Species[C.SpeciesId].SelectionTally.Deaths[Cause];
 	}
+	if (Species.IsValidIndex(C.SpeciesId))
+	{
+		Species[C.SpeciesId].LastDeathCell = C.Cell;
+		// Victims of a power being applied (one event for all of them).
+		if (EventCause.bActive)
+		{
+			if (!EventCause.Victims.IsValidIndex(C.SpeciesId))
+			{
+				EventCause.Victims.SetNumZeroed(C.SpeciesId + 1);
+			}
+			++EventCause.Victims[C.SpeciesId];
+		}
+	}
 
 	FEvoDeathRecord& Record = PendingDeaths.AddDefaulted_GetRef();
 	Record.CreatureId = C.Id;
@@ -510,6 +523,14 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 			++HunterTally->Kills;
 			HunterTally->MeatEnergy += Hunter.Energy - EnergyBefore;
 		}
+		if (PreyTally && Hunter.SpeciesId >= 0)
+		{
+			if (!PreyTally->KilledBy.IsValidIndex(Hunter.SpeciesId))
+			{
+				PreyTally->KilledBy.SetNumZeroed(Hunter.SpeciesId + 1);
+			}
+			++PreyTally->KilledBy[Hunter.SpeciesId];
+		}
 		Hunter.FeedTimer = Archetype->FeedingTime;
 		Hunter.State = EEvoCreatureState::Eating;
 		Hunter.TargetCell = INDEX_NONE;
@@ -730,6 +751,8 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	const int32 SpeciesId = Parent.SpeciesId;
 	const int32 Generation = Parent.Generation + 1;
 	const int32 ParentCell = Parent.Cell;
+	uint8 ParentModules[EvoMaxModules];
+	FMemory::Memcpy(ParentModules, Parent.Genome.Modules, sizeof(ParentModules));
 
 	// Parent reference is invalid after AddCreature (array growth).
 	for (int32 K = 0; K < Children.Num() && Creatures.Num() < Config->MaxCreatures; ++K)
@@ -764,6 +787,7 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 				{
 					S.SeenModuleLevels[Module] |= Bit;
 					AddLineageEvent(S, EEvoLineageEventType::NewTrait, INDEX_NONE, Creatures[ChildIndex].Id, ModuleLevel, GenomeConfig->Modules[Module].Id);
+					RecordNewTraitEvent(S, Module, ParentModules[Module], ModuleLevel, Cell);
 				}
 			}
 		}

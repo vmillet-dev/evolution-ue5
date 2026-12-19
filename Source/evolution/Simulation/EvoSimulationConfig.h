@@ -330,6 +330,47 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Selection report", meta = (ClampMin = "1"))
 	float FavorableOffspring = 2.f;
 
+	// --- Events (vision 10.1). Species events are checked with each selection report. ---
+	/** Events kept in the history (saved); when full, the oldest of the least important go first. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "16", ClampMax = "10000"))
+	int32 MaxEvents = 500;
+
+	/** Below this many individuals, booms, collapses and pressure shifts are not events (too anecdotal). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "1"))
+	int32 MinEventPopulation = 20;
+
+	/** Share of its recent high a population must lose to make a collapse. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "0.1", ClampMax = "0.95"))
+	float CrashFraction = 0.5f;
+
+	/** Growth factor within one report window that makes a population boom. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "1.1"))
+	float BoomFactor = 2.f;
+
+	/** Change of a gene's mean (0..1) since the last adaptation that makes a new one. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "0.01", ClampMax = "1"))
+	float AdaptationThreshold = 0.08f;
+
+	/** Births and deaths a selection report needs before a change of its main pressure is an event. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "0"))
+	int32 MinReportSample = 20;
+
+	/** A new main pressure must be this many times as severe as the previous one (no event when two pressures alternate). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "1"))
+	float PressureShiftDominance = 1.5f;
+
+	/** Individuals (and share of the species, 5 %) needed in a biome, at two checks in a row, to call it colonised. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "1"))
+	int32 ColonizationMinIndividuals = 5;
+
+	/** Degrees of global climate drift between two climate events. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "0.5"))
+	float ClimateEventStep = 4.f;
+
+	/** Generations recorded as events when a species first reaches them (ascending). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events")
+	TArray<int32> GenerationMilestones = { 10, 25, 50, 100, 200, 400 };
+
 	// --- Life manipulation ---
 	/** Half-life (s) of the mutation boost left by cosmic rays. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life manipulation", meta = (ClampMin = "1"))

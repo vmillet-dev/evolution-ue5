@@ -213,6 +213,8 @@ void UEvoPowerSubsystem::ApplyActions(const UEvoPowerDefinition* Power, int32 Ce
 		return;
 	}
 	CurrentVictims = 0;
+	// What the actions cause (victims, introduced species) is recorded as the work of this power.
+	Context.Simulation->BeginEventCause(EEvoEventCauseKind::DivinePower, Power->GetFName(), Power->DisplayName, Cell);
 	for (const UEvoPowerAction* Action : Power->Actions)
 	{
 		if (Action)
@@ -220,6 +222,7 @@ void UEvoPowerSubsystem::ApplyActions(const UEvoPowerDefinition* Power, int32 Ce
 			Action->Apply(Context);
 		}
 	}
+	Context.Simulation->EndEventCause();
 }
 
 void UEvoPowerSubsystem::RecordTerraformUndo(TConstArrayView<int32> Cells, TConstArrayView<float> PreviousAltitudes)

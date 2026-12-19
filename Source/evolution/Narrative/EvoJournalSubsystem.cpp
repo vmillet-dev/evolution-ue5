@@ -1,18 +1,98 @@
-// Evolution — event journal and emergent narration.
+// Evolution — event journal: the structured events of the simulation told as short sentences.
 
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Environment/EvoEnvironmentFactor.h"
 #include "Engine/World.h"
 
 #define LOCTEXT_NAMESPACE "EvoJournal"
 
 namespace EvoJournalPrivate
 {
-	static const int32 PopulationMilestones[] = { 50, 100, 200, 300, 500, 1000, 1500 };
-	static const int32 GenerationMilestones[] = { 10, 25, 50, 100, 200, 400 };
-	static constexpr float AdaptationThreshold = 0.08f;
-	static constexpr float WatchInterval = 0.5f;
+	static FText SpeciesName(const UEvoSimulationSubsystem& Simulation, int32 SpeciesId)
+	{
+		const FEvoSpecies* Species = Simulation.FindSpecies(SpeciesId);
+		return Species ? Species->Name : FText::FromString(TEXT("?"));
+	}
+
+	/** Display name of a gene, module or factor Id. */
+	static FText TraitName(const UEvoSimulationSubsystem& Simulation, FName Id)
+	{
+		if (const UEvoGenomeConfig* Genome = Simulation.GetGenomeConfig())
+		{
+			const int32 Gene = Genome->FindGene(Id);
+			if (Gene != INDEX_NONE)
+			{
+				return Genome->GetGeneDisplayName(Gene);
+			}
+			const int32 Module = Genome->FindModule(Id);
+			if (Genome->Modules.IsValidIndex(Module))
+			{
+				return Genome->Modules[Module].DisplayName;
+			}
+		}
+		if (const UEvoEnvironmentFactor* Factor = Simulation.GetFactor(Simulation.FindFactor(Id)))
+		{
+			return Factor->DisplayName;
+		}
+		return FText::FromName(Id);
+	}
+
+	static FText BiomeName(const UEvoSimulationSubsystem& Simulation, int32 Biome)
+	{
+		const UEvoBiomeSet* Biomes = Simulation.GetBiomeSet();
+		return Biomes && Biome >= 0 && Biome < EvoBiomeCount ? Biomes->GetBiomeName(static_cast<EEvoBiome>(Biome)) : FText::AsNumber(Biome);
+	}
+
+	/** Same names as the selection report. */
+	static FText PressureName(const UEvoSimulationSubsystem& Simulation, const FEvoEventCause& Cause)
+	{
+		switch (Cause.Pressure)
+		{
+		case EEvoSelectionPressure::Food:			return NSLOCTEXT("EvoSelection", "Food", "Food");
+		case EEvoSelectionPressure::Predation:		return NSLOCTEXT("EvoSelection", "Predation", "Predation");
+		case EEvoSelectionPressure::Competition:	return NSLOCTEXT("EvoSelection", "Competition", "Competition");
+		case EEvoSelectionPressure::Reproduction:	return NSLOCTEXT("EvoSelection", "Reproduction", "Reproduction");
+		case EEvoSelectionPressure::Disease:		return NSLOCTEXT("EvoSelection", "Disease", "Disease");
+		case EEvoSelectionPressure::Catastrophe:	return NSLOCTEXT("EvoSelection", "Catastrophes", "Catastrophes");
+		default:
+			break;
+		}
+		const UEvoEnvironmentFactor* Factor = Simulation.GetFactor(Cause.FactorIndex);
+		return Factor ? Factor->DisplayName : Cause.SourceName;
+	}
+
+	static FText Count(float Value)
+	{
+		return FText::AsNumber(FMath::RoundToInt(Value));
+	}
+
+	static FText Join(const FText& First, const FText& Second)
+	{
+		return Second.IsEmpty() ? First : FText::Format(LOCTEXT("TwoSentences", "{0} {1}"), First, Second);
+	}
+
+	/** Why individuals died (collapses, extinctions). */
+	static FText DescribeDeathCause(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event)
+	{
+		const FEvoEventCause& Cause = Event.Cause;
+		if (Cause.Kind != EEvoEventCauseKind::Pressure)
+		{
+			return FText::GetEmpty();
+		}
+		const int32 PredatorId = Event.GetSpecies(EEvoEventRole::Cause);
+		if (Cause.Pressure == EEvoSelectionPressure::Predation && PredatorId != INDEX_NONE)
+		{
+			return FText::Format(LOCTEXT("CauseHunted", "Main cause: predation by the {0}."), SpeciesName(Simulation, PredatorId));
+		}
+		if (Cause.Pressure == EEvoSelectionPressure::Reproduction)
+		{
+			return LOCTEXT("CauseBirths", "Too few births to replace the dead.");
+		}
+		return FText::Format(LOCTEXT("CauseDeaths", "Main cause: {0} ({1} deaths)."), Cause.SourceName.IsEmpty() ? PressureName(Simulation, Cause) : Cause.SourceName, Count(Cause.Value));
+	}
 }
 
 UEvoJournalSubsystem* UEvoJournalSubsystem::Get(const UObject* WorldContextObject)
@@ -26,19 +106,12 @@ bool UEvoJournalSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType
 	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
 }
 
-TStatId UEvoJournalSubsystem::GetStatId() const
-{
-	RETURN_QUICK_DECLARE_CYCLE_STAT(UEvoJournalSubsystem, STATGROUP_Tickables);
-}
-
 void UEvoJournalSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	if (UEvoSimulationSubsystem* Simulation = InWorld.GetSubsystem<UEvoSimulationSubsystem>(); Simulation && !bBound)
 	{
-		Simulation->OnSimulationStarted.AddDynamic(this, &ThisClass::HandleSimulationStarted);
-		Simulation->OnSpeciesAppeared.AddDynamic(this, &ThisClass::HandleSpeciesAppeared);
-		Simulation->OnSpeciesExtinct.AddDynamic(this, &ThisClass::HandleSpeciesExtinct);
+		Simulation->OnEventRecorded.AddDynamic(this, &ThisClass::HandleEventRecorded);
 		bBound = true;
 	}
 }
@@ -46,12 +119,11 @@ void UEvoJournalSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 void UEvoJournalSubsystem::Reset()
 {
 	Entries.Reset();
-	Watches.Reset();
 }
 
 void UEvoJournalSubsystem::AddEntry(const FText& Message, EEvoJournalCategory Category, int32 Cell, int32 SpeciesId, bool bMajor)
 {
-	FEvoJournalEntry& Entry = Entries.AddDefaulted_GetRef();
+	FEvoJournalEntry Entry;
 	Entry.Message = Message;
 	Entry.Category = Category;
 	Entry.Cell = Cell;
@@ -61,13 +133,40 @@ void UEvoJournalSubsystem::AddEntry(const FText& Message, EEvoJournalCategory Ca
 	{
 		Entry.SimTime = Simulation->GetSimTime();
 	}
+	PushEntry(Entry);
+}
 
+void UEvoJournalSubsystem::PushEntry(const FEvoJournalEntry& Entry)
+{
+	Entries.Add(Entry);
 	constexpr int32 MaxEntries = 200;
 	if (Entries.Num() > MaxEntries)
 	{
 		Entries.RemoveAt(0, Entries.Num() - MaxEntries);
 	}
 	OnEntryAdded.Broadcast(Entries.Last());
+}
+
+void UEvoJournalSubsystem::HandleEventRecorded(const FEvoEvent& Event)
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (!Simulation)
+	{
+		return;
+	}
+	FEvoJournalEntry Entry;
+	Entry.Message = DescribeSimulationEvent(*Simulation, Event);
+	Entry.Category = GetEventJournalCategory(*Simulation, Event);
+	Entry.SimTime = Event.Time;
+	Entry.Cell = Event.Context.Cell;
+	Entry.SpeciesId = Event.GetSpecies(EEvoEventRole::Subject);
+	if (Entry.SpeciesId == INDEX_NONE && Event.Species.Num() > 0)
+	{
+		Entry.SpeciesId = Event.Species[0].SpeciesId;
+	}
+	Entry.bMajor = Event.Importance == EEvoEventImportance::Major;
+	Entry.EventId = Event.Id;
+	PushEntry(Entry);
 }
 
 FText UEvoJournalSubsystem::FormatSimTime(float Seconds)
@@ -83,163 +182,176 @@ FText UEvoJournalSubsystem::FormatSimTime(float Seconds)
 	return FText::FromString(FString::Printf(TEXT("%02d:%02d"), Minutes, Secs));
 }
 
-void UEvoJournalSubsystem::HandleSimulationStarted()
+FText UEvoJournalSubsystem::FormatDuration(float Seconds)
 {
-	Watches.Reset();
-	WatchTimer = 0.f;
+	if (Seconds < 90.f)
+	{
+		return FText::Format(LOCTEXT("DurationSeconds", "{0} s"), FText::AsNumber(FMath::RoundToInt(Seconds)));
+	}
+	const float Minutes = Seconds / 60.f;
+	FNumberFormattingOptions Options;
+	Options.MaximumFractionalDigits = Minutes < 10.f ? 1 : 0;
+	return FText::Format(LOCTEXT("DurationMinutes", "{0} min"), FText::AsNumber(Minutes, &Options));
 }
 
-int32 UEvoJournalSubsystem::FindSpeciesCell(const UEvoSimulationSubsystem& Simulation, int32 SpeciesId) const
+EEvoJournalCategory UEvoJournalSubsystem::GetEventJournalCategory(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event)
 {
-	for (const FEvoCreature& C : Simulation.GetCreatures())
+	switch (Event.Type)
 	{
-		if (C.SpeciesId == SpeciesId && C.bAlive)
-		{
-			return C.Cell;
-		}
+	case EEvoEventType::SpeciesIntroduced:
+	{
+		const FEvoSpecies* Species = Simulation.FindSpecies(Event.GetSpecies(EEvoEventRole::Subject));
+		return Species && Species->Diet == EEvoDiet::Carnivore ? EEvoJournalCategory::Danger : EEvoJournalCategory::Milestone;
 	}
-	return INDEX_NONE;
-}
-
-void UEvoJournalSubsystem::HandleSpeciesAppeared(int32 SpeciesId)
-{
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
-	const FEvoSpecies* Species = Simulation ? Simulation->FindSpecies(SpeciesId) : nullptr;
-	if (!Species)
-	{
-		return;
-	}
-	const FEvoSpecies* Parent = Simulation->FindSpecies(Species->ParentSpeciesId);
-	if (Parent)
-	{
-		// Speciation: the most telling moment of evolution, worth a pause.
-		AddEntry(FText::Format(LOCTEXT("Speciation", "Speciation! A population of {1} has drifted so far that it forms a new species: the {0}."), Species->Name, Parent->Name),
-			EEvoJournalCategory::Milestone, INDEX_NONE, SpeciesId, true);
-	}
-	else if (Species->Diet == EEvoDiet::Carnivore)
-	{
-		AddEntry(FText::Format(LOCTEXT("PredatorsAppeared", "Predators appear: the {0} hunt the herbivores. Speed, vision and horns will be selected."), Species->Name),
-			EEvoJournalCategory::Danger, INDEX_NONE, SpeciesId, false);
-	}
-	else
-	{
-		AddEntry(FText::Format(LOCTEXT("SpeciesAppeared", "A new species appears: the {0}."), Species->Name), EEvoJournalCategory::Milestone, INDEX_NONE, SpeciesId, false);
+	case EEvoEventType::Speciation:
+	case EEvoEventType::NewTrait:
+	case EEvoEventType::PopulationMilestone:
+	case EEvoEventType::PopulationBoom:
+	case EEvoEventType::Colonization:
+		return EEvoJournalCategory::Milestone;
+	case EEvoEventType::Adaptation:
+		return EEvoJournalCategory::Adaptation;
+	case EEvoEventType::PopulationCrash:
+	case EEvoEventType::PressureShift:
+	case EEvoEventType::Extinction:
+	case EEvoEventType::ClimateShift:
+		return EEvoJournalCategory::Danger;
+	case EEvoEventType::DivinePower:
+		return EEvoJournalCategory::Power;
+	default:
+		return EEvoJournalCategory::Info;
 	}
 }
 
-void UEvoJournalSubsystem::HandleSpeciesExtinct(int32 SpeciesId)
+FText UEvoJournalSubsystem::DescribeEvent(const FEvoEvent& Event) const
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
-	const FEvoSpecies* Species = Simulation ? Simulation->FindSpecies(SpeciesId) : nullptr;
-	if (!Species)
-	{
-		return;
-	}
-	AddEntry(FText::Format(LOCTEXT("SpeciesExtinct", "The {0} lineage dies out after {1} generations."), Species->Name, FText::AsNumber(Species->MaxGeneration)),
-		EEvoJournalCategory::Danger, INDEX_NONE, SpeciesId, true);
-	Watches.Remove(SpeciesId);
+	return Simulation ? DescribeSimulationEvent(*Simulation, Event) : Event.Text;
 }
 
-void UEvoJournalSubsystem::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
-
-	WatchTimer -= DeltaTime;
-	if (WatchTimer > 0.f)
-	{
-		return;
-	}
-	WatchTimer = EvoJournalPrivate::WatchInterval;
-
-	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this); Simulation && Simulation->IsRunning())
-	{
-		WatchSpecies(*Simulation);
-	}
-}
-
-void UEvoJournalSubsystem::WatchSpecies(const UEvoSimulationSubsystem& Simulation)
+FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event)
 {
 	using namespace EvoJournalPrivate;
-	const UEvoGenomeConfig* GenomeConfig = Simulation.GetGenomeConfig();
-
-	for (const FEvoSpecies& S : Simulation.GetAllSpecies())
+	if (!Event.Text.IsEmpty())
 	{
-		if (S.bExtinct || S.Population == 0)
-		{
-			continue;
-		}
+		return Event.Text;
+	}
+	const FEvoEventCause& Cause = Event.Cause;
+	const FEvoEventConsequence& Result = Event.Consequence;
+	const int32 SubjectId = Event.GetSpecies(EEvoEventRole::Subject);
+	const FText Subject = SpeciesName(Simulation, SubjectId);
 
-		FSpeciesWatch* Watch = Watches.Find(S.Id);
-		if (!Watch)
+	switch (Event.Type)
+	{
+	case EEvoEventType::SpeciesIntroduced:
+	{
+		const FEvoSpecies* Species = Simulation.FindSpecies(SubjectId);
+		if (Species && Species->Diet == EEvoDiet::Carnivore)
 		{
-			// First sight: skip milestones already passed (loaded games).
-			Watch = &Watches.Add(S.Id);
-			Watch->ReferenceGenes = S.GeneMean;
-			Watch->ReferenceTime = Simulation.GetSimTime();
-			while (Watch->NextPopulationMilestone < UE_ARRAY_COUNT(PopulationMilestones) && S.PeakPopulation >= PopulationMilestones[Watch->NextPopulationMilestone])
-			{
-				++Watch->NextPopulationMilestone;
-			}
-			while (Watch->NextGenerationMilestone < UE_ARRAY_COUNT(GenerationMilestones) && S.MaxGeneration >= GenerationMilestones[Watch->NextGenerationMilestone])
-			{
-				++Watch->NextGenerationMilestone;
-			}
-			continue;
+			return FText::Format(LOCTEXT("PredatorsAppeared", "Predators appear: the {0} hunt the herbivores. Speed, vision and horns will be selected."), Subject);
 		}
-
-		if (Watch->NextPopulationMilestone < UE_ARRAY_COUNT(PopulationMilestones) && S.Population >= PopulationMilestones[Watch->NextPopulationMilestone])
+		if (Event.Context.Biome != INDEX_NONE && Result.Count > 0)
 		{
-			const int32 Milestone = PopulationMilestones[Watch->NextPopulationMilestone++];
-			AddEntry(FText::Format(LOCTEXT("PopulationMilestone", "The {0} now number {1}."), S.Name, FText::AsNumber(Milestone)),
-				EEvoJournalCategory::Milestone, FindSpeciesCell(Simulation, S.Id), S.Id, false);
+			return FText::Format(LOCTEXT("SpeciesIntroduced", "A new species appears: the {0} ({1} individuals, {2})."), Subject, FText::AsNumber(Result.Count), BiomeName(Simulation, Event.Context.Biome));
 		}
-
-		if (Watch->NextGenerationMilestone < UE_ARRAY_COUNT(GenerationMilestones) && S.MaxGeneration >= GenerationMilestones[Watch->NextGenerationMilestone])
+		return FText::Format(LOCTEXT("SpeciesAppeared", "A new species appears: the {0}."), Subject);
+	}
+	case EEvoEventType::Speciation:
+	{
+		// Speciation: the most telling moment of evolution, with what tells the two species apart.
+		const FText Main = FText::Format(LOCTEXT("Speciation", "Speciation! A population of {1} has drifted so far that it forms a new species: the {0}."),
+			Subject, SpeciesName(Simulation, Event.GetSpecies(EEvoEventRole::Parent)));
+		if (Result.Trait.IsNone())
 		{
-			const int32 Milestone = GenerationMilestones[Watch->NextGenerationMilestone++];
-			AddEntry(FText::Format(LOCTEXT("GenerationMilestone", "{0}: generation {1} is born."), S.Name, FText::AsNumber(Milestone)),
-				EEvoJournalCategory::Info, FindSpeciesCell(Simulation, S.Id), S.Id, false);
+			return Main;
 		}
-
-		// Adaptation: explain which gene moved, so the player always knows why a species changed.
-		if (GenomeConfig && S.Population >= 8)
+		return Join(Main, FText::Format(LOCTEXT("SpeciationTrait", "Main difference: {0} {1} → {2}."),
+			TraitName(Simulation, Result.Trait), FText::AsPercent(Result.Before), FText::AsPercent(Result.After)));
+	}
+	case EEvoEventType::NewTrait:
+		return FText::Format(LOCTEXT("NewTrait", "{0}: first individual with {1} at level {2} (its parent: {3})."),
+			Subject, TraitName(Simulation, Result.Trait), Count(Result.After), Count(Result.Before));
+	case EEvoEventType::Adaptation:
+	{
+		// Explain which gene moved, so the player always knows why a species changed.
+		const float Delta = Result.After - Result.Before;
+		const FText Change = FText::AsPercent(FMath::Abs(Delta));
+		const FText Main = Delta > 0.f
+			? FText::Format(LOCTEXT("AdaptationUp", "The {0} adapt: {1} +{2}."), Subject, TraitName(Simulation, Result.Trait), Change)
+			: FText::Format(LOCTEXT("AdaptationDown", "The {0} adapt: {1} -{2}."), Subject, TraitName(Simulation, Result.Trait), Change);
+		return Cause.Kind == EEvoEventCauseKind::Pressure
+			? Join(Main, FText::Format(LOCTEXT("AdaptationPressure", "Linked pressure: {0}."), PressureName(Simulation, Cause)))
+			: Main;
+	}
+	case EEvoEventType::GenerationMilestone:
+		return FText::Format(LOCTEXT("GenerationMilestone", "{0}: generation {1} is born."), Subject, Count(Result.After));
+	case EEvoEventType::PopulationMilestone:
+		return FText::Format(LOCTEXT("PopulationMilestone", "The {0} now number {1}."), Subject, Count(Result.After));
+	case EEvoEventType::PopulationBoom:
+	{
+		FNumberFormattingOptions OneDecimal;
+		OneDecimal.MaximumFractionalDigits = 1;
+		return FText::Format(LOCTEXT("PopulationBoom", "Population boom: the {0} grow from {1} to {2} in {3} ({4} offspring per lifetime)."),
+			Subject, Count(Result.Before), Count(Result.After), FormatDuration(Result.Duration), FText::AsNumber(Cause.Value, &OneDecimal));
+	}
+	case EEvoEventType::PopulationCrash:
+	{
+		FText Text = FText::Format(LOCTEXT("PopulationCrash", "The {0} collapse: from {1} to {2} in {3}."),
+			Subject, Count(Result.Before), Count(Result.After), FormatDuration(Result.Duration));
+		Text = Join(Text, DescribeDeathCause(Simulation, Event));
+		if (Event.Importance == EEvoEventImportance::Major)
 		{
-			int32 BestGene = INDEX_NONE;
-			float BestDelta = 0.f;
-			for (int32 G = 0; G < GenomeConfig->NumGenes(); ++G)
-			{
-				const float Delta = S.GeneMean.Values[G] - Watch->ReferenceGenes.Values[G];
-				if (FMath::Abs(Delta) > FMath::Abs(BestDelta))
-				{
-					BestDelta = Delta;
-					BestGene = G;
-				}
-			}
-			if (BestGene != INDEX_NONE && FMath::Abs(BestDelta) >= AdaptationThreshold)
-			{
-				const FText GeneName = GenomeConfig->GetGeneDisplayName(BestGene);
-				const FText Change = FText::AsPercent(FMath::Abs(BestDelta));
-				const FText Message = BestDelta > 0.f
-					? FText::Format(LOCTEXT("AdaptationUp", "The {0} adapt: {1} +{2}."), S.Name, GeneName, Change)
-					: FText::Format(LOCTEXT("AdaptationDown", "The {0} adapt: {1} -{2}."), S.Name, GeneName, Change);
-				AddEntry(Message, EEvoJournalCategory::Adaptation, FindSpeciesCell(Simulation, S.Id), S.Id, false);
-				Watch->ReferenceGenes = S.GeneMean;
-				Watch->ReferenceTime = Simulation.GetSimTime();
-			}
+			Text = Join(Text, FText::Format(LOCTEXT("CrashEndangered", "Only {0} are left: the species is endangered."), Count(Result.After)));
 		}
-
-		// Endangered species alert (once until it recovers).
-		const bool bEndangered = S.PeakPopulation >= 20 && S.Population < FMath::Max(8, S.PeakPopulation / 5);
-		if (bEndangered && !Watch->bDangerAnnounced)
+		return Text;
+	}
+	case EEvoEventType::PressureShift:
+		switch (Cause.Pressure)
 		{
-			Watch->bDangerAnnounced = true;
-			AddEntry(FText::Format(LOCTEXT("Endangered", "The {0} are endangered: only {1} left."), S.Name, FText::AsNumber(S.Population)),
-				EEvoJournalCategory::Danger, FindSpeciesCell(Simulation, S.Id), S.Id, true);
-		}
-		else if (!bEndangered && S.Population > FMath::Max(16, S.PeakPopulation / 3))
+		case EEvoSelectionPressure::Food:
+			return FText::Format(LOCTEXT("PressureFood", "Food runs short for the {0}: starvation becomes their main threat."), Subject);
+		case EEvoSelectionPressure::Predation:
 		{
-			Watch->bDangerAnnounced = false;
+			const int32 PredatorId = Event.GetSpecies(EEvoEventRole::Cause);
+			return PredatorId != INDEX_NONE
+				? FText::Format(LOCTEXT("PressurePredator", "Predation becomes the main threat for the {0}: the {1} hunt them."), Subject, SpeciesName(Simulation, PredatorId))
+				: FText::Format(LOCTEXT("PressurePredation", "Predation becomes the main threat for the {0}."), Subject);
 		}
+		case EEvoSelectionPressure::Competition:
+			return FText::Format(LOCTEXT("PressureCompetition", "The {0} are crowded: competition becomes their main pressure."), Subject);
+		case EEvoSelectionPressure::Reproduction:
+			return FText::Format(LOCTEXT("PressureReproduction", "The {0} no longer renew themselves: too few births."), Subject);
+		default:
+			return FText::Format(LOCTEXT("PressureOther", "New main threat for the {0}: {1}."), Subject, PressureName(Simulation, Cause));
+		}
+	case EEvoEventType::Colonization:
+		return FText::Format(LOCTEXT("Colonization", "The {0} settle in a new biome: {1} ({2} individuals)."),
+			Subject, BiomeName(Simulation, Event.Context.Biome), FText::AsNumber(Result.Count));
+	case EEvoEventType::Extinction:
+	{
+		FText Text = FText::Format(LOCTEXT("SpeciesExtinct", "The {0} lineage dies out after {1} generations."), Subject, FText::AsNumber(Event.Context.Generation));
+		Text = Join(Text, DescribeDeathCause(Simulation, Event));
+		if (Result.Count > 0)
+		{
+			Text = Join(Text, FText::Format(LOCTEXT("ExtinctDescendants", "Its descendants live on in {0} {0}|plural(one=species,other=species)."), FText::AsNumber(Result.Count)));
+		}
+		return Text;
+	}
+	case EEvoEventType::DivinePower:
+		return FText::Format(LOCTEXT("DivinePower", "{0}: {1} creatures perish."), Cause.SourceName, FText::AsNumber(Result.Count));
+	case EEvoEventType::ClimateShift:
+	{
+		FNumberFormattingOptions Whole;
+		Whole.MaximumFractionalDigits = 0;
+		const FText Drift = Result.After >= 0.f
+			? FText::Format(LOCTEXT("PositiveDegrees", "+{0}"), FText::AsNumber(Result.After, &Whole))
+			: FText::AsNumber(Result.After, &Whole);
+		return Result.After < Result.Before
+			? FText::Format(LOCTEXT("ClimateCools", "The climate cools: {0} °C compared with the start."), Drift)
+			: FText::Format(LOCTEXT("ClimateWarms", "The climate warms: {0} °C compared with the start."), Drift);
+	}
+	default:
+		return StaticEnum<EEvoEventType>()->GetDisplayNameTextByValue(static_cast<int64>(Event.Type));
 	}
 }
 

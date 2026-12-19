@@ -170,13 +170,21 @@ void UEvoAction_Impact::Apply_Implementation(const FEvoPowerContext& Context) co
 
 void UEvoAction_JournalEntry::Apply_Implementation(const FEvoPowerContext& Context) const
 {
-	UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(Context.Simulation);
-	if (!Journal || Message.IsEmpty())
+	if (Message.IsEmpty())
 	{
 		return;
 	}
 	const int32 Victims = Context.Powers ? Context.Powers->GetCurrentVictims() : 0;
-	Journal->AddEntry(FText::Format(Message, FText::AsNumber(Victims)), Category, Context.CenterCell, INDEX_NONE, bMajor);
+	const FText Text = FText::Format(Message, FText::AsNumber(Victims));
+	// Inside a power, the sentence goes with the power's event (victims per species, place, cause).
+	if (Context.Simulation && Context.Simulation->HasEventCause())
+	{
+		Context.Simulation->SetEventCauseText(Text, bMajor);
+	}
+	else if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(Context.Simulation))
+	{
+		Journal->AddEntry(Text, Category, Context.CenterCell, INDEX_NONE, bMajor);
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

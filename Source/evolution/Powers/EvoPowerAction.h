@@ -256,7 +256,10 @@ public:
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
 };
 
-/** Writes a line in the journal ({0} = number of victims of the power so far, if any). */
+/**
+ * Writes a line in the journal ({0} = number of victims of the power so far, if any). The line becomes
+ * the text of the power's event in the history (with its victims per species and its place).
+ */
 UCLASS(meta = (DisplayName = "Journal entry"))
 class EVOLUTION_API UEvoAction_JournalEntry : public UEvoPowerAction
 {
@@ -266,9 +269,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (MultiLine = true))
 	FText Message;
 
+	/** Only used when the action runs outside a power (events of powers are always in the Power category). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
 	EEvoJournalCategory Category = EEvoJournalCategory::Power;
 
+	/** Major: banner and automatic pause. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
 	bool bMajor = false;
 

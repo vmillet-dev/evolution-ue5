@@ -89,8 +89,10 @@ il verdit sous vos yeux.
 - **Les cartes** : biomes, température, humidité, altitude, plantes, densité, prédateurs, mutations.
 - **L'inspecteur d'espèce** : régime, moyenne de chaque gène, plage de confort, cause principale de
   mortalité, courbe de population. Double-cliquez sur une créature pour la suivre.
-- **Le journal** : naissances d'espèces, spéciations, adaptations, espèces menacées, extinctions et
-  conséquences de vos pouvoirs.
+- **Le journal** : naissances d'espèces, spéciations, adaptations, explosions et effondrements de
+  population, nouvelles menaces, colonisations de biomes, changements de climat, extinctions et
+  conséquences de vos pouvoirs. Chaque événement garde sa cause (« Cause principale : la faim »,
+  « chassés par les Krelafang »), son contexte et sa conséquence ; l'historique est sauvegardé.
 
 ## Objectifs du prototype
 

@@ -10,7 +10,8 @@
  * Console commands (type them in the ~ console, not available in Shipping):
  *   evo.Camera <altitude> [latitude longitude]   place the camera
  *   evo.Speed <0|1|10|100>                       time speed
- *   evo.Power <slot> <latitude> <longitude> [n]  use a power n times at a place
+ *   evo.Power <slot> <latitude> <longitude> [n]  use a power n times at a place ("herd" for latitude / longitude:
+ *                                                the most crowded cell)
  *   evo.Heatmap <index>                          planet display mode (0 = biomes, see the heatmap list)
  *   evo.Follow                                   follow a creature
  *   evo.Skip <seconds>                           fast-forward the simulation instantly
@@ -22,6 +23,7 @@
  *   evo.Creature [index]                         log a creature's genotype, phenotype and performance by biome
  *   evo.TestTraits                               self-test of phenotype traits (PASSED / FAILED)
  *   evo.Selection [speciesId]                    log selection reports (pressures, impact, severity)
+ *   evo.Events [count] [speciesId]               log the last structured events (all fields) and check the history
  *   evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]
  *                                                headless test bench: survival, species, genetic diversity,
  *                                                cost per step, replay checksum; CSV in Saved/Bench
@@ -51,6 +53,8 @@ public:
 	static void TestTraits(UWorld* World);
 	/** Selection reports of the living species (or of one species, extinct included). */
 	static void LogSelection(UWorld* World, int32 OnlySpeciesId = INDEX_NONE);
+	/** Last Count structured events (of one species, or all), every field, then a summary and consistency checks. */
+	static void LogEvents(UWorld* World, int32 Count, int32 OnlySpeciesId = INDEX_NONE);
 	static void RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute = 0, bool bCheckDeterminism = false);
 	static void IntroducePredators(UWorld* World, int32 Count);
 

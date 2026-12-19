@@ -56,13 +56,35 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
 
 ### Historique et lisibilité
 - [x] Enregistrement des lignées : ancêtres, génomes moyens, dates clés, sans croissance sans limite (§12)
-- [ ] Événements structurés : cause, contexte, conséquence, espèces, importance (§10.1)
+- [x] Événements structurés : cause, contexte, conséquence, espèces, importance (§10.1)
 - [x] Bilan de sélection par espèce, fondé sur les facteurs réellement calculés (§16.5)
 
 ### Mesures
 - [x] Banc d'essai : diversité génétique, dérive, espèces, spéciations, extinctions, générations, coût par pas, CSV
 - [x] Contrôle du déterminisme : empreinte de l'état et rejeu de chaque graine (`evo.Bench ... 1`)
 - [x] Valeurs de référence notées ci-dessous (`Tools/Scripts/bench_reference.txt`)
+
+#### Événements structurés (fait)
+
+- Les systèmes qui provoquent quelque chose l'enregistrent : catégorie (biologique, écologique,
+  géographique, catastrophique ; « historique » est réservée aux moments uniques du §10.3), importance
+  (mineure, notable, majeure = bandeau et pause), espèces avec leur rôle (sujet, parente, cause,
+  touchée), cause, contexte (lieu, biome, populations, pression principale du moment) et conséquence
+  (trait, avant / après, nombre, durée).
+- 13 types : introduction, spéciation (avec le gène qui distingue le plus les deux espèces), nouveau
+  niveau de module, adaptation, paliers de génération et de population, explosion démographique,
+  effondrement, nouvelle menace principale (dont la « rupture alimentaire »), colonisation d'un biome,
+  extinction (avec la descendance survivante), pouvoir divin (victimes par espèce), changement de climat.
+- Causes mesurées, jamais devinées : morts par cause depuis le dernier pic, prédateur qui a le plus tué,
+  pouvoir en cours d'application, gène qui agit sur la plage de confort d'un facteur défavorable.
+  Chaque événement peut pointer vers celui dont il découle (refroidissement → faim → effondrement →
+  extinction) : c'est la base des cascades de la phase 6 (§10.2).
+- Historique sauvegardé (v5, 500 événements au plus, les moins importants partent d'abord) ; les
+  anciennes sauvegardes reçoivent un historique reconstruit à partir des lignées. Le journal n'invente
+  plus rien : il raconte les événements. Réglages dans `DA_SimulationConfig` (*Events*).
+- Limites : pas encore d'écran pour parcourir l'historique ni de chronique cliquable (phase 6) ; pour
+  une adaptation, le sens de la pression (froid ou chaud) n'est pas vérifié, seulement le lien entre le
+  gène et le facteur ; colonisations et effondrements vérifiés à chaque bilan (60 s).
 
 #### Bilan de sélection (fait)
 
@@ -86,6 +108,8 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
   créatures fuient les cases hostiles. Le climat sélectionne par le coût en énergie et par la
   nourriture (les plantes meurent), ce qui affaiblit la sélection des gènes de tolérance.
 - La faim est la première cause de mort avant la vieillesse pour presque toutes les espèces.
+- Les événements le confirment : dans les scénarios de test, presque tous les effondrements et les
+  extinctions ont la faim pour cause principale, y compris pendant un refroidissement.
 
 #### Génotype, phénotype, performance (fait)
 
@@ -267,3 +291,13 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   morts de la fenêtre ; prédation défavorable après l'arrivée des prédateurs ; température
   défavorable, +22 % d'énergie, pendant un refroidissement ; prédateur affamé « très défavorable »
   quand ses proies s'effondrent) ; `TestSaves.ps1` identique.
+- 19/12/2026 : événements structurés (cause, contexte, conséquence, espèces, importance, lien vers
+  l'événement d'origine), historique sauvegardé (v5), journal tiré des événements, victimes des
+  pouvoirs par espèce, commande `evo.Events`, script `events.txt`, sauvegarde v4 de référence.
+  Vérifié : banc de référence identique sur les 30 parties, rejeu identique (10/10, l'empreinte compte
+  les événements), coût stable (0,052 à 0,053 ms par pas contre 0,050 à 0,052) ; `events.txt` : 13 types produits en 18 min, contrôle de
+  cohérence PASSED, causes chaînées (refroidissement → faim → effondrement → extinction ; prédation
+  rattachée à l'arrivée des prédateurs), historique identique après sauvegarde et chargement ;
+  `TestSaves.ps1` : même empreinte pour la sauvegarde normale et la sauvegarde aux génomes
+  réordonnés, v4 / v3 / v2 chargées avec un historique reconstruit (8, 8 et 3 événements), v2 rejouée
+  à l'identique ; journal à l'écran en français, bandeau de spéciation avec la principale différence.

@@ -482,6 +482,284 @@ struct FEvoSelectionTally
 	int32 Kills = 0;
 	/** Deaths per cause (EvoDeath indices). */
 	TArray<int32> Deaths;
+	/** Individuals killed by each predator species (indexed by species Id, grown on demand). */
+	TArray<int32> KilledBy;
+};
+
+/** Family of an event (vision 10.1). */
+UENUM(BlueprintType)
+enum class EEvoEventCategory : uint8
+{
+	/** Mutations, new species. */
+	Biological		UMETA(DisplayName = "Biological"),
+	/** Population booms and collapses, pressures, food shortages. */
+	Ecological		UMETA(DisplayName = "Ecological"),
+	/** Colonisations, migrations. */
+	Geographic		UMETA(DisplayName = "Geographic"),
+	/** Extinctions, diseases, disasters, climate changes. */
+	Catastrophic	UMETA(DisplayName = "Catastrophic"),
+	/** Moments that happen once in a game (vision 10.3, not produced yet). */
+	Historic		UMETA(DisplayName = "Historic")
+};
+
+UENUM(BlueprintType)
+enum class EEvoEventImportance : uint8
+{
+	/** Kept in the history and the journal. */
+	Minor		UMETA(DisplayName = "Minor"),
+	/** Worth the player's attention. */
+	Notable		UMETA(DisplayName = "Notable"),
+	/** Shows a banner and may pause the game. */
+	Major		UMETA(DisplayName = "Major")
+};
+
+/** What happened. Each type fills the cause, context and consequence fields that make sense for it. */
+UENUM(BlueprintType)
+enum class EEvoEventType : uint8
+{
+	/** Founders placed by the level or a power (Consequence.Count = individuals). */
+	SpeciesIntroduced	UMETA(DisplayName = "Species introduced"),
+	/** A new species split from its parent (Trait = gene that differs most, Before = parent group, After = daughter group). */
+	Speciation			UMETA(DisplayName = "Speciation"),
+	/** First individual of a species with a new module level (Trait = module, Before / After = levels). */
+	NewTrait			UMETA(DisplayName = "New trait"),
+	/** The mean of a gene moved past the adaptation threshold (Trait = gene, Before / After = means). */
+	Adaptation			UMETA(DisplayName = "Adaptation"),
+	/** Generation After was born. */
+	GenerationMilestone	UMETA(DisplayName = "Generation milestone"),
+	/** Population reached After for the first time. */
+	PopulationMilestone	UMETA(DisplayName = "Population milestone"),
+	/** Population multiplied within one selection report window (Before / After). */
+	PopulationBoom		UMETA(DisplayName = "Population boom"),
+	/** Population fell from a recent high (Before / After, Duration). */
+	PopulationCrash		UMETA(DisplayName = "Population crash"),
+	/** Another pressure became the main threat of a species (Before / After = its severity). */
+	PressureShift		UMETA(DisplayName = "Pressure shift"),
+	/** A species settled in a biome it had never occupied (Context.Biome, Count = individuals there). */
+	Colonization		UMETA(DisplayName = "Colonization"),
+	/** Last individual died (Before = peak population, Count = living daughter species, Duration = lifetime). */
+	Extinction			UMETA(DisplayName = "Extinction"),
+	/** A power killed creatures or asked for a journal entry (Count = victims). */
+	DivinePower			UMETA(DisplayName = "Divine power"),
+	/** The global climate drift moved by one step (Before / After = drift in degrees). */
+	ClimateShift		UMETA(DisplayName = "Climate shift"),
+	/** Recorded from outside (Blueprint, mods), described by its Text. */
+	Custom				UMETA(DisplayName = "Custom")
+};
+
+/** What brought an event about. */
+UENUM(BlueprintType)
+enum class EEvoEventCauseKind : uint8
+{
+	/** Nothing measured explains it (records, genetic drift, chance). */
+	None			UMETA(DisplayName = "None"),
+	/** The level's starting conditions (Source = level). */
+	Level			UMETA(DisplayName = "Level"),
+	/** A divine power (Source = power asset). */
+	DivinePower		UMETA(DisplayName = "Divine power"),
+	/** A mutation in one individual. */
+	Mutation		UMETA(DisplayName = "Mutation"),
+	/** Two groups of a species drifted apart genetically (Value = distance between them). */
+	Divergence		UMETA(DisplayName = "Divergence"),
+	/** A selection pressure measured by the species' report (Pressure, FactorIndex; Value: see the event type). */
+	Pressure		UMETA(DisplayName = "Pressure"),
+	/** The global climate drift (Value = degrees per minute). */
+	Climate			UMETA(DisplayName = "Climate"),
+	/** Individuals spreading beyond their range (Value = population). */
+	Dispersal		UMETA(DisplayName = "Dispersal")
+};
+
+/** Part a species plays in an event. */
+UENUM(BlueprintType)
+enum class EEvoEventRole : uint8
+{
+	/** The species the event is about. */
+	Subject		UMETA(DisplayName = "Subject"),
+	/** Species the subject split from. */
+	Parent		UMETA(DisplayName = "Parent"),
+	/** Species responsible (the predator of a collapse...). */
+	Cause		UMETA(DisplayName = "Cause"),
+	/** Other species touched (victims of a disaster...). */
+	Affected	UMETA(DisplayName = "Affected")
+};
+
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoEventSpecies
+{
+	GENERATED_BODY()
+
+	FEvoEventSpecies() = default;
+	FEvoEventSpecies(int32 InSpeciesId, EEvoEventRole InRole, int32 InCount) : SpeciesId(InSpeciesId), Role(InRole), Count(InCount) {}
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 SpeciesId = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	EEvoEventRole Role = EEvoEventRole::Subject;
+
+	/** Individuals of that species concerned (victims, members of a new species, prey killed...), 0 if not counted. */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 Count = 0;
+};
+
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoEventCause
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	EEvoEventCauseKind Kind = EEvoEventCauseKind::None;
+
+	/** Kind Pressure: which pressure of the selection report. */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	EEvoSelectionPressure Pressure = EEvoSelectionPressure::Environment;
+
+	/** Environment pressures: index of the factor in the simulation config. */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 FactorIndex = INDEX_NONE;
+
+	/** Asset or Id behind it (power, level, module...). */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	FName Source;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	FText SourceName;
+
+	/** Strength of the cause in its own unit (severity, deaths, genetic distance, degrees per minute...). */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	float Value = 0.f;
+
+	/** Earlier event this one follows from (INDEX_NONE: none known). Chains of them are the cascades of vision 10.2. */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 EventId = INDEX_NONE;
+};
+
+/** State of the world and of the subject species when the event happened. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoEventContext
+{
+	GENERATED_BODY()
+
+	/** Where it happened (INDEX_NONE: the whole planet). */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 Cell = INDEX_NONE;
+
+	/** Biome of that cell (EEvoBiome value, INDEX_NONE without a cell). */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 Biome = INDEX_NONE;
+
+	/** Population of the subject species just before the event (0 without subject). */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 Population = 0;
+
+	/** Highest generation of the subject species. */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 Generation = 0;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 TotalPopulation = 0;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 LivingSpecies = 0;
+
+	/** Global temperature drift (deg C). */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	float TemperatureDrift = 0.f;
+
+	/** Main pressure of the subject species' last selection report, if it had a harmful one. */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	bool bHasMainPressure = false;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	EEvoSelectionPressure MainPressure = EEvoSelectionPressure::Environment;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 MainPressureFactor = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	float MainPressureSeverity = 0.f;
+};
+
+/** What changed. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoEventConsequence
+{
+	GENERATED_BODY()
+
+	/** Gene, module or factor Id concerned. */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	FName Trait;
+
+	/** Value before and after (population, gene mean, module level, degrees...): see the event type. */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	float Before = 0.f;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	float After = 0.f;
+
+	/** Individuals concerned (victims, members of a new species, colonists...). */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 Count = 0;
+
+	/** Seconds over which the change happened (0: at once). */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	float Duration = 0.f;
+};
+
+/**
+ * Something that happened on the planet, recorded by the systems that caused it (vision 10.1): a cause,
+ * a context, a consequence, the species involved and an importance. The journal turns events into
+ * sentences; the history keeps them (bounded by UEvoSimulationConfig::MaxEvents, saved).
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoEvent
+{
+	GENERATED_BODY()
+
+	/** Unique, increasing with time. */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	int32 Id = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	EEvoEventType Type = EEvoEventType::Custom;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	EEvoEventCategory Category = EEvoEventCategory::Biological;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	EEvoEventImportance Importance = EEvoEventImportance::Minor;
+
+	/** Simulated seconds. */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	float Time = 0.f;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	TArray<FEvoEventSpecies> Species;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	FEvoEventCause Cause;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	FEvoEventContext Context;
+
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	FEvoEventConsequence Consequence;
+
+	/** Optional sentence (powers, Blueprint events); without it the journal writes one from the fields. */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	FText Text;
+
+	/** First species playing Role (INDEX_NONE if none). */
+	int32 GetSpecies(EEvoEventRole Role) const
+	{
+		const FEvoEventSpecies* Found = Species.FindByPredicate([Role](const FEvoEventSpecies& S) { return S.Role == Role; });
+		return Found ? Found->SpeciesId : INDEX_NONE;
+	}
+
+	bool Involves(int32 SpeciesId) const
+	{
+		return Species.ContainsByPredicate([SpeciesId](const FEvoEventSpecies& S) { return S.SpeciesId == SpeciesId; });
+	}
 };
 
 /** A species (lineage). Statistics are refreshed periodically by the simulation. */
@@ -649,6 +927,42 @@ struct EVOLUTION_API FEvoSpecies
 
 	/** Totals of the window in progress. */
 	FEvoSelectionTally SelectionTally;
+
+	// Event detection (version 5). The defaults mean "unknown": older saves get them on load, without events.
+
+	/** One bit per biome (EEvoBiome) where the species has settled (0 = unknown). */
+	UPROPERTY(BlueprintReadOnly, Category = "Events")
+	int32 ColonizedBiomes = 0;
+
+	/** How many of UEvoSimulationConfig::GenerationMilestones were recorded (INDEX_NONE = unknown). */
+	UPROPERTY(BlueprintReadOnly, Category = "Events")
+	int32 GenerationMilestonesReached = INDEX_NONE;
+
+	/** Mean genes when the last adaptation was recorded, and when (negative = unknown). */
+	UPROPERTY()
+	FEvoGeneVector AdaptationReference;
+
+	UPROPERTY()
+	float AdaptationReferenceTime = -1.f;
+
+	/** Recent high of the population, from which a collapse is measured (0 = unknown), its time and the deaths by cause then. */
+	UPROPERTY()
+	int32 RecentHighPopulation = 0;
+
+	UPROPERTY()
+	float RecentHighTime = 0.f;
+
+	UPROPERTY()
+	TArray<int32> RecentHighDeaths;
+
+	/** Biomes reached at the last check but not settled yet (the next check confirms them). */
+	int32 PendingBiomes = 0;
+
+	/** The last selection report window already was a population boom. */
+	bool bBoomInLastWindow = false;
+
+	/** Cell of the last death (where an extinction happened). */
+	int32 LastDeathCell = INDEX_NONE;
 };
 
 /** Saved form of a creature (derived stats are recomputed on load). */
@@ -692,8 +1006,9 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	/**
 	 * 2: data-driven genes, archetypes, factor offsets, mutation layer. 3: individual parents, lineage records.
 	 * 4: gene and module layouts (genomes found again by Id), modules (leg pairs became the Legs module).
+	 * 5: structured events, event detection state of the species.
 	 */
-	static constexpr int32 CurrentVersion = 4;
+	static constexpr int32 CurrentVersion = 5;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -728,4 +1043,9 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 
 	UPROPERTY() TArray<FEvoCreatureSave> Creatures;
 	UPROPERTY() TArray<FEvoSpecies> Species;
+
+	/** Version 5: event history (oldest first), next event Id, climate drift of the last climate event. */
+	UPROPERTY() TArray<FEvoEvent> Events;
+	UPROPERTY() int32 NextEventId = 0;
+	UPROPERTY() float ClimateEventDrift = 0.f;
 };

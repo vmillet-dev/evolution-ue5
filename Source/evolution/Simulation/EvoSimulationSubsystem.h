@@ -21,6 +21,7 @@ class UEvoSpeciesArchetype;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FEvoSimulationEvent);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoSpeciesEvent, int32, SpeciesId);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoTimeSpeedEvent, EEvoTimeSpeed, NewSpeed);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoRecordedEvent, const FEvoEvent&, Event);
 
 /**
  * The simulation lives here, independent from rendering: the planet actor, the UI and the save
@@ -311,7 +312,40 @@ public:
 	/** Meteor: crater, fire, transient heat, ash fertility; returns the number of victims. */
 	int32 ApplyImpact(int32 CenterCell, float RadiusCells, float CraterDepth);
 
-	// ---------------------------------------------------------------- Events
+	// ---------------------------------------------------------------- Structured events (EvoSimulationEvents.cpp)
+
+	/** Event history, oldest first (bounded by UEvoSimulationConfig::MaxEvents, saved). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Events")
+	const TArray<FEvoEvent>& GetEvents() const { return Events; }
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Events")
+	bool GetEvent(int32 EventId, FEvoEvent& OutEvent) const;
+
+	const FEvoEvent* FindEvent(int32 EventId) const;
+
+	/** Events involving a species in any role, oldest first. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Events")
+	TArray<FEvoEvent> GetSpeciesEvents(int32 SpeciesId) const;
+
+	/** Adds an event from outside the simulation (Blueprint actions, mods). Id and time are set, an empty context is filled. Returns the Id. */
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Events")
+	int32 RecordEvent(FEvoEvent Event);
+
+	/**
+	 * Powers: until EndEventCause, introduced species and deaths are attributed to this source. EndEventCause
+	 * turns the victims (and the text of SetEventCauseText) into one DivinePower event.
+	 */
+	void BeginEventCause(EEvoEventCauseKind Kind, FName Source, const FText& SourceName, int32 Cell);
+	void SetEventCauseText(const FText& Text, bool bMajor);
+	/** Returns the Id of the event recorded, or INDEX_NONE. */
+	int32 EndEventCause();
+	bool HasEventCause() const { return EventCause.bActive; }
+
+	/** Fired for every new event (the journal writes them; listeners must not change the simulation). */
+	UPROPERTY(BlueprintAssignable, Category = "Evolution|Events")
+	FEvoRecordedEvent OnEventRecorded;
+
+	// ---------------------------------------------------------------- Notifications
 
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|Events")
 	FEvoSimulationEvent OnSimulationStarted;
@@ -390,6 +424,37 @@ private:
 	/** Saves older than version 4 tracked leg pairs only: fill the per-module records. */
 	void UpgradeModuleRecords();
 
+	// Structured events (EvoSimulationEvents.cpp). Detection only observes: no random draw, no change of state.
+	/** Gives the event its Id, time and default category, keeps the history bounded, notifies. Returns the Id. */
+	int32 AddEvent(FEvoEvent& Event);
+	FEvoEventContext MakeEventContext(int32 SubjectSpeciesId, int32 Cell) const;
+	/** Cell holding the most individuals of a species (optionally within one biome), INDEX_NONE if none. */
+	int32 FindSpeciesHomeCell(int32 SpeciesId, int32 BiomeFilter = INDEX_NONE) const;
+	/** Latest event at or after SinceTime matching Predicate (INDEX_NONE if none). */
+	int32 FindLatestEvent(float SinceTime, TFunctionRef<bool(const FEvoEvent&)> Predicate) const;
+	/** Pressure matching a death cause (EvoDeath index); false for old age. */
+	bool GetDeathCausePressure(int32 Cause, FEvoEventCause& OutCause) const;
+	/** Largest death cause other than old age since the species' recent high (INDEX_NONE if none) and its count. */
+	int32 FindMainDeathCause(const FEvoSpecies& S, int32& OutDeaths) const;
+	/** Predator species that killed the most individuals of S in the current report window. */
+	int32 FindMainPredator(const FEvoSpecies& S, int32& OutKills) const;
+	/** Earlier event that explains a pressure on S since SinceTime: its pressure shift, a power that hit it, a climate step, its predator's arrival. */
+	int32 FindCauseEvent(const FEvoSpecies& S, const FEvoEventCause& Cause, float SinceTime, int32 PredatorId) const;
+	/** Fills the detection state a species does not have yet (new species, older saves) without events. */
+	void InitializeEventWatch(FEvoSpecies& S);
+	/** Species events of a selection report window (adaptation, boom, collapse, pressure shift, colonisation). BiomeCounts: individuals per species and biome. */
+	void DetectReportEvents(FEvoSpecies& S, const FEvoSelectionReport& Previous, const TArray<int32>& BiomeCounts);
+	/** Generation milestones (population milestones come with the lineage records). */
+	void DetectMilestoneEvents(FEvoSpecies& S);
+	void RecordMilestoneEvent(const FEvoSpecies& S, EEvoEventType Type, int32 Value);
+	void DetectClimateEvent();
+	void RecordExtinctionEvent(FEvoSpecies& S);
+	void RecordSpeciationEvent(int32 DaughterId, int32 ParentId, int32 ParentPopulation, float Distance, const float* ParentCenter, const float* DaughterCenter);
+	void RecordNewTraitEvent(const FEvoSpecies& S, int32 Module, int32 ParentLevel, int32 NewLevel, int32 Cell);
+	void RecordIntroductionEvent(const FEvoSpecies& S, int32 Cell, int32 Count);
+	/** Saves older than version 5 have no events: rebuild the main ones from the lineage records. */
+	void UpgradeEventRecords();
+
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoLevelDefinition> Level;
 
@@ -464,6 +529,26 @@ private:
 	int32 NextCreatureId = 1;
 	TArray<FEvoDeathRecord> PendingDeaths;
 	TArray<FEvoSpecies> Species;
+
+	TArray<FEvoEvent> Events;
+	int32 NextEventId = 0;
+	/** Climate drift when the last climate event was recorded. */
+	float ClimateEventDrift = 0.f;
+
+	/** Cause opened by BeginEventCause. */
+	struct FEventCauseScope
+	{
+		bool bActive = false;
+		EEvoEventCauseKind Kind = EEvoEventCauseKind::None;
+		FName Source;
+		FText SourceName;
+		int32 Cell = INDEX_NONE;
+		FText Text;
+		bool bMajor = false;
+		/** Deaths per species since BeginEventCause. */
+		TArray<int32> Victims;
+	};
+	FEventCauseScope EventCause;
 
 	// Scratch buffers reused by searches.
 	TArray<int32> ScratchCells;

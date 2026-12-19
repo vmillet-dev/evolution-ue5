@@ -78,13 +78,16 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Read the `LogEvolution` lines of the game log. The "LogAutomationTest: Condition failed" lines at
   startup come from an engine self-test (UnifiedErrorTest) running under the French culture, not from us.
 - Dev console commands (`Source/evolution/Debug/EvoDevSubsystem.cpp`): `evo.Stats`, `evo.Skip <s>`,
-  `evo.Speed`, `evo.Camera <dist> <lat> <lon>`, `evo.ViewHerd`, `evo.Follow`, `evo.Power <slot> <lat> <lon> <n>`,
+  `evo.Speed`, `evo.Camera <dist> <lat> <lon>`, `evo.ViewHerd`, `evo.Follow`, `evo.Power <slot> <lat> <lon> <n>`
+  (`evo.Power <slot> herd [n]`: on the most crowded cell),
   `evo.Heatmap <layer index>`, `evo.Select <slot>`, `evo.Drift`, `evo.CoolHerd`, `evo.Predators [n]`,
   `evo.Lineage [speciesId]`, `evo.Save [slot]` / `evo.Load [slot]` (default slot `EvoDev`, never the
   player's), `evo.SaveRemapped [slot]`, `evo.Checksum`, `evo.Creature [index]` (genotype, phenotype,
   performance per biome), `evo.TestTraits` (self-test of traits: PASSED / FAILED), `evo.Selection [speciesId]`
-  (selection reports), `evo.Shot <name>`, `evo.Quit`. `phenotype.txt` runs the creature commands,
-  `selection.txt` the reports through predators and a global cooling.
+  (selection reports), `evo.Events [count] [speciesId]` (structured events with every field, then a summary and a
+  PASSED / FAILED consistency check), `evo.Shot <name>`, `evo.Quit`. `phenotype.txt` runs the creature commands,
+  `selection.txt` the reports through predators and a global cooling, `events.txt` the events through powers,
+  a cooling and a save / load.
 - Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
   (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
   snapshot version is bumped, add a fixture of the previous version first (`save_fixture.txt`, then copy
@@ -125,7 +128,8 @@ Consequences:
   one value + offset layer per environment factor) and compact creature structs (no actor per creature).
   Split across `EvoSimulationSubsystem.cpp` (lifecycle, queries, commands), `EvoSimulationClimate.cpp`
   (climate, plants, factor layers), `EvoSimulationCreatures.cpp` (metabolism, grazing, hunting, fleeing,
-  litters; per-step cell lists), `EvoSimulationStats.cpp` (species stats, history, speciation, snapshot).
+  litters; per-step cell lists), `EvoSimulationStats.cpp` (species stats, history, speciation, snapshot),
+  `EvoSimulationEvents.cpp` (structured events).
   Global tuning in `UEvoSimulationConfig`, biomes in `UEvoBiomeSet`. `RunHeadless` drives the bench. The
   rest of the game only reads it or calls its commands (BlueprintCallable `Change*`, `CullCreatures`...).
 - **Genetics** (`Genetics/`): `FEvoGenome` has three levels: up to 64 continuous genes (`Genes`, each with an
@@ -153,6 +157,19 @@ Consequences:
   severity (lifetime risk = deaths per individual-second x mean lifespan, plus extra energy / basal burn)
   and an impact (thresholds in the config). Tallies must only observe: never change behaviour or the
   random stream in them (the reference bench must stay identical).
+- **Structured events** (vision 10.1, `EvoSimulationEvents.cpp`): the systems that cause something record an
+  `FEvoEvent`: type, category (biological, ecological, geographic, catastrophic, historic), importance (minor,
+  notable, major = banner + auto-pause), species with roles (subject, parent, cause, affected), cause (kind:
+  level, divine power, mutation, divergence, selection pressure, climate, dispersal; value; `EventId` of the
+  earlier event it follows from, the seed of the vision's cascades), context (cell, biome, populations, main
+  pressure) and consequence (trait, before / after, count, duration). Species events (adaptation, boom, collapse,
+  pressure shift, colonisation) are checked with each selection report; speciation, extinction, new module
+  levels, milestones and climate steps where they happen. Powers wrap their actions in
+  `BeginEventCause` / `EndEventCause` (victims per species, introduced species; the power's journal entry
+  becomes the event's text). History bounded by `MaxEvents` (least important dropped first), saved, with
+  `OnEventRecorded`, `GetEvents`, `GetSpeciesEvents` and `RecordEvent` (Blueprint). Like tallies, detection only
+  observes. A cause is a pressure only when the systems measured it (deaths by cause, a gene acting on the
+  comfort range of a harmful factor), never a correlation.
 - **Environment** (`Environment/`): `UEvoEnvironmentFactor` instanced objects listed in
   `UEvoSimulationConfig::EnvironmentFactors` (temperature, humidity, altitude, custom; max 8). Each fills a
   cell layer (`ComputeLayer`, Blueprint-overridable `ComputeCellValue`), defines a gene-driven comfort
@@ -176,14 +193,15 @@ Consequences:
   `UEvoPowerSubsystem`: divine energy, delayed impacts, terraform undo, victim counts.
 - **Objectives / narrative**: `UEvoLevelDefinition` (seed, planet params, initial species with archetype,
   instanced objectives, powers in hotkey order 1..9 then 0, hints), `UEvoObjectiveSubsystem`,
-  `UEvoJournalSubsystem` (species, speciation, predators, adaptations, dangers).
+  `UEvoJournalSubsystem` (one sentence per structured event, `DescribeEvent`; plain messages from objectives).
 - **Core**: game instance (menu/new game/continue/language), game modes, orbit camera pawn, player
   controller (Enhanced Input via `UEvoInputConfig`), `UEvoProjectSettings` (Project Settings > Game >
   Evolution: default data assets).
 - **UI**: `UEvoUserWidget` base + one C++ class per widget, layout entirely in `WBP_*`; lists built from
   data use small widgets (`WBP_GeneBar`, `WBP_ChoiceButton`, `WBP_PowerButton`).
 - **Save**: versioned `FEvoSimulationSnapshot` (v2: factor offsets, mutation layer, archetype ids; v3:
-  creature parents, lineage records; v4: gene / module layouts, modules) in `UEvoSaveGame`,
+  creature parents, lineage records; v4: gene / module layouts, modules; v5: event history, event detection
+  state of the species; older saves get events rebuilt from the lineage records) in `UEvoSaveGame`,
   `UEvoSaveSubsystem` (autosave).
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own
   `MutationDistance`. Each species keeps `LineageId` (root species), `LineageDepth`, `FoundedGeneration`,

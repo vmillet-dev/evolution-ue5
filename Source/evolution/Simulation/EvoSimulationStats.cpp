@@ -132,8 +132,16 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 			while (Milestones.IsValidIndex(S.PopulationMilestonesReached) && A.Count >= Milestones[S.PopulationMilestonesReached])
 			{
 				AddLineageEvent(S, EEvoLineageEventType::PopulationMilestone, INDEX_NONE, INDEX_NONE, Milestones[S.PopulationMilestonesReached]);
+				// A daughter species born with its members is not a milestone (FoundedTime is a float).
+				if (static_cast<float>(SimTime) > S.FoundedTime)
+				{
+					RecordMilestoneEvent(S, EEvoEventType::PopulationMilestone, Milestones[S.PopulationMilestonesReached]);
+				}
 				++S.PopulationMilestonesReached;
 			}
+			// Event detection starts with the first individuals (a collapse is measured from them).
+			InitializeEventWatch(S);
+			DetectMilestoneEvents(S);
 			if (S.AncestorForms.Num() == 0 || SimTime - S.AncestorForms.Last().Time >= FMath::Max(S.AncestorFormInterval, 1.f))
 			{
 				RecordAncestorForm(S);
@@ -190,6 +198,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 	for (const int32 Id : NewlyExtinct)
 	{
 		UE_LOG(LogEvolution, Log, TEXT("Species %s is extinct"), *Species[Id].Name.ToString());
+		RecordExtinctionEvent(Species[Id]);
 		OnSpeciesExtinct.Broadcast(Id);
 	}
 	OnStatisticsUpdated.Broadcast();
@@ -311,11 +320,16 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		{
 			Species[DaughterId].TypeSpecimen = MakeSpecimen(Creatures[TypeIndex]);
 		}
+		const float Distance = GenomeConfig->GeneticDistance(CenterA, CenterB);
 		UE_LOG(LogEvolution, Log, TEXT("Speciation: %s splits from %s (%d individuals, distance %.2f)"),
-			*Species[DaughterId].Name.ToString(), *Species[SpeciesId].Name.ToString(), bDaughterIsB ? CountB : CountA, GenomeConfig->GeneticDistance(CenterA, CenterB));
+			*Species[DaughterId].Name.ToString(), *Species[SpeciesId].Name.ToString(), bDaughterIsB ? CountB : CountA, Distance);
 		UpdateStatistics(false);
-		// The parent lost part of its population: keep its form at the moment of the split.
+		// The parent lost part of its population: keep its form at the moment of the split, and do not
+		// count the members that left as a collapse.
 		RecordAncestorForm(Species[SpeciesId]);
+		FEvoSpecies& Parent = Species[SpeciesId];
+		Parent.RecentHighPopulation = FMath::Max(Parent.Population, Parent.RecentHighPopulation - Species[DaughterId].Population);
+		RecordSpeciationEvent(DaughterId, SpeciesId, Group.Num(), Distance, bDaughterIsB ? CenterA : CenterB, DaughterCenter);
 		OnSpeciation.Broadcast(DaughterId);
 
 		// One split per check keeps the journal readable.
@@ -348,12 +362,25 @@ void UEvoSimulationSubsystem::ResetSelectionTally(FEvoSpecies& S) const
 
 void UEvoSimulationSubsystem::UpdateSelectionReports()
 {
+	// Individuals per species and biome (colonisations).
+	TArray<int32> BiomeCounts;
+	BiomeCounts.SetNumZeroed(Species.Num() * EvoBiomeCount);
+	for (const FEvoCreature& C : Creatures)
+	{
+		if (C.bAlive && Species.IsValidIndex(C.SpeciesId) && Biome.IsValidIndex(C.Cell) && Biome[C.Cell] < EvoBiomeCount)
+		{
+			++BiomeCounts[C.SpeciesId * EvoBiomeCount + Biome[C.Cell]];
+		}
+	}
 	for (FEvoSpecies& S : Species)
 	{
 		// Extinct species keep their last report.
 		if (S.SelectionTally.CreatureSeconds > 0.0)
 		{
+			const FEvoSelectionReport Previous = MoveTemp(S.SelectionReport);
 			S.SelectionReport = BuildSelectionReport(S);
+			// Before the tally is reset: the events read the window's kills.
+			DetectReportEvents(S, Previous, BiomeCounts);
 		}
 		ResetSelectionTally(S);
 	}
@@ -668,6 +695,7 @@ void UEvoSimulationSubsystem::RemapSnapshot(FEvoSimulationSnapshot& Snapshot, co
 		}
 		RemapModuleArray(S.ModuleMean);
 		RemapModuleArray(S.SeenModuleLevels);
+		Remap.Apply(S.AdaptationReference, false);
 	}
 	for (FEvoCreatureSave& Save : Snapshot.Creatures)
 	{
@@ -705,6 +733,8 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 		Hash = HashCombine(Hash, GetTypeHash(S.KeyEvents.Num()));
 		Hash = HashCombine(Hash, GetTypeHash(S.AncestorForms.Num()));
 	}
+	Hash = HashCombine(Hash, GetTypeHash(NextEventId));
+	Hash = HashCombine(Hash, GetTypeHash(Events.Num()));
 	return Hash;
 }
 
@@ -736,6 +766,9 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.Biomass = Biomass;
 	Out.MutationBoost = MutationBoost;
 	Out.Species = Species;
+	Out.Events = Events;
+	Out.NextEventId = NextEventId;
+	Out.ClimateEventDrift = ClimateEventDrift;
 	for (int32 F = 0; F < Factors.Num(); ++F)
 	{
 		if (Factors[F] && Factors[F]->UsesOffsetLayer())
@@ -857,6 +890,10 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 			GenomeConfig->Sanitize(Form.MeanGenome);
 		}
 		S.DeathsByCause.SetNumZeroed(EvoDeath::NumCauses());
+		if (S.RecentHighDeaths.Num() > 0)
+		{
+			S.RecentHighDeaths.SetNumZeroed(EvoDeath::NumCauses());
+		}
 		// Archetypes are found again by Id (the config list may have changed since the save).
 		const int32 ArchetypeIndex = Archetypes.IndexOfByPredicate([&S](const UEvoSpeciesArchetype* A) { return A && A->Id == S.ArchetypeId; });
 		S.Archetype = ArchetypeIndex != INDEX_NONE ? ArchetypeIndex : 0;
@@ -907,6 +944,26 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	{
 		UpgradeModuleRecords();
 	}
+	// Event history (version 5), or the main events rebuilt from the lineage records.
+	ClimateEventDrift = Snapshot.Version >= 5 ? Snapshot.ClimateEventDrift : GlobalTemperatureDrift;
+	EventCause = FEventCauseScope();
+	if (Snapshot.Version >= 5)
+	{
+		Events = Upgraded.Events;
+		NextEventId = FMath::Max(Snapshot.NextEventId, Events.Num() > 0 ? Events.Last().Id + 1 : 0);
+	}
+	else
+	{
+		UpgradeEventRecords();
+		// Biomes occupied now count as settled (no colonisation event for them).
+		for (const FEvoCreature& C : Creatures)
+		{
+			if (Species.IsValidIndex(C.SpeciesId) && Biome.IsValidIndex(C.Cell))
+			{
+				Species[C.SpeciesId].ColonizedBiomes |= 1 << Biome[C.Cell];
+			}
+		}
+	}
 	// Levels present now count as seen (a module added to the config since the save would otherwise look new).
 	// Selection reports are not saved: a new window starts now.
 	for (FEvoSpecies& S : Species)
@@ -933,6 +990,11 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	TimeSpeed = EEvoTimeSpeed::Normal;
 	SpeedBeforePause = EEvoTimeSpeed::Normal;
 	UpdateStatistics(false);
+	// Detection state missing from older saves: measured from now on.
+	for (FEvoSpecies& S : Species)
+	{
+		InitializeEventWatch(S);
+	}
 
 	UE_LOG(LogEvolution, Log, TEXT("Simulation restored: t=%.1fs, %d creatures, %d species"), SimTime, Creatures.Num(), Species.Num());
 	OnSimulationStarted.Broadcast();

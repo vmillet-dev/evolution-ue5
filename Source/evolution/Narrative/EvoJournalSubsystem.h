@@ -1,11 +1,11 @@
-// Evolution — event journal and emergent narration (milestones, adaptations, extinctions).
+// Evolution — event journal: the structured events of the simulation told as short sentences.
 
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Core/EvoTypes.h"
-#include "Genetics/EvoGenome.h"
+#include "Simulation/EvoSimulationTypes.h"
 #include "EvoJournalSubsystem.generated.h"
 
 class UEvoSimulationSubsystem;
@@ -36,16 +36,21 @@ struct EVOLUTION_API FEvoJournalEntry
 	/** Major events show a banner and may pause the game. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	bool bMajor = false;
+
+	/** Structured event told by this entry (UEvoSimulationSubsystem::GetEvent), INDEX_NONE for other messages. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 EventId = INDEX_NONE;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoJournalEntryEvent, const FEvoJournalEntry&, Entry);
 
 /**
- * Turns simulation changes into short generated sentences. Listens to species events and watches
- * statistics for milestones (population thresholds, generations, adaptations).
+ * Tells what happens on the planet. The simulation records structured events (cause, context,
+ * consequence, species, importance); the journal turns each one into a sentence. Other systems
+ * (objectives, powers outside the simulation) can still add plain messages.
  */
 UCLASS()
-class EVOLUTION_API UEvoJournalSubsystem : public UTickableWorldSubsystem
+class EVOLUTION_API UEvoJournalSubsystem : public UWorldSubsystem
 {
 	GENERATED_BODY()
 
@@ -54,8 +59,6 @@ public:
 
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
-	virtual void Tick(float DeltaTime) override;
-	virtual TStatId GetStatId() const override;
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Journal")
 	void AddEntry(const FText& Message, EEvoJournalCategory Category, int32 Cell = -1, int32 SpeciesId = -1, bool bMajor = false);
@@ -72,35 +75,33 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|Journal")
 	FEvoJournalEntryEvent OnEntryAdded;
 
+	/** Sentence telling an event: its Text if it has one, otherwise written from its fields. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Journal")
+	FText DescribeEvent(const FEvoEvent& Event) const;
+
+	/** Same, for callers without a journal (dev commands). */
+	static FText DescribeSimulationEvent(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event);
+
+	/** Journal category (colour, banner title) of an event. */
+	static EEvoJournalCategory GetEventJournalCategory(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event);
+
 	/** Formats a simulated time as "mm:ss" (or "h:mm:ss"). */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Journal")
 	static FText FormatSimTime(float Seconds);
 
+	/** Formats a duration as "40 s" or "3 min". */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Journal")
+	static FText FormatDuration(float Seconds);
+
 private:
 	UFUNCTION()
-	void HandleSimulationStarted();
+	void HandleEventRecorded(const FEvoEvent& Event);
 
-	UFUNCTION()
-	void HandleSpeciesAppeared(int32 SpeciesId);
-
-	UFUNCTION()
-	void HandleSpeciesExtinct(int32 SpeciesId);
-
-	void WatchSpecies(const UEvoSimulationSubsystem& Simulation);
-	int32 FindSpeciesCell(const UEvoSimulationSubsystem& Simulation, int32 SpeciesId) const;
+	/** Appends an entry (bounded list) and notifies. */
+	void PushEntry(const FEvoJournalEntry& Entry);
 
 	UPROPERTY(Transient)
 	TArray<FEvoJournalEntry> Entries;
 
-	struct FSpeciesWatch
-	{
-		int32 NextPopulationMilestone = 0;
-		int32 NextGenerationMilestone = 0;
-		FEvoGeneVector ReferenceGenes;
-		float ReferenceTime = 0.f;
-		bool bDangerAnnounced = false;
-	};
-	TMap<int32, FSpeciesWatch> Watches;
-	float WatchTimer = 0.f;
 	bool bBound = false;
 };

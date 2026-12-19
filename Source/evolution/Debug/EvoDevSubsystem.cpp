@@ -94,8 +94,26 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoPowerCommand(TEXT("evo.Power"), T
 		{
 			return;
 		}
-		const int32 Cell = Simulation->GetGrid().FindNearestCell(FVector3f(DirectionFromLatLon(ArgFloat(Args, 1, 0.f), ArgFloat(Args, 2, 0.f))));
-		const int32 Repeat = FMath::Max(1, FMath::RoundToInt(ArgFloat(Args, 3, 1.f)));
+		// "herd" instead of latitude / longitude: the most crowded cell.
+		const bool bHerd = Args.IsValidIndex(1) && Args[1].Equals(TEXT("herd"), ESearchCase::IgnoreCase);
+		int32 Cell = INDEX_NONE;
+		if (bHerd)
+		{
+			const TArray<uint16>& Counts = Simulation->GetCreatureCounts();
+			for (int32 Index = 0; Index < Counts.Num(); ++Index)
+			{
+				Cell = (Counts[Index] > 0 && (Cell == INDEX_NONE || Counts[Index] > Counts[Cell])) ? Index : Cell;
+			}
+			if (Cell == INDEX_NONE)
+			{
+				return;
+			}
+		}
+		else
+		{
+			Cell = Simulation->GetGrid().FindNearestCell(FVector3f(DirectionFromLatLon(ArgFloat(Args, 1, 0.f), ArgFloat(Args, 2, 0.f))));
+		}
+		const int32 Repeat = FMath::Max(1, FMath::RoundToInt(ArgFloat(Args, bHerd ? 2 : 3, 1.f)));
 		for (int32 Index = 0; Index < Repeat; ++Index)
 		{
 			FText Reason;
@@ -159,6 +177,12 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoSelectionCommand(TEXT("evo.Select
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		UEvoDevSubsystem::LogSelection(World, Args.IsValidIndex(0) ? FCString::Atoi(*Args[0]) : INDEX_NONE);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoEventsCommand(TEXT("evo.Events"), TEXT("evo.Events [count] [speciesId]: log the last structured events and check the history"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoDevSubsystem::LogEvents(World, Args.IsValidIndex(0) ? FCString::Atoi(*Args[0]) : 20, Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : INDEX_NONE);
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoChecksumCommand(TEXT("evo.Checksum"), TEXT("evo.Checksum: log the hash of the simulation state"),
@@ -568,6 +592,108 @@ void UEvoDevSubsystem::LogSelection(UWorld* World, int32 OnlySpeciesId)
 			UE_LOG(LogEvolution, Display, TEXT("  %s%-13s %-16s severity %.2f  (%s)"), Index == R.MainPressure ? TEXT("> ") : TEXT("  "),
 				*P.DisplayName.ToString(), *ImpactEnum->GetDisplayNameTextByValue(static_cast<int64>(P.Impact)).ToString(), P.Severity, *Detail);
 		}
+	}
+}
+
+void UEvoDevSubsystem::LogEvents(UWorld* World, int32 Count, int32 OnlySpeciesId)
+{
+	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	if (!Simulation)
+	{
+		return;
+	}
+	const TArray<FEvoEvent>& Events = Simulation->GetEvents();
+	auto EnumName = [](const UEnum* Enum, int64 Value) { return Enum->GetNameStringByValue(Value); };
+	auto SpeciesName = [Simulation](int32 Id) { const FEvoSpecies* S = Simulation->FindSpecies(Id); return S ? S->Name.ToString() : FString(TEXT("?")); };
+
+	TArray<const FEvoEvent*> Shown;
+	for (int32 Index = Events.Num() - 1; Index >= 0 && Shown.Num() < Count; --Index)
+	{
+		if (OnlySpeciesId == INDEX_NONE || Events[Index].Involves(OnlySpeciesId))
+		{
+			Shown.Insert(&Events[Index], 0);
+		}
+	}
+	for (const FEvoEvent* E : Shown)
+	{
+		FString SpeciesList;
+		for (const FEvoEventSpecies& S : E->Species)
+		{
+			SpeciesList += FString::Printf(TEXT("%s%s %s(%d)"), SpeciesList.IsEmpty() ? TEXT("") : TEXT(", "), *EnumName(StaticEnum<EEvoEventRole>(), static_cast<int64>(S.Role)), *SpeciesName(S.SpeciesId), S.Count);
+		}
+		const FEvoEventCause& C = E->Cause;
+		FString Cause = EnumName(StaticEnum<EEvoEventCauseKind>(), static_cast<int64>(C.Kind));
+		if (C.Kind == EEvoEventCauseKind::Pressure)
+		{
+			Cause += TEXT(":") + EnumName(StaticEnum<EEvoSelectionPressure>(), static_cast<int64>(C.Pressure));
+			if (C.Pressure == EEvoSelectionPressure::Environment)
+			{
+				Cause += FString::Printf(TEXT("[%d]"), C.FactorIndex);
+			}
+		}
+		if (!C.Source.IsNone() || !C.SourceName.IsEmpty())
+		{
+			Cause += FString::Printf(TEXT(" source=%s \"%s\""), *C.Source.ToString(), *C.SourceName.ToString());
+		}
+		Cause += FString::Printf(TEXT(" value=%.3g"), C.Value);
+		if (C.EventId != INDEX_NONE)
+		{
+			Cause += FString::Printf(TEXT(" after #%d"), C.EventId);
+		}
+		const FEvoEventContext& X = E->Context;
+		FString Context = FString::Printf(TEXT("cell %d biome %s pop %d gen %d, world %d in %d species, drift %+.1f"),
+			X.Cell, X.Biome >= 0 && X.Biome < EvoBiomeCount ? *EnumName(StaticEnum<EEvoBiome>(), X.Biome) : TEXT("-"), X.Population, X.Generation, X.TotalPopulation, X.LivingSpecies, X.TemperatureDrift);
+		if (X.bHasMainPressure)
+		{
+			Context += FString::Printf(TEXT(", main pressure %s%s %.2f"), *EnumName(StaticEnum<EEvoSelectionPressure>(), static_cast<int64>(X.MainPressure)),
+				X.MainPressure == EEvoSelectionPressure::Environment ? *FString::Printf(TEXT("[%d]"), X.MainPressureFactor) : TEXT(""), X.MainPressureSeverity);
+		}
+		const FEvoEventConsequence& R = E->Consequence;
+		UE_LOG(LogEvolution, Display, TEXT("#%d t=%.0fs %s (%s, %s) | %s"), E->Id, E->Time, *EnumName(StaticEnum<EEvoEventType>(), static_cast<int64>(E->Type)),
+			*EnumName(StaticEnum<EEvoEventCategory>(), static_cast<int64>(E->Category)), *EnumName(StaticEnum<EEvoEventImportance>(), static_cast<int64>(E->Importance)),
+			*UEvoJournalSubsystem::DescribeSimulationEvent(*Simulation, *E).ToString());
+		UE_LOG(LogEvolution, Display, TEXT("    species: %s | cause: %s"), SpeciesList.IsEmpty() ? TEXT("-") : *SpeciesList, *Cause);
+		UE_LOG(LogEvolution, Display, TEXT("    context: %s | consequence: %s %.3g -> %.3g, count %d, over %.0fs"), *Context,
+			R.Trait.IsNone() ? TEXT("-") : *R.Trait.ToString(), R.Before, R.After, R.Count, R.Duration);
+	}
+
+	// Summary and consistency of the whole history.
+	TMap<FString, int32> ByType;
+	int32 ByCategory[5] = {};
+	int32 ByImportance[3] = {};
+	int32 Unordered = 0;
+	int32 BadCauses = 0;
+	int32 LinkedCauses = 0;
+	for (int32 Index = 0; Index < Events.Num(); ++Index)
+	{
+		const FEvoEvent& E = Events[Index];
+		++ByType.FindOrAdd(EnumName(StaticEnum<EEvoEventType>(), static_cast<int64>(E.Type)));
+		++ByCategory[FMath::Clamp(static_cast<int32>(E.Category), 0, 4)];
+		++ByImportance[FMath::Clamp(static_cast<int32>(E.Importance), 0, 2)];
+		if (Index > 0 && (E.Id <= Events[Index - 1].Id || E.Time < Events[Index - 1].Time))
+		{
+			++Unordered;
+		}
+		if (E.Cause.EventId != INDEX_NONE)
+		{
+			// A cause is always an earlier event (it may have been dropped from a full history).
+			const FEvoEvent* CauseEvent = Simulation->FindEvent(E.Cause.EventId);
+			(E.Cause.EventId >= E.Id || (CauseEvent && CauseEvent->Time > E.Time)) ? ++BadCauses : ++LinkedCauses;
+		}
+	}
+	FString Types;
+	for (const TPair<FString, int32>& Pair : ByType)
+	{
+		Types += FString::Printf(TEXT(" %s=%d"), *Pair.Key, Pair.Value);
+	}
+	UE_LOG(LogEvolution, Display, TEXT("evo.Events: %d events (next id %d) | biological %d, ecological %d, geographic %d, catastrophic %d, historic %d | minor %d, notable %d, major %d | causes linked %d"),
+		Events.Num(), Events.Num() > 0 ? Events.Last().Id + 1 : 0, ByCategory[0], ByCategory[1], ByCategory[2], ByCategory[3], ByCategory[4], ByImportance[0], ByImportance[1], ByImportance[2], LinkedCauses);
+	UE_LOG(LogEvolution, Display, TEXT("evo.Events types:%s"), *Types);
+	UE_LOG(LogEvolution, Display, TEXT("evo.Events check: %s (%d out of order, %d causes not earlier)"), Unordered == 0 && BadCauses == 0 ? TEXT("PASSED") : TEXT("FAILED"), Unordered, BadCauses);
+	if (const UEvoJournalSubsystem* Journal = World->GetSubsystem<UEvoJournalSubsystem>())
+	{
+		const int32 Linked = Journal->GetEntries().FilterByPredicate([](const FEvoJournalEntry& Entry) { return Entry.EventId != INDEX_NONE; }).Num();
+		UE_LOG(LogEvolution, Display, TEXT("evo.Events journal: %d entries, %d told from events"), Journal->GetEntries().Num(), Linked);
 	}
 }
 
