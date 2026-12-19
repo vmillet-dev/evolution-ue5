@@ -10,6 +10,9 @@ DECLARE_LOG_CATEGORY_EXTERN(LogEvolution, Log, All);
 /** Capacity of a genome: genes themselves are data (UEvoGenomeConfig::Genes). Raising it only costs memory. */
 static constexpr int32 EvoMaxGenes = 64;
 
+/** Capacity of a phenotype in named traits (UEvoGenomeConfig::Traits). */
+static constexpr int32 EvoMaxTraits = 32;
+
 /** Capacity of a genome in morphological modules (UEvoGenomeConfig::Modules). */
 static constexpr int32 EvoMaxModules = 16;
 

@@ -18,6 +18,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		float Min[EvoMaxGenes];
 		float Max[EvoMaxGenes];
 		double ModuleSum[EvoMaxModules] = {};
+		double TraitSum[EvoMaxTraits] = {};
 		double HueX = 0.0;
 		double HueY = 0.0;
 		double Cold = 0.0;
@@ -37,6 +38,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 	const int32 NumGenes = GenomeConfig->NumGenes();
 	const int32 NumModules = GenomeConfig->NumModules();
 	const int32 LegsModule = GenomeConfig->GetLegsModuleIndex();
+	const int32 NumTraits = GenomeConfig->NumTraits();
 	TArray<FAccumulator> Acc;
 	Acc.SetNum(Species.Num());
 	for (const FEvoCreature& C : Creatures)
@@ -59,17 +61,21 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		{
 			A.ModuleSum[M] += C.Genome.GetModule(M);
 		}
+		for (int32 T = 0; T < NumTraits; ++T)
+		{
+			A.TraitSum[T] += C.Phenotype.Traits[T];
+		}
 		A.HueX += FMath::Cos(C.Genome.Hue * 2.f * PI);
 		A.HueY += FMath::Sin(C.Genome.Hue * 2.f * PI);
-		A.Litter += C.Stats.LitterSize;
+		A.Litter += C.Phenotype.LitterSize;
 		for (int32 F = 0; F < Factors.Num(); ++F)
 		{
-			A.Low[F] += C.Stats.Tolerance[F].Low;
-			A.High[F] += C.Stats.Tolerance[F].High;
+			A.Low[F] += C.Phenotype.Tolerance[F].Low;
+			A.High[F] += C.Phenotype.Tolerance[F].High;
 		}
 		if (TemperatureFactor != INDEX_NONE)
 		{
-			const FEvoToleranceWindow& Range = C.Stats.Tolerance[TemperatureFactor];
+			const FEvoToleranceWindow& Range = C.Phenotype.Tolerance[TemperatureFactor];
 			A.Cold += Range.Low;
 			A.Heat += Range.High;
 			A.BestCold = FMath::Min(A.BestCold, Range.Low);
@@ -102,6 +108,11 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 				S.ModuleMean[M] = static_cast<float>(A.ModuleSum[M] * InvCount);
 			}
 			S.MeanLegPairs = S.ModuleMean.IsValidIndex(LegsModule) ? S.ModuleMean[LegsModule] : 2.f;
+			S.TraitMean.SetNum(NumTraits);
+			for (int32 T = 0; T < NumTraits; ++T)
+			{
+				S.TraitMean[T] = static_cast<float>(A.TraitSum[T] * InvCount);
+			}
 			S.MeanHue = FMath::Frac(static_cast<float>(FMath::Atan2(A.HueY, A.HueX) / (2.0 * PI)) + 1.f);
 			S.MeanColdLimit = static_cast<float>(A.Cold * InvCount);
 			S.MeanHeatLimit = static_cast<float>(A.Heat * InvCount);
@@ -735,9 +746,9 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		const int32 ArchetypeIndex = Species.IsValidIndex(Save.SpeciesId) ? Species[Save.SpeciesId].Archetype : 0;
 		C.Archetype = static_cast<uint8>(ArchetypeIndex);
 		C.Diet = Species.IsValidIndex(Save.SpeciesId) ? Species[Save.SpeciesId].Diet : EEvoDiet::Herbivore;
-		C.Stats = ComputeStats(C.Genome, ArchetypeIndex);
+		C.Phenotype = ComputePhenotype(C.Genome, ArchetypeIndex);
 		C.LifespanScale = Save.LifespanScale;
-		C.Stats.Lifespan *= C.LifespanScale;
+		C.Phenotype.Lifespan *= C.LifespanScale;
 		C.Cell = Save.Cell;
 		C.FacingCell = Grid->GetNeighbors(Save.Cell)[0];
 		C.Energy = Save.Energy;

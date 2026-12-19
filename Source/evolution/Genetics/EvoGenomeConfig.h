@@ -106,6 +106,62 @@ struct EVOLUTION_API FEvoModuleDefinition
 	float EnergyCostPerLevel = 0.05f;
 };
 
+/** One input of a phenotype trait: a gene value or a module level, times a weight. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoTraitTerm
+{
+	GENERATED_BODY()
+
+	/** Gene read by the term (leave None to read a module). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trait")
+	FName Gene;
+
+	/** Module whose level is read when Gene is None. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trait")
+	FName Module;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trait")
+	float Weight = 1.f;
+};
+
+/**
+ * A phenotype trait: something the body is or can do (size, locomotion, gliding...), computed from the
+ * genotype as Base + sum of the terms, clamped. Built-in formulas, innovations and performance read traits
+ * rather than genes, so the genotype-to-body mapping is data (vision 2.4).
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoTraitDefinition
+{
+	GENERATED_BODY()
+
+	/** Stable name used by formulas and data to find the trait. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Identity")
+	FName Id;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display", meta = (MultiLine = true))
+	FText Description;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Value")
+	float Base = 0.f;
+
+	/** Terms referring to a gene or module the config does not have are ignored. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Value")
+	TArray<FEvoTraitTerm> Terms;
+
+	/** When set, the trait only exists if this module is present (level above 0): otherwise it is MinValue. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Value")
+	FName RequiredModule;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Value")
+	float MinValue = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Value")
+	float MaxValue = 1.f;
+};
+
 /**
  * Every gene lives here, so genetics can be extended and tuned without recompiling:
  * add an entry to Genes, then reference its Id from an environment factor (tolerance), a
@@ -134,25 +190,56 @@ public:
 	UPROPERTY()
 	bool bModulesInitialized = false;
 
-	// --- Core genes: which gene drives each built-in formula (None = neutral value 0.5) ---
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core genes")
+	/** Phenotype traits (at most 32): what the genes and modules make of the body. */
+	UPROPERTY(EditAnywhere, Category = "Phenotype", meta = (TitleProperty = "Id"))
+	TArray<FEvoTraitDefinition> Traits;
+
+	/** Set once Traits has been filled (configs made before traits get the default ones on load). */
+	UPROPERTY()
+	bool bTraitsInitialized = false;
+
+	// --- Core traits: which trait drives each built-in formula (None or missing = neutral value) ---
+	/** Body mass, energy reserves, lifespan; slows the creature down (neutral 0.5). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	FName BodySizeTrait = TEXT("BodySize");
+
+	/** Walking speed (neutral 0.5). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	FName LocomotionTrait = TEXT("Locomotion");
+
+	/** Vision range (neutral 0.5). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	FName PerceptionTrait = TEXT("Perception");
+
+	/** Pace of life: burn, growth, ageing (neutral 0.5). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	FName MetabolicRateTrait = TEXT("MetabolicRate");
+
+	/** Litter size, r / K strategy (neutral 0). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	FName FecundityTrait = TEXT("Fecundity");
+
+	/** Defence against predators (neutral 0). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	FName ArmourTrait = TEXT("Armour");
+
+	// --- Legacy: genes the built-in formulas read before traits; they only build the default traits ---
+	UPROPERTY(EditAnywhere, Category = "Legacy")
 	FName SizeGene = TEXT("Size");
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core genes")
+	UPROPERTY(EditAnywhere, Category = "Legacy")
 	FName SpeedGene = TEXT("Speed");
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core genes")
+	UPROPERTY(EditAnywhere, Category = "Legacy")
 	FName VisionGene = TEXT("Vision");
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core genes")
+	UPROPERTY(EditAnywhere, Category = "Legacy")
 	FName MetabolismGene = TEXT("Metabolism");
 
-	/** More offspring per birth, each with less energy (r / K strategy). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core genes")
+	UPROPERTY(EditAnywhere, Category = "Legacy")
 	FName FertilityGene = TEXT("Fertility");
 
-	/** Horns and armour against predators. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core genes")
+	UPROPERTY(EditAnywhere, Category = "Legacy")
 	FName DefenseGene = TEXT("Defense");
 
 	/** Module counting leg pairs: speed bonus, leg layout of the visuals (None = always 2 pairs). */
@@ -205,6 +292,25 @@ public:
 	// --- API ---
 	int32 NumGenes() const { return FMath::Min(Genes.Num(), EvoMaxGenes); }
 	int32 NumModules() const { return FMath::Min(Modules.Num(), EvoMaxModules); }
+	int32 NumTraits() const { return FMath::Min(Traits.Num(), EvoMaxTraits); }
+
+	/** Index of a trait in phenotypes, INDEX_NONE if unknown. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
+	int32 FindTrait(FName TraitId) const;
+
+	/** Value of a named trait for a genome (0 if the trait does not exist). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
+	float GetTraitValue(const FEvoGenome& Genome, FName TraitId) const;
+
+	/** Fills Out[0 .. NumTraits) with the trait values of a genome. */
+	void ComputeTraits(const FEvoGenome& Genome, float* Out) const;
+	float ComputeTrait(const FEvoGenome& Genome, int32 TraitIndex) const;
+
+	/** Body size trait of a genome (0.5 without one): births size their offspring with it. */
+	float GetBodySize(const FEvoGenome& Genome) const;
+
+	/** Replaces Traits with the default ones, one per core trait, each reading its legacy core gene. */
+	void BuildDefaultTraits();
 
 	/** Index of a module in genomes, INDEX_NONE if unknown. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
@@ -252,8 +358,8 @@ public:
 	/** Returns a mutated copy of Parent. */
 	FEvoGenome Mutate(const FEvoGenome& Parent, FRandomStream& Rng, float MutationScale = 1.f) const;
 
-	/** Derives the survival statistics of a genome (environment factors give the comfort ranges). */
-	FEvoCreatureStats ComputeStats(const FEvoGenome& Genome, const FEvoCreatureTuning& Tuning, TConstArrayView<TObjectPtr<UEvoEnvironmentFactor>> Factors) const;
+	/** Genotype to phenotype: traits, then the physiology derived from the core traits (environment factors give the comfort ranges). */
+	FEvoPhenotype ComputePhenotype(const FEvoGenome& Genome, const FEvoCreatureTuning& Tuning, TConstArrayView<TObjectPtr<UEvoEnvironmentFactor>> Factors) const;
 
 	/** Weighted genetic distance in [0, 1] (0 = identical). */
 	float GeneticDistance(const FEvoGenome& A, const FEvoGenome& B) const;
@@ -276,15 +382,28 @@ public:
 	virtual void PostLoad() override;
 
 private:
+	struct FResolvedTerm
+	{
+		int32 Gene = INDEX_NONE;
+		int32 Module = INDEX_NONE;
+		float Weight = 0.f;
+	};
+	struct FResolvedTrait
+	{
+		TArray<FResolvedTerm> Terms;
+		int32 RequiredModule = INDEX_NONE;
+	};
+	/** Names resolved to slots once (invalidated when the asset loads or is edited). */
 	struct FCoreIndices
 	{
-		int32 Size = INDEX_NONE;
-		int32 Speed = INDEX_NONE;
-		int32 Vision = INDEX_NONE;
-		int32 Metabolism = INDEX_NONE;
-		int32 Fertility = INDEX_NONE;
-		int32 Defense = INDEX_NONE;
+		int32 BodySize = INDEX_NONE;
+		int32 Locomotion = INDEX_NONE;
+		int32 Perception = INDEX_NONE;
+		int32 MetabolicRate = INDEX_NONE;
+		int32 Fecundity = INDEX_NONE;
+		int32 Armour = INDEX_NONE;
 		int32 Legs = INDEX_NONE;
+		TArray<FResolvedTrait> Traits;
 		bool bValid = false;
 	};
 	const FCoreIndices& GetCore() const;
@@ -293,6 +412,8 @@ private:
 
 	/** Configs made before modules: builds the Legs module from the legacy settings. */
 	void UpgradeModules();
+	/** Configs made before traits: builds the default traits from the legacy core genes. */
+	void UpgradeTraits();
 };
 
 /**

@@ -12,7 +12,115 @@ void UEvoGenomeConfig::PostLoad()
 {
 	Super::PostLoad();
 	UpgradeModules();
+	UpgradeTraits();
 	Core.bValid = false;
+}
+
+void UEvoGenomeConfig::UpgradeTraits()
+{
+	if (bTraitsInitialized)
+	{
+		return;
+	}
+	bTraitsInitialized = true;
+	if (Traits.Num() == 0)
+	{
+		BuildDefaultTraits();
+	}
+}
+
+void UEvoGenomeConfig::BuildDefaultTraits()
+{
+	Traits.Reset();
+	// Each default trait reads exactly the gene the formula used to read: the simulation does not change.
+	auto Add = [this](FName Id, const TCHAR* FallbackId, const FText& Name, const FText& Description, FName Gene, float Neutral)
+	{
+		FEvoTraitDefinition& Trait = Traits.AddDefaulted_GetRef();
+		Trait.Id = Id.IsNone() ? FName(FallbackId) : Id;
+		Trait.DisplayName = Name;
+		Trait.Description = Description;
+		if (FindGene(Gene) != INDEX_NONE)
+		{
+			Trait.Base = 0.f;
+			FEvoTraitTerm& Term = Trait.Terms.AddDefaulted_GetRef();
+			Term.Gene = Gene;
+			Term.Weight = 1.f;
+		}
+		else
+		{
+			Trait.Base = Neutral;
+		}
+	};
+	Add(BodySizeTrait, TEXT("BodySize"), NSLOCTEXT("EvoGenome", "TraitBodySize", "Body size"),
+		NSLOCTEXT("EvoGenome", "TraitBodySizeDesc", "How big the body grows: more energy reserves and priority at food, but slower and hungrier."), SizeGene, 0.5f);
+	Add(LocomotionTrait, TEXT("Locomotion"), NSLOCTEXT("EvoGenome", "TraitLocomotion", "Locomotion"),
+		NSLOCTEXT("EvoGenome", "TraitLocomotionDesc", "How fast the body moves on the ground."), SpeedGene, 0.5f);
+	Add(PerceptionTrait, TEXT("Perception"), NSLOCTEXT("EvoGenome", "TraitPerception", "Perception"),
+		NSLOCTEXT("EvoGenome", "TraitPerceptionDesc", "How far the creature notices food, comfort and danger."), VisionGene, 0.5f);
+	Add(MetabolicRateTrait, TEXT("MetabolicRate"), NSLOCTEXT("EvoGenome", "TraitMetabolicRate", "Metabolic rate"),
+		NSLOCTEXT("EvoGenome", "TraitMetabolicRateDesc", "How fast the body burns energy, grows and ages."), MetabolismGene, 0.5f);
+	Add(FecundityTrait, TEXT("Fecundity"), NSLOCTEXT("EvoGenome", "TraitFecundity", "Fecundity"),
+		NSLOCTEXT("EvoGenome", "TraitFecundityDesc", "How many young per birth."), FertilityGene, 0.f);
+	Add(ArmourTrait, TEXT("Armour"), NSLOCTEXT("EvoGenome", "TraitArmour", "Armour"),
+		NSLOCTEXT("EvoGenome", "TraitArmourDesc", "Horns and thick skin against predators."), DefenseGene, 0.f);
+	Core.bValid = false;
+}
+
+int32 UEvoGenomeConfig::FindTrait(FName TraitId) const
+{
+	if (TraitId.IsNone())
+	{
+		return INDEX_NONE;
+	}
+	const int32 Count = NumTraits();
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		if (Traits[Index].Id == TraitId)
+		{
+			return Index;
+		}
+	}
+	return INDEX_NONE;
+}
+
+float UEvoGenomeConfig::ComputeTrait(const FEvoGenome& Genome, int32 TraitIndex) const
+{
+	const FCoreIndices& C = GetCore();
+	if (!C.Traits.IsValidIndex(TraitIndex))
+	{
+		return 0.f;
+	}
+	const FEvoTraitDefinition& Def = Traits[TraitIndex];
+	const FResolvedTrait& Resolved = C.Traits[TraitIndex];
+	if (Resolved.RequiredModule != INDEX_NONE && Genome.GetModule(Resolved.RequiredModule) <= 0)
+	{
+		return Def.MinValue;
+	}
+	float Value = Def.Base;
+	for (const FResolvedTerm& Term : Resolved.Terms)
+	{
+		Value += Term.Weight * (Term.Gene != INDEX_NONE ? Genome.Genes[Term.Gene] : static_cast<float>(Genome.GetModule(Term.Module)));
+	}
+	return FMath::Clamp(Value, Def.MinValue, FMath::Max(Def.MinValue, Def.MaxValue));
+}
+
+void UEvoGenomeConfig::ComputeTraits(const FEvoGenome& Genome, float* Out) const
+{
+	for (int32 Index = 0; Index < NumTraits(); ++Index)
+	{
+		Out[Index] = ComputeTrait(Genome, Index);
+	}
+}
+
+float UEvoGenomeConfig::GetTraitValue(const FEvoGenome& Genome, FName TraitId) const
+{
+	return ComputeTrait(Genome, FindTrait(TraitId));
+}
+
+float UEvoGenomeConfig::GetBodySize(const FEvoGenome& Genome) const
+{
+	const int32 Index = GetCore().BodySize;
+	return Index != INDEX_NONE ? ComputeTrait(Genome, Index) : 0.5f;
 }
 
 void UEvoGenomeConfig::UpgradeModules()
@@ -152,13 +260,30 @@ const UEvoGenomeConfig::FCoreIndices& UEvoGenomeConfig::GetCore() const
 {
 	if (!Core.bValid)
 	{
-		Core.Size = FindGene(SizeGene);
-		Core.Speed = FindGene(SpeedGene);
-		Core.Vision = FindGene(VisionGene);
-		Core.Metabolism = FindGene(MetabolismGene);
-		Core.Fertility = FindGene(FertilityGene);
-		Core.Defense = FindGene(DefenseGene);
+		Core.BodySize = FindTrait(BodySizeTrait);
+		Core.Locomotion = FindTrait(LocomotionTrait);
+		Core.Perception = FindTrait(PerceptionTrait);
+		Core.MetabolicRate = FindTrait(MetabolicRateTrait);
+		Core.Fecundity = FindTrait(FecundityTrait);
+		Core.Armour = FindTrait(ArmourTrait);
 		Core.Legs = FindModule(LegsModule);
+		Core.Traits.Reset();
+		for (int32 Index = 0; Index < NumTraits(); ++Index)
+		{
+			FResolvedTrait& Resolved = Core.Traits.AddDefaulted_GetRef();
+			Resolved.RequiredModule = FindModule(Traits[Index].RequiredModule);
+			for (const FEvoTraitTerm& Term : Traits[Index].Terms)
+			{
+				FResolvedTerm Out;
+				Out.Gene = FindGene(Term.Gene);
+				Out.Module = Out.Gene == INDEX_NONE ? FindModule(Term.Module) : INDEX_NONE;
+				Out.Weight = Term.Weight;
+				if (Out.Gene != INDEX_NONE || Out.Module != INDEX_NONE)
+				{
+					Resolved.Terms.Add(Out);
+				}
+			}
+		}
 		Core.bValid = true;
 	}
 	return Core;
@@ -233,17 +358,19 @@ FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng
 	return Child;
 }
 
-FEvoCreatureStats UEvoGenomeConfig::ComputeStats(const FEvoGenome& G, const FEvoCreatureTuning& T, TConstArrayView<TObjectPtr<UEvoEnvironmentFactor>> Factors) const
+FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvoCreatureTuning& T, TConstArrayView<TObjectPtr<UEvoEnvironmentFactor>> Factors) const
 {
 	const FCoreIndices& C = GetCore();
-	FEvoCreatureStats S;
+	FEvoPhenotype S;
 
-	const float Size = G.Get(C.Size);
-	const float SpeedValue = G.Get(C.Speed);
-	const float Vision = G.Get(C.Vision);
-	const float Metabolism = G.Get(C.Metabolism);
-	const float Fertility = C.Fertility != INDEX_NONE ? G.Get(C.Fertility) : 0.f;
-	const float Defense = C.Defense != INDEX_NONE ? G.Get(C.Defense) : 0.f;
+	// Genotype -> traits -> physiology: the formulas only see the body, never the genes.
+	ComputeTraits(G, S.Traits);
+	const float Size = S.GetTrait(C.BodySize, 0.5f);
+	const float SpeedValue = S.GetTrait(C.Locomotion, 0.5f);
+	const float Vision = S.GetTrait(C.Perception, 0.5f);
+	const float Metabolism = S.GetTrait(C.MetabolicRate, 0.5f);
+	const float Fertility = S.GetTrait(C.Fecundity, 0.f);
+	const float Defense = S.GetTrait(C.Armour, 0.f);
 	const float MetaOffset = Metabolism - 0.5f;
 	const int32 ExtraLegPairs = FMath::Max(0, GetLegPairs(G) - 1);
 

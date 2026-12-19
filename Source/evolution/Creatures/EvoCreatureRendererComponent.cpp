@@ -236,7 +236,7 @@ bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVecto
 		return false;
 	}
 	const float Alpha = Simulation->GetInterpolationAlpha();
-	const float Progress = C->TargetCell != INDEX_NONE ? FMath::Min(1.f, C->MoveProgress + C->Stats.Speed * Simulation->GetStepDuration() * Alpha) : 0.f;
+	const float Progress = C->TargetCell != INDEX_NONE ? FMath::Min(1.f, C->MoveProgress + C->Phenotype.Speed * Simulation->GetStepDuration() * Alpha) : 0.f;
 	FVector Ground, Forward, Up;
 	ComputeGroundAndForward(C->Cell, C->TargetCell, C->FacingCell, Progress, C->Id, Ground, Forward, Up);
 	OutLocation = Planet->GetActorTransform().TransformPosition(Ground);
@@ -294,7 +294,7 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		}
 
 		const bool bWalking = C.TargetCell != INDEX_NONE;
-		const float Progress = bWalking ? FMath::Min(1.f, C.MoveProgress + C.Stats.Speed * StepDt * Alpha) : 0.f;
+		const float Progress = bWalking ? FMath::Min(1.f, C.MoveProgress + C.Phenotype.Speed * StepDt * Alpha) : 0.f;
 
 		FPose Pose;
 		FVector TargetForward;
@@ -310,7 +310,7 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		State.Forward = Smoothed.IsNearlyZero() ? TargetForward : Smoothed;
 		if (bWalking)
 		{
-			State.WalkPhase += 2.f * PI * Visual->Set->StridesPerCell * C.Stats.Speed * AnimScale * DeltaTime;
+			State.WalkPhase += 2.f * PI * Visual->Set->StridesPerCell * C.Phenotype.Speed * AnimScale * DeltaTime;
 		}
 		State.Frame = FrameCounter;
 
@@ -319,7 +319,7 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		Pose.WalkAmount = bWalking ? 1.f : 0.f;
 		Pose.EatAmount = C.State == EEvoCreatureState::Eating ? 1.f : 0.f;
 		Pose.Time = RealTime;
-		Pose.Growth = FMath::Lerp(Visual->Set->NewbornScale, 1.f, FMath::Clamp(C.Age / FMath::Max(C.Stats.MaturityAge, 0.1f), 0.f, 1.f));
+		Pose.Growth = FMath::Lerp(Visual->Set->NewbornScale, 1.f, FMath::Clamp(C.Age / FMath::Max(C.Phenotype.MaturityAge, 0.1f), 0.f, 1.f));
 		Pose.Id = C.Id;
 
 		if (!TryCloseUp(*Visual, C, Pose, DeltaTime))
@@ -606,7 +606,7 @@ bool UEvoCreatureRendererComponent::TryCloseUp(FVisualRuntime& Visual, const FEv
 	const FQuat Rotation = PlanetTransform.TransformRotation(FRotationMatrix::MakeFromXZ(Pose.Forward, Pose.Up).ToQuat());
 	Actor->SetCreatureScale(ComputeCreatureScale(Visual, Creature.Genome, Pose));
 	Actor->SetActorLocationAndRotation(WorldGround, Rotation);
-	Actor->OnCreaturePose(Creature.Stats.Speed, Creature.TargetCell != INDEX_NONE, Creature.State == EEvoCreatureState::Eating, Pose.Growth, DeltaTime);
+	Actor->OnCreaturePose(Creature.Phenotype.Speed, Creature.TargetCell != INDEX_NONE, Creature.State == EEvoCreatureState::Eating, Pose.Growth, DeltaTime);
 	ActorsTouched.Add(Creature.Id);
 	++Visual.CloseUpUsed;
 	return true;

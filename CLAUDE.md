@@ -81,7 +81,9 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `evo.Speed`, `evo.Camera <dist> <lat> <lon>`, `evo.ViewHerd`, `evo.Follow`, `evo.Power <slot> <lat> <lon> <n>`,
   `evo.Heatmap <layer index>`, `evo.Select <slot>`, `evo.Drift`, `evo.CoolHerd`, `evo.Predators [n]`,
   `evo.Lineage [speciesId]`, `evo.Save [slot]` / `evo.Load [slot]` (default slot `EvoDev`, never the
-  player's), `evo.SaveRemapped [slot]`, `evo.Checksum`, `evo.Shot <name>`, `evo.Quit`.
+  player's), `evo.SaveRemapped [slot]`, `evo.Checksum`, `evo.Creature [index]` (genotype, phenotype,
+  performance per biome), `evo.TestTraits` (self-test of traits: PASSED / FAILED), `evo.Shot <name>`,
+  `evo.Quit`. `phenotype.txt` runs the last two.
 - Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
   (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
   snapshot version is bumped, add a fixture of the previous version first (`save_fixture.txt`, then copy
@@ -134,6 +136,14 @@ Consequences:
   modules get their default; the legacy `LegPairs` field fills the legs module). Saves store gene / module
   Ids (v4) and remap by name (`FEvoGenomeRemap`), so genes can be added, removed or reordered; genomes
   inside data assets (levels, powers) still use slots: rebuild or re-edit them after reordering genes.
+- **Genotype / phenotype / performance** (vision 2.4): the genome is the genotype. `ComputePhenotype` turns
+  it into an `FEvoPhenotype` (`FEvoCreature::Phenotype`, recomputed at birth and on load): first the named
+  traits of `UEvoGenomeConfig::Traits` (Base + weighted genes / module levels, optional `RequiredModule`,
+  clamped; max 32), then the physiology (mass, energy, speed, vision, lifespan, litter, defense, comfort
+  ranges) from the core traits (`BodySizeTrait`...). Formulas read traits, never genes. Performance is how a
+  phenotype fares in a cell: `EvaluateEnvironment` fills an `FEvoPerformance` (avoidance, burn, damage,
+  per-factor breakdown) used by metabolism and decisions; `EvaluatePerformance` / `EvaluateCreaturePerformance`
+  add food intake and energy balance (`FEvoHabitatPerformance`, Blueprint).
 - **Environment** (`Environment/`): `UEvoEnvironmentFactor` instanced objects listed in
   `UEvoSimulationConfig::EnvironmentFactors` (temperature, humidity, altitude, custom; max 8). Each fills a
   cell layer (`ComputeLayer`, Blueprint-overridable `ComputeCellValue`), defines a gene-driven comfort

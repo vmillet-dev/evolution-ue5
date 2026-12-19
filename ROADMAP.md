@@ -48,7 +48,7 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
 
 ### Génome et simulation
 - [x] Génome extensible au-delà de 16 emplacements : fondamentaux, modules, régulation (§2.1)
-- [ ] Séparation claire génotype / phénotype / performance (§2.4)
+- [x] Séparation claire génotype / phénotype / performance (§2.4)
 - [x] Identité génétique, parents, lignée et génération pour chaque individu (§2.5)
 - [x] Sauvegarde v3 (identités, lignées), avec reprise des sauvegardes v2 (`Tools/TestSaves.ps1`)
 - [x] Sauvegarde v4 pour le génome extensible, avec reprise des v2 et v3
@@ -63,6 +63,18 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
 - [x] Banc d'essai : diversité génétique, dérive, espèces, spéciations, extinctions, générations, coût par pas, CSV
 - [x] Contrôle du déterminisme : empreinte de l'état et rejeu de chaque graine (`evo.Bench ... 1`)
 - [x] Valeurs de référence notées ci-dessous (`Tools/Scripts/bench_reference.txt`)
+
+#### Génotype, phénotype, performance (fait)
+
+- Génotype : le génome hérité (gènes et modules).
+- Phénotype : calculé à la naissance. D'abord des traits nommés définis en données dans `DA_Genome`
+  (section *Phenotype* : base + gènes et niveaux de modules pondérés, éventuellement conditionnés par un
+  module, bornés ; 32 au plus), puis la physiologie (masse, énergie, vitesse, vision, longévité,
+  portée, défense, plages de confort) tirée des traits de base. Les formules ne lisent plus les gènes.
+- Performance : ce que vaut ce corps dans une case, détaillé par facteur d'environnement (stress,
+  énergie, santé) ; c'est ce qu'utilisent le métabolisme et les déplacements. La version complète
+  ajoute la nourriture et le bilan énergétique (accessible aux Blueprints).
+- Les six traits par défaut reprennent chacun un gène : rien ne change tant qu'on ne les modifie pas.
 
 #### Génome extensible (fait)
 
@@ -220,3 +232,9 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   sauvegarde aux gènes réordonnés (plus un gène et un module inconnus) rechargée avec la même empreinte,
   v3 et v2 chargées avec leurs pattes et leurs gènes, v2 rejouée 5 min à l'identique d'avant ; niveau
   du menu (3 paires de pattes dans les données) correct.
+- 19/12/2026 : séparation génotype / phénotype / performance : traits du phénotype en données,
+  physiologie tirée des traits, performance détaillée par facteur ; commandes `evo.Creature` et
+  `evo.TestTraits`. Vérifié : banc de référence identique sur les 30 parties, coût par pas inchangé
+  (0,051 ms) ; `evo.TestTraits` 9/9 (termes de module, trait conditionné, gène inconnu, physiologie
+  inchangée) ; `TestSaves.ps1` identique (même empreinte qu'avant) ; performances par biome cohérentes
+  (espèce adaptée au chaud : 71 % des côtes viables, 0 % de toundra, pression principale le froid).

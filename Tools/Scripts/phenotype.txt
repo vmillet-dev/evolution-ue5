@@ -1,0 +1,10 @@
+# Genotype -> phenotype -> performance: two creatures of different species, then the traits self-test.
+wait 3
+evo.Skip 240
+evo.Predators 8
+evo.Skip 360
+evo.Creature 0
+evo.Creature 120
+evo.TestTraits
+wait 1
+evo.Quit

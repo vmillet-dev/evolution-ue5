@@ -477,18 +477,19 @@ bool UEvoSimulationSubsystem::GetCreatureView(int32 CreatureId, FEvoCreatureView
 	OutView.BirthTime = static_cast<float>(SimTime) - C->Age;
 	OutView.MutationDistance = C->MutationDistance;
 	OutView.LineageId = Species.IsValidIndex(C->SpeciesId) ? Species[C->SpeciesId].LineageId : INDEX_NONE;
+	OutView.Traits.Append(C->Phenotype.Traits, GenomeConfig ? GenomeConfig->NumTraits() : 0);
 	OutView.Diet = C->Diet;
 	OutView.Archetype = C->Archetype;
-	OutView.LitterSize = C->Stats.LitterSize;
+	OutView.LitterSize = C->Phenotype.LitterSize;
 	OutView.Genome = C->Genome;
-	OutView.EnergyRatio = C->Energy / FMath::Max(C->Stats.MaxEnergy, 1.f);
+	OutView.EnergyRatio = C->Energy / FMath::Max(C->Phenotype.MaxEnergy, 1.f);
 	OutView.Health = C->Health;
 	OutView.Age = C->Age;
-	OutView.Lifespan = C->Stats.Lifespan;
+	OutView.Lifespan = C->Phenotype.Lifespan;
 	if (TemperatureFactor != INDEX_NONE)
 	{
-		OutView.ColdLimit = C->Stats.Tolerance[TemperatureFactor].Low;
-		OutView.HeatLimit = C->Stats.Tolerance[TemperatureFactor].High;
+		OutView.ColdLimit = C->Phenotype.Tolerance[TemperatureFactor].Low;
+		OutView.HeatLimit = C->Phenotype.Tolerance[TemperatureFactor].High;
 	}
 	OutView.Cell = C->Cell;
 	OutView.State = C->State;
@@ -512,7 +513,7 @@ int32 UEvoSimulationSubsystem::CountFactorTolerantIndividuals(FName FactorId, fl
 	Counts.Init(0, Species.Num());
 	for (const FEvoCreature& C : Creatures)
 	{
-		const FEvoToleranceWindow& Range = C.Stats.Tolerance[FactorIndex];
+		const FEvoToleranceWindow& Range = C.Phenotype.Tolerance[FactorIndex];
 		const bool bTolerant = bLowSide ? (Range.Low <= Value) : (Range.High >= Value);
 		if (bTolerant && Counts.IsValidIndex(C.SpeciesId))
 		{
@@ -836,8 +837,8 @@ int32 UEvoSimulationSubsystem::SpawnCreatures(int32 SpeciesId, const FEvoGenome&
 		const FEvoGenome Variant = GenomeConfig->Mutate(Founder, Rng, 0.5f);
 		const int32 NewIndex = AddCreature(SpeciesId, Variant, Cell, 1, Rng.FRandRange(0.6f, 0.9f));
 		FEvoCreature& C = Creatures[NewIndex];
-		C.Age = C.Stats.MaturityAge * Rng.FRandRange(0.6f, 1.05f);
-		C.ReproCooldown = Rng.FRandRange(0.f, C.Stats.ReproCooldown);
+		C.Age = C.Phenotype.MaturityAge * Rng.FRandRange(0.6f, 1.05f);
+		C.ReproCooldown = Rng.FRandRange(0.f, C.Phenotype.ReproCooldown);
 		FEvoSpecies& S = Species[SpeciesId];
 		MarkSeenModules(S, C.Genome);
 		if (S.TypeSpecimen.CreatureId == INDEX_NONE)
@@ -966,7 +967,7 @@ void UEvoSimulationSubsystem::FeedCreaturesInArea(TConstArrayView<int32> Cells, 
 	{
 		if (const float* Weight = C.bAlive ? CellWeight.Find(C.Cell) : nullptr)
 		{
-			C.Energy = FMath::Min(C.Stats.MaxEnergy, C.Energy + C.Stats.MaxEnergy * EnergyFraction * *Weight);
+			C.Energy = FMath::Min(C.Phenotype.MaxEnergy, C.Energy + C.Phenotype.MaxEnergy * EnergyFraction * *Weight);
 		}
 	}
 }

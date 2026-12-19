@@ -77,5 +77,17 @@
 "Map": "Carte",
 "Pick a power (keys 1 to 0). Right-drag to turn, wheel to zoom, double-click a creature to follow it.": "Choisissez un pouvoir (touches 1 à 0). Clic droit glissé pour tourner, molette pour zoomer, double clic sur une créature pour la suivre.",
 "Legs": "Pattes",
-"Pairs of legs: more legs run faster but cost energy.": "Paires de pattes : plus de pattes courent plus vite mais coûtent de l’énergie."
+"Pairs of legs: more legs run faster but cost energy.": "Paires de pattes : plus de pattes courent plus vite mais coûtent de l’énergie.",
+"Body size": "Taille corporelle",
+"How big the body grows: more energy reserves and priority at food, but slower and hungrier.": "Taille atteinte par le corps : plus de réserves d’énergie et la priorité à la nourriture, mais plus lent et plus gourmand.",
+"Locomotion": "Locomotion",
+"How fast the body moves on the ground.": "Vitesse de déplacement au sol.",
+"Perception": "Perception",
+"How far the creature notices food, comfort and danger.": "Distance à laquelle la créature repère la nourriture, le confort et le danger.",
+"Metabolic rate": "Rythme métabolique",
+"How fast the body burns energy, grows and ages.": "Vitesse à laquelle le corps brûle son énergie, grandit et vieillit.",
+"Fecundity": "Fécondité",
+"How many young per birth.": "Nombre de petits par portée.",
+"Armour": "Armure",
+"Horns and thick skin against predators.": "Cornes et peau épaisse contre les prédateurs."
 }

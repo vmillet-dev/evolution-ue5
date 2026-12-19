@@ -18,6 +18,7 @@
 #include "Save/EvoSaveGame.h"
 #include "Kismet/GameplayStatics.h"
 #include "Algo/Reverse.h"
+#include "UObject/Package.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -140,6 +141,18 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoLineageCommand(TEXT("evo.Lineage"
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		UEvoDevSubsystem::LogLineage(World, Args.IsValidIndex(0) ? FCString::Atoi(*Args[0]) : INDEX_NONE);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoCreatureCommand(TEXT("evo.Creature"), TEXT("evo.Creature [index]: log a creature's genotype, phenotype and performance by biome"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoDevSubsystem::LogCreature(World, Args.IsValidIndex(0) ? FCString::Atoi(*Args[0]) : 0);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoTestTraitsCommand(TEXT("evo.TestTraits"), TEXT("evo.TestTraits: self-test of phenotype traits on a temporary copy of the genome config"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoDevSubsystem::TestTraits(World);
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoChecksumCommand(TEXT("evo.Checksum"), TEXT("evo.Checksum: log the hash of the simulation state"),
@@ -342,6 +355,168 @@ void UEvoDevSubsystem::Tick(float DeltaTime)
 	}
 }
 
+void UEvoDevSubsystem::LogCreature(UWorld* World, int32 Index)
+{
+	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	const UEvoGenomeConfig* GenomeConfig = Simulation ? Simulation->GetGenomeConfig() : nullptr;
+	if (!Simulation || !GenomeConfig || !Simulation->GetCreatures().IsValidIndex(Index))
+	{
+		UE_LOG(LogEvolution, Warning, TEXT("evo.Creature: no creature at index %d"), Index);
+		return;
+	}
+	const FEvoCreature& C = Simulation->GetCreatures()[Index];
+	const FEvoPhenotype& P = C.Phenotype;
+	const FEvoSpecies* Species = Simulation->FindSpecies(C.SpeciesId);
+	const int32 NumFactors = Simulation->GetNumFactors();
+
+	// 1) Genotype: what it inherited.
+	FString Genes, Modules, Traits, Tolerances;
+	for (int32 G = 0; G < GenomeConfig->NumGenes(); ++G)
+	{
+		Genes += FString::Printf(TEXT("%s=%.2f "), *GenomeConfig->Genes[G].Id.ToString(), C.Genome.Genes[G]);
+	}
+	for (int32 M = 0; M < GenomeConfig->NumModules(); ++M)
+	{
+		Modules += FString::Printf(TEXT("%s=%d "), *GenomeConfig->Modules[M].Id.ToString(), C.Genome.GetModule(M));
+	}
+	UE_LOG(LogEvolution, Display, TEXT("Creature #%d (%s, generation %d, parent #%d)"), C.Id, Species ? *Species->Name.ToString() : TEXT("?"), C.Generation, C.ParentId);
+	UE_LOG(LogEvolution, Display, TEXT("  genotype: %s| modules: %s"), *Genes, *Modules);
+
+	// 2) Phenotype: the body it produced.
+	for (int32 T = 0; T < GenomeConfig->NumTraits(); ++T)
+	{
+		Traits += FString::Printf(TEXT("%s=%.2f "), *GenomeConfig->Traits[T].Id.ToString(), P.Traits[T]);
+	}
+	auto Bound = [](float Value) { return FMath::Abs(Value) >= 1e30f ? FString(Value < 0.f ? TEXT("-inf") : TEXT("+inf")) : FString::Printf(TEXT("%.1f"), Value); };
+	for (int32 F = 0; F < NumFactors; ++F)
+	{
+		Tolerances += FString::Printf(TEXT("%s=[%s, %s] "), Simulation->GetFactor(F) ? *Simulation->GetFactor(F)->Id.ToString() : TEXT("?"), *Bound(P.Tolerance[F].Low), *Bound(P.Tolerance[F].High));
+	}
+	UE_LOG(LogEvolution, Display, TEXT("  phenotype: %s"), *Traits);
+	UE_LOG(LogEvolution, Display, TEXT("    mass=%.2f energy=%.0f burn=%.2f/s speed=%.2f cells/s vision=%d rings lifespan=%.0fs maturity=%.0fs litter=%d defense=%.2f comfort: %s"),
+		P.BodyMass, P.MaxEnergy, P.BaseBurn, P.Speed, P.VisionRings, P.Lifespan, P.MaturityAge, P.LitterSize, P.Defense, *Tolerances);
+
+	// 3) Performance: how that body does here and in each biome.
+	auto StressText = [&](const TArray<float>& Stress)
+	{
+		FString Text;
+		for (int32 F = 0; F < Stress.Num(); ++F)
+		{
+			Text += FString::Printf(TEXT("%s=%.2f "), Simulation->GetFactor(F) ? *Simulation->GetFactor(F)->Id.ToString() : TEXT("?"), Stress[F]);
+		}
+		return Text;
+	};
+	const FEvoHabitatPerformance Here = Simulation->EvaluateCreaturePerformance(C.Id, C.Cell);
+	UE_LOG(LogEvolution, Display, TEXT("  performance here (cell %d, %s): food=%.2f burn=%.2f balance=%+.2f /s damage=%.3f /s viable=%s stress: %s"),
+		Here.Cell, *StaticEnum<EEvoBiome>()->GetNameStringByValue(static_cast<int64>(Here.Biome)), Here.FoodIntake, Here.EnergyBurn, Here.EnergyBalance, Here.HealthDamage,
+		Here.bViable ? TEXT("yes") : TEXT("no"), *StressText(Here.FactorStress));
+
+	// Main pressure of a biome: the factor costing the most health, else the most energy (common units).
+	struct FBiomeSum { int32 Cells = 0; int32 Viable = 0; double Balance = 0.0; TArray<double> Damage; TArray<double> Burn; };
+	TArray<FBiomeSum> Biomes;
+	Biomes.SetNum(EvoBiomeCount);
+	for (int32 Cell = 0; Cell < Simulation->GetNumCells(); ++Cell)
+	{
+		const FEvoHabitatPerformance Perf = Simulation->EvaluatePerformance(P, C.Archetype, Cell);
+		if (!Perf.bWalkable || !Biomes.IsValidIndex(static_cast<int32>(Perf.Biome)))
+		{
+			continue;
+		}
+		FBiomeSum& Sum = Biomes[static_cast<int32>(Perf.Biome)];
+		++Sum.Cells;
+		Sum.Viable += Perf.bViable ? 1 : 0;
+		Sum.Balance += Perf.EnergyBalance;
+		Sum.Damage.SetNumZeroed(Perf.FactorDamage.Num());
+		Sum.Burn.SetNumZeroed(Perf.FactorBurn.Num());
+		for (int32 F = 0; F < Perf.FactorDamage.Num(); ++F)
+		{
+			Sum.Damage[F] += Perf.FactorDamage[F];
+			Sum.Burn[F] += Perf.FactorBurn[F];
+		}
+	}
+	for (int32 B = 0; B < EvoBiomeCount; ++B)
+	{
+		const FBiomeSum& Sum = Biomes[B];
+		if (Sum.Cells == 0)
+		{
+			continue;
+		}
+		auto Largest = [](const TArray<double>& Cost)
+		{
+			int32 Best = INDEX_NONE;
+			for (int32 F = 0; F < Cost.Num(); ++F)
+			{
+				if (Cost[F] > 1e-6 && (Best == INDEX_NONE || Cost[F] > Cost[Best])) { Best = F; }
+			}
+			return Best;
+		};
+		const int32 Worst = Largest(Sum.Damage) != INDEX_NONE ? Largest(Sum.Damage) : Largest(Sum.Burn);
+		UE_LOG(LogEvolution, Display, TEXT("    %-9s cells=%4d viable=%3.0f%% balance=%+.2f /s main pressure=%s"),
+			*StaticEnum<EEvoBiome>()->GetNameStringByValue(B), Sum.Cells, 100.0 * Sum.Viable / Sum.Cells, Sum.Balance / Sum.Cells,
+			Worst != INDEX_NONE && Simulation->GetFactor(Worst) ? *Simulation->GetFactor(Worst)->Id.ToString() : TEXT("-"));
+	}
+}
+
+void UEvoDevSubsystem::TestTraits(UWorld* World)
+{
+	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	const UEvoGenomeConfig* GenomeConfig = Simulation ? Simulation->GetGenomeConfig() : nullptr;
+	if (!Simulation || !GenomeConfig || Simulation->GetCreatures().Num() == 0)
+	{
+		return;
+	}
+	const FEvoCreature& C = Simulation->GetCreatures()[0];
+	const UEvoSpeciesArchetype* Archetype = Simulation->GetArchetype(C.Archetype);
+	UEvoGenomeConfig* Copy = DuplicateObject<UEvoGenomeConfig>(GenomeConfig, GetTransientPackage());
+	const FName Legs = GenomeConfig->LegsModule;
+	const int32 LegsIndex = GenomeConfig->FindModule(Legs);
+	const int32 SpeedIndex = GenomeConfig->FindGene(GenomeConfig->SpeedGene);
+
+	auto AddTrait = [Copy](const TCHAR* Id, float Base, FName Gene, FName Module, float Weight, FName Required, float Max)
+	{
+		FEvoTraitDefinition& Trait = Copy->Traits.AddDefaulted_GetRef();
+		Trait.Id = Id;
+		Trait.Base = Base;
+		FEvoTraitTerm& Term = Trait.Terms.AddDefaulted_GetRef();
+		Term.Gene = Gene;
+		Term.Module = Module;
+		Term.Weight = Weight;
+		Trait.RequiredModule = Required;
+		Trait.MaxValue = Max;
+	};
+	AddTrait(TEXT("TestModuleTerm"), 0.f, NAME_None, Legs, 0.25f, NAME_None, 1.f);
+	AddTrait(TEXT("TestGated"), 0.2f, GenomeConfig->SpeedGene, NAME_None, 1.f, Legs, 2.f);
+	AddTrait(TEXT("TestUnknownGene"), 0.3f, TEXT("NoSuchGene"), NAME_None, 5.f, NAME_None, 1.f);
+
+	FEvoGenome NoLegs = C.Genome;
+	NoLegs.SetModule(LegsIndex, 0);
+	const float Speed = C.Genome.Get(SpeedIndex);
+	const int32 Pairs = C.Genome.GetModule(LegsIndex);
+	int32 Failures = 0;
+	auto Check = [&Failures](const TCHAR* What, float Actual, float Expected)
+	{
+		const bool bOk = FMath::IsNearlyEqual(Actual, Expected, 1e-5f);
+		Failures += bOk ? 0 : 1;
+		UE_LOG(LogEvolution, Display, TEXT("  %s %s: %.4f (expected %.4f)"), bOk ? TEXT("PASS") : TEXT("FAIL"), What, Actual, Expected);
+	};
+	UE_LOG(LogEvolution, Display, TEXT("evo.TestTraits on creature #%d (legs %d, speed gene %.3f):"), C.Id, Pairs, Speed);
+	Check(TEXT("module term (0.25 x legs)"), Copy->GetTraitValue(C.Genome, TEXT("TestModuleTerm")), FMath::Min(1.f, 0.25f * Pairs));
+	Check(TEXT("gated trait, module present"), Copy->GetTraitValue(C.Genome, TEXT("TestGated")), FMath::Clamp(0.2f + Speed, 0.f, 2.f));
+	Check(TEXT("gated trait, module absent"), Copy->GetTraitValue(NoLegs, TEXT("TestGated")), 0.f);
+	Check(TEXT("unknown gene ignored"), Copy->GetTraitValue(C.Genome, TEXT("TestUnknownGene")), 0.3f);
+	Check(TEXT("missing trait"), Copy->GetTraitValue(C.Genome, TEXT("NoSuchTrait")), 0.f);
+	if (Archetype)
+	{
+		// Extra traits do not change the physiology: same body as the live creature.
+		const FEvoPhenotype P = Copy->ComputePhenotype(C.Genome, Archetype->Tuning, Simulation->GetFactors());
+		Check(TEXT("same body mass"), P.BodyMass, C.Phenotype.BodyMass);
+		Check(TEXT("same speed"), P.Speed, C.Phenotype.Speed);
+		Check(TEXT("same basal burn"), P.BaseBurn, C.Phenotype.BaseBurn);
+		Check(TEXT("core trait = its gene"), P.GetTrait(Copy->FindTrait(Copy->LocomotionTrait)), Speed);
+	}
+	UE_LOG(LogEvolution, Display, TEXT("evo.TestTraits: %s (%d failure(s))"), Failures == 0 ? TEXT("PASSED") : TEXT("FAILED"), Failures);
+}
+
 void UEvoDevSubsystem::LogLineage(UWorld* World, int32 OnlySpeciesId)
 {
 	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
@@ -443,7 +618,7 @@ void UEvoDevSubsystem::LogStatistics(UWorld* World)
 		for (int32 F = 0; F < Simulation->GetNumFactors(); ++F)
 		{
 			bool bAbove = false;
-			if (Simulation->GetFactor(F) && Simulation->GetFactor(F)->ComputeStress(C.Stats.Tolerance[F], Simulation->GetFactorValue(F, C.Cell), bAbove) > 0.f)
+			if (Simulation->GetFactor(F) && Simulation->GetFactor(F)->ComputeStress(C.Phenotype.Tolerance[F], Simulation->GetFactorValue(F, C.Cell), bAbove) > 0.f)
 			{
 				++Stressed;
 				break;

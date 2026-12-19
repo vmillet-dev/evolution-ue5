@@ -19,6 +19,8 @@
  *   evo.Save [slot] / evo.Load [slot]            save / load the world (default slot EvoDev, not the player's)
  *   evo.SaveRemapped [slot]                      save with shuffled gene / module layouts (save remapping test)
  *   evo.Checksum                                 log the hash of the simulation state
+ *   evo.Creature [index]                         log a creature's genotype, phenotype and performance by biome
+ *   evo.TestTraits                               self-test of phenotype traits (PASSED / FAILED)
  *   evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]
  *                                                headless test bench: survival, species, genetic diversity,
  *                                                cost per step, replay checksum; CSV in Saved/Bench
@@ -42,6 +44,10 @@ public:
 	static void LogStatistics(UWorld* World);
 	/** Lineage records of one species (or all with INDEX_NONE) and identity checks on the living individuals. */
 	static void LogLineage(UWorld* World, int32 OnlySpeciesId = INDEX_NONE);
+	/** Genotype, phenotype and performance (here and per biome) of one creature. */
+	static void LogCreature(UWorld* World, int32 Index);
+	/** Self-test of phenotype traits (module terms, gating, unknown inputs) on a temporary config copy. */
+	static void TestTraits(UWorld* World);
 	static void RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute = 0, bool bCheckDeterminism = false);
 	static void IntroducePredators(UWorld* World, int32 Count);
 

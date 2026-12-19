@@ -77,11 +77,19 @@ struct FEvoToleranceWindow
 };
 
 /**
- * Statistics derived once from a genome at birth (never stored in saves: recomputed on load).
+ * Phenotype: the creature its genotype (FEvoGenome) actually produces, computed once at birth and never
+ * saved (recomputed on load). Named traits come first (data: UEvoGenomeConfig::Traits, each a combination
+ * of genes and modules), then the physiology the built-in formulas derive from the core traits.
+ * How well this body does in a given place is its performance (FEvoPerformance), computed by the simulation.
  * Units: energy points, simulation seconds, cells per second, factor units for tolerances.
  */
-struct FEvoCreatureStats
+struct FEvoPhenotype
 {
+	/** Trait values, indexed like UEvoGenomeConfig::Traits (unused slots are 0). */
+	float Traits[EvoMaxTraits] = {};
+
+	FORCEINLINE float GetTrait(int32 Index, float Missing = 0.f) const { return (Index >= 0 && Index < EvoMaxTraits) ? Traits[Index] : Missing; }
+
 	float BodyMass = 1.f;
 	float MaxEnergy = 60.f;
 	float BaseBurn = 1.f;		// energy / s at rest

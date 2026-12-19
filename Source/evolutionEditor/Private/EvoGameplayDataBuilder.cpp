@@ -100,6 +100,10 @@ void FEvoContentBuilder::BuildGameplayData()
 		Legs.MutationChance = 0.01f;
 		Legs.EnergyCostPerLevel = 0.08f;
 		Genome->bModulesInitialized = true;
+
+		// Phenotype traits: one per built-in formula, each reading its gene (designers combine genes and modules here).
+		Genome->BuildDefaultTraits();
+		Genome->bTraitsInitialized = true;
 		SaveAsset(Genome);
 	}
 

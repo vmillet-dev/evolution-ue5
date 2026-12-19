@@ -36,7 +36,7 @@ struct FEvoCreature
 	uint8 Archetype = 0;
 	EEvoDiet Diet = EEvoDiet::Herbivore;
 	FEvoGenome Genome;
-	FEvoCreatureStats Stats;
+	FEvoPhenotype Phenotype;
 
 	int32 Cell = INDEX_NONE;
 	int32 TargetCell = INDEX_NONE;
@@ -52,13 +52,81 @@ struct FEvoCreature
 	/** Predators: time until the next hunting attempt / end of the meal. */
 	float HuntTimer = 0.f;
 	float FeedTimer = 0.f;
-	/** Individual random lifespan multiplier (applied to Stats.Lifespan). */
+	/** Individual random lifespan multiplier (applied to Phenotype.Lifespan). */
 	float LifespanScale = 1.f;
 
 	EEvoCreatureState State = EEvoCreatureState::Idle;
 	bool bAlive = true;
 	/** Death cause index (EEvoDeathCause, then environment causes: see EvoDeath). */
 	uint8 DeathCause = 0;
+};
+
+/**
+ * Performance (vision 2.4): how a phenotype fares in one cell, broken down by environment factor. This is
+ * exactly what metabolism, health and movement decisions use, so it can also explain selection.
+ */
+struct FEvoPerformance
+{
+	/** How much the creature dislikes the cell (movement decisions). */
+	float Avoidance = 0.f;
+	/** Extra energy burnt per second because of the environment. */
+	float EnvironmentBurn = 0.f;
+	/** Health lost per second. */
+	float Damage = 0.f;
+	/** Death cause of the most damaging factor (INDEX_NONE without damage). */
+	int32 WorstCause = INDEX_NONE;
+	/** Per environment factor (simulation config order): stress outside the comfort range, energy burn, damage. */
+	float FactorStress[EvoMaxFactors] = {};
+	float FactorBurn[EvoMaxFactors] = {};
+	float FactorDamage[EvoMaxFactors] = {};
+};
+
+/** Blueprint-facing performance of a creature in a cell, food included (inspector, maps, selection report). */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoHabitatPerformance
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Cell = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	EEvoBiome Biome = EEvoBiome::Ocean;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	bool bWalkable = false;
+
+	/** Energy gained per second while grazing there (plant eaters only: prey are not counted). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float FoodIntake = 0.f;
+
+	/** Energy burnt per second at rest there (basal burn plus environment). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float EnergyBurn = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float EnergyBalance = 0.f;
+
+	/** Health lost per second. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float HealthDamage = 0.f;
+
+	/** Walkable, harmless and (for plant eaters) feeding enough to gain energy. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	bool bViable = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 WorstCause = INDEX_NONE;
+
+	/** Per environment factor (simulation config order): stress in the factor's unit, energy burnt per second, health lost per second. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	TArray<float> FactorStress;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	TArray<float> FactorBurn;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	TArray<float> FactorDamage;
 };
 
 /** Emitted when a creature dies, so the renderer can play a discreet fade. */
@@ -109,6 +177,10 @@ struct EVOLUTION_API FEvoCreatureView
 	/** Root species of its lineage (see FEvoSpecies::LineageId). */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 LineageId = INDEX_NONE;
+
+	/** Phenotype traits (genome config order). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	TArray<float> Traits;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	EEvoDiet Diet = EEvoDiet::Herbivore;
@@ -351,6 +423,10 @@ struct EVOLUTION_API FEvoSpecies
 	/** Mean level of each module (config order). */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	TArray<float> ModuleMean;
+
+	/** Mean phenotype traits of the living individuals (genome config order; recomputed, not saved). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Evolution")
+	TArray<float> TraitMean;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float MeanHue = 0.f;

@@ -169,6 +169,16 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
 	FText GetDeathCauseName(int32 CauseIndex) const;
 
+	/** Performance of a creature's phenotype in any cell (food, energy balance, damage, stress per factor). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
+	FEvoHabitatPerformance EvaluateCreaturePerformance(int32 CreatureId, int32 Cell) const;
+
+	/** Same for any phenotype of an archetype (species average, ancestor forms...). */
+	FEvoHabitatPerformance EvaluatePerformance(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 Cell) const;
+
+	/** Phenotype a genome produces for an archetype. */
+	FEvoPhenotype ComputePhenotype(const FEvoGenome& Genome, int32 ArchetypeIndex) const;
+
 	/** Nearest creature to a cell within MaxRings (INDEX_NONE if none). */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
 	int32 FindCreatureNearCell(int32 Cell, int32 MaxRings = 1) const;
@@ -351,10 +361,9 @@ private:
 	void KillCreature(FEvoCreature& Creature, int32 Cause);
 	void KillCreature(FEvoCreature& Creature, EEvoDeathCause Cause) { KillCreature(Creature, EvoDeath::Fixed(Cause)); }
 	void RemoveDeadCreatures();
-	FEvoCreatureStats ComputeStats(const FEvoGenome& Genome, int32 ArchetypeIndex) const;
 	const FEvoCreatureTuning& GetTuning(int32 ArchetypeIndex) const;
-	/** Environmental cost of a cell for a creature: avoidance score, energy burn, health damage and worst cause. */
-	void EvaluateEnvironment(const FEvoCreature& Creature, int32 Cell, float& OutAvoidance, float& OutBurn, float& OutDamage, int32& OutCause) const;
+	/** Performance of a phenotype in a cell against the environment factors (what metabolism and decisions use). */
+	void EvaluateEnvironment(const FEvoPhenotype& Phenotype, int32 Cell, FEvoPerformance& Out) const;
 	bool IsWalkable(int32 Cell) const;
 	int32 FindSpawnCell(bool bPreferCoast);
 
