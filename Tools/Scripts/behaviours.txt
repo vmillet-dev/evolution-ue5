@@ -1,0 +1,75 @@
+# Observable behaviours (phase 5B).
+# 1) Reference seed 64352 replayed as in the 30-minute bench (predators at minute 5) up to minute 14: the camera
+#    follows a hunter, a climber, a sick animal, a seed carrier, an animal in the night (perception ring), then shows
+#    the last migration. Each view runs at x10 for a moment so behaviours happen.
+# 2) Reference seed 8919 at minute 30 (swimmers and diggers of the coast): water, seabed and burrows.
+# evo.Visuals counts behaviour particles and migration markers; evo.CellInfo logs the hover text of a cell.
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\behaviours.txt
+wait 3
+evo.NewGame 64352
+evo.BenchRun 14 5
+evo.Gallery close
+evo.Stats
+evo.ViewHerd 0.07 hunter
+evo.Speed 10
+wait 3
+evo.Speed 1
+wait 1
+evo.Visuals
+evo.CellInfo
+evo.Shot behave_hunter
+wait 1
+evo.ViewHerd 0.07 layer Canopy
+evo.Speed 10
+wait 2
+evo.Speed 1
+wait 1
+evo.Shot behave_canopy
+wait 1
+evo.ViewHerd 0.06 sick
+wait 2
+evo.Shot behave_sick
+wait 1
+evo.ViewHerd 0.06 carrier
+wait 2
+evo.Shot behave_seeds
+wait 1
+evo.ViewHerd 0.12 night
+wait 2
+evo.Visuals
+evo.Shot behave_night
+wait 1
+evo.ViewHerd 1.2 route
+wait 3
+evo.Visuals
+evo.Shot behave_route
+wait 1
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Stats
+evo.ViewHerd 0.06 layer Water
+evo.Speed 10
+wait 2
+evo.Speed 1
+wait 1
+evo.Visuals
+evo.Shot behave_swim
+wait 1
+evo.ViewHerd 0.06 layer Seabed
+wait 2
+evo.Shot behave_dive
+wait 1
+evo.ViewHerd 0.06 layer Burrow
+evo.Speed 10
+wait 2
+evo.Speed 1
+wait 1
+evo.Shot behave_dig
+wait 1
+evo.ViewHerd 0.08 layer Air
+wait 2
+evo.Shot behave_fly
+wait 1
+evo.CellInfo
+evo.Quit

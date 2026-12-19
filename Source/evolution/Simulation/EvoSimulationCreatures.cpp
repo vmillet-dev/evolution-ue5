@@ -326,6 +326,10 @@ int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Ge
 		S.MaxGeneration = FMath::Max(S.MaxGeneration, Generation);
 		S.bExtinct = false;
 	}
+	if (ParentId != INDEX_NONE)
+	{
+		RecordAction(C, EEvoCreatureAction::Birth, ParentId);
+	}
 	return Creatures.Num() - 1;
 }
 
@@ -454,6 +458,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		C.ReproCooldown -= Dt;
 		C.HuntTimer -= Dt;
 		C.FeedTimer -= Dt;
+		C.MealFood = -1;
 
 		// Habitat lost to a power, depleted cover, or an offspring lacking the parental adaptation.
 		if (!CanOccupy(C, C.Cell, C.Layer) && C.State != EEvoCreatureState::Gliding)
@@ -620,6 +625,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 					Tally.CompetitionEnergy += (Eaten - EvenShare) * FoodValue;
 				}
 				C.State = EEvoCreatureState::Eating;
+				C.MealFood = static_cast<int8>(Food);
 			}
 
 			// Hunting: a meal keeps the hunter busy for a while.
@@ -628,6 +634,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				if (C.FeedTimer > 0.f)
 				{
 					C.State = EEvoCreatureState::Eating;
+					C.MealFood = -2;
 				}
 				else if (C.HuntTimer <= 0.f && C.Energy < C.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype->HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f)))
 				{
@@ -772,6 +779,9 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 	const FEvoCreature* Guard = Companion(Prey);
 	if (Helper) { ++Species[Hunter.SpeciesId].Ecology.PackHunts; Helper->HuntTimer = Hunter.HuntTimer; }
 	if (Guard) { ++Species[Prey.SpeciesId].Ecology.Watches; }
+	RecordAction(Hunter, EEvoCreatureAction::Hunt, Prey.Id);
+	if (Helper) { RecordAction(*Helper, EEvoCreatureAction::PackHunt, Prey.Id); }
+	if (Guard) { RecordAction(*Guard, EEvoCreatureAction::Watch, Hunter.Id); }
 	auto Sight = [this](const FEvoCreature& Animal)
 	{
 		return Animal.Phenotype.Perception * (IsNight(Animal.Cell) && !HasAbility(Animal, EEvoAdaptation::NightVision) ? 0.55f : 1.f);
@@ -825,6 +835,9 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		Hunter.TargetCell = INDEX_NONE;
 		// Horns hurt: well-defended prey wound their hunter.
 		Hunter.Health -= 0.3f * Prey.Phenotype.Defense * Rng.FRand();
+		RecordAction(Prey, EEvoCreatureAction::Capture, Hunter.Id);
+		if (Helper && Shared > 0.f) { RecordAction(*Helper, EEvoCreatureAction::Share, Prey.Id); }
+		if (Prey.Phenotype.Defense >= 0.2f) { RecordAction(Prey, EEvoCreatureAction::Defend, Hunter.Id); }
 		if (bPounce && CanOccupy(Hunter, Prey.Cell, Hunter.Layer) && CreatureCount.IsValidIndex(Prey.Cell))
 		{
 			// The hunter lands where the prey stood (in the same layer).
@@ -847,6 +860,7 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		Hunter.Energy -= Hunter.Phenotype.MoveBurn * 0.5f;
 		if (HunterTally) { HunterTally->MoveBurn += Hunter.Phenotype.MoveBurn * 0.5f; }
 		if (PreyTally) { ++PreyTally->Escapes; }
+		RecordAction(Prey, Prey.Phenotype.Defense >= 0.2f ? EEvoCreatureAction::Defend : EEvoCreatureAction::Flee, Hunter.Id);
 		Flee(Prey, Hunter.Cell);
 	}
 }

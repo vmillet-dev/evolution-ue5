@@ -571,11 +571,11 @@ Objectif : expérimenter à l'échelle de la planète.
 
 ### 5B — Comportements observables
 
-- [ ] Montrer la capture, la bouchée et la diminution du stock. Distinguer nage, plongée, fouille,
+- [x] Montrer la capture, la bouchée et la diminution du stock. Distinguer nage, plongée, fouille,
   escalade, planage et vol actif par les gestes, sillages, bulles, mottes et traces de passage.
-- [ ] Rendre visibles naissances, chasse collective, partage, sentinelles, fuite, défense, maladie,
+- [x] Rendre visibles naissances, chasse collective, partage, sentinelles, fuite, défense, maladie,
   migrations et dispersion des graines. Dégager la vue au suivi et montrer la portée de perception la nuit.
-- [ ] Afficher le régime réellement observé, la capacité de chasse et la part d'énergie des fruits.
+- [x] Afficher le régime réellement observé, la capacité de chasse et la part d'énergie des fruits.
   Au survol, préciser le stock, la couche et les obstacles à l'accès. Distinguer herbe et végétation.
 
 ### 5C — Cohérence évolutive et équilibre
@@ -642,6 +642,34 @@ populations restent une seule espèce. Il peut reconnaître une ressource abonda
   Particules : au plus 1 900 dessinées sur 3 600 instances réservées.
 - Limites : les objets restent petits vus de haut (lisibles sous 0,15 rayon) ; les cendres fertiles
   ne se voient qu'à la repousse ; la date du semis n'est pas sauvegardée (pas de pousses au chargement).
+- Retour du propriétaire : les insectes ambrés et lumineux passaient pour des « points jaunes ». Ils sont
+  désormais de petits points sombres qui bourdonnent vite (5B).
+
+#### 5B — Comportements observables (fait, 19/12/2026)
+
+- La simulation note ce que font les animaux, sans rien changer à l'état ni au tirage aléatoire :
+  naissance, attaque, chasse en groupe, prise, partage, surveillance, fuite, défense, fièvre, graines
+  déposées (`FEvoActionRecord`, consommés par le rendu comme les morts) et l'aliment mangé à chaque pas
+  (`FEvoCreature::MealFood`). Rien n'est sauvegardé ; le bilan garde en plus les tentatives et prises
+  de chasse, les attaques subies et les fuites.
+- Effets de comportement en données (`DA_Visuals_*` > *Behaviours*, 18 signaux) : traces de pas au sol,
+  sillage en surface, bulles sur les fonds, mottes au sous-sol, écorce à l'escalade, battements d'ailes,
+  bouchées de la couleur de l'aliment (`DisplayColor` de chaque ressource, rouge sombre pour les
+  proies), éclat de naissance, poussière d'attaque et de prise, marques au-dessus des chasseurs en
+  groupe, miettes du partage, couronne jaune des sentinelles (qui gardent la tête levée), poussière de
+  fuite, étincelles de défense, fièvre, parasites, graines portées. Seuls les animaux proches de la
+  caméra (3 500 unités) émettent, dans un budget fixe par effet. Les nageurs flottent à la surface.
+- Suivi : les arbres et buissons entre la caméra et l'animal suivi ne sont pas dessinés ; la nuit, un
+  anneau montre sa portée de perception (une couronne de cases de moins sans vision nocturne, comme dans
+  la simulation). Migrations : la dernière de chaque espèce est tracée pendant 150 s le long du chemin
+  réellement suivi, avec une pulsation du départ vers l'arrivée.
+- Inspecteur : ligne « Chasse » (prises sur tentatives, taille relative des proies) ou, pour une proie,
+  attaques subies et fuites ; « Fruits x % de l'énergie » remplace « dépendance aux arbres ». Survol :
+  herbe et arbres séparés, puis chaque aliment de la case avec son stock (restant / potentiel pour un
+  aliment produit), sa couche et l'obstacle d'accès (« requiert : Nage », « requiert : escalade »,
+  « petits corps seulement », « absent ici »).
+- Limites : les effets restent schématiques (points) ; une prise n'a pas d'animation de bond dédiée ;
+  l'anneau de perception est plat sur une planète courbe.
 
 ## Phase 6 — Chronique vivante
 
@@ -791,3 +819,15 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     visible à 0,60 ;
   - `bench_reference.txt` identique à la référence finale de la phase 4 sur les trois bancs (rejeu
     10/10) : la simulation et les données régénérées n'ont pas changé.
+- 19/12/2026 — Phase 5B, comportements observables : actions des animaux enregistrées pour le rendu,
+  18 effets de comportement par apparence, nage en surface, tête levée des sentinelles, vue dégagée au
+  suivi, anneau de perception la nuit, tracé des migrations, chasse et fruits dans l'inspecteur, aliments
+  par couche et accès au survol, `evo.BenchRun`, `evo.CellInfo`, `evo.ViewHerd ... layer <couche> |
+  hunter | sick | carrier | night`, insectes plus discrets, traductions. Vérifié :
+  - compilation UE 5.9, données régénérées, français compilé (402 entrées, aucune manquante) ;
+  - `behaviours.txt` : graine 64352 rejouée comme au banc jusqu'à 14 min (chasseur suivi, « Chasse :
+    4 prises sur 9 tentatives (44 %) »), graine 8919 à 30 min (nageurs, fonds, sous-sol, air ; sillage
+    et anneau de perception de nuit) ; jusqu'à 495 particules de comportement et 42 repères de migration ;
+  - `evo.CellInfo` : par exemple « Tubercules 19/20 (Sous-sol, requiert : Creusement) » ;
+  - `bench_reference.txt` identique à la référence (rejeu 10/10) ; `TestSaves.ps1` : témoins v2 à v9
+    chargés, même empreinte `62aa87ab` pour les deux dispositions du génome.

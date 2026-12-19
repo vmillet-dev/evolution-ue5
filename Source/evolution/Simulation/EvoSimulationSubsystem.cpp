@@ -737,6 +737,27 @@ void UEvoSimulationSubsystem::ConsumeDeathRecords(TArray<FEvoDeathRecord>& OutRe
 	PendingDeaths.Reset();
 }
 
+void UEvoSimulationSubsystem::ConsumeActionRecords(TArray<FEvoActionRecord>& OutRecords)
+{
+	OutRecords = MoveTemp(PendingActions);
+	PendingActions.Reset();
+}
+
+void UEvoSimulationSubsystem::RecordAction(const FEvoCreature& C, EEvoCreatureAction Action, int32 OtherId)
+{
+	// Pure observation: copies a few fields, never touches the model or the random stream.
+	FEvoActionRecord& Record = PendingActions.AddDefaulted_GetRef();
+	Record.CreatureId = C.Id;
+	Record.OtherId = OtherId;
+	Record.Cell = C.Cell;
+	Record.Layer = C.Layer;
+	Record.Action = Action;
+	if (PendingActions.Num() > 2048)
+	{
+		PendingActions.RemoveAt(0, PendingActions.Num() - 1024);
+	}
+}
+
 // ------------------------------------------------------------------------------------------------
 // Commands
 

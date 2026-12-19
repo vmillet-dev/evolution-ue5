@@ -241,6 +241,12 @@ void FEvoContentBuilder::BuildMeshes()
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_Ring"), Mesh);
 	}
 	{
+		// Thin ring (perception range of the followed creature at night).
+		FEvoMeshData Mesh;
+		Mesh.AddRing(97.f, 100.f, 96, 0.f, White);
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_ThinRing"), Mesh);
+	}
+	{
 		FEvoMeshData Mesh;
 		Mesh.AddIcosphere(FVector3f::ZeroVector, FVector3f(50.f), 1, White, 0.28f, 8);
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_Meteor"), Mesh);

@@ -64,6 +64,39 @@ struct FEvoEcologyRecord
 	UPROPERTY() TArray<FEvoRoute> Routes;
 };
 
+/** Something an animal just did, shown once by the renderer. Observation only: never read by the simulation, not saved. */
+enum class EEvoCreatureAction : uint8
+{
+	Birth,
+	/** Attacked a prey (alone or leading a pack). */
+	Hunt,
+	/** Joined the hunt of a companion. */
+	PackHunt,
+	/** Caught its prey. */
+	Capture,
+	/** Received a share of the pack's prey. */
+	Share,
+	/** Watched over its group during an attack. */
+	Watch,
+	/** Escaped an attack. */
+	Flee,
+	/** Hurt or resisted its hunter (horns, shell). */
+	Defend,
+	/** Caught the fever. */
+	Sick,
+	/** Dropped the seeds it carried (a tree may grow there). */
+	Seeds
+};
+
+struct FEvoActionRecord
+{
+	int32 CreatureId = INDEX_NONE;
+	int32 OtherId = INDEX_NONE;
+	int32 Cell = INDEX_NONE;
+	uint8 Layer = 0;
+	EEvoCreatureAction Action = EEvoCreatureAction::Birth;
+};
+
 /**
  * One individual. Plain data stored in a contiguous array (no actor per creature).
  * Position is a cell (plus a move towards a neighbour): the simulation never sees 3D coordinates.
@@ -112,6 +145,8 @@ struct FEvoCreature
 
 	EEvoCreatureState State = EEvoCreatureState::Idle;
 	bool bAlive = true;
+	/** Observation for the renderer (never read by the simulation, not saved): food index eaten this step, -2 meat, -1 nothing. */
+	int8 MealFood = -1;
 	/** A jump or pounce can reach this layer only while the animal has a foothold. */
 	bool IsInHuntingReach(uint8 HunterLayer) const
 	{
@@ -515,6 +550,19 @@ struct EVOLUTION_API FEvoSelectionReport
 	/** Part of FoodEnergy drawn from each food resource (simulation config order): the diet the species actually has. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	TArray<float> FoodSources;
+
+	/** Hunting attempts and catches of the window (hunters), attacks suffered and escapes (prey). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Hunts = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Kills = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 AttacksSuffered = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Escapes = 0;
 
 	/** Per-biome energy observed during this window, for the coexistence bench (last slot = hunting). */
 	float LocalDiet[EvoBiomeCount][EvoMaxFoods + 1] = {};

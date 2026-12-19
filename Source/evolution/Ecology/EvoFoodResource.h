@@ -106,6 +106,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Food", meta = (MultiLine = true))
 	FText Description;
 
+	/** Colour of the bites drawn when an animal eats it (rendering only). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Food")
+	FLinearColor DisplayColor = FLinearColor(0.35f, 0.55f, 0.18f);
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Food")
 	EEvoFoodSource Source = EEvoFoodSource::Grass;
 

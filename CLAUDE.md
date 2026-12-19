@@ -119,6 +119,11 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   the camera touring the planet must end with the checksum of a headless replay: PASSED / FAILED).
   `evo.Visuals` logs flora instances per type, particles per effect, decorative animal visibility and costs
   (`visuals_cost.txt`). Script screenshots: put `wait 1` after `evo.Shot`, or the next command's view is captured.
+  `evo.BenchRun <minutes> [predatorMinute]` simulates to that minute with the bench's predator rule (watch a bench game
+  at any moment); `evo.CellInfo [cell]` logs the hover text of a cell; `evo.ViewHerd <alt> layer <EEvoHabitatLayer> |
+  hunter | sick | carrier | night` follows such an animal. `behaviours.txt` tours the behaviour effects (seed 64352 at
+  minute 14, seed 8919 at minute 30 for swimmers and diggers). Close the species tree after a run that may speciate
+  (`evo.Gallery close`), or it covers the screenshots.
 - Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
   (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
   snapshot version is bumped, add a fixture of the previous version first (`save_fixture.txt`, then copy
@@ -240,7 +245,11 @@ Consequences:
   genes, visuals) listed in `UEvoSimulationConfig::Archetypes`; species store the archetype index and Id
   (saves resolve by Id). `UEvoCreatureRendererComponent` turns `UEvoCreatureVisualSet` parts (hierarchy,
   gene scale drivers, visibility genes, procedural animations) into instanced meshes, and can swap
-  creatures near the camera for pooled `AEvoCreatureActor` Blueprints.
+  creatures near the camera for pooled `AEvoCreatureActor` Blueprints. Behaviours: the simulation records `FEvoActionRecord`s (birth, hunt,
+  capture, share, watch, flee, defend, sick, seeds; `ConsumeActionRecords`, like death records) and `FEvoCreature::MealFood`,
+  observation only, never saved; the visual set's `BehaviourEffects` (cue, mesh, motion, amount...) turn them and the
+  creature state (layer, moving, eating, fever, seeds) into capped particles near the camera, plus the perception ring
+  of the followed creature at night and markers along recent migrations.
 - **Planet / display** (`Planet/`): `FEvoHexGrid` (geodesic hex grid, n=16 → 2562 cells, CSR neighbours,
   analytic picking), `EvoPlanetGenerator` (relief noise), `AEvoPlanet` (BP_Planet) converts sim state into
   visuals: subdivided flat-shaded terrain with blended vertex colours (linear) and heatmaps, water and

@@ -109,6 +109,8 @@ void UEvoSimulationSubsystem::TrackMove(FEvoCreature& C, int32 Destination)
 			++Species[C.SpeciesId].Ecology.Dispersals;
 			SeedingTime[Destination] = GetSimTime();
 			E.SeedLife = 0.f;
+			RecordAction(C, EEvoCreatureAction::Seeds);
+			PendingActions.Last().Cell = Destination;
 		}
 	}
 }
@@ -181,6 +183,7 @@ void UEvoSimulationSubsystem::Infect(FEvoCreature& C, bool bContact)
 	FEvoEcologyRecord& Record = Species[C.SpeciesId].Ecology;
 	++Record.Cases;
 	Record.Transmissions += bContact;
+	RecordAction(C, EEvoCreatureAction::Sick);
 }
 
 void UEvoSimulationSubsystem::UpdateEcology(float Dt)

@@ -230,6 +230,9 @@ public:
 	/** Hands the renderer the deaths since the last call. */
 	void ConsumeDeathRecords(TArray<FEvoDeathRecord>& OutRecords);
 
+	/** Hands the renderer what animals did since the last call (births, hunts, shares, watches, escapes...). */
+	void ConsumeActionRecords(TArray<FEvoActionRecord>& OutRecords);
+
 	// Raw layers for rendering (indexed by cell).
 	const TArray<float>& GetAltitudes() const { return Altitude; }
 	const TArray<float>& GetTemperatures() const { return Temperature; }
@@ -250,6 +253,10 @@ public:
 	const TArray<float>& GetFruit() const { return Fruit; }
 	const TArray<uint16>& GetCanopyCounts() const { return LayerCount[1]; }
 	float GetSunAngle() const;
+	/** True where the sun is below the horizon (local night of the cell). */
+	bool IsCellNight(int32 Cell) const { return IsNight(Cell); }
+	/** True if the habitat layer exists in the cell (trees for the canopy, water for swimmers, fertile soil for burrows...). */
+	bool IsCellLayerOpen(int32 Cell, uint8 Layer) const { return IsLayerOpen(Cell, Layer); }
 	TArray<float> GetEcologyMap(EEvoHeatmapSource Source) const;
 	const struct FEvoHabitat* Habitat(uint8 Layer) const;
 	bool CanOccupy(const FEvoCreature& C, int32 Cell, uint8 Layer) const;
@@ -697,6 +704,9 @@ private:
 	TArray<FEvoCreature> Creatures;
 	int32 NextCreatureId = 1;
 	TArray<FEvoDeathRecord> PendingDeaths;
+	/** Observation for the renderer, bounded (the oldest are dropped when nobody consumes them). */
+	TArray<FEvoActionRecord> PendingActions;
+	void RecordAction(const FEvoCreature& C, EEvoCreatureAction Action, int32 OtherId = INDEX_NONE);
 	TArray<FEvoSpecies> Species;
 
 	TArray<FEvoEvent> Events;

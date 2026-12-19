@@ -596,6 +596,10 @@ FEvoSelectionReport UEvoSimulationSubsystem::BuildSelectionReport(const FEvoSpec
 	FMemory::Memcpy(R.LocalDiet, T.LocalDiet, sizeof(R.LocalDiet));
 	R.FruitEnergy = static_cast<float>(T.FruitEnergy / Lived);
 	R.MeatEnergy = static_cast<float>(T.MeatEnergy / Lived);
+	R.Hunts = T.Hunts;
+	R.Kills = T.Kills;
+	R.AttacksSuffered = T.AttacksSuffered;
+	R.Escapes = T.Escapes;
 	for (int32 F = 0; F < Foods.Num(); ++F)
 	{
 		R.FoodSources.Add(static_cast<float>(T.FoodSources[F] / Lived));

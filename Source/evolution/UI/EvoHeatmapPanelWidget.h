@@ -20,6 +20,10 @@ class EVOLUTION_API UEvoHeatmapPanelWidget : public UEvoUserWidget
 {
 	GENERATED_BODY()
 
+public:
+	/** What the hover panel says about a cell: climate, grass and trees, creatures, and every food with its layer and access. */
+	static FText DescribeCell(const class UEvoSimulationSubsystem& Simulation, int32 Cell);
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;

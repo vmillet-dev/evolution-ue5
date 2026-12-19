@@ -300,10 +300,57 @@ void FEvoContentBuilder::BuildGameplayData()
 		Organ(TEXT("Horns"), TEXT("Head"), FVector(0.67,0.42,0.42), FVector(0.95,0.35,0.65), FVector(0.15,0.15,0.62), false, true, 1.8f);
 	};
 
+	// Behaviours made visible: gestures of each habitat, bites, births, hunts, watches, sickness, seeds carried.
+	auto AddBehaviours = [&](UEvoCreatureVisualSet* S)
+	{
+		UStaticMesh* Speck = Mesh(TEXT("SM_Speck"));
+		UMaterialInterface* SpeckMaterial = Material(TEXT("M_Speck"));
+		auto Cue = [&](EEvoBehaviourCue Kind, EEvoCueMotion Motion, float Amount, float Life, float Size, float Speed, FVector Offset, float Spread, FLinearColor Color)
+		{
+			FEvoBehaviourEffect& E = S->BehaviourEffects.AddDefaulted_GetRef();
+			E.Cue = Kind;
+			E.Mesh = Speck;
+			E.Material = SpeckMaterial;
+			E.Motion = Motion;
+			E.Amount = Amount;
+			E.Lifetime = Life;
+			E.Size = Size;
+			E.Speed = Speed;
+			E.Offset = Offset;
+			E.Spread = Spread;
+			E.Color = Color;
+		};
+		using B = EEvoBehaviourCue;
+		using M = EEvoCueMotion;
+		Cue(B::Footsteps, M::Stay, 3.f, 2.5f, 0.22f, 0.f, FVector(-0.3, 0, 0.02), 0.4f, FLinearColor(0.12f, 0.10f, 0.08f));
+		Cue(B::Wake, M::Stay, 8.f, 1.4f, 0.35f, 0.f, FVector(-0.9, 0, 0.05), 0.5f, FLinearColor(0.75f, 0.85f, 0.90f));
+		Cue(B::Bubbles, M::Rise, 4.f, 1.6f, 0.14f, 2.5f, FVector(0.5, 0, 1.2), 0.4f, FLinearColor(0.70f, 0.90f, 1.f));
+		Cue(B::Clods, M::Fall, 6.f, 0.7f, 0.2f, 2.f, FVector(0.6, 0, 0.2), 0.4f, FLinearColor(0.30f, 0.20f, 0.12f));
+		Cue(B::Bark, M::Fall, 5.f, 0.8f, 0.14f, 0.8f, FVector(0, 0, 0.5), 0.5f, FLinearColor(0.32f, 0.22f, 0.14f));
+		Cue(B::Wingbeat, M::Burst, 4.f, 0.5f, 0.16f, 1.5f, FVector(0, 0, 0.6), 0.9f, FLinearColor(0.85f, 0.88f, 0.95f));
+		Cue(B::Bite, M::Fall, 5.f, 0.6f, 0.13f, 1.2f, FVector(1.4, 0, 0.4), 0.25f, FLinearColor(0.35f, 0.55f, 0.18f));
+		Cue(B::Birth, M::Burst, 12.f, 1.2f, 0.18f, 2.f, FVector(0, 0, 0.8), 0.3f, FLinearColor(1.f, 0.85f, 0.55f));
+		Cue(B::Hunt, M::Burst, 10.f, 0.6f, 0.22f, 2.5f, FVector(0.3, 0, 0.3), 0.5f, FLinearColor(0.55f, 0.42f, 0.30f));
+		Cue(B::PackHunt, M::Orbit, 6.f, 1.5f, 0.16f, 0.8f, FVector(0, 0, 2.2), 0.5f, FLinearColor(0.95f, 0.45f, 0.15f));
+		Cue(B::Capture, M::Burst, 16.f, 0.9f, 0.25f, 2.5f, FVector(0, 0, 0.4), 0.5f, FLinearColor(0.50f, 0.40f, 0.30f));
+		Cue(B::Share, M::Fall, 8.f, 0.8f, 0.15f, 1.2f, FVector(1.2, 0, 0.4), 0.3f, FLinearColor(0.55f, 0.16f, 0.12f));
+		Cue(B::Watch, M::Orbit, 8.f, 2.2f, 0.16f, 0.6f, FVector(0, 0, 2.6), 0.6f, FLinearColor(1.f, 0.92f, 0.30f));
+		Cue(B::Flee, M::Burst, 10.f, 0.6f, 0.2f, 1.8f, FVector(-0.8, 0, 0.1), 0.5f, FLinearColor(0.60f, 0.50f, 0.35f));
+		Cue(B::Defend, M::Burst, 12.f, 0.5f, 0.14f, 3.f, FVector(1.0, 0, 1.0), 0.3f, FLinearColor(1.f, 1.f, 0.85f));
+		Cue(B::Fever, M::Rise, 2.f, 1.5f, 0.15f, 0.9f, FVector(0, 0, 2.0), 0.4f, FLinearColor(0.55f, 0.85f, 0.20f));
+		Cue(B::Parasites, M::Orbit, 2.f, 2.f, 0.09f, 1.5f, FVector(0, 0, 1.2), 1.f, FLinearColor(0.10f, 0.08f, 0.06f));
+		Cue(B::Seeds, M::Orbit, 1.f, 2.f, 0.13f, 0.15f, FVector(-0.2, 0, 1.9), 0.15f, FLinearColor(0.62f, 0.22f, 0.12f));
+		S->PerceptionRingMesh = Mesh(TEXT("SM_ThinRing"));
+		S->PerceptionRingMaterial = Material(TEXT("M_FX"));
+		S->RouteMarkerMesh = Speck;
+		S->RouteMarkerMaterial = SpeckMaterial;
+	};
+
 	UEvoCreatureVisualSet* HerbivoreLook = NewAsset<UEvoCreatureVisualSet>(TEXT("/Game/Data/Creatures/DA_Visuals_Herbivore"), bCreated);
 	if (bCreated)
 	{
 		UEvoCreatureVisualSet* S = HerbivoreLook;
+		AddBehaviours(S);
 		FEvoCreaturePart& Body = AddPart(S, TEXT("Body"), nullptr, TEXT("SM_CreatureBody"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.f, 0.f, 0.425f), FVector::UpVector, FVector(1.25f, 0.92f, 0.85f), Sphere);
 		Body.GeneScale = { Driver(TEXT("ColdTolerance"), FVector(1.f), FVector(1.14f)), Driver(TEXT("LungCapacity"), FVector(1.f), FVector(1.f, 1.14f, 1.06f)) };
 		Body.Animation = EEvoPartAnimation::Breathe;
@@ -375,6 +422,7 @@ void FEvoContentBuilder::BuildGameplayData()
 	if (bCreated)
 	{
 		UEvoCreatureVisualSet* S = CarnivoreLook;
+		AddBehaviours(S);
 		S->BodyRadius = 0.07f;
 		S->SizeScaleRange = FVector2D(0.8f, 1.5f);
 		S->LegLengthRange = FVector2D(0.7f, 1.45f);
@@ -658,6 +706,17 @@ void FEvoContentBuilder::BuildGameplayData()
 		Swarm->GrowthRate = 0.015f;
 		Swarm->Drivers = {Warm, CellDriver(EEvoCellQuantity::Humidity, 0.35f, 0.75f)};
 
+		// Colour of the bites drawn when an animal eats each food.
+		const TMap<FName, FLinearColor> BiteColors = {
+			{ TEXT("Grass"), FLinearColor(0.35f, 0.60f, 0.18f) }, { TEXT("Fruit"), FLinearColor(0.88f, 0.25f, 0.10f) },
+			{ TEXT("Carcass"), FLinearColor(0.55f, 0.16f, 0.12f) }, { TEXT("Leaves"), FLinearColor(0.25f, 0.50f, 0.15f) },
+			{ TEXT("Insects"), FLinearColor(0.25f, 0.20f, 0.10f) }, { TEXT("Seeds"), FLinearColor(0.90f, 0.70f, 0.25f) },
+			{ TEXT("Algae"), FLinearColor(0.15f, 0.55f, 0.35f) }, { TEXT("Kelp"), FLinearColor(0.12f, 0.35f, 0.15f) },
+			{ TEXT("Tubers"), FLinearColor(0.60f, 0.45f, 0.25f) }, { TEXT("Swarm"), FLinearColor(0.30f, 0.28f, 0.20f) } };
+		for (UEvoFoodResource* Resource : Config->FoodResources)
+		{
+			if (const FLinearColor* Color = Resource ? BiteColors.Find(Resource->Id) : nullptr) { Resource->DisplayColor = *Color; }
+		}
 		Config->Archetypes = { Herbivore, Carnivore };
 		Config->Gliding = Glide;
 		SaveAsset(Config);
@@ -843,13 +902,13 @@ void FEvoContentBuilder::BuildGameplayData()
 			P.SecondColor = Second;
 			return P;
 		};
-		Particles(TEXT("UndergrowthInsects"), EEvoCellSignal::FoodStock, TEXT("Insects"), EEvoParticleStyle::Swarm, 0.3f, 0.02f, 0.035f, 0.26f, 1.4f, 10, 80, 0.012f,
-			FLinearColor(0.95f, 0.68f, 0.18f), FLinearColor(0.35f, 0.26f, 0.08f));
+		Particles(TEXT("UndergrowthInsects"), EEvoCellSignal::FoodStock, TEXT("Insects"), EEvoParticleStyle::Swarm, 0.3f, 0.02f, 0.035f, 0.26f, 2.4f, 10, 80, 0.009f,
+			FLinearColor(0.07f, 0.06f, 0.04f), FLinearColor(0.40f, 0.30f, 0.10f));
 		Particles(TEXT("FlyingSwarms"), EEvoCellSignal::FoodStock, TEXT("Swarm"), EEvoParticleStyle::Swarm, 0.35f, 0.16f, 0.09f, 0.3f, 0.9f, 16, 50, 0.012f,
 			FLinearColor(0.30f, 0.28f, 0.20f), FLinearColor(0.16f, 0.15f, 0.11f));
 		Particles(TEXT("CarrionFlies"), EEvoCellSignal::FoodStock, TEXT("Carcass"), EEvoParticleStyle::Swarm, 0.05f, 0.015f, 0.03f, 0.1f, 2.2f, 8, 40, 0.01f,
 			FLinearColor(0.05f, 0.06f, 0.07f), FLinearColor(0.18f, 0.30f, 0.16f));
-		FEvoCellParticles& Embers = Particles(TEXT("FireEmbers"), EEvoCellSignal::Fire, NAME_None, EEvoParticleStyle::Rise, 0.1f, 0.f, 0.45f, 0.35f, 0.5f, 16, 60, 0.04f,
+		FEvoCellParticles& Embers = Particles(TEXT("FireEmbers"), EEvoCellSignal::Fire, NAME_None, EEvoParticleStyle::Rise, 0.1f, 0.f, 0.45f, 0.35f, 0.5f, 16, 60, 0.035f,
 			FLinearColor(1.f, 0.36f, 0.04f), FLinearColor(0.16f, 0.15f, 0.14f));
 		Embers.FarSizeScale = 3.f;
 		Embers.FarParticleShare = 0.6f;

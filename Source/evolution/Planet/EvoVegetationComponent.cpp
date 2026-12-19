@@ -10,6 +10,9 @@
 #include "Ecology/EvoFoodResource.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Async/ParallelFor.h"
+#include "Core/EvoOrbitCameraPawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 
 namespace EvoVegetationPrivate
 {
@@ -344,6 +347,27 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 	}
 	const float WaterRadius = Planet->GetWaterRadius();
 
+	// Following a creature: what stands between the camera and the animal steps aside (rendering only).
+	bool bClearView = false;
+	FVector ClearFrom = FVector::ZeroVector, ClearTo = FVector::ZeroVector;
+	const APlayerController* Controller = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	const AEvoOrbitCameraPawn* Pawn = Controller ? Cast<AEvoOrbitCameraPawn>(Controller->GetPawn()) : nullptr;
+	FVector Followed;
+	if (Pawn && Pawn->IsFollowing() && Controller->PlayerCameraManager && Planet->GetCreatureLocation(Pawn->GetFollowedCreature(), Followed))
+	{
+		bClearView = ClearViewRadius > 0.f;
+		ClearFrom = Planet->GetActorTransform().InverseTransformPosition(Controller->PlayerCameraManager->GetCameraLocation());
+		ClearTo = Planet->GetActorTransform().InverseTransformPosition(Followed);
+	}
+	const float ClearRadius = ClearViewRadius * Spacing;
+	auto BlocksView = [&](const FVector& Point)
+	{
+		const FVector Segment = ClearTo - ClearFrom;
+		const float T = FMath::Clamp(((Point - ClearFrom) | Segment) / FMath::Max(Segment.SizeSquared(), 1.f), 0.f, 1.f);
+		return T < 0.98f && FVector::DistSquared(Point, ClearFrom + Segment * T) < FMath::Square(ClearRadius)
+			&& FVector::DistSquared(Point, ClearTo) > FMath::Square(0.22f * Spacing);
+	};
+
 	const float Step = GrowthSpeed * DeltaTime;
 	Crowns.SetNum(Grid.Num());
 	for (auto& CellCrowns : Crowns) { CellCrowns.Reset(); }
@@ -486,11 +510,16 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		const float Scale = Height / FMath::Max(Type.MeshHeight, 1.f);
 
 		const FVector Base = Position - Up * (Height * Sink + 1.f);
-		Out.Transforms[Slot.Type].Add(FTransform(Rotation, Base, FVector(Scale)));
 		if (Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) && Slot.Scale >= 0.75f)
 		{
 			Crowns[Cell].Add(Base + Rotation.GetUpVector() * (Height * 0.89f));
 		}
+		if (bClearView && (Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) || Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Understory) || Type.Anchor == EEvoFloraAnchor::TreeCrown)
+			&& BlocksView(Base + Up * (Height * 0.6f)))
+		{
+			continue;
+		}
+		Out.Transforms[Slot.Type].Add(FTransform(Rotation, Base, FVector(Scale)));
 
 		FLinearColor Color;
 		const float Variation = 0.9f + 0.2f * FMath::Frac(Slot.Yaw * 3.7f);

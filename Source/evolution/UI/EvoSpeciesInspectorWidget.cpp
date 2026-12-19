@@ -10,6 +10,7 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Ecology/EvoFoodResource.h"
+#include "Creatures/EvoSpeciesArchetype.h"
 #include "Core/EvoPlayerController.h"
 #include "Components/TextBlock.h"
 #include "Components/EditableTextBox.h"
@@ -218,10 +219,27 @@ void UEvoSpeciesInspectorWidget::Refresh()
 		}
 	}
 	const FText Dependency = Eaten > 0.f ? FText::AsPercent(FruitShare) : FText::FromString(TEXT("—"));
-	const FText Ecology = FText::Format(LOCTEXT("EcoSummary", "Tree dependence {0} · fever {1} · parasites {2}"),
+	const FText Ecology = FText::Format(LOCTEXT("EcoSummaryFruit", "Fruit {0} of the energy · fever {1} · parasites {2}"),
 		Dependency, FText::AsNumber(Sick), FText::AsNumber(Carriers));
+	// Hunting as observed during the last report (attempts and catches), or what the prey went through.
+	FText Hunting;
+	const UEvoSpeciesArchetype* Archetype = Simulation->GetArchetype(Species.Archetype);
+	if (Species.Diet != EEvoDiet::Herbivore)
+	{
+		Hunting = Report.Hunts > 0
+			? FText::Format(LOCTEXT("HuntLine", "Hunting: {0} catches out of {1} attempts ({2}) · prey up to {3}x its mass"), FText::AsNumber(Report.Kills), FText::AsNumber(Report.Hunts),
+				FText::AsPercent(static_cast<float>(Report.Kills) / Report.Hunts), FText::AsNumber(Archetype ? Archetype->MaxPreyMassRatio : 1.f))
+			: LOCTEXT("HuntNone", "Hunting: no attempt during the last minute");
+	}
+	else
+	{
+		Hunting = Report.AttacksSuffered > 0
+			? FText::Format(LOCTEXT("PreyLine", "Does not hunt · attacked {0} times, escaped {1} ({2})"), FText::AsNumber(Report.AttacksSuffered), FText::AsNumber(Report.Escapes),
+				FText::AsPercent(static_cast<float>(Report.Escapes) / Report.AttacksSuffered))
+			: LOCTEXT("PreyNone", "Does not hunt · no attack during the last minute");
+	}
 	const FText NewLine = FText::FromString(TEXT("\n"));
-	SetText(DetailsText, FText::Join(NewLine, TArray<FText>{Diet, FoodLine, Tolerance, Cause, Ecology}));
+	SetText(DetailsText, FText::Join(NewLine, TArray<FText>{Diet, FoodLine, Hunting, Tolerance, Cause, Ecology}));
 	TArray<FText> Notes;
 	Notes.Add(FText::Format(LOCTEXT("TreeLink", "Fruit share of energy last minute · {0} successful seed deposits since founding"), FText::AsNumber(E.Dispersals)));
 	Notes.Add(FText::Format(LOCTEXT("Links", "Energy from hunting scraps {0} · lost to rivals {1} · drained by parasites {2}"),

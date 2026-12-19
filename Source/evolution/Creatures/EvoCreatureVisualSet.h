@@ -151,6 +151,110 @@ struct EVOLUTION_API FEvoCreaturePart
 	bool bCastShadow = true;
 };
 
+/** What an animal is doing that a behaviour effect shows. */
+UENUM(BlueprintType)
+enum class EEvoBehaviourCue : uint8
+{
+	/** Walking on the ground: marks left behind (traces of passage). */
+	Footsteps,
+	/** Swimming at the surface while moving: wake. */
+	Wake,
+	/** On the seabed: rising bubbles. */
+	Bubbles,
+	/** In the burrows, moving or eating: clods of earth. */
+	Clods,
+	/** Climbing up or down a trunk: bits of bark. */
+	Bark,
+	/** Powered flight: puffs of the wing beats. */
+	Wingbeat,
+	/** Eating: crumbs in the colour of the food (FEvoFoodResource::DisplayColor, MeatColor for prey). */
+	Bite,
+	Birth,
+	Hunt,
+	PackHunt,
+	/** A prey caught (drawn where the prey stood). */
+	Capture,
+	Share,
+	/** A sentinel watching over its group during an attack. */
+	Watch,
+	Flee,
+	/** A prey hurting or resisting its hunter. */
+	Defend,
+	/** Fever (continuous while sick). */
+	Fever,
+	/** Parasites (continuous while infested). */
+	Parasites,
+	/** Seeds carried (continuous) and dropped. */
+	Seeds
+};
+
+/** How the particles of a behaviour effect move. */
+UENUM(BlueprintType)
+enum class EEvoCueMotion : uint8
+{
+	/** Rise and shrink (bubbles, fever). */
+	Rise,
+	/** Thrown up then falling back (clods, crumbs, bark). */
+	Fall,
+	/** Burst outwards (birth, capture, defence). */
+	Burst,
+	/** Stay where they were left and fade (footsteps, wake). */
+	Stay,
+	/** Circle the animal (parasites, sentinel alert, seeds carried). */
+	Orbit
+};
+
+/** A small particle effect tied to a behaviour of the animal. Rendering only. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoBehaviourEffect
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
+	EEvoBehaviourCue Cue = EEvoBehaviourCue::Footsteps;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
+	TObjectPtr<UStaticMesh> Mesh;
+
+	/** Must read per-instance custom data 0..2 for its colour (M_Speck does). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
+	TObjectPtr<UMaterialInterface> Material;
+
+	/** Size of the mesh in its own units. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
+	float MeshSize = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
+	EEvoCueMotion Motion = EEvoCueMotion::Rise;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
+	FLinearColor Color = FLinearColor::White;
+
+	/** Continuous cues: particles per second. Events (birth, hunt, capture...): particles at once. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect", meta = (ClampMin = "0"))
+	float Amount = 6.f;
+
+	/** Seconds a particle lives. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect", meta = (ClampMin = "0.05"))
+	float Lifetime = 0.8f;
+
+	/** Particle size relative to the body radius of the animal. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
+	float Size = 0.2f;
+
+	/** Speed in body radii per second. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
+	float Speed = 1.f;
+
+	/** Where particles start, in body radii (forward, side, up) from the body centre on the ground. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
+	FVector Offset = FVector::ZeroVector;
+
+	/** Random spread around the offset, in body radii. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
+	float Spread = 0.4f;
+};
+
 /**
  * Appearance of an archetype (herbivore, carnivore...). The placeholder look is built from
  * primitive meshes; replace meshes, materials and proportions here, or plug a Blueprint actor
@@ -232,6 +336,64 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Close-up", meta = (ClampMin = "0", ClampMax = "200"))
 	int32 MaxCloseUpActors = 24;
+
+	// --- Behaviours ---
+	/** Particles showing what the animals do: gestures of each habitat, bites, births, hunts, watches, sickness... */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours")
+	TArray<FEvoBehaviourEffect> BehaviourEffects;
+
+	/** Only animals closer to the camera than this (world units) emit behaviour particles. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours")
+	float BehaviourDistance = 3500.f;
+
+	/** Most behaviour particles alive at once for this look (per effect). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours", meta = (ClampMin = "0", ClampMax = "4000"))
+	int32 MaxBehaviourParticles = 400;
+
+	/** Crumbs of prey eaten by hunters. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours")
+	FLinearColor MeatColor = FLinearColor(0.55f, 0.16f, 0.12f);
+
+	/** Seconds a sentinel keeps its head up after watching over an attack. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours")
+	float AlertSeconds = 2.5f;
+
+	/** How far a swimmer sinks into the water (fraction of its leg length plus body radius). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours", meta = (ClampMin = "0", ClampMax = "1"))
+	float SwimSink = 0.55f;
+
+	/** Ring around the followed creature at night: how far it still perceives (thin ring mesh, material with Color and Opacity parameters). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours|Perception")
+	TObjectPtr<UStaticMesh> PerceptionRingMesh;
+
+	/** Radius of the ring mesh in its own units. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours|Perception")
+	float PerceptionRingMeshRadius = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours|Perception")
+	TObjectPtr<UMaterialInterface> PerceptionRingMaterial;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours|Perception")
+	FLinearColor PerceptionRingColor = FLinearColor(0.35f, 0.6f, 1.f);
+
+	/** Markers along the last migration of each species (the path a group really took). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours|Migrations")
+	TObjectPtr<UStaticMesh> RouteMarkerMesh;
+
+	/** Must read per-instance custom data 0..2 for its colour (M_Speck does). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours|Migrations")
+	TObjectPtr<UMaterialInterface> RouteMarkerMaterial;
+
+	/** Size of a marker relative to the cell spacing (mesh 100 units). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours|Migrations")
+	float RouteMarkerSize = 0.035f;
+
+	/** Simulated seconds a migration stays drawn. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours|Migrations")
+	float RouteSeconds = 150.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviours|Migrations")
+	FLinearColor RouteColor = FLinearColor(0.95f, 0.78f, 0.3f);
 
 	int32 FindPart(FName PartName) const;
 };

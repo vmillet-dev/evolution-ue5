@@ -10,6 +10,10 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Ecology/EvoFoodResource.h"
+#include "Core/EvoOrbitCameraPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
@@ -70,6 +74,8 @@ void UEvoCreatureRendererComponent::OnUnregister()
 	}
 	PartMeshes.Reset();
 	Visuals.Reset();
+	if (PerceptionRing) { PerceptionRing->DestroyComponent(); PerceptionRing = nullptr; }
+	if (RouteMeshes) { RouteMeshes->DestroyComponent(); RouteMeshes = nullptr; }
 	Super::OnUnregister();
 }
 
@@ -156,6 +162,40 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 			PartMeshes.Add(Ism);
 		}
 
+		// Behaviour effects: a fixed pool of instances per effect.
+		Visual.Effects.SetNum(Set->BehaviourEffects.Num());
+		for (auto& List : Visual.CueEffects)
+		{
+			List.Reset();
+		}
+		for (int32 EffectIndex = 0; EffectIndex < Set->BehaviourEffects.Num(); ++EffectIndex)
+		{
+			const FEvoBehaviourEffect& Def = Set->BehaviourEffects[EffectIndex];
+			if (!Def.Mesh || Set->MaxBehaviourParticles <= 0)
+			{
+				continue;
+			}
+			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+			Ism->SetupAttachment(Planet->GetRootComponent());
+			Ism->SetStaticMesh(Def.Mesh);
+			if (Def.Material)
+			{
+				Ism->SetMaterial(0, Def.Material);
+			}
+			Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Ism->SetGenerateOverlapEvents(false);
+			Ism->SetCanEverAffectNavigation(false);
+			Ism->SetCastShadow(false);
+			Ism->NumCustomDataFloats = 4;
+			Ism->RegisterComponent();
+			TArray<FTransform> Pool;
+			Pool.Init(EvoCreaturePrivate::HiddenTransform, Set->MaxBehaviourParticles);
+			Ism->AddInstances(Pool, false, false, false);
+			Visual.Effects[EffectIndex].Ism = Ism;
+			PartMeshes.Add(Ism);
+			Visual.CueEffects[static_cast<int32>(Def.Cue)].Add(EffectIndex);
+		}
+
 		// Parents before children (a few passes are enough for shallow hierarchies).
 		TArray<bool> Placed;
 		Placed.Init(false, NumParts);
@@ -170,6 +210,29 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 					Visual.Order.Add(PartIndex);
 				}
 			}
+		}
+	}
+
+	// Migration markers: one pool for every species, from the first look that defines them.
+	if (RouteMeshes) { RouteMeshes->DestroyComponent(); RouteMeshes = nullptr; }
+	for (const FVisualRuntime& Visual : Visuals)
+	{
+		const UEvoCreatureVisualSet* Set = Visual.Set.Get();
+		if (Set && Set->RouteMarkerMesh)
+		{
+			RouteMeshes = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+			RouteMeshes->SetupAttachment(Planet->GetRootComponent());
+			RouteMeshes->SetStaticMesh(Set->RouteMarkerMesh);
+			if (Set->RouteMarkerMaterial) { RouteMeshes->SetMaterial(0, Set->RouteMarkerMaterial); }
+			RouteMeshes->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			RouteMeshes->SetCanEverAffectNavigation(false);
+			RouteMeshes->SetCastShadow(false);
+			RouteMeshes->NumCustomDataFloats = 4;
+			RouteMeshes->RegisterComponent();
+			TArray<FTransform> Pool;
+			Pool.Init(EvoCreaturePrivate::HiddenTransform, 800);
+			RouteMeshes->AddInstances(Pool, false, false, false);
+			break;
 		}
 	}
 }
@@ -210,6 +273,7 @@ FVector UEvoCreatureRendererComponent::CellPosition(int32 Cell, uint8 Layer, int
 	case EEvoHabitatLayer::Understory: return Ground + Dir * (0.08f * CachedSpacing);
 	case EEvoHabitatLayer::Burrow: return Ground - Dir * (0.04f * CachedSpacing);
 	case EEvoHabitatLayer::Seabed: return Ground.GetSafeNormal() * Planet->AltitudeToRadius(Planet->GetAltitudes()[Cell]);
+	case EEvoHabitatLayer::Water: return Ground.GetSafeNormal() * Planet->GetWaterRadius();
 	default: break;
 	}
 	return Ground;
@@ -297,16 +361,24 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 
 	CachedSpacing = Planet->GetCellSpacing();
 	++FrameCounter;
+	int32 FollowedId = INDEX_NONE;
 	if (const APlayerController* Controller = GetWorld()->GetFirstPlayerController(); Controller && Controller->PlayerCameraManager)
 	{
 		CameraLocation = Controller->PlayerCameraManager->GetCameraLocation();
+		if (const AEvoOrbitCameraPawn* Pawn = Cast<AEvoOrbitCameraPawn>(Controller->GetPawn()))
+		{
+			FollowedId = Pawn->GetFollowedCreature();
+		}
 	}
+	CameraLocal = Planet->GetActorTransform().InverseTransformPosition(CameraLocation);
+	Emitters.Reset();
 
 	const float Alpha = Simulation->GetInterpolationAlpha();
 	const float StepDt = Simulation->GetStepDuration();
 	const float AnimScale = FMath::Min(Simulation->GetTimeScale(), 4.f);
 	const float RealTime = GetWorld()->GetTimeSeconds();
 	const float TurnAlpha = 1.f - FMath::Exp(-TurnSpeed * DeltaTime * FMath::Max(AnimScale, 0.25f));
+	EffectTimeScale = AnimScale;
 
 	for (const FEvoCreature& C : Simulation->GetCreatures())
 	{
@@ -352,6 +424,21 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		Pose.Time = RealTime;
 		Pose.Growth = FMath::Lerp(Visual->Set->NewbornScale, 1.f, FMath::Clamp(C.Age / FMath::Max(C.Phenotype.MaturityAge, 0.1f), 0.f, 1.f));
 		Pose.Id = C.Id;
+		// Swimmers float at the surface, sentinels keep their head up for a moment after an attack.
+		Pose.SwimAmount = C.Layer == static_cast<uint8>(EEvoHabitatLayer::Water) ? 1.f : 0.f;
+		Pose.AlertAmount = FMath::Clamp(1.f - (RealTime - State.AlertTime) / FMath::Max(Visual->Set->AlertSeconds, 0.1f), 0.f, 1.f);
+
+		// Behaviour particles only for animals near the camera (and the followed one): the cost stays bounded.
+		if (C.Id == FollowedId || FVector::DistSquared(Pose.Ground, CameraLocal) < FMath::Square(Visual->Set->BehaviourDistance))
+		{
+			FEmitter& Emitter = Emitters.Add(C.Id);
+			Emitter.Ground = Pose.Ground;
+			Emitter.Up = Pose.Up;
+			Emitter.Forward = Pose.Forward;
+			Emitter.Scale = ComputeCreatureScale(*Visual, C.Genome, Pose);
+			Emitter.Archetype = C.Archetype;
+			EmitContinuousCues(*Visual, C, Emitter, DeltaTime);
+		}
 
 		if (!TryCloseUp(*Visual, C, Pose, DeltaTime))
 		{
@@ -359,6 +446,10 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		}
 	}
 	ReleaseUnusedActors();
+
+	// What the animals did since the last frame: births, hunts, shares, watches, escapes, sickness, seeds.
+	Simulation->ConsumeActionRecords(ActionRecords);
+	EmitActionCues(ActionRecords);
 
 	// Forget creatures that disappeared.
 	if (FrameCounter % 30 == 0)
@@ -409,6 +500,9 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	}
 
 	Flush();
+	UpdateBehaviourEffects(DeltaTime);
+	UpdatePerceptionRing();
+	UpdateRoutes();
 }
 
 float UEvoCreatureRendererComponent::ComputeCreatureScale(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose) const
@@ -427,8 +521,8 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 	const float S = ComputeCreatureScale(Visual, Genome, Pose);
 	const float LegLength = S * FMath::Lerp(Set.LegLengthRange.X, Set.LegLengthRange.Y, Genome.Get(Visual.LegGene));
 	const float Bob = Pose.WalkAmount * FMath::Abs(FMath::Sin(Pose.WalkPhase)) * 0.09f * S;
-	const float Sink = (1.f - Pose.Fade) * (LegLength + S) * 0.9f;
-	const float EatDip = Pose.EatAmount * (0.55f + 0.45f * FMath::Sin(Pose.Time * 6.5f + IdHash * 20.f));
+	const float Sink = (1.f - Pose.Fade) * (LegLength + S) * 0.9f + Pose.SwimAmount * Set.SwimSink * (LegLength + S);
+	const float EatDip = Pose.EatAmount * (0.55f + 0.45f * FMath::Sin(Pose.Time * 6.5f + IdHash * 20.f)) - 0.75f * Pose.AlertAmount;
 	const float Breath = 1.f + 0.035f * FMath::Sin(Pose.Time * (2.f + Genome.Get(Visual.SaturationGene) * 1.6f) + IdHash * 10.f);
 	const float BlinkPhase = FMath::Frac(Pose.Time * 0.23f + IdHash);
 	const float Blink = BlinkPhase > 0.965f ? 0.12f : 1.f;
@@ -737,5 +831,355 @@ void UEvoCreatureRendererComponent::Flush()
 				SyncInstances(Ism, Part.Transforms, &Part.CustomData, Part.NumCustomFloats);
 			}
 		}
+	}
+}
+
+// ------------------------------------------------------------------------------------------------
+// Behaviours (rendering only: nothing here is read by the simulation)
+
+void UEvoCreatureRendererComponent::EmitCue(FVisualRuntime& Visual, EEvoBehaviourCue Cue, const FEmitter& Emitter, float Amount, const FLinearColor* Tint, int32 FollowId)
+{
+	const UEvoCreatureVisualSet* Set = Visual.Set.Get();
+	if (!Set)
+	{
+		return;
+	}
+	const FVector Side = FVector::CrossProduct(Emitter.Up, Emitter.Forward);
+	for (const int32 EffectIndex : Visual.CueEffects[static_cast<int32>(Cue)])
+	{
+		const FEvoBehaviourEffect& Def = Set->BehaviourEffects[EffectIndex];
+		FEffectRuntime& Effect = Visual.Effects[EffectIndex];
+		// Stochastic rounding: a continuous cue of 3 particles per second emits on average 3 per second.
+		const float Expected = Def.Amount * Amount;
+		int32 Count = FMath::FloorToInt(Expected);
+		Count += EffectRng.FRand() < Expected - Count ? 1 : 0;
+		for (int32 K = 0; K < Count && Effect.Particles.Num() < Set->MaxBehaviourParticles; ++K)
+		{
+			FCueParticle& P = Effect.Particles.AddDefaulted_GetRef();
+			const float S = Emitter.Scale;
+			const FVector Jitter = (Emitter.Forward * EffectRng.FRandRange(-1.f, 1.f) + Side * EffectRng.FRandRange(-1.f, 1.f)) * (Def.Spread * S)
+				+ Emitter.Up * (EffectRng.FRand() * Def.Spread * S * 0.5f);
+			P.Position = Emitter.Ground + (Emitter.Forward * Def.Offset.X + Side * Def.Offset.Y + Emitter.Up * Def.Offset.Z) * S + Jitter;
+			P.Up = Emitter.Up;
+			P.Life = Def.Lifetime * EffectRng.FRandRange(0.8f, 1.2f);
+			P.Size = Def.Size * S;
+			P.Color = (Tint ? *Tint : Def.Color) * EffectRng.FRandRange(0.85f, 1.15f);
+			P.Phase = EffectRng.FRandRange(0.f, 2.f * PI);
+			P.FollowId = Def.Motion == EEvoCueMotion::Orbit ? FollowId : INDEX_NONE;
+			const FVector Tangent = (Emitter.Forward * EffectRng.FRandRange(-1.f, 1.f) + Side * EffectRng.FRandRange(-1.f, 1.f)).GetSafeNormal();
+			const float Speed = Def.Speed * S;
+			switch (Def.Motion)
+			{
+			case EEvoCueMotion::Rise: P.Velocity = Emitter.Up * Speed * EffectRng.FRandRange(0.7f, 1.3f) + Tangent * Speed * 0.15f; break;
+			case EEvoCueMotion::Fall: P.Velocity = (Emitter.Up * EffectRng.FRandRange(0.8f, 1.2f) + Tangent * 0.7f) * Speed; break;
+			case EEvoCueMotion::Burst: P.Velocity = (Tangent + Emitter.Up * EffectRng.FRandRange(0.2f, 1.f)).GetSafeNormal() * Speed * EffectRng.FRandRange(0.6f, 1.2f); break;
+			default: break;
+			}
+		}
+	}
+}
+
+void UEvoCreatureRendererComponent::EmitContinuousCues(FVisualRuntime& Visual, const FEvoCreature& C, const FEmitter& Emitter, float DeltaTime)
+{
+	using L = EEvoHabitatLayer;
+	const float Dt = DeltaTime * EffectTimeScale;
+	if (Dt <= 0.f)
+	{
+		return;
+	}
+	const bool bMoving = C.TargetCell != INDEX_NONE;
+	const bool bGliding = C.State == EEvoCreatureState::Gliding;
+	const bool bEating = C.State == EEvoCreatureState::Eating;
+	const L Layer = static_cast<L>(C.Layer);
+	if (bMoving && !bGliding && C.TargetCell != C.Cell && Layer == L::Ground) { EmitCue(Visual, EEvoBehaviourCue::Footsteps, Emitter, Dt, nullptr, C.Id); }
+	if (bMoving && Layer == L::Water) { EmitCue(Visual, EEvoBehaviourCue::Wake, Emitter, Dt, nullptr, C.Id); }
+	if (Layer == L::Seabed) { EmitCue(Visual, EEvoBehaviourCue::Bubbles, Emitter, Dt, nullptr, C.Id); }
+	if (Layer == L::Burrow && (bMoving || bEating)) { EmitCue(Visual, EEvoBehaviourCue::Clods, Emitter, Dt, nullptr, C.Id); }
+	if (bMoving && C.TargetCell == C.Cell) { EmitCue(Visual, EEvoBehaviourCue::Bark, Emitter, Dt, nullptr, C.Id); }
+	if (Layer == L::Air) { EmitCue(Visual, EEvoBehaviourCue::Wingbeat, Emitter, Dt, nullptr, C.Id); }
+	if (bEating && C.MealFood != -1)
+	{
+		// Bites in the colour of what is eaten: grass, fruit, seeds, algae... or prey.
+		const UEvoSimulationSubsystem* Simulation = GetPlanet()->GetSimulation();
+		const UEvoFoodResource* Food = C.MealFood >= 0 && Simulation ? Simulation->GetFood(C.MealFood) : nullptr;
+		const FLinearColor Tint = Food ? Food->DisplayColor : Visual.Set->MeatColor;
+		EmitCue(Visual, EEvoBehaviourCue::Bite, Emitter, Dt, &Tint, C.Id);
+	}
+	if (C.Ecology.Fever > 0.f) { EmitCue(Visual, EEvoBehaviourCue::Fever, Emitter, Dt, nullptr, C.Id); }
+	if (C.Ecology.Parasite > 0.f && C.Ecology.ParasiteHost == C.SpeciesId) { EmitCue(Visual, EEvoBehaviourCue::Parasites, Emitter, Dt, nullptr, C.Id); }
+	if (C.Ecology.SeedLife > 0.f) { EmitCue(Visual, EEvoBehaviourCue::Seeds, Emitter, Dt, nullptr, C.Id); }
+}
+
+void UEvoCreatureRendererComponent::EmitActionCues(const TArray<FEvoActionRecord>& Records)
+{
+	const AEvoPlanet* Planet = GetPlanet();
+	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	if (!Simulation || Records.IsEmpty())
+	{
+		return;
+	}
+	for (const FEvoActionRecord& Record : Records)
+	{
+		// The animal as drawn this frame, or (dead, far, just born) where the record says it was.
+		FEmitter Emitter;
+		if (const FEmitter* Found = Emitters.Find(Record.CreatureId))
+		{
+			Emitter = *Found;
+		}
+		else
+		{
+			if (!Planet->GetGrid()->IsValidCell(Record.Cell))
+			{
+				continue;
+			}
+			Emitter.Ground = CellPosition(Record.Cell, Record.Layer, Record.CreatureId);
+			if (FVector::DistSquared(Emitter.Ground, CameraLocal) > FMath::Square(3500.f))
+			{
+				continue;
+			}
+			Emitter.Up = Emitter.Ground.GetSafeNormal();
+			FVector T2;
+			EvoCreaturePrivate::MakeTangentBasis(Emitter.Up, Emitter.Forward, T2);
+			Emitter.Scale = 0.068f * CachedSpacing;
+			const FEvoCreature* C = Simulation->FindCreature(Record.CreatureId);
+			Emitter.Archetype = C ? C->Archetype : 0;
+		}
+		FVisualRuntime* Visual = GetVisual(Emitter.Archetype);
+		if (!Visual)
+		{
+			continue;
+		}
+		EEvoBehaviourCue Cue = EEvoBehaviourCue::Birth;
+		switch (Record.Action)
+		{
+		case EEvoCreatureAction::Birth: Cue = EEvoBehaviourCue::Birth; break;
+		case EEvoCreatureAction::Hunt: Cue = EEvoBehaviourCue::Hunt; break;
+		case EEvoCreatureAction::PackHunt: Cue = EEvoBehaviourCue::PackHunt; break;
+		case EEvoCreatureAction::Capture: Cue = EEvoBehaviourCue::Capture; break;
+		case EEvoCreatureAction::Share: Cue = EEvoBehaviourCue::Share; break;
+		case EEvoCreatureAction::Watch:
+			Cue = EEvoBehaviourCue::Watch;
+			if (FRenderState* State = States.Find(Record.CreatureId)) { State->AlertTime = GetWorld()->GetTimeSeconds(); }
+			break;
+		case EEvoCreatureAction::Flee: Cue = EEvoBehaviourCue::Flee; break;
+		case EEvoCreatureAction::Defend: Cue = EEvoBehaviourCue::Defend; break;
+		case EEvoCreatureAction::Sick: Cue = EEvoBehaviourCue::Fever; break;
+		case EEvoCreatureAction::Seeds: Cue = EEvoBehaviourCue::Seeds; break;
+		}
+		// Events emit their particles at once; sickness and seeds use a short burst of their continuous effect.
+		const bool bContinuous = Cue == EEvoBehaviourCue::Fever || Cue == EEvoBehaviourCue::Seeds;
+		EmitCue(*Visual, Cue, Emitter, bContinuous ? 1.5f : 1.f, nullptr, Record.CreatureId);
+	}
+}
+
+void UEvoCreatureRendererComponent::UpdateBehaviourEffects(float DeltaTime)
+{
+	BehaviourParticles = 0;
+	const float Gravity = 4.f;
+	for (FVisualRuntime& Visual : Visuals)
+	{
+		const UEvoCreatureVisualSet* Set = Visual.Set.Get();
+		if (!Set)
+		{
+			continue;
+		}
+		for (int32 EffectIndex = 0; EffectIndex < Visual.Effects.Num() && EffectIndex < Set->BehaviourEffects.Num(); ++EffectIndex)
+		{
+			FEffectRuntime& Effect = Visual.Effects[EffectIndex];
+			UInstancedStaticMeshComponent* Ism = Effect.Ism.Get();
+			if (!Ism)
+			{
+				continue;
+			}
+			const FEvoBehaviourEffect& Def = Set->BehaviourEffects[EffectIndex];
+			Effect.Transforms.Reset();
+			Effect.Colors.Reset();
+			for (int32 Index = Effect.Particles.Num() - 1; Index >= 0; --Index)
+			{
+				FCueParticle& P = Effect.Particles[Index];
+				P.Age += DeltaTime;
+				if (P.Age >= P.Life)
+				{
+					Effect.Particles.RemoveAtSwap(Index);
+					continue;
+				}
+				const float Speed = Def.Speed * P.Size / FMath::Max(Def.Size, 0.01f);
+				switch (Def.Motion)
+				{
+				case EEvoCueMotion::Rise:
+				case EEvoCueMotion::Burst:
+					P.Velocity *= FMath::Exp(-(Def.Motion == EEvoCueMotion::Burst ? 2.5f : 0.4f) * DeltaTime);
+					P.Position += P.Velocity * DeltaTime;
+					break;
+				case EEvoCueMotion::Fall:
+					P.Velocity -= P.Up * (Gravity * Speed * DeltaTime);
+					P.Position += P.Velocity * DeltaTime;
+					break;
+				case EEvoCueMotion::Orbit:
+				{
+					const FEmitter* Owner = Emitters.Find(P.FollowId);
+					if (!Owner)
+					{
+						Effect.Particles.RemoveAtSwap(Index);
+						continue;
+					}
+					const FVector Side = FVector::CrossProduct(Owner->Up, Owner->Forward);
+					const float Angle = P.Phase + P.Age * Def.Speed * 2.f * PI;
+					P.Up = Owner->Up;
+					P.Position = Owner->Ground + Owner->Up * (Def.Offset.Z * Owner->Scale) + Owner->Forward * (Def.Offset.X * Owner->Scale)
+						+ (Owner->Forward * FMath::Cos(Angle) + Side * FMath::Sin(Angle)) * (Def.Spread * Owner->Scale);
+					break;
+				}
+				default:
+					break;
+				}
+			}
+			for (const FCueParticle& P : Effect.Particles)
+			{
+				const float T = P.Age / P.Life;
+				float Life = 1.f - T;
+				switch (Def.Motion)
+				{
+				case EEvoCueMotion::Burst:
+				case EEvoCueMotion::Fall: Life = 1.f - T * T; break;
+				case EEvoCueMotion::Orbit: Life = FMath::Sin(FMath::Min(T, 0.999f) * PI); break;
+				default: break;
+				}
+				Effect.Transforms.Add(FTransform(FRotationMatrix::MakeFromZ(P.Up).ToQuat(), P.Position, FVector(P.Size * Life / FMath::Max(Def.MeshSize, 1.f))));
+				Effect.Colors.Append({ P.Color.R, P.Color.G, P.Color.B, 1.f });
+			}
+			BehaviourParticles += Effect.Particles.Num();
+			const bool bEmpty = Effect.Particles.IsEmpty();
+			if (bEmpty && Effect.bWasEmpty)
+			{
+				continue;
+			}
+			Effect.bWasEmpty = bEmpty;
+			const int32 Pool = Ism->GetInstanceCount();
+			while (Effect.Transforms.Num() < Pool)
+			{
+				Effect.Transforms.Add(EvoCreaturePrivate::HiddenTransform);
+			}
+			Effect.Colors.SetNumZeroed(Pool * 4);
+			if (Pool > 0 && Effect.Transforms.Num() == Pool)
+			{
+				Ism->BatchUpdateInstancesTransforms(0, Effect.Transforms, false, true, true);
+				Ism->SetCustomData(0, Pool - 1, Effect.Colors, true);
+			}
+		}
+	}
+}
+
+void UEvoCreatureRendererComponent::UpdatePerceptionRing()
+{
+	AEvoPlanet* Planet = GetPlanet();
+	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	const AEvoOrbitCameraPawn* Pawn = Controller ? Cast<AEvoOrbitCameraPawn>(Controller->GetPawn()) : nullptr;
+	const int32 Followed = Pawn ? Pawn->GetFollowedCreature() : INDEX_NONE;
+	const FEvoCreature* C = Simulation && Followed != INDEX_NONE ? Simulation->FindCreature(Followed) : nullptr;
+	const FEmitter* Emitter = C ? Emitters.Find(Followed) : nullptr;
+	const FVisualRuntime* Visual = C ? GetVisual(C->Archetype) : nullptr;
+	const UEvoCreatureVisualSet* Set = Visual ? Visual->Set.Get() : nullptr;
+	// At night an animal without night vision sees one ring of cells less (as in the simulation's choice of destination).
+	if (!Emitter || !Set || !Set->PerceptionRingMesh || !Simulation->IsCellNight(C->Cell))
+	{
+		if (PerceptionRing) { PerceptionRing->SetVisibility(false); }
+		return;
+	}
+	if (!PerceptionRing)
+	{
+		PerceptionRing = NewObject<UStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+		PerceptionRing->SetupAttachment(Planet->GetRootComponent());
+		PerceptionRing->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		PerceptionRing->SetCastShadow(false);
+		PerceptionRing->RegisterComponent();
+	}
+	if (PerceptionRing->GetStaticMesh() != Set->PerceptionRingMesh)
+	{
+		PerceptionRing->SetStaticMesh(Set->PerceptionRingMesh);
+		PerceptionMaterial = Set->PerceptionRingMaterial ? UMaterialInstanceDynamic::Create(Set->PerceptionRingMaterial, this) : nullptr;
+		if (PerceptionMaterial) { PerceptionRing->SetMaterial(0, PerceptionMaterial); }
+	}
+	const int32 Rings = FMath::Max(1, C->Phenotype.VisionRings - (UEvoSimulationSubsystem::HasAbility(*C, EEvoAdaptation::NightVision) ? 0 : 1));
+	const float Radius = Rings * CachedSpacing * 0.92f;
+	const float Scale = Radius / FMath::Max(Set->PerceptionRingMeshRadius, 1.f);
+	const float Pulse = 0.75f + 0.25f * FMath::Sin(GetWorld()->GetTimeSeconds() * 2.5f);
+	if (PerceptionMaterial)
+	{
+		PerceptionMaterial->SetVectorParameterValue(TEXT("Color"), Set->PerceptionRingColor);
+		PerceptionMaterial->SetScalarParameterValue(TEXT("Opacity"), Pulse);
+	}
+	PerceptionRing->SetRelativeTransform(FTransform(FRotationMatrix::MakeFromZ(Emitter->Up).ToQuat(), Emitter->Ground + Emitter->Up * (0.03f * CachedSpacing), FVector(Scale, Scale, 1.f)));
+	PerceptionRing->SetVisibility(true);
+}
+
+void UEvoCreatureRendererComponent::UpdateRoutes()
+{
+	RouteMarkers = 0;
+	AEvoPlanet* Planet = GetPlanet();
+	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	if (!RouteMeshes || !Simulation)
+	{
+		return;
+	}
+	const FEvoHexGrid& Grid = *Planet->GetGrid();
+	const TConstArrayView<float> Altitudes = Planet->GetAltitudes();
+	const float Now = Simulation->GetSimTime();
+	const float Time = GetWorld()->GetTimeSeconds();
+	const int32 Pool = RouteMeshes->GetInstanceCount();
+	TArray<FTransform> Transforms;
+	TArray<float> Colors;
+	auto Ground = [&](int32 Cell)
+	{
+		return FVector(Grid.GetCellCenter(Cell)) * (Planet->AltitudeToRadius(FMath::Max(Altitudes[Cell], 0.f)) + 0.02f * CachedSpacing);
+	};
+	// The last migration of each species, along the path its group really took: a pulse runs from departure to arrival.
+	for (const FEvoSpecies& S : Simulation->GetAllSpecies())
+	{
+		const FVisualRuntime* Visual = GetVisual(S.Archetype);
+		const UEvoCreatureVisualSet* Set = Visual ? Visual->Set.Get() : nullptr;
+		if (S.bExtinct || !Set || S.Ecology.Routes.IsEmpty())
+		{
+			continue;
+		}
+		const FEvoRoute& Route = S.Ecology.Routes.Last();
+		const float Age = Now - Route.Time;
+		if (Age < 0.f || Age > Set->RouteSeconds || Route.Cells.Num() < 2)
+		{
+			continue;
+		}
+		const FLinearColor Lineage = FLinearColor(S.MeanHue * 360.f, 0.6f, 0.9f).HSVToLinearRGB();
+		const FLinearColor Color = FMath::Lerp(Set->RouteColor, Lineage, 0.35f);
+		const float Fade = 1.f - Age / Set->RouteSeconds;
+		for (int32 I = 0; I + 1 < Route.Cells.Num(); ++I)
+		{
+			if (!Grid.IsValidCell(Route.Cells[I]) || !Grid.IsValidCell(Route.Cells[I + 1]))
+			{
+				continue;
+			}
+			const FVector A = Ground(Route.Cells[I]);
+			const FVector B = Ground(Route.Cells[I + 1]);
+			for (int32 K = 0; K < 3 && Transforms.Num() < Pool; ++K)
+			{
+				const float Step = I * 3 + K;
+				const FVector P = FMath::Lerp(A, B, K / 3.f);
+				const float Pulse = 0.55f + 0.45f * FMath::Sin(Time * 3.f - Step * 0.7f);
+				const float Size = Set->RouteMarkerSize * CachedSpacing * Pulse * Fade / 100.f;
+				Transforms.Add(FTransform(FRotationMatrix::MakeFromZ(P.GetSafeNormal()).ToQuat(), P, FVector(Size)));
+				Colors.Append({ Color.R, Color.G, Color.B, 1.f });
+			}
+		}
+	}
+	RouteMarkers = Transforms.Num();
+	while (Transforms.Num() < Pool)
+	{
+		Transforms.Add(EvoCreaturePrivate::HiddenTransform);
+	}
+	Colors.SetNumZeroed(Pool * 4);
+	if (Pool > 0)
+	{
+		RouteMeshes->BatchUpdateInstancesTransforms(0, Transforms, false, true, true);
+		RouteMeshes->SetCustomData(0, Pool - 1, Colors, true);
 	}
 }

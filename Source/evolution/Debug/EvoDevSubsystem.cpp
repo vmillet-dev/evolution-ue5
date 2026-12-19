@@ -18,6 +18,8 @@
 #include "Planet/EvoVegetationComponent.h"
 #include "Planet/EvoCellParticlesComponent.h"
 #include "Planet/EvoAmbientLifeComponent.h"
+#include "Creatures/EvoCreatureRendererComponent.h"
+#include "UI/EvoHeatmapPanelWidget.h"
 #include "Misc/App.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Genetics/EvoInnovationDefinition.h"
@@ -407,6 +409,30 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoNewGameCommand(TEXT("evo.NewGame"
 		UE_LOG(LogEvolution, Display, TEXT("evo.NewGame: seed %d"), Sim->GetSeed());
 	}));
 
+static FAutoConsoleCommandWithWorldAndArgs GEvoBenchRunCommand(TEXT("evo.BenchRun"), TEXT("evo.BenchRun <minutes> [predatorMinute]: simulate until that minute with the predator rule of evo.Bench (watch a bench game at any moment)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		if (!Sim || !Sim->HasWorld()) { return; }
+		const int32 Minutes = FMath::CeilToInt(ArgFloat(Args, 0, 10.f));
+		const int32 PredatorMinute = FMath::RoundToInt(ArgFloat(Args, 1, 0.f));
+		const int32 StepsPerMinute = FMath::CeilToInt(60.f / Sim->GetStepDuration());
+		bool bPredators = false;
+		for (int32 Minute = FMath::FloorToInt(Sim->GetSimTime() / 60.f); Minute < Minutes; ++Minute)
+		{
+			if (PredatorMinute > 0 && Minute >= PredatorMinute && !bPredators && Sim->GetTotalPopulation() >= 60)
+			{
+				UEvoDevSubsystem::IntroducePredators(World, 8);
+				bPredators = true;
+			}
+			for (int32 Step = 0; Step < StepsPerMinute; ++Step)
+			{
+				Sim->RunHeadless(Sim->GetStepDuration());
+			}
+		}
+		UE_LOG(LogEvolution, Display, TEXT("evo.BenchRun: t=%.0fs, %d creatures, predators introduced %d"), Sim->GetSimTime(), Sim->GetTotalPopulation(), bPredators ? 1 : 0);
+	}));
+
 static FAutoConsoleCommandWithWorldAndArgs GEvoUntilSplitCommand(TEXT("evo.UntilSplit"), TEXT("evo.UntilSplit <kind> [minutes] [predatorMinute]: simulate until a speciation of that kind (Geographic, Island, Climatic, Ecological, Behavioural); predators as in evo.Bench"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
@@ -566,6 +592,26 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHer
 			if (Index == INDEX_NONE) { return; }
 		}
 		bool bFollow = false;
+		// Behaviours to look at (followed): a layer, a hunter, a sick animal, a seed carrier, an animal in the night.
+		if (Args.IsValidIndex(1))
+		{
+			const FString Kind = Args[1].ToLower();
+			const UEnum* Layers = StaticEnum<EEvoHabitatLayer>();
+			const int64 Layer = Kind == TEXT("layer") && Args.IsValidIndex(2) ? Layers->GetValueByNameString(Args[2]) : INDEX_NONE;
+			TFunction<bool(const FEvoCreature&)> Wanted;
+			if (Layer != INDEX_NONE) { Wanted = [Layer](const FEvoCreature& C) { return C.Layer == Layer; }; }
+			else if (Kind == TEXT("hunter")) { Wanted = [](const FEvoCreature& C) { return C.Diet != EEvoDiet::Herbivore; }; }
+			else if (Kind == TEXT("sick")) { Wanted = [](const FEvoCreature& C) { return C.Ecology.Fever > 0.f; }; }
+			else if (Kind == TEXT("carrier")) { Wanted = [](const FEvoCreature& C) { return C.Ecology.SeedLife > 0.f; }; }
+			else if (Kind == TEXT("night")) { Wanted = [Simulation](const FEvoCreature& C) { return Simulation->IsCellNight(C.Cell); }; }
+			if (Wanted)
+			{
+				Index = Simulation->GetCreatures().IndexOfByPredicate([&Wanted](const FEvoCreature& C) { return C.bAlive && Wanted(C); });
+				UE_LOG(LogEvolution, Display, TEXT("evo.ViewHerd %s: creature %d"), *Kind, Index != INDEX_NONE ? Simulation->GetCreatures()[Index].Id : -1);
+				if (Index == INDEX_NONE) { return; }
+				bFollow = true;
+			}
+		}
 		if (Args.IsValidIndex(2) && Args[1].Equals(TEXT("gene"), ESearchCase::IgnoreCase))
 		{
 			// The living creature that carries the most of a gene (to look at what it changes on the body).
@@ -714,11 +760,35 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoVisualsCommand(TEXT("evo.Visuals"
 			}
 			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals particles: %d drawn:%s"), Particles->GetDrawnParticles(), *Effects);
 		}
+		if (const UEvoCreatureRendererComponent* Renderer = Planet->GetCreatureRenderer())
+		{
+			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals behaviours: %d particles, %d migration markers"), Renderer->GetBehaviourParticles(), Renderer->GetRouteMarkers());
+		}
 		if (const UEvoAmbientLifeComponent* Ambient = Planet->GetAmbientLife())
 		{
 			const AEvoOrbitCameraPawn* Camera = FindCamera(World);
 			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals decorative animals: visibility %.2f at camera altitude %.2f, frame %.1f ms"), Ambient->GetVisibility(), Camera ? Camera->GetAltitudeRatio() : -1.f, FApp::GetDeltaTime() * 1000.0);
 		}
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoCellInfoCommand(TEXT("evo.CellInfo"), TEXT("evo.CellInfo [cell]: log the text the hover panel shows for a cell (default: the most crowded cell)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		if (!Simulation || !Simulation->HasWorld())
+		{
+			return;
+		}
+		int32 Cell = Args.IsValidIndex(0) && Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : INDEX_NONE;
+		if (Cell == INDEX_NONE)
+		{
+			const TArray<uint16>& Counts = Simulation->GetCreatureCounts();
+			for (int32 Index = 0; Index < Counts.Num(); ++Index)
+			{
+				Cell = (Cell == INDEX_NONE || Counts[Index] > Counts[Cell]) ? Index : Cell;
+			}
+		}
+		UE_LOG(LogEvolution, Display, TEXT("evo.CellInfo %d: %s"), Cell, *UEvoHeatmapPanelWidget::DescribeCell(*Simulation, Cell).ToString());
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoTestCameraCommand(TEXT("evo.TestCamera"), TEXT("evo.TestCamera [seconds]: simulate rendered while the camera tours the planet (far, close, follow, heatmaps), then compare with a headless replay of the same steps"),

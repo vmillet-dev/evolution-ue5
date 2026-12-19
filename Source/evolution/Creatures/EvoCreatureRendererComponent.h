@@ -5,18 +5,26 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Simulation/EvoSimulationTypes.h"
+#include "Creatures/EvoCreatureVisualSet.h"
 #include "EvoCreatureRendererComponent.generated.h"
 
 class AEvoPlanet;
 class AEvoCreatureActor;
 class UEvoCreatureVisualSet;
 class UInstancedStaticMeshComponent;
+class UStaticMeshComponent;
+class UMaterialInstanceDynamic;
 
 /**
  * No actor per creature: for every archetype, the parts listed in its UEvoCreatureVisualSet
  * (body, head, eyes, ears, legs, horns...) become instanced static meshes whose transforms are
  * rewritten every frame from the genome and a procedural pose (walk, graze, blink, breathe).
  * Creatures near the camera can use a pooled Blueprint actor instead (CloseUpActorClass).
+ *
+ * Behaviours are shown by small particle effects of the visual set (wake, bubbles, clods, bites in
+ * the colour of the food, births, hunts, watches, sickness, seeds...), by poses (swimmers float,
+ * sentinels raise their head) and, for the followed creature, by its perception range at night.
+ * Recent migrations are drawn as markers along the path the group really took. Rendering only.
  */
 UCLASS(ClassGroup = (Evolution), meta = (BlueprintSpawnableComponent))
 class EVOLUTION_API UEvoCreatureRendererComponent : public UActorComponent
@@ -51,6 +59,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")
 	float CanopyHeight = 0.26f;
 
+	/** Behaviour particles alive this frame (all looks), for budget checks. */
+	int32 GetBehaviourParticles() const { return BehaviourParticles; }
+	int32 GetRouteMarkers() const { return RouteMarkers; }
+
 private:
 	struct FPose
 	{
@@ -61,6 +73,10 @@ private:
 		float WalkAmount = 0.f;
 		float GlideAmount = 0.f;
 		float EatAmount = 0.f;
+		/** Head raised by a sentinel after an attack (0..1). */
+		float AlertAmount = 0.f;
+		/** Floating at the water surface (0..1). */
+		float SwimAmount = 0.f;
 		float Time = 0.f;
 		float Growth = 1.f;
 		float Fade = 1.f;
@@ -78,7 +94,40 @@ private:
 	{
 		FVector Forward = FVector::ForwardVector;
 		float WalkPhase = 0.f;
+		float AlertTime = -1000.f;
 		uint32 Frame = 0;
+	};
+
+	/** Where a creature stands this frame, for its behaviour particles. */
+	struct FEmitter
+	{
+		FVector Ground = FVector::ZeroVector;
+		FVector Up = FVector::UpVector;
+		FVector Forward = FVector::ForwardVector;
+		float Scale = 1.f;
+		uint8 Archetype = 0;
+	};
+
+	struct FCueParticle
+	{
+		FVector Position = FVector::ZeroVector;
+		FVector Velocity = FVector::ZeroVector;
+		FVector Up = FVector::UpVector;
+		FLinearColor Color = FLinearColor::White;
+		float Age = 0.f;
+		float Life = 1.f;
+		float Size = 1.f;
+		float Phase = 0.f;
+		int32 FollowId = INDEX_NONE;
+	};
+
+	struct FEffectRuntime
+	{
+		TWeakObjectPtr<UInstancedStaticMeshComponent> Ism;
+		TArray<FCueParticle> Particles;
+		TArray<FTransform> Transforms;
+		TArray<float> Colors;
+		bool bWasEmpty = false;
 	};
 
 	/** Runtime data of one part: its instanced mesh, resolved gene indices and this frame's buffers. */
@@ -117,6 +166,9 @@ private:
 		int32 LegsModule = INDEX_NONE;
 		TSubclassOf<AEvoCreatureActor> CloseUpClass;
 		int32 CloseUpUsed = 0;
+		/** One runtime per behaviour effect of the set, and the effects of each cue. */
+		TArray<FEffectRuntime> Effects;
+		TArray<int32, TInlineAllocator<2>> CueEffects[static_cast<int32>(EEvoBehaviourCue::Seeds) + 1];
 	};
 
 	AEvoPlanet* GetPlanet() const;
@@ -130,6 +182,12 @@ private:
 	bool TryCloseUp(FVisualRuntime& Visual, const FEvoCreature& Creature, const FPose& Pose, float DeltaTime);
 	void ReleaseUnusedActors();
 	void Flush();
+	void EmitCue(FVisualRuntime& Visual, EEvoBehaviourCue Cue, const FEmitter& Emitter, float Amount, const FLinearColor* Tint, int32 FollowId);
+	void EmitContinuousCues(FVisualRuntime& Visual, const FEvoCreature& C, const FEmitter& Emitter, float DeltaTime);
+	void EmitActionCues(const TArray<FEvoActionRecord>& Records);
+	void UpdateBehaviourEffects(float DeltaTime);
+	void UpdatePerceptionRing();
+	void UpdateRoutes();
 	static void SyncInstances(UInstancedStaticMeshComponent* Ism, const TArray<FTransform>& Transforms, const TArray<float>* CustomData, int32 NumCustomFloats);
 
 	/** One entry per simulation archetype. */
@@ -152,4 +210,22 @@ private:
 	uint32 FrameCounter = 0;
 	float CachedSpacing = 100.f;
 	FVector CameraLocation = FVector::ZeroVector;
+	FVector CameraLocal = FVector::ZeroVector;
+
+	/** Behaviour particles: emitters of the frame, action records, random stream of the visuals only. */
+	TMap<int32, FEmitter> Emitters;
+	TArray<FEvoActionRecord> ActionRecords;
+	FRandomStream EffectRng = FRandomStream(1337);
+	float EffectTimeScale = 1.f;
+	int32 BehaviourParticles = 0;
+	int32 RouteMarkers = 0;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> PerceptionRing;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> RouteMeshes;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> PerceptionMaterial;
 };

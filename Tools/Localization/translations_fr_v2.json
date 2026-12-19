@@ -262,5 +262,19 @@
 "observed": "observé",
 "potential": "potentiel",
 "{0} · {1} · {2} equipped": "{0} · {1} · {2} équipés",
-"Generation {0} · {1} migrants · cell {2} → {3}": "Génération {0} · {1} migrants · case {2} → {3}"
+"Generation {0} · {1} migrants · cell {2} → {3}": "Génération {0} · {1} migrants · case {2} → {3}",
+"Hunting: {0} catches out of {1} attempts ({2}) · prey up to {3}x its mass": "Chasse : {0} prises sur {1} tentatives ({2}) · proies jusqu'à {3} fois sa masse",
+"Hunting: no attempt during the last minute": "Chasse : aucune tentative depuis une minute",
+"Does not hunt · attacked {0} times, escaped {1} ({2})": "Ne chasse pas · attaquée {0} fois, {1} fuites réussies ({2})",
+"Does not hunt · no attack during the last minute": "Ne chasse pas · aucune attaque depuis une minute",
+"Fruit {0} of the energy · fever {1} · parasites {2}": "Fruits {0} de l'énergie · fièvre {1} · parasites {2}",
+"closed here": "absent ici",
+"needs {0}": "requiert : {0}",
+"needs climbing": "requiert : escalade",
+"small bodies only": "petits corps seulement",
+"{0}/{1}": "{0}/{1}",
+"{0} {1} ({2})": "{0} {1} ({2})",
+"{0} {1} ({2}, {3})": "{0} {1} ({2}, {3})",
+"no food": "aucune nourriture",
+"{0}{1}  ·  {2}\\nGrass {3}  ·  trees {4}  ·  {5} creatures ({6} predators){7}\\n{8}": "{0}{1}  ·  {2}\\nHerbe {3}  ·  arbres {4}  ·  {5} créatures ({6} prédateurs){7}\\n{8}"
 }

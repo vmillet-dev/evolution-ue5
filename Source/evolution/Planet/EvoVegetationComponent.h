@@ -51,6 +51,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vegetation")
 	float GrowthSpeed = 1.2f;
 
+	/** While the camera follows a creature, trees and bushes closer than this to the line of sight are not drawn (cell spacings). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vegetation")
+	float ClearViewRadius = 0.3f;
+
 private:
 	struct FSlot
 	{
