@@ -485,6 +485,42 @@ Rejeu identique sur 10/10 graines. La graine 16838 s'éteint à 30 min, avec ou 
 
 Objectif : expérimenter à l'échelle de la planète.
 
+### 5A — Monde vivant
+
+- [ ] Relier les dix aliments à leur stock réel, de la croissance à l'épuisement et à la repousse.
+  Garder l'herbe et les ossements, distinguer fruits en cime, feuillage bas, épis et plantes à tubercules.
+- [ ] Animer les insectes du sous-bois et les essaims en altitude, y compris au-dessus de l'eau.
+  Distinguer nappes d'algues en surface et laminaires sur les fonds.
+- [ ] Distinguer la faune décorative des espèces simulées. Adapter le détail visuel au zoom avec
+  des instances et particules plafonnées. Vérifier que la caméra ne change jamais la simulation.
+- [ ] Montrer les effets différés des pouvoirs, des semis, des incendies et de la décomposition.
+
+### 5B — Comportements observables
+
+- [ ] Montrer la capture, la bouchée et la diminution du stock. Distinguer nage, plongée, fouille,
+  escalade, planage et vol actif par les gestes, sillages, bulles, mottes et traces de passage.
+- [ ] Rendre visibles naissances, chasse collective, partage, sentinelles, fuite, défense, maladie,
+  migrations et dispersion des graines. Dégager la vue au suivi et montrer la portée de perception la nuit.
+- [ ] Afficher le régime réellement observé, la capacité de chasse et la part d'énergie des fruits.
+  Au survol, préciser le stock, la couche et les obstacles à l'accès. Distinguer herbe et végétation.
+
+### 5C — Cohérence évolutive et équilibre
+
+- [ ] Vérifier les compromis des 24 gènes et huit modules. Corriger la vitesse des nageoires,
+  l'intérêt des griffes de niveau 2, le doublon des cornes et la respiration liée au pigment.
+  Clarifier la digestion commune des graines et tubercules et les seuils de spécialisation.
+- [ ] Évaluer la rentabilité des repas par couche, frais d'habitat compris. Mesurer accès, consommation
+  et descendance en prairie sèche, forêt, montagne et littoral avant de modifier les rendements globaux.
+- [ ] Distinguer variation, dérive possible et avantage probable dans le journal. Comparer survie et
+  descendance sur plusieurs générations avec témoins. Vérifier que les mutations préservent les lignées.
+- [ ] Étendre la spéciation écologique aux sept couches et aux régimes locaux durables. Conserver
+  divergence génétique et isolement reproductif. Suivre traversées, accouplements et descendance
+  entre les îles avec nage et vol actifs.
+- [ ] Rejouer les graines de référence et des graines inédites. Comparer coexistence, spécialisations,
+  extinctions et survie des chasseurs à durée égale avec le pouvoir du joueur et le banc.
+
+### 5D — Expérimentation et découverte
+
 - [ ] Nouveaux pouvoirs : lumière, sanctuaire, glaciation, forêt dense (§7.1)
 - [ ] Zones expérimentales à paramètres temporaires (§7.2)
 - [ ] Bénédictions ciblées (§7.3)
@@ -492,8 +528,17 @@ Objectif : expérimenter à l'échelle de la planète.
 - [ ] Comparaison de deux populations (§13.3)
 - [ ] Directeur d'évolution : détecte et signale, ne modifie jamais les gènes (§15)
 - [ ] Objectifs secondaires générés par l'écosystème (§11.2)
+- [ ] Calculer les potentiels par couche selon l'accès, les coûts, les aliments et les proies.
+  Prévisualiser les refuges et risques de famine avant un lâcher de prédateurs.
+- [ ] Revoir le défi du froid pour observer une population exposée à −10 °C et des jeunes nés
+  sur place atteignant la maturité. Éviter la validation simultanée des deux premiers objectifs.
+- [ ] À ×100, retrouver une découverte ou un repas marquant sans multiplier les pauses forcées.
+- [ ] Tester avec des joueurs une rive arrosée face à une rive sèche. En deux minutes, identifier
+  une conséquence visible, puis en cinq minutes formuler une nouvelle hypothèse à tester.
 
 **Terminé quand** : l'expérience des deux îles (§7.2) est faisable et lisible sans outil de développement.
+Le joueur peut expliquer les différences de régime, de survie et de descendance, même si les
+populations restent une seule espèce. Il peut reconnaître une ressource abondante ou épuisée sans carte.
 
 ## Phase 6 — Chronique vivante
 
@@ -506,6 +551,9 @@ Objectif : rendre chaque partie mémorable.
 - [ ] Spécimens remarquables (§12.3)
 - [ ] Fossiles et musée partagé entre les parties (§12.4)
 - [ ] Trois arbres de progression (§11.1)
+- [ ] Prévoir un arbre de recherche génétique dans la progression. Chaque découverte rend de
+  nouveaux gènes accessibles aux générations futures. Leur apparition reste aléatoire et leur
+  transmission dépend de l'hérédité et de la sélection, sans attribution directe à un individu.
 - [ ] Défis évolutifs (§11.3)
 - [ ] Ères biologiques
 
