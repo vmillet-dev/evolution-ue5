@@ -10,6 +10,18 @@
 struct FEvoCreatureTuning;
 class UEvoEnvironmentFactor;
 
+/** The three kinds of genes of the vision (2.1, 5.2): what the organism is, how its traits are expressed, how it tends to behave. */
+UENUM(BlueprintType)
+enum class EEvoGeneCategory : uint8
+{
+	/** Basic biology: size, metabolism, senses, tolerances, fertility... */
+	Fundamental	UMETA(DisplayName = "Fundamental"),
+	/** Regulation: how much a trait or a module is developed (proportions, fur density, pigments...). */
+	Regulation	UMETA(DisplayName = "Regulation"),
+	/** Behavioural predisposition: sociability, caution, aggressiveness... */
+	Behaviour	UMETA(DisplayName = "Behaviour")
+};
+
 /** Designer-facing description of one gene. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoGeneDefinition
@@ -29,6 +41,9 @@ struct EVOLUTION_API FEvoGeneDefinition
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
 	FLinearColor UIColor = FLinearColor(0.4f, 0.8f, 0.7f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Identity")
+	EEvoGeneCategory Category = EEvoGeneCategory::Fundamental;
 
 	/** Value of the gene in genomes that do not set it (new genes added to an existing game). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
@@ -54,6 +69,44 @@ struct EVOLUTION_API FEvoGeneDefinition
 };
 
 /**
+ * A morphological module: a body structure a genome has at some level (legs: number of pairs; a wing
+ * or a shell: 0 absent, 1 present...). Levels change by rare structural mutations, one step at a time.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoModuleDefinition
+{
+	GENERATED_BODY()
+
+	/** Stable name used by formulas, visuals and saves to find the module. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Identity")
+	FName Id;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display", meta = (MultiLine = true))
+	FText Description;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level", meta = (ClampMin = "0", ClampMax = "254"))
+	int32 MinLevel = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level", meta = (ClampMin = "0", ClampMax = "254"))
+	int32 MaxLevel = 1;
+
+	/** Level of genomes that do not set it (new modules added to an existing game, data made before). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level", meta = (ClampMin = "0", ClampMax = "254"))
+	int32 DefaultLevel = 0;
+
+	/** Probability, at each birth, that the level moves one step up or down. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
+	float MutationChance = 0.01f;
+
+	/** Extra fraction of basal energy burn for each level above MinLevel (the price of the structure). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Energy", meta = (ClampMin = "0"))
+	float EnergyCostPerLevel = 0.05f;
+};
+
+/**
  * Every gene lives here, so genetics can be extended and tuned without recompiling:
  * add an entry to Genes, then reference its Id from an environment factor (tolerance), a
  * creature visual part (shape) or one of the core gene slots below (body formulas).
@@ -66,9 +119,20 @@ class EVOLUTION_API UEvoGenomeConfig : public UPrimaryDataAsset
 public:
 	UEvoGenomeConfig();
 
-	/** Gene list (at most 16). The index of a gene in this list is its slot in every genome. */
+	/**
+	 * Gene list (at most 64). The index of a gene is its slot in every genome. Saves find genes by Id, so
+	 * genes can be added, removed or reordered; genomes stored in data assets (levels, powers) use slots.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Genes", meta = (TitleProperty = "Id"))
 	TArray<FEvoGeneDefinition> Genes;
+
+	/** Morphological modules (at most 16). Same rules as genes: the index is the slot, saves use the Id. */
+	UPROPERTY(EditAnywhere, Category = "Modules", meta = (TitleProperty = "Id"))
+	TArray<FEvoModuleDefinition> Modules;
+
+	/** Set once Modules has been filled (configs made before modules get the Legs module on load). */
+	UPROPERTY()
+	bool bModulesInitialized = false;
 
 	// --- Core genes: which gene drives each built-in formula (None = neutral value 0.5) ---
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core genes")
@@ -91,6 +155,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core genes")
 	FName DefenseGene = TEXT("Defense");
 
+	/** Module counting leg pairs: speed bonus, leg layout of the visuals (None = always 2 pairs). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core modules")
+	FName LegsModule = TEXT("Legs");
+
 	// --- Mutation ---
 	/** Probability that a given gene mutates at birth. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
@@ -100,15 +168,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0"))
 	float GlobalMutationScale = 1.f;
 
-	/** Rare structural mutation: gain or lose a pair of legs. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
+	// --- Legacy: settings of the leg pairs before modules; they only build the Legs module of older configs ---
+	UPROPERTY(EditAnywhere, Category = "Legacy", meta = (ClampMin = "0", ClampMax = "1"))
 	float LegPairMutationChance = 0.01f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "1", ClampMax = "3"))
+	UPROPERTY(EditAnywhere, Category = "Legacy", meta = (ClampMin = "1", ClampMax = "3"))
 	int32 MinLegPairs = 1;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "1", ClampMax = "3"))
+	UPROPERTY(EditAnywhere, Category = "Legacy", meta = (ClampMin = "1", ClampMax = "3"))
 	int32 MaxLegPairs = 3;
+
+	UPROPERTY(EditAnywhere, Category = "Legacy", meta = (ClampMin = "0"))
+	float LegPairEnergyCost = 0.08f;
 
 	/** Hue drift per birth (lineage colour stays recognisable). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "0.1"))
@@ -127,16 +198,40 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Linked genes", meta = (ClampMin = "1", ClampMax = "4"))
 	int32 MaxLitterSize = 3;
 
-	/** Energy cost of each pair of legs beyond the first (fraction of basal burn). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Energy", meta = (ClampMin = "0"))
-	float LegPairEnergyCost = 0.08f;
-
-	/** Speed bonus of each pair of legs beyond the first. */
+	/** Speed bonus of each pair of legs beyond the second (malus with a single pair). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Energy", meta = (ClampMin = "0"))
 	float LegPairSpeedBonus = 0.12f;
 
 	// --- API ---
 	int32 NumGenes() const { return FMath::Min(Genes.Num(), EvoMaxGenes); }
+	int32 NumModules() const { return FMath::Min(Modules.Num(), EvoMaxModules); }
+
+	/** Index of a module in genomes, INDEX_NONE if unknown. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
+	int32 FindModule(FName ModuleId) const;
+
+	/** Level of a named module in a genome (0 if the module does not exist). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
+	int32 GetModuleLevel(const FEvoGenome& Genome, FName ModuleId) const;
+
+	/** Leg pairs of a genome (2 when the config has no legs module). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
+	int32 GetLegPairs(const FEvoGenome& Genome) const;
+
+	int32 GetLegsModuleIndex() const { return GetCore().Legs; }
+
+	/**
+	 * Makes a genome coming from data (level, power, older save) valid for this config: unset or
+	 * out-of-range module levels get their default (the legacy LegPairs field for the legs module).
+	 */
+	void Sanitize(FEvoGenome& Genome) const;
+
+	/** Gene / module Ids in slot order: what saves store to find them again. */
+	TArray<FName> MakeGeneLayout() const;
+	TArray<FName> MakeModuleLayout() const;
+
+	/** Gene layout of saves that did not store one (versions 1 to 3). */
+	static TArray<FName> GetLegacyGeneLayout(int32 SaveVersion);
 
 	/** Index of a gene in genomes, INDEX_NONE if unknown. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
@@ -148,6 +243,7 @@ public:
 
 	/** Default genome with some genes overridden by name. */
 	FEvoGenome MakeGenome(const TMap<FName, float>& Values, int32 LegPairs = 2, float Hue = 0.33f) const;
+
 
 	/** Value of a named gene in a genome (0.5 if the gene does not exist). */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
@@ -188,9 +284,34 @@ private:
 		int32 Metabolism = INDEX_NONE;
 		int32 Fertility = INDEX_NONE;
 		int32 Defense = INDEX_NONE;
+		int32 Legs = INDEX_NONE;
 		bool bValid = false;
 	};
 	const FCoreIndices& GetCore() const;
 
 	mutable FCoreIndices Core;
+
+	/** Configs made before modules: builds the Legs module from the legacy settings. */
+	void UpgradeModules();
+};
+
+/**
+ * Moves genome values from one layout of gene / module Ids to another (a save made with another
+ * gene list). Target slots missing from the source get GeneFill / ModuleFill.
+ */
+struct EVOLUTION_API FEvoGenomeRemap
+{
+	/** Per target slot: slot in the source layout, INDEX_NONE when the source does not have it. */
+	TArray<int32> GeneSource;
+	TArray<int32> ModuleSource;
+	TArray<float> GeneFill;
+	TArray<uint8> ModuleFill;
+	bool bIdentity = true;
+
+	/** Fills default to 0.5 for genes and EvoModuleUnset for modules (Sanitize then gives the default level). */
+	static FEvoGenomeRemap Make(TConstArrayView<FName> SourceGenes, TConstArrayView<FName> SourceModules, TConstArrayView<FName> TargetGenes, TConstArrayView<FName> TargetModules);
+
+	void Apply(FEvoGenome& Genome) const;
+	/** Gene statistics: missing genes get GeneFill, or 0 for deviations. */
+	void Apply(FEvoGeneVector& Vector, bool bDeviation) const;
 };

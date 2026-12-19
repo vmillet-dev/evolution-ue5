@@ -1,0 +1,12 @@
+# Makes a fixture save of the CURRENT format, before a change of the snapshot version:
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\save_fixture.txt
+#   copy Saved\SaveGames\EvoFixture.sav Tools\Fixtures\Saves\EvoV<version>.sav  (then add it to saves.txt)
+wait 3
+evo.Skip 240
+evo.Predators 8
+evo.Skip 360
+evo.Stats
+evo.Lineage
+evo.Save EvoFixture
+wait 1
+evo.Quit

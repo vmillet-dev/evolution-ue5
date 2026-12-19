@@ -8,4 +8,8 @@ FEvoGenome::FEvoGenome()
 	{
 		Gene = 0.5f;
 	}
+	for (uint8& Level : Modules)
+	{
+		Level = EvoModuleUnset;
+	}
 }

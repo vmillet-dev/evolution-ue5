@@ -160,7 +160,7 @@ enum class EEvoLineageEventType : uint8
 	DaughterSpecies		UMETA(DisplayName = "Daughter species"),
 	/** Population reached Value individuals for the first time. */
 	PopulationMilestone	UMETA(DisplayName = "Population milestone"),
-	/** First individual of the lineage with a new structural trait (Value = leg pairs, CreatureId = that individual). */
+	/** First individual of the lineage with a new module level (Trait = module, Value = level, CreatureId = that individual). */
 	NewTrait			UMETA(DisplayName = "New trait"),
 	Extinct				UMETA(DisplayName = "Extinct")
 };
@@ -190,6 +190,10 @@ struct EVOLUTION_API FEvoLineageEvent
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 Value = 0;
+
+	/** Gene or module concerned (NewTrait: module Id). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	FName Trait;
 };
 
 /** Average form of a species at one moment: the ancestor gallery compares these. */
@@ -207,7 +211,7 @@ struct EVOLUTION_API FEvoAncestorForm
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 Population = 0;
 
-	/** Mean genes, rounded mean leg pairs and mean hue: can be rendered like a creature. */
+	/** Mean genes, rounded mean module levels and mean hue: can be rendered like a creature. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	FEvoGenome MeanGenome;
 };
@@ -299,8 +303,12 @@ struct EVOLUTION_API FEvoSpecies
 	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
 	int32 PopulationMilestonesReached = 0;
 
-	/** Bit N set once an individual of the lineage had N leg pairs (detects new structural traits). */
+	/** Per module (config order): bit N set once an individual of the lineage had level N (detects new traits). */
 	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
+	TArray<int32> SeenModuleLevels;
+
+	/** Legacy (save version 3): leg pairs seen, converted into SeenModuleLevels on load. */
+	UPROPERTY()
 	int32 SeenLegPairsMask = 0;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
@@ -336,8 +344,13 @@ struct EVOLUTION_API FEvoSpecies
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	FEvoGeneVector GeneStdDev;
 
+	/** Mean leg pairs (the legs module of ModuleMean, kept for the inspector). */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float MeanLegPairs = 2.f;
+
+	/** Mean level of each module (config order). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	TArray<float> ModuleMean;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float MeanHue = 0.f;
@@ -422,8 +435,11 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 {
 	GENERATED_BODY()
 
-	/** 2: data-driven genes, archetypes, factor offsets, mutation layer. 3: individual parents, lineage records. */
-	static constexpr int32 CurrentVersion = 3;
+	/**
+	 * 2: data-driven genes, archetypes, factor offsets, mutation layer. 3: individual parents, lineage records.
+	 * 4: gene and module layouts (genomes found again by Id), modules (leg pairs became the Legs module).
+	 */
+	static constexpr int32 CurrentVersion = 4;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -440,6 +456,10 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	UPROPERTY() int64 StepCount = 0;
 	UPROPERTY() int32 NextCreatureId = 0;
 	UPROPERTY() float GlobalTemperatureDrift = 0.f;
+
+	/** Version 4: gene / module Ids in the slot order of every genome of this snapshot. */
+	UPROPERTY() TArray<FName> GeneLayout;
+	UPROPERTY() TArray<FName> ModuleLayout;
 
 	UPROPERTY() TArray<float> Altitude;
 	UPROPERTY() TArray<float> Temperature;

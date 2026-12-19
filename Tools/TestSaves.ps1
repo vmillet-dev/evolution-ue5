@@ -6,4 +6,4 @@ $saves = Join-Path $EvoRoot "Saved\SaveGames"
 New-Item -ItemType Directory -Force $saves | Out-Null
 Copy-Item (Join-Path $PSScriptRoot "Fixtures\Saves\*.sav") $saves -Force
 & (Join-Path $PSScriptRoot "RunGame.ps1") -Script (Join-Path $PSScriptRoot "Scripts\saves.txt") | Out-Null
-Get-Content (Join-Path $EvoLogs "game.log") | Select-String -Pattern "LogEvolution: (Display: )?(Script>|Lineage|  |Individuals|evo\.|Simulation restored|Save )|Error:|Ensure|Fatal" | Where-Object { $_.Line -notmatch "LogAutomationTest" } | ForEach-Object { $_.Line -replace '^.*LogEvolution: (Display: )?', '' }
+Get-Content (Join-Path $EvoLogs "game.log") | Select-String -Pattern "LogEvolution: (Display: )?(Script>|Lineage|  |Individuals|evo\.|Simulation restored|Save |t=)|Error:|Ensure|Fatal" | Where-Object { $_.Line -notmatch "LogAutomationTest" } | ForEach-Object { $_.Line -replace '^.*LogEvolution: (Display: )?', '' }

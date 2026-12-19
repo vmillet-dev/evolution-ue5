@@ -77,7 +77,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			Def.MutationSigma = Sigma;
 			Def.EnergyCost = Cost;
 		};
-		// The first six keep their historical order (saves of version 1).
+		// Saves find genes by Id (version 4); level genomes below are built by name.
 		Define(TEXT("Size"), LOCTEXT("GeneSize", "Size"), LOCTEXT("GeneSizeDesc", "Bigger bodies store more energy, resist cold and dominate at the feeding spot, but need more food."), FLinearColor(0.93f, 0.62f, 0.36f), 0.4f, 0.05f, 0.f);
 		Define(TEXT("Speed"), LOCTEXT("GeneSpeed", "Speed"), LOCTEXT("GeneSpeedDesc", "Longer legs reach food faster and outrun predators, at a higher energy cost."), FLinearColor(0.42f, 0.80f, 0.93f), 0.4f, 0.05f, 0.30f);
 		Define(TEXT("Vision"), LOCTEXT("GeneVision", "Vision"), LOCTEXT("GeneVisionDesc", "Bigger eyes spot food, better climates and predators from further away."), FLinearColor(0.75f, 0.62f, 0.95f), 0.35f, 0.05f, 0.20f);
@@ -88,6 +88,18 @@ void FEvoContentBuilder::BuildGameplayData()
 		Define(TEXT("LungCapacity"), LOCTEXT("GeneLungs", "Lung capacity"), LOCTEXT("GeneLungsDesc", "A broad chest breathes the thin air of high mountains."), FLinearColor(0.55f, 0.85f, 0.80f), 0.15f, 0.07f, 0.12f);
 		Define(TEXT("Fertility"), LOCTEXT("GeneFertility", "Fertility"), LOCTEXT("GeneFertilityDesc", "More young per birth, but each one starts weaker: many fragile offspring or a few robust ones."), FLinearColor(1.00f, 0.62f, 0.80f), 0.25f, 0.06f, 0.05f);
 		Define(TEXT("Defense"), LOCTEXT("GeneDefense", "Horns"), LOCTEXT("GeneDefenseDesc", "Horns and thick skin repel predators and wound them, but weigh and slow the creature down."), FLinearColor(0.85f, 0.80f, 0.65f), 0.1f, 0.06f, 0.18f);
+
+		// Morphological modules: discrete body structures changed by rare structural mutations.
+		FEvoModuleDefinition& Legs = Genome->Modules.AddDefaulted_GetRef();
+		Legs.Id = TEXT("Legs");
+		Legs.DisplayName = LOCTEXT("ModuleLegs", "Legs");
+		Legs.Description = LOCTEXT("ModuleLegsDesc", "Pairs of legs: more legs run faster but cost energy.");
+		Legs.MinLevel = 1;
+		Legs.MaxLevel = 3;
+		Legs.DefaultLevel = 2;
+		Legs.MutationChance = 0.01f;
+		Legs.EnergyCostPerLevel = 0.08f;
+		Genome->bModulesInitialized = true;
 		SaveAsset(Genome);
 	}
 

@@ -47,11 +47,11 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 Objectif : préparer les données et les mesures dont tout le reste dépend.
 
 ### Génome et simulation
-- [ ] Génome extensible au-delà de 16 emplacements : fondamentaux, modules, régulation (§2.1)
+- [x] Génome extensible au-delà de 16 emplacements : fondamentaux, modules, régulation (§2.1)
 - [ ] Séparation claire génotype / phénotype / performance (§2.4)
 - [x] Identité génétique, parents, lignée et génération pour chaque individu (§2.5)
 - [x] Sauvegarde v3 (identités, lignées), avec reprise des sauvegardes v2 (`Tools/TestSaves.ps1`)
-- [ ] Sauvegarde v4 pour le génome extensible, avec reprise des v2 et v3
+- [x] Sauvegarde v4 pour le génome extensible, avec reprise des v2 et v3
 - [ ] Fréquences de mise à jour distinctes par système, sans perdre le déterminisme (§16.4)
 
 ### Historique et lisibilité
@@ -63,6 +63,17 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
 - [x] Banc d'essai : diversité génétique, dérive, espèces, spéciations, extinctions, générations, coût par pas, CSV
 - [x] Contrôle du déterminisme : empreinte de l'état et rejeu de chaque graine (`evo.Bench ... 1`)
 - [x] Valeurs de référence notées ci-dessous (`Tools/Scripts/bench_reference.txt`)
+
+#### Génome extensible (fait)
+
+- Capacité : 64 gènes et 16 modules par génome (une constante chacun ; seule la mémoire limite).
+- Trois niveaux : chaque gène a une catégorie (fondamental, régulation, comportement) ; les modules
+  sont des structures discrètes (niveau, mutation structurelle rare d'un cran, coût par niveau). Les
+  paires de pattes sont devenues le module « Pattes », sans changer la simulation.
+- Sauvegarde v4 : noms des gènes et des modules enregistrés, réaffectation par nom au chargement ;
+  ajouter, retirer ou réordonner des gènes ne casse plus les sauvegardes.
+- Pas encore fait : aucun gène n'est classé « régulation » ou « comportement », aucun nouveau module
+  (la membrane arrive en phase 2) ; les génomes des données de niveau restent rangés par emplacement.
 
 #### Identités et lignées (fait)
 
@@ -203,3 +214,9 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   les 30 parties (le comportement de la simulation ne change pas), `TestSaves.ps1` (sauvegarde v3
   rechargée à l'identique, sauvegarde v2 mise à niveau puis jouée 5 min). Correction au passage : le
   numéro de version des sauvegardes n'était jamais écrit, donc jamais vérifié.
+- 19/12/2026 : génome extensible (64 gènes, 16 modules, catégories), pattes en module, sauvegarde v4
+  par noms, commandes `evo.SaveRemapped` et `evo.Checksum`, sauvegarde v3 de référence. Vérifié :
+  banc de référence identique sur les 30 parties, coût par pas inchangé (0,051 ms) ; `TestSaves.ps1` :
+  sauvegarde aux gènes réordonnés (plus un gène et un module inconnus) rechargée avec la même empreinte,
+  v3 et v2 chargées avec leurs pattes et leurs gènes, v2 rejouée 5 min à l'identique d'avant ; niveau
+  du menu (3 paires de pattes dans les données) correct.

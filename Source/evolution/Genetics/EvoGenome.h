@@ -7,9 +7,13 @@
 #include "EvoGenome.generated.h"
 
 /**
- * A creature genome: up to EvoMaxGenes values in [0, 1], plus two structural / visual traits.
- * Which gene sits at which index is decided by UEvoGenomeConfig::Genes (look genes up by name
- * with UEvoGenomeConfig::FindGene). Small value type, copied freely.
+ * A creature genome, on three levels (vision 2.1):
+ * - genes: up to EvoMaxGenes continuous values in [0, 1], fundamental, regulation or behaviour genes;
+ * - modules: up to EvoMaxModules discrete body structures, each with a level (0 = absent, legs = pairs...);
+ * - the lineage hue.
+ * Which gene / module sits at which index is decided by UEvoGenomeConfig (look them up by name with
+ * FindGene / FindModule, never hard-code an index). Saves store names, so the lists can change.
+ * Small value type, copied freely.
  */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoGenome
@@ -20,10 +24,17 @@ struct EVOLUTION_API FEvoGenome
 
 	/** Gene values in [0, 1], indexed like UEvoGenomeConfig::Genes. Unused slots are ignored. */
 	UPROPERTY(EditAnywhere, Category = "Genome", meta = (ClampMin = "0", ClampMax = "1"))
-	float Genes[16];
+	float Genes[64];
 
-	/** Structural trait: number of leg pairs (rare mutation). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Genome", meta = (ClampMin = "1", ClampMax = "3"))
+	/** Module levels, indexed like UEvoGenomeConfig::Modules (EvoModuleUnset = use the module default). */
+	UPROPERTY(EditAnywhere, Category = "Genome")
+	uint8 Modules[16];
+
+	/**
+	 * Legacy: leg pairs had their own field before the Legs module (save version 4). Still read from older
+	 * saves and data assets: UEvoGenomeConfig::Sanitize moves it into the Legs module when that one is unset.
+	 */
+	UPROPERTY()
 	int32 LegPairs = 2;
 
 	/** Lineage colour (hue in [0, 1]); drifts very slowly so a species keeps a recognisable colour. */
@@ -33,9 +44,14 @@ struct EVOLUTION_API FEvoGenome
 	/** Value of a gene, 0.5 for an index the genome config does not define. */
 	FORCEINLINE float Get(int32 Index) const { return (Index >= 0 && Index < EvoMaxGenes) ? Genes[Index] : 0.5f; }
 	FORCEINLINE void Set(int32 Index, float Value) { if (Index >= 0 && Index < EvoMaxGenes) { Genes[Index] = FMath::Clamp(Value, 0.f, 1.f); } }
+
+	/** Level of a module, 0 for an index the genome config does not define. */
+	FORCEINLINE int32 GetModule(int32 Index) const { return (Index >= 0 && Index < EvoMaxModules && Modules[Index] != EvoModuleUnset) ? Modules[Index] : 0; }
+	FORCEINLINE void SetModule(int32 Index, int32 Level) { if (Index >= 0 && Index < EvoMaxModules) { Modules[Index] = static_cast<uint8>(FMath::Clamp(Level, 0, 254)); } }
 };
 
 static_assert(UE_ARRAY_COUNT(((FEvoGenome*)nullptr)->Genes) == EvoMaxGenes, "FEvoGenome::Genes must hold EvoMaxGenes values");
+static_assert(UE_ARRAY_COUNT(((FEvoGenome*)nullptr)->Modules) == EvoMaxModules, "FEvoGenome::Modules must hold EvoMaxModules values");
 
 /** Fixed-size vector of per-gene values (means, deviations...). */
 USTRUCT(BlueprintType)
@@ -46,10 +62,12 @@ struct EVOLUTION_API FEvoGeneVector
 	FEvoGeneVector() { FMemory::Memzero(Values); }
 
 	UPROPERTY(VisibleAnywhere, Category = "Genome")
-	float Values[16];
+	float Values[64];
 
 	FORCEINLINE float Get(int32 Index) const { return (Index >= 0 && Index < EvoMaxGenes) ? Values[Index] : 0.f; }
 };
+
+static_assert(UE_ARRAY_COUNT(((FEvoGeneVector*)nullptr)->Values) == EvoMaxGenes, "FEvoGeneVector::Values must hold EvoMaxGenes values");
 
 /** Comfort range of a creature for one environment factor (in the factor's unit). */
 struct FEvoToleranceWindow

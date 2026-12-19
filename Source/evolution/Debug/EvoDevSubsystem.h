@@ -17,6 +17,8 @@
  *   evo.Stats                                    log species statistics
  *   evo.Lineage [speciesId]                      log lineage records (ancestry, key moments, forms, identities)
  *   evo.Save [slot] / evo.Load [slot]            save / load the world (default slot EvoDev, not the player's)
+ *   evo.SaveRemapped [slot]                      save with shuffled gene / module layouts (save remapping test)
+ *   evo.Checksum                                 log the hash of the simulation state
  *   evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]
  *                                                headless test bench: survival, species, genetic diversity,
  *                                                cost per step, replay checksum; CSV in Saved/Bench

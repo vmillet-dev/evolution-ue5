@@ -63,6 +63,9 @@ public:
 	/** Hash of the simulated state (time, random stream, layers, creatures, species): equal seeds must give equal values. */
 	uint32 ComputeStateChecksum() const;
 
+	/** Moves every genome of a snapshot (creatures, species records and statistics) to another gene / module layout. */
+	static void RemapSnapshot(FEvoSimulationSnapshot& Snapshot, const struct FEvoGenomeRemap& Remap);
+
 	UFUNCTION(BlueprintPure, Category = "Evolution|Simulation")
 	bool IsRunning() const { return bRunning; }
 
@@ -361,12 +364,16 @@ private:
 	FText GenerateSpeciesName(int32 ArchetypeIndex);
 
 	// Lineage records (EvoSimulationStats.cpp)
-	void AddLineageEvent(FEvoSpecies& S, EEvoLineageEventType Type, int32 OtherSpeciesId = INDEX_NONE, int32 CreatureId = INDEX_NONE, int32 Value = 0);
+	void AddLineageEvent(FEvoSpecies& S, EEvoLineageEventType Type, int32 OtherSpeciesId = INDEX_NONE, int32 CreatureId = INDEX_NONE, int32 Value = 0, FName Trait = NAME_None);
+	/** Records the module levels of a genome as seen in the lineage. */
+	void MarkSeenModules(FEvoSpecies& S, const FEvoGenome& Genome) const;
 	/** Appends the current average form of a species (replaces the last one if taken at the same time). */
 	void RecordAncestorForm(FEvoSpecies& S);
 	FEvoSpecimen MakeSpecimen(const FEvoCreature& C) const;
 	/** Saves older than version 3 have no lineage records: rebuild what the species tree tells. */
 	void UpgradeLineageRecords();
+	/** Saves older than version 4 tracked leg pairs only: fill the per-module records. */
+	void UpgradeModuleRecords();
 
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoLevelDefinition> Level;

@@ -15,6 +15,9 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Save/EvoSaveSubsystem.h"
+#include "Save/EvoSaveGame.h"
+#include "Kismet/GameplayStatics.h"
+#include "Algo/Reverse.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -137,6 +140,44 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoLineageCommand(TEXT("evo.Lineage"
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		UEvoDevSubsystem::LogLineage(World, Args.IsValidIndex(0) ? FCString::Atoi(*Args[0]) : INDEX_NONE);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoChecksumCommand(TEXT("evo.Checksum"), TEXT("evo.Checksum: log the hash of the simulation state"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr)
+		{
+			UE_LOG(LogEvolution, Display, TEXT("evo.Checksum: t=%.1fs %d creatures checksum=%08x"), Simulation->GetSimTime(), Simulation->GetTotalPopulation(), Simulation->ComputeStateChecksum());
+		}
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoSaveRemappedCommand(TEXT("evo.SaveRemapped"), TEXT("evo.SaveRemapped [slot]: save with reversed gene / module layouts plus unknown entries (test of the save remapping)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoSaveSubsystem* Saves = (World && World->GetGameInstance()) ? World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+		const FString Slot = Args.IsValidIndex(0) ? Args[0] : FString(TEXT("EvoRemapped"));
+		UEvoSaveGame* Save = (Saves && Saves->SaveWorldToSlot(World, Slot)) ? Cast<UEvoSaveGame>(UGameplayStatics::LoadGameFromSlot(Slot, 0)) : nullptr;
+		if (!Save)
+		{
+			UE_LOG(LogEvolution, Warning, TEXT("evo.SaveRemapped %s: FAILED"), *Slot);
+			return;
+		}
+		// As if the save came from a game whose genome config listed its genes and modules differently.
+		FEvoSimulationSnapshot& Snapshot = Save->Simulation;
+		TArray<FName> Genes = Snapshot.GeneLayout;
+		TArray<FName> Modules = Snapshot.ModuleLayout;
+		Algo::Reverse(Genes);
+		Algo::Reverse(Modules);
+		Genes.Insert(TEXT("RemapTestGene"), 0);
+		Modules.Insert(TEXT("RemapTestModule"), 0);
+		FEvoGenomeRemap Remap = FEvoGenomeRemap::Make(Snapshot.GeneLayout, Snapshot.ModuleLayout, Genes, Modules);
+		Remap.GeneFill[0] = 0.123f;
+		Remap.ModuleFill[0] = 1;
+		UEvoSimulationSubsystem::RemapSnapshot(Snapshot, Remap);
+		Snapshot.GeneLayout = Genes;
+		Snapshot.ModuleLayout = Modules;
+		const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, Slot, 0);
+		UE_LOG(LogEvolution, Display, TEXT("evo.SaveRemapped %s: %s (%d genes, %d modules in the saved layout)"), *Slot, bSaved ? TEXT("OK") : TEXT("FAILED"), Genes.Num(), Modules.Num());
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoSaveCommand(TEXT("evo.Save"), TEXT("evo.Save [slot]: save the world (default slot EvoDev, never the player slot)"),
@@ -343,6 +384,7 @@ void UEvoDevSubsystem::LogLineage(UWorld* World, int32 OnlySpeciesId)
 				*EventEnum->GetNameStringByValue(static_cast<int64>(Event.Type)));
 			if (Event.OtherSpeciesId != INDEX_NONE) { Events += TEXT(" ") + NameOf(Event.OtherSpeciesId); }
 			if (Event.Value != 0) { Events += FString::Printf(TEXT(" %d"), Event.Value); }
+			if (!Event.Trait.IsNone()) { Events += TEXT(" ") + Event.Trait.ToString(); }
 			if (Event.CreatureId != INDEX_NONE) { Events += FString::Printf(TEXT(" #%d"), Event.CreatureId); }
 			Events += TEXT("]");
 		}

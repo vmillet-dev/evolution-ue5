@@ -17,7 +17,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		double SumSq[EvoMaxGenes] = {};
 		float Min[EvoMaxGenes];
 		float Max[EvoMaxGenes];
-		double Legs = 0.0;
+		double ModuleSum[EvoMaxModules] = {};
 		double HueX = 0.0;
 		double HueY = 0.0;
 		double Cold = 0.0;
@@ -34,6 +34,9 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		}
 	};
 
+	const int32 NumGenes = GenomeConfig->NumGenes();
+	const int32 NumModules = GenomeConfig->NumModules();
+	const int32 LegsModule = GenomeConfig->GetLegsModuleIndex();
 	TArray<FAccumulator> Acc;
 	Acc.SetNum(Species.Num());
 	for (const FEvoCreature& C : Creatures)
@@ -44,7 +47,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		}
 		FAccumulator& A = Acc[C.SpeciesId];
 		++A.Count;
-		for (int32 G = 0; G < EvoMaxGenes; ++G)
+		for (int32 G = 0; G < NumGenes; ++G)
 		{
 			const float V = C.Genome.Genes[G];
 			A.Sum[G] += V;
@@ -52,7 +55,10 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 			A.Min[G] = FMath::Min(A.Min[G], V);
 			A.Max[G] = FMath::Max(A.Max[G], V);
 		}
-		A.Legs += C.Genome.LegPairs;
+		for (int32 M = 0; M < NumModules; ++M)
+		{
+			A.ModuleSum[M] += C.Genome.GetModule(M);
+		}
 		A.HueX += FMath::Cos(C.Genome.Hue * 2.f * PI);
 		A.HueY += FMath::Sin(C.Genome.Hue * 2.f * PI);
 		A.Litter += C.Stats.LitterSize;
@@ -82,7 +88,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		if (A.Count > 0)
 		{
 			const double InvCount = 1.0 / A.Count;
-			for (int32 G = 0; G < EvoMaxGenes; ++G)
+			for (int32 G = 0; G < NumGenes; ++G)
 			{
 				const double Mean = A.Sum[G] * InvCount;
 				S.GeneMean.Values[G] = static_cast<float>(Mean);
@@ -90,7 +96,12 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 				S.GeneMin.Values[G] = A.Min[G];
 				S.GeneMax.Values[G] = A.Max[G];
 			}
-			S.MeanLegPairs = static_cast<float>(A.Legs * InvCount);
+			S.ModuleMean.SetNum(NumModules);
+			for (int32 M = 0; M < NumModules; ++M)
+			{
+				S.ModuleMean[M] = static_cast<float>(A.ModuleSum[M] * InvCount);
+			}
+			S.MeanLegPairs = S.ModuleMean.IsValidIndex(LegsModule) ? S.ModuleMean[LegsModule] : 2.f;
 			S.MeanHue = FMath::Frac(static_cast<float>(FMath::Atan2(A.HueY, A.HueX) / (2.0 * PI)) + 1.f);
 			S.MeanColdLimit = static_cast<float>(A.Cold * InvCount);
 			S.MeanHeatLimit = static_cast<float>(A.Heat * InvCount);
@@ -151,7 +162,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 				for (int32 I = 0; I < Half; ++I)
 				{
 					S.PopulationHistory[I] = 0.5f * (S.PopulationHistory[2 * I] + S.PopulationHistory[2 * I + 1]);
-					for (int32 G = 0; G < EvoMaxGenes; ++G)
+					for (int32 G = 0; G < NumGenes; ++G)
 					{
 						S.GeneHistory[I].Values[G] = 0.5f * (S.GeneHistory[2 * I].Values[G] + S.GeneHistory[2 * I + 1].Values[G]);
 					}
@@ -317,7 +328,16 @@ FText UEvoSimulationSubsystem::GenerateSpeciesName(int32 ArchetypeIndex)
 	return FText::AsCultureInvariant(Start + Middles[Rng.RandRange(0, UE_ARRAY_COUNT(Middles) - 1)] + End);
 }
 
-void UEvoSimulationSubsystem::AddLineageEvent(FEvoSpecies& S, EEvoLineageEventType Type, int32 OtherSpeciesId, int32 CreatureId, int32 Value)
+void UEvoSimulationSubsystem::MarkSeenModules(FEvoSpecies& S, const FEvoGenome& Genome) const
+{
+	S.SeenModuleLevels.SetNumZeroed(GenomeConfig->NumModules());
+	for (int32 Module = 0; Module < S.SeenModuleLevels.Num(); ++Module)
+	{
+		S.SeenModuleLevels[Module] |= 1 << FMath::Clamp(Genome.GetModule(Module), 0, 30);
+	}
+}
+
+void UEvoSimulationSubsystem::AddLineageEvent(FEvoSpecies& S, EEvoLineageEventType Type, int32 OtherSpeciesId, int32 CreatureId, int32 Value, FName Trait)
 {
 	if (S.KeyEvents.Num() >= FMath::Max(4, Config->MaxLineageEvents))
 	{
@@ -331,6 +351,7 @@ void UEvoSimulationSubsystem::AddLineageEvent(FEvoSpecies& S, EEvoLineageEventTy
 	Event.OtherSpeciesId = OtherSpeciesId;
 	Event.CreatureId = CreatureId;
 	Event.Value = Value;
+	Event.Trait = Trait;
 }
 
 void UEvoSimulationSubsystem::RecordAncestorForm(FEvoSpecies& S)
@@ -341,7 +362,10 @@ void UEvoSimulationSubsystem::RecordAncestorForm(FEvoSpecies& S)
 	Form.Population = S.Population;
 	Form.MeanGenome = S.FounderGenome;
 	FMemory::Memcpy(Form.MeanGenome.Genes, S.GeneMean.Values, sizeof(Form.MeanGenome.Genes));
-	Form.MeanGenome.LegPairs = FMath::RoundToInt(S.MeanLegPairs);
+	for (int32 Module = 0; Module < S.ModuleMean.Num() && Module < EvoMaxModules; ++Module)
+	{
+		Form.MeanGenome.SetModule(Module, FMath::RoundToInt(S.ModuleMean[Module]));
+	}
 	Form.MeanGenome.Hue = S.MeanHue;
 
 	if (S.AncestorForms.Num() > 0 && S.AncestorForms.Last().Time >= Form.Time)
@@ -418,7 +442,6 @@ void UEvoSimulationSubsystem::UpgradeLineageRecords()
 		{
 			++S.PopulationMilestonesReached;
 		}
-		S.SeenLegPairsMask = 1 << FMath::Clamp(S.FounderGenome.LegPairs, 0, 30);
 
 		// Only the founders' genome is known: it stands for the first form and the type specimen.
 		S.AncestorForms.Reset();
@@ -435,12 +458,70 @@ void UEvoSimulationSubsystem::UpgradeLineageRecords()
 	{
 		S.KeyEvents.StableSort([](const FEvoLineageEvent& A, const FEvoLineageEvent& B) { return A.Time < B.Time; });
 	}
-	for (const FEvoCreature& C : Creatures)
+}
+
+void UEvoSimulationSubsystem::UpgradeModuleRecords()
+{
+	const int32 LegsModule = GenomeConfig->GetLegsModuleIndex();
+	const FName LegsId = LegsModule != INDEX_NONE ? GenomeConfig->Modules[LegsModule].Id : NAME_None;
+	for (FEvoSpecies& S : Species)
 	{
-		if (Species.IsValidIndex(C.SpeciesId))
+		S.SeenModuleLevels.SetNumZeroed(GenomeConfig->NumModules());
+		// Version 3 tracked the leg pairs seen in the whole history of the species.
+		if (S.SeenModuleLevels.IsValidIndex(LegsModule))
 		{
-			Species[C.SpeciesId].SeenLegPairsMask |= 1 << FMath::Clamp(C.Genome.LegPairs, 0, 30);
+			S.SeenModuleLevels[LegsModule] |= S.SeenLegPairsMask;
 		}
+		S.SeenLegPairsMask = 0;
+		for (FEvoLineageEvent& Event : S.KeyEvents)
+		{
+			if (Event.Type == EEvoLineageEventType::NewTrait && Event.Trait.IsNone())
+			{
+				Event.Trait = LegsId;
+			}
+		}
+	}
+}
+
+void UEvoSimulationSubsystem::RemapSnapshot(FEvoSimulationSnapshot& Snapshot, const FEvoGenomeRemap& Remap)
+{
+	if (Remap.bIdentity)
+	{
+		return;
+	}
+	// Per-module arrays follow the module layout (missing modules: zero, recomputed or filled later).
+	auto RemapModuleArray = [&Remap](auto& Values)
+	{
+		auto Source = Values;
+		Values.SetNumZeroed(Remap.ModuleSource.Num());
+		for (int32 Index = 0; Index < Values.Num(); ++Index)
+		{
+			const int32 From = Remap.ModuleSource[Index];
+			Values[Index] = Source.IsValidIndex(From) ? Source[From] : 0;
+		}
+	};
+	for (FEvoSpecies& S : Snapshot.Species)
+	{
+		Remap.Apply(S.FounderGenome);
+		Remap.Apply(S.TypeSpecimen.Genome);
+		for (FEvoAncestorForm& Form : S.AncestorForms)
+		{
+			Remap.Apply(Form.MeanGenome);
+		}
+		Remap.Apply(S.GeneMean, false);
+		Remap.Apply(S.GeneMin, false);
+		Remap.Apply(S.GeneMax, false);
+		Remap.Apply(S.GeneStdDev, true);
+		for (FEvoGeneVector& Sample : S.GeneHistory)
+		{
+			Remap.Apply(Sample, false);
+		}
+		RemapModuleArray(S.ModuleMean);
+		RemapModuleArray(S.SeenModuleLevels);
+	}
+	for (FEvoCreatureSave& Save : Snapshot.Creatures)
+	{
+		Remap.Apply(Save.Genome);
 	}
 }
 
@@ -465,6 +546,7 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 		Hash = HashCombine(Hash, GetTypeHash(C.Cell));
 		Hash = HashCombine(Hash, GetTypeHash(C.Energy));
 		Hash = FCrc::MemCrc32(C.Genome.Genes, sizeof(C.Genome.Genes), Hash);
+		Hash = FCrc::MemCrc32(C.Genome.Modules, sizeof(C.Genome.Modules), Hash);
 	}
 	for (const FEvoSpecies& S : Species)
 	{
@@ -492,6 +574,8 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.StepCount = StepCount;
 	Out.NextCreatureId = NextCreatureId;
 	Out.GlobalTemperatureDrift = GlobalTemperatureDrift;
+	Out.GeneLayout = GenomeConfig->MakeGeneLayout();
+	Out.ModuleLayout = GenomeConfig->MakeModuleLayout();
 	Out.Altitude = Altitude;
 	Out.Temperature = Temperature;
 	Out.TemperatureOffset = TemperatureOffset;
@@ -595,9 +679,32 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	}
 	UpdateFactors(0.f);
 
-	Species = Snapshot.Species;
+	// Genomes are found again by gene / module Id: the genome config may have changed since the save.
+	// Saves before version 4 stored no layout (known gene order, leg pairs in their own field).
+	const TArray<FName> SavedGenes = Snapshot.Version >= 4 ? Snapshot.GeneLayout : UEvoGenomeConfig::GetLegacyGeneLayout(Snapshot.Version);
+	const TArray<FName> SavedModules = Snapshot.Version >= 4 ? Snapshot.ModuleLayout : TArray<FName>();
+	FEvoGenomeRemap Remap = FEvoGenomeRemap::Make(SavedGenes, SavedModules, GenomeConfig->MakeGeneLayout(), GenomeConfig->MakeModuleLayout());
+	for (int32 G = 0; G < Remap.GeneFill.Num(); ++G)
+	{
+		Remap.GeneFill[G] = GenomeConfig->Genes[G].DefaultValue;
+	}
+	FEvoSimulationSnapshot Upgraded = Snapshot;
+	RemapSnapshot(Upgraded, Remap);
+	if (!Remap.bIdentity)
+	{
+		UE_LOG(LogEvolution, Log, TEXT("Save genomes remapped: %d genes / %d modules saved, %d / %d in the genome config"),
+			SavedGenes.Num(), SavedModules.Num(), GenomeConfig->NumGenes(), GenomeConfig->NumModules());
+	}
+
+	Species = MoveTemp(Upgraded.Species);
 	for (FEvoSpecies& S : Species)
 	{
+		GenomeConfig->Sanitize(S.FounderGenome);
+		GenomeConfig->Sanitize(S.TypeSpecimen.Genome);
+		for (FEvoAncestorForm& Form : S.AncestorForms)
+		{
+			GenomeConfig->Sanitize(Form.MeanGenome);
+		}
 		S.DeathsByCause.SetNumZeroed(EvoDeath::NumCauses());
 		// Archetypes are found again by Id (the config list may have changed since the save).
 		const int32 ArchetypeIndex = Archetypes.IndexOfByPredicate([&S](const UEvoSpeciesArchetype* A) { return A && A->Id == S.ArchetypeId; });
@@ -609,21 +716,8 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		}
 	}
 
-	// Version 1 genomes only had six genes: give the new ones their default value.
-	const FEvoGenome Defaults = GenomeConfig->MakeDefaultGenome();
-	auto UpgradeGenome = [&Snapshot, &Defaults](FEvoGenome& Genome)
-	{
-		if (Snapshot.Version < 2)
-		{
-			for (int32 G = 6; G < EvoMaxGenes; ++G) { Genome.Genes[G] = Defaults.Genes[G]; }
-		}
-	};
-	for (FEvoSpecies& S : Species)
-	{
-		UpgradeGenome(S.FounderGenome);
-	}
-	Creatures.Reset(Snapshot.Creatures.Num());
-	for (const FEvoCreatureSave& Save : Snapshot.Creatures)
+	Creatures.Reset(Upgraded.Creatures.Num());
+	for (const FEvoCreatureSave& Save : Upgraded.Creatures)
 	{
 		if (!Grid->IsValidCell(Save.Cell))
 		{
@@ -637,7 +731,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		C.OtherParentId = Save.OtherParentId;
 		C.MutationDistance = Save.MutationDistance;
 		C.Genome = Save.Genome;
-		UpgradeGenome(C.Genome);
+		GenomeConfig->Sanitize(C.Genome);
 		const int32 ArchetypeIndex = Species.IsValidIndex(Save.SpeciesId) ? Species[Save.SpeciesId].Archetype : 0;
 		C.Archetype = static_cast<uint8>(ArchetypeIndex);
 		C.Diet = Species.IsValidIndex(Save.SpeciesId) ? Species[Save.SpeciesId].Diet : EEvoDiet::Herbivore;
@@ -657,6 +751,22 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	if (Snapshot.Version < 3 || Species.ContainsByPredicate([](const FEvoSpecies& S) { return S.LineageId == INDEX_NONE; }))
 	{
 		UpgradeLineageRecords();
+	}
+	if (Snapshot.Version < 4)
+	{
+		UpgradeModuleRecords();
+	}
+	// Levels present now count as seen (a module added to the config since the save would otherwise look new).
+	for (FEvoSpecies& S : Species)
+	{
+		MarkSeenModules(S, S.FounderGenome);
+	}
+	for (const FEvoCreature& C : Creatures)
+	{
+		if (Species.IsValidIndex(C.SpeciesId))
+		{
+			MarkSeenModules(Species[C.SpeciesId], C.Genome);
+		}
 	}
 
 	++TerrainVersion;

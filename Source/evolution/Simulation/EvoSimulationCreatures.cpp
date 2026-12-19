@@ -656,13 +656,20 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		const FEvoCreatureStats ChildStats = ComputeStats(Children[K], ArchetypeIndex);
 		const int32 ChildIndex = AddCreature(SpeciesId, Children[K], Cell, Generation, FMath::Min(1.f, ChildEnergy / FMath::Max(ChildStats.MaxEnergy, 1.f)), ParentId, MutationDistances[K]);
 
-		// First individual of the lineage with this body plan: a key moment of the species.
-		const int32 LegBit = 1 << FMath::Clamp(Children[K].LegPairs, 0, 30);
-		if (Species.IsValidIndex(SpeciesId) && (Species[SpeciesId].SeenLegPairsMask & LegBit) == 0)
+		// First individual of the lineage with a new module level: a key moment of the species.
+		if (Species.IsValidIndex(SpeciesId))
 		{
 			FEvoSpecies& S = Species[SpeciesId];
-			S.SeenLegPairsMask |= LegBit;
-			AddLineageEvent(S, EEvoLineageEventType::NewTrait, INDEX_NONE, Creatures[ChildIndex].Id, Children[K].LegPairs);
+			for (int32 Module = 0; Module < S.SeenModuleLevels.Num(); ++Module)
+			{
+				const int32 ModuleLevel = Children[K].GetModule(Module);
+				const int32 Bit = 1 << FMath::Clamp(ModuleLevel, 0, 30);
+				if ((S.SeenModuleLevels[Module] & Bit) == 0)
+				{
+					S.SeenModuleLevels[Module] |= Bit;
+					AddLineageEvent(S, EEvoLineageEventType::NewTrait, INDEX_NONE, Creatures[ChildIndex].Id, ModuleLevel, GenomeConfig->Modules[Module].Id);
+				}
+			}
 		}
 	}
 }

@@ -131,7 +131,8 @@ Tout se règle dans l'éditeur, dans `Content/` :
   posture.
 - **Espèces** : `DA_Archetype_Herbivore` / `DA_Archetype_Carnivore` (régime, corps, chasse, gènes
   des fondateurs). Dupliquez-en un pour inventer un nouveau type d'animal.
-- **Gènes** : `Data/DA_Genome` ; un nouveau gène s'ajoute en une ligne.
+- **Gènes** : `Data/DA_Genome` ; un nouveau gène s'ajoute en une ligne (jusqu'à 64), un nouveau module
+  corporel aussi (jusqu'à 16, comme les pattes). Les sauvegardes retrouvent les gènes par leur nom.
 - **Facteurs d'environnement** : `Data/DA_SimulationConfig`, section *Environment* ; ajoutez par
   exemple un « Custom factor » (toxicité, salinité…) relié à un gène de tolérance.
 - **Pouvoirs** : `Data/Powers/DA_Power_*` ; chaque pouvoir est une liste d'actions à combiner, ou

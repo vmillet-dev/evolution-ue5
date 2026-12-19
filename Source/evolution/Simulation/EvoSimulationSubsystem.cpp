@@ -765,11 +765,14 @@ int32 UEvoSimulationSubsystem::CreateSpecies(const FText& Name, const FEvoGenome
 {
 	ArchetypeIndex = Archetypes.IsValidIndex(ArchetypeIndex) ? ArchetypeIndex : 0;
 	const UEvoSpeciesArchetype* Archetype = GetArchetype(ArchetypeIndex);
+	// Genomes from data (levels, powers) may predate some modules.
+	FEvoGenome CleanFounder = Founder;
+	GenomeConfig->Sanitize(CleanFounder);
 
 	FEvoSpecies& NewSpecies = Species.AddDefaulted_GetRef();
 	NewSpecies.Id = Species.Num() - 1;
 	NewSpecies.Name = Name.IsEmptyOrWhitespace() ? GenerateSpeciesName(ArchetypeIndex) : Name;
-	NewSpecies.FounderGenome = Founder;
+	NewSpecies.FounderGenome = CleanFounder;
 	NewSpecies.Archetype = ArchetypeIndex;
 	NewSpecies.ArchetypeId = Archetype ? Archetype->Id : NAME_None;
 	NewSpecies.Diet = Archetype ? Archetype->Diet : EEvoDiet::Herbivore;
@@ -779,7 +782,7 @@ int32 UEvoSimulationSubsystem::CreateSpecies(const FText& Name, const FEvoGenome
 	NewSpecies.DeathsByCause.Init(0, EvoDeath::NumCauses());
 	NewSpecies.HistorySampleInterval = CurrentHistoryInterval;
 	NewSpecies.AncestorFormInterval = Config->AncestorFormInterval;
-	NewSpecies.SeenLegPairsMask = 1 << FMath::Clamp(Founder.LegPairs, 0, 30);
+	MarkSeenModules(NewSpecies, CleanFounder);
 
 	const int32 Id = NewSpecies.Id;
 	if (Species.IsValidIndex(ParentSpeciesId) && ParentSpeciesId != Id)
@@ -791,7 +794,10 @@ int32 UEvoSimulationSubsystem::CreateSpecies(const FText& Name, const FEvoGenome
 		Daughter.LineageDepth = Parent.LineageDepth + 1;
 		Daughter.FoundedGeneration = Parent.MaxGeneration;
 		Daughter.MaxGeneration = Parent.MaxGeneration;
-		Daughter.SeenLegPairsMask |= Parent.SeenLegPairsMask;
+		for (int32 Module = 0; Module < Daughter.SeenModuleLevels.Num() && Module < Parent.SeenModuleLevels.Num(); ++Module)
+		{
+			Daughter.SeenModuleLevels[Module] |= Parent.SeenModuleLevels[Module];
+		}
 		AddLineageEvent(Daughter, EEvoLineageEventType::SplitFrom, ParentSpeciesId);
 		AddLineageEvent(Parent, EEvoLineageEventType::DaughterSpecies, Id);
 	}
@@ -821,7 +827,8 @@ int32 UEvoSimulationSubsystem::SpawnCreatures(int32 SpeciesId, const FEvoGenome&
 		return 0;
 	}
 
-	const FEvoGenome Founder = Genome;
+	FEvoGenome Founder = Genome;
+	GenomeConfig->Sanitize(Founder);
 	int32 Spawned = 0;
 	for (int32 Index = 0; Index < Count && Creatures.Num() < Config->MaxCreatures; ++Index)
 	{
@@ -832,7 +839,7 @@ int32 UEvoSimulationSubsystem::SpawnCreatures(int32 SpeciesId, const FEvoGenome&
 		C.Age = C.Stats.MaturityAge * Rng.FRandRange(0.6f, 1.05f);
 		C.ReproCooldown = Rng.FRandRange(0.f, C.Stats.ReproCooldown);
 		FEvoSpecies& S = Species[SpeciesId];
-		S.SeenLegPairsMask |= 1 << FMath::Clamp(C.Genome.LegPairs, 0, 30);
+		MarkSeenModules(S, C.Genome);
 		if (S.TypeSpecimen.CreatureId == INDEX_NONE)
 		{
 			S.TypeSpecimen = MakeSpecimen(C);

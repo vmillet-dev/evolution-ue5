@@ -112,6 +112,7 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 		Visual.LegGene = GenomeConfig->FindGene(Set->LegLengthGene);
 		Visual.SaturationGene = GenomeConfig->FindGene(Set->SaturationGene);
 		Visual.FurGene = GenomeConfig->FindGene(Set->FurGene);
+		Visual.LegsModule = GenomeConfig->GetLegsModuleIndex();
 		Visual.CloseUpClass = Set->CloseUpActorClass.LoadSynchronous();
 
 		const int32 NumParts = Set->Parts.Num();
@@ -464,7 +465,7 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 				break;
 			case EEvoPartLayout::LegPairs:
 			{
-				const int32 Pairs = FMath::Clamp(Genome.LegPairs, 1, 3);
+				const int32 Pairs = FMath::Clamp(Visual.LegsModule != INDEX_NONE ? Genome.GetModule(Visual.LegsModule) : 2, 1, 3);
 				for (int32 Pair = 0; Pair < Pairs; ++Pair)
 				{
 					const float X = Pairs == 1 ? 0.f : FMath::Lerp(0.55f, -0.55f, float(Pair) / (Pairs - 1));

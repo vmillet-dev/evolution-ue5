@@ -81,10 +81,13 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `evo.Speed`, `evo.Camera <dist> <lat> <lon>`, `evo.ViewHerd`, `evo.Follow`, `evo.Power <slot> <lat> <lon> <n>`,
   `evo.Heatmap <layer index>`, `evo.Select <slot>`, `evo.Drift`, `evo.CoolHerd`, `evo.Predators [n]`,
   `evo.Lineage [speciesId]`, `evo.Save [slot]` / `evo.Load [slot]` (default slot `EvoDev`, never the
-  player's), `evo.Shot <name>`, `evo.Quit`.
+  player's), `evo.SaveRemapped [slot]`, `evo.Checksum`, `evo.Shot <name>`, `evo.Quit`.
 - Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
   (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
-  snapshot version is bumped, add a fixture of the previous version (`evo.Save EvoV<n>` before the change).
+  snapshot version is bumped, add a fixture of the previous version first (`save_fixture.txt`, then copy
+  `Saved/SaveGames/EvoFixture.sav` to `Tools/Fixtures/Saves/EvoV<n>.sav` and load it in `saves.txt`).
+  `evo.SaveRemapped` writes a save with reversed gene / module layouts: `evo.Checksum` after loading it
+  must equal the one after loading the normal save.
 - Translations: every new LOCTEXT needs an entry in `Tools/Localization/translations_fr_v2.json`; then run
   Localize, apply_po, Localize again (the last GatherText step re-exports the PO from the archive).
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
@@ -122,10 +125,15 @@ Consequences:
   litters; per-step cell lists), `EvoSimulationStats.cpp` (species stats, history, speciation, snapshot).
   Global tuning in `UEvoSimulationConfig`, biomes in `UEvoBiomeSet`. `RunHeadless` drives the bench. The
   rest of the game only reads it or calls its commands (BlueprintCallable `Change*`, `CullCreatures`...).
-- **Genetics** (`Genetics/`): `FEvoGenome` holds 16 gene slots; `UEvoGenomeConfig::Genes` decides which gene
-  lives in which slot. Look genes up by name (`FindGene`), never hard-code indices (the first six keep
-  their order for version 1 saves). Built-in formulas (size, speed, vision, metabolism, fertility,
-  defense) find their gene through the core gene names of the config.
+- **Genetics** (`Genetics/`): `FEvoGenome` has three levels: up to 64 continuous genes (`Genes`, each with an
+  `EEvoGeneCategory`: fundamental, regulation, behaviour), up to 16 morphological modules (`Modules`: discrete
+  levels changed by rare structural mutations, each costing energy per level; leg pairs are the `Legs`
+  module) and the lineage hue. `UEvoGenomeConfig::Genes` / `Modules` decide the slots. Look them up by name
+  (`FindGene`, `FindModule`), never hard-code indices. Built-in formulas find their gene / module through
+  the core names of the config. Genomes coming from data or older saves go through `Sanitize` (unset
+  modules get their default; the legacy `LegPairs` field fills the legs module). Saves store gene / module
+  Ids (v4) and remap by name (`FEvoGenomeRemap`), so genes can be added, removed or reordered; genomes
+  inside data assets (levels, powers) still use slots: rebuild or re-edit them after reordering genes.
 - **Environment** (`Environment/`): `UEvoEnvironmentFactor` instanced objects listed in
   `UEvoSimulationConfig::EnvironmentFactors` (temperature, humidity, altitude, custom; max 8). Each fills a
   cell layer (`ComputeLayer`, Blueprint-overridable `ComputeCellValue`), defines a gene-driven comfort
@@ -156,7 +164,8 @@ Consequences:
 - **UI**: `UEvoUserWidget` base + one C++ class per widget, layout entirely in `WBP_*`; lists built from
   data use small widgets (`WBP_GeneBar`, `WBP_ChoiceButton`, `WBP_PowerButton`).
 - **Save**: versioned `FEvoSimulationSnapshot` (v2: factor offsets, mutation layer, archetype ids; v3:
-  creature parents, lineage records) in `UEvoSaveGame`, `UEvoSaveSubsystem` (autosave).
+  creature parents, lineage records; v4: gene / module layouts, modules) in `UEvoSaveGame`,
+  `UEvoSaveSubsystem` (autosave).
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own
   `MutationDistance`. Each species keeps `LineageId` (root species), `LineageDepth`, `FoundedGeneration`,
   a `TypeSpecimen`, `KeyEvents` and `AncestorForms` (bounded by the "Lineage" settings of

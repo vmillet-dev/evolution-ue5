@@ -75,5 +75,7 @@
 "Horns": "Cornes",
 "Horns and thick skin repel predators and wound them, but weigh and slow the creature down.": "Cornes et peau épaisse repoussent et blessent les prédateurs, mais alourdissent et ralentissent la créature.",
 "Map": "Carte",
-"Pick a power (keys 1 to 0). Right-drag to turn, wheel to zoom, double-click a creature to follow it.": "Choisissez un pouvoir (touches 1 à 0). Clic droit glissé pour tourner, molette pour zoomer, double clic sur une créature pour la suivre."
+"Pick a power (keys 1 to 0). Right-drag to turn, wheel to zoom, double-click a creature to follow it.": "Choisissez un pouvoir (touches 1 à 0). Clic droit glissé pour tourner, molette pour zoomer, double clic sur une créature pour la suivre.",
+"Legs": "Pattes",
+"Pairs of legs: more legs run faster but cost energy.": "Paires de pattes : plus de pattes courent plus vite mais coûtent de l’énergie."
 }

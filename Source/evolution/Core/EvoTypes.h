@@ -7,8 +7,14 @@
 
 DECLARE_LOG_CATEGORY_EXTERN(LogEvolution, Log, All);
 
-/** Capacity of a genome: genes themselves are data (UEvoGenomeConfig::Genes). */
-static constexpr int32 EvoMaxGenes = 16;
+/** Capacity of a genome: genes themselves are data (UEvoGenomeConfig::Genes). Raising it only costs memory. */
+static constexpr int32 EvoMaxGenes = 64;
+
+/** Capacity of a genome in morphological modules (UEvoGenomeConfig::Modules). */
+static constexpr int32 EvoMaxModules = 16;
+
+/** Module level of a genome that never set it (data made before the module existed): the config fills in its default. */
+static constexpr uint8 EvoModuleUnset = 255;
 
 /** Capacity of the environment model: factors are data (UEvoSimulationConfig::EnvironmentFactors). */
 static constexpr int32 EvoMaxFactors = 8;

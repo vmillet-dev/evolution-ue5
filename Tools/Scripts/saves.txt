@@ -1,17 +1,29 @@
-# Save compatibility and lineage records. Run through Tools\TestSaves.ps1 (copies the fixture saves first).
-# 1) new game: lineage records, then save / load in the current format
+# Save compatibility, genome remapping and lineage records. Run through Tools\TestSaves.ps1 (copies the fixtures first).
+# 1) new game, saved in the current format and with reversed gene / module layouts: both loads must give the same checksum
 wait 3
 evo.Skip 240
 evo.Predators 8
 evo.Skip 600
 evo.Lineage
 evo.Save EvoCurrent
+evo.SaveRemapped EvoRemapped
 evo.Load EvoCurrent
-evo.Lineage
-# 2) version 2 fixture (made before lineage records): upgraded on load, then keeps playing
-evo.Load EvoV2
+evo.Checksum
+evo.Stats
+evo.Load EvoRemapped
+evo.Checksum
+evo.Stats
+# 2) version 3 fixture (leg pairs in their own field, no layout)
+evo.Load EvoV3
+evo.Stats
 evo.Lineage
 evo.Skip 300
 evo.Lineage
+# 3) version 2 fixture (no lineage records either)
+evo.Load EvoV2
+evo.Stats
+evo.Lineage
+evo.Skip 300
+evo.Stats
 wait 1
 evo.Quit

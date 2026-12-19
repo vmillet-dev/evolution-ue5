@@ -107,6 +107,8 @@ private:
 		int32 LegGene = INDEX_NONE;
 		int32 SaturationGene = INDEX_NONE;
 		int32 FurGene = INDEX_NONE;
+		/** Module giving the number of leg pairs (LegPairs layout). */
+		int32 LegsModule = INDEX_NONE;
 		TSubclassOf<AEvoCreatureActor> CloseUpClass;
 		int32 CloseUpUsed = 0;
 	};
