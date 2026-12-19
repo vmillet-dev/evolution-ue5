@@ -618,6 +618,28 @@ void FEvoContentBuilder::BuildWidgets()
 			UCanvasPanel* Canvas = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
 			Canvas->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 
+			auto* Census = W.Panel(TEXT("Census"), FMargin(16, 10));
+			auto* Summary = W.Make<UVerticalBox>();
+			auto* Top = W.Make<UHorizontalBox>();
+			auto* Counts = W.Make<UVerticalBox>();
+			auto* Pair = W.Make<UHorizontalBox>();
+			for (const TCHAR* Name : { TEXT("SpeciesCount"), TEXT("IndividualCount") })
+			{
+				F::AddH(Pair, W.Text(Name, FText::GetEmpty(), 15, Accent, true, ETextJustify::Center), FMargin(0), true);
+			}
+			F::AddV(Counts, Pair);
+			F::AddV(Counts, W.Text(TEXT("Records"), FText::GetEmpty(), 11, TextDim, false, ETextJustify::Center, 650), FMargin(0,4));
+			F::AddH(Top, W.Size(Counts, 650, 0));
+			auto* Research = W.Make<UVerticalBox>();
+			F::AddV(Research, W.TextButton(TEXT("ResearchButton"), LOCTEXT("Research", "Research"), 12, ButtonAccent));
+			F::AddV(Research, W.Text(TEXT("NextMilestone"), FText::GetEmpty(), 11, Gold, true, ETextJustify::Center, 310), FMargin(0,3,0,0));
+			F::AddH(Top, W.Size(Research, 314, 0), FMargin(12,0,0,0));
+			F::AddV(Summary, Top);
+			F::AddV(Summary, W.Text(TEXT("Balance"), FText::GetEmpty(), 12, TextMain, false, ETextJustify::Center, 970), FMargin(0,5,0,0));
+			F::AddV(Summary, W.Text(TEXT("ResearchDetails"), FText::GetEmpty(), 12, Accent, false, ETextJustify::Center, 970));
+			Census->SetContent(Summary);
+			F::AddCanvas(Canvas, Census, FAnchors(0.5f, 0.f), FVector2D(0.5f,0), FMargin(0,16,0,0), true);
+
 			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_ObjectivePanel")), TEXT("ObjectivePanel")), FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FMargin(24.f, 24.f, 0.f, 0.f), true);
 			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_TimePanel")), TEXT("TimePanel")), FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FMargin(-24.f, 24.f, 0.f, 0.f), true);
 			// Child instances copy their class defaults when created; set the class references explicitly so
@@ -635,11 +657,11 @@ void FEvoContentBuilder::BuildWidgets()
 			EvoBuilder::SetObject(PowerBarWidget, TEXT("PowerButtonClass"), ClassOf(TEXT("WBP_PowerButton")));
 			EvoBuilder::SetObject(PowerBarWidget, TEXT("SettingClass"), ClassOf(TEXT("WBP_ChoiceButton")));
 			F::AddCanvas(Canvas, PowerBarWidget, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -24.f, 0.f, 0.f), true);
-			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_Banner")), TEXT("Banner")), FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FMargin(0.f, 110.f, 0.f, 0.f), true);
+			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_Banner")), TEXT("Banner")), FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FMargin(0.f, 212.f, 0.f, 0.f), true);
 
 			UBorder* PausedPill = W.Panel(TEXT("PausedPill"), FMargin(16.f, 6.f), FLinearColor(0.03f, 0.04f, 0.07f, 0.85f), 14.f, Gold * FLinearColor(1, 1, 1, 0.5f));
 			PausedPill->SetContent(W.Text(TEXT("PausedText"), LOCTEXT("Paused", "PAUSE  -  Space to resume"), 13, Gold, true));
-			F::AddCanvas(Canvas, PausedPill, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FMargin(0.f, 24.f, 0.f, 0.f), true);
+			F::AddCanvas(Canvas, PausedPill, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FMargin(0.f, 160.f, 0.f, 0.f), true);
 
 			UBorder* HintPill = W.Panel(TEXT("HintPill"), FMargin(20.f, 10.f), FLinearColor(0.02f, 0.035f, 0.065f, 0.86f), 14.f, Accent * FLinearColor(1, 1, 1, 0.4f));
 			HintPill->SetContent(W.Text(TEXT("HintText"), FText::GetEmpty(), 16, TextMain, false, ETextJustify::Center, 720.f));

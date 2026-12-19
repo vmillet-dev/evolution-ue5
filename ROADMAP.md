@@ -803,11 +803,11 @@ de base à l'atelier.
   Permettre de déplacer, redimensionner et épingler les panneaux, puis de rétablir la disposition.
   Préserver la vue sur la zone visée et empêcher les clics à travers les panneaux.
 - [ ] Afficher en permanence **Espèces vivantes** et **Individus vivants** côte à côte, leur
-  tendance et le prochain palier de recherche. Distinguer les effectifs actuels, les records et
+  tendance et le prochain palier de recherche. *(en cours, records de session et paliers indicatifs)* Distinguer les effectifs actuels, les records et
   le nombre d'espèces découvertes depuis le début. Relier une baisse aux naissances, décès,
   extinctions et ressources observés sur la même période.
 - [ ] Donner un accès direct à **Édition**, **Pouvoirs**, **Labo** et **Recherche**.
-  *(en cours, barre et favoris disponibles, accès Recherche à ajouter)*
+  *(en cours, accès et favoris disponibles, essais d’interaction à compléter)*
   Conserver les raccourcis directs et permettre d'épingler ses outils favoris. Pour chaque outil,
   montrer son nom, son geste, sa portée, son coût éventuel, sa durée et la manière de l'annuler.
   Distinguer les effets immédiats des changements progressifs et expliquer les actions indisponibles.
@@ -1248,6 +1248,10 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   visibles au départ. Geste, rayon, énergie, temporalité, annulation et délai restant sur le relief.
   Compilation, génération des widgets, localisation et parcours français à 1280 × 720 réussis
   (dont les deux tests Labo). Les coûts et la simulation restent ceux de 5D.
+- 19/12/2026 — 6A, recensement mondial en lecture seule et aperçu Recherche. Compilation et
+  parcours anglais 1280 × 720, à ×100 sur 60 s le solde de −25 correspond à 96 naissances
+  et 121 décès. Records échantillonnés depuis le départ ou le chargement. Les cibles provisoires
+  (2/100, 4/300, 8/600) ne débloquent rien et restent à étalonner en 6C.
 - 20/12/2026 — Direction artistique, premier passage (relief lissé, matériaux, flore Blender, palette,
   planches de créatures). Vérifié par `beauty.txt` (vues sans interface, `evo.Shot <nom> noui`,
   `evo.Sun`) et `render_check.txt` : terraformation reconstruite localement (montagne rocheuse,

@@ -422,5 +422,15 @@
 "Fades over time": "Effet décroissant",
 "Immediate": "Immédiat",
 "Ctrl+Z within 10 s · Esc to exit": "Ctrl+Z sous 10 s · Échap pour quitter",
-"Esc before use · No undo": "Échap avant usage · Irréversible"
+"Esc before use · No undo": "Échap avant usage · Irréversible",
+"+{0}": "+{0}",
+"Living species   {0}   ({1})": "Espèces vivantes   {0}   ({1})",
+"Living individuals   {0}   ({1})": "Individus vivants   {0}   ({1})",
+"Session records   {0} species  ·  {1} individuals      /      Discovered since start   {2} species": "Records de session   {0} espèces  ·  {1} individus      /      Depuis le début   {2} espèces découvertes",
+"{0} s   ·   Births {1}   ·   Releases {2}   ·   Deaths {3}   ·   Extinctions {4}   ·   Grass {5} → {6}": "{0} s   ·   Naissances {1}   ·   Lâchers {2}   ·   Décès {3}   ·   Extinctions {4}   ·   Herbe {5} → {6}",
+"Preview · next target\\n{0} species and {1} individuals": "Aperçu · prochain palier\\n{0} espèces et {1} individus",
+"Preview · all targets met": "Aperçu · tous les paliers atteints",
+"Genetic research preview · Both counts must coexist. Gene unlocks are not available yet.": "Aperçu de la recherche génétique · Atteignez les deux seuils ensemble. Le déblocage des gènes reste à venir.",
+"Species {0}/{1}     ·     Individuals {2}/{3}": "Espèces {0}/{1}     ·     Individus {2}/{3}",
+"Research": "Recherche"
 }

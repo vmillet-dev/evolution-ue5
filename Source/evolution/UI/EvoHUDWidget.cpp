@@ -21,6 +21,8 @@
 
 void UEvoHUDWidget::NativeConstruct()
 {
+	ResetCensus();
+	ResearchButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleResearch);
 	CloseComparison();
 	ComparisonClose->OnClicked.AddUniqueDynamic(this, &ThisClass::CloseComparison);
 	GoA->OnClicked.AddUniqueDynamic(this, &ThisClass::FocusA);
@@ -29,6 +31,8 @@ void UEvoHUDWidget::NativeConstruct()
 	Lineage->CloseGallery();
 	if (auto* Simulation = GetSimulation())
 	{
+		Simulation->OnStatisticsUpdated.AddUniqueDynamic(this, &ThisClass::SampleCensus);
+		Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::ResetCensus);
 		Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::CloseComparison);
 		Simulation->OnSimulationStarted.AddUniqueDynamic(Lineage.Get(), &UEvoLineageWidget::CloseGallery);
 	}
@@ -46,6 +50,8 @@ void UEvoHUDWidget::NativeDestruct()
 	}
 	if (auto* Simulation = GetSimulation())
 	{
+		Simulation->OnStatisticsUpdated.RemoveDynamic(this, &ThisClass::SampleCensus);
+		Simulation->OnSimulationStarted.RemoveDynamic(this, &ThisClass::ResetCensus);
 		Simulation->OnSimulationStarted.RemoveDynamic(this, &ThisClass::CloseComparison);
 		Simulation->OnSimulationStarted.RemoveDynamic(Lineage.Get(), &UEvoLineageWidget::CloseGallery);
 	}
@@ -61,6 +67,7 @@ void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bDiscovery)
 bool UEvoHUDWidget::CloseLineage()
 {
 	if (ComparedSpecies != INDEX_NONE) { CloseComparison(); return true; }
+	if (bShowResearch) { ToggleResearch(); return true; }
 	if (Lineage->GetVisibility() == ESlateVisibility::Collapsed) { return false; }
 	Lineage->CloseGallery();
 	return true;
@@ -99,6 +106,7 @@ namespace EvoHUDPrivate
 
 void UEvoHUDWidget::Refresh()
 {
+	RefreshCensus();
 	if (ComparedSpecies != INDEX_NONE) { RefreshComparison(); }
 	// Keep the scrollable inspector clear of the dynamic, localized map list.
 	auto* InspectorSlot = Cast<UCanvasPanelSlot>(Inspector->Slot);
@@ -126,6 +134,102 @@ void UEvoHUDWidget::Refresh()
 	{
 		const UEvoSimulationSubsystem* Simulation = GetSimulation();
 		EvoHUDPrivate::SetShown(PausedText, Simulation && Simulation->IsPaused());
+	}
+}
+
+void UEvoHUDWidget::ResetCensus()
+{
+	Samples.Reset();
+	BestIndividuals = BestSpecies = 0;
+	bShowResearch = false;
+	SampleCensus();
+}
+
+void UEvoHUDWidget::SampleCensus()
+{
+	const auto* Sim = GetSimulation();
+	if (!Sim || !Sim->HasWorld()) { return; }
+	FCensus Current;
+	Current.Time = Sim->GetSimTime();
+	Current.Individuals = Sim->GetTotalPopulation();
+	// The cached species populations can be stale during a pause, e.g. after a release.
+	TBitArray<> Living(false, Sim->GetAllSpecies().Num());
+	for (const auto& C : Sim->GetCreatures()) { Living[C.SpeciesId] = true; }
+	Current.Species = Living.CountSetBits();
+	BestSpecies = FMath::Max(BestSpecies, Current.Species);
+	BestIndividuals = FMath::Max(BestIndividuals, Current.Individuals);
+	for (const auto& S : Sim->GetAllSpecies())
+	{
+		Current.Extinctions += S.bExtinct;
+		for (int32 Deaths : S.DeathsByCause) { Current.Deaths += Deaths; }
+	}
+	// TotalBirths includes founders. Biome births count only offspring with a parent.
+	for (int32 Births : Sim->GetHabitatMeasures().BiomeBirths) { Current.Births += Births; }
+	for (float Stock : Sim->GetBiomass()) { Current.Grass += Stock; }
+
+	// Keep the initial reading during pause, plus at most one sample per simulated second.
+	if (Samples.IsEmpty() || Current.Time < Samples[0].Time)
+	{
+		Samples.Reset();
+		Samples.Add(Current);
+	}
+	if (Samples.Num() > 1 && FMath::FloorToInt(Samples.Last().Time) == FMath::FloorToInt(Current.Time))
+	{
+		Samples.Last() = Current;
+	}
+	else { Samples.Add(Current); }
+	while (Samples.Num() > 2 && Samples[1].Time <= Current.Time - 60.f)
+	{
+		Samples.RemoveAt(0, 1, EAllowShrinking::No);
+	}
+}
+
+void UEvoHUDWidget::ToggleResearch()
+{
+	bShowResearch = !bShowResearch;
+	RefreshCensus();
+}
+
+void UEvoHUDWidget::RefreshCensus()
+{
+	const auto* Sim = GetSimulation();
+	if (!Sim || !Sim->HasWorld()) { return; }
+	SampleCensus();
+	const auto& Now = Samples.Last();
+	const auto& Was = Samples[0];
+	auto Delta = [](int32 Value)
+	{
+		return Value > 0 ? FText::Format(LOCTEXT("Increase", "+{0}"), FText::AsNumber(Value)) : FText::AsNumber(Value);
+	};
+	SetText(SpeciesCount, FText::Format(LOCTEXT("LivingSpecies", "Living species   {0}   ({1})"), FText::AsNumber(Now.Species), Delta(Now.Species - Was.Species)));
+	SetText(IndividualCount, FText::Format(LOCTEXT("LivingIndividuals", "Living individuals   {0}   ({1})"), FText::AsNumber(Now.Individuals), Delta(Now.Individuals - Was.Individuals)));
+	SetText(Records, FText::Format(LOCTEXT("WorldRecords", "Session records   {0} species  ·  {1} individuals      /      Discovered since start   {2} species"),
+		FText::AsNumber(BestSpecies), FText::AsNumber(BestIndividuals), FText::AsNumber(Sim->GetAllSpecies().Num())));
+	const int32 Births = Now.Births - Was.Births;
+	const int32 Deaths = Now.Deaths - Was.Deaths;
+	const int32 Released = Now.Individuals - Was.Individuals - Births + Deaths;
+	SetText(Balance, FText::Format(LOCTEXT("CensusWindow", "{0} s   ·   Births {1}   ·   Releases {2}   ·   Deaths {3}   ·   Extinctions {4}   ·   Grass {5} → {6}"),
+		FText::AsNumber(FMath::RoundToInt(Now.Time - Was.Time)), FText::AsNumber(Births), FText::AsNumber(Released),
+		FText::AsNumber(Deaths), FText::AsNumber(Now.Extinctions - Was.Extinctions),
+		FText::AsNumber(FMath::RoundToInt(Was.Grass)), FText::AsNumber(FMath::RoundToInt(Now.Grass))));
+
+	const FIntPoint* Next = PreviewTargets.FindByPredicate([&Now](FIntPoint Target)
+	{
+		return Now.Species < Target.X || Now.Individuals < Target.Y;
+	});
+	SetText(NextMilestone, Next ? FText::Format(LOCTEXT("PreviewNext", "Preview · next target\n{0} species and {1} individuals"),
+		FText::AsNumber(Next->X), FText::AsNumber(Next->Y)) : LOCTEXT("PreviewComplete", "Preview · all targets met"));
+	ResearchDetails->SetVisibility(bShowResearch ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (bShowResearch)
+	{
+		TArray<FText> Lines;
+		Lines.Add(LOCTEXT("PreviewHelp", "Genetic research preview · Both counts must coexist. Gene unlocks are not available yet."));
+		for (FIntPoint Target : PreviewTargets)
+		{
+			Lines.Add(FText::Format(LOCTEXT("PreviewRow", "Species {0}/{1}     ·     Individuals {2}/{3}"), FText::AsNumber(Now.Species),
+				FText::AsNumber(Target.X), FText::AsNumber(Now.Individuals), FText::AsNumber(Target.Y)));
+		}
+		SetText(ResearchDetails, FText::Join(FText::FromString(TEXT("\n")), Lines));
 	}
 }
 
