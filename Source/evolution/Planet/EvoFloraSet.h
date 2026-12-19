@@ -38,6 +38,43 @@ enum class EEvoFloraTint : uint8
 	Fixed
 };
 
+/** Where a flora type or a particle effect stands in its cell. */
+UENUM(BlueprintType)
+enum class EEvoFloraAnchor : uint8
+{
+	/** On the terrain (the seabed under water). */
+	Ground			UMETA(DisplayName = "Ground (terrain or seabed)"),
+	/** Floating on the sea surface (water cells only). */
+	WaterSurface	UMETA(DisplayName = "Water surface"),
+	/** Around the crowns of the trees drawn in the cell (nothing where no tree stands). */
+	TreeCrown		UMETA(DisplayName = "Tree crowns")
+};
+
+/** What a flora type following a food resource shows of its stock. */
+UENUM(BlueprintType)
+enum class EEvoFoodDisplay : uint8
+{
+	/** More items where the stock is higher (bones, fruit): an eaten cell empties, a growing one fills. */
+	Stock,
+	/** Items where the cell can grow the food; each one shrinks and fades as the stock is eaten, and ripens again as it grows back. */
+	Ripeness
+};
+
+/** A quantity of a cell that a visual reads (visuals never write it back). Values are brought to 0..1. */
+UENUM(BlueprintType)
+enum class EEvoCellSignal : uint8
+{
+	None,
+	/** Stock of a food resource relative to its display maximum. */
+	FoodStock,
+	/** Transient heat of fires and eruptions (fades with the simulation's half-life). */
+	Fire,
+	/** Mutation boost of cosmic rays (fades with the simulation's half-life). */
+	Mutation,
+	/** Seeds carried there by animals, fading over a minute of simulated time. */
+	Seeding
+};
+
 /** One kind of decorative plant or mineral. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoFloraType
@@ -83,6 +120,26 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
 	FName FoodResource;
 
+	/** How a food type shows its stock (more items, or items ripening and wasting away). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (EditCondition = "FoodResource != None"))
+	EEvoFoodDisplay FoodDisplay = EEvoFoodDisplay::Stock;
+
+	/** Follows another quantity of the cell (seedlings where seeds were carried...). Ignored when FoodResource is set. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
+	EEvoCellSignal Signal = EEvoCellSignal::None;
+
+	/** Where it stands: on the ground, floating on the sea or among the tree crowns. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
+	EEvoFloraAnchor Anchor = EEvoFloraAnchor::Ground;
+
+	/** Distance from the crown centre (TreeCrown anchor), relative to the cell spacing. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (EditCondition = "Anchor == EEvoFloraAnchor::TreeCrown"))
+	float AnchorSpread = 0.05f;
+
+	/** Slots of its own in every cell (0 = shares the slots of its layer with the other types). Food types use their own slots so every food of a cell shows. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (ClampMin = "0", ClampMax = "12"))
+	int32 OwnSlots = 0;
+
 	/** Fraction of slots showing it at full plants (or always, for minerals). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (ClampMin = "0", ClampMax = "2"))
 	float Density = 1.f;
@@ -108,12 +165,114 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")
 	FLinearColor FixedColor = FLinearColor(0.5f, 0.5f, 0.5f);
 
+	/** Ripeness display: colour of an item whose stock is eaten (bare stalks, stripped twigs). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color", meta = (EditCondition = "FoodDisplay == EEvoFoodDisplay::Ripeness"))
+	FLinearColor DepletedColor = FLinearColor(0.32f, 0.26f, 0.16f);
+
+	/** Ripeness display: size of an item whose stock is eaten, relative to a ripe one. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape", meta = (ClampMin = "0", ClampMax = "1", EditCondition = "FoodDisplay == EEvoFoodDisplay::Ripeness"))
+	float DepletedScale = 0.55f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rendering")
 	bool bCastShadow = true;
 
 	/** Hidden beyond this camera distance (0 = always drawn). Small plants fade out far away. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rendering")
 	float CullDistance = 0.f;
+};
+
+/** How the particles of a cell effect move. */
+UENUM(BlueprintType)
+enum class EEvoParticleStyle : uint8
+{
+	/** Tangled loops around the cell (insects, flies). */
+	Swarm,
+	/** Rise while shrinking, then start again (embers, smoke, spores). */
+	Rise,
+	/** Twinkle in place (sparkles of cosmic rays). */
+	Twinkle
+};
+
+/**
+ * Animated specks drawn over the cells where a quantity of the simulation is high: insects of the
+ * undergrowth, swarms in the air (over the sea too), flies on carcasses, embers of a fire... Only the
+ * cells facing the camera with the strongest signal are drawn, so the cost stays capped. Rendering only.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoCellParticles
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Particles")
+	FName Name;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Particles")
+	TObjectPtr<UStaticMesh> Mesh;
+
+	/** Must read per-instance custom data 0..2 for its colour (M_Speck does). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Particles")
+	TObjectPtr<UMaterialInterface> Material;
+
+	/** Size of the mesh in its own units. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Particles")
+	float MeshSize = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Signal")
+	EEvoCellSignal Signal = EEvoCellSignal::FoodStock;
+
+	/** Food resource read by the FoodStock signal. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Signal")
+	FName FoodResource;
+
+	/** Cells below this signal (0..1) show nothing. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Signal", meta = (ClampMin = "0", ClampMax = "1"))
+	float MinSignal = 0.15f;
+
+	/** Height above the ground (or the sea surface), relative to the cell spacing. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Motion")
+	float Height = 0.05f;
+
+	/** Vertical range of the motion (rise height for Rise), relative to the cell spacing. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Motion")
+	float HeightSpread = 0.03f;
+
+	/** Horizontal radius around the cell centre, relative to the cell spacing. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Motion")
+	float Radius = 0.18f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Motion")
+	EEvoParticleStyle Style = EEvoParticleStyle::Swarm;
+
+	/** Animation speed (cycles per second for Rise). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Motion")
+	float Speed = 1.f;
+
+	/** Particles of a cell at full signal. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Budget", meta = (ClampMin = "1", ClampMax = "64"))
+	int32 ParticlesPerCell = 12;
+
+	/** Most cells drawn at once (the strongest facing the camera, nearest first). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Budget", meta = (ClampMin = "1", ClampMax = "400"))
+	int32 MaxCells = 60;
+
+	/** Share of the particles kept when the camera is far from the planet (fewer, bigger specks). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Budget", meta = (ClampMin = "0", ClampMax = "1"))
+	float FarParticleShare = 0.4f;
+
+	/** Speck size relative to the cell spacing, close to the ground. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
+	float Size = 0.012f;
+
+	/** Size multiplier when the camera is far from the planet, so swarms still read as clouds. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
+	float FarSizeScale = 2.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
+	FLinearColor Color = FLinearColor(0.9f, 0.75f, 0.3f);
+
+	/** Second colour mixed per particle (sparks among the smoke...). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
+	FLinearColor SecondColor = FLinearColor(0.6f, 0.5f, 0.2f);
 };
 
 /**
@@ -153,4 +312,16 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
 	TArray<FLinearColor> FlowerColors;
+
+	/** Animated specks over the cells (insects, swarms, flies on carcasses, embers, sparkles). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Particles", meta = (TitleProperty = "Name"))
+	TArray<FEvoCellParticles> Particles;
+
+	/** Camera altitude (fraction of the planet radius) from which particles use their far budget and size. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Particles")
+	float FarAltitude = 1.6f;
+
+	/** Camera altitude (fraction of the planet radius) under which particles use their near budget and size. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Particles")
+	float NearAltitude = 0.25f;
 };

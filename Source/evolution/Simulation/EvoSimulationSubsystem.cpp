@@ -113,6 +113,7 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	HuntRemains.Init(0.f, N);
 	PredatorCount.Init(0, N);
 	MutationBoost.Init(0.f, N);
+	SeedingTime.Init(-1.0e6f, N);
 	TreeCover.Init(0.f, N);
 	Fruit.Init(0.f, N);
 	for (int32 I = 0; I < EvoLayerCount; ++I)
@@ -255,6 +256,11 @@ void UEvoSimulationSubsystem::Tick(float DeltaTime)
 	{
 		StepSimulation(StepDt);
 		Accumulator -= StepDt;
+		if (PauseStep > 0 && StepCount >= PauseStep)
+		{
+			PauseStep = 0;
+			SetTimeSpeed(EEvoTimeSpeed::Paused);
+		}
 		if (SplitSeconds > 0.f || IsPaused()) { break; }
 		++Steps;
 		if ((FPlatformTime::Seconds() - StartSeconds) * 1000.0 > Config->FrameBudgetMs)

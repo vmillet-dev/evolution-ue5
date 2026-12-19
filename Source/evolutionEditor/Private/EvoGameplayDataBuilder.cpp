@@ -731,11 +731,15 @@ void FEvoContentBuilder::BuildGameplayData()
 		Rock.SizeJitter = FVector2D(0.5f, 1.7f);
 		Rock.TiltDegrees = 25.f;
 		Rock.Sink = 0.25f;
-		FEvoFloraType& Kelp = Add(TEXT("Kelp"), TEXT("SM_Kelp"), Vegetation, L::Aquatic, { {Ocean, 0.6f} }, FVector2D(-5.f, 30.f), 0.22f, EEvoFloraTint::Fixed);
+		// Kelp beds follow the kelp stock of the seabeds: grazed fronds shrink and pale, then grow back.
+		FEvoFloraType& Kelp = Add(TEXT("Kelp"), TEXT("SM_Kelp"), Vegetation, L::Aquatic, { {Ocean, 1.f} }, FVector2D(-5.f, 45.f), 0.22f, EEvoFloraTint::Fixed);
 		Kelp.FixedColor = FLinearColor(0.1f, 0.32f, 0.14f);
-		Kelp.DepthRange = FVector2D(-0.35f, -0.02f);
-		Kelp.bFollowsPlants = false;
-		Kelp.Density = 0.85f;
+		Kelp.DepletedColor = FLinearColor(0.22f, 0.24f, 0.15f);
+		Kelp.DepthRange = FVector2D(-0.5f, -0.1f);
+		Kelp.FoodResource = TEXT("Kelp");
+		Kelp.FoodDisplay = EEvoFoodDisplay::Ripeness;
+		Kelp.OwnSlots = 3;
+		Kelp.Density = 1.2f;
 		Kelp.bCastShadow = false;
 		// Bones where carcasses lie: scavengers gather there, then the soil gets the rest.
 		FEvoFloraType& Remains = Add(TEXT("Remains"), TEXT("SM_Remains"), CreatureMaterial, L::Remains, { {Coast, 1.f}, {Plain, 1.f}, {Forest, 1.f}, {Desert, 1.f}, {Tundra, 1.f}, {Ice, 1.f}, {Mountain, 1.f} }, FVector2D(-100.f, 100.f), 0.07f, EEvoFloraTint::Fixed);
@@ -757,6 +761,101 @@ void FEvoContentBuilder::BuildGameplayData()
 		SeaRock.TiltDegrees = 25.f;
 		SeaRock.Sink = 0.25f;
 		SeaRock.bCastShadow = false;
+
+		// Every food shows where it grows and how much is left (own slots in each cell, so foods never hide one another).
+		const std::initializer_list<TPair<int32, float>> AllLand = { {Coast, 1.f}, {Plain, 1.f}, {Forest, 1.f}, {Desert, 1.f}, {Tundra, 1.f}, {Ice, 1.f}, {Mountain, 1.f} };
+		auto FoodType = [&](const TCHAR* Name, const TCHAR* MeshName, std::initializer_list<TPair<int32, float>> Weights, float Size, FName Resource, EEvoFoodDisplay Display, int32 OwnSlots, EEvoFloraTint Tint) -> FEvoFloraType&
+		{
+			FEvoFloraType& Type = Add(Name, MeshName, Vegetation, L::Remains, Weights, FVector2D(-100.f, 100.f), Size, Tint);
+			Type.FoodResource = Resource;
+			Type.FoodDisplay = Display;
+			Type.OwnSlots = OwnSlots;
+			Type.bCastShadow = false;
+			Type.CullDistance = 9000.f;
+			return Type;
+		};
+		// Fruit hangs in the crowns: the bunches thin out as climbers eat them and come back as they ripen.
+		FEvoFloraType& FruitType = FoodType(TEXT("Fruit"), TEXT("SM_Fruit"), AllLand, 0.045f, TEXT("Fruit"), EEvoFoodDisplay::Stock, 4, EEvoFloraTint::Fixed);
+		FruitType.Anchor = EEvoFloraAnchor::TreeCrown;
+		FruitType.AnchorSpread = 0.07f;
+		FruitType.FixedColor = FLinearColor(0.88f, 0.22f, 0.10f);
+		FruitType.Density = 1.3f;
+		FruitType.TiltDegrees = 15.f;
+		// Browse: low leafy branches under the trees, stripped to bare twigs by browsers.
+		FEvoFloraType& Browse = FoodType(TEXT("Browse"), TEXT("SM_Browse"), AllLand, 0.12f, TEXT("Leaves"), EEvoFoodDisplay::Ripeness, 3, EEvoFloraTint::Leaves);
+		Browse.DepletedColor = FLinearColor(0.30f, 0.21f, 0.12f);
+		Browse.DepletedScale = 0.6f;
+		Browse.Density = 1.1f;
+		// Ears of grain on dry grasslands: golden when full, bare straw once seed eaters have passed.
+		FEvoFloraType& Ears = FoodType(TEXT("GrainEars"), TEXT("SM_GrainEar"), AllLand, 0.11f, TEXT("Seeds"), EEvoFoodDisplay::Ripeness, 5, EEvoFloraTint::Fixed);
+		Ears.FixedColor = FLinearColor(0.95f, 0.70f, 0.18f);
+		Ears.DepletedColor = FLinearColor(0.52f, 0.47f, 0.34f);
+		Ears.DepletedScale = 0.75f;
+		Ears.Density = 1.2f;
+		Ears.TiltDegrees = 10.f;
+		Ears.Sink = 0.12f;
+		// Tuber plants on fertile soils: a spiky rosette over the starch that diggers take.
+		FEvoFloraType& Tubers = FoodType(TEXT("TuberPlant"), TEXT("SM_TuberPlant"), AllLand, 0.1f, TEXT("Tubers"), EEvoFoodDisplay::Ripeness, 2, EEvoFloraTint::Fixed);
+		Tubers.FixedColor = FLinearColor(0.30f, 0.50f, 0.44f);
+		Tubers.DepletedColor = FLinearColor(0.36f, 0.30f, 0.16f);
+		Tubers.Density = 1.2f;
+		Tubers.Sink = 0.2f;
+		// Algae mats float on warm seas and spread with their stock.
+		FEvoFloraType& Algae = FoodType(TEXT("AlgaeMat"), TEXT("SM_AlgaeMat"), { {Ocean, 1.f} }, 0.014f, TEXT("Algae"), EEvoFoodDisplay::Stock, 3, EEvoFloraTint::Fixed);
+		Algae.Anchor = EEvoFloraAnchor::WaterSurface;
+		Algae.MeshHeight = 10.f;
+		Algae.FixedColor = FLinearColor(0.16f, 0.52f, 0.30f);
+		Algae.SizeJitter = FVector2D(0.6f, 1.5f);
+		Algae.TiltDegrees = 0.f;
+		Algae.Density = 1.2f;
+		// Fungi sprout on remains while decomposers return them to the soil.
+		FEvoFloraType& Fungi = FoodType(TEXT("Fungi"), TEXT("SM_Mushroom"), AllLand, 0.045f, TEXT("Carcass"), EEvoFoodDisplay::Stock, 1, EEvoFloraTint::Fixed);
+		Fungi.FixedColor = FLinearColor(0.86f, 0.80f, 0.62f);
+		Fungi.Density = 0.7f;
+		// Seedlings where animals carried seeds: the forest spreads behind the fruit eaters.
+		FEvoFloraType& Seedlings = FoodType(TEXT("Seedlings"), TEXT("SM_Sapling"), AllLand, 0.06f, NAME_None, EEvoFoodDisplay::Stock, 2, EEvoFloraTint::Leaves);
+		Seedlings.Signal = EEvoCellSignal::Seeding;
+		Seedlings.Density = 1.f;
+		Seedlings.TemperatureRange = FVector2D(-30.f, 50.f);
+
+		// Animated specks: insects, swarms (over the sea too), flies on carcasses, embers of fires, sparkles of cosmic rays.
+		UStaticMesh* Speck = Mesh(TEXT("SM_Speck"));
+		UMaterialInterface* SpeckMaterial = Material(TEXT("M_Speck"));
+		auto Particles = [&](const TCHAR* Name, EEvoCellSignal Signal, FName Resource, EEvoParticleStyle Style, float MinSignal, float Height, float HeightSpread, float Radius,
+			float Speed, int32 PerCell, int32 MaxCells, float Size, FLinearColor Color, FLinearColor Second) -> FEvoCellParticles&
+		{
+			FEvoCellParticles& P = Flora->Particles.AddDefaulted_GetRef();
+			P.Name = Name;
+			P.Mesh = Speck;
+			P.Material = SpeckMaterial;
+			P.Signal = Signal;
+			P.FoodResource = Resource;
+			P.Style = Style;
+			P.MinSignal = MinSignal;
+			P.Height = Height;
+			P.HeightSpread = HeightSpread;
+			P.Radius = Radius;
+			P.Speed = Speed;
+			P.ParticlesPerCell = PerCell;
+			P.MaxCells = MaxCells;
+			P.Size = Size;
+			P.Color = Color;
+			P.SecondColor = Second;
+			return P;
+		};
+		Particles(TEXT("UndergrowthInsects"), EEvoCellSignal::FoodStock, TEXT("Insects"), EEvoParticleStyle::Swarm, 0.3f, 0.02f, 0.035f, 0.26f, 1.4f, 10, 80, 0.012f,
+			FLinearColor(0.95f, 0.68f, 0.18f), FLinearColor(0.35f, 0.26f, 0.08f));
+		Particles(TEXT("FlyingSwarms"), EEvoCellSignal::FoodStock, TEXT("Swarm"), EEvoParticleStyle::Swarm, 0.35f, 0.16f, 0.09f, 0.3f, 0.9f, 16, 50, 0.012f,
+			FLinearColor(0.30f, 0.28f, 0.20f), FLinearColor(0.16f, 0.15f, 0.11f));
+		Particles(TEXT("CarrionFlies"), EEvoCellSignal::FoodStock, TEXT("Carcass"), EEvoParticleStyle::Swarm, 0.05f, 0.015f, 0.03f, 0.1f, 2.2f, 8, 40, 0.01f,
+			FLinearColor(0.05f, 0.06f, 0.07f), FLinearColor(0.18f, 0.30f, 0.16f));
+		FEvoCellParticles& Embers = Particles(TEXT("FireEmbers"), EEvoCellSignal::Fire, NAME_None, EEvoParticleStyle::Rise, 0.1f, 0.f, 0.45f, 0.35f, 0.5f, 16, 60, 0.04f,
+			FLinearColor(1.f, 0.36f, 0.04f), FLinearColor(0.16f, 0.15f, 0.14f));
+		Embers.FarSizeScale = 3.f;
+		Embers.FarParticleShare = 0.6f;
+		FEvoCellParticles& Sparkles = Particles(TEXT("CosmicSparkles"), EEvoCellSignal::Mutation, NAME_None, EEvoParticleStyle::Twinkle, 0.08f, 0.03f, 0.25f, 0.4f, 1.2f, 8, 80, 0.045f,
+			FLinearColor(0.32f, 0.12f, 0.75f), FLinearColor(0.08f, 0.55f, 0.75f));
+		Sparkles.FarSizeScale = 3.f;
 		Flora->FlowerColors = { FLinearColor(0.95f, 0.82f, 0.2f), FLinearColor(0.95f, 0.35f, 0.45f), FLinearColor(0.55f, 0.4f, 0.95f), FLinearColor(0.97f, 0.97f, 0.94f), FLinearColor(0.95f, 0.5f, 0.15f), FLinearColor(0.3f, 0.6f, 0.95f) };
 		SaveAsset(Flora);
 	}

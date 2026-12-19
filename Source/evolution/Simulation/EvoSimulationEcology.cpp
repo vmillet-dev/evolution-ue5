@@ -162,6 +162,37 @@ float UEvoSimulationSubsystem::ComputeFoodCapacity(int32 FoodIndex, int32 Cell) 
 	return Capacity;
 }
 
+float UEvoSimulationSubsystem::GetFoodDisplayMax(int32 FoodIndex) const
+{
+	const UEvoFoodResource* Food = GetFood(FoodIndex);
+	if (!Food)
+	{
+		return 1.f;
+	}
+	if (Food->bShowHeatmap)
+	{
+		return Food->GetDisplayMax();
+	}
+	switch (Food->Source)
+	{
+	case EEvoFoodSource::Produced: return FMath::Max(Food->Capacity, 1.f);
+	case EEvoFoodSource::Fruit: return FMath::Max(Config->FruitCapacity, 1.f);
+	case EEvoFoodSource::Grass: return FMath::Max(Config->MaxBiomass, 1.f);
+	case EEvoFoodSource::Carcass: return FMath::Max(Food->MaxAmount, 1.f);
+	default: return Food->GetDisplayMax();
+	}
+}
+
+float UEvoSimulationSubsystem::GetFoodPotential(int32 FoodIndex, int32 Cell) const
+{
+	const UEvoFoodResource* Food = GetFood(FoodIndex);
+	if (!Food)
+	{
+		return 0.f;
+	}
+	return Food->Source == EEvoFoodSource::Produced ? ComputeFoodCapacity(FoodIndex, Cell) : GetFoodDisplayMax(FoodIndex);
+}
+
 void UEvoSimulationSubsystem::FillProducedFoods(const TArray<bool>* Restored)
 {
 	const int32 N = Grid->Num();

@@ -4,10 +4,12 @@
 #include "Planet/EvoFloraSet.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoHexGrid.h"
+#include "Planet/EvoCellParticlesComponent.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Async/ParallelFor.h"
 
 namespace EvoVegetationPrivate
 {
@@ -149,12 +151,37 @@ void UEvoVegetationComponent::BuildSlots()
 		Types[TypeIndex].Ism = Ism;
 		Types[TypeIndex].Food = Type.FoodResource.IsNone() ? INDEX_NONE : Planet->GetSimulation()->FindFood(Type.FoodResource);
 		TypeMeshes.Add(Ism);
-		LayerTypes[static_cast<int32>(Type.Layer)].Add(TypeIndex);
+		// Types with slots of their own never compete for the shared slots of their layer.
+		if (Type.OwnSlots <= 0)
+		{
+			LayerTypes[static_cast<int32>(Type.Layer)].Add(TypeIndex);
+		}
 	}
 
 	// Slots: stable random positions inside each cell.
 	FRandomStream Rng(Grid.Num() * 31 + 7);
 	Slots.Reset();
+	auto AddSlot = [&](int32 Cell, TConstArrayView<int32> Corners, int32 Layer, int32 S, int32 Count, int32 FixedType)
+	{
+		FSlot& Slot = Slots.AddDefaulted_GetRef();
+		Slot.Cell = Cell;
+		Slot.Layer = static_cast<uint8>(Layer);
+		Slot.FixedType = static_cast<int16>(FixedType);
+		const int32 K = Rng.RandRange(0, Corners.Num() - 1);
+		Slot.CornerA = Corners[K];
+		Slot.CornerB = Corners[(K + 1) % Corners.Num()];
+
+		// Uniform point in the facet, pulled towards the cell centre to stay inside the cell.
+		float R1 = Rng.FRand(), R2 = Rng.FRand();
+		if (R1 + R2 > 1.f) { R1 = 1.f - R1; R2 = 1.f - R2; }
+		const FVector3f Bary(1.f - R1 - R2, R1, R2);
+		Slot.Barycentric = FMath::Lerp(Bary, FVector3f(0.6f, 0.2f, 0.2f), Layer == static_cast<int32>(EEvoFloraLayer::Canopy) ? 0.35f : 0.12f);
+		Slot.Yaw = Rng.FRandRange(0.f, 2.f * PI);
+		Slot.Tilt = FVector2f(Rng.FRandRange(-1.f, 1.f), Rng.FRandRange(-1.f, 1.f));
+		Slot.SizeJitter = Rng.FRand();
+		Slot.Threshold = (S + Rng.FRandRange(0.15f, 0.85f)) / FMath::Max(1, Count) * 0.85f + 0.05f;
+		Slot.Pick = Rng.FRand();
+	};
 	for (int32 Cell = 0; Cell < Grid.Num(); ++Cell)
 	{
 		const TConstArrayView<int32> Corners = Grid.GetCellCorners(Cell);
@@ -163,26 +190,45 @@ void UEvoVegetationComponent::BuildSlots()
 			const int32 Count = LayerTypes[Layer].Num() > 0 ? Flora->SlotsPerLayer[Layer] : 0;
 			for (int32 S = 0; S < Count; ++S)
 			{
-				FSlot& Slot = Slots.AddDefaulted_GetRef();
-				Slot.Cell = Cell;
-				Slot.Layer = static_cast<uint8>(Layer);
-				const int32 K = Rng.RandRange(0, Corners.Num() - 1);
-				Slot.CornerA = Corners[K];
-				Slot.CornerB = Corners[(K + 1) % Corners.Num()];
-
-				// Uniform point in the facet, pulled towards the cell centre to stay inside the cell.
-				float R1 = Rng.FRand(), R2 = Rng.FRand();
-				if (R1 + R2 > 1.f) { R1 = 1.f - R1; R2 = 1.f - R2; }
-				const FVector3f Bary(1.f - R1 - R2, R1, R2);
-				Slot.Barycentric = FMath::Lerp(Bary, FVector3f(0.6f, 0.2f, 0.2f), Layer == static_cast<int32>(EEvoFloraLayer::Canopy) ? 0.35f : 0.12f);
-				Slot.Yaw = Rng.FRandRange(0.f, 2.f * PI);
-				Slot.Tilt = FVector2f(Rng.FRandRange(-1.f, 1.f), Rng.FRandRange(-1.f, 1.f));
-				Slot.SizeJitter = Rng.FRand();
-				Slot.Threshold = (S + Rng.FRandRange(0.15f, 0.85f)) / FMath::Max(1, Count) * 0.85f + 0.05f;
-				Slot.Pick = Rng.FRand();
+				AddSlot(Cell, Corners, Layer, S, Count, INDEX_NONE);
+			}
+		}
+		// After the canopy of the cell, so crown-anchored types find this update's crowns.
+		for (int32 TypeIndex = 0; TypeIndex < Flora->Types.Num(); ++TypeIndex)
+		{
+			const FEvoFloraType& Type = Flora->Types[TypeIndex];
+			if (Type.OwnSlots > 0 && Types[TypeIndex].Ism.IsValid())
+			{
+				for (int32 S = 0; S < Type.OwnSlots; ++S)
+				{
+					AddSlot(Cell, Corners, static_cast<int32>(Type.Layer), S, Type.OwnSlots, TypeIndex);
+				}
 			}
 		}
 	}
+
+	// Ranges of whole cells for the parallel update (a cell's crowns are written and read by one range only).
+	ChunkStarts.Reset();
+	const int32 NumChunks = FMath::Clamp(FPlatformMisc::NumberOfCoresIncludingHyperthreads(), 1, 16);
+	const int32 PerChunk = FMath::DivideAndRoundUp(Slots.Num(), NumChunks);
+	ChunkStarts.Add(0);
+	for (int32 Index = 1; Index < Slots.Num(); ++Index)
+	{
+		if (Index - ChunkStarts.Last() >= PerChunk && Slots[Index].Cell != Slots[Index - 1].Cell)
+		{
+			ChunkStarts.Add(Index);
+		}
+	}
+	ChunkStarts.Add(Slots.Num());
+}
+
+bool UEvoVegetationComponent::IsEligible(const FEvoFloraType& Type, uint8 Biome, float Temperature, float Altitude) const
+{
+	const bool bWater = Altitude < 0.f;
+	const bool bAquatic = Type.Layer == EEvoFloraLayer::Aquatic || Type.Anchor == EEvoFloraAnchor::WaterSurface;
+	return bAquatic == bWater && Biome < EvoBiomeCount && Type.BiomeWeights[Biome] > 0.f
+		&& Temperature >= Type.TemperatureRange.X && Temperature <= Type.TemperatureRange.Y
+		&& (Type.Layer != EEvoFloraLayer::Aquatic || (Altitude >= Type.DepthRange.X && Altitude <= Type.DepthRange.Y));
 }
 
 int32 UEvoVegetationComponent::ChooseType(const FSlot& Slot, uint8 Biome, float Temperature, float Altitude) const
@@ -244,6 +290,8 @@ bool UEvoVegetationComponent::FindNearestCrown(int32 Cell, const FVector& Positi
 
 void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 {
+	const double StartSeconds = FPlatformTime::Seconds();
+	ON_SCOPE_EXIT { LastUpdateMs = static_cast<float>((FPlatformTime::Seconds() - StartSeconds) * 1000.0); };
 	const AEvoPlanet* Planet = GetPlanet();
 	const UEvoSimulationSubsystem* Simulation = Planet->GetSimulation();
 	const FEvoHexGrid& Grid = Simulation->GetGrid();
@@ -269,34 +317,112 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		Type.CustomData.Reset();
 	}
 
+	// Food stocks and what each cell could grow, read once per update for the foods shown.
+	const int32 NumFoods = Simulation->GetNumFoods();
+	FoodStockRatio.SetNum(NumFoods);
+	FoodPotentialRatio.SetNum(NumFoods);
+	for (int32 F = 0; F < NumFoods; ++F)
+	{
+		FoodStockRatio[F].Reset();
+		FoodPotentialRatio[F].Reset();
+	}
+	for (const FTypeRuntime& Type : Types)
+	{
+		const int32 F = Type.Food;
+		if (F == INDEX_NONE || !FoodStockRatio.IsValidIndex(F) || FoodStockRatio[F].Num() == Grid.Num())
+		{
+			continue;
+		}
+		const float DisplayMax = Simulation->GetFoodDisplayMax(F);
+		FoodStockRatio[F].SetNumUninitialized(Grid.Num());
+		FoodPotentialRatio[F].SetNumUninitialized(Grid.Num());
+		for (int32 Cell = 0; Cell < Grid.Num(); ++Cell)
+		{
+			FoodStockRatio[F][Cell] = Simulation->GetFoodAmount(F, Cell) / DisplayMax;
+			FoodPotentialRatio[F][Cell] = Simulation->GetFoodPotential(F, Cell) / DisplayMax;
+		}
+	}
+	const float WaterRadius = Planet->GetWaterRadius();
+
 	const float Step = GrowthSpeed * DeltaTime;
 	Crowns.SetNum(Grid.Num());
 	for (auto& CellCrowns : Crowns) { CellCrowns.Reset(); }
-	for (FSlot& Slot : Slots)
+	TArray<bool, TInlineAllocator<64>> TypeActive;
+	TypeActive.SetNum(Types.Num());
+	for (int32 T = 0; T < Types.Num(); ++T)
 	{
+		TypeActive[T] = Types[T].Ism.IsValid();
+	}
+
+	// Fixed ranges of whole cells, processed in parallel; outputs are joined in range order so instances keep their order.
+	ChunkOutputs.SetNum(ChunkStarts.Num() > 0 ? ChunkStarts.Num() - 1 : 0);
+	ParallelFor(ChunkOutputs.Num(), [&](int32 Chunk)
+	{
+	FChunkOutput& Out = ChunkOutputs[Chunk];
+	Out.Transforms.SetNum(Types.Num());
+	Out.CustomData.SetNum(Types.Num());
+	for (int32 T = 0; T < Types.Num(); ++T)
+	{
+		Out.Transforms[T].Reset();
+		Out.CustomData[T].Reset();
+	}
+	for (int32 SlotIndex = ChunkStarts[Chunk]; SlotIndex < ChunkStarts[Chunk + 1]; ++SlotIndex)
+	{
+		FSlot& Slot = Slots[SlotIndex];
 		const int32 Cell = Slot.Cell;
 		const float Altitude = Altitudes[Cell];
 		const float Temperature = Temperatures[Cell];
 		const float Food = Biomass[Cell] / MaxB;
 
-		int32 Desired = ChooseType(Slot, Biomes[Cell], Temperature, Altitude);
-		// Coast and plain take precedence over forest in some cells. A usable canopy still needs trees.
-		if (Desired == INDEX_NONE && Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) && Simulation->HasCanopy(Cell))
+		int32 Desired = INDEX_NONE;
+		if (Slot.FixedType != INDEX_NONE)
 		{
-			Desired = ChooseType(Slot, static_cast<uint8>(EEvoBiome::Forest), Temperature, Altitude);
+			Desired = IsEligible(Flora->Types[Slot.FixedType], Biomes[Cell], Temperature, Altitude) ? Slot.FixedType : INDEX_NONE;
+		}
+		else
+		{
+			Desired = ChooseType(Slot, Biomes[Cell], Temperature, Altitude);
+			// Coast and plain take precedence over forest in some cells. A usable canopy still needs trees.
+			if (Desired == INDEX_NONE && Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) && Simulation->HasCanopy(Cell))
+			{
+				Desired = ChooseType(Slot, static_cast<uint8>(EEvoBiome::Forest), Temperature, Altitude);
+			}
 		}
 		bool bVisible = false;
+		float Ripeness = 1.f;
 		if (Desired != INDEX_NONE)
 		{
 			const FEvoFloraType& Type = Flora->Types[Desired];
-			// Trees show the simulation's tree cover (where the canopy is), remains a food resource (carcasses), other plants the grass.
+			// Trees show the simulation's tree cover (where the canopy is), food types their resource, other plants the grass.
 			const int32 FoodResource = Types[Desired].Food;
 			float Growth = Type.Layer == EEvoFloraLayer::Canopy && Trees.IsValidIndex(Cell) ? Trees[Cell] : Food;
-			if (const UEvoFoodResource* Resource = Simulation->GetFood(FoodResource))
+			bool bFollows = Type.bFollowsPlants;
+			if (FoodResource != INDEX_NONE && FoodStockRatio.IsValidIndex(FoodResource) && FoodStockRatio[FoodResource].IsValidIndex(Cell))
 			{
-				Growth = Simulation->GetFoodAmount(FoodResource, Cell) / Resource->GetDisplayMax();
+				bFollows = true;
+				const float Stock = FoodStockRatio[FoodResource][Cell];
+				if (Type.FoodDisplay == EEvoFoodDisplay::Ripeness)
+				{
+					// Plants stand where the food can grow; eating strips them, regrowth ripens them again.
+					const float Potential = FoodPotentialRatio[FoodResource][Cell];
+					Growth = Potential;
+					Ripeness = Potential > KINDA_SMALL_NUMBER ? FMath::Clamp(Stock / Potential, 0.f, 1.f) : 0.f;
+				}
+				else
+				{
+					Growth = Stock;
+				}
 			}
-			const float Presence = (Type.bFollowsPlants || FoodResource != INDEX_NONE) ? Growth * Type.Density : Type.Density;
+			else if (Type.Signal != EEvoCellSignal::None && FoodResource == INDEX_NONE)
+			{
+				bFollows = true;
+				Growth = UEvoCellParticlesComponent::ReadSignal(*Simulation, Type.Signal, INDEX_NONE, Cell);
+			}
+			if (Type.Anchor == EEvoFloraAnchor::TreeCrown && Crowns[Cell].IsEmpty())
+			{
+				Growth = 0.f;
+			}
+			const float Presence = bFollows ? Growth * Type.Density : Type.Density;
 			bVisible = Presence >= Slot.Threshold;
 		}
 
@@ -318,29 +444,49 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 			Slot.Scale = FMath::FInterpConstantTo(Slot.Scale, bVisible ? 1.f : 0.f, DeltaTime, GrowthSpeed);
 		}
 
-		if (Slot.Type == INDEX_NONE || Slot.Scale <= 0.001f || !Types[Slot.Type].Ism.IsValid())
+		if (Slot.Type == INDEX_NONE || Slot.Scale <= 0.001f || !TypeActive[Slot.Type])
 		{
 			continue;
 		}
 		const FEvoFloraType& Type = Flora->Types[Slot.Type];
+		const bool bRipeness = Slot.Type == Desired && Types[Slot.Type].Food != INDEX_NONE && Type.FoodDisplay == EEvoFoodDisplay::Ripeness;
 
-		// Position on the facet (exact terrain height).
+		// Position on the facet (exact terrain height), on the sea surface or around a tree crown.
 		const FVector DirC = FVector(Grid.GetCellCenter(Cell));
 		const FVector DirA = FVector(Grid.GetCorner(Slot.CornerA));
 		const FVector DirB = FVector(Grid.GetCorner(Slot.CornerB));
 		const FVector3f& W = Slot.Barycentric;
-		const FVector Position = DirC * Planet->AltitudeToRadius(Altitude) * W.X + DirA * CornerRadius[Slot.CornerA] * W.Y + DirB * CornerRadius[Slot.CornerB] * W.Z;
+		FVector Position = DirC * Planet->AltitudeToRadius(Altitude) * W.X + DirA * CornerRadius[Slot.CornerA] * W.Y + DirB * CornerRadius[Slot.CornerB] * W.Z;
+		float Sink = Type.Sink;
+		if (Type.Anchor == EEvoFloraAnchor::WaterSurface)
+		{
+			Position = Position.GetSafeNormal() * (WaterRadius + 0.5f);
+		}
+		else if (Type.Anchor == EEvoFloraAnchor::TreeCrown)
+		{
+			if (Crowns[Cell].IsEmpty())
+			{
+				continue;
+			}
+			const FVector& Crown = Crowns[Cell][FMath::Min(FMath::FloorToInt(Slot.Pick * Crowns[Cell].Num()), Crowns[Cell].Num() - 1)];
+			const FVector CrownUp = Crown.GetSafeNormal();
+			const FVector Side = FVector::CrossProduct(CrownUp, FMath::Abs(CrownUp.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal();
+			const FVector Front = FVector::CrossProduct(CrownUp, Side);
+			const float Spread = Type.AnchorSpread * Spacing;
+			Position = Crown + (Side * Slot.Tilt.X + Front * Slot.Tilt.Y) * Spread - CrownUp * (0.35f * Spread * (1.f - Slot.Tilt.SizeSquared() * 0.5f));
+			Sink = 0.f;
+		}
 		const FVector Up = Position.GetSafeNormal();
 		const FQuat Upright = FRotationMatrix::MakeFromZ(Up).ToQuat();
 		const FQuat Tilt = FQuat(FVector(Slot.Tilt.X, Slot.Tilt.Y, 0.f).GetSafeNormal(), FMath::DegreesToRadians(Type.TiltDegrees * Slot.Tilt.Size()));
 		const FQuat Rotation = Upright * Tilt * FQuat(FVector::UpVector, Slot.Yaw);
 		const float Eased = Slot.Scale * Slot.Scale * (3.f - 2.f * Slot.Scale);
-		const float Height = Type.Size * Spacing * FMath::Lerp(Type.SizeJitter.X, Type.SizeJitter.Y, Slot.SizeJitter) * Eased;
+		const float RipeScale = bRipeness ? FMath::Lerp(Type.DepletedScale, 1.f, Ripeness) : 1.f;
+		const float Height = Type.Size * Spacing * FMath::Lerp(Type.SizeJitter.X, Type.SizeJitter.Y, Slot.SizeJitter) * Eased * RipeScale;
 		const float Scale = Height / FMath::Max(Type.MeshHeight, 1.f);
 
-		FTypeRuntime& Runtime = Types[Slot.Type];
-		const FVector Base = Position - Up * (Height * Type.Sink + 1.f);
-		Runtime.Transforms.Add(FTransform(Rotation, Base, FVector(Scale)));
+		const FVector Base = Position - Up * (Height * Sink + 1.f);
+		Out.Transforms[Slot.Type].Add(FTransform(Rotation, Base, FVector(Scale)));
 		if (Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) && Slot.Scale >= 0.75f)
 		{
 			Crowns[Cell].Add(Base + Rotation.GetUpVector() * (Height * 0.89f));
@@ -367,12 +513,29 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 			Color = Type.FixedColor * Variation;
 			break;
 		}
-		Runtime.CustomData.Add(Color.R);
-		Runtime.CustomData.Add(Color.G);
-		Runtime.CustomData.Add(Color.B);
-		Runtime.CustomData.Add(1.f);
+		if (bRipeness)
+		{
+			// An eaten plant fades to bare stalks or stripped twigs, and ripens again as its stock grows back.
+			Color = FMath::Lerp(Type.DepletedColor * Variation, Color, FMath::SmoothStep(0.f, 1.f, Ripeness));
+		}
+		TArray<float>& Data = Out.CustomData[Slot.Type];
+		Data.Add(Color.R);
+		Data.Add(Color.G);
+		Data.Add(Color.B);
+		Data.Add(1.f);
+	}
+	});
+	for (const FChunkOutput& Out : ChunkOutputs)
+	{
+		for (int32 T = 0; T < Types.Num() && T < Out.Transforms.Num(); ++T)
+		{
+			Types[T].Transforms.Append(Out.Transforms[T]);
+			Types[T].CustomData.Append(Out.CustomData[T]);
+		}
 	}
 
+	const double SyncStart = FPlatformTime::Seconds();
+	LastLoopMs = static_cast<float>((SyncStart - StartSeconds) * 1000.0);
 	for (FTypeRuntime& Type : Types)
 	{
 		if (UInstancedStaticMeshComponent* Ism = Type.Ism.Get())

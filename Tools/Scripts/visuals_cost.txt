@@ -1,0 +1,20 @@
+# Cost of the living world visuals (flora update, particles) at three camera altitudes, reference seed 8919.
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\visuals_cost.txt
+wait 3
+evo.NewGame 8919
+evo.Skip 900
+evo.Speed 1
+evo.Gallery close
+evo.ViewHerd 0.1 Insects
+wait 3
+evo.Visuals
+wait 1
+evo.Visuals
+evo.Camera 0.6 20 40
+wait 3
+evo.Visuals
+evo.Camera 2.2 20 40
+wait 3
+evo.Visuals
+wait 1
+evo.Quit

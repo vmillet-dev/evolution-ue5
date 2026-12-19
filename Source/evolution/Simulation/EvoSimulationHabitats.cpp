@@ -107,6 +107,7 @@ void UEvoSimulationSubsystem::TrackMove(FEvoCreature& C, int32 Destination)
 		{
 			TreeCover[Destination] += FMath::Min(Room, Config->SeedBoost);
 			++Species[C.SpeciesId].Ecology.Dispersals;
+			SeedingTime[Destination] = GetSimTime();
 			E.SeedLife = 0.f;
 		}
 	}

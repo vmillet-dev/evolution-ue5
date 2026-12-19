@@ -31,6 +31,8 @@
  *                                                cost per step, replay checksum; CSV in Saved/Bench
  *   evo.Predators [count]                        introduce a carnivore species next to the biggest herd
  *   evo.Shot <name>                              screenshot to Saved/Screenshots/Evolution
+ *   evo.TestCamera [seconds]                     run the game rendered while the camera tours the planet, then
+ *                                                compare with a headless replay of the same steps (PASSED / FAILED)
  *   evo.Quit                                     exit
  *
  * -EvoScript=<file> runs a text file of commands at startup ("wait <seconds>" pauses).
@@ -60,7 +62,18 @@ public:
 	static void RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute = 0, bool bCheckDeterminism = false);
 	static void IntroducePredators(UWorld* World, int32 Count);
 
+	/** Starts the camera independence test (see evo.TestCamera). */
+	void StartCameraTest(float Seconds);
+
 private:
+	void TickCameraTest(float DeltaTime);
+
+	bool bCameraTest = false;
+	uint32 CameraTestReference = 0;
+	int64 CameraTestTarget = 0;
+	float CameraTestTimer = 0.f;
+	int32 CameraTestMoves = 0;
+
 	TArray<FString> ScriptLines;
 	int32 ScriptLine = 0;
 	float ScriptWait = 0.f;

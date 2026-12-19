@@ -140,6 +140,9 @@ public:
 	float GetTimeScale() const;
 
 	int64 GetStepCount() const { return StepCount; }
+
+	/** Tests: pauses the running game exactly once the step counter reaches Step (0 = never). Changes no state of the model. */
+	void PauseAtStep(int64 Step) { PauseStep = Step; }
 	float GetStepDuration() const;
 
 	/** Fraction of a step accumulated but not yet simulated (smooth rendering between steps). */
@@ -238,6 +241,10 @@ public:
 	const TArray<uint16>& GetPredatorCounts() const { return PredatorCount; }
 	const TArray<float>& GetFertility() const { return Fertility; }
 	const TArray<float>& GetMutationBoost() const { return MutationBoost; }
+	/** Heat of fires and eruptions that fades by itself (deg C added to the cell). */
+	const TArray<float>& GetTransientTemperatures() const { return TransientTemperature; }
+	/** Simulated time of the last seed carried into each cell by an animal (very negative: never). Observation only. */
+	const TArray<float>& GetSeedingTimes() const { return SeedingTime; }
 	/** Tree cover (0..1) and fruit (biomass units) per cell; creatures living in the canopy per cell. */
 	const TArray<float>& GetTreeCover() const { return TreeCover; }
 	const TArray<float>& GetFruit() const { return Fruit; }
@@ -311,6 +318,14 @@ public:
 	/** Stock a cell can hold of a produced food (leaves, insects, seeds) from its drivers; 0 for other sources. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Food web")
 	float ComputeFoodCapacity(int32 FoodIndex, int32 Cell) const;
+
+	/** Stock drawn as "full" by visuals: the heatmap maximum, else the capacity of a produced food, of fruit or of grass. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Food web")
+	float GetFoodDisplayMax(int32 FoodIndex) const;
+
+	/** Stock the cell could hold (a produced food's capacity; the display maximum for the others). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Food web")
+	float GetFoodPotential(int32 FoodIndex, int32 Cell) const;
 
 	// ---------------------------------------------------------------- Archetypes
 
@@ -625,6 +640,7 @@ private:
 	EEvoTimeSpeed SpeedBeforePause = EEvoTimeSpeed::Normal;
 	double SimTime = 0.0;
 	int64 StepCount = 0;
+	int64 PauseStep = 0;
 	float Accumulator = 0.f;
 	double NextStatsTime = 0.0;
 	double NextHistoryTime = 0.0;
@@ -656,6 +672,8 @@ private:
 	TArray<uint16> CreatureCount;
 	TArray<uint16> PredatorCount;
 	TArray<float> MutationBoost;
+	/** Observation for the visuals (seedlings): never read by the simulation, not saved. */
+	TArray<float> SeedingTime;
 	TArray<float> TreeCover;
 	TArray<float> Fruit;
 	TArray<uint16> LayerCount[EvoLayerCount];

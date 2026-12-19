@@ -9,6 +9,7 @@
 #include "Planet/EvoCloudLayerComponent.h"
 #include "Planet/EvoBrushPreviewComponent.h"
 #include "Planet/EvoAmbientLifeComponent.h"
+#include "Planet/EvoCellParticlesComponent.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Objectives/EvoLevelDefinition.h"
@@ -58,6 +59,7 @@ AEvoPlanet::AEvoPlanet()
 
 	Vegetation = CreateDefaultSubobject<UEvoVegetationComponent>(TEXT("Vegetation"));
 	AmbientLife = CreateDefaultSubobject<UEvoAmbientLifeComponent>(TEXT("AmbientLife"));
+	CellParticles = CreateDefaultSubobject<UEvoCellParticlesComponent>(TEXT("CellParticles"));
 
 	CreatureRenderer = CreateDefaultSubobject<UEvoCreatureRendererComponent>(TEXT("CreatureRenderer"));
 

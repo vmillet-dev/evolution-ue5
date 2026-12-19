@@ -1,0 +1,82 @@
+# Living world (phase 5A). Reference seed 8919 after 15 minutes: every food drawn from its stock (fruit in the
+# crowns, browse, ears, tuber plants, algae mats, kelp beds, bones and fungi), ripe and eaten cells side by side,
+# insects of the undergrowth, swarms in the air, flies on carcasses, seedlings behind the fruit eaters, embers of
+# a volcano and sparkles of cosmic rays. evo.Visuals logs what is drawn and its cost; the decorative animals are
+# hidden close to the ground and shown far away. evo.TestCamera checks that a rendered run with the camera
+# touring the planet ends in the same state as a headless replay.
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\living_world.txt
+wait 3
+evo.NewGame 8919
+evo.Skip 900
+evo.Speed 1
+evo.Gallery close
+evo.ViewHerd 0.12 Fruit
+wait 3
+evo.Visuals
+evo.Shot world_fruit
+wait 1
+evo.ViewHerd 0.12 Leaves
+wait 3
+evo.Shot world_browse
+wait 1
+evo.ViewHerd 0.12 depleted Leaves
+wait 3
+evo.Shot world_browse_eaten
+wait 1
+evo.ViewHerd 0.12 Seeds
+wait 3
+evo.Shot world_ears
+wait 1
+evo.ViewHerd 0.12 depleted Seeds
+wait 3
+evo.Shot world_ears_eaten
+wait 1
+evo.ViewHerd 0.12 Tubers
+wait 3
+evo.Shot world_tubers
+wait 1
+evo.ViewHerd 0.15 Algae
+wait 3
+evo.Shot world_algae
+wait 1
+evo.ViewHerd 0.15 Kelp
+wait 3
+evo.Shot world_kelp
+wait 1
+evo.ViewHerd 0.1 Insects
+wait 3
+evo.Visuals
+evo.Shot world_insects
+wait 1
+evo.ViewHerd 0.25 Swarm
+wait 3
+evo.Shot world_swarm
+wait 1
+evo.ViewHerd 0.1 carcass
+wait 3
+evo.Shot world_carcass
+wait 1
+evo.ViewHerd 0.12 seeding
+wait 3
+evo.Shot world_seedlings
+wait 1
+evo.Power 12 herd
+evo.Power 10 herd
+wait 2
+evo.ViewHerd 0.3 fire
+wait 3
+evo.Visuals
+evo.Shot world_fire
+wait 1
+evo.ViewHerd 0.3 mutation
+wait 3
+evo.Shot world_rays
+wait 1
+evo.Camera 2.2 20 40
+wait 3
+evo.Visuals
+evo.Shot world_far
+wait 1
+evo.TestCamera 60
+wait 25
+evo.Quit

@@ -16,6 +16,7 @@ class UEvoVegetationComponent;
 class UEvoCreatureRendererComponent;
 class UEvoCloudLayerComponent;
 class UEvoAmbientLifeComponent;
+class UEvoCellParticlesComponent;
 class UEvoBrushPreviewComponent;
 class UInstancedStaticMeshComponent;
 
@@ -123,6 +124,8 @@ public:
 
 	UEvoPlanetTerrainComponent* GetTerrain() const { return Terrain; }
 	UEvoVegetationComponent* GetVegetation() const { return Vegetation; }
+	UEvoCellParticlesComponent* GetCellParticles() const { return CellParticles; }
+	UEvoAmbientLifeComponent* GetAmbientLife() const { return AmbientLife; }
 	UEvoCreatureRendererComponent* GetCreatureRenderer() const { return CreatureRenderer; }
 
 protected:
@@ -150,6 +153,10 @@ protected:
 	/** Birds and fish (decorative). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")
 	TObjectPtr<UEvoAmbientLifeComponent> AmbientLife;
+
+	/** Insects, swarms, flies, embers and sparkles over the cells (DA_Flora particles). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")
+	TObjectPtr<UEvoCellParticlesComponent> CellParticles;
 
 	// Creatures
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")

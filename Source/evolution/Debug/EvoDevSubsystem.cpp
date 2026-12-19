@@ -15,6 +15,10 @@
 #include "Core/EvoPlayerController.h"
 #include "UI/EvoHUDWidget.h"
 #include "Planet/EvoSkyEnvironment.h"
+#include "Planet/EvoVegetationComponent.h"
+#include "Planet/EvoCellParticlesComponent.h"
+#include "Planet/EvoAmbientLifeComponent.h"
+#include "Misc/App.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Genetics/EvoInnovationDefinition.h"
 #include "Narrative/EvoJournalSubsystem.h"
@@ -469,11 +473,44 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoFindGlideCommand(TEXT("evo.FindGl
 		UE_LOG(LogEvolution, Display, TEXT("evo.FindGlide: no glide found"));
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index|canopy|glide|route|carcass|<food Id>|gene <gene Id>]: light and look at a creature (carcass or a food Id: the cell holding the most of that food; gene: follow the creature with the highest value of that gene)"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index|canopy|glide|route|carcass|<food Id>|depleted <food Id>|seeding|fire|mutation|gene <gene Id>]: light and look at a creature (carcass or a food Id: the cell holding the most of that food; depleted: the most eaten cell among those that grow it best; seeding / fire / mutation: the cell with the latest seeds, the hottest fire, the strongest rays; gene: follow the creature with the highest value of that gene)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
 		AEvoPlanet* Planet = FindPlanet(World);
+		// Cells chosen by what the visuals show (seedlings, fires, rays, eaten food), for screenshots.
+		if (Simulation && Planet && Args.IsValidIndex(1))
+		{
+			const FString Kind = Args[1].ToLower();
+			const int32 Depleted = Kind == TEXT("depleted") && Args.IsValidIndex(2) ? Simulation->FindFood(FName(*Args[2])) : INDEX_NONE;
+			if (Depleted != INDEX_NONE || Kind == TEXT("seeding") || Kind == TEXT("fire") || Kind == TEXT("mutation"))
+			{
+				int32 Best = INDEX_NONE;
+				float BestScore = -UE_BIG_NUMBER;
+				const float MaxDisplay = Depleted != INDEX_NONE ? Simulation->GetFoodDisplayMax(Depleted) : 1.f;
+				for (int32 Cell = 0; Cell < Simulation->GetNumCells(); ++Cell)
+				{
+					float Score = 0.f;
+					if (Depleted != INDEX_NONE)
+					{
+						const float Potential = Simulation->GetFoodPotential(Depleted, Cell);
+						Score = Potential >= 0.5f * MaxDisplay ? 1.f - Simulation->GetFoodAmount(Depleted, Cell) / Potential : -1.f;
+					}
+					else if (Kind == TEXT("seeding")) { Score = Simulation->GetSeedingTimes()[Cell]; }
+					else if (Kind == TEXT("fire")) { Score = Simulation->GetTransientTemperatures()[Cell]; }
+					else { Score = Simulation->GetMutationBoost()[Cell]; }
+					if (Score > BestScore) { BestScore = Score; Best = Cell; }
+				}
+				UE_LOG(LogEvolution, Display, TEXT("evo.ViewHerd %s: cell %d (score %.2f)"), *Kind, Best, BestScore);
+				if (Best != INDEX_NONE)
+				{
+					const FVector Direction = Planet->GetCellNormal(Best);
+					for (TActorIterator<AEvoSkyEnvironment> It(World); It; ++It) { It->PointSunAt((Direction + FVector(0.f, 0.f, 0.35f)).GetSafeNormal()); }
+					if (AEvoOrbitCameraPawn* Camera = FindCamera(World)) { Camera->JumpTo(Direction, ArgFloat(Args, 0, 0.2f)); }
+				}
+				return;
+			}
+		}
 		const int32 ViewedFood = !Simulation || !Args.IsValidIndex(1) ? INDEX_NONE
 			: (Args[1].Equals(TEXT("carcass"), ESearchCase::IgnoreCase) ? Simulation->GetCarcassFood() : Simulation->FindFood(FName(*Args[1])));
 		const bool bRoute = Args.IsValidIndex(1) && Args[1].Equals(TEXT("route"), ESearchCase::IgnoreCase);
@@ -648,9 +685,140 @@ void UEvoDevSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 }
 
+#if !UE_BUILD_SHIPPING
+static FAutoConsoleCommandWithWorldAndArgs GEvoVisualsCommand(TEXT("evo.Visuals"), TEXT("evo.Visuals: log what the living world draws (flora per type, particles per effect, decorative animals, cost)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		using namespace EvoDevPrivate;
+		AEvoPlanet* Planet = FindPlanet(World);
+		const UEvoVegetationComponent* Vegetation = Planet ? Planet->GetVegetation() : nullptr;
+		if (!Vegetation || !Vegetation->Flora)
+		{
+			return;
+		}
+		FString Flora;
+		int32 Total = 0;
+		for (int32 T = 0; T < Vegetation->Flora->Types.Num(); ++T)
+		{
+			const int32 Drawn = Vegetation->GetDrawnInstances(T);
+			Total += Drawn;
+			if (Drawn > 0) { Flora += FString::Printf(TEXT(" %s=%d"), *Vegetation->Flora->Types[T].Name.ToString(), Drawn); }
+		}
+		UE_LOG(LogEvolution, Display, TEXT("evo.Visuals flora: %d instances over %d slots, update %.2f ms (slots %.2f ms):%s"), Total, Vegetation->GetSlotCount(), Vegetation->GetLastUpdateMs(), Vegetation->GetLastLoopMs(), *Flora);
+		if (const UEvoCellParticlesComponent* Particles = Planet->GetCellParticles())
+		{
+			FString Effects;
+			for (int32 E = 0; E < Vegetation->Flora->Particles.Num(); ++E)
+			{
+				Effects += FString::Printf(TEXT(" %s=%d/%d (%d cells)"), *Vegetation->Flora->Particles[E].Name.ToString(), Particles->GetEffectParticles(E), Particles->GetEffectCapacity(E), Particles->GetDrawnCells(E));
+			}
+			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals particles: %d drawn:%s"), Particles->GetDrawnParticles(), *Effects);
+		}
+		if (const UEvoAmbientLifeComponent* Ambient = Planet->GetAmbientLife())
+		{
+			const AEvoOrbitCameraPawn* Camera = FindCamera(World);
+			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals decorative animals: visibility %.2f at camera altitude %.2f, frame %.1f ms"), Ambient->GetVisibility(), Camera ? Camera->GetAltitudeRatio() : -1.f, FApp::GetDeltaTime() * 1000.0);
+		}
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoTestCameraCommand(TEXT("evo.TestCamera"), TEXT("evo.TestCamera [seconds]: simulate rendered while the camera tours the planet (far, close, follow, heatmaps), then compare with a headless replay of the same steps"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (UEvoDevSubsystem* Dev = World ? World->GetSubsystem<UEvoDevSubsystem>() : nullptr)
+		{
+			Dev->StartCameraTest(EvoDevPrivate::ArgFloat(Args, 0, 60.f));
+		}
+	}));
+#endif
+
+void UEvoDevSubsystem::StartCameraTest(float Seconds)
+{
+	UEvoSimulationSubsystem* Sim = GetWorld()->GetSubsystem<UEvoSimulationSubsystem>();
+	if (!Sim || !Sim->HasWorld() || !Sim->GetLevel())
+	{
+		UE_LOG(LogEvolution, Display, TEXT("evo.TestCamera: FAILED (no world)"));
+		return;
+	}
+	// Reference: the same steps without rendering, from the same restored state.
+	FEvoSimulationSnapshot Start;
+	Sim->CaptureSnapshot(Start);
+	Sim->RestoreSnapshot(Sim->GetLevel(), Start);
+	const int64 StartStep = Sim->GetStepCount();
+	Sim->RunHeadless(Seconds);
+	CameraTestReference = Sim->ComputeStateChecksum();
+	CameraTestTarget = Sim->GetStepCount();
+	Sim->RestoreSnapshot(Sim->GetLevel(), Start);
+	if (Sim->GetStepCount() != StartStep)
+	{
+		UE_LOG(LogEvolution, Display, TEXT("evo.TestCamera: FAILED (restored step %lld instead of %lld)"), Sim->GetStepCount(), StartStep);
+		return;
+	}
+	Sim->PauseAtStep(CameraTestTarget);
+	Sim->SetTimeSpeed(EEvoTimeSpeed::Fast);
+	bCameraTest = true;
+	CameraTestTimer = 0.f;
+	CameraTestMoves = 0;
+	UE_LOG(LogEvolution, Display, TEXT("evo.TestCamera: %lld steps rendered from step %lld, reference %08x"), CameraTestTarget - StartStep, StartStep, CameraTestReference);
+}
+
+void UEvoDevSubsystem::TickCameraTest(float DeltaTime)
+{
+	using namespace EvoDevPrivate;
+	UWorld* World = GetWorld();
+	UEvoSimulationSubsystem* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
+	if (!Sim)
+	{
+		bCameraTest = false;
+		return;
+	}
+	if (Sim->GetStepCount() >= CameraTestTarget)
+	{
+		bCameraTest = false;
+		const uint32 Checksum = Sim->ComputeStateChecksum();
+		if (AEvoPlanet* Planet = FindPlanet(World)) { Planet->SetHeatmapLayer(0); }
+		UE_LOG(LogEvolution, Display, TEXT("evo.TestCamera: %s (rendered %08x, headless %08x, %d camera moves, step %lld)"),
+			Checksum == CameraTestReference && Sim->GetStepCount() == CameraTestTarget ? TEXT("PASSED") : TEXT("FAILED"), Checksum, CameraTestReference, CameraTestMoves, Sim->GetStepCount());
+		return;
+	}
+	// A major event may pause the game: the test goes on.
+	if (Sim->IsPaused())
+	{
+		Sim->PauseAtStep(CameraTestTarget);
+		Sim->SetTimeSpeed(EEvoTimeSpeed::Fast);
+	}
+	CameraTestTimer -= DeltaTime;
+	if (CameraTestTimer > 0.f)
+	{
+		return;
+	}
+	CameraTestTimer = 0.6f;
+	AEvoOrbitCameraPawn* Camera = FindCamera(World);
+	AEvoPlanet* Planet = FindPlanet(World);
+	if (!Camera || !Planet || Sim->GetCreatures().IsEmpty())
+	{
+		return;
+	}
+	// Far orbit, close-up on a creature, following one, heatmaps: every view the player can take.
+	const TArray<FEvoCreature>& Creatures = Sim->GetCreatures();
+	const FEvoCreature& Target = Creatures[(CameraTestMoves * 7919) % Creatures.Num()];
+	switch (CameraTestMoves % 5)
+	{
+	case 0: Camera->StopFollowing(); Camera->JumpTo(DirectionFromLatLon(20.f, CameraTestMoves * 40.f), 2.f); break;
+	case 1: Camera->JumpTo(Planet->GetCellNormal(Target.Cell), 0.08f); break;
+	case 2: Camera->FollowCreature(Target.Id); break;
+	case 3: Planet->SetHeatmapLayer(1 + CameraTestMoves % 6); Camera->Zoom(3.f); break;
+	default: Planet->SetHeatmapLayer(0); Camera->StopFollowing(); Camera->JumpTo(Planet->GetCellNormal(Target.Cell), 0.4f); break;
+	}
+	++CameraTestMoves;
+}
+
 void UEvoDevSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (bCameraTest)
+	{
+		TickCameraTest(DeltaTime);
+	}
 	if (ScriptLine >= ScriptLines.Num())
 	{
 		return;

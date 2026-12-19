@@ -561,13 +561,13 @@ Objectif : expérimenter à l'échelle de la planète.
 
 ### 5A — Monde vivant
 
-- [ ] Relier les dix aliments à leur stock réel, de la croissance à l'épuisement et à la repousse.
+- [x] Relier les dix aliments à leur stock réel, de la croissance à l'épuisement et à la repousse.
   Garder l'herbe et les ossements, distinguer fruits en cime, feuillage bas, épis et plantes à tubercules.
-- [ ] Animer les insectes du sous-bois et les essaims en altitude, y compris au-dessus de l'eau.
+- [x] Animer les insectes du sous-bois et les essaims en altitude, y compris au-dessus de l'eau.
   Distinguer nappes d'algues en surface et laminaires sur les fonds.
-- [ ] Distinguer la faune décorative des espèces simulées. Adapter le détail visuel au zoom avec
+- [x] Distinguer la faune décorative des espèces simulées. Adapter le détail visuel au zoom avec
   des instances et particules plafonnées. Vérifier que la caméra ne change jamais la simulation.
-- [ ] Montrer les effets différés des pouvoirs, des semis, des incendies et de la décomposition.
+- [x] Montrer les effets différés des pouvoirs, des semis, des incendies et de la décomposition.
 
 ### 5B — Comportements observables
 
@@ -613,6 +613,35 @@ Objectif : expérimenter à l'échelle de la planète.
 **Terminé quand** : l'expérience des deux îles (§7.2) est faisable et lisible sans outil de développement.
 Le joueur peut expliquer les différences de régime, de survie et de descendance, même si les
 populations restent une seule espèce. Il peut reconnaître une ressource abondante ou épuisée sans carte.
+
+#### 5A — Monde vivant (fait, 19/12/2026)
+
+- Chaque aliment a sa flore dans `DA_Flora`, avec des emplacements propres dans chaque case
+  (`OwnSlots`) : un aliment n'en cache jamais un autre. Deux affichages : **stock** (plus d'objets
+  quand le stock monte : fruits, ossements, nappes d'algues) et **maturité** (les plantes se tiennent
+  là où la case peut produire l'aliment ; mangées, elles rapetissent et passent à la couleur
+  « épuisée », puis mûrissent à nouveau avec la repousse : feuillage bas, épis, plantes à tubercules,
+  laminaires). Ancrages : sol, surface de la mer (algues), cimes des arbres dessinés (fruits).
+  L'herbe suit toujours la biomasse et les ossements les cadavres.
+- Particules animées par case (`UEvoCellParticlesComponent`, `DA_Flora` > *Particles*) : insectes du
+  sous-bois, essaims dans l'air (au-dessus de l'eau aussi), mouches sur les cadavres, braises des
+  incendies (chaleur transitoire), étincelles des rayons cosmiques (bonus de mutation). Seules les
+  cases les plus fortes face à la caméra sont dessinées, dans un budget fixe d'instances par effet ;
+  loin de la planète, moins de particules mais plus grosses.
+- Effets différés : braises tant que dure la chaleur d'un volcan ou d'une météorite, étincelles tant
+  que dure le bonus de mutation, jeunes pousses là où un animal a apporté des graines (une minute),
+  champignons et mouches tant qu'un cadavre se décompose.
+- Faune décorative : silhouettes sombres (sans couleur de lignée ni yeux), masquée quand la caméra
+  descend sous 0,18 rayon et en fondu jusqu'à 0,38 : près du sol, seules les espèces simulées restent.
+- La caméra ne change rien : `evo.TestCamera` fait tourner la partie avec rendu pendant que la caméra
+  passe de l'orbite au gros plan, suit une créature et change de carte, puis compare l'empreinte avec
+  un rejeu sans rendu des mêmes pas. Le seul ajout côté simulation est une observation non sauvegardée
+  (date du dernier semis par case) et une pause au pas près réservée aux tests.
+- Coût : 120 000 emplacements de flore, 21 000 instances dessinées ; la mise à jour (toutes les
+  0,12 s) passe de 6 à 8 ms à 2 ms environ, découpée en plages fixes de cases calculées en parallèle.
+  Particules : au plus 1 900 dessinées sur 3 600 instances réservées.
+- Limites : les objets restent petits vus de haut (lisibles sous 0,15 rayon) ; les cendres fertiles
+  ne se voient qu'à la repousse ; la date du semis n'est pas sauvegardée (pas de pousses au chargement).
 
 ## Phase 6 — Chronique vivante
 
@@ -749,3 +778,16 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     `62aa87ab` sur 457 créatures, avec reprise en vol.
   - `evolution.txt` réussit les traits, l'hérédité, la montagne et l'île terrestre.
     Séparations à 564 et 1 236 secondes, aucun croisement après réouverture.
+- 19/12/2026 — Phase 5A, monde vivant : flore des dix aliments liée à leur stock (stock ou maturité,
+  ancrages au sol, à la surface de la mer et aux cimes), particules par case (insectes, essaims,
+  mouches, braises, étincelles), jeunes pousses, faune décorative en silhouettes, `evo.Visuals`,
+  `evo.TestCamera`, `evo.ViewHerd ... depleted <aliment> | seeding | fire | mutation`, maillages et
+  `M_Speck` générés, données régénérées. Vérifié :
+  - compilation UE 5.9 ;
+  - `living_world.txt` (graine 8919, 15 min) : captures de chaque aliment, d'une case mangée, des
+    insectes, essaims, mouches, pousses, braises et étincelles ; `evo.TestCamera` PASSED (600 pas,
+    10 déplacements de caméra, empreinte `ac6ea815` avec et sans rendu) ;
+  - `visuals_cost.txt` : flore 2 à 2,7 ms par mise à jour, faune décorative masquée à 0,10 rayon et
+    visible à 0,60 ;
+  - `bench_reference.txt` identique à la référence finale de la phase 4 sur les trois bancs (rejeu
+    10/10) : la simulation et les données régénérées n'ont pas changé.

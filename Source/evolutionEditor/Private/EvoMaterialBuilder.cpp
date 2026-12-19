@@ -362,6 +362,19 @@ void FEvoContentBuilder::BuildMaterials()
 			F.Finish();
 		}
 	}
+	// ---- Specks (insects, flies, embers, sparkles): unlit, colour from per-instance data, readable day and night.
+	{
+		FEvoMaterialFactory F(TEXT("/Game/Materials/M_Speck"));
+		if (F.IsNew())
+		{
+			F.Material->SetShadingModel(MSM_Unlit);
+			F.Material->SetMaterialUsage(MATUSAGE_InstancedStaticMeshes);
+			UMaterialExpression* Color = F.InstanceColor();
+			UMaterialExpression* Glow = F.Custom(TEXT("Speck"), TEXT("return C * Glow;"), CMOT_Float3, { {TEXT("C"), Color}, {TEXT("Glow"), F.Scalar(TEXT("Glow"), 1.6f)} });
+			F.Connect(Glow, MP_EmissiveColor);
+			F.Finish();
+		}
+	}
 	auto SimpleLit = [](const TCHAR* Path, const FLinearColor& Color, float Roughness, float Specular, const FLinearColor& Emissive, bool bInstanced)
 	{
 		FEvoMaterialFactory F(Path);

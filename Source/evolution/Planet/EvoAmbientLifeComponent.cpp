@@ -5,6 +5,8 @@
 #include "Planet/EvoHexGrid.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Kismet/GameplayStatics.h"
 
 UEvoAmbientLifeComponent::UEvoAmbientLifeComponent()
 {
@@ -120,7 +122,8 @@ void UEvoAmbientLifeComponent::Build()
 		for (int32 Index = 0; Index < Total; ++Index)
 		{
 			const float V = Rng.FRandRange(0.85f, 1.1f);
-			Colors.Append({ Flock.Color.R * V, Flock.Color.G * V, Flock.Color.B * V, 1.f });
+			const FLinearColor C = FMath::Lerp(Flock.Color, SilhouetteColor, SilhouetteBlend) * V;
+			Colors.Append({ C.R, C.G, C.B, 1.f });
 		}
 		TArray<FTransform> Initial;
 		Initial.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), Total);
@@ -154,6 +157,19 @@ void UEvoAmbientLifeComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 	const float Time = GetWorld()->GetTimeSeconds();
 	const float Dt = FMath::Min(DeltaTime, 0.1f);
 
+	// Close to the ground only the simulated animals remain on screen.
+	if (const APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		const float CameraAltitude = (FVector::Dist(Camera->GetCameraLocation(), Planet->GetActorLocation()) - Radius) / FMath::Max(Radius, 1.f);
+		Visibility = FMath::Clamp((CameraAltitude - HideBelowAltitude) / FMath::Max(FadeAltitudeRange, 0.01f), 0.f, 1.f);
+	}
+	const bool bWasHidden = bHidden;
+	bHidden = Visibility <= 0.f;
+	if (bHidden && bWasHidden)
+	{
+		return;
+	}
+
 	for (int32 FlockIndex = 0; FlockIndex < Flocks.Num(); ++FlockIndex)
 	{
 		const FEvoAmbientFlock& Flock = Flocks[FlockIndex];
@@ -165,7 +181,7 @@ void UEvoAmbientLifeComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 		}
 		const float ShellRadius = Flock.Habitat == EEvoAmbientHabitat::Land ? Radius * (1.f + Flock.Height) : Planet->GetWaterRadius() - Radius * Flock.Height;
 		const float AngularSpeed = Flock.Speed * Spacing / ShellRadius;
-		const float Scale = Flock.Size * Spacing / FMath::Max(Flock.MeshLength, 1.f);
+		const float Scale = Flock.Size * Spacing / FMath::Max(Flock.MeshLength, 1.f) * Visibility;
 		const float GroupRadius = Flock.Spread * Spacing;
 
 		Data.Transforms.Reset();

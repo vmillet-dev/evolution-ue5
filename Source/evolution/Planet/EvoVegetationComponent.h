@@ -15,6 +15,8 @@ class UInstancedStaticMeshComponent;
  * Each cell owns a few slots per layer (canopy, understory, ground cover, rocks, aquatic). A slot
  * shows the plant type of its layer best suited to the cell (biome weights, temperature, depth),
  * and smoothly grows or withers with the cell's biomass: watering a zone visibly greens it up.
+ * Food types (fruit, browse, ears, tubers, algae, kelp, bones) have slots of their own in every
+ * cell and follow the stock of their resource: they ripen, get eaten and grow back with it.
  * Types, meshes and densities come from the flora set (DA_Flora).
  */
 UCLASS(ClassGroup = (Evolution), meta = (BlueprintSpawnableComponent))
@@ -30,6 +32,13 @@ public:
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void OnUnregister() override;
+
+	/** Instances drawn for a flora type at the last update, and slots per planet (rendering budget checks). */
+	int32 GetDrawnInstances(int32 TypeIndex) const { return Types.IsValidIndex(TypeIndex) ? Types[TypeIndex].Transforms.Num() : 0; }
+	int32 GetSlotCount() const { return Slots.Num(); }
+	/** Milliseconds spent by the last slot update. */
+	float GetLastUpdateMs() const { return LastUpdateMs; }
+	float GetLastLoopMs() const { return LastLoopMs; }
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vegetation")
 	TObjectPtr<UEvoFloraSet> Flora;
@@ -56,6 +65,8 @@ private:
 		float Pick = 0.f;			// stable random value used to choose the type
 		float Scale = 0.f;			// current animated scale
 		int16 Type = INDEX_NONE;
+		/** Type owning this slot (FEvoFloraType::OwnSlots), INDEX_NONE for a shared slot of its layer. */
+		int16 FixedType = INDEX_NONE;
 		uint8 Layer = 0;
 	};
 
@@ -72,6 +83,7 @@ private:
 	void BuildSlots();
 	void UpdateSlots(float DeltaTime);
 	int32 ChooseType(const FSlot& Slot, uint8 Biome, float Temperature, float Altitude) const;
+	bool IsEligible(const FEvoFloraType& Type, uint8 Biome, float Temperature, float Altitude) const;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UInstancedStaticMeshComponent>> TypeMeshes;
@@ -83,5 +95,19 @@ private:
 	TArray<TArray<FVector, TInlineAllocator<4>>> Crowns;
 	int32 BuiltWorldGeneration = INDEX_NONE;
 	float Timer = 0.f;
+	float LastUpdateMs = 0.f;
+	float LastLoopMs = 0.f;
 	TArray<float> CornerRadius;
+	/** Per-range outputs of the parallel update, joined in range order. */
+	struct FChunkOutput
+	{
+		TArray<TArray<FTransform>> Transforms;
+		TArray<TArray<float>> CustomData;
+	};
+	TArray<int32> ChunkStarts;
+	TArray<FChunkOutput> ChunkOutputs;
+
+	/** Per food resource used by a type, refreshed each update: stock and potential relative to the display maximum. */
+	TArray<TArray<float>> FoodStockRatio;
+	TArray<TArray<float>> FoodPotentialRatio;
 };
