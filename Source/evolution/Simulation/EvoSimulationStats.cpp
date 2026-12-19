@@ -287,6 +287,35 @@ FText UEvoSimulationSubsystem::GenerateSpeciesName(int32 ArchetypeIndex)
 	return FText::AsCultureInvariant(Start + Middles[Rng.RandRange(0, UE_ARRAY_COUNT(Middles) - 1)] + End);
 }
 
+uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
+{
+	uint32 Hash = GetTypeHash(StepCount);
+	auto MixFloats = [&Hash](const TArray<float>& Values)
+	{
+		Hash = FCrc::MemCrc32(Values.GetData(), Values.Num() * sizeof(float), Hash);
+	};
+	Hash = HashCombine(Hash, GetTypeHash(Rng.GetCurrentSeed()));
+	Hash = HashCombine(Hash, GetTypeHash(NextCreatureId));
+	MixFloats(Altitude);
+	MixFloats(Temperature);
+	MixFloats(Humidity);
+	MixFloats(Biomass);
+	MixFloats(Fertility);
+	for (const FEvoCreature& C : Creatures)
+	{
+		Hash = HashCombine(Hash, GetTypeHash(C.Id));
+		Hash = HashCombine(Hash, GetTypeHash(C.Cell));
+		Hash = HashCombine(Hash, GetTypeHash(C.Energy));
+		Hash = FCrc::MemCrc32(C.Genome.Genes, sizeof(C.Genome.Genes), Hash);
+	}
+	for (const FEvoSpecies& S : Species)
+	{
+		Hash = HashCombine(Hash, GetTypeHash(S.Population));
+		Hash = HashCombine(Hash, GetTypeHash(S.TotalBirths));
+	}
+	return Hash;
+}
+
 void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 {
 	Out = FEvoSimulationSnapshot();

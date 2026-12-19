@@ -60,6 +60,9 @@ public:
 	/** Test bench: advances the simulation by Seconds without rendering (blocks the game thread). */
 	void RunHeadless(float Seconds);
 
+	/** Hash of the simulated state (time, random stream, layers, creatures, species): equal seeds must give equal values. */
+	uint32 ComputeStateChecksum() const;
+
 	UFUNCTION(BlueprintPure, Category = "Evolution|Simulation")
 	bool IsRunning() const { return bRunning; }
 

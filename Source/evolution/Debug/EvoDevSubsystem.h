@@ -15,7 +15,9 @@
  *   evo.Follow                                   follow a creature
  *   evo.Skip <seconds>                           fast-forward the simulation instantly
  *   evo.Stats                                    log species statistics
- *   evo.Bench <seeds> <minutes> [predatorMinute] headless test bench (extinction / stagnation check)
+ *   evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]
+ *                                                headless test bench: survival, species, genetic diversity,
+ *                                                cost per step, replay checksum; CSV in Saved/Bench
  *   evo.Predators [count]                        introduce a carnivore species next to the biggest herd
  *   evo.Shot <name>                              screenshot to Saved/Screenshots/Evolution
  *   evo.Quit                                     exit
@@ -34,7 +36,7 @@ public:
 	virtual TStatId GetStatId() const override;
 
 	static void LogStatistics(UWorld* World);
-	static void RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute = 0);
+	static void RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute = 0, bool bCheckDeterminism = false);
 	static void IntroducePredators(UWorld* World, int32 Count);
 
 private:

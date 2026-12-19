@@ -70,7 +70,11 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
 - `-Only=` categories: `Meshes,Textures,Materials,Effects,Data,Widgets,Blueprints,Maps,Settings`.
 - There are no unit tests. Verification = scripted runs (`Tools/Scripts/*.txt`: console commands plus
   `wait <seconds>` lines; `features.txt` tours flora, herds, predators and heatmaps) and the headless bench
-  `evo.Bench <seeds> <minutes> [predatorMinute]` (`bench.txt`, `bench_predators.txt`, `balance.txt`).
+  `evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]` (`bench.txt`, `bench_predators.txt`,
+  `balance.txt`). Its "Bench summary" lines give survival, species, speciations, extinctions,
+  generations, genetic diversity and drift, ms per step; `checkDeterminism` = 1 replays each seed and
+  compares state checksums. One CSV per run in `Saved/Bench/`. `bench_reference.txt` runs the three
+  reference configurations whose numbers are in `ROADMAP.md`: rerun it after any simulation change.
   Read the `LogEvolution` lines of the game log. The "LogAutomationTest: Condition failed" lines at
   startup come from an engine self-test (UnifiedErrorTest) running under the French culture, not from us.
 - Dev console commands (`Source/evolution/Debug/EvoDevSubsystem.cpp`): `evo.Stats`, `evo.Skip <s>`,

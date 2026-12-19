@@ -1,0 +1,8 @@
+# Reference benches for ROADMAP.md (compare the "Bench summary" lines before / after a change).
+# 1) no predators, 2) predators at minute 3, 3) long run with predators at minute 5.
+wait 3
+evo.Bench 10 10
+evo.Bench 10 12 3
+evo.Bench 10 30 5 1
+wait 1
+evo.Quit

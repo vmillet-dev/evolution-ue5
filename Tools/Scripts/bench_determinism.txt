@@ -1,0 +1,5 @@
+# Headless bench, each seed played twice: checks that a seed always replays the same game
+wait 3
+evo.Bench 4 6 3 1
+wait 1
+evo.Quit

@@ -22,6 +22,8 @@
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
 #include "HAL/IConsoleManager.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/DateTime.h"
 
 namespace EvoDevPrivate
 {
@@ -189,10 +191,10 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoStatsCommand(TEXT("evo.Stats"), T
 		UEvoDevSubsystem::LogStatistics(World);
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoBenchCommand(TEXT("evo.Bench"), TEXT("evo.Bench <seeds> <minutes> [predatorMinute]: headless test bench"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoBenchCommand(TEXT("evo.Bench"), TEXT("evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]: headless test bench (CSV in Saved/Bench)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoDevSubsystem::RunBench(World, FMath::RoundToInt(ArgFloat(Args, 0, 10.f)), ArgFloat(Args, 1, 10.f), FMath::RoundToInt(ArgFloat(Args, 2, 0.f)));
+		UEvoDevSubsystem::RunBench(World, FMath::RoundToInt(ArgFloat(Args, 0, 10.f)), ArgFloat(Args, 1, 10.f), FMath::RoundToInt(ArgFloat(Args, 2, 0.f)), ArgFloat(Args, 3, 0.f) > 0.f);
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoPredatorsCommand(TEXT("evo.Predators"), TEXT("evo.Predators [count]: introduce carnivores next to the biggest herd"),
@@ -356,41 +358,237 @@ void UEvoDevSubsystem::IntroducePredators(UWorld* World, int32 Count)
 	UE_LOG(LogEvolution, Display, TEXT("evo.Predators: %d carnivores introduced at cell %d"), Spawned, BestCell);
 }
 
-void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute)
+namespace EvoDevPrivate
 {
+	/** Measurements of one bench run (one seed). */
+	struct FEvoBenchRun
+	{
+		int32 Seed = 0;
+		bool bAlive = false;
+		int32 FinalPopulation = 0;
+		int32 Peak = 0;
+		int32 Herbivores = 0;
+		int32 Carnivores = 0;
+		int32 LivingSpecies = 0;
+		int32 SpeciesTotal = 0;
+		int32 Speciations = 0;
+		int32 Extinctions = 0;
+		int32 MaxGeneration = 0;
+		/** Mean weighted standard deviation of the genes inside each species (population-weighted). */
+		float Diversity = 0.f;
+		/** Mean genetic distance between living creatures and the founders of their root lineage. */
+		float Drift = 0.f;
+		double MeanStepMs = 0.0;
+		double MaxStepMs = 0.0;
+		uint32 Checksum = 0;
+		/** -1 not checked, 0 mismatch, 1 replay identical. */
+		int32 Deterministic = -1;
+		FString Curve;
+	};
+
+	static void MeasureGenetics(const UEvoSimulationSubsystem& Simulation, FEvoBenchRun& Run)
+	{
+		const UEvoGenomeConfig* GenomeConfig = Simulation.GetGenomeConfig();
+		const TArray<FEvoSpecies>& AllSpecies = Simulation.GetAllSpecies();
+		const TArray<FEvoCreature>& Creatures = Simulation.GetCreatures();
+		const int32 NumGenes = GenomeConfig->NumGenes();
+		float WeightSum = 0.f;
+		for (int32 G = 0; G < NumGenes; ++G) { WeightSum += GenomeConfig->Genes[G].SpeciationWeight; }
+
+		// Within-species spread: two passes per species on the living creatures.
+		TArray<TArray<double>> Sum, SumSq;
+		TArray<int32> Count;
+		Sum.SetNum(AllSpecies.Num());
+		SumSq.SetNum(AllSpecies.Num());
+		Count.SetNumZeroed(AllSpecies.Num());
+		for (int32 Id = 0; Id < AllSpecies.Num(); ++Id)
+		{
+			Sum[Id].SetNumZeroed(NumGenes);
+			SumSq[Id].SetNumZeroed(NumGenes);
+		}
+		double DriftSum = 0.0;
+		int32 Living = 0;
+		for (const FEvoCreature& C : Creatures)
+		{
+			if (!C.bAlive || !AllSpecies.IsValidIndex(C.SpeciesId))
+			{
+				continue;
+			}
+			++Count[C.SpeciesId];
+			for (int32 G = 0; G < NumGenes; ++G)
+			{
+				Sum[C.SpeciesId][G] += C.Genome.Genes[G];
+				SumSq[C.SpeciesId][G] += C.Genome.Genes[G] * C.Genome.Genes[G];
+			}
+			int32 Root = C.SpeciesId;
+			for (int32 Guard = 0; Guard < AllSpecies.Num() && AllSpecies[Root].ParentSpeciesId != INDEX_NONE && AllSpecies.IsValidIndex(AllSpecies[Root].ParentSpeciesId); ++Guard)
+			{
+				Root = AllSpecies[Root].ParentSpeciesId;
+			}
+			DriftSum += GenomeConfig->GeneticDistance(C.Genome, AllSpecies[Root].FounderGenome);
+			++Living;
+		}
+		double Diversity = 0.0;
+		for (int32 Id = 0; Id < AllSpecies.Num(); ++Id)
+		{
+			if (Count[Id] == 0 || WeightSum <= 0.f)
+			{
+				continue;
+			}
+			double Spread = 0.0;
+			for (int32 G = 0; G < NumGenes; ++G)
+			{
+				const double Mean = Sum[Id][G] / Count[Id];
+				Spread += GenomeConfig->Genes[G].SpeciationWeight * FMath::Sqrt(FMath::Max(0.0, SumSq[Id][G] / Count[Id] - Mean * Mean));
+			}
+			Diversity += Spread / WeightSum * Count[Id];
+		}
+		Run.Diversity = Living > 0 ? static_cast<float>(Diversity / Living) : 0.f;
+		Run.Drift = Living > 0 ? static_cast<float>(DriftSum / Living) : 0.f;
+	}
+
+	/** Plays one seed headless and measures it. */
+	static FEvoBenchRun PlayBenchSeed(UWorld* World, UEvoSimulationSubsystem& Simulation, UEvoLevelDefinition* Level, int32 Seed, float Minutes, int32 PredatorMinute)
+	{
+		FEvoBenchRun Run;
+		Run.Seed = Seed;
+		Simulation.StartNewGame(Level, Seed);
+		bool bPredatorsIntroduced = false;
+		double TotalSeconds = 0.0;
+		int64 TotalSteps = 0;
+		for (int32 Minute = 0; Minute < FMath::CeilToInt(Minutes); ++Minute)
+		{
+			// Like a sensible player: predators only once the herd is big enough.
+			if (PredatorMinute > 0 && Minute >= PredatorMinute && !bPredatorsIntroduced && Simulation.GetTotalPopulation() >= 60)
+			{
+				UEvoDevSubsystem::IntroducePredators(World, 8);
+				bPredatorsIntroduced = true;
+			}
+			const int64 StepsBefore = Simulation.GetStepCount();
+			const double Start = FPlatformTime::Seconds();
+			Simulation.RunHeadless(60.f);
+			const double Elapsed = FPlatformTime::Seconds() - Start;
+			const int64 Steps = FMath::Max<int64>(1, Simulation.GetStepCount() - StepsBefore);
+			TotalSeconds += Elapsed;
+			TotalSteps += Steps;
+			Run.MaxStepMs = FMath::Max(Run.MaxStepMs, Elapsed * 1000.0 / Steps);
+			Run.Peak = FMath::Max(Run.Peak, Simulation.GetTotalPopulation());
+			Run.Curve += FString::Printf(TEXT("%d "), Simulation.GetTotalPopulation());
+		}
+		Run.MeanStepMs = TotalSteps > 0 ? TotalSeconds * 1000.0 / TotalSteps : 0.0;
+		Run.FinalPopulation = Simulation.GetTotalPopulation();
+		Run.bAlive = Run.FinalPopulation > 0;
+		Run.Herbivores = Simulation.GetPopulationByDiet(EEvoDiet::Herbivore);
+		Run.Carnivores = Simulation.GetPopulationByDiet(EEvoDiet::Carnivore);
+		Run.LivingSpecies = Simulation.GetLivingSpeciesCount();
+		Run.SpeciesTotal = Simulation.GetAllSpecies().Num();
+		for (const FEvoSpecies& S : Simulation.GetAllSpecies())
+		{
+			Run.Speciations += S.ParentSpeciesId != INDEX_NONE ? 1 : 0;
+			Run.Extinctions += S.bExtinct ? 1 : 0;
+			Run.MaxGeneration = FMath::Max(Run.MaxGeneration, S.MaxGeneration);
+		}
+		MeasureGenetics(Simulation, Run);
+		Run.Checksum = Simulation.ComputeStateChecksum();
+		return Run;
+	}
+
+	struct FEvoBenchRange
+	{
+		double Sum = 0.0, Min = UE_BIG_NUMBER, Max = -UE_BIG_NUMBER;
+		int32 Count = 0;
+		void Add(double Value) { Sum += Value; Min = FMath::Min(Min, Value); Max = FMath::Max(Max, Value); ++Count; }
+		FString Format(const TCHAR* Name, bool bFine) const
+		{
+			if (Count == 0) { return FString::Printf(TEXT("%s=-"), Name); }
+			return bFine ? FString::Printf(TEXT("%s=%.3f [%.3f..%.3f]"), Name, Sum / Count, Min, Max)
+				: FString::Printf(TEXT("%s=%.1f [%.0f..%.0f]"), Name, Sum / Count, Min, Max);
+		}
+	};
+}
+
+void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute, bool bCheckDeterminism)
+{
+	using namespace EvoDevPrivate;
 	UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
-	if (!Simulation || !Simulation->GetLevel())
+	if (!Simulation || !Simulation->GetLevel() || !Simulation->GetGenomeConfig())
 	{
 		return;
 	}
 	UEvoLevelDefinition* Level = Simulation->GetLevel();
 	const int32 OriginalSeed = Simulation->GetSeed();
-	int32 Survivors = 0;
+	TArray<FEvoBenchRun> Runs;
+	const double BenchStart = FPlatformTime::Seconds();
 
-	for (int32 Run = 0; Run < Seeds; ++Run)
+	for (int32 Index = 0; Index < Seeds; ++Index)
 	{
-		const int32 Seed = 1000 + Run * 7919;
-		Simulation->StartNewGame(Level, Seed);
-		FString Curve;
-		int32 Peak = 0;
-		bool bPredatorsIntroduced = false;
-		for (int32 Minute = 0; Minute < FMath::CeilToInt(Minutes); ++Minute)
+		const int32 Seed = 1000 + Index * 7919;
+		FEvoBenchRun Run = PlayBenchSeed(World, *Simulation, Level, Seed, Minutes, PredatorMinute);
+		if (bCheckDeterminism)
 		{
-			// Like a sensible player: predators only once the herd is big enough.
-			if (PredatorMinute > 0 && Minute >= PredatorMinute && !bPredatorsIntroduced && Simulation->GetTotalPopulation() >= 60)
-			{
-				IntroducePredators(World, 8);
-				bPredatorsIntroduced = true;
-			}
-			Simulation->RunHeadless(60.f);
-			Peak = FMath::Max(Peak, Simulation->GetTotalPopulation());
-			Curve += FString::Printf(TEXT("%d "), Simulation->GetTotalPopulation());
+			const FEvoBenchRun Replay = PlayBenchSeed(World, *Simulation, Level, Seed, Minutes, PredatorMinute);
+			Run.Deterministic = (Replay.Checksum == Run.Checksum && Replay.Curve == Run.Curve) ? 1 : 0;
 		}
-		const bool bAlive = Simulation->GetTotalPopulation() > 0;
-		Survivors += bAlive ? 1 : 0;
-		UE_LOG(LogEvolution, Display, TEXT("Bench seed %d: %s  peak=%d  population per minute: %s"), Seed, bAlive ? TEXT("ALIVE") : TEXT("EXTINCT"), Peak, *Curve);
+		UE_LOG(LogEvolution, Display, TEXT("Bench seed %d: %s  peak=%d  population per minute: %s"), Seed, Run.bAlive ? TEXT("ALIVE") : TEXT("EXTINCT"), Run.Peak, *Run.Curve);
+		UE_LOG(LogEvolution, Display, TEXT("  species living=%d total=%d speciations=%d extinctions=%d  herbivores=%d carnivores=%d  generation=%d  diversity=%.3f drift=%.3f  step=%.3fms (max %.3f)  checksum=%08x%s"),
+			Run.LivingSpecies, Run.SpeciesTotal, Run.Speciations, Run.Extinctions, Run.Herbivores, Run.Carnivores, Run.MaxGeneration,
+			Run.Diversity, Run.Drift, Run.MeanStepMs, Run.MaxStepMs, Run.Checksum,
+			Run.Deterministic < 0 ? TEXT("") : (Run.Deterministic ? TEXT("  replay=IDENTICAL") : TEXT("  replay=MISMATCH")));
 		LogStatistics(World);
+		Runs.Add(MoveTemp(Run));
+	}
+
+	// Summary over the seeds (mean [min..max]).
+	FEvoBenchRange Final, Peak, Living, Speciations, Extinctions, Generation, Diversity, Drift, Step, StepMax;
+	int32 Survivors = 0, Identical = 0, Checked = 0;
+	for (const FEvoBenchRun& Run : Runs)
+	{
+		Survivors += Run.bAlive ? 1 : 0;
+		Final.Add(Run.FinalPopulation);
+		Peak.Add(Run.Peak);
+		Living.Add(Run.LivingSpecies);
+		Speciations.Add(Run.Speciations);
+		Extinctions.Add(Run.Extinctions);
+		Generation.Add(Run.MaxGeneration);
+		Step.Add(Run.MeanStepMs);
+		StepMax.Add(Run.MaxStepMs);
+		if (Run.bAlive)
+		{
+			Diversity.Add(Run.Diversity);
+			Drift.Add(Run.Drift);
+		}
+		if (Run.Deterministic >= 0)
+		{
+			++Checked;
+			Identical += Run.Deterministic;
+		}
 	}
 	UE_LOG(LogEvolution, Display, TEXT("Bench result: %d / %d seeds avoid total extinction over %.0f minutes"), Survivors, Seeds, Minutes);
+	UE_LOG(LogEvolution, Display, TEXT("Bench summary: %s  %s  %s  %s  %s  %s"),
+		*Final.Format(TEXT("population"), false), *Peak.Format(TEXT("peak"), false), *Living.Format(TEXT("livingSpecies"), false),
+		*Speciations.Format(TEXT("speciations"), false), *Extinctions.Format(TEXT("extinctions"), false), *Generation.Format(TEXT("generation"), false));
+	UE_LOG(LogEvolution, Display, TEXT("Bench summary: %s  %s  %s  %s  wall=%.1fs"),
+		*Diversity.Format(TEXT("diversity"), true), *Drift.Format(TEXT("drift"), true), *Step.Format(TEXT("stepMs"), true), *StepMax.Format(TEXT("stepMsMax"), true),
+		FPlatformTime::Seconds() - BenchStart);
+	if (Checked > 0)
+	{
+		UE_LOG(LogEvolution, Display, TEXT("Bench determinism: %d / %d seeds replay identically"), Identical, Checked);
+	}
+
+	// One CSV per bench, to compare before / after a change.
+	FString Csv = TEXT("seed,minutes,predator_minute,alive,population,peak,herbivores,carnivores,living_species,species_total,speciations,extinctions,max_generation,diversity,drift,step_ms,step_ms_max,checksum,deterministic\n");
+	for (const FEvoBenchRun& Run : Runs)
+	{
+		Csv += FString::Printf(TEXT("%d,%.0f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%08x,%d\n"),
+			Run.Seed, Minutes, PredatorMinute, Run.bAlive ? 1 : 0, Run.FinalPopulation, Run.Peak, Run.Herbivores, Run.Carnivores,
+			Run.LivingSpecies, Run.SpeciesTotal, Run.Speciations, Run.Extinctions, Run.MaxGeneration,
+			Run.Diversity, Run.Drift, Run.MeanStepMs, Run.MaxStepMs, Run.Checksum, Run.Deterministic);
+	}
+	const FString CsvPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Bench"),
+		FString::Printf(TEXT("bench_%s_s%d_m%.0f_p%d.csv"), *FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S")), Seeds, Minutes, PredatorMinute));
+	if (FFileHelper::SaveStringToFile(Csv, *CsvPath))
+	{
+		UE_LOG(LogEvolution, Display, TEXT("Bench CSV: %s"), *FPaths::ConvertRelativePathToFull(CsvPath));
+	}
 	Simulation->StartNewGame(Level, OriginalSeed);
 }

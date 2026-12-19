@@ -59,8 +59,24 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
 - [ ] Bilan de sélection par espèce, fondé sur les facteurs réellement calculés (§16.5)
 
 ### Mesures
-- [ ] Banc d'essai : diversité génétique, nombre d'espèces, extinctions, coût par pas
-- [ ] Valeurs de référence notées dans le journal ci-dessous
+- [x] Banc d'essai : diversité génétique, dérive, espèces, spéciations, extinctions, générations, coût par pas, CSV
+- [x] Contrôle du déterminisme : empreinte de l'état et rejeu de chaque graine (`evo.Bench ... 1`)
+- [x] Valeurs de référence notées ci-dessous (`Tools/Scripts/bench_reference.txt`)
+
+#### Valeurs de référence (19/12/2026, commit de départ de la phase 1)
+
+Moyenne [min..max] sur 10 graines. Diversité : écart type pondéré des gènes au sein des espèces.
+Dérive : distance génétique moyenne des individus aux fondateurs de leur lignée.
+
+| Banc | Survie | Population | Espèces vivantes | Spéciations | Extinctions | Générations | Diversité | Dérive | ms / pas |
+|---|---|---|---|---|---|---|---|---|---|
+| 10 min, sans prédateurs | 10/10 | 137 [27..177] | 1,4 [1..3] | 0,4 [0..2] | 0 | 23 [20..27] | 0,150 | 0,177 | 0,045 |
+| 12 min, prédateurs à 3 min | 10/10 | 142 [22..200] | 2,8 [1..6] | 1,6 [0..5] | 0,7 [0..1] | 27 [24..29] | 0,136 | 0,188 | 0,045 |
+| 30 min, prédateurs à 5 min | 10/10 | 238 [99..383] | 7,0 [3..10] | 7,7 [4..12] | 2,7 [1..4] | 61 [52..70] | 0,122 | 0,272 | 0,050 |
+
+Constats : rejeu identique sur 10/10 graines ; les prédateurs ne survivent que dans 2 parties
+sur 10 à 30 min ; la graine 40595 plafonne vers 25 individus ; le coût par pas est négligeable à
+cette population (la limite est de 2000 créatures).
 
 **Terminé quand** : le jeu se comporte comme avant, les anciennes sauvegardes se chargent et le banc
 d'essai donne le même résultat à graine égale.
@@ -166,3 +182,6 @@ constructions animales, hibernation, métamorphose.
 Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié, mesures utiles.
 
 - 19/12/2026 : vision 2.0 reçue, feuille de route créée. Aucun code modifié.
+- 19/12/2026 : mesures du banc d'essai (`evo.Bench`), empreinte d'état `ComputeStateChecksum`, CSV
+  dans `Saved/Bench`. Vérifié : compilation, `bench_determinism.txt` et `bench_reference.txt`
+  (10/10 graines rejouées à l'identique). Valeurs de référence dans la phase 1.
