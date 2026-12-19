@@ -143,6 +143,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Life")
 	void RenameSpecies(int32 SpeciesId, const FText& NewName);
 
+	/** The species, then its parent species, up to the root of its lineage. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Lineage")
+	TArray<int32> GetSpeciesAncestry(int32 SpeciesId) const;
+
+	/** Species that split directly from this one (oldest first). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Lineage")
+	TArray<int32> GetDaughterSpecies(int32 SpeciesId) const;
+
 	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
 	bool GetCreatureView(int32 CreatureId, FEvoCreatureView& OutView) const;
 
@@ -336,7 +344,7 @@ private:
 	void TryReproduce(int32 ParentIndex);
 	void TryHunt(int32 HunterIndex);
 	void Flee(FEvoCreature& Prey, int32 FromCell);
-	int32 AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction);
+	int32 AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction, int32 ParentId = INDEX_NONE, float MutationDistance = 0.f);
 	void KillCreature(FEvoCreature& Creature, int32 Cause);
 	void KillCreature(FEvoCreature& Creature, EEvoDeathCause Cause) { KillCreature(Creature, EvoDeath::Fixed(Cause)); }
 	void RemoveDeadCreatures();
@@ -351,6 +359,14 @@ private:
 	void UpdateStatistics(bool bRecordHistory);
 	void UpdateSpeciation();
 	FText GenerateSpeciesName(int32 ArchetypeIndex);
+
+	// Lineage records (EvoSimulationStats.cpp)
+	void AddLineageEvent(FEvoSpecies& S, EEvoLineageEventType Type, int32 OtherSpeciesId = INDEX_NONE, int32 CreatureId = INDEX_NONE, int32 Value = 0);
+	/** Appends the current average form of a species (replaces the last one if taken at the same time). */
+	void RecordAncestorForm(FEvoSpecies& S);
+	FEvoSpecimen MakeSpecimen(const FEvoCreature& C) const;
+	/** Saves older than version 3 have no lineage records: rebuild what the species tree tells. */
+	void UpgradeLineageRecords();
 
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoLevelDefinition> Level;

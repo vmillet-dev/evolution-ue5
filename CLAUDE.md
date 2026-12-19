@@ -80,7 +80,11 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
 - Dev console commands (`Source/evolution/Debug/EvoDevSubsystem.cpp`): `evo.Stats`, `evo.Skip <s>`,
   `evo.Speed`, `evo.Camera <dist> <lat> <lon>`, `evo.ViewHerd`, `evo.Follow`, `evo.Power <slot> <lat> <lon> <n>`,
   `evo.Heatmap <layer index>`, `evo.Select <slot>`, `evo.Drift`, `evo.CoolHerd`, `evo.Predators [n]`,
-  `evo.Shot <name>`, `evo.Quit`.
+  `evo.Lineage [speciesId]`, `evo.Save [slot]` / `evo.Load [slot]` (default slot `EvoDev`, never the
+  player's), `evo.Shot <name>`, `evo.Quit`.
+- Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
+  (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
+  snapshot version is bumped, add a fixture of the previous version (`evo.Save EvoV<n>` before the change).
 - Translations: every new LOCTEXT needs an entry in `Tools/Localization/translations_fr_v2.json`; then run
   Localize, apply_po, Localize again (the last GatherText step re-exports the PO from the archive).
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
@@ -151,8 +155,12 @@ Consequences:
   Evolution: default data assets).
 - **UI**: `UEvoUserWidget` base + one C++ class per widget, layout entirely in `WBP_*`; lists built from
   data use small widgets (`WBP_GeneBar`, `WBP_ChoiceButton`, `WBP_PowerButton`).
-- **Save**: versioned `FEvoSimulationSnapshot` (v2: factor offsets, mutation layer, archetype ids) in
-  `UEvoSaveGame`, `UEvoSaveSubsystem` (autosave).
+- **Save**: versioned `FEvoSimulationSnapshot` (v2: factor offsets, mutation layer, archetype ids; v3:
+  creature parents, lineage records) in `UEvoSaveGame`, `UEvoSaveSubsystem` (autosave).
+- **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own
+  `MutationDistance`. Each species keeps `LineageId` (root species), `LineageDepth`, `FoundedGeneration`,
+  a `TypeSpecimen`, `KeyEvents` and `AncestorForms` (bounded by the "Lineage" settings of
+  `UEvoSimulationConfig`). Queries: `GetSpeciesAncestry`, `GetDaughterSpecies`.
 
 ## Conventions and pitfalls
 
@@ -161,6 +169,9 @@ Consequences:
 - Vertex colours are written linear with `bSRGBConversion = false`.
 - Simulation must stay deterministic for a given seed (use the subsystem's random stream, never
   `FMath::Rand` in sim code). Bump the snapshot version when the saved layout changes.
+- Saves only write fields that differ from their default value. Never change the default of a saved
+  field (the snapshot's `Version` default stays 2, `CaptureSnapshot` writes the current version), and
+  give new saved fields a default that means "unknown" for older saves.
 - UHT refuses Blueprint exposure of static arrays (`float X[8]`): keep them `EditAnywhere` only.
 - Engine module deps are in `evolution.Build.cs` (ProceduralMeshComponent, EnhancedInput, UMG,
   DeveloperSettings). The editor module must keep `LoadingPhase: Default` so the commandlet is found.

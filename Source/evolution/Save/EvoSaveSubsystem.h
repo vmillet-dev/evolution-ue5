@@ -28,6 +28,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Save")
 	void DeleteSave();
 
+	/** Same as SaveWorld / LoadWorld on another slot (development tools, tests). */
+	bool SaveWorldToSlot(const UObject* WorldContextObject, const FString& SlotName);
+	bool LoadWorldFromSlot(const UObject* WorldContextObject, const FString& SlotName);
+
 private:
 	FString GetSlotName() const;
 };

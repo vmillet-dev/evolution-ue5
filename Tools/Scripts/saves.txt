@@ -1,0 +1,17 @@
+# Save compatibility and lineage records. Run through Tools\TestSaves.ps1 (copies the fixture saves first).
+# 1) new game: lineage records, then save / load in the current format
+wait 3
+evo.Skip 240
+evo.Predators 8
+evo.Skip 600
+evo.Lineage
+evo.Save EvoCurrent
+evo.Load EvoCurrent
+evo.Lineage
+# 2) version 2 fixture (made before lineage records): upgraded on load, then keeps playing
+evo.Load EvoV2
+evo.Lineage
+evo.Skip 300
+evo.Lineage
+wait 1
+evo.Quit

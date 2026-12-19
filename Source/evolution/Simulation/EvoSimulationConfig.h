@@ -293,6 +293,23 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0", ClampMax = "0.5"))
 	float DaughterHueShift = 0.14f;
 
+	// --- Lineage records (bounded so long games keep small saves) ---
+	/** Seconds between two average forms of a species at the start (the spacing doubles when the list is thinned out). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lineage", meta = (ClampMin = "1"))
+	float AncestorFormInterval = 30.f;
+
+	/** Average forms kept per species. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lineage", meta = (ClampMin = "4", ClampMax = "256"))
+	int32 MaxAncestorForms = 24;
+
+	/** Key moments kept per species (the oldest after the founding are dropped first). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lineage", meta = (ClampMin = "4", ClampMax = "512"))
+	int32 MaxLineageEvents = 64;
+
+	/** Population sizes recorded as key moments the first time a species reaches them (ascending). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lineage")
+	TArray<int32> PopulationMilestones = { 50, 100, 250, 500, 1000 };
+
 	// --- Life manipulation ---
 	/** Half-life (s) of the mutation boost left by cosmic rays. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life manipulation", meta = (ClampMin = "1"))

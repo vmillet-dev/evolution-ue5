@@ -20,8 +20,9 @@ class EVOLUTION_API UEvoSaveGame : public USaveGame
 public:
 	static constexpr int32 CurrentFormatVersion = 1;
 
+	/** Fields equal to their default are not written: keep this default at 1 (saves that never wrote it) and set the field when saving. */
 	UPROPERTY()
-	int32 FormatVersion = CurrentFormatVersion;
+	int32 FormatVersion = 1;
 
 	UPROPERTY()
 	FSoftObjectPath LevelAsset;

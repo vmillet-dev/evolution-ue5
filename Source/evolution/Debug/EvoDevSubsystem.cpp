@@ -14,6 +14,8 @@
 #include "Planet/EvoSkyEnvironment.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Narrative/EvoJournalSubsystem.h"
+#include "Save/EvoSaveSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -129,6 +131,30 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoSkipCommand(TEXT("evo.Skip"), TEX
 		{
 			Simulation->RunHeadless(ArgFloat(Args, 0, 60.f));
 		}
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoLineageCommand(TEXT("evo.Lineage"), TEXT("evo.Lineage [speciesId]: log lineage records and individual identities"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoDevSubsystem::LogLineage(World, Args.IsValidIndex(0) ? FCString::Atoi(*Args[0]) : INDEX_NONE);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoSaveCommand(TEXT("evo.Save"), TEXT("evo.Save [slot]: save the world (default slot EvoDev, never the player slot)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoSaveSubsystem* Saves = (World && World->GetGameInstance()) ? World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+		const FString Slot = Args.IsValidIndex(0) ? Args[0] : FString(TEXT("EvoDev"));
+		const bool bSaved = Saves && Saves->SaveWorldToSlot(World, Slot);
+		UE_LOG(LogEvolution, Display, TEXT("evo.Save %s: %s"), *Slot, bSaved ? TEXT("OK") : TEXT("FAILED"));
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoLoadCommand(TEXT("evo.Load"), TEXT("evo.Load [slot]: load a saved world (default slot EvoDev)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoSaveSubsystem* Saves = (World && World->GetGameInstance()) ? World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+		const FString Slot = Args.IsValidIndex(0) ? Args[0] : FString(TEXT("EvoDev"));
+		const bool bLoaded = Saves && Saves->LoadWorldFromSlot(World, Slot);
+		UE_LOG(LogEvolution, Display, TEXT("evo.Load %s: %s"), *Slot, bLoaded ? TEXT("OK") : TEXT("FAILED"));
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoCoolHerdCommand(TEXT("evo.CoolHerd"), TEXT("evo.CoolHerd <degrees> <radius>: cool the area around the main herd"),
@@ -272,6 +298,90 @@ void UEvoDevSubsystem::Tick(float DeltaTime)
 		}
 		UE_LOG(LogEvolution, Display, TEXT("Script> %s"), *Line);
 		GEngine->Exec(GetWorld(), *Line);
+	}
+}
+
+void UEvoDevSubsystem::LogLineage(UWorld* World, int32 OnlySpeciesId)
+{
+	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	const UEvoGenomeConfig* GenomeConfig = Simulation ? Simulation->GetGenomeConfig() : nullptr;
+	if (!Simulation || !GenomeConfig)
+	{
+		return;
+	}
+	const TArray<FEvoSpecies>& AllSpecies = Simulation->GetAllSpecies();
+	auto NameOf = [&AllSpecies](int32 Id) { return AllSpecies.IsValidIndex(Id) ? AllSpecies[Id].Name.ToString() : FString(TEXT("?")); };
+	const UEnum* EventEnum = StaticEnum<EEvoLineageEventType>();
+
+	for (const FEvoSpecies& S : AllSpecies)
+	{
+		if (OnlySpeciesId != INDEX_NONE && S.Id != OnlySpeciesId)
+		{
+			continue;
+		}
+		FString Ancestry;
+		for (const int32 Id : Simulation->GetSpeciesAncestry(S.Id))
+		{
+			Ancestry += (Ancestry.IsEmpty() ? TEXT("") : TEXT(" < ")) + NameOf(Id);
+		}
+		FString Daughters;
+		for (const int32 Id : Simulation->GetDaughterSpecies(S.Id))
+		{
+			Daughters += (Daughters.IsEmpty() ? TEXT("") : TEXT(", ")) + NameOf(Id);
+		}
+		const float Change = S.AncestorForms.Num() > 0 ? GenomeConfig->GeneticDistance(S.AncestorForms[0].MeanGenome, S.AncestorForms.Last().MeanGenome) : 0.f;
+		UE_LOG(LogEvolution, Display, TEXT("Lineage #%d %s [%s pop=%d gen=%d]: lineage=%s depth=%d ancestry=%s daughters=%s"),
+			S.Id, *S.Name.ToString(), S.bExtinct ? TEXT("extinct") : TEXT("living"), S.Population, S.MaxGeneration,
+			*NameOf(S.LineageId), S.LineageDepth, *Ancestry, Daughters.IsEmpty() ? TEXT("-") : *Daughters);
+		UE_LOG(LogEvolution, Display, TEXT("  founded t=%.0fs gen=%d  type specimen #%d (parent #%d, gen %d, born t=%.0fs)  forms=%d every %.0fs, change since the first=%.3f"),
+			S.FoundedTime, S.FoundedGeneration, S.TypeSpecimen.CreatureId, S.TypeSpecimen.ParentId, S.TypeSpecimen.Generation, S.TypeSpecimen.BirthTime,
+			S.AncestorForms.Num(), S.AncestorFormInterval, Change);
+		FString Events;
+		for (const FEvoLineageEvent& Event : S.KeyEvents)
+		{
+			Events += FString::Printf(TEXT("%s[t=%.0f g=%d %s"), Events.IsEmpty() ? TEXT("") : TEXT(" "), Event.Time, Event.Generation,
+				*EventEnum->GetNameStringByValue(static_cast<int64>(Event.Type)));
+			if (Event.OtherSpeciesId != INDEX_NONE) { Events += TEXT(" ") + NameOf(Event.OtherSpeciesId); }
+			if (Event.Value != 0) { Events += FString::Printf(TEXT(" %d"), Event.Value); }
+			if (Event.CreatureId != INDEX_NONE) { Events += FString::Printf(TEXT(" #%d"), Event.CreatureId); }
+			Events += TEXT("]");
+		}
+		UE_LOG(LogEvolution, Display, TEXT("  events: %s"), *Events);
+	}
+
+	// Individual identities: parents known, parents still alive, own mutations.
+	TSet<int32> LivingIds;
+	for (const FEvoCreature& C : Simulation->GetCreatures())
+	{
+		if (C.bAlive) { LivingIds.Add(C.Id); }
+	}
+	int32 Living = 0, KnownParent = 0, LivingParent = 0, OlderParent = 0;
+	double MutationSum = 0.0;
+	const FEvoCreature* Example = nullptr;
+	for (const FEvoCreature& C : Simulation->GetCreatures())
+	{
+		if (!C.bAlive || (OnlySpeciesId != INDEX_NONE && C.SpeciesId != OnlySpeciesId))
+		{
+			continue;
+		}
+		++Living;
+		MutationSum += C.MutationDistance;
+		if (C.ParentId != INDEX_NONE)
+		{
+			++KnownParent;
+			LivingParent += LivingIds.Contains(C.ParentId) ? 1 : 0;
+			OlderParent += C.ParentId < C.Id ? 1 : 0;
+			if (!Example || C.Generation > Example->Generation) { Example = &C; }
+		}
+	}
+	UE_LOG(LogEvolution, Display, TEXT("Individuals: %d living, %d with a known parent (%d parents older than their child, %d still alive), mean own mutations=%.4f"),
+		Living, KnownParent, OlderParent, LivingParent, Living > 0 ? MutationSum / Living : 0.0);
+	if (Example)
+	{
+		FEvoCreatureView View;
+		Simulation->GetCreatureView(Example->Id, View);
+		UE_LOG(LogEvolution, Display, TEXT("  youngest line: #%d gen=%d parent=#%d species=%s lineage=%s born t=%.0fs own mutations=%.4f"),
+			View.Id, View.Generation, View.ParentId, *NameOf(View.SpeciesId), *NameOf(View.LineageId), View.BirthTime, View.MutationDistance);
 	}
 }
 

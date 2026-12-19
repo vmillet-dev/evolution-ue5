@@ -21,9 +21,17 @@ enum class EEvoCreatureState : uint8
  */
 struct FEvoCreature
 {
+	/** Unique identifier of the individual (never reused in a game). */
 	int32 Id = INDEX_NONE;
 	int32 SpeciesId = 0;
+	/** 1 for founders introduced by the level or a power, parent generation + 1 otherwise. */
 	int32 Generation = 1;
+	/** Parent (asexual reproduction: the only one). INDEX_NONE for founders and creatures of older saves. */
+	int32 ParentId = INDEX_NONE;
+	/** Second parent of sexual reproduction (not used yet). */
+	int32 OtherParentId = INDEX_NONE;
+	/** Its own mutations: weighted genetic distance (0..1) between its genome and its parent's at birth. */
+	float MutationDistance = 0.f;
 	/** Index in UEvoSimulationConfig::Archetypes (cached from the species). */
 	uint8 Archetype = 0;
 	EEvoDiet Diet = EEvoDiet::Herbivore;
@@ -83,6 +91,25 @@ struct EVOLUTION_API FEvoCreatureView
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 Generation = 0;
 
+	/** Parent individual (INDEX_NONE for founders). It may be dead: the id stays a valid reference. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 ParentId = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 OtherParentId = INDEX_NONE;
+
+	/** Simulated time of birth (seconds). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float BirthTime = 0.f;
+
+	/** Its own mutations: weighted genetic distance to its parent at birth. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float MutationDistance = 0.f;
+
+	/** Root species of its lineage (see FEvoSpecies::LineageId). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 LineageId = INDEX_NONE;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	EEvoDiet Diet = EEvoDiet::Herbivore;
 
@@ -121,6 +148,95 @@ struct EVOLUTION_API FEvoCreatureView
 	EEvoCreatureState State = EEvoCreatureState::Idle;
 };
 
+/** Kind of key moment in the history of a species. */
+UENUM(BlueprintType)
+enum class EEvoLineageEventType : uint8
+{
+	/** Founded by the level or a power. */
+	Introduced			UMETA(DisplayName = "Introduced"),
+	/** Born by speciation (OtherSpeciesId = parent species). */
+	SplitFrom			UMETA(DisplayName = "Split from parent"),
+	/** Gave rise to a new species (OtherSpeciesId = daughter species). */
+	DaughterSpecies		UMETA(DisplayName = "Daughter species"),
+	/** Population reached Value individuals for the first time. */
+	PopulationMilestone	UMETA(DisplayName = "Population milestone"),
+	/** First individual of the lineage with a new structural trait (Value = leg pairs, CreatureId = that individual). */
+	NewTrait			UMETA(DisplayName = "New trait"),
+	Extinct				UMETA(DisplayName = "Extinct")
+};
+
+/** One key moment of a species, with the time and the generation it happened at. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoLineageEvent
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	EEvoLineageEventType Type = EEvoLineageEventType::Introduced;
+
+	/** Simulated seconds. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float Time = 0.f;
+
+	/** Highest generation of the species at that moment (0 = unknown, older saves). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Generation = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 OtherSpeciesId = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 CreatureId = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Value = 0;
+};
+
+/** Average form of a species at one moment: the ancestor gallery compares these. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoAncestorForm
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float Time = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Generation = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Population = 0;
+
+	/** Mean genes, rounded mean leg pairs and mean hue: can be rendered like a creature. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	FEvoGenome MeanGenome;
+};
+
+/** An identified individual kept in the records after its death (first representative of a species...). */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoSpecimen
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 CreatureId = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 ParentId = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 OtherParentId = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Generation = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float BirthTime = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	FEvoGenome Genome;
+};
+
 /** A species (lineage). Statistics are refreshed periodically by the simulation. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoSpecies
@@ -150,6 +266,42 @@ struct EVOLUTION_API FEvoSpecies
 	/** Species it split from (INDEX_NONE for founders introduced by the player or the level). */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 ParentSpeciesId = INDEX_NONE;
+
+	/** Root species of its lineage: every species descending from the same introduced founders shares it. */
+	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
+	int32 LineageId = INDEX_NONE;
+
+	/** Number of speciations between the root of the lineage and this species. */
+	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
+	int32 LineageDepth = 0;
+
+	/** Generation reached when the species appeared (1 for introduced species, 0 = unknown, older saves). */
+	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
+	int32 FoundedGeneration = 1;
+
+	/** First representative: the first founder introduced, or the individual closest to the daughter group at a split. */
+	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
+	FEvoSpecimen TypeSpecimen;
+
+	/** Key moments, oldest first (bounded by UEvoSimulationConfig::MaxLineageEvents). */
+	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
+	TArray<FEvoLineageEvent> KeyEvents;
+
+	/** Average forms over time, oldest first (bounded: thinned out evenly, the first one is kept). */
+	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
+	TArray<FEvoAncestorForm> AncestorForms;
+
+	/** Seconds between two ancestor forms (doubles each time the list is thinned out). */
+	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
+	float AncestorFormInterval = 0.f;
+
+	/** How many of UEvoSimulationConfig::PopulationMilestones were reached. */
+	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
+	int32 PopulationMilestonesReached = 0;
+
+	/** Bit N set once an individual of the lineage had N leg pairs (detects new structural traits). */
+	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
+	int32 SeenLegPairsMask = 0;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	bool bExtinct = false;
@@ -248,6 +400,10 @@ struct EVOLUTION_API FEvoCreatureSave
 	UPROPERTY() float Age = 0.f;
 	UPROPERTY() float ReproCooldown = 0.f;
 	UPROPERTY() float LifespanScale = 1.f;
+	// Version 3: identity (missing in older saves: defaults mean unknown).
+	UPROPERTY() int32 ParentId = INDEX_NONE;
+	UPROPERTY() int32 OtherParentId = INDEX_NONE;
+	UPROPERTY() float MutationDistance = 0.f;
 };
 
 /** Saved offset layer of an environment factor. */
@@ -266,10 +422,17 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 {
 	GENERATED_BODY()
 
-	/** 2: data-driven genes, archetypes, factor offsets, mutation layer. */
-	static constexpr int32 CurrentVersion = 2;
+	/** 2: data-driven genes, archetypes, factor offsets, mutation layer. 3: individual parents, lineage records. */
+	static constexpr int32 CurrentVersion = 3;
 
-	UPROPERTY() int32 Version = CurrentVersion;
+	/**
+	 * Saves only write the fields that differ from their default value, and saves before version 3 never
+	 * wrote this one: the default must stay 2 so they still read as version 2. CaptureSnapshot sets
+	 * CurrentVersion, which differs from the default and is therefore always written. Never change it.
+	 */
+	static constexpr int32 UnwrittenVersion = 2;
+
+	UPROPERTY() int32 Version = UnwrittenVersion;
 	UPROPERTY() int32 Seed = 0;
 	UPROPERTY() int32 RandomState = 0;
 	UPROPERTY() int32 GridSubdivisions = 16;

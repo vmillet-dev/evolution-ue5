@@ -15,6 +15,8 @@
  *   evo.Follow                                   follow a creature
  *   evo.Skip <seconds>                           fast-forward the simulation instantly
  *   evo.Stats                                    log species statistics
+ *   evo.Lineage [speciesId]                      log lineage records (ancestry, key moments, forms, identities)
+ *   evo.Save [slot] / evo.Load [slot]            save / load the world (default slot EvoDev, not the player's)
  *   evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]
  *                                                headless test bench: survival, species, genetic diversity,
  *                                                cost per step, replay checksum; CSV in Saved/Bench
@@ -36,6 +38,8 @@ public:
 	virtual TStatId GetStatId() const override;
 
 	static void LogStatistics(UWorld* World);
+	/** Lineage records of one species (or all with INDEX_NONE) and identity checks on the living individuals. */
+	static void LogLineage(UWorld* World, int32 OnlySpeciesId = INDEX_NONE);
 	static void RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute = 0, bool bCheckDeterminism = false);
 	static void IntroducePredators(UWorld* World, int32 Count);
 

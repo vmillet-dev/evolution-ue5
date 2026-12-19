@@ -49,12 +49,13 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
 ### Génome et simulation
 - [ ] Génome extensible au-delà de 16 emplacements : fondamentaux, modules, régulation (§2.1)
 - [ ] Séparation claire génotype / phénotype / performance (§2.4)
-- [ ] Identité génétique, parents, lignée et génération pour chaque individu (§2.5)
-- [ ] Sauvegarde v3, avec reprise des sauvegardes v2
+- [x] Identité génétique, parents, lignée et génération pour chaque individu (§2.5)
+- [x] Sauvegarde v3 (identités, lignées), avec reprise des sauvegardes v2 (`Tools/TestSaves.ps1`)
+- [ ] Sauvegarde v4 pour le génome extensible, avec reprise des v2 et v3
 - [ ] Fréquences de mise à jour distinctes par système, sans perdre le déterminisme (§16.4)
 
 ### Historique et lisibilité
-- [ ] Enregistrement des lignées : ancêtres, génomes moyens, dates clés, sans croissance sans limite (§12)
+- [x] Enregistrement des lignées : ancêtres, génomes moyens, dates clés, sans croissance sans limite (§12)
 - [ ] Événements structurés : cause, contexte, conséquence, espèces, importance (§10.1)
 - [ ] Bilan de sélection par espèce, fondé sur les facteurs réellement calculés (§16.5)
 
@@ -62,6 +63,18 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
 - [x] Banc d'essai : diversité génétique, dérive, espèces, spéciations, extinctions, générations, coût par pas, CSV
 - [x] Contrôle du déterminisme : empreinte de l'état et rejeu de chaque graine (`evo.Bench ... 1`)
 - [x] Valeurs de référence notées ci-dessous (`Tools/Scripts/bench_reference.txt`)
+
+#### Identités et lignées (fait)
+
+- Individu : identifiant unique, parent (et second parent, prévu pour la reproduction sexuée),
+  génération, mutations propres (distance génétique à son parent à la naissance).
+- Espèce : racine de la lignée, profondeur dans l'arbre, génération de fondation, spécimen type (le
+  premier représentant), moments clés (introduction, séparation, espèces filles, paliers de
+  population, premier individu à nouveau plan corporel, extinction) et formes moyennes dans le temps.
+- Bornes : 24 formes et 64 moments clés par espèce (réglables dans `DA_SimulationConfig`, section
+  *Lineage*) ; l'arbre complet des individus n'est pas conservé.
+- Limite connue : le « nouveau plan corporel » (paires de pattes) apparaît dès les premières minutes
+  car cette mutation est fréquente ; à revoir avec les modules morphologiques (phase 3).
 
 #### Valeurs de référence (19/12/2026, commit de départ de la phase 1)
 
@@ -185,3 +198,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
 - 19/12/2026 : mesures du banc d'essai (`evo.Bench`), empreinte d'état `ComputeStateChecksum`, CSV
   dans `Saved/Bench`. Vérifié : compilation, `bench_determinism.txt` et `bench_reference.txt`
   (10/10 graines rejouées à l'identique). Valeurs de référence dans la phase 1.
+- 19/12/2026 : identités des individus et enregistrement des lignées, sauvegarde v3, commandes
+  `evo.Lineage`, `evo.Save`, `evo.Load`. Vérifié : banc de référence identique à la référence sur
+  les 30 parties (le comportement de la simulation ne change pas), `TestSaves.ps1` (sauvegarde v3
+  rechargée à l'identique, sauvegarde v2 mise à niveau puis jouée 5 min). Correction au passage : le
+  numéro de version des sauvegardes n'était jamais écrit, donc jamais vérifié.

@@ -106,7 +106,7 @@ void UEvoSimulationSubsystem::RebuildCellLists()
 	}
 }
 
-int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction)
+int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction, int32 ParentId, float MutationDistance)
 {
 	const int32 ArchetypeIndex = Species.IsValidIndex(SpeciesId) ? Species[SpeciesId].Archetype : 0;
 	const FEvoCreatureTuning& Tuning = GetTuning(ArchetypeIndex);
@@ -115,6 +115,8 @@ int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Ge
 	C.Id = NextCreatureId++;
 	C.SpeciesId = SpeciesId;
 	C.Generation = Generation;
+	C.ParentId = ParentId;
+	C.MutationDistance = MutationDistance;
 	C.Archetype = static_cast<uint8>(ArchetypeIndex);
 	C.Diet = Species.IsValidIndex(SpeciesId) ? Species[SpeciesId].Diet : EEvoDiet::Herbivore;
 	C.Genome = Genome;
@@ -623,8 +625,16 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		return;
 	}
 
+	// Own mutations of each child, measured against the parent genome.
+	TArray<float, TInlineAllocator<4>> MutationDistances;
+	for (const FEvoGenome& Child : Children)
+	{
+		MutationDistances.Add(GenomeConfig->GeneticDistance(Child, Parent.Genome));
+	}
+
 	Parent.Energy -= TotalCost;
 	Parent.ReproCooldown = Parent.Stats.ReproCooldown;
+	const int32 ParentId = Parent.Id;
 	const int32 SpeciesId = Parent.SpeciesId;
 	const int32 Generation = Parent.Generation + 1;
 	const int32 ParentCell = Parent.Cell;
@@ -644,6 +654,15 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 			Cell = Candidate;
 		}
 		const FEvoCreatureStats ChildStats = ComputeStats(Children[K], ArchetypeIndex);
-		AddCreature(SpeciesId, Children[K], Cell, Generation, FMath::Min(1.f, ChildEnergy / FMath::Max(ChildStats.MaxEnergy, 1.f)));
+		const int32 ChildIndex = AddCreature(SpeciesId, Children[K], Cell, Generation, FMath::Min(1.f, ChildEnergy / FMath::Max(ChildStats.MaxEnergy, 1.f)), ParentId, MutationDistances[K]);
+
+		// First individual of the lineage with this body plan: a key moment of the species.
+		const int32 LegBit = 1 << FMath::Clamp(Children[K].LegPairs, 0, 30);
+		if (Species.IsValidIndex(SpeciesId) && (Species[SpeciesId].SeenLegPairsMask & LegBit) == 0)
+		{
+			FEvoSpecies& S = Species[SpeciesId];
+			S.SeenLegPairsMask |= LegBit;
+			AddLineageEvent(S, EEvoLineageEventType::NewTrait, INDEX_NONE, Creatures[ChildIndex].Id, Children[K].LegPairs);
+		}
 	}
 }

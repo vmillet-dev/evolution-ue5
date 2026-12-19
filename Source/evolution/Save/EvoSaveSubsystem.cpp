@@ -27,6 +27,16 @@ void UEvoSaveSubsystem::DeleteSave()
 
 bool UEvoSaveSubsystem::SaveWorld(const UObject* WorldContextObject)
 {
+	return SaveWorldToSlot(WorldContextObject, GetSlotName());
+}
+
+bool UEvoSaveSubsystem::LoadWorld(const UObject* WorldContextObject)
+{
+	return LoadWorldFromSlot(WorldContextObject, GetSlotName());
+}
+
+bool UEvoSaveSubsystem::SaveWorldToSlot(const UObject* WorldContextObject, const FString& SlotName)
+{
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
 	if (!Simulation || !Simulation->IsRunning() || !Simulation->GetLevel() || Simulation->GetLevel()->bIsBackgroundLevel)
 	{
@@ -34,6 +44,7 @@ bool UEvoSaveSubsystem::SaveWorld(const UObject* WorldContextObject)
 	}
 
 	UEvoSaveGame* Save = Cast<UEvoSaveGame>(UGameplayStatics::CreateSaveGameObject(UEvoSaveGame::StaticClass()));
+	Save->FormatVersion = UEvoSaveGame::CurrentFormatVersion;
 	Save->LevelAsset = FSoftObjectPath(Simulation->GetLevel());
 	Simulation->CaptureSnapshot(Save->Simulation);
 	if (const UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(WorldContextObject))
@@ -50,14 +61,14 @@ bool UEvoSaveSubsystem::SaveWorld(const UObject* WorldContextObject)
 	}
 	Save->SavedAt = FDateTime::Now();
 
-	const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, GetSlotName(), 0);
-	UE_LOG(LogEvolution, Log, TEXT("Save %s (%d creatures)"), bSaved ? TEXT("written") : TEXT("FAILED"), Save->Simulation.Creatures.Num());
+	const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, SlotName, 0);
+	UE_LOG(LogEvolution, Log, TEXT("Save %s to slot %s (version %d, %d creatures)"), bSaved ? TEXT("written") : TEXT("FAILED"), *SlotName, Save->Simulation.Version, Save->Simulation.Creatures.Num());
 	return bSaved;
 }
 
-bool UEvoSaveSubsystem::LoadWorld(const UObject* WorldContextObject)
+bool UEvoSaveSubsystem::LoadWorldFromSlot(const UObject* WorldContextObject, const FString& SlotName)
 {
-	UEvoSaveGame* Save = Cast<UEvoSaveGame>(UGameplayStatics::LoadGameFromSlot(GetSlotName(), 0));
+	UEvoSaveGame* Save = Cast<UEvoSaveGame>(UGameplayStatics::LoadGameFromSlot(SlotName, 0));
 	if (!Save || Save->FormatVersion > UEvoSaveGame::CurrentFormatVersion)
 	{
 		return false;

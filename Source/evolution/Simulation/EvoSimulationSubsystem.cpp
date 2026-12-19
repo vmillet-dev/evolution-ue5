@@ -433,6 +433,30 @@ void UEvoSimulationSubsystem::RenameSpecies(int32 SpeciesId, const FText& NewNam
 	}
 }
 
+TArray<int32> UEvoSimulationSubsystem::GetSpeciesAncestry(int32 SpeciesId) const
+{
+	TArray<int32> Ancestry;
+	// A parent is always older (smaller id) than its daughters: the walk ends at the root.
+	for (int32 Id = SpeciesId; Species.IsValidIndex(Id) && (Ancestry.Num() == 0 || Id < Ancestry.Last()); Id = Species[Id].ParentSpeciesId)
+	{
+		Ancestry.Add(Id);
+	}
+	return Ancestry;
+}
+
+TArray<int32> UEvoSimulationSubsystem::GetDaughterSpecies(int32 SpeciesId) const
+{
+	TArray<int32> Daughters;
+	for (const FEvoSpecies& S : Species)
+	{
+		if (S.ParentSpeciesId == SpeciesId && S.Id != SpeciesId)
+		{
+			Daughters.Add(S.Id);
+		}
+	}
+	return Daughters;
+}
+
 const FEvoCreature* UEvoSimulationSubsystem::FindCreature(int32 CreatureId) const
 {
 	return Creatures.FindByPredicate([CreatureId](const FEvoCreature& C) { return C.Id == CreatureId; });
@@ -448,6 +472,11 @@ bool UEvoSimulationSubsystem::GetCreatureView(int32 CreatureId, FEvoCreatureView
 	OutView.Id = C->Id;
 	OutView.SpeciesId = C->SpeciesId;
 	OutView.Generation = C->Generation;
+	OutView.ParentId = C->ParentId;
+	OutView.OtherParentId = C->OtherParentId;
+	OutView.BirthTime = static_cast<float>(SimTime) - C->Age;
+	OutView.MutationDistance = C->MutationDistance;
+	OutView.LineageId = Species.IsValidIndex(C->SpeciesId) ? Species[C->SpeciesId].LineageId : INDEX_NONE;
 	OutView.Diet = C->Diet;
 	OutView.Archetype = C->Archetype;
 	OutView.LitterSize = C->Stats.LitterSize;
@@ -749,8 +778,29 @@ int32 UEvoSimulationSubsystem::CreateSpecies(const FText& Name, const FEvoGenome
 	NewSpecies.MeanHue = Founder.Hue;
 	NewSpecies.DeathsByCause.Init(0, EvoDeath::NumCauses());
 	NewSpecies.HistorySampleInterval = CurrentHistoryInterval;
+	NewSpecies.AncestorFormInterval = Config->AncestorFormInterval;
+	NewSpecies.SeenLegPairsMask = 1 << FMath::Clamp(Founder.LegPairs, 0, 30);
 
 	const int32 Id = NewSpecies.Id;
+	if (Species.IsValidIndex(ParentSpeciesId) && ParentSpeciesId != Id)
+	{
+		// Born by speciation: same lineage, one level deeper, continues the generation count.
+		FEvoSpecies& Parent = Species[ParentSpeciesId];
+		FEvoSpecies& Daughter = Species[Id];
+		Daughter.LineageId = Parent.LineageId != INDEX_NONE ? Parent.LineageId : Parent.Id;
+		Daughter.LineageDepth = Parent.LineageDepth + 1;
+		Daughter.FoundedGeneration = Parent.MaxGeneration;
+		Daughter.MaxGeneration = Parent.MaxGeneration;
+		Daughter.SeenLegPairsMask |= Parent.SeenLegPairsMask;
+		AddLineageEvent(Daughter, EEvoLineageEventType::SplitFrom, ParentSpeciesId);
+		AddLineageEvent(Parent, EEvoLineageEventType::DaughterSpecies, Id);
+	}
+	else
+	{
+		Species[Id].LineageId = Id;
+		Species[Id].FoundedGeneration = 1;
+		AddLineageEvent(Species[Id], EEvoLineageEventType::Introduced);
+	}
 	OnSpeciesAppeared.Broadcast(Id);
 	return Id;
 }
@@ -781,6 +831,12 @@ int32 UEvoSimulationSubsystem::SpawnCreatures(int32 SpeciesId, const FEvoGenome&
 		FEvoCreature& C = Creatures[NewIndex];
 		C.Age = C.Stats.MaturityAge * Rng.FRandRange(0.6f, 1.05f);
 		C.ReproCooldown = Rng.FRandRange(0.f, C.Stats.ReproCooldown);
+		FEvoSpecies& S = Species[SpeciesId];
+		S.SeenLegPairsMask |= 1 << FMath::Clamp(C.Genome.LegPairs, 0, 30);
+		if (S.TypeSpecimen.CreatureId == INDEX_NONE)
+		{
+			S.TypeSpecimen = MakeSpecimen(C);
+		}
 		++Spawned;
 	}
 	return Spawned;

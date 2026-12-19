@@ -16,3 +16,6 @@
 # Compiled localisation
 *.locres binary
 *.locmeta binary
+
+# Test fixtures (save games)
+*.sav binary
