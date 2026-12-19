@@ -6,6 +6,7 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Genetics/EvoInnovationDefinition.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Creatures/EvoCreatureVisualSet.h"
@@ -102,6 +103,15 @@ void FEvoContentBuilder::BuildGameplayData()
 		Legs.DefaultLevel = 2;
 		Legs.MutationChance = 0.01f;
 		Legs.EnergyCostPerLevel = 0.08f;
+		FEvoModuleDefinition& Membrane = Genome->Modules.AddDefaulted_GetRef();
+		Membrane.Id = TEXT("Membrane");
+		Membrane.DisplayName = LOCTEXT("ModuleMembrane", "Membrane");
+		Membrane.Description = LOCTEXT("ModuleMembraneDesc", "Skin folds along the flanks grow into gliding surfaces. Each level costs energy, even on the ground.");
+		Membrane.MinLevel = 0;
+		Membrane.MaxLevel = 3;
+		Membrane.DefaultLevel = 0;
+		Membrane.MutationChance = 0.025f;
+		Membrane.EnergyCostPerLevel = 0.04f;
 		Genome->bModulesInitialized = true;
 
 		// Phenotype traits: one per built-in formula, each reading its gene (designers combine genes and modules here).
@@ -130,6 +140,16 @@ void FEvoContentBuilder::BuildGameplayData()
 		return Part;
 	};
 	const FVector Sphere(50.f), Cone(50.f, 50.f, 100.f);
+	auto AddMembrane = [&](UEvoCreatureVisualSet* Set)
+	{
+		FEvoCreaturePart& Skin = AddPart(Set, TEXT("Membrane"), TEXT("Body"), TEXT("SM_Membrane"), CreatureMaterial,
+			EEvoPartLayout::Single, FVector(0.f, 0.f, -0.24f), FVector::UpVector, FVector(0.94f, 1.16f, 0.16f), FVector(50.f, 50.f, 7.f));
+		Skin.Module = TEXT("Membrane");
+		Skin.GrowthPerLevel = FVector(0.12f, 0.22f, 0.f);
+		Skin.Animation = EEvoPartAnimation::Spread;
+		Skin.GlideScale = FVector(1.12f, 1.8f, 0.85f);
+		Skin.ColorMultiplier = 1.45f;
+	};
 
 	UEvoCreatureVisualSet* HerbivoreLook = NewAsset<UEvoCreatureVisualSet>(TEXT("/Game/Data/Creatures/DA_Visuals_Herbivore"), bCreated);
 	if (bCreated)
@@ -180,6 +200,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		FEvoCreaturePart& Tail = AddPart(S, TEXT("Tail"), TEXT("Body"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(-0.85f, 0.f, 0.1f), FVector(-0.75f, 0.f, 0.6f), FVector(0.2f, 0.2f, 0.75f), Cone);
 		Tail.Animation = EEvoPartAnimation::TailWag;
 		Tail.ColorMultiplier = 0.88f;
+		AddMembrane(S);
 		SaveAsset(S);
 	}
 
@@ -235,6 +256,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		FEvoCreaturePart& Tail = AddPart(S, TEXT("Tail"), TEXT("Body"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(-0.92f, 0.f, 0.15f), FVector(-0.92f, 0.f, 0.3f), FVector(0.15f, 0.15f, 1.05f), Cone);
 		Tail.Animation = EEvoPartAnimation::TailWag;
 		Tail.ColorMultiplier = 0.75f;
+		AddMembrane(S);
 		SaveAsset(S);
 	}
 
@@ -293,6 +315,19 @@ void FEvoContentBuilder::BuildGameplayData()
 		SaveAsset(Carnivore);
 	}
 
+	UEvoInnovationDefinition* Glide = NewAsset<UEvoInnovationDefinition>(TEXT("/Game/Data/Innovations/DA_Gliding"), bCreated);
+	if (bCreated)
+	{
+		Glide->Id = TEXT("Gliding");
+		Glide->DisplayName = LOCTEXT("Gliding", "Gliding");
+		Glide->RequiredModule = TEXT("Membrane");
+		Glide->MinLevel = 2;
+		Glide->RequiredTrait = Genome->ClimbingTrait;
+		Glide->MinTrait = 0.18f;
+		Glide->MinTreeCover = 0.55f;
+		SaveAsset(Glide);
+	}
+
 	// ---------------------------------------------------------------- Simulation config: environment factors and archetypes
 	UEvoSimulationConfig* Config = NewAsset<UEvoSimulationConfig>(TEXT("/Game/Data/DA_SimulationConfig"), bCreated);
 	if (bCreated)
@@ -326,6 +361,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Config->EnvironmentFactors.Add(Altitude);
 
 		Config->Archetypes = { Herbivore, Carnivore };
+		Config->Gliding = Glide;
 		SaveAsset(Config);
 	}
 	if (UEvoBiomeSet* Biomes = NewAsset<UEvoBiomeSet>(TEXT("/Game/Data/DA_Biomes"), bCreated); bCreated)

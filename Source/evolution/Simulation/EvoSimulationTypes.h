@@ -12,7 +12,8 @@ enum class EEvoCreatureState : uint8
 {
 	Idle,
 	Walking,
-	Eating
+	Eating,
+	Gliding
 };
 
 /**
@@ -61,6 +62,11 @@ struct FEvoCreature
 
 	EEvoCreatureState State = EEvoCreatureState::Idle;
 	bool bAlive = true;
+	/** A jump or pounce can reach this layer only while the animal has a foothold. */
+	bool IsInHuntingReach(uint8 HunterLayer) const
+	{
+		return bAlive && Layer == HunterLayer && State != EEvoCreatureState::Gliding;
+	}
 	/** Death cause index (EEvoDeathCause, then environment causes: see EvoDeath). */
 	uint8 DeathCause = 0;
 };
@@ -146,6 +152,7 @@ struct FEvoDeathRecord
 	float GrowthRatio = 1.f;
 	FEvoGenome Genome;
 	uint8 Cause = 0;
+	bool bGliding = false;
 	uint8 Layer = 0;
 	uint8 TargetLayer = 0;
 };
@@ -247,7 +254,8 @@ enum class EEvoLineageEventType : uint8
 	PopulationMilestone	UMETA(DisplayName = "Population milestone"),
 	/** First individual of the lineage with a new module level (Trait = module, Value = level, CreatureId = that individual). */
 	NewTrait			UMETA(DisplayName = "New trait"),
-	Extinct				UMETA(DisplayName = "Extinct")
+	Extinct				UMETA(DisplayName = "Extinct"),
+	Innovation			UMETA(DisplayName = "Innovation")
 };
 
 /** One key moment of a species, with the time and the generation it happened at. */
@@ -517,7 +525,7 @@ enum class EEvoEventCategory : uint8
 	Geographic		UMETA(DisplayName = "Geographic"),
 	/** Extinctions, diseases, disasters, climate changes. */
 	Catastrophic	UMETA(DisplayName = "Catastrophic"),
-	/** Moments that happen once in a game (vision 10.3, not produced yet). */
+	/** Moments that happen once in a game. */
 	Historic		UMETA(DisplayName = "Historic")
 };
 
@@ -563,7 +571,9 @@ enum class EEvoEventType : uint8
 	/** The global climate drift moved by one step (Before / After = drift in degrees). */
 	ClimateShift		UMETA(DisplayName = "Climate shift"),
 	/** Recorded from outside (Blueprint, mods), described by its Text. */
-	Custom				UMETA(DisplayName = "Custom")
+	Custom				UMETA(DisplayName = "Custom"),
+	/** First successful use by a species, with the innovation Id in Consequence.Trait. */
+	Innovation			UMETA(DisplayName = "Innovation")
 };
 
 /** What brought an event about. */
@@ -585,7 +595,9 @@ enum class EEvoEventCauseKind : uint8
 	/** The global climate drift (Value = degrees per minute). */
 	Climate			UMETA(DisplayName = "Climate"),
 	/** Individuals spreading beyond their range (Value = population). */
-	Dispersal		UMETA(DisplayName = "Dispersal")
+	Dispersal		UMETA(DisplayName = "Dispersal"),
+	/** A structure used in a suitable habitat (Source = module, Value = level). */
+	Morphology		UMETA(DisplayName = "Morphology")
 };
 
 /** Part a species plays in an event. */
@@ -993,6 +1005,32 @@ struct EVOLUTION_API FEvoSpecies
 
 	/** Layers reached at the last check but not settled yet. */
 	int32 PendingLayers = 0;
+
+	/** Successful landings, kept even after the first event leaves the bounded history. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Glides = 0;
+};
+
+/** Counts are over living individuals. Ready requires all conditions on one individual. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoGlidingPotential
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 WithModule = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 WithTrait = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 InHabitat = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Ready = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 BestLevel = 0;
 };
 
 /** Saved form of a creature (derived stats are recomputed on load). */
@@ -1017,6 +1055,15 @@ struct EVOLUTION_API FEvoCreatureSave
 	UPROPERTY() float MutationDistance = 0.f;
 	// Version 6: habitat layer (older saves: on the ground).
 	UPROPERTY() uint8 Layer = 0;
+	// Version 7: resume movement and decision timers, including glides in progress.
+	UPROPERTY() int32 TargetCell = INDEX_NONE;
+	UPROPERTY() int32 FacingCell = INDEX_NONE;
+	UPROPERTY() uint8 TargetLayer = 0;
+	UPROPERTY() float MoveProgress = 0.f;
+	UPROPERTY() EEvoCreatureState State = EEvoCreatureState::Idle;
+	UPROPERTY() float ThinkTimer = 0.f;
+	UPROPERTY() float HuntTimer = 0.f;
+	UPROPERTY() float FeedTimer = 0.f;
 };
 
 /** Saved offset layer of an environment factor. */
@@ -1039,8 +1086,9 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 * 2: data-driven genes, archetypes, factor offsets, mutation layer. 3: individual parents, lineage records.
 	 * 4: gene and module layouts (genomes found again by Id), modules (leg pairs became the Legs module).
 	 * 5: structured events, event detection state of the species. 6: tree cover, fruit, creature habitat layers.
+	 * 7: movement and timers, successful glides per species.
 	 */
-	static constexpr int32 CurrentVersion = 6;
+	static constexpr int32 CurrentVersion = 7;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never

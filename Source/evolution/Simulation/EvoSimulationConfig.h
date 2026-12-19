@@ -8,6 +8,7 @@
 
 class UEvoEnvironmentFactor;
 class UEvoSpeciesArchetype;
+class UEvoInnovationDefinition;
 
 /** How genes translate into survival numbers. */
 USTRUCT(BlueprintType)
@@ -310,6 +311,22 @@ public:
 	/** Score a creature gives up to change layer (in rings of distance). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
 	float LayerChangeRings = 0.5f;
+
+	/** Leave unset to disable gliding without changing mutations. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gliding")
+	TObjectPtr<UEvoInnovationDefinition> Gliding;
+
+	/** Cells per second during a glide. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gliding", meta = (ClampMin = "0.1"))
+	float GlideSpeed = 1.15f;
+
+	/** Extra movement cost relative to walking, paid throughout the glide. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gliding", meta = (ClampMin = "0"))
+	float GlideBurnScale = 1.5f;
+
+	/** Maximum rise in normalized terrain height when landing on the ground instead of in a tree. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gliding", meta = (ClampMin = "0"))
+	float GlideHeight = 0.12f;
 
 	// --- Environment ---
 	/**

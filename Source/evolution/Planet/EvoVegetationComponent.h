@@ -24,6 +24,9 @@ class EVOLUTION_API UEvoVegetationComponent : public UActorComponent
 public:
 	UEvoVegetationComponent();
 
+	/** Positions on visible tree crowns, in planet space. Rendering only. */
+	bool FindNearestCrown(int32 Cell, const FVector& Position, FVector& OutCrown) const;
+
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void OnUnregister() override;
 
@@ -74,6 +77,7 @@ private:
 	/** Candidate types per layer. */
 	TArray<int32> LayerTypes[5];
 	TArray<FSlot> Slots;
+	TArray<TArray<FVector, TInlineAllocator<4>>> Crowns;
 	int32 BuiltWorldGeneration = INDEX_NONE;
 	float Timer = 0.f;
 	TArray<float> CornerRadius;

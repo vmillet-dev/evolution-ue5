@@ -1,0 +1,37 @@
+# Observe the first natural glide. No genes, modules or terrain are edited.
+wait 3
+evo.FindGlide 56433
+evo.TestGliding
+evo.Gliding
+evo.Speed 0
+evo.ViewHerd 0.13 glide
+wait 6
+evo.Shot glide_membrane
+wait 1
+# Snapshot while airborne, then compare both layouts before the first landing.
+evo.Save EvoFlight
+evo.SaveRemapped EvoFlightRemapped
+evo.Load EvoFlight
+evo.Speed 0
+evo.Checksum
+evo.Gliding
+evo.Load EvoFlightRemapped
+evo.Speed 0
+evo.Checksum
+evo.Gliding
+evo.TestGliding
+evo.Skip 1
+evo.Gliding
+evo.Events 3
+wait 1
+evo.Shot glide_discovery
+wait 2
+# After restoring the discovery, more flights should not repeat the major event.
+evo.Save EvoDiscovered
+evo.Load EvoDiscovered
+evo.Speed 0
+evo.Skip 120
+evo.Gliding
+evo.Events 5
+wait 1
+evo.Quit

@@ -187,11 +187,13 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 		return;
 	}
 
+	float FollowRadius = 0.f;
 	if (FollowedCreature != INDEX_NONE)
 	{
 		FVector Location;
 		if (P->GetCreatureLocation(FollowedCreature, Location))
 		{
+			FollowRadius = FVector::Dist(Location, P->GetPlanetCenter());
 			RotateTowards(Location - P->GetPlanetCenter(), 1.f - FMath::Exp(-FocusSpeed * 2.f * DeltaSeconds));
 		}
 		else
@@ -227,10 +229,10 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 	const float ZoomAlpha = 1.f - FMath::Exp(-ZoomSmoothing * DeltaSeconds);
 	Altitude = FMath::Exp(FMath::Lerp(FMath::Loge(FMath::Max(Altitude, 0.001f)), FMath::Loge(FMath::Max(TargetAltitude, 0.001f)), ZoomAlpha));
 
-	UpdateCameraTransform();
+	UpdateCameraTransform(FollowRadius);
 }
 
-void AEvoOrbitCameraPawn::UpdateCameraTransform()
+void AEvoOrbitCameraPawn::UpdateCameraTransform(float FollowRadius)
 {
 	const AEvoPlanet* P = Planet.Get();
 	if (!P)
@@ -252,7 +254,8 @@ void AEvoOrbitCameraPawn::UpdateCameraTransform()
 		const int32 Cell = Grid->FindNearestCell(FVector3f(Dir));
 		SurfaceRadius = FMath::Max(SurfaceRadius, P->AltitudeToRadius(Altitudes[Cell]));
 	}
-	const FVector Focus = Center + Dir * SurfaceRadius;
+	// Keep the focus on the creature's layer as it climbs and glides.
+	const FVector Focus = Center + Dir * FMath::Max(SurfaceRadius, FollowRadius);
 
 	// Tilt towards the horizon near the ground.
 	const float TiltT = 1.f - FMath::Clamp(Altitude / FMath::Max(TiltStartAltitude, 0.01f), 0.f, 1.f);

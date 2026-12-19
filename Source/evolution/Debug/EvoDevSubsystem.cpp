@@ -14,6 +14,7 @@
 #include "Core/EvoPlayerController.h"
 #include "Planet/EvoSkyEnvironment.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Genetics/EvoInnovationDefinition.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Save/EvoSaveGame.h"
@@ -290,7 +291,97 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoDriftCommand(TEXT("evo.Drift"), T
 		}
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index]: light and look at a creature"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoGlidingCommand(TEXT("evo.Gliding"), TEXT("evo.Gliding: report realized glides and individual prerequisites"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		const UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		if (!Sim || !Sim->GetConfig() || !Sim->GetConfig()->Gliding)
+		{
+			return;
+		}
+		for (const FEvoSpecies& S : Sim->GetAllSpecies())
+		{
+			const FEvoGlidingPotential P = Sim->GetGlidingPotential(S.Id);
+			UE_LOG(LogEvolution, Display, TEXT("Gliding #%d %s: level=%d module=%d trait=%d habitat=%d together=%d landings=%d"),
+				S.Id, *S.Name.ToString(), P.BestLevel, P.WithModule, P.WithTrait, P.InHabitat, P.Ready, S.Glides);
+		}
+		for (const FEvoCreature& C : Sim->GetCreatures())
+		{
+			if (C.State == EEvoCreatureState::Gliding)
+			{
+				UE_LOG(LogEvolution, Display, TEXT("In flight #%d species=%d from=%d to=%d layer=%d progress=%.3f"), C.Id, C.SpeciesId, C.Cell, C.TargetCell, C.TargetLayer, C.MoveProgress);
+			}
+		}
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoTestGlidingCommand(TEXT("evo.TestGliding"), TEXT("evo.TestGliding: test an airborne animal and controls on copies, after evo.FindGlide"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		const UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoGenomeConfig* Genome = Sim ? Sim->GetGenomeConfig() : nullptr;
+		const UEvoInnovationDefinition* Def = Sim && Sim->GetConfig() ? Sim->GetConfig()->Gliding.Get() : nullptr;
+		const FEvoCreature* Flyer = Sim ? Sim->GetCreatures().FindByPredicate([](const FEvoCreature& C) { return C.State == EEvoCreatureState::Gliding; }) : nullptr;
+		if (!Genome || !Def || !Flyer)
+		{
+			UE_LOG(LogEvolution, Display, TEXT("evo.TestGliding: FAILED (no flight to test)"));
+			return;
+		}
+		int32 Failures = 0;
+		auto Check = [&Failures](const TCHAR* Label, bool bPassed)
+		{
+			Failures += !bPassed;
+			UE_LOG(LogEvolution, Display, TEXT("  %s %s"), bPassed ? TEXT("PASS") : TEXT("FAIL"), Label);
+		};
+		FEvoCreature Control = *Flyer;
+		Control.State = EEvoCreatureState::Walking;
+		Check(TEXT("eligible at take-off"), Sim->CanLaunchGlide(Control));
+		Check(TEXT("faster than moving along branches"), Sim->GetCreatureMoveRate(*Flyer) > Sim->GetCreatureMoveRate(Control));
+		Check(TEXT("out of hunting reach only in the air"), !Flyer->IsInHuntingReach(Flyer->Layer) && Control.IsInHuntingReach(Flyer->Layer));
+		Control.Genome.SetModule(Genome->FindModule(Def->RequiredModule), Def->MinLevel - 1);
+		Control.Phenotype = Sim->ComputePhenotype(Control.Genome, Control.Archetype);
+		Check(TEXT("insufficient membrane"), !Sim->CanLaunchGlide(Control));
+		Check(TEXT("membrane costs basal energy"), Control.Phenotype.BaseBurn < Flyer->Phenotype.BaseBurn);
+		Control = *Flyer;
+		Control.Genome.Set(Genome->FindGene(Genome->ClimbingGene), 0.f);
+		Control.Phenotype = Sim->ComputePhenotype(Control.Genome, Control.Archetype);
+		Check(TEXT("insufficient climbing"), !Sim->CanLaunchGlide(Control));
+		Control = *Flyer;
+		Control.Cell = Sim->GetTreeCover().IndexOfByPredicate([](float Cover) { return Cover == 0.f; });
+		Check(TEXT("no canopy"), Control.Cell != INDEX_NONE && !Sim->CanLaunchGlide(Control));
+		UE_LOG(LogEvolution, Display, TEXT("evo.TestGliding: %s (%d failure(s))"), Failures == 0 ? TEXT("PASSED") : TEXT("FAILED"), Failures);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoFindGlideCommand(TEXT("evo.FindGlide"), TEXT("evo.FindGlide <seed> [minutes]: restart and pause during the first natural glide"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		if (!Sim || !Sim->GetLevel() || Args.IsEmpty())
+		{
+			return;
+		}
+		Sim->StartNewGame(Sim->GetLevel(), FCString::Atoi(*Args[0]));
+		Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		const int32 Steps = FMath::CeilToInt(ArgFloat(Args, 1, 30.f) * 60.f / Sim->GetStepDuration());
+		for (int32 Step = 0; Step < Steps; ++Step)
+		{
+			Sim->RunHeadless(Sim->GetStepDuration());
+			for (const FEvoCreature& C : Sim->GetCreatures())
+			{
+				if (C.State == EEvoCreatureState::Gliding && C.MoveProgress >= 0.4f)
+				{
+					if (AEvoPlayerController* PC = Cast<AEvoPlayerController>(World->GetFirstPlayerController()))
+					{
+						PC->FollowCreature(C.Id);
+					}
+					UE_LOG(LogEvolution, Display, TEXT("evo.FindGlide: #%d at %.1fs"), C.Id, (Step + 1) * Sim->GetStepDuration());
+					return;
+				}
+			}
+		}
+		UE_LOG(LogEvolution, Display, TEXT("evo.FindGlide: no glide found"));
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index|canopy|glide]: light and look at a creature"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
@@ -305,7 +396,17 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHer
 		{
 			Index = FMath::Max(0, Simulation->GetCreatures().IndexOfByPredicate([](const FEvoCreature& C) { return C.bAlive && C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy); }));
 		}
-		const FVector Direction = Planet->GetCellNormal(Simulation->GetCreatures()[Index].Cell);
+		else if (Args.IsValidIndex(1) && Args[1].Equals(TEXT("glide"), ESearchCase::IgnoreCase))
+		{
+			Index = Simulation->GetCreatures().IndexOfByPredicate([](const FEvoCreature& C) { return C.bAlive && C.State == EEvoCreatureState::Gliding; });
+			if (Index == INDEX_NONE) { return; }
+		}
+		const FEvoCreature& Viewed = Simulation->GetCreatures()[Index];
+		FVector Direction = Planet->GetCellNormal(Viewed.Cell);
+		if (Viewed.State == EEvoCreatureState::Gliding)
+		{
+			Direction = FMath::Lerp(Direction, Planet->GetCellNormal(Viewed.TargetCell), Viewed.MoveProgress).GetSafeNormal();
+		}
 		for (TActorIterator<AEvoSkyEnvironment> It(World); It; ++It)
 		{
 			It->PointSunAt((Direction + FVector(0.f, 0.f, 0.35f)).GetSafeNormal());
@@ -313,6 +414,10 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHer
 		if (AEvoOrbitCameraPawn* Camera = FindCamera(World))
 		{
 			Camera->JumpTo(Direction, ArgFloat(Args, 0, 0.2f));
+			if (Viewed.State == EEvoCreatureState::Gliding)
+			{
+				Camera->FollowCreature(Viewed.Id);
+			}
 		}
 	}));
 
@@ -923,6 +1028,9 @@ namespace EvoDevPrivate
 		float Canopy = 0.f;
 		float Climbing = 0.f;
 		float Climbers = 0.f;
+		int32 Glides = 0;
+		int32 GlidingSpecies = 0;
+		int32 Membranes = 0;
 		double MeanStepMs = 0.0;
 		double MaxStepMs = 0.0;
 		uint32 Checksum = 0;
@@ -1032,12 +1140,16 @@ namespace EvoDevPrivate
 			Run.Speciations += S.ParentSpeciesId != INDEX_NONE ? 1 : 0;
 			Run.Extinctions += S.bExtinct ? 1 : 0;
 			Run.MaxGeneration = FMath::Max(Run.MaxGeneration, S.MaxGeneration);
+			Run.Glides += S.Glides;
+			Run.GlidingSpecies += S.Glides > 0;
 		}
 		MeasureGenetics(Simulation, Run);
 		int32 Land = 0, Wooded = 0, InCanopy = 0, PlantEaters = 0, Climbers = 0;
 		double ClimbingSum = 0.0;
 		// The gene, not the trait: the trait also rises when bodies shrink (small bodies climb better).
 		const int32 ClimbingGene = Simulation.GetGenomeConfig()->FindGene(Simulation.GetGenomeConfig()->ClimbingGene);
+		const UEvoInnovationDefinition* Glide = Simulation.GetConfig()->Gliding;
+		const int32 Module = Glide ? Simulation.GetGenomeConfig()->FindModule(Glide->RequiredModule) : INDEX_NONE;
 		for (int32 Cell = 0; Cell < Simulation.GetNumCells(); ++Cell)
 		{
 			const bool bLand = Simulation.GetAltitudes()[Cell] >= 0.f;
@@ -1047,6 +1159,7 @@ namespace EvoDevPrivate
 		for (const FEvoCreature& C : Simulation.GetCreatures())
 		{
 			InCanopy += C.bAlive && C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy) ? 1 : 0;
+			Run.Membranes += C.bAlive && C.Genome.GetModule(Module) > 0;
 			if (C.bAlive && C.Diet != EEvoDiet::Carnivore)
 			{
 				++PlantEaters;
@@ -1104,6 +1217,7 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 			Run.Diversity, Run.Drift, Run.MeanStepMs, Run.MaxStepMs, Run.Checksum,
 			Run.Deterministic < 0 ? TEXT("") : (Run.Deterministic ? TEXT("  replay=IDENTICAL") : TEXT("  replay=MISMATCH")));
 		UE_LOG(LogEvolution, Display, TEXT("  forest=%.0f%% of land  canopy=%.0f%% of creatures  climbing gene=%.3f  climbers=%.0f%%"), 100.f * Run.Forest, 100.f * Run.Canopy, Run.Climbing, 100.f * Run.Climbers);
+		UE_LOG(LogEvolution, Display, TEXT("  glides=%d glidingSpecies=%d livingWithMembrane=%d"), Run.Glides, Run.GlidingSpecies, Run.Membranes);
 		LogStatistics(World);
 		Runs.Add(MoveTemp(Run));
 	}
@@ -1111,9 +1225,12 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 	// Summary over the seeds (mean [min..max]).
 	FEvoBenchRange Final, Peak, Living, Speciations, Extinctions, Generation, Diversity, Drift, Step, StepMax, Forest, Canopy, Climbing, Climbers;
 	int32 Survivors = 0, Identical = 0, Checked = 0;
+	int32 Discovered = 0, Landings = 0;
 	for (const FEvoBenchRun& Run : Runs)
 	{
 		Survivors += Run.bAlive ? 1 : 0;
+		Discovered += Run.Glides > 0;
+		Landings += Run.Glides;
 		Final.Add(Run.FinalPopulation);
 		Peak.Add(Run.Peak);
 		Living.Add(Run.LivingSpecies);
@@ -1145,19 +1262,21 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		*Diversity.Format(TEXT("diversity"), true), *Drift.Format(TEXT("drift"), true), *Step.Format(TEXT("stepMs"), true), *StepMax.Format(TEXT("stepMsMax"), true),
 		FPlatformTime::Seconds() - BenchStart);
 	UE_LOG(LogEvolution, Display, TEXT("Bench summary: %s  %s  %s  %s"), *Forest.Format(TEXT("forest"), true), *Canopy.Format(TEXT("canopy"), true), *Climbing.Format(TEXT("climbingGene"), true), *Climbers.Format(TEXT("climbers"), true));
+	UE_LOG(LogEvolution, Display, TEXT("Bench gliding: %d / %d seeds, %d successful landings"), Discovered, Seeds, Landings);
 	if (Checked > 0)
 	{
 		UE_LOG(LogEvolution, Display, TEXT("Bench determinism: %d / %d seeds replay identically"), Identical, Checked);
 	}
 
 	// One CSV per bench, to compare before / after a change.
-	FString Csv = TEXT("seed,minutes,predator_minute,alive,population,peak,herbivores,carnivores,living_species,species_total,speciations,extinctions,max_generation,diversity,drift,step_ms,step_ms_max,checksum,deterministic,forest,canopy,climbing_gene,climbers\n");
+	FString Csv = TEXT("seed,minutes,predator_minute,alive,population,peak,herbivores,carnivores,living_species,species_total,speciations,extinctions,max_generation,diversity,drift,step_ms,step_ms_max,checksum,deterministic,forest,canopy,climbing_gene,climbers,membranes,gliding_species,glides\n");
 	for (const FEvoBenchRun& Run : Runs)
 	{
-		Csv += FString::Printf(TEXT("%d,%.0f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%08x,%d,%.4f,%.4f,%.4f,%.4f\n"),
+		Csv += FString::Printf(TEXT("%d,%.0f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%08x,%d,%.4f,%.4f,%.4f,%.4f,%d,%d,%d\n"),
 			Run.Seed, Minutes, PredatorMinute, Run.bAlive ? 1 : 0, Run.FinalPopulation, Run.Peak, Run.Herbivores, Run.Carnivores,
 			Run.LivingSpecies, Run.SpeciesTotal, Run.Speciations, Run.Extinctions, Run.MaxGeneration,
-			Run.Diversity, Run.Drift, Run.MeanStepMs, Run.MaxStepMs, Run.Checksum, Run.Deterministic, Run.Forest, Run.Canopy, Run.Climbing, Run.Climbers);
+			Run.Diversity, Run.Drift, Run.MeanStepMs, Run.MaxStepMs, Run.Checksum, Run.Deterministic, Run.Forest, Run.Canopy, Run.Climbing, Run.Climbers,
+			Run.Membranes, Run.GlidingSpecies, Run.Glides);
 	}
 	const FString CsvPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Bench"),
 		FString::Printf(TEXT("bench_%s_s%d_m%.0f_p%d.csv"), *FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S")), Seeds, Minutes, PredatorMinute));

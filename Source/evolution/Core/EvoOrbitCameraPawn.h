@@ -128,7 +128,7 @@ protected:
 	void HandleZoom(const FInputActionValue& Value);
 
 	AEvoPlanet* FindPlanet();
-	void UpdateCameraTransform();
+	void UpdateCameraTransform(float FollowRadius = 0.f);
 	void RotateTowards(const FVector& TargetDirection, float Alpha);
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")

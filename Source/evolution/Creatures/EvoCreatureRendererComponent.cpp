@@ -5,6 +5,7 @@
 #include "Creatures/EvoCreatureActor.h"
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Planet/EvoPlanet.h"
+#include "Planet/EvoVegetationComponent.h"
 #include "Planet/EvoHexGrid.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -127,6 +128,7 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 				Runtime.Parent = INDEX_NONE;
 			}
 			Runtime.VisibilityGene = GenomeConfig->FindGene(Part.VisibilityGene);
+			Runtime.Module = GenomeConfig->FindModule(Part.Module);
 			for (const FEvoGeneScaleDriver& Driver : Part.GeneScale)
 			{
 				Runtime.DriverGenes.Add(GenomeConfig->FindGene(Driver.Gene));
@@ -180,7 +182,7 @@ UEvoCreatureRendererComponent::FVisualRuntime* UEvoCreatureRendererComponent::Ge
 // ------------------------------------------------------------------------------------------------
 // Placement on the planet
 
-FVector UEvoCreatureRendererComponent::CellPosition(int32 Cell, int32 CreatureId, float Spacing) const
+FVector UEvoCreatureRendererComponent::CellPosition(int32 Cell, uint8 Layer, int32 CreatureId) const
 {
 	const AEvoPlanet* Planet = GetPlanet();
 	const FEvoHexGrid& Grid = *Planet->GetGrid();
@@ -190,26 +192,38 @@ FVector UEvoCreatureRendererComponent::CellPosition(int32 Cell, int32 CreatureId
 	FVector T1, T2;
 	EvoCreaturePrivate::MakeTangentBasis(Dir, T1, T2);
 	const float Angle = EvoCreaturePrivate::Hash01(uint32(CreatureId) * 2654435761u) * 2.f * PI;
-	const float Distance = CellScatter * Spacing * (0.25f + 0.75f * EvoCreaturePrivate::Hash01(uint32(CreatureId) * 40503u + 17u));
+	const float Distance = CellScatter * CachedSpacing * (0.25f + 0.75f * EvoCreaturePrivate::Hash01(uint32(CreatureId) * 40503u + 17u));
 	const FVector Offset = (T1 * FMath::Cos(Angle) + T2 * FMath::Sin(Angle)) * Distance;
-	return (Dir * Radius + Offset).GetSafeNormal() * Radius;
+	const FVector Ground = (Dir * Radius + Offset).GetSafeNormal() * Radius;
+	if (Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy))
+	{
+		FVector Crown;
+		if (Planet->GetVegetation() && Planet->GetVegetation()->FindNearestCrown(Cell, Ground, Crown))
+		{
+			return Crown + Offset * 0.18f;
+		}
+		return Ground + Dir * (CanopyHeight * CachedSpacing);
+	}
+	return Ground;
 }
 
-void UEvoCreatureRendererComponent::ComputeGroundAndForward(int32 Cell, int32 TargetCell, int32 FacingCell, float Progress, int32 Id, FVector& OutGround, FVector& OutForward, FVector& OutUp) const
+void UEvoCreatureRendererComponent::ComputeGroundAndForward(int32 Cell, uint8 Layer, int32 TargetCell, uint8 TargetLayer, bool bGliding,
+	int32 FacingCell, float Progress, int32 Id, FVector& OutGround, FVector& OutForward, FVector& OutUp) const
 {
 	const FEvoHexGrid& Grid = *GetPlanet()->GetGrid();
-	const FVector P0 = CellPosition(Cell, Id, CachedSpacing);
+	const FVector P0 = CellPosition(Cell, Layer, Id);
 	FVector Forward;
 	if (Grid.IsValidCell(TargetCell) && TargetCell != Cell)
 	{
-		const FVector P1 = CellPosition(TargetCell, Id, CachedSpacing);
+		const FVector P1 = CellPosition(TargetCell, TargetLayer, Id);
 		const FVector Mid = FMath::Lerp(P0, P1, Progress);
-		OutGround = Mid.GetSafeNormal() * FMath::Lerp(P0.Size(), P1.Size(), Progress);
+		const float Arc = bGliding ? CachedSpacing * 0.32f * Progress * (1.f - Progress) : 0.f;
+		OutGround = Mid.GetSafeNormal() * (FMath::Lerp(P0.Size(), P1.Size(), Progress) + Arc);
 		Forward = P1 - P0;
 	}
 	else
 	{
-		OutGround = P0;
+		OutGround = TargetCell == Cell ? FMath::Lerp(P0, CellPosition(Cell, TargetLayer, Id), Progress) : P0;
 		const int32 Facing = Grid.IsValidCell(FacingCell) ? FacingCell : Grid.GetNeighbors(Cell)[0];
 		Forward = FVector(Grid.GetCellCenter(Facing)) - FVector(Grid.GetCellCenter(Cell));
 	}
@@ -220,17 +234,6 @@ void UEvoCreatureRendererComponent::ComputeGroundAndForward(int32 Cell, int32 Ta
 		FVector T2;
 		EvoCreaturePrivate::MakeTangentBasis(OutUp, OutForward, T2);
 	}
-}
-
-void UEvoCreatureRendererComponent::ApplyLayerHeight(uint8 Layer, uint8 TargetLayer, int32 Cell, int32 TargetCell, float Progress, const FVector& Up, FVector& InOutGround) const
-{
-	constexpr uint8 Canopy = static_cast<uint8>(EEvoHabitatLayer::Canopy);
-	float Blend = Layer == Canopy ? 1.f : 0.f;
-	if (TargetCell == Cell && TargetLayer != Layer)
-	{
-		Blend = FMath::Lerp(Blend, TargetLayer == Canopy ? 1.f : 0.f, FMath::Clamp(Progress, 0.f, 1.f));
-	}
-	InOutGround += Up * (Blend * CanopyHeight * CachedSpacing);
 }
 
 bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVector& OutLocation) const
@@ -249,8 +252,8 @@ bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVecto
 	const float Alpha = Simulation->GetInterpolationAlpha();
 	const float Progress = C->TargetCell != INDEX_NONE ? FMath::Min(1.f, C->MoveProgress + Simulation->GetCreatureMoveRate(*C) * Simulation->GetStepDuration() * Alpha) : 0.f;
 	FVector Ground, Forward, Up;
-	ComputeGroundAndForward(C->Cell, C->TargetCell, C->FacingCell, Progress, C->Id, Ground, Forward, Up);
-	ApplyLayerHeight(C->Layer, C->TargetLayer, C->Cell, C->TargetCell, Progress, Up, Ground);
+	ComputeGroundAndForward(C->Cell, C->Layer, C->TargetCell, C->TargetLayer, C->State == EEvoCreatureState::Gliding,
+		C->FacingCell, Progress, C->Id, Ground, Forward, Up);
 	OutLocation = Planet->GetActorTransform().TransformPosition(Ground);
 	return true;
 }
@@ -310,8 +313,9 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 
 		FPose Pose;
 		FVector TargetForward;
-		ComputeGroundAndForward(C.Cell, C.TargetCell, C.FacingCell, Progress, C.Id, Pose.Ground, TargetForward, Pose.Up);
-		ApplyLayerHeight(C.Layer, C.TargetLayer, C.Cell, C.TargetCell, Progress, Pose.Up, Pose.Ground);
+		const bool bGliding = C.State == EEvoCreatureState::Gliding;
+		ComputeGroundAndForward(C.Cell, C.Layer, C.TargetCell, C.TargetLayer, bGliding,
+			C.FacingCell, Progress, C.Id, Pose.Ground, TargetForward, Pose.Up);
 
 		FRenderState& State = States.FindOrAdd(C.Id);
 		if (State.Frame == 0)
@@ -329,7 +333,8 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 
 		Pose.Forward = State.Forward;
 		Pose.WalkPhase = State.WalkPhase;
-		Pose.WalkAmount = bWalking ? 1.f : 0.f;
+		Pose.WalkAmount = bWalking && !bGliding ? 1.f : 0.f;
+		Pose.GlideAmount = bGliding ? FMath::SmoothStep(0.f, 0.22f, FMath::Min(Progress, 1.f - Progress)) : 0.f;
 		Pose.EatAmount = C.State == EEvoCreatureState::Eating ? 1.f : 0.f;
 		Pose.Time = RealTime;
 		Pose.Growth = FMath::Lerp(Visual->Set->NewbornScale, 1.f, FMath::Clamp(C.Age / FMath::Max(C.Phenotype.MaturityAge, 0.1f), 0.f, 1.f));
@@ -379,8 +384,9 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		}
 		FPose Pose;
 		FVector Forward;
-		ComputeGroundAndForward(Ghost.Record.Cell, Ghost.Record.TargetCell, Ghost.Record.FacingCell, Ghost.Record.MoveProgress, Ghost.Record.CreatureId, Pose.Ground, Forward, Pose.Up);
-		ApplyLayerHeight(Ghost.Record.Layer, Ghost.Record.TargetLayer, Ghost.Record.Cell, Ghost.Record.TargetCell, Ghost.Record.MoveProgress, Pose.Up, Pose.Ground);
+		ComputeGroundAndForward(Ghost.Record.Cell, Ghost.Record.Layer, Ghost.Record.TargetCell, Ghost.Record.TargetLayer, Ghost.Record.bGliding,
+			Ghost.Record.FacingCell, Ghost.Record.MoveProgress, Ghost.Record.CreatureId, Pose.Ground, Forward, Pose.Up);
+		Pose.GlideAmount = Ghost.Record.bGliding ? 1.f - T : 0.f;
 		Pose.Forward = Ghost.Forward.IsNearlyZero() ? Forward : (Ghost.Forward - Pose.Up * (Ghost.Forward | Pose.Up)).GetSafeNormal();
 		Pose.Time = RealTime;
 		Pose.Growth = FMath::Lerp(Visual->Set->NewbornScale, 1.f, Ghost.Record.GrowthRatio);
@@ -451,6 +457,12 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 		}
 
 		FVector GeneScale = FVector::OneVector;
+		if (!Part.Module.IsNone())
+		{
+			const int32 ModuleLevel = Genome.GetModule(Runtime.Module);
+			if (ModuleLevel == 0) { continue; }
+			GeneScale += Part.GrowthPerLevel * (ModuleLevel - 1);
+		}
 		for (int32 D = 0; D < Part.GeneScale.Num(); ++D)
 		{
 			const float Value = Genome.Get(Runtime.DriverGenes[D]);
@@ -524,6 +536,10 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 				{
 				case EEvoPartAnimation::LegSwing:
 					Local = FQuat(FVector::RightVector, FMath::DegreesToRadians(Set.LegSwingDegrees) * Pose.WalkAmount * FMath::Sin(Pose.WalkPhase + Placement.Phase)) * Local;
+					Local = FQuat(FVector::ForwardVector, Placement.Side * Pose.GlideAmount * 1.35f) * Local;
+					break;
+				case EEvoPartAnimation::Spread:
+					Extent *= FMath::Lerp(FVector::OneVector, Part.GlideScale, Pose.GlideAmount);
 					break;
 				case EEvoPartAnimation::TailWag:
 					Local = FQuat(FVector::UpVector, Wag * 0.9f) * Local;

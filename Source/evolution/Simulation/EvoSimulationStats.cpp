@@ -730,6 +730,10 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 		Hash = HashCombine(Hash, GetTypeHash(C.Cell));
 		Hash = HashCombine(Hash, GetTypeHash(C.Energy));
 		Hash = HashCombine(Hash, GetTypeHash(C.Layer));
+		Hash = HashCombine(Hash, GetTypeHash(C.TargetCell));
+		Hash = HashCombine(Hash, GetTypeHash(C.TargetLayer));
+		Hash = HashCombine(Hash, GetTypeHash(C.MoveProgress));
+		Hash = HashCombine(Hash, GetTypeHash(static_cast<uint8>(C.State)));
 		Hash = FCrc::MemCrc32(C.Genome.Genes, sizeof(C.Genome.Genes), Hash);
 		Hash = FCrc::MemCrc32(C.Genome.Modules, sizeof(C.Genome.Modules), Hash);
 	}
@@ -737,6 +741,7 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 	{
 		Hash = HashCombine(Hash, GetTypeHash(S.Population));
 		Hash = HashCombine(Hash, GetTypeHash(S.TotalBirths));
+		Hash = HashCombine(Hash, GetTypeHash(S.Glides));
 		Hash = HashCombine(Hash, GetTypeHash(S.KeyEvents.Num()));
 		Hash = HashCombine(Hash, GetTypeHash(S.AncestorForms.Num()));
 	}
@@ -810,6 +815,14 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 		Save.OtherParentId = C.OtherParentId;
 		Save.MutationDistance = C.MutationDistance;
 		Save.Layer = C.Layer;
+		Save.TargetCell = C.TargetCell;
+		Save.FacingCell = C.FacingCell;
+		Save.TargetLayer = C.TargetLayer;
+		Save.MoveProgress = C.MoveProgress;
+		Save.State = C.State;
+		Save.ThinkTimer = C.ThinkTimer;
+		Save.HuntTimer = C.HuntTimer;
+		Save.FeedTimer = C.FeedTimer;
 	}
 }
 
@@ -951,7 +964,28 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		C.ReproCooldown = Save.ReproCooldown;
 		C.Layer = Save.Layer <= static_cast<uint8>(EEvoHabitatLayer::Canopy) ? Save.Layer : 0;
 		C.TargetLayer = C.Layer;
-		C.ThinkTimer = Rng.FRandRange(0.f, GetTuning(ArchetypeIndex).ThinkInterval);
+		if (Snapshot.Version >= 7)
+		{
+			C.ThinkTimer = Save.ThinkTimer;
+			C.HuntTimer = Save.HuntTimer;
+			C.FeedTimer = Save.FeedTimer;
+			C.State = Save.State == EEvoCreatureState::Eating ? Save.State : EEvoCreatureState::Idle;
+			if (Grid->IsValidCell(Save.FacingCell))
+			{
+				C.FacingCell = Save.FacingCell;
+			}
+			if (Grid->IsValidCell(Save.TargetCell))
+			{
+				C.TargetCell = Save.TargetCell;
+				C.TargetLayer = Save.TargetLayer <= static_cast<uint8>(EEvoHabitatLayer::Canopy) ? Save.TargetLayer : C.Layer;
+				C.MoveProgress = FMath::Clamp(Save.MoveProgress, 0.f, 1.f);
+				C.State = Save.State;
+			}
+		}
+		else
+		{
+			C.ThinkTimer = Rng.FRandRange(0.f, GetTuning(ArchetypeIndex).ThinkInterval);
+		}
 	}
 	RebuildOccupancy();
 	// Older saves have no lineage records (the second test also catches any species left without one).

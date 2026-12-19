@@ -1,21 +1,27 @@
 # Save compatibility, genome remapping, lineage records and event history. Run through Tools\TestSaves.ps1 (copies the fixtures first).
 # 1) new game, saved in the current format and with reversed gene / module layouts: both loads must give the same checksum
 wait 3
-evo.Skip 240
-evo.Predators 8
-evo.Skip 600
-evo.Lineage
-evo.Events 2
-evo.Stats
+# Use the natural flight scenario so we exercise living genomes and movement before introducing predators.
+evo.FindGlide 56433
+evo.TestGliding
 evo.Save EvoCurrent
 evo.SaveRemapped EvoRemapped
 evo.Load EvoCurrent
 evo.Checksum
-evo.Stats
-evo.Events 2
 evo.Load EvoRemapped
 evo.Checksum
+evo.TestGliding
+evo.Predators 8
+evo.Skip 120
+evo.Lineage
+evo.Events 2
 evo.Stats
+# Version 6 fixture (canopy, no membrane or motion saved)
+evo.Load EvoV6
+evo.Stats
+evo.Gliding
+evo.Skip 300
+evo.Events 2
 # 2) version 5 fixture (no trees nor habitat layers: trees at their capacity, everyone on the ground)
 evo.Load EvoV5
 evo.Stats

@@ -135,8 +135,8 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
   paires de pattes sont devenues le module « Pattes », sans changer la simulation.
 - Sauvegarde v4 : noms des gènes et des modules enregistrés, réaffectation par nom au chargement ;
   ajouter, retirer ou réordonner des gènes ne casse plus les sauvegardes.
-- Pas encore fait : aucun gène n'est classé « régulation » ou « comportement », aucun nouveau module
-  (la membrane arrive en phase 2) ; les génomes des données de niveau restent rangés par emplacement.
+- À la fin de la phase 1, aucun gène n'était classé « régulation » ou « comportement ». La membrane
+  est ajoutée en phase 2. Les génomes des données de niveau restent rangés par emplacement.
 
 #### Identités et lignées (fait)
 
@@ -150,10 +150,10 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
 - Limite connue : le « nouveau plan corporel » (paires de pattes) apparaît dès les premières minutes
   car cette mutation est fréquente ; à revoir avec les modules morphologiques (phase 3).
 
-#### Valeurs de référence de la phase 2 (19/12/2026, canopée)
+#### Valeurs intermédiaires de la phase 2 (19/12/2026, canopée)
 
-Même banc (`bench_reference.txt`), mêmes graines. Le comportement a changé (deux gènes, arbres,
-canopée, ombre) : ces valeurs remplacent les précédentes pour la suite de la phase 2.
+Même banc (`bench_reference.txt`), mêmes graines. Ces mesures incluent les deux gènes, les arbres,
+la canopée et l'ombre. Les mesures après ajout du planage figurent en fin de phase 2.
 
 | Banc | Survie | Population | Espèces vivantes | Spéciations | Extinctions | Générations | Diversité | Dérive | ms / pas | Canopée | Gène d'escalade |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -188,14 +188,14 @@ Objectif : prouver la signature du jeu sur un seul chemin, de bout en bout (§3)
 - [x] Deux couches d'habitat : sol et canopée (§8.2)
 - [x] Nourriture en hauteur (fruits) et efficacité digestive associée (§4.2, §8.3)
 - [x] Aptitude à grimper, avec son coût
-- [ ] Module morphologique « membrane » et son apparence progressive (§2.1, §3.1)
-- [ ] Définition d'innovation en données : prérequis morphologiques, génétiques, écologiques (§3.2)
-- [ ] Planage : déplacement, avantage contre les prédateurs, inconvénients (§2.3)
-- [ ] Annonce de la découverte et entrée au journal
-- [ ] Inspecteur : prérequis déjà réunis et potentiel d'une espèce (§3.3)
+- [x] Module morphologique « membrane » et son apparence progressive (§2.1, §3.1)
+- [x] Définition d'innovation en données : prérequis morphologiques, génétiques, écologiques (§3.2)
+- [x] Planage : déplacement, avantage contre les prédateurs, inconvénients (§2.3)
+- [x] Annonce de la découverte et entrée au journal
+- [x] Inspecteur : prérequis déjà réunis et potentiel d'une espèce (§3.3)
 
 **Terminé quand** : le banc d'essai montre le planage apparaissant sans intervention dans certaines
-parties forestières (pas toutes), et jamais en terrain nu.
+parties forestières (pas toutes), et jamais en terrain nu. **Phase terminée le 19/12/2026.**
 
 #### Canopée (fait)
 
@@ -220,9 +220,54 @@ parties forestières (pas toutes), et jamais en terrain nu.
   nombreuse ; dans les 5 parties où la canopée est vraiment occupée (18 à 24 %), le gène d'escalade
   finit nettement plus haut que sans canopée (+0,04 à +0,09) ; ailleurs, il reste au niveau de la
   dérive. La sélection est réelle mais modérée à 30 minutes.
-- Limites : les créatures perchées ne sont pas encore placées exactement sur les arbres affichés ; le
-  régime fruitier évolue peu en 30 minutes ; la graine 40595 (une quinzaine d'individus, déjà la plus
-  fragile) s'éteint vers la 15e minute avec la canopée alors qu'elle survit sans.
+- Dans cette première version, les créatures perchées étaient décalées par rapport aux arbres.
+  Le régime fruitier évoluait peu en 30 minutes et la graine 40595 s'éteignait vers la 15e minute.
+
+#### De la membrane au planage
+
+- Dans `DA_Genome`, une mutation structurelle peut faire gagner ou perdre un niveau de membrane
+  (0 à 3). La probabilité de tentative est de 2,5 % par naissance au taux de mutation normal, quel
+  que soit le terrain. Chaque niveau ajoute 0,04 au multiplicateur du métabolisme de base.
+- `DA_Gliding` demande une membrane de niveau 2, un trait d'escalade d'au moins 0,18 et un départ
+  dans la canopée sous un couvert d'au moins 55 %. Le trait combine le gène d'escalade et la taille.
+  L'inspecteur compte les individus qui remplissent chaque condition et ceux qui les réunissent.
+  Le survol du texte indique les seuils et le meilleur niveau de membrane de l'espèce.
+- Un trajet relie deux cases voisines. Un planeur peut rejoindre une couronne à altitude égale ou
+  inférieure, ou descendre au sol. Il peut aussi s'échapper après une attaque manquée. Les chasseurs
+  ne peuvent pas l'atteindre en vol. Dans `DA_SimulationConfig`, la vitesse vaut 1,15 case/s et le
+  surcoût de déplacement par seconde vaut 1,5 fois celui de la marche.
+- Le premier atterrissage d'une espèce entre dans sa lignée et le journal. Le premier de la partie
+  déclenche le bandeau et la pause automatique si elle est activée. La sauvegarde v7 conserve
+  les trajets en cours et les atterrissages par espèce, même si l'événement sort du journal.
+- Les replis des flancs grandissent avec le module et se déploient en vol. Les animaux perchés et
+  la caméra suivent les couronnes des arbres affichés. Si aucune couronne n'est disponible pendant
+  la croissance ou avec une flore personnalisée, le rendu utilise la hauteur de canopée par défaut.
+
+#### Mesures du planage
+
+`bench_gliding.txt` compare dix graines sur 30 minutes sans intervention, puis les mêmes graines
+avec une température minimale de croissance des arbres de 100 °C. La température des cases reste
+inchangée. Le planage apparaît dans **8 parties sur 10** en présence de forêts, avec 1 397
+atterrissages, et **0 sur 10** sans arbres. Des porteurs de membrane survivent dans les dix témoins
+sans arbres. La graine 56433 concentre 826 atterrissages, la graine 64352 en compte un seul.
+Ces mesures établissent l'apparition de la capacité. Son effet sur la survie à long terme reste à mesurer.
+
+Avec `gliding.txt` (graine 56433), le premier vol plané survient vers 12 min 44 s chez les Fenidor.
+Le scénario s'arrête en vol pour vérifier la sauvegarde, puis suit la découverte et son annonce.
+
+#### Valeurs de référence de la phase 2 (19/12/2026, planage)
+
+`bench_reference.txt` mesure les mêmes dix graines par scénario. Les crochets indiquent le minimum
+et le maximum autour de la moyenne. L'introduction des prédateurs attend la minute indiquée et
+une population d'au moins 60 créatures. La dernière colonne compte les parties avec atterrissage.
+
+| Banc | Survie | Population | Espèces vivantes | Spéciations | Extinctions | Générations | Diversité | Dérive | ms / pas | Canopée | Gène d'escalade | Planage |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10 min, sans prédateurs | 10/10 | 112 [16..176] | 1,1 [1..2] | 0,1 [0..1] | 0 | 22 [20..24] | 0,145 | 0,173 | 0,058 | 5,0 % | 0,123 | 1/10 |
+| 12 min, prédateurs dès 3 min | 10/10 | 109 [20..170] | 2,1 [1..5] | 1,0 [0..4] | 0,7 [0..1] | 27 [25..30] | 0,136 | 0,182 | 0,056 | 8,7 % | 0,148 | 1/10 |
+| 30 min, prédateurs dès 5 min | 10/10 | 200 [22..296] | 5,3 [1..9] | 4,9 [0..10] | 1,5 [0..4] | 59 [46..71] | 0,128 | 0,259 | 0,061 | 14,9 % | 0,171 | 5/10 |
+
+Le rejeu du scénario de 30 minutes donne les mêmes empreintes pour les dix graines.
 
 ## Phase 3 — Évolution profonde
 
@@ -355,3 +400,10 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   chargées) ; créatures dessinées dans les arbres. Arbres mis à jour une fois par seconde : coût par
   pas ramené de 0,073 à 0,06 ms. La première version ne sélectionnait rien (les petits corps grimpaient
   sans le gène, la forêt était le meilleur pâturage) : corrigé, voir *Canopée*.
+- 19/12/2026 — Phase 2 terminée. Membrane progressive, `DA_Gliding`, planage et fuite, découverte,
+  inspecteur, caméra sur les arbres et sauvegarde v7. Compilation UE 5.9 réussie, `evo.TestTraits`
+  9/9 et `evo.TestGliding` 7/7. Bancs pilotés par MCP, 8/10 parties avec vol contre 0/10 sans arbres,
+  rejeu identique sur les 10 graines de référence. Les scripts `saves.txt` et `gliding.txt` ont vérifié
+  le chargement des versions 2 à 6 et la reprise en vol de la v7. Même empreinte `3fea4511` pour
+  167 créatures avec et sans réordonnancement du génome. Captures en français vérifiées, une seule
+  annonce après rechargement et huit atterrissages.

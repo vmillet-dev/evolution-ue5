@@ -475,6 +475,7 @@ void FEvoContentBuilder::BuildWidgets()
 
 			F::AddV(Box, W.Text(TEXT("PopulationText"), FText::AsCultureInvariant(TEXT("0")), 14, TextMain, true), FMargin(0.f, 2.f));
 			F::AddV(Box, W.Text(TEXT("DetailsText"), FText::GetEmpty(), 12, TextDim, false, ETextJustify::Left, 340.f), FMargin(0.f, 2.f, 0.f, 8.f));
+			F::AddV(Box, W.Text(TEXT("GlidingText"), FText::GetEmpty(), 12, Accent, true, ETextJustify::Left, 340.f), FMargin(0.f, 0.f, 0.f, 8.f));
 			UWrapBox* GeneList = W.Make<UWrapBox>(TEXT("GeneList"));
 			GeneList->SetInnerSlotPadding(FVector2D(12.f, 6.f));
 			F::AddV(Box, GeneList);

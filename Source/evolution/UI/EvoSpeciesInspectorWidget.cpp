@@ -5,6 +5,8 @@
 #include "UI/EvoGraphWidget.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Genetics/EvoInnovationDefinition.h"
+#include "Simulation/EvoSimulationConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Core/EvoPlayerController.h"
 #include "Components/TextBlock.h"
@@ -98,6 +100,7 @@ void UEvoSpeciesInspectorWidget::Refresh()
 	FEvoSpecies Species;
 	if (!Simulation->GetSpecies(Controller->GetInspectedSpecies(), Species))
 	{
+		GlidingText->SetVisibility(ESlateVisibility::Collapsed);
 		SetText(PopulationText, LOCTEXT("NoSpecies", "No species yet: introduce life!"));
 		return;
 	}
@@ -157,6 +160,29 @@ void UEvoSpeciesInspectorWidget::Refresh()
 	const FText Cause = BestCause != INDEX_NONE ? FText::Format(LOCTEXT("MainCause", "Main cause of death: {0}"), Simulation->GetDeathCauseName(BestCause)) : FText::GetEmpty();
 	SetText(DetailsText, FText::Format(LOCTEXT("Details", "{0}\n{1}\n{2}"), Diet, Tolerance, Cause));
 
+	// Each count is a real group. Only the intersection can launch, never a fictional average animal.
+	const UEvoSimulationConfig* Config = Simulation->GetConfig();
+	const UEvoInnovationDefinition* Glide = Config ? Config->Gliding.Get() : nullptr;
+	const UEvoGenomeConfig* GenomeConfig = Simulation->GetGenomeConfig();
+	const int32 Module = Glide && GenomeConfig ? GenomeConfig->FindModule(Glide->RequiredModule) : INDEX_NONE;
+	const int32 Trait = Glide && GenomeConfig ? GenomeConfig->FindTrait(Glide->RequiredTrait) : INDEX_NONE;
+	const bool bShowGlide = Module != INDEX_NONE && Trait != INDEX_NONE && !Species.bExtinct;
+	GlidingText->SetVisibility(bShowGlide ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	if (bShowGlide)
+	{
+		const FEvoGlidingPotential P = Simulation->GetGlidingPotential(Species.Id);
+		const FText Status = Species.Glides > 0
+			? FText::Format(LOCTEXT("GlideObserved", "{0} observed  ·  {1} landings"), Glide->DisplayName, FText::AsNumber(Species.Glides))
+			: FText::Format(LOCTEXT("GlidePotential", "{0} potential  ·  {1} ready"), Glide->DisplayName, FText::AsNumber(P.Ready));
+		SetText(GlidingText, FText::Format(LOCTEXT("GlideCounts", "{0}\n{1} {2}  ·  {3} {4}  ·  Canopy {5}"), Status,
+			GenomeConfig->Modules[Module].DisplayName, FText::AsNumber(P.WithModule),
+			GenomeConfig->Traits[Trait].DisplayName, FText::AsNumber(P.WithTrait), FText::AsNumber(P.InHabitat)));
+		const float MinTrait = Glide->RequiredTrait == GenomeConfig->ClimbingTrait ? FMath::Max(Glide->MinTrait, Config->MinClimbAbility) : Glide->MinTrait;
+		GlidingText->SetToolTipText(FText::Format(LOCTEXT("GlideTip", "Individuals meeting each condition\n{0} · level {1} or higher (best {2})\n{3} · at least {4}\nIn the canopy · tree cover at least {5}\nAll three together · {6}\nGliders evade hunters in the air. Membranes cost energy even on the ground."),
+			GenomeConfig->Modules[Module].DisplayName, FText::AsNumber(Glide->MinLevel), FText::AsNumber(P.BestLevel),
+			GenomeConfig->Traits[Trait].DisplayName, FText::AsPercent(MinTrait), FText::AsPercent(FMath::Max(Glide->MinTreeCover, Config->MinCanopyCover)), FText::AsNumber(P.Ready)));
+	}
+
 	// Followed individual marker.
 	FEvoCreatureView Followed;
 	const bool bHasFollowed = Simulation->GetCreatureView(Controller->GetFollowedCreature(), Followed) && Followed.SpeciesId == Species.Id;
@@ -175,7 +201,6 @@ void UEvoSpeciesInspectorWidget::Refresh()
 	{
 		GeneCurve.Add(Sample.Get(GraphGene));
 	}
-	const UEvoGenomeConfig* GenomeConfig = Simulation->GetGenomeConfig();
 	const FLinearColor GeneColor = GenomeConfig ? GenomeConfig->GetGeneColor(GraphGene) : FLinearColor::White;
 	Graph->SetSeries(Species.PopulationHistory, GeneCurve, GeneColor);
 	SetText(GraphLegendText, FText::Format(LOCTEXT("GraphLegend", "Population  +  {0}"), GenomeConfig ? GenomeConfig->GetGeneDisplayName(GraphGene) : FText::GetEmpty()));

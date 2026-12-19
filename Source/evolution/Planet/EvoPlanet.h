@@ -122,6 +122,7 @@ public:
 	UEvoSimulationSubsystem* GetSimulation() const;
 
 	UEvoPlanetTerrainComponent* GetTerrain() const { return Terrain; }
+	UEvoVegetationComponent* GetVegetation() const { return Vegetation; }
 	UEvoCreatureRendererComponent* GetCreatureRenderer() const { return CreatureRenderer; }
 
 protected:

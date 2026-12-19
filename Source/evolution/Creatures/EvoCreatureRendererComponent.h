@@ -59,6 +59,7 @@ private:
 		FVector Forward = FVector::ForwardVector;
 		float WalkPhase = 0.f;
 		float WalkAmount = 0.f;
+		float GlideAmount = 0.f;
 		float EatAmount = 0.f;
 		float Time = 0.f;
 		float Growth = 1.f;
@@ -86,6 +87,7 @@ private:
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Ism;
 		int32 Parent = INDEX_NONE;
 		int32 VisibilityGene = INDEX_NONE;
+		int32 Module = INDEX_NONE;
 		TArray<int32, TInlineAllocator<4>> DriverGenes;
 		int32 NumCustomFloats = 4;
 		TArray<FTransform> Transforms;
@@ -120,10 +122,9 @@ private:
 	AEvoPlanet* GetPlanet() const;
 	void BuildVisuals();
 	FVisualRuntime* GetVisual(int32 Archetype);
-	FVector CellPosition(int32 Cell, int32 CreatureId, float Spacing) const;
-	void ComputeGroundAndForward(int32 Cell, int32 TargetCell, int32 FacingCell, float Progress, int32 Id, FVector& OutGround, FVector& OutForward, FVector& OutUp) const;
-	/** Raises a position to the canopy for creatures living there (blended while climbing up or down). */
-	void ApplyLayerHeight(uint8 Layer, uint8 TargetLayer, int32 Cell, int32 TargetCell, float Progress, const FVector& Up, FVector& InOutGround) const;
+	FVector CellPosition(int32 Cell, uint8 Layer, int32 CreatureId) const;
+	void ComputeGroundAndForward(int32 Cell, uint8 Layer, int32 TargetCell, uint8 TargetLayer, bool bGliding,
+		int32 FacingCell, float Progress, int32 Id, FVector& OutGround, FVector& OutForward, FVector& OutUp) const;
 	float ComputeCreatureScale(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose) const;
 	void AppendCreature(FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose);
 	bool TryCloseUp(FVisualRuntime& Visual, const FEvoCreature& Creature, const FPose& Pose, float DeltaTime);

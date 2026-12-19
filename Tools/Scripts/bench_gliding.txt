@@ -1,0 +1,7 @@
+# Paired seeds with no intervention. First the normal planet, then trees cannot grow at any local temperature.
+wait 3
+evo.Bench 10 30
+evo.Config TreeMinTemperature 100
+evo.Bench 10 30
+evo.Config TreeMinTemperature -2
+evo.Quit

@@ -52,6 +52,9 @@ protected:
 	TObjectPtr<UTextBlock> DetailsText;
 
 	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> GlidingText;
+
+	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UPanelWidget> GeneList;
 
 	UPROPERTY(meta = (BindWidget))

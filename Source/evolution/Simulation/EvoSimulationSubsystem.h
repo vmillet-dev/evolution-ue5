@@ -215,6 +215,12 @@ public:
 	/** True if a body climbs well enough to reach the canopy. */
 	bool CanClimb(const FEvoPhenotype& Phenotype) const;
 
+	UFUNCTION(BlueprintPure, Category = "Evolution|Innovations")
+	FEvoGlidingPotential GetGlidingPotential(int32 SpeciesId) const;
+
+	/** Body and launch site, before choosing a landing. */
+	bool CanLaunchGlide(const FEvoCreature& Creature, FEvoGlidingPotential* Counts = nullptr) const;
+
 	/** Progress per second of a creature's move in progress (walking, branch to branch, climbing up or down). */
 	float GetCreatureMoveRate(const FEvoCreature& Creature) const;
 
@@ -415,6 +421,8 @@ private:
 	void SetCreatureLayer(FEvoCreature& Creature, uint8 Layer);
 	/** Starts a move: to a neighbour in the same layer, or up / down in the same cell. */
 	void StartMove(FEvoCreature& Creature, int32 TargetCell, uint8 TargetLayer);
+	bool CanLandGlide(const FEvoCreature& Creature, int32 Target, uint8 TargetLayer) const;
+	void RecordGlide(const FEvoCreature& Creature, int32 LaunchCell);
 	/** Creatures / predators of one habitat layer of a cell. */
 	int32 GetLayerCount(int32 Cell, uint8 Layer) const;
 	int32 GetLayerPredators(int32 Cell, uint8 Layer) const;

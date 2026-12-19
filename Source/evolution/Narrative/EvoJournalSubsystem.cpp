@@ -204,6 +204,7 @@ EEvoJournalCategory UEvoJournalSubsystem::GetEventJournalCategory(const UEvoSimu
 		return Species && Species->Diet == EEvoDiet::Carnivore ? EEvoJournalCategory::Danger : EEvoJournalCategory::Milestone;
 	}
 	case EEvoEventType::Speciation:
+	case EEvoEventType::Innovation:
 	case EEvoEventType::NewTrait:
 	case EEvoEventType::PopulationMilestone:
 	case EEvoEventType::PopulationBoom:
@@ -268,6 +269,9 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsyste
 		return Join(Main, FText::Format(LOCTEXT("SpeciationTrait", "Main difference: {0} {1} → {2}."),
 			TraitName(Simulation, Result.Trait), FText::AsPercent(Result.Before), FText::AsPercent(Result.After)));
 	}
+	case EEvoEventType::Innovation:
+		return FText::Format(LOCTEXT("FirstGlide", "First glide for the {0}! A climber spread its level {1} membrane and glided from the canopy to a nearby cell."),
+			Subject, Count(Cause.Value));
 	case EEvoEventType::NewTrait:
 		return FText::Format(LOCTEXT("NewTrait", "{0}: first individual with {1} at level {2} (its parent: {3})."),
 			Subject, TraitName(Simulation, Result.Trait), Count(Result.After), Count(Result.Before));

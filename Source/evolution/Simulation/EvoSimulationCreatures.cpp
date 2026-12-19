@@ -4,6 +4,7 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationCVars.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Genetics/EvoInnovationDefinition.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Planet/EvoHexGrid.h"
@@ -32,6 +33,50 @@ bool UEvoSimulationSubsystem::CanClimb(const FEvoPhenotype& Phenotype) const
 	return Phenotype.Climbing >= Config->MinClimbAbility;
 }
 
+bool UEvoSimulationSubsystem::CanLaunchGlide(const FEvoCreature& C, FEvoGlidingPotential* Counts) const
+{
+	const UEvoInnovationDefinition* Def = Config ? Config->Gliding.Get() : nullptr;
+	if (!Def || !GenomeConfig || !C.bAlive)
+	{
+		return false;
+	}
+	const int32 ModuleLevel = GenomeConfig->GetModuleLevel(C.Genome, Def->RequiredModule);
+	const bool bStructure = ModuleLevel >= FMath::Max(1, Def->MinLevel);
+	const int32 Trait = GenomeConfig->FindTrait(Def->RequiredTrait);
+	const bool bAbility = Trait != INDEX_NONE && C.Phenotype.GetTrait(Trait) >= Def->MinTrait && CanClimb(C.Phenotype);
+	const bool bHabitat = C.Layer == CanopyLayer && HasCanopy(C.Cell) && TreeCover[C.Cell] >= Def->MinTreeCover;
+	const bool bReady = bStructure && bAbility && bHabitat;
+	if (Counts)
+	{
+		Counts->BestLevel = FMath::Max(Counts->BestLevel, ModuleLevel);
+		Counts->WithModule += bStructure;
+		Counts->WithTrait += bAbility;
+		Counts->InHabitat += bHabitat;
+		Counts->Ready += bReady;
+	}
+	return bReady;
+}
+
+FEvoGlidingPotential UEvoSimulationSubsystem::GetGlidingPotential(int32 SpeciesId) const
+{
+	FEvoGlidingPotential Counts;
+	for (const FEvoCreature& C : Creatures)
+	{
+		if (C.SpeciesId == SpeciesId)
+		{
+			CanLaunchGlide(C, &Counts);
+		}
+	}
+	return Counts;
+}
+
+bool UEvoSimulationSubsystem::CanLandGlide(const FEvoCreature& C, int32 Target, uint8 TargetLayer) const
+{
+	// No powered flight. Landing in another crown requires level or downhill terrain.
+	const float Height = TargetLayer == GroundLayer ? Config->GlideHeight : 0.f;
+	return Target != C.Cell && IsLayerOpen(Target, TargetLayer) && Altitude[Target] <= Altitude[C.Cell] + Height;
+}
+
 bool UEvoSimulationSubsystem::IsLayerOpen(int32 Cell, uint8 Layer) const
 {
 	return Layer == CanopyLayer ? HasCanopy(Cell) : IsWalkable(Cell);
@@ -49,6 +94,10 @@ int32 UEvoSimulationSubsystem::GetLayerPredators(int32 Cell, uint8 Layer) const
 
 float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 {
+	if (C.State == EEvoCreatureState::Gliding)
+	{
+		return FMath::Max(0.1f, Config->GlideSpeed);
+	}
 	if (C.TargetCell == C.Cell && C.TargetLayer != C.Layer)
 	{
 		// Climbing up or down the trunk.
@@ -87,6 +136,10 @@ void UEvoSimulationSubsystem::SetCreatureLayer(FEvoCreature& C, uint8 NewLayer)
 
 void UEvoSimulationSubsystem::StartMove(FEvoCreature& C, int32 Target, uint8 TargetLayer)
 {
+	if (C.Layer == CanopyLayer && Target != C.Cell && CanLaunchGlide(C) && CanLandGlide(C, Target, TargetLayer))
+	{
+		C.State = EEvoCreatureState::Gliding;
+	}
 	C.TargetCell = Target;
 	C.TargetLayer = TargetLayer;
 	if (Target != C.Cell)
@@ -336,6 +389,7 @@ void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause)
 	Record.GrowthRatio = FMath::Clamp(C.Age / FMath::Max(C.Phenotype.MaturityAge, 0.1f), 0.f, 1.f);
 	Record.Genome = C.Genome;
 	Record.Cause = C.DeathCause;
+	Record.bGliding = C.State == EEvoCreatureState::Gliding;
 	Record.Layer = C.Layer;
 	Record.TargetLayer = C.TargetLayer;
 
@@ -361,10 +415,9 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 	// Newborns are appended during the loop: reserve so references stay valid within an iteration.
 	Creatures.Reserve(NumAtStart * 3 + 16);
 
-	auto MoveTo = [this](FEvoCreature& C, int32 NewCell)
+	auto MoveTo = [this](FEvoCreature& C, int32 NewCell, uint8 ArrivalLayer)
 	{
-		// Leave the canopy of the old cell, then settle in the same layer of the new one.
-		const uint8 Layer = C.Layer;
+		// SetCreatureLayer resets TargetLayer, so keep the intended landing layer by value.
 		SetCreatureLayer(C, GroundLayer);
 		--CreatureCount[C.Cell];
 		++CreatureCount[NewCell];
@@ -374,7 +427,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			++PredatorCount[NewCell];
 		}
 		C.Cell = NewCell;
-		SetCreatureLayer(C, Layer == CanopyLayer && HasCanopy(NewCell) ? CanopyLayer : GroundLayer);
+		SetCreatureLayer(C, ArrivalLayer == CanopyLayer && HasCanopy(NewCell) ? CanopyLayer : GroundLayer);
 	};
 
 	for (int32 Index = 0; Index < NumAtStart; ++Index)
@@ -393,7 +446,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		C.FeedTimer -= Dt;
 
 		// The trees of its cell are gone (fire, drought, flood): back on the ground.
-		if (C.Layer == CanopyLayer && !HasCanopy(C.Cell))
+		if (C.Layer == CanopyLayer && !HasCanopy(C.Cell) && C.State != EEvoCreatureState::Gliding)
 		{
 			SetCreatureLayer(C, GroundLayer);
 			C.TargetCell = INDEX_NONE;
@@ -401,7 +454,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		}
 
 		// The ground vanished under its feet (flooded): flee to dry land or drown.
-		if (!IsWalkable(C.Cell))
+		if (!IsWalkable(C.Cell) && C.State != EEvoCreatureState::Gliding)
 		{
 			int32 Escape = INDEX_NONE;
 			for (const int32 Neighbor : Grid->GetNeighbors(C.Cell))
@@ -413,7 +466,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				KillCreature(C, EEvoDeathCause::Catastrophe);
 				continue;
 			}
-			MoveTo(C, Escape);
+			MoveTo(C, Escape, GroundLayer);
 			C.TargetCell = INDEX_NONE;
 			C.MoveProgress = 0.f;
 		}
@@ -423,7 +476,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		const float Damage = Here.Damage;
 		const int32 StressCause = Here.WorstCause;
 		float Burn = C.Phenotype.BaseBurn + Here.EnvironmentBurn;
-		bool bWalked = false;
+		float MovementBurn = 0.f;
 
 		if (Damage > 0.f)
 		{
@@ -436,12 +489,14 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 
 		if (C.TargetCell != INDEX_NONE)
 		{
-			C.State = EEvoCreatureState::Walking;
-			Burn += C.Phenotype.MoveBurn;
-			bWalked = true;
+			const bool bGliding = C.State == EEvoCreatureState::Gliding;
+			C.State = bGliding ? EEvoCreatureState::Gliding : EEvoCreatureState::Walking;
+			MovementBurn = C.Phenotype.MoveBurn * (bGliding ? Config->GlideBurnScale : 1.f);
+			Burn += MovementBurn;
 			C.MoveProgress += GetCreatureMoveRate(C) * Dt;
 			if (C.MoveProgress >= 1.f)
 			{
+				const int32 Departure = C.Cell;
 				if (C.TargetCell == C.Cell)
 				{
 					// Up or down the trunk (the trees may have gone meanwhile).
@@ -449,13 +504,17 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				}
 				else if (IsWalkable(C.TargetCell))
 				{
-					MoveTo(C, C.TargetCell);
+					MoveTo(C, C.TargetCell, C.TargetLayer);
 				}
 				C.TargetLayer = C.Layer;
 				C.TargetCell = INDEX_NONE;
 				C.MoveProgress = 0.f;
 				C.ThinkTimer = 0.f;
 				C.State = EEvoCreatureState::Idle;
+				if (bGliding && C.Cell != Departure)
+				{
+					RecordGlide(C, Departure);
+				}
 			}
 		}
 		else
@@ -543,7 +602,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			Tally.CreatureSeconds += Dt;
 			Tally.LifespanSeconds += static_cast<double>(Self.Phenotype.Lifespan) * Dt;
 			Tally.BasalBurn += Self.Phenotype.BaseBurn * Scaled;
-			Tally.MoveBurn += bWalked ? Self.Phenotype.MoveBurn * Scaled : 0.0;
+			Tally.MoveBurn += MovementBurn * Scaled;
 			for (int32 F = 0; F < EvoMaxFactors; ++F)
 			{
 				Tally.FactorBurn[F] += Here.FactorBurn[F] * Scaled;
@@ -591,7 +650,8 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 			}
 			const FEvoCreature& Prey = Creatures[Candidate];
 			// Prey up in the trees are out of reach of hunters on the ground, and the other way round.
-			if (!Prey.bAlive || Prey.Cell != Cell || Prey.Layer != Hunter.Layer || Prey.Diet == EEvoDiet::Carnivore || Prey.SpeciesId == Hunter.SpeciesId)
+			if (!Prey.IsInHuntingReach(Hunter.Layer) || Prey.Cell != Cell
+				|| Prey.Diet == EEvoDiet::Carnivore || Prey.SpeciesId == Hunter.SpeciesId)
 			{
 				continue;
 			}
@@ -693,6 +753,21 @@ void UEvoSimulationSubsystem::Flee(FEvoCreature& Prey, int32 FromCell)
 	{
 		StartMove(Prey, Prey.Cell, CanopyLayer);
 		return;
+	}
+	// Take off immediately after a failed attack if there is a safe landing.
+	if (Prey.Layer == CanopyLayer && CanLaunchGlide(Prey))
+	{
+		for (uint8 Layer : { CanopyLayer, GroundLayer })
+		{
+			for (const int32 Neighbor : Grid->GetNeighbors(Prey.Cell))
+			{
+				if (Neighbor != FromCell && CanLandGlide(Prey, Neighbor, Layer) && GetLayerPredators(Neighbor, Layer) == 0)
+				{
+					StartMove(Prey, Neighbor, Layer);
+					return;
+				}
+			}
+		}
 	}
 	int32 Best = INDEX_NONE;
 	float BestScore = -MAX_flt;
@@ -811,8 +886,18 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 	}
 	if (Layer == CanopyLayer)
 	{
-		// From branch to branch towards a canopy goal; any other goal starts by climbing down.
-		StartMove(C, (BestLayer == CanopyLayer && HasCanopy(Step)) ? Step : C.Cell, (BestLayer == CanopyLayer && HasCanopy(Step)) ? CanopyLayer : GroundLayer);
+		if (BestLayer == CanopyLayer && HasCanopy(Step))
+		{
+			StartMove(C, Step, CanopyLayer);
+		}
+		else if (CanLaunchGlide(C) && CanLandGlide(C, Step, GroundLayer))
+		{
+			StartMove(C, Step, GroundLayer);
+		}
+		else
+		{
+			StartMove(C, C.Cell, GroundLayer);
+		}
 	}
 	else
 	{

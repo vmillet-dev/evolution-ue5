@@ -36,7 +36,9 @@ enum class EEvoPartAnimation : uint8
 	/** Breathes slowly (scale pulse, faster metabolism = faster breath). */
 	Breathe,
 	/** Dips down while eating. */
-	Graze
+	Graze,
+	/** Unfolds the flanks during a glide. */
+	Spread
 };
 
 /** Colour sent to the material (per-instance custom data 0..2, fade in 3). */
@@ -115,6 +117,16 @@ struct EVOLUTION_API FEvoCreaturePart
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
 	TArray<FEvoGeneScaleDriver> GeneScale;
+
+	/** Optional structural module. Hidden at level zero, Size at level one. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
+	FName Module;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
+	FVector GrowthPerLevel = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation")
+	FVector GlideScale = FVector::OneVector;
 
 	/** The part only grows once this gene passes VisibilityThreshold (horns, hump...). None = always visible. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")

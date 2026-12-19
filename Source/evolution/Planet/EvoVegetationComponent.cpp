@@ -221,6 +221,25 @@ int32 UEvoVegetationComponent::ChooseType(const FSlot& Slot, uint8 Biome, float 
 	return Candidates[Num - 1];
 }
 
+bool UEvoVegetationComponent::FindNearestCrown(int32 Cell, const FVector& Position, FVector& OutCrown) const
+{
+	if (!Crowns.IsValidIndex(Cell) || Crowns[Cell].IsEmpty())
+	{
+		return false;
+	}
+	double Best = UE_BIG_NUMBER;
+	for (const FVector& Crown : Crowns[Cell])
+	{
+		const double Distance = FVector::DistSquared(Crown, Position);
+		if (Distance < Best)
+		{
+			Best = Distance;
+			OutCrown = Crown;
+		}
+	}
+	return true;
+}
+
 void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 {
 	const AEvoPlanet* Planet = GetPlanet();
@@ -249,6 +268,8 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 	}
 
 	const float Step = GrowthSpeed * DeltaTime;
+	Crowns.SetNum(Grid.Num());
+	for (auto& CellCrowns : Crowns) { CellCrowns.Reset(); }
 	for (FSlot& Slot : Slots)
 	{
 		const int32 Cell = Slot.Cell;
@@ -256,7 +277,12 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		const float Temperature = Temperatures[Cell];
 		const float Food = Biomass[Cell] / MaxB;
 
-		const int32 Desired = ChooseType(Slot, Biomes[Cell], Temperature, Altitude);
+		int32 Desired = ChooseType(Slot, Biomes[Cell], Temperature, Altitude);
+		// Coast and plain take precedence over forest in some cells. A usable canopy still needs trees.
+		if (Desired == INDEX_NONE && Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) && Simulation->HasCanopy(Cell))
+		{
+			Desired = ChooseType(Slot, static_cast<uint8>(EEvoBiome::Forest), Temperature, Altitude);
+		}
 		bool bVisible = false;
 		if (Desired != INDEX_NONE)
 		{
@@ -306,7 +332,12 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		const float Scale = Height / FMath::Max(Type.MeshHeight, 1.f);
 
 		FTypeRuntime& Runtime = Types[Slot.Type];
-		Runtime.Transforms.Add(FTransform(Rotation, Position - Up * (Height * Type.Sink + 1.f), FVector(Scale)));
+		const FVector Base = Position - Up * (Height * Type.Sink + 1.f);
+		Runtime.Transforms.Add(FTransform(Rotation, Base, FVector(Scale)));
+		if (Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) && Slot.Scale >= 0.75f)
+		{
+			Crowns[Cell].Add(Base + Rotation.GetUpVector() * (Height * 0.89f));
+		}
 
 		FLinearColor Color;
 		const float Variation = 0.9f + 0.2f * FMath::Frac(Slot.Yaw * 3.7f);

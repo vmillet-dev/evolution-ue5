@@ -181,6 +181,26 @@ void FEvoContentBuilder::BuildMeshes()
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_CreatureLeg"), Mesh);
 	}
 	{
+		// Paired patagia. Two curved skins meet along the scalloped outline between the limbs.
+		FEvoMeshData Mesh;
+		for (float Side : { -1.f, 1.f })
+		{
+			const FVector3f Rim[] = {
+				{42, 0, 0}, {45, Side * 36, 1}, {39, Side * 50, 0},
+				{14, Side * 44, -3}, {-12, Side * 43, -4}, {-39, Side * 48, -1},
+				{-50, Side * 20, 0}, {-44, 0, 0}
+			};
+			const FVector3f Ridge(4.f, Side * 27.f, 7.f);
+			const FVector3f Keel(4.f, Side * 27.f, -5.f);
+			for (int32 I = 0; I + 1 < UE_ARRAY_COUNT(Rim); ++I)
+			{
+				Mesh.AddTriangle(Ridge, Rim[I], Rim[I + 1], FVector3f::UpVector, White);
+				Mesh.AddTriangle(Keel, Rim[I], Rim[I + 1], -FVector3f::UpVector, White);
+			}
+		}
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_Membrane"), Mesh);
+	}
+	{
 		FEvoMeshData Mesh;
 		Mesh.AddCone(FVector3f::ZeroVector, 100.f, 50.f, 7, White);
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_Cone"), Mesh);

@@ -81,7 +81,7 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Read the `LogEvolution` lines of the game log. The "LogAutomationTest: Condition failed" lines at
   startup come from an engine self-test (UnifiedErrorTest) running under the French culture, not from us.
 - Dev console commands (`Source/evolution/Debug/EvoDevSubsystem.cpp`): `evo.Stats`, `evo.Skip <s>`,
-  `evo.Speed`, `evo.Camera <dist> <lat> <lon>`, `evo.ViewHerd <alt> [index|canopy]`, `evo.Follow`,
+  `evo.Speed`, `evo.Camera <dist> <lat> <lon>`, `evo.ViewHerd <alt> [index|canopy|glide]`, `evo.Follow`,
   `evo.Power <slot> <lat> <lon> <n>` (`evo.Power <slot> herd [n]`: on the most crowded cell),
   `evo.Config <property> [value]` (reads / sets a number of the simulation config for the session),
   `evo.Heatmap <layer index>`, `evo.Select <slot>`, `evo.Drift`, `evo.CoolHerd`, `evo.Predators [n]`,
@@ -92,6 +92,10 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   PASSED / FAILED consistency check), `evo.Shot <name>`, `evo.Quit`. `phenotype.txt` runs the creature commands,
   `selection.txt` the reports through predators and a global cooling, `events.txt` the events through powers,
   a cooling and a save / load, `canopy.txt` the canopy (stats, reports, screenshots of creatures in the trees).
+  `evo.Gliding` reports individual requirements and successful landings per species.
+  `evo.FindGlide <seed> [minutes]` restarts the level and pauses in flight. `evo.TestGliding` checks
+  that animal against controls on copies. `gliding.txt` runs both, saves in flight and captures the
+  discovery. `bench_gliding.txt` compares the same seeds without intervention, with and without trees.
 - Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
   (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
   snapshot version is bumped, add a fixture of the previous version first (`save_fixture.txt`, then copy
@@ -186,6 +190,12 @@ Consequences:
   prey of their own layer. Fruit digestion and grass digestion are traits of the `FruitDiet` gene (trade-off).
   Keep per-cell counts right with `SetCreatureLayer` / `StartMove` (never write `Layer` directly). Tunables in
   the config's *Canopy* section.
+- **Gliding** (phase 2). `DA_SimulationConfig.Gliding` points to `DA_Gliding`. The named module, expressed
+  trait and canopy requirements are evaluated together on each animal by `CanLaunchGlide`. A glide
+  is a move to a neighbour. The animal stays counted at its departure until landing, out of hunting
+  reach while airborne. The first landing per species is recorded, the first worldwide is historic.
+  `FEvoSpecies::Glides` survives event eviction. Visual sets use module levels and the Spread animation.
+  Crowns from the vegetation component affect rendering and the follow camera only.
 - **Environment** (`Environment/`): `UEvoEnvironmentFactor` instanced objects listed in
   `UEvoSimulationConfig::EnvironmentFactors` (temperature, humidity, altitude, custom; max 8). Each fills a
   cell layer (`ComputeLayer`, Blueprint-overridable `ComputeCellValue`), defines a gene-driven comfort
@@ -218,7 +228,8 @@ Consequences:
 - **Save**: versioned `FEvoSimulationSnapshot` (v2: factor offsets, mutation layer, archetype ids; v3:
   creature parents, lineage records; v4: gene / module layouts, modules; v5: event history, event detection
   state of the species; older saves get events rebuilt from the lineage records; v6: tree cover, fruit,
-  creature layers; older saves get trees at their capacity and everyone on the ground) in `UEvoSaveGame`,
+  creature layers; older saves get trees at their capacity and everyone on the ground. v7 adds movement,
+  timers and glides per species) in `UEvoSaveGame`,
   `UEvoSaveSubsystem` (autosave).
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own
   `MutationDistance`. Each species keeps `LineageId` (root species), `LineageDepth`, `FoundedGeneration`,

@@ -5,6 +5,7 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Genetics/EvoInnovationDefinition.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Algo/BinarySearch.h"
 
@@ -789,6 +790,33 @@ void UEvoSimulationSubsystem::RecordSpeciationEvent(int32 DaughterId, int32 Pare
 		Event.Consequence.After = DaughterCenter[BestGene];
 	}
 	Event.Consequence.Count = Species[DaughterId].Population;
+	AddEvent(Event);
+}
+
+void UEvoSimulationSubsystem::RecordGlide(const FEvoCreature& C, int32 LaunchCell)
+{
+	const UEvoInnovationDefinition* Def = Config->Gliding;
+	if (!Def || !Species.IsValidIndex(C.SpeciesId))
+	{
+		return;
+	}
+	FEvoSpecies& S = Species[C.SpeciesId];
+	if (++S.Glides > 1)
+	{
+		return;
+	}
+	const bool bFirst = !Species.ContainsByPredicate([&S](const FEvoSpecies& Other) { return Other.Id != S.Id && Other.Glides > 0; });
+	const int32 ModuleLevel = GenomeConfig->GetModuleLevel(C.Genome, Def->RequiredModule);
+	AddLineageEvent(S, EEvoLineageEventType::Innovation, INDEX_NONE, C.Id, ModuleLevel, Def->Id);
+	FEvoEvent Event = EvoEventsPrivate::MakeEvent(EEvoEventType::Innovation, bFirst ? EEvoEventImportance::Major : EEvoEventImportance::Notable);
+	Event.Category = bFirst ? EEvoEventCategory::Historic : EEvoEventCategory::Biological;
+	Event.Species.Add({ S.Id, EEvoEventRole::Subject, 1 });
+	Event.Context = MakeEventContext(S.Id, LaunchCell);
+	Event.Cause.Kind = EEvoEventCauseKind::Morphology;
+	Event.Cause.Source = Def->RequiredModule;
+	Event.Cause.Value = static_cast<float>(ModuleLevel);
+	Event.Consequence.Trait = Def->Id;
+	Event.Consequence.Count = 1;
 	AddEvent(Event);
 }
 
