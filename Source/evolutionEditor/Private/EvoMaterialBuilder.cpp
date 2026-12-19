@@ -189,9 +189,29 @@ void FEvoContentBuilder::BuildMaterials()
 			UMaterialExpression* UV = F.Add(UMaterialExpressionTextureCoordinate::StaticClass());
 			UMaterialExpression* Heat = F.Scalar(TEXT("HeatmapAmount"), 0.f);
 			UMaterialExpression* Outline = F.Scalar(TEXT("OutlineStrength"), 0.65f);
+			UMaterialExpression* WorldPos = F.Add(UMaterialExpressionWorldPosition::StaticClass());
+			UMaterialExpression* Detail = F.Scalar(TEXT("GroundDetail"), 0.16f);
+			// Organic ground: two octaves of value noise (patches) and fine speckles, faded out on heatmaps.
 			UMaterialExpression* Base = F.Custom(TEXT("Terrain colour"),
-				TEXT("float Edge = smoothstep(0.86, 0.97, UV.x) * Heat * Outline;\nreturn lerp(Color, Color * 0.3, Edge);"),
-				CMOT_Float3, { {TEXT("Color"), VertexColor}, {TEXT("UV"), UV}, {TEXT("Heat"), Heat}, {TEXT("Outline"), Outline} });
+				TEXT("float3 P = WP / 140.0;\n"
+					 "float N = 0;\nfloat Amp = 0.6;\n"
+					 "for (int O = 0; O < 2; ++O)\n{\n"
+					 "  float3 I = floor(P); float3 Fr = frac(P); Fr = Fr * Fr * (3 - 2 * Fr);\n"
+					 "  float H000 = frac(sin(dot(I, float3(12.9898, 78.233, 37.719))) * 43758.5453);\n"
+					 "  float H100 = frac(sin(dot(I + float3(1,0,0), float3(12.9898, 78.233, 37.719))) * 43758.5453);\n"
+					 "  float H010 = frac(sin(dot(I + float3(0,1,0), float3(12.9898, 78.233, 37.719))) * 43758.5453);\n"
+					 "  float H110 = frac(sin(dot(I + float3(1,1,0), float3(12.9898, 78.233, 37.719))) * 43758.5453);\n"
+					 "  float H001 = frac(sin(dot(I + float3(0,0,1), float3(12.9898, 78.233, 37.719))) * 43758.5453);\n"
+					 "  float H101 = frac(sin(dot(I + float3(1,0,1), float3(12.9898, 78.233, 37.719))) * 43758.5453);\n"
+					 "  float H011 = frac(sin(dot(I + float3(0,1,1), float3(12.9898, 78.233, 37.719))) * 43758.5453);\n"
+					 "  float H111 = frac(sin(dot(I + float3(1,1,1), float3(12.9898, 78.233, 37.719))) * 43758.5453);\n"
+					 "  float V = lerp(lerp(lerp(H000, H100, Fr.x), lerp(H010, H110, Fr.x), Fr.y), lerp(lerp(H001, H101, Fr.x), lerp(H011, H111, Fr.x), Fr.y), Fr.z);\n"
+					 "  N += (V - 0.5) * Amp; Amp *= 0.5; P *= 3.1;\n}\n"
+					 "float Speck = frac(sin(dot(floor(WP / 9.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);\n"
+					 "float Grain = N * 2.0 + (Speck - 0.5) * 0.35;\n"
+					 "float3 C = Color * (1 + Grain * Detail * (1 - Heat));\n"
+					 "float Edge = smoothstep(0.86, 0.97, UV.x) * Heat * Outline;\nreturn lerp(C, C * 0.3, Edge);"),
+				CMOT_Float3, { {TEXT("Color"), VertexColor}, {TEXT("UV"), UV}, {TEXT("Heat"), Heat}, {TEXT("Outline"), Outline}, {TEXT("WP"), WorldPos}, {TEXT("Detail"), Detail} });
 			UMaterialExpression* Emissive = F.Custom(TEXT("Heatmap glow + ambient"), TEXT("return Color * Heat * 0.45 + Color * Ambient.rgb;"), CMOT_Float3,
 				{ {TEXT("Color"), Base}, {TEXT("Heat"), Heat}, {TEXT("Ambient"), F.Ambient(Collection)} });
 			F.Connect(Base, MP_BaseColor);

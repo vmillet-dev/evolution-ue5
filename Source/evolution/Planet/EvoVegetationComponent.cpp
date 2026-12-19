@@ -204,11 +204,12 @@ int32 UEvoVegetationComponent::ChooseType(const FSlot& Slot, uint8 Biome, float 
 		Weights[K] = W;
 		Total += W;
 	}
-	if (Total <= 0.f)
+	// Weights are shares of the slots: below a total of 1, the rest of the slots stay empty.
+	float Target = Slot.Pick * FMath::Max(Total, 1.f);
+	if (Total <= 0.f || Target > Total)
 	{
 		return INDEX_NONE;
 	}
-	float Target = Slot.Pick * Total;
 	for (int32 K = 0; K < Num; ++K)
 	{
 		Target -= Weights[K];

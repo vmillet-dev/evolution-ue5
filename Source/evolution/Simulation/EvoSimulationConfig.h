@@ -275,11 +275,11 @@ public:
 
 	/** A species must hold this many individuals before it can split. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "4"))
-	int32 MinSpeciationPopulation = 30;
+	int32 MinSpeciationPopulation = 40;
 
 	/** Each half of a split must hold at least this fraction of the species. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0.05", ClampMax = "0.5"))
-	float MinSplitFraction = 0.2f;
+	float MinSplitFraction = 0.25f;
 
 	/** Genetic distance (0..1) between the two groups needed to call them two species. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0.01", ClampMax = "1"))

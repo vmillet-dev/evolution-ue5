@@ -341,7 +341,7 @@ void FEvoContentBuilder::BuildWidgets()
 		{
 			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Root"));
 			UHorizontalBox* Header = W.Make<UHorizontalBox>(TEXT("Header"));
-			F::AddH(Header, W.Text(TEXT("NameText"), LOCTEXT("GeneSample", "Gene"), 12, TextMain), FMargin(0.f), true);
+			F::AddH(Header, W.Text(TEXT("NameText"), LOCTEXT("GeneSample", "Gene"), 11, TextMain), FMargin(0.f), true);
 			F::AddH(Header, W.Text(TEXT("ValueText"), FText::AsCultureInvariant(TEXT("50%")), 12, TextDim, true));
 			F::AddV(Box, Header);
 			F::AddV(Box, W.Size(W.Bar(TEXT("Bar"), Accent), 0.f, 8.f), FMargin(0.f, 2.f, 0.f, 0.f));

@@ -61,7 +61,7 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
 	EEvoFloraLayer Layer = EEvoFloraLayer::Ground;
 
-	/** How often this type is chosen in each biome (0 = never), relative to the other types of its layer. */
+	/** Share of the layer's slots given to this type in each biome (0 = never). Below a total of 1 the other slots stay empty. */
 	UPROPERTY(EditAnywhere, Category = "Placement", meta = (ArraySizeEnum = "/Script/evolution.EEvoBiome", ClampMin = "0"))
 	float BiomeWeights[8];
 
@@ -122,7 +122,7 @@ class EVOLUTION_API UEvoFloraSet : public UPrimaryDataAsset
 public:
 	UEvoFloraSet()
 	{
-		SlotsPerLayer[0] = 2; SlotsPerLayer[1] = 2; SlotsPerLayer[2] = 5; SlotsPerLayer[3] = 2; SlotsPerLayer[4] = 3;
+		SlotsPerLayer[0] = 2; SlotsPerLayer[1] = 2; SlotsPerLayer[2] = 10; SlotsPerLayer[3] = 2; SlotsPerLayer[4] = 3;
 	}
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora", meta = (TitleProperty = "Name"))

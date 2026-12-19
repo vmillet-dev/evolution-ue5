@@ -373,11 +373,14 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		Simulation->StartNewGame(Level, Seed);
 		FString Curve;
 		int32 Peak = 0;
+		bool bPredatorsIntroduced = false;
 		for (int32 Minute = 0; Minute < FMath::CeilToInt(Minutes); ++Minute)
 		{
-			if (PredatorMinute > 0 && Minute == PredatorMinute)
+			// Like a sensible player: predators only once the herd is big enough.
+			if (PredatorMinute > 0 && Minute >= PredatorMinute && !bPredatorsIntroduced && Simulation->GetTotalPopulation() >= 60)
 			{
 				IntroducePredators(World, 8);
+				bPredatorsIntroduced = true;
 			}
 			Simulation->RunHeadless(60.f);
 			Peak = FMath::Max(Peak, Simulation->GetTotalPopulation());

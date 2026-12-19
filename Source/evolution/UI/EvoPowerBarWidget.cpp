@@ -72,7 +72,7 @@ void UEvoPowerBarWidget::Refresh()
 	else
 	{
 		SetText(InfoTitleText, LOCTEXT("ObserveTitle", "Observe"));
-		SetText(InfoText, LOCTEXT("ObserveHint", "Pick a power (1-9). Right-drag to turn, wheel to zoom, double-click a creature to follow it."));
+		SetText(InfoText, LOCTEXT("ObserveHint", "Pick a power (keys 1 to 0). Right-drag to turn, wheel to zoom, double-click a creature to follow it."));
 	}
 }
 

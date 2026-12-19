@@ -329,7 +329,10 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				Thinker.ThinkTimer = T.ThinkInterval * Rng.FRandRange(0.6f, 1.4f);
 				const bool bThreatened = Thinker.Diet == EEvoDiet::Herbivore && PredatorCount[Thinker.Cell] > 0;
 				const bool bSatisfied = Thinker.State == EEvoCreatureState::Eating && Thinker.Energy < Thinker.Stats.MaxEnergy * 0.9f && Damage <= 0.f && !bThreatened;
-				if (!bSatisfied)
+				// Fed hunters rest instead of roaming (big predators spend most of their time idle).
+				const bool bResting = Thinker.Diet == EEvoDiet::Carnivore && Archetype && Damage <= 0.f
+					&& Thinker.Energy >= Thinker.Stats.MaxEnergy * Archetype->HungerThreshold && Rng.FRand() < 0.85f;
+				if (!bSatisfied && !bResting)
 				{
 					ChooseDestination(Thinker);
 				}
@@ -368,29 +371,42 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 	}
 	Hunter.HuntTimer = Archetype->HuntInterval * Rng.FRandRange(0.8f, 1.2f);
 
-	// Pick a random suitable prey in the cell (reservoir sampling).
+	// Pick a random suitable prey in the cell or pounce on one next to it (reservoir sampling).
 	int32 PreyIndex = INDEX_NONE;
 	int32 Seen = 0;
-	for (int32 K = CellListStart[Hunter.Cell]; K < CellListStart[Hunter.Cell + 1]; ++K)
+	bool bPounce = false;
+	auto Consider = [&](int32 Cell, bool bNeighbor)
 	{
-		const int32 Candidate = CellListItems[K];
-		if (Candidate == HunterIndex || !Creatures.IsValidIndex(Candidate))
+		for (int32 K = CellListStart[Cell]; K < CellListStart[Cell + 1]; ++K)
 		{
-			continue;
+			const int32 Candidate = CellListItems[K];
+			if (Candidate == HunterIndex || !Creatures.IsValidIndex(Candidate))
+			{
+				continue;
+			}
+			const FEvoCreature& Prey = Creatures[Candidate];
+			if (!Prey.bAlive || Prey.Cell != Cell || Prey.Diet == EEvoDiet::Carnivore || Prey.SpeciesId == Hunter.SpeciesId)
+			{
+				continue;
+			}
+			if (Prey.Stats.BodyMass > Hunter.Stats.BodyMass * Archetype->MaxPreyMassRatio)
+			{
+				continue;
+			}
+			++Seen;
+			if (Rng.RandRange(1, Seen) == 1)
+			{
+				PreyIndex = Candidate;
+				bPounce = bNeighbor;
+			}
 		}
-		const FEvoCreature& Prey = Creatures[Candidate];
-		if (!Prey.bAlive || Prey.Cell != Hunter.Cell || Prey.Diet == EEvoDiet::Carnivore || Prey.SpeciesId == Hunter.SpeciesId)
+	};
+	Consider(Hunter.Cell, false);
+	if (PreyIndex == INDEX_NONE)
+	{
+		for (const int32 Neighbor : Grid->GetNeighbors(Hunter.Cell))
 		{
-			continue;
-		}
-		if (Prey.Stats.BodyMass > Hunter.Stats.BodyMass * Archetype->MaxPreyMassRatio)
-		{
-			continue;
-		}
-		++Seen;
-		if (Rng.RandRange(1, Seen) == 1)
-		{
-			PreyIndex = Candidate;
+			Consider(Neighbor, true);
 		}
 	}
 	if (PreyIndex == INDEX_NONE)
@@ -405,7 +421,8 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		* FMath::Pow(SpeedRatio, 0.8f)
 		* FMath::Clamp(0.6f + 0.4f * MassRatio, 0.5f, 1.4f)
 		* (1.f - 0.65f * Prey.Stats.Defense)
-		* (Prey.TargetCell != INDEX_NONE ? 0.85f : 1.f);
+		* (Prey.TargetCell != INDEX_NONE ? 0.85f : (Prey.State == EEvoCreatureState::Eating ? 1.25f : 1.f))
+		* (bPounce ? 0.85f : 1.f);
 
 	if (Rng.FRand() < Chance)
 	{
@@ -416,6 +433,16 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		Hunter.TargetCell = INDEX_NONE;
 		// Horns hurt: well-defended prey wound their hunter.
 		Hunter.Health -= 0.3f * Prey.Stats.Defense * Rng.FRand();
+		if (bPounce && IsWalkable(Prey.Cell) && CreatureCount.IsValidIndex(Prey.Cell))
+		{
+			// The hunter lands where the prey stood.
+			--CreatureCount[Hunter.Cell];
+			--PredatorCount[Hunter.Cell];
+			Hunter.FacingCell = Prey.Cell;
+			Hunter.Cell = Prey.Cell;
+			++CreatureCount[Hunter.Cell];
+			++PredatorCount[Hunter.Cell];
+		}
 		KillCreature(Prey, EEvoDeathCause::Predation);
 	}
 	else

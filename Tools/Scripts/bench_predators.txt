@@ -1,0 +1,5 @@
+# Headless bench: 6 seeds, 12 simulated minutes, predators introduced at minute 3
+wait 3
+evo.Bench 6 12 3
+wait 1
+evo.Quit
