@@ -15,6 +15,87 @@ const FEvoCreatureTuning& UEvoSimulationSubsystem::GetTuning(int32 ArchetypeInde
 	return Archetype ? Archetype->Tuning : Default;
 }
 
+namespace EvoCreaturesPrivate
+{
+	static constexpr uint8 GroundLayer = static_cast<uint8>(EEvoHabitatLayer::Ground);
+	static constexpr uint8 CanopyLayer = static_cast<uint8>(EEvoHabitatLayer::Canopy);
+}
+using namespace EvoCreaturesPrivate;
+
+bool UEvoSimulationSubsystem::HasCanopy(int32 Cell) const
+{
+	return TreeCover.IsValidIndex(Cell) && IsWalkable(Cell) && TreeCover[Cell] >= Config->MinCanopyCover;
+}
+
+bool UEvoSimulationSubsystem::CanClimb(const FEvoPhenotype& Phenotype) const
+{
+	return Phenotype.Climbing >= Config->MinClimbAbility;
+}
+
+bool UEvoSimulationSubsystem::IsLayerOpen(int32 Cell, uint8 Layer) const
+{
+	return Layer == CanopyLayer ? HasCanopy(Cell) : IsWalkable(Cell);
+}
+
+int32 UEvoSimulationSubsystem::GetLayerCount(int32 Cell, uint8 Layer) const
+{
+	return Layer == CanopyLayer ? CanopyCount[Cell] : CreatureCount[Cell] - CanopyCount[Cell];
+}
+
+int32 UEvoSimulationSubsystem::GetLayerPredators(int32 Cell, uint8 Layer) const
+{
+	return Layer == CanopyLayer ? CanopyPredatorCount[Cell] : PredatorCount[Cell] - CanopyPredatorCount[Cell];
+}
+
+float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
+{
+	if (C.TargetCell == C.Cell && C.TargetLayer != C.Layer)
+	{
+		// Climbing up or down the trunk.
+		return Config->ClimbRate * FMath::Max(C.Phenotype.Climbing, 0.05f);
+	}
+	if (C.Layer == CanopyLayer)
+	{
+		// Branch to branch: good climbers are almost as fast as on the ground.
+		return C.Phenotype.Speed * FMath::Lerp(Config->CanopySpeedScale.X, Config->CanopySpeedScale.Y, FMath::Clamp(C.Phenotype.Climbing, 0.f, 1.f));
+	}
+	return C.Phenotype.Speed;
+}
+
+void UEvoSimulationSubsystem::SetCreatureLayer(FEvoCreature& C, uint8 NewLayer)
+{
+	if (C.Layer != NewLayer && CanopyCount.IsValidIndex(C.Cell))
+	{
+		const bool bPredator = C.Diet != EEvoDiet::Herbivore;
+		if (C.Layer == CanopyLayer)
+		{
+			CanopyCount[C.Cell] = CanopyCount[C.Cell] > 0 ? CanopyCount[C.Cell] - 1 : 0;
+			if (bPredator && CanopyPredatorCount[C.Cell] > 0)
+			{
+				--CanopyPredatorCount[C.Cell];
+			}
+		}
+		if (NewLayer == CanopyLayer)
+		{
+			++CanopyCount[C.Cell];
+			CanopyPredatorCount[C.Cell] += bPredator ? 1 : 0;
+		}
+	}
+	C.Layer = NewLayer;
+	C.TargetLayer = NewLayer;
+}
+
+void UEvoSimulationSubsystem::StartMove(FEvoCreature& C, int32 Target, uint8 TargetLayer)
+{
+	C.TargetCell = Target;
+	C.TargetLayer = TargetLayer;
+	if (Target != C.Cell)
+	{
+		C.FacingCell = Target;
+	}
+	C.MoveProgress = 0.f;
+}
+
 FEvoPhenotype UEvoSimulationSubsystem::ComputePhenotype(const FEvoGenome& Genome, int32 ArchetypeIndex) const
 {
 	return GenomeConfig->ComputePhenotype(Genome, GetTuning(ArchetypeIndex), Factors);
@@ -72,7 +153,7 @@ FEvoHabitatPerformance UEvoSimulationSubsystem::EvaluatePerformance(const FEvoPh
 	Out.Cell = Cell;
 	Out.Biome = static_cast<EEvoBiome>(Biome[Cell]);
 	Out.bWalkable = IsWalkable(Cell);
-	Out.FoodIntake = (bEatsPlants && Biomass[Cell] > T.MinGrazeBiomass) ? P.EatRate * T.PlantEnergyValue * (Archetype ? Archetype->PlantEfficiency : 1.f) : 0.f;
+	Out.FoodIntake = (bEatsPlants && Biomass[Cell] > T.MinGrazeBiomass) ? P.EatRate * T.PlantEnergyValue * (Archetype ? Archetype->PlantEfficiency : 1.f) * P.GrassEfficiency : 0.f;
 	Out.EnergyBurn = (P.BaseBurn + Environment.EnvironmentBurn) * EvoCVars::MetabolismScale.GetValueOnGameThread();
 	Out.EnergyBalance = Out.FoodIntake - Out.EnergyBurn;
 	Out.HealthDamage = Environment.Damage;
@@ -95,14 +176,19 @@ void UEvoSimulationSubsystem::RebuildOccupancy()
 {
 	for (uint16& Count : CreatureCount) { Count = 0; }
 	for (uint16& Count : PredatorCount) { Count = 0; }
+	for (uint16& Count : CanopyCount) { Count = 0; }
+	for (uint16& Count : CanopyPredatorCount) { Count = 0; }
 	for (const FEvoCreature& C : Creatures)
 	{
 		if (C.bAlive && CreatureCount.IsValidIndex(C.Cell))
 		{
+			const bool bPredator = C.Diet != EEvoDiet::Herbivore;
 			++CreatureCount[C.Cell];
-			if (C.Diet != EEvoDiet::Herbivore)
+			PredatorCount[C.Cell] += bPredator ? 1 : 0;
+			if (C.Layer == CanopyLayer)
 			{
-				++PredatorCount[C.Cell];
+				++CanopyCount[C.Cell];
+				CanopyPredatorCount[C.Cell] += bPredator ? 1 : 0;
 			}
 		}
 	}
@@ -114,6 +200,7 @@ void UEvoSimulationSubsystem::RebuildCellLists()
 	CellListStart.Reset();
 	CellListStart.SetNumZeroed(N + 1);
 	for (float& Mass : CellMass) { Mass = 0.f; }
+	for (float& Mass : CanopyMass) { Mass = 0.f; }
 
 	for (const FEvoCreature& C : Creatures)
 	{
@@ -122,8 +209,8 @@ void UEvoSimulationSubsystem::RebuildCellLists()
 			++CellListStart[C.Cell + 1];
 			if (C.Diet != EEvoDiet::Carnivore)
 			{
-				// Body mass of the grazers present: big bodies push small ones away from the food.
-				CellMass[C.Cell] += C.Phenotype.BodyMass;
+				// Body mass of the plant eaters present in each layer: big bodies push small ones away from the food.
+				(C.Layer == CanopyLayer ? CanopyMass : CellMass)[C.Cell] += C.Phenotype.BodyMass;
 			}
 		}
 	}
@@ -143,7 +230,7 @@ void UEvoSimulationSubsystem::RebuildCellLists()
 	}
 }
 
-int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction, int32 ParentId, float MutationDistance)
+int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction, int32 ParentId, float MutationDistance, uint8 Layer)
 {
 	const int32 ArchetypeIndex = Species.IsValidIndex(SpeciesId) ? Species[SpeciesId].Archetype : 0;
 	const FEvoCreatureTuning& Tuning = GetTuning(ArchetypeIndex);
@@ -174,6 +261,7 @@ int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Ge
 		{
 			++PredatorCount[Cell];
 		}
+		SetCreatureLayer(C, Layer);
 	}
 	if (Species.IsValidIndex(SpeciesId))
 	{
@@ -196,6 +284,14 @@ void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause)
 
 	if (CreatureCount.IsValidIndex(C.Cell) && CreatureCount[C.Cell] > 0)
 	{
+		if (C.Layer == CanopyLayer)
+		{
+			CanopyCount[C.Cell] = CanopyCount[C.Cell] > 0 ? CanopyCount[C.Cell] - 1 : 0;
+			if (C.Diet != EEvoDiet::Herbivore && CanopyPredatorCount[C.Cell] > 0)
+			{
+				--CanopyPredatorCount[C.Cell];
+			}
+		}
 		--CreatureCount[C.Cell];
 		if (C.Diet != EEvoDiet::Herbivore && PredatorCount[C.Cell] > 0)
 		{
@@ -240,6 +336,8 @@ void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause)
 	Record.GrowthRatio = FMath::Clamp(C.Age / FMath::Max(C.Phenotype.MaturityAge, 0.1f), 0.f, 1.f);
 	Record.Genome = C.Genome;
 	Record.Cause = C.DeathCause;
+	Record.Layer = C.Layer;
+	Record.TargetLayer = C.TargetLayer;
 
 	// The renderer may not be listening (background level): keep the queue bounded.
 	if (PendingDeaths.Num() > 512)
@@ -265,6 +363,9 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 
 	auto MoveTo = [this](FEvoCreature& C, int32 NewCell)
 	{
+		// Leave the canopy of the old cell, then settle in the same layer of the new one.
+		const uint8 Layer = C.Layer;
+		SetCreatureLayer(C, GroundLayer);
 		--CreatureCount[C.Cell];
 		++CreatureCount[NewCell];
 		if (C.Diet != EEvoDiet::Herbivore)
@@ -273,6 +374,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			++PredatorCount[NewCell];
 		}
 		C.Cell = NewCell;
+		SetCreatureLayer(C, Layer == CanopyLayer && HasCanopy(NewCell) ? CanopyLayer : GroundLayer);
 	};
 
 	for (int32 Index = 0; Index < NumAtStart; ++Index)
@@ -289,6 +391,14 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		C.ReproCooldown -= Dt;
 		C.HuntTimer -= Dt;
 		C.FeedTimer -= Dt;
+
+		// The trees of its cell are gone (fire, drought, flood): back on the ground.
+		if (C.Layer == CanopyLayer && !HasCanopy(C.Cell))
+		{
+			SetCreatureLayer(C, GroundLayer);
+			C.TargetCell = INDEX_NONE;
+			C.MoveProgress = 0.f;
+		}
 
 		// The ground vanished under its feet (flooded): flee to dry land or drown.
 		if (!IsWalkable(C.Cell))
@@ -329,13 +439,19 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			C.State = EEvoCreatureState::Walking;
 			Burn += C.Phenotype.MoveBurn;
 			bWalked = true;
-			C.MoveProgress += C.Phenotype.Speed * Dt;
+			C.MoveProgress += GetCreatureMoveRate(C) * Dt;
 			if (C.MoveProgress >= 1.f)
 			{
-				if (IsWalkable(C.TargetCell))
+				if (C.TargetCell == C.Cell)
+				{
+					// Up or down the trunk (the trees may have gone meanwhile).
+					SetCreatureLayer(C, C.TargetLayer == CanopyLayer && HasCanopy(C.Cell) ? CanopyLayer : GroundLayer);
+				}
+				else if (IsWalkable(C.TargetCell))
 				{
 					MoveTo(C, C.TargetCell);
 				}
+				C.TargetLayer = C.Layer;
 				C.TargetCell = INDEX_NONE;
 				C.MoveProgress = 0.f;
 				C.ThinkTimer = 0.f;
@@ -348,25 +464,30 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			const bool bEatsPlants = C.Diet != EEvoDiet::Carnivore;
 			const bool bEatsMeat = C.Diet != EEvoDiet::Herbivore;
 
-			// Grazing.
-			float& CellBiomass = Biomass[C.Cell];
+			// Grazing on the ground, fruit in the canopy: each layer has its own food and its own competitors.
+			const bool bInCanopy = C.Layer == CanopyLayer;
+			float& CellFood = bInCanopy ? Fruit[C.Cell] : Biomass[C.Cell];
+			const float MinFood = bInCanopy ? T.MinGrazeBiomass * 0.5f : T.MinGrazeBiomass;
 			const bool bHungry = C.Energy < C.Phenotype.MaxEnergy * 0.98f;
-			if (bEatsPlants && bHungry && CellBiomass > T.MinGrazeBiomass)
+			if (bEatsPlants && bHungry && CellFood > MinFood)
 			{
-				const int32 Present = FMath::Max<int32>(1, CreatureCount[C.Cell] - (bEatsMeat ? 0 : PredatorCount[C.Cell]));
-				const float MeanMass = CellMass[C.Cell] > 0.f ? CellMass[C.Cell] / Present : C.Phenotype.BodyMass;
+				const int32 Present = FMath::Max<int32>(1, GetLayerCount(C.Cell, C.Layer) - (bEatsMeat ? 0 : GetLayerPredators(C.Cell, C.Layer)));
+				const float LayerMass = (bInCanopy ? CanopyMass : CellMass)[C.Cell];
+				const float MeanMass = LayerMass > 0.f ? LayerMass / Present : C.Phenotype.BodyMass;
 				const float Dominance = Present > 1 ? FMath::Clamp(C.Phenotype.BodyMass / MeanMass, 0.35f, 1.6f) : 1.f;
-				const float Eaten = FMath::Min(CellBiomass - T.MinGrazeBiomass * 0.5f, C.Phenotype.EatRate * Dominance * Dt);
+				const float Eaten = FMath::Min(CellFood - MinFood * 0.5f, C.Phenotype.EatRate * Dominance * Dt);
 				// Selection report: food eaten, and what body size won or lost compared with an even share.
-				const float EvenShare = FMath::Min(CellBiomass - T.MinGrazeBiomass * 0.5f, C.Phenotype.EatRate * Dt);
-				CellBiomass -= Eaten;
-				C.Energy += Eaten * T.PlantEnergyValue * (Archetype ? Archetype->PlantEfficiency : 1.f);
+				const float EvenShare = FMath::Min(CellFood - MinFood * 0.5f, C.Phenotype.EatRate * Dt);
+				const double FoodValue = T.PlantEnergyValue * (Archetype ? Archetype->PlantEfficiency : 1.f)
+					* (bInCanopy ? Config->FruitEnergyScale * C.Phenotype.FruitEfficiency : C.Phenotype.GrassEfficiency);
+				CellFood -= Eaten;
+				C.Energy += static_cast<float>(Eaten * FoodValue);
 				if (Species.IsValidIndex(C.SpeciesId))
 				{
-					const double PlantValue = T.PlantEnergyValue * (Archetype ? Archetype->PlantEfficiency : 1.f);
 					FEvoSelectionTally& Tally = Species[C.SpeciesId].SelectionTally;
-					Tally.FoodEnergy += Eaten * PlantValue;
-					Tally.CompetitionEnergy += (Eaten - EvenShare) * PlantValue;
+					Tally.FoodEnergy += Eaten * FoodValue;
+					Tally.FruitEnergy += bInCanopy ? Eaten * FoodValue : 0.0;
+					Tally.CompetitionEnergy += (Eaten - EvenShare) * FoodValue;
 				}
 				C.State = EEvoCreatureState::Eating;
 			}
@@ -395,7 +516,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			if (Thinker.ThinkTimer <= 0.f && Thinker.FeedTimer <= 0.f)
 			{
 				Thinker.ThinkTimer = T.ThinkInterval * Rng.FRandRange(0.6f, 1.4f);
-				const bool bThreatened = Thinker.Diet == EEvoDiet::Herbivore && PredatorCount[Thinker.Cell] > 0;
+				const bool bThreatened = Thinker.Diet == EEvoDiet::Herbivore && GetLayerPredators(Thinker.Cell, Thinker.Layer) > 0;
 				const bool bSatisfied = Thinker.State == EEvoCreatureState::Eating && Thinker.Energy < Thinker.Phenotype.MaxEnergy * 0.9f && Damage <= 0.f && !bThreatened;
 				// Fed hunters rest instead of roaming (big predators spend most of their time idle).
 				const bool bResting = Thinker.Diet == EEvoDiet::Carnivore && Archetype && Damage <= 0.f
@@ -469,7 +590,8 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 				continue;
 			}
 			const FEvoCreature& Prey = Creatures[Candidate];
-			if (!Prey.bAlive || Prey.Cell != Cell || Prey.Diet == EEvoDiet::Carnivore || Prey.SpeciesId == Hunter.SpeciesId)
+			// Prey up in the trees are out of reach of hunters on the ground, and the other way round.
+			if (!Prey.bAlive || Prey.Cell != Cell || Prey.Layer != Hunter.Layer || Prey.Diet == EEvoDiet::Carnivore || Prey.SpeciesId == Hunter.SpeciesId)
 			{
 				continue;
 			}
@@ -538,13 +660,16 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		Hunter.Health -= 0.3f * Prey.Phenotype.Defense * Rng.FRand();
 		if (bPounce && IsWalkable(Prey.Cell) && CreatureCount.IsValidIndex(Prey.Cell))
 		{
-			// The hunter lands where the prey stood.
+			// The hunter lands where the prey stood (in the same layer).
+			const uint8 Layer = Hunter.Layer;
+			SetCreatureLayer(Hunter, GroundLayer);
 			--CreatureCount[Hunter.Cell];
 			--PredatorCount[Hunter.Cell];
 			Hunter.FacingCell = Prey.Cell;
 			Hunter.Cell = Prey.Cell;
 			++CreatureCount[Hunter.Cell];
 			++PredatorCount[Hunter.Cell];
+			SetCreatureLayer(Hunter, Layer == CanopyLayer && HasCanopy(Hunter.Cell) ? CanopyLayer : GroundLayer);
 		}
 		KillCreature(Prey, EEvoDeathCause::Predation);
 	}
@@ -563,15 +688,21 @@ void UEvoSimulationSubsystem::Flee(FEvoCreature& Prey, int32 FromCell)
 	{
 		return;
 	}
+	// Up a tree: hunters that cannot climb lose it.
+	if (Prey.Layer == GroundLayer && CanClimb(Prey.Phenotype) && HasCanopy(Prey.Cell))
+	{
+		StartMove(Prey, Prey.Cell, CanopyLayer);
+		return;
+	}
 	int32 Best = INDEX_NONE;
 	float BestScore = -MAX_flt;
 	for (const int32 Neighbor : Grid->GetNeighbors(Prey.Cell))
 	{
-		if (!IsWalkable(Neighbor) || Neighbor == FromCell)
+		if (!IsLayerOpen(Neighbor, Prey.Layer) || Neighbor == FromCell)
 		{
 			continue;
 		}
-		const float Score = -10.f * PredatorCount[Neighbor] - CreatureCount[Neighbor] + Rng.FRand();
+		const float Score = -10.f * GetLayerPredators(Neighbor, Prey.Layer) - GetLayerCount(Neighbor, Prey.Layer) + Rng.FRand();
 		if (Score > BestScore)
 		{
 			BestScore = Score;
@@ -580,9 +711,7 @@ void UEvoSimulationSubsystem::Flee(FEvoCreature& Prey, int32 FromCell)
 	}
 	if (Best != INDEX_NONE)
 	{
-		Prey.TargetCell = Best;
-		Prey.FacingCell = Best;
-		Prey.MoveProgress = 0.f;
+		StartMove(Prey, Best, Prey.Layer);
 	}
 }
 
@@ -594,27 +723,32 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 	const bool bEatsMeat = C.Diet != EEvoDiet::Herbivore;
 	const bool bHunting = bEatsMeat && Archetype && C.Energy < C.Phenotype.MaxEnergy * Archetype->HungerThreshold;
 	const float PlantWeight = bEatsPlants ? (Archetype ? Archetype->PlantEfficiency : 1.f) : 0.f;
+	// What a unit of food is worth to this body in each layer.
+	const float LayerFoodWeight[2] = { PlantWeight * C.Phenotype.GrassEfficiency, PlantWeight * C.Phenotype.FruitEfficiency * Config->FruitEnergyScale };
 	const float Fear = (C.Diet == EEvoDiet::Herbivore && Archetype) ? Archetype->PredatorFear : 0.f;
+	const bool bClimber = CanClimb(C.Phenotype);
+	const uint8 Layer = C.Layer;
 
-	// Occasional exploration keeps populations spreading.
-	if (Rng.FRand() < T.WanderChance && !(Fear > 0.f && PredatorCount[C.Cell] > 0))
+	// Occasional exploration keeps populations spreading (in its own layer).
+	if (Rng.FRand() < T.WanderChance && !(Fear > 0.f && GetLayerPredators(C.Cell, Layer) > 0))
 	{
 		const TConstArrayView<int32> Neighbors = Grid->GetNeighbors(C.Cell);
 		const int32 Candidate = Neighbors[Rng.RandRange(0, Neighbors.Num() - 1)];
-		if (IsWalkable(Candidate) && CreatureCount[Candidate] < T.MaxCreaturesPerCell)
+		if (IsLayerOpen(Candidate, Layer) && GetLayerCount(Candidate, Layer) < T.MaxCreaturesPerCell)
 		{
-			C.TargetCell = Candidate;
-			C.FacingCell = Candidate;
-			C.MoveProgress = 0.f;
+			StartMove(C, Candidate, Layer);
 		}
 		return;
 	}
 
-	// Look around (vision gene) and score each visible cell: food, prey, predators, crowding, comfort, distance.
+	// Look around (vision gene) and score each visible cell and layer: food, prey, predators, crowding,
+	// comfort, distance. The canopy is an option only for climbers, where the trees are dense.
 	Grid->GatherRings(C.Cell, C.Phenotype.VisionRings, ScratchCells, ScratchRings, ScratchFirstSteps);
 
+	const float LayerChangePenalty = T.DistancePenalty * Config->LayerChangeRings;
 	float BestScore = -MAX_flt;
 	int32 BestIndex = 0;
+	uint8 BestLayer = Layer;
 	for (int32 K = 0; K < ScratchCells.Num(); ++K)
 	{
 		const int32 Cell = ScratchCells[K];
@@ -626,42 +760,63 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 		EvaluateEnvironment(C.Phenotype, Cell, There);
 		const float Avoidance = There.Avoidance;
 
-		const int32 Self = Cell == C.Cell ? 1 : 0;
-		const int32 Predators = PredatorCount[Cell] - (bEatsMeat ? Self : 0);
-		const int32 Others = CreatureCount[Cell] - Self;
-		float Score = Biomass[Cell] * PlantWeight
-			- Avoidance
-			- T.DistancePenalty * ScratchRings[K]
-			- Fear * Predators
-			+ Rng.FRand() * 2.f;
-		if (bEatsMeat)
+		for (uint8 Option = GroundLayer; Option <= CanopyLayer; ++Option)
 		{
-			const int32 Prey = FMath::Max(0, CreatureCount[Cell] - PredatorCount[Cell]);
-			Score += bHunting ? Archetype->PreyAttraction * FMath::Min(Prey, 3) : 0.f;
-			Score -= T.CrowdPenalty * Predators;
-		}
-		else
-		{
-			Score -= T.CrowdPenalty * Others;
-		}
-		if (Score > BestScore)
-		{
-			BestScore = Score;
-			BestIndex = K;
+			if (Option == CanopyLayer && !(bClimber && HasCanopy(Cell)))
+			{
+				continue;
+			}
+			const int32 Self = (Cell == C.Cell && Layer == Option) ? 1 : 0;
+			const int32 Predators = GetLayerPredators(Cell, Option) - (bEatsMeat ? Self : 0);
+			const int32 Others = GetLayerCount(Cell, Option) - Self;
+			const float Food = Option == CanopyLayer ? Fruit[Cell] : Biomass[Cell];
+			float Score = Food * LayerFoodWeight[Option]
+				- Avoidance
+				- T.DistancePenalty * ScratchRings[K]
+				- Fear * Predators
+				+ Rng.FRand() * 2.f;
+			if (bEatsMeat)
+			{
+				const int32 Prey = FMath::Max(0, GetLayerCount(Cell, Option) - GetLayerPredators(Cell, Option));
+				Score += bHunting ? Archetype->PreyAttraction * FMath::Min(Prey, 3) : 0.f;
+				Score -= T.CrowdPenalty * Predators;
+			}
+			else
+			{
+				Score -= T.CrowdPenalty * Others;
+			}
+			Score -= Option != Layer ? LayerChangePenalty : 0.f;
+			if (Score > BestScore)
+			{
+				BestScore = Score;
+				BestIndex = K;
+				BestLayer = Option;
+			}
 		}
 	}
 
 	const int32 BestCell = ScratchCells[BestIndex];
 	if (BestCell == C.Cell)
 	{
+		if (BestLayer != Layer)
+		{
+			StartMove(C, C.Cell, BestLayer);
+		}
 		return;
 	}
 	const int32 Step = ScratchFirstSteps[BestIndex];
-	if (IsWalkable(Step))
+	if (!IsWalkable(Step))
 	{
-		C.TargetCell = Step;
-		C.FacingCell = Step;
-		C.MoveProgress = 0.f;
+		return;
+	}
+	if (Layer == CanopyLayer)
+	{
+		// From branch to branch towards a canopy goal; any other goal starts by climbing down.
+		StartMove(C, (BestLayer == CanopyLayer && HasCanopy(Step)) ? Step : C.Cell, (BestLayer == CanopyLayer && HasCanopy(Step)) ? CanopyLayer : GroundLayer);
+	}
+	else
+	{
+		StartMove(C, Step, GroundLayer);
 	}
 }
 
@@ -676,14 +831,16 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	const int32 ArchetypeIndex = Parent.Archetype;
 	const FEvoCreatureTuning& T = GetTuning(ArchetypeIndex);
 
-	// Carrying capacity: a crowded cell pushes the birth to a quieter neighbour, or prevents it.
+	// Carrying capacity (per layer: the canopy adds room): a crowded cell pushes the birth to a quieter
+	// neighbour, or prevents it. Young are born in their parent's layer.
+	const uint8 BirthLayer = Parent.Layer;
 	int32 BirthCell = Parent.Cell;
-	if (CreatureCount[BirthCell] >= T.MaxCreaturesPerCell)
+	if (GetLayerCount(BirthCell, BirthLayer) >= T.MaxCreaturesPerCell)
 	{
 		BirthCell = INDEX_NONE;
 		for (const int32 Neighbor : Grid->GetNeighbors(Parent.Cell))
 		{
-			if (IsWalkable(Neighbor) && CreatureCount[Neighbor] < T.MaxCreaturesPerCell)
+			if (IsLayerOpen(Neighbor, BirthLayer) && GetLayerCount(Neighbor, BirthLayer) < T.MaxCreaturesPerCell)
 			{
 				BirthCell = Neighbor;
 				break;
@@ -758,18 +915,18 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	for (int32 K = 0; K < Children.Num() && Creatures.Num() < Config->MaxCreatures; ++K)
 	{
 		int32 Cell = BirthCell;
-		if (K > 0 && CreatureCount[Cell] >= T.MaxCreaturesPerCell)
+		if (K > 0 && GetLayerCount(Cell, BirthLayer) >= T.MaxCreaturesPerCell)
 		{
 			const TConstArrayView<int32> Neighbors = Grid->GetNeighbors(ParentCell);
 			const int32 Candidate = Neighbors[Rng.RandRange(0, Neighbors.Num() - 1)];
-			if (!IsWalkable(Candidate) || CreatureCount[Candidate] >= T.MaxCreaturesPerCell)
+			if (!IsLayerOpen(Candidate, BirthLayer) || GetLayerCount(Candidate, BirthLayer) >= T.MaxCreaturesPerCell)
 			{
 				continue;
 			}
 			Cell = Candidate;
 		}
 		const FEvoPhenotype ChildPhenotype = ComputePhenotype(Children[K], ArchetypeIndex);
-		const int32 ChildIndex = AddCreature(SpeciesId, Children[K], Cell, Generation, FMath::Min(1.f, ChildEnergy / FMath::Max(ChildPhenotype.MaxEnergy, 1.f)), ParentId, MutationDistances[K]);
+		const int32 ChildIndex = AddCreature(SpeciesId, Children[K], Cell, Generation, FMath::Min(1.f, ChildEnergy / FMath::Max(ChildPhenotype.MaxEnergy, 1.f)), ParentId, MutationDistances[K], BirthLayer);
 		if (Species.IsValidIndex(SpeciesId))
 		{
 			++Species[SpeciesId].SelectionTally.Births;

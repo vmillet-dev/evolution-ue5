@@ -251,6 +251,66 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
 	float CorpseFertility = 0.04f;
 
+	// --- Trees and canopy (vision 8.2, 8.3) ---
+	/** Trees need moister air than grass: no tree below this humidity, full cover from TreeIdealHumidity. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0", ClampMax = "1"))
+	float TreeMinHumidity = 0.4f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0", ClampMax = "1"))
+	float TreeIdealHumidity = 0.65f;
+
+	/** No tree below this temperature (deg C), full cover from TreeMinTemperature + 8. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy")
+	float TreeMinTemperature = -2.f;
+
+	/** Trees grow slowly: fraction of the gap to their capacity covered per second. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
+	float TreeGrowthRate = 0.005f;
+
+	/** Trees beyond their capacity (drier, colder) die back at this rate per second. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
+	float TreeDeclineRate = 0.02f;
+
+	/** Share of the grass a full tree cover shades out (the forest's food is in the canopy). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0", ClampMax = "1"))
+	float TreeShade = 0.4f;
+
+	/** Trees and fruit are updated every N steps (they change slowly). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "1", ClampMax = "100"))
+	int32 TreeUpdateInterval = 10;
+
+	/** Tree cover from which a cell has a canopy creatures can live in (forests also start there). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0.05", ClampMax = "1"))
+	float MinCanopyCover = 0.5f;
+
+	/** Fruit (in biomass units) a fully wooded cell holds. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
+	float FruitCapacity = 50.f;
+
+	/** Fraction of the missing fruit that grows back per second. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
+	float FruitGrowthRate = 0.03f;
+
+	/** Energy of a unit of fruit compared with a unit of grass (before digestion). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
+	float FruitEnergyScale = 2.f;
+
+	/** Climbing trait needed to reach the canopy at all. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0", ClampMax = "1"))
+	float MinClimbAbility = 0.15f;
+
+	/** Climbing up or down takes 1 / (ClimbRate x climbing) seconds. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0.05"))
+	float ClimbRate = 1.6f;
+
+	/** Speed from branch to branch, as a fraction of the walking speed at climbing 0 and 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy")
+	FVector2D CanopySpeedScale = FVector2D(0.3f, 0.8f);
+
+	/** Score a creature gives up to change layer (in rings of distance). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
+	float LayerChangeRings = 0.5f;
+
 	// --- Environment ---
 	/**
 	 * Conditions creatures must tolerate (temperature, humidity, altitude...). Each factor fills a

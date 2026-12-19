@@ -80,6 +80,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FEvoColorRamp MutationRamp;
 
+	/** Tree cover 0..1 (the canopy starts at the simulation's MinCanopyCover). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
+	FEvoColorRamp TreeRamp;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FLinearColor HeatmapWaterColor = FLinearColor(0.02f, 0.04f, 0.09f);
 

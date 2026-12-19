@@ -624,6 +624,55 @@ void UEvoSimulationSubsystem::DetectReportEvents(FEvoSpecies& S, const FEvoSelec
 			S.PendingBiomes = NewBiomes & ~Confirmed;
 		}
 	}
+
+	// Habitat layers (the canopy): same rule, enough individuals living there at two checks in a row.
+	{
+		const int32 MinCount = FMath::Max(Config->ColonizationMinIndividuals, FMath::CeilToInt(Population * 0.05f));
+		const int32 CanopyBit = 1 << static_cast<int32>(EEvoHabitatLayer::Canopy);
+		const int32 Settled = (1 << static_cast<int32>(EEvoHabitatLayer::Ground)) | (S.CanopyPopulation >= MinCount ? CanopyBit : 0);
+		if (S.ColonizedLayers == 0)
+		{
+			S.ColonizedLayers = Settled;
+			S.PendingLayers = 0;
+		}
+		else
+		{
+			const int32 NewLayers = Settled & ~S.ColonizedLayers;
+			if (NewLayers & S.PendingLayers & CanopyBit)
+			{
+				const int32 Climbing = GenomeConfig ? GenomeConfig->FindTrait(GenomeConfig->ClimbingTrait) : INDEX_NONE;
+				FEvoEvent Event = MakeEvent(EEvoEventType::Colonization, EEvoEventImportance::Notable);
+				Event.Species.Add({ S.Id, EEvoEventRole::Subject, S.CanopyPopulation });
+				int32 Home = INDEX_NONE;
+				int32 HomeCount = 0;
+				TMap<int32, int32> Counts;
+				for (const FEvoCreature& C : Creatures)
+				{
+					if (C.bAlive && C.SpeciesId == S.Id && C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy))
+					{
+						const int32 Count = ++Counts.FindOrAdd(C.Cell);
+						if (Count > HomeCount || (Count == HomeCount && C.Cell < Home))
+						{
+							HomeCount = Count;
+							Home = C.Cell;
+						}
+					}
+				}
+				Event.Context = MakeEventContext(S.Id, Home);
+				// The population now climbs well enough: the mean climbing trait is what changed.
+				Event.Cause.Kind = EEvoEventCauseKind::Dispersal;
+				Event.Cause.Source = GenomeConfig ? GenomeConfig->ClimbingTrait : NAME_None;
+				Event.Cause.Value = S.TraitMean.IsValidIndex(Climbing) ? S.TraitMean[Climbing] : 0.f;
+				Event.Consequence.Trait = TEXT("Canopy");
+				Event.Consequence.Before = 1.f;
+				Event.Consequence.After = 2.f;
+				Event.Consequence.Count = S.CanopyPopulation;
+				S.ColonizedLayers |= CanopyBit;
+				AddEvent(Event);
+			}
+			S.PendingLayers = NewLayers & ~S.ColonizedLayers;
+		}
+	}
 }
 
 void UEvoSimulationSubsystem::DetectClimateEvent()

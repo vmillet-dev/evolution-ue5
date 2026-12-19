@@ -223,6 +223,25 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
 	FName ArmourTrait = TEXT("Armour");
 
+	/** Ability to climb into the canopy and move in it (neutral 0: no climbing). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	FName ClimbingTrait = TEXT("Climbing");
+
+	/** Energy multiplier on fruit (neutral 0: fruit does not feed). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	FName FruitDigestionTrait = TEXT("FruitDigestion");
+
+	/** Energy multiplier on grass (neutral 1). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	FName GrassDigestionTrait = TEXT("GrassDigestion");
+
+	// --- Genes the default canopy traits read (BuildDefaultTraits) ---
+	UPROPERTY(EditAnywhere, Category = "Default traits")
+	FName ClimbingGene = TEXT("Climbing");
+
+	UPROPERTY(EditAnywhere, Category = "Default traits")
+	FName FruitDietGene = TEXT("FruitDiet");
+
 	// --- Legacy: genes the built-in formulas read before traits; they only build the default traits ---
 	UPROPERTY(EditAnywhere, Category = "Legacy")
 	FName SizeGene = TEXT("Size");
@@ -309,7 +328,11 @@ public:
 	/** Body size trait of a genome (0.5 without one): births size their offspring with it. */
 	float GetBodySize(const FEvoGenome& Genome) const;
 
-	/** Replaces Traits with the default ones, one per core trait, each reading its legacy core gene. */
+	/**
+	 * Replaces Traits with the default ones, one per core trait, each reading its legacy core gene. With the
+	 * canopy genes: climbing (hindered by size), fruit and grass digestion (a fruit diet digests grass worse),
+	 * and climbers walk a little slower.
+	 */
 	void BuildDefaultTraits();
 
 	/** Index of a module in genomes, INDEX_NONE if unknown. */
@@ -402,6 +425,9 @@ private:
 		int32 MetabolicRate = INDEX_NONE;
 		int32 Fecundity = INDEX_NONE;
 		int32 Armour = INDEX_NONE;
+		int32 Climbing = INDEX_NONE;
+		int32 FruitDigestion = INDEX_NONE;
+		int32 GrassDigestion = INDEX_NONE;
 		int32 Legs = INDEX_NONE;
 		TArray<FResolvedTrait> Traits;
 		bool bValid = false;

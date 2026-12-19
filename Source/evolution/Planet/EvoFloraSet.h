@@ -122,7 +122,8 @@ class EVOLUTION_API UEvoFloraSet : public UPrimaryDataAsset
 public:
 	UEvoFloraSet()
 	{
-		SlotsPerLayer[0] = 2; SlotsPerLayer[1] = 2; SlotsPerLayer[2] = 10; SlotsPerLayer[3] = 2; SlotsPerLayer[4] = 3;
+		// Four tree slots: dense forests look closed, and creatures living in the canopy sit among the crowns.
+		SlotsPerLayer[0] = 4; SlotsPerLayer[1] = 2; SlotsPerLayer[2] = 10; SlotsPerLayer[3] = 2; SlotsPerLayer[4] = 3;
 	}
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora", meta = (TitleProperty = "Name"))

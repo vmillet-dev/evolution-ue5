@@ -102,6 +102,9 @@ struct FEvoPhenotype
 	float ReproCooldown = 9.f;
 	int32 LitterSize = 1;		// offspring per birth
 	float Defense = 0.f;		// 0..1, lowers the success of predators
+	float Climbing = 0.f;		// 0..1, reaching and moving in the canopy (below the config minimum: cannot climb)
+	float FruitEfficiency = 0.f;	// energy multiplier on fruit (canopy food)
+	float GrassEfficiency = 1.f;	// energy multiplier on grass (ground food)
 	/** Comfort range per environment factor (same order as the simulation config). */
 	FEvoToleranceWindow Tolerance[EvoMaxFactors];
 };

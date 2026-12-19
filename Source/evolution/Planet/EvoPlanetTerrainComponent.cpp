@@ -43,6 +43,7 @@ UEvoPlanetTerrainComponent::UEvoPlanetTerrainComponent(const FObjectInitializer&
 
 	MutationRamp.Max = 3.f;
 	MutationRamp.Stops = { FLinearColor(0.08f, 0.08f, 0.14f), FLinearColor(0.35f, 0.20f, 0.70f), FLinearColor(0.85f, 0.45f, 1.00f) };
+	TreeRamp.Stops = { FLinearColor(0.42f, 0.36f, 0.28f), FLinearColor(0.50f, 0.58f, 0.25f), FLinearColor(0.10f, 0.45f, 0.12f), FLinearColor(0.02f, 0.22f, 0.06f) };
 }
 
 void UEvoPlanetTerrainComponent::OnRegister()
@@ -282,6 +283,7 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 	const TArray<float>& Biomass = Simulation->GetBiomass();
 	const TArray<uint16>& Predators = Simulation->GetPredatorCounts();
 	const TArray<float>& Mutation = Simulation->GetMutationBoost();
+	const TArray<float>& Trees = Simulation->GetTreeCover();
 	const UEvoEnvironmentFactor* Factor = ActiveLayer.Source == EEvoHeatmapSource::Factor ? Simulation->GetFactor(ActiveLayer.FactorIndex) : nullptr;
 	const TArray<float>* FactorValues = Factor ? &Simulation->GetFactorValues(ActiveLayer.FactorIndex) : nullptr;
 	const TArray<uint8>& Biomes = Simulation->GetBiomes();
@@ -310,6 +312,9 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 			break;
 		case EEvoHeatmapSource::Mutation:
 			Color = MutationRamp.Evaluate(Mutation[Cell]);
+			break;
+		case EEvoHeatmapSource::Trees:
+			Color = bWater ? HeatmapWaterColor : TreeRamp.Evaluate(Trees.IsValidIndex(Cell) ? Trees[Cell] : 0.f);
 			break;
 		case EEvoHeatmapSource::Biomes:
 		default:

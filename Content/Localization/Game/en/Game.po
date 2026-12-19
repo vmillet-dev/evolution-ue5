@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-19 08:35\n"
-"PO-Revision-Date: 2026-12-19 08:35\n"
+"POT-Creation-Date: 2026-12-19 09:17\n"
+"PO-Revision-Date: 2026-12-19 09:17\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -132,16 +132,30 @@ msgctxt "EvoEnvironment,Thirst"
 msgid "thirst"
 msgstr "thirst"
 
+#. Key:	TraitGrassDigestion
+#. SourceLocation:	Source/evolution/Genetics/EvoGenomeConfig.cpp(102)
+#: Source/evolution/Genetics/EvoGenomeConfig.cpp(102)
+msgctxt "EvoGenome,TraitGrassDigestion"
+msgid "Grass digestion"
+msgstr "Grass digestion"
+
+#. Key:	TraitGrassDigestionDesc
+#. SourceLocation:	Source/evolution/Genetics/EvoGenomeConfig.cpp(103)
+#: Source/evolution/Genetics/EvoGenomeConfig.cpp(103)
+msgctxt "EvoGenome,TraitGrassDigestionDesc"
+msgid "Energy drawn from grass: a gut made for fruit digests it worse."
+msgstr "Energy drawn from grass: a gut made for fruit digests it worse."
+
 #. Key:	LegsModule
-#. SourceLocation:	Source/evolution/Genetics/EvoGenomeConfig.cpp(140)
-#: Source/evolution/Genetics/EvoGenomeConfig.cpp(140)
+#. SourceLocation:	Source/evolution/Genetics/EvoGenomeConfig.cpp(181)
+#: Source/evolution/Genetics/EvoGenomeConfig.cpp(181)
 msgctxt "EvoGenome,LegsModule"
 msgid "Legs"
 msgstr "Legs"
 
 #. Key:	LegsModuleDesc
-#. SourceLocation:	Source/evolution/Genetics/EvoGenomeConfig.cpp(141)
-#: Source/evolution/Genetics/EvoGenomeConfig.cpp(141)
+#. SourceLocation:	Source/evolution/Genetics/EvoGenomeConfig.cpp(182)
+#: Source/evolution/Genetics/EvoGenomeConfig.cpp(182)
 msgctxt "EvoGenome,LegsModuleDesc"
 msgid "Pairs of legs: more legs run faster but cost energy."
 msgstr "Pairs of legs: more legs run faster but cost energy."
@@ -229,6 +243,34 @@ msgstr "Armour"
 msgctxt "EvoGenome,TraitArmourDesc"
 msgid "Horns and thick skin against predators."
 msgstr "Horns and thick skin against predators."
+
+#. Key:	TraitClimbing
+#. SourceLocation:	Source/evolution/Genetics/EvoGenomeConfig.cpp(78)
+#: Source/evolution/Genetics/EvoGenomeConfig.cpp(78)
+msgctxt "EvoGenome,TraitClimbing"
+msgid "Climbing"
+msgstr "Climbing"
+
+#. Key:	TraitClimbingDesc
+#. SourceLocation:	Source/evolution/Genetics/EvoGenomeConfig.cpp(79)
+#: Source/evolution/Genetics/EvoGenomeConfig.cpp(79)
+msgctxt "EvoGenome,TraitClimbingDesc"
+msgid "Reaching the canopy and moving from branch to branch; heavy bodies climb badly."
+msgstr "Reaching the canopy and moving from branch to branch; heavy bodies climb badly."
+
+#. Key:	TraitFruitDigestion
+#. SourceLocation:	Source/evolution/Genetics/EvoGenomeConfig.cpp(96)
+#: Source/evolution/Genetics/EvoGenomeConfig.cpp(96)
+msgctxt "EvoGenome,TraitFruitDigestion"
+msgid "Fruit digestion"
+msgstr "Fruit digestion"
+
+#. Key:	TraitFruitDigestionDesc
+#. SourceLocation:	Source/evolution/Genetics/EvoGenomeConfig.cpp(97)
+#: Source/evolution/Genetics/EvoGenomeConfig.cpp(97)
+msgctxt "EvoGenome,TraitFruitDigestionDesc"
+msgid "Energy drawn from fruit."
+msgstr "Energy drawn from fruit."
 
 #. Key:	DurationSeconds
 #. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(189)
@@ -384,51 +426,58 @@ msgctxt "EvoJournal,PressureOther"
 msgid "New main threat for the {0}: {1}."
 msgstr "New main threat for the {0}: {1}."
 
+#. Key:	ColonizationCanopy
+#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(330)
+#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(330)
+msgctxt "EvoJournal,ColonizationCanopy"
+msgid "The {0} settle in the canopy: {1} individuals now live in the trees, out of reach of the predators that cannot climb."
+msgstr "The {0} settle in the canopy: {1} individuals now live in the trees, out of reach of the predators that cannot climb."
+
 #. Key:	Colonization
-#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(328)
-#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(328)
+#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(333)
+#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(333)
 msgctxt "EvoJournal,Colonization"
 msgid "The {0} settle in a new biome: {1} ({2} individuals)."
 msgstr "The {0} settle in a new biome: {1} ({2} individuals)."
 
 #. Key:	SpeciesExtinct
-#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(332)
-#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(332)
+#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(337)
+#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(337)
 msgctxt "EvoJournal,SpeciesExtinct"
 msgid "The {0} lineage dies out after {1} generations."
 msgstr "The {0} lineage dies out after {1} generations."
 
 #. Key:	ExtinctDescendants
-#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(336)
-#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(336)
+#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(341)
+#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(341)
 msgctxt "EvoJournal,ExtinctDescendants"
 msgid "Its descendants live on in {0} {0}|plural(one=species,other=species)."
 msgstr "Its descendants live on in {0} {0}|plural(one=species,other=species)."
 
 #. Key:	DivinePower
-#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(341)
-#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(341)
+#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(346)
+#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(346)
 msgctxt "EvoJournal,DivinePower"
 msgid "{0}: {1} creatures perish."
 msgstr "{0}: {1} creatures perish."
 
 #. Key:	PositiveDegrees
-#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(347)
-#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(347)
+#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(352)
+#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(352)
 msgctxt "EvoJournal,PositiveDegrees"
 msgid "+{0}"
 msgstr "+{0}"
 
 #. Key:	ClimateCools
-#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(350)
-#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(350)
+#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(355)
+#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(355)
 msgctxt "EvoJournal,ClimateCools"
 msgid "The climate cools: {0} °C compared with the start."
 msgstr "The climate cools: {0} °C compared with the start."
 
 #. Key:	ClimateWarms
-#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(351)
-#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(351)
+#. SourceLocation:	Source/evolution/Narrative/EvoJournalSubsystem.cpp(356)
+#: Source/evolution/Narrative/EvoJournalSubsystem.cpp(356)
 msgctxt "EvoJournal,ClimateWarms"
 msgid "The climate warms: {0} °C compared with the start."
 msgstr "The climate warms: {0} °C compared with the start."
@@ -644,106 +693,120 @@ msgid "Mountain"
 msgstr "Mountain"
 
 #. Key:	CauseOldAge
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(563)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(563)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(579)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(579)
 msgctxt "EvoUI,CauseOldAge"
 msgid "old age"
 msgstr "old age"
 
 #. Key:	CausePredation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(563)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(563)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(579)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(579)
 msgctxt "EvoUI,CausePredation"
 msgid "predators"
 msgstr "predators"
 
 #. Key:	CauseStarvation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(563)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(563)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(579)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(579)
 msgctxt "EvoUI,CauseStarvation"
 msgid "hunger"
 msgstr "hunger"
 
 #. Key:	CauseCatastrophe
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(564)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(564)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(580)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(580)
 msgctxt "EvoUI,CauseCatastrophe"
 msgid "catastrophes"
 msgstr "catastrophes"
 
 #. Key:	CauseDisease
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(564)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(564)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(580)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(580)
 msgctxt "EvoUI,CauseDisease"
 msgid "disease"
 msgstr "disease"
 
 #. Key:	HeatBiomes
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(598)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(598)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(614)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(614)
 msgctxt "EvoUI,HeatBiomes"
 msgid "Biomes"
 msgstr "Biomes"
 
 #. Key:	LegendBiomes
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(598)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(598)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(614)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(614)
 msgctxt "EvoUI,LegendBiomes"
 msgid "Biomes (H: next map)"
 msgstr "Biomes (H: next map)"
 
 #. Key:	HeatFood
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(606)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(606)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(622)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(622)
 msgctxt "EvoUI,HeatFood"
 msgid "Plants"
 msgstr "Plants"
 
 #. Key:	LegendFood
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(606)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(606)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(622)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(622)
 msgctxt "EvoUI,LegendFood"
 msgid "Food: brown none  >  green plenty"
 msgstr "Food: brown none  >  green plenty"
 
+#. Key:	HeatTrees
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(623)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(623)
+msgctxt "EvoUI,HeatTrees"
+msgid "Forests"
+msgstr "Forests"
+
+#. Key:	LegendTrees
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(623)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(623)
+msgctxt "EvoUI,LegendTrees"
+msgid "Tree cover: bare  >  dark green canopy (climbers live there)"
+msgstr "Tree cover: bare  >  dark green canopy (climbers live there)"
+
 #. Key:	HeatDensity
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(607)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(607)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(624)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(624)
 msgctxt "EvoUI,HeatDensity"
 msgid "Density"
 msgstr "Density"
 
 #. Key:	LegendDensity
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(607)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(607)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(624)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(624)
 msgctxt "EvoUI,LegendDensity"
 msgid "Density: dark empty  >  yellow crowded"
 msgstr "Density: dark empty  >  yellow crowded"
 
 #. Key:	HeatPredators
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(608)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(608)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(625)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(625)
 msgctxt "EvoUI,HeatPredators"
 msgid "Predators"
 msgstr "Predators"
 
 #. Key:	LegendPredators
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(608)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(608)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(625)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(625)
 msgctxt "EvoUI,LegendPredators"
 msgid "Predators: dark none  >  red many"
 msgstr "Predators: dark none  >  red many"
 
 #. Key:	HeatMutation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(609)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(609)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(626)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(626)
 msgctxt "EvoUI,HeatMutation"
 msgid "Mutations"
 msgstr "Mutations"
 
 #. Key:	LegendMutation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(609)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(609)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(626)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(626)
 msgctxt "EvoUI,LegendMutation"
 msgid "Mutation rate: dark normal  >  violet boosted by cosmic rays"
 msgstr "Mutation rate: dark normal  >  violet boosted by cosmic rays"
@@ -1043,302 +1106,302 @@ msgid "{0}  ·  generation {1}"
 msgstr "{0}  ·  generation {1}"
 
 #. Key:	Herbivore
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(243)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(243)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(246)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(246)
 msgctxt "EvoContent,Herbivore"
 msgid "Herbivore"
 msgstr "Herbivore"
 
 #. Key:	Carnivore
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(257)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(257)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(261)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(261)
 msgctxt "EvoContent,Carnivore"
 msgid "Carnivore"
 msgstr "Carnivore"
 
 #. Key:	PowerWater
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(427)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(427)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(432)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(432)
 msgctxt "EvoContent,PowerWater"
 msgid "Water"
 msgstr "Water"
 
 #. Key:	PowerWaterDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(427)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(427)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(432)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(432)
 msgctxt "EvoContent,PowerWaterDesc"
 msgid "Digs the ground below sea level: creates seas and lakes, and brings moisture around them."
 msgstr "Digs the ground below sea level: creates seas and lakes, and brings moisture around them."
 
 #. Key:	PowerRaise
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(430)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(430)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(435)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(435)
 msgctxt "EvoContent,PowerRaise"
 msgid "Land"
 msgstr "Land"
 
 #. Key:	PowerRaiseDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(430)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(430)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(435)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(435)
 msgctxt "EvoContent,PowerRaiseDesc"
 msgid "Raises the ground: new land, hills and cold mountains with thin air. Undo with Ctrl+Z for 10 seconds."
 msgstr "Raises the ground: new land, hills and cold mountains with thin air. Undo with Ctrl+Z for 10 seconds."
 
 #. Key:	PowerCool
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(433)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(433)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(438)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(438)
 msgctxt "EvoContent,PowerCool"
 msgid "Cool"
 msgstr "Cool"
 
 #. Key:	PowerCoolDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(433)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(433)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(438)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(438)
 msgctxt "EvoContent,PowerCoolDesc"
 msgid "Lowers the target temperature of a zone; the real temperature follows slowly."
 msgstr "Lowers the target temperature of a zone; the real temperature follows slowly."
 
 #. Key:	PowerHeat
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(436)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(436)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(441)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(441)
 msgctxt "EvoContent,PowerHeat"
 msgid "Warm"
 msgstr "Warm"
 
 #. Key:	PowerHeatDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(436)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(436)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(441)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(441)
 msgctxt "EvoContent,PowerHeatDesc"
 msgid "Raises the target temperature of a zone; the real temperature follows slowly."
 msgstr "Raises the target temperature of a zone; the real temperature follows slowly."
 
 #. Key:	PowerRain
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(439)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(439)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(444)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(444)
 msgctxt "EvoContent,PowerRain"
 msgid "Rain"
 msgstr "Rain"
 
 #. Key:	PowerRainDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(439)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(439)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(444)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(444)
 msgctxt "EvoContent,PowerRainDesc"
 msgid "Makes a zone wetter for a while: plants grow on dry land."
 msgstr "Makes a zone wetter for a while: plants grow on dry land."
 
 #. Key:	PowerDrought
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(442)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(442)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(447)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(447)
 msgctxt "EvoContent,PowerDrought"
 msgid "Drought"
 msgstr "Drought"
 
 #. Key:	PowerDroughtDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(442)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(442)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(447)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(447)
 msgctxt "EvoContent,PowerDroughtDesc"
 msgid "Dries a zone out: plants thin out and only creatures able to store water stay comfortable."
 msgstr "Dries a zone out: plants thin out and only creatures able to store water stay comfortable."
 
 #. Key:	PowerSeed
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(451)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(451)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(456)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(456)
 msgctxt "EvoContent,PowerSeed"
 msgid "Sow"
 msgstr "Sow"
 
 #. Key:	PowerSeedDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(451)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(451)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(456)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(456)
 msgctxt "EvoContent,PowerSeedDesc"
 msgid "Adds plants to a zone (they only last where the climate suits them)."
 msgstr "Adds plants to a zone (they only last where the climate suits them)."
 
 #. Key:	PowerLife
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(454)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(454)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(459)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(459)
 msgctxt "EvoContent,PowerLife"
 msgid "Herbivores"
 msgstr "Herbivores"
 
 #. Key:	PowerLifeDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(454)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(454)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(459)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(459)
 msgctxt "EvoContent,PowerLifeDesc"
 msgid "Places a group of a brand new herbivore species."
 msgstr "Places a group of a brand new herbivore species."
 
 #. Key:	PowerPredators
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(457)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(457)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(462)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(462)
 msgctxt "EvoContent,PowerPredators"
 msgid "Predators"
 msgstr "Predators"
 
 #. Key:	PowerPredatorsDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(457)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(457)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(462)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(462)
 msgctxt "EvoContent,PowerPredatorsDesc"
 msgid "Releases a pack of carnivores. Their prey will evolve speed, vision and horns... or vanish."
 msgstr "Releases a pack of carnivores. Their prey will evolve speed, vision and horns... or vanish."
 
 #. Key:	PowerMutation
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(460)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(460)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(465)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(465)
 msgctxt "EvoContent,PowerMutation"
 msgid "Cosmic rays"
 msgstr "Cosmic rays"
 
 #. Key:	PowerMutationDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(460)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(460)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(465)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(465)
 msgctxt "EvoContent,PowerMutationDesc"
 msgid "Bathes a zone in radiation: births there mutate much more for a minute. Faster evolution, for better or worse."
 msgstr "Bathes a zone in radiation: births there mutate much more for a minute. Faster evolution, for better or worse."
 
 #. Key:	PowerEpidemic
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(463)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(463)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(468)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(468)
 msgctxt "EvoContent,PowerEpidemic"
 msgid "Epidemic"
 msgstr "Epidemic"
 
 #. Key:	PowerEpidemicDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(463)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(463)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(468)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(468)
 msgctxt "EvoContent,PowerEpidemicDesc"
 msgid "Spreads a disease: deadlier in crowded herds and in genetically uniform species."
 msgstr "Spreads a disease: deadlier in crowded herds and in genetically uniform species."
 
 #. Key:	EpidemicJournal
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(469)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(469)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(474)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(474)
 msgctxt "EvoContent,EpidemicJournal"
 msgid "An epidemic breaks out: {0} creatures die. Diverse species resist better."
 msgstr "An epidemic breaks out: {0} creatures die. Diverse species resist better."
 
 #. Key:	PowerVolcano
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(472)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(472)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(477)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(477)
 msgctxt "EvoContent,PowerVolcano"
 msgid "Volcano"
 msgstr "Volcano"
 
 #. Key:	PowerVolcanoDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(472)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(472)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(477)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(477)
 msgctxt "EvoContent,PowerVolcanoDesc"
 msgid "Raises a volcano: burning lava around the crater, then very fertile ashes. Click twice to confirm."
 msgstr "Raises a volcano: burning lava around the crater, then very fertile ashes. Click twice to confirm."
 
 #. Key:	VolcanoJournal
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(491)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(491)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(496)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(496)
 msgctxt "EvoContent,VolcanoJournal"
 msgid "A volcano erupts: {0} creatures perish. Its ashes will make the richest soil of the planet."
 msgstr "A volcano erupts: {0} creatures perish. Its ashes will make the richest soil of the planet."
 
 #. Key:	PowerMeteor
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(493)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(493)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(498)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(498)
 msgctxt "EvoContent,PowerMeteor"
 msgid "Meteor"
 msgstr "Meteor"
 
 #. Key:	PowerMeteorDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(493)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(493)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(498)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(498)
 msgctxt "EvoContent,PowerMeteorDesc"
 msgid "Partial extinction: a crater, fire, then fertile ashes and new niches. Click twice to confirm."
 msgstr "Partial extinction: a crater, fire, then fertile ashes and new niches. Click twice to confirm."
 
 #. Key:	MeteorJournal
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(499)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(499)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(504)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(504)
 msgctxt "EvoContent,MeteorJournal"
 msgid "A meteor strikes the planet: {0} creatures perish, the ashes will feed new plants."
 msgstr "A meteor strikes the planet: {0} creatures perish, the ashes will feed new plants."
 
 #. Key:	ProtoTitle
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(531)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(531)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(536)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(536)
 msgctxt "EvoContent,ProtoTitle"
 msgid "First breath"
 msgstr "First breath"
 
 #. Key:	ProtoDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(532)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(532)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(537)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(537)
 msgctxt "EvoContent,ProtoDesc"
 msgid "An arid planet with a single sea and one herbivore species. Make life thrive, then help it face the cold."
 msgstr "An arid planet with a single sea and one herbivore species. Make life thrive, then help it face the cold."
 
 #. Key:	ObjPopulation
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(551)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(551)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(556)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(556)
 msgctxt "EvoContent,ObjPopulation"
 msgid "Reach 300 creatures in one species"
 msgstr "Reach 300 creatures in one species"
 
 #. Key:	ObjCold
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(558)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(558)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(563)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(563)
 msgctxt "EvoContent,ObjCold"
 msgid "Evolve a species that survives -10 °C"
 msgstr "Evolve a species that survives -10 °C"
 
 #. Key:	Hint1
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(580)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(580)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(585)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(585)
 msgctxt "EvoContent,Hint1"
 msgid "Welcome, gardener god. Right-drag to turn the planet, scroll to zoom in on your first creatures."
 msgstr "Welcome, gardener god. Right-drag to turn the planet, scroll to zoom in on your first creatures."
 
 #. Key:	Hint2
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(581)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(581)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(586)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(586)
 msgctxt "EvoContent,Hint2"
 msgid "Life needs water: press 1 and hold the left button on dry land to dig a lake. The shores turn green."
 msgstr "Life needs water: press 1 and hold the left button on dry land to dig a lake. The shores turn green."
 
 #. Key:	Hint3
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(582)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(582)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(587)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(587)
 msgctxt "EvoContent,Hint3"
 msgid "Press 7 to sow plants, 5 to bring rain, and speed up time with the x10 button."
 msgstr "Press 7 to sow plants, 5 to bring rain, and speed up time with the x10 button."
 
 #. Key:	HintMaps
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(583)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(583)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(588)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(588)
 msgctxt "EvoContent,HintMaps"
 msgid "The maps (bottom right) show temperature, humidity, altitude... each one is a pressure your creatures must adapt to."
 msgstr "The maps (bottom right) show temperature, humidity, altitude... each one is a pressure your creatures must adapt to."
 
 #. Key:	HintPredators
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(584)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(584)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(589)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(589)
 msgctxt "EvoContent,HintPredators"
 msgid "Feeling bold? Release predators (9): the herds will evolve speed, vision and horns. Cosmic rays (0) speed up mutations."
 msgstr "Feeling bold? Release predators (9): the herds will evolve speed, vision and horns. Cosmic rays (0) speed up mutations."
 
 #. Key:	Hint4
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(585)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(585)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(590)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(590)
 msgctxt "EvoContent,Hint4"
 msgid "The great cold is coming: the whole planet cools down. Cool the zones where your creatures live (3) to speed up the selection of thick fur, or warm a refuge (4) if they suffer too much."
 msgstr "The great cold is coming: the whole planet cools down. Cool the zones where your creatures live (3) to speed up the selection of thick fur, or warm a refuge (4) if they suffer too much."
 
 #. Key:	Hint5
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(586)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(586)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(591)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(591)
 msgctxt "EvoContent,Hint5"
 msgid "Watch the cold tolerance bar in the inspector (right) and the journal: adaptation takes a few minutes at x10."
 msgstr "Watch the cold tolerance bar in the inspector (right) and the journal: adaptation takes a few minutes at x10."
 
 #. Key:	MenuTitle
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(593)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(593)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(598)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(598)
 msgctxt "EvoContent,MenuTitle"
 msgid "Main menu planet"
 msgstr "Main menu planet"
@@ -1483,16 +1546,44 @@ msgctxt "EvoContent,GeneDefenseDesc"
 msgid "Horns and thick skin repel predators and wound them, but weigh and slow the creature down."
 msgstr "Horns and thick skin repel predators and wound them, but weigh and slow the creature down."
 
+#. Key:	GeneClimbing
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(92)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(92)
+msgctxt "EvoContent,GeneClimbing"
+msgid "Climbing"
+msgstr "Climbing"
+
+#. Key:	GeneClimbingDesc
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(92)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(92)
+msgctxt "EvoContent,GeneClimbingDesc"
+msgid "Grasping feet and claws to climb trees: fruit and safety in the canopy of dense forests, but heavy bodies climb badly and the walk is slower."
+msgstr "Grasping feet and claws to climb trees: fruit and safety in the canopy of dense forests, but heavy bodies climb badly and the walk is slower."
+
+#. Key:	GeneFruitDiet
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(93)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(93)
+msgctxt "EvoContent,GeneFruitDiet"
+msgid "Fruit diet"
+msgstr "Fruit diet"
+
+#. Key:	GeneFruitDietDesc
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(93)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(93)
+msgctxt "EvoContent,GeneFruitDietDesc"
+msgid "A gut made for fruit, the rich food of the canopy; grass becomes harder to digest."
+msgstr "A gut made for fruit, the rich food of the canopy; grass becomes harder to digest."
+
 #. Key:	ModuleLegs
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(95)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(95)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(98)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(98)
 msgctxt "EvoContent,ModuleLegs"
 msgid "Legs"
 msgstr "Legs"
 
 #. Key:	ModuleLegsDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(96)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(96)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(99)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(99)
 msgctxt "EvoContent,ModuleLegsDesc"
 msgid "Pairs of legs: more legs run faster but cost energy."
 msgstr "Pairs of legs: more legs run faster but cost energy."

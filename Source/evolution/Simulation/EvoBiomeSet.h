@@ -70,9 +70,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Classification")
 	float ForestMinHumidity = 0.5f;
 
-	/** Fraction of biomass capacity a cell needs to count as forest. */
+	/** Tree cover (0..1) a cell needs to count as forest. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Classification")
-	float ForestMinFood = 0.55f;
+	float ForestMinTreeCover = 0.5f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Classification")
 	float MountainAltitude = 0.62f;
@@ -81,7 +81,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Classification")
 	float CoastAltitude = 0.06f;
 
-	EEvoBiome Classify(float Altitude, float Temperature, float Humidity, float FoodRatio, bool bNextToWater) const;
+	EEvoBiome Classify(float Altitude, float Temperature, float Humidity, float TreeCover, bool bNextToWater) const;
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Biomes")
 	FText GetBiomeName(EEvoBiome Biome) const { return Biomes[static_cast<int32>(Biome)].DisplayName; }

@@ -58,7 +58,19 @@ enum class EEvoHeatmapSource : uint8
 	Food		UMETA(DisplayName = "Plants"),
 	Density		UMETA(DisplayName = "Creature density"),
 	Predators	UMETA(DisplayName = "Predators"),
-	Mutation	UMETA(DisplayName = "Mutation rate")
+	Mutation	UMETA(DisplayName = "Mutation rate"),
+	/** Tree cover (the canopy exists where it is dense enough). */
+	Trees		UMETA(DisplayName = "Tree cover")
+};
+
+/** Habitat layers (vision 8.2): where in a cell a creature lives. */
+UENUM(BlueprintType)
+enum class EEvoHabitatLayer : uint8
+{
+	/** Walking, grazing. */
+	Ground		UMETA(DisplayName = "Ground"),
+	/** Tree tops of dense forests: fruit, safe from predators that cannot climb. */
+	Canopy		UMETA(DisplayName = "Canopy")
 };
 
 /** Time control presets. */

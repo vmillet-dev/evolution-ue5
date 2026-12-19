@@ -73,13 +73,17 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]` (`bench.txt`, `bench_predators.txt`,
   `balance.txt`). Its "Bench summary" lines give survival, species, speciations, extinctions,
   generations, genetic diversity and drift, ms per step; `checkDeterminism` = 1 replays each seed and
-  compares state checksums. One CSV per run in `Saved/Bench/`. `bench_reference.txt` runs the three
+  compares state checksums, and a line on forests, canopy share, mean climbing gene and climbers. One CSV per
+  run in `Saved/Bench/`. `bench_reference.txt` runs the three
   reference configurations whose numbers are in `ROADMAP.md`: rerun it after any simulation change.
+  `bench_canopy.txt` compares 30-minute games with a control run without canopy (`evo.Config MinCanopyCover 2`):
+  a selection claim needs such a control (genes near 0 drift up on their own).
   Read the `LogEvolution` lines of the game log. The "LogAutomationTest: Condition failed" lines at
   startup come from an engine self-test (UnifiedErrorTest) running under the French culture, not from us.
 - Dev console commands (`Source/evolution/Debug/EvoDevSubsystem.cpp`): `evo.Stats`, `evo.Skip <s>`,
-  `evo.Speed`, `evo.Camera <dist> <lat> <lon>`, `evo.ViewHerd`, `evo.Follow`, `evo.Power <slot> <lat> <lon> <n>`
-  (`evo.Power <slot> herd [n]`: on the most crowded cell),
+  `evo.Speed`, `evo.Camera <dist> <lat> <lon>`, `evo.ViewHerd <alt> [index|canopy]`, `evo.Follow`,
+  `evo.Power <slot> <lat> <lon> <n>` (`evo.Power <slot> herd [n]`: on the most crowded cell),
+  `evo.Config <property> [value]` (reads / sets a number of the simulation config for the session),
   `evo.Heatmap <layer index>`, `evo.Select <slot>`, `evo.Drift`, `evo.CoolHerd`, `evo.Predators [n]`,
   `evo.Lineage [speciesId]`, `evo.Save [slot]` / `evo.Load [slot]` (default slot `EvoDev`, never the
   player's), `evo.SaveRemapped [slot]`, `evo.Checksum`, `evo.Creature [index]` (genotype, phenotype,
@@ -87,7 +91,7 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   (selection reports), `evo.Events [count] [speciesId]` (structured events with every field, then a summary and a
   PASSED / FAILED consistency check), `evo.Shot <name>`, `evo.Quit`. `phenotype.txt` runs the creature commands,
   `selection.txt` the reports through predators and a global cooling, `events.txt` the events through powers,
-  a cooling and a save / load.
+  a cooling and a save / load, `canopy.txt` the canopy (stats, reports, screenshots of creatures in the trees).
 - Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
   (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
   snapshot version is bumped, add a fixture of the previous version first (`save_fixture.txt`, then copy
@@ -125,7 +129,9 @@ Consequences:
 - **Simulation** (`Simulation/`): `UEvoSimulationSubsystem` (UTickableWorldSubsystem) owns the whole model:
   fixed timestep (10 steps/s game time, x1/x10/x100, frame budget), seeded `FRandomStream`,
   structure-of-arrays cell layers (altitude, temperature, humidity, plants, fertility, mutation boost,
-  one value + offset layer per environment factor) and compact creature structs (no actor per creature).
+  tree cover, fruit, one value + offset layer per environment factor) and compact creature structs (no actor
+  per creature). Systems run at fixed step multiples (climate every 3 steps, plants every 2, trees every 10):
+  give a slow system its own interval rather than adding a general scheduler.
   Split across `EvoSimulationSubsystem.cpp` (lifecycle, queries, commands), `EvoSimulationClimate.cpp`
   (climate, plants, factor layers), `EvoSimulationCreatures.cpp` (metabolism, grazing, hunting, fleeing,
   litters; per-step cell lists), `EvoSimulationStats.cpp` (species stats, history, speciation, snapshot),
@@ -170,6 +176,16 @@ Consequences:
   `OnEventRecorded`, `GetEvents`, `GetSpeciesEvents` and `RecordEvent` (Blueprint). Like tallies, detection only
   observes. A cause is a pressure only when the systems measured it (deaths by cause, a gene acting on the
   comfort range of a harmful factor), never a correlation.
+- **Habitat layers and canopy** (vision 8.2, phase 2): each creature lives in a layer (`EEvoHabitatLayer`: ground,
+  canopy; `FEvoCreature::Layer`, `TargetLayer`). Trees (`TreeCover`, from humidity, cold, heat and fertility,
+  slow growth) define the forest biome and the trees displayed; where the cover reaches `MinCanopyCover` a
+  cell has a canopy with its own food (`Fruit`), its own room (per-layer crowding: `GetLayerCount`) and its own
+  competitors (`CanopyMass`). Dense trees shade grass out (`TreeShade`). Climbing (`Climbing` trait from the
+  `Climbing` gene minus size, minimum `MinClimbAbility`) lets a creature climb up / down (a move with
+  `TargetCell == Cell`), move branch to branch (`GetCreatureMoveRate`) and flee up a tree; hunters only reach
+  prey of their own layer. Fruit digestion and grass digestion are traits of the `FruitDiet` gene (trade-off).
+  Keep per-cell counts right with `SetCreatureLayer` / `StartMove` (never write `Layer` directly). Tunables in
+  the config's *Canopy* section.
 - **Environment** (`Environment/`): `UEvoEnvironmentFactor` instanced objects listed in
   `UEvoSimulationConfig::EnvironmentFactors` (temperature, humidity, altitude, custom; max 8). Each fills a
   cell layer (`ComputeLayer`, Blueprint-overridable `ComputeCellValue`), defines a gene-driven comfort
@@ -184,7 +200,7 @@ Consequences:
   analytic picking), `EvoPlanetGenerator` (relief noise), `AEvoPlanet` (BP_Planet) converts sim state into
   visuals: subdivided flat-shaded terrain with blended vertex colours (linear) and heatmaps, water and
   atmosphere spheres, flora (`UEvoVegetationComponent` + `UEvoFloraSet`: layered slots per cell, biome
-  shares), decorative wildlife (`UEvoAmbientLifeComponent`), creatures, clouds, brush preview. Heatmaps are
+  shares; trees follow the simulation's tree cover, other plants the grass), decorative wildlife (`UEvoAmbientLifeComponent`), creatures, clouds, brush preview. Heatmaps are
   an index into `UEvoSimulationSubsystem::GetHeatmapLayers()`. `AEvoSkyEnvironment`: sun, day cycle, sky,
   post process, `MPC_Planet`.
 - **Powers** (`Powers/`): `UEvoPowerDefinition` DataAssets (display, cost, brush, FX) run a list of
@@ -201,7 +217,8 @@ Consequences:
   data use small widgets (`WBP_GeneBar`, `WBP_ChoiceButton`, `WBP_PowerButton`).
 - **Save**: versioned `FEvoSimulationSnapshot` (v2: factor offsets, mutation layer, archetype ids; v3:
   creature parents, lineage records; v4: gene / module layouts, modules; v5: event history, event detection
-  state of the species; older saves get events rebuilt from the lineage records) in `UEvoSaveGame`,
+  state of the species; older saves get events rebuilt from the lineage records; v6: tree cover, fruit,
+  creature layers; older saves get trees at their capacity and everyone on the ground) in `UEvoSaveGame`,
   `UEvoSaveSubsystem` (autosave).
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own
   `MutationDistance`. Each species keeps `LineageId` (root species), `LineageDepth`, `FoundedGeneration`,

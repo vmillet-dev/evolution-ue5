@@ -26,6 +26,8 @@ petits avec de légères mutations :
 | Poumons | respire l'air rare des hautes montagnes | coûte de l'énergie |
 | Fécondité | plusieurs petits par portée | chaque petit démarre plus faible |
 | Cornes | repoussent et blessent les prédateurs | ralentissent |
+| Escalade | atteint la canopée des forêts denses : fruits et abri | coûte de l'énergie, marche plus lente, gênée par la taille |
+| Régime fruitier | tire plus d'énergie des fruits | digère moins bien l'herbe |
 
 Aucun gène n'est « le meilleur » : tout est compromis. C'est l'environnement que **vous** créez qui
 décide quels individus survivent. Les créatures changent d'apparence avec leurs gènes : plus
@@ -38,6 +40,15 @@ grosses, pattes plus longues, gros yeux, fourrure claire, grandes oreilles, boss
 - **L'altitude** : au-dessus de 2 000 m l'air se raréfie, seuls les grands poumons s'y installent.
 
 Chaque pression a sa carte, et vos pouvoirs les modifient toutes.
+
+## Forêts et canopée
+
+Les forêts poussent là où l'air est humide et le climat doux ; elles mettent quelques minutes à
+s'installer et brûlent avec le feu, les volcans et les météorites (carte « Forêts »). Sous leur
+couvert l'herbe se fait rare, mais des fruits poussent dans la canopée. Seules les créatures qui ont
+évolué assez d'escalade y montent : elles y trouvent une nourriture que les brouteurs ne touchent pas,
+et un abri contre les prédateurs qui ne savent pas grimper. Certaines espèces finissent par vivre
+dans les arbres ; c'est le premier pas vers le planage.
 
 ## Prédateurs et proies
 

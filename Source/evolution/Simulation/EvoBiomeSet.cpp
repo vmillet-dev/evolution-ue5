@@ -27,7 +27,7 @@ UEvoBiomeSet::UEvoBiomeSet()
 	Define(EEvoBiome::Mountain, LOCTEXT("Mountain", "Mountain"), FLinearColor(0.34f, 0.30f, 0.28f), FLinearColor(0.25f, 0.28f, 0.20f), 0.3f, 0.3f);
 }
 
-EEvoBiome UEvoBiomeSet::Classify(float Altitude, float Temperature, float Humidity, float FoodRatio, bool bNextToWater) const
+EEvoBiome UEvoBiomeSet::Classify(float Altitude, float Temperature, float Humidity, float TreeCover, bool bNextToWater) const
 {
 	if (Altitude < 0.f)
 	{
@@ -53,7 +53,7 @@ EEvoBiome UEvoBiomeSet::Classify(float Altitude, float Temperature, float Humidi
 	{
 		return EEvoBiome::Desert;
 	}
-	if (Humidity > ForestMinHumidity && FoodRatio > ForestMinFood)
+	if (Humidity > ForestMinHumidity && TreeCover >= ForestMinTreeCover)
 	{
 		return EEvoBiome::Forest;
 	}

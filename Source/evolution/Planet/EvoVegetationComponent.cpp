@@ -229,6 +229,7 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 	const TArray<float>& Altitudes = Simulation->GetAltitudes();
 	const TArray<float>& Temperatures = Simulation->GetTemperatures();
 	const TArray<float>& Biomass = Simulation->GetBiomass();
+	const TArray<float>& Trees = Simulation->GetTreeCover();
 	const TArray<uint8>& Biomes = Simulation->GetBiomes();
 	const UEvoBiomeSet* BiomeSet = Simulation->GetBiomeSet();
 	const float MaxB = Simulation->GetMaxBiomass();
@@ -260,7 +261,9 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		if (Desired != INDEX_NONE)
 		{
 			const FEvoFloraType& Type = Flora->Types[Desired];
-			const float Presence = Type.bFollowsPlants ? Food * Type.Density : Type.Density;
+			// Trees show the simulation's tree cover (where the canopy is), other plants the grass.
+			const float Growth = Type.Layer == EEvoFloraLayer::Canopy && Trees.IsValidIndex(Cell) ? Trees[Cell] : Food;
+			const float Presence = Type.bFollowsPlants ? Growth * Type.Density : Type.Density;
 			bVisible = Presence >= Slot.Threshold;
 		}
 

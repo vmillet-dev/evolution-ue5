@@ -2,6 +2,7 @@
 
 #include "Debug/EvoDevSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulationConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Powers/EvoPowerSubsystem.h"
@@ -179,6 +180,30 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoSelectionCommand(TEXT("evo.Select
 		UEvoDevSubsystem::LogSelection(World, Args.IsValidIndex(0) ? FCString::Atoi(*Args[0]) : INDEX_NONE);
 	}));
 
+static FAutoConsoleCommandWithWorldAndArgs GEvoConfigCommand(TEXT("evo.Config"), TEXT("evo.Config <property> [value]: read or set a number of the simulation config for this session (tests, control runs)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulationConfig* Config = Simulation ? Simulation->GetConfig() : nullptr;
+		FProperty* Property = Config && Args.IsValidIndex(0) ? FindFProperty<FProperty>(UEvoSimulationConfig::StaticClass(), FName(*Args[0])) : nullptr;
+		if (!Property)
+		{
+			UE_LOG(LogEvolution, Warning, TEXT("evo.Config: unknown property %s"), Args.IsValidIndex(0) ? *Args[0] : TEXT("-"));
+			return;
+		}
+		void* Value = Property->ContainerPtrToValuePtr<void>(Config);
+		if (Args.IsValidIndex(1))
+		{
+			if (const FFloatProperty* Float = CastField<FFloatProperty>(Property)) { Float->SetPropertyValue(Value, FCString::Atof(*Args[1])); }
+			else if (const FIntProperty* Int = CastField<FIntProperty>(Property)) { Int->SetPropertyValue(Value, FCString::Atoi(*Args[1])); }
+			else if (const FBoolProperty* Bool = CastField<FBoolProperty>(Property)) { Bool->SetPropertyValue(Value, FCString::ToBool(*Args[1])); }
+			else { UE_LOG(LogEvolution, Warning, TEXT("evo.Config: %s is not a number"), *Args[0]); return; }
+		}
+		FString Text;
+		Property->ExportTextItem_Direct(Text, Value, nullptr, nullptr, PPF_None);
+		UE_LOG(LogEvolution, Display, TEXT("evo.Config: %s = %s"), *Args[0], *Text);
+	}));
+
 static FAutoConsoleCommandWithWorldAndArgs GEvoEventsCommand(TEXT("evo.Events"), TEXT("evo.Events [count] [speciesId]: log the last structured events and check the history"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
@@ -274,7 +299,12 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHer
 		{
 			return;
 		}
-		const int32 Index = FMath::Clamp(FMath::RoundToInt(ArgFloat(Args, 1, 0.f)), 0, Simulation->GetCreatures().Num() - 1);
+		// "canopy" instead of an index: the first creature living in the trees.
+		int32 Index = FMath::Clamp(FMath::RoundToInt(ArgFloat(Args, 1, 0.f)), 0, Simulation->GetCreatures().Num() - 1);
+		if (Args.IsValidIndex(1) && Args[1].Equals(TEXT("canopy"), ESearchCase::IgnoreCase))
+		{
+			Index = FMath::Max(0, Simulation->GetCreatures().IndexOfByPredicate([](const FEvoCreature& C) { return C.bAlive && C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy); }));
+		}
 		const FVector Direction = Planet->GetCellNormal(Simulation->GetCreatures()[Index].Cell);
 		for (TActorIterator<AEvoSkyEnvironment> It(World); It; ++It)
 		{
@@ -542,7 +572,10 @@ void UEvoDevSubsystem::TestTraits(UWorld* World)
 		Check(TEXT("same body mass"), P.BodyMass, C.Phenotype.BodyMass);
 		Check(TEXT("same speed"), P.Speed, C.Phenotype.Speed);
 		Check(TEXT("same basal burn"), P.BaseBurn, C.Phenotype.BaseBurn);
-		Check(TEXT("core trait = its gene"), P.GetTrait(Copy->FindTrait(Copy->LocomotionTrait)), Speed);
+		// Default locomotion: the speed gene, lower for climbers (long arms, claws).
+		const int32 ClimbingGene = Copy->FindGene(Copy->ClimbingGene);
+		const float Climbing = ClimbingGene != INDEX_NONE ? C.Genome.Get(ClimbingGene) : 0.f;
+		Check(TEXT("locomotion = speed - 0.25 x climbing"), P.GetTrait(Copy->FindTrait(Copy->LocomotionTrait)), FMath::Clamp(Speed - (ClimbingGene != INDEX_NONE ? 0.25f * Climbing : 0.f), 0.f, 1.f));
 	}
 	UE_LOG(LogEvolution, Display, TEXT("evo.TestTraits: %s (%d failure(s))"), Failures == 0 ? TEXT("PASSED") : TEXT("FAILED"), Failures);
 }
@@ -570,8 +603,8 @@ void UEvoDevSubsystem::LogSelection(UWorld* World, int32 OnlySpeciesId)
 		}
 		UE_LOG(LogEvolution, Display, TEXT("Selection %s [t=%.0f..%.0fs]: population %.0f, births %d, deaths %d (%+.0f%%/min), lifespan %.0fs, old age %.2f of a lifetime"),
 			*S.Name.ToString(), R.StartTime, R.StartTime + R.WindowSeconds, R.MeanPopulation, R.Births, R.Deaths, 100.f * R.GrowthPerMinute, R.MeanLifespan, R.OldAgeRisk);
-		UE_LOG(LogEvolution, Display, TEXT("  energy per individual: in plants %.2f + meat %.2f /s, out basal %.2f + movement %.2f + environment %.2f + young %.2f /s"),
-			R.FoodEnergy, R.MeatEnergy, R.BasalBurn, R.MoveBurn, R.EnvironmentBurn, R.ReproductionCost);
+		UE_LOG(LogEvolution, Display, TEXT("  energy per individual: in plants %.2f (fruit %.2f) + meat %.2f /s, out basal %.2f + movement %.2f + environment %.2f + young %.2f /s"),
+			R.FoodEnergy, R.FruitEnergy, R.MeatEnergy, R.BasalBurn, R.MoveBurn, R.EnvironmentBurn, R.ReproductionCost);
 
 		// Most severe first.
 		TArray<int32> Order;
@@ -828,9 +861,9 @@ void UEvoDevSubsystem::LogStatistics(UWorld* World)
 				Deaths += FString::Printf(TEXT("%s:%d "), *Simulation->GetDeathCauseName(Cause).ToString(), S.DeathsByCause[Cause]);
 			}
 		}
-		UE_LOG(LogEvolution, Display, TEXT("  %s [%s%s] pop=%d peak=%d gen=%d %slegs=%.1f litter=%.1f comfort=[%.0f, %.0f] deaths: %s"),
+		UE_LOG(LogEvolution, Display, TEXT("  %s [%s%s] pop=%d (canopy %d) peak=%d gen=%d %slegs=%.1f litter=%.1f comfort=[%.0f, %.0f] deaths: %s"),
 			*S.Name.ToString(), S.Diet == EEvoDiet::Carnivore ? TEXT("carnivore") : TEXT("herbivore"), S.ParentSpeciesId != INDEX_NONE ? TEXT(", daughter") : TEXT(""),
-			S.Population, S.PeakPopulation, S.MaxGeneration, *Genes, S.MeanLegPairs, S.MeanLitterSize, S.MeanColdLimit, S.MeanHeatLimit, *Deaths);
+			S.Population, S.CanopyPopulation, S.PeakPopulation, S.MaxGeneration, *Genes, S.MeanLegPairs, S.MeanLitterSize, S.MeanColdLimit, S.MeanHeatLimit, *Deaths);
 	}
 }
 
@@ -885,6 +918,11 @@ namespace EvoDevPrivate
 		float Diversity = 0.f;
 		/** Mean genetic distance between living creatures and the founders of their root lineage. */
 		float Drift = 0.f;
+		/** Share of land cells with a canopy, share of creatures living in it; plant eaters: mean climbing gene, share able to climb. */
+		float Forest = 0.f;
+		float Canopy = 0.f;
+		float Climbing = 0.f;
+		float Climbers = 0.f;
 		double MeanStepMs = 0.0;
 		double MaxStepMs = 0.0;
 		uint32 Checksum = 0;
@@ -996,6 +1034,30 @@ namespace EvoDevPrivate
 			Run.MaxGeneration = FMath::Max(Run.MaxGeneration, S.MaxGeneration);
 		}
 		MeasureGenetics(Simulation, Run);
+		int32 Land = 0, Wooded = 0, InCanopy = 0, PlantEaters = 0, Climbers = 0;
+		double ClimbingSum = 0.0;
+		// The gene, not the trait: the trait also rises when bodies shrink (small bodies climb better).
+		const int32 ClimbingGene = Simulation.GetGenomeConfig()->FindGene(Simulation.GetGenomeConfig()->ClimbingGene);
+		for (int32 Cell = 0; Cell < Simulation.GetNumCells(); ++Cell)
+		{
+			const bool bLand = Simulation.GetAltitudes()[Cell] >= 0.f;
+			Land += bLand ? 1 : 0;
+			Wooded += bLand && Simulation.HasCanopy(Cell) ? 1 : 0;
+		}
+		for (const FEvoCreature& C : Simulation.GetCreatures())
+		{
+			InCanopy += C.bAlive && C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy) ? 1 : 0;
+			if (C.bAlive && C.Diet != EEvoDiet::Carnivore)
+			{
+				++PlantEaters;
+				ClimbingSum += C.Genome.Get(ClimbingGene);
+				Climbers += Simulation.CanClimb(C.Phenotype) ? 1 : 0;
+			}
+		}
+		Run.Forest = Land > 0 ? static_cast<float>(Wooded) / Land : 0.f;
+		Run.Canopy = Run.FinalPopulation > 0 ? static_cast<float>(InCanopy) / Run.FinalPopulation : 0.f;
+		Run.Climbing = PlantEaters > 0 ? static_cast<float>(ClimbingSum / PlantEaters) : 0.f;
+		Run.Climbers = PlantEaters > 0 ? static_cast<float>(Climbers) / PlantEaters : 0.f;
 		Run.Checksum = Simulation.ComputeStateChecksum();
 		return Run;
 	}
@@ -1041,12 +1103,13 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 			Run.LivingSpecies, Run.SpeciesTotal, Run.Speciations, Run.Extinctions, Run.Herbivores, Run.Carnivores, Run.MaxGeneration,
 			Run.Diversity, Run.Drift, Run.MeanStepMs, Run.MaxStepMs, Run.Checksum,
 			Run.Deterministic < 0 ? TEXT("") : (Run.Deterministic ? TEXT("  replay=IDENTICAL") : TEXT("  replay=MISMATCH")));
+		UE_LOG(LogEvolution, Display, TEXT("  forest=%.0f%% of land  canopy=%.0f%% of creatures  climbing gene=%.3f  climbers=%.0f%%"), 100.f * Run.Forest, 100.f * Run.Canopy, Run.Climbing, 100.f * Run.Climbers);
 		LogStatistics(World);
 		Runs.Add(MoveTemp(Run));
 	}
 
 	// Summary over the seeds (mean [min..max]).
-	FEvoBenchRange Final, Peak, Living, Speciations, Extinctions, Generation, Diversity, Drift, Step, StepMax;
+	FEvoBenchRange Final, Peak, Living, Speciations, Extinctions, Generation, Diversity, Drift, Step, StepMax, Forest, Canopy, Climbing, Climbers;
 	int32 Survivors = 0, Identical = 0, Checked = 0;
 	for (const FEvoBenchRun& Run : Runs)
 	{
@@ -1059,6 +1122,10 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		Generation.Add(Run.MaxGeneration);
 		Step.Add(Run.MeanStepMs);
 		StepMax.Add(Run.MaxStepMs);
+		Forest.Add(Run.Forest);
+		Canopy.Add(Run.Canopy);
+		Climbing.Add(Run.Climbing);
+		Climbers.Add(Run.Climbers);
 		if (Run.bAlive)
 		{
 			Diversity.Add(Run.Diversity);
@@ -1077,19 +1144,20 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 	UE_LOG(LogEvolution, Display, TEXT("Bench summary: %s  %s  %s  %s  wall=%.1fs"),
 		*Diversity.Format(TEXT("diversity"), true), *Drift.Format(TEXT("drift"), true), *Step.Format(TEXT("stepMs"), true), *StepMax.Format(TEXT("stepMsMax"), true),
 		FPlatformTime::Seconds() - BenchStart);
+	UE_LOG(LogEvolution, Display, TEXT("Bench summary: %s  %s  %s  %s"), *Forest.Format(TEXT("forest"), true), *Canopy.Format(TEXT("canopy"), true), *Climbing.Format(TEXT("climbingGene"), true), *Climbers.Format(TEXT("climbers"), true));
 	if (Checked > 0)
 	{
 		UE_LOG(LogEvolution, Display, TEXT("Bench determinism: %d / %d seeds replay identically"), Identical, Checked);
 	}
 
 	// One CSV per bench, to compare before / after a change.
-	FString Csv = TEXT("seed,minutes,predator_minute,alive,population,peak,herbivores,carnivores,living_species,species_total,speciations,extinctions,max_generation,diversity,drift,step_ms,step_ms_max,checksum,deterministic\n");
+	FString Csv = TEXT("seed,minutes,predator_minute,alive,population,peak,herbivores,carnivores,living_species,species_total,speciations,extinctions,max_generation,diversity,drift,step_ms,step_ms_max,checksum,deterministic,forest,canopy,climbing_gene,climbers\n");
 	for (const FEvoBenchRun& Run : Runs)
 	{
-		Csv += FString::Printf(TEXT("%d,%.0f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%08x,%d\n"),
+		Csv += FString::Printf(TEXT("%d,%.0f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%08x,%d,%.4f,%.4f,%.4f,%.4f\n"),
 			Run.Seed, Minutes, PredatorMinute, Run.bAlive ? 1 : 0, Run.FinalPopulation, Run.Peak, Run.Herbivores, Run.Carnivores,
 			Run.LivingSpecies, Run.SpeciesTotal, Run.Speciations, Run.Extinctions, Run.MaxGeneration,
-			Run.Diversity, Run.Drift, Run.MeanStepMs, Run.MaxStepMs, Run.Checksum, Run.Deterministic);
+			Run.Diversity, Run.Drift, Run.MeanStepMs, Run.MaxStepMs, Run.Checksum, Run.Deterministic, Run.Forest, Run.Canopy, Run.Climbing, Run.Climbers);
 	}
 	const FString CsvPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Bench"),
 		FString::Printf(TEXT("bench_%s_s%d_m%.0f_p%d.csv"), *FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S")), Seeds, Minutes, PredatorMinute));

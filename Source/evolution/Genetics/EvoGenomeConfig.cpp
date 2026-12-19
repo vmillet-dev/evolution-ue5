@@ -63,6 +63,47 @@ void UEvoGenomeConfig::BuildDefaultTraits()
 		NSLOCTEXT("EvoGenome", "TraitFecundityDesc", "How many young per birth."), FertilityGene, 0.f);
 	Add(ArmourTrait, TEXT("Armour"), NSLOCTEXT("EvoGenome", "TraitArmour", "Armour"),
 		NSLOCTEXT("EvoGenome", "TraitArmourDesc", "Horns and thick skin against predators."), DefenseGene, 0.f);
+
+	// Canopy (only with its genes): every way of living in the trees has a price.
+	auto AddTerm = [](FEvoTraitDefinition& Trait, FName Gene, float Weight)
+	{
+		FEvoTraitTerm& Term = Trait.Terms.AddDefaulted_GetRef();
+		Term.Gene = Gene;
+		Term.Weight = Weight;
+	};
+	if (FindGene(ClimbingGene) != INDEX_NONE)
+	{
+		FEvoTraitDefinition& Climbing = Traits.AddDefaulted_GetRef();
+		Climbing.Id = ClimbingTrait.IsNone() ? FName(TEXT("Climbing")) : ClimbingTrait;
+		Climbing.DisplayName = NSLOCTEXT("EvoGenome", "TraitClimbing", "Climbing");
+		Climbing.Description = NSLOCTEXT("EvoGenome", "TraitClimbingDesc", "Reaching the canopy and moving from branch to branch; heavy bodies climb badly.");
+		Climbing.Base = 0.f;
+		AddTerm(Climbing, ClimbingGene, 1.f);
+		if (FindGene(SizeGene) != INDEX_NONE)
+		{
+			AddTerm(Climbing, SizeGene, -0.3f);
+		}
+		// Long arms and clawed feet: a little slower on the ground.
+		if (FEvoTraitDefinition* Locomotion = Traits.FindByPredicate([this](const FEvoTraitDefinition& T) { return T.Id == LocomotionTrait; }))
+		{
+			AddTerm(*Locomotion, ClimbingGene, -0.25f);
+		}
+	}
+	if (FindGene(FruitDietGene) != INDEX_NONE)
+	{
+		FEvoTraitDefinition& Fruit = Traits.AddDefaulted_GetRef();
+		Fruit.Id = FruitDigestionTrait.IsNone() ? FName(TEXT("FruitDigestion")) : FruitDigestionTrait;
+		Fruit.DisplayName = NSLOCTEXT("EvoGenome", "TraitFruitDigestion", "Fruit digestion");
+		Fruit.Description = NSLOCTEXT("EvoGenome", "TraitFruitDigestionDesc", "Energy drawn from fruit.");
+		Fruit.Base = 0.5f;
+		AddTerm(Fruit, FruitDietGene, 0.5f);
+		FEvoTraitDefinition& Grass = Traits.AddDefaulted_GetRef();
+		Grass.Id = GrassDigestionTrait.IsNone() ? FName(TEXT("GrassDigestion")) : GrassDigestionTrait;
+		Grass.DisplayName = NSLOCTEXT("EvoGenome", "TraitGrassDigestion", "Grass digestion");
+		Grass.Description = NSLOCTEXT("EvoGenome", "TraitGrassDigestionDesc", "Energy drawn from grass: a gut made for fruit digests it worse.");
+		Grass.Base = 1.f;
+		AddTerm(Grass, FruitDietGene, -0.4f);
+	}
 	Core.bValid = false;
 }
 
@@ -266,6 +307,9 @@ const UEvoGenomeConfig::FCoreIndices& UEvoGenomeConfig::GetCore() const
 		Core.MetabolicRate = FindTrait(MetabolicRateTrait);
 		Core.Fecundity = FindTrait(FecundityTrait);
 		Core.Armour = FindTrait(ArmourTrait);
+		Core.Climbing = FindTrait(ClimbingTrait);
+		Core.FruitDigestion = FindTrait(FruitDigestionTrait);
+		Core.GrassDigestion = FindTrait(GrassDigestionTrait);
 		Core.Legs = FindModule(LegsModule);
 		Core.Traits.Reset();
 		for (int32 Index = 0; Index < NumTraits(); ++Index)
@@ -409,6 +453,9 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	S.ReproCooldown = T.ReproCooldown * GrowthScale;
 	S.LitterSize = FMath::Clamp(1 + FMath::FloorToInt(Fertility * MaxLitterSize * 0.999f), 1, FMath::Max(1, MaxLitterSize));
 	S.Defense = Defense;
+	S.Climbing = S.GetTrait(C.Climbing, 0.f);
+	S.FruitEfficiency = S.GetTrait(C.FruitDigestion, 0.f);
+	S.GrassEfficiency = S.GetTrait(C.GrassDigestion, 1.f);
 
 	const int32 NumFactors = FMath::Min(Factors.Num(), EvoMaxFactors);
 	for (int32 Index = 0; Index < NumFactors; ++Index)

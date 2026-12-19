@@ -23,6 +23,8 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Bénédictions (§7.3) | Sélection artificielle temporaire, coûteuse et affichée ; jamais de mutation choisie |
 | Intelligence et civilisation | En réserve (§17) |
 | Diversité génétique (§15.2) | Jamais maintenue artificiellement |
+| Fréquences de mise à jour par système (§16.4) | Pas de système général : la simulation coûte 0,05 à 0,06 ms par pas pour un budget de 9 ms par image. Un système passe à sa propre fréquence (pas fixe, donc déterministe) quand une mesure le montre ; premier cas : les arbres, une fois par seconde |
+| Forêts (§8.2, §8.3) | Le biome « forêt » est défini par le couvert arboré, qui suit le climat. Sous un couvert dense, l'ombre retire de l'herbe : la nourriture de la forêt est surtout dans la canopée |
 
 ## Acquis (prototype actuel)
 
@@ -52,7 +54,7 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
 - [x] Identité génétique, parents, lignée et génération pour chaque individu (§2.5)
 - [x] Sauvegarde v3 (identités, lignées), avec reprise des sauvegardes v2 (`Tools/TestSaves.ps1`)
 - [x] Sauvegarde v4 pour le génome extensible, avec reprise des v2 et v3
-- [ ] Fréquences de mise à jour distinctes par système, sans perdre le déterminisme (§16.4)
+- Reporté : fréquences de mise à jour distinctes par système (§16.4), voir *Arbitrages*
 
 ### Historique et lisibilité
 - [x] Enregistrement des lignées : ancêtres, génomes moyens, dates clés, sans croissance sans limite (§12)
@@ -108,6 +110,8 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
   créatures fuient les cases hostiles. Le climat sélectionne par le coût en énergie et par la
   nourriture (les plantes meurent), ce qui affaiblit la sélection des gènes de tolérance.
 - La faim est la première cause de mort avant la vieillesse pour presque toutes les espèces.
+- La taille corporelle chute dans beaucoup de parties (jusqu'à 0) : à surveiller, car un petit corps
+  facilite aussi l'escalade (et masquait la sélection du gène tant que le trait n'exigeait pas le gène).
 - Les événements le confirment : dans les scénarios de test, presque tous les effondrements et les
   extinctions ont la faim pour cause principale, y compris pendant un refroidissement.
 
@@ -146,6 +150,19 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
 - Limite connue : le « nouveau plan corporel » (paires de pattes) apparaît dès les premières minutes
   car cette mutation est fréquente ; à revoir avec les modules morphologiques (phase 3).
 
+#### Valeurs de référence de la phase 2 (19/12/2026, canopée)
+
+Même banc (`bench_reference.txt`), mêmes graines. Le comportement a changé (deux gènes, arbres,
+canopée, ombre) : ces valeurs remplacent les précédentes pour la suite de la phase 2.
+
+| Banc | Survie | Population | Espèces vivantes | Spéciations | Extinctions | Générations | Diversité | Dérive | ms / pas | Canopée | Gène d'escalade |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10 min, sans prédateurs | 10/10 | 117 [15..205] | 1,2 [1..3] | 0,2 [0..2] | 0 | 22 [20..26] | 0,136 | 0,168 | 0,062 | 4,9 % | 0,089 |
+| 12 min, prédateurs à 3 min | 10/10 | 122 [10..213] | 1,6 [1..4] | 0,3 [0..3] | 0,5 [0..1] | 27 [21..31] | 0,135 | 0,175 | 0,061 | 8,2 % | 0,104 |
+| 30 min, prédateurs à 5 min | 9/10 | 200 [0..375] | 5,1 [0..10] | 4,4 [0..9] | 1,1 [0..2] | 57 [26..67] | 0,130 | 0,257 | 0,061 | 13,7 % | 0,128 |
+
+Rejeu identique sur 10/10 graines.
+
 #### Valeurs de référence (19/12/2026, commit de départ de la phase 1)
 
 Moyenne [min..max] sur 10 graines. Diversité : écart type pondéré des gènes au sein des espèces.
@@ -162,15 +179,15 @@ sur 10 à 30 min ; la graine 40595 plafonne vers 25 individus ; le coût par pas
 cette population (la limite est de 2000 créatures).
 
 **Terminé quand** : le jeu se comporte comme avant, les anciennes sauvegardes se chargent et le banc
-d'essai donne le même résultat à graine égale.
+d'essai donne le même résultat à graine égale. **Phase terminée le 19/12/2026.**
 
 ## Phase 2 — Première innovation : le planage
 
 Objectif : prouver la signature du jeu sur un seul chemin, de bout en bout (§3).
 
-- [ ] Deux couches d'habitat : sol et canopée (§8.2)
-- [ ] Nourriture en hauteur (fruits) et efficacité digestive associée (§4.2, §8.3)
-- [ ] Aptitude à grimper, avec son coût
+- [x] Deux couches d'habitat : sol et canopée (§8.2)
+- [x] Nourriture en hauteur (fruits) et efficacité digestive associée (§4.2, §8.3)
+- [x] Aptitude à grimper, avec son coût
 - [ ] Module morphologique « membrane » et son apparence progressive (§2.1, §3.1)
 - [ ] Définition d'innovation en données : prérequis morphologiques, génétiques, écologiques (§3.2)
 - [ ] Planage : déplacement, avantage contre les prédateurs, inconvénients (§2.3)
@@ -179,6 +196,33 @@ Objectif : prouver la signature du jeu sur un seul chemin, de bout en bout (§3)
 
 **Terminé quand** : le banc d'essai montre le planage apparaissant sans intervention dans certaines
 parties forestières (pas toutes), et jamais en terrain nu.
+
+#### Canopée (fait)
+
+- Arbres : un couvert arboré par case (0 à 1), fixé par l'humidité, le froid, la chaleur et la
+  fertilité, qui pousse lentement (quelques minutes) et recule plus vite ; le feu, les volcans et les
+  météorites le détruisent. Il définit le biome forêt et les arbres affichés. Carte « Forêts ».
+- Canopée : là où le couvert atteint 0,5 (environ 11 % des terres sur la planète du prototype). Les
+  fruits y poussent (50 unités au plus par case, une unité vaut deux fois l'herbe) et ne se mangent que
+  là-haut. Sous un couvert complet, l'herbe perd 40 %.
+- Deux gènes : « Escalade » (coûte de l'énergie, ralentit la marche ; la taille gêne l'escalade) et
+  « Régime fruitier » (digère mieux les fruits, moins bien l'herbe). Il faut un trait d'escalade de 0,15
+  pour monter ; les fondateurs en sont loin (gène à 0,05-0,08).
+- Comportement : chaque créature choisit sa case et sa couche (nourriture, menaces, foule, distance) ;
+  monter et descendre prend du temps ; dans les arbres, elle avance de branche en branche, plus
+  lentement. Les prédateurs ne chassent que dans leur couche : un grimpeur attaqué au sol fuit dans
+  l'arbre. Les petits naissent dans la couche de leur parent ; la canopée a sa propre place (elle
+  ajoute de la capacité d'accueil).
+- Événement « installation dans la canopée » ; bilan de sélection : part de l'énergie tirée des fruits.
+- Réglages dans `DA_SimulationConfig` (*Canopy*), traits dans `DA_Genome` (*Phenotype*).
+- Ce que montre le banc (`bench_canopy.txt`, 30 min, contre-épreuve à graine égale sans canopée) :
+  14 % des créatures vivent dans les arbres (0 à 24 % selon la partie), la population est 39 % plus
+  nombreuse ; dans les 5 parties où la canopée est vraiment occupée (18 à 24 %), le gène d'escalade
+  finit nettement plus haut que sans canopée (+0,04 à +0,09) ; ailleurs, il reste au niveau de la
+  dérive. La sélection est réelle mais modérée à 30 minutes.
+- Limites : les créatures perchées ne sont pas encore placées exactement sur les arbres affichés ; le
+  régime fruitier évolue peu en 30 minutes ; la graine 40595 (une quinzaine d'individus, déjà la plus
+  fragile) s'éteint vers la 15e minute avec la canopée alors qu'elle survit sans.
 
 ## Phase 3 — Évolution profonde
 
@@ -301,3 +345,13 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   `TestSaves.ps1` : même empreinte pour la sauvegarde normale et la sauvegarde aux génomes
   réordonnés, v4 / v3 / v2 chargées avec un historique reconstruit (8, 8 et 3 événements), v2 rejouée
   à l'identique ; journal à l'écran en français, bandeau de spéciation avec la principale différence.
+- 19/12/2026 : phase 1 close (fréquences par système reportées, voir *Arbitrages*). Phase 2, canopée :
+  couvert arboré et biome forêt, fruits, ombre sur l'herbe, couches sol / canopée, gènes Escalade et
+  Régime fruitier, fuite dans les arbres, carte « Forêts », sauvegarde v6, commandes `evo.Config` et
+  `evo.ViewHerd ... canopy`, scripts `canopy.txt` et `bench_canopy.txt`, données régénérées. Vérifié :
+  `evo.TestTraits` 9/9 ; `bench_canopy.txt` (canopée occupée à 14 %, population +39 %, gène
+  d'escalade plus haut que la contre-épreuve dans les 5 parties forestières) ; nouvelles valeurs de
+  référence, rejeu identique 10/10 ; `TestSaves.ps1` (même empreinte normale / réordonnée, v5 à v2
+  chargées) ; créatures dessinées dans les arbres. Arbres mis à jour une fois par seconde : coût par
+  pas ramené de 0,073 à 0,06 ms. La première version ne sélectionnait rien (les petits corps grimpaient
+  sans le gène, la forêt était le meilleur pâturage) : corrigé, voir *Canopée*.

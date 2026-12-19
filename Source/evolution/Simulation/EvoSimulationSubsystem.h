@@ -203,6 +203,20 @@ public:
 	const TArray<uint16>& GetPredatorCounts() const { return PredatorCount; }
 	const TArray<float>& GetFertility() const { return Fertility; }
 	const TArray<float>& GetMutationBoost() const { return MutationBoost; }
+	/** Tree cover (0..1) and fruit (biomass units) per cell; creatures living in the canopy per cell. */
+	const TArray<float>& GetTreeCover() const { return TreeCover; }
+	const TArray<float>& GetFruit() const { return Fruit; }
+	const TArray<uint16>& GetCanopyCounts() const { return CanopyCount; }
+
+	/** True if the trees of a cell are dense enough to live in their canopy. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
+	bool HasCanopy(int32 Cell) const;
+
+	/** True if a body climbs well enough to reach the canopy. */
+	bool CanClimb(const FEvoPhenotype& Phenotype) const;
+
+	/** Progress per second of a creature's move in progress (walking, branch to branch, climbing up or down). */
+	float GetCreatureMoveRate(const FEvoCreature& Creature) const;
 
 	// ---------------------------------------------------------------- Environment factors
 
@@ -377,9 +391,14 @@ private:
 	void RecomputeWaterInfluence();
 	void UpdateClimate(float Dt);
 	void UpdatePlants(float Dt);
+	/** Tree cover and fruit (every UEvoSimulationConfig::TreeUpdateInterval steps). */
+	void UpdateTrees(float Dt);
 	void UpdateFactors(float Dt);
 	float ComputeBaseTemperature(int32 Cell) const;
 	float ComputePlantCapacity(int32 Cell) const;
+	float ComputeTreeCapacity(int32 Cell) const;
+	/** Trees at their capacity and full of fruit (new worlds, older saves). */
+	void InitializeTrees();
 	void ClassifyBiomes();
 	void SettleClimate(int32 Iterations);
 
@@ -391,7 +410,16 @@ private:
 	void TryReproduce(int32 ParentIndex);
 	void TryHunt(int32 HunterIndex);
 	void Flee(FEvoCreature& Prey, int32 FromCell);
-	int32 AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction, int32 ParentId = INDEX_NONE, float MutationDistance = 0.f);
+	int32 AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction, int32 ParentId = INDEX_NONE, float MutationDistance = 0.f, uint8 Layer = 0);
+	/** Moves a creature to another habitat layer of its cell (keeps the per-cell canopy counts right). */
+	void SetCreatureLayer(FEvoCreature& Creature, uint8 Layer);
+	/** Starts a move: to a neighbour in the same layer, or up / down in the same cell. */
+	void StartMove(FEvoCreature& Creature, int32 TargetCell, uint8 TargetLayer);
+	/** Creatures / predators of one habitat layer of a cell. */
+	int32 GetLayerCount(int32 Cell, uint8 Layer) const;
+	int32 GetLayerPredators(int32 Cell, uint8 Layer) const;
+	/** True if a creature of that layer can stand in the cell (walkable ground, or a canopy). */
+	bool IsLayerOpen(int32 Cell, uint8 Layer) const;
 	void KillCreature(FEvoCreature& Creature, int32 Cause);
 	void KillCreature(FEvoCreature& Creature, EEvoDeathCause Cause) { KillCreature(Creature, EvoDeath::Fixed(Cause)); }
 	void RemoveDeadCreatures();
@@ -513,6 +541,13 @@ private:
 	TArray<float> CellMass;
 	TArray<uint16> PredatorCount;
 	TArray<float> MutationBoost;
+	TArray<float> TreeCover;
+	TArray<float> Fruit;
+	/** Creatures and predators living in the canopy of each cell (included in CreatureCount / PredatorCount). */
+	TArray<uint16> CanopyCount;
+	TArray<uint16> CanopyPredatorCount;
+	/** Body mass of the fruit eaters in each canopy (food competition, like CellMass on the ground). */
+	TArray<float> CanopyMass;
 	/** Per factor: values and power offsets (indexed by cell). */
 	TArray<TArray<float>> FactorValues;
 	TArray<TArray<float>> FactorOffsets;

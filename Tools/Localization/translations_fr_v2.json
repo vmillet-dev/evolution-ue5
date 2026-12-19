@@ -118,5 +118,17 @@
 "The climate cools: {0} °C compared with the start.": "Le climat se refroidit : {0} °C par rapport au début.",
 "The climate warms: {0} °C compared with the start.": "Le climat se réchauffe : {0} °C par rapport au début.",
 "{0} s": "{0} s",
-"{0} min": "{0} min"
+"{0} min": "{0} min",
+"Climbing": "Escalade",
+"Grasping feet and claws to climb trees: fruit and safety in the canopy of dense forests, but heavy bodies climb badly and the walk is slower.": "Pieds préhensiles et griffes pour grimper aux arbres : fruits et sécurité dans la canopée des forêts denses, mais les corps lourds grimpent mal et la marche est plus lente.",
+"Fruit diet": "Régime fruitier",
+"A gut made for fruit, the rich food of the canopy; grass becomes harder to digest.": "Un intestin fait pour les fruits, nourriture riche de la canopée ; l'herbe devient plus difficile à digérer.",
+"Reaching the canopy and moving from branch to branch; heavy bodies climb badly.": "Atteindre la canopée et passer de branche en branche ; les corps lourds grimpent mal.",
+"Fruit digestion": "Digestion des fruits",
+"Energy drawn from fruit.": "Énergie tirée des fruits.",
+"Grass digestion": "Digestion de l'herbe",
+"Energy drawn from grass: a gut made for fruit digests it worse.": "Énergie tirée de l'herbe : un intestin fait pour les fruits la digère moins bien.",
+"Forests": "Forêts",
+"Tree cover: bare  >  dark green canopy (climbers live there)": "Couvert arboré : nu  >  canopée vert sombre (les grimpeurs y vivent)",
+"The {0} settle in the canopy: {1} individuals now live in the trees, out of reach of the predators that cannot climb.": "Les {0} s'installent dans la canopée : {1} individus vivent désormais dans les arbres, hors de portée des prédateurs qui ne grimpent pas."
 }

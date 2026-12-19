@@ -47,6 +47,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")
 	float DeathFadeDuration = 1.2f;
 
+	/** Height of creatures living in the canopy, relative to the cell spacing (about the tree tops). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")
+	float CanopyHeight = 0.26f;
+
 private:
 	struct FPose
 	{
@@ -118,6 +122,8 @@ private:
 	FVisualRuntime* GetVisual(int32 Archetype);
 	FVector CellPosition(int32 Cell, int32 CreatureId, float Spacing) const;
 	void ComputeGroundAndForward(int32 Cell, int32 TargetCell, int32 FacingCell, float Progress, int32 Id, FVector& OutGround, FVector& OutForward, FVector& OutUp) const;
+	/** Raises a position to the canopy for creatures living there (blended while climbing up or down). */
+	void ApplyLayerHeight(uint8 Layer, uint8 TargetLayer, int32 Cell, int32 TargetCell, float Progress, const FVector& Up, FVector& InOutGround) const;
 	float ComputeCreatureScale(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose) const;
 	void AppendCreature(FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose);
 	bool TryCloseUp(FVisualRuntime& Visual, const FEvoCreature& Creature, const FPose& Pose, float DeltaTime);

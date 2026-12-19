@@ -200,7 +200,7 @@ void UEvoCreatureRendererComponent::ComputeGroundAndForward(int32 Cell, int32 Ta
 	const FEvoHexGrid& Grid = *GetPlanet()->GetGrid();
 	const FVector P0 = CellPosition(Cell, Id, CachedSpacing);
 	FVector Forward;
-	if (Grid.IsValidCell(TargetCell))
+	if (Grid.IsValidCell(TargetCell) && TargetCell != Cell)
 	{
 		const FVector P1 = CellPosition(TargetCell, Id, CachedSpacing);
 		const FVector Mid = FMath::Lerp(P0, P1, Progress);
@@ -222,6 +222,17 @@ void UEvoCreatureRendererComponent::ComputeGroundAndForward(int32 Cell, int32 Ta
 	}
 }
 
+void UEvoCreatureRendererComponent::ApplyLayerHeight(uint8 Layer, uint8 TargetLayer, int32 Cell, int32 TargetCell, float Progress, const FVector& Up, FVector& InOutGround) const
+{
+	constexpr uint8 Canopy = static_cast<uint8>(EEvoHabitatLayer::Canopy);
+	float Blend = Layer == Canopy ? 1.f : 0.f;
+	if (TargetCell == Cell && TargetLayer != Layer)
+	{
+		Blend = FMath::Lerp(Blend, TargetLayer == Canopy ? 1.f : 0.f, FMath::Clamp(Progress, 0.f, 1.f));
+	}
+	InOutGround += Up * (Blend * CanopyHeight * CachedSpacing);
+}
+
 bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVector& OutLocation) const
 {
 	const AEvoPlanet* Planet = GetPlanet();
@@ -236,9 +247,10 @@ bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVecto
 		return false;
 	}
 	const float Alpha = Simulation->GetInterpolationAlpha();
-	const float Progress = C->TargetCell != INDEX_NONE ? FMath::Min(1.f, C->MoveProgress + C->Phenotype.Speed * Simulation->GetStepDuration() * Alpha) : 0.f;
+	const float Progress = C->TargetCell != INDEX_NONE ? FMath::Min(1.f, C->MoveProgress + Simulation->GetCreatureMoveRate(*C) * Simulation->GetStepDuration() * Alpha) : 0.f;
 	FVector Ground, Forward, Up;
 	ComputeGroundAndForward(C->Cell, C->TargetCell, C->FacingCell, Progress, C->Id, Ground, Forward, Up);
+	ApplyLayerHeight(C->Layer, C->TargetLayer, C->Cell, C->TargetCell, Progress, Up, Ground);
 	OutLocation = Planet->GetActorTransform().TransformPosition(Ground);
 	return true;
 }
@@ -294,11 +306,12 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		}
 
 		const bool bWalking = C.TargetCell != INDEX_NONE;
-		const float Progress = bWalking ? FMath::Min(1.f, C.MoveProgress + C.Phenotype.Speed * StepDt * Alpha) : 0.f;
+		const float Progress = bWalking ? FMath::Min(1.f, C.MoveProgress + Simulation->GetCreatureMoveRate(C) * StepDt * Alpha) : 0.f;
 
 		FPose Pose;
 		FVector TargetForward;
 		ComputeGroundAndForward(C.Cell, C.TargetCell, C.FacingCell, Progress, C.Id, Pose.Ground, TargetForward, Pose.Up);
+		ApplyLayerHeight(C.Layer, C.TargetLayer, C.Cell, C.TargetCell, Progress, Pose.Up, Pose.Ground);
 
 		FRenderState& State = States.FindOrAdd(C.Id);
 		if (State.Frame == 0)
@@ -367,6 +380,7 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		FPose Pose;
 		FVector Forward;
 		ComputeGroundAndForward(Ghost.Record.Cell, Ghost.Record.TargetCell, Ghost.Record.FacingCell, Ghost.Record.MoveProgress, Ghost.Record.CreatureId, Pose.Ground, Forward, Pose.Up);
+		ApplyLayerHeight(Ghost.Record.Layer, Ghost.Record.TargetLayer, Ghost.Record.Cell, Ghost.Record.TargetCell, Ghost.Record.MoveProgress, Pose.Up, Pose.Ground);
 		Pose.Forward = Ghost.Forward.IsNearlyZero() ? Forward : (Ghost.Forward - Pose.Up * (Ghost.Forward | Pose.Up)).GetSafeNormal();
 		Pose.Time = RealTime;
 		Pose.Growth = FMath::Lerp(Visual->Set->NewbornScale, 1.f, Ghost.Record.GrowthRatio);

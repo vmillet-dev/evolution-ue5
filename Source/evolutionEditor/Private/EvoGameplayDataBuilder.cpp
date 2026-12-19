@@ -88,6 +88,9 @@ void FEvoContentBuilder::BuildGameplayData()
 		Define(TEXT("LungCapacity"), LOCTEXT("GeneLungs", "Lung capacity"), LOCTEXT("GeneLungsDesc", "A broad chest breathes the thin air of high mountains."), FLinearColor(0.55f, 0.85f, 0.80f), 0.15f, 0.07f, 0.12f);
 		Define(TEXT("Fertility"), LOCTEXT("GeneFertility", "Fertility"), LOCTEXT("GeneFertilityDesc", "More young per birth, but each one starts weaker: many fragile offspring or a few robust ones."), FLinearColor(1.00f, 0.62f, 0.80f), 0.25f, 0.06f, 0.05f);
 		Define(TEXT("Defense"), LOCTEXT("GeneDefense", "Horns"), LOCTEXT("GeneDefenseDesc", "Horns and thick skin repel predators and wound them, but weigh and slow the creature down."), FLinearColor(0.85f, 0.80f, 0.65f), 0.1f, 0.06f, 0.18f);
+		// Canopy (phase 2): climbers reach the fruit and the safety of dense forests.
+		Define(TEXT("Climbing"), LOCTEXT("GeneClimbing", "Climbing"), LOCTEXT("GeneClimbingDesc", "Grasping feet and claws to climb trees: fruit and safety in the canopy of dense forests, but heavy bodies climb badly and the walk is slower."), FLinearColor(0.55f, 0.75f, 0.40f), 0.05f, 0.06f, 0.25f);
+		Define(TEXT("FruitDiet"), LOCTEXT("GeneFruitDiet", "Fruit diet"), LOCTEXT("GeneFruitDietDesc", "A gut made for fruit, the rich food of the canopy; grass becomes harder to digest."), FLinearColor(0.95f, 0.45f, 0.55f), 0.15f, 0.06f, 0.04f);
 
 		// Morphological modules: discrete body structures changed by rare structural mutations.
 		FEvoModuleDefinition& Legs = Genome->Modules.AddDefaulted_GetRef();
@@ -244,7 +247,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		Herbivore->Diet = EEvoDiet::Herbivore;
 		Herbivore->PredatorFear = 16.f;
 		Herbivore->FounderGenes = { {TEXT("Size"), 0.45f}, {TEXT("Speed"), 0.45f}, {TEXT("Vision"), 0.4f}, {TEXT("ColdTolerance"), 0.3f}, {TEXT("HeatTolerance"), 0.3f},
-			{TEXT("Metabolism"), 0.55f}, {TEXT("DroughtTolerance"), 0.2f}, {TEXT("LungCapacity"), 0.15f}, {TEXT("Fertility"), 0.25f}, {TEXT("Defense"), 0.1f} };
+			{TEXT("Metabolism"), 0.55f}, {TEXT("DroughtTolerance"), 0.2f}, {TEXT("LungCapacity"), 0.15f}, {TEXT("Fertility"), 0.25f}, {TEXT("Defense"), 0.1f},
+			{TEXT("Climbing"), 0.08f}, {TEXT("FruitDiet"), 0.15f} };
 		Herbivore->HueRange = FVector2D(0.12f, 0.62f);
 		Herbivore->Visuals = HerbivoreLook;
 		SaveAsset(Herbivore);
@@ -280,7 +284,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		Carnivore->FeedingTime = 4.f;
 		Carnivore->PreyAttraction = 14.f;
 		Carnivore->FounderGenes = { {TEXT("Size"), 0.5f}, {TEXT("Speed"), 0.55f}, {TEXT("Vision"), 0.5f}, {TEXT("ColdTolerance"), 0.3f}, {TEXT("HeatTolerance"), 0.3f},
-			{TEXT("Metabolism"), 0.5f}, {TEXT("DroughtTolerance"), 0.2f}, {TEXT("LungCapacity"), 0.15f}, {TEXT("Fertility"), 0.1f}, {TEXT("Defense"), 0.f} };
+			{TEXT("Metabolism"), 0.5f}, {TEXT("DroughtTolerance"), 0.2f}, {TEXT("LungCapacity"), 0.15f}, {TEXT("Fertility"), 0.1f}, {TEXT("Defense"), 0.f},
+			{TEXT("Climbing"), 0.05f}, {TEXT("FruitDiet"), 0.f} };
 		Carnivore->HueRange = FVector2D(0.02f, 0.1f);
 		Carnivore->NameStarts = { TEXT("Grak"), TEXT("Vor"), TEXT("Skar"), TEXT("Thal"), TEXT("Ruk"), TEXT("Zan"), TEXT("Krel"), TEXT("Drav") };
 		Carnivore->NameEnds = { TEXT("fang"), TEXT("rax"), TEXT("gor"), TEXT("thos"), TEXT("dra"), TEXT("vok"), TEXT("mar") };

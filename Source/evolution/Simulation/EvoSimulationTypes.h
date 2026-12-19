@@ -39,10 +39,14 @@ struct FEvoCreature
 	FEvoPhenotype Phenotype;
 
 	int32 Cell = INDEX_NONE;
+	/** Cell of the move in progress (INDEX_NONE: not moving). Equal to Cell while climbing up or down. */
 	int32 TargetCell = INDEX_NONE;
 	/** Last cell walked towards (rendering keeps facing it while idle). */
 	int32 FacingCell = INDEX_NONE;
 	float MoveProgress = 0.f;
+	/** Habitat layer (EEvoHabitatLayer) it lives in, and the one the move in progress ends in. */
+	uint8 Layer = 0;
+	uint8 TargetLayer = 0;
 
 	float Energy = 0.f;
 	float Health = 1.f;
@@ -142,6 +146,8 @@ struct FEvoDeathRecord
 	float GrowthRatio = 1.f;
 	FEvoGenome Genome;
 	uint8 Cause = 0;
+	uint8 Layer = 0;
+	uint8 TargetLayer = 0;
 };
 
 /** Blueprint-facing view of one creature (inspector, followed creature). */
@@ -181,6 +187,13 @@ struct EVOLUTION_API FEvoCreatureView
 	/** Phenotype traits (genome config order). */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	TArray<float> Traits;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	EEvoHabitatLayer Layer = EEvoHabitatLayer::Ground;
+
+	/** Ability to climb (0..1); below UEvoSimulationConfig::MinClimbAbility the creature cannot reach the canopy. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float Climbing = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	EEvoDiet Diet = EEvoDiet::Herbivore;
@@ -433,6 +446,10 @@ struct EVOLUTION_API FEvoSelectionReport
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float FoodEnergy = 0.f;
 
+	/** Part of FoodEnergy eaten as fruit in the canopy. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float FruitEnergy = 0.f;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float MeatEnergy = 0.f;
 
@@ -465,6 +482,8 @@ struct FEvoSelectionTally
 	double CreatureSeconds = 0.0;
 	double LifespanSeconds = 0.0;
 	double FoodEnergy = 0.0;
+	/** Part of FoodEnergy eaten as fruit in the canopy. */
+	double FruitEnergy = 0.0;
 	double MeatEnergy = 0.0;
 	/** Food won (+) or lost (-) at shared cells because of body size, compared with an even share. */
 	double CompetitionEnergy = 0.0;
@@ -963,6 +982,17 @@ struct EVOLUTION_API FEvoSpecies
 
 	/** Cell of the last death (where an extinction happened). */
 	int32 LastDeathCell = INDEX_NONE;
+
+	/** Individuals living in the canopy (refreshed with the statistics). */
+	UPROPERTY(Transient, BlueprintReadOnly, Category = "Evolution")
+	int32 CanopyPopulation = 0;
+
+	/** One bit per habitat layer (EEvoHabitatLayer) the species has settled in (version 6; 0 = unknown). */
+	UPROPERTY(BlueprintReadOnly, Category = "Events")
+	int32 ColonizedLayers = 0;
+
+	/** Layers reached at the last check but not settled yet. */
+	int32 PendingLayers = 0;
 };
 
 /** Saved form of a creature (derived stats are recomputed on load). */
@@ -985,6 +1015,8 @@ struct EVOLUTION_API FEvoCreatureSave
 	UPROPERTY() int32 ParentId = INDEX_NONE;
 	UPROPERTY() int32 OtherParentId = INDEX_NONE;
 	UPROPERTY() float MutationDistance = 0.f;
+	// Version 6: habitat layer (older saves: on the ground).
+	UPROPERTY() uint8 Layer = 0;
 };
 
 /** Saved offset layer of an environment factor. */
@@ -1006,9 +1038,9 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	/**
 	 * 2: data-driven genes, archetypes, factor offsets, mutation layer. 3: individual parents, lineage records.
 	 * 4: gene and module layouts (genomes found again by Id), modules (leg pairs became the Legs module).
-	 * 5: structured events, event detection state of the species.
+	 * 5: structured events, event detection state of the species. 6: tree cover, fruit, creature habitat layers.
 	 */
-	static constexpr int32 CurrentVersion = 5;
+	static constexpr int32 CurrentVersion = 6;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -1040,6 +1072,9 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	UPROPERTY() TArray<float> Biomass;
 	UPROPERTY() TArray<float> MutationBoost;
 	UPROPERTY() TArray<FEvoFactorLayerSave> FactorOffsets;
+	/** Version 6 (older saves: trees at their capacity, fruit full). */
+	UPROPERTY() TArray<float> TreeCover;
+	UPROPERTY() TArray<float> Fruit;
 
 	UPROPERTY() TArray<FEvoCreatureSave> Creatures;
 	UPROPERTY() TArray<FEvoSpecies> Species;

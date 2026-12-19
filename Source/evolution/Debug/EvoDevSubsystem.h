@@ -13,6 +13,7 @@
  *   evo.Power <slot> <latitude> <longitude> [n]  use a power n times at a place ("herd" for latitude / longitude:
  *                                                the most crowded cell)
  *   evo.Heatmap <index>                          planet display mode (0 = biomes, see the heatmap list)
+ *   evo.ViewHerd <altitude> [index|canopy]       light and look at a creature (canopy: one living in the trees)
  *   evo.Follow                                   follow a creature
  *   evo.Skip <seconds>                           fast-forward the simulation instantly
  *   evo.Stats                                    log species statistics
@@ -24,6 +25,7 @@
  *   evo.TestTraits                               self-test of phenotype traits (PASSED / FAILED)
  *   evo.Selection [speciesId]                    log selection reports (pressures, impact, severity)
  *   evo.Events [count] [speciesId]               log the last structured events (all fields) and check the history
+ *   evo.Config <property> [value]                read / set a number of the simulation config (this session only)
  *   evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]
  *                                                headless test bench: survival, species, genetic diversity,
  *                                                cost per step, replay checksum; CSV in Saved/Bench

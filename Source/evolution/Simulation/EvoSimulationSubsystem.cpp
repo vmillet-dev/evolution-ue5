@@ -111,6 +111,11 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	CellMass.Init(0.f, N);
 	PredatorCount.Init(0, N);
 	MutationBoost.Init(0.f, N);
+	TreeCover.Init(0.f, N);
+	Fruit.Init(0.f, N);
+	CanopyCount.Init(0, N);
+	CanopyPredatorCount.Init(0, N);
+	CanopyMass.Init(0.f, N);
 	FactorValues.SetNum(Factors.Num());
 	FactorOffsets.SetNum(Factors.Num());
 	for (int32 F = 0; F < Factors.Num(); ++F)
@@ -160,6 +165,9 @@ void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 S
 
 	RecomputeWaterInfluence();
 	SettleClimate(4);
+	// Forests stand where the climate allows them (they define the forest biome).
+	InitializeTrees();
+	ClassifyBiomes();
 
 	for (int32 Cell = 0; Cell < Grid->Num(); ++Cell)
 	{
@@ -256,6 +264,12 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 	if (StepCount % 2 == 0)
 	{
 		UpdatePlants(Dt * 2.f);
+	}
+	// Trees change slowly: their own, slower update (fixed steps, so still deterministic).
+	const int32 TreeInterval = FMath::Max(1, Config->TreeUpdateInterval);
+	if (StepCount % TreeInterval == 0)
+	{
+		UpdateTrees(Dt * TreeInterval);
 	}
 
 	UpdateCreatures(Dt);
@@ -492,6 +506,8 @@ bool UEvoSimulationSubsystem::GetCreatureView(int32 CreatureId, FEvoCreatureView
 	OutView.MutationDistance = C->MutationDistance;
 	OutView.LineageId = Species.IsValidIndex(C->SpeciesId) ? Species[C->SpeciesId].LineageId : INDEX_NONE;
 	OutView.Traits.Append(C->Phenotype.Traits, GenomeConfig ? GenomeConfig->NumTraits() : 0);
+	OutView.Layer = static_cast<EEvoHabitatLayer>(C->Layer);
+	OutView.Climbing = C->Phenotype.Climbing;
 	OutView.Diet = C->Diet;
 	OutView.Archetype = C->Archetype;
 	OutView.LitterSize = C->Phenotype.LitterSize;
@@ -604,6 +620,7 @@ TArray<FEvoHeatmapLayer> UEvoSimulationSubsystem::GetHeatmapLayers() const
 		}
 	}
 	Add(NSLOCTEXT("EvoUI", "HeatFood", "Plants"), NSLOCTEXT("EvoUI", "LegendFood", "Food: brown none  >  green plenty"), EEvoHeatmapSource::Food);
+	Add(NSLOCTEXT("EvoUI", "HeatTrees", "Forests"), NSLOCTEXT("EvoUI", "LegendTrees", "Tree cover: bare  >  dark green canopy (climbers live there)"), EEvoHeatmapSource::Trees);
 	Add(NSLOCTEXT("EvoUI", "HeatDensity", "Density"), NSLOCTEXT("EvoUI", "LegendDensity", "Density: dark empty  >  yellow crowded"), EEvoHeatmapSource::Density);
 	Add(NSLOCTEXT("EvoUI", "HeatPredators", "Predators"), NSLOCTEXT("EvoUI", "LegendPredators", "Predators: dark none  >  red many"), EEvoHeatmapSource::Predators);
 	Add(NSLOCTEXT("EvoUI", "HeatMutation", "Mutations"), NSLOCTEXT("EvoUI", "LegendMutation", "Mutation rate: dark normal  >  violet boosted by cosmic rays"), EEvoHeatmapSource::Mutation);
@@ -895,7 +912,11 @@ void UEvoSimulationSubsystem::BurnPlants(TConstArrayView<int32> Cells, TConstArr
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
 	{
 		const float Weight = Weights.IsValidIndex(Index) ? Weights[Index] : 1.f;
-		Biomass[Cells[Index]] *= FMath::Clamp(1.f - Fraction * Weight, 0.f, 1.f);
+		const float Kept = FMath::Clamp(1.f - Fraction * Weight, 0.f, 1.f);
+		Biomass[Cells[Index]] *= Kept;
+		// Fire takes the trees and their fruit too.
+		TreeCover[Cells[Index]] *= Kept;
+		Fruit[Cells[Index]] *= Kept;
 	}
 }
 
@@ -1044,7 +1065,10 @@ int32 UEvoSimulationSubsystem::ApplyImpact(int32 CenterCell, float RadiusCells, 
 		Altitude[Cell] = FMath::Clamp(Altitude[Cell] + Delta, -1.f, 1.f);
 
 		const float Heat = FMath::Max(0.f, 1.f - T / 1.6f);
-		Biomass[Cell] *= FMath::Clamp(T - 0.6f, 0.f, 1.f);
+		const float Kept = FMath::Clamp(T - 0.6f, 0.f, 1.f);
+		Biomass[Cell] *= Kept;
+		TreeCover[Cell] *= Kept;
+		Fruit[Cell] *= Kept;
 		TransientTemperature[Cell] = FMath::Clamp(TransientTemperature[Cell] + 30.f * Heat, -45.f, 45.f);
 		Fertility[Cell] = FMath::Min(1.f, Fertility[Cell] + 0.45f * Heat);
 	}

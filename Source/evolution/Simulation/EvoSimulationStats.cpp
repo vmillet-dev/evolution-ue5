@@ -28,6 +28,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		double Litter = 0.0;
 		double Low[EvoMaxFactors] = {};
 		double High[EvoMaxFactors] = {};
+		int32 Canopy = 0;
 
 		FAccumulator()
 		{
@@ -49,6 +50,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		}
 		FAccumulator& A = Acc[C.SpeciesId];
 		++A.Count;
+		A.Canopy += C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy) ? 1 : 0;
 		for (int32 G = 0; G < NumGenes; ++G)
 		{
 			const float V = C.Genome.Genes[G];
@@ -90,6 +92,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		const FAccumulator& A = Acc[Id];
 		S.Population = A.Count;
 		S.PeakPopulation = FMath::Max(S.PeakPopulation, A.Count);
+		S.CanopyPopulation = A.Canopy;
 
 		if (A.Count > 0)
 		{
@@ -408,6 +411,7 @@ FEvoSelectionReport UEvoSimulationSubsystem::BuildSelectionReport(const FEvoSpec
 	R.OldAgeRisk = Risk(DeathsOf(EvoDeath::Fixed(EEvoDeathCause::OldAge)));
 
 	R.FoodEnergy = static_cast<float>(T.FoodEnergy / Lived);
+	R.FruitEnergy = static_cast<float>(T.FruitEnergy / Lived);
 	R.MeatEnergy = static_cast<float>(T.MeatEnergy / Lived);
 	R.BasalBurn = static_cast<float>(T.BasalBurn / Lived);
 	R.MoveBurn = static_cast<float>(T.MoveBurn / Lived);
@@ -717,12 +721,15 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 	MixFloats(Humidity);
 	MixFloats(Biomass);
 	MixFloats(Fertility);
+	MixFloats(TreeCover);
+	MixFloats(Fruit);
 	for (const FEvoCreature& C : Creatures)
 	{
 		Hash = HashCombine(Hash, GetTypeHash(C.Id));
 		Hash = HashCombine(Hash, GetTypeHash(C.ParentId));
 		Hash = HashCombine(Hash, GetTypeHash(C.Cell));
 		Hash = HashCombine(Hash, GetTypeHash(C.Energy));
+		Hash = HashCombine(Hash, GetTypeHash(C.Layer));
 		Hash = FCrc::MemCrc32(C.Genome.Genes, sizeof(C.Genome.Genes), Hash);
 		Hash = FCrc::MemCrc32(C.Genome.Modules, sizeof(C.Genome.Modules), Hash);
 	}
@@ -765,6 +772,8 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.Fertility = Fertility;
 	Out.Biomass = Biomass;
 	Out.MutationBoost = MutationBoost;
+	Out.TreeCover = TreeCover;
+	Out.Fruit = Fruit;
 	Out.Species = Species;
 	Out.Events = Events;
 	Out.NextEventId = NextEventId;
@@ -800,6 +809,7 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 		Save.ParentId = C.ParentId;
 		Save.OtherParentId = C.OtherParentId;
 		Save.MutationDistance = C.MutationDistance;
+		Save.Layer = C.Layer;
 	}
 }
 
@@ -846,6 +856,8 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	CopyLayer(Fertility, Snapshot.Fertility);
 	CopyLayer(Biomass, Snapshot.Biomass);
 	CopyLayer(MutationBoost, Snapshot.MutationBoost);
+	CopyLayer(TreeCover, Snapshot.TreeCover);
+	CopyLayer(Fruit, Snapshot.Fruit);
 	for (const FEvoFactorLayerSave& Layer : Snapshot.FactorOffsets)
 	{
 		const int32 F = FindFactor(Layer.Id);
@@ -856,6 +868,11 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	}
 
 	RecomputeWaterInfluence();
+	// Saves before version 6 had no trees: they stand where the climate allows them.
+	if (Snapshot.TreeCover.Num() != N || Snapshot.Fruit.Num() != N)
+	{
+		InitializeTrees();
+	}
 	ClassifyBiomes();
 	for (int32 Cell = 0; Cell < N; ++Cell)
 	{
@@ -932,6 +949,8 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		C.Health = Save.Health;
 		C.Age = Save.Age;
 		C.ReproCooldown = Save.ReproCooldown;
+		C.Layer = Save.Layer <= static_cast<uint8>(EEvoHabitatLayer::Canopy) ? Save.Layer : 0;
+		C.TargetLayer = C.Layer;
 		C.ThinkTimer = Rng.FRandRange(0.f, GetTuning(ArchetypeIndex).ThinkInterval);
 	}
 	RebuildOccupancy();

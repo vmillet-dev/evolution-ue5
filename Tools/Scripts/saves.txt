@@ -6,6 +6,7 @@ evo.Predators 8
 evo.Skip 600
 evo.Lineage
 evo.Events 2
+evo.Stats
 evo.Save EvoCurrent
 evo.SaveRemapped EvoRemapped
 evo.Load EvoCurrent
@@ -15,20 +16,26 @@ evo.Events 2
 evo.Load EvoRemapped
 evo.Checksum
 evo.Stats
-# 2) version 4 fixture (no event history: rebuilt from the lineage records)
+# 2) version 5 fixture (no trees nor habitat layers: trees at their capacity, everyone on the ground)
+evo.Load EvoV5
+evo.Stats
+evo.Events 2
+evo.Skip 300
+evo.Stats
+# 3) version 4 fixture (no event history: rebuilt from the lineage records)
 evo.Load EvoV4
 evo.Stats
 evo.Events 4
 evo.Skip 300
 evo.Events 4
-# 3) version 3 fixture (leg pairs in their own field, no layout)
+# 4) version 3 fixture (leg pairs in their own field, no layout)
 evo.Load EvoV3
 evo.Stats
 evo.Lineage
 evo.Events 2
 evo.Skip 300
 evo.Lineage
-# 4) version 2 fixture (no lineage records either)
+# 5) version 2 fixture (no lineage records either)
 evo.Load EvoV2
 evo.Stats
 evo.Lineage

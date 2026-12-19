@@ -325,6 +325,11 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsyste
 			return FText::Format(LOCTEXT("PressureOther", "New main threat for the {0}: {1}."), Subject, PressureName(Simulation, Cause));
 		}
 	case EEvoEventType::Colonization:
+		if (Result.Trait == FName(TEXT("Canopy")))
+		{
+			return FText::Format(LOCTEXT("ColonizationCanopy", "The {0} settle in the canopy: {1} individuals now live in the trees, out of reach of the predators that cannot climb."),
+				Subject, FText::AsNumber(Result.Count));
+		}
 		return FText::Format(LOCTEXT("Colonization", "The {0} settle in a new biome: {1} ({2} individuals)."),
 			Subject, BiomeName(Simulation, Event.Context.Biome), FText::AsNumber(Result.Count));
 	case EEvoEventType::Extinction:

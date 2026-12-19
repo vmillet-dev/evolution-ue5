@@ -79,15 +79,40 @@ float UEvoSimulationSubsystem::ComputePlantCapacity(int32 Cell) const
 	const float HumidityFactor = FMath::SmoothStep(Config->PlantMinHumidity, Config->PlantIdealHumidity, Humidity[Cell]);
 	const float FertilityFactor = 0.4f + 0.6f * Fertility[Cell];
 	const float BiomeFactor = BiomeSet->Get(static_cast<EEvoBiome>(Biome[Cell])).CapacityMultiplier;
-	return Config->MaxBiomass * TempFactor * HumidityFactor * FertilityFactor * BiomeFactor;
+	// Shade: under a dense canopy little grass grows, the forest's food is up in the trees.
+	const float ShadeFactor = 1.f - Config->TreeShade * (TreeCover.IsValidIndex(Cell) ? TreeCover[Cell] : 0.f);
+	return Config->MaxBiomass * TempFactor * HumidityFactor * FertilityFactor * BiomeFactor * ShadeFactor;
+}
+
+float UEvoSimulationSubsystem::ComputeTreeCapacity(int32 Cell) const
+{
+	// Trees need dry land below the mountains, moist air and no long frost (they do not depend on the biome:
+	// the forest biome is where they stand).
+	if (Altitude[Cell] < 0.f || Altitude[Cell] > BiomeSet->MountainAltitude)
+	{
+		return 0.f;
+	}
+	const float HumidityFactor = FMath::SmoothStep(Config->TreeMinHumidity, FMath::Max(Config->TreeIdealHumidity, Config->TreeMinHumidity + 0.01f), Humidity[Cell]);
+	const float ColdFactor = FMath::SmoothStep(Config->TreeMinTemperature, Config->TreeMinTemperature + 8.f, Temperature[Cell]);
+	const float TempDelta = (Temperature[Cell] - Config->PlantOptimalTemperature) / FMath::Max(Config->PlantTemperatureTolerance, 1.f);
+	const float HeatFactor = FMath::Exp(-TempDelta * TempDelta * 0.5f);
+	return FMath::Clamp(HumidityFactor * ColdFactor * HeatFactor * (0.6f + 0.4f * Fertility[Cell]), 0.f, 1.f);
+}
+
+void UEvoSimulationSubsystem::InitializeTrees()
+{
+	for (int32 Cell = 0; Cell < Grid->Num(); ++Cell)
+	{
+		TreeCover[Cell] = ComputeTreeCapacity(Cell);
+		Fruit[Cell] = TreeCover[Cell] * Config->FruitCapacity;
+	}
 }
 
 void UEvoSimulationSubsystem::ClassifyBiomes()
 {
-	const float MaxB = GetMaxBiomass();
 	for (int32 Cell = 0; Cell < Grid->Num(); ++Cell)
 	{
-		Biome[Cell] = static_cast<uint8>(BiomeSet->Classify(Altitude[Cell], Temperature[Cell], Humidity[Cell], Biomass[Cell] / MaxB, NextToWater[Cell] != 0));
+		Biome[Cell] = static_cast<uint8>(BiomeSet->Classify(Altitude[Cell], Temperature[Cell], Humidity[Cell], TreeCover[Cell], NextToWater[Cell] != 0));
 	}
 }
 
@@ -279,4 +304,25 @@ void UEvoSimulationSubsystem::UpdatePlants(float Dt)
 		Fertility[Cell] += (BaseFertility - Fertility[Cell]) * Config->FertilityRecovery * Dt;
 	}
 	Swap(Biomass, ScratchLayer);
+}
+
+void UEvoSimulationSubsystem::UpdateTrees(float Dt)
+{
+	// Trees grow slowly towards what the climate allows and die back faster; their fruit grows back.
+	const float GrowthScale = EvoCVars::PlantGrowthScale.GetValueOnGameThread();
+	const float FruitStep = FMath::Min(1.f, Config->FruitGrowthRate * GrowthScale * Dt);
+	for (int32 Cell = 0; Cell < Grid->Num(); ++Cell)
+	{
+		if (Altitude[Cell] < 0.f)
+		{
+			TreeCover[Cell] = 0.f;
+			Fruit[Cell] = 0.f;
+			continue;
+		}
+		const float TreeCapacity = ComputeTreeCapacity(Cell);
+		float& Trees = TreeCover[Cell];
+		Trees += (TreeCapacity - Trees) * FMath::Min(1.f, (TreeCapacity > Trees ? Config->TreeGrowthRate : Config->TreeDeclineRate) * Dt);
+		const float FruitMax = Trees * Config->FruitCapacity;
+		Fruit[Cell] = Fruit[Cell] < FruitMax ? Fruit[Cell] + (FruitMax - Fruit[Cell]) * FruitStep : FruitMax;
+	}
 }
