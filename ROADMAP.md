@@ -1,0 +1,168 @@
+# Feuille de route — Évolution
+
+Vision détaillée : [Docs/VISION.md](Docs/VISION.md) (les « § » renvoient à ses paragraphes).
+
+**La signature du jeu** : découvrir des formes de vie qu'on n'avait pas imaginées, mais dont on peut
+comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultats.
+
+## Comment lire et tenir cette feuille de route
+
+- `[ ]` à faire, `[x]` fait **et vérifié** (compilation + script ou banc d'essai).
+- Un élément commencé reste `[ ]`, suivi de *(en cours : ce qui manque)*.
+- Les phases se font dans l'ordre. Chacune doit laisser un jeu jouable.
+
+## Arbitrages (en cas d'écart avec la vision, ils priment)
+
+| Sujet | Décision |
+|---|---|
+| Ordre | Une tranche complète « planage » avant la généralisation des innovations et des habitats |
+| Départ de la vie | Sur terre ; l'aquatique vient ensuite |
+| Biomes | Garder les 8 biomes actuels (et non revenir à 4, §18) |
+| Niveaux de détail de simulation (§16.3) | Aucun tant que les mesures ne l'exigent pas : la simulation ne dépend jamais de la caméra |
+| Architecture C++ (§16.1) | Des dossiers dans le module `evolution`, pas 12 modules |
+| Bénédictions (§7.3) | Sélection artificielle temporaire, coûteuse et affichée ; jamais de mutation choisie |
+| Intelligence et civilisation | En réserve (§17) |
+| Diversité génétique (§15.2) | Jamais maintenue artificiellement |
+
+## Acquis (prototype actuel)
+
+État relevé par lecture du code et du README le 19/12/2026.
+
+- [x] Planète sphérique hexagonale, 8 biomes, relief, eau, atmosphère, cycle jour/nuit
+- [x] Biomasse végétale, flore visuelle, faune décorative
+- [x] Facteurs d'environnement en données (température, humidité, altitude) et cartes de chaleur
+- [x] Gènes en données avec coûts et compromis ; mutations indépendantes de l'utilité
+- [x] Reproduction asexuée avec portées (stratégie r/K)
+- [x] Herbivores et carnivores (chasse, fuite, défense)
+- [x] Première spéciation (distance génétique) et noms d'espèces
+- [x] Inspecteur d'espèce (gènes, causes de mortalité, courbe de population), suivi d'une créature
+- [x] Journal des événements
+- [x] Pouvoirs divins en données, énergie divine, annulation du relief
+- [x] Objectifs et niveaux en données (2 niveaux)
+- [x] Sauvegarde versionnée, menus, français et anglais
+- [x] Banc d'essai sans rendu et scripts de vérification
+
+## Phase 1 — Fondations
+
+Objectif : préparer les données et les mesures dont tout le reste dépend.
+
+### Génome et simulation
+- [ ] Génome extensible au-delà de 16 emplacements : fondamentaux, modules, régulation (§2.1)
+- [ ] Séparation claire génotype / phénotype / performance (§2.4)
+- [ ] Identité génétique, parents, lignée et génération pour chaque individu (§2.5)
+- [ ] Sauvegarde v3, avec reprise des sauvegardes v2
+- [ ] Fréquences de mise à jour distinctes par système, sans perdre le déterminisme (§16.4)
+
+### Historique et lisibilité
+- [ ] Enregistrement des lignées : ancêtres, génomes moyens, dates clés, sans croissance sans limite (§12)
+- [ ] Événements structurés : cause, contexte, conséquence, espèces, importance (§10.1)
+- [ ] Bilan de sélection par espèce, fondé sur les facteurs réellement calculés (§16.5)
+
+### Mesures
+- [ ] Banc d'essai : diversité génétique, nombre d'espèces, extinctions, coût par pas
+- [ ] Valeurs de référence notées dans le journal ci-dessous
+
+**Terminé quand** : le jeu se comporte comme avant, les anciennes sauvegardes se chargent et le banc
+d'essai donne le même résultat à graine égale.
+
+## Phase 2 — Première innovation : le planage
+
+Objectif : prouver la signature du jeu sur un seul chemin, de bout en bout (§3).
+
+- [ ] Deux couches d'habitat : sol et canopée (§8.2)
+- [ ] Nourriture en hauteur (fruits) et efficacité digestive associée (§4.2, §8.3)
+- [ ] Aptitude à grimper, avec son coût
+- [ ] Module morphologique « membrane » et son apparence progressive (§2.1, §3.1)
+- [ ] Définition d'innovation en données : prérequis morphologiques, génétiques, écologiques (§3.2)
+- [ ] Planage : déplacement, avantage contre les prédateurs, inconvénients (§2.3)
+- [ ] Annonce de la découverte et entrée au journal
+- [ ] Inspecteur : prérequis déjà réunis et potentiel d'une espèce (§3.3)
+
+**Terminé quand** : le banc d'essai montre le planage apparaissant sans intervention dans certaines
+parties forestières (pas toutes), et jamais en terrain nu.
+
+## Phase 3 — Évolution profonde
+
+Objectif : des créatures qui changent réellement de forme et de capacités.
+
+### Hérédité
+- [ ] Reproduction sexuée et recombinaison, sans effondrement des petites populations (§2.5)
+- [ ] Caractères ancestraux : variantes rares conservées puis réexprimées (§2.5)
+- [ ] Quatre familles de mutations : variation, régulation, structurelle, recombinaison (§2.2)
+
+### Morphologie et comportements
+- [ ] Modules : membres, appendices, nageoires, carapace, cornes, organes sensoriels (§2.1)
+- [ ] Gènes de développement : proportions, pelage, pigments (§2.1)
+- [ ] Compromis qui interagissent (§2.3)
+- [ ] Besoins et prédispositions : sociabilité, prudence, agressivité... (§5.1, §5.2)
+
+### Spéciation
+- [ ] Trois critères : génétique, isolement reproductif, différence écologique ou morphologique (§6)
+- [ ] Types de spéciation identifiés et expliqués (§6.1)
+- [ ] Événement spectaculaire : ralenti, caméra, comparaison, nom proposé (§6.2)
+- [ ] Arbre phylogénétique
+- [ ] Galerie des ancêtres et comparaison d'espèces (§12.2)
+
+**Terminé quand** : deux populations séparées par une montagne finissent visiblement différentes et
+ne se reproduisent plus entre elles.
+
+## Phase 4 — Écosystème complexe
+
+Objectif : des interactions émergentes, au-delà de la prédation.
+
+- [ ] Habitats supplémentaires : sous-sol, végétation basse, air, eau, fonds (§8.1, §8.2)
+- [ ] Ressources et régimes : herbes, feuilles, graines, insectes, cadavres, algues (§4.2)
+- [ ] Catégories végétales : arbres, aquatiques, spécialisées (§8.3)
+- [ ] Cycle de la matière : décomposition, charognards, nutriments (§8.4)
+- [ ] Compétition, mutualisme, parasitisme, commensalisme (§4.1)
+- [ ] Coévolution avec rendements décroissants (§4.3)
+- [ ] Dépendances écologiques et indicateur dans l'inspecteur (§4.4)
+- [ ] Migrations, routes visibles, historique (§5.3)
+- [ ] Comportements collectifs : troupeaux, chasse en groupe, surveillance (§5.2)
+- [ ] Maladies, résistances et épidémies (§9.1, §9.2)
+- [ ] Parasites spécialisés (§9.3)
+- [ ] Autres chemins d'innovation : vol, nage, carapace, vision nocturne, creusement (§3)
+
+**Terminé quand** : plusieurs espèces coexistent durablement dans un même biome grâce à des niches
+différentes.
+
+## Phase 5 — Laboratoire divin
+
+Objectif : expérimenter à l'échelle de la planète.
+
+- [ ] Nouveaux pouvoirs : lumière, sanctuaire, glaciation, forêt dense (§7.1)
+- [ ] Zones expérimentales à paramètres temporaires (§7.2)
+- [ ] Bénédictions ciblées (§7.3)
+- [ ] Carte des potentiels évolutifs (§13.1, §13.2)
+- [ ] Comparaison de deux populations (§13.3)
+- [ ] Directeur d'évolution : détecte et signale, ne modifie jamais les gènes (§15)
+- [ ] Objectifs secondaires générés par l'écosystème (§11.2)
+
+**Terminé quand** : l'expérience des deux îles (§7.2) est faisable et lisible sans outil de développement.
+
+## Phase 6 — Chronique vivante
+
+Objectif : rendre chaque partie mémorable.
+
+- [ ] Chronique avec événements en cascade cliquables (§10.2)
+- [ ] Moments historiques uniques et chronologie (§10.3)
+- [ ] Titres d'espèces calculés (§10.4)
+- [ ] Fiche biologique complète (§12.1)
+- [ ] Spécimens remarquables (§12.3)
+- [ ] Fossiles et musée partagé entre les parties (§12.4)
+- [ ] Trois arbres de progression (§11.1)
+- [ ] Défis évolutifs (§11.3)
+- [ ] Ères biologiques
+
+**Terminé quand** : une partie laisse une histoire consultable et enrichit la collection commune.
+
+## Réserve (§17, hors périmètre)
+
+Intelligence et culture, civilisation, réseaux de cavernes, écosystèmes nocturnes complexes,
+constructions animales, hibernation, métamorphose.
+
+## Journal d'avancement
+
+Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié, mesures utiles.
+
+- 19/12/2026 : vision 2.0 reçue, feuille de route créée. Aucun code modifié.
