@@ -321,7 +321,7 @@ float UEvoSimulationSubsystem::GetTimeScale() const
 	{
 		return 1.f;
 	}
-	if (SplitSeconds > 0.f && !IsPaused()) { return 0.25f; }
+	if (SplitSeconds > 0.f && !IsPaused()) { return Config->SpeciationSlowMotionSpeed; }
 	switch (TimeSpeed)
 	{
 	case EEvoTimeSpeed::Paused:		return 0.f;
@@ -334,11 +334,10 @@ float UEvoSimulationSubsystem::GetTimeScale() const
 
 void UEvoSimulationSubsystem::PresentSplit(bool bPauseAfter)
 {
-	if (!IsPaused())
-	{
-		SplitSeconds = 3.f;
-		bPauseAfterSplit = bPauseAfter;
-	}
+	if (IsPaused() || !Config) { return; }
+	SplitSeconds = Config->SpeciationSlowMotionSeconds;
+	bPauseAfterSplit = bPauseAfter;
+	if (SplitSeconds <= 0.f && bPauseAfter) { SetTimeSpeed(EEvoTimeSpeed::Paused); }
 }
 
 void UEvoSimulationSubsystem::SetTimeSpeed(EEvoTimeSpeed NewSpeed)

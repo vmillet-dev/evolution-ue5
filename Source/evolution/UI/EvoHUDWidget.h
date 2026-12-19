@@ -25,7 +25,12 @@ class EVOLUTION_API UEvoHUDWidget : public UEvoUserWidget
 {
 	GENERATED_BODY()
 
+public:
+	void ShowLineage(int32 SpeciesId, bool bDiscovery = false);
+	bool CloseLineage();
+
 protected:
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoLineageWidget> Lineage;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 	virtual void Refresh() override;

@@ -435,6 +435,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "16", ClampMax = "10000"))
 	int32 MaxEvents = 500;
 
+	/** Birth of a species (vision 6.2): real seconds of slow motion before the pause (auto-pause on) or the return to the chosen speed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "0", ClampMax = "15"))
+	float SpeciationSlowMotionSeconds = 3.f;
+
+	/** Simulation speed during that slow motion (1 = normal speed), whatever the chosen speed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "0.05", ClampMax = "1"))
+	float SpeciationSlowMotionSpeed = 0.25f;
+
 	/** Below this many individuals, booms, collapses and pressure shifts are not events (too anecdotal). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events", meta = (ClampMin = "1"))
 	int32 MinEventPopulation = 20;

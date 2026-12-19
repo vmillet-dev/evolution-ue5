@@ -28,6 +28,8 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> LineageButton;
+	UFUNCTION() void HandleLineage();
 	UFUNCTION() void HandlePrevious();
 	UFUNCTION() void HandleNext();
 	UFUNCTION() void HandleNameCommitted(const FText& Text, ETextCommit::Type CommitMethod);

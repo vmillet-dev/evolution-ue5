@@ -59,10 +59,17 @@ eux, meurent de faim si leurs proies leur échappent.
 
 ## Naissance de nouvelles espèces
 
-Quand une population diverge assez de son espèce d'origine (par exemple une partie du troupeau
-installée dans le froid pendant que l'autre reste au chaud), elle devient une **espèce fille**
-avec son propre nom et sa propre couleur. Le journal l'annonce et l'inspecteur indique de quelle
-espèce elle descend.
+Une population devient une **espèce fille** quand trois conditions sont réunies. Ses gènes ont
+divergé, elle ne se reproduit plus avec le reste de son espèce et son corps, son climat ou sa niche
+l'en distinguent. Le jeu dit comment elle est née : une montagne, une île, deux climats, deux étages
+de la forêt ou des préférences de reproduction qui ont divergé. À sa naissance, le temps ralentit et
+la caméra rejoint la population. La galerie compare alors la nouvelle espèce à son espèce mère et
+propose un nom, que vous pouvez changer dans l'inspecteur.
+
+**La galerie des ancêtres** s'ouvre par le bouton « Ancêtres et comparaison » de l'inspecteur et se
+ferme avec Échap. Elle montre l'arbre des espèces, où une croix marque les espèces éteintes. Trois
+portraits y figurent : l'ancêtre originel ou une espèce fixée comme référence, une forme
+intermédiaire de la lignée et l'espèce actuelle. Les gènes sont classés selon leur écart.
 
 ## Vos pouvoirs
 

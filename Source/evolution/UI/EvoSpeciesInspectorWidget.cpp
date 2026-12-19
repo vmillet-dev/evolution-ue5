@@ -3,6 +3,7 @@
 #include "UI/EvoSpeciesInspectorWidget.h"
 #include "UI/EvoGeneBarWidget.h"
 #include "UI/EvoGraphWidget.h"
+#include "UI/EvoHUDWidget.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Genetics/EvoInnovationDefinition.h"
@@ -18,6 +19,7 @@
 
 void UEvoSpeciesInspectorWidget::NativeConstruct()
 {
+	LineageButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLineage);
 	PreviousButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePrevious);
 	NextButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNext);
 	GraphGeneButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleGraphGene);
@@ -62,6 +64,12 @@ void UEvoSpeciesInspectorWidget::CycleSpecies(int32 Direction)
 	const int32 Current = FMath::Max(0, Ids.IndexOfByKey(Controller->GetInspectedSpecies()));
 	Controller->SetInspectedSpecies(Ids[(Current + Direction + Ids.Num()) % Ids.Num()]);
 	Refresh();
+}
+
+void UEvoSpeciesInspectorWidget::HandleLineage()
+{
+	auto* Controller = GetEvoController();
+	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowLineage(DisplayedSpecies); }
 }
 
 void UEvoSpeciesInspectorWidget::HandlePrevious() { CycleSpecies(-1); }

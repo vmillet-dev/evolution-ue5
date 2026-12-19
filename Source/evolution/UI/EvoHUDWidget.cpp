@@ -1,6 +1,7 @@
 // Evolution — root HUD.
 
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoLineageWidget.h"
 #include "UI/EvoBannerWidget.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -13,6 +14,11 @@
 void UEvoHUDWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
+	Lineage->CloseGallery();
+	if (auto* Simulation = GetSimulation())
+	{
+		Simulation->OnSimulationStarted.AddUniqueDynamic(Lineage.Get(), &UEvoLineageWidget::CloseGallery);
+	}
 	if (UEvoJournalSubsystem* JournalSubsystem = GetJournal())
 	{
 		JournalSubsystem->OnEntryAdded.AddUniqueDynamic(this, &ThisClass::HandleJournalEntry);
@@ -25,7 +31,23 @@ void UEvoHUDWidget::NativeDestruct()
 	{
 		JournalSubsystem->OnEntryAdded.RemoveDynamic(this, &ThisClass::HandleJournalEntry);
 	}
+	if (auto* Simulation = GetSimulation())
+	{
+		Simulation->OnSimulationStarted.RemoveDynamic(Lineage.Get(), &UEvoLineageWidget::CloseGallery);
+	}
 	Super::NativeDestruct();
+}
+
+void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bDiscovery)
+{
+	Lineage->Show(SpeciesId, bDiscovery);
+}
+
+bool UEvoHUDWidget::CloseLineage()
+{
+	if (Lineage->GetVisibility() == ESlateVisibility::Collapsed) { return false; }
+	Lineage->CloseGallery();
+	return true;
 }
 
 void UEvoHUDWidget::HandleJournalEntry(const FEvoJournalEntry& Entry)

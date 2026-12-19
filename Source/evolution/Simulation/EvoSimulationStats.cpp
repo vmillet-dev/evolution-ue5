@@ -458,8 +458,9 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 			Species[DaughterId].TypeSpecimen = MakeSpecimen(Creatures[TypeIndex]);
 		}
 		const float Distance = GenomeConfig->GeneticDistance(CenterA, CenterB);
-		UE_LOG(LogEvolution, Log, TEXT("Speciation: %s splits from %s (%d individuals, distance %.2f)"),
-			*Species[DaughterId].Name.ToString(), *Species[SpeciesId].Name.ToString(), bDaughterIsB ? CountB : CountA, Distance);
+		UE_LOG(LogEvolution, Log, TEXT("Speciation: %s splits from %s (%d individuals, distance %.2f, %s)"),
+			*Species[DaughterId].Name.ToString(), *Species[SpeciesId].Name.ToString(), bDaughterIsB ? CountB : CountA, Distance,
+			*StaticEnum<EEvoSplitKind>()->GetNameStringByValue(static_cast<int64>(Kind)));
 		UpdateStatistics(false);
 		// The parent lost part of its population: keep its form at the moment of the split, and do not
 		// count the members that left as a collapse.

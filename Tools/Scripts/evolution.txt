@@ -1,8 +1,11 @@
-# Two-parent inheritance, mutation and spatial isolation.
+# Two-parent inheritance, mutation and spatial isolation (a ridge, then the sea).
 wait 2
 evo.TestTraits
 evo.TestHeredity
 evo.TestMountain 1000
+evo.Lineage
+evo.Events 3
+evo.TestIsland 1000
 evo.Lineage
 evo.Events 3
 evo.Quit

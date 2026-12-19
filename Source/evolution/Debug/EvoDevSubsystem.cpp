@@ -12,6 +12,7 @@
 #include "Planet/EvoHexGrid.h"
 #include "Core/EvoOrbitCameraPawn.h"
 #include "Core/EvoPlayerController.h"
+#include "UI/EvoHUDWidget.h"
 #include "Planet/EvoSkyEnvironment.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Genetics/EvoInnovationDefinition.h"
@@ -161,6 +162,29 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoLineageCommand(TEXT("evo.Lineage"
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		UEvoDevSubsystem::LogLineage(World, Args.IsValidIndex(0) ? FCString::Atoi(*Args[0]) : INDEX_NONE);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoGalleryCommand(TEXT("evo.Gallery"), TEXT("evo.Gallery [speciesId]: open the species tree and the gallery of ancestors (default: the deepest living lineage)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		AEvoPlayerController* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
+		if (!Simulation || !Controller || !Controller->GetHUDWidget()) { return; }
+		int32 SpeciesId = Args.IsValidIndex(0) ? FCString::Atoi(*Args[0]) : INDEX_NONE;
+		if (!Args.IsValidIndex(0))
+		{
+			for (const FEvoSpecies& S : Simulation->GetAllSpecies())
+			{
+				const FEvoSpecies* Best = Simulation->FindSpecies(SpeciesId);
+				if (!S.bExtinct && (!Best || S.LineageDepth > Best->LineageDepth)) { SpeciesId = S.Id; }
+			}
+		}
+		const FEvoSpecies* Shown = Simulation->FindSpecies(SpeciesId);
+		if (!Shown) { UE_LOG(LogEvolution, Warning, TEXT("evo.Gallery: no species %d"), SpeciesId); return; }
+		Controller->SetInspectedSpecies(SpeciesId);
+		Controller->GetHUDWidget()->ShowLineage(SpeciesId);
+		UE_LOG(LogEvolution, Display, TEXT("evo.Gallery: %s (%d species in the tree, depth %d)"), *Shown->Name.ToString(),
+			Simulation->GetAllSpecies().Num(), Shown->LineageDepth);
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoCreatureCommand(TEXT("evo.Creature"), TEXT("evo.Creature [index]: log a creature's genotype, phenotype and performance by biome"),
@@ -1032,6 +1056,8 @@ namespace EvoDevPrivate
 		int32 Glides = 0;
 		int32 GlidingSpecies = 0;
 		int32 Membranes = 0;
+		/** Daughter species by kind of speciation (EEvoSplitKind). */
+		int32 SplitKinds[6] = {};
 		double MeanStepMs = 0.0;
 		double MaxStepMs = 0.0;
 		uint32 Checksum = 0;
@@ -1143,6 +1169,7 @@ namespace EvoDevPrivate
 			Run.MaxGeneration = FMath::Max(Run.MaxGeneration, S.MaxGeneration);
 			Run.Glides += S.Glides;
 			Run.GlidingSpecies += S.Glides > 0;
+			if (S.ParentSpeciesId != INDEX_NONE) { ++Run.SplitKinds[FMath::Min(5, static_cast<int32>(S.SplitKind))]; }
 		}
 		MeasureGenetics(Simulation, Run);
 		int32 Land = 0, Wooded = 0, InCanopy = 0, PlantEaters = 0, Climbers = 0;
@@ -1174,6 +1201,16 @@ namespace EvoDevPrivate
 		Run.Climbers = PlantEaters > 0 ? static_cast<float>(Climbers) / PlantEaters : 0.f;
 		Run.Checksum = Simulation.ComputeStateChecksum();
 		return Run;
+	}
+
+	static FString FormatSplitKinds(const int32 (&Counts)[6])
+	{
+		FString Text;
+		for (int32 K = 1; K < 6; ++K)
+		{
+			Text += FString::Printf(TEXT(" %s=%d"), *StaticEnum<EEvoSplitKind>()->GetNameStringByValue(K), Counts[K]);
+		}
+		return Counts[0] > 0 ? Text + FString::Printf(TEXT(" Unknown=%d"), Counts[0]) : Text;
 	}
 
 	struct FEvoBenchRange
@@ -1219,6 +1256,7 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 			Run.Deterministic < 0 ? TEXT("") : (Run.Deterministic ? TEXT("  replay=IDENTICAL") : TEXT("  replay=MISMATCH")));
 		UE_LOG(LogEvolution, Display, TEXT("  forest=%.0f%% of land  canopy=%.0f%% of creatures  climbing gene=%.3f  climbers=%.0f%%"), 100.f * Run.Forest, 100.f * Run.Canopy, Run.Climbing, 100.f * Run.Climbers);
 		UE_LOG(LogEvolution, Display, TEXT("  glides=%d glidingSpecies=%d livingWithMembrane=%d"), Run.Glides, Run.GlidingSpecies, Run.Membranes);
+		UE_LOG(LogEvolution, Display, TEXT("  speciation kinds:%s"), *FormatSplitKinds(Run.SplitKinds));
 		LogStatistics(World);
 		Runs.Add(MoveTemp(Run));
 	}
@@ -1227,8 +1265,14 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 	FEvoBenchRange Final, Peak, Living, Speciations, Extinctions, Generation, Diversity, Drift, Step, StepMax, Forest, Canopy, Climbing, Climbers;
 	int32 Survivors = 0, Identical = 0, Checked = 0;
 	int32 Discovered = 0, Landings = 0;
+	int32 SplitKinds[6] = {}, SeedsWithKind[6] = {};
 	for (const FEvoBenchRun& Run : Runs)
 	{
+		for (int32 K = 0; K < 6; ++K)
+		{
+			SplitKinds[K] += Run.SplitKinds[K];
+			SeedsWithKind[K] += Run.SplitKinds[K] > 0;
+		}
 		Survivors += Run.bAlive ? 1 : 0;
 		Discovered += Run.Glides > 0;
 		Landings += Run.Glides;
@@ -1264,20 +1308,22 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		FPlatformTime::Seconds() - BenchStart);
 	UE_LOG(LogEvolution, Display, TEXT("Bench summary: %s  %s  %s  %s"), *Forest.Format(TEXT("forest"), true), *Canopy.Format(TEXT("canopy"), true), *Climbing.Format(TEXT("climbingGene"), true), *Climbers.Format(TEXT("climbers"), true));
 	UE_LOG(LogEvolution, Display, TEXT("Bench gliding: %d / %d seeds, %d successful landings"), Discovered, Seeds, Landings);
+	UE_LOG(LogEvolution, Display, TEXT("Bench speciation kinds (total | seeds):%s |%s"), *FormatSplitKinds(SplitKinds), *FormatSplitKinds(SeedsWithKind));
 	if (Checked > 0)
 	{
 		UE_LOG(LogEvolution, Display, TEXT("Bench determinism: %d / %d seeds replay identically"), Identical, Checked);
 	}
 
 	// One CSV per bench, to compare before / after a change.
-	FString Csv = TEXT("seed,minutes,predator_minute,alive,population,peak,herbivores,carnivores,living_species,species_total,speciations,extinctions,max_generation,diversity,drift,step_ms,step_ms_max,checksum,deterministic,forest,canopy,climbing_gene,climbers,membranes,gliding_species,glides\n");
+	FString Csv = TEXT("seed,minutes,predator_minute,alive,population,peak,herbivores,carnivores,living_species,species_total,speciations,extinctions,max_generation,diversity,drift,step_ms,step_ms_max,checksum,deterministic,forest,canopy,climbing_gene,climbers,membranes,gliding_species,glides,split_unknown,split_geographic,split_island,split_climatic,split_ecological,split_behavioural\n");
 	for (const FEvoBenchRun& Run : Runs)
 	{
-		Csv += FString::Printf(TEXT("%d,%.0f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%08x,%d,%.4f,%.4f,%.4f,%.4f,%d,%d,%d\n"),
+		Csv += FString::Printf(TEXT("%d,%.0f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%08x,%d,%.4f,%.4f,%.4f,%.4f,%d,%d,%d,%d,%d,%d,%d,%d,%d\n"),
 			Run.Seed, Minutes, PredatorMinute, Run.bAlive ? 1 : 0, Run.FinalPopulation, Run.Peak, Run.Herbivores, Run.Carnivores,
 			Run.LivingSpecies, Run.SpeciesTotal, Run.Speciations, Run.Extinctions, Run.MaxGeneration,
 			Run.Diversity, Run.Drift, Run.MeanStepMs, Run.MaxStepMs, Run.Checksum, Run.Deterministic, Run.Forest, Run.Canopy, Run.Climbing, Run.Climbers,
-			Run.Membranes, Run.GlidingSpecies, Run.Glides);
+			Run.Membranes, Run.GlidingSpecies, Run.Glides,
+			Run.SplitKinds[0], Run.SplitKinds[1], Run.SplitKinds[2], Run.SplitKinds[3], Run.SplitKinds[4], Run.SplitKinds[5]);
 	}
 	const FString CsvPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Bench"),
 		FString::Printf(TEXT("bench_%s_s%d_m%.0f_p%d.csv"), *FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S")), Seeds, Minutes, PredatorMinute));

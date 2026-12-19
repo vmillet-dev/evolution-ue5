@@ -4,6 +4,7 @@
 #include "EvoBuilderUtils.h"
 
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoLineageWidget.h"
 #include "UI/EvoObjectivePanelWidget.h"
 #include "UI/EvoTimePanelWidget.h"
 #include "UI/EvoPowerBarWidget.h"
@@ -478,7 +479,10 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, W.Text(TEXT("GlidingText"), FText::GetEmpty(), 12, Accent, true, ETextJustify::Left, 340.f), FMargin(0.f, 0.f, 0.f, 8.f));
 			UWrapBox* GeneList = W.Make<UWrapBox>(TEXT("GeneList"));
 			GeneList->SetInnerSlotPadding(FVector2D(12.f, 6.f));
-			F::AddV(Box, GeneList);
+			UScrollBox* Genes = W.Make<UScrollBox>(TEXT("GeneScroll"));
+			Genes->AddChild(GeneList);
+			F::AddV(Box, W.Size(Genes, 0.f, 180.f));
+			F::AddV(Box, W.TextButton(TEXT("LineageButton"), LOCTEXT("LineageButton", "Ancestry and comparison"), 12), FMargin(0.f, 8.f, 0.f, 0.f));
 
 			UHorizontalBox* GraphHeader = W.Make<UHorizontalBox>(TEXT("GraphHeader"));
 			F::AddH(GraphHeader, W.Text(TEXT("GraphLegendText"), LOCTEXT("GraphLegendSample", "Population"), 12, TextDim), FMargin(0.f), true);
@@ -539,6 +543,55 @@ void FEvoContentBuilder::BuildWidgets()
 		}
 	}
 
+	{
+		F W(PathOf(TEXT("WBP_Lineage")), UEvoLineageWidget::StaticClass());
+		if (W.IsNew())
+		{
+			UBorder* Panel = W.Panel(TEXT("Frame"), FMargin(20.f), FLinearColor(0.018f, 0.032f, 0.053f, 0.98f));
+			auto* Box = W.Make<UVerticalBox>();
+			auto* Header = W.Make<UHorizontalBox>();
+			F::AddH(Header, W.Text(TEXT("Heading"), FText::GetEmpty(), 19, Accent, true), FMargin(0.f), true);
+			F::AddH(Header, W.TextButton(TEXT("CloseButton"), LOCTEXT("CloseGallery", "Close"), 12));
+			F::AddV(Box, Header);
+			F::AddV(Box, W.Text(TEXT("Reason"), FText::GetEmpty(), 13, TextMain, false, ETextJustify::Left, 730.f), FMargin(0, 7, 0, 14));
+
+			auto* Row = W.Make<UHorizontalBox>();
+			auto* Tree = W.Make<UVerticalBox>();
+			F::AddV(Tree, W.Text(nullptr, LOCTEXT("Tree", "SPECIES TREE"), 11, Gold, true));
+			F::AddV(Tree, W.Size(W.Make<UScrollBox>(TEXT("TreeList")), 174.f, 126.f), FMargin(0, 4));
+			F::AddH(Row, W.Size(Tree, 185.f, 0.f));
+			auto* Gallery = W.Make<UVerticalBox>();
+			auto* Labels = W.Make<UHorizontalBox>();
+			for (const TCHAR* Name : { TEXT("LeftLabel"), TEXT("MiddleLabel"), TEXT("RightLabel") })
+			{
+				F::AddH(Labels, W.Text(Name, FText::GetEmpty(), 11, TextMain, true, ETextJustify::Center, 174.f), FMargin(0), true);
+			}
+			F::AddV(Gallery, Labels);
+			F::AddV(Gallery, W.Size(W.Panel(TEXT("Portraits"), FMargin(0), FLinearColor(0.04f, 0.075f, 0.1f)), 0.f, 122.f), FMargin(0, 6));
+			F::AddH(Row, Gallery, FMargin(0.f), true);
+			F::AddV(Box, Row);
+			auto* Controls = W.Make<UHorizontalBox>();
+			F::AddH(Controls, W.TextButton(TEXT("PinButton"), LOCTEXT("Pin", "Pin as reference"), 11), FMargin(3), true);
+			F::AddH(Controls, W.TextButton(TEXT("OriginButton"), LOCTEXT("Origin", "First ancestor"), 11), FMargin(3), true);
+			F::AddH(Controls, W.TextButton(TEXT("OlderButton"), LOCTEXT("Older", "< Older form"), 11), FMargin(3), true);
+			F::AddH(Controls, W.TextButton(TEXT("NewerButton"), LOCTEXT("Newer", "Newer form >"), 11), FMargin(3), true);
+			F::AddV(Box, Controls, FMargin(0, 4, 0, 10));
+
+			auto* Table = W.Make<UHorizontalBox>();
+			F::AddH(Table, W.Size(W.Text(TEXT("Traits"), FText::GetEmpty(), 12, TextDim), 185.f, 0.f));
+			for (const TCHAR* Name : { TEXT("LeftValues"), TEXT("MiddleValues"), TEXT("RightValues") })
+			{
+				F::AddH(Table, W.Text(Name, FText::GetEmpty(), 12, Accent, false, ETextJustify::Center), FMargin(0), true);
+			}
+			auto* Scroll = W.Make<UScrollBox>();
+			Scroll->AddChild(Table);
+			F::AddV(Box, W.Size(Scroll, 0, 158));
+			Panel->SetContent(Box);
+			W.SetRoot(W.Size(Panel, 790.f, 0.f));
+			W.Finish();
+		}
+	}
+
 	// ---------------------------------------------------------------- HUD
 	{
 		F W(PathOf(TEXT("WBP_HUD")), UEvoHUDWidget::StaticClass());
@@ -577,6 +630,10 @@ void FEvoContentBuilder::BuildWidgets()
 			StatusPill->SetContent(W.Text(TEXT("StatusText"), FText::GetEmpty(), 15, Gold, true, ETextJustify::Center));
 			F::AddCanvas(Canvas, StatusPill, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -318.f, 0.f, 0.f), true);
 
+			auto* Lineage = W.Child(ClassOf(TEXT("WBP_Lineage")), TEXT("Lineage"));
+			EvoBuilder::SetObject(Lineage, TEXT("NodeClass"), ClassOf(TEXT("WBP_ChoiceButton")));
+			// Between the banner (top) and the hint (bottom).
+			F::AddCanvas(Canvas, Lineage, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, -12.f, 0.f, 0.f), true);
 			W.SetRoot(Canvas);
 			W.Finish();
 		}

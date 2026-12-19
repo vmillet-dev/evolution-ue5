@@ -1,0 +1,22 @@
+# Canopy (phase 2): forests, climbers and fruit. Climbing must rise where forests stand, and only there.
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\canopy.txt
+wait 3
+evo.TestTraits
+evo.Stats
+evo.Skip 600
+evo.Stats
+evo.Selection
+evo.Skip 600
+evo.Stats
+evo.Selection
+evo.Events 40
+evo.ViewHerd 0.9 canopy
+evo.Heatmap 5
+wait 3
+evo.Shot canopy_forests
+evo.Heatmap 0
+evo.ViewHerd 0.22 canopy
+wait 3
+evo.Shot canopy_closeup
+wait 1
+evo.Quit

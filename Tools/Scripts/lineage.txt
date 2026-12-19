@@ -1,0 +1,18 @@
+# Birth of a species (vision 6.2), species tree and gallery of ancestors (12.2).
+# 1) A mountain splits the herd: slow motion, camera on the daughter, parent and daughter compared, suggested name.
+# 2) A long run with predators grows the tree; the gallery opens on the deepest living lineage.
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\lineage.txt
+wait 3
+evo.TestMountain 1000
+wait 5
+evo.Shot lineage_split
+wait 1
+evo.Events 3
+evo.Predators 8
+evo.Skip 1500
+evo.Gallery
+wait 2
+evo.Shot lineage_tree
+evo.Lineage
+evo.Events 6
+evo.Quit

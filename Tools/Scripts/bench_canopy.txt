@@ -1,0 +1,9 @@
+# Canopy (phase 2): climbing must rise where forests stand, and only there.
+# 1) normal planets, 2) control: the same seeds and forests, but no canopy to live in.
+wait 3
+evo.Bench 10 30 5
+evo.Config MinCanopyCover 2
+evo.Bench 10 30 5
+evo.Config MinCanopyCover 0.5
+wait 1
+evo.Quit

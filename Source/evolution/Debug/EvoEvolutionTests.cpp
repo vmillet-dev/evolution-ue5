@@ -37,8 +37,12 @@ namespace EvoExperiments
 		UE_LOG(LogEvolution, Display, TEXT("Heredity: %s mixed=%d latent returns=%d"), bPass ? TEXT("PASSED") : TEXT("FAILED"), Mixed, Returned);
 	}
 
-	static void Mountain(const TArray<FString>& Args, UWorld* World)
+	/** Splits the herd between two valleys behind a ridge (bSea false) or on two small islands (bSea true),
+	 *  waits for a speciation, then reopens the pass (a land bridge between the islands) and checks parentage. */
+	static void Barrier(const TArray<FString>& Args, UWorld* World, bool bSea)
 	{
+		const TCHAR* Name = bSea ? TEXT("Island") : TEXT("Mountain");
+		const EEvoSplitKind Expected = bSea ? EEvoSplitKind::Island : EEvoSplitKind::Geographic;
 		auto* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
 		if (!Sim || !Sim->GetLevel()) { return; }
 		const int32 Seed = Args.Num() ? FCString::Atoi(*Args[0]) : 1000;
@@ -48,6 +52,7 @@ namespace EvoExperiments
 		if (Setup.Creatures.Num() < 2) { return; }
 
 		// Divide the existing herd between two grassy valleys. No genetic edits or threshold changes.
+		// With bSea, the sea replaces the ridge: each valley becomes an island smaller than IslandSize.
 		TArray<int32> Valley[2], Divide;
 		const FEvoHexGrid& Grid = Sim->GetGrid();
 		for (int32 I = 0; I < Grid.Num(); ++I)
@@ -56,7 +61,7 @@ namespace EvoExperiments
 			if (P.X < 0.76f) { continue; }
 			if (P.X < 0.84f || FMath::Abs(P.Y) < 0.05f)
 			{
-				Setup.Altitude[I] = 0.95f;
+				Setup.Altitude[I] = bSea ? -0.3f : 0.95f;
 				if (P.X >= 0.84f) { Divide.Add(I); }
 				continue;
 			}
@@ -92,9 +97,11 @@ namespace EvoExperiments
 			if (!Counts[0] || !Counts[1]) { break; }
 		}
 		const FEvoSpecies* Daughter = Sim->FindSpecies(1);
-		if (!Daughter || Daughter->SplitKind != EEvoSplitKind::Geographic)
+		if (!Daughter || Daughter->SplitKind != Expected)
 		{
-			UE_LOG(LogEvolution, Display, TEXT("Mountain %d: FAILED (no geographic split)"), Seed);
+			UE_LOG(LogEvolution, Display, TEXT("%s %d: FAILED (no %s split, got %s)"), Name, Seed,
+				*StaticEnum<EEvoSplitKind>()->GetNameStringByValue(static_cast<int64>(Expected)),
+				Daughter ? *StaticEnum<EEvoSplitKind>()->GetNameStringByValue(static_cast<int64>(Daughter->SplitKind)) : TEXT("none"));
 			return;
 		}
 		const float Distance = Daughter->SplitDistance, Shape = Daughter->SplitMorphology;
@@ -126,13 +133,18 @@ namespace EvoExperiments
 			}
 		}
 		const bool bPassed = Shape >= Sim->GetConfig()->MorphologyGap && Contacts && Sexual && !Cross && Sim->GetLivingSpeciesCount() >= 2;
-		UE_LOG(LogEvolution, Display, TEXT("Mountain %d: %s split=%.1fs genetic=%.3f shape=%.3f contacts=%d sexual=%d solo=%d cross=%d"),
-			Seed, bPassed ? TEXT("PASSED") : TEXT("FAILED"), When, Distance, Shape, Contacts, Sexual, Solo, Cross);
+		UE_LOG(LogEvolution, Display, TEXT("%s %d: %s split=%.1fs genetic=%.3f shape=%.3f contacts=%d sexual=%d solo=%d cross=%d"),
+			Name, Seed, bPassed ? TEXT("PASSED") : TEXT("FAILED"), When, Distance, Shape, Contacts, Sexual, Solo, Cross);
 	}
+
+	static void Mountain(const TArray<FString>& Args, UWorld* World) { Barrier(Args, World, false); }
+	static void Island(const TArray<FString>& Args, UWorld* World) { Barrier(Args, World, true); }
 
 	static FAutoConsoleCommandWithWorldAndArgs TestHeredity(TEXT("evo.TestHeredity"), TEXT("Check recombination, re-expression and shell costs"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Heredity));
 	static FAutoConsoleCommandWithWorldAndArgs TestMountain(TEXT("evo.TestMountain"), TEXT("evo.TestMountain [seed]: split the herd, reopen the pass and check parentage"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Mountain));
+	static FAutoConsoleCommandWithWorldAndArgs TestIsland(TEXT("evo.TestIsland"), TEXT("evo.TestIsland [seed]: split the herd on two small islands, join them and check parentage"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Island));
 }
 #endif

@@ -73,7 +73,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]` (`bench.txt`, `bench_predators.txt`,
   `balance.txt`). Its "Bench summary" lines give survival, species, speciations, extinctions,
   generations, genetic diversity and drift, ms per step; `checkDeterminism` = 1 replays each seed and
-  compares state checksums, and a line on forests, canopy share, mean climbing gene and climbers. One CSV per
+  compares state checksums, and a line on forests, canopy share, mean climbing gene and climbers; "Bench speciation
+  kinds" counts daughter species per kind of speciation (total, then seeds where it occurred). One CSV per
   run in `Saved/Bench/`. `bench_reference.txt` runs the three
   reference configurations whose numbers are in `ROADMAP.md`: rerun it after any simulation change.
   `bench_canopy.txt` compares 30-minute games with a control run without canopy (`evo.Config MinCanopyCover 2`):
@@ -96,6 +97,10 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `evo.FindGlide <seed> [minutes]` restarts the level and pauses in flight. `evo.TestGliding` checks
   that animal against controls on copies. `gliding.txt` runs both, saves in flight and captures the
   discovery. `bench_gliding.txt` compares the same seeds without intervention, with and without trees.
+  `evo.TestHeredity` checks recombination, re-expression and shell costs; `evo.TestMountain [seed]` splits the
+  herd with a mountain, reopens the pass and checks that the two species no longer interbreed (`evolution.txt`).
+  `evo.Gallery [speciesId]` opens the species tree and the gallery of ancestors (default: the deepest living
+  lineage). `lineage.txt` captures the birth of a species after the mountain, then the tree after a long run.
 - Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
   (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
   snapshot version is bumped, add a fixture of the previous version first (`save_fixture.txt`, then copy
@@ -224,7 +229,10 @@ Consequences:
   controller (Enhanced Input via `UEvoInputConfig`), `UEvoProjectSettings` (Project Settings > Game >
   Evolution: default data assets).
 - **UI**: `UEvoUserWidget` base + one C++ class per widget, layout entirely in `WBP_*`; lists built from
-  data use small widgets (`WBP_GeneBar`, `WBP_ChoiceButton`, `WBP_PowerButton`).
+  data use small widgets (`WBP_GeneBar`, `WBP_ChoiceButton`, `WBP_PowerButton`). `WBP_Lineage`
+  (`UEvoLineageWidget`, child of the HUD, nodes from its `NodeClass`) shows the species tree, three side profiles
+  painted in `NativePaint` from mean genomes (reference, ancestral form, current species) and the genes sorted by
+  difference; the inspector opens it, Escape closes it, and a major speciation opens it with the parent pinned.
 - **Save**: versioned `FEvoSimulationSnapshot` (v2: factor offsets, mutation layer, archetype ids; v3:
   creature parents, lineage records; v4: gene / module layouts, modules; v5: event history, event detection
   state of the species; older saves get events rebuilt from the lineage records; v6: tree cover, fruit,
@@ -234,7 +242,10 @@ Consequences:
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own
   `MutationDistance`. Each species keeps `LineageId` (root species), `LineageDepth`, `FoundedGeneration`,
   a `TypeSpecimen`, `KeyEvents` and `AncestorForms` (bounded by the "Lineage" settings of
-  `UEvoSimulationConfig`). Queries: `GetSpeciesAncestry`, `GetDaughterSpecies`.
+  `UEvoSimulationConfig`). Queries: `GetSpeciesAncestry`, `GetDaughterSpecies`. A daughter species records
+  how it split (`SplitKind`: geographic, island, climatic, ecological, behavioural; `DescribeSplit`), its genetic
+  distance and morphological gap at the split. Its birth is presented by `PresentSplit` (slow motion, then
+  pause if auto-pause is on; `SpeciationSlowMotion*` in the config's *Events*).
 
 ## Conventions and pitfalls
 

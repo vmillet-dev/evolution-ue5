@@ -329,6 +329,7 @@ void AEvoPlayerController::HandleUsePowerCompleted(const FInputActionValue& Valu
 
 void AEvoPlayerController::HandleCancel(const FInputActionValue& Value)
 {
+	if (HUDWidget && HUDWidget->CloseLineage()) { return; }
 	if (PendingConfirmCell != INDEX_NONE)
 	{
 		PendingConfirmCell = INDEX_NONE;
@@ -416,6 +417,7 @@ void AEvoPlayerController::HandleJournalEntry(const FEvoJournalEntry& Entry)
 		StopFollowing();
 		FocusCell(Entry.Cell);
 		SetInspectedSpecies(Entry.SpeciesId);
+		if (HUDWidget) { HUDWidget->ShowLineage(Entry.SpeciesId, true); }
 		UEvoSimulationSubsystem::Get(this)->PresentSplit(bAutoPause);
 		return;
 	}

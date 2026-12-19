@@ -286,13 +286,58 @@ Objectif : des créatures qui changent réellement de forme et de capacités.
 
 ### Spéciation
 - [x] Trois critères : génétique, isolement reproductif, différence écologique ou morphologique (§6)
-- [ ] Types de spéciation identifiés et expliqués (§6.1)
-- [ ] Événement spectaculaire : ralenti, caméra, comparaison, nom proposé (§6.2)
-- [ ] Arbre phylogénétique
-- [ ] Galerie des ancêtres et comparaison d'espèces (§12.2)
+- [ ] Types de spéciation identifiés et expliqués (§6.1) *(en cours : quatre types sur cinq observés ;
+  la spéciation écologique, par étage de la forêt, n'apparaît ni au banc ni dans un scénario)*
+- [x] Événement spectaculaire : ralenti, caméra, comparaison, nom proposé (§6.2)
+- [x] Arbre phylogénétique
+- [x] Galerie des ancêtres et comparaison d'espèces (§12.2)
 
 **Terminé quand** : deux populations séparées par une montagne finissent visiblement différentes et
-ne se reproduisent plus entre elles.
+ne se reproduisent plus entre elles. Critère atteint (`evo.TestMountain`, galerie) ; la phase reste
+ouverte tant que la spéciation écologique n'est pas observée.
+
+#### Spéciation racontée et galerie des ancêtres
+
+- Type de spéciation : décidé au moment de la séparation à partir de ce que la simulation a mesuré.
+  Une séparation géographique suppose deux régions sans passage. Elle devient insulaire quand la
+  fille vit sur une terre de 100 cases au plus que la mère n'occupe pas. Sur un terrain continu,
+  aucun couple voisin compatible ne doit relier les deux groupes. Le type est alors climatique (climats
+  écartés d'au moins 8 °C, confort décalé d'au moins 4 °C dans le même sens), écologique (écart de part en canopée de 0,65)
+  ou comportemental (écart de tempérament de reproduction). Le journal, le bandeau et la galerie
+  l'expliquent en une phrase, avec la distance génétique à la séparation.
+- Naissance d'une espèce : le temps passe au quart de sa vitesse pendant 3 s, puis se met en pause
+  si la pause automatique est activée (`SpeciationSlowMotion*` dans `DA_SimulationConfig`,
+  *Events*). La caméra rejoint la population. L'inspecteur passe à la fille et la galerie s'ouvre avec
+  le nom proposé, modifiable dans l'inspecteur, et l'espèce mère comme référence.
+- Galerie (`WBP_Lineage`, bouton « Ancêtres et comparaison » de l'inspecteur, Échap pour fermer) :
+  arbre de toutes les espèces, de la racine aux filles, une croix marquant les espèces éteintes et le
+  survol rappelant la séparation. Trois profils dessinés à la même échelle à partir des génomes moyens
+  montrent taille, couleur, pelage, pattes, proportions et modules. À gauche figure l'ancêtre
+  originel ou une espèce fixée comme référence, au centre une forme intermédiaire de la lignée, à
+  droite l'espèce actuelle. La forme intermédiaire se choisit parmi les formes enregistrées de chaque
+  ancêtre avant sa séparation. Sous les profils, les gènes sont classés par écart avec la référence,
+  puis viennent les modules. Commande `evo.Gallery`.
+- Vérification : `lineage.txt` (spéciation géographique par la montagne puis partie de 45 min avec
+  prédateurs : 4 espèces, 2 éteintes, une séparation comportementale), `evolution.txt`
+  (`evo.TestIsland` : spéciation insulaire à 936 s, 345 naissances sexuées sans croisement après
+  l'ouverture d'un isthme). Au banc, les filles sont 3 climatiques et 3 comportementales sur
+  30 parties ; aucune n'est écologique.
+- Limites : pas d'entrée de codex (phase 6) ; les profils sont des silhouettes 2D, pas le modèle 3D ;
+  l'arbre est une liste indentée ; la forme intermédiaire dépend des 24 formes gardées par espèce.
+
+#### Valeurs de référence de la phase 3 (19/12/2026, hérédité et isolement)
+
+Même banc, mêmes graines. La dernière colonne donne le type des espèces filles.
+
+| Banc | Survie | Population | Espèces vivantes | Spéciations | Extinctions | Générations | Diversité | Dérive | ms / pas | Canopée | Gène d'escalade | Planage | Types de spéciation |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10 min, sans prédateurs | 10/10 | 83 [10..156] | 1,1 [1..2] | 0,1 [0..1] | 0 | 25 [22..28] | 0,142 | 0,182 | 0,051 | 8,7 % | 0,112 | 1/10 | 1 climatique |
+| 12 min, prédateurs dès 3 min | 10/10 | 87 [15..163] | 1,4 [1..2] | 0,4 [0..1] | 0,8 [0..2] | 29 [25..32] | 0,140 | 0,194 | 0,050 | 9,3 % | 0,128 | 4/10 | 2 climatiques, 2 comportementales |
+| 30 min, prédateurs dès 5 min | 10/10 | 224 [24..316] | 1,2 [1..3] | 0,6 [0..3] | 1,3 [0..2] | 69 [63..77] | 0,187 | 0,265 | 0,060 | 19,5 % | 0,191 | 7/10 | 3 climatiques, 3 comportementales |
+
+Rejeu identique sur 10/10 graines. Avec les trois critères, la spéciation est huit fois plus rare
+qu'en phase 2 (0,6 contre 4,9 par partie de 30 min) et la diversité au sein des espèces monte
+(0,187 contre 0,128) : les populations varient davantage sans se scinder.
 
 ## Phase 4 — Écosystème complexe
 
@@ -412,3 +457,11 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   à 972 s puis 280 naissances sexuées sans croisement après réouverture), `saves.txt` (v2 à v7 et
   v8 réordonnée, empreinte `0e374953`), `bench_reference.txt` (30/30 survies, 10/10 rejeux identiques,
   0,066 ms/pas à 30 min). Le vol naturel de contrôle est désormais sur la graine 64352.
+- 19/12/2026 — Phase 3, spéciation racontée : types de spéciation dans le journal et la galerie,
+  ralenti et caméra à la naissance d'une espèce, arbre des espèces et galerie des ancêtres
+  (`WBP_Lineage`), `evo.Gallery`, `evo.TestIsland`, types comptés par le banc, ralenti réglable dans
+  `DA_SimulationConfig`. Compilation UE 5.9, `lineage.txt` (captures en français, 4 espèces dans
+  l'arbre), `evolution.txt` (traits, hérédité, montagne et île réussis), `bench_reference.txt`
+  (30/30 survies, 10/10 rejeux identiques, 0,060 ms/pas à 30 min, valeurs de la phase 3 ci-dessus).
+  Correction : les profils de la galerie se dessinaient hors du cadre quand la fenêtre n'était pas
+  dans le coin de l'écran. Ajout au dépôt de la sauvegarde témoin v5 et des scripts de la canopée.
