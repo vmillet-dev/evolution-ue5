@@ -9,6 +9,7 @@
 #include "Genetics/EvoInnovationDefinition.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
+#include "Ecology/EvoFoodResource.h"
 #include "Core/EvoPlayerController.h"
 #include "Components/TextBlock.h"
 #include "Components/EditableTextBox.h"
@@ -166,7 +167,40 @@ void UEvoSpeciesInspectorWidget::Refresh()
 	const FText Diet = FText::Format(LOCTEXT("Diet", "{0}  \u00B7  {1} pairs of legs  \u00B7  {2} young per birth{3}"), DietName,
 		FText::AsNumber(FMath::RoundToInt(Species.MeanLegPairs)), FText::AsNumber(FMath::RoundToInt(Species.MeanLitterSize)), Lineage);
 	const FText Cause = BestCause != INDEX_NONE ? FText::Format(LOCTEXT("MainCause", "Main cause of death: {0}"), Simulation->GetDeathCauseName(BestCause)) : FText::GetEmpty();
-	SetText(DetailsText, FText::Format(LOCTEXT("Details", "{0}\n{1}\n{2}"), Diet, Tolerance, Cause));
+
+	// What the species really ate over its last selection report: share of the energy from each food (5 % or more).
+	const FEvoSelectionReport& Report = Species.SelectionReport;
+	TArray<TPair<float, FText>> Foods;
+	float Eaten = Report.MeatEnergy;
+	for (int32 F = 0; F < Report.FoodSources.Num(); ++F)
+	{
+		Eaten += Report.FoodSources[F];
+	}
+	if (Eaten > 0.f)
+	{
+		for (int32 F = 0; F < Report.FoodSources.Num(); ++F)
+		{
+			const UEvoFoodResource* Food = Simulation->GetFood(F);
+			if (Food && Report.FoodSources[F] >= 0.05f * Eaten)
+			{
+				Foods.Emplace(Report.FoodSources[F] / Eaten, Food->DisplayName);
+			}
+		}
+		if (Report.MeatEnergy >= 0.05f * Eaten)
+		{
+			Foods.Emplace(Report.MeatEnergy / Eaten, LOCTEXT("FoodHunting", "Hunting"));
+		}
+		Foods.Sort([](const TPair<float, FText>& A, const TPair<float, FText>& B) { return A.Key > B.Key; });
+	}
+	TArray<FText> FoodTexts;
+	for (const TPair<float, FText>& Food : Foods)
+	{
+		FoodTexts.Add(FText::Format(LOCTEXT("FoodShare", "{0} {1}"), Food.Value, FText::AsPercent(Food.Key)));
+	}
+	const FText FoodLine = FoodTexts.Num() > 0
+		? FText::Format(LOCTEXT("FoodLine", "Food: {0}"), FText::Join(LOCTEXT("FoodSeparator", "  \u00B7  "), FoodTexts))
+		: LOCTEXT("FoodUnknown", "Food: measured after the first minute");
+	SetText(DetailsText, FText::Format(LOCTEXT("DetailsFood", "{0}\n{1}\n{2}\n{3}"), Diet, FoodLine, Tolerance, Cause));
 
 	// Each count is a real group. Only the intersection can launch, never a fictional average animal.
 	const UEvoSimulationConfig* Config = Simulation->GetConfig();

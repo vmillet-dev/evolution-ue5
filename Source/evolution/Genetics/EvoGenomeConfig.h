@@ -126,6 +126,10 @@ struct EVOLUTION_API FEvoTraitTerm
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trait")
 	float Weight = 1.f;
+
+	/** Only what the gene (or the module level) has above this value counts: a gene drifting below it changes nothing yet (0: all of it). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trait", meta = (ClampMin = "0"))
+	float Threshold = 0.f;
 };
 
 /**
@@ -419,6 +423,7 @@ private:
 		int32 Gene = INDEX_NONE;
 		int32 Module = INDEX_NONE;
 		float Weight = 0.f;
+		float Threshold = 0.f;
 	};
 	struct FResolvedTrait
 	{

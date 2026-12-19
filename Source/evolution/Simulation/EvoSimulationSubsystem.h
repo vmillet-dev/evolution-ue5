@@ -299,6 +299,10 @@ public:
 	/** First food resource made of carcasses (INDEX_NONE: corpses only fertilise the soil). */
 	int32 GetCarcassFood() const { return CarcassFood; }
 
+	/** Stock a cell can hold of a produced food (leaves, insects, seeds) from its drivers; 0 for other sources. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Food web")
+	float ComputeFoodCapacity(int32 FoodIndex, int32 Cell) const;
+
 	// ---------------------------------------------------------------- Archetypes
 
 	int32 GetNumArchetypes() const { return Archetypes.Num(); }
@@ -462,8 +466,10 @@ private:
 	// Food web (EvoSimulationEcology.cpp)
 	/** Copies the food resources of the config (grass and fruit when it lists none) and resolves their traits. */
 	void LoadFoods();
-	/** Carcasses rot into soil nutrients (with the plants). */
+	/** Carcasses rot into soil nutrients, produced foods grow back towards their capacity (with the plants). */
 	void UpdateFoods(float Dt);
+	/** Fills the stocks of produced foods to their capacity (new game, or foods a save did not hold: Restored[F] false). */
+	void FillProducedFoods(const TArray<bool>* Restored = nullptr);
 	TArray<float>& GetFoodLayer(int32 FoodIndex);
 	/** Diet scale (archetype plant efficiency) and digestion of a body for a food; false if it does not eat it at all. */
 	bool GetFoodDigestion(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 FoodIndex, float& OutDietScale, float& OutDigestion) const;

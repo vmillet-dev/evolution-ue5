@@ -1,0 +1,63 @@
+# Food web (phase 4): leaves, insects and seeds. After 30 minutes of the bench seed 24757 (no predators),
+# four species share the food: a grazer, a fruit eater of the canopy, a seed eater and a big browser.
+# The maps show where each food grows; the gallery compares each specialist with its ancestors (long
+# head, thin snout, hard beak); the close-ups follow the creature carrying the most of each diet gene;
+# the inspector gives the share of each food in the diet.
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\diets.txt
+wait 3
+evo.NewGame 24757
+evo.Skip 1800
+evo.Stats
+evo.Selection
+evo.Gallery close
+evo.ViewHerd 2.2 Leaves
+evo.Heatmap 10
+wait 3
+evo.Shot diets_leaves
+wait 1
+evo.ViewHerd 2.2 Insects
+evo.Heatmap 11
+wait 3
+evo.Shot diets_insects
+wait 1
+evo.ViewHerd 2.2 Seeds
+evo.Heatmap 12
+wait 3
+evo.Shot diets_seeds
+wait 1
+evo.Heatmap 0
+evo.Gallery Moreko
+wait 2
+evo.Shot diets_gallery_insects
+wait 1
+evo.Gallery Fenoussa
+wait 2
+evo.Shot diets_gallery_seeds
+wait 1
+evo.Gallery Pimaeko
+wait 2
+evo.Shot diets_gallery_leaves
+wait 1
+evo.Gallery close
+evo.ViewHerd 0.1 gene Insectivory
+evo.Speed 1
+wait 3
+evo.Speed 0
+wait 1
+evo.Shot diets_insectivore
+wait 1
+evo.ViewHerd 0.1 gene Granivory
+evo.Speed 1
+wait 3
+evo.Speed 0
+wait 1
+evo.Shot diets_granivore
+wait 1
+evo.ViewHerd 0.1 gene Browsing
+evo.Speed 1
+wait 3
+evo.Speed 0
+wait 1
+evo.Shot diets_browser
+wait 1
+evo.Quit

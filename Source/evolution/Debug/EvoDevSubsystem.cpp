@@ -165,12 +165,17 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoLineageCommand(TEXT("evo.Lineage"
 		UEvoDevSubsystem::LogLineage(World, Args.IsValidIndex(0) ? FCString::Atoi(*Args[0]) : INDEX_NONE);
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoGalleryCommand(TEXT("evo.Gallery"), TEXT("evo.Gallery [speciesId]: open the species tree and the gallery of ancestors (default: the deepest living lineage)"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoGalleryCommand(TEXT("evo.Gallery"), TEXT("evo.Gallery [speciesId|close]: open the species tree and the gallery of ancestors (default: the deepest living lineage), or close it"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
 		AEvoPlayerController* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 		if (!Simulation || !Controller || !Controller->GetHUDWidget()) { return; }
+		if (Args.IsValidIndex(0) && Args[0].Equals(TEXT("close"), ESearchCase::IgnoreCase))
+		{
+			Controller->GetHUDWidget()->CloseLineage();
+			return;
+		}
 		int32 SpeciesId = Args.IsValidIndex(0) && Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : INDEX_NONE;
 		if (Args.IsValidIndex(0) && !Args[0].IsNumeric())
 		{
@@ -464,25 +469,26 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoFindGlideCommand(TEXT("evo.FindGl
 		UE_LOG(LogEvolution, Display, TEXT("evo.FindGlide: no glide found"));
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index|canopy|glide|carcass]: light and look at a creature (carcass: the cell holding the most carcasses)"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index|canopy|glide|carcass|<food Id>|gene <gene Id>]: light and look at a creature (carcass or a food Id: the cell holding the most of that food; gene: follow the creature with the highest value of that gene)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
 		AEvoPlanet* Planet = FindPlanet(World);
-		if (Simulation && Planet && Args.IsValidIndex(1) && Args[1].Equals(TEXT("carcass"), ESearchCase::IgnoreCase))
+		const int32 ViewedFood = !Simulation || !Args.IsValidIndex(1) ? INDEX_NONE
+			: (Args[1].Equals(TEXT("carcass"), ESearchCase::IgnoreCase) ? Simulation->GetCarcassFood() : Simulation->FindFood(FName(*Args[1])));
+		if (Simulation && Planet && ViewedFood != INDEX_NONE)
 		{
-			const int32 Carcass = Simulation->GetCarcassFood();
 			int32 Best = INDEX_NONE;
 			float BestAmount = 0.f;
-			for (int32 Cell = 0; Carcass != INDEX_NONE && Cell < Simulation->GetNumCells(); ++Cell)
+			for (int32 Cell = 0; Cell < Simulation->GetNumCells(); ++Cell)
 			{
-				if (Simulation->GetFoodAmount(Carcass, Cell) > BestAmount)
+				if (Simulation->GetFoodAmount(ViewedFood, Cell) > BestAmount)
 				{
-					BestAmount = Simulation->GetFoodAmount(Carcass, Cell);
+					BestAmount = Simulation->GetFoodAmount(ViewedFood, Cell);
 					Best = Cell;
 				}
 			}
-			UE_LOG(LogEvolution, Display, TEXT("evo.ViewHerd carcass: cell %d holds %.1f"), Best, BestAmount);
+			UE_LOG(LogEvolution, Display, TEXT("evo.ViewHerd %s: cell %d holds %.1f"), *Simulation->GetFood(ViewedFood)->Id.ToString(), Best, BestAmount);
 			if (Best != INDEX_NONE)
 			{
 				const FVector Direction = Planet->GetCellNormal(Best);
@@ -512,6 +518,26 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHer
 			Index = Simulation->GetCreatures().IndexOfByPredicate([](const FEvoCreature& C) { return C.bAlive && C.State == EEvoCreatureState::Gliding; });
 			if (Index == INDEX_NONE) { return; }
 		}
+		bool bFollow = false;
+		if (Args.IsValidIndex(2) && Args[1].Equals(TEXT("gene"), ESearchCase::IgnoreCase))
+		{
+			// The living creature that carries the most of a gene (to look at what it changes on the body).
+			const int32 Gene = Simulation->GetGenomeConfig() ? Simulation->GetGenomeConfig()->FindGene(FName(*Args[2])) : INDEX_NONE;
+			float Best = -1.f;
+			Index = INDEX_NONE;
+			for (int32 K = 0; Gene != INDEX_NONE && K < Simulation->GetCreatures().Num(); ++K)
+			{
+				const FEvoCreature& C = Simulation->GetCreatures()[K];
+				if (C.bAlive && C.Genome.Genes[Gene] > Best)
+				{
+					Best = C.Genome.Genes[Gene];
+					Index = K;
+				}
+			}
+			if (Index == INDEX_NONE) { return; }
+			UE_LOG(LogEvolution, Display, TEXT("evo.ViewHerd gene %s: creature %d (species %d) carries %.2f"), *Args[2], Simulation->GetCreatures()[Index].Id, Simulation->GetCreatures()[Index].SpeciesId, Best);
+			bFollow = true;
+		}
 		const FEvoCreature& Viewed = Simulation->GetCreatures()[Index];
 		FVector Direction = Planet->GetCellNormal(Viewed.Cell);
 		if (Viewed.State == EEvoCreatureState::Gliding)
@@ -525,7 +551,13 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHer
 		if (AEvoOrbitCameraPawn* Camera = FindCamera(World))
 		{
 			Camera->JumpTo(Direction, ArgFloat(Args, 0, 0.2f));
-			if (Viewed.State == EEvoCreatureState::Gliding)
+			AEvoPlayerController* Controller = Cast<AEvoPlayerController>(World->GetFirstPlayerController());
+			if (bFollow && Controller)
+			{
+				// Through the controller: the inspector shows the species of the followed creature.
+				Controller->FollowCreature(Viewed.Id);
+			}
+			else if (Viewed.State == EEvoCreatureState::Gliding || bFollow)
 			{
 				Camera->FollowCreature(Viewed.Id);
 			}
@@ -763,6 +795,11 @@ void UEvoDevSubsystem::TestTraits(UWorld* World)
 	AddTrait(TEXT("TestModuleTerm"), 0.f, NAME_None, Legs, 0.25f, NAME_None, 1.f);
 	AddTrait(TEXT("TestGated"), 0.2f, GenomeConfig->SpeedGene, NAME_None, 1.f, Legs, 2.f);
 	AddTrait(TEXT("TestUnknownGene"), 0.3f, TEXT("NoSuchGene"), NAME_None, 5.f, NAME_None, 1.f);
+	// Threshold: only the part of the gene above it counts (below it, the term adds nothing).
+	AddTrait(TEXT("TestThresholdBelow"), 0.5f, GenomeConfig->SpeedGene, NAME_None, -1.f, NAME_None, 1.f);
+	Copy->Traits.Last().Terms[0].Threshold = 1.f;
+	AddTrait(TEXT("TestThresholdAbove"), 0.5f, GenomeConfig->SpeedGene, NAME_None, 1.f, NAME_None, 2.f);
+	Copy->Traits.Last().Terms[0].Threshold = 0.1f;
 
 	FEvoGenome NoLegs = C.Genome;
 	NoLegs.SetModule(LegsIndex, 0);
@@ -781,6 +818,8 @@ void UEvoDevSubsystem::TestTraits(UWorld* World)
 	Check(TEXT("gated trait, module absent"), Copy->GetTraitValue(NoLegs, TEXT("TestGated")), 0.f);
 	Check(TEXT("unknown gene ignored"), Copy->GetTraitValue(C.Genome, TEXT("TestUnknownGene")), 0.3f);
 	Check(TEXT("missing trait"), Copy->GetTraitValue(C.Genome, TEXT("NoSuchTrait")), 0.f);
+	Check(TEXT("term below its threshold"), Copy->GetTraitValue(C.Genome, TEXT("TestThresholdBelow")), 0.5f);
+	Check(TEXT("term above its threshold (0.5 + speed - 0.1)"), Copy->GetTraitValue(C.Genome, TEXT("TestThresholdAbove")), FMath::Clamp(0.5f + FMath::Max(0.f, Speed - 0.1f), 0.f, 2.f));
 	if (Archetype)
 	{
 		// Extra traits do not change the physiology: same body as the live creature.
@@ -1154,8 +1193,11 @@ namespace EvoDevPrivate
 		int32 SplitKinds[6] = {};
 		/** Food web, from the last selection reports: share of all the energy eaten drawn from each food resource, then from hunting. */
 		float FoodShares[EvoMaxFoods + 1] = {};
-		/** Living species drawing at least 10 % of their energy from carcasses; mean carcass stock per land cell. */
-		int32 Scavengers = 0;
+		/** Living species drawing at least 10 % of their energy from each food resource, then from hunting. */
+		int32 Eaters[EvoMaxFoods + 1] = {};
+		/** Mean diet overlap (Pianka, 0 = no food in common, 1 = same diet) over the pairs of living species; -1 below two species. */
+		float DietOverlap = -1.f;
+		/** Mean carcass stock per land cell. */
 		float CarcassStock = 0.f;
 		FEvoSpeciationDiagnostics Checks;
 		double MeanStepMs = 0.0;
@@ -1233,6 +1275,7 @@ namespace EvoDevPrivate
 		const int32 NumFoods = FMath::Min(Simulation.GetNumFoods(), EvoMaxFoods);
 		const int32 Carcass = Simulation.GetCarcassFood();
 		double Totals[EvoMaxFoods + 1] = {};
+		TArray<TArray<double>> Diets;
 		for (const FEvoSpecies& S : Simulation.GetAllSpecies())
 		{
 			const FEvoSelectionReport& R = S.SelectionReport;
@@ -1240,15 +1283,48 @@ namespace EvoDevPrivate
 			{
 				continue;
 			}
+			// Diet of the species: share of its energy from each food, hunting last.
+			TArray<double>& Diet = Diets.AddDefaulted_GetRef();
+			Diet.Init(0.0, NumFoods + 1);
 			double Eaten = R.MeatEnergy;
 			for (int32 F = 0; F < NumFoods && F < R.FoodSources.Num(); ++F)
 			{
 				Totals[F] += R.FoodSources[F] * R.MeanPopulation;
 				Eaten += R.FoodSources[F];
+				Diet[F] = R.FoodSources[F];
 			}
 			Totals[NumFoods] += R.MeatEnergy * R.MeanPopulation;
-			Run.Scavengers += (R.FoodSources.IsValidIndex(Carcass) && Eaten > 0.0 && R.FoodSources[Carcass] >= 0.1 * Eaten) ? 1 : 0;
+			Diet[NumFoods] = R.MeatEnergy;
+			if (Eaten <= 0.0)
+			{
+				Diets.Pop();
+				continue;
+			}
+			for (int32 F = 0; F <= NumFoods; ++F)
+			{
+				Diet[F] /= Eaten;
+				Run.Eaters[F] += Diet[F] >= 0.1 ? 1 : 0;
+			}
 		}
+		// Niche overlap of the species two by two (Pianka): how much of their food they share.
+		double Overlap = 0.0;
+		int32 Pairs = 0;
+		for (int32 A = 0; A < Diets.Num(); ++A)
+		{
+			for (int32 B = A + 1; B < Diets.Num(); ++B)
+			{
+				double Shared = 0.0, SquaresA = 0.0, SquaresB = 0.0;
+				for (int32 F = 0; F <= NumFoods; ++F)
+				{
+					Shared += Diets[A][F] * Diets[B][F];
+					SquaresA += Diets[A][F] * Diets[A][F];
+					SquaresB += Diets[B][F] * Diets[B][F];
+				}
+				Overlap += SquaresA > 0.0 && SquaresB > 0.0 ? Shared / FMath::Sqrt(SquaresA * SquaresB) : 0.0;
+				++Pairs;
+			}
+		}
+		Run.DietOverlap = Pairs > 0 ? static_cast<float>(Overlap / Pairs) : -1.f;
 		double All = 0.0;
 		for (int32 F = 0; F <= NumFoods; ++F) { All += Totals[F]; }
 		for (int32 F = 0; F <= NumFoods; ++F) { Run.FoodShares[F] = All > 0.0 ? static_cast<float>(Totals[F] / All) : 0.f; }
@@ -1278,6 +1354,19 @@ namespace EvoDevPrivate
 			Text += FString::Printf(TEXT("%s=%.1f%% "), Food ? *Food->Id.ToString() : TEXT("?"), 100.f * Shares[F]);
 		}
 		return Text + FString::Printf(TEXT("hunting=%.1f%%"), 100.f * Shares[NumFoods]);
+	}
+
+	/** "Grass 2 Fruit 0 ... hunting 1": a count per food resource, then hunting. */
+	static FString FormatFoodCounts(const UEvoSimulationSubsystem& Simulation, const int32* Counts)
+	{
+		FString Text;
+		const int32 NumFoods = FMath::Min(Simulation.GetNumFoods(), EvoMaxFoods);
+		for (int32 F = 0; F < NumFoods; ++F)
+		{
+			const UEvoFoodResource* Food = Simulation.GetFood(F);
+			Text += FString::Printf(TEXT("%s %d "), Food ? *Food->Id.ToString() : TEXT("?"), Counts[F]);
+		}
+		return Text + FString::Printf(TEXT("hunting %d"), Counts[NumFoods]);
 	}
 
 	/** Plays one seed headless and measures it. */
@@ -1420,7 +1509,8 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 			Run.Deterministic < 0 ? TEXT("") : (Run.Deterministic ? TEXT("  replay=IDENTICAL") : TEXT("  replay=MISMATCH")));
 		UE_LOG(LogEvolution, Display, TEXT("  forest=%.0f%% of land  canopy=%.0f%% of creatures  climbing gene=%.3f  climbers=%.0f%%"), 100.f * Run.Forest, 100.f * Run.Canopy, Run.Climbing, 100.f * Run.Climbers);
 		UE_LOG(LogEvolution, Display, TEXT("  glides=%d glidingSpecies=%d livingWithMembrane=%d"), Run.Glides, Run.GlidingSpecies, Run.Membranes);
-		UE_LOG(LogEvolution, Display, TEXT("  food web: %s  scavengingSpecies=%d carcassStock=%.2f"), *FormatFoodShares(*Simulation, Run.FoodShares), Run.Scavengers, Run.CarcassStock);
+		UE_LOG(LogEvolution, Display, TEXT("  food web: %s  eaters (10 %%+): %s  dietOverlap=%.2f carcassStock=%.2f"), *FormatFoodShares(*Simulation, Run.FoodShares),
+			*FormatFoodCounts(*Simulation, Run.Eaters), Run.DietOverlap, Run.CarcassStock);
 		UE_LOG(LogEvolution, Display, TEXT("  speciation kinds:%s"), *FormatSplitKinds(Run.SplitKinds));
 		UE_LOG(LogEvolution, Display, TEXT("  speciation checks: %s"), *FormatChecks(Run.Checks));
 		LogStatistics(World);
@@ -1434,8 +1524,9 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 	int32 SplitKinds[6] = {}, SeedsWithKind[6] = {};
 	FEvoSpeciationDiagnostics Checks;
 	float FoodShares[EvoMaxFoods + 1] = {};
-	int32 PredatorsAlive = 0, ScavengerSeeds = 0;
-	FEvoBenchRange CarcassStock;
+	int32 PredatorsAlive = 0;
+	int32 SeedsWithEaters[EvoMaxFoods + 1] = {};
+	FEvoBenchRange CarcassStock, DietOverlap;
 	for (const FEvoBenchRun& Run : Runs)
 	{
 		for (int32 F = 0; F <= EvoMaxFoods; ++F)
@@ -1443,8 +1534,15 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 			FoodShares[F] += Run.FoodShares[F] / FMath::Max(1, Runs.Num());
 		}
 		PredatorsAlive += Run.Carnivores > 0 ? 1 : 0;
-		ScavengerSeeds += Run.Scavengers > 0 ? 1 : 0;
+		for (int32 F = 0; F <= EvoMaxFoods; ++F)
+		{
+			SeedsWithEaters[F] += Run.Eaters[F] > 0 ? 1 : 0;
+		}
 		CarcassStock.Add(Run.CarcassStock);
+		if (Run.DietOverlap >= 0.f)
+		{
+			DietOverlap.Add(Run.DietOverlap);
+		}
 		const FEvoSpeciationDiagnostics& R = Run.Checks;
 		Checks.Checks += R.Checks; Checks.Close += R.Close; Checks.NoCriterion += R.NoCriterion; Checks.ParentBridge += R.ParentBridge;
 		Checks.GroundBridge += R.GroundBridge; Checks.CanopyBridge += R.CanopyBridge; Checks.HybridVeto += R.HybridVeto; Checks.NoKind += R.NoKind; Checks.Splits += R.Splits;
@@ -1493,8 +1591,10 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		FPlatformTime::Seconds() - BenchStart);
 	UE_LOG(LogEvolution, Display, TEXT("Bench summary: %s  %s  %s  %s"), *Forest.Format(TEXT("forest"), true), *Canopy.Format(TEXT("canopy"), true), *Climbing.Format(TEXT("climbingGene"), true), *Climbers.Format(TEXT("climbers"), true));
 	UE_LOG(LogEvolution, Display, TEXT("Bench gliding: %d / %d seeds, %d successful landings"), Discovered, Seeds, Landings);
-	UE_LOG(LogEvolution, Display, TEXT("Bench food web: %s  predators alive in %d / %d seeds, scavenging species in %d seeds  %s"),
-		*FormatFoodShares(*Simulation, FoodShares), PredatorsAlive, Seeds, ScavengerSeeds, *CarcassStock.Format(TEXT("carcassStock"), true));
+	UE_LOG(LogEvolution, Display, TEXT("Bench food web: %s  predators alive in %d / %d seeds  %s"),
+		*FormatFoodShares(*Simulation, FoodShares), PredatorsAlive, Seeds, *CarcassStock.Format(TEXT("carcassStock"), true));
+	UE_LOG(LogEvolution, Display, TEXT("Bench diets: seeds with a species drawing 10 %%+ of its energy from each food: %s  %s over %d seeds with two species or more"),
+		*FormatFoodCounts(*Simulation, SeedsWithEaters), *DietOverlap.Format(TEXT("dietOverlap"), true), DietOverlap.Count);
 	UE_LOG(LogEvolution, Display, TEXT("Bench speciation kinds (total | seeds):%s |%s"), *FormatSplitKinds(SplitKinds), *FormatSplitKinds(SeedsWithKind));
 	UE_LOG(LogEvolution, Display, TEXT("Bench speciation checks: %s"), *FormatChecks(Checks));
 	if (Checked > 0)
@@ -1509,7 +1609,12 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 	{
 		Csv += FString::Printf(TEXT(",food_%s"), Simulation->GetFood(F) ? *Simulation->GetFood(F)->Id.ToString().ToLower() : TEXT("unknown"));
 	}
-	Csv += TEXT(",food_hunting,scavenging_species,carcass_stock\n");
+	Csv += TEXT(",food_hunting");
+	for (int32 F = 0; F < NumFoods; ++F)
+	{
+		Csv += FString::Printf(TEXT(",eaters_%s"), Simulation->GetFood(F) ? *Simulation->GetFood(F)->Id.ToString().ToLower() : TEXT("unknown"));
+	}
+	Csv += TEXT(",eaters_hunting,diet_overlap,carcass_stock\n");
 	for (const FEvoBenchRun& Run : Runs)
 	{
 		Csv += FString::Printf(TEXT("%d,%.0f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%08x,%d,%.4f,%.4f,%.4f,%.4f,%d,%d,%d,%d,%d,%d,%d,%d,%d"),
@@ -1522,7 +1627,11 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		{
 			Csv += FString::Printf(TEXT(",%.4f"), Run.FoodShares[F]);
 		}
-		Csv += FString::Printf(TEXT(",%d,%.4f\n"), Run.Scavengers, Run.CarcassStock);
+		for (int32 F = 0; F <= NumFoods; ++F)
+		{
+			Csv += FString::Printf(TEXT(",%d"), Run.Eaters[F]);
+		}
+		Csv += FString::Printf(TEXT(",%.4f,%.4f\n"), Run.DietOverlap, Run.CarcassStock);
 	}
 	const FString CsvPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Bench"),
 		FString::Printf(TEXT("bench_%s_s%d_m%.0f_p%d.csv"), *FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S")), Seeds, Minutes, PredatorMinute));

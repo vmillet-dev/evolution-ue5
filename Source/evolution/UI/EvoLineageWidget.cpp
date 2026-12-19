@@ -214,7 +214,18 @@ int32 UEvoLineageWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Ge
 		if (int32 Shell = Level(TEXT("Shell"))) { Oval(-3, -11, 27, 8 + 4 * Shell, Coat * 0.4f); }
 		if (int32 Skin = Level(TEXT("Membrane"))) { Oval(-3, 3, 19 + 3 * Skin, 2 + 2 * Skin, Coat * 1.5f); }
 		if (int32 Fins = Level(TEXT("Fins"))) { Line({0, 3}, {-12, 12. + Fins * 4}, 7, Coat * 0.6f); }
-		Oval(29, -12, 16, 14, Coat * 1.2f);
+		// Diets show on the head: browsers have a long head, insect eaters a thin snout, seed eaters a hard beak.
+		const float Browse = Gene(TEXT("Browsing"));
+		const float HeadFront = 45.f + 10.f * Browse;
+		Oval(29 + 5 * Browse, -12, 16 + 5 * Browse, 14, Coat * 1.2f);
+		if (const float Insects = Gene(TEXT("Insectivory")); Insects >= 0.15f)
+		{
+			Line({HeadFront - 3, -9}, {HeadFront + 4 + 16 * Insects, -4}, 3.5f, Coat * 0.82f);
+		}
+		if (const float Seeds = Gene(TEXT("Granivory")); Seeds >= 0.15f)
+		{
+			Line({HeadFront - 4, -5}, {HeadFront + 3 + 6 * Seeds, -1}, 5.f + 4.f * Seeds, FLinearColor(0.80f, 0.66f, 0.34f));
+		}
 		Oval(21, -25, 4, 4 + Gene(TEXT("HeatTolerance")) * 8, Coat);
 		if (int32 Horns = Level(TEXT("Horns"))) { Line({38, -20}, {46. + 5 * Horns, -30}, 4, FLinearColor::White); }
 		if (int32 Sensors = Level(TEXT("Sensors"))) { Line({29, -23}, {34, -28. - Sensors * 6}, 2, Coat); }

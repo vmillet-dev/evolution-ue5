@@ -125,12 +125,74 @@ float UEvoSimulationSubsystem::GetFoodValue(const FEvoPhenotype& P, int32 Archet
 	return GetTuning(ArchetypeIndex).PlantEnergyValue * DietScale * (Foods[FoodIndex]->EnergyValue * Digestion);
 }
 
+float UEvoSimulationSubsystem::ComputeFoodCapacity(int32 FoodIndex, int32 Cell) const
+{
+	if (!Foods.IsValidIndex(FoodIndex) || !Altitude.IsValidIndex(Cell))
+	{
+		return 0.f;
+	}
+	const UEvoFoodResource* Food = Foods[FoodIndex];
+	if (Food->Source != EEvoFoodSource::Produced || Altitude[Cell] < 0.f)
+	{
+		return 0.f;
+	}
+	// The cell sets what grows: trees for leaves, warmth and moisture for insects, grass and dryness for seeds...
+	const float MaxGrass = FMath::Max(Config->MaxBiomass, 1.f);
+	float Capacity = Food->Capacity;
+	for (const FEvoFoodDriver& Driver : Food->Drivers)
+	{
+		float Value = 0.f;
+		switch (Driver.Quantity)
+		{
+		case EEvoCellQuantity::TreeCover: Value = TreeCover[Cell]; break;
+		case EEvoCellQuantity::Grass: Value = Biomass[Cell] / MaxGrass; break;
+		case EEvoCellQuantity::GrassCapacity: Value = BiomassCapacity[Cell] / MaxGrass; break;
+		case EEvoCellQuantity::Temperature: Value = Temperature[Cell]; break;
+		case EEvoCellQuantity::Humidity: Value = Humidity[Cell]; break;
+		case EEvoCellQuantity::Fertility: Value = Fertility[Cell]; break;
+		case EEvoCellQuantity::Altitude: Value = Altitude[Cell]; break;
+		}
+		Capacity *= Driver.Evaluate(Value);
+		if (Capacity <= 0.f)
+		{
+			return 0.f;
+		}
+	}
+	return Capacity;
+}
+
+void UEvoSimulationSubsystem::FillProducedFoods(const TArray<bool>* Restored)
+{
+	const int32 N = Grid->Num();
+	for (int32 F = 0; F < Foods.Num(); ++F)
+	{
+		if (Foods[F]->Source == EEvoFoodSource::Produced && !(Restored && Restored->IsValidIndex(F) && (*Restored)[F]))
+		{
+			for (int32 Cell = 0; Cell < N; ++Cell)
+			{
+				FoodStocks[F][Cell] = ComputeFoodCapacity(F, Cell);
+			}
+		}
+	}
+}
+
 void UEvoSimulationSubsystem::UpdateFoods(float Dt)
 {
 	const int32 N = Grid->Num();
 	for (int32 F = 0; F < Foods.Num(); ++F)
 	{
 		const UEvoFoodResource* Food = Foods[F];
+		if (Food->Source == EEvoFoodSource::Produced)
+		{
+			// Leaves, insects and seeds grow back towards what the cell can hold, and fade where it holds less.
+			TArray<float>& Stock = FoodStocks[F];
+			const float Step = FMath::Min(1.f, Food->GrowthRate * Dt);
+			for (int32 Cell = 0; Cell < N; ++Cell)
+			{
+				Stock[Cell] += (ComputeFoodCapacity(F, Cell) - Stock[Cell]) * Step;
+			}
+			continue;
+		}
 		if (Food->Source != EEvoFoodSource::Carcass)
 		{
 			continue;

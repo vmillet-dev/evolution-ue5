@@ -1070,13 +1070,17 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	CopyLayer(MutationBoost, Snapshot.MutationBoost);
 	CopyLayer(TreeCover, Snapshot.TreeCover);
 	CopyLayer(Fruit, Snapshot.Fruit);
-	// Version 9: food stocks found again by Id (saves before it, or foods added since: empty).
+	// Version 9: food stocks found again by Id (saves before it, or foods added since: carcasses empty,
+	// produced foods at their capacity once the climate is restored below).
+	TArray<bool> RestoredFoods;
+	RestoredFoods.Init(false, Foods.Num());
 	for (const FEvoFoodStockSave& Stock : Snapshot.FoodStocks)
 	{
 		const int32 F = FindFood(Stock.Id);
-		if (F != INDEX_NONE && FoodStocks[F].Num() == N)
+		if (F != INDEX_NONE && FoodStocks[F].Num() == N && Stock.Amounts.Num() == N)
 		{
 			CopyLayer(FoodStocks[F], Stock.Amounts);
+			RestoredFoods[F] = true;
 		}
 	}
 	for (const FEvoFactorLayerSave& Layer : Snapshot.FactorOffsets)
@@ -1099,6 +1103,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	{
 		BiomassCapacity[Cell] = ComputePlantCapacity(Cell);
 	}
+	FillProducedFoods(&RestoredFoods);
 	UpdateFactors(0.f);
 
 	// Genomes are found again by gene / module Id: the genome config may have changed since the save.

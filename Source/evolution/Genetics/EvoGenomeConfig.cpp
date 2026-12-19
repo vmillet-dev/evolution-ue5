@@ -140,7 +140,8 @@ float UEvoGenomeConfig::ComputeTrait(const FEvoGenome& Genome, int32 TraitIndex)
 	float Value = Def.Base;
 	for (const FResolvedTerm& Term : Resolved.Terms)
 	{
-		Value += Term.Weight * (Term.Gene != INDEX_NONE ? Genome.Genes[Term.Gene] : static_cast<float>(Genome.GetModule(Term.Module)));
+		const float Amount = Term.Gene != INDEX_NONE ? Genome.Genes[Term.Gene] : static_cast<float>(Genome.GetModule(Term.Module));
+		Value += Term.Weight * (Term.Threshold > 0.f ? FMath::Max(0.f, Amount - Term.Threshold) : Amount);
 	}
 	return FMath::Clamp(Value, Def.MinValue, FMath::Max(Def.MinValue, Def.MaxValue));
 }
@@ -320,6 +321,7 @@ const UEvoGenomeConfig::FCoreIndices& UEvoGenomeConfig::GetCore() const
 				Out.Gene = FindGene(Term.Gene);
 				Out.Module = Out.Gene == INDEX_NONE ? FindModule(Term.Module) : INDEX_NONE;
 				Out.Weight = Term.Weight;
+				Out.Threshold = Term.Threshold;
 				if (Out.Gene != INDEX_NONE || Out.Module != INDEX_NONE)
 				{
 					Resolved.Terms.Add(Out);

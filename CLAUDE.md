@@ -84,7 +84,7 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Read the `LogEvolution` lines of the game log. The "LogAutomationTest: Condition failed" lines at
   startup come from an engine self-test (UnifiedErrorTest) running under the French culture, not from us.
 - Dev console commands (`Source/evolution/Debug/EvoDevSubsystem.cpp`): `evo.Stats`, `evo.Skip <s>`,
-  `evo.Speed`, `evo.Camera <dist> <lat> <lon>`, `evo.ViewHerd <alt> [index|canopy|glide|carcass]`, `evo.Follow`,
+  `evo.Speed`, `evo.Camera <dist> <lat> <lon>`, `evo.ViewHerd <alt> [index|canopy|glide|carcass|<food Id>|gene <Id>]`, `evo.Follow`,
   `evo.Power <slot> <lat> <lon> <n>` (`evo.Power <slot> herd [n]`: on the most crowded cell),
   `evo.Config <property> [value]` (reads / sets a number of the simulation config for the session;
   `Food.<Id>.<property>` for a food resource, e.g. `Food.Carcass.AmountPerMass 0` as a control run),
@@ -108,7 +108,10 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   speciation of that kind, with the bench's predator rule, so a bench game can be replayed and watched
   (`ecological.txt`: seed 1000, ecological split at 5052 s). `foodweb.txt` shows carcasses (map, bones through
   `evo.ViewHerd <alt> carcass`) and the diets; `bench_foodweb.txt` compares 30-minute games without predators, with
-  them, and with them but without carcasses (bench line "food web": energy share per food, scavenging species).
+  them, and with them but without carcasses (bench line "food web": energy share per food; "Bench diets": seeds
+  with a species drawing 10 %+ of its energy from each food, and the mean diet overlap (Pianka) of the species two by
+  two). `diets.txt` shows leaves, insects and seeds (maps, gallery, close-ups through `evo.ViewHerd <alt> gene <Id>`;
+  `evo.Gallery close` closes the species tree). Control run: `evo.Config Food.<Id>.Capacity 0`.
 - Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
   (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
   snapshot version is bumped, add a fixture of the previous version first (`save_fixture.txt`, then copy
@@ -215,7 +218,12 @@ Consequences:
   a digestion trait (`GetFoodDigestion`: plant food needs a plant-eating archetype; a food is eaten or sought only if
   its intake covers the basal burn, `MinFoodIntake`). A creature eats the food it digests best in its layer. Deaths
   leave carcasses (`DepositCarcass`, a hunted prey only its leftovers), which decay into soil fertility
-  (`UpdateFoods`). Hunting stays an archetype mechanism. Flora types with `FoodResource` show a stock (bones).
+  (`UpdateFoods`). Produced foods (leaves, insects, seeds: source `Produced`) grow towards a capacity per cell set by
+  `FEvoFoodDriver` responses to cell quantities (tree cover, grass, temperature, humidity...; `ComputeFoodCapacity`),
+  saved by Id like carcasses (missing in a save: filled to capacity). Hunting stays an archetype mechanism. Flora types
+  with `FoodResource` show a stock (bones). Trait terms can have a `Threshold` (only the gene above it counts): the
+  grass penalties of the diet genes start at 0.15, so drift alone costs nothing. The inspector shows the diet (energy
+  share per food), the lineage profiles the diet organs (long head, snout, beak).
 - **Environment** (`Environment/`): `UEvoEnvironmentFactor` instanced objects listed in
   `UEvoSimulationConfig::EnvironmentFactors` (temperature, humidity, altitude, custom; max 8). Each fills a
   cell layer (`ComputeLayer`, Blueprint-overridable `ComputeCellValue`), defines a gene-driven comfort

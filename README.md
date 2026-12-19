@@ -29,6 +29,9 @@ petits avec de légères mutations :
 | Escalade | atteint la canopée des forêts denses : fruits et abri | coûte de l'énergie, marche plus lente, gênée par la taille |
 | Régime fruitier | tire plus d'énergie des fruits | digère moins bien l'herbe |
 | Charognage | mange les cadavres (à partir d'un certain seuil) | digère moins bien l'herbe |
+| Broutage | mange le feuillage des bois, d'autant mieux que le corps est grand | herbe un peu moins bien digérée une fois développé |
+| Insectivorie | attrape les insectes des terres chaudes et humides, mieux si le corps est petit | herbe nettement moins bien digérée une fois développé |
+| Granivorie | casse les graines des prairies sèches, mieux si le corps est petit | herbe nettement moins bien digérée une fois développé |
 
 Aucun gène n'est « le meilleur » : tout est compromis. C'est l'environnement que **vous** créez qui
 décide quels individus survivent. Les créatures changent d'apparence avec leurs gènes : plus
@@ -62,6 +65,14 @@ Rien ne se perd : un animal mort laisse un cadavre (des ossements sur la planèt
 Les charognards s'en nourrissent, chasseurs comme herbivores devenus opportunistes, puis les
 décomposeurs rendent le reste au sol, plus vite au chaud et à l'humidité. Les sols ainsi enrichis
 nourrissent de nouvelles plantes.
+
+Le sol ne nourrit pas que les brouteurs d'herbe : le feuillage pousse avec les arbres, les insectes
+dans les terres chaudes et humides, les graines dans les prairies sèches (cartes « Feuillage »,
+« Insectes », « Graines »). Chaque nourriture demande son corps : un grand estomac pour les feuilles,
+un museau fin pour les insectes, un bec dur pour les graines, visibles sur les créatures et dans la
+galerie des ancêtres. L'inspecteur indique ce que mange chaque espèce. Plusieurs espèces finissent
+ainsi par se partager un même territoire : l'une broute, l'autre grimpe aux fruits, une troisième
+vit de graines.
 
 ## Naissance de nouvelles espèces
 

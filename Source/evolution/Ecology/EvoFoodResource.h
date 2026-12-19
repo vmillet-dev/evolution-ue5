@@ -16,7 +16,66 @@ enum class EEvoFoodSource : uint8
 	/** Fruit of the trees: grows with the tree cover. */
 	Fruit		UMETA(DisplayName = "Fruit (tree cover)"),
 	/** Remains of dead creatures and leftovers of hunts: decomposers turn what is not eaten into soil nutrients. */
-	Carcass		UMETA(DisplayName = "Carcasses")
+	Carcass		UMETA(DisplayName = "Carcasses"),
+	/** Grown in each cell towards a capacity set by the cell (trees, grass, climate): leaves, insects, seeds... */
+	Produced	UMETA(DisplayName = "Produced by the cell")
+};
+
+/** A quantity of the cell that a produced food depends on. */
+UENUM(BlueprintType)
+enum class EEvoCellQuantity : uint8
+{
+	/** Tree cover, 0 to 1. */
+	TreeCover		UMETA(DisplayName = "Tree cover (0-1)"),
+	/** Grass standing now, as a share of the config's MaxBiomass (grazing lowers it). */
+	Grass			UMETA(DisplayName = "Grass now (share of MaxBiomass)"),
+	/** Grass the climate and the soil allow, as a share of the config's MaxBiomass. */
+	GrassCapacity	UMETA(DisplayName = "Grass capacity (share of MaxBiomass)"),
+	/** Degrees Celsius. */
+	Temperature		UMETA(DisplayName = "Temperature (deg C)"),
+	/** Humidity, 0 to 1. */
+	Humidity		UMETA(DisplayName = "Humidity (0-1)"),
+	/** Soil fertility, 0 to 1. */
+	Fertility		UMETA(DisplayName = "Soil fertility (0-1)"),
+	/** Altitude (0 = sea level). */
+	Altitude		UMETA(DisplayName = "Altitude")
+};
+
+/**
+ * How a produced food responds to one quantity of the cell: none below ZeroBelow, rising smoothly to
+ * full at FullFrom, full until FullUntil, falling smoothly to none at ZeroAbove. The capacity of a cell
+ * is the product of all the responses.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoFoodDriver
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Driver")
+	EEvoCellQuantity Quantity = EEvoCellQuantity::GrassCapacity;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Driver")
+	float ZeroBelow = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Driver")
+	float FullFrom = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Driver")
+	float FullUntil = 1.0e6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Driver")
+	float ZeroAbove = 2.0e6f;
+
+	float Evaluate(float Value) const
+	{
+		if (Value <= ZeroBelow || Value >= ZeroAbove)
+		{
+			return 0.f;
+		}
+		const float Rise = Value >= FullFrom ? 1.f : FMath::SmoothStep(ZeroBelow, FullFrom, Value);
+		const float Fall = Value <= FullUntil ? 1.f : 1.f - FMath::SmoothStep(FullUntil, ZeroAbove, Value);
+		return Rise * Fall;
+	}
 };
 
 /**
@@ -26,7 +85,8 @@ enum class EEvoFoodSource : uint8
  * Hunting (archetypes that eat meat) stays a separate mechanism.
  *
  * Resources are instanced in UEvoSimulationConfig::FoodResources: add one there (and its digestion
- * trait in the genome config) to give the planet a new food.
+ * trait in the genome config) to give the planet a new food. A produced food (leaves, insects, seeds)
+ * needs no code: its capacity per cell comes from the drivers.
  */
 UCLASS(EditInlineNew, DefaultToInstanced, Blueprintable, CollapseCategories)
 class EVOLUTION_API UEvoFoodResource : public UObject
@@ -96,6 +156,20 @@ public:
 	/** Most a cell can hold. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Carcass", meta = (ClampMin = "1", EditCondition = "Source == EEvoFoodSource::Carcass"))
 	float MaxAmount = 200.f;
+
+	// ---------------------------------------------------------------- Produced
+
+	/** Stock of a land cell where every driver is full (water cells produce nothing). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Produced", meta = (ClampMin = "0", EditCondition = "Source == EEvoFoodSource::Produced"))
+	float Capacity = 40.f;
+
+	/** Share of the gap to the capacity filled per second (above the capacity, the stock declines at the same rate). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Produced", meta = (ClampMin = "0", EditCondition = "Source == EEvoFoodSource::Produced"))
+	float GrowthRate = 0.02f;
+
+	/** Quantities of the cell the capacity depends on (multiplied together). None: the capacity everywhere on land. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Produced", meta = (EditCondition = "Source == EEvoFoodSource::Produced"))
+	TArray<FEvoFoodDriver> Drivers;
 
 	// ---------------------------------------------------------------- Heatmap
 

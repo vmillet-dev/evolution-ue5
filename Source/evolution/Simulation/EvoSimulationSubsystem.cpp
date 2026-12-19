@@ -125,12 +125,12 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 		FactorValues[F].Init(0.f, N);
 		FactorOffsets[F].Init(0.f, N);
 	}
-	// Grass and fruit live in Biomass and Fruit; other foods (carcasses) have their own stock.
+	// Grass and fruit live in Biomass and Fruit; other foods (carcasses, leaves, insects, seeds) have their own stock.
 	FoodStocks.Reset();
 	FoodStocks.SetNum(Foods.Num());
 	for (int32 F = 0; F < Foods.Num(); ++F)
 	{
-		if (Foods[F]->Source == EEvoFoodSource::Carcass)
+		if (Foods[F]->Source == EEvoFoodSource::Carcass || Foods[F]->Source == EEvoFoodSource::Produced)
 		{
 			FoodStocks[F].Init(0.f, N);
 		}
@@ -187,6 +187,8 @@ void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 S
 		Biomass[Cell] = BiomassCapacity[Cell] * Params.InitialPlantFraction;
 	}
 	ClassifyBiomes();
+	// Leaves, insects and seeds start at what the cells hold.
+	FillProducedFoods();
 
 	if (InLevel)
 	{

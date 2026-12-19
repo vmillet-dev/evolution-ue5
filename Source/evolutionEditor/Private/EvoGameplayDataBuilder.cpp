@@ -95,6 +95,10 @@ void FEvoContentBuilder::BuildGameplayData()
 		Define(TEXT("FruitDiet"), LOCTEXT("GeneFruitDiet", "Fruit diet"), LOCTEXT("GeneFruitDietDesc", "A gut made for fruit, the rich food of the canopy; grass becomes harder to digest."), FLinearColor(0.95f, 0.45f, 0.55f), 0.15f, 0.06f, 0.04f);
 		// Food web (phase 4): carcasses feed the stomachs that tolerate rotting meat.
 		Define(TEXT("Scavenging"), LOCTEXT("GeneScavenging", "Scavenging"), LOCTEXT("GeneScavengingDesc", "A stomach that tolerates rotting meat: carcasses become food, but grass is digested worse."), FLinearColor(0.72f, 0.58f, 0.50f), 0.f, 0.06f, 0.06f);
+		// Leaves, insects and seeds: each diet has its body (big guts ferment leaves, small agile bodies catch insects and pick seeds).
+		Define(TEXT("Browsing"), LOCTEXT("GeneBrowsing", "Browsing"), LOCTEXT("GeneBrowsingDesc", "A long head and a fermenting gut for the leaves of woods and bushes, digested better by big bodies; grass is digested a little worse."), FLinearColor(0.36f, 0.62f, 0.30f), 0.f, 0.06f, 0.05f);
+		Define(TEXT("Insectivory"), LOCTEXT("GeneInsectivory", "Insect eating"), LOCTEXT("GeneInsectivoryDesc", "A thin snout and a sticky tongue catch insects, rich food of warm and moist lands, easier for small bodies; grass is digested worse."), FLinearColor(0.85f, 0.62f, 0.20f), 0.f, 0.06f, 0.05f);
+		Define(TEXT("Granivory"), LOCTEXT("GeneGranivory", "Seed eating"), LOCTEXT("GeneGranivoryDesc", "A hard beak cracks seeds, rich and slow to grow back in dry grasslands, picked better by small bodies; grass is digested worse."), FLinearColor(0.80f, 0.70f, 0.38f), 0.f, 0.06f, 0.05f);
 
 		// Morphological modules: discrete body structures changed by rare structural mutations.
 		Genome->Genes[Genome->FindGene(TEXT("ColdTolerance"))].bDiploid = true;
@@ -160,11 +164,12 @@ void FEvoContentBuilder::BuildGameplayData()
 		// Phenotype traits: one per built-in formula, each reading its gene (designers combine genes and modules here).
 		Genome->BuildDefaultTraits();
 		// Carrion digestion: nothing below a minimum of the gene, and a gut made for carrion digests grass worse.
-		auto GeneTerm = [](FName Gene, float Weight)
+		auto GeneTerm = [](FName Gene, float Weight, float Threshold = 0.f)
 		{
 			FEvoTraitTerm Term;
 			Term.Gene = Gene;
 			Term.Weight = Weight;
+			Term.Threshold = Threshold;
 			return Term;
 		};
 		FEvoTraitDefinition& Carrion = Genome->Traits.AddDefaulted_GetRef();
@@ -173,9 +178,34 @@ void FEvoContentBuilder::BuildGameplayData()
 		Carrion.Description = LOCTEXT("TraitCarrionDesc", "Energy drawn from carcasses: none until the scavenging gene passes a minimum.");
 		Carrion.Base = -0.1f;
 		Carrion.Terms.Add(GeneTerm(TEXT("Scavenging"), 1.1f));
+		// Leaves: a fermenting gut, better in big bodies (more time to ferment the fibre).
+		FEvoTraitDefinition& Leaves = Genome->Traits.AddDefaulted_GetRef();
+		Leaves.Id = TEXT("LeafDigestion");
+		Leaves.DisplayName = LOCTEXT("TraitLeaves", "Leaf digestion");
+		Leaves.Description = LOCTEXT("TraitLeavesDesc", "Energy drawn from leaves: grows with the browsing gene and with body size.");
+		Leaves.Base = -0.05f;
+		Leaves.Terms = { GeneTerm(TEXT("Browsing"), 1.f), GeneTerm(TEXT("Size"), 0.6f) };
+		// Insects: caught by small, quick bodies.
+		FEvoTraitDefinition& Insects = Genome->Traits.AddDefaulted_GetRef();
+		Insects.Id = TEXT("InsectDigestion");
+		Insects.DisplayName = LOCTEXT("TraitInsects", "Insect catching");
+		Insects.Description = LOCTEXT("TraitInsectsDesc", "Energy drawn from insects: grows with the insect eating gene, falls with body size.");
+		Insects.Base = 0.12f;
+		Insects.Terms = { GeneTerm(TEXT("Insectivory"), 1.2f), GeneTerm(TEXT("Size"), -0.35f) };
+		// Seeds: cracked by a hard beak, small seeds picked better by small bodies.
+		FEvoTraitDefinition& Seeds = Genome->Traits.AddDefaulted_GetRef();
+		Seeds.Id = TEXT("SeedDigestion");
+		Seeds.DisplayName = LOCTEXT("TraitSeeds", "Seed cracking");
+		Seeds.Description = LOCTEXT("TraitSeedsDesc", "Energy drawn from seeds: grows with the seed eating gene, falls a little with body size.");
+		Seeds.Base = 0.07f;
+		Seeds.Terms = { GeneTerm(TEXT("Granivory"), 1.1f), GeneTerm(TEXT("Size"), -0.25f) };
 		if (FEvoTraitDefinition* Grass = Genome->Traits.FindByPredicate([Genome](const FEvoTraitDefinition& T) { return T.Id == Genome->GrassDigestionTrait; }))
 		{
 			Grass->Terms.Add(GeneTerm(TEXT("Scavenging"), -0.2f));
+			// A gut that starts to specialise costs nothing yet; a specialised one digests grass much worse.
+			Grass->Terms.Add(GeneTerm(TEXT("Browsing"), -0.2f, 0.15f));
+			Grass->Terms.Add(GeneTerm(TEXT("Insectivory"), -0.45f, 0.15f));
+			Grass->Terms.Add(GeneTerm(TEXT("Granivory"), -0.45f, 0.15f));
 		}
 		// Development and behaviour use named traits like the core physiology.
 		for (const FEvoGeneDefinition& Gene : Genome->Genes)
@@ -279,6 +309,22 @@ void FEvoContentBuilder::BuildGameplayData()
 		FEvoCreaturePart& Head = AddPart(S, TEXT("Head"), TEXT("Body"), TEXT("SM_CreatureHead"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.82f, 0.f, 0.42f), FVector::UpVector, FVector(0.58f, 0.61f, 0.55f), Sphere);
 		Head.Animation = EEvoPartAnimation::Graze;
 		Head.ColorMultiplier = 1.06f;
+		// Browsers: a long head reaching into the bushes.
+		Head.GeneScale = { Driver(TEXT("Browsing"), FVector(1.f), FVector(1.38f, 0.94f, 1.04f)) };
+
+		// Insect eaters: a thin snout; seed eaters: a hard beak.
+		FEvoCreaturePart& Snout = AddPart(S, TEXT("Snout"), TEXT("Head"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.86f, 0.f, -0.22f), FVector(1.f, 0.f, -0.3f), FVector(0.09f, 0.09f, 0.42f), Cone);
+		Snout.VisibilityGene = TEXT("Insectivory");
+		Snout.VisibilityThreshold = 0.15f;
+		Snout.GeneScale = { Driver(TEXT("Insectivory"), FVector(0.8f, 0.8f, 0.55f), FVector(0.9f, 0.9f, 1.6f)) };
+		Snout.ColorMultiplier = 0.82f;
+
+		FEvoCreaturePart& Beak = AddPart(S, TEXT("Beak"), TEXT("Head"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.8f, 0.f, -0.34f), FVector(1.f, 0.f, -0.55f), FVector(0.22f, 0.18f, 0.26f), Cone);
+		Beak.VisibilityGene = TEXT("Granivory");
+		Beak.VisibilityThreshold = 0.15f;
+		Beak.GeneScale = { Driver(TEXT("Granivory"), FVector(0.75f), FVector(1.35f, 1.35f, 1.2f)) };
+		Beak.ColorMode = EEvoPartColor::Fixed;
+		Beak.FixedColor = FLinearColor(0.80f, 0.66f, 0.34f);
 
 		FEvoCreaturePart& Eye = AddPart(S, TEXT("Eye"), TEXT("Head"), TEXT("SM_LowPolySphere"), EyeMaterial, EEvoPartLayout::MirroredPair, FVector(0.62f, 0.457f, 0.295f), FVector::UpVector, FVector(0.116f), Sphere);
 		Eye.GeneScale = { Driver(TEXT("Vision"), FVector(1.f), FVector(2.1f)) };
@@ -344,6 +390,7 @@ void FEvoContentBuilder::BuildGameplayData()
 
 		FEvoCreaturePart& Snout = AddPart(S, TEXT("Snout"), TEXT("Head"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.7f, 0.f, -0.2f), FVector(1.f, 0.f, -0.12f), FVector(0.2f, 0.18f, 0.42f), Cone);
 		Snout.ColorMultiplier = 0.85f;
+		Snout.GeneScale = { Driver(TEXT("Insectivory"), FVector(1.f), FVector(0.65f, 0.65f, 1.6f)) };
 
 		FEvoCreaturePart& Eye = AddPart(S, TEXT("Eye"), TEXT("Head"), TEXT("SM_LowPolySphere"), EyeMaterial, EEvoPartLayout::MirroredPair, FVector(0.6f, 0.36f, 0.38f), FVector::UpVector, FVector(0.1f), Sphere);
 		Eye.GeneScale = { Driver(TEXT("Vision"), FVector(1.f), FVector(2.f)) };
@@ -385,7 +432,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Herbivore->PredatorFear = 16.f;
 		Herbivore->FounderGenes = { {TEXT("Size"), 0.45f}, {TEXT("Speed"), 0.45f}, {TEXT("Vision"), 0.4f}, {TEXT("ColdTolerance"), 0.3f}, {TEXT("HeatTolerance"), 0.3f},
 			{TEXT("Metabolism"), 0.55f}, {TEXT("DroughtTolerance"), 0.2f}, {TEXT("LungCapacity"), 0.15f}, {TEXT("Fertility"), 0.25f}, {TEXT("Defense"), 0.1f},
-			{TEXT("Climbing"), 0.08f}, {TEXT("FruitDiet"), 0.15f}, {TEXT("Scavenging"), 0.f} };
+			{TEXT("Climbing"), 0.08f}, {TEXT("FruitDiet"), 0.15f}, {TEXT("Scavenging"), 0.f}, {TEXT("Browsing"), 0.f}, {TEXT("Insectivory"), 0.f}, {TEXT("Granivory"), 0.f} };
 		Herbivore->HueRange = FVector2D(0.12f, 0.62f);
 		Herbivore->Visuals = HerbivoreLook;
 		SaveAsset(Herbivore);
@@ -422,7 +469,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Carnivore->PreyAttraction = 14.f;
 		Carnivore->FounderGenes = { {TEXT("Size"), 0.5f}, {TEXT("Speed"), 0.55f}, {TEXT("Vision"), 0.5f}, {TEXT("ColdTolerance"), 0.3f}, {TEXT("HeatTolerance"), 0.3f},
 			{TEXT("Metabolism"), 0.5f}, {TEXT("DroughtTolerance"), 0.2f}, {TEXT("LungCapacity"), 0.15f}, {TEXT("Fertility"), 0.1f}, {TEXT("Defense"), 0.f},
-			{TEXT("Climbing"), 0.05f}, {TEXT("FruitDiet"), 0.f}, {TEXT("Scavenging"), 0.3f} };
+			{TEXT("Climbing"), 0.05f}, {TEXT("FruitDiet"), 0.f}, {TEXT("Scavenging"), 0.3f}, {TEXT("Browsing"), 0.f}, {TEXT("Insectivory"), 0.f}, {TEXT("Granivory"), 0.f} };
 		Carnivore->HueRange = FVector2D(0.02f, 0.1f);
 		Carnivore->NameStarts = { TEXT("Grak"), TEXT("Vor"), TEXT("Skar"), TEXT("Thal"), TEXT("Ruk"), TEXT("Zan"), TEXT("Krel"), TEXT("Drav") };
 		Carnivore->NameEnds = { TEXT("fang"), TEXT("rax"), TEXT("gor"), TEXT("thos"), TEXT("dra"), TEXT("vok"), TEXT("mar") };
@@ -502,6 +549,47 @@ void FEvoContentBuilder::BuildGameplayData()
 		Carcass->HeatmapRamp.Stops = { FLinearColor(0.10f, 0.08f, 0.07f), FLinearColor(0.55f, 0.12f, 0.10f), FLinearColor(0.92f, 0.86f, 0.74f) };
 		Carcass->HeatmapRamp.Max = 40.f;
 		Carcass->HeatmapLegend = LOCTEXT("LegendCarcass", "Carcasses: dark none  >  pale many (scavengers feed there, then the soil)");
+
+		// Produced foods: each grows where its cell allows it, and each needs its own body to be worth eating.
+		auto CellDriver = [](EEvoCellQuantity Quantity, float ZeroBelow, float FullFrom, float FullUntil = 1.0e6f, float ZeroAbove = 2.0e6f)
+		{
+			FEvoFoodDriver Result;
+			Result.Quantity = Quantity;
+			Result.ZeroBelow = ZeroBelow;
+			Result.FullFrom = FullFrom;
+			Result.FullUntil = FullUntil;
+			Result.ZeroAbove = ZeroAbove;
+			return Result;
+		};
+		auto Produced = [&](UEvoFoodResource* Resource, float Capacity, float GrowthRate, TArray<FEvoFoodDriver> Drivers, TArray<FLinearColor> Ramp, const FText& Legend)
+		{
+			Resource->Capacity = Capacity;
+			Resource->GrowthRate = GrowthRate;
+			Resource->Drivers = MoveTemp(Drivers);
+			Resource->bShowHeatmap = true;
+			Resource->HeatmapRamp.Stops = MoveTemp(Ramp);
+			Resource->HeatmapRamp.Max = Capacity;
+			Resource->HeatmapLegend = Legend;
+		};
+		// Leaves of bushes and low branches: where trees stand, where shade leaves little grass.
+		Produced(Food(TEXT("Leaves"), LOCTEXT("FoodLeaves", "Leaves"), LOCTEXT("FoodLeavesDesc", "Browse of woods and bushes, plentiful where shade leaves little grass; a fermenting gut and a big body digest it."),
+				EEvoFoodSource::Produced, EEvoHabitatLayer::Ground, 1.f, TEXT("LeafDigestion"), 0.f, 1.f),
+			40.f, 0.02f, { CellDriver(EEvoCellQuantity::TreeCover, 0.05f, 0.6f) },
+			{ FLinearColor(0.08f, 0.09f, 0.07f), FLinearColor(0.22f, 0.42f, 0.16f), FLinearColor(0.55f, 0.85f, 0.35f) },
+			LOCTEXT("LegendLeaves", "Leaves within reach: dark none  >  green plenty (woods and bushes, food of browsers)"));
+		// Insects: warm, moist land; they breed fast.
+		UEvoFoodResource* Insects = Food(TEXT("Insects"), LOCTEXT("FoodInsects", "Insects"), LOCTEXT("FoodInsectsDesc", "Rich food of warm, moist lands that breeds back fast; small, quick bodies catch it best."),
+			EEvoFoodSource::Produced, EEvoHabitatLayer::Ground, 1.8f, TEXT("InsectDigestion"), 0.f, 0.5f);
+		Insects->bPlantFood = false;
+		Produced(Insects, 15.f, 0.04f, { CellDriver(EEvoCellQuantity::Temperature, 5.f, 24.f, 34.f, 44.f), CellDriver(EEvoCellQuantity::Humidity, 0.2f, 0.65f) },
+			{ FLinearColor(0.09f, 0.08f, 0.07f), FLinearColor(0.50f, 0.30f, 0.08f), FLinearColor(0.98f, 0.76f, 0.25f) },
+			LOCTEXT("LegendInsects", "Insects: dark none  >  amber swarming (warm and moist lands, food of insect eaters)"));
+		// Seeds: made by the grass, kept by dry soils (they rot or sprout in wet ones).
+		Produced(Food(TEXT("Seeds"), LOCTEXT("FoodSeeds", "Seeds"), LOCTEXT("FoodSeedsDesc", "Rich food made by the grass, kept by dry soils and slow to grow back; a hard beak cracks it."),
+				EEvoFoodSource::Produced, EEvoHabitatLayer::Ground, 2.5f, TEXT("SeedDigestion"), 0.f, 0.5f),
+			15.f, 0.02f, { CellDriver(EEvoCellQuantity::Grass, 0.03f, 0.35f), CellDriver(EEvoCellQuantity::Humidity, -1.f, -1.f, 0.4f, 0.85f) },
+			{ FLinearColor(0.09f, 0.08f, 0.06f), FLinearColor(0.48f, 0.38f, 0.16f), FLinearColor(0.96f, 0.86f, 0.50f) },
+			LOCTEXT("LegendSeeds", "Seeds: dark none  >  golden plenty (dry grasslands, food of seed eaters)"));
 
 		Config->Archetypes = { Herbivore, Carnivore };
 		Config->Gliding = Glide;

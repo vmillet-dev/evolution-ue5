@@ -26,7 +26,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Fréquences de mise à jour par système (§16.4) | Pas de système général : la simulation coûte 0,05 à 0,06 ms par pas pour un budget de 9 ms par image. Un système passe à sa propre fréquence (pas fixe, donc déterministe) quand une mesure le montre ; premier cas : les arbres, une fois par seconde |
 | Isolement reproductif (§6) | Sur terrain continu, une seule paire compatible des deux groupes dans la même couche (cases voisines), ou un seul hybride vivant, empêche la séparation. Juger sur les hybrides réels (`MaxHybridShare`) reste une option désactivée : à 2 %, elle triple les spéciations comportementales en 90 min |
 | Forêts (§8.2, §8.3) | Le biome « forêt » est défini par le couvert arboré, qui suit le climat. Sous un couvert dense, l'ombre retire de l'herbe : la nourriture de la forêt est surtout dans la canopée |
-| Régimes (§4.2) | La chasse reste une morphologie d'archétype (prédateur). Chaque ressource alimentaire est digérée selon un trait génétique, pour tous : une lignée d'herbivores peut devenir charognarde sans chasser. Un aliment n'est mangé (ni recherché) que s'il rapporte au moins la dépense de base (`MinFoodIntake`) |
+| Régimes (§4.2) | La chasse reste une morphologie d'archétype (prédateur). Chaque ressource alimentaire est digérée selon un trait génétique, pour tous : une lignée d'herbivores peut devenir charognarde sans chasser. Un aliment n'est mangé (ni recherché) que s'il rapporte au moins la dépense de base (`MinFoodIntake`). Les malus d'un gène de régime n'agissent qu'au-delà d'un seuil (0,15) : la dérive seule ne coûte presque rien, la spécialisation coûte cher |
 
 ## Acquis (prototype actuel)
 
@@ -370,7 +370,7 @@ qu'en phase 2 (0,8 contre 4,9 par partie de 30 min) et la diversité au sein des
 Objectif : des interactions émergentes, au-delà de la prédation.
 
 - [ ] Habitats supplémentaires : sous-sol, végétation basse, air, eau, fonds (§8.1, §8.2)
-- [ ] Ressources et régimes : herbes, feuilles, graines, insectes, cadavres, algues (§4.2) *(en cours : herbe, fruits et cadavres en données, digestion génétique ; feuilles, graines, insectes, algues à venir)*
+- [ ] Ressources et régimes : herbes, feuilles, graines, insectes, cadavres, algues (§4.2) *(en cours : herbe, fruits, cadavres, feuillage, insectes et graines en données ; algues avec l'habitat aquatique)*
 - [ ] Catégories végétales : arbres, aquatiques, spécialisées (§8.3)
 - [x] Cycle de la matière : décomposition, charognards, nutriments (§8.4)
 - [ ] Compétition, mutualisme, parasitisme, commensalisme (§4.1)
@@ -432,6 +432,41 @@ phase 3 comprises). La coexistence prédateurs / proies est à obtenir dans cett
 - Limites : pas de compétition par la taille autour des cadavres ; un aliment mangé ne rend rien au sol
   (pas de déjections) ; l'ajout du gène change le tirage aléatoire de toutes les parties (la graine
   2026 du niveau de départ connaît désormais une famine vers 4 min).
+
+#### Feuillage, insectes et graines (fait)
+
+- Ressources « produites » par les cases (`EEvoFoodSource::Produced`) : un stock qui repousse vers une
+  capacité donnée par des réponses aux grandeurs de la case (`FEvoFoodDriver`), sans code par ressource.
+  Feuillage : couvert arboré (40 unités). Insectes : chaleur et humidité, repousse rapide (15). Graines :
+  herbe présente et sol sec (15, repousse lente).
+- Gènes Broutage, Insectivorie, Granivorie. Digestion : feuillage meilleur chez les grands corps
+  (principe de Jarman-Bell), insectes et graines meilleurs chez les petits. Malus sur l'herbe au-delà de
+  0,15 (seuil de terme de trait, `FEvoTraitTerm::Threshold`, vérifié par `evo.TestTraits`).
+- Visible : tête allongée, museau fin, bec dur (créatures et galerie des ancêtres), cartes Feuillage,
+  Insectes, Graines, ligne « Nourriture » dans l'inspecteur. Banc : « Bench diets » (espèces tirant 10 %
+  de leur énergie de chaque aliment, recouvrement des régimes de Pianka).
+- Contre-épreuve (30 min sans prédateurs, `Capacity 0` sur les trois ressources) : 115 créatures, 2,1
+  espèces vivantes, recouvrement 0,99, taille moyenne 0,32 ; avec elles : 299 créatures, 2,8 espèces,
+  recouvrement 0,75. Graine 24757 (`diets.txt`) : un brouteur d'herbe, un frugivore de la canopée, un
+  granivore et un grand brouteur de feuillage coexistent à 30 min.
+- Réglages écartés : sans malus suffisants, un omnivore unique tire 55 à 63 % de son énergie des insectes
+  et la population triple ; avec des malus sans seuil, la dérive des gènes freine le début de partie
+  (59 créatures à 10 min).
+- Limites : la taille moyenne baisse (0,11 contre 0,32 sans ces ressources : les petits stocks
+  favorisent les petits corps) ; manger ne nuit pas au producteur (arbres, herbe) ; la graine 40595 meurt
+  de faim dès la 2e minute (tirage, avant que ces ressources comptent) ; prédateurs vivants à 30 min dans
+  1 partie sur 10 seulement.
+
+#### Valeurs de la phase 4 (19/12/2026, feuillage, insectes et graines)
+
+| Banc | Survie | Population | Espèces vivantes | Spéciations | Extinctions | Générations | Diversité | ms / pas | Feuillage | Insectes | Graines | Recouvrement | Prédateurs vivants |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10 min, sans prédateurs | 9/10 | 84 [0..156] | 1,2 [0..2] | 0,3 [0..1] | 0,1 | 23 [2..26] | 0,129 | 0,089 | 3,4 % | 3,0 % | 3,8 % | 0,99 | – |
+| 12 min, prédateurs dès 3 min | 9/10 | 82 [0..158] | 1,6 [0..3] | 0,4 [0..1] | 0,6 | 27 [2..32] | 0,126 | 0,094 | 3,9 % | 3,7 % | 5,3 % | 0,52 | 3/10 |
+| 30 min, prédateurs dès 5 min | 9/10 | 266 [0..377] | 2,4 [0..4] | 1,5 [0..3] | 1,0 | 63 [2..77] | 0,168 | 0,108 | 9,3 % | 15,9 % | 5,5 % | 0,76 | 1/10 |
+
+Rejeu identique sur 10/10 graines. `bench_foodweb.txt` : 299 créatures sans prédateurs (2,8 espèces,
+1,9 spéciation), 266 avec, 236 avec prédateurs mais sans cadavres.
 
 #### Valeurs intermédiaires de la phase 4 (19/12/2026, cadavres et charognards)
 
@@ -570,3 +605,15 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   - `saves.txt` : même empreinte `d402ee0b` en sauvegarde normale et réordonnée, v2 à v8 chargées ;
   - `evolution.txt` : traits, hérédité, montagne et île réussis ;
   - `foodweb.txt` : captures en français de la carte et des ossements.
+- 19/12/2026 — Réseau alimentaire, deuxième étape : feuillage, insectes et graines (ressources produites
+  par les cases), gènes Broutage, Insectivorie, Granivorie, seuil des termes de trait, organes visibles,
+  cartes, ligne « Nourriture » de l'inspecteur, ligne « Bench diets » et recouvrement des régimes,
+  `evo.ViewHerd ... <ressource> | gene <Id>`, `evo.Gallery close`, script `diets.txt`. Vérifié :
+  - compilation UE 5.9 ;
+  - `bench_reference.txt` (valeurs ci-dessus, rejeu identique 10/10), `bench_foodweb.txt` et
+    contre-épreuve sans les trois ressources ;
+  - `saves.txt` : même empreinte `81860ffa` en sauvegarde normale et réordonnée, v2 à v8 chargées ;
+  - `evolution.txt` : traits (dont les deux contrôles du seuil), hérédité, montagne (séparation à
+    1368 s) et île (936 s) réussis ;
+  - `diets.txt` : captures en français des cartes, de la galerie (bec, tête allongée) et de l'inspecteur ;
+    les gros plans 3D restent peu lisibles (créatures vues de dos).
