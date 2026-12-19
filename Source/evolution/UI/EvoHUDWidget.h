@@ -26,6 +26,7 @@ class EVOLUTION_API UEvoHUDWidget : public UEvoUserWidget
 	GENERATED_BODY()
 
 public:
+	bool BlocksPlanetInput() const;
 	void ShowLineage(int32 SpeciesId, bool bDiscovery = false);
 	bool CloseLineage();
 	void ShowComparison(int32 SpeciesId);
@@ -49,6 +50,28 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 	virtual void Refresh() override;
+	virtual FReply NativeOnPreviewMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual FReply NativeOnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual FReply NativeOnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual void NativeOnMouseCaptureLost(const FCaptureLostEvent& Event) override;
+
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UBorder> Census;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UBorder> CellPanel;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> CellInfoText;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> LayoutButton;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> ResetButton;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> LayoutText;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> LayoutHelp;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UBorder> LayoutPanel;
+	UFUNCTION() void ToggleLayout();
+	UFUNCTION() void ResetLayout();
+	void ArrangePanels();
+	bool bEditing = false, bSizing = false;
+	TArray<UWidget*> Movable;
+	TSet<UWidget*> Pinned;
+	UWidget* Dragged = nullptr;
+	FVector2D StartPoint, StartOffset;
+	float StartScale = 1.f;
 
 	// Observation only. Replay at high speed receives every simulation statistics update.
 	struct FCensus

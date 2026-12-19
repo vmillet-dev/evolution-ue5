@@ -145,13 +145,14 @@ public:
 		if (WrapAt > 0.f)
 		{
 			Block->SetAutoWrapText(true);
+			Block->SetWrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
 			Block->SetWrapTextAt(WrapAt);
 		}
 		Block->SetVisibility(ESlateVisibility::HitTestInvisible);
 		return Block;
 	}
 
-	UButton* Button(const TCHAR* Name, const FLinearColor& Background = EvoStyle::ButtonBackground, float Radius = 10.f, FMargin Padding = FMargin(12.f, 6.f))
+	UButton* Button(const TCHAR* Name, const FLinearColor& Background = EvoStyle::ButtonBackground, float Radius = 10.f, FMargin Padding = FMargin(9.f, 5.f))
 	{
 		UButton* NewButton = Make<UButton>(Name);
 		FButtonStyle Style;
@@ -292,8 +293,8 @@ void FEvoContentBuilder::BuildWidgets()
 			UImage* Icon = W.Make<UImage>(TEXT("Icon"));
 			Icon->SetVisibility(ESlateVisibility::HitTestInvisible);
 			auto* Contents = W.Make<UVerticalBox>();
-			F::AddV(Contents, W.Size(Icon, 32, 32), FMargin(0), HAlign_Center);
-			F::AddV(Contents, W.Text(TEXT("NameText"), FText::GetEmpty(), 10, TextMain, true, ETextJustify::Center, 80), FMargin(0, 3, 0, 0));
+			F::AddV(Contents, W.Size(Icon, 30, 30), FMargin(0), HAlign_Center);
+			F::AddV(Contents, W.Text(TEXT("NameText"), FText::GetEmpty(), 10, TextMain, true, ETextJustify::Center, 82), FMargin(0, 3, 0, 0));
 			UButtonSlot* IconSlot = Cast<UButtonSlot>(Button->AddChild(Contents));
 			IconSlot->SetHorizontalAlignment(HAlign_Center);
 			IconSlot->SetVerticalAlignment(VAlign_Center);
@@ -312,7 +313,7 @@ void FEvoContentBuilder::BuildWidgets()
 			CostSlot->SetHorizontalAlignment(HAlign_Right);
 			CostSlot->SetVerticalAlignment(VAlign_Top);
 
-			W.SetRoot(W.Size(Overlay, 92.f, 96.f));
+			W.SetRoot(W.Size(Overlay, 92.f, 100.f));
 			W.Finish();
 		}
 	}
@@ -328,7 +329,7 @@ void FEvoContentBuilder::BuildWidgets()
 
 			UVerticalBox* Texts = W.Make<UVerticalBox>(TEXT("Texts"));
 			F::AddV(Texts, W.Text(TEXT("TimeText"), FText::AsCultureInvariant(TEXT("00:00")), 10, TextDim, true));
-			F::AddV(Texts, W.Text(TEXT("MessageText"), LOCTEXT("EntrySample", "Something happened."), 13, TextMain, false, ETextJustify::Left, 232.f));
+			F::AddV(Texts, W.Text(TEXT("MessageText"), LOCTEXT("EntrySample", "Something happened."), 13, TextMain, false, ETextJustify::Left, 236.f));
 			F::AddH(Row, Texts, FMargin(8.f, 2.f, 6.f, 2.f), true, VAlign_Top);
 
 			UButton* Go = W.TextButton(TEXT("GoButton"), LOCTEXT("Go", "Go"), 11);
@@ -408,7 +409,7 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, Buttons);
 			F::AddV(Box, W.Text(TEXT("ClockText"), FText::AsCultureInvariant(TEXT("00:00")), 12, TextDim, false, ETextJustify::Center), FMargin(0.f, 8.f, 0.f, 0.f), HAlign_Center);
 			Panel->SetContent(Box);
-			W.SetRoot(W.Size(Panel, 330.f, 0.f));
+			W.SetRoot(W.Size(Panel, 380.f, 0.f));
 			W.Finish();
 		}
 	}
@@ -500,7 +501,7 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, W.TextButton(TEXT("LineageButton"), LOCTEXT("LineageButton", "Ancestry and comparison"), 12), FMargin(0.f, 8.f, 0.f, 0.f));
 
 			UHorizontalBox* GraphHeader = W.Make<UHorizontalBox>(TEXT("GraphHeader"));
-			F::AddH(GraphHeader, W.Text(TEXT("GraphLegendText"), LOCTEXT("GraphLegendSample", "Population"), 12, TextDim), FMargin(0.f), true);
+			F::AddH(GraphHeader, W.Text(TEXT("GraphLegendText"), LOCTEXT("GraphLegendSample", "Population"), 12, TextDim, false, ETextJustify::Left, 222), FMargin(0.f), true);
 			F::AddH(GraphHeader, W.TextButton(TEXT("GraphGeneButton"), LOCTEXT("GraphGene", "Gene >"), 11));
 			F::AddV(Box, GraphHeader, FMargin(0.f, 10.f, 0.f, 4.f));
 			F::AddV(Box, W.Child(ClassOf(TEXT("WBP_Graph")), TEXT("Graph")));
@@ -538,7 +539,6 @@ void FEvoContentBuilder::BuildWidgets()
 			ModeList->SetInnerSlotPadding(FVector2D(4.f, 4.f));
 			F::AddV(Box, ModeList, FMargin(0.f, 6.f));
 			F::AddV(Box, W.Text(TEXT("LegendText"), FText::GetEmpty(), 11, TextDim, false, ETextJustify::Left, 345.f), FMargin(0.f, 2.f));
-			F::AddV(Box, W.Text(TEXT("CellInfoText"), FText::GetEmpty(), 12, TextMain, false, ETextJustify::Left, 350.f), FMargin(0.f, 4.f, 0.f, 0.f));
 			Panel->SetContent(Box);
 			W.SetRoot(W.Size(Panel, 380.f, 0.f));
 			UClass* ModeButtonClass = ClassOf(TEXT("WBP_ChoiceButton"));
@@ -568,7 +568,7 @@ void FEvoContentBuilder::BuildWidgets()
 			UBorder* Panel = W.Panel(TEXT("Frame"), FMargin(20.f), FLinearColor(0.018f, 0.032f, 0.053f, 0.98f));
 			auto* Box = W.Make<UVerticalBox>();
 			auto* Header = W.Make<UHorizontalBox>();
-			F::AddH(Header, W.Text(TEXT("Heading"), FText::GetEmpty(), 19, Accent, true), FMargin(0.f), true);
+			F::AddH(Header, W.Text(TEXT("Heading"), FText::GetEmpty(), 19, Accent, true, ETextJustify::Left, 740), FMargin(0.f), true);
 			F::AddH(Header, W.TextButton(TEXT("CloseButton"), LOCTEXT("CloseGallery", "Close"), 12));
 			F::AddV(Box, Header);
 			F::AddV(Box, W.Text(TEXT("Reason"), FText::GetEmpty(), 13, TextMain, false, ETextJustify::Left, 730.f), FMargin(0, 7, 0, 14));
@@ -576,13 +576,13 @@ void FEvoContentBuilder::BuildWidgets()
 			auto* Row = W.Make<UHorizontalBox>();
 			auto* Tree = W.Make<UVerticalBox>();
 			F::AddV(Tree, W.Text(nullptr, LOCTEXT("Tree", "SPECIES TREE"), 11, Gold, true));
-			F::AddV(Tree, W.Size(W.Make<UScrollBox>(TEXT("TreeList")), 174.f, 126.f), FMargin(0, 4));
-			F::AddH(Row, W.Size(Tree, 185.f, 0.f));
+			F::AddV(Tree, W.Size(W.Make<UScrollBox>(TEXT("TreeList")), 224.f, 126.f), FMargin(0, 4));
+			F::AddH(Row, W.Size(Tree, 232.f, 0.f));
 			auto* Gallery = W.Make<UVerticalBox>();
 			auto* Labels = W.Make<UHorizontalBox>();
 			for (const TCHAR* Name : { TEXT("LeftLabel"), TEXT("MiddleLabel"), TEXT("RightLabel") })
 			{
-				F::AddH(Labels, W.Text(Name, FText::GetEmpty(), 11, TextMain, true, ETextJustify::Center, 174.f), FMargin(0), true);
+				F::AddH(Labels, W.Text(Name, FText::GetEmpty(), 11, TextMain, true, ETextJustify::Center, 213.f), FMargin(0), true);
 			}
 			F::AddV(Gallery, Labels);
 			F::AddV(Gallery, W.Size(W.Panel(TEXT("Portraits"), FMargin(0), FLinearColor(0.04f, 0.075f, 0.1f)), 0.f, 122.f), FMargin(0, 6));
@@ -596,7 +596,7 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, Controls, FMargin(0, 4, 0, 10));
 
 			auto* Table = W.Make<UHorizontalBox>();
-			F::AddH(Table, W.Size(W.Text(TEXT("Traits"), FText::GetEmpty(), 12, TextDim), 185.f, 0.f));
+			F::AddH(Table, W.Size(W.Text(TEXT("Traits"), FText::GetEmpty(), 12, TextDim), 232.f, 0.f));
 			for (const TCHAR* Name : { TEXT("LeftValues"), TEXT("MiddleValues"), TEXT("RightValues") })
 			{
 				F::AddH(Table, W.Text(Name, FText::GetEmpty(), 12, Accent, false, ETextJustify::Center), FMargin(0), true);
@@ -605,7 +605,7 @@ void FEvoContentBuilder::BuildWidgets()
 			Scroll->AddChild(Table);
 			F::AddV(Box, W.Size(Scroll, 0, 158));
 			Panel->SetContent(Box);
-			W.SetRoot(W.Size(Panel, 790.f, 0.f));
+			W.SetRoot(W.Size(Panel, 940.f, 0.f));
 			W.Finish();
 		}
 	}
@@ -682,18 +682,34 @@ void FEvoContentBuilder::BuildWidgets()
 			{
 				auto* Stack = W.Make<UVerticalBox>();
 				F::AddV(Stack, W.TextButton(I ? TEXT("GoB") : TEXT("GoA"), I ? LOCTEXT("SiteB", "Go to B") : LOCTEXT("SiteA", "Go to A"), 12, I ? FLinearColor(0.37f,0.22f,0.06f) : FLinearColor(0.04f,0.26f,0.25f)));
-				F::AddV(Stack, W.Text(I ? TEXT("ComparisonB") : TEXT("ComparisonA"), FText::GetEmpty(), 13, TextMain, false, ETextJustify::Left, 303.f), FMargin(0,8));
-				F::AddH(Columns, W.Size(Stack, 306.f, 0.f), FMargin(6,0), false, VAlign_Top);
+				F::AddV(Stack, W.Text(I ? TEXT("ComparisonB") : TEXT("ComparisonA"), FText::GetEmpty(), 13, TextMain, false, ETextJustify::Left, 440.f), FMargin(0,8));
+				F::AddH(Columns, W.Size(Stack, 444.f, 0.f), FMargin(6,0), false, VAlign_Top);
 			}
 			F::AddV(Results, Columns, FMargin(0,14,0,6));
-			F::AddV(Results, W.Text(TEXT("ComparisonNotes"), FText::GetEmpty(), 12, Accent, false, ETextJustify::Left, 630.f));
+			F::AddV(Results, W.Text(TEXT("ComparisonNotes"), FText::GetEmpty(), 12, Accent, false, ETextJustify::Left, 886.f));
 			Comparison->SetContent(Results);
-			F::AddCanvas(Canvas, Comparison, FAnchors(0.5f,0.5f), FVector2D(0.5f,0.5f), FMargin(0,-38,0,0), true);
+			F::AddCanvas(Canvas, Comparison, FAnchors(0.5f,0.5f), FVector2D(0.5f,0.5f), FMargin(0,-45,0,0), true);
 
 			auto* Lineage = W.Child(ClassOf(TEXT("WBP_Lineage")), TEXT("Lineage"));
 			EvoBuilder::SetObject(Lineage, TEXT("NodeClass"), ClassOf(TEXT("WBP_ChoiceButton")));
 			// Between the banner (top) and the hint (bottom).
-			F::AddCanvas(Canvas, Lineage, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, -12.f, 0.f, 0.f), true);
+			F::AddCanvas(Canvas, Lineage, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, -45.f, 0.f, 0.f), true);
+			auto* Cell = W.Panel(TEXT("CellPanel"), FMargin(12,10));
+			auto* Readout = W.Make<UVerticalBox>();
+			F::AddV(Readout, W.Text(nullptr, LOCTEXT("CellTitle", "CELL"), 12, Accent, true));
+			F::AddV(Readout, W.Size(W.Text(TEXT("CellInfoText"), FText::GetEmpty(), 12, TextMain, false, ETextJustify::Left, 354), 356, 0), FMargin(0,4,0,0));
+			Cell->SetContent(Readout);
+			F::AddCanvas(Canvas, Cell, FAnchors(0,1), FVector2D(0,1), FMargin(24,-90,0,0), true);
+			auto* Layout = W.Panel(TEXT("LayoutPanel"), FMargin(8));
+			auto* Controls = W.Make<UVerticalBox>();
+			auto* Actions = W.Make<UHorizontalBox>();
+			F::AddH(Actions, W.TextButton(TEXT("LayoutButton"), LOCTEXT("LayoutLabel", "Layout"), 11, ButtonBackground, TEXT("LayoutText")), FMargin(2), true);
+			F::AddH(Actions, W.TextButton(TEXT("ResetButton"), LOCTEXT("ResetLayout", "Reset layout"), 11), FMargin(2));
+			F::AddH(Actions, W.TextButton(TEXT("TextSizeButton"), LOCTEXT("TextSize", "Text ±"), 11), FMargin(2));
+			F::AddV(Controls, W.Size(Actions, 364, 0));
+			F::AddV(Controls, W.Text(TEXT("LayoutHelp"), LOCTEXT("LayoutHelp", "Drag to move · Shift + drag sideways to resize · Right click to pin or unpin"), 12, Accent, false, ETextJustify::Left, 360), FMargin(4,2));
+			Layout->SetContent(Controls);
+			F::AddCanvas(Canvas, Layout, FAnchors(0,1), FVector2D(0,1), FMargin(24,-24,0,0), true)->SetZOrder(5);
 			W.SetRoot(Canvas);
 			W.Finish();
 		}
@@ -717,10 +733,11 @@ void FEvoContentBuilder::BuildWidgets()
 			MenuButton(TEXT("NewGameButton"), LOCTEXT("NewGame", "New game"), ButtonAccent);
 			MenuButton(TEXT("ContinueButton"), LOCTEXT("Continue", "Continue"), ButtonBackground);
 			MenuButton(TEXT("LanguageButton"), LOCTEXT("Language", "Language"), ButtonBackground, TEXT("LanguageText"));
+			MenuButton(TEXT("TextSizeButton"), LOCTEXT("TextSize", "Text ±"), ButtonBackground);
 			MenuButton(TEXT("QuitButton"), LOCTEXT("Quit", "Quit"), ButtonBackground);
 			F::AddCanvas(Canvas, Column, FAnchors(0.f, 0.5f), FVector2D(0.f, 0.5f), FMargin(120.f, 0.f, 0.f, 0.f), true);
 
-			F::AddCanvas(Canvas, W.Text(TEXT("FooterText"), LOCTEXT("Footer", "Prototype - phase 0  \u00B7  right-drag to look around once in game"), 12, TextDim),
+			F::AddCanvas(Canvas, W.Text(TEXT("FooterText"), LOCTEXT("Footer6", "Right-drag to rotate the planet in game"), 14, TextMain),
 				FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FMargin(120.f, -32.f, 0.f, 0.f), true);
 			W.SetRoot(Canvas);
 			W.Finish();
@@ -747,6 +764,7 @@ void FEvoContentBuilder::BuildWidgets()
 			MenuButton(TEXT("SaveButton"), LOCTEXT("Save", "Save"), ButtonBackground);
 			MenuButton(TEXT("LoadButton"), LOCTEXT("Load", "Load last save"), ButtonBackground);
 			MenuButton(TEXT("RestartButton"), LOCTEXT("Restart", "Restart level"), ButtonBackground);
+			MenuButton(TEXT("TextSizeButton"), LOCTEXT("TextSize", "Text ±"), ButtonBackground);
 			MenuButton(TEXT("MainMenuButton"), LOCTEXT("MainMenu", "Main menu"), ButtonBackground);
 
 			UHorizontalBox* Option = W.Make<UHorizontalBox>(TEXT("OptionRow"));

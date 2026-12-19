@@ -243,7 +243,7 @@ void UEvoPowerBarWidget::Refresh()
 		SetText(InfoTitleText, LOCTEXT("ObserveTitle", "Observe"));
 		SetText(InfoText, LOCTEXT("ObserveHint", "Pick a power (keys 1 to 0). Right-drag to turn, wheel to zoom, double-click a creature to follow it."));
 		SetText(GestureText, Page == FavoritePage ? LOCTEXT("PinHelp", "Select a tool and use Pin tool to keep it here.")
-			: LOCTEXT("IslandHint", "Island · Hold Land (2) over the sea. Check altitude in Maps. Undo with Ctrl+Z within 10 s."));
+			: LOCTEXT("IslandHint", "Island · Hold Land (2) over the sea. Read the cell altitude. Undo with Ctrl+Z within 10 s."));
 		return;
 	}
 	FText Title = System->UsesDivineEnergy()

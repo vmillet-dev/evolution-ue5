@@ -70,12 +70,21 @@ void UEvoHeatmapPanelWidget::Refresh()
 		Button->SetSelected(Button->GetIndex() == Active);
 	}
 	SetText(LegendText, Layers.IsValidIndex(Active) ? Layers[Active].Legend : FText::GetEmpty());
+}
 
-	const int32 Cell = Controller->GetHoveredCell();
+FText UEvoHeatmapPanelWidget::DescribeHover() const
+{
+	const auto* Controller = GetEvoController();
+	const auto* Simulation = GetSimulation();
+	if (!Controller || !Simulation || !Simulation->HasWorld()) { return FText::GetEmpty(); }
+	const int32 Active = Controller->GetHeatmap();
+	int32 Cell = Controller->GetHoveredCell();
+#if !UE_BUILD_SHIPPING
+	if (PreviewCell != INDEX_NONE && Simulation->GetGrid().IsValidCell(PreviewCell)) { Cell = PreviewCell; }
+#endif
 	if (Cell == INDEX_NONE)
 	{
-		SetText(CellInfoText, LOCTEXT("NoCell", "Hover the planet to inspect a cell."));
-		return;
+		return LOCTEXT("NoCell", "Hover the planet to inspect a cell.");
 	}
 	TArray<FText> Lines;
 	if (Layers.IsValidIndex(Active) && Layers[Active].Source == EEvoHeatmapSource::Potential)
@@ -99,7 +108,7 @@ void UEvoHeatmapPanelWidget::Refresh()
 		Lines.Add(LOCTEXT("RefugePreview", "See Refuges and Famine before releasing hunters."));
 	}
 	Lines.Add(DescribeCell(*Simulation, Cell));
-	SetText(CellInfoText, FText::Join(FText::FromString(TEXT("\n")), Lines));
+	return FText::Join(FText::FromString(TEXT("\n")), Lines);
 }
 
 FText UEvoHeatmapPanelWidget::DescribeCell(const UEvoSimulationSubsystem& SimulationRef, int32 Cell)

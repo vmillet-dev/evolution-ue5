@@ -406,7 +406,7 @@
 "Undo · {0} s": "Annuler · {0} s",
 "Undo · Ctrl+Z": "Annuler · Ctrl+Z",
 "Select a tool and use Pin tool to keep it here.": "Sélectionnez un outil puis cliquez sur Épingler pour le garder ici.",
-"Island · Hold Land (2) over the sea. Check altitude in Maps. Undo with Ctrl+Z within 10 s.": "Île · Maintenez Terre (2) sur la mer. L’altitude se lit dans Cartes. Ctrl+Z annule pendant 10 s.",
+"Island · Hold Land (2) over the sea. Read the cell altitude. Undo with Ctrl+Z within 10 s.": "Île · Maintenez Terre (2) sur la mer. Lisez l’altitude de la case. Ctrl+Z annule pendant 10 s.",
 "Danger · {0}": "Danger · {0}",
 "{0} · Not enough energy": "{0} · Énergie insuffisante",
 "Active · {0}    /    {1}": "Actif · {0}    /    {1}",
@@ -432,5 +432,14 @@
 "Preview · all targets met": "Aperçu · tous les paliers atteints",
 "Genetic research preview · Both counts must coexist. Gene unlocks are not available yet.": "Aperçu de la recherche génétique · Atteignez les deux seuils ensemble. Le déblocage des gènes reste à venir.",
 "Species {0}/{1}     ·     Individuals {2}/{3}": "Espèces {0}/{1}     ·     Individus {2}/{3}",
-"Research": "Recherche"
+"Research": "Recherche",
+"Panel pinned": "Panneau épinglé",
+"Panel unpinned": "Panneau détaché",
+"Done": "Terminer",
+"Layout": "Disposition",
+"Reset layout": "Rétablir",
+"Text ±": "Texte ±",
+"CELL": "CASE",
+"Drag to move · Shift + drag sideways to resize · Right click to pin or unpin": "Glissez pour déplacer · Maj + glisser horizontalement pour redimensionner · Clic droit pour épingler ou détacher",
+"Right-drag to rotate the planet in game": "En jeu, faites glisser le bouton droit pour tourner la planète"
 }

@@ -6,6 +6,12 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Components/SizeBox.h"
 #include "UI/EvoLineageWidget.h"
+#include "UI/EvoPowerBarWidget.h"
+#include "UI/EvoJournalWidget.h"
+#include "UI/EvoObjectivePanelWidget.h"
+#include "UI/EvoTimePanelWidget.h"
+#include "Components/CanvasPanel.h"
+#include "Framework/Application/SlateApplication.h"
 #include "UI/EvoBannerWidget.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -21,6 +27,9 @@
 
 void UEvoHUDWidget::NativeConstruct()
 {
+	Movable = { ObjectivePanel.Get(), Journal.Get(), CellPanel.Get(), TimePanel.Get(), Inspector.Get(), HeatmapPanel.Get(), PowerBar.Get(), Census.Get() };
+	LayoutButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleLayout);
+	ResetButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ResetLayout);
 	ResetCensus();
 	ResearchButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleResearch);
 	CloseComparison();
@@ -68,6 +77,7 @@ bool UEvoHUDWidget::CloseLineage()
 {
 	if (ComparedSpecies != INDEX_NONE) { CloseComparison(); return true; }
 	if (bShowResearch) { ToggleResearch(); return true; }
+	if (bEditing) { ToggleLayout(); return true; }
 	if (Lineage->GetVisibility() == ESlateVisibility::Collapsed) { return false; }
 	Lineage->CloseGallery();
 	return true;
@@ -108,16 +118,8 @@ void UEvoHUDWidget::Refresh()
 {
 	RefreshCensus();
 	if (ComparedSpecies != INDEX_NONE) { RefreshComparison(); }
-	// Keep the scrollable inspector clear of the dynamic, localized map list.
-	auto* InspectorSlot = Cast<UCanvasPanelSlot>(Inspector->Slot);
-	auto* MapsSlot = Cast<UCanvasPanelSlot>(HeatmapPanel->Slot);
-	auto* Frame = Cast<USizeBox>(Inspector->GetRootWidget());
-	if (Frame && InspectorSlot && MapsSlot && GetCachedGeometry().GetLocalSize().Y > 0.f)
-	{
-		const float Available = GetCachedGeometry().GetLocalSize().Y - InspectorSlot->GetPosition().Y
-			+ MapsSlot->GetPosition().Y - HeatmapPanel->GetDesiredSize().Y - 12.f;
-		Frame->SetMaxDesiredHeight(FMath::Max(120.f, Available));
-	}
+	SetText(CellInfoText, HeatmapPanel->DescribeHover());
+	ArrangePanels();
 	if (const UEvoObjectiveSubsystem* Objectives = GetObjectives())
 	{
 		const FText Hint = Objectives->GetActiveHint();
@@ -135,6 +137,135 @@ void UEvoHUDWidget::Refresh()
 		const UEvoSimulationSubsystem* Simulation = GetSimulation();
 		EvoHUDPrivate::SetShown(PausedText, Simulation && Simulation->IsPaused());
 	}
+}
+
+bool UEvoHUDWidget::BlocksPlanetInput() const
+{
+	if (bEditing) { return true; }
+	const auto* Canvas = Cast<UCanvasPanel>(GetRootWidget());
+	if (!Canvas || !FSlateApplication::IsInitialized()) { return false; }
+	const FVector2D Cursor = FSlateApplication::Get().GetCursorPos();
+	for (int32 I = 0; I < Canvas->GetChildrenCount(); ++I)
+	{
+		const auto* Panel = Canvas->GetChildAt(I);
+		if (Panel->IsVisible() && Panel->GetCachedGeometry().IsUnderLocation(Cursor)) { return true; }
+	}
+	return false;
+}
+
+void UEvoHUDWidget::ArrangePanels()
+{
+	const float Height = GetCachedGeometry().GetLocalSize().Y;
+	if (Height <= 0.f) { return; }
+	// Anchor the two scrolling lists between their neighbours, including multiline challenges.
+	const float Top = 36.f + ObjectivePanel->GetDesiredSize().Y;
+	auto* Feed = CastChecked<UCanvasPanelSlot>(Journal->Slot);
+	Feed->SetOffsets(FMargin(24, Top, 380, 36 + CellPanel->GetDesiredSize().Y + LayoutPanel->GetDesiredSize().Y + 10));
+	CastChecked<UCanvasPanelSlot>(CellPanel->Slot)->SetPosition(FVector2D(24, -34 - LayoutPanel->GetDesiredSize().Y));
+	const float InspectorTop = 36 + TimePanel->GetDesiredSize().Y;
+	CastChecked<UCanvasPanelSlot>(Inspector->Slot)->SetPosition(FVector2D(-24, InspectorTop));
+	CastChecked<USizeBox>(Inspector->GetRootWidget())->SetMaxDesiredHeight(
+		FMath::Max(120.f, Height - InspectorTop - HeatmapPanel->GetDesiredSize().Y - 36));
+
+	const bool bDialog = Lineage->IsVisible() || ComparisonPanel->IsVisible();
+	const float BelowCensus = 26 + Census->GetDesiredSize().Y;
+	auto Position = [](UWidget* Panel, float Y)
+	{
+		CastChecked<UCanvasPanelSlot>(Panel->Slot)->SetPosition(FVector2D(0, Y));
+	};
+	Position(PausedText->GetParent(), BelowCensus);
+	Position(Banner, BelowCensus + (PausedText->GetParent()->IsVisible() ? 46 : 0));
+	auto* Hint = HintText->GetParent();
+	const float AboveTools = -34 - PowerBar->GetDesiredSize().Y;
+	Position(Hint, AboveTools);
+	Position(StatusText->GetParent(), AboveTools - (Hint->IsVisible() ? Hint->GetDesiredSize().Y + 8 : 0));
+	// Dialogs have their own close controls. Keep the central notifications out of their text.
+	Hint->SetRenderOpacity(bDialog ? 0.f : 1.f);
+	StatusText->GetParent()->SetRenderOpacity(bDialog ? 0.f : 1.f);
+	LayoutHelp->SetVisibility(bEditing ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	SetText(LayoutText, bEditing ? LOCTEXT("FinishLayout", "Done") : LOCTEXT("EditLayout", "Layout"));
+}
+
+void UEvoHUDWidget::ToggleLayout()
+{
+	bEditing = !bEditing;
+	Dragged = nullptr;
+	ArrangePanels();
+}
+
+void UEvoHUDWidget::ResetLayout()
+{
+	Pinned.Reset();
+	Dragged = nullptr;
+	for (UWidget* Panel : Movable)
+	{
+		Panel->SetRenderTranslation(FVector2D::ZeroVector);
+		Panel->SetRenderScale(FVector2D(1,1));
+	}
+	ArrangePanels();
+}
+
+FReply UEvoHUDWidget::NativeOnPreviewMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	const FVector2D Cursor = Event.GetScreenSpacePosition();
+	if (!bEditing || LayoutPanel->GetCachedGeometry().IsUnderLocation(Cursor))
+	{
+		return Super::NativeOnPreviewMouseButtonDown(Geometry, Event);
+	}
+	for (int32 I = Movable.Num() - 1; I >= 0; --I)
+	{
+		UWidget* Panel = Movable[I];
+		if (!Panel->GetCachedGeometry().IsUnderLocation(Cursor)) { continue; }
+		if (Event.GetEffectingButton() == EKeys::RightMouseButton)
+		{
+			if (!Pinned.Remove(Panel)) { Pinned.Add(Panel); }
+			if (auto* C = GetEvoController())
+			{
+				C->ShowStatus(Pinned.Contains(Panel) ? LOCTEXT("PanelPinned", "Panel pinned") : LOCTEXT("PanelFree", "Panel unpinned"));
+			}
+			return FReply::Handled();
+		}
+		if (Pinned.Contains(Panel)) { return FReply::Handled(); }
+		if (Event.GetEffectingButton() != EKeys::LeftMouseButton) { break; }
+		Dragged = Panel;
+		StartPoint = Geometry.AbsoluteToLocal(Cursor);
+		StartOffset = Panel->GetRenderTransform().Translation;
+		StartScale = Panel->GetRenderTransform().Scale.X;
+		bSizing = Event.IsShiftDown();
+		return FReply::Handled().CaptureMouse(TakeWidget());
+	}
+	return FReply::Handled();
+}
+
+FReply UEvoHUDWidget::NativeOnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (!Dragged) { return Super::NativeOnMouseMove(Geometry, Event); }
+	const FVector2D Delta = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()) - StartPoint;
+	const float Scale = bSizing ? FMath::Clamp(StartScale + float(Delta.X) / 400.f, 0.75f, 1.4f) : StartScale;
+	const auto& PanelGeometry = Dragged->GetCachedGeometry();
+	const FVector2D Size = PanelGeometry.GetLocalSize();
+	const FVector2D Centre = Geometry.AbsoluteToLocal(PanelGeometry.LocalToAbsolute(Size * 0.5)) - FVector2D(Dragged->GetRenderTransform().Translation);
+	const FVector2D Half = Size * (0.5 * Scale);
+	const FVector2D Limit = Geometry.GetLocalSize() - Half;
+	FVector2D Target = Centre + StartOffset + (bSizing ? FVector2D::ZeroVector : Delta);
+	Target.X = FMath::Clamp(Target.X, Half.X, Limit.X);
+	Target.Y = FMath::Clamp(Target.Y, Half.Y, Limit.Y);
+	Dragged->SetRenderScale(FVector2D(Scale,Scale));
+	Dragged->SetRenderTranslation(Target - Centre);
+	return FReply::Handled();
+}
+
+FReply UEvoHUDWidget::NativeOnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (!Dragged) { return Super::NativeOnMouseButtonUp(Geometry, Event); }
+	Dragged = nullptr;
+	return FReply::Handled().ReleaseMouseCapture();
+}
+
+void UEvoHUDWidget::NativeOnMouseCaptureLost(const FCaptureLostEvent& Event)
+{
+	Dragged = nullptr;
+	Super::NativeOnMouseCaptureLost(Event);
 }
 
 void UEvoHUDWidget::ResetCensus()

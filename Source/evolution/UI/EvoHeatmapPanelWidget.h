@@ -22,6 +22,10 @@ class EVOLUTION_API UEvoHeatmapPanelWidget : public UEvoUserWidget
 
 public:
 	/** What the hover panel says about a cell: climate, grass and trees, creatures, and every food with its layer and access. */
+	FText DescribeHover() const;
+#if !UE_BUILD_SHIPPING
+	int32 PreviewCell = INDEX_NONE;
+#endif
 	static FText DescribeCell(const class UEvoSimulationSubsystem& Simulation, int32 Cell);
 
 protected:
@@ -35,7 +39,6 @@ protected:
 	/** Receives one ModeButtonClass widget per heatmap (a wrap box is a good fit). */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> ModeList;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LegendText;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CellInfoText;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Heatmaps")
 	TSubclassOf<UEvoChoiceButtonWidget> ModeButtonClass;

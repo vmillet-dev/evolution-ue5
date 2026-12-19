@@ -25,6 +25,8 @@ class EVOLUTION_API UEvoUserWidget : public UUserWidget
 
 protected:
 	virtual void NativeConstruct() override;
+	UFUNCTION() void ToggleTextSize();
+	void RefreshTextSize();
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 	/** Called every RefreshInterval seconds and once on construction. */
@@ -57,4 +59,5 @@ protected:
 
 private:
 	float RefreshTimer = 0.f;
+	bool bEnlarged = false;
 };

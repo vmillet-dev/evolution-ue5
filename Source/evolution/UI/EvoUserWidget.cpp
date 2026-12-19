@@ -7,13 +7,56 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Core/EvoPlayerController.h"
 #include "Components/TextBlock.h"
+#include "Components/Button.h"
+#include "Components/EditableTextBox.h"
+#include "Blueprint/WidgetTree.h"
+#include "Core/EvoGameInstance.h"
 
 void UEvoUserWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
+	if (auto* SizeButton = Cast<UButton>(GetWidgetFromName(TEXT("TextSizeButton"))))
+	{
+		SizeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleTextSize);
+	}
+	RefreshTextSize();
 	RefreshTimer = 0.f;
 	Refresh();
 	OnRefreshed();
+}
+
+void UEvoUserWidget::ToggleTextSize()
+{
+	if (auto* Game = Cast<UEvoGameInstance>(GetGameInstance()))
+	{
+		Game->bLargeText = !Game->bLargeText;
+		Game->SaveConfig();
+		RefreshTextSize();
+	}
+}
+
+void UEvoUserWidget::RefreshTextSize()
+{
+	const auto* Game = Cast<UEvoGameInstance>(GetGameInstance());
+	if (!Game || bEnlarged == Game->bLargeText || !WidgetTree) { return; }
+	bEnlarged = Game->bLargeText;
+	// Each WBP owns its own tree, including dynamically added journal and map entries.
+	const int32 Delta = bEnlarged ? 2 : -2;
+	WidgetTree->ForEachWidget([Delta](UWidget* Widget)
+	{
+		if (auto* Text = Cast<UTextBlock>(Widget))
+		{
+			auto Font = Text->GetFont();
+			Font.Size += Delta;
+			Text->SetFont(Font);
+		}
+		else if (auto* Field = Cast<UEditableTextBox>(Widget))
+		{
+			auto Style = Field->GetWidgetStyle();
+			Style.TextStyle.Font.Size += Delta;
+			Field->SetWidgetStyle(Style);
+		}
+	});
 }
 
 void UEvoUserWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -23,6 +66,7 @@ void UEvoUserWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	if (RefreshTimer <= 0.f)
 	{
 		RefreshTimer = RefreshInterval;
+		RefreshTextSize();
 		Refresh();
 		OnRefreshed();
 	}

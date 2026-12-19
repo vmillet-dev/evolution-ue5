@@ -13,6 +13,7 @@
 void UEvoGameInstance::Init()
 {
 	Super::Init();
+	if (FParse::Param(FCommandLine::Get(), TEXT("EvoLargeText"))) { bLargeText = true; }
 }
 
 void UEvoGameInstance::OpenPlanetMap()
