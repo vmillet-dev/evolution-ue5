@@ -350,8 +350,12 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		{
 			float Modules[EvoMaxModules] = {};
 			float Canopy = 0.f, Climbers = 0.f, Climate = 0.f, Comfort = 0.f, Temperament = 0.f;
+			/** Share of the members with access to each layer where they stand, and their diet on the foods within reach. */
+			float Access[EvoLayerCount] = {};
+			float Diet[EvoMaxFoods] = {};
 			TSet<int32> Lands;
 		} Profile[2];
+		const int32 NumFoods = FMath::Min(Foods.Num(), EvoMaxFoods);
 		for (int32 K = 0; K < Group.Num(); ++K)
 		{
 			const FEvoCreature& C = Creatures[Group[K]];
@@ -361,6 +365,24 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 			const bool bCanopyNiche = Config->bNicheFromAccess ? CanClimb(C.Phenotype) && HasCanopy(C.Cell)
 				: C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy);
 			P.Canopy += bCanopyNiche ? Weight : 0.f;
+			for (uint8 L = 0; L < EvoLayerCount; ++L)
+			{
+				const bool bAccess = L == static_cast<uint8>(EEvoHabitatLayer::Canopy) ? bCanopyNiche
+					: (Config->bNicheFromAccess ? CanOccupy(C, C.Cell, L) : C.Layer == L);
+				P.Access[L] += bAccess ? Weight : 0.f;
+			}
+			// What this body would eat here: the energy of each food within its reach, as shares.
+			float Values[EvoMaxFoods] = {};
+			float Total = 0.f;
+			for (int32 F = 0; F < NumFoods; ++F)
+			{
+				if (GetFoodLayer(F)[C.Cell] > 0.f && CanOccupy(C, C.Cell, static_cast<uint8>(Foods[F]->Layer)))
+				{
+					Values[F] = GetFoodValue(C.Phenotype, C.Archetype, F);
+					Total += Values[F];
+				}
+			}
+			for (int32 F = 0; F < NumFoods && Total > 0.f; ++F) { P.Diet[F] += Values[F] / Total * Weight; }
 			P.Climbers += CanClimb(C.Phenotype) ? Weight : 0.f;
 			P.Climate += Temperature[C.Cell] * Weight;
 			P.Temperament += C.Phenotype.Sociability * Weight;
@@ -386,7 +408,20 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		}
 		const bool bClimate = FMath::Abs(A.Climate - B.Climate) >= Config->ThermalGap
 			&& (A.Comfort - B.Comfort) * FMath::Sign(A.Climate - B.Climate) >= Config->ThermalGap * 0.5f;
-		const bool bNiche = FMath::Abs(A.Canopy - B.Canopy) >= Config->CanopyGap;
+		bool bNiche = FMath::Abs(A.Canopy - B.Canopy) >= Config->CanopyGap;
+		// Every layer counts like the canopy (burrows, water, seabed, air, undergrowth), and so does a local diet apart.
+		bool bLayerNiche = false;
+		for (int32 L = 0; L < EvoLayerCount && Config->bNicheAllLayers; ++L)
+		{
+			bLayerNiche |= L != static_cast<int32>(EEvoHabitatLayer::Canopy) && FMath::Abs(A.Access[L] - B.Access[L]) >= Config->CanopyGap;
+		}
+		double Dot = 0.0, NormA = 0.0, NormB = 0.0;
+		for (int32 F = 0; F < NumFoods; ++F) { Dot += A.Diet[F] * B.Diet[F]; NormA += A.Diet[F] * A.Diet[F]; NormB += B.Diet[F] * B.Diet[F]; }
+		const float Overlap = NormA > 0.0 && NormB > 0.0 ? static_cast<float>(Dot / FMath::Sqrt(NormA * NormB)) : 1.f;
+		const bool bDietNiche = Config->NicheDietOverlap > 0.f && Overlap < Config->NicheDietOverlap;
+		Diagnostics.LayerNiche += bLayerNiche && !bNiche;
+		Diagnostics.DietNiche += bDietNiche && !bNiche && !bLayerNiche;
+		bNiche |= bLayerNiche || bDietNiche;
 		const float CanopyGap = FMath::Abs(A.Canopy - B.Canopy), ClimberGap = FMath::Abs(A.Climbers - B.Climbers);
 		Diagnostics.CanopyGapSum += CanopyGap;
 		Diagnostics.ClimberGapSum += ClimberGap;

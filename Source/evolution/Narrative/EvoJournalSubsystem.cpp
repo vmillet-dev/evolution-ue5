@@ -315,9 +315,17 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsyste
 		const FText Main = Delta > 0.f
 			? FText::Format(LOCTEXT("AdaptationUp", "The {0} adapt: {1} +{2}."), Subject, TraitName(Simulation, Result.Trait), Change)
 			: FText::Format(LOCTEXT("AdaptationDown", "The {0} adapt: {1} -{2}."), Subject, TraitName(Simulation, Result.Trait), Change);
-		return Cause.Kind == EEvoEventCauseKind::Pressure
+		const FText WithPressure = Cause.Kind == EEvoEventCauseKind::Pressure
 			? Join(Main, FText::Format(LOCTEXT("AdaptationPressure", "Linked pressure: {0}."), PressureName(Simulation, Cause)))
 			: Main;
+		// Variation, possible drift or probable advantage: the player can tell chance from selection.
+		switch (static_cast<EEvoChangeReading>(Result.Reading))
+		{
+		case EEvoChangeReading::Variation: return Join(WithPressure, LOCTEXT("ReadingVariation", "Within the usual variation of the population."));
+		case EEvoChangeReading::Drift: return Join(WithPressure, LOCTEXT("ReadingDrift", "Possibly drift: chance alone could explain it."));
+		case EEvoChangeReading::Advantage: return Join(WithPressure, LOCTEXT("ReadingAdvantage", "Probable advantage: well beyond chance, in line with the pressure."));
+		default: return WithPressure;
+		}
 	}
 	case EEvoEventType::GenerationMilestone:
 		return FText::Format(LOCTEXT("GenerationMilestone", "{0}: generation {1} is born."), Subject, Count(Result.After));

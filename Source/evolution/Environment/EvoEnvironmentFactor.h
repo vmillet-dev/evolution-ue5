@@ -20,8 +20,16 @@ struct EVOLUTION_API FEvoGeneEffect
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gene effect")
 	FName Gene;
 
+	/** Instead of a gene: a body structure, the amount applying per level above its minimum. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gene effect")
+	FName Module;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gene effect")
 	float Amount = 0.f;
+
+	/** Gene value where the effect is zero (a gene neutral at its usual value moves the limit both ways). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gene effect")
+	float Centre = 0.f;
 };
 
 /**
@@ -146,6 +154,9 @@ public:
 
 	/** Comfort range of a genome. */
 	FEvoToleranceWindow ComputeComfortRange(const FEvoGenome& Genome, const UEvoGenomeConfig& GenomeConfig) const;
+
+	/** Value an effect reads: its gene, or the level of its structure above the minimum. */
+	static float EffectValue(const FEvoGeneEffect& Effect, const FEvoGenome& Genome, const UEvoGenomeConfig& GenomeConfig);
 
 	/** Distance outside the comfort range (0 inside); bOutAbove tells which side. */
 	FORCEINLINE float ComputeStress(const FEvoToleranceWindow& Range, float Value, bool& bOutAbove) const

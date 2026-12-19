@@ -322,6 +322,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation")
 	float GrazeDipDegrees = 28.f;
 
+	/** Gene setting the breathing rate (a fast metabolism breathes faster). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation")
+	FName BreathRateGene = TEXT("Metabolism");
+
+	/** Gene setting the breathing depth (a broad chest heaves more). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation")
+	FName BreathDepthGene = TEXT("LungCapacity");
+
 	// --- Close-up actors ---
 	/**
 	 * Optional Blueprint actor used instead of the instanced parts for creatures near the camera

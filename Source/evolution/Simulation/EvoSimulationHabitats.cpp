@@ -91,6 +91,13 @@ void UEvoSimulationSubsystem::TrackMove(FEvoCreature& C, int32 Destination)
 {
 	if (C.Cell == Destination) { return; }
 	FEvoEcologyState& E = C.Ecology;
+	// Islands: arriving on another land mass than the last one stood on.
+	const int32 Land = GetLandId(Destination);
+	if (Land != INDEX_NONE)
+	{
+		if (E.HomeLand != INDEX_NONE && E.HomeLand != Land) { ++Species[C.SpeciesId].Ecology.Crossings; }
+		E.HomeLand = Land;
+	}
 	if (E.Trail.IsEmpty()) { E.Trail.Add(C.Cell); }
 	// Erase loops without drawing shortcuts through barriers.
 	const int32 Earlier = E.Trail.Find(Destination);

@@ -1,0 +1,11 @@
+# Evolutionary coherence (phase 5C): every gene and structure level has a benefit and a cost (evo.TestTradeoffs),
+# the trait formulas still pass (evo.TestTraits), and what each layer and biome gives and costs on the reference
+# seed 8919 replayed as in the 30-minute bench (evo.Habitats).
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\coherence.txt
+wait 3
+evo.TestTradeoffs
+evo.TestTraits
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Habitats
+evo.Quit

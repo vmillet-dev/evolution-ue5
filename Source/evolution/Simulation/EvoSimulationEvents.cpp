@@ -365,6 +365,7 @@ void UEvoSimulationSubsystem::InitializeEventWatch(FEvoSpecies& S)
 	{
 		S.AdaptationReference = S.GeneMean;
 		S.AdaptationReferenceTime = static_cast<float>(SimTime);
+		S.AdaptationReferenceGeneration = S.MaxGeneration;
 	}
 	if (S.RecentHighPopulation <= 0)
 	{
@@ -458,9 +459,21 @@ void UEvoSimulationSubsystem::DetectReportEvents(FEvoSpecies& S, const FEvoSelec
 			Event.Consequence.Before = S.AdaptationReference.Values[BestGene];
 			Event.Consequence.After = S.GeneMean.Values[BestGene];
 			Event.Consequence.Duration = Now - S.AdaptationReferenceTime;
+			// Chance alone moves a mean by about its spread x sqrt(generations / population): compare the change with it.
+			const int32 Generations = S.AdaptationReferenceGeneration >= 0 ? FMath::Max(1, S.MaxGeneration - S.AdaptationReferenceGeneration)
+				: FMath::Max(1, FMath::RoundToInt(Event.Consequence.Duration / 30.f));
+			const FEvoGeneDefinition& Gene = GenomeConfig->Genes[BestGene];
+			const float Chance = Gene.Category == EEvoGeneCategory::Regulation ? GenomeConfig->RegulationChance : GenomeConfig->MutationChancePerGene;
+			const float Spread = FMath::Sqrt(FMath::Square(S.GeneStdDev.Values[BestGene]) + Chance * FMath::Square(Gene.MutationSigma * GenomeConfig->GlobalMutationScale));
+			const float DriftScale = FMath::Max(0.01f, Spread * FMath::Sqrt(static_cast<float>(Generations) / FMath::Max(Population, 2)));
+			const float Z = FMath::Abs(BestDelta) / DriftScale;
+			const EEvoChangeReading Reading = Z < Config->DriftSigmas ? EEvoChangeReading::Variation
+				: (Event.Cause.Kind == EEvoEventCauseKind::Pressure && Z >= Config->AdvantageSigmas ? EEvoChangeReading::Advantage : EEvoChangeReading::Drift);
+			Event.Consequence.Reading = static_cast<uint8>(Reading);
 			AddEvent(Event);
 			S.AdaptationReference = S.GeneMean;
 			S.AdaptationReferenceTime = Now;
+			S.AdaptationReferenceGeneration = S.MaxGeneration;
 		}
 	}
 

@@ -90,15 +90,25 @@ int32 UEvoSimulationSubsystem::GetLayerPredators(int32 Cell, uint8 Layer) const
 
 float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 {
+	// Membrane beyond what gliding needs: wider surfaces, faster glides and flights.
+	float MembraneBonus = 1.f;
+	if (const UEvoInnovationDefinition* Glide = Config->Gliding.Get())
+	{
+		MembraneBonus += Config->MembraneSpeedBonus * FMath::Max(0, GenomeConfig->GetModuleLevel(C.Genome, Glide->RequiredModule) - Glide->MinLevel);
+	}
 	if (C.State == EEvoCreatureState::Gliding)
 	{
-		return FMath::Max(0.1f, Config->GlideSpeed);
+		return FMath::Max(0.1f, Config->GlideSpeed) * MembraneBonus;
 	}
 	const uint8 TravelLayer = FMath::Max(C.Layer, C.TargetLayer);
+	// Fins help in the water and the shallows of the coast, and hinder everywhere else.
+	const float FinsOnLand = 1.f - Config->FinLandSpeedPenalty * C.Phenotype.Fins;
 	if (TravelLayer > CanopyLayer)
 	{
 		const FEvoHabitat* H = Habitat(TravelLayer);
-		return C.Phenotype.Speed * (H ? H->SpeedScale : 1.f);
+		const bool bWater = TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Water) || TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Seabed);
+		const bool bAir = TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Air);
+		return C.Phenotype.Speed * (H ? H->SpeedScale : 1.f) * (bWater ? 1.f + Config->FinWaterSpeedBonus * C.Phenotype.Fins : (bAir ? MembraneBonus : FinsOnLand));
 	}
 	if (C.TargetCell == C.Cell && C.TargetLayer != C.Layer)
 	{
@@ -108,10 +118,10 @@ float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 	if (C.Layer == CanopyLayer)
 	{
 		// Branch to branch: good climbers are almost as fast as on the ground.
-		return C.Phenotype.Speed * FMath::Lerp(Config->CanopySpeedScale.X, Config->CanopySpeedScale.Y, FMath::Clamp(C.Phenotype.Climbing, 0.f, 1.f));
+		return C.Phenotype.Speed * FMath::Lerp(Config->CanopySpeedScale.X, Config->CanopySpeedScale.Y, FMath::Clamp(C.Phenotype.Climbing, 0.f, 1.f)) * FinsOnLand;
 	}
 	const bool bCoast = Biome.IsValidIndex(C.Cell) && Biome[C.Cell] == static_cast<uint8>(EEvoBiome::Coast);
-	return C.Phenotype.Speed * (bCoast ? 1.f + 0.45f * C.Phenotype.Fins : 1.f);
+	return C.Phenotype.Speed * (bCoast ? 1.f + Config->FinCoastSpeedBonus * C.Phenotype.Fins : FinsOnLand);
 }
 
 void UEvoSimulationSubsystem::AdjustLayer(const FEvoCreature& C, int32 Delta)
@@ -307,6 +317,8 @@ int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Ge
 	C.Energy = C.Phenotype.MaxEnergy * EnergyFraction;
 	C.ThinkTimer = Rng.FRandRange(0.f, Tuning.ThinkInterval);
 	C.ReproCooldown = C.Phenotype.ReproCooldown;
+	if (bLandsDirty) { RefreshLands(); }
+	C.Ecology.BirthLand = C.Ecology.HomeLand = GetLandId(Cell);
 	C.HuntTimer = Rng.FRandRange(0.f, 1.f);
 
 	if (CreatureCount.IsValidIndex(Cell))
@@ -329,6 +341,7 @@ int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Ge
 	if (ParentId != INDEX_NONE)
 	{
 		RecordAction(C, EEvoCreatureAction::Birth, ParentId);
+		if (Biome.IsValidIndex(Cell)) { ++HabitatMeasures.BiomeBirths[Biome[Cell]]; }
 	}
 	return Creatures.Num() - 1;
 }
@@ -416,6 +429,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 	const int32 NumAtStart = Creatures.Num();
 
 	RebuildCellLists();
+	if (bLandsDirty) { RefreshLands(); }
 	SunDirection = FVector3f(-(FRotator(0.f, 0.f, 23.f).Quaternion() * FRotator(-12.f, GetSunAngle(), 0.f).Quaternion()).GetForwardVector());
 	const int32 Second = FMath::Max(1, Config->StepsPerSecond);
 	if (StepCount % Second == 0)
@@ -626,6 +640,9 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				}
 				C.State = EEvoCreatureState::Eating;
 				C.MealFood = static_cast<int8>(Food);
+				HabitatMeasures.LayerMealSeconds[C.Layer] += Dt;
+				HabitatMeasures.LayerMealEnergy[C.Layer] += Eaten * FoodValue;
+				HabitatMeasures.BiomeEnergy[Biome[C.Cell]] += Eaten * FoodValue;
 			}
 
 			// Hunting: a meal keeps the hunter busy for a while.
@@ -671,6 +688,9 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			continue;
 		}
 		Self.Energy = FMath::Min(Self.Energy - Burn * BurnScale * Dt, Self.Phenotype.MaxEnergy);
+		HabitatMeasures.LayerSeconds[Self.Layer] += Dt;
+		HabitatMeasures.LayerBurn[Self.Layer] += Burn * BurnScale * Dt;
+		HabitatMeasures.BiomeSeconds[Biome[Self.Cell]] += Dt;
 
 		// Selection report: time lived and where the energy and the health went (same terms as just applied).
 		if (Species.IsValidIndex(Self.SpeciesId))
@@ -820,6 +840,8 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		{
 			++HunterTally->Kills;
 			HunterTally->MeatEnergy += Hunter.Energy - EnergyBefore + Shared;
+			HabitatMeasures.LayerMealEnergy[Hunter.Layer] += Hunter.Energy - EnergyBefore + Shared;
+			HabitatMeasures.BiomeEnergy[Biome[Prey.Cell]] += Hunter.Energy - EnergyBefore + Shared;
 			HunterTally->LocalDiet[Biome[Prey.Cell]][EvoMaxFoods] += Hunter.Energy - EnergyBefore + Shared;
 		}
 		if (PreyTally && Hunter.SpeciesId >= 0)
@@ -1155,6 +1177,8 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	// Facultative parthenogenesis keeps a lone colonist fertile.
 	const FEvoCreature* Mate = FindMate(Parent);
 	const int32 OtherId = Mate ? Mate->Id : INDEX_NONE;
+	// Islands: parents born on different land masses (one crossed the sea or a new land bridge).
+	const bool bIslandMating = Mate && Parent.Ecology.BirthLand != INDEX_NONE && Mate->Ecology.BirthLand != INDEX_NONE && Parent.Ecology.BirthLand != Mate->Ecology.BirthLand;
 	TArray<float, TInlineAllocator<4>> MutationDistances;
 	const float MutationScale = EvoCVars::MutationScale.GetValueOnGameThread() * (1.f + (MutationBoost.IsValidIndex(Parent.Cell) ? MutationBoost[Parent.Cell] : 0.f));
 
@@ -1198,6 +1222,11 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		Tally.ReproductionCost += TotalCost;
 	}
 	Parent.ReproCooldown = Parent.Phenotype.ReproCooldown;
+	if (bIslandMating && Species.IsValidIndex(Parent.SpeciesId))
+	{
+		++Species[Parent.SpeciesId].Ecology.IslandMatings;
+		Species[Parent.SpeciesId].Ecology.IslandOffspring += Children.Num();
+	}
 	const int32 ParentId = Parent.Id;
 	const int32 SpeciesId = Parent.SpeciesId;
 	const int32 Generation = (Mate ? FMath::Max(Mate->Generation, Parent.Generation) : Parent.Generation) + 1;

@@ -475,7 +475,7 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	const float LegBonus = 1.f + LegPairSpeedBonus * (ExtraLegPairs - 1);
 	const float MetaSpeed = FMath::Max(0.3f, 1.f + MetaOffset * T.MetabolismSpeedBonus);
 	S.Speed = FMath::Lerp(T.MinSpeed, T.MaxSpeed, SpeedValue) * SizeLink * ArmourLink * LegBonus * MetaSpeed
-		* (1.f + Reach * 0.45f) * (1.f - Shell * (0.18f + 0.16f * Size)) * (1.f - 0.08f * S.Fins);
+		* (1.f + Reach * 0.45f) * (1.f - Shell * (0.18f + 0.16f * Size));
 	S.MoveBurn = T.MoveBurnPerSpeed * S.Speed * S.BodyMass * MetabolismBurn * (1.f + 0.4f * Reach);
 
 	S.EatRate = T.EatRatePerMass * S.BodyMass * FMath::Max(0.3f, 1.f + MetaOffset * 0.5f);

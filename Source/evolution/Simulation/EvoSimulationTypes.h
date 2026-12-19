@@ -29,6 +29,9 @@ struct FEvoEcologyState
 	UPROPERTY() int32 SeedOrigin = INDEX_NONE;
 	UPROPERTY() float SeedLife = 0.f;
 	UPROPERTY() TArray<int32> Trail;
+	/** Land mass (connected land cells) where it was born and the last one it stood on (INDEX_NONE = unknown). Counting only. */
+	UPROPERTY() int32 BirthLand = INDEX_NONE;
+	UPROPERTY() int32 HomeLand = INDEX_NONE;
 };
 
 USTRUCT()
@@ -59,6 +62,11 @@ struct FEvoEcologyRecord
 	UPROPERTY() int32 HerdMoves = 0;
 	UPROPERTY() int32 Dispersals = 0;
 	UPROPERTY() float SharedRemains = 0.f;
+	/** Islands: arrivals on another land mass (by swimming, flying or walking a new bridge), matings between natives of
+	 *  different land masses and their offspring. */
+	UPROPERTY() int32 Crossings = 0;
+	UPROPERTY() int32 IslandMatings = 0;
+	UPROPERTY() int32 IslandOffspring = 0;
 	UPROPERTY() float ContestedEnergy = 0.f;
 	UPROPERTY() float LastOutbreak = -1000.f;
 	UPROPERTY() TArray<FEvoRoute> Routes;
@@ -846,6 +854,23 @@ struct EVOLUTION_API FEvoEventConsequence
 	/** Seconds over which the change happened (0: at once). */
 	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
 	float Duration = 0.f;
+
+	/** Adaptations: how the change compares with chance (EEvoChangeReading; 0 = unknown, older saves). */
+	UPROPERTY(BlueprintReadWrite, Category = "Evolution")
+	uint8 Reading = 0;
+};
+
+/** How a change of a gene mean compares with what chance alone produces in a population of that size. */
+UENUM(BlueprintType)
+enum class EEvoChangeReading : uint8
+{
+	Unknown,
+	/** Within the usual spread of the population. */
+	Variation,
+	/** Beyond the usual spread, but chance (drift) may explain it: no measured pressure, or a small population. */
+	Drift,
+	/** Well beyond chance and in line with a pressure the systems measured. */
+	Advantage
 };
 
 /**
@@ -1105,6 +1130,10 @@ struct EVOLUTION_API FEvoSpecies
 
 	UPROPERTY()
 	float AdaptationReferenceTime = -1.f;
+
+	/** Highest generation when the last adaptation was recorded (negative = unknown). */
+	UPROPERTY()
+	int32 AdaptationReferenceGeneration = -1;
 
 	/** Recent high of the population, from which a collapse is measured (0 = unknown), its time and the deaths by cause then. */
 	UPROPERTY()

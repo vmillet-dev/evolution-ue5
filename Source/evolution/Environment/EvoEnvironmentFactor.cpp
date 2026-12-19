@@ -19,6 +19,16 @@ float UEvoEnvironmentFactor::ComputeCellValue_Implementation(const UEvoSimulatio
 	return 0.f;
 }
 
+float UEvoEnvironmentFactor::EffectValue(const FEvoGeneEffect& Effect, const FEvoGenome& Genome, const UEvoGenomeConfig& GenomeConfig)
+{
+	if (!Effect.Module.IsNone())
+	{
+		const int32 Module = GenomeConfig.FindModule(Effect.Module);
+		return Module != INDEX_NONE ? static_cast<float>(FMath::Max(0, GenomeConfig.GetModuleLevel(Genome, Effect.Module) - GenomeConfig.Modules[Module].MinLevel)) : 0.f;
+	}
+	return Genome.Get(GenomeConfig.FindGene(Effect.Gene));
+}
+
 FEvoToleranceWindow UEvoEnvironmentFactor::ComputeComfortRange(const FEvoGenome& Genome, const UEvoGenomeConfig& GenomeConfig) const
 {
 	FEvoToleranceWindow Range;
@@ -27,7 +37,7 @@ FEvoToleranceWindow UEvoEnvironmentFactor::ComputeComfortRange(const FEvoGenome&
 		Range.Low = LowLimit;
 		for (const FEvoGeneEffect& Effect : LowLimitGenes)
 		{
-			Range.Low += Effect.Amount * Genome.Get(GenomeConfig.FindGene(Effect.Gene));
+			Range.Low += Effect.Amount * (EffectValue(Effect, Genome, GenomeConfig) - Effect.Centre);
 		}
 	}
 	if (bHasHighLimit)
@@ -35,7 +45,7 @@ FEvoToleranceWindow UEvoEnvironmentFactor::ComputeComfortRange(const FEvoGenome&
 		Range.High = HighLimit;
 		for (const FEvoGeneEffect& Effect : HighLimitGenes)
 		{
-			Range.High += Effect.Amount * Genome.Get(GenomeConfig.FindGene(Effect.Gene));
+			Range.High += Effect.Amount * (EffectValue(Effect, Genome, GenomeConfig) - Effect.Centre);
 		}
 	}
 	if (bHasLowLimit && bHasHighLimit && Range.High < Range.Low + MinComfortWidth)

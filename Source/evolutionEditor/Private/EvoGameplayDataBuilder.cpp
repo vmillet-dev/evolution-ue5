@@ -38,11 +38,12 @@ namespace EvoGameplayDataPrivate
 		return NewObject<T>(CreatePackage(*PackagePath), *Name, RF_Public | RF_Standalone);
 	}
 
-	static FEvoGeneEffect Effect(const TCHAR* Gene, float Amount)
+	static FEvoGeneEffect Effect(const TCHAR* Gene, float Amount, float Centre = 0.f)
 	{
 		FEvoGeneEffect Result;
 		Result.Gene = Gene;
 		Result.Amount = Amount;
+		Result.Centre = Centre;
 		return Result;
 	}
 
@@ -89,16 +90,16 @@ void FEvoContentBuilder::BuildGameplayData()
 		Define(TEXT("DroughtTolerance"), LOCTEXT("GeneDrought", "Water storage"), LOCTEXT("GeneDroughtDesc", "A fatty hump stores water: endures dry lands, but costs energy to carry."), FLinearColor(0.95f, 0.80f, 0.45f), 0.2f, 0.07f, 0.15f);
 		Define(TEXT("LungCapacity"), LOCTEXT("GeneLungs", "Lung capacity"), LOCTEXT("GeneLungsDesc", "A broad chest breathes the thin air of high mountains."), FLinearColor(0.55f, 0.85f, 0.80f), 0.15f, 0.07f, 0.12f);
 		Define(TEXT("Fertility"), LOCTEXT("GeneFertility", "Fertility"), LOCTEXT("GeneFertilityDesc", "More young per birth, but each one starts weaker: many fragile offspring or a few robust ones."), FLinearColor(1.00f, 0.62f, 0.80f), 0.25f, 0.06f, 0.05f);
-		Define(TEXT("Defense"), LOCTEXT("GeneDefense", "Horns"), LOCTEXT("GeneDefenseDesc", "Horns and thick skin repel predators and wound them, but weigh and slow the creature down."), FLinearColor(0.85f, 0.80f, 0.65f), 0.1f, 0.06f, 0.18f);
+		Define(TEXT("Defense"), LOCTEXT("GeneToughness", "Toughness"), LOCTEXT("GeneToughnessDesc", "Thick skin and bony plates on the back repel predators and wound them, but weigh and slow the creature down (horns are a separate structure)."), FLinearColor(0.85f, 0.80f, 0.65f), 0.1f, 0.06f, 0.18f);
 		// Canopy (phase 2): climbers reach the fruit and the safety of dense forests.
 		Define(TEXT("Climbing"), LOCTEXT("GeneClimbing", "Climbing"), LOCTEXT("GeneClimbingDesc", "Grasping feet and claws to climb trees: fruit and safety in the canopy of dense forests, but heavy bodies climb badly and the walk is slower."), FLinearColor(0.55f, 0.75f, 0.40f), 0.05f, 0.06f, 0.25f);
 		Define(TEXT("FruitDiet"), LOCTEXT("GeneFruitDiet", "Fruit diet"), LOCTEXT("GeneFruitDietDesc", "A gut made for fruit, the rich food of the canopy; grass becomes harder to digest."), FLinearColor(0.95f, 0.45f, 0.55f), 0.15f, 0.06f, 0.04f);
 		// Food web (phase 4): carcasses feed the stomachs that tolerate rotting meat.
 		Define(TEXT("Scavenging"), LOCTEXT("GeneScavenging", "Scavenging"), LOCTEXT("GeneScavengingDesc", "A stomach that tolerates rotting meat: carcasses become food, but grass is digested worse."), FLinearColor(0.72f, 0.58f, 0.50f), 0.f, 0.06f, 0.06f);
 		// Leaves, insects and seeds: each diet has its body (big guts ferment leaves, small agile bodies catch insects and pick seeds).
-		Define(TEXT("Browsing"), LOCTEXT("GeneBrowsing", "Browsing"), LOCTEXT("GeneBrowsingDesc", "A long head and a fermenting gut for the leaves of woods and bushes, digested better by big bodies; grass is digested a little worse."), FLinearColor(0.36f, 0.62f, 0.30f), 0.f, 0.06f, 0.05f);
-		Define(TEXT("Insectivory"), LOCTEXT("GeneInsectivory", "Insect eating"), LOCTEXT("GeneInsectivoryDesc", "A thin snout and a sticky tongue catch insects, rich food of warm and moist lands, easier for small bodies; grass is digested worse."), FLinearColor(0.85f, 0.62f, 0.20f), 0.f, 0.06f, 0.05f);
-		Define(TEXT("Granivory"), LOCTEXT("GeneGranivory", "Seed eating"), LOCTEXT("GeneGranivoryDesc", "A hard beak cracks seeds, rich and slow to grow back in dry grasslands, picked better by small bodies; grass is digested worse."), FLinearColor(0.80f, 0.70f, 0.38f), 0.f, 0.06f, 0.05f);
+		Define(TEXT("Browsing"), LOCTEXT("GeneBrowsing", "Browsing"), LOCTEXT("GeneBrowsingSpecDesc", "A long head and a fermenting gut for the leaves of woods and bushes, digested better by big bodies; beyond 15 % grass is digested a little worse."), FLinearColor(0.36f, 0.62f, 0.30f), 0.f, 0.06f, 0.05f);
+		Define(TEXT("Insectivory"), LOCTEXT("GeneInsectivory", "Insect eating"), LOCTEXT("GeneInsectivorySpecDesc", "A thin snout and a sticky tongue catch insects, rich food of warm and moist lands, easier for small bodies; beyond 15 % grass is digested worse."), FLinearColor(0.85f, 0.62f, 0.20f), 0.f, 0.06f, 0.05f);
+		Define(TEXT("Granivory"), LOCTEXT("GeneGranivory", "Seed eating"), LOCTEXT("GeneGranivorySpecDesc", "A hard beak cracks seeds, rich and slow to grow back in dry grasslands, picked better by small bodies; beyond 15 % grass is digested worse (tubers depend on claws, not on the beak)."), FLinearColor(0.80f, 0.70f, 0.38f), 0.f, 0.06f, 0.05f);
 
 		// Morphological modules: discrete body structures changed by rare structural mutations.
 		Genome->Genes[Genome->FindGene(TEXT("ColdTolerance"))].bDiploid = true;
@@ -110,7 +111,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			FLinearColor(0.94f, 0.72f, 0.47f), 0.5f, 0.09f, 0.06f);
 		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
 		Genome->Genes.Last().bDiploid = true;
-		Define(TEXT("Pigment"), LOCTEXT("DevPigment", "Pigmentation"), LOCTEXT("DevPigmentDesc", "More pigment deepens the coat colour."),
+		Define(TEXT("Pigment"), LOCTEXT("DevPigment", "Pigmentation"), LOCTEXT("DevPigmentHeatDesc", "A dark coat absorbs the sun: warmer in the cold, hotter in the heat."),
 			FLinearColor(0.94f, 0.72f, 0.47f), 0.5f, 0.09f, 0.f);
 		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
 		Genome->Genes.Last().bDiploid = true;
@@ -126,7 +127,7 @@ void FEvoContentBuilder::BuildGameplayData()
 
 		Define(TEXT("Immunity"), LOCTEXT("Immunity", "Resistance"), LOCTEXT("ImmunityDesc", "Immune defences limit fever and parasites but consume energy."), FLinearColor(0.35f,0.84f,0.62f), 0.26f, 0.08f, 0.12f);
 		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
-		Define(TEXT("Algivory"), LOCTEXT("Algivory", "Algae digestion"), LOCTEXT("AlgivoryDesc", "Digesting algae makes grass harder to digest."), FLinearColor(0.15f,0.82f,0.80f), 0.08f, 0.08f, 0.06f);
+		Define(TEXT("Algivory"), LOCTEXT("Algivory", "Algae digestion"), LOCTEXT("AlgivorySpecDesc", "Digests the algae and kelp of the sea; beyond 15 % grass becomes harder to digest."), FLinearColor(0.15f,0.82f,0.80f), 0.08f, 0.08f, 0.06f);
 		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
 
 		FEvoModuleDefinition& Legs = Genome->Modules.AddDefaulted_GetRef();
@@ -205,6 +206,16 @@ void FEvoContentBuilder::BuildGameplayData()
 		Seeds.Description = LOCTEXT("TraitSeedsDesc", "Energy drawn from seeds: grows with the seed eating gene, falls a little with body size.");
 		Seeds.Base = 0.07f;
 		Seeds.Terms = { GeneTerm(TEXT("Granivory"), 1.1f), GeneTerm(TEXT("Size"), -0.25f) };
+		// Tubers: dug out with claws. Stronger claws (level 2) reach more starch, bigger bodies dig deeper.
+		FEvoTraitDefinition& TuberTrait = Genome->Traits.AddDefaulted_GetRef();
+		TuberTrait.Id = TEXT("TuberDigestion");
+		TuberTrait.DisplayName = LOCTEXT("TraitTubers", "Tuber digging");
+		TuberTrait.Description = LOCTEXT("TraitTubersDesc", "Energy drawn from tubers: grows with the level of the digging claws and a little with body size.");
+		TuberTrait.Base = 0.05f;
+		TuberTrait.Terms.Add(GeneTerm(TEXT("Size"), 0.15f));
+		FEvoTraitTerm& ClawTerm = TuberTrait.Terms.AddDefaulted_GetRef();
+		ClawTerm.Module = TEXT("Claws");
+		ClawTerm.Weight = 0.25f;
 		if (FEvoTraitDefinition* Grass = Genome->Traits.FindByPredicate([Genome](const FEvoTraitDefinition& T) { return T.Id == Genome->GrassDigestionTrait; }))
 		{
 			Grass->Terms.Add(GeneTerm(TEXT("Scavenging"), -0.2f));
@@ -298,6 +309,17 @@ void FEvoContentBuilder::BuildGameplayData()
 		Organ(TEXT("Claws"), TEXT("Body"), FVector(0.65,0.53,-0.45), FVector(1,0,-0.55), FVector(0.23,0.20,0.60), false, true, 1.65f);
 		Organ(TEXT("Sensors"), TEXT("Head"), FVector(0.35,0.25,0.75), FVector(0.65,0.4,1), FVector(0.06,0.06,0.74), false, true, 0.5f);
 		Organ(TEXT("Horns"), TEXT("Head"), FVector(0.67,0.42,0.42), FVector(0.95,0.35,0.65), FVector(0.15,0.15,0.62), false, true, 1.8f);
+	};
+
+	// Toughness: bony plates along the back (horns are the Horns structure, on the head).
+	auto AddPlates = [&](UEvoCreatureVisualSet* S)
+	{
+		FEvoCreaturePart& Plates = AddPart(S, TEXT("Plates"), TEXT("Body"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::MirroredPair, FVector(-0.05f, 0.22f, 0.8f), FVector(-0.25f, 0.4f, 1.f), FVector(0.09f, 0.05f, 0.24f), Cone);
+		Plates.VisibilityGene = TEXT("Defense");
+		Plates.VisibilityThreshold = 0.22f;
+		Plates.GeneScale = { Driver(TEXT("Defense"), FVector(0.6f), FVector(1.5f)) };
+		Plates.ColorMode = EEvoPartColor::Fixed;
+		Plates.FixedColor = FLinearColor(0.78f, 0.74f, 0.62f);
 	};
 
 	// Behaviours made visible: gestures of each habitat, bites, births, hunts, watches, sickness, seeds carried.
@@ -397,12 +419,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Ear.GeneScale = { Driver(TEXT("HeatTolerance"), FVector(1.f), FVector(4.f)) };
 		Ear.ColorMultiplier = 1.12f;
 
-		FEvoCreaturePart& Horn = AddPart(S, TEXT("Horn"), TEXT("Head"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::MirroredPair, FVector(0.25f, 0.35f, 0.72f), FVector(0.45f, 0.35f, 0.85f), FVector(0.07f, 0.07f, 0.4f), Cone);
-		Horn.VisibilityGene = TEXT("Defense");
-		Horn.VisibilityThreshold = 0.22f;
-		Horn.GeneScale = { Driver(TEXT("Defense"), FVector(0.6f), FVector(1.5f)) };
-		Horn.ColorMode = EEvoPartColor::Fixed;
-		Horn.FixedColor = FLinearColor(0.85f, 0.8f, 0.66f);
+		AddPlates(S);
 
 		FEvoCreaturePart& Leg = AddPart(S, TEXT("Leg"), TEXT("Body"), TEXT("SM_CreatureLeg"), CreatureMaterial, EEvoPartLayout::LegPairs, FVector(0.f, 0.55f, 0.f), FVector::UpVector, FVector(0.16f, 0.16f, 1.f), Cone);
 		Leg.GeneScale = { Driver(TEXT("Size"), FVector(0.8f, 0.8f, 1.f), FVector(1.2f, 1.2f, 1.f)) };
@@ -436,6 +453,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Body.GeneScale = { Driver(TEXT("ColdTolerance"), FVector(1.f), FVector(1.12f)), Driver(TEXT("LungCapacity"), FVector(1.f), FVector(1.f, 1.12f, 1.05f)) };
 		Body.Animation = EEvoPartAnimation::Breathe;
 
+		AddPlates(S);
 		FEvoCreaturePart& Hump = AddPart(S, TEXT("Hump"), TEXT("Body"), TEXT("SM_CreatureBody"), CreatureMaterial, EEvoPartLayout::Single, FVector(-0.1f, 0.f, 0.75f), FVector::UpVector, FVector(0.45f, 0.36f, 0.3f), Sphere);
 		Hump.VisibilityGene = TEXT("DroughtTolerance");
 		Hump.VisibilityThreshold = 0.35f;
@@ -552,9 +570,13 @@ void FEvoContentBuilder::BuildGameplayData()
 	{
 		UEvoTemperatureFactor* Temperature = NewObject<UEvoTemperatureFactor>(Config);
 		Temperature->LowLimit = 6.f;
-		Temperature->LowLimitGenes = { Effect(TEXT("ColdTolerance"), -38.f), Effect(TEXT("HeatTolerance"), 5.f), Effect(TEXT("Size"), -10.f), Effect(TEXT("Fur"), -9.f) };
+		Temperature->LowLimitGenes = { Effect(TEXT("ColdTolerance"), -38.f), Effect(TEXT("HeatTolerance"), 5.f), Effect(TEXT("Size"), -10.f), Effect(TEXT("Fur"), -9.f), Effect(TEXT("Pigment"), -3.f, 0.5f) };
 		Temperature->HighLimit = 27.f;
-		Temperature->HighLimitGenes = { Effect(TEXT("HeatTolerance"), 21.f), Effect(TEXT("ColdTolerance"), -9.f), Effect(TEXT("Size"), -4.f), Effect(TEXT("Fur"), -6.f) };
+		Temperature->HighLimitGenes = { Effect(TEXT("HeatTolerance"), 21.f), Effect(TEXT("ColdTolerance"), -9.f), Effect(TEXT("Size"), -4.f), Effect(TEXT("Fur"), -6.f), Effect(TEXT("Pigment"), -2.5f, 0.5f) };
+		// Skin folds along the flanks shed heat before they carry a glider (each level of the membrane).
+		FEvoGeneEffect& Folds = Temperature->HighLimitGenes.AddDefaulted_GetRef();
+		Folds.Module = TEXT("Membrane");
+		Folds.Amount = 1.5f;
 		Temperature->MinComfortWidth = 8.f;
 		Temperature->ComfortCurvature = 0.6f;
 		Temperature->StressBurnPerUnit = 0.12f;
@@ -662,7 +684,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		};
 		Habitat(L::Ground, LOCTEXT("Soil", "Ground"), A::None, 1.f, 1.f);
 		Habitat(L::Canopy, LOCTEXT("Crown", "Canopy"), A::None, 1.f, 1.f);
-		Habitat(L::Burrow, LOCTEXT("Burrow", "Burrows"), A::Digging, 0.54f, 1.18f).MinFertility = 0.24f;
+		Habitat(L::Burrow, LOCTEXT("Burrow", "Burrows"), A::Digging, 0.54f, 1.08f).MinFertility = 0.24f;
 		FEvoHabitat& Shrubs = Habitat(L::Understory, LOCTEXT("Low", "Understory"), A::None, 0.8f, 1.04f);
 		Shrubs.MaxMass = 0.95f;
 		Shrubs.MinGrass = 0.12f;
@@ -695,7 +717,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			EEvoFoodSource::Produced, L::Seabed, 4.f, TEXT("Algivory"), 0.f, 0.3f),
 			28.f, 0.012f, {Warm, CellDriver(EEvoCellQuantity::Altitude,-0.48f,-0.12f)}, Aquatic, LOCTEXT("KelpMap", "Kelp · turquoise marks rich seabeds"));
 		Produced(Food(TEXT("Tubers"), LOCTEXT("Tubers", "Tubers"), LOCTEXT("TuberDesc", "Thorny plants store starch underground in fertile soils."),
-			EEvoFoodSource::Produced, L::Burrow, 2.4f, TEXT("SeedDigestion"), 0.f, 0.4f),
+			EEvoFoodSource::Produced, L::Burrow, 2.4f, TEXT("TuberDigestion"), 0.f, 0.4f),
 			26.f, 0.012f, {Warm, CellDriver(EEvoCellQuantity::Fertility,0.24f,0.65f)},
 			{FLinearColor(0.10f,0.05f,0.02f),FLinearColor(0.98f,0.60f,0.25f)}, LOCTEXT("TuberMap", "Tubers · fertile soil in gold"));
 		Insects->Layer = L::Understory;

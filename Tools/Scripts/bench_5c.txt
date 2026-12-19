@@ -1,0 +1,13 @@
+# Phase 5C comparisons at equal duration (30 minutes, predators at minute 5 as in the reference bench):
+# 1) ten unseen seeds (3000, 10919...), 2) the ten reference seeds where the player uses Rain (slot 5) on the most
+# crowded cell at minute 10. Compare with bench_reference.txt (coexistence, diets, extinctions, hunters, islands).
+# Then a common garden with controls on seed 8919 (evo.TestAdvantage: size and cold tolerance shifted, 3 replicates).
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\bench_5c.txt
+wait 3
+evo.Bench 10 30 5 0 3000
+evo.Bench 10 30 5 0 1000 5 10
+evo.NewGame 8919
+evo.BenchRun 15 5
+evo.TestAdvantage Size 0.15 8 3
+evo.TestAdvantage ColdTolerance 0.25 8 3
+evo.Quit

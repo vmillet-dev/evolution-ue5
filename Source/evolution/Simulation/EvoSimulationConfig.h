@@ -369,6 +369,27 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
 	float LayerChangeRings = 0.5f;
 
+	/** Journal: a gene change below this many times what chance produces is variation; above AdvantageSigmas with a measured pressure, a probable advantage; in between, possible drift. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events")
+	float DriftSigmas = 2.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events")
+	float AdvantageSigmas = 3.f;
+
+	/** Fins (trait 0..1): faster in the water and the coastal shallows, slower inland. Speed multipliers at a full trait. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Habitats")
+	float FinWaterSpeedBonus = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Habitats")
+	float FinCoastSpeedBonus = 0.15f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Habitats")
+	float FinLandSpeedPenalty = 0.12f;
+
+	/** Each membrane level above the one gliding needs speeds up glides and powered flight by this share. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Habitats")
+	float MembraneSpeedBonus = 0.25f;
+
 	/** Leave unset to disable gliding without changing mutations. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gliding")
 	TObjectPtr<UEvoInnovationDefinition> Gliding;
@@ -440,6 +461,16 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "1"))
 	int32 IslandSize = 100;
+
+	/** Ecological niche over every habitat layer: the canopy gap rule applies to the access of each layer (burrows, water,
+	 *  seabed, air, undergrowth...). False: the canopy only (phase 3 behaviour, for control runs). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation")
+	bool bNicheAllLayers = true;
+
+	/** Local diet niche: two clusters whose diets on the foods within their reach overlap less than this (Pianka) occupy
+	 *  different niches. 0 disables the diet criterion. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0", ClampMax = "1"))
+	float NicheDietOverlap = 0.6f;
 
 	/** Canopy niche of a group: share of members able to climb that live under a canopy (true), or share in the canopy
 	 *  at the moment of the check (false: climbers that are feeding on the ground count as ground dwellers, so the

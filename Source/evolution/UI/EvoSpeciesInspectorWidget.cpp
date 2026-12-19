@@ -246,6 +246,8 @@ void UEvoSpeciesInspectorWidget::Refresh()
 		FText::AsNumber(FMath::RoundToInt(E.SharedRemains)), FText::AsNumber(FMath::RoundToInt(E.ContestedEnergy)), FText::AsNumber(FMath::RoundToInt(E.Drained))));
 	Notes.Add(FText::Format(LOCTEXT("Groups", "Group hunts {0} · attacks under watch {1} · recoveries {2}"),
 		FText::AsNumber(E.PackHunts), FText::AsNumber(E.Watches), FText::AsNumber(E.Recoveries)));
+	Notes.Add(FText::Format(LOCTEXT("Islands", "Arrivals on another land {0} · matings between natives of different lands {1} · their young {2}"),
+		FText::AsNumber(E.Crossings), FText::AsNumber(E.IslandMatings), FText::AsNumber(E.IslandOffspring)));
 	TArray<FText> Places;
 	for (uint8 I = 0; I < EvoLayerCount; ++I)
 	{

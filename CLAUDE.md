@@ -124,6 +124,12 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   hunter | sick | carrier | night` follows such an animal. `behaviours.txt` tours the behaviour effects (seed 64352 at
   minute 14, seed 8919 at minute 30 for swimmers and diggers). Close the species tree after a run that may speciate
   (`evo.Gallery close`), or it covers the screenshots.
+  `evo.TestTradeoffs` checks that every gene and structure level has a benefit and a cost (`coherence.txt` also runs
+  `evo.Habitats`: access, meals, costs and births per layer and biome, also printed by the bench as "Bench layers" /
+  "Bench biomes" / "Bench islands"). `evo.TestAdvantage <gene> <delta> [minutes] [replicates] [species]` is a common
+  garden with controls (same state and draws, gene shifted in every member; also checks lineages; restores the
+  world). `evo.Bench` takes optional `[seedStart] [powerSlot] [powerMinute]`: unseen seeds, or the player's power on
+  the most crowded cell (`bench_5c.txt`).
 - Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
   (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
   snapshot version is bumped, add a fixture of the previous version first (`save_fixture.txt`, then copy
@@ -293,7 +299,10 @@ Consequences:
   distance and morphological gap at the split. On connected terrain a split needs zero possible exchange (no
   hybrid alive, no compatible pair of the two groups in one layer of neighbouring cells; `MaxHybridShare`
   switches to realized gene flow). The canopy niche of a group is the share able to climb living under a
-  canopy (`bNicheFromAccess`): the layer of the moment hides climbers feeding on the ground. Its birth is presented by `PresentSplit` (slow motion, then
+  canopy (`bNicheFromAccess`): the layer of the moment hides climbers feeding on the ground. The same access rule applies
+  to every habitat layer (`bNicheAllLayers`), and clusters whose diets on the foods within reach overlap less than
+  `NicheDietOverlap` also occupy different niches. Islands: `GetLandId` numbers connected land; arrivals on another land,
+  matings between natives of different lands and their young are counted per species. Its birth is presented by `PresentSplit` (slow motion, then
   pause if auto-pause is on; `SpeciationSlowMotion*` in the config's *Events*).
 
 ## Conventions and pitfalls

@@ -580,17 +580,17 @@ Objectif : expérimenter à l'échelle de la planète.
 
 ### 5C — Cohérence évolutive et équilibre
 
-- [ ] Vérifier les compromis des 24 gènes et huit modules. Corriger la vitesse des nageoires,
+- [x] Vérifier les compromis des 24 gènes et huit modules. Corriger la vitesse des nageoires,
   l'intérêt des griffes de niveau 2, le doublon des cornes et la respiration liée au pigment.
   Clarifier la digestion commune des graines et tubercules et les seuils de spécialisation.
-- [ ] Évaluer la rentabilité des repas par couche, frais d'habitat compris. Mesurer accès, consommation
+- [x] Évaluer la rentabilité des repas par couche, frais d'habitat compris. Mesurer accès, consommation
   et descendance en prairie sèche, forêt, montagne et littoral avant de modifier les rendements globaux.
-- [ ] Distinguer variation, dérive possible et avantage probable dans le journal. Comparer survie et
+- [x] Distinguer variation, dérive possible et avantage probable dans le journal. Comparer survie et
   descendance sur plusieurs générations avec témoins. Vérifier que les mutations préservent les lignées.
-- [ ] Étendre la spéciation écologique aux sept couches et aux régimes locaux durables. Conserver
+- [x] Étendre la spéciation écologique aux sept couches et aux régimes locaux durables. Conserver
   divergence génétique et isolement reproductif. Suivre traversées, accouplements et descendance
   entre les îles avec nage et vol actifs.
-- [ ] Rejouer les graines de référence et des graines inédites. Comparer coexistence, spécialisations,
+- [x] Rejouer les graines de référence et des graines inédites. Comparer coexistence, spécialisations,
   extinctions et survie des chasseurs à durée égale avec le pouvoir du joueur et le banc.
 
 ### 5D — Expérimentation et découverte
@@ -670,6 +670,64 @@ populations restent une seule espèce. Il peut reconnaître une ressource abonda
   « petits corps seulement », « absent ici »).
 - Limites : les effets restent schématiques (points) ; une prise n'a pas d'animation de bond dédiée ;
   l'anneau de perception est plat sur une planète courbe.
+
+#### 5C — Cohérence évolutive et équilibre (fait, 19/12/2026)
+
+- Compromis : `evo.TestTradeoffs` pousse chaque gène de 0,15 à 0,85 et chaque niveau de structure sur un
+  animal de chaque archétype, et relève ce qui s'améliore ou se dégrade (corps, digestion de chaque
+  aliment, plages de confort, accès aux couches, vitesses de nage, de vol, de planage et au sous-sol).
+  41 / 41 ont un avantage et un coût ; les trois gènes de comportement agissent par les décisions.
+  Il révélait la membrane de niveaux 1 et 3 sans avantage et la queue testée sur un corps qui ne grimpe pas.
+- Corrections : les nageoires accélèrent dans l'eau (+50 % au trait 1) et sur la côte (+15 %), ralentissent
+  ailleurs (−12 %), au lieu d'un malus partout ; la digestion des tubercules a son trait (griffes 0,25 par
+  niveau, taille 0,15) : les griffes de niveau 2 rapportent ; le gène « Cornes » devient **Robustesse**
+  (plaques sur le dos), les cornes ne viennent que de la structure ; la respiration suit le métabolisme et
+  le thorax, plus le pigment ; le pigment a un vrai compromis (pelage sombre : −3 °C au froid, −2,5 °C au
+  chaud, neutre à 0,5 : les effets de confort ont un centre) ; les plis de la membrane évacuent la chaleur
+  (+1,5 °C par niveau) et le niveau 3 accélère planage et vol (+25 %) ; les seuils de spécialisation (15 %)
+  sont écrits dans les descriptions des gènes.
+- Rentabilité (bench, lignes « Bench layers » et « Bench biomes », `evo.Habitats`) : à 12 min l'eau
+  (−0,31/s) et le sous-sol (−0,07/s) sont déficitaires ; à 30 min toutes les couches sont rentables
+  (eau +0,75/s, air +0,78/s, sol +0,28/s, canopée +0,28/s). Seul réglage : le sous-sol coûte 1,08 au lieu
+  de 1,18 (déficitaire à 30 min avant). Naissances pour 100 créatures-minutes : forêt 120, plaine 102,
+  côte 86, toundra 34, montagne et désert presque vides (accès < 0,5 %).
+- Journal : chaque adaptation compare le déplacement de la moyenne avec ce que le hasard produit
+  (écart dans l'espèce × √(générations / effectif)) : « variation habituelle » sous 2 fois, « avantage
+  probable » au-delà de 3 fois avec une pression mesurée, « dérive possible » entre les deux ou sans
+  pression (`DriftSigmas`, `AdvantageSigmas`). `events.txt` : 16 variations, 7 dérives, 1 avantage.
+- Témoins : `evo.TestAdvantage <gène> <écart>` rejoue la même partie (même état, mêmes tirages, 3 tirages
+  différents) avec et sans le gène déplacé chez tous les membres. Graine 8919 à 15 min : taille +0,15
+  sans différence nette (188 contre 190 survivants), résistance au froid +0,25 désavantageuse en climat
+  tempéré (147 contre 190, 832 naissances contre 1 073). Les mutations gardent chaque enfant dans la
+  lignée de son parent (PASSED).
+- Spéciation : la règle de la canopée s'applique à l'accès à chacune des sept couches (`bNicheAllLayers`),
+  et deux groupes dont les régimes sur les aliments à leur portée se recouvrent à moins de 0,6 occupent
+  des niches différentes (`NicheDietOverlap`). Le veto d'échange (aucune paire compatible voisine dans
+  une couche) est inchangé. Les témoins de la montagne et de l'île ferment l'air (les volants franchissent
+  une crête) : séparations à 912 et 828 s, aucun croisement après réouverture.
+- Îles : chaque terre (cases émergées connectées) a un numéro ; une arrivée sur une autre terre, un
+  accouplement entre natifs de terres différentes et leurs petits sont comptés (inspecteur, banc).
+- Comparaisons à durée égale (30 min, prédateurs à 5 min, `bench_5c.txt`) :
+
+| Banc | Survie | Population | Espèces | Spéciations (clim. / écol. / comp.) | Extinctions | Recouvrement | Prédateurs vivants | Arrivées sur une autre terre / accouplements |
+|---|---|---|---|---|---|---|---|---|
+| Graines de référence | 10/10 | 520 [25..1227] | 2,4 | 1,5 (3 / 3 / 9) | 0,9 | 0,60 | 0/10 | 865 / 24 |
+| Graines inédites (3000…) | 9/10 | 627 [0..1276] | 1,9 | 1,0 (2 / 4 / 4) | 1,1 | 0,23 | 4/10 | 897 / 38 |
+| Référence + pluie du joueur à 10 min | 10/10 | 593 [57..1201] | 3,1 | 2,2 (4 / 8 / 10) | 1,0 | 0,49 | 1/10 | 1 197 / 63 |
+
+- Limites : la survie des chasseurs à 30 min reste très variable (0 à 4 parties sur 10 selon les graines) ;
+  les régimes durables sont jugés sur ce que les corps digéreraient, pas sur une mémoire des repas ;
+  la membrane de niveau 1 n'est encore qu'un régulateur thermique.
+
+#### Valeurs de référence de la phase 5C (19/12/2026)
+
+| Banc | Survie | Population | Espèces vivantes | Spéciations | Extinctions | Générations | Diversité | ms / pas | Prédateurs vivants |
+|---|---|---|---|---|---|---|---|---|---|
+| 10 min, sans prédateurs | 10/10 | 69,6 [17..134] | 1,2 | 0,2 | 0 | 23,9 | 0,130 | 0,136 | – |
+| 12 min, prédateurs dès 3 min | 10/10 | 75,0 [18..128] | 1,6 | 0,3 | 0,4 | 28,9 | 0,135 | 0,144 | 3/10 |
+| 30 min, prédateurs dès 5 min | 10/10 | 519,8 [25..1227] | 2,4 | 1,5 | 0,9 | 70,8 | 0,156 | 0,165 | 0/10 |
+
+Rejeu identique sur 10/10 graines.
 
 ## Phase 6 — Chronique vivante
 
@@ -831,3 +889,15 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   - `evo.CellInfo` : par exemple « Tubercules 19/20 (Sous-sol, requiert : Creusement) » ;
   - `bench_reference.txt` identique à la référence (rejeu 10/10) ; `TestSaves.ps1` : témoins v2 à v9
     chargés, même empreinte `62aa87ab` pour les deux dispositions du génome.
+- 19/12/2026 — Phase 5C, cohérence évolutive et équilibre : `evo.TestTradeoffs`, nageoires selon le milieu,
+  digestion des tubercules par les griffes, Robustesse au lieu du doublon des cornes, respiration et
+  pigment, membrane thermique et rapide au niveau 3, effets de confort centrés ou par structure, mesures
+  par couche et par biome (banc, `evo.Habitats`), sous-sol moins coûteux, lecture des adaptations
+  (variation, dérive possible, avantage probable), `evo.TestAdvantage`, niches sur les sept couches et
+  les régimes locaux, traversées et accouplements entre terres, `evo.Bench` sur graines inédites ou avec
+  un pouvoir du joueur, traductions. Vérifié :
+  - compilation UE 5.9, données régénérées, français compilé (408 entrées, aucune manquante) ;
+  - `coherence.txt` : compromis 41/41, `evo.TestTraits` PASSED ; `evolution.txt` : hérédité, montagne
+    (912 s) et île (828 s) réussies ; `events.txt` : cohérence PASSED ;
+  - `bench_reference.txt` : nouvelles valeurs ci-dessus, rejeu 10/10 ; `bench_5c.txt` : tableau ci-dessus ;
+  - `TestSaves.ps1` : témoins v2 à v9 chargés, même empreinte `b186be0a` pour les deux dispositions.

@@ -3,6 +3,9 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Ecology/EvoFoodResource.h"
+#include "Environment/EvoEnvironmentFactor.h"
+#include "Genetics/EvoInnovationDefinition.h"
 #include "Planet/EvoHexGrid.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -10,6 +13,118 @@
 #if !UE_BUILD_SHIPPING
 namespace EvoExperiments
 {
+	/**
+	 * Every gene and every structure must have a benefit and a cost (vision: no species is best everywhere).
+	 * Each one is pushed from low to high on a default animal of each archetype; the body numbers, digestion,
+	 * comfort ranges and habitat access that improve are benefits, those that worsen are costs.
+	 */
+	static void Tradeoffs(const TArray<FString>& Args, UWorld* World)
+	{
+		auto* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
+		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
+		if (!Sim || !Config || !Sim->GetConfig()) { return; }
+		// Behaviour genes act through decisions, not body numbers: their trade-off is in the decision rules.
+		const TMap<FName, FString> Behaviours = {
+			{ TEXT("Sociability"), TEXT("+ pack hunts, sentinels / - shares the food of its group, catches fever in crowds") },
+			{ TEXT("Caution"), TEXT("+ avoids predators / - explores less, leaves food behind") },
+			{ TEXT("Aggression"), TEXT("+ hunts earlier / - more failed attacks, more wounds") } };
+		struct FProbe { FString Name; float Low = 0.f; float High = 0.f; bool bHigherIsBetter = true; };
+		auto Probe = [&](const FEvoGenome& G, int32 Archetype)
+		{
+			FEvoCreature C;
+			C.Genome = G;
+			C.Archetype = static_cast<uint8>(Archetype);
+			C.Phenotype = Sim->ComputePhenotype(G, Archetype);
+			C.Abilities = Sim->AbilitiesOf(C);
+			const FEvoPhenotype& P = C.Phenotype;
+			TArray<FProbe> Out;
+			auto Add = [&Out](const FString& Name, float Value, bool bHigherIsBetter) { FProbe& Pr = Out.AddDefaulted_GetRef(); Pr.Name = Name; Pr.Low = Value; Pr.bHigherIsBetter = bHigherIsBetter; };
+			Add(TEXT("speed"), P.Speed, true); Add(TEXT("energy reserve"), P.MaxEnergy, true); Add(TEXT("basal burn"), P.BaseBurn, false);
+			Add(TEXT("move burn"), P.MoveBurn, false); Add(TEXT("eat rate"), P.EatRate, true); Add(TEXT("vision"), static_cast<float>(P.VisionRings), true);
+			Add(TEXT("perception"), P.Perception, true); Add(TEXT("lifespan"), P.Lifespan, true); Add(TEXT("maturity age"), P.MaturityAge, false);
+			Add(TEXT("birth interval"), P.ReproCooldown, false); Add(TEXT("litter"), static_cast<float>(P.LitterSize), true); Add(TEXT("defence"), P.Defense, true);
+			Add(TEXT("climbing"), P.Climbing, true); Add(TEXT("resistance"), P.Resistance, true); Add(TEXT("fins"), P.Fins, true);
+			if (const UEvoInnovationDefinition* Glide = Sim->GetConfig()->Gliding.Get())
+			{
+				Add(TEXT("gliding"), P.GetTrait(Config->FindTrait(Glide->RequiredTrait), 0.f), true);
+			}
+			// Travel speed in the habitats that have their own rules.
+			FEvoCreature Travel = C;
+			Travel.State = EEvoCreatureState::Gliding;
+			Add(TEXT("glide speed"), Sim->GetCreatureMoveRate(Travel), true);
+			Travel.State = EEvoCreatureState::Walking;
+			Travel.Layer = Travel.TargetLayer = static_cast<uint8>(EEvoHabitatLayer::Air);
+			Add(TEXT("flight speed"), Sim->GetCreatureMoveRate(Travel), true);
+			Travel.Layer = Travel.TargetLayer = static_cast<uint8>(EEvoHabitatLayer::Water);
+			Add(TEXT("swim speed"), Sim->GetCreatureMoveRate(Travel), true);
+			Travel.Layer = Travel.TargetLayer = static_cast<uint8>(EEvoHabitatLayer::Burrow);
+			Add(TEXT("speed in burrows"), Sim->GetCreatureMoveRate(Travel), true);
+			for (int32 F = 0; F < Sim->GetNumFoods(); ++F)
+			{
+				Add(Sim->GetFood(F)->Id.ToString(), Sim->GetFoodValue(P, Archetype, F), true);
+			}
+			for (int32 F = 0; F < Sim->GetNumFactors(); ++F)
+			{
+				const FEvoToleranceWindow& W = P.Tolerance[F];
+				if (W.Low > -1.0e6f) { Add(Sim->GetFactor(F)->Id.ToString() + TEXT(" low limit"), W.Low, false); }
+				if (W.High < 1.0e6f) { Add(Sim->GetFactor(F)->Id.ToString() + TEXT(" high limit"), W.High, true); }
+			}
+			for (int32 A = 0; A <= static_cast<int32>(EEvoAdaptation::Shell); ++A)
+			{
+				Add(StaticEnum<EEvoAdaptation>()->GetNameStringByValue(A), UEvoSimulationSubsystem::HasAbility(C, static_cast<EEvoAdaptation>(A)) ? 1.f : 0.f, true);
+			}
+			return Out;
+		};
+		int32 Failures = 0, Checked = 0;
+		auto Compare = [&](const FString& Label, const FEvoGenome& Low, const FEvoGenome& High, const FString* Behaviour)
+		{
+			TArray<FString> Benefits, Costs;
+			for (int32 Archetype = 0; Archetype < Sim->GetNumArchetypes(); ++Archetype)
+			{
+				const TArray<FProbe> A = Probe(Low, Archetype), B = Probe(High, Archetype);
+				for (int32 K = 0; K < A.Num() && K < B.Num(); ++K)
+				{
+					const float Delta = B[K].Low - A[K].Low;
+					if (FMath::Abs(Delta) <= FMath::Max(1e-4f, 0.005f * FMath::Abs(A[K].Low))) { continue; }
+					TArray<FString>& List = (Delta > 0.f) == A[K].bHigherIsBetter ? Benefits : Costs;
+					List.AddUnique(A[K].Name);
+				}
+			}
+			const bool bPassed = Behaviour || (Benefits.Num() > 0 && Costs.Num() > 0);
+			Failures += !bPassed;
+			++Checked;
+			UE_LOG(LogEvolution, Display, TEXT("  %s %s: + %s / - %s%s"), bPassed ? TEXT("PASS") : TEXT("FAIL"), *Label,
+				Benefits.IsEmpty() ? TEXT("nothing") : *FString::Join(Benefits, TEXT(", ")), Costs.IsEmpty() ? TEXT("nothing") : *FString::Join(Costs, TEXT(", ")),
+				Behaviour ? *FString::Printf(TEXT("  [behaviour: %s]"), **Behaviour) : TEXT(""));
+		};
+		const FEvoGenome Base = Config->MakeDefaultGenome();
+		for (int32 G = 0; G < Config->NumGenes(); ++G)
+		{
+			FEvoGenome Low = Base, High = Base;
+			Low.Genes[G] = 0.15f;
+			High.Genes[G] = 0.85f;
+			Compare(FString::Printf(TEXT("gene %s"), *Config->Genes[G].Id.ToString()), Low, High, Behaviours.Find(Config->Genes[G].Id));
+		}
+		for (int32 M = 0; M < Config->NumModules(); ++M)
+		{
+			const FEvoModuleDefinition& Def = Config->Modules[M];
+			for (int32 Level = Def.MinLevel; Level < Def.MaxLevel; ++Level)
+			{
+				FEvoGenome Low = Base, High = Base;
+				Low.SetModule(M, Level);
+				High.SetModule(M, Level + 1);
+				// Structures that open a habitat need a body able to use it: quick, light and climbing.
+				for (const TPair<FName, float>& Able : { TPair<FName, float>(Config->SpeedGene, 0.6f), TPair<FName, float>(Config->ClimbingGene, 0.6f), TPair<FName, float>(Config->SizeGene, 0.2f) })
+				{
+					const int32 Gene = Config->FindGene(Able.Key);
+					if (Gene != INDEX_NONE) { Low.Genes[Gene] = High.Genes[Gene] = Able.Value; }
+				}
+				Compare(FString::Printf(TEXT("module %s %d -> %d"), *Def.Id.ToString(), Level, Level + 1), Low, High, nullptr);
+			}
+		}
+		UE_LOG(LogEvolution, Display, TEXT("evo.TestTradeoffs: %s (%d / %d with a benefit and a cost)"), Failures == 0 ? TEXT("PASSED") : TEXT("FAILED"), Checked - Failures, Checked);
+	}
+
 	static void Heredity(const TArray<FString>& Args, UWorld* World)
 	{
 		auto* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
@@ -56,12 +171,10 @@ namespace EvoExperiments
 		// isolation. The separate ecology experiment keeps all habitats available.
 		auto& Habitats = Sim->GetConfig()->Habitats;
 		TGuardValue<TArray<FEvoHabitat>> RestoreHabitats(Habitats, TArray<FEvoHabitat>(Habitats));
-		if (bSea)
+		// Fliers cross a ridge and swimmers a strait: both controls keep animals on the ground.
+		for (FEvoHabitat& H : Habitats)
 		{
-			for (FEvoHabitat& H : Habitats)
-			{
-				if (H.Requires == EEvoAdaptation::Flight || H.Requires == EEvoAdaptation::Swimming) { H.MaxMass = 0.f; }
-			}
+			if (H.Requires == EEvoAdaptation::Flight || (bSea && H.Requires == EEvoAdaptation::Swimming)) { H.MaxMass = 0.f; }
 		}
 		// Divide the existing herd between two grassy valleys. No genetic edits or threshold changes.
 		// With bSea, the sea replaces the ridge: each valley becomes an island smaller than IslandSize.
@@ -226,6 +339,85 @@ namespace EvoExperiments
 	static void Mountain(const TArray<FString>& Args, UWorld* World) { Barrier(Args, World, false); }
 	static void Island(const TArray<FString>& Args, UWorld* World) { Barrier(Args, World, true); }
 
+	/**
+	 * Common garden with controls: from the same state, the same random draws, the species is run once as it is
+	 * and once with one gene shifted in every member; replicates restart the random stream. Survival, offspring and
+	 * the gene at the end tell whether the shift is an advantage there and then. Also checks that mutations keep
+	 * every individual in the lineage of its parent. The world is restored at the end.
+	 */
+	static void Advantage(const TArray<FString>& Args, UWorld* World)
+	{
+		auto* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
+		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
+		if (!Sim || !Config || !Sim->HasWorld() || !Sim->GetLevel() || Args.Num() < 2) { UE_LOG(LogEvolution, Display, TEXT("evo.TestAdvantage <gene> <delta> [minutes] [replicates] [species]")); return; }
+		const int32 Gene = Config->FindGene(FName(*Args[0]));
+		const float Delta = FCString::Atof(*Args[1]);
+		const float Minutes = Args.IsValidIndex(2) ? FCString::Atof(*Args[2]) : 10.f;
+		const int32 Replicates = Args.IsValidIndex(3) ? FMath::Max(1, FCString::Atoi(*Args[3])) : 3;
+		int32 SpeciesId = Args.IsValidIndex(4) ? FCString::Atoi(*Args[4]) : INDEX_NONE;
+		if (SpeciesId == INDEX_NONE)
+		{
+			for (const FEvoSpecies& S : Sim->GetAllSpecies()) { if (!S.bExtinct && (SpeciesId == INDEX_NONE || S.Population > Sim->GetAllSpecies()[SpeciesId].Population)) { SpeciesId = S.Id; } }
+		}
+		if (Gene == INDEX_NONE || !Sim->GetAllSpecies().IsValidIndex(SpeciesId)) { UE_LOG(LogEvolution, Display, TEXT("evo.TestAdvantage: FAILED (unknown gene or species)")); return; }
+		const int32 Lineage = Sim->GetAllSpecies()[SpeciesId].LineageId;
+		FEvoSimulationSnapshot Start;
+		Sim->CaptureSnapshot(Start);
+		struct FOutcome { int32 Population = 0; int32 Births = 0; float Gene = 0.f; bool bLineages = true; };
+		auto Run = [&](int32 Replicate, bool bTreated)
+		{
+			Sim->RestoreSnapshot(Sim->GetLevel(), Start);
+			Sim->DevReseed(Replicate);
+			int32 BirthsBefore = 0;
+			for (const FEvoSpecies& S : Sim->GetAllSpecies()) { if (S.LineageId == Lineage) { BirthsBefore += S.TotalBirths; } }
+			if (bTreated) { Sim->DevShiftGene(SpeciesId, Gene, Delta); }
+			Sim->RunHeadless(Minutes * 60.f);
+			FOutcome Out;
+			double GeneSum = 0.0;
+			TMap<int32, int32> SpeciesOf;
+			for (const FEvoCreature& C : Sim->GetCreatures()) { if (C.bAlive) { SpeciesOf.Add(C.Id, C.SpeciesId); } }
+			for (const FEvoCreature& C : Sim->GetCreatures())
+			{
+				if (!C.bAlive || !Sim->GetAllSpecies().IsValidIndex(C.SpeciesId)) { continue; }
+				const FEvoSpecies& S = Sim->GetAllSpecies()[C.SpeciesId];
+				// Mutations change genes, never the lineage: a child belongs to the lineage of its parent.
+				if (const int32* ParentSpecies = SpeciesOf.Find(C.ParentId))
+				{
+					Out.bLineages &= Sim->GetAllSpecies()[*ParentSpecies].LineageId == S.LineageId;
+				}
+				if (S.LineageId == Lineage) { ++Out.Population; GeneSum += C.Genome.Genes[Gene]; }
+			}
+			for (const FEvoSpecies& S : Sim->GetAllSpecies()) { if (S.LineageId == Lineage) { Out.Births += S.TotalBirths; } }
+			Out.Births -= BirthsBefore;
+			Out.Gene = Out.Population > 0 ? static_cast<float>(GeneSum / Out.Population) : 0.f;
+			return Out;
+		};
+		int32 Better = 0, Lineages = 0;
+		double PopControl = 0.0, PopTreated = 0.0, BirthsControl = 0.0, BirthsTreated = 0.0;
+		for (int32 R = 0; R < Replicates; ++R)
+		{
+			const FOutcome Control = Run(R, false);
+			const FOutcome Treated = Run(R, true);
+			PopControl += Control.Population; PopTreated += Treated.Population;
+			BirthsControl += Control.Births; BirthsTreated += Treated.Births;
+			Better += Treated.Population > Control.Population;
+			Lineages += Control.bLineages && Treated.bLineages;
+			UE_LOG(LogEvolution, Display, TEXT("  replicate %d: control %d alive, %d births, gene %.2f  |  %s %+.2f: %d alive, %d births, gene %.2f"), R + 1,
+				Control.Population, Control.Births, Control.Gene, *Config->Genes[Gene].Id.ToString(), Delta, Treated.Population, Treated.Births, Treated.Gene);
+		}
+		Sim->RestoreSnapshot(Sim->GetLevel(), Start);
+		const TCHAR* Verdict = PopTreated > PopControl * 1.1 && Better * 2 > Replicates ? TEXT("advantage")
+			: (PopTreated < PopControl * 0.9 && Better * 2 < Replicates ? TEXT("disadvantage") : TEXT("no clear difference"));
+		UE_LOG(LogEvolution, Display, TEXT("evo.TestAdvantage %s %+.2f on %s over %.0f min: %s (survivors %.0f vs %.0f, births %.0f vs %.0f, treated ahead in %d / %d); lineages %s"),
+			*Config->Genes[Gene].Id.ToString(), Delta, *Sim->GetAllSpecies()[SpeciesId].Name.ToString(), Minutes, Verdict,
+			PopTreated / Replicates, PopControl / Replicates, BirthsTreated / Replicates, BirthsControl / Replicates, Better, Replicates,
+			Lineages == Replicates ? TEXT("PASSED") : TEXT("FAILED"));
+	}
+
+	static FAutoConsoleCommandWithWorldAndArgs TestAdvantage(TEXT("evo.TestAdvantage"), TEXT("evo.TestAdvantage <gene> <delta> [minutes] [replicates] [species]: common garden with controls (same state and draws, one gene shifted), plus a lineage check; the world is restored"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Advantage));
+	static FAutoConsoleCommandWithWorldAndArgs TestTradeoffs(TEXT("evo.TestTradeoffs"), TEXT("evo.TestTradeoffs: every gene and every structure level must have a benefit and a cost (body, diet, comfort, habitats)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Tradeoffs));
 	static FAutoConsoleCommandWithWorldAndArgs TestHeredity(TEXT("evo.TestHeredity"), TEXT("Check recombination, re-expression and shell costs"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Heredity));
 	static FAutoConsoleCommandWithWorldAndArgs TestMountain(TEXT("evo.TestMountain"), TEXT("evo.TestMountain [seed]: split the herd, reopen the pass and check parentage"),

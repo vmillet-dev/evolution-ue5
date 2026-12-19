@@ -48,12 +48,44 @@ struct FEvoSpeciationDiagnostics
 	float MaxCanopyGap = 0.f, MaxClimberGap = 0.f;
 	/** Clusters far enough apart whose canopy gap reaches the config's CanopyGap, and what stopped them. */
 	int32 Niche = 0, NicheClimatic = 0, NicheBridged = 0;
+	/** Niches found by a layer other than the canopy, and by the local diet. */
+	int32 LayerNiche = 0, DietNiche = 0;
 	/** Clusters far enough apart whose climber gap reaches CanopyGap: the trees would separate them if climbers stayed up. */
 	int32 ClimberNiche = 0;
 	/** On connected terrain: realized gene flow between the clusters (hybrid share among members with both parents alive). */
 	double HybridShareSum = 0.0, RandomHybridShareSum = 0.0, ClimberHybridShareSum = 0.0;
 	int32 HybridSamples = 0, ClimberHybridSamples = 0;
 	int32 Clustered() const { return Checks - Close; }
+};
+
+/**
+ * What each habitat layer and each biome gives and costs, for the bench (vision: measure access, consumption and
+ * offspring before changing global yields). Observation only: reset with each world, never read by the model.
+ */
+struct FEvoHabitatMeasures
+{
+	/** Creature-seconds lived, energy burnt (basal, environment, movement), time spent eating and energy eaten per layer. */
+	double LayerSeconds[EvoLayerCount] = {};
+	double LayerBurn[EvoLayerCount] = {};
+	double LayerMealSeconds[EvoLayerCount] = {};
+	double LayerMealEnergy[EvoLayerCount] = {};
+	/** Creature-seconds, energy eaten and births per biome. */
+	double BiomeSeconds[EvoBiomeCount] = {};
+	double BiomeEnergy[EvoBiomeCount] = {};
+	int32 BiomeBirths[EvoBiomeCount] = {};
+
+	void Add(const FEvoHabitatMeasures& Other)
+	{
+		for (int32 L = 0; L < EvoLayerCount; ++L)
+		{
+			LayerSeconds[L] += Other.LayerSeconds[L]; LayerBurn[L] += Other.LayerBurn[L];
+			LayerMealSeconds[L] += Other.LayerMealSeconds[L]; LayerMealEnergy[L] += Other.LayerMealEnergy[L];
+		}
+		for (int32 B = 0; B < EvoBiomeCount; ++B)
+		{
+			BiomeSeconds[B] += Other.BiomeSeconds[B]; BiomeEnergy[B] += Other.BiomeEnergy[B]; BiomeBirths[B] += Other.BiomeBirths[B];
+		}
+	}
 };
 
 /**
@@ -143,6 +175,12 @@ public:
 
 	/** Tests: pauses the running game exactly once the step counter reaches Step (0 = never). Changes no state of the model. */
 	void PauseAtStep(int64 Step) { PauseStep = Step; }
+
+	/** Experiments (dev tools only): shift a gene in every living member of a species (both alleles), phenotypes recomputed. */
+	void DevShiftGene(int32 SpeciesId, int32 Gene, float Delta);
+
+	/** Experiments (dev tools only): restart the random stream from the seed and a salt, for replicates of an experiment. */
+	void DevReseed(int32 Salt) { Rng.Initialize(Seed * 7919 + Salt * 104729 + 17); }
 	float GetStepDuration() const;
 
 	/** Fraction of a step accumulated but not yet simulated (smooth rendering between steps). */
@@ -233,6 +271,9 @@ public:
 	/** Hands the renderer what animals did since the last call (births, hunts, shares, watches, escapes...). */
 	void ConsumeActionRecords(TArray<FEvoActionRecord>& OutRecords);
 
+	/** Access, meals, costs and births per layer and biome since the world was created or loaded (bench, evo.Habitats). */
+	const FEvoHabitatMeasures& GetHabitatMeasures() const { return HabitatMeasures; }
+
 	// Raw layers for rendering (indexed by cell).
 	const TArray<float>& GetAltitudes() const { return Altitude; }
 	const TArray<float>& GetTemperatures() const { return Temperature; }
@@ -248,6 +289,8 @@ public:
 	const TArray<float>& GetTransientTemperatures() const { return TransientTemperature; }
 	/** Simulated time of the last seed carried into each cell by an animal (very negative: never). Observation only. */
 	const TArray<float>& GetSeedingTimes() const { return SeedingTime; }
+	/** Land mass of a cell (connected land cells), INDEX_NONE at sea. */
+	int32 GetLandId(int32 Cell) const { return LandId.IsValidIndex(Cell) ? LandId[Cell] : INDEX_NONE; }
 	/** Tree cover (0..1) and fruit (biomass units) per cell; creatures living in the canopy per cell. */
 	const TArray<float>& GetTreeCover() const { return TreeCover; }
 	const TArray<float>& GetFruit() const { return Fruit; }
@@ -681,6 +724,10 @@ private:
 	TArray<float> MutationBoost;
 	/** Observation for the visuals (seedlings): never read by the simulation, not saved. */
 	TArray<float> SeedingTime;
+	/** Land mass of each land cell (INDEX_NONE at sea), relabelled after the terrain changes. Counting only. */
+	TArray<int32> LandId;
+	bool bLandsDirty = true;
+	void RefreshLands();
 	TArray<float> TreeCover;
 	TArray<float> Fruit;
 	TArray<uint16> LayerCount[EvoLayerCount];
@@ -706,6 +753,7 @@ private:
 	TArray<FEvoDeathRecord> PendingDeaths;
 	/** Observation for the renderer, bounded (the oldest are dropped when nobody consumes them). */
 	TArray<FEvoActionRecord> PendingActions;
+	FEvoHabitatMeasures HabitatMeasures;
 	void RecordAction(const FEvoCreature& C, EEvoCreatureAction Action, int32 OtherId = INDEX_NONE);
 	TArray<FEvoSpecies> Species;
 

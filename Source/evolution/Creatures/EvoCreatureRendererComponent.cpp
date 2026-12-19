@@ -118,6 +118,8 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 		Visual.SizeGene = GenomeConfig->FindGene(Set->SizeGene);
 		Visual.LegGene = GenomeConfig->FindGene(Set->LegLengthGene);
 		Visual.SaturationGene = GenomeConfig->FindGene(Set->SaturationGene);
+		Visual.BreathRateGene = GenomeConfig->FindGene(Set->BreathRateGene);
+		Visual.BreathDepthGene = GenomeConfig->FindGene(Set->BreathDepthGene);
 		Visual.FurGene = GenomeConfig->FindGene(Set->FurGene);
 		Visual.LegsModule = GenomeConfig->GetLegsModuleIndex();
 		Visual.CloseUpClass = Set->CloseUpActorClass.LoadSynchronous();
@@ -523,7 +525,7 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 	const float Bob = Pose.WalkAmount * FMath::Abs(FMath::Sin(Pose.WalkPhase)) * 0.09f * S;
 	const float Sink = (1.f - Pose.Fade) * (LegLength + S) * 0.9f + Pose.SwimAmount * Set.SwimSink * (LegLength + S);
 	const float EatDip = Pose.EatAmount * (0.55f + 0.45f * FMath::Sin(Pose.Time * 6.5f + IdHash * 20.f)) - 0.75f * Pose.AlertAmount;
-	const float Breath = 1.f + 0.035f * FMath::Sin(Pose.Time * (2.f + Genome.Get(Visual.SaturationGene) * 1.6f) + IdHash * 10.f);
+	const float Breath = 1.f + (0.025f + 0.03f * Genome.Get(Visual.BreathDepthGene)) * FMath::Sin(Pose.Time * (1.6f + Genome.Get(Visual.BreathRateGene) * 2.f) + IdHash * 10.f);
 	const float BlinkPhase = FMath::Frac(Pose.Time * 0.23f + IdHash);
 	const float Blink = BlinkPhase > 0.965f ? 0.12f : 1.f;
 	const float Wag = FMath::Sin(Pose.Time * 9.f + IdHash * 6.f) * (0.15f + 0.35f * Pose.WalkAmount);

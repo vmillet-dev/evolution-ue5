@@ -114,6 +114,9 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	PredatorCount.Init(0, N);
 	MutationBoost.Init(0.f, N);
 	SeedingTime.Init(-1.0e6f, N);
+	LandId.Init(INDEX_NONE, N);
+	bLandsDirty = true;
+	HabitatMeasures = FEvoHabitatMeasures();
 	TreeCover.Init(0.f, N);
 	Fruit.Init(0.f, N);
 	for (int32 I = 0; I < EvoLayerCount; ++I)
@@ -737,6 +740,30 @@ void UEvoSimulationSubsystem::ConsumeDeathRecords(TArray<FEvoDeathRecord>& OutRe
 	PendingDeaths.Reset();
 }
 
+void UEvoSimulationSubsystem::DevShiftGene(int32 SpeciesId, int32 Gene, float Delta)
+{
+	if (!GenomeConfig || !GenomeConfig->Genes.IsValidIndex(Gene))
+	{
+		return;
+	}
+	const FEvoGeneDefinition& Def = GenomeConfig->Genes[Gene];
+	for (FEvoCreature& C : Creatures)
+	{
+		if (!C.bAlive || C.SpeciesId != SpeciesId)
+		{
+			continue;
+		}
+		C.Genome.Genes[Gene] = FMath::Clamp(C.Genome.Genes[Gene] + Delta, Def.MinValue, Def.MaxValue);
+		if (C.Genome.Latent[Gene] >= 0.f)
+		{
+			C.Genome.Latent[Gene] = FMath::Clamp(C.Genome.Latent[Gene] + Delta, Def.MinValue, Def.MaxValue);
+		}
+		C.Phenotype = ComputePhenotype(C.Genome, C.Archetype);
+		C.Phenotype.Lifespan *= C.LifespanScale;
+		C.Abilities = AbilitiesOf(C);
+	}
+}
+
 void UEvoSimulationSubsystem::ConsumeActionRecords(TArray<FEvoActionRecord>& OutRecords)
 {
 	OutRecords = MoveTemp(PendingActions);
@@ -761,8 +788,40 @@ void UEvoSimulationSubsystem::RecordAction(const FEvoCreature& C, EEvoCreatureAc
 // ------------------------------------------------------------------------------------------------
 // Commands
 
+void UEvoSimulationSubsystem::RefreshLands()
+{
+	bLandsDirty = false;
+	LandId.Init(INDEX_NONE, Grid->Num());
+	int32 Next = 0;
+	TArray<int32> Stack;
+	for (int32 Start = 0; Start < Grid->Num(); ++Start)
+	{
+		if (LandId[Start] != INDEX_NONE || Altitude[Start] < 0.f)
+		{
+			continue;
+		}
+		LandId[Start] = Next;
+		Stack.Reset();
+		Stack.Add(Start);
+		while (Stack.Num() > 0)
+		{
+			const int32 Cell = Stack.Pop(EAllowShrinking::No);
+			for (const int32 Neighbor : Grid->GetNeighbors(Cell))
+			{
+				if (LandId[Neighbor] == INDEX_NONE && Altitude[Neighbor] >= 0.f)
+				{
+					LandId[Neighbor] = Next;
+					Stack.Add(Neighbor);
+				}
+			}
+		}
+		++Next;
+	}
+}
+
 void UEvoSimulationSubsystem::MarkTerrainDirty(TConstArrayView<int32> Cells)
 {
+	bLandsDirty = true;
 	uint32 ChunkMask = 0;
 	for (const int32 Cell : Cells)
 	{
@@ -895,6 +954,7 @@ int32 UEvoSimulationSubsystem::CreateSpecies(const FText& Name, const FEvoGenome
 	// Event detection starts from the founders: the first adaptation is measured from them.
 	FMemory::Memcpy(NewSpecies.AdaptationReference.Values, CleanFounder.Genes, sizeof(NewSpecies.AdaptationReference.Values));
 	NewSpecies.AdaptationReferenceTime = static_cast<float>(SimTime);
+	NewSpecies.AdaptationReferenceGeneration = NewSpecies.MaxGeneration;
 	NewSpecies.GenerationMilestonesReached = 0;
 	ResetSelectionTally(NewSpecies);
 	MarkSeenModules(NewSpecies, CleanFounder);

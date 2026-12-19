@@ -3,6 +3,7 @@
 #include "Debug/EvoDevSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoBiomeSet.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Creatures/EvoSpeciesArchetype.h"
@@ -66,6 +67,10 @@ namespace EvoDevPrivate
 	{
 		return Args.IsValidIndex(Index) ? FCString::Atof(*Args[Index]) : Default;
 	}
+
+	// Defined with the bench helpers below.
+	static FString FormatLayers(const UEvoSimulationSubsystem& Simulation, const FEvoHabitatMeasures& M);
+	static FString FormatBiomes(const UEvoSimulationSubsystem& Simulation, const FEvoHabitatMeasures& M);
 }
 
 #if !UE_BUILD_SHIPPING
@@ -672,10 +677,11 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoStatsCommand(TEXT("evo.Stats"), T
 		UEvoDevSubsystem::LogStatistics(World);
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoBenchCommand(TEXT("evo.Bench"), TEXT("evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]: headless test bench (CSV in Saved/Bench)"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoBenchCommand(TEXT("evo.Bench"), TEXT("evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism] [seedStart] [powerSlot] [powerMinute]: headless test bench (CSV in Saved/Bench); seedStart other than 1000 plays unseen seeds, powerSlot > 0 has the player use that power on the most crowded cell"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoDevSubsystem::RunBench(World, FMath::RoundToInt(ArgFloat(Args, 0, 10.f)), ArgFloat(Args, 1, 10.f), FMath::RoundToInt(ArgFloat(Args, 2, 0.f)), ArgFloat(Args, 3, 0.f) > 0.f);
+		UEvoDevSubsystem::RunBench(World, FMath::RoundToInt(ArgFloat(Args, 0, 10.f)), ArgFloat(Args, 1, 10.f), FMath::RoundToInt(ArgFloat(Args, 2, 0.f)), ArgFloat(Args, 3, 0.f) > 0.f,
+			FMath::RoundToInt(ArgFloat(Args, 4, 1000.f)), FMath::RoundToInt(ArgFloat(Args, 5, 0.f)), FMath::RoundToInt(ArgFloat(Args, 6, 10.f)));
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoPredatorsCommand(TEXT("evo.Predators"), TEXT("evo.Predators [count]: introduce carnivores next to the biggest herd"),
@@ -769,6 +775,15 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoVisualsCommand(TEXT("evo.Visuals"
 			const AEvoOrbitCameraPawn* Camera = FindCamera(World);
 			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals decorative animals: visibility %.2f at camera altitude %.2f, frame %.1f ms"), Ambient->GetVisibility(), Camera ? Camera->GetAltitudeRatio() : -1.f, FApp::GetDeltaTime() * 1000.0);
 		}
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoHabitatsCommand(TEXT("evo.Habitats"), TEXT("evo.Habitats: access, meals, costs and births per habitat layer and biome since the world was created or loaded"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		if (!Simulation || !Simulation->HasWorld()) { return; }
+		UE_LOG(LogEvolution, Display, TEXT("evo.Habitats layers:%s"), *EvoDevPrivate::FormatLayers(*Simulation, Simulation->GetHabitatMeasures()));
+		UE_LOG(LogEvolution, Display, TEXT("evo.Habitats biomes:%s"), *EvoDevPrivate::FormatBiomes(*Simulation, Simulation->GetHabitatMeasures()));
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoCellInfoCommand(TEXT("evo.CellInfo"), TEXT("evo.CellInfo [cell]: log the text the hover panel shows for a cell (default: the most crowded cell)"),
@@ -1452,6 +1467,10 @@ namespace EvoDevPrivate
 		/** Mean carcass stock per land cell. */
 		float CarcassStock = 0.f;
 		FEvoSpeciationDiagnostics Checks;
+		/** Access, meals, costs and births per layer and biome over the whole game. */
+		FEvoHabitatMeasures Habitats;
+		/** Islands: arrivals on another land mass, matings between natives of different land masses, their offspring. */
+		int32 Crossings = 0, IslandMatings = 0, IslandOffspring = 0;
 		double MeanStepMs = 0.0;
 		double MaxStepMs = 0.0;
 		uint32 Checksum = 0;
@@ -1596,6 +1615,40 @@ namespace EvoDevPrivate
 		}
 	}
 
+	/** Per layer: share of the life spent there, energy per second while eating, balance per second lived there (meals minus every cost). */
+	static FString FormatLayers(const UEvoSimulationSubsystem& Simulation, const FEvoHabitatMeasures& M)
+	{
+		double Total = 0.0;
+		for (int32 L = 0; L < EvoLayerCount; ++L) { Total += M.LayerSeconds[L]; }
+		FString Out;
+		for (int32 L = 0; L < EvoLayerCount; ++L)
+		{
+			if (M.LayerSeconds[L] <= 0.0) { continue; }
+			const FEvoHabitat* H = Simulation.Habitat(static_cast<uint8>(L));
+			const FString Name = H ? H->Name.ToString() : StaticEnum<EEvoHabitatLayer>()->GetNameStringByValue(L);
+			Out += FString::Printf(TEXT("  %s access=%.1f%% meal=%.2f/s net=%+.3f/s"), *Name, 100.0 * M.LayerSeconds[L] / FMath::Max(Total, 1e-6),
+				M.LayerMealSeconds[L] > 0.0 ? M.LayerMealEnergy[L] / M.LayerMealSeconds[L] : 0.0, (M.LayerMealEnergy[L] - M.LayerBurn[L]) / M.LayerSeconds[L]);
+		}
+		return Out;
+	}
+
+	/** Per biome: share of the life spent there, energy eaten per second lived there, births per 100 creature-minutes. */
+	static FString FormatBiomes(const UEvoSimulationSubsystem& Simulation, const FEvoHabitatMeasures& M)
+	{
+		double Total = 0.0;
+		for (int32 B = 0; B < EvoBiomeCount; ++B) { Total += M.BiomeSeconds[B]; }
+		const UEvoBiomeSet* Biomes = Simulation.GetBiomeSet();
+		FString Out;
+		for (int32 B = 0; B < EvoBiomeCount; ++B)
+		{
+			if (M.BiomeSeconds[B] <= 0.0) { continue; }
+			const FString Name = Biomes ? Biomes->GetBiomeName(static_cast<EEvoBiome>(B)).ToString() : FString::FromInt(B);
+			Out += FString::Printf(TEXT("  %s access=%.1f%% intake=%.3f/s births=%.2f"), *Name, 100.0 * M.BiomeSeconds[B] / FMath::Max(Total, 1e-6),
+				M.BiomeEnergy[B] / M.BiomeSeconds[B], 100.0 * 60.0 * M.BiomeBirths[B] / M.BiomeSeconds[B]);
+		}
+		return Out;
+	}
+
 	static FString FormatFoodShares(const UEvoSimulationSubsystem& Simulation, const float* Shares)
 	{
 		FString Text;
@@ -1670,7 +1723,7 @@ namespace EvoDevPrivate
 		Streaks = MoveTemp(Next);
 	}
 
-	static FEvoBenchRun PlayBenchSeed(UWorld* World, UEvoSimulationSubsystem& Simulation, UEvoLevelDefinition* Level, int32 Seed, float Minutes, int32 PredatorMinute)
+	static FEvoBenchRun PlayBenchSeed(UWorld* World, UEvoSimulationSubsystem& Simulation, UEvoLevelDefinition* Level, int32 Seed, float Minutes, int32 PredatorMinute, int32 PowerSlot = 0, int32 PowerMinute = 10)
 	{
 		FEvoBenchRun Run;
 		Run.Seed = Seed;
@@ -1686,6 +1739,21 @@ namespace EvoDevPrivate
 			{
 				UEvoDevSubsystem::IntroducePredators(World, 8);
 				bPredatorsIntroduced = true;
+			}
+			// The player's power, once, on the most crowded cell (as evo.Power <slot> herd).
+			if (PowerSlot > 0 && Minute == PowerMinute)
+			{
+				UEvoPowerSubsystem* Powers = World->GetSubsystem<UEvoPowerSubsystem>();
+				const TArray<uint16>& Counts = Simulation.GetCreatureCounts();
+				int32 Cell = INDEX_NONE;
+				for (int32 Index = 0; Index < Counts.Num(); ++Index) { Cell = (Counts[Index] > 0 && (Cell == INDEX_NONE || Counts[Index] > Counts[Cell])) ? Index : Cell; }
+				if (Powers && Cell != INDEX_NONE && Powers->GetAvailablePowers().IsValidIndex(PowerSlot - 1))
+				{
+					UEvoPowerDefinition* Power = Powers->GetAvailablePowers()[PowerSlot - 1];
+					Powers->AddEnergy(Power->Cost);
+					FText Reason;
+					Powers->ExecutePower(Power, Cell, Reason);
+				}
 			}
 			const int64 StepsBefore = Simulation.GetStepCount();
 			const double Start = FPlatformTime::Seconds();
@@ -1716,6 +1784,13 @@ namespace EvoDevPrivate
 			if (S.ParentSpeciesId != INDEX_NONE) { ++Run.SplitKinds[FMath::Min(5, static_cast<int32>(S.SplitKind))]; }
 		}
 		Run.Checks = Simulation.GetSpeciationDiagnostics();
+		Run.Habitats = Simulation.GetHabitatMeasures();
+		for (const FEvoSpecies& S : Simulation.GetAllSpecies())
+		{
+			Run.Crossings += S.Ecology.Crossings;
+			Run.IslandMatings += S.Ecology.IslandMatings;
+			Run.IslandOffspring += S.Ecology.IslandOffspring;
+		}
 		MeasureFoodWeb(Simulation, Run);
 		MeasureGenetics(Simulation, Run);
 		int32 Land = 0, Wooded = 0, InCanopy = 0, PlantEaters = 0, Climbers = 0;
@@ -1752,9 +1827,9 @@ namespace EvoDevPrivate
 	static FString FormatChecks(const FEvoSpeciationDiagnostics& D)
 	{
 		const int32 Clustered = FMath::Max(1, D.Clustered());
-		return FString::Printf(TEXT("examined=%d close=%d noCriterion=%d parentBridge=%d groundBridge=%d canopyBridge=%d hybridVeto=%d noKind=%d splits=%d | far apart: canopyGap mean=%.2f max=%.2f climberGap mean=%.2f max=%.2f niche=%d (climatic %d, bridged %d) climberNiche=%d | hybrids %.1f%% (random mating %.1f%%, %d samples), climber niche %.1f%% (%d)"),
+		return FString::Printf(TEXT("examined=%d close=%d noCriterion=%d parentBridge=%d groundBridge=%d canopyBridge=%d hybridVeto=%d noKind=%d splits=%d | far apart: canopyGap mean=%.2f max=%.2f climberGap mean=%.2f max=%.2f niche=%d (climatic %d, bridged %d, other layers %d, diet %d) climberNiche=%d | hybrids %.1f%% (random mating %.1f%%, %d samples), climber niche %.1f%% (%d)"),
 			D.Checks, D.Close, D.NoCriterion, D.ParentBridge, D.GroundBridge, D.CanopyBridge, D.HybridVeto, D.NoKind, D.Splits,
-			D.CanopyGapSum / Clustered, D.MaxCanopyGap, D.ClimberGapSum / Clustered, D.MaxClimberGap, D.Niche, D.NicheClimatic, D.NicheBridged, D.ClimberNiche,
+			D.CanopyGapSum / Clustered, D.MaxCanopyGap, D.ClimberGapSum / Clustered, D.MaxClimberGap, D.Niche, D.NicheClimatic, D.NicheBridged, D.LayerNiche, D.DietNiche, D.ClimberNiche,
 			100.0 * D.HybridShareSum / FMath::Max(1, D.HybridSamples), 100.0 * D.RandomHybridShareSum / FMath::Max(1, D.HybridSamples), D.HybridSamples, 100.0 * D.ClimberHybridShareSum / FMath::Max(1, D.ClimberHybridSamples), D.ClimberHybridSamples);
 	}
 
@@ -1782,7 +1857,7 @@ namespace EvoDevPrivate
 	};
 }
 
-void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute, bool bCheckDeterminism)
+void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute, bool bCheckDeterminism, int32 SeedStart, int32 PowerSlot, int32 PowerMinute)
 {
 	using namespace EvoDevPrivate;
 	UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
@@ -1797,11 +1872,11 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 
 	for (int32 Index = 0; Index < Seeds; ++Index)
 	{
-		const int32 Seed = 1000 + Index * 7919;
-		FEvoBenchRun Run = PlayBenchSeed(World, *Simulation, Level, Seed, Minutes, PredatorMinute);
+		const int32 Seed = SeedStart + Index * 7919;
+		FEvoBenchRun Run = PlayBenchSeed(World, *Simulation, Level, Seed, Minutes, PredatorMinute, PowerSlot, PowerMinute);
 		if (bCheckDeterminism)
 		{
-			const FEvoBenchRun Replay = PlayBenchSeed(World, *Simulation, Level, Seed, Minutes, PredatorMinute);
+			const FEvoBenchRun Replay = PlayBenchSeed(World, *Simulation, Level, Seed, Minutes, PredatorMinute, PowerSlot, PowerMinute);
 			Run.Deterministic = (Replay.Checksum == Run.Checksum && Replay.Curve == Run.Curve) ? 1 : 0;
 		}
 		UE_LOG(LogEvolution, Display, TEXT("Bench seed %d: %s  peak=%d  population per minute: %s"), Seed, Run.bAlive ? TEXT("ALIVE") : TEXT("EXTINCT"), Run.Peak, *Run.Curve);
@@ -1899,6 +1974,17 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		*FormatFoodShares(*Simulation, FoodShares), PredatorsAlive, Seeds, *CarcassStock.Format(TEXT("carcassStock"), true));
 	UE_LOG(LogEvolution, Display, TEXT("Bench diets: seeds with a species drawing 10 %%+ of its energy from each food: %s  %s over %d seeds with two species or more"),
 		*FormatFoodCounts(*Simulation, SeedsWithEaters), *DietOverlap.Format(TEXT("dietOverlap"), true), DietOverlap.Count);
+	FEvoHabitatMeasures AllHabitats;
+	for (const FEvoBenchRun& Run : Runs) { AllHabitats.Add(Run.Habitats); }
+	int32 Crossings = 0, IslandMatings = 0, IslandOffspring = 0, SeedsCrossing = 0;
+	for (const FEvoBenchRun& Run : Runs)
+	{
+		Crossings += Run.Crossings; IslandMatings += Run.IslandMatings; IslandOffspring += Run.IslandOffspring; SeedsCrossing += Run.Crossings > 0;
+	}
+	UE_LOG(LogEvolution, Display, TEXT("Bench islands: %d arrivals on another land mass (%d seeds), %d matings between natives of different lands, %d offspring"),
+		Crossings, SeedsCrossing, IslandMatings, IslandOffspring);
+	UE_LOG(LogEvolution, Display, TEXT("Bench layers:%s"), *FormatLayers(*Simulation, AllHabitats));
+	UE_LOG(LogEvolution, Display, TEXT("Bench biomes:%s"), *FormatBiomes(*Simulation, AllHabitats));
 	UE_LOG(LogEvolution, Display, TEXT("Bench speciation kinds (total | seeds):%s |%s"), *FormatSplitKinds(SplitKinds), *FormatSplitKinds(SeedsWithKind));
 	UE_LOG(LogEvolution, Display, TEXT("Bench speciation checks: %s"), *FormatChecks(Checks));
 	if (Checked > 0)

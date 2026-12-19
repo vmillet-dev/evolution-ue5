@@ -161,6 +161,8 @@ private:
 		int32 SizeGene = INDEX_NONE;
 		int32 LegGene = INDEX_NONE;
 		int32 SaturationGene = INDEX_NONE;
+		int32 BreathRateGene = INDEX_NONE;
+		int32 BreathDepthGene = INDEX_NONE;
 		int32 FurGene = INDEX_NONE;
 		/** Module giving the number of leg pairs (LegPairs layout). */
 		int32 LegsModule = INDEX_NONE;

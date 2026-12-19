@@ -26,7 +26,7 @@
  *   evo.Selection [speciesId]                    log selection reports (pressures, impact, severity)
  *   evo.Events [count] [speciesId]               log the last structured events (all fields) and check the history
  *   evo.Config <property> [value]                read / set a number of the simulation config (this session only)
- *   evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]
+ *   evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism] [seedStart] [powerSlot] [powerMinute]
  *                                                headless test bench: survival, species, genetic diversity,
  *                                                cost per step, replay checksum; CSV in Saved/Bench
  *   evo.Predators [count]                        introduce a carnivore species next to the biggest herd
@@ -59,7 +59,8 @@ public:
 	static void LogSelection(UWorld* World, int32 OnlySpeciesId = INDEX_NONE);
 	/** Last Count structured events (of one species, or all), every field, then a summary and consistency checks. */
 	static void LogEvents(UWorld* World, int32 Count, int32 OnlySpeciesId = INDEX_NONE);
-	static void RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute = 0, bool bCheckDeterminism = false);
+	/** SeedStart: first seed (1000 = the reference seeds). PowerSlot > 0: the player uses that power on the most crowded cell at PowerMinute. */
+	static void RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute = 0, bool bCheckDeterminism = false, int32 SeedStart = 1000, int32 PowerSlot = 0, int32 PowerMinute = 10);
 	static void IntroducePredators(UWorld* World, int32 Count);
 
 	/** Starts the camera independence test (see evo.TestCamera). */

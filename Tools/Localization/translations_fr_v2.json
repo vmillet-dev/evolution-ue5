@@ -276,5 +276,18 @@
 "{0} {1} ({2})": "{0} {1} ({2})",
 "{0} {1} ({2}, {3})": "{0} {1} ({2}, {3})",
 "no food": "aucune nourriture",
-"{0}{1}  ·  {2}\\nGrass {3}  ·  trees {4}  ·  {5} creatures ({6} predators){7}\\n{8}": "{0}{1}  ·  {2}\\nHerbe {3}  ·  arbres {4}  ·  {5} créatures ({6} prédateurs){7}\\n{8}"
+"{0}{1}  ·  {2}\\nGrass {3}  ·  trees {4}  ·  {5} creatures ({6} predators){7}\\n{8}": "{0}{1}  ·  {2}\\nHerbe {3}  ·  arbres {4}  ·  {5} créatures ({6} prédateurs){7}\\n{8}",
+"Toughness": "Robustesse",
+"Thick skin and bony plates on the back repel predators and wound them, but weigh and slow the creature down (horns are a separate structure).": "Une peau épaisse et des plaques osseuses sur le dos repoussent et blessent les prédateurs, mais alourdissent et ralentissent la créature (les cornes sont une structure à part).",
+"A long head and a fermenting gut for the leaves of woods and bushes, digested better by big bodies; beyond 15 % grass is digested a little worse.": "Une tête allongée et un intestin qui fait fermenter les feuilles des bois et des buissons, mieux digérées par les grands corps ; au-delà de 15 %, l'herbe est un peu moins bien digérée.",
+"A thin snout and a sticky tongue catch insects, rich food of warm and moist lands, easier for small bodies; beyond 15 % grass is digested worse.": "Un museau fin et une langue collante attrapent les insectes, nourriture riche des terres chaudes et humides, plus faciles pour les petits corps ; au-delà de 15 %, l'herbe est moins bien digérée.",
+"A hard beak cracks seeds, rich and slow to grow back in dry grasslands, picked better by small bodies; beyond 15 % grass is digested worse (tubers depend on claws, not on the beak).": "Un bec dur casse les graines, riches et lentes à repousser dans les prairies sèches, mieux picorées par les petits corps ; au-delà de 15 %, l'herbe est moins bien digérée (les tubercules dépendent des griffes, pas du bec).",
+"Digests the algae and kelp of the sea; beyond 15 % grass becomes harder to digest.": "Digère les algues et les laminaires de la mer ; au-delà de 15 %, l'herbe devient plus difficile à digérer.",
+"A dark coat absorbs the sun: warmer in the cold, hotter in the heat.": "Un pelage sombre absorbe le soleil : plus chaud dans le froid, plus éprouvant dans la chaleur.",
+"Tuber digging": "Fouille des tubercules",
+"Energy drawn from tubers: grows with the level of the digging claws and a little with body size.": "Énergie tirée des tubercules : augmente avec le niveau des griffes fouisseuses et un peu avec la taille.",
+"Within the usual variation of the population.": "Dans la variation habituelle de la population.",
+"Possibly drift: chance alone could explain it.": "Dérive possible : le hasard seul pourrait l'expliquer.",
+"Probable advantage: well beyond chance, in line with the pressure.": "Avantage probable : bien au-delà du hasard, dans le sens de la pression.",
+"Arrivals on another land {0} · matings between natives of different lands {1} · their young {2}": "Arrivées sur une autre terre {0} · accouplements entre natifs de terres différentes {1} · leurs petits {2}"
 }
