@@ -5,7 +5,7 @@
 #include "Components/ProgressBar.h"
 #include "Rendering/DrawElements.h"
 
-void UEvoGeneBarWidget::Setup(EEvoGene InGene, const FText& InName, const FText& InDescription, const FLinearColor& InColor)
+void UEvoGeneBarWidget::Setup(int32 InGene, const FText& InName, const FText& InDescription, const FLinearColor& InColor)
 {
 	Gene = InGene;
 	SetText(NameText, InName);

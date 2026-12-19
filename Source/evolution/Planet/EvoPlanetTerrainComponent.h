@@ -11,25 +11,6 @@ struct FEvoHexGrid;
 class AEvoPlanet;
 class UMaterialInstanceDynamic;
 
-/** Colour ramp used by heatmaps. */
-USTRUCT(BlueprintType)
-struct EVOLUTION_API FEvoColorRamp
-{
-	GENERATED_BODY()
-
-	/** Evenly spaced colour stops from Min to Max. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ramp")
-	TArray<FLinearColor> Stops;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ramp")
-	float Min = 0.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ramp")
-	float Max = 1.f;
-
-	FLinearColor Evaluate(float Value) const;
-};
-
 /**
  * Each cell is a fan of flat-shaded triangles from its centre to its corners. Corner heights are
  * the average of the three surrounding cells, so the relief is continuous and soft. Only the
@@ -45,19 +26,28 @@ public:
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	void SetHeatmapMode(EEvoHeatmapMode Mode);
-	EEvoHeatmapMode GetHeatmapMode() const { return HeatmapMode; }
+	/** Index in UEvoSimulationSubsystem::GetHeatmapLayers() (0 = biomes). */
+	void SetHeatmapLayer(int32 LayerIndex);
+	int32 GetHeatmapLayer() const { return HeatmapLayer; }
 
 	/** Builds geometry and colours from raw data (editor preview). */
 	void BuildPreview(const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes);
 
 	/** Real seconds between colour refreshes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain")
-	float ColorRefreshInterval = 0.2f;
+	float ColorRefreshInterval = 0.35f;
 
 	/** Per-facet brightness variation (gem-like low poly look). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain", meta = (ClampMin = "0", ClampMax = "0.3"))
 	float FacetJitter = 0.07f;
+
+	/** Splits every facet in four: softer cell borders, colours blended between neighbours, small bumps. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain")
+	bool bSubdivide = true;
+
+	/** Height noise of the extra vertices (fraction of the relief height); 0 = smooth subdivision. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain", meta = (EditCondition = "bSubdivide", ClampMin = "0", ClampMax = "1"))
+	float SurfaceNoise = 0.1f;
 
 	/** Per-cell brightness and warmth variation (organic patchwork). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain", meta = (ClampMin = "0", ClampMax = "0.4"))
@@ -77,17 +67,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FName HeatmapParameterName = TEXT("HeatmapAmount");
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
-	FEvoColorRamp TemperatureRamp;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
-	FEvoColorRamp HumidityRamp;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FEvoColorRamp FoodRamp;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FEvoColorRamp DensityRamp;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
+	FEvoColorRamp PredatorRamp;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
+	FEvoColorRamp MutationRamp;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FLinearColor HeatmapWaterColor = FLinearColor(0.02f, 0.04f, 0.09f);
@@ -105,6 +96,7 @@ private:
 		TArray<FLinearColor> Colors;
 		TArray<int32> VertexCell;	// owning cell
 		TArray<int32> VertexCorner;	// corner index, INDEX_NONE for the centre vertex
+		TArray<uint8> VertexKind;	// 0 centre, 1 corner, 2 centre-corner midpoint, 3 border midpoint (VertexCorner = neighbour cell)
 		TArray<float> FacetShade;	// per-vertex brightness factor (same for the 3 vertices of a facet)
 		bool bCreated = false;
 	};
@@ -121,7 +113,8 @@ private:
 	TArray<float> CornerRadius;
 	TArray<FLinearColor> CellColors;
 
-	EEvoHeatmapMode HeatmapMode = EEvoHeatmapMode::None;
+	int32 HeatmapLayer = 0;
+	FEvoHeatmapLayer ActiveLayer;
 	int32 BuiltWorldGeneration = INDEX_NONE;
 	TArray<int32> BuiltChunkVersions;
 	int64 LastColoredStep = -1;

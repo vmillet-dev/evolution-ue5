@@ -230,6 +230,142 @@ void FEvoContentBuilder::BuildMeshes()
 		Mesh.AddIcosphere(FVector3f::ZeroVector, FVector3f(100.f), 3, White, 0.f, 0, true);
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_SkyDome"), Mesh);
 	}
+
+	// ---- Flora (100 units tall unless noted; R = leaf mask, G = ambient occlusion)
+	{
+		// Grass tuft: a few thin blades of different heights.
+		FEvoMeshData Mesh;
+		const FVector3f Blades[] = { {0.f, 0.f, 100.f}, {9.f, 4.f, 78.f}, {-8.f, 6.f, 84.f}, {3.f, -9.f, 70.f}, {-5.f, -6.f, 92.f}, {12.f, -4.f, 62.f}, {-12.f, -1.f, 66.f} };
+		for (const FVector3f& Blade : Blades)
+		{
+			Mesh.AddCone(FVector3f(Blade.X, Blade.Y, -4.f), Blade.Z, 4.5f, 4, FLinearColor(1.f, 0.55f, 0.f));
+		}
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_GrassTuft"), Mesh);
+	}
+	{
+		// Flower: thin stem, a leaf, a round blossom (the blossom takes the instance colour).
+		FEvoMeshData Mesh;
+		Mesh.AddCylinder(FVector3f(0.f, 0.f, -4.f), 74.f, 3.f, 2.5f, 5, FLinearColor(0.f, 0.6f, 0.f));
+		Mesh.AddIcosphere(FVector3f(9.f, 0.f, 30.f), FVector3f(10.f, 4.f, 3.f), 1, FLinearColor(0.f, 0.5f, 0.f));
+		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 80.f), FVector3f(20.f, 20.f, 11.f), 1, FLinearColor(1.f, 1.f, 0.f), 0.12f, 11);
+		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 86.f), FVector3f(7.f, 7.f, 6.f), 1, FLinearColor(0.f, 1.f, 0.f));
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_Flower"), Mesh);
+	}
+	{
+		// Rock: a jittered boulder and a pebble (instance colour, plain material).
+		FEvoMeshData Mesh;
+		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 30.f), FVector3f(62.f, 50.f, 42.f), 1, White, 0.22f, 12);
+		Mesh.AddIcosphere(FVector3f(52.f, 26.f, 10.f), FVector3f(24.f, 20.f, 16.f), 1, White, 0.25f, 13);
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_Rock"), Mesh);
+	}
+	{
+		// Cactus: a ribbed column with two arms.
+		FEvoMeshData Mesh;
+		const FLinearColor Green(1.f, 0.85f, 0.f);
+		Mesh.AddCylinder(FVector3f(0.f, 0.f, -6.f), 92.f, 13.f, 11.f, 7, Green);
+		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 86.f), FVector3f(11.f, 11.f, 9.f), 1, Green);
+		Mesh.AddIcosphere(FVector3f(-15.f, 0.f, 40.f), FVector3f(12.f, 8.f, 8.f), 1, Green);
+		Mesh.AddCylinder(FVector3f(-24.f, 0.f, 38.f), 30.f, 8.f, 7.f, 6, Green);
+		Mesh.AddIcosphere(FVector3f(-24.f, 0.f, 68.f), FVector3f(7.f, 7.f, 6.f), 1, Green);
+		Mesh.AddIcosphere(FVector3f(14.f, 0.f, 54.f), FVector3f(11.f, 7.f, 7.f), 1, Green);
+		Mesh.AddCylinder(FVector3f(22.f, 0.f, 52.f), 22.f, 7.f, 6.f, 6, Green);
+		Mesh.AddIcosphere(FVector3f(22.f, 0.f, 74.f), FVector3f(6.f, 6.f, 5.f), 1, Green);
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_Cactus"), Mesh);
+	}
+	{
+		// Reeds: tall blades and two brown cattails.
+		FEvoMeshData Mesh;
+		const FVector3f Stems[] = { {0.f, 0.f, 100.f}, {10.f, 6.f, 84.f}, {-9.f, 5.f, 90.f}, {4.f, -10.f, 76.f}, {-6.f, -8.f, 95.f} };
+		for (const FVector3f& Stem : Stems)
+		{
+			Mesh.AddCone(FVector3f(Stem.X, Stem.Y, -4.f), Stem.Z, 3.5f, 4, FLinearColor(1.f, 0.6f, 0.f));
+		}
+		Mesh.AddCylinder(FVector3f(0.f, 0.f, 70.f), 18.f, 4.5f, 4.5f, 6, FLinearColor(0.f, 0.8f, 0.f));
+		Mesh.AddCylinder(FVector3f(-6.f, -8.f, 66.f), 16.f, 4.f, 4.f, 6, FLinearColor(0.f, 0.8f, 0.f));
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_Reed"), Mesh);
+	}
+	{
+		// Kelp: two wavy strands of stacked leaves.
+		FEvoMeshData Mesh;
+		for (int32 Strand = 0; Strand < 2; ++Strand)
+		{
+			const float BaseX = Strand == 0 ? 0.f : 14.f;
+			for (int32 Leaf = 0; Leaf < 5; ++Leaf)
+			{
+				const float Z = 10.f + Leaf * 19.f - Strand * 10.f;
+				const float X = BaseX + FMath::Sin(Leaf * 1.3f + Strand) * 7.f;
+				Mesh.AddIcosphere(FVector3f(X, Strand * 6.f, Z), FVector3f(9.f, 5.f, 14.f), 1, FLinearColor(1.f, 0.3f + Leaf * 0.15f, 0.f), 0.1f, 20 + Leaf + Strand * 7);
+			}
+		}
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_Kelp"), Mesh);
+	}
+	{
+		// Coral: branches with round tips.
+		FEvoMeshData Mesh;
+		const FVector4f Branches[] = { FVector4f(0.f, 0.f, 70.f, 9.f), FVector4f(16.f, 6.f, 52.f, 7.f), FVector4f(-14.f, 8.f, 58.f, 7.f), FVector4f(6.f, -15.f, 46.f, 6.f), FVector4f(-8.f, -10.f, 64.f, 6.f) };
+		for (const FVector4f& B : Branches)
+		{
+			Mesh.AddCylinder(FVector3f(B.X * 0.3f, B.Y * 0.3f, -4.f), B.Z, B.W, B.W * 0.7f, 6, White);
+			Mesh.AddIcosphere(FVector3f(B.X * 0.3f, B.Y * 0.3f, B.Z - 4.f), FVector3f(B.W * 1.3f), 1, White);
+			Mesh.AddCylinder(FVector3f(B.X * 0.3f, B.Y * 0.3f, B.Z * 0.5f), B.Z * 0.45f, B.W * 0.6f, B.W * 0.5f, 5, White);
+		}
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_Coral"), Mesh);
+	}
+	{
+		// Mushrooms: a big one and a small one (cap takes the instance colour).
+		FEvoMeshData Mesh;
+		const FLinearColor Stem(0.f, 0.9f, 0.f);
+		const FLinearColor Cap(1.f, 1.f, 0.f);
+		Mesh.AddCylinder(FVector3f(0.f, 0.f, -4.f), 62.f, 11.f, 9.f, 6, Stem);
+		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 64.f), FVector3f(36.f, 36.f, 20.f), 1, Cap);
+		Mesh.AddCylinder(FVector3f(34.f, 14.f, -4.f), 34.f, 7.f, 6.f, 6, Stem);
+		Mesh.AddIcosphere(FVector3f(34.f, 14.f, 34.f), FVector3f(20.f, 20.f, 12.f), 1, Cap);
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_Mushroom"), Mesh);
+	}
+	{
+		// Palm tree: bent trunk and a crown of drooping leaves.
+		FEvoMeshData Mesh;
+		const FLinearColor Trunk(0.f, 0.4f, 0.f);
+		Mesh.AddCylinder(FVector3f(0.f, 0.f, -6.f), 36.f, 8.f, 7.f, 6, Trunk);
+		Mesh.AddCylinder(FVector3f(4.f, 0.f, 28.f), 32.f, 7.f, 6.f, 6, Trunk);
+		Mesh.AddCylinder(FVector3f(11.f, 0.f, 58.f), 30.f, 6.f, 5.f, 6, Trunk);
+		for (int32 Leaf = 0; Leaf < 7; ++Leaf)
+		{
+			const float A = Leaf * 2.f * PI / 7.f;
+			const FVector3f Dir(FMath::Cos(A), FMath::Sin(A), 0.f);
+			Mesh.AddIcosphere(FVector3f(17.f, 0.f, 88.f) + Dir * 26.f - FVector3f(0.f, 0.f, 6.f), FVector3f(28.f, 28.f, 4.f) * FVector3f(FMath::Abs(Dir.X) * 0.7f + 0.3f, FMath::Abs(Dir.Y) * 0.7f + 0.3f, 1.f), 1, FLinearColor(1.f, 0.8f, 0.f), 0.1f, 40 + Leaf);
+		}
+		Mesh.AddIcosphere(FVector3f(17.f, 0.f, 88.f), FVector3f(9.f), 1, FLinearColor(0.f, 0.5f, 0.f));
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_PalmTree"), Mesh);
+	}
+
+	// ---- Ambient wildlife (X forward, 100 units long)
+	{
+		FEvoMeshData Mesh;
+		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 0.f), FVector3f(30.f, 9.f, 8.f), 1, White);
+		Mesh.AddIcosphere(FVector3f(30.f, 0.f, 4.f), FVector3f(9.f, 7.f, 7.f), 1, White);
+		for (const float Side : { 1.f, -1.f })
+		{
+			const FVector3f A(14.f, 0.f, 2.f), B(-12.f, 0.f, 2.f), C(-6.f, Side * 50.f, 9.f);
+			Mesh.AddTriangle(A, B, C, FVector3f(0.f, 0.f, 1.f), White);
+			Mesh.AddTriangle(A, B, C, FVector3f(0.f, 0.f, -1.f), White);
+		}
+		const FVector3f T0(-26.f, 0.f, 1.f), T1(-46.f, 10.f, 2.f), T2(-46.f, -10.f, 2.f);
+		Mesh.AddTriangle(T0, T1, T2, FVector3f(0.f, 0.f, 1.f), White);
+		Mesh.AddTriangle(T0, T1, T2, FVector3f(0.f, 0.f, -1.f), White);
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_Bird"), Mesh);
+	}
+	{
+		FEvoMeshData Mesh;
+		Mesh.AddIcosphere(FVector3f(4.f, 0.f, 0.f), FVector3f(34.f, 10.f, 15.f), 1, White);
+		const FVector3f T0(-24.f, 0.f, 0.f), T1(-48.f, 0.f, 16.f), T2(-48.f, 0.f, -16.f);
+		Mesh.AddTriangle(T0, T1, T2, FVector3f(0.f, 1.f, 0.f), White);
+		Mesh.AddTriangle(T0, T1, T2, FVector3f(0.f, -1.f, 0.f), White);
+		const FVector3f D0(10.f, 0.f, 12.f), D1(-12.f, 0.f, 12.f), D2(-6.f, 0.f, 24.f);
+		Mesh.AddTriangle(D0, D1, D2, FVector3f(0.f, 1.f, 0.f), White);
+		Mesh.AddTriangle(D0, D1, D2, FVector3f(0.f, -1.f, 0.f), White);
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_Fish"), Mesh);
+	}
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -351,6 +487,70 @@ void FEvoContentBuilder::BuildTextures()
 		const float Pad = Ellipse(X, Y, 64.f, 82.f, 28.f, 23.f, 0.f);
 		const float Toes = FMath::Max(FMath::Max(Circle(X, Y, 30.f, 54.f, 12.f), Circle(X, Y, 50.f, 34.f, 12.f)), FMath::Max(Circle(X, Y, 78.f, 34.f, 12.f), Circle(X, Y, 98.f, 54.f, 12.f)));
 		return FMath::Max(Pad, Toes);
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Drought"), Size, [](float X, float Y)
+	{
+		// Sun over cracked earth.
+		float C = Circle(X, Y, 64.f, 38.f, 20.f);
+		for (int32 Ray = 0; Ray < 8; ++Ray)
+		{
+			const float A = FMath::DegreesToRadians(Ray * 45.f);
+			C = FMath::Max(C, Segment(X, Y, 64.f + FMath::Cos(A) * 28.f, 38.f + FMath::Sin(A) * 28.f, 64.f + FMath::Cos(A) * 38.f, 38.f + FMath::Sin(A) * 38.f, 6.f));
+		}
+		const float Ground = FilledRect(X, Y, 14.f, 86.f, 114.f, 114.f);
+		const float Crack = FMath::Max3(Segment(X, Y, 40.f, 86.f, 50.f, 100.f, 5.f), Segment(X, Y, 50.f, 100.f, 44.f, 114.f, 5.f), Segment(X, Y, 84.f, 86.f, 76.f, 104.f, 5.f));
+		return FMath::Max(C, Ground * (1.f - Crack));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Predator"), Size, [](float X, float Y)
+	{
+		// Three claw marks.
+		float C = 0.f;
+		for (int32 Claw = 0; Claw < 3; ++Claw)
+		{
+			const float O = (Claw - 1) * 26.f;
+			C = FMath::Max(C, Segment(X, Y, 44.f + O, 18.f, 80.f + O, 110.f, 12.f - FMath::Abs(Claw - 1) * 2.f));
+		}
+		return C;
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Mutation"), Size, [](float X, float Y)
+	{
+		// Double helix.
+		float C = 0.f;
+		const int32 Steps = 14;
+		for (int32 Step = 0; Step < Steps; ++Step)
+		{
+			const float T0 = float(Step) / Steps, T1 = float(Step + 1) / Steps;
+			const float Y0 = 12.f + T0 * 104.f, Y1 = 12.f + T1 * 104.f;
+			const float A0 = T0 * 2.f * PI * 1.25f, A1 = T1 * 2.f * PI * 1.25f;
+			C = FMath::Max(C, Segment(X, Y, 64.f + 26.f * FMath::Sin(A0), Y0, 64.f + 26.f * FMath::Sin(A1), Y1, 9.f));
+			C = FMath::Max(C, Segment(X, Y, 64.f - 26.f * FMath::Sin(A0), Y0, 64.f - 26.f * FMath::Sin(A1), Y1, 9.f));
+			if (Step % 2 == 1)
+			{
+				C = FMath::Max(C, Segment(X, Y, 64.f + 24.f * FMath::Sin(A0), Y0, 64.f - 24.f * FMath::Sin(A0), Y0, 5.f));
+			}
+		}
+		return C;
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Epidemic"), Size, [](float X, float Y)
+	{
+		// Virus: a round body with knobbed spikes.
+		float C = Circle(X, Y, 64.f, 64.f, 28.f);
+		for (int32 Spike = 0; Spike < 8; ++Spike)
+		{
+			const float A = FMath::DegreesToRadians(Spike * 45.f + 22.5f);
+			const FVector2f Dir(FMath::Cos(A), FMath::Sin(A));
+			C = FMath::Max(C, Segment(X, Y, 64.f + Dir.X * 26.f, 64.f + Dir.Y * 26.f, 64.f + Dir.X * 46.f, 64.f + Dir.Y * 46.f, 6.f));
+			C = FMath::Max(C, Circle(X, Y, 64.f + Dir.X * 50.f, 64.f + Dir.Y * 50.f, 8.f));
+		}
+		return C * (1.f - Circle(X, Y, 56.f, 58.f, 6.f)) * (1.f - Circle(X, Y, 74.f, 70.f, 5.f));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Volcano"), Size, [](float X, float Y)
+	{
+		// Cone with a crater, plume above.
+		const float Cone = Triangle(X, Y, FVector2f(8.f, 116.f), FVector2f(64.f, 40.f), FVector2f(120.f, 116.f));
+		const float Crater = Triangle(X, Y, FVector2f(48.f, 62.f), FVector2f(64.f, 40.f), FVector2f(80.f, 62.f));
+		const float Plume = FMath::Max3(Circle(X, Y, 58.f, 26.f, 11.f), Circle(X, Y, 76.f, 18.f, 13.f), Circle(X, Y, 94.f, 24.f, 9.f));
+		return FMath::Max(Cone * (1.f - Crater * 0.85f), Plume);
 	});
 	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Meteor"), Size, [](float X, float Y)
 	{

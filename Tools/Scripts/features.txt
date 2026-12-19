@@ -1,0 +1,34 @@
+# New features tour: flora, wildlife, herds, predators, heatmaps
+wait 8
+evo.Camera 2.2 25 30
+wait 3
+evo.Shot 01_space
+wait 0.5
+evo.Skip 120
+evo.ViewHerd 0.35 0
+wait 3
+evo.Shot 02_herd_mid
+wait 0.5
+evo.ViewHerd 0.1 3
+wait 3
+evo.Shot 03_herd_close
+wait 0.5
+evo.Predators 8
+evo.Skip 60
+evo.ViewHerd 0.12 2
+wait 3
+evo.Shot 04_predators
+wait 0.5
+evo.Heatmap 2
+evo.Camera 2 15 -150
+wait 2
+evo.Shot 05_heat_humidity
+wait 0.5
+evo.Heatmap 3
+wait 2
+evo.Shot 06_heat_altitude
+wait 0.5
+evo.Heatmap 0
+evo.Stats
+wait 1
+evo.Quit

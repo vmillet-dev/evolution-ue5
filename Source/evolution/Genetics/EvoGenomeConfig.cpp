@@ -2,39 +2,83 @@
 
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoSimulationConfig.h"
-
-#define LOCTEXT_NAMESPACE "EvoGenetics"
+#include "Environment/EvoEnvironmentFactor.h"
 
 UEvoGenomeConfig::UEvoGenomeConfig()
 {
-	auto Define = [this](EEvoGene Gene, const FText& Name, const FText& Description, const FLinearColor& Color, float Sigma, float Cost)
-	{
-		FEvoGeneDefinition& Def = Genes[EvoGene::Index(Gene)];
-		Def.DisplayName = Name;
-		Def.Description = Description;
-		Def.UIColor = Color;
-		Def.MutationSigma = Sigma;
-		Def.EnergyCost = Cost;
-	};
+}
 
-	Define(EEvoGene::Size, LOCTEXT("GeneSize", "Size"),
-		LOCTEXT("GeneSizeDesc", "Bigger bodies store more energy and resist cold, but need more food."),
-		FLinearColor(0.93f, 0.62f, 0.36f), 0.05f, 0.f);
-	Define(EEvoGene::Speed, LOCTEXT("GeneSpeed", "Speed"),
-		LOCTEXT("GeneSpeedDesc", "Longer legs reach food faster, at a higher energy cost."),
-		FLinearColor(0.42f, 0.80f, 0.93f), 0.05f, 0.30f);
-	Define(EEvoGene::Vision, LOCTEXT("GeneVision", "Vision"),
-		LOCTEXT("GeneVisionDesc", "Bigger eyes spot food and better climates from further away."),
-		FLinearColor(0.75f, 0.62f, 0.95f), 0.05f, 0.20f);
-	Define(EEvoGene::ColdTolerance, LOCTEXT("GeneCold", "Cold tolerance"),
-		LOCTEXT("GeneColdDesc", "A thick, pale fur protects from cold but suffers in the heat."),
-		FLinearColor(0.70f, 0.88f, 1.00f), 0.08f, 0.22f);
-	Define(EEvoGene::HeatTolerance, LOCTEXT("GeneHeat", "Heat tolerance"),
-		LOCTEXT("GeneHeatDesc", "Large ears release heat: comfortable in hot lands, fragile in the cold."),
-		FLinearColor(1.00f, 0.55f, 0.40f), 0.08f, 0.2f);
-	Define(EEvoGene::Metabolism, LOCTEXT("GeneMetabolism", "Metabolism"),
-		LOCTEXT("GeneMetabolismDesc", "A fast metabolism means faster growth and movement, but a shorter, hungrier life."),
-		FLinearColor(0.60f, 0.92f, 0.52f), 0.05f, 0.f);
+void UEvoGenomeConfig::PostLoad()
+{
+	Super::PostLoad();
+	Core.bValid = false;
+}
+
+#if WITH_EDITOR
+void UEvoGenomeConfig::PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent)
+{
+	Super::PostEditChangeProperty(PropertyChangedEvent);
+	Core.bValid = false;
+}
+#endif
+
+int32 UEvoGenomeConfig::FindGene(FName GeneId) const
+{
+	if (GeneId.IsNone())
+	{
+		return INDEX_NONE;
+	}
+	const int32 Count = NumGenes();
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		if (Genes[Index].Id == GeneId)
+		{
+			return Index;
+		}
+	}
+	return INDEX_NONE;
+}
+
+const UEvoGenomeConfig::FCoreIndices& UEvoGenomeConfig::GetCore() const
+{
+	if (!Core.bValid)
+	{
+		Core.Size = FindGene(SizeGene);
+		Core.Speed = FindGene(SpeedGene);
+		Core.Vision = FindGene(VisionGene);
+		Core.Metabolism = FindGene(MetabolismGene);
+		Core.Fertility = FindGene(FertilityGene);
+		Core.Defense = FindGene(DefenseGene);
+		Core.bValid = true;
+	}
+	return Core;
+}
+
+FEvoGenome UEvoGenomeConfig::MakeDefaultGenome() const
+{
+	FEvoGenome Genome;
+	for (int32 Index = 0; Index < NumGenes(); ++Index)
+	{
+		Genome.Genes[Index] = Genes[Index].DefaultValue;
+	}
+	return Genome;
+}
+
+FEvoGenome UEvoGenomeConfig::MakeGenome(const TMap<FName, float>& Values, int32 LegPairs, float Hue) const
+{
+	FEvoGenome Genome = MakeDefaultGenome();
+	for (const TPair<FName, float>& Pair : Values)
+	{
+		Genome.Set(FindGene(Pair.Key), Pair.Value);
+	}
+	Genome.LegPairs = LegPairs;
+	Genome.Hue = Hue;
+	return Genome;
+}
+
+float UEvoGenomeConfig::GetGeneValue(const FEvoGenome& Genome, FName GeneId) const
+{
+	return Genome.Get(FindGene(GeneId));
 }
 
 FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng, float MutationScale) const
@@ -42,7 +86,7 @@ FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng
 	FEvoGenome Child = Parent;
 	const float Scale = GlobalMutationScale * MutationScale;
 
-	for (int32 Index = 0; Index < EvoGeneCount; ++Index)
+	for (int32 Index = 0; Index < NumGenes(); ++Index)
 	{
 		const FEvoGeneDefinition& Def = Genes[Index];
 		if (Rng.FRand() < MutationChancePerGene)
@@ -66,32 +110,17 @@ FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng
 	return Child;
 }
 
-void UEvoGenomeConfig::ComputeTemperatureLimits(const FEvoGenome& G, const FEvoCreatureTuning& T, float& OutColdLimit, float& OutHeatLimit) const
+FEvoCreatureStats UEvoGenomeConfig::ComputeStats(const FEvoGenome& G, const FEvoCreatureTuning& T, TConstArrayView<TObjectPtr<UEvoEnvironmentFactor>> Factors) const
 {
-	const float Size = G.Get(EEvoGene::Size);
-	const float Cold = G.Get(EEvoGene::ColdTolerance);
-	const float Heat = G.Get(EEvoGene::HeatTolerance);
-
-	OutColdLimit = FMath::Lerp(T.ColdLimitAtZero, T.ColdLimitAtOne, Cold) + T.HeatColdPenalty * Heat - T.SizeColdBonus * Size;
-	OutHeatLimit = FMath::Lerp(T.HeatLimitAtZero, T.HeatLimitAtOne, Heat) - T.FurHeatPenalty * Cold - T.SizeHeatPenalty * Size;
-
-	// Keep a minimal comfort window so no genome is unviable everywhere.
-	if (OutHeatLimit < OutColdLimit + 8.f)
-	{
-		const float Mid = 0.5f * (OutHeatLimit + OutColdLimit);
-		OutColdLimit = Mid - 4.f;
-		OutHeatLimit = Mid + 4.f;
-	}
-}
-
-FEvoCreatureStats UEvoGenomeConfig::ComputeStats(const FEvoGenome& G, const FEvoCreatureTuning& T) const
-{
+	const FCoreIndices& C = GetCore();
 	FEvoCreatureStats S;
 
-	const float Size = G.Get(EEvoGene::Size);
-	const float SpeedGene = G.Get(EEvoGene::Speed);
-	const float Vision = G.Get(EEvoGene::Vision);
-	const float Metabolism = G.Get(EEvoGene::Metabolism);
+	const float Size = G.Get(C.Size);
+	const float SpeedValue = G.Get(C.Speed);
+	const float Vision = G.Get(C.Vision);
+	const float Metabolism = G.Get(C.Metabolism);
+	const float Fertility = C.Fertility != INDEX_NONE ? G.Get(C.Fertility) : 0.f;
+	const float Defense = C.Defense != INDEX_NONE ? G.Get(C.Defense) : 0.f;
 	const float MetaOffset = Metabolism - 0.5f;
 	const int32 ExtraLegPairs = FMath::Max(0, G.LegPairs - 1);
 
@@ -100,7 +129,7 @@ FEvoCreatureStats UEvoGenomeConfig::ComputeStats(const FEvoGenome& G, const FEvo
 
 	// Every trait has a price: this is what makes selection interesting.
 	float TraitCost = 1.f;
-	for (int32 Index = 0; Index < EvoGeneCount; ++Index)
+	for (int32 Index = 0; Index < NumGenes(); ++Index)
 	{
 		TraitCost += Genes[Index].EnergyCost * G.Genes[Index];
 	}
@@ -111,22 +140,50 @@ FEvoCreatureStats UEvoGenomeConfig::ComputeStats(const FEvoGenome& G, const FEvo
 	S.BaseBurn = T.BaseBurnPerMass * MassFactor * TraitCost * MetabolismBurn;
 
 	const float SizeLink = 1.f - SizeSpeedPenalty * Size;
+	const float ArmourLink = 1.f - DefenseSpeedPenalty * Defense;
 	const float LegBonus = 1.f + LegPairSpeedBonus * (ExtraLegPairs - 1);
 	const float MetaSpeed = FMath::Max(0.3f, 1.f + MetaOffset * T.MetabolismSpeedBonus);
-	S.Speed = FMath::Lerp(T.MinSpeed, T.MaxSpeed, SpeedGene) * SizeLink * LegBonus * MetaSpeed;
+	S.Speed = FMath::Lerp(T.MinSpeed, T.MaxSpeed, SpeedValue) * SizeLink * ArmourLink * LegBonus * MetaSpeed;
 	S.MoveBurn = T.MoveBurnPerSpeed * S.Speed * S.BodyMass * MetabolismBurn;
 
 	S.EatRate = T.EatRatePerMass * S.BodyMass * FMath::Max(0.3f, 1.f + MetaOffset * 0.5f);
 	S.VisionRings = FMath::Clamp(FMath::RoundToInt(FMath::Lerp(float(T.MinVisionRings), float(T.MaxVisionRings), Vision)), T.MinVisionRings, T.MaxVisionRings);
-
-	ComputeTemperatureLimits(G, T, S.ColdLimit, S.HeatLimit);
 
 	const float LifeScale = FMath::Max(0.3f, 1.f - MetaOffset * T.MetabolismLifeScale);
 	const float GrowthScale = FMath::Max(0.3f, 1.f - MetaOffset * T.MetabolismGrowthScale);
 	S.Lifespan = T.Lifespan * LifeScale * FMath::Lerp(0.9f, 1.2f, Size);
 	S.MaturityAge = T.MaturityAge * GrowthScale * FMath::Lerp(0.95f, 1.15f, Size);
 	S.ReproCooldown = T.ReproCooldown * GrowthScale;
+	S.LitterSize = FMath::Clamp(1 + FMath::FloorToInt(Fertility * MaxLitterSize * 0.999f), 1, FMath::Max(1, MaxLitterSize));
+	S.Defense = Defense;
+
+	const int32 NumFactors = FMath::Min(Factors.Num(), EvoMaxFactors);
+	for (int32 Index = 0; Index < NumFactors; ++Index)
+	{
+		if (const UEvoEnvironmentFactor* Factor = Factors[Index])
+		{
+			S.Tolerance[Index] = Factor->ComputeComfortRange(G, *this);
+		}
+	}
 	return S;
 }
 
-#undef LOCTEXT_NAMESPACE
+float UEvoGenomeConfig::GeneticDistance(const float* A, const float* B) const
+{
+	double Sum = 0.0;
+	double Weights = 0.0;
+	for (int32 Index = 0; Index < NumGenes(); ++Index)
+	{
+		const float W = Genes[Index].SpeciationWeight;
+		const float Range = FMath::Max(Genes[Index].MaxValue - Genes[Index].MinValue, 0.05f);
+		const float D = (A[Index] - B[Index]) / Range;
+		Sum += W * D * D;
+		Weights += W;
+	}
+	return Weights > 0.0 ? static_cast<float>(FMath::Sqrt(Sum / Weights)) : 0.f;
+}
+
+float UEvoGenomeConfig::GeneticDistance(const FEvoGenome& A, const FEvoGenome& B) const
+{
+	return GeneticDistance(A.Genes, B.Genes);
+}

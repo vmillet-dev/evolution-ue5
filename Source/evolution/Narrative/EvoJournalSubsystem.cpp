@@ -109,7 +109,22 @@ void UEvoJournalSubsystem::HandleSpeciesAppeared(int32 SpeciesId)
 	{
 		return;
 	}
-	AddEntry(FText::Format(LOCTEXT("SpeciesAppeared", "A new species appears: the {0}."), Species->Name), EEvoJournalCategory::Milestone, INDEX_NONE, SpeciesId, false);
+	const FEvoSpecies* Parent = Simulation->FindSpecies(Species->ParentSpeciesId);
+	if (Parent)
+	{
+		// Speciation: the most telling moment of evolution, worth a pause.
+		AddEntry(FText::Format(LOCTEXT("Speciation", "Speciation! A population of {1} has drifted so far that it forms a new species: the {0}."), Species->Name, Parent->Name),
+			EEvoJournalCategory::Milestone, INDEX_NONE, SpeciesId, true);
+	}
+	else if (Species->Diet == EEvoDiet::Carnivore)
+	{
+		AddEntry(FText::Format(LOCTEXT("PredatorsAppeared", "Predators appear: the {0} hunt the herbivores. Speed, vision and horns will be selected."), Species->Name),
+			EEvoJournalCategory::Danger, INDEX_NONE, SpeciesId, false);
+	}
+	else
+	{
+		AddEntry(FText::Format(LOCTEXT("SpeciesAppeared", "A new species appears: the {0}."), Species->Name), EEvoJournalCategory::Milestone, INDEX_NONE, SpeciesId, false);
+	}
 }
 
 void UEvoJournalSubsystem::HandleSpeciesExtinct(int32 SpeciesId)
@@ -191,7 +206,7 @@ void UEvoJournalSubsystem::WatchSpecies(const UEvoSimulationSubsystem& Simulatio
 		{
 			int32 BestGene = INDEX_NONE;
 			float BestDelta = 0.f;
-			for (int32 G = 0; G < EvoGeneCount; ++G)
+			for (int32 G = 0; G < GenomeConfig->NumGenes(); ++G)
 			{
 				const float Delta = S.GeneMean.Values[G] - Watch->ReferenceGenes.Values[G];
 				if (FMath::Abs(Delta) > FMath::Abs(BestDelta))
@@ -202,7 +217,7 @@ void UEvoJournalSubsystem::WatchSpecies(const UEvoSimulationSubsystem& Simulatio
 			}
 			if (BestGene != INDEX_NONE && FMath::Abs(BestDelta) >= AdaptationThreshold)
 			{
-				const FText GeneName = GenomeConfig->GetGene(static_cast<EEvoGene>(BestGene)).DisplayName;
+				const FText GeneName = GenomeConfig->GetGeneDisplayName(BestGene);
 				const FText Change = FText::AsPercent(FMath::Abs(BestDelta));
 				const FText Message = BestDelta > 0.f
 					? FText::Format(LOCTEXT("AdaptationUp", "The {0} adapt: {1} +{2}."), S.Name, GeneName, Change)

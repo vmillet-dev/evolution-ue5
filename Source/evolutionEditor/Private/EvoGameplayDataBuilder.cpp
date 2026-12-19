@@ -1,0 +1,587 @@
+// Evolution — gameplay data: genes, environment factors, archetypes, creature looks, flora, powers, levels.
+
+#include "EvoContentBuilder.h"
+#include "EvoBuilderUtils.h"
+
+#include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoBiomeSet.h"
+#include "Genetics/EvoGenomeConfig.h"
+#include "Environment/EvoEnvironmentFactor.h"
+#include "Creatures/EvoSpeciesArchetype.h"
+#include "Creatures/EvoCreatureVisualSet.h"
+#include "Planet/EvoFloraSet.h"
+#include "Powers/EvoPowerDefinition.h"
+#include "Powers/EvoPowerAction.h"
+#include "Objectives/EvoLevelDefinition.h"
+#include "Objectives/EvoObjective.h"
+
+#include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
+#include "Materials/MaterialInterface.h"
+
+#define LOCTEXT_NAMESPACE "EvoContent"
+
+namespace EvoGameplayDataPrivate
+{
+	template <typename T>
+	T* NewAsset(const FString& PackagePath, bool& bOutCreated)
+	{
+		bOutCreated = false;
+		const FString Name = FPackageName::GetShortName(PackagePath);
+		if (FPaths::FileExists(FPackageName::LongPackageNameToFilename(PackagePath, FPackageName::GetAssetPackageExtension())))
+		{
+			return LoadObject<T>(nullptr, *(PackagePath + TEXT(".") + Name));
+		}
+		bOutCreated = true;
+		return NewObject<T>(CreatePackage(*PackagePath), *Name, RF_Public | RF_Standalone);
+	}
+
+	static FEvoGeneEffect Effect(const TCHAR* Gene, float Amount)
+	{
+		FEvoGeneEffect Result;
+		Result.Gene = Gene;
+		Result.Amount = Amount;
+		return Result;
+	}
+
+	static FEvoGeneScaleDriver Driver(const TCHAR* Gene, const FVector& AtZero, const FVector& AtOne)
+	{
+		FEvoGeneScaleDriver Result;
+		Result.Gene = Gene;
+		Result.ScaleAtZero = AtZero;
+		Result.ScaleAtOne = AtOne;
+		return Result;
+	}
+}
+
+void FEvoContentBuilder::BuildGameplayData()
+{
+	using namespace EvoGameplayDataPrivate;
+	bool bCreated = false;
+
+	auto Mesh = [this](const TCHAR* Name) { return LoadAsset<UStaticMesh>(FString(TEXT("/Game/Meshes/")) + Name); };
+	auto Material = [this](const TCHAR* Name) { return LoadAsset<UMaterialInterface>(FString(TEXT("/Game/Materials/")) + Name); };
+
+	// ---------------------------------------------------------------- Genes
+	UEvoGenomeConfig* Genome = NewAsset<UEvoGenomeConfig>(TEXT("/Game/Data/DA_Genome"), bCreated);
+	if (bCreated)
+	{
+		auto Define = [Genome](const TCHAR* Id, const FText& Name, const FText& Description, const FLinearColor& Color, float Default, float Sigma, float Cost)
+		{
+			FEvoGeneDefinition& Def = Genome->Genes.AddDefaulted_GetRef();
+			Def.Id = Id;
+			Def.DisplayName = Name;
+			Def.Description = Description;
+			Def.UIColor = Color;
+			Def.DefaultValue = Default;
+			Def.MutationSigma = Sigma;
+			Def.EnergyCost = Cost;
+		};
+		// The first six keep their historical order (saves of version 1).
+		Define(TEXT("Size"), LOCTEXT("GeneSize", "Size"), LOCTEXT("GeneSizeDesc", "Bigger bodies store more energy, resist cold and dominate at the feeding spot, but need more food."), FLinearColor(0.93f, 0.62f, 0.36f), 0.4f, 0.05f, 0.f);
+		Define(TEXT("Speed"), LOCTEXT("GeneSpeed", "Speed"), LOCTEXT("GeneSpeedDesc", "Longer legs reach food faster and outrun predators, at a higher energy cost."), FLinearColor(0.42f, 0.80f, 0.93f), 0.4f, 0.05f, 0.30f);
+		Define(TEXT("Vision"), LOCTEXT("GeneVision", "Vision"), LOCTEXT("GeneVisionDesc", "Bigger eyes spot food, better climates and predators from further away."), FLinearColor(0.75f, 0.62f, 0.95f), 0.35f, 0.05f, 0.20f);
+		Define(TEXT("ColdTolerance"), LOCTEXT("GeneCold", "Cold tolerance"), LOCTEXT("GeneColdDesc", "A thick, pale fur protects from cold but suffers in the heat."), FLinearColor(0.70f, 0.88f, 1.00f), 0.2f, 0.08f, 0.22f);
+		Define(TEXT("HeatTolerance"), LOCTEXT("GeneHeat", "Heat tolerance"), LOCTEXT("GeneHeatDesc", "Large ears release heat: comfortable in hot lands, fragile in the cold."), FLinearColor(1.00f, 0.55f, 0.40f), 0.3f, 0.08f, 0.2f);
+		Define(TEXT("Metabolism"), LOCTEXT("GeneMetabolism", "Metabolism"), LOCTEXT("GeneMetabolismDesc", "A fast metabolism means faster growth and movement, but a shorter, hungrier life."), FLinearColor(0.60f, 0.92f, 0.52f), 0.5f, 0.05f, 0.f);
+		Define(TEXT("DroughtTolerance"), LOCTEXT("GeneDrought", "Water storage"), LOCTEXT("GeneDroughtDesc", "A fatty hump stores water: endures dry lands, but costs energy to carry."), FLinearColor(0.95f, 0.80f, 0.45f), 0.2f, 0.07f, 0.15f);
+		Define(TEXT("LungCapacity"), LOCTEXT("GeneLungs", "Lung capacity"), LOCTEXT("GeneLungsDesc", "A broad chest breathes the thin air of high mountains."), FLinearColor(0.55f, 0.85f, 0.80f), 0.15f, 0.07f, 0.12f);
+		Define(TEXT("Fertility"), LOCTEXT("GeneFertility", "Fertility"), LOCTEXT("GeneFertilityDesc", "More young per birth, but each one starts weaker: many fragile offspring or a few robust ones."), FLinearColor(1.00f, 0.62f, 0.80f), 0.25f, 0.06f, 0.05f);
+		Define(TEXT("Defense"), LOCTEXT("GeneDefense", "Horns"), LOCTEXT("GeneDefenseDesc", "Horns and thick skin repel predators and wound them, but weigh and slow the creature down."), FLinearColor(0.85f, 0.80f, 0.65f), 0.1f, 0.06f, 0.18f);
+		SaveAsset(Genome);
+	}
+
+	// ---------------------------------------------------------------- Creature looks
+	UMaterialInterface* CreatureMaterial = Material(TEXT("M_Creature"));
+	UMaterialInterface* EyeMaterial = Material(TEXT("M_CreatureEye"));
+	UMaterialInterface* PupilMaterial = Material(TEXT("M_CreaturePupil"));
+	auto AddPart = [&](UEvoCreatureVisualSet* Set, const TCHAR* Name, const TCHAR* Parent, const TCHAR* MeshName, UMaterialInterface* PartMaterial, EEvoPartLayout Layout,
+		const FVector& Offset, const FVector& Direction, const FVector& Size, const FVector& MeshExtent) -> FEvoCreaturePart&
+	{
+		FEvoCreaturePart& Part = Set->Parts.AddDefaulted_GetRef();
+		Part.Name = Name;
+		Part.Parent = Parent;
+		Part.Mesh = Mesh(MeshName);
+		Part.Material = PartMaterial;
+		Part.Layout = Layout;
+		Part.Offset = Offset;
+		Part.Direction = Direction;
+		Part.Size = Size;
+		Part.MeshExtent = MeshExtent;
+		return Part;
+	};
+	const FVector Sphere(50.f), Cone(50.f, 50.f, 100.f);
+
+	UEvoCreatureVisualSet* HerbivoreLook = NewAsset<UEvoCreatureVisualSet>(TEXT("/Game/Data/Creatures/DA_Visuals_Herbivore"), bCreated);
+	if (bCreated)
+	{
+		UEvoCreatureVisualSet* S = HerbivoreLook;
+		FEvoCreaturePart& Body = AddPart(S, TEXT("Body"), nullptr, TEXT("SM_CreatureBody"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.f, 0.f, 0.425f), FVector::UpVector, FVector(1.25f, 0.92f, 0.85f), Sphere);
+		Body.GeneScale = { Driver(TEXT("ColdTolerance"), FVector(1.f), FVector(1.14f)), Driver(TEXT("LungCapacity"), FVector(1.f), FVector(1.f, 1.14f, 1.06f)) };
+		Body.Animation = EEvoPartAnimation::Breathe;
+
+		FEvoCreaturePart& Hump = AddPart(S, TEXT("Hump"), TEXT("Body"), TEXT("SM_CreatureBody"), CreatureMaterial, EEvoPartLayout::Single, FVector(-0.15f, 0.f, 0.78f), FVector::UpVector, FVector(0.5f, 0.42f, 0.36f), Sphere);
+		Hump.VisibilityGene = TEXT("DroughtTolerance");
+		Hump.VisibilityThreshold = 0.3f;
+		Hump.GeneScale = { Driver(TEXT("DroughtTolerance"), FVector(0.7f), FVector(1.35f)) };
+		Hump.ColorMultiplier = 0.92f;
+
+		FEvoCreaturePart& Head = AddPart(S, TEXT("Head"), TEXT("Body"), TEXT("SM_CreatureHead"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.82f, 0.f, 0.42f), FVector::UpVector, FVector(0.58f, 0.61f, 0.55f), Sphere);
+		Head.Animation = EEvoPartAnimation::Graze;
+		Head.ColorMultiplier = 1.06f;
+
+		FEvoCreaturePart& Eye = AddPart(S, TEXT("Eye"), TEXT("Head"), TEXT("SM_LowPolySphere"), EyeMaterial, EEvoPartLayout::MirroredPair, FVector(0.62f, 0.457f, 0.295f), FVector::UpVector, FVector(0.116f), Sphere);
+		Eye.GeneScale = { Driver(TEXT("Vision"), FVector(1.f), FVector(2.1f)) };
+		Eye.Animation = EEvoPartAnimation::Blink;
+		Eye.ColorMode = EEvoPartColor::Material;
+		Eye.bCastShadow = false;
+
+		FEvoCreaturePart& Pupil = AddPart(S, TEXT("Pupil"), TEXT("Eye"), TEXT("SM_LowPolySphere"), PupilMaterial, EEvoPartLayout::Single, FVector(0.62f, 0.f, 0.f), FVector::UpVector, FVector(0.6f), Sphere);
+		Pupil.bSizeRelativeToParent = true;
+		Pupil.Animation = EEvoPartAnimation::Blink;
+		Pupil.ColorMode = EEvoPartColor::Material;
+		Pupil.bCastShadow = false;
+
+		FEvoCreaturePart& Ear = AddPart(S, TEXT("Ear"), TEXT("Head"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::MirroredPair, FVector(-0.1f, 0.43f, 0.58f), FVector(-0.2f, 0.6f, 1.f), FVector(0.065f, 0.032f, 0.145f), Cone);
+		Ear.GeneScale = { Driver(TEXT("HeatTolerance"), FVector(1.f), FVector(4.f)) };
+		Ear.ColorMultiplier = 1.12f;
+
+		FEvoCreaturePart& Horn = AddPart(S, TEXT("Horn"), TEXT("Head"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::MirroredPair, FVector(0.25f, 0.35f, 0.72f), FVector(0.45f, 0.35f, 0.85f), FVector(0.07f, 0.07f, 0.4f), Cone);
+		Horn.VisibilityGene = TEXT("Defense");
+		Horn.VisibilityThreshold = 0.22f;
+		Horn.GeneScale = { Driver(TEXT("Defense"), FVector(0.6f), FVector(1.5f)) };
+		Horn.ColorMode = EEvoPartColor::Fixed;
+		Horn.FixedColor = FLinearColor(0.85f, 0.8f, 0.66f);
+
+		FEvoCreaturePart& Leg = AddPart(S, TEXT("Leg"), TEXT("Body"), TEXT("SM_CreatureLeg"), CreatureMaterial, EEvoPartLayout::LegPairs, FVector(0.f, 0.55f, 0.f), FVector::UpVector, FVector(0.16f, 0.16f, 1.f), Cone);
+		Leg.GeneScale = { Driver(TEXT("Size"), FVector(0.8f, 0.8f, 1.f), FVector(1.2f, 1.2f, 1.f)) };
+		Leg.Animation = EEvoPartAnimation::LegSwing;
+		Leg.ColorMultiplier = 0.72f;
+
+		FEvoCreaturePart& Tail = AddPart(S, TEXT("Tail"), TEXT("Body"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(-0.85f, 0.f, 0.1f), FVector(-0.75f, 0.f, 0.6f), FVector(0.2f, 0.2f, 0.75f), Cone);
+		Tail.Animation = EEvoPartAnimation::TailWag;
+		Tail.ColorMultiplier = 0.88f;
+		SaveAsset(S);
+	}
+
+	UEvoCreatureVisualSet* CarnivoreLook = NewAsset<UEvoCreatureVisualSet>(TEXT("/Game/Data/Creatures/DA_Visuals_Carnivore"), bCreated);
+	if (bCreated)
+	{
+		UEvoCreatureVisualSet* S = CarnivoreLook;
+		S->BodyRadius = 0.07f;
+		S->SizeScaleRange = FVector2D(0.8f, 1.5f);
+		S->LegLengthRange = FVector2D(0.7f, 1.45f);
+		S->SaturationRange = FVector2D(0.45f, 0.7f);
+		S->ValueRange = FVector2D(0.42f, 0.62f);
+		S->FurColor = FLinearColor(0.8f, 0.82f, 0.85f);
+		S->FurBlend = 0.5f;
+		S->StridesPerCell = 2.6f;
+
+		FEvoCreaturePart& Body = AddPart(S, TEXT("Body"), nullptr, TEXT("SM_CreatureBody"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.f, 0.f, 0.36f), FVector::UpVector, FVector(1.45f, 0.78f, 0.72f), Sphere);
+		Body.GeneScale = { Driver(TEXT("ColdTolerance"), FVector(1.f), FVector(1.12f)), Driver(TEXT("LungCapacity"), FVector(1.f), FVector(1.f, 1.12f, 1.05f)) };
+		Body.Animation = EEvoPartAnimation::Breathe;
+
+		FEvoCreaturePart& Hump = AddPart(S, TEXT("Hump"), TEXT("Body"), TEXT("SM_CreatureBody"), CreatureMaterial, EEvoPartLayout::Single, FVector(-0.1f, 0.f, 0.75f), FVector::UpVector, FVector(0.45f, 0.36f, 0.3f), Sphere);
+		Hump.VisibilityGene = TEXT("DroughtTolerance");
+		Hump.VisibilityThreshold = 0.35f;
+		Hump.ColorMultiplier = 0.9f;
+
+		FEvoCreaturePart& Head = AddPart(S, TEXT("Head"), TEXT("Body"), TEXT("SM_CreatureHead"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.9f, 0.f, 0.38f), FVector::UpVector, FVector(0.56f, 0.5f, 0.48f), Sphere);
+		Head.Animation = EEvoPartAnimation::Graze;
+
+		FEvoCreaturePart& Snout = AddPart(S, TEXT("Snout"), TEXT("Head"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.7f, 0.f, -0.2f), FVector(1.f, 0.f, -0.12f), FVector(0.2f, 0.18f, 0.42f), Cone);
+		Snout.ColorMultiplier = 0.85f;
+
+		FEvoCreaturePart& Eye = AddPart(S, TEXT("Eye"), TEXT("Head"), TEXT("SM_LowPolySphere"), EyeMaterial, EEvoPartLayout::MirroredPair, FVector(0.6f, 0.36f, 0.38f), FVector::UpVector, FVector(0.1f), Sphere);
+		Eye.GeneScale = { Driver(TEXT("Vision"), FVector(1.f), FVector(2.f)) };
+		Eye.Animation = EEvoPartAnimation::Blink;
+		Eye.ColorMode = EEvoPartColor::Material;
+		Eye.bCastShadow = false;
+
+		FEvoCreaturePart& Pupil = AddPart(S, TEXT("Pupil"), TEXT("Eye"), TEXT("SM_LowPolySphere"), PupilMaterial, EEvoPartLayout::Single, FVector(0.6f, 0.f, 0.f), FVector::UpVector, FVector(0.55f, 0.35f, 0.7f), Sphere);
+		Pupil.bSizeRelativeToParent = true;
+		Pupil.Animation = EEvoPartAnimation::Blink;
+		Pupil.ColorMode = EEvoPartColor::Material;
+		Pupil.bCastShadow = false;
+
+		FEvoCreaturePart& Ear = AddPart(S, TEXT("Ear"), TEXT("Head"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::MirroredPair, FVector(-0.2f, 0.45f, 0.7f), FVector(0.f, 0.35f, 1.f), FVector(0.07f, 0.045f, 0.2f), Cone);
+		Ear.GeneScale = { Driver(TEXT("HeatTolerance"), FVector(1.f), FVector(2.6f)) };
+		Ear.ColorMultiplier = 0.9f;
+
+		FEvoCreaturePart& Leg = AddPart(S, TEXT("Leg"), TEXT("Body"), TEXT("SM_CreatureLeg"), CreatureMaterial, EEvoPartLayout::LegPairs, FVector(0.f, 0.5f, 0.f), FVector::UpVector, FVector(0.15f, 0.15f, 1.f), Cone);
+		Leg.GeneScale = { Driver(TEXT("Size"), FVector(0.85f, 0.85f, 1.f), FVector(1.2f, 1.2f, 1.f)) };
+		Leg.Animation = EEvoPartAnimation::LegSwing;
+		Leg.ColorMultiplier = 0.6f;
+
+		FEvoCreaturePart& Tail = AddPart(S, TEXT("Tail"), TEXT("Body"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(-0.92f, 0.f, 0.15f), FVector(-0.92f, 0.f, 0.3f), FVector(0.15f, 0.15f, 1.05f), Cone);
+		Tail.Animation = EEvoPartAnimation::TailWag;
+		Tail.ColorMultiplier = 0.75f;
+		SaveAsset(S);
+	}
+
+	// ---------------------------------------------------------------- Archetypes
+	UEvoSpeciesArchetype* Herbivore = NewAsset<UEvoSpeciesArchetype>(TEXT("/Game/Data/Creatures/DA_Archetype_Herbivore"), bCreated);
+	if (bCreated)
+	{
+		Herbivore->Id = TEXT("Herbivore");
+		Herbivore->DisplayName = LOCTEXT("Herbivore", "Herbivore");
+		Herbivore->Diet = EEvoDiet::Herbivore;
+		Herbivore->PredatorFear = 16.f;
+		Herbivore->FounderGenes = { {TEXT("Size"), 0.45f}, {TEXT("Speed"), 0.45f}, {TEXT("Vision"), 0.4f}, {TEXT("ColdTolerance"), 0.3f}, {TEXT("HeatTolerance"), 0.3f},
+			{TEXT("Metabolism"), 0.55f}, {TEXT("DroughtTolerance"), 0.2f}, {TEXT("LungCapacity"), 0.15f}, {TEXT("Fertility"), 0.25f}, {TEXT("Defense"), 0.1f} };
+		Herbivore->HueRange = FVector2D(0.12f, 0.62f);
+		Herbivore->Visuals = HerbivoreLook;
+		SaveAsset(Herbivore);
+	}
+
+	UEvoSpeciesArchetype* Carnivore = NewAsset<UEvoSpeciesArchetype>(TEXT("/Game/Data/Creatures/DA_Archetype_Carnivore"), bCreated);
+	if (bCreated)
+	{
+		Carnivore->Id = TEXT("Carnivore");
+		Carnivore->DisplayName = LOCTEXT("Carnivore", "Carnivore");
+		Carnivore->Diet = EEvoDiet::Carnivore;
+		FEvoCreatureTuning& T = Carnivore->Tuning;
+		T.MinBodyMass = 0.8f;
+		T.MaxBodyMass = 2.4f;
+		T.EnergyPerMass = 75.f;
+		T.BaseBurnPerMass = 0.55f;
+		T.MinSpeed = 0.3f;
+		T.MaxSpeed = 1.05f;
+		T.Lifespan = 120.f;
+		T.MaturityAge = 24.f;
+		T.ReproCooldown = 24.f;
+		T.ReproEnergyThreshold = 0.75f;
+		T.BirthEnergyFraction = 0.4f;
+		T.MaxCreaturesPerCell = 3;
+		T.CrowdPenalty = 8.f;
+		T.WanderChance = 0.2f;
+		Carnivore->MeatEnergyPerMass = 55.f;
+		Carnivore->HuntSuccess = 0.35f;
+		Carnivore->HuntInterval = 1.5f;
+		Carnivore->MaxPreyMassRatio = 1.6f;
+		Carnivore->HungerThreshold = 0.7f;
+		Carnivore->FeedingTime = 4.f;
+		Carnivore->PreyAttraction = 14.f;
+		Carnivore->FounderGenes = { {TEXT("Size"), 0.5f}, {TEXT("Speed"), 0.55f}, {TEXT("Vision"), 0.5f}, {TEXT("ColdTolerance"), 0.3f}, {TEXT("HeatTolerance"), 0.3f},
+			{TEXT("Metabolism"), 0.5f}, {TEXT("DroughtTolerance"), 0.2f}, {TEXT("LungCapacity"), 0.15f}, {TEXT("Fertility"), 0.1f}, {TEXT("Defense"), 0.f} };
+		Carnivore->HueRange = FVector2D(0.02f, 0.1f);
+		Carnivore->NameStarts = { TEXT("Grak"), TEXT("Vor"), TEXT("Skar"), TEXT("Thal"), TEXT("Ruk"), TEXT("Zan"), TEXT("Krel"), TEXT("Drav") };
+		Carnivore->NameEnds = { TEXT("fang"), TEXT("rax"), TEXT("gor"), TEXT("thos"), TEXT("dra"), TEXT("vok"), TEXT("mar") };
+		Carnivore->Visuals = CarnivoreLook;
+		SaveAsset(Carnivore);
+	}
+
+	// ---------------------------------------------------------------- Simulation config: environment factors and archetypes
+	UEvoSimulationConfig* Config = NewAsset<UEvoSimulationConfig>(TEXT("/Game/Data/DA_SimulationConfig"), bCreated);
+	if (bCreated)
+	{
+		UEvoTemperatureFactor* Temperature = NewObject<UEvoTemperatureFactor>(Config);
+		Temperature->LowLimit = 6.f;
+		Temperature->LowLimitGenes = { Effect(TEXT("ColdTolerance"), -38.f), Effect(TEXT("HeatTolerance"), 5.f), Effect(TEXT("Size"), -10.f) };
+		Temperature->HighLimit = 27.f;
+		Temperature->HighLimitGenes = { Effect(TEXT("HeatTolerance"), 21.f), Effect(TEXT("ColdTolerance"), -9.f), Effect(TEXT("Size"), -4.f) };
+		Temperature->MinComfortWidth = 8.f;
+		Temperature->ComfortCurvature = 0.6f;
+		Temperature->StressBurnPerUnit = 0.12f;
+		Temperature->StressDamagePerUnit = 0.006f;
+		Temperature->AvoidanceWeight = 2.5f;
+		Config->EnvironmentFactors.Add(Temperature);
+
+		UEvoHumidityFactor* Humidity = NewObject<UEvoHumidityFactor>(Config);
+		Humidity->LowLimit = 0.22f;
+		Humidity->LowLimitGenes = { Effect(TEXT("DroughtTolerance"), -0.3f) };
+		Humidity->StressBurnPerUnit = 4.f;
+		Humidity->StressDamagePerUnit = 0.2f;
+		Humidity->AvoidanceWeight = 40.f;
+		Config->EnvironmentFactors.Add(Humidity);
+
+		UEvoAltitudeFactor* Altitude = NewObject<UEvoAltitudeFactor>(Config);
+		Altitude->HighLimit = 2200.f;
+		Altitude->HighLimitGenes = { Effect(TEXT("LungCapacity"), 3500.f) };
+		Altitude->StressBurnPerUnit = 0.0005f;
+		Altitude->StressDamagePerUnit = 0.00002f;
+		Altitude->AvoidanceWeight = 0.008f;
+		Config->EnvironmentFactors.Add(Altitude);
+
+		Config->Archetypes = { Herbivore, Carnivore };
+		SaveAsset(Config);
+	}
+	if (UEvoBiomeSet* Biomes = NewAsset<UEvoBiomeSet>(TEXT("/Game/Data/DA_Biomes"), bCreated); bCreated)
+	{
+		SaveAsset(Biomes);
+	}
+
+	// ---------------------------------------------------------------- Flora
+	UEvoFloraSet* Flora = NewAsset<UEvoFloraSet>(TEXT("/Game/Data/DA_Flora"), bCreated);
+	if (bCreated)
+	{
+		UMaterialInterface* Vegetation = Material(TEXT("M_Vegetation"));
+		enum : int32 { Ocean, Coast, Plain, Forest, Desert, Tundra, Ice, Mountain };
+		auto Add = [&](const TCHAR* Name, const TCHAR* MeshName, UMaterialInterface* TypeMaterial, EEvoFloraLayer Layer, std::initializer_list<TPair<int32, float>> Weights,
+			FVector2D Temperatures, float Size, EEvoFloraTint Tint) -> FEvoFloraType&
+		{
+			FEvoFloraType& Type = Flora->Types.AddDefaulted_GetRef();
+			Type.Name = Name;
+			Type.Mesh = Mesh(MeshName);
+			Type.Material = TypeMaterial;
+			Type.Layer = Layer;
+			for (const TPair<int32, float>& W : Weights)
+			{
+				Type.BiomeWeights[W.Key] = W.Value;
+			}
+			Type.TemperatureRange = Temperatures;
+			Type.Size = Size;
+			Type.Tint = Tint;
+			return Type;
+		};
+		using L = EEvoFloraLayer;
+		Add(TEXT("PineTree"), TEXT("SM_TreePine"), Vegetation, L::Canopy, { {Forest, 1.f}, {Tundra, 0.75f}, {Mountain, 0.45f}, {Plain, 0.25f} }, FVector2D(-40.f, 12.f), 0.42f, EEvoFloraTint::Leaves).Density = 1.3f;
+		Add(TEXT("RoundTree"), TEXT("SM_TreeRound"), Vegetation, L::Canopy, { {Forest, 1.f}, {Plain, 0.32f}, {Coast, 0.15f} }, FVector2D(8.f, 34.f), 0.42f, EEvoFloraTint::Leaves).Density = 1.3f;
+		Add(TEXT("PalmTree"), TEXT("SM_PalmTree"), Vegetation, L::Canopy, { {Coast, 0.35f}, {Plain, 0.08f}, {Desert, 0.06f} }, FVector2D(22.f, 55.f), 0.5f, EEvoFloraTint::Leaves).Density = 1.6f;
+		Add(TEXT("Bush"), TEXT("SM_Bush"), Vegetation, L::Understory, { {Plain, 0.6f}, {Forest, 0.5f}, {Coast, 0.6f}, {Tundra, 0.4f}, {Desert, 0.15f}, {Mountain, 0.3f} }, FVector2D(-20.f, 42.f), 0.22f, EEvoFloraTint::Leaves);
+		FEvoFloraType& Cactus = Add(TEXT("Cactus"), TEXT("SM_Cactus"), Vegetation, L::Understory, { {Desert, 0.55f}, {Plain, 0.04f} }, FVector2D(18.f, 60.f), 0.26f, EEvoFloraTint::Fixed);
+		Cactus.FixedColor = FLinearColor(0.22f, 0.45f, 0.2f);
+		Cactus.Density = 3.f;
+		FEvoFloraType& Grass = Add(TEXT("Grass"), TEXT("SM_GrassTuft"), Vegetation, L::Ground, { {Plain, 1.f}, {Coast, 0.6f}, {Forest, 0.45f}, {Tundra, 0.7f}, {Mountain, 0.35f}, {Desert, 0.12f} }, FVector2D(-25.f, 48.f), 0.1f, EEvoFloraTint::Leaves);
+		Grass.SizeJitter = FVector2D(0.6f, 1.35f);
+		Grass.Density = 1.6f;
+		Grass.bCastShadow = false;
+		Grass.Sink = 0.15f;
+		Grass.TiltDegrees = 12.f;
+		FEvoFloraType& Flowers = Add(TEXT("Flowers"), TEXT("SM_Flower"), Vegetation, L::Ground, { {Plain, 0.3f}, {Forest, 0.08f}, {Coast, 0.1f}, {Tundra, 0.08f} }, FVector2D(2.f, 33.f), 0.085f, EEvoFloraTint::Flowers);
+		Flowers.Density = 1.3f;
+		Flowers.bCastShadow = false;
+		Flowers.Sink = 0.12f;
+		FEvoFloraType& Mushrooms = Add(TEXT("Mushrooms"), TEXT("SM_Mushroom"), Vegetation, L::Ground, { {Forest, 0.22f} }, FVector2D(0.f, 28.f), 0.07f, EEvoFloraTint::Fixed);
+		Mushrooms.FixedColor = FLinearColor(0.75f, 0.14f, 0.1f);
+		Mushrooms.bCastShadow = false;
+		FEvoFloraType& Reeds = Add(TEXT("Reeds"), TEXT("SM_Reed"), Vegetation, L::Ground, { {Coast, 0.45f} }, FVector2D(0.f, 40.f), 0.17f, EEvoFloraTint::Leaves);
+		Reeds.bCastShadow = false;
+		FEvoFloraType& Rock = Add(TEXT("Rock"), TEXT("SM_Rock"), CreatureMaterial, L::Rocks, { {Mountain, 0.9f}, {Desert, 0.45f}, {Tundra, 0.4f}, {Ice, 0.35f}, {Coast, 0.15f}, {Plain, 0.08f}, {Forest, 0.05f} }, FVector2D(-100.f, 100.f), 0.15f, EEvoFloraTint::Ground);
+		Rock.bFollowsPlants = false;
+		Rock.SizeJitter = FVector2D(0.5f, 1.7f);
+		Rock.TiltDegrees = 25.f;
+		Rock.Sink = 0.25f;
+		FEvoFloraType& Kelp = Add(TEXT("Kelp"), TEXT("SM_Kelp"), Vegetation, L::Aquatic, { {Ocean, 0.6f} }, FVector2D(-5.f, 30.f), 0.22f, EEvoFloraTint::Fixed);
+		Kelp.FixedColor = FLinearColor(0.1f, 0.32f, 0.14f);
+		Kelp.DepthRange = FVector2D(-0.35f, -0.02f);
+		Kelp.bFollowsPlants = false;
+		Kelp.Density = 0.85f;
+		Kelp.bCastShadow = false;
+		FEvoFloraType& Coral = Add(TEXT("Coral"), TEXT("SM_Coral"), CreatureMaterial, L::Aquatic, { {Ocean, 0.5f} }, FVector2D(16.f, 45.f), 0.14f, EEvoFloraTint::Flowers);
+		Coral.DepthRange = FVector2D(-0.22f, -0.012f);
+		Coral.bFollowsPlants = false;
+		Coral.Density = 0.95f;
+		Coral.bCastShadow = false;
+		FEvoFloraType& SeaRock = Add(TEXT("SeaRock"), TEXT("SM_Rock"), CreatureMaterial, L::Aquatic, { {Ocean, 0.2f} }, FVector2D(-100.f, 100.f), 0.16f, EEvoFloraTint::Fixed);
+		SeaRock.FixedColor = FLinearColor(0.2f, 0.22f, 0.25f);
+		SeaRock.DepthRange = FVector2D(-0.8f, -0.01f);
+		SeaRock.bFollowsPlants = false;
+		SeaRock.TiltDegrees = 25.f;
+		SeaRock.Sink = 0.25f;
+		SeaRock.bCastShadow = false;
+		Flora->FlowerColors = { FLinearColor(0.95f, 0.82f, 0.2f), FLinearColor(0.95f, 0.35f, 0.45f), FLinearColor(0.55f, 0.4f, 0.95f), FLinearColor(0.97f, 0.97f, 0.94f), FLinearColor(0.95f, 0.5f, 0.15f), FLinearColor(0.3f, 0.6f, 0.95f) };
+		SaveAsset(Flora);
+	}
+
+	// ---------------------------------------------------------------- Powers
+	struct FPowerSpec
+	{
+		const TCHAR* Asset; FText Name; FText Description; const TCHAR* Icon; const TCHAR* EffectBP; FLinearColor Color;
+		float Radius; float Cost; bool bContinuous; float Repeat; bool bConfirm; bool bUndoable; float Delay;
+		TFunction<void(UEvoPowerDefinition*)> Actions;
+	};
+	auto Act = [](UEvoPowerDefinition* Power, auto* Action) { Power->Actions.Add(Action); return Action; };
+	const FPowerSpec Specs[] =
+	{
+		{ TEXT("DA_Power_Water"), LOCTEXT("PowerWater", "Water"), LOCTEXT("PowerWaterDesc", "Digs the ground below sea level: creates seas and lakes, and brings moisture around them."),
+			TEXT("T_Icon_Water"), TEXT("BP_FX_Water"), FLinearColor(0.25f, 0.62f, 1.f), 2.f, 4.f, true, 0.16f, false, true, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ModifyAltitude>(P))->Delta = -0.11f; } },
+		{ TEXT("DA_Power_Raise"), LOCTEXT("PowerRaise", "Land"), LOCTEXT("PowerRaiseDesc", "Raises the ground: new land, hills and cold mountains with thin air. Undo with Ctrl+Z for 10 seconds."),
+			TEXT("T_Icon_Raise"), TEXT("BP_FX_Terrain"), FLinearColor(0.92f, 0.65f, 0.38f), 2.f, 3.f, true, 0.16f, false, true, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ModifyAltitude>(P))->Delta = 0.1f; } },
+		{ TEXT("DA_Power_Cool"), LOCTEXT("PowerCool", "Cool"), LOCTEXT("PowerCoolDesc", "Lowers the target temperature of a zone; the real temperature follows slowly."),
+			TEXT("T_Icon_Cold"), TEXT("BP_FX_Cold"), FLinearColor(0.62f, 0.9f, 1.f), 3.f, 3.f, true, 0.25f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ModifyTemperature>(P))->DeltaCelsius = -2.5f; } },
+		{ TEXT("DA_Power_Heat"), LOCTEXT("PowerHeat", "Warm"), LOCTEXT("PowerHeatDesc", "Raises the target temperature of a zone; the real temperature follows slowly."),
+			TEXT("T_Icon_Heat"), TEXT("BP_FX_Heat"), FLinearColor(1.f, 0.55f, 0.22f), 3.f, 3.f, true, 0.25f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ModifyTemperature>(P))->DeltaCelsius = 2.5f; } },
+		{ TEXT("DA_Power_Rain"), LOCTEXT("PowerRain", "Rain"), LOCTEXT("PowerRainDesc", "Makes a zone wetter for a while: plants grow on dry land."),
+			TEXT("T_Icon_Rain"), TEXT("BP_FX_Rain"), FLinearColor(0.45f, 0.72f, 0.95f), 3.f, 4.f, true, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ModifyHumidity>(P))->Delta = 0.18f; } },
+		{ TEXT("DA_Power_Drought"), LOCTEXT("PowerDrought", "Drought"), LOCTEXT("PowerDroughtDesc", "Dries a zone out: plants thin out and only creatures able to store water stay comfortable."),
+			TEXT("T_Icon_Drought"), TEXT("BP_FX_Drought"), FLinearColor(0.95f, 0.75f, 0.35f), 3.f, 4.f, true, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P)
+			{
+				Act(P, NewObject<UEvoAction_ModifyHumidity>(P))->Delta = -0.2f;
+				UEvoAction_AddPlants* Wither = Act(P, NewObject<UEvoAction_AddPlants>(P));
+				Wither->CapacityFraction = 0.f;
+				Wither->BurnFraction = 0.06f;
+			} },
+		{ TEXT("DA_Power_Seed"), LOCTEXT("PowerSeed", "Sow"), LOCTEXT("PowerSeedDesc", "Adds plants to a zone (they only last where the climate suits them)."),
+			TEXT("T_Icon_Seed"), TEXT("BP_FX_Seed"), FLinearColor(0.48f, 0.92f, 0.42f), 2.f, 3.f, true, 0.25f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_AddPlants>(P))->CapacityFraction = 0.3f; Act(P, NewObject<UEvoAction_ModifyFertility>(P))->Delta = 0.05f; } },
+		{ TEXT("DA_Power_Life"), LOCTEXT("PowerLife", "Herbivores"), LOCTEXT("PowerLifeDesc", "Places a group of a brand new herbivore species."),
+			TEXT("T_Icon_Life"), TEXT("BP_FX_Life"), FLinearColor(1.f, 0.82f, 0.4f), 1.5f, 25.f, false, 0.2f, false, false, 0.f,
+			[Act, Herbivore](UEvoPowerDefinition* P) { UEvoAction_IntroduceSpecies* A = Act(P, NewObject<UEvoAction_IntroduceSpecies>(P)); A->Archetype = Herbivore; A->Count = 12; } },
+		{ TEXT("DA_Power_Predators"), LOCTEXT("PowerPredators", "Predators"), LOCTEXT("PowerPredatorsDesc", "Releases a pack of carnivores. Their prey will evolve speed, vision and horns... or vanish."),
+			TEXT("T_Icon_Predator"), TEXT("BP_FX_Predator"), FLinearColor(0.95f, 0.35f, 0.3f), 1.5f, 30.f, false, 0.2f, false, false, 0.f,
+			[Act, Carnivore](UEvoPowerDefinition* P) { UEvoAction_IntroduceSpecies* A = Act(P, NewObject<UEvoAction_IntroduceSpecies>(P)); A->Archetype = Carnivore; A->Count = 6; } },
+		{ TEXT("DA_Power_Mutation"), LOCTEXT("PowerMutation", "Cosmic rays"), LOCTEXT("PowerMutationDesc", "Bathes a zone in radiation: births there mutate much more for a minute. Faster evolution, for better or worse."),
+			TEXT("T_Icon_Mutation"), TEXT("BP_FX_Mutation"), FLinearColor(0.72f, 0.45f, 1.f), 3.f, 12.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_MutationBoost>(P))->Boost = 2.5f; } },
+		{ TEXT("DA_Power_Epidemic"), LOCTEXT("PowerEpidemic", "Epidemic"), LOCTEXT("PowerEpidemicDesc", "Spreads a disease: deadlier in crowded herds and in genetically uniform species."),
+			TEXT("T_Icon_Epidemic"), TEXT("BP_FX_Epidemic"), FLinearColor(0.6f, 0.9f, 0.3f), 3.f, 15.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P)
+			{
+				Act(P, NewObject<UEvoAction_Epidemic>(P))->Severity = 0.55f;
+				UEvoAction_JournalEntry* Entry = Act(P, NewObject<UEvoAction_JournalEntry>(P));
+				Entry->Message = LOCTEXT("EpidemicJournal", "An epidemic breaks out: {0} creatures die. Diverse species resist better.");
+				Entry->Category = EEvoJournalCategory::Power;
+			} },
+		{ TEXT("DA_Power_Volcano"), LOCTEXT("PowerVolcano", "Volcano"), LOCTEXT("PowerVolcanoDesc", "Raises a volcano: burning lava around the crater, then very fertile ashes. Click twice to confirm."),
+			TEXT("T_Icon_Volcano"), TEXT("BP_FX_Volcano"), FLinearColor(1.f, 0.45f, 0.1f), 2.5f, 35.f, false, 0.2f, true, false, 0.f,
+			[Act](UEvoPowerDefinition* P)
+			{
+				UEvoAction_ModifyAltitude* Cone = Act(P, NewObject<UEvoAction_ModifyAltitude>(P));
+				Cone->Delta = 0.42f;
+				Cone->WeightExponent = 2.5f;
+				UEvoAction_ModifyTemperature* Lava = Act(P, NewObject<UEvoAction_ModifyTemperature>(P));
+				Lava->DeltaCelsius = 35.f;
+				Lava->bTransient = true;
+				UEvoAction_AddPlants* Fire = Act(P, NewObject<UEvoAction_AddPlants>(P));
+				Fire->CapacityFraction = 0.f;
+				Fire->BurnFraction = 0.95f;
+				Fire->MinWeight = 0.3f;
+				Act(P, NewObject<UEvoAction_ModifyFertility>(P))->Delta = 0.6f;
+				UEvoAction_Cull* Victims = Act(P, NewObject<UEvoAction_Cull>(P));
+				Victims->Fraction = 0.95f;
+				Victims->MinWeight = 0.45f;
+				UEvoAction_JournalEntry* Entry = Act(P, NewObject<UEvoAction_JournalEntry>(P));
+				Entry->Message = LOCTEXT("VolcanoJournal", "A volcano erupts: {0} creatures perish. Its ashes will make the richest soil of the planet.");
+			} },
+		{ TEXT("DA_Power_Meteor"), LOCTEXT("PowerMeteor", "Meteor"), LOCTEXT("PowerMeteorDesc", "Partial extinction: a crater, fire, then fertile ashes and new niches. Click twice to confirm."),
+			TEXT("T_Icon_Meteor"), TEXT("BP_FX_Meteor"), FLinearColor(1.f, 0.35f, 0.15f), 3.f, 40.f, false, 0.2f, true, false, 1.6f,
+			[Act](UEvoPowerDefinition* P)
+			{
+				Act(P, NewObject<UEvoAction_Impact>(P))->CraterDepth = 0.45f;
+				UEvoAction_JournalEntry* Entry = Act(P, NewObject<UEvoAction_JournalEntry>(P));
+				Entry->Message = LOCTEXT("MeteorJournal", "A meteor strikes the planet: {0} creatures perish, the ashes will feed new plants.");
+			} },
+	};
+
+	TArray<UEvoPowerDefinition*> Powers;
+	for (const FPowerSpec& Spec : Specs)
+	{
+		UEvoPowerDefinition* Power = NewAsset<UEvoPowerDefinition>(FString(TEXT("/Game/Data/Powers/")) + Spec.Asset, bCreated);
+		if (bCreated)
+		{
+			Power->DisplayName = Spec.Name;
+			Power->Description = Spec.Description;
+			Power->Icon = LoadAsset<UTexture2D>(FString(TEXT("/Game/UI/Icons/")) + Spec.Icon);
+			Power->EffectClass = LoadBlueprintClass(FString(TEXT("/Game/VFX/")) + Spec.EffectBP);
+			Power->Color = Spec.Color;
+			Power->RadiusCells = Spec.Radius;
+			Power->Cost = Spec.Cost;
+			Power->bContinuous = Spec.bContinuous;
+			Power->RepeatInterval = Spec.Repeat;
+			Power->bRequiresConfirmation = Spec.bConfirm;
+			Power->bUndoable = Spec.bUndoable;
+			Power->ImpactDelay = Spec.Delay;
+			Spec.Actions(Power);
+			SaveAsset(Power);
+		}
+		Powers.Add(Power);
+	}
+
+	// ---------------------------------------------------------------- Levels
+	UEvoLevelDefinition* Prototype = NewAsset<UEvoLevelDefinition>(TEXT("/Game/Data/Levels/DA_Level_Prototype"), bCreated);
+	if (bCreated)
+	{
+		Prototype->Title = LOCTEXT("ProtoTitle", "First breath");
+		Prototype->Description = LOCTEXT("ProtoDesc", "An arid planet with a single sea and one herbivore species. Make life thrive, then help it face the cold.");
+		Prototype->Seed = 2026;
+		Prototype->Planet.GridSubdivisions = 16;
+		Prototype->Planet.OceanCoverage = 0.3f;
+		Prototype->Planet.NoiseFrequency = 1.25f;
+		Prototype->Planet.RidgeStrength = 0.4f;
+		Prototype->Planet.LandExponent = 1.5f;
+		Prototype->Planet.InitialPlantFraction = 0.5f;
+		Prototype->Planet.HumidityScale = 0.8f;
+
+		FEvoSpeciesSpawn& Founders = Prototype->InitialSpecies.AddDefaulted_GetRef();
+		Founders.Archetype = Herbivore;
+		Founders.Genome = Genome->MakeGenome({ {TEXT("Size"), 0.4f}, {TEXT("Speed"), 0.4f}, {TEXT("Vision"), 0.35f}, {TEXT("ColdTolerance"), 0.22f}, {TEXT("HeatTolerance"), 0.3f},
+			{TEXT("Metabolism"), 0.5f}, {TEXT("DroughtTolerance"), 0.22f}, {TEXT("LungCapacity"), 0.15f}, {TEXT("Fertility"), 0.25f}, {TEXT("Defense"), 0.1f} }, 2, 0.93f);
+		Founders.Count = 22;
+		Founders.SpreadRadius = 2.5f;
+
+		UEvoObjective_Population* Population = NewObject<UEvoObjective_Population>(Prototype);
+		Population->TargetPopulation = 300;
+		Population->Description = LOCTEXT("ObjPopulation", "Reach 300 creatures in one species");
+		Population->EnergyReward = 30.f;
+		Prototype->Objectives.Add(Population);
+
+		UEvoObjective_TemperatureTolerance* Cold = NewObject<UEvoObjective_TemperatureTolerance>(Prototype);
+		Cold->TargetTemperature = -10.f;
+		Cold->RequiredIndividuals = 25;
+		Cold->Description = LOCTEXT("ObjCold", "Evolve a species that survives -10 \u00B0C");
+		Cold->EnergyReward = 40.f;
+		Cold->ClimateDriftPerMinute = -1.6f;
+		Cold->MaxClimateDrift = 14.f;
+		Prototype->Objectives.Add(Cold);
+
+		for (UEvoPowerDefinition* Power : Powers)
+		{
+			Prototype->Powers.Add(Power);
+		}
+		Prototype->StartingEnergy = 60.f;
+		Prototype->MaxEnergy = 100.f;
+		Prototype->EnergyRegenPerSecond = 0.8f;
+
+		auto AddHint = [Prototype](const FText& Text, float Delay, int32 ObjectiveIndex, float Duration)
+		{
+			FEvoTutorialHint& Hint = Prototype->Hints.AddDefaulted_GetRef();
+			Hint.Text = Text;
+			Hint.Delay = Delay;
+			Hint.ObjectiveIndex = ObjectiveIndex;
+			Hint.Duration = Duration;
+		};
+		AddHint(LOCTEXT("Hint1", "Welcome, gardener god. Right-drag to turn the planet, scroll to zoom in on your first creatures."), 2.f, 0, 10.f);
+		AddHint(LOCTEXT("Hint2", "Life needs water: press 1 and hold the left button on dry land to dig a lake. The shores turn green."), 14.f, 0, 13.f);
+		AddHint(LOCTEXT("Hint3", "Press 7 to sow plants, 5 to bring rain, and speed up time with the x10 button."), 32.f, 0, 12.f);
+		AddHint(LOCTEXT("HintMaps", "The maps (bottom right) show temperature, humidity, altitude... each one is a pressure your creatures must adapt to."), 60.f, 0, 12.f);
+		AddHint(LOCTEXT("HintPredators", "Feeling bold? Release predators (9): the herds will evolve speed, vision and horns. Cosmic rays (0) speed up mutations."), 95.f, 0, 14.f);
+		AddHint(LOCTEXT("Hint4", "The great cold is coming: the whole planet cools down. Cool the zones where your creatures live (3) to speed up the selection of thick fur, or warm a refuge (4) if they suffer too much."), 3.f, 1, 16.f);
+		AddHint(LOCTEXT("Hint5", "Watch the cold tolerance bar in the inspector (right) and the journal: adaptation takes a few minutes at x10."), 30.f, 1, 14.f);
+		SaveAsset(Prototype);
+	}
+
+	UEvoLevelDefinition* Background = NewAsset<UEvoLevelDefinition>(TEXT("/Game/Data/Levels/DA_Level_MenuBackground"), bCreated);
+	if (bCreated)
+	{
+		Background->Title = LOCTEXT("MenuTitle", "Main menu planet");
+		Background->Seed = 77;
+		Background->Planet.OceanCoverage = 0.42f;
+		Background->Planet.InitialPlantFraction = 0.85f;
+		Background->Planet.HumidityScale = 1.1f;
+		Background->bUseDivineEnergy = false;
+		Background->bIsBackgroundLevel = true;
+		const float Hues[3] = { 0.93f, 0.55f, 0.18f };
+		for (int32 Index = 0; Index < 3; ++Index)
+		{
+			FEvoSpeciesSpawn& Spawn = Background->InitialSpecies.AddDefaulted_GetRef();
+			Spawn.Archetype = Herbivore;
+			Spawn.Genome = Genome->MakeGenome({ {TEXT("Size"), FMath::Frac(Hues[Index] * 3.f)}, {TEXT("Speed"), 0.5f}, {TEXT("Vision"), 0.4f}, {TEXT("ColdTolerance"), 0.3f},
+				{TEXT("HeatTolerance"), 0.3f + Index * 0.2f}, {TEXT("DroughtTolerance"), Index == 2 ? 0.7f : 0.2f}, {TEXT("Defense"), Index == 1 ? 0.7f : 0.1f} }, Index == 1 ? 2 : 3, Hues[Index]);
+			Spawn.Count = 30;
+		}
+		FEvoSpeciesSpawn& Hunters = Background->InitialSpecies.AddDefaulted_GetRef();
+		Hunters.Archetype = Carnivore;
+		Hunters.Genome = Genome->MakeGenome(Carnivore->FounderGenes, 2, 0.06f);
+		Hunters.Count = 6;
+		SaveAsset(Background);
+	}
+}
+
+#undef LOCTEXT_NAMESPACE

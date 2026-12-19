@@ -4,28 +4,17 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
-#include "Genetics/EvoGenome.h"
+#include "Powers/EvoPowerAction.h"
 #include "EvoPowerDefinition.generated.h"
 
 class AEvoPowerEffect;
 class UTexture2D;
 class USoundBase;
 
-/** What a power does to the world (the simulation decides the outcome). */
-UENUM(BlueprintType, meta = (ScriptName = "EvoPowerEffectType"))
-enum class EEvoPowerEffect : uint8
-{
-	RaiseTerrain		UMETA(DisplayName = "Raise terrain"),
-	LowerTerrain		UMETA(DisplayName = "Lower terrain / create water"),
-	ChangeTemperature	UMETA(DisplayName = "Change temperature"),
-	ChangeHumidity		UMETA(DisplayName = "Change humidity"),
-	SeedPlants			UMETA(DisplayName = "Seed plants"),
-	IntroduceSpecies	UMETA(DisplayName = "Introduce species"),
-	Meteor				UMETA(DisplayName = "Meteor")
-};
-
 /**
- * Costs, radii and durations are data, not code: duplicate this asset to make a new power.
+ * A power is data: display, cost, brush, and a list of actions run on the zone (raise the ground,
+ * cool, kill a fraction of the creatures...). Duplicate an asset and edit its actions to make a new
+ * power; write a Blueprint action for anything the built-in actions cannot do.
  */
 UCLASS(BlueprintType)
 class EVOLUTION_API UEvoPowerDefinition : public UPrimaryDataAsset
@@ -47,15 +36,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
 	FLinearColor Color = FLinearColor(0.4f, 0.8f, 1.f);
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
-	EEvoPowerEffect Effect = EEvoPowerEffect::RaiseTerrain;
-
-	/**
-	 * Effect strength per application: altitude units for terrain, degrees for temperature,
-	 * humidity fraction, capacity fraction for plants, crater depth for meteors.
-	 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
-	float Strength = 0.1f;
+	/** What the power does, in order. */
+	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category = "Effect")
+	TArray<TObjectPtr<UEvoPowerAction>> Actions;
 
 	/** Brush radius in cells. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect", meta = (ClampMin = "0", ClampMax = "12"))
@@ -80,14 +63,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
 	bool bUndoable = false;
 
-	/** IntroduceSpecies: group size. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Species", meta = (EditCondition = "Effect == EEvoPowerEffect::IntroduceSpecies", EditConditionHides))
-	int32 SpawnCount = 12;
-
-	/** IntroduceSpecies: founder genome. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Species", meta = (EditCondition = "Effect == EEvoPowerEffect::IntroduceSpecies", EditConditionHides))
-	FEvoGenome SpawnGenome;
-
 	/** Visual effect spawned where the power lands (Blueprint child of AEvoPowerEffect). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Feedback")
 	TSubclassOf<AEvoPowerEffect> EffectClass;
@@ -95,7 +70,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Feedback")
 	TObjectPtr<USoundBase> Sound;
 
-	/** Real seconds before a meteor (or any delayed power) actually hits. */
+	/** Real seconds before the actions run (a meteor falling); the effect is spawned at once. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Feedback", meta = (ClampMin = "0"))
 	float ImpactDelay = 0.f;
 };

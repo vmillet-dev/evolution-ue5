@@ -9,6 +9,8 @@
 #include "Planet/EvoHexGrid.h"
 #include "Planet/EvoPlanetGenerator.h"
 #include "Core/EvoSettings.h"
+#include "Environment/EvoEnvironmentFactor.h"
+#include "Creatures/EvoSpeciesArchetype.h"
 #include "Engine/World.h"
 
 namespace EvoCVars
@@ -57,6 +59,29 @@ void UEvoSimulationSubsystem::LoadConfigs(UEvoLevelDefinition* InLevel)
 	Config = (InLevel && InLevel->SimulationConfigOverride) ? InLevel->SimulationConfigOverride.Get() : Settings.LoadSimulationConfig();
 	GenomeConfig = Settings.LoadGenomeConfig();
 	BiomeSet = Settings.LoadBiomeSet();
+
+	Factors.Reset();
+	for (UEvoEnvironmentFactor* Factor : Config->EnvironmentFactors)
+	{
+		if (Factor && Factors.Num() < EvoMaxFactors)
+		{
+			Factors.Add(Factor);
+		}
+	}
+	TemperatureFactor = FindFactor(TEXT("Temperature"));
+
+	Archetypes.Reset();
+	for (UEvoSpeciesArchetype* Archetype : Config->Archetypes)
+	{
+		if (Archetype && Archetypes.Num() < 255)
+		{
+			Archetypes.Add(Archetype);
+		}
+	}
+	if (Archetypes.Num() == 0)
+	{
+		UE_LOG(LogEvolution, Error, TEXT("Simulation config %s lists no species archetype: creatures cannot live."), *GetNameSafe(Config));
+	}
 }
 
 void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
@@ -84,6 +109,15 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	NextToWater.Init(0, N);
 	CreatureCount.Init(0, N);
 	CellMass.Init(0.f, N);
+	PredatorCount.Init(0, N);
+	MutationBoost.Init(0.f, N);
+	FactorValues.SetNum(Factors.Num());
+	FactorOffsets.SetNum(Factors.Num());
+	for (int32 F = 0; F < Factors.Num(); ++F)
+	{
+		FactorValues[F].Init(0.f, N);
+		FactorOffsets[F].Init(0.f, N);
+	}
 	ChunkVersions.Init(0, FEvoHexGrid::NumChunks);
 
 	Creatures.Reset();
@@ -113,6 +147,7 @@ void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 S
 	Accumulator = 0.f;
 	NextStatsTime = 0.0;
 	NextHistoryTime = 0.0;
+	NextSpeciationTime = Config->SpeciationInterval;
 	CurrentHistoryInterval = Config->HistoryInterval;
 	GlobalTemperatureDrift = 0.f;
 	ClimateDriftRate = Params.TemperatureDriftPerMinute;
@@ -132,7 +167,8 @@ void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 S
 	{
 		for (const FEvoSpeciesSpawn& Spawn : InLevel->InitialSpecies)
 		{
-			const int32 SpeciesId = CreateSpecies(Spawn.Name, Spawn.Genome);
+			const int32 ArchetypeIndex = FMath::Max(0, FindArchetype(Spawn.Archetype));
+			const int32 SpeciesId = CreateSpecies(Spawn.Name, Spawn.Genome, ArchetypeIndex);
 			SpawnCreatures(SpeciesId, Spawn.Genome, FindSpawnCell(true), Spawn.Count, Spawn.SpreadRadius);
 		}
 	}
@@ -222,6 +258,11 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 		const bool bHistory = SimTime >= NextHistoryTime;
 		UpdateStatistics(bHistory);
 		NextStatsTime = SimTime + Config->StatsInterval;
+	}
+	if (SimTime >= NextSpeciationTime)
+	{
+		UpdateSpeciation();
+		NextSpeciationTime = SimTime + Config->SpeciationInterval;
 	}
 }
 
@@ -324,7 +365,15 @@ FEvoCellInfo UEvoSimulationSubsystem::GetCellInfo(int32 Cell) const
 	Info.Biome = static_cast<EEvoBiome>(Biome[Cell]);
 	Info.bIsWater = Altitude[Cell] < 0.f;
 	Info.Altitude = Altitude[Cell];
+	Info.Latitude = Grid->GetLatitude(Cell);
 	Info.Temperature = Temperature[Cell];
+	Info.Fertility = Fertility[Cell];
+	Info.MutationBoost = MutationBoost[Cell];
+	Info.PredatorCount = PredatorCount[Cell];
+	for (const TArray<float>& Values : FactorValues)
+	{
+		Info.FactorValues.Add(Values[Cell]);
+	}
 	Info.TargetTemperature = GetTargetTemperature(Cell);
 	Info.Humidity = Humidity[Cell];
 	Info.Food = Biomass[Cell] / GetMaxBiomass();
@@ -399,13 +448,19 @@ bool UEvoSimulationSubsystem::GetCreatureView(int32 CreatureId, FEvoCreatureView
 	OutView.Id = C->Id;
 	OutView.SpeciesId = C->SpeciesId;
 	OutView.Generation = C->Generation;
+	OutView.Diet = C->Diet;
+	OutView.Archetype = C->Archetype;
+	OutView.LitterSize = C->Stats.LitterSize;
 	OutView.Genome = C->Genome;
 	OutView.EnergyRatio = C->Energy / FMath::Max(C->Stats.MaxEnergy, 1.f);
 	OutView.Health = C->Health;
 	OutView.Age = C->Age;
 	OutView.Lifespan = C->Stats.Lifespan;
-	OutView.ColdLimit = C->Stats.ColdLimit;
-	OutView.HeatLimit = C->Stats.HeatLimit;
+	if (TemperatureFactor != INDEX_NONE)
+	{
+		OutView.ColdLimit = C->Stats.Tolerance[TemperatureFactor].Low;
+		OutView.HeatLimit = C->Stats.Tolerance[TemperatureFactor].High;
+	}
 	OutView.Cell = C->Cell;
 	OutView.State = C->State;
 	return true;
@@ -413,11 +468,23 @@ bool UEvoSimulationSubsystem::GetCreatureView(int32 CreatureId, FEvoCreatureView
 
 int32 UEvoSimulationSubsystem::CountTolerantIndividuals(float InTemperature, bool bCold, int32& OutSpeciesId) const
 {
+	return CountFactorTolerantIndividuals(TEXT("Temperature"), InTemperature, bCold, OutSpeciesId);
+}
+
+int32 UEvoSimulationSubsystem::CountFactorTolerantIndividuals(FName FactorId, float Value, bool bLowSide, int32& OutSpeciesId) const
+{
+	OutSpeciesId = INDEX_NONE;
+	const int32 FactorIndex = FindFactor(FactorId);
+	if (FactorIndex == INDEX_NONE)
+	{
+		return 0;
+	}
 	TArray<int32> Counts;
 	Counts.Init(0, Species.Num());
 	for (const FEvoCreature& C : Creatures)
 	{
-		const bool bTolerant = bCold ? (C.Stats.ColdLimit <= InTemperature) : (C.Stats.HeatLimit >= InTemperature);
+		const FEvoToleranceWindow& Range = C.Stats.Tolerance[FactorIndex];
+		const bool bTolerant = bLowSide ? (Range.Low <= Value) : (Range.High >= Value);
 		if (bTolerant && Counts.IsValidIndex(C.SpeciesId))
 		{
 			++Counts[C.SpeciesId];
@@ -434,6 +501,85 @@ int32 UEvoSimulationSubsystem::CountTolerantIndividuals(float InTemperature, boo
 		}
 	}
 	return Best;
+}
+
+int32 UEvoSimulationSubsystem::GetPopulationByDiet(EEvoDiet Diet) const
+{
+	int32 Count = 0;
+	for (const FEvoCreature& C : Creatures)
+	{
+		Count += (C.bAlive && C.Diet == Diet) ? 1 : 0;
+	}
+	return Count;
+}
+
+FText UEvoSimulationSubsystem::GetDeathCauseName(int32 CauseIndex) const
+{
+	static const FText Fixed[] = {
+		NSLOCTEXT("EvoUI", "CauseStarvation", "hunger"), NSLOCTEXT("EvoUI", "CauseOldAge", "old age"), NSLOCTEXT("EvoUI", "CausePredation", "predators"),
+		NSLOCTEXT("EvoUI", "CauseCatastrophe", "catastrophes"), NSLOCTEXT("EvoUI", "CauseDisease", "disease") };
+	if (CauseIndex >= 0 && CauseIndex < EvoFixedDeathCauses)
+	{
+		return Fixed[CauseIndex];
+	}
+	const int32 FactorIndex = (CauseIndex - EvoFixedDeathCauses) / 2;
+	if (const UEvoEnvironmentFactor* Factor = GetFactor(FactorIndex))
+	{
+		return ((CauseIndex - EvoFixedDeathCauses) % 2 == 0) ? Factor->LowStressName : Factor->HighStressName;
+	}
+	return FText::GetEmpty();
+}
+
+int32 UEvoSimulationSubsystem::FindFactor(FName FactorId) const
+{
+	return Factors.IndexOfByPredicate([FactorId](const UEvoEnvironmentFactor* Factor) { return Factor && Factor->Id == FactorId; });
+}
+
+float UEvoSimulationSubsystem::GetFactorValue(int32 FactorIndex, int32 Cell) const
+{
+	return (FactorValues.IsValidIndex(FactorIndex) && FactorValues[FactorIndex].IsValidIndex(Cell)) ? FactorValues[FactorIndex][Cell] : 0.f;
+}
+
+TArray<FEvoHeatmapLayer> UEvoSimulationSubsystem::GetHeatmapLayers() const
+{
+	TArray<FEvoHeatmapLayer> Layers;
+	auto Add = [&Layers](const FText& Name, const FText& Legend, EEvoHeatmapSource Source, int32 FactorIndex = INDEX_NONE)
+	{
+		FEvoHeatmapLayer& Layer = Layers.AddDefaulted_GetRef();
+		Layer.Name = Name;
+		Layer.Legend = Legend;
+		Layer.Source = Source;
+		Layer.FactorIndex = FactorIndex;
+	};
+	Add(NSLOCTEXT("EvoUI", "HeatBiomes", "Biomes"), NSLOCTEXT("EvoUI", "LegendBiomes", "Biomes (H: next map)"), EEvoHeatmapSource::Biomes);
+	for (int32 F = 0; F < Factors.Num(); ++F)
+	{
+		if (Factors[F] && Factors[F]->bShowHeatmap)
+		{
+			Add(Factors[F]->DisplayName, Factors[F]->HeatmapLegend, EEvoHeatmapSource::Factor, F);
+		}
+	}
+	Add(NSLOCTEXT("EvoUI", "HeatFood", "Plants"), NSLOCTEXT("EvoUI", "LegendFood", "Food: brown none  >  green plenty"), EEvoHeatmapSource::Food);
+	Add(NSLOCTEXT("EvoUI", "HeatDensity", "Density"), NSLOCTEXT("EvoUI", "LegendDensity", "Density: dark empty  >  yellow crowded"), EEvoHeatmapSource::Density);
+	Add(NSLOCTEXT("EvoUI", "HeatPredators", "Predators"), NSLOCTEXT("EvoUI", "LegendPredators", "Predators: dark none  >  red many"), EEvoHeatmapSource::Predators);
+	Add(NSLOCTEXT("EvoUI", "HeatMutation", "Mutations"), NSLOCTEXT("EvoUI", "LegendMutation", "Mutation rate: dark normal  >  violet boosted by cosmic rays"), EEvoHeatmapSource::Mutation);
+	return Layers;
+}
+
+int32 UEvoSimulationSubsystem::FindArchetype(const UEvoSpeciesArchetype* Archetype) const
+{
+	return Archetype ? Archetypes.IndexOfByKey(Archetype) : INDEX_NONE;
+}
+
+FEvoGenome UEvoSimulationSubsystem::MakeFounderGenome(int32 ArchetypeIndex)
+{
+	const UEvoSpeciesArchetype* Archetype = GetArchetype(ArchetypeIndex);
+	if (!Archetype || !GenomeConfig)
+	{
+		return GenomeConfig ? GenomeConfig->MakeDefaultGenome() : FEvoGenome();
+	}
+	const float Hue = FMath::Frac(Rng.FRandRange(Archetype->HueRange.X, Archetype->HueRange.Y) + 1.f);
+	return GenomeConfig->MakeGenome(Archetype->FounderGenes, Archetype->FounderLegPairs, Hue);
 }
 
 int32 UEvoSimulationSubsystem::FindCreatureNearCell(int32 Cell, int32 MaxRings) const
@@ -586,15 +732,22 @@ void UEvoSimulationSubsystem::AddBiomass(TConstArrayView<int32> Cells, TConstArr
 	}
 }
 
-int32 UEvoSimulationSubsystem::CreateSpecies(const FText& Name, const FEvoGenome& Founder)
+int32 UEvoSimulationSubsystem::CreateSpecies(const FText& Name, const FEvoGenome& Founder, int32 ArchetypeIndex, int32 ParentSpeciesId)
 {
+	ArchetypeIndex = Archetypes.IsValidIndex(ArchetypeIndex) ? ArchetypeIndex : 0;
+	const UEvoSpeciesArchetype* Archetype = GetArchetype(ArchetypeIndex);
+
 	FEvoSpecies& NewSpecies = Species.AddDefaulted_GetRef();
 	NewSpecies.Id = Species.Num() - 1;
-	NewSpecies.Name = Name.IsEmptyOrWhitespace() ? GenerateSpeciesName() : Name;
+	NewSpecies.Name = Name.IsEmptyOrWhitespace() ? GenerateSpeciesName(ArchetypeIndex) : Name;
 	NewSpecies.FounderGenome = Founder;
+	NewSpecies.Archetype = ArchetypeIndex;
+	NewSpecies.ArchetypeId = Archetype ? Archetype->Id : NAME_None;
+	NewSpecies.Diet = Archetype ? Archetype->Diet : EEvoDiet::Herbivore;
+	NewSpecies.ParentSpeciesId = ParentSpeciesId;
 	NewSpecies.FoundedTime = static_cast<float>(SimTime);
 	NewSpecies.MeanHue = Founder.Hue;
-	NewSpecies.DeathsByCause.Init(0, static_cast<int32>(EEvoDeathCause::Count));
+	NewSpecies.DeathsByCause.Init(0, EvoDeath::NumCauses());
 	NewSpecies.HistorySampleInterval = CurrentHistoryInterval;
 
 	const int32 Id = NewSpecies.Id;
@@ -631,6 +784,128 @@ int32 UEvoSimulationSubsystem::SpawnCreatures(int32 SpeciesId, const FEvoGenome&
 		++Spawned;
 	}
 	return Spawned;
+}
+
+void UEvoSimulationSubsystem::AddFertility(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta)
+{
+	for (int32 Index = 0; Index < Cells.Num(); ++Index)
+	{
+		const float Weight = Weights.IsValidIndex(Index) ? Weights[Index] : 1.f;
+		Fertility[Cells[Index]] = FMath::Clamp(Fertility[Cells[Index]] + Delta * Weight, 0.f, 1.f);
+	}
+}
+
+void UEvoSimulationSubsystem::BurnPlants(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Fraction)
+{
+	for (int32 Index = 0; Index < Cells.Num(); ++Index)
+	{
+		const float Weight = Weights.IsValidIndex(Index) ? Weights[Index] : 1.f;
+		Biomass[Cells[Index]] *= FMath::Clamp(1.f - Fraction * Weight, 0.f, 1.f);
+	}
+}
+
+void UEvoSimulationSubsystem::AddFactorOffset(int32 FactorIndex, TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta)
+{
+	if (!FactorOffsets.IsValidIndex(FactorIndex))
+	{
+		return;
+	}
+	TArray<float>& Offsets = FactorOffsets[FactorIndex];
+	TArray<float>& Values = FactorValues[FactorIndex];
+	for (int32 Index = 0; Index < Cells.Num(); ++Index)
+	{
+		const float Weight = Weights.IsValidIndex(Index) ? Weights[Index] : 1.f;
+		Offsets[Cells[Index]] += Delta * Weight;
+		Values[Cells[Index]] += Delta * Weight;
+	}
+}
+
+void UEvoSimulationSubsystem::AddMutationBoost(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Boost)
+{
+	for (int32 Index = 0; Index < Cells.Num(); ++Index)
+	{
+		const float Weight = Weights.IsValidIndex(Index) ? Weights[Index] : 1.f;
+		MutationBoost[Cells[Index]] = FMath::Clamp(MutationBoost[Cells[Index]] + Boost * Weight, 0.f, 8.f);
+	}
+}
+
+int32 UEvoSimulationSubsystem::ApplyEpidemic(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Severity)
+{
+	TMap<int32, float> CellWeight;
+	for (int32 Index = 0; Index < Cells.Num(); ++Index)
+	{
+		CellWeight.Add(Cells[Index], Weights.IsValidIndex(Index) ? Weights[Index] : 1.f);
+	}
+
+	// Genetically uniform species are more vulnerable: one disease fits them all.
+	TArray<float> Vulnerability;
+	Vulnerability.Init(1.f, Species.Num());
+	for (const FEvoSpecies& S : Species)
+	{
+		float Spread = 0.f;
+		const int32 NumGenes = GenomeConfig ? GenomeConfig->NumGenes() : 0;
+		for (int32 G = 0; G < NumGenes; ++G)
+		{
+			Spread += S.GeneStdDev.Values[G];
+		}
+		const float Diversity = NumGenes > 0 ? FMath::Clamp(Spread / NumGenes * 6.f, 0.f, 1.f) : 0.5f;
+		Vulnerability[S.Id] = 1.f - 0.6f * Diversity;
+	}
+
+	int32 Victims = 0;
+	for (FEvoCreature& C : Creatures)
+	{
+		const float* Weight = C.bAlive ? CellWeight.Find(C.Cell) : nullptr;
+		if (!Weight)
+		{
+			continue;
+		}
+		// Crowded cells spread the disease.
+		const float Crowding = FMath::Clamp(float(CreatureCount[C.Cell]) / FMath::Max(1, GetTuning(C.Archetype).MaxCreaturesPerCell), 0.25f, 1.f);
+		const float Chance = Severity * *Weight * Crowding * (Vulnerability.IsValidIndex(C.SpeciesId) ? Vulnerability[C.SpeciesId] : 1.f);
+		if (Rng.FRand() < Chance)
+		{
+			KillCreature(C, EEvoDeathCause::Disease);
+			++Victims;
+		}
+	}
+	return Victims;
+}
+
+int32 UEvoSimulationSubsystem::KillCreaturesInArea(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Fraction, EEvoDeathCause Cause, bool bOnlyPredators)
+{
+	TMap<int32, float> CellWeight;
+	for (int32 Index = 0; Index < Cells.Num(); ++Index)
+	{
+		CellWeight.Add(Cells[Index], Weights.IsValidIndex(Index) ? Weights[Index] : 1.f);
+	}
+	int32 Victims = 0;
+	for (FEvoCreature& C : Creatures)
+	{
+		const float* Weight = C.bAlive ? CellWeight.Find(C.Cell) : nullptr;
+		if (Weight && (!bOnlyPredators || C.Diet != EEvoDiet::Herbivore) && Rng.FRand() < Fraction * *Weight)
+		{
+			KillCreature(C, Cause);
+			++Victims;
+		}
+	}
+	return Victims;
+}
+
+void UEvoSimulationSubsystem::FeedCreaturesInArea(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float EnergyFraction)
+{
+	TMap<int32, float> CellWeight;
+	for (int32 Index = 0; Index < Cells.Num(); ++Index)
+	{
+		CellWeight.Add(Cells[Index], Weights.IsValidIndex(Index) ? Weights[Index] : 1.f);
+	}
+	for (FEvoCreature& C : Creatures)
+	{
+		if (const float* Weight = C.bAlive ? CellWeight.Find(C.Cell) : nullptr)
+		{
+			C.Energy = FMath::Min(C.Stats.MaxEnergy, C.Energy + C.Stats.MaxEnergy * EnergyFraction * *Weight);
+		}
+	}
 }
 
 void UEvoSimulationSubsystem::SetClimateDrift(float DegreesPerMinute, float MaxDrift)

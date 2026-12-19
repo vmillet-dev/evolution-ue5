@@ -18,6 +18,12 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Planet/EvoVegetationComponent.h"
+#include "Planet/EvoAmbientLifeComponent.h"
+#include "Planet/EvoFloraSet.h"
+#include "Creatures/EvoCreatureRendererComponent.h"
+#include "Creatures/EvoCreatureVisualSet.h"
+#include "Creatures/EvoCreatureActor.h"
 
 #include "Engine/Blueprint.h"
 #include "Engine/StaticMesh.h"
@@ -64,19 +70,6 @@ namespace EvoDataPrivate
 		}
 	}
 
-	static FEvoGenome MakeGenome(float Size, float Speed, float Vision, float Cold, float Heat, float Metabolism, float Hue, int32 Legs = 2)
-	{
-		FEvoGenome G;
-		G.Set(EEvoGene::Size, Size);
-		G.Set(EEvoGene::Speed, Speed);
-		G.Set(EEvoGene::Vision, Vision);
-		G.Set(EEvoGene::ColdTolerance, Cold);
-		G.Set(EEvoGene::HeatTolerance, Heat);
-		G.Set(EEvoGene::Metabolism, Metabolism);
-		G.Hue = Hue;
-		G.LegPairs = Legs;
-		return G;
-	}
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -125,6 +118,11 @@ void FEvoContentBuilder::BuildEffects()
 	MakeEffect(TEXT("/Game/VFX/BP_FX_Seed"), AEvoPowerEffect::StaticClass(), EEvoParticleMotion::Fall, 30, 9.f, 1.0f, 1.6f, 1.0f);
 	MakeEffect(TEXT("/Game/VFX/BP_FX_Life"), AEvoPowerEffect::StaticClass(), EEvoParticleMotion::Swirl, 40, 9.f, 1.2f, 2.0f, 0.9f);
 	MakeEffect(TEXT("/Game/VFX/BP_FX_Meteor"), AEvoMeteorEffect::StaticClass(), EEvoParticleMotion::Burst, 46, 22.f, 0.9f, 2.4f, 1.6f);
+	MakeEffect(TEXT("/Game/VFX/BP_FX_Drought"), AEvoPowerEffect::StaticClass(), EEvoParticleMotion::Rise, 34, 9.f, 1.2f, 1.8f, 1.2f);
+	MakeEffect(TEXT("/Game/VFX/BP_FX_Predator"), AEvoPowerEffect::StaticClass(), EEvoParticleMotion::Swirl, 30, 10.f, 1.1f, 2.0f, 0.9f);
+	MakeEffect(TEXT("/Game/VFX/BP_FX_Mutation"), AEvoPowerEffect::StaticClass(), EEvoParticleMotion::Fall, 70, 6.f, 2.2f, 2.4f, 1.3f);
+	MakeEffect(TEXT("/Game/VFX/BP_FX_Epidemic"), AEvoPowerEffect::StaticClass(), EEvoParticleMotion::Swirl, 50, 8.f, 1.0f, 2.2f, 1.2f);
+	MakeEffect(TEXT("/Game/VFX/BP_FX_Volcano"), AEvoPowerEffect::StaticClass(), EEvoParticleMotion::Burst, 60, 20.f, 1.6f, 2.8f, 1.5f);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -135,9 +133,8 @@ void FEvoContentBuilder::BuildData()
 	using namespace EvoDataPrivate;
 	bool bCreated = false;
 
-	if (UEvoSimulationConfig* Config = NewAsset<UEvoSimulationConfig>(TEXT("/Game/Data/DA_SimulationConfig"), bCreated); bCreated) { SaveAsset(Config); }
-	if (UEvoGenomeConfig* Genome = NewAsset<UEvoGenomeConfig>(TEXT("/Game/Data/DA_Genome"), bCreated); bCreated) { SaveAsset(Genome); }
-	if (UEvoBiomeSet* Biomes = NewAsset<UEvoBiomeSet>(TEXT("/Game/Data/DA_Biomes"), bCreated); bCreated) { SaveAsset(Biomes); }
+	// Genes, environment factors, archetypes, creature looks, flora, powers and levels.
+	BuildGameplayData();
 
 	// ---- Input
 	auto MakeAction = [&](const TCHAR* Name, EInputActionValueType Type) -> UInputAction*
@@ -163,7 +160,7 @@ void FEvoContentBuilder::BuildData()
 	UInputAction* Undo = MakeAction(TEXT("IA_Undo"), EInputActionValueType::Boolean);
 	UInputAction* CycleHeatmap = MakeAction(TEXT("IA_CycleHeatmap"), EInputActionValueType::Boolean);
 	TArray<UInputAction*> Slots;
-	for (int32 Slot = 1; Slot <= 9; ++Slot)
+	for (int32 Slot = 1; Slot <= 10; ++Slot)
 	{
 		Slots.Add(MakeAction(*FString::Printf(TEXT("IA_PowerSlot%d"), Slot), EInputActionValueType::Boolean));
 	}
@@ -198,9 +195,9 @@ void FEvoContentBuilder::BuildData()
 			Down.Modifiers.Add(Negate());
 		}
 
-		const FKey SlotKeys[9] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
-		const FKey NumpadKeys[9] = { EKeys::NumPadOne, EKeys::NumPadTwo, EKeys::NumPadThree, EKeys::NumPadFour, EKeys::NumPadFive, EKeys::NumPadSix, EKeys::NumPadSeven, EKeys::NumPadEight, EKeys::NumPadNine };
-		for (int32 Slot = 0; Slot < 9; ++Slot)
+		const FKey SlotKeys[10] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Zero };
+		const FKey NumpadKeys[10] = { EKeys::NumPadOne, EKeys::NumPadTwo, EKeys::NumPadThree, EKeys::NumPadFour, EKeys::NumPadFive, EKeys::NumPadSix, EKeys::NumPadSeven, EKeys::NumPadEight, EKeys::NumPadNine, EKeys::NumPadZero };
+		for (int32 Slot = 0; Slot < 10; ++Slot)
 		{
 			Context->MapKey(Slots[Slot], SlotKeys[Slot]);
 			Context->MapKey(Slots[Slot], NumpadKeys[Slot]);
@@ -228,142 +225,6 @@ void FEvoContentBuilder::BuildData()
 			InputConfig->PowerSlots.Add(Action);
 		}
 		SaveAsset(InputConfig);
-	}
-
-	// ---- Powers
-	struct FPowerSpec
-	{
-		const TCHAR* Asset; FText Name; FText Description; const TCHAR* Icon; const TCHAR* Effect;
-		FLinearColor Color; EEvoPowerEffect Type; float Strength; float Radius; float Cost;
-		bool bContinuous; float Repeat; bool bConfirm; bool bUndoable; float Delay;
-	};
-	const FPowerSpec Specs[] =
-	{
-		{ TEXT("DA_Power_Water"), LOCTEXT("PowerWater", "Water"), LOCTEXT("PowerWaterDesc", "Digs the ground below sea level: creates seas and lakes, and brings moisture around them."),
-			TEXT("T_Icon_Water"), TEXT("BP_FX_Water"), FLinearColor(0.25f, 0.62f, 1.f), EEvoPowerEffect::LowerTerrain, 0.11f, 2.f, 4.f, true, 0.16f, false, true, 0.f },
-		{ TEXT("DA_Power_Raise"), LOCTEXT("PowerRaise", "Land"), LOCTEXT("PowerRaiseDesc", "Raises the ground: new land, hills and cold mountains. Undo with Ctrl+Z for 10 seconds."),
-			TEXT("T_Icon_Raise"), TEXT("BP_FX_Terrain"), FLinearColor(0.92f, 0.65f, 0.38f), EEvoPowerEffect::RaiseTerrain, 0.1f, 2.f, 3.f, true, 0.16f, false, true, 0.f },
-		{ TEXT("DA_Power_Cool"), LOCTEXT("PowerCool", "Cool"), LOCTEXT("PowerCoolDesc", "Lowers the target temperature of a zone; the real temperature follows slowly."),
-			TEXT("T_Icon_Cold"), TEXT("BP_FX_Cold"), FLinearColor(0.62f, 0.9f, 1.f), EEvoPowerEffect::ChangeTemperature, -2.5f, 3.f, 3.f, true, 0.25f, false, false, 0.f },
-		{ TEXT("DA_Power_Heat"), LOCTEXT("PowerHeat", "Warm"), LOCTEXT("PowerHeatDesc", "Raises the target temperature of a zone; the real temperature follows slowly."),
-			TEXT("T_Icon_Heat"), TEXT("BP_FX_Heat"), FLinearColor(1.f, 0.55f, 0.22f), EEvoPowerEffect::ChangeTemperature, 2.5f, 3.f, 3.f, true, 0.25f, false, false, 0.f },
-		{ TEXT("DA_Power_Rain"), LOCTEXT("PowerRain", "Rain"), LOCTEXT("PowerRainDesc", "Makes a zone wetter for a while: plants grow on dry land."),
-			TEXT("T_Icon_Rain"), TEXT("BP_FX_Rain"), FLinearColor(0.45f, 0.72f, 0.95f), EEvoPowerEffect::ChangeHumidity, 0.18f, 3.f, 4.f, true, 0.3f, false, false, 0.f },
-		{ TEXT("DA_Power_Seed"), LOCTEXT("PowerSeed", "Sow"), LOCTEXT("PowerSeedDesc", "Adds plants to a zone (they only last where the climate suits them)."),
-			TEXT("T_Icon_Seed"), TEXT("BP_FX_Seed"), FLinearColor(0.48f, 0.92f, 0.42f), EEvoPowerEffect::SeedPlants, 0.3f, 2.f, 3.f, true, 0.25f, false, false, 0.f },
-		{ TEXT("DA_Power_Life"), LOCTEXT("PowerLife", "Introduce life"), LOCTEXT("PowerLifeDesc", "Places a group of a brand new herbivore species."),
-			TEXT("T_Icon_Life"), TEXT("BP_FX_Life"), FLinearColor(1.f, 0.82f, 0.4f), EEvoPowerEffect::IntroduceSpecies, 1.f, 1.5f, 25.f, false, 0.2f, false, false, 0.f },
-		{ TEXT("DA_Power_Meteor"), LOCTEXT("PowerMeteor", "Meteor"), LOCTEXT("PowerMeteorDesc", "Partial extinction: a crater, fire, then fertile ashes and new niches. Click twice to confirm."),
-			TEXT("T_Icon_Meteor"), TEXT("BP_FX_Meteor"), FLinearColor(1.f, 0.35f, 0.15f), EEvoPowerEffect::Meteor, 0.45f, 3.f, 40.f, false, 0.2f, true, false, 1.6f },
-	};
-
-	TArray<UEvoPowerDefinition*> Powers;
-	for (const FPowerSpec& Spec : Specs)
-	{
-		UEvoPowerDefinition* Power = NewAsset<UEvoPowerDefinition>(FString(TEXT("/Game/Data/Powers/")) + Spec.Asset, bCreated);
-		if (bCreated)
-		{
-			Power->DisplayName = Spec.Name;
-			Power->Description = Spec.Description;
-			Power->Icon = LoadAsset<UTexture2D>(FString(TEXT("/Game/UI/Icons/")) + Spec.Icon);
-			Power->EffectClass = LoadBlueprintClass(FString(TEXT("/Game/VFX/")) + Spec.Effect);
-			Power->Color = Spec.Color;
-			Power->Effect = Spec.Type;
-			Power->Strength = Spec.Strength;
-			Power->RadiusCells = Spec.Radius;
-			Power->Cost = Spec.Cost;
-			Power->bContinuous = Spec.bContinuous;
-			Power->RepeatInterval = Spec.Repeat;
-			Power->bRequiresConfirmation = Spec.bConfirm;
-			Power->bUndoable = Spec.bUndoable;
-			Power->ImpactDelay = Spec.Delay;
-			if (Spec.Type == EEvoPowerEffect::IntroduceSpecies)
-			{
-				Power->SpawnCount = 12;
-				Power->SpawnGenome = MakeGenome(0.45f, 0.45f, 0.4f, 0.3f, 0.3f, 0.5f, 0.55f);
-			}
-			SaveAsset(Power);
-		}
-		Powers.Add(Power);
-	}
-
-	// ---- Levels
-	UEvoLevelDefinition* Prototype = NewAsset<UEvoLevelDefinition>(TEXT("/Game/Data/Levels/DA_Level_Prototype"), bCreated);
-	if (bCreated)
-	{
-		Prototype->Title = LOCTEXT("ProtoTitle", "First breath");
-		Prototype->Description = LOCTEXT("ProtoDesc", "An arid planet with a single sea and one herbivore species. Make life thrive, then help it face the cold.");
-		Prototype->Seed = 2026;
-		Prototype->Planet.GridSubdivisions = 16;
-		Prototype->Planet.OceanCoverage = 0.3f;
-		Prototype->Planet.NoiseFrequency = 1.25f;
-		Prototype->Planet.RidgeStrength = 0.4f;
-		Prototype->Planet.LandExponent = 1.5f;
-		Prototype->Planet.InitialPlantFraction = 0.5f;
-		Prototype->Planet.HumidityScale = 0.8f;
-
-		FEvoSpeciesSpawn& Founders = Prototype->InitialSpecies.AddDefaulted_GetRef();
-		Founders.Genome = MakeGenome(0.4f, 0.4f, 0.35f, 0.22f, 0.3f, 0.5f, 0.93f);
-		Founders.Count = 22;
-		Founders.SpreadRadius = 2.5f;
-
-		UEvoObjective_Population* Population = NewObject<UEvoObjective_Population>(Prototype);
-		Population->TargetPopulation = 300;
-		Population->Description = LOCTEXT("ObjPopulation", "Reach 300 creatures in one species");
-		Population->EnergyReward = 30.f;
-		Prototype->Objectives.Add(Population);
-
-		UEvoObjective_TemperatureTolerance* Cold = NewObject<UEvoObjective_TemperatureTolerance>(Prototype);
-		Cold->TargetTemperature = -10.f;
-		Cold->RequiredIndividuals = 25;
-		Cold->Description = LOCTEXT("ObjCold", "Evolve a species that survives -10 \u00B0C");
-		Cold->EnergyReward = 40.f;
-		Cold->ClimateDriftPerMinute = -1.6f;
-		Cold->MaxClimateDrift = 14.f;
-		Prototype->Objectives.Add(Cold);
-
-		for (UEvoPowerDefinition* Power : Powers)
-		{
-			Prototype->Powers.Add(Power);
-		}
-		Prototype->StartingEnergy = 60.f;
-		Prototype->MaxEnergy = 100.f;
-		Prototype->EnergyRegenPerSecond = 0.8f;
-
-		auto AddHint = [Prototype](const FText& Text, float Delay, int32 ObjectiveIndex, float Duration)
-		{
-			FEvoTutorialHint& Hint = Prototype->Hints.AddDefaulted_GetRef();
-			Hint.Text = Text;
-			Hint.Delay = Delay;
-			Hint.ObjectiveIndex = ObjectiveIndex;
-			Hint.Duration = Duration;
-		};
-		AddHint(LOCTEXT("Hint1", "Welcome, gardener god. Right-drag to turn the planet, scroll to zoom in on your first creatures."), 2.f, 0, 10.f);
-		AddHint(LOCTEXT("Hint2", "Life needs water: press 1 and hold the left button on dry land to dig a lake. The shores turn green."), 14.f, 0, 13.f);
-		AddHint(LOCTEXT("Hint3", "Press 6 to sow plants, 5 to bring rain, and speed up time with the x10 button."), 32.f, 0, 12.f);
-		AddHint(LOCTEXT("Hint4", "The great cold is coming: the whole planet cools down. Cool the zones where your creatures live (3) to speed up the selection of thick fur, or warm a refuge (4) if they suffer too much."), 3.f, 1, 16.f);
-		AddHint(LOCTEXT("Hint5", "Watch the cold tolerance bar in the inspector (right) and the journal: adaptation takes a few minutes at x10."), 30.f, 1, 14.f);
-		SaveAsset(Prototype);
-	}
-
-	UEvoLevelDefinition* Background = NewAsset<UEvoLevelDefinition>(TEXT("/Game/Data/Levels/DA_Level_MenuBackground"), bCreated);
-	if (bCreated)
-	{
-		Background->Title = LOCTEXT("MenuTitle", "Main menu planet");
-		Background->Seed = 77;
-		Background->Planet.OceanCoverage = 0.42f;
-		Background->Planet.InitialPlantFraction = 0.85f;
-		Background->Planet.HumidityScale = 1.1f;
-		Background->bUseDivineEnergy = false;
-		Background->bIsBackgroundLevel = true;
-		const float Hues[3] = { 0.93f, 0.55f, 0.12f };
-		for (const float Hue : Hues)
-		{
-			FEvoSpeciesSpawn& Spawn = Background->InitialSpecies.AddDefaulted_GetRef();
-			Spawn.Genome = MakeGenome(FMath::Frac(Hue * 3.f), 0.5f, 0.4f, 0.3f, 0.3f, 0.5f, Hue, Hue > 0.5f ? 2 : 3);
-			Spawn.Count = 30;
-		}
-		SaveAsset(Background);
 	}
 }
 
@@ -430,22 +291,57 @@ void FEvoContentBuilder::BuildBlueprints()
 		if (UPrimitiveComponent* Atmosphere = EvoBuilder::Component<UPrimitiveComponent>(Defaults, TEXT("Atmosphere"))) { Atmosphere->SetMaterial(0, Material(TEXT("M_Atmosphere"))); }
 		if (UPrimitiveComponent* Brush = EvoBuilder::Component<UPrimitiveComponent>(Defaults, TEXT("BrushPreview"))) { Brush->SetMaterial(0, Material(TEXT("M_BrushPreview"))); }
 
-		UMaterialInterface* Vegetation = Material(TEXT("M_Vegetation"));
-		SetMesh(EvoBuilder::Component<UStaticMeshComponent>(Defaults, TEXT("PineTrees")), Mesh(TEXT("SM_TreePine")), Vegetation);
-		SetMesh(EvoBuilder::Component<UStaticMeshComponent>(Defaults, TEXT("RoundTrees")), Mesh(TEXT("SM_TreeRound")), Vegetation);
-		SetMesh(EvoBuilder::Component<UStaticMeshComponent>(Defaults, TEXT("Bushes")), Mesh(TEXT("SM_Bush")), Vegetation);
-
-		UMaterialInterface* Creature = Material(TEXT("M_Creature"));
-		SetMesh(EvoBuilder::Component<UStaticMeshComponent>(Defaults, TEXT("CreatureBodies")), Mesh(TEXT("SM_CreatureBody")), Creature);
-		SetMesh(EvoBuilder::Component<UStaticMeshComponent>(Defaults, TEXT("CreatureHeads")), Mesh(TEXT("SM_CreatureHead")), Creature);
-		SetMesh(EvoBuilder::Component<UStaticMeshComponent>(Defaults, TEXT("CreatureEyes")), Mesh(TEXT("SM_LowPolySphere")), Material(TEXT("M_CreatureEye")));
-		SetMesh(EvoBuilder::Component<UStaticMeshComponent>(Defaults, TEXT("CreaturePupils")), Mesh(TEXT("SM_LowPolySphere")), Material(TEXT("M_CreaturePupil")));
-		SetMesh(EvoBuilder::Component<UStaticMeshComponent>(Defaults, TEXT("CreatureEars")), Mesh(TEXT("SM_Cone")), Creature);
-		SetMesh(EvoBuilder::Component<UStaticMeshComponent>(Defaults, TEXT("CreatureLegs")), Mesh(TEXT("SM_CreatureLeg")), Creature);
-		SetMesh(EvoBuilder::Component<UStaticMeshComponent>(Defaults, TEXT("CreatureTails")), Mesh(TEXT("SM_Cone")), Creature);
 		SetMesh(EvoBuilder::Component<UStaticMeshComponent>(Defaults, TEXT("CloudPuffs")), Mesh(TEXT("SM_CloudPuff")), Material(TEXT("M_Cloud")));
 
+		// Flora and creature looks are data assets (DA_Flora, DA_Visuals_*): swap meshes there.
+		if (UEvoVegetationComponent* Vegetation = EvoBuilder::Component<UEvoVegetationComponent>(Defaults, TEXT("Vegetation")))
+		{
+			Vegetation->Flora = LoadAsset<UEvoFloraSet>(TEXT("/Game/Data/DA_Flora"));
+		}
+		if (UEvoCreatureRendererComponent* Renderer = EvoBuilder::Component<UEvoCreatureRendererComponent>(Defaults, TEXT("CreatureRenderer")))
+		{
+			Renderer->FallbackVisuals = LoadAsset<UEvoCreatureVisualSet>(TEXT("/Game/Data/Creatures/DA_Visuals_Herbivore"));
+		}
+		if (UEvoAmbientLifeComponent* Ambient = EvoBuilder::Component<UEvoAmbientLifeComponent>(Defaults, TEXT("AmbientLife")))
+		{
+			UMaterialInterface* Creature = Material(TEXT("M_Creature"));
+			FEvoAmbientFlock& Birds = Ambient->Flocks.AddDefaulted_GetRef();
+			Birds.Name = TEXT("Birds");
+			Birds.Mesh = Mesh(TEXT("SM_Bird"));
+			Birds.Material = Creature;
+			Birds.Habitat = EEvoAmbientHabitat::Land;
+			Birds.Groups = 7;
+			Birds.PerGroup = 7;
+			Birds.Height = 0.09f;
+			Birds.Size = 0.09f;
+			Birds.Speed = 1.6f;
+			Birds.Spread = 0.8f;
+			Birds.Color = FLinearColor(0.92f, 0.92f, 0.95f);
+			Birds.WobbleDegrees = 12.f;
+
+			FEvoAmbientFlock& Fish = Ambient->Flocks.AddDefaulted_GetRef();
+			Fish.Name = TEXT("Fish");
+			Fish.Mesh = Mesh(TEXT("SM_Fish"));
+			Fish.Material = Creature;
+			Fish.Habitat = EEvoAmbientHabitat::Sea;
+			Fish.Groups = 10;
+			Fish.PerGroup = 9;
+			Fish.Height = 0.004f;
+			Fish.Size = 0.07f;
+			Fish.Speed = 0.8f;
+			Fish.Spread = 0.7f;
+			Fish.Color = FLinearColor(0.95f, 0.6f, 0.25f);
+			Fish.WobbleDegrees = 18.f;
+			Fish.bCastShadow = false;
+		}
+
 		EvoBuilder::SetObject(Defaults, TEXT("PreviewLevel"), LoadAsset<UObject>(TEXT("/Game/Data/Levels/DA_Level_Prototype")));
+		SaveAsset(BP);
+	}
+
+	// Starting point for real creature models: assign it to a visual set (CloseUpActorClass) once it has a mesh.
+	if (UBlueprint* BP = CreateBlueprint(TEXT("/Game/Blueprints/BP_CreatureCloseUp"), AEvoCreatureActor::StaticClass(), bCreated); BP && bCreated)
+	{
 		SaveAsset(BP);
 	}
 

@@ -11,11 +11,12 @@
  *   evo.Camera <altitude> [latitude longitude]   place the camera
  *   evo.Speed <0|1|10|100>                       time speed
  *   evo.Power <slot> <latitude> <longitude> [n]  use a power n times at a place
- *   evo.Heatmap <0..4>                           planet display mode
+ *   evo.Heatmap <index>                          planet display mode (0 = biomes, see the heatmap list)
  *   evo.Follow                                   follow a creature
  *   evo.Skip <seconds>                           fast-forward the simulation instantly
  *   evo.Stats                                    log species statistics
- *   evo.Bench <seeds> <minutes>                  headless test bench (extinction / stagnation check)
+ *   evo.Bench <seeds> <minutes> [predatorMinute] headless test bench (extinction / stagnation check)
+ *   evo.Predators [count]                        introduce a carnivore species next to the biggest herd
  *   evo.Shot <name>                              screenshot to Saved/Screenshots/Evolution
  *   evo.Quit                                     exit
  *
@@ -33,7 +34,8 @@ public:
 	virtual TStatId GetStatId() const override;
 
 	static void LogStatistics(UWorld* World);
-	static void RunBench(UWorld* World, int32 Seeds, float Minutes);
+	static void RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute = 0);
+	static void IntroducePredators(UWorld* World, int32 Count);
 
 private:
 	TArray<FString> ScriptLines;

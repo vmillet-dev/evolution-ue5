@@ -6,7 +6,7 @@
 param([string]$Script = "", [string]$Map = "/Game/Maps/L_Planet", [int]$Timeout = 900)
 . "$PSScriptRoot\EvoEnv.ps1"
 $log = Join-Path $EvoLogs "game.log"
-$shots = Join-Path $EvoRoot "Saved\Screenshots\Evolution"
+$shots = Join-Path $EvoRoot "Saved\Screenshots\WindowsEditor\Evolution"
 Remove-Item (Join-Path $shots "*.png") -ErrorAction SilentlyContinue
 $gameArgs = @("`"$EvoProject`"", $Map, "-game", "-windowed", "-ResX=1600", "-ResY=900", "-log", "-NoSound", "-abslog=`"$log`"")
 if ($Script) { $gameArgs += "-EvoScript=`"$((Resolve-Path $Script).Path)`"" }

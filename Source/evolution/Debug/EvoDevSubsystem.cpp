@@ -2,6 +2,8 @@
 
 #include "Debug/EvoDevSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "Environment/EvoEnvironmentFactor.h"
+#include "Creatures/EvoSpeciesArchetype.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Objectives/EvoLevelDefinition.h"
@@ -102,7 +104,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoHeatmapCommand(TEXT("evo.Heatmap"
 	{
 		if (AEvoPlanet* Planet = FindPlanet(World))
 		{
-			Planet->SetHeatmapMode(static_cast<EEvoHeatmapMode>(FMath::Clamp(FMath::RoundToInt(ArgFloat(Args, 0, 0.f)), 0, 4)));
+			Planet->SetHeatmapLayer(FMath::Max(0, FMath::RoundToInt(ArgFloat(Args, 0, 0.f))));
 		}
 	}));
 
@@ -187,10 +189,16 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoStatsCommand(TEXT("evo.Stats"), T
 		UEvoDevSubsystem::LogStatistics(World);
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoBenchCommand(TEXT("evo.Bench"), TEXT("evo.Bench <seeds> <minutes>: headless test bench"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoBenchCommand(TEXT("evo.Bench"), TEXT("evo.Bench <seeds> <minutes> [predatorMinute]: headless test bench"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoDevSubsystem::RunBench(World, FMath::RoundToInt(ArgFloat(Args, 0, 10.f)), ArgFloat(Args, 1, 10.f));
+		UEvoDevSubsystem::RunBench(World, FMath::RoundToInt(ArgFloat(Args, 0, 10.f)), ArgFloat(Args, 1, 10.f), FMath::RoundToInt(ArgFloat(Args, 2, 0.f)));
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs GEvoPredatorsCommand(TEXT("evo.Predators"), TEXT("evo.Predators [count]: introduce carnivores next to the biggest herd"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoDevSubsystem::IntroducePredators(World, FMath::RoundToInt(ArgFloat(Args, 0, 8.f)));
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoShotCommand(TEXT("evo.Shot"), TEXT("evo.Shot <name>: screenshot"),
@@ -268,7 +276,8 @@ void UEvoDevSubsystem::Tick(float DeltaTime)
 void UEvoDevSubsystem::LogStatistics(UWorld* World)
 {
 	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
-	if (!Simulation)
+	const UEvoGenomeConfig* GenomeConfig = Simulation ? Simulation->GetGenomeConfig() : nullptr;
+	if (!Simulation || !GenomeConfig)
 	{
 		return;
 	}
@@ -276,29 +285,78 @@ void UEvoDevSubsystem::LogStatistics(UWorld* World)
 	int32 Stressed = 0;
 	for (const FEvoCreature& C : Simulation->GetCreatures())
 	{
-		const float CellTemperature = Simulation->GetCellInfo(C.Cell).Temperature;
-		TemperatureSum += CellTemperature;
-		Stressed += (CellTemperature < C.Stats.ColdLimit || CellTemperature > C.Stats.HeatLimit) ? 1 : 0;
+		TemperatureSum += Simulation->GetCellInfo(C.Cell).Temperature;
+		for (int32 F = 0; F < Simulation->GetNumFactors(); ++F)
+		{
+			bool bAbove = false;
+			if (Simulation->GetFactor(F) && Simulation->GetFactor(F)->ComputeStress(C.Stats.Tolerance[F], Simulation->GetFactorValue(F, C.Cell), bAbove) > 0.f)
+			{
+				++Stressed;
+				break;
+			}
+		}
 	}
 	const int32 Count = FMath::Max(1, Simulation->GetCreatures().Num());
-	UE_LOG(LogEvolution, Display, TEXT("t=%.0fs  population=%d  species=%d  mean temperature under creatures=%.1fC  thermally stressed=%d"), Simulation->GetSimTime(), Simulation->GetTotalPopulation(), Simulation->GetLivingSpeciesCount(), TemperatureSum / Count, Stressed);
+	UE_LOG(LogEvolution, Display, TEXT("t=%.0fs  population=%d (herbivores %d, carnivores %d)  species=%d  mean temperature under creatures=%.1fC  stressed=%d"),
+		Simulation->GetSimTime(), Simulation->GetTotalPopulation(), Simulation->GetPopulationByDiet(EEvoDiet::Herbivore), Simulation->GetPopulationByDiet(EEvoDiet::Carnivore),
+		Simulation->GetLivingSpeciesCount(), TemperatureSum / Count, Stressed);
 	if (const UEvoJournalSubsystem* Journal = World->GetSubsystem<UEvoJournalSubsystem>())
 	{
 		UE_LOG(LogEvolution, Display, TEXT("  journal: %d entries, last: %s"), Journal->GetEntries().Num(), Journal->GetEntries().Num() > 0 ? *Journal->GetEntries().Last().Message.ToString() : TEXT("-"));
 	}
 	for (const FEvoSpecies& S : Simulation->GetAllSpecies())
 	{
-		UE_LOG(LogEvolution, Display, TEXT("  %s pop=%d peak=%d gen=%d size=%.2f speed=%.2f vision=%.2f cold=%.2f heat=%.2f meta=%.2f legs=%.1f comfort=[%.0f, %.0f] deaths(starv/old/cold/heat/cata)=%d/%d/%d/%d/%d"),
-			*S.Name.ToString(), S.Population, S.PeakPopulation, S.MaxGeneration,
-			S.GeneMean.Values[0], S.GeneMean.Values[1], S.GeneMean.Values[2], S.GeneMean.Values[3], S.GeneMean.Values[4], S.GeneMean.Values[5], S.MeanLegPairs,
-			S.MeanColdLimit, S.MeanHeatLimit,
-			S.DeathsByCause.IsValidIndex(0) ? S.DeathsByCause[0] : 0, S.DeathsByCause.IsValidIndex(1) ? S.DeathsByCause[1] : 0,
-			S.DeathsByCause.IsValidIndex(2) ? S.DeathsByCause[2] : 0, S.DeathsByCause.IsValidIndex(3) ? S.DeathsByCause[3] : 0,
-			S.DeathsByCause.IsValidIndex(4) ? S.DeathsByCause[4] : 0);
+		FString Genes;
+		for (int32 G = 0; G < GenomeConfig->NumGenes(); ++G)
+		{
+			Genes += FString::Printf(TEXT("%s=%.2f "), *GenomeConfig->Genes[G].Id.ToString(), S.GeneMean.Values[G]);
+		}
+		FString Deaths;
+		for (int32 Cause = 0; Cause < S.DeathsByCause.Num(); ++Cause)
+		{
+			if (S.DeathsByCause[Cause] > 0)
+			{
+				Deaths += FString::Printf(TEXT("%s:%d "), *Simulation->GetDeathCauseName(Cause).ToString(), S.DeathsByCause[Cause]);
+			}
+		}
+		UE_LOG(LogEvolution, Display, TEXT("  %s [%s%s] pop=%d peak=%d gen=%d %slegs=%.1f litter=%.1f comfort=[%.0f, %.0f] deaths: %s"),
+			*S.Name.ToString(), S.Diet == EEvoDiet::Carnivore ? TEXT("carnivore") : TEXT("herbivore"), S.ParentSpeciesId != INDEX_NONE ? TEXT(", daughter") : TEXT(""),
+			S.Population, S.PeakPopulation, S.MaxGeneration, *Genes, S.MeanLegPairs, S.MeanLitterSize, S.MeanColdLimit, S.MeanHeatLimit, *Deaths);
 	}
 }
 
-void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes)
+void UEvoDevSubsystem::IntroducePredators(UWorld* World, int32 Count)
+{
+	UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	if (!Simulation || !Simulation->HasWorld())
+	{
+		return;
+	}
+	int32 Carnivores = INDEX_NONE;
+	for (int32 Index = 0; Index < Simulation->GetNumArchetypes(); ++Index)
+	{
+		if (Simulation->GetArchetype(Index)->Diet == EEvoDiet::Carnivore) { Carnivores = Index; break; }
+	}
+	// Densest herbivore cell.
+	const TArray<uint16>& Counts = Simulation->GetCreatureCounts();
+	int32 BestCell = INDEX_NONE;
+	int32 Best = 0;
+	for (int32 Cell = 0; Cell < Counts.Num(); ++Cell)
+	{
+		if (Counts[Cell] > Best) { Best = Counts[Cell]; BestCell = Cell; }
+	}
+	if (Carnivores == INDEX_NONE || BestCell == INDEX_NONE)
+	{
+		UE_LOG(LogEvolution, Warning, TEXT("evo.Predators: no carnivore archetype or no herd"));
+		return;
+	}
+	const FEvoGenome Founder = Simulation->MakeFounderGenome(Carnivores);
+	const int32 SpeciesId = Simulation->CreateSpecies(FText::GetEmpty(), Founder, Carnivores);
+	const int32 Spawned = Simulation->SpawnCreatures(SpeciesId, Founder, BestCell, Count, 2.f);
+	UE_LOG(LogEvolution, Display, TEXT("evo.Predators: %d carnivores introduced at cell %d"), Spawned, BestCell);
+}
+
+void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute)
 {
 	UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
 	if (!Simulation || !Simulation->GetLevel())
@@ -317,6 +375,10 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes)
 		int32 Peak = 0;
 		for (int32 Minute = 0; Minute < FMath::CeilToInt(Minutes); ++Minute)
 		{
+			if (PredatorMinute > 0 && Minute == PredatorMinute)
+			{
+				IntroducePredators(World, 8);
+			}
 			Simulation->RunHeadless(60.f);
 			Peak = FMath::Max(Peak, Simulation->GetTotalPopulation());
 			Curve += FString::Printf(TEXT("%d "), Simulation->GetTotalPopulation());

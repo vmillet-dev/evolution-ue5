@@ -17,7 +17,7 @@ class EVOLUTION_API UEvoGeneBarWidget : public UEvoUserWidget
 	GENERATED_BODY()
 
 public:
-	void Setup(EEvoGene InGene, const FText& InName, const FText& InDescription, const FLinearColor& InColor);
+	void Setup(int32 InGene, const FText& InName, const FText& InDescription, const FLinearColor& InColor);
 
 	/** Mean and standard deviation in [0, 1]; Individual < 0 hides the marker. */
 	void SetValues(float Mean, float StdDev, float Individual);
@@ -42,7 +42,7 @@ protected:
 	FLinearColor SpreadColor = FLinearColor(1.f, 1.f, 1.f, 0.35f);
 
 private:
-	EEvoGene Gene = EEvoGene::Size;
+	int32 Gene = 0;
 	float CurrentMean = 0.f;
 	float CurrentStdDev = 0.f;
 	float CurrentIndividual = -1.f;

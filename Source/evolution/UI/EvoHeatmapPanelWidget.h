@@ -7,10 +7,14 @@
 #include "Core/EvoTypes.h"
 #include "EvoHeatmapPanelWidget.generated.h"
 
-class UButton;
+class UPanelWidget;
 class UTextBlock;
+class UEvoChoiceButtonWidget;
 
-/** "Understand": temperature, humidity, food and density maps, plus what is under the cursor. */
+/**
+ * "Understand": one button per heatmap (biomes, every environment factor, plants, density,
+ * predators, mutations) built from the simulation's list, plus what is under the cursor.
+ */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoHeatmapPanelWidget : public UEvoUserWidget
 {
@@ -20,25 +24,21 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 
-	UFUNCTION() void HandleBiomes();
-	UFUNCTION() void HandleTemperature();
-	UFUNCTION() void HandleHumidity();
-	UFUNCTION() void HandleFood();
-	UFUNCTION() void HandleDensity();
+	UFUNCTION() void HandleChosen(int32 Index);
 
-	void SetMode(EEvoHeatmapMode Mode);
+	void BuildButtons();
 
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> BiomesButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> TemperatureButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> HumidityButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> FoodButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> DensityButton;
+	/** Receives one ModeButtonClass widget per heatmap (a wrap box is a good fit). */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> ModeList;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LegendText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CellInfoText;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Style")
-	FLinearColor ActiveButtonColor = FLinearColor(0.35f, 0.85f, 0.75f, 1.f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Heatmaps")
+	TSubclassOf<UEvoChoiceButtonWidget> ModeButtonClass;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Style")
-	FLinearColor InactiveButtonColor = FLinearColor(0.12f, 0.16f, 0.22f, 0.9f);
+private:
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UEvoChoiceButtonWidget>> Buttons;
+
+	TArray<FEvoHeatmapLayer> Layers;
 };

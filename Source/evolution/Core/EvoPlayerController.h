@@ -56,13 +56,13 @@ public:
 	// ---------------------------------------------------------------- View
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|View")
-	void SetHeatmap(EEvoHeatmapMode Mode);
+	void SetHeatmap(int32 LayerIndex);
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|View")
 	void CycleHeatmap();
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|View")
-	EEvoHeatmapMode GetHeatmap() const;
+	int32 GetHeatmap() const;
 
 	/** Flies the camera to a cell (journal "go" button). */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|View")

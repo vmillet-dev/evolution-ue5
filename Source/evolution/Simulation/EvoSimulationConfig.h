@@ -6,6 +6,9 @@
 #include "Engine/DataAsset.h"
 #include "EvoSimulationConfig.generated.h"
 
+class UEvoEnvironmentFactor;
+class UEvoSpeciesArchetype;
+
 /** How genes translate into survival numbers. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoCreatureTuning
@@ -51,50 +54,9 @@ struct EVOLUTION_API FEvoCreatureTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Senses", meta = (ClampMin = "1", ClampMax = "6"))
 	int32 MaxVisionRings = 4;
 
-	// --- Temperature ---
-	/** Cold limit (deg C) with cold tolerance 0. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
-	float ColdLimitAtZero = 6.f;
-
-	/** Cold limit (deg C) with cold tolerance 1. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
-	float ColdLimitAtOne = -32.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
-	float HeatLimitAtZero = 27.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
-	float HeatLimitAtOne = 48.f;
-
-	/** A thick fur (cold tolerance) lowers the heat limit by this many degrees at gene 1. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
-	float FurHeatPenalty = 9.f;
-
-	/** Heat tolerance raises the cold limit by this many degrees at gene 1. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
-	float HeatColdPenalty = 5.f;
-
-	/** Big bodies keep warm: cold limit lowered by this at size 1. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
-	float SizeColdBonus = 10.f;
-
-	/** Big bodies overheat: heat limit lowered by this at size 1. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
-	float SizeHeatPenalty = 4.f;
-
-	/** Extra basal burn when the temperature sits at the edge of the comfort range (quadratic from its centre): adaptation tracks the local climate. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature", meta = (ClampMin = "0"))
-	float ComfortCurvature = 0.6f;
-
-	/** Extra burn per degree outside the comfort range. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
-	float ThermalBurnPerDegree = 0.12f;
-
-	/** Health lost per second per degree outside the comfort range. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
-	float ThermalDamagePerDegree = 0.006f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
+	// --- Health ---
+	/** Health regained per second outside environmental stress. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Health")
 	float HealthRegenPerSecond = 0.05f;
 
 	// --- Metabolism ---
@@ -158,10 +120,6 @@ struct EVOLUTION_API FEvoCreatureTuning
 	/** Score penalty per other creature in a candidate cell. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviour")
 	float CrowdPenalty = 6.f;
-
-	/** Score penalty per degree outside the comfort range. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviour")
-	float ThermalPenalty = 2.5f;
 
 	/** Score penalty per ring of distance. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviour")
@@ -293,13 +251,52 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
 	float CorpseFertility = 0.04f;
 
+	// --- Environment ---
+	/**
+	 * Conditions creatures must tolerate (temperature, humidity, altitude...). Each factor fills a
+	 * cell layer, gives every genome a comfort range and can be shown as a heatmap (at most 8).
+	 */
+	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category = "Environment")
+	TArray<TObjectPtr<UEvoEnvironmentFactor>> EnvironmentFactors;
+
 	// --- Creatures ---
+	/** Kinds of animals (the first one is the default for levels and powers that name none). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")
-	FEvoCreatureTuning Creature;
+	TArray<TObjectPtr<UEvoSpeciesArchetype>> Archetypes;
 
 	/** Hard population cap (performance safety). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures", meta = (ClampMin = "10"))
 	int32 MaxCreatures = 2000;
+
+	// --- Speciation ---
+	/** Seconds of simulation between two checks for diverging populations. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "1"))
+	float SpeciationInterval = 12.f;
+
+	/** A species must hold this many individuals before it can split. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "4"))
+	int32 MinSpeciationPopulation = 30;
+
+	/** Each half of a split must hold at least this fraction of the species. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0.05", ClampMax = "0.5"))
+	float MinSplitFraction = 0.2f;
+
+	/** Genetic distance (0..1) between the two groups needed to call them two species. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0.01", ClampMax = "1"))
+	float SpeciationDistance = 0.17f;
+
+	/** No new species appear beyond this many living species (readability). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "1"))
+	int32 MaxLivingSpecies = 14;
+
+	/** Hue shift given to a daughter species so it stands out from its parent. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0", ClampMax = "0.5"))
+	float DaughterHueShift = 0.14f;
+
+	// --- Life manipulation ---
+	/** Half-life (s) of the mutation boost left by cosmic rays. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life manipulation", meta = (ClampMin = "1"))
+	float MutationBoostHalfLife = 60.f;
 
 	// --- Statistics ---
 	/** Seconds of simulation between two statistics refreshes. */

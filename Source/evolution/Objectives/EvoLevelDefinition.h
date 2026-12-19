@@ -7,6 +7,8 @@
 #include "Genetics/EvoGenome.h"
 #include "EvoLevelDefinition.generated.h"
 
+class UEvoSpeciesArchetype;
+
 class UEvoObjective;
 class UEvoPowerDefinition;
 class UEvoSimulationConfig;
@@ -76,6 +78,10 @@ struct EVOLUTION_API FEvoSpeciesSpawn
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Species")
 	FText Name;
 
+	/** Kind of animal (None = first archetype of the simulation config). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Species")
+	TObjectPtr<UEvoSpeciesArchetype> Archetype;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Species")
 	FEvoGenome Genome;
 
@@ -138,7 +144,7 @@ public:
 	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category = "Objectives")
 	TArray<TObjectPtr<UEvoObjective>> Objectives;
 
-	/** Powers available, in hotkey order (1 to 9). */
+	/** Powers available, in hotkey order (1 to 9, then 0). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Powers")
 	TArray<TObjectPtr<UEvoPowerDefinition>> Powers;
 

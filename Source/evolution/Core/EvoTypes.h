@@ -7,21 +7,11 @@
 
 DECLARE_LOG_CATEGORY_EXTERN(LogEvolution, Log, All);
 
-/** The six genes of the prototype. Each gene is a value in [0, 1]. */
-UENUM(BlueprintType)
-enum class EEvoGene : uint8
-{
-	Size			UMETA(DisplayName = "Size"),
-	Speed			UMETA(DisplayName = "Speed"),
-	Vision			UMETA(DisplayName = "Vision"),
-	ColdTolerance	UMETA(DisplayName = "Cold tolerance"),
-	HeatTolerance	UMETA(DisplayName = "Heat tolerance"),
-	Metabolism		UMETA(DisplayName = "Metabolism"),
-	Count			UMETA(Hidden)
-};
-ENUM_RANGE_BY_COUNT(EEvoGene, EEvoGene::Count);
+/** Capacity of a genome: genes themselves are data (UEvoGenomeConfig::Genes). */
+static constexpr int32 EvoMaxGenes = 16;
 
-static constexpr int32 EvoGeneCount = static_cast<int32>(EEvoGene::Count);
+/** Capacity of the environment model: factors are data (UEvoSimulationConfig::EnvironmentFactors). */
+static constexpr int32 EvoMaxFactors = 8;
 
 /** Biomes computed from temperature, humidity and altitude. */
 UENUM(BlueprintType)
@@ -41,16 +31,25 @@ ENUM_RANGE_BY_COUNT(EEvoBiome, EEvoBiome::Count);
 
 static constexpr int32 EvoBiomeCount = static_cast<int32>(EEvoBiome::Count);
 
-/** What the planet surface displays. */
+/** What a creature eats. */
 UENUM(BlueprintType)
-enum class EEvoHeatmapMode : uint8
+enum class EEvoDiet : uint8
 {
-	None		UMETA(DisplayName = "Biomes"),
-	Temperature	UMETA(DisplayName = "Temperature"),
-	Humidity	UMETA(DisplayName = "Humidity"),
-	Food		UMETA(DisplayName = "Food"),
-	Density		UMETA(DisplayName = "Density"),
-	Count		UMETA(Hidden)
+	Herbivore	UMETA(DisplayName = "Herbivore"),
+	Carnivore	UMETA(DisplayName = "Carnivore"),
+	Omnivore	UMETA(DisplayName = "Omnivore")
+};
+
+/** Where a heatmap takes its values from. */
+UENUM(BlueprintType)
+enum class EEvoHeatmapSource : uint8
+{
+	Biomes		UMETA(DisplayName = "Biomes (no heatmap)"),
+	Factor		UMETA(DisplayName = "Environment factor"),
+	Food		UMETA(DisplayName = "Plants"),
+	Density		UMETA(DisplayName = "Creature density"),
+	Predators	UMETA(DisplayName = "Predators"),
+	Mutation	UMETA(DisplayName = "Mutation rate")
 };
 
 /** Time control presets. */
@@ -63,17 +62,29 @@ enum class EEvoTimeSpeed : uint8
 	VeryFast	UMETA(DisplayName = "x100")
 };
 
-/** Why a creature died (used by statistics and the journal). */
+/**
+ * Fixed causes of death. Environmental causes come after them, two per environment factor
+ * (below / above the comfort range): see UEvoSimulationSubsystem::GetDeathCauseName.
+ */
 UENUM(BlueprintType)
 enum class EEvoDeathCause : uint8
 {
 	Starvation,
 	OldAge,
-	Cold,
-	Heat,
+	Predation,
 	Catastrophe,
+	Disease,
 	Count UMETA(Hidden)
 };
+
+static constexpr int32 EvoFixedDeathCauses = static_cast<int32>(EEvoDeathCause::Count);
+
+namespace EvoDeath
+{
+	FORCEINLINE int32 Fixed(EEvoDeathCause Cause) { return static_cast<int32>(Cause); }
+	FORCEINLINE int32 Environment(int32 FactorIndex, bool bAboveRange) { return EvoFixedDeathCauses + FactorIndex * 2 + (bAboveRange ? 1 : 0); }
+	FORCEINLINE int32 NumCauses() { return EvoFixedDeathCauses + EvoMaxFactors * 2; }
+}
 
 /** Category of a journal entry: drives its colour and whether it pauses the game. */
 UENUM(BlueprintType)
@@ -85,6 +96,46 @@ enum class EEvoJournalCategory : uint8
 	Danger,
 	Objective,
 	Power
+};
+
+/** Colour ramp used by heatmaps. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoColorRamp
+{
+	GENERATED_BODY()
+
+	/** Evenly spaced colour stops from Min to Max. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ramp")
+	TArray<FLinearColor> Stops;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ramp")
+	float Min = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ramp")
+	float Max = 1.f;
+
+	FLinearColor Evaluate(float Value) const;
+};
+
+/** One entry of the heatmap list (biomes view, one per environment factor, plants, density...). */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoHeatmapLayer
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	FText Name;
+
+	/** One line explaining the colours. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	FText Legend;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	EEvoHeatmapSource Source = EEvoHeatmapSource::Biomes;
+
+	/** Index in the simulation's environment factors when Source is Factor. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 FactorIndex = INDEX_NONE;
 };
 
 /** A cell with a weight (brush falloff), used by powers. */
@@ -100,7 +151,7 @@ struct FEvoWeightedCell
 	float Weight = 1.f;
 };
 
-/** Read-only snapshot of one cell, for the UI. */
+/** Read-only snapshot of one cell, for the UI and Blueprint factors. */
 USTRUCT(BlueprintType)
 struct FEvoCellInfo
 {
@@ -119,6 +170,10 @@ struct FEvoCellInfo
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float Altitude = 0.f;
 
+	/** Latitude in degrees (-90 south pole, 90 north pole). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float Latitude = 0.f;
+
 	/** Degrees Celsius. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float Temperature = 0.f;
@@ -135,11 +190,21 @@ struct FEvoCellInfo
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float Food = 0.f;
 
+	/** 0..1, soil fertility. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float Fertility = 0.f;
+
+	/** Extra mutation rate from cosmic rays (0 = normal). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float MutationBoost = 0.f;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 CreatureCount = 0;
-};
 
-namespace EvoGene
-{
-	FORCEINLINE int32 Index(EEvoGene Gene) { return static_cast<int32>(Gene); }
-}
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 PredatorCount = 0;
+
+	/** Value of every environment factor (same order as the simulation config). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	TArray<float> FactorValues;
+};

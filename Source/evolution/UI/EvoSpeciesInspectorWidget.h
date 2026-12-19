@@ -10,7 +10,7 @@
 class UTextBlock;
 class UEditableTextBox;
 class UButton;
-class UVerticalBox;
+class UPanelWidget;
 class UEvoGeneBarWidget;
 class UEvoGraphWidget;
 
@@ -52,7 +52,7 @@ protected:
 	TObjectPtr<UTextBlock> DetailsText;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UVerticalBox> GeneList;
+	TObjectPtr<UPanelWidget> GeneList;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UEvoGraphWidget> Graph;
@@ -74,6 +74,6 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UEvoGeneBarWidget>> GeneBars;
 
-	EEvoGene GraphGene = EEvoGene::ColdTolerance;
+	int32 GraphGene = 3;
 	int32 DisplayedSpecies = INDEX_NONE;
 };

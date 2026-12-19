@@ -15,14 +15,15 @@ class UEvoSphereMeshComponent;
 class UEvoVegetationComponent;
 class UEvoCreatureRendererComponent;
 class UEvoCloudLayerComponent;
+class UEvoAmbientLifeComponent;
 class UEvoBrushPreviewComponent;
 class UInstancedStaticMeshComponent;
 
 /**
  * Display side of the planet. The simulation only knows cell indices; this actor turns them into
  * a faceted low poly sphere, water, atmosphere, clouds, vegetation and creatures.
- * Every visual parameter lives on the components (meshes, materials, proportions, colours):
- * tweak them in the Blueprint child BP_Planet.
+ * Every visual parameter lives on the components or the data assets they reference (DA_Flora,
+ * creature visual sets): tweak them in the Blueprint child BP_Planet.
  */
 UCLASS(Blueprintable)
 class EVOLUTION_API AEvoPlanet : public AActor
@@ -95,11 +96,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Planet")
 	bool TraceCell(const FVector& Origin, const FVector& Direction, int32& OutCell, FVector& OutLocation) const;
 
+	/** Shows a heatmap: index in UEvoSimulationSubsystem::GetHeatmapLayers() (0 = biomes). */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Planet")
-	void SetHeatmapMode(EEvoHeatmapMode Mode);
+	void SetHeatmapLayer(int32 LayerIndex);
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
-	EEvoHeatmapMode GetHeatmapMode() const;
+	int32 GetHeatmapLayer() const;
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Planet")
 	void ShowBrush(int32 CenterCell, float RadiusCells, FLinearColor Color);
@@ -144,39 +146,13 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")
 	TObjectPtr<UEvoVegetationComponent> Vegetation;
 
+	/** Birds and fish (decorative). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")
-	TObjectPtr<UInstancedStaticMeshComponent> PineTrees;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")
-	TObjectPtr<UInstancedStaticMeshComponent> RoundTrees;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")
-	TObjectPtr<UInstancedStaticMeshComponent> Bushes;
+	TObjectPtr<UEvoAmbientLifeComponent> AmbientLife;
 
 	// Creatures
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
 	TObjectPtr<UEvoCreatureRendererComponent> CreatureRenderer;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
-	TObjectPtr<UInstancedStaticMeshComponent> CreatureBodies;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
-	TObjectPtr<UInstancedStaticMeshComponent> CreatureHeads;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
-	TObjectPtr<UInstancedStaticMeshComponent> CreatureEyes;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
-	TObjectPtr<UInstancedStaticMeshComponent> CreaturePupils;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
-	TObjectPtr<UInstancedStaticMeshComponent> CreatureEars;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
-	TObjectPtr<UInstancedStaticMeshComponent> CreatureLegs;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
-	TObjectPtr<UInstancedStaticMeshComponent> CreatureTails;
 
 	// Clouds
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Clouds")

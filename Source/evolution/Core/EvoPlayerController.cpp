@@ -419,24 +419,25 @@ void AEvoPlayerController::HandleJournalEntry(const FEvoJournalEntry& Entry)
 	}
 }
 
-void AEvoPlayerController::SetHeatmap(EEvoHeatmapMode Mode)
+void AEvoPlayerController::SetHeatmap(int32 LayerIndex)
 {
 	if (AEvoPlanet* Planet = GetPlanet())
 	{
-		Planet->SetHeatmapMode(Mode);
+		Planet->SetHeatmapLayer(LayerIndex);
 	}
 }
 
 void AEvoPlayerController::CycleHeatmap()
 {
-	const int32 Next = (static_cast<int32>(GetHeatmap()) + 1) % static_cast<int32>(EEvoHeatmapMode::Count);
-	SetHeatmap(static_cast<EEvoHeatmapMode>(Next));
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const int32 Count = Simulation ? FMath::Max(1, Simulation->GetHeatmapLayers().Num()) : 1;
+	SetHeatmap((GetHeatmap() + 1) % Count);
 }
 
-EEvoHeatmapMode AEvoPlayerController::GetHeatmap() const
+int32 AEvoPlayerController::GetHeatmap() const
 {
 	const AEvoPlanet* Planet = GetPlanet();
-	return Planet ? Planet->GetHeatmapMode() : EEvoHeatmapMode::None;
+	return Planet ? Planet->GetHeatmapLayer() : 0;
 }
 
 void AEvoPlayerController::FocusCell(int32 Cell)

@@ -1,10 +1,17 @@
-// Evolution — instanced creature rendering.
+// Evolution — instanced creature rendering driven by visual sets.
 
 #include "Creatures/EvoCreatureRendererComponent.h"
+#include "Creatures/EvoCreatureVisualSet.h"
+#include "Creatures/EvoCreatureActor.h"
+#include "Creatures/EvoSpeciesArchetype.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoHexGrid.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "Genetics/EvoGenomeConfig.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "GameFramework/PlayerController.h"
+#include "Engine/World.h"
 
 namespace EvoCreaturePrivate
 {
@@ -16,19 +23,26 @@ namespace EvoCreaturePrivate
 
 	static const FTransform HiddenTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 
-	static void AddColor(TArray<float>& Data, const FLinearColor& Color, float Extra)
-	{
-		Data.Add(Color.R);
-		Data.Add(Color.G);
-		Data.Add(Color.B);
-		Data.Add(Extra);
-	}
-
 	static void MakeTangentBasis(const FVector& Up, FVector& OutT1, FVector& OutT2)
 	{
 		const FVector Ref = FMath::Abs(Up.Z) < 0.99 ? FVector::UpVector : FVector::ForwardVector;
 		OutT1 = FVector::CrossProduct(Ref, Up).GetSafeNormal();
 		OutT2 = FVector::CrossProduct(Up, OutT1);
+	}
+
+	/** Local rotation pointing the mesh's Z axis along Direction (parent space). */
+	static FQuat DirectionToQuat(const FVector& Direction)
+	{
+		const FVector Dir = Direction.GetSafeNormal();
+		if (Dir.IsNearlyZero() || Dir.Equals(FVector::UpVector, 1e-3))
+		{
+			return FQuat::Identity;
+		}
+		if (FMath::Abs(Dir.X) > 0.95f)
+		{
+			return FRotationMatrix::MakeFromZY(Dir, FVector::RightVector).ToQuat();
+		}
+		return FRotationMatrix::MakeFromZX(Dir, FVector::ForwardVector).ToQuat();
 	}
 }
 
@@ -39,15 +53,131 @@ UEvoCreatureRendererComponent::UEvoCreatureRendererComponent()
 	PrimaryComponentTick.TickGroup = TG_PostUpdateWork;
 }
 
-void UEvoCreatureRendererComponent::SetPartMeshes(const FEvoCreaturePartMeshes& InParts)
-{
-	Parts = InParts;
-}
-
 AEvoPlanet* UEvoCreatureRendererComponent::GetPlanet() const
 {
 	return Cast<AEvoPlanet>(GetOwner());
 }
+
+void UEvoCreatureRendererComponent::OnUnregister()
+{
+	for (UInstancedStaticMeshComponent* Ism : PartMeshes)
+	{
+		if (Ism)
+		{
+			Ism->DestroyComponent();
+		}
+	}
+	PartMeshes.Reset();
+	Visuals.Reset();
+	Super::OnUnregister();
+}
+
+// ------------------------------------------------------------------------------------------------
+// Visual sets -> instanced meshes
+
+void UEvoCreatureRendererComponent::BuildVisuals()
+{
+	AEvoPlanet* Planet = GetPlanet();
+	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoGenomeConfig* GenomeConfig = Simulation ? Simulation->GetGenomeConfig() : nullptr;
+	if (!Simulation || !GenomeConfig)
+	{
+		return;
+	}
+
+	for (UInstancedStaticMeshComponent* Ism : PartMeshes)
+	{
+		if (Ism)
+		{
+			Ism->DestroyComponent();
+		}
+	}
+	PartMeshes.Reset();
+	Visuals.Reset();
+	Visuals.SetNum(Simulation->GetNumArchetypes());
+
+	for (int32 ArchetypeIndex = 0; ArchetypeIndex < Simulation->GetNumArchetypes(); ++ArchetypeIndex)
+	{
+		const UEvoSpeciesArchetype* Archetype = Simulation->GetArchetype(ArchetypeIndex);
+		const UEvoCreatureVisualSet* Set = (Archetype && Archetype->Visuals) ? Archetype->Visuals.Get() : FallbackVisuals.Get();
+		FVisualRuntime& Visual = Visuals[ArchetypeIndex];
+		Visual.Set = Set;
+		if (!Set)
+		{
+			UE_LOG(LogEvolution, Warning, TEXT("Archetype %s has no visual set: its creatures are invisible."), *GetNameSafe(Archetype));
+			continue;
+		}
+
+		Visual.SizeGene = GenomeConfig->FindGene(Set->SizeGene);
+		Visual.LegGene = GenomeConfig->FindGene(Set->LegLengthGene);
+		Visual.SaturationGene = GenomeConfig->FindGene(Set->SaturationGene);
+		Visual.FurGene = GenomeConfig->FindGene(Set->FurGene);
+		Visual.CloseUpClass = Set->CloseUpActorClass.LoadSynchronous();
+
+		const int32 NumParts = Set->Parts.Num();
+		Visual.Parts.SetNum(NumParts);
+		for (int32 PartIndex = 0; PartIndex < NumParts; ++PartIndex)
+		{
+			const FEvoCreaturePart& Part = Set->Parts[PartIndex];
+			FPartRuntime& Runtime = Visual.Parts[PartIndex];
+			Runtime.Parent = Set->FindPart(Part.Parent);
+			if (Runtime.Parent == PartIndex)
+			{
+				Runtime.Parent = INDEX_NONE;
+			}
+			Runtime.VisibilityGene = GenomeConfig->FindGene(Part.VisibilityGene);
+			for (const FEvoGeneScaleDriver& Driver : Part.GeneScale)
+			{
+				Runtime.DriverGenes.Add(GenomeConfig->FindGene(Driver.Gene));
+			}
+			Runtime.NumCustomFloats = Part.ColorMode == EEvoPartColor::Material ? 0 : 4;
+
+			if (!Part.Mesh)
+			{
+				continue;
+			}
+			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+			Ism->SetupAttachment(Planet->GetRootComponent());
+			Ism->SetStaticMesh(Part.Mesh);
+			if (Part.Material)
+			{
+				Ism->SetMaterial(0, Part.Material);
+			}
+			Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Ism->SetGenerateOverlapEvents(false);
+			Ism->SetCanEverAffectNavigation(false);
+			Ism->SetCastShadow(Part.bCastShadow);
+			Ism->NumCustomDataFloats = Runtime.NumCustomFloats;
+			Ism->RegisterComponent();
+			Runtime.Ism = Ism;
+			PartMeshes.Add(Ism);
+		}
+
+		// Parents before children (a few passes are enough for shallow hierarchies).
+		TArray<bool> Placed;
+		Placed.Init(false, NumParts);
+		for (int32 Pass = 0; Pass < NumParts && Visual.Order.Num() < NumParts; ++Pass)
+		{
+			for (int32 PartIndex = 0; PartIndex < NumParts; ++PartIndex)
+			{
+				const int32 Parent = Visual.Parts[PartIndex].Parent;
+				if (!Placed[PartIndex] && (Parent == INDEX_NONE || Placed[Parent]))
+				{
+					Placed[PartIndex] = true;
+					Visual.Order.Add(PartIndex);
+				}
+			}
+		}
+	}
+}
+
+UEvoCreatureRendererComponent::FVisualRuntime* UEvoCreatureRendererComponent::GetVisual(int32 Archetype)
+{
+	return (Visuals.IsValidIndex(Archetype) && Visuals[Archetype].Set.IsValid()) ? &Visuals[Archetype] : nullptr;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Placement on the planet
 
 FVector UEvoCreatureRendererComponent::CellPosition(int32 Cell, int32 CreatureId, float Spacing) const
 {
@@ -112,34 +242,52 @@ bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVecto
 	return true;
 }
 
+// ------------------------------------------------------------------------------------------------
+// Frame
+
 void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
-	for (TArray<FTransform>* Buffer : { &BodyT, &HeadT, &EyeT, &PupilT, &EarT, &LegT, &TailT }) { Buffer->Reset(); }
-	for (TArray<float>* Buffer : { &BodyC, &HeadC, &EarC, &LegC, &TailC }) { Buffer->Reset(); }
-
 	AEvoPlanet* Planet = GetPlanet();
 	UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
-	if (!Simulation || !Simulation->HasWorld() || !Parts.Bodies)
+	if (!Simulation || !Simulation->HasWorld())
 	{
-		Flush();
 		return;
 	}
+	if (BuiltWorldGeneration != Simulation->GetWorldGeneration() || Visuals.Num() != Simulation->GetNumArchetypes())
+	{
+		BuiltWorldGeneration = Simulation->GetWorldGeneration();
+		BuildVisuals();
+	}
+	for (FVisualRuntime& Visual : Visuals)
+	{
+		Visual.CloseUpUsed = 0;
+		for (FPartRuntime& Part : Visual.Parts)
+		{
+			Part.Transforms.Reset();
+			Part.CustomData.Reset();
+		}
+	}
+	ActorsTouched.Reset();
 
 	CachedSpacing = Planet->GetCellSpacing();
 	++FrameCounter;
+	if (const APlayerController* Controller = GetWorld()->GetFirstPlayerController(); Controller && Controller->PlayerCameraManager)
+	{
+		CameraLocation = Controller->PlayerCameraManager->GetCameraLocation();
+	}
 
 	const float Alpha = Simulation->GetInterpolationAlpha();
 	const float StepDt = Simulation->GetStepDuration();
-	const float TimeScale = Simulation->GetTimeScale();
-	const float AnimScale = FMath::Min(TimeScale, 4.f);
+	const float AnimScale = FMath::Min(Simulation->GetTimeScale(), 4.f);
 	const float RealTime = GetWorld()->GetTimeSeconds();
 	const float TurnAlpha = 1.f - FMath::Exp(-TurnSpeed * DeltaTime * FMath::Max(AnimScale, 0.25f));
 
 	for (const FEvoCreature& C : Simulation->GetCreatures())
 	{
-		if (!C.bAlive)
+		FVisualRuntime* Visual = C.bAlive ? GetVisual(C.Archetype) : nullptr;
+		if (!Visual)
 		{
 			continue;
 		}
@@ -161,7 +309,7 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		State.Forward = Smoothed.IsNearlyZero() ? TargetForward : Smoothed;
 		if (bWalking)
 		{
-			State.WalkPhase += 2.f * PI * StridesPerCell * C.Stats.Speed * AnimScale * DeltaTime;
+			State.WalkPhase += 2.f * PI * Visual->Set->StridesPerCell * C.Stats.Speed * AnimScale * DeltaTime;
 		}
 		State.Frame = FrameCounter;
 
@@ -170,10 +318,15 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		Pose.WalkAmount = bWalking ? 1.f : 0.f;
 		Pose.EatAmount = C.State == EEvoCreatureState::Eating ? 1.f : 0.f;
 		Pose.Time = RealTime;
-		Pose.Growth = FMath::Lerp(NewbornScale, 1.f, FMath::Clamp(C.Age / FMath::Max(C.Stats.MaturityAge, 0.1f), 0.f, 1.f));
+		Pose.Growth = FMath::Lerp(Visual->Set->NewbornScale, 1.f, FMath::Clamp(C.Age / FMath::Max(C.Stats.MaturityAge, 0.1f), 0.f, 1.f));
 		Pose.Id = C.Id;
-		AppendCreature(C.Genome, Pose);
+
+		if (!TryCloseUp(*Visual, C, Pose, DeltaTime))
+		{
+			AppendCreature(*Visual, C.Genome, Pose);
+		}
 	}
+	ReleaseUnusedActors();
 
 	// Forget creatures that disappeared.
 	if (FrameCounter % 30 == 0)
@@ -204,7 +357,8 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		FGhost& Ghost = Ghosts[Index];
 		Ghost.Age += DeltaTime;
 		const float T = Ghost.Age / FMath::Max(DeathFadeDuration, 0.05f);
-		if (T >= 1.f || !Planet->GetGrid()->IsValidCell(Ghost.Record.Cell))
+		FVisualRuntime* Visual = GetVisual(Ghost.Record.Archetype);
+		if (T >= 1.f || !Visual || !Planet->GetGrid()->IsValidCell(Ghost.Record.Cell))
 		{
 			Ghosts.RemoveAtSwap(Index);
 			continue;
@@ -214,114 +368,268 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		ComputeGroundAndForward(Ghost.Record.Cell, Ghost.Record.TargetCell, Ghost.Record.FacingCell, Ghost.Record.MoveProgress, Ghost.Record.CreatureId, Pose.Ground, Forward, Pose.Up);
 		Pose.Forward = Ghost.Forward.IsNearlyZero() ? Forward : (Ghost.Forward - Pose.Up * (Ghost.Forward | Pose.Up)).GetSafeNormal();
 		Pose.Time = RealTime;
-		Pose.Growth = FMath::Lerp(NewbornScale, 1.f, Ghost.Record.GrowthRatio);
+		Pose.Growth = FMath::Lerp(Visual->Set->NewbornScale, 1.f, Ghost.Record.GrowthRatio);
 		Pose.Fade = 1.f - T;
 		Pose.Id = Ghost.Record.CreatureId;
-		AppendCreature(Ghost.Record.Genome, Pose);
+		AppendCreature(*Visual, Ghost.Record.Genome, Pose);
 	}
 
 	Flush();
 }
 
-void UEvoCreatureRendererComponent::AppendCreature(const FEvoGenome& Genome, const FPose& Pose)
+float UEvoCreatureRendererComponent::ComputeCreatureScale(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose) const
+{
+	const UEvoCreatureVisualSet& Set = *Visual.Set;
+	const float FadeScale = 0.35f + 0.65f * Pose.Fade;
+	return Set.BodyRadius * CachedSpacing * FMath::Lerp(Set.SizeScaleRange.X, Set.SizeScaleRange.Y, Genome.Get(Visual.SizeGene)) * Pose.Growth * FadeScale;
+}
+
+void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose)
 {
 	using namespace EvoCreaturePrivate;
-
-	const float Size = Genome.Get(EEvoGene::Size);
-	const float SpeedGene = Genome.Get(EEvoGene::Speed);
-	const float Vision = Genome.Get(EEvoGene::Vision);
-	const float Cold = Genome.Get(EEvoGene::ColdTolerance);
-	const float Heat = Genome.Get(EEvoGene::HeatTolerance);
-	const float Metabolism = Genome.Get(EEvoGene::Metabolism);
+	const UEvoCreatureVisualSet& Set = *Visual.Set;
 	const float IdHash = Hash01(uint32(Pose.Id) * 9781u + 3u);
 
-	const float FadeScale = 0.35f + 0.65f * Pose.Fade;
-	const float S = BodyRadius * CachedSpacing * FMath::Lerp(SizeScaleRange.X, SizeScaleRange.Y, Size) * Pose.Growth * FadeScale;
-	const float LegLength = S * FMath::Lerp(LegLengthRange.X, LegLengthRange.Y, SpeedGene);
-	const float Fluff = 1.f + 0.14f * Cold;
-	const float BodyLength = S * 1.25f * Fluff;
-	const float BodyWidth = S * 0.92f * Fluff;
-	const float BodyHeight = S * 0.85f * Fluff;
-
-	const float Breath = 1.f + 0.035f * FMath::Sin(Pose.Time * (2.f + Metabolism * 1.6f) + IdHash * 10.f);
+	const float S = ComputeCreatureScale(Visual, Genome, Pose);
+	const float LegLength = S * FMath::Lerp(Set.LegLengthRange.X, Set.LegLengthRange.Y, Genome.Get(Visual.LegGene));
 	const float Bob = Pose.WalkAmount * FMath::Abs(FMath::Sin(Pose.WalkPhase)) * 0.09f * S;
+	const float Sink = (1.f - Pose.Fade) * (LegLength + S) * 0.9f;
 	const float EatDip = Pose.EatAmount * (0.55f + 0.45f * FMath::Sin(Pose.Time * 6.5f + IdHash * 20.f));
-	const float Sink = (1.f - Pose.Fade) * (LegLength + BodyHeight) * 0.9f;
-
-	const FVector F = Pose.Forward;
-	const FVector U = Pose.Up;
-	const FVector R = FVector::CrossProduct(U, F);
-	const FQuat BaseQuat = FRotationMatrix::MakeFromXZ(F, U).ToQuat();
-	const FVector Ground = Pose.Ground - U * Sink;
-	auto ToWorld = [&](float X, float Y, float Z) { return Ground + F * X + R * Y + U * Z; };
-
-	// Colours: lineage hue, saturation from metabolism, paler fur in the cold.
-	const FLinearColor Hsv(Genome.Hue * 360.f, FMath::Lerp(SaturationRange.X, SaturationRange.Y, Metabolism), FMath::Lerp(ValueRange.X, ValueRange.Y, 1.f - Size * 0.35f));
-	FLinearColor Base = Hsv.HSVToLinearRGB();
-	Base = FMath::Lerp(Base, FurColor, Cold * FurBlend);
-	const float Fade = Pose.Fade;
-
-	// Body
-	const float BodyZ = LegLength + BodyHeight * 0.5f + Bob;
-	BodyT.Add(FTransform(BaseQuat, ToWorld(0.f, 0.f, BodyZ), FVector(BodyLength, BodyWidth, BodyHeight * Breath) / SphereMeshRadius));
-	AddColor(BodyC, Base, Fade);
-
-	// Head (dips when grazing)
-	const float HeadR = S * HeadScale;
-	const FQuat HeadQuat = BaseQuat * FQuat(FVector::RightVector, FMath::DegreesToRadians(28.f * EatDip));
-	const FVector HeadPos = ToWorld(BodyLength * 0.82f, 0.f, BodyZ + BodyHeight * 0.42f - EatDip * BodyHeight * 0.85f);
-	HeadT.Add(FTransform(HeadQuat, HeadPos, FVector(1.f, 1.05f, 0.95f) * (HeadR / SphereMeshRadius)));
-	AddColor(HeadC, Base * 1.06f, Fade);
-
-	// Eyes and pupils (blink now and then)
-	const float EyeR = HeadR * FMath::Lerp(EyeSizeRange.X, EyeSizeRange.Y, Vision);
+	const float Breath = 1.f + 0.035f * FMath::Sin(Pose.Time * (2.f + Genome.Get(Visual.SaturationGene) * 1.6f) + IdHash * 10.f);
 	const float BlinkPhase = FMath::Frac(Pose.Time * 0.23f + IdHash);
 	const float Blink = BlinkPhase > 0.965f ? 0.12f : 1.f;
-	const FVector HF = HeadQuat.GetForwardVector();
-	const FVector HR = HeadQuat.GetRightVector();
-	const FVector HU = HeadQuat.GetUpVector();
-	for (const float Side : { -1.f, 1.f })
+	const float Wag = FMath::Sin(Pose.Time * 9.f + IdHash * 6.f) * (0.15f + 0.35f * Pose.WalkAmount);
+
+	// Lineage hue, saturation from metabolism, slightly darker when big, paler fur in the cold.
+	const float SizeGene = Genome.Get(Visual.SizeGene);
+	const FLinearColor Hsv(Genome.Hue * 360.f, FMath::Lerp(Set.SaturationRange.X, Set.SaturationRange.Y, Genome.Get(Visual.SaturationGene)), FMath::Lerp(Set.ValueRange.X, Set.ValueRange.Y, 1.f - SizeGene * 0.35f));
+	FLinearColor Base = Hsv.HSVToLinearRGB();
+	if (Visual.FurGene != INDEX_NONE)
 	{
-		const FVector EyePos = HeadPos + HF * HeadR * 0.62f + HR * Side * HeadR * 0.48f + HU * HeadR * 0.28f;
-		EyeT.Add(FTransform(HeadQuat, EyePos, FVector(1.f, 1.f, Blink) * (EyeR / SphereMeshRadius)));
-		PupilT.Add(FTransform(HeadQuat, EyePos + HF * EyeR * 0.62f, FVector(0.6f, 0.6f, 0.6f * Blink) * (EyeR / SphereMeshRadius)));
+		Base = FMath::Lerp(Base, Set.FurColor, Genome.Get(Visual.FurGene) * Set.FurBlend);
 	}
 
-	// Ears: radiators, bigger with heat tolerance
-	const float EarSize = HeadR * FMath::Lerp(EarSizeRange.X, EarSizeRange.Y, Heat);
-	for (const float Side : { -1.f, 1.f })
-	{
-		const FVector EarDir = (HU + HR * Side * 0.6f - HF * 0.2f).GetSafeNormal();
-		const FQuat EarQuat = FRotationMatrix::MakeFromZX(EarDir, HF).ToQuat();
-		const FVector EarPos = HeadPos + HU * HeadR * 0.55f + HR * Side * HeadR * 0.45f - HF * HeadR * 0.1f;
-		EarT.Add(FTransform(EarQuat, EarPos, FVector(EarSize * 0.45f / ConeMeshRadius, EarSize * 0.22f / ConeMeshRadius, EarSize / ConeMeshHeight)));
-		AddColor(EarC, Base * 1.12f, Fade);
-	}
+	// Root frame: on the hips (ground + leg length), facing forward.
+	FPartFrame Root;
+	Root.Rotation = FRotationMatrix::MakeFromXZ(Pose.Forward, Pose.Up).ToQuat();
+	Root.Origin = Pose.Ground - Pose.Up * Sink + Pose.Up * (LegLength + Bob);
+	Root.Extent = FVector(S);
 
-	// Legs: 1 to 3 pairs, alternate gait
-	const int32 Pairs = FMath::Clamp(Genome.LegPairs, 1, 3);
-	const float LegRadius = S * LegThickness * (0.8f + 0.4f * Size);
-	for (int32 Pair = 0; Pair < Pairs; ++Pair)
+	// Frames of the instances placed so far, per part (children attach to every instance of their parent).
+	TArray<TArray<FPartFrame, TInlineAllocator<6>>, TInlineAllocator<16>> Frames;
+	Frames.SetNum(Set.Parts.Num());
+
+	for (const int32 PartIndex : Visual.Order)
 	{
-		const float X = Pairs == 1 ? 0.f : FMath::Lerp(0.55f, -0.55f, float(Pair) / (Pairs - 1)) * BodyLength;
-		for (const float Side : { -1.f, 1.f })
+		const FEvoCreaturePart& Part = Set.Parts[PartIndex];
+		FPartRuntime& Runtime = Visual.Parts[PartIndex];
+
+		// Visibility gene: the part grows in once the gene passes its threshold.
+		float Visibility = 1.f;
+		if (Runtime.VisibilityGene != INDEX_NONE)
 		{
-			const float Phase = Pose.WalkPhase + PI * (Pair % 2) + (Side > 0.f ? PI : 0.f);
-			const float Swing = FMath::DegreesToRadians(LegSwingDegrees) * Pose.WalkAmount * FMath::Sin(Phase);
-			const FQuat LegQuat = BaseQuat * FQuat(FVector::RightVector, Swing);
-			const FVector Hip = ToWorld(X, Side * BodyWidth * 0.55f, LegLength + Bob * 0.5f);
-			LegT.Add(FTransform(LegQuat, Hip, FVector(LegRadius / LegMeshRadius, LegRadius / LegMeshRadius, LegLength / LegMeshLength)));
-			AddColor(LegC, Base * 0.72f, Fade);
+			Visibility = FMath::Clamp((Genome.Get(Runtime.VisibilityGene) - Part.VisibilityThreshold) / FMath::Max(1.f - Part.VisibilityThreshold, 0.05f), 0.f, 1.f);
+			if (Visibility <= 0.01f)
+			{
+				continue;
+			}
+		}
+
+		FVector GeneScale = FVector::OneVector;
+		for (int32 D = 0; D < Part.GeneScale.Num(); ++D)
+		{
+			const float Value = Genome.Get(Runtime.DriverGenes[D]);
+			GeneScale *= FMath::Lerp(Part.GeneScale[D].ScaleAtZero, Part.GeneScale[D].ScaleAtOne, Value);
+		}
+
+		static const TArray<FPartFrame, TInlineAllocator<6>> RootOnly = { FPartFrame() };
+		const bool bRootParent = Runtime.Parent == INDEX_NONE;
+		const int32 NumParents = bRootParent ? 1 : Frames[Runtime.Parent].Num();
+
+		for (int32 ParentInstance = 0; ParentInstance < NumParents; ++ParentInstance)
+		{
+			const FPartFrame& ParentFrame = bRootParent ? Root : Frames[Runtime.Parent][ParentInstance];
+
+			// Instances of this part under this parent instance: (offset, side, leg phase).
+			struct FPlacement { FVector Offset; float Side; float Phase; };
+			TArray<FPlacement, TInlineAllocator<6>> Placements;
+			switch (Part.Layout)
+			{
+			case EEvoPartLayout::Single:
+				Placements.Add({ Part.Offset * FVector(1.f, ParentFrame.Side, 1.f), ParentFrame.Side, 0.f });
+				break;
+			case EEvoPartLayout::MirroredPair:
+				Placements.Add({ FVector(Part.Offset.X, FMath::Abs(Part.Offset.Y), Part.Offset.Z), 1.f, 0.f });
+				Placements.Add({ FVector(Part.Offset.X, -FMath::Abs(Part.Offset.Y), Part.Offset.Z), -1.f, PI });
+				break;
+			case EEvoPartLayout::LegPairs:
+			{
+				const int32 Pairs = FMath::Clamp(Genome.LegPairs, 1, 3);
+				for (int32 Pair = 0; Pair < Pairs; ++Pair)
+				{
+					const float X = Pairs == 1 ? 0.f : FMath::Lerp(0.55f, -0.55f, float(Pair) / (Pairs - 1));
+					for (const float Side : { 1.f, -1.f })
+					{
+						Placements.Add({ FVector(X, Side * FMath::Abs(Part.Offset.Y), Part.Offset.Z), Side, PI * (Pair % 2) + (Side > 0.f ? PI : 0.f) });
+					}
+				}
+				break;
+			}
+			}
+
+			for (const FPlacement& Placement : Placements)
+			{
+				FPartFrame Frame;
+				Frame.Side = Placement.Side;
+
+				// Size in world units (half extents).
+				FVector Extent = Part.Size * (Part.bSizeRelativeToParent ? ParentFrame.Extent : FVector(S)) * GeneScale * Visibility;
+
+				// Position: children in parent half extents, legs spread along the parent but hung from the hips.
+				FVector LocalOffset = Placement.Offset * (bRootParent ? FVector(S) : ParentFrame.Extent);
+				FVector Origin;
+				FQuat ParentRotation = ParentFrame.Rotation;
+				if (Part.Layout == EEvoPartLayout::LegPairs)
+				{
+					Extent.Z = LegLength;
+					const FVector Along = bRootParent ? FVector(S) : ParentFrame.Extent;
+					Origin = Root.Origin + Root.Rotation.RotateVector(FVector(Placement.Offset.X * Along.X, Placement.Offset.Y * Along.Y, Placement.Offset.Z * S) - FVector(0.f, 0.f, Bob * 0.5f));
+					ParentRotation = Root.Rotation;
+				}
+				else
+				{
+					Origin = ParentFrame.Origin + ParentFrame.Rotation.RotateVector(LocalOffset);
+				}
+
+				FVector Direction = Part.Direction;
+				Direction.Y *= Placement.Side;
+				FQuat Local = DirectionToQuat(Direction);
+
+				switch (Part.Animation)
+				{
+				case EEvoPartAnimation::LegSwing:
+					Local = FQuat(FVector::RightVector, FMath::DegreesToRadians(Set.LegSwingDegrees) * Pose.WalkAmount * FMath::Sin(Pose.WalkPhase + Placement.Phase)) * Local;
+					break;
+				case EEvoPartAnimation::TailWag:
+					Local = FQuat(FVector::UpVector, Wag * 0.9f) * Local;
+					break;
+				case EEvoPartAnimation::Blink:
+					Extent.Z *= Blink;
+					break;
+				case EEvoPartAnimation::Breathe:
+					Extent.Z *= Breath;
+					break;
+				case EEvoPartAnimation::Graze:
+					Local = FQuat(FVector::RightVector, FMath::DegreesToRadians(Set.GrazeDipDegrees * EatDip)) * Local;
+					Origin -= ParentRotation.GetUpVector() * (EatDip * (bRootParent ? S : ParentFrame.Extent.Z) * 0.85f);
+					break;
+				default:
+					break;
+				}
+
+				Frame.Rotation = ParentRotation * Local;
+				Frame.Origin = Origin;
+				Frame.Extent = Extent;
+				Frames[PartIndex].Add(Frame);
+
+				if (!Runtime.Ism.IsValid())
+				{
+					continue;
+				}
+				const FVector MeshExtent = Part.MeshExtent.ComponentMax(FVector(KINDA_SMALL_NUMBER));
+				Runtime.Transforms.Add(FTransform(Frame.Rotation, Frame.Origin, Extent / MeshExtent));
+				if (Runtime.NumCustomFloats == 4)
+				{
+					const FLinearColor Color = Part.ColorMode == EEvoPartColor::Fixed ? Part.FixedColor : Base * Part.ColorMultiplier;
+					Runtime.CustomData.Add(Color.R);
+					Runtime.CustomData.Add(Color.G);
+					Runtime.CustomData.Add(Color.B);
+					Runtime.CustomData.Add(Pose.Fade);
+				}
+			}
 		}
 	}
-
-	// Tail (wags while walking)
-	const float Wag = FMath::Sin(Pose.Time * 9.f + IdHash * 6.f) * (0.15f + 0.35f * Pose.WalkAmount);
-	const FVector TailDir = (-F * 0.75f + U * 0.6f + R * Wag).GetSafeNormal();
-	TailT.Add(FTransform(FRotationMatrix::MakeFromZX(TailDir, F).ToQuat(), ToWorld(-BodyLength * 0.85f, 0.f, BodyZ + BodyHeight * 0.1f),
-		FVector(S * 0.2f / ConeMeshRadius, S * 0.2f / ConeMeshRadius, S * 0.75f / ConeMeshHeight)));
-	AddColor(TailC, Base * 0.88f, Fade);
 }
+
+// ------------------------------------------------------------------------------------------------
+// Close-up actors
+
+bool UEvoCreatureRendererComponent::TryCloseUp(FVisualRuntime& Visual, const FEvoCreature& Creature, const FPose& Pose, float DeltaTime)
+{
+	if (!Visual.CloseUpClass || Visual.CloseUpUsed >= Visual.Set->MaxCloseUpActors)
+	{
+		return false;
+	}
+	const AEvoPlanet* Planet = GetPlanet();
+	const FTransform& PlanetTransform = Planet->GetActorTransform();
+	const FVector WorldGround = PlanetTransform.TransformPosition(Pose.Ground);
+	if (FVector::DistSquared(WorldGround, CameraLocation) > FMath::Square(Visual.Set->CloseUpDistance))
+	{
+		return false;
+	}
+
+	TObjectPtr<AEvoCreatureActor>* Found = ActiveActors.Find(Creature.Id);
+	AEvoCreatureActor* Actor = Found ? Found->Get() : nullptr;
+	if (!Actor)
+	{
+		while (FreeActors.Num() > 0 && !Actor)
+		{
+			Actor = FreeActors.Pop();
+			if (Actor && !Actor->IsA(Visual.CloseUpClass))
+			{
+				Actor->Destroy();
+				Actor = nullptr;
+			}
+		}
+		if (!Actor)
+		{
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			Params.ObjectFlags |= RF_Transient;
+			Actor = GetWorld()->SpawnActor<AEvoCreatureActor>(Visual.CloseUpClass, FTransform::Identity, Params);
+		}
+		if (!Actor)
+		{
+			return false;
+		}
+		ActiveActors.Add(Creature.Id, Actor);
+		Actor->SetActorHiddenInGame(false);
+		FEvoCreatureView View;
+		if (const UEvoSimulationSubsystem* Simulation = Planet->GetSimulation())
+		{
+			Simulation->GetCreatureView(Creature.Id, View);
+		}
+		Actor->OnCreatureAssigned(View);
+	}
+
+	const FQuat Rotation = PlanetTransform.TransformRotation(FRotationMatrix::MakeFromXZ(Pose.Forward, Pose.Up).ToQuat());
+	Actor->SetCreatureScale(ComputeCreatureScale(Visual, Creature.Genome, Pose));
+	Actor->SetActorLocationAndRotation(WorldGround, Rotation);
+	Actor->OnCreaturePose(Creature.Stats.Speed, Creature.TargetCell != INDEX_NONE, Creature.State == EEvoCreatureState::Eating, Pose.Growth, DeltaTime);
+	ActorsTouched.Add(Creature.Id);
+	++Visual.CloseUpUsed;
+	return true;
+}
+
+void UEvoCreatureRendererComponent::ReleaseUnusedActors()
+{
+	for (auto It = ActiveActors.CreateIterator(); It; ++It)
+	{
+		if (!ActorsTouched.Contains(It->Key))
+		{
+			if (AEvoCreatureActor* Actor = It->Value.Get())
+			{
+				Actor->OnCreatureReleased();
+				Actor->SetActorHiddenInGame(true);
+				FreeActors.Add(Actor);
+			}
+			It.RemoveCurrent();
+		}
+	}
+}
+
+// ------------------------------------------------------------------------------------------------
+// Instances
 
 void UEvoCreatureRendererComponent::SyncInstances(UInstancedStaticMeshComponent* Ism, const TArray<FTransform>& Transforms, const TArray<float>* CustomData, int32 NumCustomFloats)
 {
@@ -376,11 +684,14 @@ void UEvoCreatureRendererComponent::SyncInstances(UInstancedStaticMeshComponent*
 
 void UEvoCreatureRendererComponent::Flush()
 {
-	SyncInstances(Parts.Bodies, BodyT, &BodyC, 4);
-	SyncInstances(Parts.Heads, HeadT, &HeadC, 4);
-	SyncInstances(Parts.Eyes, EyeT, nullptr, 0);
-	SyncInstances(Parts.Pupils, PupilT, nullptr, 0);
-	SyncInstances(Parts.Ears, EarT, &EarC, 4);
-	SyncInstances(Parts.Legs, LegT, &LegC, 4);
-	SyncInstances(Parts.Tails, TailT, &TailC, 4);
+	for (FVisualRuntime& Visual : Visuals)
+	{
+		for (FPartRuntime& Part : Visual.Parts)
+		{
+			if (UInstancedStaticMeshComponent* Ism = Part.Ism.Get())
+			{
+				SyncInstances(Ism, Part.Transforms, &Part.CustomData, Part.NumCustomFloats);
+			}
+		}
+	}
 }

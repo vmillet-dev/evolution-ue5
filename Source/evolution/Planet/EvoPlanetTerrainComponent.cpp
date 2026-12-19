@@ -5,6 +5,7 @@
 #include "Planet/EvoHexGrid.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
+#include "Environment/EvoEnvironmentFactor.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 namespace EvoTerrainPrivate
@@ -22,21 +23,6 @@ namespace EvoTerrainPrivate
 	}
 }
 
-FLinearColor FEvoColorRamp::Evaluate(float Value) const
-{
-	if (Stops.Num() == 0)
-	{
-		return FLinearColor::Black;
-	}
-	if (Stops.Num() == 1)
-	{
-		return Stops[0];
-	}
-	const float T = FMath::Clamp((Value - Min) / FMath::Max(Max - Min, KINDA_SMALL_NUMBER), 0.f, 1.f) * (Stops.Num() - 1);
-	const int32 Index = FMath::Min(FMath::FloorToInt(T), Stops.Num() - 2);
-	return FLinearColor::LerpUsingHSV(Stops[Index], Stops[Index + 1], T - Index);
-}
-
 UEvoPlanetTerrainComponent::UEvoPlanetTerrainComponent(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
@@ -47,18 +33,16 @@ UEvoPlanetTerrainComponent::UEvoPlanetTerrainComponent(const FObjectInitializer&
 	SetGenerateOverlapEvents(false);
 	SetCanEverAffectNavigation(false);
 
-	TemperatureRamp.Min = -30.f;
-	TemperatureRamp.Max = 45.f;
-	TemperatureRamp.Stops = {
-		FLinearColor(0.05f, 0.10f, 0.55f), FLinearColor(0.10f, 0.45f, 0.90f), FLinearColor(0.55f, 0.85f, 0.85f),
-		FLinearColor(0.95f, 0.90f, 0.45f), FLinearColor(0.95f, 0.45f, 0.10f), FLinearColor(0.65f, 0.05f, 0.05f) };
-
-	HumidityRamp.Stops = { FLinearColor(0.70f, 0.45f, 0.15f), FLinearColor(0.75f, 0.75f, 0.45f), FLinearColor(0.20f, 0.60f, 0.55f), FLinearColor(0.05f, 0.25f, 0.80f) };
-
 	FoodRamp.Stops = { FLinearColor(0.25f, 0.20f, 0.17f), FLinearColor(0.55f, 0.55f, 0.15f), FLinearColor(0.15f, 0.80f, 0.20f) };
 
 	DensityRamp.Max = 6.f;
 	DensityRamp.Stops = { FLinearColor(0.08f, 0.08f, 0.12f), FLinearColor(0.45f, 0.10f, 0.55f), FLinearColor(0.95f, 0.30f, 0.35f), FLinearColor(1.00f, 0.90f, 0.35f) };
+
+	PredatorRamp.Max = 3.f;
+	PredatorRamp.Stops = { FLinearColor(0.08f, 0.08f, 0.10f), FLinearColor(0.55f, 0.12f, 0.10f), FLinearColor(1.00f, 0.35f, 0.15f) };
+
+	MutationRamp.Max = 3.f;
+	MutationRamp.Stops = { FLinearColor(0.08f, 0.08f, 0.14f), FLinearColor(0.35f, 0.20f, 0.70f), FLinearColor(0.85f, 0.45f, 1.00f) };
 }
 
 void UEvoPlanetTerrainComponent::OnRegister()
@@ -91,18 +75,18 @@ void UEvoPlanetTerrainComponent::EnsureMaterialInstance()
 	}
 }
 
-void UEvoPlanetTerrainComponent::SetHeatmapMode(EEvoHeatmapMode Mode)
+void UEvoPlanetTerrainComponent::SetHeatmapLayer(int32 LayerIndex)
 {
-	if (Mode == HeatmapMode)
-	{
-		return;
-	}
-	HeatmapMode = Mode;
+	const AEvoPlanet* Planet = GetPlanet();
+	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const TArray<FEvoHeatmapLayer> Layers = Simulation ? Simulation->GetHeatmapLayers() : TArray<FEvoHeatmapLayer>();
+	HeatmapLayer = Layers.IsValidIndex(LayerIndex) ? LayerIndex : 0;
+	ActiveLayer = Layers.IsValidIndex(HeatmapLayer) ? Layers[HeatmapLayer] : FEvoHeatmapLayer();
 	bColorsDirty = true;
 	EnsureMaterialInstance();
 	if (MaterialInstance)
 	{
-		MaterialInstance->SetScalarParameterValue(HeatmapParameterName, Mode == EEvoHeatmapMode::None ? 0.f : 1.f);
+		MaterialInstance->SetScalarParameterValue(HeatmapParameterName, ActiveLayer.Source == EEvoHeatmapSource::Biomes ? 0.f : 1.f);
 	}
 }
 
@@ -172,6 +156,7 @@ void UEvoPlanetTerrainComponent::ComputeCornerRadii(const FEvoHexGrid& Grid, TCo
 
 void UEvoPlanetTerrainComponent::BuildChunkGeometry(int32 Chunk, const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes)
 {
+	using namespace EvoTerrainPrivate;
 	const AEvoPlanet* Planet = GetPlanet();
 	FChunkMesh& Mesh = Chunks[Chunk];
 	Mesh.Positions.Reset();
@@ -180,47 +165,103 @@ void UEvoPlanetTerrainComponent::BuildChunkGeometry(int32 Chunk, const FEvoHexGr
 	Mesh.Triangles.Reset();
 	Mesh.VertexCell.Reset();
 	Mesh.VertexCorner.Reset();
+	Mesh.VertexKind.Reset();
 	Mesh.FacetShade.Reset();
 
-	auto AddVertex = [&Mesh](const FVector& Position, const FVector& Normal, const FVector2D& UV, int32 Cell, int32 Corner, float Shade)
+	struct FVertex
 	{
-		Mesh.Triangles.Add(Mesh.Positions.Num());
-		Mesh.Positions.Add(Position);
-		Mesh.Normals.Add(Normal);
-		Mesh.UVs.Add(UV);
-		Mesh.VertexCell.Add(Cell);
-		Mesh.VertexCorner.Add(Corner);
-		Mesh.FacetShade.Add(Shade);
+		FVector Position;
+		float U;
+		int32 Corner;	// corner, or neighbour cell for border midpoints
+		uint8 Kind;
+	};
+
+	// Emits one flat-shaded triangle facing outwards (Unreal front faces: cross product away from the viewer).
+	auto AddFacet = [&Mesh](int32 Cell, FVertex A, FVertex B, FVertex C, const FVector& Outward, float Shade)
+	{
+		FVector Cross = FVector::CrossProduct(B.Position - A.Position, C.Position - A.Position);
+		if ((Cross | Outward) > 0.f)
+		{
+			Swap(B, C);
+			Cross = -Cross;
+		}
+		const FVector Normal = (-Cross).GetSafeNormal();
+		for (const FVertex* V : { &A, &B, &C })
+		{
+			Mesh.Triangles.Add(Mesh.Positions.Num());
+			Mesh.Positions.Add(V->Position);
+			Mesh.Normals.Add(Normal);
+			Mesh.UVs.Add(FVector2D(V->U, 0.f));
+			Mesh.VertexCell.Add(Cell);
+			Mesh.VertexCorner.Add(V->Corner);
+			Mesh.VertexKind.Add(V->Kind);
+			Mesh.FacetShade.Add(Shade);
+		}
+	};
+
+	const float ReliefWorld = Planet->PlanetRadius * Planet->ReliefHeight;
+	auto Bump = [&](uint32 Key, float Altitude)
+	{
+		// Land only: seabeds stay smooth under the water.
+		return Altitude > 0.02f ? (Hash01(Key) * 2.f - 1.f) * SurfaceNoise * ReliefWorld * 0.12f : 0.f;
 	};
 
 	for (const int32 Cell : Grid.GetChunkCells(Chunk))
 	{
 		const FVector Outward = FVector(Grid.GetCellCenter(Cell));
-		const FVector CenterPos = Outward * Planet->AltitudeToRadius(Altitudes[Cell]);
+		const float CellRadius = Planet->AltitudeToRadius(Altitudes[Cell]);
+		const FVector CenterPos = Outward * CellRadius;
 		const TConstArrayView<int32> Corners = Grid.GetCellCorners(Cell);
 		const int32 Count = Corners.Num();
 
 		for (int32 K = 0; K < Count; ++K)
 		{
-			int32 CornerA = Corners[K];
-			int32 CornerB = Corners[(K + 1) % Count];
-			FVector PosA = FVector(Grid.GetCorner(CornerA)) * CornerRadius[CornerA];
-			FVector PosB = FVector(Grid.GetCorner(CornerB)) * CornerRadius[CornerB];
+			const int32 CornerA = Corners[K];
+			const int32 CornerB = Corners[(K + 1) % Count];
+			const FVector DirA = FVector(Grid.GetCorner(CornerA));
+			const FVector DirB = FVector(Grid.GetCorner(CornerB));
+			const FVertex Center{ CenterPos, 0.f, INDEX_NONE, 0 };
+			const FVertex VA{ DirA * CornerRadius[CornerA], 1.f, CornerA, 1 };
+			const FVertex VB{ DirB * CornerRadius[CornerB], 1.f, CornerB, 1 };
+			const float Shade = 1.f + FacetJitter * (Hash01(uint32(Cell) * 7919u + uint32(K) * 104729u) * 2.f - 1.f);
 
-			// Unreal front faces: the geometric cross product points away from the viewer.
-			FVector Cross = FVector::CrossProduct(PosA - CenterPos, PosB - CenterPos);
-			if ((Cross | Outward) > 0.f)
+			if (!bSubdivide)
 			{
-				Swap(CornerA, CornerB);
-				Swap(PosA, PosB);
-				Cross = -Cross;
+				AddFacet(Cell, Center, VA, VB, Outward, Shade);
+				continue;
 			}
-			const FVector Normal = (-Cross).GetSafeNormal();
-			const float Shade = 1.f + FacetJitter * (EvoTerrainPrivate::Hash01(uint32(Cell) * 7919u + uint32(K) * 104729u) * 2.f - 1.f);
 
-			AddVertex(CenterPos, Normal, FVector2D(0.f, 0.f), Cell, INDEX_NONE, Shade);
-			AddVertex(PosA, Normal, FVector2D(1.f, 0.f), Cell, CornerA, Shade);
-			AddVertex(PosB, Normal, FVector2D(1.f, 1.f), Cell, CornerB, Shade);
+			// The neighbour across edge AB shares both corners.
+			int32 Neighbor = Cell;
+			{
+				const FIntVector& CellsA = Grid.GetCornerCells(CornerA);
+				const FIntVector& CellsB = Grid.GetCornerCells(CornerB);
+				for (const int32 Candidate : { CellsA.X, CellsA.Y, CellsA.Z })
+				{
+					if (Candidate != Cell && (Candidate == CellsB.X || Candidate == CellsB.Y || Candidate == CellsB.Z))
+					{
+						Neighbor = Candidate;
+					}
+				}
+			}
+
+			// Midpoints: interior ones belong to this cell, the border one is shared (keyed by its edge).
+			const uint32 EdgeKey = uint32(FMath::Min(CornerA, CornerB)) * 92821u + uint32(FMath::Max(CornerA, CornerB)) * 68917u;
+			const float BorderAltitude = FMath::Min(Altitudes[Cell], Altitudes[Neighbor]);
+			const FVector BorderDir = (DirA + DirB).GetSafeNormal();
+			const float BorderRadius = 0.5f * (CornerRadius[CornerA] + CornerRadius[CornerB]) + Bump(EdgeKey, BorderAltitude);
+			const FVertex MAB{ BorderDir * BorderRadius, 1.f, Neighbor, 3 };
+
+			const FVector DirCA = (Outward + DirA).GetSafeNormal();
+			const FVector DirCB = (Outward + DirB).GetSafeNormal();
+			const FVertex MCA{ DirCA * (0.5f * (CellRadius + CornerRadius[CornerA]) + Bump(uint32(Cell) * 131u + uint32(CornerA) * 7u, Altitudes[Cell])), 0.5f, CornerA, 2 };
+			const FVertex MCB{ DirCB * (0.5f * (CellRadius + CornerRadius[CornerB]) + Bump(uint32(Cell) * 131u + uint32(CornerB) * 7u, Altitudes[Cell])), 0.5f, CornerB, 2 };
+
+			const float Shade2 = 1.f + FacetJitter * (Hash01(uint32(Cell) * 15485863u + uint32(K) * 32452843u) * 2.f - 1.f);
+			AddFacet(Cell, Center, MCA, MCB, Outward, Shade);
+			AddFacet(Cell, MCA, VA, MAB, Outward, Shade2);
+			AddFacet(Cell, MCB, MAB, VB, Outward, Shade2 * 0.98f + 0.02f);
+			AddFacet(Cell, MCA, MAB, MCB, Outward, Shade);
 		}
 	}
 	Mesh.Colors.SetNumZeroed(Mesh.Positions.Num());
@@ -238,8 +279,11 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 	const int32 N = Simulation->GetNumCells();
 	const TArray<float>& Altitudes = Simulation->GetAltitudes();
 	const TArray<float>& Temperatures = Simulation->GetTemperatures();
-	const TArray<float>& Humidities = Simulation->GetHumidities();
 	const TArray<float>& Biomass = Simulation->GetBiomass();
+	const TArray<uint16>& Predators = Simulation->GetPredatorCounts();
+	const TArray<float>& Mutation = Simulation->GetMutationBoost();
+	const UEvoEnvironmentFactor* Factor = ActiveLayer.Source == EEvoHeatmapSource::Factor ? Simulation->GetFactor(ActiveLayer.FactorIndex) : nullptr;
+	const TArray<float>* FactorValues = Factor ? &Simulation->GetFactorValues(ActiveLayer.FactorIndex) : nullptr;
 	const TArray<uint8>& Biomes = Simulation->GetBiomes();
 	const TArray<uint16>& Counts = Simulation->GetCreatureCounts();
 	const UEvoBiomeSet* BiomeSet = Simulation->GetBiomeSet();
@@ -250,21 +294,24 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 	{
 		const bool bWater = Altitudes[Cell] < 0.f;
 		FLinearColor Color;
-		switch (HeatmapMode)
+		switch (ActiveLayer.Source)
 		{
-		case EEvoHeatmapMode::Temperature:
-			Color = TemperatureRamp.Evaluate(Temperatures[Cell]);
+		case EEvoHeatmapSource::Factor:
+			Color = (!Factor || (bWater && Factor->bNeutralOverWater)) ? HeatmapWaterColor : Factor->HeatmapRamp.Evaluate((*FactorValues)[Cell]);
 			break;
-		case EEvoHeatmapMode::Humidity:
-			Color = bWater ? HeatmapWaterColor : HumidityRamp.Evaluate(Humidities[Cell]);
-			break;
-		case EEvoHeatmapMode::Food:
+		case EEvoHeatmapSource::Food:
 			Color = bWater ? HeatmapWaterColor : FoodRamp.Evaluate(Biomass[Cell] / MaxB);
 			break;
-		case EEvoHeatmapMode::Density:
+		case EEvoHeatmapSource::Density:
 			Color = bWater ? HeatmapWaterColor : DensityRamp.Evaluate(Counts[Cell]);
 			break;
-		case EEvoHeatmapMode::None:
+		case EEvoHeatmapSource::Predators:
+			Color = bWater ? HeatmapWaterColor : PredatorRamp.Evaluate(Predators[Cell]);
+			break;
+		case EEvoHeatmapSource::Mutation:
+			Color = MutationRamp.Evaluate(Mutation[Cell]);
+			break;
+		case EEvoHeatmapSource::Biomes:
 		default:
 		{
 			if (bWater)
@@ -317,8 +364,16 @@ void UEvoPlanetTerrainComponent::ApplyColors(bool bAllChunks)
 		}
 		for (int32 V = 0; V < Mesh.Positions.Num(); ++V)
 		{
-			const int32 Corner = Mesh.VertexCorner[V];
-			const FLinearColor Base = Corner == INDEX_NONE ? CellColors[Mesh.VertexCell[V]] : CornerColors[Corner];
+			const int32 Cell = Mesh.VertexCell[V];
+			const int32 Other = Mesh.VertexCorner[V];
+			FLinearColor Base;
+			switch (Mesh.VertexKind.IsValidIndex(V) ? Mesh.VertexKind[V] : (Other == INDEX_NONE ? 0 : 1))
+			{
+			case 1:		Base = CornerColors[Other]; break;
+			case 2:		Base = (CellColors[Cell] + CornerColors[Other]) * 0.5f; break;
+			case 3:		Base = (CellColors[Cell] + CellColors[Other]) * 0.5f; break;
+			default:	Base = CellColors[Cell]; break;
+			}
 			FLinearColor Shaded = Base * Mesh.FacetShade[V];
 			Shaded.A = 1.f;
 			Mesh.Colors[V] = Shaded;

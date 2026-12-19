@@ -1,63 +1,70 @@
 // Evolution — heatmap panel.
 
 #include "UI/EvoHeatmapPanelWidget.h"
+#include "UI/EvoChoiceButtonWidget.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
+#include "Environment/EvoEnvironmentFactor.h"
 #include "Core/EvoPlayerController.h"
-#include "Components/Button.h"
+#include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 
 #define LOCTEXT_NAMESPACE "EvoUI"
 
 void UEvoHeatmapPanelWidget::NativeConstruct()
 {
-	BiomesButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleBiomes);
-	TemperatureButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTemperature);
-	HumidityButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleHumidity);
-	FoodButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleFood);
-	DensityButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleDensity);
+	BuildButtons();
 	Super::NativeConstruct();
 }
 
-void UEvoHeatmapPanelWidget::SetMode(EEvoHeatmapMode Mode)
+void UEvoHeatmapPanelWidget::BuildButtons()
+{
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (!Simulation || !Simulation->HasWorld() || !ModeButtonClass)
+	{
+		return;
+	}
+	Layers = Simulation->GetHeatmapLayers();
+	ModeList->ClearChildren();
+	Buttons.Reset();
+	for (int32 Index = 0; Index < Layers.Num(); ++Index)
+	{
+		UEvoChoiceButtonWidget* Button = CreateWidget<UEvoChoiceButtonWidget>(this, ModeButtonClass);
+		Button->Setup(Index, Layers[Index].Name, Layers[Index].Legend);
+		Button->OnChosen.AddUniqueDynamic(this, &ThisClass::HandleChosen);
+		ModeList->AddChild(Button);
+		Buttons.Add(Button);
+	}
+}
+
+void UEvoHeatmapPanelWidget::HandleChosen(int32 Index)
 {
 	if (AEvoPlayerController* Controller = GetEvoController())
 	{
-		Controller->SetHeatmap(Mode);
+		Controller->SetHeatmap(Index);
 	}
 	Refresh();
 }
-
-void UEvoHeatmapPanelWidget::HandleBiomes() { SetMode(EEvoHeatmapMode::None); }
-void UEvoHeatmapPanelWidget::HandleTemperature() { SetMode(EEvoHeatmapMode::Temperature); }
-void UEvoHeatmapPanelWidget::HandleHumidity() { SetMode(EEvoHeatmapMode::Humidity); }
-void UEvoHeatmapPanelWidget::HandleFood() { SetMode(EEvoHeatmapMode::Food); }
-void UEvoHeatmapPanelWidget::HandleDensity() { SetMode(EEvoHeatmapMode::Density); }
 
 void UEvoHeatmapPanelWidget::Refresh()
 {
 	const AEvoPlayerController* Controller = GetEvoController();
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
-	if (!Controller || !Simulation)
+	if (!Controller || !Simulation || !Simulation->HasWorld())
 	{
 		return;
 	}
-
-	const EEvoHeatmapMode Mode = Controller->GetHeatmap();
-	BiomesButton->SetBackgroundColor(Mode == EEvoHeatmapMode::None ? ActiveButtonColor : InactiveButtonColor);
-	TemperatureButton->SetBackgroundColor(Mode == EEvoHeatmapMode::Temperature ? ActiveButtonColor : InactiveButtonColor);
-	HumidityButton->SetBackgroundColor(Mode == EEvoHeatmapMode::Humidity ? ActiveButtonColor : InactiveButtonColor);
-	FoodButton->SetBackgroundColor(Mode == EEvoHeatmapMode::Food ? ActiveButtonColor : InactiveButtonColor);
-	DensityButton->SetBackgroundColor(Mode == EEvoHeatmapMode::Density ? ActiveButtonColor : InactiveButtonColor);
-
-	switch (Mode)
+	if (Buttons.Num() == 0)
 	{
-	case EEvoHeatmapMode::Temperature:	SetText(LegendText, LOCTEXT("LegendTemp", "Temperature: blue -30\u00B0C  >  red +45\u00B0C")); break;
-	case EEvoHeatmapMode::Humidity:		SetText(LegendText, LOCTEXT("LegendHumidity", "Humidity: ochre dry  >  blue wet")); break;
-	case EEvoHeatmapMode::Food:			SetText(LegendText, LOCTEXT("LegendFood", "Food: brown none  >  green plenty")); break;
-	case EEvoHeatmapMode::Density:		SetText(LegendText, LOCTEXT("LegendDensity", "Density: dark empty  >  yellow crowded")); break;
-	default:							SetText(LegendText, LOCTEXT("LegendBiomes", "Biomes (H: next map)")); break;
+		BuildButtons();
 	}
+
+	const int32 Active = Controller->GetHeatmap();
+	for (UEvoChoiceButtonWidget* Button : Buttons)
+	{
+		Button->SetSelected(Button->GetIndex() == Active);
+	}
+	SetText(LegendText, Layers.IsValidIndex(Active) ? Layers[Active].Legend : FText::GetEmpty());
 
 	const int32 Cell = Controller->GetHoveredCell();
 	if (Cell == INDEX_NONE)
@@ -71,8 +78,19 @@ void UEvoHeatmapPanelWidget::Refresh()
 	const float Delta = Info.TargetTemperature - Info.Temperature;
 	const FText Trend = FMath::Abs(Delta) < 0.5f ? FText::GetEmpty()
 		: (Delta < 0.f ? LOCTEXT("Cooling", " (cooling)") : LOCTEXT("Warming", " (warming)"));
-	SetText(CellInfoText, FText::Format(LOCTEXT("CellInfo", "{0}  \u00B7  {1}\u00B0C{2}\nHumidity {3}  \u00B7  Plants {4}  \u00B7  {5} creatures"),
-		BiomeName, FText::AsNumber(FMath::RoundToInt(Info.Temperature)), Trend, FText::AsPercent(Info.Humidity), FText::AsPercent(Info.Food), FText::AsNumber(Info.CreatureCount)));
+
+	// Every environment factor, so new factors show up without touching the UI.
+	TArray<FText> Values;
+	for (int32 F = 0; F < Simulation->GetNumFactors() && F < Info.FactorValues.Num(); ++F)
+	{
+		if (const UEvoEnvironmentFactor* Factor = Simulation->GetFactor(F))
+		{
+			Values.Add(FText::Format(LOCTEXT("FactorReadout", "{0} {1}"), Factor->DisplayName, Factor->FormatValue(Info.FactorValues[F])));
+		}
+	}
+	const FText Mutation = Info.MutationBoost > 0.05f ? FText::Format(LOCTEXT("MutationReadout", "  \u00B7  mutations x{0}"), FText::AsNumber(FMath::RoundToInt((1.f + Info.MutationBoost) * 10.f) / 10.f)) : FText::GetEmpty();
+	SetText(CellInfoText, FText::Format(LOCTEXT("CellInfo", "{0}{1}  \u00B7  {2}\nPlants {3}  \u00B7  {4} creatures ({5} predators){6}"),
+		BiomeName, Trend, FText::Join(LOCTEXT("ReadoutSeparator", "  \u00B7  "), Values), FText::AsPercent(Info.Food), FText::AsNumber(Info.CreatureCount), FText::AsNumber(Info.PredatorCount), Mutation));
 }
 
 #undef LOCTEXT_NAMESPACE

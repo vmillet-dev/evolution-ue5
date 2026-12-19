@@ -10,10 +10,13 @@
 
 struct FEvoHexGrid;
 struct FEvoSpeciesSpawn;
+struct FEvoCreatureTuning;
 class UEvoLevelDefinition;
 class UEvoSimulationConfig;
 class UEvoGenomeConfig;
 class UEvoBiomeSet;
+class UEvoEnvironmentFactor;
+class UEvoSpeciesArchetype;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FEvoSimulationEvent);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoSpeciesEvent, int32, SpeciesId);
@@ -117,6 +120,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
 	int32 GetTotalPopulation() const { return Creatures.Num(); }
 
+	/** Living individuals of one diet. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
+	int32 GetPopulationByDiet(EEvoDiet Diet) const;
+
 	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
 	int32 GetSpeciesPopulation(int32 SpeciesId) const;
 
@@ -140,6 +147,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
 	int32 CountTolerantIndividuals(float Temperature, bool bCold, int32& OutSpeciesId) const;
 
+	/** Same for any environment factor: individuals whose comfort range reaches Value. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
+	int32 CountFactorTolerantIndividuals(FName FactorId, float Value, bool bLowSide, int32& OutSpeciesId) const;
+
+	/** Display name of a death cause index (fixed causes, then two per environment factor). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
+	FText GetDeathCauseName(int32 CauseIndex) const;
+
 	/** Nearest creature to a cell within MaxRings (INDEX_NONE if none). */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
 	int32 FindCreatureNearCell(int32 Cell, int32 MaxRings = 1) const;
@@ -160,6 +175,37 @@ public:
 	const TArray<float>& GetBiomassCapacity() const { return BiomassCapacity; }
 	const TArray<uint8>& GetBiomes() const { return Biome; }
 	const TArray<uint16>& GetCreatureCounts() const { return CreatureCount; }
+	const TArray<uint16>& GetPredatorCounts() const { return PredatorCount; }
+	const TArray<float>& GetFertility() const { return Fertility; }
+	const TArray<float>& GetMutationBoost() const { return MutationBoost; }
+
+	// ---------------------------------------------------------------- Environment factors
+
+	int32 GetNumFactors() const { return Factors.Num(); }
+	const UEvoEnvironmentFactor* GetFactor(int32 Index) const { return Factors.IsValidIndex(Index) ? Factors[Index].Get() : nullptr; }
+	TConstArrayView<TObjectPtr<UEvoEnvironmentFactor>> GetFactors() const { return Factors; }
+	const TArray<float>& GetFactorValues(int32 Index) const { return FactorValues[Index]; }
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Environment")
+	int32 FindFactor(FName FactorId) const;
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Environment")
+	float GetFactorValue(int32 FactorIndex, int32 Cell) const;
+
+	/** Heatmaps the planet can show: biomes, one per factor, plants, density, predators, mutations. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Environment")
+	TArray<FEvoHeatmapLayer> GetHeatmapLayers() const;
+
+	// ---------------------------------------------------------------- Archetypes
+
+	int32 GetNumArchetypes() const { return Archetypes.Num(); }
+	const UEvoSpeciesArchetype* GetArchetype(int32 Index) const { return Archetypes.IsValidIndex(Index) ? Archetypes[Index].Get() : nullptr; }
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
+	int32 FindArchetype(const UEvoSpeciesArchetype* Archetype) const;
+
+	/** Founder genome for a new species of an archetype (random hue in its range). */
+	FEvoGenome MakeFounderGenome(int32 ArchetypeIndex);
 	float GetMaxBiomass() const;
 
 	/** Incremented whenever the relief changes; per-chunk versions tell which chunks to rebuild. */
@@ -181,11 +227,55 @@ public:
 	void AddHumidityOffset(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta);
 	void AddBiomass(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float CapacityFraction);
 
+	void AddFertility(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta);
+	/** Removes a fraction of the plants (fire). */
+	void BurnPlants(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Fraction);
+	void AddFactorOffset(int32 FactorIndex, TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta);
+	/** Cosmic rays: multiplies the mutation rate of births in the zone for a while (1 = double). */
+	void AddMutationBoost(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Boost);
+	/** Disease: kills more in crowded cells and in genetically uniform species. Returns the victims. */
+	int32 ApplyEpidemic(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Severity);
+	/** Kills a fraction of the creatures in the zone (weight scales the chance). Returns the victims. */
+	int32 KillCreaturesInArea(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Fraction, EEvoDeathCause Cause, bool bOnlyPredators = false);
+	/** Feeds every creature in the zone (fraction of its maximum energy). */
+	void FeedCreaturesInArea(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float EnergyFraction);
+
 	/** Registers a new species; returns its id. Empty name = generated. */
-	int32 CreateSpecies(const FText& Name, const FEvoGenome& Founder);
+	int32 CreateSpecies(const FText& Name, const FEvoGenome& Founder, int32 ArchetypeIndex = 0, int32 ParentSpeciesId = INDEX_NONE);
 
 	/** Places a group around CenterCell on walkable cells; returns the number spawned. */
 	int32 SpawnCreatures(int32 SpeciesId, const FEvoGenome& Genome, int32 CenterCell, int32 Count, float RadiusCells);
+
+	// Blueprint versions of the commands, for power actions written in Blueprint (weights: 0..1 per cell).
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Commands")
+	void ChangeAltitude(const TArray<int32>& Cells, const TArray<float>& Weights, float Delta) { ApplyAltitudeDelta(Cells, Weights, Delta); }
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Commands")
+	void ChangeTemperature(const TArray<int32>& Cells, const TArray<float>& Weights, float DeltaCelsius, bool bTransient) { AddTemperatureOffset(Cells, Weights, DeltaCelsius, bTransient); }
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Commands")
+	void ChangeHumidity(const TArray<int32>& Cells, const TArray<float>& Weights, float Delta) { AddHumidityOffset(Cells, Weights, Delta); }
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Commands")
+	void ChangePlants(const TArray<int32>& Cells, const TArray<float>& Weights, float CapacityFraction) { AddBiomass(Cells, Weights, CapacityFraction); }
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Commands")
+	void ChangeFertility(const TArray<int32>& Cells, const TArray<float>& Weights, float Delta) { AddFertility(Cells, Weights, Delta); }
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Commands")
+	void ChangeFactor(FName FactorId, const TArray<int32>& Cells, const TArray<float>& Weights, float Delta) { AddFactorOffset(FindFactor(FactorId), Cells, Weights, Delta); }
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Commands")
+	void BoostMutations(const TArray<int32>& Cells, const TArray<float>& Weights, float Boost) { AddMutationBoost(Cells, Weights, Boost); }
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Commands")
+	int32 SpreadDisease(const TArray<int32>& Cells, const TArray<float>& Weights, float Severity) { return ApplyEpidemic(Cells, Weights, Severity); }
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Commands")
+	int32 CullCreatures(const TArray<int32>& Cells, const TArray<float>& Weights, float Fraction, EEvoDeathCause Cause, bool bOnlyPredators) { return KillCreaturesInArea(Cells, Weights, Fraction, Cause, bOnlyPredators); }
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Commands")
+	void FeedCreatures(const TArray<int32>& Cells, const TArray<float>& Weights, float EnergyFraction) { FeedCreaturesInArea(Cells, Weights, EnergyFraction); }
 
 	/** Slow global climate change (deg C per simulated minute), stops at +/- MaxDrift. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Planet")
@@ -208,6 +298,10 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|Events")
 	FEvoSpeciesEvent OnSpeciesExtinct;
 
+	/** A population diverged enough to become a new species (parent in FEvoSpecies::ParentSpeciesId). */
+	UPROPERTY(BlueprintAssignable, Category = "Evolution|Events")
+	FEvoSpeciesEvent OnSpeciation;
+
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|Events")
 	FEvoTimeSpeedEvent OnTimeSpeedChanged;
 
@@ -225,6 +319,7 @@ private:
 	void RecomputeWaterInfluence();
 	void UpdateClimate(float Dt);
 	void UpdatePlants(float Dt);
+	void UpdateFactors(float Dt);
 	float ComputeBaseTemperature(int32 Cell) const;
 	float ComputePlantCapacity(int32 Cell) const;
 	void ClassifyBiomes();
@@ -232,21 +327,27 @@ private:
 
 	// Creatures (EvoSimulationCreatures.cpp)
 	void RebuildOccupancy();
+	void RebuildCellLists();
 	void UpdateCreatures(float Dt);
 	void ChooseDestination(FEvoCreature& Creature);
 	void TryReproduce(int32 ParentIndex);
+	void TryHunt(int32 HunterIndex);
+	void Flee(FEvoCreature& Prey, int32 FromCell);
 	int32 AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction);
-	void KillCreature(FEvoCreature& Creature, EEvoDeathCause Cause);
+	void KillCreature(FEvoCreature& Creature, int32 Cause);
+	void KillCreature(FEvoCreature& Creature, EEvoDeathCause Cause) { KillCreature(Creature, EvoDeath::Fixed(Cause)); }
 	void RemoveDeadCreatures();
-	float ComputeThermalStress(const FEvoCreatureStats& Stats, float CellTemperature) const;
-	/** Squared distance to the comfort centre, in half-widths (0 = ideal, 1 = edge of the range). */
-	float ComputeComfortOffset(const FEvoCreatureStats& Stats, float CellTemperature) const;
+	FEvoCreatureStats ComputeStats(const FEvoGenome& Genome, int32 ArchetypeIndex) const;
+	const FEvoCreatureTuning& GetTuning(int32 ArchetypeIndex) const;
+	/** Environmental cost of a cell for a creature: avoidance score, energy burn, health damage and worst cause. */
+	void EvaluateEnvironment(const FEvoCreature& Creature, int32 Cell, float& OutAvoidance, float& OutBurn, float& OutDamage, int32& OutCause) const;
 	bool IsWalkable(int32 Cell) const;
 	int32 FindSpawnCell(bool bPreferCoast);
 
 	// Statistics (EvoSimulationStats.cpp)
 	void UpdateStatistics(bool bRecordHistory);
-	FText GenerateSpeciesName();
+	void UpdateSpeciation();
+	FText GenerateSpeciesName(int32 ArchetypeIndex);
 
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoLevelDefinition> Level;
@@ -260,6 +361,13 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoBiomeSet> BiomeSet;
 
+	/** Copies of the config lists (stable for the whole game). */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UEvoEnvironmentFactor>> Factors;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UEvoSpeciesArchetype>> Archetypes;
+
 	TSharedPtr<FEvoHexGrid> Grid;
 	FRandomStream Rng;
 	int32 Seed = 0;
@@ -272,6 +380,7 @@ private:
 	float Accumulator = 0.f;
 	double NextStatsTime = 0.0;
 	double NextHistoryTime = 0.0;
+	double NextSpeciationTime = 0.0;
 	float CurrentHistoryInterval = 2.f;
 	float GlobalTemperatureDrift = 0.f;
 	float ClimateDriftRate = 0.f;
@@ -295,6 +404,15 @@ private:
 	TArray<uint16> CreatureCount;
 	/** Total body mass per cell, rebuilt each step (food competition). */
 	TArray<float> CellMass;
+	TArray<uint16> PredatorCount;
+	TArray<float> MutationBoost;
+	/** Per factor: values and power offsets (indexed by cell). */
+	TArray<TArray<float>> FactorValues;
+	TArray<TArray<float>> FactorOffsets;
+	int32 TemperatureFactor = INDEX_NONE;
+	/** Creatures per cell (counting sort, rebuilt each step): CellListStart[Cell]..CellListStart[Cell+1]. */
+	TArray<int32> CellListStart;
+	TArray<int32> CellListItems;
 
 	int32 TerrainVersion = 0;
 	int32 WorldGeneration = 0;

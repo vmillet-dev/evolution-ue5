@@ -6,6 +6,7 @@
 #include "Simulation/EvoBiomeSet.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Planet/EvoHexGrid.h"
+#include "Environment/EvoEnvironmentFactor.h"
 
 void UEvoSimulationSubsystem::RecomputeWaterInfluence()
 {
@@ -107,6 +108,7 @@ void UEvoSimulationSubsystem::SettleClimate(int32 Iterations)
 	{
 		Temperature[Cell] = GetTargetTemperature(Cell);
 	}
+	UpdateFactors(0.f);
 }
 
 void UEvoSimulationSubsystem::UpdateClimate(float Dt)
@@ -188,6 +190,40 @@ void UEvoSimulationSubsystem::UpdateClimate(float Dt)
 		BiomassCapacity[Cell] = ComputePlantCapacity(Cell);
 	}
 	ClassifyBiomes();
+	UpdateFactors(Dt);
+}
+
+void UEvoSimulationSubsystem::UpdateFactors(float Dt)
+{
+	const int32 N = Grid->Num();
+
+	// Every environment factor refreshes its layer; power offsets fade on top of it.
+	for (int32 F = 0; F < Factors.Num(); ++F)
+	{
+		const UEvoEnvironmentFactor* Factor = Factors[F];
+		TArray<float>& Values = FactorValues[F];
+		if (!Factor)
+		{
+			continue;
+		}
+		Factor->ComputeLayer(*this, TArrayView<float>(Values));
+		if (Factor->UsesOffsetLayer())
+		{
+			TArray<float>& Offsets = FactorOffsets[F];
+			const float Decay = Factor->OffsetHalfLife > 0.f ? FMath::Exp(-Dt * UE_LN2 / Factor->OffsetHalfLife) : 1.f;
+			for (int32 Cell = 0; Cell < N; ++Cell)
+			{
+				Offsets[Cell] *= Decay;
+				Values[Cell] += Offsets[Cell];
+			}
+		}
+	}
+
+	const float BoostDecay = FMath::Exp(-Dt * UE_LN2 / FMath::Max(Config->MutationBoostHalfLife, 1.f));
+	for (float& Boost : MutationBoost)
+	{
+		Boost = Boost > 0.01f ? Boost * BoostDecay : 0.f;
+	}
 }
 
 void UEvoSimulationSubsystem::UpdatePlants(float Dt)

@@ -72,6 +72,7 @@ private:
 	void BuildMaterials();
 	void BuildEffects();
 	void BuildData();
+	void BuildGameplayData();
 	void BuildWidgets();
 	void BuildBlueprints();
 	void BuildMaps();

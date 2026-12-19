@@ -6,11 +6,10 @@
 #include "Core/EvoTypes.h"
 #include "EvoGenome.generated.h"
 
-static_assert(EvoGeneCount == 6, "FEvoGenome::Genes array size must match EEvoGene::Count");
-
 /**
- * A creature genome: six readable genes in [0, 1], plus two structural / visual traits.
- * Small value type, copied freely (simulation stores one per creature).
+ * A creature genome: up to EvoMaxGenes values in [0, 1], plus two structural / visual traits.
+ * Which gene sits at which index is decided by UEvoGenomeConfig::Genes (look genes up by name
+ * with UEvoGenomeConfig::FindGene). Small value type, copied freely.
  */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoGenome
@@ -19,9 +18,9 @@ struct EVOLUTION_API FEvoGenome
 
 	FEvoGenome();
 
-	/** Gene values in [0, 1], indexed by EEvoGene. */
-	UPROPERTY(EditAnywhere, Category = "Genome", meta = (ArraySizeEnum = "/Script/evolution.EEvoGene", ClampMin = "0", ClampMax = "1"))
-	float Genes[6];
+	/** Gene values in [0, 1], indexed like UEvoGenomeConfig::Genes. Unused slots are ignored. */
+	UPROPERTY(EditAnywhere, Category = "Genome", meta = (ClampMin = "0", ClampMax = "1"))
+	float Genes[16];
 
 	/** Structural trait: number of leg pairs (rare mutation). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Genome", meta = (ClampMin = "1", ClampMax = "3"))
@@ -31,9 +30,12 @@ struct EVOLUTION_API FEvoGenome
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Genome", meta = (ClampMin = "0", ClampMax = "1"))
 	float Hue = 0.33f;
 
-	FORCEINLINE float Get(EEvoGene Gene) const { return Genes[EvoGene::Index(Gene)]; }
-	FORCEINLINE void Set(EEvoGene Gene, float Value) { Genes[EvoGene::Index(Gene)] = FMath::Clamp(Value, 0.f, 1.f); }
+	/** Value of a gene, 0.5 for an index the genome config does not define. */
+	FORCEINLINE float Get(int32 Index) const { return (Index >= 0 && Index < EvoMaxGenes) ? Genes[Index] : 0.5f; }
+	FORCEINLINE void Set(int32 Index, float Value) { if (Index >= 0 && Index < EvoMaxGenes) { Genes[Index] = FMath::Clamp(Value, 0.f, 1.f); } }
 };
+
+static_assert(UE_ARRAY_COUNT(((FEvoGenome*)nullptr)->Genes) == EvoMaxGenes, "FEvoGenome::Genes must hold EvoMaxGenes values");
 
 /** Fixed-size vector of per-gene values (means, deviations...). */
 USTRUCT(BlueprintType)
@@ -43,15 +45,22 @@ struct EVOLUTION_API FEvoGeneVector
 
 	FEvoGeneVector() { FMemory::Memzero(Values); }
 
-	UPROPERTY(VisibleAnywhere, Category = "Genome", meta = (ArraySizeEnum = "/Script/evolution.EEvoGene"))
-	float Values[6];
+	UPROPERTY(VisibleAnywhere, Category = "Genome")
+	float Values[16];
 
-	FORCEINLINE float Get(EEvoGene Gene) const { return Values[EvoGene::Index(Gene)]; }
+	FORCEINLINE float Get(int32 Index) const { return (Index >= 0 && Index < EvoMaxGenes) ? Values[Index] : 0.f; }
+};
+
+/** Comfort range of a creature for one environment factor (in the factor's unit). */
+struct FEvoToleranceWindow
+{
+	float Low = -UE_BIG_NUMBER;
+	float High = UE_BIG_NUMBER;
 };
 
 /**
  * Statistics derived once from a genome at birth (never stored in saves: recomputed on load).
- * Units: energy points, simulation seconds, cells per second, degrees Celsius.
+ * Units: energy points, simulation seconds, cells per second, factor units for tolerances.
  */
 struct FEvoCreatureStats
 {
@@ -62,9 +71,11 @@ struct FEvoCreatureStats
 	float Speed = 0.5f;			// cells / s
 	float EatRate = 4.f;		// biomass / s
 	int32 VisionRings = 2;
-	float ColdLimit = 0.f;		// below this temperature the creature suffers
-	float HeatLimit = 30.f;		// above this temperature the creature suffers
 	float MaturityAge = 14.f;
 	float Lifespan = 70.f;
 	float ReproCooldown = 9.f;
+	int32 LitterSize = 1;		// offspring per birth
+	float Defense = 0.f;		// 0..1, lowers the success of predators
+	/** Comfort range per environment factor (same order as the simulation config). */
+	FEvoToleranceWindow Tolerance[EvoMaxFactors];
 };

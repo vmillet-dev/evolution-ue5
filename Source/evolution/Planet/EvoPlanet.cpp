@@ -8,6 +8,7 @@
 #include "Planet/EvoVegetationComponent.h"
 #include "Planet/EvoCloudLayerComponent.h"
 #include "Planet/EvoBrushPreviewComponent.h"
+#include "Planet/EvoAmbientLifeComponent.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Objectives/EvoLevelDefinition.h"
@@ -56,18 +57,9 @@ AEvoPlanet::AEvoPlanet()
 	using namespace EvoPlanetPrivate;
 
 	Vegetation = CreateDefaultSubobject<UEvoVegetationComponent>(TEXT("Vegetation"));
-	PineTrees = CreateCosmeticIsm<UInstancedStaticMeshComponent>(this, Root, TEXT("PineTrees"), true);
-	RoundTrees = CreateCosmeticIsm<UInstancedStaticMeshComponent>(this, Root, TEXT("RoundTrees"), true);
-	Bushes = CreateCosmeticIsm<UInstancedStaticMeshComponent>(this, Root, TEXT("Bushes"), true);
+	AmbientLife = CreateDefaultSubobject<UEvoAmbientLifeComponent>(TEXT("AmbientLife"));
 
 	CreatureRenderer = CreateDefaultSubobject<UEvoCreatureRendererComponent>(TEXT("CreatureRenderer"));
-	CreatureBodies = CreateCosmeticIsm<UInstancedStaticMeshComponent>(this, Root, TEXT("CreatureBodies"), true);
-	CreatureHeads = CreateCosmeticIsm<UInstancedStaticMeshComponent>(this, Root, TEXT("CreatureHeads"), true);
-	CreatureEyes = CreateCosmeticIsm<UInstancedStaticMeshComponent>(this, Root, TEXT("CreatureEyes"), false);
-	CreaturePupils = CreateCosmeticIsm<UInstancedStaticMeshComponent>(this, Root, TEXT("CreaturePupils"), false);
-	CreatureEars = CreateCosmeticIsm<UInstancedStaticMeshComponent>(this, Root, TEXT("CreatureEars"), true);
-	CreatureLegs = CreateCosmeticIsm<UInstancedStaticMeshComponent>(this, Root, TEXT("CreatureLegs"), true);
-	CreatureTails = CreateCosmeticIsm<UInstancedStaticMeshComponent>(this, Root, TEXT("CreatureTails"), true);
 
 	CloudLayer = CreateDefaultSubobject<UEvoCloudLayerComponent>(TEXT("CloudLayer"));
 	CloudLayer->SetupAttachment(Root);
@@ -105,19 +97,6 @@ void AEvoPlanet::BuildEditorPreview()
 
 void AEvoPlanet::BeginPlay()
 {
-	// Hand the instanced meshes to the logic components (kept in the actor so they are editable in Blueprint).
-	Vegetation->SetMeshes(PineTrees, RoundTrees, Bushes);
-
-	FEvoCreaturePartMeshes CreatureParts;
-	CreatureParts.Bodies = CreatureBodies;
-	CreatureParts.Heads = CreatureHeads;
-	CreatureParts.Eyes = CreatureEyes;
-	CreatureParts.Pupils = CreaturePupils;
-	CreatureParts.Ears = CreatureEars;
-	CreatureParts.Legs = CreatureLegs;
-	CreatureParts.Tails = CreatureTails;
-	CreatureRenderer->SetPartMeshes(CreatureParts);
-
 	CloudLayer->SetPuffMesh(CloudPuffs);
 	CloudLayer->BuildClouds(PlanetRadius);
 
@@ -239,16 +218,16 @@ bool AEvoPlanet::TraceCell(const FVector& Origin, const FVector& Direction, int3
 	return Cell != INDEX_NONE;
 }
 
-void AEvoPlanet::SetHeatmapMode(EEvoHeatmapMode Mode)
+void AEvoPlanet::SetHeatmapLayer(int32 LayerIndex)
 {
-	Terrain->SetHeatmapMode(Mode);
+	Terrain->SetHeatmapLayer(LayerIndex);
 	// The sea would hide the map underneath: maps show the sea floor cells instead.
-	Water->SetVisibility(Mode == EEvoHeatmapMode::None);
+	Water->SetVisibility(Terrain->GetHeatmapLayer() == 0);
 }
 
-EEvoHeatmapMode AEvoPlanet::GetHeatmapMode() const
+int32 AEvoPlanet::GetHeatmapLayer() const
 {
-	return Terrain->GetHeatmapMode();
+	return Terrain->GetHeatmapLayer();
 }
 
 void AEvoPlanet::ShowBrush(int32 CenterCell, float RadiusCells, FLinearColor Color)

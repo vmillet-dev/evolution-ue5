@@ -119,7 +119,7 @@ void UEvoPowerSubsystem::Tick(float DeltaTime)
 			PendingImpacts.RemoveAt(Index);
 			if (const UEvoPowerDefinition* Power = Done.Power.Get())
 			{
-				ApplyImpact(Power, Done.Cell);
+				ApplyActions(Power, Done.Cell);
 			}
 		}
 	}
@@ -139,69 +139,38 @@ bool UEvoPowerSubsystem::ExecutePower(UEvoPowerDefinition* Power, int32 Cell, FT
 		return false;
 	}
 
-	const FEvoHexGrid& Grid = Simulation->GetGrid();
-	TArray<int32> Cells;
-	TArray<float> Weights;
-	Grid.GatherCellsInRadius(Cell, Power->RadiusCells, Cells, Weights);
-
-	switch (Power->Effect)
+	FEvoPowerContext Context;
+	BuildContext(Power, Cell, Context);
+	for (const UEvoPowerAction* Action : Power->Actions)
 	{
-	case EEvoPowerEffect::RaiseTerrain:
-	case EEvoPowerEffect::LowerTerrain:
-	{
-		const float Delta = Power->Effect == EEvoPowerEffect::RaiseTerrain ? Power->Strength : -Power->Strength;
-		TArray<float> Previous;
-		Simulation->ApplyAltitudeDelta(Cells, Weights, Delta, &Previous);
-		if (Power->bUndoable)
+		if (Action && !Action->CanApply(Context, OutFailReason))
 		{
-			const double Now = GetWorld()->GetRealTimeSeconds();
-			if (!bInStroke || !Undo.bValid || Now - Undo.Time > UndoWindow)
-			{
-				Undo = FTerraformUndo();
-				Undo.bValid = true;
-			}
-			for (int32 Index = 0; Index < Cells.Num(); ++Index)
-			{
-				Undo.PreviousAltitudes.FindOrAdd(Cells[Index], Previous[Index]);
-			}
-			Undo.RefundableCost += UsesDivineEnergy() ? Power->Cost : 0.f;
-			Undo.Time = Now;
-		}
-		break;
-	}
-	case EEvoPowerEffect::ChangeTemperature:
-		Simulation->AddTemperatureOffset(Cells, Weights, Power->Strength, false);
-		break;
-	case EEvoPowerEffect::ChangeHumidity:
-		Simulation->AddHumidityOffset(Cells, Weights, Power->Strength);
-		break;
-	case EEvoPowerEffect::SeedPlants:
-		Simulation->AddBiomass(Cells, Weights, Power->Strength);
-		break;
-	case EEvoPowerEffect::IntroduceSpecies:
-	{
-		if (!Simulation->GetCellInfo(Cell).bIsWater)
-		{
-			FEvoGenome Founder = Power->SpawnGenome;
-			Founder.Hue = FMath::FRand();
-			const int32 SpeciesId = Simulation->CreateSpecies(FText::GetEmpty(), Founder);
-			Simulation->SpawnCreatures(SpeciesId, Founder, Cell, Power->SpawnCount, FMath::Max(Power->RadiusCells, 1.f));
-		}
-		else
-		{
-			OutFailReason = LOCTEXT("NeedLand", "Creatures need dry land.");
 			return false;
 		}
-		break;
 	}
-	case EEvoPowerEffect::Meteor:
+
+	if (Power->bUndoable)
+	{
+		const double Now = GetWorld()->GetRealTimeSeconds();
+		if (!bInStroke || !Undo.bValid || Now - Undo.Time > UndoWindow)
+		{
+			Undo = FTerraformUndo();
+			Undo.bValid = true;
+		}
+		Undo.RefundableCost += UsesDivineEnergy() ? Power->Cost : 0.f;
+		Undo.Time = Now;
+	}
+
+	if (Power->ImpactDelay > 0.f)
 	{
 		FPendingImpact& Pending = PendingImpacts.AddDefaulted_GetRef();
 		Pending.Power = Power;
 		Pending.Cell = Cell;
 		Pending.Remaining = Power->ImpactDelay;
-		break;
 	}
+	else
+	{
+		ApplyActions(Power, Cell);
 	}
 
 	if (UsesDivineEnergy())
@@ -221,20 +190,47 @@ bool UEvoPowerSubsystem::ExecutePower(UEvoPowerDefinition* Power, int32 Cell, FT
 	return true;
 }
 
-void UEvoPowerSubsystem::ApplyImpact(const UEvoPowerDefinition* Power, int32 Cell)
+bool UEvoPowerSubsystem::BuildContext(const UEvoPowerDefinition* Power, int32 Cell, FEvoPowerContext& OutContext)
 {
 	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
-	if (!Simulation)
+	if (!Simulation || !Simulation->HasWorld())
+	{
+		return false;
+	}
+	OutContext.Simulation = Simulation;
+	OutContext.Powers = this;
+	OutContext.Power = Power;
+	OutContext.CenterCell = Cell;
+	Simulation->GetGrid().GatherCellsInRadius(Cell, Power->RadiusCells, OutContext.Cells, OutContext.Weights);
+	return true;
+}
+
+void UEvoPowerSubsystem::ApplyActions(const UEvoPowerDefinition* Power, int32 Cell)
+{
+	FEvoPowerContext Context;
+	if (!BuildContext(Power, Cell, Context))
 	{
 		return;
 	}
-	const int32 Victims = Simulation->ApplyImpact(Cell, Power->RadiusCells, Power->Strength);
-	if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this))
+	CurrentVictims = 0;
+	for (const UEvoPowerAction* Action : Power->Actions)
 	{
-		const FText Message = Victims > 0
-			? FText::Format(LOCTEXT("MeteorVictims", "A meteor strikes the planet: {0} creatures perish, the ashes will feed new plants."), FText::AsNumber(Victims))
-			: LOCTEXT("MeteorNoVictims", "A meteor strikes the planet and digs a new crater.");
-		Journal->AddEntry(Message, EEvoJournalCategory::Power, Cell, INDEX_NONE, false);
+		if (Action)
+		{
+			Action->Apply(Context);
+		}
+	}
+}
+
+void UEvoPowerSubsystem::RecordTerraformUndo(TConstArrayView<int32> Cells, TConstArrayView<float> PreviousAltitudes)
+{
+	if (!Undo.bValid)
+	{
+		return;
+	}
+	for (int32 Index = 0; Index < Cells.Num() && Index < PreviousAltitudes.Num(); ++Index)
+	{
+		Undo.PreviousAltitudes.FindOrAdd(Cells[Index], PreviousAltitudes[Index]);
 	}
 }
 

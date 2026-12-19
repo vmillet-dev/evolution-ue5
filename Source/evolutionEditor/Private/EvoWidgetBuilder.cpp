@@ -41,6 +41,9 @@
 #include "Components/EditableTextBox.h"
 #include "Components/CheckBox.h"
 #include "Components/Spacer.h"
+#include "Components/WrapBox.h"
+#include "Components/WrapBoxSlot.h"
+#include "UI/EvoChoiceButtonWidget.h"
 #include "Engine/Font.h"
 #include "UObject/Package.h"
 
@@ -305,7 +308,7 @@ void FEvoContentBuilder::BuildWidgets()
 			CostSlot->SetHorizontalAlignment(HAlign_Right);
 			CostSlot->SetVerticalAlignment(VAlign_Bottom);
 
-			W.SetRoot(W.Size(Overlay, 76.f, 76.f));
+			W.SetRoot(W.Size(Overlay, 70.f, 70.f));
 			W.Finish();
 		}
 	}
@@ -342,7 +345,8 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddH(Header, W.Text(TEXT("ValueText"), FText::AsCultureInvariant(TEXT("50%")), 12, TextDim, true));
 			F::AddV(Box, Header);
 			F::AddV(Box, W.Size(W.Bar(TEXT("Bar"), Accent), 0.f, 8.f), FMargin(0.f, 2.f, 0.f, 0.f));
-			W.SetRoot(Box);
+			// Fixed width: the inspector lays the bars out in two columns.
+			W.SetRoot(W.Size(Box, 164.f, 0.f));
 			W.Finish();
 		}
 	}
@@ -471,7 +475,9 @@ void FEvoContentBuilder::BuildWidgets()
 
 			F::AddV(Box, W.Text(TEXT("PopulationText"), FText::AsCultureInvariant(TEXT("0")), 14, TextMain, true), FMargin(0.f, 2.f));
 			F::AddV(Box, W.Text(TEXT("DetailsText"), FText::GetEmpty(), 12, TextDim, false, ETextJustify::Left, 340.f), FMargin(0.f, 2.f, 0.f, 8.f));
-			F::AddV(Box, W.Make<UVerticalBox>(TEXT("GeneList")));
+			UWrapBox* GeneList = W.Make<UWrapBox>(TEXT("GeneList"));
+			GeneList->SetInnerSlotPadding(FVector2D(12.f, 6.f));
+			F::AddV(Box, GeneList);
 
 			UHorizontalBox* GraphHeader = W.Make<UHorizontalBox>(TEXT("GraphHeader"));
 			F::AddH(GraphHeader, W.Text(TEXT("GraphLegendText"), LOCTEXT("GraphLegendSample", "Population"), 12, TextDim), FMargin(0.f), true);
@@ -486,6 +492,16 @@ void FEvoContentBuilder::BuildWidgets()
 		}
 	}
 
+	// ---------------------------------------------------------------- Choice button (heatmap list)
+	{
+		F W(PathOf(TEXT("WBP_ChoiceButton")), UEvoChoiceButtonWidget::StaticClass());
+		if (W.IsNew())
+		{
+			W.SetRoot(W.TextButton(TEXT("Button"), LOCTEXT("ChoiceSample", "Map"), 11, EvoStyle::ButtonBackground, TEXT("Label")));
+			W.Finish();
+		}
+	}
+
 	// ---------------------------------------------------------------- Heatmap panel
 	{
 		F W(PathOf(TEXT("WBP_HeatmapPanel")), UEvoHeatmapPanelWidget::StaticClass());
@@ -494,18 +510,16 @@ void FEvoContentBuilder::BuildWidgets()
 			UBorder* Panel = W.Panel(TEXT("Panel"));
 			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
 			F::AddV(Box, W.Text(nullptr, LOCTEXT("MapsTitle", "MAPS"), 12, Accent, true));
-			UHorizontalBox* Buttons = W.Make<UHorizontalBox>(TEXT("MapButtons"));
-			F::AddH(Buttons, W.TextButton(TEXT("BiomesButton"), LOCTEXT("MapBiomes", "Biomes"), 11), FMargin(0.f, 0.f, 3.f, 0.f), true);
-			F::AddH(Buttons, W.TextButton(TEXT("TemperatureButton"), LOCTEXT("MapTemperature", "Temp."), 11), FMargin(3.f, 0.f), true);
-			F::AddH(Buttons, W.TextButton(TEXT("HumidityButton"), LOCTEXT("MapHumidity", "Humidity"), 11), FMargin(3.f, 0.f), true);
-			F::AddH(Buttons, W.TextButton(TEXT("FoodButton"), LOCTEXT("MapFood", "Food"), 11), FMargin(3.f, 0.f), true);
-			F::AddH(Buttons, W.TextButton(TEXT("DensityButton"), LOCTEXT("MapDensity", "Density"), 11), FMargin(3.f, 0.f, 0.f, 0.f), true);
-			F::AddV(Box, Buttons, FMargin(0.f, 6.f));
+			// One button per heatmap, created at runtime from the simulation (factors are data).
+			UWrapBox* ModeList = W.Make<UWrapBox>(TEXT("ModeList"));
+			ModeList->SetInnerSlotPadding(FVector2D(4.f, 4.f));
+			F::AddV(Box, ModeList, FMargin(0.f, 6.f));
 			F::AddV(Box, W.Text(TEXT("LegendText"), FText::GetEmpty(), 11, TextDim), FMargin(0.f, 2.f));
 			F::AddV(Box, W.Text(TEXT("CellInfoText"), FText::GetEmpty(), 12, TextMain, false, ETextJustify::Left, 350.f), FMargin(0.f, 4.f, 0.f, 0.f));
 			Panel->SetContent(Box);
 			W.SetRoot(W.Size(Panel, 380.f, 0.f));
-			W.Finish();
+			UClass* ModeButtonClass = ClassOf(TEXT("WBP_ChoiceButton"));
+			W.Finish([ModeButtonClass](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("ModeButtonClass"), ModeButtonClass); });
 		}
 	}
 
@@ -542,7 +556,9 @@ void FEvoContentBuilder::BuildWidgets()
 			UUserWidget* InspectorWidget = W.Child(ClassOf(TEXT("WBP_SpeciesInspector")), TEXT("Inspector"));
 			EvoBuilder::SetObject(InspectorWidget, TEXT("GeneBarClass"), ClassOf(TEXT("WBP_GeneBar")));
 			F::AddCanvas(Canvas, InspectorWidget, FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FMargin(-24.f, 196.f, 0.f, 0.f), true);
-			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_HeatmapPanel")), TEXT("HeatmapPanel")), FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FMargin(-24.f, -24.f, 0.f, 0.f), true);
+			UUserWidget* HeatmapWidget = W.Child(ClassOf(TEXT("WBP_HeatmapPanel")), TEXT("HeatmapPanel"));
+			EvoBuilder::SetObject(HeatmapWidget, TEXT("ModeButtonClass"), ClassOf(TEXT("WBP_ChoiceButton")));
+			F::AddCanvas(Canvas, HeatmapWidget, FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FMargin(-24.f, -24.f, 0.f, 0.f), true);
 			UUserWidget* PowerBarWidget = W.Child(ClassOf(TEXT("WBP_PowerBar")), TEXT("PowerBar"));
 			EvoBuilder::SetObject(PowerBarWidget, TEXT("PowerButtonClass"), ClassOf(TEXT("WBP_PowerButton")));
 			F::AddCanvas(Canvas, PowerBarWidget, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -24.f, 0.f, 0.f), true);

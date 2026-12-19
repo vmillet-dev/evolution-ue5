@@ -24,6 +24,9 @@ struct FEvoCreature
 	int32 Id = INDEX_NONE;
 	int32 SpeciesId = 0;
 	int32 Generation = 1;
+	/** Index in UEvoSimulationConfig::Archetypes (cached from the species). */
+	uint8 Archetype = 0;
+	EEvoDiet Diet = EEvoDiet::Herbivore;
 	FEvoGenome Genome;
 	FEvoCreatureStats Stats;
 
@@ -38,12 +41,16 @@ struct FEvoCreature
 	float Age = 0.f;
 	float ReproCooldown = 0.f;
 	float ThinkTimer = 0.f;
+	/** Predators: time until the next hunting attempt / end of the meal. */
+	float HuntTimer = 0.f;
+	float FeedTimer = 0.f;
 	/** Individual random lifespan multiplier (applied to Stats.Lifespan). */
 	float LifespanScale = 1.f;
 
 	EEvoCreatureState State = EEvoCreatureState::Idle;
 	bool bAlive = true;
-	EEvoDeathCause DeathCause = EEvoDeathCause::OldAge;
+	/** Death cause index (EEvoDeathCause, then environment causes: see EvoDeath). */
+	uint8 DeathCause = 0;
 };
 
 /** Emitted when a creature dies, so the renderer can play a discreet fade. */
@@ -51,13 +58,14 @@ struct FEvoDeathRecord
 {
 	int32 CreatureId = INDEX_NONE;
 	int32 SpeciesId = 0;
+	uint8 Archetype = 0;
 	int32 Cell = INDEX_NONE;
 	int32 TargetCell = INDEX_NONE;
 	int32 FacingCell = INDEX_NONE;
 	float MoveProgress = 0.f;
 	float GrowthRatio = 1.f;
 	FEvoGenome Genome;
-	EEvoDeathCause Cause = EEvoDeathCause::OldAge;
+	uint8 Cause = 0;
 };
 
 /** Blueprint-facing view of one creature (inspector, followed creature). */
@@ -74,6 +82,13 @@ struct EVOLUTION_API FEvoCreatureView
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 Generation = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	EEvoDiet Diet = EEvoDiet::Herbivore;
+
+	/** Index in the simulation config archetypes. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Archetype = 0;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	FEvoGenome Genome;
@@ -97,6 +112,9 @@ struct EVOLUTION_API FEvoCreatureView
 	float HeatLimit = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 LitterSize = 1;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 Cell = INDEX_NONE;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
@@ -117,6 +135,21 @@ struct EVOLUTION_API FEvoSpecies
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	FEvoGenome FounderGenome;
+
+	/** Index in the simulation config archetypes (diet, body, look). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 Archetype = 0;
+
+	/** Archetype Id, used to find it again when loading a save. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	FName ArchetypeId;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	EEvoDiet Diet = EEvoDiet::Herbivore;
+
+	/** Species it split from (INDEX_NONE for founders introduced by the player or the level). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 ParentSpeciesId = INDEX_NONE;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	bool bExtinct = false;
@@ -171,6 +204,17 @@ struct EVOLUTION_API FEvoSpecies
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float BestHeatLimit = 0.f;
 
+	/** Mean comfort range per environment factor (same order as the simulation config). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	TArray<float> MeanToleranceLow;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	TArray<float> MeanToleranceHigh;
+
+	/** Mean litter size. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float MeanLitterSize = 1.f;
+
 	/** Population curve, one sample every HistoryInterval seconds. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	TArray<float> PopulationHistory;
@@ -206,13 +250,24 @@ struct EVOLUTION_API FEvoCreatureSave
 	UPROPERTY() float LifespanScale = 1.f;
 };
 
+/** Saved offset layer of an environment factor. */
+USTRUCT()
+struct EVOLUTION_API FEvoFactorLayerSave
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName Id;
+	UPROPERTY() TArray<float> Offsets;
+};
+
 /** Complete simulation state, versioned so old saves stay readable. */
 USTRUCT()
 struct EVOLUTION_API FEvoSimulationSnapshot
 {
 	GENERATED_BODY()
 
-	static constexpr int32 CurrentVersion = 1;
+	/** 2: data-driven genes, archetypes, factor offsets, mutation layer. */
+	static constexpr int32 CurrentVersion = 2;
 
 	UPROPERTY() int32 Version = CurrentVersion;
 	UPROPERTY() int32 Seed = 0;
@@ -231,6 +286,8 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	UPROPERTY() TArray<float> HumidityOffset;
 	UPROPERTY() TArray<float> Fertility;
 	UPROPERTY() TArray<float> Biomass;
+	UPROPERTY() TArray<float> MutationBoost;
+	UPROPERTY() TArray<FEvoFactorLayerSave> FactorOffsets;
 
 	UPROPERTY() TArray<FEvoCreatureSave> Creatures;
 	UPROPERTY() TArray<FEvoSpecies> Species;

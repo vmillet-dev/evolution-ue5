@@ -31,7 +31,8 @@ void UEvoPowerButtonWidget::Setup(UEvoPowerDefinition* InPower, int32 InIndex, U
 	{
 		Icon->SetBrushFromTexture(Power->Icon);
 	}
-	SetText(HotkeyText, FText::AsNumber(Index + 1));
+	// Keys 1..9 then 0; further powers are mouse only.
+	SetText(HotkeyText, Index < 9 ? FText::AsNumber(Index + 1) : (Index == 9 ? FText::AsCultureInvariant(TEXT("0")) : FText::GetEmpty()));
 	SetText(CostText, FText::AsNumber(FMath::RoundToInt(Power->Cost)));
 	SetToolTipText(FText::Format(NSLOCTEXT("EvoUI", "PowerTooltip", "{0} ({1})\n{2}"), Power->DisplayName, FText::AsNumber(FMath::RoundToInt(Power->Cost)), Power->Description));
 	Refresh();

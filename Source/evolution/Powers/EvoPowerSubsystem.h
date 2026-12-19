@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Powers/EvoPowerAction.h"
 #include "EvoPowerSubsystem.generated.h"
 
 class UEvoLevelDefinition;
@@ -69,6 +70,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Powers")
 	bool UndoLastTerraform();
 
+	/** Actions: remember altitudes before a terraform so the stroke can be undone. */
+	void RecordTerraformUndo(TConstArrayView<int32> Cells, TConstArrayView<float> PreviousAltitudes);
+
+	/** Actions: count the creatures killed by the power being applied (journal messages). */
+	void ReportVictims(int32 Count) { CurrentVictims += Count; }
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
+	int32 GetCurrentVictims() const { return CurrentVictims; }
+
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|Powers")
 	FEvoPowerUsedEvent OnPowerUsed;
 
@@ -77,7 +87,8 @@ public:
 
 private:
 	void SpawnEffect(const UEvoPowerDefinition* Power, int32 Cell) const;
-	void ApplyImpact(const UEvoPowerDefinition* Power, int32 Cell);
+	void ApplyActions(const UEvoPowerDefinition* Power, int32 Cell);
+	bool BuildContext(const UEvoPowerDefinition* Power, int32 Cell, FEvoPowerContext& OutContext);
 	AEvoPlanet* FindPlanet() const;
 
 	struct FTerraformUndo
@@ -106,6 +117,7 @@ private:
 	float Energy = 0.f;
 	float BiodiversityTimer = 0.f;
 	bool bInStroke = false;
+	int32 CurrentVictims = 0;
 	FTerraformUndo Undo;
 	TArray<FPendingImpact> PendingImpacts;
 	mutable TWeakObjectPtr<AEvoPlanet> CachedPlanet;

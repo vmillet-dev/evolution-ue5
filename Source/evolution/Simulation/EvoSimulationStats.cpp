@@ -5,16 +5,18 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Planet/EvoHexGrid.h"
+#include "Environment/EvoEnvironmentFactor.h"
+#include "Creatures/EvoSpeciesArchetype.h"
 
 void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 {
 	struct FAccumulator
 	{
 		int32 Count = 0;
-		double Sum[EvoGeneCount] = {};
-		double SumSq[EvoGeneCount] = {};
-		float Min[EvoGeneCount];
-		float Max[EvoGeneCount];
+		double Sum[EvoMaxGenes] = {};
+		double SumSq[EvoMaxGenes] = {};
+		float Min[EvoMaxGenes];
+		float Max[EvoMaxGenes];
 		double Legs = 0.0;
 		double HueX = 0.0;
 		double HueY = 0.0;
@@ -22,10 +24,13 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		double Heat = 0.0;
 		float BestCold = MAX_flt;
 		float BestHeat = -MAX_flt;
+		double Litter = 0.0;
+		double Low[EvoMaxFactors] = {};
+		double High[EvoMaxFactors] = {};
 
 		FAccumulator()
 		{
-			for (int32 G = 0; G < EvoGeneCount; ++G) { Min[G] = 1.f; Max[G] = 0.f; }
+			for (int32 G = 0; G < EvoMaxGenes; ++G) { Min[G] = 1.f; Max[G] = 0.f; }
 		}
 	};
 
@@ -39,7 +44,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		}
 		FAccumulator& A = Acc[C.SpeciesId];
 		++A.Count;
-		for (int32 G = 0; G < EvoGeneCount; ++G)
+		for (int32 G = 0; G < EvoMaxGenes; ++G)
 		{
 			const float V = C.Genome.Genes[G];
 			A.Sum[G] += V;
@@ -50,10 +55,20 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		A.Legs += C.Genome.LegPairs;
 		A.HueX += FMath::Cos(C.Genome.Hue * 2.f * PI);
 		A.HueY += FMath::Sin(C.Genome.Hue * 2.f * PI);
-		A.Cold += C.Stats.ColdLimit;
-		A.Heat += C.Stats.HeatLimit;
-		A.BestCold = FMath::Min(A.BestCold, C.Stats.ColdLimit);
-		A.BestHeat = FMath::Max(A.BestHeat, C.Stats.HeatLimit);
+		A.Litter += C.Stats.LitterSize;
+		for (int32 F = 0; F < Factors.Num(); ++F)
+		{
+			A.Low[F] += C.Stats.Tolerance[F].Low;
+			A.High[F] += C.Stats.Tolerance[F].High;
+		}
+		if (TemperatureFactor != INDEX_NONE)
+		{
+			const FEvoToleranceWindow& Range = C.Stats.Tolerance[TemperatureFactor];
+			A.Cold += Range.Low;
+			A.Heat += Range.High;
+			A.BestCold = FMath::Min(A.BestCold, Range.Low);
+			A.BestHeat = FMath::Max(A.BestHeat, Range.High);
+		}
 	}
 
 	TArray<int32> NewlyExtinct;
@@ -67,7 +82,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 		if (A.Count > 0)
 		{
 			const double InvCount = 1.0 / A.Count;
-			for (int32 G = 0; G < EvoGeneCount; ++G)
+			for (int32 G = 0; G < EvoMaxGenes; ++G)
 			{
 				const double Mean = A.Sum[G] * InvCount;
 				S.GeneMean.Values[G] = static_cast<float>(Mean);
@@ -81,6 +96,14 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 			S.MeanHeatLimit = static_cast<float>(A.Heat * InvCount);
 			S.BestColdLimit = A.BestCold;
 			S.BestHeatLimit = A.BestHeat;
+			S.MeanLitterSize = static_cast<float>(A.Litter * InvCount);
+			S.MeanToleranceLow.SetNum(Factors.Num());
+			S.MeanToleranceHigh.SetNum(Factors.Num());
+			for (int32 F = 0; F < Factors.Num(); ++F)
+			{
+				S.MeanToleranceLow[F] = static_cast<float>(A.Low[F] * InvCount);
+				S.MeanToleranceHigh[F] = static_cast<float>(A.High[F] * InvCount);
+			}
 		}
 		else if (!S.bExtinct && S.TotalBirths > 0)
 		{
@@ -113,7 +136,7 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 				for (int32 I = 0; I < Half; ++I)
 				{
 					S.PopulationHistory[I] = 0.5f * (S.PopulationHistory[2 * I] + S.PopulationHistory[2 * I + 1]);
-					for (int32 G = 0; G < EvoGeneCount; ++G)
+					for (int32 G = 0; G < EvoMaxGenes; ++G)
 					{
 						S.GeneHistory[I].Values[G] = 0.5f * (S.GeneHistory[2 * I].Values[G] + S.GeneHistory[2 * I + 1].Values[G]);
 					}
@@ -135,16 +158,133 @@ void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 	OnStatisticsUpdated.Broadcast();
 }
 
-FText UEvoSimulationSubsystem::GenerateSpeciesName()
+void UEvoSimulationSubsystem::UpdateSpeciation()
 {
-	static const TCHAR* Starts[] = { TEXT("Vel"), TEXT("Mor"), TEXT("Tal"), TEXT("Quen"), TEXT("Bri"), TEXT("Lum"), TEXT("Ost"), TEXT("Fen"), TEXT("Kar"), TEXT("Ny"), TEXT("Sol"), TEXT("Pim") };
-	static const TCHAR* Middles[] = { TEXT("a"), TEXT("u"), TEXT("i"), TEXT("o"), TEXT("ae"), TEXT("ou"), TEXT("e") };
-	static const TCHAR* Ends[] = { TEXT("pi"), TEXT("nok"), TEXT("lis"), TEXT("ran"), TEXT("bu"), TEXT("tel"), TEXT("mi"), TEXT("dor"), TEXT("ssa"), TEXT("ko") };
+	if (!GenomeConfig || GetLivingSpeciesCount(1) >= Config->MaxLivingSpecies)
+	{
+		return;
+	}
+	const int32 NumGenes = GenomeConfig->NumGenes();
+	const int32 NumSpecies = Species.Num();
 
-	const FString Name = FString(Starts[Rng.RandRange(0, UE_ARRAY_COUNT(Starts) - 1)])
-		+ Middles[Rng.RandRange(0, UE_ARRAY_COUNT(Middles) - 1)]
-		+ Ends[Rng.RandRange(0, UE_ARRAY_COUNT(Ends) - 1)];
-	return FText::AsCultureInvariant(Name);
+	// Members of each species.
+	TArray<TArray<int32>> Members;
+	Members.SetNum(NumSpecies);
+	for (int32 Index = 0; Index < Creatures.Num(); ++Index)
+	{
+		const FEvoCreature& C = Creatures[Index];
+		if (C.bAlive && Members.IsValidIndex(C.SpeciesId))
+		{
+			Members[C.SpeciesId].Add(Index);
+		}
+	}
+
+	for (int32 SpeciesId = 0; SpeciesId < NumSpecies; ++SpeciesId)
+	{
+		const TArray<int32>& Group = Members[SpeciesId];
+		if (Group.Num() < Config->MinSpeciationPopulation)
+		{
+			continue;
+		}
+
+		// Two-means clustering on the genes: seeds are the individual farthest from the mean and
+		// the one farthest from that first seed. Separated populations drift apart and split here.
+		const FEvoGeneVector& Mean = Species[SpeciesId].GeneMean;
+		int32 SeedA = Group[0];
+		float Far = -1.f;
+		for (const int32 Index : Group)
+		{
+			const float D = GenomeConfig->GeneticDistance(Creatures[Index].Genome.Genes, Mean.Values);
+			if (D > Far) { Far = D; SeedA = Index; }
+		}
+		int32 SeedB = Group[0];
+		Far = -1.f;
+		for (const int32 Index : Group)
+		{
+			const float D = GenomeConfig->GeneticDistance(Creatures[Index].Genome, Creatures[SeedA].Genome);
+			if (D > Far) { Far = D; SeedB = Index; }
+		}
+
+		float CenterA[EvoMaxGenes], CenterB[EvoMaxGenes];
+		FMemory::Memcpy(CenterA, Creatures[SeedA].Genome.Genes, sizeof(CenterA));
+		FMemory::Memcpy(CenterB, Creatures[SeedB].Genome.Genes, sizeof(CenterB));
+		TArray<uint8> InB;
+		InB.Init(0, Group.Num());
+		int32 CountB = 0;
+		for (int32 Iteration = 0; Iteration < 4; ++Iteration)
+		{
+			double SumA[EvoMaxGenes] = {}, SumB[EvoMaxGenes] = {};
+			CountB = 0;
+			for (int32 K = 0; K < Group.Num(); ++K)
+			{
+				const float* Genes = Creatures[Group[K]].Genome.Genes;
+				InB[K] = GenomeConfig->GeneticDistance(Genes, CenterB) < GenomeConfig->GeneticDistance(Genes, CenterA) ? 1 : 0;
+				CountB += InB[K];
+				double* Sum = InB[K] ? SumB : SumA;
+				for (int32 G = 0; G < NumGenes; ++G) { Sum[G] += Genes[G]; }
+			}
+			const int32 CountA = Group.Num() - CountB;
+			if (CountA == 0 || CountB == 0)
+			{
+				break;
+			}
+			for (int32 G = 0; G < NumGenes; ++G)
+			{
+				CenterA[G] = static_cast<float>(SumA[G] / CountA);
+				CenterB[G] = static_cast<float>(SumB[G] / CountB);
+			}
+		}
+
+		const int32 CountA = Group.Num() - CountB;
+		const int32 MinCount = FMath::Max(4, FMath::CeilToInt(Group.Num() * Config->MinSplitFraction));
+		if (CountA < MinCount || CountB < MinCount || GenomeConfig->GeneticDistance(CenterA, CenterB) < Config->SpeciationDistance)
+		{
+			continue;
+		}
+
+		// The group farther from the founders becomes the daughter species.
+		const FEvoGenome& Founder = Species[SpeciesId].FounderGenome;
+		const bool bDaughterIsB = GenomeConfig->GeneticDistance(CenterB, Founder.Genes) >= GenomeConfig->GeneticDistance(CenterA, Founder.Genes);
+		FEvoGenome DaughterFounder = Founder;
+		FMemory::Memcpy(DaughterFounder.Genes, bDaughterIsB ? CenterB : CenterA, sizeof(float) * EvoMaxGenes);
+		const float HueShift = (Rng.FRand() < 0.5f ? -1.f : 1.f) * Config->DaughterHueShift * Rng.FRandRange(0.8f, 1.3f);
+		DaughterFounder.Hue = FMath::Frac(Species[SpeciesId].MeanHue + HueShift + 1.f);
+
+		const int32 DaughterId = CreateSpecies(FText::GetEmpty(), DaughterFounder, Species[SpeciesId].Archetype, SpeciesId);
+		Species[DaughterId].MaxGeneration = Species[SpeciesId].MaxGeneration;
+		for (int32 K = 0; K < Group.Num(); ++K)
+		{
+			if ((InB[K] != 0) == bDaughterIsB)
+			{
+				FEvoCreature& C = Creatures[Group[K]];
+				C.SpeciesId = DaughterId;
+				C.Genome.Hue = FMath::Frac(DaughterFounder.Hue + Rng.FRandRange(-0.01f, 0.01f) + 1.f);
+			}
+		}
+		UE_LOG(LogEvolution, Log, TEXT("Speciation: %s splits from %s (%d individuals, distance %.2f)"),
+			*Species[DaughterId].Name.ToString(), *Species[SpeciesId].Name.ToString(), bDaughterIsB ? CountB : CountA, GenomeConfig->GeneticDistance(CenterA, CenterB));
+		UpdateStatistics(false);
+		OnSpeciation.Broadcast(DaughterId);
+
+		// One split per check keeps the journal readable.
+		return;
+	}
+}
+
+FText UEvoSimulationSubsystem::GenerateSpeciesName(int32 ArchetypeIndex)
+{
+	static const TCHAR* DefaultStarts[] = { TEXT("Vel"), TEXT("Mor"), TEXT("Tal"), TEXT("Quen"), TEXT("Bri"), TEXT("Lum"), TEXT("Ost"), TEXT("Fen"), TEXT("Kar"), TEXT("Ny"), TEXT("Sol"), TEXT("Pim") };
+	static const TCHAR* Middles[] = { TEXT("a"), TEXT("u"), TEXT("i"), TEXT("o"), TEXT("ae"), TEXT("ou"), TEXT("e") };
+	static const TCHAR* DefaultEnds[] = { TEXT("pi"), TEXT("nok"), TEXT("lis"), TEXT("ran"), TEXT("bu"), TEXT("tel"), TEXT("mi"), TEXT("dor"), TEXT("ssa"), TEXT("ko") };
+
+	const UEvoSpeciesArchetype* Archetype = GetArchetype(ArchetypeIndex);
+	const FString Start = (Archetype && Archetype->NameStarts.Num() > 0)
+		? Archetype->NameStarts[Rng.RandRange(0, Archetype->NameStarts.Num() - 1)]
+		: FString(DefaultStarts[Rng.RandRange(0, UE_ARRAY_COUNT(DefaultStarts) - 1)]);
+	const FString End = (Archetype && Archetype->NameEnds.Num() > 0)
+		? Archetype->NameEnds[Rng.RandRange(0, Archetype->NameEnds.Num() - 1)]
+		: FString(DefaultEnds[Rng.RandRange(0, UE_ARRAY_COUNT(DefaultEnds) - 1)]);
+	return FText::AsCultureInvariant(Start + Middles[Rng.RandRange(0, UE_ARRAY_COUNT(Middles) - 1)] + End);
 }
 
 void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
@@ -170,7 +310,17 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.HumidityOffset = HumidityOffset;
 	Out.Fertility = Fertility;
 	Out.Biomass = Biomass;
+	Out.MutationBoost = MutationBoost;
 	Out.Species = Species;
+	for (int32 F = 0; F < Factors.Num(); ++F)
+	{
+		if (Factors[F] && Factors[F]->UsesOffsetLayer())
+		{
+			FEvoFactorLayerSave& Layer = Out.FactorOffsets.AddDefaulted_GetRef();
+			Layer.Id = Factors[F]->Id;
+			Layer.Offsets = FactorOffsets[F];
+		}
+	}
 
 	Out.Creatures.Reserve(Creatures.Num());
 	for (const FEvoCreature& C : Creatures)
@@ -223,6 +373,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	Accumulator = 0.f;
 	NextStatsTime = SimTime;
 	NextHistoryTime = SimTime;
+	NextSpeciationTime = SimTime + Config->SpeciationInterval;
 	CurrentHistoryInterval = Snapshot.Species.Num() > 0 ? Snapshot.Species[0].HistorySampleInterval : Config->HistoryInterval;
 
 	CopyLayer(Altitude, Snapshot.Altitude);
@@ -233,6 +384,15 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	CopyLayer(HumidityOffset, Snapshot.HumidityOffset);
 	CopyLayer(Fertility, Snapshot.Fertility);
 	CopyLayer(Biomass, Snapshot.Biomass);
+	CopyLayer(MutationBoost, Snapshot.MutationBoost);
+	for (const FEvoFactorLayerSave& Layer : Snapshot.FactorOffsets)
+	{
+		const int32 F = FindFactor(Layer.Id);
+		if (F != INDEX_NONE)
+		{
+			CopyLayer(FactorOffsets[F], Layer.Offsets);
+		}
+	}
 
 	RecomputeWaterInfluence();
 	ClassifyBiomes();
@@ -240,14 +400,35 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	{
 		BiomassCapacity[Cell] = ComputePlantCapacity(Cell);
 	}
+	UpdateFactors(0.f);
 
 	Species = Snapshot.Species;
 	for (FEvoSpecies& S : Species)
 	{
-		S.DeathsByCause.SetNumZeroed(static_cast<int32>(EEvoDeathCause::Count));
+		S.DeathsByCause.SetNumZeroed(EvoDeath::NumCauses());
+		// Archetypes are found again by Id (the config list may have changed since the save).
+		const int32 ArchetypeIndex = Archetypes.IndexOfByPredicate([&S](const UEvoSpeciesArchetype* A) { return A && A->Id == S.ArchetypeId; });
+		S.Archetype = ArchetypeIndex != INDEX_NONE ? ArchetypeIndex : 0;
+		if (const UEvoSpeciesArchetype* Archetype = GetArchetype(S.Archetype))
+		{
+			S.Diet = Archetype->Diet;
+			S.ArchetypeId = Archetype->Id;
+		}
 	}
 
-	const FEvoCreatureTuning& Tuning = Config->Creature;
+	// Version 1 genomes only had six genes: give the new ones their default value.
+	const FEvoGenome Defaults = GenomeConfig->MakeDefaultGenome();
+	auto UpgradeGenome = [&Snapshot, &Defaults](FEvoGenome& Genome)
+	{
+		if (Snapshot.Version < 2)
+		{
+			for (int32 G = 6; G < EvoMaxGenes; ++G) { Genome.Genes[G] = Defaults.Genes[G]; }
+		}
+	};
+	for (FEvoSpecies& S : Species)
+	{
+		UpgradeGenome(S.FounderGenome);
+	}
 	Creatures.Reset(Snapshot.Creatures.Num());
 	for (const FEvoCreatureSave& Save : Snapshot.Creatures)
 	{
@@ -260,7 +441,11 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		C.SpeciesId = Save.SpeciesId;
 		C.Generation = Save.Generation;
 		C.Genome = Save.Genome;
-		C.Stats = GenomeConfig->ComputeStats(Save.Genome, Tuning);
+		UpgradeGenome(C.Genome);
+		const int32 ArchetypeIndex = Species.IsValidIndex(Save.SpeciesId) ? Species[Save.SpeciesId].Archetype : 0;
+		C.Archetype = static_cast<uint8>(ArchetypeIndex);
+		C.Diet = Species.IsValidIndex(Save.SpeciesId) ? Species[Save.SpeciesId].Diet : EEvoDiet::Herbivore;
+		C.Stats = ComputeStats(C.Genome, ArchetypeIndex);
 		C.LifespanScale = Save.LifespanScale;
 		C.Stats.Lifespan *= C.LifespanScale;
 		C.Cell = Save.Cell;
@@ -269,7 +454,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		C.Health = Save.Health;
 		C.Age = Save.Age;
 		C.ReproCooldown = Save.ReproCooldown;
-		C.ThinkTimer = Rng.FRandRange(0.f, Tuning.ThinkInterval);
+		C.ThinkTimer = Rng.FRandRange(0.f, GetTuning(ArchetypeIndex).ThinkInterval);
 	}
 	RebuildOccupancy();
 
