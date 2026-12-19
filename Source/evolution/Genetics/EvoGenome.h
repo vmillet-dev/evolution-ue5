@@ -89,6 +89,9 @@ struct FEvoToleranceWindow
  */
 struct FEvoPhenotype
 {
+	/** Opposed traits: equal bodies cancel and each additional gain matters less. */
+	static float RelativeAdvantage(float A, float B) { return (A - B) / (0.25f + A + B); }
+
 	/** Trait values, indexed like UEvoGenomeConfig::Traits (unused slots are 0). */
 	float Traits[EvoMaxTraits] = {};
 
@@ -110,6 +113,8 @@ struct FEvoPhenotype
 	float Caution = 0.5f;
 	float Aggression = 0.5f;
 	float Fins = 0.f;
+	float Resistance = 0.f;
+	float Perception = 0.f;
 	float Climbing = 0.f;		// 0..1, reaching and moving in the canopy (below the config minimum: cannot climb)
 	// Digestion of each food is the trait its food resource names (UEvoFoodResource::DigestionTrait).
 	/** Comfort range per environment factor (same order as the simulation config). */

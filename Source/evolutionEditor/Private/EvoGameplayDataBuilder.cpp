@@ -124,6 +124,11 @@ void FEvoContentBuilder::BuildGameplayData()
 			FLinearColor(0.46f, 0.88f, 0.83f), 0.5f, 0.09f, 0.f);
 		Genome->Genes.Last().Category = EEvoGeneCategory::Behaviour;
 
+		Define(TEXT("Immunity"), LOCTEXT("Immunity", "Resistance"), LOCTEXT("ImmunityDesc", "Immune defences limit fever and parasites but consume energy."), FLinearColor(0.35f,0.84f,0.62f), 0.26f, 0.08f, 0.12f);
+		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
+		Define(TEXT("Algivory"), LOCTEXT("Algivory", "Algae digestion"), LOCTEXT("AlgivoryDesc", "Digesting algae makes grass harder to digest."), FLinearColor(0.15f,0.82f,0.80f), 0.08f, 0.08f, 0.06f);
+		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
+
 		FEvoModuleDefinition& Legs = Genome->Modules.AddDefaulted_GetRef();
 		Legs.Id = TEXT("Legs");
 		Legs.DisplayName = LOCTEXT("ModuleLegs", "Legs");
@@ -159,6 +164,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Module(TEXT("Shell"), LOCTEXT("DevShell", "Shell"), LOCTEXT("DevShellDesc", "Protection slows heavy bodies and hinders climbing."), 0, 0.045f);
 		Module(TEXT("Horns"), LOCTEXT("DevHorns", "Horns"), LOCTEXT("DevHornsDesc", "Repels attacks at an energy cost."), 0, 0.03f);
 		Module(TEXT("Sensors"), LOCTEXT("DevSensors", "Antennae"), LOCTEXT("DevSensorsDesc", "Extra sensory organs extend perception but consume energy."), 0, 0.035f);
+		Module(TEXT("Claws"), LOCTEXT("Claws", "Digging claws"), LOCTEXT("ClawsDesc", "Strong claws reach buried tubers at a metabolic cost."), 0, 0.035f);
 		Genome->bModulesInitialized = true;
 
 		// Phenotype traits: one per built-in formula, each reading its gene (designers combine genes and modules here).
@@ -206,6 +212,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			Grass->Terms.Add(GeneTerm(TEXT("Browsing"), -0.2f, 0.15f));
 			Grass->Terms.Add(GeneTerm(TEXT("Insectivory"), -0.45f, 0.15f));
 			Grass->Terms.Add(GeneTerm(TEXT("Granivory"), -0.45f, 0.15f));
+			Grass->Terms.Add(GeneTerm(TEXT("Algivory"), -0.5f, 0.15f));
 		}
 		// Development and behaviour use named traits like the core physiology.
 		for (const FEvoGeneDefinition& Gene : Genome->Genes)
@@ -288,6 +295,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		};
 		Organ(TEXT("Shell"), TEXT("Body"), FVector(-0.15,0,0.54), FVector::UpVector, FVector(0.94,1.04,0.62), true, false, 0.42f);
 		Organ(TEXT("Fins"), TEXT("Body"), FVector(-0.35,0.78,0), FVector(-0.6,1,-0.25), FVector(0.35,0.08,0.83), true, true, 1.5f);
+		Organ(TEXT("Claws"), TEXT("Body"), FVector(0.65,0.53,-0.45), FVector(1,0,-0.55), FVector(0.23,0.20,0.60), false, true, 1.65f);
 		Organ(TEXT("Sensors"), TEXT("Head"), FVector(0.35,0.25,0.75), FVector(0.65,0.4,1), FVector(0.06,0.06,0.74), false, true, 0.5f);
 		Organ(TEXT("Horns"), TEXT("Head"), FVector(0.67,0.42,0.42), FVector(0.95,0.35,0.65), FVector(0.15,0.15,0.62), false, true, 1.8f);
 	};
@@ -591,6 +599,65 @@ void FEvoContentBuilder::BuildGameplayData()
 			{ FLinearColor(0.09f, 0.08f, 0.06f), FLinearColor(0.48f, 0.38f, 0.16f), FLinearColor(0.96f, 0.86f, 0.50f) },
 			LOCTEXT("LegendSeeds", "Seeds: dark none  >  golden plenty (dry grasslands, food of seed eaters)"));
 
+		// Different layers have independent reserves. Thorny roots are accessible only from below.
+		using L = EEvoHabitatLayer;
+		using A = EEvoAdaptation;
+		auto Habitat = [Config](L Layer, FText Name, A Ability, float Speed, float Burn) -> FEvoHabitat&
+		{
+			FEvoHabitat& H = Config->Habitats.AddDefaulted_GetRef();
+			H.Layer = Layer;
+			H.Name = Name;
+			H.Requires = Ability;
+			H.SpeedScale = Speed;
+			H.BurnScale = Burn;
+			return H;
+		};
+		Habitat(L::Ground, LOCTEXT("Soil", "Ground"), A::None, 1.f, 1.f);
+		Habitat(L::Canopy, LOCTEXT("Crown", "Canopy"), A::None, 1.f, 1.f);
+		Habitat(L::Burrow, LOCTEXT("Burrow", "Burrows"), A::Digging, 0.54f, 1.18f).MinFertility = 0.24f;
+		FEvoHabitat& Shrubs = Habitat(L::Understory, LOCTEXT("Low", "Understory"), A::None, 0.8f, 1.04f);
+		Shrubs.MaxMass = 0.95f;
+		Shrubs.MinGrass = 0.12f;
+		Habitat(L::Air, LOCTEXT("Air", "Air"), A::Flight, 2.45f, 1.64f);
+		Habitat(L::Water, LOCTEXT("Water", "Surface water"), A::Swimming, 1.18f, 1.08f);
+		Habitat(L::Seabed, LOCTEXT("Seabed", "Seabed"), A::Swimming, 0.72f, 1.24f).MaxDepth = 0.48f;
+		auto Ability = [Config](A Kind, FText Name, FName ModuleId, int32 Level, FName Trait, float Min, float Mass)
+		{
+			FEvoAdaptationRule& Rule = Config->Adaptations.AddDefaulted_GetRef();
+			Rule.Ability = Kind;
+			Rule.Name = Name;
+			Rule.Module = ModuleId;
+			Rule.Level = Level;
+			Rule.Trait = Trait;
+			Rule.Minimum = Min;
+			Rule.MaxMass = Mass;
+		};
+		Ability(A::Digging, LOCTEXT("Dig", "Digging"), TEXT("Claws"), 1, Genome->LocomotionTrait, 0.23f, 1.55f);
+		Ability(A::Swimming, LOCTEXT("Swim", "Swimming"), TEXT("Fins"), 1, Genome->LocomotionTrait, 0.18f, 1.85f);
+		Ability(A::Flight, LOCTEXT("Fly", "Powered flight"), TEXT("Membrane"), 2, Genome->LocomotionTrait, 0.35f, 1.12f);
+		Ability(A::NightVision, LOCTEXT("Night", "Night vision"), TEXT("Sensors"), 1, Genome->PerceptionTrait, 0.52f, 10.f);
+		Ability(A::Shell, LOCTEXT("ShellAbility", "Armoured shell"), TEXT("Shell"), 1, Genome->ArmourTrait, 0.25f, 10.f);
+
+		const TArray<FLinearColor> Aquatic = { FLinearColor(0.01f,0.04f,0.12f), FLinearColor(0.08f,0.8f,0.65f) };
+		const auto Warm = CellDriver(EEvoCellQuantity::Temperature, -3.f, 14.f, 32.f, 45.f);
+		Produced(Food(TEXT("Algae"), LOCTEXT("Algae", "Algae"), LOCTEXT("SeaFood", "Sunlit algae feed swimmers."),
+			EEvoFoodSource::Produced, L::Water, 3.2f, TEXT("Algivory"), 0.f, 0.3f),
+			22.f, 0.022f, {Warm}, Aquatic, LOCTEXT("AlgaeMap", "Algae · turquoise marks rich waters"));
+		Produced(Food(TEXT("Kelp"), LOCTEXT("Kelp", "Kelp"), LOCTEXT("KelpDesc", "Kelp beds thrive on shallow seabeds."),
+			EEvoFoodSource::Produced, L::Seabed, 4.f, TEXT("Algivory"), 0.f, 0.3f),
+			28.f, 0.012f, {Warm, CellDriver(EEvoCellQuantity::Altitude,-0.48f,-0.12f)}, Aquatic, LOCTEXT("KelpMap", "Kelp · turquoise marks rich seabeds"));
+		Produced(Food(TEXT("Tubers"), LOCTEXT("Tubers", "Tubers"), LOCTEXT("TuberDesc", "Thorny plants store starch underground in fertile soils."),
+			EEvoFoodSource::Produced, L::Burrow, 2.4f, TEXT("SeedDigestion"), 0.f, 0.4f),
+			26.f, 0.012f, {Warm, CellDriver(EEvoCellQuantity::Fertility,0.24f,0.65f)},
+			{FLinearColor(0.10f,0.05f,0.02f),FLinearColor(0.98f,0.60f,0.25f)}, LOCTEXT("TuberMap", "Tubers · fertile soil in gold"));
+		Insects->Layer = L::Understory;
+		UEvoFoodResource* Swarm = Food(TEXT("Swarm"), LOCTEXT("Swarm", "Flying insects"), LOCTEXT("SwarmDesc", "Insects swarm over warm wetlands."),
+			EEvoFoodSource::Produced, L::Air, 3.f, TEXT("InsectDigestion"), 0.f, 0.25f);
+		Swarm->bPlantFood = false;
+		Swarm->Capacity = 11.f;
+		Swarm->GrowthRate = 0.015f;
+		Swarm->Drivers = {Warm, CellDriver(EEvoCellQuantity::Humidity, 0.35f, 0.75f)};
+
 		Config->Archetypes = { Herbivore, Carnivore };
 		Config->Gliding = Glide;
 		SaveAsset(Config);
@@ -810,7 +877,7 @@ void FEvoContentBuilder::BuildGameplayData()
 	{
 		Prototype->Title = LOCTEXT("ProtoTitle", "First breath");
 		Prototype->Description = LOCTEXT("ProtoDesc", "An arid planet with a single sea and one herbivore species. Make life thrive, then help it face the cold.");
-		Prototype->Seed = 2026;
+		Prototype->Seed = 64352; // Phase 4 reference coast, viable with or without the predator introduction.
 		Prototype->Planet.GridSubdivisions = 16;
 		Prototype->Planet.OceanCoverage = 0.3f;
 		Prototype->Planet.NoiseFrequency = 1.25f;

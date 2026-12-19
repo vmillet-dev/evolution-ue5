@@ -479,9 +479,6 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, W.Text(TEXT("GlidingText"), FText::GetEmpty(), 12, Accent, true, ETextJustify::Left, 340.f), FMargin(0.f, 0.f, 0.f, 8.f));
 			UWrapBox* GeneList = W.Make<UWrapBox>(TEXT("GeneList"));
 			GeneList->SetInnerSlotPadding(FVector2D(12.f, 6.f));
-			UScrollBox* Genes = W.Make<UScrollBox>(TEXT("GeneScroll"));
-			Genes->AddChild(GeneList);
-			F::AddV(Box, W.Size(Genes, 0.f, 180.f));
 			F::AddV(Box, W.TextButton(TEXT("LineageButton"), LOCTEXT("LineageButton", "Ancestry and comparison"), 12), FMargin(0.f, 8.f, 0.f, 0.f));
 
 			UHorizontalBox* GraphHeader = W.Make<UHorizontalBox>(TEXT("GraphHeader"));
@@ -490,7 +487,10 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, GraphHeader, FMargin(0.f, 10.f, 0.f, 4.f));
 			F::AddV(Box, W.Child(ClassOf(TEXT("WBP_Graph")), TEXT("Graph")));
 			F::AddV(Box, W.Text(TEXT("FollowText"), FText::GetEmpty(), 11, TextDim, false, ETextJustify::Left, 340.f), FMargin(0.f, 6.f, 0.f, 0.f));
-			Panel->SetContent(Box);
+			F::AddV(Box, GeneList, FMargin(0.f, 8.f));
+			UScrollBox* Scroll = W.Make<UScrollBox>(TEXT("InspectorScroll"));
+			Scroll->AddChild(Box);
+			Panel->SetContent(Scroll);
 			W.SetRoot(W.Size(Panel, 380.f, 0.f));
 			UClass* GeneBarClass = ClassOf(TEXT("WBP_GeneBar"));
 			W.Finish([GeneBarClass](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("GeneBarClass"), GeneBarClass); });

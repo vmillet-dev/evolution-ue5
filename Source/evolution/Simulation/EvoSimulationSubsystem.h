@@ -241,7 +241,16 @@ public:
 	/** Tree cover (0..1) and fruit (biomass units) per cell; creatures living in the canopy per cell. */
 	const TArray<float>& GetTreeCover() const { return TreeCover; }
 	const TArray<float>& GetFruit() const { return Fruit; }
-	const TArray<uint16>& GetCanopyCounts() const { return CanopyCount; }
+	const TArray<uint16>& GetCanopyCounts() const { return LayerCount[1]; }
+	float GetSunAngle() const;
+	TArray<float> GetEcologyMap(EEvoHeatmapSource Source) const;
+	const struct FEvoHabitat* Habitat(uint8 Layer) const;
+	bool CanOccupy(const FEvoCreature& C, int32 Cell, uint8 Layer) const;
+	int32 AbilitiesOf(const FEvoCreature& C) const;
+	static bool HasAbility(const FEvoCreature& C, EEvoAdaptation Ability)
+	{
+		return Ability == EEvoAdaptation::None || (C.Abilities & (1 << static_cast<int32>(Ability))) != 0;
+	}
 
 	/** True if the trees of a cell are dense enough to live in their canopy. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
@@ -495,6 +504,13 @@ private:
 	void Flee(FEvoCreature& Prey, int32 FromCell);
 	int32 AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction, int32 ParentId = INDEX_NONE, float MutationDistance = 0.f, uint8 Layer = 0);
 	/** Moves a creature to another habitat layer of its cell (keeps the per-cell canopy counts right). */
+	void UpdateEcology(float Dt);
+	void TrackMove(FEvoCreature& C, int32 Destination);
+	void DetectMigrations();
+	void ObserveAbility(const FEvoCreature& C, EEvoAdaptation Ability);
+	void Infect(FEvoCreature& C, bool bContact);
+	bool IsNight(int32 Cell) const;
+	void AdjustLayer(const FEvoCreature& C, int32 Delta);
 	void SetCreatureLayer(FEvoCreature& Creature, uint8 Layer);
 	/** Starts a move: to a neighbour in the same layer, or up / down in the same cell. */
 	void StartMove(FEvoCreature& Creature, int32 TargetCell, uint8 TargetLayer);
@@ -638,17 +654,16 @@ private:
 	TArray<uint8> Biome;
 	TArray<uint8> NextToWater;
 	TArray<uint16> CreatureCount;
-	/** Total body mass per cell, rebuilt each step (food competition). */
-	TArray<float> CellMass;
 	TArray<uint16> PredatorCount;
 	TArray<float> MutationBoost;
 	TArray<float> TreeCover;
 	TArray<float> Fruit;
-	/** Creatures and predators living in the canopy of each cell (included in CreatureCount / PredatorCount). */
-	TArray<uint16> CanopyCount;
-	TArray<uint16> CanopyPredatorCount;
-	/** Body mass of the fruit eaters in each canopy (food competition, like CellMass on the ground). */
-	TArray<float> CanopyMass;
+	TArray<uint16> LayerCount[EvoLayerCount];
+	TArray<uint16> LayerPredators[EvoLayerCount];
+	TArray<float> LayerMasses[EvoLayerCount];
+	int32 HabitatIndex[EvoLayerCount];
+	TArray<float> HuntRemains;
+	FVector3f SunDirection = FVector3f::ZeroVector;
 	/** Per factor: values and power offsets (indexed by cell). */
 	TArray<TArray<float>> FactorValues;
 	TArray<TArray<float>> FactorOffsets;

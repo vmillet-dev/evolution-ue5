@@ -1,6 +1,10 @@
 // Evolution — root HUD.
 
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoSpeciesInspectorWidget.h"
+#include "UI/EvoHeatmapPanelWidget.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/SizeBox.h"
 #include "UI/EvoLineageWidget.h"
 #include "UI/EvoBannerWidget.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
@@ -83,6 +87,16 @@ namespace EvoHUDPrivate
 
 void UEvoHUDWidget::Refresh()
 {
+	// Keep the scrollable inspector clear of the dynamic, localized map list.
+	auto* InspectorSlot = Cast<UCanvasPanelSlot>(Inspector->Slot);
+	auto* MapsSlot = Cast<UCanvasPanelSlot>(HeatmapPanel->Slot);
+	auto* Frame = Cast<USizeBox>(Inspector->GetRootWidget());
+	if (Frame && InspectorSlot && MapsSlot && GetCachedGeometry().GetLocalSize().Y > 0.f)
+	{
+		const float Available = GetCachedGeometry().GetLocalSize().Y - InspectorSlot->GetPosition().Y
+			+ MapsSlot->GetPosition().Y - HeatmapPanel->GetDesiredSize().Y - 12.f;
+		Frame->SetMaxDesiredHeight(FMath::Max(120.f, Available));
+	}
 	if (const UEvoObjectiveSubsystem* Objectives = GetObjectives())
 	{
 		const FText Hint = Objectives->GetActiveHint();

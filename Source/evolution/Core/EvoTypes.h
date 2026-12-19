@@ -23,7 +23,7 @@ static constexpr uint8 EvoModuleUnset = 255;
 static constexpr int32 EvoMaxFactors = 8;
 
 /** Capacity of the food web: food resources are data (UEvoSimulationConfig::FoodResources). */
-static constexpr int32 EvoMaxFoods = 8;
+static constexpr int32 EvoMaxFoods = 16;
 
 /** Biomes computed from temperature, humidity and altitude. */
 UENUM(BlueprintType)
@@ -65,7 +65,9 @@ enum class EEvoHeatmapSource : uint8
 	/** Tree cover (the canopy exists where it is dense enough). */
 	Trees		UMETA(DisplayName = "Tree cover"),
 	/** Stock of one food resource (carcasses...): its index is FEvoHeatmapLayer::FactorIndex. */
-	FoodResource	UMETA(DisplayName = "Food resource")
+	FoodResource	UMETA(DisplayName = "Food resource"),
+	Migration,
+	Health
 };
 
 /** Habitat layers (vision 8.2): where in a cell a creature lives. */
@@ -75,8 +77,22 @@ enum class EEvoHabitatLayer : uint8
 	/** Walking, grazing. */
 	Ground		UMETA(DisplayName = "Ground"),
 	/** Tree tops of dense forests: fruit, safe from predators that cannot climb. */
-	Canopy		UMETA(DisplayName = "Canopy")
+	Canopy		UMETA(DisplayName = "Canopy"),
+	Burrow,
+	Understory,
+	Air,
+	Water,
+	Seabed,
+	Count UMETA(Hidden)
 };
+static constexpr int32 EvoLayerCount = static_cast<int32>(EEvoHabitatLayer::Count);
+
+UENUM(BlueprintType)
+enum class EEvoAdaptation : uint8
+{
+	None, Digging, Swimming, Flight, NightVision, Shell
+};
+
 
 /** Time control presets. */
 UENUM(BlueprintType)

@@ -1,0 +1,32 @@
+# Reference seed 8919 reaches 60 individuals at minute 7. Repeat the bench introduction.
+wait 2
+evo.NewGame 8919
+evo.Skip 420
+evo.Predators 8
+evo.Skip 1380
+evo.Speed 0
+evo.Gallery close
+evo.Stats
+evo.Selection
+evo.Events 6
+evo.Checksum
+evo.Save EvoEcology
+evo.Load EvoEcology
+evo.Speed 0
+evo.Checksum
+evo.ViewHerd 2.4 Algae
+evo.Heatmap 13
+wait 2
+evo.Shot ecology_algae
+wait 1
+evo.ViewHerd 1.2 route
+evo.Heatmap 16
+wait 2
+evo.Shot ecology_routes
+wait 1
+evo.ViewHerd 3.2 canopy
+evo.Heatmap 17
+wait 2
+evo.Shot ecology_health
+wait 1
+evo.Quit

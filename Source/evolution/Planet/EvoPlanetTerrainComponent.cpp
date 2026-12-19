@@ -288,6 +288,7 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 	const UEvoEnvironmentFactor* Factor = ActiveLayer.Source == EEvoHeatmapSource::Factor ? Simulation->GetFactor(ActiveLayer.FactorIndex) : nullptr;
 	const TArray<float>* FactorValues = Factor ? &Simulation->GetFactorValues(ActiveLayer.FactorIndex) : nullptr;
 	const UEvoFoodResource* FoodResource = ActiveLayer.Source == EEvoHeatmapSource::FoodResource ? Simulation->GetFood(ActiveLayer.FactorIndex) : nullptr;
+	const TArray<float> Ecology = Simulation->GetEcologyMap(ActiveLayer.Source);
 	const TArray<uint8>& Biomes = Simulation->GetBiomes();
 	const TArray<uint16>& Counts = Simulation->GetCreatureCounts();
 	const UEvoBiomeSet* BiomeSet = Simulation->GetBiomeSet();
@@ -307,10 +308,10 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 			Color = bWater ? HeatmapWaterColor : FoodRamp.Evaluate(Biomass[Cell] / MaxB);
 			break;
 		case EEvoHeatmapSource::Density:
-			Color = bWater ? HeatmapWaterColor : DensityRamp.Evaluate(Counts[Cell]);
+			Color = bWater && !Counts[Cell] ? HeatmapWaterColor : DensityRamp.Evaluate(Counts[Cell]);
 			break;
 		case EEvoHeatmapSource::Predators:
-			Color = bWater ? HeatmapWaterColor : PredatorRamp.Evaluate(Predators[Cell]);
+			Color = bWater && !Predators[Cell] ? HeatmapWaterColor : PredatorRamp.Evaluate(Predators[Cell]);
 			break;
 		case EEvoHeatmapSource::Mutation:
 			Color = MutationRamp.Evaluate(Mutation[Cell]);
@@ -319,7 +320,17 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 			Color = bWater ? HeatmapWaterColor : TreeRamp.Evaluate(Trees.IsValidIndex(Cell) ? Trees[Cell] : 0.f);
 			break;
 		case EEvoHeatmapSource::FoodResource:
-			Color = (bWater || !FoodResource) ? HeatmapWaterColor : FoodResource->HeatmapRamp.Evaluate(Simulation->GetFoodAmount(ActiveLayer.FactorIndex, Cell));
+			Color = (!FoodResource || (bWater && FoodResource->Layer != EEvoHabitatLayer::Water && FoodResource->Layer != EEvoHabitatLayer::Seabed)) ? HeatmapWaterColor : FoodResource->HeatmapRamp.Evaluate(Simulation->GetFoodAmount(ActiveLayer.FactorIndex, Cell));
+			break;
+		case EEvoHeatmapSource::Migration:
+		case EEvoHeatmapSource::Health:
+			Color = bWater ? HeatmapWaterColor : FLinearColor(0.07f,0.10f,0.12f);
+			if (Ecology[Cell] > 0.f)
+			{
+				Color = ActiveLayer.Source == EEvoHeatmapSource::Migration
+					? FMath::Lerp(FLinearColor(0.f,0.43f,1.f), FLinearColor(1.f,0.75f,0.06f), Ecology[Cell])
+					: (Ecology[Cell] == 1.f ? FLinearColor(1.f,0.09f,0.05f) : FLinearColor(0.65f,0.08f,1.f));
+			}
 			break;
 		case EEvoHeatmapSource::Biomes:
 		default:

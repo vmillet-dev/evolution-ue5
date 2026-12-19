@@ -204,6 +204,14 @@ FVector UEvoCreatureRendererComponent::CellPosition(int32 Cell, uint8 Layer, int
 		}
 		return Ground + Dir * (CanopyHeight * CachedSpacing);
 	}
+	switch (static_cast<EEvoHabitatLayer>(Layer))
+	{
+	case EEvoHabitatLayer::Air: return Ground + Dir * (1.45f * CanopyHeight * CachedSpacing);
+	case EEvoHabitatLayer::Understory: return Ground + Dir * (0.08f * CachedSpacing);
+	case EEvoHabitatLayer::Burrow: return Ground - Dir * (0.04f * CachedSpacing);
+	case EEvoHabitatLayer::Seabed: return Ground.GetSafeNormal() * Planet->AltitudeToRadius(Planet->GetAltitudes()[Cell]);
+	default: break;
+	}
 	return Ground;
 }
 
@@ -335,6 +343,11 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		Pose.WalkPhase = State.WalkPhase;
 		Pose.WalkAmount = bWalking && !bGliding ? 1.f : 0.f;
 		Pose.GlideAmount = bGliding ? FMath::SmoothStep(0.f, 0.22f, FMath::Min(Progress, 1.f - Progress)) : 0.f;
+		if (C.Layer == static_cast<uint8>(EEvoHabitatLayer::Air))
+		{
+			Pose.WalkAmount = 0.f;
+			Pose.GlideAmount = 0.83f + 0.17f * FMath::Sin(C.Age * 14.f);
+		}
 		Pose.EatAmount = C.State == EEvoCreatureState::Eating ? 1.f : 0.f;
 		Pose.Time = RealTime;
 		Pose.Growth = FMath::Lerp(Visual->Set->NewbornScale, 1.f, FMath::Clamp(C.Age / FMath::Max(C.Phenotype.MaturityAge, 0.1f), 0.f, 1.f));

@@ -32,6 +32,8 @@ petits avec de légères mutations :
 | Broutage | mange le feuillage des bois, d'autant mieux que le corps est grand | herbe un peu moins bien digérée une fois développé |
 | Insectivorie | attrape les insectes des terres chaudes et humides, mieux si le corps est petit | herbe nettement moins bien digérée une fois développé |
 | Granivorie | casse les graines des prairies sèches, mieux si le corps est petit | herbe nettement moins bien digérée une fois développé |
+| Résistance | limite la fièvre et les pertes dues aux parasites | entretien des défenses immunitaires |
+| Digestion des algues | permet de se nourrir en surface et sur les fonds | réduit le rendement de l’herbe |
 
 Aucun gène n'est « le meilleur » : tout est compromis. C'est l'environnement que **vous** créez qui
 décide quels individus survivent. Les créatures changent d'apparence avec leurs gènes : plus
@@ -73,6 +75,27 @@ un museau fin pour les insectes, un bec dur pour les graines, visibles sur les c
 galerie des ancêtres. L'inspecteur indique ce que mange chaque espèce. Plusieurs espèces finissent
 ainsi par se partager un même territoire : l'une broute, l'autre grimpe aux fruits, une troisième
 vit de graines.
+
+## Explorer les sept habitats
+
+Une même case peut accueillir des animaux à plusieurs hauteurs. Ils se disputent la nourriture et
+chassent dans leur couche. Les petits corps peuvent chercher des insectes dans le sous-bois. Sous
+terre, les griffes donnent accès aux tubercules des plantes épineuses. Les nageoires permettent
+de gagner les eaux de surface et de plonger vers les laminaires des fonds peu profonds. Les animaux
+légers et rapides munis d’une membrane assez développée peuvent voler et attraper des insectes en
+plein air. La carapace ralentit son porteur et protège des attaques. À la tombée de la nuit,
+les créatures à la perception fine dotées d’antennes conservent leur portée de vision.
+
+Les animaux sociables rejoignent des congénères. Une sentinelle réduit les risques d’une attaque,
+et deux chasseurs peuvent se partager une prise. Les rassemblements favorisent aussi la propagation
+de la fièvre. La carte **Santé** montre les malades en rouge et les porteurs de parasites en violet.
+La carte **Migrations** relie, du bleu au doré, les cases du dernier trajet collectif de chaque espèce.
+
+Dans l’inspecteur, la **dépendance aux arbres** indique la part de l’énergie tirée des fruits au
+dernier bilan. En retour, les frugivores transportent des graines et accélèrent la reconquête du
+terrain par les arbres. Survolez les détails de l’espèce pour voir les semis réussis, les habitats
+occupés, les innovations, les interactions et les huit derniers trajets. Faites défiler le panneau
+pour consulter les gènes et la courbe de population.
 
 ## Naissance de nouvelles espèces
 

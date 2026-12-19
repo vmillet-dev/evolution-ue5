@@ -4,12 +4,59 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Core/EvoTypes.h"
 #include "EvoSimulationConfig.generated.h"
 
 class UEvoEnvironmentFactor;
 class UEvoFoodResource;
 class UEvoSpeciesArchetype;
 class UEvoInnovationDefinition;
+
+USTRUCT(BlueprintType)
+struct FEvoAdaptationRule
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere) EEvoAdaptation Ability = EEvoAdaptation::None;
+	UPROPERTY(EditAnywhere) FText Name;
+	UPROPERTY(EditAnywhere) FName Module;
+	UPROPERTY(EditAnywhere) FName Trait;
+	UPROPERTY(EditAnywhere, Category="Conditions") int32 Level = 1;
+	UPROPERTY(EditAnywhere, Category="Conditions") float Minimum = 0.f;
+	UPROPERTY(EditAnywhere, Category="Conditions") float MaxMass = 10.f;
+};
+
+USTRUCT(BlueprintType)
+struct FEvoHabitat
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere) EEvoHabitatLayer Layer = EEvoHabitatLayer::Ground;
+	UPROPERTY(EditAnywhere) FText Name;
+	UPROPERTY(EditAnywhere) EEvoAdaptation Requires = EEvoAdaptation::None;
+	UPROPERTY(EditAnywhere, Category="Habitat") float MaxMass = 10.f;
+	UPROPERTY(EditAnywhere, Category="Habitat") float SpeedScale = 1.f;
+	UPROPERTY(EditAnywhere, Category="Habitat") float BurnScale = 1.f;
+	UPROPERTY(EditAnywhere, Category="Habitat") float MinGrass = 0.f;
+	UPROPERTY(EditAnywhere, Category="Habitat") float MinFertility = 0.f;
+	UPROPERTY(EditAnywhere, Category="Habitat") float MaxDepth = 1.f;
+};
+
+USTRUCT(BlueprintType)
+struct FEvoAffliction
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category="Health") float OutbreakChance = 0.0007f;
+	UPROPERTY(EditAnywhere, Category="Health") int32 MinCrowd = 4;
+	UPROPERTY(EditAnywhere, Category="Health") float ContactChance = 0.22f;
+	UPROPERTY(EditAnywhere, Category="Health") float Duration = 24.f;
+	UPROPERTY(EditAnywhere, Category="Health") float Severity = 0.053f;
+	UPROPERTY(EditAnywhere, Category="Health") float Recovery = 45.f;
+	UPROPERTY(EditAnywhere, Category="Health") float ParasiteChance = 0.00025f;
+	UPROPERTY(EditAnywhere, Category="Health") float ParasiteDrain = 0.24f;
+	UPROPERTY(EditAnywhere, Category="Health") float ParasiteDuration = 55.f;
+};
 
 /** How genes translate into survival numbers. */
 USTRUCT(BlueprintType)
@@ -141,6 +188,19 @@ class EVOLUTION_API UEvoSimulationConfig : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
+	UPROPERTY(EditAnywhere, Category="Habitats") TArray<FEvoHabitat> Habitats;
+	UPROPERTY(EditAnywhere, Category="Habitats") TArray<FEvoAdaptationRule> Adaptations;
+	UPROPERTY(EditAnywhere, Category="Habitats") float DaySeconds = 300.f;
+	UPROPERTY(EditAnywhere, Category="Health") FEvoAffliction Health;
+	UPROPERTY(EditAnywhere, Category="Social") float HerdAttraction = 1.65f;
+	UPROPERTY(EditAnywhere, Category="Social") float PackBonus = 0.45f;
+	UPROPERTY(EditAnywhere, Category="Social") float Vigilance = 0.38f;
+	UPROPERTY(EditAnywhere, Category="Social") int32 MigrationSeconds = 40;
+	UPROPERTY(EditAnywhere, Category="Social") int32 MigrationGroup = 3;
+	UPROPERTY(EditAnywhere, Category="Social") int32 MigrationRings = 3;
+	UPROPERTY(EditAnywhere, Category="Food web") float UnassistedTreeSpread = 0.32f;
+	UPROPERTY(EditAnywhere, Category="Food web") float SeedBoost = 0.035f;
+
 	// --- Time ---
 	/** Fixed simulation step rate (steps per simulated second). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time", meta = (ClampMin = "1", ClampMax = "60"))

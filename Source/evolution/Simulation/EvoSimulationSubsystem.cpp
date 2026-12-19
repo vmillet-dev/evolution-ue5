@@ -110,14 +110,18 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	Biome.Init(static_cast<uint8>(EEvoBiome::Plain), N);
 	NextToWater.Init(0, N);
 	CreatureCount.Init(0, N);
-	CellMass.Init(0.f, N);
+	HuntRemains.Init(0.f, N);
 	PredatorCount.Init(0, N);
 	MutationBoost.Init(0.f, N);
 	TreeCover.Init(0.f, N);
 	Fruit.Init(0.f, N);
-	CanopyCount.Init(0, N);
-	CanopyPredatorCount.Init(0, N);
-	CanopyMass.Init(0.f, N);
+	for (int32 I = 0; I < EvoLayerCount; ++I)
+	{
+		LayerCount[I].Init(0, N);
+		LayerPredators[I].Init(0, N);
+		LayerMasses[I].Init(0.f, N);
+		HabitatIndex[I] = Config->Habitats.IndexOfByPredicate([I](const FEvoHabitat& H) { return static_cast<int32>(H.Layer) == I; });
+	}
 	FactorValues.SetNum(Factors.Num());
 	FactorOffsets.SetNum(Factors.Num());
 	for (int32 F = 0; F < Factors.Num(); ++F)
@@ -669,6 +673,8 @@ TArray<FEvoHeatmapLayer> UEvoSimulationSubsystem::GetHeatmapLayers() const
 			Add(Foods[F]->DisplayName, Foods[F]->HeatmapLegend, EEvoHeatmapSource::FoodResource, F);
 		}
 	}
+	Add(NSLOCTEXT("EvoUI", "Routes", "Migrations"), NSLOCTEXT("EvoUI", "PathKey", "Latest routes · blue departure to gold arrival"), EEvoHeatmapSource::Migration);
+	Add(NSLOCTEXT("EvoUI", "Health", "Health"), NSLOCTEXT("EvoUI", "HealthKey", "Red · fever   Violet · parasites"), EEvoHeatmapSource::Health);
 	return Layers;
 }
 
@@ -1026,6 +1032,9 @@ int32 UEvoSimulationSubsystem::ApplyEpidemic(TConstArrayView<int32> Cells, TCons
 		const float Chance = Severity * *Weight * Crowding * (Vulnerability.IsValidIndex(C.SpeciesId) ? Vulnerability[C.SpeciesId] : 1.f);
 		if (Rng.FRand() < Chance)
 		{
+			Infect(C, false);
+			C.Health -= Severity * (1.f - C.Phenotype.Resistance);
+			if (C.Health > 0.f) { continue; }
 			KillCreature(C, EEvoDeathCause::Disease);
 			++Victims;
 		}

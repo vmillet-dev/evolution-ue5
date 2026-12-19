@@ -126,6 +126,7 @@ void AEvoSkyEnvironment::PointSunAt(const FVector& Direction)
 		}
 	}
 	SunAngle = BestAngle;
+	bPreviewSun = true;
 	ApplySunAngle();
 }
 
@@ -145,12 +146,12 @@ void AEvoSkyEnvironment::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	float Speedup = 1.f;
 	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this); Simulation && Simulation->IsRunning())
 	{
-		Speedup = FMath::Clamp(Simulation->GetTimeScale(), 0.f, MaxDayCycleSpeedup);
+		if (!Simulation->IsPaused()) { bPreviewSun = false; }
+		if (!bPreviewSun) { SunAngle = Simulation->GetSunAngle(); }
 	}
-	SunAngle = FMath::Fmod(SunAngle + 360.f * DeltaSeconds * Speedup / DayLength, 360.f);
+	else { SunAngle = FMath::Fmod(SunAngle + 360.f * DeltaSeconds / DayLength, 360.f); }
 	ApplySunAngle();
 
 	if (SkyRecaptureInterval > 0.f)

@@ -469,18 +469,28 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoFindGlideCommand(TEXT("evo.FindGl
 		UE_LOG(LogEvolution, Display, TEXT("evo.FindGlide: no glide found"));
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index|canopy|glide|carcass|<food Id>|gene <gene Id>]: light and look at a creature (carcass or a food Id: the cell holding the most of that food; gene: follow the creature with the highest value of that gene)"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index|canopy|glide|route|carcass|<food Id>|gene <gene Id>]: light and look at a creature (carcass or a food Id: the cell holding the most of that food; gene: follow the creature with the highest value of that gene)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
 		AEvoPlanet* Planet = FindPlanet(World);
 		const int32 ViewedFood = !Simulation || !Args.IsValidIndex(1) ? INDEX_NONE
 			: (Args[1].Equals(TEXT("carcass"), ESearchCase::IgnoreCase) ? Simulation->GetCarcassFood() : Simulation->FindFood(FName(*Args[1])));
-		if (Simulation && Planet && ViewedFood != INDEX_NONE)
+		const bool bRoute = Args.IsValidIndex(1) && Args[1].Equals(TEXT("route"), ESearchCase::IgnoreCase);
+		if (Simulation && Planet && (ViewedFood != INDEX_NONE || bRoute))
 		{
 			int32 Best = INDEX_NONE;
 			float BestAmount = 0.f;
-			for (int32 Cell = 0; Cell < Simulation->GetNumCells(); ++Cell)
+			if (bRoute)
+			{
+				for (const auto& S : Simulation->GetAllSpecies())
+				{
+					if (S.Ecology.Routes.IsEmpty()) { continue; }
+					const auto& Cells = S.Ecology.Routes.Last().Cells;
+					if (Cells.Num() > BestAmount) { Best = Cells[Cells.Num() / 2]; BestAmount = Cells.Num(); }
+				}
+			}
+			for (int32 Cell = 0; !bRoute && Cell < Simulation->GetNumCells(); ++Cell)
 			{
 				if (Simulation->GetFoodAmount(ViewedFood, Cell) > BestAmount)
 				{
@@ -488,7 +498,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHer
 					Best = Cell;
 				}
 			}
-			UE_LOG(LogEvolution, Display, TEXT("evo.ViewHerd %s: cell %d holds %.1f"), *Simulation->GetFood(ViewedFood)->Id.ToString(), Best, BestAmount);
+			UE_LOG(LogEvolution, Display, TEXT("evo.ViewHerd %s: cell %d holds %.1f"), bRoute ? TEXT("route") : *Simulation->GetFood(ViewedFood)->Id.ToString(), Best, BestAmount);
 			if (Best != INDEX_NONE)
 			{
 				const FVector Direction = Planet->GetCellNormal(Best);
@@ -1166,6 +1176,10 @@ namespace EvoDevPrivate
 	/** Measurements of one bench run (one seed). */
 	struct FEvoBenchRun
 	{
+		int32 NicheMinutes = 0;
+		int32 HunterMinutes = 0;
+		int32 NicheBiome = INDEX_NONE;
+		int32 SpeciesA = INDEX_NONE, SpeciesB = INDEX_NONE;
 		int32 Seed = 0;
 		bool bAlive = false;
 		int32 FinalPopulation = 0;
@@ -1370,6 +1384,54 @@ namespace EvoDevPrivate
 	}
 
 	/** Plays one seed headless and measures it. */
+	// Consecutive minute samples for the SAME pair and biome. Diet is the measured energy budget.
+	static void MeasureCoexistence(const UEvoSimulationSubsystem& Simulation, FEvoBenchRun& Run, TMap<FIntVector, int32>& Streaks)
+	{
+		const auto& Species = Simulation.GetAllSpecies();
+		TArray<int32> Counts;
+		Counts.Init(0, Species.Num() * EvoBiomeCount);
+		for (const FEvoCreature& C : Simulation.GetCreatures())
+		{
+			++Counts[C.SpeciesId * EvoBiomeCount + Simulation.GetBiomes()[C.Cell]];
+		}
+		TMap<FIntVector, int32> Next;
+		for (const FEvoSpecies& A : Species)
+		{
+			if (A.Population < 3) { continue; }
+			for (const FEvoSpecies& B : Species)
+			{
+				if (B.Id <= A.Id || B.Population < 3) { continue; }
+				for (int32 Biome = 0; Biome < EvoBiomeCount; ++Biome)
+				{
+					if (Counts[A.Id * EvoBiomeCount + Biome] < 3 || Counts[B.Id * EvoBiomeCount + Biome] < 3) { continue; }
+					// Global diets could differ simply because the species also visit different biomes.
+					const auto& X = A.SelectionReport.LocalDiet[Biome];
+					const auto& Y = B.SelectionReport.LocalDiet[Biome];
+					double XY = 0.0, XX = 0.0, YY = 0.0;
+					for (int32 I = 0; I <= EvoMaxFoods; ++I)
+					{
+						XY += X[I] * Y[I];
+						XX += FMath::Square(X[I]);
+						YY += FMath::Square(Y[I]);
+					}
+					if (XX * YY <= 0.0 || XY >= 0.8 * FMath::Sqrt(XX * YY)) { continue; }
+					const FIntVector Pair(A.Id, B.Id, Biome);
+					const int32 Minutes = 1 + Streaks.FindRef(Pair);
+					Next.Add(Pair, Minutes);
+					if (A.Diet != B.Diet) { Run.HunterMinutes = FMath::Max(Run.HunterMinutes, Minutes); }
+					else if (Minutes > Run.NicheMinutes)
+					{
+						Run.NicheMinutes = Minutes;
+						Run.NicheBiome = Biome;
+						Run.SpeciesA = A.Id;
+						Run.SpeciesB = B.Id;
+					}
+				}
+			}
+		}
+		Streaks = MoveTemp(Next);
+	}
+
 	static FEvoBenchRun PlayBenchSeed(UWorld* World, UEvoSimulationSubsystem& Simulation, UEvoLevelDefinition* Level, int32 Seed, float Minutes, int32 PredatorMinute)
 	{
 		FEvoBenchRun Run;
@@ -1378,6 +1440,7 @@ namespace EvoDevPrivate
 		bool bPredatorsIntroduced = false;
 		double TotalSeconds = 0.0;
 		int64 TotalSteps = 0;
+		TMap<FIntVector, int32> Streaks;
 		for (int32 Minute = 0; Minute < FMath::CeilToInt(Minutes); ++Minute)
 		{
 			// Like a sensible player: predators only once the herd is big enough.
@@ -1390,6 +1453,7 @@ namespace EvoDevPrivate
 			const double Start = FPlatformTime::Seconds();
 			Simulation.RunHeadless(60.f);
 			const double Elapsed = FPlatformTime::Seconds() - Start;
+			MeasureCoexistence(Simulation, Run, Streaks);
 			const int64 Steps = FMath::Max<int64>(1, Simulation.GetStepCount() - StepsBefore);
 			TotalSeconds += Elapsed;
 			TotalSteps += Steps;
@@ -1507,6 +1571,8 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 			Run.LivingSpecies, Run.SpeciesTotal, Run.Speciations, Run.Extinctions, Run.Herbivores, Run.Carnivores, Run.MaxGeneration,
 			Run.Diversity, Run.Drift, Run.MeanStepMs, Run.MaxStepMs, Run.Checksum,
 			Run.Deterministic < 0 ? TEXT("") : (Run.Deterministic ? TEXT("  replay=IDENTICAL") : TEXT("  replay=MISMATCH")));
+		UE_LOG(LogEvolution, Display, TEXT("  coexistence: same diet class %d min (species %d/%d, biome %d), predator/prey %d min"),
+			Run.NicheMinutes, Run.SpeciesA, Run.SpeciesB, Run.NicheBiome, Run.HunterMinutes);
 		UE_LOG(LogEvolution, Display, TEXT("  forest=%.0f%% of land  canopy=%.0f%% of creatures  climbing gene=%.3f  climbers=%.0f%%"), 100.f * Run.Forest, 100.f * Run.Canopy, Run.Climbing, 100.f * Run.Climbers);
 		UE_LOG(LogEvolution, Display, TEXT("  glides=%d glidingSpecies=%d livingWithMembrane=%d"), Run.Glides, Run.GlidingSpecies, Run.Membranes);
 		UE_LOG(LogEvolution, Display, TEXT("  food web: %s  eaters (10 %%+): %s  dietOverlap=%.2f carcassStock=%.2f"), *FormatFoodShares(*Simulation, Run.FoodShares),
@@ -1614,7 +1680,7 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 	{
 		Csv += FString::Printf(TEXT(",eaters_%s"), Simulation->GetFood(F) ? *Simulation->GetFood(F)->Id.ToString().ToLower() : TEXT("unknown"));
 	}
-	Csv += TEXT(",eaters_hunting,diet_overlap,carcass_stock\n");
+	Csv += TEXT(",eaters_hunting,diet_overlap,carcass_stock,niche_minutes,hunter_minutes,niche_biome,species_a,species_b\n");
 	for (const FEvoBenchRun& Run : Runs)
 	{
 		Csv += FString::Printf(TEXT("%d,%.0f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%08x,%d,%.4f,%.4f,%.4f,%.4f,%d,%d,%d,%d,%d,%d,%d,%d,%d"),
@@ -1631,7 +1697,7 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		{
 			Csv += FString::Printf(TEXT(",%d"), Run.Eaters[F]);
 		}
-		Csv += FString::Printf(TEXT(",%.4f,%.4f\n"), Run.DietOverlap, Run.CarcassStock);
+		Csv += FString::Printf(TEXT(",%.4f,%.4f,%d,%d,%d,%d,%d\n"), Run.DietOverlap, Run.CarcassStock, Run.NicheMinutes, Run.HunterMinutes, Run.NicheBiome, Run.SpeciesA, Run.SpeciesB);
 	}
 	const FString CsvPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Bench"),
 		FString::Printf(TEXT("bench_%s_s%d_m%.0f_p%d.csv"), *FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S")), Seeds, Minutes, PredatorMinute));

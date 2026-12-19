@@ -1,0 +1,22 @@
+# New powers: drought, predators, cosmic rays, epidemic, volcano
+wait 6
+evo.Skip 150
+evo.ViewHerd 0.6 0
+wait 2
+evo.Power 6 20 20 3
+evo.Power 9 20 20 1
+evo.Power 10 20 20 1
+wait 1
+evo.Shot 01_mutation_fx
+wait 0.5
+evo.Power 11 20 20 1
+evo.Power 12 10 -150 1
+evo.Camera 0.5 10 -150
+wait 1.5
+evo.Shot 02_volcano
+wait 4
+evo.Shot 03_volcano_after
+wait 0.5
+evo.Stats
+wait 1
+evo.Quit

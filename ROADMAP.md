@@ -369,21 +369,95 @@ qu'en phase 2 (0,8 contre 4,9 par partie de 30 min) et la diversité au sein des
 
 Objectif : des interactions émergentes, au-delà de la prédation.
 
-- [ ] Habitats supplémentaires : sous-sol, végétation basse, air, eau, fonds (§8.1, §8.2)
-- [ ] Ressources et régimes : herbes, feuilles, graines, insectes, cadavres, algues (§4.2) *(en cours : herbe, fruits, cadavres, feuillage, insectes et graines en données ; algues avec l'habitat aquatique)*
-- [ ] Catégories végétales : arbres, aquatiques, spécialisées (§8.3)
+- [x] Habitats supplémentaires : sous-sol, végétation basse, air, eau, fonds (§8.1, §8.2)
+- [x] Ressources et régimes : herbes, feuilles, graines, insectes, cadavres, algues (§4.2)
+- [x] Catégories végétales : arbres, aquatiques, spécialisées (§8.3)
 - [x] Cycle de la matière : décomposition, charognards, nutriments (§8.4)
-- [ ] Compétition, mutualisme, parasitisme, commensalisme (§4.1)
-- [ ] Coévolution avec rendements décroissants (§4.3)
-- [ ] Dépendances écologiques et indicateur dans l'inspecteur (§4.4)
-- [ ] Migrations, routes visibles, historique (§5.3)
-- [ ] Comportements collectifs : troupeaux, chasse en groupe, surveillance (§5.2)
-- [ ] Maladies, résistances et épidémies (§9.1, §9.2)
-- [ ] Parasites spécialisés (§9.3)
-- [ ] Autres chemins d'innovation : vol, nage, carapace, vision nocturne, creusement (§3)
+- [x] Compétition, mutualisme, parasitisme, commensalisme (§4.1)
+- [x] Coévolution avec rendements décroissants (§4.3)
+- [x] Dépendances écologiques et indicateur dans l'inspecteur (§4.4)
+- [x] Migrations, routes visibles, historique (§5.3)
+- [x] Comportements collectifs : troupeaux, chasse en groupe, surveillance (§5.2)
+- [x] Maladies, résistances et épidémies (§9.1, §9.2)
+- [x] Parasites spécialisés (§9.3)
+- [x] Autres chemins d'innovation : vol, nage, carapace, vision nocturne, creusement (§3)
 
 **Terminé quand** : plusieurs espèces coexistent durablement dans un même biome grâce à des niches
-différentes.
+différentes. **Phase terminée le 19/12/2026.**
+
+#### Habitats, comportements et santé (19/12/2026)
+
+- Les sept couches de `DA_SimulationConfig` ont leurs propres effectifs, ressources et concurrents.
+  Les petits animaux accèdent au sous-bois. Les griffes donnent accès aux tubercules du sous-sol,
+  les nageoires aux algues et aux laminaires. Une membrane de niveau 2, une masse faible et une
+  locomotion suffisante permettent le vol actif. Le planage reste indépendant du vol propulsé.
+  Les antennes et la perception compensent la perte de vision nocturne. La carapace conserve
+  ses coûts de vitesse et d'escalade. Le journal enregistre les premières observations.
+- Une journée simulée dure 300 secondes. La position du soleil détermine la nuit de chaque case.
+  La caméra n'intervient dans aucune décision. Les cartes **Algues**, **Laminaires** et
+  **Tubercules** montrent les réserves.
+- Les animaux sociables rejoignent des congénères. Un adulte disponible peut surveiller le groupe
+  ou participer à une chasse et partager la viande. L'avantage relatif de vitesse, masse et
+  perception suit `(a-b)/(0,25+a+b)`. L'armure a aussi un rendement décroissant. Les mutations
+  restent indépendantes de la présence des prédateurs.
+- La carte **Migrations** montre le dernier trajet par espèce, du bleu au doré. Toutes les 40 s,
+  la simulation recherche au moins trois congénères partis du même voisinage et arrivés ensemble
+  dans une autre zone, à environ trois cases ou plus. Elle conserve le chemin réellement emprunté
+  par un représentant, sans les boucles, et les huit derniers trajets par espèce. Le journal
+  donne les cases de départ et d'arrivée. Une migration ne suppose aucun calendrier saisonnier.
+- La carte **Santé** distingue fièvre et parasites. La fièvre peut apparaître dans les groupes
+  denses et se transmettre dans la même couche entre espèces de la même lignée. La guérison donne
+  une immunité temporaire. Les parasites prélèvent de l'énergie et restent propres à l'espèce hôte.
+  Le trait de résistance coûte de l'énergie. Les deux affections sont des états de jeu abstraits.
+- La dépendance affichée correspond à la part d'énergie fournie par les fruits au dernier bilan.
+  Le transport des graines accélère la croissance des arbres là où le climat le permet. Le survol
+  des détails donne les semis réussis, la concurrence entre espèces, la part des restes de chasse
+  consommée, les pertes dues aux parasites, les innovations et les trajets. Les plantes restent
+  des stocks par case et les parasites ne possèdent pas de génome indépendant.
+- La v10 conserve les états individuels, le dernier bilan complet, les trajets et les interactions.
+  Une nouvelle fenêtre de mesure commence au chargement. Les versions 2 à 9 sont reprises.
+
+#### Vérification de la coexistence (19/12/2026)
+
+Pour distinguer une rencontre d'une coexistence durable, le banc relève chaque minute les mêmes
+deux espèces, chacune représentée par au moins trois individus dans le même biome. Il compare
+l'énergie qu'elles ont effectivement tirée de chaque aliment **dans ce biome** pendant le dernier
+bilan. Un recouvrement de Pianka inférieur à 0,8 compte comme régime distinct. Un bilan vide ou
+un relevé manqué interrompt la série. Ce seuil est une convention de mesure, sans effet sur le jeu.
+Le CSV conserve les plus longues séries entre espèces du même régime général (`niche_minutes`,
+`niche_biome`, `species_a`, `species_b`) et entre prédateur et proie (`hunter_minutes`).
+
+- Sur la côte, les espèces 0 et 2 atteignent **17 relevés consécutifs** sur la graine 8919 et
+  **11** sur la graine 24757. Dans la partie 8919, les Solaebu et les Velako sont encore présents
+  à 30 min. Leurs régimes à l'échelle de la planète diffèrent aussi, avec davantage d'herbe
+  et de feuilles chez les premiers, d'algues et de tubercules chez les seconds.
+- Sur la graine 64352, le banc mesure **14 relevés consécutifs** entre prédateur et proie.
+  À 30 min, 164 prédateurs subsistent parmi 522 animaux. Sur l'ensemble des graines, les
+  prédateurs survivent dans 3 parties sur 10, contre 1 sur 10 à l'étape précédente. Leur survie
+  reste variable. Les insectes du sous-bois et les graines sont peu exploités dans cette série.
+- Les réserves initiales d'insectes volants ont fait plafonner plusieurs mondes à 2 000 animaux.
+  Réglage retenu après comparaison à graines égales, 11 unités au lieu de 24 et repousse à 0,015,
+  algues à 22 et laminaires à 28. Aucune intervention sur les mutations ou la diversité.
+- `phase4.txt` vérifie les trajets voisins, les compteurs d'occupation et les rendements
+  décroissants. Sur cinq parties de 30 min, il observe les sept couches, les cinq innovations,
+  69 trajets conservés, 4 296 semis, 191 chasses en groupe, 600 attaques sous surveillance,
+  7 102 cas de fièvre, 3 102 guérisons et 1 194 infestations. Les mesures d'énergie liée à la
+  concurrence, au parasitisme et aux restes de chasse sont toutes positives.
+- Les nouvelles parties de « Le premier souffle » utilisent la graine 64352. Le départ 2026
+  s'éteignait avant cinq minutes sans intervention. Le test d'île est une expérience terrestre
+  qui ferme temporairement l'air et les couches aquatiques. Avec les sept couches disponibles,
+  le détroit n'assure plus l'isolement et la graine 1000 ne se sépare pas en 60 min.
+
+#### Banc de référence final de la phase 4
+
+| Banc | Survie | Population | Espèces vivantes | Spéciations | Générations | Diversité | ms / pas | Prédateurs vivants |
+|---|---|---|---|---|---|---|---|---|
+| 10 min, sans prédateurs | 10/10 | 62,8 [7..120] | 1,0 | 0 | 23,3 | 0,132 | 0,143 | – |
+| 12 min, prédateurs dès 3 min | 10/10 | 75,8 [9..308] | 1,3 | 0,2 | 27,8 | 0,127 | 0,143 | 1/10 |
+| 30 min, prédateurs dès 5 min | 10/10 | 570,3 [81..1167] | 1,7 | 0,5 | 72,3 | 0,172 | 0,170 | 3/10 |
+
+`bench_reference.txt` rejoue les dix parties longues à l'identique. Le recouvrement moyen des
+régimes à la fin vaut 0,282 sur les six parties ayant au moins deux espèces avec un bilan exploitable.
 
 #### Plan de la phase 4 (19/12/2026)
 
@@ -457,7 +531,7 @@ phase 3 comprises). La coexistence prédateurs / proies est à obtenir dans cett
   de faim dès la 2e minute (tirage, avant que ces ressources comptent) ; prédateurs vivants à 30 min dans
   1 partie sur 10 seulement.
 
-#### Valeurs de la phase 4 (19/12/2026, feuillage, insectes et graines)
+#### Valeurs intermédiaires de la phase 4 (19/12/2026, feuillage, insectes et graines)
 
 | Banc | Survie | Population | Espèces vivantes | Spéciations | Extinctions | Générations | Diversité | ms / pas | Feuillage | Insectes | Graines | Recouvrement | Prédateurs vivants |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -665,3 +739,13 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     1368 s) et île (936 s) réussis ;
   - `diets.txt` : captures en français des cartes, de la galerie (bec, tête allongée) et de l'inspecteur ;
     les gros plans 3D restent peu lisibles (créatures vues de dos).
+- 19/12/2026 — Phase 4 terminée. Habitats, innovations, alimentation aquatique, groupes, migrations,
+  santé, relations, inspecteur et sauvegarde v10. Compilation UE 5.9, données et widget régénérés,
+  français et anglais compilés. Vérifications dans `Tools/Scripts/` :
+  - `bench_reference.txt` et `phase4.txt` réussis, résultats détaillés dans la phase 4.
+  - `ecosystem.txt` sur la graine 8919, captures des algues, des migrations et de la santé.
+    Même empreinte `557fceb3` avant et après rechargement à 1 128 créatures.
+  - `saves.txt` charge les témoins v2 à v9. Les deux dispositions de génome en v10 donnent
+    `62aa87ab` sur 457 créatures, avec reprise en vol.
+  - `evolution.txt` réussit les traits, l'hérédité, la montagne et l'île terrestre.
+    Séparations à 564 et 1 236 secondes, aucun croisement après réouverture.

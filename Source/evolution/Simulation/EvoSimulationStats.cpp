@@ -274,17 +274,21 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		const int32 MinCount = FMath::Max(4, FMath::CeilToInt(Group.Num() * Config->MinSplitFraction));
 		TArray<int32> Counts;
 		Counts.SetNumZeroed(RegionSizes.Num());
+		int32 LandResidents = 0;
 		for (int32 I : Group)
 		{
 			const int32 R = Region[Creatures[I].Cell];
-			if (Counts.IsValidIndex(R)) { ++Counts[R]; }
+			if (Counts.IsValidIndex(R)) { ++Counts[R]; ++LandResidents; }
 		}
 		int32 Separate = INDEX_NONE;
 		for (int32 R = 0; R < Counts.Num(); ++R)
 		{
-			if (Counts[R] >= MinCount && Group.Num() - Counts[R] >= MinCount
+			if (Counts[R] >= MinCount && LandResidents - Counts[R] >= MinCount
 				&& (Separate == INDEX_NONE || Counts[R] < Counts[Separate])) { Separate = R; }
 		}
+
+		// Once the barrier is actually used, require the same gene-flow test as on continuous terrain.
+		if (LandResidents < Group.Num()) { Separate = INDEX_NONE; }
 
 		// Two-means clustering on the genes: seeds are the individual farthest from the mean and
 		// the one farthest from that first seed. Separated populations drift apart and split here.
@@ -589,6 +593,7 @@ FEvoSelectionReport UEvoSimulationSubsystem::BuildSelectionReport(const FEvoSpec
 	R.OldAgeRisk = Risk(DeathsOf(EvoDeath::Fixed(EEvoDeathCause::OldAge)));
 
 	R.FoodEnergy = static_cast<float>(T.FoodEnergy / Lived);
+	FMemory::Memcpy(R.LocalDiet, T.LocalDiet, sizeof(R.LocalDiet));
 	R.FruitEnergy = static_cast<float>(T.FruitEnergy / Lived);
 	R.MeatEnergy = static_cast<float>(T.MeatEnergy / Lived);
 	for (int32 F = 0; F < Foods.Num(); ++F)
@@ -904,6 +909,7 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 	MixFloats(Biomass);
 	MixFloats(Fertility);
 	MixFloats(TreeCover);
+	MixFloats(HuntRemains);
 	MixFloats(Fruit);
 	for (const TArray<float>& Stock : FoodStocks)
 	{
@@ -918,6 +924,11 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 		Hash = FCrc::MemCrc32(C.Genome.Latent, sizeof(C.Genome.Latent), Hash);
 		Hash = HashCombine(Hash, GetTypeHash(C.Cell));
 		Hash = HashCombine(Hash, GetTypeHash(C.Energy));
+		const FEvoEcologyState& E = C.Ecology;
+		for (float Value : {C.Health, E.Fever, E.Immunity, E.Parasite, E.SeedLife}) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
+		Hash = HashCombine(Hash, GetTypeHash(E.ParasiteHost));
+		Hash = HashCombine(Hash, GetTypeHash(E.SeedOrigin));
+		Hash = FCrc::MemCrc32(E.Trail.GetData(), E.Trail.Num() * sizeof(int32), Hash);
 		Hash = HashCombine(Hash, GetTypeHash(C.Layer));
 		Hash = HashCombine(Hash, GetTypeHash(C.TargetCell));
 		Hash = HashCombine(Hash, GetTypeHash(C.TargetLayer));
@@ -932,6 +943,13 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 		Hash = HashCombine(Hash, GetTypeHash(S.TotalBirths));
 		Hash = HashCombine(Hash, GetTypeHash(static_cast<uint8>(S.SplitKind)));
 		Hash = HashCombine(Hash, GetTypeHash(S.Glides));
+		Hash = HashCombine(Hash, GetTypeHash(S.Ecology.Discoveries));
+		Hash = HashCombine(Hash, GetTypeHash(S.Ecology.Cases));
+		Hash = HashCombine(Hash, GetTypeHash(S.Ecology.Dispersals));
+		for (const FEvoRoute& Route : S.Ecology.Routes)
+		{
+			Hash = FCrc::MemCrc32(Route.Cells.GetData(), Route.Cells.Num() * sizeof(int32), Hash);
+		}
 		Hash = HashCombine(Hash, GetTypeHash(S.KeyEvents.Num()));
 		Hash = HashCombine(Hash, GetTypeHash(S.AncestorForms.Num()));
 	}
@@ -953,6 +971,10 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.RandomState = Rng.GetCurrentSeed();
 	Out.GridSubdivisions = Grid->GetSubdivisions();
 	Out.SimTime = SimTime;
+	Out.NextStatsTime = NextStatsTime;
+	Out.NextHistoryTime = NextHistoryTime;
+	Out.NextSpeciationTime = NextSpeciationTime;
+	for (const UEvoFoodResource* Food : Foods) { Out.FoodLayout.Add(Food->Id); }
 	Out.StepCount = StepCount;
 	Out.NextCreatureId = NextCreatureId;
 	Out.GlobalTemperatureDrift = GlobalTemperatureDrift;
@@ -968,6 +990,7 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.Biomass = Biomass;
 	Out.MutationBoost = MutationBoost;
 	Out.TreeCover = TreeCover;
+	Out.HuntRemains = HuntRemains;
 	Out.Fruit = Fruit;
 	for (int32 F = 0; F < Foods.Num(); ++F)
 	{
@@ -1014,6 +1037,7 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 		Save.OtherParentId = C.OtherParentId;
 		Save.MutationDistance = C.MutationDistance;
 		Save.Layer = C.Layer;
+		Save.Ecology = C.Ecology;
 		Save.TargetCell = C.TargetCell;
 		Save.FacingCell = C.FacingCell;
 		Save.TargetLayer = C.TargetLayer;
@@ -1057,6 +1081,12 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	NextHistoryTime = SimTime;
 	NextSpeciationTime = SimTime + Config->SpeciationInterval;
 	NextSelectionReportTime = SimTime + Config->SelectionReportInterval;
+	if (Snapshot.Version >= 10)
+	{
+		NextStatsTime = Snapshot.NextStatsTime;
+		NextHistoryTime = Snapshot.NextHistoryTime;
+		NextSpeciationTime = Snapshot.NextSpeciationTime;
+	}
 	CurrentHistoryInterval = Snapshot.Species.Num() > 0 ? Snapshot.Species[0].HistorySampleInterval : Config->HistoryInterval;
 
 	CopyLayer(Altitude, Snapshot.Altitude);
@@ -1069,6 +1099,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	CopyLayer(Biomass, Snapshot.Biomass);
 	CopyLayer(MutationBoost, Snapshot.MutationBoost);
 	CopyLayer(TreeCover, Snapshot.TreeCover);
+	CopyLayer(HuntRemains, Snapshot.HuntRemains);
 	CopyLayer(Fruit, Snapshot.Fruit);
 	// Version 9: food stocks found again by Id (saves before it, or foods added since: carcasses empty,
 	// produced foods at their capacity once the climate is restored below).
@@ -1126,6 +1157,16 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	Species = MoveTemp(Upgraded.Species);
 	for (FEvoSpecies& S : Species)
 	{
+		if (!Snapshot.FoodLayout.IsEmpty())
+		{
+			const auto Previous = MoveTemp(S.SelectionReport.FoodSources);
+			S.SelectionReport.FoodSources.Init(0.f, Foods.Num());
+			for (int32 I = 0; I < Snapshot.FoodLayout.Num() && I < Previous.Num(); ++I)
+			{
+				const int32 Food = FindFood(Snapshot.FoodLayout[I]);
+				if (Food != INDEX_NONE) { S.SelectionReport.FoodSources[Food] = Previous[I]; }
+			}
+		}
 		GenomeConfig->Sanitize(S.FounderGenome);
 		GenomeConfig->Sanitize(S.TypeSpecimen.Genome);
 		for (FEvoAncestorForm& Form : S.AncestorForms)
@@ -1175,7 +1216,9 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		C.Health = Save.Health;
 		C.Age = Save.Age;
 		C.ReproCooldown = Save.ReproCooldown;
-		C.Layer = Save.Layer <= static_cast<uint8>(EEvoHabitatLayer::Canopy) ? Save.Layer : 0;
+		C.Ecology = Save.Ecology;
+		C.Abilities = AbilitiesOf(C);
+		C.Layer = Save.Layer < EvoLayerCount ? Save.Layer : 0;
 		C.TargetLayer = C.Layer;
 		if (Snapshot.Version >= 7)
 		{
@@ -1190,7 +1233,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 			if (Grid->IsValidCell(Save.TargetCell))
 			{
 				C.TargetCell = Save.TargetCell;
-				C.TargetLayer = Save.TargetLayer <= static_cast<uint8>(EEvoHabitatLayer::Canopy) ? Save.TargetLayer : C.Layer;
+				C.TargetLayer = Save.TargetLayer < EvoLayerCount ? Save.TargetLayer : C.Layer;
 				C.MoveProgress = FMath::Clamp(Save.MoveProgress, 0.f, 1.f);
 				C.State = Save.State;
 			}
@@ -1231,7 +1274,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		}
 	}
 	// Levels present now count as seen (a module added to the config since the save would otherwise look new).
-	// Selection reports are not saved: a new window starts now.
+	// The last complete report stays visible. Start a fresh measurement window.
 	for (FEvoSpecies& S : Species)
 	{
 		MarkSeenModules(S, S.FounderGenome);
@@ -1257,7 +1300,10 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	SpeciationDiagnostics = FEvoSpeciationDiagnostics();
 	TimeSpeed = EEvoTimeSpeed::Normal;
 	SpeedBeforePause = EEvoTimeSpeed::Normal;
-	UpdateStatistics(false);
+	// The last sample may be slightly behind the current population. Sampling here would
+	// spuriously trigger lineage events and shift the saved reporting schedule.
+	if (Snapshot.Version < 10) { UpdateStatistics(false); }
+	else { OnStatisticsUpdated.Broadcast(); }
 	// Detection state missing from older saves: measured from now on.
 	for (FEvoSpecies& S : Species)
 	{

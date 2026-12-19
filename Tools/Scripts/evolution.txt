@@ -5,6 +5,7 @@ evo.TestHeredity
 evo.TestMountain 1000
 evo.Lineage
 evo.Events 3
+# Terrestrial control: flight and swimming would allow crossing the strait.
 evo.TestIsland 1000
 evo.Lineage
 evo.Events 3

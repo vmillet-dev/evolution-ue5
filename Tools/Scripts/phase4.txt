@@ -1,0 +1,5 @@
+# Natural emergence and actual interactions, five 30-minute runs. No forced mutation.
+wait 2
+evo.TestEcology
+evo.Events 4
+evo.Quit

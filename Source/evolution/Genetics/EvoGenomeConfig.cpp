@@ -448,6 +448,8 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	S.Aggression = Trait(TEXT("Aggression"), 0.5f);
 	S.Caution = Trait(TEXT("Caution"), 0.5f);
 	S.Fins = Trait(TEXT("Fins"), 0.f);
+	S.Resistance = Trait(TEXT("Immunity"), 0.f);
+	S.Perception = Vision;
 	const float Reach = Trait(TEXT("Proportions"), 0.5f) - 0.5f;
 	const float Shell = Trait(TEXT("Shell"), 0.f);
 	S.BodyMass = FMath::Lerp(T.MinBodyMass, T.MaxBodyMass, Size);

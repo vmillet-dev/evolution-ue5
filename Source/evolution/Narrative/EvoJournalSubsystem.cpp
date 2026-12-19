@@ -1,6 +1,7 @@
 // Evolution — event journal: the structured events of the simulation told as short sentences.
 
 #include "Narrative/EvoJournalSubsystem.h"
+#include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -208,10 +209,12 @@ EEvoJournalCategory UEvoJournalSubsystem::GetEventJournalCategory(const UEvoSimu
 	case EEvoEventType::NewTrait:
 	case EEvoEventType::PopulationMilestone:
 	case EEvoEventType::PopulationBoom:
+	case EEvoEventType::Migration:
 	case EEvoEventType::Colonization:
 		return EEvoJournalCategory::Milestone;
 	case EEvoEventType::Adaptation:
 		return EEvoJournalCategory::Adaptation;
+	case EEvoEventType::Outbreak:
 	case EEvoEventType::PopulationCrash:
 	case EEvoEventType::PressureShift:
 	case EEvoEventType::Extinction:
@@ -287,8 +290,20 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsyste
 			TraitName(Simulation, Result.Trait), FText::AsPercent(Result.Before), FText::AsPercent(Result.After)));
 	}
 	case EEvoEventType::Innovation:
+		for (const FEvoAdaptationRule& Rule : Simulation.GetConfig()->Adaptations)
+		{
+			if (Result.Trait == StaticEnum<EEvoAdaptation>()->GetNameByValue(static_cast<int64>(Rule.Ability)))
+			{
+				return FText::Format(LOCTEXT("Observed", "{0} · {1} observed for the first time with {2} at level {3}."), Subject, Rule.Name, TraitName(Simulation, Cause.Source), Count(Cause.Value));
+			}
+		}
 		return FText::Format(LOCTEXT("FirstGlide", "First glide for the {0}! A climber spread its level {1} membrane and glided from the canopy to a nearby cell."),
 			Subject, Count(Cause.Value));
+	case EEvoEventType::Migration:
+		return FText::Format(LOCTEXT("Migration", "{0} · {1} individuals migrated from cell {2} to cell {3}."),
+			Subject, FText::AsNumber(Result.Count), Count(Result.Before), Count(Result.After));
+	case EEvoEventType::Outbreak:
+		return FText::Format(LOCTEXT("Outbreak", "Fever is spreading among the {0}. {1} are ill."), Subject, FText::AsNumber(Result.Count));
 	case EEvoEventType::NewTrait:
 		return FText::Format(LOCTEXT("NewTrait", "{0}: first individual with {1} at level {2} (its parent: {3})."),
 			Subject, TraitName(Simulation, Result.Trait), Count(Result.After), Count(Result.Before));

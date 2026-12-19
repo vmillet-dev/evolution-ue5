@@ -321,7 +321,7 @@ void UEvoSimulationSubsystem::UpdateTrees(float Dt)
 		}
 		const float TreeCapacity = ComputeTreeCapacity(Cell);
 		float& Trees = TreeCover[Cell];
-		Trees += (TreeCapacity - Trees) * FMath::Min(1.f, (TreeCapacity > Trees ? Config->TreeGrowthRate : Config->TreeDeclineRate) * Dt);
+		Trees += (TreeCapacity - Trees) * FMath::Min(1.f, (TreeCapacity > Trees ? Config->TreeGrowthRate * FMath::Lerp(Config->UnassistedTreeSpread, 1.f, FMath::Clamp(Trees / 0.5f, 0.f, 1.f)) : Config->TreeDeclineRate) * Dt);
 		const float FruitMax = Trees * Config->FruitCapacity;
 		Fruit[Cell] = Fruit[Cell] < FruitMax ? Fruit[Cell] + (FruitMax - Fruit[Cell]) * FruitStep : FruitMax;
 	}

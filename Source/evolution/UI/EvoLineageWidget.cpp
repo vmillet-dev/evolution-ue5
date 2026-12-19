@@ -214,6 +214,11 @@ int32 UEvoLineageWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Ge
 		if (int32 Shell = Level(TEXT("Shell"))) { Oval(-3, -11, 27, 8 + 4 * Shell, Coat * 0.4f); }
 		if (int32 Skin = Level(TEXT("Membrane"))) { Oval(-3, 3, 19 + 3 * Skin, 2 + 2 * Skin, Coat * 1.5f); }
 		if (int32 Fins = Level(TEXT("Fins"))) { Line({0, 3}, {-12, 12. + Fins * 4}, 7, Coat * 0.6f); }
+		if (int32 Claws = Level(TEXT("Claws")))
+		{
+			Line({15, 8}, {25. + 3 * Claws, 21}, 4.f, Coat * 1.65f);
+			Line({12, 12}, {21. + 3 * Claws, 24}, 3.f, Coat * 1.65f);
+		}
 		// Diets show on the head: browsers have a long head, insect eaters a thin snout, seed eaters a hard beak.
 		const float Browse = Gene(TEXT("Browsing"));
 		const float HeadFront = 45.f + 10.f * Browse;

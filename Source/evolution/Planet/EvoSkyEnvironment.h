@@ -101,5 +101,6 @@ protected:
 
 private:
 	float SunAngle = 0.f;
+	bool bPreviewSun = false;
 	float RecaptureTimer = 0.f;
 };

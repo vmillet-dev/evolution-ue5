@@ -43,7 +43,7 @@ void UEvoSimulationSubsystem::LoadFoods()
 		Foods.Add(TreeFruit);
 	}
 
-	constexpr int32 NumLayers = static_cast<int32>(EEvoHabitatLayer::Canopy) + 1;
+	constexpr int32 NumLayers = EvoLayerCount;
 	LayerFoods.Reset();
 	LayerFoods.SetNum(NumLayers);
 	FoodTraits.Reset();
@@ -132,7 +132,8 @@ float UEvoSimulationSubsystem::ComputeFoodCapacity(int32 FoodIndex, int32 Cell) 
 		return 0.f;
 	}
 	const UEvoFoodResource* Food = Foods[FoodIndex];
-	if (Food->Source != EEvoFoodSource::Produced || Altitude[Cell] < 0.f)
+	const bool bAquatic = Food->Layer == EEvoHabitatLayer::Water || Food->Layer == EEvoHabitatLayer::Seabed;
+	if (Food->Source != EEvoFoodSource::Produced || (Food->Layer != EEvoHabitatLayer::Air && bAquatic != (Altitude[Cell] < 0.f)))
 	{
 		return 0.f;
 	}
@@ -214,6 +215,7 @@ void UEvoSimulationSubsystem::UpdateFoods(float Dt)
 			{
 				Decayed = Amount;
 			}
+			HuntRemains[Cell] *= 1.f - Decayed / Amount;
 			Amount -= Decayed;
 			Fertility[Cell] = FMath::Min(1.f, Fertility[Cell] + Decayed * Food->NutrientsPerUnit);
 		}
@@ -230,5 +232,7 @@ void UEvoSimulationSubsystem::DepositCarcass(const FEvoCreature& C, float Fracti
 	const UEvoFoodResource* Food = Foods[CarcassFood];
 	const float Growth = FMath::Clamp(C.Age / FMath::Max(C.Phenotype.MaturityAge, 0.1f), 0.35f, 1.f);
 	float& Amount = FoodStocks[CarcassFood][C.Cell];
+	const float Before = Amount;
 	Amount = FMath::Min(Food->MaxAmount, Amount + C.Phenotype.BodyMass * Growth * Food->AmountPerMass * FMath::Min(Fraction, 1.f));
+	if (C.DeathCause == static_cast<uint8>(EEvoDeathCause::Predation)) { HuntRemains[C.Cell] += Amount - Before; }
 }

@@ -1,4 +1,5 @@
 // Evolution — deterministic heredity and barrier experiments.
+#include "Debug/EvoDevSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -51,6 +52,17 @@ namespace EvoExperiments
 		Sim->CaptureSnapshot(Setup);
 		if (Setup.Creatures.Num() < 2) { return; }
 
+		// An ocean is no longer a guaranteed barrier. This control explicitly tests terrestrial
+		// isolation. The separate ecology experiment keeps all habitats available.
+		auto& Habitats = Sim->GetConfig()->Habitats;
+		TGuardValue<TArray<FEvoHabitat>> RestoreHabitats(Habitats, TArray<FEvoHabitat>(Habitats));
+		if (bSea)
+		{
+			for (FEvoHabitat& H : Habitats)
+			{
+				if (H.Requires == EEvoAdaptation::Flight || H.Requires == EEvoAdaptation::Swimming) { H.MaxMass = 0.f; }
+			}
+		}
 		// Divide the existing herd between two grassy valleys. No genetic edits or threshold changes.
 		// With bSea, the sea replaces the ridge: each valley becomes an island smaller than IslandSize.
 		TArray<int32> Valley[2], Divide;
@@ -121,7 +133,7 @@ namespace EvoExperiments
 			TMap<int32, int32> Present;
 			for (const auto& C : Sim->GetCreatures())
 			{
-				const int32 Place = 2 * C.Cell + C.Layer;
+				const int32 Place = EvoLayerCount * C.Cell + C.Layer;
 				const int32* Other = Present.Find(Place);
 				Contacts += Other && *Other != C.SpeciesId;
 				Present.Add(Place, C.SpeciesId);
@@ -136,6 +148,80 @@ namespace EvoExperiments
 		UE_LOG(LogEvolution, Display, TEXT("%s %d: %s split=%.1fs genetic=%.3f shape=%.3f contacts=%d sexual=%d solo=%d cross=%d"),
 			Name, Seed, bPassed ? TEXT("PASSED") : TEXT("FAILED"), When, Distance, Shape, Contacts, Sexual, Solo, Cross);
 	}
+
+	// End-to-end evidence from untouched founders. Accumulate across seeds, never edit a genome.
+	static void Ecology(const TArray<FString>& Args, UWorld* World)
+	{
+		auto* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
+		if (!Sim || !Sim->GetLevel()) { return; }
+		int32 Layers = 0, Abilities = 0, Routes = 0, Outbreaks = 0, Deposits = 0, Cases = 0;
+		int32 Transmitted = 0, Recoveries = 0, Carriers = 0, Herds = 0, Packs = 0, Watches = 0;
+		double Competition = 0, Scraps = 0, Drain = 0;
+		const auto Edge = &FEvoPhenotype::RelativeAdvantage;
+		bool bValid = Edge(0.5f, 0.5f) == 0.f && Edge(0.75f, 0.5f) > Edge(0.75f, 0.65f)
+			&& Edge(1.f, 0.5f) - Edge(0.75f, 0.5f) < Edge(0.75f, 0.5f) - Edge(0.5f, 0.5f);
+		for (int32 Seed : {1000, 8919, 16838, 32676, 64352})
+		{
+			Sim->StartNewGame(Sim->GetLevel(), Seed);
+			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			bool bIntroduced = false;
+			for (int32 Minute = 0; Minute < 30; ++Minute)
+			{
+				if (!bIntroduced && Minute >= 5 && Sim->GetTotalPopulation() >= 60)
+				{
+					UEvoDevSubsystem::IntroducePredators(World, 8);
+					bIntroduced = true;
+				}
+				Sim->RunHeadless(60.f);
+				TArray<int32> Counts;
+				Counts.Init(0, Sim->GetNumCells());
+				for (const FEvoCreature& C : Sim->GetCreatures())
+				{
+					++Counts[C.Cell];
+					Layers |= 1 << C.Layer;
+					bValid &= C.Layer < EvoLayerCount && C.TargetLayer < EvoLayerCount && FMath::IsFinite(C.Energy);
+					bValid &= C.Ecology.Trail.Num() <= 24;
+				}
+				for (int32 I = 0; I < Counts.Num(); ++I) { bValid &= Counts[I] == Sim->GetCreatureCounts()[I]; }
+			}
+			for (const FEvoSpecies& S : Sim->GetAllSpecies())
+			{
+				const FEvoEcologyRecord& E = S.Ecology;
+				Abilities |= E.Discoveries;
+				Routes += E.Routes.Num();
+				bValid &= E.Routes.Num() <= 8;
+				for (const FEvoRoute& Route : E.Routes)
+				{
+					bValid &= Route.Group >= Sim->GetConfig()->MigrationGroup;
+					for (int32 I = 1; I < Route.Cells.Num(); ++I)
+					{
+						bValid &= Sim->GetGrid().GetNeighbors(Route.Cells[I-1]).Contains(Route.Cells[I]);
+					}
+				}
+				Deposits += E.Dispersals;
+				Competition += E.ContestedEnergy;
+				Scraps += E.SharedRemains;
+				Cases += E.Cases;
+				Outbreaks += E.LastOutbreak >= 0.f;
+				Transmitted += E.Transmissions;
+				Recoveries += E.Recoveries;
+				Carriers += E.Infestations;
+				Drain += E.Drained;
+				Herds += E.HerdMoves;
+				Packs += E.PackHunts;
+				Watches += E.Watches;
+			}
+			UE_LOG(LogEvolution, Display, TEXT("Ecology seed %d: cumulative layers=%x abilities=%x routes=%d"), Seed, Layers, Abilities, Routes);
+		}
+		bValid &= Layers == (1 << EvoLayerCount) - 1 && (Abilities & 0x3e) == 0x3e && Routes && Deposits && Competition > 0 && Scraps > 0;
+		bValid &= Outbreaks && Transmitted && Recoveries && Carriers && Drain > 0 && Herds && Packs && Watches;
+		UE_LOG(LogEvolution, Display, TEXT("Ecology: %s layers=%x abilities=%x routes=%d seed deposits=%d competition=%.1f scraps=%.1f cases=%d outbreaks(species)=%d transmitted=%d recoveries=%d parasites=%d drain=%.1f herd=%d pack=%d watch=%d"),
+			bValid ? TEXT("PASSED") : TEXT("FAILED"), Layers, Abilities, Routes, Deposits, Competition, Scraps, Cases,
+			Outbreaks, Transmitted, Recoveries, Carriers, Drain, Herds, Packs, Watches);
+	}
+
+	static FAutoConsoleCommandWithWorldAndArgs TestEcology(TEXT("evo.TestEcology"), TEXT("Check natural habitat use, migrations, interactions and health on five seeds"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Ecology));
 
 	static void Mountain(const TArray<FString>& Args, UWorld* World) { Barrier(Args, World, false); }
 	static void Island(const TArray<FString>& Args, UWorld* World) { Barrier(Args, World, true); }

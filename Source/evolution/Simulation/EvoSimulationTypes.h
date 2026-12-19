@@ -16,12 +16,62 @@ enum class EEvoCreatureState : uint8
 	Gliding
 };
 
+/** Saved contact timers, transported seeds and the current migration window. */
+USTRUCT()
+struct FEvoEcologyState
+{
+	GENERATED_BODY()
+
+	UPROPERTY() float Fever = 0.f;
+	UPROPERTY() float Immunity = 0.f;
+	UPROPERTY() int32 ParasiteHost = INDEX_NONE;
+	UPROPERTY() float Parasite = 0.f;
+	UPROPERTY() int32 SeedOrigin = INDEX_NONE;
+	UPROPERTY() float SeedLife = 0.f;
+	UPROPERTY() TArray<int32> Trail;
+};
+
+USTRUCT()
+struct FEvoRoute
+{
+	GENERATED_BODY()
+
+	UPROPERTY() float Time = 0.f;
+	UPROPERTY() int32 Generation = 0;
+	UPROPERTY() int32 Group = 0;
+	UPROPERTY() TArray<int32> Cells;
+};
+
+/** Cumulative observed interactions, never inferred from a species' diet alone. */
+USTRUCT()
+struct FEvoEcologyRecord
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Discoveries = 0;
+	UPROPERTY() int32 Cases = 0;
+	UPROPERTY() int32 Transmissions = 0;
+	UPROPERTY() int32 Recoveries = 0;
+	UPROPERTY() int32 Infestations = 0;
+	UPROPERTY() float Drained = 0.f;
+	UPROPERTY() int32 PackHunts = 0;
+	UPROPERTY() int32 Watches = 0;
+	UPROPERTY() int32 HerdMoves = 0;
+	UPROPERTY() int32 Dispersals = 0;
+	UPROPERTY() float SharedRemains = 0.f;
+	UPROPERTY() float ContestedEnergy = 0.f;
+	UPROPERTY() float LastOutbreak = -1000.f;
+	UPROPERTY() TArray<FEvoRoute> Routes;
+};
+
 /**
  * One individual. Plain data stored in a contiguous array (no actor per creature).
  * Position is a cell (plus a move towards a neighbour): the simulation never sees 3D coordinates.
  */
 struct FEvoCreature
 {
+	FEvoEcologyState Ecology;
+	int32 Abilities = 0;
 	/** Unique identifier of the individual (never reused in a game). */
 	int32 Id = INDEX_NONE;
 	int32 SpeciesId = 0;
@@ -466,6 +516,9 @@ struct EVOLUTION_API FEvoSelectionReport
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	TArray<float> FoodSources;
 
+	/** Per-biome energy observed during this window, for the coexistence bench (last slot = hunting). */
+	float LocalDiet[EvoBiomeCount][EvoMaxFoods + 1] = {};
+
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float BasalBurn = 0.f;
 
@@ -500,6 +553,7 @@ struct FEvoSelectionTally
 	double MeatEnergy = 0.0;
 	/** Part of FoodEnergy drawn from each food resource. */
 	double FoodSources[EvoMaxFoods] = {};
+	float LocalDiet[EvoBiomeCount][EvoMaxFoods + 1] = {};
 	/** Food won (+) or lost (-) at shared cells because of body size, compared with an even share. */
 	double CompetitionEnergy = 0.0;
 	double BasalBurn = 0.0;
@@ -580,7 +634,9 @@ enum class EEvoEventType : uint8
 	/** Recorded from outside (Blueprint, mods), described by its Text. */
 	Custom				UMETA(DisplayName = "Custom"),
 	/** First successful use by a species, with the innovation Id in Consequence.Trait. */
-	Innovation			UMETA(DisplayName = "Innovation")
+	Innovation			UMETA(DisplayName = "Innovation"),
+	Migration,
+	Outbreak
 };
 
 /** What brought an event about. */
@@ -812,6 +868,8 @@ struct EVOLUTION_API FEvoSpecies
 {
 	GENERATED_BODY()
 
+	UPROPERTY() FEvoEcologyRecord Ecology;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 Id = INDEX_NONE;
 
@@ -976,8 +1034,8 @@ struct EVOLUTION_API FEvoSpecies
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float HistorySampleInterval = 2.f;
 
-	/** Last complete selection report (not saved: rebuilt one window after loading). */
-	UPROPERTY(Transient, BlueprintReadOnly, Category = "Evolution")
+	/** Last complete selection report. The next measurement window begins at load. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	FEvoSelectionReport SelectionReport;
 
 	/** Totals of the window in progress. */
@@ -1020,7 +1078,7 @@ struct EVOLUTION_API FEvoSpecies
 	int32 LastDeathCell = INDEX_NONE;
 
 	/** Individuals living in the canopy (refreshed with the statistics). */
-	UPROPERTY(Transient, BlueprintReadOnly, Category = "Evolution")
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 CanopyPopulation = 0;
 
 	/** One bit per habitat layer (EEvoHabitatLayer) the species has settled in (version 6; 0 = unknown). */
@@ -1077,6 +1135,7 @@ struct EVOLUTION_API FEvoCreatureSave
 	UPROPERTY() int32 ParentId = INDEX_NONE;
 	UPROPERTY() int32 OtherParentId = INDEX_NONE;
 	UPROPERTY() float MutationDistance = 0.f;
+	UPROPERTY() FEvoEcologyState Ecology;
 	// Version 6: habitat layer (older saves: on the ground).
 	UPROPERTY() uint8 Layer = 0;
 	// Version 7: resume movement and decision timers, including glides in progress.
@@ -1122,8 +1181,9 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 * 5: structured events, event detection state of the species. 6: tree cover, fruit, creature habitat layers.
 	 * 7: movement and timers, successful glides per species. 8: latent alleles and split diagnostics.
 	 * 9: stocks of the food resources with their own layer (carcasses).
+	 * 10: health, habitats, carried seeds, route history, hunting scraps and the last complete report.
 	 */
-	static constexpr int32 CurrentVersion = 9;
+	static constexpr int32 CurrentVersion = 10;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -1132,6 +1192,11 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 */
 	static constexpr int32 UnwrittenVersion = 2;
 
+	UPROPERTY() double NextStatsTime = 0.0;
+	UPROPERTY() double NextHistoryTime = 0.0;
+	UPROPERTY() double NextSpeciationTime = 0.0;
+	UPROPERTY() TArray<FName> FoodLayout;
+	UPROPERTY() TArray<float> HuntRemains;
 	UPROPERTY() int32 Version = UnwrittenVersion;
 	UPROPERTY() int32 Seed = 0;
 	UPROPERTY() int32 RandomState = 0;

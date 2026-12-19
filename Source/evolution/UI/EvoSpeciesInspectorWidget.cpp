@@ -25,6 +25,7 @@ void UEvoSpeciesInspectorWidget::NativeConstruct()
 	NextButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNext);
 	GraphGeneButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleGraphGene);
 	NameBox->OnTextCommitted.AddUniqueDynamic(this, &ThisClass::HandleNameCommitted);
+	DetailsText->SetVisibility(ESlateVisibility::Visible);
 	BuildGeneBars();
 	Super::NativeConstruct();
 }
@@ -200,7 +201,54 @@ void UEvoSpeciesInspectorWidget::Refresh()
 	const FText FoodLine = FoodTexts.Num() > 0
 		? FText::Format(LOCTEXT("FoodLine", "Food: {0}"), FText::Join(LOCTEXT("FoodSeparator", "  \u00B7  "), FoodTexts))
 		: LOCTEXT("FoodUnknown", "Food: measured after the first minute");
-	SetText(DetailsText, FText::Format(LOCTEXT("DetailsFood", "{0}\n{1}\n{2}\n{3}"), Diet, FoodLine, Tolerance, Cause));
+	const FEvoEcologyRecord& E = Species.Ecology;
+	const float FruitShare = Eaten > 0.f ? Report.FruitEnergy / Eaten : 0.f;
+	int32 Sick = 0, Carriers = 0;
+	int32 Residents[EvoLayerCount] = {};
+	int32 Ready[static_cast<int32>(EEvoAdaptation::Shell) + 1] = {};
+	for (const FEvoCreature& C : Simulation->GetCreatures())
+	{
+		if (C.SpeciesId != Species.Id) { continue; }
+		Sick += C.Ecology.Fever > 0.f;
+		Carriers += C.Ecology.Parasite > 0.f;
+		++Residents[C.Layer];
+		for (const auto& Rule : Simulation->GetConfig()->Adaptations)
+		{
+			Ready[static_cast<int32>(Rule.Ability)] += Simulation->HasAbility(C, Rule.Ability);
+		}
+	}
+	const FText Dependency = Eaten > 0.f ? FText::AsPercent(FruitShare) : FText::FromString(TEXT("—"));
+	const FText Ecology = FText::Format(LOCTEXT("EcoSummary", "Tree dependence {0} · fever {1} · parasites {2}"),
+		Dependency, FText::AsNumber(Sick), FText::AsNumber(Carriers));
+	const FText NewLine = FText::FromString(TEXT("\n"));
+	SetText(DetailsText, FText::Join(NewLine, TArray<FText>{Diet, FoodLine, Tolerance, Cause, Ecology}));
+	TArray<FText> Notes;
+	Notes.Add(FText::Format(LOCTEXT("TreeLink", "Fruit share of energy last minute · {0} successful seed deposits since founding"), FText::AsNumber(E.Dispersals)));
+	Notes.Add(FText::Format(LOCTEXT("Links", "Energy from hunting scraps {0} · lost to rivals {1} · drained by parasites {2}"),
+		FText::AsNumber(FMath::RoundToInt(E.SharedRemains)), FText::AsNumber(FMath::RoundToInt(E.ContestedEnergy)), FText::AsNumber(FMath::RoundToInt(E.Drained))));
+	Notes.Add(FText::Format(LOCTEXT("Groups", "Group hunts {0} · attacks under watch {1} · recoveries {2}"),
+		FText::AsNumber(E.PackHunts), FText::AsNumber(E.Watches), FText::AsNumber(E.Recoveries)));
+	TArray<FText> Places;
+	for (uint8 I = 0; I < EvoLayerCount; ++I)
+	{
+		const FEvoHabitat* H = Simulation->Habitat(I);
+		if (H && Residents[I]) { Places.Add(FText::Format(LOCTEXT("Residents", "{0} ({1})"), H->Name, FText::AsNumber(Residents[I]))); }
+	}
+	Notes.Add(FText::Join(FText::FromString(TEXT(" · ")), Places));
+	for (const auto& Rule : Simulation->GetConfig()->Adaptations)
+	{
+		const int32 Bit = static_cast<int32>(Rule.Ability);
+		const FText Status = (E.Discoveries & (1 << Bit)) ? LOCTEXT("Seen", "observed") : LOCTEXT("Potential", "potential");
+		Notes.Add(FText::Format(LOCTEXT("AbilityCount", "{0} · {1} · {2} equipped"), Rule.Name, Status, FText::AsNumber(Ready[Bit])));
+	}
+	for (int32 I = E.Routes.Num() - 1; I >= 0; --I)
+	{
+		const FEvoRoute& Route = E.Routes[I];
+		if (Route.Cells.IsEmpty()) { continue; }
+		Notes.Add(FText::Format(LOCTEXT("Trail", "Generation {0} · {1} migrants · cell {2} → {3}"), FText::AsNumber(Route.Generation),
+			FText::AsNumber(Route.Group), FText::AsNumber(Route.Cells[0]), FText::AsNumber(Route.Cells.Last())));
+	}
+	DetailsText->SetToolTipText(FText::Join(NewLine, Notes));
 
 	// Each count is a real group. Only the intersection can launch, never a fictional average animal.
 	const UEvoSimulationConfig* Config = Simulation->GetConfig();
