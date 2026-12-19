@@ -790,6 +790,7 @@ de base à l'atelier.
 ### 6A — Une interface lisible qui montre ce qu'on peut faire
 
 - [ ] Inventorier les informations, actions et raccourcis de la 5D avec des captures de référence.
+  *(en cours, [inventaire 5D](Docs/UI/Inventaire.md) établi, contrôle après refonte à faire)*
   Pour chaque élément, indiquer où il se lit avant et après. Conserver les valeurs exactes, unités,
   courbes, légendes, historiques et comparaisons. Toute information visible par défaut le reste,
   sans clic supplémentaire ni passage obligé par une infobulle.
@@ -1240,6 +1241,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
 - 19/12/2026 — Priorité à l'édition en cours de partie et à la recherche dès 6C. Répartition
   proposée des vingt actions existantes entre Édition, Pouvoirs et Labo après lecture de leurs
   définitions. Les seuils de diversité et d'effectifs restent à mesurer en jeu.
+- 19/12/2026 — 6A, inventaire de la 5D sur `84ddd91`. Huit captures en français à 1920 × 1080
+  avec `Tools/CaptureUI.ps1` et `-Menu`. Contrôles `evo.TestLab start` et `shores` réussis.
 - 20/12/2026 — Direction artistique, premier passage (relief lissé, matériaux, flore Blender, palette,
   planches de créatures). Vérifié par `beauty.txt` (vues sans interface, `evo.Shot <nom> noui`,
   `evo.Sun`) et `render_check.txt` : terraformation reconstruite localement (montagne rocheuse,

@@ -1,0 +1,44 @@
+# Fixed seed. Run with Tools/CaptureUI.ps1, including on the 5D build.
+wait 3
+evo.NewGame 1000
+evo.Camera 1.4 15 0
+evo.Speed 1
+wait 1
+evo.Shot Orbit
+wait 0.5
+evo.Select 2
+evo.Speed 0
+wait 1
+evo.Shot Island
+wait 0.5
+evo.Select 0
+evo.Skip 150
+evo.Follow
+evo.Heatmap 1
+wait 1
+evo.Shot Follow
+wait 0.5
+evo.Gallery
+wait 1
+evo.Shot Tree
+wait 0.5
+evo.Gallery close
+evo.NewGame 1000
+evo.TestLab start
+evo.Select 18
+evo.Heatmap 18
+wait 1
+evo.Shot Lab
+wait 0.5
+evo.Select 0
+evo.TestLab shores
+wait 1
+evo.Shot Shores
+wait 0.5
+evo.Gallery close
+evo.Heatmap 0
+evo.Speed 100
+wait 2
+evo.Shot Rush
+wait 0.5
+evo.Quit

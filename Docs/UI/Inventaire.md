@@ -1,0 +1,71 @@
+# Inventaire de l’interface 5D et parcours de contrôle 6A
+
+Référence du 19 décembre 2026, code `84ddd91`, français, 1920 × 1080.
+[Menu](5D/menu.png) · [Planète](5D/Orbit.png) · [Terre](5D/Island.png) · [Suivi](5D/Follow.png) · [Galerie](5D/Tree.png) · [Labo](5D/Lab.png) · [Rives](5D/Shores.png) · [Accélération](5D/Rush.png).
+
+Rejouer `Tools/CaptureUI.ps1 -Culture fr -Height 1080`, puis avec `-Menu`. Images et logs dans
+`Saved/UI`. Le scénario fixe la graine de départ et les expériences. Le temps réel, le survol,
+le nom initial du journal et le nombre de pas pendant l’accélération peuvent varier.
+Les captures illustrent des états, les lignes suivantes couvrent aussi les contenus défilants.
+
+## Correspondance des lectures et des gestes
+
+| Données et commandes | En 5D | Destination 6A par défaut |
+|---|---|---|
+| Nouvelle partie, continuer si sauvegarde, langue FR/EN, quitter, conseil de rotation | Menu principal | Même menu |
+| Reprendre, sauvegarder et retour d’état, charger si sauvegarde, recommencer, pause automatique, menu principal | Échap en observation | Même menu de pause |
+| Numéro et total des objectifs, texte, barre, compte exact et défis facultatifs | Haut gauche | Objectifs |
+| Heure simulée, génération maximale, énergie divine courante / maximum et jauge si activée | Haut droit | Temps |
+| Pause et reprise (Espace), ×1, ×10, ×100, accélérer (+ ou =), ralentir (−), pavé inclus | Temps et témoin central | Temps et témoin central |
+| Aide contextuelle, erreurs, confirmation, événement majeur et éventuelle pause | Centre | Centre |
+| Heure, catégorie, récit, replier, filtrer Découvertes et repas, défiler, Voir vers la case et l’espèce | Journal gauche | Journal gauche |
+| Clic droit ou milieu glissé, flèches, molette, survol, contour de zone | Planète | Planète |
+| Clic gauche sans outil pour inspecter, double clic pour suivre, marques blanches, génération, énergie (%) et âge (s) | Planète et fiche d’espèce | Identique |
+| Espèce précédente/suivante, renommer, effectif et génération ou extinction et pic, comparaison | Inspecteur droit | Même fiche défilante |
+| Régime, pattes, portée, parent, parts énergétiques par aliment, captures/tentatives et masse ou attaques/fuites, cause de décès, confort par facteur et unité | Détails de la fiche | Identique |
+| Bénédiction et secondes restantes, fruits, fièvre, parasites, planage potentiel ou observé, atterrissages, membrane, escalade, canopée et conditions au survol | Fiche | Identique |
+| Courbes historiques population + gène, légende, gène suivant, barres de chaque gène et valeurs (%) | Fiche défilante | Identique |
+| Graines déposées, restes de chasse, pertes aux rivaux et parasites, chasse collective, veille, guérisons, migrations, croisements, jeunes, couches et capacités | Notes de la fiche | Identique |
+| Arbre, raison du partage, référence épinglée, premier ancêtre, formes précédente/suivante, trois portraits, caractères et valeurs triés, fermer | Ancêtres et comparaison | Identique |
+| Sites A/B et accès caméra, effectifs, biome, °C, humidité, âge, énergie, malades, génération, jeunes/adulte, exposition, fondateurs, morts et cause, naissances et taux/min, repas ≥ 5 %, écarts génétiques, durée et méthode | Comparer les populations | Identique |
+| Biomes, température, humidité, altitude, plantes, forêts, densité, prédateurs, mutations, cadavres, feuillage, insectes, graines, algues, laminaires, tubercules, migrations, santé, potentiels, refuges, famine, légende active, H pour avancer | Cartes en bas à droite | Cartes |
+| Biome, tendance thermique, facteurs avec unités dont altitude en m, herbe et arbres (%), animaux dont prédateurs, mutations ×, aliments, stocks/capacités, couche et accès | Survol de case sous les cartes | Survol de case |
+| Zone, secondes restantes, écarts °C et humidité, multiplicateurs de repousse, chasse et concurrence, scores par couche ou risque de famine des prédateurs | Même survol selon carte et outil | Même survol |
+
+Échap ferme d’abord la comparaison ou la galerie, puis annule une confirmation, quitte l’outil,
+cesse le suivi ou ouvre la pause selon l’état. Cliquer à nouveau sur l’outil le désélectionne.
+
+## Outils du niveau de départ
+
+Les touches 1 à 0 et leurs équivalents du pavé numérique restent liés aux emplacements d’origine.
+Le rayon est en cases, le coût en énergie par application. Le nom, la description et les valeurs
+proviennent des définitions du niveau. Le geste se fait au clic gauche sur la planète.
+
+| Outil | Accès 5D | Accès 6A prévu | Rayon / coût | Geste ou particularité |
+|---|---|---|---|---|
+| Eau | 1 | Édition | 2 / 4 | Maintenir, Ctrl+Z 10 s |
+| Terre | 2 | Édition | 2 / 3 | Maintenir, Ctrl+Z 10 s |
+| Refroidir | 3 | Édition | 3 / 3 | Maintenir, cible |
+| Réchauffer | 4 | Édition | 3 / 3 | Maintenir, cible |
+| Pluie | 5 | Édition | 3 / 4 | Maintenir |
+| Sécheresse | 6 | Édition | 3 / 4 | Maintenir |
+| Semer | 7 | Édition | 2 / 3 | Maintenir |
+| Herbivores | 8 | Édition | 1,5 / 25 | Clic |
+| Prédateurs | 9 | Édition | 1,5 / 30 | Clic |
+| Rayons cosmiques | 0 | Pouvoirs | 3 / 12 | Clic |
+| Épidémie | Labo 11 | Pouvoirs | 3 / 15 | Clic |
+| Volcan | Labo 12 | Pouvoirs | 2,5 / 35 | Confirmer sur la zone |
+| Météorite | Labo 13 | Pouvoirs | 3 / 40 | Confirmer, impact après 1,6 s réelles |
+| Éclipse | Labo 14 | Pouvoirs | 4 / 8 | Clic, 180 s |
+| Sanctuaire | Labo 15 | Pouvoirs | 3 / 15 | Clic, 180 s |
+| Glaciation | Labo 16 | Pouvoirs | 6 / 18 | Clic, 300 s |
+| Forêt dense | Labo 17 | Édition | 3 / 10 | Clic |
+| Zone expérimentale | Labo 18 | Labo | 4 / 12 | Régler Δ °C, Δ humidité, repousse, chasse, concurrence, durée, rayon puis cliquer |
+| Bénédiction | Labo 19 | Pouvoirs | 1,5 / 20 | Choisir le gène, cliquer, 240 s |
+| Colonies jumelles | Labo 20 | Labo | 0 / 24 | Cliquer sur deux terres pour l’espèce inspectée |
+
+## Essais joueur
+
+Sur une partie neuve, demander de créer une île, de revenir en arrière et de lire l’altitude
+sans indiquer les commandes. Rejouer ensuite l’essai des deux rives de la 5D. Relever à deux
+minutes les changements visibles et à cinq minutes l’hypothèse, le témoin et les aides reçues.
