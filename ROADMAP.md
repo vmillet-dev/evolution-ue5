@@ -806,8 +806,9 @@ de base à l'atelier.
   tendance et le prochain palier de recherche. Distinguer les effectifs actuels, les records et
   le nombre d'espèces découvertes depuis le début. Relier une baisse aux naissances, décès,
   extinctions et ressources observés sur la même période.
-- [ ] Donner un accès direct à **Édition**, **Pouvoirs**, **Labo** et **Recherche**. Conserver
-  les raccourcis directs et permettre d'épingler ses outils favoris. Pour chaque outil,
+- [ ] Donner un accès direct à **Édition**, **Pouvoirs**, **Labo** et **Recherche**.
+  *(en cours, barre et favoris disponibles, accès Recherche à ajouter)*
+  Conserver les raccourcis directs et permettre d'épingler ses outils favoris. Pour chaque outil,
   montrer son nom, son geste, sa portée, son coût éventuel, sa durée et la manière de l'annuler.
   Distinguer les effets immédiats des changements progressifs et expliquer les actions indisponibles.
 - [ ] Vérifier chaque tranche suivante en français et en anglais, en 1280 × 720, 1920 × 1080 et
@@ -1243,6 +1244,10 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   définitions. Les seuils de diversité et d'effectifs restent à mesurer en jeu.
 - 19/12/2026 — 6A, inventaire de la 5D sur `84ddd91`. Huit captures en français à 1920 × 1080
   avec `Tools/CaptureUI.ps1` et `-Menu`. Contrôles `evo.TestLab start` et `shores` réussis.
+- 19/12/2026 — 6A, barre Édition, Pouvoirs, Labo et favoris par asset. Les dix touches restent
+  visibles au départ. Geste, rayon, énergie, temporalité, annulation et délai restant sur le relief.
+  Compilation, génération des widgets, localisation et parcours français à 1280 × 720 réussis
+  (dont les deux tests Labo). Les coûts et la simulation restent ceux de 5D.
 - 20/12/2026 — Direction artistique, premier passage (relief lissé, matériaux, flore Blender, palette,
   planches de créatures). Vérifié par `beauty.txt` (vues sans interface, `evo.Shot <nom> noui`,
   `evo.Sun`) et `render_check.txt` : terraformation reconstruite localement (montagne rocheuse,

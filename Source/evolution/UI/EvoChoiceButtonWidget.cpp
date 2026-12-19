@@ -13,12 +13,15 @@ void UEvoChoiceButtonWidget::NativeConstruct()
 void UEvoChoiceButtonWidget::Setup(int32 InIndex, const FText& InLabel, const FText& Tooltip)
 {
 	Index = InIndex;
+	Caption = InLabel;
 	SetText(Label, InLabel);
 	SetToolTipText(Tooltip);
 }
 
 void UEvoChoiceButtonWidget::SetSelected(bool bSelected)
 {
+	SetText(Label, bSelected ? FText::Format(NSLOCTEXT("EvoUI", "CurrentChoice", "› {0}"), Caption) : Caption);
+	Label->SetColorAndOpacity(bSelected ? FSlateColor(FLinearColor(0.01f,0.04f,0.06f)) : FSlateColor(FLinearColor::White));
 	Button->SetBackgroundColor(bSelected ? SelectedColor : NormalColor);
 }
 

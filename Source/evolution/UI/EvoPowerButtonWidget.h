@@ -43,6 +43,8 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> CostText;
 
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
+
 	/** Outline showing the selected power. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UBorder> SelectionFrame;

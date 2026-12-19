@@ -4,6 +4,9 @@
 #include "UI/EvoPowerButtonWidget.h"
 #include "UI/EvoChoiceButtonWidget.h"
 #include "Components/Button.h"
+#include "Components/WrapBox.h"
+#include "Components/WrapBoxSlot.h"
+#include "Objectives/EvoLevelDefinition.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Powers/EvoPowerDefinition.h"
@@ -15,9 +18,40 @@
 
 #define LOCTEXT_NAMESPACE "EvoUI"
 
+namespace
+{
+	enum { EditPage, PowerPage, LabPage, FavoritePage };
+
+	int32 ToolPage(const UEvoPowerDefinition& Power)
+	{
+		const auto* Zone = Power.FindAction<UEvoAction_ExperimentZone>();
+		if ((Zone && Zone->bAdjustable) || Power.FindAction<UEvoAction_PairedRelease>()) { return LabPage; }
+		if (Power.bRequiresConfirmation || Zone) { return PowerPage; }
+		if (Power.bUndoable || Power.FindAction<UEvoAction_ModifyHumidity>() || Power.FindAction<UEvoAction_ModifyTemperature>()
+			|| Power.FindAction<UEvoAction_AddPlants>() || Power.FindAction<UEvoAction_GrowTrees>()
+			|| Power.FindAction<UEvoAction_IntroduceSpecies>()) { return EditPage; }
+		return PowerPage;
+	}
+}
+
 void UEvoPowerBarWidget::NativeConstruct()
 {
-	PageButton->OnClicked.AddUniqueDynamic(this, &ThisClass::TogglePage);
+	PinButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleFavorite);
+	UndoButton->OnClicked.AddUniqueDynamic(this, &ThisClass::Undo);
+	GConfig->GetArray(TEXT("Evolution.UI"), TEXT("Favorites"), Favorites, GGameUserSettingsIni);
+	Pages->ClearChildren();
+	const FText Labels[] = { LOCTEXT("EditTools", "Edit"), LOCTEXT("ToolsPage", "Powers"), LOCTEXT("LabPage", "Lab"), LOCTEXT("Favorites", "Favorites") };
+	if (SettingClass)
+	{
+		for (int32 I = 0; I < UE_ARRAY_COUNT(Labels); ++I)
+		{
+			auto* Tab = CreateWidget<UEvoChoiceButtonWidget>(this, SettingClass);
+			Tab->Setup(I, Labels[I], FText::GetEmpty());
+			Tab->OnChosen.AddUniqueDynamic(this, &ThisClass::ChoosePage);
+			Pages->AddChildToHorizontalBox(Tab)->SetPadding(FMargin(3, 0));
+		}
+	}
+	BuiltPowerCount = INDEX_NONE;
 	Super::NativeConstruct();
 }
 
@@ -33,18 +67,20 @@ void UEvoPowerBarWidget::RebuildButtons()
 	Buttons.Reset();
 
 	const TArray<UEvoPowerDefinition*>& Available = Powers->GetAvailablePowers();
-	PageButton->SetVisibility(Available.Num() > 10 ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-	SetText(PageText, bLab ? LOCTEXT("ToolsPage", "Powers") : LOCTEXT("LabPage", "Lab"));
+	UpdatePages();
 	for (int32 Index = 0; Index < Available.Num(); ++Index)
 	{
-		if ((Index >= 10) != bLab) { continue; }
+		// Keep the tenth shortcut visible alongside the other nine on the starting page.
+		const bool bShow = Page == FavoritePage ? Favorites.Contains(AssetKey(Index))
+			: ToolPage(*Available[Index]) == Page || (Page == EditPage && Index == 9);
+		if (!bShow) { continue; }
 		UEvoPowerButtonWidget* Button = CreateWidget<UEvoPowerButtonWidget>(this, PowerButtonClass);
 		if (!Button)
 		{
 			continue;
 		}
 		Button->Setup(Available[Index], Index, this);
-		if (UHorizontalBoxSlot* BoxSlot = PowerBox->AddChildToHorizontalBox(Button))
+		if (UWrapBoxSlot* BoxSlot = PowerBox->AddChildToWrapBox(Button))
 		{
 			BoxSlot->SetPadding(ButtonPadding);
 		}
@@ -59,11 +95,51 @@ void UEvoPowerBarWidget::SetHoveredPower(UEvoPowerDefinition* Power)
 	Refresh();
 }
 
-void UEvoPowerBarWidget::TogglePage()
+FString UEvoPowerBarWidget::AssetKey(int32 Index) const
 {
+	// Adjustable tools are transient copies. Persist the original asset, independent of slot and language.
+	if (const auto* Level = GetSimulation() ? GetSimulation()->GetLevel() : nullptr)
+	{
+		for (const UEvoPowerDefinition* Tool : Level->Powers)
+		{
+			if (Tool && Index-- == 0) { return Tool->GetPathName(); }
+		}
+	}
+	return {};
+}
+
+void UEvoPowerBarWidget::UpdatePages()
+{
+	for (int32 I = 0; I < Pages->GetChildrenCount(); ++I)
+	{
+		CastChecked<UEvoChoiceButtonWidget>(Pages->GetChildAt(I))->SetSelected(Page == I);
+	}
+}
+
+void UEvoPowerBarWidget::ChoosePage(int32 Index)
+{
+	if (Page == Index) { return; }
 	if (auto* C = GetEvoController()) { C->ClearPower(); }
-	bLab = !bLab;
+	Page = Index;
 	RebuildButtons();
+	Refresh();
+}
+
+void UEvoPowerBarWidget::ToggleFavorite()
+{
+	if (!GetEvoController()) { return; }
+	const FString Key = AssetKey(GetEvoController()->GetSelectedPowerIndex());
+	if (Key.IsEmpty()) { return; }
+	if (!Favorites.Remove(Key)) { Favorites.Add(Key); }
+	GConfig->SetArray(TEXT("Evolution.UI"), TEXT("Favorites"), Favorites, GGameUserSettingsIni);
+	GConfig->Flush(false, GGameUserSettingsIni);
+	if (Page == FavoritePage) { GetEvoController()->ClearPower(); RebuildButtons(); }
+	Refresh();
+}
+
+void UEvoPowerBarWidget::Undo()
+{
+	if (auto* C = GetEvoController()) { C->UndoTerraform(); }
 	Refresh();
 }
 
@@ -144,30 +220,62 @@ void UEvoPowerBarWidget::Refresh()
 	const auto* System = GetPowers();
 	if (!Controller || !System || !Simulation) { return; }
 	const int32 Selection = Controller->GetSelectedPowerIndex();
-	const bool bSwitch = Selection != INDEX_NONE && LastSelection != Selection && (Selection >= 10) != bLab;
+	const auto* Active = Controller->GetSelectedPower();
+	const bool bSwitch = Active && LastSelection != Selection && !Buttons.ContainsByPredicate(
+		[Active](const UEvoPowerButtonWidget* B) { return B->GetPower() == Active; });
 	LastSelection = Selection;
-	if (bSwitch) { bLab = !bLab; }
+	if (bSwitch) { Page = ToolPage(*Active); }
 	if (bSwitch || WorldGeneration != Simulation->GetWorldGeneration() || System->GetAvailablePowers().Num() != BuiltPowerCount)
 	{
 		WorldGeneration = Simulation->GetWorldGeneration();
 		RebuildButtons();
 	}
 	UpdateControls(Controller->GetSelectedPower());
-	const UEvoPowerDefinition* Shown = HoveredPower ? HoveredPower.Get() : (Controller ? Controller->GetSelectedPower() : nullptr);
-	if (Shown)
-	{
-		const UEvoPowerSubsystem* Powers = GetPowers();
-		const FText Title = (Powers && Powers->UsesDivineEnergy())
-			? FText::Format(LOCTEXT("PowerTitleCost", "{0}  \u00B7  {1} energy"), Shown->DisplayName, FText::AsNumber(FMath::RoundToInt(Shown->Cost)))
-			: Shown->DisplayName;
-		SetText(InfoTitleText, Title);
-		SetText(InfoText, Shown->Description);
-	}
-	else
+	PinButton->SetIsEnabled(Active != nullptr);
+	SetText(PinText, Active && Favorites.Contains(AssetKey(Selection)) ? LOCTEXT("UnpinTool", "Unpin") : LOCTEXT("PinTool", "Pin tool"));
+	UndoButton->SetIsEnabled(System->CanUndo());
+	SetText(UndoText, System->CanUndo() ? FText::Format(LOCTEXT("UndoNow", "Undo · {0} s"), FText::AsNumber(FMath::CeilToInt(System->GetUndoTimeRemaining())))
+		: LOCTEXT("UndoHint", "Undo · Ctrl+Z"));
+
+	const auto* Shown = HoveredPower ? HoveredPower.Get() : Active;
+	if (!Shown)
 	{
 		SetText(InfoTitleText, LOCTEXT("ObserveTitle", "Observe"));
 		SetText(InfoText, LOCTEXT("ObserveHint", "Pick a power (keys 1 to 0). Right-drag to turn, wheel to zoom, double-click a creature to follow it."));
+		SetText(GestureText, Page == FavoritePage ? LOCTEXT("PinHelp", "Select a tool and use Pin tool to keep it here.")
+			: LOCTEXT("IslandHint", "Island · Hold Land (2) over the sea. Check altitude in Maps. Undo with Ctrl+Z within 10 s."));
+		return;
 	}
+	FText Title = System->UsesDivineEnergy()
+		? FText::Format(LOCTEXT("PowerTitleCost", "{0}  \u00B7  {1} energy"), Shown->DisplayName, FText::AsNumber(Shown->Cost))
+		: Shown->DisplayName;
+	if (Shown->bRequiresConfirmation) { Title = FText::Format(LOCTEXT("DangerTool", "Danger · {0}"), Title); }
+	if (!System->CanAfford(Shown)) { Title = FText::Format(LOCTEXT("LowEnergyTool", "{0} · Not enough energy"), Title); }
+	if (Active && Active != Shown) { Title = FText::Format(LOCTEXT("ActiveTool", "Active · {0}    /    {1}"), Active->DisplayName, Title); }
+	SetText(InfoTitleText, Title);
+	SetText(InfoText, Shown->Description);
+
+	TArray<FText> Help;
+	if (Shown->FindAction<UEvoAction_PairedRelease>())
+	{
+		Help.Add(System->FirstSite == INDEX_NONE ? LOCTEXT("PairA", "Click land A, then B") : LOCTEXT("PairB", "Click land B"));
+	}
+	else
+	{
+		Help.Add(Shown->bRequiresConfirmation ? LOCTEXT("ConfirmGesture", "Click twice on the zone")
+			: Shown->bContinuous ? LOCTEXT("HoldGesture", "Hold left click") : LOCTEXT("ClickGesture", "Left click"));
+		Help.Add(FText::Format(LOCTEXT("ToolRadius", "Radius {0} cells"), FText::AsNumber(Shown->RadiusCells)));
+	}
+	const auto* Zone = Shown->FindAction<UEvoAction_ExperimentZone>();
+	const auto* Blessing = Shown->FindAction<UEvoAction_Blessing>();
+	if (Zone || Blessing) { Help.Add(FText::Format(LOCTEXT("TimedTool", "{0} simulated s"), FText::AsNumber(Zone ? Zone->Duration : Blessing->Duration))); }
+	else if (Shown->ImpactDelay > 0) { Help.Add(FText::Format(LOCTEXT("ToolImpact", "Impact in {0} real s"), FText::AsNumber(Shown->ImpactDelay))); }
+	else if (Shown->FindAction<UEvoAction_ModifyHumidity>() || (Shown->FindAction<UEvoAction_ModifyTemperature>() && !Shown->bRequiresConfirmation))
+	{ Help.Add(LOCTEXT("GradualTool", "Gradual climate change")); }
+	else if (Shown->FindAction<UEvoAction_MutationBoost>()) { Help.Add(LOCTEXT("FadingTool", "Fades over time")); }
+	else { Help.Add(LOCTEXT("InstantTool", "Immediate")); }
+	Help.Add(Shown->bUndoable ? LOCTEXT("UndoGesture", "Ctrl+Z within 10 s · Esc to exit") : LOCTEXT("CancelGesture", "Esc before use · No undo"));
+	SetText(GestureText, FText::Join(FText::FromString(TEXT("   ·   ")), Help));
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -32,9 +32,7 @@ void UEvoPowerButtonWidget::Setup(UEvoPowerDefinition* InPower, int32 InIndex, U
 		Icon->SetBrushFromTexture(Power->Icon);
 	}
 	// Keys 1..9 then 0; further powers are mouse only.
-	SetText(HotkeyText, Index < 9 ? FText::AsNumber(Index + 1) : (Index == 9 ? FText::AsCultureInvariant(TEXT("0")) : FText::GetEmpty()));
-	SetText(CostText, FText::AsNumber(FMath::RoundToInt(Power->Cost)));
-	SetToolTipText(FText::Format(NSLOCTEXT("EvoUI", "PowerTooltip", "{0} ({1})\n{2}"), Power->DisplayName, FText::AsNumber(FMath::RoundToInt(Power->Cost)), Power->Description));
+	SetText(NameText, Power->DisplayName);
 	Refresh();
 }
 
@@ -49,12 +47,16 @@ void UEvoPowerButtonWidget::Refresh()
 	const UEvoPowerSubsystem* Powers = GetPowers();
 	const bool bAffordable = !Powers || Powers->CanAfford(Power);
 
+	const FText Key = Index < 10 ? FText::AsNumber((Index + 1) % 10) : FText::GetEmpty();
+	SetText(HotkeyText, bSelected ? FText::Format(NSLOCTEXT("EvoUI", "ActiveKey", "› {0}"), Key) : Key);
+	const FText Cost = FText::AsNumber(Power->Cost);
+	SetText(CostText, bAffordable ? Cost : FText::Format(NSLOCTEXT("EvoUI", "MissingEnergy", "! {0}"), Cost));
 	FLinearColor Frame = Power->Color;
 	Frame.A = bSelected ? 1.f : 0.f;
 	SelectionFrame->SetBrushColor(Frame);
 	Button->SetBackgroundColor(bSelected ? FLinearColor::LerpUsingHSV(IdleColor, Power->Color, 0.35f) : IdleColor);
 	Icon->SetColorAndOpacity(bAffordable ? FMath::Lerp(FLinearColor::White, Power->Color, 0.4f) : UnaffordableIconTint);
-	CostText->SetColorAndOpacity(bAffordable ? FSlateColor(FLinearColor(1.f, 0.85f, 0.45f)) : FSlateColor(FLinearColor(0.9f, 0.35f, 0.3f)));
+	CostText->SetColorAndOpacity(bAffordable ? FSlateColor(FLinearColor(1.f, 0.85f, 0.45f)) : FSlateColor(FLinearColor(1.f, 0.55f, 0.42f)));
 	CostText->SetVisibility(Powers && Powers->UsesDivineEnergy() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 }
 

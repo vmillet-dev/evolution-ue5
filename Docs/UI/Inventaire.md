@@ -41,7 +41,7 @@ Les touches 1 à 0 et leurs équivalents du pavé numérique restent liés aux e
 Le rayon est en cases, le coût en énergie par application. Le nom, la description et les valeurs
 proviennent des définitions du niveau. Le geste se fait au clic gauche sur la planète.
 
-| Outil | Accès 5D | Accès 6A prévu | Rayon / coût | Geste ou particularité |
+| Outil | Accès 5D | Accès 6A | Rayon / coût | Geste ou particularité |
 |---|---|---|---|---|
 | Eau | 1 | Édition | 2 / 4 | Maintenir, Ctrl+Z 10 s |
 | Terre | 2 | Édition | 2 / 3 | Maintenir, Ctrl+Z 10 s |
@@ -52,7 +52,7 @@ proviennent des définitions du niveau. Le geste se fait au clic gauche sur la p
 | Semer | 7 | Édition | 2 / 3 | Maintenir |
 | Herbivores | 8 | Édition | 1,5 / 25 | Clic |
 | Prédateurs | 9 | Édition | 1,5 / 30 | Clic |
-| Rayons cosmiques | 0 | Pouvoirs | 3 / 12 | Clic |
+| Rayons cosmiques | 0 | Pouvoirs et rappel Édition | 3 / 12 | Clic |
 | Épidémie | Labo 11 | Pouvoirs | 3 / 15 | Clic |
 | Volcan | Labo 12 | Pouvoirs | 2,5 / 35 | Confirmer sur la zone |
 | Météorite | Labo 13 | Pouvoirs | 3 / 40 | Confirmer, impact après 1,6 s réelles |

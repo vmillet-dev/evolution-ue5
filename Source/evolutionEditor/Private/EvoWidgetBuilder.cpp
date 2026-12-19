@@ -52,14 +52,14 @@
 
 namespace EvoStyle
 {
-	static const FLinearColor PanelBackground(0.02f, 0.035f, 0.065f, 0.8f);
+	static const FLinearColor PanelBackground(0.02f, 0.035f, 0.065f, 0.96f);
 	static const FLinearColor PanelOutline(0.35f, 0.85f, 0.75f, 0.22f);
 	static const FLinearColor Accent(0.35f, 0.85f, 0.75f, 1.f);
 	static const FLinearColor Gold(1.f, 0.78f, 0.35f, 1.f);
 	static const FLinearColor TextMain(0.93f, 0.96f, 1.f, 1.f);
 	static const FLinearColor TextDim(0.62f, 0.70f, 0.80f, 1.f);
-	static const FLinearColor ButtonBackground(0.12f, 0.16f, 0.22f, 0.92f);
-	static const FLinearColor ButtonAccent(0.16f, 0.48f, 0.44f, 0.95f);
+	static const FLinearColor ButtonBackground(0.065f, 0.105f, 0.16f, 1.f);
+	static const FLinearColor ButtonAccent(0.025f, 0.24f, 0.22f, 1.f);
 
 	static FSlateBrush Rounded(const FLinearColor& Color, float Radius, const FLinearColor& Outline = FLinearColor::Transparent, float OutlineWidth = 0.f)
 	{
@@ -291,7 +291,10 @@ void FEvoContentBuilder::BuildWidgets()
 			UButton* Button = W.Button(TEXT("Button"), ButtonBackground, 12.f, FMargin(4.f));
 			UImage* Icon = W.Make<UImage>(TEXT("Icon"));
 			Icon->SetVisibility(ESlateVisibility::HitTestInvisible);
-			UButtonSlot* IconSlot = Cast<UButtonSlot>(Button->AddChild(W.Size(Icon, 42.f, 42.f)));
+			auto* Contents = W.Make<UVerticalBox>();
+			F::AddV(Contents, W.Size(Icon, 32, 32), FMargin(0), HAlign_Center);
+			F::AddV(Contents, W.Text(TEXT("NameText"), FText::GetEmpty(), 10, TextMain, true, ETextJustify::Center, 80), FMargin(0, 3, 0, 0));
+			UButtonSlot* IconSlot = Cast<UButtonSlot>(Button->AddChild(Contents));
 			IconSlot->SetHorizontalAlignment(HAlign_Center);
 			IconSlot->SetVerticalAlignment(VAlign_Center);
 			UOverlaySlot* ButtonSlot = Overlay->AddChildToOverlay(Button);
@@ -300,16 +303,16 @@ void FEvoContentBuilder::BuildWidgets()
 			ButtonSlot->SetVerticalAlignment(VAlign_Fill);
 
 			UOverlaySlot* HotkeySlot = Overlay->AddChildToOverlay(W.Text(TEXT("HotkeyText"), FText::AsCultureInvariant(TEXT("1")), 11, TextDim, true));
-			HotkeySlot->SetPadding(FMargin(10.f, 6.f, 0.f, 0.f));
+			HotkeySlot->SetPadding(FMargin(6.f, 6.f, 0.f, 0.f));
 			HotkeySlot->SetHorizontalAlignment(HAlign_Left);
 			HotkeySlot->SetVerticalAlignment(VAlign_Top);
 
 			UOverlaySlot* CostSlot = Overlay->AddChildToOverlay(W.Text(TEXT("CostText"), FText::AsCultureInvariant(TEXT("5")), 11, Gold, true));
-			CostSlot->SetPadding(FMargin(0.f, 0.f, 10.f, 6.f));
+			CostSlot->SetPadding(FMargin(0.f, 6.f, 6.f, 0.f));
 			CostSlot->SetHorizontalAlignment(HAlign_Right);
-			CostSlot->SetVerticalAlignment(VAlign_Bottom);
+			CostSlot->SetVerticalAlignment(VAlign_Top);
 
-			W.SetRoot(W.Size(Overlay, 70.f, 70.f));
+			W.SetRoot(W.Size(Overlay, 92.f, 96.f));
 			W.Finish();
 		}
 	}
@@ -417,13 +420,19 @@ void FEvoContentBuilder::BuildWidgets()
 		{
 			UBorder* Panel = W.Panel(TEXT("Panel"), FMargin(16.f, 10.f, 16.f, 12.f));
 			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
-			F::AddV(Box, W.Text(TEXT("InfoTitleText"), LOCTEXT("PowerTitleSample", "Observe"), 16, TextMain, true, ETextJustify::Center), FMargin(0.f), HAlign_Center);
-			F::AddV(Box, W.Size(W.Text(TEXT("InfoText"), LOCTEXT("PowerInfoSample", "Pick a power."), 13, TextDim, false, ETextJustify::Center, 640.f), 650.f, 0.f), FMargin(0.f, 2.f, 0.f, 8.f), HAlign_Center);
-			F::AddV(Box, W.Make<UHorizontalBox>(TEXT("SettingsBox")), FMargin(0, 2), HAlign_Center);
 			auto* Row = W.Make<UHorizontalBox>();
-			F::AddH(Row, W.Make<UHorizontalBox>(TEXT("PowerBox")));
-			F::AddH(Row, W.TextButton(TEXT("PageButton"), LOCTEXT("PageSample", "Lab"), 12, ButtonBackground, TEXT("PageText")), FMargin(6,0));
-			F::AddV(Box, Row, FMargin(0.f), HAlign_Center);
+			F::AddH(Row, W.Make<UHorizontalBox>(TEXT("Pages")));
+			F::AddH(Row, W.TextButton(TEXT("PinButton"), LOCTEXT("PinTool", "Pin tool"), 11, ButtonBackground, TEXT("PinText")), FMargin(18,0,4,0));
+			F::AddH(Row, W.TextButton(TEXT("UndoButton"), LOCTEXT("UndoHint", "Undo · Ctrl+Z"), 11, ButtonBackground, TEXT("UndoText")), FMargin(4,0));
+			F::AddV(Box, Row, FMargin(0,0,0,6), HAlign_Center);
+			auto* Tools = W.Make<UWrapBox>(TEXT("PowerBox"));
+			Tools->SetExplicitWrapSize(true);
+			Tools->SetWrapSize(1040);
+			F::AddV(Box, Tools, FMargin(0), HAlign_Center);
+			F::AddV(Box, W.Make<UHorizontalBox>(TEXT("SettingsBox")), FMargin(0, 2), HAlign_Center);
+			F::AddV(Box, W.Text(TEXT("InfoTitleText"), FText::GetEmpty(), 14, TextMain, true, ETextJustify::Center, 1000), FMargin(0,4,0,0));
+			F::AddV(Box, W.Size(W.Text(TEXT("InfoText"), FText::GetEmpty(), 12, TextDim, false, ETextJustify::Center, 974), 980, 44), FMargin(0,2), HAlign_Center);
+			F::AddV(Box, W.Text(TEXT("GestureText"), FText::GetEmpty(), 12, Accent, true, ETextJustify::Center, 1000));
 			Panel->SetContent(Box);
 			W.SetRoot(Panel);
 			UClass* ButtonClass = ClassOf(TEXT("WBP_PowerButton"));
@@ -634,11 +643,11 @@ void FEvoContentBuilder::BuildWidgets()
 
 			UBorder* HintPill = W.Panel(TEXT("HintPill"), FMargin(20.f, 10.f), FLinearColor(0.02f, 0.035f, 0.065f, 0.86f), 14.f, Accent * FLinearColor(1, 1, 1, 0.4f));
 			HintPill->SetContent(W.Text(TEXT("HintText"), FText::GetEmpty(), 16, TextMain, false, ETextJustify::Center, 720.f));
-			F::AddCanvas(Canvas, HintPill, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -238.f, 0.f, 0.f), true);
+			F::AddCanvas(Canvas, HintPill, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -354.f, 0.f, 0.f), true);
 
 			UBorder* StatusPill = W.Panel(TEXT("StatusPill"), FMargin(16.f, 6.f), FLinearColor(0.03f, 0.04f, 0.07f, 0.85f), 12.f, FLinearColor::Transparent);
 			StatusPill->SetContent(W.Text(TEXT("StatusText"), FText::GetEmpty(), 15, Gold, true, ETextJustify::Center));
-			F::AddCanvas(Canvas, StatusPill, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -318.f, 0.f, 0.f), true);
+			F::AddCanvas(Canvas, StatusPill, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -444.f, 0.f, 0.f), true);
 
 			auto* Comparison = W.Panel(TEXT("ComparisonPanel"), FMargin(22.f), FLinearColor(0.018f,0.03f,0.05f,0.98f));
 			auto* Results = W.Make<UVerticalBox>();

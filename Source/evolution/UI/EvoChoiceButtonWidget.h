@@ -43,5 +43,6 @@ protected:
 	FLinearColor NormalColor = FLinearColor(0.12f, 0.16f, 0.22f, 0.9f);
 
 private:
+	FText Caption;
 	int32 Index = INDEX_NONE;
 };

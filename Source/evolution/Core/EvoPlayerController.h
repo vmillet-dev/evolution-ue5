@@ -90,6 +90,7 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|UI")
 	void TogglePauseMenu();
+	void UndoTerraform();
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|UI")
 	void ShowStatus(const FText& Message, float Duration = 2.5f);

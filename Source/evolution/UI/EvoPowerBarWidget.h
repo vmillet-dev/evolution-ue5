@@ -13,7 +13,7 @@ class UTextBlock;
 class UEvoPowerButtonWidget;
 class UEvoPowerDefinition;
 
-/** "What can I do": one button per power (hotkeys 1-9), cost and one-sentence effect on hover. */
+/** "What can I do": one button per power (hotkeys 1-0), cost and one-sentence effect on hover. */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoPowerBarWidget : public UEvoUserWidget
 {
@@ -27,19 +27,28 @@ protected:
 	virtual void Refresh() override;
 
 	void RebuildButtons();
-	UFUNCTION() void TogglePage();
+	UFUNCTION() void ChoosePage(int32 Index);
+	UFUNCTION() void ToggleFavorite();
+	UFUNCTION() void Undo();
+	void UpdatePages();
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UHorizontalBox> Pages;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> PinButton;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> PinText;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> UndoButton;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> UndoText;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> GestureText;
 	UFUNCTION() void Adjust(int32 Index);
 	void UpdateControls(UEvoPowerDefinition* Selected);
-	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> PageButton;
-	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> PageText;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UHorizontalBox> SettingsBox;
 	UPROPERTY(EditAnywhere, Category="Power bar") TSubclassOf<UEvoChoiceButtonWidget> SettingClass;
-	bool bLab = false;
+	int32 Page = 0;
+	TArray<FString> Favorites;
+	FString AssetKey(int32 Index) const;
 	int32 LastSelection = INDEX_NONE;
 	int32 WorldGeneration = INDEX_NONE;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UHorizontalBox> PowerBox;
+	TObjectPtr<class UWrapBox> PowerBox;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> InfoTitleText;

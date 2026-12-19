@@ -405,10 +405,11 @@ bool AEvoPlayerController::IsCtrlDown() const
 
 void AEvoPlayerController::HandleUndo(const FInputActionValue& Value)
 {
-	if (!IsCtrlDown())
-	{
-		return;
-	}
+	if (IsCtrlDown()) { UndoTerraform(); }
+}
+
+void AEvoPlayerController::UndoTerraform()
+{
 	UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
 	if (Powers && Powers->UndoLastTerraform())
 	{
