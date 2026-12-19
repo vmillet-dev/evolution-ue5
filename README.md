@@ -1,59 +1,101 @@
 # Evolution *(titre provisoire)*
 
 Un jeu de dieu jardinier sur une petite planète vivante. Vous ne contrôlez pas les créatures :
-vous façonnez leur monde — l'eau, le relief, le climat, les catastrophes — et la sélection naturelle
-fait le reste. Génération après génération, les espèces s'adaptent à ce que vous leur faites vivre.
+vous façonnez leur monde (l'eau, le relief, le climat, les catastrophes) et la sélection naturelle
+fait le reste. Génération après génération, les espèces s'adaptent à ce que vous leur faites vivre,
+se séparent en nouvelles espèces, chassent ou se font chasser.
 
 > Prototype réalisé avec Unreal Engine 5.9.
 
 ## Le principe
 
-La planète est une sphère découpée en environ 2 500 cases hexagonales. Chaque case a une altitude,
-une température, une humidité et une quantité de plantes. Des herbivores y vivent, mangent, se
-reproduisent et meurent. Chaque individu porte des **gènes** qui se transmettent à ses petits avec de
-légères mutations :
+La planète est une sphère découpée en environ 2 500 cases. Chaque case a une altitude, une
+température, une humidité et une quantité de plantes. Des herbivores et des prédateurs y vivent,
+mangent, se reproduisent et meurent. Chaque individu porte des **gènes** qui se transmettent à ses
+petits avec de légères mutations :
 
-| Gène | Ce qu'il change | Son prix |
+| Gène | Ce qu'il apporte | Son prix |
 |---|---|---|
-| Taille | résiste mieux au froid, domine à la mangeoire | mange plus, plus lent |
-| Vitesse | trouve sa nourriture plus loin | dépense plus d'énergie |
-| Vision | repère les meilleures cases | coûte un peu d'énergie |
+| Taille | stocke plus d'énergie, résiste au froid, domine à la mangeoire | mange plus, plus lent |
+| Vitesse | trouve sa nourriture plus loin, distance les prédateurs | dépense plus d'énergie |
+| Vision | repère nourriture, bons climats et prédateurs de plus loin | coûte de l'énergie |
 | Résistance au froid | fourrure épaisse, à l'aise sous 0 °C | souffre de la chaleur |
 | Résistance à la chaleur | grandes oreilles, à l'aise dans le désert | souffre du froid |
 | Métabolisme | grandit et se reproduit vite | vit moins longtemps |
+| Réserve d'eau | une bosse qui stocke l'eau : supporte la sécheresse | lourde à porter |
+| Poumons | respire l'air rare des hautes montagnes | coûte de l'énergie |
+| Fécondité | plusieurs petits par portée | chaque petit démarre plus faible |
+| Cornes | repoussent et blessent les prédateurs | ralentissent |
 
 Aucun gène n'est « le meilleur » : tout est compromis. C'est l'environnement que **vous** créez qui
-décide quels individus survivent, et donc à quoi ressembleront leurs descendants. Les créatures
-changent d'ailleurs d'apparence avec leurs gènes : plus grosses, pattes plus longues, gros yeux,
-fourrure, grandes oreilles…
+décide quels individus survivent. Les créatures changent d'apparence avec leurs gènes : plus
+grosses, pattes plus longues, gros yeux, fourrure claire, grandes oreilles, bosse, cornes…
+
+## Trois pressions de l'environnement
+
+- **La température** : froid aux pôles et en montagne, chaleur à l'équateur.
+- **L'humidité** : l'eau rend les terres vivables ; loin des mers il faut savoir stocker l'eau.
+- **L'altitude** : au-dessus de 2 000 m l'air se raréfie, seuls les grands poumons s'y installent.
+
+Chaque pression a sa carte, et vos pouvoirs les modifient toutes.
+
+## Prédateurs et proies
+
+Les carnivores chassent les herbivores : ils les repèrent, bondissent, et se reposent une fois
+rassasiés. Les proies fuient les prédateurs qu'elles voient. Avec des prédateurs, les troupeaux
+deviennent plus rapides, plus vigilants, se couvrent de cornes… ou disparaissent. Les prédateurs,
+eux, meurent de faim si leurs proies leur échappent.
+
+## Naissance de nouvelles espèces
+
+Quand une population diverge assez de son espèce d'origine (par exemple une partie du troupeau
+installée dans le froid pendant que l'autre reste au chaud), elle devient une **espèce fille**
+avec son propre nom et sa propre couleur. Le journal l'annonce et l'inspecteur indique de quelle
+espèce elle descend.
 
 ## Vos pouvoirs
 
 Chaque pouvoir coûte de l'**énergie divine**, qui se recharge avec le temps et grâce aux objectifs.
 
-- **Eau** — creuse le sol pour créer mers et lacs ; les rivages verdissent.
-- **Terre** — soulève collines et montagnes (plus froides en altitude).
-- **Refroidir / Réchauffer** — change le climat d'une zone, qui évolue lentement vers la cible.
-- **Pluie** — humidifie une région : les plantes reprennent sur les terres sèches.
-- **Semer** — fait pousser des plantes là où le climat leur convient.
-- **Introduire la vie** — dépose un groupe d'une nouvelle espèce d'herbivores.
-- **Météorite** — extinction partielle : cratère, incendie, puis cendres fertiles et niches libres.
+| Touche | Pouvoir | Effet |
+|---|---|---|
+| 1 | Eau | creuse mers et lacs ; les rivages verdissent |
+| 2 | Terre | soulève collines et montagnes |
+| 3 / 4 | Refroidir / Réchauffer | change le climat d'une zone |
+| 5 | Pluie | humidifie une région, les plantes reprennent |
+| 6 | Sécheresse | assèche une région |
+| 7 | Semer | fait pousser des plantes |
+| 8 | Herbivores | introduit une nouvelle espèce d'herbivores |
+| 9 | Prédateurs | lâche une meute de carnivores |
+| 0 | Rayons cosmiques | les naissances mutent beaucoup plus pendant une minute |
+| — | Épidémie | frappe les troupeaux denses et les espèces peu diversifiées |
+| — | Volcan | lave, destruction, puis les sols les plus fertiles de la planète |
+| — | Météorite | cratère, incendie, extinction partielle |
 
-Ctrl+Z annule une modification du relief pendant quelques secondes.
+Les pouvoirs les plus destructeurs demandent un second clic de confirmation. Ctrl+Z annule une
+modification du relief pendant quelques secondes.
+
+## Un monde vivant
+
+Les biomes se couvrent de pins, de feuillus, de palmiers, de buissons, de cactus, d'herbes, de
+fleurs, de champignons, de roseaux et de rochers. Algues et coraux tapissent les mers peu
+profondes. Des vols d'oiseaux survolent les terres et des bancs de poissons croisent sous la
+surface. La végétation pousse ou dépérit avec les plantes de la simulation : arrosez un désert et
+il verdit sous vos yeux.
 
 ## Ce que vous pouvez observer
 
-- **Le temps** : pause, ×1, ×10, ×100 — des siècles d'évolution en quelques minutes.
-- **Les cartes** : température, humidité, végétation, densité de population.
-- **L'inspecteur d'espèce** : moyenne de chaque gène, courbe de population, nombre d'individus.
-  Double-cliquez sur une créature pour la suivre caméra à l'épaule.
-- **Le journal** : il raconte les naissances d'espèces, les adaptations, les espèces menacées, les
-  extinctions et vos coups d'éclat.
+- **Le temps** : pause, ×1, ×10, ×100, pour des siècles d'évolution en quelques minutes.
+- **Les cartes** : biomes, température, humidité, altitude, plantes, densité, prédateurs, mutations.
+- **L'inspecteur d'espèce** : régime, moyenne de chaque gène, plage de confort, cause principale de
+  mortalité, courbe de population. Double-cliquez sur une créature pour la suivre.
+- **Le journal** : naissances d'espèces, spéciations, adaptations, espèces menacées, extinctions et
+  conséquences de vos pouvoirs.
 
 ## Objectifs du prototype
 
-1. **Premier souffle** — amenez la vie à 300 individus.
-2. **Le grand froid** — la planète se refroidit : aidez une espèce à supporter -10 °C.
+1. **Premier souffle** : amenez la vie à 300 individus.
+2. **Le grand froid** : la planète se refroidit, aidez une espèce à supporter -10 °C.
 
 Des conseils apparaissent au fil de la partie pour guider les premiers pas.
 
@@ -63,7 +105,7 @@ Des conseils apparaissent au fil de la partie pour guider les premiers pas.
 |---|---|
 | Tourner la planète | clic droit glissé (ou flèches) |
 | Zoomer | molette |
-| Choisir un pouvoir | touches 1 à 8 ou barre de pouvoirs |
+| Choisir un pouvoir | touches 1 à 0 ou barre de pouvoirs |
 | Utiliser le pouvoir | clic gauche (maintenu pour les pinceaux) |
 | Suivre une créature | double-clic |
 | Annuler | Ctrl+Z |
@@ -76,13 +118,31 @@ Des conseils apparaissent au fil de la partie pour guider les premiers pas.
 - Sauvegarde, chargement et sauvegarde automatique.
 - Menu principal et menu pause.
 - Jeu en français et en anglais.
-- Cycle jour/nuit, nuages, atmosphère, mer translucide, arbres qui poussent avec la végétation.
+- Cycle jour/nuit, nuages, atmosphère, mer translucide.
+
+## Modifier le jeu sans toucher au code
+
+Tout se règle dans l'éditeur, dans `Content/` :
+
+- **Modèles 3D des créatures** : `Data/Creatures/DA_Visuals_Herbivore` et `DA_Visuals_Carnivore`
+  listent les parties du corps (maillage, matériau, position, gène qui les fait grandir). Pour de
+  vrais modèles animés, créez un Blueprint enfant de `BP_CreatureCloseUp` et branchez-le dans
+  *Close Up Actor Class* : il remplace les créatures proches de la caméra et reçoit gènes et
+  posture.
+- **Espèces** : `DA_Archetype_Herbivore` / `DA_Archetype_Carnivore` (régime, corps, chasse, gènes
+  des fondateurs). Dupliquez-en un pour inventer un nouveau type d'animal.
+- **Gènes** : `Data/DA_Genome` ; un nouveau gène s'ajoute en une ligne.
+- **Facteurs d'environnement** : `Data/DA_SimulationConfig`, section *Environment* ; ajoutez par
+  exemple un « Custom factor » (toxicité, salinité…) relié à un gène de tolérance.
+- **Pouvoirs** : `Data/Powers/DA_Power_*` ; chaque pouvoir est une liste d'actions à combiner, ou
+  à écrire en Blueprint.
+- **Flore** : `Data/DA_Flora` (maillages, biomes, densités) ; **faune décorative** : composant
+  *Ambient Life* de `Blueprints/BP_Planet`.
 
 ## Lancer le jeu
 
 Ouvrez `evolution.uproject` avec Unreal Engine 5.9 puis cliquez sur *Play* (la carte du jeu est
 `L_Planet`, le menu principal `L_MainMenu`). Le dossier `Tools/` contient des scripts pour compiler,
-générer le contenu et lancer le jeu en ligne de commande.
+générer le contenu, traduire et lancer le jeu en ligne de commande.
 
-Les créatures, plantes et effets sont des modèles provisoires : ils se remplacent directement dans les
-Blueprints et DataAssets du dossier `Content/`, sans toucher au code.
+Les créatures, plantes et effets sont des modèles provisoires, faits pour être remplacés.
