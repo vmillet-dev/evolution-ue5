@@ -148,6 +148,7 @@ void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 S
 	NextStatsTime = 0.0;
 	NextHistoryTime = 0.0;
 	NextSpeciationTime = Config->SpeciationInterval;
+	NextSelectionReportTime = Config->SelectionReportInterval;
 	CurrentHistoryInterval = Config->HistoryInterval;
 	GlobalTemperatureDrift = 0.f;
 	ClimateDriftRate = Params.TemperatureDriftPerMinute;
@@ -263,6 +264,11 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 	{
 		UpdateSpeciation();
 		NextSpeciationTime = SimTime + Config->SpeciationInterval;
+	}
+	if (SimTime >= NextSelectionReportTime)
+	{
+		UpdateSelectionReports();
+		NextSelectionReportTime = SimTime + Config->SelectionReportInterval;
 	}
 }
 
@@ -783,6 +789,7 @@ int32 UEvoSimulationSubsystem::CreateSpecies(const FText& Name, const FEvoGenome
 	NewSpecies.DeathsByCause.Init(0, EvoDeath::NumCauses());
 	NewSpecies.HistorySampleInterval = CurrentHistoryInterval;
 	NewSpecies.AncestorFormInterval = Config->AncestorFormInterval;
+	ResetSelectionTally(NewSpecies);
 	MarkSeenModules(NewSpecies, CleanFounder);
 
 	const int32 Id = NewSpecies.Id;

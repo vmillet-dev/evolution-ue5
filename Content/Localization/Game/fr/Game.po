@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-19 07:55\n"
-"PO-Revision-Date: 2026-12-19 07:55\n"
+"POT-Creation-Date: 2026-12-19 08:06\n"
+"PO-Revision-Date: 2026-12-19 08:06\n"
 "Language-Team: \n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
@@ -433,107 +433,149 @@ msgctxt "EvoBiomes,Mountain"
 msgid "Mountain"
 msgstr "Montagne"
 
+#. Key:	Food
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationStats.cpp(422)
+#: Source/evolution/Simulation/EvoSimulationStats.cpp(422)
+msgctxt "EvoSelection,Food"
+msgid "Food"
+msgstr "Nourriture"
+
+#. Key:	Predation
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationStats.cpp(429)
+#: Source/evolution/Simulation/EvoSimulationStats.cpp(429)
+msgctxt "EvoSelection,Predation"
+msgid "Predation"
+msgstr "Prédation"
+
+#. Key:	Competition
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationStats.cpp(437)
+#: Source/evolution/Simulation/EvoSimulationStats.cpp(437)
+msgctxt "EvoSelection,Competition"
+msgid "Competition"
+msgstr "Compétition"
+
+#. Key:	Reproduction
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationStats.cpp(448)
+#: Source/evolution/Simulation/EvoSimulationStats.cpp(448)
+msgctxt "EvoSelection,Reproduction"
+msgid "Reproduction"
+msgstr "Reproduction"
+
+#. Key:	Disease
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationStats.cpp(457)
+#: Source/evolution/Simulation/EvoSimulationStats.cpp(457)
+msgctxt "EvoSelection,Disease"
+msgid "Disease"
+msgstr "Maladies"
+
+#. Key:	Catastrophes
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationStats.cpp(463)
+#: Source/evolution/Simulation/EvoSimulationStats.cpp(463)
+msgctxt "EvoSelection,Catastrophes"
+msgid "Catastrophes"
+msgstr "Catastrophes"
+
 #. Key:	CauseOldAge
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(549)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(549)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(555)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(555)
 msgctxt "EvoUI,CauseOldAge"
 msgid "old age"
 msgstr "la vieillesse"
 
 #. Key:	CausePredation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(549)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(549)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(555)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(555)
 msgctxt "EvoUI,CausePredation"
 msgid "predators"
 msgstr "les prédateurs"
 
 #. Key:	CauseStarvation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(549)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(549)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(555)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(555)
 msgctxt "EvoUI,CauseStarvation"
 msgid "hunger"
 msgstr "la faim"
 
 #. Key:	CauseCatastrophe
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(550)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(550)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(556)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(556)
 msgctxt "EvoUI,CauseCatastrophe"
 msgid "catastrophes"
 msgstr "les catastrophes"
 
 #. Key:	CauseDisease
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(550)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(550)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(556)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(556)
 msgctxt "EvoUI,CauseDisease"
 msgid "disease"
 msgstr "la maladie"
 
 #. Key:	HeatBiomes
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(584)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(584)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(590)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(590)
 msgctxt "EvoUI,HeatBiomes"
 msgid "Biomes"
 msgstr "Biomes"
 
 #. Key:	LegendBiomes
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(584)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(584)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(590)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(590)
 msgctxt "EvoUI,LegendBiomes"
 msgid "Biomes (H: next map)"
 msgstr "Biomes (H : carte suivante)"
 
 #. Key:	HeatFood
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(592)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(592)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(598)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(598)
 msgctxt "EvoUI,HeatFood"
 msgid "Plants"
 msgstr "Plantes"
 
 #. Key:	LegendFood
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(592)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(592)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(598)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(598)
 msgctxt "EvoUI,LegendFood"
 msgid "Food: brown none  >  green plenty"
 msgstr "Nourriture : brun aucune  >  vert abondante"
 
 #. Key:	HeatDensity
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(593)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(593)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(599)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(599)
 msgctxt "EvoUI,HeatDensity"
 msgid "Density"
 msgstr "Densité"
 
 #. Key:	LegendDensity
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(593)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(593)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(599)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(599)
 msgctxt "EvoUI,LegendDensity"
 msgid "Density: dark empty  >  yellow crowded"
 msgstr "Densité : sombre vide  >  jaune surpeuplé"
 
 #. Key:	HeatPredators
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(594)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(594)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(600)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(600)
 msgctxt "EvoUI,HeatPredators"
 msgid "Predators"
 msgstr "Prédateurs"
 
 #. Key:	LegendPredators
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(594)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(594)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(600)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(600)
 msgctxt "EvoUI,LegendPredators"
 msgid "Predators: dark none  >  red many"
 msgstr "Prédateurs : sombre aucun  >  rouge nombreux"
 
 #. Key:	HeatMutation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(595)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(595)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(601)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(601)
 msgctxt "EvoUI,HeatMutation"
 msgid "Mutations"
 msgstr "Mutations"
 
 #. Key:	LegendMutation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(595)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(595)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(601)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(601)
 msgctxt "EvoUI,LegendMutation"
 msgid "Mutation rate: dark normal  >  violet boosted by cosmic rays"
 msgstr "Taux de mutation : sombre normal  >  violet accéléré par les rayons cosmiques"

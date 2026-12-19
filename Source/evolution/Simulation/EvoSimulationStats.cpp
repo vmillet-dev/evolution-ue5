@@ -339,6 +339,145 @@ FText UEvoSimulationSubsystem::GenerateSpeciesName(int32 ArchetypeIndex)
 	return FText::AsCultureInvariant(Start + Middles[Rng.RandRange(0, UE_ARRAY_COUNT(Middles) - 1)] + End);
 }
 
+void UEvoSimulationSubsystem::ResetSelectionTally(FEvoSpecies& S) const
+{
+	S.SelectionTally = FEvoSelectionTally();
+	S.SelectionTally.StartTime = SimTime;
+	S.SelectionTally.Deaths.Init(0, EvoDeath::NumCauses());
+}
+
+void UEvoSimulationSubsystem::UpdateSelectionReports()
+{
+	for (FEvoSpecies& S : Species)
+	{
+		// Extinct species keep their last report.
+		if (S.SelectionTally.CreatureSeconds > 0.0)
+		{
+			S.SelectionReport = BuildSelectionReport(S);
+		}
+		ResetSelectionTally(S);
+	}
+}
+
+FEvoSelectionReport UEvoSimulationSubsystem::BuildSelectionReport(const FEvoSpecies& S) const
+{
+	const FEvoSelectionTally& T = S.SelectionTally;
+	FEvoSelectionReport R;
+	const double Lived = FMath::Max(T.CreatureSeconds, 1e-6);
+	auto DeathsOf = [&T](int32 Cause) { return T.Deaths.IsValidIndex(Cause) ? T.Deaths[Cause] : 0; };
+	for (const int32 Count : T.Deaths)
+	{
+		R.Deaths += Count;
+	}
+	R.StartTime = static_cast<float>(T.StartTime);
+	R.WindowSeconds = static_cast<float>(SimTime - T.StartTime);
+	R.MeanPopulation = static_cast<float>(Lived / FMath::Max(SimTime - T.StartTime, 1e-6));
+	R.Births = T.Births;
+	R.SampleEvents = R.Births + R.Deaths;
+	R.GrowthPerMinute = static_cast<float>((R.Births - R.Deaths) / FMath::Max(R.MeanPopulation, 1.f) / FMath::Max(R.WindowSeconds, 1e-3f) * 60.0);
+	R.MeanLifespan = static_cast<float>(T.LifespanSeconds / Lived);
+	// Lifetime risk: death rate per individual and per second, over a natural lifespan.
+	auto Risk = [&R, Lived](int32 Deaths) { return static_cast<float>(Deaths / Lived * R.MeanLifespan); };
+	R.OldAgeRisk = Risk(DeathsOf(EvoDeath::Fixed(EEvoDeathCause::OldAge)));
+
+	R.FoodEnergy = static_cast<float>(T.FoodEnergy / Lived);
+	R.MeatEnergy = static_cast<float>(T.MeatEnergy / Lived);
+	R.BasalBurn = static_cast<float>(T.BasalBurn / Lived);
+	R.MoveBurn = static_cast<float>(T.MoveBurn / Lived);
+	R.ReproductionCost = static_cast<float>(T.ReproductionCost / Lived);
+	double EnvironmentBurn = 0.0;
+	for (const double Burn : T.FactorBurn)
+	{
+		EnvironmentBurn += Burn;
+	}
+	R.EnvironmentBurn = static_cast<float>(EnvironmentBurn / Lived);
+
+	auto Classify = [this](FEvoSelectionPressure& P, bool bCanBeFavorable)
+	{
+		P.Impact = P.Severity >= Config->VeryUnfavorableSeverity ? EEvoPressureImpact::VeryUnfavorable
+			: P.Severity >= Config->UnfavorableSeverity ? EEvoPressureImpact::Unfavorable
+			: (bCanBeFavorable && P.Severity <= Config->FavorableSeverity) ? EEvoPressureImpact::Favorable
+			: EEvoPressureImpact::Neutral;
+	};
+	auto Add = [&R](EEvoSelectionPressure Kind, const FText& Name) -> FEvoSelectionPressure&
+	{
+		FEvoSelectionPressure& P = R.Pressures.AddDefaulted_GetRef();
+		P.Kind = Kind;
+		P.DisplayName = Name;
+		return P;
+	};
+
+	// Environment factors: deaths from stress on both sides, plus the energy burnt away from comfort.
+	for (int32 F = 0; F < FMath::Min(Factors.Num(), EvoMaxFactors); ++F)
+	{
+		FEvoSelectionPressure& P = Add(EEvoSelectionPressure::Environment, Factors[F] ? Factors[F]->DisplayName : FText::GetEmpty());
+		P.FactorIndex = F;
+		P.Deaths = DeathsOf(EvoDeath::Environment(F, false)) + DeathsOf(EvoDeath::Environment(F, true));
+		P.LifetimeRisk = Risk(P.Deaths);
+		P.EnergyCost = static_cast<float>(T.FactorBurn[F] / FMath::Max(T.BasalBurn, 1e-6));
+		P.Severity = P.LifetimeRisk + P.EnergyCost;
+		Classify(P, true);
+	}
+
+	FEvoSelectionPressure& Food = Add(EEvoSelectionPressure::Food, NSLOCTEXT("EvoSelection", "Food", "Food"));
+	Food.Deaths = DeathsOf(EvoDeath::Fixed(EEvoDeathCause::Starvation));
+	Food.LifetimeRisk = Risk(Food.Deaths);
+	Food.Severity = Food.LifetimeRisk;
+	Classify(Food, true);
+
+	// Predation: favourable only when the species is attacked and escapes most attacks.
+	FEvoSelectionPressure& Predation = Add(EEvoSelectionPressure::Predation, NSLOCTEXT("EvoSelection", "Predation", "Predation"));
+	Predation.Deaths = DeathsOf(EvoDeath::Fixed(EEvoDeathCause::Predation));
+	Predation.LifetimeRisk = Risk(Predation.Deaths);
+	Predation.EscapeRate = T.AttacksSuffered > 0 ? static_cast<float>(T.Escapes) / T.AttacksSuffered : -1.f;
+	Predation.Severity = Predation.LifetimeRisk;
+	Classify(Predation, Predation.EscapeRate >= 0.5f);
+
+	// Competition: food lost to bigger grazers, births prevented by crowded cells; favourable for the dominant.
+	FEvoSelectionPressure& Competition = Add(EEvoSelectionPressure::Competition, NSLOCTEXT("EvoSelection", "Competition", "Competition"));
+	Competition.EnergyCost = T.FoodEnergy > 0.0 ? static_cast<float>(-T.CompetitionEnergy / T.FoodEnergy) : 0.f;
+	Competition.BlockedBirthShare = static_cast<float>(T.BlockedReproductions) / FMath::Max(1, T.Reproductions + T.BlockedReproductions);
+	Competition.Severity = FMath::Max(0.f, Competition.EnergyCost) + Competition.BlockedBirthShare;
+	Classify(Competition, false);
+	if (Competition.Impact == EEvoPressureImpact::Neutral && Competition.EnergyCost <= -Config->FavorableSeverity && Competition.BlockedBirthShare <= Config->FavorableSeverity)
+	{
+		Competition.Impact = EEvoPressureImpact::Favorable;
+	}
+
+	// Reproduction: below one offspring per lifetime a population cannot replace itself.
+	FEvoSelectionPressure& Reproduction = Add(EEvoSelectionPressure::Reproduction, NSLOCTEXT("EvoSelection", "Reproduction", "Reproduction"));
+	Reproduction.LifetimeOffspring = static_cast<float>(T.Births / Lived * R.MeanLifespan);
+	Reproduction.Severity = FMath::Max(0.f, 1.f - Reproduction.LifetimeOffspring);
+	Classify(Reproduction, false);
+	if (Reproduction.Impact == EEvoPressureImpact::Neutral && Reproduction.LifetimeOffspring >= Config->FavorableOffspring)
+	{
+		Reproduction.Impact = EEvoPressureImpact::Favorable;
+	}
+
+	FEvoSelectionPressure& Disease = Add(EEvoSelectionPressure::Disease, NSLOCTEXT("EvoSelection", "Disease", "Disease"));
+	Disease.Deaths = DeathsOf(EvoDeath::Fixed(EEvoDeathCause::Disease));
+	Disease.LifetimeRisk = Risk(Disease.Deaths);
+	Disease.Severity = Disease.LifetimeRisk;
+	Classify(Disease, false);
+
+	FEvoSelectionPressure& Catastrophe = Add(EEvoSelectionPressure::Catastrophe, NSLOCTEXT("EvoSelection", "Catastrophes", "Catastrophes"));
+	Catastrophe.Deaths = DeathsOf(EvoDeath::Fixed(EEvoDeathCause::Catastrophe));
+	Catastrophe.LifetimeRisk = Risk(Catastrophe.Deaths);
+	Catastrophe.Severity = Catastrophe.LifetimeRisk;
+	Classify(Catastrophe, false);
+
+	for (int32 Index = 0; Index < R.Pressures.Num(); ++Index)
+	{
+		const FEvoSelectionPressure& P = R.Pressures[Index];
+		const bool bHarmful = P.Impact == EEvoPressureImpact::Unfavorable || P.Impact == EEvoPressureImpact::VeryUnfavorable;
+		if (bHarmful && (R.MainPressure == INDEX_NONE || P.Severity > R.Pressures[R.MainPressure].Severity))
+		{
+			R.MainPressure = Index;
+		}
+	}
+	return R;
+}
+
 void UEvoSimulationSubsystem::MarkSeenModules(FEvoSpecies& S, const FEvoGenome& Genome) const
 {
 	S.SeenModuleLevels.SetNumZeroed(GenomeConfig->NumModules());
@@ -662,6 +801,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	NextStatsTime = SimTime;
 	NextHistoryTime = SimTime;
 	NextSpeciationTime = SimTime + Config->SpeciationInterval;
+	NextSelectionReportTime = SimTime + Config->SelectionReportInterval;
 	CurrentHistoryInterval = Snapshot.Species.Num() > 0 ? Snapshot.Species[0].HistorySampleInterval : Config->HistoryInterval;
 
 	CopyLayer(Altitude, Snapshot.Altitude);
@@ -768,9 +908,11 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		UpgradeModuleRecords();
 	}
 	// Levels present now count as seen (a module added to the config since the save would otherwise look new).
+	// Selection reports are not saved: a new window starts now.
 	for (FEvoSpecies& S : Species)
 	{
 		MarkSeenModules(S, S.FounderGenome);
+		ResetSelectionTally(S);
 	}
 	for (const FEvoCreature& C : Creatures)
 	{

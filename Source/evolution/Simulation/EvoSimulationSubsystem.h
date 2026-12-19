@@ -372,6 +372,12 @@ private:
 	void UpdateSpeciation();
 	FText GenerateSpeciesName(int32 ArchetypeIndex);
 
+	// Selection reports (EvoSimulationStats.cpp)
+	/** Turns every species' running totals into its selection report and starts a new window. */
+	void UpdateSelectionReports();
+	FEvoSelectionReport BuildSelectionReport(const FEvoSpecies& S) const;
+	void ResetSelectionTally(FEvoSpecies& S) const;
+
 	// Lineage records (EvoSimulationStats.cpp)
 	void AddLineageEvent(FEvoSpecies& S, EEvoLineageEventType Type, int32 OtherSpeciesId = INDEX_NONE, int32 CreatureId = INDEX_NONE, int32 Value = 0, FName Trait = NAME_None);
 	/** Records the module levels of a genome as seen in the lineage. */
@@ -416,6 +422,7 @@ private:
 	double NextStatsTime = 0.0;
 	double NextHistoryTime = 0.0;
 	double NextSpeciationTime = 0.0;
+	double NextSelectionReportTime = 0.0;
 	float CurrentHistoryInterval = 2.f;
 	float GlobalTemperatureDrift = 0.f;
 	float ClimateDriftRate = 0.f;

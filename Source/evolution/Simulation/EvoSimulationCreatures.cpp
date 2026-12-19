@@ -211,6 +211,10 @@ void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause)
 	{
 		++Species[C.SpeciesId].DeathsByCause[Cause];
 	}
+	if (Species.IsValidIndex(C.SpeciesId) && Species[C.SpeciesId].SelectionTally.Deaths.IsValidIndex(Cause))
+	{
+		++Species[C.SpeciesId].SelectionTally.Deaths[Cause];
+	}
 
 	FEvoDeathRecord& Record = PendingDeaths.AddDefaulted_GetRef();
 	Record.CreatureId = C.Id;
@@ -296,6 +300,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		const float Damage = Here.Damage;
 		const int32 StressCause = Here.WorstCause;
 		float Burn = C.Phenotype.BaseBurn + Here.EnvironmentBurn;
+		bool bWalked = false;
 
 		if (Damage > 0.f)
 		{
@@ -310,6 +315,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		{
 			C.State = EEvoCreatureState::Walking;
 			Burn += C.Phenotype.MoveBurn;
+			bWalked = true;
 			C.MoveProgress += C.Phenotype.Speed * Dt;
 			if (C.MoveProgress >= 1.f)
 			{
@@ -338,8 +344,17 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				const float MeanMass = CellMass[C.Cell] > 0.f ? CellMass[C.Cell] / Present : C.Phenotype.BodyMass;
 				const float Dominance = Present > 1 ? FMath::Clamp(C.Phenotype.BodyMass / MeanMass, 0.35f, 1.6f) : 1.f;
 				const float Eaten = FMath::Min(CellBiomass - T.MinGrazeBiomass * 0.5f, C.Phenotype.EatRate * Dominance * Dt);
+				// Selection report: food eaten, and what body size won or lost compared with an even share.
+				const float EvenShare = FMath::Min(CellBiomass - T.MinGrazeBiomass * 0.5f, C.Phenotype.EatRate * Dt);
 				CellBiomass -= Eaten;
 				C.Energy += Eaten * T.PlantEnergyValue * (Archetype ? Archetype->PlantEfficiency : 1.f);
+				if (Species.IsValidIndex(C.SpeciesId))
+				{
+					const double PlantValue = T.PlantEnergyValue * (Archetype ? Archetype->PlantEfficiency : 1.f);
+					FEvoSelectionTally& Tally = Species[C.SpeciesId].SelectionTally;
+					Tally.FoodEnergy += Eaten * PlantValue;
+					Tally.CompetitionEnergy += (Eaten - EvenShare) * PlantValue;
+				}
 				C.State = EEvoCreatureState::Eating;
 			}
 
@@ -385,6 +400,22 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			continue;
 		}
 		Self.Energy = FMath::Min(Self.Energy - Burn * BurnScale * Dt, Self.Phenotype.MaxEnergy);
+
+		// Selection report: time lived and where the energy and the health went (same terms as just applied).
+		if (Species.IsValidIndex(Self.SpeciesId))
+		{
+			FEvoSelectionTally& Tally = Species[Self.SpeciesId].SelectionTally;
+			const double Scaled = static_cast<double>(BurnScale) * Dt;
+			Tally.CreatureSeconds += Dt;
+			Tally.LifespanSeconds += static_cast<double>(Self.Phenotype.Lifespan) * Dt;
+			Tally.BasalBurn += Self.Phenotype.BaseBurn * Scaled;
+			Tally.MoveBurn += bWalked ? Self.Phenotype.MoveBurn * Scaled : 0.0;
+			for (int32 F = 0; F < EvoMaxFactors; ++F)
+			{
+				Tally.FactorBurn[F] += Here.FactorBurn[F] * Scaled;
+				Tally.FactorDamage[F] += Damage > 0.f ? Here.FactorDamage[F] * Dt : 0.0;
+			}
+		}
 
 		if (Self.Energy <= 0.f)
 		{
@@ -464,10 +495,21 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		* (Prey.TargetCell != INDEX_NONE ? 0.85f : (Prey.State == EEvoCreatureState::Eating ? 1.25f : 1.f))
 		* (bPounce ? 0.85f : 1.f);
 
+	FEvoSelectionTally* HunterTally = Species.IsValidIndex(Hunter.SpeciesId) ? &Species[Hunter.SpeciesId].SelectionTally : nullptr;
+	FEvoSelectionTally* PreyTally = Species.IsValidIndex(Prey.SpeciesId) ? &Species[Prey.SpeciesId].SelectionTally : nullptr;
+	if (HunterTally) { ++HunterTally->Hunts; }
+	if (PreyTally) { ++PreyTally->AttacksSuffered; }
+
 	if (Rng.FRand() < Chance)
 	{
 		const float PreyGrowth = FMath::Clamp(Prey.Age / FMath::Max(Prey.Phenotype.MaturityAge, 0.1f), 0.35f, 1.f);
+		const float EnergyBefore = Hunter.Energy;
 		Hunter.Energy = FMath::Min(Hunter.Phenotype.MaxEnergy, Hunter.Energy + Prey.Phenotype.BodyMass * PreyGrowth * Archetype->MeatEnergyPerMass);
+		if (HunterTally)
+		{
+			++HunterTally->Kills;
+			HunterTally->MeatEnergy += Hunter.Energy - EnergyBefore;
+		}
 		Hunter.FeedTimer = Archetype->FeedingTime;
 		Hunter.State = EEvoCreatureState::Eating;
 		Hunter.TargetCell = INDEX_NONE;
@@ -488,6 +530,8 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 	else
 	{
 		Hunter.Energy -= Hunter.Phenotype.MoveBurn * 0.5f;
+		if (HunterTally) { HunterTally->MoveBurn += Hunter.Phenotype.MoveBurn * 0.5f; }
+		if (PreyTally) { ++PreyTally->Escapes; }
 		Flee(Prey, Hunter.Cell);
 	}
 }
@@ -627,6 +671,10 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		if (BirthCell == INDEX_NONE)
 		{
 			Parent.ReproCooldown = Parent.Phenotype.ReproCooldown * 0.5f;
+			if (Species.IsValidIndex(Parent.SpeciesId))
+			{
+				++Species[Parent.SpeciesId].SelectionTally.BlockedReproductions;
+			}
 			return;
 		}
 	}
@@ -671,6 +719,12 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	}
 
 	Parent.Energy -= TotalCost;
+	if (Species.IsValidIndex(Parent.SpeciesId))
+	{
+		FEvoSelectionTally& Tally = Species[Parent.SpeciesId].SelectionTally;
+		++Tally.Reproductions;
+		Tally.ReproductionCost += TotalCost;
+	}
 	Parent.ReproCooldown = Parent.Phenotype.ReproCooldown;
 	const int32 ParentId = Parent.Id;
 	const int32 SpeciesId = Parent.SpeciesId;
@@ -693,6 +747,10 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		}
 		const FEvoPhenotype ChildPhenotype = ComputePhenotype(Children[K], ArchetypeIndex);
 		const int32 ChildIndex = AddCreature(SpeciesId, Children[K], Cell, Generation, FMath::Min(1.f, ChildEnergy / FMath::Max(ChildPhenotype.MaxEnergy, 1.f)), ParentId, MutationDistances[K]);
+		if (Species.IsValidIndex(SpeciesId))
+		{
+			++Species[SpeciesId].SelectionTally.Births;
+		}
 
 		// First individual of the lineage with a new module level: a key moment of the species.
 		if (Species.IsValidIndex(SpeciesId))

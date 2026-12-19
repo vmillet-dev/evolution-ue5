@@ -155,6 +155,12 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoTestTraitsCommand(TEXT("evo.TestT
 		UEvoDevSubsystem::TestTraits(World);
 	}));
 
+static FAutoConsoleCommandWithWorldAndArgs GEvoSelectionCommand(TEXT("evo.Selection"), TEXT("evo.Selection [speciesId]: log the selection report of the living species (or one)"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoDevSubsystem::LogSelection(World, Args.IsValidIndex(0) ? FCString::Atoi(*Args[0]) : INDEX_NONE);
+	}));
+
 static FAutoConsoleCommandWithWorldAndArgs GEvoChecksumCommand(TEXT("evo.Checksum"), TEXT("evo.Checksum: log the hash of the simulation state"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
@@ -515,6 +521,54 @@ void UEvoDevSubsystem::TestTraits(UWorld* World)
 		Check(TEXT("core trait = its gene"), P.GetTrait(Copy->FindTrait(Copy->LocomotionTrait)), Speed);
 	}
 	UE_LOG(LogEvolution, Display, TEXT("evo.TestTraits: %s (%d failure(s))"), Failures == 0 ? TEXT("PASSED") : TEXT("FAILED"), Failures);
+}
+
+void UEvoDevSubsystem::LogSelection(UWorld* World, int32 OnlySpeciesId)
+{
+	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	if (!Simulation)
+	{
+		return;
+	}
+	const UEnum* ImpactEnum = StaticEnum<EEvoPressureImpact>();
+	for (const FEvoSpecies& S : Simulation->GetAllSpecies())
+	{
+		const bool bWanted = OnlySpeciesId != INDEX_NONE ? S.Id == OnlySpeciesId : !S.bExtinct;
+		const FEvoSelectionReport& R = S.SelectionReport;
+		if (!bWanted)
+		{
+			continue;
+		}
+		if (R.WindowSeconds <= 0.f)
+		{
+			UE_LOG(LogEvolution, Display, TEXT("Selection %s: no report yet"), *S.Name.ToString());
+			continue;
+		}
+		UE_LOG(LogEvolution, Display, TEXT("Selection %s [t=%.0f..%.0fs]: population %.0f, births %d, deaths %d (%+.0f%%/min), lifespan %.0fs, old age %.2f of a lifetime"),
+			*S.Name.ToString(), R.StartTime, R.StartTime + R.WindowSeconds, R.MeanPopulation, R.Births, R.Deaths, 100.f * R.GrowthPerMinute, R.MeanLifespan, R.OldAgeRisk);
+		UE_LOG(LogEvolution, Display, TEXT("  energy per individual: in plants %.2f + meat %.2f /s, out basal %.2f + movement %.2f + environment %.2f + young %.2f /s"),
+			R.FoodEnergy, R.MeatEnergy, R.BasalBurn, R.MoveBurn, R.EnvironmentBurn, R.ReproductionCost);
+
+		// Most severe first.
+		TArray<int32> Order;
+		for (int32 Index = 0; Index < R.Pressures.Num(); ++Index) { Order.Add(Index); }
+		Order.StableSort([&R](int32 A, int32 B) { return R.Pressures[A].Severity > R.Pressures[B].Severity; });
+		for (const int32 Index : Order)
+		{
+			const FEvoSelectionPressure& P = R.Pressures[Index];
+			FString Detail = FString::Printf(TEXT("deaths %d, lifetime risk %.2f"), P.Deaths, P.LifetimeRisk);
+			switch (P.Kind)
+			{
+			case EEvoSelectionPressure::Environment: Detail += FString::Printf(TEXT(", energy +%.0f%%"), 100.f * P.EnergyCost); break;
+			case EEvoSelectionPressure::Predation: Detail += P.EscapeRate >= 0.f ? FString::Printf(TEXT(", escaped %.0f%% of attacks"), 100.f * P.EscapeRate) : FString(TEXT(", never attacked")); break;
+			case EEvoSelectionPressure::Competition: Detail = FString::Printf(TEXT("food %s %.0f%%, births prevented %.0f%%"), P.EnergyCost >= 0.f ? TEXT("lost") : TEXT("won"), 100.f * FMath::Abs(P.EnergyCost), 100.f * P.BlockedBirthShare); break;
+			case EEvoSelectionPressure::Reproduction: Detail = FString::Printf(TEXT("%.1f offspring per lifetime"), P.LifetimeOffspring); break;
+			default: break;
+			}
+			UE_LOG(LogEvolution, Display, TEXT("  %s%-13s %-16s severity %.2f  (%s)"), Index == R.MainPressure ? TEXT("> ") : TEXT("  "),
+				*P.DisplayName.ToString(), *ImpactEnum->GetDisplayNameTextByValue(static_cast<int64>(P.Impact)).ToString(), P.Severity, *Detail);
+		}
+	}
 }
 
 void UEvoDevSubsystem::LogLineage(UWorld* World, int32 OnlySpeciesId)

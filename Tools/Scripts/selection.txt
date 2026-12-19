@@ -1,0 +1,16 @@
+# Selection reports through three situations: a growing herd, predators, then a fast global cooling (-12 °C per minute, down to -30 °C).
+wait 3
+evo.Skip 240
+evo.Selection
+evo.Predators 8
+evo.Skip 300
+evo.Selection
+evo.Drift -12 30
+evo.Skip 60
+evo.Skip 60
+evo.Selection
+evo.Skip 120
+evo.Selection
+evo.Stats
+wait 1
+evo.Quit

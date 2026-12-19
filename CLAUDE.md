@@ -82,8 +82,9 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `evo.Heatmap <layer index>`, `evo.Select <slot>`, `evo.Drift`, `evo.CoolHerd`, `evo.Predators [n]`,
   `evo.Lineage [speciesId]`, `evo.Save [slot]` / `evo.Load [slot]` (default slot `EvoDev`, never the
   player's), `evo.SaveRemapped [slot]`, `evo.Checksum`, `evo.Creature [index]` (genotype, phenotype,
-  performance per biome), `evo.TestTraits` (self-test of traits: PASSED / FAILED), `evo.Shot <name>`,
-  `evo.Quit`. `phenotype.txt` runs the last two.
+  performance per biome), `evo.TestTraits` (self-test of traits: PASSED / FAILED), `evo.Selection [speciesId]`
+  (selection reports), `evo.Shot <name>`, `evo.Quit`. `phenotype.txt` runs the creature commands,
+  `selection.txt` the reports through predators and a global cooling.
 - Save compatibility: `.\Tools\TestSaves.ps1` copies the fixture saves of older versions
   (`Tools/Fixtures/Saves`) and runs `saves.txt` (new game + save/load, then loads each fixture). When the
   snapshot version is bumped, add a fixture of the previous version first (`save_fixture.txt`, then copy
@@ -144,6 +145,14 @@ Consequences:
   phenotype fares in a cell: `EvaluateEnvironment` fills an `FEvoPerformance` (avoidance, burn, damage,
   per-factor breakdown) used by metabolism and decisions; `EvaluatePerformance` / `EvaluateCreaturePerformance`
   add food intake and energy balance (`FEvoHabitatPerformance`, Blueprint).
+- **Selection report** (vision 16.5): each species tallies, over `SelectionReportInterval` (60 s), what the
+  simulation applied to its individuals (`FEvoSelectionTally`: food, burn by kind and by factor, damage,
+  deaths by cause, attacks and escapes, births, blocked reproductions, food won or lost to competitors).
+  `UpdateSelectionReports` turns it into `FEvoSpecies::SelectionReport` (transient): one pressure per
+  environment factor, food, predation, competition, reproduction, disease, catastrophes, each with a
+  severity (lifetime risk = deaths per individual-second x mean lifespan, plus extra energy / basal burn)
+  and an impact (thresholds in the config). Tallies must only observe: never change behaviour or the
+  random stream in them (the reference bench must stay identical).
 - **Environment** (`Environment/`): `UEvoEnvironmentFactor` instanced objects listed in
   `UEvoSimulationConfig::EnvironmentFactors` (temperature, humidity, altitude, custom; max 8). Each fills a
   cell layer (`ComputeLayer`, Blueprint-overridable `ComputeCellValue`), defines a gene-driven comfort

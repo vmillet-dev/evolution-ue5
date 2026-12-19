@@ -57,12 +57,35 @@ Objectif : préparer les données et les mesures dont tout le reste dépend.
 ### Historique et lisibilité
 - [x] Enregistrement des lignées : ancêtres, génomes moyens, dates clés, sans croissance sans limite (§12)
 - [ ] Événements structurés : cause, contexte, conséquence, espèces, importance (§10.1)
-- [ ] Bilan de sélection par espèce, fondé sur les facteurs réellement calculés (§16.5)
+- [x] Bilan de sélection par espèce, fondé sur les facteurs réellement calculés (§16.5)
 
 ### Mesures
 - [x] Banc d'essai : diversité génétique, dérive, espèces, spéciations, extinctions, générations, coût par pas, CSV
 - [x] Contrôle du déterminisme : empreinte de l'état et rejeu de chaque graine (`evo.Bench ... 1`)
 - [x] Valeurs de référence notées ci-dessous (`Tools/Scripts/bench_reference.txt`)
+
+#### Bilan de sélection (fait)
+
+- Toutes les 60 s de simulation, chaque espèce reçoit un bilan tiré de ce que la simulation a
+  réellement appliqué à ses individus : nourriture, énergie brûlée (de base, en mouvement, par facteur
+  d'environnement, pour les petits), dégâts, morts par cause, attaques subies et évitées, naissances,
+  reproductions empêchées par l'encombrement, nourriture gagnée ou perdue face aux concurrents.
+- Une pression par facteur d'environnement, plus nourriture, prédation, compétition, reproduction,
+  maladies et catastrophes, chacune avec une gravité commune (le « risque sur une vie » : morts
+  attendues sur une durée de vie naturelle, plus le surcoût d'énergie pour l'environnement) et un
+  niveau favorable / neutre / défavorable / très défavorable. Seuils réglables dans
+  `DA_SimulationConfig` (*Selection report*). Pas d'interface encore (données accessibles aux
+  Blueprints, commande `evo.Selection`).
+- Ce qu'il ne fait pas : dire quels gènes sont favorisés (différentiel de sélection) ; à ajouter avec
+  l'inspecteur si utile, en le présentant comme une tendance observée.
+
+#### Constats d'équilibrage relevés par les mesures
+
+- Les prédateurs disparaissent dans 8 parties sur 10 (banc de 30 min).
+- Aucune mort directe par stress d'environnement dans les tests, même à -45 °C sur le troupeau : les
+  créatures fuient les cases hostiles. Le climat sélectionne par le coût en énergie et par la
+  nourriture (les plantes meurent), ce qui affaiblit la sélection des gènes de tolérance.
+- La faim est la première cause de mort avant la vieillesse pour presque toutes les espèces.
 
 #### Génotype, phénotype, performance (fait)
 
@@ -238,3 +261,9 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   (0,051 ms) ; `evo.TestTraits` 9/9 (termes de module, trait conditionné, gène inconnu, physiologie
   inchangée) ; `TestSaves.ps1` identique (même empreinte qu'avant) ; performances par biome cohérentes
   (espèce adaptée au chaud : 71 % des côtes viables, 0 % de toundra, pression principale le froid).
+- 19/12/2026 : bilan de sélection par espèce (comptages passifs, gravité « risque sur une vie »,
+  niveaux réglables), commande `evo.Selection`, script `selection.txt`. Vérifié : banc de référence
+  identique sur les 30 parties, coût inchangé ; bilans cohérents (morts par pression + vieillesse =
+  morts de la fenêtre ; prédation défavorable après l'arrivée des prédateurs ; température
+  défavorable, +22 % d'énergie, pendant un refroidissement ; prédateur affamé « très défavorable »
+  quand ses proies s'effondrent) ; `TestSaves.ps1` identique.

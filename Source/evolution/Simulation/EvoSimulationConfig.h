@@ -310,6 +310,26 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lineage")
 	TArray<int32> PopulationMilestones = { 50, 100, 250, 500, 1000 };
 
+	// --- Selection report (vision 16.5) ---
+	/** Seconds of simulation covered by each selection report. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Selection report", meta = (ClampMin = "5"))
+	float SelectionReportInterval = 60.f;
+
+	/** Severity at or below which an adaptation is called favourable (comfortable climate, enough food, escaped attacks...). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Selection report", meta = (ClampMin = "0"))
+	float FavorableSeverity = 0.03f;
+
+	/** Severity from which a pressure is unfavourable (0.15: about one individual in seven dies of it, or +15 % energy). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Selection report", meta = (ClampMin = "0"))
+	float UnfavorableSeverity = 0.15f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Selection report", meta = (ClampMin = "0"))
+	float VeryUnfavorableSeverity = 0.5f;
+
+	/** Offspring per lifetime from which reproduction is favourable (below 1, a population cannot replace itself). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Selection report", meta = (ClampMin = "1"))
+	float FavorableOffspring = 2.f;
+
 	// --- Life manipulation ---
 	/** Half-life (s) of the mutation boost left by cosmic rays. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life manipulation", meta = (ClampMin = "1"))
