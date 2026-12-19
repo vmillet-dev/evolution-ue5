@@ -763,24 +763,188 @@ Rejeu identique sur 10/10 graines.
   À cinq minutes, relever son explication des écarts et sa prochaine hypothèse, avec le paramètre
   qu'elle changerait et celui qu'elle garderait fixe. Consigner aussi les aides nécessaires.
 
-## Phase 6 — Chronique vivante
+## Phase 6 — Façonner la planète et faire prospérer la vie
 
-Objectif : rendre chaque partie mémorable.
+**But du bac à sable** — Faire émerger et coexister le plus d'espèces possible tout en accueillant
+le plus grand nombre d'individus vivants sur une même planète. Le joueur poursuit ses propres
+records, sans fin de partie imposée. Les objectifs guidés et les défis restent facultatifs.
 
-- [ ] Chronique avec événements en cascade cliquables (§10.2)
-- [ ] Moments historiques uniques et chronologie (§10.3)
-- [ ] Titres d'espèces calculés (§10.4)
-- [ ] Fiche biologique complète (§12.1)
-- [ ] Spécimens remarquables (§12.3)
-- [ ] Fossiles et musée partagé entre les parties (§12.4)
-- [ ] Trois arbres de progression (§11.1)
-- [ ] Prévoir un arbre de recherche génétique dans la progression. Chaque découverte rend de
-  nouveaux gènes accessibles aux générations futures. Leur apparition reste aléatoire et leur
-  transmission dépend de l'hérédité et de la sélection, sans attribution directe à un individu.
-- [ ] Défis évolutifs (§11.3)
-- [ ] Ères biologiques
+**Boucle de jeu** — Observer ce qui limite la vie → aménager le monde en cours de partie →
+suivre les populations et les nouvelles espèces → débloquer de nouveaux gènes dans l'arbre de
+recherche → découvrir les interactions qui en résultent et adapter la planète à nouveau.
 
-**Terminé quand** : une partie laisse une histoire consultable et enrichit la collection commune.
+Par exemple, une prairie nourrit beaucoup de brouteurs. En boiser une partie réduit l'herbe
+mais ouvre la canopée à d'autres espèces. Le joueur peut chercher un équilibre entre les deux,
+suivre les effectifs et voir quelles lignées profitent réellement de ce nouvel habitat.
+
+**Point de départ en 5D.** Dans la barre des pouvoirs, **Eau** (`1`) abaisse le sol. Sous le
+niveau de la mer, l'eau apparaît. **Terre** (`2`) le soulève pour faire émerger une île ou
+former une montagne. Maintenir le clic gauche répète le geste. `Ctrl+Z` annule le dernier
+trait de relief pendant dix secondes et rembourse son coût. Le climat, les semis, la forêt
+et les zones expérimentales permettent déjà d'agir sur le milieu (§7). Ces outils serviront
+de base à l'atelier.
+
+### 6A — Une interface lisible qui montre ce qu'on peut faire
+
+- [ ] Inventorier les informations, actions et raccourcis de la 5D avec des captures de référence.
+  Pour chaque élément, indiquer où il se lit avant et après. Conserver les valeurs exactes, unités,
+  courbes, légendes, historiques et comparaisons. Toute information visible par défaut le reste,
+  sans clic supplémentaire ni passage obligé par une infobulle.
+- [ ] Harmoniser menus et interface de jeu avec une typographie redimensionnable, des chiffres
+  alignés, des espacements réguliers, des fonds contrastés de jour comme de nuit et des icônes
+  accompagnées de libellés. Distinguer sélection, disponibilité et danger par la forme et le texte
+  en plus de la couleur.
+- [ ] Organiser les commandes autour de la planète. Garder visibles le temps, la vitesse, l'énergie
+  quand elle s'applique, les objectifs, le journal, les cartes, l'inspecteur et l'outil actif.
+  Permettre de déplacer, redimensionner et épingler les panneaux, puis de rétablir la disposition.
+  Préserver la vue sur la zone visée et empêcher les clics à travers les panneaux.
+- [ ] Afficher en permanence **Espèces vivantes** et **Individus vivants** côte à côte, leur
+  tendance et le prochain palier de recherche. Distinguer les effectifs actuels, les records et
+  le nombre d'espèces découvertes depuis le début. Relier une baisse aux naissances, décès,
+  extinctions et ressources observés sur la même période.
+- [ ] Donner un accès direct à **Édition**, **Pouvoirs**, **Labo** et **Recherche**. Conserver
+  les raccourcis directs et permettre d'épingler ses outils favoris. Pour chaque outil,
+  montrer son nom, son geste, sa portée, son coût éventuel, sa durée et la manière de l'annuler.
+  Distinguer les effets immédiats des changements progressifs et expliquer les actions indisponibles.
+- [ ] Vérifier chaque tranche suivante en français et en anglais, en 1280 × 720, 1920 × 1080 et
+  2560 × 1440, avec texte agrandi. Comparer les captures, notamment à ×100 avec journal rempli,
+  noms longs et plusieurs effets actifs. Corriger les chevauchements et les textes tronqués.
+
+**Validation** — Sans consigne sur les commandes, un nouveau joueur trouve comment créer une île,
+annuler son geste et lire l'altitude d'une case. L'inventaire confirme qu'aucune donnée de la 5D
+n'a disparu ou été reléguée derrière un nouveau menu. Reprendre aussi l'essai des deux rives de 5D.
+
+### 6B — Menu Édition en pleine partie et rôle des pouvoirs
+
+**Édition** s'ouvre directement sur la planète habitée, dès le premier instant et à tout moment
+de la partie. Le joueur garde sa caméra, sa sélection, ses cartes et la vitesse choisie, y compris
+la pause. Il peut planter une forêt, observer les animaux, puis reprendre son pinceau au même endroit.
+
+#### Répartition proposée des 20 actions de la 5D
+
+| Accès | Intention du joueur | Actions existantes à regrouper |
+|---|---|---|
+| Édition → Terrain | Dessiner les côtes et le relief | Eau, Terre |
+| Édition → Végétation | Planter de l'herbe ou des arbres avec une densité choisie | Semer, Forêt dense |
+| Édition → Climat | Régler le milieu local avec deux curseurs, température et humidité | Refroidir, Réchauffer, Pluie, Sécheresse |
+| Édition → Faune | Peupler un habitat | Herbivores, Prédateurs |
+| Pouvoirs → Protection et évolution | Donner un répit aux proies, favoriser une variation existante ou augmenter l'incertitude des naissances | Sanctuaire, Bénédiction, Rayons cosmiques |
+| Pouvoirs → Perturbations | Mettre l'écosystème à l'épreuve ou ouvrir de nouvelles niches | Éclipse, Glaciation, Épidémie, Volcan, Météorite |
+| Labo | Comparer deux groupes ou isoler l'effet temporaire d'un paramètre | Colonies jumelles, Zone expérimentale |
+
+- [ ] Remplacer les deux pages de pouvoirs par ces accès. Dans **Édition**, choisir la matière
+  ou le paramètre puis régler un même pinceau. Autoriser les gestes répétés sans dépense d'énergie
+  divine en bac à sable. Garder les réglages du dernier outil et revenir à l'observation en un geste.
+- [ ] Réserver l'énergie divine aux interventions exceptionnelles. Montrer pour chacune son intérêt,
+  son risque, sa portée, son coût, sa durée et les traces durables éventuelles. Un sanctuaire peut
+  sauver des proies et affamer les chasseurs. Une glaciation doit proposer une épreuve distincte
+  du réglage local de température. Fusionner les doublons si les essais ne révèlent aucun choix
+  différent, en conservant leurs effets et raccourcis.
+- [ ] Séparer les réglages ordinaires du monde, les effets temporaires actifs et les expériences
+  du Labo dans la lecture d'une case. Montrer ce qui reviendra à la normale et à quel moment.
+  Conserver la confirmation des catastrophes et les règles de sélection de la 5D.
+- [ ] À la création, proposer une planète générée, un océan ou une plaine, avec ou sans vie.
+  Retrouver les mêmes outils en ouvrant une sauvegarde existante. Les restrictions éventuelles
+  de la campagne et des défis sont annoncées avant le départ.
+
+#### Pinceaux et suivi des modifications
+- [ ] Réunir **Élever**, **Creuser**, **Aplanir** et **Lisser**. Régler la taille du pinceau,
+  d'une case à une région, sa force et la douceur des bords. Prélever l'altitude d'une case pour
+  prolonger un plateau. Accepter le clic précis et le trait continu sur la sphère.
+- [ ] Façonner les côtes et les fonds marins. Tracer un détroit, creuser un lac, faire émerger
+  un archipel ou relier deux îles par un isthme. Afficher le niveau de la mer et permettre de
+  le régler à l'échelle de la planète avec aperçu des terres qui seront submergées ou découvertes.
+- [ ] Proposer des pinceaux de température, d'humidité, de fertilité et de végétation. Afficher
+  la valeur actuelle, la cible et la durée de l'intervention. Laisser les biomes, la repousse
+  et les populations réagir aux conditions locales. Conserver les expériences temporaires du Labo.
+- [ ] Avant application, montrer l'emprise réelle du pinceau, les altitudes avant/après, les
+  cases qui changent de milieu et les populations présentes. Permettre d'abandonner l'aperçu
+  sans effet. Demander confirmation avant une submersion à grande échelle.
+- [ ] En bac à sable, annuler et rétablir plusieurs traits entiers, sans délai. Expliquer la
+  portée de l'annulation sur un monde en marche. Restaurer le terrain ne remonte pas le temps.
+  Proposer une sauvegarde de la partie avant une transformation globale pour retrouver aussi la vie.
+- [ ] Actualiser relief, rivages, terres connectées, accès aux habitats et cartes après chaque
+  modification, annulation et chargement. Montrer les effets différés sur le climat, les ressources
+  et les déplacements. Recalculer les possibilités de passage sans imposer de migration ni de spéciation.
+- [ ] Enregistrer une planète façonnée comme modèle réutilisable, avec son relief, son niveau marin
+  et ses réglages de milieu. Distinguer clairement **Repartir de ce monde** et **Reprendre la partie**
+  pour pouvoir tester deux peuplements sur le même terrain.
+
+**Validation** — Sur une partie habitée en marche, planter des arbres, creuser un lac, puis
+fermer Édition sans interrompre la simulation. Vérifier la vitesse, le suivi de l'espèce et les
+deux compteurs. Refaire l'essai en pause. Vérifier que les vingt actions restent accessibles.
+Partir ensuite d'un océan vierge, créer deux îles et un passage, y installer des colonies
+jumelles, puis couper le passage. Annuler et rétablir le détroit. Vérifier les trajets terrestres,
+les cartes et la comparaison des colonies après rechargement. Rejouer le même relief depuis le modèle.
+Vérifier aussi les anciennes sauvegardes et le déterminisme à graine et gestes identiques.
+
+### 6C — Biodiversité, population et recherche génétique
+
+- [ ] Faire progresser l'arbre biologique au cours de la partie sur deux axes, le nombre d'espèces
+  qui coexistent et l'effectif total de la planète, toutes espèces confondues. Prévoir des paliers
+  propres à chaque axe et des paliers qui exigent les deux à la fois. Montrer la condition exacte,
+  la progression et les nouveaux gènes accessibles au prochain palier.
+- [ ] Distinguer espèces introduites et espèces apparues par évolution. Compter tous les vivants
+  à l'écran. Pour la recherche, tester des seuils maintenus sur une durée simulée, avec des
+  descendants nés sur place et des paliers de spéciation naturelle. Un lâcher massif à lui seul
+  ne doit pas suffire. Régler seuils et durées sur plusieurs graines, en tenant compte des
+  limites de population et des performances à ×100.
+- [ ] Permettre de choisir dans l'arbre de recherche génétique quelles possibilités ouvrir pour
+  les prochaines générations. Distinguer **débloqué**, **apparu** et **transmis**. Chaque nouveau
+  gène peut interagir avec les traits existants, avec des avantages et des coûts selon le milieu.
+  Son apparition reste aléatoire. L'hérédité et la sélection déterminent sa diffusion.
+- [ ] Montrer dans le journal la première apparition et suivre la diffusion du trait. Sauvegarder
+  les choix et les paliers atteints. Une extinction réduit les compteurs actuels sans retirer une
+  recherche acquise. Un palier déjà acquis ne rapporte rien de plus au franchissement suivant.
+- [ ] Conserver les trois arbres (§11.1). La recherche **biologique** porte la progression principale.
+  Les découvertes et objectifs ouvrent aussi des milieux **planétaires** et des interventions
+  **divines** avancées. Les pinceaux de base restent libres dès le départ.
+
+**Validation** — Comparer une planète très peuplée par une seule espèce, une planète accueillant
+plusieurs petites populations et une planète qui combine les deux réussites. Vérifier les paliers
+obtenus, y compris après baisse et rechargement. Un déblocage en cours de partie laisse tous les
+génomes existants intacts. Sur plusieurs graines, suivre l'apparition, la transmission ou la perte
+des nouveaux traits sans en garantir le succès. À graine et décisions identiques, le rejeu reste stable.
+
+### 6D — Chronique vivante et ères biologiques
+
+- [ ] Relier les interventions du joueur et les événements observés dans une chronique cliquable
+  (§10.2). Depuis chaque étape, retrouver le lieu, la date, les espèces et les données associées.
+  Distinguer les liens établis, les hypothèses et les événements simplement contemporains.
+- [ ] Inscrire une seule fois les premières historiques dans la chronologie (§10.3), par exemple
+  la première colonisation d'une île ou la première extinction de masse.
+- [ ] Découper la chronologie en ères biologiques à partir des changements observés et expliquer
+  ce qui marque chaque transition. Calculer les titres des espèces à partir de leurs records (§10.4).
+
+**Validation** — Après avoir créé un détroit, retrouver le geste et ses suites observées, même
+si aucune nouvelle espèce n'apparaît. Recharger la partie sans perdre ni doubler les premières.
+
+### 6E — Codex, spécimens et musée
+
+- [ ] Compléter la fiche biologique de chaque espèce avec sa lignée, ses habitats, son régime,
+  ses traits, ses effectifs et son histoire (§12.1). Relier la fiche à la galerie des ancêtres.
+- [ ] Conserver les spécimens remarquables (§12.3), dont le premier et le dernier représentant
+  d'une espèce, avec les données qui expliquent leur place dans la galerie.
+- [ ] Rassembler fossiles, espèces disparues, innovations et événements dans un musée commun aux
+  parties (§12.4). Conserver le monde d'origine et éviter les doublons lors des rechargements.
+
+**Validation** — Depuis une deuxième partie, retrouver une espèce éteinte de la première,
+son dernier spécimen, sa lignée et les événements de sa planète.
+
+### 6F — Défis évolutifs et rejouabilité
+
+- [ ] Créer un mode de défis avec contraintes, conditions de réussite, suivi et bilan (§11.3).
+  Afficher avant le départ les outils disponibles et les coûts applicables.
+- [ ] Tester des scénarios contrastés, par exemple diversifier la vie sur un archipel, traverser
+  une glaciation ou préserver une lignée dans un dernier refuge.
+
+**Validation** — Terminer un défi, consulter sa chronique et ses découvertes au musée, puis lancer
+un bac à sable sans hériter des restrictions du défi.
+
+**Phase terminée quand** un joueur peut remodeler une planète habitée en pleine partie, faire
+progresser ses populations et leur diversité, ouvrir de nouvelles possibilités génétiques,
+comparer les effets de ses gestes, retrouver son histoire et enrichir la collection commune. L'interface conserve
+toutes les informations de la 5D et les outils de création sont utilisables sans aide extérieure.
 
 ## Réserve (§17, hors périmètre)
 
@@ -953,3 +1117,9 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   - `bench_reference.txt` retrouve les valeurs 5C et un rejeu identique sur 10/10 graines.
     Les témoins v2 à v10 se chargent. Les deux dispositions en v11 donnent la même empreinte
     `881b5c97`.
+- 19/12/2026 — Phase 6 réorganisée en six tranches. Vérification des outils Eau, Terre et de
+  l'annulation dans le code. Ajout des critères de lisibilité et de création libre. Planification
+  uniquement, aucune fonctionnalité de phase 6 validée à ce stade.
+- 19/12/2026 — Priorité à l'édition en cours de partie et à la recherche dès 6C. Répartition
+  proposée des vingt actions existantes entre Édition, Pouvoirs et Labo après lecture de leurs
+  définitions. Les seuils de diversité et d'effectifs restent à mesurer en jeu.
