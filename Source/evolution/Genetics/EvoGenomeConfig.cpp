@@ -368,6 +368,30 @@ float UEvoGenomeConfig::GetGeneValue(const FEvoGenome& Genome, FName GeneId) con
 	return Genome.Get(FindGene(GeneId));
 }
 
+FEvoGenome UEvoGenomeConfig::Recombine(const FEvoGenome& A, const FEvoGenome& B, FRandomStream& Rng) const
+{
+	FEvoGenome Child;
+	Child.Hue = Rng.FRand() < 0.5f ? A.Hue : B.Hue;
+	for (int32 I = 0; I < NumGenes(); ++I)
+	{
+		const bool bExpressA = Rng.FRand() < 0.5f;
+		auto Transmit = [&](const FEvoGenome& G)
+		{
+			return Genes[I].bDiploid && G.Latent[I] >= 0.f && Rng.FRand() < 0.5f ? G.Latent[I] : G.Genes[I];
+		};
+		Child.Genes[I] = Transmit(bExpressA ? A : B);
+		if (Genes[I].bDiploid)
+		{
+			Child.Latent[I] = Transmit(bExpressA ? B : A);
+		}
+	}
+	for (int32 I = 0; I < NumModules(); ++I)
+	{
+		Child.Modules[I] = Rng.FRand() < 0.5f ? A.Modules[I] : B.Modules[I];
+	}
+	return Child;
+}
+
 FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng, float MutationScale) const
 {
 	FEvoGenome Child = Parent;
@@ -376,7 +400,8 @@ FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng
 	for (int32 Index = 0; Index < NumGenes(); ++Index)
 	{
 		const FEvoGeneDefinition& Def = Genes[Index];
-		if (Rng.FRand() < MutationChancePerGene)
+		const float Chance = Def.Category == EEvoGeneCategory::Regulation ? RegulationChance : MutationChancePerGene;
+		if (Rng.FRand() < Chance)
 		{
 			// Box-Muller normal sample.
 			const float U1 = FMath::Max(Rng.FRand(), 1e-6f);
@@ -418,6 +443,13 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	const float MetaOffset = Metabolism - 0.5f;
 	const int32 ExtraLegPairs = FMath::Max(0, GetLegPairs(G) - 1);
 
+	auto Trait = [&](FName Id, float Neutral) { return S.GetTrait(FindTrait(Id), Neutral); };
+	S.Sociability = Trait(TEXT("Sociability"), 0.5f);
+	S.Aggression = Trait(TEXT("Aggression"), 0.5f);
+	S.Caution = Trait(TEXT("Caution"), 0.5f);
+	S.Fins = Trait(TEXT("Fins"), 0.f);
+	const float Reach = Trait(TEXT("Proportions"), 0.5f) - 0.5f;
+	const float Shell = Trait(TEXT("Shell"), 0.f);
 	S.BodyMass = FMath::Lerp(T.MinBodyMass, T.MaxBodyMass, Size);
 	S.MaxEnergy = T.EnergyPerMass * S.BodyMass;
 
@@ -440,8 +472,9 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	const float ArmourLink = 1.f - DefenseSpeedPenalty * Defense;
 	const float LegBonus = 1.f + LegPairSpeedBonus * (ExtraLegPairs - 1);
 	const float MetaSpeed = FMath::Max(0.3f, 1.f + MetaOffset * T.MetabolismSpeedBonus);
-	S.Speed = FMath::Lerp(T.MinSpeed, T.MaxSpeed, SpeedValue) * SizeLink * ArmourLink * LegBonus * MetaSpeed;
-	S.MoveBurn = T.MoveBurnPerSpeed * S.Speed * S.BodyMass * MetabolismBurn;
+	S.Speed = FMath::Lerp(T.MinSpeed, T.MaxSpeed, SpeedValue) * SizeLink * ArmourLink * LegBonus * MetaSpeed
+		* (1.f + Reach * 0.45f) * (1.f - Shell * (0.18f + 0.16f * Size)) * (1.f - 0.08f * S.Fins);
+	S.MoveBurn = T.MoveBurnPerSpeed * S.Speed * S.BodyMass * MetabolismBurn * (1.f + 0.4f * Reach);
 
 	S.EatRate = T.EatRatePerMass * S.BodyMass * FMath::Max(0.3f, 1.f + MetaOffset * 0.5f);
 	S.VisionRings = FMath::Clamp(FMath::RoundToInt(FMath::Lerp(float(T.MinVisionRings), float(T.MaxVisionRings), Vision)), T.MinVisionRings, T.MaxVisionRings);
@@ -453,7 +486,7 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	S.ReproCooldown = T.ReproCooldown * GrowthScale;
 	S.LitterSize = FMath::Clamp(1 + FMath::FloorToInt(Fertility * MaxLitterSize * 0.999f), 1, FMath::Max(1, MaxLitterSize));
 	S.Defense = Defense;
-	S.Climbing = S.GetTrait(C.Climbing, 0.f);
+	S.Climbing = S.GetTrait(C.Climbing, 0.f) * (1.f - Shell * 0.5f);
 	S.FruitEfficiency = S.GetTrait(C.FruitDigestion, 0.f);
 	S.GrassEfficiency = S.GetTrait(C.GrassDigestion, 1.f);
 
@@ -522,6 +555,7 @@ void FEvoGenomeRemap::Apply(FEvoGenome& Genome) const
 	for (int32 Index = 0; Index < EvoMaxGenes; ++Index)
 	{
 		const int32 From = GeneSource.IsValidIndex(Index) ? GeneSource[Index] : INDEX_NONE;
+		Genome.Latent[Index] = From != INDEX_NONE ? Source.Latent[From] : -1.f;
 		Genome.Genes[Index] = From != INDEX_NONE ? Source.Genes[From] : (GeneFill.IsValidIndex(Index) ? GeneFill[Index] : 0.5f);
 	}
 	for (int32 Index = 0; Index < EvoMaxModules; ++Index)

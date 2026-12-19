@@ -94,6 +94,29 @@ void FEvoContentBuilder::BuildGameplayData()
 		Define(TEXT("FruitDiet"), LOCTEXT("GeneFruitDiet", "Fruit diet"), LOCTEXT("GeneFruitDietDesc", "A gut made for fruit, the rich food of the canopy; grass becomes harder to digest."), FLinearColor(0.95f, 0.45f, 0.55f), 0.15f, 0.06f, 0.04f);
 
 		// Morphological modules: discrete body structures changed by rare structural mutations.
+		Genome->Genes[Genome->FindGene(TEXT("ColdTolerance"))].bDiploid = true;
+		Define(TEXT("Proportions"), LOCTEXT("DevProportions", "Leg length"), LOCTEXT("DevProportionsDesc", "Long strides increase speed and movement cost."),
+			FLinearColor(0.94f, 0.72f, 0.47f), 0.5f, 0.09f, 0.f);
+		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
+		Genome->Genes.Last().bDiploid = true;
+		Define(TEXT("Fur"), LOCTEXT("DevFur", "Fur density"), LOCTEXT("DevFurDesc", "Insulation helps in the cold but traps heat."),
+			FLinearColor(0.94f, 0.72f, 0.47f), 0.5f, 0.09f, 0.06f);
+		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
+		Genome->Genes.Last().bDiploid = true;
+		Define(TEXT("Pigment"), LOCTEXT("DevPigment", "Pigmentation"), LOCTEXT("DevPigmentDesc", "More pigment deepens the coat colour."),
+			FLinearColor(0.94f, 0.72f, 0.47f), 0.5f, 0.09f, 0.f);
+		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
+		Genome->Genes.Last().bDiploid = true;
+		Define(TEXT("Sociability"), LOCTEXT("DevSociability", "Sociability"), LOCTEXT("DevSociabilityDesc", "Seeks company even where food is shared."),
+			FLinearColor(0.46f, 0.88f, 0.83f), 0.5f, 0.09f, 0.f);
+		Genome->Genes.Last().Category = EEvoGeneCategory::Behaviour;
+		Define(TEXT("Caution"), LOCTEXT("DevCaution", "Caution"), LOCTEXT("DevCautionDesc", "Avoids predators and explores less."),
+			FLinearColor(0.46f, 0.88f, 0.83f), 0.5f, 0.09f, 0.f);
+		Genome->Genes.Last().Category = EEvoGeneCategory::Behaviour;
+		Define(TEXT("Aggression"), LOCTEXT("DevAggression", "Aggression"), LOCTEXT("DevAggressionDesc", "Pursues prey earlier and takes more risks."),
+			FLinearColor(0.46f, 0.88f, 0.83f), 0.5f, 0.09f, 0.f);
+		Genome->Genes.Last().Category = EEvoGeneCategory::Behaviour;
+
 		FEvoModuleDefinition& Legs = Genome->Modules.AddDefaulted_GetRef();
 		Legs.Id = TEXT("Legs");
 		Legs.DisplayName = LOCTEXT("ModuleLegs", "Legs");
@@ -112,10 +135,59 @@ void FEvoContentBuilder::BuildGameplayData()
 		Membrane.DefaultLevel = 0;
 		Membrane.MutationChance = 0.025f;
 		Membrane.EnergyCostPerLevel = 0.04f;
+		auto Module = [Genome](FName Id, FText Name, FText Description, int32 Default, float Cost)
+		{
+			FEvoModuleDefinition& Def = Genome->Modules.AddDefaulted_GetRef();
+			Def.Id = Id;
+			Def.DisplayName = Name;
+			Def.Description = Description;
+			Def.MinLevel = 0;
+			Def.MaxLevel = 2;
+			Def.DefaultLevel = Default;
+			Def.MutationChance = 0.012f;
+			Def.EnergyCostPerLevel = Cost;
+		};
+		Module(TEXT("Tail"), LOCTEXT("DevTail", "Tail"), LOCTEXT("DevTailDesc", "A balancing appendage helps climbing."), 1, 0.015f);
+		Module(TEXT("Fins"), LOCTEXT("DevFins", "Fins"), LOCTEXT("DevFinsDesc", "Faster in the shallows, slower inland."), 0, 0.02f);
+		Module(TEXT("Shell"), LOCTEXT("DevShell", "Shell"), LOCTEXT("DevShellDesc", "Protection slows heavy bodies and hinders climbing."), 0, 0.045f);
+		Module(TEXT("Horns"), LOCTEXT("DevHorns", "Horns"), LOCTEXT("DevHornsDesc", "Repels attacks at an energy cost."), 0, 0.03f);
+		Module(TEXT("Sensors"), LOCTEXT("DevSensors", "Antennae"), LOCTEXT("DevSensorsDesc", "Extra sensory organs extend perception but consume energy."), 0, 0.035f);
 		Genome->bModulesInitialized = true;
 
 		// Phenotype traits: one per built-in formula, each reading its gene (designers combine genes and modules here).
 		Genome->BuildDefaultTraits();
+		// Development and behaviour use named traits like the core physiology.
+		for (const FEvoGeneDefinition& Gene : Genome->Genes)
+		{
+			if (Gene.Category == EEvoGeneCategory::Fundamental) { continue; }
+			FEvoTraitDefinition& Trait = Genome->Traits.AddDefaulted_GetRef();
+			Trait.Id = Gene.Id;
+			Trait.DisplayName = Gene.DisplayName;
+			Trait.Base = 0.f;
+			FEvoTraitTerm& Term = Trait.Terms.AddDefaulted_GetRef();
+			Term.Gene = Gene.Id;
+			Term.Weight = 1.f;
+		}
+		auto Develop = [Genome](FName Id, FName Structure, float Weight)
+		{
+			FEvoTraitDefinition* Trait = Genome->Traits.FindByPredicate([Id](const auto& T) { return T.Id == Id; });
+			if (!Trait)
+			{
+				Trait = &Genome->Traits.AddDefaulted_GetRef();
+				Trait->Id = Id;
+				Trait->DisplayName = Genome->Modules[Genome->FindModule(Structure)].DisplayName;
+				Trait->Base = 0.f;
+			}
+			FEvoTraitTerm& Term = Trait->Terms.AddDefaulted_GetRef();
+			Term.Module = Structure;
+			Term.Weight = Weight;
+		};
+		Develop(TEXT("Shell"), TEXT("Shell"), 0.5f);
+		Develop(TEXT("Fins"), TEXT("Fins"), 0.5f);
+		Develop(Genome->ArmourTrait, TEXT("Shell"), 0.24f);
+		Develop(Genome->ArmourTrait, TEXT("Horns"), 0.16f);
+		Develop(Genome->PerceptionTrait, TEXT("Sensors"), 0.22f);
+		Develop(Genome->ClimbingTrait, TEXT("Tail"), 0.035f);
 		Genome->bTraitsInitialized = true;
 		SaveAsset(Genome);
 	}
@@ -149,6 +221,24 @@ void FEvoContentBuilder::BuildGameplayData()
 		Skin.Animation = EEvoPartAnimation::Spread;
 		Skin.GlideScale = FVector(1.12f, 1.8f, 0.85f);
 		Skin.ColorMultiplier = 1.45f;
+
+		Set->LegLengthGene = TEXT("Proportions");
+		Set->SaturationGene = TEXT("Pigment");
+		Set->SaturationRange = FVector2D(0.15, 1.);
+		Set->FurGene = TEXT("Fur");
+		Set->Parts[0].GeneScale.Add(Driver(TEXT("Fur"), FVector(0.94f), FVector(1.14f)));
+		auto Organ = [&](const TCHAR* Id, const TCHAR* Parent, FVector Offset, FVector Axis, FVector Size, bool bRound, bool bPair, float Shade)
+		{
+			FEvoCreaturePart& Part = AddPart(Set, Id, Parent, bRound ? TEXT("SM_LowPolySphere") : TEXT("SM_Cone"), CreatureMaterial,
+				bPair ? EEvoPartLayout::MirroredPair : EEvoPartLayout::Single, Offset, Axis, Size, bRound ? Sphere : Cone);
+			Part.Module = Id;
+			Part.GrowthPerLevel = FVector(0.28f, 0.28f, 0.5f);
+			Part.ColorMultiplier = Shade;
+		};
+		Organ(TEXT("Shell"), TEXT("Body"), FVector(-0.15,0,0.54), FVector::UpVector, FVector(0.94,1.04,0.62), true, false, 0.42f);
+		Organ(TEXT("Fins"), TEXT("Body"), FVector(-0.35,0.78,0), FVector(-0.6,1,-0.25), FVector(0.35,0.08,0.83), true, true, 1.5f);
+		Organ(TEXT("Sensors"), TEXT("Head"), FVector(0.35,0.25,0.75), FVector(0.65,0.4,1), FVector(0.06,0.06,0.74), false, true, 0.5f);
+		Organ(TEXT("Horns"), TEXT("Head"), FVector(0.67,0.42,0.42), FVector(0.95,0.35,0.65), FVector(0.15,0.15,0.62), false, true, 1.8f);
 	};
 
 	UEvoCreatureVisualSet* HerbivoreLook = NewAsset<UEvoCreatureVisualSet>(TEXT("/Game/Data/Creatures/DA_Visuals_Herbivore"), bCreated);
@@ -198,6 +288,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		Leg.ColorMultiplier = 0.72f;
 
 		FEvoCreaturePart& Tail = AddPart(S, TEXT("Tail"), TEXT("Body"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(-0.85f, 0.f, 0.1f), FVector(-0.75f, 0.f, 0.6f), FVector(0.2f, 0.2f, 0.75f), Cone);
+		Tail.Module = TEXT("Tail");
+		Tail.GrowthPerLevel = FVector(0.3f, 0.3f, 0.6f);
 		Tail.Animation = EEvoPartAnimation::TailWag;
 		Tail.ColorMultiplier = 0.88f;
 		AddMembrane(S);
@@ -254,6 +346,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		Leg.ColorMultiplier = 0.6f;
 
 		FEvoCreaturePart& Tail = AddPart(S, TEXT("Tail"), TEXT("Body"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(-0.92f, 0.f, 0.15f), FVector(-0.92f, 0.f, 0.3f), FVector(0.15f, 0.15f, 1.05f), Cone);
+		Tail.Module = TEXT("Tail");
+		Tail.GrowthPerLevel = FVector(0.3f, 0.3f, 0.6f);
 		Tail.Animation = EEvoPartAnimation::TailWag;
 		Tail.ColorMultiplier = 0.75f;
 		AddMembrane(S);
@@ -334,9 +428,9 @@ void FEvoContentBuilder::BuildGameplayData()
 	{
 		UEvoTemperatureFactor* Temperature = NewObject<UEvoTemperatureFactor>(Config);
 		Temperature->LowLimit = 6.f;
-		Temperature->LowLimitGenes = { Effect(TEXT("ColdTolerance"), -38.f), Effect(TEXT("HeatTolerance"), 5.f), Effect(TEXT("Size"), -10.f) };
+		Temperature->LowLimitGenes = { Effect(TEXT("ColdTolerance"), -38.f), Effect(TEXT("HeatTolerance"), 5.f), Effect(TEXT("Size"), -10.f), Effect(TEXT("Fur"), -9.f) };
 		Temperature->HighLimit = 27.f;
-		Temperature->HighLimitGenes = { Effect(TEXT("HeatTolerance"), 21.f), Effect(TEXT("ColdTolerance"), -9.f), Effect(TEXT("Size"), -4.f) };
+		Temperature->HighLimitGenes = { Effect(TEXT("HeatTolerance"), 21.f), Effect(TEXT("ColdTolerance"), -9.f), Effect(TEXT("Size"), -4.f), Effect(TEXT("Fur"), -6.f) };
 		Temperature->MinComfortWidth = 8.f;
 		Temperature->ComfortCurvature = 0.6f;
 		Temperature->StressBurnPerUnit = 0.12f;

@@ -1,0 +1,8 @@
+# Two-parent inheritance, mutation and spatial isolation.
+wait 2
+evo.TestTraits
+evo.TestHeredity
+evo.TestMountain 1000
+evo.Lineage
+evo.Events 3
+evo.Quit

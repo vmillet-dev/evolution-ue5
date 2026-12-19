@@ -224,6 +224,19 @@ EEvoJournalCategory UEvoJournalSubsystem::GetEventJournalCategory(const UEvoSimu
 	}
 }
 
+FText FEvoSpecies::DescribeSplit() const
+{
+	switch (SplitKind)
+	{
+	case EEvoSplitKind::Geographic: return LOCTEXT("SplitGeographic", "Geographic · A barrier separated the breeding grounds.");
+	case EEvoSplitKind::Island: return LOCTEXT("SplitIsland", "Island · A small island isolated one group.");
+	case EEvoSplitKind::Climatic: return LOCTEXT("SplitClimatic", "Climatic · Thermal tolerances diverged across climates.");
+	case EEvoSplitKind::Ecological: return LOCTEXT("SplitEcological", "Ecological · The groups occupy different forest layers.");
+	case EEvoSplitKind::Behavioural: return LOCTEXT("SplitBehavioural", "Behavioural · Mating preferences diverged.");
+	default: return FText::GetEmpty();
+	}
+}
+
 FText UEvoJournalSubsystem::DescribeEvent(const FEvoEvent& Event) const
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
@@ -260,8 +273,12 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsyste
 	case EEvoEventType::Speciation:
 	{
 		// Speciation: the most telling moment of evolution, with what tells the two species apart.
-		const FText Main = FText::Format(LOCTEXT("Speciation", "Speciation! A population of {1} has drifted so far that it forms a new species: the {0}."),
+		FText Main = FText::Format(LOCTEXT("Speciation", "Speciation! A population of {1} has drifted so far that it forms a new species: the {0}."),
 			Subject, SpeciesName(Simulation, Event.GetSpecies(EEvoEventRole::Parent)));
+		if (const FEvoSpecies* Daughter = Simulation.FindSpecies(SubjectId); Daughter && Daughter->SplitKind != EEvoSplitKind::Unknown)
+		{
+			Main = Join(Main, Daughter->DescribeSplit());
+		}
 		if (Result.Trait.IsNone())
 		{
 			return Main;

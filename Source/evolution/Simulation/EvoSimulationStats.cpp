@@ -216,6 +216,33 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 	const int32 NumGenes = GenomeConfig->NumGenes();
 	const int32 NumSpecies = Species.Num();
 
+	// Flood fill the actual movement graph, then the dry land (including impassable ridges).
+	// A small disconnected land mass is an island. A valley behind a ridge is not.
+	TArray<int32> Region, Land, RegionSizes, LandSizes;
+	auto Label = [&](bool bIncludePeaks, TArray<int32>& Labels, TArray<int32>& Sizes)
+	{
+		Labels.Init(INDEX_NONE, Grid->Num());
+		TArray<int32> Queue;
+		auto Visit = [&](int32 Cell)
+		{
+			if (Labels[Cell] == INDEX_NONE && (bIncludePeaks ? Altitude[Cell] >= 0.f : IsWalkable(Cell)))
+			{
+				Labels[Cell] = Sizes.Num();
+				Queue.Add(Cell);
+			}
+		};
+		for (int32 Cell = 0; Cell < Grid->Num(); ++Cell)
+		{
+			Queue.Reset();
+			Visit(Cell);
+			for (int32 I = 0; I < Queue.Num(); ++I)
+			{
+				for (int32 N : Grid->GetNeighbors(Queue[I])) { Visit(N); }
+			}
+			if (!Queue.IsEmpty()) { Sizes.Add(Queue.Num()); }
+		}
+	};
+
 	// Members of each species.
 	TArray<TArray<int32>> Members;
 	Members.SetNum(NumSpecies);
@@ -234,6 +261,26 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		if (Group.Num() < Config->MinSpeciationPopulation)
 		{
 			continue;
+		}
+
+		if (Region.IsEmpty())
+		{
+			Label(false, Region, RegionSizes);
+			Label(true, Land, LandSizes);
+		}
+		const int32 MinCount = FMath::Max(4, FMath::CeilToInt(Group.Num() * Config->MinSplitFraction));
+		TArray<int32> Counts;
+		Counts.SetNumZeroed(RegionSizes.Num());
+		for (int32 I : Group)
+		{
+			const int32 R = Region[Creatures[I].Cell];
+			if (Counts.IsValidIndex(R)) { ++Counts[R]; }
+		}
+		int32 Separate = INDEX_NONE;
+		for (int32 R = 0; R < Counts.Num(); ++R)
+		{
+			if (Counts[R] >= MinCount && Group.Num() - Counts[R] >= MinCount
+				&& (Separate == INDEX_NONE || Counts[R] < Counts[Separate])) { Separate = R; }
 		}
 
 		// Two-means clustering on the genes: seeds are the individual farthest from the mean and
@@ -260,14 +307,15 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		TArray<uint8> InB;
 		InB.Init(0, Group.Num());
 		int32 CountB = 0;
-		for (int32 Iteration = 0; Iteration < 4; ++Iteration)
+		for (int32 Iteration = 0; Iteration < (Separate == INDEX_NONE ? 4 : 1); ++Iteration)
 		{
 			double SumA[EvoMaxGenes] = {}, SumB[EvoMaxGenes] = {};
 			CountB = 0;
 			for (int32 K = 0; K < Group.Num(); ++K)
 			{
 				const float* Genes = Creatures[Group[K]].Genome.Genes;
-				InB[K] = GenomeConfig->GeneticDistance(Genes, CenterB) < GenomeConfig->GeneticDistance(Genes, CenterA) ? 1 : 0;
+				InB[K] = Separate != INDEX_NONE ? Region[Creatures[Group[K]].Cell] == Separate
+					: GenomeConfig->GeneticDistance(Genes, CenterB) < GenomeConfig->GeneticDistance(Genes, CenterA);
 				CountB += InB[K];
 				double* Sum = InB[K] ? SumB : SumA;
 				for (int32 G = 0; G < NumGenes; ++G) { Sum[G] += Genes[G]; }
@@ -285,21 +333,107 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		}
 
 		const int32 CountA = Group.Num() - CountB;
-		const int32 MinCount = FMath::Max(4, FMath::CeilToInt(Group.Num() * Config->MinSplitFraction));
 		if (CountA < MinCount || CountB < MinCount || GenomeConfig->GeneticDistance(CenterA, CenterB) < Config->SpeciationDistance)
 		{
 			continue;
 		}
 
+		struct FProfile
+		{
+			float Modules[EvoMaxModules] = {};
+			float Canopy = 0.f, Climate = 0.f, Comfort = 0.f, Temperament = 0.f;
+			TSet<int32> Lands;
+		} Profile[2];
+		for (int32 K = 0; K < Group.Num(); ++K)
+		{
+			const FEvoCreature& C = Creatures[Group[K]];
+			FProfile& P = Profile[InB[K]];
+			const float Weight = 1.f / (InB[K] ? CountB : CountA);
+			P.Lands.Add(Land[C.Cell]);
+			P.Canopy += C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy) ? Weight : 0.f;
+			P.Climate += Temperature[C.Cell] * Weight;
+			P.Temperament += C.Phenotype.Sociability * Weight;
+			if (TemperatureFactor != INDEX_NONE)
+			{
+				const FEvoToleranceWindow& Window = C.Phenotype.Tolerance[TemperatureFactor];
+				P.Comfort += 0.5f * (Window.Low + Window.High) * Weight;
+			}
+			for (int32 M = 0; M < GenomeConfig->NumModules(); ++M) { P.Modules[M] += C.Genome.GetModule(M) * Weight; }
+		}
+		const FProfile& A = Profile[0];
+		const FProfile& B = Profile[1];
+		float Shape = 0.f;
+		for (FName Id : { GenomeConfig->SizeGene, FName("Fur"), FName("Proportions"), FName("Pigment") })
+		{
+			const int32 G = GenomeConfig->FindGene(Id);
+			if (G != INDEX_NONE) { Shape = FMath::Max(Shape, FMath::Abs(CenterA[G] - CenterB[G])); }
+		}
+		for (int32 M = 0; M < GenomeConfig->NumModules(); ++M)
+		{
+			const FEvoModuleDefinition& Def = GenomeConfig->Modules[M];
+			Shape = FMath::Max(Shape, FMath::Abs(A.Modules[M] - B.Modules[M]) / FMath::Max(1, Def.MaxLevel - Def.MinLevel));
+		}
+		const bool bClimate = FMath::Abs(A.Climate - B.Climate) >= Config->ThermalGap
+			&& (A.Comfort - B.Comfort) * FMath::Sign(A.Climate - B.Climate) >= Config->ThermalGap * 0.5f;
+		const bool bNiche = FMath::Abs(A.Canopy - B.Canopy) >= Config->CanopyGap;
+		if (Shape < Config->MorphologyGap && !bClimate && !bNiche) { continue; }
+
+		EEvoSplitKind Kind;
+		if (Separate != INDEX_NONE)
+		{
+			const int32 Island = *B.Lands.CreateConstIterator();
+			Kind = LandSizes.IsValidIndex(Island) && !A.Lands.Contains(Island) && LandSizes[Island] <= Config->IslandSize
+				? EEvoSplitKind::Island : EEvoSplitKind::Geographic;
+		}
+		else
+		{
+			// On connected terrain a genetic cluster alone is insufficient. Veto a split if
+			// any neighbouring pair can exchange genes, or if both parents bridge the groups.
+			TMap<int32, uint8> ById;
+			for (int32 K = 0; K < Group.Num(); ++K) { ById.Add(Creatures[Group[K]].Id, InB[K]); }
+			bool bExchange = false;
+			for (int32 K = 0; K < Group.Num() && !bExchange; ++K)
+			{
+				const FEvoCreature& C = Creatures[Group[K]];
+				const uint8* First = ById.Find(C.ParentId);
+				const uint8* Second = ById.Find(C.OtherParentId);
+				if (First && Second && *First != *Second) { bExchange = true; break; }
+				if (InB[K]) { continue; }
+				const auto Adjacent = Grid->GetNeighbors(C.Cell);
+				for (int32 J = 0; J < Group.Num(); ++J)
+				{
+					if (!InB[J]) { continue; }
+					const FEvoCreature& Peer = Creatures[Group[J]];
+					if (Peer.Layer == C.Layer && (Peer.Cell == C.Cell || Adjacent.Contains(Peer.Cell)) && Compatible(C, Peer))
+					{
+						bExchange = true;
+						break;
+					}
+				}
+			}
+			if (bExchange) { continue; }
+			if (bClimate) { Kind = EEvoSplitKind::Climatic; }
+			else if (bNiche) { Kind = EEvoSplitKind::Ecological; }
+			else if (FMath::Abs(A.Temperament - B.Temperament) > Config->MateTemperamentGap) { Kind = EEvoSplitKind::Behavioural; }
+			else { continue; }
+		}
+
 		// The group farther from the founders becomes the daughter species.
 		const FEvoGenome& Founder = Species[SpeciesId].FounderGenome;
-		const bool bDaughterIsB = GenomeConfig->GeneticDistance(CenterB, Founder.Genes) >= GenomeConfig->GeneticDistance(CenterA, Founder.Genes);
+		const bool bDaughterIsB = Separate != INDEX_NONE || GenomeConfig->GeneticDistance(CenterB, Founder.Genes) >= GenomeConfig->GeneticDistance(CenterA, Founder.Genes);
 		FEvoGenome DaughterFounder = Founder;
 		FMemory::Memcpy(DaughterFounder.Genes, bDaughterIsB ? CenterB : CenterA, sizeof(float) * EvoMaxGenes);
+		for (int32 M = 0; M < GenomeConfig->NumModules(); ++M)
+		{
+			DaughterFounder.SetModule(M, FMath::RoundToInt(Profile[bDaughterIsB].Modules[M]));
+		}
 		const float HueShift = (Rng.FRand() < 0.5f ? -1.f : 1.f) * Config->DaughterHueShift * Rng.FRandRange(0.8f, 1.3f);
 		DaughterFounder.Hue = FMath::Frac(Species[SpeciesId].MeanHue + HueShift + 1.f);
 
 		const int32 DaughterId = CreateSpecies(FText::GetEmpty(), DaughterFounder, Species[SpeciesId].Archetype, SpeciesId);
+		Species[DaughterId].SplitKind = Kind;
+		Species[DaughterId].SplitDistance = GenomeConfig->GeneticDistance(CenterA, CenterB);
+		Species[DaughterId].SplitMorphology = Shape;
 		const float* DaughterCenter = bDaughterIsB ? CenterB : CenterA;
 		int32 TypeIndex = INDEX_NONE;
 		float TypeDistance = MAX_flt;
@@ -727,6 +861,9 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 	{
 		Hash = HashCombine(Hash, GetTypeHash(C.Id));
 		Hash = HashCombine(Hash, GetTypeHash(C.ParentId));
+		Hash = HashCombine(Hash, GetTypeHash(C.OtherParentId));
+		Hash = HashCombine(Hash, GetTypeHash(C.SpeciesId));
+		Hash = FCrc::MemCrc32(C.Genome.Latent, sizeof(C.Genome.Latent), Hash);
 		Hash = HashCombine(Hash, GetTypeHash(C.Cell));
 		Hash = HashCombine(Hash, GetTypeHash(C.Energy));
 		Hash = HashCombine(Hash, GetTypeHash(C.Layer));
@@ -741,6 +878,7 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 	{
 		Hash = HashCombine(Hash, GetTypeHash(S.Population));
 		Hash = HashCombine(Hash, GetTypeHash(S.TotalBirths));
+		Hash = HashCombine(Hash, GetTypeHash(static_cast<uint8>(S.SplitKind)));
 		Hash = HashCombine(Hash, GetTypeHash(S.Glides));
 		Hash = HashCombine(Hash, GetTypeHash(S.KeyEvents.Num()));
 		Hash = HashCombine(Hash, GetTypeHash(S.AncestorForms.Num()));
@@ -1040,6 +1178,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	}
 
 	bRunning = true;
+	SplitSeconds = 0.f;
 	TimeSpeed = EEvoTimeSpeed::Normal;
 	SpeedBeforePause = EEvoTimeSpeed::Normal;
 	UpdateStatistics(false);

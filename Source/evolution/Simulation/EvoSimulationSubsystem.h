@@ -80,6 +80,7 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Time")
 	void SetTimeSpeed(EEvoTimeSpeed NewSpeed);
+	void PresentSplit(bool bPauseAfter);
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Time")
 	EEvoTimeSpeed GetTimeSpeed() const { return TimeSpeed; }
@@ -413,6 +414,8 @@ private:
 	void RebuildCellLists();
 	void UpdateCreatures(float Dt);
 	void ChooseDestination(FEvoCreature& Creature);
+	bool Compatible(const FEvoCreature& A, const FEvoCreature& B) const;
+	const FEvoCreature* FindMate(const FEvoCreature& Parent) const;
 	void TryReproduce(int32 ParentIndex);
 	void TryHunt(int32 HunterIndex);
 	void Flee(FEvoCreature& Prey, int32 FromCell);
@@ -522,6 +525,8 @@ private:
 	float Accumulator = 0.f;
 	double NextStatsTime = 0.0;
 	double NextHistoryTime = 0.0;
+	float SplitSeconds = 0.f;
+	bool bPauseAfterSplit = false;
 	double NextSpeciationTime = 0.0;
 	double NextSelectionReportTime = 0.0;
 	float CurrentHistoryInterval = 2.f;

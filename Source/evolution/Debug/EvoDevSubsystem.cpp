@@ -890,7 +890,7 @@ void UEvoDevSubsystem::LogLineage(UWorld* World, int32 OnlySpeciesId)
 	{
 		if (C.bAlive) { LivingIds.Add(C.Id); }
 	}
-	int32 Living = 0, KnownParent = 0, LivingParent = 0, OlderParent = 0;
+	int32 Living = 0, KnownParent = 0, TwoParents = 0, LivingParent = 0, OlderParent = 0;
 	double MutationSum = 0.0;
 	const FEvoCreature* Example = nullptr;
 	for (const FEvoCreature& C : Simulation->GetCreatures())
@@ -904,19 +904,20 @@ void UEvoDevSubsystem::LogLineage(UWorld* World, int32 OnlySpeciesId)
 		if (C.ParentId != INDEX_NONE)
 		{
 			++KnownParent;
+			TwoParents += C.OtherParentId != INDEX_NONE;
 			LivingParent += LivingIds.Contains(C.ParentId) ? 1 : 0;
 			OlderParent += C.ParentId < C.Id ? 1 : 0;
 			if (!Example || C.Generation > Example->Generation) { Example = &C; }
 		}
 	}
-	UE_LOG(LogEvolution, Display, TEXT("Individuals: %d living, %d with a known parent (%d parents older than their child, %d still alive), mean own mutations=%.4f"),
-		Living, KnownParent, OlderParent, LivingParent, Living > 0 ? MutationSum / Living : 0.0);
+	UE_LOG(LogEvolution, Display, TEXT("Individuals: %d living, %d with two parents, %d with a known parent (%d parents older than their child, %d still alive), mean own mutations=%.4f"),
+		Living, TwoParents, KnownParent, OlderParent, LivingParent, Living > 0 ? MutationSum / Living : 0.0);
 	if (Example)
 	{
 		FEvoCreatureView View;
 		Simulation->GetCreatureView(Example->Id, View);
-		UE_LOG(LogEvolution, Display, TEXT("  youngest line: #%d gen=%d parent=#%d species=%s lineage=%s born t=%.0fs own mutations=%.4f"),
-			View.Id, View.Generation, View.ParentId, *NameOf(View.SpeciesId), *NameOf(View.LineageId), View.BirthTime, View.MutationDistance);
+		UE_LOG(LogEvolution, Display, TEXT("  youngest line: #%d gen=%d parent=#%d other=%d species=%s lineage=%s born t=%.0fs own mutations=%.4f"),
+			View.Id, View.Generation, View.ParentId, View.OtherParentId, *NameOf(View.SpeciesId), *NameOf(View.LineageId), View.BirthTime, View.MutationDistance);
 	}
 }
 

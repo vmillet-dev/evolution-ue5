@@ -410,6 +410,15 @@ void AEvoPlayerController::HandleJournalEntry(const FEvoJournalEntry& Entry)
 	const bool bBackground = Simulation && Simulation->GetLevel() && Simulation->GetLevel()->bIsBackgroundLevel;
 	const UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
 	const bool bAutoPause = GameInstance ? GameInstance->bAutoPauseOnMajorEvents : bAutoPauseOnMajorEvents;
+	FEvoEvent Event;
+	if (!bBackground && Simulation && Entry.bMajor && Simulation->GetEvent(Entry.EventId, Event) && Event.Type == EEvoEventType::Speciation)
+	{
+		StopFollowing();
+		FocusCell(Entry.Cell);
+		SetInspectedSpecies(Entry.SpeciesId);
+		UEvoSimulationSubsystem::Get(this)->PresentSplit(bAutoPause);
+		return;
+	}
 	if (Entry.bMajor && bAutoPause && !bBackground)
 	{
 		if (UEvoSimulationSubsystem* MutableSimulation = UEvoSimulationSubsystem::Get(this))

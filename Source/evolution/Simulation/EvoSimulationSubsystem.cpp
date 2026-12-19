@@ -197,6 +197,7 @@ void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 S
 	}
 
 	bRunning = true;
+	SplitSeconds = 0.f;
 	TimeSpeed = EEvoTimeSpeed::Normal;
 	SpeedBeforePause = EEvoTimeSpeed::Normal;
 	UpdateStatistics(true);
@@ -218,6 +219,15 @@ void UEvoSimulationSubsystem::Tick(float DeltaTime)
 	}
 
 	const float StepDt = GetStepDuration();
+	if (SplitSeconds > 0.f)
+	{
+		SplitSeconds -= DeltaTime;
+		if (SplitSeconds <= 0.f && bPauseAfterSplit)
+		{
+			SetTimeSpeed(EEvoTimeSpeed::Paused);
+			return;
+		}
+	}
 	Accumulator += DeltaTime * GetTimeScale();
 
 	const double StartSeconds = FPlatformTime::Seconds();
@@ -226,6 +236,7 @@ void UEvoSimulationSubsystem::Tick(float DeltaTime)
 	{
 		StepSimulation(StepDt);
 		Accumulator -= StepDt;
+		if (SplitSeconds > 0.f || IsPaused()) { break; }
 		++Steps;
 		if ((FPlatformTime::Seconds() - StartSeconds) * 1000.0 > Config->FrameBudgetMs)
 		{
@@ -310,6 +321,7 @@ float UEvoSimulationSubsystem::GetTimeScale() const
 	{
 		return 1.f;
 	}
+	if (SplitSeconds > 0.f && !IsPaused()) { return 0.25f; }
 	switch (TimeSpeed)
 	{
 	case EEvoTimeSpeed::Paused:		return 0.f;
@@ -320,8 +332,18 @@ float UEvoSimulationSubsystem::GetTimeScale() const
 	return 1.f;
 }
 
+void UEvoSimulationSubsystem::PresentSplit(bool bPauseAfter)
+{
+	if (!IsPaused())
+	{
+		SplitSeconds = 3.f;
+		bPauseAfterSplit = bPauseAfter;
+	}
+}
+
 void UEvoSimulationSubsystem::SetTimeSpeed(EEvoTimeSpeed NewSpeed)
 {
+	SplitSeconds = 0.f;
 	if (NewSpeed == TimeSpeed)
 	{
 		return;
@@ -1088,7 +1110,7 @@ int32 UEvoSimulationSubsystem::ApplyImpact(int32 CenterCell, float RadiusCells, 
 
 bool UEvoSimulationSubsystem::IsWalkable(int32 Cell) const
 {
-	return Altitude.IsValidIndex(Cell) && Altitude[Cell] >= 0.f;
+	return Altitude.IsValidIndex(Cell) && Altitude[Cell] >= 0.f && Altitude[Cell] < Config->RidgeAltitude;
 }
 
 int32 UEvoSimulationSubsystem::FindSpawnCell(bool bPreferCoast)

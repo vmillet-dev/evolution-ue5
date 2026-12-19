@@ -108,7 +108,8 @@ float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 		// Branch to branch: good climbers are almost as fast as on the ground.
 		return C.Phenotype.Speed * FMath::Lerp(Config->CanopySpeedScale.X, Config->CanopySpeedScale.Y, FMath::Clamp(C.Phenotype.Climbing, 0.f, 1.f));
 	}
-	return C.Phenotype.Speed;
+	const bool bCoast = Biome.IsValidIndex(C.Cell) && Biome[C.Cell] == static_cast<uint8>(EEvoBiome::Coast);
+	return C.Phenotype.Speed * (bCoast ? 1.f + 0.45f * C.Phenotype.Fins : 1.f);
 }
 
 void UEvoSimulationSubsystem::SetCreatureLayer(FEvoCreature& C, uint8 NewLayer)
@@ -558,7 +559,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				{
 					C.State = EEvoCreatureState::Eating;
 				}
-				else if (C.HuntTimer <= 0.f && C.Energy < C.Phenotype.MaxEnergy * Archetype->HungerThreshold)
+				else if (C.HuntTimer <= 0.f && C.Energy < C.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype->HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f)))
 				{
 					TryHunt(Index);
 				}
@@ -579,7 +580,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				const bool bSatisfied = Thinker.State == EEvoCreatureState::Eating && Thinker.Energy < Thinker.Phenotype.MaxEnergy * 0.9f && Damage <= 0.f && !bThreatened;
 				// Fed hunters rest instead of roaming (big predators spend most of their time idle).
 				const bool bResting = Thinker.Diet == EEvoDiet::Carnivore && Archetype && Damage <= 0.f
-					&& Thinker.Energy >= Thinker.Phenotype.MaxEnergy * Archetype->HungerThreshold && Rng.FRand() < 0.85f;
+					&& Thinker.Energy >= Thinker.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype->HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f)) && Rng.FRand() < 0.85f;
 				if (!bSatisfied && !bResting)
 				{
 					ChooseDestination(Thinker);
@@ -796,16 +797,16 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 	const UEvoSpeciesArchetype* Archetype = GetArchetype(C.Archetype);
 	const bool bEatsPlants = C.Diet != EEvoDiet::Carnivore;
 	const bool bEatsMeat = C.Diet != EEvoDiet::Herbivore;
-	const bool bHunting = bEatsMeat && Archetype && C.Energy < C.Phenotype.MaxEnergy * Archetype->HungerThreshold;
+	const bool bHunting = bEatsMeat && Archetype && C.Energy < C.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype->HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f));
 	const float PlantWeight = bEatsPlants ? (Archetype ? Archetype->PlantEfficiency : 1.f) : 0.f;
 	// What a unit of food is worth to this body in each layer.
 	const float LayerFoodWeight[2] = { PlantWeight * C.Phenotype.GrassEfficiency, PlantWeight * C.Phenotype.FruitEfficiency * Config->FruitEnergyScale };
-	const float Fear = (C.Diet == EEvoDiet::Herbivore && Archetype) ? Archetype->PredatorFear : 0.f;
+	const float Fear = (C.Diet == EEvoDiet::Herbivore && Archetype) ? Archetype->PredatorFear * (0.75f + C.Phenotype.Caution - 0.5f * C.Phenotype.Aggression) : 0.f;
 	const bool bClimber = CanClimb(C.Phenotype);
 	const uint8 Layer = C.Layer;
 
 	// Occasional exploration keeps populations spreading (in its own layer).
-	if (Rng.FRand() < T.WanderChance && !(Fear > 0.f && GetLayerPredators(C.Cell, Layer) > 0))
+	if (Rng.FRand() < T.WanderChance * (1.5f - C.Phenotype.Caution) && !(Fear > 0.f && GetLayerPredators(C.Cell, Layer) > 0))
 	{
 		const TConstArrayView<int32> Neighbors = Grid->GetNeighbors(C.Cell);
 		const int32 Candidate = Neighbors[Rng.RandRange(0, Neighbors.Num() - 1)];
@@ -821,6 +822,8 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 	Grid->GatherRings(C.Cell, C.Phenotype.VisionRings, ScratchCells, ScratchRings, ScratchFirstSteps);
 
 	const float LayerChangePenalty = T.DistancePenalty * Config->LayerChangeRings;
+	const float Hunger = 1.f - C.Energy / C.Phenotype.MaxEnergy;
+	const bool bSeeking = C.Age >= C.Phenotype.MaturityAge && C.ReproCooldown <= 0.f && Hunger < 0.45f;
 	float BestScore = -MAX_flt;
 	int32 BestIndex = 0;
 	uint8 BestLayer = Layer;
@@ -845,7 +848,22 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 			const int32 Predators = GetLayerPredators(Cell, Option) - (bEatsMeat ? Self : 0);
 			const int32 Others = GetLayerCount(Cell, Option) - Self;
 			const float Food = Option == CanopyLayer ? Fruit[Cell] : Biomass[Cell];
-			float Score = Food * LayerFoodWeight[Option]
+			float Social = 0.f;
+			if (Others > 0)
+			{
+				for (int32 J = CellListStart[Cell]; J < CellListStart[Cell + 1]; ++J)
+				{
+					const FEvoCreature& Peer = Creatures[CellListItems[J]];
+					if (Peer.Id == C.Id || Peer.SpeciesId != C.SpeciesId || Peer.Cell != Cell || !Peer.IsInHuntingReach(Option)) { continue; }
+					Social = C.Phenotype.Sociability * T.CrowdPenalty;
+					if (bSeeking && Peer.Age >= Peer.Phenotype.MaturityAge && Compatible(C, Peer))
+					{
+						Social += 2.f * T.CrowdPenalty;
+						break;
+					}
+				}
+			}
+			float Score = Food * LayerFoodWeight[Option] * (0.8f + 0.5f * Hunger) + Social
 				- Avoidance
 				- T.DistancePenalty * ScratchRings[K]
 				- Fear * Predators
@@ -905,6 +923,41 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 	}
 }
 
+bool UEvoSimulationSubsystem::Compatible(const FEvoCreature& A, const FEvoCreature& B) const
+{
+	return A.Id != B.Id && A.SpeciesId == B.SpeciesId
+		&& FMath::Abs(A.Phenotype.Sociability - B.Phenotype.Sociability) <= Config->MateTemperamentGap
+		&& GenomeConfig->GeneticDistance(A.Genome, B.Genome) <= Config->MateDistance;
+}
+
+const FEvoCreature* UEvoSimulationSubsystem::FindMate(const FEvoCreature& Parent) const
+{
+	// Both adults can carry litters. Only the gestating parent pays for and times this litter.
+	const FEvoCreature* Mate = nullptr;
+	float Best = MAX_flt;
+	auto Consider = [&](int32 Cell)
+	{
+		for (int32 K = CellListStart[Cell]; K < CellListStart[Cell + 1]; ++K)
+		{
+			const FEvoCreature& Peer = Creatures[CellListItems[K]];
+			if (Peer.Cell != Cell || !Peer.IsInHuntingReach(Parent.Layer) || Peer.Age < Peer.Phenotype.MaturityAge
+				|| !Compatible(Parent, Peer)) { continue; }
+			const float Gap = FMath::Abs(Peer.Phenotype.Sociability - Parent.Phenotype.Sociability);
+			if (Gap < Best)
+			{
+				Best = Gap;
+				Mate = &Peer;
+			}
+		}
+	};
+	Consider(Parent.Cell);
+	if (!Mate)
+	{
+		for (int32 Cell : Grid->GetNeighbors(Parent.Cell)) { Consider(Cell); }
+	}
+	return Mate;
+}
+
 void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 {
 	if (Creatures.Num() >= Config->MaxCreatures)
@@ -942,7 +995,10 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		}
 	}
 
-	// Asexual reproduction: copies with mutations (cosmic rays raise the rate locally).
+	// Facultative parthenogenesis keeps a lone colonist fertile.
+	const FEvoCreature* Mate = FindMate(Parent);
+	const int32 OtherId = Mate ? Mate->Id : INDEX_NONE;
+	TArray<float, TInlineAllocator<4>> MutationDistances;
 	const float MutationScale = EvoCVars::MutationScale.GetValueOnGameThread() * (1.f + (MutationBoost.IsValidIndex(Parent.Cell) ? MutationBoost[Parent.Cell] : 0.f));
 
 	// Litter: more offspring share a slightly bigger budget, each starts weaker (r / K trade-off).
@@ -953,10 +1009,13 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	while (Litter > 0)
 	{
 		Children.Reset();
+		MutationDistances.Reset();
 		float MeanMass = 0.f;
 		for (int32 K = 0; K < Litter; ++K)
 		{
-			Children.Add(GenomeConfig->Mutate(Parent.Genome, Rng, MutationScale));
+			const FEvoGenome Inherited = Mate ? GenomeConfig->Recombine(Parent.Genome, Mate->Genome, Rng) : Parent.Genome;
+			Children.Add(GenomeConfig->Mutate(Inherited, Rng, MutationScale));
+			MutationDistances.Add(GenomeConfig->GeneticDistance(Children.Last(), Inherited));
 			MeanMass += FMath::Lerp(T.MinBodyMass, T.MaxBodyMass, GenomeConfig->GetBodySize(Children.Last())) / Litter;
 		}
 		// Birth cost grows slower than body mass: small species do not get offspring for free.
@@ -974,13 +1033,6 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		return;
 	}
 
-	// Own mutations of each child, measured against the parent genome.
-	TArray<float, TInlineAllocator<4>> MutationDistances;
-	for (const FEvoGenome& Child : Children)
-	{
-		MutationDistances.Add(GenomeConfig->GeneticDistance(Child, Parent.Genome));
-	}
-
 	Parent.Energy -= TotalCost;
 	if (Species.IsValidIndex(Parent.SpeciesId))
 	{
@@ -991,7 +1043,7 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	Parent.ReproCooldown = Parent.Phenotype.ReproCooldown;
 	const int32 ParentId = Parent.Id;
 	const int32 SpeciesId = Parent.SpeciesId;
-	const int32 Generation = Parent.Generation + 1;
+	const int32 Generation = (Mate ? FMath::Max(Mate->Generation, Parent.Generation) : Parent.Generation) + 1;
 	const int32 ParentCell = Parent.Cell;
 	uint8 ParentModules[EvoMaxModules];
 	FMemory::Memcpy(ParentModules, Parent.Genome.Modules, sizeof(ParentModules));
@@ -1012,6 +1064,7 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		}
 		const FEvoPhenotype ChildPhenotype = ComputePhenotype(Children[K], ArchetypeIndex);
 		const int32 ChildIndex = AddCreature(SpeciesId, Children[K], Cell, Generation, FMath::Min(1.f, ChildEnergy / FMath::Max(ChildPhenotype.MaxEnergy, 1.f)), ParentId, MutationDistances[K], BirthLayer);
+		Creatures[ChildIndex].OtherParentId = OtherId;
 		if (Species.IsValidIndex(SpeciesId))
 		{
 			++Species[SpeciesId].SelectionTally.Births;

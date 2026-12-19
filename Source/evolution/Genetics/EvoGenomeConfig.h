@@ -45,6 +45,10 @@ struct EVOLUTION_API FEvoGeneDefinition
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Identity")
 	EEvoGeneCategory Category = EEvoGeneCategory::Fundamental;
 
+	/** Inherit a second, silent allele. Either copy may be transmitted. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inheritance")
+	bool bDiploid = false;
+
 	/** Value of the gene in genomes that do not set it (new genes added to an existing game). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
 	float DefaultValue = 0.5f;
@@ -269,6 +273,11 @@ public:
 	/** Probability that a given gene mutates at birth. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
 	float MutationChancePerGene = 0.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
+	float RegulationChance = 0.35f;
+
+	FEvoGenome Recombine(const FEvoGenome& A, const FEvoGenome& B, FRandomStream& Rng) const;
 
 	/** Global multiplier on every gene's sigma (tuning knob, also exposed as a console variable). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0"))

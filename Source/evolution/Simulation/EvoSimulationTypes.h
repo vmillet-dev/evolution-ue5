@@ -29,9 +29,9 @@ struct FEvoCreature
 	int32 Generation = 1;
 	/** Parent (asexual reproduction: the only one). INDEX_NONE for founders and creatures of older saves. */
 	int32 ParentId = INDEX_NONE;
-	/** Second parent of sexual reproduction (not used yet). */
+	/** Second parent, absent for parthenogenesis. */
 	int32 OtherParentId = INDEX_NONE;
-	/** Its own mutations: weighted genetic distance (0..1) between its genome and its parent's at birth. */
+	/** Its own mutations: weighted genetic distance (0..1) from the inherited genome before mutation. */
 	float MutationDistance = 0.f;
 	/** Index in UEvoSimulationConfig::Archetypes (cached from the species). */
 	uint8 Archetype = 0;
@@ -793,6 +793,12 @@ struct EVOLUTION_API FEvoEvent
 	}
 };
 
+UENUM(BlueprintType)
+enum class EEvoSplitKind : uint8
+{
+	Unknown, Geographic, Island, Climatic, Ecological, Behavioural
+};
+
 /** A species (lineage). Statistics are refreshed periodically by the simulation. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoSpecies
@@ -807,6 +813,17 @@ struct EVOLUTION_API FEvoSpecies
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	FEvoGenome FounderGenome;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	EEvoSplitKind SplitKind = EEvoSplitKind::Unknown;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float SplitDistance = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float SplitMorphology = 0.f;
+
+	FText DescribeSplit() const;
 
 	/** Index in the simulation config archetypes (diet, body, look). */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
@@ -1086,9 +1103,9 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 * 2: data-driven genes, archetypes, factor offsets, mutation layer. 3: individual parents, lineage records.
 	 * 4: gene and module layouts (genomes found again by Id), modules (leg pairs became the Legs module).
 	 * 5: structured events, event detection state of the species. 6: tree cover, fruit, creature habitat layers.
-	 * 7: movement and timers, successful glides per species.
+	 * 7: movement and timers, successful glides per species. 8: latent alleles and split diagnostics.
 	 */
-	static constexpr int32 CurrentVersion = 7;
+	static constexpr int32 CurrentVersion = 8;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never

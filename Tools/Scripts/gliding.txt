@@ -1,6 +1,6 @@
 # Observe the first natural glide. No genes, modules or terrain are edited.
 wait 3
-evo.FindGlide 56433
+evo.FindGlide 64352
 evo.TestGliding
 evo.Gliding
 evo.Speed 0

@@ -346,6 +346,29 @@ public:
 	int32 MaxCreatures = 2000;
 
 	// --- Speciation ---
+	/** Impassable ridgelines. Lower mountain slopes remain habitable. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation")
+	float RidgeAltitude = 0.78f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0", ClampMax = "1"))
+	float MateDistance = 0.32f;
+
+	/** Maximum difference in courtship temperament. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0", ClampMax = "1"))
+	float MateTemperamentGap = 0.36f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0"))
+	float MorphologyGap = 0.15f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0"))
+	float ThermalGap = 8.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0", ClampMax = "1"))
+	float CanopyGap = 0.65f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "1"))
+	int32 IslandSize = 100;
+
 	/** Seconds of simulation between two checks for diverging populations. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "1"))
 	float SpeciationInterval = 12.f;
@@ -360,7 +383,7 @@ public:
 
 	/** Genetic distance (0..1) between the two groups needed to call them two species. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "0.01", ClampMax = "1"))
-	float SpeciationDistance = 0.17f;
+	float SpeciationDistance = 0.135f;
 
 	/** No new species appear beyond this many living species (readability). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation", meta = (ClampMin = "1"))

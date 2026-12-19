@@ -8,6 +8,10 @@ FEvoGenome::FEvoGenome()
 	{
 		Gene = 0.5f;
 	}
+	for (float& Allele : Latent)
+	{
+		Allele = -1.f;
+	}
 	for (uint8& Level : Modules)
 	{
 		Level = EvoModuleUnset;

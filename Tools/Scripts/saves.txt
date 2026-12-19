@@ -2,7 +2,7 @@
 # 1) new game, saved in the current format and with reversed gene / module layouts: both loads must give the same checksum
 wait 3
 # Use the natural flight scenario so we exercise living genomes and movement before introducing predators.
-evo.FindGlide 56433
+evo.FindGlide 64352
 evo.TestGliding
 evo.Save EvoCurrent
 evo.SaveRemapped EvoRemapped
@@ -15,6 +15,11 @@ evo.Predators 8
 evo.Skip 120
 evo.Lineage
 evo.Events 2
+evo.Stats
+# Version 7 flight, before diploid loci
+evo.Load EvoV7
+evo.TestGliding
+evo.Skip 120
 evo.Stats
 # Version 6 fixture (canopy, no membrane or motion saved)
 evo.Load EvoV6

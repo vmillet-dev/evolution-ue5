@@ -26,6 +26,10 @@ struct EVOLUTION_API FEvoGenome
 	UPROPERTY(EditAnywhere, Category = "Genome", meta = (ClampMin = "0", ClampMax = "1"))
 	float Genes[64];
 
+	/** Unexpressed copy at diploid loci. -1 means identical (founders and pre-v8 saves). */
+	UPROPERTY()
+	float Latent[64];
+
 	/** Module levels, indexed like UEvoGenomeConfig::Modules (EvoModuleUnset = use the module default). */
 	UPROPERTY(EditAnywhere, Category = "Genome")
 	uint8 Modules[16];
@@ -102,6 +106,10 @@ struct FEvoPhenotype
 	float ReproCooldown = 9.f;
 	int32 LitterSize = 1;		// offspring per birth
 	float Defense = 0.f;		// 0..1, lowers the success of predators
+	float Sociability = 0.5f;
+	float Caution = 0.5f;
+	float Aggression = 0.5f;
+	float Fins = 0.f;
 	float Climbing = 0.f;		// 0..1, reaching and moving in the canopy (below the config minimum: cannot climb)
 	float FruitEfficiency = 0.f;	// energy multiplier on fruit (canopy food)
 	float GrassEfficiency = 1.f;	// energy multiplier on grass (ground food)

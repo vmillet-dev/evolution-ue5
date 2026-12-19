@@ -274,18 +274,18 @@ Le rejeu du scénario de 30 minutes donne les mêmes empreintes pour les dix gra
 Objectif : des créatures qui changent réellement de forme et de capacités.
 
 ### Hérédité
-- [ ] Reproduction sexuée et recombinaison, sans effondrement des petites populations (§2.5)
-- [ ] Caractères ancestraux : variantes rares conservées puis réexprimées (§2.5)
-- [ ] Quatre familles de mutations : variation, régulation, structurelle, recombinaison (§2.2)
+- [x] Reproduction sexuée et recombinaison, sans effondrement des petites populations (§2.5)
+- [x] Caractères ancestraux : variantes rares conservées puis réexprimées (§2.5)
+- [x] Quatre familles de mutations : variation, régulation, structurelle, recombinaison (§2.2)
 
 ### Morphologie et comportements
-- [ ] Modules : membres, appendices, nageoires, carapace, cornes, organes sensoriels (§2.1)
-- [ ] Gènes de développement : proportions, pelage, pigments (§2.1)
-- [ ] Compromis qui interagissent (§2.3)
-- [ ] Besoins et prédispositions : sociabilité, prudence, agressivité... (§5.1, §5.2)
+- [x] Modules : membres, appendices, nageoires, carapace, cornes, organes sensoriels (§2.1)
+- [x] Gènes de développement : proportions, pelage, pigments (§2.1)
+- [x] Compromis qui interagissent (§2.3)
+- [x] Besoins et prédispositions : sociabilité, prudence, agressivité... (§5.1, §5.2)
 
 ### Spéciation
-- [ ] Trois critères : génétique, isolement reproductif, différence écologique ou morphologique (§6)
+- [x] Trois critères : génétique, isolement reproductif, différence écologique ou morphologique (§6)
 - [ ] Types de spéciation identifiés et expliqués (§6.1)
 - [ ] Événement spectaculaire : ralenti, caméra, comparaison, nom proposé (§6.2)
 - [ ] Arbre phylogénétique
@@ -407,3 +407,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   le chargement des versions 2 à 6 et la reprise en vol de la v7. Même empreinte `3fea4511` pour
   167 créatures avec et sans réordonnancement du génome. Captures en français vérifiées, une seule
   annonce après rechargement et huit atterrissages.
+- 19/12/2026 — Phase 3, hérédité, corps, comportement et isolement. Compilation UE 5.9,
+  `evolution.txt` (32 recombinaisons témoins et 18 réexpressions sur 128, carapace vérifiée, séparation
+  à 972 s puis 280 naissances sexuées sans croisement après réouverture), `saves.txt` (v2 à v7 et
+  v8 réordonnée, empreinte `0e374953`), `bench_reference.txt` (30/30 survies, 10/10 rejeux identiques,
+  0,066 ms/pas à 30 min). Le vol naturel de contrôle est désormais sur la graine 64352.
