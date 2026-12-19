@@ -1,0 +1,4 @@
+wait 3
+evo.Bench 10 10
+wait 1
+evo.Quit

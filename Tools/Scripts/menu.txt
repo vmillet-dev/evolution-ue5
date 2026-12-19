@@ -1,0 +1,4 @@
+wait 10
+evo.Shot menu
+wait 1
+evo.Quit

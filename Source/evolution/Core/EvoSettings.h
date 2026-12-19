@@ -1,0 +1,63 @@
+// Evolution — project settings (Project Settings > Game > Evolution).
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DeveloperSettings.h"
+#include "EvoSettings.generated.h"
+
+class UEvoSimulationConfig;
+class UEvoGenomeConfig;
+class UEvoBiomeSet;
+class UEvoLevelDefinition;
+
+/**
+ * Default data assets used by every subsystem. Everything is data: swap an asset here to
+ * re-tune the whole game without touching code.
+ */
+UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "Evolution"))
+class EVOLUTION_API UEvoProjectSettings : public UDeveloperSettings
+{
+	GENERATED_BODY()
+
+public:
+	UEvoProjectSettings();
+
+	virtual FName GetCategoryName() const override { return TEXT("Game"); }
+
+	UPROPERTY(Config, EditAnywhere, Category = "Data")
+	TSoftObjectPtr<UEvoSimulationConfig> SimulationConfig;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Data")
+	TSoftObjectPtr<UEvoGenomeConfig> GenomeConfig;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Data")
+	TSoftObjectPtr<UEvoBiomeSet> BiomeSet;
+
+	/** Level started by "New game". */
+	UPROPERTY(Config, EditAnywhere, Category = "Levels")
+	TSoftObjectPtr<UEvoLevelDefinition> DefaultLevel;
+
+	/** Planet simulated behind the main menu. */
+	UPROPERTY(Config, EditAnywhere, Category = "Levels")
+	TSoftObjectPtr<UEvoLevelDefinition> MenuBackgroundLevel;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Maps", meta = (AllowedClasses = "/Script/Engine.World"))
+	FSoftObjectPath PlanetMap;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Maps", meta = (AllowedClasses = "/Script/Engine.World"))
+	FSoftObjectPath MainMenuMap;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Save")
+	FString SaveSlotName = TEXT("EvolutionSave");
+
+	/** Real seconds between two automatic saves (0 = disabled). */
+	UPROPERTY(Config, EditAnywhere, Category = "Save", meta = (ClampMin = "0"))
+	float AutoSaveInterval = 120.f;
+
+	static const UEvoProjectSettings& Get() { return *GetDefault<UEvoProjectSettings>(); }
+
+	UEvoSimulationConfig* LoadSimulationConfig() const;
+	UEvoGenomeConfig* LoadGenomeConfig() const;
+	UEvoBiomeSet* LoadBiomeSet() const;
+};

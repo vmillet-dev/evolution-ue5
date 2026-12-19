@@ -1,0 +1,172 @@
+// Evolution — a level: starting planet, initial life, objectives, powers and hints.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "Genetics/EvoGenome.h"
+#include "EvoLevelDefinition.generated.h"
+
+class UEvoObjective;
+class UEvoPowerDefinition;
+class UEvoSimulationConfig;
+
+/** Procedural planet parameters. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoPlanetGenParams
+{
+	GENERATED_BODY()
+
+	/** Icosahedron subdivisions: 16 = 2 562 cells (prototype), 32 = 10 242 cells. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grid", meta = (ClampMin = "4", ClampMax = "64"))
+	int32 GridSubdivisions = 16;
+
+	/** Fraction of cells below sea level. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0", ClampMax = "0.95"))
+	float OceanCoverage = 0.35f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0.1"))
+	float NoiseFrequency = 1.4f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "1", ClampMax = "8"))
+	int32 NoiseOctaves = 5;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0", ClampMax = "1"))
+	float NoisePersistence = 0.5f;
+
+	/** Amount of ridged noise (mountain chains). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0", ClampMax = "1"))
+	float RidgeStrength = 0.35f;
+
+	/** Land altitude curve exponent (> 1 = flatter lowlands, sharper peaks). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0.3", ClampMax = "4"))
+	float LandExponent = 1.6f;
+
+	/** Starting vegetation as a fraction of each cell's capacity. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life", meta = (ClampMin = "0", ClampMax = "1"))
+	float InitialPlantFraction = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life", meta = (ClampMin = "0", ClampMax = "1"))
+	float BaseFertility = 0.5f;
+
+	/** Added to every cell's temperature (deg C). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate")
+	float GlobalTemperatureOffset = 0.f;
+
+	/** Slow global climate change (deg C per simulated minute), e.g. "the great cold". */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate")
+	float TemperatureDriftPerMinute = 0.f;
+
+	/** Global drift stops at this total offset. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate")
+	float MaxTemperatureDrift = 15.f;
+
+	/** Multiplier on the global humidity (arid planets < 1). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "0", ClampMax = "2"))
+	float HumidityScale = 1.f;
+};
+
+/** A group of creatures placed at the start of the level. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoSpeciesSpawn
+{
+	GENERATED_BODY()
+
+	/** Leave empty to generate a name. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Species")
+	FText Name;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Species")
+	FEvoGenome Genome;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Species", meta = (ClampMin = "1"))
+	int32 Count = 20;
+
+	/** Spawn radius in cells. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Species", meta = (ClampMin = "0"))
+	float SpreadRadius = 2.5f;
+};
+
+/** Contextual hint shown in the HUD (the first two minutes matter). */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoTutorialHint
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hint", meta = (MultiLine = true))
+	FText Text;
+
+	/** Real seconds after the level starts (or after the required objective starts). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hint", meta = (ClampMin = "0"))
+	float Delay = 3.f;
+
+	/** Index of the objective that must be active (-1 = any). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hint")
+	int32 ObjectiveIndex = -1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hint", meta = (ClampMin = "1"))
+	float Duration = 12.f;
+};
+
+/**
+ * Everything a level needs. Objectives are instanced objects so designers can add new
+ * objective types in Blueprint (subclass UEvoObjective).
+ */
+UCLASS(BlueprintType)
+class EVOLUTION_API UEvoLevelDefinition : public UPrimaryDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level")
+	FText Title;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level", meta = (MultiLine = true))
+	FText Description;
+
+	/** Random seed: the same seed replays the same game. 0 = random each time. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level")
+	int32 Seed = 1337;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet")
+	FEvoPlanetGenParams Planet;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life")
+	TArray<FEvoSpeciesSpawn> InitialSpecies;
+
+	/** Completed in order. */
+	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category = "Objectives")
+	TArray<TObjectPtr<UEvoObjective>> Objectives;
+
+	/** Powers available, in hotkey order (1 to 9). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Powers")
+	TArray<TObjectPtr<UEvoPowerDefinition>> Powers;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Divine energy")
+	bool bUseDivineEnergy = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Divine energy", meta = (EditCondition = "bUseDivineEnergy"))
+	float StartingEnergy = 60.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Divine energy", meta = (EditCondition = "bUseDivineEnergy"))
+	float MaxEnergy = 100.f;
+
+	/** Slow constant regeneration (per real second, not while paused). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Divine energy", meta = (EditCondition = "bUseDivineEnergy"))
+	float EnergyRegenPerSecond = 0.7f;
+
+	/** Bonus per living species, per minute (biodiversity reward). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Divine energy", meta = (EditCondition = "bUseDivineEnergy"))
+	float EnergyPerSpeciesPerMinute = 4.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tutorial")
+	TArray<FEvoTutorialHint> Hints;
+
+	/** Optional: replaces the project-wide simulation config for this level. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Advanced")
+	TObjectPtr<UEvoSimulationConfig> SimulationConfigOverride;
+
+	/** Run the simulation without HUD objectives (main menu background). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Advanced")
+	bool bIsBackgroundLevel = false;
+};

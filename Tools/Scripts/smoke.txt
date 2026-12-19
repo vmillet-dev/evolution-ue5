@@ -1,0 +1,18 @@
+# Warm-up then views of the planet
+wait 45
+evo.Camera 2.2 25 30
+wait 4
+evo.Shot 01_space
+evo.Camera 0.5 20 40
+wait 4
+evo.Shot 02_mid
+evo.Follow
+wait 6
+evo.Shot 03_follow
+evo.Heatmap 1
+wait 2
+evo.Shot 04_temperature
+evo.Heatmap 0
+evo.Stats
+wait 1
+evo.Quit

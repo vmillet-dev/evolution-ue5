@@ -1,0 +1,168 @@
+// Evolution — objective tracking.
+
+#include "Objectives/EvoObjectiveSubsystem.h"
+#include "Objectives/EvoObjective.h"
+#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoSimulationSubsystem.h"
+#include "Powers/EvoPowerSubsystem.h"
+#include "Narrative/EvoJournalSubsystem.h"
+#include "Engine/World.h"
+
+#define LOCTEXT_NAMESPACE "EvoObjectives"
+
+UEvoObjectiveSubsystem* UEvoObjectiveSubsystem::Get(const UObject* WorldContextObject)
+{
+	const UWorld* World = WorldContextObject ? WorldContextObject->GetWorld() : nullptr;
+	return World ? World->GetSubsystem<UEvoObjectiveSubsystem>() : nullptr;
+}
+
+bool UEvoObjectiveSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
+{
+	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
+}
+
+TStatId UEvoObjectiveSubsystem::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UEvoObjectiveSubsystem, STATGROUP_Tickables);
+}
+
+void UEvoObjectiveSubsystem::StartLevel(UEvoLevelDefinition* InLevel, int32 StartObjectiveIndex)
+{
+	Level = InLevel;
+	CurrentIndex = FMath::Max(0, StartObjectiveIndex);
+	CurrentProgress = 0.f;
+	CurrentProgressText = FText::GetEmpty();
+	bLevelComplete = Level == nullptr || Level->bIsBackgroundLevel || CurrentIndex >= GetObjectiveCount();
+	TimeInObjective = 0.f;
+	ShownHints.Reset();
+	ActiveHintIndex = INDEX_NONE;
+	ActiveHint = FText::GetEmpty();
+	ApplyClimateEvent();
+	Evaluate();
+}
+
+void UEvoObjectiveSubsystem::ApplyClimateEvent()
+{
+	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (!Simulation || !Level)
+	{
+		return;
+	}
+	const UEvoObjective* Objective = bLevelComplete ? nullptr : GetCurrentObjective();
+	if (Objective && Objective->ClimateDriftPerMinute != 0.f)
+	{
+		Simulation->SetClimateDrift(Objective->ClimateDriftPerMinute, Objective->MaxClimateDrift);
+	}
+	else
+	{
+		Simulation->SetClimateDrift(Level->Planet.TemperatureDriftPerMinute, Level->Planet.MaxTemperatureDrift);
+	}
+}
+
+UEvoObjective* UEvoObjectiveSubsystem::GetCurrentObjective() const
+{
+	return (Level && Level->Objectives.IsValidIndex(CurrentIndex)) ? Level->Objectives[CurrentIndex].Get() : nullptr;
+}
+
+int32 UEvoObjectiveSubsystem::GetObjectiveCount() const
+{
+	return Level ? Level->Objectives.Num() : 0;
+}
+
+void UEvoObjectiveSubsystem::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	if (!Level || Level->bIsBackgroundLevel)
+	{
+		return;
+	}
+
+	UpdateHints(DeltaTime);
+
+	EvaluateTimer -= DeltaTime;
+	if (EvaluateTimer <= 0.f)
+	{
+		EvaluateTimer = 0.25f;
+		Evaluate();
+	}
+}
+
+void UEvoObjectiveSubsystem::Evaluate()
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoObjective* Objective = GetCurrentObjective();
+	if (bLevelComplete || !Objective || !Simulation || !Simulation->IsRunning())
+	{
+		return;
+	}
+
+	CurrentProgress = FMath::Clamp(Objective->EvaluateProgress(Simulation), 0.f, 1.f);
+	CurrentProgressText = Objective->GetProgressText(Simulation);
+
+	if (CurrentProgress < 1.f)
+	{
+		return;
+	}
+
+	const int32 CompletedIndex = CurrentIndex;
+	if (UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this))
+	{
+		Powers->AddEnergy(Objective->EnergyReward);
+	}
+	if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this))
+	{
+		Journal->AddEntry(FText::Format(LOCTEXT("ObjectiveDone", "Objective complete: {0}"), Objective->Description), EEvoJournalCategory::Objective, INDEX_NONE, INDEX_NONE, true);
+	}
+
+	++CurrentIndex;
+	TimeInObjective = 0.f;
+	CurrentProgress = 0.f;
+	bLevelComplete = CurrentIndex >= GetObjectiveCount();
+	ApplyClimateEvent();
+	OnObjectiveCompleted.Broadcast(CompletedIndex);
+
+	if (bLevelComplete)
+	{
+		if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this))
+		{
+			Journal->AddEntry(LOCTEXT("LevelDone", "All objectives are complete. Your world is alive!"), EEvoJournalCategory::Objective, INDEX_NONE, INDEX_NONE, true);
+		}
+		OnLevelCompleted.Broadcast();
+	}
+	else
+	{
+		Evaluate();
+	}
+}
+
+void UEvoObjectiveSubsystem::UpdateHints(float DeltaTime)
+{
+	TimeInObjective += DeltaTime;
+
+	if (ActiveHintIndex != INDEX_NONE)
+	{
+		ActiveHintRemaining -= DeltaTime;
+		if (ActiveHintRemaining <= 0.f)
+		{
+			ActiveHintIndex = INDEX_NONE;
+			ActiveHint = FText::GetEmpty();
+		}
+		return;
+	}
+
+	for (int32 Index = 0; Index < Level->Hints.Num(); ++Index)
+	{
+		const FEvoTutorialHint& Hint = Level->Hints[Index];
+		const bool bObjectiveMatches = Hint.ObjectiveIndex < 0 || Hint.ObjectiveIndex == CurrentIndex;
+		if (!ShownHints.Contains(Index) && bObjectiveMatches && TimeInObjective >= Hint.Delay)
+		{
+			ShownHints.Add(Index);
+			ActiveHintIndex = Index;
+			ActiveHintRemaining = Hint.Duration;
+			ActiveHint = Hint.Text;
+			break;
+		}
+	}
+}
+
+#undef LOCTEXT_NAMESPACE

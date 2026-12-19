@@ -1,0 +1,327 @@
+// Evolution — content builder core: orchestration, packages, meshes, textures, Blueprints.
+
+#include "EvoContentBuilder.h"
+#include "EvoBuildContentCommandlet.h"
+#include "Core/EvoTypes.h"
+
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
+#include "Engine/Blueprint.h"
+#include "Engine/BlueprintGeneratedClass.h"
+#include "HAL/FileManager.h"
+#include "Kismet2/KismetEditorUtilities.h"
+#include "MeshDescription.h"
+#include "StaticMeshAttributes.h"
+#include "Misc/PackageName.h"
+#include "UObject/Package.h"
+#include "UObject/SavePackage.h"
+#include "Engine/World.h"
+#include "Blueprint/WidgetBlueprintGeneratedClass.h"
+#include "Blueprint/WidgetTree.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogEvoBuilder, Log, All);
+
+// ------------------------------------------------------------------------------------------------
+// Commandlet
+
+UEvoBuildContentCommandlet::UEvoBuildContentCommandlet()
+{
+	IsClient = false;
+	IsEditor = true;
+	IsServer = false;
+	LogToConsole = true;
+}
+
+int32 UEvoBuildContentCommandlet::Main(const FString& Params)
+{
+	TArray<FString> Tokens, Switches;
+	TMap<FString, FString> ParamsMap;
+	ParseCommandLine(*Params, Tokens, Switches, ParamsMap);
+
+	const bool bForce = Switches.Contains(TEXT("Force")) || Switches.Contains(TEXT("force"));
+	TSet<FString> Only;
+	if (const FString* OnlyValue = ParamsMap.Find(TEXT("Only")))
+	{
+		TArray<FString> Parts;
+		OnlyValue->ParseIntoArray(Parts, TEXT(","));
+		for (const FString& Part : Parts)
+		{
+			Only.Add(Part.TrimStartAndEnd());
+		}
+	}
+
+	if (Switches.Contains(TEXT("Inspect")))
+	{
+		for (const TCHAR* Path : { TEXT("/Game/UI/Widgets/WBP_PowerBar.WBP_PowerBar_C"), TEXT("/Game/UI/Widgets/WBP_Journal.WBP_Journal_C"), TEXT("/Game/Blueprints/BP_EvoPlayerController.BP_EvoPlayerController_C") })
+		{
+			UClass* Class = LoadObject<UClass>(nullptr, Path);
+			UObject* Defaults = Class ? Class->GetDefaultObject() : nullptr;
+			for (const TCHAR* Property : { TEXT("PowerButtonClass"), TEXT("EntryClass"), TEXT("HUDWidgetClass") })
+			{
+				if (FObjectPropertyBase* Prop = Defaults ? FindFProperty<FObjectPropertyBase>(Class, Property) : nullptr)
+				{
+					UObject* Value = Prop->GetObjectPropertyValue_InContainer(Defaults);
+					UE_LOG(LogEvoBuilder, Display, TEXT("Inspect %s.%s = %s"), Path, Property, Value ? *Value->GetPathName() : TEXT("null"));
+				}
+			}
+		}
+		if (UWidgetBlueprintGeneratedClass* HUDClass = LoadObject<UWidgetBlueprintGeneratedClass>(nullptr, TEXT("/Game/UI/Widgets/WBP_HUD.WBP_HUD_C")))
+		{
+			if (UWidgetTree* Tree = HUDClass->GetWidgetTreeArchetype())
+			{
+				if (UWidget* Journal = Tree->FindWidget(TEXT("Journal")))
+				{
+					FObjectPropertyBase* Prop = FindFProperty<FObjectPropertyBase>(Journal->GetClass(), TEXT("EntryClass"));
+					UObject* Value = Prop ? Prop->GetObjectPropertyValue_InContainer(Journal) : nullptr;
+					UE_LOG(LogEvoBuilder, Display, TEXT("Inspect HUD template Journal (%s, archetype %s).EntryClass = %s"), *Journal->GetClass()->GetPathName(), *Journal->GetArchetype()->GetPathName(), Value ? *Value->GetPathName() : TEXT("null"));
+				}
+			}
+		}
+		return 0;
+	}
+
+	FEvoContentBuilder Builder(bForce, Only);
+	return Builder.Run();
+}
+
+// ------------------------------------------------------------------------------------------------
+// Builder core
+
+FEvoContentBuilder::FEvoContentBuilder(bool bInForce, const TSet<FString>& InOnly)
+	: bForce(bInForce)
+	, Only(InOnly)
+{
+}
+
+bool FEvoContentBuilder::ShouldBuild(const TCHAR* Category) const
+{
+	return Only.Num() == 0 || Only.Contains(Category);
+}
+
+void FEvoContentBuilder::DeleteGeneratedFolder(const TCHAR* Category, const TCHAR* Folder) const
+{
+	if (!bForce || !ShouldBuild(Category))
+	{
+		return;
+	}
+	const FString Directory = FPaths::ProjectContentDir() / Folder;
+	if (IFileManager::Get().DirectoryExists(*Directory))
+	{
+		UE_LOG(LogEvoBuilder, Display, TEXT("Force: deleting %s"), *Directory);
+		IFileManager::Get().DeleteDirectory(*Directory, false, true);
+	}
+}
+
+int32 FEvoContentBuilder::Run()
+{
+	UE_LOG(LogEvoBuilder, Display, TEXT("Evolution content builder (force=%d)"), bForce ? 1 : 0);
+
+	// Delete before anything is loaded, so regenerated assets never collide with loaded ones.
+	DeleteGeneratedFolder(TEXT("Meshes"), TEXT("Meshes"));
+	DeleteGeneratedFolder(TEXT("Textures"), TEXT("UI/Icons"));
+	DeleteGeneratedFolder(TEXT("Materials"), TEXT("Materials"));
+	DeleteGeneratedFolder(TEXT("Effects"), TEXT("VFX"));
+	DeleteGeneratedFolder(TEXT("Data"), TEXT("Data"));
+	DeleteGeneratedFolder(TEXT("Widgets"), TEXT("UI/Widgets"));
+	DeleteGeneratedFolder(TEXT("Blueprints"), TEXT("Blueprints"));
+	DeleteGeneratedFolder(TEXT("Maps"), TEXT("Maps"));
+
+	if (ShouldBuild(TEXT("Meshes")))		{ BuildMeshes(); }
+	if (ShouldBuild(TEXT("Textures")))		{ BuildTextures(); }
+	if (ShouldBuild(TEXT("Materials")))		{ BuildMaterials(); }
+	if (ShouldBuild(TEXT("Effects")))		{ BuildEffects(); }
+	if (ShouldBuild(TEXT("Data")))			{ BuildData(); }
+	if (ShouldBuild(TEXT("Widgets")))		{ BuildWidgets(); }
+	if (ShouldBuild(TEXT("Blueprints")))	{ BuildBlueprints(); }
+	if (ShouldBuild(TEXT("Maps")))			{ BuildMaps(); }
+	if (ShouldBuild(TEXT("Settings")))		{ BuildSettings(); }
+
+	UE_LOG(LogEvoBuilder, Display, TEXT("Evolution content builder finished with %d error(s)"), Errors);
+	return Errors == 0 ? 0 : 1;
+}
+
+FString FEvoContentBuilder::AssetName(const FString& PackagePath)
+{
+	return FPackageName::GetShortName(PackagePath);
+}
+
+bool FEvoContentBuilder::AssetExists(const FString& PackagePath)
+{
+	// Check the disk directly: the package cache may still list files deleted by -Force.
+	return FPaths::FileExists(FPackageName::LongPackageNameToFilename(PackagePath, FPackageName::GetAssetPackageExtension()))
+		|| FPaths::FileExists(FPackageName::LongPackageNameToFilename(PackagePath, FPackageName::GetMapPackageExtension()));
+}
+
+UClass* FEvoContentBuilder::LoadBlueprintClass(const FString& PackagePath)
+{
+	const FString ClassPath = PackagePath + TEXT(".") + AssetName(PackagePath) + TEXT("_C");
+	UClass* Class = LoadObject<UClass>(nullptr, *ClassPath);
+	if (!Class)
+	{
+		UE_LOG(LogEvoBuilder, Warning, TEXT("Missing Blueprint class %s"), *ClassPath);
+	}
+	return Class;
+}
+
+void FEvoContentBuilder::SaveAsset(UObject* Asset)
+{
+	if (!Asset)
+	{
+		return;
+	}
+	UPackage* Package = Asset->GetPackage();
+	Package->MarkPackageDirty();
+	FAssetRegistryModule::AssetCreated(Asset);
+
+	const bool bIsMap = Asset->IsA<UWorld>();
+	const FString Filename = FPackageName::LongPackageNameToFilename(Package->GetName(), bIsMap ? FPackageName::GetMapPackageExtension() : FPackageName::GetAssetPackageExtension());
+
+	FSavePackageArgs SaveArgs;
+	SaveArgs.TopLevelFlags = RF_Public | RF_Standalone;
+	SaveArgs.SaveFlags = SAVE_NoError;
+	const bool bSaved = UPackage::SavePackage(Package, Asset, *Filename, SaveArgs);
+	UE_LOG(LogEvoBuilder, Display, TEXT("%s %s"), bSaved ? TEXT("Saved") : TEXT("FAILED to save"), *Package->GetName());
+}
+
+// ------------------------------------------------------------------------------------------------
+// Static meshes
+
+UStaticMesh* FEvoContentBuilder::CreateStaticMesh(const FString& PackagePath, const FEvoMeshData& Data)
+{
+	if (AssetExists(PackagePath))
+	{
+		return LoadAsset<UStaticMesh>(PackagePath);
+	}
+
+	UPackage* Package = CreatePackage(*PackagePath);
+	UStaticMesh* Mesh = NewObject<UStaticMesh>(Package, *AssetName(PackagePath), RF_Public | RF_Standalone);
+
+	FMeshDescription Description;
+	FStaticMeshAttributes Attributes(Description);
+	Attributes.Register();
+
+	TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexPositions();
+	TVertexInstanceAttributesRef<FVector3f> Normals = Attributes.GetVertexInstanceNormals();
+	TVertexInstanceAttributesRef<FVector2f> UVs = Attributes.GetVertexInstanceUVs();
+	TVertexInstanceAttributesRef<FVector4f> Colors = Attributes.GetVertexInstanceColors();
+	TPolygonGroupAttributesRef<FName> SlotNames = Attributes.GetPolygonGroupMaterialSlotNames();
+
+	const FPolygonGroupID Group = Description.CreatePolygonGroup();
+	SlotNames[Group] = TEXT("Default");
+
+	const int32 VertexCount = Data.Positions.Num();
+	Description.ReserveNewVertices(VertexCount);
+	Description.ReserveNewVertexInstances(VertexCount);
+	Description.ReserveNewTriangles(VertexCount / 3);
+
+	TArray<FVertexInstanceID> Instances;
+	Instances.Reserve(VertexCount);
+	for (int32 Index = 0; Index < VertexCount; ++Index)
+	{
+		const FVertexID Vertex = Description.CreateVertex();
+		Positions[Vertex] = Data.Positions[Index];
+		const FVertexInstanceID Instance = Description.CreateVertexInstance(Vertex);
+		Normals[Instance] = Data.Normals[Index];
+		UVs.Set(Instance, 0, Data.UVs.IsValidIndex(Index) ? Data.UVs[Index] : FVector2f::ZeroVector);
+		const FLinearColor& Color = Data.Colors.IsValidIndex(Index) ? Data.Colors[Index] : FLinearColor::White;
+		Colors[Instance] = FVector4f(Color.R, Color.G, Color.B, Color.A);
+		Instances.Add(Instance);
+	}
+	for (int32 Index = 0; Index + 2 < VertexCount; Index += 3)
+	{
+		const FVertexInstanceID Triangle[3] = { Instances[Index], Instances[Index + 1], Instances[Index + 2] };
+		Description.CreateTriangle(Group, MakeArrayView(Triangle, 3));
+	}
+
+	Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr, TEXT("Default"), TEXT("Default")));
+	FStaticMeshSourceModel& SourceModel = Mesh->AddSourceModel();
+	SourceModel.BuildSettings.bRecomputeNormals = false;
+	SourceModel.BuildSettings.bRecomputeTangents = true;
+	SourceModel.BuildSettings.bUseMikkTSpace = true;
+	SourceModel.BuildSettings.bGenerateLightmapUVs = false;
+	SourceModel.BuildSettings.bRemoveDegenerates = false;
+	SourceModel.BuildSettings.bUseFullPrecisionUVs = false;
+
+	FMeshDescription* ModelDescription = Mesh->CreateMeshDescription(0);
+	*ModelDescription = MoveTemp(Description);
+	Mesh->CommitMeshDescription(0);
+	Mesh->SetLightMapCoordinateIndex(0);
+	Mesh->Build(false);
+	Mesh->PostEditChange();
+
+	SaveAsset(Mesh);
+	return Mesh;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Textures (icons painted from signed distance functions)
+
+UTexture2D* FEvoContentBuilder::CreateTexture(const FString& PackagePath, int32 Size, TFunctionRef<float(float X, float Y)> Coverage)
+{
+	if (AssetExists(PackagePath))
+	{
+		return LoadAsset<UTexture2D>(PackagePath);
+	}
+
+	TArray<FColor> Pixels;
+	Pixels.SetNumUninitialized(Size * Size);
+	constexpr int32 Samples = 4;
+	for (int32 Y = 0; Y < Size; ++Y)
+	{
+		for (int32 X = 0; X < Size; ++X)
+		{
+			// Supersampled coverage in a 128-unit design space.
+			float Sum = 0.f;
+			for (int32 SY = 0; SY < Samples; ++SY)
+			{
+				for (int32 SX = 0; SX < Samples; ++SX)
+				{
+					const float U = (X + (SX + 0.5f) / Samples) * 128.f / Size;
+					const float V = (Y + (SY + 0.5f) / Samples) * 128.f / Size;
+					Sum += FMath::Clamp(Coverage(U, V), 0.f, 1.f);
+				}
+			}
+			const uint8 Alpha = static_cast<uint8>(FMath::RoundToInt(255.f * Sum / (Samples * Samples)));
+			Pixels[Y * Size + X] = FColor(255, 255, 255, Alpha);
+		}
+	}
+
+	UPackage* Package = CreatePackage(*PackagePath);
+	UTexture2D* Texture = NewObject<UTexture2D>(Package, *AssetName(PackagePath), RF_Public | RF_Standalone);
+	Texture->Source.Init(Size, Size, 1, 1, TSF_BGRA8, reinterpret_cast<const uint8*>(Pixels.GetData()));
+	Texture->CompressionSettings = TC_EditorIcon;
+	Texture->LODGroup = TEXTUREGROUP_UI;
+	Texture->MipGenSettings = TMGS_NoMipmaps;
+	Texture->SRGB = true;
+	Texture->PostEditChange();
+	SaveAsset(Texture);
+	return Texture;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Blueprints
+
+UBlueprint* FEvoContentBuilder::CreateBlueprint(const FString& PackagePath, UClass* ParentClass, bool& bOutCreated)
+{
+	bOutCreated = false;
+	if (AssetExists(PackagePath))
+	{
+		return LoadAsset<UBlueprint>(PackagePath);
+	}
+	if (!ParentClass)
+	{
+		++Errors;
+		UE_LOG(LogEvoBuilder, Error, TEXT("No parent class for %s"), *PackagePath);
+		return nullptr;
+	}
+	UPackage* Package = CreatePackage(*PackagePath);
+	UBlueprint* Blueprint = FKismetEditorUtilities::CreateBlueprint(ParentClass, Package, *AssetName(PackagePath), BPTYPE_Normal,
+		UBlueprint::StaticClass(), UBlueprintGeneratedClass::StaticClass(), NAME_None);
+	if (Blueprint)
+	{
+		FKismetEditorUtilities::CompileBlueprint(Blueprint);
+		bOutCreated = true;
+	}
+	return Blueprint;
+}

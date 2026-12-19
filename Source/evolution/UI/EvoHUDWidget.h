@@ -1,0 +1,51 @@
+// Evolution — root HUD: objective, energy & time, powers, journal, inspector, heatmaps.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "UI/EvoUserWidget.h"
+#include "Narrative/EvoJournalSubsystem.h"
+#include "EvoHUDWidget.generated.h"
+
+class UTextBlock;
+class UEvoObjectivePanelWidget;
+class UEvoTimePanelWidget;
+class UEvoPowerBarWidget;
+class UEvoJournalWidget;
+class UEvoSpeciesInspectorWidget;
+class UEvoHeatmapPanelWidget;
+class UEvoBannerWidget;
+
+/**
+ * Always shows three things: where I am (objective), what I can do (powers) and what is
+ * happening (journal, inspector). Child panels are their own Widget Blueprints.
+ */
+UCLASS(Abstract)
+class EVOLUTION_API UEvoHUDWidget : public UEvoUserWidget
+{
+	GENERATED_BODY()
+
+protected:
+	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+	virtual void Refresh() override;
+
+	UFUNCTION() void HandleJournalEntry(const FEvoJournalEntry& Entry);
+
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoObjectivePanelWidget> ObjectivePanel;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoTimePanelWidget> TimePanel;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoPowerBarWidget> PowerBar;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoJournalWidget> Journal;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoSpeciesInspectorWidget> Inspector;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoHeatmapPanelWidget> HeatmapPanel;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBannerWidget> Banner;
+
+	/** Tutorial hint (from the level definition). */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HintText;
+
+	/** Short feedback line (errors, confirmations). */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> StatusText;
+
+	/** "PAUSED" indicator. */
+	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UTextBlock> PausedText;
+};

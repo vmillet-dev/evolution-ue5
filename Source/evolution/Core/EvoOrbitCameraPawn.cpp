@@ -1,0 +1,279 @@
+// Evolution — orbital camera.
+
+#include "Core/EvoOrbitCameraPawn.h"
+#include "Core/EvoInputConfig.h"
+#include "Planet/EvoPlanet.h"
+#include "Planet/EvoHexGrid.h"
+#include "Camera/CameraComponent.h"
+#include "EnhancedInputComponent.h"
+#include "InputActionValue.h"
+#include "EngineUtils.h"
+
+AEvoOrbitCameraPawn::AEvoOrbitCameraPawn()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostPhysics;
+
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(Root);
+
+	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
+	Camera->SetupAttachment(Root);
+	Camera->SetFieldOfView(50.f);
+
+	bUseControllerRotationPitch = false;
+	bUseControllerRotationYaw = false;
+	bUseControllerRotationRoll = false;
+	SetCanBeDamaged(false);
+}
+
+AEvoPlanet* AEvoOrbitCameraPawn::FindPlanet()
+{
+	if (!Planet.IsValid())
+	{
+		for (TActorIterator<AEvoPlanet> It(GetWorld()); It; ++It)
+		{
+			Planet = *It;
+			break;
+		}
+	}
+	return Planet.Get();
+}
+
+void AEvoOrbitCameraPawn::BeginPlay()
+{
+	Super::BeginPlay();
+	FindPlanet();
+	Orientation = FRotator(28.f, 35.f, 0.f).Quaternion();
+	Altitude = IntroAltitude;
+	TargetAltitude = StartAltitude;
+	UpdateCameraTransform();
+}
+
+void AEvoOrbitCameraPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+
+	UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+	if (!Input || !InputConfig)
+	{
+		return;
+	}
+	if (InputConfig->Orbit)
+	{
+		Input->BindAction(InputConfig->Orbit, ETriggerEvent::Triggered, this, &ThisClass::HandleOrbit);
+	}
+	if (InputConfig->OrbitDrag)
+	{
+		Input->BindAction(InputConfig->OrbitDrag, ETriggerEvent::Started, this, &ThisClass::HandleOrbitDragStarted);
+		Input->BindAction(InputConfig->OrbitDrag, ETriggerEvent::Completed, this, &ThisClass::HandleOrbitDragCompleted);
+	}
+	if (InputConfig->KeyboardOrbit)
+	{
+		Input->BindAction(InputConfig->KeyboardOrbit, ETriggerEvent::Triggered, this, &ThisClass::HandleKeyboardOrbit);
+	}
+	if (InputConfig->Zoom)
+	{
+		Input->BindAction(InputConfig->Zoom, ETriggerEvent::Triggered, this, &ThisClass::HandleZoom);
+	}
+}
+
+void AEvoOrbitCameraPawn::HandleOrbit(const FInputActionValue& Value)
+{
+	if (bDragging)
+	{
+		Orbit(Value.Get<FVector2D>());
+	}
+}
+
+void AEvoOrbitCameraPawn::HandleOrbitDragStarted(const FInputActionValue& Value)
+{
+	bDragging = true;
+}
+
+void AEvoOrbitCameraPawn::HandleOrbitDragCompleted(const FInputActionValue& Value)
+{
+	bDragging = false;
+}
+
+void AEvoOrbitCameraPawn::HandleKeyboardOrbit(const FInputActionValue& Value)
+{
+	const FVector2D Axis = Value.Get<FVector2D>();
+	const float PixelsPerSecond = KeyboardOrbitSpeed / FMath::Max(OrbitSensitivity, 0.001f);
+	Orbit(FVector2D(-Axis.X, -Axis.Y) * PixelsPerSecond * GetWorld()->GetDeltaSeconds());
+}
+
+void AEvoOrbitCameraPawn::HandleZoom(const FInputActionValue& Value)
+{
+	Zoom(Value.Get<float>());
+}
+
+void AEvoOrbitCameraPawn::Orbit(FVector2D Delta)
+{
+	if (!Delta.IsNearlyZero())
+	{
+		PendingOrbit += Delta;
+		bHasFocusTarget = false;
+		StopFollowing();
+	}
+}
+
+void AEvoOrbitCameraPawn::Zoom(float Steps)
+{
+	TargetAltitude = FMath::Clamp(TargetAltitude * FMath::Pow(1.f - ZoomStep, Steps), MinAltitude, MaxAltitude);
+}
+
+void AEvoOrbitCameraPawn::FocusOnLocation(const FVector& WorldLocation, float InAltitude)
+{
+	const AEvoPlanet* P = FindPlanet();
+	if (!P)
+	{
+		return;
+	}
+	FocusDirection = (WorldLocation - P->GetPlanetCenter()).GetSafeNormal();
+	bHasFocusTarget = true;
+	FollowedCreature = INDEX_NONE;
+	if (InAltitude >= 0.f)
+	{
+		TargetAltitude = FMath::Clamp(InAltitude, MinAltitude, MaxAltitude);
+	}
+}
+
+void AEvoOrbitCameraPawn::JumpTo(const FVector& Direction, float InAltitude)
+{
+	const FVector Dir = Direction.GetSafeNormal();
+	const FVector Reference = FMath::Abs(Dir.Z) < 0.95f ? FVector::UpVector : FVector::ForwardVector;
+	Orientation = FRotationMatrix::MakeFromXZ(Dir, Reference).ToQuat();
+	Altitude = TargetAltitude = FMath::Clamp(InAltitude, MinAltitude, MaxAltitude);
+	bHasFocusTarget = false;
+	FollowedCreature = INDEX_NONE;
+	PendingOrbit = FVector2D::ZeroVector;
+	UpdateCameraTransform();
+	const AEvoPlanet* P = Planet.Get();
+	UE_LOG(LogEvolution, Display, TEXT("Camera jump: altitude %.2f, distance to centre %.0f (planet radius %.0f)"), Altitude, P ? FVector::Dist(GetActorLocation(), P->GetPlanetCenter()) : -1.f, P ? P->PlanetRadius : -1.f);
+}
+
+void AEvoOrbitCameraPawn::FollowCreature(int32 CreatureId)
+{
+	FollowedCreature = CreatureId;
+	bHasFocusTarget = false;
+	TargetAltitude = FMath::Clamp(FollowAltitude, MinAltitude, MaxAltitude);
+}
+
+void AEvoOrbitCameraPawn::StopFollowing()
+{
+	FollowedCreature = INDEX_NONE;
+}
+
+float AEvoOrbitCameraPawn::GetAltitudeRatio() const
+{
+	return Altitude;
+}
+
+void AEvoOrbitCameraPawn::RotateTowards(const FVector& TargetDirection, float Alpha)
+{
+	const FVector Current = Orientation.GetAxisX();
+	const FQuat Delta = FQuat::FindBetweenNormals(Current, TargetDirection.GetSafeNormal());
+	Orientation = (FQuat::Slerp(FQuat::Identity, Delta, FMath::Clamp(Alpha, 0.f, 1.f)) * Orientation).GetNormalized();
+}
+
+void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	AEvoPlanet* P = FindPlanet();
+	if (!P)
+	{
+		return;
+	}
+
+	if (FollowedCreature != INDEX_NONE)
+	{
+		FVector Location;
+		if (P->GetCreatureLocation(FollowedCreature, Location))
+		{
+			RotateTowards(Location - P->GetPlanetCenter(), 1.f - FMath::Exp(-FocusSpeed * 2.f * DeltaSeconds));
+		}
+		else
+		{
+			FollowedCreature = INDEX_NONE;
+		}
+	}
+	else if (bHasFocusTarget)
+	{
+		RotateTowards(FocusDirection, 1.f - FMath::Exp(-FocusSpeed * DeltaSeconds));
+		if ((Orientation.GetAxisX() | FocusDirection) > 0.99995f)
+		{
+			bHasFocusTarget = false;
+		}
+	}
+
+	// Orbit speed scales with height so the ground never races by.
+	const float DegreesPerPixel = OrbitSensitivity * FMath::Clamp(Altitude, 0.03f, 3.f);
+	const FVector2D Step = PendingOrbit * FMath::Min(1.f, OrbitSmoothing * DeltaSeconds);
+	PendingOrbit -= Step;
+	const float Yaw = -Step.X * DegreesPerPixel;
+	const float Pitch = -Step.Y * DegreesPerPixel;
+	if (Yaw != 0.f || Pitch != 0.f)
+	{
+		Orientation = (Orientation * FQuat(FVector::UpVector, FMath::DegreesToRadians(Yaw)) * FQuat(FVector::RightVector, FMath::DegreesToRadians(Pitch))).GetNormalized();
+	}
+	if (bAutoRotate)
+	{
+		Orientation = (Orientation * FQuat(FVector::UpVector, FMath::DegreesToRadians(AutoRotateSpeed * DeltaSeconds))).GetNormalized();
+	}
+
+	// Smooth zoom in log space (continuous from orbit to ground).
+	const float ZoomAlpha = 1.f - FMath::Exp(-ZoomSmoothing * DeltaSeconds);
+	Altitude = FMath::Exp(FMath::Lerp(FMath::Loge(FMath::Max(Altitude, 0.001f)), FMath::Loge(FMath::Max(TargetAltitude, 0.001f)), ZoomAlpha));
+
+	UpdateCameraTransform();
+}
+
+void AEvoOrbitCameraPawn::UpdateCameraTransform()
+{
+	const AEvoPlanet* P = Planet.Get();
+	if (!P)
+	{
+		return;
+	}
+
+	const FVector Center = P->GetPlanetCenter();
+	const float Radius = P->PlanetRadius;
+	const FVector Dir = Orientation.GetAxisX();
+	const FVector Up = Orientation.GetAxisZ();
+
+	// Focus point on the ground under the orbit direction.
+	float SurfaceRadius = P->GetWaterRadius();
+	const FEvoHexGrid* Grid = P->GetGrid();
+	const TConstArrayView<float> Altitudes = P->GetAltitudes();
+	if (Grid && Grid->Num() > 0 && Altitudes.Num() == Grid->Num())
+	{
+		const int32 Cell = Grid->FindNearestCell(FVector3f(Dir));
+		SurfaceRadius = FMath::Max(SurfaceRadius, P->AltitudeToRadius(Altitudes[Cell]));
+	}
+	const FVector Focus = Center + Dir * SurfaceRadius;
+
+	// Tilt towards the horizon near the ground.
+	const float TiltT = 1.f - FMath::Clamp(Altitude / FMath::Max(TiltStartAltitude, 0.01f), 0.f, 1.f);
+	const float Tilt = FMath::DegreesToRadians(GroundTilt) * TiltT * TiltT * (3.f - 2.f * TiltT);
+	const FVector Back = Dir * FMath::Cos(Tilt) - Up * FMath::Sin(Tilt);
+	const float Height = FMath::Max(Radius * (1.f + Altitude) - SurfaceRadius, Radius * 0.01f);
+	FVector Position = Focus + Back * Height;
+
+	// Never go through the relief.
+	if (Grid && Grid->Num() > 0 && Altitudes.Num() == Grid->Num())
+	{
+		const FVector CamDir = (Position - Center).GetSafeNormal();
+		const int32 Cell = Grid->FindNearestCell(FVector3f(CamDir));
+		const float MinRadius = FMath::Max(P->AltitudeToRadius(Altitudes[Cell]), P->GetWaterRadius()) + Radius * 0.012f;
+		if ((Position - Center).Size() < MinRadius)
+		{
+			Position = Center + CamDir * MinRadius;
+		}
+	}
+
+	const FRotator Rotation = FRotationMatrix::MakeFromXZ(Focus - Position, Up).Rotator();
+	const FVector Shift = (FRotationMatrix(Rotation).GetScaledAxis(EAxis::Y) * FramingOffset.X + FRotationMatrix(Rotation).GetScaledAxis(EAxis::Z) * FramingOffset.Y) * Radius;
+	SetActorLocationAndRotation(Position + Shift, Rotation);
+}

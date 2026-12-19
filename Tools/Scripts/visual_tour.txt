@@ -1,0 +1,39 @@
+wait 10
+evo.Camera 6 10 -150
+wait 2
+evo.Shot 01_day_far
+wait 0.5
+evo.Camera 1.0 15 -150
+wait 2
+evo.Shot 02_day_orbit
+wait 0.5
+evo.Camera 0.25 15 -150
+wait 2
+evo.Shot 03_day_low
+wait 0.5
+evo.Follow
+wait 4
+evo.Shot 04_follow
+wait 0.5
+evo.Heatmap 1
+evo.Camera 2 15 -150
+wait 2
+evo.Shot 05_heat_temp
+wait 0.5
+evo.Heatmap 0
+evo.Camera 0.45 10 -150
+evo.Power 1 10 -150 6
+wait 0.3
+evo.Shot 06_fx_water
+wait 3
+evo.Shot 07_after_water
+wait 0.5
+evo.Power 8 12 -140 1
+wait 1.0
+evo.Shot 08_meteor_fall
+wait 0.9
+evo.Shot 09_meteor_impact
+wait 3
+evo.Shot 10_crater
+wait 0.5
+evo.Quit

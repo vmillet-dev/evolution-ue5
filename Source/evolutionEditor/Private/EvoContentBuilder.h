@@ -1,0 +1,90 @@
+// Evolution — editor content builder: generates every asset of the prototype from code.
+
+#pragma once
+
+#include "CoreMinimal.h"
+
+class UStaticMesh;
+class UTexture2D;
+class UMaterial;
+class UMaterialInterface;
+class UMaterialParameterCollection;
+class UBlueprint;
+class UWidgetBlueprint;
+
+/** Triangle soup with per-vertex attributes (flat shaded low poly meshes). */
+struct FEvoMeshData
+{
+	TArray<FVector3f> Positions;
+	TArray<FVector3f> Normals;
+	TArray<FVector2f> UVs;
+	TArray<FLinearColor> Colors;
+
+	/** Adds a flat triangle whose front face looks along OutwardHint. */
+	void AddTriangle(const FVector3f& A, const FVector3f& B, const FVector3f& C, const FVector3f& OutwardHint, const FLinearColor& Color, bool bSmooth = false,
+		const FVector3f& NormalA = FVector3f::ZeroVector, const FVector3f& NormalB = FVector3f::ZeroVector, const FVector3f& NormalC = FVector3f::ZeroVector);
+
+	void AddIcosphere(const FVector3f& Center, const FVector3f& Radii, int32 Subdivisions, const FLinearColor& Color, float Jitter = 0.f, int32 Seed = 0, bool bInvert = false);
+	void AddCylinder(const FVector3f& Base, float Height, float RadiusBottom, float RadiusTop, int32 Sides, const FLinearColor& Color, bool bCaps = true);
+	void AddCone(const FVector3f& Base, float Height, float Radius, int32 Sides, const FLinearColor& Color);
+	void AddRing(float InnerRadius, float OuterRadius, int32 Segments, float Z, const FLinearColor& Color);
+};
+
+/**
+ * Builds the prototype's content. By default an existing asset is kept (your edits are safe);
+ * -Force deletes and regenerates the selected categories.
+ *
+ *   UnrealEditor-Cmd.exe evolution.uproject -run=EvoBuildContent [-Force] [-Only=Meshes,Materials,...]
+ *
+ * Categories: Meshes, Textures, Materials, Effects, Data, Widgets, Blueprints, Maps, Settings.
+ */
+class FEvoContentBuilder
+{
+public:
+	FEvoContentBuilder(bool bInForce, const TSet<FString>& InOnly);
+
+	int32 Run();
+
+private:
+	bool ShouldBuild(const TCHAR* Category) const;
+	void DeleteGeneratedFolder(const TCHAR* Category, const TCHAR* Folder) const;
+
+	// Shared helpers
+	static FString AssetName(const FString& PackagePath);
+	static bool AssetExists(const FString& PackagePath);
+	static void SaveAsset(UObject* Asset);
+	template <typename T>
+	static T* LoadAsset(const FString& PackagePath)
+	{
+		const FString ObjectPath = PackagePath + TEXT(".") + AssetName(PackagePath);
+		T* Asset = LoadObject<T>(nullptr, *ObjectPath);
+		if (!Asset)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Evolution builder: missing asset %s"), *ObjectPath);
+		}
+		return Asset;
+	}
+	static UClass* LoadBlueprintClass(const FString& PackagePath);
+
+	// Steps
+	void BuildMeshes();
+	void BuildTextures();
+	void BuildMaterials();
+	void BuildEffects();
+	void BuildData();
+	void BuildWidgets();
+	void BuildBlueprints();
+	void BuildMaps();
+	void BuildSettings();
+
+	UStaticMesh* CreateStaticMesh(const FString& PackagePath, const FEvoMeshData& Data);
+	UTexture2D* CreateTexture(const FString& PackagePath, int32 Size, TFunctionRef<float(float X, float Y)> Coverage);
+	UBlueprint* CreateBlueprint(const FString& PackagePath, UClass* ParentClass, bool& bOutCreated);
+
+	bool bForce = false;
+	TSet<FString> Only;
+	int32 Errors = 0;
+
+	friend class FEvoWidgetFactory;
+	friend class FEvoMaterialFactory;
+};

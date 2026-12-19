@@ -1,0 +1,153 @@
+// Evolution — free orbital camera, from space down to ground level.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Pawn.h"
+#include "EvoOrbitCameraPawn.generated.h"
+
+class UCameraComponent;
+class UEvoInputConfig;
+class AEvoPlanet;
+struct FInputActionValue;
+
+/**
+ * Orbits the planet with a quaternion (no gimbal lock at the poles). Zoom is continuous and
+ * multiplicative; close to the ground the camera tilts towards the horizon. Can follow a
+ * creature or fly to a point of interest.
+ */
+UCLASS(Blueprintable)
+class EVOLUTION_API AEvoOrbitCameraPawn : public APawn
+{
+	GENERATED_BODY()
+
+public:
+	AEvoOrbitCameraPawn();
+
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
+
+	/** Rotates around the planet (screen-space delta in pixels). */
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
+	void Orbit(FVector2D Delta);
+
+	/** Positive = zoom in. */
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
+	void Zoom(float Steps);
+
+	/** Flies to a world location; Altitude < 0 keeps the current one (fraction of the planet radius). */
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
+	void FocusOnLocation(const FVector& WorldLocation, float Altitude = -1.f);
+
+	/** Places the camera instantly above Direction (from the planet centre) at an altitude (fraction of radius). */
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
+	void JumpTo(const FVector& Direction, float InAltitude);
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
+	void FollowCreature(int32 CreatureId);
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
+	void StopFollowing();
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Camera")
+	int32 GetFollowedCreature() const { return FollowedCreature; }
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Camera")
+	bool IsFollowing() const { return FollowedCreature != INDEX_NONE; }
+
+	/** Height above sea level as a fraction of the planet radius. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Camera")
+	float GetAltitudeRatio() const;
+
+	/** Slowly spins around the planet (main menu background). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
+	bool bAutoRotate = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
+	float AutoRotateSpeed = 4.f;
+
+	/** Shifts the framing sideways / vertically (fraction of the planet radius), e.g. to leave room for a menu. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
+	FVector2D FramingOffset = FVector2D::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
+	TObjectPtr<UEvoInputConfig> InputConfig;
+
+	/** Closest height above the sea surface (fraction of radius). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Zoom")
+	float MinAltitude = 0.045f;
+
+	/** Furthest height above the sea surface (fraction of radius). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Zoom")
+	float MaxAltitude = 6.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Zoom")
+	float StartAltitude = 2.2f;
+
+	/** The planet appears with a zoom from deep space. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Zoom")
+	float IntroAltitude = 9.f;
+
+	/** Fraction of the height removed per wheel notch. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Zoom", meta = (ClampMin = "0.01", ClampMax = "0.6"))
+	float ZoomStep = 0.16f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Zoom")
+	float ZoomSmoothing = 6.f;
+
+	/** Degrees of orbit per pixel of drag at altitude 1 (scales with height). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Orbit")
+	float OrbitSensitivity = 0.12f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Orbit")
+	float KeyboardOrbitSpeed = 60.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Orbit")
+	float OrbitSmoothing = 12.f;
+
+	/** Camera pitch towards the horizon at minimum altitude (degrees). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Tilt")
+	float GroundTilt = 62.f;
+
+	/** Tilt starts below this altitude (fraction of radius). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Tilt")
+	float TiltStartAltitude = 0.7f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Follow")
+	float FollowAltitude = 0.16f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Follow")
+	float FocusSpeed = 3.f;
+
+protected:
+	void HandleOrbit(const FInputActionValue& Value);
+	void HandleOrbitDragStarted(const FInputActionValue& Value);
+	void HandleOrbitDragCompleted(const FInputActionValue& Value);
+	void HandleKeyboardOrbit(const FInputActionValue& Value);
+	void HandleZoom(const FInputActionValue& Value);
+
+	AEvoPlanet* FindPlanet();
+	void UpdateCameraTransform();
+	void RotateTowards(const FVector& TargetDirection, float Alpha);
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<USceneComponent> Root;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UCameraComponent> Camera;
+
+private:
+	TWeakObjectPtr<AEvoPlanet> Planet;
+
+	/** X axis = direction from the planet centre to the camera; Z axis = screen up. */
+	FQuat Orientation = FQuat::Identity;
+	FVector2D PendingOrbit = FVector2D::ZeroVector;
+	float Altitude = 9.f;
+	float TargetAltitude = 2.2f;
+	bool bDragging = false;
+
+	int32 FollowedCreature = INDEX_NONE;
+	bool bHasFocusTarget = false;
+	FVector FocusDirection = FVector::ForwardVector;
+};

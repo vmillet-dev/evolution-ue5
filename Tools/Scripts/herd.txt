@@ -1,0 +1,22 @@
+wait 6
+evo.Skip 90
+evo.ViewHerd 0.22 0
+wait 3
+evo.Shot 01_herd_day
+wait 0.5
+evo.ViewHerd 0.09 3
+wait 3
+evo.Shot 02_herd_close
+wait 0.5
+evo.ViewHerd 0.6 0
+evo.Select 3
+wait 2
+evo.Shot 03_brush_cool
+wait 0.5
+evo.Power 3 20 20 1
+evo.ViewHerd 4 0
+evo.Select 0
+wait 2
+evo.Shot 04_planet_day
+wait 0.5
+evo.Quit

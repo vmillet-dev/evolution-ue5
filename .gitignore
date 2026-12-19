@@ -1,0 +1,43 @@
+# Unreal Engine — generated folders
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+
+# Per-user content folders
+Content/Developers/
+Content/Collections/
+
+# IDE / generated project files
+.vs/
+.idea/
+.vscode/
+*.sln
+*.slnx
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.code-workspace
+
+# Build artefacts
+*.pdb
+*.dll
+*.exe
+*.lib
+*.obj
+*.ilk
+*.ipch
+*.tlog
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json

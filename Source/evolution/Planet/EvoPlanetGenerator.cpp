@@ -1,0 +1,82 @@
+// Evolution — procedural relief generation.
+
+#include "Planet/EvoPlanetGenerator.h"
+#include "Planet/EvoHexGrid.h"
+#include "Objectives/EvoLevelDefinition.h"
+
+namespace EvoPlanetGenerator
+{
+	static float FractalNoise(const FVector& P, int32 Octaves, float Persistence)
+	{
+		float Sum = 0.f;
+		float Amplitude = 1.f;
+		float Frequency = 1.f;
+		float Norm = 0.f;
+		for (int32 Octave = 0; Octave < Octaves; ++Octave)
+		{
+			Sum += FMath::PerlinNoise3D(P * Frequency) * Amplitude;
+			Norm += Amplitude;
+			Amplitude *= Persistence;
+			Frequency *= 2.03f;
+		}
+		return Sum / FMath::Max(Norm, KINDA_SMALL_NUMBER);
+	}
+
+	static float RidgedNoise(const FVector& P, int32 Octaves)
+	{
+		float Sum = 0.f;
+		float Amplitude = 0.6f;
+		float Frequency = 1.f;
+		for (int32 Octave = 0; Octave < Octaves; ++Octave)
+		{
+			const float N = 1.f - FMath::Abs(FMath::PerlinNoise3D(P * Frequency));
+			Sum += N * N * Amplitude;
+			Amplitude *= 0.5f;
+			Frequency *= 2.1f;
+		}
+		return Sum;
+	}
+
+	void GenerateAltitudes(const FEvoHexGrid& Grid, const FEvoPlanetGenParams& Params, int32 Seed, TArray<float>& OutAltitudes)
+	{
+		const int32 NumCells = Grid.Num();
+		OutAltitudes.SetNumUninitialized(NumCells);
+
+		FRandomStream Rng(Seed);
+		const FVector Offset(Rng.FRandRange(-100.f, 100.f), Rng.FRandRange(-100.f, 100.f), Rng.FRandRange(-100.f, 100.f));
+		const FVector RidgeOffset(Rng.FRandRange(-100.f, 100.f), Rng.FRandRange(-100.f, 100.f), Rng.FRandRange(-100.f, 100.f));
+
+		TArray<float> Raw;
+		Raw.SetNumUninitialized(NumCells);
+		for (int32 Cell = 0; Cell < NumCells; ++Cell)
+		{
+			const FVector P = FVector(Grid.GetCellCenter(Cell));
+			const float Base = FractalNoise(P * Params.NoiseFrequency + Offset, Params.NoiseOctaves, Params.NoisePersistence);
+			const float Ridge = RidgedNoise(P * Params.NoiseFrequency * 1.7f + RidgeOffset, 3);
+			Raw[Cell] = Base + Params.RidgeStrength * Ridge * FMath::Clamp(Base + 0.4f, 0.f, 1.f);
+		}
+
+		// Sea level chosen so that OceanCoverage of the cells are under water.
+		TArray<float> Sorted = Raw;
+		Sorted.Sort();
+		const int32 SeaIndex = FMath::Clamp(FMath::RoundToInt(Params.OceanCoverage * (NumCells - 1)), 0, NumCells - 1);
+		const float SeaLevel = Sorted[SeaIndex];
+		const float MinValue = Sorted[0];
+		const float MaxValue = Sorted.Last();
+
+		for (int32 Cell = 0; Cell < NumCells; ++Cell)
+		{
+			const float V = Raw[Cell];
+			if (V >= SeaLevel)
+			{
+				const float T = (V - SeaLevel) / FMath::Max(MaxValue - SeaLevel, KINDA_SMALL_NUMBER);
+				OutAltitudes[Cell] = FMath::Clamp(0.015f + FMath::Pow(T, Params.LandExponent), 0.f, 1.f);
+			}
+			else
+			{
+				const float T = (SeaLevel - V) / FMath::Max(SeaLevel - MinValue, KINDA_SMALL_NUMBER);
+				OutAltitudes[Cell] = -FMath::Clamp(0.08f + FMath::Pow(T, 0.7f) * 0.92f, 0.f, 1.f);
+			}
+		}
+	}
+}

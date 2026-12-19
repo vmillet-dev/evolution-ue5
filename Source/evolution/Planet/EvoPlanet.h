@@ -1,0 +1,192 @@
+// Evolution — the planet actor: builds and displays the grid, reads the simulation state.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Core/EvoTypes.h"
+#include "EvoPlanet.generated.h"
+
+struct FEvoHexGrid;
+class UEvoSimulationSubsystem;
+class UEvoLevelDefinition;
+class UEvoPlanetTerrainComponent;
+class UEvoSphereMeshComponent;
+class UEvoVegetationComponent;
+class UEvoCreatureRendererComponent;
+class UEvoCloudLayerComponent;
+class UEvoBrushPreviewComponent;
+class UInstancedStaticMeshComponent;
+
+/**
+ * Display side of the planet. The simulation only knows cell indices; this actor turns them into
+ * a faceted low poly sphere, water, atmosphere, clouds, vegetation and creatures.
+ * Every visual parameter lives on the components (meshes, materials, proportions, colours):
+ * tweak them in the Blueprint child BP_Planet.
+ */
+UCLASS(Blueprintable)
+class EVOLUTION_API AEvoPlanet : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AEvoPlanet();
+
+	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void BeginPlay() override;
+
+	// ---------------------------------------------------------------- Shape
+
+	/** Radius of the sea level sphere (world units). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Shape", meta = (ClampMin = "1000"))
+	float PlanetRadius = 6000.f;
+
+	/** Height of the lowest land above sea level (fraction of the radius). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Shape")
+	float LandBaseHeight = 0.006f;
+
+	/** Height of the highest peak (altitude 1) above the land base (fraction of the radius). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Shape")
+	float ReliefHeight = 0.065f;
+
+	/** Depth of the deepest abyss (altitude -1) below sea level (fraction of the radius). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Shape")
+	float SeaDepth = 0.05f;
+
+	/** Water surface above sea level (fraction of the radius), hides the shoreline seams. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Shape")
+	float WaterLevel = 0.0035f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Shape")
+	float AtmosphereScale = 1.13f;
+
+	// ---------------------------------------------------------------- Editor preview
+
+	/** Builds a preview of this level's relief in the editor viewport. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Preview")
+	TObjectPtr<UEvoLevelDefinition> PreviewLevel;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Preview")
+	bool bShowEditorPreview = true;
+
+	// ---------------------------------------------------------------- Geometry API
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
+	float AltitudeToRadius(float Altitude) const;
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
+	float GetWaterRadius() const { return PlanetRadius * (1.f + WaterLevel); }
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
+	FVector GetPlanetCenter() const { return GetActorLocation(); }
+
+	/** Surface point at the centre of a cell (world space). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
+	FVector GetCellWorldPosition(int32 Cell) const;
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
+	FVector GetCellNormal(int32 Cell) const;
+
+	/** Mean distance between two neighbouring cell centres (world units). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
+	float GetCellSpacing() const;
+
+	/** Ray / planet intersection (analytic, no physics). */
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Planet")
+	bool TraceCell(const FVector& Origin, const FVector& Direction, int32& OutCell, FVector& OutLocation) const;
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Planet")
+	void SetHeatmapMode(EEvoHeatmapMode Mode);
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
+	EEvoHeatmapMode GetHeatmapMode() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Planet")
+	void ShowBrush(int32 CenterCell, float RadiusCells, FLinearColor Color);
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Planet")
+	void HideBrush();
+
+	/** Rendered position of a creature (for the follow camera). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
+	bool GetCreatureLocation(int32 CreatureId, FVector& OutLocation) const;
+
+	/** Grid in use: the simulation's in game, a preview grid in the editor. */
+	const FEvoHexGrid* GetGrid() const;
+
+	/** Altitude layer matching GetGrid(). */
+	TConstArrayView<float> GetAltitudes() const;
+
+	UEvoSimulationSubsystem* GetSimulation() const;
+
+	UEvoPlanetTerrainComponent* GetTerrain() const { return Terrain; }
+	UEvoCreatureRendererComponent* GetCreatureRenderer() const { return CreatureRenderer; }
+
+protected:
+	void BuildEditorPreview();
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<USceneComponent> Root;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UEvoPlanetTerrainComponent> Terrain;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UEvoSphereMeshComponent> Water;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UEvoSphereMeshComponent> Atmosphere;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UEvoBrushPreviewComponent> BrushPreview;
+
+	// Vegetation
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")
+	TObjectPtr<UEvoVegetationComponent> Vegetation;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")
+	TObjectPtr<UInstancedStaticMeshComponent> PineTrees;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")
+	TObjectPtr<UInstancedStaticMeshComponent> RoundTrees;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")
+	TObjectPtr<UInstancedStaticMeshComponent> Bushes;
+
+	// Creatures
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
+	TObjectPtr<UEvoCreatureRendererComponent> CreatureRenderer;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
+	TObjectPtr<UInstancedStaticMeshComponent> CreatureBodies;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
+	TObjectPtr<UInstancedStaticMeshComponent> CreatureHeads;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
+	TObjectPtr<UInstancedStaticMeshComponent> CreatureEyes;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
+	TObjectPtr<UInstancedStaticMeshComponent> CreaturePupils;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
+	TObjectPtr<UInstancedStaticMeshComponent> CreatureEars;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
+	TObjectPtr<UInstancedStaticMeshComponent> CreatureLegs;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Creatures")
+	TObjectPtr<UInstancedStaticMeshComponent> CreatureTails;
+
+	// Clouds
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Clouds")
+	TObjectPtr<UEvoCloudLayerComponent> CloudLayer;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Clouds")
+	TObjectPtr<UInstancedStaticMeshComponent> CloudPuffs;
+
+private:
+	TSharedPtr<FEvoHexGrid> PreviewGrid;
+	TArray<float> PreviewAltitudes;
+	mutable TWeakObjectPtr<UEvoSimulationSubsystem> CachedSimulation;
+};

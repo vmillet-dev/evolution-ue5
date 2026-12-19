@@ -1,0 +1,89 @@
+// Evolution — game instance.
+
+#include "Core/EvoGameInstance.h"
+#include "Core/EvoSettings.h"
+#include "Save/EvoSaveSubsystem.h"
+#include "Objectives/EvoLevelDefinition.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Kismet/KismetInternationalizationLibrary.h"
+#include "Internationalization/Internationalization.h"
+#include "Internationalization/Culture.h"
+
+void UEvoGameInstance::Init()
+{
+	Super::Init();
+}
+
+void UEvoGameInstance::OpenPlanetMap()
+{
+	const FSoftObjectPath& MapPath = UEvoProjectSettings::Get().PlanetMap;
+	if (MapPath.IsValid())
+	{
+		UGameplayStatics::OpenLevel(this, FName(*MapPath.GetLongPackageName()));
+	}
+}
+
+void UEvoGameInstance::StartNewGame(UEvoLevelDefinition* Level)
+{
+	PendingLevel = Level;
+	bPendingLoad = false;
+	OpenPlanetMap();
+}
+
+bool UEvoGameInstance::ContinueGame()
+{
+	const UEvoSaveSubsystem* SaveSubsystem = GetSubsystem<UEvoSaveSubsystem>();
+	if (!SaveSubsystem || !SaveSubsystem->HasSave())
+	{
+		return false;
+	}
+	PendingLevel = nullptr;
+	bPendingLoad = true;
+	OpenPlanetMap();
+	return true;
+}
+
+void UEvoGameInstance::ReturnToMainMenu()
+{
+	const FSoftObjectPath& MapPath = UEvoProjectSettings::Get().MainMenuMap;
+	if (MapPath.IsValid())
+	{
+		UGameplayStatics::OpenLevel(this, FName(*MapPath.GetLongPackageName()));
+	}
+}
+
+void UEvoGameInstance::QuitGame()
+{
+	UKismetSystemLibrary::QuitGame(this, GetFirstLocalPlayerController(), EQuitPreference::Quit, false);
+}
+
+void UEvoGameInstance::SetLanguage(const FString& Culture)
+{
+	UKismetInternationalizationLibrary::SetCurrentCulture(Culture, true);
+}
+
+FString UEvoGameInstance::GetLanguage() const
+{
+	return FInternationalization::Get().GetCurrentCulture()->GetTwoLetterISOLanguageName();
+}
+
+void UEvoGameInstance::SetAutoPause(bool bEnabled)
+{
+	bAutoPauseOnMajorEvents = bEnabled;
+	SaveConfig();
+}
+
+bool UEvoGameInstance::ConsumePendingLoad()
+{
+	const bool bResult = bPendingLoad;
+	bPendingLoad = false;
+	return bResult;
+}
+
+UEvoLevelDefinition* UEvoGameInstance::ConsumePendingLevel()
+{
+	UEvoLevelDefinition* Result = PendingLevel;
+	PendingLevel = nullptr;
+	return Result;
+}

@@ -1,0 +1,317 @@
+// Evolution — global simulation parameters (data asset, tweakable while playing).
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "EvoSimulationConfig.generated.h"
+
+/** How genes translate into survival numbers. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoCreatureTuning
+{
+	GENERATED_BODY()
+
+	// --- Size ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Size")
+	float MinBodyMass = 0.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Size")
+	float MaxBodyMass = 2.0f;
+
+	/** Energy storage per unit of mass. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Size")
+	float EnergyPerMass = 60.f;
+
+	/** Basal energy burn per second for a body of mass 1 (scales with mass^0.75). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Size")
+	float BaseBurnPerMass = 0.9f;
+
+	/** Fraction of the basal burn that does not depend on size (cost of being alive): gives big bodies an economy of scale. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Size", meta = (ClampMin = "0", ClampMax = "1"))
+	float FixedBurnFraction = 0.65f;
+
+	// --- Locomotion ---
+	/** Cells per second at Speed gene 0. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Locomotion")
+	float MinSpeed = 0.25f;
+
+	/** Cells per second at Speed gene 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Locomotion")
+	float MaxSpeed = 0.9f;
+
+	/** Extra burn while walking, per (cell/s) and per unit of mass. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Locomotion")
+	float MoveBurnPerSpeed = 1.1f;
+
+	// --- Senses ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Senses", meta = (ClampMin = "1", ClampMax = "6"))
+	int32 MinVisionRings = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Senses", meta = (ClampMin = "1", ClampMax = "6"))
+	int32 MaxVisionRings = 4;
+
+	// --- Temperature ---
+	/** Cold limit (deg C) with cold tolerance 0. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
+	float ColdLimitAtZero = 6.f;
+
+	/** Cold limit (deg C) with cold tolerance 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
+	float ColdLimitAtOne = -32.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
+	float HeatLimitAtZero = 27.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
+	float HeatLimitAtOne = 48.f;
+
+	/** A thick fur (cold tolerance) lowers the heat limit by this many degrees at gene 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
+	float FurHeatPenalty = 9.f;
+
+	/** Heat tolerance raises the cold limit by this many degrees at gene 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
+	float HeatColdPenalty = 5.f;
+
+	/** Big bodies keep warm: cold limit lowered by this at size 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
+	float SizeColdBonus = 10.f;
+
+	/** Big bodies overheat: heat limit lowered by this at size 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
+	float SizeHeatPenalty = 4.f;
+
+	/** Extra basal burn when the temperature sits at the edge of the comfort range (quadratic from its centre): adaptation tracks the local climate. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature", meta = (ClampMin = "0"))
+	float ComfortCurvature = 0.6f;
+
+	/** Extra burn per degree outside the comfort range. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
+	float ThermalBurnPerDegree = 0.12f;
+
+	/** Health lost per second per degree outside the comfort range. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
+	float ThermalDamagePerDegree = 0.006f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Temperature")
+	float HealthRegenPerSecond = 0.05f;
+
+	// --- Metabolism ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Metabolism")
+	float MetabolismSpeedBonus = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Metabolism")
+	float MetabolismBurnScale = 0.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Metabolism")
+	float MetabolismLifeScale = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Metabolism")
+	float MetabolismGrowthScale = 0.6f;
+
+	// --- Life cycle (simulation seconds) ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life cycle")
+	float Lifespan = 70.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life cycle")
+	float LifespanJitter = 0.15f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life cycle")
+	float MaturityAge = 14.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life cycle")
+	float ReproCooldown = 9.f;
+
+	/** Energy fraction (of max) needed to give birth. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life cycle", meta = (ClampMin = "0", ClampMax = "1"))
+	float ReproEnergyThreshold = 0.7f;
+
+	/** Energy fraction (of the newborn's max) given to the newborn. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life cycle", meta = (ClampMin = "0", ClampMax = "1"))
+	float BirthEnergyFraction = 0.45f;
+
+	/** Fraction of the parent's spent energy that reaches the newborn. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life cycle", meta = (ClampMin = "0.1", ClampMax = "1"))
+	float ReproEfficiency = 0.8f;
+
+	// --- Feeding ---
+	/** Biomass eaten per second per unit of mass. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Feeding")
+	float EatRatePerMass = 4.f;
+
+	/** Energy gained per unit of biomass. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Feeding")
+	float PlantEnergyValue = 1.15f;
+
+	/** A cell with less biomass than this cannot be grazed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Feeding")
+	float MinGrazeBiomass = 2.f;
+
+	// --- Behaviour ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviour")
+	float ThinkInterval = 0.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviour", meta = (ClampMin = "0", ClampMax = "1"))
+	float WanderChance = 0.15f;
+
+	/** Score penalty per other creature in a candidate cell. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviour")
+	float CrowdPenalty = 6.f;
+
+	/** Score penalty per degree outside the comfort range. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviour")
+	float ThermalPenalty = 2.5f;
+
+	/** Score penalty per ring of distance. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviour")
+	float DistancePenalty = 3.f;
+
+	/** Carrying capacity: no birth in a cell holding this many creatures. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Behaviour")
+	int32 MaxCreaturesPerCell = 5;
+};
+
+/**
+ * All global simulation parameters. One asset is referenced by the project settings; levels can override it.
+ */
+UCLASS(BlueprintType)
+class EVOLUTION_API UEvoSimulationConfig : public UPrimaryDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	// --- Time ---
+	/** Fixed simulation step rate (steps per simulated second). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time", meta = (ClampMin = "1", ClampMax = "60"))
+	int32 StepsPerSecond = 10;
+
+	/** Safety cap so x100 never freezes the game. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time", meta = (ClampMin = "1"))
+	int32 MaxStepsPerFrame = 120;
+
+	/** Real-time budget per frame for simulation steps (milliseconds). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time", meta = (ClampMin = "1"))
+	float FrameBudgetMs = 9.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time")
+	float NormalSpeed = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time")
+	float FastSpeed = 10.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time")
+	float VeryFastSpeed = 100.f;
+
+	// --- Climate ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate")
+	float EquatorTemperature = 32.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate")
+	float PoleTemperature = -28.f;
+
+	/** Shape of the latitude curve (higher = wider temperate band). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "0.5", ClampMax = "4"))
+	float LatitudeExponent = 1.5f;
+
+	/** Degrees lost at the highest altitude (altitude 1). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate")
+	float AltitudeLapse = 26.f;
+
+	/** How much nearby water pulls the temperature towards a mild value (0..1). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "0", ClampMax = "1"))
+	float WaterModeration = 0.3f;
+
+	/** Water influence decays with distance (in cells). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "0.5"))
+	float WaterInfluenceRange = 2.5f;
+
+	/** Seconds for the real temperature to cover ~63% of the gap to its target. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "0.1"))
+	float TemperatureResponseTime = 20.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "0", ClampMax = "1"))
+	float TemperatureDiffusion = 0.08f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "0.1"))
+	float HumidityResponseTime = 4.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "0", ClampMax = "1"))
+	float HumidityDiffusion = 0.12f;
+
+	/** Half-life (seconds) of temporary temperature changes (meteor heat...). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "1"))
+	float TransientTemperatureHalfLife = 40.f;
+
+	/** Half-life (seconds) of rain / drought humidity changes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "1"))
+	float HumidityOffsetHalfLife = 90.f;
+
+	/** Climate layers are refreshed every N steps. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "1", ClampMax = "20"))
+	int32 ClimateUpdateInterval = 3;
+
+	// --- Plants ---
+	/** Biomass capacity of a perfect cell. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
+	float MaxBiomass = 100.f;
+
+	/** Logistic growth rate (per second). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
+	float PlantGrowthRate = 0.04f;
+
+	/** Spontaneous seeding (fraction of capacity per second) for nearly empty cells: lets new land green quickly. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
+	float PlantSeedRate = 0.015f;
+
+	/** Spread towards greener neighbours (fraction per second). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
+	float PlantSpreadRate = 0.03f;
+
+	/** Decay rate when biomass exceeds capacity (per second). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
+	float PlantWitherRate = 0.12f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
+	float PlantOptimalTemperature = 14.f;
+
+	/** Width of the temperature bell curve for plant growth. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
+	float PlantTemperatureTolerance = 26.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
+	float PlantMinHumidity = 0.12f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
+	float PlantIdealHumidity = 0.6f;
+
+	/** Fertility drifts back to the base value at this rate (per second). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
+	float FertilityRecovery = 0.003f;
+
+	/** Fertility added by a corpse. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
+	float CorpseFertility = 0.04f;
+
+	// --- Creatures ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")
+	FEvoCreatureTuning Creature;
+
+	/** Hard population cap (performance safety). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures", meta = (ClampMin = "10"))
+	int32 MaxCreatures = 2000;
+
+	// --- Statistics ---
+	/** Seconds of simulation between two statistics refreshes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Statistics")
+	float StatsInterval = 0.5f;
+
+	/** Seconds of simulation between two history samples (population curve). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Statistics")
+	float HistoryInterval = 2.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Statistics")
+	int32 MaxHistorySamples = 300;
+
+	float GetStepDuration() const { return 1.f / FMath::Max(1, StepsPerSecond); }
+};

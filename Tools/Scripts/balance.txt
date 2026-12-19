@@ -1,0 +1,15 @@
+wait 2
+evo.Bench 10 10
+evo.Skip 240
+evo.Stats
+evo.Drift -2 18
+evo.CoolHerd -20 6
+evo.Skip 300
+evo.Stats
+evo.CoolHerd -15 6
+evo.Skip 600
+evo.Stats
+evo.Skip 1800
+evo.Stats
+wait 1
+evo.Quit
