@@ -16,6 +16,12 @@ evo.Skip 120
 evo.Lineage
 evo.Events 2
 evo.Stats
+# Version 8 fixture (diploid loci, before the food web: no carcass anywhere)
+evo.Load EvoV8
+evo.Stats
+evo.Skip 120
+evo.Selection
+evo.Stats
 # Version 7 flight, before diploid loci
 evo.Load EvoV7
 evo.TestGliding

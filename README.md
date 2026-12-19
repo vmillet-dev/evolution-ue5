@@ -28,6 +28,7 @@ petits avec de légères mutations :
 | Cornes | repoussent et blessent les prédateurs | ralentissent |
 | Escalade | atteint la canopée des forêts denses : fruits et abri | coûte de l'énergie, marche plus lente, gênée par la taille |
 | Régime fruitier | tire plus d'énergie des fruits | digère moins bien l'herbe |
+| Charognage | mange les cadavres (à partir d'un certain seuil) | digère moins bien l'herbe |
 
 Aucun gène n'est « le meilleur » : tout est compromis. C'est l'environnement que **vous** créez qui
 décide quels individus survivent. Les créatures changent d'apparence avec leurs gènes : plus
@@ -56,6 +57,11 @@ Les carnivores chassent les herbivores : ils les repèrent, bondissent, et se re
 rassasiés. Les proies fuient les prédateurs qu'elles voient. Avec des prédateurs, les troupeaux
 deviennent plus rapides, plus vigilants, se couvrent de cornes… ou disparaissent. Les prédateurs,
 eux, meurent de faim si leurs proies leur échappent.
+
+Rien ne se perd : un animal mort laisse un cadavre (des ossements sur la planète, carte « Cadavres »).
+Les charognards s'en nourrissent, chasseurs comme herbivores devenus opportunistes, puis les
+décomposeurs rendent le reste au sol, plus vite au chaud et à l'humidité. Les sols ainsi enrichis
+nourrissent de nouvelles plantes.
 
 ## Naissance de nouvelles espèces
 

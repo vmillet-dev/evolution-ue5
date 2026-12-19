@@ -22,6 +22,9 @@ static constexpr uint8 EvoModuleUnset = 255;
 /** Capacity of the environment model: factors are data (UEvoSimulationConfig::EnvironmentFactors). */
 static constexpr int32 EvoMaxFactors = 8;
 
+/** Capacity of the food web: food resources are data (UEvoSimulationConfig::FoodResources). */
+static constexpr int32 EvoMaxFoods = 8;
+
 /** Biomes computed from temperature, humidity and altitude. */
 UENUM(BlueprintType)
 enum class EEvoBiome : uint8
@@ -60,7 +63,9 @@ enum class EEvoHeatmapSource : uint8
 	Predators	UMETA(DisplayName = "Predators"),
 	Mutation	UMETA(DisplayName = "Mutation rate"),
 	/** Tree cover (the canopy exists where it is dense enough). */
-	Trees		UMETA(DisplayName = "Tree cover")
+	Trees		UMETA(DisplayName = "Tree cover"),
+	/** Stock of one food resource (carcasses...): its index is FEvoHeatmapLayer::FactorIndex. */
+	FoodResource	UMETA(DisplayName = "Food resource")
 };
 
 /** Habitat layers (vision 8.2): where in a cell a creature lives. */
@@ -154,7 +159,7 @@ struct EVOLUTION_API FEvoHeatmapLayer
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	EEvoHeatmapSource Source = EEvoHeatmapSource::Biomes;
 
-	/** Index in the simulation's environment factors when Source is Factor. */
+	/** Index in the simulation's environment factors when Source is Factor, in its food resources when Source is FoodResource. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 FactorIndex = INDEX_NONE;
 };

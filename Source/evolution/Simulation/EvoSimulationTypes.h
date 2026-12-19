@@ -458,8 +458,13 @@ struct EVOLUTION_API FEvoSelectionReport
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float FruitEnergy = 0.f;
 
+	/** Hunted prey (scavenged carcasses are a food resource). */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float MeatEnergy = 0.f;
+
+	/** Part of FoodEnergy drawn from each food resource (simulation config order): the diet the species actually has. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	TArray<float> FoodSources;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float BasalBurn = 0.f;
@@ -493,6 +498,8 @@ struct FEvoSelectionTally
 	/** Part of FoodEnergy eaten as fruit in the canopy. */
 	double FruitEnergy = 0.0;
 	double MeatEnergy = 0.0;
+	/** Part of FoodEnergy drawn from each food resource. */
+	double FoodSources[EvoMaxFoods] = {};
 	/** Food won (+) or lost (-) at shared cells because of body size, compared with an even share. */
 	double CompetitionEnergy = 0.0;
 	double BasalBurn = 0.0;
@@ -1093,6 +1100,16 @@ struct EVOLUTION_API FEvoFactorLayerSave
 	UPROPERTY() TArray<float> Offsets;
 };
 
+/** Saved stock of a food resource that has its own layer (carcasses; grass and fruit are saved as Biomass and Fruit). */
+USTRUCT()
+struct EVOLUTION_API FEvoFoodStockSave
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName Id;
+	UPROPERTY() TArray<float> Amounts;
+};
+
 /** Complete simulation state, versioned so old saves stay readable. */
 USTRUCT()
 struct EVOLUTION_API FEvoSimulationSnapshot
@@ -1104,8 +1121,9 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 * 4: gene and module layouts (genomes found again by Id), modules (leg pairs became the Legs module).
 	 * 5: structured events, event detection state of the species. 6: tree cover, fruit, creature habitat layers.
 	 * 7: movement and timers, successful glides per species. 8: latent alleles and split diagnostics.
+	 * 9: stocks of the food resources with their own layer (carcasses).
 	 */
-	static constexpr int32 CurrentVersion = 8;
+	static constexpr int32 CurrentVersion = 9;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -1140,6 +1158,8 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	/** Version 6 (older saves: trees at their capacity, fruit full). */
 	UPROPERTY() TArray<float> TreeCover;
 	UPROPERTY() TArray<float> Fruit;
+	/** Version 9 (older saves: no carcass anywhere). */
+	UPROPERTY() TArray<FEvoFoodStockSave> FoodStocks;
 
 	UPROPERTY() TArray<FEvoCreatureSave> Creatures;
 	UPROPERTY() TArray<FEvoSpecies> Species;

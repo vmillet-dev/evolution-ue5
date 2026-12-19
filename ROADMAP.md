@@ -26,6 +26,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Fréquences de mise à jour par système (§16.4) | Pas de système général : la simulation coûte 0,05 à 0,06 ms par pas pour un budget de 9 ms par image. Un système passe à sa propre fréquence (pas fixe, donc déterministe) quand une mesure le montre ; premier cas : les arbres, une fois par seconde |
 | Isolement reproductif (§6) | Sur terrain continu, une seule paire compatible des deux groupes dans la même couche (cases voisines), ou un seul hybride vivant, empêche la séparation. Juger sur les hybrides réels (`MaxHybridShare`) reste une option désactivée : à 2 %, elle triple les spéciations comportementales en 90 min |
 | Forêts (§8.2, §8.3) | Le biome « forêt » est défini par le couvert arboré, qui suit le climat. Sous un couvert dense, l'ombre retire de l'herbe : la nourriture de la forêt est surtout dans la canopée |
+| Régimes (§4.2) | La chasse reste une morphologie d'archétype (prédateur). Chaque ressource alimentaire est digérée selon un trait génétique, pour tous : une lignée d'herbivores peut devenir charognarde sans chasser. Un aliment n'est mangé (ni recherché) que s'il rapporte au moins la dépense de base (`MinFoodIntake`) |
 
 ## Acquis (prototype actuel)
 
@@ -369,9 +370,9 @@ qu'en phase 2 (0,8 contre 4,9 par partie de 30 min) et la diversité au sein des
 Objectif : des interactions émergentes, au-delà de la prédation.
 
 - [ ] Habitats supplémentaires : sous-sol, végétation basse, air, eau, fonds (§8.1, §8.2)
-- [ ] Ressources et régimes : herbes, feuilles, graines, insectes, cadavres, algues (§4.2)
+- [ ] Ressources et régimes : herbes, feuilles, graines, insectes, cadavres, algues (§4.2) *(en cours : herbe, fruits et cadavres en données, digestion génétique ; feuilles, graines, insectes, algues à venir)*
 - [ ] Catégories végétales : arbres, aquatiques, spécialisées (§8.3)
-- [ ] Cycle de la matière : décomposition, charognards, nutriments (§8.4)
+- [x] Cycle de la matière : décomposition, charognards, nutriments (§8.4)
 - [ ] Compétition, mutualisme, parasitisme, commensalisme (§4.1)
 - [ ] Coévolution avec rendements décroissants (§4.3)
 - [ ] Dépendances écologiques et indicateur dans l'inspecteur (§4.4)
@@ -383,6 +384,67 @@ Objectif : des interactions émergentes, au-delà de la prédation.
 
 **Terminé quand** : plusieurs espèces coexistent durablement dans un même biome grâce à des niches
 différentes.
+
+#### Plan de la phase 4 (19/12/2026)
+
+Cinq tranches, chacune jouable et mesurée au banc :
+1. **Réseau alimentaire** : ressources en données (herbe, fruits, cadavres, feuilles, insectes,
+   graines), digestion génétique avec compromis, cycle de la matière, mesure de la coexistence et du
+   recouvrement des niches (le critère de fin).
+2. **Habitats et innovations** : couches d'habitat en données (sous-sol, végétation basse, eau, fonds,
+   air) ouvertes par des innovations du type du planage (creusement, nage, vol actif, vision nocturne
+   avec un cycle jour / nuit simulé, carapace) ; plantes aquatiques et spécialisées.
+3. **Comportements collectifs et migrations** : troupeaux, surveillance, chasse en groupe ; migrations
+   détectées, routes visibles et historique.
+4. **Santé** : maladies (contagion, durée, gravité, spécificité d'hôte), résistances, épidémies nées de
+   la densité, parasites spécialisés.
+5. **Relations et dépendances** : compétition, mutualisme, parasitisme, commensalisme mesurés ;
+   dépendances (dispersion des arbres par les frugivores) et indicateur dans l'inspecteur ; course aux
+   armements à rendements décroissants.
+
+Problème connu au départ : les prédateurs disparaissent dans 10 parties de 30 min sur 10 (valeurs de la
+phase 3 comprises). La coexistence prédateurs / proies est à obtenir dans cette phase.
+
+#### Cadavres, charognards et cycle de la matière (fait)
+
+- Ressources alimentaires en données (`UEvoFoodResource`, `DA_SimulationConfig` > *Food web*) : une
+  réserve par case, une couche d'habitat et un trait de digestion. L'herbe et les fruits y sont passés
+  sans rien changer : avec les seules ressources herbe et fruits, le banc de référence donne les mêmes
+  empreintes sur les 30 parties qu'avant. Chaque créature mange, dans sa couche, la ressource qu'elle
+  digère le mieux. Elle ne mange ni ne cherche un aliment qui ne paie pas sa dépense de base.
+- Une mort laisse un cadavre : 15 unités par unité de masse, moins chez les jeunes. La proie chassée
+  ne laisse que ce que le chasseur rassasié n'a pas mangé. Le cadavre vaut 2,5 fois l'herbe avant
+  digestion. Les décomposeurs le rendent au sol en nutriments (fertilité), avec une demi-vie de
+  40 s, trois fois plus vite au chaud et à l'humidité. Les cadavres gelés durent.
+- Gène « Charognage » (trait « digestion des charognes » : nul sous 0,09, puis croissant), qui coûte de
+  l'énergie et 0,2 de digestion de l'herbe à 1. Les carnivores fondateurs partent à 0,3, les
+  herbivores à 0.
+- Visible : carte « Cadavres » et ossements sur la planète (couche de flore *Remains* qui suit une
+  ressource). Bilan de sélection : énergie par ressource (`evo.Selection`, ligne *diet*). Banc :
+  ligne « food web ». `evo.Config Food.<Id>.<propriété>` règle une ressource pour une contre-épreuve.
+- Mesures (`bench_foodweb.txt`, 10 parties de 30 min) : 192 créatures sans prédateurs, 169 avec, 154
+  avec prédateurs mais sans cadavres (ni engrais des corps). Sans prédateurs, une espèce d'herbivores
+  tire au moins 10 % de son énergie des cadavres dans 3 parties sur 10 (spécialisation opportuniste,
+  §4.2). Les prédateurs tirent environ 20 % de leur énergie des cadavres. Ils survivent un peu plus
+  longtemps (vivants dans 3 parties sur 10 à 12 min, contre 0 avant), mais pas jusqu'à 30 min.
+- Réglage écarté : avec un charognage de départ de 0,55 chez les carnivores, les prédateurs nourris aux
+  cadavres tenaient 20 générations et exterminaient leurs proies (2 parties sur 10).
+- Limites : pas de compétition par la taille autour des cadavres ; un aliment mangé ne rend rien au sol
+  (pas de déjections) ; l'ajout du gène change le tirage aléatoire de toutes les parties (la graine
+  2026 du niveau de départ connaît désormais une famine vers 4 min).
+
+#### Valeurs intermédiaires de la phase 4 (19/12/2026, cadavres et charognards)
+
+Même banc, mêmes graines. « Cadavres » : part de l'énergie mangée tirée des cadavres à la fin.
+
+| Banc | Survie | Population | Espèces vivantes | Spéciations | Extinctions | Générations | Diversité | Dérive | ms / pas | Canopée | Planage | Cadavres | Prédateurs vivants |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 10 min, sans prédateurs | 10/10 | 75 [10..127] | 1,3 [1..3] | 0,3 [0..2] | 0 | 25 [23..26] | 0,139 | 0,185 | 0,055 | 9,7 % | 0/10 | 0,6 % | – |
+| 12 min, prédateurs dès 3 min | 10/10 | 64 [6..134] | 1,6 [1..3] | 0,3 [0..1] | 0,5 [0..1] | 30 [28..32] | 0,140 | 0,194 | 0,055 | 8,1 % | 1/10 | 1,2 % | 3/10 |
+| 30 min, prédateurs dès 5 min | 9/10 | 169 [0..252] | 1,8 [0..4] | 0,9 [0..3] | 1,0 [1..1] | 66 [51..74] | 0,173 | 0,255 | 0,065 | 14,8 % | 4/10 | 1,9 % | 0/10 |
+
+Rejeu identique sur 10/10 graines. La graine 16838 s'éteint à 30 min, avec ou sans prédateurs (pic à
+21 individus).
 
 ## Phase 5 — Laboratoire divin
 
@@ -497,3 +559,14 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   `bench_reference.txt` (30/30 survies, 10/10 rejeux identiques, 1 écologique à 12 et à 30 min),
   `bench_speciation.txt` (4 écologiques en 90 min), `ecological.txt` (capture en français),
   `evolution.txt` et `lineage.txt` inchangés (montagne, île, Fenubu comportementaux).
+- 19/12/2026 — Phase 4 démarrée, plan en cinq tranches. Réseau alimentaire, première étape :
+  ressources en données (`UEvoFoodResource`), cadavres, charognage et décomposition. Ajouts : gène
+  Charognage, carte « Cadavres », ossements, sauvegarde v9 avec la sauvegarde témoin v8,
+  `evo.Config Food.<Id>.<propriété>`, `evo.ViewHerd ... carcass`, scripts `foodweb.txt` et
+  `bench_foodweb.txt`. Vérifié :
+  - compilation UE 5.9 ;
+  - avant l'ajout des cadavres, banc de référence identique (mêmes empreintes sur les 30 parties) ;
+  - `bench_reference.txt` (valeurs ci-dessus, rejeu identique 10/10) et `bench_foodweb.txt` ;
+  - `saves.txt` : même empreinte `d402ee0b` en sauvegarde normale et réordonnée, v2 à v8 chargées ;
+  - `evolution.txt` : traits, hérédité, montagne et île réussis ;
+  - `foodweb.txt` : captures en français de la carte et des ossements.

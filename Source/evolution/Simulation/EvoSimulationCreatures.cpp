@@ -6,6 +6,7 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Genetics/EvoInnovationDefinition.h"
 #include "Environment/EvoEnvironmentFactor.h"
+#include "Ecology/EvoFoodResource.h"
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Planet/EvoHexGrid.h"
 
@@ -200,14 +201,20 @@ FEvoHabitatPerformance UEvoSimulationSubsystem::EvaluatePerformance(const FEvoPh
 	FEvoPerformance Environment;
 	EvaluateEnvironment(P, Cell, Environment);
 
-	// Same terms as UpdateCreatures: grazing intake, basal and environmental burn (metabolism scale included).
+	// Same terms as UpdateCreatures: intake of the best food on the ground, basal and environmental burn (metabolism scale included).
 	const FEvoCreatureTuning& T = GetTuning(ArchetypeIndex);
 	const UEvoSpeciesArchetype* Archetype = GetArchetype(ArchetypeIndex);
 	const bool bEatsPlants = !Archetype || Archetype->Diet != EEvoDiet::Carnivore;
 	Out.Cell = Cell;
 	Out.Biome = static_cast<EEvoBiome>(Biome[Cell]);
 	Out.bWalkable = IsWalkable(Cell);
-	Out.FoodIntake = (bEatsPlants && Biomass[Cell] > T.MinGrazeBiomass) ? P.EatRate * T.PlantEnergyValue * (Archetype ? Archetype->PlantEfficiency : 1.f) * P.GrassEfficiency : 0.f;
+	for (const int32 Food : GetLayerFoods(GroundLayer))
+	{
+		if (GetFoodStock(Food)[Cell] > T.MinGrazeBiomass * Foods[Food]->MinAmountScale)
+		{
+			Out.FoodIntake = FMath::Max(Out.FoodIntake, P.EatRate * GetFoodValue(P, ArchetypeIndex, Food));
+		}
+	}
 	Out.EnergyBurn = (P.BaseBurn + Environment.EnvironmentBurn) * EvoCVars::MetabolismScale.GetValueOnGameThread();
 	Out.EnergyBalance = Out.FoodIntake - Out.EnergyBurn;
 	Out.HealthDamage = Environment.Damage;
@@ -327,7 +334,7 @@ int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Ge
 	return Creatures.Num() - 1;
 }
 
-void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause)
+void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause, float CarcassFraction)
 {
 	if (!C.bAlive)
 	{
@@ -352,9 +359,14 @@ void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause)
 			--PredatorCount[C.Cell];
 		}
 	}
-	if (Fertility.IsValidIndex(C.Cell))
+	if (CarcassFood != INDEX_NONE)
 	{
-		// Corpses feed the soil: the matter loop is closed.
+		// The remains feed scavengers, then decomposers return them to the soil (UpdateFoods).
+		DepositCarcass(C, CarcassFraction);
+	}
+	else if (Fertility.IsValidIndex(C.Cell))
+	{
+		// Without carcasses, corpses feed the soil at once.
 		Fertility[C.Cell] = FMath::Min(1.f, Fertility[C.Cell] + Config->CorpseFertility);
 	}
 	if (Species.IsValidIndex(C.SpeciesId) && Species[C.SpeciesId].DeathsByCause.IsValidIndex(Cause))
@@ -521,32 +533,59 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		else
 		{
 			C.State = EEvoCreatureState::Idle;
-			const bool bEatsPlants = C.Diet != EEvoDiet::Carnivore;
 			const bool bEatsMeat = C.Diet != EEvoDiet::Herbivore;
 
-			// Grazing on the ground, fruit in the canopy: each layer has its own food and its own competitors.
+			// Each layer has its own foods (grass on the ground, fruit in the canopy, carcasses...) and its own
+			// competitors: the creature eats the food its body digests best among those left in its cell.
 			const bool bInCanopy = C.Layer == CanopyLayer;
-			float& CellFood = bInCanopy ? Fruit[C.Cell] : Biomass[C.Cell];
-			const float MinFood = bInCanopy ? T.MinGrazeBiomass * 0.5f : T.MinGrazeBiomass;
 			const bool bHungry = C.Energy < C.Phenotype.MaxEnergy * 0.98f;
-			if (bEatsPlants && bHungry && CellFood > MinFood)
+			int32 Food = INDEX_NONE;
+			float DietScale = 0.f, Digestion = 0.f, MinFood = 0.f, BestWorth = 0.f;
+			if (bHungry)
 			{
-				const int32 Present = FMath::Max<int32>(1, GetLayerCount(C.Cell, C.Layer) - (bEatsMeat ? 0 : GetLayerPredators(C.Cell, C.Layer)));
-				const float LayerMass = (bInCanopy ? CanopyMass : CellMass)[C.Cell];
-				const float MeanMass = LayerMass > 0.f ? LayerMass / Present : C.Phenotype.BodyMass;
-				const float Dominance = Present > 1 ? FMath::Clamp(C.Phenotype.BodyMass / MeanMass, 0.35f, 1.6f) : 1.f;
+				for (const int32 Candidate : GetLayerFoods(C.Layer))
+				{
+					float CandidateScale = 0.f, CandidateDigestion = 0.f;
+					const float Threshold = T.MinGrazeBiomass * Foods[Candidate]->MinAmountScale;
+					if (GetFoodDigestion(C.Phenotype, C.Archetype, Candidate, CandidateScale, CandidateDigestion) && GetFoodLayer(Candidate)[C.Cell] > Threshold)
+					{
+						const float Worth = CandidateScale * CandidateDigestion * Foods[Candidate]->EnergyValue;
+						if (Food == INDEX_NONE || Worth > BestWorth)
+						{
+							Food = Candidate;
+							DietScale = CandidateScale;
+							Digestion = CandidateDigestion;
+							MinFood = Threshold;
+							BestWorth = Worth;
+						}
+					}
+				}
+			}
+			if (Food != INDEX_NONE)
+			{
+				const UEvoFoodResource* Resource = Foods[Food];
+				float& CellFood = GetFoodLayer(Food)[C.Cell];
+				float Dominance = 1.f;
+				if (Resource->bPlantFood)
+				{
+					// Plant eaters of the layer share the food: big bodies push small ones away.
+					const int32 Present = FMath::Max<int32>(1, GetLayerCount(C.Cell, C.Layer) - (bEatsMeat ? 0 : GetLayerPredators(C.Cell, C.Layer)));
+					const float LayerMass = (bInCanopy ? CanopyMass : CellMass)[C.Cell];
+					const float MeanMass = LayerMass > 0.f ? LayerMass / Present : C.Phenotype.BodyMass;
+					Dominance = Present > 1 ? FMath::Clamp(C.Phenotype.BodyMass / MeanMass, 0.35f, 1.6f) : 1.f;
+				}
 				const float Eaten = FMath::Min(CellFood - MinFood * 0.5f, C.Phenotype.EatRate * Dominance * Dt);
 				// Selection report: food eaten, and what body size won or lost compared with an even share.
 				const float EvenShare = FMath::Min(CellFood - MinFood * 0.5f, C.Phenotype.EatRate * Dt);
-				const double FoodValue = T.PlantEnergyValue * (Archetype ? Archetype->PlantEfficiency : 1.f)
-					* (bInCanopy ? Config->FruitEnergyScale * C.Phenotype.FruitEfficiency : C.Phenotype.GrassEfficiency);
+				const double FoodValue = T.PlantEnergyValue * DietScale * (Resource->EnergyValue * Digestion);
 				CellFood -= Eaten;
 				C.Energy += static_cast<float>(Eaten * FoodValue);
 				if (Species.IsValidIndex(C.SpeciesId))
 				{
 					FEvoSelectionTally& Tally = Species[C.SpeciesId].SelectionTally;
 					Tally.FoodEnergy += Eaten * FoodValue;
-					Tally.FruitEnergy += bInCanopy ? Eaten * FoodValue : 0.0;
+					Tally.FruitEnergy += Resource->Source == EEvoFoodSource::Fruit ? Eaten * FoodValue : 0.0;
+					Tally.FoodSources[Food] += Eaten * FoodValue;
 					Tally.CompetitionEnergy += (Eaten - EvenShare) * FoodValue;
 				}
 				C.State = EEvoCreatureState::Eating;
@@ -700,7 +739,10 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 	{
 		const float PreyGrowth = FMath::Clamp(Prey.Age / FMath::Max(Prey.Phenotype.MaturityAge, 0.1f), 0.35f, 1.f);
 		const float EnergyBefore = Hunter.Energy;
-		Hunter.Energy = FMath::Min(Hunter.Phenotype.MaxEnergy, Hunter.Energy + Prey.Phenotype.BodyMass * PreyGrowth * Archetype->MeatEnergyPerMass);
+		const float Meat = Prey.Phenotype.BodyMass * PreyGrowth * Archetype->MeatEnergyPerMass;
+		Hunter.Energy = FMath::Min(Hunter.Phenotype.MaxEnergy, Hunter.Energy + Meat);
+		// What a full hunter cannot eat stays on the spot for scavengers (commensalism).
+		const float Leftover = Meat > 0.f ? FMath::Clamp(1.f - (Hunter.Energy - EnergyBefore) / Meat, 0.f, 1.f) : 0.f;
 		if (HunterTally)
 		{
 			++HunterTally->Kills;
@@ -732,7 +774,7 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 			++PredatorCount[Hunter.Cell];
 			SetCreatureLayer(Hunter, Layer == CanopyLayer && HasCanopy(Hunter.Cell) ? CanopyLayer : GroundLayer);
 		}
-		KillCreature(Prey, EEvoDeathCause::Predation);
+		KillCreature(Prey, EEvoDeathCause::Predation, Leftover);
 	}
 	else
 	{
@@ -795,12 +837,18 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 {
 	const FEvoCreatureTuning& T = GetTuning(C.Archetype);
 	const UEvoSpeciesArchetype* Archetype = GetArchetype(C.Archetype);
-	const bool bEatsPlants = C.Diet != EEvoDiet::Carnivore;
 	const bool bEatsMeat = C.Diet != EEvoDiet::Herbivore;
 	const bool bHunting = bEatsMeat && Archetype && C.Energy < C.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype->HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f));
-	const float PlantWeight = bEatsPlants ? (Archetype ? Archetype->PlantEfficiency : 1.f) : 0.f;
-	// What a unit of food is worth to this body in each layer.
-	const float LayerFoodWeight[2] = { PlantWeight * C.Phenotype.GrassEfficiency, PlantWeight * C.Phenotype.FruitEfficiency * Config->FruitEnergyScale };
+	// What a unit of each food is worth to this body (0: not eaten).
+	float FoodWeight[EvoMaxFoods] = {};
+	for (int32 Food = 0; Food < Foods.Num(); ++Food)
+	{
+		float DietScale = 0.f, Digestion = 0.f;
+		if (GetFoodDigestion(C.Phenotype, C.Archetype, Food, DietScale, Digestion))
+		{
+			FoodWeight[Food] = DietScale * Digestion * Foods[Food]->EnergyValue;
+		}
+	}
 	const float Fear = (C.Diet == EEvoDiet::Herbivore && Archetype) ? Archetype->PredatorFear * (0.75f + C.Phenotype.Caution - 0.5f * C.Phenotype.Aggression) : 0.f;
 	const bool bClimber = CanClimb(C.Phenotype);
 	const uint8 Layer = C.Layer;
@@ -847,7 +895,11 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 			const int32 Self = (Cell == C.Cell && Layer == Option) ? 1 : 0;
 			const int32 Predators = GetLayerPredators(Cell, Option) - (bEatsMeat ? Self : 0);
 			const int32 Others = GetLayerCount(Cell, Option) - Self;
-			const float Food = Option == CanopyLayer ? Fruit[Cell] : Biomass[Cell];
+			float Food = 0.f;
+			for (const int32 Resource : GetLayerFoods(Option))
+			{
+				Food += GetFoodStock(Resource)[Cell] * FoodWeight[Resource];
+			}
 			float Social = 0.f;
 			if (Others > 0)
 			{
@@ -863,7 +915,7 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 					}
 				}
 			}
-			float Score = Food * LayerFoodWeight[Option] * (0.8f + 0.5f * Hunger) + Social
+			float Score = Food * (0.8f + 0.5f * Hunger) + Social
 				- Avoidance
 				- T.DistancePenalty * ScratchRings[K]
 				- Fear * Predators

@@ -7,6 +7,7 @@
 #include "Planet/EvoHexGrid.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Creatures/EvoSpeciesArchetype.h"
+#include "Ecology/EvoFoodResource.h"
 
 void UEvoSimulationSubsystem::UpdateStatistics(bool bRecordHistory)
 {
@@ -590,6 +591,10 @@ FEvoSelectionReport UEvoSimulationSubsystem::BuildSelectionReport(const FEvoSpec
 	R.FoodEnergy = static_cast<float>(T.FoodEnergy / Lived);
 	R.FruitEnergy = static_cast<float>(T.FruitEnergy / Lived);
 	R.MeatEnergy = static_cast<float>(T.MeatEnergy / Lived);
+	for (int32 F = 0; F < Foods.Num(); ++F)
+	{
+		R.FoodSources.Add(static_cast<float>(T.FoodSources[F] / Lived));
+	}
 	R.BasalBurn = static_cast<float>(T.BasalBurn / Lived);
 	R.MoveBurn = static_cast<float>(T.MoveBurn / Lived);
 	R.ReproductionCost = static_cast<float>(T.ReproductionCost / Lived);
@@ -900,6 +905,10 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 	MixFloats(Fertility);
 	MixFloats(TreeCover);
 	MixFloats(Fruit);
+	for (const TArray<float>& Stock : FoodStocks)
+	{
+		MixFloats(Stock);
+	}
 	for (const FEvoCreature& C : Creatures)
 	{
 		Hash = HashCombine(Hash, GetTypeHash(C.Id));
@@ -960,6 +969,15 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.MutationBoost = MutationBoost;
 	Out.TreeCover = TreeCover;
 	Out.Fruit = Fruit;
+	for (int32 F = 0; F < Foods.Num(); ++F)
+	{
+		if (FoodStocks.IsValidIndex(F) && FoodStocks[F].Num() > 0)
+		{
+			FEvoFoodStockSave& Stock = Out.FoodStocks.AddDefaulted_GetRef();
+			Stock.Id = Foods[F]->Id;
+			Stock.Amounts = FoodStocks[F];
+		}
+	}
 	Out.Species = Species;
 	Out.Events = Events;
 	Out.NextEventId = NextEventId;
@@ -1052,6 +1070,15 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	CopyLayer(MutationBoost, Snapshot.MutationBoost);
 	CopyLayer(TreeCover, Snapshot.TreeCover);
 	CopyLayer(Fruit, Snapshot.Fruit);
+	// Version 9: food stocks found again by Id (saves before it, or foods added since: empty).
+	for (const FEvoFoodStockSave& Stock : Snapshot.FoodStocks)
+	{
+		const int32 F = FindFood(Stock.Id);
+		if (F != INDEX_NONE && FoodStocks[F].Num() == N)
+		{
+			CopyLayer(FoodStocks[F], Stock.Amounts);
+		}
+	}
 	for (const FEvoFactorLayerSave& Layer : Snapshot.FactorOffsets)
 	{
 		const int32 F = FindFactor(Layer.Id);

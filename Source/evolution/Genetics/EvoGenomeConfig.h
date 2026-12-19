@@ -231,11 +231,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
 	FName ClimbingTrait = TEXT("Climbing");
 
-	/** Energy multiplier on fruit (neutral 0: fruit does not feed). */
+	/** Fruit digestion trait built by BuildDefaultTraits (the fruit food resource names the trait it reads). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
 	FName FruitDigestionTrait = TEXT("FruitDigestion");
 
-	/** Energy multiplier on grass (neutral 1). */
+	/** Grass digestion trait built by BuildDefaultTraits (the grass food resource names the trait it reads). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
 	FName GrassDigestionTrait = TEXT("GrassDigestion");
 
@@ -435,8 +435,6 @@ private:
 		int32 Fecundity = INDEX_NONE;
 		int32 Armour = INDEX_NONE;
 		int32 Climbing = INDEX_NONE;
-		int32 FruitDigestion = INDEX_NONE;
-		int32 GrassDigestion = INDEX_NONE;
 		int32 Legs = INDEX_NONE;
 		TArray<FResolvedTrait> Traits;
 		bool bValid = false;

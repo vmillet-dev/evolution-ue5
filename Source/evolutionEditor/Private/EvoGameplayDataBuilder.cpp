@@ -8,6 +8,7 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Genetics/EvoInnovationDefinition.h"
 #include "Environment/EvoEnvironmentFactor.h"
+#include "Ecology/EvoFoodResource.h"
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Planet/EvoFloraSet.h"
@@ -92,6 +93,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		// Canopy (phase 2): climbers reach the fruit and the safety of dense forests.
 		Define(TEXT("Climbing"), LOCTEXT("GeneClimbing", "Climbing"), LOCTEXT("GeneClimbingDesc", "Grasping feet and claws to climb trees: fruit and safety in the canopy of dense forests, but heavy bodies climb badly and the walk is slower."), FLinearColor(0.55f, 0.75f, 0.40f), 0.05f, 0.06f, 0.25f);
 		Define(TEXT("FruitDiet"), LOCTEXT("GeneFruitDiet", "Fruit diet"), LOCTEXT("GeneFruitDietDesc", "A gut made for fruit, the rich food of the canopy; grass becomes harder to digest."), FLinearColor(0.95f, 0.45f, 0.55f), 0.15f, 0.06f, 0.04f);
+		// Food web (phase 4): carcasses feed the stomachs that tolerate rotting meat.
+		Define(TEXT("Scavenging"), LOCTEXT("GeneScavenging", "Scavenging"), LOCTEXT("GeneScavengingDesc", "A stomach that tolerates rotting meat: carcasses become food, but grass is digested worse."), FLinearColor(0.72f, 0.58f, 0.50f), 0.f, 0.06f, 0.06f);
 
 		// Morphological modules: discrete body structures changed by rare structural mutations.
 		Genome->Genes[Genome->FindGene(TEXT("ColdTolerance"))].bDiploid = true;
@@ -156,6 +159,24 @@ void FEvoContentBuilder::BuildGameplayData()
 
 		// Phenotype traits: one per built-in formula, each reading its gene (designers combine genes and modules here).
 		Genome->BuildDefaultTraits();
+		// Carrion digestion: nothing below a minimum of the gene, and a gut made for carrion digests grass worse.
+		auto GeneTerm = [](FName Gene, float Weight)
+		{
+			FEvoTraitTerm Term;
+			Term.Gene = Gene;
+			Term.Weight = Weight;
+			return Term;
+		};
+		FEvoTraitDefinition& Carrion = Genome->Traits.AddDefaulted_GetRef();
+		Carrion.Id = TEXT("CarrionDigestion");
+		Carrion.DisplayName = LOCTEXT("TraitCarrion", "Carrion digestion");
+		Carrion.Description = LOCTEXT("TraitCarrionDesc", "Energy drawn from carcasses: none until the scavenging gene passes a minimum.");
+		Carrion.Base = -0.1f;
+		Carrion.Terms.Add(GeneTerm(TEXT("Scavenging"), 1.1f));
+		if (FEvoTraitDefinition* Grass = Genome->Traits.FindByPredicate([Genome](const FEvoTraitDefinition& T) { return T.Id == Genome->GrassDigestionTrait; }))
+		{
+			Grass->Terms.Add(GeneTerm(TEXT("Scavenging"), -0.2f));
+		}
 		// Development and behaviour use named traits like the core physiology.
 		for (const FEvoGeneDefinition& Gene : Genome->Genes)
 		{
@@ -364,7 +385,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Herbivore->PredatorFear = 16.f;
 		Herbivore->FounderGenes = { {TEXT("Size"), 0.45f}, {TEXT("Speed"), 0.45f}, {TEXT("Vision"), 0.4f}, {TEXT("ColdTolerance"), 0.3f}, {TEXT("HeatTolerance"), 0.3f},
 			{TEXT("Metabolism"), 0.55f}, {TEXT("DroughtTolerance"), 0.2f}, {TEXT("LungCapacity"), 0.15f}, {TEXT("Fertility"), 0.25f}, {TEXT("Defense"), 0.1f},
-			{TEXT("Climbing"), 0.08f}, {TEXT("FruitDiet"), 0.15f} };
+			{TEXT("Climbing"), 0.08f}, {TEXT("FruitDiet"), 0.15f}, {TEXT("Scavenging"), 0.f} };
 		Herbivore->HueRange = FVector2D(0.12f, 0.62f);
 		Herbivore->Visuals = HerbivoreLook;
 		SaveAsset(Herbivore);
@@ -401,7 +422,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Carnivore->PreyAttraction = 14.f;
 		Carnivore->FounderGenes = { {TEXT("Size"), 0.5f}, {TEXT("Speed"), 0.55f}, {TEXT("Vision"), 0.5f}, {TEXT("ColdTolerance"), 0.3f}, {TEXT("HeatTolerance"), 0.3f},
 			{TEXT("Metabolism"), 0.5f}, {TEXT("DroughtTolerance"), 0.2f}, {TEXT("LungCapacity"), 0.15f}, {TEXT("Fertility"), 0.1f}, {TEXT("Defense"), 0.f},
-			{TEXT("Climbing"), 0.05f}, {TEXT("FruitDiet"), 0.f} };
+			{TEXT("Climbing"), 0.05f}, {TEXT("FruitDiet"), 0.f}, {TEXT("Scavenging"), 0.3f} };
 		Carnivore->HueRange = FVector2D(0.02f, 0.1f);
 		Carnivore->NameStarts = { TEXT("Grak"), TEXT("Vor"), TEXT("Skar"), TEXT("Thal"), TEXT("Ruk"), TEXT("Zan"), TEXT("Krel"), TEXT("Drav") };
 		Carnivore->NameEnds = { TEXT("fang"), TEXT("rax"), TEXT("gor"), TEXT("thos"), TEXT("dra"), TEXT("vok"), TEXT("mar") };
@@ -453,6 +474,34 @@ void FEvoContentBuilder::BuildGameplayData()
 		Altitude->StressDamagePerUnit = 0.00002f;
 		Altitude->AvoidanceWeight = 0.008f;
 		Config->EnvironmentFactors.Add(Altitude);
+
+		// Food web: grass on the ground, fruit in the canopy, carcasses left by deaths (scavengers, then the soil).
+		auto Food = [Config](FName Id, const FText& Name, const FText& Description, EEvoFoodSource Source, EEvoHabitatLayer Layer, float Energy, FName Trait, float DefaultDigestion, float MinScale)
+		{
+			UEvoFoodResource* Resource = NewObject<UEvoFoodResource>(Config);
+			Resource->Id = Id;
+			Resource->DisplayName = Name;
+			Resource->Description = Description;
+			Resource->Source = Source;
+			Resource->Layer = Layer;
+			Resource->EnergyValue = Energy;
+			Resource->DigestionTrait = Trait;
+			Resource->DefaultDigestion = DefaultDigestion;
+			Resource->MinAmountScale = MinScale;
+			Config->FoodResources.Add(Resource);
+			return Resource;
+		};
+		Food(TEXT("Grass"), LOCTEXT("FoodGrass", "Grass"), LOCTEXT("FoodGrassDesc", "Plants of the ground, grazed by every plant eater."),
+			EEvoFoodSource::Grass, EEvoHabitatLayer::Ground, 1.f, Genome->GrassDigestionTrait, 1.f, 1.f);
+		Food(TEXT("Fruit"), LOCTEXT("FoodFruit", "Fruit"), LOCTEXT("FoodFruitDesc", "Rich food of dense forests, out of reach of those that cannot climb."),
+			EEvoFoodSource::Fruit, EEvoHabitatLayer::Canopy, 2.f, Genome->FruitDigestionTrait, 0.f, 0.5f);
+		UEvoFoodResource* Carcass = Food(TEXT("Carcass"), LOCTEXT("FoodCarcass", "Carcasses"), LOCTEXT("FoodCarcassDesc", "Remains of the dead and leftovers of hunts: food for scavengers, then nutrients for the soil."),
+			EEvoFoodSource::Carcass, EEvoHabitatLayer::Ground, 2.5f, TEXT("CarrionDigestion"), 0.f, 0.5f);
+		Carcass->bPlantFood = false;
+		Carcass->bShowHeatmap = true;
+		Carcass->HeatmapRamp.Stops = { FLinearColor(0.10f, 0.08f, 0.07f), FLinearColor(0.55f, 0.12f, 0.10f), FLinearColor(0.92f, 0.86f, 0.74f) };
+		Carcass->HeatmapRamp.Max = 40.f;
+		Carcass->HeatmapLegend = LOCTEXT("LegendCarcass", "Carcasses: dark none  >  pale many (scavengers feed there, then the soil)");
 
 		Config->Archetypes = { Herbivore, Carnivore };
 		Config->Gliding = Glide;
@@ -533,6 +582,14 @@ void FEvoContentBuilder::BuildGameplayData()
 		Kelp.bFollowsPlants = false;
 		Kelp.Density = 0.85f;
 		Kelp.bCastShadow = false;
+		// Bones where carcasses lie: scavengers gather there, then the soil gets the rest.
+		FEvoFloraType& Remains = Add(TEXT("Remains"), TEXT("SM_Remains"), CreatureMaterial, L::Remains, { {Coast, 1.f}, {Plain, 1.f}, {Forest, 1.f}, {Desert, 1.f}, {Tundra, 1.f}, {Ice, 1.f}, {Mountain, 1.f} }, FVector2D(-100.f, 100.f), 0.07f, EEvoFloraTint::Fixed);
+		Remains.FixedColor = FLinearColor(0.82f, 0.77f, 0.66f);
+		Remains.FoodResource = TEXT("Carcass");
+		Remains.MeshHeight = 34.f;
+		Remains.TiltDegrees = 8.f;
+		Remains.Sink = 0.1f;
+		Remains.bCastShadow = false;
 		FEvoFloraType& Coral = Add(TEXT("Coral"), TEXT("SM_Coral"), CreatureMaterial, L::Aquatic, { {Ocean, 0.5f} }, FVector2D(16.f, 45.f), 0.14f, EEvoFloraTint::Flowers);
 		Coral.DepthRange = FVector2D(-0.22f, -0.012f);
 		Coral.bFollowsPlants = false;

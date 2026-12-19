@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Planet/EvoFloraSet.h"
 #include "EvoVegetationComponent.generated.h"
 
 class AEvoPlanet;
@@ -63,6 +64,8 @@ private:
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Ism;
 		TArray<FTransform> Transforms;
 		TArray<float> CustomData;
+		/** Simulation food resource it follows (FEvoFloraType::FoodResource), INDEX_NONE for plants and minerals. */
+		int32 Food = INDEX_NONE;
 	};
 
 	AEvoPlanet* GetPlanet() const;
@@ -75,7 +78,7 @@ private:
 
 	TArray<FTypeRuntime> Types;
 	/** Candidate types per layer. */
-	TArray<int32> LayerTypes[5];
+	TArray<int32> LayerTypes[static_cast<int32>(EEvoFloraLayer::Count)];
 	TArray<FSlot> Slots;
 	TArray<TArray<FVector, TInlineAllocator<4>>> Crowns;
 	int32 BuiltWorldGeneration = INDEX_NONE;

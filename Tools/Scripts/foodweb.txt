@@ -1,0 +1,20 @@
+# Food web (phase 4): carcasses, scavengers and the matter loop. Carcasses must lie where creatures die,
+# feed the scavengers (diet line of evo.Selection) and rot into the soil; bones show them on the planet.
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\foodweb.txt
+wait 3
+evo.NewGame 64352
+evo.Skip 600
+evo.Predators 8
+evo.Skip 90
+evo.Stats
+evo.Selection
+evo.ViewHerd 2.2 carcass
+evo.Heatmap 9
+wait 3
+evo.Shot foodweb_carcasses
+evo.Heatmap 0
+evo.ViewHerd 0.25 carcass
+wait 4
+evo.Shot foodweb_remains
+wait 1
+evo.Quit

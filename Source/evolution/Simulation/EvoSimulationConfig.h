@@ -7,6 +7,7 @@
 #include "EvoSimulationConfig.generated.h"
 
 class UEvoEnvironmentFactor;
+class UEvoFoodResource;
 class UEvoSpeciesArchetype;
 class UEvoInnovationDefinition;
 
@@ -248,7 +249,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
 	float FertilityRecovery = 0.003f;
 
-	/** Fertility added by a corpse. */
+	/** Fertility added at once by a corpse when no food resource is made of carcasses (otherwise the carcass rots into the soil). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plants")
 	float CorpseFertility = 0.04f;
 
@@ -288,13 +289,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
 	float FruitCapacity = 50.f;
 
-	/** Fraction of the missing fruit that grows back per second. */
+	/** Fraction of the missing fruit that grows back per second (the energy of fruit is its food resource's). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
 	float FruitGrowthRate = 0.03f;
-
-	/** Energy of a unit of fruit compared with a unit of grass (before digestion). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
-	float FruitEnergyScale = 2.f;
 
 	/** Climbing trait needed to reach the canopy at all. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0", ClampMax = "1"))
@@ -335,6 +332,21 @@ public:
 	 */
 	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category = "Environment")
 	TArray<TObjectPtr<UEvoEnvironmentFactor>> EnvironmentFactors;
+
+	// --- Food web (vision 4.2, 8.4) ---
+	/**
+	 * What creatures can eat (at most 8): each resource has a stock per cell, a habitat layer and a digestion
+	 * trait. Empty: grass on the ground and fruit in the canopy, as before the food web existed.
+	 */
+	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category = "Food web")
+	TArray<TObjectPtr<UEvoFoodResource>> FoodResources;
+
+	/**
+	 * Optimal foraging: a food is only eaten (and sought) if eating it brings at least this multiple of the basal burn.
+	 * A body that barely digests carrion does not waste its time on carcasses.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Food web", meta = (ClampMin = "0"))
+	float MinFoodIntake = 1.f;
 
 	// --- Creatures ---
 	/** Kinds of animals (the first one is the default for levels and powers that name none). */

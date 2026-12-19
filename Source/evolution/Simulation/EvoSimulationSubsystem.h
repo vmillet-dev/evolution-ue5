@@ -16,6 +16,7 @@ class UEvoSimulationConfig;
 class UEvoGenomeConfig;
 class UEvoBiomeSet;
 class UEvoEnvironmentFactor;
+class UEvoFoodResource;
 class UEvoSpeciesArchetype;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FEvoSimulationEvent);
@@ -271,9 +272,32 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Environment")
 	float GetFactorValue(int32 FactorIndex, int32 Cell) const;
 
-	/** Heatmaps the planet can show: biomes, one per factor, plants, density, predators, mutations. */
+	/** Heatmaps the planet can show: biomes, one per factor, plants, food resources, density, predators, mutations. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Environment")
 	TArray<FEvoHeatmapLayer> GetHeatmapLayers() const;
+
+	// ---------------------------------------------------------------- Food web (EvoSimulationEcology.cpp)
+
+	int32 GetNumFoods() const { return Foods.Num(); }
+	const UEvoFoodResource* GetFood(int32 Index) const { return Foods.IsValidIndex(Index) ? Foods[Index].Get() : nullptr; }
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Food web")
+	int32 FindFood(FName FoodId) const;
+
+	/** Stock of a food resource per cell (grass: the plant biomass, fruit: the fruit layer). */
+	const TArray<float>& GetFoodStock(int32 FoodIndex) const;
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Food web")
+	float GetFoodAmount(int32 FoodIndex, int32 Cell) const;
+
+	/** Energy a body draws from a unit of a food (0: its diet excludes it or it cannot digest it). */
+	float GetFoodValue(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 FoodIndex) const;
+
+	/** Food resources eaten in a habitat layer (simulation config order). */
+	TConstArrayView<int32> GetLayerFoods(uint8 Layer) const { return LayerFoods.IsValidIndex(Layer) ? TConstArrayView<int32>(LayerFoods[Layer]) : TConstArrayView<int32>(); }
+
+	/** First food resource made of carcasses (INDEX_NONE: corpses only fertilise the soil). */
+	int32 GetCarcassFood() const { return CarcassFood; }
 
 	// ---------------------------------------------------------------- Archetypes
 
@@ -434,6 +458,17 @@ private:
 	/** Tree cover and fruit (every UEvoSimulationConfig::TreeUpdateInterval steps). */
 	void UpdateTrees(float Dt);
 	void UpdateFactors(float Dt);
+
+	// Food web (EvoSimulationEcology.cpp)
+	/** Copies the food resources of the config (grass and fruit when it lists none) and resolves their traits. */
+	void LoadFoods();
+	/** Carcasses rot into soil nutrients (with the plants). */
+	void UpdateFoods(float Dt);
+	TArray<float>& GetFoodLayer(int32 FoodIndex);
+	/** Diet scale (archetype plant efficiency) and digestion of a body for a food; false if it does not eat it at all. */
+	bool GetFoodDigestion(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 FoodIndex, float& OutDietScale, float& OutDigestion) const;
+	/** Leaves the remains of a dead creature in its cell (Fraction: share of the body not eaten by its hunter). */
+	void DepositCarcass(const FEvoCreature& Creature, float Fraction);
 	float ComputeBaseTemperature(int32 Cell) const;
 	float ComputePlantCapacity(int32 Cell) const;
 	float ComputeTreeCapacity(int32 Cell) const;
@@ -464,8 +499,9 @@ private:
 	int32 GetLayerPredators(int32 Cell, uint8 Layer) const;
 	/** True if a creature of that layer can stand in the cell (walkable ground, or a canopy). */
 	bool IsLayerOpen(int32 Cell, uint8 Layer) const;
-	void KillCreature(FEvoCreature& Creature, int32 Cause);
-	void KillCreature(FEvoCreature& Creature, EEvoDeathCause Cause) { KillCreature(Creature, EvoDeath::Fixed(Cause)); }
+	/** CarcassFraction: share of the body left as a carcass (a hunter eats the rest). */
+	void KillCreature(FEvoCreature& Creature, int32 Cause, float CarcassFraction = 1.f);
+	void KillCreature(FEvoCreature& Creature, EEvoDeathCause Cause, float CarcassFraction = 1.f) { KillCreature(Creature, EvoDeath::Fixed(Cause), CarcassFraction); }
 	void RemoveDeadCreatures();
 	const FEvoCreatureTuning& GetTuning(int32 ArchetypeIndex) const;
 	/** Performance of a phenotype in a cell against the environment factors (what metabolism and decisions use). */
@@ -545,6 +581,18 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UEvoSpeciesArchetype>> Archetypes;
+
+	/** Food resources (config copy, or built-in grass and fruit). */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UEvoFoodResource>> Foods;
+
+	/** Per food: its own stock layer (carcasses; empty for grass and fruit, which use Biomass and Fruit). */
+	TArray<TArray<float>> FoodStocks;
+	/** Per food: index of its digestion trait in phenotypes (INDEX_NONE: DefaultDigestion). */
+	TArray<int32> FoodTraits;
+	/** Per habitat layer: the foods eaten there. */
+	TArray<TArray<int32>> LayerFoods;
+	int32 CarcassFood = INDEX_NONE;
 
 	TSharedPtr<FEvoHexGrid> Grid;
 	FRandomStream Rng;

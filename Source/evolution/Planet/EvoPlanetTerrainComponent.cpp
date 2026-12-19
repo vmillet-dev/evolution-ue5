@@ -6,6 +6,7 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Environment/EvoEnvironmentFactor.h"
+#include "Ecology/EvoFoodResource.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 namespace EvoTerrainPrivate
@@ -286,6 +287,7 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 	const TArray<float>& Trees = Simulation->GetTreeCover();
 	const UEvoEnvironmentFactor* Factor = ActiveLayer.Source == EEvoHeatmapSource::Factor ? Simulation->GetFactor(ActiveLayer.FactorIndex) : nullptr;
 	const TArray<float>* FactorValues = Factor ? &Simulation->GetFactorValues(ActiveLayer.FactorIndex) : nullptr;
+	const UEvoFoodResource* FoodResource = ActiveLayer.Source == EEvoHeatmapSource::FoodResource ? Simulation->GetFood(ActiveLayer.FactorIndex) : nullptr;
 	const TArray<uint8>& Biomes = Simulation->GetBiomes();
 	const TArray<uint16>& Counts = Simulation->GetCreatureCounts();
 	const UEvoBiomeSet* BiomeSet = Simulation->GetBiomeSet();
@@ -315,6 +317,9 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 			break;
 		case EEvoHeatmapSource::Trees:
 			Color = bWater ? HeatmapWaterColor : TreeRamp.Evaluate(Trees.IsValidIndex(Cell) ? Trees[Cell] : 0.f);
+			break;
+		case EEvoHeatmapSource::FoodResource:
+			Color = (bWater || !FoodResource) ? HeatmapWaterColor : FoodResource->HeatmapRamp.Evaluate(Simulation->GetFoodAmount(ActiveLayer.FactorIndex, Cell));
 			break;
 		case EEvoHeatmapSource::Biomes:
 		default:

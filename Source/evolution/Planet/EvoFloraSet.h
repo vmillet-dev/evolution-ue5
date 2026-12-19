@@ -19,6 +19,8 @@ enum class EEvoFloraLayer : uint8
 	Ground		UMETA(DisplayName = "Ground cover (grass, flowers)"),
 	Rocks		UMETA(DisplayName = "Rocks"),
 	Aquatic		UMETA(DisplayName = "Aquatic (seaweed, coral)"),
+	/** Types that show a food resource of the simulation (bones where carcasses lie...). */
+	Remains		UMETA(DisplayName = "Remains (food resources)"),
 	Count		UMETA(Hidden)
 };
 
@@ -77,6 +79,10 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
 	bool bFollowsPlants = true;
 
+	/** Follows the stock of this food resource of the simulation instead of the plants (carcasses...): full at its heatmap maximum. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
+	FName FoodResource;
+
 	/** Fraction of slots showing it at full plants (or always, for minerals). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (ClampMin = "0", ClampMax = "2"))
 	float Density = 1.f;
@@ -123,15 +129,15 @@ public:
 	UEvoFloraSet()
 	{
 		// Four tree slots: dense forests look closed, and creatures living in the canopy sit among the crowns.
-		SlotsPerLayer[0] = 4; SlotsPerLayer[1] = 2; SlotsPerLayer[2] = 10; SlotsPerLayer[3] = 2; SlotsPerLayer[4] = 3;
+		SlotsPerLayer[0] = 4; SlotsPerLayer[1] = 2; SlotsPerLayer[2] = 10; SlotsPerLayer[3] = 2; SlotsPerLayer[4] = 3; SlotsPerLayer[5] = 3;
 	}
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora", meta = (TitleProperty = "Name"))
 	TArray<FEvoFloraType> Types;
 
-	/** Slots per cell for each layer (canopy, understory, ground, rocks, aquatic). */
+	/** Slots per cell for each layer (canopy, understory, ground, rocks, aquatic, remains). */
 	UPROPERTY(EditAnywhere, Category = "Flora", meta = (ArraySizeEnum = "/Script/evolution.EEvoFloraLayer", ClampMin = "0", ClampMax = "12"))
-	int32 SlotsPerLayer[5];
+	int32 SlotsPerLayer[6];
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
 	FLinearColor LushLeafColor = FLinearColor(0.10f, 0.42f, 0.10f);

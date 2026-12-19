@@ -181,5 +181,16 @@
 "Pin as reference": "Fixer la référence",
 "First ancestor": "Ancêtre originel",
 "< Older form": "< Forme antérieure",
-"Newer form >": "Forme suivante >"
+"Newer form >": "Forme suivante >",
+"Scavenging": "Charognage",
+"A stomach that tolerates rotting meat: carcasses become food, but grass is digested worse.": "Un estomac qui supporte la viande en décomposition : les cadavres deviennent une nourriture, mais l’herbe est moins bien digérée.",
+"Carrion digestion": "Digestion des charognes",
+"Energy drawn from carcasses: none until the scavenging gene passes a minimum.": "Énergie tirée des cadavres : aucune tant que le gène du charognage n’a pas dépassé un minimum.",
+"Grass": "Herbe",
+"Plants of the ground, grazed by every plant eater.": "Plantes du sol, broutées par tous les mangeurs de plantes.",
+"Fruit": "Fruits",
+"Rich food of dense forests, out of reach of those that cannot climb.": "Nourriture riche des forêts denses, hors de portée de ceux qui ne savent pas grimper.",
+"Carcasses": "Cadavres",
+"Remains of the dead and leftovers of hunts: food for scavengers, then nutrients for the soil.": "Restes des morts et des chasses : nourriture des charognards, puis nutriments pour le sol.",
+"Carcasses: dark none  >  pale many (scavengers feed there, then the soil)": "Cadavres : sombre aucun  >  pâle nombreux (les charognards s’y nourrissent, puis le sol)"
 }

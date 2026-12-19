@@ -279,6 +279,17 @@ void FEvoContentBuilder::BuildMeshes()
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_Rock"), Mesh);
 	}
 	{
+		// Remains: a spine, a few ribs and a skull lying on the ground (instance colour: pale bone).
+		FEvoMeshData Mesh;
+		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 8.f), FVector3f(62.f, 6.f, 6.f), 1, White);
+		for (int32 Rib = 0; Rib < 4; ++Rib)
+		{
+			Mesh.AddIcosphere(FVector3f(-30.f + Rib * 17.f, 0.f, 16.f), FVector3f(4.f, 30.f - Rib * 3.f, 14.f), 1, White, 0.05f, 30 + Rib);
+		}
+		Mesh.AddIcosphere(FVector3f(70.f, 0.f, 14.f), FVector3f(19.f, 14.f, 13.f), 1, White, 0.1f, 40);
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_Remains"), Mesh);
+	}
+	{
 		// Cactus: a ribbed column with two arms.
 		FEvoMeshData Mesh;
 		const FLinearColor Green(1.f, 0.85f, 0.f);

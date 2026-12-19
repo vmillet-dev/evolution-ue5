@@ -111,8 +111,7 @@ struct FEvoPhenotype
 	float Aggression = 0.5f;
 	float Fins = 0.f;
 	float Climbing = 0.f;		// 0..1, reaching and moving in the canopy (below the config minimum: cannot climb)
-	float FruitEfficiency = 0.f;	// energy multiplier on fruit (canopy food)
-	float GrassEfficiency = 1.f;	// energy multiplier on grass (ground food)
+	// Digestion of each food is the trait its food resource names (UEvoFoodResource::DigestionTrait).
 	/** Comfort range per environment factor (same order as the simulation config). */
 	FEvoToleranceWindow Tolerance[EvoMaxFactors];
 };

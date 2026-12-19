@@ -11,6 +11,7 @@
 #include "Core/EvoSettings.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Creatures/EvoSpeciesArchetype.h"
+#include "Ecology/EvoFoodResource.h"
 #include "Engine/World.h"
 
 namespace EvoCVars
@@ -82,6 +83,7 @@ void UEvoSimulationSubsystem::LoadConfigs(UEvoLevelDefinition* InLevel)
 	{
 		UE_LOG(LogEvolution, Error, TEXT("Simulation config %s lists no species archetype: creatures cannot live."), *GetNameSafe(Config));
 	}
+	LoadFoods();
 }
 
 void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
@@ -122,6 +124,16 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	{
 		FactorValues[F].Init(0.f, N);
 		FactorOffsets[F].Init(0.f, N);
+	}
+	// Grass and fruit live in Biomass and Fruit; other foods (carcasses) have their own stock.
+	FoodStocks.Reset();
+	FoodStocks.SetNum(Foods.Num());
+	for (int32 F = 0; F < Foods.Num(); ++F)
+	{
+		if (Foods[F]->Source == EEvoFoodSource::Carcass)
+		{
+			FoodStocks[F].Init(0.f, N);
+		}
 	}
 	ChunkVersions.Init(0, FEvoHexGrid::NumChunks);
 
@@ -276,6 +288,7 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 	if (StepCount % 2 == 0)
 	{
 		UpdatePlants(Dt * 2.f);
+		UpdateFoods(Dt * 2.f);
 	}
 	// Trees change slowly: their own, slower update (fixed steps, so still deterministic).
 	const int32 TreeInterval = FMath::Max(1, Config->TreeUpdateInterval);
@@ -646,6 +659,14 @@ TArray<FEvoHeatmapLayer> UEvoSimulationSubsystem::GetHeatmapLayers() const
 	Add(NSLOCTEXT("EvoUI", "HeatDensity", "Density"), NSLOCTEXT("EvoUI", "LegendDensity", "Density: dark empty  >  yellow crowded"), EEvoHeatmapSource::Density);
 	Add(NSLOCTEXT("EvoUI", "HeatPredators", "Predators"), NSLOCTEXT("EvoUI", "LegendPredators", "Predators: dark none  >  red many"), EEvoHeatmapSource::Predators);
 	Add(NSLOCTEXT("EvoUI", "HeatMutation", "Mutations"), NSLOCTEXT("EvoUI", "LegendMutation", "Mutation rate: dark normal  >  violet boosted by cosmic rays"), EEvoHeatmapSource::Mutation);
+	// Food resources last: the maps above keep their numbers (scripts use them).
+	for (int32 F = 0; F < Foods.Num(); ++F)
+	{
+		if (Foods[F]->bShowHeatmap)
+		{
+			Add(Foods[F]->DisplayName, Foods[F]->HeatmapLegend, EEvoHeatmapSource::FoodResource, F);
+		}
+	}
 	return Layers;
 }
 

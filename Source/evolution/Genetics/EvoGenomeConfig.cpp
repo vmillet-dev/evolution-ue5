@@ -308,8 +308,6 @@ const UEvoGenomeConfig::FCoreIndices& UEvoGenomeConfig::GetCore() const
 		Core.Fecundity = FindTrait(FecundityTrait);
 		Core.Armour = FindTrait(ArmourTrait);
 		Core.Climbing = FindTrait(ClimbingTrait);
-		Core.FruitDigestion = FindTrait(FruitDigestionTrait);
-		Core.GrassDigestion = FindTrait(GrassDigestionTrait);
 		Core.Legs = FindModule(LegsModule);
 		Core.Traits.Reset();
 		for (int32 Index = 0; Index < NumTraits(); ++Index)
@@ -487,8 +485,6 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	S.LitterSize = FMath::Clamp(1 + FMath::FloorToInt(Fertility * MaxLitterSize * 0.999f), 1, FMath::Max(1, MaxLitterSize));
 	S.Defense = Defense;
 	S.Climbing = S.GetTrait(C.Climbing, 0.f) * (1.f - Shell * 0.5f);
-	S.FruitEfficiency = S.GetTrait(C.FruitDigestion, 0.f);
-	S.GrassEfficiency = S.GetTrait(C.GrassDigestion, 1.f);
 
 	const int32 NumFactors = FMath::Min(Factors.Num(), EvoMaxFactors);
 	for (int32 Index = 0; Index < NumFactors; ++Index)

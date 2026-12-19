@@ -1,0 +1,9 @@
+# Food web (phase 4): 30-minute games with and without predators, then a control run without carcasses
+# (Food.Carcass.AmountPerMass 0: corpses leave nothing for scavengers, and nothing for the soil either).
+wait 3
+evo.Bench 10 30 0
+evo.Bench 10 30 5
+evo.Config Food.Carcass.AmountPerMass 0
+evo.Bench 10 30 5
+wait 1
+evo.Quit

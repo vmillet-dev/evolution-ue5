@@ -6,6 +6,7 @@
 #include "Planet/EvoHexGrid.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
+#include "Ecology/EvoFoodResource.h"
 #include "Components/InstancedStaticMeshComponent.h"
 
 namespace EvoVegetationPrivate
@@ -146,6 +147,7 @@ void UEvoVegetationComponent::BuildSlots()
 		}
 		Ism->RegisterComponent();
 		Types[TypeIndex].Ism = Ism;
+		Types[TypeIndex].Food = Type.FoodResource.IsNone() ? INDEX_NONE : Planet->GetSimulation()->FindFood(Type.FoodResource);
 		TypeMeshes.Add(Ism);
 		LayerTypes[static_cast<int32>(Type.Layer)].Add(TypeIndex);
 	}
@@ -287,9 +289,14 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		if (Desired != INDEX_NONE)
 		{
 			const FEvoFloraType& Type = Flora->Types[Desired];
-			// Trees show the simulation's tree cover (where the canopy is), other plants the grass.
-			const float Growth = Type.Layer == EEvoFloraLayer::Canopy && Trees.IsValidIndex(Cell) ? Trees[Cell] : Food;
-			const float Presence = Type.bFollowsPlants ? Growth * Type.Density : Type.Density;
+			// Trees show the simulation's tree cover (where the canopy is), remains a food resource (carcasses), other plants the grass.
+			const int32 FoodResource = Types[Desired].Food;
+			float Growth = Type.Layer == EEvoFloraLayer::Canopy && Trees.IsValidIndex(Cell) ? Trees[Cell] : Food;
+			if (const UEvoFoodResource* Resource = Simulation->GetFood(FoodResource))
+			{
+				Growth = Simulation->GetFoodAmount(FoodResource, Cell) / Resource->GetDisplayMax();
+			}
+			const float Presence = (Type.bFollowsPlants || FoodResource != INDEX_NONE) ? Growth * Type.Density : Type.Density;
 			bVisible = Presence >= Slot.Threshold;
 		}
 
