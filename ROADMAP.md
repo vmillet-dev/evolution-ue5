@@ -28,6 +28,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Forêts (§8.2, §8.3) | Le biome « forêt » est défini par le couvert arboré, qui suit le climat. Sous un couvert dense, l'ombre retire de l'herbe : la nourriture de la forêt est surtout dans la canopée |
 | Régimes (§4.2) | La chasse reste une morphologie d'archétype (prédateur). Chaque ressource alimentaire est digérée selon un trait génétique, pour tous : une lignée d'herbivores peut devenir charognarde sans chasser. Un aliment n'est mangé (ni recherché) que s'il rapporte au moins la dépense de base (`MinFoodIntake`). Les malus d'un gène de régime n'agissent qu'au-delà d'un seuil (0,15) : la dérive seule ne coûte presque rien, la spécialisation coûte cher |
 | Direction artistique | Planète-jouet colorée et propre (image de référence du 19/12/2026) : formes simples lisibles depuis l'orbite, détails doux de près. Le relief affiché est lissé entre les cases mais chaque centre de case garde son altitude, terres et mers restent du bon côté de l'eau, et rien du rendu ne nourrit la simulation |
+| Formes des créatures (§2.4, §3, demande du 20/12/2026) | Le corps est assemblé à partir du phénotype (plan du corps, segments, modules) et animé de façon procédurale : toute expression d'un gène se voit, et aucune forme n'est choisie à la main. Un modèle ou une animation faits dans Blender peuvent remplacer une pièce ou un mouvement par Data Asset, sans imposer une forme que les gènes n'expriment pas |
 
 ## Acquis (prototype actuel)
 
@@ -977,8 +978,38 @@ bouton Generate Meshes ; archive Blender optionnelle `Tools/Art/Blender/flora.bl
   cailloux semés autour de la caméra sur le terrain affiché ; détail et relief fin du sol par matière.
 - [x] Eau jade : fond vu par transparence et réfraction, absorption par canal le long du trajet de la
   lumière, diffusion vert sarcelle en profondeur.
-- [ ] Créatures modélisées et animées d'après les planches (prochaine étape, session dédiée).
+- [ ] Créatures modélisées et animées d'après les planches : voir le chantier « Formes du vivant »
+  ci-dessous (session dédiée).
 - [ ] Embruns et vagues au rivage.
+
+## Formes du vivant et animation procédurale (chantier transversal, demandé le 20/12/2026)
+
+Laisser libre cours à l'évolution : les animaux ne se limitent plus aux bipèdes et quadrupèdes, et
+l'expression de chaque gène se matérialise sur le corps. Aujourd'hui le module `Legs` va de 1 à 3
+paires, la queue est un module à niveaux, les pièces sont des maillages instanciés animés par
+`EEvoPartAnimation` (balancement des pattes, queue, respiration, broutage, membranes). Les
+mutations restent indépendantes de leur utilité : chaque nouvelle forme doit avoir un bénéfice et
+un coût mesurés (`evo.TestTradeoffs`, `evo.TestAdvantage` avec témoins).
+
+- [ ] Corps sans pattes (reptation, comme un serpent) : le module `Legs` peut descendre à 0. Coûts et
+  bénéfices à mesurer, par exemple dépense de base plus faible, accès aux terriers et à l'eau peu
+  profonde, mais course et fuite lentes en terrain ouvert, grimpe par enroulement seulement.
+- [ ] Cou et queue de longueur continue (gènes `NeckLength` et `TailLength`, en plus des modules) :
+  cou long pour atteindre le feuillage haut et voir plus loin, au prix d'énergie et de vulnérabilité ;
+  queue longue pour l'équilibre en grimpe, la nage ou le planage, au prix de lenteur et d'énergie.
+- [ ] Squelette assemblé depuis le phénotype : colonne en segments (cou, tronc, queue), paires de
+  pattes réparties le long du tronc, modules accrochés à leurs os (cornes, membranes, carapace,
+  antennes, nageoires, griffes). Corps continu plutôt que pièces séparées de près.
+- [ ] Animations procédurales vraies : cycle de pas avec pieds posés sur le relief (IK), allure selon
+  le nombre de pattes et la taille, reptation par ondulation, cou et queue qui suivent le mouvement,
+  grimpe le long des troncs et de branche en branche, plané, nage.
+- [ ] Pipeline Blender : modèles et animations exportés avec un squelette et des noms d'os
+  conventionnels, qui remplacent par Data Asset (`UEvoCreatureVisualSet`) une pièce ou un mouvement
+  procédural ; documenté pour le propriétaire comme `Docs/Art/FLORE.md`.
+- [ ] Coût d'affichage mesuré par `evo.Visuals` : milliers d'animaux animés au loin sans acteur par
+  créature (données par instance ou animation par sommets), animation complète près de la caméra.
+- [ ] Vérification : `evo.TestCamera` PASSED, captures d'un serpent, d'un long cou et d'un grimpeur
+  dans un script dédié. Ajouter des gènes change le tirage aléatoire : nouveau banc de référence.
 
 ## Réserve (§17, hors périmètre)
 
@@ -1176,3 +1207,6 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   caméra à 0,6 rayon, 25 638 plantes, mise à jour de la flore 3,7 à 4,2 ms toutes les 0,12 s (boucle
   3,1 ms sur 174 216 emplacements), image 4,3 ms ; au ras du sol (0,06), 5 239 éléments de tapis
   reconstruits en 0,8 ms. Simulation inchangée (le rendu ne fait que lire les cases).
+- 20/12/2026 : vision des formes du vivant reçue (corps sans pattes, cou et queue de longueur
+  variable, squelette et animations procédurales, modèles et animations remplaçables depuis Blender),
+  inscrite en chantier transversal et en arbitrage. Aucun code modifié.
