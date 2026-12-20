@@ -1088,6 +1088,19 @@ void UEvoDevSubsystem::LogCreature(UWorld* World, int32 Index)
 	UE_LOG(LogEvolution, Display, TEXT("    body plan: %s, %d leg pairs, trunk %.2f neck %.2f tail %.2f legs %.2f girths (head at %.2f, length %.2f) | mass x%.2f stature x%.2f graze %.2f balance %.2f | gait ground x%.2f burrow x%.2f water x%.2f, grip x%.2f, move cost x%.2f, armour load x%.2f, undulation %.2f"),
 		*StaticEnum<EEvoBodyForm>()->GetNameStringByValue(static_cast<int64>(Plan.Form)), Plan.LegPairs, Plan.TrunkLength, Plan.NeckLength, Plan.TailLength, Plan.LegLength, Plan.HeadHeight, Plan.TotalLength,
 		Plan.MassScale, Plan.Stature, Plan.GrazeEase, Plan.Balance, Plan.GroundGait, Plan.BurrowGait, Plan.SwimGait, Plan.Grip, Plan.MoveCost, Plan.LoadPenalty, Plan.Undulation);
+	// The body graph as developed (phase 7B): each pair, where it stands, how grown, what it does.
+	const FEvoDevelopedBody& D = P.Developed;
+	FString Pairs;
+	for (int32 I = 0; I < D.NumPairs; ++I)
+	{
+		const FEvoDevelopedPair& Pair = D.Pairs[I];
+		Pairs += FString::Printf(TEXT("[#%d %s %s at %.2f, growth %.2f, contact %.2f, bears %.2f, push %.2f] "), Pair.Key,
+			*StaticEnum<EEvoAppendageIdentity>()->GetNameStringByValue(static_cast<int64>(Pair.Identity)), *StaticEnum<EEvoLimbRole>()->GetNameStringByValue(static_cast<int64>(Pair.Role)),
+			Pair.X, Pair.Growth, Pair.Contact, Pair.Bearing, Pair.Traction);
+	}
+	UE_LOG(LogEvolution, Display, TEXT("    body graph (%s): %d segments, %d pairs (%.2f bearing, %d free, %d dormant) %s| centre of mass %.2f, support %.2f, upright %.2f, traction %.2f, upkeep %.2f pairs"),
+		D.bConverted ? TEXT("from the Legs module") : TEXT("inherited"), D.NumSegments, D.ExpressedPairs, D.BearingPairs, D.FreePairs, D.DormantPairs, *Pairs,
+		D.CenterOfMass, D.Support, D.Uprightness, D.Traction, D.UpkeepPairs);
 
 	// 3) Performance: how that body does here and in each biome.
 	auto StressText = [&](const TArray<float>& Stress)

@@ -263,6 +263,12 @@ void UEvoGenomeConfig::Sanitize(FEvoGenome& Genome) const
 	}
 	// The legacy field has done its job: back to its default so it is not written again.
 	Genome.LegPairs = 2;
+	// A body graph within the budgets, and the Legs module as its projection.
+	if (Genome.BodyGraph.IsPresent())
+	{
+		EvoBodyGraph::Sanitize(Genome.BodyGraph, Complexity.MaxAxialSegments, Complexity.MaxAppendagePairs, Complexity.MaxSenseSlots);
+		SyncBodyProjection(Genome);
+	}
 }
 
 TArray<FName> UEvoGenomeConfig::MakeGeneLayout() const
@@ -316,6 +322,7 @@ const UEvoGenomeConfig::FCoreIndices& UEvoGenomeConfig::GetCore() const
 		Core.TailLength = FindTrait(BodyPlan.TailLengthTrait);
 		Core.LegLength = FindTrait(BodyPlan.LegLengthTrait);
 		Core.TailModule = FindModule(BodyPlan.TailModule);
+		Core.Antennae = FindModule(AntennaeModule);
 		Core.Traits.Reset();
 		for (int32 Index = 0; Index < NumTraits(); ++Index)
 		{
@@ -335,35 +342,53 @@ const UEvoGenomeConfig::FCoreIndices& UEvoGenomeConfig::GetCore() const
 			}
 		}
 		Core.bValid = true;
-		// The default genome is the reference body: its relative factors are all 1.
+		// The default genome is the reference body: its relative factors are all 1. Always the legacy formulas (the default
+		// genome has no body graph): the reference never depends on the development it serves to measure.
 		const FEvoGenome Default = MakeDefaultGenome();
 		float DefaultTraits[EvoMaxTraits] = {};
 		ComputeTraits(Default, DefaultTraits);
-		Core.ReferenceBody = ComputeRawBodyPlan(Default, DefaultTraits, Core);
+		Core.ReferenceBody = ComputeLegacyBodyPlan(Default, DefaultTraits, Core, FMath::Clamp(GetLegPairs(Default), 0, 8));
+		Core.ReferenceSize = Core.BodySize != INDEX_NONE ? DefaultTraits[Core.BodySize] : 0.5f;
 	}
 	return Core;
 }
 
-FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const float* TraitValues, const FCoreIndices& C) const
+UEvoGenomeConfig::FAxialLengths UEvoGenomeConfig::ComputeAxialLengths(const FEvoGenome& G, const float* TraitValues, const FCoreIndices& C) const
 {
 	const FEvoBodyPlanTuning& T = BodyPlan;
 	auto Read = [TraitValues](int32 Index, float Missing) { return Index != INDEX_NONE ? FMath::Clamp(TraitValues[Index], 0.f, 1.f) : Missing; };
 	auto Range = [](const FVector2D& R, float Alpha) { return FMath::Lerp(static_cast<float>(R.X), static_cast<float>(R.Y), Alpha); };
-	FEvoBodyPlan B;
-	const int32 Pairs = FMath::Clamp(GetLegPairs(G), 0, 8);
 	const int32 TailLevel = C.TailModule != INDEX_NONE ? G.GetModule(C.TailModule) : 1;
+	FAxialLengths L;
+	L.LegMiddle = FMath::Max(0.05f, Range(T.LegLength, 0.5f));
+	L.Trunk = FMath::Max(0.5f, Range(T.TrunkLength, Read(C.BodyLength, 0.2f)));
+	L.Neck = FMath::Max(0.f, Range(T.NeckLength, Read(C.NeckLength, 0.25f)));
+	L.Tail = TailLevel > 0 ? FMath::Max(0.f, Range(T.TailLength, Read(C.TailLength, 0.4f)) * (1.f + T.TailGrowthPerLevel * (TailLevel - 1))) : 0.f;
+	L.Leg = FMath::Max(0.05f, Range(T.LegLength, Read(C.LegLength, 0.5f)));
+	L.Head = T.HeadLength;
+	L.Girth = FMath::Pow(L.Trunk, -0.5f * T.ElongationThinning);
+	return L;
+}
+
+FEvoBodyPlan UEvoGenomeConfig::ComputeLegacyBodyPlan(const FEvoGenome& G, const float* TraitValues, const FCoreIndices& C, int32 InPairs, float LegScale) const
+{
+	// The phase 6 formulas, unchanged (Docs/PLANS_DU_CORPS.md): the oracle every legacy body must still match.
+	const FEvoBodyPlanTuning& T = BodyPlan;
+	const FAxialLengths L = ComputeAxialLengths(G, TraitValues, C);
+	FEvoBodyPlan B;
+	const int32 Pairs = FMath::Clamp(InPairs, 0, 8);
 	const bool bBiped = Pairs == 1;
 	B.LegPairs = Pairs;
 	B.Form = Pairs == 0 ? EEvoBodyForm::Serpentine : Pairs == 1 ? EEvoBodyForm::Biped : Pairs == 2 ? EEvoBodyForm::Quadruped : Pairs == 3 ? EEvoBodyForm::Hexapod : EEvoBodyForm::Octopod;
 
 	// Geometry (girths).
-	const float LegMiddle = FMath::Max(0.05f, Range(T.LegLength, 0.5f));
-	B.TrunkLength = FMath::Max(0.5f, Range(T.TrunkLength, Read(C.BodyLength, 0.2f)));
-	B.NeckLength = FMath::Max(0.f, Range(T.NeckLength, Read(C.NeckLength, 0.25f)));
-	B.TailLength = TailLevel > 0 ? FMath::Max(0.f, Range(T.TailLength, Read(C.TailLength, 0.4f)) * (1.f + T.TailGrowthPerLevel * (TailLevel - 1))) : 0.f;
-	B.LegLength = Pairs > 0 ? FMath::Max(0.05f, Range(T.LegLength, Read(C.LegLength, 0.5f))) : 0.f;
-	B.HeadLength = T.HeadLength;
-	B.Girth = FMath::Pow(B.TrunkLength, -0.5f * T.ElongationThinning);
+	const float LegMiddle = L.LegMiddle;
+	B.TrunkLength = L.Trunk;
+	B.NeckLength = L.Neck;
+	B.TailLength = L.Tail;
+	B.LegLength = Pairs > 0 ? FMath::Max(0.05f, L.Leg * LegScale) : 0.f;
+	B.HeadLength = L.Head;
+	B.Girth = L.Girth;
 	B.HipHeight = B.LegLength;
 	const float TrunkRaise = bBiped ? B.TrunkLength * T.BipedTrunkRaise : 0.f;
 	B.HeadHeight = B.HipHeight + 0.5f + B.NeckLength * T.NeckRaise + TrunkRaise;
@@ -409,10 +434,112 @@ FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const flo
 	return B;
 }
 
-FEvoBodyPlan UEvoGenomeConfig::ComputeBodyPlan(const FEvoGenome& Genome, const float* TraitValues) const
+namespace EvoBodyPlanPrivate
 {
-	const FCoreIndices& C = GetCore();
-	FEvoBodyPlan B = ComputeRawBodyPlan(Genome, TraitValues, C);
+	/** Blends every number of two legacy plans (their pair counts are next to each other). */
+	static void Blend(FEvoBodyPlan& A, const FEvoBodyPlan& B, float Alpha)
+	{
+		auto Mix = [Alpha](float& X, float Y) { X = FMath::Lerp(X, Y, Alpha); };
+		Mix(A.TrunkLength, B.TrunkLength);
+		Mix(A.NeckLength, B.NeckLength);
+		Mix(A.TailLength, B.TailLength);
+		Mix(A.LegLength, B.LegLength);
+		Mix(A.HeadLength, B.HeadLength);
+		Mix(A.Girth, B.Girth);
+		Mix(A.HipHeight, B.HipHeight);
+		Mix(A.HeadHeight, B.HeadHeight);
+		Mix(A.TotalLength, B.TotalLength);
+		Mix(A.MassScale, B.MassScale);
+		Mix(A.Stature, B.Stature);
+		Mix(A.GrazeEase, B.GrazeEase);
+		Mix(A.Balance, B.Balance);
+		Mix(A.GroundGait, B.GroundGait);
+		Mix(A.BurrowGait, B.BurrowGait);
+		Mix(A.SwimGait, B.SwimGait);
+		Mix(A.Grip, B.Grip);
+		Mix(A.MoveCost, B.MoveCost);
+		Mix(A.LoadPenalty, B.LoadPenalty);
+		Mix(A.Undulation, B.Undulation);
+	}
+
+	/**
+	 * A legacy plan on one pair stands half upright, balanced by its tail. With its pair far forward of the pelvis the body
+	 * cannot rear up: no raised trunk, nothing to balance, the rear drags.
+	 */
+	static void Stance(FEvoBodyPlan& B, float Uprightness, const FEvoBodyPlanTuning& T, const FEvoBodyGraphTuning& G)
+	{
+		const float U = FMath::Clamp(Uprightness, 0.f, 1.f);
+		const float FullRaise = B.TrunkLength * T.BipedTrunkRaise;
+		B.HeadHeight -= (1.f - U) * FullRaise;
+		B.Stature = B.HeadHeight;
+		const float OldBalance = B.Balance;
+		B.Balance = FMath::Lerp(1.f, OldBalance, U);
+		const float SpeedBefore = FMath::Max(0.05f, 1.f - T.BalanceSpeedWeight * (1.f - OldBalance));
+		const float GripBefore = FMath::Max(0.05f, 1.f - T.BalanceGripWeight * (1.f - OldBalance));
+		B.GroundGait *= (1.f - T.BalanceSpeedWeight * (1.f - B.Balance)) / SpeedBefore * FMath::Lerp(G.DraggedRearGait, 1.f, U);
+		B.Grip *= (1.f - T.BalanceGripWeight * (1.f - B.Balance)) / GripBefore;
+		const float GrazeGap = FMath::Max(0.f, B.HipHeight + 0.5f * FullRaise * U - (B.NeckLength + T.GrazeAllowance));
+		B.GrazeEase = 1.f / (1.f + T.GrazeGapPenalty * GrazeGap);
+	}
+
+	static EEvoBodyForm FormOf(int32 Pairs)
+	{
+		return Pairs <= 0 ? EEvoBodyForm::Serpentine : Pairs == 1 ? EEvoBodyForm::Biped : Pairs == 2 ? EEvoBodyForm::Quadruped : Pairs == 3 ? EEvoBodyForm::Hexapod : EEvoBodyForm::Octopod;
+	}
+}
+
+FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const float* TraitValues, const FCoreIndices& C, const FEvoDevelopedBody& D) const
+{
+	using namespace EvoBodyPlanPrivate;
+	const FEvoBodyPlanTuning& T = BodyPlan;
+	const FEvoBodyGraphTuning& GT = BodyGraph;
+	// The legacy formulas count adult leg pairs: the bearing pairs, counted continuously, take their place. Between two whole
+	// numbers the plan blends the two legacy bodies, so a pair growing into a support changes the body without any jump.
+	const float Bearing = FMath::Clamp(D.BearingPairs, 0.f, 8.f);
+	const int32 Whole = FMath::Min(FMath::FloorToInt(Bearing), 8);
+	const float Part = Bearing - Whole;
+	FEvoBodyPlan B = ComputeLegacyBodyPlan(G, TraitValues, C, Whole, D.BearingGrowth);
+	if (Whole == 1 && D.Uprightness < 1.f) { Stance(B, D.Uprightness, T, GT); }
+	if (Part > 0.f && Whole < 8)
+	{
+		FEvoBodyPlan Next = ComputeLegacyBodyPlan(G, TraitValues, C, Whole + 1, D.BearingGrowth);
+		if (Whole + 1 == 1 && D.Uprightness < 1.f) { Stance(Next, D.Uprightness, T, GT); }
+		Blend(B, Next, Part);
+		B.LegPairs = FMath::RoundToInt(Bearing);
+		B.Form = FormOf(B.LegPairs);
+	}
+
+	// What the legacy formulas cannot see: limbs that do not bear (they weigh, push and drag), partly grown bearing limbs.
+	// Exactly nothing for a legacy body, whose limbs are all adult and bearing.
+	if (!D.bCanonical)
+	{
+		// The legacy plans above counted Bearing adult pairs of this length (linear in the count, so the blend too).
+		const float BearingLeg = FMath::Max(0.05f, ComputeAxialLengths(G, TraitValues, C).Leg * D.BearingGrowth);
+		B.MassScale += D.LimbVolume - T.LegVolume * 2.f * Bearing * BearingLeg;
+		if (D.Traction > 0.f)
+		{
+			B.Grip += GT.TractionGrip * D.Traction;
+			B.BurrowGait *= 1.f + GT.TractionBurrow * D.Traction;
+			B.SwimGait *= 1.f + GT.TractionSwim * D.Traction;
+		}
+		if (D.Drag > 0.f)
+		{
+			B.MoveCost *= 1.f + GT.DragMoveCost * D.Drag;
+			B.Undulation = FMath::Clamp(B.Undulation - GT.DragUndulation * D.Drag, 0.f, 1.f);
+		}
+	}
+	B.ExpressedPairs = D.ExpressedPairs;
+	B.PrincipalPairs = D.BearingPairs;
+	B.FreePairs = D.FreePairs;
+	B.Traction = D.Traction;
+	B.Uprightness = D.Uprightness;
+	B.CenterOfMass = D.CenterOfMass;
+	B.Support = D.Support;
+	return B;
+}
+
+void UEvoGenomeConfig::MakeRelative(FEvoBodyPlan& B, const FCoreIndices& C) const
+{
 	const FEvoBodyPlan& R = C.ReferenceBody;
 	auto Relative = [](float Value, float Reference) { return Reference > KINDA_SMALL_NUMBER ? Value / Reference : Value; };
 	const FVector2D& Clamp = BodyPlan.MassScaleClamp;
@@ -425,7 +552,21 @@ FEvoBodyPlan UEvoGenomeConfig::ComputeBodyPlan(const FEvoGenome& Genome, const f
 	B.Grip = Relative(B.Grip, R.Grip);
 	B.MoveCost = Relative(B.MoveCost, R.MoveCost);
 	B.LoadPenalty = Relative(B.LoadPenalty, R.LoadPenalty);
+}
+
+FEvoBodyPlan UEvoGenomeConfig::ComputeBodyPlan(const FEvoGenome& Genome, const float* TraitValues, const FEvoDevelopedBody& Developed) const
+{
+	const FCoreIndices& C = GetCore();
+	FEvoBodyPlan B = ComputeRawBodyPlan(Genome, TraitValues, C, Developed);
+	MakeRelative(B, C);
 	return B;
+}
+
+FEvoBodyPlan UEvoGenomeConfig::ComputeBodyPlan(const FEvoGenome& Genome, const float* TraitValues) const
+{
+	FEvoDevelopedBody Developed;
+	DevelopBody(Genome, TraitValues, Developed);
+	return ComputeBodyPlan(Genome, TraitValues, Developed);
 }
 
 FEvoBodyPlan UEvoGenomeConfig::ComputeBodyPlan(const FEvoGenome& Genome) const
@@ -433,6 +574,70 @@ FEvoBodyPlan UEvoGenomeConfig::ComputeBodyPlan(const FEvoGenome& Genome) const
 	float Values[EvoMaxTraits] = {};
 	ComputeTraits(Genome, Values);
 	return ComputeBodyPlan(Genome, Values);
+}
+
+FEvoBodyPlan UEvoGenomeConfig::ComputeOracleBodyPlan(const FEvoGenome& Genome) const
+{
+	const FCoreIndices& C = GetCore();
+	float Values[EvoMaxTraits] = {};
+	ComputeTraits(Genome, Values);
+	FEvoBodyPlan B = ComputeLegacyBodyPlan(Genome, Values, C, FMath::Clamp(GetLegPairs(Genome), 0, 8));
+	MakeRelative(B, C);
+	return B;
+}
+
+FEvoBodyGenome UEvoGenomeConfig::ConvertBodyGenome(const FEvoGenome& Genome) const
+{
+	const FCoreIndices& C = GetCore();
+	const bool bTail = C.TailModule == INDEX_NONE || Genome.GetModule(C.TailModule) > 0;
+	const bool bAntennae = C.Antennae != INDEX_NONE && Genome.GetModule(C.Antennae) > 0;
+	return EvoBodyGraph::MakeLegacy(BodyGraph, FMath::Clamp(GetLegPairs(Genome), 0, EvoCapAppendagePairs), bTail, bAntennae);
+}
+
+const FEvoBodyGenome& UEvoGenomeConfig::ResolveBodyGenome(const FEvoGenome& Genome, FEvoBodyGenome& Scratch) const
+{
+	if (Genome.BodyGraph.IsPresent()) { return Genome.BodyGraph; }
+	Scratch = ConvertBodyGenome(Genome);
+	return Scratch;
+}
+
+void UEvoGenomeConfig::MaterializeBodyGraph(FEvoGenome& Genome) const
+{
+	if (!Genome.BodyGraph.IsPresent()) { Genome.BodyGraph = ConvertBodyGenome(Genome); }
+}
+
+void UEvoGenomeConfig::DevelopBody(const FEvoGenome& Genome, const float* TraitValues, FEvoDevelopedBody& Out) const
+{
+	const FCoreIndices& C = GetCore();
+	FEvoBodyGenome Scratch;
+	const FEvoBodyGenome& Body = ResolveBodyGenome(Genome, Scratch);
+	const FAxialLengths L = ComputeAxialLengths(Genome, TraitValues, C);
+	FEvoBodyDevelopmentInput In;
+	In.TrunkLength = L.Trunk;
+	In.NeckLength = L.Neck;
+	In.TailLength = L.Tail;
+	In.HeadLength = L.Head;
+	In.LegLength = L.Leg;
+	In.Girth = L.Girth;
+	In.Locomotion = C.Locomotion != INDEX_NONE ? FMath::Clamp(TraitValues[C.Locomotion], 0.f, 1.f) : 0.5f;
+	In.SizeOffset = (C.BodySize != INDEX_NONE ? TraitValues[C.BodySize] : 0.5f) - C.ReferenceSize;
+	In.ReferenceVolume = C.ReferenceBody.MassScale;
+	In.MassClamp = BodyPlan.MassScaleClamp;
+	Out.bConverted = !Genome.BodyGraph.IsPresent();
+	EvoBodyGraph::Develop(Body, In, BodyPlan, BodyGraph, Out);
+}
+
+void UEvoGenomeConfig::SyncBodyProjection(FEvoGenome& Genome) const
+{
+	const int32 Legs = GetCore().Legs;
+	if (!Genome.BodyGraph.IsPresent() || Legs == INDEX_NONE) { return; }
+	float Values[EvoMaxTraits] = {};
+	ComputeTraits(Genome, Values);
+	FEvoDevelopedBody Developed;
+	DevelopBody(Genome, Values, Developed);
+	// Saturated at the module's range (4 pairs): the graph keeps the full number.
+	const FEvoModuleDefinition& Def = Modules[Legs];
+	Genome.SetModule(Legs, FMath::Clamp(FMath::RoundToInt(Developed.BearingPairs), Def.MinLevel, Def.MaxLevel));
 }
 
 FEvoGenome UEvoGenomeConfig::MakeDefaultGenome() const
@@ -504,6 +709,15 @@ FEvoGenome UEvoGenomeConfig::Recombine(const FEvoGenome& A, const FEvoGenome& B,
 		Child.Modules[I] = bFromA ? A.Modules[I] : B.Modules[I];
 		if (OutOrigins && !bFromA) { OutOrigins->ModulesFather |= 1 << I; }
 	}
+	// Body graph: no draw at all while neither parent has one (lineages before any change of structure draw as before).
+	// Phase 7B-1 transmits one parent's whole graph; homologous recombination pair by pair comes with phase 7B-2.
+	if (A.BodyGraph.IsPresent() || B.BodyGraph.IsPresent())
+	{
+		const bool bFromA = Rng.FRand() < 0.5f;
+		FEvoBodyGenome Scratch;
+		Child.BodyGraph = ResolveBodyGenome(bFromA ? A : B, Scratch);
+		SyncBodyProjection(Child);
+	}
 	return Child;
 }
 
@@ -542,11 +756,15 @@ FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng
 		{
 			const int32 Delta = Rng.FRand() < 0.5f ? -1 : 1;
 			if ((ModuleLocks >> Index) & 1) { continue; }
+			// With a body graph the Legs module only projects it: the draw is spent, the graph decides (one authority).
+			if (Index == GetCore().Legs && Child.BodyGraph.IsPresent()) { continue; }
 			Child.SetModule(Index, FMath::Clamp(Child.GetModule(Index) + Delta, Def.MinLevel, Def.MaxLevel));
 		}
 	}
 
 	Child.Hue = FMath::Frac(Child.Hue + Rng.FRandRange(-HueDrift, HueDrift) + 1.f);
+	// The genes changed what the graph develops into (muscles, lengths): its projection follows.
+	if (Child.BodyGraph.IsPresent()) { SyncBodyProjection(Child); }
 	return Child;
 }
 
@@ -564,8 +782,10 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	const float Fertility = S.GetTrait(C.Fecundity, 0.f);
 	const float Defense = S.GetTrait(C.Armour, 0.f);
 	const float MetaOffset = Metabolism - 0.5f;
-	// The shape of the body (segments, legs) weighs, moves and stands in its own way.
-	S.Body = ComputeBodyPlan(G, S.Traits);
+	// The shape of the body (segments, legs) weighs, moves and stands in its own way: the inherited graph develops first
+	// (mass, then supports), then the plan summarises it for the simulation and the renderer.
+	DevelopBody(G, S.Traits, S.Developed);
+	S.Body = ComputeBodyPlan(G, S.Traits, S.Developed);
 	const FEvoBodyPlan& Body = S.Body;
 	const float StatureSight = FMath::Clamp(BodyPlan.StaturePerception * (Body.Stature - 1.f), -BodyPlan.MaxStaturePerception, BodyPlan.MaxStaturePerception);
 	const float Sight = FMath::Clamp(Vision + StatureSight, 0.f, 1.f);
@@ -589,7 +809,9 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	}
 	for (int32 Index = 0; Index < NumModules(); ++Index)
 	{
-		TraitCost += Modules[Index].EnergyCostPerLevel * FMath::Max(0, G.GetModule(Index) - Modules[Index].MinLevel);
+		// Leg pairs pay by what they developed: a bud does not pay an adult leg (exactly the level for adult legs).
+		const float Level = Index == C.Legs ? S.Developed.UpkeepPairs : static_cast<float>(G.GetModule(Index));
+		TraitCost += Modules[Index].EnergyCostPerLevel * FMath::Max(0.f, Level - static_cast<float>(Modules[Index].MinLevel));
 	}
 
 	const float MetabolismBurn = FMath::Max(0.3f, 1.f + MetaOffset * T.MetabolismBurnScale);

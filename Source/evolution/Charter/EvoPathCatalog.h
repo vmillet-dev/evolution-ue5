@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Genetics/EvoBodyGraph.h"
 #include "EvoPathCatalog.generated.h"
 
 /** What a step is expected to show in an environment. Fixed before the results are read. */
@@ -21,6 +22,27 @@ enum class EEvoPathOutcome : uint8
 	Any					UMETA(DisplayName = "Not judged")
 };
 
+/** A pair of appendages added to the body graph of every founder (phase 7B). */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoPathAppendage
+{
+	GENERATED_BODY()
+
+	/** Along the trunk, in trunk lengths from its middle: +0.34 is the legacy front pair, -0.34 the pelvis. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appendage", meta = (ClampMin = "-0.5", ClampMax = "0.5"))
+	float Position = 0.34f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appendage")
+	EEvoAppendageIdentity Identity = EEvoAppendageIdentity::Leg;
+
+	/** 0..1 of an adult limb. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appendage", meta = (ClampMin = "0", ClampMax = "1"))
+	float Growth = 0.15f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appendage", meta = (ClampMin = "0", ClampMax = "1"))
+	float Robustness = 0.5f;
+};
+
 /** The only thing that differs between A and B. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoPathVariant
@@ -34,7 +56,14 @@ struct EVOLUTION_API FEvoPathVariant
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Variant")
 	TMap<FName, int32> Modules;
 
-	bool IsEmpty() const { return Genes.IsEmpty() && Modules.IsEmpty(); }
+	/**
+	 * Pairs added to the body graph, after the modules. When a step uses any, both arms get a body graph (made from their
+	 * Legs module), so that A and B follow the same rules of inheritance.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Variant")
+	TArray<FEvoPathAppendage> Appendages;
+
+	bool IsEmpty() const { return Genes.IsEmpty() && Modules.IsEmpty() && Appendages.IsEmpty(); }
 };
 
 /** One environment of the experiment: a round land cut off from the rest of the planet by the sea. */
@@ -59,6 +88,10 @@ struct EVOLUTION_API FEvoPathEnvironment
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Environment", meta = (ClampMin = "0.01", ClampMax = "0.7"))
 	float Altitude = 0.12f;
+
+	/** Amplitude of the hills over the land (altitude units): 0.02 is nearly flat, 0.12 makes rocky slopes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Environment", meta = (ClampMin = "0", ClampMax = "0.3"))
+	float Relief = 0.02f;
 
 	/** One shallow lake every N cells (0: none). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Environment", meta = (ClampMin = "0"))

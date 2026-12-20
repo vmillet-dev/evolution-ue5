@@ -1,0 +1,480 @@
+// Evolution — the body as a heritable graph (phase 7B): what is inherited (FEvoBodyGenome), what develops from it
+// (FEvoDevelopedBody) and the settings of that development (FEvoBodyGraphTuning). Pure types and functions: no world, no
+// random stream, no rendering. Design: Docs/PHASE_7_CORPS.md.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Core/EvoTypes.h"
+#include "EvoBodyGraph.generated.h"
+
+struct FEvoBodyPlanTuning;
+
+/** Region of the axis a segment belongs to. Segments are listed from the head to the tail tip. */
+UENUM(BlueprintType)
+enum class EEvoAxialRegion : uint8
+{
+	Neck	UMETA(DisplayName = "Neck"),
+	Trunk	UMETA(DisplayName = "Trunk"),
+	Tail	UMETA(DisplayName = "Tail")
+};
+
+/** What a pair of appendages is. None: not expressed (lost, or never grown); its key and ancestral identity remain. */
+UENUM(BlueprintType)
+enum class EEvoAppendageIdentity : uint8
+{
+	None	UMETA(DisplayName = "None"),
+	Leg		UMETA(DisplayName = "Leg"),
+	/** A forelimb that does not walk (phase 7D gives it its uses). */
+	Arm		UMETA(DisplayName = "Arm"),
+	Wing	UMETA(DisplayName = "Wing"),
+	Fin		UMETA(DisplayName = "Fin")
+};
+
+/** How a pair came to be where it is: the start of its history (the carrier of the change is kept beside it). */
+UENUM(BlueprintType)
+enum class EEvoAppendageOrigin : uint8
+{
+	/** Before the graph existed nothing was recorded. */
+	Unknown		UMETA(DisplayName = "Unknown"),
+	/** Built from the legacy Legs module of an older genome: a pair the lineage already had. */
+	Converted	UMETA(DisplayName = "Converted"),
+	/** Appeared by a structural mutation (a bud, a duplication). */
+	Mutation	UMETA(DisplayName = "Mutation"),
+	/** A dormant pair expressed again (atavism). */
+	Reexpressed	UMETA(DisplayName = "Re-expressed"),
+	/** Set by a test or a bench (never by the simulation). */
+	Test		UMETA(DisplayName = "Test")
+};
+
+UENUM(BlueprintType)
+enum class EEvoSenseSlotKind : uint8
+{
+	None	UMETA(DisplayName = "None"),
+	Eye		UMETA(DisplayName = "Eye"),
+	Ear		UMETA(DisplayName = "Ear"),
+	Snout	UMETA(DisplayName = "Snout"),
+	Antenna	UMETA(DisplayName = "Antenna")
+};
+
+/** What a developed pair does for the body (thresholds in FEvoBodyGraphTuning; the effects themselves are continuous). */
+UENUM(BlueprintType)
+enum class EEvoLimbRole : uint8
+{
+	/** Follows the body and pays for its matter. */
+	Vestigial	UMETA(DisplayName = "Vestigial"),
+	/** Touches the ground and pushes (grip, digging, swimming, rough ground) without carrying the trunk. */
+	Auxiliary	UMETA(DisplayName = "Auxiliary"),
+	/** Carries its share of the load, strides and takes part in the pose. */
+	Principal	UMETA(DisplayName = "Principal")
+};
+
+// ------------------------------------------------------------------------------------------------ Inherited
+
+/**
+ * Keys are stable identities: a key is never renumbered when another segment or pair appears or disappears. Segment keys
+ * carry their region: (region + 1) * 32 + order. Pair keys run from 1; a new pair takes the first free key.
+ */
+namespace EvoBodyKeys
+{
+	FORCEINLINE uint8 Segment(EEvoAxialRegion Region, int32 Order) { return static_cast<uint8>((static_cast<int32>(Region) + 1) * 32 + FMath::Clamp(Order, 0, 31)); }
+	FORCEINLINE EEvoAxialRegion RegionOf(uint8 SegmentKey) { return static_cast<EEvoAxialRegion>(FMath::Clamp(SegmentKey / 32 - 1, 0, 2)); }
+}
+
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoBodySegmentGene
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	uint8 Key = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	EEvoAxialRegion Region = EEvoAxialRegion::Trunk;
+
+	/** Share of its region's length (normalised over the segments of the region): splitting a segment keeps the body. */
+	UPROPERTY(EditAnywhere, Category = "Body graph", meta = (ClampMin = "0.01"))
+	float Weight = 1.f;
+};
+
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoAppendageGene
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	uint8 Key = 0;
+
+	/** Key of the segment it grows from. */
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	uint8 Anchor = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	EEvoAppendageIdentity Identity = EEvoAppendageIdentity::None;
+
+	/** Identity it had before it was lost: what a re-expression gives back (None: never expressed). */
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	EEvoAppendageIdentity Ancestral = EEvoAppendageIdentity::None;
+
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	EEvoAppendageOrigin Origin = EEvoAppendageOrigin::Unknown;
+
+	/** Along its anchor segment: 0 at the rear end, 1 at the front end. */
+	UPROPERTY(EditAnywhere, Category = "Body graph", meta = (ClampMin = "0", ClampMax = "1"))
+	float Position = 0.5f;
+
+	/** 0..1: a bud starts near 0 and grows by regulation; 1 is an adult limb of the length the traits give. */
+	UPROPERTY(EditAnywhere, Category = "Body graph", meta = (ClampMin = "0", ClampMax = "1"))
+	float Growth = 1.f;
+
+	/** 0..1, 0.5 neutral: thicker bones and muscles (stronger, heavier) or slender ones. */
+	UPROPERTY(EditAnywhere, Category = "Body graph", meta = (ClampMin = "0", ClampMax = "1"))
+	float Robustness = 0.5f;
+
+	/** Id of the creature in which the pair appeared or was expressed again (INDEX_NONE: unknown). */
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	int32 OriginCarrier = INDEX_NONE;
+
+	bool IsExpressed() const { return Identity != EEvoAppendageIdentity::None && Growth > 0.f; }
+	bool IsDormant() const { return Identity == EEvoAppendageIdentity::None && Ancestral != EEvoAppendageIdentity::None; }
+};
+
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoSenseSlotGene
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	uint8 Key = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	EEvoSenseSlotKind Kind = EEvoSenseSlotKind::None;
+
+	/** One organ on each side (eyes, ears) or a single one on the midline (snout). */
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	bool bPaired = true;
+
+	/** Along the head: 0 at its back, 1 at the tip. */
+	UPROPERTY(EditAnywhere, Category = "Body graph", meta = (ClampMin = "0", ClampMax = "1"))
+	float Position = 0.5f;
+
+	/** Around the head: 0 under it, 1 on top. */
+	UPROPERTY(EditAnywhere, Category = "Body graph", meta = (ClampMin = "0", ClampMax = "1"))
+	float Height = 0.5f;
+};
+
+/**
+ * The inherited instructions of the body (phase 7B): an ordered axis of segments, pairs of appendages anchored by key and
+ * the sense slots of the head. Version 0 means absent: the body is then the one the legacy modules describe, built by
+ * UEvoGenomeConfig::ConvertBodyGenome without any random draw (every genome before phase 7B, and every genome no change of
+ * structure has touched yet). Fixed capacities, no allocation: copying a genome stays cheap. A saved genome only writes
+ * it when present.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoBodyGenome
+{
+	GENERATED_BODY()
+
+	static constexpr uint8 CurrentVersion = 1;
+
+	/** 0: absent (follow the legacy modules). */
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	uint8 Version = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	uint8 NumSegments = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	uint8 NumPairs = 0;
+
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	uint8 NumSenses = 0;
+
+	/** From the head to the tail tip. */
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	FEvoBodySegmentGene Segments[16];
+
+	/** In key order of appearance, not in spatial order (Position gives that). Dormant pairs included. */
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	FEvoAppendageGene Pairs[8];
+
+	UPROPERTY(EditAnywhere, Category = "Body graph")
+	FEvoSenseSlotGene Senses[8];
+
+	bool IsPresent() const { return Version > 0; }
+	int32 FindSegment(uint8 Key) const;
+	int32 FindPair(uint8 Key) const;
+	/** First key no pair uses (0 when every key up to 255 is taken). */
+	uint8 FreePairKey() const;
+	/** Segments of a region, in axial order. */
+	int32 CountRegion(EEvoAxialRegion Region) const;
+	bool operator==(const FEvoBodyGenome& Other) const;
+};
+
+static_assert(UE_ARRAY_COUNT(((FEvoBodyGenome*)nullptr)->Segments) == EvoCapAxialSegments, "FEvoBodyGenome::Segments must hold EvoCapAxialSegments entries");
+static_assert(UE_ARRAY_COUNT(((FEvoBodyGenome*)nullptr)->Pairs) == EvoCapAppendagePairs, "FEvoBodyGenome::Pairs must hold EvoCapAppendagePairs entries");
+static_assert(UE_ARRAY_COUNT(((FEvoBodyGenome*)nullptr)->Senses) == EvoCapSenseSlots, "FEvoBodyGenome::Senses must hold EvoCapSenseSlots entries");
+
+// ------------------------------------------------------------------------------------------------ Settings
+
+/**
+ * How a body graph develops (UEvoGenomeConfig::BodyGraph). Units: girths for lengths, relative force (an adult pair of the
+ * default section at the default muscle power = Power), relative load (the default body = 1). Every effect is a correction
+ * that is exactly zero for a body the legacy modules describe (adult pairs at the legacy places): such bodies keep the
+ * numbers of the legacy formulas (Docs/PHASE_7_CORPS.md).
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoBodyGraphTuning
+{
+	GENERATED_BODY()
+
+	// --- Legacy places ---
+	/** Pairs converted from the Legs module: from the front pair to the rear one, in trunk lengths from its middle. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Conversion")
+	FVector2D PairSpan = FVector2D(0.34f, -0.34f);
+
+	/** A single pair stands at the pelvis. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Conversion")
+	float PelvisPosition = -0.34f;
+
+	// --- Limbs ---
+	/** Section of a limb: growth * (1 + this * (robustness - 0.5)). Force goes with the section squared, so does volume. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Limbs", meta = (ClampMin = "0", ClampMax = "1.9"))
+	float RobustnessSection = 0.6f;
+
+	/**
+	 * Limb length (in girths of the trunk) needed to touch the ground from a body lying on its belly: below, partial contact.
+	 * At most the shortest adult leg (BodyPlan.LegLength.X, 0.35), or legacy bodies would lose contact.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Limbs", meta = (ClampMin = "0.01"))
+	float ContactReach = 0.3f;
+
+	/** Muscle power before any penalty: base + this * locomotion trait. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Limbs", meta = (ClampMin = "0"))
+	float PowerBase = 0.7f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Limbs", meta = (ClampMin = "0"))
+	float PowerPerLocomotion = 0.6f;
+
+	// --- Load ---
+	/** Load of the body: relative mass (clamped like the mass scale) * (1 + this * (size trait - the default size)). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Load", meta = (ClampMin = "0"))
+	float SizeLoad = 0.4f;
+
+	/**
+	 * Force the bearing limbs must give per unit of load. Calibrated so that every legacy body (1 to 4 adult pairs, heaviest
+	 * and weakest included) is carried: PowerBase >= MinSupport * 1.8 * (1 + SizeLoad / 2).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Load", meta = (ClampMin = "0"))
+	float MinSupport = 0.3f;
+
+	/** Below this share of the needed force the limbs cannot lift the trunk at all; between it and 1 they lift it in part. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Load", meta = (ClampMin = "0", ClampMax = "0.99"))
+	float SagFrom = 0.5f;
+
+	// --- Roles ---
+	/** Strength of a pair relative to an adult pair (section squared * contact): from here it starts to bear, at 1 it bears fully. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Roles", meta = (ClampMin = "0", ClampMax = "0.99"))
+	float PrincipalFrom = 0.45f;
+
+	/** Push (traction) below which a pair is called vestigial (names only: the effects are continuous). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Roles", meta = (ClampMin = "0"))
+	float VestigialBelow = 0.05f;
+
+	// --- Pose ---
+	/** A body on one pair rears up only with the pair at the pelvis: shift forward (trunk lengths) where it starts to fail, and fails. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pose")
+	FVector2D UprightShift = FVector2D(0.1f, 0.4f);
+
+	/** Ground speed of a body pulled by one pair far from the pelvis, its rear dragging (share of the upright biped's). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pose", meta = (ClampMin = "0", ClampMax = "1"))
+	float DraggedRearGait = 0.75f;
+
+	// --- What limbs that do not bear give and cost ---
+	/** Push of a pair that touches the ground without bearing: contact * (1 - bearing share) * growth ^ this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Auxiliary limbs", meta = (ClampMin = "0", ClampMax = "2"))
+	float TractionExponent = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Auxiliary limbs", meta = (ClampMin = "0"))
+	float MaxTraction = 2.f;
+
+	/** Grip on trunks and branches per unit of traction. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Auxiliary limbs", meta = (ClampMin = "0"))
+	float TractionGrip = 0.08f;
+
+	/** Burrow speed per unit of traction (digging, pushing). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Auxiliary limbs", meta = (ClampMin = "0"))
+	float TractionBurrow = 0.1f;
+
+	/** Swimming speed per unit of traction (paddling). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Auxiliary limbs", meta = (ClampMin = "0"))
+	float TractionSwim = 0.03f;
+
+	/** Speed in the understory per unit of traction (pushing through stems). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Auxiliary limbs", meta = (ClampMin = "0"))
+	float TractionUnderstory = 0.25f;
+
+	/** Speed up or down a slope per unit of traction, at a slope of SlopeReference or more. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Auxiliary limbs", meta = (ClampMin = "0"))
+	float TractionSlope = 0.3f;
+
+	/** Altitude difference between two neighbouring cells below which the ground counts as flat (gentle hills give no grip). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Auxiliary limbs", meta = (ClampMin = "0"))
+	float SlopeFrom = 0.03f;
+
+	/** Altitude difference between two neighbouring cells counted as a full slope. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Auxiliary limbs", meta = (ClampMin = "0.001"))
+	float SlopeReference = 0.1f;
+
+	/** Movement cost per unit of drag (growth of the pairs that do not bear: stubs catch on the ground). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Auxiliary limbs", meta = (ClampMin = "0"))
+	float DragMoveCost = 0.1f;
+
+	/** Undulation lost per unit of drag (limbs stiffen the crawling wave). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Auxiliary limbs", meta = (ClampMin = "0"))
+	float DragUndulation = 0.08f;
+
+	// --- Upkeep ---
+	/** Structural cost of a pair: the Legs module's cost per level times growth ^ this * section factor squared (1 for an adult). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Upkeep", meta = (ClampMin = "1", ClampMax = "4"))
+	float GrowthCostExponent = 3.f;
+};
+
+// ------------------------------------------------------------------------------------------------ Developed
+
+struct FEvoDevelopedSegment
+{
+	uint8 Key = 0;
+	EEvoAxialRegion Region = EEvoAxialRegion::Trunk;
+	/** Rear end along the axis, in girths from the middle of the trunk (+ towards the head). */
+	float Start = 0.f;
+	float Length = 0.f;
+	float Volume = 0.f;
+};
+
+struct FEvoDevelopedPair
+{
+	uint8 Key = 0;
+	EEvoAppendageIdentity Identity = EEvoAppendageIdentity::None;
+	EEvoLimbRole Role = EEvoLimbRole::Vestigial;
+	/** Along the axis, in girths from the middle of the trunk. */
+	float X = 0.f;
+	float Growth = 0.f;
+	float Length = 0.f;
+	/** Relative to an adult limb of default robustness. */
+	float Section = 0.f;
+	/** 0..1: reaches the ground. */
+	float Contact = 0.f;
+	/** Section squared * contact: 1 for an adult limb on the ground. */
+	float Strength = 0.f;
+	/** 0..1: share of a bearing pair (stride, load, pose). */
+	float Bearing = 0.f;
+	/** Push without bearing. */
+	float Traction = 0.f;
+	/** Both sides. */
+	float Volume = 0.f;
+	/** Structural cost in pairs of adult legs. */
+	float Upkeep = 0.f;
+};
+
+struct FEvoHeadAnchor
+{
+	uint8 Key = 0;
+	EEvoSenseSlotKind Kind = EEvoSenseSlotKind::None;
+	bool bPaired = true;
+	/** In girths from the middle of the trunk along the axis, and above the axis. */
+	float X = 0.f;
+	float Z = 0.f;
+};
+
+/**
+ * The body a graph develops into, computed with the phenotype (once per birth, load or test edit, never changed during
+ * life). The body plan (FEvoBodyPlan) is its summary for the simulation and the renderer; this keeps the details for the
+ * tools (inspector, gallery, tests). Not saved.
+ */
+struct FEvoDevelopedBody
+{
+	int32 NumSegments = 0;
+	int32 NumPairs = 0;
+	int32 NumAnchors = 0;
+	FEvoDevelopedSegment Segments[EvoCapAxialSegments];
+	FEvoDevelopedPair Pairs[EvoCapAppendagePairs];
+	FEvoHeadAnchor Anchors[EvoCapSenseSlots];
+
+	/** Built from the legacy modules (no graph in the genome). */
+	bool bConverted = true;
+	/** Every expressed pair is an adult leg of default robustness that bears fully: the legacy formulas hold exactly. */
+	bool bCanonical = true;
+	/** Raw volume of the whole body (the unit of the legacy mass scale). */
+	float Volume = 0.f;
+	/** Volume of the limbs (both sides of every pair). */
+	float LimbVolume = 0.f;
+	/** Along the axis, girths from the middle of the trunk. */
+	float CenterOfMass = 0.f;
+	/** Load of the body (1 for the default body). */
+	float Load = 1.f;
+	/** Force of the bearing pairs over the force the load needs. */
+	float Support = 0.f;
+	/** Sum of the bearing shares of the walking pairs: the legacy number of leg pairs, counted continuously. */
+	float BearingPairs = 0.f;
+	/** Bearing-weighted mean growth of the bearing pairs (their length over the adult length), 1 without any. */
+	float BearingGrowth = 1.f;
+	/** Rearmost bearing pair, girths from the middle of the trunk (0 without any). */
+	float Pelvis = 0.f;
+	/** 0..1: a body on one pair can rear up (1: the pair is at the pelvis). */
+	float Uprightness = 1.f;
+	float Traction = 0.f;
+	/** Growth of the pairs that do not bear (they catch on the ground). */
+	float Drag = 0.f;
+	/** Structural cost of all pairs, in adult pairs. */
+	float UpkeepPairs = 0.f;
+	int32 ExpressedPairs = 0;
+	int32 FreePairs = 0;
+	/** Dormant pairs kept by the genome (atavism). */
+	int32 DormantPairs = 0;
+};
+
+/** What the traits give the development (lengths in girths, from the legacy formulas). */
+struct FEvoBodyDevelopmentInput
+{
+	float TrunkLength = 1.8f;
+	float NeckLength = 0.8f;
+	/** 0 without a tail. */
+	float TailLength = 1.4f;
+	float HeadLength = 0.7f;
+	/** Length of an adult leg. */
+	float LegLength = 1.3f;
+	float Girth = 1.f;
+	/** Locomotion trait (0..1), muscle power before any penalty. */
+	float Locomotion = 0.5f;
+	/** Body size trait minus the one of the default genome. */
+	float SizeOffset = 0.f;
+	/** Raw volume of the default body. */
+	float ReferenceVolume = 1.f;
+	/** Clamp of the relative mass (FEvoBodyPlanTuning::MassScaleClamp). */
+	FVector2D MassClamp = FVector2D(0.6f, 1.8f);
+};
+
+namespace EvoBodyGraph
+{
+	/** Section factor of a robustness (1 at 0.5). */
+	EVOLUTION_API float RobustnessFactor(const FEvoBodyGraphTuning& Tuning, float Robustness);
+
+	/**
+	 * Body graph of a legacy body: one neck, one trunk and (with a tail) one tail segment; Pairs adult legs at the legacy
+	 * places (one at the pelvis); eyes, ears and snout on the head, antennae with Antennae. No random draw, no invented
+	 * history: a legless body gets no dormant pair.
+	 */
+	EVOLUTION_API FEvoBodyGenome MakeLegacy(const FEvoBodyGraphTuning& Tuning, int32 Pairs, bool bTail, bool bAntennae);
+
+	/** Places a pair at a position measured in trunk lengths from the middle of the trunk (-0.5 rear end, +0.5 front end). */
+	EVOLUTION_API void PlaceOnTrunk(const FEvoBodyGenome& Body, FEvoAppendageGene& Pair, float FromMiddle);
+	/** Position of a pair in trunk lengths from the middle of the trunk (pairs anchored elsewhere: beyond the ends). */
+	EVOLUTION_API float TrunkPosition(const FEvoBodyGenome& Body, const FEvoAppendageGene& Pair);
+
+	/** Clamps every value, drops what cannot be anchored, keeps keys unique. True if something changed. */
+	EVOLUTION_API bool Sanitize(FEvoBodyGenome& Body, int32 MaxSegments, int32 MaxPairs, int32 MaxSenses);
+
+	/** Volumes, centre of mass, contact, force against load, bearing shares, traction and upkeep of every pair. */
+	EVOLUTION_API void Develop(const FEvoBodyGenome& Body, const FEvoBodyDevelopmentInput& In, const FEvoBodyPlanTuning& Plan, const FEvoBodyGraphTuning& Tuning, FEvoDevelopedBody& Out);
+}

@@ -499,6 +499,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body plan")
 	FEvoBodyPlanTuning BodyPlan;
 
+	/** Body graph (phase 7B): how inherited segments and pairs develop, bear the body and push; corrections to BodyPlan, zero for legacy bodies. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body plan")
+	FEvoBodyGraphTuning BodyGraph;
+
+	/** Module whose presence gives the converted body graph its antennae (sense slots of the head). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core modules")
+	FName AntennaeModule = TEXT("Sensors");
+
 	// --- Charters (phase 7): read by the tools only (validator, gallery, benches), never by the simulation ---
 	/** Sheets of the body parts. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
@@ -654,6 +662,30 @@ public:
 	/** Body plan from already computed traits (indexed like Traits). */
 	FEvoBodyPlan ComputeBodyPlan(const FEvoGenome& Genome, const float* TraitValues) const;
 
+	/** Body plan from computed traits and the body they developed into (DevelopBody). */
+	FEvoBodyPlan ComputeBodyPlan(const FEvoGenome& Genome, const float* TraitValues, const FEvoDevelopedBody& Developed) const;
+
+	/**
+	 * The legacy body plan (phase 6 formulas, leg pairs read from the Legs module), relative to the default genome: the oracle
+	 * the body graph must reproduce for every legacy body. Tests only.
+	 */
+	FEvoBodyPlan ComputeOracleBodyPlan(const FEvoGenome& Genome) const;
+
+	/** Body graph a genome without one stands for: built from its Legs, Tail and antennae modules, without any random draw. */
+	FEvoBodyGenome ConvertBodyGenome(const FEvoGenome& Genome) const;
+
+	/** The genome's own body graph if present, else its conversion (written into Scratch). */
+	const FEvoBodyGenome& ResolveBodyGenome(const FEvoGenome& Genome, FEvoBodyGenome& Scratch) const;
+
+	/** Gives the genome its own body graph (converted) if it has none yet: from then on the graph is the authority. */
+	void MaterializeBodyGraph(FEvoGenome& Genome) const;
+
+	/** Develops the body graph of a genome from computed traits (indexed like Traits). */
+	void DevelopBody(const FEvoGenome& Genome, const float* TraitValues, FEvoDevelopedBody& Out) const;
+
+	/** With a body graph present: the Legs module becomes its projection (bearing pairs, rounded, within the module's range). */
+	void SyncBodyProjection(FEvoGenome& Genome) const;
+
 	/** Genotype to phenotype: traits, then the physiology derived from the core traits (environment factors give the comfort ranges). */
 	FEvoPhenotype ComputePhenotype(const FEvoGenome& Genome, const FEvoCreatureTuning& Tuning, TConstArrayView<TObjectPtr<UEvoEnvironmentFactor>> Factors) const;
 
@@ -707,13 +739,26 @@ private:
 		int32 TailLength = INDEX_NONE;
 		int32 LegLength = INDEX_NONE;
 		int32 TailModule = INDEX_NONE;
+		int32 Antennae = INDEX_NONE;
 		TArray<FResolvedTrait> Traits;
 		/** Raw body plan of the default genome: relative factors are divided by it. */
 		FEvoBodyPlan ReferenceBody;
+		/** Body size trait of the default genome (load of a body: relative to it). */
+		float ReferenceSize = 0.5f;
 		bool bValid = false;
 	};
-	/** Body plan with absolute factors (not divided by the reference). */
-	FEvoBodyPlan ComputeRawBodyPlan(const FEvoGenome& Genome, const float* TraitValues, const FCoreIndices& C) const;
+	/** Legacy segment lengths in girths, from the traits: shared by the oracle and the development. */
+	struct FAxialLengths
+	{
+		float Trunk = 1.8f, Neck = 0.8f, Tail = 1.4f, Head = 0.7f, Leg = 1.3f, LegMiddle = 1.3f, Girth = 1.f;
+	};
+	FAxialLengths ComputeAxialLengths(const FEvoGenome& Genome, const float* TraitValues, const FCoreIndices& C) const;
+	/** Legacy body plan with absolute factors for a number of adult leg pairs, their length scaled by LegScale (1 = the traits'). */
+	FEvoBodyPlan ComputeLegacyBodyPlan(const FEvoGenome& Genome, const float* TraitValues, const FCoreIndices& C, int32 Pairs, float LegScale = 1.f) const;
+	/** Body plan with absolute factors (not divided by the reference) of a developed body. */
+	FEvoBodyPlan ComputeRawBodyPlan(const FEvoGenome& Genome, const float* TraitValues, const FCoreIndices& C, const FEvoDevelopedBody& Developed) const;
+	/** Divides the relative factors by those of the reference body. */
+	void MakeRelative(FEvoBodyPlan& Body, const FCoreIndices& C) const;
 	const FCoreIndices& GetCore() const;
 
 	mutable FCoreIndices Core;

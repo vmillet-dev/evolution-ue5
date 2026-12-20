@@ -429,9 +429,4 @@ struct EVOLUTION_API FEvoUpkeep
 	float Missing() const { return FMath::Max(0.f, Total() - AlreadyPaid); }
 };
 
-/** Compiled capacities of the body graph: the data may ask for less, never for more. */
-static constexpr int32 EvoCapAxialSegments = 16;
-static constexpr int32 EvoCapAppendagePairs = 8;
-static constexpr int32 EvoCapLimbBones = 2;
-static constexpr int32 EvoCapDigits = 5;
-static constexpr int32 EvoCapSenseSlots = 8;
+// Compiled capacities of the body graph (EvoCapAxialSegments...): Core/EvoTypes.h, next to the other capacities.

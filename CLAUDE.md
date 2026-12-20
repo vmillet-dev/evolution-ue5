@@ -82,6 +82,10 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   [seed] [replicates] [seeds]` (`paths.txt`, reserved seeds `paths_reserved.txt`, CSV in `Saved/Paths`) and `evo.TestPathStats`;
   `evo.WitnessBodies`, `evo.Memory`, `evo.StepCost <minutes>` (per system, p95), `evo.PhenotypeCost`, `evo.FrameCost <s> [pop]
   [speed]` (`frames.txt`). Tests that play with copies set `UEvoSimulationSubsystem::SetExperiment` (the journal ignores them).
+  Phase 7B: `evo.TestBodyGraph` (`body_graph.txt`: legacy bodies bit-identical to the oracle, growth continuity, roles,
+  supports; then the bud / auxiliary steps of the legs path), `.\Tools\CompareBodies.ps1 Tools\Fixtures\Witness\7A bodies`
+  (fixed bodies column by column, joints identical). With this project's editor open, build and run in the side copy
+  `Saved/Phase7B` (`Source` and `Tools` are junctions to the repo): `& Saved\Phase7B\Tools\Build.ps1 -IgnoreLiveCoding`.
 - There are no unit tests. Verification = scripted runs (`Tools/Scripts/*.txt`: console commands plus
   `wait <seconds>` lines; `features.txt` tours flora, herds, predators and heatmaps) and the headless bench
   `evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]` (`bench.txt`, `bench_predators.txt`,
@@ -395,6 +399,13 @@ Consequences:
   matings between natives of different lands and their young are counted per species. Its birth is presented by `PresentSplit` (slow motion, then
   pause if auto-pause is on; `SpeciationSlowMotion*` in the config's *Events*).
 
+- **Body graph** (phase 7B, `Genetics/EvoBodyGraph.*`, `Docs/PHASE_7_CORPS.md`): `FEvoGenome::BodyGraph` (segments, pairs of
+  appendages with stable keys, growth, robustness, dormant identity, head sense slots; fixed arrays). Absent (version 0) until a
+  change of structure touches a lineage: `ConvertBodyGenome` rebuilds it from the Legs / Tail / Sensors modules without any draw.
+  Present, it is the only authority on appendages and the Legs module is its projection (`SyncBodyProjection`). `DevelopBody`
+  fills `FEvoPhenotype::Developed` (volumes, centre of mass, contact, force against load, bearing share, traction, upkeep); the
+  body plan is the legacy formula (`ComputeLegacyBodyPlan`, oracle `ComputeOracleBodyPlan`) at the continuous number of bearing
+  pairs plus corrections that are exactly zero for a legacy body: keep legacy bodies bit-identical (`evo.TestBodyGraph`).
 - **Phase 6** (snapshot v12): `EvoSimulationTerrain/Edition/Research/Chronicle/Life.cpp` hold terrain strokes and sea level, lasting
   settings and plantings, the research tree (gene locks still consume their draws), the chronicle and the family records; the last two only
   observe. Data: `DA_ResearchTree`, `DA_Chronicle`, `DA_Tool_*` (level `Palette`), `UEvoLevelDefinition::Starts` and `Challenge`

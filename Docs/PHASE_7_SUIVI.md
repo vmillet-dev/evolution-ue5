@@ -4,8 +4,8 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
-**7B-1 — B1 et B2 : hérédité, développement, appuis.** La 7A est faite (20/12/2026). Les optimisations sont
-reportées à plus tard (décision du propriétaire) : la 7B peut commencer.
+**7B-2 — B3 : mutation et viabilité.** La 7B-1 est faite (20/12/2026) : graphe héritable, développement, appuis,
+anciens corps identiques bit à bit. Lire d'abord [PHASE_7_CORPS.md](PHASE_7_CORPS.md) (conception et réglages du graphe).
 
 ## À lire au début d'une session
 
@@ -27,7 +27,7 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [x] | 7A-1 | A1 témoins, A2 chartes et validateur |
 | [x] | 7A-2 | A3 budgets, galerie, classification des formes |
 | [x] | 7A-3 | A4 banc des voies de référence |
-| [ ] | 7B-1 | B1 et B2 : hérédité, développement, appuis |
+| [x] | 7B-1 | B1 et B2 : hérédité, développement, appuis |
 | [ ] | 7B-2 | B3 : mutation et viabilité |
 | [ ] | 7B-3 | B4 et B5 : recherche, spéciation, sauvegarde |
 | [ ] | 7C-1 | C1 et C2 : pose pilotée par les appuis |
@@ -61,3 +61,31 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 - **Ce que la 7B doit changer** (constats des voies) : perdre la dernière paire de pattes est avantagé même au témoin,
   et retrouver une paire est défavorable en forêt dense (s = −0,36) : le bourgeon et la patte auxiliaire doivent apporter
   un gain local mesurable.
+- **Après la 7B-1** (`Tools/Scripts/body_graph.txt`, 20 graines × 5 répétitions ; 10 × 3 ne tranche pas un effet de
+  ~15 %). En pente rocheuse, le bourgeon donne +0,14 [−0,02 ; +0,31] et la patte auxiliaire −0,01 [−0,15 ; +0,17]. Au
+  témoin (plaine rase), l'auxiliaire est défavorable (−0,26), ce qui est conforme. Le compromis existe donc, mais la
+  vitesse sur pente raide ne paie pas sur une île sans prédateur. En 7B-2, donner aux membres auxiliaires un gain d'accès
+  et pas seulement de vitesse :
+  - grimpe (`Grip` vers `Climbing`, canopée et fruits) ;
+  - terrier (fouille) ;
+  - sous-bois pour un corps assez léger (limite de masse 0,95, inaccessible au corps long du banc).
+
+  Refaire les deux marches, et la paire porteuse, une fois les mutations en place.
+- **Ce qui reste du B1/B2 pour la 7B-2** :
+  - recombinaison paire par paire par clé (la 7B-1 transmet le graphe entier d'un parent, avec un tirage seulement quand
+    un parent a un graphe) ;
+  - remplacement du tirage `Legs ±1`, encore fait mais sans effet quand le graphe est présent, par les opérations de
+    structure ;
+  - représentation simple des bourgeons à l'écran (le squelette dessine `LegPairs`, les paires porteuses arrondies) ;
+  - fiche `ForelimbBud` à compléter puis passer en Ready.
+
+  Le graphe n'entre dans les sauvegardes qu'une fois présent ; la v13 (7B-3) devra l'inclure dans l'empreinte (déjà
+  fait dans `ComputeStateChecksum` quand il est présent) et la permutation.
+- **Équilibre et centre de masse** : le redressement dépend de la place de la paire (bassin), mais `Balance` lit encore
+  l'ancienne formule de la queue. À relier au centre de masse avec la pose (7C).
+- **Coût de la 7B-1** : +5 % par pas (0,43 ms à 840 individus), dû à la taille de l'individu (2 384 octets, dont
+  `FEvoDevelopedBody` 780). Si le chantier d'optimisation le demande, sortir le corps développé de l'individu : les
+  outils peuvent le recalculer depuis le génome.
+- **Compiler avec l'éditeur ouvert** : `Saved/Phase7B` est une copie du projet dont `Source` et `Tools` sont des
+  jonctions vers le dépôt. Faire `& Saved\Phase7B\Tools\Build.ps1 -IgnoreLiveCoding`, puis lancer les scripts par
+  `Saved\Phase7B\Tools\*.ps1`. Recopier dans le dépôt les assets régénérés (`Content/Charters`).

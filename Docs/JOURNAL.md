@@ -347,3 +347,19 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   0,41 ms/pas à 840 individus (climat 0,03, plantes 0,13, créatures 0,23), 0,6–0,7 ms à 2 000 ; phénotype 1 µs ;
   snapshot 1,2 Mo à 795 individus ; rendu en pause 143 / 132 / 93 images/s (orbite, mi-hauteur, sol), ×100 à 2 000
   individus non atteint (×19 à ×29).
+- 20/12/2026 : 7B-1 (B1 et B2), graphe héritable du corps et développement (`Genetics/EvoBodyGraph.*`,
+  `Docs/PHASE_7_CORPS.md`). Génome : graphe absent par défaut, reconstruit sans tirage depuis `Legs`, `Tail` et `Sensors`,
+  donc format v12 inchangé. Développement : volumes, centre de masse, contact, force contre charge, part portée, traction,
+  entretien. Plan : ancien calcul au nombre continu de paires porteuses, plus des corrections nulles pour un ancien corps.
+  Vérifié : `evo.TestBodyGraph` PASSED, avec 1 068 contrôles, 1 030 anciens corps identiques bit à bit à l'oracle et un
+  appui minimal de 1,045 pour un ancien corps. `Witness.ps1 -Name 7B-1` : 30 graines et 30 rejeux identiques
+  (`CompareBench.ps1`), 139 corps et articulations identiques (`CompareBodies.ps1`, nouveau). Sauvegardes v2 à v12 relues,
+  permutation identique. Validateur 35/35. Banc des voies, marches bourgeon et auxiliaire désormais exécutables :
+  - sur 20 graines × 5, en pente rocheuse : bourgeon +0,14 [−0,02 ; +0,31], auxiliaire −0,01 [−0,15 ; +0,17] ;
+  - témoin plaine rase : bourgeon +0,37 [−0,02 ; +0,94], auxiliaire −0,26 [−0,46 ; −0,02].
+
+  Premier passage écarté car biaisé : traction sur tout relief, d'où auxiliaire +0,61 avec un témoin à +0,69. Désormais une
+  pente compte au-delà de 0,03 d'écart d'altitude. Le sous-bois est inaccessible au corps long (masse ≥ 1, limite 0,95).
+  Coûts : 0,43 ms par pas à 840 individus (créatures 0,25, +5 % sur la 7A), individu 2 384 octets, phénotype 1,02 µs,
+  snapshot en mémoire 1,58 Mo à 795 individus (génome 956 octets). Compilé dans une copie (`Saved/Phase7B`, sources en
+  jonction), l'éditeur du projet étant ouvert.

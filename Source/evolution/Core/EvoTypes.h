@@ -25,6 +25,13 @@ static constexpr int32 EvoMaxFactors = 8;
 /** Capacity of the food web: food resources are data (UEvoSimulationConfig::FoodResources). */
 static constexpr int32 EvoMaxFoods = 16;
 
+/** Compiled capacities of the body graph (FEvoBodyGenome): the data may ask for less, never for more (phase 7, decision 1). */
+static constexpr int32 EvoCapAxialSegments = 16;
+static constexpr int32 EvoCapAppendagePairs = 8;
+static constexpr int32 EvoCapLimbBones = 2;
+static constexpr int32 EvoCapDigits = 5;
+static constexpr int32 EvoCapSenseSlots = 8;
+
 /** Biomes computed from temperature, humidity and altitude. */
 UENUM(BlueprintType)
 enum class EEvoBiome : uint8

@@ -110,7 +110,12 @@ float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 		const bool bAir = TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Air);
 		// The body plan moves in its own way in each medium: undulating in water, slipping through burrows.
 		const bool bBurrow = TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Burrow);
-		const float Gait = bWater ? C.Phenotype.Body.SwimGait : bBurrow ? C.Phenotype.Body.BurrowGait : bAir ? 1.f : C.Phenotype.Body.GroundGait;
+		float Gait = bWater ? C.Phenotype.Body.SwimGait : bBurrow ? C.Phenotype.Body.BurrowGait : bAir ? 1.f : C.Phenotype.Body.GroundGait;
+		// Limbs that touch the ground without bearing push the body through the stems (nothing for bodies without them).
+		if (TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Understory) && C.Phenotype.Body.Traction > 0.f)
+		{
+			Gait *= 1.f + GenomeConfig->BodyGraph.TractionUnderstory * C.Phenotype.Body.Traction;
+		}
 		return C.Phenotype.BaseSpeed * Gait * (H ? H->SpeedScale : 1.f) * (bWater ? 1.f + Config->FinWaterSpeedBonus * C.Phenotype.Fins : (bAir ? MembraneBonus : FinsOnLand));
 	}
 	if (C.TargetCell == C.Cell && C.TargetLayer != C.Layer)
@@ -125,7 +130,15 @@ float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 		return C.Phenotype.BaseSpeed * FMath::Lerp(Config->CanopySpeedScale.X, Config->CanopySpeedScale.Y, FMath::Clamp(C.Phenotype.Climbing, 0.f, 1.f)) * FinsOnLand;
 	}
 	const bool bCoast = Biome.IsValidIndex(C.Cell) && Biome[C.Cell] == static_cast<uint8>(EEvoBiome::Coast);
-	return C.Phenotype.Speed * (bCoast ? 1.f + Config->FinCoastSpeedBonus * C.Phenotype.Fins : FinsOnLand);
+	float Slope = 1.f;
+	// Limbs that touch the ground without bearing grip the rock up and down a slope (nothing for bodies without them).
+	if (C.Phenotype.Body.Traction > 0.f && C.TargetCell != C.Cell && Altitude.IsValidIndex(C.TargetCell) && Altitude.IsValidIndex(C.Cell))
+	{
+		const FEvoBodyGraphTuning& G = GenomeConfig->BodyGraph;
+		const float Steepness = FMath::Clamp((FMath::Abs(Altitude[C.TargetCell] - Altitude[C.Cell]) - G.SlopeFrom) / FMath::Max(0.001f, G.SlopeReference - G.SlopeFrom), 0.f, 1.f);
+		Slope = 1.f + G.TractionSlope * C.Phenotype.Body.Traction * Steepness;
+	}
+	return C.Phenotype.Speed * Slope * (bCoast ? 1.f + Config->FinCoastSpeedBonus * C.Phenotype.Fins : FinsOnLand);
 }
 
 void UEvoSimulationSubsystem::AdjustLayer(const FEvoCreature& C, int32 Delta)

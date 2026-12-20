@@ -113,3 +113,24 @@ milieu, graine, répétition, bras, N0, NT, porteurs, naissances, décès, coût
 - `evo.PhenotypeCost` : temps pour passer d'un génome à un corps (une fois par naissance).
 - `evo.FrameCost <secondes> [population] [vitesse]` et `Tools/Scripts/frames.txt` : images par seconde, fils de jeu et de
   rendu, GPU, simulation et vitesse réellement atteinte.
+
+## Instruments ajoutés en 7B
+
+- `evo.TestBodyGraph` (`Tools/Scripts/body_graph.txt`) : autotest du graphe du corps (voir
+  [PHASE_7_CORPS.md](PHASE_7_CORPS.md)). Il vérifie :
+  - que plus de 1 000 anciens corps sont identiques bit à bit à l'ancien calcul ;
+  - le découpage d'un segment ;
+  - la croissance d'une paire de 0 à 1 sans saut, à l'avant et au bassin ;
+  - les rôles (le bourgeon pousse sans porter, une petite paire seule ne lève pas le tronc, une paire à l'avant ne se
+    dresse pas) ;
+  - la charge, la perte d'un appui, de 5 à 8 paires, les données abîmées ;
+  - l'hérédité sans tirage nouveau.
+- `.\Tools\CompareBodies.ps1 <référence> <archive>` : compare les corps fixes de `evo.WitnessBodies` colonne par colonne.
+  Les colonnes ajoutées depuis sont listées sans être jugées, et les articulations doivent être identiques.
+  Exemple : `.\Tools\CompareBodies.ps1 Tools\Fixtures\Witness\7A bodies`.
+- Banc des voies :
+  - une variante peut ajouter des paires au graphe (`Appendages` : place, identité, croissance, robustesse) ;
+  - un milieu a un relief réglable (`Relief`, 0,02 presque plat, 0,12 pente rocheuse) ;
+  - les marches « bourgeon » et « patte auxiliaire » de la voie des pattes sont maintenant exécutables.
+- `evo.Creature` affiche le graphe développé : chaque paire, sa place, sa croissance, son contact, sa part portée et sa
+  poussée.

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Core/EvoTypes.h"
+#include "Genetics/EvoBodyGraph.h"
 #include "EvoGenome.generated.h"
 
 /**
@@ -44,6 +45,14 @@ struct EVOLUTION_API FEvoGenome
 	/** Lineage colour (hue in [0, 1]); drifts very slowly so a species keeps a recognisable colour. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Genome", meta = (ClampMin = "0", ClampMax = "1"))
 	float Hue = 0.33f;
+
+	/**
+	 * Body graph (phase 7B): segments, pairs of appendages, sense slots. Absent (version 0) while no change of structure
+	 * has touched the lineage: the body is then the one the Legs and Tail modules describe (UEvoGenomeConfig::ResolveBodyGenome).
+	 * Present, it is the only authority on the appendages and the Legs module follows it as a projection.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Genome")
+	FEvoBodyGenome BodyGraph;
 
 	/** Value of a gene, 0.5 for an index the genome config does not define. */
 	FORCEINLINE float Get(int32 Index) const { return (Index >= 0 && Index < EvoMaxGenes) ? Genes[Index] : 0.5f; }
@@ -189,6 +198,35 @@ struct EVOLUTION_API FEvoBodyPlan
 	/** 0..1: whole-body undulation (long, legless bodies), for crawling, burrowing and swimming. */
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
 	float Undulation = 0.f;
+
+	// --- Body graph (phase 7B): LegPairs above is the rounding of PrincipalPairs ---
+	/** Pairs of appendages developed (growth above zero), whatever their role. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Graph")
+	int32 ExpressedPairs = 2;
+
+	/** Walking pairs that carry the body, counted continuously: a pair growing into a support counts in part. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Graph")
+	float PrincipalPairs = 2.f;
+
+	/** Expressed pairs that do not walk (arms, wings, fins). */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Graph")
+	int32 FreePairs = 0;
+
+	/** Push of the limbs that touch the ground without bearing: faster in the understory and on slopes, better grip and digging. 0 without them. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Graph")
+	float Traction = 0.f;
+
+	/** 0..1: a body on one pair can rear up (its pair at the pelvis); 0 without any bearing pair. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Graph")
+	float Uprightness = 1.f;
+
+	/** Centre of mass along the axis, in girths from the middle of the trunk (+ towards the head). */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Graph")
+	float CenterOfMass = 0.f;
+
+	/** Force of the bearing limbs over the force the load of the body needs (below 1 the trunk sags). */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Graph")
+	float Support = 1.f;
 };
 
 /**
@@ -230,6 +268,8 @@ struct FEvoPhenotype
 	float Climbing = 0.f;		// 0..1, reaching and moving in the canopy (below the config minimum: cannot climb)
 	/** Shape of the body and what it changes (mass, gaits, stature, grip...). */
 	FEvoBodyPlan Body;
+	/** The body graph as developed: segments, pairs and their roles, head anchors (details behind Body). */
+	FEvoDevelopedBody Developed;
 	// Digestion of each food is the trait its food resource names (UEvoFoodResource::DigestionTrait).
 	/** Comfort range per environment factor (same order as the simulation config). */
 	FEvoToleranceWindow Tolerance[EvoMaxFactors];

@@ -997,6 +997,24 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 		Hash = HashCombine(Hash, GetTypeHash(static_cast<uint8>(C.State)));
 		Hash = FCrc::MemCrc32(C.Genome.Genes, sizeof(C.Genome.Genes), Hash);
 		Hash = FCrc::MemCrc32(C.Genome.Modules, sizeof(C.Genome.Modules), Hash);
+		// Body graph field by field (never padding), only when present: genomes without one hash as before.
+		const FEvoBodyGenome& Body = C.Genome.BodyGraph;
+		if (Body.IsPresent())
+		{
+			for (uint8 Value : { Body.Version, Body.NumSegments, Body.NumPairs, Body.NumSenses }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
+			for (int32 I = 0; I < Body.NumSegments; ++I)
+			{
+				Hash = HashCombine(Hash, GetTypeHash(Body.Segments[I].Key));
+				Hash = HashCombine(Hash, GetTypeHash(Body.Segments[I].Weight));
+			}
+			for (int32 I = 0; I < Body.NumPairs; ++I)
+			{
+				const FEvoAppendageGene& P = Body.Pairs[I];
+				for (uint8 Value : { P.Key, P.Anchor, static_cast<uint8>(P.Identity), static_cast<uint8>(P.Ancestral), static_cast<uint8>(P.Origin) }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
+				for (float Value : { P.Position, P.Growth, P.Robustness }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
+				Hash = HashCombine(Hash, GetTypeHash(P.OriginCarrier));
+			}
+		}
 	}
 	for (const FEvoSpecies& S : Species)
 	{

@@ -214,7 +214,7 @@ bool EvoCharterDefaults::Upgrade(UEvoFormCatalog& Catalog)
 bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 {
 	using namespace EvoCharterDefaultsPrivate;
-	constexpr int32 Version = 1;
+	constexpr int32 Version = 2;
 	if (Catalog.DefaultsVersion >= Version) { return false; }
 	TArray<FEvoPath> Newer;
 	using Genes = TMap<FName, float>;
@@ -343,6 +343,35 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 		}
 	}
 	AddMissing(Catalog.Paths, Newer);
+
+	// Version 2 (phase 7B-1): the bud and the auxiliary leg can be run. A step still waiting as it was delivered becomes its
+	// runnable version; a step the owner already changed (no longer waiting) is kept as it is.
+	if (Catalog.DefaultsVersion < 2)
+	{
+		const FEvoPathVariant LongBody = Variant({ { TEXT("BodyLength"), 0.7f }, { TEXT("TailLength"), 0.6f }, { TEXT("Proportions"), 0.3f } });
+		const FEvoPathEnvironment Bare = Place(TEXT("plaine rase"), 17.f, 0.33f, 0.6f);
+		FEvoPathEnvironment Rock = Place(TEXT("pente rocheuse"), 14.f, 0.45f, 0.8f);
+		Rock.Altitude = 0.15f;
+		Rock.Relief = 0.12f;
+		auto Limb = [](float Growth) { FEvoPathAppendage Out; Out.Position = 0.34f; Out.Identity = EEvoAppendageIdentity::Leg; Out.Growth = Growth; return Out; };
+		FEvoPath Steps;
+		FEvoPathVariant None = Variant({}, { { TEXT("Legs"), 0 } });
+		FEvoPathVariant Bud = None;
+		Bud.Appendages.Add(Limb(0.15f));
+		FEvoPathVariant Auxiliary = None;
+		Auxiliary.Appendages.Add(Limb(0.45f));
+		// The understory only takes bodies of 0.95 at most: a long legless herbivore is heavier, so its bud is tried on rock.
+		Step(Steps, TEXT("Bud"), TEXT("Aucune → bourgeon antérieur : un peu de prise sur la roche"), None, Bud, Rock, Bare, TEXT("Traction")).Background = LongBody;
+		Step(Steps, TEXT("Auxiliary"), TEXT("Bourgeon → patte auxiliaire : pousse sans porter"), Bud, Auxiliary, Rock, Bare, TEXT("Traction")).Background = LongBody;
+		if (FEvoPath* Legs = Catalog.Paths.FindByPredicate([](const FEvoPath& P) { return P.Id == TEXT("LegsReturn"); }))
+		{
+			for (FEvoPathStep& Existing : Legs->Steps)
+			{
+				const FEvoPathStep* Runnable = Steps.Find(Existing.Id);
+				if (Runnable && !Existing.Waiting.IsEmpty()) { Existing = *Runnable; }
+			}
+		}
+	}
 	Catalog.DefaultsVersion = Version;
 	return true;
 }

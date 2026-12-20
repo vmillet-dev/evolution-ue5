@@ -1185,26 +1185,60 @@ tard ; ces chiffres servent de référence pour vérifier que les tranches suiva
 
 ### 7B — Le corps comme graphe
 
-- [ ] Axe en segments (cou, tronc, queue) avec des emplacements d'appendices portant une identité
+- [x] Axe en segments (cou, tronc, queue) avec des emplacements d'appendices portant une identité
   (patte, bras, aile, nageoire, aucune) et une place avant ou arrière, pour distinguer membres
   antérieurs et postérieurs. Emplacements d'organes de la tête (yeux, oreilles, museau, antennes),
   requis par la 7F.
 - [ ] Orientation du corps, de l'horizontale au dressé, et centre de masse. L'équilibre du bipède
-  vient du graphe (bassin, queue).
+  vient du graphe (bassin, queue). *(en cours : centre de masse calculé, redressement seulement avec la
+  paire au bassin ; l'équilibre lit encore l'ancienne formule de la queue, à relier au centre de masse
+  avec la pose de la 7C)*
 - [ ] **Bourgeons** : un appendice naît à taille quasi nulle et grandit par régulation, sans saut.
   Duplication et suppression bornées de segments et d'appendices. Taux de mutation structurelle par
-  classe, réglés en données.
-- [ ] Un membre porte le corps selon sa force et sa longueur face à la masse : vestigial (il traîne),
+  classe, réglés en données. *(en cours : croissance continue de 0 à 1 vérifiée sans saut, coût selon le
+  développement ; mutations de structure en 7B-2)*
+- [x] Un membre porte le corps selon sa force et sa longueur face à la masse : vestigial (il traîne),
   auxiliaire (il aide la prise, la nage ou le terrier), principal. Chaque marche alimente au moins un
   mécanisme.
 - [ ] Atavisme : la perte d'un appendice laisse une variante dormante (caractères ancestraux de la
-  phase 3) qui peut se réexprimer.
+  phase 3) qui peut se réexprimer. *(en cours : la paire perdue garde sa clé et son identité ancestrale ;
+  réexpression par mutation en 7B-2)*
 - [ ] Filtre de viabilité et mortalité « développement » visible dans les causes de mortalité.
-- [ ] Sauvegarde v5, avec reprise des v2 à v4 par conversion nom à nom. Nouveau banc de référence,
-  assumé et consigné.
+- [ ] Sauvegarde v13 (et non v5, déjà prise par les événements : voir l'instruction technique), avec
+  reprise des v2 à v12 par conversion nom à nom. Nouveau banc de référence, assumé et consigné.
+  *(7B-1 ne change pas le format : un génome sans changement de structure n'a pas de graphe et la v12
+  le relit tel quel)*
 
 **Validation** — Voie serpent ↔ quadrupède avec témoins et coefficient de sélection par étape. Les
 anciens génomes (0 à 4 paires de pattes) donnent le même corps qu'avant.
+
+#### 7B-1 — Graphe héritable et développement (fait, 20/12/2026)
+
+Conception : [Docs/PHASE_7_CORPS.md](Docs/PHASE_7_CORPS.md). Le génome porte un graphe du corps (`FEvoBodyGenome` :
+16 segments, 8 paires, 8 emplacements de tête, clés stables, variantes dormantes), absent tant qu'aucun changement de
+structure n'a touché la lignée (le corps est alors celui des modules, reconstruit sans tirage). Le développement calcule
+volumes, centre de masse, contact, force contre charge, part portée de chaque paire, traction et entretien. Le plan du
+corps reprend l'ancien calcul pour le nombre de paires porteuses compté en continu, avec des corrections nulles pour un
+ancien corps.
+
+- Anciens corps identiques **bit à bit** : 1 030 génomes dans `evo.TestBodyGraph` (PASSED, 1 068 contrôles), 139 corps
+  fixes et leurs articulations, 30 parties et 30 rejeux des trois bancs identiques au témoin 7A, sauvegardes v2 à v12
+  relues. Le nouveau banc de référence est donc l'ancien.
+- Un bourgeon pousse sans porter. Une petite paire seule ne lève pas le tronc, et une paire avancée ne se dresse pas.
+  Des membres grêles sous un corps lourd le laissent s'affaisser.
+- Coût : 0,43 ms par pas à 840 individus (créatures 0,25), contre 0,41 (0,23) en 7A, soit +5 %. Un individu pèse
+  2 384 octets et un génome 956. Phénotype : 1,02 µs.
+
+**Constats des voies** — Banc de 20 graines × 5 répétitions, milieux fixés d'avance :
+
+| Marche | Cible : pente rocheuse | Témoin : plaine rase |
+|---|---|---|
+| Bourgeon | s = +0,14 [−0,02 ; +0,31], à confirmer | s = +0,37 [−0,02 ; +0,94], bruité |
+| Patte auxiliaire | s = −0,01 [−0,15 ; +0,17], pas d'avantage | s = −0,26 [−0,46 ; −0,02], désavantage conforme |
+
+Le compromis de la patte auxiliaire existe, mais son gain local (vitesse sur les pentes raides) ne fait que compenser
+son coût sur une île sans prédateur. Le sous-bois est hors de portée d'un herbivore long (masse ≥ 1, limite 0,95).
+La 7B-2 doit donner aux membres auxiliaires un gain d'accès, et pas seulement de vitesse.
 
 ### 7C — Animation procédurale générale
 

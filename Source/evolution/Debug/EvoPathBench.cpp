@@ -130,7 +130,7 @@ namespace EvoPathBench
 			{
 				const FVector3f P = Grid.GetCellCenter(Cell);
 				const bool bIsland = P.X > 0.72f;
-				const float Relief = 0.02f * FMath::Sin(17.f * P.Y) * FMath::Cos(13.f * P.Z);
+				const float Relief = Place.Relief * FMath::Sin(17.f * P.Y) * FMath::Cos(13.f * P.Z);
 				const bool bLake = bIsland && Place.LakeEvery > 0 && Cell % Place.LakeEvery == 0 && P.X > 0.76f;
 				Planet.Altitude[Cell] = !bIsland ? -0.3f : bLake ? -0.12f : Place.Altitude + Relief;
 				Planet.Fertility[Cell] = bIsland ? Place.Fertility : 0.3f;
@@ -204,6 +204,40 @@ namespace EvoPathBench
 			for (const TPair<FName, int32>& Module : Variant.Modules) { G.SetModule(Genome->FindModule(Module.Key), Module.Value); }
 		}
 
+		/** The step changes the body graph: both arms get one, so that A and B follow the same rules of inheritance. */
+		bool UsesBodyGraph() const { return !Step->Background.Appendages.IsEmpty() || !Step->A.Appendages.IsEmpty() || !Step->B.Appendages.IsEmpty(); }
+
+		void AddAppendages(const FEvoPathVariant& Variant, FEvoGenome& G) const
+		{
+			FEvoBodyGenome& Body = G.BodyGraph;
+			for (const FEvoPathAppendage& A : Variant.Appendages)
+			{
+				if (Body.NumPairs >= EvoCapAppendagePairs) { break; }
+				FEvoAppendageGene& P = Body.Pairs[Body.NumPairs];
+				P = FEvoAppendageGene();
+				P.Key = Body.FreePairKey();
+				P.Identity = P.Ancestral = A.Identity;
+				P.Origin = EEvoAppendageOrigin::Test;
+				P.Growth = A.Growth;
+				P.Robustness = A.Robustness;
+				EvoBodyGraph::PlaceOnTrunk(Body, P, A.Position);
+				++Body.NumPairs;
+			}
+		}
+
+		/** Growth of the pair standing near a place of the trunk (0 when there is none). */
+		float GrowthNear(const FEvoGenome& G, const FEvoPathAppendage& Wanted) const
+		{
+			FEvoBodyGenome Scratch;
+			const FEvoBodyGenome& Body = Genome->ResolveBodyGenome(G, Scratch);
+			for (int32 I = 0; I < Body.NumPairs; ++I)
+			{
+				const FEvoAppendageGene& P = Body.Pairs[I];
+				if (P.Identity == Wanted.Identity && FMath::Abs(EvoBodyGraph::TrunkPosition(Body, P) - Wanted.Position) < 0.1f) { return P.Growth; }
+			}
+			return 0.f;
+		}
+
 		/** Carries B's version of what the step changes (rather than A's). */
 		bool Carries(const FEvoGenome& G) const
 		{
@@ -221,6 +255,14 @@ namespace EvoPathBench
 				++Checked;
 				Closer += G.GetModule(Genome->FindModule(Module.Key)) == Module.Value;
 			}
+			for (const FEvoPathAppendage& Wanted : Step->B.Appendages)
+			{
+				// A's version of that pair: the same place in A, or none.
+				const FEvoPathAppendage* InA = Step->A.Appendages.FindByPredicate([&Wanted](const FEvoPathAppendage& X) { return X.Identity == Wanted.Identity && FMath::Abs(X.Position - Wanted.Position) < 0.1f; });
+				const float Growth = GrowthNear(G, Wanted);
+				++Checked;
+				Closer += FMath::Abs(Growth - Wanted.Growth) < FMath::Abs(Growth - (InA ? InA->Growth : 0.f));
+			}
 			return Checked > 0 && Closer * 2 > Checked;
 		}
 
@@ -237,6 +279,13 @@ namespace EvoPathBench
 			{
 				Apply(Step->Background, C.Genome);
 				Apply(bB ? Step->B : Step->A, C.Genome);
+				if (UsesBodyGraph())
+				{
+					Genome->Sanitize(C.Genome);
+					Genome->MaterializeBodyGraph(C.Genome);
+					AddAppendages(Step->Background, C.Genome);
+					AddAppendages(bB ? Step->B : Step->A, C.Genome);
+				}
 				Genome->Sanitize(C.Genome);
 				// Both arms start with the same share of their own reserve.
 				const FEvoPhenotype P = Sim->ComputePhenotype(C.Genome, 0);
