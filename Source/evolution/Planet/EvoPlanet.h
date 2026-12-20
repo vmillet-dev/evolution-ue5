@@ -120,6 +120,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Planet")
 	void ShowBrush(int32 CenterCell, float RadiusCells, FLinearColor Color);
 
+	/** The real footprint of a gesture: Marks gives another colour to some cells (about to drown, to emerge...). */
+	void ShowFootprint(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, FLinearColor Color, const TMap<int32, FLinearColor>& Marks);
+
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Planet")
 	void HideBrush();
 

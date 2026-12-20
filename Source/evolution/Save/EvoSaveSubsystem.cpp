@@ -21,6 +21,11 @@ bool UEvoSaveSubsystem::HasSave() const
 	return UGameplayStatics::DoesSaveGameExist(GetSlotName(), 0);
 }
 
+bool UEvoSaveSubsystem::HasSaveBeforeChange() const
+{
+	return UGameplayStatics::DoesSaveGameExist(BeforeChangeSlot, 0);
+}
+
 void UEvoSaveSubsystem::DeleteSave()
 {
 	UGameplayStatics::DeleteGameInSlot(GetSlotName(), 0);
@@ -51,6 +56,8 @@ bool UEvoSaveSubsystem::SaveWorldToSlot(const UObject* WorldContextObject, const
 	if (const UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(WorldContextObject))
 	{
 		Save->DivineEnergy = Powers->GetEnergy();
+		Save->UndoStack = Powers->GetUndoStack();
+		Save->RedoStack = Powers->GetRedoStack();
 	}
 	if (const UEvoObjectiveSubsystem* Objectives = UEvoObjectiveSubsystem::Get(WorldContextObject))
 	{
@@ -95,6 +102,7 @@ bool UEvoSaveSubsystem::LoadWorldFromSlot(const UObject* WorldContextObject, con
 	if (UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(WorldContextObject))
 	{
 		Powers->InitializeForLevel(Level, Save->DivineEnergy);
+		Powers->RestoreHistory(Save->UndoStack, Save->RedoStack);
 	}
 	if (UEvoObjectiveSubsystem* Objectives = UEvoObjectiveSubsystem::Get(WorldContextObject))
 	{

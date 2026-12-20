@@ -1,0 +1,7 @@
+# Cost of the three diets of planted foods in free evolution: the same seeds with their genes possible, then locked (control).
+wait 2
+evo.Bench 30 30 5
+evo.LockGenes Lichenivory,Fungivory,Succulence
+evo.Bench 30 30 5
+wait 1
+evo.Quit

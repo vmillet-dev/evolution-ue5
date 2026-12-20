@@ -146,9 +146,12 @@ float UEvoSimulationSubsystem::ComputeFoodCapacity(int32 FoodIndex, int32 Cell) 
 	{
 		return 0.f;
 	}
+	// Planted foods: only where someone planted them, or where they have spread since.
+	const float Cover = Food->bPlanted ? GetPlantingCover(Food->Id, Cell) : 1.f;
+	if (Cover <= 0.f) { return 0.f; }
 	// The cell sets what grows: trees for leaves, warmth and moisture for insects, grass and dryness for seeds...
 	const float MaxGrass = FMath::Max(Config->MaxBiomass, 1.f);
-	float Capacity = Food->Capacity;
+	float Capacity = Food->Capacity * Cover;
 	for (const FEvoFoodDriver& Driver : Food->Drivers)
 	{
 		float Value = 0.f;

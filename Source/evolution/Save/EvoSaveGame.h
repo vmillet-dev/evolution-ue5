@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
 #include "Simulation/EvoSimulationTypes.h"
+#include "Simulation/EvoWorldEditTypes.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Narrative/EvoDirectorSubsystem.h"
 #include "EvoSaveGame.generated.h"
@@ -33,6 +34,10 @@ public:
 
 	UPROPERTY()
 	float DivineEnergy = 0.f;
+
+	/** Terrain strokes that can still be undone or redone (levels with free editing). */
+	UPROPERTY() TArray<FEvoTerrainStroke> UndoStack;
+	UPROPERTY() TArray<FEvoTerrainStroke> RedoStack;
 
 	UPROPERTY()
 	int32 ObjectiveIndex = 0;

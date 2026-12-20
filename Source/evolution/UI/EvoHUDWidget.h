@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "UI/EvoUserWidget.h"
 #include "Narrative/EvoJournalSubsystem.h"
+#include "UI/EvoBookWidget.h"
 #include "EvoHUDWidget.generated.h"
 
 class UTextBlock;
@@ -29,6 +30,9 @@ public:
 	bool BlocksPlanetInput() const;
 	void ToggleObservation();
 	void ShowLineage(int32 SpeciesId, bool bDiscovery = false);
+	/** Opens the book of the planet on a page (the other dialogs close). */
+	void ShowBook(EEvoBookPage Page, int32 Subject = INDEX_NONE);
+	UEvoBookWidget* GetBook() const { return Book; }
 	bool CloseLineage();
 	void ShowComparison(int32 SpeciesId);
 	UFUNCTION() void CloseComparison();
@@ -94,21 +98,20 @@ protected:
 	};
 	TArray<FCensus> Samples;
 	int32 BestSpecies = 0, BestIndividuals = 0;
-	bool bShowResearch = false;
 	UFUNCTION() void ResetCensus();
 	UFUNCTION() void SampleCensus();
 	UFUNCTION() void ToggleResearch();
 	void RefreshCensus();
+	void RefreshResearch();
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> SpeciesCount;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> IndividualCount;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> Records;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> PopulationRecord;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> Balance;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> NextMilestone;
-	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> ResearchDetails;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> ResearchButton;
-	/** Preview targets, species and individuals. No unlocks until the research system is available. */
-	UPROPERTY(EditAnywhere, Category="Research") TArray<FIntPoint> PreviewTargets = { FIntPoint(2, 100), FIntPoint(4, 300), FIntPoint(8, 600) };
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> ResearchLabel;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UEvoBookWidget> Book;
 
 	UFUNCTION() void HandleJournalEntry(const FEvoJournalEntry& Entry);
 

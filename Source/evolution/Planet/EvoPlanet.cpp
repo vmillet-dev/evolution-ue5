@@ -273,6 +273,11 @@ void AEvoPlanet::ShowBrush(int32 CenterCell, float RadiusCells, FLinearColor Col
 	BrushPreview->ShowCells(Cells, Weights, Color);
 }
 
+void AEvoPlanet::ShowFootprint(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, FLinearColor Color, const TMap<int32, FLinearColor>& Marks)
+{
+	BrushPreview->ShowCells(Cells, Weights, Color, &Marks);
+}
+
 void AEvoPlanet::HideBrush()
 {
 	BrushPreview->Hide();

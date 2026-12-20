@@ -504,7 +504,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
 	float RegulationChance = 0.35f;
 
-	FEvoGenome Recombine(const FEvoGenome& A, const FEvoGenome& B, FRandomStream& Rng) const;
+	/** OutOrigins: which parent gave each gene (the expressed copy) and module. */
+	FEvoGenome Recombine(const FEvoGenome& A, const FEvoGenome& B, FRandomStream& Rng, struct FEvoGeneOrigins* OutOrigins = nullptr) const;
+	/** Marks what a mutation changed between the inherited genome and the child. */
+	void MarkMutations(const FEvoGenome& Inherited, const FEvoGenome& Child, struct FEvoGeneOrigins& Origins) const;
 
 	/** Global multiplier on every gene's sigma (tuning knob, also exposed as a console variable). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0"))
@@ -615,7 +618,10 @@ public:
 	float GetGeneValue(const FEvoGenome& Genome, FName GeneId) const;
 
 	/** Returns a mutated copy of Parent. */
-	FEvoGenome Mutate(const FEvoGenome& Parent, FRandomStream& Rng, float MutationScale = 1.f) const;
+	/** Locks: bits of the genes and modules that research has not opened yet (they stay as they are). */
+	FEvoGenome Mutate(const FEvoGenome& Parent, FRandomStream& Rng, float MutationScale = 1.f, uint64 GeneLocks = 0, uint32 ModuleLocks = 0) const;
+	/** Name of a gene or module found by Id. */
+	FText GetTraitLabel(FName Id) const;
 
 	/** Body plan of a genome (traits computed here). */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
@@ -628,8 +634,9 @@ public:
 	FEvoPhenotype ComputePhenotype(const FEvoGenome& Genome, const FEvoCreatureTuning& Tuning, TConstArrayView<TObjectPtr<UEvoEnvironmentFactor>> Factors) const;
 
 	/** Weighted genetic distance in [0, 1] (0 = identical). */
-	float GeneticDistance(const FEvoGenome& A, const FEvoGenome& B) const;
-	float GeneticDistance(const float* A, const float* B) const;
+	/** Ignored: bits of the genes left out (those research has not opened yet cannot tell two populations apart). */
+	float GeneticDistance(const FEvoGenome& A, const FEvoGenome& B, uint64 Ignored = 0) const;
+	float GeneticDistance(const float* A, const float* B, uint64 Ignored = 0) const;
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
 	FText GetGeneDisplayName(int32 GeneIndex) const { return Genes.IsValidIndex(GeneIndex) ? Genes[GeneIndex].DisplayName : FText::GetEmpty(); }

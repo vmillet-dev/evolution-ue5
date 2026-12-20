@@ -53,11 +53,13 @@ void UEvoPowerButtonWidget::Refresh()
 	const AEvoPlayerController* Controller = GetEvoController();
 	const bool bSelected = Controller && Controller->GetSelectedPowerIndex() == Index;
 	const UEvoPowerSubsystem* Powers = GetPowers();
-	const bool bAffordable = !Powers || Powers->CanAfford(Power);
+	const bool bLocked = Powers && Powers->IsToolLocked(Power);
+	const bool bAffordable = !bLocked && (!Powers || Powers->CanAfford(Power));
 
 	const FText Key = Index < 10 ? FText::AsNumber((Index + 1) % 10) : FText::GetEmpty();
 	SetText(HotkeyText, bSelected ? FText::Format(NSLOCTEXT("EvoUI", "ActiveKey", "› {0}"), Key) : Key);
-	const FText Cost = FText::AsNumber(Power->Cost);
+	const float Price = Powers ? Powers->GetCost(Power) : Power->Cost;
+	const FText Cost = FText::AsNumber(Price);
 	SetText(CostText, bAffordable ? Cost : FText::Format(NSLOCTEXT("EvoUI", "MissingEnergy", "! {0}"), Cost));
 	FLinearColor Frame = Power->Color;
 	Frame.A = bSelected ? 1.f : 0.f;
@@ -65,7 +67,9 @@ void UEvoPowerButtonWidget::Refresh()
 	Button->SetBackgroundColor(bSelected ? FLinearColor::LerpUsingHSV(IdleColor, Power->Color, 0.16f) : IdleColor);
 	Icon->SetColorAndOpacity(bAffordable ? FMath::Lerp(FLinearColor::White, Power->Color, 0.4f) : UnaffordableIconTint);
 	CostText->SetColorAndOpacity(bAffordable ? FSlateColor(FLinearColor(1.f, 0.85f, 0.45f)) : FSlateColor(FLinearColor(1.f, 0.55f, 0.42f)));
-	CostText->SetVisibility(Powers && Powers->UsesDivineEnergy() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	// A tool waiting for research says so instead of its price.
+	if (bLocked) { SetText(CostText, NSLOCTEXT("EvoUI", "ToolLockedMark", "locked")); }
+	CostText->SetVisibility(bLocked ? ESlateVisibility::HitTestInvisible : Powers && Powers->UsesDivineEnergy() && Price > 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 }
 
 void UEvoPowerButtonWidget::HandleClicked()

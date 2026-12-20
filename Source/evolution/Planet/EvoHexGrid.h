@@ -61,8 +61,9 @@ public:
 	/**
 	 * Cells whose centre is within AngularRadius (radians) of the centre cell, with a smooth falloff weight.
 	 * Breadth-first on the topology, then filtered by angle so the brush stays round.
+	 * Softness: share of the radius over which the weight fades (0.5 = full strength in the inner half, 0 = hard edge).
 	 */
-	void GatherCellsInRadius(int32 CenterCell, float RadiusInCells, TArray<int32>& OutCells, TArray<float>& OutWeights) const;
+	void GatherCellsInRadius(int32 CenterCell, float RadiusInCells, TArray<int32>& OutCells, TArray<float>& OutWeights, float Softness = 0.5f) const;
 
 	/** Breadth-first rings around a cell up to MaxRings (ring 0 = the cell). OutFirstStep gives, for each cell, the neighbour to step into to get there. */
 	void GatherRings(int32 CenterCell, int32 MaxRings, TArray<int32>& OutCells, TArray<int32>& OutRing, TArray<int32>& OutFirstStep) const;

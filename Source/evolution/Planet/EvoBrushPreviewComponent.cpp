@@ -25,7 +25,7 @@ void UEvoBrushPreviewComponent::Hide()
 	}
 }
 
-void UEvoBrushPreviewComponent::ShowCells(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, const FLinearColor& Color)
+void UEvoBrushPreviewComponent::ShowCells(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, const FLinearColor& Color, const TMap<int32, FLinearColor>* Marks)
 {
 	const AEvoPlanet* Planet = Cast<AEvoPlanet>(GetOwner());
 	const FEvoHexGrid* Grid = Planet ? Planet->GetGrid() : nullptr;
@@ -37,11 +37,18 @@ void UEvoBrushPreviewComponent::ShowCells(TConstArrayView<int32> Cells, TConstAr
 	}
 
 	const int32 TerrainVersion = Simulation ? Simulation->GetTerrainVersion() : 0;
-	if (ShownCells == Cells && ShownColor.Equals(Color) && ShownTerrainVersion == TerrainVersion)
+	uint32 MarksHash = 0;
+	if (Marks)
+	{
+		for (const auto& Mark : *Marks) { MarksHash += HashCombine(GetTypeHash(Mark.Key), GetTypeHash(Mark.Value)); }
+	}
+	if (ShownCells == Cells && ShownWeights == Weights && ShownMarks == MarksHash && ShownColor.Equals(Color) && ShownTerrainVersion == TerrainVersion)
 	{
 		return;
 	}
 	ShownCells = TArray<int32>(Cells.GetData(), Cells.Num());
+	ShownWeights = TArray<float>(Weights.GetData(), Weights.Num());
+	ShownMarks = MarksHash;
 	ShownColor = Color;
 	ShownTerrainVersion = TerrainVersion;
 
@@ -59,8 +66,9 @@ void UEvoBrushPreviewComponent::ShowCells(TConstArrayView<int32> Cells, TConstAr
 		// The cap follows the rendered ground (smooth relief) or the sea surface, through a ring of midpoints.
 		auto Lift = [&](const FVector& Dir) { return Dir * (Planet->GetGroundOrWaterRadius(Dir, Cell) + SurfaceOffset); };
 		const FVector Center = Lift(Up);
-		FLinearColor VertexColor = Color;
-		VertexColor.A = Weight;
+		const FLinearColor* Mark = Marks ? Marks->Find(Cell) : nullptr;
+		FLinearColor VertexColor = Mark ? *Mark : Color;
+		VertexColor.A = Mark ? 1.f : Weight;
 
 		const int32 CenterIndex = Positions.Add(Center);
 		Normals.Add(Up);

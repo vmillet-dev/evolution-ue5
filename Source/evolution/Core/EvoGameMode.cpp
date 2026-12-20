@@ -55,7 +55,8 @@ void AEvoGameMode::StartPlay()
 	{
 		if (UEvoSaveSubsystem* SaveSubsystem = GameInstance->GetSubsystem<UEvoSaveSubsystem>())
 		{
-			bLoaded = SaveSubsystem->LoadWorld(this);
+			const FString Slot = GameInstance->GetPendingSlot();
+			bLoaded = Slot.IsEmpty() ? SaveSubsystem->LoadWorld(this) : SaveSubsystem->LoadWorldFromSlot(this, Slot);
 		}
 	}
 

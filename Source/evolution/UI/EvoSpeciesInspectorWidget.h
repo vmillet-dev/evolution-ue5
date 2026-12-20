@@ -30,6 +30,11 @@ protected:
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> LineageButton;
 	UFUNCTION() void HandleLineage();
+	/** Page of the species in the codex, and life sheet of the followed animal (or of one of them). */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> CodexButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> LifeButton;
+	UFUNCTION() void HandleCodex();
+	UFUNCTION() void HandleLife();
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> CompareButton;
 	UFUNCTION() void HandleCompare();
 	UFUNCTION() void HandlePrevious();

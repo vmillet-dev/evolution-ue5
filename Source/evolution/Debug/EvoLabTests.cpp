@@ -231,7 +231,7 @@ namespace EvoLabTests
 		UE_LOG(LogEvolution, Display, TEXT("evo.TestLab %s: %s"), *Stage, bSuccess ? TEXT("PASSED") : TEXT("FAILED"));
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs UICommand(TEXT("evo.TestUI"), TEXT("evo.TestUI cell|clear|long|pause|<HUD button name>"),
+	static FAutoConsoleCommandWithWorldAndArgs UICommand(TEXT("evo.TestUI"), TEXT("evo.TestUI cell|clear|long|pause|aim [cell]|noaim|tool <asset>|sea <level>|<HUD button name>"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
@@ -252,6 +252,25 @@ namespace EvoLabTests
 				else { UE_LOG(LogEvolution, Error, TEXT("Missing button %s"), *Args[0]); }
 			}
 			else if (Args[0] == TEXT("pause")) { Controller->TogglePauseMenu(); }
+			else if (Args[0] == TEXT("aim"))
+			{
+				// Hovers the shore nearest to the herd, as the mouse would: the stakes of the active tool show up.
+				int32 Cell = Sim->GetCreatures().Num() ? Sim->GetCreatures()[0].Cell : 0;
+				if (Args.IsValidIndex(1)) { Cell = FCString::Atoi(*Args[1]); }
+				Controller->SetTestCell(Cell);
+				Controller->FocusCell(Cell);
+			}
+			else if (Args[0] == TEXT("noaim")) { Controller->SetTestCell(INDEX_NONE); }
+			else if (Args[0] == TEXT("tool") && Args.IsValidIndex(1))
+			{
+				const auto* Powers = UEvoPowerSubsystem::Get(World);
+				Controller->ClearPower();
+				for (int32 I = 0; I < Powers->GetAvailablePowers().Num(); ++I)
+				{
+					if (Powers->GetToolKey(I).Contains(Args[1])) { Controller->SelectPower(I); break; }
+				}
+			}
+			else if (Args[0] == TEXT("sea") && Args.IsValidIndex(1)) { UEvoPowerSubsystem::Get(World)->SetSeaTarget(FCString::Atof(*Args[1])); }
 			else if (Maps && Args[0] == TEXT("clear")) { Maps->PreviewCell = INDEX_NONE; }
 			else if (Maps && Args[0] == TEXT("cell"))
 			{

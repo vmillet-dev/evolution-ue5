@@ -24,7 +24,7 @@ $gameArgs = @("`"$EvoProject`"", "/Game/Maps/$map", "-game", "-EvoTestUI", "-Ren
     "-abslog=`"$log`"", "-EvoScript=`"$out\$scriptFile`"")
 if ($Large) { $gameArgs += "-EvoLargeText" }
 $p = Start-Process -FilePath $EvoEditor -ArgumentList $gameArgs -WindowStyle Hidden -PassThru
-if (-not $p.WaitForExit(110000)) { Stop-Process -Id $p.Id; throw "Timeout ($log)" }
+if (-not $p.WaitForExit(240000)) { Stop-Process -Id $p.Id; throw "Timeout ($log)" }
 if ($p.ExitCode -ne 0) { throw "Game exited with $($p.ExitCode) ($log)" }
 foreach ($match in [regex]::Matches($scriptText, 'evo\.Shot (\w+)')) {
     $file = $match.Groups[1].Value
@@ -40,12 +40,12 @@ foreach ($match in [regex]::Matches($scriptText, 'evo\.Shot (\w+)')) {
 
 # An image can exist even if a command was missing or an interaction failed.
 $report = Get-Content -LiteralPath $log -Raw
-$checks = [regex]::Matches($scriptText, '(?m)^evo\.(CheckUI|TestLab) (\w+)')
+$checks = [regex]::Matches($scriptText, '(?m)^evo\.(CheckUI|TestLab|TestEdition|TestResearch|TestChronicle|TestLife|TestSetup|TestChallenge) (\w+)')
 foreach ($check in $checks) {
     $label = $check.Value
     if ($report -notmatch ([regex]::Escape($label) + ': PASSED')) { throw "Missing check $label ($log)" }
 }
-$passed = [regex]::Matches($report, 'LogEvolution: Display: evo\.(CheckUI|TestLab) \w+: PASSED')
+$passed = [regex]::Matches($report, 'LogEvolution: Display: evo\.(CheckUI|TestLab|TestEdition|TestResearch|TestChronicle|TestLife|TestSetup|TestChallenge) \w+: PASSED')
 if ($passed.Count -ne $checks.Count -or $report -match 'LogEvolution: (Error|.*FAILED)|Ensure condition failed|Fatal error') {
     throw "UI checks failed ($log)"
 }

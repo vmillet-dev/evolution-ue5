@@ -314,6 +314,12 @@ void UEvoSimulationSubsystem::SetEventCauseText(const FText& Text, bool bMajor)
 	}
 }
 
+void UEvoSimulationSubsystem::TakeEventCause(TArray<int32>& OutVictims)
+{
+	OutVictims = MoveTemp(EventCause.Victims);
+	EventCause = FEventCauseScope();
+}
+
 int32 UEvoSimulationSubsystem::EndEventCause()
 {
 	using namespace EvoEventsPrivate;

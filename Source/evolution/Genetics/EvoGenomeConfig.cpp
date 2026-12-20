@@ -1,6 +1,7 @@
 // Evolution — genome configuration, mutation and stat derivation.
 
 #include "Genetics/EvoGenomeConfig.h"
+#include "Simulation/EvoLifeTypes.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
 
@@ -469,13 +470,24 @@ float UEvoGenomeConfig::GetGeneValue(const FEvoGenome& Genome, FName GeneId) con
 	return Genome.Get(FindGene(GeneId));
 }
 
-FEvoGenome UEvoGenomeConfig::Recombine(const FEvoGenome& A, const FEvoGenome& B, FRandomStream& Rng) const
+void UEvoGenomeConfig::MarkMutations(const FEvoGenome& Inherited, const FEvoGenome& Child, FEvoGeneOrigins& Origins) const
+{
+	uint64 Genes64 = 0;
+	uint32 Modules32 = 0;
+	for (int32 I = 0; I < NumGenes(); ++I) { if (Child.Genes[I] != Inherited.Genes[I]) { Genes64 |= 1ull << I; } }
+	for (int32 I = 0; I < NumModules(); ++I) { if (Child.Modules[I] != Inherited.Modules[I]) { Modules32 |= 1u << I; } }
+	Origins.Mutated = static_cast<int64>(Genes64);
+	Origins.ModulesMutated = static_cast<int32>(Modules32);
+}
+
+FEvoGenome UEvoGenomeConfig::Recombine(const FEvoGenome& A, const FEvoGenome& B, FRandomStream& Rng, FEvoGeneOrigins* OutOrigins) const
 {
 	FEvoGenome Child;
 	Child.Hue = Rng.FRand() < 0.5f ? A.Hue : B.Hue;
 	for (int32 I = 0; I < NumGenes(); ++I)
 	{
 		const bool bExpressA = Rng.FRand() < 0.5f;
+		if (OutOrigins && !bExpressA) { OutOrigins->Father = static_cast<int64>(static_cast<uint64>(OutOrigins->Father) | (1ull << I)); }
 		auto Transmit = [&](const FEvoGenome& G)
 		{
 			return Genes[I].bDiploid && G.Latent[I] >= 0.f && Rng.FRand() < 0.5f ? G.Latent[I] : G.Genes[I];
@@ -488,12 +500,20 @@ FEvoGenome UEvoGenomeConfig::Recombine(const FEvoGenome& A, const FEvoGenome& B,
 	}
 	for (int32 I = 0; I < NumModules(); ++I)
 	{
-		Child.Modules[I] = Rng.FRand() < 0.5f ? A.Modules[I] : B.Modules[I];
+		const bool bFromA = Rng.FRand() < 0.5f;
+		Child.Modules[I] = bFromA ? A.Modules[I] : B.Modules[I];
+		if (OutOrigins && !bFromA) { OutOrigins->ModulesFather |= 1 << I; }
 	}
 	return Child;
 }
 
-FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng, float MutationScale) const
+FText UEvoGenomeConfig::GetTraitLabel(FName Id) const
+{
+	const int32 Gene = FindGene(Id), Module = FindModule(Id);
+	return Gene != INDEX_NONE ? Genes[Gene].DisplayName : Module != INDEX_NONE ? Modules[Module].DisplayName : FText::FromName(Id);
+}
+
+FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng, float MutationScale, uint64 GeneLocks, uint32 ModuleLocks) const
 {
 	FEvoGenome Child = Parent;
 	const float Scale = GlobalMutationScale * MutationScale;
@@ -508,7 +528,8 @@ FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng
 			const float U1 = FMath::Max(Rng.FRand(), 1e-6f);
 			const float U2 = Rng.FRand();
 			const float Normal = FMath::Sqrt(-2.f * FMath::Loge(U1)) * FMath::Cos(2.f * PI * U2);
-			Child.Genes[Index] = Child.Genes[Index] + Normal * Def.MutationSigma * Scale;
+			// A gene still locked by research draws its lot but does not move: opening it changes nothing in those alive.
+			if (!((GeneLocks >> Index) & 1)) { Child.Genes[Index] = Child.Genes[Index] + Normal * Def.MutationSigma * Scale; }
 		}
 		Child.Genes[Index] = FMath::Clamp(Child.Genes[Index], Def.MinValue, Def.MaxValue);
 	}
@@ -520,6 +541,7 @@ FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng
 		if (Rng.FRand() < Def.MutationChance * Scale)
 		{
 			const int32 Delta = Rng.FRand() < 0.5f ? -1 : 1;
+			if ((ModuleLocks >> Index) & 1) { continue; }
 			Child.SetModule(Index, FMath::Clamp(Child.GetModule(Index) + Delta, Def.MinLevel, Def.MaxLevel));
 		}
 	}
@@ -606,12 +628,13 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	return S;
 }
 
-float UEvoGenomeConfig::GeneticDistance(const float* A, const float* B) const
+float UEvoGenomeConfig::GeneticDistance(const float* A, const float* B, uint64 Ignored) const
 {
 	double Sum = 0.0;
 	double Weights = 0.0;
 	for (int32 Index = 0; Index < NumGenes(); ++Index)
 	{
+		if ((Ignored >> Index) & 1) { continue; }
 		const float W = Genes[Index].SpeciationWeight;
 		const float Range = FMath::Max(Genes[Index].MaxValue - Genes[Index].MinValue, 0.05f);
 		const float D = (A[Index] - B[Index]) / Range;
@@ -621,9 +644,9 @@ float UEvoGenomeConfig::GeneticDistance(const float* A, const float* B) const
 	return Weights > 0.0 ? static_cast<float>(FMath::Sqrt(Sum / Weights)) : 0.f;
 }
 
-float UEvoGenomeConfig::GeneticDistance(const FEvoGenome& A, const FEvoGenome& B) const
+float UEvoGenomeConfig::GeneticDistance(const FEvoGenome& A, const FEvoGenome& B, uint64 Ignored) const
 {
-	return GeneticDistance(A.Genes, B.Genes);
+	return GeneticDistance(A.Genes, B.Genes, Ignored);
 }
 
 // ------------------------------------------------------------------------------------------------

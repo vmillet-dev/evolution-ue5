@@ -1,0 +1,6 @@
+# Time between milestones with the research tree: a careful player (sows, waters, releases grazers, places what nodes bring), then no care at all.
+wait 2
+evo.BenchResearch 6 150 2 2
+evo.BenchResearch 6 60 2 0
+wait 1
+evo.Quit

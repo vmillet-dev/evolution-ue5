@@ -29,7 +29,7 @@ evo.Shot LabPotential
 wait 1
 evo.Heatmap 0
 wait 1
-evo.Skip 241
+evo.Skip 301
 evo.TestLab end
 evo.Events 4
 evo.TestLab shores

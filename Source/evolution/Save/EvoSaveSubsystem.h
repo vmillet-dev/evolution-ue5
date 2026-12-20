@@ -16,6 +16,12 @@ class EVOLUTION_API UEvoSaveSubsystem : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
+	/** Slot of the world kept just before a transformation of the whole planet (relief, life and time). */
+	static inline const FString BeforeChangeSlot = TEXT("EvolutionBefore");
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Save")
+	bool HasSaveBeforeChange() const;
+
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Save", meta = (WorldContext = "WorldContextObject"))
 	bool SaveWorld(const UObject* WorldContextObject);
 

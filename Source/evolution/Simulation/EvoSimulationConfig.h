@@ -9,6 +9,7 @@
 
 class UEvoEnvironmentFactor;
 class UEvoFoodResource;
+class UEvoLandFeature;
 class UEvoSpeciesArchetype;
 class UEvoInnovationDefinition;
 
@@ -379,6 +380,31 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
 	float LayerChangeRings = 0.5f;
 
+	// --- Shaping the planet (phase 6B) ---
+	/** Furthest the sea can be moved from its level at the start, in altitude units (0.5 = 3 000 m). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Edition", meta = (ClampMin = "0", ClampMax = "1"))
+	float MaxSeaLevelChange = 0.5f;
+
+	/** Things to plant that shelter, protect or heal (planted foods are in FoodResources, with bPlanted). */
+	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category = "Edition")
+	TArray<TObjectPtr<UEvoLandFeature>> LandFeatures;
+
+	/** Planted cover: share of the gap to what the place allows gained per second once it has taken root. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Edition", meta = (ClampMin = "0"))
+	float PlantingGrowthRate = 0.006f;
+
+	/** Cover a cell receives per second from fully planted neighbours. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Edition", meta = (ClampMin = "0"))
+	float PlantingSpreadRate = 0.0008f;
+
+	/** Share of the cover lost per second where the place does not suit it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Edition", meta = (ClampMin = "0"))
+	float PlantingDeclineRate = 0.02f;
+
+	/** Stock of a freshly planted food, as a share of what the cell can hold: a seedling, not a meal. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Edition", meta = (ClampMin = "0", ClampMax = "1"))
+	float SeedlingStock = 0.1f;
+
 	/** Evolution director: simulated seconds between two looks at the world. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Director", meta = (ClampMin = "5"))
 	float DirectorInterval = 30.f;
@@ -550,6 +576,10 @@ public:
 	/** Average forms kept per species. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lineage", meta = (ClampMin = "4", ClampMax = "256"))
 	int32 MaxAncestorForms = 24;
+
+	/** Births remembered with their parents, dead included (families of the life sheet). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lineage", meta = (ClampMin = "1000", ClampMax = "50000"))
+	int32 MaxLifeRecords = 8000;
 
 	/** Key moments kept per species (the oldest after the founding are dropped first). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lineage", meta = (ClampMin = "4", ClampMax = "512"))

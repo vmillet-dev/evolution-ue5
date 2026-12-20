@@ -20,6 +20,9 @@ class EVOLUTION_API UEvoChoiceButtonWidget : public UEvoUserWidget
 public:
 	void Setup(int32 InIndex, const FText& Label, const FText& Tooltip);
 	void SetSelected(bool bSelected);
+	/** Colours of a state that is neither selected nor normal (acquired, ready, locked...). */
+	void SetTone(const FLinearColor& Background, const FLinearColor& TextColor);
+	void SetCaption(const FText& InLabel) { Caption = InLabel; SetText(Label, InLabel); }
 	void WrapLabel(float Width);
 	int32 GetIndex() const { return Index; }
 

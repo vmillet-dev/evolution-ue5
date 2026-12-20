@@ -238,6 +238,11 @@ FEvoCellReadout UEvoHeatmapPanelWidget::ReadCell(const UEvoSimulationSubsystem& 
 		{
 			Access = LOCTEXT("AccessSmall", "small bodies only");
 		}
+		// Planted or natural, a food nobody can digest yet says so (who will adopt it, if anyone, is not foretold).
+		if (!Simulation->HasConsumer(F))
+		{
+			Access = Access.IsEmpty() ? LOCTEXT("NoConsumer", "no consumer for now") : FText::Format(LOCTEXT("AccessAndConsumer", "{0}, no consumer for now"), Access);
+		}
 		// A produced food shows what is left of what the cell can grow (eaten down, or full).
 		const FText Stock = Potential > 0.f && Food->Source == EEvoFoodSource::Produced
 			? FText::Format(LOCTEXT("FoodStockOf", "{0}/{1}"), FText::AsNumber(FMath::RoundToInt(Amount)), FText::AsNumber(FMath::RoundToInt(Potential)))
@@ -247,18 +252,70 @@ FEvoCellReadout UEvoHeatmapPanelWidget::ReadCell(const UEvoSimulationSubsystem& 
 			: FText::Format(LOCTEXT("FoodEntryAccess", "{0} {1} ({2}, {3})"), Food->DisplayName, Stock, LayerName, Access));
 	}
 	const FText FoodLine = Foods.Num() > 0 ? FText::Join(LOCTEXT("ReadoutSeparator", "  \u00B7  "), Foods) : LOCTEXT("NoFoodHere", "no food");
-	Result.Conditions = FText::Format(LOCTEXT("LocalLife", "{0}\nGrass {1} · trees {2}\n{3} creatures · {4} predators{5}"),
-		FText::Join(LOCTEXT("ReadoutSeparator", "  \u00B7  "), Values), FText::AsPercent(Info.Food), FText::AsPercent(TreeCover),
-		FText::AsNumber(Info.CreatureCount), FText::AsNumber(Info.PredatorCount), Mutation);
-	Result.Stocks = FoodLine;
-	if (const auto* Zone = Simulation->FindZoneAt(Cell))
+	// Where the plants are heading: the delayed effects of a new relief, a new climate or rain.
+	auto Trending = [](float Now, float Towards)
 	{
-		const auto Local = Simulation->GetLocalEffects(Cell);
-		Result.Effects = FText::Format(LOCTEXT("ZoneInfo", "{0} · {1} s left · Δ {2} °C · moisture Δ {3} · growth ×{4} · hunting ×{5} · crowding ×{6}"),
-			Zone->Label, FText::AsNumber(FMath::CeilToInt(Zone->Remaining)), FText::AsNumber(Local.TemperatureOffset),
-			FText::AsPercent(Local.HumidityOffset), FText::AsNumber(Local.FoodGrowth), FText::AsNumber(Local.HuntingFactor), FText::AsNumber(Local.Competition));
+		return FMath::Abs(Now - Towards) < 0.06f ? FText::AsPercent(Now) : FText::Format(LOCTEXT("TrendTo", "{0} → {1}"), FText::AsPercent(Now), FText::AsPercent(Towards));
+	};
+	Result.Conditions = FText::Format(LOCTEXT("LocalLife", "{0}\nGrass {1} · trees {2}\n{3} creatures · {4} predators{5}"),
+		FText::Join(LOCTEXT("ReadoutSeparator", "  \u00B7  "), Values),
+		Trending(Info.Food, Simulation->GetBiomassCapacity()[Cell] / FMath::Max(1.f, Simulation->GetMaxBiomass())), Trending(TreeCover, Simulation->GetTreeCapacity(Cell)),
+		FText::AsNumber(Info.CreatureCount), FText::AsNumber(Info.PredatorCount), Mutation);
+	if (!Info.bIsWater)
+	{
+		Result.Conditions = FText::Format(LOCTEXT("LandReadout", "{0}\nLand of {1} cells in one piece"), Result.Conditions, FText::AsNumber(Simulation->GetLandSize(Cell)));
 	}
+	Result.Stocks = FoodLine;
+	Result.Effects = DescribeEffects(*Simulation, Cell);
 	return Result;
+}
+
+FText UEvoHeatmapPanelWidget::DescribeEffects(const UEvoSimulationSubsystem& Simulation, int32 Cell)
+{
+	// Three readings kept apart: what the player set for good, what will fade by itself, what the Lab is testing.
+	const FEvoCellSettings S = Simulation.GetCellSettings(Cell);
+	const UEvoSimulationConfig* Config = Simulation.GetConfig();
+	FNumberFormattingOptions Sign;
+	Sign.AlwaysSign = true;
+	auto Signed = [&Sign](float Value) { return FText::AsNumber(FMath::RoundToInt(Value), &Sign); };
+	const FText Dot = FText::FromString(TEXT(" · "));
+	TArray<FText> Lines, Parts;
+	if (FMath::Abs(S.Temperature) >= 0.5f) { Parts.Add(FText::Format(LOCTEXT("SetHeat", "{0} °C"), Signed(S.Temperature))); }
+	if (FMath::Abs(S.Humidity) >= 0.01f) { Parts.Add(FText::Format(LOCTEXT("SetMoisture", "moisture {0} points"), Signed(S.Humidity * 100.f))); }
+	for (const FEvoPlanting& Planting : Simulation.GetPlantings())
+	{
+		const float Cover = Simulation.GetPlantingCover(Planting.Id, Cell);
+		if (Cover >= 0.01f) { Parts.Add(FText::Format(LOCTEXT("SetPlanted", "{0} planted {1}"), Simulation.GetPlantingName(Planting), FText::AsPercent(Cover))); }
+	}
+	if (!Parts.IsEmpty()) { Lines.Add(FText::Format(LOCTEXT("EffectsLasting", "World settings (lasting): {0}"), FText::Join(Dot, Parts))); }
+
+	Parts.Reset();
+	if (FMath::Abs(S.Rain) >= 0.01f) { Parts.Add(FText::Format(S.Rain > 0.f ? LOCTEXT("PassingRain", "rain {0} points, half gone in {1} s") : LOCTEXT("PassingDrought", "drought {0} points, half gone in {1} s"), Signed(S.Rain * 100.f), FText::AsNumber(FMath::RoundToInt(Config->HumidityOffsetHalfLife)))); }
+	if (FMath::Abs(S.Heat) >= 0.5f) { Parts.Add(FText::Format(LOCTEXT("PassingHeat", "fire {0} °C, half gone in {1} s"), Signed(S.Heat), FText::AsNumber(FMath::RoundToInt(Config->TransientTemperatureHalfLife)))); }
+	if (FMath::Abs(S.Soil) >= 0.03f) { Parts.Add(FText::Format(LOCTEXT("PassingSoil", "soil {0} points, half gone in {1} min"), Signed(S.Soil * 100.f), FText::AsNumber(FMath::RoundToInt(UE_LN2 / FMath::Max(Config->FertilityRecovery, 1.e-5f) / 60.f)))); }
+	if (S.Mutation >= 0.05f) { Parts.Add(FText::Format(LOCTEXT("PassingRays", "mutations, half gone in {0} s"), FText::AsNumber(FMath::RoundToInt(Config->MutationBoostHalfLife)))); }
+	TArray<FText> Tests;
+	for (const FEvoExperimentZone& Zone : Simulation.GetExperimentZones())
+	{
+		if (Zone.Cells.Contains(Cell))
+		{
+			(Zone.bExperiment ? Tests : Parts).Add(FText::Format(LOCTEXT("ZoneLeft", "{0}, back to normal in {1} s"), Zone.Label, FText::AsNumber(FMath::CeilToInt(Zone.Remaining))));
+		}
+	}
+	const auto Local = Simulation.GetLocalEffects(Cell);
+	if (Simulation.FindZoneAt(Cell))
+	{
+		TArray<FText>& Where = Tests.IsEmpty() ? Parts : Tests;
+		if (FMath::Abs(Local.TemperatureOffset) >= 0.5f) { Where.Add(FText::Format(LOCTEXT("SetHeat", "{0} °C"), Signed(Local.TemperatureOffset))); }
+		if (FMath::Abs(Local.HumidityOffset) >= 0.01f) { Where.Add(FText::Format(LOCTEXT("SetMoisture", "moisture {0} points"), Signed(Local.HumidityOffset * 100.f))); }
+		if (Local.FoodGrowth != 1.f) { Where.Add(FText::Format(LOCTEXT("ZoneGrowthHere", "growth ×{0}"), FText::AsNumber(Local.FoodGrowth))); }
+		if (Local.HuntingFactor != 1.f) { Where.Add(FText::Format(LOCTEXT("ZoneHuntHere", "hunting ×{0}"), FText::AsNumber(Local.HuntingFactor))); }
+		if (Local.Competition != 1.f) { Where.Add(FText::Format(LOCTEXT("ZoneCrowdHere", "crowding ×{0}"), FText::AsNumber(Local.Competition))); }
+		if (Local.bDarkness) { Where.Add(LOCTEXT("ZoneNightHere", "night")); }
+	}
+	if (!Parts.IsEmpty()) { Lines.Add(FText::Format(LOCTEXT("EffectsPassing", "Passing: {0}"), FText::Join(Dot, Parts))); }
+	if (!Tests.IsEmpty()) { Lines.Add(FText::Format(LOCTEXT("EffectsLab", "Lab experiment: {0}"), FText::Join(Dot, Tests))); }
+	return FText::Join(FText::FromString(TEXT("\n")), Lines);
 }
 
 #undef LOCTEXT_NAMESPACE

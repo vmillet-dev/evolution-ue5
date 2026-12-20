@@ -1,0 +1,12 @@
+# Phase 6B: the editor on a disposable game. Each evo.TestEdition step restarts the level (slots EvoEditTest and EvolutionBefore).
+wait 2
+evo.TestEdition strait
+evo.TestEdition brush
+evo.TestEdition sea
+evo.TestEdition climate
+evo.TestEdition palette
+evo.TestEdition living
+evo.TestEdition front
+evo.TestEdition replay
+wait 1
+evo.Quit

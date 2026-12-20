@@ -44,6 +44,7 @@ protected:
 	UFUNCTION() void HandleSave();
 	UFUNCTION() void HandleLoad();
 	UFUNCTION() void HandleRestart();
+	UFUNCTION() void HandleBefore();
 	UFUNCTION() void HandleMainMenu();
 	UFUNCTION() void HandleAutoPause(bool bIsChecked);
 
@@ -51,6 +52,8 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> SaveButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> LoadButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> RestartButton;
+	/** Back to the world kept before the last transformation of the planet (hidden without one). */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> BeforeButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> MainMenuButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UCheckBox> AutoPauseCheck;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> StatusText;

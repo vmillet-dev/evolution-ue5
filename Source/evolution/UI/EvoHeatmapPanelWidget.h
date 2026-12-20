@@ -43,6 +43,8 @@ protected:
 	UFUNCTION() void HandleChosen(int32 Index);
 
 	static FEvoCellReadout ReadCell(const UEvoSimulationSubsystem& Simulation, int32 Cell);
+	/** Lasting settings, passing effects and Lab experiments of a cell, kept apart. */
+	static FText DescribeEffects(const UEvoSimulationSubsystem& Simulation, int32 Cell);
 	void BuildButtons();
 	UFUNCTION() void BrowseGroup(int32 Index);
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UPanelWidget> MapGroups;

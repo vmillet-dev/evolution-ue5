@@ -128,6 +128,7 @@ void UEvoObjectiveSubsystem::Evaluate()
 	bLevelComplete = CurrentIndex >= GetObjectiveCount();
 	ActivateCurrent();
 	ApplyClimateEvent();
+	UEvoSimulationSubsystem::Get(this)->CompleteResearchObjective();
 	OnObjectiveCompleted.Broadcast(CompletedIndex);
 
 	if (bLevelComplete)

@@ -18,6 +18,7 @@
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/TextBlock.h"
+#include "UI/EvoSliderWidget.h"
 
 #define LOCTEXT_NAMESPACE "EvoUI"
 
@@ -25,16 +26,34 @@ namespace
 {
 	enum { EditPage, PowerPage, LabPage, FavoritePage };
 
-	int32 ToolPage(const UEvoPowerDefinition& Power)
+	FText FamilyName(EEvoToolFamily Family)
 	{
-		const auto* Zone = Power.FindAction<UEvoAction_ExperimentZone>();
-		if ((Zone && Zone->bAdjustable) || Power.FindAction<UEvoAction_PairedRelease>()) { return LabPage; }
-		if (Power.bRequiresConfirmation || Zone) { return PowerPage; }
-		if (Power.bUndoable || Power.FindAction<UEvoAction_ModifyHumidity>() || Power.FindAction<UEvoAction_ModifyTemperature>()
-			|| Power.FindAction<UEvoAction_AddPlants>() || Power.FindAction<UEvoAction_GrowTrees>()
-			|| Power.FindAction<UEvoAction_IntroduceSpecies>()) { return EditPage; }
-		return PowerPage;
+		switch (Family)
+		{
+		case EEvoToolFamily::Terrain: return LOCTEXT("FamilyTerrain", "Terrain");
+		case EEvoToolFamily::Vegetation: return LOCTEXT("FamilyVegetation", "Vegetation");
+		case EEvoToolFamily::Climate: return LOCTEXT("FamilyClimate", "Climate");
+		case EEvoToolFamily::Wildlife: return LOCTEXT("FamilyWildlife", "Wildlife");
+		case EEvoToolFamily::Protection: return LOCTEXT("FamilyProtection", "Protection and evolution");
+		case EEvoToolFamily::Disturbance: return LOCTEXT("FamilyDisturbance", "Disturbances");
+		default: return LOCTEXT("LabPage", "Lab");
+		}
 	}
+}
+
+TArray<EEvoToolFamily> UEvoPowerBarWidget::GetFamilies(int32 InPage)
+{
+	switch (InPage)
+	{
+	case EditPage: return { EEvoToolFamily::Terrain, EEvoToolFamily::Vegetation, EEvoToolFamily::Climate, EEvoToolFamily::Wildlife };
+	case PowerPage: return { EEvoToolFamily::Protection, EEvoToolFamily::Disturbance };
+	default: return {};
+	}
+}
+
+int32 UEvoPowerBarWidget::GetPage(const UEvoPowerDefinition& Tool)
+{
+	return Tool.IsEditingTool() ? EditPage : Tool.GetFamily() == EEvoToolFamily::Laboratory ? LabPage : PowerPage;
 }
 
 void UEvoPowerBarWidget::NativeConstruct()
@@ -58,6 +77,17 @@ void UEvoPowerBarWidget::NativeConstruct()
 			Pages->AddChildToHorizontalBox(Tab)->SetPadding(FMargin(3, 0));
 		}
 	}
+	Families->ClearChildren();
+	if (SettingClass)
+	{
+		for (int32 I = 0; I < 4; ++I)
+		{
+			auto* Tab = CreateWidget<UEvoChoiceButtonWidget>(this, SettingClass);
+			Tab->OnChosen.AddUniqueDynamic(this, &ThisClass::ChooseFamily);
+			Families->AddChildToHorizontalBox(Tab)->SetPadding(FMargin(3, 0));
+		}
+	}
+	RedoButton->OnClicked.AddUniqueDynamic(this, &ThisClass::Redo);
 	BuiltPowerCount = INDEX_NONE;
 	Super::NativeConstruct();
 }
@@ -77,9 +107,9 @@ void UEvoPowerBarWidget::RebuildButtons()
 	UpdatePages();
 	for (int32 Index = 0; Index < Available.Num(); ++Index)
 	{
-		// Keep the tenth shortcut visible alongside the other nine on the starting page.
+		const TArray<EEvoToolFamily> Shown = GetFamilies(Page);
 		const bool bShow = Page == FavoritePage ? Favorites.Contains(AssetKey(Index))
-			: ToolPage(*Available[Index]) == Page || (Page == EditPage && Index == 9);
+			: GetPage(*Available[Index]) == Page && (Shown.IsEmpty() || Available[Index]->GetFamily() == Shown[PageFamily[Page]]);
 		if (!bShow) { continue; }
 		UEvoPowerButtonWidget* Button = CreateWidget<UEvoPowerButtonWidget>(this, PowerButtonClass);
 		if (!Button)
@@ -126,14 +156,7 @@ void UEvoPowerBarWidget::SetHoveredPower(UEvoPowerDefinition* Power)
 FString UEvoPowerBarWidget::AssetKey(int32 Index) const
 {
 	// Adjustable tools are transient copies. Persist the original asset, independent of slot and language.
-	if (const auto* Level = GetSimulation() ? GetSimulation()->GetLevel() : nullptr)
-	{
-		for (const UEvoPowerDefinition* Tool : Level->Powers)
-		{
-			if (Tool && Index-- == 0) { return Tool->GetPathName(); }
-		}
-	}
-	return {};
+	return GetPowers() ? GetPowers()->GetToolKey(Index) : FString();
 }
 
 void UEvoPowerBarWidget::UpdatePages()
@@ -142,6 +165,39 @@ void UEvoPowerBarWidget::UpdatePages()
 	{
 		CastChecked<UEvoChoiceButtonWidget>(Pages->GetChildAt(I))->SetSelected(Page == I);
 	}
+	const TArray<EEvoToolFamily> Shown = GetFamilies(Page);
+	Families->SetVisibility(Shown.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
+	for (int32 I = 0; I < Families->GetChildrenCount(); ++I)
+	{
+		auto* Tab = CastChecked<UEvoChoiceButtonWidget>(Families->GetChildAt(I));
+		Tab->SetVisibility(Shown.IsValidIndex(I) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		if (Shown.IsValidIndex(I))
+		{
+			Tab->Setup(I, FamilyName(Shown[I]), FText::GetEmpty());
+			Tab->SetSelected(PageFamily[Page] == I);
+		}
+	}
+}
+
+void UEvoPowerBarWidget::ShowPage(int32 InPage, int32 InFamily)
+{
+	Page = FMath::Clamp(InPage, 0, 3);
+	PageFamily[Page] = FMath::Clamp(InFamily, 0, FMath::Max(0, GetFamilies(Page).Num() - 1));
+	RebuildButtons();
+	Refresh();
+}
+
+void UEvoPowerBarWidget::ChooseFamily(int32 Index)
+{
+	if (PageFamily[Page] == Index) { return; }
+	if (auto* C = GetEvoController()) { C->ClearPower(); }
+	ShowPage(Page, Index);
+}
+
+void UEvoPowerBarWidget::Redo()
+{
+	if (auto* C = GetEvoController()) { C->RedoTerraform(); }
+	Refresh();
 }
 
 void UEvoPowerBarWidget::ChoosePage(int32 Index)
@@ -174,77 +230,148 @@ void UEvoPowerBarWidget::Undo()
 	Refresh();
 }
 
-void UEvoPowerBarWidget::Adjust(int32 Index)
+TArray<UEvoPowerBarWidget::FControl> UEvoPowerBarWidget::MakeControls(UEvoPowerDefinition* Selected) const
 {
-	auto* Selected = GetEvoController() ? GetEvoController()->GetSelectedPower() : nullptr;
-	if (!Selected) { return; }
-	if (auto* Z = Selected->FindAction<UEvoAction_ExperimentZone>(); Z && Z->bAdjustable)
+	TArray<FControl> Out;
+	UEvoPowerSubsystem* System = GetPowers();
+	if (!Selected || !System) { return Out; }
+	auto Add = [&Out](const FEvoToolSetting& Setting, FName Command) -> FControl&
 	{
-		auto Cycle = [](float& Value, float Min, float Max, float Step)
+		FControl& Control = Out.AddDefaulted_GetRef();
+		Control.Setting = Setting;
+		Control.Command = Command;
+		return Control;
+	};
+	if (Selected->UsesSharedBrush())
+	{
+		const FEvoBrush Brush = System->GetBrush(Selected);
+		Add({ Brush.Radius < 0.5f ? LOCTEXT("BrushCell", "Size one cell") : FText::Format(LOCTEXT("BrushSize", "Size {0} cells"), FText::AsNumber(Brush.Radius)), Brush.Radius, 0.f, 12.f, 1.f }, TEXT("Radius"));
+		Add({ FText::Format(LOCTEXT("BrushStrength", "Strength {0}"), FText::AsPercent(Brush.Strength)), Brush.Strength, 0.25f, 3.f, 0.25f }, TEXT("Strength"));
+		Add({ FText::Format(LOCTEXT("BrushSoftness", "Soft edge {0}"), FText::AsPercent(Brush.Softness)), Brush.Softness, 0.f, 1.f, 0.1f }, TEXT("Softness"));
+	}
+	for (UEvoPowerAction* Action : Selected->Actions)
+	{
+		TArray<FEvoToolSetting> Settings;
+		if (Action) { Action->GetSettings(System, Settings); }
+		for (int32 Local = 0; Local < Settings.Num(); ++Local)
 		{
-			Value = Value + Step > Max + 0.001f ? Min : Value + Step;
-		};
-		switch (Index)
-		{
-		case 0: Cycle(Z->TemperatureOffset, -15.f, 15.f, 5.f); break;
-		case 1: Cycle(Z->HumidityOffset, -0.6f, 0.6f, 0.3f); break;
-		case 2: Cycle(Z->FoodGrowth, 0.f, 2.f, 0.5f); break;
-		case 3: Cycle(Z->HuntingFactor, 0.f, 2.f, 0.5f); break;
-		case 4: Cycle(Z->Competition, 0.f, 2.f, 0.5f); break;
-		case 5: Cycle(Z->Duration, 60.f, 600.f, 60.f); break;
-		case 6: Cycle(Selected->RadiusCells, 1.f, 6.f, 1.f); break;
+			FControl& Control = Add(Settings[Local], NAME_None);
+			Control.Action = Action;
+			Control.Local = Local;
 		}
 	}
-	if (auto* Blessing = Selected->FindAction<UEvoAction_Blessing>())
+	const auto* Sculpt = Selected->FindAction<UEvoAction_Sculpt>();
+	if (Sculpt && Sculpt->Mode == EEvoSculptMode::Flatten)
 	{
-		const auto* Genome = GetSimulation()->GetGenomeConfig();
-		if (Genome->NumGenes()) { Blessing->Gene = Genome->Genes[(Genome->FindGene(Blessing->Gene) + 1) % Genome->NumGenes()].Id; }
+		Add({ System->HasPickedAltitude()
+			? FText::Format(LOCTEXT("PickedPlateau", "Plateau {0} m · release"), FText::AsNumber(FMath::RoundToInt(System->GetPickedAltitude() * GetSimulation()->GetMetersPerAltitude())))
+			: LOCTEXT("PickPlateau", "Alt + click picks an altitude"), 0.f, 0.f, 1.f, 1.f, true }, TEXT("Release"));
+	}
+	if (Selected->FindAction<UEvoAction_SeaLevel>())
+	{
+		Add({ LOCTEXT("SeaApply", "Apply"), 0.f, 0.f, 1.f, 1.f, true }, TEXT("Apply"));
+		Add({ LOCTEXT("SeaSaveApply", "Keep this world, then apply"), 0.f, 0.f, 1.f, 1.f, true }, TEXT("SaveApply"));
+		Add({ LOCTEXT("SeaCancel", "Give up"), 0.f, 0.f, 1.f, 1.f, true }, TEXT("Cancel"));
+	}
+	return Out;
+}
+
+void UEvoPowerBarWidget::Adjust(int32 Index)
+{
+	if (!Controls.IsValidIndex(Index)) { return; }
+	const FControl Control = Controls[Index];
+	UEvoPowerSubsystem* System = GetPowers();
+	AEvoPlayerController* C = GetEvoController();
+	if (Control.Action.IsValid())
+	{
+		// Buttons walk through their values and come back to the first one.
+		const FEvoToolSetting& S = Control.Setting;
+		Slide(Index, S.Value + S.Step > S.Max + 0.001f ? S.Min : S.Value + S.Step);
+		return;
+	}
+	if (Control.Command == TEXT("Release") && System) { System->ClearPickedAltitude(); }
+	else if (Control.Command == TEXT("Apply") && C) { C->ApplyGlobalTool(false); }
+	else if (Control.Command == TEXT("SaveApply") && C) { C->ApplyGlobalTool(true); }
+	else if (Control.Command == TEXT("Cancel") && C && System && GetSimulation())
+	{
+		System->SetSeaTarget(GetSimulation()->GetSeaLevel());
+		C->ClearPower();
+	}
+	Refresh();
+}
+
+void UEvoPowerBarWidget::Slide(int32 Index, float Value)
+{
+	UEvoPowerSubsystem* System = GetPowers();
+	const auto* Controller = GetEvoController();
+	if (!Controls.IsValidIndex(Index) || !System || !Controller) { return; }
+	const FControl Control = Controls[Index];
+	if (Control.Action.IsValid())
+	{
+		Control.Action->ChangeSetting(System, Control.Local, Value);
+		System->TouchSettings();
+	}
+	else
+	{
+		FEvoBrush Brush = System->GetBrush(Controller->GetSelectedPower());
+		if (Control.Command == TEXT("Radius")) { Brush.Radius = Value; }
+		else if (Control.Command == TEXT("Strength")) { Brush.Strength = Value; }
+		else if (Control.Command == TEXT("Softness")) { Brush.Softness = Value; }
+		System->SetBrush(Brush);
 	}
 	Refresh();
 }
 
 void UEvoPowerBarWidget::UpdateControls(UEvoPowerDefinition* Selected)
 {
-	auto* Z = Selected ? Selected->FindAction<UEvoAction_ExperimentZone>() : nullptr;
-	auto* Blessing = Selected ? Selected->FindAction<UEvoAction_Blessing>() : nullptr;
-	const bool bAdjust = Z && Z->bAdjustable;
-	const int32 Count = bAdjust ? 7 : Blessing ? 1 : 0;
-	if (!SettingClass) { return; }
-	SettingsBox->SetVisibility(Count ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
-	// The lab's two actions sit beside their controls. Other pages can use the full width.
-	const bool bSide = Page == LabPage && Count > 0;
-	SettingsBox->SetWrapSize(bSide ? 636.f : 1034.f);
-	if (!Count) { return; }
-	if (SettingsBox->GetChildrenCount() != Count)
+	if (!SettingClass || !SliderClass) { return; }
+	const TArray<FControl> Wanted = MakeControls(Selected);
+	SettingsBox->SetVisibility(Wanted.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
+	SettingsBox->SetWrapSize(1034.f);
+	bool bSame = Wanted.Num() == Controls.Num() && SettingsBox->GetChildrenCount() == Wanted.Num();
+	for (int32 I = 0; bSame && I < Wanted.Num(); ++I) { bSame = Wanted[I].Setting.bButton == Controls[I].Setting.bButton; }
+	Controls = Wanted;
+	if (!bSame)
 	{
 		SettingsBox->ClearChildren();
-		for (int32 I = 0; I < Count; ++I)
+		for (const FControl& Control : Controls)
 		{
-			auto* Choice = CreateWidget<UEvoChoiceButtonWidget>(this, SettingClass);
-			Choice->OnChosen.AddUniqueDynamic(this, &ThisClass::Adjust);
-			SettingsBox->AddChildToWrapBox(Choice)->SetPadding(FMargin(3, 3));
+			UUserWidget* Child = nullptr;
+			if (Control.Setting.bButton)
+			{
+				auto* Choice = CreateWidget<UEvoChoiceButtonWidget>(this, SettingClass);
+				Choice->OnChosen.AddUniqueDynamic(this, &ThisClass::Adjust);
+				Child = Choice;
+			}
+			else
+			{
+				auto* Slider = CreateWidget<UEvoSliderWidget>(this, SliderClass);
+				Slider->OnMoved.AddUniqueDynamic(this, &ThisClass::Slide);
+				Child = Slider;
+			}
+			UWrapBoxSlot* BoxSlot = SettingsBox->AddChildToWrapBox(Child);
+			BoxSlot->SetPadding(FMargin(4, 2));
+			BoxSlot->SetVerticalAlignment(VAlign_Center);
 		}
 	}
-	auto Label = [this](int32 Index, const FText& Text)
+	for (int32 I = 0; I < Controls.Num(); ++I)
 	{
-		CastChecked<UEvoChoiceButtonWidget>(SettingsBox->GetChildAt(Index))->Setup(Index, Text, LOCTEXT("CycleSetting", "Click to cycle through values"));
-	};
-	if (bAdjust)
-	{
-		Label(0, FText::Format(LOCTEXT("LabTemperature", "Heat Δ {0} °C"), FText::AsNumber(Z->TemperatureOffset)));
-		Label(1, FText::Format(LOCTEXT("LabHum", "Moisture Δ {0}"), FText::AsPercent(Z->HumidityOffset)));
-		Label(2, FText::Format(LOCTEXT("LabFood", "Growth ×{0}"), FText::AsNumber(Z->FoodGrowth)));
-		Label(3, FText::Format(LOCTEXT("LabHunt", "Hunt ×{0}"), FText::AsNumber(Z->HuntingFactor)));
-		Label(4, FText::Format(LOCTEXT("LabCrowd", "Crowding ×{0}"), FText::AsNumber(Z->Competition)));
-		Label(5, FText::Format(LOCTEXT("LabTime", "{0} min"), FText::AsNumber(Z->Duration / 60.f)));
-		Label(6, FText::Format(LOCTEXT("LabSize", "Radius {0}"), FText::AsNumber(Selected->RadiusCells)));
+		const FEvoToolSetting& S = Controls[I].Setting;
+		if (S.bButton) { CastChecked<UEvoChoiceButtonWidget>(SettingsBox->GetChildAt(I))->Setup(I, S.Label, FText::GetEmpty()); }
+		else { CastChecked<UEvoSliderWidget>(SettingsBox->GetChildAt(I))->Setup(I, S.Label, S.Value, S.Min, S.Max, S.Step); }
 	}
-	else if (Blessing)
-	{
-		const auto* Genome = GetSimulation()->GetGenomeConfig();
-		const int32 Gene = Genome->FindGene(Blessing->Gene);
-		if (Gene != INDEX_NONE) { Label(0, FText::Format(LOCTEXT("LabBless", "Favour {0}  ›"), Genome->Genes[Gene].DisplayName)); }
-	}
+}
+
+FText UEvoPowerBarWidget::DescribeTool(const UEvoPowerDefinition& Tool) const
+{
+	// Exceptional interventions: what they are for, what they risk, what stays.
+	TArray<FText> Lines = { Tool.Description };
+	TArray<FText> Choice;
+	if (!Tool.Benefit.IsEmpty()) { Choice.Add(FText::Format(LOCTEXT("ToolBenefit", "For: {0}"), Tool.Benefit)); }
+	if (!Tool.Risk.IsEmpty()) { Choice.Add(FText::Format(LOCTEXT("ToolRisk", "Risk: {0}"), Tool.Risk)); }
+	if (!Tool.Trace.IsEmpty()) { Choice.Add(FText::Format(LOCTEXT("ToolTrace", "Afterwards: {0}"), Tool.Trace)); }
+	if (!Choice.IsEmpty()) { Lines.Add(FText::Join(FText::FromString(TEXT("  ")), Choice)); }
+	return FText::Join(FText::FromString(TEXT("\n")), Lines);
 }
 
 void UEvoPowerBarWidget::Refresh()
@@ -258,7 +385,12 @@ void UEvoPowerBarWidget::Refresh()
 	const bool bSwitch = Active && LastSelection != Selection && !Buttons.ContainsByPredicate(
 		[Active](const UEvoPowerButtonWidget* B) { return B->GetPower() == Active; });
 	LastSelection = Selection;
-	if (bSwitch) { Page = ToolPage(*Active); }
+	if (bSwitch)
+	{
+		// A number key shows the tool where it lives.
+		Page = GetPage(*Active);
+		PageFamily[Page] = FMath::Max(0, GetFamilies(Page).IndexOfByKey(Active->GetFamily()));
+	}
 	if (bSwitch || WorldGeneration != Simulation->GetWorldGeneration() || System->GetAvailablePowers().Num() != BuiltPowerCount)
 	{
 		WorldGeneration = Simulation->GetWorldGeneration();
@@ -268,8 +400,10 @@ void UEvoPowerBarWidget::Refresh()
 	PinButton->SetIsEnabled(Active != nullptr);
 	SetText(PinText, Active && Favorites.Contains(AssetKey(Selection)) ? LOCTEXT("UnpinTool", "Unpin") : LOCTEXT("PinTool", "Pin tool"));
 	UndoButton->SetIsEnabled(System->CanUndo());
-	SetText(UndoText, System->CanUndo() ? FText::Format(LOCTEXT("UndoNow", "Undo · {0} s"), FText::AsNumber(FMath::CeilToInt(System->GetUndoTimeRemaining())))
-		: LOCTEXT("UndoHint", "Undo · Ctrl+Z"));
+	RedoButton->SetIsEnabled(System->CanRedo());
+	SetText(UndoText, !System->CanUndo() ? LOCTEXT("UndoHint", "Undo · Ctrl+Z")
+		: System->HasFreeEditing() ? FText::Format(LOCTEXT("UndoStrokes", "Undo ({0})"), FText::AsNumber(System->GetUndoCount()))
+		: FText::Format(LOCTEXT("UndoNow", "Undo · {0} s"), FText::AsNumber(FMath::CeilToInt(System->GetUndoTimeRemaining()))));
 
 	const auto* Shown = HoveredPower ? HoveredPower.Get() : Active;
 	InfoTitleText->SetVisibility(Shown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
@@ -280,17 +414,22 @@ void UEvoPowerBarWidget::Refresh()
 		SetText(InfoText, FText::GetEmpty());
 		SetText(GestureText, Page == FavoritePage ? LOCTEXT("PinHelp", "Select a tool and use Pin tool to keep it here.")
 			: Page != EditPage ? LOCTEXT("WatchHelp", "Right-drag to turn · Wheel to zoom · Double-click a creature to follow")
-			: LOCTEXT("IslandHint", "Island · Hold Land (2) over the sea. Read the cell altitude. Undo with Ctrl+Z within 10 s."));
+			: LOCTEXT("EditHint", "Choose a tool, set its brush and paint on the planet. Life goes on while you edit. Ctrl+Z undoes, Ctrl+Shift+Z redoes."));
 		return;
 	}
-	FText Title = System->UsesDivineEnergy()
-		? FText::Format(LOCTEXT("PowerTitleCost", "{0}  \u00B7  {1} energy"), Shown->DisplayName, FText::AsNumber(Shown->Cost))
-		: Shown->DisplayName;
+	FText Title = !System->UsesDivineEnergy() ? Shown->DisplayName
+		: System->GetCost(Shown) <= 0.f ? FText::Format(LOCTEXT("FreeTool", "{0}  \u00B7  free"), Shown->DisplayName)
+		: FText::Format(LOCTEXT("PowerTitleCost", "{0}  \u00B7  {1} energy"), Shown->DisplayName, FText::AsNumber(Shown->Cost));
 	if (Shown->bRequiresConfirmation) { Title = FText::Format(LOCTEXT("DangerTool", "Danger · {0}"), Title); }
-	if (!System->CanAfford(Shown)) { Title = FText::Format(LOCTEXT("LowEnergyTool", "{0} · Not enough energy"), Title); }
+	FText Node;
+	const bool bLocked = System->IsToolLocked(Shown, &Node);
+	if (bLocked) { Title = FText::Format(LOCTEXT("LockedTool", "{0} · opens with {1}"), Shown->DisplayName, Node); }
+	else if (!System->CanAfford(Shown)) { Title = FText::Format(LOCTEXT("LowEnergyTool", "{0} · Not enough energy"), Title); }
 	if (Active && Active != Shown) { Title = FText::Format(LOCTEXT("ActiveTool", "Active · {0}    /    {1}"), Active->DisplayName, Title); }
 	SetText(InfoTitleText, Title);
-	SetText(InfoText, Shown->Description);
+	// While the cursor is on the planet, what is at stake replaces the description.
+	const bool bAim = Active && Active == Shown && Controller->HasStakes();
+	SetText(InfoText, bAim ? System->DescribeStakesText(Controller->GetStakes()) : DescribeTool(*Shown));
 
 	TArray<FText> Help;
 	if (Shown->FindAction<UEvoAction_PairedRelease>())
@@ -301,7 +440,7 @@ void UEvoPowerBarWidget::Refresh()
 	{
 		Help.Add(Shown->bRequiresConfirmation ? LOCTEXT("ConfirmGesture", "Click twice on the zone")
 			: Shown->bContinuous ? LOCTEXT("HoldGesture", "Hold left click") : LOCTEXT("ClickGesture", "Left click"));
-		Help.Add(FText::Format(LOCTEXT("ToolRadius", "Radius {0} cells"), FText::AsNumber(Shown->RadiusCells)));
+		if (!Shown->UsesSharedBrush() && !Shown->FindAction<UEvoAction_SeaLevel>()) { Help.Add(FText::Format(LOCTEXT("ToolRadius", "Radius {0} cells"), FText::AsNumber(Shown->RadiusCells))); }
 	}
 	const auto* Zone = Shown->FindAction<UEvoAction_ExperimentZone>();
 	const auto* Blessing = Shown->FindAction<UEvoAction_Blessing>();
@@ -311,7 +450,9 @@ void UEvoPowerBarWidget::Refresh()
 	{ Help.Add(LOCTEXT("GradualTool", "Gradual climate change")); }
 	else if (Shown->FindAction<UEvoAction_MutationBoost>()) { Help.Add(LOCTEXT("FadingTool", "Fades over time")); }
 	else { Help.Add(LOCTEXT("InstantTool", "Immediate")); }
-	Help.Add(Shown->bUndoable ? LOCTEXT("UndoGesture", "Ctrl+Z within 10 s · Esc to exit") : LOCTEXT("CancelGesture", "Esc before use · No undo"));
+	if (Shown->UsesSharedBrush() && Shown->GetFamily() == EEvoToolFamily::Terrain) { Help.Add(LOCTEXT("PickGesture", "Alt + click picks an altitude")); }
+	Help.Add(!Shown->bUndoable ? LOCTEXT("CancelGesture", "Esc before use · No undo")
+		: System->HasFreeEditing() ? LOCTEXT("UndoFreely", "Ctrl+Z · Ctrl+Shift+Z · Esc to exit") : LOCTEXT("UndoGesture", "Ctrl+Z within 10 s · Esc to exit"));
 	SetText(GestureText, FText::Join(FText::FromString(TEXT("   ·   ")), Help));
 }
 

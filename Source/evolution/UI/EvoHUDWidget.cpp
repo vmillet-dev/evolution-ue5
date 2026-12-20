@@ -10,6 +10,7 @@
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Planet/EvoPlanet.h"
 #include "UI/EvoLineageWidget.h"
+#include "Research/EvoResearchTree.h"
 #include "UI/EvoPowerBarWidget.h"
 #include "UI/EvoJournalWidget.h"
 #include "UI/EvoObjectivePanelWidget.h"
@@ -48,6 +49,7 @@ void UEvoHUDWidget::NativeConstruct()
 		Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::ResetCensus);
 		Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::CloseComparison);
 		Simulation->OnSimulationStarted.AddUniqueDynamic(Lineage.Get(), &UEvoLineageWidget::CloseGallery);
+		Simulation->OnSimulationStarted.AddUniqueDynamic(Book.Get(), &UEvoBookWidget::Close);
 	}
 	if (UEvoJournalSubsystem* JournalSubsystem = GetJournal())
 	{
@@ -67,6 +69,7 @@ void UEvoHUDWidget::NativeDestruct()
 		Simulation->OnSimulationStarted.RemoveDynamic(this, &ThisClass::ResetCensus);
 		Simulation->OnSimulationStarted.RemoveDynamic(this, &ThisClass::CloseComparison);
 		Simulation->OnSimulationStarted.RemoveDynamic(Lineage.Get(), &UEvoLineageWidget::CloseGallery);
+		Simulation->OnSimulationStarted.RemoveDynamic(Book.Get(), &UEvoBookWidget::Close);
 	}
 	Super::NativeDestruct();
 }
@@ -75,13 +78,24 @@ void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bDiscovery)
 {
 	if (bObserving) { ToggleObservation(); }
 	CloseComparison();
+	Book->Close();
 	Lineage->Show(SpeciesId, bDiscovery);
+}
+
+void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
+{
+	if (bObserving) { ToggleObservation(); }
+	if (bEditing) { ToggleLayout(); }
+	CloseComparison();
+	Lineage->CloseGallery();
+	if (auto* C = GetEvoController()) { C->ClearPower(); }
+	Book->Show(Page, Subject);
 }
 
 bool UEvoHUDWidget::CloseLineage()
 {
 	if (ComparedSpecies != INDEX_NONE) { CloseComparison(); return true; }
-	if (bShowResearch) { ToggleResearch(); return true; }
+	if (Book->IsOpen()) { Book->Close(); return true; }
 	if (bEditing) { ToggleLayout(); return true; }
 	if (bObserving) { ToggleObservation(); return true; }
 	if (Lineage->GetVisibility() == ESlateVisibility::Collapsed) { return false; }
@@ -126,7 +140,7 @@ void UEvoHUDWidget::ToggleObservation()
 	if (bObserving)
 	{
 		if (bEditing) { ToggleLayout(); }
-		bShowResearch = false;
+		Book->Close();
 		Lineage->CloseGallery();
 		CloseComparison();
 		if (auto* C = GetEvoController()) { C->ClearPower(); }
@@ -162,7 +176,7 @@ void UEvoHUDWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 	FVector2D Point = FVector2D::ZeroVector;
 	const FVector2D Size = Geometry.GetLocalSize();
 	const bool bShow = Planet && !C->IsPauseMenuOpen() && !Lineage->IsVisible() && !ComparisonPanel->IsVisible()
-		&& !bEditing && !bShowResearch && !Banner->IsVisible() && !FollowState->GetText().IsEmpty()
+		&& !bEditing && !Book->IsOpen() && !Banner->IsVisible() && !FollowState->GetText().IsEmpty()
 		&& Planet->GetCreatureLocation(Id, Location)
 		&& UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(C, Location, Point, true)
 		&& Point.X > Size.X * 0.33 && Point.X < Size.X * 0.67 && Point.Y > Size.Y * 0.36 && Point.Y < Size.Y * 0.7;
@@ -249,7 +263,7 @@ void UEvoHUDWidget::ArrangePanels()
 
 	const auto* Controller = GetEvoController();
 	const bool bMenu = Controller && Controller->IsPauseMenuOpen();
-	const bool bDialog = bMenu || Lineage->IsVisible() || ComparisonPanel->IsVisible();
+	const bool bDialog = bMenu || Lineage->IsVisible() || ComparisonPanel->IsVisible() || Book->IsOpen();
 	PausedText->GetParent()->SetRenderOpacity(bMenu ? 0.f : 1.f);
 	const float BelowCensus = 35 + Census->GetDesiredSize().Y;
 	auto Position = [](UWidget* Panel, float Y)
@@ -355,7 +369,6 @@ void UEvoHUDWidget::ResetCensus()
 {
 	Samples.Reset();
 	BestIndividuals = BestSpecies = 0;
-	bShowResearch = false;
 	SampleCensus();
 }
 
@@ -400,8 +413,8 @@ void UEvoHUDWidget::SampleCensus()
 
 void UEvoHUDWidget::ToggleResearch()
 {
-	bShowResearch = !bShowResearch;
-	RefreshCensus();
+	if (Book->IsOpen() && Book->GetPage() == EEvoBookPage::Research) { Book->Close(); }
+	else { ShowBook(EEvoBookPage::Research); }
 }
 
 void UEvoHUDWidget::RefreshCensus()
@@ -423,9 +436,10 @@ void UEvoHUDWidget::RefreshCensus()
 	SetText(IndividualCount, FText::AsNumber(Now.Individuals));
 	Trend(SpeciesTrend, Now.Species - Was.Species);
 	Trend(IndividualTrend, Now.Individuals - Was.Individuals);
-	SetText(Records, FText::Format(LOCTEXT("SpeciesRecord", "Session best {0} · Discovered {1}"),
-		FText::AsNumber(BestSpecies), FText::AsNumber(Sim->GetAllSpecies().Num())));
-	SetText(PopulationRecord, FText::Format(LOCTEXT("PopulationBest", "Session best {0}"), FText::AsNumber(BestIndividuals)));
+	SetText(Records, FText::Format(LOCTEXT("SpeciesRecordBorn", "Best {0} · discovered {1} · alive and born here {2}"),
+		FText::AsNumber(FMath::Max(BestSpecies, Sim->GetResearch().BestSpecies)), FText::AsNumber(Sim->GetAllSpecies().Num()), FText::AsNumber(Sim->GetCensus().EvolvedSpecies)));
+	SetText(PopulationRecord, FText::Format(LOCTEXT("PopulationRoom", "Best {0} · capacity {1}"),
+		FText::AsNumber(FMath::Max(BestIndividuals, Sim->GetResearch().BestIndividuals)), FText::AsNumber(Sim->GetCapacity())));
 	const int32 Births = Now.Births - Was.Births;
 	const int32 Deaths = Now.Deaths - Was.Deaths;
 	const int32 Released = Now.Individuals - Was.Individuals - Births + Deaths;
@@ -434,24 +448,42 @@ void UEvoHUDWidget::RefreshCensus()
 		FText::AsNumber(Deaths), FText::AsNumber(Now.Extinctions - Was.Extinctions),
 		FText::AsNumber(FMath::RoundToInt(Was.Grass)), FText::AsNumber(FMath::RoundToInt(Now.Grass))));
 
-	const FIntPoint* Next = PreviewTargets.FindByPredicate([&Now](FIntPoint Target)
+	RefreshResearch();
+}
+
+void UEvoHUDWidget::RefreshResearch()
+{
+	const auto* Sim = GetSimulation();
+	const UEvoResearchTree* Tree = Sim->GetResearchTree();
+	const FEvoResearchState& State = Sim->GetResearch();
+	if (!Tree || !State.bActive)
 	{
-		return Now.Species < Target.X || Now.Individuals < Target.Y;
-	});
-	SetText(NextMilestone, Next ? FText::Format(LOCTEXT("PreviewNext", "Preview · next target\n{0} species and {1} individuals"),
-		FText::AsNumber(Next->X), FText::AsNumber(Next->Y)) : LOCTEXT("PreviewComplete", "Preview · all targets met"));
-	ResearchDetails->SetVisibility(bShowResearch ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	if (bShowResearch)
-	{
-		TArray<FText> Lines;
-		Lines.Add(LOCTEXT("PreviewHelp", "Genetic research preview · Both counts must coexist. Gene unlocks are not available yet."));
-		for (FIntPoint Target : PreviewTargets)
-		{
-			Lines.Add(FText::Format(LOCTEXT("PreviewRow", "Species {0}/{1}     ·     Individuals {2}/{3}"), FText::AsNumber(Now.Species),
-				FText::AsNumber(Target.X), FText::AsNumber(Now.Individuals), FText::AsNumber(Target.Y)));
-		}
-		SetText(ResearchDetails, FText::Join(FText::FromString(TEXT("\n")), Lines));
+		SetText(ResearchLabel, LOCTEXT("BookLabel", "Book of the planet"));
+		SetText(NextMilestone, LOCTEXT("FreeEvolution", "Free evolution · every gene is possible"));
+		return;
 	}
+	SetText(ResearchLabel, State.Choices > 0 ? FText::Format(LOCTEXT("ResearchWaiting", "Research · {0} {0}|plural(one=choice,other=choices) to make"), State.Choices) : LOCTEXT("Research", "Research"));
+	// The milestone closest to being reached, counted the way the research does.
+	const FEvoLifeCensus& Life = Sim->GetCensus();
+	const FEvoResearchMilestone* Best = nullptr;
+	float BestShare = -1.f;
+	for (const FEvoResearchMilestone& M : Tree->Milestones)
+	{
+		if (State.Milestones.Contains(M.Id)) { continue; }
+		float Share = 1.f;
+		if (M.Individuals > 0) { Share = FMath::Min(Share, float(Life.Individuals) / M.Individuals); }
+		if (M.Species > 0) { Share = FMath::Min(Share, float(Life.CountedSpecies) / M.Species); }
+		if (M.EvolvedSpecies > 0) { Share = FMath::Min(Share, (Life.CountedEvolved + 0.5f) / (M.EvolvedSpecies + 0.5f)); }
+		if (Share > BestShare) { BestShare = Share; Best = &M; }
+	}
+	if (!Best) { SetText(NextMilestone, LOCTEXT("MilestonesDone", "Every milestone reached · the records go on")); return; }
+	const float* Held = State.Held.Find(Best->Id);
+	const FText Progress = Held ? FText::Format(LOCTEXT("MilestoneHeld", "held {0} of {1} s"), FMath::FloorToInt(*Held), FMath::RoundToInt(Best->HoldSeconds))
+		: Best->Species > 0 && Life.CountedSpecies < Best->Species ? FText::Format(LOCTEXT("MilestoneSpecies", "species {0}/{1}"), Life.CountedSpecies, Best->Species)
+		: Best->EvolvedSpecies > Life.CountedEvolved ? FText::Format(LOCTEXT("MilestoneBorn", "born here {0}/{1}"), Life.CountedEvolved, Best->EvolvedSpecies)
+		: Life.Individuals < Best->Individuals ? FText::Format(LOCTEXT("MilestoneCount", "individuals {0}/{1}"), FText::AsNumber(Life.Individuals), FText::AsNumber(Best->Individuals))
+		: LOCTEXT("MilestoneNatives", "more animals must be born here");
+	SetText(NextMilestone, FText::Format(LOCTEXT("NextMilestone", "Next milestone · {0}\n{1}"), Best->DisplayName, Progress));
 }
 
 void UEvoHUDWidget::ShowComparison(int32 SpeciesId)
@@ -459,6 +491,7 @@ void UEvoHUDWidget::ShowComparison(int32 SpeciesId)
 	if (SpeciesId == INDEX_NONE) { return; }
 	if (bObserving) { ToggleObservation(); }
 	Lineage->CloseGallery();
+	Book->Close();
 	ComparedSpecies = SpeciesId;
 	ComparisonPanel->SetVisibility(ESlateVisibility::Visible);
 	RefreshComparison();

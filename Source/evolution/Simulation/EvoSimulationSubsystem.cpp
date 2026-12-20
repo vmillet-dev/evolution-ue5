@@ -17,6 +17,8 @@
 namespace EvoCVars
 {
 	TAutoConsoleVariable<float> MutationScale(TEXT("evo.MutationScale"), 1.f, TEXT("Global multiplier on mutation strength."));
+	TAutoConsoleVariable<FString> LockGenes(TEXT("evo.LockGenes"), TEXT(""), TEXT("Genes and modules (comma separated Ids) that never mutate in new games without the research tree (control runs)."));
+	TAutoConsoleVariable<int32> FreeEvolution(TEXT("evo.FreeEvolution"), -1, TEXT("-1: the game's choice, 1: new games without the research tree (every gene possible), 0: with it."));
 	TAutoConsoleVariable<float> PlantGrowthScale(TEXT("evo.PlantGrowthScale"), 1.f, TEXT("Global multiplier on plant growth."));
 	TAutoConsoleVariable<float> MetabolismScale(TEXT("evo.MetabolismScale"), 1.f, TEXT("Global multiplier on creature energy burn."));
 }
@@ -84,6 +86,7 @@ void UEvoSimulationSubsystem::LoadConfigs(UEvoLevelDefinition* InLevel)
 		UE_LOG(LogEvolution, Error, TEXT("Simulation config %s lists no species archetype: creatures cannot live."), *GetNameSafe(Config));
 	}
 	LoadFoods();
+	LoadPlantings();
 }
 
 void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
@@ -119,6 +122,12 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	NextZoneId = 0;
 	BlessingsGranted = 0;
 	Colonies.Reset();
+	SeaLevel = 0.f;
+	Ground.Reset();
+	HumiditySetting.Reset();
+	for (FEvoPlanting& Planting : Plantings) { Planting.Cover.Reset(); }
+	RefreshFeatureLayers();
+	ConsumersStep = -1;
 	ZoneTemperature.Init(0.f, N);
 	ZoneHumidity.Init(0.f, N);
 	ZoneFood.Init(1.f, N);
@@ -158,6 +167,7 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	ChunkVersions.Init(0, FEvoHexGrid::NumChunks);
 
 	Creatures.Reset();
+	Life = FEvoLifeRegistry();
 	PendingDeaths.Reset();
 	Species.Reset();
 	NextCreatureId = 1;
@@ -191,6 +201,8 @@ void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 S
 	NextSpeciationTime = Config->SpeciationInterval;
 	NextSelectionReportTime = Config->SelectionReportInterval;
 	CurrentHistoryInterval = Config->HistoryInterval;
+	StartResearch(InLevel && InLevel->bIsBackgroundLevel);
+	Chronicle = FEvoChronicleState();
 	GlobalTemperatureDrift = 0.f;
 	ClimateDriftRate = Params.TemperatureDriftPerMinute;
 	ClimateDriftMax = Params.MaxTemperatureDrift;
@@ -324,6 +336,7 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 		UpdateTrees(Dt * TreeInterval);
 	}
 
+	UpdateCapacityFactor();
 	UpdateCreatures(Dt);
 	RemoveDeadCreatures();
 	UpdateExperiments(Dt);
@@ -333,6 +346,8 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 		const bool bHistory = SimTime >= NextHistoryTime;
 		UpdateStatistics(bHistory);
 		DetectClimateEvent();
+		UpdateResearch(Config->StatsInterval);
+		UpdateChronicle();
 		NextStatsTime = SimTime + Config->StatsInterval;
 	}
 	if (SimTime >= NextSpeciationTime)
@@ -424,6 +439,11 @@ void UEvoSimulationSubsystem::DecreaseSpeed()
 
 // ------------------------------------------------------------------------------------------------
 // Queries
+
+FEvoEvent* UEvoSimulationSubsystem::FindMutableEvent(int32 EventId)
+{
+	return Events.FindByPredicate([EventId](const FEvoEvent& E) { return E.Id == EventId; });
+}
 
 int32 UEvoSimulationSubsystem::GetNumCells() const
 {
@@ -693,7 +713,7 @@ TArray<FEvoHeatmapLayer> UEvoSimulationSubsystem::GetHeatmapLayers() const
 	// Food resources last: the maps above keep their numbers (scripts use them).
 	for (int32 F = 0; F < Foods.Num(); ++F)
 	{
-		if (Foods[F]->bShowHeatmap)
+		if (Foods[F]->bShowHeatmap && !Foods[F]->bPlanted)
 		{
 			Add(Foods[F]->DisplayName, Foods[F]->HeatmapLegend, EEvoHeatmapSource::FoodResource, F);
 		}
@@ -703,6 +723,13 @@ TArray<FEvoHeatmapLayer> UEvoSimulationSubsystem::GetHeatmapLayers() const
 	Add(NSLOCTEXT("EvoUI", "PotentialMap", "Potentials"), NSLOCTEXT("EvoUI", "PotentialKey", "Best open layer · food or prey after crowding and costs · dark low, gold high"), EEvoHeatmapSource::Potential);
 	Add(NSLOCTEXT("EvoUI", "Refuges", "Refuges"), NSLOCTEXT("EvoUI", "RefugesKey", "Where prey escape hunters: dark none  >  green trees, burrows, water, sanctuaries"), EEvoHeatmapSource::Refuges);
 	Add(NSLOCTEXT("EvoUI", "Famine", "Famine"), NSLOCTEXT("EvoUI", "FamineKey", "For hunters before a release: green prey within reach  >  red famine"), EEvoHeatmapSource::Famine);
+	for (int32 F = 0; F < Foods.Num(); ++F)
+	{
+		if (Foods[F]->bShowHeatmap && Foods[F]->bPlanted)
+		{
+			Add(Foods[F]->DisplayName, Foods[F]->HeatmapLegend, EEvoHeatmapSource::FoodResource, F);
+		}
+	}
 	return Layers;
 }
 
@@ -811,6 +838,7 @@ void UEvoSimulationSubsystem::RefreshLands()
 {
 	bLandsDirty = false;
 	LandId.Init(INDEX_NONE, Grid->Num());
+	LandCells.Reset();
 	int32 Next = 0;
 	TArray<int32> Stack;
 	for (int32 Start = 0; Start < Grid->Num(); ++Start)
@@ -820,11 +848,13 @@ void UEvoSimulationSubsystem::RefreshLands()
 			continue;
 		}
 		LandId[Start] = Next;
+		LandCells.Add(0);
 		Stack.Reset();
 		Stack.Add(Start);
 		while (Stack.Num() > 0)
 		{
 			const int32 Cell = Stack.Pop(EAllowShrinking::No);
+			++LandCells[Next];
 			for (const int32 Neighbor : Grid->GetNeighbors(Cell))
 			{
 				if (LandId[Neighbor] == INDEX_NONE && Altitude[Neighbor] >= 0.f)
@@ -839,6 +869,16 @@ void UEvoSimulationSubsystem::RefreshLands()
 }
 
 void UEvoSimulationSubsystem::MarkTerrainDirty(TConstArrayView<int32> Cells)
+{
+	// The ground below the sea level of the game follows the gesture (empty until the sea level first moves).
+	for (const int32 Cell : Cells)
+	{
+		if (Ground.IsValidIndex(Cell)) { Ground[Cell] = Altitude[Cell] + SeaLevel; }
+	}
+	RefreshTerrain(Cells);
+}
+
+void UEvoSimulationSubsystem::RefreshTerrain(TConstArrayView<int32> Cells)
 {
 	bLandsDirty = true;
 	uint32 ChunkMask = 0;
@@ -865,8 +905,14 @@ void UEvoSimulationSubsystem::MarkTerrainDirty(TConstArrayView<int32> Cells)
 		if (Altitude[Cell] < 0.f)
 		{
 			Biomass[Cell] = 0.f;
+			TreeCover[Cell] = 0.f;
+			Fruit[Cell] = 0.f;
 		}
 	}
+	// Maps, shores and passages are right at once, even while the game is paused.
+	RefreshLands();
+	ClassifyBiomes();
+	UpdateFactors(0.f);
 }
 
 void UEvoSimulationSubsystem::ApplyAltitudeDelta(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta, TArray<float>* OutPreviousAltitudes)
@@ -933,7 +979,7 @@ void UEvoSimulationSubsystem::AddHumidityOffset(TConstArrayView<int32> Cells, TC
 	}
 }
 
-void UEvoSimulationSubsystem::AddBiomass(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float CapacityFraction)
+void UEvoSimulationSubsystem::AddBiomass(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float CapacityFraction, float MaxFraction)
 {
 	const float MaxB = GetMaxBiomass();
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
@@ -944,7 +990,7 @@ void UEvoSimulationSubsystem::AddBiomass(TConstArrayView<int32> Cells, TConstArr
 			continue;
 		}
 		const float Weight = Weights.IsValidIndex(Index) ? Weights[Index] : 1.f;
-		Biomass[Cell] = FMath::Min(Biomass[Cell] + CapacityFraction * MaxB * Weight, MaxB);
+		Biomass[Cell] = FMath::Max(Biomass[Cell], FMath::Min(Biomass[Cell] + CapacityFraction * MaxB * Weight, MaxB * MaxFraction));
 		Fertility[Cell] = FMath::Min(Fertility[Cell] + 0.08f * Weight, 1.f);
 	}
 }
@@ -1036,11 +1082,12 @@ int32 UEvoSimulationSubsystem::SpawnCreatures(int32 SpeciesId, const FEvoGenome&
 	for (int32 Index = 0; Index < Count && Creatures.Num() < Config->MaxCreatures; ++Index)
 	{
 		const int32 Cell = Cells[Rng.RandRange(0, Cells.Num() - 1)];
-		const FEvoGenome Variant = GenomeConfig->Mutate(Founder, Rng, 0.5f);
+		const FEvoGenome Variant = GenomeConfig->Mutate(Founder, Rng, 0.5f, GeneLocks, ModuleLocks);
 		const int32 NewIndex = AddCreature(SpeciesId, Variant, Cell, 1, Rng.FRandRange(0.6f, 0.9f));
 		FEvoCreature& C = Creatures[NewIndex];
 		C.Age = C.Phenotype.MaturityAge * Rng.FRandRange(0.6f, 1.05f);
 		C.ReproCooldown = Rng.FRandRange(0.f, C.Phenotype.ReproCooldown);
+		RememberBirth(C);
 		FEvoSpecies& S = Species[SpeciesId];
 		MarkSeenModules(S, C.Genome);
 		if (S.TypeSpecimen.CreatureId == INDEX_NONE)
@@ -1066,7 +1113,7 @@ void UEvoSimulationSubsystem::AddFertility(TConstArrayView<int32> Cells, TConstA
 	}
 }
 
-void UEvoSimulationSubsystem::GrowTrees(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Amount)
+void UEvoSimulationSubsystem::GrowTrees(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Amount, float MaxCover)
 {
 	++ExperimentVersion;
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
@@ -1075,7 +1122,7 @@ void UEvoSimulationSubsystem::GrowTrees(TConstArrayView<int32> Cells, TConstArra
 		if (TreeCover.IsValidIndex(Cell) && Altitude[Cell] >= 0.f)
 		{
 			const float Weight = Weights.IsValidIndex(Index) ? Weights[Index] : 1.f;
-			TreeCover[Cell] = FMath::Clamp(TreeCover[Cell] + Amount * Weight, 0.f, 1.f);
+			TreeCover[Cell] = FMath::Max(TreeCover[Cell], FMath::Clamp(TreeCover[Cell] + Amount * Weight, 0.f, MaxCover));
 		}
 	}
 	ClassifyBiomes();
@@ -1162,7 +1209,7 @@ void UEvoSimulationSubsystem::RebuildZoneLayers()
 		{
 			continue;
 		}
-		Grid->GatherCellsInRadius(Zone.CenterCell, Zone.RadiusCells, Cells, Weights);
+		Grid->GatherCellsInRadius(Zone.CenterCell, Zone.GetCurrentRadius(), Cells, Weights);
 		for (int32 K = 0; K < Cells.Num(); ++K)
 		{
 			const int32 Cell = Cells[K];
@@ -1189,7 +1236,21 @@ void UEvoSimulationSubsystem::UpdateExperiments(float Dt)
 	for (int32 Index = Zones.Num() - 1; Index >= 0; --Index)
 	{
 		FEvoExperimentZone& Zone = Zones[Index];
+		const float Radius = Zone.GetCurrentRadius();
 		Zone.Remaining -= Dt;
+		if (Zone.FrontStart > 0.f && (Zone.Remaining <= 0.f || Zone.GetCurrentRadius() != Radius))
+		{
+			// The ice gives back the ground it leaves, richer than it found it.
+			TArray<int32> Still;
+			TArray<float> Weights;
+			if (Zone.Remaining > 0.f) { Grid->GatherCellsInRadius(Zone.CenterCell, Zone.GetCurrentRadius(), Still, Weights); }
+			const TSet<int32> Covered(Still);
+			for (const int32 Cell : Zone.Cells)
+			{
+				if (!Covered.Contains(Cell)) { Fertility[Cell] = FMath::Min(1.f, Fertility[Cell] + Zone.Moraine); }
+			}
+			bChanged = true;
+		}
 		if (Zone.Remaining <= 0.f)
 		{
 			FEvoEvent Event;

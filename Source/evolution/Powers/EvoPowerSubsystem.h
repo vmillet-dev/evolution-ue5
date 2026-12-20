@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Powers/EvoPowerAction.h"
+#include "Narrative/EvoChronicleTypes.h"
 #include "EvoPowerSubsystem.generated.h"
 
 class UEvoLevelDefinition;
@@ -12,6 +13,7 @@ class UEvoPowerDefinition;
 class AEvoPlanet;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEvoPowerUsedEvent, UEvoPowerDefinition*, Power, int32, Cell);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoToolUnlockedEvent, UEvoPowerDefinition*, Tool);
 
 /**
  * The Powers module: receives the player's orders (from the UI / player controller), pays them
@@ -34,6 +36,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
 	const TArray<UEvoPowerDefinition*>& GetAvailablePowers() const { return AvailablePowers; }
 
+	/** Path of the asset behind a tool (adjustable tools are copies): favourites, research, saves. */
+	FString GetToolKey(int32 Index) const { return ToolKeys.IsValidIndex(Index) ? ToolKeys[Index] : FString(); }
+
 	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
 	bool UsesDivineEnergy() const;
 
@@ -45,6 +50,56 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
 	bool CanAfford(const UEvoPowerDefinition* Power) const;
+
+	/** Editing tools are free where the level allows it: divine energy pays for exceptional interventions. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
+	float GetCost(const UEvoPowerDefinition* Power) const;
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Edition")
+	bool HasFreeEditing() const;
+
+	/** Tool of the palette that a research node has not opened yet. */
+	bool IsToolLocked(const UEvoPowerDefinition* Power, FText* OutNode = nullptr) const;
+
+	// ---------------------------------------------------------------- Shared brush (editing tools)
+
+	/** The brush a tool paints with: the player's once adjusted, otherwise the tool's own radius. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Edition")
+	FEvoBrush GetBrush(const UEvoPowerDefinition* Power) const;
+
+	/** Kept from one tool to the next until the world changes or ResetBrush. */
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Edition")
+	void SetBrush(const FEvoBrush& NewBrush);
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Edition")
+	void ResetBrush() { SharedBrush.Reset(); ++SettingsVersion; }
+
+	bool HasCustomBrush() const { return SharedBrush.IsSet(); }
+
+	/** Altitude picked on the planet, to extend a plateau (unset: the first cell of each stroke). */
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Edition")
+	void PickAltitude(int32 Cell);
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Edition")
+	void ClearPickedAltitude() { PickedAltitude.Reset(); ++SettingsVersion; }
+
+	bool HasPickedAltitude() const { return PickedAltitude.IsSet(); }
+	float GetPickedAltitude() const { return PickedAltitude.Get(0.f); }
+
+	/** Sea level being prepared (altitude units): nothing moves before the tool is applied. */
+	float GetSeaTarget() const { return SeaTarget; }
+	void SetSeaTarget(float Target);
+
+	/** What one pass of a tool would touch around a cell. Changes nothing. */
+	FEvoStakes DescribeStakes(const UEvoPowerDefinition* Power, int32 Cell);
+	/** The same in words: facts first, then possible consequences. */
+	FText DescribeStakesText(const FEvoStakes& Stakes) const;
+	/** Catastrophes, sea level and large submersions show the zone and wait for a second click. */
+	bool NeedsConfirmation(const UEvoPowerDefinition* Power, const FEvoStakes& Stakes) const;
+
+	/** Changes whenever a setting of a tool changes (cached previews). */
+	int32 GetSettingsVersion() const { return SettingsVersion; }
+	void TouchSettings() { ++SettingsVersion; }
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Powers")
 	void AddEnergy(float Amount);
@@ -71,11 +126,24 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
 	float GetUndoTimeRemaining() const;
 
+	/** Gives back the relief of the last stroke. Life and time go on: plants and animals do not come back with it. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Powers")
 	bool UndoLastTerraform();
 
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Powers")
+	bool RedoTerraform();
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
+	bool CanRedo() const { return !RedoStack.IsEmpty(); }
+
+	int32 GetUndoCount() const { return UndoStack.Num(); }
+	const TArray<FEvoTerrainStroke>& GetUndoStack() const { return UndoStack; }
+	const TArray<FEvoTerrainStroke>& GetRedoStack() const { return RedoStack; }
+	void RestoreHistory(const TArray<FEvoTerrainStroke>& Undo, const TArray<FEvoTerrainStroke>& Redo) { UndoStack = Undo; RedoStack = Redo; }
+
 	/** Actions: remember altitudes before a terraform so the stroke can be undone. */
 	void RecordTerraformUndo(TConstArrayView<int32> Cells, TConstArrayView<float> PreviousAltitudes);
+	void RecordSeaLevel(float Before, float After);
 
 	/** Actions: count the creatures killed by the power being applied (journal messages). */
 	void ReportVictims(int32 Count) { CurrentVictims += Count; }
@@ -86,7 +154,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|Powers")
 	FEvoPowerUsedEvent OnPowerUsed;
 
-	/** Real seconds during which a terraform can be undone. */
+	/** Real seconds during which a terraform can be undone in levels without free editing. */
 	static constexpr float UndoWindow = 10.f;
 
 private:
@@ -95,13 +163,9 @@ private:
 	bool BuildContext(const UEvoPowerDefinition* Power, int32 Cell, FEvoPowerContext& OutContext);
 	AEvoPlanet* FindPlanet() const;
 
-	struct FTerraformUndo
-	{
-		TMap<int32, float> PreviousAltitudes;
-		float RefundableCost = 0.f;
-		double Time = 0.0;
-		bool bValid = false;
-	};
+	/** Adds a stroke ready to receive cells (a held stroke is a single undo step). */
+	FEvoTerrainStroke& OpenStroke(const UEvoPowerDefinition* Power);
+	bool ApplyStroke(const FEvoTerrainStroke& Stroke, bool bForward);
 
 	struct FPendingImpact
 	{
@@ -117,12 +181,27 @@ private:
 	TArray<TObjectPtr<UEvoPowerDefinition>> AvailablePowersStorage;
 
 	TArray<UEvoPowerDefinition*> AvailablePowers;
+	TArray<FString> ToolKeys;
 
 	float Energy = 0.f;
 	float BiodiversityTimer = 0.f;
+	/** Gesture being told to the chronicle: a held stroke, or a single use. */
+	void OpenGesture(const FText& Label, int32 Cell, TConstArrayView<int32> Cells);
+	void CloseGesture(int32 EventId = INDEX_NONE);
+	FEvoIntervention Gesture;
+	TSet<int32> GestureCells;
+	bool bGestureOpen = false;
 	bool bInStroke = false;
+	/** The stroke in progress already has its entry in the undo stack. */
+	bool bStrokeOpen = false;
+	float StrokeReference = 0.f;
+	bool bStrokeReference = false;
 	int32 CurrentVictims = 0;
-	FTerraformUndo Undo;
+	TArray<FEvoTerrainStroke> UndoStack, RedoStack;
+	TOptional<FEvoBrush> SharedBrush;
+	TOptional<float> PickedAltitude;
+	float SeaTarget = 0.f;
+	int32 SettingsVersion = 0;
 	TArray<FPendingImpact> PendingImpacts;
 	mutable TWeakObjectPtr<AEvoPlanet> CachedPlanet;
 };

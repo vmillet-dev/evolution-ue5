@@ -297,14 +297,14 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		float Far = -1.f;
 		for (const int32 Index : Group)
 		{
-			const float D = GenomeConfig->GeneticDistance(Creatures[Index].Genome.Genes, Mean.Values);
+			const float D = GenomeDistance(Creatures[Index].Genome.Genes, Mean.Values);
 			if (D > Far) { Far = D; SeedA = Index; }
 		}
 		int32 SeedB = Group[0];
 		Far = -1.f;
 		for (const int32 Index : Group)
 		{
-			const float D = GenomeConfig->GeneticDistance(Creatures[Index].Genome, Creatures[SeedA].Genome);
+			const float D = GenomeDistance(Creatures[Index].Genome, Creatures[SeedA].Genome);
 			if (D > Far) { Far = D; SeedB = Index; }
 		}
 
@@ -322,7 +322,7 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 			{
 				const float* Genes = Creatures[Group[K]].Genome.Genes;
 				InB[K] = Separate != INDEX_NONE ? Region[Creatures[Group[K]].Cell] == Separate
-					: GenomeConfig->GeneticDistance(Genes, CenterB) < GenomeConfig->GeneticDistance(Genes, CenterA);
+					: GenomeDistance(Genes, CenterB) < GenomeDistance(Genes, CenterA);
 				CountB += InB[K];
 				double* Sum = InB[K] ? SumB : SumA;
 				for (int32 G = 0; G < NumGenes; ++G) { Sum[G] += Genes[G]; }
@@ -340,7 +340,7 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		}
 
 		const int32 CountA = Group.Num() - CountB;
-		if (CountA < MinCount || CountB < MinCount || GenomeConfig->GeneticDistance(CenterA, CenterB) < Config->SpeciationDistance)
+		if (CountA < MinCount || CountB < MinCount || GenomeDistance(CenterA, CenterB) < Config->SpeciationDistance)
 		{
 			++Diagnostics.Close;
 			continue;
@@ -501,7 +501,7 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 
 		// The group farther from the founders becomes the daughter species.
 		const FEvoGenome& Founder = Species[SpeciesId].FounderGenome;
-		const bool bDaughterIsB = Separate != INDEX_NONE || GenomeConfig->GeneticDistance(CenterB, Founder.Genes) >= GenomeConfig->GeneticDistance(CenterA, Founder.Genes);
+		const bool bDaughterIsB = Separate != INDEX_NONE || GenomeDistance(CenterB, Founder.Genes) >= GenomeDistance(CenterA, Founder.Genes);
 		FEvoGenome DaughterFounder = Founder;
 		FMemory::Memcpy(DaughterFounder.Genes, bDaughterIsB ? CenterB : CenterA, sizeof(float) * EvoMaxGenes);
 		for (int32 M = 0; M < GenomeConfig->NumModules(); ++M)
@@ -513,7 +513,7 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 
 		const int32 DaughterId = CreateSpecies(FText::GetEmpty(), DaughterFounder, Species[SpeciesId].Archetype, SpeciesId);
 		Species[DaughterId].SplitKind = Kind;
-		Species[DaughterId].SplitDistance = GenomeConfig->GeneticDistance(CenterA, CenterB);
+		Species[DaughterId].SplitDistance = GenomeDistance(CenterA, CenterB);
 		Species[DaughterId].SplitMorphology = Shape;
 		const float* DaughterCenter = bDaughterIsB ? CenterB : CenterA;
 		int32 TypeIndex = INDEX_NONE;
@@ -526,7 +526,7 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 				C.SpeciesId = DaughterId;
 				C.Genome.Hue = FMath::Frac(DaughterFounder.Hue + Rng.FRandRange(-0.01f, 0.01f) + 1.f);
 				// Type specimen: the member closest to the centre of the daughter group.
-				const float Distance = GenomeConfig->GeneticDistance(C.Genome.Genes, DaughterCenter);
+				const float Distance = GenomeDistance(C.Genome.Genes, DaughterCenter);
 				if (Distance < TypeDistance)
 				{
 					TypeDistance = Distance;
@@ -538,7 +538,7 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		{
 			Species[DaughterId].TypeSpecimen = MakeSpecimen(Creatures[TypeIndex]);
 		}
-		const float Distance = GenomeConfig->GeneticDistance(CenterA, CenterB);
+		const float Distance = GenomeDistance(CenterA, CenterB);
 		UE_LOG(LogEvolution, Log, TEXT("Speciation: %s splits from %s (%d individuals, distance %.2f, %s; daughter / parent: canopy niche %.2f / %.2f, climbers %.2f / %.2f, climate %.1f / %.1f, temperament %.2f / %.2f, shape gap %.2f)"),
 			*Species[DaughterId].Name.ToString(), *Species[SpeciesId].Name.ToString(), bDaughterIsB ? CountB : CountA, Distance,
 			*StaticEnum<EEvoSplitKind>()->GetNameStringByValue(static_cast<int64>(Kind)),
@@ -913,6 +913,7 @@ void UEvoSimulationSubsystem::RemapSnapshot(FEvoSimulationSnapshot& Snapshot, co
 	{
 		Remap.Apply(S.FounderGenome);
 		Remap.Apply(S.TypeSpecimen.Genome);
+		for (FEvoSpecimenRecord& Specimen : S.Specimens) { Remap.Apply(Specimen.Genome); }
 		for (FEvoAncestorForm& Form : S.AncestorForms)
 		{
 			Remap.Apply(Form.MeanGenome);
@@ -932,6 +933,17 @@ void UEvoSimulationSubsystem::RemapSnapshot(FEvoSimulationSnapshot& Snapshot, co
 	for (FEvoCreatureSave& Save : Snapshot.Creatures)
 	{
 		Remap.Apply(Save.Genome);
+		// The origins are bits per slot: they follow their genes.
+		auto Move = [](uint64 Bits, const TArray<int32>& Source)
+		{
+			uint64 Out = 0;
+			for (int32 I = 0; I < Source.Num() && I < 64; ++I) { if (Source[I] != INDEX_NONE && ((Bits >> Source[I]) & 1)) { Out |= 1ull << I; } }
+			return Out;
+		};
+		Save.Origins.Father = static_cast<int64>(Move(static_cast<uint64>(Save.Origins.Father), Remap.GeneSource));
+		Save.Origins.Mutated = static_cast<int64>(Move(static_cast<uint64>(Save.Origins.Mutated), Remap.GeneSource));
+		Save.Origins.ModulesFather = static_cast<int32>(Move(static_cast<uint32>(Save.Origins.ModulesFather), Remap.ModuleSource));
+		Save.Origins.ModulesMutated = static_cast<int32>(Move(static_cast<uint32>(Save.Origins.ModulesMutated), Remap.ModuleSource));
 	}
 }
 
@@ -952,6 +964,14 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 	MixFloats(TreeCover);
 	MixFloats(HuntRemains);
 	MixFloats(Fruit);
+	if (SeaLevel != 0.f) { MixFloats(Ground); }
+	MixFloats(HumiditySetting);
+	if (Research.bActive)
+	{
+		for (const FName Node : Research.Nodes) { Hash = HashCombine(Hash, GetTypeHash(Node.ToString())); }
+		Hash = HashCombine(Hash, GetTypeHash(Research.Milestones.Num()));
+	}
+	for (const FEvoPlanting& Planting : Plantings) { MixFloats(Planting.Cover); }
 	for (const TArray<float>& Stock : FoodStocks)
 	{
 		MixFloats(Stock);
@@ -1051,6 +1071,21 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.NextZoneId = NextZoneId;
 	Out.BlessingsGranted = BlessingsGranted;
 	Out.Colonies = Colonies;
+	Out.SeaLevel = SeaLevel;
+	Out.Ground = Ground;
+	Out.HumiditySetting = HumiditySetting;
+	Out.Research = Research;
+	Out.Chronicle = Chronicle;
+	Out.Life = Life;
+	for (const FEvoPlanting& Planting : Plantings)
+	{
+		if (!Planting.Cover.IsEmpty())
+		{
+			FEvoFoodStockSave& Saved = Out.Plantings.AddDefaulted_GetRef();
+			Saved.Id = Planting.Id;
+			Saved.Amounts = Planting.Cover;
+		}
+	}
 	for (int32 F = 0; F < Factors.Num(); ++F)
 	{
 		if (Factors[F] && Factors[F]->UsesOffsetLayer())
@@ -1092,6 +1127,8 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 		Save.ThinkTimer = C.ThinkTimer;
 		Save.HuntTimer = C.HuntTimer;
 		Save.FeedTimer = C.FeedTimer;
+		Save.Origins = C.Origins;
+		Save.Offspring = C.Offspring;
 	}
 }
 
@@ -1136,6 +1173,14 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	CurrentHistoryInterval = Snapshot.Species.Num() > 0 ? Snapshot.Species[0].HistorySampleInterval : Config->HistoryInterval;
 
 	CopyLayer(Altitude, Snapshot.Altitude);
+	SeaLevel = Snapshot.SeaLevel;
+	CopyLayer(Ground, Snapshot.Ground);
+	CopyLayer(HumiditySetting, Snapshot.HumiditySetting);
+	for (const FEvoFoodStockSave& Saved : Snapshot.Plantings)
+	{
+		if (FEvoPlanting* Planting = const_cast<FEvoPlanting*>(FindPlanting(Saved.Id))) { CopyLayer(Planting->Cover, Saved.Amounts); }
+	}
+	RefreshFeatureLayers();
 	CopyLayer(Temperature, Snapshot.Temperature);
 	CopyLayer(TemperatureOffset, Snapshot.TemperatureOffset);
 	CopyLayer(TransientTemperature, Snapshot.TransientTemperature);
@@ -1170,6 +1215,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	}
 
 	RecomputeWaterInfluence();
+	RefreshLands();
 	// Saves before version 6 had no trees: they stand where the climate allows them.
 	if (Snapshot.TreeCover.Num() != N || Snapshot.Fruit.Num() != N)
 	{
@@ -1225,6 +1271,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		}
 		GenomeConfig->Sanitize(S.FounderGenome);
 		GenomeConfig->Sanitize(S.TypeSpecimen.Genome);
+		for (FEvoSpecimenRecord& Specimen : S.Specimens) { GenomeConfig->Sanitize(Specimen.Genome); }
 		for (FEvoAncestorForm& Form : S.AncestorForms)
 		{
 			GenomeConfig->Sanitize(Form.MeanGenome);
@@ -1273,6 +1320,8 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		C.Age = Save.Age;
 		C.ReproCooldown = Save.ReproCooldown;
 		C.Ecology = Save.Ecology;
+		C.Origins = Save.Origins;
+		C.Offspring = Save.Offspring;
 		C.Abilities = AbilitiesOf(C);
 		C.Layer = Save.Layer < EvoLayerCount ? Save.Layer : 0;
 		C.TargetLayer = C.Layer;
@@ -1311,6 +1360,23 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	}
 	// Event history (version 5), or the main events rebuilt from the lineage records.
 	ClimateEventDrift = Snapshot.Version >= 5 ? Snapshot.ClimateEventDrift : GlobalTemperatureDrift;
+	Chronicle = Snapshot.Chronicle;
+	Life = Snapshot.Life;
+	if (Life.Num() == 0)
+	{
+		// Older saves: the families start with the animals alive, in the order of their births.
+		TArray<int32> Order;
+		for (int32 I = 0; I < Creatures.Num(); ++I) { Order.Add(I); }
+		Order.Sort([this](int32 A, int32 B) { return Creatures[A].Id < Creatures[B].Id; });
+		for (const int32 I : Order)
+		{
+			const FEvoCreature& C = Creatures[I];
+			Life.Add(C.Id, C.ParentId, C.OtherParentId, C.SpeciesId, C.Generation, GetSimTime() - C.Age);
+		}
+	}
+	Research = Snapshot.Research;
+	Research.bActive &= GetResearchTree() != nullptr;
+	RefreshResearch();
 	if (Snapshot.Version >= 11)
 	{
 		Zones = Snapshot.Zones;

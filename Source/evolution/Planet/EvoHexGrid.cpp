@@ -293,7 +293,7 @@ void FEvoHexGrid::GatherRings(int32 CenterCell, int32 MaxRings, TArray<int32>& O
 	}
 }
 
-void FEvoHexGrid::GatherCellsInRadius(int32 CenterCell, float RadiusInCells, TArray<int32>& OutCells, TArray<float>& OutWeights) const
+void FEvoHexGrid::GatherCellsInRadius(int32 CenterCell, float RadiusInCells, TArray<int32>& OutCells, TArray<float>& OutWeights, float Softness) const
 {
 	OutCells.Reset();
 	OutWeights.Reset();
@@ -314,6 +314,8 @@ void FEvoHexGrid::GatherCellsInRadius(int32 CenterCell, float RadiusInCells, TAr
 
 	const FVector3f& Center = CellCenters[CenterCell];
 	const float MaxAngle = RadiusInCells * MeanCellAngle;
+	const float Fade = FMath::Clamp(Softness, 0.f, 1.f);
+	const float Core = 1.f - Fade;
 	for (const int32 Cell : Cells)
 	{
 		const float Angle = FMath::Acos(FMath::Clamp(Center | CellCenters[Cell], -1.f, 1.f));
@@ -321,9 +323,9 @@ void FEvoHexGrid::GatherCellsInRadius(int32 CenterCell, float RadiusInCells, TAr
 		{
 			continue;
 		}
-		// Full strength in the inner half, cosine falloff to the edge.
+		// Full strength in the core, cosine falloff to the edge.
 		const float T = FMath::Clamp(Angle / FMath::Max(MaxAngle, KINDA_SMALL_NUMBER), 0.f, 1.f);
-		const float Weight = T <= 0.5f ? 1.f : 0.5f * (1.f + FMath::Cos(PI * (T - 0.5f) / 0.5f));
+		const float Weight = T <= Core ? 1.f : 0.5f * (1.f + FMath::Cos(PI * (T - Core) / Fade));
 		OutCells.Add(Cell);
 		OutWeights.Add(FMath::Max(Weight, 0.15f));
 	}

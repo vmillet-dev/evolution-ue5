@@ -397,6 +397,69 @@ void FEvoContentBuilder::BuildTextures()
 	{
 		return FMath::Max3(Triangle(X,Y,{12,103},{31,43},{45,103}), Triangle(X,Y,{37,103},{64,12},{82,103}), Triangle(X,Y,{74,103},{95,34},{116,103}));
 	});
+	// Editing tools (phase 6B).
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Flatten"), Size, [](float X, float Y)
+	{
+		return FMath::Max3(FilledRect(X,Y,14,70,114,86), Segment(X,Y,64,18,64,48,10), Triangle(X,Y,{46,42},{82,42},{64,62}));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Smooth"), Size, [](float X, float Y)
+	{
+		const float Hill = FMath::Max(Ellipse(X,Y,44,92,34,38,0), Ellipse(X,Y,86,98,32,26,0));
+		return FMath::Max(Y < 96.f ? Hill : 0.f, FilledRect(X,Y,10,94,118,104));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Sea"), Size, [](float X, float Y)
+	{
+		auto Wave = [X, Y](float Level, float Phase) { return X > 12.f && X < 116.f ? Fill(FMath::Abs(Y - Level - 6.f * FMath::Sin(X * 0.12f + Phase)) - 5.f) : 0.f; };
+		const float Arrows = FMath::Max3(Segment(X,Y,64,24,64,54,9), Triangle(X,Y,{48,32},{80,32},{64,12}), Triangle(X,Y,{48,46},{80,46},{64,64}));
+		return FMath::Max3(Wave(80.f, 0.f), Wave(102.f, 1.5f), Arrows);
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Climate"), Size, [](float X, float Y)
+	{
+		const float Glass = FMath::Max3(FilledRect(X,Y,36,22,52,82), Circle(X,Y,44,22,8), Circle(X,Y,44,92,16));
+		const float Drop = FMath::Max(Circle(X,Y,88,78,17), Triangle(X,Y,{73,70},{103,70},{88,34}));
+		return FMath::Max(Glass, Drop);
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Soil"), Size, [](float X, float Y)
+	{
+		const float Sprout = FMath::Max3(Segment(X,Y,64,72,64,36,7), Ellipse(X,Y,48,34,18,9,30), Ellipse(X,Y,80,28,18,9,-30));
+		const float Ground = FilledRect(X,Y,14,72,114,108) * (1.f - FMath::Max3(Circle(X,Y,36,90,5), Circle(X,Y,66,96,5), Circle(X,Y,94,87,5)));
+		return FMath::Max(Sprout, Ground);
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Mushroom"), Size, [](float X, float Y)
+	{
+		const float Cap = (Y < 62.f ? Ellipse(X,Y,64,58,48,38,0) : 0.f) * (1.f - FMath::Max3(Circle(X,Y,46,44,6), Circle(X,Y,72,36,7), Circle(X,Y,90,52,5)));
+		return FMath::Max(Cap, FilledRect(X,Y,52,60,76,108));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Lichen"), Size, [](float X, float Y)
+	{
+		const float Rock = FMath::Max(Ellipse(X,Y,64,92,50,24,0), Ellipse(X,Y,78,74,30,26,0));
+		const float Crust = FMath::Max3(Circle(X,Y,38,60,16), Circle(X,Y,60,42,14), Circle(X,Y,90,36,13));
+		const float Holes = FMath::Max3(Circle(X,Y,38,60,7), Circle(X,Y,60,42,6), Circle(X,Y,90,36,6));
+		return FMath::Max(Rock * (1.f - FMath::Max(Circle(X,Y,38,60,21), Circle(X,Y,60,42,19))), Crust * (1.f - Holes));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Cactus"), Size, [](float X, float Y)
+	{
+		const float Left = FMath::Max(Segment(X,Y,64,78,32,78,14), Segment(X,Y,32,78,32,52,14));
+		const float Right = FMath::Max(Segment(X,Y,64,64,96,64,14), Segment(X,Y,96,64,96,38,14));
+		return FMath::Max3(Segment(X,Y,64,108,64,26,24), Left, Right);
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Thicket"), Size, [](float X, float Y)
+	{
+		const float Bush = FMath::Max3(Circle(X,Y,38,78,25), Circle(X,Y,64,58,29), Circle(X,Y,91,78,25));
+		return FMath::Max(Bush, FilledRect(X,Y,20,86,108,104)) * (1.f - FMath::Max(Circle(X,Y,52,80,6), Circle(X,Y,76,80,6)));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Herbs"), Size, [](float X, float Y)
+	{
+		const float Leaf = Ellipse(X,Y,60,60,28,48,20) * (1.f - Segment(X,Y,50,96,70,26,4));
+		const float Cross = FMath::Max(FilledRect(X,Y,95,22,103,50), FilledRect(X,Y,85,32,113,40));
+		return FMath::Max3(Leaf, Segment(X,Y,48,98,42,116,7), Cross);
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Willow"), Size, [](float X, float Y)
+	{
+		const float Stem = FMath::Max3(Segment(X,Y,64,110,64,66,8), Segment(X,Y,64,84,36,54,6), Segment(X,Y,64,78,92,50,6));
+		const float Leaves = FMath::Max3(Ellipse(X,Y,32,46,18,10,40), Ellipse(X,Y,64,50,11,22,0), Ellipse(X,Y,96,42,18,10,-40));
+		return FMath::Max(Stem, Leaves);
+	});
 	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Forest"), Size, [](float X, float Y)
 	{
 		return FMath::Max3(Triangle(X,Y,{19,91},{64,12},{109,91}), Triangle(X,Y,{29,61},{64,10},{99,61}), FilledRect(X,Y,56,89,72,114));

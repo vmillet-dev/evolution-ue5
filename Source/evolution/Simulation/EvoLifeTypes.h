@@ -1,0 +1,153 @@
+// Evolution — life of the individuals (phase 6E): family records, origin of the genes, needs, intention, specimens.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Genetics/EvoGenome.h"
+#include "EvoLifeTypes.generated.h"
+
+/** What an animal is doing and why (observation of its last decision: never read by the simulation, not saved). */
+enum class EEvoIntention : uint8
+{
+	None,
+	/** Stays where it is. */
+	Stay,
+	Explore,
+	/** Goes where there is more to eat. */
+	Food,
+	/** Away from hunters. */
+	Safety,
+	/** Towards a climate it stands better. */
+	Comfort,
+	Company,
+	Mate,
+	/** Goes to, or attacks, a prey. */
+	Hunt,
+	Flee
+};
+
+/** Where each gene of an individual comes from: one bit per slot (neither bit: the parent that bore it). */
+USTRUCT()
+struct EVOLUTION_API FEvoGeneOrigins
+{
+	GENERATED_BODY()
+
+	/** False for founders and animals of older saves: nothing is known. */
+	UPROPERTY() bool bKnown = false;
+	/** Handed down by the other parent. */
+	UPROPERTY() int64 Father = 0;
+	/** Changed at its birth: in neither parent. */
+	UPROPERTY() int64 Mutated = 0;
+	UPROPERTY() int32 ModulesFather = 0;
+	UPROPERTY() int32 ModulesMutated = 0;
+
+	bool IsFather(int32 Gene) const { return (static_cast<uint64>(Father) >> Gene) & 1; }
+	bool IsMutated(int32 Gene) const { return (static_cast<uint64>(Mutated) >> Gene) & 1; }
+	bool IsModuleFather(int32 Module) const { return (static_cast<uint32>(ModulesFather) >> Module) & 1; }
+	bool IsModuleMutated(int32 Module) const { return (static_cast<uint32>(ModulesMutated) >> Module) & 1; }
+};
+
+/**
+ * Who was born of whom, dead included: parallel arrays sorted by Id (Ids only grow), bounded. Saved, so that the family
+ * of an animal survives a reload. Old dead without living descendants are forgotten first.
+ */
+USTRUCT()
+struct EVOLUTION_API FEvoLifeRegistry
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TArray<int32> Ids;
+	UPROPERTY() TArray<int32> Mothers;
+	UPROPERTY() TArray<int32> Fathers;
+	UPROPERTY() TArray<int32> Species;
+	UPROPERTY() TArray<int32> Generations;
+	UPROPERTY() TArray<float> Born;
+	/** Negative: alive. */
+	UPROPERTY() TArray<float> Died;
+	UPROPERTY() TArray<uint8> Causes;
+
+	int32 Num() const { return Ids.Num(); }
+	int32 Find(int32 Id) const;
+	void Add(int32 Id, int32 Mother, int32 Father, int32 SpeciesId, int32 Generation, float Time);
+	/** Keeps the living, three generations of their ancestors, and the most recent dead up to Keep entries. */
+	void Prune(int32 Keep);
+};
+
+/** The family of an individual, as indices in the registry. */
+struct EVOLUTION_API FEvoFamily
+{
+	int32 Self = INDEX_NONE;
+	int32 Mother = INDEX_NONE;
+	int32 Father = INDEX_NONE;
+	TArray<int32> Grandparents;
+	/** Children of the same two parents (or of the same mother alone), then with one parent in common. */
+	TArray<int32> Siblings;
+	TArray<int32> HalfSiblings;
+	TArray<int32> Children;
+	int32 Grandchildren = 0;
+	int32 LivingDescendants = 0;
+};
+
+/** Why an individual is kept in the records of its species. */
+UENUM(BlueprintType)
+enum class EEvoSpecimenKind : uint8
+{
+	First		UMETA(DisplayName = "First representative"),
+	Last		UMETA(DisplayName = "Last representative"),
+	Oldest		UMETA(DisplayName = "Longest life"),
+	Largest		UMETA(DisplayName = "Largest body"),
+	Fastest		UMETA(DisplayName = "Fastest"),
+	Prolific	UMETA(DisplayName = "Most children")
+};
+
+/** A remarkable individual: enough to understand its place and to redraw it later (genome and seed, never a mesh). */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoSpecimenRecord
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") EEvoSpecimenKind Kind = EEvoSpecimenKind::First;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 CreatureId = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 ParentId = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 OtherParentId = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 Generation = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float BirthTime = 0.f;
+	/** When it entered the records, and where. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Time = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 Cell = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 Biome = INDEX_NONE;
+	/** The record: age in seconds, mass, speed or children. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Value = 0.f;
+	/** Cause of death (INDEX_NONE: alive when recorded). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 DeathCause = INDEX_NONE;
+	/** Phenotype when recorded. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Mass = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Speed = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Lifespan = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Age = 0.f;
+	/** Seed of its individual variations on screen. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 Seed = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FEvoGenome Genome;
+};
+
+/** One need of an animal: 0 = satisfied, 1 = urgent. */
+struct FEvoNeed
+{
+	/** Icon key: Hunger, Cold, Heat, Thirst, Air, Fear, Fever, Parasite, Wound. */
+	FName Id;
+	FText Label;
+	float Urgency = 0.f;
+};
+
+/** How one environment factor suits an animal where it stands. */
+struct FEvoFactorFit
+{
+	int32 Factor = INDEX_NONE;
+	float Value = 0.f;
+	/** Comfort range (the missing side is infinite). */
+	float Low = 0.f, High = 0.f;
+	bool bHasLow = false, bHasHigh = false;
+	float Stress = 0.f;
+	float Burn = 0.f;
+	float Damage = 0.f;
+};

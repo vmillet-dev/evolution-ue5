@@ -40,6 +40,17 @@ bool UEvoGameInstance::ContinueGame()
 		return false;
 	}
 	PendingLevel = nullptr;
+	PendingSlot.Reset();
+	bPendingLoad = true;
+	OpenPlanetMap();
+	return true;
+}
+
+bool UEvoGameInstance::ContinueFrom(const FString& SlotName)
+{
+	if (!UGameplayStatics::DoesSaveGameExist(SlotName, 0)) { return false; }
+	PendingLevel = nullptr;
+	PendingSlot = SlotName;
 	bPendingLoad = true;
 	OpenPlanetMap();
 	return true;

@@ -1,6 +1,7 @@
 // Evolution — event journal: the structured events of the simulation told as short sentences.
 
 #include "Narrative/EvoJournalSubsystem.h"
+#include "Narrative/EvoChronicleDefinition.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
@@ -158,7 +159,8 @@ void UEvoJournalSubsystem::PushEntry(const FEvoJournalEntry& Entry)
 void UEvoJournalSubsystem::HandleEventRecorded(const FEvoEvent& Event)
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
-	if (!Simulation)
+	// Gestures of the player are told by the chronicle, with what followed: the journal keeps to the living world.
+	if (!Simulation || Event.Type == EEvoEventType::Intervention)
 	{
 		return;
 	}
@@ -219,7 +221,15 @@ EEvoJournalCategory UEvoJournalSubsystem::GetEventJournalCategory(const UEvoSimu
 	case EEvoEventType::Migration:
 	case EEvoEventType::Colonization:
 	case EEvoEventType::NewFood:
+	case EEvoEventType::ResearchMilestone:
+	case EEvoEventType::ResearchNode:
+	case EEvoEventType::HistoricFirst:
+	case EEvoEventType::Era:
 		return EEvoJournalCategory::Milestone;
+	case EEvoEventType::TraitSpread:
+		return EEvoJournalCategory::Adaptation;
+	case EEvoEventType::Intervention:
+		return EEvoJournalCategory::Power;
 	case EEvoEventType::Adaptation:
 		return EEvoJournalCategory::Adaptation;
 	case EEvoEventType::Outbreak:
@@ -399,6 +409,29 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsyste
 			Text = Join(Text, FText::Format(LOCTEXT("ExtinctDescendants", "Its descendants live on in {0} {0}|plural(one=species,other=species)."), FText::AsNumber(Result.Count)));
 		}
 		return Text;
+	}
+	case EEvoEventType::ResearchMilestone:
+		return FText::Format(LOCTEXT("ResearchMilestone", "Milestone held: {0}. {1} {1}|plural(one=choice,other=choices) to make in the research tree."), Cause.SourceName, Result.Count);
+	case EEvoEventType::ResearchNode:
+		return FText::Format(LOCTEXT("ResearchNode", "Research: {0}. The planet can now carry {1} individuals."), Cause.SourceName, Count(Result.After));
+	case EEvoEventType::TraitSpread:
+		return Result.Count <= 1
+			? FText::Format(LOCTEXT("TraitAppeared", "First appearance: {1} among the {0}, by a chance mutation. Only its descendants can spread it."), Subject, TraitName(Simulation, Result.Trait))
+			: FText::Format(LOCTEXT("TraitSpreads", "{0} is spreading: {1} animals carry it ({2} of the living), most of them {3}."), TraitName(Simulation, Result.Trait), FText::AsNumber(Result.Count), FText::AsPercent(Result.After), Subject);
+	case EEvoEventType::Intervention:
+		return FText::Format(LOCTEXT("Intervention", "Your gesture: {0}, {1} {1}|plural(one=cell,other=cells) ({2})."), Cause.SourceName, Result.Count, BiomeName(Simulation, Event.Context.Biome));
+	case EEvoEventType::HistoricFirst:
+	{
+		const UEvoChronicleDefinition* Definition = Simulation.GetChronicleDefinition();
+		const FEvoFirstDefinition* First = Definition ? Definition->FindFirst(Cause.Source) : nullptr;
+		return First ? FText::Format(LOCTEXT("HistoricFirst", "A first for this planet: {0}. {1}"), First->Title, First->Sentence) : Cause.SourceName;
+	}
+	case EEvoEventType::Era:
+	{
+		const UEvoChronicleDefinition* Definition = Simulation.GetChronicleDefinition();
+		const FEvoEraDefinition* Era = Definition ? Definition->FindEra(Cause.Source) : nullptr;
+		const float Value = Result.After;
+		return Era ? FText::Format(LOCTEXT("EraBegins", "{0} begins. {1}"), Era->Title, FText::Format(Era->Reason, Era->bShare ? FText::AsPercent(Value) : FText::AsNumber(FMath::RoundToInt(Value)))) : Cause.SourceName;
 	}
 	case EEvoEventType::DivinePower:
 		return FText::Format(LOCTEXT("DivinePower", "{0}: {1} creatures perish."), Cause.SourceName, FText::AsNumber(Result.Count));

@@ -1729,3 +1729,13 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   non choisis toujours disponibles). 6B en trois tranches, palette de l'éditeur en données, fiche de vie
   dans la 6E, musée reporté en 7H. Phase 7 « Évolution ouverte » (7A à 7H) : corps en graphe, animation
   générale, mains, facteurs du monde, sens et perception, lisibilité. Aucun code modifié.
+- 20/12/2026 : 6B1 à 6E, première livraison jouable (textes français et captures à suivre avant de
+  cocher). Pinceau partagé (élever, creuser, aplanir, lisser, niveau de la mer), aperçu de ce qui est en
+  jeu, annuler et rétablir sans délai ; palette en données (climat, sol, plantes, aliments à poser) ;
+  arbre de recherche de 25 nœuds et 20 paliers ; chronique (gestes, premières, ères, titres) ; fiche de
+  vie et codex ; sauvegarde v12. Vérifié : `edition.txt` 8/8, `research.txt` 3/3, `chronicle.txt` 3/3,
+  `TestSaves.ps1` (v2 à v11, dispositions de gènes inversées : même empreinte), 10/10 parties rejouées
+  à l'identique. Trois gènes ajoutés (lichen, champignons, cactus) : référence 54,3 / 54,0 / 449,0
+  individus ; sur 30 graines avec et sans eux, 5 extinctions dans les deux cas et un écart de population
+  de −87 ± 86, non significatif. Arbre joué 150 min avec soins : 16,7 paliers, premier à 4,6 min, écart
+  médian 3,1 min ; 60 min sans aucun soin : 6,7 paliers.

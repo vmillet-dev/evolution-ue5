@@ -31,6 +31,12 @@ void UEvoChoiceButtonWidget::SetSelected(bool bSelected)
 	Button->SetBackgroundColor(bSelected ? SelectedColor : NormalColor);
 }
 
+void UEvoChoiceButtonWidget::SetTone(const FLinearColor& Background, const FLinearColor& TextColor)
+{
+	Label->SetColorAndOpacity(FSlateColor(TextColor));
+	Button->SetBackgroundColor(Background);
+}
+
 void UEvoChoiceButtonWidget::HandleClicked()
 {
 	OnChosen.Broadcast(Index);

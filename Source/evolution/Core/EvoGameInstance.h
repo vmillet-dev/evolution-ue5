@@ -28,6 +28,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	bool ContinueGame();
 
+	/** Same with another slot (the world kept before a transformation of the planet). */
+	bool ContinueFrom(const FString& SlotName);
+	const FString& GetPendingSlot() const { return PendingSlot; }
+
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	void ReturnToMainMenu();
 
@@ -61,4 +65,6 @@ private:
 	TObjectPtr<UEvoLevelDefinition> PendingLevel;
 
 	bool bPendingLoad = false;
+	/** Slot to load (empty: the player's save). */
+	FString PendingSlot;
 };

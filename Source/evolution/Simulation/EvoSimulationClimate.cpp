@@ -81,7 +81,8 @@ float UEvoSimulationSubsystem::ComputePlantCapacity(int32 Cell) const
 	const float BiomeFactor = BiomeSet->Get(static_cast<EEvoBiome>(Biome[Cell])).CapacityMultiplier;
 	// Shade: under a dense canopy little grass grows, the forest's food is up in the trees.
 	const float ShadeFactor = 1.f - Config->TreeShade * (TreeCover.IsValidIndex(Cell) ? TreeCover[Cell] : 0.f);
-	return Config->MaxBiomass * TempFactor * HumidityFactor * FertilityFactor * BiomeFactor * ShadeFactor;
+	const float Room = FeatureGrass.IsValidIndex(Cell) ? FeatureGrass[Cell] : 1.f;
+	return Config->MaxBiomass * TempFactor * HumidityFactor * FertilityFactor * BiomeFactor * ShadeFactor * Room;
 }
 
 float UEvoSimulationSubsystem::ComputeTreeCapacity(int32 Cell) const
@@ -139,7 +140,6 @@ void UEvoSimulationSubsystem::SettleClimate(int32 Iterations)
 void UEvoSimulationSubsystem::UpdateClimate(float Dt)
 {
 	const int32 N = Grid->Num();
-	const FEvoPlanetGenParams* Params = Level ? &Level->Planet : nullptr;
 
 	// Slow global climate change ("the great cold"), set by the level or by the current objective.
 	if (ClimateDriftRate != 0.f)
@@ -151,7 +151,6 @@ void UEvoSimulationSubsystem::UpdateClimate(float Dt)
 	const float HumAlpha = 1.f - FMath::Exp(-Dt / Config->HumidityResponseTime);
 	const float TransientDecay = FMath::Exp(-Dt * UE_LN2 / Config->TransientTemperatureHalfLife);
 	const float HumidityOffsetDecay = FMath::Exp(-Dt * UE_LN2 / Config->HumidityOffsetHalfLife);
-	const float HumidityScale = Params ? Params->HumidityScale : 1.f;
 
 	// Temperature follows its target slowly: creatures get time to react.
 	for (int32 Cell = 0; Cell < N; ++Cell)
@@ -185,8 +184,7 @@ void UEvoSimulationSubsystem::UpdateClimate(float Dt)
 		}
 		else
 		{
-			Target = (0.06f + 0.9f * WaterInfluence[Cell]) * HumidityScale;
-			Target *= FMath::Clamp(1.f - FMath::Max(0.f, Temperature[Cell] - 26.f) * 0.025f, 0.35f, 1.f);
+			Target = ComputeNaturalHumidity(Cell) + (HumiditySetting.IsValidIndex(Cell) ? HumiditySetting[Cell] : 0.f);
 			Target = FMath::Clamp(Target + HumidityOffset[Cell] + ZoneHumidity[Cell], 0.f, 1.f);
 		}
 		Humidity[Cell] += (Target - Humidity[Cell]) * HumAlpha;
@@ -325,4 +323,5 @@ void UEvoSimulationSubsystem::UpdateTrees(float Dt)
 		const float FruitMax = Trees * Config->FruitCapacity;
 		Fruit[Cell] = Fruit[Cell] < FruitMax ? Fruit[Cell] + (FruitMax - Fruit[Cell]) * FMath::Min(1.f, FruitStep * ZoneFood[Cell]) : FruitMax;
 	}
+	UpdatePlantings(Dt);
 }

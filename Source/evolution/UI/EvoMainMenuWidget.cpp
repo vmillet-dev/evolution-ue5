@@ -73,6 +73,7 @@ void UEvoPauseMenuWidget::NativeConstruct()
 	SaveButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleSave);
 	LoadButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLoad);
 	RestartButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRestart);
+	BeforeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleBefore);
 	MainMenuButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleMainMenu);
 	AutoPauseCheck->OnCheckStateChanged.AddUniqueDynamic(this, &ThisClass::HandleAutoPause);
 	if (const UEvoGameInstance* GameInstance = Cast<UEvoGameInstance>(GetGameInstance()))
@@ -88,6 +89,7 @@ void UEvoPauseMenuWidget::Refresh()
 	const UGameInstance* GameInstance = GetGameInstance();
 	const UEvoSaveSubsystem* SaveSubsystem = GameInstance ? GameInstance->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
 	LoadButton->SetIsEnabled(SaveSubsystem && SaveSubsystem->HasSave());
+	BeforeButton->GetParent()->SetVisibility(SaveSubsystem && SaveSubsystem->HasSaveBeforeChange() ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 }
 
 void UEvoPauseMenuWidget::HandleResume()
@@ -120,6 +122,14 @@ void UEvoPauseMenuWidget::HandleRestart()
 		GameMode->RestartLevel();
 	}
 	HandleResume();
+}
+
+void UEvoPauseMenuWidget::HandleBefore()
+{
+	if (UEvoGameInstance* GameInstance = Cast<UEvoGameInstance>(GetGameInstance()))
+	{
+		GameInstance->ContinueFrom(UEvoSaveSubsystem::BeforeChangeSlot);
+	}
 }
 
 void UEvoPauseMenuWidget::HandleMainMenu()

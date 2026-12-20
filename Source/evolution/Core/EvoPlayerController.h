@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
 #include "Core/EvoTypes.h"
+#include "Simulation/EvoWorldEditTypes.h"
 #include "EvoPlayerController.generated.h"
 
 class UEvoInputConfig;
@@ -93,6 +94,15 @@ public:
 	void TogglePauseMenu();
 	bool IsPauseMenuOpen() const;
 	void UndoTerraform();
+	void RedoTerraform();
+	/** What the active tool would touch under the cursor (refreshed when the cell, the tool or its settings change). */
+	const FEvoStakes& GetStakes() const { return Stakes; }
+	bool HasStakes() const { return bHasStakes; }
+	/** Applies a tool that concerns the whole planet (sea level), after its preview. bSaveFirst: keeps the living world in its own slot. */
+	void ApplyGlobalTool(bool bSaveFirst);
+	/** Tests: hovers a cell without the mouse (INDEX_NONE: back to the mouse). */
+	void SetTestCell(int32 Cell) { TestCell = Cell; }
+	void TestStroke(const TArray<int32>& Path);
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|UI")
 	void ShowStatus(const FText& Message, float Duration = 2.5f);
@@ -127,6 +137,9 @@ protected:
 	void UpdateHover();
 	void UpdateBrush();
 	void ApplySelectedPower();
+	/** Cells between the last pass of the stroke and the hovered cell: a fast gesture leaves no gap. */
+	void ContinueStroke();
+	void RefreshStakes();
 	bool IsCtrlDown() const;
 	AEvoOrbitCameraPawn* GetCameraPawn() const;
 
@@ -156,6 +169,16 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay")
 	FLinearColor ConfirmBrushColor = FLinearColor(1.f, 0.25f, 0.1f);
 
+	/** Cells a gesture is about to drown, to bring out of the sea, to close or to open. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay")
+	FLinearColor SubmergedColor = FLinearColor(0.05f, 0.3f, 1.f);
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay")
+	FLinearColor EmergedColor = FLinearColor(1.f, 0.8f, 0.2f);
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay")
+	FLinearColor RidgeColor = FLinearColor(1.f, 0.35f, 0.75f);
+
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoHUDWidget> HUDWidget;
@@ -169,6 +192,12 @@ private:
 	int32 HoveredCell = INDEX_NONE;
 	int32 InspectedSpecies = 0;
 	int32 PendingConfirmCell = INDEX_NONE;
+	FEvoStakes Stakes;
+	bool bHasStakes = false;
+	uint32 StakesKey = 0;
+	float StakesAge = 0.f;
+	int32 LastStrokeCell = INDEX_NONE;
+	int32 TestCell = INDEX_NONE;
 	float PendingConfirmTime = 0.f;
 	bool bApplyingPower = false;
 	float RepeatTimer = 0.f;

@@ -166,6 +166,13 @@ void UEvoVegetationComponent::BuildSlots()
 		Runtime.FirstMesh = Meshes.Num();
 		Runtime.NumMeshes = Models.Num();
 		Runtime.Food = Type.FoodResource.IsNone() ? INDEX_NONE : Planet->GetSimulation()->FindFood(Type.FoodResource);
+		if (Runtime.Food == INDEX_NONE && !Type.FoodResource.IsNone())
+		{
+			// Not a food: a planted land feature, shown by its cover (its index comes after those of the foods).
+			const FName Id = Type.FoodResource;
+			const int32 Planting = Planet->GetSimulation()->GetPlantings().IndexOfByPredicate([Id](const FEvoPlanting& P) { return P.Id == Id; });
+			Runtime.Food = Planting == INDEX_NONE ? INDEX_NONE : Planet->GetSimulation()->GetNumFoods() + Planting;
+		}
 		for (UStaticMesh* Model : Models)
 		{
 			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
@@ -352,7 +359,9 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 	}
 
 	// Food stocks and what each cell could grow, read once per update for the foods shown.
-	const int32 NumFoods = Simulation->GetNumFoods();
+	const TArray<FEvoPlanting>& Plantings = Simulation->GetPlantings();
+	const int32 FirstPlanting = Simulation->GetNumFoods();
+	const int32 NumFoods = FirstPlanting + Plantings.Num();
 	FoodStockRatio.SetNum(NumFoods);
 	FoodPotentialRatio.SetNum(NumFoods);
 	for (int32 F = 0; F < NumFoods; ++F)
@@ -365,6 +374,14 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		const int32 F = Type.Food;
 		if (F == INDEX_NONE || !FoodStockRatio.IsValidIndex(F) || FoodStockRatio[F].Num() == Grid.Num())
 		{
+			continue;
+		}
+		if (F >= FirstPlanting)
+		{
+			const TArray<float>& Cover = Plantings[F - FirstPlanting].Cover;
+			FoodStockRatio[F] = Cover;
+			FoodStockRatio[F].SetNumZeroed(Grid.Num());
+			FoodPotentialRatio[F].Init(1.f, Grid.Num());
 			continue;
 		}
 		const float DisplayMax = Simulation->GetFoodDisplayMax(F);

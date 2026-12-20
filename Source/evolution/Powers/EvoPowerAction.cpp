@@ -19,6 +19,10 @@ void UEvoPowerAction::Apply_Implementation(const FEvoPowerContext& Context) cons
 {
 }
 
+void UEvoPowerAction::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
+{
+}
+
 void UEvoPowerAction::GetZone(const FEvoPowerContext& Context, TArray<int32>& OutCells, TArray<float>& OutWeights) const
 {
 	OutCells.Reset(Context.Cells.Num());
@@ -49,7 +53,23 @@ void UEvoAction_ExperimentZone::Apply_Implementation(const FEvoPowerContext& Con
 	Zone.FoodGrowth = FoodGrowth;
 	Zone.HuntingFactor = HuntingFactor;
 	Zone.bDarkness = bDarkness;
+	Zone.FrontStart = FrontStart;
+	Zone.bExperiment = bAdjustable;
+	Zone.Moraine = Moraine;
 	Context.Simulation->AddExperimentZone(Zone);
+}
+
+/** Applies new altitudes, counts the drowned as victims of the tool and remembers the cells for undo. */
+static void ApplyRelief(const FEvoPowerContext& Context, const TArray<int32>& Cells, const TArray<float>& Heights)
+{
+	TArray<float> Previous;
+	for (const int32 Cell : Cells) { Previous.Add(Context.Simulation->GetAltitudes()[Cell]); }
+	const int32 Drowned = Context.Simulation->ApplyAltitudes(Cells, Heights);
+	if (Context.Powers)
+	{
+		Context.Powers->ReportVictims(Drowned);
+		if (Context.Power && Context.Power->bUndoable) { Context.Powers->RecordTerraformUndo(Cells, Previous); }
+	}
 }
 
 static int32 FindMainLineage(const FEvoPowerContext& Context)
@@ -127,7 +147,7 @@ void UEvoAction_GrowTrees::Apply_Implementation(const FEvoPowerContext& Context)
 	TArray<int32> Cells;
 	TArray<float> Weights;
 	GetZone(Context, Cells, Weights);
-	Context.Simulation->GrowTrees(Cells, Weights, Amount);
+	Context.Simulation->GrowTrees(Cells, Weights, Amount * Context.Strength, Density);
 }
 
 void UEvoAction_ModifyAltitude::Apply_Implementation(const FEvoPowerContext& Context) const
@@ -135,12 +155,81 @@ void UEvoAction_ModifyAltitude::Apply_Implementation(const FEvoPowerContext& Con
 	TArray<int32> Cells;
 	TArray<float> Weights;
 	GetZone(Context, Cells, Weights);
-	TArray<float> Previous;
-	Context.Simulation->ApplyAltitudeDelta(Cells, Weights, Delta, &Previous);
-	if (Context.Powers && Context.Power && Context.Power->bUndoable)
+	TArray<float> Heights;
+	Context.Simulation->ComputeSculpt(Cells, Weights, EEvoSculptMode::Offset, Delta * Context.Strength, 0.f, Heights);
+	ApplyRelief(Context, Cells, Heights);
+}
+
+void UEvoAction_ModifyAltitude::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
+{
+	TArray<int32> Cells;
+	TArray<float> Weights, Heights;
+	GetZone(Context, Cells, Weights);
+	Context.Simulation->ComputeSculpt(Cells, Weights, EEvoSculptMode::Offset, Delta * Context.Strength, 0.f, Heights);
+	Context.Simulation->DescribeRelief(Cells, Heights, Stakes);
+}
+
+void UEvoAction_Sculpt::Apply_Implementation(const FEvoPowerContext& Context) const
+{
+	TArray<int32> Cells;
+	TArray<float> Weights, Heights;
+	GetZone(Context, Cells, Weights);
+	Context.Simulation->ComputeSculpt(Cells, Weights, Mode, Amount * Context.Strength, Context.ReferenceAltitude, Heights);
+	ApplyRelief(Context, Cells, Heights);
+}
+
+void UEvoAction_Sculpt::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
+{
+	TArray<int32> Cells;
+	TArray<float> Weights, Heights;
+	GetZone(Context, Cells, Weights);
+	Context.Simulation->ComputeSculpt(Cells, Weights, Mode, Amount * Context.Strength, Context.ReferenceAltitude, Heights);
+	Context.Simulation->DescribeRelief(Cells, Heights, Stakes);
+	if (Mode == EEvoSculptMode::Flatten)
 	{
-		Context.Powers->RecordTerraformUndo(Cells, Previous);
+		Stakes.Facts.Add(FText::Format(LOCTEXT("FlattenTarget", "Plateau at {0} m"),
+			FText::AsNumber(FMath::RoundToInt(Context.ReferenceAltitude * Context.Simulation->GetMetersPerAltitude()))));
 	}
+}
+
+bool UEvoAction_SeaLevel::CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const
+{
+	if (Context.Powers && FMath::IsNearlyEqual(Context.Powers->GetSeaTarget(), Context.Simulation->GetSeaLevel(), 1.e-4f))
+	{
+		OutReason = LOCTEXT("SeaSame", "Choose another sea level first, with the buttons of the tool bar.");
+		return false;
+	}
+	return true;
+}
+
+void UEvoAction_SeaLevel::Apply_Implementation(const FEvoPowerContext& Context) const
+{
+	if (!Context.Powers) { return; }
+	const float Before = Context.Simulation->GetSeaLevel();
+	Context.Powers->ReportVictims(Context.Simulation->SetSeaLevel(Context.Powers->GetSeaTarget()));
+	Context.Powers->RecordSeaLevel(Before, Context.Simulation->GetSeaLevel());
+}
+
+void UEvoAction_SeaLevel::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
+{
+	if (!Context.Powers) { return; }
+	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	TArray<float> Heights;
+	Sim->ComputeSeaLevel(Context.Powers->GetSeaTarget(), Heights);
+	TArray<int32> All;
+	for (int32 Cell = 0; Cell < Heights.Num(); ++Cell) { All.Add(Cell); }
+	Sim->DescribeRelief(All, Heights, Stakes);
+	// The footprint is the planet: the cells that change side of the shore are the ones to show.
+	Stakes.bRelief = false;
+	Stakes.Cells = Stakes.Submerged;
+	Stakes.Cells.Append(Stakes.Emerged);
+	Stakes.Weights.Init(1.f, Stakes.Cells.Num());
+	const float Meters = Sim->GetMetersPerAltitude();
+	FNumberFormattingOptions Signed;
+	Signed.AlwaysSign = true;
+	Stakes.Facts.Add(FText::Format(LOCTEXT("SeaFacts", "Sea level {0} m → {1} m"),
+		FText::AsNumber(FMath::RoundToInt(Sim->GetSeaLevel() * Meters), &Signed), FText::AsNumber(FMath::RoundToInt(Context.Powers->GetSeaTarget() * Meters), &Signed)));
+	Stakes.Possible.Add(LOCTEXT("SeaPossible", "Shores, rain and passages may change over the whole planet."));
 }
 
 void UEvoAction_ModifyTemperature::Apply_Implementation(const FEvoPowerContext& Context) const
@@ -148,7 +237,7 @@ void UEvoAction_ModifyTemperature::Apply_Implementation(const FEvoPowerContext& 
 	TArray<int32> Cells;
 	TArray<float> Weights;
 	GetZone(Context, Cells, Weights);
-	Context.Simulation->AddTemperatureOffset(Cells, Weights, DeltaCelsius, bTransient);
+	Context.Simulation->AddTemperatureOffset(Cells, Weights, DeltaCelsius * Context.Strength, bTransient);
 }
 
 void UEvoAction_ModifyHumidity::Apply_Implementation(const FEvoPowerContext& Context) const
@@ -156,7 +245,7 @@ void UEvoAction_ModifyHumidity::Apply_Implementation(const FEvoPowerContext& Con
 	TArray<int32> Cells;
 	TArray<float> Weights;
 	GetZone(Context, Cells, Weights);
-	Context.Simulation->AddHumidityOffset(Cells, Weights, Delta);
+	Context.Simulation->AddHumidityOffset(Cells, Weights, Delta * Context.Strength);
 }
 
 void UEvoAction_AddPlants::Apply_Implementation(const FEvoPowerContext& Context) const
@@ -166,11 +255,11 @@ void UEvoAction_AddPlants::Apply_Implementation(const FEvoPowerContext& Context)
 	GetZone(Context, Cells, Weights);
 	if (BurnFraction > 0.f)
 	{
-		Context.Simulation->BurnPlants(Cells, Weights, BurnFraction);
+		Context.Simulation->BurnPlants(Cells, Weights, BurnFraction * Context.Strength);
 	}
 	if (CapacityFraction > 0.f)
 	{
-		Context.Simulation->AddBiomass(Cells, Weights, CapacityFraction);
+		Context.Simulation->AddBiomass(Cells, Weights, CapacityFraction * Context.Strength, Density);
 	}
 }
 
@@ -179,7 +268,7 @@ void UEvoAction_ModifyFertility::Apply_Implementation(const FEvoPowerContext& Co
 	TArray<int32> Cells;
 	TArray<float> Weights;
 	GetZone(Context, Cells, Weights);
-	Context.Simulation->AddFertility(Cells, Weights, Delta);
+	Context.Simulation->AddFertility(Cells, Weights, Delta * Context.Strength);
 }
 
 void UEvoAction_ModifyFactor::Apply_Implementation(const FEvoPowerContext& Context) const
@@ -187,7 +276,7 @@ void UEvoAction_ModifyFactor::Apply_Implementation(const FEvoPowerContext& Conte
 	TArray<int32> Cells;
 	TArray<float> Weights;
 	GetZone(Context, Cells, Weights);
-	Context.Simulation->AddFactorOffset(Context.Simulation->FindFactor(FactorId), Cells, Weights, Delta);
+	Context.Simulation->AddFactorOffset(Context.Simulation->FindFactor(FactorId), Cells, Weights, Delta * Context.Strength);
 }
 
 void UEvoAction_MutationBoost::Apply_Implementation(const FEvoPowerContext& Context) const

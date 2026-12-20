@@ -6,6 +6,7 @@
 #include "UObject/Object.h"
 #include "Core/EvoTypes.h"
 #include "Genetics/EvoGenome.h"
+#include "Simulation/EvoWorldEditTypes.h"
 #include "EvoPowerAction.generated.h"
 
 class UEvoSimulationSubsystem;
@@ -37,6 +38,34 @@ struct EVOLUTION_API FEvoPowerContext
 
 	UPROPERTY(BlueprintReadOnly, Category = "Power")
 	TArray<float> Weights;
+
+	/** Strength of the shared brush (1 for powers that do not use it). */
+	UPROPERTY(BlueprintReadOnly, Category = "Power")
+	float Strength = 1.f;
+
+	/** Altitude plateaus are brought to: the one picked by the player, or the first cell of the stroke. */
+	UPROPERTY(BlueprintReadOnly, Category = "Power")
+	float ReferenceAltitude = 0.f;
+};
+
+/** A value of a tool the player can change in the tool bar before using it (slider, or a click through a list). */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoToolSetting
+{
+	GENERATED_BODY()
+
+	/** Complete label with its current value ("Density 75 %"). */
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") FText Label;
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") float Value = 0.f;
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") float Min = 0.f;
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") float Max = 1.f;
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") float Step = 0.1f;
+	/** Shown as a button that walks through the values instead of a slider (choice in a list, command). */
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") bool bButton = false;
+
+	FEvoToolSetting() = default;
+	FEvoToolSetting(const FText& InLabel, float InValue, float InMin, float InMax, float InStep, bool bInButton = false)
+		: Label(InLabel), Value(InValue), Min(InMin), Max(InMax), Step(InStep), bButton(bInButton) {}
 };
 
 /**
@@ -65,6 +94,18 @@ public:
 	UFUNCTION(BlueprintNativeEvent, Category = "Evolution|Powers")
 	void Apply(const FEvoPowerContext& Context) const;
 
+	/** Adds what the action is about to touch to the stakes shown before the gesture. Must change nothing. */
+	UFUNCTION(BlueprintNativeEvent, Category = "Evolution|Powers")
+	void DescribeStakes(const FEvoPowerContext& Context, UPARAM(ref) FEvoStakes& Stakes) const;
+
+	/** Values the player may change (the world's copy of the tool holds them, never the asset). None: nothing to set. */
+	UFUNCTION(BlueprintNativeEvent, Category = "Evolution|Powers")
+	void GetSettings(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const;
+
+	/** Index: position in GetSettings. Value: already clamped and stepped; buttons receive their next value. */
+	UFUNCTION(BlueprintNativeEvent, Category = "Evolution|Powers")
+	void ChangeSetting(UEvoPowerSubsystem* Powers, int32 Index, float Value);
+
 	/** The brush after WeightExponent and MinWeight. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
 	void GetZone(const FEvoPowerContext& Context, TArray<int32>& OutCells, TArray<float>& OutWeights) const;
@@ -81,6 +122,81 @@ public:
 	float Delta = 0.1f;
 
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+};
+
+/** Brings the ground towards a plateau (picked altitude) or softens it towards its surroundings. Undoable. */
+UCLASS(meta = (DisplayName = "Sculpt (flatten, smooth)"))
+class EVOLUTION_API UEvoAction_Sculpt : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+	EEvoSculptMode Mode = EEvoSculptMode::Flatten;
+
+	/** Largest step of a pass (altitude, flatten) or share of the gap closed (smooth), at strength 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0.01", ClampMax = "1"))
+	float Amount = 0.12f;
+
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+};
+
+/** Moves the sea of the whole planet to the level chosen in the tool bar. Always previewed, always confirmed, undoable. */
+UCLASS(meta = (DisplayName = "Sea level"))
+class EVOLUTION_API UEvoAction_SeaLevel : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	/** Step of the target, in metres. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "10"))
+	float StepMeters = 100.f;
+
+	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
+	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
+};
+
+/** Local climate (phase 6B2): brings the lasting temperature and humidity of a zone to the values of two sliders. */
+UCLASS(meta = (DisplayName = "Set local climate"))
+class EVOLUTION_API UEvoAction_SetClimate : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") bool bTemperature = true;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float Temperature = 18.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") bool bHumidity = true;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0", ClampMax = "1")) float Humidity = 0.6f;
+	/** Share of the gap closed by one pass at strength 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0.01", ClampMax = "1")) float Share = 0.35f;
+
+	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
+	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
+};
+
+/** Plants a food of the config (bPlanted) or a land feature (thicket, herbs...): it takes root, grows and spreads by the common rules. */
+UCLASS(meta = (DisplayName = "Plant"))
+class EVOLUTION_API UEvoAction_Plant : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	/** Id of a planted food or of a land feature of the simulation config. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") FName Planting;
+	/** Cover added by one pass at strength 1 (negative: uproots). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "-1", ClampMax = "1")) float Amount = 0.3f;
+
+	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 };
 
 /** Shifts the target temperature (or adds a transient heat that fades). */
@@ -98,6 +214,7 @@ public:
 	bool bTransient = false;
 
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 };
 
 /** Rain (positive) or drought (negative). */
@@ -111,6 +228,7 @@ public:
 	float Delta = 0.18f;
 
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 };
 
 /** Grows plants (fraction of the maximum biomass). */
@@ -120,6 +238,13 @@ class EVOLUTION_API UEvoAction_AddPlants : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
+	/** Density sown: no cell is filled beyond this share of the maximum biomass (slider when adjustable). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0", ClampMax = "1"))
+	float Density = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+	bool bAdjustableDensity = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
 	float CapacityFraction = 0.3f;
 
@@ -128,6 +253,9 @@ public:
 	float BurnFraction = 0.f;
 
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
+	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
 };
 
 /** Enriches (ashes, compost) or impoverishes the soil. */
@@ -141,6 +269,7 @@ public:
 	float Delta = 0.3f;
 
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 };
 
 /** Pushes any environment factor that accepts offsets (custom factors), found by Id. */
@@ -170,6 +299,7 @@ public:
 	float Boost = 2.f;
 
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 };
 
 /** Disease: deadlier in crowded cells and in genetically uniform species. */
@@ -184,6 +314,7 @@ public:
 	float Severity = 0.6f;
 
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 };
 
 /** Kills a fraction of the creatures in the zone. */
@@ -203,6 +334,7 @@ public:
 	bool bOnlyPredators = false;
 
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 };
 
 /** Manna: feeds the creatures of the zone. */
@@ -241,6 +373,7 @@ public:
 
 	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 };
 
 /**
@@ -254,6 +387,14 @@ class EVOLUTION_API UEvoAction_ExperimentZone : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
+	/** Ice front: radius at the start of a zone that advances to the radius of the power, then retreats (0 = fixed zone). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0"))
+	float FrontStart = 0.f;
+
+	/** Fertility left in the ground the front uncovers. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0", ClampMax = "1"))
+	float Moraine = 0.f;
+
 	/** Shown on the map, in the hover panel and in the journal. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
 	FText Label;
@@ -290,6 +431,9 @@ public:
 	bool bDarkness = false;
 
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
+	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
 };
 
 /**
@@ -320,6 +464,9 @@ public:
 
 	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
+	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
 };
 
 /** A paired release uses two clicks but pays only once, when both sites have been validated. */
@@ -343,11 +490,21 @@ class EVOLUTION_API UEvoAction_GrowTrees : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
+	/** Density planted: the cover is never raised beyond it (slider when adjustable). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0", ClampMax = "1"))
+	float Density = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+	bool bAdjustableDensity = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0", ClampMax = "1"))
 	float Amount = 0.6f;
 
 	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
+	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
 };
 
 /** Meteor impact: crater with a rim, fire, transient heat, fertile ashes, victims. */

@@ -4,6 +4,8 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerEffect.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulationConfig.h"
+#include "Ecology/EvoFoodResource.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Planet/EvoHexGrid.h"
@@ -36,15 +38,26 @@ void UEvoPowerSubsystem::InitializeForLevel(UEvoLevelDefinition* InLevel, float 
 	FirstSite = ReleaseSpecies = INDEX_NONE;
 	AvailablePowersStorage.Reset();
 	AvailablePowers.Reset();
+	ToolKeys.Reset();
 	if (Level)
 	{
-		for (UEvoPowerDefinition* Power : Level->Powers)
+		// The powers of the level keep their slots (shortcuts, scripts); the tools of the palette follow.
+		TArray<UEvoPowerDefinition*> Tools;
+		for (UEvoPowerDefinition* Power : Level->Powers) { Tools.Add(Power); }
+		for (UEvoPowerDefinition* Power : Level->Palette) { Tools.AddUnique(Power); }
+		for (UEvoPowerDefinition* Power : Tools)
 		{
 			if (Power)
 			{
-				if (const auto* Zone = Power->FindAction<UEvoAction_ExperimentZone>(); (Zone && Zone->bAdjustable) || Power->FindAction<UEvoAction_Blessing>())
+				ToolKeys.Add(Power->GetPathName());
+				TArray<FEvoToolSetting> Settings;
+				for (const UEvoPowerAction* Action : Power->Actions)
 				{
-					// The controls edit only this world's copy of the experiment, never the asset.
+					if (Action) { Action->GetSettings(this, Settings); }
+				}
+				if (!Settings.IsEmpty())
+				{
+					// The controls edit only this world's copy of the tool, never the asset.
 					Power = DuplicateObject<UEvoPowerDefinition>(Power, this);
 				}
 				AvailablePowersStorage.Add(Power);
@@ -53,7 +66,14 @@ void UEvoPowerSubsystem::InitializeForLevel(UEvoLevelDefinition* InLevel, float 
 		}
 	}
 	Energy = EnergyOverride >= 0.f ? EnergyOverride : (Level ? Level->StartingEnergy : 0.f);
-	Undo = FTerraformUndo();
+	UndoStack.Reset();
+	RedoStack.Reset();
+	bInStroke = bStrokeOpen = bStrokeReference = bGestureOpen = false;
+	SharedBrush.Reset();
+	PickedAltitude.Reset();
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	SeaTarget = Simulation ? Simulation->GetSeaLevel() : 0.f;
+	++SettingsVersion;
 	PendingImpacts.Reset();
 	BiodiversityTimer = 0.f;
 }
@@ -70,7 +90,147 @@ float UEvoPowerSubsystem::GetMaxEnergy() const
 
 bool UEvoPowerSubsystem::CanAfford(const UEvoPowerDefinition* Power) const
 {
-	return Power && (!UsesDivineEnergy() || Energy >= Power->Cost);
+	return Power && (!UsesDivineEnergy() || Energy >= GetCost(Power));
+}
+
+bool UEvoPowerSubsystem::HasFreeEditing() const
+{
+	return Level && Level->bFreeEditing;
+}
+
+float UEvoPowerSubsystem::GetCost(const UEvoPowerDefinition* Power) const
+{
+	return !Power || (HasFreeEditing() && Power->IsEditingTool()) ? 0.f : Power->Cost;
+}
+
+bool UEvoPowerSubsystem::IsToolLocked(const UEvoPowerDefinition* Power, FText* OutNode) const
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const int32 Index = AvailablePowers.IndexOfByKey(Power);
+	return Simulation && Index != INDEX_NONE && Simulation->IsToolLocked(GetToolKey(Index), OutNode);
+}
+
+// ------------------------------------------------------------------------------------------------
+// Shared brush, picked altitude, sea level in preparation
+
+FEvoBrush UEvoPowerSubsystem::GetBrush(const UEvoPowerDefinition* Power) const
+{
+	if (Power && Power->UsesSharedBrush() && SharedBrush.IsSet()) { return SharedBrush.GetValue(); }
+	FEvoBrush Brush;
+	Brush.Radius = Power ? Power->RadiusCells : 0.f;
+	return Brush;
+}
+
+void UEvoPowerSubsystem::SetBrush(const FEvoBrush& NewBrush)
+{
+	FEvoBrush Brush = NewBrush;
+	Brush.Radius = FMath::Clamp(Brush.Radius, 0.f, 12.f);
+	Brush.Strength = FMath::Clamp(Brush.Strength, 0.1f, 3.f);
+	Brush.Softness = FMath::Clamp(Brush.Softness, 0.f, 1.f);
+	SharedBrush = Brush;
+	++SettingsVersion;
+}
+
+void UEvoPowerSubsystem::PickAltitude(int32 Cell)
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (Simulation && Simulation->GetAltitudes().IsValidIndex(Cell))
+	{
+		PickedAltitude = Simulation->GetAltitudes()[Cell];
+		++SettingsVersion;
+	}
+}
+
+void UEvoPowerSubsystem::SetSeaTarget(float Target)
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const float Limit = Simulation && Simulation->GetConfig() ? Simulation->GetConfig()->MaxSeaLevelChange : 0.5f;
+	SeaTarget = FMath::Clamp(Target, -Limit, Limit);
+	++SettingsVersion;
+}
+
+// ------------------------------------------------------------------------------------------------
+// Stakes
+
+FEvoStakes UEvoPowerSubsystem::DescribeStakes(const UEvoPowerDefinition* Power, int32 Cell)
+{
+	FEvoStakes Stakes;
+	FEvoPowerContext Context;
+	if (!Power || !BuildContext(Power, Cell, Context) || !Context.Simulation->GetGrid().IsValidCell(Cell)) { return Stakes; }
+	Stakes.Cells = Context.Cells;
+	Stakes.Weights = Context.Weights;
+	for (const UEvoPowerAction* Action : Power->Actions)
+	{
+		if (Action) { Action->DescribeStakes(Context, Stakes); }
+	}
+	Context.Simulation->DescribeResidents(Stakes);
+	return Stakes;
+}
+
+FText UEvoPowerSubsystem::DescribeStakesText(const FEvoStakes& Stakes) const
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (!Simulation || !Simulation->HasWorld()) { return FText::GetEmpty(); }
+	const FText Dot = LOCTEXT("FactSeparator", " · ");
+	TArray<FText> Facts, Lines;
+	Facts.Add(FText::Format(LOCTEXT("StakesCells", "{0} {0}|plural(one=cell,other=cells)"), Stakes.Cells.Num()));
+	if (Stakes.bRelief)
+	{
+		const float Meters = Simulation->GetMetersPerAltitude();
+		Facts.Add(FText::Format(LOCTEXT("StakesRelief", "{0} m → {1} m at the centre"),
+			FText::AsNumber(FMath::RoundToInt(Stakes.CentreBefore * Meters)), FText::AsNumber(FMath::RoundToInt(Stakes.CentreAfter * Meters))));
+	}
+	if (!Stakes.Submerged.IsEmpty()) { Facts.Add(FText::Format(LOCTEXT("StakesDrown", "{0} {0}|plural(one=cell goes,other=cells go) under water"), Stakes.Submerged.Num())); }
+	if (!Stakes.Emerged.IsEmpty()) { Facts.Add(FText::Format(LOCTEXT("StakesEmerge", "{0} {0}|plural(one=cell comes,other=cells come) out of the sea"), Stakes.Emerged.Num())); }
+	if (!Stakes.Closed.IsEmpty()) { Facts.Add(FText::Format(LOCTEXT("StakesClosed", "{0} impassable {0}|plural(one=ridge,other=ridges)"), Stakes.Closed.Num())); }
+	if (!Stakes.Opened.IsEmpty()) { Facts.Add(FText::Format(LOCTEXT("StakesOpened", "{0} {0}|plural(one=ridge opens,other=ridges open)"), Stakes.Opened.Num())); }
+	if (Stakes.LandsAfter != Stakes.LandsBefore)
+	{
+		Facts.Add(FText::Format(Stakes.LandsAfter > Stakes.LandsBefore ? LOCTEXT("StakesSplit", "separate lands {0} → {1}") : LOCTEXT("StakesJoin", "joined lands {0} → {1}"),
+			Stakes.LandsBefore, Stakes.LandsAfter));
+	}
+	Facts.Append(Stakes.Facts);
+	Lines.Add(FText::Join(Dot, Facts));
+
+	TArray<FText> Here;
+	if (Stakes.Animals > 0)
+	{
+		TArray<FText> Names;
+		for (const auto& Pair : Stakes.Populations)
+		{
+			const FEvoSpecies* Species = Names.Num() < 3 ? Simulation->FindSpecies(Pair.Key) : nullptr;
+			if (Species) { Names.Add(FText::Format(LOCTEXT("StakesSpecies", "{0} {1}"), Species->Name, Pair.Value)); }
+		}
+		Here.Add(FText::Format(LOCTEXT("StakesAnimals", "Here now: {0} {0}|plural(one=animal,other=animals) ({1})"), Stakes.Animals, FText::Join(LOCTEXT("ListSeparator", ", "), Names)));
+		if (Stakes.Exposed > 0) { Here.Add(FText::Format(LOCTEXT("StakesExposed", "{0} cannot swim"), Stakes.Exposed)); }
+	}
+	else { Here.Add(LOCTEXT("StakesEmpty", "No animal here")); }
+	// The three largest food stocks of the zone.
+	TArray<TPair<int32, float>> Stocks;
+	for (int32 Food = 0; Food < Simulation->GetNumFoods(); ++Food)
+	{
+		float Sum = 0.f;
+		for (const int32 Cell : Stakes.Cells) { Sum += Simulation->GetFoodAmount(Food, Cell); }
+		if (Sum >= 1.f) { Stocks.Emplace(Food, Sum); }
+	}
+	Stocks.Sort([](const auto& A, const auto& B) { return A.Value > B.Value; });
+	for (int32 Index = 0; Index < FMath::Min(3, Stocks.Num()); ++Index)
+	{
+		Here.Add(FText::Format(LOCTEXT("StakesStock", "{0} {1}"), Simulation->GetFood(Stocks[Index].Key)->DisplayName, FText::AsNumber(FMath::RoundToInt(Stocks[Index].Value))));
+	}
+	Lines.Add(FText::Join(Dot, Here));
+	if (!Stakes.Possible.IsEmpty())
+	{
+		Lines.Add(FText::Format(LOCTEXT("StakesPossible", "May follow: {0}"), FText::Join(LOCTEXT("SentenceSeparator", " "), Stakes.Possible)));
+	}
+	return FText::Join(FText::FromString(TEXT("\n")), Lines);
+}
+
+bool UEvoPowerSubsystem::NeedsConfirmation(const UEvoPowerDefinition* Power, const FEvoStakes& Stakes) const
+{
+	if (!Power) { return false; }
+	if (Power->bRequiresConfirmation || Power->FindAction<UEvoAction_SeaLevel>()) { return true; }
+	return Level && (Stakes.Submerged.Num() >= Level->LargeSubmersionCells || Stakes.Exposed >= Level->LargeSubmersionAnimals);
 }
 
 void UEvoPowerSubsystem::AddEnergy(float Amount)
@@ -139,6 +299,11 @@ bool UEvoPowerSubsystem::ExecutePower(UEvoPowerDefinition* Power, int32 Cell, FT
 		OutFailReason = LOCTEXT("NoTarget", "No valid target.");
 		return false;
 	}
+	if (FText Node; IsToolLocked(Power, &Node))
+	{
+		OutFailReason = FText::Format(LOCTEXT("ToolLocked", "{0} opens with the research node \"{1}\"."), Power->DisplayName, Node);
+		return false;
+	}
 	if (!CanAfford(Power))
 	{
 		OutFailReason = LOCTEXT("NoEnergy", "Not enough divine energy.");
@@ -155,16 +320,17 @@ bool UEvoPowerSubsystem::ExecutePower(UEvoPowerDefinition* Power, int32 Cell, FT
 		}
 	}
 
+	if (!bStrokeReference)
+	{
+		// Without a picked altitude, a plateau extends the cell where the stroke began.
+		StrokeReference = Simulation->GetAltitudes()[Cell];
+		bStrokeReference = bInStroke;
+	}
 	if (Power->bUndoable)
 	{
-		const double Now = GetWorld()->GetRealTimeSeconds();
-		if (!bInStroke || !Undo.bValid || Now - Undo.Time > UndoWindow)
-		{
-			Undo = FTerraformUndo();
-			Undo.bValid = true;
-		}
-		Undo.RefundableCost += UsesDivineEnergy() ? Power->Cost : 0.f;
-		Undo.Time = Now;
+		FEvoTerrainStroke& Stroke = OpenStroke(Power);
+		Stroke.Cost += UsesDivineEnergy() ? GetCost(Power) : 0.f;
+		Stroke.Time = GetWorld()->GetRealTimeSeconds();
 	}
 
 	if (Power->ImpactDelay > 0.f)
@@ -181,7 +347,7 @@ bool UEvoPowerSubsystem::ExecutePower(UEvoPowerDefinition* Power, int32 Cell, FT
 
 	if (UsesDivineEnergy())
 	{
-		Energy = FMath::Max(0.f, Energy - Power->Cost);
+		Energy = FMath::Max(0.f, Energy - GetCost(Power));
 	}
 
 	SpawnEffect(Power, Cell);
@@ -207,7 +373,11 @@ bool UEvoPowerSubsystem::BuildContext(const UEvoPowerDefinition* Power, int32 Ce
 	OutContext.Powers = this;
 	OutContext.Power = Power;
 	OutContext.CenterCell = Cell;
-	Simulation->GetGrid().GatherCellsInRadius(Cell, Power->RadiusCells, OutContext.Cells, OutContext.Weights);
+	const FEvoBrush Brush = GetBrush(Power);
+	OutContext.Strength = Power->UsesSharedBrush() ? Brush.Strength : 1.f;
+	OutContext.ReferenceAltitude = PickedAltitude.IsSet() ? PickedAltitude.GetValue()
+		: bStrokeReference || !Simulation->GetAltitudes().IsValidIndex(Cell) ? StrokeReference : Simulation->GetAltitudes()[Cell];
+	Simulation->GetGrid().GatherCellsInRadius(Cell, Brush.Radius, OutContext.Cells, OutContext.Weights, Brush.Softness);
 	return true;
 }
 
@@ -219,6 +389,9 @@ void UEvoPowerSubsystem::ApplyActions(const UEvoPowerDefinition* Power, int32 Ce
 		return;
 	}
 	CurrentVictims = 0;
+	const bool bSea = Power->FindAction<UEvoAction_SeaLevel>() != nullptr;
+	OpenGesture(Power->DisplayName, Cell, bSea ? DescribeStakes(Power, Cell).Cells : Context.Cells);
+	const int32 EventsBefore = Context.Simulation->GetEvents().IsEmpty() ? INDEX_NONE : Context.Simulation->GetEvents().Last().Id;
 	// What the actions cause (victims, introduced species) is recorded as the work of this power.
 	Context.Simulation->BeginEventCause(EEvoEventCauseKind::DivinePower, Power->GetFName(), Power->DisplayName, Cell);
 	for (const UEvoPowerAction* Action : Power->Actions)
@@ -228,19 +401,108 @@ void UEvoPowerSubsystem::ApplyActions(const UEvoPowerDefinition* Power, int32 Ce
 			Action->Apply(Context);
 		}
 	}
-	Context.Simulation->EndEventCause();
+	Gesture.Victims += CurrentVictims;
+	if (Power->UsesSharedBrush())
+	{
+		// A stroke is many passes: its victims are told once, with the gesture.
+		TArray<int32> Victims;
+		Context.Simulation->TakeEventCause(Victims);
+	}
+	else { Context.Simulation->EndEventCause(); }
+	if (!bInStroke)
+	{
+		// A release or a catastrophe already has its event: the gesture is that event.
+		const auto& Events = Context.Simulation->GetEvents();
+		CloseGesture(!Events.IsEmpty() && Events.Last().Id > EventsBefore ? Events.Last().Id : INDEX_NONE);
+	}
+}
+
+void UEvoPowerSubsystem::OpenGesture(const FText& Label, int32 Cell, TConstArrayView<int32> Cells)
+{
+	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (!bGestureOpen)
+	{
+		Gesture = FEvoIntervention();
+		Gesture.Label = Label;
+		Gesture.Cell = Cell;
+		Gesture.LandsBefore = Simulation->GetLandCount();
+		GestureCells.Reset();
+		bGestureOpen = true;
+	}
+	// The zone grows with the stroke: each cell is sampled before the first pass that touches it.
+	TArray<int32> Fresh;
+	for (const int32 Touched : Cells) { if (!GestureCells.Contains(Touched) && Gesture.Cells.Num() + Fresh.Num() < 800) { Fresh.Add(Touched); GestureCells.Add(Touched); } }
+	if (Fresh.IsEmpty()) { return; }
+	const FEvoZoneSample Sample = Simulation->SampleZone(Fresh);
+	FEvoZoneSample& B = Gesture.Before;
+	if (B.Cells == 0) { B = Sample; }
+	else
+	{
+		B.Cells += Sample.Cells; B.Grass += Sample.Grass; B.GrassRoom += Sample.GrassRoom; B.Trees += Sample.Trees; B.Temperature += Sample.Temperature;
+		B.Humidity += Sample.Humidity; B.Fertility += Sample.Fertility; B.Water += Sample.Water; B.Grazers += Sample.Grazers; B.Hunters += Sample.Hunters;
+	}
+	Gesture.Cells.Append(Fresh);
+}
+
+void UEvoPowerSubsystem::CloseGesture(int32 EventId)
+{
+	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (!bGestureOpen || !Simulation) { return; }
+	bGestureOpen = false;
+	Gesture.LandsAfter = Simulation->GetLandCount();
+	Gesture.EventId = EventId;
+	Simulation->RecordIntervention(MoveTemp(Gesture));
+	Gesture = FEvoIntervention();
+}
+
+FEvoTerrainStroke& UEvoPowerSubsystem::OpenStroke(const UEvoPowerDefinition* Power)
+{
+	if (!bStrokeOpen || UndoStack.IsEmpty())
+	{
+		// A new gesture forgets what had been undone.
+		RedoStack.Reset();
+		const int32 Limit = Level ? FMath::Max(1, Level->MaxUndoStrokes) : 50;
+		if (UndoStack.Num() >= Limit) { UndoStack.RemoveAt(0, UndoStack.Num() - Limit + 1); }
+		FEvoTerrainStroke& Stroke = UndoStack.AddDefaulted_GetRef();
+		Stroke.Label = Power ? Power->DisplayName : FText::GetEmpty();
+		const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+		Stroke.SeaBefore = Stroke.SeaAfter = Simulation ? Simulation->GetSeaLevel() : 0.f;
+		bStrokeOpen = bInStroke;
+	}
+	return UndoStack.Last();
 }
 
 void UEvoPowerSubsystem::RecordTerraformUndo(TConstArrayView<int32> Cells, TConstArrayView<float> PreviousAltitudes)
 {
-	if (!Undo.bValid)
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (UndoStack.IsEmpty() || !Simulation)
 	{
 		return;
 	}
+	FEvoTerrainStroke& Stroke = UndoStack.Last();
 	for (int32 Index = 0; Index < Cells.Num() && Index < PreviousAltitudes.Num(); ++Index)
 	{
-		Undo.PreviousAltitudes.FindOrAdd(Cells[Index], PreviousAltitudes[Index]);
+		const int32 Cell = Cells[Index];
+		int32* Known = Stroke.Index.Find(Cell);
+		if (!Known)
+		{
+			Known = &Stroke.Index.Add(Cell, Stroke.Cells.Add(Cell));
+			Stroke.Before.Add(PreviousAltitudes[Index]);
+			Stroke.After.AddZeroed();
+		}
+		Stroke.After[*Known] = Simulation->GetAltitudes()[Cell];
 	}
+}
+
+void UEvoPowerSubsystem::RecordSeaLevel(float Before, float After)
+{
+	if (!UndoStack.IsEmpty())
+	{
+		UndoStack.Last().SeaBefore = Before;
+		UndoStack.Last().SeaAfter = After;
+	}
+	SeaTarget = After;
+	++SettingsVersion;
 }
 
 void UEvoPowerSubsystem::SpawnEffect(const UEvoPowerDefinition* Power, int32 Cell) const
@@ -265,49 +527,76 @@ void UEvoPowerSubsystem::SpawnEffect(const UEvoPowerDefinition* Power, int32 Cel
 void UEvoPowerSubsystem::BeginStroke()
 {
 	bInStroke = true;
-	if (Undo.bValid)
-	{
-		// A new stroke starts a new undo step.
-		Undo = FTerraformUndo();
-	}
+	bStrokeOpen = bStrokeReference = false;
 }
 
 void UEvoPowerSubsystem::EndStroke()
 {
-	bInStroke = false;
+	CloseGesture();
+	bInStroke = bStrokeOpen = bStrokeReference = false;
 }
 
 bool UEvoPowerSubsystem::CanUndo() const
 {
-	return Undo.bValid && GetUndoTimeRemaining() > 0.f;
+	return !UndoStack.IsEmpty() && (HasFreeEditing() || GetUndoTimeRemaining() > 0.f);
 }
 
 float UEvoPowerSubsystem::GetUndoTimeRemaining() const
 {
-	if (!Undo.bValid || !GetWorld())
+	if (UndoStack.IsEmpty() || !GetWorld())
 	{
 		return 0.f;
 	}
-	return FMath::Max(0.f, UndoWindow - float(GetWorld()->GetRealTimeSeconds() - Undo.Time));
+	return FMath::Max(0.f, UndoWindow - float(GetWorld()->GetRealTimeSeconds() - UndoStack.Last().Time));
+}
+
+bool UEvoPowerSubsystem::ApplyStroke(const FEvoTerrainStroke& Stroke, bool bForward)
+{
+	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (!Simulation || !Simulation->HasWorld()) { return false; }
+	// Victims of the water (an island taken back under the herd living on it) belong to this gesture.
+	Simulation->BeginEventCause(EEvoEventCauseKind::DivinePower, TEXT("TerrainHistory"),
+		FText::Format(bForward ? LOCTEXT("RedoCause", "{0} (redone)") : LOCTEXT("UndoCause", "{0} (undone)"), Stroke.Label), Stroke.Cells.IsEmpty() ? INDEX_NONE : Stroke.Cells[0]);
+	TArray<int32> Moved = Stroke.Cells;
+	if (Stroke.IsSeaLevel())
+	{
+		TArray<float> Heights;
+		Simulation->ComputeSeaLevel(bForward ? Stroke.SeaAfter : Stroke.SeaBefore, Heights);
+		for (int32 Cell = 0; Cell < Heights.Num(); ++Cell) { if ((Heights[Cell] >= 0.f) != (Simulation->GetAltitudes()[Cell] >= 0.f)) { Moved.Add(Cell); } }
+	}
+	OpenGesture(FText::Format(bForward ? LOCTEXT("RedoCause", "{0} (redone)") : LOCTEXT("UndoCause", "{0} (undone)"), Stroke.Label), Moved.IsEmpty() ? INDEX_NONE : Moved[0], Moved);
+	Gesture.Victims += Stroke.IsSeaLevel() ? Simulation->SetSeaLevel(bForward ? Stroke.SeaAfter : Stroke.SeaBefore)
+		: Simulation->ApplyAltitudes(Stroke.Cells, bForward ? Stroke.After : Stroke.Before);
+	TArray<int32> Victims;
+	Simulation->TakeEventCause(Victims);
+	CloseGesture();
+	SeaTarget = Simulation->GetSeaLevel();
+	++SettingsVersion;
+	return true;
 }
 
 bool UEvoPowerSubsystem::UndoLastTerraform()
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
-	if (!CanUndo() || !Simulation)
+	if (!CanUndo() || !ApplyStroke(UndoStack.Last(), false))
 	{
 		return false;
 	}
-	TArray<int32> Cells;
-	TArray<float> Altitudes;
-	for (const TPair<int32, float>& Pair : Undo.PreviousAltitudes)
+	AddEnergy(UndoStack.Last().Cost);
+	if (HasFreeEditing()) { RedoStack.Add(UndoStack.Last()); }
+	UndoStack.Pop();
+	// The old ten-second window only ever kept the last stroke.
+	if (!HasFreeEditing()) { UndoStack.Reset(); }
+	return true;
+}
+
+bool UEvoPowerSubsystem::RedoTerraform()
+{
+	if (RedoStack.IsEmpty() || !ApplyStroke(RedoStack.Last(), true))
 	{
-		Cells.Add(Pair.Key);
-		Altitudes.Add(Pair.Value);
+		return false;
 	}
-	Simulation->SetAltitudes(Cells, Altitudes);
-	AddEnergy(Undo.RefundableCost);
-	Undo = FTerraformUndo();
+	UndoStack.Add(RedoStack.Pop());
+	UndoStack.Last().Time = GetWorld()->GetRealTimeSeconds();
 	return true;
 }
 

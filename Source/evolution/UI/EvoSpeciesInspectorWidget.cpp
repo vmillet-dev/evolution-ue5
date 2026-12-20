@@ -27,6 +27,8 @@ void UEvoSpeciesInspectorWidget::NativeConstruct()
 	GenesButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ShowGenes);
 	CompareButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleCompare);
 	LineageButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLineage);
+	CodexButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleCodex);
+	LifeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLife);
 	PreviousButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePrevious);
 	NextButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNext);
 	GraphGeneButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleGraphGene);
@@ -83,6 +85,25 @@ void UEvoSpeciesInspectorWidget::HandleLineage()
 {
 	auto* Controller = GetEvoController();
 	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowLineage(DisplayedSpecies); }
+}
+
+void UEvoSpeciesInspectorWidget::HandleCodex()
+{
+	auto* Controller = GetEvoController();
+	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowBook(EEvoBookPage::Codex, DisplayedSpecies); }
+}
+
+void UEvoSpeciesInspectorWidget::HandleLife()
+{
+	auto* Controller = GetEvoController();
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (!Controller || !Simulation || !Controller->GetHUDWidget()) { return; }
+	const FEvoCreature* Subject = Simulation->FindCreature(Controller->GetFollowedCreature());
+	if (!Subject || Subject->SpeciesId != DisplayedSpecies)
+	{
+		Subject = Simulation->GetCreatures().FindByPredicate([this](const FEvoCreature& C) { return C.bAlive && C.SpeciesId == DisplayedSpecies; });
+	}
+	if (Subject) { Controller->GetHUDWidget()->ShowBook(EEvoBookPage::Life, Subject->Id); }
 }
 
 void UEvoSpeciesInspectorWidget::HandleCompare()

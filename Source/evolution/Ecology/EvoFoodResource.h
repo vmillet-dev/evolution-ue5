@@ -179,6 +179,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Produced", meta = (ClampMin = "0", EditCondition = "Source == EEvoFoodSource::Produced"))
 	float GrowthRate = 0.02f;
 
+	/** Absent from the planet until someone plants it: the capacity also follows the planted cover of the cell, which takes root and
+	 *  spreads only where the drivers suit it. Same stock, growth and regrowth rules as the foods that grow by themselves. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Produced", meta = (EditCondition = "Source == EEvoFoodSource::Produced"))
+	bool bPlanted = false;
+
 	/** Quantities of the cell the capacity depends on (multiplied together). None: the capacity everywhere on land. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Produced", meta = (EditCondition = "Source == EEvoFoodSource::Produced"))
 	TArray<FEvoFoodDriver> Drivers;

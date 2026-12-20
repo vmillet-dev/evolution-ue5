@@ -18,6 +18,28 @@ evo.Shot Island
 wait 0.35
 evo.CheckUI layout
 evo.CheckUI tools
+evo.TestUI tool DA_Power_Water
+evo.TestUI aim
+wait 1.5
+evo.CheckUI geometry
+evo.Shot Stakes
+wait 0.35
+evo.TestUI tool DA_Tool_SeaLevel
+evo.TestUI sea 0.1
+evo.Camera 3.2 15 0
+wait 1.5
+evo.CheckUI geometry
+evo.Shot Sea
+wait 0.35
+evo.TestUI sea 0
+evo.TestUI tool DA_Tool_Lichen
+evo.TestUI aim
+wait 1.5
+evo.CheckUI geometry
+evo.Shot Palette
+wait 0.35
+evo.TestUI noaim
+evo.Select 0
 evo.Select 13
 wait 0.85
 evo.CheckUI geometry

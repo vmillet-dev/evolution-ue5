@@ -17,6 +17,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "EngineUtils.h"
+#include "Save/EvoSaveSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "EvoController"
 
@@ -154,10 +155,12 @@ void AEvoPlayerController::PlayerTick(float DeltaTime)
 	}
 
 	UpdateHover();
+	RefreshStakes();
 	UpdateBrush();
 
 	if (bApplyingPower)
 	{
+		ContinueStroke();
 		RepeatTimer -= DeltaTime;
 		if (RepeatTimer <= 0.f)
 		{
@@ -170,7 +173,8 @@ void AEvoPlayerController::PlayerTick(float DeltaTime)
 
 void AEvoPlayerController::UpdateHover()
 {
-	HoveredCell = INDEX_NONE;
+	HoveredCell = TestCell;
+	if (TestCell != INDEX_NONE) { return; }
 	// Also guard a held stroke that started on the planet and crossed a panel.
 	if (IsPauseMenuOpen() || (HUDWidget && HUDWidget->BlocksPlanetInput()))
 	{
@@ -200,7 +204,12 @@ void AEvoPlayerController::UpdateBrush()
 		{
 			FLinearColor Color = PendingConfirmCell != INDEX_NONE ? ConfirmBrushColor : Power->Color;
 			Color.A = 1.f;
-			Planet->ShowBrush(Cell, Power->RadiusCells, Color);
+			TMap<int32, FLinearColor> Marks;
+			for (const int32 Wet : Stakes.Submerged) { Marks.Add(Wet, SubmergedColor); }
+			for (const int32 Dry : Stakes.Emerged) { Marks.Add(Dry, EmergedColor); }
+			for (const int32 Ridge : Stakes.Closed) { Marks.Add(Ridge, RidgeColor); }
+			for (const int32 Pass : Stakes.Opened) { Marks.Add(Pass, RidgeColor); }
+			Planet->ShowFootprint(Stakes.Cells, Stakes.Weights, Color, Marks);
 			return;
 		}
 	}
@@ -249,11 +258,109 @@ void AEvoPlayerController::ApplySelectedPower()
 		return;
 	}
 	FText Reason;
+	LastStrokeCell = HoveredCell;
 	if (!Powers->ExecutePower(Power, HoveredCell, Reason))
 	{
 		ShowStatus(Reason);
 		bApplyingPower = false;
 	}
+}
+
+void AEvoPlayerController::ContinueStroke()
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoPowerDefinition* Power = GetSelectedPower();
+	if (!Power || !Power->UsesSharedBrush() || HoveredCell == INDEX_NONE || HoveredCell == LastStrokeCell || LastStrokeCell == INDEX_NONE || !Simulation)
+	{
+		return;
+	}
+	const FEvoHexGrid& Grid = Simulation->GetGrid();
+	const FVector3f From = Grid.GetCellCenter(LastStrokeCell), To = Grid.GetCellCenter(HoveredCell);
+	const float Angle = FMath::Acos(FMath::Clamp(From | To, -1.f, 1.f));
+	// Half a cell per step along the great circle; a jump across the planet (camera turned) is not a line.
+	const int32 Steps = FMath::CeilToInt(Angle / FMath::Max(Grid.GetMeanCellAngle() * 0.5f, KINDA_SMALL_NUMBER));
+	const int32 End = HoveredCell;
+	if (Steps <= 60)
+	{
+		int32 Cell = LastStrokeCell;
+		for (int32 Step = 1; Step < Steps && bApplyingPower; ++Step)
+		{
+			const int32 Next = Grid.FindNearestCell(FMath::Lerp(From, To, float(Step) / Steps).GetSafeNormal(), Cell);
+			if (Next != Cell && Next != End)
+			{
+				Cell = HoveredCell = Next;
+				ApplySelectedPower();
+			}
+		}
+	}
+	HoveredCell = End;
+	if (bApplyingPower) { ApplySelectedPower(); }
+	RepeatTimer = Power->RepeatInterval;
+}
+
+void AEvoPlayerController::RefreshStakes()
+{
+	UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoPowerDefinition* Power = GetSelectedPower();
+	int32 Cell = PendingConfirmCell != INDEX_NONE ? PendingConfirmCell : HoveredCell;
+	const bool bGlobal = Power && Power->FindAction<UEvoAction_SeaLevel>();
+	if (bGlobal && Cell == INDEX_NONE) { Cell = 0; }
+	bHasStakes = Power && Powers && Simulation && Simulation->HasWorld() && Cell != INDEX_NONE;
+	if (!bHasStakes)
+	{
+		Stakes = FEvoStakes();
+		StakesKey = 0;
+		return;
+	}
+	// Life moves while the cursor rests: looked at again twice a second.
+	StakesAge += GetWorld()->GetDeltaSeconds();
+	uint32 Key = HashCombine(GetTypeHash(bGlobal ? 0 : Cell), GetTypeHash(SelectedPowerIndex + 1));
+	Key = HashCombine(Key, GetTypeHash(Powers->GetSettingsVersion()));
+	Key = HashCombine(Key, GetTypeHash(Simulation->GetTerrainVersion()));
+	Key = HashCombine(Key, GetTypeHash(Simulation->GetWorldGeneration()));
+	if (Key != StakesKey || StakesAge > 0.5f)
+	{
+		StakesKey = Key;
+		StakesAge = 0.f;
+		Stakes = Powers->DescribeStakes(Power, Cell);
+	}
+}
+
+void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
+{
+	UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
+	UEvoPowerDefinition* Power = GetSelectedPower();
+	if (!Powers || !Power || !Power->FindAction<UEvoAction_SeaLevel>()) { return; }
+	if (bSaveFirst)
+	{
+		UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+		if (!Saves || !Saves->SaveWorldToSlot(this, UEvoSaveSubsystem::BeforeChangeSlot))
+		{
+			ShowStatus(LOCTEXT("SaveBeforeFailed", "The world could not be saved: nothing was changed."));
+			return;
+		}
+	}
+	PendingConfirmCell = INDEX_NONE;
+	Powers->BeginStroke();
+	FText Reason;
+	const bool bDone = Powers->ExecutePower(Power, 0, Reason);
+	Powers->EndStroke();
+	ShowStatus(!bDone ? Reason : bSaveFirst ? LOCTEXT("SeaDoneSaved", "The sea has moved. The living world from before is kept: pause menu, Before the transformation.")
+		: LOCTEXT("SeaDone", "The sea has moved. Ctrl+Z gives back the shores, not the animals lost."), 5.f);
+}
+
+void AEvoPlayerController::TestStroke(const TArray<int32>& Path)
+{
+	for (int32 Index = 0; Index < Path.Num(); ++Index)
+	{
+		SetTestCell(Path[Index]);
+		if (Index == 0) { HandleUsePowerStarted(FInputActionValue()); continue; }
+		UpdateHover();
+		ContinueStroke();
+	}
+	HandleUsePowerCompleted(FInputActionValue());
+	SetTestCell(INDEX_NONE);
 }
 
 void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
@@ -323,7 +430,22 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 		return;
 	}
 
-	if (Power->bRequiresConfirmation)
+	if (Power->FindAction<UEvoAction_SeaLevel>())
+	{
+		// The whole planet is concerned: the tool bar holds the preview and the buttons that apply it.
+		ShowStatus(LOCTEXT("SeaHelp", "Set the level, read what is at stake, then apply it from the tool bar."), 4.f);
+		return;
+	}
+	if (Power->UsesSharedBrush() && Power->GetFamily() == EEvoToolFamily::Terrain && (IsInputKeyDown(EKeys::LeftAlt) || IsInputKeyDown(EKeys::RightAlt)))
+	{
+		Powers->PickAltitude(HoveredCell);
+		ShowStatus(FText::Format(LOCTEXT("AltitudePicked", "Altitude picked: {0} m. Flatten extends this plateau."),
+			FText::AsNumber(FMath::RoundToInt(Powers->GetPickedAltitude() * Simulation->GetMetersPerAltitude()))));
+		return;
+	}
+
+	RefreshStakes();
+	if (Powers->NeedsConfirmation(Power, Stakes))
 	{
 		const bool bConfirming = PendingConfirmCell != INDEX_NONE
 			&& (PendingConfirmCell == HoveredCell || Simulation->GetGrid().GetNeighbors(PendingConfirmCell).Contains(HoveredCell));
@@ -331,14 +453,22 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 		{
 			PendingConfirmCell = HoveredCell;
 			PendingConfirmTime = Now;
-			ShowStatus(FText::Format(LOCTEXT("ConfirmPower", "{0}: click again on the zone to confirm."), Power->DisplayName), ConfirmationTimeout);
+			ShowStatus(Power->bRequiresConfirmation ? FText::Format(LOCTEXT("ConfirmPower", "{0}: click again on the zone to confirm."), Power->DisplayName)
+				: FText::Format(LOCTEXT("ConfirmFlood", "{0} cells would go under water and {1} animals there cannot swim. Click again to confirm, Esc to give up."),
+					Stakes.Submerged.Num(), Stakes.Exposed), ConfirmationTimeout);
 			return;
 		}
 		HoveredCell = PendingConfirmCell;
 		PendingConfirmCell = INDEX_NONE;
 		StatusMessage = FText::GetEmpty();
-		ApplySelectedPower();
-		return;
+		if (Power->bRequiresConfirmation)
+		{
+			Powers->BeginStroke();
+			ApplySelectedPower();
+			Powers->EndStroke();
+			return;
+		}
+		// A confirmed submersion goes on as an ordinary stroke for as long as the button is held.
 	}
 
 	Powers->BeginStroke();
@@ -413,12 +543,26 @@ bool AEvoPlayerController::IsCtrlDown() const
 
 void AEvoPlayerController::HandleUndo(const FInputActionValue& Value)
 {
-	if (IsCtrlDown()) { UndoTerraform(); }
+	if (!IsCtrlDown()) { return; }
+	if (IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift)) { RedoTerraform(); }
+	else { UndoTerraform(); }
+}
+
+void AEvoPlayerController::RedoTerraform()
+{
+	UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
+	ShowStatus(Powers && Powers->RedoTerraform() ? LOCTEXT("RedoDone", "Stroke redone.") : LOCTEXT("RedoNothing", "Nothing to redo."));
 }
 
 void AEvoPlayerController::UndoTerraform()
 {
 	UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
+	if (Powers && Powers->HasFreeEditing())
+	{
+		ShowStatus(Powers->UndoLastTerraform() ? LOCTEXT("UndoStroke", "Relief restored. Time goes on: the plants and animals of before do not come back with it.")
+			: LOCTEXT("UndoEmpty", "No terrain stroke to undo."), 4.f);
+		return;
+	}
 	if (Powers && Powers->UndoLastTerraform())
 	{
 		ShowStatus(LOCTEXT("UndoDone", "Terraforming undone, energy refunded."));

@@ -194,7 +194,7 @@ void UEvoSimulationSubsystem::Infect(FEvoCreature& C, bool bContact)
 {
 	FEvoEcologyState& E = C.Ecology;
 	if (E.Fever > 0.f || E.Immunity > 0.f || Config->Health.Duration <= 0.f) { return; }
-	E.Fever = Config->Health.Duration * (1.f - 0.4f * C.Phenotype.Resistance);
+	E.Fever = Config->Health.Duration * (1.f - 0.4f * C.Phenotype.Resistance) * (FeatureDisease.IsValidIndex(C.Cell) ? FeatureDisease[C.Cell] : 1.f);
 	FEvoEcologyRecord& Record = Species[C.SpeciesId].Ecology;
 	++Record.Cases;
 	Record.Transmissions += bContact;
@@ -236,7 +236,7 @@ void UEvoSimulationSubsystem::UpdateEcology(float Dt)
 			Sick += Peer.Ecology.Fever > 0.f;
 			Carriers += Peer.Ecology.ParasiteHost == C.SpeciesId && Peer.SpeciesId == C.SpeciesId && Peer.Ecology.Parasite > 0.f;
 		}
-		const float Susceptible = 1.f - C.Phenotype.Resistance;
+		const float Susceptible = (1.f - C.Phenotype.Resistance) * (FeatureDisease.IsValidIndex(C.Cell) ? FeatureDisease[C.Cell] : 1.f);
 		const bool bDense = Crowd >= FMath::Max(2, H.MinCrowd);
 		if (E.Fever <= 0.f && E.Immunity <= 0.f && (Sick || bDense)
 			&& Rng.FRand() < Susceptible * (Sick ? H.ContactChance * Sick : H.OutbreakChance))
@@ -283,8 +283,8 @@ float UEvoSimulationSubsystem::LayerPotential(int32 Cell, uint8 Layer) const
 	// A niche for a body meeting the access requirements, not a forecast of its evolution.
 	float Energy = 0.f;
 	for (const int32 F : GetLayerFoods(Layer)) { Energy += GetFoodAmount(F, Cell) * Foods[F]->EnergyValue; }
-	const float Foraging = Energy / (1.f + 3.f * ZoneCompetition[Cell] * Prey + Hunters * ZoneHunting[Cell]);
-	const float Hunting = 20.f * Prey * ZoneHunting[Cell] / (1.f + Hunters * ZoneCompetition[Cell]);
+	const float Foraging = Energy / (1.f + 3.f * ZoneCompetition[Cell] * Prey + Hunters * HuntingAt(Cell));
+	const float Hunting = 20.f * Prey * HuntingAt(Cell) / (1.f + Hunters * ZoneCompetition[Cell]);
 	const float Cost = H ? FMath::Max(H->BurnScale, 0.1f) : 1.f;
 	return FMath::Clamp(FMath::Max(Foraging, Hunting) / (80.f * Cost), 0.f, 1.f);
 }
@@ -294,7 +294,7 @@ float UEvoSimulationSubsystem::HuntingOpportunity(int32 Cell) const
 	if (!IsLayerOpen(Cell, 0)) { return 0.f; }
 	auto Available = [this](int32 At)
 	{
-		return FMath::Max(0, GetLayerCount(At, 0) - GetLayerPredators(At, 0)) * ZoneHunting[At];
+		return FMath::Max(0, GetLayerCount(At, 0) - GetLayerPredators(At, 0)) * HuntingAt(At);
 	};
 	float Prey = Available(Cell);
 	for (int32 Neighbor : Grid->GetNeighbors(Cell)) { Prey += Available(Neighbor); }
@@ -329,7 +329,7 @@ TArray<float> UEvoSimulationSubsystem::GetEcologyMap(EEvoHeatmapSource Source) c
 			Refuge = FMath::Max(Refuge, HasCanopy(Cell) ? 0.6f : 0.f);
 			Refuge = FMath::Max(Refuge, IsLayerOpen(Cell, static_cast<uint8>(EEvoHabitatLayer::Burrow)) ? 0.5f : 0.f);
 			Refuge = FMath::Max(Refuge, Altitude[Cell] < 0.f ? 0.4f : 0.f);
-			Refuge = FMath::Max(Refuge, ZoneHunting.IsValidIndex(Cell) ? 1.f - FMath::Min(ZoneHunting[Cell], 1.f) : 0.f);
+			Refuge = FMath::Max(Refuge, 1.f - FMath::Min(HuntingAt(Cell), 1.f));
 			Values[Cell] = Refuge;
 		}
 	}
@@ -519,7 +519,7 @@ bool UEvoSimulationSubsystem::ComparePopulations(int32 SpeciesId, FEvoPopulation
 		Out.Divergence = 0.f;
 		return true;
 	}
-	Out.Divergence = GenomeConfig->GeneticDistance(Out.A.Genes.Values, Out.B.Genes.Values);
+	Out.Divergence = GenomeDistance(Out.A.Genes.Values, Out.B.Genes.Values);
 	TArray<int32> Order;
 	for (int32 Gene = 0; Gene < NumGenes; ++Gene) { Order.Add(Gene); }
 	Order.Sort([&Out](int32 X, int32 Y) { return FMath::Abs(Out.A.Genes.Values[X] - Out.B.Genes.Values[X]) > FMath::Abs(Out.A.Genes.Values[Y] - Out.B.Genes.Values[Y]); });

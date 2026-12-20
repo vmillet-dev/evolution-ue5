@@ -5,6 +5,9 @@
 #include "CoreMinimal.h"
 #include "Core/EvoTypes.h"
 #include "Genetics/EvoGenome.h"
+#include "Research/EvoResearchTypes.h"
+#include "Narrative/EvoChronicleTypes.h"
+#include "Simulation/EvoLifeTypes.h"
 #include "EvoSimulationTypes.generated.h"
 
 UENUM(BlueprintType)
@@ -198,6 +201,21 @@ struct EVOLUTION_API FEvoExperimentZone
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Duration = 0.f;
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Remaining = 0.f;
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float StartTime = 0.f;
+	/** Set by the Lab (adjustable experiment), not by a power. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") bool bExperiment = false;
+	/** Ice front (above 0): the zone starts at this radius, advances to RadiusCells, holds, then retreats before the end. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float FrontStart = 0.f;
+	/** Fertility left in the ground the front uncovers (moraines): a lasting trace. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Moraine = 0.f;
+
+	float GetCurrentRadius() const
+	{
+		if (FrontStart <= 0.f || Duration <= 0.f) { return RadiusCells; }
+		const float T = FMath::Clamp(1.f - Remaining / Duration, 0.f, 1.f);
+		const float Advance = T < 0.4f ? T / 0.4f : T > 0.6f ? (1.f - T) / 0.4f : 1.f;
+		// Whole steps of a quarter of a cell: the layers are only rebuilt when the front really moves.
+		return FMath::Max(0.6f, FMath::FloorToFloat(4.f * FMath::Lerp(FrontStart, RadiusCells, Advance)) / 4.f);
+	}
 };
 
 /**
@@ -277,6 +295,11 @@ struct FEvoCreature
 	}
 	/** Death cause index (EEvoDeathCause, then environment causes: see EvoDeath). */
 	uint8 DeathCause = 0;
+	/** Where its genes come from, and the children it had (life sheet; never read by the model, saved). */
+	FEvoGeneOrigins Origins;
+	int32 Offspring = 0;
+	/** Its last decision (observation, not saved). */
+	EEvoIntention Intention = EEvoIntention::None;
 };
 
 /**
@@ -821,7 +844,19 @@ enum class EEvoEventType : uint8
 	Migration,
 	Outbreak,
 	/** A species first drew a real share of its energy from a food (Trait = food Id or Hunting, After = share). */
-	NewFood				UMETA(DisplayName = "New food")
+	NewFood				UMETA(DisplayName = "New food"),
+	/** A milestone of the research was held long enough (Cause.Source = milestone, Count = choices earned). */
+	ResearchMilestone	UMETA(DisplayName = "Research milestone"),
+	/** A node of the tree was acquired (Cause.Source = node, After = capacity of the planet). */
+	ResearchNode		UMETA(DisplayName = "Research node"),
+	/** A trait opened by research appeared (Count = 1) or spread (Count = living carriers, After = their share). */
+	TraitSpread			UMETA(DisplayName = "Trait spread"),
+	/** A gesture of the player on the world (Cause.SourceName = tool, Count = cells). */
+	Intervention		UMETA(DisplayName = "Intervention"),
+	/** A historic first (Cause.Source = its Id). */
+	HistoricFirst		UMETA(DisplayName = "Historic first"),
+	/** A biological era begins (Cause.Source = its Id). */
+	Era					UMETA(DisplayName = "Era")
 };
 
 /** What brought an event about. */
@@ -845,7 +880,11 @@ enum class EEvoEventCauseKind : uint8
 	/** Individuals spreading beyond their range (Value = population). */
 	Dispersal		UMETA(DisplayName = "Dispersal"),
 	/** A structure used in a suitable habitat (Source = module, Value = level). */
-	Morphology		UMETA(DisplayName = "Morphology")
+	Morphology		UMETA(DisplayName = "Morphology"),
+	/** The research tree (Source = milestone or node). */
+	Research		UMETA(DisplayName = "Research"),
+	/** What the world observes of itself (firsts, eras). */
+	Chronicle		UMETA(DisplayName = "Chronicle")
 };
 
 /** Part a species plays in an event. */
@@ -1123,6 +1162,10 @@ struct EVOLUTION_API FEvoSpecies
 	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
 	FEvoSpecimen TypeSpecimen;
 
+	/** Remarkable individuals, one per kind (version 12; older saves: from loading on). */
+	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
+	TArray<FEvoSpecimenRecord> Specimens;
+
 	/** Key moments, oldest first (bounded by UEvoSimulationConfig::MaxLineageEvents). */
 	UPROPERTY(BlueprintReadOnly, Category = "Lineage")
 	TArray<FEvoLineageEvent> KeyEvents;
@@ -1357,6 +1400,9 @@ struct EVOLUTION_API FEvoCreatureSave
 	UPROPERTY() float ThinkTimer = 0.f;
 	UPROPERTY() float HuntTimer = 0.f;
 	UPROPERTY() float FeedTimer = 0.f;
+	// Version 12: life sheet.
+	UPROPERTY() FEvoGeneOrigins Origins;
+	UPROPERTY() int32 Offspring = 0;
 };
 
 /** Saved offset layer of an environment factor. */
@@ -1393,8 +1439,9 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 * 9: stocks of the food resources with their own layer (carcasses).
 	 * 10: health, habitats, carried seeds, route history, hunting scraps and the last complete report.
 	 * 11: experiment zones and blessings in progress.
+	 * 12: planet shaped by the player (sea level, ground height).
 	 */
-	static constexpr int32 CurrentVersion = 11;
+	static constexpr int32 CurrentVersion = 12;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -1451,4 +1498,17 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	UPROPERTY() int32 NextZoneId = 0;
 	UPROPERTY() int32 BlessingsGranted = 0;
 	UPROPERTY() TArray<FEvoColony> Colonies;
+
+	/** Version 12: sea level moved by the player and the height of the ground it uncovers (empty: never moved). */
+	UPROPERTY() float SeaLevel = 0.f;
+	UPROPERTY() TArray<float> Ground;
+	/** Version 12: lasting humidity set by the player, cover of the planted foods and land features (Id, cover per cell). */
+	UPROPERTY() TArray<float> HumiditySetting;
+	UPROPERTY() TArray<FEvoFoodStockSave> Plantings;
+	/** Version 12: research of the planet (older saves: every gene possible, no tree). */
+	UPROPERTY() FEvoResearchState Research;
+	/** Version 12: gestures of the player, firsts and eras (older saves: the chronicle starts at loading). */
+	UPROPERTY() FEvoChronicleState Chronicle;
+	/** Version 12: who was born of whom (older saves: the animals alive at loading). */
+	UPROPERTY() FEvoLifeRegistry Life;
 };

@@ -11,6 +11,21 @@ class AEvoPowerEffect;
 class UTexture2D;
 class USoundBase;
 
+/** Where a tool lives in the interface, by what the player wants to do (phase 6B). */
+UENUM(BlueprintType)
+enum class EEvoToolFamily : uint8
+{
+	/** Deduced from the actions (assets made before the families). */
+	Auto			UMETA(DisplayName = "Deduced from the actions"),
+	Terrain			UMETA(DisplayName = "Edit: terrain"),
+	Vegetation		UMETA(DisplayName = "Edit: vegetation"),
+	Climate			UMETA(DisplayName = "Edit: climate"),
+	Wildlife		UMETA(DisplayName = "Edit: wildlife"),
+	Protection		UMETA(DisplayName = "Powers: protection and evolution"),
+	Disturbance		UMETA(DisplayName = "Powers: disturbances"),
+	Laboratory		UMETA(DisplayName = "Lab")
+};
+
 /**
  * A power is data: display, cost, brush, and a list of actions run on the zone (raise the ground,
  * cool, kill a fraction of the creatures...). Duplicate an asset and edit its actions to make a new
@@ -31,6 +46,33 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
 	TObjectPtr<UTexture2D> Icon;
+
+	/** Place in the interface. Families Terrain to Wildlife are editing tools: free to repeat where the level allows it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+	EEvoToolFamily Family = EEvoToolFamily::Auto;
+
+	/** Exceptional interventions: why use it, what can go wrong, what stays afterwards (one short sentence each). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display", meta = (MultiLine = true))
+	FText Benefit;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display", meta = (MultiLine = true))
+	FText Risk;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display", meta = (MultiLine = true))
+	FText Trace;
+
+	/** The family, deduced from the actions when the asset does not say. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
+	EEvoToolFamily GetFamily() const;
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
+	bool IsEditingTool() const { const EEvoToolFamily F = GetFamily(); return F >= EEvoToolFamily::Terrain && F <= EEvoToolFamily::Wildlife; }
+
+	/** Editing tools painted with the shared brush (size, strength, softness) instead of RadiusCells. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect")
+	bool bSharedBrush = true;
+
+	bool UsesSharedBrush() const { return bSharedBrush && bContinuous && IsEditingTool(); }
 
 	/** Brush and effect colour. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")

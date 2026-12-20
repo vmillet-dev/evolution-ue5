@@ -18,7 +18,7 @@ class EVOLUTION_API UEvoBrushPreviewComponent : public UEvoGeneratedMeshComponen
 public:
 	UEvoBrushPreviewComponent(const FObjectInitializer& ObjectInitializer);
 
-	void ShowCells(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, const FLinearColor& Color);
+	void ShowCells(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, const FLinearColor& Color, const TMap<int32, FLinearColor>* Marks = nullptr);
 	void Hide();
 
 	/** Height above the terrain (world units). */
@@ -31,6 +31,8 @@ public:
 
 private:
 	TArray<int32> ShownCells;
+	TArray<float> ShownWeights;
+	uint32 ShownMarks = 0;
 	FLinearColor ShownColor = FLinearColor::Transparent;
 	int32 ShownTerrainVersion = INDEX_NONE;
 };

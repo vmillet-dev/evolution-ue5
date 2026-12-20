@@ -1,0 +1,7 @@
+# Phase 6C: research tree on disposable games (evo.TestResearch starts them with the tree; every other script plays without it).
+wait 2
+evo.TestResearch locks
+evo.TestResearch planets
+evo.TestResearch orders
+wait 1
+evo.Quit

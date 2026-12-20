@@ -14,6 +14,10 @@
 #include "Planet/EvoFloraSet.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerAction.h"
+#include "Ecology/EvoLandFeature.h"
+#include "Research/EvoResearchTree.h"
+#include "Narrative/EvoChronicleDefinition.h"
+#include "Simulation/EvoSimulationTypes.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 
@@ -100,6 +104,11 @@ void FEvoContentBuilder::BuildGameplayData()
 		Define(TEXT("Browsing"), LOCTEXT("GeneBrowsing", "Browsing"), LOCTEXT("GeneBrowsingSpecDesc", "A long head and a fermenting gut for the leaves of woods and bushes, digested better by big bodies; beyond 15 % grass is digested a little worse."), FLinearColor(0.36f, 0.62f, 0.30f), 0.f, 0.06f, 0.05f);
 		Define(TEXT("Insectivory"), LOCTEXT("GeneInsectivory", "Insect eating"), LOCTEXT("GeneInsectivorySpecDesc", "A thin snout and a sticky tongue catch insects, rich food of warm and moist lands, easier for small bodies; beyond 15 % grass is digested worse."), FLinearColor(0.85f, 0.62f, 0.20f), 0.f, 0.06f, 0.05f);
 		Define(TEXT("Granivory"), LOCTEXT("GeneGranivory", "Seed eating"), LOCTEXT("GeneGranivorySpecDesc", "A hard beak cracks seeds, rich and slow to grow back in dry grasslands, picked better by small bodies; beyond 15 % grass is digested worse (tubers depend on claws, not on the beak)."), FLinearColor(0.80f, 0.70f, 0.38f), 0.f, 0.06f, 0.05f);
+
+		// Foods that only grow where the player plants them (phase 6B2): nobody digests them at first.
+		Define(TEXT("Lichenivory"), LOCTEXT("GeneLichen", "Lichen scraping"), LOCTEXT("GeneLichenDesc", "A broad scraping jaw takes the lichens of cold rocks, food of the lands where little else grows; beyond 15 % grass is digested worse."), FLinearColor(0.72f, 0.82f, 0.62f), 0.f, 0.06f, 0.05f);
+		Define(TEXT("Fungivory"), LOCTEXT("GeneFungi", "Mushroom eating"), LOCTEXT("GeneFungiDesc", "Barbels find mushrooms in the shade and the liver stands their toxins; beyond 15 % grass is digested worse."), FLinearColor(0.80f, 0.42f, 0.36f), 0.f, 0.06f, 0.06f);
+		Define(TEXT("Succulence"), LOCTEXT("GeneSucculence", "Cactus eating"), LOCTEXT("GeneSucculenceDesc", "Leathery lips chew thorny, juicy plants of the deserts; beyond 15 % grass is digested worse."), FLinearColor(0.40f, 0.72f, 0.42f), 0.f, 0.06f, 0.05f);
 
 		// Morphological modules: discrete body structures changed by rare structural mutations.
 		Genome->Genes[Genome->FindGene(TEXT("ColdTolerance"))].bDiploid = true;
@@ -221,6 +230,19 @@ void FEvoContentBuilder::BuildGameplayData()
 		Seeds.Description = LOCTEXT("TraitSeedsDesc", "Energy drawn from seeds: grows with the seed eating gene, falls a little with body size.");
 		Seeds.Base = 0.07f;
 		Seeds.Terms = { GeneTerm(TEXT("Granivory"), 1.1f), GeneTerm(TEXT("Size"), -0.25f) };
+		// Planted foods: nothing below a minimum of the gene, so nobody eats them by chance on the first day.
+		auto Specialist = [&](const TCHAR* Id, const FText& Name, const FText& Text, const TCHAR* Gene)
+		{
+			FEvoTraitDefinition& Trait = Genome->Traits.AddDefaulted_GetRef();
+			Trait.Id = Id;
+			Trait.DisplayName = Name;
+			Trait.Description = Text;
+			Trait.Base = -0.2f;
+			Trait.Terms = { GeneTerm(Gene, 1.4f) };
+		};
+		Specialist(TEXT("LichenDigestion"), LOCTEXT("TraitLichen", "Lichen digestion"), LOCTEXT("TraitLichenDesc", "Energy drawn from lichens: none until the scraping gene passes a minimum."), TEXT("Lichenivory"));
+		Specialist(TEXT("MushroomDigestion"), LOCTEXT("TraitFungi", "Mushroom digestion"), LOCTEXT("TraitFungiDesc", "Energy drawn from mushrooms: none until the gene passes a minimum."), TEXT("Fungivory"));
+		Specialist(TEXT("CactusDigestion"), LOCTEXT("TraitCactus", "Cactus digestion"), LOCTEXT("TraitCactusDesc", "Energy drawn from cacti: none until the gene passes a minimum."), TEXT("Succulence"));
 		// Tubers: dug out with claws. Stronger claws (level 2) reach more starch, bigger bodies dig deeper.
 		FEvoTraitDefinition& TuberTrait = Genome->Traits.AddDefaulted_GetRef();
 		TuberTrait.Id = TEXT("TuberDigestion");
@@ -239,6 +261,9 @@ void FEvoContentBuilder::BuildGameplayData()
 			Grass->Terms.Add(GeneTerm(TEXT("Insectivory"), -0.45f, 0.15f));
 			Grass->Terms.Add(GeneTerm(TEXT("Granivory"), -0.45f, 0.15f));
 			Grass->Terms.Add(GeneTerm(TEXT("Algivory"), -0.5f, 0.15f));
+			Grass->Terms.Add(GeneTerm(TEXT("Lichenivory"), -0.4f, 0.15f));
+			Grass->Terms.Add(GeneTerm(TEXT("Fungivory"), -0.45f, 0.15f));
+			Grass->Terms.Add(GeneTerm(TEXT("Succulence"), -0.4f, 0.15f));
 		}
 		// Development and behaviour use named traits like the core physiology.
 		for (const FEvoGeneDefinition& Gene : Genome->Genes)
@@ -468,6 +493,20 @@ void FEvoContentBuilder::BuildGameplayData()
 		Beak.GeneScale = { Driver(TEXT("Granivory"), FVector(0.75f), FVector(1.35f, 1.35f, 1.2f)) };
 		Beak.ColorMode = EEvoPartColor::Fixed;
 		Beak.FixedColor = FLinearColor(0.80f, 0.66f, 0.34f);
+
+		// Planted foods: a pale scraping jaw (lichens), barbels (mushrooms), leathery lips (cacti).
+		auto DietOrgan = [&](const TCHAR* Name, const TCHAR* Gene, const TCHAR* MeshName, EEvoPartLayout Layout, FVector Offset, FVector Axis, FVector Size, FVector Extent, FLinearColor Color, FVector Grown)
+		{
+			FEvoCreaturePart& Part = AddPart(S, Name, TEXT("Head"), MeshName, CreatureMaterial, Layout, Offset, Axis, Size, Extent);
+			Part.VisibilityGene = Gene;
+			Part.VisibilityThreshold = 0.15f;
+			Part.GeneScale = { Driver(Gene, FVector(0.8f), Grown) };
+			Part.ColorMode = EEvoPartColor::Fixed;
+			Part.FixedColor = Color;
+		};
+		DietOrgan(TEXT("Scraper"), TEXT("Lichenivory"), TEXT("SM_LowPolySphere"), EEvoPartLayout::Single, FVector(0.72f, 0.f, -0.42f), FVector::UpVector, FVector(0.34f, 0.44f, 0.1f), Sphere, FLinearColor(0.80f, 0.78f, 0.66f), FVector(1.4f, 1.5f, 1.2f));
+		DietOrgan(TEXT("Barbels"), TEXT("Fungivory"), TEXT("SM_Cone"), EEvoPartLayout::MirroredPair, FVector(0.82f, 0.2f, -0.36f), FVector(0.55f, 0.35f, -1.f), FVector(0.05f, 0.05f, 0.34f), Cone, FLinearColor(0.70f, 0.30f, 0.26f), FVector(1.1f, 1.1f, 1.8f));
+		DietOrgan(TEXT("Lips"), TEXT("Succulence"), TEXT("SM_LowPolySphere"), EEvoPartLayout::Single, FVector(0.9f, 0.f, -0.26f), FVector::UpVector, FVector(0.16f, 0.34f, 0.2f), Sphere, FLinearColor(0.20f, 0.30f, 0.16f), FVector(1.5f, 1.3f, 1.4f));
 
 		FEvoCreaturePart& Eye = AddPart(S, TEXT("Eye"), TEXT("Head"), TEXT("SM_LowPolySphere"), EyeMaterial, EEvoPartLayout::MirroredPair, FVector(0.62f, 0.457f, 0.295f), FVector::UpVector, FVector(0.116f), Sphere);
 		Eye.GeneScale = { Driver(TEXT("Vision"), FVector(1.f), FVector(2.1f)) };
@@ -823,6 +862,49 @@ void FEvoContentBuilder::BuildGameplayData()
 		Swarm->GrowthRate = 0.015f;
 		Swarm->Drivers = {Warm, CellDriver(EEvoCellQuantity::Humidity, 0.35f, 0.75f)};
 
+		// Foods of the palette: absent until planted, then they live by the same rules as the others (phase 6B2).
+		UEvoFoodResource* Lichen = Food(TEXT("Lichen"), LOCTEXT("Lichen", "Lichens"), LOCTEXT("LichenDesc", "Slow crust of cold lands and peaks, where grass gives up."),
+			EEvoFoodSource::Produced, L::Ground, 1.7f, TEXT("LichenDigestion"), 0.f, 0.4f);
+		Produced(Lichen, 24.f, 0.01f, { CellDriver(EEvoCellQuantity::Temperature, -38.f, -24.f, 3.f, 11.f) },
+			{ FLinearColor(0.08f, 0.09f, 0.10f), FLinearColor(0.45f, 0.55f, 0.40f), FLinearColor(0.88f, 0.95f, 0.72f) },
+			LOCTEXT("LichenMap", "Lichens: dark none  >  pale green plenty (planted on cold lands)"));
+		UEvoFoodResource* Mushroom = Food(TEXT("Mushrooms"), LOCTEXT("Mushrooms", "Mushrooms"), LOCTEXT("MushroomsDesc", "Grow back fast in the damp shade of the woods, but few stomachs stand them."),
+			EEvoFoodSource::Produced, L::Ground, 2.3f, TEXT("MushroomDigestion"), 0.f, 0.4f);
+		Produced(Mushroom, 16.f, 0.03f, { CellDriver(EEvoCellQuantity::TreeCover, 0.2f, 0.55f), CellDriver(EEvoCellQuantity::Humidity, 0.3f, 0.55f) },
+			{ FLinearColor(0.08f, 0.07f, 0.08f), FLinearColor(0.50f, 0.18f, 0.16f), FLinearColor(0.96f, 0.62f, 0.50f) },
+			LOCTEXT("MushroomsMap", "Mushrooms: dark none  >  red plenty (planted in damp shade)"));
+		UEvoFoodResource* Cacti = Food(TEXT("Cacti"), LOCTEXT("Cacti", "Juicy cacti"), LOCTEXT("CactiDesc", "Store water under thorns in hot, dry lands; slow to grow back."),
+			EEvoFoodSource::Produced, L::Ground, 1.8f, TEXT("CactusDigestion"), 0.f, 0.4f);
+		Produced(Cacti, 28.f, 0.009f, { CellDriver(EEvoCellQuantity::Temperature, 14.f, 22.f), CellDriver(EEvoCellQuantity::Humidity, -1.f, -1.f, 0.32f, 0.5f) },
+			{ FLinearColor(0.10f, 0.08f, 0.05f), FLinearColor(0.25f, 0.45f, 0.20f), FLinearColor(0.62f, 0.95f, 0.45f) },
+			LOCTEXT("CactiMap", "Juicy cacti: dark none  >  green plenty (planted on hot, dry lands)"));
+		for (UEvoFoodResource* Resource : { Lichen, Mushroom, Cacti }) { Resource->bPlanted = true; }
+
+		// Living features to plant: shelter, protection, resistance. Each takes some room from the grass.
+		auto Feature = [Config](const TCHAR* Id, const FText& Name, const FText& Text, TArray<FEvoFoodDriver> Drivers, float Hunting, float Disease, float Stress, float Grass)
+		{
+			UEvoLandFeature* F = NewObject<UEvoLandFeature>(Config);
+			F->Id = Id;
+			F->DisplayName = Name;
+			F->Description = Text;
+			F->Drivers = MoveTemp(Drivers);
+			F->HuntingFactor = Hunting;
+			F->DiseaseFactor = Disease;
+			F->StressFactor = Stress;
+			F->GrassFactor = Grass;
+			Config->LandFeatures.Add(F);
+		};
+		Feature(TEXT("Thicket"), LOCTEXT("Thicket", "Thickets"), LOCTEXT("ThicketDesc", "Thorny cover where prey vanish from their hunters."),
+			{ CellDriver(EEvoCellQuantity::Temperature, -6.f, 6.f, 36.f, 46.f), CellDriver(EEvoCellQuantity::Humidity, 0.14f, 0.32f) }, 0.45f, 1.f, 0.9f, 0.7f);
+		Feature(TEXT("HealingHerbs"), LOCTEXT("Herbs", "Healing herbs"), LOCTEXT("HerbsDesc", "Animals living among them catch fever and parasites less."),
+			{ CellDriver(EEvoCellQuantity::Temperature, 2.f, 11.f, 30.f, 40.f), CellDriver(EEvoCellQuantity::Humidity, 0.22f, 0.42f) }, 1.f, 0.35f, 1.f, 0.85f);
+		Feature(TEXT("DwarfWillows"), LOCTEXT("Willows", "Dwarf willows"), LOCTEXT("WillowsDesc", "Low shelter of cold lands: wind, frost and thin air are felt less."),
+			{ CellDriver(EEvoCellQuantity::Temperature, -32.f, -20.f, 9.f, 17.f) }, 0.85f, 1.f, 0.55f, 0.75f);
+
+		Feature(TEXT("Reef"), LOCTEXT("Reef", "Reefs"), LOCTEXT("ReefDesc", "Corals of warm shallows: swimmers hide there and fall ill less."),
+			{ CellDriver(EEvoCellQuantity::Altitude, -0.5f, -0.3f, -0.02f, 0.f), CellDriver(EEvoCellQuantity::Temperature, 6.f, 15.f) }, 0.5f, 0.7f, 1.f, 1.f);
+		Config->LandFeatures.Last()->bAquatic = true;
+
 		// Reach of the body plan: food on the ground needs the mouth down there, leaves a head up high.
 		for (UEvoFoodResource* Resource : Config->FoodResources)
 		{
@@ -837,6 +919,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			{ TEXT("Carcass"), FLinearColor(0.55f, 0.16f, 0.12f) }, { TEXT("Leaves"), FLinearColor(0.25f, 0.50f, 0.15f) },
 			{ TEXT("Insects"), FLinearColor(0.25f, 0.20f, 0.10f) }, { TEXT("Seeds"), FLinearColor(0.90f, 0.70f, 0.25f) },
 			{ TEXT("Algae"), FLinearColor(0.15f, 0.55f, 0.35f) }, { TEXT("Kelp"), FLinearColor(0.12f, 0.35f, 0.15f) },
+			{ TEXT("Lichen"), FLinearColor(0.66f, 0.72f, 0.52f) }, { TEXT("Mushrooms"), FLinearColor(0.75f, 0.25f, 0.20f) }, { TEXT("Cacti"), FLinearColor(0.30f, 0.60f, 0.28f) },
 			{ TEXT("Tubers"), FLinearColor(0.60f, 0.45f, 0.25f) }, { TEXT("Swarm"), FLinearColor(0.30f, 0.28f, 0.20f) } };
 		for (UEvoFoodResource* Resource : Config->FoodResources)
 		{
@@ -1047,6 +1130,35 @@ void FEvoContentBuilder::BuildGameplayData()
 		Tubers.DepletedColor = FLinearColor(0.36f, 0.30f, 0.16f);
 		Tubers.Density = 1.2f;
 		Tubers.Sink = 0.2f;
+		// Planted foods and features: each shows where it was planted and how far it has spread.
+		FEvoFloraType& LichenType = FoodType(TEXT("LichenCrust"), TEXT("SM_Pebbles"), AllLand, 0.1f, TEXT("Lichen"), EEvoFoodDisplay::Ripeness, 4, EEvoFloraTint::Fixed);
+		LichenType.FixedColor = FLinearColor(0.62f, 0.74f, 0.42f);
+		LichenType.DepletedColor = FLinearColor(0.38f, 0.38f, 0.36f);
+		LichenType.DepletedScale = 0.75f;
+		LichenType.Density = 1.4f;
+		LichenType.Sink = 0.25f;
+		FEvoFloraType& CapType = FoodType(TEXT("MushroomPatch"), TEXT("SM_Mushroom"), AllLand, 0.09f, TEXT("Mushrooms"), EEvoFoodDisplay::Stock, 4, EEvoFloraTint::Fixed);
+		CapType.FixedColor = FLinearColor(0.85f, 0.18f, 0.12f);
+		CapType.Density = 1.4f;
+		FEvoFloraType& CactusType = FoodType(TEXT("JuicyCactus"), TEXT("SM_Cactus"), AllLand, 0.2f, TEXT("Cacti"), EEvoFoodDisplay::Ripeness, 3, EEvoFloraTint::Fixed);
+		CactusType.FixedColor = FLinearColor(0.30f, 0.68f, 0.30f);
+		CactusType.DepletedColor = FLinearColor(0.45f, 0.40f, 0.24f);
+		CactusType.DepletedScale = 0.6f;
+		CactusType.Density = 1.3f;
+		FEvoFloraType& ThicketType = FoodType(TEXT("ThicketBush"), TEXT("SM_Shrub"), AllLand, 0.2f, TEXT("Thicket"), EEvoFoodDisplay::Stock, 5, EEvoFloraTint::Fixed);
+		ThicketType.FixedColor = FLinearColor(0.12f, 0.30f, 0.14f);
+		ThicketType.Density = 1.5f;
+		ThicketType.WidthJitter = FVector2D(0.9f, 1.5f);
+		FEvoFloraType& HerbType = FoodType(TEXT("HealingHerb"), TEXT("SM_Flower"), AllLand, 0.11f, TEXT("HealingHerbs"), EEvoFoodDisplay::Stock, 4, EEvoFloraTint::Fixed);
+		HerbType.Material = GrassMaterial;
+		HerbType.FixedColor = FLinearColor(0.62f, 0.42f, 0.92f);
+		HerbType.Density = 1.4f;
+		FEvoFloraType& ReefType = FoodType(TEXT("PlantedReef"), TEXT("SM_Coral"), { {Ocean, 1.f} }, 0.17f, TEXT("Reef"), EEvoFoodDisplay::Stock, 4, EEvoFloraTint::Flowers);
+		ReefType.DepthRange = FVector2D(-0.5f, -0.01f);
+		ReefType.Density = 1.3f;
+		FEvoFloraType& WillowType = FoodType(TEXT("DwarfWillow"), TEXT("SM_Bush"), AllLand, 0.15f, TEXT("DwarfWillows"), EEvoFoodDisplay::Stock, 4, EEvoFloraTint::Fixed);
+		WillowType.FixedColor = FLinearColor(0.46f, 0.58f, 0.40f);
+		WillowType.Density = 1.4f;
 		// Algae mats float on warm seas and spread with their stock.
 		FEvoFloraType& Algae = FoodType(TEXT("AlgaeMat"), TEXT("SM_AlgaeMat"), { {Ocean, 1.f} }, 0.011f, TEXT("Algae"), EEvoFoodDisplay::Stock, 3, EEvoFloraTint::Fixed);
 		Algae.Anchor = EEvoFloraAnchor::WaterSurface;
@@ -1175,10 +1287,10 @@ void FEvoContentBuilder::BuildGameplayData()
 	auto Act = [](UEvoPowerDefinition* Power, auto* Action) { Power->Actions.Add(Action); return Action; };
 	const FPowerSpec Specs[] =
 	{
-		{ TEXT("DA_Power_Water"), LOCTEXT("PowerWater", "Water"), LOCTEXT("PowerWaterDesc", "Digs the ground below sea level: creates seas and lakes, and brings moisture around them."),
+		{ TEXT("DA_Power_Water"), LOCTEXT("PowerDig", "Dig"), LOCTEXT("PowerDigDesc", "Lowers the ground. Below sea level it becomes a lake, a strait or a deeper sea, and moisture spreads around."),
 			TEXT("T_Icon_Water"), TEXT("BP_FX_Water"), FLinearColor(0.25f, 0.62f, 1.f), 2.f, 4.f, true, 0.16f, false, true, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ModifyAltitude>(P))->Delta = -0.11f; } },
-		{ TEXT("DA_Power_Raise"), LOCTEXT("PowerRaise", "Land"), LOCTEXT("PowerRaiseDesc", "Raises the ground: new land, hills and cold mountains with thin air. Undo with Ctrl+Z for 10 seconds."),
+		{ TEXT("DA_Power_Raise"), LOCTEXT("PowerLift", "Raise"), LOCTEXT("PowerLiftDesc", "Raises the ground: islands, isthmuses, hills, then cold mountains that close the way."),
 			TEXT("T_Icon_Raise"), TEXT("BP_FX_Terrain"), FLinearColor(0.92f, 0.65f, 0.38f), 2.f, 3.f, true, 0.16f, false, true, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ModifyAltitude>(P))->Delta = 0.1f; } },
 		{ TEXT("DA_Power_Cool"), LOCTEXT("PowerCool", "Cool"), LOCTEXT("PowerCoolDesc", "Lowers the target temperature of a zone; the real temperature follows slowly."),
@@ -1201,7 +1313,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			} },
 		{ TEXT("DA_Power_Seed"), LOCTEXT("PowerSeed", "Sow"), LOCTEXT("PowerSeedDesc", "Adds plants to a zone (they only last where the climate suits them)."),
 			TEXT("T_Icon_Seed"), TEXT("BP_FX_Seed"), FLinearColor(0.48f, 0.92f, 0.42f), 2.f, 3.f, true, 0.25f, false, false, 0.f,
-			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_AddPlants>(P))->CapacityFraction = 0.3f; Act(P, NewObject<UEvoAction_ModifyFertility>(P))->Delta = 0.05f; } },
+			[Act](UEvoPowerDefinition* P) { auto* Sow = Act(P, NewObject<UEvoAction_AddPlants>(P)); Sow->CapacityFraction = 0.3f; Sow->bAdjustableDensity = true; Act(P, NewObject<UEvoAction_ModifyFertility>(P))->Delta = 0.05f; } },
 		{ TEXT("DA_Power_Life"), LOCTEXT("PowerLife", "Herbivores"), LOCTEXT("PowerLifeDesc", "Places a group of a brand new herbivore species."),
 			TEXT("T_Icon_Life"), TEXT("BP_FX_Life"), FLinearColor(1.f, 0.82f, 0.4f), 1.5f, 25.f, false, 0.2f, false, false, 0.f,
 			[Act, Herbivore](UEvoPowerDefinition* P) { UEvoAction_IntroduceSpecies* A = Act(P, NewObject<UEvoAction_IntroduceSpecies>(P)); A->Archetype = Herbivore; A->Count = 12; } },
@@ -1255,12 +1367,12 @@ void FEvoContentBuilder::BuildGameplayData()
 		{ TEXT("DA_Power_Sanctuary"), LOCTEXT("Sanctuary", "Sanctuary"), LOCTEXT("SanctuaryDesc", "Protect prey from capture for 3 minutes. Hunters may go hungry."),
 			TEXT("T_Icon_Sanctuary"), TEXT("BP_FX_Life"), FLinearColor(0.3f, 1.f, 0.72f), 3.f, 15.f, false, 0.2f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ExperimentZone>(P))->HuntingFactor = 0.f; } },
-		{ TEXT("DA_Power_Ice"), LOCTEXT("Ice", "Glaciation"), LOCTEXT("IceDesc", "Cool a region for 5 minutes, down to 18 °C below its usual target at the centre."),
+		{ TEXT("DA_Power_Ice"), LOCTEXT("Ice", "Glaciation"), LOCTEXT("IceFrontDesc", "An ice front advances over a region, holds, then retreats, all in 6 minutes: 18 °C colder at the centre, and hardly anything grows under it."),
 			TEXT("T_Icon_Ice"), TEXT("BP_FX_Cold"), FLinearColor(0.4f, 0.78f, 1.f), 6.f, 18.f, false, 0.2f, false, false, 0.f,
-			[Act](UEvoPowerDefinition* P) { auto* Z = Act(P, NewObject<UEvoAction_ExperimentZone>(P)); Z->TemperatureOffset = -18.f; Z->Duration = 300.f; } },
+			[Act](UEvoPowerDefinition* P) { auto* Z = Act(P, NewObject<UEvoAction_ExperimentZone>(P)); Z->TemperatureOffset = -18.f; Z->FoodGrowth = 0.25f; Z->Duration = 360.f; Z->FrontStart = 1.5f; Z->Moraine = 0.25f; } },
 		{ TEXT("DA_Power_Forest"), LOCTEXT("Dense", "Dense forest"), LOCTEXT("DenseDesc", "Grow trees. Canopy fruit follows, grass loses light and the climate determines how long the forest lasts."),
-			TEXT("T_Icon_Forest"), TEXT("BP_FX_Seed"), FLinearColor(0.35f, 0.92f, 0.4f), 3.f, 10.f, false, 0.2f, false, false, 0.f,
-			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_GrowTrees>(P))->Amount = 0.95f; } },
+			TEXT("T_Icon_Forest"), TEXT("BP_FX_Seed"), FLinearColor(0.35f, 0.92f, 0.4f), 3.f, 10.f, true, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { auto* Trees = Act(P, NewObject<UEvoAction_GrowTrees>(P)); Trees->Amount = 0.95f; Trees->bAdjustableDensity = true; } },
 		{ TEXT("DA_Power_Lab"), LOCTEXT("Lab", "Experimental zone"), LOCTEXT("LabDesc", "Click the settings to change them, then choose a site. Effects fade towards the edge. Animals move freely."),
 			TEXT("T_Icon_Lab"), TEXT("BP_FX_Water"), FLinearColor(0.2f, 0.86f, 0.85f), 4.f, 12.f, false, 0.2f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { auto* Z = Act(P, NewObject<UEvoAction_ExperimentZone>(P)); Z->bAdjustable = true; Z->HumidityOffset = 0.3f; } },
@@ -1270,6 +1382,79 @@ void FEvoContentBuilder::BuildGameplayData()
 		{ TEXT("DA_Power_Pair"), LOCTEXT("Pair", "Twin colonies"), LOCTEXT("PairDesc", "Click two shores to settle the inspected species with identical starting genomes. Replaces the previous comparison."),
 			TEXT("T_Icon_Pair"), TEXT("BP_FX_Life"), FLinearColor(0.45f, 0.84f, 1.f), 0.f, 24.f, false, 0.2f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_PairedRelease>(P)); } },
+		// ---- Palette of the editor: no number key, more can be added to the level's Palette without code.
+		{ TEXT("DA_Tool_Flatten"), LOCTEXT("ToolFlatten", "Flatten"), LOCTEXT("ToolFlattenDesc", "Brings the ground to one altitude: the one picked with Alt + click, or that of the first cell of the stroke."),
+			TEXT("T_Icon_Flatten"), TEXT("BP_FX_Terrain"), FLinearColor(0.92f, 0.78f, 0.45f), 2.f, 3.f, true, 0.16f, false, true, 0.f,
+			[Act](UEvoPowerDefinition* P) { auto* A = Act(P, NewObject<UEvoAction_Sculpt>(P)); A->Mode = EEvoSculptMode::Flatten; A->Amount = 0.1f; } },
+		{ TEXT("DA_Tool_Smooth"), LOCTEXT("ToolSmooth", "Smooth"), LOCTEXT("ToolSmoothDesc", "Softens cliffs, ridges and steep shores: each cell moves towards its surroundings."),
+			TEXT("T_Icon_Smooth"), TEXT("BP_FX_Terrain"), FLinearColor(0.75f, 0.86f, 0.55f), 2.f, 3.f, true, 0.16f, false, true, 0.f,
+			[Act](UEvoPowerDefinition* P) { auto* A = Act(P, NewObject<UEvoAction_Sculpt>(P)); A->Mode = EEvoSculptMode::Smooth; A->Amount = 0.5f; } },
+		{ TEXT("DA_Tool_SeaLevel"), LOCTEXT("ToolSea", "Sea level"), LOCTEXT("ToolSeaDesc", "Moves the sea of the whole planet. The cells that would drown or emerge are shown before anything changes."),
+			TEXT("T_Icon_Sea"), TEXT("BP_FX_Water"), FLinearColor(0.2f, 0.55f, 1.f), 0.f, 0.f, false, 0.2f, false, true, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_SeaLevel>(P)); } },
+		{ TEXT("DA_Tool_Climate"), LOCTEXT("ToolClimate", "Local climate"), LOCTEXT("ToolClimateDesc", "Sets the lasting temperature and moisture of a place with two sliders. The land follows little by little."),
+			TEXT("T_Icon_Climate"), TEXT("BP_FX_Heat"), FLinearColor(0.95f, 0.75f, 0.55f), 3.f, 4.f, true, 0.25f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_SetClimate>(P)); } },
+		{ TEXT("DA_Tool_Enrich"), LOCTEXT("ToolEnrich", "Enrich the soil"), LOCTEXT("ToolEnrichDesc", "Compost: grass, trees and tubers do better for a while, then the soil returns to normal."),
+			TEXT("T_Icon_Soil"), TEXT("BP_FX_Seed"), FLinearColor(0.62f, 0.45f, 0.25f), 2.f, 3.f, true, 0.25f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ModifyFertility>(P))->Delta = 0.15f; } },
+		{ TEXT("DA_Tool_Deplete"), LOCTEXT("ToolDeplete", "Deplete the soil"), LOCTEXT("ToolDepleteDesc", "Poorer soil: less grass, fewer trees, no burrows for a while."),
+			TEXT("T_Icon_Drought"), TEXT("BP_FX_Drought"), FLinearColor(0.70f, 0.62f, 0.50f), 2.f, 3.f, true, 0.25f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ModifyFertility>(P))->Delta = -0.15f; } },
+		{ TEXT("DA_Tool_Lichen"), LOCTEXT("ToolLichen", "Lichens"), LOCTEXT("ToolLichenDesc", "Food for cold lands and peaks. It spreads slowly; a scraping jaw is needed to live on it."),
+			TEXT("T_Icon_Lichen"), TEXT("BP_FX_Seed"), FLinearColor(0.72f, 0.85f, 0.5f), 2.f, 3.f, true, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Plant>(P))->Planting = TEXT("Lichen"); } },
+		{ TEXT("DA_Tool_Mushrooms"), LOCTEXT("ToolMushrooms", "Mushrooms"), LOCTEXT("ToolMushroomsDesc", "Food for the damp shade of the woods. It grows back fast; few stomachs stand it."),
+			TEXT("T_Icon_Mushroom"), TEXT("BP_FX_Seed"), FLinearColor(0.95f, 0.45f, 0.35f), 2.f, 3.f, true, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Plant>(P))->Planting = TEXT("Mushrooms"); } },
+		{ TEXT("DA_Tool_Cacti"), LOCTEXT("ToolCacti", "Juicy cacti"), LOCTEXT("ToolCactiDesc", "Food for hot, dry lands, slow to grow back; leathery lips are needed to eat it."),
+			TEXT("T_Icon_Cactus"), TEXT("BP_FX_Seed"), FLinearColor(0.45f, 0.85f, 0.4f), 2.f, 3.f, true, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Plant>(P))->Planting = TEXT("Cacti"); } },
+		{ TEXT("DA_Tool_Thicket"), LOCTEXT("ToolThicket", "Thickets"), LOCTEXT("ToolThicketDesc", "Thorny cover: hunts fail more often there, and grass loses room."),
+			TEXT("T_Icon_Thicket"), TEXT("BP_FX_Seed"), FLinearColor(0.25f, 0.6f, 0.3f), 2.f, 3.f, true, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Plant>(P))->Planting = TEXT("Thicket"); } },
+		{ TEXT("DA_Tool_Herbs"), LOCTEXT("ToolHerbs", "Healing herbs"), LOCTEXT("ToolHerbsDesc", "Animals living among them catch fever and parasites less; grass loses a little room."),
+			TEXT("T_Icon_Herbs"), TEXT("BP_FX_Life"), FLinearColor(0.7f, 0.5f, 1.f), 2.f, 3.f, true, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Plant>(P))->Planting = TEXT("HealingHerbs"); } },
+		{ TEXT("DA_Tool_Willows"), LOCTEXT("ToolWillows", "Dwarf willows"), LOCTEXT("ToolWillowsDesc", "Low shelter for cold lands: frost and thin air are felt less, grass loses room."),
+			TEXT("T_Icon_Willow"), TEXT("BP_FX_Cold"), FLinearColor(0.65f, 0.8f, 0.6f), 2.f, 3.f, true, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Plant>(P))->Planting = TEXT("DwarfWillows"); } },
+		{ TEXT("DA_Tool_Oasis"), LOCTEXT("ToolOasis", "Oasis"), LOCTEXT("ToolOasisDesc", "Places a spring: lasting moisture where the land is dry."),
+			TEXT("T_Icon_Rain"), TEXT("BP_FX_Rain"), FLinearColor(0.3f, 0.85f, 0.75f), 1.5f, 3.f, true, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { auto* A = Act(P, NewObject<UEvoAction_SetClimate>(P)); A->bTemperature = false; A->Humidity = 0.75f; A->Share = 0.6f; } },
+		{ TEXT("DA_Tool_HotSpring"), LOCTEXT("ToolHotSpring", "Hot spring"), LOCTEXT("ToolHotSpringDesc", "Places a warm spring in cold land: lasting heat and moisture."),
+			TEXT("T_Icon_Heat"), TEXT("BP_FX_Heat"), FLinearColor(1.f, 0.6f, 0.45f), 1.5f, 3.f, true, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { auto* A = Act(P, NewObject<UEvoAction_SetClimate>(P)); A->Temperature = 16.f; A->Humidity = 0.6f; A->Share = 0.6f; } },
+		{ TEXT("DA_Tool_Reef"), LOCTEXT("ToolReef", "Reef"), LOCTEXT("ToolReefDesc", "Plants a reef on shallow seabeds: hunts fail more often there."),
+			TEXT("T_Icon_Water"), TEXT("BP_FX_Water"), FLinearColor(1.f, 0.55f, 0.6f), 2.f, 3.f, true, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Plant>(P))->Planting = TEXT("Reef"); } },
+		{ TEXT("DA_Tool_Plenty"), LOCTEXT("ToolPlenty", "Season of plenty"), LOCTEXT("ToolPlentyDesc", "Plants and foods grow back twice and a half as fast in a region for 3 minutes."),
+			TEXT("T_Icon_Seed"), TEXT("BP_FX_Seed"), FLinearColor(0.7f, 1.f, 0.4f), 5.f, 20.f, false, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { auto* Z = Act(P, NewObject<UEvoAction_ExperimentZone>(P)); Z->FoodGrowth = 2.5f; Z->Duration = 180.f; } },
+		{ TEXT("DA_Tool_Manna"), LOCTEXT("ToolManna", "Manna"), LOCTEXT("ToolMannaDesc", "Feeds every animal of the zone at once."),
+			TEXT("T_Icon_Life"), TEXT("BP_FX_Life"), FLinearColor(1.f, 0.95f, 0.6f), 3.f, 25.f, false, 0.3f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Feed>(P))->EnergyFraction = 0.6f; } },
+	};
+	constexpr int32 NumLevelPowers = 20;
+
+	// Where each tool lives, and for exceptional interventions: what for, at what risk, what stays.
+	using Place = EEvoToolFamily;
+	struct FToolNote { Place Family = Place::Auto; FText Benefit, Risk, Trace; };
+	const TMap<FName, FToolNote> Notes = {
+		{ TEXT("DA_Tool_Lichen"), { Place::Vegetation } }, { TEXT("DA_Tool_Mushrooms"), { Place::Vegetation } }, { TEXT("DA_Tool_Cacti"), { Place::Vegetation } },
+		{ TEXT("DA_Tool_Enrich"), { Place::Vegetation } }, { TEXT("DA_Tool_Deplete"), { Place::Vegetation } },
+		{ TEXT("DA_Tool_Thicket"), { Place::Wildlife } }, { TEXT("DA_Tool_Herbs"), { Place::Wildlife } }, { TEXT("DA_Tool_Willows"), { Place::Wildlife } },
+		{ TEXT("DA_Tool_Reef"), { Place::Wildlife } },
+		{ TEXT("DA_Tool_Plenty"), { Place::Protection, LOCTEXT("PlentyFor", "carry a herd through a lean time."), LOCTEXT("PlentyRisk", "herds grow, then run short when it ends."), LOCTEXT("PlentyTrace", "nothing; growth slows down again.") } },
+		{ TEXT("DA_Tool_Manna"), { Place::Protection, LOCTEXT("MannaFor", "save the last animals of a lineage."), LOCTEXT("MannaRisk", "hunters are fed too, and weak bodies are spared."), LOCTEXT("MannaTrace", "the births it allows.") } },
+		{ TEXT("DA_Power_Sanctuary"), { Place::Protection, LOCTEXT("SanctuaryFor", "give prey time to recover."), LOCTEXT("SanctuaryRisk", "hunters inside may starve."), LOCTEXT("SanctuaryTrace", "nothing; hunting starts again.") } },
+		{ TEXT("DA_Power_Bless"), { Place::Protection, LOCTEXT("BlessFor", "help a variation that already exists to spread."), LOCTEXT("BlessRisk", "the others reproduce less; diversity may shrink."), LOCTEXT("BlessTrace", "the genes passed on meanwhile.") } },
+		{ TEXT("DA_Power_Mutation"), { Place::Protection, LOCTEXT("RaysFor", "more variety among the next births."), LOCTEXT("RaysRisk", "most changes are useless or harmful."), LOCTEXT("RaysTrace", "the mutations handed down.") } },
+		{ TEXT("DA_Power_Dark"), { Place::Disturbance, LOCTEXT("DarkFor", "put sight to the test and favour night eyes."), LOCTEXT("DarkRisk", "grazers find less food, hunters fewer prey."), LOCTEXT("DarkTrace", "nothing; daylight returns.") } },
+		{ TEXT("DA_Power_Ice"), { Place::Disturbance, LOCTEXT("IceFor", "drive herds across the land and test thick furs."), LOCTEXT("IceRisk", "food stops growing under the ice; the slow ones die."), LOCTEXT("IceTrace", "richer ground where the front has passed.") } },
+		{ TEXT("DA_Power_Epidemic"), { Place::Disturbance, LOCTEXT("EpidemicFor", "thin out a crowded, uniform herd."), LOCTEXT("EpidemicRisk", "a small lineage may disappear."), LOCTEXT("EpidemicTrace", "fewer animals, and room for others.") } },
+		{ TEXT("DA_Power_Volcano"), { Place::Disturbance, LOCTEXT("VolcanoFor", "open a new mountain and a fertile land."), LOCTEXT("VolcanoRisk", "everything near the crater burns."), LOCTEXT("VolcanoTrace", "a peak, and rich ashes for minutes.") } },
+		{ TEXT("DA_Power_Meteor"), { Place::Disturbance, LOCTEXT("MeteorFor", "free a region for other forms of life."), LOCTEXT("MeteorRisk", "no survivor under the impact."), LOCTEXT("MeteorTrace", "a crater, often a lake, and fertile ashes.") } },
 	};
 
 	TArray<UEvoPowerDefinition*> Powers;
@@ -1290,10 +1475,387 @@ void FEvoContentBuilder::BuildGameplayData()
 			Power->bRequiresConfirmation = Spec.bConfirm;
 			Power->bUndoable = Spec.bUndoable;
 			Power->ImpactDelay = Spec.Delay;
+			if (const FToolNote* Note = Notes.Find(Spec.Asset))
+			{
+				Power->Family = Note->Family;
+				Power->Benefit = Note->Benefit;
+				Power->Risk = Note->Risk;
+				Power->Trace = Note->Trace;
+			}
 			Spec.Actions(Power);
 			SaveAsset(Power);
 		}
 		Powers.Add(Power);
+	}
+
+	// ---------------------------------------------------------------- Research tree
+	UEvoResearchTree* Tree = NewAsset<UEvoResearchTree>(TEXT("/Game/Data/DA_ResearchTree"), bCreated);
+	if (bCreated)
+	{
+		using Nature = EEvoResearchNature;
+		auto Milestone = [Tree](const TCHAR* Id, const FText& Name, int32 SpeciesCount, int32 Individuals, int32 Evolved, float Hold)
+		{
+			FEvoResearchMilestone& M = Tree->Milestones.AddDefaulted_GetRef();
+			M.Id = Id;
+			M.DisplayName = Name;
+			M.Species = SpeciesCount;
+			M.Individuals = Individuals;
+			M.EvolvedSpecies = Evolved;
+			M.HoldSeconds = Hold;
+		};
+		Milestone(TEXT("First"), LOCTEXT("MilestoneFirst", "Forty inhabitants"), 0, 40, 0, 30.f);
+		Milestone(TEXT("Pop2"), LOCTEXT("MilestonePop2", "Ninety inhabitants"), 0, 90, 0, 45.f);
+		Milestone(TEXT("Pop3"), LOCTEXT("MilestonePop3", "One hundred and sixty inhabitants"), 0, 160, 0, 45.f);
+		Milestone(TEXT("Pop4"), LOCTEXT("MilestonePop4", "Two hundred and fifty inhabitants"), 0, 250, 0, 60.f);
+		Milestone(TEXT("Pop5"), LOCTEXT("MilestonePop5", "Three hundred and eighty inhabitants"), 0, 380, 0, 60.f);
+		Milestone(TEXT("Pop6"), LOCTEXT("MilestonePop6", "Five hundred and fifty inhabitants"), 0, 550, 0, 60.f);
+		Milestone(TEXT("Pop7"), LOCTEXT("MilestonePop7", "Eight hundred inhabitants"), 0, 800, 0, 60.f);
+		Milestone(TEXT("Pop8"), LOCTEXT("MilestonePop8", "One thousand two hundred inhabitants"), 0, 1200, 0, 60.f);
+		Milestone(TEXT("Sp2"), LOCTEXT("MilestoneSp2", "Two species side by side"), 2, 0, 0, 60.f);
+		Milestone(TEXT("Born1"), LOCTEXT("MilestoneBorn1", "A species born here"), 2, 0, 1, 60.f);
+		Milestone(TEXT("Sp3"), LOCTEXT("MilestoneSp3", "Three species side by side"), 3, 0, 1, 60.f);
+		Milestone(TEXT("Sp4"), LOCTEXT("MilestoneSp4", "Four species side by side"), 4, 0, 1, 60.f);
+		Milestone(TEXT("Sp5"), LOCTEXT("MilestoneSp5", "Five species side by side"), 5, 0, 2, 60.f);
+		Milestone(TEXT("Sp6"), LOCTEXT("MilestoneSp6", "Six species side by side"), 6, 0, 2, 60.f);
+		Milestone(TEXT("Sp7"), LOCTEXT("MilestoneSp7", "Seven species side by side"), 7, 0, 3, 60.f);
+		Milestone(TEXT("Mix1"), LOCTEXT("MilestoneMix1", "Two species and 100 inhabitants"), 2, 100, 0, 45.f);
+		Milestone(TEXT("Mix2"), LOCTEXT("MilestoneMix2", "Three species and 200 inhabitants"), 3, 200, 0, 60.f);
+		Milestone(TEXT("Mix3"), LOCTEXT("MilestoneMix3", "Four species and 350 inhabitants"), 4, 350, 1, 60.f);
+		Milestone(TEXT("Mix4"), LOCTEXT("MilestoneMix4", "Five species and 550 inhabitants"), 5, 550, 2, 60.f);
+		Milestone(TEXT("Mix5"), LOCTEXT("MilestoneMix5", "Six species and 800 inhabitants"), 6, 800, 2, 60.f);
+		auto Node = [Tree](const TCHAR* Id, const FText& Name, const FText& Text, Nature Kind, FIntPoint Position, int32 Capacity, const FText& Pressure) -> FEvoResearchNode&
+		{
+			FEvoResearchNode& N = Tree->Nodes.AddDefaulted_GetRef();
+			N.Id = Id;
+			N.DisplayName = Name;
+			N.Description = Text;
+			N.Nature = Kind;
+			N.Position = Position;
+			N.Capacity = Capacity;
+			N.Pressure = Pressure;
+			return N;
+		};
+		auto Tool = [&Powers](const TCHAR* Asset) -> UEvoPowerDefinition*
+		{
+			for (UEvoPowerDefinition* Power : Powers) { if (Power && Power->GetName() == Asset) { return Power; } }
+			return nullptr;
+		};
+		{
+			FEvoResearchNode& N = Node(TEXT("Browse"), LOCTEXT("NodeBrowse", "Leaves"), LOCTEXT("NodeBrowseDesc", "A fermenting gut for the leaves of the woods. Big bodies digest them best."), Nature::Gene, FIntPoint(0, 0), 70, LOCTEXT("NodeBrowsePressure", "Shade: where trees push the grass back, leaves are left."));
+			N.Requires = {  };
+			N.Genes = { TEXT("Browsing") };
+			N.Modules = {  };
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Mushroom"), LOCTEXT("NodeMushroom", "Mushrooms"), LOCTEXT("NodeMushroomDesc", "A liver that stands toxins, and mushrooms to plant in damp shade."), Nature::Food, FIntPoint(1, 0), 90, LOCTEXT("NodeMushroomPressure", "Crowded woods where grass and leaves run short."));
+			N.Requires = { TEXT("Browse") };
+			N.Genes = { TEXT("Fungivory") };
+			N.Modules = {  };
+			N.Tools.Add(Tool(TEXT("DA_Tool_Mushrooms")));
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Seeds"), LOCTEXT("NodeSeeds", "Seeds"), LOCTEXT("NodeSeedsDesc", "A beak hard enough to crack seeds."), Nature::Gene, FIntPoint(0, 1), 70, LOCTEXT("NodeSeedsPressure", "Dry grasslands, and herds that eat the grass first."));
+			N.Requires = {  };
+			N.Genes = { TEXT("Granivory") };
+			N.Modules = {  };
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Cactus"), LOCTEXT("NodeCactus", "Deserts"), LOCTEXT("NodeCactusDesc", "Leathery lips, and juicy cacti to plant in hot, dry lands."), Nature::Food, FIntPoint(1, 1), 90, LOCTEXT("NodeCactusPressure", "Heat and drought, where nothing else grows."));
+			N.Requires = { TEXT("Seeds") };
+			N.Genes = { TEXT("Succulence") };
+			N.Modules = {  };
+			N.Tools.Add(Tool(TEXT("DA_Tool_Cacti")));
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Lichen"), LOCTEXT("NodeLichen", "Cold lands"), LOCTEXT("NodeLichenDesc", "A scraping jaw, and lichens to plant on cold lands and peaks."), Nature::Food, FIntPoint(2, 1), 100, LOCTEXT("NodeLichenPressure", "Cold lands emptied by frost."));
+			N.Requires = { TEXT("Cactus") };
+			N.Genes = { TEXT("Lichenivory") };
+			N.Modules = {  };
+			N.Tools.Add(Tool(TEXT("DA_Tool_Lichen")));
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Insects"), LOCTEXT("NodeInsects", "Insects"), LOCTEXT("NodeInsectsDesc", "A thin snout and a sticky tongue for the insects of damp undergrowth."), Nature::Gene, FIntPoint(0, 2), 70, LOCTEXT("NodeInsectsPressure", "Small bodies pushed off the grass by bigger ones."));
+			N.Requires = {  };
+			N.Genes = { TEXT("Insectivory") };
+			N.Modules = {  };
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Scavenge"), LOCTEXT("NodeScavenge", "Scavengers"), LOCTEXT("NodeScavengeDesc", "A stomach that stands rotting meat."), Nature::Gene, FIntPoint(1, 2), 70, LOCTEXT("NodeScavengePressure", "Deaths: the more they are, the more is left to eat."));
+			N.Requires = { TEXT("Insects") };
+			N.Genes = { TEXT("Scavenging") };
+			N.Modules = {  };
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Climb"), LOCTEXT("NodeClimb", "Canopy"), LOCTEXT("NodeClimbDesc", "Grasping feet, and a gut for the fruit of the treetops."), Nature::Habitat, FIntPoint(0, 3), 110, LOCTEXT("NodeClimbPressure", "Hunters on the ground, fruit out of reach."));
+			N.Requires = {  };
+			N.Genes = { TEXT("Climbing"), TEXT("FruitDiet") };
+			N.Modules = {  };
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Glide"), LOCTEXT("NodeGlide", "Gliding"), LOCTEXT("NodeGlideDesc", "A fold of skin between the limbs may spread, one level after another."), Nature::Body, FIntPoint(1, 3), 110, LOCTEXT("NodeGlidePressure", "Life in the trees: crossing from crown to crown."));
+			N.Requires = { TEXT("Climb") };
+			N.Genes = {  };
+			N.Modules = { TEXT("Membrane") };
+			{ FEvoTraitRequirement& R = N.Traits.AddDefaulted_GetRef(); R.Trait = TEXT("Climbing"); R.Minimum = 0.15f; R.Individuals = 8; }
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Swim"), LOCTEXT("NodeSwim", "Open water"), LOCTEXT("NodeSwimDesc", "Fins, and a gut for algae and kelp."), Nature::Habitat, FIntPoint(0, 4), 130, LOCTEXT("NodeSwimPressure", "Crowded shores facing a sea nobody grazes."));
+			N.Requires = {  };
+			N.Genes = { TEXT("Algivory") };
+			N.Modules = { TEXT("Fins") };
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Dig"), LOCTEXT("NodeDig", "Burrows"), LOCTEXT("NodeDigDesc", "Claws that open the soil: tubers below, and shelter."), Nature::Habitat, FIntPoint(1, 4), 110, LOCTEXT("NodeDigPressure", "Hunters, frost, and starch under fertile soils."));
+			N.Requires = { TEXT("Swim") };
+			N.Genes = {  };
+			N.Modules = { TEXT("Claws") };
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Trunk"), LOCTEXT("NodeTrunk", "Long bodies"), LOCTEXT("NodeTrunkDesc", "Trunk and tail of any length: crawling, undulating, balancing."), Nature::Body, FIntPoint(0, 5), 80, LOCTEXT("NodeTrunkPressure", "Burrows, water and tall grass to hide in."));
+			N.Requires = {  };
+			N.Genes = { TEXT("BodyLength"), TEXT("TailLength") };
+			N.Modules = {  };
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Neck"), LOCTEXT("NodeNeck", "Long necks"), LOCTEXT("NodeNeckDesc", "Necks that lift the head, or let long legs graze."), Nature::Body, FIntPoint(1, 5), 80, LOCTEXT("NodeNeckPressure", "Leaves out of reach, hunters to see coming."));
+			N.Requires = { TEXT("Trunk") };
+			N.Genes = { TEXT("NeckLength") };
+			N.Modules = {  };
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Legs"), LOCTEXT("NodeLegs", "Other numbers of legs"), LOCTEXT("NodeLegsDesc", "From no leg to four pairs: each number has its gait and its price."), Nature::Body, FIntPoint(2, 5), 110, LOCTEXT("NodeLegsPressure", "Slopes, branches, burrows or open plains."));
+			N.Requires = { TEXT("Trunk") };
+			N.Genes = {  };
+			N.Modules = { TEXT("Legs") };
+			{ FEvoTraitRequirement& R = N.Traits.AddDefaulted_GetRef(); R.Trait = TEXT("BodyLength"); R.Minimum = 0.3f; R.Individuals = 5; }
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Thicket"), LOCTEXT("NodeThicket", "Thickets"), LOCTEXT("NodeThicketDesc", "Thorny cover to plant: prey hide in it, hunters go hungry."), Nature::Protection, FIntPoint(0, 6), 70, LOCTEXT("NodeThicketPressure", "Herds hunted down to the last ones."));
+			N.Requires = {  };
+			N.Genes = {  };
+			N.Modules = {  };
+			N.Tools.Add(Tool(TEXT("DA_Tool_Thicket")));
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Horns"), LOCTEXT("NodeHorns", "Horns"), LOCTEXT("NodeHornsDesc", "Horns may grow and hold hunters off."), Nature::Gene, FIntPoint(1, 6), 70, LOCTEXT("NodeHornsPressure", "Repeated attacks."));
+			N.Requires = { TEXT("Thicket") };
+			N.Genes = {  };
+			N.Modules = { TEXT("Horns") };
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Shell"), LOCTEXT("NodeShell", "Shells"), LOCTEXT("NodeShellDesc", "Armour that stops bites and slows the body down."), Nature::Body, FIntPoint(2, 6), 90, LOCTEXT("NodeShellPressure", "Hunters that always catch up."));
+			N.Requires = { TEXT("Horns") };
+			N.Genes = {  };
+			N.Modules = { TEXT("Shell") };
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Herbs"), LOCTEXT("NodeHerbs", "Healing herbs"), LOCTEXT("NodeHerbsDesc", "Herbs to plant against fever and parasites."), Nature::Protection, FIntPoint(0, 7), 70, LOCTEXT("NodeHerbsPressure", "Crowded herds where fever runs."));
+			N.Requires = {  };
+			N.Genes = {  };
+			N.Modules = {  };
+			N.Tools.Add(Tool(TEXT("DA_Tool_Herbs")));
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Willows"), LOCTEXT("NodeWillows", "Shelters of the cold"), LOCTEXT("NodeWillowsDesc", "Dwarf willows to plant: frost is felt less among them."), Nature::Protection, FIntPoint(1, 7), 80, LOCTEXT("NodeWillowsPressure", "Cold that empties the land."));
+			N.Requires = { TEXT("Herbs") };
+			N.Genes = {  };
+			N.Modules = {  };
+			N.Tools.Add(Tool(TEXT("DA_Tool_Willows")));
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Senses"), LOCTEXT("NodeSenses", "Antennae"), LOCTEXT("NodeSensesDesc", "Antennae that feel the world in the dark."), Nature::Gene, FIntPoint(2, 7), 80, LOCTEXT("NodeSensesPressure", "Night, and whatever hides in it."));
+			N.Requires = { TEXT("Willows") };
+			N.Genes = {  };
+			N.Modules = { TEXT("Sensors") };
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Oasis"), LOCTEXT("NodeOasis", "Oasis"), LOCTEXT("NodeOasisDesc", "A spring to place in dry land: lasting moisture, and shade to come."), Nature::Habitat, FIntPoint(0, 8), 60, FText::GetEmpty());
+			N.Branch = EEvoResearchBranch::Planetary;
+			N.Tools.Add(Tool(TEXT("DA_Tool_Oasis")));
+			N.Discovery.Sentence = LOCTEXT("NodeOasisHow", "Opens when a species settles in a desert.");
+			N.Discovery.bEvent = true;
+			N.Discovery.Event = EEvoEventType::Colonization;
+			N.Discovery.Biome = static_cast<int32>(EEvoBiome::Desert);
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("HotSpring"), LOCTEXT("NodeHotSpring", "Hot springs"), LOCTEXT("NodeHotSpringDesc", "A warm spring to place in cold land: lasting heat and moisture."), Nature::Habitat, FIntPoint(0, 9), 60, FText::GetEmpty());
+			N.Branch = EEvoResearchBranch::Planetary;
+			N.Tools.Add(Tool(TEXT("DA_Tool_HotSpring")));
+			N.Discovery.Sentence = LOCTEXT("NodeHotSpringHow", "Opens when a species settles in the tundra.");
+			N.Discovery.bEvent = true;
+			N.Discovery.Event = EEvoEventType::Colonization;
+			N.Discovery.Biome = static_cast<int32>(EEvoBiome::Tundra);
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Reef"), LOCTEXT("NodeReef", "Reefs"), LOCTEXT("NodeReefDesc", "A reef to plant on shallow seabeds: swimmers hide and rest there."), Nature::Habitat, FIntPoint(0, 10), 60, FText::GetEmpty());
+			N.Branch = EEvoResearchBranch::Planetary;
+			N.Tools.Add(Tool(TEXT("DA_Tool_Reef")));
+			N.Discovery.Sentence = LOCTEXT("NodeReefHow", "Opens when a species swims for the first time.");
+			N.Discovery.bEvent = true;
+			N.Discovery.Event = EEvoEventType::Innovation;
+			N.Discovery.Subject = TEXT("Swimming");
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Plenty"), LOCTEXT("NodePlenty", "Season of plenty"), LOCTEXT("NodePlentyDesc", "Everything grows back faster in a region for 3 minutes."), Nature::Power, FIntPoint(1, 8), 60, FText::GetEmpty());
+			N.Branch = EEvoResearchBranch::Divine;
+			N.Tools.Add(Tool(TEXT("DA_Tool_Plenty")));
+			N.Discovery.Sentence = LOCTEXT("NodePlentyHow", "Opens with the first objective completed.");
+			N.Discovery.Objectives = 1;
+		}
+		{
+			FEvoResearchNode& N = Node(TEXT("Manna"), LOCTEXT("NodeManna", "Manna"), LOCTEXT("NodeMannaDesc", "Feeds every animal of a zone, hunters and grazers alike."), Nature::Power, FIntPoint(1, 9), 60, FText::GetEmpty());
+			N.Branch = EEvoResearchBranch::Divine;
+			N.Tools.Add(Tool(TEXT("DA_Tool_Manna")));
+			N.Discovery.Sentence = LOCTEXT("NodeMannaHow", "Opens after a species disappears.");
+			N.Discovery.bEvent = true;
+			N.Discovery.Event = EEvoEventType::Extinction;
+		}
+		SaveAsset(Tree);
+	}
+
+	// ---------------------------------------------------------------- Chronicle: firsts, eras, titles
+	UEvoChronicleDefinition* Chronicle = NewAsset<UEvoChronicleDefinition>(TEXT("/Game/Data/DA_Chronicle"), bCreated);
+	if (bCreated)
+	{
+		auto On = [](EEvoEventType Type, FName Subject, float Value, int32 Biome)
+		{
+			FEvoWorldRule Rule;
+			Rule.bEvent = true;
+			Rule.Event = Type;
+			Rule.Subject = Subject;
+			Rule.Value = Value;
+			Rule.Biome = Biome;
+			return Rule;
+		};
+		auto When = [](EEvoWorldMeasure Measure, float Minimum)
+		{
+			FEvoWorldRule Rule;
+			Rule.Measure = Measure;
+			Rule.Minimum = Minimum;
+			return Rule;
+		};
+		auto First = [Chronicle](const TCHAR* Id, const FText& Title, const FText& Sentence) -> FEvoFirstDefinition&
+		{
+			FEvoFirstDefinition& F = Chronicle->Firsts.AddDefaulted_GetRef();
+			F.Id = Id;
+			F.Title = Title;
+			F.Sentence = Sentence;
+			return F;
+		};
+		First(TEXT("Split"), LOCTEXT("FirstSplit", "first new species"), LOCTEXT("FirstSplitText", "Two populations no longer breed together.")).Rule = On(EEvoEventType::Speciation, NAME_None, -1.f, -1);
+		First(TEXT("Island"), LOCTEXT("FirstIsland", "first crossing to another land"), LOCTEXT("FirstIslandText", "Life reaches a land it was cut off from.")).Rule = When(EEvoWorldMeasure::Crossings, 1.f);
+		First(TEXT("Desert"), LOCTEXT("FirstDesert", "first desert settled"), LOCTEXT("FirstDesertText", "A species lives where water is scarce.")).Rule = On(EEvoEventType::Colonization, NAME_None, -1.f, static_cast<int32>(EEvoBiome::Desert));
+		First(TEXT("Tundra"), LOCTEXT("FirstTundra", "first cold land settled"), LOCTEXT("FirstTundraText", "A species lives where the ground freezes.")).Rule = On(EEvoEventType::Colonization, NAME_None, -1.f, static_cast<int32>(EEvoBiome::Tundra));
+		First(TEXT("Canopy"), LOCTEXT("FirstCanopy", "first life in the trees"), LOCTEXT("FirstCanopyText", "A species settles above the ground.")).Rule = On(EEvoEventType::Colonization, TEXT("Canopy"), -1.f, -1);
+		First(TEXT("Glide"), LOCTEXT("FirstGlide", "first glide"), LOCTEXT("FirstGlideText", "An animal leaves a tree and lands on another.")).Rule = On(EEvoEventType::Innovation, TEXT("Gliding"), -1.f, -1);
+		First(TEXT("Swim"), LOCTEXT("FirstSwim", "first swimmers"), LOCTEXT("FirstSwimText", "Life returns to the water.")).Rule = On(EEvoEventType::Innovation, TEXT("Swimming"), -1.f, -1);
+		First(TEXT("Dig"), LOCTEXT("FirstDig", "first burrows"), LOCTEXT("FirstDigText", "Life goes underground.")).Rule = On(EEvoEventType::Innovation, TEXT("Digging"), -1.f, -1);
+		First(TEXT("Flight"), LOCTEXT("FirstFlight", "first powered flight"), LOCTEXT("FirstFlightText", "A body beats its wings and stays up.")).Rule = On(EEvoEventType::Innovation, TEXT("Flight"), -1.f, -1);
+		First(TEXT("Crawl"), LOCTEXT("FirstCrawl", "first body without legs"), LOCTEXT("FirstCrawlText", "A lineage lets go of its legs.")).Rule = On(EEvoEventType::NewTrait, TEXT("Legs"), 0.f, -1);
+		First(TEXT("Biped"), LOCTEXT("FirstBiped", "first two-legged body"), LOCTEXT("FirstBipedText", "A lineage stands on a single pair of legs.")).Rule = On(EEvoEventType::NewTrait, TEXT("Legs"), 1.f, -1);
+		First(TEXT("Carrion"), LOCTEXT("FirstCarrion", "first scavengers"), LOCTEXT("FirstCarrionText", "The dead feed the living.")).Rule = On(EEvoEventType::NewFood, TEXT("Carcass"), -1.f, -1);
+		First(TEXT("Fever"), LOCTEXT("FirstFever", "first epidemic"), LOCTEXT("FirstFeverText", "Fever spreads from herd to herd.")).Rule = On(EEvoEventType::Outbreak, NAME_None, -1.f, -1);
+		First(TEXT("Extinction"), LOCTEXT("FirstExtinction", "first extinction"), LOCTEXT("FirstExtinctionText", "A species disappears for good.")).Rule = On(EEvoEventType::Extinction, NAME_None, -1.f, -1);
+		First(TEXT("MassDeath"), LOCTEXT("FirstMassDeath", "first mass extinction"), LOCTEXT("FirstMassDeathText", "Three species vanish within five minutes.")).Rule = When(EEvoWorldMeasure::RecentExtinctions, 3.f);
+		First(TEXT("Trio"), LOCTEXT("FirstTrio", "first trio of species"), LOCTEXT("FirstTrioText", "Three species share the planet.")).Rule = When(EEvoWorldMeasure::LivingSpecies, 3.f);
+		First(TEXT("Hundred"), LOCTEXT("FirstHundred", "first hundred generations"), LOCTEXT("FirstHundredText", "A hundred births in a straight line separate the first animal from the last.")).Rule = When(EEvoWorldMeasure::Generation, 100.f);
+		{
+			FEvoEraDefinition& Era = Chronicle->Eras.AddDefaulted_GetRef();
+			Era.Id = TEXT("Pioneers");
+			Era.Title = LOCTEXT("EraPioneers", "Age of the pioneers");
+			Era.Reason = LOCTEXT("EraPioneersWhy", "A first handful of animals discovers the planet.");
+		}
+		{
+			FEvoEraDefinition& Era = Chronicle->Eras.AddDefaulted_GetRef();
+			Era.Id = TEXT("Dying");
+			Era.Title = LOCTEXT("EraDying", "Great dying");
+			Era.Reason = LOCTEXT("EraDyingWhy", "{0} of the animals alive five minutes ago are gone.");
+			Era.Rule = When(EEvoWorldMeasure::PopulationFall, 0.6f);
+			Era.bRepeats = true;
+			Era.bShare = true;
+		}
+		{
+			FEvoEraDefinition& Era = Chronicle->Eras.AddDefaulted_GetRef();
+			Era.Id = TEXT("Renewal");
+			Era.Title = LOCTEXT("EraRenewal", "Renewal");
+			Era.Reason = LOCTEXT("EraRenewalWhy", "{0} animals live again after the great dying.");
+			Era.Rule = When(EEvoWorldMeasure::Individuals, 90.f);
+			Era.After = TEXT("Dying");
+			Era.bRepeats = true;
+		}
+		{
+			FEvoEraDefinition& Era = Chronicle->Eras.AddDefaulted_GetRef();
+			Era.Id = TEXT("Cold");
+			Era.Title = LOCTEXT("EraCold", "Age of the cold");
+			Era.Reason = LOCTEXT("EraColdWhy", "The planet has lost {0} °C since the beginning.");
+			Era.Rule = When(EEvoWorldMeasure::Cooling, 6.f);
+		}
+		{
+			FEvoEraDefinition& Era = Chronicle->Eras.AddDefaulted_GetRef();
+			Era.Id = TEXT("Skies");
+			Era.Title = LOCTEXT("EraSkies", "Age of the skies");
+			Era.Reason = LOCTEXT("EraSkiesWhy", "{0} of the animals live in the air.");
+			Era.Rule = When(EEvoWorldMeasure::AirShare, 0.2f);
+			Era.bShare = true;
+		}
+		{
+			FEvoEraDefinition& Era = Chronicle->Eras.AddDefaulted_GetRef();
+			Era.Id = TEXT("Waters");
+			Era.Title = LOCTEXT("EraWaters", "Age of the waters");
+			Era.Reason = LOCTEXT("EraWatersWhy", "{0} of the animals live in the sea.");
+			Era.Rule = When(EEvoWorldMeasure::WaterShare, 0.3f);
+			Era.bShare = true;
+		}
+		{
+			FEvoEraDefinition& Era = Chronicle->Eras.AddDefaulted_GetRef();
+			Era.Id = TEXT("Trees");
+			Era.Title = LOCTEXT("EraTrees", "Age of the trees");
+			Era.Reason = LOCTEXT("EraTreesWhy", "{0} of the animals live in the trees.");
+			Era.Rule = When(EEvoWorldMeasure::CanopyShare, 0.3f);
+			Era.bShare = true;
+		}
+		{
+			FEvoEraDefinition& Era = Chronicle->Eras.AddDefaulted_GetRef();
+			Era.Id = TEXT("Hunters");
+			Era.Title = LOCTEXT("EraHunters", "Age of the hunters");
+			Era.Reason = LOCTEXT("EraHuntersWhy", "Hunters make up {0} of the living.");
+			Era.Rule = When(EEvoWorldMeasure::HunterShare, 0.08f);
+			Era.bShare = true;
+		}
+		{
+			FEvoEraDefinition& Era = Chronicle->Eras.AddDefaulted_GetRef();
+			Era.Id = TEXT("Lineages");
+			Era.Title = LOCTEXT("EraLineages", "Age of the lineages");
+			Era.Reason = LOCTEXT("EraLineagesWhy", "{0} species share the planet.");
+			Era.Rule = When(EEvoWorldMeasure::LivingSpecies, 4.f);
+		}
+		{
+			FEvoEraDefinition& Era = Chronicle->Eras.AddDefaulted_GetRef();
+			Era.Id = TEXT("Herds");
+			Era.Title = LOCTEXT("EraHerds", "Age of the herds");
+			Era.Reason = LOCTEXT("EraHerdsWhy", "{0} animals now walk the planet.");
+			Era.Rule = When(EEvoWorldMeasure::Individuals, 150.f);
+		}
+		auto Title = [Chronicle](const TCHAR* Id, const FText& Name, EEvoSpeciesMeasure Measure, float Minimum, const FText& Record)
+		{
+			FEvoTitleDefinition& T = Chronicle->Titles.AddDefaulted_GetRef();
+			T.Id = Id;
+			T.Title = Name;
+			T.Measure = Measure;
+			T.Minimum = Minimum;
+			T.Record = Record;
+		};
+		Title(TEXT("Multitude"), LOCTEXT("TitleMultitude", "The multitude"), EEvoSpeciesMeasure::PeakPopulation, 100.f, LOCTEXT("TitleMultitudeRecord", "{0} animals at its height"));
+		Title(TEXT("Elder"), LOCTEXT("TitleElder", "The elder"), EEvoSpeciesMeasure::Lifetime, 10.f, LOCTEXT("TitleElderRecord", "{0} minutes of existence"));
+		Title(TEXT("Mother"), LOCTEXT("TitleMother", "Mother of species"), EEvoSpeciesMeasure::Daughters, 1.f, LOCTEXT("TitleMotherRecord", "{0} daughter species"));
+		Title(TEXT("Voyager"), LOCTEXT("TitleVoyager", "The voyagers"), EEvoSpeciesMeasure::Crossings, 3.f, LOCTEXT("TitleVoyagerRecord", "{0} arrivals on other lands"));
+		Title(TEXT("Nomad"), LOCTEXT("TitleNomad", "The nomads"), EEvoSpeciesMeasure::Migrations, 3.f, LOCTEXT("TitleNomadRecord", "{0} migrations"));
+		Title(TEXT("Settler"), LOCTEXT("TitleSettler", "The settlers"), EEvoSpeciesMeasure::Biomes, 4.f, LOCTEXT("TitleSettlerRecord", "{0} kinds of lands settled"));
+		Title(TEXT("Frost"), LOCTEXT("TitleFrost", "Daughters of the frost"), EEvoSpeciesMeasure::Cold, 10.f, LOCTEXT("TitleFrostRecord", "endures {0} °C below zero"));
+		Title(TEXT("Sun"), LOCTEXT("TitleSun", "Daughters of the sun"), EEvoSpeciesMeasure::Heat, 42.f, LOCTEXT("TitleSunRecord", "endures {0} °C"));
+		Title(TEXT("Glider"), LOCTEXT("TitleGlider", "The gliders"), EEvoSpeciesMeasure::Glides, 5.f, LOCTEXT("TitleGliderRecord", "{0} glides"));
+		Title(TEXT("Gourmet"), LOCTEXT("TitleGourmet", "The gourmets"), EEvoSpeciesMeasure::Foods, 4.f, LOCTEXT("TitleGourmetRecord", "{0} foods adopted"));
+		SaveAsset(Chronicle);
 	}
 
 	// ---------------------------------------------------------------- Levels
@@ -1348,10 +1910,12 @@ void FEvoContentBuilder::BuildGameplayData()
 		Challenge(NewObject<UEvoObjective_NaturalSpeciation>(Prototype), LOCTEXT("Natural", "Speciation without a blessing"));
 		Challenge(NewObject<UEvoObjective_Generations>(Prototype), LOCTEXT("Century", "Reach generation 100"));
 
-		for (UEvoPowerDefinition* Power : Powers)
+		for (int32 Index = 0; Index < Powers.Num(); ++Index)
 		{
-			Prototype->Powers.Add(Power);
+			(Index < NumLevelPowers ? Prototype->Powers : Prototype->Palette).Add(Powers[Index]);
 		}
+		Prototype->ResearchTree = Tree;
+		Prototype->Chronicle = Chronicle;
 		Prototype->StartingEnergy = 60.f;
 		Prototype->MaxEnergy = 100.f;
 		Prototype->EnergyRegenPerSecond = 0.8f;
@@ -1365,7 +1929,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			Hint.Duration = Duration;
 		};
 		AddHint(LOCTEXT("Hint1", "Welcome, gardener god. Right-drag to turn the planet, scroll to zoom in on your first creatures."), 2.f, 0, 10.f);
-		AddHint(LOCTEXT("Hint2", "Life needs water: press 1 and hold the left button on dry land to dig a lake. The shores turn green."), 14.f, 0, 13.f);
+		AddHint(LOCTEXT("HintLake", "Life needs water: press 1 (Dig) and hold the left button on dry land to make a lake. The shores turn green."), 14.f, 0, 13.f);
 		AddHint(LOCTEXT("Hint3", "Press 7 to sow plants, 5 to bring rain, and speed up time with the x10 button."), 32.f, 0, 12.f);
 		AddHint(LOCTEXT("HintMaps", "The maps (bottom right) show temperature, humidity, altitude... each one is a pressure your creatures must adapt to."), 60.f, 0, 12.f);
 		AddHint(LOCTEXT("HintPredators", "Feeling bold? Release predators (9): the herds will evolve speed, vision and horns. Cosmic rays (0) speed up mutations."), 95.f, 0, 14.f);

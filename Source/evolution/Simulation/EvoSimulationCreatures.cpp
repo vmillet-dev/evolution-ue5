@@ -170,6 +170,8 @@ void UEvoSimulationSubsystem::EvaluateEnvironment(const FEvoPhenotype& P, int32 
 	Out = FEvoPerformance();
 	float WorstDamage = 0.f;
 
+	// Shelter planted in the cell (thickets...) softens what is felt of the cold, the heat and the drought.
+	const float Shelter = FeatureStress.IsValidIndex(Cell) ? FeatureStress[Cell] : 1.f;
 	const int32 NumFactors = FMath::Min(Factors.Num(), EvoMaxFactors);
 	for (int32 F = 0; F < NumFactors; ++F)
 	{
@@ -181,8 +183,8 @@ void UEvoSimulationSubsystem::EvaluateEnvironment(const FEvoPhenotype& P, int32 
 		const FEvoToleranceWindow& Range = P.Tolerance[F];
 		const float Value = FactorValues[F][Cell];
 		bool bAbove = false;
-		const float Stress = Factor->ComputeStress(Range, Value, bAbove);
-		const float Comfort = Factor->ComputeComfortOffset(Range, Value);
+		const float Stress = Factor->ComputeStress(Range, Value, bAbove) * Shelter;
+		const float Comfort = Factor->ComputeComfortOffset(Range, Value) * Shelter;
 		const float Burn = P.BaseBurn * Factor->ComfortCurvature * Comfort + Stress * Factor->StressBurnPerUnit;
 		const float Damage = Stress * Factor->StressDamagePerUnit;
 
@@ -366,6 +368,7 @@ void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause, float C
 		++Group.DeathsByCause.FindOrAdd(Cause);
 	}
 	C.DeathCause = static_cast<uint8>(FMath::Clamp(Cause, 0, 255));
+	RememberDeath(C);
 
 	if (CreatureCount.IsValidIndex(C.Cell) && CreatureCount[C.Cell] > 0)
 	{
@@ -687,7 +690,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			}
 
 			FEvoCreature& Self = Creatures[Index];
-			if (Self.Age >= Self.Phenotype.MaturityAge && Self.ReproCooldown <= 0.f && Self.Energy >= Self.Phenotype.MaxEnergy * T.ReproEnergyThreshold * GetBlessingFactor(Self) && Self.FeedTimer <= 0.f)
+			if (Self.Age >= Self.Phenotype.MaturityAge && Self.ReproCooldown <= 0.f && Self.Energy >= Self.Phenotype.MaxEnergy * T.ReproEnergyThreshold * GetBlessingFactor(Self) * CapacityFactor && Self.FeedTimer <= 0.f)
 			{
 				TryReproduce(Index);
 			}
@@ -759,6 +762,7 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		return;
 	}
 	Hunter.HuntTimer = Archetype->HuntInterval * Rng.FRandRange(0.8f, 1.2f);
+	Hunter.Intention = EEvoIntention::Hunt;
 
 	// Pick a random suitable prey in the cell or pounce on one next to it (reservoir sampling).
 	int32 PreyIndex = INDEX_NONE;
@@ -852,7 +856,7 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		* (Prey.TargetCell != INDEX_NONE ? 0.85f : (Prey.State == EEvoCreatureState::Eating ? 1.25f : 1.f))
 		* (bPounce ? 0.85f : 1.f)
 		* Visibility
-		* ZoneHunting[Prey.Cell];
+		* HuntingAt(Prey.Cell);
 
 	FEvoSelectionTally* HunterTally = Species.IsValidIndex(Hunter.SpeciesId) ? &Species[Hunter.SpeciesId].SelectionTally : nullptr;
 	FEvoSelectionTally* PreyTally = Species.IsValidIndex(Prey.SpeciesId) ? &Species[Prey.SpeciesId].SelectionTally : nullptr;
@@ -930,6 +934,7 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 
 void UEvoSimulationSubsystem::Flee(FEvoCreature& Prey, int32 FromCell)
 {
+	Prey.Intention = EEvoIntention::Flee;
 	if (Prey.TargetCell != INDEX_NONE)
 	{
 		return;
@@ -1007,6 +1012,7 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 	{
 		const TConstArrayView<int32> Neighbors = Grid->GetNeighbors(C.Cell);
 		const int32 Candidate = Neighbors[Rng.RandRange(0, Neighbors.Num() - 1)];
+		C.Intention = EEvoIntention::Explore;
 		if (IsLayerOpen(Candidate, Layer) && GetLayerCount(Candidate, Layer) < T.MaxCreaturesPerCell)
 		{
 			StartMove(C, Candidate, Layer);
@@ -1026,6 +1032,9 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 	int32 BestIndex = 0;
 	uint8 BestLayer = Layer;
 	bool bJoining = false;
+	// What the chosen place offers compared with this one: the reason told by the life sheet (observation only).
+	float HereFood = 0.f, HereAvoidance = 0.f, BestFood = 0.f, BestAvoidance = 0.f;
+	bool bBestMate = false, bBestPrey = false;
 	for (int32 K = 0; K < ScratchCells.Num(); ++K)
 	{
 		const int32 Cell = ScratchCells[K];
@@ -1049,6 +1058,8 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 				Food += GetFoodStock(Resource)[Cell] * FoodWeight[Resource];
 			}
 			float Social = 0.f;
+			bool bMate = false;
+			if (K == 0 && Option == Layer) { HereFood = Food; HereAvoidance = Avoidance; }
 			if (Others > 0)
 			{
 				for (int32 J = CellListStart[Cell]; J < CellListStart[Cell + 1]; ++J)
@@ -1059,6 +1070,7 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 					if (bSeeking && Peer.Age >= Peer.Phenotype.MaturityAge && Compatible(C, Peer))
 					{
 						Social += 2.f * T.CrowdPenalty;
+						bMate = true;
 						break;
 					}
 				}
@@ -1085,11 +1097,22 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 				BestIndex = K;
 				BestLayer = Option;
 				bJoining = Social > 0.f && K != 0;
+				BestFood = Food;
+				BestAvoidance = Avoidance;
+				bBestMate = bMate;
+				bBestPrey = bHunting && GetLayerCount(Cell, Option) > GetLayerPredators(Cell, Option);
 			}
 		}
 	}
 
 	const int32 BestCell = ScratchCells[BestIndex];
+	const float FoodGain = BestFood - HereFood, ComfortGain = HereAvoidance - BestAvoidance;
+	C.Intention = bBestPrey ? EEvoIntention::Hunt
+		: BestCell == C.Cell && BestLayer == Layer ? (HereFood > 0.f ? EEvoIntention::Food : EEvoIntention::Stay)
+		: Fear > 0.f && GetLayerPredators(C.Cell, Layer) > 0 ? EEvoIntention::Safety
+		: bBestMate ? EEvoIntention::Mate
+		: ComfortGain > FMath::Max(FoodGain, 1.f) ? EEvoIntention::Comfort
+		: bJoining && FoodGain < T.CrowdPenalty ? EEvoIntention::Company : EEvoIntention::Food;
 	if (bJoining && IsLayerOpen(ScratchFirstSteps[BestIndex], BestLayer)) { ++Species[C.SpeciesId].Ecology.HerdMoves; }
 	if (BestCell == C.Cell)
 	{
@@ -1147,7 +1170,7 @@ bool UEvoSimulationSubsystem::Compatible(const FEvoCreature& A, const FEvoCreatu
 {
 	return A.Id != B.Id && A.SpeciesId == B.SpeciesId
 		&& FMath::Abs(A.Phenotype.Sociability - B.Phenotype.Sociability) <= Config->MateTemperamentGap
-		&& GenomeConfig->GeneticDistance(A.Genome, B.Genome) <= Config->MateDistance;
+		&& GenomeDistance(A.Genome, B.Genome) <= Config->MateDistance;
 }
 
 const FEvoCreature* UEvoSimulationSubsystem::FindMate(const FEvoCreature& Parent) const
@@ -1226,18 +1249,23 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	// Litter: more offspring share a slightly bigger budget, each starts weaker (r / K trade-off).
 	int32 Litter = Parent.Phenotype.LitterSize;
 	TArray<FEvoGenome, TInlineAllocator<4>> Children;
+	TArray<FEvoGeneOrigins, TInlineAllocator<4>> ChildOrigins;
 	float ChildEnergy = 0.f;
 	float TotalCost = 0.f;
 	while (Litter > 0)
 	{
 		Children.Reset();
+		ChildOrigins.Reset();
 		MutationDistances.Reset();
 		float MeanMass = 0.f;
 		for (int32 K = 0; K < Litter; ++K)
 		{
-			const FEvoGenome Inherited = Mate ? GenomeConfig->Recombine(Parent.Genome, Mate->Genome, Rng) : Parent.Genome;
-			Children.Add(GenomeConfig->Mutate(Inherited, Rng, MutationScale));
-			MutationDistances.Add(GenomeConfig->GeneticDistance(Children.Last(), Inherited));
+			FEvoGeneOrigins& Origins = ChildOrigins.AddDefaulted_GetRef();
+			Origins.bKnown = true;
+			const FEvoGenome Inherited = Mate ? GenomeConfig->Recombine(Parent.Genome, Mate->Genome, Rng, &Origins) : Parent.Genome;
+			Children.Add(GenomeConfig->Mutate(Inherited, Rng, MutationScale, GeneLocks, ModuleLocks));
+			GenomeConfig->MarkMutations(Inherited, Children.Last(), Origins);
+			MutationDistances.Add(GenomeDistance(Children.Last(), Inherited));
 			MeanMass += FMath::Lerp(T.MinBodyMass, T.MaxBodyMass, GenomeConfig->GetBodySize(Children.Last())) / Litter;
 		}
 		// Birth cost grows slower than body mass: small species do not get offspring for free.
@@ -1255,6 +1283,12 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		return;
 	}
 
+	// Traits opened by research: did a parent already carry them (handed down), or do they appear now?
+	TBitArray<> ParentCarries(false, Research.Traits.Num());
+	for (int32 Index = 0; Index < Research.Traits.Num(); ++Index)
+	{
+		ParentCarries[Index] = CarriesTrait(Parent.Genome, Research.Traits[Index].Trait) || (Mate && CarriesTrait(Mate->Genome, Research.Traits[Index].Trait));
+	}
 	Parent.Energy -= TotalCost;
 	if (Species.IsValidIndex(Parent.SpeciesId))
 	{
@@ -1263,6 +1297,8 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		Tally.ReproductionCost += TotalCost;
 	}
 	Parent.ReproCooldown = Parent.Phenotype.ReproCooldown;
+	Parent.Offspring += Children.Num();
+	if (Mate) { const_cast<FEvoCreature*>(Mate)->Offspring += Children.Num(); }
 	if (bIslandMating && Species.IsValidIndex(Parent.SpeciesId))
 	{
 		++Species[Parent.SpeciesId].Ecology.IslandMatings;
@@ -1293,8 +1329,11 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		const FEvoPhenotype ChildPhenotype = ComputePhenotype(Children[K], ArchetypeIndex);
 		const int32 ChildIndex = AddCreature(SpeciesId, Children[K], Cell, Generation, FMath::Min(1.f, ChildEnergy / FMath::Max(ChildPhenotype.MaxEnergy, 1.f)), ParentId, MutationDistances[K], BirthLayer);
 		Creatures[ChildIndex].OtherParentId = OtherId;
+		Creatures[ChildIndex].Origins = ChildOrigins[K];
+		RememberBirth(Creatures[ChildIndex]);
 		Creatures[ChildIndex].Ecology.Colony = Colony;
 		if (Colonies.IsValidIndex(Colony)) { ++Colonies[Colony].Births; }
+		if (!Research.Traits.IsEmpty()) { TrackBirth(Creatures[ChildIndex], ParentCarries); }
 		if (Species.IsValidIndex(SpeciesId))
 		{
 			++Species[SpeciesId].SelectionTally.Births;

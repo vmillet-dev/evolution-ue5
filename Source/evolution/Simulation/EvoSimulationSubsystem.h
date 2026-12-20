@@ -6,6 +6,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Core/EvoTypes.h"
 #include "Simulation/EvoSimulationTypes.h"
+#include "Simulation/EvoWorldEditTypes.h"
 #include "EvoSimulationSubsystem.generated.h"
 
 struct FEvoHexGrid;
@@ -17,7 +18,16 @@ class UEvoGenomeConfig;
 class UEvoBiomeSet;
 class UEvoEnvironmentFactor;
 class UEvoFoodResource;
+class UEvoLandFeature;
 class UEvoSpeciesArchetype;
+struct FEvoFoodDriver;
+struct FEvoResearchNode;
+struct FEvoResearchMilestone;
+class UEvoResearchTree;
+class UEvoChronicleDefinition;
+struct FEvoWorldRule;
+enum class EEvoWorldMeasure : uint8;
+enum class EEvoSpeciesMeasure : uint8;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FEvoSimulationEvent);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoSpeciesEvent, int32, SpeciesId);
@@ -181,6 +191,9 @@ public:
 
 	/** Experiments (dev tools only): restart the random stream from the seed and a salt, for replicates of an experiment. */
 	void DevReseed(int32 Salt) { Rng.Initialize(Seed * 7919 + Salt * 104729 + 17); }
+	/** Tests (dev tools only): choices given without a milestone; every animal counted as born on the planet. */
+	void DevGrantChoices(int32 Count) { Research.Choices += Count; }
+	void DevMakeNatives() { for (FEvoCreature& C : Creatures) { C.ParentId = C.ParentId == INDEX_NONE ? 0 : C.ParentId; } }
 	float GetStepDuration() const;
 
 	/** Fraction of a step accumulated but not yet simulated (smooth rendering between steps). */
@@ -291,6 +304,9 @@ public:
 	const TArray<float>& GetSeedingTimes() const { return SeedingTime; }
 	/** Land mass of a cell (connected land cells), INDEX_NONE at sea. */
 	int32 GetLandId(int32 Cell) const { return LandId.IsValidIndex(Cell) ? LandId[Cell] : INDEX_NONE; }
+	/** Cells of the connected land a cell belongs to (0 at sea). */
+	int32 GetLandSize(int32 Cell) const { const int32 Land = GetLandId(Cell); return LandCells.IsValidIndex(Land) ? LandCells[Land] : 0; }
+	int32 GetLandCount() const { return LandCells.Num(); }
 	/** Tree cover (0..1) and fruit (biomass units) per cell; creatures living in the canopy per cell. */
 	const TArray<float>& GetTreeCover() const { return TreeCover; }
 	const TArray<float>& GetFruit() const { return Fruit; }
@@ -380,6 +396,59 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Food web")
 	float GetFoodPotential(int32 FoodIndex, int32 Cell) const;
 
+	// ---------------------------------------------------------------- Research (EvoSimulationResearch.cpp)
+
+	/** The tree of the level (null: none). */
+	const UEvoResearchTree* GetResearchTree() const;
+	/** False in free evolution and in games saved before the tree: every gene is possible. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Research")
+	bool IsResearchActive() const { return Research.bActive; }
+	const FEvoResearchState& GetResearch() const { return Research; }
+	/** Begins the research of a new game (called when the world is created). MaxChoices: limit of a challenge, 0 = none. */
+	void StartResearch(bool bFreeEvolution, int32 MaxChoices = 0);
+	/** The living world counted the way the milestones do (last statistics refresh). */
+	const FEvoLifeCensus& GetCensus() const { return ResearchCensus; }
+	FEvoLifeCensus CountLife() const;
+	bool MeetsMilestone(const FEvoResearchMilestone& Milestone, const FEvoLifeCensus& Census) const;
+	/** True if the player can spend a choice on this node now; otherwise why not. */
+	bool CanChooseNode(FName NodeId, FText* OutReason = nullptr) const;
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Research")
+	bool ChooseNode(FName NodeId);
+	int32 CountTraitCarriers(FName Trait, float Minimum) const;
+	/** An objective of the level was completed (opens divine nodes). */
+	void CompleteResearchObjective();
+	/** Individuals the planet can carry: breeding gets harder for everyone as it fills. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Research")
+	int32 GetCapacity() const { return PlanetCapacity; }
+	/** True if an event concerns this gene, module, food, ability or source. */
+	static bool IsAbout(const FEvoEvent& Event, FName Subject);
+	/** Tool of the palette still waiting for a node (asset path); OutNode: its name. */
+	bool IsToolLocked(const FString& ToolPath, FText* OutNode = nullptr) const;
+	bool IsGeneLocked(int32 Gene) const { return Gene >= 0 && Gene < 64 && (GeneLocks >> Gene) & 1; }
+	bool IsModuleLocked(int32 Module) const { return Module >= 0 && Module < 32 && (ModuleLocks >> Module) & 1; }
+
+	// ---------------------------------------------------------------- Individuals (EvoSimulationLife.cpp)
+
+	const FEvoLifeRegistry& GetLifeRegistry() const { return Life; }
+	FEvoFamily GetFamily(int32 CreatureId) const;
+	TArray<FEvoNeed> GetNeeds(int32 CreatureId) const;
+	/** How each environment factor of a cell suits a body: value, comfort range, what it costs. */
+	TArray<FEvoFactorFit> GetFactorFit(const FEvoPhenotype& Phenotype, int32 Cell) const;
+	FText DescribeIntention(const FEvoCreature& C) const;
+
+	// ---------------------------------------------------------------- Chronicle (EvoSimulationChronicle.cpp)
+
+	const UEvoChronicleDefinition* GetChronicleDefinition() const;
+	const FEvoChronicleState& GetChronicle() const { return Chronicle; }
+	/** State of a zone and of the planet now. */
+	FEvoZoneSample SampleZone(TConstArrayView<int32> Cells) const;
+	/** Remembers a gesture of the player (its zone is looked at again later). Returns the Id of its event. */
+	int32 RecordIntervention(FEvoIntervention Gesture);
+	float MeasureWorld(EEvoWorldMeasure Measure) const;
+	float MeasureSpecies(const FEvoSpecies& S, EEvoSpeciesMeasure Measure) const;
+	/** Titles held by a species: index in the definition, record. */
+	TArray<TPair<int32, float>> GetSpeciesTitles(int32 SpeciesId) const;
+
 	// ---------------------------------------------------------------- Archetypes
 
 	int32 GetNumArchetypes() const { return Archetypes.Num(); }
@@ -407,16 +476,63 @@ public:
 
 	void ApplyAltitudeDelta(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta, TArray<float>* OutPreviousAltitudes = nullptr);
 	void SetAltitudes(TConstArrayView<int32> Cells, TConstArrayView<float> Altitudes);
+
+	// Shaping the planet (EvoSimulationTerrain.cpp). Compute* and Describe* change nothing: previews use the code of the gesture.
+	/** Altitudes one pass of a sculpting brush gives to Cells. Amount: height, largest step (flatten) or share (smooth). */
+	void ComputeSculpt(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, EEvoSculptMode Mode, float Amount, float Reference, TArray<float>& OutAltitudes) const;
+	/** Sets altitudes, then moves the animals caught by the water to land within reach. Returns those that drown. */
+	int32 ApplyAltitudes(TConstArrayView<int32> Cells, TConstArrayView<float> Altitudes);
+	/** Altitudes (relative to the sea) of the whole planet for another sea level. */
+	void ComputeSeaLevel(float NewLevel, TArray<float>& OutAltitudes) const;
+	/** Moves the sea of the whole planet (0 = level of the start). Lossless: the relief comes back with the old level. Returns the drowned. */
+	int32 SetSeaLevel(float NewLevel);
+
+	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
+	float GetSeaLevel() const { return SeaLevel; }
+
+	/** Metres of one unit of altitude (what the interface shows). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
+	float GetMetersPerAltitude() const;
+
+	/** Connected lands of a relief. */
+	int32 CountLands(const TArray<float>& Altitudes) const;
+	/** Shores, ridges and passages a change of altitudes would move. */
+	void DescribeRelief(TConstArrayView<int32> Cells, TConstArrayView<float> NewAltitudes, FEvoStakes& Stakes) const;
+	/** Who lives in the cells of the stakes. */
+	void DescribeResidents(FEvoStakes& Stakes) const;
+
+	// Editing the living world (EvoSimulationEdition.cpp).
+	/** Moves the lasting climate of the cells towards a temperature and / or a humidity (Share of the gap per pass). */
+	void SetClimateTowards(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, const float* TargetTemperature, const float* TargetHumidity, float Share);
+	/** Temperature and humidity a cell tends to once rain, fires and experiments are over. */
+	float GetSettledTemperature(int32 Cell) const;
+	float GetSettledHumidity(int32 Cell) const;
+	FEvoCellSettings GetCellSettings(int32 Cell) const;
+	/** Plants a food (bPlanted) or a land feature: cover added, where the place suits it. Negative: uproots. */
+	void Plant(FName Id, TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Amount);
+	const TArray<FEvoPlanting>& GetPlantings() const { return Plantings; }
+	const FEvoPlanting* FindPlanting(FName Id) const;
+	float GetPlantingCover(FName Id, int32 Cell) const;
+	FText GetPlantingName(const FEvoPlanting& P) const;
+	/** 0..1: what the place allows for a planting. */
+	float GetPlantingSuitability(const FEvoPlanting& P, int32 Cell) const;
+	/** Tree cover the climate of a cell keeps. */
+	float GetTreeCapacity(int32 Cell) const { return ComputeTreeCapacity(Cell); }
+	const UEvoLandFeature* GetFeature(int32 Index) const { return Features.IsValidIndex(Index) ? Features[Index].Get() : nullptr; }
+	/** True if at least one living animal can feed on this food (observation, never read by the model). */
+	bool HasConsumer(int32 FoodIndex) const;
+
 	void AddTemperatureOffset(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float DeltaCelsius, bool bTransient);
 	void AddHumidityOffset(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta);
-	void AddBiomass(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float CapacityFraction);
+	/** MaxFraction: density sown (share of the maximum biomass) the cells are never filled beyond. */
+	void AddBiomass(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float CapacityFraction, float MaxFraction = 1.f);
 
 	void AddFertility(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta);
 	/** Removes a fraction of the plants (fire). */
 	void BurnPlants(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Fraction);
 
 	/** Dense forest: raises the tree cover of a zone (the climate then keeps it or lets it decline). */
-	void GrowTrees(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Amount);
+	void GrowTrees(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Amount, float MaxCover = 1.f);
 
 	/** Starts a zone of temporary conditions around its centre cell (radius in cells); returns its Id. */
 	int32 AddExperimentZone(const FEvoExperimentZone& Zone);
@@ -532,6 +648,8 @@ public:
 	void SetEventCauseText(const FText& Text, bool bMajor);
 	/** Returns the Id of the event recorded, or INDEX_NONE. */
 	int32 EndEventCause();
+	/** Same without writing an event: the caller keeps the victims per species (strokes of the editor, told once). */
+	void TakeEventCause(TArray<int32>& OutVictims);
 	bool HasEventCause() const { return EventCause.bActive; }
 
 	/** Fired for every new event (the journal writes them; listeners must not change the simulation). */
@@ -565,6 +683,8 @@ private:
 	void InitializeLayers(int32 Subdivisions);
 	void StepSimulation(float Dt);
 	void MarkTerrainDirty(TConstArrayView<int32> Cells);
+	void RefreshTerrain(TConstArrayView<int32> Cells);
+	int32 ResolveFlooded(TConstArrayView<int32> Cells);
 
 	// Climate and plants (EvoSimulationClimate.cpp)
 	void RecomputeWaterInfluence();
@@ -586,6 +706,13 @@ private:
 	bool GetFoodDigestion(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 FoodIndex, float& OutDietScale, float& OutDigestion) const;
 	/** Leaves the remains of a dead creature in its cell (Fraction: share of the body not eaten by its hunter). */
 	void DepositCarcass(const FEvoCreature& Creature, float Fraction);
+	float ComputeNaturalHumidity(int32 Cell) const;
+	/** Plantings of the config (planted foods, then land features), without any cover. */
+	void LoadPlantings();
+	void UpdatePlantings(float Dt);
+	/** Combined effect of the land features per cell (empty arrays without any feature planted: no cost, no change). */
+	void RefreshFeatureLayers();
+	float EvaluateDrivers(const TArray<FEvoFoodDriver>& Drivers, int32 Cell) const;
 	float ComputeBaseTemperature(int32 Cell) const;
 	float ComputePlantCapacity(int32 Cell) const;
 	float ComputeTreeCapacity(int32 Cell) const;
@@ -593,6 +720,41 @@ private:
 	void InitializeTrees();
 	void ClassifyBiomes();
 	void SettleClimate(int32 Iterations);
+
+	// Individuals (EvoSimulationLife.cpp)
+	FEvoSpecimenRecord MakeSpecimenRecord(const FEvoCreature& C, EEvoSpecimenKind Kind, float Value) const;
+	void OfferSpecimen(FEvoSpecies& S, const FEvoCreature& C, EEvoSpecimenKind Kind, float Value, bool bAlways);
+	void RememberBirth(const FEvoCreature& C);
+	void RememberDeath(const FEvoCreature& C);
+	FEvoLifeRegistry Life;
+
+	// Chronicle (EvoSimulationChronicle.cpp)
+	void UpdateChronicle();
+	void DescribeDirectEffects(FEvoIntervention& Gesture) const;
+	void LookBack(FEvoIntervention& Gesture);
+	const FEvoEvent* FindRuleEvent(const FEvoWorldRule& Rule, int32 SinceEventId) const;
+	bool MeetsWorldRule(const FEvoWorldRule& Rule, int32 SinceEventId, int32& OutEventId, float& OutValue) const;
+	FEvoEvent* FindMutableEvent(int32 EventId);
+	FEvoChronicleState Chronicle;
+
+	// Research (EvoSimulationResearch.cpp)
+	void RefreshResearch();
+	void UpdateCapacityFactor();
+	void UpdateResearch(float Seconds);
+	void AcquireNode(const FEvoResearchNode& Node);
+	bool CarriesTrait(const FEvoGenome& Genome, FName Trait) const;
+	/** Genetic distance over the genes that can vary on this planet. */
+	float GenomeDistance(const float* A, const float* B) const;
+	float GenomeDistance(const FEvoGenome& A, const FEvoGenome& B) const { return GenomeDistance(A.Genes, B.Genes); }
+	void TrackBirth(const FEvoCreature& Child, const TBitArray<>& ParentCarries);
+	void RecordTraitEvent(const FEvoTraitSpread& Spread, int32 Cell, int32 Count);
+	FEvoResearchState Research;
+	FEvoLifeCensus ResearchCensus;
+	/** Bits of the genes and modules no mutation touches yet. */
+	uint64 GeneLocks = 0;
+	uint32 ModuleLocks = 0;
+	int32 PlanetCapacity = 2000;
+	float CapacityFactor = 1.f;
 
 	// Creatures (EvoSimulationCreatures.cpp)
 	void RebuildOccupancy();
@@ -612,6 +774,8 @@ private:
 	void ObserveAbility(const FEvoCreature& C, EEvoAdaptation Ability);
 	void Infect(FEvoCreature& C, bool bContact);
 	bool IsNight(int32 Cell) const;
+	/** Success of hunts in a cell: experiment zones and planted cover. */
+	float HuntingAt(int32 Cell) const { return ZoneHunting[Cell] * (FeatureHunting.IsValidIndex(Cell) ? FeatureHunting[Cell] : 1.f); }
 	void AdjustLayer(const FEvoCreature& C, int32 Delta);
 	void SetCreatureLayer(FEvoCreature& Creature, uint8 Layer);
 	/** Starts a move: to a neighbour in the same layer, or up / down in the same cell. */
@@ -709,6 +873,9 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UEvoFoodResource>> Foods;
 
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UEvoLandFeature>> Features;
+
 	/** Per food: its own stock layer (carcasses; empty for grass and fruit, which use Biomass and Fruit). */
 	TArray<TArray<float>> FoodStocks;
 	/** Per food: index of its digestion trait in phenotypes (INDEX_NONE: DefaultDigestion). */
@@ -742,12 +909,21 @@ private:
 
 	// Cell layers (structure of arrays).
 	TArray<float> Altitude;
+	/** Sea level chosen by the player (altitude units) and height of the ground from the level of the start (empty while it never moved). */
+	float SeaLevel = 0.f;
+	TArray<float> Ground;
 	TArray<float> BaseTemperature;
 	TArray<float> Temperature;
 	TArray<float> TemperatureOffset;
 	TArray<float> TransientTemperature;
 	TArray<float> Humidity;
 	TArray<float> HumidityOffset;
+	/** Lasting humidity set by the player (empty until then). */
+	TArray<float> HumiditySetting;
+	TArray<FEvoPlanting> Plantings;
+	TArray<float> FeatureHunting, FeatureDisease, FeatureStress, FeatureGrass;
+	mutable TBitArray<> Consumers;
+	mutable int64 ConsumersStep = -1;
 	TArray<float> Fertility;
 	TArray<float> Biomass;
 	TArray<float> BiomassCapacity;
@@ -775,6 +951,7 @@ private:
 	void UpdateExperiments(float Dt);
 	/** Land mass of each land cell (INDEX_NONE at sea), relabelled after the terrain changes. Counting only. */
 	TArray<int32> LandId;
+	TArray<int32> LandCells;
 	bool bLandsDirty = true;
 	void RefreshLands();
 	TArray<float> TreeCover;

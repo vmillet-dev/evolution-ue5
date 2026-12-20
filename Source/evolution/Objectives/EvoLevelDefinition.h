@@ -152,8 +152,27 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Powers")
 	TArray<TObjectPtr<UEvoPowerDefinition>> Powers;
 
+	/** More tools of the editor (terrain, vegetation, climate, wildlife...), without a number key. Add an asset here to extend it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Powers")
+	TArray<TObjectPtr<UEvoPowerDefinition>> Palette;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Divine energy")
 	bool bUseDivineEnergy = true;
+
+	/** Editing tools (terrain, vegetation, climate, wildlife) cost no divine energy, and terrain strokes can be undone and redone without delay. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Edition")
+	bool bFreeEditing = true;
+
+	/** Terrain strokes kept for undo. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Edition", meta = (ClampMin = "1", ClampMax = "200"))
+	int32 MaxUndoStrokes = 50;
+
+	/** A pass drowning at least this many cells, or this many land animals, asks for a confirmation first. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Edition", meta = (ClampMin = "1"))
+	int32 LargeSubmersionCells = 30;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Edition", meta = (ClampMin = "1"))
+	int32 LargeSubmersionAnimals = 25;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Divine energy", meta = (EditCondition = "bUseDivineEnergy"))
 	float StartingEnergy = 60.f;
@@ -171,6 +190,14 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tutorial")
 	TArray<FEvoTutorialHint> Hints;
+
+	/** Research tree of the level (none: every gene is possible from the start). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Research")
+	TObjectPtr<class UEvoResearchTree> ResearchTree;
+
+	/** Firsts, eras and titles the chronicle looks for (none: no chronicle). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Research")
+	TObjectPtr<class UEvoChronicleDefinition> Chronicle;
 
 	/** Optional: replaces the project-wide simulation config for this level. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Advanced")
