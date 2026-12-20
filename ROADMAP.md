@@ -37,6 +37,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Mécanismes du corps (phase 7, 20/12/2026) | Ils passent de quatre à six : **manipulation** et **perception** s'ajoutent à masse, locomotion par milieu, stature et appui. Le corps devient un graphe borné (bilatéral, un axe, appendices par paires) : formes ouvertes, effets fermés. Le jeu ne connaît aucune forme cible et reconnaît les formes après coup. En cas d'écart, le cadrage de la phase 7 prime sur la ligne « Plans du corps » ; les anciens génomes gardent le même corps |
 | Perception (phase 7, 20/12/2026) | Des champs par case (lumière, bruit, odeur, chaleur) échantillonnés par les organes, jamais de calcul par paires d'individus. Un champ passe à sa propre fréquence (pas fixe, donc déterministe) quand une mesure l'exige. Aucun sens sans organe visible ni sans coût |
 | Musée entre parties (20/12/2026) | Reporté après la 7B, quand le format du génome est stable : voir 7H |
+| Performance (20/12/2026, après la 7A) | Les optimisations sont reportées à plus tard : les tranches suivantes avancent sans attendre les 144 images/s. L'objectif de la décision 11 (144 images/s, 2 000 individus, ×100) reste la cible de clôture de la phase 7. Chaque tranche mesure son coût (`evo.StepCost`, `frames.txt`) et ne doit pas aggraver les chiffres de la 7A sans le consigner ; `FrameBudgetMs` reste à 9 ms d'ici là |
 
 ## Acquis (prototype actuel)
 
@@ -1139,7 +1140,7 @@ lisibles pour le joueur qui veut comprendre.
 - [x] Créer le banc « voie de référence » : scénario, témoin, coefficient de sélection par étape,
   rapport lisible.
 - [ ] Tenir 144 images par seconde avec 2 000 individus à ×100 *(mesuré, non atteint : voir les constats
-  ci-dessous ; décision à prendre avant la 7C)*.
+  ci-dessous ; optimisations reportées à plus tard par le propriétaire le 20/12/2026, voir « Arbitrages »)*.
 
 **Validation** — 1 000 génomes tirés sans plantage ni squelette invalide ; banc de référence inchangé
 à l'identique.
@@ -1179,7 +1180,8 @@ la simulation coûte 0,41 ms par pas à 840 individus et 0,6 à 0,7 ms à 2 000 
 individus demanderait 4,5 ms de simulation par image à 144 images/s. Le rendu seul, en pause, avec ~800 animaux, donne
 143 images/s vu d'orbite, 132 à mi-hauteur et 93 au sol ; à 2 000 animaux et ×100 la vitesse atteinte n'est que ×19 à ×29.
 Le budget de 9 ms de `FrameBudgetMs` n'est pas changé : le recalibrer n'atteint pas 144 images/s tant que le rendu
-seul dépasse 6,94 ms (à décider, voir le suivi).
+seul dépasse 6,94 ms. Décision du propriétaire (20/12/2026) : les optimisations du rendu et du pas sont reportées à plus
+tard ; ces chiffres servent de référence pour vérifier que les tranches suivantes ne les dégradent pas.
 
 ### 7B — Le corps comme graphe
 

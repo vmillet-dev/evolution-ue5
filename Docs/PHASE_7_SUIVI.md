@@ -4,8 +4,8 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
-**7B-1 — B1 et B2 : hérédité, développement, appuis.** La 7A est faite (20/12/2026) : attendre la décision du
-propriétaire sur les points ouverts ci-dessous avant d'aller au-delà des documents de conception.
+**7B-1 — B1 et B2 : hérédité, développement, appuis.** La 7A est faite (20/12/2026). Les optimisations sont
+reportées à plus tard (décision du propriétaire) : la 7B peut commencer.
 
 ## À lire au début d'une session
 
@@ -48,11 +48,11 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
   -Scripts bench_witness,witness_bodies`, puis `.\Tools\CompareBench.ps1 Tools\Fixtures\Witness\7A <nom>` et
   `git diff --no-index` des CSV de corps. Une différence voulue (7B) donne une nouvelle référence, consignée.
 - La 7B de la roadmap parle d'une « sauvegarde v5 » ; les arbitrages de l'instruction technique prévoient la **v13** après la v12. Suivre la v13.
-- **Décision attendue — 144 images/s.** Mesuré (`frames.txt`) : le rendu seul dépasse déjà 6,94 ms au sol (93 images/s
-  en pause, ~800 animaux) et frôle la limite d'orbite (143) ; la simulation coûte 0,6–0,7 ms par pas à 2 000 individus, et
-  ×100 en demande 1 000 par seconde. `FrameBudgetMs` reste à 9 ms tant que rien n'est tranché : soit un chantier de rendu
-  (LOD des créatures, ombres, couvert au sol) et d'optimisation du pas avant la 7C, soit un objectif revu (×100 tenu à
-  moins d'individus, ou 144 images/s à ×10).
+- **144 images/s : optimisations reportées à plus tard** (décision du propriétaire, 20/12/2026). Mesuré (`frames.txt`) :
+  le rendu seul dépasse déjà 6,94 ms au sol (93 images/s en pause, ~800 animaux) et frôle la limite d'orbite (143) ; la
+  simulation coûte 0,6–0,7 ms par pas à 2 000 individus, et ×100 en demande 1 000 par seconde. `FrameBudgetMs` reste à
+  9 ms. D'ici le chantier d'optimisation (rendu : LOD des créatures, ombres, couvert au sol ; pas de simulation), chaque
+  tranche relance `evo.StepCost` et `frames.txt` et consigne au journal tout écart par rapport à ces chiffres.
 - **Banc des voies.** Le bruit à 10 graines × 3 répétitions est large (A = B à tirages séparés : −30 % à +58 % en
   prairie ; sur les graines réservées 3000, un faux désavantage de −11 %) : un effet de ~10 % n'est pas tranché de façon
   fiable. Pour une preuve de marche : plus de graines ou de fondateurs, et toujours confirmer sur 3000. Les milieux avec 8 chasseurs s'effondrent (W ≈ 0,2), d'où
