@@ -82,7 +82,8 @@ void AEvoOrbitCameraPawn::HandleOrbit(const FInputActionValue& Value)
 {
 	if (bDragging)
 	{
-		Orbit(Value.Get<FVector2D>());
+		// The ground follows the mouse, so the camera goes the other way.
+		Orbit(-Value.Get<FVector2D>());
 	}
 }
 
@@ -100,7 +101,8 @@ void AEvoOrbitCameraPawn::HandleKeyboardOrbit(const FInputActionValue& Value)
 {
 	const FVector2D Axis = Value.Get<FVector2D>();
 	const float PixelsPerSecond = KeyboardOrbitSpeed / FMath::Max(OrbitSensitivity, 0.001f);
-	Orbit(FVector2D(-Axis.X, -Axis.Y) * PixelsPerSecond * GetWorld()->GetDeltaSeconds());
+	// The camera goes where the arrow points.
+	Orbit(Axis * PixelsPerSecond * GetWorld()->GetDeltaSeconds());
 }
 
 void AEvoOrbitCameraPawn::HandleZoom(const FInputActionValue& Value)
