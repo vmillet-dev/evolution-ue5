@@ -1342,3 +1342,7 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     reproduite à la relance ;
   - `render_check.txt` : `evo.TestCamera` PASSED, empreinte `63f1d31a` inchangée (simulation intacte, banc non
     relancé).
+- 20/12/2026 — 6A, reprise après la refonte du vivant. Régénération des 16 widgets pour
+  inclure les panneaux et commandes liés au C++. Compilation et lancement réussis, dix captures
+  en français à 1280 × 720 avec texte agrandi, contrôles Labo et rives réussis. Les libellés
+  d’outils et les noms longs demandent encore une correction.
