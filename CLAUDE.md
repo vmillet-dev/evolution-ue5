@@ -35,6 +35,7 @@ Keeping the roadmap up to date is part of every development task:
   unticked with a short *(en cours : ...)* note.
 - Add a dated line at the end of `Docs/JOURNAL.md` (French: what, how verified, useful numbers), in the same
   commit as the code. Do not read the whole journal: its last lines or a search are enough.
+- Phase 7: start from `Docs/PHASE_7_SUIVI.md` (next lot, what to read, notes) and update it at the end.
 - New scope or a changed decision: update the roadmap (items or "Arbitrages"); do not edit the vision.
 
 ## Design and technical rules

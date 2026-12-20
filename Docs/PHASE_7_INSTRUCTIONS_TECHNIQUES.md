@@ -48,7 +48,7 @@ Garder les modules `evolution` et `evolutionEditor`. Ajouter de petits fichiers 
 ### A1. Geler les témoins
 
 1. Sur la révision retenue pour le début des travaux, exécuter [bench_reference.txt](../Tools/Scripts/bench_reference.txt), [skeleton.txt](../Tools/Scripts/skeleton.txt) et [render_check.txt](../Tools/Scripts/render_check.txt). Conserver CSV, journaux, captures, version des assets, résolution, matériel, état des options et coût mémoire. Faire la sauvegarde v12 décrite en 7B avant de changer une propriété sérialisée.
-2. Le dernier [journal de la phase 6](../ROADMAP.md#journal-davancement) rapporte **54,3 / 54,0 / 449,0** individus et 10 rejeux identiques sur 10. Les chiffres 66,5 / 75,1 / 767,5 du chantier précédent correspondent à un autre génome. Comparer les lignes de chaque graine sur la même révision, hors temps et horodatages. Les moyennes servent d’alerte.
+2. Le dernier [journal de la phase 6](JOURNAL.md) rapporte **54,3 / 54,0 / 449,0** individus et 10 rejeux identiques sur 10. Les chiffres 66,5 / 75,1 / 767,5 du chantier précédent correspondent à un autre génome. Comparer les lignes de chaque graine sur la même révision, hors temps et horodatages. Les moyennes servent d’alerte.
 3. Exporter aussi des cas fixes par archétype, `Legs` de 0 à 4, queue absente ou longue, limites des quatre longueurs, formes avec membrane, nageoires, griffes et antennes. Figer `Body`, physiologie, habilitations, coût de base et positions des articulations au repos. Inclure un génome par défaut et les fondateurs réels, qui diffèrent.
 
 ### A2. Deux chartes validées automatiquement
