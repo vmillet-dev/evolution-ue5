@@ -1381,3 +1381,7 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   et 18 contrôles réussis à 720p en français agrandi. Nouveaux contrôles des familles de
   cartes, du repère en mode Observer et du défilement vers les gènes. Aucun changement de
   caméra ou de simulation.
+- 20/12/2026 — 6A, contrôle après les retours sur la densité. Les 18 vérifications du HUD
+  passent dans chacune des six configurations avec texte agrandi (FR/EN, 720p, 1080p,
+  1440p), ainsi que les six étapes du laboratoire à 1080p en français. Captures mises à
+  jour dans [l’inventaire](Docs/UI/Inventaire.md). La validation finale reste au joueur.

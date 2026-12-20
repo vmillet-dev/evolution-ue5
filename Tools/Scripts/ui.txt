@@ -56,10 +56,17 @@ evo.TestLab start
 evo.TestUI cell
 evo.Select 18
 evo.Heatmap 18
-wait 0.85
+# Let the orbit camera finish converging before both frames.
+wait 3
 evo.CheckUI geometry
 evo.Shot Lab
 wait 0.35
+# Same camera, same creature, with the side panels folded.
+evo.TestUI ObserveButton
+wait 0.85
+evo.Shot LabObserve
+wait 0.35
+evo.TestUI ObserveButton
 evo.Select 0
 evo.TestUI clear
 evo.TestLab shores
@@ -92,5 +99,11 @@ evo.TestUI LayoutButton
 evo.TestUI pause
 wait 0.85
 evo.Shot Pause
+wait 0.35
+evo.TestUI pause
+evo.Camera 3.6 15 0
+evo.TestUI ObserveButton
+wait 1
+evo.Shot Planet
 wait 0.35
 evo.Quit
