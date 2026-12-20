@@ -26,14 +26,15 @@ did not imagine, but whose origin they can understand.
 
 - `Docs/VISION.md` (French): the owner's full game design (vision 2.0). Read the sections a task cites.
 - `ROADMAP.md` (French): phases, checkboxes and design decisions that override the vision.
+- `Docs/JOURNAL.md` (French): dated log of finished steps, how they were verified and their numbers.
 
 Keeping the roadmap up to date is part of every development task:
 
 - Before starting, read `ROADMAP.md`; work on the current phase unless the owner asks otherwise.
 - Tick a box only once the feature compiles and is verified (script run or bench). Partial work stays
   unticked with a short *(en cours : ...)* note.
-- Add a dated line to its "Journal d'avancement" (what, how verified, useful numbers), in the same
-  commit as the code.
+- Add a dated line at the end of `Docs/JOURNAL.md` (French: what, how verified, useful numbers), in the same
+  commit as the code. Do not read the whole journal: its last lines or a search are enough.
 - New scope or a changed decision: update the roadmap (items or "Arbitrages"); do not edit the vision.
 
 ## Design and technical rules

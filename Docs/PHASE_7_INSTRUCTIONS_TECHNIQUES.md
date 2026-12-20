@@ -511,6 +511,6 @@ Pour un nouveau libellé, utiliser `LOCTEXT/NSLOCTEXT`, ajouter sa traduction da
 - [ ] Section de conception validée, choix restants explicités, version du format et révision des réglages.
 - [ ] Compilation, scripts et contrôles négatifs, CSV par graine, raisons des différences et nouvelle référence si nécessaire.
 - [ ] Rapport des marches et témoins concernés, coûts en charge, captures ou séquences et lien vers les preuves.
-- [ ] Ligne datée dans le journal de la roadmap à l’implémentation. Cocher uniquement ce qui est vérifié.
+- [ ] Ligne datée dans le [journal d’avancement](JOURNAL.md) à l’implémentation. Cocher uniquement ce qui est vérifié.
 
 **Clôture de la phase** — Retrouver dans les parties ordinaires au moins une réapparition de pattes, une posture dressée et des mains préhensiles, chacune avec graine, pas, individu, chaîne d’ancêtres et première historique. Chaque marche doit être favorable dans son milieu et neutre ou défavorable au témoin. Exiger 144 FPS minimum avec 2 000 individus à ×100, les douze corps mesurés, la lecture de la perception, du ressenti et de l’héritage, puis la consultation de l’espèce éteinte depuis une autre partie. Si une preuve manque, garder la tranche ouverte et identifier le mécanisme à reprendre.

@@ -1,0 +1,337 @@
+# Journal d'avancement — Évolution
+
+Historique des étapes de la [feuille de route](../ROADMAP.md). Les nouvelles lignes s'ajoutent à la fin.
+
+Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié, mesures utiles.
+
+- 19/12/2026 : vision 2.0 reçue, feuille de route créée. Aucun code modifié.
+- 19/12/2026 : mesures du banc d'essai (`evo.Bench`), empreinte d'état `ComputeStateChecksum`, CSV
+  dans `Saved/Bench`. Vérifié : compilation, `bench_determinism.txt` et `bench_reference.txt`
+  (10/10 graines rejouées à l'identique). Valeurs de référence dans la phase 1.
+- 19/12/2026 : identités des individus et enregistrement des lignées, sauvegarde v3, commandes
+  `evo.Lineage`, `evo.Save`, `evo.Load`. Vérifié : banc de référence identique à la référence sur
+  les 30 parties (le comportement de la simulation ne change pas), `TestSaves.ps1` (sauvegarde v3
+  rechargée à l'identique, sauvegarde v2 mise à niveau puis jouée 5 min). Correction au passage : le
+  numéro de version des sauvegardes n'était jamais écrit, donc jamais vérifié.
+- 19/12/2026 : génome extensible (64 gènes, 16 modules, catégories), pattes en module, sauvegarde v4
+  par noms, commandes `evo.SaveRemapped` et `evo.Checksum`, sauvegarde v3 de référence. Vérifié :
+  banc de référence identique sur les 30 parties, coût par pas inchangé (0,051 ms) ; `TestSaves.ps1` :
+  sauvegarde aux gènes réordonnés (plus un gène et un module inconnus) rechargée avec la même empreinte,
+  v3 et v2 chargées avec leurs pattes et leurs gènes, v2 rejouée 5 min à l'identique d'avant ; niveau
+  du menu (3 paires de pattes dans les données) correct.
+- 19/12/2026 : séparation génotype / phénotype / performance : traits du phénotype en données,
+  physiologie tirée des traits, performance détaillée par facteur ; commandes `evo.Creature` et
+  `evo.TestTraits`. Vérifié : banc de référence identique sur les 30 parties, coût par pas inchangé
+  (0,051 ms) ; `evo.TestTraits` 9/9 (termes de module, trait conditionné, gène inconnu, physiologie
+  inchangée) ; `TestSaves.ps1` identique (même empreinte qu'avant) ; performances par biome cohérentes
+  (espèce adaptée au chaud : 71 % des côtes viables, 0 % de toundra, pression principale le froid).
+- 19/12/2026 : bilan de sélection par espèce (comptages passifs, gravité « risque sur une vie »,
+  niveaux réglables), commande `evo.Selection`, script `selection.txt`. Vérifié : banc de référence
+  identique sur les 30 parties, coût inchangé ; bilans cohérents (morts par pression + vieillesse =
+  morts de la fenêtre ; prédation défavorable après l'arrivée des prédateurs ; température
+  défavorable, +22 % d'énergie, pendant un refroidissement ; prédateur affamé « très défavorable »
+  quand ses proies s'effondrent) ; `TestSaves.ps1` identique.
+- 19/12/2026 : événements structurés (cause, contexte, conséquence, espèces, importance, lien vers
+  l'événement d'origine), historique sauvegardé (v5), journal tiré des événements, victimes des
+  pouvoirs par espèce, commande `evo.Events`, script `events.txt`, sauvegarde v4 de référence.
+  Vérifié : banc de référence identique sur les 30 parties, rejeu identique (10/10, l'empreinte compte
+  les événements), coût stable (0,052 à 0,053 ms par pas contre 0,050 à 0,052) ; `events.txt` : 13 types produits en 18 min, contrôle de
+  cohérence PASSED, causes chaînées (refroidissement → faim → effondrement → extinction ; prédation
+  rattachée à l'arrivée des prédateurs), historique identique après sauvegarde et chargement ;
+  `TestSaves.ps1` : même empreinte pour la sauvegarde normale et la sauvegarde aux génomes
+  réordonnés, v4 / v3 / v2 chargées avec un historique reconstruit (8, 8 et 3 événements), v2 rejouée
+  à l'identique ; journal à l'écran en français, bandeau de spéciation avec la principale différence.
+- 19/12/2026 : phase 1 close (fréquences par système reportées, voir *Arbitrages*). Phase 2, canopée :
+  couvert arboré et biome forêt, fruits, ombre sur l'herbe, couches sol / canopée, gènes Escalade et
+  Régime fruitier, fuite dans les arbres, carte « Forêts », sauvegarde v6, commandes `evo.Config` et
+  `evo.ViewHerd ... canopy`, scripts `canopy.txt` et `bench_canopy.txt`, données régénérées. Vérifié :
+  `evo.TestTraits` 9/9 ; `bench_canopy.txt` (canopée occupée à 14 %, population +39 %, gène
+  d'escalade plus haut que la contre-épreuve dans les 5 parties forestières) ; nouvelles valeurs de
+  référence, rejeu identique 10/10 ; `TestSaves.ps1` (même empreinte normale / réordonnée, v5 à v2
+  chargées) ; créatures dessinées dans les arbres. Arbres mis à jour une fois par seconde : coût par
+  pas ramené de 0,073 à 0,06 ms. La première version ne sélectionnait rien (les petits corps grimpaient
+  sans le gène, la forêt était le meilleur pâturage) : corrigé, voir *Canopée*.
+- 19/12/2026 — Phase 2 terminée. Membrane progressive, `DA_Gliding`, planage et fuite, découverte,
+  inspecteur, caméra sur les arbres et sauvegarde v7. Compilation UE 5.9 réussie, `evo.TestTraits`
+  9/9 et `evo.TestGliding` 7/7. Bancs pilotés par MCP, 8/10 parties avec vol contre 0/10 sans arbres,
+  rejeu identique sur les 10 graines de référence. Les scripts `saves.txt` et `gliding.txt` ont vérifié
+  le chargement des versions 2 à 6 et la reprise en vol de la v7. Même empreinte `3fea4511` pour
+  167 créatures avec et sans réordonnancement du génome. Captures en français vérifiées, une seule
+  annonce après rechargement et huit atterrissages.
+- 19/12/2026 — Phase 3, hérédité, corps, comportement et isolement. Compilation UE 5.9,
+  `evolution.txt` (32 recombinaisons témoins et 18 réexpressions sur 128, carapace vérifiée, séparation
+  à 972 s puis 280 naissances sexuées sans croisement après réouverture), `saves.txt` (v2 à v7 et
+  v8 réordonnée, empreinte `0e374953`), `bench_reference.txt` (30/30 survies, 10/10 rejeux identiques,
+  0,066 ms/pas à 30 min). Le vol naturel de contrôle est désormais sur la graine 64352.
+- 19/12/2026 — Phase 3, spéciation racontée : types de spéciation dans le journal et la galerie,
+  ralenti et caméra à la naissance d'une espèce, arbre des espèces et galerie des ancêtres
+  (`WBP_Lineage`), `evo.Gallery`, `evo.TestIsland`, types comptés par le banc, ralenti réglable dans
+  `DA_SimulationConfig`. Compilation UE 5.9, `lineage.txt` (captures en français, 4 espèces dans
+  l'arbre), `evolution.txt` (traits, hérédité, montagne et île réussis), `bench_reference.txt`
+  (30/30 survies, 10/10 rejeux identiques, 0,060 ms/pas à 30 min, valeurs de la phase 3 ci-dessus).
+  Correction : les profils de la galerie se dessinaient hors du cadre quand la fenêtre n'était pas
+  dans le coin de l'écran. Ajout au dépôt de la sauvegarde témoin v5 et des scripts de la canopée.
+- 19/12/2026 — Phase 3 terminée : spéciation écologique. Le banc compte les raisons de refus et les
+  hybrides réels (`bench_speciation.txt`). La niche se mesurait à l'instant ; elle se mesure désormais
+  par l'accès (`bNicheFromAccess`). `MaxHybridShare` est une option désactivée. Nouveau texte
+  d'explication et commandes `evo.NewGame` et `evo.UntilSplit`. Compilation UE 5.9 ;
+  `bench_reference.txt` (30/30 survies, 10/10 rejeux identiques, 1 écologique à 12 et à 30 min),
+  `bench_speciation.txt` (4 écologiques en 90 min), `ecological.txt` (capture en français),
+  `evolution.txt` et `lineage.txt` inchangés (montagne, île, Fenubu comportementaux).
+- 19/12/2026 — Phase 4 démarrée, plan en cinq tranches. Réseau alimentaire, première étape :
+  ressources en données (`UEvoFoodResource`), cadavres, charognage et décomposition. Ajouts : gène
+  Charognage, carte « Cadavres », ossements, sauvegarde v9 avec la sauvegarde témoin v8,
+  `evo.Config Food.<Id>.<propriété>`, `evo.ViewHerd ... carcass`, scripts `foodweb.txt` et
+  `bench_foodweb.txt`. Vérifié :
+  - compilation UE 5.9 ;
+  - avant l'ajout des cadavres, banc de référence identique (mêmes empreintes sur les 30 parties) ;
+  - `bench_reference.txt` (valeurs ci-dessus, rejeu identique 10/10) et `bench_foodweb.txt` ;
+  - `saves.txt` : même empreinte `d402ee0b` en sauvegarde normale et réordonnée, v2 à v8 chargées ;
+  - `evolution.txt` : traits, hérédité, montagne et île réussis ;
+  - `foodweb.txt` : captures en français de la carte et des ossements.
+- 19/12/2026 — Réseau alimentaire, deuxième étape : feuillage, insectes et graines (ressources produites
+  par les cases), gènes Broutage, Insectivorie, Granivorie, seuil des termes de trait, organes visibles,
+  cartes, ligne « Nourriture » de l'inspecteur, ligne « Bench diets » et recouvrement des régimes,
+  `evo.ViewHerd ... <ressource> | gene <Id>`, `evo.Gallery close`, script `diets.txt`. Vérifié :
+  - compilation UE 5.9 ;
+  - `bench_reference.txt` (valeurs ci-dessus, rejeu identique 10/10), `bench_foodweb.txt` et
+    contre-épreuve sans les trois ressources ;
+  - `saves.txt` : même empreinte `81860ffa` en sauvegarde normale et réordonnée, v2 à v8 chargées ;
+  - `evolution.txt` : traits (dont les deux contrôles du seuil), hérédité, montagne (séparation à
+    1368 s) et île (936 s) réussis ;
+  - `diets.txt` : captures en français des cartes, de la galerie (bec, tête allongée) et de l'inspecteur ;
+    les gros plans 3D restent peu lisibles (créatures vues de dos).
+- 19/12/2026 — Phase 4 terminée. Habitats, innovations, alimentation aquatique, groupes, migrations,
+  santé, relations, inspecteur et sauvegarde v10. Compilation UE 5.9, données et widget régénérés,
+  français et anglais compilés. Vérifications dans `Tools/Scripts/` :
+  - `bench_reference.txt` et `phase4.txt` réussis, résultats détaillés dans la phase 4.
+  - `ecosystem.txt` sur la graine 8919, captures des algues, des migrations et de la santé.
+    Même empreinte `557fceb3` avant et après rechargement à 1 128 créatures.
+  - `saves.txt` charge les témoins v2 à v9. Les deux dispositions de génome en v10 donnent
+    `62aa87ab` sur 457 créatures, avec reprise en vol.
+  - `evolution.txt` réussit les traits, l'hérédité, la montagne et l'île terrestre.
+    Séparations à 564 et 1 236 secondes, aucun croisement après réouverture.
+- 19/12/2026 — Phase 5A, monde vivant : flore des dix aliments liée à leur stock (stock ou maturité,
+  ancrages au sol, à la surface de la mer et aux cimes), particules par case (insectes, essaims,
+  mouches, braises, étincelles), jeunes pousses, faune décorative en silhouettes, `evo.Visuals`,
+  `evo.TestCamera`, `evo.ViewHerd ... depleted <aliment> | seeding | fire | mutation`, maillages et
+  `M_Speck` générés, données régénérées. Vérifié :
+  - compilation UE 5.9 ;
+  - `living_world.txt` (graine 8919, 15 min) : captures de chaque aliment, d'une case mangée, des
+    insectes, essaims, mouches, pousses, braises et étincelles ; `evo.TestCamera` PASSED (600 pas,
+    10 déplacements de caméra, empreinte `ac6ea815` avec et sans rendu) ;
+  - `visuals_cost.txt` : flore 2 à 2,7 ms par mise à jour, faune décorative masquée à 0,10 rayon et
+    visible à 0,60 ;
+  - `bench_reference.txt` identique à la référence finale de la phase 4 sur les trois bancs (rejeu
+    10/10) : la simulation et les données régénérées n'ont pas changé.
+- 19/12/2026 — Phase 5B, comportements observables : actions des animaux enregistrées pour le rendu,
+  18 effets de comportement par apparence, nage en surface, tête levée des sentinelles, vue dégagée au
+  suivi, anneau de perception la nuit, tracé des migrations, chasse et fruits dans l'inspecteur, aliments
+  par couche et accès au survol, `evo.BenchRun`, `evo.CellInfo`, `evo.ViewHerd ... layer <couche> |
+  hunter | sick | carrier | night`, insectes plus discrets, traductions. Vérifié :
+  - compilation UE 5.9, données régénérées, français compilé (402 entrées, aucune manquante) ;
+  - `behaviours.txt` : graine 64352 rejouée comme au banc jusqu'à 14 min (chasseur suivi, « Chasse :
+    4 prises sur 9 tentatives (44 %) »), graine 8919 à 30 min (nageurs, fonds, sous-sol, air ; sillage
+    et anneau de perception de nuit) ; jusqu'à 495 particules de comportement et 42 repères de migration ;
+  - `evo.CellInfo` : par exemple « Tubercules 19/20 (Sous-sol, requiert : Creusement) » ;
+  - `bench_reference.txt` identique à la référence (rejeu 10/10) ; `TestSaves.ps1` : témoins v2 à v9
+    chargés, même empreinte `62aa87ab` pour les deux dispositions du génome.
+- 19/12/2026 — Phase 5C, cohérence évolutive et équilibre : `evo.TestTradeoffs`, nageoires selon le milieu,
+  digestion des tubercules par les griffes, Robustesse au lieu du doublon des cornes, respiration et
+  pigment, membrane thermique et rapide au niveau 3, effets de confort centrés ou par structure, mesures
+  par couche et par biome (banc, `evo.Habitats`), sous-sol moins coûteux, lecture des adaptations
+  (variation, dérive possible, avantage probable), `evo.TestAdvantage`, niches sur les sept couches et
+  les régimes locaux, traversées et accouplements entre terres, `evo.Bench` sur graines inédites ou avec
+  un pouvoir du joueur, traductions. Vérifié :
+  - compilation UE 5.9, données régénérées, français compilé (408 entrées, aucune manquante) ;
+  - `coherence.txt` : compromis 41/41, `evo.TestTraits` PASSED ; `evolution.txt` : hérédité, montagne
+    (912 s) et île (828 s) réussies ; `events.txt` : cohérence PASSED ;
+  - `bench_reference.txt` : nouvelles valeurs ci-dessus, rejeu 10/10 ; `bench_5c.txt` : tableau ci-dessus ;
+  - `TestSaves.ps1` : témoins v2 à v9 chargés, même empreinte `b186be0a` pour les deux dispositions.
+- 19/12/2026 — Phase 5D, laboratoire et découverte. Compilation UE 5.9 réussie, sept pouvoirs
+  et leurs icônes ajoutés, six widgets et le prototype actualisés, français compilé
+  (506 entrées, aucune manquante). L'essai avec des joueurs reste à faire selon le protocole 5D.
+  - `laboratory.txt` a validé les six étapes de `evo.TestLab`. Le directeur et les trois cartes
+    laissent l'empreinte de simulation inchangée. À ×100, le filtre du journal retrouve un repas
+    et sélectionne la bonne espèce sans pause forcée. Les états contrôlés du défi du froid
+    vérifient les conditions de réussite. Sa difficulté en partie libre reste à évaluer.
+  - Graine 64352, cases 2324 et 902 sur les terres 0 et 4, dix génomes identiques d'un site
+    à l'autre. Après 65 s et rechargement, il reste 6 et 0 individus, avec 7 et 1 naissances
+    et 11 décès dans chaque groupe. Le bilan reste accessible après extinction.
+  - Essai distinct sur les rives 2324 et 719, même état initial rejoué avec et sans arrosage de A.
+    À 120 s simulées, l'humidité de A passe de 53,3 % à 82,1 % et son couvert arboré de 42,7 %
+    à 58,7 %. Sur B, l'humidité reste à 53,2 % et le couvert proche de 43 %. Avec arrosage,
+    A et B comptent respectivement 2 et 12 survivants, 2 et 20 naissances. Une seule graine
+    ne permet pas d'attribuer ces écarts démographiques à l'arrosage.
+  - `bench_reference.txt` retrouve les valeurs 5C et un rejeu identique sur 10/10 graines.
+    Les témoins v2 à v10 se chargent. Les deux dispositions en v11 donnent la même empreinte
+    `881b5c97`.
+- 19/12/2026 — Phase 6 réorganisée en six tranches. Vérification des outils Eau, Terre et de
+  l'annulation dans le code. Ajout des critères de lisibilité et de création libre. Planification
+  uniquement, aucune fonctionnalité de phase 6 validée à ce stade.
+- 19/12/2026 — Priorité à l'édition en cours de partie et à la recherche dès 6C. Répartition
+  proposée des vingt actions existantes entre Édition, Pouvoirs et Labo après lecture de leurs
+  définitions. Les seuils de diversité et d'effectifs restent à mesurer en jeu.
+- 19/12/2026 — 6A, inventaire de la 5D sur `84ddd91`. Huit captures en français à 1920 × 1080
+  avec `Tools/CaptureUI.ps1` et `-Menu`. Contrôles `evo.TestLab start` et `shores` réussis.
+- 19/12/2026 — 6A, barre Édition, Pouvoirs, Labo et favoris par asset. Les dix touches restent
+  visibles au départ. Geste, rayon, énergie, temporalité, annulation et délai restant sur le relief.
+  Compilation, génération des widgets, localisation et parcours français à 1280 × 720 réussis
+  (dont les deux tests Labo). Les coûts et la simulation restent ceux de 5D.
+- 19/12/2026 — 6A, recensement mondial en lecture seule et aperçu Recherche. Compilation et
+  parcours anglais 1280 × 720, à ×100 sur 60 s le solde de −25 correspond à 96 naissances
+  et 121 décès. Records échantillonnés depuis le départ ou le chargement. Les cibles provisoires
+  (2/100, 4/300, 8/600) ne débloquent rien et restent à étalonner en 6C.
+- 20/12/2026 — Direction artistique, premier passage (relief lissé, matériaux, flore Blender, palette,
+  planches de créatures). Vérifié par `beauty.txt` (vues sans interface, `evo.Shot <nom> noui`,
+  `evo.Sun`) et `render_check.txt` : terraformation reconstruite localement (montagne rocheuse,
+  nouvelle côte), carte à cases nettes, `evo.TestCamera` PASSED (empreinte `98e00781` rendue et
+  sans rendu). Graine 8919 à 15 min, caméra à 0,6 rayon : 20 594 plantes dessinées, mise à jour
+  de la flore 3,8 ms toutes les 0,12 s (boucle 2,5 ms), image 6,1 ms. Simulation inchangée
+  (seules les couleurs par défaut des biomes et des fonds marins ont changé dans `UEvoBiomeSet`).
+  Défaut corrigé au passage : l'aide `UseOutput` des matériaux lisait le RVB au lieu de l'alpha
+  des couleurs de sommet (aussi pour l'opacité de l'aperçu du pinceau).
+- 20/12/2026 — Direction artistique, deuxième passage : flore générée dans Unreal (recettes
+  `DA_FloraRecipes`, 24 espèces et 59 modèles par Geometry Processing, Blender sorti de la chaîne,
+  archive `flora.blend`), variantes et forme par plante dans `DA_Flora`, 20 arbres par case, tapis
+  de sol autour de la caméra (`UEvoGroundCoverComponent`), détail et relief fin du sol de près
+  (`M_Terrain`), herbe à deux faces (`M_Grass`), eau jade par absorption et réfraction (`M_Water`).
+  Vérifié par `beauty.txt` (vues jusqu'au ras du sol) et `render_check.txt` : `evo.TestCamera`
+  PASSED (empreinte `2c7a82a7` rendue et sans rendu), cartes à cases nettes. Graine 8919 à 15 min :
+  caméra à 0,6 rayon, 25 638 plantes, mise à jour de la flore 3,7 à 4,2 ms toutes les 0,12 s (boucle
+  3,1 ms sur 174 216 emplacements), image 4,3 ms ; au ras du sol (0,06), 5 239 éléments de tapis
+  reconstruits en 0,8 ms. Simulation inchangée (le rendu ne fait que lire les cases).
+- 20/12/2026 : vision des formes du vivant reçue (corps sans pattes, cou et queue de longueur
+  variable, squelette et animations procédurales, modèles et animations remplaçables depuis Blender),
+  inscrite en chantier transversal et en arbitrage. Aucun code modifié.
+- 20/12/2026 : rivage et plantes à nourriture. `M_Water` : profondeur verticale du fond (indépendante de la vue), vagues
+  près de la caméra, houle effacée de près ; `M_Terrain` : remontée des vagues, dentelle d'écume, sable mouillé, réglages
+  recopiés depuis l'eau ; embruns (`ShoreSpray`, `M_Spray`) ; 9 générateurs de plantes à nourriture et d'embruns
+  (`DefaultsVersion` 2 ajoute leurs recettes sans toucher aux autres) ; `evo.ViewShore`, `shore.txt`, comptes par type
+  du tapis dans `evo.Visuals`. Vérifié : `render_check.txt` (`evo.TestCamera` PASSED, empreinte `2c7a82a7` rendue et sans
+  rendu ; 0,6 rayon : 25 638 plantes, mise à jour 3,3 à 3,6 ms, image 4,8 ms ; au sol : 5 300 éléments en moins de 1 ms),
+  `shore.txt` (côte de la case 459, graine 8919 à 15 min : 2 700 à 3 100 éléments dont 200 à 220 embruns, reconstruits
+  en 1 ms, image 5,5 à 6,7 ms), `beauty.txt`. Modèles de 145 à 740 triangles. Simulation inchangée.
+
+- 20/12/2026 — Formes du vivant, première étape : plans du corps et leurs compromis. `FEvoBodyPlan` calculé avec le
+  phénotype (réglages `FEvoBodyPlanTuning` dans `DA_Genome`), module `Legs` de 0 à 4 paires (0,04 par paire), gènes
+  `BodyLength`, `NeckLength`, `TailLength` sans coût propre, `Speed` devenu puissance musculaire, vitesse de base et allure
+  par milieu, cachette et affût dans l'herbe, portée des aliments (`GroundReach`, `HighReach`), nage et sous-sol par
+  ondulation (`MinUndulation`), règle d'Allen en données, critère morphologique de la spéciation étendu aux gènes de forme,
+  apparence transitoire (pattes 0 à 4, cou, tronc et queue étirés, `OffsetGene`, `CrawlHeight`), ligne « body plan » de
+  `evo.Creature`, lignes « Bench body plans », `evo.ViewHerd ... legs <paires>`, `bodyplans.txt`, conception
+  `Docs/PLANS_DU_CORPS.md`, planche `07_plans_du_corps` construite dans Blender par le module MCP (`body_plans.py`,
+  `body_plan_sheet.py`), traductions. Vérifié :
+  - compilation UE 5.9, données régénérées, français compilé (515 entrées, aucune manquante) ;
+  - `coherence.txt` : compromis 46/46 (`Legs` 0→1 à 3→4 compris), `evo.TestTraits` PASSED ;
+  - `bench_reference.txt` : valeurs ci-dessus, rejeu 10/10, temps par pas inchangé. Premier essai écarté : la bouche du
+    corps par défaut touchait tout juste le sol (pattes 1,28 contre cou + marge 1,31), toute pousse des pattes coûtait de
+    l'herbe et les pattes coûtaient 25 % de plus : population à 30 min 353 au lieu de 520, une graine éteinte. Marge de
+    pâture 0,85, coût des pattes et des gènes de forme ramenés : 768, 10/10 ;
+  - `evolution.txt` : hérédité, île (1 140 s) et montagne réussies ; la montagne passe sur la graine 8919 (912 s) car la
+    graine 1000 garde des paires compatibles des deux côtés de la crête avec le nouveau tirage (141 vetos « pont au sol »,
+    message de diagnostic ajouté) ; 16838 et 64352 réussissent aussi (900 et 744 s) ;
+  - `TestSaves.ps1` : témoins v2 à v10 chargés, même empreinte `22c32adb` pour les deux dispositions ;
+  - `bodyplans.txt` : un animal de chaque forme suivi sur la graine 48514 à 30 min ; avec les pièces actuelles les
+    formes restent peu lisibles (octopodes visibles, serpentiformes et longs cous difficiles à distinguer) : le
+    squelette est l'étape suivante.
+
+- 20/12/2026 — Formes du vivant, deuxième étape : squelette procédural et animations. `EvoSkeleton::Build` assemble le
+  corps depuis `FEvoBodyPlan` (colonne de perles lisses `SM_CreatureBead` qui se chevauchent, tête, pattes à deux os,
+  pieds), `FEvoSkeletonLook` dans `UEvoCreatureVisualSet` (proportions, détail, allures, nuances, gènes qui grossissent
+  le tronc ou allongent la tête), organes accrochés aux os, pas réglés sur la distance parcourue, IK et pente près de la
+  caméra, ondulation, équilibre du bipède, broutage selon la longueur du cou, plané, nage, montée contre le tronc,
+  animaux derrière l'horizon non dessinés, profils de la galerie des ancêtres dessinés depuis le plan du corps,
+  `evo.ViewHerd ... legs <paires> ground`, ligne « creatures » de `evo.Visuals`, script `skeleton.txt`. Vérifié :
+  - compilation UE 5.9, maillages (ajout seul de `SM_CreatureBead`) et données régénérés ;
+  - `skeleton.txt` (graine 48514 à 30 min) : serpents ondulants, bipèdes, quadrupèdes, hexapodes et octopodes debout sur
+    leurs pattes, nageurs à long cou, animal des cimes, galerie : 232 animaux dessinés près du sol (6 959 perles pour 487
+    vus de mi-hauteur), mise à jour 0,8 à 1,9 ms ;
+  - `render_check.txt` : `evo.TestCamera` PASSED (empreinte `63f1d31a` rendue et sans rendu), flore inchangée ;
+  - simulation inchangée depuis l'étape précédente (seul le rendu et les commandes de développement ont changé) : banc
+    de référence non relancé.
+
+- 20/12/2026 — Formes du vivant, troisième étape : pipeline Blender et finition des corps. Dans Blender,
+  `creature_pieces.py` modélise 13 pièces (unions douces d'ellipsoïdes maillées par numpy pour les têtes, pieds et
+  carapace, tubes pour membres, cornes, griffes, antennes, occlusion cuite dans les couleurs de sommets) et le rig de
+  marche `GaitRig` (action `Walk`, un cycle sur 48 images), puis enregistre `creatures.blend` ; `creature_export.py`
+  écrit OBJ en repère Unreal, courbes d'allure et manifeste dans `Tools/Art/Creatures`. Dans Unreal, `UEvoCreatureArt`
+  (`DA_CreatureArt`, bouton Import From Blender, catégorie `Creatures` du générateur, refait après les données) crée
+  `Content/Meshes/Creatures/SM_*` et remplit les apparences : pièces du squelette (`BeadMesh`, `LimbMesh`, `HeadMesh`,
+  `FootMesh`), organes (`Part:<nom>`) et courbes `FEvoGaitCurves` (`StanceRatio` réglé sur le pas). Matériau
+  `M_CreatureSkin` (masque peau / kératine, occlusion, ventre clair, normale de tube et pente du rayon par donnée
+  d'instance). Squelette : colonne en Catmull-Rom, perles fines très chevauchantes près de la caméra, tronc profilé,
+  croupe et épaules, cuisses et tibias qui s'affinent, pieds orientés, queue et cou nés à l'épaisseur du tronc, organes
+  de la tête replacés sur les nouvelles têtes, tête stabilisée et hochée, orteils, genoux fléchis. Documentation
+  `Docs/Art/CREATURES.md`. Vérifié :
+  - compilation UE 5.9, matériau et maillages ajoutés, données régénérées, import relu (13 pièces, une allure,
+    `StanceRatio` 0,6), script testé en arrière-plan et par le module MCP ;
+  - `skeleton.txt` : corps lisses (anneaux et croupes plates disparus), têtes à museau, sabots et pattes, carapace à
+    écailles ; restent quelques facettes sur des nageurs très courbés ; 487 animaux et 8 115 perles en 2,2 à 2,8 ms vus
+    de mi-hauteur ; une exécution s'est arrêtée sur une perte du périphérique GPU (passe des ombres virtuelles), non
+    reproduite à la relance ;
+  - `render_check.txt` : `evo.TestCamera` PASSED, empreinte `63f1d31a` inchangée (simulation intacte, banc non
+    relancé).
+- 20/12/2026 — 6A, reprise après la refonte du vivant. Régénération des 16 widgets pour
+  inclure les panneaux et commandes liés au C++. Compilation et lancement réussis, dix captures
+  en français à 1280 × 720 avec texte agrandi, contrôles Labo et rives réussis. Les libellés
+  d’outils et les noms longs demandent encore une correction.
+- 20/12/2026 — 6A, palette jade, compteurs en colonnes, noms longs dans la fiche et l’arbre,
+  libellés complets dans la barre. Compilation et 14 contrôles réussis en français 1280 × 720
+  agrandi, dont 10 contrôles de géométrie, déplacement, taille, verrouillage, rétablissement,
+  ordre des raccourcis, annulation et remboursement, labo et rives. Le journal de test détecte
+  aussi les erreurs Slate. Le libellé de chargement en pause reste à élargir.
+- 20/12/2026 — 6A, menus harmonisés et boutons de pause élargis. Compilation et génération
+  des 16 widgets réussies. 84 contrôles en jeu réussis sur six parcours en texte agrandi
+  (FR et EN, 720p, 1080p et 1440p), dont navigation entre onglets, ajout, sélection et retrait
+  d’un favori sans écrire dans les préférences. Le script contrôle aussi les dimensions des PNG.
+- 20/12/2026 — 6A, effectif de la fiche en direct et mention du dernier relevé dans l’objectif,
+  sans changer le calcul de victoire. Masquage des consignes derrière le menu de pause.
+  Compilation Win64 réussie, 562 traductions renseignées, aucune manquante. À 720p agrandi
+  en français et anglais, le nouveau contrôle vérifie que la fiche de l’unique espèce et le
+  bandeau comptent les mêmes individus que la simulation, même en pause après une naissance.
+- 20/12/2026 — 6A, [captures de comparaison et protocole](UI/Inventaire.md).
+  90 contrôles réussis en texte agrandi sur la planète, 15 par combinaison de langue
+  (FR/EN) et de résolution (720p, 1080p et 1440p). Menu principal capturé aux mêmes
+  résolutions dans les deux langues. Les six étapes du laboratoire passent
+  à 1080p en français, y compris les deux rives, la sauvegarde et le rechargement sur un
+  emplacement de test isolé. L’essai sans indication des commandes reste à faire.
+- 20/12/2026 — 6A, retour joueur sur la densité de l’interface. Journal raccourci et
+  catégorisé, fiche avec raccourcis de défilement Besoins, Biologie et Gènes, altitude
+  en tête de case et tendance chiffrée avec sa période. Les cartes se parcourent par
+  familles, sans changer le calque affiché tant qu’on n’en choisit pas un. Compilation,
+  génération des widgets et 15 contrôles réussis en français à 1280 × 720, texte agrandi.
+- 20/12/2026 — 6A, mode Observer, repère de suivi avec génération, énergie et âge,
+  outils du labo à côté des réglages et aide adaptée à la sélection. Compilation Win64
+  et 18 contrôles réussis à 720p en français agrandi. Nouveaux contrôles des familles de
+  cartes, du repère en mode Observer et du défilement vers les gènes. Aucun changement de
+  caméra ou de simulation.
+- 20/12/2026 — 6A, contrôle après les retours sur la densité. Les 18 vérifications du HUD
+  passent dans chacune des six configurations avec texte agrandi (FR/EN, 720p, 1080p,
+  1440p), ainsi que les six étapes du laboratoire à 1080p en français. Captures mises à
+  jour dans [l’inventaire](UI/Inventaire.md). La validation finale reste au joueur.
+- 20/12/2026 — Phases 6 et 7 réécrites avec le propriétaire. But du bac à sable : maintenir et faire
+  croître la vie. Arbre de recherche à un choix par palier (gène rendu possible et élément à poser, nœuds
+  non choisis toujours disponibles). 6B en trois tranches, palette de l'éditeur en données, fiche de vie
+  dans la 6E, musée reporté en 7H. Phase 7 « Évolution ouverte » (7A à 7H) : corps en graphe, animation
+  générale, mains, facteurs du monde, sens et perception, lisibilité. Aucun code modifié.
+- 20/12/2026 : 6B1 à 6E, première livraison jouable (textes français et captures à suivre avant de
+  cocher). Pinceau partagé (élever, creuser, aplanir, lisser, niveau de la mer), aperçu de ce qui est en
+  jeu, annuler et rétablir sans délai ; palette en données (climat, sol, plantes, aliments à poser) ;
+  arbre de recherche de 25 nœuds et 20 paliers ; chronique (gestes, premières, ères, titres) ; fiche de
+  vie et codex ; sauvegarde v12. Vérifié : `edition.txt` 8/8, `research.txt` 3/3, `chronicle.txt` 3/3,
+  `TestSaves.ps1` (v2 à v11, dispositions de gènes inversées : même empreinte), 10/10 parties rejouées
+  à l'identique. Trois gènes ajoutés (lichen, champignons, cactus) : référence 54,3 / 54,0 / 449,0
+  individus ; sur 30 graines avec et sans eux, 5 extinctions dans les deux cas et un écart de population
+  de −87 ± 86, non significatif. Arbre joué 150 min avec soins : 16,7 paliers, premier à 4,6 min, écart
+  médian 3,1 min ; 60 min sans aucun soin : 6,7 paliers.
+- 20/12/2026 : 6B3 et 6F. Départs en données (planète générée, plaine, océan, avec ou sans vie, évolution
+  libre, graine), modèles de planètes, trois défis (archipel, long hiver, dernier refuge), bilan et records
+  par graine dans la page Partie du livre. Vérifié : `setup.txt` 4/4, `edition.txt` 8/8, `research.txt` 3/3,
+  `chronicle.txt` 3/3, `life.txt` 2/2, parcours depuis le menu (`start.txt`). Défis sur 8 graines, sans
+  joueur puis avec un joueur simple : archipel 0 et 7 victoires, long hiver 2 et 5 ; dernier refuge 0 et 5
+  (objectif relevé à 75 descendants). Corrigés au passage : un défi
+  relancé après une victoire était gagné à la seconde zéro ; une partie sur de petites îles pouvait
+  commencer sans animal. Rejoués ensuite : référence 54,3 / 54,0 / 449,0, 10/10 rejeux
+  identiques, sauvegardes v2 à v11, Labo 6/6, 12 séries de captures (FR/EN, 720p à 1440p, texte agrandi).
+  Restent à faire : essais joueur, README et inventaire.
