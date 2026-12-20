@@ -253,8 +253,8 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 	};
 	if (Catalog.DefaultsVersion < 1)
 	{
-		const FEvoPathEnvironment Meadow = Place(TEXT("prairie tempérée"), 16.f, 0.38f, 0.8f);
-		const FEvoPathEnvironment Bare = Place(TEXT("plaine rase"), 17.f, 0.26f, 0.35f);
+		const FEvoPathEnvironment Meadow = Place(TEXT("prairie tempérée"), 16.f, 0.45f, 0.8f);
+		const FEvoPathEnvironment Bare = Place(TEXT("plaine rase"), 17.f, 0.33f, 0.6f);
 		const FEvoPathEnvironment Forest = Place(TEXT("forêt dense"), 17.f, 0.8f, 0.9f);
 
 		FEvoPath& Check = Newer.AddDefaulted_GetRef();

@@ -1,6 +1,7 @@
 // Evolution — simulation subsystem: lifecycle, time, queries and player commands.
 
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "Charter/EvoPathCatalog.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationCVars.h"
 #include "Simulation/EvoBiomeSet.h"
@@ -926,6 +927,11 @@ void UEvoSimulationSubsystem::DevShiftGene(int32 SpeciesId, int32 Gene, float De
 		C.Phenotype.Lifespan *= C.LifespanScale;
 		C.Abilities = AbilitiesOf(C);
 	}
+}
+
+const UEvoPathCatalog* UEvoSimulationSubsystem::GetPaths() const
+{
+	return Config ? Config->PathCatalog.LoadSynchronous() : nullptr;
 }
 
 bool UEvoSimulationSubsystem::DevSetGenome(int32 CreatureId, const FEvoGenome& Genome)

@@ -220,6 +220,9 @@ public:
 	/** Measures (dev tools only): times each system of every step into Profile until it is stopped (null). Changes no state. */
 	void SetStepProfile(FEvoStepProfile* Profile) { StepProfile = Profile; }
 
+	/** Reference paths of the bench (the simulation never reads them). */
+	const class UEvoPathCatalog* GetPaths() const;
+
 	/** Set while a test plays with copies of the world (path bench...): journal, records and museum must ignore what happens. */
 	void SetExperiment(bool bOn) { bExperiment = bOn; }
 	bool IsExperiment() const { return bExperiment; }

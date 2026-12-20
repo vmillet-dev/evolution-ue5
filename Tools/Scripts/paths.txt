@@ -1,0 +1,11 @@
+# Reference paths (phase 7A): the verdicts on made-up results, then every step of every path, A against B, in its target
+# environment and in its control, 10 seeds x 3 paired replicates (CSV per step and summary in Saved\Paths).
+# Reserved seeds to confirm: evo.TestPath all all 3000 3 10. A step can be run alone: evo.TestPath LegsReturn FirstPair.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\paths.txt -Timeout 3600
+wait 3
+evo.TestPathStats
+evo.NewGame 8919
+evo.Checksum
+evo.TestPath all all 1000 3 10
+evo.Checksum
+evo.Quit
