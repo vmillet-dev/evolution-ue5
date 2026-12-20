@@ -146,6 +146,11 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   must equal the one after loading the normal save.
 - Translations: every new LOCTEXT needs an entry in `Tools/Localization/translations_fr_v2.json`; then run
   Localize, apply_po, Localize again (the last GatherText step re-exports the PO from the archive).
+- `.\Tools\LocalizeAll.ps1` does the whole translation pass with every `translations_fr_*.json` (phase 6: `translations_fr_phase6.json`)
+  and prints the MISSING sentences. `RunGame.ps1 -Offscreen` opens no window.
+- Phase 6 checks, on test worlds and test slots: `edition.txt`, `research.txt`, `chronicle.txt`, `life.txt`, `setup.txt`; benches
+  `bench_research.txt`, `bench_planted.txt`, `bench_challenge.txt`; captures `CaptureUI.ps1 [-Book|-Menu|-Laboratory]`. Scripts play in
+  free evolution unless `evo.FreeEvolution 0`; `evo.LockGenes <ids>` makes a control run.
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 
 ## Generated content (important)
@@ -376,6 +381,12 @@ Consequences:
   `NicheDietOverlap` also occupy different niches. Islands: `GetLandId` numbers connected land; arrivals on another land,
   matings between natives of different lands and their young are counted per species. Its birth is presented by `PresentSplit` (slow motion, then
   pause if auto-pause is on; `SpeciationSlowMotion*` in the config's *Events*).
+
+- **Phase 6** (snapshot v12): `EvoSimulationTerrain/Edition/Research/Chronicle/Life.cpp` hold terrain strokes and sea level, lasting
+  settings and plantings, the research tree (gene locks still consume their draws), the chronicle and the family records; the last two only
+  observe. Data: `DA_ResearchTree`, `DA_Chronicle`, `DA_Tool_*` (level `Palette`), `UEvoLevelDefinition::Starts` and `Challenge`
+  (challenges are levels listed in the project settings). `WBP_Book` shows it all (`EvoBook*.cpp`, one file per page). Models of planets and
+  records per seed have their own slots (`Save/EvoRecords.h`); a challenge never replaces the sandbox save.
 
 ## Conventions and pitfalls
 

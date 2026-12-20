@@ -1743,8 +1743,9 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   libre, graine), modèles de planètes, trois défis (archipel, long hiver, dernier refuge), bilan et records
   par graine dans la page Partie du livre. Vérifié : `setup.txt` 4/4, `edition.txt` 8/8, `research.txt` 3/3,
   `chronicle.txt` 3/3, `life.txt` 2/2, parcours depuis le menu (`start.txt`). Défis sur 8 graines, sans
-  joueur puis avec un joueur simple : archipel 0 et 7 victoires, long hiver 2 et 5 ; dernier refuge relevé
-  à 75 descendants d'après les mesures, à confirmer par `bench_challenge.txt`. Corrigés au passage : un défi
+  joueur puis avec un joueur simple : archipel 0 et 7 victoires, long hiver 2 et 5 ; dernier refuge 0 et 5
+  (objectif relevé à 75 descendants). Corrigés au passage : un défi
   relancé après une victoire était gagné à la seconde zéro ; une partie sur de petites îles pouvait
-  commencer sans animal. Restent à faire : banc de référence et matrice de captures à rejouer après ces
-  deux tranches, essais joueur, mise à jour de CLAUDE.md, README et de l'inventaire.
+  commencer sans animal. Rejoués ensuite : référence 54,3 / 54,0 / 449,0, 10/10 rejeux
+  identiques, sauvegardes v2 à v11, Labo 6/6, 12 séries de captures (FR/EN, 720p à 1440p, texte agrandi).
+  Restent à faire : essais joueur, README et inventaire.
