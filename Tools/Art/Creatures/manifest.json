@@ -1,0 +1,206 @@
+{
+ "version": 1,
+ "meshes": [
+  {
+   "name": "CreatureAntenna",
+   "file": "Meshes/CreatureAntenna.obj",
+   "slot": "Part:Sensors",
+   "visuals": [
+    "Herbivore",
+    "Carnivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    100.0
+   ],
+   "lods": true
+  },
+  {
+   "name": "CreatureClaw",
+   "file": "Meshes/CreatureClaw.obj",
+   "slot": "Part:Claws",
+   "visuals": [
+    "Herbivore",
+    "Carnivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    100.0
+   ],
+   "lods": true
+  },
+  {
+   "name": "CreatureEar",
+   "file": "Meshes/CreatureEar.obj",
+   "slot": "Part:Ear",
+   "visuals": [
+    "Herbivore",
+    "Carnivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    100.0
+   ],
+   "lods": true
+  },
+  {
+   "name": "CreatureFin",
+   "file": "Meshes/CreatureFin.obj",
+   "slot": "Part:Fins",
+   "visuals": [
+    "Herbivore",
+    "Carnivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    50.0
+   ],
+   "lods": true
+  },
+  {
+   "name": "CreatureHeadGrazer",
+   "file": "Meshes/CreatureHeadGrazer.obj",
+   "slot": "Head",
+   "visuals": [
+    "Herbivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    50.0
+   ],
+   "lods": true
+  },
+  {
+   "name": "CreatureHeadHunter",
+   "file": "Meshes/CreatureHeadHunter.obj",
+   "slot": "Head",
+   "visuals": [
+    "Carnivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    50.0
+   ],
+   "lods": true
+  },
+  {
+   "name": "CreatureHoof",
+   "file": "Meshes/CreatureHoof.obj",
+   "slot": "Foot",
+   "visuals": [
+    "Herbivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    50.0
+   ],
+   "lods": true
+  },
+  {
+   "name": "CreatureHorn",
+   "file": "Meshes/CreatureHorn.obj",
+   "slot": "Part:Horns",
+   "visuals": [
+    "Herbivore",
+    "Carnivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    100.0
+   ],
+   "lods": true
+  },
+  {
+   "name": "CreatureLimb",
+   "file": "Meshes/CreatureLimb.obj",
+   "slot": "Limb",
+   "visuals": [
+    "Herbivore",
+    "Carnivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    50.0
+   ],
+   "lods": false
+  },
+  {
+   "name": "CreaturePaw",
+   "file": "Meshes/CreaturePaw.obj",
+   "slot": "Foot",
+   "visuals": [
+    "Carnivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    50.0
+   ],
+   "lods": true
+  },
+  {
+   "name": "CreaturePlate",
+   "file": "Meshes/CreaturePlate.obj",
+   "slot": "Part:Plates",
+   "visuals": [
+    "Herbivore",
+    "Carnivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    100.0
+   ],
+   "lods": true
+  },
+  {
+   "name": "CreatureSegment",
+   "file": "Meshes/CreatureSegment.obj",
+   "slot": "Segment",
+   "visuals": [
+    "Herbivore",
+    "Carnivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    50.0
+   ],
+   "lods": false
+  },
+  {
+   "name": "CreatureShell",
+   "file": "Meshes/CreatureShell.obj",
+   "slot": "Part:Shell",
+   "visuals": [
+    "Herbivore",
+    "Carnivore"
+   ],
+   "extent": [
+    50.0,
+    50.0,
+    50.0
+   ],
+   "lods": true
+  }
+ ],
+ "gaits": [
+  {
+   "name": "Walk",
+   "file": "Gaits/Walk.json",
+   "visuals": [
+    "Herbivore",
+    "Carnivore"
+   ]
+  }
+ ]
+}

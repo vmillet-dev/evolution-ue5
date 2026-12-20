@@ -1016,9 +1016,10 @@ un coût mesurés (`evo.TestTradeoffs`, `evo.TestAdvantage` avec témoins).
 - [x] Squelette assemblé depuis le phénotype : colonne en segments (cou, tronc, queue), paires de
   pattes réparties le long du tronc, modules accrochés à leurs os (cornes, membranes, carapace,
   antennes, nageoires, griffes). Corps continu plutôt que pièces séparées de près. *(`EvoCreatureSkeleton` :
-  perles lisses qui se chevauchent le long de la colonne, tête, pattes à deux segments ; les pièces dont le
-  parent est `Body`, `Head` ou `Tail` suivent l'os ; réglages `FEvoSkeletonLook` dans chaque apparence,
-  `bEnabled` décoché = ancien aspect)*
+  perles fines qui se chevauchent le long d'une courbe de Catmull-Rom, ombrées comme un tube continu (`M_CreatureSkin`),
+  tronc à poitrail, taille, ventre et croupe, tête, cuisses et jambes qui s'affinent, pieds ; quatre pièces faites dans
+  Blender (segment, membre, tête, pied) ; les pièces dont le parent est `Body`, `Head` ou `Tail` suivent l'os ;
+  réglages `FEvoSkeletonLook` dans chaque apparence, `bEnabled` décoché = ancien aspect)*
 - [ ] Animations procédurales vraies : cycle de pas avec pieds posés sur le relief (IK), allure selon
   le nombre de pattes et la taille, reptation par ondulation, cou et queue qui suivent le mouvement,
   grimpe le long des troncs et de branche en branche, plané, nage. *(en cours : fait — pas réglés sur la
@@ -1026,17 +1027,22 @@ un coût mesurés (`evo.TestTradeoffs`, `evo.TestAdvantage` avec témoins).
   près de la caméra, tronc qui suit la pente, ondulation latérale des corps longs, bipède redressé selon
   son équilibre (penché et chaloupé s'il manque de queue), cou qui descend brouter autant que sa longueur
   le permet, queue qui balance, pattes écartées en plané, pagaie à la nage, corps dressé contre le tronc
-  en montant ; reste : la montée le long du tronc n'a pas encore été vue à l'image)*
-- [ ] Pipeline Blender : modèles et animations exportés avec un squelette et des noms d'os
+  en montant, tête stabilisée sur les pentes et hochée à chaque pas, orteils qui piquent en avançant, genoux fléchis,
+  courbes du pas importables depuis Blender ; reste : la montée le long du tronc n'a pas encore été vue à l'image,
+  les animations ne sont vérifiées que sur des images fixes)*
+- [x] Pipeline Blender : modèles et animations exportés avec un squelette et des noms d'os
   conventionnels, qui remplacent par Data Asset (`UEvoCreatureVisualSet`) une pièce ou un mouvement
-  procédural ; documenté pour le propriétaire comme `Docs/Art/FLORE.md`. *(en cours : `Tools/Art/Blender/body_plans.py`
-  construit dans Blender, par le module MCP, un corps continu par plan du corps avec les formules du jeu et
-  rend la planche 07 ; ni squelette, ni export, ni remplacement par Data Asset)*
+  procédural ; documenté pour le propriétaire comme `Docs/Art/FLORE.md`. *(`Tools/Art/Blender/creatures.blend` : 13
+  pièces (segment, membre, sabot, patte, deux têtes, corne, griffe, oreille, antenne, carapace, nageoire, plaque) et
+  le rig de marche `GaitRig` aux os `trunk`, `neck`, `head`, `tail`, `leg_upper`, `leg_lower`, `foot` ;
+  `creature_export.py` écrit OBJ, courbes et manifeste dans `Tools/Art/Creatures` ; `DA_CreatureArt` > Import From
+  Blender (ou catégorie `Creatures` du générateur) les place dans les apparences ; process :
+  [Docs/Art/CREATURES.md](Docs/Art/CREATURES.md), planche `Docs/Art/Creatures/08_pieces_blender.png`)*
 - [x] Coût d'affichage mesuré par `evo.Visuals` : milliers d'animaux animés au loin sans acteur par
   créature (données par instance ou animation par sommets), animation complète près de la caméra.
   *(une instance par perle, perles espacées et pattes d'un seul segment au loin, IK et relief dans
   `DetailDistance`, animaux derrière l'horizon non dessinés ; graine 48514 à 30 min, 1 094 animaux :
-  487 dessinés et 6 959 perles en 1,7 à 1,9 ms par image vue de mi-hauteur)*
+  487 dessinés et 8 115 perles en 2,2 à 2,8 ms par image vue de mi-hauteur, pièces de Blender comprises)*
 - [x] Vérification : `evo.TestCamera` PASSED, captures d'un serpent, d'un long cou et d'un grimpeur
   dans un script dédié. Ajouter des gènes change le tirage aléatoire : nouveau banc de référence.
   *(`skeleton.txt` : chaque forme au sol, le plus long cou, un animal des cimes, coûts et galerie ;
@@ -1302,3 +1308,25 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   - `render_check.txt` : `evo.TestCamera` PASSED (empreinte `63f1d31a` rendue et sans rendu), flore inchangée ;
   - simulation inchangée depuis l'étape précédente (seul le rendu et les commandes de développement ont changé) : banc
     de référence non relancé.
+
+- 20/12/2026 — Formes du vivant, troisième étape : pipeline Blender et finition des corps. Dans Blender,
+  `creature_pieces.py` modélise 13 pièces (unions douces d'ellipsoïdes maillées par numpy pour les têtes, pieds et
+  carapace, tubes pour membres, cornes, griffes, antennes, occlusion cuite dans les couleurs de sommets) et le rig de
+  marche `GaitRig` (action `Walk`, un cycle sur 48 images), puis enregistre `creatures.blend` ; `creature_export.py`
+  écrit OBJ en repère Unreal, courbes d'allure et manifeste dans `Tools/Art/Creatures`. Dans Unreal, `UEvoCreatureArt`
+  (`DA_CreatureArt`, bouton Import From Blender, catégorie `Creatures` du générateur, refait après les données) crée
+  `Content/Meshes/Creatures/SM_*` et remplit les apparences : pièces du squelette (`BeadMesh`, `LimbMesh`, `HeadMesh`,
+  `FootMesh`), organes (`Part:<nom>`) et courbes `FEvoGaitCurves` (`StanceRatio` réglé sur le pas). Matériau
+  `M_CreatureSkin` (masque peau / kératine, occlusion, ventre clair, normale de tube et pente du rayon par donnée
+  d'instance). Squelette : colonne en Catmull-Rom, perles fines très chevauchantes près de la caméra, tronc profilé,
+  croupe et épaules, cuisses et tibias qui s'affinent, pieds orientés, queue et cou nés à l'épaisseur du tronc, organes
+  de la tête replacés sur les nouvelles têtes, tête stabilisée et hochée, orteils, genoux fléchis. Documentation
+  `Docs/Art/CREATURES.md`. Vérifié :
+  - compilation UE 5.9, matériau et maillages ajoutés, données régénérées, import relu (13 pièces, une allure,
+    `StanceRatio` 0,6), script testé en arrière-plan et par le module MCP ;
+  - `skeleton.txt` : corps lisses (anneaux et croupes plates disparus), têtes à museau, sabots et pattes, carapace à
+    écailles ; restent quelques facettes sur des nageurs très courbés ; 487 animaux et 8 115 perles en 2,2 à 2,8 ms vus
+    de mi-hauteur ; une exécution s'est arrêtée sur une perte du périphérique GPU (passe des ombres virtuelles), non
+    reproduite à la relance ;
+  - `render_check.txt` : `evo.TestCamera` PASSED, empreinte `63f1d31a` inchangée (simulation intacte, banc non
+    relancé).

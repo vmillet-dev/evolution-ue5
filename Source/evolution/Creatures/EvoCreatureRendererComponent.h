@@ -184,11 +184,12 @@ private:
 		int32 FurGene = INDEX_NONE;
 		/** Module giving the number of leg pairs (LegPairs layout). */
 		int32 LegsModule = INDEX_NONE;
-		/** Body assembled from the body plan (FEvoSkeletonLook): one instanced mesh for every bead. */
+		/** Body assembled from the body plan (FEvoSkeletonLook): one instanced mesh per piece (segment, limb, head, foot). */
 		bool bSkeleton = false;
-		TWeakObjectPtr<UInstancedStaticMeshComponent> SkeletonIsm;
-		TArray<FTransform> SkeletonTransforms;
-		TArray<float> SkeletonData;
+		static constexpr int32 NumPieces = static_cast<int32>(EEvoSkeletonPiece::Count);
+		TWeakObjectPtr<UInstancedStaticMeshComponent> SkeletonIsm[NumPieces];
+		TArray<FTransform> SkeletonTransforms[NumPieces];
+		TArray<float> SkeletonData[NumPieces];
 		TArray<int32, TInlineAllocator<4>> TrunkDrivers;
 		TArray<int32, TInlineAllocator<4>> HeadDrivers;
 		TSubclassOf<AEvoCreatureActor> CloseUpClass;

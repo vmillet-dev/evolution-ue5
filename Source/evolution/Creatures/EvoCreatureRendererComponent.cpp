@@ -128,17 +128,21 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 		Visual.bSkeleton = Skeleton.bEnabled && Skeleton.BeadMesh != nullptr;
 		if (Visual.bSkeleton)
 		{
-			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
-			Ism->SetupAttachment(Planet->GetRootComponent());
-			Ism->SetStaticMesh(Skeleton.BeadMesh);
-			if (Skeleton.Material) { Ism->SetMaterial(0, Skeleton.Material); }
-			Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			Ism->SetGenerateOverlapEvents(false);
-			Ism->SetCanEverAffectNavigation(false);
-			Ism->NumCustomDataFloats = 4;
-			Ism->RegisterComponent();
-			Visual.SkeletonIsm = Ism;
-			PartMeshes.Add(Ism);
+			UStaticMesh* PieceMeshes[FVisualRuntime::NumPieces] = { Skeleton.BeadMesh, Skeleton.LimbMesh, Skeleton.HeadMesh, Skeleton.FootMesh };
+			for (int32 Piece = 0; Piece < FVisualRuntime::NumPieces; ++Piece)
+			{
+				UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+				Ism->SetupAttachment(Planet->GetRootComponent());
+				Ism->SetStaticMesh(PieceMeshes[Piece] ? PieceMeshes[Piece] : Skeleton.BeadMesh.Get());
+				if (Skeleton.Material) { Ism->SetMaterial(0, Skeleton.Material); }
+				Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Ism->SetGenerateOverlapEvents(false);
+				Ism->SetCanEverAffectNavigation(false);
+				Ism->NumCustomDataFloats = 6;
+				Ism->RegisterComponent();
+				Visual.SkeletonIsm[Piece] = Ism;
+				PartMeshes.Add(Ism);
+			}
 			for (const FEvoGeneScaleDriver& Driver : Skeleton.TrunkScale) { Visual.TrunkDrivers.Add(GenomeConfig->FindGene(Driver.Gene)); }
 			for (const FEvoGeneScaleDriver& Driver : Skeleton.HeadScale) { Visual.HeadDrivers.Add(GenomeConfig->FindGene(Driver.Gene)); }
 		}
@@ -403,8 +407,11 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	for (FVisualRuntime& Visual : Visuals)
 	{
 		Visual.CloseUpUsed = 0;
-		Visual.SkeletonTransforms.Reset();
-		Visual.SkeletonData.Reset();
+		for (int32 Piece = 0; Piece < FVisualRuntime::NumPieces; ++Piece)
+		{
+			Visual.SkeletonTransforms[Piece].Reset();
+			Visual.SkeletonData[Piece].Reset();
+		}
 		for (FPartRuntime& Part : Visual.Parts)
 		{
 			Part.Transforms.Reset();
@@ -683,9 +690,10 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 		const float InvExtent = 1.f / FMath::Max(Look.MeshExtent, KINDA_SMALL_NUMBER);
 		for (const FEvoSkeletonBead& Bead : Skeleton.Beads)
 		{
-			Visual.SkeletonTransforms.Add(FTransform(Rotation * Bead.Rotation, Origin + Rotation.RotateVector(Bead.Center), Bead.Extent * InvExtent));
+			const int32 Piece = static_cast<int32>(Bead.Piece);
+			Visual.SkeletonTransforms[Piece].Add(FTransform(Rotation * Bead.Rotation, Origin + Rotation.RotateVector(Bead.Center), Bead.Extent * InvExtent));
 			const FLinearColor Color = Base * Bead.Shade;
-			Visual.SkeletonData.Append({ Color.R, Color.G, Color.B, Pose.Fade });
+			Visual.SkeletonData[Piece].Append({ Color.R, Color.G, Color.B, Pose.Fade, Bead.Tube, Bead.Slope });
 		}
 		SkeletonBeads += Skeleton.Beads.Num();
 		const FEvoSkeletonFrame* Bones[4] = { nullptr, &Skeleton.Trunk, &Skeleton.Head, &Skeleton.Tail };
@@ -985,9 +993,12 @@ void UEvoCreatureRendererComponent::Flush()
 {
 	for (FVisualRuntime& Visual : Visuals)
 	{
-		if (UInstancedStaticMeshComponent* Ism = Visual.SkeletonIsm.Get())
+		for (int32 Piece = 0; Piece < FVisualRuntime::NumPieces; ++Piece)
 		{
-			SyncInstances(Ism, Visual.SkeletonTransforms, &Visual.SkeletonData, 4);
+			if (UInstancedStaticMeshComponent* Ism = Visual.SkeletonIsm[Piece].Get())
+			{
+				SyncInstances(Ism, Visual.SkeletonTransforms[Piece], &Visual.SkeletonData[Piece], 6);
+			}
 		}
 		for (FPartRuntime& Part : Visual.Parts)
 		{

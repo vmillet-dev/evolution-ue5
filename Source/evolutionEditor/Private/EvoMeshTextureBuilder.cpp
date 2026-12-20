@@ -2,6 +2,7 @@
 
 #include "EvoContentBuilder.h"
 #include "EvoFloraRecipes.h"
+#include "EvoCreatureArt.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Misc/FileHelper.h"
@@ -317,6 +318,12 @@ void FEvoContentBuilder::BuildMeshes()
 		Mesh.AddTriangle(D0, D1, D2, FVector3f(0.f, 1.f, 0.f), White);
 		Mesh.AddTriangle(D0, D1, D2, FVector3f(0.f, -1.f, 0.f), White);
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_Fish"), Mesh);
+	}
+	// Creature pieces made in Blender (Tools/Art/Creatures): the meshes only, the Creatures category places them.
+	{
+		const UEvoCreatureArt* Art = UEvoCreatureArt::Get(false);
+		TArray<FString> Log;
+		UEvoCreatureArt::Import(Art ? Art->Folder : FString(TEXT("Tools/Art/Creatures")), bForce, false, Log);
 	}
 }
 

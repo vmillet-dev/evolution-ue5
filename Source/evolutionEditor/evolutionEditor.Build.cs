@@ -33,6 +33,8 @@ public class evolutionEditor : ModuleRules
 			// Geometry Processing (engine): marching cubes, simplification and ray casts of the flora generator.
 			"GeometryCore",
 			"DynamicMesh",
+			// Manifest and gait curves of the creature art exported from Blender.
+			"Json",
 			"evolution"
 		});
 	}

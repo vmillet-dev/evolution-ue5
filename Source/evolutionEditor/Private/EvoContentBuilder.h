@@ -37,7 +37,7 @@ struct FEvoMeshData
  *
  *   UnrealEditor-Cmd.exe evolution.uproject -run=EvoBuildContent [-Force] [-Only=Meshes,Materials,...]
  *
- * Categories: Meshes, Textures, Materials, Effects, Data, Widgets, Blueprints, Maps, Settings.
+ * Categories: Meshes, Textures, Materials, Effects, Data, Creatures, Widgets, Blueprints, Maps, Settings.
  */
 class FEvoContentBuilder
 {
@@ -80,6 +80,8 @@ private:
 	void BuildEffects();
 	void BuildData();
 	void BuildGameplayData();
+	/** Creature pieces and gaits made in Blender (DA_CreatureArt): meshes, then their place in the visual sets. */
+	void BuildCreatureArt(bool bRewriteMeshes);
 	void BuildWidgets();
 	void BuildBlueprints();
 	void BuildMaps();

@@ -117,8 +117,12 @@ queue ±3/2 °C, tronc ±5/3 °C, pattes ±3/3 °C de 0 à 1).
 `FEvoBodyPlan`, sans acteur ni squelette Unreal : une instance par perle, tout dans un seul maillage instancié par
 apparence.
 
-- Corps continu : des perles lisses (`SM_CreatureBead`) qui se chevauchent le long de la colonne (queue, tronc, cou),
-  puis la tête et les pattes (cuisse, jambe, pied).
+- Corps continu : des perles fines qui se chevauchent le long d'une courbe lisse (Catmull-Rom) passant par la queue, le
+  tronc et le cou, puis la tête, les cuisses et jambes (os qui s'affinent) et les pieds. Quatre pièces, un maillage
+  instancié chacune : segment, membre, tête, pied, faits dans Blender (voir [Art/CREATURES.md](Art/CREATURES.md)) ;
+  `SM_CreatureBead` reste la pièce de secours. Le tronc a un poitrail profond, une taille, un ventre qui remonte vers les
+  hanches, une croupe et des épaules qui relient les cuisses ; la queue et le cou naissent à l'épaisseur du tronc. Les
+  perles sont ombrées comme un tube continu (`M_CreatureSkin`) : pas d'anneaux là où elles se recoupent.
 - Organes : une pièce de l'apparence dont le parent est `Body`, `Head` ou `Tail` est posée sur cet os (yeux, oreilles,
   cornes, carapace, membrane, nageoires, griffes, bosse, plaques). Les pièces `Body`, `Head`, `Neck`, `Tail` et `Leg`
   restent dans les données, simplement non dessinées : décocher `Skeleton > bEnabled` rend l'ancien aspect.
@@ -136,10 +140,16 @@ apparence.
   alerte ; la queue balance ; pattes écartées en plané ; pagaie à la nage ; corps dressé contre le tronc en montant.
 - Galerie des ancêtres : les trois profils dessinés suivent aussi le plan du corps.
 
-Réglages dans chaque apparence (`DA_Visuals_*` > *Skeleton*) : maillage et matériau des perles, épaisseur par rapport à
-la taille, longueur des pattes dessinées, taille de la tête, gènes qui épaississent le tronc ou allongent la tête,
-espacement des perles près et loin, distance de détail, part d'appui, foulée, levée du pied, écartement, ondulation,
-inclinaison et chaloupe du bipède, balancement de la queue, nuances.
+- Marche : la tête reste droite quand le tronc suit une pente et hoche à chaque pas, les orteils piquent quand le pied
+  avance, genoux et coudes restent fléchis (les corps à trois paires et plus pendent entre des pattes arquées). Les
+  courbes du pas (pied, tronc, tête, queue) peuvent venir du rig de marche de Blender (*Skeleton > Gait*).
+
+Réglages dans chaque apparence (`DA_Visuals_*` > *Skeleton*) : pièces et matériau, épaisseur par rapport à la taille,
+longueur des pattes dessinées, taille de la tête, section du tronc, poitrail, ventre, cuisses, croupe, pieds, gènes qui
+épaississent le tronc ou allongent la tête, espacement des perles près et loin, distance de détail, part d'appui,
+foulée, levée du pied, orteils, tête stabilisée, écartement, ondulation, inclinaison et chaloupe du bipède, balancement
+de la queue, courbes d'allure, nuances. Le détail de chaque réglage et la pipeline Blender sont dans
+[Art/CREATURES.md](Art/CREATURES.md).
 
 ## 10. Vérifier
 

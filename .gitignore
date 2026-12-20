@@ -30,6 +30,8 @@ Content/Collections/
 *.exe
 *.lib
 *.obj
+# ...but the creature pieces exported from Blender are sources (Docs/Art/CREATURES.md)
+!Tools/Art/Creatures/Meshes/*.obj
 *.ilk
 *.ipch
 *.tlog

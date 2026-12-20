@@ -68,7 +68,7 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
 ```
 
 - Logs: `Saved/Logs/Tools/*.log`. Script screenshots: `Saved/Screenshots/WindowsEditor/Evolution/*.png`.
-- `-Only=` categories: `Meshes,Textures,Materials,Effects,Data,Widgets,Blueprints,Maps,Settings`.
+- `-Only=` categories: `Meshes,Textures,Materials,Effects,Data,Creatures,Widgets,Blueprints,Maps,Settings`.
 - There are no unit tests. Verification = scripted runs (`Tools/Scripts/*.txt`: console commands plus
   `wait <seconds>` lines; `features.txt` tours flora, herds, predators and heatmaps) and the headless bench
   `evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]` (`bench.txt`, `bench_predators.txt`,
@@ -183,6 +183,15 @@ Consequences:
   Blender Lab MCP add-on listening on port 9876: send `{"type": "execute", "code": ..., "strict_json": false}` followed by a
   NUL byte; or `blender --background --python`), builds the scene "BodyPlans" and renders `Saved/BodyPlans`; then
   `py Tools/Art/Concepts/body_plan_sheet.py` composes the sheet (PNG through Chrome / Edge headless).
+- Creature pieces and gaits come from Blender (`Docs/Art/CREATURES.md`, French, for the owner):
+  `Tools/Art/Blender/creature_pieces.py` models the default pieces and the gait rig and rewrites `creatures.blend` (run in
+  background: `blender --background --factory-startup --python ...`); `creature_export.py` writes `Tools/Art/Creatures`
+  (triangulated OBJ already in Unreal space with "v x y z r g b" colours, gait curves sampled per frame, `manifest.json` from
+  the custom properties `evo_slot` / `evo_visuals` / `evo_extent` / `evo_lods`). `UEvoCreatureArt` (editor module,
+  `/Game/Art/DA_CreatureArt`, never deleted by `-Force`) imports them into `/Game/Meshes/Creatures/SM_*` and assigns skeleton
+  pieces, organs (`Part:<name>`) and `FEvoGaitCurves` on `DA_Visuals_<name>`: button Import From Blender, category
+  `Creatures` (`-Force` rewrites the meshes), also run at the end of the Data step and (meshes only) of the Meshes step.
+  Rewriting a mesh in place first finishes its asynchronous compilation (`WriteStaticMesh`).
 - Procedural mesh components derive from `UEvoGeneratedMeshComponent`, which strips geometry from saved
   packages (maps would otherwise weigh ~80 MB). Geometry must always be rebuilt at load/BeginPlay.
 - Instanced meshes for creature parts, flora types and flocks are created at runtime (transient) from the
@@ -231,8 +240,13 @@ Consequences:
   (`Creatures/EvoCreatureSkeleton.*`, settings `FEvoSkeletonLook` in each visual set): beads along the spine, two-bone legs
   with feet on the rendered ground near the camera, gaits whose cycle advances with the distance covered, undulation,
   biped balance; parts whose Parent is `Body` / `Head` / `Tail` ride on those bones, `ReplacedParts` are not drawn.
+  Four pieces (`EEvoSkeletonPiece`: Segment = `BeadMesh`, Limb, Head, Foot; one instanced mesh each, made in Blender) fill
+  boxes of `MeshExtent` half size; the spine is a Catmull-Rom curve swept with thin beads that overlap a lot near the camera,
+  shaded as a continuous tube by `M_CreatureSkin` (custom data 4 = tube weight, 5 = radius slope; parts' ISMs without those
+  floats read 0). Keyed curves of `FEvoSkeletonLook::Gait` replace the built-in foot path, bob, roll, nod and tail swing.
   Creatures beyond the planet's horizon are skipped. `skeleton.txt` captures each form; `evo.Visuals` logs drawn
-  creatures, detailed ones, beads and the update time.
+  creatures, detailed ones, beads and the update time. The player's camera never gets closer than these captures
+  (`MinAltitude` plus ground clearance): judge silhouettes there.
 - **Selection report** (vision 16.5): each species tallies, over `SelectionReportInterval` (60 s), what the
   simulation applied to its individuals (`FEvoSelectionTally`: food, burn by kind and by factor, damage,
   deaths by cause, attacks and escapes, births, blocked reproductions, food won or lost to competitors).

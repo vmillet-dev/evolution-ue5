@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Curves/CurveFloat.h"
 #include "EvoCreatureVisualSet.generated.h"
 
 class UStaticMesh;
@@ -262,6 +263,61 @@ struct EVOLUTION_API FEvoBehaviourEffect
 	float Spread = 0.4f;
 };
 
+/** Meshes the skeleton draws (each one instanced mesh per visual set). Pieces fill the box of MeshExtent half size. */
+UENUM(BlueprintType)
+enum class EEvoSkeletonPiece : uint8
+{
+	/** Beads of the spine (tail, trunk, neck), haunches and, far away, legs. */
+	Segment,
+	/** Leg bones, from the joint at -X to the next at +X (radius MeshExtent at the joint, tapering in the mesh). */
+	Limb,
+	Head,
+	/** Feet: toes along +X, sole at -Z. */
+	Foot,
+	Count UMETA(Hidden)
+};
+
+/**
+ * Gait authored outside the code (Blender gait rig, Tools/Art/Blender/creature_export.py, imported by DA_CreatureArt):
+ * curves over one step cycle (X from 0 to 1). A curve without keys keeps the built-in motion. FootForward and FootLift
+ * follow one foot through its own cycle (the other feet are offset by the gait: trot, tripod, wave, bipeds side by side);
+ * the others follow the body. While FootLift is zero the foot must slide back by one stride over StanceRatio of the
+ * cycle (FootForward from +0.5 to -0.5), or planted feet slip: the import sets StanceRatio from the curves.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoGaitCurves
+{
+	GENERATED_BODY()
+
+	/** Where the curves come from (set by the import; information only). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	FString Source;
+
+	/** Foot position along the body, in strides (+0.5 in front of the hip, -0.5 behind). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	FRuntimeFloatCurve FootForward;
+
+	/** Foot height above the ground, in leg lengths. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	FRuntimeFloatCurve FootLift;
+
+	/** Trunk rise over the cycle, in leg lengths. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	FRuntimeFloatCurve BodyBob;
+
+	/** Trunk roll in degrees (positive: back to the right). Bipeds roll more when their tail balances them badly. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	FRuntimeFloatCurve BodyRoll;
+
+	/** Head nod in degrees (positive: up). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	FRuntimeFloatCurve HeadPitch;
+
+	/** Tail swing in units of TailSwing (positive: to the right). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	FRuntimeFloatCurve TailYaw;
+};
+
 /**
  * Body assembled from the phenotype's body plan (FEvoBodyPlan) instead of fixed parts: a continuous spine of
  * overlapping beads (tail, trunk, neck), a head, legs of two segments whose feet are set on the rendered ground
@@ -277,9 +333,22 @@ struct EVOLUTION_API FEvoSkeletonLook
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skeleton")
 	bool bEnabled = false;
 
-	/** Mesh of every bead (a sphere of MeshExtent half size), stretched along its bone. */
+	/** Segment piece: mesh of every bead of the spine (MeshExtent half size), stretched along its bone; also the fallback
+	 *  of the other pieces. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skeleton")
 	TObjectPtr<UStaticMesh> BeadMesh;
+
+	/** Limb piece: leg bones (empty: BeadMesh). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skeleton")
+	TObjectPtr<UStaticMesh> LimbMesh;
+
+	/** Head piece (empty: BeadMesh). Parts hung on Head are placed in its box. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skeleton")
+	TObjectPtr<UStaticMesh> HeadMesh;
+
+	/** Foot piece (empty: BeadMesh, a flattened bead). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skeleton")
+	TObjectPtr<UStaticMesh> FootMesh;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skeleton")
 	TObjectPtr<UMaterialInterface> Material;
@@ -323,12 +392,41 @@ struct EVOLUTION_API FEvoSkeletonLook
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
 	float TailRadius = 0.55f;
 
+	/** Height of the trunk section over its width (deep chest above 1); legless bodies are flattened by LeglessDepth. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions", meta = (ClampMin = "0.3"))
+	float TrunkDepth = 1.1f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions", meta = (ClampMin = "0.3"))
+	float LeglessDepth = 0.8f;
+
+	/** Chest swell in front of the middle of the trunk and belly sag (in trunk radii). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
+	float ChestSwell = 0.14f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
+	float BellySag = 0.12f;
+
+	/** Thigh and shin radius at the joint, in leg radii (the Limb mesh tapers towards the next joint). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions", meta = (ClampMin = "0.1"))
+	float ThighScale = 1.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions", meta = (ClampMin = "0.1"))
+	float ShinScale = 1.f;
+
+	/** Haunch and shoulder masses joining the legs to the trunk, in thigh radii (0: none). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions", meta = (ClampMin = "0"))
+	float Haunches = 1.2f;
+
+	/** Half size of a foot in leg radii (length, width, height). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
+	FVector FootSize = FVector(1.7f, 1.35f, 1.2f);
+
 	/** Distance between beads along the spine, in girths (far from the camera: FarBeadSpacing). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Detail", meta = (ClampMin = "0.05"))
-	float BeadSpacing = 0.16f;
+	float BeadSpacing = 0.07f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Detail", meta = (ClampMin = "0.05"))
-	float FarBeadSpacing = 0.55f;
+	float FarBeadSpacing = 0.45f;
 
 	/** Within this many cell spacings of the camera: feet on the relief, slopes, beads close together. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Detail", meta = (ClampMin = "0"))
@@ -368,6 +466,18 @@ struct EVOLUTION_API FEvoSkeletonLook
 	/** Tail swing while walking (radians at the tip). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
 	float TailSwing = 0.35f;
+
+	/** Toes dipping while a foot swings forward (radians). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	float FootRoll = 0.45f;
+
+	/** Head kept level while the trunk pitches on a slope or bobs (0: rigid neck, 1: fully stabilised). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0", ClampMax = "1"))
+	float HeadStabilisation = 0.7f;
+
+	/** Curves replacing parts of the built-in gait (Blender gait rig). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	FEvoGaitCurves Gait;
 
 	// --- Shades (times the lineage colour) ---
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")

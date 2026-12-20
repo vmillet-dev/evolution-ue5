@@ -344,18 +344,33 @@ void FEvoContentBuilder::BuildGameplayData()
 
 	// Body assembled from the body plan: the parts Body, Head, Neck, Tail and Leg stay in the set (drawn again if the
 	// skeleton is switched off), the organs hung on Body and Head ride on its trunk and head.
+	// Pieces and gait come from the Blender art (DA_CreatureArt, applied at the end of this step); SM_CreatureBead is their
+	// fallback. Organs share the skin material (vertex skin / keratin mask and occlusion of the Blender pieces).
+	UMaterialInterface* SkinMaterial = Material(TEXT("M_CreatureSkin"));
 	auto UseSkeleton = [&](UEvoCreatureVisualSet* S, float GirthScale, float LegScale)
 	{
 		FEvoSkeletonLook& K = S->Skeleton;
 		K.bEnabled = true;
 		K.BeadMesh = Mesh(TEXT("SM_CreatureBead"));
-		K.Material = CreatureMaterial;
+		K.Material = SkinMaterial ? SkinMaterial : CreatureMaterial;
+		for (FEvoCreaturePart& Part : S->Parts)
+		{
+			if (Part.Material == CreatureMaterial && SkinMaterial) { Part.Material = SkinMaterial; }
+		}
 		K.MeshExtent = 50.f;
 		K.GirthScale = GirthScale;
 		K.LegScale = LegScale;
 		K.TrunkScale = { Driver(TEXT("ColdTolerance"), FVector(1.f), FVector(1.f, 1.13f, 1.13f)), Driver(TEXT("LungCapacity"), FVector(1.f), FVector(1.f, 1.12f, 1.06f)),
 			Driver(TEXT("Fur"), FVector(1.f, 0.95f, 0.95f), FVector(1.f, 1.12f, 1.12f)) };
 		K.HeadScale = { Driver(TEXT("Browsing"), FVector(1.f), FVector(1.38f, 0.94f, 1.04f)) };
+	};
+	// Organs of the head placed on the Blender heads (offsets in half sizes of the head box, sizes relative to it).
+	auto PlaceOnHead = [&](UEvoCreatureVisualSet* S, const TCHAR* Name, const FVector& Offset, const FVector& Size)
+	{
+		const int32 Index = S->FindPart(Name);
+		if (Index == INDEX_NONE) { return; }
+		S->Parts[Index].Offset = Offset;
+		S->Parts[Index].Size = Size;
 	};
 
 	// Toughness: bony plates along the back (horns are the Horns structure, on the head).
@@ -485,6 +500,13 @@ void FEvoContentBuilder::BuildGameplayData()
 		Tail.ColorMultiplier = 0.88f;
 		AddMembrane(S);
 		UseSkeleton(S, 1.4f, 0.8f);
+		S->Skeleton.HeadSize = FVector(0.5f, 0.27f, 0.295f);
+		PlaceOnHead(S, TEXT("Eye"), FVector(0.08f, 0.8f, 0.16f), FVector(0.07f, 0.13f, 0.12f));
+		PlaceOnHead(S, TEXT("Ear"), FVector(-0.5f, 0.58f, 0.72f), FVector(0.06f, 0.13f, 0.32f));
+		PlaceOnHead(S, TEXT("Snout"), FVector(0.85f, 0.f, -0.45f), FVector(0.09f, 0.16f, 0.42f));
+		PlaceOnHead(S, TEXT("Beak"), FVector(0.8f, 0.f, -0.55f), FVector(0.22f, 0.3f, 0.26f));
+		PlaceOnHead(S, TEXT("Horns"), FVector(-0.2f, 0.42f, 0.82f), FVector(0.1f, 0.18f, 0.8f));
+		PlaceOnHead(S, TEXT("Sensors"), FVector(-0.05f, 0.36f, 0.74f), FVector(0.05f, 0.09f, 0.95f));
 		SaveAsset(S);
 	}
 
@@ -551,7 +573,12 @@ void FEvoContentBuilder::BuildGameplayData()
 		Tail.ColorMultiplier = 0.75f;
 		AddMembrane(S);
 		UseSkeleton(S, 1.3f, 0.85f);
-		S->Skeleton.HeadSize = FVector(0.46f, 0.38f, 0.35f);
+		S->Skeleton.HeadSize = FVector(0.48f, 0.31f, 0.29f);
+		PlaceOnHead(S, TEXT("Eye"), FVector(0.18f, 0.78f, 0.14f), FVector(0.075f, 0.115f, 0.12f));
+		PlaceOnHead(S, TEXT("Ear"), FVector(-0.5f, 0.6f, 0.7f), FVector(0.06f, 0.13f, 0.36f));
+		PlaceOnHead(S, TEXT("Snout"), FVector(0.75f, 0.f, -0.25f), FVector(0.2f, 0.18f, 0.42f));
+		PlaceOnHead(S, TEXT("Horns"), FVector(-0.15f, 0.4f, 0.82f), FVector(0.1f, 0.16f, 0.8f));
+		PlaceOnHead(S, TEXT("Sensors"), FVector(-0.05f, 0.34f, 0.76f), FVector(0.05f, 0.08f, 0.95f));
 		SaveAsset(S);
 	}
 
@@ -1372,6 +1399,12 @@ void FEvoContentBuilder::BuildGameplayData()
 		Hunters.Genome = Genome->MakeGenome(Carnivore->FounderGenes, 2, 0.06f);
 		Hunters.Count = 6;
 		SaveAsset(Background);
+	}
+
+	// Creature pieces and gaits made in Blender, set again on the visual sets (which may just have been regenerated).
+	if (!ShouldBuild(TEXT("Creatures")))
+	{
+		BuildCreatureArt(false);
 	}
 }
 

@@ -2,6 +2,7 @@
 
 #include "EvoContentBuilder.h"
 #include "EvoBuildContentCommandlet.h"
+#include "EvoCreatureArt.h"
 #include "Core/EvoTypes.h"
 
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -13,6 +14,7 @@
 #include "Kismet2/KismetEditorUtilities.h"
 #include "MeshDescription.h"
 #include "StaticMeshAttributes.h"
+#include "StaticMeshCompiler.h"
 #include "Misc/PackageName.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
@@ -132,6 +134,7 @@ int32 FEvoContentBuilder::Run()
 	if (ShouldBuild(TEXT("Materials")))		{ BuildMaterials(); }
 	if (ShouldBuild(TEXT("Effects")))		{ BuildEffects(); }
 	if (ShouldBuild(TEXT("Data")))			{ BuildData(); }
+	if (ShouldBuild(TEXT("Creatures")))		{ BuildCreatureArt(bForce); }
 	if (ShouldBuild(TEXT("Widgets")))		{ BuildWidgets(); }
 	if (ShouldBuild(TEXT("Blueprints")))	{ BuildBlueprints(); }
 	if (ShouldBuild(TEXT("Maps")))			{ BuildMaps(); }
@@ -139,6 +142,22 @@ int32 FEvoContentBuilder::Run()
 
 	UE_LOG(LogEvoBuilder, Display, TEXT("Evolution content builder finished with %d error(s)"), Errors);
 	return Errors == 0 ? 0 : 1;
+}
+
+void FEvoContentBuilder::BuildCreatureArt(bool bRewriteMeshes)
+{
+	UEvoCreatureArt* Art = UEvoCreatureArt::Get(true);
+	if (!Art)
+	{
+		++Errors;
+		return;
+	}
+	Art->LastImport.Reset();
+	if (!UEvoCreatureArt::Import(Art->Folder, bRewriteMeshes, Art->bAssignToVisualSets, Art->LastImport))
+	{
+		UE_LOG(LogEvoBuilder, Warning, TEXT("Creature art: no manifest in %s (creature pieces stay procedural)"), *Art->Folder);
+	}
+	SaveAsset(Art);
 }
 
 FString FEvoContentBuilder::AssetName(const FString& PackagePath)
@@ -201,7 +220,9 @@ UStaticMesh* FEvoContentBuilder::WriteStaticMesh(const FString& PackagePath, con
 	UStaticMesh* Mesh = AssetExists(PackagePath) ? LoadAsset<UStaticMesh>(PackagePath) : nullptr;
 	if (Mesh)
 	{
-		// Rewritten in place: materials and LODs are set again below, references to the asset stay valid.
+		// Rewritten in place: materials and LODs are set again below, references to the asset stay valid. A mesh just loaded
+		// may still be compiling in the background: finish first.
+		FStaticMeshCompilingManager::Get().FinishCompilation({ Mesh });
 		Mesh->Modify();
 		Mesh->SetNumSourceModels(0);
 		Mesh->GetStaticMaterials().Reset();

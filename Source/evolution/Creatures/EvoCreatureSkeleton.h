@@ -4,8 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Genetics/EvoGenome.h"
-
-struct FEvoSkeletonLook;
+#include "Creatures/EvoCreatureVisualSet.h"
 
 /** A bone frame other parts can ride on (eyes on the head, a shell on the trunk...). Half extents in world units. */
 struct FEvoSkeletonFrame
@@ -15,13 +14,19 @@ struct FEvoSkeletonFrame
 	FVector Extent = FVector::OneVector;
 };
 
-/** One bead of the body: an ellipsoid along its bone. Local space of the creature (X forward, Y side, Z up). */
+/** One piece of the body (a bead of the spine, a leg bone, a foot, the head): the box of its mesh, posed. Local space of
+ *  the creature (X forward, Y side, Z up). */
 struct FEvoSkeletonBead
 {
 	FVector Center = FVector::ZeroVector;
 	FQuat Rotation = FQuat::Identity;
 	FVector Extent = FVector::OneVector;
 	float Shade = 1.f;
+	EEvoSkeletonPiece Piece = EEvoSkeletonPiece::Segment;
+	/** Beads of the spine shade as a tube (custom data 4 of M_CreatureSkin): no rings where they overlap. */
+	float Tube = 0.f;
+	/** Change of radius along the bead's X axis (radius per unit length): tilts the tube normal like the body's taper. */
+	float Slope = 0.f;
 };
 
 /** What drives the pose this frame. */
@@ -66,7 +71,8 @@ namespace EvoSkeleton
 	 * Builds the posed body. Gaits: each foot spends StanceRatio of its cycle on the ground, sliding back by a
 	 * stride while the body moves forward by the same distance (the renderer advances Cycle at speed / stride),
 	 * so planted feet do not slip. Pairs alternate diagonally (trot, tripod), four pairs in a wave, bipeds side
-	 * by side. Legless bodies send a lateral wave down the spine, one wavelength per cycle.
+	 * by side. Legless bodies send a lateral wave down the spine, one wavelength per cycle. Keyed curves of Look.Gait
+	 * replace the matching parts of this motion.
 	 */
 	EVOLUTION_API void Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& In, FEvoSkeletonPose& Out);
 
