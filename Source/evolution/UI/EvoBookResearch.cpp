@@ -195,7 +195,7 @@ void UEvoBookWidget::ShowTree()
 		const bool bReady = !bAcquired && Sim->CanChooseNode(Node.Id);
 		UEvoChoiceButtonWidget* Tile = NodeButtons[I];
 		// Read without colours too: a mark tells acquired, ready to choose, next and locked nodes apart.
-		Tile->SetCaption(bAcquired ? FText::Format(LOCTEXT("MarkAcquired", "• {0}"), Node.DisplayName) : bReady ? FText::Format(LOCTEXT("MarkReady", "+ {0} +"), Node.DisplayName)
+		Tile->SetCaption(bAcquired ? FText::Format(LOCTEXT("MarkAcquired", "• {0}"), Node.DisplayName) : bReady ? FText::Format(LOCTEXT("MarkReady", "+ {0}"), Node.DisplayName)
 			: bReachable ? Node.DisplayName : FText::Format(LOCTEXT("MarkLocked", "({0})"), Node.DisplayName));
 		if (I == GetSubject()) { Tile->SetTone(FLinearColor(0.35f, 0.85f, 0.75f), FLinearColor(0.01f, 0.04f, 0.06f)); }
 		else if (bAcquired) { Tile->SetTone(FLinearColor(0.022f, 0.22f, 0.17f), FLinearColor::White); }

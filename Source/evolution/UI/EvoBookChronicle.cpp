@@ -77,7 +77,14 @@ void UEvoBookWidget::ReadChronicle()
 		case EEvoEventType::ResearchNode: Short = FText::Format(LOCTEXT("EntryResearch", "Research · {0}"), Event.Cause.SourceName); break;
 		default:
 			if (bGesture) { Short = FText::Format(LOCTEXT("EntryGesture", "You · {0}"), Event.Cause.SourceName); break; }
-			Short = FText::FromString(UEvoJournalSubsystem::DescribeSimulationEvent(*Sim, Event).ToString().Left(64).TrimEnd());
+			// The first words of the sentence, never cut inside one.
+			FString Text = UEvoJournalSubsystem::DescribeSimulationEvent(*Sim, Event).ToString();
+			if (Text.Len() > 64)
+			{
+				const int32 Space = Text.Find(TEXT(" "), ESearchCase::CaseSensitive, ESearchDir::FromEnd, 62);
+				Text = Text.Left(Space > 20 ? Space : 62).TrimEnd() + TEXT("…");
+			}
+			Short = FText::FromString(Text);
 		}
 		Entry.Label = FText::Format(LOCTEXT("EntryTimed", "{0} · {1}"), When(Event.Time), Short);
 		Entry.Tone = bGesture ? 2 : bHistory ? 3 : 0;

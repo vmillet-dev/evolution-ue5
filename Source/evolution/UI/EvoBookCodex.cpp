@@ -1,6 +1,7 @@
 // Evolution — the book of the planet: codex of the species, living or not, and their remarkable specimens.
 
 #include "UI/EvoBookWidget.h"
+#include "UI/EvoBookText.h"
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -12,18 +13,10 @@
 
 #define LOCTEXT_NAMESPACE "EvoBook"
 
+using namespace EvoBookText;
+
 namespace
 {
-	FText AtTime(float Seconds) { return UEvoJournalSubsystem::FormatSimTime(Seconds); }
-	FText Joined(const TArray<FText>& Parts) { return FText::Join(FText::FromString(TEXT(" · ")), Parts); }
-	FText Plain(int32 Value) { return FText::AsNumber(Value, &FNumberFormattingOptions::DefaultNoGrouping()); }
-	FText Short(float Value)
-	{
-		FNumberFormattingOptions Options;
-		Options.MaximumFractionalDigits = 2;
-		return FText::AsNumber(Value, &Options);
-	}
-
 	FText SpecimenTitle(EEvoSpecimenKind Kind)
 	{
 		switch (Kind)
@@ -42,8 +35,8 @@ namespace
 		switch (S.Kind)
 		{
 		case EEvoSpecimenKind::Oldest: return FText::Format(LOCTEXT("RecordAge", "{0} s"), FMath::RoundToInt(S.Value));
-		case EEvoSpecimenKind::Largest: return FText::Format(LOCTEXT("RecordMass", "mass {0}"), Short(S.Value));
-		case EEvoSpecimenKind::Fastest: return FText::Format(LOCTEXT("RecordSpeed", "{0} cells/s"), Short(S.Value));
+		case EEvoSpecimenKind::Largest: return FText::Format(LOCTEXT("RecordMass", "mass {0}"), Rounded(S.Value, 2));
+		case EEvoSpecimenKind::Fastest: return FText::Format(LOCTEXT("RecordSpeed", "{0} cells/s"), Rounded(S.Value, 2));
 		case EEvoSpecimenKind::Prolific: return FText::Format(LOCTEXT("RecordChildren", "{0} {0}|plural(one=child,other=children)"), FMath::RoundToInt(S.Value));
 		default: return FText::Format(LOCTEXT("RecordGeneration", "generation {0}"), S.Generation);
 		}
@@ -92,25 +85,13 @@ void UEvoBookWidget::ReadSpecies(const FEvoSpecies& S)
 		if (S.AncestorForms.Num() > 0) { Portraits.Add(S.AncestorForms.Last().MeanGenome); }
 	}
 
-	Write(ELine::Title, S.bExtinct ? FText::Format(LOCTEXT("SpeciesExtinctTitle", "{0} †"), S.Name) : S.Name);
-	if (const UEvoChronicleDefinition* Definition = Sim->GetChronicleDefinition())
-	{
-		for (const TPair<int32, float>& Title : Sim->GetSpeciesTitles(S.Id))
-		{
-			const FEvoTitleDefinition& T = Definition->Titles[Title.Key];
-			Write(ELine::Accent, FText::Format(LOCTEXT("SpeciesTitle", "« {0} » · {1}"), T.Title, FText::Format(T.Record, FText::AsNumber(FMath::RoundToInt(Title.Value)))));
-		}
-	}
-	Write(ELine::Body, Joined({ Kind ? Kind->DisplayName : FText::GetEmpty(), S.bExtinct ? FText::Format(LOCTEXT("SpeciesSpan", "lived from {0} to {1}"), AtTime(S.FoundedTime), AtTime(S.ExtinctTime)) : FText::Format(LOCTEXT("SpeciesSince", "since {0}"), AtTime(S.FoundedTime)),
-		FText::Format(LOCTEXT("SpeciesGenerations", "generations {0} to {1}"), S.FoundedGeneration, S.MaxGeneration) }));
-
 	if (Specimen)
 	{
 		Write(ELine::Title, SpecimenTitle(Specimen->Kind));
-		TArray<FText> Facts = { FText::Format(LOCTEXT("SpecimenId", "no. {0}"), Plain(Specimen->CreatureId)), SpecimenRecord(*Specimen), FText::Format(LOCTEXT("SpecimenBorn", "born at {0}"), AtTime(Specimen->BirthTime)) };
+		TArray<FText> Facts = { FText::Format(LOCTEXT("SpecimenId", "no. {0}"), EvoBookText::Id(Specimen->CreatureId)), SpecimenRecord(*Specimen), FText::Format(LOCTEXT("SpecimenBorn", "born at {0}"), At(Specimen->BirthTime)) };
 		if (Specimen->Biome != INDEX_NONE) { Facts.Add(Sim->GetBiomeSet()->GetBiomeName(static_cast<EEvoBiome>(Specimen->Biome))); }
 		Write(ELine::Body, Joined(Facts));
-		Write(ELine::Body, FText::Format(LOCTEXT("SpecimenBody", "Mass {0}, speed {1} cells/s, {2} s old when recorded."), Short(Specimen->Mass), Short(Specimen->Speed), FMath::RoundToInt(Specimen->Age)));
+		Write(ELine::Body, FText::Format(LOCTEXT("SpecimenBody", "Mass {0}, speed {1} cells/s, {2} s old when recorded."), Rounded(Specimen->Mass, 2), Rounded(Specimen->Speed, 2), FMath::RoundToInt(Specimen->Age)));
 		if (Specimen->DeathCause != INDEX_NONE) { Write(ELine::Body, FText::Format(LOCTEXT("SpecimenDeath", "Died of: {0}."), Sim->GetDeathCauseName(Specimen->DeathCause))); }
 		// Why it stands out: the genes furthest from those of the founders.
 		TArray<int32> Order;
@@ -124,6 +105,18 @@ void UEvoBookWidget::ReadSpecies(const FEvoSpecies& S)
 		}
 		if (!Apart.IsEmpty()) { Write(ELine::Body, FText::Format(LOCTEXT("SpecimenApart", "Furthest from the founders: {0}."), Joined(Apart))); }
 	}
+
+	Write(ELine::Title, S.bExtinct ? FText::Format(LOCTEXT("SpeciesExtinctTitle", "{0} †"), S.Name) : S.Name);
+	if (const UEvoChronicleDefinition* Definition = Sim->GetChronicleDefinition())
+	{
+		for (const TPair<int32, float>& Title : Sim->GetSpeciesTitles(S.Id))
+		{
+			const FEvoTitleDefinition& T = Definition->Titles[Title.Key];
+			Write(ELine::Accent, FText::Format(LOCTEXT("SpeciesTitle", "« {0} » · {1}"), T.Title, FText::Format(T.Record, FMath::RoundToInt(Title.Value))));
+		}
+	}
+	Write(ELine::Body, Joined({ Kind ? Kind->DisplayName : FText::GetEmpty(), S.bExtinct ? FText::Format(LOCTEXT("SpeciesSpan", "lived from {0} to {1}"), At(S.FoundedTime), At(S.ExtinctTime)) : FText::Format(LOCTEXT("SpeciesSince", "since {0}"), At(S.FoundedTime)),
+		FText::Format(LOCTEXT("SpeciesGenerations", "generations {0} to {1}"), S.FoundedGeneration, S.MaxGeneration) }));
 
 	Write(ELine::Title, LOCTEXT("CodexLineage", "Lineage"));
 	const FEvoSpecies* Parent = Sim->FindSpecies(S.ParentSpeciesId);
@@ -167,7 +160,7 @@ void UEvoBookWidget::ReadSpecies(const FEvoSpecies& S)
 	{
 		const FEvoEvent& Event = Sim->GetEvents()[I];
 		if (!Event.Involves(S.Id) || (Event.Importance == EEvoEventImportance::Minor && Event.Type != EEvoEventType::SpeciesIntroduced)) { continue; }
-		Write(ELine::Body, FText::Format(LOCTEXT("HistoryLine", "{0} · {1}"), AtTime(Event.Time), UEvoJournalSubsystem::DescribeSimulationEvent(*Sim, Event)));
+		Write(ELine::Body, FText::Format(LOCTEXT("HistoryLine", "{0} · {1}"), At(Event.Time), UEvoJournalSubsystem::DescribeSimulationEvent(*Sim, Event)));
 		++Told;
 	}
 	if (Told == 0) { Write(ELine::Dim, LOCTEXT("CodexNoHistory", "Nothing notable so far.")); }

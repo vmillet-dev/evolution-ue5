@@ -229,9 +229,10 @@ int32 UEvoBookWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Geome
 				const FGeometry& A = NodeButtons[From]->GetCachedGeometry();
 				const FGeometry& B = NodeButtons[I]->GetCachedGeometry();
 				const FVector2D Start = Local(A, FVector2D(A.GetLocalSize().X, A.GetLocalSize().Y * 0.5)), End = Local(B, FVector2D(0., B.GetLocalSize().Y * 0.5));
-				const double Middle = (Start.X + End.X) * 0.5;
 				const bool bOpen = Sim->GetResearch().Nodes.Contains(Needed);
-				const TArray<FVector2D> Points = { Start, FVector2D(Middle, Start.Y), FVector2D(Middle, End.Y), End };
+				// A link over several columns runs between two rows, never across the nodes in its way.
+				const double Out = Start.X + 10., In = End.X - 10., Lane = Nodes[I].Position.X - Nodes[From].Position.X > 1 ? Start.Y + A.GetLocalSize().Y * 0.5 * (Local(A, FVector2D(0., 1.)).Y - Local(A, FVector2D::ZeroVector).Y) + 3. : End.Y;
+				const TArray<FVector2D> Points = { Start, FVector2D(Out, Start.Y), FVector2D(Out, Lane), FVector2D(In, Lane), FVector2D(In, End.Y), End };
 				FSlateDrawElement::MakeLines(Elements, ++Z, Paint, Points, ESlateDrawEffect::None, bOpen ? FLinearColor(0.37f, 0.95f, 0.70f) : FLinearColor(0.35f, 0.45f, 0.43f), true, bOpen ? 2.5f : 1.5f);
 			}
 		}

@@ -1,0 +1,6 @@
+# Phase 6E: origin of the genes, families, specimens and the page of an extinct species, on disposable games.
+wait 2
+evo.TestLife family
+evo.TestLife codex
+wait 1
+evo.Quit

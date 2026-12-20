@@ -188,9 +188,21 @@ namespace EvoLabTests
 			Check(Sim->IsCellNight(A), TEXT("eclipse"));
 			Use(15, B);
 			Check(Sim->HuntingOpportunity(B) == 0.f, TEXT("sanctuary"));
-			const uint32 Unblessed = Sim->ComputeStateChecksum();
+			// The gesture itself is told in the chronicle: only the genomes must not move.
+			auto Genomes = [Sim]()
+			{
+				uint32 Hash = 0;
+				for (const FEvoCreature& C : Sim->GetCreatures())
+				{
+					Hash = FCrc::MemCrc32(C.Genome.Genes, sizeof(C.Genome.Genes), Hash);
+					Hash = FCrc::MemCrc32(C.Genome.Latent, sizeof(C.Genome.Latent), Hash);
+					Hash = FCrc::MemCrc32(C.Genome.Modules, sizeof(C.Genome.Modules), Hash);
+				}
+				return Hash;
+			};
+			const uint32 Unblessed = Genomes();
 			Use(19, A);
-			Check(Sim->GetBlessingsGranted() == 1 && Sim->ComputeStateChecksum() == Unblessed, TEXT("no genome edits"));
+			Check(Sim->GetBlessingsGranted() == 1 && Genomes() == Unblessed, TEXT("no genome edits"));
 			Check(Sim->GetCreatures().ContainsByPredicate([Sim](const FEvoCreature& C) { return Sim->GetBlessingFactor(C) < 1.f; }), TEXT("selection on existing variation"));
 			Sim->RunHeadless(65.f);
 			const uint32 BeforeReading = Sim->ComputeStateChecksum();

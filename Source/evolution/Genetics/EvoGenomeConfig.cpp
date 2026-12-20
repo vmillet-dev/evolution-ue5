@@ -474,7 +474,7 @@ void UEvoGenomeConfig::MarkMutations(const FEvoGenome& Inherited, const FEvoGeno
 {
 	uint64 Genes64 = 0;
 	uint32 Modules32 = 0;
-	for (int32 I = 0; I < NumGenes(); ++I) { if (Child.Genes[I] != Inherited.Genes[I]) { Genes64 |= 1ull << I; } }
+	for (int32 I = 0; I < NumGenes(); ++I) { if (FMath::Abs(Child.Genes[I] - Inherited.Genes[I]) >= GetNotableMutation(I)) { Genes64 |= 1ull << I; } }
 	for (int32 I = 0; I < NumModules(); ++I) { if (Child.Modules[I] != Inherited.Modules[I]) { Modules32 |= 1u << I; } }
 	Origins.Mutated = static_cast<int64>(Genes64);
 	Origins.ModulesMutated = static_cast<int32>(Modules32);

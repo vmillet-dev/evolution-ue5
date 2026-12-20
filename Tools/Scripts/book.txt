@@ -1,0 +1,59 @@
+# Pages of the book of the planet, in a game played with the research tree. Run with Tools/CaptureUI.ps1 -Book.
+wait 2
+evo.FreeEvolution 0
+evo.NewGame 8919
+evo.Camera 1.6 15 0
+evo.Speed 0
+evo.Book research
+wait 0.85
+evo.CheckUI geometry
+evo.Shot BookStart
+wait 0.35
+evo.Book close
+evo.GrowTree 900 1
+evo.Power 7 herd 3
+evo.GrowTree 300 1
+evo.Speed 0
+evo.Gallery close
+evo.Book research
+wait 0.85
+evo.CheckUI geometry
+evo.Shot BookResearch
+wait 0.35
+evo.Book research 3
+wait 0.85
+evo.Shot BookNode
+wait 0.35
+evo.Book chronicle
+wait 0.85
+evo.CheckUI geometry
+evo.Shot BookChronicle
+wait 0.35
+evo.Book chronicle last
+wait 0.85
+evo.Shot BookGesture
+wait 0.35
+evo.Book codex
+wait 0.85
+evo.CheckUI geometry
+evo.Shot BookCodex
+wait 0.35
+evo.Book codex -1 0
+wait 0.85
+evo.Shot BookSpecimen
+wait 0.35
+evo.Book life young 0
+wait 0.85
+evo.CheckUI geometry
+evo.Shot BookLife
+wait 0.35
+evo.Book life -1 1
+wait 0.85
+evo.Shot BookLifeDetails
+wait 0.35
+evo.Book life -1 2
+wait 0.85
+evo.Shot BookLifeExpert
+wait 0.35
+evo.Book close
+evo.Quit

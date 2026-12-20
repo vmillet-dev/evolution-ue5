@@ -251,6 +251,29 @@ namespace EvoResearchTests
 			UE_LOG(LogEvolution, Display, TEXT("evo.TestResearch %s: %s"), *Step, R.bOK ? TEXT("PASSED") : TEXT("FAILED"));
 		}));
 
+	/** Plays the current game for a while, choosing the first ready node at each milestone (captures of a planet that has a history). */
+	static FAutoConsoleCommandWithWorldAndArgs GrowCommand(TEXT("evo.GrowTree"), TEXT("evo.GrowTree <seconds> [choices kept for the end]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			FRig R;
+			R.Sim = UEvoSimulationSubsystem::Get(World);
+			R.Level = R.Sim ? R.Sim->GetLevel() : nullptr;
+			R.Tree = R.Level ? R.Level->ResearchTree.Get() : nullptr;
+			if (!R.Tree || !R.Sim->IsResearchActive()) { return; }
+			const int32 Keep = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 0;
+			for (float Left = Args.IsEmpty() ? 600.f : FCString::Atof(*Args[0]); Left > 0.f; Left -= 30.f)
+			{
+				R.Sim->RunHeadless(30.f);
+				while (R.Sim->GetResearch().Choices > Keep)
+				{
+					const TArray<const FEvoResearchNode*> Open = R.Open();
+					if (Open.IsEmpty()) { break; }
+					R.Sim->ChooseNode(Open[0]->Id);
+				}
+			}
+			UE_LOG(LogEvolution, Display, TEXT("evo.GrowTree: %d nodes, %d milestones, %d alive"), R.Sim->GetResearch().Nodes.Num(), R.Sim->GetResearch().Milestones.Num(), R.Sim->GetTotalPopulation());
+		}));
+
 	/**
 	 * Time between milestones, seed by seed. Policy: 0 = first ready node, 1 = last one, 2 = changes nature each time.
 	 * Care: a simple player who sows and waters around the herd every minute and places what each node brings.

@@ -406,7 +406,8 @@ TArray<TPair<int32, float>> UEvoSimulationSubsystem::GetSpeciesTitles(int32 Spec
 {
 	TArray<TPair<int32, float>> Out;
 	const UEvoChronicleDefinition* Definition = GetChronicleDefinition();
-	if (!Definition) { return Out; }
+	// A title compares species: the only one the planet ever had stands out from nobody.
+	if (!Definition || Species.Num() < 2) { return Out; }
 	for (int32 Index = 0; Index < Definition->Titles.Num(); ++Index)
 	{
 		const FEvoTitleDefinition& Title = Definition->Titles[Index];

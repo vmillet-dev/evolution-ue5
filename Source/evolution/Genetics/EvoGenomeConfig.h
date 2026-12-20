@@ -506,6 +506,10 @@ public:
 
 	/** OutOrigins: which parent gave each gene (the expressed copy) and module. */
 	FEvoGenome Recombine(const FEvoGenome& A, const FEvoGenome& B, FRandomStream& Rng, struct FEvoGeneOrigins* OutOrigins = nullptr) const;
+	/** A change at birth counts as a mutation of its own from this many usual steps of the gene (most genes vary a little at every birth). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0"))
+	float NotableMutationSteps = 1.5f;
+	float GetNotableMutation(int32 Gene) const { return NotableMutationSteps * Genes[Gene].MutationSigma * GlobalMutationScale; }
 	/** Marks what a mutation changed between the inherited genome and the child. */
 	void MarkMutations(const FEvoGenome& Inherited, const FEvoGenome& Child, struct FEvoGeneOrigins& Origins) const;
 

@@ -227,7 +227,7 @@ void UEvoHUDWidget::Refresh()
 	if (PausedText)
 	{
 		const UEvoSimulationSubsystem* Simulation = GetSimulation();
-		EvoHUDPrivate::SetShown(PausedText, Simulation && Simulation->IsPaused());
+		EvoHUDPrivate::SetShown(PausedText, Simulation && Simulation->IsPaused() && !Book->IsOpen());
 	}
 }
 
@@ -436,7 +436,7 @@ void UEvoHUDWidget::RefreshCensus()
 	SetText(IndividualCount, FText::AsNumber(Now.Individuals));
 	Trend(SpeciesTrend, Now.Species - Was.Species);
 	Trend(IndividualTrend, Now.Individuals - Was.Individuals);
-	SetText(Records, FText::Format(LOCTEXT("SpeciesRecordBorn", "Best {0} · discovered {1} · alive and born here {2}"),
+	SetText(Records, FText::Format(LOCTEXT("SpeciesRecordBorn", "Best {0} · known {1} · born here {2}"),
 		FText::AsNumber(FMath::Max(BestSpecies, Sim->GetResearch().BestSpecies)), FText::AsNumber(Sim->GetAllSpecies().Num()), FText::AsNumber(Sim->GetCensus().EvolvedSpecies)));
 	SetText(PopulationRecord, FText::Format(LOCTEXT("PopulationRoom", "Best {0} · capacity {1}"),
 		FText::AsNumber(FMath::Max(BestIndividuals, Sim->GetResearch().BestIndividuals)), FText::AsNumber(Sim->GetCapacity())));

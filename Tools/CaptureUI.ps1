@@ -1,17 +1,18 @@
 # Standalone captures, without clearing the player's screenshot directory.
 param([ValidateSet("fr","en")] [string]$Culture="fr",
       [ValidateSet(720,1080,1440)] [int]$Height=1080,
-      [switch]$Menu, [switch]$Large, [switch]$Laboratory)
+      [switch]$Menu, [switch]$Large, [switch]$Laboratory, [switch]$Book)
 $ErrorActionPreference = "Stop"
 if ($Menu -and $Laboratory) { throw "Choose either -Menu or -Laboratory." }
 . "$PSScriptRoot\EvoEnv.ps1"
 $width = [int]($Height * 16 / 9)
 $tag = "$Culture-$Height" + $(if ($Large) { "-large" })
 if ($Laboratory) { $tag += "-lab" }
+if ($Book) { $tag += "-book" }
 $out = Join-Path $EvoRoot "Saved\UI\$tag"
 New-Item -ItemType Directory -Force $out | Out-Null
 $map = if ($Menu) { "L_MainMenu" } else { "L_Planet" }
-$scriptFile = if ($Menu) { "menu.txt" } elseif ($Laboratory) { "laboratory.txt" } else { "ui.txt" }
+$scriptFile = if ($Menu) { "menu.txt" } elseif ($Laboratory) { "laboratory.txt" } elseif ($Book) { "book.txt" } else { "ui.txt" }
 $log = Join-Path $out "$map.log"
 $scriptPath = Join-Path $PSScriptRoot "Scripts\$scriptFile"
 $run = [guid]::NewGuid().ToString("N")

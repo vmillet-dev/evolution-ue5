@@ -1,13 +1,13 @@
 // Evolution — the book of the planet: life sheet of an individual (family, origin of its genes, needs, fit to the place).
 
 #include "UI/EvoBookWidget.h"
+#include "UI/EvoBookText.h"
 #include "UI/EvoNeedWidget.h"
 #include "Core/EvoPlayerController.h"
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Narrative/EvoJournalSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/WrapBox.h"
@@ -15,16 +15,7 @@
 
 #define LOCTEXT_NAMESPACE "EvoBook"
 
-namespace
-{
-	FText Rounded(float Value, int32 Decimals = 1)
-	{
-		FNumberFormattingOptions Options;
-		Options.MaximumFractionalDigits = Decimals;
-		return FText::AsNumber(Value, &Options);
-	}
-	FText Joined(const TArray<FText>& Parts) { return FText::Join(FText::FromString(TEXT(" · ")), Parts); }
-}
+using namespace EvoBookText;
 
 void UEvoBookWidget::ReadLife()
 {
@@ -54,7 +45,7 @@ void UEvoBookWidget::ReadLife()
 	const FEvoCreature* C = Sim->FindCreature(Current);
 	const FEvoSpecies* Species = Sim->FindSpecies(Life.Species[Self]);
 	const FEvoFamily Family = Sim->GetFamily(Current);
-	HeadingText = FText::Format(LOCTEXT("LifeHeading", "{0} no. {1}"), Species ? Species->Name : FText::GetEmpty(), FText::AsNumber(Current, &FNumberFormattingOptions::DefaultNoGrouping()));
+	HeadingText = FText::Format(LOCTEXT("LifeHeading", "{0} no. {1}"), Species ? Species->Name : FText::GetEmpty(), EvoBookText::Id(Current));
 	const float Age = C ? C->Age : FMath::Max(0.f, Life.Died[Self] - Life.Born[Self]);
 	if (C)
 	{
@@ -63,7 +54,7 @@ void UEvoBookWidget::ReadLife()
 	}
 	else
 	{
-		SummaryText = FText::Format(LOCTEXT("LifeDead", "Generation {0} · lived {1} s · died at {2}: {3}"), Life.Generations[Self], FMath::RoundToInt(Age), UEvoJournalSubsystem::FormatSimTime(Life.Died[Self]), Sim->GetDeathCauseName(Life.Causes[Self]));
+		SummaryText = FText::Format(LOCTEXT("LifeDead", "Generation {0} · lived {1} s · died at {2}: {3}"), Life.Generations[Self], FMath::RoundToInt(Age), At(Life.Died[Self]), Sim->GetDeathCauseName(Life.Causes[Self]));
 	}
 
 	// Family on the left: a click goes from one relative to the next, dead included.
@@ -73,8 +64,8 @@ void UEvoBookWidget::ReadLife()
 		FEntry& Entry = Entries.AddDefaulted_GetRef();
 		Entry.Id = Life.Ids[Index];
 		const bool bDead = Life.Died[Index] >= 0.f;
-		const FText Id = FText::AsNumber(Life.Ids[Index], &FNumberFormattingOptions::DefaultNoGrouping());
-		Entry.Label = FText::Format(bDead ? LOCTEXT("RelativeDead", "{0} · {1} †") : LOCTEXT("RelativeAlive", "{0} · {1}"), Role, Id);
+		const FText Number = EvoBookText::Id(Life.Ids[Index]);
+		Entry.Label = FText::Format(bDead ? LOCTEXT("RelativeDead", "{0} · {1} †") : LOCTEXT("RelativeAlive", "{0} · {1}"), Role, Number);
 		Entry.Tone = bDead ? 1 : 0;
 	};
 	Relative(Self, LOCTEXT("RoleSelf", "This animal"));
@@ -103,7 +94,7 @@ void UEvoBookWidget::ReadLife()
 	}
 	else
 	{
-		auto Name = [&](int32 Id) { return FText::AsNumber(Id, &FNumberFormattingOptions::DefaultNoGrouping()); };
+		auto Name = [&](int32 Id) { return EvoBookText::Id(Id); };
 		Write(ELine::Mother, FText::Format(LOCTEXT("FamilyMother", "Mother {0}"), Name(Life.Mothers[Self])));
 		Write(ELine::Father, Life.Fathers[Self] != INDEX_NONE ? FText::Format(LOCTEXT("FamilyFather", "Father {0}"), Name(Life.Fathers[Self])) : LOCTEXT("FamilyAlone", "No father: its mother bore it alone"));
 	}
@@ -151,7 +142,7 @@ void UEvoBookWidget::ReadGenes(const FEvoCreature& C, int32 Depth)
 	{
 		Write(ELine::Mother, FText::Format(LOCTEXT("FromMother", "{0} genes from its mother"), Mother));
 		if (C.OtherParentId != INDEX_NONE) { Write(ELine::Father, FText::Format(LOCTEXT("FromFather", "{0} genes from its father"), Father)); }
-		Write(ELine::Mutation, Own > 0 ? FText::Format(LOCTEXT("FromItself", "{0} {0}|plural(one=gene,other=genes) of its own, changed at birth: in neither parent"), Own) : LOCTEXT("NoMutation", "No mutation of its own"));
+		Write(ELine::Mutation, Own > 0 ? FText::Format(LOCTEXT("FromItself", "{0} {0}|plural(one=gene,other=genes) of its own, clearly changed at birth"), Own) : LOCTEXT("NoMutation", "No clear mutation of its own"));
 	}
 	if (Depth == 0) { return; }
 	// Details: its own mutations, then the genes that set it apart from its species. Expert: every gene and structure.
@@ -160,6 +151,7 @@ void UEvoBookWidget::ReadGenes(const FEvoCreature& C, int32 Depth)
 	for (int32 G = 0; G < Genome->NumGenes(); ++G) { Order.Add(G); }
 	auto Apart = [&](int32 G) { return Species ? FMath::Abs(C.Genome.Genes[G] - Species->GeneMean.Values[G]) : 0.f; };
 	Order.StableSort([&](int32 A, int32 B) { return O.IsMutated(A) != O.IsMutated(B) ? O.IsMutated(A) : Apart(A) > Apart(B); });
+	if (O.bKnown) { Write(ELine::Dim, LOCTEXT("SmallVariations", "Most genes also vary a little at each birth: only clear changes are called its own.")); }
 	const int32 Shown = Depth >= 2 ? Order.Num() : FMath::Min(Order.Num(), FMath::Max(Own, 0) + 8);
 	for (int32 I = 0; I < Shown; ++I)
 	{

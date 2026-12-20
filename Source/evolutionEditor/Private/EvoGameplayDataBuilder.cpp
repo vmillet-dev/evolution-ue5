@@ -1623,7 +1623,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			N.Modules = {  };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Legs"), LOCTEXT("NodeLegs", "Other numbers of legs"), LOCTEXT("NodeLegsDesc", "From no leg to four pairs: each number has its gait and its price."), Nature::Body, FIntPoint(2, 5), 110, LOCTEXT("NodeLegsPressure", "Slopes, branches, burrows or open plains."));
+			FEvoResearchNode& N = Node(TEXT("Legs"), LOCTEXT("NodeLegs", "Leg numbers"), LOCTEXT("NodeLegsDesc", "From no leg to four pairs: each number has its gait and its price."), Nature::Body, FIntPoint(2, 5), 110, LOCTEXT("NodeLegsPressure", "Slopes, branches, burrows or open plains."));
 			N.Requires = { TEXT("Trunk") };
 			N.Genes = {  };
 			N.Modules = { TEXT("Legs") };
@@ -1847,7 +1847,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		};
 		Title(TEXT("Multitude"), LOCTEXT("TitleMultitude", "The multitude"), EEvoSpeciesMeasure::PeakPopulation, 100.f, LOCTEXT("TitleMultitudeRecord", "{0} animals at its height"));
 		Title(TEXT("Elder"), LOCTEXT("TitleElder", "The elder"), EEvoSpeciesMeasure::Lifetime, 10.f, LOCTEXT("TitleElderRecord", "{0} minutes of existence"));
-		Title(TEXT("Mother"), LOCTEXT("TitleMother", "Mother of species"), EEvoSpeciesMeasure::Daughters, 1.f, LOCTEXT("TitleMotherRecord", "{0} daughter species"));
+		Title(TEXT("Mother"), LOCTEXT("TitleMother", "Mother of species"), EEvoSpeciesMeasure::Daughters, 1.f, LOCTEXT("TitleMotherRecord", "{0} daughter {0}|plural(one=species,other=species)"));
 		Title(TEXT("Voyager"), LOCTEXT("TitleVoyager", "The voyagers"), EEvoSpeciesMeasure::Crossings, 3.f, LOCTEXT("TitleVoyagerRecord", "{0} arrivals on other lands"));
 		Title(TEXT("Nomad"), LOCTEXT("TitleNomad", "The nomads"), EEvoSpeciesMeasure::Migrations, 3.f, LOCTEXT("TitleNomadRecord", "{0} migrations"));
 		Title(TEXT("Settler"), LOCTEXT("TitleSettler", "The settlers"), EEvoSpeciesMeasure::Biomes, 4.f, LOCTEXT("TitleSettlerRecord", "{0} kinds of lands settled"));
