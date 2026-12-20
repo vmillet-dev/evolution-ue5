@@ -1,0 +1,60 @@
+# Gallery of extremes (phase 7A): 1 000 random genomes, every pose checked near and far on both looks, then the extreme
+# bodies given to living animals and photographed. Then compose the sheet: py Tools\Art\Concepts\gallery_sheet.py
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\gallery_extremes.txt
+# A failing genome is played again alone: evo.GalleryExtremes <count> <seed> <index>
+wait 3
+evo.TestForms
+evo.NewGame 8919
+evo.GalleryExtremes 1000 7
+evo.Skip 60
+evo.Gallery close
+evo.Speed 1
+evo.GalleryStage 0
+wait 1.6
+evo.Shot gallery_00 noui
+wait 1
+evo.GalleryStage 1
+wait 1.6
+evo.Shot gallery_01 noui
+wait 1
+evo.GalleryStage 2
+wait 1.6
+evo.Shot gallery_02 noui
+wait 1
+evo.GalleryStage 3
+wait 1.6
+evo.Shot gallery_03 noui
+wait 1
+evo.GalleryStage 4
+wait 1.6
+evo.Shot gallery_04 noui
+wait 1
+evo.GalleryStage 5
+wait 1.6
+evo.Shot gallery_05 noui
+wait 1
+evo.GalleryStage 6
+wait 1.6
+evo.Shot gallery_06 noui
+wait 1
+evo.GalleryStage 7
+wait 1.6
+evo.Shot gallery_07 noui
+wait 1
+evo.GalleryStage 8
+wait 1.6
+evo.Shot gallery_08 noui
+wait 1
+evo.GalleryStage 9
+wait 1.6
+evo.Shot gallery_09 noui
+wait 1
+evo.GalleryStage 10
+wait 1.6
+evo.Shot gallery_10 noui
+wait 1
+evo.GalleryStage 11
+wait 1.6
+evo.Shot gallery_11 noui
+wait 1
+evo.Quit

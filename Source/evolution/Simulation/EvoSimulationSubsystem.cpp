@@ -937,7 +937,10 @@ bool UEvoSimulationSubsystem::DevSetGenome(int32 CreatureId, const FEvoGenome& G
 		GenomeConfig->Sanitize(C.Genome);
 		C.Phenotype = ComputePhenotype(C.Genome, C.Archetype);
 		C.Phenotype.Lifespan *= C.LifespanScale;
-		C.Energy = FMath::Min(C.Energy, C.Phenotype.MaxEnergy);
+		C.Energy = 0.9f * C.Phenotype.MaxEnergy;
+		C.Health = 1.f;
+		C.Age = C.Phenotype.MaturityAge;
+		C.ReproCooldown = C.Phenotype.ReproCooldown;
 		C.Abilities = AbilitiesOf(C);
 		return true;
 	}

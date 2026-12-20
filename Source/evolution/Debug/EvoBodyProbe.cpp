@@ -153,5 +153,5 @@ EvoProbe::FPoseReport EvoProbe::CheckBody(const UEvoCreatureVisualSet& Set, cons
 
 FString EvoProbe::Json(const FString& Text)
 {
-	return TEXT("\"") + Text.ReplaceCharWithEscapedChar() + TEXT("\"");
+	return TEXT("\"") + Text.Replace(TEXT("\\"), TEXT("\\\\")).Replace(TEXT("\""), TEXT("\\\"")).Replace(TEXT("\n"), TEXT(" ")) + TEXT("\"");
 }

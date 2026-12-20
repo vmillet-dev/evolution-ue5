@@ -223,7 +223,8 @@ public:
 	/** Set while a test plays with copies of the world (path bench...): journal, records and museum must ignore what happens. */
 	void SetExperiment(bool bOn) { bExperiment = bOn; }
 	bool IsExperiment() const { return bExperiment; }
-	/** Experiments (dev tools only): gives a living creature another genome, phenotype and abilities recomputed. */
+	/** Experiments (dev tools only): gives a living creature another genome, phenotype and abilities recomputed; it becomes a
+	 *  young adult of that body, fed and healthy. */
 	bool DevSetGenome(int32 CreatureId, const FEvoGenome& Genome);
 
 	/** Experiments (dev tools only): shift a gene in every living member of a species (both alleles), phenotypes recomputed. */
