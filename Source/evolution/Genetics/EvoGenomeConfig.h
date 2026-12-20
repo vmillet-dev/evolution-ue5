@@ -502,7 +502,7 @@ public:
 	// --- Charters (phase 7): read by the tools only (validator, gallery, benches), never by the simulation ---
 	/** Sheets of the body parts. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
-	TSoftObjectPtr<UEvoPartCatalog> PartCatalog = TSoftObjectPtr<UEvoPartCatalog>(FSoftObjectPath(TEXT("/Game/Data/Charters/DA_PartCharter.DA_PartCharter")));
+	TSoftObjectPtr<UEvoPartCatalog> PartCatalog = TSoftObjectPtr<UEvoPartCatalog>(FSoftObjectPath(TEXT("/Game/Charters/DA_PartCharter.DA_PartCharter")));
 
 	/** Parts in use, by Id: each one needs a ready sheet. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
@@ -510,7 +510,7 @@ public:
 
 	/** Names given to the forms afterwards. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
-	TSoftObjectPtr<UEvoFormCatalog> FormCatalog = TSoftObjectPtr<UEvoFormCatalog>(FSoftObjectPath(TEXT("/Game/Data/Charters/DA_FormCatalog.DA_FormCatalog")));
+	TSoftObjectPtr<UEvoFormCatalog> FormCatalog = TSoftObjectPtr<UEvoFormCatalog>(FSoftObjectPath(TEXT("/Game/Charters/DA_FormCatalog.DA_FormCatalog")));
 
 	/** Limits of the body graph and upkeep of its complexity (measured in phase 7A, applied with the graph). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")

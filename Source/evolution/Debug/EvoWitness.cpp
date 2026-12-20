@@ -202,6 +202,29 @@ namespace EvoWitness
 		}
 	}
 
+	/** Time to turn a genome into a body: paid once per birth. Random genomes from their own stream. */
+	static void PhenotypeCost(const TArray<FString>& Args, UWorld* World)
+	{
+		const auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
+		if (!Config) { return; }
+		const int32 Count = FMath::Max(1, Args.Num() ? FCString::Atoi(*Args[0]) : 20000);
+		FRandomStream Random(7);
+		TArray<FEvoGenome> Genomes;
+		for (int32 I = 0; I < 256; ++I)
+		{
+			FEvoGenome& G = Genomes.Add_GetRef(Config->MakeDefaultGenome());
+			for (int32 Gene = 0; Gene < Config->NumGenes(); ++Gene) { G.Set(Gene, Random.FRand()); }
+			for (int32 M = 0; M < Config->NumModules(); ++M) { G.SetModule(M, Random.RandRange(Config->Modules[M].MinLevel, Config->Modules[M].MaxLevel)); }
+		}
+		double Sum = 0.0;
+		const double Start = FPlatformTime::Seconds();
+		for (int32 I = 0; I < Count; ++I) { Sum += Sim->ComputePhenotype(Genomes[I % Genomes.Num()], 0).BaseBurn; }
+		const double Micro = (FPlatformTime::Seconds() - Start) * 1.0e6 / Count;
+		UE_LOG(LogEvolution, Display, TEXT("evo.PhenotypeCost: %.3f us per phenotype over %d computations of %d random genomes (mean burn %.3f)"), Micro, Count, Genomes.Num(), Sum / Count);
+	}
+
+	static FAutoConsoleCommandWithWorldAndArgs PhenotypeCommand(TEXT("evo.PhenotypeCost"), TEXT("evo.PhenotypeCost [count]: time to compute a phenotype (once per birth)"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&PhenotypeCost));
 	static FAutoConsoleCommandWithWorldAndArgs BodiesCommand(TEXT("evo.WitnessBodies"), TEXT("evo.WitnessBodies [name]: write fixed bodies (body plan, physiology, abilities, joints at rest) to Saved/Witness/<name>"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Bodies));
 	static FAutoConsoleCommandWithWorldAndArgs MemoryCommand(TEXT("evo.Memory"), TEXT("evo.Memory: size of genomes, phenotypes, creatures, poses and saves, now and at the population cap"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Memory));
 	static FAutoConsoleCommandWithWorldAndArgs StepCostCommand(TEXT("evo.StepCost"), TEXT("evo.StepCost [minutes]: simulate headless and time each system of every step (mean, p95, p99, max)"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&StepCost));

@@ -668,7 +668,7 @@ public:
 	// --- Charters (phase 7): read by the tools only (validator, benches), never by the simulation ---
 	/** Sheets of the fields of the world and of the senses. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
-	TSoftObjectPtr<UEvoFieldSenseCatalog> FieldSenseCatalog = TSoftObjectPtr<UEvoFieldSenseCatalog>(FSoftObjectPath(TEXT("/Game/Data/Charters/DA_FieldSenseCharter.DA_FieldSenseCharter")));
+	TSoftObjectPtr<UEvoFieldSenseCatalog> FieldSenseCatalog = TSoftObjectPtr<UEvoFieldSenseCatalog>(FSoftObjectPath(TEXT("/Game/Charters/DA_FieldSenseCharter.DA_FieldSenseCharter")));
 
 	/** Fields and senses in use, by Id: each one needs a ready sheet. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
@@ -676,7 +676,7 @@ public:
 
 	/** Reference paths and their controls (evo.TestPath). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
-	TSoftObjectPtr<UEvoPathCatalog> PathCatalog = TSoftObjectPtr<UEvoPathCatalog>(FSoftObjectPath(TEXT("/Game/Data/Charters/DA_PathCatalog.DA_PathCatalog")));
+	TSoftObjectPtr<UEvoPathCatalog> PathCatalog = TSoftObjectPtr<UEvoPathCatalog>(FSoftObjectPath(TEXT("/Game/Charters/DA_PathCatalog.DA_PathCatalog")));
 
 	// --- Statistics ---
 	/** Seconds of simulation between two statistics refreshes. */

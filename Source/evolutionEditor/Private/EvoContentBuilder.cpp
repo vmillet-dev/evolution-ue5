@@ -3,6 +3,7 @@
 #include "EvoContentBuilder.h"
 #include "EvoBuildContentCommandlet.h"
 #include "EvoCreatureArt.h"
+#include "EvoEvolutionValidator.h"
 #include "Core/EvoTypes.h"
 
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -83,6 +84,12 @@ int32 UEvoBuildContentCommandlet::Main(const FString& Params)
 		return 0;
 	}
 
+	// Charters, capacities, forms and reference paths against the real assets. Writes nothing.
+	if (Switches.Contains(TEXT("ValidateEvolution")))
+	{
+		return FEvoEvolutionValidator::Run();
+	}
+
 	FEvoContentBuilder Builder(bForce, Only);
 	return Builder.Run();
 }
@@ -134,6 +141,7 @@ int32 FEvoContentBuilder::Run()
 	if (ShouldBuild(TEXT("Materials")))		{ BuildMaterials(); }
 	if (ShouldBuild(TEXT("Effects")))		{ BuildEffects(); }
 	if (ShouldBuild(TEXT("Data")))			{ BuildData(); }
+	if (ShouldBuild(TEXT("Charters")))		{ BuildCharters(); }
 	if (ShouldBuild(TEXT("Creatures")))		{ BuildCreatureArt(bForce); }
 	if (ShouldBuild(TEXT("Widgets")))		{ BuildWidgets(); }
 	if (ShouldBuild(TEXT("Blueprints")))	{ BuildBlueprints(); }

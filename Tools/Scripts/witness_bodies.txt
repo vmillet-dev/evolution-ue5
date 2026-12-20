@@ -4,6 +4,7 @@
 wait 3
 evo.WitnessBodies bodies
 evo.Memory
+evo.PhenotypeCost 50000
 evo.NewGame 8919
 evo.BenchRun 30 5
 evo.Memory
