@@ -30,6 +30,9 @@ public class evolutionEditor : ModuleRules
 			"EnhancedInput",
 			"DeveloperSettings",
 			"ProceduralMeshComponent",
+			// Geometry Processing (engine): marching cubes, simplification and ray casts of the flora generator.
+			"GeometryCore",
+			"DynamicMesh",
 			"evolution"
 		});
 	}

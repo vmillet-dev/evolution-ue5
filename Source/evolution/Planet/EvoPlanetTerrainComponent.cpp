@@ -90,6 +90,49 @@ float UEvoPlanetTerrainComponent::GetSurfaceRadius(const FVector& LocalDir, int3
 	return Surface.IsValid() ? Surface.Evaluate(FVector3f(LocalDir), Cell) : -1.f;
 }
 
+bool UEvoPlanetTerrainComponent::SampleCell(int32 Cell, float Sector, float A, float B, FVector& OutPosition, FVector& OutNormal, FLinearColor& OutColor) const
+{
+	const AEvoPlanet* Planet = GetPlanet();
+	const FEvoHexGrid* Grid = Planet ? Planet->GetGrid() : nullptr;
+	if (!Grid || !CellFirstVertex.IsValidIndex(Cell) || CellFirstVertex[Cell] == INDEX_NONE || !Chunks.IsValidIndex(Grid->GetChunk(Cell)))
+	{
+		return false;
+	}
+	const FChunkMesh& Mesh = Chunks[Grid->GetChunk(Cell)];
+	const int32 N = Mesh.Subdivisions;
+	const int32 Count = Grid->GetCellCorners(Cell).Num();
+	const int32 PerFan = (N + 1) * (N + 2) / 2;
+	const int32 Fan = CellFirstVertex[Cell] + FMath::Clamp(FMath::FloorToInt(Sector * Count), 0, Count - 1) * PerFan;
+	if (N < 1 || Fan + PerFan > Mesh.Positions.Num() || Mesh.Colors.Num() != Mesh.Positions.Num())
+	{
+		return false;
+	}
+	// Uniform point of the fan triangle (centre, corner A, corner B), then the small triangle of the subdivided grid holding it.
+	if (A + B > 1.f) { A = 1.f - A; B = 1.f - B; }
+	const float GA = (A + B) * N;	// row: 0 at the centre, N on the cell edge
+	const float GB = B * N;			// position along the row
+	const int32 I = FMath::Clamp(FMath::FloorToInt(GA), 0, N - 1);
+	const int32 J = FMath::Clamp(FMath::FloorToInt(GB), 0, I);
+	const float FA = FMath::Clamp(GA - I, 0.f, 1.f), FB = FMath::Clamp(GB - J, 0.f, 1.f);
+	auto Vertex = [Fan](int32 Row, int32 Col) { return Fan + Row * (Row + 1) / 2 + Col; };
+	int32 V[3];
+	float W[3];
+	if (FB <= FA || J >= I)
+	{
+		V[0] = Vertex(I, J); V[1] = Vertex(I + 1, J); V[2] = Vertex(I + 1, J + 1);
+		W[0] = 1.f - FA; W[1] = FA - FMath::Min(FB, FA); W[2] = FMath::Min(FB, FA);
+	}
+	else
+	{
+		V[0] = Vertex(I, J); V[1] = Vertex(I + 1, J + 1); V[2] = Vertex(I, J + 1);
+		W[0] = 1.f - FB; W[1] = FA; W[2] = FB - FA;
+	}
+	OutPosition = Mesh.Positions[V[0]] * W[0] + Mesh.Positions[V[1]] * W[1] + Mesh.Positions[V[2]] * W[2];
+	OutNormal = (Mesh.Normals[V[0]] * W[0] + Mesh.Normals[V[1]] * W[1] + Mesh.Normals[V[2]] * W[2]).GetSafeNormal();
+	OutColor = Mesh.Colors[V[0]] * W[0] + Mesh.Colors[V[1]] * W[1] + Mesh.Colors[V[2]] * W[2];
+	return true;
+}
+
 void UEvoPlanetTerrainComponent::SetHeatmapLayer(int32 LayerIndex)
 {
 	const AEvoPlanet* Planet = GetPlanet();
@@ -126,6 +169,7 @@ void UEvoPlanetTerrainComponent::TickComponent(float DeltaTime, ELevelTick TickT
 		Chunks.SetNum(FEvoHexGrid::NumChunks);
 		BuiltChunkVersions.Init(INDEX_NONE, FEvoHexGrid::NumChunks);
 		PreviousCellRadius.Reset();
+		CellFirstVertex.Reset();
 		BuiltWorldGeneration = Simulation->GetWorldGeneration();
 	}
 
@@ -143,6 +187,10 @@ void UEvoPlanetTerrainComponent::TickComponent(float DeltaTime, ELevelTick TickT
 		// The smooth surface reaches two rings around a changed cell: rebuild every chunk it touched.
 		TArray<int32> DirtyChunks;
 		RebuildSurface(Grid, Altitudes, &DirtyChunks);
+		if (CellFirstVertex.Num() != Grid.Num())
+		{
+			CellFirstVertex.Init(INDEX_NONE, Grid.Num());
+		}
 		ParallelFor(DirtyChunks.Num(), [&](int32 Index) { BuildChunkGeometry(DirtyChunks[Index], Grid); });
 		bColorsDirty = true;
 	}
@@ -221,6 +269,7 @@ void UEvoPlanetTerrainComponent::BuildChunkGeometry(int32 Chunk, const FEvoHexGr
 	Mesh.VertexWeights.Reset();
 
 	const int32 N = FMath::Clamp(CellSubdivisions, 1, 8);
+	Mesh.Subdivisions = N;
 	const float NormalStep = Grid.GetMeanCellAngle() * 0.5f / N * 0.5f;
 	const int32 PerFan = (N + 1) * (N + 2) / 2;
 	TArray<int32, TInlineAllocator<64>> Row;	// first vertex index of each row
@@ -231,6 +280,10 @@ void UEvoPlanetTerrainComponent::BuildChunkGeometry(int32 Chunk, const FEvoHexGr
 		const TConstArrayView<int32> Corners = Grid.GetCellCorners(Cell);
 		const int32 Count = Corners.Num();
 		Mesh.Positions.Reserve(Mesh.Positions.Num() + Count * PerFan);
+		if (CellFirstVertex.IsValidIndex(Cell))
+		{
+			CellFirstVertex[Cell] = Mesh.Positions.Num();	// each chunk writes only its own cells
+		}
 
 		for (int32 K = 0; K < Count; ++K)
 		{
@@ -466,6 +519,7 @@ void UEvoPlanetTerrainComponent::BuildPreview(const FEvoHexGrid& Grid, TConstArr
 	PreviousCellRadius.Reset();
 
 	RebuildSurface(Grid, Altitudes, nullptr);
+	CellFirstVertex.Init(INDEX_NONE, Grid.Num());
 	ParallelFor(FEvoHexGrid::NumChunks, [&](int32 Chunk) { BuildChunkGeometry(Chunk, Grid); });
 
 	// Simple altitude / latitude colouring: enough to judge the relief in the editor.

@@ -29,11 +29,6 @@ struct FEvoMeshData
 	void AddCone(const FVector3f& Base, float Height, float Radius, int32 Sides, const FLinearColor& Color);
 	void AddRing(float InnerRadius, float OuterRadius, int32 Segments, float Z, const FLinearColor& Color);
 
-	/**
-	 * Appends a model exported from Blender (Tools/Art/Blender/build_flora.py): text triangles, one corner per line
-	 * "x y z nx ny nz r g b a" in Blender axes (right handed), read with Y mirrored into Unreal axes. False if missing.
-	 */
-	bool AppendEvoMesh(const FString& FilePath);
 };
 
 /**
@@ -51,11 +46,7 @@ public:
 
 	int32 Run();
 
-private:
-	bool ShouldBuild(const TCHAR* Category) const;
-	void DeleteGeneratedFolder(const TCHAR* Category, const TCHAR* Folder) const;
-
-	// Shared helpers
+	// Shared helpers (also used by the flora recipes' Generate Meshes button)
 	static FString AssetName(const FString& PackagePath);
 	static bool AssetExists(const FString& PackagePath);
 	static void SaveAsset(UObject* Asset);
@@ -72,6 +63,16 @@ private:
 	}
 	static UClass* LoadBlueprintClass(const FString& PackagePath);
 
+	/** Creates the mesh asset if it does not exist yet (an existing asset is kept). bLODs: adds two automatically reduced
+	 *  LODs (solid models only: thin leaves would vanish). */
+	static UStaticMesh* CreateStaticMesh(const FString& PackagePath, const FEvoMeshData& Data, bool bLODs = false);
+	/** Creates the mesh asset or rewrites the existing one in place (its references stay valid). */
+	static UStaticMesh* WriteStaticMesh(const FString& PackagePath, const FEvoMeshData& Data, bool bLODs = false);
+
+private:
+	bool ShouldBuild(const TCHAR* Category) const;
+	void DeleteGeneratedFolder(const TCHAR* Category, const TCHAR* Folder) const;
+
 	// Steps
 	void BuildMeshes();
 	void BuildTextures();
@@ -84,8 +85,6 @@ private:
 	void BuildMaps();
 	void BuildSettings();
 
-	/** bLODs: adds two automatically reduced LODs (solid models only: thin leaves would vanish). */
-	UStaticMesh* CreateStaticMesh(const FString& PackagePath, const FEvoMeshData& Data, bool bLODs = false);
 	UTexture2D* CreateTexture(const FString& PackagePath, int32 Size, TFunctionRef<float(float X, float Y)> Coverage);
 	UBlueprint* CreateBlueprint(const FString& PackagePath, UClass* ParentClass, bool& bOutCreated);
 

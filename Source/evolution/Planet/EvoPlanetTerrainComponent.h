@@ -45,6 +45,16 @@ public:
 
 	const FEvoTerrainSurface& GetSurface() const { return Surface; }
 
+	/**
+	 * A point of the rendered ground inside Cell, in planet space, exactly on the drawn triangles: Sector (0..1) picks one
+	 * of the cell's fan triangles, A and B (0..1) a uniform point in it. Gives the position, the smooth normal and the
+	 * current vertex colour (alpha: snow cover, 0 while a heatmap is shown). False while the cell has no geometry.
+	 */
+	bool SampleCell(int32 Cell, float Sector, float A, float B, FVector& OutPosition, FVector& OutNormal, FLinearColor& OutColor) const;
+
+	/** True while a heatmap replaces the biome colours. */
+	bool IsShowingHeatmap() const { return ActiveLayer.Source != EEvoHeatmapSource::Biomes; }
+
 	/** Real seconds between colour refreshes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain")
 	float ColorRefreshInterval = 0.35f;
@@ -121,6 +131,7 @@ private:
 		TArray<FLinearColor> Colors;
 		TArray<FIntVector> VertexCells;		// cells blended into the vertex colour
 		TArray<FVector3f> VertexWeights;	// their smooth weights (sum 1)
+		int32 Subdivisions = 0;				// rows of each fan triangle when built
 		bool bCreated = false;
 	};
 
@@ -135,6 +146,8 @@ private:
 	FEvoTerrainSurface Surface;
 	TArray<float> PreviousCellRadius;
 	TArray<FChunkMesh> Chunks;
+	/** First vertex of each cell in its chunk mesh (INDEX_NONE before it is built). */
+	TArray<int32> CellFirstVertex;
 	TArray<FLinearColor> CellColors;
 	TArray<float> CellSnow;
 

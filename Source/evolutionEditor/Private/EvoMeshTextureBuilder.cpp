@@ -1,6 +1,7 @@
 // Evolution — procedural low poly meshes and power icons.
 
 #include "EvoContentBuilder.h"
+#include "EvoFloraRecipes.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Misc/FileHelper.h"
@@ -153,46 +154,6 @@ void FEvoMeshData::AddRing(float InnerRadius, float OuterRadius, int32 Segments,
 	}
 }
 
-bool FEvoMeshData::AppendEvoMesh(const FString& FilePath)
-{
-	TArray<FString> Lines;
-	if (!FFileHelper::LoadFileToStringArray(Lines, *FilePath))
-	{
-		return false;
-	}
-	TArray<FVector3f> P, N;
-	TArray<FLinearColor> C;
-	for (const FString& Line : Lines)
-	{
-		if (Line.IsEmpty() || Line[0] == TEXT('#'))
-		{
-			continue;
-		}
-		TArray<FString> Parts;
-		Line.ParseIntoArrayWS(Parts);
-		if (Parts.Num() < 10)
-		{
-			continue;
-		}
-		float V[10];
-		for (int32 K = 0; K < 10; ++K) { V[K] = FCString::Atof(*Parts[K]); }
-		// Blender is right handed: mirroring Y gives Unreal axes (and turns front faces the Unreal way).
-		P.Add(FVector3f(V[0], -V[1], V[2]));
-		N.Add(FVector3f(V[3], -V[4], V[5]));
-		C.Add(FLinearColor(V[6], V[7], V[8], V[9]));
-	}
-	for (int32 I = 0; I + 2 < P.Num(); I += 3)
-	{
-		// AddTriangle keeps the Unreal winding against the averaged corner normals; colours stay per corner.
-		const int32 First = Positions.Num();
-		AddTriangle(P[I], P[I + 1], P[I + 2], N[I] + N[I + 1] + N[I + 2], C[I], true, N[I], N[I + 1], N[I + 2]);
-		const bool bSwapped = Positions[First + 1] != P[I + 1];
-		Colors[First + 1] = bSwapped ? C[I + 2] : C[I + 1];
-		Colors[First + 2] = bSwapped ? C[I + 1] : C[I + 2];
-	}
-	return P.Num() >= 3;
-}
-
 // ------------------------------------------------------------------------------------------------
 // Meshes. Vertex colour conventions for vegetation: R = leaf mask, G = ambient occlusion.
 
@@ -247,63 +208,19 @@ void FEvoContentBuilder::BuildMeshes()
 		Mesh.AddCone(FVector3f::ZeroVector, 100.f, 50.f, 7, White);
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_Cone"), Mesh);
 	}
-	// Models made in Blender (Tools/Art/Blender/build_flora.py, exported to Tools/Art/Meshes): soft shading, baked
-	// occlusion. Without the exported file, a procedural stand-in is built.
-	const FString ArtDir = FPaths::ProjectDir() / TEXT("Tools/Art/Meshes");
-	auto FromArt = [&ArtDir](const TCHAR* Name, FEvoMeshData& Mesh) { return Mesh.AppendEvoMesh(ArtDir / FString(Name) + TEXT(".evomesh")); };
+	// Flora and clouds: generated from the recipes of DA_FloraRecipes (/Game/Art: never deleted by -Force, created with the
+	// project's defaults). Edit a recipe and press its Generate Meshes button, or regenerate this category.
 	{
-		FEvoMeshData Mesh;
-		if (!FromArt(TEXT("TreePine"), Mesh))
+		const FString RecipesPath = TEXT("/Game/Art/DA_FloraRecipes");
+		UEvoFloraRecipes* Recipes = AssetExists(RecipesPath) ? LoadAsset<UEvoFloraRecipes>(RecipesPath) : nullptr;
+		if (!Recipes)
 		{
-			const FLinearColor Trunk(0.f, 0.35f, 0.f);
-			Mesh.AddCylinder(FVector3f(0.f, 0.f, -6.f), 32.f, 9.f, 6.f, 6, Trunk);
-			Mesh.AddCone(FVector3f(0.f, 0.f, 16.f), 44.f, 40.f, 7, FLinearColor(1.f, 0.55f, 0.f));
-			Mesh.AddCone(FVector3f(0.f, 0.f, 38.f), 38.f, 31.f, 7, FLinearColor(1.f, 0.78f, 0.f));
-			Mesh.AddCone(FVector3f(0.f, 0.f, 58.f), 42.f, 22.f, 7, FLinearColor(1.f, 1.f, 0.f));
+			UPackage* Package = CreatePackage(*RecipesPath);
+			Recipes = NewObject<UEvoFloraRecipes>(Package, TEXT("DA_FloraRecipes"), RF_Public | RF_Standalone);
+			UEvoFloraRecipes::FillDefaults(Recipes->Recipes);
+			SaveAsset(Recipes);
 		}
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_TreePine"), Mesh, true);
-	}
-	{
-		FEvoMeshData Mesh;
-		if (!FromArt(TEXT("TreeRound"), Mesh))
-		{
-			const FLinearColor Trunk(0.f, 0.35f, 0.f);
-			Mesh.AddCylinder(FVector3f(0.f, 0.f, -6.f), 48.f, 8.f, 6.f, 6, Trunk);
-			Mesh.AddIcosphere(FVector3f(0.f, 0.f, 64.f), FVector3f(36.f, 36.f, 32.f), 1, FLinearColor(1.f, 1.f, 0.f), 0.12f, 1);
-			Mesh.AddIcosphere(FVector3f(16.f, 8.f, 48.f), FVector3f(22.f, 22.f, 20.f), 1, FLinearColor(1.f, 0.75f, 0.f), 0.12f, 2);
-			Mesh.AddIcosphere(FVector3f(-13.f, -11.f, 52.f), FVector3f(20.f, 20.f, 18.f), 1, FLinearColor(1.f, 0.8f, 0.f), 0.12f, 3);
-		}
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_TreeRound"), Mesh, true);
-	}
-	// Two more tree shapes for varied forests: a slender fir (cold forests, mountains) and a wide crowned broadleaf (plains, edges).
-	for (const TCHAR* Name : { TEXT("TreeFir"), TEXT("TreeBroad") })
-	{
-		FEvoMeshData Mesh;
-		if (!FromArt(Name, Mesh))
-		{
-			const FLinearColor Trunk(0.f, 0.35f, 0.f);
-			Mesh.AddCylinder(FVector3f(0.f, 0.f, -6.f), 40.f, 6.f, 4.f, 6, Trunk);
-			Mesh.AddIcosphere(FVector3f(0.f, 0.f, 62.f), FVector3f(30.f, 30.f, 32.f), 1, FLinearColor(1.f, 1.f, 0.f), 0.12f, 9);
-		}
-		CreateStaticMesh(FString(TEXT("/Game/Meshes/SM_")) + Name, Mesh, true);
-	}
-	{
-		FEvoMeshData Mesh;
-		if (!FromArt(TEXT("Bush"), Mesh))
-		{
-			Mesh.AddIcosphere(FVector3f(0.f, 0.f, 24.f), FVector3f(36.f, 36.f, 28.f), 1, FLinearColor(1.f, 0.95f, 0.f), 0.1f, 4);
-			Mesh.AddIcosphere(FVector3f(24.f, 10.f, 16.f), FVector3f(24.f, 24.f, 19.f), 1, FLinearColor(1.f, 0.8f, 0.f), 0.1f, 5);
-			Mesh.AddIcosphere(FVector3f(-20.f, -9.f, 14.f), FVector3f(22.f, 22.f, 17.f), 1, FLinearColor(1.f, 0.75f, 0.f), 0.1f, 6);
-		}
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_Bush"), Mesh, true);
-	}
-	{
-		FEvoMeshData Mesh;
-		if (!FromArt(TEXT("CloudPuff"), Mesh))
-		{
-			Mesh.AddIcosphere(FVector3f::ZeroVector, FVector3f(50.f), 1, White, 0.08f, 7);
-		}
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_CloudPuff"), Mesh);
+		UEvoFloraRecipes::Generate(Recipes->Recipes, false);
 	}
 	{
 		FEvoMeshData Mesh;
@@ -329,35 +246,6 @@ void FEvoContentBuilder::BuildMeshes()
 
 	// ---- Flora (100 units tall unless noted; R = leaf mask, G = ambient occlusion)
 	{
-		// Grass tuft: a few thin blades of different heights.
-		FEvoMeshData Mesh;
-		const FVector3f Blades[] = { {0.f, 0.f, 100.f}, {9.f, 4.f, 78.f}, {-8.f, 6.f, 84.f}, {3.f, -9.f, 70.f}, {-5.f, -6.f, 92.f}, {12.f, -4.f, 62.f}, {-12.f, -1.f, 66.f} };
-		for (const FVector3f& Blade : Blades)
-		{
-			Mesh.AddCone(FVector3f(Blade.X, Blade.Y, -4.f), Blade.Z, 4.5f, 4, FLinearColor(1.f, 0.55f, 0.f));
-		}
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_GrassTuft"), Mesh);
-	}
-	{
-		// Flower: thin stem, a leaf, a round blossom (the blossom takes the instance colour).
-		FEvoMeshData Mesh;
-		Mesh.AddCylinder(FVector3f(0.f, 0.f, -4.f), 74.f, 3.f, 2.5f, 5, FLinearColor(0.f, 0.6f, 0.f));
-		Mesh.AddIcosphere(FVector3f(9.f, 0.f, 30.f), FVector3f(10.f, 4.f, 3.f), 1, FLinearColor(0.f, 0.5f, 0.f));
-		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 80.f), FVector3f(20.f, 20.f, 11.f), 1, FLinearColor(1.f, 1.f, 0.f), 0.12f, 11);
-		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 86.f), FVector3f(7.f, 7.f, 6.f), 1, FLinearColor(0.f, 1.f, 0.f));
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_Flower"), Mesh);
-	}
-	{
-		// Rock: a jittered boulder and a pebble (instance colour, plain material).
-		FEvoMeshData Mesh;
-		if (!FromArt(TEXT("Rock"), Mesh))
-		{
-			Mesh.AddIcosphere(FVector3f(0.f, 0.f, 30.f), FVector3f(62.f, 50.f, 42.f), 1, White, 0.22f, 12);
-			Mesh.AddIcosphere(FVector3f(52.f, 26.f, 10.f), FVector3f(24.f, 20.f, 16.f), 1, White, 0.25f, 13);
-		}
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_Rock"), Mesh, true);
-	}
-	{
 		// Remains: a spine, a few ribs and a skull lying on the ground (instance colour: pale bone).
 		FEvoMeshData Mesh;
 		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 8.f), FVector3f(62.f, 6.f, 6.f), 1, White);
@@ -367,32 +255,6 @@ void FEvoContentBuilder::BuildMeshes()
 		}
 		Mesh.AddIcosphere(FVector3f(70.f, 0.f, 14.f), FVector3f(19.f, 14.f, 13.f), 1, White, 0.1f, 40);
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_Remains"), Mesh);
-	}
-	{
-		// Cactus: a ribbed column with two arms.
-		FEvoMeshData Mesh;
-		const FLinearColor Green(1.f, 0.85f, 0.f);
-		Mesh.AddCylinder(FVector3f(0.f, 0.f, -6.f), 92.f, 13.f, 11.f, 7, Green);
-		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 86.f), FVector3f(11.f, 11.f, 9.f), 1, Green);
-		Mesh.AddIcosphere(FVector3f(-15.f, 0.f, 40.f), FVector3f(12.f, 8.f, 8.f), 1, Green);
-		Mesh.AddCylinder(FVector3f(-24.f, 0.f, 38.f), 30.f, 8.f, 7.f, 6, Green);
-		Mesh.AddIcosphere(FVector3f(-24.f, 0.f, 68.f), FVector3f(7.f, 7.f, 6.f), 1, Green);
-		Mesh.AddIcosphere(FVector3f(14.f, 0.f, 54.f), FVector3f(11.f, 7.f, 7.f), 1, Green);
-		Mesh.AddCylinder(FVector3f(22.f, 0.f, 52.f), 22.f, 7.f, 6.f, 6, Green);
-		Mesh.AddIcosphere(FVector3f(22.f, 0.f, 74.f), FVector3f(6.f, 6.f, 5.f), 1, Green);
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_Cactus"), Mesh);
-	}
-	{
-		// Reeds: tall blades and two brown cattails.
-		FEvoMeshData Mesh;
-		const FVector3f Stems[] = { {0.f, 0.f, 100.f}, {10.f, 6.f, 84.f}, {-9.f, 5.f, 90.f}, {4.f, -10.f, 76.f}, {-6.f, -8.f, 95.f} };
-		for (const FVector3f& Stem : Stems)
-		{
-			Mesh.AddCone(FVector3f(Stem.X, Stem.Y, -4.f), Stem.Z, 3.5f, 4, FLinearColor(1.f, 0.6f, 0.f));
-		}
-		Mesh.AddCylinder(FVector3f(0.f, 0.f, 70.f), 18.f, 4.5f, 4.5f, 6, FLinearColor(0.f, 0.8f, 0.f));
-		Mesh.AddCylinder(FVector3f(-6.f, -8.f, 66.f), 16.f, 4.f, 4.f, 6, FLinearColor(0.f, 0.8f, 0.f));
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_Reed"), Mesh);
 	}
 	{
 		// Kelp: two wavy strands of stacked leaves.
@@ -421,41 +283,6 @@ void FEvoContentBuilder::BuildMeshes()
 		}
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_Coral"), Mesh);
 	}
-	{
-		// Mushrooms: a big one and a small one (cap takes the instance colour).
-		FEvoMeshData Mesh;
-		const FLinearColor Stem(0.f, 0.9f, 0.f);
-		const FLinearColor Cap(1.f, 1.f, 0.f);
-		Mesh.AddCylinder(FVector3f(0.f, 0.f, -4.f), 62.f, 11.f, 9.f, 6, Stem);
-		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 64.f), FVector3f(36.f, 36.f, 20.f), 1, Cap);
-		Mesh.AddCylinder(FVector3f(34.f, 14.f, -4.f), 34.f, 7.f, 6.f, 6, Stem);
-		Mesh.AddIcosphere(FVector3f(34.f, 14.f, 34.f), FVector3f(20.f, 20.f, 12.f), 1, Cap);
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_Mushroom"), Mesh);
-	}
-	{
-		// Palm tree: bent trunk and a crown of drooping leaves (Blender model when exported).
-		FEvoMeshData Mesh;
-		if (FromArt(TEXT("PalmTree"), Mesh))
-		{
-			CreateStaticMesh(TEXT("/Game/Meshes/SM_PalmTree"), Mesh);
-		}
-		else
-		{
-		const FLinearColor Trunk(0.f, 0.4f, 0.f);
-		Mesh.AddCylinder(FVector3f(0.f, 0.f, -6.f), 36.f, 8.f, 7.f, 6, Trunk);
-		Mesh.AddCylinder(FVector3f(4.f, 0.f, 28.f), 32.f, 7.f, 6.f, 6, Trunk);
-		Mesh.AddCylinder(FVector3f(11.f, 0.f, 58.f), 30.f, 6.f, 5.f, 6, Trunk);
-		for (int32 Leaf = 0; Leaf < 7; ++Leaf)
-		{
-			const float A = Leaf * 2.f * PI / 7.f;
-			const FVector3f Dir(FMath::Cos(A), FMath::Sin(A), 0.f);
-			Mesh.AddIcosphere(FVector3f(17.f, 0.f, 88.f) + Dir * 26.f - FVector3f(0.f, 0.f, 6.f), FVector3f(28.f, 28.f, 4.f) * FVector3f(FMath::Abs(Dir.X) * 0.7f + 0.3f, FMath::Abs(Dir.Y) * 0.7f + 0.3f, 1.f), 1, FLinearColor(1.f, 0.8f, 0.f), 0.1f, 40 + Leaf);
-		}
-		Mesh.AddIcosphere(FVector3f(17.f, 0.f, 88.f), FVector3f(9.f), 1, FLinearColor(0.f, 0.5f, 0.f));
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_PalmTree"), Mesh);
-		}
-	}
-
 	// ---- Food plants (they follow a food stock: R = 1 takes the instance colour, R = 0 the trunk colour)
 	{
 		// Fruit: a hanging bunch of round fruits on a short stalk.

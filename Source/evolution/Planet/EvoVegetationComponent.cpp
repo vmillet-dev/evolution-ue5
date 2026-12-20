@@ -77,7 +77,22 @@ void UEvoVegetationComponent::OnUnregister()
 	}
 	TypeMeshes.Reset();
 	Types.Reset();
+	Meshes.Reset();
 	Super::OnUnregister();
+}
+
+int32 UEvoVegetationComponent::GetDrawnInstances(int32 TypeIndex) const
+{
+	if (!Types.IsValidIndex(TypeIndex))
+	{
+		return 0;
+	}
+	int32 Count = 0;
+	for (int32 M = Types[TypeIndex].FirstMesh; M < Types[TypeIndex].FirstMesh + Types[TypeIndex].NumMeshes; ++M)
+	{
+		Count += Meshes[M].Transforms.Num();
+	}
+	return Count;
 }
 
 void UEvoVegetationComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -112,7 +127,7 @@ void UEvoVegetationComponent::BuildSlots()
 	AEvoPlanet* Planet = GetPlanet();
 	const FEvoHexGrid& Grid = *Planet->GetGrid();
 
-	// One instanced mesh per flora type.
+	// One instanced mesh per model of each flora type (its Mesh and its Variants).
 	for (UInstancedStaticMeshComponent* Ism : TypeMeshes)
 	{
 		if (Ism)
@@ -122,6 +137,7 @@ void UEvoVegetationComponent::BuildSlots()
 	}
 	TypeMeshes.Reset();
 	Types.Reset();
+	Meshes.Reset();
 	Types.SetNum(Flora->Types.Num());
 	for (TArray<int32>& Candidates : LayerTypes)
 	{
@@ -130,30 +146,48 @@ void UEvoVegetationComponent::BuildSlots()
 	for (int32 TypeIndex = 0; TypeIndex < Flora->Types.Num(); ++TypeIndex)
 	{
 		const FEvoFloraType& Type = Flora->Types[TypeIndex];
-		if (!Type.Mesh)
+		TArray<UStaticMesh*, TInlineAllocator<8>> Models;
+		if (Type.Mesh)
+		{
+			Models.Add(Type.Mesh);
+		}
+		for (UStaticMesh* Variant : Type.Variants)
+		{
+			if (Variant)
+			{
+				Models.Add(Variant);
+			}
+		}
+		if (Models.IsEmpty())
 		{
 			continue;
 		}
-		UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
-		Ism->SetupAttachment(Planet->GetRootComponent());
-		Ism->SetStaticMesh(Type.Mesh);
-		if (Type.Material)
+		FTypeRuntime& Runtime = Types[TypeIndex];
+		Runtime.FirstMesh = Meshes.Num();
+		Runtime.NumMeshes = Models.Num();
+		Runtime.Food = Type.FoodResource.IsNone() ? INDEX_NONE : Planet->GetSimulation()->FindFood(Type.FoodResource);
+		for (UStaticMesh* Model : Models)
 		{
-			Ism->SetMaterial(0, Type.Material);
+			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+			Ism->SetupAttachment(Planet->GetRootComponent());
+			Ism->SetStaticMesh(Model);
+			if (Type.Material)
+			{
+				Ism->SetMaterial(0, Type.Material);
+			}
+			Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Ism->SetGenerateOverlapEvents(false);
+			Ism->SetCanEverAffectNavigation(false);
+			Ism->SetCastShadow(Type.bCastShadow);
+			Ism->NumCustomDataFloats = 4;
+			if (Type.CullDistance > 0.f)
+			{
+				Ism->SetCullDistances(0, FMath::RoundToInt(Type.CullDistance));
+			}
+			Ism->RegisterComponent();
+			Meshes.AddDefaulted_GetRef().Ism = Ism;
+			TypeMeshes.Add(Ism);
 		}
-		Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Ism->SetGenerateOverlapEvents(false);
-		Ism->SetCanEverAffectNavigation(false);
-		Ism->SetCastShadow(Type.bCastShadow);
-		Ism->NumCustomDataFloats = 4;
-		if (Type.CullDistance > 0.f)
-		{
-			Ism->SetCullDistances(0, FMath::RoundToInt(Type.CullDistance));
-		}
-		Ism->RegisterComponent();
-		Types[TypeIndex].Ism = Ism;
-		Types[TypeIndex].Food = Type.FoodResource.IsNone() ? INDEX_NONE : Planet->GetSimulation()->FindFood(Type.FoodResource);
-		TypeMeshes.Add(Ism);
 		// Types with slots of their own never compete for the shared slots of their layer.
 		if (Type.OwnSlots <= 0)
 		{
@@ -182,6 +216,8 @@ void UEvoVegetationComponent::BuildSlots()
 		Slot.Yaw = Rng.FRandRange(0.f, 2.f * PI);
 		Slot.Tilt = FVector2f(Rng.FRandRange(-1.f, 1.f), Rng.FRandRange(-1.f, 1.f));
 		Slot.SizeJitter = Rng.FRand();
+		Slot.WidthPick = Rng.FRand();
+		Slot.VariantPick = Rng.FRand();
 		Slot.Threshold = (S + Rng.FRandRange(0.15f, 0.85f)) / FMath::Max(1, Count) * 0.85f + 0.05f;
 		Slot.Pick = Rng.FRand();
 	};
@@ -200,7 +236,7 @@ void UEvoVegetationComponent::BuildSlots()
 		for (int32 TypeIndex = 0; TypeIndex < Flora->Types.Num(); ++TypeIndex)
 		{
 			const FEvoFloraType& Type = Flora->Types[TypeIndex];
-			if (Type.OwnSlots > 0 && Types[TypeIndex].Ism.IsValid())
+			if (Type.OwnSlots > 0 && Types[TypeIndex].NumMeshes > 0)
 			{
 				for (int32 S = 0; S < Type.OwnSlots; ++S)
 				{
@@ -309,10 +345,10 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 	const int32 SurfaceVersion = Planet->GetSurfaceVersion();
 	const float Margin = ShoreMargin * Spacing;
 
-	for (FTypeRuntime& Type : Types)
+	for (FMeshRuntime& Mesh : Meshes)
 	{
-		Type.Transforms.Reset();
-		Type.CustomData.Reset();
+		Mesh.Transforms.Reset();
+		Mesh.CustomData.Reset();
 	}
 
 	// Food stocks and what each cell could grow, read once per update for the foods shown.
@@ -370,7 +406,7 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 	TypeActive.SetNum(Types.Num());
 	for (int32 T = 0; T < Types.Num(); ++T)
 	{
-		TypeActive[T] = Types[T].Ism.IsValid();
+		TypeActive[T] = Types[T].NumMeshes > 0;
 	}
 
 	// Fixed ranges of whole cells, processed in parallel; outputs are joined in range order so instances keep their order.
@@ -378,12 +414,12 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 	ParallelFor(ChunkOutputs.Num(), [&](int32 Chunk)
 	{
 	FChunkOutput& Out = ChunkOutputs[Chunk];
-	Out.Transforms.SetNum(Types.Num());
-	Out.CustomData.SetNum(Types.Num());
-	for (int32 T = 0; T < Types.Num(); ++T)
+	Out.Transforms.SetNum(Meshes.Num());
+	Out.CustomData.SetNum(Meshes.Num());
+	for (int32 M = 0; M < Meshes.Num(); ++M)
 	{
-		Out.Transforms[T].Reset();
-		Out.CustomData[T].Reset();
+		Out.Transforms[M].Reset();
+		Out.CustomData[M].Reset();
 	}
 	for (int32 SlotIndex = ChunkStarts[Chunk]; SlotIndex < ChunkStarts[Chunk + 1]; ++SlotIndex)
 	{
@@ -394,6 +430,7 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		const float Food = Biomass[Cell] / MaxB;
 
 		int32 Desired = INDEX_NONE;
+		float DesiredGrowth = 1.f;
 		if (Slot.FixedType != INDEX_NONE)
 		{
 			Desired = IsEligible(Flora->Types[Slot.FixedType], Biomes[Cell], Temperature, Altitude) ? Slot.FixedType : INDEX_NONE;
@@ -443,6 +480,7 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 			}
 			const float Presence = bFollows ? Growth * Type.Density : Type.Density;
 			bVisible = Presence >= Slot.Threshold;
+			DesiredGrowth = FMath::Clamp(Growth, 0.f, 1.f);
 		}
 
 		// Change type only once the old plant has withered away.
@@ -517,8 +555,13 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		const FQuat Rotation = Upright * Tilt * FQuat(FVector::UpVector, Slot.Yaw);
 		const float Eased = Slot.Scale * Slot.Scale * (3.f - 2.f * Slot.Scale);
 		const float RipeScale = bRipeness ? FMath::Lerp(Type.DepletedScale, 1.f, Ripeness) : 1.f;
-		const float Height = Type.Size * Spacing * FMath::Lerp(Type.SizeJitter.X, Type.SizeJitter.Y, Slot.SizeJitter) * Eased * RipeScale;
+		// Young plants where they barely grow (thin woods, forest edges), tall ones where they thrive.
+		const float GrowthScale = Slot.Type == Desired ? FMath::Lerp(1.f - Type.SizeFromGrowth, 1.f, DesiredGrowth) : 1.f;
+		const float Height = Type.Size * Spacing * FMath::Lerp(Type.SizeJitter.X, Type.SizeJitter.Y, Slot.SizeJitter) * Eased * RipeScale * GrowthScale;
 		const float Scale = Height / FMath::Max(Type.MeshHeight, 1.f);
+		const float Width = FMath::Lerp(Type.WidthJitter.X, Type.WidthJitter.Y, Slot.WidthPick);
+		const FTypeRuntime& Runtime = Types[Slot.Type];
+		const int32 MeshIndex = Runtime.FirstMesh + FMath::Min(FMath::FloorToInt(Slot.VariantPick * Runtime.NumMeshes), Runtime.NumMeshes - 1);
 
 		const FVector Base = Position - Up * (Height * Sink + 1.f);
 		if (Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) && Slot.Scale >= 0.75f)
@@ -530,7 +573,7 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		{
 			continue;
 		}
-		Out.Transforms[Slot.Type].Add(FTransform(Rotation, Base, FVector(Scale)));
+		Out.Transforms[MeshIndex].Add(FTransform(Rotation, Base, FVector(Scale * Width, Scale * Width, Scale)));
 
 		FLinearColor Color;
 		const float Variation = 0.9f + 0.2f * FMath::Frac(Slot.Yaw * 3.7f);
@@ -565,7 +608,7 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 			// An eaten plant fades to bare stalks or stripped twigs, and ripens again as its stock grows back.
 			Color = FMath::Lerp(Type.DepletedColor * Variation, Color, FMath::SmoothStep(0.f, 1.f, Ripeness));
 		}
-		TArray<float>& Data = Out.CustomData[Slot.Type];
+		TArray<float>& Data = Out.CustomData[MeshIndex];
 		Data.Add(Color.R);
 		Data.Add(Color.G);
 		Data.Add(Color.B);
@@ -574,20 +617,20 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 	});
 	for (const FChunkOutput& Out : ChunkOutputs)
 	{
-		for (int32 T = 0; T < Types.Num() && T < Out.Transforms.Num(); ++T)
+		for (int32 M = 0; M < Meshes.Num() && M < Out.Transforms.Num(); ++M)
 		{
-			Types[T].Transforms.Append(Out.Transforms[T]);
-			Types[T].CustomData.Append(Out.CustomData[T]);
+			Meshes[M].Transforms.Append(Out.Transforms[M]);
+			Meshes[M].CustomData.Append(Out.CustomData[M]);
 		}
 	}
 
 	const double SyncStart = FPlatformTime::Seconds();
 	LastLoopMs = static_cast<float>((SyncStart - StartSeconds) * 1000.0);
-	for (FTypeRuntime& Type : Types)
+	for (FMeshRuntime& Mesh : Meshes)
 	{
-		if (UInstancedStaticMeshComponent* Ism = Type.Ism.Get())
+		if (UInstancedStaticMeshComponent* Ism = Mesh.Ism.Get())
 		{
-			EvoVegetationPrivate::Sync(Ism, Type.Transforms, Type.CustomData);
+			EvoVegetationPrivate::Sync(Ism, Mesh.Transforms, Mesh.CustomData);
 		}
 	}
 }

@@ -17,6 +17,7 @@
 #include "UI/EvoHUDWidget.h"
 #include "Planet/EvoSkyEnvironment.h"
 #include "Planet/EvoVegetationComponent.h"
+#include "Planet/EvoGroundCoverComponent.h"
 #include "Planet/EvoCellParticlesComponent.h"
 #include "Planet/EvoAmbientLifeComponent.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
@@ -696,6 +697,11 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoShotCommand(TEXT("evo.Shot"), TEX
 	{
 		const FString Name = Args.IsValidIndex(0) ? Args[0] : TEXT("shot");
 		const bool bShowUI = !(Args.IsValidIndex(1) && Args[1].Equals(TEXT("noui"), ESearchCase::IgnoreCase));
+		// The scene alone: the cells highlighted under the cursor are hidden too (until a shot with the interface).
+		if (AEvoPlanet* Planet = EvoDevPrivate::FindPlanet(World))
+		{
+			Planet->SetBrushPreviewHidden(!bShowUI);
+		}
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ScreenShotDir() / TEXT("Evolution") / (Name + TEXT(".png")));
 		FScreenshotRequest::RequestScreenshot(Path, bShowUI, false);
 		UE_LOG(LogEvolution, Display, TEXT("Screenshot requested: %s"), *Path);
@@ -782,6 +788,10 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoVisualsCommand(TEXT("evo.Visuals"
 			if (Drawn > 0) { Flora += FString::Printf(TEXT(" %s=%d"), *Vegetation->Flora->Types[T].Name.ToString(), Drawn); }
 		}
 		UE_LOG(LogEvolution, Display, TEXT("evo.Visuals flora: %d instances over %d slots, update %.2f ms (slots %.2f ms):%s"), Total, Vegetation->GetSlotCount(), Vegetation->GetLastUpdateMs(), Vegetation->GetLastLoopMs(), *Flora);
+		if (const UEvoGroundCoverComponent* Cover = Planet->GetGroundCover())
+		{
+			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals ground cover: %d items, rebuild %.2f ms"), Cover->GetDrawnItems(), Cover->GetLastUpdateMs());
+		}
 		if (const UEvoCellParticlesComponent* Particles = Planet->GetCellParticles())
 		{
 			FString Effects;

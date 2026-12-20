@@ -89,6 +89,11 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora")
 	TObjectPtr<UStaticMesh> Mesh;
 
+	/** Other models of the same plant: each slot picks one of Mesh and these (the generated variants SM_<Name>_1, _2...,
+	 *  or models of your own). Variants should share MeshHeight. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora")
+	TArray<TObjectPtr<UStaticMesh>> Variants;
+
 	/** Optional override (must read per-instance custom data 0..2 for its colour). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora")
 	TObjectPtr<UMaterialInterface> Material;
@@ -151,6 +156,15 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
 	FVector2D SizeJitter = FVector2D(0.75f, 1.25f);
 
+	/** Width relative to the height, drawn per plant (min, max): slender or spreading individuals of the same model. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
+	FVector2D WidthJitter = FVector2D(1.f, 1.f);
+
+	/** Smaller where the plant barely grows (0: same size everywhere; 0.4: young trees at forest edges and in thin
+	 *  woods, tall ones in dense old forests). Reads the same growth as the presence (tree cover, grass, food stock). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape", meta = (ClampMin = "0", ClampMax = "0.9"))
+	float SizeFromGrowth = 0.f;
+
 	/** Random tilt (degrees) for a less regular look. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
 	float TiltDegrees = 6.f;
@@ -179,6 +193,92 @@ struct EVOLUTION_API FEvoFloraType
 	/** Hidden beyond this camera distance (0 = always drawn). Small plants fade out far away. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rendering")
 	float CullDistance = 0.f;
+};
+
+/** What makes a ground cover type grow in a cell. */
+UENUM(BlueprintType)
+enum class EEvoGroundCoverSource : uint8
+{
+	/** The cell's grass (plants layer): lush meadows are carpeted, grazed or dry ground thins out. */
+	Grass,
+	/** The opposite of the grass: dry tufts and pebbles where little grows. */
+	Dryness,
+	/** The tree cover: ferns, leaf litter and moss of the forest floor. */
+	Trees,
+	/** Only the biome weights and the temperature. */
+	Always
+};
+
+/**
+ * A small plant or mineral drawn densely around the camera when it is close to the ground (grass blades, clover, wild
+ * flowers, leaf litter, small stones). Placed on the rendered terrain triangles, never on beaches, steep rock or snow.
+ * Rendering only: it reads the cells (biome, grass, trees, temperature) and the terrain colour, never feeds back.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoGroundCoverType
+{
+	GENERATED_BODY()
+
+	FEvoGroundCoverType() { for (float& W : BiomeWeights) { W = 0.f; } }
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover")
+	FName Name;
+
+	/** Each item picks one of these models. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover")
+	TArray<TObjectPtr<UStaticMesh>> Meshes;
+
+	/** Must read per-instance custom data 0..2 for its colour (M_Grass does). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover")
+	TObjectPtr<UMaterialInterface> Material;
+
+	/** Height of the models in their own units. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover")
+	float MeshHeight = 100.f;
+
+	/** Density factor per biome (0 = never). */
+	UPROPERTY(EditAnywhere, Category = "Placement", meta = (ArraySizeEnum = "/Script/evolution.EEvoBiome", ClampMin = "0"))
+	float BiomeWeights[8];
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
+	EEvoGroundCoverSource Source = EEvoGroundCoverSource::Grass;
+
+	/** Only grows between these temperatures (deg C). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
+	FVector2D TemperatureRange = FVector2D(-100.f, 100.f);
+
+	/** Items per cell at full presence, next to the camera (farther away they thin out). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (ClampMin = "0", ClampMax = "2000"))
+	float ItemsPerCell = 200.f;
+
+	/** World height relative to the cell spacing. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
+	float Size = 0.03f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
+	FVector2D SizeJitter = FVector2D(0.7f, 1.3f);
+
+	/** Random tilt (degrees). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
+	float TiltDegrees = 12.f;
+
+	/** Leaves: the terrain colour under the item, a little brighter (grass that blends into the ground far away). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")
+	EEvoFloraTint Tint = EEvoFloraTint::Leaves;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")
+	FLinearColor FixedColor = FLinearColor(0.5f, 0.5f, 0.5f);
+
+	/** Brightness of Leaves items relative to the ground under them. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")
+	float GroundBrightness = 1.15f;
+
+	/** Colour variation between items (brightness, and a shift towards yellow or blue for Leaves). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color", meta = (ClampMin = "0", ClampMax = "0.5"))
+	float ColorVariation = 0.12f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rendering")
+	bool bCastShadow = false;
 };
 
 /** How the particles of a cell effect move. */
@@ -287,15 +387,15 @@ class EVOLUTION_API UEvoFloraSet : public UPrimaryDataAsset
 public:
 	UEvoFloraSet()
 	{
-		// Seven tree slots spread over the cell: forests read as a closed carpet of crowns, creatures of the canopy sit among them.
-		SlotsPerLayer[0] = 7; SlotsPerLayer[1] = 2; SlotsPerLayer[2] = 10; SlotsPerLayer[3] = 2; SlotsPerLayer[4] = 3; SlotsPerLayer[5] = 3;
+		// Twenty tree slots spread over the cell: wooded cells read as a dense carpet of crowns, creatures of the canopy sit among them.
+		SlotsPerLayer[0] = 20; SlotsPerLayer[1] = 4; SlotsPerLayer[2] = 12; SlotsPerLayer[3] = 3; SlotsPerLayer[4] = 3; SlotsPerLayer[5] = 3;
 	}
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora", meta = (TitleProperty = "Name"))
 	TArray<FEvoFloraType> Types;
 
 	/** Slots per cell for each layer (canopy, understory, ground, rocks, aquatic, remains). */
-	UPROPERTY(EditAnywhere, Category = "Flora", meta = (ArraySizeEnum = "/Script/evolution.EEvoFloraLayer", ClampMin = "0", ClampMax = "12"))
+	UPROPERTY(EditAnywhere, Category = "Flora", meta = (ArraySizeEnum = "/Script/evolution.EEvoFloraLayer", ClampMin = "0", ClampMax = "32"))
 	int32 SlotsPerLayer[6];
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
@@ -324,4 +424,32 @@ public:
 	/** Camera altitude (fraction of the planet radius) under which particles use their near budget and size. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Particles")
 	float NearAltitude = 0.25f;
+
+	/** Dense small plants around the camera close to the ground (grass blades, clover, flowers, litter, stones). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover", meta = (TitleProperty = "Name"))
+	TArray<FEvoGroundCoverType> GroundCover;
+
+	/** Camera altitude (fraction of the planet radius above the sea) above which no ground cover is drawn. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover")
+	float GroundCoverMaxAltitude = 0.32f;
+
+	/** Radius of the covered area in cell spacings: near the ground, then at the maximum altitude. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover")
+	FVector2D GroundCoverRadius = FVector2D(2.4f, 4.f);
+
+	/** Most items drawn at once (the density is lowered evenly beyond). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover", meta = (ClampMin = "1000"))
+	int32 MaxGroundCoverItems = 60000;
+
+	/** No cover below this height above the sea (fraction of the relief height): the beaches of M_Terrain (BeachHeight). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover")
+	float GroundCoverBeachHeight = 0.03f;
+
+	/** No cover on slopes steeper than this (1 - cos of the slope): the rock of M_Terrain starts at RockSlope. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover")
+	float GroundCoverMaxSlope = 0.14f;
+
+	/** No cover where the snow cover (terrain vertex alpha) passes this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover", meta = (ClampMin = "0", ClampMax = "1"))
+	float GroundCoverMaxSnow = 0.4f;
 };

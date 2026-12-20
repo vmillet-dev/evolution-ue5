@@ -33,8 +33,8 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void OnUnregister() override;
 
-	/** Instances drawn for a flora type at the last update, and slots per planet (rendering budget checks). */
-	int32 GetDrawnInstances(int32 TypeIndex) const { return Types.IsValidIndex(TypeIndex) ? Types[TypeIndex].Transforms.Num() : 0; }
+	/** Instances drawn for a flora type (all its variants) at the last update, and slots per planet (rendering budget checks). */
+	int32 GetDrawnInstances(int32 TypeIndex) const;
 	int32 GetSlotCount() const { return Slots.Num(); }
 	/** Milliseconds spent by the last slot update. */
 	float GetLastUpdateMs() const { return LastUpdateMs; }
@@ -77,6 +77,8 @@ private:
 		float Yaw = 0.f;
 		FVector2f Tilt = FVector2f::ZeroVector;
 		float SizeJitter = 1.f;
+		float WidthPick = 0.5f;		// stable random value: width of the plant within the type's WidthJitter
+		float VariantPick = 0.f;	// stable random value: which model of the type (Mesh or one of its Variants)
 		float Threshold = 0.5f;		// plants ratio (or density) needed to appear
 		float Pick = 0.f;			// stable random value used to choose the type
 		float Scale = 0.f;			// current animated scale
@@ -88,11 +90,19 @@ private:
 		uint8 Layer = 0;
 	};
 
-	struct FTypeRuntime
+	/** One instanced mesh: a model of a flora type (its Mesh or one of its Variants). */
+	struct FMeshRuntime
 	{
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Ism;
 		TArray<FTransform> Transforms;
 		TArray<float> CustomData;
+	};
+
+	struct FTypeRuntime
+	{
+		/** Its models in Meshes: FirstMesh .. FirstMesh + NumMeshes - 1. */
+		int32 FirstMesh = 0;
+		int32 NumMeshes = 0;
 		/** Simulation food resource it follows (FEvoFloraType::FoodResource), INDEX_NONE for plants and minerals. */
 		int32 Food = INDEX_NONE;
 	};
@@ -107,6 +117,7 @@ private:
 	TArray<TObjectPtr<UInstancedStaticMeshComponent>> TypeMeshes;
 
 	TArray<FTypeRuntime> Types;
+	TArray<FMeshRuntime> Meshes;
 	/** Candidate types per layer. */
 	TArray<int32> LayerTypes[static_cast<int32>(EEvoFloraLayer::Count)];
 	TArray<FSlot> Slots;
@@ -115,7 +126,7 @@ private:
 	float Timer = 0.f;
 	float LastUpdateMs = 0.f;
 	float LastLoopMs = 0.f;
-	/** Per-range outputs of the parallel update, joined in range order. */
+	/** Per-range outputs of the parallel update (per mesh), joined in range order. */
 	struct FChunkOutput
 	{
 		TArray<TArray<FTransform>> Transforms;

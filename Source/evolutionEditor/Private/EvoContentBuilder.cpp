@@ -193,9 +193,24 @@ UStaticMesh* FEvoContentBuilder::CreateStaticMesh(const FString& PackagePath, co
 	{
 		return LoadAsset<UStaticMesh>(PackagePath);
 	}
+	return WriteStaticMesh(PackagePath, Data, bLODs);
+}
 
-	UPackage* Package = CreatePackage(*PackagePath);
-	UStaticMesh* Mesh = NewObject<UStaticMesh>(Package, *AssetName(PackagePath), RF_Public | RF_Standalone);
+UStaticMesh* FEvoContentBuilder::WriteStaticMesh(const FString& PackagePath, const FEvoMeshData& Data, bool bLODs)
+{
+	UStaticMesh* Mesh = AssetExists(PackagePath) ? LoadAsset<UStaticMesh>(PackagePath) : nullptr;
+	if (Mesh)
+	{
+		// Rewritten in place: materials and LODs are set again below, references to the asset stay valid.
+		Mesh->Modify();
+		Mesh->SetNumSourceModels(0);
+		Mesh->GetStaticMaterials().Reset();
+	}
+	else
+	{
+		UPackage* Package = CreatePackage(*PackagePath);
+		Mesh = NewObject<UStaticMesh>(Package, *AssetName(PackagePath), RF_Public | RF_Standalone);
+	}
 
 	FMeshDescription Description;
 	FStaticMeshAttributes Attributes(Description);

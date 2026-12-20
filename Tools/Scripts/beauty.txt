@@ -1,6 +1,6 @@
 # Beauty shots of the planet without the interface (art direction: soft, colourful, detailed).
 # The prototype level after 8 minutes, then seed 8919 after 15 minutes (dry plains, lakes), from orbit down to the
-# ground, a pole (snow) and close-ups of forests. The sun is placed for each view (evo.Sun).
+# ground, a pole (snow), close-ups of forests and views at ground level (ground cover, terrain detail). The sun is placed for each view (evo.Sun).
 #   .\Tools\RunGame.ps1 -Script Tools\Scripts\beauty.txt
 wait 3
 evo.Skip 480
@@ -41,6 +41,19 @@ evo.Sun
 wait 2
 evo.Shot beauty_proto_forest_low noui
 wait 1
+evo.ViewHerd 0.05 canopy
+wait 4
+evo.Sun
+wait 2
+evo.Shot beauty_proto_forest_floor noui
+wait 1
+evo.ViewHerd 0.06
+wait 4
+evo.Sun
+wait 2
+evo.Shot beauty_proto_meadow noui
+wait 1
+evo.Visuals
 evo.NewGame 8919
 evo.Skip 900
 evo.Gallery close
@@ -69,4 +82,11 @@ evo.Sun
 wait 2
 evo.Shot beauty_low noui
 wait 1
+evo.Camera 0.06 10 -150
+wait 4
+evo.Sun
+wait 2
+evo.Shot beauty_ground noui
+wait 1
+evo.Visuals
 evo.Quit

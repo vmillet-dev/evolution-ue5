@@ -753,13 +753,31 @@ void FEvoContentBuilder::BuildGameplayData()
 	if (bCreated)
 	{
 		UMaterialInterface* Vegetation = Material(TEXT("M_Vegetation"));
+		// Two sided, lit from above: blades, fronds and petals.
+		UMaterialInterface* GrassMaterial = Material(TEXT("M_Grass"));
 		enum : int32 { Ocean, Coast, Plain, Forest, Desert, Tundra, Ice, Mountain };
+		// Generated variants of a model (SM_<Name>_1, _2...: DA_FloraRecipes), picked per slot.
+		auto Variants = [this](const TCHAR* MeshName)
+		{
+			TArray<TObjectPtr<UStaticMesh>> Out;
+			for (int32 K = 1; K < 16; ++K)
+			{
+				const FString Path = FString::Printf(TEXT("/Game/Meshes/%s_%d"), MeshName, K);
+				if (!AssetExists(Path))
+				{
+					break;
+				}
+				Out.Add(LoadAsset<UStaticMesh>(Path));
+			}
+			return Out;
+		};
 		auto Add = [&](const TCHAR* Name, const TCHAR* MeshName, UMaterialInterface* TypeMaterial, EEvoFloraLayer Layer, std::initializer_list<TPair<int32, float>> Weights,
 			FVector2D Temperatures, float Size, EEvoFloraTint Tint) -> FEvoFloraType&
 		{
 			FEvoFloraType& Type = Flora->Types.AddDefaulted_GetRef();
 			Type.Name = Name;
 			Type.Mesh = Mesh(MeshName);
+			Type.Variants = Variants(MeshName);
 			Type.Material = TypeMaterial;
 			Type.Layer = Layer;
 			for (const TPair<int32, float>& W : Weights)
@@ -772,40 +790,67 @@ void FEvoContentBuilder::BuildGameplayData()
 			return Type;
 		};
 		using L = EEvoFloraLayer;
-		// Smaller, denser trees spread over the cells: forests read as a carpet of crowns from orbit.
-		Add(TEXT("PineTree"), TEXT("SM_TreePine"), Vegetation, L::Canopy, { {Forest, 0.6f}, {Tundra, 0.45f}, {Mountain, 0.25f}, {Plain, 0.15f} }, FVector2D(-30.f, 16.f), 0.33f, EEvoFloraTint::Leaves).Density = 1.6f;
-		Add(TEXT("FirTree"), TEXT("SM_TreeFir"), Vegetation, L::Canopy, { {Forest, 0.45f}, {Tundra, 0.4f}, {Mountain, 0.3f}, {Plain, 0.1f} }, FVector2D(-40.f, 8.f), 0.36f, EEvoFloraTint::Leaves).Density = 1.6f;
-		Add(TEXT("RoundTree"), TEXT("SM_TreeRound"), Vegetation, L::Canopy, { {Forest, 0.7f}, {Plain, 0.2f}, {Coast, 0.1f} }, FVector2D(6.f, 34.f), 0.34f, EEvoFloraTint::Leaves).Density = 1.6f;
-		Add(TEXT("BroadTree"), TEXT("SM_TreeBroad"), Vegetation, L::Canopy, { {Forest, 0.35f}, {Plain, 0.15f}, {Coast, 0.06f} }, FVector2D(10.f, 38.f), 0.34f, EEvoFloraTint::Leaves).Density = 1.6f;
-		Add(TEXT("PalmTree"), TEXT("SM_PalmTree"), Vegetation, L::Canopy, { {Coast, 0.35f}, {Plain, 0.08f}, {Desert, 0.06f} }, FVector2D(22.f, 55.f), 0.4f, EEvoFloraTint::Leaves).Density = 1.6f;
-		Add(TEXT("Bush"), TEXT("SM_Bush"), Vegetation, L::Understory, { {Plain, 0.6f}, {Forest, 0.5f}, {Coast, 0.6f}, {Tundra, 0.4f}, {Desert, 0.15f}, {Mountain, 0.3f} }, FVector2D(-20.f, 42.f), 0.22f, EEvoFloraTint::Leaves);
-		FEvoFloraType& Cactus = Add(TEXT("Cactus"), TEXT("SM_Cactus"), Vegetation, L::Understory, { {Desert, 0.55f}, {Plain, 0.04f} }, FVector2D(18.f, 60.f), 0.26f, EEvoFloraTint::Fixed);
+		// Trees: many (20 slots per cell: wooded cells read as a carpet of crowns) at the size canopy creatures need, varied
+		// (models, widths, sizes), smaller where the cover is thin, tall in old forests.
+		auto Tree = [&](const TCHAR* Name, const TCHAR* MeshName, std::initializer_list<TPair<int32, float>> Weights, FVector2D Temperatures, float Size) -> FEvoFloraType&
+		{
+			FEvoFloraType& Type = Add(Name, MeshName, Vegetation, L::Canopy, Weights, Temperatures, Size, EEvoFloraTint::Leaves);
+			Type.Density = 1.6f;
+			Type.SizeJitter = FVector2D(0.72f, 1.3f);
+			Type.WidthJitter = FVector2D(0.85f, 1.2f);
+			Type.SizeFromGrowth = 0.35f;
+			return Type;
+		};
+		Tree(TEXT("PineTree"), TEXT("SM_TreePine"), { {Forest, 0.5f}, {Tundra, 0.4f}, {Mountain, 0.25f}, {Plain, 0.12f} }, FVector2D(-30.f, 16.f), 0.34f);
+		Tree(TEXT("FirTree"), TEXT("SM_TreeFir"), { {Forest, 0.4f}, {Tundra, 0.4f}, {Mountain, 0.3f}, {Plain, 0.08f} }, FVector2D(-40.f, 8.f), 0.37f);
+		Tree(TEXT("RoundTree"), TEXT("SM_TreeRound"), { {Forest, 0.6f}, {Plain, 0.2f}, {Coast, 0.1f} }, FVector2D(6.f, 34.f), 0.34f);
+		Tree(TEXT("BroadTree"), TEXT("SM_TreeBroad"), { {Forest, 0.3f}, {Plain, 0.16f}, {Coast, 0.06f}, {Desert, 0.03f} }, FVector2D(10.f, 40.f), 0.34f);
+		Tree(TEXT("BirchTree"), TEXT("SM_TreeBirch"), { {Forest, 0.3f}, {Tundra, 0.2f}, {Plain, 0.1f}, {Mountain, 0.08f} }, FVector2D(-20.f, 22.f), 0.36f);
+		Tree(TEXT("PalmTree"), TEXT("SM_PalmTree"), { {Coast, 0.35f}, {Plain, 0.08f}, {Desert, 0.06f} }, FVector2D(22.f, 55.f), 0.4f).WidthJitter = FVector2D(0.95f, 1.1f);
+		// Dead snags: a few in harsh lands, they do not follow the canopy.
+		FEvoFloraType& DeadTree = Add(TEXT("DeadTree"), TEXT("SM_DeadTree"), Vegetation, L::Canopy, { {Tundra, 0.05f}, {Mountain, 0.04f}, {Desert, 0.03f}, {Plain, 0.015f} }, FVector2D(-60.f, 60.f), 0.3f, EEvoFloraTint::Leaves);
+		DeadTree.bFollowsPlants = false;
+		DeadTree.Density = 0.25f;
+		DeadTree.TiltDegrees = 10.f;
+		FEvoFloraType& Bush = Add(TEXT("Bush"), TEXT("SM_Bush"), Vegetation, L::Understory, { {Plain, 0.5f}, {Forest, 0.4f}, {Coast, 0.5f}, {Tundra, 0.35f}, {Desert, 0.1f}, {Mountain, 0.25f} }, FVector2D(-20.f, 42.f), 0.22f, EEvoFloraTint::Leaves);
+		Bush.WidthJitter = FVector2D(0.85f, 1.3f);
+		Bush.Density = 1.3f;
+		FEvoFloraType& Fern = Add(TEXT("Fern"), TEXT("SM_Fern"), GrassMaterial, L::Understory, { {Forest, 0.45f}, {Coast, 0.08f}, {Plain, 0.04f} }, FVector2D(0.f, 36.f), 0.12f, EEvoFloraTint::Leaves);
+		Fern.Density = 1.4f;
+		Fern.bCastShadow = false;
+		Fern.CullDistance = 7000.f;
+		Fern.WidthJitter = FVector2D(0.85f, 1.2f);
+		FEvoFloraType& Shrub = Add(TEXT("Shrub"), TEXT("SM_Shrub"), Vegetation, L::Understory, { {Desert, 0.35f}, {Plain, 0.2f}, {Tundra, 0.25f}, {Mountain, 0.25f}, {Coast, 0.08f} }, FVector2D(-35.f, 55.f), 0.15f, EEvoFloraTint::Leaves);
+		Shrub.WidthJitter = FVector2D(0.8f, 1.3f);
+		Shrub.Density = 1.2f;
+		FEvoFloraType& Cactus = Add(TEXT("Cactus"), TEXT("SM_Cactus"), Vegetation, L::Understory, { {Desert, 0.45f}, {Plain, 0.04f} }, FVector2D(18.f, 60.f), 0.26f, EEvoFloraTint::Fixed);
 		Cactus.FixedColor = FLinearColor(0.22f, 0.45f, 0.2f);
 		Cactus.Density = 3.f;
-		FEvoFloraType& Grass = Add(TEXT("Grass"), TEXT("SM_GrassTuft"), Vegetation, L::Ground, { {Plain, 1.f}, {Coast, 0.6f}, {Forest, 0.45f}, {Tundra, 0.7f}, {Mountain, 0.35f}, {Desert, 0.12f} }, FVector2D(-25.f, 48.f), 0.1f, EEvoFloraTint::Leaves);
+		FEvoFloraType& Grass = Add(TEXT("Grass"), TEXT("SM_GrassTuft"), GrassMaterial, L::Ground, { {Plain, 1.f}, {Coast, 0.6f}, {Forest, 0.45f}, {Tundra, 0.7f}, {Mountain, 0.35f}, {Desert, 0.12f} }, FVector2D(-25.f, 48.f), 0.1f, EEvoFloraTint::Leaves);
 		Grass.SizeJitter = FVector2D(0.6f, 1.35f);
+		Grass.WidthJitter = FVector2D(0.8f, 1.3f);
 		Grass.Density = 1.6f;
 		Grass.bCastShadow = false;
-		// Small ground cover only shows up close: from orbit it would read as noise.
+		// Small plants of the cells only show up close: from orbit they would read as noise (the ground cover takes over below).
 		Grass.CullDistance = 7000.f;
 		Grass.Sink = 0.15f;
 		Grass.TiltDegrees = 12.f;
-		FEvoFloraType& DryGrass = Add(TEXT("DryGrass"), TEXT("SM_GrassTuft"), Vegetation, L::Ground, { {Desert, 0.4f}, {Plain, 0.4f}, {Tundra, 0.3f}, {Mountain, 0.25f}, {Coast, 0.15f} }, FVector2D(-40.f, 60.f), 0.1f, EEvoFloraTint::Fixed);
+		FEvoFloraType& DryGrass = Add(TEXT("DryGrass"), TEXT("SM_GrassTuft"), GrassMaterial, L::Ground, { {Desert, 0.4f}, {Plain, 0.4f}, {Tundra, 0.3f}, {Mountain, 0.25f}, {Coast, 0.15f} }, FVector2D(-40.f, 60.f), 0.1f, EEvoFloraTint::Fixed);
 		DryGrass.FixedColor = FLinearColor(0.5f, 0.42f, 0.2f);
 		DryGrass.bFollowsPlants = false;
 		DryGrass.Density = 0.9f;
 		DryGrass.CullDistance = 6000.f;
-		FEvoFloraType& Pebbles = Add(TEXT("Pebbles"), TEXT("SM_Rock"), CreatureMaterial, L::Ground, { {Desert, 0.25f}, {Plain, 0.12f}, {Mountain, 0.3f}, {Tundra, 0.2f}, {Coast, 0.15f}, {Ice, 0.15f} }, FVector2D(-100.f, 100.f), 0.07f, EEvoFloraTint::Ground);
-		Pebbles.bFollowsPlants = false;
-		Pebbles.SizeJitter = FVector2D(0.5f, 1.5f);
-		Pebbles.TiltDegrees = 30.f;
-		Pebbles.Sink = 0.3f;
-		Pebbles.bCastShadow = false;
-		Pebbles.CullDistance = 5000.f;
 		DryGrass.bCastShadow = false;
 		DryGrass.Sink = 0.15f;
 		DryGrass.TiltDegrees = 14.f;
-		FEvoFloraType& Flowers = Add(TEXT("Flowers"), TEXT("SM_Flower"), Vegetation, L::Ground, { {Plain, 0.3f}, {Forest, 0.08f}, {Coast, 0.1f}, {Tundra, 0.08f} }, FVector2D(2.f, 33.f), 0.085f, EEvoFloraTint::Flowers);
+		FEvoFloraType& Pebbles = Add(TEXT("Pebbles"), TEXT("SM_Pebbles"), Vegetation, L::Ground, { {Desert, 0.25f}, {Plain, 0.12f}, {Mountain, 0.3f}, {Tundra, 0.2f}, {Coast, 0.15f}, {Ice, 0.15f} }, FVector2D(-100.f, 100.f), 0.07f, EEvoFloraTint::Ground);
+		Pebbles.bFollowsPlants = false;
+		Pebbles.SizeJitter = FVector2D(0.6f, 1.5f);
+		Pebbles.TiltDegrees = 8.f;
+		Pebbles.Sink = 0.2f;
+		Pebbles.bCastShadow = false;
+		Pebbles.CullDistance = 5000.f;
+		FEvoFloraType& Flowers = Add(TEXT("Flowers"), TEXT("SM_Flower"), GrassMaterial, L::Ground, { {Plain, 0.3f}, {Forest, 0.08f}, {Coast, 0.1f}, {Tundra, 0.08f} }, FVector2D(2.f, 33.f), 0.085f, EEvoFloraTint::Flowers);
 		Flowers.Density = 1.3f;
 		Flowers.bCastShadow = false;
 		Flowers.CullDistance = 6500.f;
@@ -814,14 +859,20 @@ void FEvoContentBuilder::BuildGameplayData()
 		Mushrooms.FixedColor = FLinearColor(0.75f, 0.14f, 0.1f);
 		Mushrooms.bCastShadow = false;
 		Mushrooms.CullDistance = 4500.f;
-		FEvoFloraType& Reeds = Add(TEXT("Reeds"), TEXT("SM_Reed"), Vegetation, L::Ground, { {Coast, 0.45f} }, FVector2D(0.f, 40.f), 0.17f, EEvoFloraTint::Leaves);
+		FEvoFloraType& Deadwood = Add(TEXT("Deadwood"), TEXT("SM_Deadwood"), Vegetation, L::Ground, { {Forest, 0.07f}, {Tundra, 0.03f} }, FVector2D(-40.f, 40.f), 0.035f, EEvoFloraTint::Leaves);
+		Deadwood.bFollowsPlants = false;
+		Deadwood.TiltDegrees = 4.f;
+		Deadwood.Sink = 0.1f;
+		Deadwood.CullDistance = 6000.f;
+		FEvoFloraType& Reeds = Add(TEXT("Reeds"), TEXT("SM_Reed"), GrassMaterial, L::Ground, { {Coast, 0.45f} }, FVector2D(0.f, 40.f), 0.17f, EEvoFloraTint::Leaves);
 		Reeds.bCastShadow = false;
 		Reeds.CullDistance = 7000.f;
-		FEvoFloraType& Rock = Add(TEXT("Rock"), TEXT("SM_Rock"), CreatureMaterial, L::Rocks, { {Mountain, 0.9f}, {Desert, 0.45f}, {Tundra, 0.4f}, {Ice, 0.35f}, {Coast, 0.15f}, {Plain, 0.08f}, {Forest, 0.05f} }, FVector2D(-100.f, 100.f), 0.15f, EEvoFloraTint::Ground);
+		FEvoFloraType& Rock = Add(TEXT("Rock"), TEXT("SM_Rock"), Vegetation, L::Rocks, { {Mountain, 0.9f}, {Desert, 0.45f}, {Tundra, 0.4f}, {Ice, 0.35f}, {Coast, 0.15f}, {Plain, 0.08f}, {Forest, 0.05f} }, FVector2D(-100.f, 100.f), 0.15f, EEvoFloraTint::Ground);
 		Rock.bFollowsPlants = false;
 		Rock.SizeJitter = FVector2D(0.5f, 1.7f);
-		Rock.TiltDegrees = 25.f;
-		Rock.Sink = 0.25f;
+		Rock.WidthJitter = FVector2D(0.8f, 1.3f);
+		Rock.TiltDegrees = 12.f;
+		Rock.Sink = 0.2f;
 		// Kelp beds follow the kelp stock of the seabeds: grazed fronds shrink and pale, then grow back.
 		FEvoFloraType& Kelp = Add(TEXT("Kelp"), TEXT("SM_Kelp"), Vegetation, L::Aquatic, { {Ocean, 1.f} }, FVector2D(-5.f, 45.f), 0.22f, EEvoFloraTint::Fixed);
 		Kelp.FixedColor = FLinearColor(0.1f, 0.32f, 0.14f);
@@ -845,7 +896,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Coral.bFollowsPlants = false;
 		Coral.Density = 0.95f;
 		Coral.bCastShadow = false;
-		FEvoFloraType& SeaRock = Add(TEXT("SeaRock"), TEXT("SM_Rock"), CreatureMaterial, L::Aquatic, { {Ocean, 0.2f} }, FVector2D(-100.f, 100.f), 0.16f, EEvoFloraTint::Fixed);
+		FEvoFloraType& SeaRock = Add(TEXT("SeaRock"), TEXT("SM_Rock"), Vegetation, L::Aquatic, { {Ocean, 0.2f} }, FVector2D(-100.f, 100.f), 0.16f, EEvoFloraTint::Fixed);
 		SeaRock.FixedColor = FLinearColor(0.2f, 0.22f, 0.25f);
 		SeaRock.DepthRange = FVector2D(-0.8f, -0.01f);
 		SeaRock.bFollowsPlants = false;
@@ -948,6 +999,55 @@ void FEvoContentBuilder::BuildGameplayData()
 			FLinearColor(0.32f, 0.12f, 0.75f), FLinearColor(0.08f, 0.55f, 0.75f));
 		Sparkles.FarSizeScale = 3.f;
 		Flora->FlowerColors = { FLinearColor(0.95f, 0.82f, 0.2f), FLinearColor(0.95f, 0.35f, 0.45f), FLinearColor(0.55f, 0.4f, 0.95f), FLinearColor(0.97f, 0.97f, 0.94f), FLinearColor(0.95f, 0.5f, 0.15f), FLinearColor(0.3f, 0.6f, 0.95f) };
+
+		// Ground cover near the camera: a meadow of blades where the grass is lush, dry tufts and stones where it is not,
+		// clover and wild flowers among the grass, leaf litter and ferns under the trees.
+		auto Cover = [&](const TCHAR* Name, std::initializer_list<const TCHAR*> MeshNames, UMaterialInterface* CoverMaterial, EEvoGroundCoverSource Source,
+			std::initializer_list<TPair<int32, float>> Weights, float ItemsPerCell, float Size, EEvoFloraTint Tint) -> FEvoGroundCoverType&
+		{
+			FEvoGroundCoverType& Type = Flora->GroundCover.AddDefaulted_GetRef();
+			Type.Name = Name;
+			for (const TCHAR* MeshName : MeshNames)
+			{
+				Type.Meshes.Add(Mesh(MeshName));
+				Type.Meshes.Append(Variants(MeshName));
+			}
+			Type.Material = CoverMaterial;
+			Type.Source = Source;
+			for (const TPair<int32, float>& W : Weights)
+			{
+				Type.BiomeWeights[W.Key] = W.Value;
+			}
+			Type.ItemsPerCell = ItemsPerCell;
+			Type.Size = Size;
+			Type.Tint = Tint;
+			return Type;
+		};
+		FEvoGroundCoverType& Meadow = Cover(TEXT("MeadowGrass"), { TEXT("SM_GrassClump") }, GrassMaterial, EEvoGroundCoverSource::Grass,
+			{ {Plain, 1.f}, {Coast, 0.8f}, {Forest, 0.55f}, {Tundra, 0.65f}, {Mountain, 0.45f}, {Desert, 0.12f} }, 1500.f, 0.035f, EEvoFloraTint::Leaves);
+		Meadow.TemperatureRange = FVector2D(-22.f, 46.f);
+		FEvoGroundCoverType& DryTufts = Cover(TEXT("DryTufts"), { TEXT("SM_DryClump") }, GrassMaterial, EEvoGroundCoverSource::Dryness,
+			{ {Desert, 0.7f}, {Plain, 0.45f}, {Tundra, 0.5f}, {Mountain, 0.4f}, {Coast, 0.2f} }, 260.f, 0.03f, EEvoFloraTint::Fixed);
+		DryTufts.FixedColor = FLinearColor(0.52f, 0.43f, 0.21f);
+		FEvoGroundCoverType& Clover = Cover(TEXT("Clover"), { TEXT("SM_Clover") }, GrassMaterial, EEvoGroundCoverSource::Grass,
+			{ {Plain, 0.5f}, {Forest, 0.35f}, {Coast, 0.3f}, {Tundra, 0.15f} }, 120.f, 0.05f, EEvoFloraTint::Leaves);
+		Clover.GroundBrightness = 0.95f;
+		Clover.TemperatureRange = FVector2D(-5.f, 36.f);
+		FEvoGroundCoverType& Wildflowers = Cover(TEXT("Wildflowers"), { TEXT("SM_TinyFlowers") }, GrassMaterial, EEvoGroundCoverSource::Grass,
+			{ {Plain, 0.6f}, {Coast, 0.3f}, {Tundra, 0.3f}, {Forest, 0.2f}, {Mountain, 0.2f} }, 110.f, 0.03f, EEvoFloraTint::Flowers);
+		Wildflowers.TemperatureRange = FVector2D(2.f, 35.f);
+		FEvoGroundCoverType& Litter = Cover(TEXT("LeafLitter"), { TEXT("SM_Litter") }, GrassMaterial, EEvoGroundCoverSource::Trees,
+			{ {Forest, 1.f}, {Plain, 0.4f}, {Tundra, 0.4f}, {Coast, 0.3f} }, 220.f, 0.06f, EEvoFloraTint::Fixed);
+		Litter.FixedColor = FLinearColor(0.42f, 0.24f, 0.08f);
+		Litter.ColorVariation = 0.25f;
+		Litter.TiltDegrees = 4.f;
+		FEvoGroundCoverType& ForestFerns = Cover(TEXT("ForestFerns"), { TEXT("SM_Fern") }, GrassMaterial, EEvoGroundCoverSource::Trees,
+			{ {Forest, 0.8f}, {Coast, 0.15f} }, 50.f, 0.05f, EEvoFloraTint::Leaves);
+		ForestFerns.GroundBrightness = 1.05f;
+		ForestFerns.TemperatureRange = FVector2D(0.f, 36.f);
+		FEvoGroundCoverType& Stones = Cover(TEXT("Stones"), { TEXT("SM_Pebbles") }, Vegetation, EEvoGroundCoverSource::Always,
+			{ {Desert, 0.8f}, {Mountain, 0.8f}, {Tundra, 0.6f}, {Coast, 0.4f}, {Plain, 0.25f}, {Ice, 0.3f}, {Forest, 0.15f} }, 90.f, 0.05f, EEvoFloraTint::Ground);
+		Stones.TiltDegrees = 6.f;
 		SaveAsset(Flora);
 	}
 

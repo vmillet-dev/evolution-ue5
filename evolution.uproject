@@ -24,6 +24,13 @@
 			]
 		},
 		{
+			"Name": "GeometryProcessing",
+			"Enabled": true,
+			"TargetAllowList": [
+				"Editor"
+			]
+		},
+		{
 			"Name": "ProceduralMeshComponent",
 			"Enabled": true
 		},

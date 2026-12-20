@@ -950,10 +950,11 @@ toutes les informations de la 5D et les outils de création sont utilisables san
 ## Direction artistique (chantier transversal, 12/2026)
 
 Rapprocher le rendu d'une planète colorée, propre et détaillée : relief doux, côtes courbes, plages,
-roche et neige, eau turquoise, forêts denses, ciel sarcelle. Pipeline : maillages de flore modélisés
-dans Blender (`Tools/Art/Blender/build_flora.py` → `Tools/Art/Meshes/*.evomesh`, lus par le
-générateur de contenu), planches 2D des créatures dans `Docs/Art/Creatures`
-(`Tools/Art/Concepts/creature_sheets.py`).
+roche et neige, eau turquoise, forêts denses, ciel sarcelle. Pipeline : maillages de flore générés
+dans Unreal à partir des recettes de `Content/Art/DA_FloraRecipes` (générateurs à graine, variantes,
+bouton Generate Meshes ; archive Blender optionnelle `Tools/Art/Blender/flora.blend`), placés par
+`DA_Flora` ; processus documenté dans `Docs/Art/FLORE.md`. Planches 2D des créatures dans
+`Docs/Art/Creatures` (`Tools/Art/Concepts/creature_sheets.py`).
 
 - [x] Relief lissé partagé (`FEvoTerrainSurface`) : noyau de Wendland résolu pour passer par l'altitude
   de chaque case, bruit de collines et de crêtes nul au rivage, cellules subdivisées et normales
@@ -968,8 +969,16 @@ générateur de contenu), planches 2D des créatures dans `Docs/Art/Creatures`
 - [x] Palette (biomes, feuillages, fonds marins), exposition, occlusion ambiante et post-traitement.
 - [x] Planches de référence des créatures : fondateur herbivore, gènes visibles, modules, prédateur,
   poses d'animation, formes émergentes.
+- [x] Flore procédurale dans Unreal : 24 espèces, 59 modèles (variantes par graine : sapins, feuillus à
+  un ou deux lobes, chênes et acacias, bouleaux, palmiers, arbres morts, buissons, fougères,
+  broussailles, cactus, touffes, fleurs, champignons, roseaux, bois mort, rochers, cailloux), recettes
+  éditables en Data Asset, forme par plante (largeur, taille selon la croissance), 20 arbres par case.
+- [x] Sol et herbe de près : tapis de prairie, touffes sèches, trèfle, fleurs, litière, fougères et
+  cailloux semés autour de la caméra sur le terrain affiché ; détail et relief fin du sol par matière.
+- [x] Eau jade : fond vu par transparence et réfraction, absorption par canal le long du trajet de la
+  lumière, diffusion vert sarcelle en profondeur.
 - [ ] Créatures modélisées et animées d'après les planches (prochaine étape, session dédiée).
-- [ ] Sol et herbe de près (relief fin, herbe animée), embruns et vagues au rivage.
+- [ ] Embruns et vagues au rivage.
 
 ## Réserve (§17, hors périmètre)
 
@@ -1157,3 +1166,13 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   (seules les couleurs par défaut des biomes et des fonds marins ont changé dans `UEvoBiomeSet`).
   Défaut corrigé au passage : l'aide `UseOutput` des matériaux lisait le RVB au lieu de l'alpha
   des couleurs de sommet (aussi pour l'opacité de l'aperçu du pinceau).
+- 20/12/2026 — Direction artistique, deuxième passage : flore générée dans Unreal (recettes
+  `DA_FloraRecipes`, 24 espèces et 59 modèles par Geometry Processing, Blender sorti de la chaîne,
+  archive `flora.blend`), variantes et forme par plante dans `DA_Flora`, 20 arbres par case, tapis
+  de sol autour de la caméra (`UEvoGroundCoverComponent`), détail et relief fin du sol de près
+  (`M_Terrain`), herbe à deux faces (`M_Grass`), eau jade par absorption et réfraction (`M_Water`).
+  Vérifié par `beauty.txt` (vues jusqu'au ras du sol) et `render_check.txt` : `evo.TestCamera`
+  PASSED (empreinte `2c7a82a7` rendue et sans rendu), cartes à cases nettes. Graine 8919 à 15 min :
+  caméra à 0,6 rayon, 25 638 plantes, mise à jour de la flore 3,7 à 4,2 ms toutes les 0,12 s (boucle
+  3,1 ms sur 174 216 emplacements), image 4,3 ms ; au ras du sol (0,06), 5 239 éléments de tapis
+  reconstruits en 0,8 ms. Simulation inchangée (le rendu ne fait que lire les cases).

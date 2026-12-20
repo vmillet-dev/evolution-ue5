@@ -15,6 +15,7 @@
 #include "Materials/MaterialExpressionVertexNormalWS.h"
 #include "Materials/MaterialExpressionCameraVectorWS.h"
 #include "Materials/MaterialExpressionSceneDepth.h"
+#include "Materials/MaterialExpressionSceneColor.h"
 #include "Materials/MaterialExpressionPixelDepth.h"
 #include "Materials/MaterialExpressionTime.h"
 #include "Materials/MaterialExpressionCollectionParameter.h"
@@ -219,12 +220,18 @@ void FEvoContentBuilder::BuildMaterials()
 			UMaterialExpression* BeachHeight = F.Scalar(TEXT("BeachHeight"), 0.026f);
 			UMaterialExpression* RockSlope = F.Scalar(TEXT("RockSlope"), 0.1f);
 			UMaterialExpression* Variation = F.Scalar(TEXT("GrassVariation"), 0.2f);
+			UMaterialExpression* Camera = F.Add(UMaterialExpressionCameraPositionWS::StaticClass());
+			UMaterialExpression* DetailNear = F.Scalar(TEXT("DetailNear"), 500.f);
+			UMaterialExpression* DetailFar = F.Scalar(TEXT("DetailFar"), 2600.f);
+			UMaterialExpression* DetailStrength = F.Scalar(TEXT("DetailStrength"), 1.f);
 			UMaterialExpression* Base = F.Custom(TEXT("Terrain colour"), NoiseLib + TEXT(
 				"float3 C = VC.rgb;\n"
 				"float3 P = WP - Obj.xyz; float R = length(P); float3 Up = P / max(R, 1.0);\n"
+				"float3 Nn = normalize(N);\n"
+				"float Bump = 0;\n"
 				"if (Heat < 0.5)\n{\n"
 				"  float H = (R - WaterR) / max(Relief, 1.0);\n"
-				"  float Slope = 1 - saturate(dot(normalize(N), Up));\n"
+				"  float Slope = 1 - saturate(dot(Nn, Up));\n"
 				"  float NL = Nz.Fbm(P / 1700.0, 3), NM = Nz.Fbm(P / 420.0, 3), NF = Nz.Value(P / 75.0), NG = Nz.Value(P / 16.0);\n"
 				"  // Patches of warmer and cooler greens, gentle brightness changes.\n"
 				"  C *= 1 + (NM - 0.5) * Var * 1.4 + (NF - 0.5) * Var * 0.7 + (NG - 0.5) * Var * 0.45;\n"
@@ -244,17 +251,71 @@ void FEvoContentBuilder::BuildMaterials()
 				"  // Snow: the cold cover (vertex alpha) settles on gentle slopes, rock shows on the steep ones.\n"
 				"  float SnowMask = smoothstep(0.44, 0.5, SnowA + (NM - 0.5) * 0.4 + (NF - 0.5) * 0.18 - Slope * 1.8) * step(0, H);\n"
 				"  C = lerp(C, SnowCol * (0.94 + 0.06 * NF), SnowMask);\n"
+				"  // Close up: each ground gets its small scale detail and relief, faded out with the distance to the camera.\n"
+				"  float Near = (1 - smoothstep(DNear, DFar, length(WP - Cam))) * DStr;\n"
+				"  [branch] if (Near > 0.001)\n  {\n"
+				"    float SandW = BeachMask * (1 - Under);\n"
+				"    float RockW = RockMask * (1 - SnowMask);\n"
+				"    float GrassW = saturate(1 - SandW - RockW - SnowMask) * step(0, H);\n"
+				"    float B1 = Nz.Value(P / 2.3), B2 = Nz.Value(P / 0.9 + 7.1), Clump = Nz.Value(P / 6.5 + 3.3);\n"
+				"    float Dry = saturate(1.2 - C.g / max(C.r, 0.001));\n"
+				"    // Grass ground: blade clumps, darker soil showing through where it is dry, scattered pebbles.\n"
+				"    float Grain = B1 * 0.6 + B2 * 0.4;\n"
+				"    float SoilMask = smoothstep(0.55, 0.8, Nz.Value(P / 11.0 + 1.7)) * (0.3 + 0.7 * Dry);\n"
+				"    float3 GC = lerp(C * (0.74 + 0.5 * Grain) * (0.92 + 0.16 * Clump), C * float3(0.62, 0.52, 0.42) * (0.85 + 0.3 * B2), SoilMask * 0.8);\n"
+				"    // A few small stones, only on dry or bare ground, tinted by the ground they lie on.\n"
+				"    float3 Cell = floor(P / 4.0); float3 Fp = frac(P / 4.0) - 0.5;\n"
+				"    float Pebble = step(0.975 - 0.05 * Dry, Nz.Hash(Cell)) * (1 - smoothstep(0.08, 0.2, length(Fp))) * saturate(Dry * 2 + SoilMask);\n"
+				"    GC = lerp(GC, lerp(C * 0.6, RockCol, 0.5) * (0.85 + 0.3 * Nz.Hash(Cell + 3.1)), Pebble * 0.8);\n"
+				"    float HG = (Grain - 0.5) * 0.5 - SoilMask * 0.25 + Pebble * 0.7;\n"
+				"    // Sand: wind ripples and grains.\n"
+				"    float3 Dir = normalize(cross(Up, float3(0.3, 0.9, 0.2)));\n"
+				"    float Rip = sin(dot(P, Dir) / 2.4 + Nz.Fbm(P / 35.0, 2) * 9.0);\n"
+				"    float3 SC = C * (0.94 + 0.07 * Rip + 0.1 * (B2 - 0.5));\n"
+				"    float HS = Rip * 0.22 + (B2 - 0.5) * 0.08;\n"
+				"    // Rock: strata, cracks, lichen on the faces turned to the sky.\n"
+				"    float Strata = frac(R / 9.0 + Nz.Value(P / 23.0) * 0.8);\n"
+				"    float Crack = 1 - smoothstep(0.0, 0.05, abs(Nz.Value(P / 7.0) - 0.5));\n"
+				"    float Lichen = smoothstep(0.62, 0.72, Nz.Value(P / 5.0 + 9.7)) * saturate(dot(Nn, Up) * 1.5 - 0.3);\n"
+				"    float3 RC = C * (0.86 + 0.22 * smoothstep(0.3, 0.7, Strata)) * (1 - 0.45 * Crack);\n"
+				"    RC = lerp(RC, float3(0.30, 0.31, 0.12), Lichen * 0.55);\n"
+				"    float HR = smoothstep(0.35, 0.65, Strata) * 1.2 - Crack * 0.8;\n"
+				"    // Snow: soft drifts and sparkles.\n"
+				"    float Drift = Nz.Fbm(P / 22.0, 2);\n"
+				"    float3 WC = C * (0.95 + 0.07 * Drift) + step(0.996, Nz.Hash(floor(P / 0.7))) * 0.45;\n"
+				"    float Other = saturate(1 - GrassW - SandW - RockW - SnowMask);\n"
+				"    C = lerp(C, GC * GrassW + SC * SandW + RC * RockW + WC * SnowMask + C * Other, saturate(Near));\n"
+				"    Bump = (HG * GrassW + HS * SandW + HR * RockW + Drift * 0.9 * SnowMask) * Near;\n"
+				"  }\n"
 				"}\n"
+				"// Relief of the detail: bump mapping from the screen derivatives of its height (no texture, no tangents).\n"
+				"float3 DPX = ddx(WP), DPY = ddy(WP);\n"
+				"float DHX = ddx(Bump), DHY = ddy(Bump);\n"
+				"float3 R1 = cross(DPY, Nn), R2 = cross(Nn, DPX);\n"
+				"float Det = dot(DPX, R1);\n"
+				"OutNormal = normalize(abs(Det) * Nn - sign(Det) * (DHX * R1 + DHY * R2));\n"
+				"if (any(isnan(OutNormal))) { OutNormal = Nn; }\n"
 				"float Edge2 = smoothstep(0.9, 0.985, UV.x) * Heat * Outline;\n"
 				"return lerp(C, C * 0.3, Edge2);"),
 				CMOT_Float3, { {TEXT("VC"), VertexColor}, {TEXT("UV"), UV}, {TEXT("Heat"), Heat}, {TEXT("Outline"), Outline}, {TEXT("WP"), WorldPos}, {TEXT("Obj"), ObjectPos},
 					{TEXT("N"), Normal}, {TEXT("WaterR"), WaterRadius}, {TEXT("Relief"), Relief}, {TEXT("SandCol"), Sand}, {TEXT("RockCol"), Rock}, {TEXT("SnowCol"), Snow},
-					{TEXT("Beach"), BeachHeight}, {TEXT("RockS"), RockSlope}, {TEXT("Var"), Variation}, {TEXT("SnowA"), VertexColor} });
+					{TEXT("Beach"), BeachHeight}, {TEXT("RockS"), RockSlope}, {TEXT("Var"), Variation}, {TEXT("SnowA"), VertexColor},
+					{TEXT("Cam"), Camera}, {TEXT("DNear"), DetailNear}, {TEXT("DFar"), DetailFar}, {TEXT("DStr"), DetailStrength} });
+			if (UMaterialExpressionCustom* TerrainNode = Cast<UMaterialExpressionCustom>(Base))
+			{
+				// Second output: the world space normal with the close-up relief.
+				FCustomOutput& Extra = TerrainNode->AdditionalOutputs.AddDefaulted_GetRef();
+				Extra.OutputName = TEXT("OutNormal");
+				Extra.OutputType = CMOT_Float3;
+				TerrainNode->RebuildOutputs();
+			}
+			F.Material->bTangentSpaceNormal = false;
 			FEvoMaterialFactory::UseOutput(Base, 15, 4);	// SnowA reads the vertex alpha
 			UMaterialExpression* Emissive = F.Custom(TEXT("Heatmap glow + ambient"), TEXT("return Color * Heat * 0.45 + Color * Ambient.rgb;"), CMOT_Float3,
 				{ {TEXT("Color"), Base}, {TEXT("Heat"), Heat}, {TEXT("Ambient"), F.Ambient(Collection)} });
 			UMaterialExpression* Roughness = F.Custom(TEXT("Roughness"), TEXT("return lerp(0.92, 0.55, saturate(dot(C, float3(0.33, 0.33, 0.33)) * 1.6 - 0.8));"), CMOT_Float1, { {TEXT("C"), Base} });
 			F.Connect(Base, MP_BaseColor);
+			F.Connect(Base, MP_Normal, 1);
 			F.Connect(Emissive, MP_EmissiveColor);
 			F.Connect(Roughness, MP_Roughness);
 			F.Connect(F.Scalar(TEXT("Specular"), 0.3f), MP_Specular);
@@ -262,7 +323,9 @@ void FEvoContentBuilder::BuildMaterials()
 		}
 	}
 
-	// ---- Water: turquoise shallows, teal depths, foam along the shore, animated ripples catching the sun, smooth sphere.
+	// ---- Water: clear jade water. The ground under the surface is seen through it (scene colour, wobbling with the
+	// ripples) and absorbed along the light path, red first then blue: sandy shallows turn pale jade, depths deep teal-green.
+	// The light scattered by the water body takes over with depth; foam along the shore, sun glints on animated ripples.
 	{
 		FEvoMaterialFactory F(TEXT("/Game/Materials/M_Water"));
 		if (F.IsNew())
@@ -279,55 +342,81 @@ void FEvoContentBuilder::BuildMaterials()
 			UMaterialExpression* SceneDepth = F.Add(UMaterialExpressionSceneDepth::StaticClass());
 			UMaterialExpression* PixelDepth = F.Add(UMaterialExpressionPixelDepth::StaticClass());
 			UMaterialExpression* Time = F.Add(UMaterialExpressionTime::StaticClass());
-			UMaterialExpression* Shallow = F.Vector(TEXT("ShallowColor"), FLinearColor(0.12f, 0.60f, 0.55f));
-			UMaterialExpression* Mid = F.Vector(TEXT("MidColor"), FLinearColor(0.03f, 0.40f, 0.42f));
-			UMaterialExpression* Deep = F.Vector(TEXT("DeepColor"), FLinearColor(0.012f, 0.16f, 0.24f));
+			UMaterialExpression* Scatter = F.Vector(TEXT("ScatterColor"), FLinearColor(0.018f, 0.20f, 0.17f));
+			UMaterialExpression* Absorption = F.Vector(TEXT("AbsorptionDistance"), FLinearColor(34.f, 150.f, 95.f));
+			UMaterialExpression* SkyTint = F.Vector(TEXT("ReflectionTint"), FLinearColor(0.16f, 0.36f, 0.38f));
 			UMaterialExpression* Foam = F.Vector(TEXT("FoamColor"), FLinearColor(0.92f, 0.97f, 0.96f));
-			UMaterialExpression* DepthRange = F.Scalar(TEXT("DepthRange"), 320.f);
-			UMaterialExpression* FoamWidth = F.Scalar(TEXT("FoamWidth"), 14.f);
-			UMaterialExpression* OpacityShallow = F.Scalar(TEXT("OpacityShallow"), 0.42f);
-			UMaterialExpression* OpacityDeep = F.Scalar(TEXT("OpacityDeep"), 0.93f);
+			UMaterialExpression* FoamWidth = F.Scalar(TEXT("FoamWidth"), 9.f);
 			UMaterialExpression* WaveAmplitude = F.Scalar(TEXT("WaveAmplitude"), 3.f);
 			UMaterialExpression* RippleStrength = F.Scalar(TEXT("RippleStrength"), 0.09f);
+			UMaterialExpression* Distortion = F.Scalar(TEXT("Distortion"), 0.012f);
+			UMaterialExpression* Sun = F.SunDirection(Collection);
 
-			UMaterialExpression* Color = F.Custom(TEXT("Water colour"), NoiseLib + TEXT(
-				"float Depth = max(SceneD - PixelD, 0);\n"
-				"float D = saturate(Depth / DepthRange);\n"
-				"float3 C = D < 0.3 ? lerp(Shallow, Mid, D / 0.3) : lerp(Mid, Deep, saturate((D - 0.3) / 0.7));\n"
-				"float3 P = WP - Obj;\n"
-				"float Breakup = Nz.Value(P / 9.0 + float3(0, T * 0.35, 0)) * 0.6 + Nz.Value(P / 23.0 - float3(T * 0.2, 0, 0)) * 0.4;\n"
-				"float FoamMask = saturate((1 - smoothstep(0, FoamWidth, Depth)) * 1.25 - Breakup * 0.55);\n"
-				"float Band = (1 - smoothstep(FoamWidth * 1.2, FoamWidth * 2.6, Depth)) * smoothstep(FoamWidth * 0.9, FoamWidth * 1.4, Depth);\n"
-				"FoamMask = max(FoamMask, Band * step(0.62, Breakup) * 0.6);\n"
-				"return lerp(C, Foam, FoamMask);"),
-				CMOT_Float3, { {TEXT("SceneD"), SceneDepth}, {TEXT("PixelD"), PixelDepth}, {TEXT("Shallow"), Shallow}, {TEXT("Mid"), Mid}, {TEXT("Deep"), Deep}, {TEXT("Foam"), Foam},
-					{TEXT("DepthRange"), DepthRange}, {TEXT("FoamWidth"), FoamWidth}, {TEXT("WP"), WorldPos}, {TEXT("Obj"), ObjectPos}, {TEXT("T"), Time} });
-			UMaterialExpression* Opacity = F.Custom(TEXT("Water opacity"),
-				TEXT("float Depth = max(SceneD - PixelD, 0);\nfloat D = saturate(Depth / DepthRange);\nfloat FoamMask = 1 - smoothstep(0, FoamWidth, Depth);\n"
-					 "float Fresnel = pow(1 - saturate(dot(normalize(N), normalize(V))), 4);\n"
-					 "return saturate(lerp(OpShallow, OpDeep, sqrt(D)) + FoamMask * 0.45 + Fresnel * 0.35);"),
-				CMOT_Float1, { {TEXT("SceneD"), SceneDepth}, {TEXT("PixelD"), PixelDepth}, {TEXT("DepthRange"), DepthRange}, {TEXT("FoamWidth"), FoamWidth},
-					{TEXT("OpShallow"), OpacityShallow}, {TEXT("OpDeep"), OpacityDeep}, {TEXT("N"), Normal}, {TEXT("V"), Camera} });
 			UMaterialExpression* RippleNormal = F.Custom(TEXT("Ripples"),
 				TEXT("float3 P = WP - Obj;\nfloat3 Up = normalize(P);\n"
 					 "float3 G = 0;\n"
 					 "float3 K1 = float3(0.021, 0.013, 0.017), K2 = float3(-0.011, 0.025, 0.009), K3 = float3(0.017, -0.009, 0.027), K4 = float3(0.052, 0.041, -0.035);\n"
+					 "float3 K5 = float3(-0.12, 0.09, 0.07), K6 = float3(0.08, -0.13, 0.11);\n"
 					 "G += K1 * cos(dot(P, K1) + T * 1.3); G += K2 * cos(dot(P, K2) - T * 1.1); G += K3 * cos(dot(P, K3) + T * 0.9); G += K4 * 0.35 * cos(dot(P, K4) + T * 2.1);\n"
+					 "G += (K5 * cos(dot(P, K5) + T * 3.1) + K6 * cos(dot(P, K6) - T * 2.7)) * 0.08;\n"
 					 "G -= Up * dot(G, Up);\n"
 					 "return normalize(Up - G * Strength * 24.0);"),
 				CMOT_Float3, { {TEXT("WP"), WorldPos}, {TEXT("Obj"), ObjectPos}, {TEXT("T"), Time}, {TEXT("Strength"), RippleStrength} });
+			// The ground behind is looked up a little aside where the ripples tilt the surface (refraction).
+			UMaterialExpression* Offset = F.Custom(TEXT("Refraction offset"),
+				TEXT("float3 Up = normalize(WP - Obj);\nfloat3 D = normalize(N) - Up;\n"
+					 "float3 A = normalize(cross(Up, normalize(V)) + float3(1e-4, 0, 0));\nfloat3 B = cross(normalize(V), A);\n"
+					 "float Depth = max(SceneD - PixelD, 0);\n"
+					 "return float2(dot(D, A), dot(D, B)) * Strength * saturate(Depth / 40.0);"),
+				CMOT_Float2, { {TEXT("WP"), WorldPos}, {TEXT("Obj"), ObjectPos}, {TEXT("N"), RippleNormal}, {TEXT("V"), Camera}, {TEXT("SceneD"), SceneDepth}, {TEXT("PixelD"), PixelDepth},
+					{TEXT("Strength"), Distortion} });
+			UMaterialExpressionSceneColor* Behind = Cast<UMaterialExpressionSceneColor>(F.Add(UMaterialExpressionSceneColor::StaticClass()));
+			Behind->InputMode = EMaterialSceneAttributeInputMode::OffsetFraction;
+			Behind->Input.Connect(0, Offset);
+
+			UMaterialExpression* Color = F.Custom(TEXT("Water body"), NoiseLib + TEXT(
+				"float Depth = max(SceneD - PixelD, 0);\n"
+				"float3 Up = normalize(WP - Obj);\n"
+				"float CosV = saturate(dot(Up, normalize(V)));\n"
+				// Light path in the water: down to the ground and back up, longer at grazing views.
+				"float Path = Depth * (1.0 + 0.6 * (1 - CosV));\n"
+				"float3 Tr = exp(-Path / max(Absorb.rgb, 1.0));\n"
+				"float Fresnel = 0.03 + 0.97 * pow(1 - saturate(dot(normalize(N), normalize(V))), 5);\n"
+				"float3 P = WP - Obj;\n"
+				"float Breakup = Nz.Value(P / 9.0 + float3(0, T * 0.35, 0)) * 0.6 + Nz.Value(P / 23.0 - float3(T * 0.2, 0, 0)) * 0.4;\n"
+				"float FoamMask = saturate((1 - smoothstep(0, FoamWidth, Depth)) * 1.1 - Breakup * 0.6) * 0.85;\n"
+				"float Band = (1 - smoothstep(FoamWidth * 1.2, FoamWidth * 2.6, Depth)) * smoothstep(FoamWidth * 0.9, FoamWidth * 1.4, Depth);\n"
+				"FoamMask = max(FoamMask, Band * step(0.66, Breakup) * 0.35);\n"
+				"float Day = saturate(dot(Up, normalize(Sun.xyz)) * 1.5 + 0.25);\n"
+				// Second output: the ground seen through, absorbed, dimmed where the surface reflects or foams.
+				"Through = Behind * Tr * (1 - Fresnel) * (1 - FoamMask);\n"
+				"float3 Body = Scatter * (1 - Tr) + Sky * Fresnel * Day;\n"
+				"return lerp(Body, Foam, FoamMask);"),
+				CMOT_Float3, { {TEXT("SceneD"), SceneDepth}, {TEXT("PixelD"), PixelDepth}, {TEXT("Behind"), Behind}, {TEXT("Scatter"), Scatter}, {TEXT("Absorb"), Absorption},
+					{TEXT("Sky"), SkyTint}, {TEXT("Foam"), Foam}, {TEXT("FoamWidth"), FoamWidth}, {TEXT("WP"), WorldPos}, {TEXT("Obj"), ObjectPos}, {TEXT("T"), Time},
+					{TEXT("N"), RippleNormal}, {TEXT("V"), Camera}, {TEXT("Sun"), Sun} });
+			if (UMaterialExpressionCustom* WaterNode = Cast<UMaterialExpressionCustom>(Color))
+			{
+				FCustomOutput& Extra = WaterNode->AdditionalOutputs.AddDefaulted_GetRef();
+				Extra.OutputName = TEXT("Through");
+				Extra.OutputType = CMOT_Float3;
+				WaterNode->RebuildOutputs();
+			}
 			UMaterialExpression* Waves = F.Custom(TEXT("Swell"),
 				TEXT("float3 P = WP * 0.0016;\nfloat W = sin(P.x * 1.7 + P.y * 1.3 + T * 1.1) + 0.6 * sin(P.y * 2.1 - P.z * 1.6 + T * 1.4) + 0.4 * sin(P.z * 2.6 + P.x * 0.9 - T * 0.9);\nreturn N * W * Amp;"),
 				CMOT_Float3, { {TEXT("WP"), WorldPos}, {TEXT("N"), Normal}, {TEXT("T"), Time}, {TEXT("Amp"), WaveAmplitude} });
-			UMaterialExpression* Glow = F.Custom(TEXT("Scattering"), TEXT("return C * (0.06 + Ambient.rgb * 0.6);"), CMOT_Float3, { {TEXT("C"), Color}, {TEXT("Ambient"), F.Ambient(Collection)} });
+			// The ground seen through is already lit: it goes to the emissive, the water body is lit by the sun and the sky.
+			UMaterialExpression* Glow = F.Custom(TEXT("Through + scattering"), TEXT("return Through + C * Ambient.rgb * 0.8;"), CMOT_Float3,
+				{ {TEXT("Through"), Color}, {TEXT("C"), Color}, {TEXT("Ambient"), F.Ambient(Collection)} });
+			FEvoMaterialFactory::UseOutput(Glow, 0, 1);
 
 			F.Connect(Color, MP_BaseColor);
-			F.Connect(Opacity, MP_Opacity);
+			F.Connect(F.Constant(1.f), MP_Opacity);
 			F.Connect(RippleNormal, MP_Normal);
 			F.Connect(Waves, MP_WorldPositionOffset);
 			F.Connect(Glow, MP_EmissiveColor);
-			F.Connect(F.Scalar(TEXT("Roughness"), 0.06f), MP_Roughness);
-			F.Connect(F.Scalar(TEXT("Specular"), 0.65f), MP_Specular);
+			F.Connect(F.Scalar(TEXT("Roughness"), 0.05f), MP_Roughness);
+			F.Connect(F.Scalar(TEXT("Specular"), 0.6f), MP_Specular);
 			F.Finish();
 		}
 	}
@@ -484,43 +573,71 @@ void FEvoContentBuilder::BuildMaterials()
 		}
 	}
 
-	// ---- Vegetation: leaf colour per instance, trunk colour, hollows darkened by the vertex AO, light through the leaves
-	// on the sunny side, wind in world position offset.
+	// ---- Vegetation and grass: leaf colour per instance (vertex R), bark / pale bark / green stems for the other parts (vertex
+	// B), hollows darkened by the vertex AO (G), light through the leaves on the sunny side, wind weighted by vertex A.
+	// M_Grass is the two sided version for blades, fronds and petals: lit from the planet's up direction on both sides
+	// (single sided geometry, half the triangles), with a stronger sway.
+	auto BuildVegetation = [&](const TCHAR* Path, bool bGrass)
 	{
-		FEvoMaterialFactory F(TEXT("/Game/Materials/M_Vegetation"));
-		if (F.IsNew())
+		FEvoMaterialFactory F(Path);
+		if (!F.IsNew())
 		{
-			F.Material->SetMaterialUsage(MATUSAGE_InstancedStaticMeshes);
-			UMaterialExpression* VertexColor = F.Add(UMaterialExpressionVertexColor::StaticClass());
-			UMaterialExpression* Leaf = F.InstanceColor();
-			UMaterialExpression* Trunk = F.Vector(TEXT("TrunkColor"), FLinearColor(0.20f, 0.11f, 0.05f));
-			UMaterialExpression* WorldPos = F.Add(UMaterialExpressionWorldPosition::StaticClass());
-			// Pixel position: the planet sits at the origin (object position nodes give the bounds of the whole instanced component).
-			UMaterialExpression* ObjectPos = WorldPos;
-			UMaterialExpression* Time = F.Add(UMaterialExpressionTime::StaticClass());
-			UMaterialExpression* Sun = F.SunDirection(Collection);
-			UMaterialExpression* WindStrength = F.Scalar(TEXT("WindStrength"), 2.5f);
-			UMaterialExpression* Translucency = F.Scalar(TEXT("LeafTranslucency"), 0.12f);
-			UMaterialExpression* Base = F.Custom(TEXT("Vegetation colour"),
-				TEXT("float Mask = VC.r;\nfloat AO = VC.g;\nfloat3 L = Leaf * (0.5 + 0.62 * AO);\nfloat3 Tr = Trunk * (0.65 + 0.35 * AO);\nreturn lerp(Tr, L, Mask);"),
-				CMOT_Float3, { {TEXT("VC"), VertexColor}, {TEXT("Leaf"), Leaf}, {TEXT("Trunk"), Trunk} });
-			UMaterialExpression* Wind = F.Custom(TEXT("Wind"),
-				TEXT("float3 Up = normalize(WP);\nfloat3 Side = normalize(cross(Up, float3(0.31, 0.17, 0.93)));\n"
-					 "float S = sin(T * 1.7 + dot(WP, float3(0.0041, 0.0053, 0.0037))) + 0.5 * sin(T * 2.9 + dot(WP, float3(-0.007, 0.004, 0.006)));\n"
-					 "return Side * S * Strength * VC.r;"),
-				CMOT_Float3, { {TEXT("WP"), WorldPos}, {TEXT("T"), Time}, {TEXT("Strength"), WindStrength}, {TEXT("VC"), VertexColor} });
-			UMaterialExpression* VegetationGlow = F.Custom(TEXT("Ambient and leaf glow"),
-				TEXT("float3 Up = normalize(Obj);\nfloat Day = saturate(dot(Up, normalize(Sun.xyz)) * 1.5 + 0.2);\n"
-					 "return C * Ambient.rgb + C * VC.r * Day * Glow;"),
-				CMOT_Float3, { {TEXT("C"), Base}, {TEXT("Ambient"), F.Ambient(Collection)}, {TEXT("Obj"), ObjectPos}, {TEXT("Sun"), Sun}, {TEXT("VC"), VertexColor}, {TEXT("Glow"), Translucency} });
-			F.Connect(Base, MP_BaseColor);
-			F.Connect(VegetationGlow, MP_EmissiveColor);
-			F.Connect(Wind, MP_WorldPositionOffset);
-			F.Connect(F.Scalar(TEXT("Roughness"), 0.75f), MP_Roughness);
-			F.Connect(F.Scalar(TEXT("Specular"), 0.3f), MP_Specular);
-			F.Finish();
+			return;
 		}
-	}
+		F.Material->SetMaterialUsage(MATUSAGE_InstancedStaticMeshes);
+		if (bGrass)
+		{
+			F.Material->TwoSided = true;
+			F.Material->bTangentSpaceNormal = false;
+		}
+		UMaterialExpression* VertexColor = F.Add(UMaterialExpressionVertexColor::StaticClass());
+		UMaterialExpression* Leaf = F.InstanceColor();
+		UMaterialExpression* Trunk = F.Vector(TEXT("TrunkColor"), FLinearColor(0.20f, 0.11f, 0.05f));
+		UMaterialExpression* Pale = F.Vector(TEXT("PaleBarkColor"), FLinearColor(0.50f, 0.47f, 0.41f));
+		UMaterialExpression* StemColor = F.Vector(TEXT("StemColor"), FLinearColor(0.10f, 0.26f, 0.05f));
+		UMaterialExpression* WorldPos = F.Add(UMaterialExpressionWorldPosition::StaticClass());
+		UMaterialExpression* Time = F.Add(UMaterialExpressionTime::StaticClass());
+		UMaterialExpression* Sun = F.SunDirection(Collection);
+		UMaterialExpression* WindStrength = F.Scalar(TEXT("WindStrength"), bGrass ? 3.5f : 2.5f);
+		UMaterialExpression* Translucency = F.Scalar(TEXT("LeafTranslucency"), bGrass ? 0.2f : 0.12f);
+		UMaterialExpression* Base = F.Custom(TEXT("Vegetation colour"),
+			TEXT("float Mask = VC.r;\nfloat AO = VC.g;\n"
+				 "float3 L = Leaf * (0.5 + 0.62 * AO);\n"
+				 "float3 Other = lerp(lerp(Trunk, Pale, saturate(VC.b * 4 - 1)), Stem, saturate(VC.b * 4 - 3));\n"
+				 "float3 Tr = Other * (0.65 + 0.35 * AO);\n"
+				 "return lerp(Tr, L, Mask);"),
+			CMOT_Float3, { {TEXT("VC"), VertexColor}, {TEXT("Leaf"), Leaf}, {TEXT("Trunk"), Trunk}, {TEXT("Pale"), Pale}, {TEXT("Stem"), StemColor} });
+		// Pixel position: the planet sits at the origin (object position nodes give the bounds of the whole instanced component).
+		UMaterialExpression* Wind = F.Custom(TEXT("Wind"),
+			TEXT("float3 Up = normalize(WP);\nfloat3 Side = normalize(cross(Up, float3(0.31, 0.17, 0.93)));\nfloat3 Side2 = cross(Up, Side);\n"
+				 "float Phase = dot(WP, float3(0.0041, 0.0053, 0.0037));\n"
+				 "float S = sin(T * 1.7 + Phase) + 0.5 * sin(T * 2.9 + dot(WP, float3(-0.007, 0.004, 0.006)));\n"
+				 "float G = Grass > 0.5 ? 0.6 * sin(T * 3.7 + dot(WP, float3(0.031, -0.027, 0.022))) : 0;\n"
+				 "return (Side * S + Side2 * G) * Strength * VA * saturate(VC.r + VC.b);"),
+			CMOT_Float3, { {TEXT("WP"), WorldPos}, {TEXT("T"), Time}, {TEXT("Strength"), WindStrength}, {TEXT("VC"), VertexColor}, {TEXT("Grass"), F.Constant(bGrass ? 1.f : 0.f)},
+				{TEXT("VA"), VertexColor} });
+		FEvoMaterialFactory::UseOutput(Wind, 5, 4);	// VA reads the vertex alpha (wind weight)
+		UMaterialExpression* VegetationGlow = F.Custom(TEXT("Ambient and leaf glow"),
+			TEXT("float3 Up = normalize(WP);\nfloat Day = saturate(dot(Up, normalize(Sun.xyz)) * 1.5 + 0.2);\n"
+				 "return C * Ambient.rgb + C * saturate(VC.r + VC.b * 0.5) * Day * Glow * (0.6 + 0.4 * VC.g);"),
+			CMOT_Float3, { {TEXT("C"), Base}, {TEXT("Ambient"), F.Ambient(Collection)}, {TEXT("WP"), WorldPos}, {TEXT("Sun"), Sun}, {TEXT("VC"), VertexColor}, {TEXT("Glow"), Translucency} });
+		F.Connect(Base, MP_BaseColor);
+		F.Connect(VegetationGlow, MP_EmissiveColor);
+		F.Connect(Wind, MP_WorldPositionOffset);
+		if (bGrass)
+		{
+			// World space normal, not flipped on back faces: blades are lit like the ground they cover, a little by their own side.
+			UMaterialExpression* Normal = F.Add(UMaterialExpressionVertexNormalWS::StaticClass());
+			UMaterialExpression* GrassNormal = F.Custom(TEXT("Grass normal"), TEXT("return normalize(normalize(WP) * 0.85 + normalize(N) * 0.3);"), CMOT_Float3,
+				{ {TEXT("WP"), WorldPos}, {TEXT("N"), Normal} });
+			F.Connect(GrassNormal, MP_Normal);
+		}
+		F.Connect(F.Scalar(TEXT("Roughness"), bGrass ? 0.8f : 0.75f), MP_Roughness);
+		F.Connect(F.Scalar(TEXT("Specular"), bGrass ? 0.25f : 0.3f), MP_Specular);
+		F.Finish();
+	};
+	BuildVegetation(TEXT("/Game/Materials/M_Vegetation"), false);
+	BuildVegetation(TEXT("/Game/Materials/M_Grass"), true);
 
 	// ---- Brush preview: pulsing translucent cells.
 	{

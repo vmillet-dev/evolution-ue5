@@ -13,6 +13,7 @@ class UEvoLevelDefinition;
 class UEvoPlanetTerrainComponent;
 class UEvoSphereMeshComponent;
 class UEvoVegetationComponent;
+class UEvoGroundCoverComponent;
 class UEvoCreatureRendererComponent;
 class UEvoCloudLayerComponent;
 class UEvoAmbientLifeComponent;
@@ -136,6 +137,10 @@ public:
 
 	UEvoPlanetTerrainComponent* GetTerrain() const { return Terrain; }
 	UEvoVegetationComponent* GetVegetation() const { return Vegetation; }
+	UEvoGroundCoverComponent* GetGroundCover() const { return GroundCover; }
+
+	/** Hides the cells highlighted under the cursor (scene screenshots without interface). */
+	void SetBrushPreviewHidden(bool bHide);
 	UEvoCellParticlesComponent* GetCellParticles() const { return CellParticles; }
 	UEvoAmbientLifeComponent* GetAmbientLife() const { return AmbientLife; }
 	UEvoCreatureRendererComponent* GetCreatureRenderer() const { return CreatureRenderer; }
@@ -161,6 +166,10 @@ protected:
 	// Vegetation
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")
 	TObjectPtr<UEvoVegetationComponent> Vegetation;
+
+	/** Dense grass, clover, flowers, litter and stones around the camera close to the ground (DA_Flora ground cover). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")
+	TObjectPtr<UEvoGroundCoverComponent> GroundCover;
 
 	/** Birds and fish (decorative). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")

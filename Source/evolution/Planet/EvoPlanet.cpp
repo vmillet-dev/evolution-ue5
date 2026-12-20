@@ -6,6 +6,7 @@
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Planet/EvoSphereMeshComponent.h"
 #include "Planet/EvoVegetationComponent.h"
+#include "Planet/EvoGroundCoverComponent.h"
 #include "Planet/EvoCloudLayerComponent.h"
 #include "Planet/EvoBrushPreviewComponent.h"
 #include "Planet/EvoAmbientLifeComponent.h"
@@ -59,6 +60,7 @@ AEvoPlanet::AEvoPlanet()
 	using namespace EvoPlanetPrivate;
 
 	Vegetation = CreateDefaultSubobject<UEvoVegetationComponent>(TEXT("Vegetation"));
+	GroundCover = CreateDefaultSubobject<UEvoGroundCoverComponent>(TEXT("GroundCover"));
 	AmbientLife = CreateDefaultSubobject<UEvoAmbientLifeComponent>(TEXT("AmbientLife"));
 	CellParticles = CreateDefaultSubobject<UEvoCellParticlesComponent>(TEXT("CellParticles"));
 
@@ -109,6 +111,14 @@ void AEvoPlanet::BeginPlay()
 	Terrain->ClearAllMeshSections();
 
 	Super::BeginPlay();
+}
+
+void AEvoPlanet::SetBrushPreviewHidden(bool bHide)
+{
+	if (BrushPreview)
+	{
+		BrushPreview->SetHiddenInGame(bHide);
+	}
 }
 
 UEvoSimulationSubsystem* AEvoPlanet::GetSimulation() const
