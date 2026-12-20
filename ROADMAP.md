@@ -828,8 +828,8 @@ fiche de vie de la 6E. Le reste enrichit un jeu déjà jouable.
   Le mode **Observer** replie les panneaux à la demande. Les commandes du temps et les
   effectifs restent visibles. **Échap** rend la main aux outils.
   *(en cours, disposition et gestes testés, validation joueur à poursuivre)*
-- [ ] Afficher en permanence **Espèces vivantes** et **Individus vivants** côte à côte, leur
-  tendance et le prochain palier de recherche. *(en cours, records de session et paliers indicatifs)*
+- [x] Afficher en permanence **Espèces vivantes** et **Individus vivants** côte à côte, leur
+  tendance et le prochain palier de recherche.
   Distinguer les effectifs actuels, les records et
   le nombre d'espèces découvertes depuis le début. Relier une baisse aux naissances, décès,
   extinctions et ressources observés sur la même période.
@@ -858,20 +858,20 @@ puis les départs de partie et les modèles (6B3).
 
 #### 6B1 — Le pinceau
 
-- [ ] Réunir **Élever**, **Creuser**, **Aplanir** et **Lisser**. Régler la taille du pinceau,
+- [x] Réunir **Élever**, **Creuser**, **Aplanir** et **Lisser**. Régler la taille du pinceau,
   d'une case à une région, sa force et la douceur des bords. Prélever l'altitude d'une case pour
   prolonger un plateau. Accepter le clic précis et le trait continu sur la sphère.
-- [ ] Façonner les côtes et les fonds marins. Tracer un détroit, creuser un lac, faire émerger
+- [x] Façonner les côtes et les fonds marins. Tracer un détroit, creuser un lac, faire émerger
   un archipel ou relier deux îles par un isthme. Afficher le niveau de la mer et permettre de
   le régler à l'échelle de la planète avec aperçu des terres qui seront submergées ou découvertes.
-- [ ] Avant application, montrer ce qui est en jeu, jamais le résultat : l'emprise réelle du pinceau,
+- [x] Avant application, montrer ce qui est en jeu, jamais le résultat : l'emprise réelle du pinceau,
   les altitudes avant/après, les cases qui changent de milieu, les populations présentes et les
   ressources concernées. Permettre d'abandonner l'aperçu sans effet. Demander confirmation avant une
   submersion à grande échelle.
-- [ ] En bac à sable, annuler et rétablir plusieurs traits entiers, sans délai. Expliquer la
+- [x] En bac à sable, annuler et rétablir plusieurs traits entiers, sans délai. Expliquer la
   portée de l'annulation sur un monde en marche. Restaurer le terrain ne remonte pas le temps.
   Proposer une sauvegarde de la partie avant une transformation globale pour retrouver aussi la vie.
-- [ ] Actualiser relief, rivages, terres connectées, accès aux habitats et cartes après chaque
+- [x] Actualiser relief, rivages, terres connectées, accès aux habitats et cartes après chaque
   modification, annulation et chargement. Montrer les effets différés sur le climat, les ressources
   et les déplacements. Recalculer les possibilités de passage sans imposer de migration ni de spéciation.
 
@@ -894,27 +894,27 @@ Vérifier le déterminisme à graine et gestes identiques et la reprise des anci
 | Pouvoirs → Perturbations | Mettre l'écosystème à l'épreuve ou ouvrir de nouvelles niches | Éclipse, Glaciation, Épidémie, Volcan, Météorite |
 | Labo | Comparer deux groupes ou isoler l'effet temporaire d'un paramètre | Colonies jumelles, Zone expérimentale |
 
-- [ ] Remplacer les deux pages de pouvoirs par ces accès. Dans **Édition**, choisir la matière
+- [x] Remplacer les deux pages de pouvoirs par ces accès. Dans **Édition**, choisir la matière
   ou le paramètre puis régler un même pinceau. Autoriser les gestes répétés sans dépense d'énergie
   divine en bac à sable. Garder les réglages du dernier outil et revenir à l'observation en un geste.
-- [ ] Faire de la palette de l'éditeur une **liste en données**, extensible par les nœuds de
+- [x] Faire de la palette de l'éditeur une **liste en données**, extensible par les nœuds de
   recherche : aliments, plantes, habitats, protections et résistances à poser (Végétation, Faune),
   sans code par nouvel élément. Un élément posé suit les mêmes règles de stock, de croissance et de
   repousse que les ressources naturelles ; jamais de stock infini. Quand personne ne peut encore
   s'en nourrir, la carte des potentiels l'indique (« aucun consommateur pour l'instant ») sans
   prédire qui l'adoptera.
-- [ ] Proposer des pinceaux de température, d'humidité, de fertilité et de végétation. Afficher
+- [x] Proposer des pinceaux de température, d'humidité, de fertilité et de végétation. Afficher
   la valeur actuelle, la cible et la durée de l'intervention. Laisser les biomes, la repousse
   et les populations réagir aux conditions locales. Conserver les expériences temporaires du Labo.
-- [ ] Avant chaque geste d'édition (semis, forêt, climat, faune), montrer ce qui est en jeu :
+- [x] Avant chaque geste d'édition (semis, forêt, climat, faune), montrer ce qui est en jeu :
   populations présentes, ressources qui vont changer, cases qui changent de milieu. Annoncer les
   conséquences possibles sans promettre un résultat.
-- [ ] Réserver l'énergie divine aux interventions exceptionnelles. Montrer pour chacune son intérêt,
+- [x] Réserver l'énergie divine aux interventions exceptionnelles. Montrer pour chacune son intérêt,
   son risque, sa portée, son coût, sa durée et les traces durables éventuelles. Un sanctuaire peut
   sauver des proies et affamer les chasseurs. Une glaciation doit proposer une épreuve distincte
   du réglage local de température. Fusionner les doublons si les essais ne révèlent aucun choix
   différent, en conservant leurs effets et raccourcis.
-- [ ] Séparer les réglages ordinaires du monde, les effets temporaires actifs et les expériences
+- [x] Séparer les réglages ordinaires du monde, les effets temporaires actifs et les expériences
   du Labo dans la lecture d'une case. Montrer ce qui reviendra à la normale et à quel moment.
   Conserver la confirmation des catastrophes et les règles de sélection de la 5D.
 
@@ -926,10 +926,10 @@ mêmes règles que les autres.
 
 #### 6B3 — Départs et modèles
 
-- [ ] À la création, proposer une planète générée, un océan ou une plaine, avec ou sans vie.
+- [x] À la création, proposer une planète générée, un océan ou une plaine, avec ou sans vie.
   Retrouver les mêmes outils en ouvrant une sauvegarde existante. Les restrictions éventuelles
   de la campagne et des défis sont annoncées avant le départ.
-- [ ] Enregistrer une planète façonnée comme modèle réutilisable, avec son relief, son niveau marin
+- [x] Enregistrer une planète façonnée comme modèle réutilisable, avec son relief, son niveau marin
   et ses réglages de milieu. Distinguer clairement **Repartir de ce monde** et **Reprendre la partie**
   pour pouvoir tester deux peuplements sur le même terrain.
 
@@ -945,43 +945,43 @@ l'arbre. Un nœud a deux faces : il rend un gène possible pour les prochaines n
 souvent, il met un élément à disposition dans l'éditeur. Chaque nœud relève la capacité d'accueil de
 la planète : plus de vie, un déblocage, plus de capacité, plus de vie.
 
-- [ ] Faire progresser l'arbre biologique au cours de la partie sur deux axes, le nombre d'espèces
+- [x] Faire progresser l'arbre biologique au cours de la partie sur deux axes, le nombre d'espèces
   qui coexistent et l'effectif total de la planète, toutes espèces confondues. Prévoir des paliers
   propres à chaque axe et des paliers qui exigent les deux à la fois. Montrer la condition exacte,
   la progression et les nouveaux gènes accessibles au prochain palier.
-- [ ] Distinguer espèces introduites et espèces apparues par évolution. Compter tous les vivants
+- [x] Distinguer espèces introduites et espèces apparues par évolution. Compter tous les vivants
   à l'écran. Pour la recherche, tester des seuils maintenus sur une durée simulée, avec des
   descendants nés sur place et des paliers de spéciation naturelle. Un lâcher massif à lui seul
   ne doit pas suffire. Régler seuils et durées sur plusieurs graines, en tenant compte des
   limites de population et des performances à ×100.
-- [ ] Décrire l'arbre en données. Un nœud a des prérequis (paliers, traits présents dans la
+- [x] Décrire l'arbre en données. Un nœud a des prérequis (paliers, traits présents dans la
   population, autres nœuds) et forme des branches qui se suivent, pas une liste à plat. Chaque nœud
   indique le gène rendu possible, la pression qui le favorise, les éléments ajoutés à la palette et
   la capacité d'accueil qu'il relève. Les familles de formes de la phase 7 s'y raccrochent en fond
   de branche.
-- [ ] Montrer l'arbre entier, nœuds verrouillés grisés avec leur condition. À chaque palier, le joueur
+- [x] Montrer l'arbre entier, nœuds verrouillés grisés avec leur condition. À chaque palier, le joueur
   choisit un nœud parmi ceux dont les prérequis sont remplis. Les nœuds non choisis restent
   disponibles aux paliers suivants : le choix porte sur l'ordre, pas sur l'exclusion. Les nœuds
   proposés ensemble sont de natures différentes (un gène, une ressource, un habitat). Sauvegarder
-  les choix dans l'ordre. *(À trancher à l'essai : un palier peut-il donner plus d'un choix ?)*
-- [ ] Débloquer un gène ne l'attribue à aucun individu existant : il devient possible pour les
+  les choix dans l'ordre. *(Tranché : un choix par palier.)*
+- [x] Débloquer un gène ne l'attribue à aucun individu existant : il devient possible pour les
   prochaines naissances. Distinguer **débloqué**, **apparu** et **transmis**. Chaque nouveau gène
   peut interagir avec les traits existants, avec des avantages et des coûts selon le milieu. Son
   apparition reste aléatoire ; l'hérédité et la sélection déterminent sa diffusion.
-- [ ] Un nœud qui ajoute un élément à poser (nouvel aliment, habitat, protection, résistance) le place
+- [x] Un nœud qui ajoute un élément à poser (nouvel aliment, habitat, protection, résistance) le place
   dans la palette de l'éditeur (6B2). Vérifier qu'un élément posé ne devient pas un robinet à
   individus : un stock infini serait le lâcher massif que la recherche exclut.
-- [ ] Montrer dans le journal la première apparition et suivre la diffusion du trait. Sauvegarder
+- [x] Montrer dans le journal la première apparition et suivre la diffusion du trait. Sauvegarder
   les choix et les paliers atteints. Une extinction réduit les compteurs actuels sans retirer une
   recherche acquise. Un palier déjà acquis ne rapporte rien de plus au franchissement suivant.
-- [ ] Conserver les trois arbres (§11.1). La recherche **biologique** porte la progression principale.
+- [x] Conserver les trois arbres (§11.1). La recherche **biologique** porte la progression principale.
   Les découvertes et objectifs ouvrent aussi des milieux **planétaires** et des interventions
   **divines** avancées. Les pinceaux de base restent libres dès le départ.
-- [ ] Mesurer par graine le temps de jeu entre deux paliers et régler seuils et durées pour que le
+- [x] Mesurer par graine le temps de jeu entre deux paliers et régler seuils et durées pour que le
   premier arrive vite et que le dernier nœud reste une récompense, y compris à ×100 et avec les
   limites de population. Deux compteurs seulement : un troisième repère (habitats occupés, régimes
   distincts) n'est ajouté que si les mesures montrent une recette dégénérée.
-- [ ] Proposer une option de partie **Évolution libre**, sans verrou : tous les gènes sont possibles
+- [x] Proposer une option de partie **Évolution libre**, sans verrou : tous les gènes sont possibles
   dès le départ. C'est un mode à part, jamais le défaut, et ses records ne se comparent pas à ceux
   du bac à sable à arbre. Après le dernier nœud, les records continuent : l'arbre complet marque la
   fin de la progression par déblocage, pas la fin de la partie.
@@ -996,16 +996,16 @@ stable.
 
 ### 6D — Chronique vivante et ères biologiques
 
-- [ ] Relier les interventions du joueur et les événements observés dans une chronique cliquable
+- [x] Relier les interventions du joueur et les événements observés dans une chronique cliquable
   (§10.2). Depuis chaque étape, retrouver le lieu, la date, les espèces et les données associées.
   Lier un geste à ses suites observées par fenêtre de temps, lieu et espèces concernés, y compris
   quand aucune espèce nouvelle n'apparaît (une forêt plantée, l'herbe qui recule, les brouteurs en
   baisse). Distinguer les liens établis, les hypothèses et les événements simplement contemporains.
-- [ ] Inscrire une seule fois les premières historiques dans la chronologie (§10.3), par exemple
+- [x] Inscrire une seule fois les premières historiques dans la chronologie (§10.3), par exemple
   la première colonisation d'une île ou la première extinction de masse. Les définir comme une liste
   de conditions en données, pour que la phase 7 ajoute « première forme dressée » ou « premières
   mains » sans code.
-- [ ] Découper la chronologie en ères biologiques à partir des changements observés et expliquer
+- [x] Découper la chronologie en ères biologiques à partir des changements observés et expliquer
   ce qui marque chaque transition. Calculer les titres des espèces à partir de leurs records (§10.4).
   *(À faire en dernier : peu coûteux une fois que le directeur détecte les transitions.)*
 
@@ -1015,17 +1015,17 @@ brouteurs sur la même zone. Recharger la partie sans perdre ni doubler les prem
 
 ### 6E — Fiche de vie, codex et spécimens
 
-- [ ] Créer la **fiche de vie** d'un individu. Famille : parents, fratrie, descendants, avec les gènes
+- [x] Créer la **fiche de vie** d'un individu. Famille : parents, fratrie, descendants, avec les gènes
   colorés selon leur origine (mère, père, mutation propre). Santé et besoins en icônes accompagnées
   de libellés (faim, froid, peur, maladie), avec l'intention en cours. Ce qui lui convient ou non,
   par facteur d'environnement, depuis la performance déjà calculée. Trois niveaux de lecture
   (résumé, détail, expert) sans retirer d'information de la 5D. Les sens et la vue « comme lui »
   viennent avec la 7G.
-- [ ] Compléter la fiche biologique de chaque espèce avec sa lignée, ses habitats, son régime,
+- [x] Compléter la fiche biologique de chaque espèce avec sa lignée, ses habitats, son régime,
   ses traits, ses effectifs et son histoire (§12.1). Relier la fiche à la galerie des ancêtres.
   Conserver le génome, le phénotype et la graine, jamais des maillages, pour pouvoir redessiner
   n'importe quelle forme plus tard.
-- [ ] Conserver les spécimens remarquables (§12.3), dont le premier et le dernier représentant
+- [x] Conserver les spécimens remarquables (§12.3), dont le premier et le dernier représentant
   d'une espèce, avec les données qui expliquent leur place dans la galerie.
 
 Le musée commun aux parties (§12.4) est reporté après la 7B : voir 7H.
@@ -1036,13 +1036,13 @@ retrouver sa lignée et son dernier spécimen dans la même partie.
 
 ### 6F — Défis évolutifs et rejouabilité
 
-- [ ] Créer un mode de défis avec contraintes, conditions de réussite, suivi et bilan (§11.3).
+- [x] Créer un mode de défis avec contraintes, conditions de réussite, suivi et bilan (§11.3).
   Afficher avant le départ les outils disponibles et les coûts applicables. Un défi peut plafonner
   le nombre de déblocages de l'arbre de recherche (par exemple cinq) : avec le même arbre, le choix
   devient définitif et dessine l'identité de la planète.
-- [ ] Tester des scénarios contrastés, par exemple diversifier la vie sur un archipel, traverser
+- [x] Tester des scénarios contrastés, par exemple diversifier la vie sur un archipel, traverser
   une glaciation ou préserver une lignée dans un dernier refuge.
-- [ ] Comparer les records par graine : le déterminisme rend deux parties comparables à relief,
+- [x] Comparer les records par graine : le déterminisme rend deux parties comparables à relief,
   graine et choix identiques.
 
 **Validation** — Terminer un défi, consulter sa chronique et ses découvertes dans le codex, puis lancer
@@ -1739,3 +1739,12 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   individus ; sur 30 graines avec et sans eux, 5 extinctions dans les deux cas et un écart de population
   de −87 ± 86, non significatif. Arbre joué 150 min avec soins : 16,7 paliers, premier à 4,6 min, écart
   médian 3,1 min ; 60 min sans aucun soin : 6,7 paliers.
+- 20/12/2026 : 6B3 et 6F. Départs en données (planète générée, plaine, océan, avec ou sans vie, évolution
+  libre, graine), modèles de planètes, trois défis (archipel, long hiver, dernier refuge), bilan et records
+  par graine dans la page Partie du livre. Vérifié : `setup.txt` 4/4, `edition.txt` 8/8, `research.txt` 3/3,
+  `chronicle.txt` 3/3, `life.txt` 2/2, parcours depuis le menu (`start.txt`). Défis sur 8 graines, sans
+  joueur puis avec un joueur simple : archipel 0 et 7 victoires, long hiver 2 et 5 ; dernier refuge relevé
+  à 75 descendants d'après les mesures, à confirmer par `bench_challenge.txt`. Corrigés au passage : un défi
+  relancé après une victoire était gagné à la seconde zéro ; une partie sur de petites îles pouvait
+  commencer sans animal. Restent à faire : banc de référence et matrice de captures à rejouer après ces
+  deux tranches, essais joueur, mise à jour de CLAUDE.md, README et de l'inventaire.
