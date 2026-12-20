@@ -118,7 +118,13 @@ void UEvoHUDWidget::Refresh()
 {
 	RefreshCensus();
 	if (ComparedSpecies != INDEX_NONE) { RefreshComparison(); }
-	SetText(CellInfoText, HeatmapPanel->DescribeHover());
+	const auto Cell = HeatmapPanel->DescribeHover();
+	SetText(CellTitle, Cell.Title);
+	SetText(CellInfoText, Cell.Conditions);
+	SetText(CellStocks, Cell.Stocks);
+	SetText(CellEffects, Cell.Effects);
+	CellStocks->SetVisibility(Cell.Stocks.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	CellEffects->SetVisibility(Cell.Effects.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	ArrangePanels();
 	if (const UEvoObjectiveSubsystem* Objectives = GetObjectives())
 	{
@@ -160,12 +166,14 @@ void UEvoHUDWidget::ArrangePanels()
 	// Anchor the two scrolling lists between their neighbours, including multiline challenges.
 	const float Top = 36.f + ObjectivePanel->GetDesiredSize().Y;
 	auto* Feed = CastChecked<UCanvasPanelSlot>(Journal->Slot);
-	Feed->SetOffsets(FMargin(24, Top, 380, 36 + CellPanel->GetDesiredSize().Y + LayoutPanel->GetDesiredSize().Y + 10));
+	const float Bottom = 46 + CellPanel->GetDesiredSize().Y + LayoutPanel->GetDesiredSize().Y;
+	const float FeedHeight = Journal->IsExpanded() ? 292.f : 62.f;
+	Feed->SetOffsets(FMargin(24, Top, 380, FMath::Max(Bottom, Height - Top - FeedHeight)));
 	CastChecked<UCanvasPanelSlot>(CellPanel->Slot)->SetPosition(FVector2D(24, -34 - LayoutPanel->GetDesiredSize().Y));
 	const float InspectorTop = 36 + TimePanel->GetDesiredSize().Y;
 	CastChecked<UCanvasPanelSlot>(Inspector->Slot)->SetPosition(FVector2D(-24, InspectorTop));
 	CastChecked<USizeBox>(Inspector->GetRootWidget())->SetMaxDesiredHeight(
-		FMath::Max(120.f, Height - InspectorTop - HeatmapPanel->GetDesiredSize().Y - 36));
+		FMath::Clamp(Height - InspectorTop - HeatmapPanel->GetDesiredSize().Y - 36, 120.f, 420.f));
 
 	const auto* Controller = GetEvoController();
 	const bool bMenu = Controller && Controller->IsPauseMenuOpen();
@@ -331,13 +339,18 @@ void UEvoHUDWidget::RefreshCensus()
 	SampleCensus();
 	const auto& Now = Samples.Last();
 	const auto& Was = Samples[0];
-	auto Delta = [](int32 Value)
+	const FText Seconds = FText::AsNumber(FMath::RoundToInt(Now.Time - Was.Time));
+	auto Trend = [&Seconds](UTextBlock* Label, int32 Delta)
 	{
-		return Value > 0 ? FText::Format(LOCTEXT("Increase", "+{0}"), FText::AsNumber(Value)) : FText::AsNumber(Value);
+		const FText Amount = Delta > 0 ? FText::Format(LOCTEXT("Increase", "+{0}"), FText::AsNumber(Delta)) : FText::AsNumber(Delta);
+		SetText(Label, Delta ? FText::Format(LOCTEXT("ChangeOver", "{0} in {1} s"), Amount, Seconds) : LOCTEXT("Unchanged", "Stable"));
+		Label->SetColorAndOpacity(FSlateColor(Delta < 0 ? FLinearColor(1.f,0.54f,0.32f)
+			: Delta > 0 ? FLinearColor(0.37f,0.95f,0.70f) : FLinearColor(0.70f,0.83f,0.79f)));
 	};
-	const auto Counts = LOCTEXT("CountTrend", "{0}  ({1})");
-	SetText(SpeciesCount, FText::Format(Counts, FText::AsNumber(Now.Species), Delta(Now.Species - Was.Species)));
-	SetText(IndividualCount, FText::Format(Counts, FText::AsNumber(Now.Individuals), Delta(Now.Individuals - Was.Individuals)));
+	SetText(SpeciesCount, FText::AsNumber(Now.Species));
+	SetText(IndividualCount, FText::AsNumber(Now.Individuals));
+	Trend(SpeciesTrend, Now.Species - Was.Species);
+	Trend(IndividualTrend, Now.Individuals - Was.Individuals);
 	SetText(Records, FText::Format(LOCTEXT("SpeciesRecord", "Session best {0} · Discovered {1}"),
 		FText::AsNumber(BestSpecies), FText::AsNumber(Sim->GetAllSpecies().Num())));
 	SetText(PopulationRecord, FText::Format(LOCTEXT("PopulationBest", "Session best {0}"), FText::AsNumber(BestIndividuals)));

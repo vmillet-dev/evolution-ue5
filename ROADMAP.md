@@ -1369,3 +1369,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   résolutions dans les deux langues. Les six étapes du laboratoire passent
   à 1080p en français, y compris les deux rives, la sauvegarde et le rechargement sur un
   emplacement de test isolé. L’essai sans indication des commandes reste à faire.
+- 20/12/2026 — 6A, retour joueur sur la densité de l’interface. Journal raccourci et
+  catégorisé, fiche avec raccourcis de défilement Besoins, Biologie et Gènes, altitude
+  en tête de case et tendance chiffrée avec sa période. Les cartes se parcourent par
+  familles, sans changer le calque affiché tant qu’on n’en choisit pas un. Compilation,
+  génération des widgets et 15 contrôles réussis en français à 1280 × 720, texte agrandi.

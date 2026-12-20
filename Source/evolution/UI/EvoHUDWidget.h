@@ -58,6 +58,11 @@ protected:
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UBorder> Census;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UBorder> CellPanel;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> CellInfoText;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> CellTitle;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> CellStocks;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> CellEffects;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> SpeciesTrend;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> IndividualTrend;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> LayoutButton;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> ResetButton;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> LayoutText;

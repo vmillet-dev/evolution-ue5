@@ -55,6 +55,9 @@ class EVOLUTION_API UEvoJournalWidget : public UEvoUserWidget
 {
 	GENERATED_BODY()
 
+public:
+	bool IsExpanded() const { return bExpanded; }
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;

@@ -326,12 +326,12 @@ void FEvoContentBuilder::BuildWidgets()
 		{
 			UHorizontalBox* Row = W.Make<UHorizontalBox>(TEXT("Row"));
 			UBorder* Marker = W.Panel(TEXT("CategoryMarker"), FMargin(0.f), FLinearColor::White, 2.f, FLinearColor::Transparent);
-			F::AddH(Row, W.Size(Marker, 4.f, 0.f), FMargin(0.f, 2.f), false, VAlign_Fill);
+			F::AddH(Row, W.Size(Marker, 4.f, 0.f), FMargin(0.f, 8.f), false, VAlign_Fill);
 
 			UVerticalBox* Texts = W.Make<UVerticalBox>(TEXT("Texts"));
-			F::AddV(Texts, W.Text(TEXT("TimeText"), FText::AsCultureInvariant(TEXT("00:00")), 10, TextDim, true));
+			F::AddV(Texts, W.Text(TEXT("TimeText"), FText::AsCultureInvariant(TEXT("00:00")), 11, Accent, true), FMargin(0,0,0,4));
 			F::AddV(Texts, W.Text(TEXT("MessageText"), LOCTEXT("EntrySample", "Something happened."), 13, TextMain, false, ETextJustify::Left, 236.f));
-			F::AddH(Row, Texts, FMargin(8.f, 2.f, 6.f, 2.f), true, VAlign_Top);
+			F::AddH(Row, Texts, FMargin(12.f, 8.f, 6.f, 8.f), true, VAlign_Top);
 
 			UButton* Go = W.TextButton(TEXT("GoButton"), LOCTEXT("Go", "Go"), 11);
 			F::AddH(Row, Go, FMargin(0.f), false, VAlign_Center);
@@ -473,7 +473,7 @@ void FEvoContentBuilder::BuildWidgets()
 		{
 			UBorder* Panel = W.Panel(TEXT("Panel"));
 			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
-			F::AddV(Box, W.Text(nullptr, LOCTEXT("SpeciesTitle", "SPECIES"), 12, Accent, true));
+			auto* Header = W.Make<UVerticalBox>();
 
 			UHorizontalBox* NameRow = W.Make<UHorizontalBox>(TEXT("NameRow"));
 			F::AddH(NameRow, W.TextButton(TEXT("PreviousButton"), FText::AsCultureInvariant(TEXT("<")), 14), FMargin(0.f, 0.f, 6.f, 0.f));
@@ -502,16 +502,33 @@ void FEvoContentBuilder::BuildWidgets()
 			EditSlot->SetVerticalAlignment(VAlign_Fill);
 			F::AddH(NameRow, NamePlate, FMargin(0.f), true);
 			F::AddH(NameRow, W.TextButton(TEXT("NextButton"), FText::AsCultureInvariant(TEXT(">")), 14), FMargin(6.f, 0.f, 0.f, 0.f));
-			F::AddV(Box, NameRow, FMargin(0.f, 6.f));
+			F::AddV(Header, NameRow, FMargin(0,0,0,4));
 
-			F::AddV(Box, W.Text(TEXT("PopulationText"), FText::AsCultureInvariant(TEXT("0")), 14, TextMain, true, ETextJustify::Left, 332), FMargin(0.f, 2.f));
-			F::AddV(Box, W.TextButton(TEXT("CompareButton"), LOCTEXT("CompareGroups", "Compare populations"), 12), FMargin(0, 4));
-			F::AddV(Box, W.Text(TEXT("DetailsText"), FText::GetEmpty(), 12, TextDim, false, ETextJustify::Left, 340.f), FMargin(0.f, 2.f, 0.f, 8.f));
-			F::AddV(Box, W.Text(TEXT("GlidingText"), FText::GetEmpty(), 12, Accent, true, ETextJustify::Left, 340.f), FMargin(0.f, 0.f, 0.f, 8.f));
+			F::AddV(Header, W.Text(TEXT("PopulationText"), FText::GetEmpty(), 13, Accent, true, ETextJustify::Center, 340));
+			auto* Jump = W.Make<UHorizontalBox>();
+			F::AddH(Jump, W.TextButton(TEXT("NeedsButton"), LOCTEXT("Needs", "Needs"), 12), FMargin(2,0), true);
+			F::AddH(Jump, W.TextButton(TEXT("BiologyButton"), LOCTEXT("Biology", "Biology"), 12), FMargin(2,0), true);
+			F::AddH(Jump, W.TextButton(TEXT("GenesButton"), LOCTEXT("Genes", "Genes"), 12), FMargin(2,0), true);
+			F::AddV(Header, Jump, FMargin(0,10));
+			auto Section = [&](const TCHAR* Name, const FText& Label)
+			{
+				F::AddV(Box, W.Text(Name, Label, 13, Accent, true), FMargin(0,16,0,6));
+			};
+			auto Body = [&](const TCHAR* Name, FLinearColor Color, bool bBold = false)
+			{
+				F::AddV(Box, W.Text(Name, FText::GetEmpty(), 12, Color, bBold, ETextJustify::Left, 320), FMargin(0,4,0,5));
+			};
+			Body(TEXT("PressureText"), Gold, true);
+			Body(TEXT("DetailsText"), TextMain);
+			Body(TEXT("ComfortText"), TextDim);
+			F::AddV(Box, W.TextButton(TEXT("CompareButton"), LOCTEXT("CompareGroups", "Compare populations"), 12), FMargin(0,6));
+			Section(TEXT("BiologyHeading"), LOCTEXT("SpeciesLife", "Life & health"));
+			Body(TEXT("BiologyText"), TextMain);
+			Body(TEXT("GlidingText"), Accent, true);
+			F::AddV(Box, W.TextButton(TEXT("LineageButton"), LOCTEXT("LineageButton", "Ancestry and comparison"), 12), FMargin(0,8,0,0));
+			Section(TEXT("GeneHeading"), LOCTEXT("GeneHistory", "Genes & history"));
 			UWrapBox* GeneList = W.Make<UWrapBox>(TEXT("GeneList"));
 			GeneList->SetInnerSlotPadding(FVector2D(12.f, 6.f));
-			F::AddV(Box, W.TextButton(TEXT("LineageButton"), LOCTEXT("LineageButton", "Ancestry and comparison"), 12), FMargin(0.f, 8.f, 0.f, 0.f));
-
 			UHorizontalBox* GraphHeader = W.Make<UHorizontalBox>(TEXT("GraphHeader"));
 			F::AddH(GraphHeader, W.Text(TEXT("GraphLegendText"), LOCTEXT("GraphLegendSample", "Population"), 12, TextDim, false, ETextJustify::Left, 222), FMargin(0.f), true);
 			F::AddH(GraphHeader, W.TextButton(TEXT("GraphGeneButton"), LOCTEXT("GraphGene", "Gene >"), 11));
@@ -519,9 +536,12 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, W.Child(ClassOf(TEXT("WBP_Graph")), TEXT("Graph")));
 			F::AddV(Box, W.Text(TEXT("FollowText"), FText::GetEmpty(), 11, TextDim, false, ETextJustify::Left, 340.f), FMargin(0.f, 6.f, 0.f, 0.f));
 			F::AddV(Box, GeneList, FMargin(0.f, 8.f));
+			Section(nullptr, LOCTEXT("SpeciesNotes", "Ecology & migrations"));
+			Body(TEXT("NotesText"), TextDim);
 			UScrollBox* Scroll = W.Make<UScrollBox>(TEXT("InspectorScroll"));
 			Scroll->AddChild(Box);
-			Panel->SetContent(Scroll);
+			F::AddV(Header, Scroll, FMargin(0), HAlign_Fill, true);
+			Panel->SetContent(Header);
 			W.SetRoot(W.Size(Panel, 380.f, 0.f));
 			UClass* GeneBarClass = ClassOf(TEXT("WBP_GeneBar"));
 			W.Finish([GeneBarClass](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("GeneBarClass"), GeneBarClass); });
@@ -545,7 +565,13 @@ void FEvoContentBuilder::BuildWidgets()
 		{
 			UBorder* Panel = W.Panel(TEXT("Panel"));
 			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
-			F::AddV(Box, W.Text(nullptr, LOCTEXT("MapsTitle", "MAPS"), 12, Accent, true));
+			auto* Title = W.Make<UHorizontalBox>();
+			F::AddH(Title, W.Text(TEXT("ActiveMap"), FText::GetEmpty(), 15, Accent, true, ETextJustify::Left, 300), FMargin(0), true);
+			F::AddH(Title, W.Text(nullptr, FText::AsCultureInvariant(TEXT("H ›")), 12, TextDim, true));
+			F::AddV(Box, Title);
+			auto* MapGroups = W.Make<UWrapBox>(TEXT("MapGroups"));
+			MapGroups->SetInnerSlotPadding(FVector2D(6,4));
+			F::AddV(Box, MapGroups, FMargin(0,10,0,4));
 			// One button per heatmap, created at runtime from the simulation (factors are data).
 			UWrapBox* ModeList = W.Make<UWrapBox>(TEXT("ModeList"));
 			ModeList->SetInnerSlotPadding(FVector2D(4.f, 4.f));
@@ -637,7 +663,10 @@ void FEvoContentBuilder::BuildWidgets()
 			{
 				auto* Metric = W.Make<UVerticalBox>();
 				F::AddV(Metric, W.Text(nullptr, I ? LOCTEXT("IndividualsLabel", "Living individuals") : LOCTEXT("SpeciesLabel", "Living species"), 13, Accent, true, ETextJustify::Center));
-				F::AddV(Metric, W.Text(I ? TEXT("IndividualCount") : TEXT("SpeciesCount"), FText::GetEmpty(), 19, TextMain, true, ETextJustify::Center));
+				auto* Reading = W.Make<UHorizontalBox>();
+				F::AddH(Reading, W.Text(I ? TEXT("IndividualCount") : TEXT("SpeciesCount"), FText::GetEmpty(), 21, TextMain, true));
+				F::AddH(Reading, W.Text(I ? TEXT("IndividualTrend") : TEXT("SpeciesTrend"), FText::GetEmpty(), 13, TextDim, true), FMargin(12,0,0,0));
+				F::AddV(Metric, Reading, FMargin(0), HAlign_Center);
 				F::AddV(Metric, W.Text(I ? TEXT("PopulationRecord") : TEXT("Records"), FText::GetEmpty(), 11, TextDim, false, ETextJustify::Center, 316));
 				F::AddH(Top, W.Size(Metric, 326, 0));
 			}
@@ -707,8 +736,10 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddCanvas(Canvas, Lineage, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, -45.f, 0.f, 0.f), true);
 			auto* Cell = W.Panel(TEXT("CellPanel"), FMargin(12,10));
 			auto* Readout = W.Make<UVerticalBox>();
-			F::AddV(Readout, W.Text(nullptr, LOCTEXT("CellTitle", "CELL"), 12, Accent, true));
-			F::AddV(Readout, W.Size(W.Text(TEXT("CellInfoText"), FText::GetEmpty(), 12, TextMain, false, ETextJustify::Left, 354), 356, 0), FMargin(0,4,0,0));
+			F::AddV(Readout, W.Size(W.Text(TEXT("CellTitle"), FText::GetEmpty(), 14, Accent, true, ETextJustify::Left, 354), 356, 0));
+			F::AddV(Readout, W.Text(TEXT("CellInfoText"), FText::GetEmpty(), 12, TextMain, false, ETextJustify::Left, 354), FMargin(0,6,0,0));
+			F::AddV(Readout, W.Text(TEXT("CellEffects"), FText::GetEmpty(), 12, Gold, false, ETextJustify::Left, 354), FMargin(0,8,0,0));
+			F::AddV(Readout, W.Text(TEXT("CellStocks"), FText::GetEmpty(), 12, TextDim, false, ETextJustify::Left, 354), FMargin(0,8,0,0));
 			Cell->SetContent(Readout);
 			F::AddCanvas(Canvas, Cell, FAnchors(0,1), FVector2D(0,1), FMargin(24,-90,0,0), true);
 			auto* Layout = W.Panel(TEXT("LayoutPanel"), FMargin(8));

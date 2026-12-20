@@ -16,11 +16,15 @@
 #include "Components/EditableTextBox.h"
 #include "Components/Button.h"
 #include "Components/PanelWidget.h"
+#include "Components/ScrollBox.h"
 
 #define LOCTEXT_NAMESPACE "EvoUI"
 
 void UEvoSpeciesInspectorWidget::NativeConstruct()
 {
+	NeedsButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ShowNeeds);
+	BiologyButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ShowBiology);
+	GenesButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ShowGenes);
 	CompareButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleCompare);
 	LineageButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLineage);
 	PreviousButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePrevious);
@@ -31,6 +35,11 @@ void UEvoSpeciesInspectorWidget::NativeConstruct()
 	BuildGeneBars();
 	Super::NativeConstruct();
 }
+
+// Section shortcuts scroll the same document. No data disappears when changing sections.
+void UEvoSpeciesInspectorWidget::ShowNeeds() { InspectorScroll->ScrollToStart(); }
+void UEvoSpeciesInspectorWidget::ShowBiology() { InspectorScroll->ScrollWidgetIntoView(BiologyHeading, false, EDescendantScrollDestination::TopOrLeft); }
+void UEvoSpeciesInspectorWidget::ShowGenes() { InspectorScroll->ScrollWidgetIntoView(GeneHeading, false, EDescendantScrollDestination::TopOrLeft); }
 
 void UEvoSpeciesInspectorWidget::BuildGeneBars()
 {
@@ -118,11 +127,14 @@ void UEvoSpeciesInspectorWidget::Refresh()
 	FEvoSpecies Species;
 	if (!Simulation->GetSpecies(Controller->GetInspectedSpecies(), Species))
 	{
-		GlidingText->SetVisibility(ESlateVisibility::Collapsed);
+		InspectorScroll->SetVisibility(ESlateVisibility::Collapsed);
+		SetText(SpeciesName, FText::GetEmpty());
+		NameBox->SetText(FText::GetEmpty());
 		SetText(PopulationText, LOCTEXT("NoSpecies", "No species yet: introduce life!"));
 		return;
 	}
 
+	InspectorScroll->SetVisibility(ESlateVisibility::Visible);
 	// Don't overwrite the name while the player is typing it.
 	const bool bEditingName = NameBox->HasKeyboardFocus() || NameBox->HasFocusedDescendants();
 	SpeciesName->SetRenderOpacity(bEditingName ? 0.f : 1.f);
@@ -252,7 +264,11 @@ void UEvoSpeciesInspectorWidget::Refresh()
 			: LOCTEXT("PreyNone", "Does not hunt · no attack during the last minute");
 	}
 	const FText NewLine = FText::FromString(TEXT("\n"));
-	TArray<FText> Details = {Diet, FoodLine, Hunting, Tolerance, Cause, Ecology};
+	TArray<FText> Details = { FoodLine };
+	SetText(PressureText, Cause);
+	PressureText->SetVisibility(Cause.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	SetText(ComfortText, Tolerance);
+	SetText(BiologyText, FText::Join(NewLine, TArray<FText>{Diet, Hunting, Ecology}));
 	for (const FEvoBlessing& B : Simulation->GetBlessings())
 	{
 		if (B.LineageId != Species.LineageId) { continue; }
@@ -292,7 +308,7 @@ void UEvoSpeciesInspectorWidget::Refresh()
 		Notes.Add(FText::Format(LOCTEXT("Trail", "Generation {0} · {1} migrants · cell {2} → {3}"), FText::AsNumber(Route.Generation),
 			FText::AsNumber(Route.Group), FText::AsNumber(Route.Cells[0]), FText::AsNumber(Route.Cells.Last())));
 	}
-	DetailsText->SetToolTipText(FText::Join(NewLine, Notes));
+	SetText(NotesText, FText::Join(FText::FromString(TEXT("\n\n")), Notes));
 
 	// Each count is a real group. Only the intersection can launch, never a fictional average animal.
 	const UEvoSimulationConfig* Config = Simulation->GetConfig();

@@ -58,7 +58,7 @@ namespace EvoUITests
 		auto* Total = Cast<UTextBlock>(Hud.GetWidgetFromName(TEXT("IndividualCount")));
 		if (!Sim || !Sim->IsPaused() || Sim->GetAllSpecies().Num() != 1 || !Species || !Total) { return false; }
 		const FString Expected = FText::AsNumber(Sim->GetTotalPopulation()).ToString() + TEXT(" ");
-		return Species->GetText().ToString().StartsWith(Expected) && Total->GetText().ToString().StartsWith(Expected);
+		return Species->GetText().ToString().StartsWith(Expected) && Total->GetText().EqualTo(FText::AsNumber(Sim->GetTotalPopulation()));
 	}
 
 	static bool CheckLayout(UEvoHUDWidget& Hud)

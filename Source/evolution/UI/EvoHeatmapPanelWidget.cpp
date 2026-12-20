@@ -16,6 +16,30 @@
 
 #define LOCTEXT_NAMESPACE "EvoUI"
 
+namespace
+{
+	enum EMapGroup { TerrainGroup, FoodGroup, LifeGroup };
+
+	int32 GroupOf(EEvoHeatmapSource Source)
+	{
+		switch (Source)
+		{
+		case EEvoHeatmapSource::Biomes:
+		case EEvoHeatmapSource::Factor: return TerrainGroup;
+		case EEvoHeatmapSource::Trees:
+		case EEvoHeatmapSource::Food:
+		case EEvoHeatmapSource::FoodResource: return FoodGroup;
+		default: return LifeGroup;
+		}
+	}
+}
+
+void UEvoHeatmapPanelWidget::BrowseGroup(int32 Index)
+{
+	Group = Index;
+	Refresh();
+}
+
 void UEvoHeatmapPanelWidget::NativeConstruct()
 {
 	BuildButtons();
@@ -30,6 +54,16 @@ void UEvoHeatmapPanelWidget::BuildButtons()
 		return;
 	}
 	Layers = Simulation->GetHeatmapLayers();
+	MapGroups->ClearChildren();
+	const FText Groups[] = { LOCTEXT("MapTerrain", "Terrain"), LOCTEXT("MapFood", "Resources"), LOCTEXT("MapLife", "Wildlife") };
+	for (int32 I = 0; I < UE_ARRAY_COUNT(Groups); ++I)
+	{
+		auto* Tab = CreateWidget<UEvoChoiceButtonWidget>(this, ModeButtonClass);
+		Tab->Setup(I, Groups[I], FText::GetEmpty());
+		Tab->OnChosen.AddUniqueDynamic(this, &ThisClass::BrowseGroup);
+		MapGroups->AddChild(Tab);
+	}
+	LastMap = INDEX_NONE;
 	ModeList->ClearChildren();
 	Buttons.Reset();
 	for (int32 Index = 0; Index < Layers.Num(); ++Index)
@@ -65,18 +99,30 @@ void UEvoHeatmapPanelWidget::Refresh()
 	}
 
 	const int32 Active = Controller->GetHeatmap();
+	// Browsing a group does not paint a different map. Keyboard changes follow the active layer.
+	if (LastMap != Active && Layers.IsValidIndex(Active))
+	{
+		LastMap = Active;
+		Group = GroupOf(Layers[Active].Source);
+		SetText(ActiveMap, FText::Format(LOCTEXT("CurrentMap", "Map · {0}"), Layers[Active].Name));
+	}
+	for (int32 I = 0; I < MapGroups->GetChildrenCount(); ++I)
+	{
+		CastChecked<UEvoChoiceButtonWidget>(MapGroups->GetChildAt(I))->SetSelected(I == Group);
+	}
 	for (UEvoChoiceButtonWidget* Button : Buttons)
 	{
+		Button->SetVisibility(GroupOf(Layers[Button->GetIndex()].Source) == Group ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 		Button->SetSelected(Button->GetIndex() == Active);
 	}
 	SetText(LegendText, Layers.IsValidIndex(Active) ? Layers[Active].Legend : FText::GetEmpty());
 }
 
-FText UEvoHeatmapPanelWidget::DescribeHover() const
+FEvoCellReadout UEvoHeatmapPanelWidget::DescribeHover() const
 {
 	const auto* Controller = GetEvoController();
 	const auto* Simulation = GetSimulation();
-	if (!Controller || !Simulation || !Simulation->HasWorld()) { return FText::GetEmpty(); }
+	if (!Controller || !Simulation || !Simulation->HasWorld()) { return {}; }
 	const int32 Active = Controller->GetHeatmap();
 	int32 Cell = Controller->GetHoveredCell();
 #if !UE_BUILD_SHIPPING
@@ -84,7 +130,10 @@ FText UEvoHeatmapPanelWidget::DescribeHover() const
 #endif
 	if (Cell == INDEX_NONE)
 	{
-		return LOCTEXT("NoCell", "Hover the planet to inspect a cell.");
+		FEvoCellReadout Empty;
+		Empty.Title = LOCTEXT("CellTitle", "Cell");
+		Empty.Conditions = LOCTEXT("NoCell", "Hover the planet to inspect a cell.");
+		return Empty;
 	}
 	TArray<FText> Lines;
 	if (Layers.IsValidIndex(Active) && Layers[Active].Source == EEvoHeatmapSource::Potential)
@@ -107,16 +156,27 @@ FText UEvoHeatmapPanelWidget::DescribeHover() const
 		Lines.Add(Simulation->HuntingOpportunity(Cell) < 0.5f ? LOCTEXT("LowPrey", "Famine risk · few exposed ground prey nearby") : LOCTEXT("HighPrey", "Exposed ground prey nearby"));
 		Lines.Add(LOCTEXT("RefugePreview", "See Refuges and Famine before releasing hunters."));
 	}
-	Lines.Add(DescribeCell(*Simulation, Cell));
-	return FText::Join(FText::FromString(TEXT("\n")), Lines);
+	auto Readout = ReadCell(*Simulation, Cell);
+	if (!Readout.Effects.IsEmpty()) { Lines.Add(Readout.Effects); }
+	Readout.Effects = FText::Join(FText::FromString(TEXT("\n")), Lines);
+	return Readout;
 }
 
 FText UEvoHeatmapPanelWidget::DescribeCell(const UEvoSimulationSubsystem& SimulationRef, int32 Cell)
 {
+	const auto Readout = ReadCell(SimulationRef, Cell);
+	TArray<FText> Lines = { Readout.Title, Readout.Conditions, Readout.Stocks, Readout.Effects };
+	Lines.RemoveAll([](const FText& Line) { return Line.IsEmpty(); });
+	return FText::Join(FText::FromString(TEXT("\n")), Lines);
+}
+
+FEvoCellReadout UEvoHeatmapPanelWidget::ReadCell(const UEvoSimulationSubsystem& SimulationRef, int32 Cell)
+{
+	FEvoCellReadout Result;
 	const UEvoSimulationSubsystem* Simulation = &SimulationRef;
 	if (!Simulation->GetGrid().IsValidCell(Cell))
 	{
-		return FText::GetEmpty();
+		return Result;
 	}
 	const FEvoCellInfo Info = Simulation->GetCellInfo(Cell);
 	const UEvoBiomeSet* BiomeSet = Simulation->GetBiomeSet();
@@ -126,12 +186,18 @@ FText UEvoHeatmapPanelWidget::DescribeCell(const UEvoSimulationSubsystem& Simula
 		: (Delta < 0.f ? LOCTEXT("Cooling", " (cooling)") : LOCTEXT("Warming", " (warming)"));
 
 	// Every environment factor, so new factors show up without touching the UI.
+	Result.Title = FText::Format(LOCTEXT("LocalBiome", "{0}{1}"), BiomeName, Trend);
 	TArray<FText> Values;
 	for (int32 F = 0; F < Simulation->GetNumFactors() && F < Info.FactorValues.Num(); ++F)
 	{
 		if (const UEvoEnvironmentFactor* Factor = Simulation->GetFactor(F))
 		{
-			Values.Add(FText::Format(LOCTEXT("FactorReadout", "{0} {1}"), Factor->DisplayName, Factor->FormatValue(Info.FactorValues[F])));
+			const FText Value = FText::Format(LOCTEXT("FactorReadout", "{0} {1}"), Factor->DisplayName, Factor->FormatValue(Info.FactorValues[F]));
+			if (Factor->IsA<UEvoAltitudeFactor>())
+			{
+				Result.Title = FText::Format(LOCTEXT("Location", "{0}   ·   {1}"), Result.Title, Value);
+			}
+			else { Values.Add(Value); }
 		}
 	}
 	const FText Mutation = Info.MutationBoost > 0.05f ? FText::Format(LOCTEXT("MutationReadout", "  \u00B7  mutations x{0}"), FText::AsNumber(FMath::RoundToInt((1.f + Info.MutationBoost) * 10.f) / 10.f)) : FText::GetEmpty();
@@ -181,18 +247,18 @@ FText UEvoHeatmapPanelWidget::DescribeCell(const UEvoSimulationSubsystem& Simula
 			: FText::Format(LOCTEXT("FoodEntryAccess", "{0} {1} ({2}, {3})"), Food->DisplayName, Stock, LayerName, Access));
 	}
 	const FText FoodLine = Foods.Num() > 0 ? FText::Join(LOCTEXT("ReadoutSeparator", "  \u00B7  "), Foods) : LOCTEXT("NoFoodHere", "no food");
-	const FText Description = FText::Format(LOCTEXT("CellInfoLayers", "{0}{1}  \u00B7  {2}\nGrass {3}  \u00B7  trees {4}  \u00B7  {5} creatures ({6} predators){7}\n{8}"),
-		BiomeName, Trend, FText::Join(LOCTEXT("ReadoutSeparator", "  \u00B7  "), Values), FText::AsPercent(Info.Food), FText::AsPercent(TreeCover),
-		FText::AsNumber(Info.CreatureCount), FText::AsNumber(Info.PredatorCount), Mutation, FoodLine);
+	Result.Conditions = FText::Format(LOCTEXT("LocalLife", "{0}\nGrass {1} · trees {2}\n{3} creatures · {4} predators{5}"),
+		FText::Join(LOCTEXT("ReadoutSeparator", "  \u00B7  "), Values), FText::AsPercent(Info.Food), FText::AsPercent(TreeCover),
+		FText::AsNumber(Info.CreatureCount), FText::AsNumber(Info.PredatorCount), Mutation);
+	Result.Stocks = FoodLine;
 	if (const auto* Zone = Simulation->FindZoneAt(Cell))
 	{
 		const auto Local = Simulation->GetLocalEffects(Cell);
-		const FText Effect = FText::Format(LOCTEXT("ZoneInfo", "{0} · {1} s left · Δ {2} °C · moisture Δ {3} · growth ×{4} · hunting ×{5} · crowding ×{6}"),
+		Result.Effects = FText::Format(LOCTEXT("ZoneInfo", "{0} · {1} s left · Δ {2} °C · moisture Δ {3} · growth ×{4} · hunting ×{5} · crowding ×{6}"),
 			Zone->Label, FText::AsNumber(FMath::CeilToInt(Zone->Remaining)), FText::AsNumber(Local.TemperatureOffset),
 			FText::AsPercent(Local.HumidityOffset), FText::AsNumber(Local.FoodGrowth), FText::AsNumber(Local.HuntingFactor), FText::AsNumber(Local.Competition));
-		return FText::Join(FText::FromString(TEXT("\n")), TArray<FText>{Effect, Description});
 	}
-	return Description;
+	return Result;
 }
 
 #undef LOCTEXT_NAMESPACE
