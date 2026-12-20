@@ -733,23 +733,23 @@ void FEvoContentBuilder::BuildWidgets()
 		{
 			UCanvasPanel* Canvas = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
 			UVerticalBox* Column = W.Make<UVerticalBox>(TEXT("Column"));
-			F::AddV(Column, W.Text(TEXT("TitleText"), FText::AsCultureInvariant(TEXT("EVOLUTION")), 76, TextMain, true));
-			F::AddV(Column, W.Text(TEXT("SubtitleText"), LOCTEXT("Subtitle", "A gardener god on a living planet"), 22, Accent), FMargin(4.f, 0.f, 0.f, 44.f));
+			F::AddV(Column, W.Text(TEXT("TitleText"), FText::AsCultureInvariant(TEXT("EVOLUTION")), 58, TextMain, true));
+			F::AddV(Column, W.Text(TEXT("SubtitleText"), LOCTEXT("Subtitle", "A gardener god on a living planet"), 18, Accent, false, ETextJustify::Left, 420), FMargin(0.f, 2.f, 0.f, 32.f));
 
 			auto MenuButton = [&W, Column](const TCHAR* Name, const FText& Label, const FLinearColor& Background, const TCHAR* TextName = nullptr)
 			{
 				UButton* Button = W.TextButton(Name, Label, 20, Background, TextName);
-				F::AddV(Column, W.Size(Button, 340.f, 58.f), FMargin(0.f, 0.f, 0.f, 12.f), HAlign_Left);
+				F::AddV(Column, W.Size(Button, 420.f, 60.f), FMargin(0.f, 0.f, 0.f, 12.f), HAlign_Left);
 			};
 			MenuButton(TEXT("NewGameButton"), LOCTEXT("NewGame", "New game"), ButtonAccent);
 			MenuButton(TEXT("ContinueButton"), LOCTEXT("Continue", "Continue"), ButtonBackground);
 			MenuButton(TEXT("LanguageButton"), LOCTEXT("Language", "Language"), ButtonBackground, TEXT("LanguageText"));
 			MenuButton(TEXT("TextSizeButton"), LOCTEXT("TextSize", "Text ±"), ButtonBackground);
 			MenuButton(TEXT("QuitButton"), LOCTEXT("Quit", "Quit"), ButtonBackground);
-			F::AddCanvas(Canvas, Column, FAnchors(0.f, 0.5f), FVector2D(0.f, 0.5f), FMargin(120.f, 0.f, 0.f, 0.f), true);
-
-			F::AddCanvas(Canvas, W.Text(TEXT("FooterText"), LOCTEXT("Footer6", "Right-drag to rotate the planet in game"), 14, TextMain),
-				FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FMargin(120.f, -32.f, 0.f, 0.f), true);
+			F::AddV(Column, W.Text(TEXT("FooterText"), LOCTEXT("Footer6", "Right-drag to rotate the planet in game"), 13, TextDim, false, ETextJustify::Left, 416), FMargin(0,14,0,0));
+			auto* Menu = W.Panel(TEXT("MenuFrame"), FMargin(38,34), PanelBackground, 24);
+			Menu->SetContent(Column);
+			F::AddCanvas(Canvas, Menu, FAnchors(0.f, 0.5f), FVector2D(0.f, 0.5f), FMargin(112.f, 0.f, 0.f, 0.f), true);
 			W.SetRoot(Canvas);
 			W.Finish();
 		}
@@ -769,7 +769,7 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, W.Text(nullptr, LOCTEXT("PauseTitle", "PAUSE"), 28, TextMain, true, ETextJustify::Center), FMargin(0.f, 0.f, 0.f, 16.f), HAlign_Center);
 			auto MenuButton = [&W, Box](const TCHAR* Name, const FText& Label, const FLinearColor& Background)
 			{
-				F::AddV(Box, W.Size(W.TextButton(Name, Label, 16, Background), 300.f, 46.f), FMargin(0.f, 0.f, 0.f, 8.f), HAlign_Center);
+				F::AddV(Box, W.Size(W.TextButton(Name, Label, 16, Background), 420.f, 50.f), FMargin(0.f, 0.f, 0.f, 8.f), HAlign_Center);
 			};
 			MenuButton(TEXT("ResumeButton"), LOCTEXT("Resume", "Resume"), ButtonAccent);
 			MenuButton(TEXT("SaveButton"), LOCTEXT("Save", "Save"), ButtonBackground);

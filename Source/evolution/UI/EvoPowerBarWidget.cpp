@@ -39,7 +39,10 @@ void UEvoPowerBarWidget::NativeConstruct()
 {
 	PinButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleFavorite);
 	UndoButton->OnClicked.AddUniqueDynamic(this, &ThisClass::Undo);
-	GConfig->GetArray(TEXT("Evolution.UI"), TEXT("Favorites"), Favorites, GGameUserSettingsIni);
+	if (!FParse::Param(FCommandLine::Get(), TEXT("EvoTestUI")))
+	{
+		GConfig->GetArray(TEXT("Evolution.UI"), TEXT("Favorites"), Favorites, GGameUserSettingsIni);
+	}
 	Pages->ClearChildren();
 	const FText Labels[] = { LOCTEXT("EditTools", "Edit"), LOCTEXT("ToolsPage", "Powers"), LOCTEXT("LabPage", "Lab"), LOCTEXT("Favorites", "Favorites") };
 	if (SettingClass)
@@ -138,8 +141,11 @@ void UEvoPowerBarWidget::ToggleFavorite()
 	const FString Key = AssetKey(GetEvoController()->GetSelectedPowerIndex());
 	if (Key.IsEmpty()) { return; }
 	if (!Favorites.Remove(Key)) { Favorites.Add(Key); }
-	GConfig->SetArray(TEXT("Evolution.UI"), TEXT("Favorites"), Favorites, GGameUserSettingsIni);
-	GConfig->Flush(false, GGameUserSettingsIni);
+	if (!FParse::Param(FCommandLine::Get(), TEXT("EvoTestUI")))
+	{
+		GConfig->SetArray(TEXT("Evolution.UI"), TEXT("Favorites"), Favorites, GGameUserSettingsIni);
+		GConfig->Flush(false, GGameUserSettingsIni);
+	}
 	if (Page == FavoritePage) { GetEvoController()->ClearPower(); RebuildButtons(); }
 	Refresh();
 }

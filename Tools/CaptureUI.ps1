@@ -15,7 +15,7 @@ $scriptPath = Join-Path $PSScriptRoot "Scripts\$scriptFile"
 $run = [guid]::NewGuid().ToString("N")
 $scriptText = (Get-Content $scriptPath -Raw) -replace 'evo.Shot ', "evo.Shot ${run}_"
 $scriptText | Set-Content "$out\$scriptFile" -Encoding ascii
-$gameArgs = @("`"$EvoProject`"", "/Game/Maps/$map", "-game", "-RenderOffscreen", "-ForceRes",
+$gameArgs = @("`"$EvoProject`"", "/Game/Maps/$map", "-game", "-EvoTestUI", "-RenderOffscreen", "-ForceRes",
     "-ResX=$width", "-ResY=$Height", "-culture=$Culture", "-unattended", "-NoSound", "-nosplash",
     "-abslog=`"$log`"", "-EvoScript=`"$out\$scriptFile`"")
 if ($Large) { $gameArgs += "-EvoLargeText" }
@@ -26,6 +26,10 @@ foreach ($match in [regex]::Matches($scriptText, 'evo\.Shot (\w+)')) {
     $file = $match.Groups[1].Value
     $path = Join-Path $EvoRoot "Saved\Screenshots\WindowsEditor\Evolution\$file.png"
     $dest = Join-Path $out ($file.Substring($run.Length + 1) + '.png')
+    $png = [IO.File]::ReadAllBytes($path)
+    $actualWidth = $png[18] * 256 + $png[19]
+    $actualHeight = $png[22] * 256 + $png[23]
+    if ($actualWidth -ne $width -or $actualHeight -ne $Height) { throw "Unexpected size for $file ($actualWidth x $actualHeight)" }
     Move-Item -LiteralPath $path -Destination $dest -Force
     Write-Output $dest
 }

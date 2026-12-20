@@ -5,6 +5,8 @@
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
 #include "Components/WrapBox.h"
+#include "Components/HorizontalBox.h"
+#include "UI/EvoChoiceButtonWidget.h"
 #include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
 #include "Powers/EvoPowerSubsystem.h"
@@ -98,6 +100,32 @@ namespace EvoUITests
 		{
 			auto* Tile = Cast<UEvoPowerButtonWidget>(Tools->GetChildAt(I));
 			if (!Tile || Tile->GetPower() != Available[I]) { return false; }
+		}
+		// Use isolated preferences in capture runs. Exercise the same button delegates as the player.
+		if (!FParse::Param(FCommandLine::Get(), TEXT("EvoTestUI"))) { return false; }
+		auto* Tabs = Cast<UHorizontalBox>(Bar->GetWidgetFromName(TEXT("Pages")));
+		auto* Pin = Cast<UButton>(Bar->GetWidgetFromName(TEXT("PinButton")));
+		auto* PC = Cast<AEvoPlayerController>(Hud.GetOwningPlayer());
+		if (!PC || PC->GetSelectedPower() != Available[1] || !Pin || !Pin->GetIsEnabled() || !Tabs || Tabs->GetChildrenCount() != 4) { return false; }
+		Pin->OnClicked.Broadcast();
+		const int32 Counts[] = { 11, 8, 2, 1 };
+		for (int32 Page : { 1, 2, 3, 0 })
+		{
+			auto* Tab = Cast<UEvoChoiceButtonWidget>(Tabs->GetChildAt(Page));
+			if (!Tab) { return false; }
+			Tab->OnChosen.Broadcast(Page);
+			if (Tools->GetChildrenCount() != Counts[Page]) { return false; }
+			if (Page == 3)
+			{
+				auto* Favorite = Cast<UEvoPowerButtonWidget>(Tools->GetChildAt(0));
+				if (!Favorite || Favorite->GetPower() != Available[1]) { return false; }
+				auto* Pick = Cast<UButton>(Favorite->GetWidgetFromName(TEXT("Button")));
+				if (!Pick) { return false; }
+				Pick->OnClicked.Broadcast();
+				if (PC->GetSelectedPower() != Available[1]) { return false; }
+				Pin->OnClicked.Broadcast();
+				if (Tools->GetChildrenCount() != 0) { return false; }
+			}
 		}
 		const auto Original = Sim->GetAltitudes();
 		const float Energy = Powers->GetEnergy();

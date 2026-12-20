@@ -789,8 +789,8 @@ de base à l'atelier.
 
 ### 6A — Une interface lisible qui montre ce qu'on peut faire
 
-- [ ] Inventorier les informations, actions et raccourcis de la 5D avec des captures de référence.
-  *(en cours, [inventaire 5D](Docs/UI/Inventaire.md) établi, contrôle après refonte à faire)*
+- [x] Inventorier les informations, actions et raccourcis de la 5D avec des captures de référence.
+  Voir la [correspondance 5D et 6A](Docs/UI/Inventaire.md).
   Pour chaque élément, indiquer où il se lit avant et après. Conserver les valeurs exactes, unités,
   courbes, légendes, historiques et comparaisons. Toute information visible par défaut le reste,
   sans clic supplémentaire ni passage obligé par une infobulle.
@@ -807,8 +807,8 @@ de base à l'atelier.
   tendance et le prochain palier de recherche. *(en cours, records de session et paliers indicatifs)* Distinguer les effectifs actuels, les records et
   le nombre d'espèces découvertes depuis le début. Relier une baisse aux naissances, décès,
   extinctions et ressources observés sur la même période.
-- [ ] Donner un accès direct à **Édition**, **Pouvoirs**, **Labo** et **Recherche**.
-  *(en cours, accès et favoris disponibles, essais d’interaction à compléter)*
+- [x] Donner un accès direct à **Édition**, **Pouvoirs**, **Labo** et **Recherche**.
+  *(Recherche en aperçu en attendant la 6C.)*
   Conserver les raccourcis directs et permettre d'épingler ses outils favoris. Pour chaque outil,
   montrer son nom, son geste, sa portée, son coût éventuel, sa durée et la manière de l'annuler.
   Distinguer les effets immédiats des changements progressifs et expliquer les actions indisponibles.
@@ -1352,3 +1352,7 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   agrandi, dont 10 contrôles de géométrie, déplacement, taille, verrouillage, rétablissement,
   ordre des raccourcis, annulation et remboursement, labo et rives. Le journal de test détecte
   aussi les erreurs Slate. Le libellé de chargement en pause reste à élargir.
+- 20/12/2026 — 6A, menus harmonisés et boutons de pause élargis. Compilation et génération
+  des 16 widgets réussies. 84 contrôles en jeu réussis sur six parcours en texte agrandi
+  (FR et EN, 720p, 1080p et 1440p), dont navigation entre onglets, ajout, sélection et retrait
+  d’un favori sans écrire dans les préférences. Le script contrôle aussi les dimensions des PNG.
