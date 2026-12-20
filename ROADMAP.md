@@ -980,7 +980,12 @@ bouton Generate Meshes ; archive Blender optionnelle `Tools/Art/Blender/flora.bl
   lumière, diffusion vert sarcelle en profondeur.
 - [ ] Créatures modélisées et animées d'après les planches : voir le chantier « Formes du vivant »
   ci-dessous (session dédiée).
-- [ ] Embruns et vagues au rivage.
+- [x] Rivage : vagues qui déferlent sur les hauts-fonds (crêtes parallèles à la côte, éclaircies en montant, écume
+  brisée), remontée de chaque vague sur la plage avec sa dentelle d'écume et le sable mouillé, embruns translucides
+  posés sur la ligne d'eau (tapis de sol, source « Shore »). La houle vue de loin s'efface près de la caméra.
+- [x] Plantes à nourriture refaites dans le générateur : fruits (ronds, grappes, gousses), feuillages bas, épis (blé
+  barbu, panaches, épillets), plantes à tubercules (rosette, feuilles en cœur, feuilles raides), tapis d'algues,
+  pousses, varech, coraux (corne de cerf, cerveau, table) ; 25 modèles, recettes ajoutées à l'asset existant.
 
 ## Formes du vivant et animation procédurale (chantier transversal, demandé le 20/12/2026)
 
@@ -1210,3 +1215,11 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
 - 20/12/2026 : vision des formes du vivant reçue (corps sans pattes, cou et queue de longueur
   variable, squelette et animations procédurales, modèles et animations remplaçables depuis Blender),
   inscrite en chantier transversal et en arbitrage. Aucun code modifié.
+- 20/12/2026 : rivage et plantes à nourriture. `M_Water` : profondeur verticale du fond (indépendante de la vue), vagues
+  près de la caméra, houle effacée de près ; `M_Terrain` : remontée des vagues, dentelle d'écume, sable mouillé, réglages
+  recopiés depuis l'eau ; embruns (`ShoreSpray`, `M_Spray`) ; 9 générateurs de plantes à nourriture et d'embruns
+  (`DefaultsVersion` 2 ajoute leurs recettes sans toucher aux autres) ; `evo.ViewShore`, `shore.txt`, comptes par type
+  du tapis dans `evo.Visuals`. Vérifié : `render_check.txt` (`evo.TestCamera` PASSED, empreinte `2c7a82a7` rendue et sans
+  rendu ; 0,6 rayon : 25 638 plantes, mise à jour 3,3 à 3,6 ms, image 4,8 ms ; au sol : 5 300 éléments en moins de 1 ms),
+  `shore.txt` (côte de la case 459, graine 8919 à 15 min : 2 700 à 3 100 éléments dont 200 à 220 embruns, reconstruits
+  en 1 ms, image 5,5 à 6,7 ms), `beauty.txt`. Modèles de 145 à 740 triangles. Simulation inchangée.

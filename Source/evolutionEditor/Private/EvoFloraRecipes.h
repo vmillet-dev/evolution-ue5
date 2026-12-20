@@ -30,14 +30,24 @@ enum class EEvoFloraGenerator : uint8
 	Clover			UMETA(ToolTip = "Trefoil leaves on short stems."),
 	TinyFlowers		UMETA(ToolTip = "Small wild flowers among the grass."),
 	Litter			UMETA(ToolTip = "Fallen leaves and a twig."),
-	Cloud			UMETA(ToolTip = "Soft cloud puff (100 units across).")
+	Cloud			UMETA(ToolTip = "Soft cloud puff (100 units across)."),
+	Fruit			UMETA(ToolTip = "Fruit hanging under a twig, taking the type colour (Style Default round fruits, Berries, Pod)."),
+	Browse			UMETA(ToolTip = "Young leafy shoots arching from the ground (Style Tall: upright shoots)."),
+	GrainEar		UMETA(ToolTip = "Ears of grain over a tuft of leaves (Style Default wheat with awns, Plume, Panicle)."),
+	TuberPlant		UMETA(ToolTip = "Swollen root showing above the soil under leaves (Style Default rosette, Broad heart leaves, Spiky)."),
+	AlgaeMat		UMETA(ToolTip = "Flat lobed mat floating on the sea with gas bladders (10 units thick)."),
+	Sapling			UMETA(ToolTip = "Seedling: broadleaf sprout (Style Needles: a tiny pine)."),
+	Kelp			UMETA(ToolTip = "Wavy kelp stalks with ribbon blades and bladders."),
+	Coral			UMETA(ToolTip = "Coral taking the flower colour (Style Default staghorn, Brain, Wide table)."),
+	Spray			UMETA(ToolTip = "Spray of a breaker: puffs fanning up from the water line (animated by M_Spray).")
 };
 
 /** Variation of a generator; each generator reads the styles that concern it (see the generator tooltips). */
 UENUM()
 enum class EEvoFloraStyle : uint8
 {
-	Default, Slender, Acacia, Double, Wide, Tall, Flowering, Saguaro, Barrel, PricklyPear, Daisy, Cup, Spike, Cluster, Stump, Slab, Spire
+	Default, Slender, Acacia, Double, Wide, Tall, Flowering, Saguaro, Barrel, PricklyPear, Daisy, Cup, Spike, Cluster, Stump, Slab, Spire,
+	Berries, Pod, Plume, Panicle, Broad, Spiky, Needles, Brain
 };
 
 /** One variant of a species: the seed draws its proportions (tiers, lobes, lean, forks...). */
@@ -117,14 +127,26 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Flora", meta = (TitleProperty = "Name"))
 	TArray<FEvoFloraRecipe> Recipes;
 
+	/** Version of the project's default recipes this asset has received. The content builder adds the recipes of newer versions
+	 *  whose name is missing (a recipe you deleted is not brought back unless a later version introduces it again). */
+	UPROPERTY(VisibleAnywhere, Category = "Flora")
+	int32 DefaultsVersion = 0;
+
+	/** 1: trees, plants, rocks, ground cover, clouds. 2: food plants (fruit, browse, grain, tubers, algae, seedlings, kelp,
+	 *  coral) and the spray of the shore. */
+	static constexpr int32 CurrentDefaultsVersion = 2;
+
 	/** Regenerates every mesh of the recipes (updates the existing assets) and writes the OBJ archive. */
 	UFUNCTION(CallInEditor, Category = "Flora")
 	void GenerateMeshes();
 
 	virtual bool IsEditorOnly() const override { return true; }
 
-	/** The recipes shipped with the project (used when the asset is created). */
-	static void FillDefaults(TArray<FEvoFloraRecipe>& Out);
+	/** The recipes shipped with the project introduced after SinceVersion (all of them when the asset is created). */
+	static void FillDefaults(TArray<FEvoFloraRecipe>& Out, int32 SinceVersion = 0);
+
+	/** Adds the default recipes introduced since DefaultsVersion whose name is missing; true if the asset changed. */
+	bool UpgradeDefaults();
 
 	/** Builds the meshes of every recipe; bUpdateExisting rewrites meshes that already exist. Returns the number built. */
 	static int32 Generate(const TArray<FEvoFloraRecipe>& Recipes, bool bUpdateExisting);

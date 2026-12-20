@@ -87,6 +87,59 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoCameraCommand(TEXT("evo.Camera"),
 		}
 	}));
 
+// A warm low coast (land cell next to the sea), the camera centred on the water line: breakers, swash and spray (shore.txt).
+static FAutoConsoleCommandWithWorldAndArgs GEvoViewShoreCommand(TEXT("evo.ViewShore"), TEXT("evo.ViewShore <altitude> [index]"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		AEvoPlanet* Planet = FindPlanet(World);
+		if (!Simulation || !Simulation->HasWorld() || !Planet)
+		{
+			return;
+		}
+		const TArray<float>& Altitudes = Simulation->GetAltitudes();
+		const TArray<float>& Temperatures = Simulation->GetTemperatures();
+		const FEvoHexGrid& Grid = Simulation->GetGrid();
+		struct FShore { float Score; int32 Land; int32 Sea; };
+		TArray<FShore> Shores;
+		for (int32 Cell = 0; Cell < Simulation->GetNumCells(); ++Cell)
+		{
+			if (Altitudes[Cell] < 0.f || Altitudes[Cell] > 0.12f || Temperatures[Cell] < 8.f)
+			{
+				continue;
+			}
+			int32 Sea = INDEX_NONE, SeaCount = 0;
+			for (const int32 Neighbor : Grid.GetNeighbors(Cell))
+			{
+				if (Altitudes[Neighbor] < 0.f)
+				{
+					++SeaCount;
+					Sea = (Sea == INDEX_NONE || Altitudes[Neighbor] > Altitudes[Sea]) ? Neighbor : Sea;
+				}
+			}
+			if (Sea != INDEX_NONE)
+			{
+				// Straight gentle coasts first (two or three sea neighbours, low land: a beach).
+				Shores.Add({ -FMath::Abs(SeaCount - 2.5f) - Altitudes[Cell] * 5.f, Cell, Sea });
+			}
+		}
+		if (Shores.IsEmpty())
+		{
+			UE_LOG(LogEvolution, Warning, TEXT("evo.ViewShore: no warm low coast"));
+			return;
+		}
+		Shores.Sort([](const FShore& A, const FShore& B) { return A.Score != B.Score ? A.Score > B.Score : A.Land < B.Land; });
+		const FShore& Pick = Shores[FMath::Clamp(FMath::RoundToInt(ArgFloat(Args, 1, 0.f)), 0, Shores.Num() - 1)];
+		const FVector Direction = (Planet->GetCellNormal(Pick.Land) + Planet->GetCellNormal(Pick.Sea)).GetSafeNormal();
+		for (TActorIterator<AEvoSkyEnvironment> It(World); It; ++It) { It->PointSunAt((Direction + FVector(0.f, 0.f, 0.35f)).GetSafeNormal()); }
+		if (AEvoOrbitCameraPawn* Camera = FindCamera(World))
+		{
+			Camera->StopFollowing();
+			Camera->JumpTo(Direction, ArgFloat(Args, 0, 0.1f));
+		}
+		UE_LOG(LogEvolution, Display, TEXT("evo.ViewShore: land cell %d (altitude %.3f), sea cell %d, %d coasts"), Pick.Land, Altitudes[Pick.Land], Pick.Sea, Shores.Num());
+	}));
+
 static FAutoConsoleCommandWithWorldAndArgs GEvoSpeedCommand(TEXT("evo.Speed"), TEXT("evo.Speed <0|1|10|100>"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
@@ -790,7 +843,12 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoVisualsCommand(TEXT("evo.Visuals"
 		UE_LOG(LogEvolution, Display, TEXT("evo.Visuals flora: %d instances over %d slots, update %.2f ms (slots %.2f ms):%s"), Total, Vegetation->GetSlotCount(), Vegetation->GetLastUpdateMs(), Vegetation->GetLastLoopMs(), *Flora);
 		if (const UEvoGroundCoverComponent* Cover = Planet->GetGroundCover())
 		{
-			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals ground cover: %d items, rebuild %.2f ms"), Cover->GetDrawnItems(), Cover->GetLastUpdateMs());
+			FString Types;
+			for (int32 T = 0; T < Vegetation->Flora->GroundCover.Num(); ++T)
+			{
+				if (const int32 Drawn = Cover->GetDrawnItems(T)) { Types += FString::Printf(TEXT(" %s=%d"), *Vegetation->Flora->GroundCover[T].Name.ToString(), Drawn); }
+			}
+			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals ground cover: %d items, rebuild %.2f ms:%s"), Cover->GetDrawnItems(), Cover->GetLastUpdateMs(), *Types);
 		}
 		if (const UEvoCellParticlesComponent* Particles = Planet->GetCellParticles())
 		{

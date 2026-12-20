@@ -218,6 +218,13 @@ void FEvoContentBuilder::BuildMeshes()
 			UPackage* Package = CreatePackage(*RecipesPath);
 			Recipes = NewObject<UEvoFloraRecipes>(Package, TEXT("DA_FloraRecipes"), RF_Public | RF_Standalone);
 			UEvoFloraRecipes::FillDefaults(Recipes->Recipes);
+			Recipes->DefaultsVersion = UEvoFloraRecipes::CurrentDefaultsVersion;
+			SaveAsset(Recipes);
+		}
+		else if (Recipes->UpgradeDefaults())
+		{
+			// Recipes added to the project since this asset was made (owner edits are kept).
+			Recipes->MarkPackageDirty();
 			SaveAsset(Recipes);
 		}
 		UEvoFloraRecipes::Generate(Recipes->Recipes, false);
@@ -244,7 +251,7 @@ void FEvoContentBuilder::BuildMeshes()
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_SkyDome"), Mesh);
 	}
 
-	// ---- Flora (100 units tall unless noted; R = leaf mask, G = ambient occlusion)
+	// ---- Remains (100 units long; the food plants, kelp and corals come from DA_FloraRecipes)
 	{
 		// Remains: a spine, a few ribs and a skull lying on the ground (instance colour: pale bone).
 		FEvoMeshData Mesh;
@@ -255,99 +262,6 @@ void FEvoContentBuilder::BuildMeshes()
 		}
 		Mesh.AddIcosphere(FVector3f(70.f, 0.f, 14.f), FVector3f(19.f, 14.f, 13.f), 1, White, 0.1f, 40);
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_Remains"), Mesh);
-	}
-	{
-		// Kelp: two wavy strands of stacked leaves.
-		FEvoMeshData Mesh;
-		for (int32 Strand = 0; Strand < 2; ++Strand)
-		{
-			const float BaseX = Strand == 0 ? 0.f : 14.f;
-			for (int32 Leaf = 0; Leaf < 5; ++Leaf)
-			{
-				const float Z = 10.f + Leaf * 19.f - Strand * 10.f;
-				const float X = BaseX + FMath::Sin(Leaf * 1.3f + Strand) * 7.f;
-				Mesh.AddIcosphere(FVector3f(X, Strand * 6.f, Z), FVector3f(9.f, 5.f, 14.f), 1, FLinearColor(1.f, 0.3f + Leaf * 0.15f, 0.f), 0.1f, 20 + Leaf + Strand * 7);
-			}
-		}
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_Kelp"), Mesh);
-	}
-	{
-		// Coral: branches with round tips.
-		FEvoMeshData Mesh;
-		const FVector4f Branches[] = { FVector4f(0.f, 0.f, 70.f, 9.f), FVector4f(16.f, 6.f, 52.f, 7.f), FVector4f(-14.f, 8.f, 58.f, 7.f), FVector4f(6.f, -15.f, 46.f, 6.f), FVector4f(-8.f, -10.f, 64.f, 6.f) };
-		for (const FVector4f& B : Branches)
-		{
-			Mesh.AddCylinder(FVector3f(B.X * 0.3f, B.Y * 0.3f, -4.f), B.Z, B.W, B.W * 0.7f, 6, White);
-			Mesh.AddIcosphere(FVector3f(B.X * 0.3f, B.Y * 0.3f, B.Z - 4.f), FVector3f(B.W * 1.3f), 1, White);
-			Mesh.AddCylinder(FVector3f(B.X * 0.3f, B.Y * 0.3f, B.Z * 0.5f), B.Z * 0.45f, B.W * 0.6f, B.W * 0.5f, 5, White);
-		}
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_Coral"), Mesh);
-	}
-	// ---- Food plants (they follow a food stock: R = 1 takes the instance colour, R = 0 the trunk colour)
-	{
-		// Fruit: a hanging bunch of round fruits on a short stalk.
-		FEvoMeshData Mesh;
-		Mesh.AddCylinder(FVector3f(0.f, 0.f, 70.f), 30.f, 4.f, 3.f, 5, FLinearColor(0.f, 0.6f, 0.f));
-		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 50.f), FVector3f(24.f), 1, FLinearColor(1.f, 1.f, 0.f), 0.06f, 50);
-		Mesh.AddIcosphere(FVector3f(20.f, 10.f, 34.f), FVector3f(21.f), 1, FLinearColor(1.f, 0.85f, 0.f), 0.06f, 51);
-		Mesh.AddIcosphere(FVector3f(-18.f, 12.f, 30.f), FVector3f(20.f), 1, FLinearColor(1.f, 0.8f, 0.f), 0.06f, 52);
-		Mesh.AddIcosphere(FVector3f(2.f, -18.f, 22.f), FVector3f(19.f), 1, FLinearColor(1.f, 0.75f, 0.f), 0.06f, 53);
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_Fruit"), Mesh);
-	}
-	{
-		// Browse: low leafy branches spreading from the ground (not a round bush).
-		FEvoMeshData Mesh;
-		for (int32 Branch = 0; Branch < 5; ++Branch)
-		{
-			const float A = Branch * 2.f * PI / 5.f + 0.4f;
-			const FVector3f Dir(FMath::Cos(A), FMath::Sin(A), 0.f);
-			const float Reach = 28.f + 10.f * (Branch % 2);
-			Mesh.AddCylinder(FVector3f(0.f, 0.f, -4.f), 46.f + 8.f * (Branch % 3), 4.f, 2.5f, 4, FLinearColor(0.f, 0.4f, 0.f));
-			Mesh.AddIcosphere(Dir * Reach + FVector3f(0.f, 0.f, 44.f + 10.f * (Branch % 3)), FVector3f(22.f, 22.f, 13.f), 1, FLinearColor(1.f, 0.7f + 0.06f * Branch, 0.f), 0.18f, 60 + Branch);
-		}
-		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 78.f), FVector3f(20.f, 20.f, 14.f), 1, FLinearColor(1.f, 1.f, 0.f), 0.18f, 66);
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_Browse"), Mesh);
-	}
-	{
-		// Ears of grain: thin stalks topped with long seed heads (the heads take the instance colour).
-		FEvoMeshData Mesh;
-		const FVector3f Stalks[] = { {0.f, 0.f, 100.f}, {10.f, 5.f, 86.f}, {-9.f, 6.f, 92.f}, {4.f, -10.f, 80.f}, {-6.f, -7.f, 96.f} };
-		for (const FVector3f& Stalk : Stalks)
-		{
-			Mesh.AddCylinder(FVector3f(Stalk.X * 0.4f, Stalk.Y * 0.4f, -4.f), Stalk.Z - 26.f, 2.2f, 1.6f, 4, FLinearColor(0.75f, 0.5f, 0.f));
-			Mesh.AddIcosphere(FVector3f(Stalk.X * 0.4f, Stalk.Y * 0.4f, Stalk.Z - 14.f), FVector3f(5.f, 5.f, 15.f), 1, FLinearColor(1.f, 0.9f, 0.f), 0.12f, 70);
-		}
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_GrainEar"), Mesh);
-	}
-	{
-		// Tuber plant: a rosette of spiky leaves over a swollen root showing above the soil.
-		FEvoMeshData Mesh;
-		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 6.f), FVector3f(30.f, 30.f, 22.f), 1, FLinearColor(0.f, 0.5f, 0.f), 0.15f, 80);
-		for (int32 Leaf = 0; Leaf < 7; ++Leaf)
-		{
-			const float A = Leaf * 2.f * PI / 7.f;
-			const FVector3f Dir(FMath::Cos(A), FMath::Sin(A), 0.f);
-			Mesh.AddCone(Dir * 10.f + FVector3f(0.f, 0.f, 18.f), 70.f + 12.f * (Leaf % 3), 7.f, 4, FLinearColor(1.f, 0.65f + 0.05f * Leaf, 0.f));
-		}
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_TuberPlant"), Mesh);
-	}
-	{
-		// Algae mat: flat floating patches (10 units thick, 100 wide).
-		FEvoMeshData Mesh;
-		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 4.f), FVector3f(38.f, 30.f, 4.f), 1, FLinearColor(1.f, 1.f, 0.f), 0.1f, 90);
-		Mesh.AddIcosphere(FVector3f(30.f, 18.f, 4.f), FVector3f(22.f, 18.f, 3.5f), 1, FLinearColor(1.f, 0.85f, 0.f), 0.12f, 91);
-		Mesh.AddIcosphere(FVector3f(-28.f, 16.f, 4.f), FVector3f(20.f, 16.f, 3.5f), 1, FLinearColor(1.f, 0.9f, 0.f), 0.12f, 92);
-		Mesh.AddIcosphere(FVector3f(-6.f, -30.f, 4.f), FVector3f(24.f, 16.f, 3.5f), 1, FLinearColor(1.f, 0.8f, 0.f), 0.12f, 93);
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_AlgaeMat"), Mesh);
-	}
-	{
-		// Seedling: a thin stem with two round leaves and a bud.
-		FEvoMeshData Mesh;
-		Mesh.AddCylinder(FVector3f(0.f, 0.f, -4.f), 80.f, 4.f, 3.f, 5, FLinearColor(0.f, 0.6f, 0.f));
-		Mesh.AddIcosphere(FVector3f(14.f, 0.f, 52.f), FVector3f(16.f, 9.f, 4.f), 1, FLinearColor(1.f, 0.8f, 0.f));
-		Mesh.AddIcosphere(FVector3f(-14.f, 0.f, 64.f), FVector3f(16.f, 9.f, 4.f), 1, FLinearColor(1.f, 0.8f, 0.f));
-		Mesh.AddIcosphere(FVector3f(0.f, 0.f, 82.f), FVector3f(8.f, 8.f, 12.f), 1, FLinearColor(1.f, 1.f, 0.f));
-		CreateStaticMesh(TEXT("/Game/Meshes/SM_Sapling"), Mesh);
 	}
 	{
 		// Speck: the particle of insects, flies, embers and sparkles (100 units across).

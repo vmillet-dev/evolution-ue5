@@ -1,6 +1,6 @@
 # Flore, sol et eau : comment ça marche et comment les modifier
 
-Tout se règle dans l'éditeur, avec deux Data Assets et quatre matériaux. Le code C++ fournit les générateurs et le
+Tout se règle dans l'éditeur, avec deux Data Assets et cinq matériaux. Le code C++ fournit les générateurs et le
 placement, mais aucun maillage ni réglage n'y est écrit en dur.
 
 | Où | Rôle | Qui le lit |
@@ -8,17 +8,18 @@ placement, mais aucun maillage ni réglage n'y est écrit en dur.
 | `Content/Art/DA_FloraRecipes` | Recettes des modèles 3D : générateur, style, graines (une graine = une variante), détail, LOD | Générateur de contenu (éditeur uniquement, jamais dans le jeu) |
 | `Content/Meshes/SM_*` | Les modèles générés : `SM_TreePine`, `SM_TreePine_1`, `SM_TreePine_2`... | `DA_Flora` |
 | `Content/Data/DA_Flora` | Ce que le jeu affiche : types de plantes, variantes, tailles, densités, biomes, tapis de sol | `UEvoVegetationComponent`, `UEvoGroundCoverComponent` (sur `BP_Planet`) |
-| `M_Vegetation`, `M_Grass`, `M_Terrain`, `M_Water` | Couleurs, vent, détail du sol de près, eau | Instances de matériaux ou valeurs par défaut |
+| `M_Vegetation`, `M_Grass`, `M_Terrain`, `M_Water`, `M_Spray` | Couleurs, vent, détail du sol de près, eau et vagues, embruns | Instances de matériaux ou valeurs par défaut |
 
 ## 1. Modèles 3D générés dans Unreal
 
-Les arbres, plantes, rochers et nuages sont générés par le commandlet de contenu avec le code Geometry Processing
+Les arbres, plantes, plantes à nourriture, rochers, nuages et embruns sont générés par le commandlet de contenu avec le code Geometry Processing
 d'Unreal (`Source/evolutionEditor/Private/EvoFloraGenerator.cpp`). Aucun outil externe n'est nécessaire. Le générateur
 assemble :
 
 - des tubes : troncs, branches, tiges, colonnes de cactus ;
 - des cônes à branches tombantes pour les conifères ;
-- des brins arqués pour l'herbe et les fougères ;
+- des brins arqués pour l'herbe et les fougères, des feuilles larges sur nervure courbe (tubercules, varech), des
+  grains en losange pour les épis ;
 - des « blobs » doux pour les couronnes, buissons et nuages : une union de sphères transformée en maillage par
   marching cubes, puis simplifiée ;
 - des rochers à cassures planes.
@@ -41,6 +42,10 @@ En ligne de commande, la même génération se lance avec `.\Tools\BuildContent.
 `DA_FloraRecipes` vit dans `Content/Art`, un dossier que le générateur ne supprime jamais : tes recettes sont
 conservées.
 
+Quand le projet ajoute des recettes (`DefaultsVersion`, visible dans l'asset), le générateur de contenu ajoute à
+ton asset celles dont le nom manque, sans toucher aux autres. Une recette que tu as supprimée ne revient pas, sauf si
+une version plus récente la réintroduit. La version 2 a ajouté les plantes à nourriture et les embruns.
+
 ### Générateurs et styles
 
 | Générateur | Styles | Modèles par défaut |
@@ -62,6 +67,18 @@ conservées.
 | Rock | Default, Slab, Cluster, Spire | Rock ×4 |
 | Pebbles | — | Pebbles ×2 |
 | Cloud | — | CloudPuff |
+| Fruit | Default (fruits ronds), Berries (grappe), Pod (gousses) | Fruit ×3 |
+| Browse | Default, Tall (pousses dressées) | Browse ×3 |
+| GrainEar | Default (blé barbu), Plume (panache penché), Panicle (épillets pendants) | GrainEar ×3 |
+| TuberPlant | Default (rosette), Broad (grandes feuilles en cœur), Spiky (feuilles raides) | TuberPlant ×3 |
+| AlgaeMat | — (tapis lobé flottant, flotteurs) | AlgaeMat ×2 |
+| Sapling | Default (pousse feuillue), Needles (petit pin) | Sapling ×2 |
+| Kelp | — (tiges ondulées, lanières, flotteurs) | Kelp ×3 |
+| Coral | Default (corne de cerf), Brain (dôme à sillons), Wide (table) | Coral ×3 |
+| Spray | — (bouffées d'écume, animées par `M_Spray`) | SprayPuff ×3 |
+
+Les plantes à nourriture montrent un stock de la simulation : la partie mangée (R = 1) prend la couleur du type,
+pâlit et rapetisse quand le stock baisse. Elles restent sous 700 triangles environ, car elles sont nombreuses.
 
 ### Couleur des sommets
 
@@ -120,10 +137,15 @@ Ils s'éclaircissent et rapetissent vers le bord de la zone, et ne poussent jama
 la neige (mêmes seuils que `M_Terrain`). La prairie prend la couleur du sol sous elle : elle se fond dans le terrain
 vue de plus loin.
 
+Les embruns (`ShoreSpray`, source Shore) utilisent le même mécanisme : seuls les tirages qui tombent là où le terrain
+affiché croise la mer sont gardés, et l'élément se pose à la surface de l'eau, droit. `M_Spray` les anime : chaque
+bouffée jaillit, gonfle et s'efface à son propre rythme.
+
 | Réglage | Effet |
 |---|---|
 | **ItemsPerCell** | Densité par case à pleine présence |
-| **Source** | Ce qui fait pousser l'élément : Grass, Dryness, Trees ou Always |
+| **Source** | Ce qui fait pousser l'élément : Grass, Dryness, Trees, Always, ou Shore (ligne d'eau) |
+| **ShoreBand**, **ShoreCellAltitude** | Shore : hauteur du sol autour du niveau de la mer où l'élément se pose, cases côtières fouillées |
 | **Size**, **Tint** | Hauteur de l'élément ; couleur : Leaves (couleur du sol), Flowers, Ground, Fixed |
 | **GroundCoverRadius** | Rayon de la zone semée, en tailles de case |
 | **MaxGroundCoverItems** | Plafond d'éléments affichés |
@@ -143,6 +165,15 @@ vue de plus loin.
   - La lumière est absorbée le long de son trajet (`AbsorptionDistance` par canal : rouge d'abord, puis bleu) : les
     hauts-fonds sableux virent au jade pâle, les profondeurs au vert sarcelle (`ScatterColor`).
   - Reflets du ciel (`ReflectionTint`), écume au rivage, éclats de soleil.
+  - Près de la caméra (`ShoreWaveNear` → `ShoreWaveFar`), des vagues déferlent sur les hauts-fonds : les crêtes
+    suivent les lignes de profondeur égale et avancent vers la côte (`ShoreWaveSpacing`, `ShoreWaveSpeed`). Elles
+    s'éclaircissent en montant et se brisent en écume (`ShoreWaveFoam`) quand le fond remonte (`ShoreWaveDepth`).
+  - La houle (`WaveAmplitude`) soulève la mer vue de loin ; elle s'efface près de la caméra, où les vagues prennent
+    le relais.
+- **M_Terrain**, au bord de l'eau : chaque vague remonte la plage puis redescend, avec une dentelle d'écume, et laisse
+  le sable mouillé, plus sombre et brillant (`SwashHeight`). Le composant du terrain recopie `WaveAmplitude`,
+  `ShoreWaveSpeed`, `ShoreWaveNear` et `ShoreWaveFar` depuis le matériau de l'eau : on ne les règle qu'à un endroit.
+- **M_Spray** : bouffées d'écume blanches et translucides (`BurstRate`, `Rise`, `Swell`, `Opacity`).
 
 ## 5. Niveaux de détail (LOD)
 
@@ -163,4 +194,7 @@ Un seul modèle suffit, Unreal se charge du reste :
 - `.\Tools\RunGame.ps1 -Script Tools\Scripts\render_check.txt` : coût de l'affichage, à mi-hauteur et au sol, puis
   terraformage, cartes, et `evo.TestCamera` (une partie affichée doit finir au même état qu'une partie sans
   affichage).
-- `evo.Visuals` : instances par type de flore, éléments du tapis de sol et coût de leurs mises à jour.
+- `.\Tools\RunGame.ps1 -Script Tools\Scripts\shore.txt` : le rivage (vagues, remontée sur la plage, embruns) et
+  les plantes à nourriture. `evo.ViewShore <altitude> [n]` place la caméra sur la n-ième côte basse et chaude.
+- `evo.Visuals` : instances par type de flore, éléments du tapis de sol par type (dont `ShoreSpray`) et coût de leurs
+  mises à jour.

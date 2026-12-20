@@ -20,6 +20,8 @@
 #include "Materials/MaterialExpressionTime.h"
 #include "Materials/MaterialExpressionCollectionParameter.h"
 #include "Materials/MaterialExpressionPerInstanceCustomData.h"
+#include "Materials/MaterialExpressionPerInstanceRandom.h"
+#include "Materials/MaterialExpressionTransform.h"
 #include "Materials/MaterialExpressionObjectPositionWS.h"
 #include "Materials/MaterialExpressionCameraPositionWS.h"
 #include "UObject/Package.h"
@@ -224,11 +226,19 @@ void FEvoContentBuilder::BuildMaterials()
 			UMaterialExpression* DetailNear = F.Scalar(TEXT("DetailNear"), 500.f);
 			UMaterialExpression* DetailFar = F.Scalar(TEXT("DetailFar"), 2600.f);
 			UMaterialExpression* DetailStrength = F.Scalar(TEXT("DetailStrength"), 1.f);
+			// Swash: the swell and the breakers of M_Water (the terrain component copies its WaveAmplitude and ShoreWaveSpeed).
+			UMaterialExpression* Time = F.Add(UMaterialExpressionTime::StaticClass());
+			UMaterialExpression* SwellAmplitude = F.Scalar(TEXT("SwellAmplitude"), 3.f);
+			UMaterialExpression* ShoreWaveSpeed = F.Scalar(TEXT("ShoreWaveSpeed"), 0.2f);
+			UMaterialExpression* SwashHeight = F.Scalar(TEXT("SwashHeight"), 3.5f);
+			UMaterialExpression* SwashNear = F.Scalar(TEXT("ShoreWaveNear"), 1500.f);
+			UMaterialExpression* SwashFar = F.Scalar(TEXT("ShoreWaveFar"), 4200.f);
 			UMaterialExpression* Base = F.Custom(TEXT("Terrain colour"), NoiseLib + TEXT(
 				"float3 C = VC.rgb;\n"
 				"float3 P = WP - Obj.xyz; float R = length(P); float3 Up = P / max(R, 1.0);\n"
 				"float3 Nn = normalize(N);\n"
 				"float Bump = 0;\n"
+				"Wet = 0;\n"
 				"if (Heat < 0.5)\n{\n"
 				"  float H = (R - WaterR) / max(Relief, 1.0);\n"
 				"  float Slope = 1 - saturate(dot(Nn, Up));\n"
@@ -287,6 +297,26 @@ void FEvoContentBuilder::BuildMaterials()
 				"    C = lerp(C, GC * GrassW + SC * SandW + RC * RockW + WC * SnowMask + C * Other, saturate(Near));\n"
 				"    Bump = (HG * GrassW + HS * SandW + HR * RockW + Drift * 0.9 * SnowMask) * Near;\n"
 				"  }\n"
+				"  // The sea's edge: the swell lifts the water line (same waves as M_Water), each breaker runs up the shore and slides\n"
+				"  // back with a lace of foam, and the ground stays wet below the highest reach.\n"
+				"  float Hm = R - WaterR;\n"
+				"  [branch] if (Hm < SwellA * 2.0 + SwashH * 2.0 + 2.0 && Hm > -SwellA * 2.0 - 4.0)\n  {\n"
+				"    float3 SP = WP * 0.0016;\n"
+				"    float NearW = 1 - smoothstep(WNear, WFar, length(WP - Cam));\n"
+				"    float Swell = (sin(SP.x * 1.7 + SP.y * 1.3 + T * 1.1) + 0.6 * sin(SP.y * 2.1 - SP.z * 1.6 + T * 1.4) + 0.4 * sin(SP.z * 2.6 + SP.x * 0.9 - T * 0.9)) * SwellA * (1 - NearW);\n"
+				"    float Hw = Hm - Swell;\n"
+				"    float Above = smoothstep(-1.5, 0.0, Hw);\n"
+				"    float F0 = frac(T * WSpeed + Nz.Fbm(P / 160.0, 2) * 2.0);\n"
+				"    float Run = SwashH * (F0 < 0.18 ? smoothstep(0.0, 0.18, F0) : 1 - smoothstep(0.18, 0.85, F0));\n"
+				"    float Film = (1 - smoothstep(Run - 0.5, Run + 0.1, Hw)) * Above * NearW;\n"
+				"    float Lace = (1 - smoothstep(0.0, 0.7, abs(Hw - Run + 0.25))) * smoothstep(0.3, 1.0, Run) * saturate(Nz.Value(P / 2.5 + float3(0, T * 0.6, 0)) * 1.6 - 0.3) * Above * NearW;\n"
+				"    float WetH = SwellA * 1.3 * (1 - NearW) + SwashH * 1.2 + (Nz.Value(P / 30.0) - 0.5) * 1.5;\n"
+				"    float WetS = (1 - smoothstep(WetH * 0.75, WetH, Hm)) * Above * lerp(0.6, 1.0, NearW);\n"
+				"    C *= lerp(1.0, 0.62, WetS);\n"
+				"    C = lerp(C, C * 0.7 + float3(0.03, 0.1, 0.09), Film * 0.7);\n"
+				"    C = lerp(C, float3(0.86, 0.92, 0.9), Lace * 0.85);\n"
+				"    Wet = max(WetS * 0.75, Film);\n"
+				"  }\n"
 				"}\n"
 				"// Relief of the detail: bump mapping from the screen derivatives of its height (no texture, no tangents).\n"
 				"float3 DPX = ddx(WP), DPY = ddy(WP);\n"
@@ -300,20 +330,27 @@ void FEvoContentBuilder::BuildMaterials()
 				CMOT_Float3, { {TEXT("VC"), VertexColor}, {TEXT("UV"), UV}, {TEXT("Heat"), Heat}, {TEXT("Outline"), Outline}, {TEXT("WP"), WorldPos}, {TEXT("Obj"), ObjectPos},
 					{TEXT("N"), Normal}, {TEXT("WaterR"), WaterRadius}, {TEXT("Relief"), Relief}, {TEXT("SandCol"), Sand}, {TEXT("RockCol"), Rock}, {TEXT("SnowCol"), Snow},
 					{TEXT("Beach"), BeachHeight}, {TEXT("RockS"), RockSlope}, {TEXT("Var"), Variation}, {TEXT("SnowA"), VertexColor},
-					{TEXT("Cam"), Camera}, {TEXT("DNear"), DetailNear}, {TEXT("DFar"), DetailFar}, {TEXT("DStr"), DetailStrength} });
+					{TEXT("Cam"), Camera}, {TEXT("DNear"), DetailNear}, {TEXT("DFar"), DetailFar}, {TEXT("DStr"), DetailStrength}, {TEXT("T"), Time},
+					{TEXT("SwellA"), SwellAmplitude}, {TEXT("WSpeed"), ShoreWaveSpeed}, {TEXT("SwashH"), SwashHeight}, {TEXT("WNear"), SwashNear}, {TEXT("WFar"), SwashFar} });
 			if (UMaterialExpressionCustom* TerrainNode = Cast<UMaterialExpressionCustom>(Base))
 			{
 				// Second output: the world space normal with the close-up relief.
 				FCustomOutput& Extra = TerrainNode->AdditionalOutputs.AddDefaulted_GetRef();
 				Extra.OutputName = TEXT("OutNormal");
 				Extra.OutputType = CMOT_Float3;
+				// Third output: wetness of the shore (glossier ground).
+				FCustomOutput& WetOut = TerrainNode->AdditionalOutputs.AddDefaulted_GetRef();
+				WetOut.OutputName = TEXT("Wet");
+				WetOut.OutputType = CMOT_Float1;
 				TerrainNode->RebuildOutputs();
 			}
 			F.Material->bTangentSpaceNormal = false;
 			FEvoMaterialFactory::UseOutput(Base, 15, 4);	// SnowA reads the vertex alpha
 			UMaterialExpression* Emissive = F.Custom(TEXT("Heatmap glow + ambient"), TEXT("return Color * Heat * 0.45 + Color * Ambient.rgb;"), CMOT_Float3,
 				{ {TEXT("Color"), Base}, {TEXT("Heat"), Heat}, {TEXT("Ambient"), F.Ambient(Collection)} });
-			UMaterialExpression* Roughness = F.Custom(TEXT("Roughness"), TEXT("return lerp(0.92, 0.55, saturate(dot(C, float3(0.33, 0.33, 0.33)) * 1.6 - 0.8));"), CMOT_Float1, { {TEXT("C"), Base} });
+			UMaterialExpression* Roughness = F.Custom(TEXT("Roughness"), TEXT("return lerp(lerp(0.92, 0.55, saturate(dot(C, float3(0.33, 0.33, 0.33)) * 1.6 - 0.8)), 0.18, saturate(Wet));"), CMOT_Float1,
+				{ {TEXT("C"), Base}, {TEXT("Wet"), Base} });
+			FEvoMaterialFactory::UseOutput(Roughness, 1, 2);	// Wet reads the third output
 			F.Connect(Base, MP_BaseColor);
 			F.Connect(Base, MP_Normal, 1);
 			F.Connect(Emissive, MP_EmissiveColor);
@@ -326,6 +363,9 @@ void FEvoContentBuilder::BuildMaterials()
 	// ---- Water: clear jade water. The ground under the surface is seen through it (scene colour, wobbling with the
 	// ripples) and absorbed along the light path, red first then blue: sandy shallows turn pale jade, depths deep teal-green.
 	// The light scattered by the water body takes over with depth; foam along the shore, sun glints on animated ripples.
+	// Near the camera, breakers roll in over the shallows: crests travel towards the shore (lines of equal depth of the
+	// sea floor), lighten as they rise and turn to foam where they break. M_Terrain runs each breaker up the beach in time
+	// (the terrain component copies WaveAmplitude and ShoreWaveSpeed into it).
 	{
 		FEvoMaterialFactory F(TEXT("/Game/Materials/M_Water"));
 		if (F.IsNew())
@@ -346,7 +386,14 @@ void FEvoContentBuilder::BuildMaterials()
 			UMaterialExpression* Absorption = F.Vector(TEXT("AbsorptionDistance"), FLinearColor(34.f, 150.f, 95.f));
 			UMaterialExpression* SkyTint = F.Vector(TEXT("ReflectionTint"), FLinearColor(0.16f, 0.36f, 0.38f));
 			UMaterialExpression* Foam = F.Vector(TEXT("FoamColor"), FLinearColor(0.92f, 0.97f, 0.96f));
-			UMaterialExpression* FoamWidth = F.Scalar(TEXT("FoamWidth"), 9.f);
+			UMaterialExpression* FoamWidth = F.Scalar(TEXT("FoamWidth"), 7.f);
+			UMaterialExpression* CameraPos = F.Add(UMaterialExpressionCameraPositionWS::StaticClass());
+			UMaterialExpression* ShoreDepth = F.Scalar(TEXT("ShoreWaveDepth"), 30.f);
+			UMaterialExpression* ShoreSpacing = F.Scalar(TEXT("ShoreWaveSpacing"), 7.f);
+			UMaterialExpression* ShoreSpeed = F.Scalar(TEXT("ShoreWaveSpeed"), 0.2f);
+			UMaterialExpression* ShoreFoam = F.Scalar(TEXT("ShoreWaveFoam"), 0.9f);
+			UMaterialExpression* WaveNear = F.Scalar(TEXT("ShoreWaveNear"), 1500.f);
+			UMaterialExpression* WaveFar = F.Scalar(TEXT("ShoreWaveFar"), 4200.f);
 			UMaterialExpression* WaveAmplitude = F.Scalar(TEXT("WaveAmplitude"), 3.f);
 			UMaterialExpression* RippleStrength = F.Scalar(TEXT("RippleStrength"), 0.09f);
 			UMaterialExpression* Distortion = F.Scalar(TEXT("Distortion"), 0.012f);
@@ -383,18 +430,41 @@ void FEvoContentBuilder::BuildMaterials()
 				"float3 Tr = exp(-Path / max(Absorb.rgb, 1.0));\n"
 				"float Fresnel = 0.03 + 0.97 * pow(1 - saturate(dot(normalize(N), normalize(V))), 5);\n"
 				"float3 P = WP - Obj;\n"
+				// Vertical depth of the sea floor (where the view ray meets it): the same whatever the view angle.
+				"float3 Floor = Cam + (WP - Cam) * (SceneD / max(PixelD, 1.0));\n"
+				"float VD = Depth > 2500 ? Depth : clamp(length(P) - length(Floor - Obj), 0, Depth);\n"
 				"float Breakup = Nz.Value(P / 9.0 + float3(0, T * 0.35, 0)) * 0.6 + Nz.Value(P / 23.0 - float3(T * 0.2, 0, 0)) * 0.4;\n"
-				"float FoamMask = saturate((1 - smoothstep(0, FoamWidth, Depth)) * 1.1 - Breakup * 0.6) * 0.85;\n"
-				"float Band = (1 - smoothstep(FoamWidth * 1.2, FoamWidth * 2.6, Depth)) * smoothstep(FoamWidth * 0.9, FoamWidth * 1.4, Depth);\n"
-				"FoamMask = max(FoamMask, Band * step(0.66, Breakup) * 0.35);\n"
+				"float FoamMask = saturate((1 - smoothstep(0, FoamWidth, VD)) * 1.1 - Breakup * 0.6) * 0.85;\n"
+				// Breakers near the camera: the phase grows with depth and time, so each crest moves towards the shore; the
+				// along-shore noise bends the crests (same phase as the swash of M_Terrain at depth 0).
+				"float Near = 1 - smoothstep(WaveNear, WaveFar, length(WP - Cam));\n"
+				"float Shallow = 1 - smoothstep(ShoreDepth * 0.6, ShoreDepth, VD);\n"
+				"float F = frac(VD / max(Spacing, 0.1) + T * Speed + Nz.Fbm(P / 160.0, 2) * 2.0);\n"
+				// Each crest is higher in some stretches than in others; across a period the wave rises quickly at the crest and
+				// slopes gently behind it.
+				"float Set = smoothstep(0.3, 0.7, Nz.Fbm(P / 90.0 + float3(T * 0.05, 0, 0), 2));\n"
+				"float Wave = smoothstep(0.0, 0.06, F) * pow(saturate(1 - F), 3) * (0.35 + 0.65 * Set);\n"
+				"float Break = 1 - smoothstep(ShoreDepth * 0.15, ShoreDepth * 0.7, VD);\n"
+				// Foam where it breaks: a broken white line along the crest, scattered patches left behind it.
+				"float Lace = Nz.Value(P / 6.0 + float3(T * 0.6, 0, 0)) * 0.55 + Nz.Value(P / 16.0 - float3(0, T * 0.3, 0)) * 0.45;\n"
+				"float CrestLine = smoothstep(0.0, 0.025, F) * (1 - smoothstep(0.05, 0.16, F));\n"
+				"float Trail = pow(saturate(1 - F), 6) * smoothstep(0.58, 0.68, Lace);\n"
+				"float WaveFoam = saturate((CrestLine * smoothstep(0.35, 0.6, Lace) * 1.4 + Trail * 0.6) * (0.4 + 0.6 * Set)) * Break * Near * Shallow * WaveFoamK;\n"
+				"FoamMask = max(FoamMask, WaveFoam);\n"
+				// Far away, a still second band of foam instead of the breakers.
+				"float Band = (1 - smoothstep(FoamWidth * 1.2, FoamWidth * 2.6, VD)) * smoothstep(FoamWidth * 0.9, FoamWidth * 1.4, VD);\n"
+				"FoamMask = max(FoamMask, Band * step(0.66, Breakup) * 0.35 * (1 - Near));\n"
 				"float Day = saturate(dot(Up, normalize(Sun.xyz)) * 1.5 + 0.25);\n"
 				// Second output: the ground seen through, absorbed, dimmed where the surface reflects or foams.
 				"Through = Behind * Tr * (1 - Fresnel) * (1 - FoamMask);\n"
-				"float3 Body = Scatter * (1 - Tr) + Sky * Fresnel * Day;\n"
+				// The rising face of a wave is thinner: it glows a lighter jade before it breaks.
+				"float Lift = Wave * Shallow * (1 - Break * 0.5) * Near;\n"
+				"float3 Body = Scatter * ((1 - Tr) + Lift * 0.7) + Sky * Fresnel * Day;\n"
 				"return lerp(Body, Foam, FoamMask);"),
 				CMOT_Float3, { {TEXT("SceneD"), SceneDepth}, {TEXT("PixelD"), PixelDepth}, {TEXT("Behind"), Behind}, {TEXT("Scatter"), Scatter}, {TEXT("Absorb"), Absorption},
 					{TEXT("Sky"), SkyTint}, {TEXT("Foam"), Foam}, {TEXT("FoamWidth"), FoamWidth}, {TEXT("WP"), WorldPos}, {TEXT("Obj"), ObjectPos}, {TEXT("T"), Time},
-					{TEXT("N"), RippleNormal}, {TEXT("V"), Camera}, {TEXT("Sun"), Sun} });
+					{TEXT("N"), RippleNormal}, {TEXT("V"), Camera}, {TEXT("Sun"), Sun}, {TEXT("Cam"), CameraPos}, {TEXT("ShoreDepth"), ShoreDepth},
+					{TEXT("Spacing"), ShoreSpacing}, {TEXT("Speed"), ShoreSpeed}, {TEXT("WaveFoamK"), ShoreFoam}, {TEXT("WaveNear"), WaveNear}, {TEXT("WaveFar"), WaveFar} });
 			if (UMaterialExpressionCustom* WaterNode = Cast<UMaterialExpressionCustom>(Color))
 			{
 				FCustomOutput& Extra = WaterNode->AdditionalOutputs.AddDefaulted_GetRef();
@@ -403,8 +473,10 @@ void FEvoContentBuilder::BuildMaterials()
 				WaterNode->RebuildOutputs();
 			}
 			UMaterialExpression* Waves = F.Custom(TEXT("Swell"),
-				TEXT("float3 P = WP * 0.0016;\nfloat W = sin(P.x * 1.7 + P.y * 1.3 + T * 1.1) + 0.6 * sin(P.y * 2.1 - P.z * 1.6 + T * 1.4) + 0.4 * sin(P.z * 2.6 + P.x * 0.9 - T * 0.9);\nreturn N * W * Amp;"),
-				CMOT_Float3, { {TEXT("WP"), WorldPos}, {TEXT("N"), Normal}, {TEXT("T"), Time}, {TEXT("Amp"), WaveAmplitude} });
+				TEXT("float3 P = WP * 0.0016;\nfloat W = sin(P.x * 1.7 + P.y * 1.3 + T * 1.1) + 0.6 * sin(P.y * 2.1 - P.z * 1.6 + T * 1.4) + 0.4 * sin(P.z * 2.6 + P.x * 0.9 - T * 0.9);\n"
+					 "return N * W * Amp * smoothstep(WaveNear, WaveFar, length(WP - Cam));"),
+				CMOT_Float3, { {TEXT("WP"), WorldPos}, {TEXT("N"), Normal}, {TEXT("T"), Time}, {TEXT("Amp"), WaveAmplitude}, {TEXT("Cam"), CameraPos},
+					{TEXT("WaveNear"), WaveNear}, {TEXT("WaveFar"), WaveFar} });
 			// The ground seen through is already lit: it goes to the emissive, the water body is lit by the sun and the sky.
 			UMaterialExpression* Glow = F.Custom(TEXT("Through + scattering"), TEXT("return Through + C * Ambient.rgb * 0.8;"), CMOT_Float3,
 				{ {TEXT("Through"), Color}, {TEXT("C"), Color}, {TEXT("Ambient"), F.Ambient(Collection)} });
@@ -569,6 +641,57 @@ void FEvoContentBuilder::BuildMaterials()
 			F.Connect(Soft, MP_EmissiveColor);
 			F.Connect(F.Scalar(TEXT("Roughness"), 1.f), MP_Roughness);
 			F.Connect(F.Scalar(TEXT("Specular"), 0.05f), MP_Specular);
+			F.Finish();
+		}
+	}
+
+	// ---- Spray of the breakers (shore ground cover): white puffs at the water line that burst up, swell and fade, each on its
+	// own beat (per-instance random), lit by the sky colour and the sun; translucent, drawn over the sea (sort priority 1).
+	{
+		FEvoMaterialFactory F(TEXT("/Game/Materials/M_Spray"));
+		if (F.IsNew())
+		{
+			UMaterial* M = F.Material;
+			M->BlendMode = BLEND_Translucent;
+			M->SetShadingModel(MSM_Unlit);
+			M->SetMaterialUsage(MATUSAGE_InstancedStaticMeshes);
+			UMaterialExpression* WorldPos = F.Add(UMaterialExpressionWorldPosition::StaticClass());
+			UMaterialExpression* Normal = F.Add(UMaterialExpressionVertexNormalWS::StaticClass());
+			UMaterialExpression* Camera = F.Add(UMaterialExpressionCameraVectorWS::StaticClass());
+			UMaterialExpression* Time = F.Add(UMaterialExpressionTime::StaticClass());
+			UMaterialExpression* Random = F.Add(UMaterialExpressionPerInstanceRandom::StaticClass());
+			// The instance's up axis (spray stands upright on the sea).
+			UMaterialExpressionConstant3Vector* LocalUp = Cast<UMaterialExpressionConstant3Vector>(F.Add(UMaterialExpressionConstant3Vector::StaticClass()));
+			LocalUp->Constant = FLinearColor(0.f, 0.f, 1.f);
+			UMaterialExpressionTransform* UpWS = Cast<UMaterialExpressionTransform>(F.Add(UMaterialExpressionTransform::StaticClass()));
+			UpWS->TransformSourceType = TRANSFORMSOURCE_Local;
+			UpWS->TransformType = TRANSFORM_World;
+			UpWS->Input.Connect(0, LocalUp);
+			UMaterialExpression* Rate = F.Scalar(TEXT("BurstRate"), 0.28f);
+			UMaterialExpression* Rise = F.Scalar(TEXT("Rise"), 5.f);
+			UMaterialExpression* Swell = F.Scalar(TEXT("Swell"), 2.5f);
+			UMaterialExpression* Strength = F.Scalar(TEXT("Opacity"), 0.75f);
+			UMaterialExpression* Sun = F.SunDirection(Collection);
+			// Phase of the burst, the same in the vertex and the pixel shader.
+			const FString PhaseCode = TEXT("float Ph = frac(T * Rate * (0.8 + 0.4 * Rnd) + Rnd * 7.31);\n");
+			UMaterialExpression* Offset = F.Custom(TEXT("Spray burst"), PhaseCode + TEXT(
+				"float Grow = smoothstep(0.0, 0.45, Ph);\n"
+				"return normalize(UpW) * Rise * Grow + normalize(N) * Swell * Grow;"),
+				CMOT_Float3, { {TEXT("T"), Time}, {TEXT("Rnd"), Random}, {TEXT("Rate"), Rate}, {TEXT("UpW"), UpWS}, {TEXT("N"), Normal}, {TEXT("Rise"), Rise}, {TEXT("Swell"), Swell} });
+			UMaterialExpression* Opacity = F.Custom(TEXT("Spray fade"), NoiseLib + PhaseCode + TEXT(
+				"float Env = smoothstep(0.0, 0.07, Ph) * (1 - smoothstep(0.2, 0.7, Ph));\n"
+				"float Edge = saturate(abs(dot(normalize(N), normalize(V))));\n"
+				"float Mist = Nz.Value(WP / 2.5 + float3(0, 0, T * 3.0));\n"
+				"return saturate(Env * Edge * Edge * (0.55 + 0.6 * Mist) * K);"),
+				CMOT_Float1, { {TEXT("T"), Time}, {TEXT("Rnd"), Random}, {TEXT("Rate"), Rate}, {TEXT("N"), Normal}, {TEXT("V"), Camera}, {TEXT("WP"), WorldPos}, {TEXT("K"), Strength} });
+			UMaterialExpression* Glow = F.Custom(TEXT("Spray light"),
+				TEXT("float Day = saturate(dot(normalize(UpW), normalize(Sun.xyz)) * 1.5 + 0.25);\n"
+					 "float Wrap = saturate(dot(normalize(N), normalize(Sun.xyz)) * 0.5 + 0.5);\n"
+					 "return C * (0.45 + Day * (0.5 + 0.35 * Wrap)) + Ambient.rgb * 0.4;"),
+				CMOT_Float3, { {TEXT("UpW"), UpWS}, {TEXT("Sun"), Sun}, {TEXT("N"), Normal}, {TEXT("C"), F.InstanceColor()}, {TEXT("Ambient"), F.Ambient(Collection)} });
+			F.Connect(Glow, MP_EmissiveColor);
+			F.Connect(Opacity, MP_Opacity);
+			F.Connect(Offset, MP_WorldPositionOffset);
 			F.Finish();
 		}
 	}

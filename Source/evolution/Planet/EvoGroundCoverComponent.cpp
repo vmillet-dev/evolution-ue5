@@ -9,6 +9,7 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "Async/ParallelFor.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
@@ -129,6 +130,11 @@ void UEvoGroundCoverComponent::BuildMeshes(const UEvoFloraSet& Flora)
 			Ism->SetGenerateOverlapEvents(false);
 			Ism->SetCanEverAffectNavigation(false);
 			Ism->SetCastShadow(Type.bCastShadow);
+			// Translucent items (spray) draw after the translucent sea they stand in.
+			if (Type.Material && IsTranslucentBlendMode(Type.Material->GetBlendMode()))
+			{
+				Ism->TranslucencySortPriority = 1;
+			}
 			Ism->NumCustomDataFloats = 4;
 			Ism->RegisterComponent();
 			Meshes.AddDefaulted_GetRef().Ism = Ism;
@@ -250,7 +256,9 @@ void UEvoGroundCoverComponent::Rebuild(const UEvoFloraSet& Flora, const FVector&
 	auto Presence = [&](const FEvoGroundCoverType& Type, int32 Cell)
 	{
 		const uint8 Biome = Biomes[Cell];
-		if (Altitudes[Cell] < 0.f || Biome >= EvoBiomeCount || Temperatures[Cell] < Type.TemperatureRange.X || Temperatures[Cell] > Type.TemperatureRange.Y)
+		const bool bShore = Type.Source == EEvoGroundCoverSource::Shore;
+		const bool bAltitudeOk = bShore ? (Altitudes[Cell] >= Type.ShoreCellAltitude.X && Altitudes[Cell] <= Type.ShoreCellAltitude.Y) : Altitudes[Cell] >= 0.f;
+		if (!bAltitudeOk || Biome >= EvoBiomeCount || Temperatures[Cell] < Type.TemperatureRange.X || Temperatures[Cell] > Type.TemperatureRange.Y)
 		{
 			return 0.f;
 		}
@@ -270,7 +278,9 @@ void UEvoGroundCoverComponent::Rebuild(const UEvoFloraSet& Flora, const FVector&
 	{
 		for (int32 T = 0; T < NumTypes; ++T)
 		{
-			Expected += Flora.GroundCover[T].ItemsPerCell * Presence(Flora.GroundCover[T], Cell);
+			// Shore candidates are mostly rejected (only those at the water line stay).
+			const FEvoGroundCoverType& Type = Flora.GroundCover[T];
+			Expected += Type.ItemsPerCell * Presence(Type, Cell) * (Type.Source == EEvoGroundCoverSource::Shore ? 0.1f : 1.f);
 		}
 	}
 	// About half the candidates of the area survive the distance thinning.
@@ -326,9 +336,20 @@ void UEvoGroundCoverComponent::Rebuild(const UEvoFloraSet& Flora, const FVector&
 				{
 					continue;
 				}
-				// Same limits as the terrain material: sand on the beaches, rock on steep slopes, snow in the cold.
 				const float Height01 = (RadiusHere - WaterRadius) / Relief;
-				if (Height01 < Flora.GroundCoverBeachHeight + (H(9) - 0.5f) * 0.01f || 1.f - (Normal | Up) > Flora.GroundCoverMaxSlope || Ground.A > Flora.GroundCoverMaxSnow)
+				const bool bShore = Type.Source == EEvoGroundCoverSource::Shore;
+				if (bShore)
+				{
+					// At the water line: the item stands on the sea surface, upright.
+					if (Height01 < Type.ShoreBand.X || Height01 > Type.ShoreBand.Y)
+					{
+						continue;
+					}
+					Position = Up * FMath::Max(RadiusHere, WaterRadius);
+					Normal = Up;
+				}
+				// Same limits as the terrain material: sand on the beaches, rock on steep slopes, snow in the cold.
+				else if (Height01 < Flora.GroundCoverBeachHeight + (H(9) - 0.5f) * 0.01f || 1.f - (Normal | Up) > Flora.GroundCoverMaxSlope || Ground.A > Flora.GroundCoverMaxSnow)
 				{
 					continue;
 				}
@@ -338,7 +359,7 @@ void UEvoGroundCoverComponent::Rebuild(const UEvoFloraSet& Flora, const FVector&
 				{
 					continue;
 				}
-				const FVector Align = FMath::Lerp(Up, Normal, AlignToGround).GetSafeNormal();
+				const FVector Align = bShore ? Up : FMath::Lerp(Up, Normal, AlignToGround).GetSafeNormal();
 				const FVector2f Tilt(H(6) * 2.f - 1.f, H(7) * 2.f - 1.f);
 				const FQuat Rotation = FRotationMatrix::MakeFromZ(Align).ToQuat()
 					* FQuat(FVector(Tilt.X, Tilt.Y, 0.f).GetSafeNormal(), FMath::DegreesToRadians(Type.TiltDegrees * Tilt.Size() * 0.7f))
@@ -370,7 +391,7 @@ void UEvoGroundCoverComponent::Rebuild(const UEvoFloraSet& Flora, const FVector&
 					break;
 				}
 				const int32 Mesh = Range.X + FMath::Min(FMath::FloorToInt(H(11) * Range.Y), Range.Y - 1);
-				Out.Add({ Mesh, FTransform(Rotation, Position - Align * (Height * 0.06f), FVector(Scale)), Color });
+				Out.Add({ Mesh, FTransform(Rotation, Position - Align * (Height * (bShore ? 0.15f : 0.06f)), FVector(Scale)), Color });
 			}
 		}
 	});

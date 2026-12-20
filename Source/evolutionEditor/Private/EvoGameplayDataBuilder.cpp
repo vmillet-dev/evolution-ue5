@@ -874,7 +874,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Rock.TiltDegrees = 12.f;
 		Rock.Sink = 0.2f;
 		// Kelp beds follow the kelp stock of the seabeds: grazed fronds shrink and pale, then grow back.
-		FEvoFloraType& Kelp = Add(TEXT("Kelp"), TEXT("SM_Kelp"), Vegetation, L::Aquatic, { {Ocean, 1.f} }, FVector2D(-5.f, 45.f), 0.22f, EEvoFloraTint::Fixed);
+		FEvoFloraType& Kelp = Add(TEXT("Kelp"), TEXT("SM_Kelp"), GrassMaterial, L::Aquatic, { {Ocean, 1.f} }, FVector2D(-5.f, 45.f), 0.22f, EEvoFloraTint::Fixed);
 		Kelp.FixedColor = FLinearColor(0.1f, 0.32f, 0.14f);
 		Kelp.DepletedColor = FLinearColor(0.22f, 0.24f, 0.15f);
 		Kelp.DepthRange = FVector2D(-0.5f, -0.1f);
@@ -891,7 +891,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Remains.TiltDegrees = 8.f;
 		Remains.Sink = 0.1f;
 		Remains.bCastShadow = false;
-		FEvoFloraType& Coral = Add(TEXT("Coral"), TEXT("SM_Coral"), CreatureMaterial, L::Aquatic, { {Ocean, 0.5f} }, FVector2D(16.f, 45.f), 0.14f, EEvoFloraTint::Flowers);
+		FEvoFloraType& Coral = Add(TEXT("Coral"), TEXT("SM_Coral"), Vegetation, L::Aquatic, { {Ocean, 0.5f} }, FVector2D(16.f, 45.f), 0.14f, EEvoFloraTint::Flowers);
 		Coral.DepthRange = FVector2D(-0.22f, -0.012f);
 		Coral.bFollowsPlants = false;
 		Coral.Density = 0.95f;
@@ -930,6 +930,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Browse.Density = 1.1f;
 		// Ears of grain on dry grasslands: golden when full, bare straw once seed eaters have passed.
 		FEvoFloraType& Ears = FoodType(TEXT("GrainEars"), TEXT("SM_GrainEar"), AllLand, 0.11f, TEXT("Seeds"), EEvoFoodDisplay::Ripeness, 5, EEvoFloraTint::Fixed);
+		Ears.Material = GrassMaterial;	// leaves and awns are single sided
 		Ears.FixedColor = FLinearColor(0.95f, 0.70f, 0.18f);
 		Ears.DepletedColor = FLinearColor(0.52f, 0.47f, 0.34f);
 		Ears.DepletedScale = 0.75f;
@@ -938,7 +939,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		Ears.Sink = 0.12f;
 		// Tuber plants on fertile soils: a spiky rosette over the starch that diggers take.
 		FEvoFloraType& Tubers = FoodType(TEXT("TuberPlant"), TEXT("SM_TuberPlant"), AllLand, 0.1f, TEXT("Tubers"), EEvoFoodDisplay::Ripeness, 2, EEvoFloraTint::Fixed);
-		Tubers.FixedColor = FLinearColor(0.20f, 0.42f, 0.30f);
+		Tubers.Material = GrassMaterial;
+		Tubers.FixedColor = FLinearColor(0.10f, 0.36f, 0.15f);
 		Tubers.DepletedColor = FLinearColor(0.36f, 0.30f, 0.16f);
 		Tubers.Density = 1.2f;
 		Tubers.Sink = 0.2f;
@@ -956,6 +958,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Fungi.Density = 0.7f;
 		// Seedlings where animals carried seeds: the forest spreads behind the fruit eaters.
 		FEvoFloraType& Seedlings = FoodType(TEXT("Seedlings"), TEXT("SM_Sapling"), AllLand, 0.06f, NAME_None, EEvoFoodDisplay::Stock, 2, EEvoFloraTint::Leaves);
+		Seedlings.Material = GrassMaterial;
 		Seedlings.Signal = EEvoCellSignal::Seeding;
 		Seedlings.Density = 1.f;
 		Seedlings.TemperatureRange = FVector2D(-30.f, 50.f);
@@ -1048,6 +1051,14 @@ void FEvoContentBuilder::BuildGameplayData()
 		FEvoGroundCoverType& Stones = Cover(TEXT("Stones"), { TEXT("SM_Pebbles") }, Vegetation, EEvoGroundCoverSource::Always,
 			{ {Desert, 0.8f}, {Mountain, 0.8f}, {Tundra, 0.6f}, {Coast, 0.4f}, {Plain, 0.25f}, {Ice, 0.3f}, {Forest, 0.15f} }, 90.f, 0.05f, EEvoFloraTint::Ground);
 		Stones.TiltDegrees = 6.f;
+		// Spray where the breakers meet the shore: translucent puffs at sea level, each bursting on its own beat (M_Spray).
+		FEvoGroundCoverType& Spray = Cover(TEXT("ShoreSpray"), { TEXT("SM_SprayPuff") }, Material(TEXT("M_Spray")), EEvoGroundCoverSource::Shore,
+			{ {Ocean, 1.f}, {Coast, 1.f}, {Plain, 1.f}, {Forest, 1.f}, {Desert, 1.f}, {Tundra, 1.f}, {Mountain, 1.f} }, 500.f, 0.022f, EEvoFloraTint::Fixed);
+		Spray.FixedColor = FLinearColor(0.95f, 0.98f, 0.97f);
+		Spray.ColorVariation = 0.05f;
+		Spray.SizeJitter = FVector2D(0.6f, 1.4f);
+		Spray.TiltDegrees = 10.f;
+		Spray.TemperatureRange = FVector2D(-4.f, 100.f);
 		SaveAsset(Flora);
 	}
 

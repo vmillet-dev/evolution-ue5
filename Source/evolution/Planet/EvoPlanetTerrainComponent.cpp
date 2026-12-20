@@ -3,6 +3,7 @@
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoHexGrid.h"
+#include "Planet/EvoSphereMeshComponent.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Environment/EvoEnvironmentFactor.h"
@@ -82,6 +83,21 @@ void UEvoPlanetTerrainComponent::EnsureMaterialInstance()
 		MaterialInstance->SetScalarParameterValue(TEXT("WaterRadius"), Planet->GetWaterRadius());
 		MaterialInstance->SetScalarParameterValue(TEXT("ReliefWorld"), Planet->PlanetRadius * Planet->ReliefHeight);
 		MaterialInstance->SetVectorParameterValue(TEXT("PlanetCenter"), FLinearColor(GetComponentLocation()));
+		// The swash on the beaches follows the swell and the breakers of the water material: one place to tune them.
+		const UMaterialInterface* WaterMaterial = Planet->GetWater() ? Planet->GetWater()->GetMaterial(0) : nullptr;
+		if (WaterMaterial)
+		{
+			const TPair<const TCHAR*, const TCHAR*> Shared[] = { { TEXT("WaveAmplitude"), TEXT("SwellAmplitude") }, { TEXT("ShoreWaveSpeed"), TEXT("ShoreWaveSpeed") },
+				{ TEXT("ShoreWaveNear"), TEXT("ShoreWaveNear") }, { TEXT("ShoreWaveFar"), TEXT("ShoreWaveFar") } };
+			for (const TPair<const TCHAR*, const TCHAR*>& Pair : Shared)
+			{
+				float Value = 0.f;
+				if (WaterMaterial->GetScalarParameterValue(FHashedMaterialParameterInfo(FName(Pair.Key)), Value))
+				{
+					MaterialInstance->SetScalarParameterValue(FName(Pair.Value), Value);
+				}
+			}
+		}
 	}
 }
 

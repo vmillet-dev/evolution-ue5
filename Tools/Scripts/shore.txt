@@ -1,0 +1,48 @@
+# Shore: breakers rolling in over the shallows, the swash and its foam lace running up the beach, wet sand, spray at the
+# water line, and the food plants near the coast (seed 8919 at minute 15). Two frames of each close view, a second apart,
+# show the waves moving; evo.Visuals logs the spray items (ground cover "ShoreSpray").
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\shore.txt
+wait 3
+evo.NewGame 8919
+evo.Skip 900
+evo.Gallery close
+evo.Speed 0
+evo.ViewShore 0.3
+wait 4
+evo.Shot shore_mid noui
+wait 1
+evo.ViewShore 0.1
+wait 4
+evo.Shot shore_low noui
+wait 1
+evo.Shot shore_low_b noui
+wait 1
+evo.Visuals
+evo.ViewShore 0.05
+wait 4
+evo.Shot shore_ground noui
+wait 1
+evo.Shot shore_ground_b noui
+wait 1
+evo.Visuals
+evo.ViewShore 0.1 3
+wait 4
+evo.Shot shore_low2 noui
+wait 1
+evo.ViewShore 0.05 3
+wait 4
+evo.Shot shore_ground2 noui
+wait 1
+evo.ViewHerd 0.15 Tubers
+wait 4
+evo.Sun
+wait 2
+evo.Shot shore_food_tubers noui
+wait 1
+evo.ViewHerd 0.08 Seeds
+wait 4
+evo.Sun
+wait 2
+evo.Shot shore_food_grain noui
+wait 1
+evo.Quit

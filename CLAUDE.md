@@ -95,7 +95,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   performance per biome), `evo.TestTraits` (self-test of traits: PASSED / FAILED), `evo.Selection [speciesId]`
   (selection reports), `evo.Events [count] [speciesId]` (structured events with every field, then a summary and a
   PASSED / FAILED consistency check), `evo.Shot <name> [noui]` (noui: scene only), `evo.Sun [lat lon]` (while paused, light from the camera's side or towards a
-  point), `evo.Quit`. `beauty.txt` takes the art direction views without interface, from orbit to ground level; `render_check.txt`
+  point), `evo.Quit`. `beauty.txt` takes the art direction views without interface, from orbit to ground level; `shore.txt` the coast (breakers,
+  swash, spray; `evo.ViewShore <alt> [index]` jumps to the index-th warm low coast) and the food plants; `render_check.txt`
   checks drawing cost (mid altitude and ground level), terraforming of the smooth relief, heatmaps and `evo.TestCamera`. `phenotype.txt` runs the creature commands,
   `selection.txt` the reports through predators and a global cooling, `events.txt` the events through powers,
   a cooling and a save / load, `canopy.txt` the canopy (stats, reports, screenshots of creatures in the trees).
@@ -162,13 +163,14 @@ Consequences:
 - Widget C++ classes use `BindWidget` names; the WBP trees in `EvoWidgetBuilder.cpp` must create widgets
   with exactly those names. HUD child widget instances need their class refs (EntryClass, GeneBarClass,
   ModeButtonClass, ...) set explicitly on the instance; CDO defaults are lost on regeneration.
-- Flora and cloud models are generated in the editor module, no external tool: `UEvoFloraRecipes`
+- Flora, food plant, cloud and spray models are generated in the editor module, no external tool: `UEvoFloraRecipes`
   (`Content/Art/DA_FloraRecipes`, editor only, never deleted by `-Force`, created with `FillDefaults` when missing) lists
   recipes (generator, variants = seed + style, scale, detail, LODs, tuft settings); `EvoFloraGenerator.cpp` builds them with
   Geometry Processing (marching cubes of sphere unions for crowns, QEM simplification, AO by ray casts) into
   `SM_<Name>`, `SM_<Name>_1`... Its Generate Meshes button (CallInEditor) rewrites existing meshes in place
-  (`FEvoContentBuilder::WriteStaticMesh`), as does `-Force -Only=Meshes`. Changing `FillDefaults` only affects a new asset
-  (delete `DA_FloraRecipes` to reset it). Vertex colours: R instance colour mask, G occlusion, B colour of the other parts
+  (`FEvoContentBuilder::WriteStaticMesh`), as does `-Force -Only=Meshes`. `FillDefaults` groups recipes by version: when
+  `CurrentDefaultsVersion` exceeds the asset's `DefaultsVersion`, the content builder appends the newer recipes whose name is
+  missing (owner edits kept; bump the version and add a block to ship new recipes). Delete `DA_FloraRecipes` to reset it. Vertex colours: R instance colour mask, G occlusion, B colour of the other parts
   (0 bark, 0.3 marks, 0.42 dead wood, 0.5 pale bark, 1 green stem), A wind weight. Each generation writes OBJs to
   `Saved/FloraModels`; `Tools/Art/Blender/archive_flora.py` gathers them into `flora.blend` (archive / hand retouching
   only). `Docs/Art/FLORE.md` (French) documents the whole process for the owner. `CreateStaticMesh` welds vertices and
@@ -284,7 +286,10 @@ Consequences:
   beaches, rock on slopes and snow from `PlanetCenter` / `WaterRadius` / `ReliefWorld` (set by the terrain component), and
   close-up detail per ground (soil, pebbles, sand ripples, rock strata, snow drifts) with a derivative bump normal
   (world space normal output, `DetailNear` / `DetailFar`). `M_Water` reads the scene colour behind (refracted by the
-  ripples) and absorbs it per channel along the light path (`AbsorptionDistance`), plus the scattered `ScatterColor`.
+  ripples) and absorbs it per channel along the light path (`AbsorptionDistance`), plus the scattered `ScatterColor`; near the
+  camera breakers roll along lines of equal (vertical, view-independent) sea floor depth and the far swell (WPO) fades out.
+  `M_Terrain` runs each breaker up the beach in time (swash, foam lace, wet sand: same phase formula and noise), with the
+  swell parameters the terrain component copies from the water material (`WaveAmplitude`, `ShoreWaveSpeed/Near/Far`).
   Flora (`UEvoVegetationComponent` + `UEvoFloraSet`: layered slots per cell, biome
   shares; trees follow the simulation's tree cover, other plants the grass; food types have `OwnSlots`, follow
   their stock as Stock or Ripeness, stand on the ground, the sea surface or the tree crowns; each type has `Variants`
@@ -292,7 +297,8 @@ Consequences:
   in parallel over fixed cell ranges), ground cover (`UEvoGroundCoverComponent` + `DA_Flora` > GroundCover: dense small
   items around the camera below `GroundCoverMaxAltitude`, placed from hashes on the rendered triangles through
   `UEvoPlanetTerrainComponent::SampleCell`, coloured by the ground under them; `M_Grass` is two sided with a world space
-  up normal), cell particles (`UEvoCellParticlesComponent`: `DA_Flora` > Particles read a
+  up normal; source `Shore` keeps only samples at the water line and stands them on the sea: `ShoreSpray`, translucent puffs
+  animated by `M_Spray` with per-instance random phases, drawn over the sea with sort priority 1), cell particles (`UEvoCellParticlesComponent`: `DA_Flora` > Particles read a
   cell signal — food stock, fire heat, mutation boost, recent seeding — and animate capped specks over the
   strongest cells facing the camera), decorative wildlife (`UEvoAmbientLifeComponent`: dark silhouettes hidden
   close to the ground so they never pass for species), creatures, clouds, brush preview. Visuals only read the

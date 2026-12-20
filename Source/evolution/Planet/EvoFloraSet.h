@@ -206,7 +206,10 @@ enum class EEvoGroundCoverSource : uint8
 	/** The tree cover: ferns, leaf litter and moss of the forest floor. */
 	Trees,
 	/** Only the biome weights and the temperature. */
-	Always
+	Always,
+	/** The water line: coastal cells only, items stand at sea level where the rendered ground meets the sea (spray of
+	 *  the breakers). Ignores the beach, slope and snow limits; see ShoreBand. */
+	Shore
 };
 
 /**
@@ -247,9 +250,18 @@ struct EVOLUTION_API FEvoGroundCoverType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
 	FVector2D TemperatureRange = FVector2D(-100.f, 100.f);
 
-	/** Items per cell at full presence, next to the camera (farther away they thin out). */
+	/** Items per cell at full presence, next to the camera (farther away they thin out). Shore: candidates per cell, of
+	 *  which only those falling in ShoreBand are kept. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (ClampMin = "0", ClampMax = "2000"))
 	float ItemsPerCell = 200.f;
+
+	/** Shore: height of the ground around the sea level where items stand (relief units, below / above the water). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (EditCondition = "Source == EEvoGroundCoverSource::Shore"))
+	FVector2D ShoreBand = FVector2D(-0.014f, 0.004f);
+
+	/** Shore: cells whose altitude lies in this range are searched for the water line (relief units). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (EditCondition = "Source == EEvoGroundCoverSource::Shore"))
+	FVector2D ShoreCellAltitude = FVector2D(-0.3f, 0.3f);
 
 	/** World height relative to the cell spacing. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")

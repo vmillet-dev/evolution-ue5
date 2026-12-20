@@ -31,6 +31,17 @@ public:
 
 	/** Items drawn at the last rebuild, and its cost (rendering budget checks, evo.Visuals). */
 	int32 GetDrawnItems() const { return DrawnItems; }
+
+	/** Items drawn of one type of DA_Flora > GroundCover (index), at the last rebuild. */
+	int32 GetDrawnItems(int32 Type) const
+	{
+		int32 Count = 0;
+		if (TypeMeshes.IsValidIndex(Type))
+		{
+			for (int32 M = TypeMeshes[Type].X; M < TypeMeshes[Type].X + TypeMeshes[Type].Y && Meshes.IsValidIndex(M); ++M) { Count += Meshes[M].Transforms.Num(); }
+		}
+		return Count;
+	}
 	float GetLastUpdateMs() const { return LastUpdateMs; }
 
 	/** Real seconds between two rebuilds while the camera stays still (grass growing or grazed). */
