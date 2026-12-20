@@ -395,19 +395,31 @@ void FEvoContentBuilder::BuildMaterials()
 			UMaterialExpression* WaveNear = F.Scalar(TEXT("ShoreWaveNear"), 1500.f);
 			UMaterialExpression* WaveFar = F.Scalar(TEXT("ShoreWaveFar"), 4200.f);
 			UMaterialExpression* WaveAmplitude = F.Scalar(TEXT("WaveAmplitude"), 3.f);
-			UMaterialExpression* RippleStrength = F.Scalar(TEXT("RippleStrength"), 0.09f);
-			UMaterialExpression* Distortion = F.Scalar(TEXT("Distortion"), 0.012f);
+			UMaterialExpression* RippleStrength = F.Scalar(TEXT("RippleStrength"), 0.075f);
+			UMaterialExpression* Distortion = F.Scalar(TEXT("Distortion"), 0.008f);
 			UMaterialExpression* Sun = F.SunDirection(Collection);
 
 			UMaterialExpression* RippleNormal = F.Custom(TEXT("Ripples"),
-				TEXT("float3 P = WP - Obj;\nfloat3 Up = normalize(P);\n"
-					 "float3 G = 0;\n"
-					 "float3 K1 = float3(0.021, 0.013, 0.017), K2 = float3(-0.011, 0.025, 0.009), K3 = float3(0.017, -0.009, 0.027), K4 = float3(0.052, 0.041, -0.035);\n"
-					 "float3 K5 = float3(-0.12, 0.09, 0.07), K6 = float3(0.08, -0.13, 0.11);\n"
-					 "G += K1 * cos(dot(P, K1) + T * 1.3); G += K2 * cos(dot(P, K2) - T * 1.1); G += K3 * cos(dot(P, K3) + T * 0.9); G += K4 * 0.35 * cos(dot(P, K4) + T * 2.1);\n"
-					 "G += (K5 * cos(dot(P, K5) + T * 3.1) + K6 * cos(dot(P, K6) - T * 2.7)) * 0.08;\n"
-					 "G -= Up * dot(G, Up);\n"
-					 "return normalize(Up - G * Strength * 24.0);"),
+				NoiseLib + TEXT(
+					"float3 P = WP - Obj;\n"
+					"float3 Up = normalize(P);\n"
+					// Bend long crests in world space with slow, non-periodic variation.
+					"float3 Flow = P / 290.0 + float3(T * 0.015, 0, 0);\n"
+					"float2 Bend = float2(Nz.Value(Flow), Nz.Value(Flow + float3(13.7, 5.2, 9.1)));\n"
+					"float3 K1 = float3(0.017, 0.009, 0.012);\n"
+					"float3 K2 = float3(-0.008, 0.020, 0.011);\n"
+					"float3 K3 = float3(0.036, -0.026, 0.047);\n"
+					"float Phase1 = dot(P, K1) + T * 1.2 + Bend.x * 8.0;\n"
+					"float Phase2 = dot(P, K2) + T * 0.83 + Bend.y * 10.0;\n"
+					"float Phase3 = dot(P, K3) - T * 1.9 + (Bend.x - Bend.y) * 13.0;\n"
+					// Fade any wave that the current pixel footprint cannot resolve.
+					"float3 Phases = float3(Phase1, Phase2, Phase3);\n"
+					"float3 Visible = 1 - smoothstep(0.5, 2.2, fwidth(Phases));\n"
+					"float3 G = K1 * cos(Phase1) * Visible.x * lerp(0.65, 1.35, Bend.y)\n"
+					"         + K2 * cos(Phase2) * Visible.y * lerp(0.25, 0.75, Bend.x)\n"
+					"         + K3 * cos(Phase3) * Visible.z * 0.22;\n"
+					"G -= Up * dot(G, Up);\n"
+					"return normalize(Up - G * Strength * 24.0);"),
 				CMOT_Float3, { {TEXT("WP"), WorldPos}, {TEXT("Obj"), ObjectPos}, {TEXT("T"), Time}, {TEXT("Strength"), RippleStrength} });
 			// The ground behind is looked up a little aside where the ripples tilt the surface (refraction).
 			UMaterialExpression* Offset = F.Custom(TEXT("Refraction offset"),
@@ -487,7 +499,7 @@ void FEvoContentBuilder::BuildMaterials()
 			F.Connect(RippleNormal, MP_Normal);
 			F.Connect(Waves, MP_WorldPositionOffset);
 			F.Connect(Glow, MP_EmissiveColor);
-			F.Connect(F.Scalar(TEXT("Roughness"), 0.05f), MP_Roughness);
+			F.Connect(F.Scalar(TEXT("Roughness"), 0.11f), MP_Roughness);
 			F.Connect(F.Scalar(TEXT("Specular"), 0.6f), MP_Specular);
 			F.Finish();
 		}

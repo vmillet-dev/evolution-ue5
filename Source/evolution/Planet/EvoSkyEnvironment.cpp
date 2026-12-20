@@ -23,7 +23,8 @@ AEvoSkyEnvironment::AEvoSkyEnvironment()
 	Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
 	Sun->SetupAttachment(SunPivot);
 	Sun->SetIntensity(3.2f);
-	Sun->LightSourceAngle = 4.f;
+	// A narrower penumbra reduces temporal noise from the moving sun's virtual shadow map.
+	Sun->LightSourceAngle = 1.2f;
 	Sun->SetLightColor(FLinearColor(1.f, 0.95f, 0.86f));
 	Sun->SetMobility(EComponentMobility::Movable);
 	Sun->SetCastShadows(true);
