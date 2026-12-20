@@ -245,10 +245,11 @@ void UEvoSimulationSubsystem::RecordTraitEvent(const FEvoTraitSpread& Spread, in
 void UEvoSimulationSubsystem::UpdateResearch(float Seconds)
 {
 	const UEvoResearchTree* Tree = GetResearchTree();
+	// The records of the planet count in free evolution too.
+	Research.BestSpecies = FMath::Max(Research.BestSpecies, GetLivingSpeciesCount(1));
+	Research.BestIndividuals = FMath::Max(Research.BestIndividuals, Creatures.Num());
 	if (!Research.bActive || !Tree) { return; }
 	ResearchCensus = CountLife();
-	Research.BestSpecies = FMath::Max(Research.BestSpecies, ResearchCensus.Species);
-	Research.BestIndividuals = FMath::Max(Research.BestIndividuals, ResearchCensus.Individuals);
 
 	for (const FEvoResearchMilestone& Milestone : Tree->Milestones)
 	{
@@ -260,7 +261,9 @@ void UEvoSimulationSubsystem::UpdateResearch(float Seconds)
 		Research.Held.Remove(Milestone.Id);
 		Research.Milestones.Add(Milestone.Id);
 		Research.MilestoneTimes.Add(GetSimTime());
-		Research.Choices += Milestone.Choices;
+		// A challenge with few choices gives none beyond them.
+		const int32 Earned = Research.MaxChoices > 0 ? FMath::Clamp(Research.MaxChoices - Research.ChoicesMade - Research.Choices, 0, Milestone.Choices) : Milestone.Choices;
+		Research.Choices += Earned;
 		FEvoEvent Event;
 		Event.Type = EEvoEventType::ResearchMilestone;
 		Event.Category = EEvoEventCategory::Historic;
@@ -269,7 +272,7 @@ void UEvoSimulationSubsystem::UpdateResearch(float Seconds)
 		Event.Cause.Kind = EEvoEventCauseKind::Research;
 		Event.Cause.Source = Milestone.Id;
 		Event.Cause.SourceName = Milestone.DisplayName;
-		Event.Consequence.Count = Milestone.Choices;
+		Event.Consequence.Count = Earned;
 		AddEvent(Event);
 	}
 

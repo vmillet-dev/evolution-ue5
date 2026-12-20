@@ -36,6 +36,7 @@ void UEvoBookWidget::RunAction(FName Command, int32 Value)
 	else if (Command == TEXT("Codex")) { Show(EEvoBookPage::Codex, Value); }
 	else if (Command == TEXT("Life")) { Show(EEvoBookPage::Life, Value); }
 	else if (Command == TEXT("Level")) { ReadingLevel = Value; }
+	else if (Command == TEXT("Restart") || Command == TEXT("Model")) { RunGameAction(Command); }
 	else if (Command == TEXT("Specimen")) { SpecimenShown = SpecimenShown == Value ? INDEX_NONE : Value; }
 	else if (AEvoPlayerController* Controller = GetEvoController())
 	{

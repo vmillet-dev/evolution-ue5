@@ -177,21 +177,108 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	EventCause = FEventCauseScope();
 }
 
+uint32 FEvoPlanetModel::Print() const
+{
+	uint32 Hash = FCrc::MemCrc32(Altitude.GetData(), Altitude.Num() * sizeof(float));
+	Hash = FCrc::MemCrc32(TemperatureOffset.GetData(), TemperatureOffset.Num() * sizeof(float), Hash);
+	Hash = FCrc::MemCrc32(HumiditySetting.GetData(), HumiditySetting.Num() * sizeof(float), Hash);
+	return FMath::Max(1u, Hash);
+}
+
+void UEvoSimulationSubsystem::CapturePlanet(FEvoPlanetModel& Out) const
+{
+	Out = FEvoPlanetModel();
+	if (!Grid.IsValid()) { return; }
+	Out.GridSubdivisions = Grid->GetSubdivisions();
+	Out.World = Setup.World;
+	Out.SeaLevel = SeaLevel;
+	Out.Altitude = Altitude;
+	Out.Ground = Ground;
+	Out.TemperatureOffset = TemperatureOffset;
+	Out.HumiditySetting = HumiditySetting;
+	Out.Fertility = Fertility;
+	for (int32 F = 0; F < Factors.Num(); ++F)
+	{
+		if (Factors[F] && Factors[F]->UsesOffsetLayer())
+		{
+			FEvoModelLayer& Layer = Out.Factors.AddDefaulted_GetRef();
+			Layer.Id = Factors[F]->Id;
+			Layer.Values = FactorOffsets[F];
+		}
+	}
+}
+
+void UEvoSimulationSubsystem::ChoosePlanet(FName World)
+{
+	const FEvoStartWorld* Start = Level ? Level->FindStart(World) : nullptr;
+	PlanetParams = Start ? Start->Planet : Level ? Level->Planet : FEvoPlanetGenParams();
+}
+
+void UEvoSimulationSubsystem::SetOutcome(EEvoGameOutcome Outcome, EEvoLossReason Reason)
+{
+	Setup.Outcome = Outcome;
+	Setup.Reason = Reason;
+	Setup.EndTime = GetSimTime();
+}
+
+int32 UEvoSimulationSubsystem::CountFirstLineage() const
+{
+	int32 Count = 0;
+	if (Species.IsEmpty()) { return 0; }
+	for (const FEvoCreature& C : Creatures) { Count += C.bAlive && Species.IsValidIndex(C.SpeciesId) && Species[C.SpeciesId].LineageId == Species[0].LineageId; }
+	return Count;
+}
+
 void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 SeedOverride)
+{
+	FEvoGameSetup Plain;
+	Plain.Seed = SeedOverride;
+	StartGame(InLevel, Plain);
+}
+
+void UEvoSimulationSubsystem::StartGame(UEvoLevelDefinition* InLevel, const FEvoGameSetup& InSetup, const FEvoPlanetModel* Model)
 {
 	LoadConfigs(InLevel);
 
-	Seed = SeedOverride != 0 ? SeedOverride : ((InLevel && InLevel->Seed != 0) ? InLevel->Seed : FMath::RandRange(1, MAX_int32 - 1));
+	// Copies first: starting again passes this game's own setup and model.
+	const FEvoGameSetup Chosen = InSetup;
+	FEvoPlanetModel Shape = Model ? *Model : FEvoPlanetModel();
+	Setup = Chosen;
+	Setup.Outcome = EEvoGameOutcome::Running;
+	Setup.Reason = EEvoLossReason::None;
+	Setup.EndTime = 0.f;
+	if (Shape.IsSet()) { Setup.World = Shape.World; }
+	Seed = Setup.Seed != 0 ? Setup.Seed : ((InLevel && InLevel->Seed != 0) ? InLevel->Seed : FMath::RandRange(1, MAX_int32 - 1));
+	Setup.Seed = Seed;
 	Rng.Initialize(Seed);
 
-	const FEvoPlanetGenParams Params = InLevel ? InLevel->Planet : FEvoPlanetGenParams();
-	InitializeLayers(Params.GridSubdivisions);
+	ChoosePlanet(Setup.World);
+	const FEvoPlanetGenParams Params = PlanetParams;
+	InitializeLayers(Shape.IsSet() ? Shape.GridSubdivisions : Params.GridSubdivisions);
 	EvoPlanetGenerator::GenerateAltitudes(*Grid, Params, Seed, Altitude);
 
 	for (float& F : Fertility)
 	{
 		F = Params.BaseFertility;
 	}
+	if (Shape.IsSet() && Shape.Altitude.Num() == Grid->Num())
+	{
+		// A shaped planet: its relief, its sea and its lasting settings. The life that follows is new.
+		auto Take = [this](TArray<float>& Layer, const TArray<float>& Source) { if (Source.Num() == Grid->Num()) { Layer = Source; } };
+		Take(Altitude, Shape.Altitude);
+		SeaLevel = Shape.SeaLevel;
+		Take(Ground, Shape.Ground);
+		Take(TemperatureOffset, Shape.TemperatureOffset);
+		Take(HumiditySetting, Shape.HumiditySetting);
+		Take(Fertility, Shape.Fertility);
+		for (const FEvoModelLayer& Layer : Shape.Factors)
+		{
+			const int32 F = FindFactor(Layer.Id);
+			if (F != INDEX_NONE) { Take(FactorOffsets[F], Layer.Values); }
+		}
+		Setup.ModelPrint = Shape.Print();
+	}
+	StartModel = MoveTemp(Shape);
 
 	SimTime = 0.0;
 	StepCount = 0;
@@ -201,7 +288,7 @@ void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 S
 	NextSpeciationTime = Config->SpeciationInterval;
 	NextSelectionReportTime = Config->SelectionReportInterval;
 	CurrentHistoryInterval = Config->HistoryInterval;
-	StartResearch(InLevel && InLevel->bIsBackgroundLevel);
+	StartResearch((InLevel && InLevel->bIsBackgroundLevel) || Setup.bFreeEvolution, InLevel && InLevel->Challenge.bEnabled ? InLevel->Challenge.MaxResearchChoices : 0);
 	Chronicle = FEvoChronicleState();
 	GlobalTemperatureDrift = 0.f;
 	ClimateDriftRate = Params.TemperatureDriftPerMinute;
@@ -222,7 +309,9 @@ void UEvoSimulationSubsystem::StartNewGame(UEvoLevelDefinition* InLevel, int32 S
 	// Leaves, insects and seeds start at what the cells hold.
 	FillProducedFoods();
 
-	if (InLevel)
+	bool bLand = false;
+	for (int32 Cell = 0; Cell < Grid->Num() && !bLand; ++Cell) { bLand = IsWalkable(Cell); }
+	if (InLevel && Setup.bWithLife && bLand)
 	{
 		// The first species come from the level: their introduction events say so.
 		BeginEventCause(EEvoEventCauseKind::Level, InLevel->GetFName(), InLevel->Title, INDEX_NONE);
@@ -461,7 +550,7 @@ float UEvoSimulationSubsystem::GetTargetTemperature(int32 Cell) const
 	{
 		return 0.f;
 	}
-	const float GlobalOffset = (Level ? Level->Planet.GlobalTemperatureOffset : 0.f) + GlobalTemperatureDrift;
+	const float GlobalOffset = PlanetParams.GlobalTemperatureOffset + GlobalTemperatureDrift;
 	return BaseTemperature[Cell] + GlobalOffset + TemperatureOffset[Cell] + TransientTemperature[Cell] + ZoneTemperature[Cell];
 }
 
@@ -1469,12 +1558,11 @@ int32 UEvoSimulationSubsystem::FindSpawnCell(bool bPreferCoast)
 {
 	int32 BestCell = 0;
 	float BestScore = -MAX_flt;
-	for (int32 Sample = 0; Sample < 400; ++Sample)
+	auto Judge = [&](int32 Cell)
 	{
-		const int32 Cell = Rng.RandRange(0, Grid->Num() - 1);
 		if (!IsWalkable(Cell))
 		{
-			continue;
+			return;
 		}
 		float Score = BiomassCapacity[Cell] - FMath::Abs(Temperature[Cell] - 18.f) * 1.5f;
 		if (bPreferCoast && NextToWater[Cell])
@@ -1486,6 +1574,15 @@ int32 UEvoSimulationSubsystem::FindSpawnCell(bool bPreferCoast)
 			BestScore = Score;
 			BestCell = Cell;
 		}
+	};
+	for (int32 Sample = 0; Sample < 400; ++Sample)
+	{
+		Judge(Rng.RandRange(0, Grid->Num() - 1));
+	}
+	// Small islands in a great ocean: chance may miss them all.
+	if (BestScore == -MAX_flt)
+	{
+		for (int32 Cell = 0; Cell < Grid->Num(); ++Cell) { Judge(Cell); }
 	}
 	return BestCell;
 }

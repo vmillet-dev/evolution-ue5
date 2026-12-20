@@ -411,6 +411,7 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsyste
 		return Text;
 	}
 	case EEvoEventType::ResearchMilestone:
+		if (Result.Count == 0) { return FText::Format(LOCTEXT("ResearchMilestoneOnly", "Milestone held: {0}. This challenge gives no more choices."), Cause.SourceName); }
 		return FText::Format(LOCTEXT("ResearchMilestone", "Milestone held: {0}. {1} {1}|plural(one=choice,other=choices) to make in the research tree."), Cause.SourceName, Result.Count);
 	case EEvoEventType::ResearchNode:
 		return FText::Format(LOCTEXT("ResearchNode", "Research: {0}. The planet can now carry {1} individuals."), Cause.SourceName, Count(Result.After));

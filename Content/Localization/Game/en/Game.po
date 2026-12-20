@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-20 15:33\n"
-"PO-Revision-Date: 2026-12-20 15:33\n"
+"POT-Creation-Date: 2026-12-20 16:06\n"
+"PO-Revision-Date: 2026-12-20 16:06\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -923,6 +923,34 @@ msgctxt "EvoObjectives,StabilityDesc"
 msgid "Keep a stable population for 5 minutes"
 msgstr "Keep a stable population for 5 minutes"
 
+#. Key:	BornSpeciesProgress
+#. SourceLocation:	Source/evolution/Objectives/EvoObjective.cpp(362)
+#: Source/evolution/Objectives/EvoObjective.cpp(362)
+msgctxt "EvoObjectives,BornSpeciesProgress"
+msgid "{0} / {1} species born here, of {2} members or more"
+msgstr "{0} / {1} species born here, of {2} members or more"
+
+#. Key:	LandsProgress
+#. SourceLocation:	Source/evolution/Objectives/EvoObjective.cpp(381)
+#: Source/evolution/Objectives/EvoObjective.cpp(381)
+msgctxt "EvoObjectives,LandsProgress"
+msgid "{0} / {1} separate lands with {2} animals or more"
+msgstr "{0} / {1} separate lands with {2} animals or more"
+
+#. Key:	EndureLineage
+#. SourceLocation:	Source/evolution/Objectives/EvoObjective.cpp(396)
+#: Source/evolution/Objectives/EvoObjective.cpp(396)
+msgctxt "EvoObjectives,EndureLineage"
+msgid "minute {0} / {1} · {2} / {3} animals of the lineage"
+msgstr "minute {0} / {1} · {2} / {3} animals of the lineage"
+
+#. Key:	EndureProgress
+#. SourceLocation:	Source/evolution/Objectives/EvoObjective.cpp(396)
+#: Source/evolution/Objectives/EvoObjective.cpp(396)
+msgctxt "EvoObjectives,EndureProgress"
+msgid "minute {0} / {1} · {2} / {3} animals"
+msgstr "minute {0} / {1} · {2} / {3} animals"
+
 #. Key:	PopulationProgress
 #. SourceLocation:	Source/evolution/Objectives/EvoObjective.cpp(45)
 #: Source/evolution/Objectives/EvoObjective.cpp(45)
@@ -938,18 +966,32 @@ msgid "Evolve a species that survives -10 °C"
 msgstr "Evolve a species that survives -10 °C"
 
 #. Key:	ObjectiveDone
-#. SourceLocation:	Source/evolution/Objectives/EvoObjectiveSubsystem.cpp(122)
-#: Source/evolution/Objectives/EvoObjectiveSubsystem.cpp(122)
+#. SourceLocation:	Source/evolution/Objectives/EvoObjectiveSubsystem.cpp(158)
+#: Source/evolution/Objectives/EvoObjectiveSubsystem.cpp(158)
 msgctxt "EvoObjectives,ObjectiveDone"
 msgid "Objective complete: {0}"
 msgstr "Objective complete: {0}"
 
 #. Key:	LevelDone
-#. SourceLocation:	Source/evolution/Objectives/EvoObjectiveSubsystem.cpp(138)
-#: Source/evolution/Objectives/EvoObjectiveSubsystem.cpp(138)
+#. SourceLocation:	Source/evolution/Objectives/EvoObjectiveSubsystem.cpp(174)
+#: Source/evolution/Objectives/EvoObjectiveSubsystem.cpp(174)
 msgctxt "EvoObjectives,LevelDone"
 msgid "All objectives are complete. Your world is alive!"
 msgstr "All objectives are complete. Your world is alive!"
+
+#. Key:	ChallengeLost
+#. SourceLocation:	Source/evolution/Objectives/EvoObjectiveSubsystem.cpp(76)
+#: Source/evolution/Objectives/EvoObjectiveSubsystem.cpp(76)
+msgctxt "EvoObjectives,ChallengeLost"
+msgid "Challenge lost: {0}. The planet goes on living."
+msgstr "Challenge lost: {0}. The planet goes on living."
+
+#. Key:	ChallengeWon
+#. SourceLocation:	Source/evolution/Objectives/EvoObjectiveSubsystem.cpp(76)
+#: Source/evolution/Objectives/EvoObjectiveSubsystem.cpp(76)
+msgctxt "EvoObjectives,ChallengeWon"
+msgid "Challenge won: {0}."
+msgstr "Challenge won: {0}."
 
 #. Key:	BlessingNobody
 #. SourceLocation:	Source/evolution/Powers/EvoPowerAction.cpp(100)
@@ -1470,148 +1512,148 @@ msgid "Temperature unchanged"
 msgstr "Temperature unchanged"
 
 #. Key:	FactSeparator
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(174)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(174)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(175)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(175)
 msgctxt "EvoPowers,FactSeparator"
 msgid " · "
 msgstr " · "
 
 #. Key:	StakesCells
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(176)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(176)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(177)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(177)
 msgctxt "EvoPowers,StakesCells"
 msgid "{0} {0}|plural(one=cell,other=cells)"
 msgstr "{0} {0}|plural(one=cell,other=cells)"
 
 #. Key:	StakesRelief
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(180)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(180)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(181)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(181)
 msgctxt "EvoPowers,StakesRelief"
 msgid "{0} m → {1} m at the centre"
 msgstr "{0} m → {1} m at the centre"
 
 #. Key:	StakesDrown
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(183)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(183)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(184)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(184)
 msgctxt "EvoPowers,StakesDrown"
 msgid "{0} {0}|plural(one=cell goes,other=cells go) under water"
 msgstr "{0} {0}|plural(one=cell goes,other=cells go) under water"
 
 #. Key:	StakesEmerge
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(184)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(184)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(185)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(185)
 msgctxt "EvoPowers,StakesEmerge"
 msgid "{0} {0}|plural(one=cell comes,other=cells come) out of the sea"
 msgstr "{0} {0}|plural(one=cell comes,other=cells come) out of the sea"
 
 #. Key:	StakesClosed
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(185)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(185)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(186)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(186)
 msgctxt "EvoPowers,StakesClosed"
 msgid "{0} impassable {0}|plural(one=ridge,other=ridges)"
 msgstr "{0} impassable {0}|plural(one=ridge,other=ridges)"
 
 #. Key:	StakesOpened
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(186)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(186)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(187)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(187)
 msgctxt "EvoPowers,StakesOpened"
 msgid "{0} {0}|plural(one=ridge opens,other=ridges open)"
 msgstr "{0} {0}|plural(one=ridge opens,other=ridges open)"
 
 #. Key:	StakesJoin
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(189)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(189)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(190)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(190)
 msgctxt "EvoPowers,StakesJoin"
 msgid "joined lands {0} → {1}"
 msgstr "joined lands {0} → {1}"
 
 #. Key:	StakesSplit
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(189)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(189)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(190)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(190)
 msgctxt "EvoPowers,StakesSplit"
 msgid "separate lands {0} → {1}"
 msgstr "separate lands {0} → {1}"
 
 #. Key:	StakesSpecies
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(202)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(202)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(203)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(203)
 msgctxt "EvoPowers,StakesSpecies"
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
 #. Key:	ListSeparator
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(204)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(204)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(205)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(205)
 msgctxt "EvoPowers,ListSeparator"
 msgid ", "
 msgstr ", "
 
 #. Key:	StakesAnimals
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(204)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(204)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(205)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(205)
 msgctxt "EvoPowers,StakesAnimals"
 msgid "Here now: {0} {0}|plural(one=animal,other=animals) ({1})"
 msgstr "Here now: {0} {0}|plural(one=animal,other=animals) ({1})"
 
 #. Key:	StakesExposed
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(205)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(205)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(206)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(206)
 msgctxt "EvoPowers,StakesExposed"
 msgid "{0} cannot swim"
 msgstr "{0} cannot swim"
 
 #. Key:	StakesEmpty
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(207)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(207)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(208)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(208)
 msgctxt "EvoPowers,StakesEmpty"
 msgid "No animal here"
 msgstr "No animal here"
 
 #. Key:	StakesStock
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(219)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(219)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(220)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(220)
 msgctxt "EvoPowers,StakesStock"
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
 #. Key:	StakesPossible
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(224)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(224)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(225)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(225)
 msgctxt "EvoPowers,StakesPossible"
 msgid "May follow: {0}"
 msgstr "May follow: {0}"
 
 #. Key:	NoTarget
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(299)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(299)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(309)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(309)
 msgctxt "EvoPowers,NoTarget"
 msgid "No valid target."
 msgstr "No valid target."
 
 #. Key:	ToolLocked
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(304)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(304)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(314)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(314)
 msgctxt "EvoPowers,ToolLocked"
 msgid "{0} opens with the research node \"{1}\"."
 msgstr "{0} opens with the research node \"{1}\"."
 
 #. Key:	NoEnergy
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(309)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(309)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(319)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(319)
 msgctxt "EvoPowers,NoEnergy"
 msgid "Not enough divine energy."
 msgstr "Not enough divine energy."
 
 #. Key:	RedoCause
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(559)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(559)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(569)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(569)
 msgctxt "EvoPowers,RedoCause"
 msgid "{0} (redone)"
 msgstr "{0} (redone)"
 
 #. Key:	UndoCause
-#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(559)
-#: Source/evolution/Powers/EvoPowerSubsystem.cpp(559)
+#. SourceLocation:	Source/evolution/Powers/EvoPowerSubsystem.cpp(569)
+#: Source/evolution/Powers/EvoPowerSubsystem.cpp(569)
 msgctxt "EvoPowers,UndoCause"
 msgid "{0} (undone)"
 msgstr "{0} (undone)"
@@ -1925,197 +1967,197 @@ msgid "Ready: reach the next milestone to choose it."
 msgstr "Ready: reach the next milestone to choose it."
 
 #. Key:	ZoneEnded
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(1261)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(1261)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(1350)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(1350)
 msgctxt "EvoExperiments,ZoneEnded"
 msgid "The zone \"{0}\" ends after {1} s: its conditions return to normal."
 msgstr "The zone \"{0}\" ends after {1} s: its conditions return to normal."
 
 #. Key:	CauseOldAge
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(665)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(665)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(754)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(754)
 msgctxt "EvoUI,CauseOldAge"
 msgid "old age"
 msgstr "old age"
 
 #. Key:	CausePredation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(665)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(665)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(754)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(754)
 msgctxt "EvoUI,CausePredation"
 msgid "predators"
 msgstr "predators"
 
 #. Key:	CauseStarvation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(665)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(665)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(754)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(754)
 msgctxt "EvoUI,CauseStarvation"
 msgid "hunger"
 msgstr "hunger"
 
 #. Key:	CauseCatastrophe
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(666)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(666)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(755)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(755)
 msgctxt "EvoUI,CauseCatastrophe"
 msgid "catastrophes"
 msgstr "catastrophes"
 
 #. Key:	CauseDisease
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(666)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(666)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(755)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(755)
 msgctxt "EvoUI,CauseDisease"
 msgid "disease"
 msgstr "disease"
 
 #. Key:	HeatBiomes
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(700)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(700)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(789)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(789)
 msgctxt "EvoUI,HeatBiomes"
 msgid "Biomes"
 msgstr "Biomes"
 
 #. Key:	LegendBiomes
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(700)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(700)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(789)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(789)
 msgctxt "EvoUI,LegendBiomes"
 msgid "Biomes (H: next map)"
 msgstr "Biomes (H: next map)"
 
 #. Key:	HeatFood
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(708)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(708)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(797)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(797)
 msgctxt "EvoUI,HeatFood"
 msgid "Plants"
 msgstr "Plants"
 
 #. Key:	LegendFood
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(708)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(708)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(797)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(797)
 msgctxt "EvoUI,LegendFood"
 msgid "Food: brown none  >  green plenty"
 msgstr "Food: brown none  >  green plenty"
 
 #. Key:	HeatTrees
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(709)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(709)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(798)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(798)
 msgctxt "EvoUI,HeatTrees"
 msgid "Forests"
 msgstr "Forests"
 
 #. Key:	LegendTrees
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(709)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(709)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(798)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(798)
 msgctxt "EvoUI,LegendTrees"
 msgid "Tree cover: bare  >  dark green canopy (climbers live there)"
 msgstr "Tree cover: bare  >  dark green canopy (climbers live there)"
 
 #. Key:	HeatDensity
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(710)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(710)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(799)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(799)
 msgctxt "EvoUI,HeatDensity"
 msgid "Density"
 msgstr "Density"
 
 #. Key:	LegendDensity
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(710)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(710)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(799)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(799)
 msgctxt "EvoUI,LegendDensity"
 msgid "Density: dark empty  >  yellow crowded"
 msgstr "Density: dark empty  >  yellow crowded"
 
 #. Key:	HeatPredators
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(711)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(711)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(800)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(800)
 msgctxt "EvoUI,HeatPredators"
 msgid "Predators"
 msgstr "Predators"
 
 #. Key:	LegendPredators
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(711)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(711)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(800)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(800)
 msgctxt "EvoUI,LegendPredators"
 msgid "Predators: dark none  >  red many"
 msgstr "Predators: dark none  >  red many"
 
 #. Key:	HeatMutation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(712)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(712)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(801)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(801)
 msgctxt "EvoUI,HeatMutation"
 msgid "Mutations"
 msgstr "Mutations"
 
 #. Key:	LegendMutation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(712)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(712)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(801)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(801)
 msgctxt "EvoUI,LegendMutation"
 msgid "Mutation rate: dark normal  >  violet boosted by cosmic rays"
 msgstr "Mutation rate: dark normal  >  violet boosted by cosmic rays"
 
 #. Key:	PathKey
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(721)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(721)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(810)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(810)
 msgctxt "EvoUI,PathKey"
 msgid "Latest routes · blue departure to gold arrival"
 msgstr "Latest routes · blue departure to gold arrival"
 
 #. Key:	Routes
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(721)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(721)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(810)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(810)
 msgctxt "EvoUI,Routes"
 msgid "Migrations"
 msgstr "Migrations"
 
 #. Key:	Health
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(722)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(722)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(811)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(811)
 msgctxt "EvoUI,Health"
 msgid "Health"
 msgstr "Health"
 
 #. Key:	HealthKey
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(722)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(722)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(811)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(811)
 msgctxt "EvoUI,HealthKey"
 msgid "Red · fever   Violet · parasites"
 msgstr "Red · fever   Violet · parasites"
 
 #. Key:	PotentialKey
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(723)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(723)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(812)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(812)
 msgctxt "EvoUI,PotentialKey"
 msgid "Best open layer · food or prey after crowding and costs · dark low, gold high"
 msgstr "Best open layer · food or prey after crowding and costs · dark low, gold high"
 
 #. Key:	PotentialMap
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(723)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(723)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(812)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(812)
 msgctxt "EvoUI,PotentialMap"
 msgid "Potentials"
 msgstr "Potentials"
 
 #. Key:	Refuges
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(724)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(724)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(813)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(813)
 msgctxt "EvoUI,Refuges"
 msgid "Refuges"
 msgstr "Refuges"
 
 #. Key:	RefugesKey
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(724)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(724)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(813)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(813)
 msgctxt "EvoUI,RefugesKey"
 msgid "Where prey escape hunters: dark none  >  green trees, burrows, water, sanctuaries"
 msgstr "Where prey escape hunters: dark none  >  green trees, burrows, water, sanctuaries"
 
 #. Key:	Famine
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(725)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(725)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(814)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(814)
 msgctxt "EvoUI,Famine"
 msgid "Famine"
 msgstr "Famine"
 
 #. Key:	FamineKey
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(725)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(725)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(814)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(814)
 msgctxt "EvoUI,FamineKey"
 msgid "For hunters before a release: green prey within reach  >  red famine"
 msgstr "For hunters before a release: green prey within reach  >  red famine"
@@ -2813,6 +2855,244 @@ msgctxt "EvoBook,SpecimenDeath"
 msgid "Died of: {0}."
 msgstr "Died of: {0}."
 
+#. Key:	PlayAgain
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(104)
+#: Source/evolution/UI/EvoBookGame.cpp(104)
+msgctxt "EvoBook,PlayAgain"
+msgid "Same planet, from the start"
+msgstr "Same planet, from the start"
+
+#. Key:	KeepModel
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(105)
+#: Source/evolution/UI/EvoBookGame.cpp(105)
+msgctxt "EvoBook,KeepModel"
+msgid "Keep this planet as a model"
+msgstr "Keep this planet as a model"
+
+#. Key:	ModelName
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(119)
+#: Source/evolution/UI/EvoBookGame.cpp(119)
+msgctxt "EvoBook,ModelName"
+msgid "Seed {0} at {1}"
+msgstr "Seed {0} at {1}"
+
+#. Key:	ModelFull
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(120)
+#: Source/evolution/UI/EvoBookGame.cpp(120)
+msgctxt "EvoBook,ModelFull"
+msgid "Could not keep it: delete a model first in New game."
+msgstr "Could not keep it: delete a model first in New game."
+
+#. Key:	ModelKept
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(120)
+#: Source/evolution/UI/EvoBookGame.cpp(120)
+msgctxt "EvoBook,ModelKept"
+msgid "Kept as “{0}”: relief, sea and settings, without the life. Choose it in New game."
+msgstr "Kept as “{0}”: relief, sea and settings, without the life. Choose it in New game."
+
+#. Key:	GameModel
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(30)
+#: Source/evolution/UI/EvoBookGame.cpp(30)
+msgctxt "EvoBook,GameModel"
+msgid "Your planet · {0}"
+msgstr "Your planet · {0}"
+
+#. Key:	GameChallenge
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(31)
+#: Source/evolution/UI/EvoBookGame.cpp(31)
+msgctxt "EvoBook,GameChallenge"
+msgid "Challenge · {0}"
+msgstr "Challenge · {0}"
+
+#. Key:	GameSummary
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(32)
+#: Source/evolution/UI/EvoBookGame.cpp(32)
+msgctxt "EvoBook,GameSummary"
+msgid "Seed {0} · {1} on the planet{2}{3}"
+msgstr "Seed {0} · {1} on the planet{2}{3}"
+
+#. Key:	GameEmpty
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(33)
+#: Source/evolution/UI/EvoBookGame.cpp(33)
+msgctxt "EvoBook,GameEmpty"
+msgid " · started without life"
+msgstr " · started without life"
+
+#. Key:	GameFree
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(33)
+#: Source/evolution/UI/EvoBookGame.cpp(33)
+msgctxt "EvoBook,GameFree"
+msgid " · free evolution"
+msgstr " · free evolution"
+
+#. Key:	ThisGame
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(38)
+#: Source/evolution/UI/EvoBookGame.cpp(38)
+msgctxt "EvoBook,ThisGame"
+msgid "This game"
+msgstr "This game"
+
+#. Key:	OtherGame
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(41)
+#: Source/evolution/UI/EvoBookGame.cpp(41)
+msgctxt "EvoBook,OtherGame"
+msgid "{0}"
+msgstr "{0}"
+
+#. Key:	OtherLost
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(41)
+#: Source/evolution/UI/EvoBookGame.cpp(41)
+msgctxt "EvoBook,OtherLost"
+msgid "{0} · lost"
+msgstr "{0} · lost"
+
+#. Key:	OtherWon
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(41)
+#: Source/evolution/UI/EvoBookGame.cpp(41)
+msgctxt "EvoBook,OtherWon"
+msgid "{0} · won"
+msgstr "{0} · won"
+
+#. Key:	GameNumbers
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(50)
+#: Source/evolution/UI/EvoBookGame.cpp(50)
+msgctxt "EvoBook,GameNumbers"
+msgid "{0} {0}|plural(one=species,other=species) together at best, {1} known · {2} individuals at best"
+msgstr "{0} {0}|plural(one=species,other=species) together at best, {1} known · {2} individuals at best"
+
+#. Key:	GameLeft
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(51)
+#: Source/evolution/UI/EvoBookGame.cpp(51)
+msgctxt "EvoBook,GameLeft"
+msgid "Alive at that point: {0} {0}|plural(one=species,other=species), {1} individuals"
+msgstr "Alive at that point: {0} {0}|plural(one=species,other=species), {1} individuals"
+
+#. Key:	GameTold
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(52)
+#: Source/evolution/UI/EvoBookGame.cpp(52)
+msgctxt "EvoBook,GameTold"
+msgid "{0} {0}|plural(one=milestone,other=milestones) · {1} {1}|plural(one=first,other=firsts) · {2} {2}|plural(one=gesture,other=gestures)"
+msgstr "{0} {0}|plural(one=milestone,other=milestones) · {1} {1}|plural(one=first,other=firsts) · {2} {2}|plural(one=gesture,other=gestures)"
+
+#. Key:	GamePath
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(59)
+#: Source/evolution/UI/EvoBookGame.cpp(59)
+msgctxt "EvoBook,GamePath"
+msgid "Path in the tree: {0}"
+msgstr "Path in the tree: {0}"
+
+#. Key:	ReportLost
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(65)
+#: Source/evolution/UI/EvoBookGame.cpp(65)
+msgctxt "EvoBook,ReportLost"
+msgid "Challenge lost"
+msgstr "Challenge lost"
+
+#. Key:	ReportWon
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(65)
+#: Source/evolution/UI/EvoBookGame.cpp(65)
+msgctxt "EvoBook,ReportWon"
+msgid "Challenge won"
+msgstr "Challenge won"
+
+#. Key:	LostLineage
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(66)
+#: Source/evolution/UI/EvoBookGame.cpp(66)
+msgctxt "EvoBook,LostLineage"
+msgid "The lineage to preserve died out."
+msgstr "The lineage to preserve died out."
+
+#. Key:	LostTime
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(66)
+#: Source/evolution/UI/EvoBookGame.cpp(66)
+msgctxt "EvoBook,LostTime"
+msgid "The time allowed ran out."
+msgstr "The time allowed ran out."
+
+#. Key:	LostAll
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(67)
+#: Source/evolution/UI/EvoBookGame.cpp(67)
+msgctxt "EvoBook,LostAll"
+msgid "Nothing lives on the planet any more."
+msgstr "Nothing lives on the planet any more."
+
+#. Key:	WonAll
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(67)
+#: Source/evolution/UI/EvoBookGame.cpp(67)
+msgctxt "EvoBook,WonAll"
+msgid "Every goal was reached."
+msgstr "Every goal was reached."
+
+#. Key:	ReportWhen
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(68)
+#: Source/evolution/UI/EvoBookGame.cpp(68)
+msgctxt "EvoBook,ReportWhen"
+msgid "{0} At {1} min. The chronicle and the codex tell how it came to this."
+msgstr "{0} At {1} min. The chronicle and the codex tell how it came to this."
+
+#. Key:	GameSoFar
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(70)
+#: Source/evolution/UI/EvoBookGame.cpp(70)
+msgctxt "EvoBook,GameSoFar"
+msgid "So far"
+msgstr "So far"
+
+#. Key:	GameThen
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(70)
+#: Source/evolution/UI/EvoBookGame.cpp(70)
+msgctxt "EvoBook,GameThen"
+msgid "That game"
+msgstr "That game"
+
+#. Key:	GameCompare
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(80)
+#: Source/evolution/UI/EvoBookGame.cpp(80)
+msgctxt "EvoBook,GameCompare"
+msgid "Against your best game on this planet"
+msgstr "Against your best game on this planet"
+
+#. Key:	GameFair
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(83)
+#: Source/evolution/UI/EvoBookGame.cpp(83)
+msgctxt "EvoBook,GameFair"
+msgid "Same relief, same seed, same first animals: with the same gestures at the same moments, the two games would be identical."
+msgstr "Same relief, same seed, same first animals: with the same gestures at the same moments, the two games would be identical."
+
+#. Key:	GameGoals
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(87)
+#: Source/evolution/UI/EvoBookGame.cpp(87)
+msgctxt "EvoBook,GameGoals"
+msgid "Goals"
+msgstr "Goals"
+
+#. Key:	GoalDone
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(93)
+#: Source/evolution/UI/EvoBookGame.cpp(93)
+msgctxt "EvoBook,GoalDone"
+msgid "Done · {0}"
+msgstr "Done · {0}"
+
+#. Key:	GoalNext
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(94)
+#: Source/evolution/UI/EvoBookGame.cpp(94)
+msgctxt "EvoBook,GoalNext"
+msgid "Next · {0}"
+msgstr "Next · {0}"
+
+#. Key:	GoalNow
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(94)
+#: Source/evolution/UI/EvoBookGame.cpp(94)
+msgctxt "EvoBook,GoalNow"
+msgid "Now · {0} · {1}"
+msgstr "Now · {0} · {1}"
+
+#. Key:	GameRules
+#. SourceLocation:	Source/evolution/UI/EvoBookGame.cpp(99)
+#: Source/evolution/UI/EvoBookGame.cpp(99)
+msgctxt "EvoBook,GameRules"
+msgid "Rules"
+msgstr "Rules"
+
 #. Key:	FamilyCount
 #. SourceLocation:	Source/evolution/UI/EvoBookLife.cpp(101)
 #: Source/evolution/UI/EvoBookLife.cpp(101)
@@ -3324,334 +3604,334 @@ msgctxt "EvoBook,FamilyFather"
 msgid "Father {0}"
 msgstr "Father {0}"
 
+#. Key:	PathTitle
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(100)
+#: Source/evolution/UI/EvoBookResearch.cpp(100)
+msgctxt "EvoBook,PathTitle"
+msgid "Path followed"
+msgstr "Path followed"
+
 #. Key:	PathLine
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(104)
-#: Source/evolution/UI/EvoBookResearch.cpp(104)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(105)
+#: Source/evolution/UI/EvoBookResearch.cpp(105)
 msgctxt "EvoBook,PathLine"
 msgid "{0}. {1} · {2}"
 msgstr "{0}. {1} · {2}"
 
 #. Key:	NatureBody
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(118)
-#: Source/evolution/UI/EvoBookResearch.cpp(118)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(119)
+#: Source/evolution/UI/EvoBookResearch.cpp(119)
 msgctxt "EvoBook,NatureBody"
 msgid "Body"
 msgstr "Body"
 
 #. Key:	NatureFood
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(118)
-#: Source/evolution/UI/EvoBookResearch.cpp(118)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(119)
+#: Source/evolution/UI/EvoBookResearch.cpp(119)
 msgctxt "EvoBook,NatureFood"
 msgid "Food"
 msgstr "Food"
 
 #. Key:	NatureGene
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(118)
-#: Source/evolution/UI/EvoBookResearch.cpp(118)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(119)
+#: Source/evolution/UI/EvoBookResearch.cpp(119)
 msgctxt "EvoBook,NatureGene"
 msgid "Gene"
 msgstr "Gene"
 
 #. Key:	NatureHabitat
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(118)
-#: Source/evolution/UI/EvoBookResearch.cpp(118)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(119)
+#: Source/evolution/UI/EvoBookResearch.cpp(119)
 msgctxt "EvoBook,NatureHabitat"
 msgid "Habitat"
 msgstr "Habitat"
 
 #. Key:	NaturePower
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(118)
-#: Source/evolution/UI/EvoBookResearch.cpp(118)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(119)
+#: Source/evolution/UI/EvoBookResearch.cpp(119)
 msgctxt "EvoBook,NaturePower"
 msgid "Intervention"
 msgstr "Intervention"
 
 #. Key:	NatureProtection
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(118)
-#: Source/evolution/UI/EvoBookResearch.cpp(118)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(119)
+#: Source/evolution/UI/EvoBookResearch.cpp(119)
 msgctxt "EvoBook,NatureProtection"
 msgid "Protection"
 msgstr "Protection"
 
 #. Key:	BranchDivine
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(119)
-#: Source/evolution/UI/EvoBookResearch.cpp(119)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(120)
+#: Source/evolution/UI/EvoBookResearch.cpp(120)
 msgctxt "EvoBook,BranchDivine"
 msgid "tree of powers"
 msgstr "tree of powers"
 
 #. Key:	BranchLife
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(119)
-#: Source/evolution/UI/EvoBookResearch.cpp(119)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(120)
+#: Source/evolution/UI/EvoBookResearch.cpp(120)
 msgctxt "EvoBook,BranchLife"
 msgid "tree of life"
 msgstr "tree of life"
 
 #. Key:	BranchPlanet
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(119)
-#: Source/evolution/UI/EvoBookResearch.cpp(119)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(120)
+#: Source/evolution/UI/EvoBookResearch.cpp(120)
 msgctxt "EvoBook,BranchPlanet"
 msgid "tree of places"
 msgstr "tree of places"
 
 #. Key:	NodeKind
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(121)
-#: Source/evolution/UI/EvoBookResearch.cpp(121)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(122)
+#: Source/evolution/UI/EvoBookResearch.cpp(122)
 msgctxt "EvoBook,NodeKind"
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
 #. Key:	NodeAcquired
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(126)
-#: Source/evolution/UI/EvoBookResearch.cpp(126)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(127)
+#: Source/evolution/UI/EvoBookResearch.cpp(127)
 msgctxt "EvoBook,NodeAcquired"
 msgid "Acquired at {0}, node number {1}."
 msgstr "Acquired at {0}, node number {1}."
 
 #. Key:	NodeLocked
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(128)
-#: Source/evolution/UI/EvoBookResearch.cpp(128)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(129)
+#: Source/evolution/UI/EvoBookResearch.cpp(129)
 msgctxt "EvoBook,NodeLocked"
 msgid "Not yet · {0}"
 msgstr "Not yet · {0}"
 
 #. Key:	NodeReady
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(128)
-#: Source/evolution/UI/EvoBookResearch.cpp(128)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(129)
+#: Source/evolution/UI/EvoBookResearch.cpp(129)
 msgctxt "EvoBook,NodeReady"
 msgid "Ready: you can choose it now."
 msgstr "Ready: you can choose it now."
 
 #. Key:	NodeGenes
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(134)
-#: Source/evolution/UI/EvoBookResearch.cpp(134)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(135)
+#: Source/evolution/UI/EvoBookResearch.cpp(135)
 msgctxt "EvoBook,NodeGenes"
 msgid "Made possible in the next births"
 msgstr "Made possible in the next births"
 
 #. Key:	TraitLocked
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(139)
-#: Source/evolution/UI/EvoBookResearch.cpp(139)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(140)
+#: Source/evolution/UI/EvoBookResearch.cpp(140)
 msgctxt "EvoBook,TraitLocked"
 msgid "{0} · locked: no birth carries it"
 msgstr "{0} · locked: no birth carries it"
 
 #. Key:	TraitUnlocked
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(140)
-#: Source/evolution/UI/EvoBookResearch.cpp(140)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(141)
+#: Source/evolution/UI/EvoBookResearch.cpp(141)
 msgctxt "EvoBook,TraitUnlocked"
 msgid "{0} · unlocked at {1}, not appeared yet"
 msgstr "{0} · unlocked at {1}, not appeared yet"
 
 #. Key:	TraitState
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(141)
-#: Source/evolution/UI/EvoBookResearch.cpp(141)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(142)
+#: Source/evolution/UI/EvoBookResearch.cpp(142)
 msgctxt "EvoBook,TraitState"
 msgid "{0} · appeared at {1} · {2} alive (at most {3}) · {4} births, {5} of them from a parent that carried it"
 msgstr "{0} · appeared at {1} · {2} alive (at most {3}) · {4} births, {5} of them from a parent that carried it"
 
 #. Key:	NodeChance
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(144)
-#: Source/evolution/UI/EvoBookResearch.cpp(144)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(145)
+#: Source/evolution/UI/EvoBookResearch.cpp(145)
 msgctxt "EvoBook,NodeChance"
 msgid "No living animal receives it. It can only appear by a chance mutation, then spread or vanish with those that carry it."
 msgstr "No living animal receives it. It can only appear by a chance mutation, then spread or vanish with those that carry it."
 
 #. Key:	NodePressure
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(148)
-#: Source/evolution/UI/EvoBookResearch.cpp(148)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(149)
+#: Source/evolution/UI/EvoBookResearch.cpp(149)
 msgctxt "EvoBook,NodePressure"
 msgid "Useful under"
 msgstr "Useful under"
 
 #. Key:	NodeTools
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(153)
-#: Source/evolution/UI/EvoBookResearch.cpp(153)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(154)
+#: Source/evolution/UI/EvoBookResearch.cpp(154)
 msgctxt "EvoBook,NodeTools"
 msgid "To place in the editor"
 msgstr "To place in the editor"
 
 #. Key:	NodeTool
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(156)
-#: Source/evolution/UI/EvoBookResearch.cpp(156)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(157)
+#: Source/evolution/UI/EvoBookResearch.cpp(157)
 msgctxt "EvoBook,NodeTool"
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
 #. Key:	NodeCapacity
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(159)
-#: Source/evolution/UI/EvoBookResearch.cpp(159)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(160)
+#: Source/evolution/UI/EvoBookResearch.cpp(160)
 msgctxt "EvoBook,NodeCapacity"
 msgid "Capacity of the planet"
 msgstr "Capacity of the planet"
 
 #. Key:	CapacityGiven
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(160)
-#: Source/evolution/UI/EvoBookResearch.cpp(160)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(161)
+#: Source/evolution/UI/EvoBookResearch.cpp(161)
 msgctxt "EvoBook,CapacityGiven"
 msgid "{0} more individuals carried since then."
 msgstr "{0} more individuals carried since then."
 
 #. Key:	CapacityGives
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(160)
-#: Source/evolution/UI/EvoBookResearch.cpp(160)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(161)
+#: Source/evolution/UI/EvoBookResearch.cpp(161)
 msgctxt "EvoBook,CapacityGives"
 msgid "{0} more individuals can be carried."
 msgstr "{0} more individuals can be carried."
 
 #. Key:	ChooseNode
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(163)
-#: Source/evolution/UI/EvoBookResearch.cpp(163)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(164)
+#: Source/evolution/UI/EvoBookResearch.cpp(164)
 msgctxt "EvoBook,ChooseNode"
 msgid "Choose this node"
 msgstr "Choose this node"
 
 #. Key:	SeeMilestones
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(165)
-#: Source/evolution/UI/EvoBookResearch.cpp(165)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(166)
+#: Source/evolution/UI/EvoBookResearch.cpp(166)
 msgctxt "EvoBook,SeeMilestones"
 msgid "See the milestones"
 msgstr "See the milestones"
 
 #. Key:	MarkAcquired
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(198)
-#: Source/evolution/UI/EvoBookResearch.cpp(198)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(199)
+#: Source/evolution/UI/EvoBookResearch.cpp(199)
 msgctxt "EvoBook,MarkAcquired"
 msgid "• {0}"
 msgstr "• {0}"
 
 #. Key:	MarkReady
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(198)
-#: Source/evolution/UI/EvoBookResearch.cpp(198)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(199)
+#: Source/evolution/UI/EvoBookResearch.cpp(199)
 msgctxt "EvoBook,MarkReady"
 msgid "+ {0}"
 msgstr "+ {0}"
 
 #. Key:	MarkLocked
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(199)
-#: Source/evolution/UI/EvoBookResearch.cpp(199)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(200)
+#: Source/evolution/UI/EvoBookResearch.cpp(200)
 msgctxt "EvoBook,MarkLocked"
 msgid "({0})"
 msgstr "({0})"
 
 #. Key:	FreeTitle
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(56)
-#: Source/evolution/UI/EvoBookResearch.cpp(56)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(57)
+#: Source/evolution/UI/EvoBookResearch.cpp(57)
 msgctxt "EvoBook,FreeTitle"
 msgid "Free evolution"
 msgstr "Free evolution"
 
 #. Key:	FreeSummary
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(57)
-#: Source/evolution/UI/EvoBookResearch.cpp(57)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(58)
+#: Source/evolution/UI/EvoBookResearch.cpp(58)
 msgctxt "EvoBook,FreeSummary"
 msgid "Every gene is possible and every tool is open. Living now: {0} {0}|plural(one=species,other=species), {1} {1}|plural(one=individual,other=individuals)."
 msgstr "Every gene is possible and every tool is open. Living now: {0} {0}|plural(one=species,other=species), {1} {1}|plural(one=individual,other=individuals)."
 
 #. Key:	FreeHelp
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(58)
-#: Source/evolution/UI/EvoBookResearch.cpp(58)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(59)
+#: Source/evolution/UI/EvoBookResearch.cpp(59)
 msgctxt "EvoBook,FreeHelp"
 msgid "This planet is played without the research tree. Its records are not compared with those of games played with it. Start a new game to grow a tree."
 msgstr "This planet is played without the research tree. Its records are not compared with those of games played with it. Start a new game to grow a tree."
 
 #. Key:	ResearchChoices
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(61)
-#: Source/evolution/UI/EvoBookResearch.cpp(61)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(62)
+#: Source/evolution/UI/EvoBookResearch.cpp(62)
 msgctxt "EvoBook,ResearchChoices"
 msgid "Research of life · {0} {0}|plural(one=choice,other=choices) to make"
 msgstr "Research of life · {0} {0}|plural(one=choice,other=choices) to make"
 
 #. Key:	ResearchTitle
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(61)
-#: Source/evolution/UI/EvoBookResearch.cpp(61)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(62)
+#: Source/evolution/UI/EvoBookResearch.cpp(62)
 msgctxt "EvoBook,ResearchTitle"
 msgid "Research of life"
 msgstr "Research of life"
 
 #. Key:	ResearchSummary
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(62)
-#: Source/evolution/UI/EvoBookResearch.cpp(62)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(63)
+#: Source/evolution/UI/EvoBookResearch.cpp(63)
 msgctxt "EvoBook,ResearchSummary"
 msgid "{0} {0}|plural(one=species,other=species) alive, {1} born here · {2} individuals for a capacity of {3} · {4} of {5} nodes"
 msgstr "{0} {0}|plural(one=species,other=species) alive, {1} born here · {2} individuals for a capacity of {3} · {4} of {5} nodes"
 
 #. Key:	MilestonesTitle
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(74)
-#: Source/evolution/UI/EvoBookResearch.cpp(74)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(75)
+#: Source/evolution/UI/EvoBookResearch.cpp(75)
 msgctxt "EvoBook,MilestonesTitle"
 msgid "Next milestones"
 msgstr "Next milestones"
 
 #. Key:	MilestonesHelp
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(75)
-#: Source/evolution/UI/EvoBookResearch.cpp(75)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(76)
+#: Source/evolution/UI/EvoBookResearch.cpp(76)
 msgctxt "EvoBook,MilestonesHelp"
 msgid "Each one gives a choice in the tree, once. Its conditions must hold together for a while, with {0} of the animals born here and species of at least {1} members. A release alone is not enough."
 msgstr "Each one gives a choice in the tree, once. Its conditions must hold together for a while, with {0} of the animals born here and species of at least {1} members. A release alone is not enough."
 
 #. Key:	NeedIndividuals
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(86)
-#: Source/evolution/UI/EvoBookResearch.cpp(86)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(87)
+#: Source/evolution/UI/EvoBookResearch.cpp(87)
 msgctxt "EvoBook,NeedIndividuals"
 msgid "individuals {0}/{1}"
 msgstr "individuals {0}/{1}"
 
 #. Key:	NeedSpecies
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(87)
-#: Source/evolution/UI/EvoBookResearch.cpp(87)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(88)
+#: Source/evolution/UI/EvoBookResearch.cpp(88)
 msgctxt "EvoBook,NeedSpecies"
 msgid "species {0}/{1}"
 msgstr "species {0}/{1}"
 
 #. Key:	NeedEvolved
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(88)
-#: Source/evolution/UI/EvoBookResearch.cpp(88)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(89)
+#: Source/evolution/UI/EvoBookResearch.cpp(89)
 msgctxt "EvoBook,NeedEvolved"
 msgid "born here {0}/{1}"
 msgstr "born here {0}/{1}"
 
 #. Key:	NeedHold
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(90)
-#: Source/evolution/UI/EvoBookResearch.cpp(90)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(91)
+#: Source/evolution/UI/EvoBookResearch.cpp(91)
 msgctxt "EvoBook,NeedHold"
 msgid "held {0}/{1} s"
 msgstr "held {0}/{1} s"
 
 #. Key:	AllMilestones
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(93)
-#: Source/evolution/UI/EvoBookResearch.cpp(93)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(94)
+#: Source/evolution/UI/EvoBookResearch.cpp(94)
 msgctxt "EvoBook,AllMilestones"
 msgid "Every milestone has been reached. The records go on."
 msgstr "Every milestone has been reached. The records go on."
 
 #. Key:	RecordsTitle
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(94)
-#: Source/evolution/UI/EvoBookResearch.cpp(94)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(95)
+#: Source/evolution/UI/EvoBookResearch.cpp(95)
 msgctxt "EvoBook,RecordsTitle"
 msgid "Records of this planet"
 msgstr "Records of this planet"
 
 #. Key:	RecordsLine
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(95)
-#: Source/evolution/UI/EvoBookResearch.cpp(95)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(96)
+#: Source/evolution/UI/EvoBookResearch.cpp(96)
 msgctxt "EvoBook,RecordsLine"
 msgid "{0} {0}|plural(one=species,other=species) together · {1} individuals · {2} {2}|plural(one=milestone,other=milestones) reached"
 msgstr "{0} {0}|plural(one=species,other=species) together · {1} individuals · {2} {2}|plural(one=milestone,other=milestones) reached"
 
 #. Key:	ChoiceLimit
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(96)
-#: Source/evolution/UI/EvoBookResearch.cpp(96)
+#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(97)
+#: Source/evolution/UI/EvoBookResearch.cpp(97)
 msgctxt "EvoBook,ChoiceLimit"
 msgid "Challenge: {0} of {1} choices made."
 msgstr "Challenge: {0} of {1} choices made."
-
-#. Key:	PathTitle
-#. SourceLocation:	Source/evolution/UI/EvoBookResearch.cpp(99)
-#: Source/evolution/UI/EvoBookResearch.cpp(99)
-msgctxt "EvoBook,PathTitle"
-msgid "Path followed"
-msgstr "Path followed"
 
 #. Key:	TabChronicle
 #. SourceLocation:	Source/evolution/UI/EvoBookWidget.cpp(27)
@@ -3666,6 +3946,13 @@ msgstr "Chronicle"
 msgctxt "EvoBook,TabCodex"
 msgid "Codex"
 msgstr "Codex"
+
+#. Key:	TabGame
+#. SourceLocation:	Source/evolution/UI/EvoBookWidget.cpp(27)
+#: Source/evolution/UI/EvoBookWidget.cpp(27)
+msgctxt "EvoBook,TabGame"
+msgid "Game"
+msgstr "Game"
 
 #. Key:	TabLife
 #. SourceLocation:	Source/evolution/UI/EvoBookWidget.cpp(27)
@@ -4011,309 +4298,309 @@ msgid "Terrain"
 msgstr "Terrain"
 
 #. Key:	BannerObjective
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(115)
-#: Source/evolution/UI/EvoHUDWidget.cpp(115)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(125)
+#: Source/evolution/UI/EvoHUDWidget.cpp(125)
 msgctxt "EvoUI,BannerObjective"
 msgid "Objective reached!"
 msgstr "Objective reached!"
 
 #. Key:	BannerDanger
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(116)
-#: Source/evolution/UI/EvoHUDWidget.cpp(116)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(126)
+#: Source/evolution/UI/EvoHUDWidget.cpp(126)
 msgctxt "EvoUI,BannerDanger"
 msgid "A lineage is in danger"
 msgstr "A lineage is in danger"
 
 #. Key:	BannerMilestone
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(117)
-#: Source/evolution/UI/EvoHUDWidget.cpp(117)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(127)
+#: Source/evolution/UI/EvoHUDWidget.cpp(127)
 msgctxt "EvoUI,BannerMilestone"
 msgid "A first!"
 msgstr "A first!"
 
 #. Key:	BannerEvent
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(118)
-#: Source/evolution/UI/EvoHUDWidget.cpp(118)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(128)
+#: Source/evolution/UI/EvoHUDWidget.cpp(128)
 msgctxt "EvoUI,BannerEvent"
 msgid "Event"
 msgstr "Event"
 
 #. Key:	AnimalState
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(199)
-#: Source/evolution/UI/EvoHUDWidget.cpp(199)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(209)
+#: Source/evolution/UI/EvoHUDWidget.cpp(209)
 msgctxt "EvoUI,AnimalState"
 msgid "Gen. {0}   ·   Energy {1}   ·   {2} s"
 msgstr "Gen. {0}   ·   Energy {1}   ·   {2} s"
 
 #. Key:	EditLayout
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(283)
-#: Source/evolution/UI/EvoHUDWidget.cpp(283)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(293)
+#: Source/evolution/UI/EvoHUDWidget.cpp(293)
 msgctxt "EvoUI,EditLayout"
 msgid "Layout"
 msgstr "Layout"
 
 #. Key:	FinishLayout
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(283)
-#: Source/evolution/UI/EvoHUDWidget.cpp(283)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(293)
+#: Source/evolution/UI/EvoHUDWidget.cpp(293)
 msgctxt "EvoUI,FinishLayout"
 msgid "Done"
 msgstr "Done"
 
 #. Key:	PanelFree
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(321)
-#: Source/evolution/UI/EvoHUDWidget.cpp(321)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(331)
+#: Source/evolution/UI/EvoHUDWidget.cpp(331)
 msgctxt "EvoUI,PanelFree"
 msgid "Panel unpinned"
 msgstr "Panel unpinned"
 
 #. Key:	PanelPinned
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(321)
-#: Source/evolution/UI/EvoHUDWidget.cpp(321)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(331)
+#: Source/evolution/UI/EvoHUDWidget.cpp(331)
 msgctxt "EvoUI,PanelPinned"
 msgid "Panel pinned"
 msgstr "Panel pinned"
 
 #. Key:	Increase
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(430)
-#: Source/evolution/UI/EvoHUDWidget.cpp(430)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(440)
+#: Source/evolution/UI/EvoHUDWidget.cpp(440)
 msgctxt "EvoUI,Increase"
 msgid "+{0}"
 msgstr "+{0}"
 
 #. Key:	ChangeOver
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(431)
-#: Source/evolution/UI/EvoHUDWidget.cpp(431)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(441)
+#: Source/evolution/UI/EvoHUDWidget.cpp(441)
 msgctxt "EvoUI,ChangeOver"
 msgid "{0} in {1} s"
 msgstr "{0} in {1} s"
 
 #. Key:	Unchanged
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(431)
-#: Source/evolution/UI/EvoHUDWidget.cpp(431)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(441)
+#: Source/evolution/UI/EvoHUDWidget.cpp(441)
 msgctxt "EvoUI,Unchanged"
 msgid "Stable"
 msgstr "Stable"
 
 #. Key:	SpeciesRecordBorn
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(439)
-#: Source/evolution/UI/EvoHUDWidget.cpp(439)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(449)
+#: Source/evolution/UI/EvoHUDWidget.cpp(449)
 msgctxt "EvoUI,SpeciesRecordBorn"
 msgid "Best {0} · known {1} · born here {2}"
 msgstr "Best {0} · known {1} · born here {2}"
 
 #. Key:	PopulationRoom
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(441)
-#: Source/evolution/UI/EvoHUDWidget.cpp(441)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(451)
+#: Source/evolution/UI/EvoHUDWidget.cpp(451)
 msgctxt "EvoUI,PopulationRoom"
 msgid "Best {0} · capacity {1}"
 msgstr "Best {0} · capacity {1}"
 
 #. Key:	CensusWindow
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(446)
-#: Source/evolution/UI/EvoHUDWidget.cpp(446)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(456)
+#: Source/evolution/UI/EvoHUDWidget.cpp(456)
 msgctxt "EvoUI,CensusWindow"
 msgid "{0} s   ·   Births {1}   ·   Releases {2}   ·   Deaths {3}   ·   Extinctions {4}   ·   Grass {5} → {6}"
 msgstr "{0} s   ·   Births {1}   ·   Releases {2}   ·   Deaths {3}   ·   Extinctions {4}   ·   Grass {5} → {6}"
 
 #. Key:	BookLabel
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(461)
-#: Source/evolution/UI/EvoHUDWidget.cpp(461)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(471)
+#: Source/evolution/UI/EvoHUDWidget.cpp(471)
 msgctxt "EvoUI,BookLabel"
 msgid "Book of the planet"
 msgstr "Book of the planet"
 
 #. Key:	FreeEvolution
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(462)
-#: Source/evolution/UI/EvoHUDWidget.cpp(462)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(472)
+#: Source/evolution/UI/EvoHUDWidget.cpp(472)
 msgctxt "EvoUI,FreeEvolution"
 msgid "Free evolution · every gene is possible"
 msgstr "Free evolution · every gene is possible"
 
 #. Key:	Research
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(465)
-#: Source/evolution/UI/EvoHUDWidget.cpp(465)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(475)
+#: Source/evolution/UI/EvoHUDWidget.cpp(475)
 msgctxt "EvoUI,Research"
 msgid "Research"
 msgstr "Research"
 
 #. Key:	ResearchWaiting
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(465)
-#: Source/evolution/UI/EvoHUDWidget.cpp(465)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(475)
+#: Source/evolution/UI/EvoHUDWidget.cpp(475)
 msgctxt "EvoUI,ResearchWaiting"
 msgid "Research · {0} {0}|plural(one=choice,other=choices) to make"
 msgstr "Research · {0} {0}|plural(one=choice,other=choices) to make"
 
 #. Key:	MilestonesDone
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(479)
-#: Source/evolution/UI/EvoHUDWidget.cpp(479)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(489)
+#: Source/evolution/UI/EvoHUDWidget.cpp(489)
 msgctxt "EvoUI,MilestonesDone"
 msgid "Every milestone reached · the records go on"
 msgstr "Every milestone reached · the records go on"
 
 #. Key:	MilestoneHeld
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(481)
-#: Source/evolution/UI/EvoHUDWidget.cpp(481)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(491)
+#: Source/evolution/UI/EvoHUDWidget.cpp(491)
 msgctxt "EvoUI,MilestoneHeld"
 msgid "held {0} of {1} s"
 msgstr "held {0} of {1} s"
 
 #. Key:	MilestoneSpecies
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(482)
-#: Source/evolution/UI/EvoHUDWidget.cpp(482)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(492)
+#: Source/evolution/UI/EvoHUDWidget.cpp(492)
 msgctxt "EvoUI,MilestoneSpecies"
 msgid "species {0}/{1}"
 msgstr "species {0}/{1}"
 
 #. Key:	MilestoneBorn
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(483)
-#: Source/evolution/UI/EvoHUDWidget.cpp(483)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(493)
+#: Source/evolution/UI/EvoHUDWidget.cpp(493)
 msgctxt "EvoUI,MilestoneBorn"
 msgid "born here {0}/{1}"
 msgstr "born here {0}/{1}"
 
 #. Key:	MilestoneCount
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(484)
-#: Source/evolution/UI/EvoHUDWidget.cpp(484)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(494)
+#: Source/evolution/UI/EvoHUDWidget.cpp(494)
 msgctxt "EvoUI,MilestoneCount"
 msgid "individuals {0}/{1}"
 msgstr "individuals {0}/{1}"
 
 #. Key:	MilestoneNatives
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(485)
-#: Source/evolution/UI/EvoHUDWidget.cpp(485)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(495)
+#: Source/evolution/UI/EvoHUDWidget.cpp(495)
 msgctxt "EvoUI,MilestoneNatives"
 msgid "more animals must be born here"
 msgstr "more animals must be born here"
 
 #. Key:	NextMilestone
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(486)
-#: Source/evolution/UI/EvoHUDWidget.cpp(486)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(496)
+#: Source/evolution/UI/EvoHUDWidget.cpp(496)
 msgctxt "EvoUI,NextMilestone"
 msgid "Next milestone · {0}\n{1}"
 msgstr "Next milestone · {0}\n{1}"
 
 #. Key:	CompareSpecies
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(518)
-#: Source/evolution/UI/EvoHUDWidget.cpp(518)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(528)
+#: Source/evolution/UI/EvoHUDWidget.cpp(528)
 msgctxt "EvoUI,CompareSpecies"
 msgid "Populations of {0}"
 msgstr "Populations of {0}"
 
 #. Key:	CompareHelp
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(523)
-#: Source/evolution/UI/EvoHUDWidget.cpp(523)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(533)
+#: Source/evolution/UI/EvoHUDWidget.cpp(533)
 msgctxt "EvoUI,CompareHelp"
 msgid "Select Twin colonies in the Lab and click two shores. Or find three members of this species on each of two lands, or inside and outside an experimental zone."
 msgstr "Select Twin colonies in the Lab and click two shores. Or find three members of this species on each of two lands, or inside and outside an experimental zone."
 
 #. Key:	Colony
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(533)
-#: Source/evolution/UI/EvoHUDWidget.cpp(533)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(543)
+#: Source/evolution/UI/EvoHUDWidget.cpp(543)
 msgctxt "EvoUI,Colony"
 msgid "{0}  ·  {1} alive"
 msgstr "{0}  ·  {1} alive"
 
 #. Key:	LocalClimate
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(536)
-#: Source/evolution/UI/EvoHUDWidget.cpp(536)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(546)
+#: Source/evolution/UI/EvoHUDWidget.cpp(546)
 msgctxt "EvoUI,LocalClimate"
 msgid "{0} · {1} °C · moisture {2}"
 msgstr "{0} · {1} °C · moisture {2}"
 
 #. Key:	Condition
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(538)
-#: Source/evolution/UI/EvoHUDWidget.cpp(538)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(548)
+#: Source/evolution/UI/EvoHUDWidget.cpp(548)
 msgctxt "EvoUI,Condition"
 msgid "Mean age {0} s · energy {1} · sick {2}"
 msgstr "Mean age {0} s · energy {1} · sick {2}"
 
 #. Key:	Demographics
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(539)
-#: Source/evolution/UI/EvoHUDWidget.cpp(539)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(549)
+#: Source/evolution/UI/EvoHUDWidget.cpp(549)
 msgctxt "EvoUI,Demographics"
 msgid "Generation {0} · {1} young per adult"
 msgstr "Generation {0} · {1} young per adult"
 
 #. Key:	Experienced
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(545)
-#: Source/evolution/UI/EvoHUDWidget.cpp(545)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(555)
+#: Source/evolution/UI/EvoHUDWidget.cpp(555)
 msgctxt "EvoUI,Experienced"
 msgid "Mean exposure {0} °C · moisture {1}"
 msgstr "Mean exposure {0} °C · moisture {1}"
 
 #. Key:	Survival
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(548)
-#: Source/evolution/UI/EvoHUDWidget.cpp(548)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(558)
+#: Source/evolution/UI/EvoHUDWidget.cpp(558)
 msgctxt "EvoUI,Survival"
 msgid "Founders alive {0}/{1} · deaths {2}"
 msgstr "Founders alive {0}/{1} · deaths {2}"
 
 #. Key:	LocalMortality
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(556)
-#: Source/evolution/UI/EvoHUDWidget.cpp(556)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(566)
+#: Source/evolution/UI/EvoHUDWidget.cpp(566)
 msgctxt "EvoUI,LocalMortality"
 msgid "Main cause · {0} ({1})"
 msgstr "Main cause · {0} ({1})"
 
 #. Key:	LocalBirths
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(558)
-#: Source/evolution/UI/EvoHUDWidget.cpp(558)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(568)
+#: Source/evolution/UI/EvoHUDWidget.cpp(568)
 msgctxt "EvoUI,LocalBirths"
 msgid "Births {0} · {1} per minute"
 msgstr "Births {0} · {1} per minute"
 
 #. Key:	FoodHunting
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(566)
-#: Source/evolution/UI/EvoHUDWidget.cpp(566)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(576)
+#: Source/evolution/UI/EvoHUDWidget.cpp(576)
 msgctxt "EvoUI,FoodHunting"
 msgid "Hunting"
 msgstr "Hunting"
 
 #. Key:	FoodShare
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(566)
-#: Source/evolution/UI/EvoHUDWidget.cpp(566)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(576)
+#: Source/evolution/UI/EvoHUDWidget.cpp(576)
 msgctxt "EvoUI,FoodShare"
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
 #. Key:	NoMeals
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(568)
-#: Source/evolution/UI/EvoHUDWidget.cpp(568)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(578)
+#: Source/evolution/UI/EvoHUDWidget.cpp(578)
 msgctxt "EvoUI,NoMeals"
 msgid "No meals recorded yet"
 msgstr "No meals recorded yet"
 
 #. Key:	CompareGene
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(574)
-#: Source/evolution/UI/EvoHUDWidget.cpp(574)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(584)
+#: Source/evolution/UI/EvoHUDWidget.cpp(584)
 msgctxt "EvoUI,CompareGene"
 msgid "{0}  {1}"
 msgstr "{0}  {1}"
 
 #. Key:	GeneDistance
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(580)
-#: Source/evolution/UI/EvoHUDWidget.cpp(580)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(590)
+#: Source/evolution/UI/EvoHUDWidget.cpp(590)
 msgctxt "EvoUI,GeneDistance"
 msgid "Genetic distance {0} · largest differences shown."
 msgstr "Genetic distance {0} · largest differences shown."
 
 #. Key:	LostColony
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(581)
-#: Source/evolution/UI/EvoHUDWidget.cpp(581)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(591)
+#: Source/evolution/UI/EvoHUDWidget.cpp(591)
 msgctxt "EvoUI,LostColony"
 msgid "One or both colonies have died out."
 msgstr "One or both colonies have died out."
 
 #. Key:	PairNotes
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(582)
-#: Source/evolution/UI/EvoHUDWidget.cpp(582)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(592)
+#: Source/evolution/UI/EvoHUDWidget.cpp(592)
 msgctxt "EvoUI,PairNotes"
 msgid "Since release ({0}) · Energy shares ≥ 5%. Offspring follow the parent giving birth, even after dispersal."
 msgstr "Since release ({0}) · Energy shares ≥ 5%. Offspring follow the parent giving birth, even after dispersal."
 
 #. Key:	LocalNotes
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(583)
-#: Source/evolution/UI/EvoHUDWidget.cpp(583)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(593)
+#: Source/evolution/UI/EvoHUDWidget.cpp(593)
 msgctxt "EvoUI,LocalNotes"
 msgid "Current residents. Use Twin colonies to track survival, births and diet over time."
 msgstr "Current residents. Use Twin colonies to track survival, births and diet over time."
@@ -4466,18 +4753,46 @@ msgid "{0} → {1}\n{2}"
 msgstr "{0} → {1}\n{2}"
 
 #. Key:	Saved
-#. SourceLocation:	Source/evolution/UI/EvoMainMenuWidget.cpp(107)
-#: Source/evolution/UI/EvoMainMenuWidget.cpp(107)
+#. SourceLocation:	Source/evolution/UI/EvoMainMenuWidget.cpp(125)
+#: Source/evolution/UI/EvoMainMenuWidget.cpp(125)
 msgctxt "EvoUI,Saved"
 msgid "Game saved."
 msgstr "Game saved."
 
 #. Key:	SaveFailed
-#. SourceLocation:	Source/evolution/UI/EvoMainMenuWidget.cpp(107)
-#: Source/evolution/UI/EvoMainMenuWidget.cpp(107)
+#. SourceLocation:	Source/evolution/UI/EvoMainMenuWidget.cpp(125)
+#: Source/evolution/UI/EvoMainMenuWidget.cpp(125)
 msgctxt "EvoUI,SaveFailed"
 msgid "Could not save."
 msgstr "Could not save."
+
+#. Key:	ModelFailed
+#. SourceLocation:	Source/evolution/UI/EvoMainMenuWidget.cpp(140)
+#: Source/evolution/UI/EvoMainMenuWidget.cpp(140)
+msgctxt "EvoUI,ModelFailed"
+msgid "Could not keep it (24 models at most)."
+msgstr "Could not keep it (24 models at most)."
+
+#. Key:	ModelSaved
+#. SourceLocation:	Source/evolution/UI/EvoMainMenuWidget.cpp(140)
+#: Source/evolution/UI/EvoMainMenuWidget.cpp(140)
+msgctxt "EvoUI,ModelSaved"
+msgid "Kept as a model: choose it in New game."
+msgstr "Kept as a model: choose it in New game."
+
+#. Key:	ContinueInfo
+#. SourceLocation:	Source/evolution/UI/EvoMainMenuWidget.cpp(40)
+#: Source/evolution/UI/EvoMainMenuWidget.cpp(40)
+msgctxt "EvoUI,ContinueInfo"
+msgid "{0} · {1} min · {2} {2}|plural(one=species,other=species), {3} animals"
+msgstr "{0} · {1} min · {2} {2}|plural(one=species,other=species), {3} animals"
+
+#. Key:	ModelDefaultName
+#. SourceLocation:	Source/evolution/UI/EvoMainMenuWidget.cpp(94)
+#: Source/evolution/UI/EvoMainMenuWidget.cpp(94)
+msgctxt "EvoUI,ModelDefaultName"
+msgid "Planet {0}"
+msgstr "Planet {0}"
 
 #. Key:	NeedNone
 #. SourceLocation:	Source/evolution/UI/EvoNeedWidget.cpp(18)
@@ -4514,37 +4829,282 @@ msgctxt "EvoBook,NeedUrgent"
 msgid "urgent"
 msgstr "urgent"
 
+#. Key:	RecordFound
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(145)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(145)
+msgctxt "EvoNewGame,RecordFound"
+msgid "{0} {0}|plural(one=species,other=species) and {1} individuals at best, {2} {2}|plural(one=milestone,other=milestones)"
+msgstr "{0} {0}|plural(one=species,other=species) and {1} individuals at best, {2} {2}|plural(one=milestone,other=milestones)"
+
+#. Key:	RecordWon
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(146)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(146)
+msgctxt "EvoNewGame,RecordWon"
+msgid "won in {0} min · {1}"
+msgstr "won in {0} min · {1}"
+
+#. Key:	RecordLost
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(147)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(147)
+msgctxt "EvoNewGame,RecordLost"
+msgid "lost at {0} min · {1}"
+msgstr "lost at {0} min · {1}"
+
+#. Key:	RecordPlayed
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(148)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(148)
+msgctxt "EvoNewGame,RecordPlayed"
+msgid "{0} min played · {1}"
+msgstr "{0} min played · {1}"
+
+#. Key:	RulesGoal
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(156)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(156)
+msgctxt "EvoNewGame,RulesGoal"
+msgid "Goal:"
+msgstr "Goal:"
+
+#. Key:	RulesGoalsOrder
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(156)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(156)
+msgctxt "EvoNewGame,RulesGoalsOrder"
+msgid "Goals, in this order:"
+msgstr "Goals, in this order:"
+
+#. Key:	RulesGoalLine
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(158)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(158)
+msgctxt "EvoNewGame,RulesGoalLine"
+msgid "   {0}. {1}"
+msgstr "   {0}. {1}"
+
+#. Key:	RulesTime
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(163)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(163)
+msgctxt "EvoNewGame,RulesTime"
+msgid "Time allowed: {0} minutes of the planet, whatever the speed."
+msgstr "Time allowed: {0} minutes of the planet, whatever the speed."
+
+#. Key:	RulesLineage
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(164)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(164)
+msgctxt "EvoNewGame,RulesLineage"
+msgid "Lost if the lineage of the first species dies out."
+msgstr "Lost if the lineage of the first species dies out."
+
+#. Key:	RulesChoices
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(169)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(169)
+msgctxt "EvoNewGame,RulesChoices"
+msgid "Research: {0} choices at most. They cannot be changed afterwards."
+msgstr "Research: {0} choices at most. They cannot be changed afterwards."
+
+#. Key:	RulesTree
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(170)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(170)
+msgctxt "EvoNewGame,RulesTree"
+msgid "Research: one choice for each milestone, and no limit."
+msgstr "Research: one choice for each milestone, and no limit."
+
+#. Key:	ToolCost
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(179)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(179)
+msgctxt "EvoNewGame,ToolCost"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#. Key:	RulesMissing
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(193)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(193)
+msgctxt "EvoNewGame,RulesMissing"
+msgid "Not available here: {0}."
+msgstr "Not available here: {0}."
+
+#. Key:	RulesFree
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(195)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(195)
+msgctxt "EvoNewGame,RulesFree"
+msgid "Free tools: {0}."
+msgstr "Free tools: {0}."
+
+#. Key:	RulesPaid
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(196)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(196)
+msgctxt "EvoNewGame,RulesPaid"
+msgid "Tools that cost divine energy ({0} at the start, {1} at most): {2}."
+msgstr "Tools that cost divine energy ({0} at the start, {1} at most): {2}."
+
+#. Key:	NoLand
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(212)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(212)
+msgctxt "EvoNewGame,NoLand"
+msgid "No life at the start: raise some land, then release animals"
+msgstr "No life at the start: raise some land, then release animals"
+
+#. Key:	WithLife
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(212)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(212)
+msgctxt "EvoNewGame,WithLife"
+msgid "With the first herbivores"
+msgstr "With the first herbivores"
+
+#. Key:	StartChallenge
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(213)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(213)
+msgctxt "EvoNewGame,StartChallenge"
+msgid "Take up the challenge"
+msgstr "Take up the challenge"
+
+#. Key:	StartModel
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(213)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(213)
+msgctxt "EvoNewGame,StartModel"
+msgid "Start again from this world"
+msgstr "Start again from this world"
+
+#. Key:	StartWorld
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(213)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(213)
+msgctxt "EvoNewGame,StartWorld"
+msgid "Start"
+msgstr "Start"
+
+#. Key:	DeleteModel
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(215)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(215)
+msgctxt "EvoNewGame,DeleteModel"
+msgid "Delete this model"
+msgstr "Delete this model"
+
+#. Key:	DeleteSure
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(215)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(215)
+msgctxt "EvoNewGame,DeleteSure"
+msgid "Delete for good?"
+msgstr "Delete for good?"
+
+#. Key:	ModelDescription
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(221)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(221)
+msgctxt "EvoNewGame,ModelDescription"
+msgid "A planet you shaped: {0} of land in {1} {1}|plural(one=piece,other=pieces), kept on {2}."
+msgstr "A planet you shaped: {0} of land in {1} {1}|plural(one=piece,other=pieces), kept on {2}."
+
+#. Key:	ModelKeeps
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(222)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(222)
+msgctxt "EvoNewGame,ModelKeeps"
+msgid "Its relief, its sea level and the settings of climate and soil come back. Plants grow again, and other lives begin: resuming a saved game is another matter (Resume, in the menu)."
+msgstr "Its relief, its sea level and the settings of climate and soil come back. Plants grow again, and other lives begin: resuming a saved game is another matter (Resume, in the menu)."
+
+#. Key:	FreeChosen
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(231)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(231)
+msgctxt "EvoNewGame,FreeChosen"
+msgid "Free evolution: no research tree, every gene and every tool from the start. Its records are kept apart."
+msgstr "Free evolution: no research tree, every gene and every tool from the start. Its records are kept apart."
+
+#. Key:	TreeChosen
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(232)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(232)
+msgctxt "EvoNewGame,TreeChosen"
+msgid "No restriction: every editing tool is free, powers cost divine energy, and the research tree opens traits and new things to place."
+msgstr "No restriction: every editing tool is free, powers cost divine energy, and the research tree opens traits and new things to place."
+
+#. Key:	NoRecord
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(248)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(248)
+msgctxt "EvoNewGame,NoRecord"
+msgid "Seed: the same number gives the same planet. You have not played this one yet."
+msgstr "Seed: the same number gives the same planet. You have not played this one yet."
+
+#. Key:	BestRecord
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(249)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(249)
+msgctxt "EvoNewGame,BestRecord"
+msgid "Your best game on this very planet: {0}."
+msgstr "Your best game on this very planet: {0}."
+
+#. Key:	ReplacesChallenge
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(252)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(252)
+msgctxt "EvoNewGame,ReplacesChallenge"
+msgid "The saved challenge ({0} min) will be replaced at the first save. Your sandbox keeps its own save."
+msgstr "The saved challenge ({0} min) will be replaced at the first save. Your sandbox keeps its own save."
+
+#. Key:	ReplacesSandbox
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(252)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(252)
+msgctxt "EvoNewGame,ReplacesSandbox"
+msgid "The saved sandbox ({0} min) will be replaced at the first save."
+msgstr "The saved sandbox ({0} min) will be replaced at the first save."
+
+#. Key:	ModelEntry
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(59)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(59)
+msgctxt "EvoNewGame,ModelEntry"
+msgid "Your planet · {0}"
+msgstr "Your planet · {0}"
+
+#. Key:	ChallengeEntry
+#. SourceLocation:	Source/evolution/UI/EvoNewGameWidget.cpp(67)
+#: Source/evolution/UI/EvoNewGameWidget.cpp(67)
+msgctxt "EvoNewGame,ChallengeEntry"
+msgid "Challenge · {0}"
+msgstr "Challenge · {0}"
+
 #. Key:	OptionalGoal
-#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(25)
-#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(25)
+#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(26)
+#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(26)
 msgctxt "EvoUI,OptionalGoal"
 msgid "◇ {0} · {1}"
 msgstr "◇ {0} · {1}"
 
 #. Key:	ObjectivesDone
-#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(32)
-#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(32)
+#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(33)
+#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(33)
 msgctxt "EvoUI,ObjectivesDone"
 msgid "OBJECTIVES COMPLETE"
 msgstr "OBJECTIVES COMPLETE"
 
 #. Key:	FreePlay
-#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(33)
-#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(33)
+#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(34)
+#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(34)
 msgctxt "EvoUI,FreePlay"
 msgid "Keep shaping your world freely."
 msgstr "Keep shaping your world freely."
 
 #. Key:	ObjectiveStep
-#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(41)
-#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(41)
+#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(42)
+#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(42)
 msgctxt "EvoUI,ObjectiveStep"
 msgid "OBJECTIVE {0} / {1}"
 msgstr "OBJECTIVE {0} / {1}"
 
+#. Key:	StepLost
+#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(47)
+#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(47)
+msgctxt "EvoUI,StepLost"
+msgid "{0} · lost"
+msgstr "{0} · lost"
+
+#. Key:	StepTime
+#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(48)
+#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(48)
+msgctxt "EvoUI,StepTime"
+msgid "{0} · {1}/{2} · {3} min left"
+msgstr "{0} · {1}/{2} · {3} min left"
+
+#. Key:	StepChallenge
+#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(49)
+#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(49)
+msgctxt "EvoUI,StepChallenge"
+msgid "{0} · {1}/{2}"
+msgstr "{0} · {1}/{2}"
+
 #. Key:	ObjectiveCensus
-#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(46)
-#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(46)
+#. SourceLocation:	Source/evolution/UI/EvoObjectivePanelWidget.cpp(56)
+#: Source/evolution/UI/EvoObjectivePanelWidget.cpp(56)
 msgctxt "EvoUI,ObjectiveCensus"
 msgid "Last count · {0}"
 msgstr "Last count · {0}"
@@ -7503,12 +8063,33 @@ msgctxt "EvoContent,DevFinsDesc"
 msgid "Faster in the shallows, slower inland."
 msgstr "Faster in the shallows, slower inland."
 
-#. Key:	ObjPopulation
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1885)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1885)
-msgctxt "EvoContent,ObjPopulation"
-msgid "Reach 300 creatures in one species"
-msgstr "Reach 300 creatures in one species"
+#. Key:	WorldGenerated
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1886)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1886)
+msgctxt "EvoContent,WorldGenerated"
+msgid "Generated planet"
+msgstr "Generated planet"
+
+#. Key:	WorldGeneratedText
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1886)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1886)
+msgctxt "EvoContent,WorldGeneratedText"
+msgid "Seas, mountains and plains drawn from the seed. One herd of herbivores waits on a good pasture."
+msgstr "Seas, mountains and plains drawn from the seed. One herd of herbivores waits on a good pasture."
+
+#. Key:	WorldPlain
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1887)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1887)
+msgctxt "EvoContent,WorldPlain"
+msgid "Plain"
+msgstr "Plain"
+
+#. Key:	WorldPlainText
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1887)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1887)
+msgctxt "EvoContent,WorldPlainText"
+msgid "One great flat land with a few shallow seas: no mountain holds anyone back. The relief is yours to draw."
+msgstr "One great flat land with a few shallow seas: no mountain holds anyone back. The relief is yours to draw."
 
 #. Key:	DevShell
 #. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(189)
@@ -7524,12 +8105,19 @@ msgctxt "EvoContent,DevShellDesc"
 msgid "Protection slows heavy bodies and hinders climbing."
 msgstr "Protection slows heavy bodies and hinders climbing."
 
-#. Key:	ColdNatives
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1894)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1894)
-msgctxt "EvoContent,ColdNatives"
-msgid "Raise a generation at −10 °C or colder"
-msgstr "Raise a generation at −10 °C or colder"
+#. Key:	WorldOcean
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1893)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1893)
+msgctxt "EvoContent,WorldOcean"
+msgid "Ocean"
+msgstr "Ocean"
+
+#. Key:	WorldOceanText
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1893)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1893)
+msgctxt "EvoContent,WorldOceanText"
+msgid "Water everywhere, deep or shallow. Raise the sea floor, or lower the sea, and choose who will live there."
+msgstr "Water everywhere, deep or shallow. Raise the sea floor, or lower the sea, and choose who will live there."
 
 #. Key:	DevHorns
 #. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(190)
@@ -7545,33 +8133,12 @@ msgctxt "EvoContent,DevHornsDesc"
 msgid "Repels attacks at an energy cost."
 msgstr "Repels attacks at an energy cost."
 
-#. Key:	SurviveIce
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1906)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1906)
-msgctxt "EvoContent,SurviveIce"
-msgid "10 in a cold zone after 2 min"
-msgstr "10 in a cold zone after 2 min"
-
-#. Key:	HuntTogether
+#. Key:	ObjPopulation
 #. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1907)
 #: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1907)
-msgctxt "EvoContent,HuntTogether"
-msgid "Two hunting species of 4+"
-msgstr "Two hunting species of 4+"
-
-#. Key:	Arboreal
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1908)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1908)
-msgctxt "EvoContent,Arboreal"
-msgid "15 of one species in the canopy"
-msgstr "15 of one species in the canopy"
-
-#. Key:	Expand
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1909)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1909)
-msgctxt "EvoContent,Expand"
-msgid "Settle three biomes"
-msgstr "Settle three biomes"
+msgctxt "EvoContent,ObjPopulation"
+msgid "Reach 300 creatures in one species"
+msgstr "Reach 300 creatures in one species"
 
 #. Key:	DevSensors
 #. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(191)
@@ -7587,19 +8154,12 @@ msgctxt "EvoContent,DevSensorsDesc"
 msgid "Extra sensory organs extend perception but consume energy."
 msgstr "Extra sensory organs extend perception but consume energy."
 
-#. Key:	Natural
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1910)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1910)
-msgctxt "EvoContent,Natural"
-msgid "Speciation without a blessing"
-msgstr "Speciation without a blessing"
-
-#. Key:	Century
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1911)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1911)
-msgctxt "EvoContent,Century"
-msgid "Reach generation 100"
-msgstr "Reach generation 100"
+#. Key:	ColdNatives
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1916)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1916)
+msgctxt "EvoContent,ColdNatives"
+msgid "Raise a generation at −10 °C or colder"
+msgstr "Raise a generation at −10 °C or colder"
 
 #. Key:	Claws
 #. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(192)
@@ -7615,65 +8175,205 @@ msgctxt "EvoContent,ClawsDesc"
 msgid "Strong claws reach buried tubers at a metabolic cost."
 msgstr "Strong claws reach buried tubers at a metabolic cost."
 
-#. Key:	Hint1
+#. Key:	SurviveIce
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1928)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1928)
+msgctxt "EvoContent,SurviveIce"
+msgid "10 in a cold zone after 2 min"
+msgstr "10 in a cold zone after 2 min"
+
+#. Key:	HuntTogether
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1929)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1929)
+msgctxt "EvoContent,HuntTogether"
+msgid "Two hunting species of 4+"
+msgstr "Two hunting species of 4+"
+
+#. Key:	Arboreal
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1930)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1930)
+msgctxt "EvoContent,Arboreal"
+msgid "15 of one species in the canopy"
+msgstr "15 of one species in the canopy"
+
+#. Key:	Expand
 #. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1931)
 #: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1931)
+msgctxt "EvoContent,Expand"
+msgid "Settle three biomes"
+msgstr "Settle three biomes"
+
+#. Key:	Natural
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1932)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1932)
+msgctxt "EvoContent,Natural"
+msgid "Speciation without a blessing"
+msgstr "Speciation without a blessing"
+
+#. Key:	Century
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1933)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1933)
+msgctxt "EvoContent,Century"
+msgid "Reach generation 100"
+msgstr "Reach generation 100"
+
+#. Key:	Hint1
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1953)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1953)
 msgctxt "EvoContent,Hint1"
 msgid "Welcome, gardener god. Right-drag to turn the planet, scroll to zoom in on your first creatures."
 msgstr "Welcome, gardener god. Right-drag to turn the planet, scroll to zoom in on your first creatures."
 
 #. Key:	HintLake
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1932)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1932)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1954)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1954)
 msgctxt "EvoContent,HintLake"
 msgid "Life needs water: press 1 (Dig) and hold the left button on dry land to make a lake. The shores turn green."
 msgstr "Life needs water: press 1 (Dig) and hold the left button on dry land to make a lake. The shores turn green."
 
 #. Key:	Hint3
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1933)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1933)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1955)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1955)
 msgctxt "EvoContent,Hint3"
 msgid "Press 7 to sow plants, 5 to bring rain, and speed up time with the x10 button."
 msgstr "Press 7 to sow plants, 5 to bring rain, and speed up time with the x10 button."
 
 #. Key:	HintMaps
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1934)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1934)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1956)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1956)
 msgctxt "EvoContent,HintMaps"
 msgid "The maps (bottom right) show temperature, humidity, altitude... each one is a pressure your creatures must adapt to."
 msgstr "The maps (bottom right) show temperature, humidity, altitude... each one is a pressure your creatures must adapt to."
 
 #. Key:	HintPredators
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1935)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1935)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1957)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1957)
 msgctxt "EvoContent,HintPredators"
 msgid "Feeling bold? Release predators (9): the herds will evolve speed, vision and horns. Cosmic rays (0) speed up mutations."
 msgstr "Feeling bold? Release predators (9): the herds will evolve speed, vision and horns. Cosmic rays (0) speed up mutations."
 
 #. Key:	Hint4
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1936)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1936)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1958)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1958)
 msgctxt "EvoContent,Hint4"
 msgid "The great cold is coming: the whole planet cools down. Cool the zones where your creatures live (3) to speed up the selection of thick fur, or warm a refuge (4) if they suffer too much."
 msgstr "The great cold is coming: the whole planet cools down. Cool the zones where your creatures live (3) to speed up the selection of thick fur, or warm a refuge (4) if they suffer too much."
 
 #. Key:	ColdTip
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1937)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1937)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1959)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1959)
 msgctxt "EvoContent,ColdTip"
 msgid "Check the actual temperature on the map. Young must be born in the cold after this challenge begins and reach adulthood there."
 msgstr "Check the actual temperature on the map. Young must be born in the cold after this challenge begins and reach adulthood there."
 
 #. Key:	LabTip
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1938)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1938)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1960)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1960)
 msgctxt "EvoContent,LabTip"
 msgid "Try Twin colonies in the Lab. Water one shore and compare the groups in the species inspector."
 msgstr "Try Twin colonies in the Lab. Water one shore and compare the groups in the species inspector."
 
+#. Key:	ArchipelagoText
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1996)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1996)
+msgctxt "EvoContent,ArchipelagoText"
+msgid "Scattered islands, one herd on one of them. Carry life from shore to shore, then let distance do its work until species are born."
+msgstr "Scattered islands, one herd on one of them. Carry life from shore to shore, then let distance do its work until species are born."
+
+#. Key:	ArchipelagoTitle
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1996)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1996)
+msgctxt "EvoContent,ArchipelagoTitle"
+msgid "The archipelago"
+msgstr "The archipelago"
+
+#. Key:	ArchipelagoNote
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2006)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2006)
+msgctxt "EvoContent,ArchipelagoNote"
+msgid "Species you release do not count: they must be born here."
+msgstr "Species you release do not count: they must be born here."
+
+#. Key:	ArchipelagoSea
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2006)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2006)
+msgctxt "EvoContent,ArchipelagoSea"
+msgid "The level of the sea cannot be changed."
+msgstr "The level of the sea cannot be changed."
+
+#. Key:	ArchipelagoLands
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2013)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2013)
+msgctxt "EvoContent,ArchipelagoLands"
+msgid "Settle three separate lands, ten animals on each"
+msgstr "Settle three separate lands, ten animals on each"
+
+#. Key:	ArchipelagoSpecies
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2018)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2018)
+msgctxt "EvoContent,ArchipelagoSpecies"
+msgid "Two species born here and alive together, twelve members each"
+msgstr "Two species born here and alive together, twelve members each"
+
+#. Key:	GlaciationText
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2021)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2021)
+msgctxt "EvoContent,GlaciationText"
+msgid "The planet loses almost a degree each minute, and nothing will warm it again. Prepare bodies and refuges before the cold reaches the last pastures."
+msgstr "The planet loses almost a degree each minute, and nothing will warm it again. Prepare bodies and refuges before the cold reaches the last pastures."
+
+#. Key:	GlaciationTitle
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2021)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2021)
+msgctxt "EvoContent,GlaciationTitle"
+msgid "The long winter"
+msgstr "The long winter"
+
+#. Key:	GlaciationNote
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2030)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2030)
+msgctxt "EvoContent,GlaciationNote"
+msgid "No tool warms the planet: neither the climate brush nor the springs."
+msgstr "No tool warms the planet: neither the climate brush nor the springs."
+
+#. Key:	GlaciationGoal
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2036)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2036)
+msgctxt "EvoContent,GlaciationGoal"
+msgid "Forty animals alive when the thirtieth minute comes"
+msgstr "Forty animals alive when the thirtieth minute comes"
+
+#. Key:	RefugeText
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2039)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2039)
+msgctxt "EvoContent,RefugeText"
+msgid "A hot, dry planet and sixteen animals, the last of their lineage, with hunters on their trail. No other herd will be released."
+msgstr "A hot, dry planet and sixteen animals, the last of their lineage, with hunters on their trail. No other herd will be released."
+
+#. Key:	RefugeTitle
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2039)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2039)
+msgctxt "EvoContent,RefugeTitle"
+msgid "The last refuge"
+msgstr "The last refuge"
+
+#. Key:	RefugeNote
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2049)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2049)
+msgctxt "EvoContent,RefugeNote"
+msgid "No animal can be released, and nothing feeds them by hand."
+msgstr "No animal can be released, and nothing feeds them by hand."
+
+#. Key:	RefugeGoal
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2061)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2061)
+msgctxt "EvoContent,RefugeGoal"
+msgid "Seventy-five descendants of the first herd at the twenty-fifth minute"
+msgstr "Seventy-five descendants of the first herd at the twenty-fifth minute"
+
 #. Key:	MenuTitle
-#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1945)
-#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(1945)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2068)
+#: Source/evolutionEditor/Private/EvoGameplayDataBuilder.cpp(2068)
 msgctxt "EvoContent,MenuTitle"
 msgid "Main menu planet"
 msgstr "Main menu planet"
@@ -8371,423 +9071,486 @@ msgctxt "EvoContent,GeneClimbingDesc"
 msgid "Grasping feet and claws to climb trees: fruit and safety in the canopy of dense forests, but heavy bodies climb badly and the walk is slower."
 msgstr "Grasping feet and claws to climb trees: fruit and safety in the canopy of dense forests, but heavy bodies climb badly and the walk is slower."
 
-#. Key:	EntrySample
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(338)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(338)
-msgctxt "EvoWidgets,EntrySample"
-msgid "Something happened."
-msgstr "Something happened."
-
-#. Key:	Go
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(341)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(341)
-msgctxt "EvoWidgets,Go"
-msgid "Go"
-msgstr "Go"
-
-#. Key:	GeneSample
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(355)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(355)
-msgctxt "EvoWidgets,GeneSample"
-msgid "Gene"
-msgstr "Gene"
-
-#. Key:	ObjectiveStep
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(383)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(383)
-msgctxt "EvoWidgets,ObjectiveStep"
-msgid "OBJECTIVE"
-msgstr "OBJECTIVE"
-
-#. Key:	ObjectiveSample
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(384)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(384)
-msgctxt "EvoWidgets,ObjectiveSample"
-msgid "Reach 300 creatures"
-msgstr "Reach 300 creatures"
-
-#. Key:	DivineEnergy
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(404)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(404)
-msgctxt "EvoWidgets,DivineEnergy"
-msgid "DIVINE ENERGY"
-msgstr "DIVINE ENERGY"
-
-#. Key:	SliderSample
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(429)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(429)
-msgctxt "EvoWidgets,SliderSample"
-msgid "Size 2 cells"
-msgstr "Size 2 cells"
-
-#. Key:	PinTool
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(474)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(474)
-msgctxt "EvoWidgets,PinTool"
-msgid "Pin tool"
-msgstr "Pin tool"
-
-#. Key:	UndoHint
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(475)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(475)
-msgctxt "EvoWidgets,UndoHint"
-msgid "Undo · Ctrl+Z"
-msgstr "Undo · Ctrl+Z"
-
-#. Key:	RedoHint
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(476)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(476)
-msgctxt "EvoWidgets,RedoHint"
-msgid "Redo"
-msgstr "Redo"
-
-#. Key:	WatchPlanet
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(478)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(478)
-msgctxt "EvoWidgets,WatchPlanet"
-msgid "Observe"
-msgstr "Observe"
-
-#. Key:	JournalToggle
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(494)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(494)
-msgctxt "EvoWidgets,JournalToggle"
-msgid "JOURNAL  -"
-msgstr "JOURNAL  -"
-
-#. Key:	FilterSample
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(497)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(497)
-msgctxt "EvoWidgets,FilterSample"
-msgid "Discoveries & meals"
-msgstr "Discoveries & meals"
-
-#. Key:	RenameTip
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(533)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(533)
-msgctxt "EvoWidgets,RenameTip"
-msgid "Click to rename the species"
-msgstr "Click to rename the species"
-
-#. Key:	Needs
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(549)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(549)
-msgctxt "EvoWidgets,Needs"
-msgid "Needs"
-msgstr "Needs"
-
-#. Key:	Biology
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(550)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(550)
-msgctxt "EvoWidgets,Biology"
-msgid "Biology"
-msgstr "Biology"
-
-#. Key:	Genes
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(551)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(551)
-msgctxt "EvoWidgets,Genes"
-msgid "Genes"
-msgstr "Genes"
-
-#. Key:	CompareGroups
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(564)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(564)
-msgctxt "EvoWidgets,CompareGroups"
-msgid "Compare populations"
-msgstr "Compare populations"
-
-#. Key:	SpeciesLife
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(565)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(565)
-msgctxt "EvoWidgets,SpeciesLife"
-msgid "Life & health"
-msgstr "Life & health"
-
-#. Key:	LineageButton
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(568)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(568)
-msgctxt "EvoWidgets,LineageButton"
-msgid "Ancestry and comparison"
-msgstr "Ancestry and comparison"
-
-#. Key:	CodexButton
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(570)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(570)
-msgctxt "EvoWidgets,CodexButton"
-msgid "Codex page"
-msgstr "Codex page"
-
-#. Key:	LifeButton
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(571)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(571)
-msgctxt "EvoWidgets,LifeButton"
-msgid "Life sheet"
-msgstr "Life sheet"
-
-#. Key:	GeneHistory
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(573)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(573)
-msgctxt "EvoWidgets,GeneHistory"
-msgid "Genes & history"
-msgstr "Genes & history"
-
-#. Key:	GraphLegendSample
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(577)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(577)
-msgctxt "EvoWidgets,GraphLegendSample"
-msgid "Population"
-msgstr "Population"
-
-#. Key:	GraphGene
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(578)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(578)
-msgctxt "EvoWidgets,GraphGene"
-msgid "Gene >"
-msgstr "Gene >"
-
-#. Key:	SpeciesNotes
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(583)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(583)
-msgctxt "EvoWidgets,SpeciesNotes"
-msgid "Ecology & migrations"
-msgstr "Ecology & migrations"
-
-#. Key:	ChoiceSample
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(600)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(600)
-msgctxt "EvoWidgets,ChoiceSample"
-msgid "Map"
-msgstr "Map"
-
-#. Key:	BannerSample
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(638)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(638)
-msgctxt "EvoWidgets,BannerSample"
-msgid "Event"
-msgstr "Event"
-
-#. Key:	CloseGallery
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(654)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(654)
-msgctxt "EvoWidgets,CloseGallery"
-msgid "Close"
-msgstr "Close"
-
-#. Key:	Tree
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(660)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(660)
-msgctxt "EvoWidgets,Tree"
-msgid "SPECIES TREE"
-msgstr "SPECIES TREE"
-
-#. Key:	Pin
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(674)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(674)
-msgctxt "EvoWidgets,Pin"
-msgid "Pin as reference"
-msgstr "Pin as reference"
-
-#. Key:	Origin
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(675)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(675)
-msgctxt "EvoWidgets,Origin"
-msgid "First ancestor"
-msgstr "First ancestor"
-
-#. Key:	Older
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(676)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(676)
-msgctxt "EvoWidgets,Older"
-msgid "< Older form"
-msgstr "< Older form"
-
-#. Key:	Newer
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(677)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(677)
-msgctxt "EvoWidgets,Newer"
-msgid "Newer form >"
-msgstr "Newer form >"
-
-#. Key:	NeedSample
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(703)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(703)
-msgctxt "EvoWidgets,NeedSample"
-msgid "Hunger: slight"
-msgstr "Hunger: slight"
-
-#. Key:	CloseResults
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(732)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(732)
-msgctxt "EvoWidgets,CloseResults"
-msgid "Close"
-msgstr "Close"
-
-#. Key:	IndividualsLabel
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(794)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(794)
-msgctxt "EvoWidgets,IndividualsLabel"
-msgid "Living individuals"
-msgstr "Living individuals"
-
-#. Key:	SpeciesLabel
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(794)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(794)
-msgctxt "EvoWidgets,SpeciesLabel"
-msgid "Living species"
-msgstr "Living species"
-
-#. Key:	Research
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(803)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(803)
-msgctxt "EvoWidgets,Research"
-msgid "Research"
-msgstr "Research"
-
-#. Key:	Paused
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(832)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(832)
-msgctxt "EvoWidgets,Paused"
-msgid "PAUSE  -  Space to resume"
-msgstr "PAUSE  -  Space to resume"
-
-#. Key:	SiteA
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(853)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(853)
-msgctxt "EvoWidgets,SiteA"
-msgid "Go to A"
-msgstr "Go to A"
-
-#. Key:	SiteB
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(853)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(853)
-msgctxt "EvoWidgets,SiteB"
-msgid "Go to B"
-msgstr "Go to B"
-
-#. Key:	LayoutLabel
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(881)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(881)
-msgctxt "EvoWidgets,LayoutLabel"
-msgid "Layout"
-msgstr "Layout"
-
-#. Key:	ResetLayout
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(882)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(882)
-msgctxt "EvoWidgets,ResetLayout"
-msgid "Reset layout"
-msgstr "Reset layout"
-
-#. Key:	TextSize
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(883)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(883)
-msgctxt "EvoWidgets,TextSize"
-msgid "Text ±"
-msgstr "Text ±"
-
-#. Key:	LayoutHelp
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(885)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(885)
-msgctxt "EvoWidgets,LayoutHelp"
-msgid "Drag to move · Shift + drag sideways to resize · Right click to pin or unpin"
-msgstr "Drag to move · Shift + drag sideways to resize · Right click to pin or unpin"
-
-#. Key:	Subtitle
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(901)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(901)
-msgctxt "EvoWidgets,Subtitle"
-msgid "A gardener god on a living planet"
-msgstr "A gardener god on a living planet"
-
-#. Key:	NewGame
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(908)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(908)
-msgctxt "EvoWidgets,NewGame"
-msgid "New game"
-msgstr "New game"
-
-#. Key:	Continue
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(909)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(909)
-msgctxt "EvoWidgets,Continue"
-msgid "Continue"
-msgstr "Continue"
-
-#. Key:	Language
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(910)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(910)
-msgctxt "EvoWidgets,Language"
-msgid "Language"
-msgstr "Language"
-
-#. Key:	Quit
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(912)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(912)
-msgctxt "EvoWidgets,Quit"
-msgid "Quit"
-msgstr "Quit"
-
-#. Key:	Footer6
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(913)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(913)
-msgctxt "EvoWidgets,Footer6"
-msgid "Right-drag to rotate the planet in game"
-msgstr "Right-drag to rotate the planet in game"
-
 #. Key:	PauseTitle
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(933)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(933)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1003)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1003)
 msgctxt "EvoWidgets,PauseTitle"
 msgid "PAUSE"
 msgstr "PAUSE"
 
 #. Key:	Resume
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(938)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(938)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1008)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1008)
 msgctxt "EvoWidgets,Resume"
 msgid "Resume"
 msgstr "Resume"
 
 #. Key:	Save
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(939)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(939)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1009)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1009)
 msgctxt "EvoWidgets,Save"
 msgid "Save"
 msgstr "Save"
 
 #. Key:	Load
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(940)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(940)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1010)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1010)
 msgctxt "EvoWidgets,Load"
 msgid "Load last save"
 msgstr "Load last save"
 
 #. Key:	BeforeChange
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(941)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(941)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1011)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1011)
 msgctxt "EvoWidgets,BeforeChange"
 msgid "Before the transformation"
 msgstr "Before the transformation"
 
-#. Key:	Restart
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(942)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(942)
-msgctxt "EvoWidgets,Restart"
-msgid "Restart level"
-msgstr "Restart level"
+#. Key:	RestartPlanet
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1012)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1012)
+msgctxt "EvoWidgets,RestartPlanet"
+msgid "Same planet, from the start"
+msgstr "Same planet, from the start"
+
+#. Key:	KeepModelShort
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1017)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1017)
+msgctxt "EvoWidgets,KeepModelShort"
+msgid "Keep as a model"
+msgstr "Keep as a model"
 
 #. Key:	MainMenu
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(944)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(944)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1020)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1020)
 msgctxt "EvoWidgets,MainMenu"
 msgid "Main menu"
 msgstr "Main menu"
 
 #. Key:	AutoPause
-#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(948)
-#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(948)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1024)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(1024)
 msgctxt "EvoWidgets,AutoPause"
 msgid "Pause on major events"
 msgstr "Pause on major events"
+
+#. Key:	EntrySample
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(357)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(357)
+msgctxt "EvoWidgets,EntrySample"
+msgid "Something happened."
+msgstr "Something happened."
+
+#. Key:	Go
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(360)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(360)
+msgctxt "EvoWidgets,Go"
+msgid "Go"
+msgstr "Go"
+
+#. Key:	GeneSample
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(374)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(374)
+msgctxt "EvoWidgets,GeneSample"
+msgid "Gene"
+msgstr "Gene"
+
+#. Key:	ObjectiveStep
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(402)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(402)
+msgctxt "EvoWidgets,ObjectiveStep"
+msgid "OBJECTIVE"
+msgstr "OBJECTIVE"
+
+#. Key:	ObjectiveSample
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(403)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(403)
+msgctxt "EvoWidgets,ObjectiveSample"
+msgid "Reach 300 creatures"
+msgstr "Reach 300 creatures"
+
+#. Key:	DivineEnergy
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(423)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(423)
+msgctxt "EvoWidgets,DivineEnergy"
+msgid "DIVINE ENERGY"
+msgstr "DIVINE ENERGY"
+
+#. Key:	SliderSample
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(448)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(448)
+msgctxt "EvoWidgets,SliderSample"
+msgid "Size 2 cells"
+msgstr "Size 2 cells"
+
+#. Key:	PinTool
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(493)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(493)
+msgctxt "EvoWidgets,PinTool"
+msgid "Pin tool"
+msgstr "Pin tool"
+
+#. Key:	UndoHint
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(494)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(494)
+msgctxt "EvoWidgets,UndoHint"
+msgid "Undo · Ctrl+Z"
+msgstr "Undo · Ctrl+Z"
+
+#. Key:	RedoHint
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(495)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(495)
+msgctxt "EvoWidgets,RedoHint"
+msgid "Redo"
+msgstr "Redo"
+
+#. Key:	WatchPlanet
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(497)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(497)
+msgctxt "EvoWidgets,WatchPlanet"
+msgid "Observe"
+msgstr "Observe"
+
+#. Key:	JournalToggle
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(513)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(513)
+msgctxt "EvoWidgets,JournalToggle"
+msgid "JOURNAL  -"
+msgstr "JOURNAL  -"
+
+#. Key:	FilterSample
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(516)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(516)
+msgctxt "EvoWidgets,FilterSample"
+msgid "Discoveries & meals"
+msgstr "Discoveries & meals"
+
+#. Key:	RenameTip
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(552)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(552)
+msgctxt "EvoWidgets,RenameTip"
+msgid "Click to rename the species"
+msgstr "Click to rename the species"
+
+#. Key:	Needs
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(568)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(568)
+msgctxt "EvoWidgets,Needs"
+msgid "Needs"
+msgstr "Needs"
+
+#. Key:	Biology
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(569)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(569)
+msgctxt "EvoWidgets,Biology"
+msgid "Biology"
+msgstr "Biology"
+
+#. Key:	Genes
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(570)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(570)
+msgctxt "EvoWidgets,Genes"
+msgid "Genes"
+msgstr "Genes"
+
+#. Key:	CompareGroups
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(583)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(583)
+msgctxt "EvoWidgets,CompareGroups"
+msgid "Compare populations"
+msgstr "Compare populations"
+
+#. Key:	SpeciesLife
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(584)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(584)
+msgctxt "EvoWidgets,SpeciesLife"
+msgid "Life & health"
+msgstr "Life & health"
+
+#. Key:	LineageButton
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(587)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(587)
+msgctxt "EvoWidgets,LineageButton"
+msgid "Ancestry and comparison"
+msgstr "Ancestry and comparison"
+
+#. Key:	CodexButton
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(589)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(589)
+msgctxt "EvoWidgets,CodexButton"
+msgid "Codex page"
+msgstr "Codex page"
+
+#. Key:	LifeButton
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(590)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(590)
+msgctxt "EvoWidgets,LifeButton"
+msgid "Life sheet"
+msgstr "Life sheet"
+
+#. Key:	GeneHistory
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(592)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(592)
+msgctxt "EvoWidgets,GeneHistory"
+msgid "Genes & history"
+msgstr "Genes & history"
+
+#. Key:	GraphLegendSample
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(596)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(596)
+msgctxt "EvoWidgets,GraphLegendSample"
+msgid "Population"
+msgstr "Population"
+
+#. Key:	GraphGene
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(597)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(597)
+msgctxt "EvoWidgets,GraphGene"
+msgid "Gene >"
+msgstr "Gene >"
+
+#. Key:	SpeciesNotes
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(602)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(602)
+msgctxt "EvoWidgets,SpeciesNotes"
+msgid "Ecology & migrations"
+msgstr "Ecology & migrations"
+
+#. Key:	ChoiceSample
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(619)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(619)
+msgctxt "EvoWidgets,ChoiceSample"
+msgid "Map"
+msgstr "Map"
+
+#. Key:	BannerSample
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(657)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(657)
+msgctxt "EvoWidgets,BannerSample"
+msgid "Event"
+msgstr "Event"
+
+#. Key:	CloseGallery
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(673)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(673)
+msgctxt "EvoWidgets,CloseGallery"
+msgid "Close"
+msgstr "Close"
+
+#. Key:	Tree
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(679)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(679)
+msgctxt "EvoWidgets,Tree"
+msgid "SPECIES TREE"
+msgstr "SPECIES TREE"
+
+#. Key:	Pin
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(693)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(693)
+msgctxt "EvoWidgets,Pin"
+msgid "Pin as reference"
+msgstr "Pin as reference"
+
+#. Key:	Origin
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(694)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(694)
+msgctxt "EvoWidgets,Origin"
+msgid "First ancestor"
+msgstr "First ancestor"
+
+#. Key:	Older
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(695)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(695)
+msgctxt "EvoWidgets,Older"
+msgid "< Older form"
+msgstr "< Older form"
+
+#. Key:	Newer
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(696)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(696)
+msgctxt "EvoWidgets,Newer"
+msgid "Newer form >"
+msgstr "Newer form >"
+
+#. Key:	NeedSample
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(722)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(722)
+msgctxt "EvoWidgets,NeedSample"
+msgid "Hunger: slight"
+msgstr "Hunger: slight"
+
+#. Key:	CloseResults
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(751)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(751)
+msgctxt "EvoWidgets,CloseResults"
+msgid "Close"
+msgstr "Close"
+
+#. Key:	IndividualsLabel
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(813)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(813)
+msgctxt "EvoWidgets,IndividualsLabel"
+msgid "Living individuals"
+msgstr "Living individuals"
+
+#. Key:	SpeciesLabel
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(813)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(813)
+msgctxt "EvoWidgets,SpeciesLabel"
+msgid "Living species"
+msgstr "Living species"
+
+#. Key:	Research
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(822)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(822)
+msgctxt "EvoWidgets,Research"
+msgid "Research"
+msgstr "Research"
+
+#. Key:	Paused
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(851)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(851)
+msgctxt "EvoWidgets,Paused"
+msgid "PAUSE  -  Space to resume"
+msgstr "PAUSE  -  Space to resume"
+
+#. Key:	SiteA
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(872)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(872)
+msgctxt "EvoWidgets,SiteA"
+msgid "Go to A"
+msgstr "Go to A"
+
+#. Key:	SiteB
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(872)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(872)
+msgctxt "EvoWidgets,SiteB"
+msgid "Go to B"
+msgstr "Go to B"
+
+#. Key:	LayoutLabel
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(900)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(900)
+msgctxt "EvoWidgets,LayoutLabel"
+msgid "Layout"
+msgstr "Layout"
+
+#. Key:	ResetLayout
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(901)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(901)
+msgctxt "EvoWidgets,ResetLayout"
+msgid "Reset layout"
+msgstr "Reset layout"
+
+#. Key:	TextSize
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(902)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(902)
+msgctxt "EvoWidgets,TextSize"
+msgid "Text ±"
+msgstr "Text ±"
+
+#. Key:	LayoutHelp
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(904)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(904)
+msgctxt "EvoWidgets,LayoutHelp"
+msgid "Drag to move · Shift + drag sideways to resize · Right click to pin or unpin"
+msgstr "Drag to move · Shift + drag sideways to resize · Right click to pin or unpin"
+
+#. Key:	NewGameTitle
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(919)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(919)
+msgctxt "EvoWidgets,NewGameTitle"
+msgid "New game"
+msgstr "New game"
+
+#. Key:	WithLifeLabel
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(935)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(935)
+msgctxt "EvoWidgets,WithLifeLabel"
+msgid "With the first herbivores"
+msgstr "With the first herbivores"
+
+#. Key:	FreeLabel
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(936)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(936)
+msgctxt "EvoWidgets,FreeLabel"
+msgid "Free evolution: no research tree, everything open"
+msgstr "Free evolution: no research tree, everything open"
+
+#. Key:	SeedLabel
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(938)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(938)
+msgctxt "EvoWidgets,SeedLabel"
+msgid "Seed of the planet"
+msgstr "Seed of the planet"
+
+#. Key:	RandomSeed
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(942)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(942)
+msgctxt "EvoWidgets,RandomSeed"
+msgid "Another planet"
+msgstr "Another planet"
+
+#. Key:	BackToMenu
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(948)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(948)
+msgctxt "EvoWidgets,BackToMenu"
+msgid "Back"
+msgstr "Back"
+
+#. Key:	DeleteModelLabel
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(949)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(949)
+msgctxt "EvoWidgets,DeleteModelLabel"
+msgid "Delete this model"
+msgstr "Delete this model"
+
+#. Key:	StartLabel
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(951)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(951)
+msgctxt "EvoWidgets,StartLabel"
+msgid "Start"
+msgstr "Start"
+
+#. Key:	Subtitle
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(967)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(967)
+msgctxt "EvoWidgets,Subtitle"
+msgid "A gardener god on a living planet"
+msgstr "A gardener god on a living planet"
+
+#. Key:	NewGame
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(974)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(974)
+msgctxt "EvoWidgets,NewGame"
+msgid "New game"
+msgstr "New game"
+
+#. Key:	ResumeGame
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(975)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(975)
+msgctxt "EvoWidgets,ResumeGame"
+msgid "Resume the game"
+msgstr "Resume the game"
+
+#. Key:	Language
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(977)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(977)
+msgctxt "EvoWidgets,Language"
+msgid "Language"
+msgstr "Language"
+
+#. Key:	Quit
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(979)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(979)
+msgctxt "EvoWidgets,Quit"
+msgid "Quit"
+msgstr "Quit"
+
+#. Key:	Footer6
+#. SourceLocation:	Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(980)
+#: Source/evolutionEditor/Private/EvoWidgetBuilder.cpp(980)
+msgctxt "EvoWidgets,Footer6"
+msgid "Right-drag to rotate the planet in game"
+msgstr "Right-drag to rotate the planet in game"
 

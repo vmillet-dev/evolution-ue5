@@ -24,8 +24,12 @@ struct EVOLUTION_API FEvoPlanetGenParams
 	int32 GridSubdivisions = 16;
 
 	/** Fraction of cells below sea level. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0", ClampMax = "0.95"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0", ClampMax = "1"))
 	float OceanCoverage = 0.35f;
+
+	/** Multiplies the altitude of the land (below 1: plains; the sea floor does not change). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0.02", ClampMax = "1"))
+	float LandHeight = 1.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0.1"))
 	float NoiseFrequency = 1.4f;
@@ -66,6 +70,37 @@ struct EVOLUTION_API FEvoPlanetGenParams
 	/** Multiplier on the global humidity (arid planets < 1). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "0", ClampMax = "2"))
 	float HumidityScale = 1.f;
+};
+
+/** A kind of planet proposed when a game is created (data: add an entry to propose another one). */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoStartWorld
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") FName Id;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") FText Name;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World", meta = (MultiLine = true)) FText Description;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") FEvoPlanetGenParams Planet;
+	/** False: nothing emerges, so no animal can be placed at the start. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") bool bHasLand = true;
+};
+
+/** Rules of a challenge. They belong to its level: a sandbox started afterwards cannot inherit them. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoChallengeRules
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge") bool bEnabled = false;
+	/** Simulated minutes to reach every goal (0 = no limit). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge", meta = (ClampMin = "0")) float MinutesLimit = 0.f;
+	/** Most choices in the research tree (0 = the whole tree). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge", meta = (ClampMin = "0")) int32 MaxResearchChoices = 0;
+	/** Lost when no descendant of the first species is left. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge") bool bLineageMustSurvive = false;
+	/** What makes it hard, said before the start (the limits above are announced by themselves). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge", meta = (MultiLine = true)) TArray<FText> Notes;
 };
 
 /** A group of creatures placed at the start of the level. */
@@ -137,6 +172,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet")
 	FEvoPlanetGenParams Planet;
 
+	/** Other planets this level can start from (the first one is usually its own planet, named). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet")
+	TArray<FEvoStartWorld> Starts;
+
+	const FEvoStartWorld* FindStart(FName Id) const { return Id.IsNone() ? nullptr : Starts.FindByPredicate([Id](const FEvoStartWorld& W) { return W.Id == Id; }); }
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge")
+	FEvoChallengeRules Challenge;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life")
 	TArray<FEvoSpeciesSpawn> InitialSpecies;
 
@@ -183,6 +227,10 @@ public:
 	/** Slow constant regeneration (per real second, not while paused). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Divine energy", meta = (EditCondition = "bUseDivineEnergy"))
 	float EnergyRegenPerSecond = 0.7f;
+
+	/** The energy comes back with the time of the planet, not with that of the clock: going slowly earns nothing (challenges). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Divine energy", meta = (EditCondition = "bUseDivineEnergy"))
+	bool bEnergyFollowsPlanetTime = false;
 
 	/** Bonus per living species, per minute (biodiversity reward). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Divine energy", meta = (EditCondition = "bUseDivineEnergy"))

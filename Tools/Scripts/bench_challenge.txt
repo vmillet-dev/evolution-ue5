@@ -1,0 +1,8 @@
+# Each challenge without a player, then with a simple one: neither won by itself, nor lost whatever one does.
+wait 2
+evo.FreeEvolution 0
+evo.BenchChallenge Archipelago 8
+evo.BenchChallenge Glaciation 8
+evo.BenchChallenge Refuge 8
+wait 1
+evo.Quit

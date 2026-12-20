@@ -60,7 +60,8 @@ namespace EvoPlanetGenerator
 		TArray<float> Sorted = Raw;
 		Sorted.Sort();
 		const int32 SeaIndex = FMath::Clamp(FMath::RoundToInt(Params.OceanCoverage * (NumCells - 1)), 0, NumCells - 1);
-		const float SeaLevel = Sorted[SeaIndex];
+		const bool bAllWater = Params.OceanCoverage >= 1.f;
+		const float SeaLevel = bAllWater ? Sorted.Last() + 0.02f * (Sorted.Last() - Sorted[0]) : Sorted[SeaIndex];
 		const float MinValue = Sorted[0];
 		const float MaxValue = Sorted.Last();
 
@@ -70,7 +71,7 @@ namespace EvoPlanetGenerator
 			if (V >= SeaLevel)
 			{
 				const float T = (V - SeaLevel) / FMath::Max(MaxValue - SeaLevel, KINDA_SMALL_NUMBER);
-				OutAltitudes[Cell] = FMath::Clamp(0.015f + FMath::Pow(T, Params.LandExponent), 0.f, 1.f);
+				OutAltitudes[Cell] = FMath::Clamp(0.015f + FMath::Pow(T, Params.LandExponent) * Params.LandHeight, 0.f, 1.f);
 			}
 			else
 			{

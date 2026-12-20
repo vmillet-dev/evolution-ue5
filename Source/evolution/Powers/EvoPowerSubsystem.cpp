@@ -73,6 +73,7 @@ void UEvoPowerSubsystem::InitializeForLevel(UEvoLevelDefinition* InLevel, float 
 	PickedAltitude.Reset();
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	SeaTarget = Simulation ? Simulation->GetSeaLevel() : 0.f;
+	LastEnergyTime = Simulation ? Simulation->GetSimTime() : 0.f;
 	++SettingsVersion;
 	PendingImpacts.Reset();
 	BiodiversityTimer = 0.f;
@@ -251,6 +252,25 @@ AEvoPlanet* UEvoPowerSubsystem::FindPlanet() const
 	return CachedPlanet.Get();
 }
 
+void UEvoPowerSubsystem::RestoreEnergy(float Seconds)
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (!Simulation || !UsesDivineEnergy()) { return; }
+	if (Level->bEnergyFollowsPlanetTime)
+	{
+		Seconds = FMath::Max(0.f, Simulation->GetSimTime() - LastEnergyTime);
+		LastEnergyTime = Simulation->GetSimTime();
+	}
+	AddEnergy(Level->EnergyRegenPerSecond * Seconds);
+	BiodiversityTimer += Seconds;
+	if (BiodiversityTimer >= 10.f)
+	{
+		const int32 LivingSpecies = Simulation->GetLivingSpeciesCount(10);
+		AddEnergy(LivingSpecies * Level->EnergyPerSpeciesPerMinute * BiodiversityTimer / 60.f);
+		BiodiversityTimer = 0.f;
+	}
+}
+
 void UEvoPowerSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
@@ -262,17 +282,7 @@ void UEvoPowerSubsystem::Tick(float DeltaTime)
 	}
 
 	// Slow constant regeneration so the player is never stuck, plus a biodiversity reward.
-	if (UsesDivineEnergy() && !Simulation->IsPaused())
-	{
-		AddEnergy(Level->EnergyRegenPerSecond * DeltaTime);
-		BiodiversityTimer += DeltaTime;
-		if (BiodiversityTimer >= 10.f)
-		{
-			const int32 LivingSpecies = Simulation->GetLivingSpeciesCount(10);
-			AddEnergy(LivingSpecies * Level->EnergyPerSpeciesPerMinute * BiodiversityTimer / 60.f);
-			BiodiversityTimer = 0.f;
-		}
-	}
+	if (UsesDivineEnergy() && (!Simulation->IsPaused() || Level->bEnergyFollowsPlanetTime)) { RestoreEnergy(DeltaTime); }
 
 	// Delayed impacts (meteor falling) run in real time so they stay in sync with their effect.
 	for (int32 Index = PendingImpacts.Num() - 1; Index >= 0; --Index)

@@ -7,6 +7,7 @@
 #include "Core/EvoTypes.h"
 #include "Simulation/EvoSimulationTypes.h"
 #include "Simulation/EvoWorldEditTypes.h"
+#include "Objectives/EvoLevelDefinition.h"
 #include "EvoSimulationSubsystem.generated.h"
 
 struct FEvoHexGrid;
@@ -127,6 +128,19 @@ public:
 	/** Generates the level's planet and initial life, then starts the clock. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Simulation")
 	void StartNewGame(UEvoLevelDefinition* InLevel, int32 SeedOverride = 0);
+
+	/** Same with the choices of the player: world, life, free evolution, and a shaped planet to start from. */
+	void StartGame(UEvoLevelDefinition* InLevel, const FEvoGameSetup& InSetup, const FEvoPlanetModel* Model = nullptr);
+	const FEvoGameSetup& GetSetup() const { return Setup; }
+	const FEvoPlanetModel& GetStartModel() const { return StartModel; }
+	/** Parameters of the planet being played (those of the chosen world). */
+	const FEvoPlanetGenParams& GetPlanetParams() const { return PlanetParams; }
+	/** The planet as it is shaped now, without its life. */
+	void CapturePlanet(FEvoPlanetModel& Out) const;
+	/** The challenge is decided: kept with the game, changes nothing in the world. */
+	void SetOutcome(EEvoGameOutcome Outcome, EEvoLossReason Reason);
+	/** Living descendants of the first species of the planet, itself included. */
+	int32 CountFirstLineage() const;
 
 	/** Restores a saved state (the level gives configs, powers and objectives). */
 	bool RestoreSnapshot(UEvoLevelDefinition* InLevel, const FEvoSimulationSnapshot& Snapshot);
@@ -720,6 +734,11 @@ private:
 	void InitializeTrees();
 	void ClassifyBiomes();
 	void SettleClimate(int32 Iterations);
+
+	FEvoGameSetup Setup;
+	FEvoPlanetModel StartModel;
+	FEvoPlanetGenParams PlanetParams;
+	void ChoosePlanet(FName World);
 
 	// Individuals (EvoSimulationLife.cpp)
 	FEvoSpecimenRecord MakeSpecimenRecord(const FEvoCreature& C, EEvoSpecimenKind Kind, float Value) const;

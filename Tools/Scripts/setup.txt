@@ -1,0 +1,8 @@
+# Phases 6B3 and 6F: starting worlds, models of planets, rules and end of the challenges, records. Test slots only.
+wait 2
+evo.TestSetup worlds
+evo.TestSetup model
+evo.TestSetup rules
+evo.TestSetup records
+wait 1
+evo.Quit

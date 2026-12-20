@@ -3,6 +3,7 @@
 #include "UI/EvoObjectivePanelWidget.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Objectives/EvoObjective.h"
+#include "Simulation/EvoSimulationSubsystem.h"
 #include "Narrative/EvoDirectorSubsystem.h"
 #include "Components/TextBlock.h"
 #include "Components/ProgressBar.h"
@@ -38,7 +39,16 @@ void UEvoObjectivePanelWidget::Refresh()
 	}
 
 	const UEvoObjective* Objective = Objectives->GetCurrentObjective();
-	SetText(StepText, FText::Format(LOCTEXT("ObjectiveStep", "OBJECTIVE {0} / {1}"), FText::AsNumber(Objectives->GetCurrentObjectiveIndex() + 1), FText::AsNumber(Count)));
+	FText Step = FText::Format(LOCTEXT("ObjectiveStep", "OBJECTIVE {0} / {1}"), FText::AsNumber(Objectives->GetCurrentObjectiveIndex() + 1), FText::AsNumber(Count));
+	if (const auto* Sim = GetSimulation(); Sim && Sim->GetLevel() && Sim->GetLevel()->Challenge.bEnabled)
+	{
+		const float Limit = Sim->GetLevel()->Challenge.MinutesLimit;
+		const FText Name = Sim->GetLevel()->Title;
+		Step = Sim->GetSetup().Outcome == EEvoGameOutcome::Lost ? FText::Format(LOCTEXT("StepLost", "{0} · lost"), Name)
+			: Limit > 0.f ? FText::Format(LOCTEXT("StepTime", "{0} · {1}/{2} · {3} min left"), Name, Objectives->GetCurrentObjectiveIndex() + 1, Count, FMath::Max(0, FMath::CeilToInt(Limit - Sim->GetSimTime() / 60.f)))
+			: FText::Format(LOCTEXT("StepChallenge", "{0} · {1}/{2}"), Name, Objectives->GetCurrentObjectiveIndex() + 1, Count);
+	}
+	SetText(StepText, Step);
 	SetText(DescriptionText, Objective ? Objective->Description : FText::GetEmpty());
 	// Progress and victory are evaluated together on the simulation's last census.
 	const FText Progress = Objectives->GetCurrentProgressText();

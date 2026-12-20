@@ -40,7 +40,43 @@ void UEvoObjectiveSubsystem::StartLevel(UEvoLevelDefinition* InLevel, int32 Star
 	ActivateCurrent();
 	if (ActiveObjective && StartTime >= 0.f) { ActiveObjective->StartTime = StartTime; }
 	ApplyClimateEvent();
+	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
+	{
+		JudgedWorld = Simulation->GetWorldGeneration();
+		Simulation->OnStatisticsUpdated.RemoveDynamic(this, &ThisClass::HandleStatistics);
+		if (IsChallenge()) { Simulation->OnStatisticsUpdated.AddDynamic(this, &ThisClass::HandleStatistics); }
+	}
 	Evaluate();
+}
+
+bool UEvoObjectiveSubsystem::IsChallenge() const { return Level && Level->Challenge.bEnabled; }
+
+void UEvoObjectiveSubsystem::HandleStatistics()
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (!Simulation || Simulation->GetLevel() != Level || Simulation->GetWorldGeneration() != JudgedWorld || Simulation->GetSetup().Outcome != EEvoGameOutcome::Running) { return; }
+	Evaluate();
+	JudgeChallenge();
+}
+
+void UEvoObjectiveSubsystem::JudgeChallenge()
+{
+	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const FEvoChallengeRules& Rules = Level->Challenge;
+	EEvoGameOutcome Outcome = EEvoGameOutcome::Running;
+	EEvoLossReason Reason = EEvoLossReason::None;
+	if (bLevelComplete) { Outcome = EEvoGameOutcome::Won; }
+	else if (Simulation->GetTotalPopulation() == 0 && Simulation->GetSimTime() > 1.f) { Outcome = EEvoGameOutcome::Lost; Reason = EEvoLossReason::Extinction; }
+	else if (Rules.bLineageMustSurvive && Simulation->GetSimTime() > 1.f && Simulation->CountFirstLineage() == 0) { Outcome = EEvoGameOutcome::Lost; Reason = EEvoLossReason::Lineage; }
+	else if (Rules.MinutesLimit > 0.f && Simulation->GetSimTime() >= 60.f * Rules.MinutesLimit) { Outcome = EEvoGameOutcome::Lost; Reason = EEvoLossReason::Time; }
+	if (Outcome == EEvoGameOutcome::Running) { return; }
+	Simulation->SetOutcome(Outcome, Reason);
+	if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this))
+	{
+		Journal->AddEntry(FText::Format(Outcome == EEvoGameOutcome::Won ? LOCTEXT("ChallengeWon", "Challenge won: {0}.") : LOCTEXT("ChallengeLost", "Challenge lost: {0}. The planet goes on living."), Level->Title),
+			Outcome == EEvoGameOutcome::Won ? EEvoJournalCategory::Objective : EEvoJournalCategory::Danger, INDEX_NONE, INDEX_NONE, true);
+	}
+	OnChallengeEnded.Broadcast();
 }
 
 void UEvoObjectiveSubsystem::ApplyClimateEvent()
@@ -57,7 +93,7 @@ void UEvoObjectiveSubsystem::ApplyClimateEvent()
 	}
 	else
 	{
-		Simulation->SetClimateDrift(Level->Planet.TemperatureDriftPerMinute, Level->Planet.MaxTemperatureDrift);
+		Simulation->SetClimateDrift(Simulation->GetPlanetParams().TemperatureDriftPerMinute, Simulation->GetPlanetParams().MaxTemperatureDrift);
 	}
 }
 
@@ -91,7 +127,7 @@ void UEvoObjectiveSubsystem::Tick(float DeltaTime)
 	if (EvaluateTimer <= 0.f)
 	{
 		EvaluateTimer = 0.25f;
-		Evaluate();
+		if (!IsChallenge()) { Evaluate(); }
 	}
 }
 
@@ -133,7 +169,7 @@ void UEvoObjectiveSubsystem::Evaluate()
 
 	if (bLevelComplete)
 	{
-		if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this))
+		if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this); Journal && !IsChallenge())
 		{
 			Journal->AddEntry(LOCTEXT("LevelDone", "All objectives are complete. Your world is alive!"), EEvoJournalCategory::Objective, INDEX_NONE, INDEX_NONE, true);
 		}

@@ -178,7 +178,7 @@ namespace EvoLifeTests
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || Args.IsEmpty()) { return; }
 			if (Args[0] == TEXT("close")) { Hud->GetBook()->Close(); return; }
-			const EEvoBookPage Page = Args[0] == TEXT("chronicle") ? EEvoBookPage::Chronicle : Args[0] == TEXT("codex") ? EEvoBookPage::Codex : Args[0] == TEXT("life") ? EEvoBookPage::Life : EEvoBookPage::Research;
+			const EEvoBookPage Page = Args[0] == TEXT("chronicle") ? EEvoBookPage::Chronicle : Args[0] == TEXT("codex") ? EEvoBookPage::Codex : Args[0] == TEXT("life") ? EEvoBookPage::Life : Args[0] == TEXT("game") ? EEvoBookPage::Game : EEvoBookPage::Research;
 			int32 Subject = Args.IsValidIndex(1) && Args[1].IsNumeric() ? FCString::Atoi(*Args[1]) : INDEX_NONE;
 			if (Args.IsValidIndex(1) && Args[1] == TEXT("extinct"))
 			{

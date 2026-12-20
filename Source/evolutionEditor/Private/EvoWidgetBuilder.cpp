@@ -7,6 +7,8 @@
 #include "UI/EvoLineageWidget.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoNeedWidget.h"
+#include "UI/EvoNewGameWidget.h"
+#include "Components/Spacer.h"
 #include "Engine/Texture2D.h"
 #include "UI/EvoObjectivePanelWidget.h"
 #include "UI/EvoTimePanelWidget.h"
@@ -44,7 +46,6 @@
 #include "Components/ScrollBox.h"
 #include "Components/EditableTextBox.h"
 #include "Components/CheckBox.h"
-#include "Components/Spacer.h"
 #include "Components/Slider.h"
 #include "UI/EvoSliderWidget.h"
 #include "Components/WrapBox.h"
@@ -272,6 +273,24 @@ public:
 private:
 	FString Path;
 };
+
+/** Dark text field, like the name of the species. */
+static void StyleField(UEditableTextBox* Field, int32 Size)
+{
+	using namespace EvoStyle;
+	FEditableTextBoxStyle Style = Field->GetWidgetStyle();
+	Style.BackgroundImageNormal = Rounded(FLinearColor(0.f, 0.f, 0.f, 0.45f), 8.f);
+	Style.BackgroundImageHovered = Rounded(FLinearColor(0.f, 0.f, 0.f, 0.55f), 8.f, Accent * FLinearColor(1, 1, 1, 0.4f), 1.f);
+	Style.BackgroundImageFocused = Rounded(FLinearColor(0.f, 0.f, 0.f, 0.65f), 8.f, Accent, 1.f);
+	Style.BackgroundImageReadOnly = Style.BackgroundImageNormal;
+	Style.TextStyle.SetFont(Font(Size, true));
+	Style.TextStyle.SetColorAndOpacity(FSlateColor(TextMain));
+	Style.ForegroundColor = FSlateColor(TextMain);
+	Style.FocusedForegroundColor = FSlateColor(FLinearColor::White);
+	Style.Padding = FMargin(8.f, 4.f);
+	Field->SetWidgetStyle(Style);
+	Field->SetJustification(ETextJustify::Center);
+}
 
 void FEvoContentBuilder::BuildWidgets()
 {
@@ -890,6 +909,53 @@ void FEvoContentBuilder::BuildWidgets()
 		}
 	}
 
+	// ---------------------------------------------------------------- New game: planet, life, seed, model or challenge
+	{
+		F W(PathOf(TEXT("WBP_NewGame")), UEvoNewGameWidget::StaticClass());
+		if (W.IsNew())
+		{
+			UBorder* Panel = W.Panel(TEXT("Panel"), FMargin(26.f, 20.f), FLinearColor(0.009f, 0.032f, 0.035f, 0.985f), 18.f);
+			auto* Box = W.Make<UVerticalBox>();
+			F::AddV(Box, W.Text(nullptr, LOCTEXT("NewGameTitle", "New game"), 24, TextMain, true), FMargin(0, 0, 0, 10));
+			auto* Columns = W.Make<UHorizontalBox>();
+			F::AddH(Columns, W.Size(W.Make<UScrollBox>(TEXT("ChoiceList")), 310.f, 430.f), FMargin(0, 0, 18, 0), false, VAlign_Top);
+			auto* Side = W.Make<UVerticalBox>();
+			F::AddV(Side, W.Text(TEXT("Heading"), FText::GetEmpty(), 19, Accent, true, ETextJustify::Left, 600.f), FMargin(0, 0, 0, 6));
+			auto* Scroll = W.Make<UScrollBox>(TEXT("DescriptionScroll"));
+			Scroll->AddChild(W.Text(TEXT("Description"), FText::GetEmpty(), 13, TextMain, false, ETextJustify::Left, 590.f));
+			F::AddV(Side, Scroll, FMargin(0.f), HAlign_Fill, true);
+			auto* Options = W.Make<UVerticalBox>(TEXT("Options"));
+			auto Check = [&W, Options](const TCHAR* Name, const TCHAR* TextName, const FText& Label)
+			{
+				auto* Row = W.Make<UHorizontalBox>();
+				F::AddH(Row, W.Make<UCheckBox>(Name), FMargin(0, 0, 8, 0));
+				F::AddH(Row, W.Text(TextName, Label, 13, TextMain, false, ETextJustify::Left, 560.f), FMargin(0.f), true);
+				F::AddV(Options, Row, FMargin(0, 3));
+			};
+			Check(TEXT("LifeCheck"), TEXT("LifeText"), LOCTEXT("WithLifeLabel", "With the first herbivores"));
+			Check(TEXT("FreeCheck"), nullptr, LOCTEXT("FreeLabel", "Free evolution: no research tree, everything open"));
+			auto* SeedRow = W.Make<UHorizontalBox>();
+			F::AddH(SeedRow, W.Text(nullptr, LOCTEXT("SeedLabel", "Seed of the planet"), 13, TextMain), FMargin(0, 0, 8, 0));
+			UEditableTextBox* SeedBox = W.Make<UEditableTextBox>(TEXT("SeedBox"));
+			StyleField(SeedBox, 14);
+			F::AddH(SeedRow, W.Size(SeedBox, 130.f, 30.f), FMargin(0, 0, 8, 0));
+			F::AddH(SeedRow, W.TextButton(TEXT("RandomButton"), LOCTEXT("RandomSeed", "Another planet"), 12));
+			F::AddV(Options, SeedRow, FMargin(0, 5));
+			F::AddV(Side, Options, FMargin(0, 8, 0, 0));
+			F::AddH(Columns, W.Size(Side, 620.f, 430.f), FMargin(0.f), true, VAlign_Top);
+			F::AddV(Box, Columns);
+			auto* Bottom = W.Make<UHorizontalBox>();
+			F::AddH(Bottom, W.Size(W.TextButton(TEXT("BackButton"), LOCTEXT("BackToMenu", "Back"), 15), 130.f, 44.f), FMargin(0, 0, 10, 0));
+			F::AddH(Bottom, W.Size(W.TextButton(TEXT("DeleteButton"), LOCTEXT("DeleteModelLabel", "Delete this model"), 13, ButtonBackground, TEXT("DeleteText")), 240.f, 44.f), FMargin(0.f));
+			F::AddH(Bottom, W.Make<USpacer>(), FMargin(0.f), true);
+			F::AddH(Bottom, W.Size(W.TextButton(TEXT("StartButton"), LOCTEXT("StartLabel", "Start"), 16, ButtonAccent, TEXT("StartText")), 330.f, 44.f));
+			F::AddV(Box, Bottom, FMargin(0, 14, 0, 0));
+			Panel->SetContent(Box);
+			W.SetRoot(W.Size(Panel, 1030.f, 0.f));
+			W.Finish();
+		}
+	}
+
 	// ---------------------------------------------------------------- Main menu
 	{
 		F W(PathOf(TEXT("WBP_MainMenu")), UEvoMainMenuWidget::StaticClass());
@@ -906,7 +972,8 @@ void FEvoContentBuilder::BuildWidgets()
 				F::AddV(Column, W.Size(Button, 420.f, 60.f), FMargin(0.f, 0.f, 0.f, 12.f), HAlign_Left);
 			};
 			MenuButton(TEXT("NewGameButton"), LOCTEXT("NewGame", "New game"), ButtonAccent);
-			MenuButton(TEXT("ContinueButton"), LOCTEXT("Continue", "Continue"), ButtonBackground);
+			MenuButton(TEXT("ContinueButton"), LOCTEXT("ResumeGame", "Resume the game"), ButtonBackground);
+			F::AddV(Column, W.Text(TEXT("ContinueInfo"), FText::GetEmpty(), 13, TextDim, false, ETextJustify::Left, 416), FMargin(4.f, -6.f, 0.f, 12.f));
 			MenuButton(TEXT("LanguageButton"), LOCTEXT("Language", "Language"), ButtonBackground, TEXT("LanguageText"));
 			MenuButton(TEXT("TextSizeButton"), LOCTEXT("TextSize", "Text ±"), ButtonBackground);
 			MenuButton(TEXT("QuitButton"), LOCTEXT("Quit", "Quit"), ButtonBackground);
@@ -914,6 +981,9 @@ void FEvoContentBuilder::BuildWidgets()
 			auto* Menu = W.Panel(TEXT("MenuFrame"), FMargin(38,34), PanelBackground, 24);
 			Menu->SetContent(Column);
 			F::AddCanvas(Canvas, Menu, FAnchors(0.f, 0.5f), FVector2D(0.f, 0.5f), FMargin(112.f, 0.f, 0.f, 0.f), true);
+			auto* Setup = W.Child(ClassOf(TEXT("WBP_NewGame")), TEXT("NewGame"));
+			EvoBuilder::SetObject(Setup, TEXT("EntryClass"), ClassOf(TEXT("WBP_ChoiceButton")));
+			F::AddCanvas(Canvas, Setup, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f), true);
 			W.SetRoot(Canvas);
 			W.Finish();
 		}
@@ -939,7 +1009,13 @@ void FEvoContentBuilder::BuildWidgets()
 			MenuButton(TEXT("SaveButton"), LOCTEXT("Save", "Save"), ButtonBackground);
 			MenuButton(TEXT("LoadButton"), LOCTEXT("Load", "Load last save"), ButtonBackground);
 			MenuButton(TEXT("BeforeButton"), LOCTEXT("BeforeChange", "Before the transformation"), ButtonBackground);
-			MenuButton(TEXT("RestartButton"), LOCTEXT("Restart", "Restart level"), ButtonBackground);
+			MenuButton(TEXT("RestartButton"), LOCTEXT("RestartPlanet", "Same planet, from the start"), ButtonBackground);
+			auto* ModelRow = W.Make<UHorizontalBox>();
+			UEditableTextBox* ModelBox = W.Make<UEditableTextBox>(TEXT("ModelName"));
+			StyleField(ModelBox, 13);
+			F::AddH(ModelRow, W.Size(ModelBox, 196.f, 44.f), FMargin(0, 0, 8, 0));
+			F::AddH(ModelRow, W.Size(W.TextButton(TEXT("ModelButton"), LOCTEXT("KeepModelShort", "Keep as a model"), 13), 216.f, 44.f));
+			F::AddV(Box, ModelRow, FMargin(0.f, 0.f, 0.f, 8.f), HAlign_Center);
 			MenuButton(TEXT("TextSizeButton"), LOCTEXT("TextSize", "Text ±"), ButtonBackground);
 			MenuButton(TEXT("MainMenuButton"), LOCTEXT("MainMenu", "Main menu"), ButtonBackground);
 

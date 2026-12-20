@@ -41,7 +41,7 @@ public:
 
 protected:
 	virtual UEvoLevelDefinition* ChooseLevel() const;
-	void StartLevel(UEvoLevelDefinition* Level);
+	void StartLevel(UEvoLevelDefinition* Level, const struct FEvoGameSetup& Setup, const struct FEvoPlanetModel& Model);
 
 	/** Blueprint hook once the world is ready. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Evolution|Game")

@@ -8,6 +8,7 @@
 #include "Research/EvoResearchTypes.h"
 #include "Narrative/EvoChronicleTypes.h"
 #include "Simulation/EvoLifeTypes.h"
+#include "Simulation/EvoGameSetup.h"
 #include "EvoSimulationTypes.generated.h"
 
 UENUM(BlueprintType)
@@ -1511,4 +1512,7 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	UPROPERTY() FEvoChronicleState Chronicle;
 	/** Version 12: who was born of whom (older saves: the animals alive at loading). */
 	UPROPERTY() FEvoLifeRegistry Life;
+	/** Version 12: how the game was started, and the model of planet it started from (to start again). */
+	UPROPERTY() FEvoGameSetup Setup;
+	UPROPERTY() FEvoPlanetModel StartModel;
 };

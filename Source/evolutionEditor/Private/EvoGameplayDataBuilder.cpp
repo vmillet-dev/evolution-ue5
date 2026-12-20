@@ -1390,7 +1390,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			TEXT("T_Icon_Smooth"), TEXT("BP_FX_Terrain"), FLinearColor(0.75f, 0.86f, 0.55f), 2.f, 3.f, true, 0.16f, false, true, 0.f,
 			[Act](UEvoPowerDefinition* P) { auto* A = Act(P, NewObject<UEvoAction_Sculpt>(P)); A->Mode = EEvoSculptMode::Smooth; A->Amount = 0.5f; } },
 		{ TEXT("DA_Tool_SeaLevel"), LOCTEXT("ToolSea", "Sea level"), LOCTEXT("ToolSeaDesc", "Moves the sea of the whole planet. The cells that would drown or emerge are shown before anything changes."),
-			TEXT("T_Icon_Sea"), TEXT("BP_FX_Water"), FLinearColor(0.2f, 0.55f, 1.f), 0.f, 0.f, false, 0.2f, false, true, 0.f,
+			TEXT("T_Icon_Sea"), TEXT("BP_FX_Water"), FLinearColor(0.2f, 0.55f, 1.f), 0.f, 20.f, false, 0.2f, false, true, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_SeaLevel>(P)); } },
 		{ TEXT("DA_Tool_Climate"), LOCTEXT("ToolClimate", "Local climate"), LOCTEXT("ToolClimateDesc", "Sets the lasting temperature and moisture of a place with two sliders. The land follows little by little."),
 			TEXT("T_Icon_Climate"), TEXT("BP_FX_Heat"), FLinearColor(0.95f, 0.75f, 0.55f), 3.f, 4.f, true, 0.25f, false, false, 0.f,
@@ -1873,6 +1873,28 @@ void FEvoContentBuilder::BuildGameplayData()
 		Prototype->Planet.InitialPlantFraction = 0.5f;
 		Prototype->Planet.HumidityScale = 0.8f;
 
+		// Planets proposed when a game is created.
+		auto Start = [Prototype](const TCHAR* Id, const FText& Name, const FText& Description) -> FEvoStartWorld&
+		{
+			FEvoStartWorld& World = Prototype->Starts.AddDefaulted_GetRef();
+			World.Id = Id;
+			World.Name = Name;
+			World.Description = Description;
+			World.Planet = Prototype->Planet;
+			return World;
+		};
+		Start(TEXT("Generated"), LOCTEXT("WorldGenerated", "Generated planet"), LOCTEXT("WorldGeneratedText", "Seas, mountains and plains drawn from the seed. One herd of herbivores waits on a good pasture."));
+		FEvoStartWorld& Plain = Start(TEXT("Plain"), LOCTEXT("WorldPlain", "Plain"), LOCTEXT("WorldPlainText", "One great flat land with a few shallow seas: no mountain holds anyone back. The relief is yours to draw."));
+		Plain.Planet.OceanCoverage = 0.16f;
+		Plain.Planet.RidgeStrength = 0.f;
+		Plain.Planet.LandHeight = 0.16f;
+		Plain.Planet.NoiseFrequency = 1.6f;
+		Plain.Planet.HumidityScale = 1.f;
+		FEvoStartWorld& Ocean = Start(TEXT("Ocean"), LOCTEXT("WorldOcean", "Ocean"), LOCTEXT("WorldOceanText", "Water everywhere, deep or shallow. Raise the sea floor, or lower the sea, and choose who will live there."));
+		Ocean.Planet.OceanCoverage = 1.f;
+		Ocean.Planet.HumidityScale = 1.f;
+		Ocean.bHasLand = false;
+
 		FEvoSpeciesSpawn& Founders = Prototype->InitialSpecies.AddDefaulted_GetRef();
 		Founders.Archetype = Herbivore;
 		Founders.Genome = Genome->MakeGenome({ {TEXT("Size"), 0.4f}, {TEXT("Speed"), 0.4f}, {TEXT("Vision"), 0.35f}, {TEXT("ColdTolerance"), 0.22f}, {TEXT("HeatTolerance"), 0.3f},
@@ -1938,6 +1960,107 @@ void FEvoContentBuilder::BuildGameplayData()
 		AddHint(LOCTEXT("LabTip", "Try Twin colonies in the Lab. Water one shore and compare the groups in the species inspector."), 46.f, 0, 12.f);
 		SaveAsset(Prototype);
 	}
+
+	// ---------------------------------------------------------------- Challenges: each one is a level with its own rules
+	auto MakeChallenge = [&](const TCHAR* Name, const FText& Title, const FText& Description, TFunctionRef<void(UEvoLevelDefinition*, FEvoSpeciesSpawn&)> Fill)
+	{
+		UEvoLevelDefinition* Level = NewAsset<UEvoLevelDefinition>(*FString::Printf(TEXT("/Game/Data/Levels/DA_Challenge_%s"), Name), bCreated);
+		if (!bCreated) { return; }
+		Level->Title = Title;
+		Level->Description = Description;
+		Level->Challenge.bEnabled = true;
+		Level->bFreeEditing = false;
+		Level->bEnergyFollowsPlanetTime = true;
+		Level->EnergyPerSpeciesPerMinute = 1.f;
+		Level->EnergyRegenPerSecond = 0.15f;
+		Level->ResearchTree = Tree;
+		Level->Chronicle = Chronicle;
+		FEvoSpeciesSpawn& Founders = Level->InitialSpecies.AddDefaulted_GetRef();
+		Founders.Archetype = Herbivore;
+		Founders.Genome = Genome->MakeGenome({ {TEXT("Size"), 0.4f}, {TEXT("Speed"), 0.4f}, {TEXT("Vision"), 0.35f}, {TEXT("ColdTolerance"), 0.22f}, {TEXT("HeatTolerance"), 0.3f},
+			{TEXT("Metabolism"), 0.5f}, {TEXT("DroughtTolerance"), 0.22f}, {TEXT("LungCapacity"), 0.15f}, {TEXT("Fertility"), 0.25f}, {TEXT("Defense"), 0.1f} }, 2, 0.93f);
+		Founders.Count = 22;
+		Founders.SpreadRadius = 2.5f;
+		Fill(Level, Founders);
+		SaveAsset(Level);
+	};
+	// Tools of a challenge: all those of the sandbox except the ones it forbids.
+	auto GiveTools = [&](UEvoLevelDefinition* Level, TConstArrayView<const TCHAR*> Forbidden)
+	{
+		for (int32 Index = 0; Index < Powers.Num(); ++Index)
+		{
+			const bool bForbidden = Forbidden.ContainsByPredicate([&](const TCHAR* Name) { return Powers[Index]->GetName() == Name; });
+			if (!bForbidden) { (Index < NumLevelPowers ? Level->Powers : Level->Palette).Add(Powers[Index]); }
+		}
+	};
+	MakeChallenge(TEXT("Archipelago"), LOCTEXT("ArchipelagoTitle", "The archipelago"), LOCTEXT("ArchipelagoText", "Scattered islands, one herd on one of them. Carry life from shore to shore, then let distance do its work until species are born."),
+		[&](UEvoLevelDefinition* Level, FEvoSpeciesSpawn&)
+		{
+			Level->Seed = 4242;
+			Level->Planet = Prototype->Planet;
+			Level->Planet.OceanCoverage = 0.66f;
+			Level->Planet.NoiseFrequency = 2.1f;
+			Level->Planet.HumidityScale = 1.f;
+			Level->Challenge.MinutesLimit = 60.f;
+			Level->Challenge.MaxResearchChoices = 5;
+			Level->Challenge.Notes = { LOCTEXT("ArchipelagoNote", "Species you release do not count: they must be born here."), LOCTEXT("ArchipelagoSea", "The level of the sea cannot be changed.") };
+			Level->StartingEnergy = 50.f;
+			GiveTools(Level, { TEXT("DA_Tool_SeaLevel") });
+			UEvoObjective_Lands* Lands = NewObject<UEvoObjective_Lands>(Level);
+			Lands->RequiredLands = 3;
+			Lands->MinAnimals = 10;
+			Lands->EnergyReward = 30.f;
+			Lands->Description = LOCTEXT("ArchipelagoLands", "Settle three separate lands, ten animals on each");
+			Level->Objectives.Add(Lands);
+			UEvoObjective_BornSpecies* Born = NewObject<UEvoObjective_BornSpecies>(Level);
+			Born->RequiredSpecies = 2;
+			Born->MinMembers = 12;
+			Born->Description = LOCTEXT("ArchipelagoSpecies", "Two species born here and alive together, twelve members each");
+			Level->Objectives.Add(Born);
+		});
+	MakeChallenge(TEXT("Glaciation"), LOCTEXT("GlaciationTitle", "The long winter"), LOCTEXT("GlaciationText", "The planet loses almost a degree each minute, and nothing will warm it again. Prepare bodies and refuges before the cold reaches the last pastures."),
+		[&](UEvoLevelDefinition* Level, FEvoSpeciesSpawn&)
+		{
+			Level->Seed = 64352;
+			Level->Planet = Prototype->Planet;
+			Level->Planet.TemperatureDriftPerMinute = -0.9f;
+			Level->Planet.MaxTemperatureDrift = 24.f;
+			Level->Challenge.MinutesLimit = 30.f;
+			Level->Challenge.MaxResearchChoices = 4;
+			Level->Challenge.Notes = { LOCTEXT("GlaciationNote", "No tool warms the planet: neither the climate brush nor the springs.") };
+			Level->StartingEnergy = 50.f;
+			GiveTools(Level, { TEXT("DA_Power_Heat"), TEXT("DA_Tool_Climate"), TEXT("DA_Tool_HotSpring"), TEXT("DA_Power_Life"), TEXT("DA_Power_Pair") });
+			UEvoObjective_Endure* Endure = NewObject<UEvoObjective_Endure>(Level);
+			Endure->Minutes = 30.f;
+			Endure->MinAnimals = 40;
+			Endure->Description = LOCTEXT("GlaciationGoal", "Forty animals alive when the thirtieth minute comes");
+			Level->Objectives.Add(Endure);
+		});
+	MakeChallenge(TEXT("Refuge"), LOCTEXT("RefugeTitle", "The last refuge"), LOCTEXT("RefugeText", "A hot, dry planet and sixteen animals, the last of their lineage, with hunters on their trail. No other herd will be released."),
+		[&](UEvoLevelDefinition* Level, FEvoSpeciesSpawn& Founders)
+		{
+			Level->Seed = 8919;
+			Level->Planet = Prototype->Planet;
+			Level->Planet.HumidityScale = 0.7f;
+			Level->Planet.GlobalTemperatureOffset = 4.f;
+			Level->Challenge.MinutesLimit = 25.f;
+			Level->Challenge.MaxResearchChoices = 3;
+			Level->Challenge.bLineageMustSurvive = true;
+			Level->Challenge.Notes = { LOCTEXT("RefugeNote", "No animal can be released, and nothing feeds them by hand.") };
+			Level->StartingEnergy = 40.f;
+			GiveTools(Level, { TEXT("DA_Power_Life"), TEXT("DA_Power_Predators"), TEXT("DA_Power_Pair"), TEXT("DA_Tool_Manna") });
+			Founders.Count = 16;
+			FEvoSpeciesSpawn& Hunters = Level->InitialSpecies.AddDefaulted_GetRef();
+			Hunters.Archetype = Carnivore;
+			Hunters.Genome = Genome->MakeGenome(Carnivore->FounderGenes, 2, 0.06f);
+			Hunters.Count = 2;
+			UEvoObjective_Endure* Endure = NewObject<UEvoObjective_Endure>(Level);
+			Endure->Minutes = 25.f;
+			Endure->MinAnimals = 75;
+			Endure->bFirstLineage = true;
+			Endure->Description = LOCTEXT("RefugeGoal", "Seventy-five descendants of the first herd at the twenty-fifth minute");
+			Level->Objectives.Add(Endure);
+		});
 
 	UEvoLevelDefinition* Background = NewAsset<UEvoLevelDefinition>(TEXT("/Game/Data/Levels/DA_Level_MenuBackground"), bCreated);
 	if (bCreated)

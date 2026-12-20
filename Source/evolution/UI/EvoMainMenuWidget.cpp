@@ -4,7 +4,12 @@
 #include "Core/EvoGameInstance.h"
 #include "Core/EvoGameMode.h"
 #include "Core/EvoPlayerController.h"
+#include "Objectives/EvoLevelDefinition.h"
 #include "Save/EvoSaveSubsystem.h"
+#include "Simulation/EvoSimulationSubsystem.h"
+#include "UI/EvoBookText.h"
+#include "UI/EvoNewGameWidget.h"
+#include "Components/EditableTextBox.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "Components/CheckBox.h"
@@ -18,6 +23,7 @@ void UEvoMainMenuWidget::NativeConstruct()
 	ContinueButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleContinue);
 	LanguageButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLanguage);
 	QuitButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleQuit);
+	NewGame->OnClosed.BindWeakLambda(this, [this]() { MenuFrame->SetVisibility(ESlateVisibility::SelfHitTestInvisible); });
 	Super::NativeConstruct();
 }
 
@@ -27,6 +33,14 @@ void UEvoMainMenuWidget::Refresh()
 	const UEvoSaveSubsystem* SaveSubsystem = GameInstance ? GameInstance->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
 	ContinueButton->SetIsEnabled(SaveSubsystem && SaveSubsystem->HasSave());
 
+	const FEvoSaveSummary* Last = SaveSubsystem && SaveSubsystem->HasSave() ? SaveSubsystem->GetSummary(SaveSubsystem->GetLastSlot()) : nullptr;
+	if (Last)
+	{
+		const auto* Level = Cast<UEvoLevelDefinition>(Last->Level.TryLoad());
+		SetText(ContinueInfo, FText::Format(LOCTEXT("ContinueInfo", "{0} · {1} min · {2} {2}|plural(one=species,other=species), {3} animals"), Level ? Level->Title : FText::GetEmpty(), FMath::RoundToInt(Last->Minutes), Last->Species, FText::AsNumber(Last->Individuals)));
+	}
+	ContinueInfo->SetVisibility(Last ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+
 	const UEvoGameInstance* EvoInstance = Cast<UEvoGameInstance>(GameInstance);
 	const bool bFrench = EvoInstance && EvoInstance->GetLanguage() == TEXT("fr");
 	SetText(LanguageText, bFrench ? FText::FromString(TEXT("Langue : Fran\u00E7ais")) : FText::FromString(TEXT("Language: English")));
@@ -34,10 +48,8 @@ void UEvoMainMenuWidget::Refresh()
 
 void UEvoMainMenuWidget::HandleNewGame()
 {
-	if (UEvoGameInstance* GameInstance = Cast<UEvoGameInstance>(GetGameInstance()))
-	{
-		GameInstance->StartNewGame(nullptr);
-	}
+	MenuFrame->SetVisibility(ESlateVisibility::Collapsed);
+	NewGame->Open();
 }
 
 void UEvoMainMenuWidget::HandleContinue()
@@ -76,6 +88,11 @@ void UEvoPauseMenuWidget::NativeConstruct()
 	BeforeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleBefore);
 	MainMenuButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleMainMenu);
 	AutoPauseCheck->OnCheckStateChanged.AddUniqueDynamic(this, &ThisClass::HandleAutoPause);
+	ModelButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleModel);
+	if (const UEvoSimulationSubsystem* Sim = GetSimulation())
+	{
+		ModelName->SetText(FText::Format(LOCTEXT("ModelDefaultName", "Planet {0}"), EvoBookText::Id(Sim->GetSeed())));
+	}
 	if (const UEvoGameInstance* GameInstance = Cast<UEvoGameInstance>(GetGameInstance()))
 	{
 		AutoPauseCheck->SetIsChecked(GameInstance->bAutoPauseOnMajorEvents);
@@ -88,7 +105,8 @@ void UEvoPauseMenuWidget::Refresh()
 {
 	const UGameInstance* GameInstance = GetGameInstance();
 	const UEvoSaveSubsystem* SaveSubsystem = GameInstance ? GameInstance->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-	LoadButton->SetIsEnabled(SaveSubsystem && SaveSubsystem->HasSave());
+	const UEvoSimulationSubsystem* Sim = GetSimulation();
+	LoadButton->SetIsEnabled(SaveSubsystem && Sim && SaveSubsystem->HasSlot(SaveSubsystem->GetSlotFor(Sim->GetLevel())));
 	BeforeButton->GetParent()->SetVisibility(SaveSubsystem && SaveSubsystem->HasSaveBeforeChange() ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 }
 
@@ -109,14 +127,22 @@ void UEvoPauseMenuWidget::HandleSave()
 
 void UEvoPauseMenuWidget::HandleLoad()
 {
-	if (UEvoGameInstance* GameInstance = Cast<UEvoGameInstance>(GetGameInstance()))
-	{
-		GameInstance->ContinueGame();
-	}
+	// The save of this kind of game: a challenge does not resume the sandbox.
+	UEvoGameInstance* GameInstance = Cast<UEvoGameInstance>(GetGameInstance());
+	const UEvoSimulationSubsystem* Sim = GetSimulation();
+	if (GameInstance && Sim) { GameInstance->ContinueFrom(GameInstance->GetSubsystem<UEvoSaveSubsystem>()->GetSlotFor(Sim->GetLevel())); }
+}
+
+void UEvoPauseMenuWidget::HandleModel()
+{
+	UEvoSaveSubsystem* Saves = GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>();
+	const FString Name = ModelName->GetText().ToString().TrimStartAndEnd().Left(40);
+	StatusText->SetText(!Name.IsEmpty() && Saves->SaveModel(this, Name) ? LOCTEXT("ModelSaved", "Kept as a model: choose it in New game.") : LOCTEXT("ModelFailed", "Could not keep it (24 models at most)."));
 }
 
 void UEvoPauseMenuWidget::HandleRestart()
 {
+	GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>()->RecordGame(this);
 	if (AEvoGameMode* GameMode = Cast<AEvoGameMode>(UGameplayStatics::GetGameMode(this)))
 	{
 		GameMode->RestartLevel();
@@ -134,6 +160,7 @@ void UEvoPauseMenuWidget::HandleBefore()
 
 void UEvoPauseMenuWidget::HandleMainMenu()
 {
+	GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>()->RecordGame(this);
 	if (UEvoGameInstance* GameInstance = Cast<UEvoGameInstance>(GetGameInstance()))
 	{
 		GameInstance->ReturnToMainMenu();

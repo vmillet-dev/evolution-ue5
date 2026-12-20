@@ -38,6 +38,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Levels")
 	TSoftObjectPtr<UEvoLevelDefinition> DefaultLevel;
 
+	/** Challenges proposed when a game is created, in this order. */
+	UPROPERTY(Config, EditAnywhere, Category = "Levels")
+	TArray<TSoftObjectPtr<UEvoLevelDefinition>> Challenges;
+
 	/** Planet simulated behind the main menu. */
 	UPROPERTY(Config, EditAnywhere, Category = "Levels")
 	TSoftObjectPtr<UEvoLevelDefinition> MenuBackgroundLevel;

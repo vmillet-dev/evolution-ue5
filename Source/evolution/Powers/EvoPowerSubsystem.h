@@ -103,6 +103,8 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Powers")
 	void AddEnergy(float Amount);
+	/** Regrowth over that many seconds, or since the last call when the level follows the time of the planet. */
+	void RestoreEnergy(float Seconds);
 
 	/** Pending first click, cancelled when leaving the paired release tool. */
 	int32 FirstSite = INDEX_NONE;
@@ -185,6 +187,7 @@ private:
 
 	float Energy = 0.f;
 	float BiodiversityTimer = 0.f;
+	float LastEnergyTime = 0.f;
 	/** Gesture being told to the chronicle: a held stroke, or a single use. */
 	void OpenGesture(const FText& Label, int32 Cell, TConstArrayView<int32> Cells);
 	void CloseGesture(int32 EventId = INDEX_NONE);

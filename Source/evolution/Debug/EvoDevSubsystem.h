@@ -45,6 +45,10 @@ class EVOLUTION_API UEvoDevSubsystem : public UTickableWorldSubsystem
 public:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
+	/** The rest of the script goes on in the next map (evo.CarryScript): tests of the menus. */
+	static inline bool bCarryScript = false;
+	static inline TArray<FString> CarriedLines;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
 

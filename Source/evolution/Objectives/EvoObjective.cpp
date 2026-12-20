@@ -342,4 +342,59 @@ float UEvoObjective_Stability::EvaluateProgress_Implementation(const UEvoSimulat
 	return FMath::Clamp(StableSamples * Interval / DurationSeconds, 0.f, 1.f);
 }
 
+// ------------------------------------------------------------------------------------------------
+// Goals of the challenges
+
+int32 UEvoObjective_BornSpecies::Count(const UEvoSimulationSubsystem* Simulation) const
+{
+	int32 Found = 0;
+	if (Simulation) { for (const FEvoSpecies& S : Simulation->GetAllSpecies()) { Found += S.ParentSpeciesId != INDEX_NONE && S.Population >= MinMembers; } }
+	return Found;
+}
+
+float UEvoObjective_BornSpecies::EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const
+{
+	return FMath::Clamp(float(Count(Simulation)) / FMath::Max(1, RequiredSpecies), 0.f, 1.f);
+}
+
+FText UEvoObjective_BornSpecies::GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const
+{
+	return FText::Format(LOCTEXT("BornSpeciesProgress", "{0} / {1} species born here, of {2} members or more"), Count(Simulation), RequiredSpecies, MinMembers);
+}
+
+int32 UEvoObjective_Lands::Count(const UEvoSimulationSubsystem* Simulation) const
+{
+	TMap<int32, int32> Animals;
+	if (Simulation) { for (const FEvoCreature& C : Simulation->GetCreatures()) { if (C.bAlive) { ++Animals.FindOrAdd(Simulation->GetLandId(C.Cell)); } } }
+	int32 Found = 0;
+	for (const TPair<int32, int32>& Land : Animals) { Found += Land.Key != INDEX_NONE && Land.Value >= MinAnimals; }
+	return Found;
+}
+
+float UEvoObjective_Lands::EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const
+{
+	return FMath::Clamp(float(Count(Simulation)) / FMath::Max(1, RequiredLands), 0.f, 1.f);
+}
+
+FText UEvoObjective_Lands::GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const
+{
+	return FText::Format(LOCTEXT("LandsProgress", "{0} / {1} separate lands with {2} animals or more"), Count(Simulation), RequiredLands, MinAnimals);
+}
+
+float UEvoObjective_Endure::EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const
+{
+	if (!Simulation) { return 0.f; }
+	const float Share = FMath::Clamp(Simulation->GetSimTime() / (60.f * FMath::Max(Minutes, 0.01f)), 0.f, 1.f);
+	const int32 Animals = bFirstLineage ? Simulation->CountFirstLineage() : Simulation->GetTotalPopulation();
+	// The time alone is not enough: the last step needs the animals.
+	return Share < 1.f || Animals < MinAnimals ? FMath::Min(Share, 0.99f) : 1.f;
+}
+
+FText UEvoObjective_Endure::GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const
+{
+	if (!Simulation) { return FText::GetEmpty(); }
+	return FText::Format(bFirstLineage ? LOCTEXT("EndureLineage", "minute {0} / {1} · {2} / {3} animals of the lineage") : LOCTEXT("EndureProgress", "minute {0} / {1} · {2} / {3} animals"),
+		FMath::FloorToInt(Simulation->GetSimTime() / 60.f), FMath::RoundToInt(Minutes), bFirstLineage ? Simulation->CountFirstLineage() : Simulation->GetTotalPopulation(), MinAnimals);
+}
+
 #undef LOCTEXT_NAMESPACE

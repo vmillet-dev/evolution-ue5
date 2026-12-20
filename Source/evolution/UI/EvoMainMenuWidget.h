@@ -25,6 +25,10 @@ protected:
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> NewGameButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ContinueButton;
+	/** What the saved game is: level, minutes, living. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ContinueInfo;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> MenuFrame;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoNewGameWidget> NewGame;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> LanguageButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LanguageText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> QuitButton;
@@ -57,4 +61,8 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> MainMenuButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UCheckBox> AutoPauseCheck;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> StatusText;
+	/** Keeps the relief, the sea and the settings of this planet to start other lives on it. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ModelButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEditableTextBox> ModelName;
+	UFUNCTION() void HandleModel();
 };

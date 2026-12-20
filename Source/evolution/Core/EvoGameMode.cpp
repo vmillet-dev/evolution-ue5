@@ -25,11 +25,14 @@ UEvoLevelDefinition* AEvoGameMode::ChooseLevel() const
 	return LevelOverride ? LevelOverride.Get() : UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous();
 }
 
-void AEvoGameMode::StartLevel(UEvoLevelDefinition* Level)
+void AEvoGameMode::StartLevel(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FEvoPlanetModel& Model)
 {
 	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
 	{
-		Simulation->StartNewGame(Level);
+		// A new game in the records, whatever planet it starts from.
+		FEvoGameSetup Chosen = Setup;
+		Chosen.GameId = FDateTime::UtcNow().GetTicks();
+		Simulation->StartGame(Level, Chosen, &Model);
 	}
 	if (UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this))
 	{
@@ -63,12 +66,14 @@ void AEvoGameMode::StartPlay()
 	UEvoLevelDefinition* Level = nullptr;
 	if (!bLoaded)
 	{
-		Level = (bAllowLoading && GameInstance) ? GameInstance->ConsumePendingLevel() : nullptr;
+		FEvoGameSetup Setup;
+		FEvoPlanetModel Model;
+		Level = (bAllowLoading && GameInstance) ? GameInstance->ConsumePendingLevel(Setup, Model) : nullptr;
 		if (!Level)
 		{
 			Level = ChooseLevel();
 		}
-		StartLevel(Level);
+		StartLevel(Level, Setup, Model);
 	}
 	else if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
 	{
@@ -88,7 +93,10 @@ void AEvoGameMode::RestartLevel()
 	{
 		Journal->Reset();
 	}
-	StartLevel(Level);
+	// The same planet again: same world, same seed, same model.
+	const FEvoGameSetup Setup = Simulation ? Simulation->GetSetup() : FEvoGameSetup();
+	const FEvoPlanetModel Model = Simulation ? Simulation->GetStartModel() : FEvoPlanetModel();
+	StartLevel(Level, Setup, Model);
 }
 
 void AEvoGameMode::Tick(float DeltaSeconds)

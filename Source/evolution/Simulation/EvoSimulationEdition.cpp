@@ -18,7 +18,7 @@ float UEvoSimulationSubsystem::GetSettledTemperature(int32 Cell) const
 float UEvoSimulationSubsystem::ComputeNaturalHumidity(int32 Cell) const
 {
 	if (Altitude[Cell] < 0.f) { return 1.f; }
-	const float Scale = Level ? Level->Planet.HumidityScale : 1.f;
+	const float Scale = PlanetParams.HumidityScale;
 	return (0.06f + 0.9f * WaterInfluence[Cell]) * Scale * FMath::Clamp(1.f - FMath::Max(0.f, Temperature[Cell] - 26.f) * 0.025f, 0.35f, 1.f);
 }
 
@@ -53,7 +53,7 @@ FEvoCellSettings UEvoSimulationSubsystem::GetCellSettings(int32 Cell) const
 	Out.Humidity = HumiditySetting.IsValidIndex(Cell) ? HumiditySetting[Cell] : 0.f;
 	Out.Rain = HumidityOffset[Cell];
 	Out.Heat = TransientTemperature[Cell];
-	Out.Soil = Fertility[Cell] - (Level ? Level->Planet.BaseFertility : 0.5f);
+	Out.Soil = Fertility[Cell] - PlanetParams.BaseFertility;
 	Out.Mutation = MutationBoost[Cell];
 	return Out;
 }

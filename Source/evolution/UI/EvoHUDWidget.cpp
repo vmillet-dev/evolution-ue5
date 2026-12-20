@@ -19,6 +19,8 @@
 #include "Framework/Application/SlateApplication.h"
 #include "UI/EvoBannerWidget.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
+#include "Save/EvoSaveSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Core/EvoPlayerController.h"
 #include "Components/TextBlock.h"
@@ -55,6 +57,7 @@ void UEvoHUDWidget::NativeConstruct()
 	{
 		JournalSubsystem->OnEntryAdded.AddUniqueDynamic(this, &ThisClass::HandleJournalEntry);
 	}
+	if (UEvoObjectiveSubsystem* Goals = GetObjectives()) { Goals->OnChallengeEnded.AddUniqueDynamic(this, &ThisClass::ShowReport); }
 }
 
 void UEvoHUDWidget::NativeDestruct()
@@ -82,6 +85,13 @@ void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bDiscovery)
 	Lineage->Show(SpeciesId, bDiscovery);
 }
 
+void UEvoHUDWidget::ShowReport()
+{
+	if (auto* Sim = GetSimulation()) { Sim->SetTimeSpeed(EEvoTimeSpeed::Paused); }
+	if (const auto* Instance = GetGameInstance()) { Instance->GetSubsystem<UEvoSaveSubsystem>()->RecordGame(this); }
+	ShowBook(EEvoBookPage::Game, 0);
+}
+
 void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
 {
 	if (bObserving) { ToggleObservation(); }
@@ -89,6 +99,8 @@ void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
 	CloseComparison();
 	Lineage->CloseGallery();
 	if (auto* C = GetEvoController()) { C->ClearPower(); }
+	// The book tells more than the banner it would cover.
+	if (Banner) { Banner->SetVisibility(ESlateVisibility::Collapsed); }
 	Book->Show(Page, Subject);
 }
 
@@ -105,7 +117,7 @@ bool UEvoHUDWidget::CloseLineage()
 
 void UEvoHUDWidget::HandleJournalEntry(const FEvoJournalEntry& Entry)
 {
-	if (!Entry.bMajor || !Banner)
+	if (!Entry.bMajor || !Banner || Book->IsOpen())
 	{
 		return;
 	}

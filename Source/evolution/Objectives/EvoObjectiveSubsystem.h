@@ -59,8 +59,19 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|Objectives")
 	FEvoLevelEvent OnLevelCompleted;
 
+	/** The challenge has just been won or lost: the report can be read. */
+	UPROPERTY(BlueprintAssignable, Category = "Evolution|Objectives")
+	FEvoLevelEvent OnChallengeEnded;
+
+	bool IsChallenge() const;
+
 private:
 	void Evaluate();
+	/** Challenges are judged at fixed moments of the simulation, so that two identical games end at the same second. */
+	UFUNCTION() void HandleStatistics();
+	void JudgeChallenge();
+	/** World these objectives were started for: a new one begins to count before they are started again. */
+	uint32 JudgedWorld = 0;
 	void ApplyClimateEvent();
 	void UpdateHints(float DeltaTime);
 

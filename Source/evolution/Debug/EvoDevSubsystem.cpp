@@ -812,9 +812,24 @@ TStatId UEvoDevSubsystem::GetStatId() const
 	RETURN_QUICK_DECLARE_CYCLE_STAT(UEvoDevSubsystem, STATGROUP_Tickables);
 }
 
+void UEvoDevSubsystem::Deinitialize()
+{
+	if (bCarryScript && CarriedLines.IsEmpty()) { for (int32 I = ScriptLine; I < ScriptLines.Num(); ++I) { CarriedLines.Add(ScriptLines[I]); } }
+	Super::Deinitialize();
+}
+
+static FAutoConsoleCommand GEvoCarryCommand(TEXT("evo.CarryScript"), TEXT("evo.CarryScript: the rest of the script goes on after the next map opens"), FConsoleCommandDelegate::CreateLambda([]() { UEvoDevSubsystem::bCarryScript = true; }));
+
 void UEvoDevSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	if (bCarryScript && !CarriedLines.IsEmpty())
+	{
+		bScriptLoaded = true;
+		ScriptLines = MoveTemp(CarriedLines);
+		CarriedLines.Reset();
+		return;
+	}
 
 	FString ScriptPath;
 	if (!bScriptLoaded && FParse::Value(FCommandLine::Get(), TEXT("EvoScript="), ScriptPath))

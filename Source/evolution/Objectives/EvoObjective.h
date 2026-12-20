@@ -249,6 +249,68 @@ protected:
 	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 };
 
+/** Challenges: N living species born on the planet (released ones do not count), each with enough members, on separate lands if asked. */
+UCLASS(meta = (DisplayName = "Species born here"))
+class EVOLUTION_API UEvoObjective_BornSpecies : public UEvoObjective
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	int32 RequiredSpecies = 2;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	int32 MinMembers = 12;
+
+	int32 Count(const UEvoSimulationSubsystem* Simulation) const;
+
+protected:
+	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+};
+
+/** Challenges: separate lands that each hold enough animals. */
+UCLASS(meta = (DisplayName = "Lands inhabited"))
+class EVOLUTION_API UEvoObjective_Lands : public UEvoObjective
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	int32 RequiredLands = 3;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	int32 MinAnimals = 10;
+
+	int32 Count(const UEvoSimulationSubsystem* Simulation) const;
+
+protected:
+	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+};
+
+/** Challenges: at the given minute, the planet (or the lineage of the first species) still counts enough animals. */
+UCLASS(meta = (DisplayName = "Endure"))
+class EVOLUTION_API UEvoObjective_Endure : public UEvoObjective
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	float Minutes = 30.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
+	int32 MinAnimals = 60;
+
+	/** Only the descendants of the first species count. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective")
+	bool bFirstLineage = false;
+
+protected:
+	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+};
+
 /** Stability: total population stays within a band for a duration. */
 UCLASS(meta = (DisplayName = "Stability"))
 class EVOLUTION_API UEvoObjective_Stability : public UEvoObjective

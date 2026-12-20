@@ -256,7 +256,7 @@ void UEvoSimulationSubsystem::UpdatePlants(float Dt)
 	const float GrowthRate = Config->PlantGrowthRate * GrowthScale;
 	const float SeedRate = Config->PlantSeedRate * GrowthScale;
 	const float SpreadRate = Config->PlantSpreadRate;
-	const float BaseFertility = Level ? Level->Planet.BaseFertility : 0.5f;
+	const float BaseFertility = PlanetParams.BaseFertility;
 
 	for (int32 Cell = 0; Cell < N; ++Cell)
 	{

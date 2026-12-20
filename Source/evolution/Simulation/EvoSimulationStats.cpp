@@ -1077,6 +1077,8 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.Research = Research;
 	Out.Chronicle = Chronicle;
 	Out.Life = Life;
+	Out.Setup = Setup;
+	Out.StartModel = StartModel;
 	for (const FEvoPlanting& Planting : Plantings)
 	{
 		if (!Planting.Cover.IsEmpty())
@@ -1141,6 +1143,10 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	}
 
 	LoadConfigs(InLevel);
+	Setup = Snapshot.Setup;
+	if (Setup.Seed == 0) { Setup.Seed = Snapshot.Seed; }
+	StartModel = Snapshot.StartModel;
+	ChoosePlanet(Setup.World);
 	InitializeLayers(Snapshot.GridSubdivisions);
 	const int32 N = Grid->Num();
 	auto CopyLayer = [N](TArray<float>& Dest, const TArray<float>& Source)

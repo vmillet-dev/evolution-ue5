@@ -32,6 +32,8 @@ public:
 	void ShowLineage(int32 SpeciesId, bool bDiscovery = false);
 	/** Opens the book of the planet on a page (the other dialogs close). */
 	void ShowBook(EEvoBookPage Page, int32 Subject = INDEX_NONE);
+	/** A challenge has just been decided: pause, record, and the report. */
+	UFUNCTION() void ShowReport();
 	UEvoBookWidget* GetBook() const { return Book; }
 	bool CloseLineage();
 	void ShowComparison(int32 SpeciesId);

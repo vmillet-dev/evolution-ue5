@@ -55,5 +55,23 @@ evo.Book life -1 2
 wait 0.85
 evo.Shot BookLifeExpert
 wait 0.35
+evo.Book game
+wait 0.85
+evo.CheckUI geometry
+evo.Shot BookGame
+wait 0.35
+evo.Book close
+evo.Challenge Glaciation 600
+wait 0.85
+evo.CheckUI geometry
+evo.Shot Challenge
+wait 0.35
+evo.Challenge Glaciation 1810
+evo.Gallery close
+evo.Book game
+wait 0.85
+evo.CheckUI geometry
+evo.Shot BookReport
+wait 0.35
 evo.Book close
 evo.Quit

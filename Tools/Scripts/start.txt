@@ -1,0 +1,26 @@
+# From the main menu: an ocean, a challenge, then the default game. Launch on L_MainMenu (Tools/RunGame.ps1 -Map /Game/Maps/L_MainMenu).
+evo.CarryScript
+wait 4
+evo.NewGameMenu Ocean start
+wait 0.1
+wait 4
+evo.Setup
+evo.Shot StartOcean
+wait 1
+evo.ToMenu
+wait 0.1
+wait 4
+evo.NewGameMenu Refuge start
+wait 0.1
+wait 4
+evo.Setup
+evo.Shot StartRefuge
+wait 1
+evo.ToMenu
+wait 0.1
+wait 4
+evo.NewGameMenu Generated start
+wait 0.1
+wait 4
+evo.Setup
+evo.Quit

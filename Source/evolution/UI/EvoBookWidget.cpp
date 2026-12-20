@@ -24,7 +24,7 @@ void UEvoBookWidget::NativeConstruct()
 {
 	CloseButton->OnClicked.AddUniqueDynamic(this, &ThisClass::Close);
 	Tabs->ClearChildren();
-	const FText Labels[] = { LOCTEXT("TabResearch", "Research"), LOCTEXT("TabChronicle", "Chronicle"), LOCTEXT("TabCodex", "Codex"), LOCTEXT("TabLife", "Life sheet") };
+	const FText Labels[] = { LOCTEXT("TabResearch", "Research"), LOCTEXT("TabChronicle", "Chronicle"), LOCTEXT("TabCodex", "Codex"), LOCTEXT("TabLife", "Life sheet"), LOCTEXT("TabGame", "Game") };
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Labels) && EntryClass; ++I)
 	{
 		auto* Tab = CreateWidget<UEvoChoiceButtonWidget>(this, EntryClass);
@@ -42,6 +42,7 @@ void UEvoBookWidget::Show(EEvoBookPage InPage, int32 Subject)
 {
 	const bool bTurned = Page != InPage || !IsOpen() || (Subject != INDEX_NONE && Subject != Subjects[static_cast<int32>(InPage)]);
 	Page = InPage;
+	GameNote = FText::GetEmpty();
 	if (Subject != INDEX_NONE) { Subjects[static_cast<int32>(Page)] = Subject; SpecimenShown = INDEX_NONE; }
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	Refresh();
@@ -87,6 +88,7 @@ void UEvoBookWidget::Refresh()
 	case EEvoBookPage::Chronicle: ReadChronicle(); break;
 	case EEvoBookPage::Codex: ReadCodex(); break;
 	case EEvoBookPage::Life: ReadLife(); LifeActions(); break;
+	case EEvoBookPage::Game: ReadGame(); break;
 	}
 	SetText(Heading, HeadingText);
 	SetText(Summary, SummaryText);

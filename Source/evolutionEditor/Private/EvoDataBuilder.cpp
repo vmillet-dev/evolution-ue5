@@ -416,6 +416,11 @@ void FEvoContentBuilder::BuildSettings()
 	Settings->GenomeConfig = TSoftObjectPtr<UEvoGenomeConfig>(FSoftObjectPath(TEXT("/Game/Data/DA_Genome.DA_Genome")));
 	Settings->BiomeSet = TSoftObjectPtr<UEvoBiomeSet>(FSoftObjectPath(TEXT("/Game/Data/DA_Biomes.DA_Biomes")));
 	Settings->DefaultLevel = TSoftObjectPtr<UEvoLevelDefinition>(FSoftObjectPath(TEXT("/Game/Data/Levels/DA_Level_Prototype.DA_Level_Prototype")));
+	Settings->Challenges.Reset();
+	for (const TCHAR* Name : { TEXT("Archipelago"), TEXT("Glaciation"), TEXT("Refuge") })
+	{
+		Settings->Challenges.Add(TSoftObjectPtr<UEvoLevelDefinition>(FSoftObjectPath(FString::Printf(TEXT("/Game/Data/Levels/DA_Challenge_%s.DA_Challenge_%s"), Name, Name))));
+	}
 	Settings->MenuBackgroundLevel = TSoftObjectPtr<UEvoLevelDefinition>(FSoftObjectPath(TEXT("/Game/Data/Levels/DA_Level_MenuBackground.DA_Level_MenuBackground")));
 	Settings->PlanetMap = FSoftObjectPath(TEXT("/Game/Maps/L_Planet.L_Planet"));
 	Settings->MainMenuMap = FSoftObjectPath(TEXT("/Game/Maps/L_MainMenu.L_MainMenu"));

@@ -27,7 +27,15 @@ void UEvoGameInstance::OpenPlanetMap()
 
 void UEvoGameInstance::StartNewGame(UEvoLevelDefinition* Level)
 {
+	StartGame(Level, FEvoGameSetup());
+}
+
+void UEvoGameInstance::StartGame(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot)
+{
 	PendingLevel = Level;
+	PendingSetup = Setup;
+	PendingModel = FEvoPlanetModel();
+	if (!ModelSlot.IsEmpty()) { GetSubsystem<UEvoSaveSubsystem>()->LoadModel(ModelSlot, PendingModel, &PendingSetup.ModelName); }
 	bPendingLoad = false;
 	OpenPlanetMap();
 }
@@ -93,9 +101,13 @@ bool UEvoGameInstance::ConsumePendingLoad()
 	return bResult;
 }
 
-UEvoLevelDefinition* UEvoGameInstance::ConsumePendingLevel()
+UEvoLevelDefinition* UEvoGameInstance::ConsumePendingLevel(FEvoGameSetup& OutSetup, FEvoPlanetModel& OutModel)
 {
 	UEvoLevelDefinition* Result = PendingLevel;
 	PendingLevel = nullptr;
+	OutSetup = PendingSetup;
+	OutModel = MoveTemp(PendingModel);
+	PendingSetup = FEvoGameSetup();
+	PendingModel = FEvoPlanetModel();
 	return Result;
 }

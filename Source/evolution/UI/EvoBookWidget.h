@@ -23,11 +23,13 @@ enum class EEvoBookPage : uint8
 	Research,
 	Chronicle,
 	Codex,
-	Life
+	Life,
+	/** The game itself: rules, goals, report and records. */
+	Game
 };
 
 /**
- * One panel with four pages that share their layout: a tree or a list on the left, the details of the selected entry on
+ * One panel whose pages that share their layout: a tree or a list on the left, the details of the selected entry on
  * the right, actions below. Everything is read from the simulation; the only orders it gives are the choices of research.
  * EvoBookWidget.cpp holds the layout, EvoBookResearch.cpp and the other EvoBook*.cpp what each page reads.
  */
@@ -114,6 +116,8 @@ private:
 	void ReadGenes(const struct FEvoCreature& C, int32 Depth);
 	void ReadFit(const struct FEvoCreature& C, int32 Depth);
 	void LifeActions();
+	void ReadGame();
+	void RunGameAction(FName Command);
 	void ShowNeeds();
 	void ShowLines();
 	void ShowEntries();
@@ -123,7 +127,9 @@ private:
 	FLinearColor LineColor(ELine Style) const;
 
 	EEvoBookPage Page = EEvoBookPage::Research;
-	int32 Subjects[4] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE };
+	int32 Subjects[5] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE };
+	/** What the last order of the game page did. */
+	FText GameNote;
 	int32 ReadingLevel = 0;
 	/** Chronicle: everything, gestures, firsts and eras, life. */
 	int32 Filter = 0;

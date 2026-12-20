@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/GameInstance.h"
+#include "Simulation/EvoGameSetup.h"
 #include "EvoGameInstance.generated.h"
 
 class UEvoLevelDefinition;
@@ -23,6 +24,9 @@ public:
 	/** Opens the planet map and starts Level (null = project default level). */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	void StartNewGame(UEvoLevelDefinition* Level = nullptr);
+
+	/** Same with the choices of the player. ModelSlot: shaped planet to start from (empty: none). */
+	void StartGame(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot = FString());
 
 	/** Opens the planet map and loads the saved game. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
@@ -50,7 +54,7 @@ public:
 
 	/** Consumed by the game mode when the planet map starts. */
 	bool ConsumePendingLoad();
-	UEvoLevelDefinition* ConsumePendingLevel();
+	UEvoLevelDefinition* ConsumePendingLevel(FEvoGameSetup& OutSetup, FEvoPlanetModel& OutModel);
 
 	UPROPERTY(Config, BlueprintReadOnly, Category = "Evolution|Options")
 	bool bAutoPauseOnMajorEvents = true;
@@ -65,6 +69,8 @@ private:
 	TObjectPtr<UEvoLevelDefinition> PendingLevel;
 
 	bool bPendingLoad = false;
+	UPROPERTY(Transient) FEvoGameSetup PendingSetup;
+	UPROPERTY(Transient) FEvoPlanetModel PendingModel;
 	/** Slot to load (empty: the player's save). */
 	FString PendingSlot;
 };
