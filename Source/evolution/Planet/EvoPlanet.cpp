@@ -53,6 +53,8 @@ AEvoPlanet::AEvoPlanet()
 	Atmosphere->SetupAttachment(Root);
 	Atmosphere->Subdivisions = 4;
 	Atmosphere->SetCastShadow(false);
+	// Concentric shells tie in distance sorting. Draw the halo after water (0) and spray (1).
+	Atmosphere->TranslucencySortPriority = 2;
 
 	BrushPreview = CreateDefaultSubobject<UEvoBrushPreviewComponent>(TEXT("BrushPreview"));
 	BrushPreview->SetupAttachment(Root);
