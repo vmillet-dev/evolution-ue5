@@ -3,9 +3,19 @@
 Référence du 19 décembre 2026, code `84ddd91`, français, 1920 × 1080.
 [Menu](5D/menu.png) · [Planète](5D/Orbit.png) · [Terre](5D/Island.png) · [Suivi](5D/Follow.png) · [Galerie](5D/Tree.png) · [Labo](5D/Lab.png) · [Rives](5D/Shores.png) · [Accélération](5D/Rush.png).
 
+Version 6A du 20 décembre 2026, français, 1920 × 1080 avec texte agrandi.
+[Menu](6A/menu.png) · [Terre et altitude](6A/Island.png) · [Galerie](6A/Tree.png) · [Labo](6A/Lab.png) · [Rives](6A/Shores.png) · [Accélération](6A/Rush.png).
+
+Le rendu du vivant a évolué entre les deux séries. Pour comparer l’interface, regarder notamment
+le déplacement des données de case vers la gauche, la place disponible pour les noms et le
+bilan de population en haut de l’écran. La capture Terre montre le cas où une naissance a eu
+lieu depuis le dernier relevé de l’objectif.
+
 Rejouer `Tools/CaptureUI.ps1 -Culture fr -Height 1080`, puis avec `-Menu`. Images et logs dans
 `Saved/UI`. Le scénario fixe la graine de départ et les expériences. Le temps réel, le survol,
-le nom initial du journal et le nombre de pas pendant l’accélération peuvent varier.
+le nom initial du journal et le nombre de pas pendant l’accélération peuvent varier. Dans ce
+scénario, la commande de redémarrage conserve dans le journal une entrée du monde précédent.
+Seule l’espèce du nouveau monde entre dans le bilan.
 Les captures illustrent des états, les lignes suivantes couvrent aussi les contenus défilants.
 
 ## Correspondance des lectures et des gestes
@@ -14,14 +24,14 @@ Les captures illustrent des états, les lignes suivantes couvrent aussi les cont
 |---|---|---|
 | Nouvelle partie, continuer si sauvegarde, langue FR/EN, quitter, conseil de rotation | Menu principal | Même menu |
 | Reprendre, sauvegarder et retour d’état, charger si sauvegarde, recommencer, pause automatique, menu principal | Échap en observation | Même menu de pause |
-| Numéro et total des objectifs, texte, barre, compte exact et défis facultatifs | Haut gauche | Objectifs |
+| Numéro et total des objectifs, texte, barre, compte exact et défis facultatifs | Haut gauche | Objectifs, avec le dernier relevé pour la progression de population |
 | Heure simulée, génération maximale, énergie divine courante / maximum et jauge si activée | Haut droit | Temps |
 | Pause et reprise (Espace), ×1, ×10, ×100, accélérer (+ ou =), ralentir (−), pavé inclus | Temps et témoin central | Temps et témoin central |
 | Aide contextuelle, erreurs, confirmation, événement majeur et éventuelle pause | Centre | Centre |
 | Heure, catégorie, récit, replier, filtrer Découvertes et repas, défiler, Voir vers la case et l’espèce | Journal gauche | Journal gauche |
 | Clic droit ou milieu glissé, flèches, molette, survol, contour de zone | Planète | Planète |
 | Clic gauche sans outil pour inspecter, double clic pour suivre, marques blanches, génération, énergie (%) et âge (s) | Planète et fiche d’espèce | Identique |
-| Espèce précédente/suivante, renommer, effectif et génération ou extinction et pic, comparaison | Inspecteur droit | Même fiche défilante |
+| Espèce précédente/suivante, renommer, effectif et génération ou extinction et pic, comparaison | Inspecteur droit | Même fiche défilante, effectif en direct |
 | Régime, pattes, portée, parent, parts énergétiques par aliment, captures/tentatives et masse ou attaques/fuites, cause de décès, confort par facteur et unité | Détails de la fiche | Identique |
 | Bénédiction et secondes restantes, fruits, fièvre, parasites, planage potentiel ou observé, atterrissages, membrane, escalade, canopée et conditions au survol | Fiche | Identique |
 | Courbes historiques population + gène, légende, gène suivant, barres de chaque gène et valeurs (%) | Fiche défilante | Identique |
@@ -70,9 +80,28 @@ Le parcours inclut un nom long dans la galerie et le journal, le détail d’une
 effets, une météorite sélectionnée, Recherche, Disposition et le menu de pause. L’option `-Large`
 agrandit le texte sans modifier les préférences du joueur. Les contrôles portent sur le cadrage
 et les intersections des panneaux du HUD, le déplacement, le verrouillage, la taille et la remise
-à zéro, l’ordre des dix raccourcis et l’annulation du relief avec remboursement.
+à zéro, l’ordre des dix raccourcis, le choix d’un favori et l’annulation du relief avec remboursement.
+En pause avec une seule espèce, la fiche et le bandeau doivent afficher le nombre de créatures
+présentes. L’objectif précise le dernier relevé qui a servi à sa progression.
 La vérification des panneaux externes ne détecte pas un débordement à l’intérieur d’un bouton.
 Comparer aussi les images.
+
+Pour rejouer les contrôles avec le texte agrandi depuis la racine du projet, après compilation du jeu
+et génération des widgets, lancer les commandes suivantes dans PowerShell.
+
+```powershell
+foreach ($height in 720,1080,1440) {
+    foreach ($culture in "fr","en") {
+        .\Tools\CaptureUI.ps1 -Height $height -Culture $culture -Large
+        .\Tools\CaptureUI.ps1 -Height $height -Culture $culture -Large -Menu
+    }
+}
+.\Tools\CaptureUI.ps1 -Height 1080 -Culture fr -Laboratory
+```
+
+Le scénario de laboratoire complet ajoute la sauvegarde et le rechargement, l’expiration des
+effets, les signets du journal et l’objectif de froid. Il crée une sauvegarde de test distincte
+`EvoUITest_<identifiant>` dans `Saved/SaveGames`.
 
 ## Essais joueur
 

@@ -1,19 +1,23 @@
 # Standalone captures, without clearing the player's screenshot directory.
 param([ValidateSet("fr","en")] [string]$Culture="fr",
       [ValidateSet(720,1080,1440)] [int]$Height=1080,
-      [switch]$Menu, [switch]$Large)
+      [switch]$Menu, [switch]$Large, [switch]$Laboratory)
 $ErrorActionPreference = "Stop"
+if ($Menu -and $Laboratory) { throw "Choose either -Menu or -Laboratory." }
 . "$PSScriptRoot\EvoEnv.ps1"
 $width = [int]($Height * 16 / 9)
 $tag = "$Culture-$Height" + $(if ($Large) { "-large" })
+if ($Laboratory) { $tag += "-lab" }
 $out = Join-Path $EvoRoot "Saved\UI\$tag"
 New-Item -ItemType Directory -Force $out | Out-Null
 $map = if ($Menu) { "L_MainMenu" } else { "L_Planet" }
-$scriptFile = if ($Menu) { "menu.txt" } else { "ui.txt" }
+$scriptFile = if ($Menu) { "menu.txt" } elseif ($Laboratory) { "laboratory.txt" } else { "ui.txt" }
 $log = Join-Path $out "$map.log"
 $scriptPath = Join-Path $PSScriptRoot "Scripts\$scriptFile"
 $run = [guid]::NewGuid().ToString("N")
 $scriptText = (Get-Content $scriptPath -Raw) -replace 'evo.Shot ', "evo.Shot ${run}_"
+# Exercise save/restore in a separate test slot without replacing an existing save.
+if ($Laboratory) { $scriptText = $scriptText.Replace("EvoLabTest", "EvoUITest_$run") }
 $scriptText | Set-Content "$out\$scriptFile" -Encoding ascii
 $gameArgs = @("`"$EvoProject`"", "/Game/Maps/$map", "-game", "-EvoTestUI", "-RenderOffscreen", "-ForceRes",
     "-ResX=$width", "-ResY=$Height", "-culture=$Culture", "-unattended", "-NoSound", "-nosplash",
@@ -45,4 +49,5 @@ $passed = [regex]::Matches($report, 'LogEvolution: Display: evo\.(CheckUI|TestLa
 if ($passed.Count -ne $checks.Count -or $report -match 'LogEvolution: (Error|.*FAILED)|Ensure condition failed|Fatal error') {
     throw "UI checks failed ($log)"
 }
-Write-Output "$tag - $($passed.Count) checks passed"
+if ($checks.Count) { Write-Output "$tag - $($passed.Count) checks passed" }
+else { Write-Output "$tag - menu captured at ${width}x$Height" }

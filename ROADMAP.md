@@ -813,11 +813,12 @@ de base à l'atelier.
   Conserver les raccourcis directs et permettre d'épingler ses outils favoris. Pour chaque outil,
   montrer son nom, son geste, sa portée, son coût éventuel, sa durée et la manière de l'annuler.
   Distinguer les effets immédiats des changements progressifs et expliquer les actions indisponibles.
-- [ ] Vérifier chaque tranche suivante en français et en anglais, en 1280 × 720, 1920 × 1080 et
+- [x] Vérifier chaque tranche suivante en français et en anglais, en 1280 × 720, 1920 × 1080 et
   2560 × 1440, avec texte agrandi. Comparer les captures, notamment à ×100 avec journal rempli,
   noms longs et plusieurs effets actifs. Corriger les chevauchements et les textes tronqués.
+  *(Parcours vérifié pour la 6A, à rejouer à chaque tranche.)*
 
-**Validation** — Sans consigne sur les commandes, un nouveau joueur trouve comment créer une île,
+**Validation joueur à faire** — Sans consigne sur les commandes, un nouveau joueur trouve comment créer une île,
 annuler son geste et lire l'altitude d'une case. L'inventaire confirme qu'aucune donnée de la 5D
 n'a disparu ou été reléguée derrière un nouveau menu. Reprendre aussi l'essai des deux rives de 5D.
 
@@ -1362,3 +1363,9 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   Compilation Win64 réussie, 562 traductions renseignées, aucune manquante. À 720p agrandi
   en français et anglais, le nouveau contrôle vérifie que la fiche de l’unique espèce et le
   bandeau comptent les mêmes individus que la simulation, même en pause après une naissance.
+- 20/12/2026 — 6A, [captures de comparaison et protocole](Docs/UI/Inventaire.md).
+  90 contrôles réussis en texte agrandi sur la planète, 15 par combinaison de langue
+  (FR/EN) et de résolution (720p, 1080p et 1440p). Menu principal capturé aux mêmes
+  résolutions dans les deux langues. Les six étapes du laboratoire passent
+  à 1080p en français, y compris les deux rives, la sauvegarde et le rechargement sur un
+  emplacement de test isolé. L’essai sans indication des commandes reste à faire.
