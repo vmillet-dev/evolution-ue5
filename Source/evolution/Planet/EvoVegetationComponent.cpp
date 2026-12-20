@@ -51,7 +51,8 @@ namespace EvoVegetationPrivate
 		Data.Reserve(Current * 4);
 		Data.Append(CustomData);
 		Data.SetNumZeroed(Current * 4);
-		Ism->SetCustomData(0, Current - 1, Data, true);
+		// UE already queues the instance update. Recreating the primitive discards its render history.
+		Ism->SetCustomData(0, Current - 1, Data, false);
 	}
 }
 

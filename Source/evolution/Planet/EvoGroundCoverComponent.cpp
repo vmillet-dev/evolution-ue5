@@ -70,7 +70,7 @@ namespace EvoGroundCoverPrivate
 		Data.Reserve(Current * 4);
 		Data.Append(CustomData);
 		Data.SetNumZeroed(Current * 4);
-		Ism->SetCustomData(0, Current - 1, Data, true);
+		Ism->SetCustomData(0, Current - 1, Data, false);
 	}
 }
 

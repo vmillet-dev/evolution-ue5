@@ -55,9 +55,11 @@ bool UEvoSimulationSubsystem::CanOccupy(const FEvoCreature& C, int32 Cell, uint8
 		&& IsLayerOpen(Cell, Layer);
 }
 
-float UEvoSimulationSubsystem::GetSunAngle() const
+float UEvoSimulationSubsystem::GetSunAngle(bool bInterpolateForDisplay) const
 {
-	return FMath::Fmod(35.f + 360.f * GetSimTime() / FMath::Max(10.f, Config->DaySeconds), 360.f);
+	// Biological rules still read the angle at the last completed simulation step.
+	const float Substep = bInterpolateForDisplay ? GetInterpolationAlpha() * GetStepDuration() : 0.f;
+	return FMath::Fmod(35.f + 360.f * (GetSimTime() + Substep) / FMath::Max(10.f, Config->DaySeconds), 360.f);
 }
 
 bool UEvoSimulationSubsystem::IsNight(int32 Cell) const

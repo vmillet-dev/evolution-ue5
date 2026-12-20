@@ -224,7 +224,7 @@ void UEvoAmbientLifeComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 		}
 		if (Data.Transforms.Num() == Ism->GetInstanceCount() && Data.Transforms.Num() > 0)
 		{
-			Ism->BatchUpdateInstancesTransforms(0, Data.Transforms, false, true, true);
+			Ism->BatchUpdateInstancesTransforms(0, Data.Transforms, false, false, true);
 		}
 	}
 }

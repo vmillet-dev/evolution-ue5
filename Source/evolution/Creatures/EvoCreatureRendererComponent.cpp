@@ -985,7 +985,7 @@ void UEvoCreatureRendererComponent::SyncInstances(UInstancedStaticMeshComponent*
 		Data.Reserve(Current * NumCustomFloats);
 		Data.Append(*CustomData);
 		Data.SetNumZeroed(Current * NumCustomFloats);
-		Ism->SetCustomData(0, Current - 1, Data, true);
+		Ism->SetCustomData(0, Current - 1, Data, false);
 	}
 }
 

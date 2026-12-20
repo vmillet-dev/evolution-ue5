@@ -325,7 +325,7 @@ public:
 	const TArray<float>& GetTreeCover() const { return TreeCover; }
 	const TArray<float>& GetFruit() const { return Fruit; }
 	const TArray<uint16>& GetCanopyCounts() const { return LayerCount[1]; }
-	float GetSunAngle() const;
+	float GetSunAngle(bool bInterpolateForDisplay = false) const;
 	/** True where the sun is below the horizon (local night of the cell). */
 	bool IsCellNight(int32 Cell) const { return IsNight(Cell); }
 	/** True if the habitat layer exists in the cell (trees for the canopy, water for swimmers, fertile soil for burrows...). */

@@ -154,7 +154,7 @@ void AEvoSkyEnvironment::Tick(float DeltaSeconds)
 	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this); Simulation && Simulation->IsRunning())
 	{
 		if (!Simulation->IsPaused()) { bPreviewSun = false; }
-		if (!bPreviewSun) { SunAngle = Simulation->GetSunAngle(); }
+		if (!bPreviewSun) { SunAngle = Simulation->GetSunAngle(true); }
 	}
 	else { SunAngle = FMath::Fmod(SunAngle + 360.f * DeltaSeconds / DayLength, 360.f); }
 	ApplySunAngle();
