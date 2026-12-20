@@ -134,10 +134,6 @@ void UEvoSpeciesInspectorWidget::Refresh()
 	}
 	DisplayedSpecies = Species.Id;
 
-	SetText(PopulationText, Species.bExtinct
-		? FText::Format(LOCTEXT("Extinct", "Extinct  \u00B7  peak {0}"), FText::AsNumber(Species.PeakPopulation))
-		: FText::Format(LOCTEXT("Population", "{0} individuals  \u00B7  generation {1}"), FText::AsNumber(Species.Population), FText::AsNumber(Species.MaxGeneration)));
-
 	// Main cause of death explains the selection pressure (old age is not a pressure).
 	int32 BestCause = INDEX_NONE;
 	int32 BestCount = 0;
@@ -215,7 +211,8 @@ void UEvoSpeciesInspectorWidget::Refresh()
 		: LOCTEXT("FoodUnknown", "Food: measured after the first minute");
 	const FEvoEcologyRecord& E = Species.Ecology;
 	const float FruitShare = Eaten > 0.f ? Report.FruitEnergy / Eaten : 0.f;
-	int32 Sick = 0, Carriers = 0;
+	// Count residents directly. The last statistics tick may predate a birth or release in pause.
+	int32 Living = 0, Sick = 0, Carriers = 0;
 	int32 Residents[EvoLayerCount] = {};
 	int32 Ready[static_cast<int32>(EEvoAdaptation::Shell) + 1] = {};
 	for (const FEvoCreature& C : Simulation->GetCreatures())
@@ -223,12 +220,17 @@ void UEvoSpeciesInspectorWidget::Refresh()
 		if (C.SpeciesId != Species.Id) { continue; }
 		Sick += C.Ecology.Fever > 0.f;
 		Carriers += C.Ecology.Parasite > 0.f;
+		++Living;
 		++Residents[C.Layer];
 		for (const auto& Rule : Simulation->GetConfig()->Adaptations)
 		{
 			Ready[static_cast<int32>(Rule.Ability)] += Simulation->HasAbility(C, Rule.Ability);
 		}
 	}
+	SetText(PopulationText, Species.bExtinct
+		? FText::Format(LOCTEXT("Extinct", "Extinct  \u00B7  peak {0}"), FText::AsNumber(Species.PeakPopulation))
+		: FText::Format(LOCTEXT("Population", "{0} individuals  \u00B7  generation {1}"), FText::AsNumber(Living), FText::AsNumber(Species.MaxGeneration)));
+
 	const FText Dependency = Eaten > 0.f ? FText::AsPercent(FruitShare) : FText::FromString(TEXT("—"));
 	const FText Ecology = FText::Format(LOCTEXT("EcoSummaryFruit", "Fruit {0} of the energy · fever {1} · parasites {2}"),
 		Dependency, FText::AsNumber(Sick), FText::AsNumber(Carriers));

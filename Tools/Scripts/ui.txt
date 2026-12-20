@@ -12,6 +12,7 @@ evo.Select 2
 evo.Speed 0
 wait 0.85
 evo.CheckUI geometry
+evo.CheckUI census
 evo.Shot Island
 wait 0.35
 evo.CheckUI layout

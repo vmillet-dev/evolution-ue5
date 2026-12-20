@@ -90,6 +90,7 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|UI")
 	void TogglePauseMenu();
+	bool IsPauseMenuOpen() const;
 	void UndoTerraform();
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|UI")

@@ -167,7 +167,10 @@ void UEvoHUDWidget::ArrangePanels()
 	CastChecked<USizeBox>(Inspector->GetRootWidget())->SetMaxDesiredHeight(
 		FMath::Max(120.f, Height - InspectorTop - HeatmapPanel->GetDesiredSize().Y - 36));
 
-	const bool bDialog = Lineage->IsVisible() || ComparisonPanel->IsVisible();
+	const auto* Controller = GetEvoController();
+	const bool bMenu = Controller && Controller->IsPauseMenuOpen();
+	const bool bDialog = bMenu || Lineage->IsVisible() || ComparisonPanel->IsVisible();
+	PausedText->GetParent()->SetRenderOpacity(bMenu ? 0.f : 1.f);
 	const float BelowCensus = 35 + Census->GetDesiredSize().Y;
 	auto Position = [](UWidget* Panel, float Y)
 	{

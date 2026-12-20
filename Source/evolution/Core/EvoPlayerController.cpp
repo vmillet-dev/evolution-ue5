@@ -172,7 +172,7 @@ void AEvoPlayerController::UpdateHover()
 {
 	HoveredCell = INDEX_NONE;
 	// Also guard a held stroke that started on the planet and crossed a panel.
-	if ((PauseMenu && PauseMenu->IsInViewport()) || (HUDWidget && HUDWidget->BlocksPlanetInput()))
+	if (IsPauseMenuOpen() || (HUDWidget && HUDWidget->BlocksPlanetInput()))
 	{
 		if (bApplyingPower) { HandleUsePowerCompleted(FInputActionValue()); }
 		return;
@@ -361,7 +361,7 @@ void AEvoPlayerController::HandleUsePowerCompleted(const FInputActionValue& Valu
 
 void AEvoPlayerController::HandleCancel(const FInputActionValue& Value)
 {
-	if (PauseMenu && PauseMenu->IsInViewport()) { TogglePauseMenu(); return; }
+	if (IsPauseMenuOpen()) { TogglePauseMenu(); return; }
 	if (HUDWidget && HUDWidget->CloseLineage()) { return; }
 	if (PendingConfirmCell != INDEX_NONE)
 	{
@@ -537,10 +537,15 @@ void AEvoPlayerController::ShowStatus(const FText& Message, float Duration)
 	StatusRemaining = Duration;
 }
 
+bool AEvoPlayerController::IsPauseMenuOpen() const
+{
+	return PauseMenu && PauseMenu->IsInViewport();
+}
+
 void AEvoPlayerController::TogglePauseMenu()
 {
 	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
-	if (PauseMenu && PauseMenu->IsInViewport())
+	if (IsPauseMenuOpen())
 	{
 		PauseMenu->RemoveFromParent();
 		if (bPausedByMenu && Simulation)

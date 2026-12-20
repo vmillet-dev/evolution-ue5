@@ -182,13 +182,15 @@ Le bandeau indique les espèces et individus vivants. Les variations entre paren
 sur la période indiquée, jusqu’à une minute simulée. La ligne du dessous distingue les naissances
 des lâchers, compte les décès et extinctions et compare le stock mondial d’herbe en début et en
 fin de période. Les records sont mesurés depuis le début de la session ou le chargement.
+La fiche d’espèce compte les individus en vie, y compris en pause. Le « Dernier relevé »
+de l’objectif correspond au dernier décompte utilisé pour valider sa progression.
 Les découvertes comprennent les espèces éteintes. **Recherche** affiche un aperçu des seuils,
 sans effet sur les gènes.
 
 **Texte ±** change la taille dans les menus et en jeu. Cliquez sur **Disposition**, faites glisser
 un panneau pour le déplacer et maintenez Maj en le faisant glisser horizontalement pour régler sa
 taille. Le clic droit verrouille ou déverrouille le panneau. **Terminer** rend la main à la planète,
-**Rétablir** restaure la disposition d’origine.
+**Rétablir** restaure la disposition d’origine. La disposition est propre à la partie en cours.
 
 ## Ce que vous pouvez observer
 

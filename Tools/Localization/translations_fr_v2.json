@@ -446,5 +446,6 @@
 "Living species": "Espèces vivantes",
 "{0}  ({1})": "{0}  ({1})",
 "Session best {0} · Discovered {1}": "Record de session {0} · Découvertes {1}",
-"Session best {0}": "Record de session {0}"
+"Session best {0}": "Record de session {0}",
+"Last count · {0}": "Dernier relevé · {0}"
 }

@@ -3,6 +3,7 @@
 #include "UI/EvoPowerButtonWidget.h"
 #include "Core/EvoPlayerController.h"
 #include "Components/Button.h"
+#include "Components/TextBlock.h"
 #include "Components/CanvasPanel.h"
 #include "Components/WrapBox.h"
 #include "Components/HorizontalBox.h"
@@ -46,6 +47,18 @@ namespace EvoUITests
 			Visible.Add(Panel);
 		}
 		return bOK && Visible.Num() >= 9;
+	}
+
+	// The island fixture pauses just after the first birth, before the next statistics tick.
+	static bool CheckCensus(UEvoHUDWidget& Hud)
+	{
+		auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
+		auto* Inspector = Cast<UUserWidget>(Hud.GetWidgetFromName(TEXT("Inspector")));
+		auto* Species = Inspector ? Cast<UTextBlock>(Inspector->GetWidgetFromName(TEXT("PopulationText"))) : nullptr;
+		auto* Total = Cast<UTextBlock>(Hud.GetWidgetFromName(TEXT("IndividualCount")));
+		if (!Sim || !Sim->IsPaused() || Sim->GetAllSpecies().Num() != 1 || !Species || !Total) { return false; }
+		const FString Expected = FText::AsNumber(Sim->GetTotalPopulation()).ToString() + TEXT(" ");
+		return Species->GetText().ToString().StartsWith(Expected) && Total->GetText().ToString().StartsWith(Expected);
 	}
 
 	static bool CheckLayout(UEvoHUDWidget& Hud)
@@ -139,13 +152,14 @@ namespace EvoUITests
 		return bChanged && !Powers->CanUndo() && Original == Sim->GetAltitudes() && FMath::IsNearlyEqual(Energy, Powers->GetEnergy());
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|layout|tools (test worlds only)"),
+	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|census|layout|tools (test worlds only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* PC = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			auto* Hud = PC ? PC->GetHUDWidget() : nullptr;
 			const FString Mode = Args.IsEmpty() ? TEXT("geometry") : Args[0];
 			const bool bPassed = Hud && (Mode == TEXT("geometry") ? CheckGeometry(*Hud)
+				: Mode == TEXT("census") ? CheckCensus(*Hud)
 				: Mode == TEXT("layout") ? CheckLayout(*Hud) : Mode == TEXT("tools") && CheckTools(*Hud));
 			UE_LOG(LogEvolution, Display, TEXT("evo.CheckUI %s: %s"), *Mode, bPassed ? TEXT("PASSED") : TEXT("FAILED"));
 		}));

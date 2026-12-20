@@ -794,17 +794,18 @@ de base à l'atelier.
   Pour chaque élément, indiquer où il se lit avant et après. Conserver les valeurs exactes, unités,
   courbes, légendes, historiques et comparaisons. Toute information visible par défaut le reste,
   sans clic supplémentaire ni passage obligé par une infobulle.
-- [ ] Harmoniser menus et interface de jeu avec une typographie redimensionnable, des chiffres
+- [x] Harmoniser menus et interface de jeu avec une typographie redimensionnable, des chiffres
   alignés, des espacements réguliers, des fonds contrastés de jour comme de nuit et des icônes
   accompagnées de libellés. Distinguer sélection, disponibilité et danger par la forme et le texte
-  en plus de la couleur. *(en cours, vérifier les menus et le parcours bilingue)*
+  en plus de la couleur.
 - [ ] Organiser les commandes autour de la planète. Garder visibles le temps, la vitesse, l'énergie
   quand elle s'applique, les objectifs, le journal, les cartes, l'inspecteur et l'outil actif.
   Permettre de déplacer, redimensionner et épingler les panneaux, puis de rétablir la disposition.
   Préserver la vue sur la zone visée et empêcher les clics à travers les panneaux.
   *(en cours, disposition et gestes testés, validation en jeu à poursuivre)*
 - [ ] Afficher en permanence **Espèces vivantes** et **Individus vivants** côte à côte, leur
-  tendance et le prochain palier de recherche. *(en cours, records de session et paliers indicatifs)* Distinguer les effectifs actuels, les records et
+  tendance et le prochain palier de recherche. *(en cours, records de session et paliers indicatifs)*
+  Distinguer les effectifs actuels, les records et
   le nombre d'espèces découvertes depuis le début. Relier une baisse aux naissances, décès,
   extinctions et ressources observés sur la même période.
 - [x] Donner un accès direct à **Édition**, **Pouvoirs**, **Labo** et **Recherche**.
@@ -1356,3 +1357,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   des 16 widgets réussies. 84 contrôles en jeu réussis sur six parcours en texte agrandi
   (FR et EN, 720p, 1080p et 1440p), dont navigation entre onglets, ajout, sélection et retrait
   d’un favori sans écrire dans les préférences. Le script contrôle aussi les dimensions des PNG.
+- 20/12/2026 — 6A, effectif de la fiche en direct et mention du dernier relevé dans l’objectif,
+  sans changer le calcul de victoire. Masquage des consignes derrière le menu de pause.
+  Compilation Win64 réussie, 562 traductions renseignées, aucune manquante. À 720p agrandi
+  en français et anglais, le nouveau contrôle vérifie que la fiche de l’unique espèce et le
+  bandeau comptent les mêmes individus que la simulation, même en pause après une naissance.
