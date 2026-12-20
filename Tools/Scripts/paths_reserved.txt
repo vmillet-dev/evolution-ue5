@@ -1,0 +1,5 @@
+# Calibration of the path bench on the reserved seeds (3000 + 7919 k): the verdicts must agree with paths.txt.
+wait 3
+evo.NewGame 8919
+evo.TestPath Calibration all 3000 3 10
+evo.Quit

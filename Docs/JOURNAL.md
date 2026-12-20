@@ -335,3 +335,15 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   commencer sans animal. Rejoués ensuite : référence 54,3 / 54,0 / 449,0, 10/10 rejeux
   identiques, sauvegardes v2 à v11, Labo 6/6, 12 séries de captures (FR/EN, 720p à 1440p, texte agrandi).
   Restent à faire : essais joueur, README et inventaire.
+- 20/12/2026 : 7A (A1 à A4), le jeu ne change pas. Témoins gelés à `7f36eec` (`Tools/Fixtures/Witness/7A`, `EvoV12.sav`) :
+  après la tranche, 30 graines et 30 rejeux identiques colonne par colonne (`CompareBench.ps1`), 139 corps fixes identiques,
+  sauvegardes v2 à v12 relues. Chartes `Content/Charters` (Legs, Temperature prêtes ; ForelimbBud, Noise brouillons),
+  validateur `-ValidateEvolution` : 0 erreur, 35/35 contre-exemples refusés. Galerie : 1 000 génomes, 0 pose invalide,
+  10/10 poses abîmées refusées, 154 pièces au plus, 56 corps sans foyer. `evo.TestForms` PASSED. Banc des voies :
+  `evo.TestPathStats` 6/6, étalonnage 4/4 conforme sur 1000 (fourrure à 0 °C après deux milieux trop froids où tous
+  mouraient). Graines réservées 3000 : A = B exact, fourrure +0,49 [+0,35 ; +0,67], mais cuirasse « à confirmer »
+  (−0,26 [−0,51 ; +0,06]) et faux désavantage de A = B à tirages séparés (−0,11 [−0,20 ; −0,01]) : effets de ~10 % non
+  tranchés à 10 graines × 3 répétitions. Marches actuelles : 3 conformes sur 8 (voir la roadmap). Coûts :
+  0,41 ms/pas à 840 individus (climat 0,03, plantes 0,13, créatures 0,23), 0,6–0,7 ms à 2 000 ; phénotype 1 µs ;
+  snapshot 1,2 Mo à 795 individus ; rendu en pause 143 / 132 / 93 images/s (orbite, mi-hauteur, sol), ×100 à 2 000
+  individus non atteint (×19 à ×29).

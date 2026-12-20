@@ -4,12 +4,14 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
-**7A — A1 (geler les témoins) et A2 (chartes et validateur).** Rien n'est commencé.
+**7B-1 — B1 et B2 : hérédité, développement, appuis.** La 7A est faite (20/12/2026) : attendre la décision du
+propriétaire sur les points ouverts ci-dessous avant d'aller au-delà des documents de conception.
 
 ## À lire au début d'une session
 
 1. Ce fichier.
 2. Dans l'instruction technique : la section du lot, « Contrats communs », « Les douze arbitrages » et « Vérification et clôture ».
+   Pour les outils de la 7A (témoins, chartes, validateur, galerie, banc des voies) : [PHASE_7_OUTILS.md](PHASE_7_OUTILS.md).
 3. Dans la [roadmap](../ROADMAP.md) : « Arbitrages » et la phase 7 seulement.
 
 ## À faire à la fin d'une session
@@ -22,9 +24,9 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 
 | Fait | Session | Contenu |
 |---|---|---|
-| [ ] | 7A-1 | A1 témoins, A2 chartes et validateur |
-| [ ] | 7A-2 | A3 budgets, galerie, classification des formes |
-| [ ] | 7A-3 | A4 banc des voies de référence |
+| [x] | 7A-1 | A1 témoins, A2 chartes et validateur |
+| [x] | 7A-2 | A3 budgets, galerie, classification des formes |
+| [x] | 7A-3 | A4 banc des voies de référence |
 | [ ] | 7B-1 | B1 et B2 : hérédité, développement, appuis |
 | [ ] | 7B-2 | B3 : mutation et viabilité |
 | [ ] | 7B-3 | B4 et B5 : recherche, spéciation, sauvegarde |
@@ -42,6 +44,20 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 
 ## Notes pour la suite
 
-- Faire la sauvegarde témoin **v12** dès A1, avant de modifier une propriété sérialisée (commandes dans « Vérification et clôture »). `Tools/Fixtures/Saves` s'arrête à `EvoV11.sav`.
+- Fait : sauvegarde témoin `EvoV12.sav` (chargée par `saves.txt`). Après tout changement : `.\Tools\Witness.ps1 -Name <nom>
+  -Scripts bench_witness,witness_bodies`, puis `.\Tools\CompareBench.ps1 Tools\Fixtures\Witness\7A <nom>` et
+  `git diff --no-index` des CSV de corps. Une différence voulue (7B) donne une nouvelle référence, consignée.
 - La 7B de la roadmap parle d'une « sauvegarde v5 » ; les arbitrages de l'instruction technique prévoient la **v13** après la v12. Suivre la v13.
-- Mesurer tôt l'objectif de 144 FPS avec 2 000 individus à ×100 (7A).
+- **Décision attendue — 144 images/s.** Mesuré (`frames.txt`) : le rendu seul dépasse déjà 6,94 ms au sol (93 images/s
+  en pause, ~800 animaux) et frôle la limite d'orbite (143) ; la simulation coûte 0,6–0,7 ms par pas à 2 000 individus, et
+  ×100 en demande 1 000 par seconde. `FrameBudgetMs` reste à 9 ms tant que rien n'est tranché : soit un chantier de rendu
+  (LOD des créatures, ombres, couvert au sol) et d'optimisation du pas avant la 7C, soit un objectif revu (×100 tenu à
+  moins d'individus, ou 144 images/s à ×10).
+- **Banc des voies.** Le bruit à 10 graines × 3 répétitions est large (A = B à tirages séparés : −30 % à +58 % en
+  prairie ; sur les graines réservées 3000, un faux désavantage de −11 %) : un effet de ~10 % n'est pas tranché de façon
+  fiable. Pour une preuve de marche : plus de graines ou de fondateurs, et toujours confirmer sur 3000. Les milieux avec 8 chasseurs s'effondrent (W ≈ 0,2), d'où
+  des intervalles immenses : en 7B, moins de chasseurs ou plus de fondateurs. Un milieu où tous les A meurent est
+  « indéterminé » : changer le milieu, pas la règle (fait pour la fourrure : −3 °C puis −8 °C, enfin 0 °C).
+- **Ce que la 7B doit changer** (constats des voies) : perdre la dernière paire de pattes est avantagé même au témoin,
+  et retrouver une paire est défavorable en forêt dense (s = −0,36) : le bourgeon et la patte auxiliaire doivent apporter
+  un gain local mesurable.

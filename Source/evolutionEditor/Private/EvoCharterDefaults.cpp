@@ -269,8 +269,8 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 			FEvoPathStep& Useless = Step(Check, TEXT("UselessArmour"), TEXT("Une cuirasse sans chasseur ne fait que coûter"), Variant({ { TEXT("Defense"), 0.05f } }), Variant({ { TEXT("Defense"), 0.7f } }), Meadow, Bare, TEXT("BaseBurn"));
 			Useless.ExpectedTarget = EEvoPathOutcome::Disadvantage;
 			Useless.ExpectedControl = EEvoPathOutcome::NeutralOrWorse;
-			Step(Check, TEXT("ColdCoat"), TEXT("Une fourrure sert au froid, pas au chaud"), Variant({ { TEXT("ColdTolerance"), 0.1f } }), Variant({ { TEXT("ColdTolerance"), 0.6f } }),
-				Place(TEXT("toundra froide"), -3.f, 0.45f, 0.8f), Place(TEXT("plaine chaude"), 27.f, 0.45f, 0.8f), TEXT("BaseBurn"));
+			Step(Check, TEXT("ColdCoat"), TEXT("Une fourrure sert au froid, pas au chaud"), Variant({ { TEXT("ColdTolerance"), 0.f }, { TEXT("Fur"), 0.f } }), Variant({ { TEXT("ColdTolerance"), 0.6f }, { TEXT("Fur"), 0.6f } }),
+				Place(TEXT("froid sous le confort de A"), 0.f, 0.6f, 1.f), Place(TEXT("climat doux"), 20.f, 0.6f, 1.f), TEXT("BaseBurn"));
 		}
 
 		FEvoPath& Legs = Newer.AddDefaulted_GetRef();

@@ -1125,22 +1125,61 @@ lisibles pour le joueur qui veut comprendre.
 
 ### 7A — Chartes, budgets et galerie des extrêmes (le jeu ne change pas)
 
-- [ ] Écrire la *Charte d'une pièce du vivant* sous forme de Data Asset modèle : gènes qui la
+- [x] Écrire la *Charte d'une pièce du vivant* sous forme de Data Asset modèle : gènes qui la
   pilotent, mécanismes qu'elle alimente, bénéfices et coûts, signature visible, rôle d'animation,
   LOD, bornes. Un script de validation refuse une pièce incomplète.
-- [ ] Écrire la *Charte d'un facteur ou d'un sens* : champ par case, fréquence, effet, couche de
+- [x] Écrire la *Charte d'un facteur ou d'un sens* : champ par case, fréquence, effet, couche de
   carte, organes qui l'échantillonnent, coût de simulation mesuré.
-- [ ] Fixer en données les budgets du cadrage : plafonds de segments, de paires d'appendices, de
+- [x] Fixer en données les budgets du cadrage : plafonds de segments, de paires d'appendices, de
   doigts et d'organes, coût d'entretien de la complexité.
-- [ ] Créer la galerie des extrêmes : un script tire N génomes aléatoires et sort des planches (dans
+- [x] Créer la galerie des extrêmes : un script tire N génomes aléatoires et sort des planches (dans
   la lignée de `creature_sheets.py` et de `skeleton.txt`) avec des métriques de viabilité.
-- [ ] Créer le classificateur de formes : étiquettes calculées depuis le plan du corps (ophidien,
+- [x] Créer le classificateur de formes : étiquettes calculées depuis le plan du corps (ophidien,
   saurien, dressé, préhenseur…), en données, sans aucun effet sur la simulation.
-- [ ] Créer le banc « voie de référence » : scénario, témoin, coefficient de sélection par étape,
+- [x] Créer le banc « voie de référence » : scénario, témoin, coefficient de sélection par étape,
   rapport lisible.
+- [ ] Tenir 144 images par seconde avec 2 000 individus à ×100 *(mesuré, non atteint : voir les constats
+  ci-dessous ; décision à prendre avant la 7C)*.
 
 **Validation** — 1 000 génomes tirés sans plantage ni squelette invalide ; banc de référence inchangé
 à l'identique.
+
+#### 7A — Instruments (fait, 20/12/2026)
+
+Mode d'emploi pour le propriétaire : [Docs/PHASE_7_OUTILS.md](Docs/PHASE_7_OUTILS.md). Le jeu ne change pas : les
+30 parties des trois bancs et leurs 30 rejeux restent identiques au témoin gelé (`Tools/Fixtures/Witness/7A`,
+`.\Tools\CompareBench.ps1`), de même que les 139 corps fixes et leurs articulations ; sauvegardes v2 à v12 relues.
+
+- Chartes dans `Content/Charters` (jamais supprimées par `-Force`, défauts ajoutés par version et par Id) : fiches
+  modèles `Legs` et `Temperature`, brouillons `ForelimbBud` (7B) et `Noise` (7E), référencées par Id depuis
+  `DA_Genome` (`ActiveParts`) et `DA_SimulationConfig` (`ActiveFields`). Validateur
+  `.\Tools\BuildContent.ps1 "-ValidateEvolution"` : les effets déclarés sont vérifiés dans les vraies formules ;
+  35 contre-exemples refusés, limites exactes acceptées, second passage des défauts sans différence.
+- Budgets (`DA_Genome > Complexity`) : plafonds de la décision 1, pièces dessinées (154 au plus sur 1 000 génomes, budget
+  260 de près, 64 de loin), entretien mesuré seulement (le jeu ne le fait pas encore payer).
+- Galerie (`gallery_extremes.txt`, `gallery_sheet.py`, planche `09_galerie_des_extremes`) : 1 000 génomes en cinq strates,
+  toutes les poses, 0 invalide ; 56 corps sans foyer sur la graine 8919 (tous « brûle plus que le sol ne nourrit ») ;
+  contrôles éprouvés sur 10 poses abîmées.
+- Formes (`DA_FormCatalog`) : 16 noms dont « pattes retrouvées » (exige l'histoire) et « préhenseur » (brouillon, 7D) ;
+  `evo.TestForms` : même empreinte avec et sans noms.
+- Banc des voies (`evo.TestPath`, `paths.txt`) : étalonnage conforme (A = B : s = 0 exactement ; cuirasse inutile
+  s = −0,23 [−0,39 ; −0,07] ; fourrure à 0 °C s = +0,68 [+0,35 ; +1,10] et désavantage au doux ; le bruit de A = B à
+  tirages séparés va de −30 % à +58 % sur 10 graines × 3 répétitions). Sur les graines réservées (3000), A = B à tirages
+  séparés donne un faux désavantage de −11 % et la cuirasse reste « à confirmer » : le banc ne tranche pas un effet de
+  ~10 % à cette taille d'échantillon.
+
+**Constats des voies avec les mécanismes actuels** (10 graines × 3 répétitions, ce que la 7B doit changer) : perdre la
+dernière paire est avantagé partout, témoin compris (pas de compromis) ; retrouver une paire est défavorable en forêt
+dense (s = −0,36) ; la deuxième paire, le redressement, la vue et les antennes restent « à confirmer » (les milieux avec
+chasseurs s'effondrent : W ≈ 0,2) ; les griffes sont un avantage sur sol à tubercules (+0,29) et neutres à confirmer
+ailleurs ; un métabolisme plus rapide est défavorable dans les deux milieux. 22 marches attendent le code de 7B à 7F.
+
+**Constats de performance** (Ryzen 7 9800X3D, RTX 5070 Ti, 1600 × 900 hors écran, éditeur du projet ouvert à côté) :
+la simulation coûte 0,41 ms par pas à 840 individus et 0,6 à 0,7 ms à 2 000 (cible de travail 0,54) ; ×100 à 2 000
+individus demanderait 4,5 ms de simulation par image à 144 images/s. Le rendu seul, en pause, avec ~800 animaux, donne
+143 images/s vu d'orbite, 132 à mi-hauteur et 93 au sol ; à 2 000 animaux et ×100 la vitesse atteinte n'est que ×19 à ×29.
+Le budget de 9 ms de `FrameBudgetMs` n'est pas changé : le recalibrer n'atteint pas 144 images/s tant que le rendu
+seul dépasse 6,94 ms (à décider, voir le suivi).
 
 ### 7B — Le corps comme graphe
 

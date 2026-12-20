@@ -70,7 +70,18 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
 ```
 
 - Logs: `Saved/Logs/Tools/*.log`. Script screenshots: `Saved/Screenshots/WindowsEditor/Evolution/*.png`.
-- `-Only=` categories: `Meshes,Textures,Materials,Effects,Data,Creatures,Widgets,Blueprints,Maps,Settings`.
+- `-Only=` categories: `Meshes,Textures,Materials,Effects,Data,Charters,Creatures,Widgets,Blueprints,Maps,Settings`.
+- Phase 7 instruments (`Docs/PHASE_7_OUTILS.md`, French): witnesses frozen before phase 7 in `Tools/Fixtures/Witness/7A`;
+  `.\Tools\Witness.ps1 -Name <n> [-Scripts bench_witness,witness_bodies]` archives runs in `Saved/Witness/<n>`,
+  `.\Tools\CompareBench.ps1 Tools\Fixtures\Witness\7A <n>` compares benches seed by seed (biology only, exit 1 on a difference).
+  Charters (`Source/evolution/Charter/`, assets in `Content/Charters`, never deleted by `-Force`, defaults added by version and
+  Id in `EvoCharterDefaults.cpp`): part sheets, field and sense sheets, form names, reference paths; tools only, the simulation
+  never reads them. `.\Tools\BuildContent.ps1 "-ValidateEvolution"` validates them against the real assets and runs 35
+  counter-examples (exit 1 on any error). `evo.GalleryExtremes [n] [seed] [index]` (+ `evo.GalleryStage`, `gallery_extremes.txt`,
+  `Tools/Art/Concepts/gallery_sheet.py`) checks random bodies in every pose; `evo.TestForms`; `evo.TestPath <path|all> <step|all>
+  [seed] [replicates] [seeds]` (`paths.txt`, reserved seeds `paths_reserved.txt`, CSV in `Saved/Paths`) and `evo.TestPathStats`;
+  `evo.WitnessBodies`, `evo.Memory`, `evo.StepCost <minutes>` (per system, p95), `evo.PhenotypeCost`, `evo.FrameCost <s> [pop]
+  [speed]` (`frames.txt`). Tests that play with copies set `UEvoSimulationSubsystem::SetExperiment` (the journal ignores them).
 - There are no unit tests. Verification = scripted runs (`Tools/Scripts/*.txt`: console commands plus
   `wait <seconds>` lines; `features.txt` tours flora, herds, predators and heatmaps) and the headless bench
   `evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]` (`bench.txt`, `bench_predators.txt`,

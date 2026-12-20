@@ -23,5 +23,8 @@ public class evolution : ModuleRules
 			"Slate",
 			"SlateCore"
 		});
+
+		// Frame costs of the development tools (evo.FrameCost): game and render thread times, GPU time.
+		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI" });
 	}
 }

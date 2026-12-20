@@ -1,0 +1,47 @@
+# Frame cost (decision 11: 144 frames per second at least with 2 000 animals at x100). Seed 8919 played to minute 30, then the
+# population kept at 2 000 while frames are measured from orbit, mid altitude and near the ground, paused, at x1 and at x100
+# (paused separates the drawing from the simulation). Vertical sync and the frame cap are off.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\frames.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Camera 2.2 20 40
+wait 3
+evo.FrameCost 12 2000 0
+wait 17
+evo.Camera 2.2 20 40
+wait 3
+evo.FrameCost 12 2000 1
+wait 17
+evo.Camera 2.2 20 40
+wait 3
+evo.FrameCost 12 2000 100
+wait 17
+evo.Camera 0.6 20 40
+wait 3
+evo.FrameCost 12 2000 0
+wait 17
+evo.Camera 0.6 20 40
+wait 3
+evo.FrameCost 12 2000 1
+wait 17
+evo.Camera 0.6 20 40
+wait 3
+evo.FrameCost 12 2000 100
+wait 17
+evo.Camera 0.06 10 -150
+wait 3
+evo.FrameCost 12 2000 0
+wait 17
+evo.Camera 0.06 10 -150
+wait 3
+evo.FrameCost 12 2000 1
+wait 17
+evo.Camera 0.06 10 -150
+wait 3
+evo.FrameCost 12 2000 100
+wait 17
+evo.Quit
