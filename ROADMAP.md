@@ -30,6 +30,12 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Direction artistique | Planète-jouet colorée et propre (image de référence du 19/12/2026) : formes simples lisibles depuis l'orbite, détails doux de près. Le relief affiché est lissé entre les cases mais chaque centre de case garde son altitude, terres et mers restent du bon côté de l'eau, et rien du rendu ne nourrit la simulation |
 | Formes des créatures (§2.4, §3, demande du 20/12/2026) | Le corps est assemblé à partir du phénotype (plan du corps, segments, modules) et animé de façon procédurale : toute expression d'un gène se voit, et aucune forme n'est choisie à la main. Un modèle ou une animation faits dans Blender peuvent remplacer une pièce ou un mouvement par Data Asset, sans imposer une forme que les gènes n'expriment pas |
 | Plans du corps (20/12/2026, [Docs/PLANS_DU_CORPS.md](Docs/PLANS_DU_CORPS.md)) | Quatre mécanismes seulement : masse (volume des segments), locomotion par milieu, stature (vue, portée, se cacher ou se faire voir), appui (prise, charge de l'armure). Le gène `Speed` devient la puissance musculaire ; la forme décide ce qu'elle devient dans chaque milieu. Les gènes de forme n'ont pas de coût d'énergie propre : ils paient par le corps qu'ils construisent. Chaque effet est relatif au corps du génome par défaut, qui ne change pas. Les pattes vont de 0 à 4 paires à 0,04 par paire (le quadrupède paie ce qu'il payait) |
+| Progression et arbre de recherche (6C, 20/12/2026) | L'arbre entier est visible. À chaque palier, le joueur choisit un nœud parmi ceux dont les prérequis sont remplis ; les nœuds non choisis restent disponibles (le choix porte sur l'ordre, pas sur l'exclusion) ; les choix sont sauvegardés dans l'ordre. Un nœud a deux faces : un gène rendu possible pour les naissances futures (jamais attribué à un vivant, apparition aléatoire) et le plus souvent un élément à poser dans l'éditeur. Chaque nœud relève la capacité d'accueil de la planète. « Évolution libre » (sans verrou) est un mode à part, jamais le défaut |
+| Compteurs de la 6C (20/12/2026) | Deux compteurs : espèces vivantes et individus vivants, avec des paliers maintenus sur une durée simulée et des descendants nés sur place. Pas de troisième repère (habitats occupés, régimes distincts) tant que les mesures ne montrent pas une recette dégénérée |
+| Éléments posés par le joueur (6B2, 20/12/2026) | Mêmes règles de stock, de croissance et de repousse que les ressources naturelles : jamais de stock infini. Avant un geste, le jeu montre ce qui est en jeu, jamais le résultat |
+| Mécanismes du corps (phase 7, 20/12/2026) | Ils passent de quatre à six : **manipulation** et **perception** s'ajoutent à masse, locomotion par milieu, stature et appui. Le corps devient un graphe borné (bilatéral, un axe, appendices par paires) : formes ouvertes, effets fermés. Le jeu ne connaît aucune forme cible et reconnaît les formes après coup. En cas d'écart, le cadrage de la phase 7 prime sur la ligne « Plans du corps » ; les anciens génomes gardent le même corps |
+| Perception (phase 7, 20/12/2026) | Des champs par case (lumière, bruit, odeur, chaleur) échantillonnés par les organes, jamais de calcul par paires d'individus. Un champ passe à sa propre fréquence (pas fixe, donc déterministe) quand une mesure l'exige. Aucun sens sans organe visible ni sans coût |
+| Musée entre parties (20/12/2026) | Reporté après la 7B, quand le format du génome est stable : voir 7H |
 
 ## Acquis (prototype actuel)
 
@@ -768,13 +774,24 @@ Rejeu identique sur 10/10 graines.
 
 ## Phase 6 — Façonner la planète et faire prospérer la vie
 
-**But du bac à sable** — Faire émerger et coexister le plus d'espèces possible tout en accueillant
-le plus grand nombre d'individus vivants sur une même planète. Le joueur poursuit ses propres
-records, sans fin de partie imposée. Les objectifs guidés et les défis restent facultatifs.
+**But du bac à sable** — Maintenir en vie sa population et la faire croître : faire émerger et
+coexister le plus d'espèces possible tout en accueillant le plus grand nombre d'individus vivants
+sur une même planète. Le joueur poursuit ses propres records, sans fin de partie imposée. Les
+objectifs guidés et les défis restent facultatifs. Il agit sur l'environnement, jamais directement
+sur les êtres vivants : plus il dispose de leviers pour influencer le milieu, plus le jeu est riche.
 
-**Boucle de jeu** — Observer ce qui limite la vie → aménager le monde en cours de partie →
-suivre les populations et les nouvelles espèces → débloquer de nouveaux gènes dans l'arbre de
-recherche → découvrir les interactions qui en résultent et adapter la planète à nouveau.
+**Ce que le joueur doit ressentir** — Du pouvoir et de la responsabilité. Chaque geste compte : une
+forêt peut bouleverser un écosystème, un froid local fait disparaître la nourriture et baisser la
+population à cet endroit. Avant d'agir, il voit ce qui est en jeu (populations présentes, ressources
+qui vont changer, cases qui changent de milieu), sans qu'on lui annonce le résultat. Après, il
+retrouve ce que son geste a causé. Il observe ensuite les lignées : d'où vient chaque individu,
+quels gènes ont été transmis ou sont nouveaux, comment il se porte et comment il se sent.
+
+**Boucle de jeu** — Observer ce qui limite la vie → aménager le monde en cours de partie → suivre
+les populations et les nouvelles espèces → franchir un palier et choisir un nœud de l'arbre de
+recherche (un gène rendu possible pour les prochaines naissances, et le plus souvent un élément à
+poser) → poser cet élément, observer ce que la vie en fait et adapter la planète à nouveau → plus de
+vie, plus de capacité d'accueil, un nouveau palier.
 
 Par exemple, une prairie nourrit beaucoup de brouteurs. En boiser une partie réduit l'herbe
 mais ouvre la canopée à d'autres espèces. Le joueur peut chercher un équilibre entre les deux,
@@ -786,6 +803,12 @@ former une montagne. Maintenir le clic gauche répète le geste. `Ctrl+Z` annule
 trait de relief pendant dix secondes et rembourse son coût. Le climat, les semis, la forêt
 et les zones expérimentales permettent déjà d'agir sur le milieu (§7). Ces outils serviront
 de base à l'atelier.
+
+**Ordre de travail** (les lettres nomment les tranches, pas leur ordre) : essais joueur en attente
+(deux rives de la 5D, nouveau joueur de la 6A) → fin de la 6A → 6B1 → 6B2 → 6C → 6D → 6E (fiche de
+vie) → 6B3 → 6F → 6E (codex et spécimens). La 6B2 précède la 6C parce que les nœuds de l'arbre
+ajoutent des éléments à la palette de l'éditeur. **Jalon « jeu correct »** : 6B1, 6B2, 6C, 6D et la
+fiche de vie de la 6E. Le reste enrichit un jeu déjà jouable.
 
 ### 6A — Une interface lisible qui montre ce qu'on peut faire
 
@@ -830,7 +853,36 @@ n'a disparu ou été reléguée derrière un nouveau menu. Reprendre aussi l'ess
 de la partie. Le joueur garde sa caméra, sa sélection, ses cartes et la vitesse choisie, y compris
 la pause. Il peut planter une forêt, observer les animaux, puis reprendre son pinceau au même endroit.
 
-#### Répartition proposée des 20 actions de la 5D
+La 6B se livre en trois tranches jouables : le pinceau de relief (6B1), l'édition complète (6B2),
+puis les départs de partie et les modèles (6B3).
+
+#### 6B1 — Le pinceau
+
+- [ ] Réunir **Élever**, **Creuser**, **Aplanir** et **Lisser**. Régler la taille du pinceau,
+  d'une case à une région, sa force et la douceur des bords. Prélever l'altitude d'une case pour
+  prolonger un plateau. Accepter le clic précis et le trait continu sur la sphère.
+- [ ] Façonner les côtes et les fonds marins. Tracer un détroit, creuser un lac, faire émerger
+  un archipel ou relier deux îles par un isthme. Afficher le niveau de la mer et permettre de
+  le régler à l'échelle de la planète avec aperçu des terres qui seront submergées ou découvertes.
+- [ ] Avant application, montrer ce qui est en jeu, jamais le résultat : l'emprise réelle du pinceau,
+  les altitudes avant/après, les cases qui changent de milieu, les populations présentes et les
+  ressources concernées. Permettre d'abandonner l'aperçu sans effet. Demander confirmation avant une
+  submersion à grande échelle.
+- [ ] En bac à sable, annuler et rétablir plusieurs traits entiers, sans délai. Expliquer la
+  portée de l'annulation sur un monde en marche. Restaurer le terrain ne remonte pas le temps.
+  Proposer une sauvegarde de la partie avant une transformation globale pour retrouver aussi la vie.
+- [ ] Actualiser relief, rivages, terres connectées, accès aux habitats et cartes après chaque
+  modification, annulation et chargement. Montrer les effets différés sur le climat, les ressources
+  et les déplacements. Recalculer les possibilités de passage sans imposer de migration ni de spéciation.
+
+**Validation 6B1** — Sans consigne sur les commandes, un nouveau joueur crée une île, annule son
+geste et lit l'altitude d'une case. Sur un océan vierge, tracer un détroit, l'annuler puis le
+rétablir : trajets terrestres, rivages et cartes restent justes, y compris après rechargement.
+Vérifier le déterminisme à graine et gestes identiques et la reprise des anciennes sauvegardes.
+
+#### 6B2 — Édition complète
+
+**Répartition proposée des 20 actions de la 5D**
 
 | Accès | Intention du joueur | Actions existantes à regrouper |
 |---|---|---|
@@ -845,6 +897,18 @@ la pause. Il peut planter une forêt, observer les animaux, puis reprendre son p
 - [ ] Remplacer les deux pages de pouvoirs par ces accès. Dans **Édition**, choisir la matière
   ou le paramètre puis régler un même pinceau. Autoriser les gestes répétés sans dépense d'énergie
   divine en bac à sable. Garder les réglages du dernier outil et revenir à l'observation en un geste.
+- [ ] Faire de la palette de l'éditeur une **liste en données**, extensible par les nœuds de
+  recherche : aliments, plantes, habitats, protections et résistances à poser (Végétation, Faune),
+  sans code par nouvel élément. Un élément posé suit les mêmes règles de stock, de croissance et de
+  repousse que les ressources naturelles ; jamais de stock infini. Quand personne ne peut encore
+  s'en nourrir, la carte des potentiels l'indique (« aucun consommateur pour l'instant ») sans
+  prédire qui l'adoptera.
+- [ ] Proposer des pinceaux de température, d'humidité, de fertilité et de végétation. Afficher
+  la valeur actuelle, la cible et la durée de l'intervention. Laisser les biomes, la repousse
+  et les populations réagir aux conditions locales. Conserver les expériences temporaires du Labo.
+- [ ] Avant chaque geste d'édition (semis, forêt, climat, faune), montrer ce qui est en jeu :
+  populations présentes, ressources qui vont changer, cases qui changent de milieu. Annoncer les
+  conséquences possibles sans promettre un résultat.
 - [ ] Réserver l'énergie divine aux interventions exceptionnelles. Montrer pour chacune son intérêt,
   son risque, sa portée, son coût, sa durée et les traces durables éventuelles. Un sanctuaire peut
   sauver des proies et affamer les chasseurs. Une glaciation doit proposer une épreuve distincte
@@ -853,42 +917,33 @@ la pause. Il peut planter une forêt, observer les animaux, puis reprendre son p
 - [ ] Séparer les réglages ordinaires du monde, les effets temporaires actifs et les expériences
   du Labo dans la lecture d'une case. Montrer ce qui reviendra à la normale et à quel moment.
   Conserver la confirmation des catastrophes et les règles de sélection de la 5D.
+
+**Validation 6B2** — Sur une partie habitée en marche, planter des arbres, creuser un lac, puis
+fermer Édition sans interrompre la simulation. Vérifier la vitesse, le suivi de l'espèce et les deux
+compteurs. Refaire l'essai en pause. Vérifier que les vingt actions restent accessibles. Poser un
+aliment que personne ne mange encore : la carte des potentiels le signale et son stock obéit aux
+mêmes règles que les autres.
+
+#### 6B3 — Départs et modèles
+
 - [ ] À la création, proposer une planète générée, un océan ou une plaine, avec ou sans vie.
   Retrouver les mêmes outils en ouvrant une sauvegarde existante. Les restrictions éventuelles
   de la campagne et des défis sont annoncées avant le départ.
-
-#### Pinceaux et suivi des modifications
-- [ ] Réunir **Élever**, **Creuser**, **Aplanir** et **Lisser**. Régler la taille du pinceau,
-  d'une case à une région, sa force et la douceur des bords. Prélever l'altitude d'une case pour
-  prolonger un plateau. Accepter le clic précis et le trait continu sur la sphère.
-- [ ] Façonner les côtes et les fonds marins. Tracer un détroit, creuser un lac, faire émerger
-  un archipel ou relier deux îles par un isthme. Afficher le niveau de la mer et permettre de
-  le régler à l'échelle de la planète avec aperçu des terres qui seront submergées ou découvertes.
-- [ ] Proposer des pinceaux de température, d'humidité, de fertilité et de végétation. Afficher
-  la valeur actuelle, la cible et la durée de l'intervention. Laisser les biomes, la repousse
-  et les populations réagir aux conditions locales. Conserver les expériences temporaires du Labo.
-- [ ] Avant application, montrer l'emprise réelle du pinceau, les altitudes avant/après, les
-  cases qui changent de milieu et les populations présentes. Permettre d'abandonner l'aperçu
-  sans effet. Demander confirmation avant une submersion à grande échelle.
-- [ ] En bac à sable, annuler et rétablir plusieurs traits entiers, sans délai. Expliquer la
-  portée de l'annulation sur un monde en marche. Restaurer le terrain ne remonte pas le temps.
-  Proposer une sauvegarde de la partie avant une transformation globale pour retrouver aussi la vie.
-- [ ] Actualiser relief, rivages, terres connectées, accès aux habitats et cartes après chaque
-  modification, annulation et chargement. Montrer les effets différés sur le climat, les ressources
-  et les déplacements. Recalculer les possibilités de passage sans imposer de migration ni de spéciation.
 - [ ] Enregistrer une planète façonnée comme modèle réutilisable, avec son relief, son niveau marin
   et ses réglages de milieu. Distinguer clairement **Repartir de ce monde** et **Reprendre la partie**
   pour pouvoir tester deux peuplements sur le même terrain.
 
-**Validation** — Sur une partie habitée en marche, planter des arbres, creuser un lac, puis
-fermer Édition sans interrompre la simulation. Vérifier la vitesse, le suivi de l'espèce et les
-deux compteurs. Refaire l'essai en pause. Vérifier que les vingt actions restent accessibles.
-Partir ensuite d'un océan vierge, créer deux îles et un passage, y installer des colonies
+**Validation 6B3** — Partir d'un océan vierge, créer deux îles et un passage, y installer des colonies
 jumelles, puis couper le passage. Annuler et rétablir le détroit. Vérifier les trajets terrestres,
 les cartes et la comparaison des colonies après rechargement. Rejouer le même relief depuis le modèle.
 Vérifier aussi les anciennes sauvegardes et le déterminisme à graine et gestes identiques.
 
-### 6C — Biodiversité, population et recherche génétique
+### 6C — Biodiversité, population et arbre de recherche
+
+La recherche progresse avec la vie de la planète. À chaque palier, le joueur choisit un nœud de
+l'arbre. Un nœud a deux faces : il rend un gène possible pour les prochaines naissances et, le plus
+souvent, il met un élément à disposition dans l'éditeur. Chaque nœud relève la capacité d'accueil de
+la planète : plus de vie, un déblocage, plus de capacité, plus de vie.
 
 - [ ] Faire progresser l'arbre biologique au cours de la partie sur deux axes, le nombre d'espèces
   qui coexistent et l'effectif total de la planète, toutes espèces confondues. Prévoir des paliers
@@ -899,62 +954,342 @@ Vérifier aussi les anciennes sauvegardes et le déterminisme à graine et geste
   descendants nés sur place et des paliers de spéciation naturelle. Un lâcher massif à lui seul
   ne doit pas suffire. Régler seuils et durées sur plusieurs graines, en tenant compte des
   limites de population et des performances à ×100.
-- [ ] Permettre de choisir dans l'arbre de recherche génétique quelles possibilités ouvrir pour
-  les prochaines générations. Distinguer **débloqué**, **apparu** et **transmis**. Chaque nouveau
-  gène peut interagir avec les traits existants, avec des avantages et des coûts selon le milieu.
-  Son apparition reste aléatoire. L'hérédité et la sélection déterminent sa diffusion.
+- [ ] Décrire l'arbre en données. Un nœud a des prérequis (paliers, traits présents dans la
+  population, autres nœuds) et forme des branches qui se suivent, pas une liste à plat. Chaque nœud
+  indique le gène rendu possible, la pression qui le favorise, les éléments ajoutés à la palette et
+  la capacité d'accueil qu'il relève. Les familles de formes de la phase 7 s'y raccrochent en fond
+  de branche.
+- [ ] Montrer l'arbre entier, nœuds verrouillés grisés avec leur condition. À chaque palier, le joueur
+  choisit un nœud parmi ceux dont les prérequis sont remplis. Les nœuds non choisis restent
+  disponibles aux paliers suivants : le choix porte sur l'ordre, pas sur l'exclusion. Les nœuds
+  proposés ensemble sont de natures différentes (un gène, une ressource, un habitat). Sauvegarder
+  les choix dans l'ordre. *(À trancher à l'essai : un palier peut-il donner plus d'un choix ?)*
+- [ ] Débloquer un gène ne l'attribue à aucun individu existant : il devient possible pour les
+  prochaines naissances. Distinguer **débloqué**, **apparu** et **transmis**. Chaque nouveau gène
+  peut interagir avec les traits existants, avec des avantages et des coûts selon le milieu. Son
+  apparition reste aléatoire ; l'hérédité et la sélection déterminent sa diffusion.
+- [ ] Un nœud qui ajoute un élément à poser (nouvel aliment, habitat, protection, résistance) le place
+  dans la palette de l'éditeur (6B2). Vérifier qu'un élément posé ne devient pas un robinet à
+  individus : un stock infini serait le lâcher massif que la recherche exclut.
 - [ ] Montrer dans le journal la première apparition et suivre la diffusion du trait. Sauvegarder
   les choix et les paliers atteints. Une extinction réduit les compteurs actuels sans retirer une
   recherche acquise. Un palier déjà acquis ne rapporte rien de plus au franchissement suivant.
 - [ ] Conserver les trois arbres (§11.1). La recherche **biologique** porte la progression principale.
   Les découvertes et objectifs ouvrent aussi des milieux **planétaires** et des interventions
   **divines** avancées. Les pinceaux de base restent libres dès le départ.
+- [ ] Mesurer par graine le temps de jeu entre deux paliers et régler seuils et durées pour que le
+  premier arrive vite et que le dernier nœud reste une récompense, y compris à ×100 et avec les
+  limites de population. Deux compteurs seulement : un troisième repère (habitats occupés, régimes
+  distincts) n'est ajouté que si les mesures montrent une recette dégénérée.
+- [ ] Proposer une option de partie **Évolution libre**, sans verrou : tous les gènes sont possibles
+  dès le départ. C'est un mode à part, jamais le défaut, et ses records ne se comparent pas à ceux
+  du bac à sable à arbre. Après le dernier nœud, les records continuent : l'arbre complet marque la
+  fin de la progression par déblocage, pas la fin de la partie.
 
 **Validation** — Comparer une planète très peuplée par une seule espèce, une planète accueillant
 plusieurs petites populations et une planète qui combine les deux réussites. Vérifier les paliers
-obtenus, y compris après baisse et rechargement. Un déblocage en cours de partie laisse tous les
-génomes existants intacts. Sur plusieurs graines, suivre l'apparition, la transmission ou la perte
-des nouveaux traits sans en garantir le succès. À graine et décisions identiques, le rejeu reste stable.
+obtenus, y compris après baisse et rechargement. Choisir un nœud, poser l'élément associé et
+vérifier qu'aucun génome existant n'a changé. Sur plusieurs graines, suivre l'apparition, la
+transmission ou la perte des nouveaux traits sans en garantir le succès. Choisir deux ordres
+différents de nœuds sur le même relief et comparer. À graine et décisions identiques, le rejeu reste
+stable.
 
 ### 6D — Chronique vivante et ères biologiques
 
 - [ ] Relier les interventions du joueur et les événements observés dans une chronique cliquable
   (§10.2). Depuis chaque étape, retrouver le lieu, la date, les espèces et les données associées.
-  Distinguer les liens établis, les hypothèses et les événements simplement contemporains.
+  Lier un geste à ses suites observées par fenêtre de temps, lieu et espèces concernés, y compris
+  quand aucune espèce nouvelle n'apparaît (une forêt plantée, l'herbe qui recule, les brouteurs en
+  baisse). Distinguer les liens établis, les hypothèses et les événements simplement contemporains.
 - [ ] Inscrire une seule fois les premières historiques dans la chronologie (§10.3), par exemple
-  la première colonisation d'une île ou la première extinction de masse.
+  la première colonisation d'une île ou la première extinction de masse. Les définir comme une liste
+  de conditions en données, pour que la phase 7 ajoute « première forme dressée » ou « premières
+  mains » sans code.
 - [ ] Découper la chronologie en ères biologiques à partir des changements observés et expliquer
   ce qui marque chaque transition. Calculer les titres des espèces à partir de leurs records (§10.4).
+  *(À faire en dernier : peu coûteux une fois que le directeur détecte les transitions.)*
 
 **Validation** — Après avoir créé un détroit, retrouver le geste et ses suites observées, même
-si aucune nouvelle espèce n'apparaît. Recharger la partie sans perdre ni doubler les premières.
+si aucune nouvelle espèce n'apparaît. Planter une forêt et retrouver la baisse de l'herbe et des
+brouteurs sur la même zone. Recharger la partie sans perdre ni doubler les premières.
 
-### 6E — Codex, spécimens et musée
+### 6E — Fiche de vie, codex et spécimens
 
+- [ ] Créer la **fiche de vie** d'un individu. Famille : parents, fratrie, descendants, avec les gènes
+  colorés selon leur origine (mère, père, mutation propre). Santé et besoins en icônes accompagnées
+  de libellés (faim, froid, peur, maladie), avec l'intention en cours. Ce qui lui convient ou non,
+  par facteur d'environnement, depuis la performance déjà calculée. Trois niveaux de lecture
+  (résumé, détail, expert) sans retirer d'information de la 5D. Les sens et la vue « comme lui »
+  viennent avec la 7G.
 - [ ] Compléter la fiche biologique de chaque espèce avec sa lignée, ses habitats, son régime,
   ses traits, ses effectifs et son histoire (§12.1). Relier la fiche à la galerie des ancêtres.
+  Conserver le génome, le phénotype et la graine, jamais des maillages, pour pouvoir redessiner
+  n'importe quelle forme plus tard.
 - [ ] Conserver les spécimens remarquables (§12.3), dont le premier et le dernier représentant
   d'une espèce, avec les données qui expliquent leur place dans la galerie.
-- [ ] Rassembler fossiles, espèces disparues, innovations et événements dans un musée commun aux
-  parties (§12.4). Conserver le monde d'origine et éviter les doublons lors des rechargements.
 
-**Validation** — Depuis une deuxième partie, retrouver une espèce éteinte de la première,
-son dernier spécimen, sa lignée et les événements de sa planète.
+Le musée commun aux parties (§12.4) est reporté après la 7B : voir 7H.
+
+**Validation** — Choisir un individu et retrouver ses parents, ce qu'il a hérité et ce qui est
+nouveau chez lui, son état de santé et ce qu'il fait. Depuis la fiche d'une espèce éteinte,
+retrouver sa lignée et son dernier spécimen dans la même partie.
 
 ### 6F — Défis évolutifs et rejouabilité
 
 - [ ] Créer un mode de défis avec contraintes, conditions de réussite, suivi et bilan (§11.3).
-  Afficher avant le départ les outils disponibles et les coûts applicables.
+  Afficher avant le départ les outils disponibles et les coûts applicables. Un défi peut plafonner
+  le nombre de déblocages de l'arbre de recherche (par exemple cinq) : avec le même arbre, le choix
+  devient définitif et dessine l'identité de la planète.
 - [ ] Tester des scénarios contrastés, par exemple diversifier la vie sur un archipel, traverser
   une glaciation ou préserver une lignée dans un dernier refuge.
+- [ ] Comparer les records par graine : le déterminisme rend deux parties comparables à relief,
+  graine et choix identiques.
 
-**Validation** — Terminer un défi, consulter sa chronique et ses découvertes au musée, puis lancer
+**Validation** — Terminer un défi, consulter sa chronique et ses découvertes dans le codex, puis lancer
 un bac à sable sans hériter des restrictions du défi.
 
 **Phase terminée quand** un joueur peut remodeler une planète habitée en pleine partie, faire
-progresser ses populations et leur diversité, ouvrir de nouvelles possibilités génétiques,
-comparer les effets de ses gestes, retrouver son histoire et enrichir la collection commune. L'interface conserve
-toutes les informations de la 5D et les outils de création sont utilisables sans aide extérieure.
+progresser ses populations et leur diversité, choisir ses déblocages dans l'arbre de recherche et
+poser les éléments qu'ils apportent, comparer les effets de ses gestes, retrouver ce que chacun a
+causé, et suivre ses individus (lignée, gènes hérités, santé, besoins). L'interface conserve toutes
+les informations de la 5D et les outils de création sont utilisables sans aide extérieure. Le musée
+commun aux parties vient avec la 7H.
+
+## Phase 7 — Évolution ouverte : formes libres, sens et monde riche
+
+**Objectif** — Laisser les lignées explorer des formes et des sens qui ne figurent dans aucune liste,
+par de petits pas dont chacun a un bénéfice et un coût mesurés. Un serpent peut retrouver des
+bourgeons de pattes, puis des pattes, se dresser, libérer ses membres antérieurs et finir avec des
+mains. Le jeu ne connaît aucune forme cible : il reconnaît après coup une forme dressée à mains
+préhensiles et inscrit la première dans la chronique. Intelligence, outils et culture restent en
+réserve (§17) ; la posture et les mains en seraient la base. La phase prolonge le chantier
+« Formes du vivant et animation procédurale ».
+
+**Demande du propriétaire (20/12/2026)** — Des formes qui ne se limitent pas à 1, 2, 3 ou 4 pattes,
+des animations cohérentes avec elles, beaucoup plus de facteurs du monde réel, des sens inégaux
+(meilleure vue, meilleure ouïe, aucune vue mais un avantage ailleurs) et une lecture visuelle de ce
+que chaque individu perçoit, ressent et hérite. Le tout reste arcade : beaucoup de paramètres, mais
+lisibles pour le joueur qui veut comprendre.
+
+### Cadrage
+
+1. **Ouvert dans les formes, fermé dans les mécanismes.** Le corps devient un graphe libre, mais tous
+   ses effets passent par six mécanismes : masse, locomotion par milieu, stature et appui (déjà là),
+   puis **manipulation** et **perception** (nouveaux). Une pièce qui n'alimente aucun mécanisme
+   n'entre pas.
+2. **Chaque marche sert à quelque chose.** Un bourgeon de patte aide d'abord la prise, la nage ou le
+   terrier avant de porter le corps (exaptation). Une étape sans bénéfice mesurable dans aucun milieu
+   coupe la voie, et le banc le dit.
+3. **On mesure l'escalier, pas l'arrivée.** Chaque voie de référence a son banc avec témoins et son
+   coefficient de sélection par étape, comme `evo.TestAdvantage`. Rien n'est scénarisé, rien n'est
+   garanti.
+4. **Ce qui se voit est ce que la simulation calcule.** Un membre ne porte le corps à l'écran que s'il
+   le porte dans le calcul (force contre masse). Sinon il traîne.
+5. **Aucun trait sans signature visible, aucune signature sans coût.** Un sens sans organe visible
+   n'existe pas.
+6. **Budgets durs en données.** Corps bilatéral à un axe, appendices par paires, plafonds de segments,
+   de paires, de doigts et d'organes, coût d'entretien de la complexité, filtre de viabilité (cause de
+   mortalité « développement »). Symétrie radiale et formes à plusieurs axes hors périmètre.
+7. **Perception par champs, jamais par paires d'individus.** Lumière, bruit, odeur et chaleur sont
+   calculés par case, à leur propre fréquence (pas fixe, déterministe), puis échantillonnés par les
+   organes. Le coût reste en nombre de cases plus individus × anneau.
+8. **Deux chartes que l'IA remplit et qu'un script valide** : la *Charte d'une pièce du vivant* et la
+   *Charte d'un facteur ou d'un sens*.
+9. **Méthode.** Chaque tranche commence par un document de conception validé (comme
+   `Docs/PLANS_DU_CORPS.md`), puis le banc avec témoins, puis le code. Tous les paramètres sont en
+   données. Chaque étape se clôt par compilation, banc de référence, capture et une ligne de journal.
+   Un changement du tirage aléatoire donne un nouveau banc de référence, assumé et consigné.
+
+### Voies de référence (les bancs d'acceptation)
+
+| Voie | Pression qui la favorise | Ce que le témoin doit montrer |
+|---|---|---|
+| Serpent ↔ quadrupède | Sous-bois, pentes rocheuses, terriers | Le bourgeon est avantagé ici, pas en plaine rase ; les pattes peuvent revenir par atavisme |
+| Quadrupède → bipède | Herbe haute (voir loin), longues distances, queue longue | Le gain de vue et d'endurance dépasse le coût d'équilibre ; aucun avantage en forêt dense |
+| Membre antérieur → main | Fruits en hauteur, tubercules | Accès aux aliments et grimpe ; main, aile et nageoire sont en compromis sur le même membre |
+| Œil : tache → fossette → lentille | Alternance jour/nuit ; grotte | La perte de l'œil en grotte émerge du coût, sans règle spéciale |
+| Ouïe, odorat, chaleur | Nuit, brouillard, grotte | Un animal sans vue mais bien équipé ailleurs survit mieux dans le noir qu'un voyant |
+| Ectotherme ↔ endotherme | Climat froid ou chaud, nuit | Lent mais économe au froid contre actif mais coûteux, selon le milieu |
+
+### Liens avec la phase 6
+
+- **Arbre de recherche (6C)** : les familles de formes (pattes retrouvées, posture dressée,
+  préhension) et de sens sont des nœuds de fond de branche. Débloquer un nœud les rend possibles,
+  jamais acquises. L'option « Évolution libre » les ouvre toutes.
+- **Leviers du joueur** : les nouveaux facteurs du monde (vent, saisons, météo) s'ouvrent par l'arbre
+  planétaire et reçoivent leur réglage dans l'éditeur.
+- **Chronique (6D)** : « première forme dressée » et « premières mains » rejoignent la liste des
+  premières historiques, sans code.
+- **Fiche de vie (6E)** : elle s'enrichit des sens et de la perception en 7G.
+
+### 7A — Chartes, budgets et galerie des extrêmes (le jeu ne change pas)
+
+- [ ] Écrire la *Charte d'une pièce du vivant* sous forme de Data Asset modèle : gènes qui la
+  pilotent, mécanismes qu'elle alimente, bénéfices et coûts, signature visible, rôle d'animation,
+  LOD, bornes. Un script de validation refuse une pièce incomplète.
+- [ ] Écrire la *Charte d'un facteur ou d'un sens* : champ par case, fréquence, effet, couche de
+  carte, organes qui l'échantillonnent, coût de simulation mesuré.
+- [ ] Fixer en données les budgets du cadrage : plafonds de segments, de paires d'appendices, de
+  doigts et d'organes, coût d'entretien de la complexité.
+- [ ] Créer la galerie des extrêmes : un script tire N génomes aléatoires et sort des planches (dans
+  la lignée de `creature_sheets.py` et de `skeleton.txt`) avec des métriques de viabilité.
+- [ ] Créer le classificateur de formes : étiquettes calculées depuis le plan du corps (ophidien,
+  saurien, dressé, préhenseur…), en données, sans aucun effet sur la simulation.
+- [ ] Créer le banc « voie de référence » : scénario, témoin, coefficient de sélection par étape,
+  rapport lisible.
+
+**Validation** — 1 000 génomes tirés sans plantage ni squelette invalide ; banc de référence inchangé
+à l'identique.
+
+### 7B — Le corps comme graphe
+
+- [ ] Axe en segments (cou, tronc, queue) avec des emplacements d'appendices portant une identité
+  (patte, bras, aile, nageoire, aucune) et une place avant ou arrière, pour distinguer membres
+  antérieurs et postérieurs. Emplacements d'organes de la tête (yeux, oreilles, museau, antennes),
+  requis par la 7F.
+- [ ] Orientation du corps, de l'horizontale au dressé, et centre de masse. L'équilibre du bipède
+  vient du graphe (bassin, queue).
+- [ ] **Bourgeons** : un appendice naît à taille quasi nulle et grandit par régulation, sans saut.
+  Duplication et suppression bornées de segments et d'appendices. Taux de mutation structurelle par
+  classe, réglés en données.
+- [ ] Un membre porte le corps selon sa force et sa longueur face à la masse : vestigial (il traîne),
+  auxiliaire (il aide la prise, la nage ou le terrier), principal. Chaque marche alimente au moins un
+  mécanisme.
+- [ ] Atavisme : la perte d'un appendice laisse une variante dormante (caractères ancestraux de la
+  phase 3) qui peut se réexprimer.
+- [ ] Filtre de viabilité et mortalité « développement » visible dans les causes de mortalité.
+- [ ] Sauvegarde v5, avec reprise des v2 à v4 par conversion nom à nom. Nouveau banc de référence,
+  assumé et consigné.
+
+**Validation** — Voie serpent ↔ quadrupède avec témoins et coefficient de sélection par étape. Les
+anciens génomes (0 à 4 paires de pattes) donnent le même corps qu'avant.
+
+### 7C — Animation procédurale générale
+
+Prolonge l'item « Animations procédurales vraies » du chantier transversal, qui reste ouvert tant que
+cette tranche n'est pas terminée.
+
+- [ ] Planificateur d'allures dérivé du graphe (nombre et symétrie des membres), IK par membre,
+  ondulation de l'axe, équilibre du bipède, membres vestigiaux qui traînent passivement.
+- [ ] Rôles de membre : appui, prise, nage, fouille, vol. Transitions entre allures, virages, pentes,
+  changements de vitesse.
+- [ ] Vérifier par **métriques automatiques** (glissement des pieds, pénétration du sol, butées
+  d'articulation, saccades), en plus des images fixes. Capturer de courtes séquences sur un
+  « podium » de douze corps de référence (serpent, bourgeons, saurien, quadrupède, bipède,
+  hexapode, long cou, grimpeur, planeur, nageur…).
+- [ ] Coût d'affichage mesuré par `evo.Visuals` : pas d'acteur par créature, LOD des membres. Pièces
+  et animations Blender toujours remplaçables par Data Asset.
+
+**Validation** — Le podium passe les métriques ; le coût d'affichage reste dans le budget mesuré avant
+la phase.
+
+### 7D — Mains et manipulation
+
+- [ ] Organe terminal du membre (patte, griffe, main), nombre de doigts borné, opposition,
+  dextérité. Un budget de membre force le compromis entre main, aile, nageoire et course.
+- [ ] Mécanisme « manipulation » : accès aux fruits en cime et aux tubercules, grimpe, saisie,
+  transport de nourriture ou de petits, lutte. Coût neuronal et énergétique, course plus lente.
+- [ ] Animation : portée IK, poses de prise, grimpe main sur main, manger à la main.
+- [ ] Événements « première forme dressée » et « premières mains préhensiles » dans la chronique
+  (liste de premières historiques de la 6D), avec la chaîne d'ancêtres.
+
+**Validation** — Voies quadrupède → bipède et membre antérieur → main avec témoins (forêt dense sans
+fruits en hauteur, plaine rase). Aucun outil ni culture : hors périmètre.
+
+### 7E — Facteurs et champs du monde
+
+- [ ] Un champ par case pour chaque facteur, à sa propre fréquence (pas fixe, déterministe), avec sa
+  couche de carte. Coût mesuré en ms par pas.
+- [ ] Les facteurs ci-dessous, chacun avec un effet visible et un témoin.
+- [ ] Régulation thermique continue, de l'ectotherme à l'endotherme.
+- [ ] Les facteurs deviennent des leviers : déblocage dans l'arbre planétaire, réglage dans l'éditeur.
+
+| Facteur | Effet arcade | Concerne |
+|---|---|---|
+| Vent (direction, force) | Porte odeurs et sons, aide ou gêne le planage et le vol, refroidit, attise le feu | Odorat, vol |
+| Saisons et durée du jour | Nourriture, reproduction, migrations, rythme d'activité | Tout |
+| Météo (brouillard, pluie, orage) | Réduit vue et odeur, masque les bruits | Vue, ouïe, odorat |
+| Bruit | Ambiant (vagues, pluie) qui masque ; produit (pas, cris) qui trahit | Ouïe, discrétion |
+| Odeurs | Panaches et pistes : proies, cadavres (déjà là), partenaires, territoire | Odorat, pistage |
+| Substrat (sable, roche, boue, neige) | Coût de marche, terrier, empreintes, camouflage | Pieds, creusement, pigments |
+| Régulation thermique | Ectotherme : lent au froid, économe. Endotherme : actif la nuit, coûteux | Métabolisme, isolation |
+
+**Validation** — Chaque facteur change visiblement un comportement ou une survie, mesuré avec
+témoin ; la simulation reste dans son budget par pas.
+
+### 7F — Sensorium et perception individuelle
+
+- [ ] Organes sensoriels sur les emplacements de la tête (7B), chacun avec sa signature visible.
+- [ ] Sens inégaux selon le tableau ci-dessous. La vue progresse par étapes (tache, fossette,
+  lentille) et garde la vision nocturne déjà en place.
+- [ ] **Budget neural** partagé entre les sens, avec un coût énergétique : plus de vue, moins d'ouïe.
+  Un organe inutile se perd par le seul jeu du coût.
+- [ ] **Percepts** : chaque individu ne connaît que ce que ses organes échantillonnent (sens, distance,
+  certitude). Le comportement lit ces percepts. Les portées par sens remplacent l'anneau de
+  perception unique.
+- [ ] **Détectabilité** : couleur contre fond, bruit (masse × vitesse), odeur, chaleur.
+- [ ] Conséquences visibles : embuscade ou poursuite, vie nocturne, alerte par le son, pistage.
+
+| Sens | Signature visible | Gain | Compromis |
+|---|---|---|---|
+| Vue | Taille, nombre, placement des yeux | Acuité, nuit, couleur ; champ large (proie) ou recouvrement binoculaire (chasseur) | Tissu coûteux, gêné par brouillard et obscurité |
+| Ouïe | Oreilles | Alerte lointaine, direction, nuit | Chaleur, bruit ambiant |
+| Odorat | Museau, narines | Pistes, panaches sous le vent | Dépend du vent |
+| Toucher, vibration | Moustaches, ligne latérale | Proximité, sol, eau | Portée courte |
+| Chaleur | Fossettes thermiques | Proies endothermes dans le noir | Inutile contre un ectotherme |
+
+**Validation** — Comparer un animal sans vue mais bien équipé en ouïe à un voyant dans le noir et en
+plein jour ; un chasseur à recouvrement binoculaire à une proie à champ large. Mesurer les distances
+de détection par condition. Coût par pas dans le budget.
+
+### 7G — Lisibilité : la vie d'un individu et la lecture des formes
+
+Chaque tranche livre sa part de lisibilité ; la 7G rassemble le reste.
+
+- [ ] **Voir comme lui** : cône de vue, rayon de bruit, panache d'odeur, flèches vers ce qu'il a
+  repéré, filtre visuel (rendu seulement, jamais dans la simulation).
+- [ ] Famille complète (extension de la fiche de la 6E) et gènes colorés par origine.
+- [ ] Ressenti : besoins et intention en cours, avec les trois raisons de la dernière décision.
+- [ ] Ce qui lui va ou non : barres par facteur dans la case et dans les autres biomes, avec des
+  causes nommées (« grandes oreilles : audition de nuit, chaleur »).
+- [ ] Journal individuel : naissance, repas, fuites, accouplements, migrations, blessures.
+- [ ] Taxonomie : étiquettes automatiques, arbre morphologique, premières historiques.
+- [ ] Trois niveaux de détail (résumé, détail, expert) sans retirer d'information de la 5D. La règle
+  « tout visible par défaut » de la 6A est assouplie pour tenir cette densité.
+
+**Validation** — Un nouveau joueur sait en deux minutes pourquoi tel prédateur a trouvé ou raté sa
+proie.
+
+### 7H — Musée commun aux parties (reporté de la 6E)
+
+À faire une fois le format du génome stable (après la 7B).
+
+- [ ] Rassembler fossiles, espèces disparues, innovations et événements dans un musée commun aux
+  parties (§12.4). Conserver le monde d'origine et éviter les doublons lors des rechargements.
+  Stocker génome, phénotype et graine pour redessiner les formes.
+
+**Validation** — Depuis une deuxième partie, retrouver une espèce éteinte de la première, son dernier
+spécimen, sa lignée et les événements de sa planète.
+
+### Ordre, dépendances et risques
+
+La chaîne de forme (7A, 7B, 7C, 7D) et la chaîne de monde et de sens (7E, 7F) sont presque
+indépendantes : la 7F n'a besoin de la 7B que pour les emplacements d'organes de la tête. Ordre
+conseillé : 7A, 7B, 7C, 7D, 7E, 7F, 7G, 7H. Inverser les deux chaînes reste possible.
+
+- **Attracteur dominant** : un bipède à mains ne doit pas devenir strictement meilleur partout. Coûts
+  réels et rendements décroissants, comme pour la coévolution.
+- **Vallées jamais franchies** : si un banc montre une voie impossible, on corrige les bénéfices des
+  étapes, jamais les mutations.
+- **Coût de simulation** : mesurer les champs dès la 7E ; un champ passe à sa propre fréquence si la
+  mesure l'exige.
+- **Hors périmètre** : outils, culture, symétrie radiale, formes à plusieurs axes (voir Réserve).
+
+**Phase terminée quand**, sur plusieurs graines et dans les milieux de référence, on observe au moins
+un cas de pattes retrouvées, un de posture dressée et un de mains, sans qu'aucun soit garanti. Chaque
+première est consignée avec sa chaîne d'ancêtres, et chaque marche mesurée est positive en milieu
+cible et nulle ou négative au témoin. Le podium de douze corps passe les métriques d'animation.
+Le joueur peut lire ce que chaque individu perçoit, ressent et hérite.
 
 ## Direction artistique (chantier transversal, 12/2026)
 
@@ -1074,6 +1409,10 @@ mute de 1 % par naissance) : un témoin reste à faire avant de l'affirmer.
 
 Intelligence et culture, civilisation, réseaux de cavernes, écosystèmes nocturnes complexes,
 constructions animales, hibernation, métamorphose.
+
+Issus de la phase 7, hors périmètre : outils et culture (suite possible des mains et de la posture),
+symétrie radiale et formes à plusieurs axes, eau et sel (soif, salinité), gravité de planète,
+écholocation, magnétoréception.
 
 ## Journal d'avancement
 
@@ -1385,3 +1724,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   passent dans chacune des six configurations avec texte agrandi (FR/EN, 720p, 1080p,
   1440p), ainsi que les six étapes du laboratoire à 1080p en français. Captures mises à
   jour dans [l’inventaire](Docs/UI/Inventaire.md). La validation finale reste au joueur.
+- 20/12/2026 — Phases 6 et 7 réécrites avec le propriétaire. But du bac à sable : maintenir et faire
+  croître la vie. Arbre de recherche à un choix par palier (gène rendu possible et élément à poser, nœuds
+  non choisis toujours disponibles). 6B en trois tranches, palette de l'éditeur en données, fiche de vie
+  dans la 6E, musée reporté en 7H. Phase 7 « Évolution ouverte » (7A à 7H) : corps en graphe, animation
+  générale, mains, facteurs du monde, sens et perception, lisibilité. Aucun code modifié.
