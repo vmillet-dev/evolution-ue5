@@ -1,0 +1,49 @@
+# Procedural skeleton (forms of life, step 2): seed 48514 replayed as in the 30-minute bench holds every body form.
+# Close views of each form walking (feet on the relief, gaits, undulation, biped balance), then the drawing cost
+# from mid altitude and at ground level (evo.Visuals: creatures drawn, in detail, skeleton beads, update time).
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\skeleton.txt
+wait 3
+evo.NewGame 48514
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Speed 1
+evo.ViewHerd 0.022 legs 0 ground
+wait 3
+evo.Shot skeleton_legless noui
+wait 1
+evo.ViewHerd 0.022 legs 1 ground
+wait 3
+evo.Shot skeleton_biped noui
+wait 1
+evo.ViewHerd 0.022 legs 2 ground
+wait 3
+evo.Shot skeleton_quadruped noui
+wait 1
+evo.ViewHerd 0.022 legs 3 ground
+wait 3
+evo.Shot skeleton_hexapod noui
+wait 1
+evo.ViewHerd 0.022 legs 4 ground
+wait 3
+evo.Shot skeleton_octopod noui
+wait 1
+evo.ViewHerd 0.022 gene NeckLength
+wait 3
+evo.Shot skeleton_long_neck noui
+wait 1
+evo.ViewHerd 0.022 layer Canopy
+wait 3
+evo.Shot skeleton_climber noui
+wait 1
+evo.Visuals
+evo.Camera 1.6 20 40
+wait 3
+evo.Visuals
+evo.Shot skeleton_mid noui
+wait 1
+evo.Gallery
+wait 2
+evo.Shot skeleton_gallery
+wait 1
+evo.Gallery close
+evo.Quit

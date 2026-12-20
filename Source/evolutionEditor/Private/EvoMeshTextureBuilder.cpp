@@ -177,6 +177,27 @@ void FEvoContentBuilder::BuildMeshes()
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_CreatureHead"), Mesh);
 	}
 	{
+		// Bead of the procedural skeleton: a smooth sphere (vertex normals), stretched along each bone; overlapping
+		// beads read as one continuous body.
+		FEvoMeshData Mesh;
+		const int32 Longitudes = 24, Latitudes = 14;
+		auto Point = [&](int32 Lat, int32 Lon)
+		{
+			const float Theta = PI * Lat / Latitudes, Phi = 2.f * PI * Lon / Longitudes;
+			return FVector3f(FMath::Sin(Theta) * FMath::Cos(Phi), FMath::Sin(Theta) * FMath::Sin(Phi), FMath::Cos(Theta));
+		};
+		for (int32 Lat = 0; Lat < Latitudes; ++Lat)
+		{
+			for (int32 Lon = 0; Lon < Longitudes; ++Lon)
+			{
+				const FVector3f A = Point(Lat, Lon), B = Point(Lat + 1, Lon), C = Point(Lat + 1, Lon + 1), D = Point(Lat, Lon + 1);
+				if (Lat > 0) { Mesh.AddTriangle(A * 50.f, B * 50.f, D * 50.f, (A + B + D) / 3.f, White, true, A, B, D); }
+				if (Lat < Latitudes - 1) { Mesh.AddTriangle(B * 50.f, C * 50.f, D * 50.f, (B + C + D) / 3.f, White, true, B, C, D); }
+			}
+		}
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_CreatureBead"), Mesh, true);
+	}
+	{
 		// Leg: pivot at the hip, 100 units down, with a rounded foot.
 		FEvoMeshData Mesh;
 		Mesh.AddCylinder(FVector3f::ZeroVector, -92.f, 50.f, 36.f, 6, White);

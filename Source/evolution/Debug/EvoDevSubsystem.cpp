@@ -559,7 +559,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoFindGlideCommand(TEXT("evo.FindGl
 		UE_LOG(LogEvolution, Display, TEXT("evo.FindGlide: no glide found"));
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index|canopy|glide|route|carcass|<food Id>|depleted <food Id>|seeding|fire|mutation|gene <gene Id>|legs <pairs>]: light and look at a creature (legs: follow the first animal with that many leg pairs, 0 = legless; carcass or a food Id: the cell holding the most of that food; depleted: the most eaten cell among those that grow it best; seeding / fire / mutation: the cell with the latest seeds, the hottest fire, the strongest rays; gene: follow the creature with the highest value of that gene)"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index|canopy|glide|route|carcass|<food Id>|depleted <food Id>|seeding|fire|mutation|gene <gene Id>|legs <pairs> [ground]]: light and look at a creature (legs: follow the first animal with that many leg pairs, 0 = legless, ground: standing on the ground; carcass or a food Id: the cell holding the most of that food; depleted: the most eaten cell among those that grow it best; seeding / fire / mutation: the cell with the latest seeds, the hottest fire, the strongest rays; gene: follow the creature with the highest value of that gene)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
@@ -667,8 +667,10 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHer
 			else if (Kind == TEXT("legs") && Args.IsValidIndex(2))
 			{
 				// A body plan: the first animal with that many leg pairs (0 = legless).
+				// "ground" after the count: only an animal standing on the ground (not swimming, climbing or digging).
 				const int32 Pairs = FCString::Atoi(*Args[2]);
-				Wanted = [Pairs](const FEvoCreature& C) { return C.Phenotype.Body.LegPairs == Pairs; };
+				const bool bGround = Args.IsValidIndex(3) && Args[3].Equals(TEXT("ground"), ESearchCase::IgnoreCase);
+				Wanted = [Pairs, bGround](const FEvoCreature& C) { return C.Phenotype.Body.LegPairs == Pairs && (!bGround || C.Layer == static_cast<uint8>(EEvoHabitatLayer::Ground)); };
 			}
 			if (Wanted)
 			{
@@ -868,6 +870,8 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoVisualsCommand(TEXT("evo.Visuals"
 		if (const UEvoCreatureRendererComponent* Renderer = Planet->GetCreatureRenderer())
 		{
 			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals behaviours: %d particles, %d migration markers"), Renderer->GetBehaviourParticles(), Renderer->GetRouteMarkers());
+			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals creatures: %d drawn (beyond the horizon: skipped), %d in detail (feet on the relief), %d skeleton beads, update %.2f ms"),
+				Renderer->GetDrawnCreatures(), Renderer->GetDetailedCreatures(), Renderer->GetSkeletonBeads(), Renderer->GetLastUpdateMs());
 		}
 		if (const UEvoAmbientLifeComponent* Ambient = Planet->GetAmbientLife())
 		{

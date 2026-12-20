@@ -263,6 +263,127 @@ struct EVOLUTION_API FEvoBehaviourEffect
 };
 
 /**
+ * Body assembled from the phenotype's body plan (FEvoBodyPlan) instead of fixed parts: a continuous spine of
+ * overlapping beads (tail, trunk, neck), a head, legs of two segments whose feet are set on the rendered ground
+ * (two-bone IK), procedural gaits (diagonal pairs, tripods, waves of legs), whole-body undulation of long bodies,
+ * a biped's trunk tilted by its balance. Parts whose Parent is a bone name (Body, Head, Tail) ride on that bone;
+ * parts named in ReplacedParts are not drawn (the skeleton draws them). Lengths in girths of the body plan.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoSkeletonLook
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skeleton")
+	bool bEnabled = false;
+
+	/** Mesh of every bead (a sphere of MeshExtent half size), stretched along its bone. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skeleton")
+	TObjectPtr<UStaticMesh> BeadMesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skeleton")
+	TObjectPtr<UMaterialInterface> Material;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skeleton")
+	float MeshExtent = 50.f;
+
+	/** Parts the skeleton replaces (not drawn when it is enabled). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skeleton")
+	TArray<FName> ReplacedParts = { TEXT("Body"), TEXT("Head"), TEXT("Neck"), TEXT("Tail"), TEXT("Leg") };
+
+	// --- Proportions ---
+	/** World size of one girth, in body radii of the creature (its size gene scale). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions", meta = (ClampMin = "0.1"))
+	float GirthScale = 1.4f;
+
+	/** Drawn leg length relative to the body plan (the body plan keeps its numbers). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions", meta = (ClampMin = "0.1"))
+	float LegScale = 0.8f;
+
+	/** Half size of the head, in girths. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
+	FVector HeadSize = FVector(0.42f, 0.42f, 0.38f);
+
+	/** Genes scaling the trunk radius (Y, Z) and length (X): fur, broad chest... */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
+	TArray<FEvoGeneScaleDriver> TrunkScale;
+
+	/** Genes scaling the head (long head of browsers...). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
+	TArray<FEvoGeneScaleDriver> HeadScale;
+
+	/** Leg radius in girths, before the load per leg (heavy bodies on few legs: thicker legs). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions", meta = (ClampMin = "0.01"))
+	float LegThickness = 0.11f;
+
+	/** Neck radius at its base and at the head, tail radius at its root, in trunk radii. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
+	FVector2D NeckRadius = FVector2D(0.62f, 0.42f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
+	float TailRadius = 0.55f;
+
+	/** Distance between beads along the spine, in girths (far from the camera: FarBeadSpacing). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Detail", meta = (ClampMin = "0.05"))
+	float BeadSpacing = 0.16f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Detail", meta = (ClampMin = "0.05"))
+	float FarBeadSpacing = 0.55f;
+
+	/** Within this many cell spacings of the camera: feet on the relief, slopes, beads close together. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Detail", meta = (ClampMin = "0"))
+	float DetailDistance = 2.5f;
+
+	// --- Gaits ---
+	/** Share of a step cycle a foot stays on the ground. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0.2", ClampMax = "0.9"))
+	float StanceRatio = 0.6f;
+
+	/** Stride length per cycle, in leg lengths. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0.1"))
+	float StrideScale = 0.9f;
+
+	/** Foot lift during a step, in leg lengths. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0"))
+	float StepHeight = 0.22f;
+
+	/** Feet set apart from the hips, in leg lengths (plus a little more per pair beyond two). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0"))
+	float LegSplay = 0.1f;
+
+	/** Lateral wave of the spine (girths) at full undulation, and its wavelength (girths). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0"))
+	float UndulationAmplitude = 0.45f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0.5"))
+	float UndulationWavelength = 2.6f;
+
+	/** Trunk pitch of a balanced biped (degrees up); an unbalanced one leans forward and sways. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	float BipedPitch = 26.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	float BipedSway = 14.f;
+
+	/** Tail swing while walking (radians at the tip). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	float TailSwing = 0.35f;
+
+	// --- Shades (times the lineage colour) ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")
+	float TrunkShade = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")
+	float HeadShade = 1.06f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")
+	float LegShade = 0.74f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")
+	float TailShade = 0.9f;
+};
+
+/**
  * Appearance of an archetype (herbivore, carnivore...). The placeholder look is built from
  * primitive meshes; replace meshes, materials and proportions here, or plug a Blueprint actor
  * (CloseUpActorClass) for close-up creatures with real skeletal meshes and animations.
@@ -301,6 +422,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Parts", meta = (TitleProperty = "Name"))
 	TArray<FEvoCreaturePart> Parts;
+
+	/** Body assembled from the body plan (spine, legs, gaits); the parts above then dress it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skeleton")
+	FEvoSkeletonLook Skeleton;
 
 	// --- Colours ---
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")

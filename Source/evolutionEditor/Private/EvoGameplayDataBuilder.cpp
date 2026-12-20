@@ -342,6 +342,22 @@ void FEvoContentBuilder::BuildGameplayData()
 		Neck.ColorMultiplier = 1.02f;
 	};
 
+	// Body assembled from the body plan: the parts Body, Head, Neck, Tail and Leg stay in the set (drawn again if the
+	// skeleton is switched off), the organs hung on Body and Head ride on its trunk and head.
+	auto UseSkeleton = [&](UEvoCreatureVisualSet* S, float GirthScale, float LegScale)
+	{
+		FEvoSkeletonLook& K = S->Skeleton;
+		K.bEnabled = true;
+		K.BeadMesh = Mesh(TEXT("SM_CreatureBead"));
+		K.Material = CreatureMaterial;
+		K.MeshExtent = 50.f;
+		K.GirthScale = GirthScale;
+		K.LegScale = LegScale;
+		K.TrunkScale = { Driver(TEXT("ColdTolerance"), FVector(1.f), FVector(1.f, 1.13f, 1.13f)), Driver(TEXT("LungCapacity"), FVector(1.f), FVector(1.f, 1.12f, 1.06f)),
+			Driver(TEXT("Fur"), FVector(1.f, 0.95f, 0.95f), FVector(1.f, 1.12f, 1.12f)) };
+		K.HeadScale = { Driver(TEXT("Browsing"), FVector(1.f), FVector(1.38f, 0.94f, 1.04f)) };
+	};
+
 	// Toughness: bony plates along the back (horns are the Horns structure, on the head).
 	auto AddPlates = [&](UEvoCreatureVisualSet* S)
 	{
@@ -468,6 +484,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Tail.Animation = EEvoPartAnimation::TailWag;
 		Tail.ColorMultiplier = 0.88f;
 		AddMembrane(S);
+		UseSkeleton(S, 1.4f, 0.8f);
 		SaveAsset(S);
 	}
 
@@ -533,6 +550,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		Tail.Animation = EEvoPartAnimation::TailWag;
 		Tail.ColorMultiplier = 0.75f;
 		AddMembrane(S);
+		UseSkeleton(S, 1.3f, 0.85f);
+		S->Skeleton.HeadSize = FVector(0.46f, 0.38f, 0.35f);
 		SaveAsset(S);
 	}
 

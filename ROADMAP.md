@@ -1013,24 +1013,34 @@ un coût mesurés (`evo.TestTradeoffs`, `evo.TestAdvantage` avec témoins).
   modules ; `Proportions` reste la longueur des pattes) : cou long pour voir loin, atteindre les feuilles
   hautes et laisser brouter de longues pattes, au prix de la masse, de la chaleur et d'être vu ; queue
   longue pour l'équilibre du bipède, la prise et la nage ; tronc long pour loger des pattes et onduler.
-- [ ] Squelette assemblé depuis le phénotype : colonne en segments (cou, tronc, queue), paires de
+- [x] Squelette assemblé depuis le phénotype : colonne en segments (cou, tronc, queue), paires de
   pattes réparties le long du tronc, modules accrochés à leurs os (cornes, membranes, carapace,
-  antennes, nageoires, griffes). Corps continu plutôt que pièces séparées de près.
+  antennes, nageoires, griffes). Corps continu plutôt que pièces séparées de près. *(`EvoCreatureSkeleton` :
+  perles lisses qui se chevauchent le long de la colonne, tête, pattes à deux segments ; les pièces dont le
+  parent est `Body`, `Head` ou `Tail` suivent l'os ; réglages `FEvoSkeletonLook` dans chaque apparence,
+  `bEnabled` décoché = ancien aspect)*
 - [ ] Animations procédurales vraies : cycle de pas avec pieds posés sur le relief (IK), allure selon
   le nombre de pattes et la taille, reptation par ondulation, cou et queue qui suivent le mouvement,
-  grimpe le long des troncs et de branche en branche, plané, nage.
+  grimpe le long des troncs et de branche en branche, plané, nage. *(en cours : fait — pas réglés sur la
+  distance parcourue (pieds sans glissement), trot, tripode et vague de pattes, IK à deux os vers le relief
+  près de la caméra, tronc qui suit la pente, ondulation latérale des corps longs, bipède redressé selon
+  son équilibre (penché et chaloupé s'il manque de queue), cou qui descend brouter autant que sa longueur
+  le permet, queue qui balance, pattes écartées en plané, pagaie à la nage, corps dressé contre le tronc
+  en montant ; reste : la montée le long du tronc n'a pas encore été vue à l'image)*
 - [ ] Pipeline Blender : modèles et animations exportés avec un squelette et des noms d'os
   conventionnels, qui remplacent par Data Asset (`UEvoCreatureVisualSet`) une pièce ou un mouvement
   procédural ; documenté pour le propriétaire comme `Docs/Art/FLORE.md`. *(en cours : `Tools/Art/Blender/body_plans.py`
   construit dans Blender, par le module MCP, un corps continu par plan du corps avec les formules du jeu et
   rend la planche 07 ; ni squelette, ni export, ni remplacement par Data Asset)*
-- [ ] Coût d'affichage mesuré par `evo.Visuals` : milliers d'animaux animés au loin sans acteur par
+- [x] Coût d'affichage mesuré par `evo.Visuals` : milliers d'animaux animés au loin sans acteur par
   créature (données par instance ou animation par sommets), animation complète près de la caméra.
-- [ ] Vérification : `evo.TestCamera` PASSED, captures d'un serpent, d'un long cou et d'un grimpeur
+  *(une instance par perle, perles espacées et pattes d'un seul segment au loin, IK et relief dans
+  `DetailDistance`, animaux derrière l'horizon non dessinés ; graine 48514 à 30 min, 1 094 animaux :
+  487 dessinés et 6 959 perles en 1,7 à 1,9 ms par image vue de mi-hauteur)*
+- [x] Vérification : `evo.TestCamera` PASSED, captures d'un serpent, d'un long cou et d'un grimpeur
   dans un script dédié. Ajouter des gènes change le tirage aléatoire : nouveau banc de référence.
-  *(en cours : nouveau banc de référence ci-dessous ; `bodyplans.txt` suit un animal de chaque forme sur la
-  graine 48514 à 30 min, mais avec les pièces actuelles les formes restent peu lisibles : à refaire avec
-  le squelette, et `evo.TestCamera` à repasser)*
+  *(`skeleton.txt` : chaque forme au sol, le plus long cou, un animal des cimes, coûts et galerie ;
+  `render_check.txt` : `evo.TestCamera` PASSED ; banc de référence ci-dessous)*
 
 #### Valeurs de référence (20/12/2026, plans du corps)
 
@@ -1277,3 +1287,18 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   - `bodyplans.txt` : un animal de chaque forme suivi sur la graine 48514 à 30 min ; avec les pièces actuelles les
     formes restent peu lisibles (octopodes visibles, serpentiformes et longs cous difficiles à distinguer) : le
     squelette est l'étape suivante.
+
+- 20/12/2026 — Formes du vivant, deuxième étape : squelette procédural et animations. `EvoSkeleton::Build` assemble le
+  corps depuis `FEvoBodyPlan` (colonne de perles lisses `SM_CreatureBead` qui se chevauchent, tête, pattes à deux os,
+  pieds), `FEvoSkeletonLook` dans `UEvoCreatureVisualSet` (proportions, détail, allures, nuances, gènes qui grossissent
+  le tronc ou allongent la tête), organes accrochés aux os, pas réglés sur la distance parcourue, IK et pente près de la
+  caméra, ondulation, équilibre du bipède, broutage selon la longueur du cou, plané, nage, montée contre le tronc,
+  animaux derrière l'horizon non dessinés, profils de la galerie des ancêtres dessinés depuis le plan du corps,
+  `evo.ViewHerd ... legs <paires> ground`, ligne « creatures » de `evo.Visuals`, script `skeleton.txt`. Vérifié :
+  - compilation UE 5.9, maillages (ajout seul de `SM_CreatureBead`) et données régénérés ;
+  - `skeleton.txt` (graine 48514 à 30 min) : serpents ondulants, bipèdes, quadrupèdes, hexapodes et octopodes debout sur
+    leurs pattes, nageurs à long cou, animal des cimes, galerie : 232 animaux dessinés près du sol (6 959 perles pour 487
+    vus de mi-hauteur), mise à jour 0,8 à 1,9 ms ;
+  - `render_check.txt` : `evo.TestCamera` PASSED (empreinte `63f1d31a` rendue et sans rendu), flore inchangée ;
+  - simulation inchangée depuis l'étape précédente (seul le rendu et les commandes de développement ont changé) : banc
+    de référence non relancé.

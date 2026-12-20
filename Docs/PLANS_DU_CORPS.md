@@ -111,13 +111,35 @@ queue ±3/2 °C, tronc ±5/3 °C, pattes ±3/3 °C de 0 à 1).
 - Chaque aliment : `GroundReach`, `HighReach`.
 - `DA_Genome` > *Genes* et *Modules* : `BodyLength`, `NeckLength`, `TailLength`, `Legs` (0 à 4).
 
-## 9. Ce que le rendu lira (étapes suivantes)
+## 9. Le corps à l'écran : squelette procédural
 
-En attendant le squelette, l'apparence actuelle montre la forme avec ses pièces : 0 à 4 paires de pattes
-réparties sur le tronc, un corps posé au sol sans pattes, tronc et queue allongés par leurs gènes, tête
-portée par un cou étiré (`FEvoCreaturePart::OffsetGene`). L'étape suivante assemble un squelette depuis
-`FEvoBodyPlan` (colonne en segments, paires de pattes réparties, modules accrochés à leurs os, corps
-continu) et l'anime de façon procédurale (pas posés sur le relief, ondulation, équilibre du bipède).
+`EvoSkeleton::Build` (`Source/evolution/Creatures/EvoCreatureSkeleton.*`) assemble chaque animal depuis son
+`FEvoBodyPlan`, sans acteur ni squelette Unreal : une instance par perle, tout dans un seul maillage instancié par
+apparence.
+
+- Corps continu : des perles lisses (`SM_CreatureBead`) qui se chevauchent le long de la colonne (queue, tronc, cou),
+  puis la tête et les pattes (cuisse, jambe, pied).
+- Organes : une pièce de l'apparence dont le parent est `Body`, `Head` ou `Tail` est posée sur cet os (yeux, oreilles,
+  cornes, carapace, membrane, nageoires, griffes, bosse, plaques). Les pièces `Body`, `Head`, `Neck`, `Tail` et `Leg`
+  restent dans les données, simplement non dessinées : décocher `Skeleton > bEnabled` rend l'ancien aspect.
+- Pas : chaque pied reste au sol pendant `StanceRatio` de son cycle et recule d'une foulée pendant que le corps avance
+  d'autant (le cycle avance avec la distance réellement parcourue) : les pieds posés ne glissent pas. Trot pour deux
+  paires, tripode pour trois, vague pour quatre, bipède pied après pied.
+- Relief : près de la caméra (`DetailDistance`), chaque pied et chaque perle d'un corps sans pattes prennent la hauteur
+  du sol affiché, le tronc suit la pente, les genoux sont résolus par IK à deux os (coudes vers l'arrière devant, genoux
+  vers l'avant derrière, pattes arquées en araignée à partir de trois paires). Au loin : perles espacées, pattes d'un
+  seul segment, aucun échantillonnage du sol.
+- Ondulation : une vague latérale descend la colonne, une longueur d'onde par cycle (sans pattes), un peu chez les
+  corps longs sur pattes selon leur ondulation.
+- Bipède : tronc redressé de `BipedPitch` s'il est équilibré, penché en avant et chaloupé s'il lui manque une queue.
+- Le cou descend brouter autant que sa longueur le permet (un échassier sans cou garde la tête haute), se redresse en
+  alerte ; la queue balance ; pattes écartées en plané ; pagaie à la nage ; corps dressé contre le tronc en montant.
+- Galerie des ancêtres : les trois profils dessinés suivent aussi le plan du corps.
+
+Réglages dans chaque apparence (`DA_Visuals_*` > *Skeleton*) : maillage et matériau des perles, épaisseur par rapport à
+la taille, longueur des pattes dessinées, taille de la tête, gènes qui épaississent le tronc ou allongent la tête,
+espacement des perles près et loin, distance de détail, part d'appui, foulée, levée du pied, écartement, ondulation,
+inclinaison et chaloupe du bipède, balancement de la queue, nuances.
 
 ## 10. Vérifier
 
@@ -126,6 +148,7 @@ continu) et l'anime de façon procédurale (pas posés sur le relief, ondulation
 - `evo.Creature` : ligne « body plan ».
 - Banc : lignes « Bench body plans » (part des formes, graines où elles vivent, gènes de forme moyens,
   masse et stature moyennes).
+- À l'écran : `skeleton.txt` (chaque forme de près, coûts), `render_check.txt` (`evo.TestCamera`).
 - Planche : `Tools/Art/Blender/body_plans.py` (dans Blender : scène « BodyPlans », rendus dans
   `Saved/BodyPlans`), puis `py Tools/Art/Concepts/body_plan_sheet.py`. Le script Blender reprend les
   formules du C++ : modifier les deux ensemble.

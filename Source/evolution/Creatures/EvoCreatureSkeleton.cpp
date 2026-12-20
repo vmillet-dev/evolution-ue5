@@ -1,0 +1,339 @@
+// Evolution — procedural skeleton: spine of beads, two-bone legs with feet on the ground, gaits, undulation, balance.
+
+#include "Creatures/EvoCreatureSkeleton.h"
+#include "Creatures/EvoCreatureVisualSet.h"
+#include "Algo/Reverse.h"
+
+namespace EvoSkeletonPrivate
+{
+	/** Rotation whose X axis follows Dir, Z as close as possible to UpHint. */
+	static FQuat AlongX(const FVector& Dir, const FVector& UpHint)
+	{
+		FVector X = Dir.GetSafeNormal();
+		if (X.IsNearlyZero()) { X = FVector::ForwardVector; }
+		FVector Z = UpHint - X * (UpHint | X);
+		if (Z.SizeSquared() < 1e-6f) { Z = FVector::RightVector ^ X; }
+		return FRotationMatrix::MakeFromXZ(X, Z.GetSafeNormal()).ToQuat();
+	}
+
+	/** An ellipsoid spanning A..B. */
+	static void AddBone(FEvoSkeletonPose& Out, const FVector& A, const FVector& B, float Radius, float Shade)
+	{
+		FEvoSkeletonBead& Bead = Out.Beads.AddDefaulted_GetRef();
+		const float Length = FVector::Dist(A, B);
+		Bead.Center = 0.5f * (A + B);
+		Bead.Rotation = AlongX(B - A, FVector::UpVector);
+		Bead.Extent = FVector(FMath::Max(Radius, 0.5f * Length + 0.35f * Radius), Radius, Radius);
+		Bead.Shade = Shade;
+	}
+
+	struct FSpinePoint
+	{
+		FVector Position;
+		float Radius;
+		float Shade;
+	};
+
+	/** Beads every Spacing along a polyline, radius and shade interpolated: one continuous tube. */
+	static void Sweep(FEvoSkeletonPose& Out, const TArray<FSpinePoint, TInlineAllocator<48>>& Points, float Spacing)
+	{
+		if (Points.Num() < 2) { return; }
+		TArray<float, TInlineAllocator<48>> Lengths;
+		Lengths.Add(0.f);
+		for (int32 I = 1; I < Points.Num(); ++I)
+		{
+			Lengths.Add(Lengths.Last() + FVector::Dist(Points[I - 1].Position, Points[I].Position));
+		}
+		const float Total = Lengths.Last();
+		const int32 Count = FMath::Clamp(FMath::CeilToInt(Total / FMath::Max(Spacing, 1e-3f)), 1, 60);
+		const float Step = Total / Count;
+		int32 Segment = 0;
+		for (int32 J = 0; J <= Count; ++J)
+		{
+			const float S = J * Step;
+			while (Segment < Points.Num() - 2 && Lengths[Segment + 1] < S) { ++Segment; }
+			const float SegmentLength = FMath::Max(Lengths[Segment + 1] - Lengths[Segment], 1e-4f);
+			const float T = FMath::Clamp((S - Lengths[Segment]) / SegmentLength, 0.f, 1.f);
+			const FSpinePoint& P0 = Points[Segment];
+			const FSpinePoint& P1 = Points[Segment + 1];
+			// Tangent smoothed with the next segment so beads turn gently at the joints.
+			FVector Tangent = P1.Position - P0.Position;
+			if (Segment + 2 < Points.Num()) { Tangent = FMath::Lerp(Tangent.GetSafeNormal(), (Points[Segment + 2].Position - P1.Position).GetSafeNormal(), T * 0.5f); }
+			const float Radius = FMath::Lerp(P0.Radius, P1.Radius, T);
+			FEvoSkeletonBead& Bead = Out.Beads.AddDefaulted_GetRef();
+			Bead.Center = FMath::Lerp(P0.Position, P1.Position, T);
+			Bead.Rotation = AlongX(Tangent, FVector::UpVector);
+			// Long overlapping ellipsoids: the outline stays smooth between beads.
+			Bead.Extent = FVector(FMath::Max(Radius, Step * 1.2f), Radius, Radius);
+			Bead.Shade = FMath::Lerp(P0.Shade, P1.Shade, T);
+		}
+	}
+
+	static float Frac(float X) { return X - FMath::FloorToFloat(X); }
+}
+
+float EvoSkeleton::CycleLength(const FEvoSkeletonLook& Look, const FEvoBodyPlan& Body, float Scale)
+{
+	const float Girth = Look.GirthScale * Scale;
+	if (Body.LegPairs <= 0)
+	{
+		return FMath::Max(0.1f, Look.UndulationWavelength * Girth);
+	}
+	// While a foot stays down for StanceRatio of the cycle it slides back by one stride: the body moves stride / stance.
+	const float Leg = FMath::Max(0.05f, Body.LegLength) * Girth * Look.LegScale;
+	return FMath::Max(0.05f, Look.StrideScale * Leg / FMath::Max(Look.StanceRatio, 0.2f));
+}
+
+void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& In, FEvoSkeletonPose& Out)
+{
+	using namespace EvoSkeletonPrivate;
+	Out.Beads.Reset();
+	const FEvoBodyPlan& B = In.Body;
+	const float G = Look.GirthScale * In.Scale;
+	const float Spacing = (In.bDetail ? Look.BeadSpacing : Look.FarBeadSpacing) * G;
+	const float TrunkRadius = 0.5f * FMath::Max(0.2f, B.Girth) * G * 0.5f * (In.TrunkScale.Y + In.TrunkScale.Z) * In.Breath;
+	const float Trunk = FMath::Max(0.3f, B.TrunkLength) * G * In.TrunkScale.X;
+	const float Neck = FMath::Max(0.05f, B.NeckLength) * G;
+	const float Tail = FMath::Max(0.f, B.TailLength) * G;
+	const float Leg = FMath::Max(0.05f, B.LegLength) * G * Look.LegScale;
+	const int32 Pairs = FMath::Clamp(B.LegPairs, 0, 6);
+	const bool bLegless = Pairs == 0;
+	const bool bBiped = Pairs == 1;
+	const float Move = FMath::Clamp(In.WalkAmount, 0.f, 1.f);
+	const float Cycle = Frac(In.Cycle);
+	const bool bSwim = In.SwimAmount > 0.5f;
+	const bool bGround = In.bDetail && In.GroundHeight && !bSwim;
+	auto Ground = [&](const FVector& P) { return bGround ? In.GroundHeight(P) : 0.f; };
+	FVector HeadHalf = Look.HeadSize * G * In.HeadScale;
+	HeadHalf.Y = FMath::Max(HeadHalf.Y, TrunkRadius * Look.NeckRadius.Y * 1.15f);
+	HeadHalf.Z = FMath::Max(HeadHalf.Z, TrunkRadius * Look.NeckRadius.Y * 1.1f);
+
+	// Lateral wave: whole-body crawling without legs, a hint of it in long bodies on legs.
+	const float Wave = 2.f * PI / FMath::Max(Look.UndulationWavelength * G, 1e-3f);
+	const float Amplitude = Look.UndulationAmplitude * G * (bLegless ? 0.3f + 0.7f * Move : 0.6f * B.Undulation * Move);
+	auto Lateral = [&](float FromHead) { return Amplitude * FMath::Clamp(FromHead / (0.8f * G), 0.f, 1.f) * FMath::Sin(Wave * FromHead - 2.f * PI * Cycle); };
+
+	TArray<FSpinePoint, TInlineAllocator<48>> Spine;
+	FVector Center, Axis = FVector::ForwardVector, TrunkUp = FVector::UpVector, TrunkSide = FVector::RightVector;
+	FVector NeckTip, HeadDir;
+	float CenterHeight = 0.f;
+	float NeckYaw = FMath::Sin(In.Time * 0.6f + In.IdHash * 9.f) * 0.3f * (1.f - Move) * (1.f - In.EatAmount);
+
+	if (bLegless)
+	{
+		// Lying on the belly from the neck (front) to the tail tip, following the relief near the camera.
+		CenterHeight = TrunkRadius * 0.85f;
+		const float Total = Neck + Trunk + Tail;
+		const float Compress = 1.f / FMath::Sqrt(1.f + 0.5f * FMath::Square(Amplitude * Wave));
+		const float Front = (Neck + 0.5f * Trunk) * Compress;
+		const int32 Count = FMath::Clamp(FMath::CeilToInt(Total / (0.45f * G)), 6, 40);
+		const float Lift = (0.35f + 0.3f * In.AlertAmount) * G;
+		for (int32 I = 0; I <= Count; ++I)
+		{
+			const float S = Total * I / Count;
+			FVector P(Front - S * Compress, Lateral(S), CenterHeight);
+			P.Z += Lift * FMath::Square(FMath::Clamp(1.f - S / (Neck + 0.6f * G), 0.f, 1.f)) + Ground(P);
+			float Radius = TrunkRadius;
+			float Shade = Look.TrunkShade;
+			if (S < Neck) { Radius *= FMath::Lerp(static_cast<float>(Look.NeckRadius.X), 1.f, S / FMath::Max(Neck, 1e-3f)); }
+			else if (S > Neck + Trunk)
+			{
+				const float U = (S - Neck - Trunk) / FMath::Max(Tail, 1e-3f);
+				Radius *= FMath::Lerp(1.f, 0.15f, U);
+				Shade = FMath::Lerp(Look.TrunkShade, Look.TailShade, U);
+			}
+			Spine.Add({ P, Radius, Shade });
+		}
+		NeckTip = Spine[0].Position;
+		HeadDir = (Spine[0].Position - Spine[1].Position).GetSafeNormal2D();
+		HeadDir = FVector(HeadDir.X, HeadDir.Y, -0.1f + 0.3f * In.AlertAmount).GetSafeNormal();
+		const int32 Mid = FMath::Clamp(FMath::RoundToInt(Count * (Neck + 0.5f * Trunk) / Total), 1, Count - 1);
+		Center = Spine[Mid].Position;
+		Axis = (Spine[Mid - 1].Position - Spine[Mid + 1].Position).GetSafeNormal();
+		TrunkUp = FVector::UpVector;
+		TrunkSide = (TrunkUp ^ Axis).GetSafeNormal();
+		Algo::Reverse(Spine);
+	}
+	else
+	{
+		// Trunk on its legs: a biped stands half upright (balanced by its tail), the others follow the slope.
+		CenterHeight = Leg * 0.96f + TrunkRadius * 0.45f;
+		const float Bob = Move * FMath::Abs(FMath::Sin(2.f * PI * Cycle * 2.f)) * (bBiped ? 0.06f : 0.03f) * Leg;
+		float Pitch = 0.f, Roll = 0.f;
+		if (bBiped)
+		{
+			Pitch = FMath::DegreesToRadians(Look.BipedPitch) * (3.f * B.Balance - 2.f) - FMath::DegreesToRadians(8.f) * Move;
+			Roll = FMath::DegreesToRadians(Look.BipedSway) * (1.2f - B.Balance) * FMath::Sin(2.f * PI * Cycle) * Move;
+			CenterHeight += Ground(FVector::ZeroVector);
+		}
+		else if (bGround)
+		{
+			const float FrontX = 0.36f * Trunk, BackX = -0.36f * Trunk;
+			const float FrontZ = Ground(FVector(FrontX, 0.f, 0.f)), BackZ = Ground(FVector(BackX, 0.f, 0.f));
+			Pitch = FMath::Atan2(FrontZ - BackZ, FrontX - BackX);
+			CenterHeight += 0.5f * (FrontZ + BackZ);
+		}
+		Axis = FVector(FMath::Cos(Pitch), 0.f, FMath::Sin(Pitch));
+		const FVector PitchedUp(-FMath::Sin(Pitch), 0.f, FMath::Cos(Pitch));
+		TrunkUp = PitchedUp * FMath::Cos(Roll) + FVector::RightVector * FMath::Sin(Roll);
+		TrunkSide = (TrunkUp ^ Axis).GetSafeNormal();
+		const FVector Hips(0.f, 0.f, CenterHeight + Bob);
+		Center = bBiped ? Hips + Axis * (0.15f * Trunk) : Hips;
+		const FVector Back = Center - Axis * (0.5f * Trunk);
+		const FVector FrontEnd = Center + Axis * (0.5f * Trunk);
+
+		// Tail: from the root back, drooping then lifting (held straight out as a biped's counterweight), swinging.
+		if (Tail > 0.f)
+		{
+			const int32 Count = FMath::Clamp(FMath::CeilToInt(Tail / (0.4f * G)), 3, 14);
+			FVector P = Back + Axis * (0.15f * TrunkRadius);
+			const float Swing = Look.TailSwing * (0.3f + 0.7f * Move) * FMath::Sin(2.f * PI * Cycle + In.IdHash * 6.f + In.Time * (0.8f * (1.f - Move)));
+			TArray<FVector, TInlineAllocator<16>> Positions;
+			Positions.Add(P);
+			for (int32 I = 1; I <= Count; ++I)
+			{
+				const float U = static_cast<float>(I) / Count;
+				const float Angle = bBiped ? -0.12f + 0.1f * U : -0.45f + 0.6f * U;
+				const float Yaw = Swing * U;
+				FVector Dir = -Axis * FMath::Cos(Angle) * FMath::Cos(Yaw) + TrunkSide * FMath::Sin(Yaw) + FVector::UpVector * FMath::Sin(Angle);
+				P += Dir.GetSafeNormal() * (Tail / Count);
+				const float Radius = TrunkRadius * Look.TailRadius * (1.f - 0.85f * U);
+				P.Z = FMath::Max(P.Z, Ground(P) + Radius);
+				Positions.Add(P);
+			}
+			// The spine runs tail tip -> trunk -> neck.
+			for (int32 I = Positions.Num() - 1; I >= 0; --I)
+			{
+				const float U = static_cast<float>(I) / Count;
+				Spine.Add({ Positions[I], TrunkRadius * Look.TailRadius * (1.f - 0.85f * U), FMath::Lerp(Look.TrunkShade, Look.TailShade, U) });
+			}
+			Out.Tail.Origin = Positions[0];
+			Out.Tail.Rotation = AlongX(Positions.Last() - Positions[0], FVector::UpVector);
+			Out.Tail.Extent = FVector(0.5f * Tail, TrunkRadius * Look.TailRadius, TrunkRadius * Look.TailRadius);
+		}
+		// Trunk, thicker in the middle, with the lateral wave of long bodies.
+		const int32 TrunkCount = FMath::Clamp(FMath::CeilToInt(Trunk / (0.4f * G)), 3, 16);
+		for (int32 I = 0; I <= TrunkCount; ++I)
+		{
+			const float U = static_cast<float>(I) / TrunkCount;
+			FVector P = FMath::Lerp(Back, FrontEnd, U);
+			P += TrunkSide * Lateral(Neck + (1.f - U) * Trunk);
+			Spine.Add({ P, TrunkRadius * (0.8f + 0.2f * FMath::Sin(PI * (0.1f + 0.8f * U))), Look.TrunkShade });
+		}
+		// Neck: raised, lowered to the ground to graze (as far as its length allows), up when alert.
+		const float Base = 0.62f + 0.25f * FMath::Min(1.f, Neck / (1.5f * G));
+		const FVector NeckBase = FrontEnd - Axis * (0.2f * TrunkRadius) + TrunkUp * (0.25f * TrunkRadius);
+		const float Reach = HeadHalf.Z * 0.8f + Ground(NeckBase + Axis * Neck);
+		const float EatAngle = FMath::Asin(FMath::Clamp((Reach - NeckBase.Z) / Neck, -1.f, 1.f));
+		const float Graze = In.EatAmount * (0.75f + 0.25f * FMath::Sin(In.Time * 6.5f + In.IdHash * 20.f));
+		const float NeckAngle = FMath::Lerp(Base + 0.35f * In.AlertAmount, FMath::Max(EatAngle, -1.25f), Graze);
+		const FVector NeckDir(FMath::Cos(NeckAngle) * FMath::Cos(NeckYaw), FMath::Cos(NeckAngle) * FMath::Sin(NeckYaw), FMath::Sin(NeckAngle));
+		const int32 NeckCount = FMath::Clamp(FMath::CeilToInt(Neck / (0.35f * G)), 1, 10);
+		for (int32 I = 1; I <= NeckCount; ++I)
+		{
+			const float U = static_cast<float>(I) / NeckCount;
+			Spine.Add({ NeckBase + NeckDir * (Neck * U), TrunkRadius * FMath::Lerp(static_cast<float>(Look.NeckRadius.X), static_cast<float>(Look.NeckRadius.Y), U), Look.TrunkShade });
+		}
+		NeckTip = NeckBase + NeckDir * Neck;
+		const float HeadPitch = -0.15f - 0.75f * Graze + 0.35f * In.AlertAmount;
+		HeadDir = FVector(FMath::Cos(HeadPitch) * FMath::Cos(NeckYaw), FMath::Cos(HeadPitch) * FMath::Sin(NeckYaw), FMath::Sin(HeadPitch));
+
+		// Legs: hips spread along the trunk, feet stepping on the ground, knees solved by two-bone IK.
+		const float LegRadius = Look.LegThickness * G * (0.75f + 0.35f * FMath::Sqrt(FMath::Max(0.1f, B.MassScale) * 2.f / Pairs));
+		const float Stride = Look.StrideScale * Leg * Move;
+		const float Stance = FMath::Clamp(Look.StanceRatio, 0.2f, 0.9f);
+		const float Splay = Leg * (Look.LegSplay + 0.05f * FMath::Max(0, Pairs - 2));
+		for (int32 Pair = 0; Pair < Pairs; ++Pair)
+		{
+			const float X = bBiped ? 0.f : Trunk * FMath::Lerp(0.34f, -0.34f, Pairs == 1 ? 0.5f : static_cast<float>(Pair) / (Pairs - 1));
+			for (const float Side : { 1.f, -1.f })
+			{
+				const FVector Root = bBiped ? Hips : Center + Axis * X;
+				const FVector Hip = Root + TrunkSide * (Side * TrunkRadius * 0.6f) - TrunkUp * (TrunkRadius * 0.4f);
+				const float Offset = bBiped ? (Side > 0.f ? 0.f : 0.5f)
+					: Pairs <= 3 ? (Pair % 2) * 0.5f + (Side > 0.f ? 0.f : 0.5f)
+					: Pair * 0.25f + (Side > 0.f ? 0.f : 0.5f);
+				const float Phase = Frac(Cycle + Offset);
+				float Forward, LiftHeight = 0.f;
+				if (Phase < Stance)
+				{
+					Forward = Stride * (0.5f - Phase / Stance);
+				}
+				else
+				{
+					const float F = (Phase - Stance) / (1.f - Stance);
+					Forward = Stride * (-0.5f + F * F * (3.f - 2.f * F));
+					LiftHeight = Look.StepHeight * Leg * FMath::Sin(PI * F) * Move;
+				}
+				FVector Foot(Hip.X + Forward, Side * (TrunkRadius * 0.6f + Splay), 0.f);
+				if (bSwim)
+				{
+					Foot = Hip + FVector(0.35f * Leg * FMath::Sin(2.f * PI * Phase), Side * Splay, -0.75f * Leg);
+				}
+				else
+				{
+					Foot.Z = Ground(Foot) + LiftHeight + LegRadius * 0.5f;
+				}
+				if (In.GlideAmount > 0.f)
+				{
+					const FVector Spread = Hip + TrunkSide * (Side * Leg * 0.85f) - Axis * (0.1f * Leg) - FVector::UpVector * (0.05f * Leg);
+					Foot = FMath::Lerp(Foot, Spread, In.GlideAmount);
+				}
+				if (!In.bDetail)
+				{
+					AddBone(Out, Hip, Foot, LegRadius, Look.LegShade);
+					continue;
+				}
+				// Two-bone IK: elbows of front legs point back, knees of hind legs forward, many legs arch like a spider's.
+				const float Upper = Leg * 0.53f, Lower = Leg * 0.53f;
+				FVector Reach3 = Foot - Hip;
+				const float Distance = FMath::Clamp(Reach3.Size(), 0.1f * (Upper + Lower), 0.999f * (Upper + Lower));
+				const FVector Dir = Reach3.GetSafeNormal();
+				const FVector End = Hip + Dir * Distance;
+				FVector Pole = Pairs >= 3 ? TrunkSide * Side + FVector::UpVector : (bBiped || X < 0.f ? Axis : -Axis);
+				Pole = (Pole - Dir * (Pole | Dir)).GetSafeNormal();
+				const float CosA = FMath::Clamp((Upper * Upper + Distance * Distance - Lower * Lower) / (2.f * Upper * Distance), -1.f, 1.f);
+				const FVector Knee = Hip + (Dir * CosA + Pole * FMath::Sqrt(1.f - CosA * CosA)) * Upper;
+				AddBone(Out, Hip, Knee, LegRadius * 1.15f, Look.LegShade);
+				AddBone(Out, Knee, End, LegRadius * 0.9f, Look.LegShade);
+				FEvoSkeletonBead& FootBead = Out.Beads.AddDefaulted_GetRef();
+				FootBead.Center = End + Axis * (LegRadius * 0.4f);
+				FootBead.Rotation = AlongX(FVector(Axis.X, Axis.Y, 0.f), FVector::UpVector);
+				FootBead.Extent = FVector(LegRadius * 1.45f, LegRadius * 1.1f, LegRadius * 0.55f);
+				FootBead.Shade = Look.LegShade * 0.9f;
+			}
+		}
+	}
+
+	Sweep(Out, Spine, Spacing);
+
+	// Head at the tip of the neck.
+	Out.Head.Rotation = AlongX(HeadDir, FVector::UpVector);
+	Out.Head.Origin = NeckTip + HeadDir * (HeadHalf.X * 0.55f);
+	Out.Head.Extent = HeadHalf;
+	FEvoSkeletonBead& HeadBead = Out.Beads.AddDefaulted_GetRef();
+	HeadBead.Center = Out.Head.Origin;
+	HeadBead.Rotation = Out.Head.Rotation;
+	HeadBead.Extent = HeadHalf;
+	HeadBead.Shade = Look.HeadShade;
+
+	Out.Trunk.Origin = Center;
+	Out.Trunk.Rotation = FRotationMatrix::MakeFromXZ(Axis, TrunkUp).ToQuat();
+	Out.Trunk.Extent = FVector(0.5f * Trunk, TrunkRadius, TrunkRadius);
+	if (Tail <= 0.f)
+	{
+		Out.Tail = Out.Trunk;
+		Out.Tail.Origin = Center - Axis * (0.5f * Trunk);
+	}
+
+	// Sinking: the death fade, and swimmers floating with their back at the surface.
+	const float Sink = (1.f - In.Fade) * (CenterHeight + TrunkRadius) * 0.9f + In.SwimAmount * In.SwimSink * (CenterHeight + TrunkRadius);
+	if (Sink != 0.f)
+	{
+		const FVector Down(0.f, 0.f, -Sink);
+		for (FEvoSkeletonBead& Bead : Out.Beads) { Bead.Center += Down; }
+		Out.Trunk.Origin += Down;
+		Out.Head.Origin += Down;
+		Out.Tail.Origin += Down;
+	}
+}

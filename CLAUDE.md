@@ -227,7 +227,12 @@ Consequences:
   metabolism) times the gait of the medium gives each speed (`GetCreatureMoveRate`); stature hides low bodies in the grass
   and exposes tall ones (`Hunt`); foods have `GroundReach` / `HighReach`; adaptation rules can require `MinUndulation`.
   Shape genes have no energy cost of their own (they pay through mass, movement, heat). `Tools/Art/Blender/body_plans.py`
-  mirrors the formulas: change both together.
+  mirrors the formulas: change both together. On screen the body plan is assembled by `EvoSkeleton::Build`
+  (`Creatures/EvoCreatureSkeleton.*`, settings `FEvoSkeletonLook` in each visual set): beads along the spine, two-bone legs
+  with feet on the rendered ground near the camera, gaits whose cycle advances with the distance covered, undulation,
+  biped balance; parts whose Parent is `Body` / `Head` / `Tail` ride on those bones, `ReplacedParts` are not drawn.
+  Creatures beyond the planet's horizon are skipped. `skeleton.txt` captures each form; `evo.Visuals` logs drawn
+  creatures, detailed ones, beads and the update time.
 - **Selection report** (vision 16.5): each species tallies, over `SelectionReportInterval` (60 s), what the
   simulation applied to its individuals (`FEvoSelectionTally`: food, burn by kind and by factor, damage,
   deaths by cause, attacks and escapes, births, blocked reproductions, food won or lost to competitors).

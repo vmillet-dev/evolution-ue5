@@ -3,6 +3,7 @@
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoCreatureActor.h"
+#include "Creatures/EvoCreatureSkeleton.h"
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoVegetationComponent.h"
@@ -123,6 +124,33 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 		Visual.FurGene = GenomeConfig->FindGene(Set->FurGene);
 		Visual.LegsModule = GenomeConfig->GetLegsModuleIndex();
 		Visual.CloseUpClass = Set->CloseUpActorClass.LoadSynchronous();
+		const FEvoSkeletonLook& Skeleton = Set->Skeleton;
+		Visual.bSkeleton = Skeleton.bEnabled && Skeleton.BeadMesh != nullptr;
+		if (Visual.bSkeleton)
+		{
+			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+			Ism->SetupAttachment(Planet->GetRootComponent());
+			Ism->SetStaticMesh(Skeleton.BeadMesh);
+			if (Skeleton.Material) { Ism->SetMaterial(0, Skeleton.Material); }
+			Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Ism->SetGenerateOverlapEvents(false);
+			Ism->SetCanEverAffectNavigation(false);
+			Ism->NumCustomDataFloats = 4;
+			Ism->RegisterComponent();
+			Visual.SkeletonIsm = Ism;
+			PartMeshes.Add(Ism);
+			for (const FEvoGeneScaleDriver& Driver : Skeleton.TrunkScale) { Visual.TrunkDrivers.Add(GenomeConfig->FindGene(Driver.Gene)); }
+			for (const FEvoGeneScaleDriver& Driver : Skeleton.HeadScale) { Visual.HeadDrivers.Add(GenomeConfig->FindGene(Driver.Gene)); }
+		}
+		auto Replaced = [&](FName Name)
+		{
+			const int32 Index = Set->FindPart(Name);
+			return Visual.bSkeleton && (Skeleton.ReplacedParts.Contains(Name) || (Index != INDEX_NONE && Set->Parts[Index].Layout == EEvoPartLayout::LegPairs));
+		};
+		auto BoneOf = [](FName Name) -> uint8
+		{
+			return Name == TEXT("Body") || Name == TEXT("Trunk") ? 1 : Name == TEXT("Head") ? 2 : Name == TEXT("Tail") ? 3 : 0;
+		};
 
 		const int32 NumParts = Set->Parts.Num();
 		Visual.Parts.SetNum(NumParts);
@@ -135,6 +163,13 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 			{
 				Runtime.Parent = INDEX_NONE;
 			}
+			// With a skeleton, the body, head, neck, tail and legs are its own: parts hung on them ride on its bones.
+			Runtime.bReplaced = Replaced(Part.Name) || Part.Layout == EEvoPartLayout::LegPairs && Visual.bSkeleton;
+			if (Visual.bSkeleton && (Runtime.Parent == INDEX_NONE || Replaced(Part.Parent)))
+			{
+				Runtime.Bone = BoneOf(Part.Parent);
+				Runtime.Parent = INDEX_NONE;
+			}
 			Runtime.VisibilityGene = GenomeConfig->FindGene(Part.VisibilityGene);
 			Runtime.OffsetGene = GenomeConfig->FindGene(Part.OffsetGene);
 			Runtime.Module = GenomeConfig->FindModule(Part.Module);
@@ -144,7 +179,7 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 			}
 			Runtime.NumCustomFloats = Part.ColorMode == EEvoPartColor::Material ? 0 : 4;
 
-			if (!Part.Mesh)
+			if (!Part.Mesh || Runtime.bReplaced)
 			{
 				continue;
 			}
@@ -368,12 +403,16 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	for (FVisualRuntime& Visual : Visuals)
 	{
 		Visual.CloseUpUsed = 0;
+		Visual.SkeletonTransforms.Reset();
+		Visual.SkeletonData.Reset();
 		for (FPartRuntime& Part : Visual.Parts)
 		{
 			Part.Transforms.Reset();
 			Part.CustomData.Reset();
 		}
 	}
+	DrawnCreatures = DetailedCreatures = SkeletonBeads = 0;
+	const double UpdateStart = FPlatformTime::Seconds();
 	ActorsTouched.Reset();
 
 	CachedSpacing = Planet->GetCellSpacing();
@@ -396,6 +435,10 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	const float RealTime = GetWorld()->GetTimeSeconds();
 	const float TurnAlpha = 1.f - FMath::Exp(-TurnSpeed * DeltaTime * FMath::Max(AnimScale, 0.25f));
 	EffectTimeScale = AnimScale;
+	// Creatures beyond the horizon of the planet are not drawn (a little margin for tall bodies and the limb).
+	const float CameraDistance = CameraLocal.Size();
+	const float HorizonCos = CameraDistance > Planet->PlanetRadius * 1.02f ? Planet->PlanetRadius / CameraDistance - 0.12f : -2.f;
+	const FVector CameraDir = CameraLocal.GetSafeNormal();
 
 	for (const FEvoCreature& C : Simulation->GetCreatures())
 	{
@@ -422,14 +465,14 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		FVector Smoothed = State.Forward - Pose.Up * (State.Forward | Pose.Up);
 		Smoothed = FMath::Lerp(Smoothed.GetSafeNormal(), TargetForward, TurnAlpha).GetSafeNormal();
 		State.Forward = Smoothed.IsNearlyZero() ? TargetForward : Smoothed;
-		if (bWalking)
+		if (bWalking && !Visual->bSkeleton)
 		{
 			State.WalkPhase += 2.f * PI * Visual->Set->StridesPerCell * C.Phenotype.Speed * AnimScale * DeltaTime;
 		}
 		State.Frame = FrameCounter;
+		const bool bVisible = C.Id == FollowedId || (Pose.Ground.GetSafeNormal() | CameraDir) >= HorizonCos;
 
 		Pose.Forward = State.Forward;
-		Pose.WalkPhase = State.WalkPhase;
 		Pose.WalkAmount = bWalking && !bGliding ? 1.f : 0.f;
 		Pose.GlideAmount = bGliding ? FMath::SmoothStep(0.f, 0.22f, FMath::Min(Progress, 1.f - Progress)) : 0.f;
 		if (C.Layer == static_cast<uint8>(EEvoHabitatLayer::Air))
@@ -444,6 +487,24 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		// Swimmers float at the surface, sentinels keep their head up for a moment after an attack.
 		Pose.SwimAmount = C.Layer == static_cast<uint8>(EEvoHabitatLayer::Water) ? 1.f : 0.f;
 		Pose.AlertAmount = FMath::Clamp(1.f - (RealTime - State.AlertTime) / FMath::Max(Visual->Set->AlertSeconds, 0.1f), 0.f, 1.f);
+		Pose.Cell = C.Cell;
+		Pose.bDetail = FVector::DistSquared(Pose.Ground, CameraLocal) < FMath::Square(Visual->Set->Skeleton.DetailDistance * CachedSpacing);
+		Pose.bOnGround = C.Layer == static_cast<uint8>(EEvoHabitatLayer::Ground) || C.Layer == static_cast<uint8>(EEvoHabitatLayer::Seabed);
+		if (Visual->bSkeleton)
+		{
+			// Step cycles advance with the distance really covered: planted feet do not slip.
+			// Up or down a trunk the way is the height of the crowns, not a cell.
+			const bool bClimbing = bWalking && C.TargetCell == C.Cell && C.TargetLayer != C.Layer;
+			Pose.ClimbAmount = bClimbing ? FMath::SmoothStep(0.f, 0.15f, FMath::Min(Progress, 1.f - Progress)) : 0.f;
+			if (bWalking && !bGliding)
+			{
+				const float Way = bClimbing ? CanopyHeight * CachedSpacing : CachedSpacing;
+				const float Distance = Simulation->GetCreatureMoveRate(C) * Way * AnimScale * DeltaTime;
+				State.WalkPhase += Distance / EvoSkeleton::CycleLength(Visual->Set->Skeleton, C.Phenotype.Body, ComputeCreatureScale(*Visual, C.Genome, Pose));
+				State.WalkPhase = FMath::Fmod(State.WalkPhase, 1024.f);
+			}
+		}
+		Pose.WalkPhase = State.WalkPhase;
 
 		// Behaviour particles only for animals near the camera (and the followed one): the cost stays bounded.
 		if (C.Id == FollowedId || FVector::DistSquared(Pose.Ground, CameraLocal) < FMath::Square(Visual->Set->BehaviourDistance))
@@ -457,9 +518,9 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 			EmitContinuousCues(*Visual, C, Emitter, DeltaTime);
 		}
 
-		if (!TryCloseUp(*Visual, C, Pose, DeltaTime))
+		if (bVisible && !TryCloseUp(*Visual, C, Pose, DeltaTime))
 		{
-			AppendCreature(*Visual, C.Genome, Pose);
+			AppendCreature(*Visual, C.Genome, C.Phenotype.Body, Pose);
 		}
 	}
 	ReleaseUnusedActors();
@@ -513,10 +574,13 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		Pose.Growth = FMath::Lerp(Visual->Set->NewbornScale, 1.f, Ghost.Record.GrowthRatio);
 		Pose.Fade = 1.f - T;
 		Pose.Id = Ghost.Record.CreatureId;
-		AppendCreature(*Visual, Ghost.Record.Genome, Pose);
+		Pose.Cell = Ghost.Record.Cell;
+		const FEvoBodyPlan Body = Visual->bSkeleton && Simulation->GetGenomeConfig() ? Simulation->GetGenomeConfig()->ComputeBodyPlan(Ghost.Record.Genome) : FEvoBodyPlan();
+		AppendCreature(*Visual, Ghost.Record.Genome, Body, Pose);
 	}
 
 	Flush();
+	LastUpdateMs = static_cast<float>((FPlatformTime::Seconds() - UpdateStart) * 1000.0);
 	UpdateBehaviourEffects(DeltaTime);
 	UpdatePerceptionRing();
 	UpdateRoutes();
@@ -529,7 +593,7 @@ float UEvoCreatureRendererComponent::ComputeCreatureScale(const FVisualRuntime& 
 	return Set.BodyRadius * CachedSpacing * FMath::Lerp(Set.SizeScaleRange.X, Set.SizeScaleRange.Y, Genome.Get(Visual.SizeGene)) * Pose.Growth * FadeScale;
 }
 
-void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose)
+void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FPose& Pose)
 {
 	using namespace EvoCreaturePrivate;
 	const UEvoCreatureVisualSet& Set = *Visual.Set;
@@ -561,6 +625,78 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 	Root.Rotation = FRotationMatrix::MakeFromXZ(Pose.Forward, Pose.Up).ToQuat();
 	Root.Origin = Pose.Ground - Pose.Up * Sink + Pose.Up * (LegLength + Bob);
 	Root.Extent = FVector(S);
+	++DrawnCreatures;
+
+	// Skeleton: the body plan assembled and posed; its trunk, head and tail are the frames parts ride on.
+	FPartFrame BoneFrames[4];
+	if (Visual.bSkeleton)
+	{
+		const FEvoSkeletonLook& Look = Set.Skeleton;
+		// Climbing: the body turns to face up the trunk, belly against it (feet on the bark).
+		FQuat Rotation = Root.Rotation;
+		FVector Origin = Pose.Ground;
+		if (Pose.ClimbAmount > 0.f)
+		{
+			const FQuat Upright = FRotationMatrix::MakeFromXZ(Pose.Up, -Pose.Forward).ToQuat();
+			Rotation = FQuat::Slerp(Rotation, Upright, Pose.ClimbAmount);
+			Origin += Pose.Forward * (0.5f * S * Pose.ClimbAmount);
+		}
+		FEvoSkeletonInput In;
+		In.Body = Body;
+		In.Scale = S;
+		In.Cycle = Pose.WalkPhase;
+		In.WalkAmount = Pose.WalkAmount;
+		In.EatAmount = Pose.EatAmount;
+		In.AlertAmount = Pose.AlertAmount;
+		In.SwimAmount = Pose.SwimAmount;
+		In.GlideAmount = Pose.GlideAmount;
+		In.Fade = Pose.Fade;
+		In.Time = Pose.Time;
+		In.IdHash = IdHash;
+		In.Breath = Breath;
+		In.SwimSink = Set.SwimSink;
+		In.bDetail = Pose.bDetail;
+		for (int32 D = 0; D < Visual.TrunkDrivers.Num() && D < Look.TrunkScale.Num(); ++D)
+		{
+			In.TrunkScale *= FMath::Lerp(Look.TrunkScale[D].ScaleAtZero, Look.TrunkScale[D].ScaleAtOne, Genome.Get(Visual.TrunkDrivers[D]));
+		}
+		for (int32 D = 0; D < Visual.HeadDrivers.Num() && D < Look.HeadScale.Num(); ++D)
+		{
+			In.HeadScale *= FMath::Lerp(Look.HeadScale[D].ScaleAtZero, Look.HeadScale[D].ScaleAtOne, Genome.Get(Visual.HeadDrivers[D]));
+		}
+		const AEvoPlanet* Planet = GetPlanet();
+		if (Pose.bDetail && Pose.bOnGround && Pose.ClimbAmount <= 0.f && Planet && Planet->GetGrid()->IsValidCell(Pose.Cell))
+		{
+			++DetailedCreatures;
+			// Height of the rendered relief under a local point (never below the sea for animals on dry land).
+			const bool bAboveSea = Origin.Size() >= Planet->GetWaterRadius() - 1.f;
+			const int32 Cell = Pose.Cell;
+			In.GroundHeight = [Planet, Rotation, Origin, bAboveSea, Cell](const FVector& Local)
+			{
+				const FVector Dir = (Origin + Rotation.RotateVector(FVector(Local.X, Local.Y, 0.f))).GetSafeNormal();
+				const float Radius = bAboveSea ? Planet->GetGroundOrWaterRadius(Dir, Cell) : Planet->GetSurfaceRadius(Dir, Cell);
+				return Rotation.UnrotateVector(Dir * Radius - Origin).Z;
+			};
+		}
+		FEvoSkeletonPose Skeleton;
+		EvoSkeleton::Build(Look, In, Skeleton);
+		const float InvExtent = 1.f / FMath::Max(Look.MeshExtent, KINDA_SMALL_NUMBER);
+		for (const FEvoSkeletonBead& Bead : Skeleton.Beads)
+		{
+			Visual.SkeletonTransforms.Add(FTransform(Rotation * Bead.Rotation, Origin + Rotation.RotateVector(Bead.Center), Bead.Extent * InvExtent));
+			const FLinearColor Color = Base * Bead.Shade;
+			Visual.SkeletonData.Append({ Color.R, Color.G, Color.B, Pose.Fade });
+		}
+		SkeletonBeads += Skeleton.Beads.Num();
+		const FEvoSkeletonFrame* Bones[4] = { nullptr, &Skeleton.Trunk, &Skeleton.Head, &Skeleton.Tail };
+		for (int32 Bone = 1; Bone < 4; ++Bone)
+		{
+			BoneFrames[Bone].Origin = Origin + Rotation.RotateVector(Bones[Bone]->Origin);
+			BoneFrames[Bone].Rotation = Rotation * Bones[Bone]->Rotation;
+			BoneFrames[Bone].Extent = Bones[Bone]->Extent;
+		}
+		BoneFrames[0] = Root;
+	}
 
 	// Frames of the instances placed so far, per part (children attach to every instance of their parent).
 	TArray<TArray<FPartFrame, TInlineAllocator<6>>, TInlineAllocator<16>> Frames;
@@ -570,6 +706,10 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 	{
 		const FEvoCreaturePart& Part = Set.Parts[PartIndex];
 		FPartRuntime& Runtime = Visual.Parts[PartIndex];
+		if (Runtime.bReplaced)
+		{
+			continue;
+		}
 
 		// Visibility gene: the part grows in once the gene passes its threshold.
 		float Visibility = 1.f;
@@ -596,13 +736,14 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 		}
 
 		const FVector PartOffset = Runtime.OffsetGene != INDEX_NONE ? FMath::Lerp(Part.Offset, Part.OffsetAtOne, Genome.Get(Runtime.OffsetGene)) : Part.Offset;
-		static const TArray<FPartFrame, TInlineAllocator<6>> RootOnly = { FPartFrame() };
-		const bool bRootParent = Runtime.Parent == INDEX_NONE;
-		const int32 NumParents = bRootParent ? 1 : Frames[Runtime.Parent].Num();
+		// A part on a skeleton bone is placed like a child of that bone (offsets in its half extents).
+		const bool bBoneParent = Visual.bSkeleton && Runtime.Parent == INDEX_NONE && Runtime.Bone != 0;
+		const bool bRootParent = Runtime.Parent == INDEX_NONE && !bBoneParent;
+		const int32 NumParents = Runtime.Parent == INDEX_NONE ? 1 : Frames[Runtime.Parent].Num();
 
 		for (int32 ParentInstance = 0; ParentInstance < NumParents; ++ParentInstance)
 		{
-			const FPartFrame& ParentFrame = bRootParent ? Root : Frames[Runtime.Parent][ParentInstance];
+			const FPartFrame& ParentFrame = bBoneParent ? BoneFrames[Runtime.Bone] : bRootParent ? Root : Frames[Runtime.Parent][ParentInstance];
 
 			// Instances of this part under this parent instance: (offset, side, leg phase).
 			struct FPlacement { FVector Offset; float Side; float Phase; };
@@ -844,6 +985,10 @@ void UEvoCreatureRendererComponent::Flush()
 {
 	for (FVisualRuntime& Visual : Visuals)
 	{
+		if (UInstancedStaticMeshComponent* Ism = Visual.SkeletonIsm.Get())
+		{
+			SyncInstances(Ism, Visual.SkeletonTransforms, &Visual.SkeletonData, 4);
+		}
 		for (FPartRuntime& Part : Visual.Parts)
 		{
 			if (UInstancedStaticMeshComponent* Ism = Part.Ism.Get())

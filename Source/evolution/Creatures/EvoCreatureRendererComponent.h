@@ -62,6 +62,12 @@ public:
 	/** Behaviour particles alive this frame (all looks), for budget checks. */
 	int32 GetBehaviourParticles() const { return BehaviourParticles; }
 	int32 GetRouteMarkers() const { return RouteMarkers; }
+	/** Creatures drawn this frame, those assembled in detail (feet on the relief), and skeleton beads. */
+	int32 GetDrawnCreatures() const { return DrawnCreatures; }
+	int32 GetDetailedCreatures() const { return DetailedCreatures; }
+	int32 GetSkeletonBeads() const { return SkeletonBeads; }
+	/** CPU time of the last creature update (poses, skeletons, instance buffers), in milliseconds. */
+	float GetLastUpdateMs() const { return LastUpdateMs; }
 
 private:
 	struct FPose
@@ -77,10 +83,18 @@ private:
 		float AlertAmount = 0.f;
 		/** Floating at the water surface (0..1). */
 		float SwimAmount = 0.f;
+		/** Climbing up or down a trunk (0..1): the body stands up along it. */
+		float ClimbAmount = 0.f;
 		float Time = 0.f;
 		float Growth = 1.f;
 		float Fade = 1.f;
 		int32 Id = 0;
+		/** Cell the creature stands in (ground height of the skeleton's feet). */
+		int32 Cell = INDEX_NONE;
+		/** Near the camera: close beads, knees, feet and spine set on the relief. */
+		bool bDetail = false;
+		/** Standing on the rendered ground (ground or seabed layer): feet follow its height. */
+		bool bOnGround = false;
 	};
 
 	struct FGhost
@@ -138,6 +152,9 @@ private:
 		int32 VisibilityGene = INDEX_NONE;
 		int32 OffsetGene = INDEX_NONE;
 		int32 Module = INDEX_NONE;
+		/** Skeleton bone the part rides on (0 none, 1 trunk, 2 head, 3 tail), or skipped because the skeleton draws it. */
+		uint8 Bone = 0;
+		bool bReplaced = false;
 		TArray<int32, TInlineAllocator<4>> DriverGenes;
 		int32 NumCustomFloats = 4;
 		TArray<FTransform> Transforms;
@@ -167,6 +184,13 @@ private:
 		int32 FurGene = INDEX_NONE;
 		/** Module giving the number of leg pairs (LegPairs layout). */
 		int32 LegsModule = INDEX_NONE;
+		/** Body assembled from the body plan (FEvoSkeletonLook): one instanced mesh for every bead. */
+		bool bSkeleton = false;
+		TWeakObjectPtr<UInstancedStaticMeshComponent> SkeletonIsm;
+		TArray<FTransform> SkeletonTransforms;
+		TArray<float> SkeletonData;
+		TArray<int32, TInlineAllocator<4>> TrunkDrivers;
+		TArray<int32, TInlineAllocator<4>> HeadDrivers;
 		TSubclassOf<AEvoCreatureActor> CloseUpClass;
 		int32 CloseUpUsed = 0;
 		/** One runtime per behaviour effect of the set, and the effects of each cue. */
@@ -181,7 +205,7 @@ private:
 	void ComputeGroundAndForward(int32 Cell, uint8 Layer, int32 TargetCell, uint8 TargetLayer, bool bGliding,
 		int32 FacingCell, float Progress, int32 Id, FVector& OutGround, FVector& OutForward, FVector& OutUp) const;
 	float ComputeCreatureScale(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose) const;
-	void AppendCreature(FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose);
+	void AppendCreature(FVisualRuntime& Visual, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FPose& Pose);
 	bool TryCloseUp(FVisualRuntime& Visual, const FEvoCreature& Creature, const FPose& Pose, float DeltaTime);
 	void ReleaseUnusedActors();
 	void Flush();
@@ -222,6 +246,10 @@ private:
 	float EffectTimeScale = 1.f;
 	int32 BehaviourParticles = 0;
 	int32 RouteMarkers = 0;
+	int32 DrawnCreatures = 0;
+	int32 DetailedCreatures = 0;
+	int32 SkeletonBeads = 0;
+	float LastUpdateMs = 0.f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> PerceptionRing;
