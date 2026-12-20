@@ -802,7 +802,9 @@ de base à l'atelier.
   quand elle s'applique, les objectifs, le journal, les cartes, l'inspecteur et l'outil actif.
   Permettre de déplacer, redimensionner et épingler les panneaux, puis de rétablir la disposition.
   Préserver la vue sur la zone visée et empêcher les clics à travers les panneaux.
-  *(en cours, disposition et gestes testés, validation en jeu à poursuivre)*
+  Le mode **Observer** replie les panneaux à la demande. Les commandes du temps et les
+  effectifs restent visibles. **Échap** rend la main aux outils.
+  *(en cours, disposition et gestes testés, validation joueur à poursuivre)*
 - [ ] Afficher en permanence **Espèces vivantes** et **Individus vivants** côte à côte, leur
   tendance et le prochain palier de recherche. *(en cours, records de session et paliers indicatifs)*
   Distinguer les effectifs actuels, les records et
@@ -1374,3 +1376,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   en tête de case et tendance chiffrée avec sa période. Les cartes se parcourent par
   familles, sans changer le calque affiché tant qu’on n’en choisit pas un. Compilation,
   génération des widgets et 15 contrôles réussis en français à 1280 × 720, texte agrandi.
+- 20/12/2026 — 6A, mode Observer, repère de suivi avec génération, énergie et âge,
+  outils du labo à côté des réglages et aide adaptée à la sélection. Compilation Win64
+  et 18 contrôles réussis à 720p en français agrandi. Nouveaux contrôles des familles de
+  cartes, du repère en mode Observer et du défilement vers les gènes. Aucun changement de
+  caméra ou de simulation.

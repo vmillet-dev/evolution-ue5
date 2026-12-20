@@ -178,8 +178,21 @@ il verdit sous vos yeux.
 
 ## Lire et disposer les panneaux
 
-Le bandeau indique les espèces et individus vivants. Les variations entre parenthèses portent
-sur la période indiquée, jusqu’à une minute simulée. La ligne du dessous distingue les naissances
+Pour profiter de la planète, cliquez sur **Observer** en bas de l’écran. L’outil actif est
+désélectionné. L’heure, la vitesse et les effectifs restent visibles. Double-cliquez sur une
+créature pour suivre ses déplacements et lire sa génération, son énergie et son âge. **Échap**
+ou **Afficher l’interface** restitue les panneaux. Un raccourci d’outil les réaffiche aussi.
+
+La fiche d’espèce présente d’abord les causes de décès, la nourriture et le confort. **Besoins**,
+**Biologie** et **Gènes** permettent de rejoindre directement une section. La molette parcourt
+la fiche entière, jusqu’aux observations sur l’écologie et les migrations.
+
+Dans **Carte**, choisissez **Terrain**, **Ressources** ou **Faune** pour voir les calques du
+groupe. La planète garde sa carte jusqu’au choix d’un calque. **H** parcourt toutes les cartes.
+
+Le bandeau distingue les effectifs de leur variation sur la dernière minute simulée ou depuis
+le début de la partie si elle est plus récente. « 18  −33 en 59 s » signifie que 18 individus
+sont en vie et qu’il y en avait 51 il y a 59 secondes. La ligne du dessous distingue les naissances
 des lâchers, compte les décès et extinctions et compare le stock mondial d’herbe en début et en
 fin de période. Les records sont mesurés depuis le début de la session ou le chargement.
 La fiche d’espèce compte les individus en vie, y compris en pause. Le « Dernier relevé »

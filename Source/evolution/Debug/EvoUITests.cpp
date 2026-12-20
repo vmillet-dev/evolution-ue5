@@ -6,6 +6,7 @@
 #include "Components/TextBlock.h"
 #include "Components/CanvasPanel.h"
 #include "Components/WrapBox.h"
+#include "Components/ScrollBox.h"
 #include "Components/HorizontalBox.h"
 #include "UI/EvoChoiceButtonWidget.h"
 #include "HAL/IConsoleManager.h"
@@ -17,7 +18,7 @@
 #if !UE_BUILD_SHIPPING
 namespace EvoUITests
 {
-	static bool CheckGeometry(UEvoHUDWidget& Hud)
+	static bool CheckGeometry(UEvoHUDWidget& Hud, bool bObservation = false)
 	{
 		auto* Canvas = Cast<UCanvasPanel>(Hud.GetRootWidget());
 		if (!Canvas) { return false; }
@@ -46,6 +47,11 @@ namespace EvoUITests
 			}
 			Visible.Add(Panel);
 		}
+		if (bObservation)
+		{
+			auto* Badge = Hud.GetWidgetFromName(TEXT("FollowBadge"));
+			return bOK && Badge && Visible.Contains(Badge) && Visible.Num() <= 6;
+		}
 		return bOK && Visible.Num() >= 9;
 	}
 
@@ -59,6 +65,45 @@ namespace EvoUITests
 		if (!Sim || !Sim->IsPaused() || Sim->GetAllSpecies().Num() != 1 || !Species || !Total) { return false; }
 		const FString Expected = FText::AsNumber(Sim->GetTotalPopulation()).ToString() + TEXT(" ");
 		return Species->GetText().ToString().StartsWith(Expected) && Total->GetText().EqualTo(FText::AsNumber(Sim->GetTotalPopulation()));
+	}
+
+	static bool CheckGenes(UEvoHUDWidget& Hud)
+	{
+		auto* Panel = Cast<UUserWidget>(Hud.GetWidgetFromName(TEXT("Inspector")));
+		auto* Scroll = Panel ? Cast<UScrollBox>(Panel->GetWidgetFromName(TEXT("InspectorScroll"))) : nullptr;
+		auto* Heading = Panel ? Panel->GetWidgetFromName(TEXT("GeneHeading")) : nullptr;
+		if (!Scroll || !Heading || Scroll->GetScrollOffset() <= 0.f) { return false; }
+		const auto View = Scroll->GetCachedGeometry().GetRenderBoundingRect();
+		const auto Title = Heading->GetCachedGeometry().GetRenderBoundingRect();
+		return Title.Top >= View.Top - 1 && Title.Bottom <= View.Bottom + 1;
+	}
+
+	static bool CheckMaps(UEvoHUDWidget& Hud)
+	{
+		auto* Maps = Cast<UUserWidget>(Hud.GetWidgetFromName(TEXT("HeatmapPanel")));
+		auto* Groups = Maps ? Cast<UWrapBox>(Maps->GetWidgetFromName(TEXT("MapGroups"))) : nullptr;
+		auto* Layers = Maps ? Cast<UWrapBox>(Maps->GetWidgetFromName(TEXT("ModeList"))) : nullptr;
+		auto* PC = Cast<AEvoPlayerController>(Hud.GetOwningPlayer());
+		if (!Groups || !Layers || !PC || Groups->GetChildrenCount() != 3 || Layers->GetChildrenCount() < 21) { return false; }
+		const int32 Original = PC->GetHeatmap();
+		TSet<int32> Seen;
+		for (int32 I : { 1, 2, 0 })
+		{
+			auto* Tab = Cast<UEvoChoiceButtonWidget>(Groups->GetChildAt(I));
+			if (!Tab) { return false; }
+			Tab->OnChosen.Broadcast(I);
+			if (PC->GetHeatmap() != Original) { return false; }
+			const int32 Before = Seen.Num();
+			for (auto* Widget : Layers->GetAllChildren())
+			{
+				if (!Widget->IsVisible()) { continue; }
+				auto* Layer = Cast<UEvoChoiceButtonWidget>(Widget);
+				if (!Layer || Seen.Contains(Layer->GetIndex())) { return false; }
+				Seen.Add(Layer->GetIndex());
+			}
+			if (Seen.Num() == Before) { return false; }
+		}
+		return Seen.Num() == Layers->GetChildrenCount();
 	}
 
 	static bool CheckLayout(UEvoHUDWidget& Hud)
@@ -152,13 +197,16 @@ namespace EvoUITests
 		return bChanged && !Powers->CanUndo() && Original == Sim->GetAltitudes() && FMath::IsNearlyEqual(Energy, Powers->GetEnergy());
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|census|layout|tools (test worlds only)"),
+	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|observe|genes|census|maps|layout|tools (test worlds only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* PC = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			auto* Hud = PC ? PC->GetHUDWidget() : nullptr;
 			const FString Mode = Args.IsEmpty() ? TEXT("geometry") : Args[0];
 			const bool bPassed = Hud && (Mode == TEXT("geometry") ? CheckGeometry(*Hud)
+				: Mode == TEXT("observe") ? CheckGeometry(*Hud, true)
+				: Mode == TEXT("genes") ? CheckGenes(*Hud)
+				: Mode == TEXT("maps") ? CheckMaps(*Hud)
 				: Mode == TEXT("census") ? CheckCensus(*Hud)
 				: Mode == TEXT("layout") ? CheckLayout(*Hud) : Mode == TEXT("tools") && CheckTools(*Hud));
 			UE_LOG(LogEvolution, Display, TEXT("evo.CheckUI %s: %s"), *Mode, bPassed ? TEXT("PASSED") : TEXT("FAILED"));

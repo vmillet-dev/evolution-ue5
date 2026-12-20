@@ -244,6 +244,13 @@ namespace EvoLabTests
 				Sim->RenameSpecies(0, FText::AsCultureInvariant(TEXT("Pimulis sylvestris des hautes terres boréales")));
 				Controller->SetInspectedSpecies(0);
 			}
+			else if (Args[0] == TEXT("ObserveButton") || Args[0] == TEXT("GenesButton") || Args[0] == TEXT("NeedsButton"))
+			{
+				auto* Panel = Cast<UUserWidget>(Hud->GetWidgetFromName(Args[0] == TEXT("ObserveButton") ? TEXT("PowerBar") : TEXT("Inspector")));
+				auto* Button = Panel ? Cast<UButton>(Panel->GetWidgetFromName(*Args[0])) : nullptr;
+				if (Button) { Button->OnClicked.Broadcast(); }
+				else { UE_LOG(LogEvolution, Error, TEXT("Missing button %s"), *Args[0]); }
+			}
 			else if (Args[0] == TEXT("pause")) { Controller->TogglePauseMenu(); }
 			else if (Maps && Args[0] == TEXT("clear")) { Maps->PreviewCell = INDEX_NONE; }
 			else if (Maps && Args[0] == TEXT("cell"))

@@ -5,6 +5,10 @@
 #include "UI/EvoHeatmapPanelWidget.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/SizeBox.h"
+#include "Components/VerticalBox.h"
+#include "Components/ProgressBar.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
+#include "Planet/EvoPlanet.h"
 #include "UI/EvoLineageWidget.h"
 #include "UI/EvoPowerBarWidget.h"
 #include "UI/EvoJournalWidget.h"
@@ -69,6 +73,7 @@ void UEvoHUDWidget::NativeDestruct()
 
 void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bDiscovery)
 {
+	if (bObserving) { ToggleObservation(); }
 	CloseComparison();
 	Lineage->Show(SpeciesId, bDiscovery);
 }
@@ -78,6 +83,7 @@ bool UEvoHUDWidget::CloseLineage()
 	if (ComparedSpecies != INDEX_NONE) { CloseComparison(); return true; }
 	if (bShowResearch) { ToggleResearch(); return true; }
 	if (bEditing) { ToggleLayout(); return true; }
+	if (bObserving) { ToggleObservation(); return true; }
 	if (Lineage->GetVisibility() == ESlateVisibility::Collapsed) { return false; }
 	Lineage->CloseGallery();
 	return true;
@@ -114,8 +120,73 @@ namespace EvoHUDPrivate
 	}
 }
 
+void UEvoHUDWidget::ToggleObservation()
+{
+	bObserving = !bObserving;
+	if (bObserving)
+	{
+		if (bEditing) { ToggleLayout(); }
+		bShowResearch = false;
+		Lineage->CloseGallery();
+		CloseComparison();
+		if (auto* C = GetEvoController()) { C->ClearPower(); }
+	}
+	// Keep the clock and live totals. Preserve each panel's scroll position and transform.
+	for (UWidget* Panel : Movable)
+	{
+		if (Panel != Census && Panel != TimePanel && Panel != PowerBar)
+		{
+			Panel->SetVisibility(bObserving ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+		}
+	}
+	LayoutPanel->SetVisibility(bObserving ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	ResearchColumn->GetParent()->SetVisibility(bObserving ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
+	for (UTextBlock* Label : { Records.Get(), PopulationRecord.Get(), Balance.Get() })
+	{
+		Label->SetVisibility(bObserving ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+	PowerBar->SetObservation(bObserving);
+	RefreshCensus();
+	ArrangePanels();
+}
+
+void UEvoHUDWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
+{
+	Super::NativeTick(Geometry, InDeltaTime);
+	// Project the followed creature every frame, including while the camera catches up.
+	// Only the visual anchor moves at frame rate. The values use the regular HUD refresh.
+	auto* C = GetEvoController();
+	const int32 Id = C ? C->GetFollowedCreature() : INDEX_NONE;
+	const auto* Planet = Id != INDEX_NONE ? C->GetPlanet() : nullptr;
+	FVector Location;
+	FVector2D Point = FVector2D::ZeroVector;
+	const FVector2D Size = Geometry.GetLocalSize();
+	const bool bShow = Planet && !C->IsPauseMenuOpen() && !Lineage->IsVisible() && !ComparisonPanel->IsVisible()
+		&& !bEditing && !bShowResearch && !Banner->IsVisible() && !FollowState->GetText().IsEmpty()
+		&& Planet->GetCreatureLocation(Id, Location)
+		&& UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(C, Location, Point, true)
+		&& Point.X > Size.X * 0.33 && Point.X < Size.X * 0.67 && Point.Y > Size.Y * 0.36 && Point.Y < Size.Y * 0.7;
+	FollowBadge->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (bShow)
+	{
+		Point.Y = FMath::Max(Point.Y - 245., 260.);
+		CastChecked<UCanvasPanelSlot>(FollowBadge->Slot)->SetPosition(Point);
+	}
+}
+
 void UEvoHUDWidget::Refresh()
 {
+	const auto* C = GetEvoController();
+	if (bObserving && C && C->GetSelectedPower()) { ToggleObservation(); }
+	FEvoCreatureView Animal;
+	const auto* Sim = GetSimulation();
+	if (C && Sim && Sim->GetCreatureView(C->GetFollowedCreature(), Animal))
+	{
+		SetText(FollowState, FText::Format(LOCTEXT("AnimalState", "Gen. {0}   ·   Energy {1}   ·   {2} s"),
+			FText::AsNumber(Animal.Generation), FText::AsPercent(Animal.EnergyRatio), FText::AsNumber(FMath::RoundToInt(Animal.Age))));
+		FollowEnergy->SetPercent(FMath::Clamp(Animal.EnergyRatio, 0.f, 1.f));
+	}
+	else { SetText(FollowState, FText::GetEmpty()); }
 	RefreshCensus();
 	if (ComparedSpecies != INDEX_NONE) { RefreshComparison(); }
 	const auto Cell = HeatmapPanel->DescribeHover();
@@ -130,7 +201,8 @@ void UEvoHUDWidget::Refresh()
 	{
 		const FText Hint = Objectives->GetActiveHint();
 		SetText(HintText, Hint);
-		EvoHUDPrivate::SetShown(HintText, !Hint.IsEmpty());
+		EvoHUDPrivate::SetShown(HintText, !Hint.IsEmpty() && !bObserving && FollowState->GetText().IsEmpty()
+			&& C && !C->GetSelectedPower() && C->GetStatusMessage().IsEmpty());
 	}
 	if (const AEvoPlayerController* Controller = GetEvoController())
 	{
@@ -154,7 +226,7 @@ bool UEvoHUDWidget::BlocksPlanetInput() const
 	for (int32 I = 0; I < Canvas->GetChildrenCount(); ++I)
 	{
 		const auto* Panel = Canvas->GetChildAt(I);
-		if (Panel->IsVisible() && Panel->GetRenderOpacity() > 0.f && Panel->GetCachedGeometry().IsUnderLocation(CursorPos)) { return true; }
+		if (Panel != FollowBadge && Panel->IsVisible() && Panel->GetRenderOpacity() > 0.f && Panel->GetCachedGeometry().IsUnderLocation(CursorPos)) { return true; }
 	}
 	return false;
 }
@@ -385,6 +457,7 @@ void UEvoHUDWidget::RefreshCensus()
 void UEvoHUDWidget::ShowComparison(int32 SpeciesId)
 {
 	if (SpeciesId == INDEX_NONE) { return; }
+	if (bObserving) { ToggleObservation(); }
 	Lineage->CloseGallery();
 	ComparedSpecies = SpeciesId;
 	ComparisonPanel->SetVisibility(ESlateVisibility::Visible);

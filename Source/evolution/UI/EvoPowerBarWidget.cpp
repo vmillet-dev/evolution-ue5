@@ -1,6 +1,8 @@
 // Evolution — power bar.
 
 #include "UI/EvoPowerBarWidget.h"
+#include "UI/EvoHUDWidget.h"
+#include "Components/VerticalBox.h"
 #include "UI/EvoPowerButtonWidget.h"
 #include "UI/EvoChoiceButtonWidget.h"
 #include "Components/Button.h"
@@ -37,6 +39,7 @@ namespace
 
 void UEvoPowerBarWidget::NativeConstruct()
 {
+	ObserveButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleObservation);
 	PinButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleFavorite);
 	UndoButton->OnClicked.AddUniqueDynamic(this, &ThisClass::Undo);
 	if (!FParse::Param(FCommandLine::Get(), TEXT("EvoTestUI")))
@@ -97,6 +100,21 @@ void UEvoPowerBarWidget::RebuildButtons()
 		if (auto* Frame = Cast<USizeBox>(Tool->GetRootWidget())) { Frame->SetWidthOverride(TileWidth); }
 	}
 	BuiltPowerCount = Available.Num();
+}
+
+void UEvoPowerBarWidget::ToggleObservation()
+{
+	if (auto* C = GetEvoController(); C && C->GetHUDWidget()) { C->GetHUDWidget()->ToggleObservation(); }
+}
+
+void UEvoPowerBarWidget::SetObservation(bool bEnabled)
+{
+	const auto State = bEnabled ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible;
+	ToolContent->GetParent()->SetVisibility(State);
+	ToolRow->SetVisibility(State);
+	SetText(ObserveText, bEnabled ? LOCTEXT("RestoreHud", "Show interface · Esc") : LOCTEXT("WatchPlanet", "Observe"));
+	HoveredPower = nullptr;
+	Refresh();
 }
 
 void UEvoPowerBarWidget::SetHoveredPower(UEvoPowerDefinition* Power)
@@ -193,6 +211,9 @@ void UEvoPowerBarWidget::UpdateControls(UEvoPowerDefinition* Selected)
 	const int32 Count = bAdjust ? 7 : Blessing ? 1 : 0;
 	if (!SettingClass) { return; }
 	SettingsBox->SetVisibility(Count ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	// The lab's two actions sit beside their controls. Other pages can use the full width.
+	const bool bSide = Page == LabPage && Count > 0;
+	SettingsBox->SetWrapSize(bSide ? 636.f : 1034.f);
 	if (!Count) { return; }
 	if (SettingsBox->GetChildrenCount() != Count)
 	{
@@ -201,7 +222,7 @@ void UEvoPowerBarWidget::UpdateControls(UEvoPowerDefinition* Selected)
 		{
 			auto* Choice = CreateWidget<UEvoChoiceButtonWidget>(this, SettingClass);
 			Choice->OnChosen.AddUniqueDynamic(this, &ThisClass::Adjust);
-			SettingsBox->AddChildToHorizontalBox(Choice)->SetPadding(FMargin(2, 2));
+			SettingsBox->AddChildToWrapBox(Choice)->SetPadding(FMargin(3, 3));
 		}
 	}
 	auto Label = [this](int32 Index, const FText& Text)
@@ -210,7 +231,7 @@ void UEvoPowerBarWidget::UpdateControls(UEvoPowerDefinition* Selected)
 	};
 	if (bAdjust)
 	{
-		Label(0, FText::Format(LOCTEXT("LabTemp", "Δ {0} °C"), FText::AsNumber(Z->TemperatureOffset)));
+		Label(0, FText::Format(LOCTEXT("LabTemperature", "Heat Δ {0} °C"), FText::AsNumber(Z->TemperatureOffset)));
 		Label(1, FText::Format(LOCTEXT("LabHum", "Moisture Δ {0}"), FText::AsPercent(Z->HumidityOffset)));
 		Label(2, FText::Format(LOCTEXT("LabFood", "Growth ×{0}"), FText::AsNumber(Z->FoodGrowth)));
 		Label(3, FText::Format(LOCTEXT("LabHunt", "Hunt ×{0}"), FText::AsNumber(Z->HuntingFactor)));
@@ -251,11 +272,14 @@ void UEvoPowerBarWidget::Refresh()
 		: LOCTEXT("UndoHint", "Undo · Ctrl+Z"));
 
 	const auto* Shown = HoveredPower ? HoveredPower.Get() : Active;
+	InfoTitleText->SetVisibility(Shown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	InfoText->SetVisibility(Shown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	if (!Shown)
 	{
-		SetText(InfoTitleText, LOCTEXT("ObserveTitle", "Observe"));
-		SetText(InfoText, LOCTEXT("ObserveHint", "Pick a power (keys 1 to 0). Right-drag to turn, wheel to zoom, double-click a creature to follow it."));
+		SetText(InfoTitleText, FText::GetEmpty());
+		SetText(InfoText, FText::GetEmpty());
 		SetText(GestureText, Page == FavoritePage ? LOCTEXT("PinHelp", "Select a tool and use Pin tool to keep it here.")
+			: Page != EditPage ? LOCTEXT("WatchHelp", "Right-drag to turn · Wheel to zoom · Double-click a creature to follow")
 			: LOCTEXT("IslandHint", "Island · Hold Land (2) over the sea. Read the cell altitude. Undo with Ctrl+Z within 10 s."));
 		return;
 	}

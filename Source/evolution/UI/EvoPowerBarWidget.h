@@ -20,6 +20,7 @@ class EVOLUTION_API UEvoPowerBarWidget : public UEvoUserWidget
 	GENERATED_BODY()
 
 public:
+	void SetObservation(bool bEnabled);
 	void SetHoveredPower(UEvoPowerDefinition* Power);
 
 protected:
@@ -27,6 +28,11 @@ protected:
 	virtual void Refresh() override;
 
 	void RebuildButtons();
+	UFUNCTION() void ToggleObservation();
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> ObserveButton;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> ObserveText;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<class UVerticalBox> ToolContent;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<class UHorizontalBox> ToolRow;
 	UFUNCTION() void ChoosePage(int32 Index);
 	UFUNCTION() void ToggleFavorite();
 	UFUNCTION() void Undo();
@@ -39,7 +45,7 @@ protected:
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> GestureText;
 	UFUNCTION() void Adjust(int32 Index);
 	void UpdateControls(UEvoPowerDefinition* Selected);
-	UPROPERTY(meta=(BindWidget)) TObjectPtr<UHorizontalBox> SettingsBox;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<class UWrapBox> SettingsBox;
 	UPROPERTY(EditAnywhere, Category="Power bar") TSubclassOf<UEvoChoiceButtonWidget> SettingClass;
 	int32 Page = 0;
 	TArray<FString> Favorites;

@@ -27,6 +27,7 @@ class EVOLUTION_API UEvoHUDWidget : public UEvoUserWidget
 
 public:
 	bool BlocksPlanetInput() const;
+	void ToggleObservation();
 	void ShowLineage(int32 SpeciesId, bool bDiscovery = false);
 	bool CloseLineage();
 	void ShowComparison(int32 SpeciesId);
@@ -71,6 +72,12 @@ protected:
 	UFUNCTION() void ToggleLayout();
 	UFUNCTION() void ResetLayout();
 	void ArrangePanels();
+	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UBorder> FollowBadge;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> FollowState;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<class UProgressBar> FollowEnergy;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<class UVerticalBox> ResearchColumn;
+	bool bObserving = false;
 	bool bEditing = false, bSizing = false;
 	TArray<UWidget*> Movable;
 	TSet<UWidget*> Pinned;

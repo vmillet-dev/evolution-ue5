@@ -468,5 +468,10 @@
 "Cell": "Case",
 "{0}\\nGrass {1} · trees {2}\\n{3} creatures · {4} predators{5}": "{0}\\nHerbe {1} · arbres {2}\\n{3} créatures · {4} prédateurs{5}",
 "{0} in {1} s": "{0} en {1} s",
-"Stable": "Stable"
+"Stable": "Stable",
+"Show interface · Esc": "Afficher l’interface · Échap",
+"Heat Δ {0} °C": "Temp. Δ {0} °C",
+"Right-drag to turn · Wheel to zoom · Double-click a creature to follow": "Clic droit glissé pour tourner · Molette pour zoomer · Double-clic pour suivre un animal",
+"Gen. {0}   ·   Energy {1}   ·   {2} s": "Gén. {0}   ·   Énergie {1}   ·   {2} s",
+"Hover to inspect a cell. Double-click a creature to follow it.": "Survolez une case pour l’inspecter. Double-cliquez sur un animal pour le suivre."
 }

@@ -13,6 +13,7 @@ evo.Speed 0
 wait 0.85
 evo.CheckUI geometry
 evo.CheckUI census
+evo.CheckUI maps
 evo.Shot Island
 wait 0.35
 evo.CheckUI layout
@@ -31,6 +32,18 @@ wait 0.85
 evo.CheckUI geometry
 evo.Shot Follow
 wait 0.35
+evo.TestUI ObserveButton
+wait 1.2
+evo.CheckUI observe
+evo.Shot Observe
+wait 0.35
+evo.TestUI ObserveButton
+evo.TestUI GenesButton
+wait 0.85
+evo.CheckUI genes
+evo.Shot Genes
+wait 0.35
+evo.TestUI NeedsButton
 evo.TestUI long
 evo.Gallery 0
 wait 0.85

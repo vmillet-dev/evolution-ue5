@@ -132,7 +132,7 @@ FEvoCellReadout UEvoHeatmapPanelWidget::DescribeHover() const
 	{
 		FEvoCellReadout Empty;
 		Empty.Title = LOCTEXT("CellTitle", "Cell");
-		Empty.Conditions = LOCTEXT("NoCell", "Hover the planet to inspect a cell.");
+		Empty.Conditions = LOCTEXT("ExploreCell", "Hover to inspect a cell. Double-click a creature to follow it.");
 		return Empty;
 	}
 	TArray<FText> Lines;
