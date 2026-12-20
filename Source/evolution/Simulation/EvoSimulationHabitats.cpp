@@ -11,13 +11,19 @@ const FEvoHabitat* UEvoSimulationSubsystem::Habitat(uint8 Layer) const
 		? &Config->Habitats[HabitatIndex[Layer]] : nullptr;
 }
 
+bool UEvoSimulationSubsystem::MeetsRule(const FEvoCreature& C, const FEvoAdaptationRule& Rule) const
+{
+	return C.Phenotype.BodyMass <= Rule.MaxMass && GenomeConfig->GetModuleLevel(C.Genome, Rule.Module) >= Rule.Level
+		&& C.Phenotype.GetTrait(GenomeConfig->FindTrait(Rule.Trait)) >= Rule.Minimum
+		&& C.Phenotype.Body.Undulation >= Rule.MinUndulation;
+}
+
 int32 UEvoSimulationSubsystem::AbilitiesOf(const FEvoCreature& C) const
 {
 	int32 Mask = 0;
 	for (const FEvoAdaptationRule& Rule : Config->Adaptations)
 	{
-		if (C.Phenotype.BodyMass <= Rule.MaxMass && GenomeConfig->GetModuleLevel(C.Genome, Rule.Module) >= Rule.Level
-			&& C.Phenotype.GetTrait(GenomeConfig->FindTrait(Rule.Trait)) >= Rule.Minimum)
+		if (MeetsRule(C, Rule))
 		{
 			Mask |= 1 << static_cast<int32>(Rule.Ability);
 		}
@@ -68,7 +74,8 @@ void UEvoSimulationSubsystem::ObserveAbility(const FEvoCreature& C, EEvoAdaptati
 	S.Ecology.Discoveries |= Bit;
 	for (const FEvoAdaptationRule& Rule : Config->Adaptations)
 	{
-		if (Rule.Ability != Ability) { continue; }
+		// Several rules can give the same ability (claws or a long legless body for burrows): report the one met.
+		if (Rule.Ability != Ability || !MeetsRule(C, Rule)) { continue; }
 		const int32 ModuleLevel = GenomeConfig->GetModuleLevel(C.Genome, Rule.Module);
 		const FName Id = StaticEnum<EEvoAdaptation>()->GetNameByValue(static_cast<int64>(Ability));
 		AddLineageEvent(S, EEvoLineageEventType::Innovation, INDEX_NONE, C.Id, ModuleLevel, Id);

@@ -108,7 +108,10 @@ float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 		const FEvoHabitat* H = Habitat(TravelLayer);
 		const bool bWater = TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Water) || TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Seabed);
 		const bool bAir = TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Air);
-		return C.Phenotype.Speed * (H ? H->SpeedScale : 1.f) * (bWater ? 1.f + Config->FinWaterSpeedBonus * C.Phenotype.Fins : (bAir ? MembraneBonus : FinsOnLand));
+		// The body plan moves in its own way in each medium: undulating in water, slipping through burrows.
+		const bool bBurrow = TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Burrow);
+		const float Gait = bWater ? C.Phenotype.Body.SwimGait : bBurrow ? C.Phenotype.Body.BurrowGait : bAir ? 1.f : C.Phenotype.Body.GroundGait;
+		return C.Phenotype.BaseSpeed * Gait * (H ? H->SpeedScale : 1.f) * (bWater ? 1.f + Config->FinWaterSpeedBonus * C.Phenotype.Fins : (bAir ? MembraneBonus : FinsOnLand));
 	}
 	if (C.TargetCell == C.Cell && C.TargetLayer != C.Layer)
 	{
@@ -118,7 +121,8 @@ float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 	if (C.Layer == CanopyLayer)
 	{
 		// Branch to branch: good climbers are almost as fast as on the ground.
-		return C.Phenotype.Speed * FMath::Lerp(Config->CanopySpeedScale.X, Config->CanopySpeedScale.Y, FMath::Clamp(C.Phenotype.Climbing, 0.f, 1.f)) * FinsOnLand;
+		// Climbing (grip of the body plan included) decides the pace, not the gait on the ground.
+		return C.Phenotype.BaseSpeed * FMath::Lerp(Config->CanopySpeedScale.X, Config->CanopySpeedScale.Y, FMath::Clamp(C.Phenotype.Climbing, 0.f, 1.f)) * FinsOnLand;
 	}
 	const bool bCoast = Biome.IsValidIndex(C.Cell) && Biome[C.Cell] == static_cast<uint8>(EEvoBiome::Coast);
 	return C.Phenotype.Speed * (bCoast ? 1.f + Config->FinCoastSpeedBonus * C.Phenotype.Fins : FinsOnLand);
@@ -829,6 +833,15 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 	{
 		return Animal.Phenotype.Perception * (IsNight(Animal.Cell) && !HasAbility(Animal, EEvoAdaptation::NightVision) ? 0.55f : 1.f);
 	};
+	// Body plan: low bodies vanish in the grass (prey hide, hunters ambush), tall ones are seen from afar.
+	auto Hidden = [this](const FEvoCreature& Animal)
+	{
+		if (Animal.Layer != GroundLayer || !Biomass.IsValidIndex(Animal.Cell)) { return 0.f; }
+		const float Cover = FMath::Clamp(Biomass[Animal.Cell] / FMath::Max(1.f, Config->MaxBiomass * Config->ConcealmentGrass), 0.f, 1.f);
+		return Cover * FMath::Clamp(1.f - Animal.Phenotype.Body.Stature, 0.f, 0.85f);
+	};
+	const float Visibility = (1.f - Config->Concealment * Hidden(Prey)) * (1.f + Config->Ambush * Hidden(Hunter))
+		* (1.f + Config->Exposure * FMath::Clamp(Prey.Phenotype.Body.Stature - 1.f, 0.f, 1.5f));
 	const float Chance = Archetype->HuntSuccess
 		* (1.f + Advantage(Hunter.Phenotype.Speed, Prey.Phenotype.Speed))
 		* (1.f + 0.65f * Advantage(Hunter.Phenotype.BodyMass, Prey.Phenotype.BodyMass))
@@ -838,6 +851,7 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		* (Guard ? 1.f - Config->Vigilance * Guard->Phenotype.Caution : 1.f)
 		* (Prey.TargetCell != INDEX_NONE ? 0.85f : (Prey.State == EEvoCreatureState::Eating ? 1.25f : 1.f))
 		* (bPounce ? 0.85f : 1.f)
+		* Visibility
 		* ZoneHunting[Prey.Cell];
 
 	FEvoSelectionTally* HunterTally = Species.IsValidIndex(Hunter.SpeciesId) ? &Species[Hunter.SpeciesId].SelectionTally : nullptr;

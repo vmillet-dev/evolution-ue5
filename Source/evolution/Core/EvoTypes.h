@@ -11,7 +11,7 @@ DECLARE_LOG_CATEGORY_EXTERN(LogEvolution, Log, All);
 static constexpr int32 EvoMaxGenes = 64;
 
 /** Capacity of a phenotype in named traits (UEvoGenomeConfig::Traits). */
-static constexpr int32 EvoMaxTraits = 32;
+static constexpr int32 EvoMaxTraits = 48;
 
 /** Capacity of a genome in morphological modules (UEvoGenomeConfig::Modules). */
 static constexpr int32 EvoMaxModules = 16;

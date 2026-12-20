@@ -139,6 +139,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating", meta = (ClampMin = "0"))
 	float MinAmountScale = 1.f;
 
+	/** Food lying on the ground: 1 = the intake follows the body plan's GrazeEase (long legs need a long neck), 0 = any body reaches it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Reach", meta = (ClampMin = "0", ClampMax = "1"))
+	float GroundReach = 0.f;
+
+	/** Food high above the ground: intake times 1 + this * (stature - 1) (tall bodies and long necks reach more, crawlers less). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Reach", meta = (ClampMin = "0"))
+	float HighReach = 0.f;
+
 	// ---------------------------------------------------------------- Carcasses
 
 	/** Food units left by a death per unit of body mass (a hunted prey leaves what its hunter could not eat). */

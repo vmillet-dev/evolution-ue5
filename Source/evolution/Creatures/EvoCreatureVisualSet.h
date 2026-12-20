@@ -118,6 +118,13 @@ struct EVOLUTION_API FEvoCreaturePart
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
 	TArray<FEvoGeneScaleDriver> GeneScale;
 
+	/** Optional gene moving the part: Offset becomes lerp(Offset, OffsetAtOne, gene) (a head carried by a longer neck). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
+	FName OffsetGene;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (EditCondition = "OffsetGene != NAME_None"))
+	FVector OffsetAtOne = FVector::ZeroVector;
+
 	/** Optional structural module. Hidden at level zero, Size at level one. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
 	FName Module;
@@ -283,6 +290,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
 	FVector2D LegLengthRange = FVector2D(0.55f, 1.35f);
+
+	/** Hip height of a legless body (it lies on its belly), in body radii. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
+	float CrawlHeight = 0.42f;
 
 	/** Newborns start at this fraction of their adult size. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")

@@ -136,6 +136,7 @@ private:
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Ism;
 		int32 Parent = INDEX_NONE;
 		int32 VisibilityGene = INDEX_NONE;
+		int32 OffsetGene = INDEX_NONE;
 		int32 Module = INDEX_NONE;
 		TArray<int32, TInlineAllocator<4>> DriverGenes;
 		int32 NumCustomFloats = 4;

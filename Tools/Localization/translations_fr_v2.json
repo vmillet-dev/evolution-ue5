@@ -382,5 +382,19 @@
 "Go to A": "Voir A",
 "Go to B": "Voir B",
 "Mean exposure {0} °C · moisture {1}": "Exposition moyenne {0} °C · humidité {1}",
-"Main cause · {0} ({1})": "Cause principale · {0} ({1})"
+"Main cause · {0} ({1})": "Cause principale · {0} ({1})",
+"Muscle power": "Puissance musculaire",
+"Stronger muscles move the body faster on the ground, in burrows, in water and in the trees, at a higher energy cost; what that speed becomes depends on the shape of the body.": "Des muscles plus forts déplacent le corps plus vite au sol, sous terre, dans l'eau et dans les arbres, au prix d'une dépense plus forte ; ce que devient cette vitesse dépend de la forme du corps.",
+"Long legs stride faster, lift the head higher and shed heat, but cost more to move, get in each other's way on a short trunk, drag in burrows and water, and need a long neck to graze.": "De longues pattes allongent la foulée, lèvent la tête plus haut et évacuent la chaleur, mais coûtent plus à mouvoir, se gênent sur un tronc court, freinent sous terre et dans l'eau, et demandent un long cou pour brouter.",
+"Body length": "Longueur du corps",
+"A longer trunk weighs more, makes room for more legs and undulates: faster crawling, swimming and burrowing, coiling around trunks; but it sags on legs and loses heat.": "Un tronc plus long pèse plus, laisse la place à davantage de pattes et ondule : reptation, nage et fouissage plus rapides, enroulement autour des troncs ; mais il s'affaisse sur des pattes et perd sa chaleur.",
+"Neck length": "Longueur du cou",
+"A long neck lifts the head: it sees further, reaches high leaves and lets long legs graze, but it weighs, loses heat, gets the body spotted and unbalances a biped.": "Un long cou lève la tête : il voit plus loin, atteint les feuilles hautes et permet aux longues pattes de brouter, mais il pèse, perd de la chaleur, fait repérer le corps et déséquilibre un bipède.",
+"Tail length": "Longueur de la queue",
+"A long tail balances a biped, holds on in the trees and propels in water, but it weighs and loses heat (only with a tail).": "Une longue queue équilibre un bipède, retient dans les arbres et propulse dans l'eau, mais elle pèse et perd de la chaleur (seulement avec une queue).",
+"Pairs of legs, from none to four. Without legs the body crawls slowly but cheaply, hides in the grass and slips into burrows and water; one pair stands tall but needs a tail for balance; more pairs grip, dig and carry armour better, cost energy and need a long trunk.": "Paires de pattes, de zéro à quatre. Sans pattes, le corps rampe lentement mais à peu de frais, se cache dans l'herbe et se glisse sous terre et dans l'eau ; une paire se dresse mais demande une queue pour l'équilibre ; davantage de paires tiennent, creusent et portent mieux l'armure, coûtent de l'énergie et demandent un tronc long.",
+"A tail balances bipeds and climbers and propels swimmers; level 2 is long and strong. Its length is the tail length gene.": "Une queue équilibre les bipèdes et les grimpeurs et propulse les nageurs ; le niveau 2 est long et puissant. Sa longueur est le gène de longueur de la queue.",
+"Swimming by undulation": "Nage par ondulation",
+"Burrowing by undulation": "Fouissage par ondulation",
+"Generating flora meshes": "Génération des maillages de flore"
 }

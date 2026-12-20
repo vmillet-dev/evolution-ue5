@@ -559,7 +559,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoFindGlideCommand(TEXT("evo.FindGl
 		UE_LOG(LogEvolution, Display, TEXT("evo.FindGlide: no glide found"));
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index|canopy|glide|route|carcass|<food Id>|depleted <food Id>|seeding|fire|mutation|gene <gene Id>]: light and look at a creature (carcass or a food Id: the cell holding the most of that food; depleted: the most eaten cell among those that grow it best; seeding / fire / mutation: the cell with the latest seeds, the hottest fire, the strongest rays; gene: follow the creature with the highest value of that gene)"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index|canopy|glide|route|carcass|<food Id>|depleted <food Id>|seeding|fire|mutation|gene <gene Id>|legs <pairs>]: light and look at a creature (legs: follow the first animal with that many leg pairs, 0 = legless; carcass or a food Id: the cell holding the most of that food; depleted: the most eaten cell among those that grow it best; seeding / fire / mutation: the cell with the latest seeds, the hottest fire, the strongest rays; gene: follow the creature with the highest value of that gene)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
@@ -664,6 +664,12 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHer
 			else if (Kind == TEXT("sick")) { Wanted = [](const FEvoCreature& C) { return C.Ecology.Fever > 0.f; }; }
 			else if (Kind == TEXT("carrier")) { Wanted = [](const FEvoCreature& C) { return C.Ecology.SeedLife > 0.f; }; }
 			else if (Kind == TEXT("night")) { Wanted = [Simulation](const FEvoCreature& C) { return Simulation->IsCellNight(C.Cell); }; }
+			else if (Kind == TEXT("legs") && Args.IsValidIndex(2))
+			{
+				// A body plan: the first animal with that many leg pairs (0 = legless).
+				const int32 Pairs = FCString::Atoi(*Args[2]);
+				Wanted = [Pairs](const FEvoCreature& C) { return C.Phenotype.Body.LegPairs == Pairs; };
+			}
 			if (Wanted)
 			{
 				Index = Simulation->GetCreatures().IndexOfByPredicate([&Wanted](const FEvoCreature& C) { return C.bAlive && Wanted(C); });
@@ -1059,6 +1065,10 @@ void UEvoDevSubsystem::LogCreature(UWorld* World, int32 Index)
 	UE_LOG(LogEvolution, Display, TEXT("  phenotype: %s"), *Traits);
 	UE_LOG(LogEvolution, Display, TEXT("    mass=%.2f energy=%.0f burn=%.2f/s speed=%.2f cells/s vision=%d rings lifespan=%.0fs maturity=%.0fs litter=%d defense=%.2f comfort: %s"),
 		P.BodyMass, P.MaxEnergy, P.BaseBurn, P.Speed, P.VisionRings, P.Lifespan, P.MaturityAge, P.LitterSize, P.Defense, *Tolerances);
+	const FEvoBodyPlan& Plan = P.Body;
+	UE_LOG(LogEvolution, Display, TEXT("    body plan: %s, %d leg pairs, trunk %.2f neck %.2f tail %.2f legs %.2f girths (head at %.2f, length %.2f) | mass x%.2f stature x%.2f graze %.2f balance %.2f | gait ground x%.2f burrow x%.2f water x%.2f, grip x%.2f, move cost x%.2f, armour load x%.2f, undulation %.2f"),
+		*StaticEnum<EEvoBodyForm>()->GetNameStringByValue(static_cast<int64>(Plan.Form)), Plan.LegPairs, Plan.TrunkLength, Plan.NeckLength, Plan.TailLength, Plan.LegLength, Plan.HeadHeight, Plan.TotalLength,
+		Plan.MassScale, Plan.Stature, Plan.GrazeEase, Plan.Balance, Plan.GroundGait, Plan.BurrowGait, Plan.SwimGait, Plan.Grip, Plan.MoveCost, Plan.LoadPenalty, Plan.Undulation);
 
 	// 3) Performance: how that body does here and in each biome.
 	auto StressText = [&](const TArray<float>& Stress)
@@ -1546,6 +1556,14 @@ namespace EvoDevPrivate
 		float Canopy = 0.f;
 		float Climbing = 0.f;
 		float Climbers = 0.f;
+		/** Body plans of the living creatures: count per form (EEvoBodyForm), mean shape genes, mean mass factor and stature. */
+		int32 Forms[5] = {};
+		float NeckGene = 0.f;
+		float TailGene = 0.f;
+		float BodyGene = 0.f;
+		float LegGene = 0.f;
+		float MassScale = 0.f;
+		float Stature = 0.f;
 		int32 Glides = 0;
 		int32 GlidingSpecies = 0;
 		int32 Membranes = 0;
@@ -1898,8 +1916,21 @@ namespace EvoDevPrivate
 			Land += bLand ? 1 : 0;
 			Wooded += bLand && Simulation.HasCanopy(Cell) ? 1 : 0;
 		}
+		const UEvoGenomeConfig* Genetics = Simulation.GetGenomeConfig();
+		const int32 ShapeGenes[4] = { Genetics->FindGene(Genetics->BodyPlan.NeckLengthTrait), Genetics->FindGene(Genetics->BodyPlan.TailLengthTrait),
+			Genetics->FindGene(Genetics->BodyPlan.BodyLengthTrait), Genetics->FindGene(Genetics->BodyPlan.LegLengthTrait) };
+		double ShapeSums[6] = {};
+		int32 Alive = 0;
 		for (const FEvoCreature& C : Simulation.GetCreatures())
 		{
+			if (C.bAlive)
+			{
+				++Alive;
+				++Run.Forms[FMath::Clamp(static_cast<int32>(C.Phenotype.Body.Form), 0, 4)];
+				for (int32 K = 0; K < 4; ++K) { ShapeSums[K] += C.Genome.Get(ShapeGenes[K]); }
+				ShapeSums[4] += C.Phenotype.Body.MassScale;
+				ShapeSums[5] += C.Phenotype.Body.Stature;
+			}
 			InCanopy += C.bAlive && C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy) ? 1 : 0;
 			Run.Membranes += C.bAlive && C.Genome.GetModule(Module) > 0;
 			if (C.bAlive && C.Diet != EEvoDiet::Carnivore)
@@ -1913,6 +1944,15 @@ namespace EvoDevPrivate
 		Run.Canopy = Run.FinalPopulation > 0 ? static_cast<float>(InCanopy) / Run.FinalPopulation : 0.f;
 		Run.Climbing = PlantEaters > 0 ? static_cast<float>(ClimbingSum / PlantEaters) : 0.f;
 		Run.Climbers = PlantEaters > 0 ? static_cast<float>(Climbers) / PlantEaters : 0.f;
+		if (Alive > 0)
+		{
+			Run.NeckGene = static_cast<float>(ShapeSums[0] / Alive);
+			Run.TailGene = static_cast<float>(ShapeSums[1] / Alive);
+			Run.BodyGene = static_cast<float>(ShapeSums[2] / Alive);
+			Run.LegGene = static_cast<float>(ShapeSums[3] / Alive);
+			Run.MassScale = static_cast<float>(ShapeSums[4] / Alive);
+			Run.Stature = static_cast<float>(ShapeSums[5] / Alive);
+		}
 		Run.Checksum = Simulation.ComputeStateChecksum();
 		return Run;
 	}
@@ -1981,6 +2021,8 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 			Run.NicheMinutes, Run.SpeciesA, Run.SpeciesB, Run.NicheBiome, Run.HunterMinutes);
 		UE_LOG(LogEvolution, Display, TEXT("  forest=%.0f%% of land  canopy=%.0f%% of creatures  climbing gene=%.3f  climbers=%.0f%%"), 100.f * Run.Forest, 100.f * Run.Canopy, Run.Climbing, 100.f * Run.Climbers);
 		UE_LOG(LogEvolution, Display, TEXT("  glides=%d glidingSpecies=%d livingWithMembrane=%d"), Run.Glides, Run.GlidingSpecies, Run.Membranes);
+		UE_LOG(LogEvolution, Display, TEXT("  body plans: serpentine=%d biped=%d quadruped=%d hexapod=%d octopod=%d  neck=%.3f tail=%.3f body=%.3f legs=%.3f  massScale=%.3f stature=%.3f"),
+			Run.Forms[0], Run.Forms[1], Run.Forms[2], Run.Forms[3], Run.Forms[4], Run.NeckGene, Run.TailGene, Run.BodyGene, Run.LegGene, Run.MassScale, Run.Stature);
 		UE_LOG(LogEvolution, Display, TEXT("  food web: %s  eaters (10 %%+): %s  dietOverlap=%.2f carcassStock=%.2f"), *FormatFoodShares(*Simulation, Run.FoodShares),
 			*FormatFoodCounts(*Simulation, Run.Eaters), Run.DietOverlap, Run.CarcassStock);
 		UE_LOG(LogEvolution, Display, TEXT("  speciation kinds:%s"), *FormatSplitKinds(Run.SplitKinds));
@@ -1991,6 +2033,8 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 
 	// Summary over the seeds (mean [min..max]).
 	FEvoBenchRange Final, Peak, Living, Speciations, Extinctions, Generation, Diversity, Drift, Step, StepMax, Forest, Canopy, Climbing, Climbers;
+	FEvoBenchRange NeckGene, TailGene, BodyGene, LegGene, MassScale, Stature;
+	int32 FormTotals[5] = {}, SeedsWithForm[5] = {}, FormCreatures = 0;
 	int32 Survivors = 0, Identical = 0, Checked = 0;
 	int32 Discovered = 0, Landings = 0;
 	int32 SplitKinds[6] = {}, SeedsWithKind[6] = {};
@@ -2043,8 +2087,20 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		Canopy.Add(Run.Canopy);
 		Climbing.Add(Run.Climbing);
 		Climbers.Add(Run.Climbers);
+		for (int32 F = 0; F < 5; ++F)
+		{
+			FormTotals[F] += Run.Forms[F];
+			FormCreatures += Run.Forms[F];
+			SeedsWithForm[F] += Run.Forms[F] > 0 ? 1 : 0;
+		}
 		if (Run.bAlive)
 		{
+			NeckGene.Add(Run.NeckGene);
+			TailGene.Add(Run.TailGene);
+			BodyGene.Add(Run.BodyGene);
+			LegGene.Add(Run.LegGene);
+			MassScale.Add(Run.MassScale);
+			Stature.Add(Run.Stature);
 			Diversity.Add(Run.Diversity);
 			Drift.Add(Run.Drift);
 		}
@@ -2063,6 +2119,18 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		FPlatformTime::Seconds() - BenchStart);
 	UE_LOG(LogEvolution, Display, TEXT("Bench summary: %s  %s  %s  %s"), *Forest.Format(TEXT("forest"), true), *Canopy.Format(TEXT("canopy"), true), *Climbing.Format(TEXT("climbingGene"), true), *Climbers.Format(TEXT("climbers"), true));
 	UE_LOG(LogEvolution, Display, TEXT("Bench gliding: %d / %d seeds, %d successful landings"), Discovered, Seeds, Landings);
+	{
+		// Body plans: share of all living creatures per form, seeds where the form lives, mean shape genes of the survivors.
+		FString Forms;
+		const TCHAR* FormNames[5] = { TEXT("serpentine"), TEXT("biped"), TEXT("quadruped"), TEXT("hexapod"), TEXT("octopod") };
+		for (int32 F = 0; F < 5; ++F)
+		{
+			Forms += FString::Printf(TEXT("%s %.1f%% (%d seeds)  "), FormNames[F], FormCreatures > 0 ? 100.f * FormTotals[F] / FormCreatures : 0.f, SeedsWithForm[F]);
+		}
+		UE_LOG(LogEvolution, Display, TEXT("Bench body plans: %s"), *Forms);
+		UE_LOG(LogEvolution, Display, TEXT("Bench body plans: %s  %s  %s  %s  %s  %s"), *NeckGene.Format(TEXT("neck"), true), *TailGene.Format(TEXT("tail"), true),
+			*BodyGene.Format(TEXT("body"), true), *LegGene.Format(TEXT("legLength"), true), *MassScale.Format(TEXT("massScale"), true), *Stature.Format(TEXT("stature"), true));
+	}
 	UE_LOG(LogEvolution, Display, TEXT("Bench food web: %s  predators alive in %d / %d seeds  %s"),
 		*FormatFoodShares(*Simulation, FoodShares), PredatorsAlive, Seeds, *CarcassStock.Format(TEXT("carcassStock"), true));
 	UE_LOG(LogEvolution, Display, TEXT("Bench diets: seeds with a species drawing 10 %%+ of its energy from each food: %s  %s over %d seeds with two species or more"),

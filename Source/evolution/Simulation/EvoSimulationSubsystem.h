@@ -305,6 +305,8 @@ public:
 	const struct FEvoHabitat* Habitat(uint8 Layer) const;
 	bool CanOccupy(const FEvoCreature& C, int32 Cell, uint8 Layer) const;
 	int32 AbilitiesOf(const FEvoCreature& C) const;
+	/** True if the creature meets one adaptation rule (structure, trait, mass). */
+	bool MeetsRule(const FEvoCreature& C, const struct FEvoAdaptationRule& Rule) const;
 	static bool HasAbility(const FEvoCreature& C, EEvoAdaptation Ability)
 	{
 		return Ability == EEvoAdaptation::None || (C.Abilities & (1 << static_cast<int32>(Ability))) != 0;

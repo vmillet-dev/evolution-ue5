@@ -59,6 +59,11 @@ namespace EvoExperiments
 			Add(TEXT("swim speed"), Sim->GetCreatureMoveRate(Travel), true);
 			Travel.Layer = Travel.TargetLayer = static_cast<uint8>(EEvoHabitatLayer::Burrow);
 			Add(TEXT("speed in burrows"), Sim->GetCreatureMoveRate(Travel), true);
+			Travel.Layer = Travel.TargetLayer = static_cast<uint8>(EEvoHabitatLayer::Canopy);
+			Add(TEXT("speed in branches"), Sim->GetCreatureMoveRate(Travel), true);
+			// Body plan: low bodies hide in the grass, tall ones are seen from afar (hunting success, see Hunt).
+			Add(TEXT("hidden in the grass"), FMath::Clamp(1.f - P.Body.Stature, 0.f, 0.85f), true);
+			Add(TEXT("seen from afar"), FMath::Clamp(P.Body.Stature - 1.f, 0.f, 1.5f), false);
 			for (int32 F = 0; F < Sim->GetNumFoods(); ++F)
 			{
 				Add(Sim->GetFood(F)->Id.ToString(), Sim->GetFoodValue(P, Archetype, F), true);
@@ -224,9 +229,11 @@ namespace EvoExperiments
 		const FEvoSpecies* Daughter = Sim->FindSpecies(1);
 		if (!Daughter || Daughter->SplitKind != Expected)
 		{
-			UE_LOG(LogEvolution, Display, TEXT("%s %d: FAILED (no %s split, got %s)"), Name, Seed,
+			const FEvoSpeciationDiagnostics& D = Sim->GetSpeciationDiagnostics();
+			UE_LOG(LogEvolution, Display, TEXT("%s %d: FAILED (no %s split, got %s; checks %d: close %d, no criterion %d, bridges parent %d ground %d canopy %d, no kind %d)"), Name, Seed,
 				*StaticEnum<EEvoSplitKind>()->GetNameStringByValue(static_cast<int64>(Expected)),
-				Daughter ? *StaticEnum<EEvoSplitKind>()->GetNameStringByValue(static_cast<int64>(Daughter->SplitKind)) : TEXT("none"));
+				Daughter ? *StaticEnum<EEvoSplitKind>()->GetNameStringByValue(static_cast<int64>(Daughter->SplitKind)) : TEXT("none"),
+				D.Checks, D.Close, D.NoCriterion, D.ParentBridge, D.GroundBridge, D.CanopyBridge, D.NoKind);
 			return;
 		}
 		const float Distance = Daughter->SplitDistance, Shape = Daughter->SplitMorphology;

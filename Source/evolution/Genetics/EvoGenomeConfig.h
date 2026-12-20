@@ -171,6 +171,225 @@ struct EVOLUTION_API FEvoTraitDefinition
 };
 
 /**
+ * How the body plan traits shape the body and what each shape changes (UEvoGenomeConfig::ComputeBodyPlan).
+ * Geometry is in girths (trunk diameter = 1). Four mechanisms: mass from the volume of the segments,
+ * locomotion per medium (ground, burrow, water, branches), stature (sight, reach, being seen) and support
+ * (grip, load of the armour). Relative factors are divided by those of the default genome, so a default
+ * animal is unchanged by any tuning here.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoBodyPlanTuning
+{
+	GENERATED_BODY()
+
+	// --- Traits read (missing trait: the value in brackets of the range below) ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits")
+	FName BodyLengthTrait = TEXT("BodyLength");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits")
+	FName NeckLengthTrait = TEXT("NeckLength");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits")
+	FName TailLengthTrait = TEXT("TailLength");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits")
+	FName LegLengthTrait = TEXT("Proportions");
+
+	/** Module whose presence gives a tail (level 2 and more: longer, stronger tail). None = always a tail. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits")
+	FName TailModule = TEXT("Tail");
+
+	// --- Geometry: segment lengths for a trait at 0 (X) and 1 (Y) ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Geometry")
+	FVector2D TrunkLength = FVector2D(1.f, 5.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Geometry")
+	FVector2D NeckLength = FVector2D(0.15f, 2.6f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Geometry")
+	FVector2D TailLength = FVector2D(0.3f, 3.2f);
+
+	/** Extra tail length per tail module level above 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Geometry", meta = (ClampMin = "0"))
+	float TailGrowthPerLevel = 0.25f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Geometry")
+	FVector2D LegLength = FVector2D(0.35f, 2.2f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Geometry", meta = (ClampMin = "0.1"))
+	float HeadLength = 0.7f;
+
+	/** Share of the neck length raised above the shoulders when the animal looks around. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Geometry", meta = (ClampMin = "0", ClampMax = "1"))
+	float NeckRaise = 0.7f;
+
+	/** A biped stands half upright: share of its trunk length added to its head height. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Geometry", meta = (ClampMin = "0", ClampMax = "1"))
+	float BipedTrunkRaise = 0.3f;
+
+	/** Long trunks get thinner: trunk cross-section varies as length ^ -this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Geometry", meta = (ClampMin = "0", ClampMax = "1"))
+	float ElongationThinning = 0.35f;
+
+	// --- Mass: volume per girth of length of each segment ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mass", meta = (ClampMin = "0"))
+	float TrunkVolume = 0.78f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mass", meta = (ClampMin = "0"))
+	float HeadVolume = 0.3f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mass", meta = (ClampMin = "0"))
+	float NeckVolume = 0.16f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mass", meta = (ClampMin = "0"))
+	float TailVolume = 0.1f;
+
+	/** Per leg (two per pair). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mass", meta = (ClampMin = "0"))
+	float LegVolume = 0.05f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mass")
+	FVector2D MassScaleClamp = FVector2D(0.6f, 1.8f);
+
+	// --- Ground: stride, legs, crawling ---
+	/** Speed grows as (leg length / middle of its range) ^ this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "0", ClampMax = "1"))
+	float StrideExponent = 0.45f;
+
+	/** Speed lost per leg pair beyond two (coordination). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "0", ClampMax = "0.3"))
+	float ExtraPairSpeedLoss = 0.07f;
+
+	/** Trunk length each pair of legs needs, in leg lengths: crowded legs get in each other's way. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "0"))
+	float LegRoom = 0.55f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "0"))
+	float CrowdingPenalty = 0.6f;
+
+	/** A long trunk on legs sags: speed lost per girth of trunk beyond SagFrom. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "0"))
+	float TrunkSag = 0.06f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "0"))
+	float SagFrom = 2.4f;
+
+	/** Crawling speed of a legless body (relative to a default walker): base, per girth of trunk beyond 1, per girth of tail. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "0"))
+	float CrawlBase = 0.32f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "0"))
+	float CrawlPerLength = 0.08f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "0"))
+	float CrawlPerTail = 0.03f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "0"))
+	float CrawlMax = 0.7f;
+
+	// --- Biped balance: base + tail weight * (tail - neck weight * neck), clamped to [0.5, 1] ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Balance")
+	float BipedBalanceBase = 0.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Balance")
+	float BipedTailBalance = 0.35f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Balance")
+	float BipedNeckWeight = 0.6f;
+
+	/** Share of ground speed and of grip an unbalanced biped loses. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Balance", meta = (ClampMin = "0", ClampMax = "1"))
+	float BalanceSpeedWeight = 0.3f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Balance", meta = (ClampMin = "0", ClampMax = "1"))
+	float BalanceGripWeight = 0.4f;
+
+	// --- Burrows ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0"))
+	float BurrowLegless = 1.1f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0"))
+	float BurrowPerLength = 0.08f;
+
+	/** Drag per girth of leg (beyond the middle of its range) and of neck (beyond 1). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0"))
+	float BurrowLegDrag = 0.3f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0"))
+	float BurrowNeckDrag = 0.25f;
+
+	/** More feet dig and push better: per pair beyond two. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Burrow", meta = (ClampMin = "0"))
+	float BurrowPerPair = 0.05f;
+
+	// --- Water ---
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Water", meta = (ClampMin = "0"))
+	float SwimUndulation = 0.5f;
+
+	/** Drag per leg pair per girth of leg beyond the middle of its range. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Water", meta = (ClampMin = "0"))
+	float SwimLegDrag = 0.08f;
+
+	/** Undulation: share of the trunk length, of the tail length, and loss per leg pair. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Water", meta = (ClampMin = "0"))
+	float UndulationTrunk = 0.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Water", meta = (ClampMin = "0"))
+	float UndulationTail = 0.4f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Water", meta = (ClampMin = "0"))
+	float UndulationPerPair = 0.15f;
+
+	// --- Branches ---
+	/** Grip of a legless body coiling around trunks: base, per girth of trunk beyond 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grip", meta = (ClampMin = "0"))
+	float CoilBase = 0.55f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grip", meta = (ClampMin = "0"))
+	float CoilPerLength = 0.12f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grip", meta = (ClampMin = "0"))
+	float BipedGrip = 0.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grip", meta = (ClampMin = "0"))
+	float GripPerPair = 0.07f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grip", meta = (ClampMin = "0"))
+	float TailGrip = 0.04f;
+
+	// --- Energy of movement ---
+	/** Move burn per relative leg length (1 at the middle of its range). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement cost", meta = (ClampMin = "0"))
+	float LegMoveCost = 0.35f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement cost", meta = (ClampMin = "0"))
+	float PairMoveCost = 0.06f;
+
+	/** Move burn of a crawling body (it is slow, so it spends little per second anyway). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Movement cost", meta = (ClampMin = "0"))
+	float CrawlMoveCost = 1.2f;
+
+	// --- Stature and grazing ---
+	/** Perception gained per unit of stature above the default (lost below), clamped. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stature", meta = (ClampMin = "0"))
+	float StaturePerception = 0.12f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stature", meta = (ClampMin = "0"))
+	float MaxStaturePerception = 0.15f;
+
+	/** The mouth reaches the ground if neck + this >= hip height; each girth missing divides grazing by 1 + GrazeGapPenalty. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stature", meta = (ClampMin = "0"))
+	float GrazeAllowance = 0.85f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stature", meta = (ClampMin = "0"))
+	float GrazeGapPenalty = 0.6f;
+
+	/** Armour slows as sqrt(2 / leg pairs) ^ this: more legs share the load (crawlers: as a quadruped). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Support", meta = (ClampMin = "0"))
+	float LoadExponent = 1.f;
+};
+
+/**
  * Every gene lives here, so genetics can be extended and tuned without recompiling:
  * add an entry to Genes, then reference its Id from an environment factor (tolerance), a
  * creature visual part (shape) or one of the core gene slots below (body formulas).
@@ -269,9 +488,13 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Legacy")
 	FName DefenseGene = TEXT("Defense");
 
-	/** Module counting leg pairs: speed bonus, leg layout of the visuals (None = always 2 pairs). */
+	/** Module counting leg pairs: body plan (0 = legless), leg layout of the visuals (None = always 2 pairs). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core modules")
 	FName LegsModule = TEXT("Legs");
+
+	/** Body plan: how segment lengths and leg pairs shape the body and what each shape changes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body plan")
+	FEvoBodyPlanTuning BodyPlan;
 
 	// --- Mutation ---
 	/** Probability that a given gene mutates at birth. */
@@ -317,8 +540,8 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Linked genes", meta = (ClampMin = "1", ClampMax = "4"))
 	int32 MaxLitterSize = 3;
 
-	/** Speed bonus of each pair of legs beyond the second (malus with a single pair). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Energy", meta = (ClampMin = "0"))
+	/** Legacy: speed bonus per leg pair before the body plan (unused, BodyPlan decides what legs do). */
+	UPROPERTY(EditAnywhere, Category = "Legacy", meta = (ClampMin = "0"))
 	float LegPairSpeedBonus = 0.12f;
 
 	// --- API ---
@@ -394,6 +617,13 @@ public:
 	/** Returns a mutated copy of Parent. */
 	FEvoGenome Mutate(const FEvoGenome& Parent, FRandomStream& Rng, float MutationScale = 1.f) const;
 
+	/** Body plan of a genome (traits computed here). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
+	FEvoBodyPlan ComputeBodyPlan(const FEvoGenome& Genome) const;
+
+	/** Body plan from already computed traits (indexed like Traits). */
+	FEvoBodyPlan ComputeBodyPlan(const FEvoGenome& Genome, const float* TraitValues) const;
+
 	/** Genotype to phenotype: traits, then the physiology derived from the core traits (environment factors give the comfort ranges). */
 	FEvoPhenotype ComputePhenotype(const FEvoGenome& Genome, const FEvoCreatureTuning& Tuning, TConstArrayView<TObjectPtr<UEvoEnvironmentFactor>> Factors) const;
 
@@ -441,9 +671,18 @@ private:
 		int32 Armour = INDEX_NONE;
 		int32 Climbing = INDEX_NONE;
 		int32 Legs = INDEX_NONE;
+		int32 BodyLength = INDEX_NONE;
+		int32 NeckLength = INDEX_NONE;
+		int32 TailLength = INDEX_NONE;
+		int32 LegLength = INDEX_NONE;
+		int32 TailModule = INDEX_NONE;
 		TArray<FResolvedTrait> Traits;
+		/** Raw body plan of the default genome: relative factors are divided by it. */
+		FEvoBodyPlan ReferenceBody;
 		bool bValid = false;
 	};
+	/** Body plan with absolute factors (not divided by the reference). */
+	FEvoBodyPlan ComputeRawBodyPlan(const FEvoGenome& Genome, const float* TraitValues, const FCoreIndices& C) const;
 	const FCoreIndices& GetCore() const;
 
 	mutable FCoreIndices Core;

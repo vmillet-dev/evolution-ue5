@@ -82,7 +82,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		};
 		// Saves find genes by Id (version 4); level genomes below are built by name.
 		Define(TEXT("Size"), LOCTEXT("GeneSize", "Size"), LOCTEXT("GeneSizeDesc", "Bigger bodies store more energy, resist cold and dominate at the feeding spot, but need more food."), FLinearColor(0.93f, 0.62f, 0.36f), 0.4f, 0.05f, 0.f);
-		Define(TEXT("Speed"), LOCTEXT("GeneSpeed", "Speed"), LOCTEXT("GeneSpeedDesc", "Longer legs reach food faster and outrun predators, at a higher energy cost."), FLinearColor(0.42f, 0.80f, 0.93f), 0.4f, 0.05f, 0.30f);
+		Define(TEXT("Speed"), LOCTEXT("GeneMuscle", "Muscle power"), LOCTEXT("GeneMuscleDesc", "Stronger muscles move the body faster on the ground, in burrows, in water and in the trees, at a higher energy cost; what that speed becomes depends on the shape of the body."), FLinearColor(0.42f, 0.80f, 0.93f), 0.4f, 0.05f, 0.30f);
 		Define(TEXT("Vision"), LOCTEXT("GeneVision", "Vision"), LOCTEXT("GeneVisionDesc", "Bigger eyes spot food, better climates and predators from further away."), FLinearColor(0.75f, 0.62f, 0.95f), 0.35f, 0.05f, 0.20f);
 		Define(TEXT("ColdTolerance"), LOCTEXT("GeneCold", "Cold tolerance"), LOCTEXT("GeneColdDesc", "A thick, pale fur protects from cold but suffers in the heat."), FLinearColor(0.70f, 0.88f, 1.00f), 0.2f, 0.08f, 0.22f);
 		Define(TEXT("HeatTolerance"), LOCTEXT("GeneHeat", "Heat tolerance"), LOCTEXT("GeneHeatDesc", "Large ears release heat: comfortable in hot lands, fragile in the cold."), FLinearColor(1.00f, 0.55f, 0.40f), 0.3f, 0.08f, 0.2f);
@@ -103,8 +103,22 @@ void FEvoContentBuilder::BuildGameplayData()
 
 		// Morphological modules: discrete body structures changed by rare structural mutations.
 		Genome->Genes[Genome->FindGene(TEXT("ColdTolerance"))].bDiploid = true;
-		Define(TEXT("Proportions"), LOCTEXT("DevProportions", "Leg length"), LOCTEXT("DevProportionsDesc", "Long strides increase speed and movement cost."),
+		Define(TEXT("Proportions"), LOCTEXT("DevLegLength", "Leg length"), LOCTEXT("DevLegLengthDesc", "Long legs stride faster, lift the head higher and shed heat, but cost more to move, get in each other's way on a short trunk, drag in burrows and water, and need a long neck to graze."),
 			FLinearColor(0.94f, 0.72f, 0.47f), 0.5f, 0.09f, 0.f);
+		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
+		Genome->Genes.Last().bDiploid = true;
+		// Body plan (shape of the body): segment lengths regulated continuously, legs counted by the Legs module.
+		// No energy cost of their own: they pay through the body they build (mass, movement, heat, being seen).
+		Define(TEXT("BodyLength"), LOCTEXT("DevBodyLength", "Body length"), LOCTEXT("DevBodyLengthDesc", "A longer trunk weighs more, makes room for more legs and undulates: faster crawling, swimming and burrowing, coiling around trunks; but it sags on legs and loses heat."),
+			FLinearColor(0.80f, 0.60f, 0.85f), 0.2f, 0.06f, 0.f);
+		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
+		Genome->Genes.Last().bDiploid = true;
+		Define(TEXT("NeckLength"), LOCTEXT("DevNeckLength", "Neck length"), LOCTEXT("DevNeckLengthDesc", "A long neck lifts the head: it sees further, reaches high leaves and lets long legs graze, but it weighs, loses heat, gets the body spotted and unbalances a biped."),
+			FLinearColor(0.70f, 0.80f, 0.45f), 0.25f, 0.06f, 0.f);
+		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
+		Genome->Genes.Last().bDiploid = true;
+		Define(TEXT("TailLength"), LOCTEXT("DevTailLength", "Tail length"), LOCTEXT("DevTailLengthDesc", "A long tail balances a biped, holds on in the trees and propels in water, but it weighs and loses heat (only with a tail)."),
+			FLinearColor(0.85f, 0.70f, 0.55f), 0.4f, 0.06f, 0.f);
 		Genome->Genes.Last().Category = EEvoGeneCategory::Regulation;
 		Genome->Genes.Last().bDiploid = true;
 		Define(TEXT("Fur"), LOCTEXT("DevFur", "Fur density"), LOCTEXT("DevFurDesc", "Insulation helps in the cold but traps heat."),
@@ -133,12 +147,13 @@ void FEvoContentBuilder::BuildGameplayData()
 		FEvoModuleDefinition& Legs = Genome->Modules.AddDefaulted_GetRef();
 		Legs.Id = TEXT("Legs");
 		Legs.DisplayName = LOCTEXT("ModuleLegs", "Legs");
-		Legs.Description = LOCTEXT("ModuleLegsDesc", "Pairs of legs: more legs run faster but cost energy.");
-		Legs.MinLevel = 1;
-		Legs.MaxLevel = 3;
+		Legs.Description = LOCTEXT("ModuleLegPairsDesc", "Pairs of legs, from none to four. Without legs the body crawls slowly but cheaply, hides in the grass and slips into burrows and water; one pair stands tall but needs a tail for balance; more pairs grip, dig and carry armour better, cost energy and need a long trunk.");
+		Legs.MinLevel = 0;
+		Legs.MaxLevel = 4;
 		Legs.DefaultLevel = 2;
 		Legs.MutationChance = 0.01f;
-		Legs.EnergyCostPerLevel = 0.08f;
+		// Two pairs cost what they did when the minimum was one pair: legless bodies save it, more pairs pay more.
+		Legs.EnergyCostPerLevel = 0.04f;
 		FEvoModuleDefinition& Membrane = Genome->Modules.AddDefaulted_GetRef();
 		Membrane.Id = TEXT("Membrane");
 		Membrane.DisplayName = LOCTEXT("ModuleMembrane", "Membrane");
@@ -160,7 +175,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			Def.MutationChance = 0.012f;
 			Def.EnergyCostPerLevel = Cost;
 		};
-		Module(TEXT("Tail"), LOCTEXT("DevTail", "Tail"), LOCTEXT("DevTailDesc", "A balancing appendage helps climbing."), 1, 0.015f);
+		Module(TEXT("Tail"), LOCTEXT("DevTail", "Tail"), LOCTEXT("DevTailBodyDesc", "A tail balances bipeds and climbers and propels swimmers; level 2 is long and strong. Its length is the tail length gene."), 1, 0.015f);
 		Module(TEXT("Fins"), LOCTEXT("DevFins", "Fins"), LOCTEXT("DevFinsDesc", "Faster in the shallows, slower inland."), 0, 0.02f);
 		Module(TEXT("Shell"), LOCTEXT("DevShell", "Shell"), LOCTEXT("DevShellDesc", "Protection slows heavy bodies and hinders climbing."), 0, 0.045f);
 		Module(TEXT("Horns"), LOCTEXT("DevHorns", "Horns"), LOCTEXT("DevHornsDesc", "Repels attacks at an energy cost."), 0, 0.03f);
@@ -251,6 +266,11 @@ void FEvoContentBuilder::BuildGameplayData()
 			Term.Module = Structure;
 			Term.Weight = Weight;
 		};
+		// The tail length only exists with a tail.
+		if (FEvoTraitDefinition* TailTrait = Genome->Traits.FindByPredicate([](const FEvoTraitDefinition& T) { return T.Id == TEXT("TailLength"); }))
+		{
+			TailTrait->RequiredModule = TEXT("Tail");
+		}
 		Develop(TEXT("Shell"), TEXT("Shell"), 0.5f);
 		Develop(TEXT("Fins"), TEXT("Fins"), 0.5f);
 		Develop(Genome->ArmourTrait, TEXT("Shell"), 0.24f);
@@ -309,6 +329,17 @@ void FEvoContentBuilder::BuildGameplayData()
 		Organ(TEXT("Claws"), TEXT("Body"), FVector(0.65,0.53,-0.45), FVector(1,0,-0.55), FVector(0.23,0.20,0.60), false, true, 1.65f);
 		Organ(TEXT("Sensors"), TEXT("Head"), FVector(0.35,0.25,0.75), FVector(0.65,0.4,1), FVector(0.06,0.06,0.74), false, true, 0.5f);
 		Organ(TEXT("Horns"), TEXT("Head"), FVector(0.67,0.42,0.42), FVector(0.95,0.35,0.65), FVector(0.15,0.15,0.62), false, true, 1.8f);
+	};
+
+	// Body plan made visible (until the body is assembled from a skeleton): trunk and tail lengths scale their parts,
+	// the head rides on a neck stretched by the neck length gene. Each driver gives scale 1 at the default gene.
+	const FEvoGeneScaleDriver BodyLengthDriver = Driver(TEXT("BodyLength"), FVector(0.7f, 1.045f, 1.045f), FVector(2.2f, 0.82f, 0.82f));
+	const FEvoGeneScaleDriver TailLengthDriver = Driver(TEXT("TailLength"), FVector(1.f, 1.f, 0.35f), FVector(1.f, 1.f, 1.975f));
+	auto AddNeck = [&](UEvoCreatureVisualSet* S, const FVector& Offset, const FVector& Direction, float Thickness)
+	{
+		FEvoCreaturePart& Neck = AddPart(S, TEXT("Neck"), TEXT("Body"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, Offset, Direction, FVector(Thickness, Thickness, 1.f), Cone);
+		Neck.GeneScale = { Driver(TEXT("NeckLength"), FVector(1.f, 1.f, 0.12f), FVector(0.85f, 0.85f, 1.85f)) };
+		Neck.ColorMultiplier = 1.02f;
 	};
 
 	// Toughness: bony plates along the back (horns are the Horns structure, on the head).
@@ -374,7 +405,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		UEvoCreatureVisualSet* S = HerbivoreLook;
 		AddBehaviours(S);
 		FEvoCreaturePart& Body = AddPart(S, TEXT("Body"), nullptr, TEXT("SM_CreatureBody"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.f, 0.f, 0.425f), FVector::UpVector, FVector(1.25f, 0.92f, 0.85f), Sphere);
-		Body.GeneScale = { Driver(TEXT("ColdTolerance"), FVector(1.f), FVector(1.14f)), Driver(TEXT("LungCapacity"), FVector(1.f), FVector(1.f, 1.14f, 1.06f)) };
+		Body.GeneScale = { Driver(TEXT("ColdTolerance"), FVector(1.f), FVector(1.14f)), Driver(TEXT("LungCapacity"), FVector(1.f), FVector(1.f, 1.14f, 1.06f)), BodyLengthDriver };
 		Body.Animation = EEvoPartAnimation::Breathe;
 
 		FEvoCreaturePart& Hump = AddPart(S, TEXT("Hump"), TEXT("Body"), TEXT("SM_CreatureBody"), CreatureMaterial, EEvoPartLayout::Single, FVector(-0.15f, 0.f, 0.78f), FVector::UpVector, FVector(0.5f, 0.42f, 0.36f), Sphere);
@@ -383,7 +414,11 @@ void FEvoContentBuilder::BuildGameplayData()
 		Hump.GeneScale = { Driver(TEXT("DroughtTolerance"), FVector(0.7f), FVector(1.35f)) };
 		Hump.ColorMultiplier = 0.92f;
 
-		FEvoCreaturePart& Head = AddPart(S, TEXT("Head"), TEXT("Body"), TEXT("SM_CreatureHead"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.82f, 0.f, 0.42f), FVector::UpVector, FVector(0.58f, 0.61f, 0.55f), Sphere);
+		AddNeck(S, FVector(0.6f, 0.f, 0.05f), FVector(0.43f, 0.f, 0.9f), 0.3f);
+		FEvoCreaturePart& Head = AddPart(S, TEXT("Head"), TEXT("Body"), TEXT("SM_CreatureHead"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.677f, 0.f, -0.023f), FVector::UpVector, FVector(0.58f, 0.61f, 0.55f), Sphere);
+		// Carried by the neck: at the default neck length the head sits where it always did.
+		Head.OffsetGene = TEXT("NeckLength");
+		Head.OffsetAtOne = FVector(1.25f, 0.f, 1.75f);
 		Head.Animation = EEvoPartAnimation::Graze;
 		Head.ColorMultiplier = 1.06f;
 		// Browsers: a long head reaching into the bushes.
@@ -429,6 +464,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		FEvoCreaturePart& Tail = AddPart(S, TEXT("Tail"), TEXT("Body"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(-0.85f, 0.f, 0.1f), FVector(-0.75f, 0.f, 0.6f), FVector(0.2f, 0.2f, 0.75f), Cone);
 		Tail.Module = TEXT("Tail");
 		Tail.GrowthPerLevel = FVector(0.3f, 0.3f, 0.6f);
+		Tail.GeneScale = { TailLengthDriver };
 		Tail.Animation = EEvoPartAnimation::TailWag;
 		Tail.ColorMultiplier = 0.88f;
 		AddMembrane(S);
@@ -450,7 +486,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		S->StridesPerCell = 2.6f;
 
 		FEvoCreaturePart& Body = AddPart(S, TEXT("Body"), nullptr, TEXT("SM_CreatureBody"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.f, 0.f, 0.36f), FVector::UpVector, FVector(1.45f, 0.78f, 0.72f), Sphere);
-		Body.GeneScale = { Driver(TEXT("ColdTolerance"), FVector(1.f), FVector(1.12f)), Driver(TEXT("LungCapacity"), FVector(1.f), FVector(1.f, 1.12f, 1.05f)) };
+		Body.GeneScale = { Driver(TEXT("ColdTolerance"), FVector(1.f), FVector(1.12f)), Driver(TEXT("LungCapacity"), FVector(1.f), FVector(1.f, 1.12f, 1.05f)), BodyLengthDriver };
 		Body.Animation = EEvoPartAnimation::Breathe;
 
 		AddPlates(S);
@@ -459,7 +495,10 @@ void FEvoContentBuilder::BuildGameplayData()
 		Hump.VisibilityThreshold = 0.35f;
 		Hump.ColorMultiplier = 0.9f;
 
-		FEvoCreaturePart& Head = AddPart(S, TEXT("Head"), TEXT("Body"), TEXT("SM_CreatureHead"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.9f, 0.f, 0.38f), FVector::UpVector, FVector(0.56f, 0.5f, 0.48f), Sphere);
+		AddNeck(S, FVector(0.68f, 0.f, 0.02f), FVector(0.38f, 0.f, 0.92f), 0.27f);
+		FEvoCreaturePart& Head = AddPart(S, TEXT("Head"), TEXT("Body"), TEXT("SM_CreatureHead"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.767f, 0.f, -0.027f), FVector::UpVector, FVector(0.56f, 0.5f, 0.48f), Sphere);
+		Head.OffsetGene = TEXT("NeckLength");
+		Head.OffsetAtOne = FVector(1.3f, 0.f, 1.6f);
 		Head.Animation = EEvoPartAnimation::Graze;
 
 		FEvoCreaturePart& Snout = AddPart(S, TEXT("Snout"), TEXT("Head"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(0.7f, 0.f, -0.2f), FVector(1.f, 0.f, -0.12f), FVector(0.2f, 0.18f, 0.42f), Cone);
@@ -490,6 +529,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		FEvoCreaturePart& Tail = AddPart(S, TEXT("Tail"), TEXT("Body"), TEXT("SM_Cone"), CreatureMaterial, EEvoPartLayout::Single, FVector(-0.92f, 0.f, 0.15f), FVector(-0.92f, 0.f, 0.3f), FVector(0.15f, 0.15f, 1.05f), Cone);
 		Tail.Module = TEXT("Tail");
 		Tail.GrowthPerLevel = FVector(0.3f, 0.3f, 0.6f);
+		Tail.GeneScale = { TailLengthDriver };
 		Tail.Animation = EEvoPartAnimation::TailWag;
 		Tail.ColorMultiplier = 0.75f;
 		AddMembrane(S);
@@ -574,6 +614,9 @@ void FEvoContentBuilder::BuildGameplayData()
 		Temperature->HighLimit = 27.f;
 		Temperature->HighLimitGenes = { Effect(TEXT("HeatTolerance"), 21.f), Effect(TEXT("ColdTolerance"), -9.f), Effect(TEXT("Size"), -4.f), Effect(TEXT("Fur"), -6.f), Effect(TEXT("Pigment"), -2.5f, 0.5f) };
 		// Skin folds along the flanks shed heat before they carry a glider (each level of the membrane).
+		// Allen's rule: long necks, tails, legs and trunks shed heat (better in the heat, worse in the cold).
+		Temperature->LowLimitGenes.Append({ Effect(TEXT("NeckLength"), 4.f, 0.25f), Effect(TEXT("TailLength"), 3.f, 0.4f), Effect(TEXT("BodyLength"), 5.f, 0.2f), Effect(TEXT("Proportions"), 3.f, 0.5f) });
+		Temperature->HighLimitGenes.Append({ Effect(TEXT("NeckLength"), 3.f, 0.25f), Effect(TEXT("TailLength"), 2.f, 0.4f), Effect(TEXT("BodyLength"), 3.f, 0.2f), Effect(TEXT("Proportions"), 3.f, 0.5f) });
 		FEvoGeneEffect& Folds = Temperature->HighLimitGenes.AddDefaulted_GetRef();
 		Folds.Module = TEXT("Membrane");
 		Folds.Amount = 1.5f;
@@ -617,12 +660,13 @@ void FEvoContentBuilder::BuildGameplayData()
 			return Resource;
 		};
 		Food(TEXT("Grass"), LOCTEXT("FoodGrass", "Grass"), LOCTEXT("FoodGrassDesc", "Plants of the ground, grazed by every plant eater."),
-			EEvoFoodSource::Grass, EEvoHabitatLayer::Ground, 1.f, Genome->GrassDigestionTrait, 1.f, 1.f);
+			EEvoFoodSource::Grass, EEvoHabitatLayer::Ground, 1.f, Genome->GrassDigestionTrait, 1.f, 1.f)->GroundReach = 1.f;
 		Food(TEXT("Fruit"), LOCTEXT("FoodFruit", "Fruit"), LOCTEXT("FoodFruitDesc", "Rich food of dense forests, out of reach of those that cannot climb."),
 			EEvoFoodSource::Fruit, EEvoHabitatLayer::Canopy, 2.f, Genome->FruitDigestionTrait, 0.f, 0.5f);
 		UEvoFoodResource* Carcass = Food(TEXT("Carcass"), LOCTEXT("FoodCarcass", "Carcasses"), LOCTEXT("FoodCarcassDesc", "Remains of the dead and leftovers of hunts: food for scavengers, then nutrients for the soil."),
 			EEvoFoodSource::Carcass, EEvoHabitatLayer::Ground, 2.5f, TEXT("CarrionDigestion"), 0.f, 0.5f);
 		Carcass->bPlantFood = false;
+		Carcass->GroundReach = 0.5f;
 		Carcass->bShowHeatmap = true;
 		Carcass->HeatmapRamp.Stops = { FLinearColor(0.10f, 0.08f, 0.07f), FLinearColor(0.55f, 0.12f, 0.10f), FLinearColor(0.92f, 0.86f, 0.74f) };
 		Carcass->HeatmapRamp.Max = 40.f;
@@ -707,6 +751,11 @@ void FEvoContentBuilder::BuildGameplayData()
 		Ability(A::Flight, LOCTEXT("Fly", "Powered flight"), TEXT("Membrane"), 2, Genome->LocomotionTrait, 0.35f, 1.12f);
 		Ability(A::NightVision, LOCTEXT("Night", "Night vision"), TEXT("Sensors"), 1, Genome->PerceptionTrait, 0.52f, 10.f);
 		Ability(A::Shell, LOCTEXT("ShellAbility", "Armoured shell"), TEXT("Shell"), 1, Genome->ArmourTrait, 0.25f, 10.f);
+		// Body plan: a long body undulating without legs swims and slips into burrows without fins or claws.
+		Ability(A::Swimming, LOCTEXT("SwimUndulating", "Swimming by undulation"), NAME_None, 0, NAME_None, 0.f, 1.85f);
+		Config->Adaptations.Last().MinUndulation = 0.55f;
+		Ability(A::Digging, LOCTEXT("BurrowUndulating", "Burrowing by undulation"), NAME_None, 0, NAME_None, 0.f, 1.3f);
+		Config->Adaptations.Last().MinUndulation = 0.6f;
 
 		const TArray<FLinearColor> Aquatic = { FLinearColor(0.01f,0.04f,0.12f), FLinearColor(0.08f,0.8f,0.65f) };
 		const auto Warm = CellDriver(EEvoCellQuantity::Temperature, -3.f, 14.f, 32.f, 45.f);
@@ -727,6 +776,14 @@ void FEvoContentBuilder::BuildGameplayData()
 		Swarm->Capacity = 11.f;
 		Swarm->GrowthRate = 0.015f;
 		Swarm->Drivers = {Warm, CellDriver(EEvoCellQuantity::Humidity, 0.35f, 0.75f)};
+
+		// Reach of the body plan: food on the ground needs the mouth down there, leaves a head up high.
+		for (UEvoFoodResource* Resource : Config->FoodResources)
+		{
+			if (Resource->Id == TEXT("Leaves")) { Resource->HighReach = 0.6f; }
+			else if (Resource->Id == TEXT("Seeds")) { Resource->GroundReach = 0.7f; }
+			else if (Resource->Id == TEXT("Insects")) { Resource->GroundReach = 0.4f; }
+		}
 
 		// Colour of the bites drawn when an animal eats each food.
 		const TMap<FName, FLinearColor> BiteColors = {

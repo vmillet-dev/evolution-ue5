@@ -24,6 +24,8 @@ struct FEvoAdaptationRule
 	UPROPERTY(EditAnywhere, Category="Conditions") int32 Level = 1;
 	UPROPERTY(EditAnywhere, Category="Conditions") float Minimum = 0.f;
 	UPROPERTY(EditAnywhere, Category="Conditions") float MaxMass = 10.f;
+	/** Body plan condition: whole-body undulation needed (long legless bodies swim and slip into burrows). 0 = none. */
+	UPROPERTY(EditAnywhere, Category="Conditions", meta=(ClampMin="0", ClampMax="1")) float MinUndulation = 0.f;
 };
 
 USTRUCT(BlueprintType)
@@ -195,6 +197,14 @@ public:
 	UPROPERTY(EditAnywhere, Category="Social") float HerdAttraction = 1.65f;
 	UPROPERTY(EditAnywhere, Category="Social") float PackBonus = 0.45f;
 	UPROPERTY(EditAnywhere, Category="Social") float Vigilance = 0.38f;
+	/** Body plan on the ground: a body lower than the default (stature below 1) hides in the grass. Share of hunting success lost against a fully hidden prey. */
+	UPROPERTY(EditAnywhere, Category="Body plan", meta=(ClampMin="0", ClampMax="1")) float Concealment = 0.6f;
+	/** Share of hunting success gained by a low hunter hidden in the grass (ambush). */
+	UPROPERTY(EditAnywhere, Category="Body plan", meta=(ClampMin="0")) float Ambush = 0.35f;
+	/** Hunting success gained per unit of prey stature above the default (tall bodies are seen from afar), up to 1.5 units. */
+	UPROPERTY(EditAnywhere, Category="Body plan", meta=(ClampMin="0")) float Exposure = 0.15f;
+	/** Hiding needs this share of the grass of a full cell to be complete. */
+	UPROPERTY(EditAnywhere, Category="Body plan", meta=(ClampMin="0.05", ClampMax="1")) float ConcealmentGrass = 0.6f;
 	UPROPERTY(EditAnywhere, Category="Social") int32 MigrationSeconds = 40;
 	UPROPERTY(EditAnywhere, Category="Social") int32 MigrationGroup = 3;
 	UPROPERTY(EditAnywhere, Category="Social") int32 MigrationRings = 3;

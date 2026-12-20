@@ -127,6 +127,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   hunter | sick | carrier | night` follows such an animal. `behaviours.txt` tours the behaviour effects (seed 64352 at
   minute 14, seed 8919 at minute 30 for swimmers and diggers). Close the species tree after a run that may speciate
   (`evo.Gallery close`), or it covers the screenshots.
+  `bodyplans.txt` follows an animal of each body form on seed 48514 at minute 30 (`evo.ViewHerd <alt> legs <pairs>`); the bench
+  prints "Bench body plans" (share of each form, seeds where it lives, mean shape genes, mass and stature).
   `evo.TestTradeoffs` checks that every gene and structure level has a benefit and a cost (`coherence.txt` also runs
   `evo.Habitats`: access, meals, costs and births per layer and biome, also printed by the bench as "Bench layers" /
   "Bench biomes" / "Bench islands"). `evo.TestAdvantage <gene> <delta> [minutes] [replicates] [species]` is a common
@@ -177,6 +179,10 @@ Consequences:
   adds two reduced LODs when asked (solid models only: thin leaves vanish).
 - Creature concept sheets: `Tools/Art/Concepts/creature_sheets.py` writes `Docs/Art/Creatures/*.svg` and `.png`
   (parametric drawings mirroring the visible genes and modules); references for modelling, not game assets.
+  Body plans sheet (`07_plans_du_corps`): `Tools/Art/Blender/body_plans.py` runs inside Blender (the owner's Blender has the
+  Blender Lab MCP add-on listening on port 9876: send `{"type": "execute", "code": ..., "strict_json": false}` followed by a
+  NUL byte; or `blender --background --python`), builds the scene "BodyPlans" and renders `Saved/BodyPlans`; then
+  `py Tools/Art/Concepts/body_plan_sheet.py` composes the sheet (PNG through Chrome / Edge headless).
 - Procedural mesh components derive from `UEvoGeneratedMeshComponent`, which strips geometry from saved
   packages (maps would otherwise weigh ~80 MB). Geometry must always be rebuilt at load/BeginPlay.
 - Instanced meshes for creature parts, flora types and flocks are created at runtime (transient) from the
@@ -213,6 +219,15 @@ Consequences:
   phenotype fares in a cell: `EvaluateEnvironment` fills an `FEvoPerformance` (avoidance, burn, damage,
   per-factor breakdown) used by metabolism and decisions; `EvaluatePerformance` / `EvaluateCreaturePerformance`
   add food intake and energy balance (`FEvoHabitatPerformance`, Blueprint).
+- **Body plan** (forms of life, `Docs/PLANS_DU_CORPS.md`): `ComputePhenotype` also builds an `FEvoBodyPlan`
+  (`FEvoPhenotype::Body`, Blueprint through `FEvoCreatureView::Body`) from the `Legs` module (0..4 pairs) and the traits
+  named in `UEvoGenomeConfig::BodyPlan` (`BodyLength`, `NeckLength`, `TailLength`, `Proportions` = leg length): geometry in
+  girths, then factors relative to the default genome (1 for it, whatever the tuning): mass, ground / burrow / swim gaits,
+  grip, move cost, stature, graze ease, biped balance, armour load, undulation. `BaseSpeed` (muscles, size, armour,
+  metabolism) times the gait of the medium gives each speed (`GetCreatureMoveRate`); stature hides low bodies in the grass
+  and exposes tall ones (`Hunt`); foods have `GroundReach` / `HighReach`; adaptation rules can require `MinUndulation`.
+  Shape genes have no energy cost of their own (they pay through mass, movement, heat). `Tools/Art/Blender/body_plans.py`
+  mirrors the formulas: change both together.
 - **Selection report** (vision 16.5): each species tallies, over `SelectionReportInterval` (60 s), what the
   simulation applied to its individuals (`FEvoSelectionTally`: food, burn by kind and by factor, damage,
   deaths by cause, attacks and escapes, births, blocked reproductions, food won or lost to competitors).

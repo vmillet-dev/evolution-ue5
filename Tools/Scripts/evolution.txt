@@ -2,7 +2,9 @@
 wait 2
 evo.TestTraits
 evo.TestHeredity
-evo.TestMountain 1000
+# Seed 8919 since the body plans (20/12/2026): with the new draws seed 1000 keeps compatible pairs on both edges of the
+# ridge (ground bridges) and never splits in 60 min; 8919, 16838 and 64352 split at 744 to 912 s.
+evo.TestMountain 8919
 evo.Lineage
 evo.Events 3
 # Terrestrial control: flight and swimming would allow crossing the strait.

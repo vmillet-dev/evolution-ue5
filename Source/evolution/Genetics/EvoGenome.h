@@ -80,6 +80,117 @@ struct FEvoToleranceWindow
 	float High = UE_BIG_NUMBER;
 };
 
+/** Silhouette family of a body plan, from its number of leg pairs (display and animation only). */
+UENUM(BlueprintType)
+enum class EEvoBodyForm : uint8
+{
+	/** No legs: crawls by undulating the whole body. */
+	Serpentine	UMETA(DisplayName = "Serpentine"),
+	/** One pair: stands up, balanced by its tail. */
+	Biped		UMETA(DisplayName = "Biped"),
+	Quadruped	UMETA(DisplayName = "Quadruped"),
+	Hexapod		UMETA(DisplayName = "Hexapod"),
+	/** Four pairs or more. */
+	Octopod		UMETA(DisplayName = "Octopod")
+};
+
+/**
+ * Body plan: the shape the phenotype gives the body (segments, legs, stature) and what that shape changes
+ * physically. Computed with the phenotype from the body plan traits (UEvoGenomeConfig::BodyPlan); the
+ * simulation reads the relative factors, the renderer the geometry, so every shape seen is a shape lived.
+ * Lengths are in girths (trunk diameter = 1). Relative factors are 1 for the default genome of the config.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoBodyPlan
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan")
+	EEvoBodyForm Form = EEvoBodyForm::Quadruped;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan")
+	int32 LegPairs = 2;
+
+	// --- Geometry (girths) ---
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Geometry")
+	float TrunkLength = 1.8f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Geometry")
+	float NeckLength = 0.8f;
+
+	/** 0 without a tail. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Geometry")
+	float TailLength = 1.4f;
+
+	/** 0 without legs. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Geometry")
+	float LegLength = 1.3f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Geometry")
+	float HeadLength = 0.7f;
+
+	/** Trunk diameter relative to the default body: long trunks are thinner. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Geometry")
+	float Girth = 1.f;
+
+	/** Hip height (0 for a body lying on the ground). */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Geometry")
+	float HipHeight = 1.3f;
+
+	/** Height of the head when the animal looks around. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Geometry")
+	float HeadHeight = 2.3f;
+
+	/** Nose to tail tip. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Geometry")
+	float TotalLength = 4.7f;
+
+	// --- What the shape changes (relative to the default body) ---
+	/** Body mass factor: the volume of trunk, neck, tail and legs. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
+	float MassScale = 1.f;
+
+	/** Head height: sight over the grass, high leaves within reach, but seen from afar (hidden in the grass below 1). */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
+	float Stature = 1.f;
+
+	/** 0..1: how easily the mouth reaches the ground (long legs need a long neck to graze). */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
+	float GrazeEase = 1.f;
+
+	/** 0.5..1: balance of a biped (its tail counterweights trunk and neck); 1 for the other forms. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
+	float Balance = 1.f;
+
+	/** Speed on open ground: stride, number of legs and room for them, or crawling. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
+	float GroundGait = 1.f;
+
+	/** Speed in burrows: low, long, legless bodies slip through; long legs and necks get stuck. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
+	float BurrowGait = 1.f;
+
+	/** Speed in water: undulation of a long body and tail; long legs drag (fins come on top). */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
+	float SwimGait = 1.f;
+
+	/** Hold on trunks and branches: more feet, a tail, or a long body coiling (bipeds hold worse). */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
+	float Grip = 1.f;
+
+	/** Energy per unit of movement: long strides and more legs cost more, crawling costs more per step. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
+	float MoveCost = 1.f;
+
+	/** How much heavy armour slows the body down: more legs share the load. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
+	float LoadPenalty = 1.f;
+
+	/** 0..1: whole-body undulation (long, legless bodies), for crawling, burrowing and swimming. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
+	float Undulation = 0.f;
+};
+
 /**
  * Phenotype: the creature its genotype (FEvoGenome) actually produces, computed once at birth and never
  * saved (recomputed on load). Named traits come first (data: UEvoGenomeConfig::Traits, each a combination
@@ -101,7 +212,8 @@ struct FEvoPhenotype
 	float MaxEnergy = 60.f;
 	float BaseBurn = 1.f;		// energy / s at rest
 	float MoveBurn = 0.5f;		// extra energy / s while walking
-	float Speed = 0.5f;			// cells / s
+	float Speed = 0.5f;			// cells / s on open ground (BaseSpeed times the ground gait of the body plan)
+	float BaseSpeed = 0.5f;		// cells / s from muscles, size, armour and metabolism, before the body plan's gait in each medium
 	float EatRate = 4.f;		// biomass / s
 	int32 VisionRings = 2;
 	float MaturityAge = 14.f;
@@ -116,6 +228,8 @@ struct FEvoPhenotype
 	float Resistance = 0.f;
 	float Perception = 0.f;
 	float Climbing = 0.f;		// 0..1, reaching and moving in the canopy (below the config minimum: cannot climb)
+	/** Shape of the body and what it changes (mass, gaits, stature, grip...). */
+	FEvoBodyPlan Body;
 	// Digestion of each food is the trait its food resource names (UEvoFoodResource::DigestionTrait).
 	/** Comfort range per environment factor (same order as the simulation config). */
 	FEvoToleranceWindow Tolerance[EvoMaxFactors];

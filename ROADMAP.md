@@ -29,6 +29,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Régimes (§4.2) | La chasse reste une morphologie d'archétype (prédateur). Chaque ressource alimentaire est digérée selon un trait génétique, pour tous : une lignée d'herbivores peut devenir charognarde sans chasser. Un aliment n'est mangé (ni recherché) que s'il rapporte au moins la dépense de base (`MinFoodIntake`). Les malus d'un gène de régime n'agissent qu'au-delà d'un seuil (0,15) : la dérive seule ne coûte presque rien, la spécialisation coûte cher |
 | Direction artistique | Planète-jouet colorée et propre (image de référence du 19/12/2026) : formes simples lisibles depuis l'orbite, détails doux de près. Le relief affiché est lissé entre les cases mais chaque centre de case garde son altitude, terres et mers restent du bon côté de l'eau, et rien du rendu ne nourrit la simulation |
 | Formes des créatures (§2.4, §3, demande du 20/12/2026) | Le corps est assemblé à partir du phénotype (plan du corps, segments, modules) et animé de façon procédurale : toute expression d'un gène se voit, et aucune forme n'est choisie à la main. Un modèle ou une animation faits dans Blender peuvent remplacer une pièce ou un mouvement par Data Asset, sans imposer une forme que les gènes n'expriment pas |
+| Plans du corps (20/12/2026, [Docs/PLANS_DU_CORPS.md](Docs/PLANS_DU_CORPS.md)) | Quatre mécanismes seulement : masse (volume des segments), locomotion par milieu, stature (vue, portée, se cacher ou se faire voir), appui (prise, charge de l'armure). Le gène `Speed` devient la puissance musculaire ; la forme décide ce qu'elle devient dans chaque milieu. Les gènes de forme n'ont pas de coût d'énergie propre : ils paient par le corps qu'ils construisent. Chaque effet est relatif au corps du génome par défaut, qui ne change pas. Les pattes vont de 0 à 4 paires à 0,04 par paire (le quadrupède paie ce qu'il payait) |
 
 ## Acquis (prototype actuel)
 
@@ -996,12 +997,22 @@ paires, la queue est un module à niveaux, les pièces sont des maillages instan
 mutations restent indépendantes de leur utilité : chaque nouvelle forme doit avoir un bénéfice et
 un coût mesurés (`evo.TestTradeoffs`, `evo.TestAdvantage` avec témoins).
 
-- [ ] Corps sans pattes (reptation, comme un serpent) : le module `Legs` peut descendre à 0. Coûts et
-  bénéfices à mesurer, par exemple dépense de base plus faible, accès aux terriers et à l'eau peu
-  profonde, mais course et fuite lentes en terrain ouvert, grimpe par enroulement seulement.
-- [ ] Cou et queue de longueur continue (gènes `NeckLength` et `TailLength`, en plus des modules) :
-  cou long pour atteindre le feuillage haut et voir plus loin, au prix d'énergie et de vulnérabilité ;
-  queue longue pour l'équilibre en grimpe, la nage ou le planage, au prix de lenteur et d'énergie.
+- [x] Plans du corps et leurs compromis : `FEvoBodyPlan` calculé avec le phénotype (géométrie en épaisseurs
+  de tronc, forme, masse, allures au sol / sous terre / dans l'eau, prise, coût du mouvement, stature,
+  pâture, équilibre du bipède, charge de l'armure, ondulation), réglages dans `DA_Genome` > *Body plan*.
+  Branché sur la masse, la vitesse par milieu, la perception, la grimpe, la cachette dans l'herbe et
+  l'affût (chasse), la pâture et les feuilles hautes (portée des aliments), la nage et le sous-sol par
+  ondulation (règles d'adaptation), le froid et le chaud (règle d'Allen, données). Conception :
+  [Docs/PLANS_DU_CORPS.md](Docs/PLANS_DU_CORPS.md), planche `Docs/Art/Creatures/07_plans_du_corps.png`.
+- [x] Corps sans pattes (reptation, comme un serpent) : le module `Legs` va de 0 à 4 paires. Sans pattes :
+  pas de coût de pattes, caché dans l'herbe, terriers et eau ×1,2 à 1,4, nage et sous-sol sans nageoires
+  ni griffes si le corps ondule assez, grimpe par enroulement ; mais reptation à 0,35–0,7 fois la vitesse
+  au sol, coût par pas plus élevé, feuilles hautes hors de portée. Bipède, hexapode et octopode ont aussi
+  leurs compromis (équilibre par la queue, charge de l'armure, place des pattes sur le tronc).
+- [x] Cou, queue et tronc de longueur continue (gènes `NeckLength`, `TailLength`, `BodyLength`, en plus des
+  modules ; `Proportions` reste la longueur des pattes) : cou long pour voir loin, atteindre les feuilles
+  hautes et laisser brouter de longues pattes, au prix de la masse, de la chaleur et d'être vu ; queue
+  longue pour l'équilibre du bipède, la prise et la nage ; tronc long pour loger des pattes et onduler.
 - [ ] Squelette assemblé depuis le phénotype : colonne en segments (cou, tronc, queue), paires de
   pattes réparties le long du tronc, modules accrochés à leurs os (cornes, membranes, carapace,
   antennes, nageoires, griffes). Corps continu plutôt que pièces séparées de près.
@@ -1010,11 +1021,31 @@ un coût mesurés (`evo.TestTradeoffs`, `evo.TestAdvantage` avec témoins).
   grimpe le long des troncs et de branche en branche, plané, nage.
 - [ ] Pipeline Blender : modèles et animations exportés avec un squelette et des noms d'os
   conventionnels, qui remplacent par Data Asset (`UEvoCreatureVisualSet`) une pièce ou un mouvement
-  procédural ; documenté pour le propriétaire comme `Docs/Art/FLORE.md`.
+  procédural ; documenté pour le propriétaire comme `Docs/Art/FLORE.md`. *(en cours : `Tools/Art/Blender/body_plans.py`
+  construit dans Blender, par le module MCP, un corps continu par plan du corps avec les formules du jeu et
+  rend la planche 07 ; ni squelette, ni export, ni remplacement par Data Asset)*
 - [ ] Coût d'affichage mesuré par `evo.Visuals` : milliers d'animaux animés au loin sans acteur par
   créature (données par instance ou animation par sommets), animation complète près de la caméra.
 - [ ] Vérification : `evo.TestCamera` PASSED, captures d'un serpent, d'un long cou et d'un grimpeur
   dans un script dédié. Ajouter des gènes change le tirage aléatoire : nouveau banc de référence.
+  *(en cours : nouveau banc de référence ci-dessous ; `bodyplans.txt` suit un animal de chaque forme sur la
+  graine 48514 à 30 min, mais avec les pièces actuelles les formes restent peu lisibles : à refaire avec
+  le squelette, et `evo.TestCamera` à repasser)*
+
+#### Valeurs de référence (20/12/2026, plans du corps)
+
+| Banc | Survie | Population | Espèces vivantes | Spéciations | Extinctions | Générations | Diversité | ms / pas | Prédateurs vivants |
+|---|---|---|---|---|---|---|---|---|---|
+| 10 min, sans prédateurs | 10/10 | 66,5 [14..151] | 1,0 | 0,0 | 0 | 23,6 | 0,128 | 0,140 | – |
+| 12 min, prédateurs dès 3 min | 10/10 | 75,1 [22..182] | 1,3 | 0,2 | 0,6 | 28,1 | 0,131 | 0,141 | 1/10 |
+| 30 min, prédateurs dès 5 min | 10/10 | 767,5 [124..1265] | 2,3 | 1,5 | 1,2 | 72,7 | 0,162 | 0,175 | 1/10 |
+
+Rejeu identique sur 10/10 graines. Formes à 30 min (ligne « Bench body plans », part des animaux et graines
+où la forme vit) : sans pattes 2,3 % (5), bipèdes 22,4 % (9), quadrupèdes 66,2 % (10), hexapodes 8,8 % (9),
+octopodes 0,3 % (5) ; gènes moyens : cou 0,30 [0,16..0,51], queue 0,47, tronc 0,35, pattes 0,52 ; masse
+×1,14, stature ×1,10. Graine 48514 : 800 bipèdes, 93 sans pattes et 9 octopodes sur 1 094 animaux. Ces
+fréquences ne prouvent pas une sélection (les gènes proches de 0 dérivent vers le haut, et une structure
+mute de 1 % par naissance) : un témoin reste à faire avant de l'affirmer.
 
 ## Réserve (§17, hors périmètre)
 
@@ -1223,3 +1254,26 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   rendu ; 0,6 rayon : 25 638 plantes, mise à jour 3,3 à 3,6 ms, image 4,8 ms ; au sol : 5 300 éléments en moins de 1 ms),
   `shore.txt` (côte de la case 459, graine 8919 à 15 min : 2 700 à 3 100 éléments dont 200 à 220 embruns, reconstruits
   en 1 ms, image 5,5 à 6,7 ms), `beauty.txt`. Modèles de 145 à 740 triangles. Simulation inchangée.
+
+- 20/12/2026 — Formes du vivant, première étape : plans du corps et leurs compromis. `FEvoBodyPlan` calculé avec le
+  phénotype (réglages `FEvoBodyPlanTuning` dans `DA_Genome`), module `Legs` de 0 à 4 paires (0,04 par paire), gènes
+  `BodyLength`, `NeckLength`, `TailLength` sans coût propre, `Speed` devenu puissance musculaire, vitesse de base et allure
+  par milieu, cachette et affût dans l'herbe, portée des aliments (`GroundReach`, `HighReach`), nage et sous-sol par
+  ondulation (`MinUndulation`), règle d'Allen en données, critère morphologique de la spéciation étendu aux gènes de forme,
+  apparence transitoire (pattes 0 à 4, cou, tronc et queue étirés, `OffsetGene`, `CrawlHeight`), ligne « body plan » de
+  `evo.Creature`, lignes « Bench body plans », `evo.ViewHerd ... legs <paires>`, `bodyplans.txt`, conception
+  `Docs/PLANS_DU_CORPS.md`, planche `07_plans_du_corps` construite dans Blender par le module MCP (`body_plans.py`,
+  `body_plan_sheet.py`), traductions. Vérifié :
+  - compilation UE 5.9, données régénérées, français compilé (515 entrées, aucune manquante) ;
+  - `coherence.txt` : compromis 46/46 (`Legs` 0→1 à 3→4 compris), `evo.TestTraits` PASSED ;
+  - `bench_reference.txt` : valeurs ci-dessus, rejeu 10/10, temps par pas inchangé. Premier essai écarté : la bouche du
+    corps par défaut touchait tout juste le sol (pattes 1,28 contre cou + marge 1,31), toute pousse des pattes coûtait de
+    l'herbe et les pattes coûtaient 25 % de plus : population à 30 min 353 au lieu de 520, une graine éteinte. Marge de
+    pâture 0,85, coût des pattes et des gènes de forme ramenés : 768, 10/10 ;
+  - `evolution.txt` : hérédité, île (1 140 s) et montagne réussies ; la montagne passe sur la graine 8919 (912 s) car la
+    graine 1000 garde des paires compatibles des deux côtés de la crête avec le nouveau tirage (141 vetos « pont au sol »,
+    message de diagnostic ajouté) ; 16838 et 64352 réussissent aussi (900 et 744 s) ;
+  - `TestSaves.ps1` : témoins v2 à v10 chargés, même empreinte `22c32adb` pour les deux dispositions ;
+  - `bodyplans.txt` : un animal de chaque forme suivi sur la graine 48514 à 30 min ; avec les pièces actuelles les
+    formes restent peu lisibles (octopodes visibles, serpentiformes et longs cous difficiles à distinguer) : le
+    squelette est l'étape suivante.

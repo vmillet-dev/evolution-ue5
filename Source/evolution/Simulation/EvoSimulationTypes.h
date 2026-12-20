@@ -410,6 +410,17 @@ struct EVOLUTION_API FEvoCreatureView
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float Climbing = 0.f;
 
+	/** Shape of the body and what it changes. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	FEvoBodyPlan Body;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float BodyMass = 0.f;
+
+	/** Speed on open ground (cells per second). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float Speed = 0.f;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	EEvoDiet Diet = EEvoDiet::Herbivore;
 

@@ -310,6 +310,11 @@ const UEvoGenomeConfig::FCoreIndices& UEvoGenomeConfig::GetCore() const
 		Core.Armour = FindTrait(ArmourTrait);
 		Core.Climbing = FindTrait(ClimbingTrait);
 		Core.Legs = FindModule(LegsModule);
+		Core.BodyLength = FindTrait(BodyPlan.BodyLengthTrait);
+		Core.NeckLength = FindTrait(BodyPlan.NeckLengthTrait);
+		Core.TailLength = FindTrait(BodyPlan.TailLengthTrait);
+		Core.LegLength = FindTrait(BodyPlan.LegLengthTrait);
+		Core.TailModule = FindModule(BodyPlan.TailModule);
 		Core.Traits.Reset();
 		for (int32 Index = 0; Index < NumTraits(); ++Index)
 		{
@@ -329,8 +334,104 @@ const UEvoGenomeConfig::FCoreIndices& UEvoGenomeConfig::GetCore() const
 			}
 		}
 		Core.bValid = true;
+		// The default genome is the reference body: its relative factors are all 1.
+		const FEvoGenome Default = MakeDefaultGenome();
+		float DefaultTraits[EvoMaxTraits] = {};
+		ComputeTraits(Default, DefaultTraits);
+		Core.ReferenceBody = ComputeRawBodyPlan(Default, DefaultTraits, Core);
 	}
 	return Core;
+}
+
+FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const float* TraitValues, const FCoreIndices& C) const
+{
+	const FEvoBodyPlanTuning& T = BodyPlan;
+	auto Read = [TraitValues](int32 Index, float Missing) { return Index != INDEX_NONE ? FMath::Clamp(TraitValues[Index], 0.f, 1.f) : Missing; };
+	auto Range = [](const FVector2D& R, float Alpha) { return FMath::Lerp(static_cast<float>(R.X), static_cast<float>(R.Y), Alpha); };
+	FEvoBodyPlan B;
+	const int32 Pairs = FMath::Clamp(GetLegPairs(G), 0, 8);
+	const int32 TailLevel = C.TailModule != INDEX_NONE ? G.GetModule(C.TailModule) : 1;
+	const bool bBiped = Pairs == 1;
+	B.LegPairs = Pairs;
+	B.Form = Pairs == 0 ? EEvoBodyForm::Serpentine : Pairs == 1 ? EEvoBodyForm::Biped : Pairs == 2 ? EEvoBodyForm::Quadruped : Pairs == 3 ? EEvoBodyForm::Hexapod : EEvoBodyForm::Octopod;
+
+	// Geometry (girths).
+	const float LegMiddle = FMath::Max(0.05f, Range(T.LegLength, 0.5f));
+	B.TrunkLength = FMath::Max(0.5f, Range(T.TrunkLength, Read(C.BodyLength, 0.2f)));
+	B.NeckLength = FMath::Max(0.f, Range(T.NeckLength, Read(C.NeckLength, 0.25f)));
+	B.TailLength = TailLevel > 0 ? FMath::Max(0.f, Range(T.TailLength, Read(C.TailLength, 0.4f)) * (1.f + T.TailGrowthPerLevel * (TailLevel - 1))) : 0.f;
+	B.LegLength = Pairs > 0 ? FMath::Max(0.05f, Range(T.LegLength, Read(C.LegLength, 0.5f))) : 0.f;
+	B.HeadLength = T.HeadLength;
+	B.Girth = FMath::Pow(B.TrunkLength, -0.5f * T.ElongationThinning);
+	B.HipHeight = B.LegLength;
+	const float TrunkRaise = bBiped ? B.TrunkLength * T.BipedTrunkRaise : 0.f;
+	B.HeadHeight = B.HipHeight + 0.5f + B.NeckLength * T.NeckRaise + TrunkRaise;
+	B.TotalLength = B.TrunkLength + B.NeckLength + B.HeadLength + B.TailLength;
+
+	// Mass: volume of the segments (a long trunk is thinner).
+	B.MassScale = T.TrunkVolume * FMath::Pow(B.TrunkLength, 1.f - T.ElongationThinning) + T.HeadVolume * B.HeadLength
+		+ T.NeckVolume * B.NeckLength + T.TailVolume * B.TailLength + T.LegVolume * 2.f * Pairs * B.LegLength;
+
+	// Stature, grazing, balance.
+	B.Stature = B.HeadHeight;
+	const float GrazeGap = FMath::Max(0.f, B.HipHeight + 0.5f * TrunkRaise - (B.NeckLength + T.GrazeAllowance));
+	B.GrazeEase = 1.f / (1.f + T.GrazeGapPenalty * GrazeGap);
+	B.Balance = bBiped ? FMath::Clamp(T.BipedBalanceBase + T.BipedTailBalance * (B.TailLength - T.BipedNeckWeight * B.NeckLength), 0.5f, 1.f) : 1.f;
+	const float TrunkSpan = FMath::Max(0.1f, T.TrunkLength.Y - T.TrunkLength.X);
+	const float TailSpan = FMath::Max(0.1f, T.TailLength.Y);
+	B.Undulation = FMath::Clamp(T.UndulationTrunk * (B.TrunkLength - T.TrunkLength.X) / TrunkSpan + T.UndulationTail * B.TailLength / TailSpan - T.UndulationPerPair * Pairs, 0.f, 1.f);
+
+	// Locomotion per medium.
+	if (Pairs == 0)
+	{
+		B.GroundGait = FMath::Min(T.CrawlMax, T.CrawlBase + T.CrawlPerLength * (B.TrunkLength - 1.f) + T.CrawlPerTail * B.TailLength);
+		B.BurrowGait = T.BurrowLegless + T.BurrowPerLength * (B.TrunkLength - 1.f);
+		B.Grip = T.CoilBase + T.CoilPerLength * (B.TrunkLength - 1.f);
+		B.MoveCost = T.CrawlMoveCost;
+	}
+	else
+	{
+		const float Crowding = FMath::Max(0.f, Pairs * B.LegLength * T.LegRoom / B.TrunkLength - 1.f);
+		B.GroundGait = FMath::Pow(B.LegLength / LegMiddle, T.StrideExponent)
+			* (bBiped ? 1.f : FMath::Max(0.3f, 1.f - T.ExtraPairSpeedLoss * (Pairs - 2)))
+			/ (1.f + T.CrowdingPenalty * Crowding)
+			* FMath::Max(0.3f, 1.f - T.TrunkSag * FMath::Max(0.f, B.TrunkLength - T.SagFrom))
+			* (1.f - T.BalanceSpeedWeight * (1.f - B.Balance));
+		B.BurrowGait = FMath::Max(0.2f, 1.f + T.BurrowPerPair * (Pairs - 2))
+			/ (1.f + T.BurrowLegDrag * FMath::Max(0.f, B.LegLength - LegMiddle) + T.BurrowNeckDrag * FMath::Max(0.f, B.NeckLength - 1.f));
+		B.Grip = bBiped ? T.BipedGrip : 1.f + T.GripPerPair * (Pairs - 2);
+		B.MoveCost = FMath::Max(0.3f, 1.f + T.LegMoveCost * (B.LegLength / LegMiddle - 1.f)) * FMath::Max(0.3f, 1.f + T.PairMoveCost * (Pairs - 2));
+	}
+	B.SwimGait = FMath::Max(0.3f, 1.f + T.SwimUndulation * B.Undulation - T.SwimLegDrag * Pairs * FMath::Max(0.f, B.LegLength - LegMiddle));
+	B.Grip = (B.Grip + T.TailGrip * B.TailLength) * (1.f - T.BalanceGripWeight * (1.f - B.Balance));
+	B.LoadPenalty = FMath::Pow(FMath::Sqrt(2.f / FMath::Max(Pairs == 0 ? 2 : Pairs, 1)), T.LoadExponent);
+	return B;
+}
+
+FEvoBodyPlan UEvoGenomeConfig::ComputeBodyPlan(const FEvoGenome& Genome, const float* TraitValues) const
+{
+	const FCoreIndices& C = GetCore();
+	FEvoBodyPlan B = ComputeRawBodyPlan(Genome, TraitValues, C);
+	const FEvoBodyPlan& R = C.ReferenceBody;
+	auto Relative = [](float Value, float Reference) { return Reference > KINDA_SMALL_NUMBER ? Value / Reference : Value; };
+	const FVector2D& Clamp = BodyPlan.MassScaleClamp;
+	B.MassScale = FMath::Clamp(Relative(B.MassScale, R.MassScale), static_cast<float>(Clamp.X), FMath::Max(static_cast<float>(Clamp.X), static_cast<float>(Clamp.Y)));
+	B.Stature = Relative(B.Stature, R.Stature);
+	B.Girth = Relative(B.Girth, R.Girth);
+	B.GroundGait = Relative(B.GroundGait, R.GroundGait);
+	B.BurrowGait = Relative(B.BurrowGait, R.BurrowGait);
+	B.SwimGait = Relative(B.SwimGait, R.SwimGait);
+	B.Grip = Relative(B.Grip, R.Grip);
+	B.MoveCost = Relative(B.MoveCost, R.MoveCost);
+	B.LoadPenalty = Relative(B.LoadPenalty, R.LoadPenalty);
+	return B;
+}
+
+FEvoBodyPlan UEvoGenomeConfig::ComputeBodyPlan(const FEvoGenome& Genome) const
+{
+	float Values[EvoMaxTraits] = {};
+	ComputeTraits(Genome, Values);
+	return ComputeBodyPlan(Genome, Values);
 }
 
 FEvoGenome UEvoGenomeConfig::MakeDefaultGenome() const
@@ -441,7 +542,11 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	const float Fertility = S.GetTrait(C.Fecundity, 0.f);
 	const float Defense = S.GetTrait(C.Armour, 0.f);
 	const float MetaOffset = Metabolism - 0.5f;
-	const int32 ExtraLegPairs = FMath::Max(0, GetLegPairs(G) - 1);
+	// The shape of the body (segments, legs) weighs, moves and stands in its own way.
+	S.Body = ComputeBodyPlan(G, S.Traits);
+	const FEvoBodyPlan& Body = S.Body;
+	const float StatureSight = FMath::Clamp(BodyPlan.StaturePerception * (Body.Stature - 1.f), -BodyPlan.MaxStaturePerception, BodyPlan.MaxStaturePerception);
+	const float Sight = FMath::Clamp(Vision + StatureSight, 0.f, 1.f);
 
 	auto Trait = [&](FName Id, float Neutral) { return S.GetTrait(FindTrait(Id), Neutral); };
 	S.Sociability = Trait(TEXT("Sociability"), 0.5f);
@@ -449,10 +554,9 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	S.Caution = Trait(TEXT("Caution"), 0.5f);
 	S.Fins = Trait(TEXT("Fins"), 0.f);
 	S.Resistance = Trait(TEXT("Immunity"), 0.f);
-	S.Perception = Vision;
-	const float Reach = Trait(TEXT("Proportions"), 0.5f) - 0.5f;
+	S.Perception = Sight;
 	const float Shell = Trait(TEXT("Shell"), 0.f);
-	S.BodyMass = FMath::Lerp(T.MinBodyMass, T.MaxBodyMass, Size);
+	S.BodyMass = FMath::Lerp(T.MinBodyMass, T.MaxBodyMass, Size) * Body.MassScale;
 	S.MaxEnergy = T.EnergyPerMass * S.BodyMass;
 
 	// Every trait has a price: this is what makes selection interesting.
@@ -470,16 +574,17 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	const float MassFactor = T.FixedBurnFraction + (1.f - T.FixedBurnFraction) * FMath::Pow(S.BodyMass, 0.75f);
 	S.BaseBurn = T.BaseBurnPerMass * MassFactor * TraitCost * MetabolismBurn;
 
+	// Muscles, size, armour and metabolism give a base speed; the body plan decides what it becomes in each medium.
 	const float SizeLink = 1.f - SizeSpeedPenalty * Size;
-	const float ArmourLink = 1.f - DefenseSpeedPenalty * Defense;
-	const float LegBonus = 1.f + LegPairSpeedBonus * (ExtraLegPairs - 1);
+	const float ArmourLink = FMath::Max(0.2f, 1.f - DefenseSpeedPenalty * Defense * Body.LoadPenalty);
+	const float ShellLink = FMath::Max(0.2f, 1.f - Shell * (0.18f + 0.16f * Size) * Body.LoadPenalty);
 	const float MetaSpeed = FMath::Max(0.3f, 1.f + MetaOffset * T.MetabolismSpeedBonus);
-	S.Speed = FMath::Lerp(T.MinSpeed, T.MaxSpeed, SpeedValue) * SizeLink * ArmourLink * LegBonus * MetaSpeed
-		* (1.f + Reach * 0.45f) * (1.f - Shell * (0.18f + 0.16f * Size));
-	S.MoveBurn = T.MoveBurnPerSpeed * S.Speed * S.BodyMass * MetabolismBurn * (1.f + 0.4f * Reach);
+	S.BaseSpeed = FMath::Lerp(T.MinSpeed, T.MaxSpeed, SpeedValue) * SizeLink * ArmourLink * MetaSpeed * ShellLink;
+	S.Speed = S.BaseSpeed * Body.GroundGait;
+	S.MoveBurn = T.MoveBurnPerSpeed * S.Speed * S.BodyMass * MetabolismBurn * Body.MoveCost;
 
 	S.EatRate = T.EatRatePerMass * S.BodyMass * FMath::Max(0.3f, 1.f + MetaOffset * 0.5f);
-	S.VisionRings = FMath::Clamp(FMath::RoundToInt(FMath::Lerp(float(T.MinVisionRings), float(T.MaxVisionRings), Vision)), T.MinVisionRings, T.MaxVisionRings);
+	S.VisionRings = FMath::Clamp(FMath::RoundToInt(FMath::Lerp(float(T.MinVisionRings), float(T.MaxVisionRings), Sight)), T.MinVisionRings, T.MaxVisionRings);
 
 	const float LifeScale = FMath::Max(0.3f, 1.f - MetaOffset * T.MetabolismLifeScale);
 	const float GrowthScale = FMath::Max(0.3f, 1.f - MetaOffset * T.MetabolismGrowthScale);
@@ -488,7 +593,7 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	S.ReproCooldown = T.ReproCooldown * GrowthScale;
 	S.LitterSize = FMath::Clamp(1 + FMath::FloorToInt(Fertility * MaxLitterSize * 0.999f), 1, FMath::Max(1, MaxLitterSize));
 	S.Defense = Defense;
-	S.Climbing = S.GetTrait(C.Climbing, 0.f) * (1.f - Shell * 0.5f);
+	S.Climbing = S.GetTrait(C.Climbing, 0.f) * (1.f - Shell * 0.5f) * Body.Grip;
 
 	const int32 NumFactors = FMath::Min(Factors.Num(), EvoMaxFactors);
 	for (int32 Index = 0; Index < NumFactors; ++Index)

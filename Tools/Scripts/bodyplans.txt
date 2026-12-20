@@ -1,0 +1,41 @@
+# Body plans (forms of life, step 1): the reference seed 48514 replayed as in the 30-minute bench (predators at
+# minute 5) holds every form at minute 30 (bench line "body plans": 93 legless, 800 bipeds, 141 quadrupeds,
+# 51 hexapods, 9 octopods). The camera follows one animal of each form; evo.Creature logs the body plan of the
+# first creatures; evo.TestTradeoffs checks every gene and leg pair level.
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\bodyplans.txt
+wait 3
+evo.TestTradeoffs
+evo.NewGame 48514
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Stats
+evo.Creature 0
+evo.ViewHerd 0.05 legs 0
+wait 2
+evo.Shot bodyplan_legless noui
+wait 1
+evo.ViewHerd 0.05 legs 1
+wait 2
+evo.Shot bodyplan_biped noui
+wait 1
+evo.ViewHerd 0.05 legs 2
+wait 2
+evo.Shot bodyplan_quadruped noui
+wait 1
+evo.ViewHerd 0.05 legs 3
+wait 2
+evo.Shot bodyplan_hexapod noui
+wait 1
+evo.ViewHerd 0.05 legs 4
+wait 2
+evo.Shot bodyplan_octopod noui
+wait 1
+evo.ViewHerd 0.05 gene NeckLength
+wait 2
+evo.Shot bodyplan_long_neck noui
+wait 1
+evo.ViewHerd 0.05 gene BodyLength
+wait 2
+evo.Shot bodyplan_long_body noui
+wait 1
+evo.Quit

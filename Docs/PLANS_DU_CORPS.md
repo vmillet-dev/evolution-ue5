@@ -1,0 +1,131 @@
+# Plans du corps et compromis
+
+Première étape du chantier « Formes du vivant » (voir `ROADMAP.md`). Le joueur ne dessine jamais une
+créature : les gènes donnent une forme au corps, et cette forme change réellement la vie de l'animal
+(ce qu'il pèse, comment il se déplace dans chaque milieu, ce qu'il voit et atteint, s'il se cache ou se
+fait repérer, ce que lui coûte une armure). Aucune forme n'est la meilleure partout.
+
+Planche de référence : [`Art/Creatures/07_plans_du_corps.png`](Art/Creatures/07_plans_du_corps.png), calculée avec
+les formules du jeu (dix plans du corps, valeurs relatives au quadrupède fondateur).
+
+## 1. Ce que le génome dit du corps
+
+| Élément du génome | Type | Défaut | Ce qu'il règle |
+|---|---|---|---|
+| `Legs` | module 0 à 4 | 2 | Paires de pattes : 0 sans pattes, 1 bipède, 2 quadrupède, 3 hexapode, 4 octopode. Un pas à la fois (mutation structurelle rare, 1 %). Coût 0,04 par paire : un quadrupède paie ce qu'il payait avant, un serpent l'économise |
+| `BodyLength` | gène de régulation | 0,20 | Longueur du tronc, de 1 à 5 épaisseurs |
+| `NeckLength` | gène de régulation | 0,25 | Longueur du cou, de 0,15 à 2,6 épaisseurs |
+| `TailLength` | gène de régulation | 0,40 | Longueur de la queue, de 0,3 à 3,2 épaisseurs, seulement si le module `Tail` est présent (niveau 2 : +25 %) |
+| `Proportions` | gène de régulation | 0,50 | Longueur des pattes, de 0,35 à 2,2 épaisseurs |
+| `Speed` | gène fondamental | — | Devient la **puissance musculaire** : la vitesse de base, que la forme transforme dans chaque milieu |
+| `Size` | gène fondamental | — | Masse de base (inchangé) |
+
+Les trois nouveaux gènes n'ont pas de coût d'énergie propre : ils paient par le corps qu'ils
+construisent (masse, mouvement, chaleur, visibilité). Ils sont diploïdes comme les autres gènes de
+régulation (un allèle silencieux peut ressortir).
+
+## 2. La forme : `FEvoBodyPlan`
+
+Calculé avec le phénotype (`UEvoGenomeConfig::ComputeBodyPlan`), stocké dans `FEvoPhenotype::Body`,
+visible en Blueprint (`FEvoCreatureView::Body`) et dans `evo.Creature`. Les longueurs sont en épaisseurs
+de tronc ; chaque effet est relatif au corps du génome par défaut (qui vaut donc 1 partout, quels que
+soient les réglages).
+
+- Géométrie : tronc, cou, queue, pattes, tête, épaisseur (un tronc long s'amincit), hauteur des hanches,
+  hauteur de la tête (un bipède se dresse : un tiers du tronc s'ajoute), longueur totale.
+- Forme (`EEvoBodyForm`) : serpentiforme, bipède, quadrupède, hexapode, octopode.
+
+## 3. Quatre mécanismes
+
+Peu de règles, qui se combinent :
+
+1. **Masse** : volume des segments (tronc, tête, cou, queue, pattes). Elle multiplie la masse de base
+   (bornée entre 0,6 et 1,8) : réserves, dépense de base (en masse^0,75), vitesse de broutage, poids face
+   aux autres mangeurs, proies trop grosses pour un chasseur, accès aux habitats limités en masse.
+2. **Locomotion par milieu** : la puissance musculaire donne une vitesse de base, la forme décide ce
+   qu'elle devient au sol (foulée, nombre de pattes, place sur le tronc, reptation), dans les terriers,
+   dans l'eau (ondulation) et dans les branches (prise). Coût du mouvement : longues foulées, paires en
+   plus, reptation.
+3. **Stature** (hauteur de la tête) : vue plus lointaine (perception ±0,15 au plus), feuilles hautes à
+   portée, mais un grand corps se voit de loin ; sous la stature par défaut, le corps se cache dans
+   l'herbe (proie moins trouvée, chasseur à l'affût).
+4. **Appui** : plus de pieds tiennent mieux aux troncs et portent mieux l'armure ; un bipède tient moins
+   bien et porte mal ; un corps long sans pattes s'enroule.
+
+## 4. Compromis par forme
+
+| Forme | Avantages | Coûts |
+|---|---|---|
+| Sans pattes | Pas de coût de pattes ; caché dans l'herbe (stature ×0,3) ; terriers ×1,2 à 1,4 ; eau ×1,2 à 1,4 ; avec une ondulation ≥ 0,55 il nage, ≥ 0,6 il entre sous terre sans nageoires ni griffes ; s'enroule pour grimper | Rampe : 0,35 à 0,7 fois la vitesse au sol, donc fuit mal une fois repéré ; coût par pas plus élevé ; n'atteint pas les feuilles hautes ; corps long donc lourd |
+| Bipède | Une paire de moins à nourrir ; se dresse : vue et feuilles hautes ; foulée libre | Équilibre : la queue doit faire contrepoids au tronc et au cou (sinon −30 % de vitesse et −40 % de prise au pire) ; prise ×0,8 ; armure ×1,4 plus ralentissante ; broute un peu moins bien ; se voit de loin |
+| Quadrupède | Référence | — |
+| Hexapode, octopode | Prise +7 % par paire ; creuse mieux ; l'armure et la carapace ralentissent ×0,82 et ×0,71 | −7 % de vitesse par paire au-delà de deux ; coût du mouvement +6 % par paire ; énergie des pattes ; il faut un tronc long, sinon les pattes se gênent |
+
+## 5. Compromis par segment
+
+| Segment long | Avantages | Coûts |
+|---|---|---|
+| Pattes | Foulée (vitesse en ^0,45), tête plus haute, évacue la chaleur | Coût du mouvement, se gênent sur un tronc court, freinent sous terre et dans l'eau, bouche loin du sol sans long cou, masse, se voit |
+| Cou | Vue, feuilles hautes (+60 % par unité de stature), permet aux longues pattes de brouter | Masse, perte de chaleur, se voit de loin, déséquilibre un bipède, gêne sous terre |
+| Queue | Équilibre des bipèdes, prise dans les arbres, ondulation (eau) | Masse, perte de chaleur |
+| Tronc | Place pour les pattes, ondulation (reptation, nage, terriers, enroulement), réserves | Masse, s'affaisse sur des pattes au-delà de 2,4 épaisseurs, perte de chaleur |
+
+Chaleur (règle d'Allen, données de `DA_SimulationConfig` > facteur température) : chaque segment long
+relève la limite de froid et la limite de chaleur, centrés sur la valeur par défaut du gène (cou ±4/3 °C,
+queue ±3/2 °C, tronc ±5/3 °C, pattes ±3/3 °C de 0 à 1).
+
+## 6. Interactions voulues
+
+- **Pâture** : la bouche atteint le sol si cou + 0,85 ≥ hauteur des hanches. Chaque épaisseur manquante
+  divise la pâture par 1 + 0,6. De longues pattes sans long cou broutent mal (échassier : 69 %) ; l'herbe
+  suit pleinement la pâture, les graines à 70 %, les cadavres à 50 %, les insectes à 40 %.
+- **Feuilles** : leur digestion est multipliée par 1 + 0,6 × (stature − 1) : le long cou les atteint, le
+  serpent presque plus.
+- **Bipède** : équilibre = 0,6 + 0,35 × (queue − 0,6 × cou), borné à [0,5 ; 1]. Long cou et pas de queue :
+  bipède pataud.
+- **Encombrement** : chaque paire demande 0,55 longueur de patte de tronc ; au-delà, vitesse divisée par
+  1 + 0,6 × excès. Le mille-pattes a besoin d'un tronc très long.
+- **Ondulation** = 0,6 × part du tronc + 0,4 × part de la queue − 0,15 par paire : elle accélère la nage
+  et ouvre la nage et le sous-sol aux corps longs sans pattes (`FEvoAdaptationRule::MinUndulation`).
+- **Cachette** : dans l'herbe d'une case (pleine à 60 % de la biomasse maximale), un corps de stature s
+  est caché de (1 − s), au plus 0,85 ; une proie cachée perd jusqu'à 60 % des attaques réussies, un
+  chasseur caché en gagne jusqu'à 35 % ; une proie haute en concède 15 % par unité de stature en plus
+  (au plus 1,5). Seulement au sol.
+
+## 7. Où la simulation lit la forme
+
+| Effet | Code |
+|---|---|
+| Masse, vitesse au sol, coût du mouvement, perception, prise, ralentissement de l'armure | `UEvoGenomeConfig::ComputePhenotype` |
+| Vitesse par milieu (sol, terriers, eau, branches) | `UEvoSimulationSubsystem::GetCreatureMoveRate` (`BaseSpeed` × allure du milieu) |
+| Cachette, affût, exposition | `Hunt` (`Visibility`) |
+| Pâture et feuilles hautes | `GetFoodDigestion` (`UEvoFoodResource::GroundReach`, `HighReach`) |
+| Nage et sous-sol par ondulation | `MeetsRule` (`FEvoAdaptationRule::MinUndulation`) |
+
+## 8. Réglages (sans recompiler)
+
+- `DA_Genome` > *Body plan* (`FEvoBodyPlanTuning`) : traits lus, plages de longueurs, volumes, foulée,
+  reptation, encombrement, équilibre, terriers, eau, prise, coût du mouvement, stature, pâture, charge.
+- `DA_SimulationConfig` > *Body plan* : `Concealment`, `Ambush`, `Exposure`, `ConcealmentGrass` ;
+  *Habitats* > `Adaptations` : les deux règles d'ondulation.
+- Chaque aliment : `GroundReach`, `HighReach`.
+- `DA_Genome` > *Genes* et *Modules* : `BodyLength`, `NeckLength`, `TailLength`, `Legs` (0 à 4).
+
+## 9. Ce que le rendu lira (étapes suivantes)
+
+En attendant le squelette, l'apparence actuelle montre la forme avec ses pièces : 0 à 4 paires de pattes
+réparties sur le tronc, un corps posé au sol sans pattes, tronc et queue allongés par leurs gènes, tête
+portée par un cou étiré (`FEvoCreaturePart::OffsetGene`). L'étape suivante assemble un squelette depuis
+`FEvoBodyPlan` (colonne en segments, paires de pattes réparties, modules accrochés à leurs os, corps
+continu) et l'anime de façon procédurale (pas posés sur le relief, ondulation, équilibre du bipède).
+
+## 10. Vérifier
+
+- `evo.TestTradeoffs` (`coherence.txt`) : chaque gène et chaque niveau, `Legs` 0 à 4 compris, a un avantage et un
+  coût ; sondes « vitesse dans les branches », « caché dans l'herbe », « vu de loin ».
+- `evo.Creature` : ligne « body plan ».
+- Banc : lignes « Bench body plans » (part des formes, graines où elles vivent, gènes de forme moyens,
+  masse et stature moyennes).
+- Planche : `Tools/Art/Blender/body_plans.py` (dans Blender : scène « BodyPlans », rendus dans
+  `Saved/BodyPlans`), puis `py Tools/Art/Concepts/body_plan_sheet.py`. Le script Blender reprend les
+  formules du C++ : modifier les deux ensemble.

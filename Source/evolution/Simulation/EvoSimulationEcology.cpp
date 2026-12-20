@@ -106,6 +106,15 @@ bool UEvoSimulationSubsystem::GetFoodDigestion(const FEvoPhenotype& P, int32 Arc
 		OutDietScale = Archetype ? Archetype->PlantEfficiency : 1.f;
 	}
 	OutDigestion = P.GetTrait(FoodTraits[FoodIndex], Food->DefaultDigestion);
+	// Reach of the body plan: grazing needs the mouth on the ground, browsing a head up high.
+	if (OutDigestion > 0.f && Food->GroundReach > 0.f)
+	{
+		OutDigestion *= FMath::Lerp(1.f, P.Body.GrazeEase, Food->GroundReach);
+	}
+	if (OutDigestion > 0.f && Food->HighReach > 0.f)
+	{
+		OutDigestion *= FMath::Max(0.2f, 1.f + Food->HighReach * FMath::Clamp(P.Body.Stature - 1.f, -0.8f, 1.2f));
+	}
 	if (OutDigestion <= 0.f || OutDietScale <= 0.f)
 	{
 		return false;

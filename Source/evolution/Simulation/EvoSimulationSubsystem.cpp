@@ -571,6 +571,9 @@ bool UEvoSimulationSubsystem::GetCreatureView(int32 CreatureId, FEvoCreatureView
 	OutView.Traits.Append(C->Phenotype.Traits, GenomeConfig ? GenomeConfig->NumTraits() : 0);
 	OutView.Layer = static_cast<EEvoHabitatLayer>(C->Layer);
 	OutView.Climbing = C->Phenotype.Climbing;
+	OutView.Body = C->Phenotype.Body;
+	OutView.BodyMass = C->Phenotype.BodyMass;
+	OutView.Speed = C->Phenotype.Speed;
 	OutView.Diet = C->Diet;
 	OutView.Archetype = C->Archetype;
 	OutView.LitterSize = C->Phenotype.LitterSize;

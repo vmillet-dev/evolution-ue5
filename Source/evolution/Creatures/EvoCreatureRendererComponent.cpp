@@ -136,6 +136,7 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 				Runtime.Parent = INDEX_NONE;
 			}
 			Runtime.VisibilityGene = GenomeConfig->FindGene(Part.VisibilityGene);
+			Runtime.OffsetGene = GenomeConfig->FindGene(Part.OffsetGene);
 			Runtime.Module = GenomeConfig->FindModule(Part.Module);
 			for (const FEvoGeneScaleDriver& Driver : Part.GeneScale)
 			{
@@ -535,7 +536,9 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 	const float IdHash = Hash01(uint32(Pose.Id) * 9781u + 3u);
 
 	const float S = ComputeCreatureScale(Visual, Genome, Pose);
-	const float LegLength = S * FMath::Lerp(Set.LegLengthRange.X, Set.LegLengthRange.Y, Genome.Get(Visual.LegGene));
+	// Body plan: from no legs (the body lies on the ground) to four pairs spread along the trunk.
+	const int32 LegPairs = FMath::Clamp(Visual.LegsModule != INDEX_NONE ? Genome.GetModule(Visual.LegsModule) : 2, 0, 4);
+	const float LegLength = LegPairs == 0 ? S * Set.CrawlHeight : S * FMath::Lerp(Set.LegLengthRange.X, Set.LegLengthRange.Y, Genome.Get(Visual.LegGene));
 	const float Bob = Pose.WalkAmount * FMath::Abs(FMath::Sin(Pose.WalkPhase)) * 0.09f * S;
 	const float Sink = (1.f - Pose.Fade) * (LegLength + S) * 0.9f + Pose.SwimAmount * Set.SwimSink * (LegLength + S);
 	const float EatDip = Pose.EatAmount * (0.55f + 0.45f * FMath::Sin(Pose.Time * 6.5f + IdHash * 20.f)) - 0.75f * Pose.AlertAmount;
@@ -592,6 +595,7 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 			GeneScale *= FMath::Lerp(Part.GeneScale[D].ScaleAtZero, Part.GeneScale[D].ScaleAtOne, Value);
 		}
 
+		const FVector PartOffset = Runtime.OffsetGene != INDEX_NONE ? FMath::Lerp(Part.Offset, Part.OffsetAtOne, Genome.Get(Runtime.OffsetGene)) : Part.Offset;
 		static const TArray<FPartFrame, TInlineAllocator<6>> RootOnly = { FPartFrame() };
 		const bool bRootParent = Runtime.Parent == INDEX_NONE;
 		const int32 NumParents = bRootParent ? 1 : Frames[Runtime.Parent].Num();
@@ -602,22 +606,22 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 
 			// Instances of this part under this parent instance: (offset, side, leg phase).
 			struct FPlacement { FVector Offset; float Side; float Phase; };
-			TArray<FPlacement, TInlineAllocator<6>> Placements;
+			TArray<FPlacement, TInlineAllocator<8>> Placements;
 			switch (Part.Layout)
 			{
 			case EEvoPartLayout::Single:
-				Placements.Add({ Part.Offset * FVector(1.f, ParentFrame.Side, 1.f), ParentFrame.Side, 0.f });
+				Placements.Add({ PartOffset * FVector(1.f, ParentFrame.Side, 1.f), ParentFrame.Side, 0.f });
 				break;
 			case EEvoPartLayout::MirroredPair:
-				Placements.Add({ FVector(Part.Offset.X, FMath::Abs(Part.Offset.Y), Part.Offset.Z), 1.f, 0.f });
-				Placements.Add({ FVector(Part.Offset.X, -FMath::Abs(Part.Offset.Y), Part.Offset.Z), -1.f, PI });
+				Placements.Add({ FVector(PartOffset.X, FMath::Abs(PartOffset.Y), PartOffset.Z), 1.f, 0.f });
+				Placements.Add({ FVector(PartOffset.X, -FMath::Abs(PartOffset.Y), PartOffset.Z), -1.f, PI });
 				break;
 			case EEvoPartLayout::LegPairs:
 			{
-				const int32 Pairs = FMath::Clamp(Visual.LegsModule != INDEX_NONE ? Genome.GetModule(Visual.LegsModule) : 2, 1, 3);
+				const int32 Pairs = LegPairs;
 				for (int32 Pair = 0; Pair < Pairs; ++Pair)
 				{
-					const float X = Pairs == 1 ? 0.f : FMath::Lerp(0.55f, -0.55f, float(Pair) / (Pairs - 1));
+					const float X = Pairs == 1 ? 0.f : FMath::Lerp(0.6f, -0.6f, float(Pair) / (Pairs - 1));
 					for (const float Side : { 1.f, -1.f })
 					{
 						Placements.Add({ FVector(X, Side * FMath::Abs(Part.Offset.Y), Part.Offset.Z), Side, PI * (Pair % 2) + (Side > 0.f ? PI : 0.f) });
