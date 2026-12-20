@@ -144,11 +144,11 @@ bool UEvoHUDWidget::BlocksPlanetInput() const
 	if (bEditing) { return true; }
 	const auto* Canvas = Cast<UCanvasPanel>(GetRootWidget());
 	if (!Canvas || !FSlateApplication::IsInitialized()) { return false; }
-	const FVector2D Cursor = FSlateApplication::Get().GetCursorPos();
+	const FVector2D CursorPos = FSlateApplication::Get().GetCursorPos();
 	for (int32 I = 0; I < Canvas->GetChildrenCount(); ++I)
 	{
 		const auto* Panel = Canvas->GetChildAt(I);
-		if (Panel->IsVisible() && Panel->GetCachedGeometry().IsUnderLocation(Cursor)) { return true; }
+		if (Panel->IsVisible() && Panel->GetCachedGeometry().IsUnderLocation(CursorPos)) { return true; }
 	}
 	return false;
 }
@@ -207,15 +207,15 @@ void UEvoHUDWidget::ResetLayout()
 
 FReply UEvoHUDWidget::NativeOnPreviewMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
 {
-	const FVector2D Cursor = Event.GetScreenSpacePosition();
-	if (!bEditing || LayoutPanel->GetCachedGeometry().IsUnderLocation(Cursor))
+	const FVector2D CursorPos = Event.GetScreenSpacePosition();
+	if (!bEditing || LayoutPanel->GetCachedGeometry().IsUnderLocation(CursorPos))
 	{
 		return Super::NativeOnPreviewMouseButtonDown(Geometry, Event);
 	}
 	for (int32 I = Movable.Num() - 1; I >= 0; --I)
 	{
 		UWidget* Panel = Movable[I];
-		if (!Panel->GetCachedGeometry().IsUnderLocation(Cursor)) { continue; }
+		if (!Panel->GetCachedGeometry().IsUnderLocation(CursorPos)) { continue; }
 		if (Event.GetEffectingButton() == EKeys::RightMouseButton)
 		{
 			if (!Pinned.Remove(Panel)) { Pinned.Add(Panel); }
@@ -228,7 +228,7 @@ FReply UEvoHUDWidget::NativeOnPreviewMouseButtonDown(const FGeometry& Geometry, 
 		if (Pinned.Contains(Panel)) { return FReply::Handled(); }
 		if (Event.GetEffectingButton() != EKeys::LeftMouseButton) { break; }
 		Dragged = Panel;
-		StartPoint = Geometry.AbsoluteToLocal(Cursor);
+		StartPoint = Geometry.AbsoluteToLocal(CursorPos);
 		StartOffset = Panel->GetRenderTransform().Translation;
 		StartScale = Panel->GetRenderTransform().Scale.X;
 		bSizing = Event.IsShiftDown();
