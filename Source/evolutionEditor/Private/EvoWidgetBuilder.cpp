@@ -52,14 +52,14 @@
 
 namespace EvoStyle
 {
-	static const FLinearColor PanelBackground(0.02f, 0.035f, 0.065f, 0.96f);
-	static const FLinearColor PanelOutline(0.35f, 0.85f, 0.75f, 0.22f);
-	static const FLinearColor Accent(0.35f, 0.85f, 0.75f, 1.f);
+	static const FLinearColor PanelBackground(0.009f, 0.035f, 0.040f, 0.95f);
+	static const FLinearColor PanelOutline(0.43f, 0.88f, 0.68f, 0.34f);
+	static const FLinearColor Accent(0.37f, 0.95f, 0.70f, 1.f);
 	static const FLinearColor Gold(1.f, 0.78f, 0.35f, 1.f);
-	static const FLinearColor TextMain(0.93f, 0.96f, 1.f, 1.f);
-	static const FLinearColor TextDim(0.62f, 0.70f, 0.80f, 1.f);
-	static const FLinearColor ButtonBackground(0.065f, 0.105f, 0.16f, 1.f);
-	static const FLinearColor ButtonAccent(0.025f, 0.24f, 0.22f, 1.f);
+	static const FLinearColor TextMain(1.f, 0.976f, 0.89f, 1.f);
+	static const FLinearColor TextDim(0.70f, 0.83f, 0.79f, 1.f);
+	static const FLinearColor ButtonBackground(0.038f, 0.115f, 0.12f, 1.f);
+	static const FLinearColor ButtonAccent(0.022f, 0.183f, 0.147f, 1.f);
 
 	static FSlateBrush Rounded(const FLinearColor& Color, float Radius, const FLinearColor& Outline = FLinearColor::Transparent, float OutlineWidth = 0.f)
 	{
@@ -140,7 +140,7 @@ public:
 		Block->SetFont(EvoStyle::Font(Size, bBold));
 		Block->SetColorAndOpacity(FSlateColor(Color));
 		Block->SetShadowOffset(FVector2D(1.f, 1.f));
-		Block->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.55f));
+		Block->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.26f));
 		Block->SetJustification(Justify);
 		if (WrapAt > 0.f)
 		{
@@ -289,14 +289,15 @@ void FEvoContentBuilder::BuildWidgets()
 			FrameSlot->SetHorizontalAlignment(HAlign_Fill);
 			FrameSlot->SetVerticalAlignment(VAlign_Fill);
 
-			UButton* Button = W.Button(TEXT("Button"), ButtonBackground, 12.f, FMargin(4.f));
+			UButton* Button = W.Button(TEXT("Button"), ButtonBackground, 12.f, FMargin(2.f));
 			UImage* Icon = W.Make<UImage>(TEXT("Icon"));
 			Icon->SetVisibility(ESlateVisibility::HitTestInvisible);
 			auto* Contents = W.Make<UVerticalBox>();
-			F::AddV(Contents, W.Size(Icon, 30, 30), FMargin(0), HAlign_Center);
-			F::AddV(Contents, W.Text(TEXT("NameText"), FText::GetEmpty(), 10, TextMain, true, ETextJustify::Center, 82), FMargin(0, 3, 0, 0));
+			F::AddV(Contents, W.Size(Icon, 32, 32), FMargin(0, 7, 0, 2), HAlign_Center);
+			auto* Caption = W.Text(TEXT("NameText"), FText::GetEmpty(), 11, TextMain, true, ETextJustify::Center);
+			F::AddV(Contents, W.Size(Caption, 0, 42));
 			UButtonSlot* IconSlot = Cast<UButtonSlot>(Button->AddChild(Contents));
-			IconSlot->SetHorizontalAlignment(HAlign_Center);
+			IconSlot->SetHorizontalAlignment(HAlign_Fill);
 			IconSlot->SetVerticalAlignment(VAlign_Center);
 			UOverlaySlot* ButtonSlot = Overlay->AddChildToOverlay(Button);
 			ButtonSlot->SetPadding(FMargin(3.f));
@@ -304,16 +305,16 @@ void FEvoContentBuilder::BuildWidgets()
 			ButtonSlot->SetVerticalAlignment(VAlign_Fill);
 
 			UOverlaySlot* HotkeySlot = Overlay->AddChildToOverlay(W.Text(TEXT("HotkeyText"), FText::AsCultureInvariant(TEXT("1")), 11, TextDim, true));
-			HotkeySlot->SetPadding(FMargin(6.f, 6.f, 0.f, 0.f));
+			HotkeySlot->SetPadding(FMargin(6.f, 3.f, 0.f, 0.f));
 			HotkeySlot->SetHorizontalAlignment(HAlign_Left);
 			HotkeySlot->SetVerticalAlignment(VAlign_Top);
 
 			UOverlaySlot* CostSlot = Overlay->AddChildToOverlay(W.Text(TEXT("CostText"), FText::AsCultureInvariant(TEXT("5")), 11, Gold, true));
-			CostSlot->SetPadding(FMargin(0.f, 6.f, 6.f, 0.f));
+			CostSlot->SetPadding(FMargin(0.f, 3.f, 6.f, 0.f));
 			CostSlot->SetHorizontalAlignment(HAlign_Right);
 			CostSlot->SetVerticalAlignment(VAlign_Top);
 
-			W.SetRoot(W.Size(Overlay, 92.f, 100.f));
+			W.SetRoot(W.Size(Overlay, 92.f, 98.f));
 			W.Finish();
 		}
 	}
@@ -346,12 +347,12 @@ void FEvoContentBuilder::BuildWidgets()
 		{
 			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Root"));
 			UHorizontalBox* Header = W.Make<UHorizontalBox>(TEXT("Header"));
-			F::AddH(Header, W.Text(TEXT("NameText"), LOCTEXT("GeneSample", "Gene"), 11, TextMain), FMargin(0.f), true);
+			F::AddH(Header, W.Text(TEXT("NameText"), LOCTEXT("GeneSample", "Gene"), 11, TextMain, false, ETextJustify::Left, 108), FMargin(0.f), true);
 			F::AddH(Header, W.Text(TEXT("ValueText"), FText::AsCultureInvariant(TEXT("50%")), 12, TextDim, true));
 			F::AddV(Box, Header);
 			F::AddV(Box, W.Size(W.Bar(TEXT("Bar"), Accent), 0.f, 8.f), FMargin(0.f, 2.f, 0.f, 0.f));
 			// Fixed width: the inspector lays the bars out in two columns.
-			W.SetRoot(W.Size(Box, 164.f, 0.f));
+			W.SetRoot(W.Size(Box, 158.f, 0.f));
 			W.Finish();
 		}
 	}
@@ -432,7 +433,9 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, Tools, FMargin(0), HAlign_Center);
 			F::AddV(Box, W.Make<UHorizontalBox>(TEXT("SettingsBox")), FMargin(0, 2), HAlign_Center);
 			F::AddV(Box, W.Text(TEXT("InfoTitleText"), FText::GetEmpty(), 14, TextMain, true, ETextJustify::Center, 1000), FMargin(0,4,0,0));
-			F::AddV(Box, W.Size(W.Text(TEXT("InfoText"), FText::GetEmpty(), 12, TextDim, false, ETextJustify::Center, 974), 980, 44), FMargin(0,2), HAlign_Center);
+			auto* Description = W.Size(W.Text(TEXT("InfoText"), FText::GetEmpty(), 12, TextDim, false, ETextJustify::Center, 976), 980, 0);
+			Description->SetMinDesiredHeight(48);
+			F::AddV(Box, Description, FMargin(0,2), HAlign_Center);
 			F::AddV(Box, W.Text(TEXT("GestureText"), FText::GetEmpty(), 12, Accent, true, ETextJustify::Center, 1000));
 			Panel->SetContent(Box);
 			W.SetRoot(Panel);
@@ -488,11 +491,20 @@ void FEvoContentBuilder::BuildWidgets()
 			NameBox->SetWidgetStyle(NameStyle);
 			NameBox->SetJustification(ETextJustify::Center);
 			NameBox->SetToolTipText(LOCTEXT("RenameTip", "Click to rename the species"));
-			F::AddH(NameRow, NameBox, FMargin(0.f), true);
+			// A wrapping readout shares the click target with the single-line editor.
+			auto* NamePlate = W.Make<UOverlay>();
+			auto* Readout = W.Text(TEXT("SpeciesName"), FText::GetEmpty(), 16, TextMain, true, ETextJustify::Center, 224);
+			auto* TextSlot = NamePlate->AddChildToOverlay(Readout);
+			TextSlot->SetHorizontalAlignment(HAlign_Fill);
+			TextSlot->SetVerticalAlignment(VAlign_Center);
+			auto* EditSlot = NamePlate->AddChildToOverlay(NameBox);
+			EditSlot->SetHorizontalAlignment(HAlign_Fill);
+			EditSlot->SetVerticalAlignment(VAlign_Fill);
+			F::AddH(NameRow, NamePlate, FMargin(0.f), true);
 			F::AddH(NameRow, W.TextButton(TEXT("NextButton"), FText::AsCultureInvariant(TEXT(">")), 14), FMargin(6.f, 0.f, 0.f, 0.f));
 			F::AddV(Box, NameRow, FMargin(0.f, 6.f));
 
-			F::AddV(Box, W.Text(TEXT("PopulationText"), FText::AsCultureInvariant(TEXT("0")), 14, TextMain, true), FMargin(0.f, 2.f));
+			F::AddV(Box, W.Text(TEXT("PopulationText"), FText::AsCultureInvariant(TEXT("0")), 14, TextMain, true, ETextJustify::Left, 332), FMargin(0.f, 2.f));
 			F::AddV(Box, W.TextButton(TEXT("CompareButton"), LOCTEXT("CompareGroups", "Compare populations"), 12), FMargin(0, 4));
 			F::AddV(Box, W.Text(TEXT("DetailsText"), FText::GetEmpty(), 12, TextDim, false, ETextJustify::Left, 340.f), FMargin(0.f, 2.f, 0.f, 8.f));
 			F::AddV(Box, W.Text(TEXT("GlidingText"), FText::GetEmpty(), 12, Accent, true, ETextJustify::Left, 340.f), FMargin(0.f, 0.f, 0.f, 8.f));
@@ -565,7 +577,7 @@ void FEvoContentBuilder::BuildWidgets()
 		F W(PathOf(TEXT("WBP_Lineage")), UEvoLineageWidget::StaticClass());
 		if (W.IsNew())
 		{
-			UBorder* Panel = W.Panel(TEXT("Frame"), FMargin(20.f), FLinearColor(0.018f, 0.032f, 0.053f, 0.98f));
+			UBorder* Panel = W.Panel(TEXT("Frame"), FMargin(20.f), FLinearColor(0.009f, 0.032f, 0.035f, 0.985f));
 			auto* Box = W.Make<UVerticalBox>();
 			auto* Header = W.Make<UHorizontalBox>();
 			F::AddH(Header, W.Text(TEXT("Heading"), FText::GetEmpty(), 19, Accent, true, ETextJustify::Left, 740), FMargin(0.f), true);
@@ -621,15 +633,14 @@ void FEvoContentBuilder::BuildWidgets()
 			auto* Census = W.Panel(TEXT("Census"), FMargin(16, 10));
 			auto* Summary = W.Make<UVerticalBox>();
 			auto* Top = W.Make<UHorizontalBox>();
-			auto* Counts = W.Make<UVerticalBox>();
-			auto* Pair = W.Make<UHorizontalBox>();
-			for (const TCHAR* Name : { TEXT("SpeciesCount"), TEXT("IndividualCount") })
+			for (int32 I = 0; I < 2; ++I)
 			{
-				F::AddH(Pair, W.Text(Name, FText::GetEmpty(), 15, Accent, true, ETextJustify::Center), FMargin(0), true);
+				auto* Metric = W.Make<UVerticalBox>();
+				F::AddV(Metric, W.Text(nullptr, I ? LOCTEXT("IndividualsLabel", "Living individuals") : LOCTEXT("SpeciesLabel", "Living species"), 13, Accent, true, ETextJustify::Center));
+				F::AddV(Metric, W.Text(I ? TEXT("IndividualCount") : TEXT("SpeciesCount"), FText::GetEmpty(), 19, TextMain, true, ETextJustify::Center));
+				F::AddV(Metric, W.Text(I ? TEXT("PopulationRecord") : TEXT("Records"), FText::GetEmpty(), 11, TextDim, false, ETextJustify::Center, 316));
+				F::AddH(Top, W.Size(Metric, 326, 0));
 			}
-			F::AddV(Counts, Pair);
-			F::AddV(Counts, W.Text(TEXT("Records"), FText::GetEmpty(), 11, TextDim, false, ETextJustify::Center, 650), FMargin(0,4));
-			F::AddH(Top, W.Size(Counts, 650, 0));
 			auto* Research = W.Make<UVerticalBox>();
 			F::AddV(Research, W.TextButton(TEXT("ResearchButton"), LOCTEXT("Research", "Research"), 12, ButtonAccent));
 			F::AddV(Research, W.Text(TEXT("NextMilestone"), FText::GetEmpty(), 11, Gold, true, ETextJustify::Center, 310), FMargin(0,3,0,0));
@@ -638,7 +649,7 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Summary, W.Text(TEXT("Balance"), FText::GetEmpty(), 12, TextMain, false, ETextJustify::Center, 970), FMargin(0,5,0,0));
 			F::AddV(Summary, W.Text(TEXT("ResearchDetails"), FText::GetEmpty(), 12, Accent, false, ETextJustify::Center, 970));
 			Census->SetContent(Summary);
-			F::AddCanvas(Canvas, Census, FAnchors(0.5f, 0.f), FVector2D(0.5f,0), FMargin(0,16,0,0), true);
+			F::AddCanvas(Canvas, Census, FAnchors(0.5f, 0.f), FVector2D(0.5f,0), FMargin(0,24,0,0), true);
 
 			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_ObjectivePanel")), TEXT("ObjectivePanel")), FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FMargin(24.f, 24.f, 0.f, 0.f), true);
 			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_TimePanel")), TEXT("TimePanel")), FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FMargin(-24.f, 24.f, 0.f, 0.f), true);
@@ -663,15 +674,15 @@ void FEvoContentBuilder::BuildWidgets()
 			PausedPill->SetContent(W.Text(TEXT("PausedText"), LOCTEXT("Paused", "PAUSE  -  Space to resume"), 13, Gold, true));
 			F::AddCanvas(Canvas, PausedPill, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FMargin(0.f, 160.f, 0.f, 0.f), true);
 
-			UBorder* HintPill = W.Panel(TEXT("HintPill"), FMargin(20.f, 10.f), FLinearColor(0.02f, 0.035f, 0.065f, 0.86f), 14.f, Accent * FLinearColor(1, 1, 1, 0.4f));
+			UBorder* HintPill = W.Panel(TEXT("HintPill"), FMargin(20.f, 10.f), FLinearColor(0.008f, 0.027f, 0.029f, 0.93f), 14.f, Accent * FLinearColor(1, 1, 1, 0.4f));
 			HintPill->SetContent(W.Text(TEXT("HintText"), FText::GetEmpty(), 16, TextMain, false, ETextJustify::Center, 720.f));
 			F::AddCanvas(Canvas, HintPill, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -354.f, 0.f, 0.f), true);
 
 			UBorder* StatusPill = W.Panel(TEXT("StatusPill"), FMargin(16.f, 6.f), FLinearColor(0.03f, 0.04f, 0.07f, 0.85f), 12.f, FLinearColor::Transparent);
-			StatusPill->SetContent(W.Text(TEXT("StatusText"), FText::GetEmpty(), 15, Gold, true, ETextJustify::Center));
+			StatusPill->SetContent(W.Text(TEXT("StatusText"), FText::GetEmpty(), 15, Gold, true, ETextJustify::Center, 960));
 			F::AddCanvas(Canvas, StatusPill, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -444.f, 0.f, 0.f), true);
 
-			auto* Comparison = W.Panel(TEXT("ComparisonPanel"), FMargin(22.f), FLinearColor(0.018f,0.03f,0.05f,0.98f));
+			auto* Comparison = W.Panel(TEXT("ComparisonPanel"), FMargin(22.f), FLinearColor(0.009f,0.032f,0.035f,0.985f));
 			auto* Results = W.Make<UVerticalBox>();
 			auto* Head = W.Make<UHorizontalBox>();
 			F::AddH(Head, W.Text(TEXT("ComparisonTitle"), FText::GetEmpty(), 18, TextMain, true, ETextJustify::Left, 490), FMargin(0), true);

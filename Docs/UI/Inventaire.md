@@ -29,11 +29,11 @@ Les captures illustrent des états, les lignes suivantes couvrent aussi les cont
 | Arbre, raison du partage, référence épinglée, premier ancêtre, formes précédente/suivante, trois portraits, caractères et valeurs triés, fermer | Ancêtres et comparaison | Identique |
 | Sites A/B et accès caméra, effectifs, biome, °C, humidité, âge, énergie, malades, génération, jeunes/adulte, exposition, fondateurs, morts et cause, naissances et taux/min, repas ≥ 5 %, écarts génétiques, durée et méthode | Comparer les populations | Identique |
 | Biomes, température, humidité, altitude, plantes, forêts, densité, prédateurs, mutations, cadavres, feuillage, insectes, graines, algues, laminaires, tubercules, migrations, santé, potentiels, refuges, famine, légende active, H pour avancer | Cartes en bas à droite | Cartes |
-| Biome, tendance thermique, facteurs avec unités dont altitude en m, herbe et arbres (%), animaux dont prédateurs, mutations ×, aliments, stocks/capacités, couche et accès | Survol de case sous les cartes | Survol de case |
-| Zone, secondes restantes, écarts °C et humidité, multiplicateurs de repousse, chasse et concurrence, scores par couche ou risque de famine des prédateurs | Même survol selon carte et outil | Même survol |
+| Biome, tendance thermique, facteurs avec unités dont altitude en m, herbe et arbres (%), animaux dont prédateurs, mutations ×, aliments, stocks/capacités, couche et accès | Survol de case sous les cartes | Panneau Case sous le journal, au survol |
+| Zone, secondes restantes, écarts °C et humidité, multiplicateurs de repousse, chasse et concurrence, scores par couche ou risque de famine des prédateurs | Même survol selon carte et outil | Même panneau Case |
 
-Échap ferme d’abord la comparaison ou la galerie, puis annule une confirmation, quitte l’outil,
-cesse le suivi ou ouvre la pause selon l’état. Cliquer à nouveau sur l’outil le désélectionne.
+Échap ferme le menu de pause, la comparaison, Recherche, Disposition ou la galerie selon l’état.
+Sur la planète, il annule une confirmation, quitte l’outil, cesse le suivi ou ouvre la pause. Cliquer à nouveau sur l’outil le désélectionne.
 
 ## Outils du niveau de départ
 
@@ -63,6 +63,16 @@ proviennent des définitions du niveau. Le geste se fait au clic gauche sur la p
 | Zone expérimentale | Labo 18 | Labo | 4 / 12 | Régler Δ °C, Δ humidité, repousse, chasse, concurrence, durée, rayon puis cliquer |
 | Bénédiction | Labo 19 | Pouvoirs | 1,5 / 20 | Choisir le gène, cliquer, 240 s |
 | Colonies jumelles | Labo 20 | Labo | 0 / 24 | Cliquer sur deux terres pour l’espèce inspectée |
+
+## Contrôles de la 6A
+
+Le parcours inclut un nom long dans la galerie et le journal, le détail d’une case sous plusieurs
+effets, une météorite sélectionnée, Recherche, Disposition et le menu de pause. L’option `-Large`
+agrandit le texte sans modifier les préférences du joueur. Les contrôles portent sur le cadrage
+et les intersections des panneaux du HUD, le déplacement, le verrouillage, la taille et la remise
+à zéro, l’ordre des dix raccourcis et l’annulation du relief avec remboursement.
+La vérification des panneaux externes ne détecte pas un débordement à l’intérieur d’un bouton.
+Comparer aussi les images.
 
 ## Essais joueur
 

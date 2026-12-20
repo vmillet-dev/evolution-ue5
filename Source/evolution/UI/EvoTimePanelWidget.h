@@ -57,5 +57,5 @@ protected:
 	FLinearColor ActiveButtonColor = FLinearColor(0.35f, 0.85f, 0.75f, 1.f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Style")
-	FLinearColor InactiveButtonColor = FLinearColor(0.12f, 0.16f, 0.22f, 0.9f);
+	FLinearColor InactiveButtonColor = FLinearColor(0.032f, 0.10f, 0.105f, 1.f);
 };

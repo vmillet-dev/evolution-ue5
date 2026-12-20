@@ -148,7 +148,7 @@ bool UEvoHUDWidget::BlocksPlanetInput() const
 	for (int32 I = 0; I < Canvas->GetChildrenCount(); ++I)
 	{
 		const auto* Panel = Canvas->GetChildAt(I);
-		if (Panel->IsVisible() && Panel->GetCachedGeometry().IsUnderLocation(CursorPos)) { return true; }
+		if (Panel->IsVisible() && Panel->GetRenderOpacity() > 0.f && Panel->GetCachedGeometry().IsUnderLocation(CursorPos)) { return true; }
 	}
 	return false;
 }
@@ -168,7 +168,7 @@ void UEvoHUDWidget::ArrangePanels()
 		FMath::Max(120.f, Height - InspectorTop - HeatmapPanel->GetDesiredSize().Y - 36));
 
 	const bool bDialog = Lineage->IsVisible() || ComparisonPanel->IsVisible();
-	const float BelowCensus = 26 + Census->GetDesiredSize().Y;
+	const float BelowCensus = 35 + Census->GetDesiredSize().Y;
 	auto Position = [](UWidget* Panel, float Y)
 	{
 		CastChecked<UCanvasPanelSlot>(Panel->Slot)->SetPosition(FVector2D(0, Y));
@@ -215,7 +215,7 @@ FReply UEvoHUDWidget::NativeOnPreviewMouseButtonDown(const FGeometry& Geometry, 
 	for (int32 I = Movable.Num() - 1; I >= 0; --I)
 	{
 		UWidget* Panel = Movable[I];
-		if (!Panel->GetCachedGeometry().IsUnderLocation(CursorPos)) { continue; }
+		if (!Panel->IsVisible() || !Panel->GetCachedGeometry().IsUnderLocation(CursorPos)) { continue; }
 		if (Event.GetEffectingButton() == EKeys::RightMouseButton)
 		{
 			if (!Pinned.Remove(Panel)) { Pinned.Add(Panel); }
@@ -309,7 +309,7 @@ void UEvoHUDWidget::SampleCensus()
 		Samples.Last() = Current;
 	}
 	else { Samples.Add(Current); }
-	while (Samples.Num() > 2 && Samples[1].Time <= Current.Time - 60.f)
+	while (Samples.Num() > 2 && Samples[0].Time < Current.Time - 60.f)
 	{
 		Samples.RemoveAt(0, 1, EAllowShrinking::No);
 	}
@@ -332,10 +332,12 @@ void UEvoHUDWidget::RefreshCensus()
 	{
 		return Value > 0 ? FText::Format(LOCTEXT("Increase", "+{0}"), FText::AsNumber(Value)) : FText::AsNumber(Value);
 	};
-	SetText(SpeciesCount, FText::Format(LOCTEXT("LivingSpecies", "Living species   {0}   ({1})"), FText::AsNumber(Now.Species), Delta(Now.Species - Was.Species)));
-	SetText(IndividualCount, FText::Format(LOCTEXT("LivingIndividuals", "Living individuals   {0}   ({1})"), FText::AsNumber(Now.Individuals), Delta(Now.Individuals - Was.Individuals)));
-	SetText(Records, FText::Format(LOCTEXT("WorldRecords", "Session records   {0} species  ·  {1} individuals      /      Discovered since start   {2} species"),
-		FText::AsNumber(BestSpecies), FText::AsNumber(BestIndividuals), FText::AsNumber(Sim->GetAllSpecies().Num())));
+	const auto Counts = LOCTEXT("CountTrend", "{0}  ({1})");
+	SetText(SpeciesCount, FText::Format(Counts, FText::AsNumber(Now.Species), Delta(Now.Species - Was.Species)));
+	SetText(IndividualCount, FText::Format(Counts, FText::AsNumber(Now.Individuals), Delta(Now.Individuals - Was.Individuals)));
+	SetText(Records, FText::Format(LOCTEXT("SpeciesRecord", "Session best {0} · Discovered {1}"),
+		FText::AsNumber(BestSpecies), FText::AsNumber(Sim->GetAllSpecies().Num())));
+	SetText(PopulationRecord, FText::Format(LOCTEXT("PopulationBest", "Session best {0}"), FText::AsNumber(BestIndividuals)));
 	const int32 Births = Now.Births - Was.Births;
 	const int32 Deaths = Now.Deaths - Was.Deaths;
 	const int32 Released = Now.Individuals - Was.Individuals - Births + Deaths;

@@ -797,11 +797,12 @@ de base à l'atelier.
 - [ ] Harmoniser menus et interface de jeu avec une typographie redimensionnable, des chiffres
   alignés, des espacements réguliers, des fonds contrastés de jour comme de nuit et des icônes
   accompagnées de libellés. Distinguer sélection, disponibilité et danger par la forme et le texte
-  en plus de la couleur.
+  en plus de la couleur. *(en cours, vérifier les menus et le parcours bilingue)*
 - [ ] Organiser les commandes autour de la planète. Garder visibles le temps, la vitesse, l'énergie
   quand elle s'applique, les objectifs, le journal, les cartes, l'inspecteur et l'outil actif.
   Permettre de déplacer, redimensionner et épingler les panneaux, puis de rétablir la disposition.
   Préserver la vue sur la zone visée et empêcher les clics à travers les panneaux.
+  *(en cours, disposition et gestes testés, validation en jeu à poursuivre)*
 - [ ] Afficher en permanence **Espèces vivantes** et **Individus vivants** côte à côte, leur
   tendance et le prochain palier de recherche. *(en cours, records de session et paliers indicatifs)* Distinguer les effectifs actuels, les records et
   le nombre d'espèces découvertes depuis le début. Relier une baisse aux naissances, décès,
@@ -1346,3 +1347,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   inclure les panneaux et commandes liés au C++. Compilation et lancement réussis, dix captures
   en français à 1280 × 720 avec texte agrandi, contrôles Labo et rives réussis. Les libellés
   d’outils et les noms longs demandent encore une correction.
+- 20/12/2026 — 6A, palette jade, compteurs en colonnes, noms longs dans la fiche et l’arbre,
+  libellés complets dans la barre. Compilation et 14 contrôles réussis en français 1280 × 720
+  agrandi, dont 10 contrôles de géométrie, déplacement, taille, verrouillage, rétablissement,
+  ordre des raccourcis, annulation et remboursement, labo et rives. Le journal de test détecte
+  aussi les erreurs Slate. Le libellé de chargement en pause reste à élargir.

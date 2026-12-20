@@ -4,6 +4,7 @@
 #include "UI/EvoPowerButtonWidget.h"
 #include "UI/EvoChoiceButtonWidget.h"
 #include "Components/Button.h"
+#include "Components/SizeBox.h"
 #include "Components/WrapBox.h"
 #include "Components/WrapBoxSlot.h"
 #include "Objectives/EvoLevelDefinition.h"
@@ -85,6 +86,12 @@ void UEvoPowerBarWidget::RebuildButtons()
 			BoxSlot->SetPadding(ButtonPadding);
 		}
 		Buttons.Add(Button);
+	}
+	// Fewer tools on a page leave more room for their names.
+	const float TileWidth = FMath::Clamp(1034.f / FMath::Max(1, Buttons.Num()) - 2.f, 92.f, 166.f);
+	for (UEvoPowerButtonWidget* Tool : Buttons)
+	{
+		if (auto* Frame = Cast<USizeBox>(Tool->GetRootWidget())) { Frame->SetWidthOverride(TileWidth); }
 	}
 	BuiltPowerCount = Available.Num();
 }

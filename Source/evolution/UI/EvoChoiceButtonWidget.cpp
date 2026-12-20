@@ -18,6 +18,12 @@ void UEvoChoiceButtonWidget::Setup(int32 InIndex, const FText& InLabel, const FT
 	SetToolTipText(Tooltip);
 }
 
+void UEvoChoiceButtonWidget::WrapLabel(float Width)
+{
+	Label->SetWrapTextAt(Width);
+	Label->SetWrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
+}
+
 void UEvoChoiceButtonWidget::SetSelected(bool bSelected)
 {
 	SetText(Label, bSelected ? FText::Format(NSLOCTEXT("EvoUI", "CurrentChoice", "› {0}"), Caption) : Caption);

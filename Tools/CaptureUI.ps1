@@ -29,3 +29,16 @@ foreach ($match in [regex]::Matches($scriptText, 'evo\.Shot (\w+)')) {
     Move-Item -LiteralPath $path -Destination $dest -Force
     Write-Output $dest
 }
+
+# An image can exist even if a command was missing or an interaction failed.
+$report = Get-Content -LiteralPath $log -Raw
+$checks = [regex]::Matches($scriptText, '(?m)^evo\.(CheckUI|TestLab) (\w+)')
+foreach ($check in $checks) {
+    $label = $check.Value
+    if ($report -notmatch ([regex]::Escape($label) + ': PASSED')) { throw "Missing check $label ($log)" }
+}
+$passed = [regex]::Matches($report, 'LogEvolution: Display: evo\.(CheckUI|TestLab) \w+: PASSED')
+if ($passed.Count -ne $checks.Count -or $report -match 'LogEvolution: (Error|.*FAILED)|Ensure condition failed|Fatal error') {
+    throw "UI checks failed ($log)"
+}
+Write-Output "$tag - $($passed.Count) checks passed"

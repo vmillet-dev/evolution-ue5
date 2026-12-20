@@ -90,6 +90,7 @@ protected:
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> SpeciesCount;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> IndividualCount;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> Records;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> PopulationRecord;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> Balance;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> NextMilestone;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> ResearchDetails;

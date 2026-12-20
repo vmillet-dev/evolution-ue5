@@ -124,7 +124,11 @@ void UEvoSpeciesInspectorWidget::Refresh()
 	}
 
 	// Don't overwrite the name while the player is typing it.
-	if (DisplayedSpecies != Species.Id || !NameBox->HasKeyboardFocus())
+	const bool bEditingName = NameBox->HasKeyboardFocus() || NameBox->HasFocusedDescendants();
+	SpeciesName->SetRenderOpacity(bEditingName ? 0.f : 1.f);
+	NameBox->SetRenderOpacity(bEditingName ? 1.f : 0.f);
+	SetText(SpeciesName, Species.Name);
+	if (DisplayedSpecies != Species.Id || (!bEditingName && !NameBox->GetText().EqualTo(Species.Name)))
 	{
 		NameBox->SetText(Species.Name);
 	}

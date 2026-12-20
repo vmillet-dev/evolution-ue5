@@ -31,8 +31,8 @@ void UEvoPowerButtonWidget::Setup(UEvoPowerDefinition* InPower, int32 InIndex, U
 	{
 		Icon->SetBrushFromTexture(Power->Icon);
 	}
-	// Keys 1..9 then 0; further powers are mouse only.
-	SetText(NameText, Power->DisplayName);
+	// Keep words intact even with enlarged text.
+	SetText(NameText, FText::FromString(Power->DisplayName.ToString().Replace(TEXT(" "), TEXT("\n"))));
 	Refresh();
 }
 
@@ -41,6 +41,14 @@ void UEvoPowerButtonWidget::Refresh()
 	if (!Power)
 	{
 		return;
+	}
+	// Use a paint transform only after layout. A newly inserted tile can have zero width.
+	const FVector2D Space = NameText->GetCachedGeometry().GetLocalSize();
+	const FVector2D Desired = NameText->GetDesiredSize();
+	if (Space.X > 0 && Space.Y > 0 && Desired.X > 0 && Desired.Y > 0)
+	{
+		const double Fit = FMath::Min3(1., Space.X / Desired.X, Space.Y / Desired.Y);
+		NameText->SetRenderScale(FVector2D(Fit, Fit));
 	}
 	const AEvoPlayerController* Controller = GetEvoController();
 	const bool bSelected = Controller && Controller->GetSelectedPowerIndex() == Index;
@@ -54,7 +62,7 @@ void UEvoPowerButtonWidget::Refresh()
 	FLinearColor Frame = Power->Color;
 	Frame.A = bSelected ? 1.f : 0.f;
 	SelectionFrame->SetBrushColor(Frame);
-	Button->SetBackgroundColor(bSelected ? FLinearColor::LerpUsingHSV(IdleColor, Power->Color, 0.35f) : IdleColor);
+	Button->SetBackgroundColor(bSelected ? FLinearColor::LerpUsingHSV(IdleColor, Power->Color, 0.16f) : IdleColor);
 	Icon->SetColorAndOpacity(bAffordable ? FMath::Lerp(FLinearColor::White, Power->Color, 0.4f) : UnaffordableIconTint);
 	CostText->SetColorAndOpacity(bAffordable ? FSlateColor(FLinearColor(1.f, 0.85f, 0.45f)) : FSlateColor(FLinearColor(1.f, 0.55f, 0.42f)));
 	CostText->SetVisibility(Powers && Powers->UsesDivineEnergy() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);

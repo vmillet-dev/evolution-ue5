@@ -1,16 +1,25 @@
-# Fixed seed. Run with Tools/CaptureUI.ps1, including on the 5D build.
+# Fixed seed. Run with Tools/CaptureUI.ps1 on the 6A build.
 wait 3
 evo.NewGame 1000
 evo.Camera 1.4 15 0
 evo.Speed 1
 wait 1
+evo.CheckUI geometry
 evo.Shot Orbit
 wait 0.5
 evo.TestUI cell
 evo.Select 2
 evo.Speed 0
 wait 1
+evo.CheckUI geometry
 evo.Shot Island
+wait 0.5
+evo.CheckUI layout
+evo.CheckUI tools
+evo.Select 13
+wait 1
+evo.CheckUI geometry
+evo.Shot Meteor
 wait 0.5
 evo.Select 0
 evo.TestUI clear
@@ -18,11 +27,13 @@ evo.Skip 150
 evo.Follow
 evo.Heatmap 1
 wait 1
+evo.CheckUI geometry
 evo.Shot Follow
 wait 0.5
 evo.TestUI long
 evo.Gallery 0
 wait 1
+evo.CheckUI geometry
 evo.Shot Tree
 wait 0.5
 evo.Gallery close
@@ -32,12 +43,14 @@ evo.TestUI cell
 evo.Select 18
 evo.Heatmap 18
 wait 1
+evo.CheckUI geometry
 evo.Shot Lab
 wait 0.5
 evo.Select 0
 evo.TestUI clear
 evo.TestLab shores
 wait 1
+evo.CheckUI geometry
 evo.Shot Shores
 wait 0.5
 evo.Gallery close
@@ -45,16 +58,19 @@ evo.Heatmap 0
 evo.TestUI long
 evo.Speed 100
 wait 2
+evo.CheckUI geometry
 evo.Shot Rush
 wait 0.5
 evo.Speed 0
 evo.TestUI ResearchButton
 wait 1
+evo.CheckUI geometry
 evo.Shot Research
 wait 0.5
 evo.TestUI ResearchButton
 evo.TestUI LayoutButton
 wait 1
+evo.CheckUI geometry
 evo.Shot Layout
 wait 0.5
 evo.TestUI ResetButton

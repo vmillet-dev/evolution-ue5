@@ -43,6 +43,8 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UEditableTextBox> NameBox;
 
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SpeciesName;
+
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UButton> PreviousButton;
 

@@ -441,5 +441,10 @@
 "Text ±": "Texte ±",
 "CELL": "CASE",
 "Drag to move · Shift + drag sideways to resize · Right click to pin or unpin": "Glissez pour déplacer · Maj + glisser horizontalement pour redimensionner · Clic droit pour épingler ou détacher",
-"Right-drag to rotate the planet in game": "En jeu, faites glisser le bouton droit pour tourner la planète"
+"Right-drag to rotate the planet in game": "En jeu, faites glisser le bouton droit pour tourner la planète",
+"Living individuals": "Individus vivants",
+"Living species": "Espèces vivantes",
+"{0}  ({1})": "{0}  ({1})",
+"Session best {0} · Discovered {1}": "Record de session {0} · Découvertes {1}",
+"Session best {0}": "Record de session {0}"
 }
