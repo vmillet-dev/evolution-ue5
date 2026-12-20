@@ -16,6 +16,11 @@ evo.Skip 120
 evo.Lineage
 evo.Events 2
 evo.Stats
+# Version 12 before the body graph (phase 7B)
+evo.Load EvoV12
+evo.Stats
+evo.Skip 120
+evo.Stats
 # Version 11 before the editor (sea level, lasting moisture, plantings)
 evo.Load EvoV11
 evo.Stats

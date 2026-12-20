@@ -1,0 +1,8 @@
+# Witness benches: the three reference configurations (bench_reference.txt), every seed replayed (30 checksums, 30 replays).
+# Run through Tools\Witness.ps1, which archives the CSV files; compare two archives with Tools\CompareBench.ps1.
+wait 3
+evo.Bench 10 10 0 1
+evo.Bench 10 12 3 1
+evo.Bench 10 30 5 1
+wait 1
+evo.Quit

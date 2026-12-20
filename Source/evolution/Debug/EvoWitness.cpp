@@ -1,0 +1,209 @@
+// Evolution — witnesses: fixed bodies written number by number, memory of the model, cost of each system per step.
+
+#include "Core/EvoTypes.h"
+#include "Charter/EvoBodyQuantities.h"
+#include "Creatures/EvoCreatureVisualSet.h"
+#include "Creatures/EvoSpeciesArchetype.h"
+#include "Debug/EvoBodyProbe.h"
+#include "Genetics/EvoGenomeConfig.h"
+#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoSimulationSubsystem.h"
+#include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/ArchiveCountMem.h"
+
+#if !UE_BUILD_SHIPPING
+namespace EvoWitness
+{
+	struct FCase
+	{
+		FString Name;
+		FEvoGenome Genome;
+	};
+
+	/** Fixed bodies: default and real founders, every level of every structure, limits of the four lengths for each number
+	 *  of legs. Same list, same order as long as the genome config lists the same structures. */
+	static TArray<FCase> MakeCases(const UEvoSimulationSubsystem& Sim, int32 ArchetypeIndex)
+	{
+		const UEvoGenomeConfig& Config = *Sim.GetGenomeConfig();
+		const UEvoSpeciesArchetype& Archetype = *Sim.GetArchetype(ArchetypeIndex);
+		TArray<FCase> Out;
+		const FEvoGenome Default = Config.MakeDefaultGenome();
+		Out.Add({ TEXT("default"), Default });
+		Out.Add({ TEXT("founder"), Config.MakeGenome(Archetype.FounderGenes, Archetype.FounderLegPairs) });
+		if (const UEvoLevelDefinition* Level = Sim.GetLevel())
+		{
+			for (int32 I = 0; I < Level->InitialSpecies.Num(); ++I)
+			{
+				const FEvoSpeciesSpawn& Spawn = Level->InitialSpecies[I];
+				if (Spawn.Archetype && Spawn.Archetype != &Archetype) { continue; }
+				FEvoGenome Genome = Spawn.Genome;
+				Config.Sanitize(Genome);
+				Out.Add({ FString::Printf(TEXT("level_species_%d"), I), Genome });
+			}
+		}
+		for (int32 M = 0; M < Config.NumModules(); ++M)
+		{
+			for (int32 Level = Config.Modules[M].MinLevel; Level <= Config.Modules[M].MaxLevel; ++Level)
+			{
+				FEvoGenome Genome = Default;
+				Genome.SetModule(M, Level);
+				Out.Add({ FString::Printf(TEXT("%s_%d"), *Config.Modules[M].Id.ToString(), Level), Genome });
+			}
+		}
+		const int32 Legs = Config.FindModule(Config.LegsModule);
+		const FName Lengths[] = { Config.BodyPlan.BodyLengthTrait, Config.BodyPlan.NeckLengthTrait, Config.BodyPlan.TailLengthTrait, Config.BodyPlan.LegLengthTrait };
+		for (int32 Pairs = 0; Legs != INDEX_NONE && Pairs <= Config.Modules[Legs].MaxLevel; ++Pairs)
+		{
+			for (const FName Length : Lengths)
+			{
+				for (const float Value : { 0.f, 1.f })
+				{
+					FEvoGenome Genome = Default;
+					Genome.SetModule(Legs, Pairs);
+					Genome.Set(Config.FindGene(Length), Value);
+					Out.Add({ FString::Printf(TEXT("legs%d_%s_%s"), Pairs, *Length.ToString(), Value > 0.5f ? TEXT("max") : TEXT("min")), Genome });
+				}
+			}
+		}
+		return Out;
+	}
+
+	/** Enough digits to tell two floats apart. */
+	static FString Number(double Value) { return FString::Printf(TEXT("%.9g"), Value); }
+
+	static void Bodies(const TArray<FString>& Args, UWorld* World)
+	{
+		const auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
+		if (!Config) { return; }
+		const FString Folder = FPaths::ProjectSavedDir() / TEXT("Witness") / (Args.Num() ? Args[0] : TEXT("bodies"));
+		FString Plans = TEXT("archetype,case,abilities");
+		for (const FName Name : EvoBody::GetBodyPlanNames()) { Plans += TEXT(",") + Name.ToString(); }
+		for (const FName Name : EvoBody::GetPhysiologyNames()) { Plans += TEXT(",") + Name.ToString(); }
+		Plans += TEXT("\n");
+		FString Joints = TEXT("archetype,case,piece,index,x,y,z,extent_x,extent_y,extent_z\n");
+		int32 Rows = 0, Pieces = 0, Invalid = 0;
+		for (int32 A = 0; A < Sim->GetNumArchetypes(); ++A)
+		{
+			const UEvoSpeciesArchetype* Archetype = Sim->GetArchetype(A);
+			if (!Archetype || !Archetype->Visuals) { continue; }
+			const FString Id = Archetype->Id.ToString();
+			for (const FCase& Case : MakeCases(*Sim, A))
+			{
+				FEvoCreature C;
+				C.Genome = Case.Genome;
+				C.Archetype = static_cast<uint8>(A);
+				C.Phenotype = Sim->ComputePhenotype(C.Genome, A);
+				Plans += FString::Printf(TEXT("%s,%s,%d"), *Id, *Case.Name, Sim->AbilitiesOf(C));
+				for (const TConstArrayView<FName> Names : { TConstArrayView<FName>(EvoBody::GetBodyPlanNames()), EvoBody::GetPhysiologyNames() })
+				{
+					for (const FName Name : Names)
+					{
+						float Value = 0.f;
+						EvoBody::Read(Name, *Config, C.Genome, C.Phenotype, Value);
+						Plans += TEXT(",") + Number(Value);
+					}
+				}
+				Plans += TEXT("\n");
+				++Rows;
+
+				// Joints at rest, on flat ground: bones, feet, head, and the two ends and middle of the spine.
+				FEvoSkeletonPose Pose;
+				EvoSkeleton::Build(Archetype->Visuals->Skeleton, EvoProbe::MakeInput(*Archetype->Visuals, *Config, C.Genome, C.Phenotype, EvoProbe::EAction::Rest, 0.f, true), Pose);
+				TArray<const FEvoSkeletonBead*> Spine;
+				int32 Index[static_cast<int32>(EEvoSkeletonPiece::Count)] = {};
+				auto Write = [&](const FString& Piece, int32 I, const FVector& P, const FVector& E)
+				{
+					Joints += FString::Printf(TEXT("%s,%s,%s,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n"), *Id, *Case.Name, *Piece, I, P.X, P.Y, P.Z, E.X, E.Y, E.Z);
+					++Pieces;
+				};
+				for (const FEvoSkeletonBead& Bead : Pose.Beads)
+				{
+					if (Bead.Piece == EEvoSkeletonPiece::Segment) { if (Bead.Tube != 0.4f) { Spine.Add(&Bead); } continue; }
+					Write(StaticEnum<EEvoSkeletonPiece>()->GetNameStringByValue(static_cast<int64>(Bead.Piece)), Index[static_cast<int32>(Bead.Piece)]++, Bead.Center, Bead.Extent);
+				}
+				if (Spine.Num() > 2) { for (const int32 I : { 0, Spine.Num() / 2, Spine.Num() - 1 }) { Write(TEXT("Spine"), I, Spine[I]->Center, Spine[I]->Extent); } }
+				const EvoProbe::FPoseReport Report = EvoProbe::CheckBody(*Archetype->Visuals, *Config, C.Genome, C.Phenotype);
+				Invalid += Report.Errors.Num() > 0;
+				for (const FString& Error : Report.Errors) { UE_LOG(LogEvolution, Warning, TEXT("evo.WitnessBodies %s %s: %s"), *Id, *Case.Name, *Error); }
+			}
+		}
+		const bool bSaved = FFileHelper::SaveStringToFile(Plans, *(Folder / TEXT("bodies.csv"))) && FFileHelper::SaveStringToFile(Joints, *(Folder / TEXT("joints.csv")));
+		UE_LOG(LogEvolution, Display, TEXT("evo.WitnessBodies: %s (%d bodies, %d pieces, %d with an invalid pose) in %s"), bSaved && Rows > 0 && Invalid == 0 ? TEXT("PASSED") : TEXT("FAILED"),
+			Rows, Pieces, Invalid, *FPaths::ConvertRelativePathToFull(Folder));
+	}
+
+	template <typename T>
+	static SIZE_T Allocated(const T& Value)
+	{
+		FArchiveCountMem Count(nullptr);
+		T::StaticStruct()->SerializeBin(Count, const_cast<T*>(&Value));
+		return Count.GetMax();
+	}
+
+	static void Memory(const TArray<FString>& Args, UWorld* World)
+	{
+		const auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		if (!Sim || !Sim->HasWorld()) { return; }
+		const int32 Max = Sim->GetConfig()->MaxCreatures;
+		UE_LOG(LogEvolution, Display, TEXT("evo.Memory sizes (bytes): genome=%d body plan=%d phenotype=%d creature=%d creature save=%d species=%d event=%d bead=%d pose=%d"),
+			int32(sizeof(FEvoGenome)), int32(sizeof(FEvoBodyPlan)), int32(sizeof(FEvoPhenotype)), int32(sizeof(FEvoCreature)), int32(sizeof(FEvoCreatureSave)), int32(sizeof(FEvoSpecies)), int32(sizeof(FEvoEvent)),
+			int32(sizeof(FEvoSkeletonBead)), int32(sizeof(FEvoSkeletonPose)));
+		// UpdateCreatures reserves three times the population plus 16 so births never move the array.
+		SIZE_T Owned = 0;
+		for (const FEvoCreature& C : Sim->GetCreatures()) { Owned += C.Ecology.Trail.GetAllocatedSize(); }
+		UE_LOG(LogEvolution, Display, TEXT("evo.Memory creatures: %d alive, array %.2f MB for %d slots, owned arrays %.2f MB; at the cap of %d: %.2f MB reserved"),
+			Sim->GetTotalPopulation(), Sim->GetCreatures().GetAllocatedSize() / 1048576.0, Sim->GetCreatures().Max(), Owned / 1048576.0, Max, (3.0 * Max + 16) * sizeof(FEvoCreature) / 1048576.0);
+		FEvoSimulationSnapshot Snapshot;
+		Sim->CaptureSnapshot(Snapshot);
+		SIZE_T Creatures = 0, Species = 0, Events = 0;
+		for (const FEvoCreatureSave& C : Snapshot.Creatures) { Creatures += sizeof(C) + Allocated(C); }
+		for (const FEvoSpecies& S : Snapshot.Species) { Species += sizeof(S) + Allocated(S); }
+		for (const FEvoEvent& E : Snapshot.Events) { Events += sizeof(E) + Allocated(E); }
+		const SIZE_T Total = sizeof(Snapshot) + Allocated(Snapshot);
+		UE_LOG(LogEvolution, Display, TEXT("evo.Memory snapshot v%d: %.2f MB (creatures %.2f, species %.2f, events %.2f, families %d); RestoreSnapshot copies it before remapping: %.2f MB more at its peak"),
+			Snapshot.Version, Total / 1048576.0, Creatures / 1048576.0, Species / 1048576.0, Events / 1048576.0, Snapshot.Life.Num(), Total / 1048576.0);
+	}
+
+	static double Percentile(const TArray<float>& Sorted, double Share)
+	{
+		return Sorted.IsEmpty() ? 0.0 : Sorted[FMath::Clamp(FMath::CeilToInt(Share * Sorted.Num()) - 1, 0, Sorted.Num() - 1)];
+	}
+
+	static void StepCost(const TArray<FString>& Args, UWorld* World)
+	{
+		auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		if (!Sim || !Sim->IsRunning()) { return; }
+		const float Minutes = Args.Num() ? FCString::Atof(*Args[0]) : 1.f;
+		const EEvoTimeSpeed Speed = Sim->GetTimeSpeed();
+		FEvoStepProfile Profile;
+		Sim->SetStepProfile(&Profile);
+		Sim->RunHeadless(Minutes * 60.f);
+		Sim->SetStepProfile(nullptr);
+		Sim->SetTimeSpeed(Speed);
+		const int32 Steps = FMath::Max(1, Profile.Population.Num());
+		double Population = 0.0;
+		for (const int32 P : Profile.Population) { Population += P; }
+		UE_LOG(LogEvolution, Display, TEXT("evo.StepCost: %d steps, %.0f creatures on average (%d at the end), %d cells"), Steps, Population / Steps, Sim->GetTotalPopulation(), Sim->GetNumCells());
+		static const TCHAR* Names[] = { TEXT("climate"), TEXT("plants and foods"), TEXT("trees"), TEXT("creatures"), TEXT("experiments"), TEXT("statistics"), TEXT("speciation"), TEXT("reports"), TEXT("whole step") };
+		for (int32 S = 0; S < static_cast<int32>(EEvoStepSystem::Count); ++S)
+		{
+			TArray<float>& Samples = Profile.Samples[S];
+			if (Samples.IsEmpty()) { continue; }
+			double Sum = 0.0;
+			for (const float Ms : Samples) { Sum += Ms; }
+			Samples.Sort();
+			UE_LOG(LogEvolution, Display, TEXT("  %-16s %.4f ms/step  (%.4f ms per run, p95 %.4f, p99 %.4f, max %.4f, %d runs)"), Names[S], Sum / Steps, Sum / Samples.Num(),
+				Percentile(Samples, 0.95), Percentile(Samples, 0.99), Samples.Last(), Samples.Num());
+		}
+	}
+
+	static FAutoConsoleCommandWithWorldAndArgs BodiesCommand(TEXT("evo.WitnessBodies"), TEXT("evo.WitnessBodies [name]: write fixed bodies (body plan, physiology, abilities, joints at rest) to Saved/Witness/<name>"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Bodies));
+	static FAutoConsoleCommandWithWorldAndArgs MemoryCommand(TEXT("evo.Memory"), TEXT("evo.Memory: size of genomes, phenotypes, creatures, poses and saves, now and at the population cap"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Memory));
+	static FAutoConsoleCommandWithWorldAndArgs StepCostCommand(TEXT("evo.StepCost"), TEXT("evo.StepCost [minutes]: simulate headless and time each system of every step (mean, p95, p99, max)"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&StepCost));
+}
+#endif

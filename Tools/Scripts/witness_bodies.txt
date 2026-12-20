@@ -1,0 +1,11 @@
+# Witnesses of phase 7A besides the benches: fixed bodies (body plan, physiology, abilities, joints at rest), memory of
+# the model, and cost of each system per step on the reference seed 8919 as in the 30-minute bench.
+#   .\Tools\Witness.ps1 -Name <name> -Scripts witness_bodies   (the CSV files are in Saved\Witness\bodies)
+wait 3
+evo.WitnessBodies bodies
+evo.Memory
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Memory
+evo.StepCost 2
+evo.Quit

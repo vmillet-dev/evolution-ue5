@@ -5,10 +5,13 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "Genetics/EvoGenome.h"
+#include "Charter/EvoCharterTypes.h"
 #include "EvoGenomeConfig.generated.h"
 
 struct FEvoCreatureTuning;
 class UEvoEnvironmentFactor;
+class UEvoPartCatalog;
+class UEvoFormCatalog;
 
 /** The three kinds of genes of the vision (2.1, 5.2): what the organism is, how its traits are expressed, how it tends to behave. */
 UENUM(BlueprintType)
@@ -495,6 +498,23 @@ public:
 	/** Body plan: how segment lengths and leg pairs shape the body and what each shape changes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body plan")
 	FEvoBodyPlanTuning BodyPlan;
+
+	// --- Charters (phase 7): read by the tools only (validator, gallery, benches), never by the simulation ---
+	/** Sheets of the body parts. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
+	TSoftObjectPtr<UEvoPartCatalog> PartCatalog = TSoftObjectPtr<UEvoPartCatalog>(FSoftObjectPath(TEXT("/Game/Data/Charters/DA_PartCharter.DA_PartCharter")));
+
+	/** Parts in use, by Id: each one needs a ready sheet. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
+	TArray<FName> ActiveParts = { TEXT("Legs") };
+
+	/** Names given to the forms afterwards. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
+	TSoftObjectPtr<UEvoFormCatalog> FormCatalog = TSoftObjectPtr<UEvoFormCatalog>(FSoftObjectPath(TEXT("/Game/Data/Charters/DA_FormCatalog.DA_FormCatalog")));
+
+	/** Limits of the body graph and upkeep of its complexity (measured in phase 7A, applied with the graph). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
+	FEvoComplexityBudget Complexity;
 
 	// --- Mutation ---
 	/** Probability that a given gene mutates at birth. */

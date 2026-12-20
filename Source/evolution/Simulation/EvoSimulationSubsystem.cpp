@@ -348,6 +348,8 @@ void UEvoSimulationSubsystem::StartGame(UEvoLevelDefinition* InLevel, const FEvo
 void UEvoSimulationSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	LastTickSteps = 0;
+	LastTickMs = 0.0;
 
 	if (!bRunning || IsPaused() || !Config)
 	{
@@ -371,6 +373,7 @@ void UEvoSimulationSubsystem::Tick(float DeltaTime)
 	while (Accumulator >= StepDt && Steps < Config->MaxStepsPerFrame)
 	{
 		StepSimulation(StepDt);
+		++LastTickSteps;
 		Accumulator -= StepDt;
 		if (PauseStep > 0 && StepCount >= PauseStep)
 		{
@@ -386,6 +389,8 @@ void UEvoSimulationSubsystem::Tick(float DeltaTime)
 	}
 
 	// Never accumulate a backlog we cannot catch up with: the simulation slows down instead of freezing the game.
+	LastTickMs = (FPlatformTime::Seconds() - StartSeconds) * 1000.0;
+	DroppedSeconds += FMath::Max(0.f, Accumulator - StepDt);
 	Accumulator = FMath::Min(Accumulator, StepDt);
 }
 
@@ -405,16 +410,30 @@ void UEvoSimulationSubsystem::RunHeadless(float Seconds)
 
 void UEvoSimulationSubsystem::StepSimulation(float Dt)
 {
+	// A profile only reads the clock around each system.
+	struct FTimer
+	{
+		FEvoStepProfile* Profile;
+		EEvoStepSystem System;
+		double Start;
+		FTimer(FEvoStepProfile* InProfile, EEvoStepSystem InSystem) : Profile(InProfile), System(InSystem), Start(InProfile ? FPlatformTime::Seconds() : 0.0) {}
+		~FTimer() { if (Profile) { Profile->Samples[static_cast<int32>(System)].Add(static_cast<float>((FPlatformTime::Seconds() - Start) * 1000.0)); } }
+	};
+	const FTimer Total(StepProfile, EEvoStepSystem::Total);
+	if (StepProfile) { StepProfile->Population.Add(Creatures.Num()); }
+
 	SimTime += Dt;
 	++StepCount;
 
 	const int32 ClimateInterval = FMath::Max(1, Config->ClimateUpdateInterval);
 	if (StepCount % ClimateInterval == 0)
 	{
+		const FTimer Timer(StepProfile, EEvoStepSystem::Climate);
 		UpdateClimate(Dt * ClimateInterval);
 	}
 	if (StepCount % 2 == 0)
 	{
+		const FTimer Timer(StepProfile, EEvoStepSystem::Plants);
 		UpdatePlants(Dt * 2.f);
 		UpdateFoods(Dt * 2.f);
 	}
@@ -422,16 +441,24 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 	const int32 TreeInterval = FMath::Max(1, Config->TreeUpdateInterval);
 	if (StepCount % TreeInterval == 0)
 	{
+		const FTimer Timer(StepProfile, EEvoStepSystem::Trees);
 		UpdateTrees(Dt * TreeInterval);
 	}
 
 	UpdateCapacityFactor();
-	UpdateCreatures(Dt);
-	RemoveDeadCreatures();
-	UpdateExperiments(Dt);
+	{
+		const FTimer Timer(StepProfile, EEvoStepSystem::Creatures);
+		UpdateCreatures(Dt);
+		RemoveDeadCreatures();
+	}
+	{
+		const FTimer Timer(StepProfile, EEvoStepSystem::Experiments);
+		UpdateExperiments(Dt);
+	}
 
 	if (SimTime >= NextStatsTime)
 	{
+		const FTimer Timer(StepProfile, EEvoStepSystem::Statistics);
 		const bool bHistory = SimTime >= NextHistoryTime;
 		UpdateStatistics(bHistory);
 		DetectClimateEvent();
@@ -441,11 +468,13 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 	}
 	if (SimTime >= NextSpeciationTime)
 	{
+		const FTimer Timer(StepProfile, EEvoStepSystem::Speciation);
 		UpdateSpeciation();
 		NextSpeciationTime = SimTime + Config->SpeciationInterval;
 	}
 	if (SimTime >= NextSelectionReportTime)
 	{
+		const FTimer Timer(StepProfile, EEvoStepSystem::Reports);
 		UpdateSelectionReports();
 		NextSelectionReportTime = SimTime + Config->SelectionReportInterval;
 	}
@@ -897,6 +926,22 @@ void UEvoSimulationSubsystem::DevShiftGene(int32 SpeciesId, int32 Gene, float De
 		C.Phenotype.Lifespan *= C.LifespanScale;
 		C.Abilities = AbilitiesOf(C);
 	}
+}
+
+bool UEvoSimulationSubsystem::DevSetGenome(int32 CreatureId, const FEvoGenome& Genome)
+{
+	for (FEvoCreature& C : Creatures)
+	{
+		if (C.Id != CreatureId || !C.bAlive) { continue; }
+		C.Genome = Genome;
+		GenomeConfig->Sanitize(C.Genome);
+		C.Phenotype = ComputePhenotype(C.Genome, C.Archetype);
+		C.Phenotype.Lifespan *= C.LifespanScale;
+		C.Energy = FMath::Min(C.Energy, C.Phenotype.MaxEnergy);
+		C.Abilities = AbilitiesOf(C);
+		return true;
+	}
+	return false;
 }
 
 void UEvoSimulationSubsystem::ConsumeActionRecords(TArray<FEvoActionRecord>& OutRecords)

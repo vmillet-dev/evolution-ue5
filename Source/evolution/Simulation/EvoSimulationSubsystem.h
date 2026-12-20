@@ -99,6 +99,17 @@ struct FEvoHabitatMeasures
 	}
 };
 
+/** Systems timed by a step profile (UEvoSimulationSubsystem::StartStepProfile). */
+enum class EEvoStepSystem : uint8 { Climate, Plants, Trees, Creatures, Experiments, Statistics, Speciation, Reports, Total, Count };
+
+/** Milliseconds of every step and system while a profile runs: one array per system, one entry per step that ran it. */
+struct FEvoStepProfile
+{
+	TArray<float> Samples[static_cast<int32>(EEvoStepSystem::Count)];
+	/** Living creatures at each step. */
+	TArray<int32> Population;
+};
+
 /**
  * The simulation lives here, independent from rendering: the planet actor, the UI and the save
  * system only read its state. Fixed time step, recorded seed: the same seed replays the same game.
@@ -199,6 +210,21 @@ public:
 
 	/** Tests: pauses the running game exactly once the step counter reaches Step (0 = never). Changes no state of the model. */
 	void PauseAtStep(int64 Step) { PauseStep = Step; }
+
+	/** Costs of the last rendered frame: steps run, milliseconds spent running them, simulated seconds asked for and given
+	 *  up because the frame budget was too short (0: the chosen speed is really reached). Observation only. */
+	int32 GetLastTickSteps() const { return LastTickSteps; }
+	double GetLastTickMs() const { return LastTickMs; }
+	double GetDroppedSeconds() const { return DroppedSeconds; }
+
+	/** Measures (dev tools only): times each system of every step into Profile until it is stopped (null). Changes no state. */
+	void SetStepProfile(FEvoStepProfile* Profile) { StepProfile = Profile; }
+
+	/** Set while a test plays with copies of the world (path bench...): journal, records and museum must ignore what happens. */
+	void SetExperiment(bool bOn) { bExperiment = bOn; }
+	bool IsExperiment() const { return bExperiment; }
+	/** Experiments (dev tools only): gives a living creature another genome, phenotype and abilities recomputed. */
+	bool DevSetGenome(int32 CreatureId, const FEvoGenome& Genome);
 
 	/** Experiments (dev tools only): shift a gene in every living member of a species (both alleles), phenotypes recomputed. */
 	void DevShiftGene(int32 SpeciesId, int32 Gene, float Delta);
@@ -914,6 +940,12 @@ private:
 	int64 StepCount = 0;
 	int64 PauseStep = 0;
 	float Accumulator = 0.f;
+	/** Observation, never read by the model. */
+	int32 LastTickSteps = 0;
+	double LastTickMs = 0.0;
+	double DroppedSeconds = 0.0;
+	FEvoStepProfile* StepProfile = nullptr;
+	bool bExperiment = false;
 	double NextStatsTime = 0.0;
 	double NextHistoryTime = 0.0;
 	float SplitSeconds = 0.f;

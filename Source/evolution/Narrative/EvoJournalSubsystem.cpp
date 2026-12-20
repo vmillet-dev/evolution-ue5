@@ -147,6 +147,8 @@ void UEvoJournalSubsystem::AddEntry(const FText& Message, EEvoJournalCategory Ca
 
 void UEvoJournalSubsystem::PushEntry(const FEvoJournalEntry& Entry)
 {
+	// A test playing with copies of the world leaves no trace in the journal of the game.
+	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this); Simulation && Simulation->IsExperiment()) { return; }
 	Entries.Add(Entry);
 	constexpr int32 MaxEntries = 200;
 	if (Entries.Num() > MaxEntries)
