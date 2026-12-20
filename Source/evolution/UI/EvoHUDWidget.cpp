@@ -5,7 +5,17 @@
 #include "UI/EvoHeatmapPanelWidget.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/SizeBox.h"
+#include "Components/VerticalBox.h"
+#include "Components/ProgressBar.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
+#include "Planet/EvoPlanet.h"
 #include "UI/EvoLineageWidget.h"
+#include "UI/EvoPowerBarWidget.h"
+#include "UI/EvoJournalWidget.h"
+#include "UI/EvoObjectivePanelWidget.h"
+#include "UI/EvoTimePanelWidget.h"
+#include "Components/CanvasPanel.h"
+#include "Framework/Application/SlateApplication.h"
 #include "UI/EvoBannerWidget.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -21,6 +31,11 @@
 
 void UEvoHUDWidget::NativeConstruct()
 {
+	Movable = { ObjectivePanel.Get(), Journal.Get(), CellPanel.Get(), TimePanel.Get(), Inspector.Get(), HeatmapPanel.Get(), PowerBar.Get(), Census.Get() };
+	LayoutButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleLayout);
+	ResetButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ResetLayout);
+	ResetCensus();
+	ResearchButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleResearch);
 	CloseComparison();
 	ComparisonClose->OnClicked.AddUniqueDynamic(this, &ThisClass::CloseComparison);
 	GoA->OnClicked.AddUniqueDynamic(this, &ThisClass::FocusA);
@@ -29,6 +44,8 @@ void UEvoHUDWidget::NativeConstruct()
 	Lineage->CloseGallery();
 	if (auto* Simulation = GetSimulation())
 	{
+		Simulation->OnStatisticsUpdated.AddUniqueDynamic(this, &ThisClass::SampleCensus);
+		Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::ResetCensus);
 		Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::CloseComparison);
 		Simulation->OnSimulationStarted.AddUniqueDynamic(Lineage.Get(), &UEvoLineageWidget::CloseGallery);
 	}
@@ -46,6 +63,8 @@ void UEvoHUDWidget::NativeDestruct()
 	}
 	if (auto* Simulation = GetSimulation())
 	{
+		Simulation->OnStatisticsUpdated.RemoveDynamic(this, &ThisClass::SampleCensus);
+		Simulation->OnSimulationStarted.RemoveDynamic(this, &ThisClass::ResetCensus);
 		Simulation->OnSimulationStarted.RemoveDynamic(this, &ThisClass::CloseComparison);
 		Simulation->OnSimulationStarted.RemoveDynamic(Lineage.Get(), &UEvoLineageWidget::CloseGallery);
 	}
@@ -54,6 +73,7 @@ void UEvoHUDWidget::NativeDestruct()
 
 void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bDiscovery)
 {
+	if (bObserving) { ToggleObservation(); }
 	CloseComparison();
 	Lineage->Show(SpeciesId, bDiscovery);
 }
@@ -61,6 +81,9 @@ void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bDiscovery)
 bool UEvoHUDWidget::CloseLineage()
 {
 	if (ComparedSpecies != INDEX_NONE) { CloseComparison(); return true; }
+	if (bShowResearch) { ToggleResearch(); return true; }
+	if (bEditing) { ToggleLayout(); return true; }
+	if (bObserving) { ToggleObservation(); return true; }
 	if (Lineage->GetVisibility() == ESlateVisibility::Collapsed) { return false; }
 	Lineage->CloseGallery();
 	return true;
@@ -97,24 +120,89 @@ namespace EvoHUDPrivate
 	}
 }
 
+void UEvoHUDWidget::ToggleObservation()
+{
+	bObserving = !bObserving;
+	if (bObserving)
+	{
+		if (bEditing) { ToggleLayout(); }
+		bShowResearch = false;
+		Lineage->CloseGallery();
+		CloseComparison();
+		if (auto* C = GetEvoController()) { C->ClearPower(); }
+	}
+	// Keep the clock and live totals. Preserve each panel's scroll position and transform.
+	for (UWidget* Panel : Movable)
+	{
+		if (Panel != Census && Panel != TimePanel && Panel != PowerBar)
+		{
+			Panel->SetVisibility(bObserving ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+		}
+	}
+	LayoutPanel->SetVisibility(bObserving ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	ResearchColumn->GetParent()->SetVisibility(bObserving ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
+	for (UTextBlock* Label : { Records.Get(), PopulationRecord.Get(), Balance.Get() })
+	{
+		Label->SetVisibility(bObserving ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+	PowerBar->SetObservation(bObserving);
+	RefreshCensus();
+	ArrangePanels();
+}
+
+void UEvoHUDWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
+{
+	Super::NativeTick(Geometry, InDeltaTime);
+	// Project the followed creature every frame, including while the camera catches up.
+	// Only the visual anchor moves at frame rate. The values use the regular HUD refresh.
+	auto* C = GetEvoController();
+	const int32 Id = C ? C->GetFollowedCreature() : INDEX_NONE;
+	const auto* Planet = Id != INDEX_NONE ? C->GetPlanet() : nullptr;
+	FVector Location;
+	FVector2D Point = FVector2D::ZeroVector;
+	const FVector2D Size = Geometry.GetLocalSize();
+	const bool bShow = Planet && !C->IsPauseMenuOpen() && !Lineage->IsVisible() && !ComparisonPanel->IsVisible()
+		&& !bEditing && !bShowResearch && !Banner->IsVisible() && !FollowState->GetText().IsEmpty()
+		&& Planet->GetCreatureLocation(Id, Location)
+		&& UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(C, Location, Point, true)
+		&& Point.X > Size.X * 0.33 && Point.X < Size.X * 0.67 && Point.Y > Size.Y * 0.36 && Point.Y < Size.Y * 0.7;
+	FollowBadge->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (bShow)
+	{
+		Point.Y = FMath::Max(Point.Y - 245., 260.);
+		CastChecked<UCanvasPanelSlot>(FollowBadge->Slot)->SetPosition(Point);
+	}
+}
+
 void UEvoHUDWidget::Refresh()
 {
-	if (ComparedSpecies != INDEX_NONE) { RefreshComparison(); }
-	// Keep the scrollable inspector clear of the dynamic, localized map list.
-	auto* InspectorSlot = Cast<UCanvasPanelSlot>(Inspector->Slot);
-	auto* MapsSlot = Cast<UCanvasPanelSlot>(HeatmapPanel->Slot);
-	auto* Frame = Cast<USizeBox>(Inspector->GetRootWidget());
-	if (Frame && InspectorSlot && MapsSlot && GetCachedGeometry().GetLocalSize().Y > 0.f)
+	const auto* C = GetEvoController();
+	if (bObserving && C && C->GetSelectedPower()) { ToggleObservation(); }
+	FEvoCreatureView Animal;
+	const auto* Sim = GetSimulation();
+	if (C && Sim && Sim->GetCreatureView(C->GetFollowedCreature(), Animal))
 	{
-		const float Available = GetCachedGeometry().GetLocalSize().Y - InspectorSlot->GetPosition().Y
-			+ MapsSlot->GetPosition().Y - HeatmapPanel->GetDesiredSize().Y - 12.f;
-		Frame->SetMaxDesiredHeight(FMath::Max(120.f, Available));
+		SetText(FollowState, FText::Format(LOCTEXT("AnimalState", "Gen. {0}   ·   Energy {1}   ·   {2} s"),
+			FText::AsNumber(Animal.Generation), FText::AsPercent(Animal.EnergyRatio), FText::AsNumber(FMath::RoundToInt(Animal.Age))));
+		FollowEnergy->SetPercent(FMath::Clamp(Animal.EnergyRatio, 0.f, 1.f));
 	}
+	else { SetText(FollowState, FText::GetEmpty()); }
+	RefreshCensus();
+	if (ComparedSpecies != INDEX_NONE) { RefreshComparison(); }
+	const auto Cell = HeatmapPanel->DescribeHover();
+	SetText(CellTitle, Cell.Title);
+	SetText(CellInfoText, Cell.Conditions);
+	SetText(CellStocks, Cell.Stocks);
+	SetText(CellEffects, Cell.Effects);
+	CellStocks->SetVisibility(Cell.Stocks.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	CellEffects->SetVisibility(Cell.Effects.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	ArrangePanels();
 	if (const UEvoObjectiveSubsystem* Objectives = GetObjectives())
 	{
 		const FText Hint = Objectives->GetActiveHint();
 		SetText(HintText, Hint);
-		EvoHUDPrivate::SetShown(HintText, !Hint.IsEmpty());
+		EvoHUDPrivate::SetShown(HintText, !Hint.IsEmpty() && !bObserving && FollowState->GetText().IsEmpty()
+			&& C && !C->GetSelectedPower() && C->GetStatusMessage().IsEmpty());
 	}
 	if (const AEvoPlayerController* Controller = GetEvoController())
 	{
@@ -129,9 +217,247 @@ void UEvoHUDWidget::Refresh()
 	}
 }
 
+bool UEvoHUDWidget::BlocksPlanetInput() const
+{
+	if (bEditing) { return true; }
+	const auto* Canvas = Cast<UCanvasPanel>(GetRootWidget());
+	if (!Canvas || !FSlateApplication::IsInitialized()) { return false; }
+	const FVector2D CursorPos = FSlateApplication::Get().GetCursorPos();
+	for (int32 I = 0; I < Canvas->GetChildrenCount(); ++I)
+	{
+		const auto* Panel = Canvas->GetChildAt(I);
+		if (Panel != FollowBadge && Panel->IsVisible() && Panel->GetRenderOpacity() > 0.f && Panel->GetCachedGeometry().IsUnderLocation(CursorPos)) { return true; }
+	}
+	return false;
+}
+
+void UEvoHUDWidget::ArrangePanels()
+{
+	const float Height = GetCachedGeometry().GetLocalSize().Y;
+	if (Height <= 0.f) { return; }
+	// Anchor the two scrolling lists between their neighbours, including multiline challenges.
+	const float Top = 36.f + ObjectivePanel->GetDesiredSize().Y;
+	auto* Feed = CastChecked<UCanvasPanelSlot>(Journal->Slot);
+	const float Bottom = 46 + CellPanel->GetDesiredSize().Y + LayoutPanel->GetDesiredSize().Y;
+	const float FeedHeight = Journal->IsExpanded() ? 292.f : 62.f;
+	Feed->SetOffsets(FMargin(24, Top, 380, FMath::Max(Bottom, Height - Top - FeedHeight)));
+	CastChecked<UCanvasPanelSlot>(CellPanel->Slot)->SetPosition(FVector2D(24, -34 - LayoutPanel->GetDesiredSize().Y));
+	const float InspectorTop = 36 + TimePanel->GetDesiredSize().Y;
+	CastChecked<UCanvasPanelSlot>(Inspector->Slot)->SetPosition(FVector2D(-24, InspectorTop));
+	CastChecked<USizeBox>(Inspector->GetRootWidget())->SetMaxDesiredHeight(
+		FMath::Clamp(Height - InspectorTop - HeatmapPanel->GetDesiredSize().Y - 36, 120.f, 420.f));
+
+	const auto* Controller = GetEvoController();
+	const bool bMenu = Controller && Controller->IsPauseMenuOpen();
+	const bool bDialog = bMenu || Lineage->IsVisible() || ComparisonPanel->IsVisible();
+	PausedText->GetParent()->SetRenderOpacity(bMenu ? 0.f : 1.f);
+	const float BelowCensus = 35 + Census->GetDesiredSize().Y;
+	auto Position = [](UWidget* Panel, float Y)
+	{
+		CastChecked<UCanvasPanelSlot>(Panel->Slot)->SetPosition(FVector2D(0, Y));
+	};
+	Position(PausedText->GetParent(), BelowCensus);
+	Position(Banner, BelowCensus + (PausedText->GetParent()->IsVisible() ? 46 : 0));
+	auto* Hint = HintText->GetParent();
+	const float AboveTools = -34 - PowerBar->GetDesiredSize().Y;
+	Position(Hint, AboveTools);
+	Position(StatusText->GetParent(), AboveTools - (Hint->IsVisible() ? Hint->GetDesiredSize().Y + 8 : 0));
+	// Dialogs have their own close controls. Keep the central notifications out of their text.
+	Hint->SetRenderOpacity(bDialog ? 0.f : 1.f);
+	StatusText->GetParent()->SetRenderOpacity(bDialog ? 0.f : 1.f);
+	LayoutHelp->SetVisibility(bEditing ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	SetText(LayoutText, bEditing ? LOCTEXT("FinishLayout", "Done") : LOCTEXT("EditLayout", "Layout"));
+}
+
+void UEvoHUDWidget::ToggleLayout()
+{
+	bEditing = !bEditing;
+	Dragged = nullptr;
+	ArrangePanels();
+}
+
+void UEvoHUDWidget::ResetLayout()
+{
+	Pinned.Reset();
+	Dragged = nullptr;
+	for (UWidget* Panel : Movable)
+	{
+		Panel->SetRenderTranslation(FVector2D::ZeroVector);
+		Panel->SetRenderScale(FVector2D(1,1));
+	}
+	ArrangePanels();
+}
+
+FReply UEvoHUDWidget::NativeOnPreviewMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	const FVector2D CursorPos = Event.GetScreenSpacePosition();
+	if (!bEditing || LayoutPanel->GetCachedGeometry().IsUnderLocation(CursorPos))
+	{
+		return Super::NativeOnPreviewMouseButtonDown(Geometry, Event);
+	}
+	for (int32 I = Movable.Num() - 1; I >= 0; --I)
+	{
+		UWidget* Panel = Movable[I];
+		if (!Panel->IsVisible() || !Panel->GetCachedGeometry().IsUnderLocation(CursorPos)) { continue; }
+		if (Event.GetEffectingButton() == EKeys::RightMouseButton)
+		{
+			if (!Pinned.Remove(Panel)) { Pinned.Add(Panel); }
+			if (auto* C = GetEvoController())
+			{
+				C->ShowStatus(Pinned.Contains(Panel) ? LOCTEXT("PanelPinned", "Panel pinned") : LOCTEXT("PanelFree", "Panel unpinned"));
+			}
+			return FReply::Handled();
+		}
+		if (Pinned.Contains(Panel)) { return FReply::Handled(); }
+		if (Event.GetEffectingButton() != EKeys::LeftMouseButton) { break; }
+		Dragged = Panel;
+		StartPoint = Geometry.AbsoluteToLocal(CursorPos);
+		StartOffset = Panel->GetRenderTransform().Translation;
+		StartScale = Panel->GetRenderTransform().Scale.X;
+		bSizing = Event.IsShiftDown();
+		return FReply::Handled().CaptureMouse(TakeWidget());
+	}
+	return FReply::Handled();
+}
+
+FReply UEvoHUDWidget::NativeOnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (!Dragged) { return Super::NativeOnMouseMove(Geometry, Event); }
+	const FVector2D Delta = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()) - StartPoint;
+	const float Scale = bSizing ? FMath::Clamp(StartScale + float(Delta.X) / 400.f, 0.75f, 1.4f) : StartScale;
+	const auto& PanelGeometry = Dragged->GetCachedGeometry();
+	const FVector2D Size = PanelGeometry.GetLocalSize();
+	const FVector2D Centre = Geometry.AbsoluteToLocal(PanelGeometry.LocalToAbsolute(Size * 0.5)) - FVector2D(Dragged->GetRenderTransform().Translation);
+	const FVector2D Half = Size * (0.5 * Scale);
+	const FVector2D Limit = Geometry.GetLocalSize() - Half;
+	FVector2D Target = Centre + StartOffset + (bSizing ? FVector2D::ZeroVector : Delta);
+	Target.X = FMath::Clamp(Target.X, Half.X, Limit.X);
+	Target.Y = FMath::Clamp(Target.Y, Half.Y, Limit.Y);
+	Dragged->SetRenderScale(FVector2D(Scale,Scale));
+	Dragged->SetRenderTranslation(Target - Centre);
+	return FReply::Handled();
+}
+
+FReply UEvoHUDWidget::NativeOnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (!Dragged) { return Super::NativeOnMouseButtonUp(Geometry, Event); }
+	Dragged = nullptr;
+	return FReply::Handled().ReleaseMouseCapture();
+}
+
+void UEvoHUDWidget::NativeOnMouseCaptureLost(const FCaptureLostEvent& Event)
+{
+	Dragged = nullptr;
+	Super::NativeOnMouseCaptureLost(Event);
+}
+
+void UEvoHUDWidget::ResetCensus()
+{
+	Samples.Reset();
+	BestIndividuals = BestSpecies = 0;
+	bShowResearch = false;
+	SampleCensus();
+}
+
+void UEvoHUDWidget::SampleCensus()
+{
+	const auto* Sim = GetSimulation();
+	if (!Sim || !Sim->HasWorld()) { return; }
+	FCensus Current;
+	Current.Time = Sim->GetSimTime();
+	Current.Individuals = Sim->GetTotalPopulation();
+	// The cached species populations can be stale during a pause, e.g. after a release.
+	TBitArray<> Living(false, Sim->GetAllSpecies().Num());
+	for (const auto& C : Sim->GetCreatures()) { Living[C.SpeciesId] = true; }
+	Current.Species = Living.CountSetBits();
+	BestSpecies = FMath::Max(BestSpecies, Current.Species);
+	BestIndividuals = FMath::Max(BestIndividuals, Current.Individuals);
+	for (const auto& S : Sim->GetAllSpecies())
+	{
+		Current.Extinctions += S.bExtinct;
+		for (int32 Deaths : S.DeathsByCause) { Current.Deaths += Deaths; }
+	}
+	// TotalBirths includes founders. Biome births count only offspring with a parent.
+	for (int32 Births : Sim->GetHabitatMeasures().BiomeBirths) { Current.Births += Births; }
+	for (float Stock : Sim->GetBiomass()) { Current.Grass += Stock; }
+
+	// Keep the initial reading during pause, plus at most one sample per simulated second.
+	if (Samples.IsEmpty() || Current.Time < Samples[0].Time)
+	{
+		Samples.Reset();
+		Samples.Add(Current);
+	}
+	if (Samples.Num() > 1 && FMath::FloorToInt(Samples.Last().Time) == FMath::FloorToInt(Current.Time))
+	{
+		Samples.Last() = Current;
+	}
+	else { Samples.Add(Current); }
+	while (Samples.Num() > 2 && Samples[0].Time < Current.Time - 60.f)
+	{
+		Samples.RemoveAt(0, 1, EAllowShrinking::No);
+	}
+}
+
+void UEvoHUDWidget::ToggleResearch()
+{
+	bShowResearch = !bShowResearch;
+	RefreshCensus();
+}
+
+void UEvoHUDWidget::RefreshCensus()
+{
+	const auto* Sim = GetSimulation();
+	if (!Sim || !Sim->HasWorld()) { return; }
+	SampleCensus();
+	const auto& Now = Samples.Last();
+	const auto& Was = Samples[0];
+	const FText Seconds = FText::AsNumber(FMath::RoundToInt(Now.Time - Was.Time));
+	auto Trend = [&Seconds](UTextBlock* Label, int32 Delta)
+	{
+		const FText Amount = Delta > 0 ? FText::Format(LOCTEXT("Increase", "+{0}"), FText::AsNumber(Delta)) : FText::AsNumber(Delta);
+		SetText(Label, Delta ? FText::Format(LOCTEXT("ChangeOver", "{0} in {1} s"), Amount, Seconds) : LOCTEXT("Unchanged", "Stable"));
+		Label->SetColorAndOpacity(FSlateColor(Delta < 0 ? FLinearColor(1.f,0.54f,0.32f)
+			: Delta > 0 ? FLinearColor(0.37f,0.95f,0.70f) : FLinearColor(0.70f,0.83f,0.79f)));
+	};
+	SetText(SpeciesCount, FText::AsNumber(Now.Species));
+	SetText(IndividualCount, FText::AsNumber(Now.Individuals));
+	Trend(SpeciesTrend, Now.Species - Was.Species);
+	Trend(IndividualTrend, Now.Individuals - Was.Individuals);
+	SetText(Records, FText::Format(LOCTEXT("SpeciesRecord", "Session best {0} · Discovered {1}"),
+		FText::AsNumber(BestSpecies), FText::AsNumber(Sim->GetAllSpecies().Num())));
+	SetText(PopulationRecord, FText::Format(LOCTEXT("PopulationBest", "Session best {0}"), FText::AsNumber(BestIndividuals)));
+	const int32 Births = Now.Births - Was.Births;
+	const int32 Deaths = Now.Deaths - Was.Deaths;
+	const int32 Released = Now.Individuals - Was.Individuals - Births + Deaths;
+	SetText(Balance, FText::Format(LOCTEXT("CensusWindow", "{0} s   ·   Births {1}   ·   Releases {2}   ·   Deaths {3}   ·   Extinctions {4}   ·   Grass {5} → {6}"),
+		FText::AsNumber(FMath::RoundToInt(Now.Time - Was.Time)), FText::AsNumber(Births), FText::AsNumber(Released),
+		FText::AsNumber(Deaths), FText::AsNumber(Now.Extinctions - Was.Extinctions),
+		FText::AsNumber(FMath::RoundToInt(Was.Grass)), FText::AsNumber(FMath::RoundToInt(Now.Grass))));
+
+	const FIntPoint* Next = PreviewTargets.FindByPredicate([&Now](FIntPoint Target)
+	{
+		return Now.Species < Target.X || Now.Individuals < Target.Y;
+	});
+	SetText(NextMilestone, Next ? FText::Format(LOCTEXT("PreviewNext", "Preview · next target\n{0} species and {1} individuals"),
+		FText::AsNumber(Next->X), FText::AsNumber(Next->Y)) : LOCTEXT("PreviewComplete", "Preview · all targets met"));
+	ResearchDetails->SetVisibility(bShowResearch ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (bShowResearch)
+	{
+		TArray<FText> Lines;
+		Lines.Add(LOCTEXT("PreviewHelp", "Genetic research preview · Both counts must coexist. Gene unlocks are not available yet."));
+		for (FIntPoint Target : PreviewTargets)
+		{
+			Lines.Add(FText::Format(LOCTEXT("PreviewRow", "Species {0}/{1}     ·     Individuals {2}/{3}"), FText::AsNumber(Now.Species),
+				FText::AsNumber(Target.X), FText::AsNumber(Now.Individuals), FText::AsNumber(Target.Y)));
+		}
+		SetText(ResearchDetails, FText::Join(FText::FromString(TEXT("\n")), Lines));
+	}
+}
+
 void UEvoHUDWidget::ShowComparison(int32 SpeciesId)
 {
 	if (SpeciesId == INDEX_NONE) { return; }
+	if (bObserving) { ToggleObservation(); }
 	Lineage->CloseGallery();
 	ComparedSpecies = SpeciesId;
 	ComparisonPanel->SetVisibility(ESlateVisibility::Visible);

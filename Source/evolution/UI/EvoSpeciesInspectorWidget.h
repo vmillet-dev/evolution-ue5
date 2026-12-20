@@ -37,11 +37,27 @@ protected:
 	UFUNCTION() void HandleNameCommitted(const FText& Text, ETextCommit::Type CommitMethod);
 	UFUNCTION() void HandleGraphGene();
 
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<class UScrollBox> InspectorScroll;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> NeedsButton;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> BiologyButton;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> GenesButton;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> PressureText;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> ComfortText;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> BiologyHeading;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> BiologyText;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> GeneHeading;
+	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> NotesText;
+	UFUNCTION() void ShowNeeds();
+	UFUNCTION() void ShowBiology();
+	UFUNCTION() void ShowGenes();
+
 	void BuildGeneBars();
 	void CycleSpecies(int32 Direction);
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UEditableTextBox> NameBox;
+
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SpeciesName;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UButton> PreviousButton;

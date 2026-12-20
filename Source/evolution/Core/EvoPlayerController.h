@@ -76,6 +76,7 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|View")
 	int32 GetFollowedCreature() const;
+	AEvoPlanet* GetPlanet() const;
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|View")
 	int32 GetHoveredCell() const { return HoveredCell; }
@@ -90,6 +91,8 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|UI")
 	void TogglePauseMenu();
+	bool IsPauseMenuOpen() const;
+	void UndoTerraform();
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|UI")
 	void ShowStatus(const FText& Message, float Duration = 2.5f);
@@ -125,7 +128,6 @@ protected:
 	void UpdateBrush();
 	void ApplySelectedPower();
 	bool IsCtrlDown() const;
-	AEvoPlanet* GetPlanet() const;
 	AEvoOrbitCameraPawn* GetCameraPawn() const;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")

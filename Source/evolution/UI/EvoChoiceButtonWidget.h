@@ -20,6 +20,7 @@ class EVOLUTION_API UEvoChoiceButtonWidget : public UEvoUserWidget
 public:
 	void Setup(int32 InIndex, const FText& Label, const FText& Tooltip);
 	void SetSelected(bool bSelected);
+	void WrapLabel(float Width);
 	int32 GetIndex() const { return Index; }
 
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|UI")
@@ -40,8 +41,9 @@ protected:
 	FLinearColor SelectedColor = FLinearColor(0.35f, 0.85f, 0.75f, 1.f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Style")
-	FLinearColor NormalColor = FLinearColor(0.12f, 0.16f, 0.22f, 0.9f);
+	FLinearColor NormalColor = FLinearColor(0.04f, 0.116f, 0.116f, 1.f);
 
 private:
+	FText Caption;
 	int32 Index = INDEX_NONE;
 };

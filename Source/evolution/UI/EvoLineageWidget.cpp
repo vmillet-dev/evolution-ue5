@@ -66,7 +66,9 @@ void UEvoLineageWidget::BuildTree()
 		Node->Setup(Id, Parent ? FText::Format(LOCTEXT("Branch", "↳ {0}"), Label) : Label,
 			Parent ? FText::Format(LOCTEXT("From", "{0} → {1}\n{2}"), Parent->Name, S.Name, S.DescribeSplit()) : S.Name);
 		Node->SetSelected(Id == Subject);
-		Node->SetPadding(FMargin(FMath::Min(6, S.LineageDepth) * 12.f, 2.f, 4.f, 2.f));
+		const float Indent = FMath::Min(6, S.LineageDepth) * 12.f;
+		Node->WrapLabel(182.f - Indent);
+		Node->SetPadding(FMargin(Indent, 2.f, 4.f, 2.f));
 		TreeList->AddChild(Node);
 		if (Id == Subject) { TreeList->ScrollWidgetIntoView(Node); }
 		for (int32 I = Children[Id].Num() - 1; I >= 0; --I) { Pending.Add(Children[Id][I]); }

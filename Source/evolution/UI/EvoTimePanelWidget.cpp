@@ -52,10 +52,20 @@ void UEvoTimePanelWidget::Refresh()
 	if (Simulation)
 	{
 		const EEvoTimeSpeed Speed = Simulation->GetTimeSpeed();
-		PauseButton->SetBackgroundColor(Speed == EEvoTimeSpeed::Paused ? ActiveButtonColor : InactiveButtonColor);
-		NormalButton->SetBackgroundColor(Speed == EEvoTimeSpeed::Normal ? ActiveButtonColor : InactiveButtonColor);
-		FastButton->SetBackgroundColor(Speed == EEvoTimeSpeed::Fast ? ActiveButtonColor : InactiveButtonColor);
-		VeryFastButton->SetBackgroundColor(Speed == EEvoTimeSpeed::VeryFast ? ActiveButtonColor : InactiveButtonColor);
+		auto Mark = [this, Speed](UButton* Button, EEvoTimeSpeed Value, const TCHAR* Caption)
+		{
+			const bool bActive = Speed == Value;
+			Button->SetBackgroundColor(bActive ? ActiveButtonColor : InactiveButtonColor);
+			if (auto* Label = Cast<UTextBlock>(Button->GetContent()))
+			{
+				Label->SetColorAndOpacity(bActive ? FSlateColor(FLinearColor(0.01f,0.04f,0.06f)) : FSlateColor(FLinearColor::White));
+				SetText(Label, FText::AsCultureInvariant(FString(bActive ? TEXT("› ") : TEXT("")) + Caption));
+			}
+		};
+		Mark(PauseButton, EEvoTimeSpeed::Paused, TEXT("II"));
+		Mark(NormalButton, EEvoTimeSpeed::Normal, TEXT("×1"));
+		Mark(FastButton, EEvoTimeSpeed::Fast, TEXT("×10"));
+		Mark(VeryFastButton, EEvoTimeSpeed::VeryFast, TEXT("×100"));
 
 		int32 MaxGeneration = 0;
 		for (const FEvoSpecies& S : Simulation->GetAllSpecies())

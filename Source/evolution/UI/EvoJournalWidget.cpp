@@ -19,13 +19,19 @@ void UEvoJournalEntryWidget::NativeConstruct()
 void UEvoJournalEntryWidget::Setup(const FEvoJournalEntry& InEntry)
 {
 	Entry = InEntry;
-	SetText(TimeText, UEvoJournalSubsystem::FormatSimTime(Entry.SimTime));
+	const FText Labels[] = { LOCTEXT("FeedNews", "News"), LOCTEXT("FeedMilestone", "Milestone"),
+		LOCTEXT("FeedAdaptation", "Adaptation"), LOCTEXT("FeedWarning", "Danger"),
+		LOCTEXT("FeedGoal", "Goal"), LOCTEXT("FeedPower", "Power") };
+	const int32 Category = static_cast<int32>(Entry.Category);
+	const FText Time = UEvoJournalSubsystem::FormatSimTime(Entry.SimTime);
+	SetText(TimeText, Category >= 0 && Category < UE_ARRAY_COUNT(Labels)
+		? FText::Format(LOCTEXT("FeedHeading", "{0}   ·   {1}"), Time, Labels[Category]) : Time);
 	SetText(MessageText, Entry.Message);
 	GoButton->SetVisibility(Entry.Cell != INDEX_NONE ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
-	const int32 Category = static_cast<int32>(Entry.Category);
 	if (CategoryColors.IsValidIndex(Category))
 	{
 		CategoryMarker->SetBrushColor(CategoryColors[Category]);
+		TimeText->SetColorAndOpacity(FSlateColor(CategoryColors[Category]));
 	}
 }
 

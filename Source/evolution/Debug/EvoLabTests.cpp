@@ -15,6 +15,7 @@
 #include "Powers/EvoPowerSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoHeatmapPanelWidget.h"
 
 #if !UE_BUILD_SHIPPING
 namespace EvoLabTests
@@ -229,6 +230,40 @@ namespace EvoLabTests
 		}
 		UE_LOG(LogEvolution, Display, TEXT("evo.TestLab %s: %s"), *Stage, bSuccess ? TEXT("PASSED") : TEXT("FAILED"));
 	}
+
+	static FAutoConsoleCommandWithWorldAndArgs UICommand(TEXT("evo.TestUI"), TEXT("evo.TestUI cell|clear|long|pause|<HUD button name>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			auto* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
+			auto* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
+			auto* Sim = UEvoSimulationSubsystem::Get(World);
+			if (!Hud || !Sim || Args.IsEmpty()) { return; }
+			auto* Maps = Cast<UEvoHeatmapPanelWidget>(Hud->GetWidgetFromName(TEXT("HeatmapPanel")));
+			if (Args[0] == TEXT("long"))
+			{
+				Sim->RenameSpecies(0, FText::AsCultureInvariant(TEXT("Pimulis sylvestris des hautes terres boréales")));
+				Controller->SetInspectedSpecies(0);
+			}
+			else if (Args[0] == TEXT("ObserveButton") || Args[0] == TEXT("GenesButton") || Args[0] == TEXT("NeedsButton"))
+			{
+				auto* Panel = Cast<UUserWidget>(Hud->GetWidgetFromName(Args[0] == TEXT("ObserveButton") ? TEXT("PowerBar") : TEXT("Inspector")));
+				auto* Button = Panel ? Cast<UButton>(Panel->GetWidgetFromName(*Args[0])) : nullptr;
+				if (Button) { Button->OnClicked.Broadcast(); }
+				else { UE_LOG(LogEvolution, Error, TEXT("Missing button %s"), *Args[0]); }
+			}
+			else if (Args[0] == TEXT("pause")) { Controller->TogglePauseMenu(); }
+			else if (Maps && Args[0] == TEXT("clear")) { Maps->PreviewCell = INDEX_NONE; }
+			else if (Maps && Args[0] == TEXT("cell"))
+			{
+				Maps->PreviewCell = Sim->GetCreatures().Num() ? Sim->GetCreatures()[0].Cell : 0;
+				for (int32 I = 0; I < Sim->GetNumCells(); ++I)
+				{
+					if (Sim->FindZoneAt(I) && Sim->GetBiomass()[I] > 0) { Maps->PreviewCell = I; break; }
+				}
+			}
+			else if (auto* Button = Cast<UButton>(Hud->GetWidgetFromName(*Args[0]))) { Button->OnClicked.Broadcast(); }
+			else { UE_LOG(LogEvolution, Error, TEXT("Unknown UI action %s"), *Args[0]); }
+		}));
 
 	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.TestLab"), TEXT("evo.TestLab start|load|end|cold|shores|bookmarks (restarts the test world)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Run));

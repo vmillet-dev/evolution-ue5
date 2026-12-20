@@ -16,11 +16,15 @@
 #include "Components/EditableTextBox.h"
 #include "Components/Button.h"
 #include "Components/PanelWidget.h"
+#include "Components/ScrollBox.h"
 
 #define LOCTEXT_NAMESPACE "EvoUI"
 
 void UEvoSpeciesInspectorWidget::NativeConstruct()
 {
+	NeedsButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ShowNeeds);
+	BiologyButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ShowBiology);
+	GenesButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ShowGenes);
 	CompareButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleCompare);
 	LineageButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLineage);
 	PreviousButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePrevious);
@@ -31,6 +35,11 @@ void UEvoSpeciesInspectorWidget::NativeConstruct()
 	BuildGeneBars();
 	Super::NativeConstruct();
 }
+
+// Section shortcuts scroll the same document. No data disappears when changing sections.
+void UEvoSpeciesInspectorWidget::ShowNeeds() { InspectorScroll->ScrollToStart(); }
+void UEvoSpeciesInspectorWidget::ShowBiology() { InspectorScroll->ScrollWidgetIntoView(BiologyHeading, false, EDescendantScrollDestination::TopOrLeft); }
+void UEvoSpeciesInspectorWidget::ShowGenes() { InspectorScroll->ScrollWidgetIntoView(GeneHeading, false, EDescendantScrollDestination::TopOrLeft); }
 
 void UEvoSpeciesInspectorWidget::BuildGeneBars()
 {
@@ -118,21 +127,24 @@ void UEvoSpeciesInspectorWidget::Refresh()
 	FEvoSpecies Species;
 	if (!Simulation->GetSpecies(Controller->GetInspectedSpecies(), Species))
 	{
-		GlidingText->SetVisibility(ESlateVisibility::Collapsed);
+		InspectorScroll->SetVisibility(ESlateVisibility::Collapsed);
+		SetText(SpeciesName, FText::GetEmpty());
+		NameBox->SetText(FText::GetEmpty());
 		SetText(PopulationText, LOCTEXT("NoSpecies", "No species yet: introduce life!"));
 		return;
 	}
 
+	InspectorScroll->SetVisibility(ESlateVisibility::Visible);
 	// Don't overwrite the name while the player is typing it.
-	if (DisplayedSpecies != Species.Id || !NameBox->HasKeyboardFocus())
+	const bool bEditingName = NameBox->HasKeyboardFocus() || NameBox->HasFocusedDescendants();
+	SpeciesName->SetRenderOpacity(bEditingName ? 0.f : 1.f);
+	NameBox->SetRenderOpacity(bEditingName ? 1.f : 0.f);
+	SetText(SpeciesName, Species.Name);
+	if (DisplayedSpecies != Species.Id || (!bEditingName && !NameBox->GetText().EqualTo(Species.Name)))
 	{
 		NameBox->SetText(Species.Name);
 	}
 	DisplayedSpecies = Species.Id;
-
-	SetText(PopulationText, Species.bExtinct
-		? FText::Format(LOCTEXT("Extinct", "Extinct  \u00B7  peak {0}"), FText::AsNumber(Species.PeakPopulation))
-		: FText::Format(LOCTEXT("Population", "{0} individuals  \u00B7  generation {1}"), FText::AsNumber(Species.Population), FText::AsNumber(Species.MaxGeneration)));
 
 	// Main cause of death explains the selection pressure (old age is not a pressure).
 	int32 BestCause = INDEX_NONE;
@@ -211,7 +223,8 @@ void UEvoSpeciesInspectorWidget::Refresh()
 		: LOCTEXT("FoodUnknown", "Food: measured after the first minute");
 	const FEvoEcologyRecord& E = Species.Ecology;
 	const float FruitShare = Eaten > 0.f ? Report.FruitEnergy / Eaten : 0.f;
-	int32 Sick = 0, Carriers = 0;
+	// Count residents directly. The last statistics tick may predate a birth or release in pause.
+	int32 Living = 0, Sick = 0, Carriers = 0;
 	int32 Residents[EvoLayerCount] = {};
 	int32 Ready[static_cast<int32>(EEvoAdaptation::Shell) + 1] = {};
 	for (const FEvoCreature& C : Simulation->GetCreatures())
@@ -219,12 +232,17 @@ void UEvoSpeciesInspectorWidget::Refresh()
 		if (C.SpeciesId != Species.Id) { continue; }
 		Sick += C.Ecology.Fever > 0.f;
 		Carriers += C.Ecology.Parasite > 0.f;
+		++Living;
 		++Residents[C.Layer];
 		for (const auto& Rule : Simulation->GetConfig()->Adaptations)
 		{
 			Ready[static_cast<int32>(Rule.Ability)] += Simulation->HasAbility(C, Rule.Ability);
 		}
 	}
+	SetText(PopulationText, Species.bExtinct
+		? FText::Format(LOCTEXT("Extinct", "Extinct  \u00B7  peak {0}"), FText::AsNumber(Species.PeakPopulation))
+		: FText::Format(LOCTEXT("Population", "{0} individuals  \u00B7  generation {1}"), FText::AsNumber(Living), FText::AsNumber(Species.MaxGeneration)));
+
 	const FText Dependency = Eaten > 0.f ? FText::AsPercent(FruitShare) : FText::FromString(TEXT("—"));
 	const FText Ecology = FText::Format(LOCTEXT("EcoSummaryFruit", "Fruit {0} of the energy · fever {1} · parasites {2}"),
 		Dependency, FText::AsNumber(Sick), FText::AsNumber(Carriers));
@@ -246,7 +264,11 @@ void UEvoSpeciesInspectorWidget::Refresh()
 			: LOCTEXT("PreyNone", "Does not hunt · no attack during the last minute");
 	}
 	const FText NewLine = FText::FromString(TEXT("\n"));
-	TArray<FText> Details = {Diet, FoodLine, Hunting, Tolerance, Cause, Ecology};
+	TArray<FText> Details = { FoodLine };
+	SetText(PressureText, Cause);
+	PressureText->SetVisibility(Cause.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	SetText(ComfortText, Tolerance);
+	SetText(BiologyText, FText::Join(NewLine, TArray<FText>{Diet, Hunting, Ecology}));
 	for (const FEvoBlessing& B : Simulation->GetBlessings())
 	{
 		if (B.LineageId != Species.LineageId) { continue; }
@@ -286,7 +308,7 @@ void UEvoSpeciesInspectorWidget::Refresh()
 		Notes.Add(FText::Format(LOCTEXT("Trail", "Generation {0} · {1} migrants · cell {2} → {3}"), FText::AsNumber(Route.Generation),
 			FText::AsNumber(Route.Group), FText::AsNumber(Route.Cells[0]), FText::AsNumber(Route.Cells.Last())));
 	}
-	DetailsText->SetToolTipText(FText::Join(NewLine, Notes));
+	SetText(NotesText, FText::Join(FText::FromString(TEXT("\n\n")), Notes));
 
 	// Each count is a real group. Only the intersection can launch, never a fictional average animal.
 	const UEvoSimulationConfig* Config = Simulation->GetConfig();

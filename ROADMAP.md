@@ -789,11 +789,12 @@ de base à l'atelier.
 
 ### 6A — Une interface lisible qui montre ce qu'on peut faire
 
-- [ ] Inventorier les informations, actions et raccourcis de la 5D avec des captures de référence.
+- [x] Inventorier les informations, actions et raccourcis de la 5D avec des captures de référence.
+  Voir la [correspondance 5D et 6A](Docs/UI/Inventaire.md).
   Pour chaque élément, indiquer où il se lit avant et après. Conserver les valeurs exactes, unités,
   courbes, légendes, historiques et comparaisons. Toute information visible par défaut le reste,
   sans clic supplémentaire ni passage obligé par une infobulle.
-- [ ] Harmoniser menus et interface de jeu avec une typographie redimensionnable, des chiffres
+- [x] Harmoniser menus et interface de jeu avec une typographie redimensionnable, des chiffres
   alignés, des espacements réguliers, des fonds contrastés de jour comme de nuit et des icônes
   accompagnées de libellés. Distinguer sélection, disponibilité et danger par la forme et le texte
   en plus de la couleur.
@@ -801,19 +802,25 @@ de base à l'atelier.
   quand elle s'applique, les objectifs, le journal, les cartes, l'inspecteur et l'outil actif.
   Permettre de déplacer, redimensionner et épingler les panneaux, puis de rétablir la disposition.
   Préserver la vue sur la zone visée et empêcher les clics à travers les panneaux.
+  Le mode **Observer** replie les panneaux à la demande. Les commandes du temps et les
+  effectifs restent visibles. **Échap** rend la main aux outils.
+  *(en cours, disposition et gestes testés, validation joueur à poursuivre)*
 - [ ] Afficher en permanence **Espèces vivantes** et **Individus vivants** côte à côte, leur
-  tendance et le prochain palier de recherche. Distinguer les effectifs actuels, les records et
+  tendance et le prochain palier de recherche. *(en cours, records de session et paliers indicatifs)*
+  Distinguer les effectifs actuels, les records et
   le nombre d'espèces découvertes depuis le début. Relier une baisse aux naissances, décès,
   extinctions et ressources observés sur la même période.
-- [ ] Donner un accès direct à **Édition**, **Pouvoirs**, **Labo** et **Recherche**. Conserver
-  les raccourcis directs et permettre d'épingler ses outils favoris. Pour chaque outil,
+- [x] Donner un accès direct à **Édition**, **Pouvoirs**, **Labo** et **Recherche**.
+  *(Recherche en aperçu en attendant la 6C.)*
+  Conserver les raccourcis directs et permettre d'épingler ses outils favoris. Pour chaque outil,
   montrer son nom, son geste, sa portée, son coût éventuel, sa durée et la manière de l'annuler.
   Distinguer les effets immédiats des changements progressifs et expliquer les actions indisponibles.
-- [ ] Vérifier chaque tranche suivante en français et en anglais, en 1280 × 720, 1920 × 1080 et
+- [x] Vérifier chaque tranche suivante en français et en anglais, en 1280 × 720, 1920 × 1080 et
   2560 × 1440, avec texte agrandi. Comparer les captures, notamment à ×100 avec journal rempli,
   noms longs et plusieurs effets actifs. Corriger les chevauchements et les textes tronqués.
+  *(Parcours vérifié pour la 6A, à rejouer à chaque tranche.)*
 
-**Validation** — Sans consigne sur les commandes, un nouveau joueur trouve comment créer une île,
+**Validation joueur à faire** — Sans consigne sur les commandes, un nouveau joueur trouve comment créer une île,
 annuler son geste et lire l'altitude d'une case. L'inventaire confirme qu'aucune donnée de la 5D
 n'a disparu ou été reléguée derrière un nouveau menu. Reprendre aussi l'essai des deux rives de 5D.
 
@@ -1240,6 +1247,16 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
 - 19/12/2026 — Priorité à l'édition en cours de partie et à la recherche dès 6C. Répartition
   proposée des vingt actions existantes entre Édition, Pouvoirs et Labo après lecture de leurs
   définitions. Les seuils de diversité et d'effectifs restent à mesurer en jeu.
+- 19/12/2026 — 6A, inventaire de la 5D sur `84ddd91`. Huit captures en français à 1920 × 1080
+  avec `Tools/CaptureUI.ps1` et `-Menu`. Contrôles `evo.TestLab start` et `shores` réussis.
+- 19/12/2026 — 6A, barre Édition, Pouvoirs, Labo et favoris par asset. Les dix touches restent
+  visibles au départ. Geste, rayon, énergie, temporalité, annulation et délai restant sur le relief.
+  Compilation, génération des widgets, localisation et parcours français à 1280 × 720 réussis
+  (dont les deux tests Labo). Les coûts et la simulation restent ceux de 5D.
+- 19/12/2026 — 6A, recensement mondial en lecture seule et aperçu Recherche. Compilation et
+  parcours anglais 1280 × 720, à ×100 sur 60 s le solde de −25 correspond à 96 naissances
+  et 121 décès. Records échantillonnés depuis le départ ou le chargement. Les cibles provisoires
+  (2/100, 4/300, 8/600) ne débloquent rien et restent à étalonner en 6C.
 - 20/12/2026 — Direction artistique, premier passage (relief lissé, matériaux, flore Blender, palette,
   planches de créatures). Vérifié par `beauty.txt` (vues sans interface, `evo.Shot <nom> noui`,
   `evo.Sun`) et `render_check.txt` : terraformation reconstruite localement (montagne rocheuse,
@@ -1330,3 +1347,41 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     reproduite à la relance ;
   - `render_check.txt` : `evo.TestCamera` PASSED, empreinte `63f1d31a` inchangée (simulation intacte, banc non
     relancé).
+- 20/12/2026 — 6A, reprise après la refonte du vivant. Régénération des 16 widgets pour
+  inclure les panneaux et commandes liés au C++. Compilation et lancement réussis, dix captures
+  en français à 1280 × 720 avec texte agrandi, contrôles Labo et rives réussis. Les libellés
+  d’outils et les noms longs demandent encore une correction.
+- 20/12/2026 — 6A, palette jade, compteurs en colonnes, noms longs dans la fiche et l’arbre,
+  libellés complets dans la barre. Compilation et 14 contrôles réussis en français 1280 × 720
+  agrandi, dont 10 contrôles de géométrie, déplacement, taille, verrouillage, rétablissement,
+  ordre des raccourcis, annulation et remboursement, labo et rives. Le journal de test détecte
+  aussi les erreurs Slate. Le libellé de chargement en pause reste à élargir.
+- 20/12/2026 — 6A, menus harmonisés et boutons de pause élargis. Compilation et génération
+  des 16 widgets réussies. 84 contrôles en jeu réussis sur six parcours en texte agrandi
+  (FR et EN, 720p, 1080p et 1440p), dont navigation entre onglets, ajout, sélection et retrait
+  d’un favori sans écrire dans les préférences. Le script contrôle aussi les dimensions des PNG.
+- 20/12/2026 — 6A, effectif de la fiche en direct et mention du dernier relevé dans l’objectif,
+  sans changer le calcul de victoire. Masquage des consignes derrière le menu de pause.
+  Compilation Win64 réussie, 562 traductions renseignées, aucune manquante. À 720p agrandi
+  en français et anglais, le nouveau contrôle vérifie que la fiche de l’unique espèce et le
+  bandeau comptent les mêmes individus que la simulation, même en pause après une naissance.
+- 20/12/2026 — 6A, [captures de comparaison et protocole](Docs/UI/Inventaire.md).
+  90 contrôles réussis en texte agrandi sur la planète, 15 par combinaison de langue
+  (FR/EN) et de résolution (720p, 1080p et 1440p). Menu principal capturé aux mêmes
+  résolutions dans les deux langues. Les six étapes du laboratoire passent
+  à 1080p en français, y compris les deux rives, la sauvegarde et le rechargement sur un
+  emplacement de test isolé. L’essai sans indication des commandes reste à faire.
+- 20/12/2026 — 6A, retour joueur sur la densité de l’interface. Journal raccourci et
+  catégorisé, fiche avec raccourcis de défilement Besoins, Biologie et Gènes, altitude
+  en tête de case et tendance chiffrée avec sa période. Les cartes se parcourent par
+  familles, sans changer le calque affiché tant qu’on n’en choisit pas un. Compilation,
+  génération des widgets et 15 contrôles réussis en français à 1280 × 720, texte agrandi.
+- 20/12/2026 — 6A, mode Observer, repère de suivi avec génération, énergie et âge,
+  outils du labo à côté des réglages et aide adaptée à la sélection. Compilation Win64
+  et 18 contrôles réussis à 720p en français agrandi. Nouveaux contrôles des familles de
+  cartes, du repère en mode Observer et du défilement vers les gènes. Aucun changement de
+  caméra ou de simulation.
+- 20/12/2026 — 6A, contrôle après les retours sur la densité. Les 18 vérifications du HUD
+  passent dans chacune des six configurations avec texte agrandi (FR/EN, 720p, 1080p,
+  1440p), ainsi que les six étapes du laboratoire à 1080p en français. Captures mises à
+  jour dans [l’inventaire](Docs/UI/Inventaire.md). La validation finale reste au joueur.

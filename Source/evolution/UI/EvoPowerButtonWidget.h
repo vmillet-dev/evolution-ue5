@@ -43,12 +43,14 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> CostText;
 
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
+
 	/** Outline showing the selected power. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UBorder> SelectionFrame;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Style")
-	FLinearColor IdleColor = FLinearColor(0.10f, 0.14f, 0.20f, 0.85f);
+	FLinearColor IdleColor = FLinearColor(0.032f, 0.10f, 0.105f, 1.f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Style")
 	FLinearColor UnaffordableIconTint = FLinearColor(0.4f, 0.4f, 0.4f, 0.6f);

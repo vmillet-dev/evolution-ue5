@@ -1,0 +1,121 @@
+# Inventaire de l’interface 5D et parcours de contrôle 6A
+
+Référence du 19 décembre 2026, code `84ddd91`, français, 1920 × 1080.
+[Menu](5D/menu.png) · [Planète](5D/Orbit.png) · [Terre](5D/Island.png) · [Suivi](5D/Follow.png) · [Galerie](5D/Tree.png) · [Labo](5D/Lab.png) · [Rives](5D/Shores.png) · [Accélération](5D/Rush.png).
+
+Version 6A du 20 décembre 2026, français, 1920 × 1080 avec texte agrandi.
+
+- Comparer le même animal en pause [avec les réglages du laboratoire](6A/Lab.png) et [en mode Observer](6A/LabObserve.png).
+- Explorer la planète [depuis l’orbite](6A/Planet.png), [suivre une créature](6A/Follow.png) et [replier les panneaux](6A/Observe.png).
+- Examiner les [gènes](6A/Genes.png), la [galerie](6A/Tree.png) et les [deux rives](6A/Shores.png).
+- Vérifier le [menu](6A/menu.png), [Terre et altitude](6A/Island.png) et l’[accélération à ×100](6A/Rush.png).
+
+Le rendu du vivant a évolué entre les deux séries. Pour comparer l’interface, regarder notamment
+la place laissée à la planète, le regroupement des calques et la hiérarchie des informations
+dans la fiche d’espèce. La capture Terre montre le cas où une naissance a eu
+lieu depuis le dernier relevé de l’objectif.
+
+Rejouer `Tools/CaptureUI.ps1 -Culture fr -Height 1080 -Large`, puis avec `-Menu`. Images et logs dans
+`Saved/UI`. Le scénario fixe la graine de départ et les expériences. Le temps réel, le survol,
+le nom initial du journal et le nombre de pas pendant l’accélération peuvent varier. Dans ce
+scénario, la commande de redémarrage conserve dans le journal une entrée du monde précédent.
+Seule l’espèce du nouveau monde entre dans le bilan.
+Les captures illustrent des états, les lignes suivantes couvrent aussi les contenus défilants.
+
+## Correspondance des lectures et des gestes
+
+| Données et commandes | En 5D | Destination 6A par défaut |
+|---|---|---|
+| Nouvelle partie, continuer si sauvegarde, langue FR/EN, quitter, conseil de rotation | Menu principal | Même menu |
+| Reprendre, sauvegarder et retour d’état, charger si sauvegarde, recommencer, pause automatique, menu principal | Échap en observation | Même menu de pause |
+| Numéro et total des objectifs, texte, barre, compte exact et défis facultatifs | Haut gauche | Objectifs, avec le dernier relevé pour la progression de population |
+| Heure simulée, génération maximale, énergie divine courante / maximum et jauge si activée | Haut droit | Temps |
+| Pause et reprise (Espace), ×1, ×10, ×100, accélérer (+ ou =), ralentir (−), pavé inclus | Temps et témoin central | Temps et témoin central |
+| Aide contextuelle, erreurs, confirmation, événement majeur et éventuelle pause | Centre | Centre |
+| Heure, catégorie, récit, replier, filtrer Découvertes et repas, défiler, Voir vers la case et l’espèce | Journal gauche | Journal raccourci, avec catégorie et heure par entrée |
+| Clic droit ou milieu glissé, flèches, molette, survol, contour de zone | Planète | Planète |
+| Clic gauche sans outil pour inspecter, double clic pour suivre, marques blanches, génération, énergie (%) et âge (s) | Planète et fiche d’espèce | Repère au-dessus de l’animal suivi et valeurs dans la section Gènes |
+| Espèce précédente/suivante, renommer, effectif et génération ou extinction et pic, comparaison | Inspecteur droit | En-tête fixe et section Besoins, effectif en direct |
+| Régime, pattes, portée, parent, parts énergétiques par aliment, captures/tentatives et masse ou attaques/fuites, cause de décès, confort par facteur et unité | Détails de la fiche | Besoins et Biologie |
+| Bénédiction et secondes restantes, fruits, fièvre, parasites, planage potentiel ou observé, atterrissages, membrane, escalade, canopée et conditions au survol | Fiche | Besoins et Biologie, conditions de planage au survol |
+| Courbes historiques population + gène, légende, gène suivant, barres de chaque gène et valeurs (%) | Fiche défilante | Section Gènes, avec raccourci dans l’en-tête |
+| Graines déposées, restes de chasse, pertes aux rivaux et parasites, chasse collective, veille, guérisons, migrations, croisements, jeunes, couches et capacités | Notes de la fiche | Écologie et migrations sous les gènes |
+| Arbre, raison du partage, référence épinglée, premier ancêtre, formes précédente/suivante, trois portraits, caractères et valeurs triés, fermer | Ancêtres et comparaison | Identique |
+| Sites A/B et accès caméra, effectifs, biome, °C, humidité, âge, énergie, malades, génération, jeunes/adulte, exposition, fondateurs, morts et cause, naissances et taux/min, repas ≥ 5 %, écarts génétiques, durée et méthode | Comparer les populations | Identique |
+| Biomes, température, humidité, altitude, plantes, forêts, densité, prédateurs, mutations, cadavres, feuillage, insectes, graines, algues, laminaires, tubercules, migrations, santé, potentiels, refuges, famine, légende active, H pour avancer | Cartes en bas à droite | Terrain, Ressources et Faune. Un clic sur la famille pour voir ses calques. H conserve l’ordre 5D |
+| Biome, tendance thermique, facteurs avec unités dont altitude en m, herbe et arbres (%), animaux dont prédateurs, mutations ×, aliments, stocks/capacités, couche et accès | Survol de case sous les cartes | Panneau Case sous le journal, au survol |
+| Zone, secondes restantes, écarts °C et humidité, multiplicateurs de repousse, chasse et concurrence, scores par couche ou risque de famine des prédateurs | Même survol selon carte et outil | Même panneau Case |
+
+Par défaut, on peut lire la fiche entière par défilement. Les raccourcis déplacent le défilement
+sans remplacer le contenu. La carte et sa légende restent en place pendant la consultation d’une
+autre famille. En mode **Observer**, les panneaux latéraux se replient à la demande. Les effectifs
+et leurs tendances restent visibles avec les commandes du temps.
+
+Échap ferme le menu de pause, la comparaison, Recherche, Disposition, Observer ou la galerie selon l’état.
+Sur la planète, il annule une confirmation, quitte l’outil, cesse le suivi ou ouvre la pause. Cliquer à nouveau sur l’outil le désélectionne.
+
+## Outils du niveau de départ
+
+Les touches 1 à 0 et leurs équivalents du pavé numérique restent liés aux emplacements d’origine.
+Le rayon est en cases, le coût en énergie par application. Le nom, la description et les valeurs
+proviennent des définitions du niveau. Le geste se fait au clic gauche sur la planète.
+
+| Outil | Accès 5D | Accès 6A | Rayon / coût | Geste ou particularité |
+|---|---|---|---|---|
+| Eau | 1 | Édition | 2 / 4 | Maintenir, Ctrl+Z 10 s |
+| Terre | 2 | Édition | 2 / 3 | Maintenir, Ctrl+Z 10 s |
+| Refroidir | 3 | Édition | 3 / 3 | Maintenir, cible |
+| Réchauffer | 4 | Édition | 3 / 3 | Maintenir, cible |
+| Pluie | 5 | Édition | 3 / 4 | Maintenir |
+| Sécheresse | 6 | Édition | 3 / 4 | Maintenir |
+| Semer | 7 | Édition | 2 / 3 | Maintenir |
+| Herbivores | 8 | Édition | 1,5 / 25 | Clic |
+| Prédateurs | 9 | Édition | 1,5 / 30 | Clic |
+| Rayons cosmiques | 0 | Pouvoirs et rappel Édition | 3 / 12 | Clic |
+| Épidémie | Labo 11 | Pouvoirs | 3 / 15 | Clic |
+| Volcan | Labo 12 | Pouvoirs | 2,5 / 35 | Confirmer sur la zone |
+| Météorite | Labo 13 | Pouvoirs | 3 / 40 | Confirmer, impact après 1,6 s réelles |
+| Éclipse | Labo 14 | Pouvoirs | 4 / 8 | Clic, 180 s |
+| Sanctuaire | Labo 15 | Pouvoirs | 3 / 15 | Clic, 180 s |
+| Glaciation | Labo 16 | Pouvoirs | 6 / 18 | Clic, 300 s |
+| Forêt dense | Labo 17 | Édition | 3 / 10 | Clic |
+| Zone expérimentale | Labo 18 | Labo | 4 / 12 | Régler Δ °C, Δ humidité, repousse, chasse, concurrence, durée, rayon puis cliquer |
+| Bénédiction | Labo 19 | Pouvoirs | 1,5 / 20 | Choisir le gène, cliquer, 240 s |
+| Colonies jumelles | Labo 20 | Labo | 0 / 24 | Cliquer sur deux terres pour l’espèce inspectée |
+
+## Contrôles de la 6A
+
+Le parcours inclut un nom long dans la galerie et le journal, le détail d’une case sous plusieurs
+effets, une météorite sélectionnée, Recherche, Disposition et le menu de pause. L’option `-Large`
+agrandit le texte sans modifier les préférences du joueur. Les contrôles portent sur le cadrage
+et les intersections des panneaux du HUD, le déplacement, le verrouillage, la taille et la remise
+à zéro, l’ordre des dix raccourcis, le choix d’un favori et l’annulation du relief avec remboursement.
+Le test vérifie aussi la répartition des calques, la présence du repère de suivi en observation
+et le défilement jusqu’aux gènes.
+En pause avec une seule espèce, la fiche et le bandeau doivent afficher le nombre de créatures
+présentes. L’objectif précise le dernier relevé qui a servi à sa progression.
+La vérification des panneaux externes ne détecte pas un débordement à l’intérieur d’un bouton.
+Comparer aussi les images.
+
+Pour rejouer les contrôles avec le texte agrandi depuis la racine du projet, après compilation du jeu
+et génération des widgets, lancer les commandes suivantes dans PowerShell.
+
+```powershell
+foreach ($height in 720,1080,1440) {
+    foreach ($culture in "fr","en") {
+        .\Tools\CaptureUI.ps1 -Height $height -Culture $culture -Large
+        .\Tools\CaptureUI.ps1 -Height $height -Culture $culture -Large -Menu
+    }
+}
+.\Tools\CaptureUI.ps1 -Height 1080 -Culture fr -Laboratory
+```
+
+Le scénario de laboratoire complet ajoute la sauvegarde et le rechargement, l’expiration des
+effets, les signets du journal et l’objectif de froid. Il crée une sauvegarde de test distincte
+`EvoUITest_<identifiant>` dans `Saved/SaveGames`.
+
+## Essais joueur
+
+Sur une partie neuve, demander de créer une île, de revenir en arrière et de lire l’altitude
+sans indiquer les commandes. Rejouer ensuite l’essai des deux rives de la 5D. Relever à deux
+minutes les changements visibles et à cinq minutes l’hypothèse, le témoin et les aides reçues.

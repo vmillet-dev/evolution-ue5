@@ -51,6 +51,9 @@ public:
 	UPROPERTY(Config, BlueprintReadOnly, Category = "Evolution|Options")
 	bool bAutoPauseOnMajorEvents = true;
 
+	UPROPERTY(Config, BlueprintReadOnly, Category = "Evolution|Options")
+	bool bLargeText = false;
+
 private:
 	void OpenPlanetMap();
 

@@ -171,6 +171,12 @@ void AEvoPlayerController::PlayerTick(float DeltaTime)
 void AEvoPlayerController::UpdateHover()
 {
 	HoveredCell = INDEX_NONE;
+	// Also guard a held stroke that started on the planet and crossed a panel.
+	if (IsPauseMenuOpen() || (HUDWidget && HUDWidget->BlocksPlanetInput()))
+	{
+		if (bApplyingPower) { HandleUsePowerCompleted(FInputActionValue()); }
+		return;
+	}
 	const AEvoPlanet* Planet = GetPlanet();
 	FVector WorldLocation, WorldDirection;
 	if (Planet && DeprojectMousePositionToWorld(WorldLocation, WorldDirection))
@@ -252,6 +258,7 @@ void AEvoPlayerController::ApplySelectedPower()
 
 void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 {
+	UpdateHover();
 	if (HoveredCell == INDEX_NONE)
 	{
 		return;
@@ -354,6 +361,7 @@ void AEvoPlayerController::HandleUsePowerCompleted(const FInputActionValue& Valu
 
 void AEvoPlayerController::HandleCancel(const FInputActionValue& Value)
 {
+	if (IsPauseMenuOpen()) { TogglePauseMenu(); return; }
 	if (HUDWidget && HUDWidget->CloseLineage()) { return; }
 	if (PendingConfirmCell != INDEX_NONE)
 	{
@@ -405,10 +413,11 @@ bool AEvoPlayerController::IsCtrlDown() const
 
 void AEvoPlayerController::HandleUndo(const FInputActionValue& Value)
 {
-	if (!IsCtrlDown())
-	{
-		return;
-	}
+	if (IsCtrlDown()) { UndoTerraform(); }
+}
+
+void AEvoPlayerController::UndoTerraform()
+{
 	UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
 	if (Powers && Powers->UndoLastTerraform())
 	{
@@ -528,10 +537,15 @@ void AEvoPlayerController::ShowStatus(const FText& Message, float Duration)
 	StatusRemaining = Duration;
 }
 
+bool AEvoPlayerController::IsPauseMenuOpen() const
+{
+	return PauseMenu && PauseMenu->IsInViewport();
+}
+
 void AEvoPlayerController::TogglePauseMenu()
 {
 	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
-	if (PauseMenu && PauseMenu->IsInViewport())
+	if (IsPauseMenuOpen())
 	{
 		PauseMenu->RemoveFromParent();
 		if (bPausedByMenu && Simulation)

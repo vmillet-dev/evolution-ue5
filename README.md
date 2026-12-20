@@ -113,9 +113,16 @@ intermédiaire de la lignée et l'espèce actuelle. Les gènes sont classés sel
 
 ## Vos pouvoirs
 
-Chaque pouvoir coûte de l'**énergie divine**, qui se recharge avec le temps et grâce aux objectifs.
+**Édition** rassemble le relief, le climat, la végétation et les lâchers. **Pouvoirs** regroupe
+les interventions exceptionnelles. **Labo** sert à régler une zone et à comparer deux colonies.
+Sélectionnez un outil puis cliquez sur **Épingler** pour le retrouver dans **Favoris**.
+Quand le niveau utilise l’énergie divine, le prix indiqué est celui d’une application du pinceau.
 
-| Touche | Pouvoir | Effet |
+Pour créer une île, choisissez **Terre** (2) et maintenez le clic gauche sur la mer. Suivez
+l’altitude en mètres dans **Case**, en bas à gauche. **Annuler** ou Ctrl+Z rétablit le dernier
+trait de relief et rembourse son coût dans les dix secondes réelles qui suivent.
+
+| Accès | Outil | Effet |
 |---|---|---|
 | 1 | Eau | creuse mers et lacs ; les rivages verdissent |
 | 2 | Terre | soulève collines et montagnes |
@@ -126,19 +133,18 @@ Chaque pouvoir coûte de l'**énergie divine**, qui se recharge avec le temps et
 | 8 | Herbivores | introduit une nouvelle espèce d'herbivores |
 | 9 | Prédateurs | lâche une meute de carnivores |
 | 0 | Rayons cosmiques | les naissances mutent beaucoup plus pendant une minute |
-| — | Épidémie | frappe les troupeaux denses et les espèces peu diversifiées |
-| — | Volcan | lave, destruction, puis les sols les plus fertiles de la planète |
-| — | Météorite | cratère, incendie, extinction partielle |
-| Labo | Éclipse | impose la nuit pendant 3 minutes |
-| Labo | Sanctuaire | empêche les captures pendant 3 minutes |
-| Labo | Glaciation | abaisse la température cible de 18 °C au centre pendant 5 minutes |
-| Labo | Forêt dense | fait pousser des arbres dont le maintien dépend du climat |
+| Pouvoirs | Épidémie | frappe les troupeaux denses et les espèces peu diversifiées |
+| Pouvoirs | Volcan | lave, destruction, puis les sols les plus fertiles de la planète |
+| Pouvoirs | Météorite | cratère, incendie, extinction partielle |
+| Pouvoirs | Éclipse | impose la nuit pendant 3 minutes |
+| Pouvoirs | Sanctuaire | empêche les captures pendant 3 minutes |
+| Pouvoirs | Glaciation | abaisse la température cible de 18 °C au centre pendant 5 minutes |
+| Édition | Forêt dense | fait pousser des arbres dont le maintien dépend du climat |
 | Labo | Zone expérimentale | règle le climat, la repousse, la chasse, la concurrence, le rayon et la durée |
-| Labo | Bénédiction | favorise pendant 4 minutes la reproduction selon un caractère déjà présent |
+| Pouvoirs | Bénédiction | favorise pendant 4 minutes la reproduction selon un caractère déjà présent |
 | Labo | Colonies jumelles | installe deux groupes de la même espèce sur deux sites au choix |
 
-Les pouvoirs les plus destructeurs demandent un second clic de confirmation. Ctrl+Z annule une
-modification du relief pendant quelques secondes.
+Les pouvoirs les plus destructeurs demandent un second clic de confirmation sur la zone.
 
 ## L'expérience des deux îles
 
@@ -169,6 +175,35 @@ fleurs, de champignons, de roseaux et de rochers. Algues et coraux tapissent les
 profondes. Des vols d'oiseaux survolent les terres et des bancs de poissons croisent sous la
 surface. La végétation pousse ou dépérit avec les plantes de la simulation : arrosez un désert et
 il verdit sous vos yeux.
+
+## Lire et disposer les panneaux
+
+Pour profiter de la planète, cliquez sur **Observer** en bas de l’écran. L’outil actif est
+désélectionné. L’heure, la vitesse et les effectifs restent visibles. Double-cliquez sur une
+créature pour suivre ses déplacements et lire sa génération, son énergie et son âge. **Échap**
+ou **Afficher l’interface** restitue les panneaux. Un raccourci d’outil les réaffiche aussi.
+
+La fiche d’espèce présente d’abord les causes de décès, la nourriture et le confort. **Besoins**,
+**Biologie** et **Gènes** permettent de rejoindre directement une section. La molette parcourt
+la fiche entière, jusqu’aux observations sur l’écologie et les migrations.
+
+Dans **Carte**, choisissez **Terrain**, **Ressources** ou **Faune** pour voir les calques du
+groupe. La planète garde sa carte jusqu’au choix d’un calque. **H** parcourt toutes les cartes.
+
+Le bandeau distingue les effectifs de leur variation sur la dernière minute simulée ou depuis
+le début de la partie si elle est plus récente. « 18  −33 en 59 s » signifie que 18 individus
+sont en vie et qu’il y en avait 51 il y a 59 secondes. La ligne du dessous distingue les naissances
+des lâchers, compte les décès et extinctions et compare le stock mondial d’herbe en début et en
+fin de période. Les records sont mesurés depuis le début de la session ou le chargement.
+La fiche d’espèce compte les individus en vie, y compris en pause. Le « Dernier relevé »
+de l’objectif correspond au dernier décompte utilisé pour valider sa progression.
+Les découvertes comprennent les espèces éteintes. **Recherche** affiche un aperçu des seuils,
+sans effet sur les gènes.
+
+**Texte ±** change la taille dans les menus et en jeu. Cliquez sur **Disposition**, faites glisser
+un panneau pour le déplacer et maintenez Maj en le faisant glisser horizontalement pour régler sa
+taille. Le clic droit verrouille ou déverrouille le panneau. **Terminer** rend la main à la planète,
+**Rétablir** restaure la disposition d’origine. La disposition est propre à la partie en cours.
 
 ## Ce que vous pouvez observer
 

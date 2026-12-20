@@ -40,7 +40,11 @@ void UEvoObjectivePanelWidget::Refresh()
 	const UEvoObjective* Objective = Objectives->GetCurrentObjective();
 	SetText(StepText, FText::Format(LOCTEXT("ObjectiveStep", "OBJECTIVE {0} / {1}"), FText::AsNumber(Objectives->GetCurrentObjectiveIndex() + 1), FText::AsNumber(Count)));
 	SetText(DescriptionText, Objective ? Objective->Description : FText::GetEmpty());
-	SetText(ProgressText, Objectives->GetCurrentProgressText());
+	// Progress and victory are evaluated together on the simulation's last census.
+	const FText Progress = Objectives->GetCurrentProgressText();
+	SetText(ProgressText, Cast<UEvoObjective_Population>(Objective) && !Progress.IsEmpty()
+		? FText::Format(LOCTEXT("ObjectiveCensus", "Last count · {0}"), Progress)
+		: Progress);
 	ProgressBar->SetPercent(Objectives->GetCurrentProgress());
 	ProgressBar->SetFillColorAndOpacity(ProgressColor);
 }
