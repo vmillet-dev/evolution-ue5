@@ -7,6 +7,17 @@ se séparent en nouvelles espèces, chassent ou se font chasser.
 
 > Prototype réalisé avec Unreal Engine 5.9.
 
+## Commencer une partie
+
+Dans **Nouvelle partie**, choisissez une planète générée, une plaine ou un océan. La graine
+permet de retrouver le même terrain. Vous pouvez commencer avec des herbivores si le monde
+offre des terres, ou partir d’un monde sans vie et introduire vous-même les premières espèces.
+L’option **Évolution libre** donne accès aux gènes et aux outils dès le départ.
+
+Dans le menu de pause, **Garder comme modèle** conserve le relief, le niveau de la mer, le
+climat et le sol. Retrouvez ce modèle dans **Nouvelle partie** avec **Repartir de ce monde**
+pour essayer un nouveau peuplement. **Continuer** reprend la partie sauvegardée.
+
 ## Le principe
 
 La planète est une sphère découpée en environ 2 500 cases. Chaque case a une altitude, une
@@ -118,14 +129,18 @@ les interventions exceptionnelles. **Labo** sert à régler une zone et à compa
 Sélectionnez un outil puis cliquez sur **Épingler** pour le retrouver dans **Favoris**.
 Quand le niveau utilise l’énergie divine, le prix indiqué est celui d’une application du pinceau.
 
-Pour créer une île, choisissez **Terre** (2) et maintenez le clic gauche sur la mer. Suivez
-l’altitude en mètres dans **Case**, en bas à gauche. **Annuler** ou Ctrl+Z rétablit le dernier
-trait de relief et rembourse son coût dans les dix secondes réelles qui suivent.
+Pour créer une île, choisissez **Élever** (2) et maintenez le clic gauche sur la mer. Suivez
+l’altitude en mètres dans **Case**, en bas à gauche. Réglez la taille, la force et la douceur du
+pinceau avant de peindre. Avec **Aplanir**, Alt+clic prélève une altitude de référence.
+Le réglage du niveau marin montre quelles cases seraient submergées avant de l’appliquer.
+En bac à sable, **Annuler** (Ctrl+Z) revient sur les derniers traits de relief et Ctrl+Maj+Z les
+rétablit. Quand l’édition coûte de l’énergie, le dernier trait peut être annulé et remboursé
+pendant dix secondes réelles.
 
 | Accès | Outil | Effet |
 |---|---|---|
-| 1 | Eau | creuse mers et lacs ; les rivages verdissent |
-| 2 | Terre | soulève collines et montagnes |
+| 1 | Creuser | creuse mers et lacs ; les rivages verdissent |
+| 2 | Élever | soulève collines et montagnes |
 | 3 / 4 | Refroidir / Réchauffer | change le climat d'une zone |
 | 5 | Pluie | humidifie une région, les plantes reprennent |
 | 6 | Sécheresse | assèche une région |
@@ -197,13 +212,28 @@ des lâchers, compte les décès et extinctions et compare le stock mondial d’
 fin de période. Les records sont mesurés depuis le début de la session ou le chargement.
 La fiche d’espèce compte les individus en vie, y compris en pause. Le « Dernier relevé »
 de l’objectif correspond au dernier décompte utilisé pour valider sa progression.
-Les découvertes comprennent les espèces éteintes. **Recherche** affiche un aperçu des seuils,
-sans effet sur les gènes.
+Les découvertes comprennent les espèces éteintes. Cliquez sur **Livre de la planète** dans
+le bandeau des effectifs pour consulter le prochain palier dans **Recherche**.
 
 **Texte ±** change la taille dans les menus et en jeu. Cliquez sur **Disposition**, faites glisser
 un panneau pour le déplacer et maintenez Maj en le faisant glisser horizontalement pour régler sa
 taille. Le clic droit verrouille ou déverrouille le panneau. **Terminer** rend la main à la planète,
-**Rétablir** restaure la disposition d’origine. La disposition est propre à la partie en cours.
+**Par défaut** restaure la disposition d’origine. La disposition est propre à la partie en cours.
+
+## Le livre de la planète
+
+- **Recherche** montre l’arbre entier, les prérequis et les paliers de population et de diversité.
+  Chaque palier accorde un choix. Les autres branches restent accessibles aux paliers suivants.
+  Un nœud augmente la capacité d’accueil et peut ouvrir un outil d’édition ou rendre un gène
+  possible pour les prochaines naissances. Son apparition dépend des mutations.
+- **Chronique** retrouve les interventions, leurs suites observées, les premières historiques
+  et les ères. Les entrées situées permettent de revenir sur la planète au lieu de l’événement.
+- **Codex** rassemble les espèces vivantes et éteintes, leur histoire et leurs spécimens
+  remarquables. Ouvrez-le aussi depuis la fiche d’espèce.
+- **Fiche de vie** suit un individu, ses besoins, son activité, sa famille et l’origine de ses
+  gènes quand elle est connue. Choisissez **Résumé**, **Détail** ou **Expert**.
+- **Partie** réunit le bilan du monde, le suivi du défi en cours et les records associés à la
+  graine et au mode de jeu.
 
 ## Ce que vous pouvez observer
 
@@ -216,7 +246,7 @@ taille. Le clic droit verrouille ou déverrouille le panneau. **Terminer** rend 
   conséquences de vos pouvoirs. Chaque événement garde sa cause (« Cause principale : la faim »,
   « chassés par les Krelafang »), son contexte et sa conséquence ; l'historique est sauvegardé.
 
-## Objectifs du prototype
+## Objectifs et défis
 
 1. **Premier souffle** : amenez la vie à 300 individus.
 2. **Le grand froid** demande dix individus d'une même espèce vivant à −10 °C ou moins.
@@ -225,6 +255,10 @@ taille. Le clic droit verrouille ou déverrouille le panneau. **Terminer** rend 
 
 Le directeur d'évolution propose aussi des défis facultatifs selon les habitats, les espèces
 et les événements de la partie. Il signale les occasions et les dangers sans modifier les gènes.
+
+Le menu **Nouvelle partie** propose aussi **L’archipel**, **Le long hiver** et **Le dernier refuge**.
+Leurs objectifs, restrictions, coûts et éventuels plafonds de recherche
+s’affichent avant le départ. Consultez **Partie** pour le résultat et les records par graine.
 
 ## Commandes
 
@@ -236,9 +270,10 @@ et les événements de la partie. Il signale les occasions et les dangers sans m
 | Utiliser le pouvoir | clic gauche (maintenu pour les pinceaux) |
 | Suivre une créature | double-clic |
 | Annuler | Ctrl+Z |
+| Rétablir un trait de relief en bac à sable | Ctrl+Maj+Z |
 | Pause / vitesse | Espace, + / - |
 | Changer de carte | H |
-| Menu | Échap |
+| Fermer le panneau actif, quitter un outil ou ouvrir la pause | Échap |
 
 ## Autres fonctionnalités
 
@@ -266,6 +301,8 @@ Tout se règle dans l'éditeur, dans `Content/` :
   exemple un « Custom factor » (toxicité, salinité…) relié à un gène de tolérance.
 - **Pouvoirs** : `Data/Powers/DA_Power_*` ; chaque pouvoir est une liste d'actions à combiner, ou
   à écrire en Blueprint.
+- **Édition, recherche et scénarios** : `Data/Powers/DA_Tool_*`, `Data/DA_ResearchTree`,
+  `Data/DA_Chronicle` et `Data/Levels/DA_Challenge_*`.
 - **Flore** : `Data/DA_Flora` (maillages, biomes, densités) ; **faune décorative** : composant
   *Ambient Life* de `Blueprints/BP_Planet`.
 
@@ -274,5 +311,14 @@ Tout se règle dans l'éditeur, dans `Content/` :
 Ouvrez `evolution.uproject` avec Unreal Engine 5.9 puis cliquez sur *Play* (la carte du jeu est
 `L_Planet`, le menu principal `L_MainMenu`). Le dossier `Tools/` contient des scripts pour compiler,
 générer le contenu, traduire et lancer le jeu en ligne de commande.
+
+Depuis la racine du projet, en PowerShell et avec l’éditeur fermé :
+
+```powershell
+.\Tools\Build.ps1
+.\Tools\RunGame.ps1 -Map /Game/Maps/L_MainMenu
+```
+
+Les panneaux et le parcours de vérification sont détaillés dans l’[inventaire de l’interface](Docs/UI/Inventaire.md).
 
 Les créatures, plantes et effets sont des modèles provisoires, faits pour être remplacés.

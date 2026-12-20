@@ -1,4 +1,27 @@
-# Inventaire de l’interface 5D et parcours de contrôle 6A
+# Inventaire de l’interface, de la 5D à la phase 6
+
+## Accès et informations en phase 6
+
+| Écran ou panneau | Accès | Données et commandes |
+|---|---|---|
+| Nouvelle partie | Menu principal | Planète générée, plaine, océan, modèles et défis. Graine, vie de départ, Évolution libre, règles, outils autorisés, coûts et records selon le départ |
+| Sauvegarde et modèle | Échap, menu de pause | Sauvegarder la partie ou **Garder comme modèle**. **Continuer** reprend une sauvegarde. **Repartir de ce monde** relance le terrain, le niveau de la mer, le climat et le sol depuis Nouvelle partie |
+| Édition | Barre du bas | Outils groupés par famille, taille du pinceau en cases, force, douceur et aperçu sur le terrain. Le survol indique le geste, les bénéfices, les risques et les conditions de déblocage |
+| Relief et niveau marin | Édition, Terrain | **Creuser**, **Élever**, **Lisser**, **Aplanir**. Alt+clic prélève une altitude en mètres. Le niveau marin propose un aperçu, l’application, la conservation du monde avant application ou l’abandon |
+| Annulation et favoris | Barre du bas | Ctrl+Z ou **Annuler** pour le relief. Ctrl+Maj+Z pour rétablir les traits en édition libre. En édition payante, délai de dix secondes réelles et remboursement du dernier trait. **Épingler** ajoute l’outil aux **Favoris** |
+| Recherche | **Livre de la planète**, dans le bandeau des effectifs | Prochain palier, critères et compteurs, arbre complet, choix disponibles, prérequis, capacité d’accueil, gènes et éléments de palette |
+| Chronique | Onglet du livre | Interventions, premières, ères et événements datés. Filtres et accès au lieu. Le détail distingue suites établies, hypothèses locales et événements contemporains |
+| Codex | Livre ou **Page du codex** dans l’inspecteur | Espèces vivantes ou éteintes, lignée, effectifs, habitats, alimentation, traits, histoire et spécimens remarquables. Accès à la galerie des ancêtres |
+| Fiche de vie | Livre ou **Fiche de vie** dans l’inspecteur | Animal suivi, besoins, santé, activité, milieu, famille et origine connue des gènes. Résumé, détail et niveau expert |
+| Partie | Onglet du livre | Bilan de la planète, progression et issue du défi, records par graine et mode |
+
+En mode **Observer**, les commandes du temps et les effectifs restent à l’écran. Le repère de
+l’animal suivi garde sa génération, son énergie et son âge. Échap ou **Afficher l’interface**
+ramène les panneaux. En mode **Disposition**, glissez un panneau pour le déplacer, glissez
+avec Maj pour le redimensionner, faites un clic droit pour le verrouiller. **Par défaut** restaure
+la disposition d’origine.
+
+## Captures de référence 5D et 6A
 
 Référence du 19 décembre 2026, code `84ddd91`, français, 1920 × 1080.
 [Menu](5D/menu.png) · [Planète](5D/Orbit.png) · [Terre](5D/Island.png) · [Suivi](5D/Follow.png) · [Galerie](5D/Tree.png) · [Labo](5D/Lab.png) · [Rives](5D/Shores.png) · [Accélération](5D/Rush.png).
@@ -51,14 +74,15 @@ sans remplacer le contenu. La carte et sa légende restent en place pendant la c
 autre famille. En mode **Observer**, les panneaux latéraux se replient à la demande. Les effectifs
 et leurs tendances restent visibles avec les commandes du temps.
 
-Échap ferme le menu de pause, la comparaison, Recherche, Disposition, Observer ou la galerie selon l’état.
+Échap ferme le menu de pause, la comparaison, le livre, Disposition, Observer ou la galerie selon l’état.
 Sur la planète, il annule une confirmation, quitte l’outil, cesse le suivi ou ouvre la pause. Cliquer à nouveau sur l’outil le désélectionne.
 
-## Outils du niveau de départ
+## Outils du niveau de départ en 5D et 6A
 
 Les touches 1 à 0 et leurs équivalents du pavé numérique restent liés aux emplacements d’origine.
-Le rayon est en cases, le coût en énergie par application. Le nom, la description et les valeurs
-proviennent des définitions du niveau. Le geste se fait au clic gauche sur la planète.
+Les rayons (en cases) et coûts (en énergie par application) ci-dessous sont ceux de la référence
+6A. En phase 6, le pinceau commun règle le rayon des outils compatibles et les coûts suivent
+les règles du monde ou du défi. Le geste se fait au clic gauche sur la planète.
 
 | Outil | Accès 5D | Accès 6A | Rayon / coût | Geste ou particularité |
 |---|---|---|---|---|
@@ -83,10 +107,11 @@ proviennent des définitions du niveau. Le geste se fait au clic gauche sur la p
 | Bénédiction | Labo 19 | Pouvoirs | 1,5 / 20 | Choisir le gène, cliquer, 240 s |
 | Colonies jumelles | Labo 20 | Labo | 0 / 24 | Cliquer sur deux terres pour l’espèce inspectée |
 
-## Contrôles de la 6A
+## Contrôles de l’interface
 
 Le parcours inclut un nom long dans la galerie et le journal, le détail d’une case sous plusieurs
-effets, une météorite sélectionnée, Recherche, Disposition et le menu de pause. L’option `-Large`
+effets, une météorite sélectionnée, Recherche, Disposition et le menu de pause. Il couvre aussi
+l’aperçu d’un outil, le changement de niveau marin et la palette. L’option `-Large`
 agrandit le texte sans modifier les préférences du joueur. Les contrôles portent sur le cadrage
 et les intersections des panneaux du HUD, le déplacement, le verrouillage, la taille et la remise
 à zéro, l’ordre des dix raccourcis, le choix d’un favori et l’annulation du relief avec remboursement.
@@ -105,6 +130,7 @@ foreach ($height in 720,1080,1440) {
     foreach ($culture in "fr","en") {
         .\Tools\CaptureUI.ps1 -Height $height -Culture $culture -Large
         .\Tools\CaptureUI.ps1 -Height $height -Culture $culture -Large -Menu
+        .\Tools\CaptureUI.ps1 -Height $height -Culture $culture -Large -Book
     }
 }
 .\Tools\CaptureUI.ps1 -Height 1080 -Culture fr -Laboratory
@@ -113,9 +139,15 @@ foreach ($height in 720,1080,1440) {
 Le scénario de laboratoire complet ajoute la sauvegarde et le rechargement, l’expiration des
 effets, les signets du journal et l’objectif de froid. Il crée une sauvegarde de test distincte
 `EvoUITest_<identifiant>` dans `Saved/SaveGames`.
+Le scénario `-Book` parcourt la recherche avant et après un palier, la chronique et le détail
+d’un geste, le codex et un spécimen, les trois niveaux de la fiche de vie et le bilan d’un défi.
 
 ## Essais joueur
 
-Sur une partie neuve, demander de créer une île, de revenir en arrière et de lire l’altitude
-sans indiquer les commandes. Rejouer ensuite l’essai des deux rives de la 5D. Relever à deux
-minutes les changements visibles et à cinq minutes l’hypothèse, le témoin et les aides reçues.
+La validation joueur de la ligne 6A « Organiser les commandes autour de la planète » reste
+ouverte. Sur une partie neuve, observer si le joueur trouve de lui-même comment créer une île,
+annuler le geste et lire l’altitude. Pendant l’essai, vérifier que les panneaux laissent la zone
+visée visible et qu’un clic sur un panneau ne peint pas le terrain. Faire essayer Observer,
+le retour aux outils et la remise à zéro de la disposition. Rejouer ensuite l’essai des deux
+rives de la 5D. Relever à deux minutes les changements visibles et à cinq minutes l’hypothèse,
+le témoin et les aides reçues.
