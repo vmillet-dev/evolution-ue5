@@ -4,14 +4,10 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
-**7C-2 — fin de C3 : séquences du podium.** La 7C-1 est faite (21/12/2026), avec les métriques du podium
-(`evo.TestGaits`, 216/216 dans les seuils). Les séquences par corps sont faites (`podium.txt` : trois images par corps en marche, 42 captures). Reste :
-- la montée complète du grimpeur (sol, tronc, cime, branche, retour), qui demande de piloter l'animal ;
-- les transitions de couche (terrier, eau, décollage) ;
-- l'import des courbes Blender pour les nouveaux gestes ;
-- le coût d'affichage avant et après à effectif égal.
-
-Puis la 7D. Lire [PHASE_7_CORPS.md](PHASE_7_CORPS.md), section 7C.
+**7D-1 — D1 et D2 : membres et préhension.** La 7C est faite (21/12/2026) : pose pilotée par les appuis (7C-1), puis
+passages entre couches, montée complète du grimpeur et coût à effectif égal (7C-2). Lire la section 7D de l'instruction
+technique et [PHASE_7_CORPS.md](PHASE_7_CORPS.md) (sections 7C et 7C-2 : repères de pose `FEvoSkeletonPose::Marks`, sur lesquels
+les pièces de la 7D s'attachent).
 
 ## À lire au début d'une session
 
@@ -37,7 +33,7 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [x] | 7B-2 | B3 : mutation et viabilité (et verrous de recherche du graphe) |
 | [x] | 7B-3 | B4 et B5 : recherche, spéciation, sauvegarde |
 | [x] | 7C-1 | C1 et C2 : pose pilotée par les appuis (et métriques du podium) |
-| [ ] | 7C-2 | C3 : podium et métriques |
+| [x] | 7C-2 | C3 : podium et métriques (et passages entre couches, coût à effectif égal) |
 | [ ] | 7D-1 | D1 et D2 : membres et préhension |
 | [ ] | 7D-2 | D3 et D4 : actions et premières historiques |
 | [ ] | 7E-1 | E1 et E2 : champs, cadence, sauvegarde |
@@ -109,3 +105,13 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 - **Compiler avec l'éditeur ouvert** : `Saved/Phase7B` est une copie du projet dont `Source` et `Tools` sont des
   jonctions vers le dépôt. Faire `& Saved\Phase7B\Tools\Build.ps1 -IgnoreLiveCoding`, puis lancer les scripts par
   `Saved\Phase7B\Tools\*.ps1`. Recopier dans le dépôt les assets régénérés (`Content/Charters`).
+- **7C-2, passages entre couches** (`Creatures/EvoLayerMoves.*`) : une fonction pure dit où est le corps pendant un
+  changement de couche. Le podium (`evo.TestGaits`, 264 lignes) la mesure avec le même support analytique que le rendu
+  (sol au pied de l'arbre et cylindre du tronc). La semelle d'un pied posé est désormais tenue au point du monde (plus de
+  reprojection le long du bas du corps). Gestes Blender de ces passages : pas faits.
+- **Coût d'affichage à effectif égal** : `Saved/Phase7A` est une copie du projet au commit b13bc07 (fin de la 7A, sources
+  tirées par `git archive`, `Content` copié), avec le même découpage de `evo.Visuals` ajouté à la main (poses et états,
+  assemblage, squelettes, tampons). `cost_scene.txt` y écrit `CostScene.sav` (v12) ; `cost_compare.txt` le charge dans les
+  deux versions. Le bruit d'une session à l'autre est de l'ordre de 0,3 ms : toujours alterner les versions et comparer
+  des médianes. Reste +0,05 à 0,19 ms dans la boucle sur tous les animaux, attribué à la taille de l'individu depuis la 7B
+  (piste du chantier d'optimisation : sortir `FEvoDevelopedBody` de l'individu).

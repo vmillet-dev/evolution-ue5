@@ -318,18 +318,26 @@ int32 UEvoVegetationComponent::ChooseType(const FSlot& Slot, uint8 Biome, float 
 
 bool UEvoVegetationComponent::FindNearestCrown(int32 Cell, const FVector& Position, FVector& OutCrown) const
 {
+	FVector Base;
+	return FindNearestTree(Cell, Position, OutCrown, Base);
+}
+
+bool UEvoVegetationComponent::FindNearestTree(int32 Cell, const FVector& Position, FVector& OutCrown, FVector& OutBase) const
+{
 	if (!Crowns.IsValidIndex(Cell) || Crowns[Cell].IsEmpty())
 	{
 		return false;
 	}
 	double Best = UE_BIG_NUMBER;
-	for (const FVector& Crown : Crowns[Cell])
+	for (int32 Index = 0; Index < Crowns[Cell].Num(); ++Index)
 	{
+		const FVector& Crown = Crowns[Cell][Index];
 		const double Distance = FVector::DistSquared(Crown, Position);
 		if (Distance < Best)
 		{
 			Best = Distance;
 			OutCrown = Crown;
+			OutBase = CrownBases.IsValidIndex(Cell) && CrownBases[Cell].IsValidIndex(Index) ? CrownBases[Cell][Index] : Crown;
 		}
 	}
 	return true;
@@ -420,6 +428,8 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 	const float Step = GrowthSpeed * DeltaTime;
 	Crowns.SetNum(Grid.Num());
 	for (auto& CellCrowns : Crowns) { CellCrowns.Reset(); }
+	CrownBases.SetNum(Grid.Num());
+	for (auto& CellBases : CrownBases) { CellBases.Reset(); }
 	TArray<bool, TInlineAllocator<64>> TypeActive;
 	TypeActive.SetNum(Types.Num());
 	for (int32 T = 0; T < Types.Num(); ++T)
@@ -585,6 +595,7 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		if (Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) && Slot.Scale >= 0.75f)
 		{
 			Crowns[Cell].Add(Base + Rotation.GetUpVector() * (Height * 0.89f));
+			CrownBases[Cell].Add(Base);
 		}
 		if (bClearView && (Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) || Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Understory) || Type.Anchor == EEvoFloraAnchor::TreeCrown)
 			&& BlocksView(Base + Up * (Height * 0.6f)))

@@ -1,0 +1,350 @@
+# Phase 7C: moves between layers as the game draws them (Saved\Screenshots\WindowsEditor\Evolution\moves_*.png), an image
+# every eighth of a second. The climber up its tree, to the next crown and back down; the swimmer into the sea, to the floor
+# and back up; the quadruped into a burrow and out; the glider into the air and back. evo.PodiumMove steers the followed
+# animal (a move under way is dropped). Disposable world.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\podium_moves.txt
+wait 3
+evo.NewGame 8919
+evo.Skip 300
+evo.Speed 1
+evo.Gallery close
+evo.Podium 10 0.03 forest
+evo.PodiumMove ground
+wait 2
+evo.PodiumMove canopy
+evo.Shot moves_climb_00 noui
+wait 0.12
+evo.Shot moves_climb_01 noui
+wait 0.12
+evo.Shot moves_climb_02 noui
+wait 0.12
+evo.Shot moves_climb_03 noui
+wait 0.12
+evo.Shot moves_climb_04 noui
+wait 0.12
+evo.Shot moves_climb_05 noui
+wait 0.12
+evo.Shot moves_climb_06 noui
+wait 0.12
+evo.Shot moves_climb_07 noui
+wait 0.12
+evo.Shot moves_climb_08 noui
+wait 0.12
+evo.Shot moves_climb_09 noui
+wait 0.12
+evo.Shot moves_climb_10 noui
+wait 0.12
+evo.Shot moves_climb_11 noui
+wait 0.12
+evo.Shot moves_climb_12 noui
+wait 0.12
+evo.Shot moves_climb_13 noui
+wait 0.12
+evo.Shot moves_climb_14 noui
+wait 0.12
+evo.Shot moves_climb_15 noui
+wait 0.12
+evo.Shot moves_climb_16 noui
+wait 0.12
+evo.Shot moves_climb_17 noui
+wait 0.12
+evo.Shot moves_climb_18 noui
+wait 0.12
+evo.Shot moves_climb_19 noui
+wait 0.12
+evo.PodiumMove branch
+evo.Shot moves_branch_00 noui
+wait 0.12
+evo.Shot moves_branch_01 noui
+wait 0.12
+evo.Shot moves_branch_02 noui
+wait 0.12
+evo.Shot moves_branch_03 noui
+wait 0.12
+evo.Shot moves_branch_04 noui
+wait 0.12
+evo.Shot moves_branch_05 noui
+wait 0.12
+evo.Shot moves_branch_06 noui
+wait 0.12
+evo.Shot moves_branch_07 noui
+wait 0.12
+evo.Shot moves_branch_08 noui
+wait 0.12
+evo.Shot moves_branch_09 noui
+wait 0.12
+evo.Shot moves_branch_10 noui
+wait 0.12
+evo.Shot moves_branch_11 noui
+wait 0.12
+evo.Shot moves_branch_12 noui
+wait 0.12
+evo.Shot moves_branch_13 noui
+wait 0.12
+evo.Shot moves_branch_14 noui
+wait 0.12
+evo.Shot moves_branch_15 noui
+wait 0.12
+evo.PodiumMove ground
+evo.Shot moves_descend_00 noui
+wait 0.12
+evo.Shot moves_descend_01 noui
+wait 0.12
+evo.Shot moves_descend_02 noui
+wait 0.12
+evo.Shot moves_descend_03 noui
+wait 0.12
+evo.Shot moves_descend_04 noui
+wait 0.12
+evo.Shot moves_descend_05 noui
+wait 0.12
+evo.Shot moves_descend_06 noui
+wait 0.12
+evo.Shot moves_descend_07 noui
+wait 0.12
+evo.Shot moves_descend_08 noui
+wait 0.12
+evo.Shot moves_descend_09 noui
+wait 0.12
+evo.Shot moves_descend_10 noui
+wait 0.12
+evo.Shot moves_descend_11 noui
+wait 0.12
+evo.Shot moves_descend_12 noui
+wait 0.12
+evo.Shot moves_descend_13 noui
+wait 0.12
+evo.Shot moves_descend_14 noui
+wait 0.12
+evo.Shot moves_descend_15 noui
+wait 0.12
+evo.Shot moves_descend_16 noui
+wait 0.12
+evo.Shot moves_descend_17 noui
+wait 0.12
+evo.Shot moves_descend_18 noui
+wait 0.12
+evo.Shot moves_descend_19 noui
+wait 0.12
+evo.Podium 12 0.03 shore
+wait 2
+evo.PodiumMove water
+evo.Shot moves_shore_00 noui
+wait 0.12
+evo.Shot moves_shore_01 noui
+wait 0.12
+evo.Shot moves_shore_02 noui
+wait 0.12
+evo.Shot moves_shore_03 noui
+wait 0.12
+evo.Shot moves_shore_04 noui
+wait 0.12
+evo.Shot moves_shore_05 noui
+wait 0.12
+evo.Shot moves_shore_06 noui
+wait 0.12
+evo.Shot moves_shore_07 noui
+wait 0.12
+evo.Shot moves_shore_08 noui
+wait 0.12
+evo.Shot moves_shore_09 noui
+wait 0.12
+evo.Shot moves_shore_10 noui
+wait 0.12
+evo.Shot moves_shore_11 noui
+wait 0.12
+evo.Shot moves_shore_12 noui
+wait 0.12
+evo.Shot moves_shore_13 noui
+wait 0.12
+evo.Shot moves_shore_14 noui
+wait 0.12
+evo.Shot moves_shore_15 noui
+wait 0.12
+evo.PodiumMove seabed
+evo.Shot moves_dive_00 noui
+wait 0.12
+evo.Shot moves_dive_01 noui
+wait 0.12
+evo.Shot moves_dive_02 noui
+wait 0.12
+evo.Shot moves_dive_03 noui
+wait 0.12
+evo.Shot moves_dive_04 noui
+wait 0.12
+evo.Shot moves_dive_05 noui
+wait 0.12
+evo.Shot moves_dive_06 noui
+wait 0.12
+evo.Shot moves_dive_07 noui
+wait 0.12
+evo.Shot moves_dive_08 noui
+wait 0.12
+evo.Shot moves_dive_09 noui
+wait 0.12
+evo.Shot moves_dive_10 noui
+wait 0.12
+evo.Shot moves_dive_11 noui
+wait 0.12
+evo.Shot moves_dive_12 noui
+wait 0.12
+evo.Shot moves_dive_13 noui
+wait 0.12
+evo.Shot moves_dive_14 noui
+wait 0.12
+evo.Shot moves_dive_15 noui
+wait 0.12
+evo.PodiumMove water
+evo.Shot moves_surface_00 noui
+wait 0.12
+evo.Shot moves_surface_01 noui
+wait 0.12
+evo.Shot moves_surface_02 noui
+wait 0.12
+evo.Shot moves_surface_03 noui
+wait 0.12
+evo.Shot moves_surface_04 noui
+wait 0.12
+evo.Shot moves_surface_05 noui
+wait 0.12
+evo.Shot moves_surface_06 noui
+wait 0.12
+evo.Shot moves_surface_07 noui
+wait 0.12
+evo.Shot moves_surface_08 noui
+wait 0.12
+evo.Shot moves_surface_09 noui
+wait 0.12
+evo.Shot moves_surface_10 noui
+wait 0.12
+evo.Shot moves_surface_11 noui
+wait 0.12
+evo.Shot moves_surface_12 noui
+wait 0.12
+evo.Shot moves_surface_13 noui
+wait 0.12
+evo.Shot moves_surface_14 noui
+wait 0.12
+evo.Shot moves_surface_15 noui
+wait 0.12
+evo.Podium 3 0.025
+wait 2
+evo.PodiumMove burrow
+evo.Shot moves_dig_00 noui
+wait 0.12
+evo.Shot moves_dig_01 noui
+wait 0.12
+evo.Shot moves_dig_02 noui
+wait 0.12
+evo.Shot moves_dig_03 noui
+wait 0.12
+evo.Shot moves_dig_04 noui
+wait 0.12
+evo.Shot moves_dig_05 noui
+wait 0.12
+evo.Shot moves_dig_06 noui
+wait 0.12
+evo.Shot moves_dig_07 noui
+wait 0.12
+evo.Shot moves_dig_08 noui
+wait 0.12
+evo.Shot moves_dig_09 noui
+wait 0.12
+evo.Shot moves_dig_10 noui
+wait 0.12
+evo.Shot moves_dig_11 noui
+wait 0.12
+evo.PodiumMove ground
+evo.Shot moves_out_00 noui
+wait 0.12
+evo.Shot moves_out_01 noui
+wait 0.12
+evo.Shot moves_out_02 noui
+wait 0.12
+evo.Shot moves_out_03 noui
+wait 0.12
+evo.Shot moves_out_04 noui
+wait 0.12
+evo.Shot moves_out_05 noui
+wait 0.12
+evo.Shot moves_out_06 noui
+wait 0.12
+evo.Shot moves_out_07 noui
+wait 0.12
+evo.Shot moves_out_08 noui
+wait 0.12
+evo.Shot moves_out_09 noui
+wait 0.12
+evo.Shot moves_out_10 noui
+wait 0.12
+evo.Shot moves_out_11 noui
+wait 0.12
+evo.Podium 11 0.04
+wait 2
+evo.PodiumMove air
+evo.Shot moves_takeoff_00 noui
+wait 0.12
+evo.Shot moves_takeoff_01 noui
+wait 0.12
+evo.Shot moves_takeoff_02 noui
+wait 0.12
+evo.Shot moves_takeoff_03 noui
+wait 0.12
+evo.Shot moves_takeoff_04 noui
+wait 0.12
+evo.Shot moves_takeoff_05 noui
+wait 0.12
+evo.Shot moves_takeoff_06 noui
+wait 0.12
+evo.Shot moves_takeoff_07 noui
+wait 0.12
+evo.Shot moves_takeoff_08 noui
+wait 0.12
+evo.Shot moves_takeoff_09 noui
+wait 0.12
+evo.Shot moves_takeoff_10 noui
+wait 0.12
+evo.Shot moves_takeoff_11 noui
+wait 0.12
+evo.Shot moves_takeoff_12 noui
+wait 0.12
+evo.Shot moves_takeoff_13 noui
+wait 0.12
+evo.Shot moves_takeoff_14 noui
+wait 0.12
+evo.Shot moves_takeoff_15 noui
+wait 0.12
+evo.PodiumMove ground
+evo.Shot moves_landing_00 noui
+wait 0.12
+evo.Shot moves_landing_01 noui
+wait 0.12
+evo.Shot moves_landing_02 noui
+wait 0.12
+evo.Shot moves_landing_03 noui
+wait 0.12
+evo.Shot moves_landing_04 noui
+wait 0.12
+evo.Shot moves_landing_05 noui
+wait 0.12
+evo.Shot moves_landing_06 noui
+wait 0.12
+evo.Shot moves_landing_07 noui
+wait 0.12
+evo.Shot moves_landing_08 noui
+wait 0.12
+evo.Shot moves_landing_09 noui
+wait 0.12
+evo.Shot moves_landing_10 noui
+wait 0.12
+evo.Shot moves_landing_11 noui
+wait 0.12
+evo.Shot moves_landing_12 noui
+wait 0.12
+evo.Shot moves_landing_13 noui
+wait 0.12
+evo.Shot moves_landing_14 noui
+wait 0.12
+evo.Shot moves_landing_15 noui
+wait 0.12
+evo.Quit

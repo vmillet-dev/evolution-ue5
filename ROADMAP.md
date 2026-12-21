@@ -1292,19 +1292,20 @@ cette tranche n'est pas terminée.
   ondulation de l'axe, équilibre du bipède, membres vestigiaux qui traînent passivement.
 - [ ] Rôles de membre : appui, prise, nage, fouille, vol. Transitions entre allures, virages, pentes,
   changements de vitesse. *(en cours : appui, moignons qui rament, transitions, virages, pentes et
-  changements de vitesse faits et mesurés ; prise et vol avec les mains et les ailes de la 7D)*
-- [ ] Vérifier par **métriques automatiques** (glissement des pieds, pénétration du sol, butées
+  changements de vitesse faits et mesurés ; passages entre couches — montée et descente d'un tronc, branche à branche,
+  terrier, envol, plongée, entrée dans l'eau — faits et mesurés en 7C-2 ; prise et vol avec les mains et les ailes de la 7D)*
+- [x] Vérifier par **métriques automatiques** (glissement des pieds, pénétration du sol, butées
   d'articulation, saccades), en plus des images fixes. Capturer de courtes séquences sur un
   « podium » de douze corps de référence (serpent, bourgeons, saurien, quadrupède, bipède,
-  hexapode, long cou, grimpeur, planeur, nageur…). *(en cours : métriques automatiques faites,
-  216/216 dans les seuils, séquences capturées `podium.txt` ; montée complète du grimpeur à faire)*
+  hexapode, long cou, grimpeur, planeur, nageur…). *(264/264 dans les seuils, dont 48 passages entre
+  couches ; séquences `podium.txt` et `podium_moves.txt`, dont la montée complète du grimpeur)*
 - [x] Coût d'affichage mesuré par `evo.Visuals` : pas d'acteur par créature, LOD des membres. Pièces
   et animations Blender toujours remplaçables par Data Asset.
 
 **Validation** — Le podium passe les métriques ; le coût d'affichage reste dans le budget mesuré avant
 la phase.
 
-#### 7C — Pose pilotée par les appuis (21/12/2026, séquences capturées encore à faire)
+#### 7C — Pose pilotée par les appuis (21/12/2026)
 
 Conception : [Docs/PHASE_7_CORPS.md](Docs/PHASE_7_CORPS.md), section 7C.
 
@@ -1321,8 +1322,28 @@ Conception : [Docs/PHASE_7_CORPS.md](Docs/PHASE_7_CORPS.md), section 7C.
 - **Coût** : les ancres sont sans écart mesurable sur une même scène (285 animaux, 2,1 à 2,4 ms de mise à jour).
 
 Séquences par corps : `Tools/Scripts/podium.txt` (`evo.Podium <corps>` donne un corps du podium à un adulte en terrain
-dégagé et le suit, trois images par corps). Reste à faire : la montée complète du grimpeur, les transitions de couche et la
-mesure du coût avant et après à effectif égal.
+dégagé et le suit, trois images par corps).
+
+**7C-2 — Passages entre couches** (21/12/2026). Conception : [Docs/PHASE_7_CORPS.md](Docs/PHASE_7_CORPS.md), section 7C-2.
+
+- **Avant**, tout changement de couche sur place (terrier, envol, plongée compris) dressait le corps comme contre un tronc,
+  et la montée allait en ligne droite du sol à la cime.
+- **Maintenant** (`EvoLayerMoves`, fonction pure appelée par le rendu, la caméra et le podium) : le grimpeur marche au pied
+  de l'arbre dessiné, se dresse contre l'écorce, monte les pieds serrés autour du tronc, bascule dans la couronne, descend
+  tête la première ; il bondit de cime en cime. Terrier nez en avant, envol et plongée en virage, entrée dans l'eau en
+  marchant sur le fond. Formes réglables par jeu de visuels (`FEvoSkeletonLook::LayerMoves`).
+- **Pieds ancrés** : c'est la semelle qui reste au point du monde où elle s'est posée (la cheville tourne autour) ;
+  la nage s'installe progressivement au lieu de basculer d'un coup.
+- **Podium** : 264/264 (dix trajets de plus, glissement nul sur l'écorce). `podium_moves.txt` filme chaque passage
+  (`evo.PodiumMove` pilote l'animal suivi).
+- **Contrôles** : bancs identiques au témoin 7B (30 graines), articulations identiques au témoin 7C, `evo.TestCamera` PASSED.
+- **Coût à effectif égal** : même scène v12 (graine 8919, minute 30, 795 animaux) chargée par la version d'avant la 7B et
+  par celle-ci (`cost_scene.txt`, `cost_compare.txt`). Mêmes animaux dessinés, mêmes perles. Médianes de mise à jour :
+  1,14 contre 1,39 ms en scène figée à mi-hauteur, 1,18 contre 1,14 près du sol, 1,70 contre 1,61 et 1,29 contre 1,51 en
+  partie. Squelettes, assemblage et tampons coûtent pareil ; l'écart restant (0,05 à 0,19 ms) est dans la boucle sur tous
+  les animaux et vient d'un individu plus gros depuis la 7B. Deux surcoûts de la 7C corrigés en chemin : les ancres dans
+  l'état de chaque animal et le contrôle de couche sur chaque marcheur.
+- **Pas fait** : les gestes de ces passages ne s'importent pas encore de Blender (`FEvoGaitCurves`).
 
 ### 7D — Mains et manipulation
 

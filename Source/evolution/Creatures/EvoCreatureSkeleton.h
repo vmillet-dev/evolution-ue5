@@ -30,8 +30,8 @@ struct FEvoSkeletonBead
 };
 
 /**
- * Contacts of one animal kept from frame to frame (phase 7C): a planted foot stays where it touched the ground, in planet
- * coordinates, until it lifts; the swing starts from where the foot really was. Kept by the renderer per creature Id, reset
+ * Contacts of one animal kept from frame to frame (phase 7C): the sole of a planted foot stays where it touched the support, in planet
+ * coordinates, until it lifts (the ankle turns over it as the body tilts); the swing starts from where the foot really was. Kept by the renderer per creature Id, reset
  * on a jump, a reload, a change of detail or of the number of legs. Without it (probes, far bodies) feet follow the cycle.
  */
 struct FEvoFootAnchors
@@ -53,7 +53,8 @@ struct FEvoFootAnchors
 	/** Cycle of the previous frame (quick steps progress with it). */
 	float LastCycle = 0.f;
 	bool bHasCycle = false;
-	void Reset() { for (FFoot& F : Feet) { F = FFoot(); } Legs = -1; }
+	/** Feet are only written once Legs is set: anchors never used (far bodies) cost nothing to reset every frame. */
+	void Reset() { if (Legs < 0) { return; } for (FFoot& F : Feet) { F = FFoot(); } Legs = -1; }
 };
 
 /** What drives the pose this frame. */
@@ -67,8 +68,13 @@ struct FEvoSkeletonInput
 	float WalkAmount = 0.f;
 	float EatAmount = 0.f;
 	float AlertAmount = 0.f;
+	/** Floating (0..1): feet blend from the ground to paddling as the water deepens. */
 	float SwimAmount = 0.f;
 	float GlideAmount = 0.f;
+	/** Legs stretched fore and aft in a leap between crowns (0..1). */
+	float LeapAmount = 0.f;
+	/** Half width the feet may spread on a narrow support (a trunk); 0: free. */
+	float Grip = 0.f;
 	float Fade = 1.f;
 	float Time = 0.f;
 	float IdHash = 0.f;
@@ -85,6 +91,9 @@ struct FEvoSkeletonInput
 	/** Contacts kept from the previous frames (near the camera only), and where the body stands in the planet. */
 	FEvoFootAnchors* Anchors = nullptr;
 	FTransform BodyToWorld = FTransform::Identity;
+	/** Optional: a local point of the given radius pushed out of the support along its real normal (the tail lying on the
+	 *  ground below a body standing on a trunk). Without it the tail only rises above GroundHeight. */
+	TFunction<FVector(const FVector&, float)> PushOut;
 	/** Heading change per step cycle (radians, + to the left): feet land ahead on the arc of the turn. */
 	float TurnPerCycle = 0.f;
 };

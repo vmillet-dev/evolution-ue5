@@ -29,6 +29,8 @@ public:
 
 	/** Positions on visible tree crowns, in planet space. Rendering only. */
 	bool FindNearestCrown(int32 Cell, const FVector& Position, FVector& OutCrown) const;
+	/** The same crown and the foot of its trunk (where the tree stands on the ground), for animals climbing it. */
+	bool FindNearestTree(int32 Cell, const FVector& Position, FVector& OutCrown, FVector& OutBase) const;
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void OnUnregister() override;
@@ -122,6 +124,8 @@ private:
 	TArray<int32> LayerTypes[static_cast<int32>(EEvoFloraLayer::Count)];
 	TArray<FSlot> Slots;
 	TArray<TArray<FVector, TInlineAllocator<4>>> Crowns;
+	/** Foot of the trunk of each crown (same order). */
+	TArray<TArray<FVector, TInlineAllocator<4>>> CrownBases;
 	int32 BuiltWorldGeneration = INDEX_NONE;
 	float Timer = 0.f;
 	float LastUpdateMs = 0.f;

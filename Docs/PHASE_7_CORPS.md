@@ -189,7 +189,9 @@ transmission). Le nœud et un palier de plus sont ajoutés aux anciens arbres à
 - **La phase des pas** suit le déplacement réellement affiché dans le plan tangent : un virage, un bonus de pente ou un
   ×100 ne font plus glisser les pieds. Elle avance d'un demi-cycle par image au plus.
 - **Pieds ancrés** (`FEvoFootAnchors`, état de rendu de chaque animal près de la caméra) :
-  - un pied posé reste où il a touché le sol, en coordonnées de planète, jusqu'à ce qu'il se lève ;
+  - la semelle d'un pied posé reste où elle a touché le support, en coordonnées de planète, jusqu'à ce qu'il se lève ;
+    la cheville tourne autour d'elle quand le corps bascule (7C-2 ; avant, le pied était reposé sur le sol le long du bas
+    du corps, ce qui le faisait glisser quand le corps se dressait contre un tronc) ;
   - le pas repart de là où le pied était et retombe sur la cible du cycle ;
   - dans un virage, il retombe en avant sur l'arc, de la moitié de la rotation de l'appui à venir, autour de sa hanche ;
   - un pied qui sort de portée ou passerait sous le corps fait un pas rapide au lieu de glisser (compté) ;
@@ -197,3 +199,42 @@ transmission). Le nœud et un palier de plus sont ajoutés aux anciens arbres à
   - loin de la caméra, les pieds suivent le cycle.
 - **Repères de pose** (`FEvoSkeletonPose::Marks`) : racine, articulation, extrémité et appui de chaque membre, pattes
   d'abord. Le podium les mesure ; les pièces de la 7D s'y attacheront.
+
+## 7C-2 — Passer d'une couche à l'autre
+
+La simulation décide d'un changement de couche et de sa progression ; l'affichage suivait jusqu'ici une ligne droite entre
+les deux positions et dressait le corps pour **tout** changement sur place, terrier, envol et plongée compris.
+`EvoLayerMoves` (`Creatures/EvoLayerMoves.*`) dit maintenant, pour une progression donnée, où est le corps, vers où il
+regarde et sur quoi ses pieds reposent. C'est une fonction pure : le rendu, la caméra qui suit l'animal et le podium
+l'appellent de la même façon.
+
+- **Montée** (sol ou sous-bois vers la cime, et l'inverse tête la première) :
+  - l'animal marche jusqu'au pied de l'arbre dessiné sous sa cime (`UEvoVegetationComponent::FindNearestTree` garde le pied
+    de chaque tronc) ;
+  - il se dresse comme une échelle qui glisse contre un mur : pattes arrière au sol, pattes avant sur l'écorce, le corps sur
+    la corde entre les deux, qui passe au-dessus de l'angle ;
+  - il monte le long de l'écorce, les pieds resserrés autour du tronc (`Grip`), puis bascule par-dessus dans la couronne.
+
+  Le support (sol au pied de l'arbre et cylindre du tronc, `FEvoLayerSupport`) donne la hauteur sous chaque pied le long
+  du bas du corps et repousse la queue hors du sol selon la vraie normale.
+- **De branche en branche** : le long de la branche, un bond au-dessus du vide (pattes avant tendues, arrière poussées),
+  puis la branche suivante.
+- **Terrier** : nez vers le bas, le corps s'enfonce ; à la sortie, nez vers le haut. Des mottes de terre dès l'entrée.
+- **Envol et atterrissage** : un virage montant (ou descendant), ailes ou membranes qui s'ouvrent, corps incliné dans le
+  virage.
+- **Plongée et remontée** : un virage descendant, le corps qui se remet à plat et reste au-dessus du fond tant qu'il nage.
+- **Entrée dans l'eau et sortie** : l'animal marche sur le fond, puis flotte à mesure que l'eau monte. Le squelette
+  estompe le relief à mesure que la nage vient (`SwimAmount` entre 0 et 1), au lieu de basculer d'un coup à 0,5.
+
+Les formes de ces trajets sont des réglages de chaque jeu de visuels (`FEvoSkeletonLook::LayerMoves`) ; le rayon des troncs
+est `TrunkRadiusRatio` du rendu. Les gestes importés de Blender (`FEvoGaitCurves`) ne couvrent pas encore ces passages.
+
+**Mesures.** Le podium (`evo.TestGaits`) fait dix trajets de plus : montée, descente, branche, terrier, envol,
+atterrissage, plongée, remontée, entrée et sortie de l'eau. Il les juge avec les mêmes seuils, sur l'écorce et le sol au
+pied de l'arbre ou sur le relief ; dans l'eau et dans l'air, seuls les contacts solides sont mesurés. `podium_moves.txt`
+filme chaque passage dans une vraie partie (`evo.PodiumMove` envoie l'animal suivi vers une autre couche).
+
+**Coût.** Les ancres ne sont tenues que pour les animaux dessinés en détail, dans une table à part
+(`UEvoCreatureRendererComponent::NearAnchors`) : rangées dans l'état de chaque animal, elles alourdissaient la boucle sur les
+800 animaux de 0,1 ms. Seuls les animaux qui changent réellement de couche passent par `EvoLayerMoves`. À effectif égal,
+la mise à jour reste du même ordre qu'avant la 7B (journal du 21/12/2026).

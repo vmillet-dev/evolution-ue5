@@ -434,3 +434,18 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   - les bourgeons du serpent sont de petits moignons sur les flancs.
 
   Reste : la montée du grimpeur, les transitions de couche et le coût à effectif égal.
+- 21/12/2026 : 7C-2 : passages entre couches, montée complète du grimpeur, coût à effectif égal. `EvoLayerMoves` dessine les
+  changements de couche : montée par l'écorce (le corps sur la corde entre sol et tronc, pieds serrés autour du tronc,
+  bascule dans la couronne, descente tête la première), bond de cime en cime, terrier, envol et plongée en virage, entrée
+  dans l'eau en marchant sur le fond. Avant, tout changement sur place dressait le corps contre un tronc imaginaire. La
+  semelle d'un pied posé reste au point du monde ; la nage s'installe progressivement.
+  Vérifié :
+  - `evo.TestGaits` : 264/264 dans les seuils (48 lignes de passages). En chemin : ventre dans l'angle sol–tronc jusqu'à 1,8
+    épaisseur (corrigé par la corde), glissement 0,06 à 0,19 dans l'angle (corrigé en tenant la semelle), ventre du nageur dans
+    le fond en plongée 0,26 puis 0,01 ;
+  - `podium_moves.txt` (`evo.PodiumMove`, graine 8919) : 160 images, montée, branche, descente, eau, fond, terrier, envol ;
+  - bancs : 30 graines identiques au témoin 7B ; articulations des 139 corps identiques au témoin 7C ; `evo.TestCamera` PASSED ;
+  - coût : scène v12 de 795 animaux écrite par la version d'avant la 7B, chargée dans les deux. Mêmes animaux et perles
+    (197 et 3 388 à mi-hauteur). Médianes 1,14 → 1,39 ms (figé, mi-hauteur), 1,18 → 1,14 (figé, sol), 1,70 → 1,61 et
+    1,29 → 1,51 (en partie). Deux surcoûts corrigés : ancres dans l'état de chaque animal (−0,1 ms) et contrôle de couche
+    sur chaque marcheur (−0,1 ms). Reste 0,05 à 0,19 ms dans la boucle sur tous les animaux (individu plus gros depuis la 7B).

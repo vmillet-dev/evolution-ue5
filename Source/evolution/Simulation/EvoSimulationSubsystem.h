@@ -229,6 +229,9 @@ public:
 	/** Experiments (dev tools only): gives a living creature another genome, phenotype and abilities recomputed; it becomes a
 	 *  young adult of that body, fed and healthy. */
 	bool DevSetGenome(int32 CreatureId, const FEvoGenome& Genome);
+	/** Experiments (dev tools only): starts a move of a living creature to a cell (its own or a neighbour) and a layer, as its
+	 *  decisions would (the podium's sequences between layers); a move under way is dropped. */
+	bool DevStartMove(int32 CreatureId, int32 Cell, uint8 Layer);
 
 	/** Experiments (dev tools only): shift a gene in every living member of a species (both alleles), phenotypes recomputed. */
 	void DevShiftGene(int32 SpeciesId, int32 Gene, float Delta);

@@ -7,6 +7,7 @@
 #include "Simulation/EvoSimulationTypes.h"
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoCreatureSkeleton.h"
+#include "Creatures/EvoLayerMoves.h"
 #include "EvoCreatureRendererComponent.generated.h"
 
 class AEvoPlanet;
@@ -60,6 +61,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")
 	float CanopyHeight = 0.26f;
 
+	/** Radius of the trunks animals climb, relative to the tree's height (their feet grip the bark). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")
+	float TrunkRadiusRatio = 0.045f;
+
 	/** Behaviour particles alive this frame (all looks), for budget checks. */
 	int32 GetBehaviourParticles() const { return BehaviourParticles; }
 	int32 GetRouteMarkers() const { return RouteMarkers; }
@@ -69,6 +74,10 @@ public:
 	int32 GetSkeletonBeads() const { return SkeletonBeads; }
 	/** CPU time of the last creature update (poses, skeletons, instance buffers), in milliseconds. */
 	float GetLastUpdateMs() const { return LastUpdateMs; }
+	/** Parts of it: assembling the drawn creatures (skeletons included), the skeletons alone, writing the instance buffers. */
+	float GetLastAppendMs() const { return LastAppendMs; }
+	float GetLastBuildMs() const { return LastBuildMs; }
+	float GetLastFlushMs() const { return LastFlushMs; }
 
 private:
 	struct FPose
@@ -84,8 +93,13 @@ private:
 		float AlertAmount = 0.f;
 		/** Floating at the water surface (0..1). */
 		float SwimAmount = 0.f;
-		/** Climbing up or down a trunk (0..1): the body stands up along it. */
-		float ClimbAmount = 0.f;
+		/** Legs stretched in a leap between crowns (0..1), half width of the feet on a trunk. */
+		float LeapAmount = 0.f;
+		float Grip = 0.f;
+		/** Ground at the foot of a tree and its trunk, under a body changing layer (phase 7C); unset elsewhere. */
+		FEvoLayerSupport Support;
+		/** Wading or settling on the sea floor: the relief is the bottom, not the water surface. */
+		bool bUnderWater = false;
 		float Time = 0.f;
 		float Growth = 1.f;
 		float Fade = 1.f;
@@ -115,9 +129,15 @@ private:
 		/** Where the body was drawn last frame: step cycles follow the distance really shown (phase 7C). */
 		FVector LastGround = FVector::ZeroVector;
 		bool bHasLastGround = false;
-		FEvoFootAnchors Anchors;
+		/** Has feet kept planted in NearAnchors (drawn in detail on a support). */
+		bool bAnchors = false;
 		/** Heading change per step cycle, smoothed (feet land ahead in a turn). */
 		float TurnPerCycle = 0.f;
+		/** The move between layers under way (cells and layers) and the heading it began with. */
+		uint64 MoveKey = 0;
+		FVector MoveHeading = FVector::ForwardVector;
+		/** Length, height and front reach of the body (world units) for the path between layers. */
+		FVector MoveBody = FVector(1.f, 0.5f, 0.5f);
 		float AlertTime = -1000.f;
 		uint32 Frame = 0;
 	};
@@ -216,6 +236,8 @@ private:
 	void ComputeGroundAndForward(int32 Cell, uint8 Layer, int32 TargetCell, uint8 TargetLayer, bool bGliding,
 		int32 FacingCell, float Progress, int32 Id, FVector& OutGround, FVector& OutForward, FVector& OutUp) const;
 	float ComputeCreatureScale(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose) const;
+	/** Where a body changing layer is drawn (up a trunk, into a burrow, the air or the sea); false for a plain walk. */
+	bool SolveLayerMove(const FEvoCreature& C, float Progress, const FVector& Heading, const FVector& BodySize, FEvoLayerMovePose& Out) const;
 	void AppendCreature(FVisualRuntime& Visual, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FPose& Pose);
 	bool TryCloseUp(FVisualRuntime& Visual, const FEvoCreature& Creature, const FPose& Pose, float DeltaTime);
 	void ReleaseUnusedActors();
@@ -245,6 +267,9 @@ private:
 	TSet<int32> ActorsTouched;
 	TArray<FGhost> Ghosts;
 	TMap<int32, FRenderState> States;
+	/** Feet kept planted, only for the animals drawn in detail near the camera (a few dozen): kept apart from States, whose
+	 *  entries every animal reads each frame, so these stay small (anchors in every state cost 0.15 ms at 800 animals). */
+	TMap<int32, FEvoFootAnchors> NearAnchors;
 	uint32 FrameCounter = 0;
 	float CachedSpacing = 100.f;
 	FVector CameraLocation = FVector::ZeroVector;
@@ -261,6 +286,8 @@ private:
 	int32 DetailedCreatures = 0;
 	int32 SkeletonBeads = 0;
 	float LastUpdateMs = 0.f;
+	float LastAppendMs = 0.f, LastBuildMs = 0.f, LastFlushMs = 0.f;
+	uint64 AppendCycles = 0, BuildCycles = 0;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> PerceptionRing;

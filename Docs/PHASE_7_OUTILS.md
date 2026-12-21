@@ -146,7 +146,10 @@ milieu, graine, répétition, bras, N0, NT, porteurs, naissances, décès, coût
 - long cou, grimpeur, planeur, nageur.
 
 **Les trajets** : chacun marche droit, démarre et s'arrête, tourne (60° par seconde), monte une pente, et nage ou plane
-pour ceux qui le peuvent. Chaque trajet est échantillonné à 30, 60, 120 et 144 images par seconde, avec les pieds ancrés
+pour ceux qui le peuvent. Depuis la 7C-2, dix passages entre couches (`EvoLayerMoves`) : le grimpeur monte, descend et passe
+de branche en branche ; le quadrupède creuse un terrier, entre dans l'eau et en sort ; le planeur s'envole et se pose ; le
+nageur plonge, remonte, entre dans l'eau et en sort. Les contacts y sont mesurés sur l'écorce, le sol au pied de l'arbre ou
+le relief ; la colonne `worst_stages` donne l'étape du trajet de la pire image. Chaque trajet est échantillonné à 30, 60, 120 et 144 images par seconde, avec les pieds ancrés
 comme le rendu les tient près de la caméra.
 
 **Les mesures et leurs seuils** :
@@ -163,5 +166,9 @@ Les saccades (troisième différence dans le repère du corps) et les pas rapide
 
 **Les sorties** : `Saved/Gaits/gaits.csv` (une ligne par corps, trajet et fréquence d'image). `evo.Podium <corps> [altitude]`
 donne un corps du podium à un adulte en terrain dégagé et le suit. `podium.txt` en capture trois images par corps
-(`podium_*.png`). `evo.FootAnchors 0|1`
+(`podium_*.png`). `evo.Podium <corps> [altitude] [forest|shore]` choisit l'adulte en forêt ou au bord de la mer ;
+`evo.PodiumMove canopy|ground|branch|burrow|air|water|seabed` envoie l'animal suivi vers une autre couche (un déplacement
+en cours est abandonné). `podium_moves.txt` filme les passages, une image par huitième de seconde (`moves_*.png`).
+`cost_scene.txt` (dans une copie du projet d'avant la 7B) écrit la scène `CostScene` ; `cost_compare.txt` la charge et mesure
+`evo.Visuals` sur scène figée puis en partie : même scène, même cadrage, mêmes membres dans les deux versions. `evo.FootAnchors 0|1`
 coupe ou remet les ancres ; `visuals_anchors.txt` mesure leur coût sur une même scène.

@@ -1,0 +1,38 @@
+# Phase 7C: display cost before and after at equal population. Loads the CostScene slot (cost_scene.txt) and logs evo.Visuals
+# (drawn creatures, detailed ones, beads, update ms) on the frozen scene at mid altitude and at ground level, then in play.
+# Run it in both builds (before 7B and now) and compare the "Visuals" lines: same animals, framing, LOD and limbs.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\cost_compare.txt
+wait 3
+evo.Load CostScene
+evo.Speed 0
+evo.Gallery close
+evo.ViewHerd 0.3
+wait 3
+evo.Visuals
+wait 1
+evo.Visuals
+wait 1
+evo.Visuals
+evo.ViewHerd 0.06
+wait 3
+evo.Visuals
+wait 1
+evo.Visuals
+wait 1
+evo.Visuals
+evo.ViewHerd 0.3
+evo.Speed 1
+wait 3
+evo.Visuals
+wait 1
+evo.Visuals
+wait 1
+evo.Visuals
+evo.ViewHerd 0.06
+wait 3
+evo.Visuals
+wait 1
+evo.Visuals
+wait 1
+evo.Visuals
+evo.Quit

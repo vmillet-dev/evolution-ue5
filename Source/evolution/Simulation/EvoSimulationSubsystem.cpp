@@ -961,6 +961,22 @@ bool UEvoSimulationSubsystem::DevSetGenome(int32 CreatureId, const FEvoGenome& G
 	return false;
 }
 
+bool UEvoSimulationSubsystem::DevStartMove(int32 CreatureId, int32 Cell, uint8 Layer)
+{
+	for (FEvoCreature& C : Creatures)
+	{
+		if (C.Id != CreatureId || !C.bAlive || !Grid->IsValidCell(Cell) || Layer >= EvoLayerCount) { continue; }
+		// A move under way is dropped where it stands (its layer and cell unchanged).
+		C.TargetCell = INDEX_NONE;
+		C.TargetLayer = C.Layer;
+		C.MoveProgress = 0.f;
+		C.State = EEvoCreatureState::Idle;
+		StartMove(C, Cell, Layer);
+		return true;
+	}
+	return false;
+}
+
 void UEvoSimulationSubsystem::ConsumeActionRecords(TArray<FEvoActionRecord>& OutRecords)
 {
 	OutRecords = MoveTemp(PendingActions);

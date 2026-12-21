@@ -319,6 +319,70 @@ struct EVOLUTION_API FEvoGaitCurves
 };
 
 /**
+ * How a body is drawn while it changes habitat layer (phase 7C, Creatures/EvoLayerMoves.h): up a trunk and over into the
+ * crown, from crown to crown, into a burrow, into the air, to the sea floor, into the sea. The simulation decides the move
+ * and its progress; these only shape the path. Lengths in body lengths (or heights), shares of the move's progress.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoLayerMoveLook
+{
+	GENERATED_BODY()
+
+	/** Rearing up at the foot of a trunk: how far from the bark it starts, beyond the reach of the chest and neck. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climb", meta = (ClampMin = "0"))
+	float RearUpMargin = 0.1f;
+
+	/** Radius of the turn over the top of the trunk into the crown (at least a little more than the trunk). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climb", meta = (ClampMin = "0.05"))
+	float OverTopRadius = 0.35f;
+
+	/** How far around the bark the feet close in (share of the trunk's radius). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climb", meta = (ClampMin = "0.1", ClampMax = "1"))
+	float BarkGrip = 0.85f;
+
+	/** Height of the leap between two crowns (share of the gap) and the part of the move spent in the air. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Branch", meta = (ClampMin = "0"))
+	float LeapArc = 0.18f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Branch")
+	FVector2D LeapWindow = FVector2D(0.2f, 0.8f);
+
+	/** Into a burrow: nose down by this angle, the body sinking this many body heights at the middle of the move. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dig")
+	float DigPitchDegrees = 34.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dig", meta = (ClampMin = "0"))
+	float DigDepth = 1.2f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dig", meta = (ClampMin = "0"))
+	float DigReach = 0.4f;
+
+	/** Into the air in a rising turn of this radius, wings open over this first part of the move, slope bounded. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flight", meta = (ClampMin = "0"))
+	float FlightTurn = 1.2f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flight", meta = (ClampMin = "0.01", ClampMax = "1"))
+	float WingsOpen = 0.25f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flight")
+	float FlightPitchDegrees = 29.f;
+
+	/** To the sea floor in a descending turn of this radius; the slope is bounded and levels off before the bottom. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dive", meta = (ClampMin = "0"))
+	float DiveTurn = 0.6f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dive")
+	float DivePitchDegrees = 52.f;
+	/** Body heights kept off the floor while still swimming (the float sink would bury it), last part spent settling. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dive", meta = (ClampMin = "0"))
+	float DiveClearance = 2.2f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dive", meta = (ClampMin = "0.01", ClampMax = "1"))
+	float DiveSettle = 0.2f;
+
+	/** Bank into the turns of flight and dive. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flight")
+	float BankDegrees = 20.f;
+
+	/** Into the sea: the part of the move where the body goes from wading on the bottom to floating. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shore")
+	FVector2D WadeWindow = FVector2D(0.35f, 0.75f);
+};
+
+/**
  * Body assembled from the phenotype's body plan (FEvoBodyPlan) instead of fixed parts: a continuous spine of
  * overlapping beads (tail, trunk, neck), a head, legs of two segments whose feet are set on the rendered ground
  * (two-bone IK), procedural gaits (diagonal pairs, tripods, waves of legs), whole-body undulation of long bodies,
@@ -478,6 +542,10 @@ struct EVOLUTION_API FEvoSkeletonLook
 	/** Curves replacing parts of the built-in gait (Blender gait rig). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
 	FEvoGaitCurves Gait;
+
+	/** Paths of the moves between habitat layers (climb, leap, burrow, flight, dive, shore). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
+	FEvoLayerMoveLook LayerMoves;
 
 	// --- Shades (times the lineage colour) ---
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")

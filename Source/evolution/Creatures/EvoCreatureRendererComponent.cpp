@@ -371,6 +371,49 @@ void UEvoCreatureRendererComponent::ComputeGroundAndForward(int32 Cell, uint8 La
 	}
 }
 
+bool UEvoCreatureRendererComponent::SolveLayerMove(const FEvoCreature& C, float Progress, const FVector& Heading, const FVector& BodySize, FEvoLayerMovePose& Out) const
+{
+	const AEvoPlanet* Planet = GetPlanet();
+	if (C.TargetCell == INDEX_NONE || !Planet || !Planet->GetGrid()->IsValidCell(C.TargetCell) || !Planet->GetGrid()->IsValidCell(C.Cell))
+	{
+		return false;
+	}
+	FEvoLayerMoveInput Move;
+	Move.Kind = EvoLayerMoves::Classify(C.Layer, C.TargetLayer, C.TargetCell == C.Cell, C.State == EEvoCreatureState::Gliding, Move.bReverse);
+	if (Move.Kind == EEvoLayerMove::None)
+	{
+		return false;
+	}
+	Move.Progress = Progress;
+	Move.Start = CellPosition(C.Cell, C.Layer, C.Id);
+	Move.End = CellPosition(C.TargetCell, C.TargetLayer, C.Id);
+	Move.Heading = Heading;
+	Move.BodyLength = BodySize.X;
+	Move.BodyHeight = BodySize.Y;
+	Move.FrontReach = BodySize.Z;
+	if (const FVisualRuntime* Visual = Visuals.IsValidIndex(C.Archetype) && Visuals[C.Archetype].Set.IsValid() ? &Visuals[C.Archetype] : nullptr)
+	{
+		Move.Look = Visual->Set->Skeleton.LayerMoves;
+	}
+	if (Move.Kind == EEvoLayerMove::Climb)
+	{
+		// The tree drawn under the crown the animal sits in (or would sit in); without one, a trunk straight under it.
+		const int32 TreeCell = Move.bReverse ? C.Cell : C.TargetCell;
+		const FVector Crown = Move.bReverse ? Move.Start : Move.End;
+		FVector Top = Crown, Base = Crown;
+		if (!Planet->GetVegetation() || !Planet->GetVegetation()->FindNearestTree(TreeCell, Crown, Top, Base))
+		{
+			Top = Base = Crown;
+		}
+		const FVector BaseDir = Base.GetSafeNormal();
+		Move.TreeBase = BaseDir * Planet->GetGroundOrWaterRadius(BaseDir, TreeCell);
+		Move.TreeTop = Top;
+		Move.TrunkRadius = TrunkRadiusRatio * FVector::Dist(Move.TreeTop, Move.TreeBase) / 0.89f;
+	}
+	EvoLayerMoves::Solve(Move, Out);
+	return true;
+}
+
 bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVector& OutLocation) const
 {
 	const AEvoPlanet* Planet = GetPlanet();
@@ -389,6 +432,13 @@ bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVecto
 	FVector Ground, Forward, Up;
 	ComputeGroundAndForward(C->Cell, C->Layer, C->TargetCell, C->TargetLayer, C->State == EEvoCreatureState::Gliding,
 		C->FacingCell, Progress, C->Id, Ground, Forward, Up);
+	// Up a trunk, into the air or the sea: the camera follows the body along its path.
+	const FRenderState* State = States.Find(CreatureId);
+	FEvoLayerMovePose Move;
+	if (State && State->MoveKey != 0 && SolveLayerMove(*C, Progress, State->MoveHeading, State->MoveBody, Move))
+	{
+		Ground = Move.Origin;
+	}
 	OutLocation = Planet->GetActorTransform().TransformPosition(Ground);
 	return true;
 }
@@ -427,6 +477,7 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	}
 	DrawnCreatures = DetailedCreatures = SkeletonBeads = 0;
 	const double UpdateStart = FPlatformTime::Seconds();
+	AppendCycles = BuildCycles = 0;
 	ActorsTouched.Reset();
 
 	CachedSpacing = Planet->GetCellSpacing();
@@ -507,40 +558,91 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		Pose.Cell = C.Cell;
 		Pose.bDetail = FVector::DistSquared(Pose.Ground, CameraLocal) < FMath::Square(Visual->Set->Skeleton.DetailDistance * CachedSpacing);
 		Pose.bOnGround = C.Layer == static_cast<uint8>(EEvoHabitatLayer::Ground) || C.Layer == static_cast<uint8>(EEvoHabitatLayer::Seabed);
+		// A move between layers follows its own path (to the trunk and up the bark, into a burrow, the air or the sea), with the
+		// heading it began with (phase 7C).
+		bool bLayerMove = false;
+		// Only a change of layer or a leap between crowns takes this path: most animals walk the ground (0.1 ms at 800 animals).
+		if (bWalking && !bGliding && (C.TargetLayer != C.Layer || (C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy) && C.TargetCell != C.Cell)))
+		{
+			const uint64 Key = (uint64(uint32(C.Cell)) << 32) ^ (uint64(uint32(C.TargetCell)) << 8) ^ (uint64(C.Layer) << 4) ^ uint64(C.TargetLayer) ^ (1ull << 63);
+			const float Scale = ComputeCreatureScale(*Visual, C.Genome, Pose);
+			if (State.MoveKey != Key)
+			{
+				const FEvoBodyPlan& Body = C.Phenotype.Body;
+				const float G = Visual->Set->Skeleton.GirthScale * Scale;
+				State.MoveKey = Key;
+				State.MoveHeading = State.Forward;
+				State.MoveBody = Visual->bSkeleton
+					? FVector(G * (FMath::Max(0.3f, Body.TrunkLength) + 0.5f * Body.NeckLength),
+						G * (Body.LegPairs > 0 ? Body.LegLength * Visual->Set->Skeleton.LegScale : 0.f) + 0.5f * G * FMath::Max(0.2f, Body.Girth),
+						G * (0.5f * FMath::Max(0.3f, Body.TrunkLength) + 0.5f * Body.NeckLength) + 0.25f * G * FMath::Max(0.2f, Body.Girth))
+					: FVector(3.f, 1.5f, 1.5f) * Scale;
+			}
+			FEvoLayerMovePose Move;
+			if (SolveLayerMove(C, Progress, State.MoveHeading, State.MoveBody, Move))
+			{
+				bLayerMove = true;
+				Pose.Ground = Move.Origin;
+				Pose.Forward = Move.Forward;
+				Pose.Up = Move.Up;
+				Pose.WalkAmount = Move.Walk;
+				Pose.SwimAmount = Move.Swim;
+				Pose.GlideAmount = Move.Glide * (0.83f + 0.17f * FMath::Sin(C.Age * 14.f));
+				Pose.LeapAmount = Move.Leap;
+				Pose.Grip = Move.Grip;
+				Pose.Support = Move.Support;
+				Pose.bOnGround = Move.bRelief;
+				Pose.bUnderWater = Move.bUnderWater;
+				// The heading the path ends with stays after the move: no turn on arrival.
+				const FVector Radial = Move.Origin.GetSafeNormal();
+				const FVector Flat = Move.Forward - Radial * (Move.Forward | Radial);
+				if (Flat.SizeSquared() > 0.09f) { State.Forward = Flat.GetSafeNormal(); }
+			}
+		}
+		else
+		{
+			State.MoveKey = 0;
+		}
 		if (Visual->bSkeleton)
 		{
 			// Step cycles advance with the distance really covered: planted feet do not slip.
-			// Up or down a trunk the way is the height of the crowns, not a cell.
-			const bool bClimbing = bWalking && C.TargetCell == C.Cell && C.TargetLayer != C.Layer;
-			Pose.ClimbAmount = bClimbing ? FMath::SmoothStep(0.f, 0.15f, FMath::Min(Progress, 1.f - Progress)) : 0.f;
 			if (bWalking && !bGliding)
 			{
-				const float Way = bClimbing ? CanopyHeight * CachedSpacing : CachedSpacing;
-				float Distance = Simulation->GetCreatureMoveRate(C) * Way * AnimScale * DeltaTime;
-				// On the ground the cycle follows the distance the body is really drawn to cover, in the tangent plane: a turn,
-				// a slope bonus or a time speed above what the animation follows no longer makes planted feet slip.
-				if (!bClimbing && State.bHasLastGround)
+				float Distance = Simulation->GetCreatureMoveRate(C) * CachedSpacing * AnimScale * DeltaTime;
+				// The cycle follows the distance the body is really drawn to cover, in the tangent plane on the ground (a turn, a
+				// slope bonus or a time speed above what the animal follows no longer makes planted feet slip), along its path
+				// between layers (up the bark, into the water).
+				if (State.bHasLastGround)
 				{
 					const FVector Moved = Pose.Ground - State.LastGround;
-					const FVector Tangent = Moved - Pose.Up * (Moved | Pose.Up);
+					const FVector Tangent = bLayerMove ? Moved : Moved - Pose.Up * (Moved | Pose.Up);
 					// A jump (new cell after a pause, a teleport, a reload) releases the feet instead of spinning the legs.
 					if (Tangent.SizeSquared() < FMath::Square(2.f * CachedSpacing)) { Distance = Tangent.Size(); }
-					else { State.Anchors.Reset(); }
+					else if (State.bAnchors) { NearAnchors.Remove(C.Id); State.bAnchors = false; }
 				}
 				const float Cycle = EvoSkeleton::CycleLength(Visual->Set->Skeleton, C.Phenotype.Body, ComputeCreatureScale(*Visual, C.Genome, Pose));
 				// At most half a step per frame: beyond it no foot can be planted anyway (x100), the limbs are not stretched.
 				const float Advance = FMath::Min(Distance / FMath::Max(Cycle, 1e-3f), 0.5f);
 				State.WalkPhase += Advance;
 				// Turn per step cycle, smoothed over a few frames (a single frame of turning is noise).
-				const float Turn = Advance > 1e-4f ? FMath::Clamp(TurnThisFrame / Advance, -2.f, 2.f) : 0.f;
+				const float Turn = !bLayerMove && Advance > 1e-4f ? FMath::Clamp(TurnThisFrame / Advance, -2.f, 2.f) : 0.f;
 				State.TurnPerCycle = FMath::Lerp(State.TurnPerCycle, Turn, 0.2f);
 				State.WalkPhase = FMath::Fmod(State.WalkPhase, 1024.f);
 			}
 			State.LastGround = Pose.Ground;
 			State.bHasLastGround = true;
-			// Far away the feet follow the cycle: anchors are dropped, set again when the animal comes near.
-			if (!Pose.bDetail) { State.Anchors.Reset(); }
-			Pose.Anchors = &State.Anchors;
+			// Far away, in the air, the water or a leap the feet follow the cycle: anchors are dropped, set again on a support.
+			if (!Pose.bDetail || (!Pose.bOnGround && !Pose.Support.IsSet()))
+			{
+				if (State.bAnchors) { NearAnchors.Remove(C.Id); State.bAnchors = false; }
+				Pose.Anchors = nullptr;
+			}
+			else
+			{
+				// Valid for this creature's drawing only: later additions may move the table.
+				Pose.Anchors = &NearAnchors.FindOrAdd(C.Id);
+				State.bAnchors = true;
+			}
 			Pose.TurnPerCycle = State.TurnPerCycle;
 		}
 		Pose.WalkPhase = State.WalkPhase;
@@ -559,7 +661,9 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 
 		if (bVisible && !TryCloseUp(*Visual, C, Pose, DeltaTime))
 		{
+			const uint64 AppendStart = FPlatformTime::Cycles64();
 			AppendCreature(*Visual, C.Genome, C.Phenotype.Body, Pose);
+			AppendCycles += FPlatformTime::Cycles64() - AppendStart;
 		}
 	}
 	ReleaseUnusedActors();
@@ -575,6 +679,7 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		{
 			if (It->Value.Frame != FrameCounter)
 			{
+				if (It->Value.bAnchors) { NearAnchors.Remove(It->Key); }
 				It.RemoveCurrent();
 			}
 		}
@@ -618,8 +723,12 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		AppendCreature(*Visual, Ghost.Record.Genome, Body, Pose);
 	}
 
+	const double FlushStart = FPlatformTime::Seconds();
 	Flush();
+	LastFlushMs = static_cast<float>((FPlatformTime::Seconds() - FlushStart) * 1000.0);
 	LastUpdateMs = static_cast<float>((FPlatformTime::Seconds() - UpdateStart) * 1000.0);
+	LastAppendMs = static_cast<float>(FPlatformTime::ToMilliseconds64(AppendCycles));
+	LastBuildMs = static_cast<float>(FPlatformTime::ToMilliseconds64(BuildCycles));
 	UpdateBehaviourEffects(DeltaTime);
 	UpdatePerceptionRing();
 	UpdateRoutes();
@@ -672,15 +781,9 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 	if (Visual.bSkeleton)
 	{
 		const FEvoSkeletonLook& Look = Set.Skeleton;
-		// Climbing: the body turns to face up the trunk, belly against it (feet on the bark).
-		FQuat Rotation = Root.Rotation;
-		FVector Origin = Pose.Ground;
-		if (Pose.ClimbAmount > 0.f)
-		{
-			const FQuat Upright = FRotationMatrix::MakeFromXZ(Pose.Up, -Pose.Forward).ToQuat();
-			Rotation = FQuat::Slerp(Rotation, Upright, Pose.ClimbAmount);
-			Origin += Pose.Forward * (0.5f * S * Pose.ClimbAmount);
-		}
+		// Between layers the pose already faces along the path (up a trunk: belly against the bark).
+		const FQuat Rotation = Root.Rotation;
+		const FVector Origin = Pose.Ground;
 		FEvoSkeletonInput In;
 		In.Body = Body;
 		In.Scale = S;
@@ -690,6 +793,8 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 		In.AlertAmount = Pose.AlertAmount;
 		In.SwimAmount = Pose.SwimAmount;
 		In.GlideAmount = Pose.GlideAmount;
+		In.LeapAmount = Pose.LeapAmount;
+		In.Grip = Pose.Grip;
 		In.Fade = Pose.Fade;
 		In.Time = Pose.Time;
 		In.IdHash = IdHash;
@@ -705,25 +810,39 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 			In.HeadScale *= FMath::Lerp(Look.HeadScale[D].ScaleAtZero, Look.HeadScale[D].ScaleAtOne, Genome.Get(Visual.HeadDrivers[D]));
 		}
 		const AEvoPlanet* Planet = GetPlanet();
-		if (Pose.bDetail && Pose.bOnGround && Pose.ClimbAmount <= 0.f && Planet && Planet->GetGrid()->IsValidCell(Pose.Cell))
+		const bool bSupport = Pose.Support.IsSet();
+		if (Pose.bDetail && (Pose.bOnGround || bSupport) && Planet && Planet->GetGrid()->IsValidCell(Pose.Cell))
 		{
 			++DetailedCreatures;
-			// Height of the rendered relief under a local point (never below the sea for animals on dry land).
-			const bool bAboveSea = Origin.Size() >= Planet->GetWaterRadius() - 1.f;
-			const int32 Cell = Pose.Cell;
-			In.GroundHeight = [Planet, Rotation, Origin, bAboveSea, Cell](const FVector& Local)
+			if (bSupport)
 			{
-				const FVector Dir = (Origin + Rotation.RotateVector(FVector(Local.X, Local.Y, 0.f))).GetSafeNormal();
-				const float Radius = bAboveSea ? Planet->GetGroundOrWaterRadius(Dir, Cell) : Planet->GetSurfaceRadius(Dir, Cell);
-				return Rotation.UnrotateVector(Dir * Radius - Origin).Z;
-			};
+				// At the foot of a tree and on its bark: the ground and the trunk under a local point, along the body's down.
+				const FTransform BodyToWorld(Rotation, Origin);
+				const float Ceiling = LegLength + S;
+				In.GroundHeight = [Support = Pose.Support, BodyToWorld, Ceiling](const FVector& Local) { return Support.HeightAt(BodyToWorld, Local, Ceiling, 0.f); };
+				In.PushOut = [Support = Pose.Support, BodyToWorld](const FVector& Local, float Radius) { return BodyToWorld.InverseTransformPosition(Support.PushOut(BodyToWorld.TransformPosition(Local), Radius)); };
+			}
+			else
+			{
+				// Height of the rendered relief under a local point (never below the sea for animals on dry land).
+				const bool bAboveSea = !Pose.bUnderWater && Origin.Size() >= Planet->GetWaterRadius() - 1.f;
+				const int32 Cell = Pose.Cell;
+				In.GroundHeight = [Planet, Rotation, Origin, bAboveSea, Cell](const FVector& Local)
+				{
+					const FVector Dir = (Origin + Rotation.RotateVector(FVector(Local.X, Local.Y, 0.f))).GetSafeNormal();
+					const float Radius = bAboveSea ? Planet->GetGroundOrWaterRadius(Dir, Cell) : Planet->GetSurfaceRadius(Dir, Cell);
+					return Rotation.UnrotateVector(Dir * Radius - Origin).Z;
+				};
+			}
 			// Feet planted where they touched the relief, in the frame of the planet (phase 7C).
 			In.Anchors = EvoRendererCVars::FootAnchors.GetValueOnGameThread() != 0 ? Pose.Anchors : nullptr;
 			In.BodyToWorld = FTransform(Rotation, Origin);
 			In.TurnPerCycle = Pose.TurnPerCycle;
 		}
 		FEvoSkeletonPose Skeleton;
+		const uint64 BuildStart = FPlatformTime::Cycles64();
 		EvoSkeleton::Build(Look, In, Skeleton);
+		BuildCycles += FPlatformTime::Cycles64() - BuildStart;
 		const float InvExtent = 1.f / FMath::Max(Look.MeshExtent, KINDA_SMALL_NUMBER);
 		for (const FEvoSkeletonBead& Bead : Skeleton.Beads)
 		{
@@ -1107,7 +1226,7 @@ void UEvoCreatureRendererComponent::EmitContinuousCues(FVisualRuntime& Visual, c
 	if (bMoving && !bGliding && C.TargetCell != C.Cell && Layer == L::Ground) { EmitCue(Visual, EEvoBehaviourCue::Footsteps, Emitter, Dt, nullptr, C.Id); }
 	if (bMoving && Layer == L::Water) { EmitCue(Visual, EEvoBehaviourCue::Wake, Emitter, Dt, nullptr, C.Id); }
 	if (Layer == L::Seabed) { EmitCue(Visual, EEvoBehaviourCue::Bubbles, Emitter, Dt, nullptr, C.Id); }
-	if (Layer == L::Burrow && (bMoving || bEating)) { EmitCue(Visual, EEvoBehaviourCue::Clods, Emitter, Dt, nullptr, C.Id); }
+	if ((Layer == L::Burrow || (bMoving && static_cast<L>(C.TargetLayer) == L::Burrow)) && (bMoving || bEating)) { EmitCue(Visual, EEvoBehaviourCue::Clods, Emitter, Dt, nullptr, C.Id); }
 	if (bMoving && C.TargetCell == C.Cell) { EmitCue(Visual, EEvoBehaviourCue::Bark, Emitter, Dt, nullptr, C.Id); }
 	if (Layer == L::Air) { EmitCue(Visual, EEvoBehaviourCue::Wingbeat, Emitter, Dt, nullptr, C.Id); }
 	if (bEating && C.MealFood != -1)

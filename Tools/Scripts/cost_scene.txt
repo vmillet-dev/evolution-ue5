@@ -1,0 +1,13 @@
+# Phase 7C: the scene of the display cost comparison (cost_compare.txt), written by the build from before phase 7B (end of
+# 7A, commit b13bc07) so both builds load the same animals: reference seed 8919 at minute 30 of the bench, saved in the
+# CostScene slot (v12, readable by every later build). Run it in a copy of the project at that commit, then copy
+# Saved\SaveGames\CostScene.sav to the other copy.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\cost_scene.txt
+wait 3
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Speed 0
+evo.Gallery close
+evo.Save CostScene
+wait 2
+evo.Quit

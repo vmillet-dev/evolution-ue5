@@ -3,6 +3,7 @@
 
 #include "Core/EvoTypes.h"
 #include "Creatures/EvoCreatureSkeleton.h"
+#include "Creatures/EvoLayerMoves.h"
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Debug/EvoBodyProbe.h"
@@ -23,8 +24,10 @@
 #if !UE_BUILD_SHIPPING
 namespace EvoGaitTests
 {
-	enum class EPath : uint8 { Walk, StartStop, Turn, Slope, Swim, Glide, Count };
-	static const TCHAR* PathNames[] = { TEXT("walk"), TEXT("start-stop"), TEXT("turn"), TEXT("slope"), TEXT("swim"), TEXT("glide") };
+	enum class EPath : uint8 { Walk, StartStop, Turn, Slope, Swim, Glide, Climb, Descend, Branch, Dig, TakeOff, Landing, Dive, Surface, ShoreIn, ShoreOut, Count };
+	static const TCHAR* PathNames[] = { TEXT("walk"), TEXT("start-stop"), TEXT("turn"), TEXT("slope"), TEXT("swim"), TEXT("glide"), TEXT("climb"), TEXT("descend"),
+		TEXT("branch"), TEXT("dig"), TEXT("take-off"), TEXT("landing"), TEXT("dive"), TEXT("surface"), TEXT("shore-in"), TEXT("shore-out") };
+	static_assert(UE_ARRAY_COUNT(PathNames) == static_cast<int32>(EPath::Count), "a name per path");
 
 	struct FBody
 	{
@@ -78,7 +81,9 @@ namespace EvoGaitTests
 		Config.Sanitize(Buds.Genome);
 		Out.Add(Buds);
 		Out.Add(Make(TEXT("3 low saurian"), 2, { { TEXT("BodyLength"), 0.6f }, { TEXT("Proportions"), 0.15f }, { TEXT("TailLength"), 0.7f } }));
-		Out.Add(Make(TEXT("4 quadruped"), 2, {}));
+		FBody Quadruped = Make(TEXT("4 quadruped"), 2, {});
+		Quadruped.Paths.Append({ EPath::Dig, EPath::ShoreIn, EPath::ShoreOut });
+		Out.Add(Quadruped);
 		Out.Add(Make(TEXT("5a biped long tail"), 1, { { TEXT("TailLength"), 0.85f }, { TEXT("Proportions"), 0.7f } }));
 		Out.Add(Make(TEXT("5b biped short tail"), 1, { { TEXT("TailLength"), 0.2f }, { TEXT("Proportions"), 0.7f } }));
 		Out.Add(Make(TEXT("6 hexapod"), 3, { { TEXT("BodyLength"), 0.5f } }));
@@ -88,12 +93,14 @@ namespace EvoGaitTests
 		Config.Sanitize(Long.Genome);
 		Out.Add(Long);
 		Out.Add(Make(TEXT("9 long neck"), 2, { { TEXT("NeckLength"), 0.9f }, { TEXT("Proportions"), 0.65f } }));
-		Out.Add(Make(TEXT("10 climber"), 2, { { TEXT("Climbing"), 0.8f }, { TEXT("TailLength"), 0.7f } }));
+		FBody Climber = Make(TEXT("10 climber"), 2, { { TEXT("Climbing"), 0.8f }, { TEXT("TailLength"), 0.7f } });
+		Climber.Paths.Append({ EPath::Climb, EPath::Descend, EPath::Branch });
+		Out.Add(Climber);
 		FBody Glider = Make(TEXT("11 glider"), 2, { { TEXT("Climbing"), 0.7f } }, { { TEXT("Membrane"), 2 } });
-		Glider.Paths.Add(EPath::Glide);
+		Glider.Paths.Append({ EPath::Glide, EPath::TakeOff, EPath::Landing });
 		Out.Add(Glider);
 		FBody Swimmer = Make(TEXT("12 swimmer"), 0, { { TEXT("BodyLength"), 0.6f }, { TEXT("TailLength"), 0.8f } }, { { TEXT("Fins"), 1 } });
-		Swimmer.Paths.Add(EPath::Swim);
+		Swimmer.Paths.Append({ EPath::Swim, EPath::Dive, EPath::Surface, EPath::ShoreIn, EPath::ShoreOut });
 		Out.Add(Swimmer);
 		return Out;
 	}
@@ -102,7 +109,170 @@ namespace EvoGaitTests
 	{
 		int32 Samples = 0, Planted = 0, Limits = 0, Bounded = 0, Bent = 0, Inversions = 0, NaN = 0, Anchors = 0, Releases = 0;
 		TArray<float> Slip, Depth, Belly, Jerk;
+		/** Moves between layers: the part of the path of the worst slip, foot depth and belly (EvoLayerMoves stages). */
+		int32 SlipStage = 0, DepthStage = 0, BellyStage = 0;
+		float WorstSlip = 0.f, WorstDepth = 0.f, WorstBelly = 0.f, WorstBellyProgress = 0.f;
+		FVector WorstBellyAt = FVector::ZeroVector;
 	};
+
+	/**
+	 * A move between layers on the podium (flat world, Z up), as the renderer draws it near the camera: the path of
+	 * EvoLayerMoves, the feet on the bark, the ground at the foot of the tree or the relief, anchors kept between frames.
+	 * Sizes in body radii, as in the game (a tree about five radii high, crowns at 0.89 of it, air 5.5 radii up).
+	 */
+	static FResult Transit(const UEvoCreatureVisualSet& Set, const UEvoGenomeConfig& Config, const FBody& Body, const FEvoPhenotype& P, EPath Path, float Fps)
+	{
+		FResult R;
+		const FEvoSkeletonLook& Look = Set.Skeleton;
+		const FEvoBodyPlan& B = P.Body;
+		const float G = Look.GirthScale;
+		const float Length = G * (FMath::Max(0.3f, B.TrunkLength) + 0.5f * B.NeckLength);
+		const float Height = G * (B.LegPairs > 0 ? B.LegLength * Look.LegScale : 0.f) + 0.5f * G * FMath::Max(0.2f, B.Girth);
+		const float Cycle = EvoSkeleton::CycleLength(Look, B, 1.f);
+		// The shore: land rising behind x = 0, the sea floor going down ahead, the water surface at z = 0.
+		auto GroundZ = [Path](float X) { return Path == EPath::ShoreIn || Path == EPath::ShoreOut ? -0.3f * X : Path == EPath::Dive || Path == EPath::Surface ? -3.f : 0.f; };
+		FEvoLayerMoveInput M;
+		M.bFlat = true;
+		M.BodyLength = Length;
+		M.BodyHeight = Height;
+		M.Look = Look.LayerMoves;
+		M.FrontReach = G * (0.5f * FMath::Max(0.3f, B.TrunkLength) + 0.5f * B.NeckLength) + 0.25f * G * FMath::Max(0.2f, B.Girth);
+		M.Heading = FVector::ForwardVector;
+		const float Tree = 5.f;
+		const FVector Crown(3.f * Length + 0.1f, 0.05f, 0.89f * Tree);
+		M.TreeBase = FVector(3.f * Length, 0.f, 0.f);
+		M.TreeTop = M.TreeBase + FVector(0.f, 0.f, 0.89f * Tree);
+		M.TrunkRadius = 0.045f * Tree;
+		const FVector Ground0 = FVector::ZeroVector;
+		switch (Path)
+		{
+		case EPath::Climb: M.Kind = EEvoLayerMove::Climb; M.Start = Ground0; M.End = Crown; break;
+		case EPath::Descend: M.Kind = EEvoLayerMove::Climb; M.bReverse = true; M.Start = Crown; M.End = Ground0; break;
+		case EPath::Branch: M.Kind = EEvoLayerMove::Branch; M.Start = FVector(0.f, 0.f, 0.89f * Tree); M.End = FVector(2.5f * Length, 0.3f, 0.92f * Tree); break;
+		case EPath::Dig: M.Kind = EEvoLayerMove::Dig; M.Start = Ground0; M.End = FVector(0.f, 0.f, -0.6f); break;
+		case EPath::TakeOff: M.Kind = EEvoLayerMove::Flight; M.Start = Ground0; M.End = FVector(0.f, 0.f, 5.5f); break;
+		case EPath::Landing: M.Kind = EEvoLayerMove::Flight; M.bReverse = true; M.Start = FVector(0.f, 0.f, 5.5f); M.End = Ground0; break;
+		case EPath::Dive: M.Kind = EEvoLayerMove::Dive; M.Start = Ground0; M.End = FVector(0.f, 0.f, -3.f); break;
+		case EPath::Surface: M.Kind = EEvoLayerMove::Dive; M.bReverse = true; M.Start = FVector(0.f, 0.f, -3.f); M.End = Ground0; break;
+		case EPath::ShoreIn: M.Kind = EEvoLayerMove::Shore; M.Start = FVector(-2.f * Length, 0.f, GroundZ(-2.f * Length)); M.End = FVector(4.f * Length, 0.f, 0.f); break;
+		case EPath::ShoreOut: M.Kind = EEvoLayerMove::Shore; M.bReverse = true; M.Start = FVector(4.f * Length, 0.f, 0.f); M.End = FVector(-2.f * Length, 0.f, GroundZ(-2.f * Length)); break;
+		default: return R;
+		}
+		// The length of the path sets the duration: about one step cycle per second, as on the other paths.
+		float PathLength = 0.f;
+		FVector Last;
+		for (int32 I = 0; I <= 400; ++I)
+		{
+			FEvoLayerMovePose Probe;
+			M.Progress = I / 400.f;
+			EvoLayerMoves::Solve(M, Probe);
+			if (I > 0) { PathLength += FVector::Dist(Probe.Origin, Last); }
+			Last = Probe.Origin;
+		}
+		const float Duration = FMath::Max(2.f, PathLength / FMath::Max(Cycle, 1e-3f));
+		const float Dt = 1.f / Fps;
+		struct FTrack { bool bPlanted = false; FVector Anchor; TArray<FVector, TInlineAllocator<4>> Last; };
+		TMap<int32, FTrack> Tracks;
+		FEvoSkeletonPose Pose;
+		FEvoFootAnchors Contacts;
+		float Cycles = 0.f;
+		FVector LastOrigin = FVector::ZeroVector;
+		for (int32 Frame = 0; Frame * Dt <= Duration; ++Frame)
+		{
+			const float T = Frame * Dt;
+			FEvoLayerMovePose Move;
+			M.Progress = FMath::Clamp(T / Duration, 0.f, 1.f);
+			EvoLayerMoves::Solve(M, Move);
+			if (Frame > 0) { Cycles += FMath::Min(FVector::Dist(Move.Origin, LastOrigin) / FMath::Max(Cycle, 1e-3f), 0.5f); }
+			LastOrigin = Move.Origin;
+			const FQuat Rotation = FRotationMatrix::MakeFromXZ(Move.Forward, Move.Up).ToQuat();
+			const FTransform BodyToWorld(Rotation, Move.Origin);
+			FEvoSkeletonInput In = EvoProbe::MakeInput(Set, Config, Body.Genome, P, EvoProbe::EAction::Walk, Cycles, true);
+			In.WalkAmount = Move.Walk;
+			In.SwimAmount = Move.Swim;
+			In.GlideAmount = Move.Glide;
+			In.LeapAmount = Move.Leap;
+			In.Grip = Move.Grip;
+			In.Time = T;
+			In.BodyToWorld = BodyToWorld;
+			In.GroundHeight = nullptr;
+			const bool bSupport = Move.Support.IsSet();
+			const float Ceiling = G * B.LegLength * Look.LegScale + 1.f;
+			if (bSupport)
+			{
+				In.GroundHeight = [Support = Move.Support, BodyToWorld, Ceiling](const FVector& Local) { return Support.HeightAt(BodyToWorld, Local, Ceiling, 0.f); };
+				In.PushOut = [Support = Move.Support, BodyToWorld](const FVector& Local, float Radius) { return BodyToWorld.InverseTransformPosition(Support.PushOut(BodyToWorld.TransformPosition(Local), Radius)); };
+			}
+			else if (Move.bRelief)
+			{
+				In.GroundHeight = [BodyToWorld, GroundZ](const FVector& Local)
+				{
+					const FVector World = BodyToWorld.TransformPosition(FVector(Local.X, Local.Y, 0.f));
+					return BodyToWorld.InverseTransformPosition(FVector(World.X, World.Y, GroundZ(World.X))).Z;
+				};
+			}
+			if (In.GroundHeight) { In.Anchors = &Contacts; }
+			else { Contacts.Reset(); }
+			EvoSkeleton::Build(Look, In, Pose);
+			++R.Samples;
+			// Height of a world point above what it stands on (negative: inside the ground or the trunk).
+			auto Clearance = [&](const FVector& World) { return bSupport ? Move.Support.Clearance(World) : World.Z - GroundZ(World.X); };
+			const bool bContacts = bSupport || Move.bRelief;
+			for (const FEvoLimbMark& Mark : Pose.Marks)
+			{
+				if (Mark.Tip.ContainsNaN() || Mark.Joint.ContainsNaN() || Mark.Root.ContainsNaN()) { ++R.NaN; continue; }
+				if (Mark.bStub) { continue; }
+				const int32 Key = Mark.Index * 2 + (Mark.Side > 0.f ? 1 : 0);
+				FTrack& Track = Tracks.FindOrAdd(Key);
+				const float L = FMath::Max(Mark.Length, 1e-3f);
+				const FVector A = (Mark.Root - Mark.Joint).GetSafeNormal(), Bv = (Mark.Tip - Mark.Joint).GetSafeNormal();
+				const float Knee = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(A | Bv, -1.f, 1.f)));
+				R.Limits += Knee < MinKnee;
+				R.Bounded += Knee > BoundKnee;
+				++R.Bent;
+				R.Inversions += Mark.Tip.Y * Mark.Side < -0.05f * L;
+				const FVector World = BodyToWorld.TransformPosition(Mark.Tip);
+				if (bContacts)
+				{
+					const float FootDepth = FMath::Max(0.f, -Clearance(World)) / L;
+					R.Depth.Add(FootDepth);
+					if (FootDepth > R.WorstDepth) { R.WorstDepth = FootDepth; R.DepthStage = Move.Stage; }
+					if (Mark.bPlanted)
+					{
+						++R.Planted;
+						if (!Track.bPlanted) { Track.Anchor = World; ++R.Anchors; }
+						const float Slip = FVector::Dist(World, Track.Anchor) / L;
+						R.Slip.Add(Slip);
+						if (Slip > R.WorstSlip) { R.WorstSlip = Slip; R.SlipStage = Move.Stage; }
+					}
+					Track.bPlanted = Mark.bPlanted;
+				}
+				else { Track.bPlanted = false; }
+				Track.Last.Add(Mark.Tip);
+				if (Track.Last.Num() > 4) { Track.Last.RemoveAt(0); }
+				if (Track.Last.Num() == 4)
+				{
+					const FVector Third = Track.Last[3] - 3.f * Track.Last[2] + 3.f * Track.Last[1] - Track.Last[0];
+					R.Jerk.Add(Third.Size() / (L * Dt * Dt * Dt));
+				}
+			}
+			// The body against its support: the underside of the spine on the bark or the ground, not in it.
+			if (bContacts)
+			{
+				const float Girth = G * FMath::Max(0.2f, B.Girth);
+				for (const FEvoSkeletonBead& Bead : Pose.Beads)
+				{
+					if (Bead.Piece != EEvoSkeletonPiece::Segment) { continue; }
+					const float Radius = FMath::Min(Bead.Extent.Y, Bead.Extent.Z);
+					const float Belly = FMath::Max(0.f, Radius - Clearance(BodyToWorld.TransformPosition(Bead.Center))) / Girth;
+					R.Belly.Add(Belly);
+					if (Belly > R.WorstBelly) { R.WorstBelly = Belly; R.BellyStage = Move.Stage; R.WorstBellyAt = Bead.Center; R.WorstBellyProgress = M.Progress; }
+				}
+			}
+		}
+		R.Releases = Contacts.Releases;
+		return R;
+	}
 
 	/** Walks one body along one path at one frame rate, as the renderer would draw it near the camera. */
 	static FResult Walk(const UEvoCreatureVisualSet& Set, const UEvoGenomeConfig& Config, const FBody& Body, const FEvoPhenotype& P, EPath Path, float Fps)
@@ -211,7 +381,7 @@ namespace EvoGaitTests
 		const UEvoSpeciesArchetype* Archetype = Sim ? Sim->GetArchetype(0) : nullptr;
 		if (!Config || !Archetype || !Archetype->Visuals) { UE_LOG(LogEvolution, Display, TEXT("evo.TestGaits: FAILED (no genome config or visual set)")); return; }
 		const UEvoCreatureVisualSet& Set = *Archetype->Visuals;
-		FString Csv = TEXT("body,path,fps,samples,anchors,releases,slip_p95,slip_max,depth_p95,depth_max,belly_p95,knee_out,knee_bound_share,jerk_p95,inversions,nan,verdict\n");
+		FString Csv = TEXT("body,path,fps,samples,anchors,releases,slip_p95,slip_max,depth_p95,depth_max,belly_p95,knee_out,knee_bound_share,jerk_p95,inversions,nan,verdict,worst_stages\n");
 		int32 Failed = 0, Rows = 0;
 		TArray<FString> Worst;
 		for (const FBody& Body : MakeBodies(*Config))
@@ -221,7 +391,7 @@ namespace EvoGaitTests
 			{
 				for (const float Fps : { 30.f, 60.f, 120.f, 144.f })
 				{
-					FResult R = Walk(Set, *Config, Body, P, Path, Fps);
+					FResult R = Path >= EPath::Climb ? Transit(Set, *Config, Body, P, Path, Fps) : Walk(Set, *Config, Body, P, Path, Fps);
 					const float SlipP95 = Percentile(R.Slip, 0.95f), SlipMax = R.Slip.IsEmpty() ? 0.f : R.Slip.Last();
 					const float DepthP95 = Percentile(R.Depth, 0.95f), DepthMax = R.Depth.IsEmpty() ? 0.f : R.Depth.Last();
 					const float BellyP95 = Percentile(R.Belly, 0.95f), JerkP95 = Percentile(R.Jerk, 0.95f);
@@ -238,8 +408,9 @@ namespace EvoGaitTests
 					++Rows;
 					if (BoundShare > MaxBoundShare) { UE_LOG(LogEvolution, Display, TEXT("  gaits: %s %s at %.0f fps: %.1f%% of knees at the edge of reach (alert)"), *Body.Name, PathNames[static_cast<int32>(Path)], Fps, 100.f * BoundShare); }
 					if (!bPass && Fps == 60.f) { Worst.Add(FString::Printf(TEXT("%s %s: %s"), *Body.Name, PathNames[static_cast<int32>(Path)], *FString::Join(Faults, TEXT(", ")))); }
-					Csv += FString::Printf(TEXT("%s,%s,%.0f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.4f,%.1f,%d,%d,%s\n"), *Body.Name, PathNames[static_cast<int32>(Path)], Fps, R.Samples, R.Anchors, R.Releases,
-						SlipP95, SlipMax, DepthP95, DepthMax, BellyP95, R.Limits, BoundShare, JerkP95, R.Inversions, R.NaN, bPass ? TEXT("pass") : TEXT("fail"));
+					Csv += FString::Printf(TEXT("%s,%s,%.0f,%d,%d,%d,%.4f,%.4f,%.4f,%.4f,%.4f,%d,%.4f,%.1f,%d,%d,%s,%s\n"), *Body.Name, PathNames[static_cast<int32>(Path)], Fps, R.Samples, R.Anchors, R.Releases,
+						SlipP95, SlipMax, DepthP95, DepthMax, BellyP95, R.Limits, BoundShare, JerkP95, R.Inversions, R.NaN, bPass ? TEXT("pass") : TEXT("fail"),
+						Path >= EPath::Climb ? *FString::Printf(TEXT("slip %d depth %d belly %d (max %.3f at %.2f; bead %.2f %.2f %.2f)"), R.SlipStage, R.DepthStage, R.BellyStage, R.WorstBelly, R.WorstBellyProgress, R.WorstBellyAt.X, R.WorstBellyAt.Y, R.WorstBellyAt.Z) : TEXT(""));
 				}
 			}
 		}
@@ -260,16 +431,26 @@ namespace EvoGaitTests
 		const int32 Wanted = Args.Num() ? FCString::Atoi(*Args[0]) : 0;
 		if (!Bodies.IsValidIndex(Wanted)) { UE_LOG(LogEvolution, Display, TEXT("evo.Podium: %d bodies (0 to %d)"), Bodies.Num(), Bodies.Num() - 1); return; }
 		const FEvoCreature* Model = nullptr;
+		// Where: in the open (default), under a canopy with another canopy next to it (forest), or next to the sea (shore).
+		const FString Place = Args.IsValidIndex(2) ? Args[2] : FString();
+		const bool bForest = Place == TEXT("forest"), bShore = Place == TEXT("shore");
 		auto Cover = [Sim](const FEvoCreature& Who)
 		{
 			float Sum = 4.f * Sim->GetTreeCover()[Who.Cell];
 			for (const int32 Near : Sim->GetGrid().GetNeighbors(Who.Cell)) { Sum += Sim->GetTreeCover()[Near] + (Sim->GetAltitudes()[Near] < 0.f ? 0.5f : 0.f); }
 			return Sum;
 		};
+		auto Fits = [Sim, bForest, bShore](const FEvoCreature& Who)
+		{
+			bool bNearCanopy = false, bNearSea = false;
+			for (const int32 Near : Sim->GetGrid().GetNeighbors(Who.Cell)) { bNearCanopy |= Sim->HasCanopy(Near); bNearSea |= Sim->GetAltitudes()[Near] < 0.f; }
+			return bForest ? Sim->HasCanopy(Who.Cell) && bNearCanopy : bShore ? bNearSea : true;
+		};
 		for (const FEvoCreature& C : Sim->GetCreatures())
 		{
-			if (!C.bAlive || C.Archetype != 0 || C.Layer != static_cast<uint8>(EEvoHabitatLayer::Ground)) { continue; }
-			if (!Model || Cover(C) < Cover(*Model)) { Model = &C; }
+			if (!C.bAlive || C.Archetype != 0 || C.Layer != static_cast<uint8>(EEvoHabitatLayer::Ground) || !Fits(C)) { continue; }
+			// In the open: the least wooded; in a forest: the most.
+			if (!Model || (bForest ? Cover(C) > Cover(*Model) : Cover(C) < Cover(*Model))) { Model = &C; }
 		}
 		AEvoPlanet* Planet = nullptr;
 		for (TActorIterator<AEvoPlanet> It(World); It; ++It) { Planet = *It; }
@@ -286,8 +467,42 @@ namespace EvoGaitTests
 		UE_LOG(LogEvolution, Display, TEXT("evo.Podium %d: %s on creature %d"), Wanted, *Bodies[Wanted].Name, Id);
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs PodiumCommand(TEXT("evo.Podium"), TEXT("evo.Podium <body> [altitude]: gives a body of the gait podium to a living adult and follows it (disposable world)"),
+	static FAutoConsoleCommandWithWorldAndArgs PodiumCommand(TEXT("evo.Podium"), TEXT("evo.Podium <body> [altitude] [forest|shore]: gives a body of the gait podium to a living adult (in the open, in a forest or on a shore) and follows it (disposable world)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Podium));
+
+	/** Sends the followed animal to another layer (disposable world): up its tree, down, to the next crown, into the sea... */
+	static void PodiumMove(const TArray<FString>& Args, UWorld* World)
+	{
+		using L = EEvoHabitatLayer;
+		auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const AEvoPlayerController* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
+		const FEvoCreature* C = Sim && Controller ? Sim->FindCreature(Controller->GetFollowedCreature()) : nullptr;
+		if (!C || Args.IsEmpty()) { UE_LOG(LogEvolution, Display, TEXT("evo.PodiumMove: follow an animal first (evo.Podium), then canopy|ground|branch|burrow|air|water|seabed")); return; }
+		const FString What = Args[0];
+		int32 Cell = C->Cell;
+		L Layer = L::Ground;
+		if (What == TEXT("canopy")) { Layer = L::Canopy; }
+		else if (What == TEXT("burrow")) { Layer = L::Burrow; }
+		else if (What == TEXT("air")) { Layer = L::Air; }
+		else if (What == TEXT("seabed")) { Layer = L::Seabed; }
+		else if (What == TEXT("water") && (C->Layer == static_cast<uint8>(L::Seabed) || C->Layer == static_cast<uint8>(L::Water))) { Layer = L::Water; }
+		else if (What == TEXT("water") || What == TEXT("branch"))
+		{
+			// The next crown, or the nearest sea.
+			Layer = What == TEXT("water") ? L::Water : L::Canopy;
+			Cell = INDEX_NONE;
+			for (const int32 Near : Sim->GetGrid().GetNeighbors(C->Cell))
+			{
+				if (Layer == L::Water ? Sim->GetAltitudes()[Near] < 0.f : Sim->HasCanopy(Near)) { Cell = Near; break; }
+			}
+		}
+		const bool bStarted = Cell != INDEX_NONE && Sim->DevStartMove(C->Id, Cell, static_cast<uint8>(Layer));
+		UE_LOG(LogEvolution, Display, TEXT("evo.PodiumMove %s: creature %d from cell %d layer %d to cell %d layer %d %s"), *What, C->Id, C->Cell, C->Layer, Cell,
+			static_cast<int32>(Layer), bStarted ? TEXT("started") : TEXT("refused (moving, or no such neighbour)"));
+	}
+
+	static FAutoConsoleCommandWithWorldAndArgs PodiumMoveCommand(TEXT("evo.PodiumMove"), TEXT("evo.PodiumMove canopy|ground|branch|burrow|air|water|seabed: sends the followed animal to another layer (disposable world)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&PodiumMove));
 
 	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.TestGaits"), TEXT("evo.TestGaits: twelve reference bodies walked, started and stopped, turned, on a slope, swimming and gliding at 30, 60, 120 and 144 fps; slip, penetration, joint limits and jerk of every limb (Saved/Gaits/gaits.csv)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Run));
