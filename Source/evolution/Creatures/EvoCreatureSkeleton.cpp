@@ -137,6 +137,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 {
 	using namespace EvoSkeletonPrivate;
 	Out.Beads.Reset();
+	Out.Marks.Reset();
 	const FEvoBodyPlan& B = In.Body;
 	const FEvoGaitCurves& Gait = Look.Gait;
 	const float G = Look.GirthScale * In.Scale;
@@ -146,9 +147,16 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 	const float Neck = FMath::Max(0.05f, B.NeckLength) * G;
 	const float Tail = FMath::Max(0.f, B.TailLength) * G;
 	const float Leg = FMath::Max(0.05f, B.LegLength) * G * Look.LegScale;
-	const int32 Pairs = FMath::Clamp(B.LegPairs, 0, 6);
+	// Legs drawn: those of the graph where it puts them, or the legacy layout (up to 8 pairs either way).
+	const int32 Pairs = B.bLegPlaces ? FMath::Clamp(B.NumLegs, 0, 8) : FMath::Clamp(B.LegPairs, 0, 8);
 	const bool bLegless = Pairs == 0;
-	const bool bBiped = Pairs == 1;
+	// One pair rears the body up only at the pelvis; forward of it the pair pulls a body whose rear drags on its belly.
+	const bool bBiped = Pairs == 1 && (!B.bLegPlaces || B.Uprightness >= 0.5f);
+	const bool bDragged = Pairs == 1 && !bBiped;
+	auto LegX = [&](int32 Pair, float TrunkLen)
+	{
+		return B.bLegPlaces ? B.LegPlace[Pair] * TrunkLen : TrunkLen * FMath::Lerp(0.34f, -0.34f, Pairs == 1 ? 0.5f : static_cast<float>(Pair) / (Pairs - 1));
+	};
 	const float Move = FMath::Clamp(In.WalkAmount, 0.f, 1.f);
 	const float Cycle = Frac(In.Cycle);
 	const bool bSwim = In.SwimAmount > 0.5f;
@@ -175,8 +183,9 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 
 	if (bLegless)
 	{
-		// Lying on the belly from the neck (front) to the tail tip, following the relief near the camera.
-		CenterHeight = TrunkRadius * 0.85f * Depth;
+		// Lying on the belly from the neck (front) to the tail tip, following the relief near the camera: the underside rests
+		// on the ground (phase 7C: it used to sink 15 % of its height into it).
+		CenterHeight = TrunkRadius * 0.98f * Depth;
 		const float Total = Neck + Trunk + Tail;
 		const float Compress = 1.f / FMath::Sqrt(1.f + 0.5f * FMath::Square(Amplitude * Wave));
 		const float Front = (Neck + 0.5f * Trunk) * Compress;
@@ -241,6 +250,15 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 			Pitch = FMath::DegreesToRadians(Look.BipedPitch) * (3.f * B.Balance - 2.f) - FMath::DegreesToRadians(8.f) * Move;
 			Roll += FMath::DegreesToRadians(Look.BipedSway) * (1.2f - B.Balance) * FMath::Sin(2.f * PI * Cycle) * Move;
 			CenterHeight += Ground(FVector::ZeroVector);
+		}
+		else if (bDragged)
+		{
+			// The hips stand at the height of the legs, the rump lies on the ground: the trunk slopes between them.
+			const float HipX = LegX(0, Trunk);
+			const float Rump = TrunkRadius * 0.85f * Depth;
+			const float Slope = (CenterHeight - Rump) / FMath::Max(HipX + 0.5f * Trunk, 0.1f * Trunk);
+			Pitch = FMath::Atan(Slope);
+			CenterHeight = Rump + Slope * 0.5f * Trunk + Ground(FVector::ZeroVector);
 		}
 		else if (bGround)
 		{
@@ -346,10 +364,17 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 		const float Stance = FMath::Clamp(Look.StanceRatio, 0.2f, 0.9f);
 		const float Splay = Leg * (Look.LegSplay + 0.05f * FMath::Max(0, Pairs - 2));
 		const float Thigh = LegRadius * Look.ThighScale;
+		// Contacts kept between frames: only near the camera, and reset when the legs drawn change.
+		FEvoFootAnchors* Anchors = In.Anchors && In.bDetail && !bSwim && In.GlideAmount <= 0.f ? In.Anchors : nullptr;
+		if (Anchors && Anchors->Legs != Pairs) { Anchors->Reset(); Anchors->Legs = Pairs; }
+		const float CycleStep = Anchors && Anchors->bHasCycle ? FMath::Clamp(In.Cycle - Anchors->LastCycle, 0.f, 0.5f) : 0.f;
+		if (Anchors) { Anchors->LastCycle = In.Cycle; Anchors->bHasCycle = true; }
 		for (int32 Pair = 0; Pair < Pairs; ++Pair)
 		{
-			const float X = bBiped ? 0.f : Trunk * FMath::Lerp(0.34f, -0.34f, Pairs == 1 ? 0.5f : static_cast<float>(Pair) / (Pairs - 1));
+			const float X = bBiped && !B.bLegPlaces ? 0.f : (bBiped ? 0.f : LegX(Pair, Trunk));
 			const bool bHind = bBiped || X < 0.f;
+			// Each leg its own length when the graph gives one (a pair still growing is shorter).
+			const float PairLeg = B.bLegPlaces ? FMath::Max(0.05f, B.LegSpan[Pair]) * G * Look.LegScale : Leg;
 			for (const float Side : { 1.f, -1.f })
 			{
 				const FVector Root = bBiped ? Hips : Center + Axis * X;
@@ -359,7 +384,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 					: Pair * 0.25f + (Side > 0.f ? 0.f : 0.5f);
 				const float Phase = Frac(Cycle + Offset);
 				// Built-in step: slide back while planted, swing forward lifted (smoothstep); curves replace either.
-				float ForwardN, LiftN = 0.f;
+				float ForwardN, LiftN = 0.f, SwingU = -1.f;
 				if (Phase < Stance)
 				{
 					ForwardN = 0.5f - Phase / Stance;
@@ -369,6 +394,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 					const float F = (Phase - Stance) / (1.f - Stance);
 					ForwardN = -0.5f + F * F * (3.f - 2.f * F);
 					LiftN = Look.StepHeight * FMath::Sin(PI * F);
+					SwingU = F;
 				}
 				ForwardN = Curve(Gait.FootForward, Phase, ForwardN);
 				LiftN = FMath::Max(0.f, Curve(Gait.FootLift, Phase, LiftN));
@@ -388,9 +414,71 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 					const FVector Spread = Hip + TrunkSide * (Side * Leg * 0.85f) - Axis * (0.1f * Leg) - FVector::UpVector * (0.05f * Leg);
 					Foot = FMath::Lerp(Foot, Spread, In.GlideAmount);
 				}
+				bool bPlanted = !bSwim && In.GlideAmount <= 0.f && (Move <= 0.01f || Phase < Stance);
+				if (Anchors)
+				{
+					// A planted foot stays where it touched down (planet coordinates); a swing leaves from where the foot was
+					// and lands on the cycle's target. Out of reach (tight turn, jump), the foot goes back to the cycle.
+					FEvoFootAnchors::FFoot& A = Anchors->Feet[FMath::Min(Pair * 2 + (Side > 0.f ? 0 : 1), 15)];
+					const float FootReach = PairLeg * 1.04f;
+					// In a turn the foot lands ahead on the arc by half the rotation of the stance to come: the body then turns
+					// over it symmetrically, as it walks over it straight ahead.
+					// Turned about the hip of the leg, so a long body turning hard never crosses its feet.
+					const float Ahead = FMath::Clamp(In.TurnPerCycle, -2.f, 2.f) * Stance * 0.5f;
+					const FVector FromHip(Foot.X - Hip.X, Foot.Y - Hip.Y, 0.f);
+					const FVector OnArc = FVector(Hip.X, Hip.Y, 0.f) + FQuat(FVector::UpVector, Ahead).RotateVector(FromHip) + FVector(0.f, 0.f, Foot.Z);
+					if (A.Rescue > 0.f)
+					{
+						// A quick step from where the foot was to where the cycle wants it, lifted, in a fifth of a cycle.
+						A.Rescue = FMath::Min(1.f, A.Rescue + CycleStep / 0.2f + 1e-3f);
+						FVector From = In.BodyToWorld.InverseTransformPosition(A.Lift);
+						From.Z = Ground(From) + Ankle;
+						const float U = A.Rescue * A.Rescue * (3.f - 2.f * A.Rescue);
+						Foot = FMath::Lerp(From, OnArc, U) + FVector(0.f, 0.f, Look.StepHeight * PairLeg * FMath::Sin(PI * A.Rescue));
+						bPlanted = false;
+						if (A.Rescue >= 1.f) { A.Rescue = 0.f; A.World = In.BodyToWorld.TransformPosition(OnArc); A.bPlanted = true; }
+					}
+					else if (bPlanted)
+					{
+						if (!A.bValid || !A.bPlanted) { A.World = In.BodyToWorld.TransformPosition(OnArc); }
+						FVector Held = In.BodyToWorld.InverseTransformPosition(A.World);
+						Held.Z = Ground(Held) + Ankle;
+						// Out of reach, or about to pass under the body to the other side: lift and step rather than slide (counted).
+						if (FVector::Dist(Held, Hip) > FootReach || Held.Y * Side < 0.1f * TrunkRadius)
+						{
+							++Anchors->Releases;
+							A.Lift = A.World;
+							A.Rescue = 1e-3f;
+							bPlanted = false;
+						}
+						else
+						{
+							Foot = Held;
+							A.bPlanted = A.bValid = true;
+						}
+					}
+					else
+					{
+						if (A.bValid && A.bPlanted) { A.Lift = A.World; }
+						A.bPlanted = false;
+						if (A.bValid && SwingU >= 0.f)
+						{
+							FVector From = In.BodyToWorld.InverseTransformPosition(A.Lift);
+							From.Z = Ground(From) + Ankle;
+							if (FVector::Dist(From, Hip) <= FootReach * 1.5f)
+							{
+								const float Blend = SwingU * SwingU * (3.f - 2.f * SwingU);
+								const FVector Target = OnArc - FVector(0.f, 0.f, LiftHeight);
+								Foot = FMath::Lerp(From, Target, Blend) + FVector(0.f, 0.f, LiftHeight);
+							}
+						}
+						A.bValid = true;
+					}
+				}
 				if (!In.bDetail)
 				{
 					AddBone(Out, Hip, Foot - FVector(0.f, 0.f, Ankle), LegRadius * 1.25f, Look.LegShade);
+					Out.Marks.Add({ Out.Marks.Num(), Side, false, bPlanted, Hip, 0.5f * (Hip + Foot), Foot - FVector(0.f, 0.f, Ankle), PairLeg * 1.06f });
 					continue;
 				}
 				// Haunches and shoulders join the thighs to the trunk (small on many-legged bodies).
@@ -405,7 +493,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 					Haunch.Tube = 0.4f;
 				}
 				// Two-bone IK: elbows of front legs point back, knees of hind legs forward, many legs arch like a spider's.
-				const float Upper = Leg * 0.53f, Lower = Leg * 0.53f;
+				const float Upper = PairLeg * 0.53f, Lower = PairLeg * 0.53f;
 				FVector Reach3 = Foot - Hip;
 				const float Distance = FMath::Clamp(Reach3.Size(), 0.1f * (Upper + Lower), 0.999f * (Upper + Lower));
 				const FVector Dir = Reach3.GetSafeNormal();
@@ -416,6 +504,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 				const FVector Knee = Hip + (Dir * CosA + Pole * FMath::Sqrt(1.f - CosA * CosA)) * Upper;
 				AddLimb(Out, Hip, Knee, Thigh, Look.LegShade, Pole);
 				AddLimb(Out, Knee, End, LegRadius * Look.ShinScale, Look.LegShade, Pole);
+				Out.Marks.Add({ Out.Marks.Num(), Side, false, bPlanted, Hip, Knee, End - FVector(0.f, 0.f, Ankle), Upper + Lower });
 				// Foot flat on the ground along the walk, toes dipping while it swings.
 				FEvoSkeletonBead& FootBead = Out.Beads.AddDefaulted_GetRef();
 				const FQuat FootRotation = AlongX(FVector(Axis.X, Axis.Y, 0.f), FVector::UpVector) * FQuat(FVector::RightVector, Toe);
@@ -449,6 +538,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 			if (!In.bDetail)
 			{
 				AddLimb(Out, Hip, Hip + Dir * Length, Radius, Look.LegShade, R.Along);
+				Out.Marks.Add({ Out.Marks.Num(), Sign, true, false, Hip, Hip + Dir * (0.5f * Length), Hip + Dir * Length, Length });
 				continue;
 			}
 			// A slight elbow: the second bone bends down towards the ground.
@@ -456,6 +546,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 			const FVector End = Knee + (Dir - R.Up * 0.4f).GetSafeNormal() * (0.45f * Length);
 			AddLimb(Out, Hip, Knee, Radius, Look.LegShade, R.Along);
 			AddLimb(Out, Knee, End, Radius * 0.8f, Look.LegShade, R.Along);
+			Out.Marks.Add({ Out.Marks.Num(), Sign, true, false, Hip, Knee, End, Length });
 		}
 	}
 

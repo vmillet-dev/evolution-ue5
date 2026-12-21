@@ -404,3 +404,24 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   - saves.txt : v13 écrite, relue avec la permutation (même empreinte), v2 à v12 relues ;
   - recherche 3/3 ;
   - écart des corps des scissions du banc : 0,11 et 0,23.
+- 21/12/2026 : 7C-1 (C1, C2 et les métriques de C3).
+  - Les pattes du graphe sont dessinées à leur place et à leur longueur, jusqu'à huit paires : squelette, pièces,
+    portrait, sondes. Une paire seule ne se dresse qu'au bassin, sinon elle tire un arrière couché.
+  - Repères de pose (racine, articulation, extrémité, appui).
+  - Phase des pas sur le déplacement affiché (un demi-cycle par image au plus).
+  - Pieds ancrés près de la caméra (`FEvoFootAnchors`) : retombée en avant sur l'arc d'un virage, pas rapide au lieu de
+    glisser hors de portée ou sous le corps.
+  - Ventre des corps qui rampent posé sur le sol.
+  - Ligne « Bench body graph » (paires par rôle).
+
+  Vérifié :
+  - `evo.TestGaits` (podium, `gaits.txt`) : 216/216 dans les seuils, contre 88/216 avant les ancres. Glissement p95 nul
+    en arrêt et virage, au lieu de 0,2 à 1,3 longueur de membre ; ventre p95 0 au lieu de 0,067 ; aucune inversion
+    gauche-droite ;
+  - alertes de portée en pente : 3 à 11 % des genoux au bout de leur portée sur une pente de 25 % ;
+  - `evo.TestCamera` PASSED, bancs identiques au témoin 7B ;
+  - articulations des 139 corps : seuls les corps sans pattes changent (colonne et tête, nouvelle référence
+    `Tools/Fixtures/Witness/7C`) ;
+  - galerie : 1 000 génomes, 0 invalide ;
+  - `visuals_anchors.txt` (graine 8919, minute 30, 285 animaux dessinés) : mise à jour 2,20–2,41 ms sans ancres et
+    2,12–2,22 ms avec, puis près du sol 1,32–1,40 contre 1,41–1,63 ms : écart dans le bruit.

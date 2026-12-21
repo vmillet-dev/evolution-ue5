@@ -175,3 +175,25 @@ transmission). Le nœud et un palier de plus sont ajoutés aux anciens arbres à
 - **v13** : le graphe n'est écrit que s'il est présent. Une sauvegarde plus ancienne n'a pas de graphe et le reconstruit
   depuis ses modules, sans conversion ni tirage. La cause « Développement » a le code 21, et les causes anciennes gardent
   leur sens.
+
+## 7C — La pose suit les appuis
+
+- **Les mêmes paires partout** : un corps qui a son propre graphe dessine ses pattes porteuses à leur place le long du
+  tronc, chacune à sa longueur, jusqu'à huit paires. C'est vrai dans le squelette, le chemin par pièces, le portrait et
+  les sondes. Ses moignons (bourgeons, membres auxiliaires) sont dessinés après elles. Les anciens corps gardent l'ancienne
+  disposition, ce qui laisse leurs articulations identiques.
+- **Une paire seule se dresse au bassin seulement** : plus avancée (\`Uprightness\` < 0,5), elle tire un corps dont
+  l'arrière repose sur le sol.
+- **Le ventre d'un corps qui rampe** repose sur le sol au lieu de s'y enfoncer de 15 %. C'est la seule différence voulue
+  des articulations témoins : elle concerne les corps sans pattes.
+- **La phase des pas** suit le déplacement réellement affiché dans le plan tangent : un virage, un bonus de pente ou un
+  ×100 ne font plus glisser les pieds. Elle avance d'un demi-cycle par image au plus.
+- **Pieds ancrés** (\`FEvoFootAnchors\`, état de rendu de chaque animal près de la caméra) :
+  - un pied posé reste où il a touché le sol, en coordonnées de planète, jusqu'à ce qu'il se lève ;
+  - le pas repart de là où le pied était et retombe sur la cible du cycle ;
+  - dans un virage, il retombe en avant sur l'arc, de la moitié de la rotation de l'appui à venir, autour de sa hanche ;
+  - un pied qui sort de portée ou passerait sous le corps fait un pas rapide au lieu de glisser (compté) ;
+  - les ancres sont remises à zéro sur un saut, un rechargement, un changement de détail ou du nombre de pattes ;
+  - loin de la caméra, les pieds suivent le cycle.
+- **Repères de pose** (\`FEvoSkeletonPose::Marks\`) : racine, articulation, extrémité et appui de chaque membre, pattes
+  d'abord. Le podium les mesure ; les pièces de la 7D s'y attacheront.

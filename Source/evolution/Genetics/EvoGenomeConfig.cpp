@@ -529,6 +529,23 @@ FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const flo
 			B.Undulation = FMath::Clamp(B.Undulation - GT.DragUndulation * D.Drag, 0.f, 1.f);
 		}
 	}
+	// Bearing legs where the graph puts them, front to back (bodies of their own graph only: legacy ones keep their layout).
+	B.bLegPlaces = !D.bConverted;
+	B.NumLegs = 0;
+	if (B.bLegPlaces)
+	{
+		int32 Order[EvoCapAppendagePairs];
+		for (int32 I = 0; I < D.NumPairs; ++I)
+		{
+			if (D.Pairs[I].Role == EEvoLimbRole::Principal && D.Pairs[I].Identity == EEvoAppendageIdentity::Leg) { Order[B.NumLegs++] = I; }
+		}
+		Algo::Sort(MakeArrayView(Order, B.NumLegs), [&D](int32 L, int32 R) { return D.Pairs[L].X != D.Pairs[R].X ? D.Pairs[L].X > D.Pairs[R].X : D.Pairs[L].Key < D.Pairs[R].Key; });
+		for (int32 K = 0; K < B.NumLegs; ++K)
+		{
+			B.LegPlace[K] = D.Pairs[Order[K]].X / FMath::Max(B.TrunkLength, 0.1f);
+			B.LegSpan[K] = D.Pairs[Order[K]].Length;
+		}
+	}
 	// The pairs that do not bear are drawn as they are: a bud is seen as a bud.
 	B.NumStubs = 0;
 	for (int32 I = 0; I < D.NumPairs && B.NumStubs < FEvoBodyPlan::MaxStubs; ++I)

@@ -59,7 +59,7 @@ void EvoProbe::CheckPose(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& 
 	}
 	// One slot per pair, both sides drawn: two bones and a foot near the camera, one bone far away. Pairs that do not bear
 	// (buds, auxiliary limbs) come after the legs, same bones, no foot.
-	const int32 Sides = 2 * In.Body.LegPairs;
+	const int32 Sides = 2 * (In.Body.bLegPlaces ? In.Body.NumLegs : In.Body.LegPairs);
 	const int32 StubSides = 2 * FMath::Clamp(In.Body.NumStubs, 0, FEvoBodyPlan::MaxStubs);
 	const int32 LegBones = (In.bDetail ? 2 : 1) * Sides;
 	if (Limbs != LegBones + (In.bDetail ? 2 : 1) * StubSides || Feet != (In.bDetail ? Sides : 0)) { Fail(FString::Printf(TEXT("%d bones and %d feet for %d legs and %d stubs"), Limbs, Feet, Sides, StubSides)); }

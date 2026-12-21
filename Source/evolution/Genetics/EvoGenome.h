@@ -239,6 +239,15 @@ struct EVOLUTION_API FEvoBodyPlan
 	float StubSection[MaxStubs] = {};
 	/** 0..1: how much it pushes (moves with the steps) rather than hanging. */
 	float StubPush[MaxStubs] = {};
+
+	// --- Drawn, not reflected: the bearing legs where the graph puts them (phase 7C), front to back ---
+	/** Set when the body has its own graph: legs stand at LegPlace with their own length. Legacy bodies keep the legacy layout. */
+	bool bLegPlaces = false;
+	int32 NumLegs = 0;
+	/** Along the trunk, in trunk lengths from its middle. */
+	float LegPlace[8] = {};
+	/** Length of each leg (girths). */
+	float LegSpan[8] = {};
 };
 
 /**

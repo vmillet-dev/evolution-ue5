@@ -1597,6 +1597,8 @@ namespace EvoDevPrivate
 		float LegGene = 0.f;
 		float MassScale = 0.f;
 		float Stature = 0.f;
+		/** Body graph (phase 7B/7C): pairs per living animal by role, dormant pairs, share with a graph of their own. */
+		float Expressed = 0.f, Bearing = 0.f, Auxiliary = 0.f, Vestigial = 0.f, Dormant = 0.f, WithGraph = 0.f;
 		int32 Glides = 0;
 		int32 GlidingSpecies = 0;
 		int32 Membranes = 0;
@@ -1953,6 +1955,7 @@ namespace EvoDevPrivate
 		const int32 ShapeGenes[4] = { Genetics->FindGene(Genetics->BodyPlan.NeckLengthTrait), Genetics->FindGene(Genetics->BodyPlan.TailLengthTrait),
 			Genetics->FindGene(Genetics->BodyPlan.BodyLengthTrait), Genetics->FindGene(Genetics->BodyPlan.LegLengthTrait) };
 		double ShapeSums[6] = {};
+		double GraphSums[6] = {};
 		int32 Alive = 0;
 		for (const FEvoCreature& C : Simulation.GetCreatures())
 		{
@@ -1963,6 +1966,16 @@ namespace EvoDevPrivate
 				for (int32 K = 0; K < 4; ++K) { ShapeSums[K] += C.Genome.Get(ShapeGenes[K]); }
 				ShapeSums[4] += C.Phenotype.Body.MassScale;
 				ShapeSums[5] += C.Phenotype.Body.Stature;
+				const FEvoDevelopedBody& D = C.Phenotype.Developed;
+				GraphSums[0] += D.ExpressedPairs;
+				GraphSums[1] += D.BearingPairs;
+				for (int32 P = 0; P < D.NumPairs; ++P)
+				{
+					GraphSums[2] += D.Pairs[P].Role == EEvoLimbRole::Auxiliary;
+					GraphSums[3] += D.Pairs[P].Role == EEvoLimbRole::Vestigial;
+				}
+				GraphSums[4] += D.DormantPairs;
+				GraphSums[5] += !D.bConverted;
 			}
 			InCanopy += C.bAlive && C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy) ? 1 : 0;
 			Run.Membranes += C.bAlive && C.Genome.GetModule(Module) > 0;
@@ -1985,6 +1998,12 @@ namespace EvoDevPrivate
 			Run.LegGene = static_cast<float>(ShapeSums[3] / Alive);
 			Run.MassScale = static_cast<float>(ShapeSums[4] / Alive);
 			Run.Stature = static_cast<float>(ShapeSums[5] / Alive);
+			Run.Expressed = static_cast<float>(GraphSums[0] / Alive);
+			Run.Bearing = static_cast<float>(GraphSums[1] / Alive);
+			Run.Auxiliary = static_cast<float>(GraphSums[2] / Alive);
+			Run.Vestigial = static_cast<float>(GraphSums[3] / Alive);
+			Run.Dormant = static_cast<float>(GraphSums[4] / Alive);
+			Run.WithGraph = static_cast<float>(GraphSums[5] / Alive);
 		}
 		Run.Checksum = Simulation.ComputeStateChecksum();
 		return Run;
@@ -2067,6 +2086,7 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 	// Summary over the seeds (mean [min..max]).
 	FEvoBenchRange Final, Peak, Living, Speciations, Extinctions, Generation, Diversity, Drift, Step, StepMax, Forest, Canopy, Climbing, Climbers;
 	FEvoBenchRange NeckGene, TailGene, BodyGene, LegGene, MassScale, Stature;
+	FEvoBenchRange Expressed, Bearing, Auxiliary, Vestigial, Dormant, WithGraph;
 	int32 FormTotals[5] = {}, SeedsWithForm[5] = {}, FormCreatures = 0;
 	int32 Survivors = 0, Identical = 0, Checked = 0;
 	int32 Discovered = 0, Landings = 0;
@@ -2129,6 +2149,12 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		if (Run.bAlive)
 		{
 			NeckGene.Add(Run.NeckGene);
+			Expressed.Add(Run.Expressed);
+			Bearing.Add(Run.Bearing);
+			Auxiliary.Add(Run.Auxiliary);
+			Vestigial.Add(Run.Vestigial);
+			Dormant.Add(Run.Dormant);
+			WithGraph.Add(Run.WithGraph);
 			TailGene.Add(Run.TailGene);
 			BodyGene.Add(Run.BodyGene);
 			LegGene.Add(Run.LegGene);
@@ -2163,6 +2189,9 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		UE_LOG(LogEvolution, Display, TEXT("Bench body plans: %s"), *Forms);
 		UE_LOG(LogEvolution, Display, TEXT("Bench body plans: %s  %s  %s  %s  %s  %s"), *NeckGene.Format(TEXT("neck"), true), *TailGene.Format(TEXT("tail"), true),
 			*BodyGene.Format(TEXT("body"), true), *LegGene.Format(TEXT("legLength"), true), *MassScale.Format(TEXT("massScale"), true), *Stature.Format(TEXT("stature"), true));
+		// Body graph: pairs per animal by role (the five forms above stay for history; no gait is chosen by a name).
+		UE_LOG(LogEvolution, Display, TEXT("Bench body graph: %s  %s  %s  %s  %s  %s"), *Expressed.Format(TEXT("expressedPairs"), true), *Bearing.Format(TEXT("bearingPairs"), true),
+			*Auxiliary.Format(TEXT("auxiliaryPairs"), true), *Vestigial.Format(TEXT("vestigialPairs"), true), *Dormant.Format(TEXT("dormantPairs"), true), *WithGraph.Format(TEXT("ownGraph"), true));
 	}
 	UE_LOG(LogEvolution, Display, TEXT("Bench food web: %s  predators alive in %d / %d seeds  %s"),
 		*FormatFoodShares(*Simulation, FoodShares), PredatorsAlive, Seeds, *CarcassStock.Format(TEXT("carcassStock"), true));

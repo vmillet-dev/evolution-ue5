@@ -4,9 +4,15 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
-**7C-1 — C1 et C2 : pose pilotée par les appuis.** La 7B est faite (21/12/2026), sauf l'équilibre du bipède relié au
-centre de masse (avec la pose, ici). Lire d'abord [PHASE_7_CORPS.md](PHASE_7_CORPS.md), puis la section 7C de
-l'instruction technique.
+**7C-2 — fin de C3 : séquences du podium.** La 7C-1 est faite (21/12/2026), avec les métriques du podium
+(`evo.TestGaits`, 216/216 dans les seuils). Reste :
+- les séquences capturées par corps (`evo.Podium`), dont la montée complète du grimpeur (sol, tronc, cime, branche,
+  retour) ;
+- les transitions de couche (terrier, eau, décollage) ;
+- l'import des courbes Blender pour les nouveaux gestes ;
+- le coût d'affichage avant et après à effectif égal.
+
+Puis la 7D. Lire [PHASE_7_CORPS.md](PHASE_7_CORPS.md), section 7C.
 
 ## À lire au début d'une session
 
@@ -31,7 +37,7 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [x] | 7B-1 | B1 et B2 : hérédité, développement, appuis |
 | [x] | 7B-2 | B3 : mutation et viabilité (et verrous de recherche du graphe) |
 | [x] | 7B-3 | B4 et B5 : recherche, spéciation, sauvegarde |
-| [ ] | 7C-1 | C1 et C2 : pose pilotée par les appuis |
+| [x] | 7C-1 | C1 et C2 : pose pilotée par les appuis (et métriques du podium) |
 | [ ] | 7C-2 | C3 : podium et métriques |
 | [ ] | 7D-1 | D1 et D2 : membres et préhension |
 | [ ] | 7D-2 | D3 et D4 : actions et premières historiques |
@@ -80,6 +86,9 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
   - le gain d'accès des membres auxiliaires reste faible (+5 à +22 %).
 
   Le compromis, lui, est mesuré : auxiliaire défavorable au témoin en 7B-1 (−0,26).
+- **Podium** : `Tools/Scripts/gaits.txt` ; référence `Tools/Fixtures/Witness/7C/gaits.csv`. Les articulations témoins
+  sont désormais `Tools/Fixtures/Witness/7C` (ventre des corps sans pattes relevé). Un virage serré fait faire des pas
+  rapides aux corps longs (comptés dans la colonne `releases`) plutôt que de les laisser glisser.
 - **Coût de la 7B-2** : 0,52 ms par pas à 954 individus (graine 8919, minute 30), soit +18 % par individu sur la 7B-1. Il
   vient de la projection `Legs` recalculée à la recombinaison et à la mutation. Le phénotype du nouveau-né est maintenant
   réutilisé par `AddCreature`.

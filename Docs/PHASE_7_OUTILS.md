@@ -134,3 +134,32 @@ milieu, graine, répétition, bras, N0, NT, porteurs, naissances, décès, coût
   - les marches « bourgeon » et « patte auxiliaire » de la voie des pattes sont maintenant exécutables.
 - `evo.Creature` affiche le graphe développé : chaque paire, sa place, sa croissance, son contact, sa part portée et sa
   poussée.
+
+## Le podium des allures (7C)
+
+`.\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\gaits.txt` lance `evo.TestGaits`.
+
+**Les corps** : douze corps de référence :
+- serpent, serpent à bourgeons, saurien bas, quadrupède ;
+- deux bipèdes (queue longue, queue courte) ;
+- hexapode, octopode, axe long à huit paires ;
+- long cou, grimpeur, planeur, nageur.
+
+**Les trajets** : chacun marche droit, démarre et s'arrête, tourne (60° par seconde), monte une pente, et nage ou plane
+pour ceux qui le peuvent. Chaque trajet est échantillonné à 30, 60, 120 et 144 images par seconde, avec les pieds ancrés
+comme le rendu les tient près de la caméra.
+
+**Les mesures et leurs seuils** :
+
+| Mesure | Seuil |
+|---|---|
+| Glissement d'un pied posé depuis son ancre | p95 ≤ 0,03 longueur de membre |
+| Pénétration des pieds et du ventre | p95 ≤ 0,02, maximum ≤ 0,05 |
+| Genoux au-delà de leur butée | aucun |
+| Pied passé de l'autre côté du corps | aucun |
+| Genoux au bout de leur portée | alerte au-delà de 1 % |
+
+Les saccades (troisième différence dans le repère du corps) et les pas rapides forcés sont publiés sans être jugés.
+
+**Les sorties** : \`Saved/Gaits/gaits.csv\` (une ligne par corps, trajet et fréquence d'image). \`evo.FootAnchors 0|1\`
+coupe ou remet les ancres ; \`visuals_anchors.txt\` mesure leur coût sur une même scène.

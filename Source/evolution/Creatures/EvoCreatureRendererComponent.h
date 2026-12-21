@@ -6,6 +6,7 @@
 #include "Components/ActorComponent.h"
 #include "Simulation/EvoSimulationTypes.h"
 #include "Creatures/EvoCreatureVisualSet.h"
+#include "Creatures/EvoCreatureSkeleton.h"
 #include "EvoCreatureRendererComponent.generated.h"
 
 class AEvoPlanet;
@@ -93,6 +94,9 @@ private:
 		int32 Cell = INDEX_NONE;
 		/** Near the camera: close beads, knees, feet and spine set on the relief. */
 		bool bDetail = false;
+		/** Contacts of this animal kept between frames (its render state), used near the camera on the ground. */
+		FEvoFootAnchors* Anchors = nullptr;
+		float TurnPerCycle = 0.f;
 		/** Standing on the rendered ground (ground or seabed layer): feet follow its height. */
 		bool bOnGround = false;
 	};
@@ -108,6 +112,12 @@ private:
 	{
 		FVector Forward = FVector::ForwardVector;
 		float WalkPhase = 0.f;
+		/** Where the body was drawn last frame: step cycles follow the distance really shown (phase 7C). */
+		FVector LastGround = FVector::ZeroVector;
+		bool bHasLastGround = false;
+		FEvoFootAnchors Anchors;
+		/** Heading change per step cycle, smoothed (feet land ahead in a turn). */
+		float TurnPerCycle = 0.f;
 		float AlertTime = -1000.f;
 		uint32 Frame = 0;
 	};

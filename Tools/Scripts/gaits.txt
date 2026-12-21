@@ -1,0 +1,8 @@
+# Phase 7C: podium of the gaits. Twelve reference bodies (serpent, serpent with buds, low saurian, quadruped, two bipeds,
+# hexapod, octopod, long axis with eight pairs, long neck, climber, glider, swimmer) walked straight, started and stopped,
+# turned (60 deg/s), on a slope (and swimming, gliding), sampled at 30, 60, 120 and 144 fps, with the contacts the renderer
+# keeps near the camera. Slip, penetration (feet and belly), knees, left/right, jerk: Saved\Gaits\gaits.csv.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\gaits.txt
+wait 3
+evo.TestGaits
+evo.Quit

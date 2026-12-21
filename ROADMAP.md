@@ -1288,19 +1288,40 @@ les sauvegardes v2 à v13 sont relues, avec la permutation.
 Prolonge l'item « Animations procédurales vraies » du chantier transversal, qui reste ouvert tant que
 cette tranche n'est pas terminée.
 
-- [ ] Planificateur d'allures dérivé du graphe (nombre et symétrie des membres), IK par membre,
+- [x] Planificateur d'allures dérivé du graphe (nombre et symétrie des membres), IK par membre,
   ondulation de l'axe, équilibre du bipède, membres vestigiaux qui traînent passivement.
 - [ ] Rôles de membre : appui, prise, nage, fouille, vol. Transitions entre allures, virages, pentes,
-  changements de vitesse.
+  changements de vitesse. *(en cours : appui, moignons qui rament, transitions, virages, pentes et
+  changements de vitesse faits et mesurés ; prise et vol avec les mains et les ailes de la 7D)*
 - [ ] Vérifier par **métriques automatiques** (glissement des pieds, pénétration du sol, butées
   d'articulation, saccades), en plus des images fixes. Capturer de courtes séquences sur un
   « podium » de douze corps de référence (serpent, bourgeons, saurien, quadrupède, bipède,
-  hexapode, long cou, grimpeur, planeur, nageur…).
-- [ ] Coût d'affichage mesuré par `evo.Visuals` : pas d'acteur par créature, LOD des membres. Pièces
+  hexapode, long cou, grimpeur, planeur, nageur…). *(en cours : métriques automatiques faites,
+  216/216 dans les seuils ; séquences capturées et montée complète du grimpeur à faire)*
+- [x] Coût d'affichage mesuré par `evo.Visuals` : pas d'acteur par créature, LOD des membres. Pièces
   et animations Blender toujours remplaçables par Data Asset.
 
 **Validation** — Le podium passe les métriques ; le coût d'affichage reste dans le budget mesuré avant
 la phase.
+
+#### 7C — Pose pilotée par les appuis (21/12/2026, séquences capturées encore à faire)
+
+Conception : [Docs/PHASE_7_CORPS.md](Docs/PHASE_7_CORPS.md), section 7C.
+
+- **Les mêmes membres partout** : les pattes porteuses du graphe sont dessinées à leur place et à leur longueur (jusqu'à
+  huit paires), dans le squelette, les pièces, le portrait et les sondes. Une paire seule ne se dresse qu'au bassin.
+- **Pieds ancrés** près de la caméra : le pas repart d'où était le pied, retombe en avant sur l'arc d'un virage, et un
+  pied hors de portée fait un pas au lieu de glisser. La phase des pas suit le déplacement affiché.
+- **Ventre** : celui des corps qui rampent repose sur le sol.
+- **Podium** (`evo.TestGaits`) : 216/216 combinaisons dans les seuils (douze corps, quatre à six trajets, 30 à
+  144 images/s). Glissement p95 nul en ligne droite, arrêt et virage ; il était de 0,2 à 1,3 longueur de membre avant les
+  ancres.
+- **Contrôles** : `evo.TestCamera` PASSED, bancs identiques au témoin 7B, articulations témoins (`Tools/Fixtures/Witness/7C`)
+  changées pour les seuls corps sans pattes.
+- **Coût** : les ancres sont sans écart mesurable sur une même scène (285 animaux, 2,1 à 2,4 ms de mise à jour).
+
+Reste à faire : les séquences capturées par corps, la montée complète du grimpeur, la mesure du coût avant et après à
+effectif égal.
 
 ### 7D — Mains et manipulation
 

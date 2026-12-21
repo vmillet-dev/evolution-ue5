@@ -1,0 +1,33 @@
+# Phase 7C: cost of the feet kept planted between frames, same scene with and without (evo.FootAnchors), reference seed
+# 8919 at minute 30 of the bench (about 950 animals): drawn creatures, detailed ones, beads and update time (evo.Visuals).
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\visuals_anchors.txt
+wait 3
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Speed 1
+evo.Gallery close
+evo.ViewHerd 0.3
+wait 3
+evo.FootAnchors 0
+wait 2
+evo.Visuals
+wait 1
+evo.Visuals
+evo.FootAnchors 1
+wait 2
+evo.Visuals
+wait 1
+evo.Visuals
+evo.ViewHerd 0.06
+wait 3
+evo.FootAnchors 0
+wait 2
+evo.Visuals
+wait 1
+evo.Visuals
+evo.FootAnchors 1
+wait 2
+evo.Visuals
+wait 1
+evo.Visuals
+evo.Quit

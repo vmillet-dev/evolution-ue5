@@ -36,19 +36,32 @@ void EvoPortrait::Draw(FSlateWindowElementList& Elements, const FPaintGeometry& 
 	// Side view in girths (X forward, Y up), then pixels from the common baseline.
 	auto At = [&](float X, float Y) { return Base + FVector2D(X * U, -Y * U); };
 	const float Radius = 0.5f * B.Girth;
-	const bool bLegless = B.LegPairs == 0, bBiped = B.LegPairs == 1;
+	// The same legs as in the game: those of the graph where it puts them, or the legacy layout.
+	const int32 Legs = B.bLegPlaces ? FMath::Clamp(B.NumLegs, 0, 8) : FMath::Clamp(B.LegPairs, 0, 8);
+	const bool bLegless = Legs == 0, bBiped = Legs == 1 && (!B.bLegPlaces || B.Uprightness >= 0.5f);
 	const float Pitch = bBiped ? FMath::DegreesToRadians(26.f) * (3.f * B.Balance - 2.f) : 0.f;
 	const FVector2D Axis(FMath::Cos(Pitch), FMath::Sin(Pitch));
 	const float Height = bLegless ? Radius : B.LegLength * 0.8f + Radius * 0.45f;
 	const FVector2D Centre(bBiped ? 0.15f * B.TrunkLength * Axis.X : 0.f, Height + (bBiped ? 0.15f * B.TrunkLength * Axis.Y : 0.f));
 	const FVector2D Back = Centre - Axis * (0.5f * B.TrunkLength), Front = Centre + Axis * (0.5f * B.TrunkLength);
 	// Legs behind the body (darker), then the tail, trunk beads, neck and head.
-	for (int32 L = 0; L < B.LegPairs; ++L)
+	for (int32 L = 0; L < Legs; ++L)
 	{
-		const FVector2D Hip = bBiped ? FVector2D(0.f, Height) : Centre + Axis * (B.TrunkLength * FMath::Lerp(0.34f, -0.34f, B.LegPairs == 1 ? 0.5f : float(L) / (B.LegPairs - 1)));
+		const float Place = B.bLegPlaces ? B.LegPlace[L] : FMath::Lerp(0.34f, -0.34f, Legs == 1 ? 0.5f : float(L) / (Legs - 1));
+		const float Span = B.bLegPlaces ? B.LegSpan[L] : B.LegLength;
+		const FVector2D Hip = bBiped ? FVector2D(0.f, Height) : Centre + Axis * (B.TrunkLength * Place);
 		const float Thick = 0.22f * U;
-		Line(At(Hip.X, Hip.Y), At(Hip.X - 0.12f * B.LegLength, 0.f), Thick, Coat * 0.48f);
-		Line(At(Hip.X + 0.1f, Hip.Y), At(Hip.X + 0.12f * B.LegLength, 0.f), Thick, Coat * 0.78f);
+		// Legacy legs reach the ground; a shorter leg of the graph (still growing) stops where it ends.
+		const float FootY = B.bLegPlaces ? FMath::Max(0.f, Hip.Y - Span) : 0.f;
+		Line(At(Hip.X, Hip.Y), At(Hip.X - 0.12f * Span, FootY), Thick, Coat * 0.48f);
+		Line(At(Hip.X + 0.1f, Hip.Y), At(Hip.X + 0.12f * Span, FootY), Thick, Coat * 0.78f);
+	}
+	// Limbs that do not bear: short strokes from the flank (a bud is seen as a bud).
+	for (int32 K = 0; K < FMath::Min(B.NumStubs, FEvoBodyPlan::MaxStubs); ++K)
+	{
+		const FVector2D Root = Centre + Axis * (B.TrunkLength * B.StubPlace[K]) - FVector2D(0.f, 0.3f * Radius);
+		const float Span = FMath::Max(0.08f, B.StubLength[K]);
+		Line(At(Root.X, Root.Y), At(Root.X - 0.3f * Span, FMath::Max(0.f, Root.Y - 0.8f * Span)), FMath::Max(1.f, 0.16f * U * FMath::Clamp(B.StubSection[K], 0.3f, 1.f)), Coat * 0.6f);
 	}
 	if (B.TailLength > 0.f)
 	{

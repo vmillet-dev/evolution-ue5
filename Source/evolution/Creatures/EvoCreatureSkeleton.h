@@ -29,6 +29,33 @@ struct FEvoSkeletonBead
 	float Slope = 0.f;
 };
 
+/**
+ * Contacts of one animal kept from frame to frame (phase 7C): a planted foot stays where it touched the ground, in planet
+ * coordinates, until it lifts; the swing starts from where the foot really was. Kept by the renderer per creature Id, reset
+ * on a jump, a reload, a change of detail or of the number of legs. Without it (probes, far bodies) feet follow the cycle.
+ */
+struct FEvoFootAnchors
+{
+	struct FFoot
+	{
+		FVector World = FVector::ZeroVector;
+		FVector Lift = FVector::ZeroVector;
+		bool bPlanted = false;
+		bool bValid = false;
+		/** 0: none; 0..1: a quick step out of a stance gone out of reach (the foot lifts instead of sliding). */
+		float Rescue = 0.f;
+	};
+	FFoot Feet[16];
+	/** Legs drawn when the anchors were set: another count resets them. */
+	int32 Legs = -1;
+	/** Quick steps taken because an anchor went out of reach (turns too tight, jumps). */
+	int32 Releases = 0;
+	/** Cycle of the previous frame (quick steps progress with it). */
+	float LastCycle = 0.f;
+	bool bHasCycle = false;
+	void Reset() { for (FFoot& F : Feet) { F = FFoot(); } Legs = -1; }
+};
+
 /** What drives the pose this frame. */
 struct FEvoSkeletonInput
 {
@@ -55,11 +82,38 @@ struct FEvoSkeletonInput
 	bool bDetail = false;
 	/** Height of the rendered ground at a local point (X, Y used), in local Z. Only called when bDetail. */
 	TFunction<float(const FVector&)> GroundHeight;
+	/** Contacts kept from the previous frames (near the camera only), and where the body stands in the planet. */
+	FEvoFootAnchors* Anchors = nullptr;
+	FTransform BodyToWorld = FTransform::Identity;
+	/** Heading change per step cycle (radians, + to the left): feet land ahead on the arc of the turn. */
+	float TurnPerCycle = 0.f;
+};
+
+/**
+ * Where one limb stands this frame (phase 7C), in the local frame of the body: the landmarks later parts attach to (claws,
+ * digits, membranes) and the contacts the podium measures. Legs first (front to back), then the limbs that do not bear.
+ */
+struct FEvoLimbMark
+{
+	/** Drawn order: legs from the front, then stubs. */
+	int32 Index = 0;
+	/** +1 right, -1 left. */
+	float Side = 1.f;
+	bool bStub = false;
+	/** On the ground carrying its share (stance), not swinging, swimming or gliding. */
+	bool bPlanted = false;
+	FVector Root = FVector::ZeroVector;
+	FVector Joint = FVector::ZeroVector;
+	/** Sole of the foot (bottom of the ankle) or tip of the stub. */
+	FVector Tip = FVector::ZeroVector;
+	/** Both bones (world units). */
+	float Length = 0.f;
 };
 
 struct FEvoSkeletonPose
 {
 	TArray<FEvoSkeletonBead, TInlineAllocator<64>> Beads;
+	TArray<FEvoLimbMark, TInlineAllocator<16>> Marks;
 	FEvoSkeletonFrame Trunk;
 	FEvoSkeletonFrame Head;
 	FEvoSkeletonFrame Tail;

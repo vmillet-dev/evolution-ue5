@@ -18,6 +18,13 @@
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
+
+namespace EvoRendererCVars
+{
+	/** Feet kept planted between frames near the camera (phase 7C). 0: feet follow the step cycle only (cost comparison). */
+	static TAutoConsoleVariable<int32> FootAnchors(TEXT("evo.FootAnchors"), 1, TEXT("1: planted feet stay where they touched the ground (phase 7C); 0: they follow the step cycle only"));
+}
 
 namespace EvoCreaturePrivate
 {
@@ -471,7 +478,10 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		}
 		FVector Smoothed = State.Forward - Pose.Up * (State.Forward | Pose.Up);
 		Smoothed = FMath::Lerp(Smoothed.GetSafeNormal(), TargetForward, TurnAlpha).GetSafeNormal();
+		const FVector PreviousForward = State.Forward;
 		State.Forward = Smoothed.IsNearlyZero() ? TargetForward : Smoothed;
+		// Signed turn this frame around the local up (+ to the left), for feet that land ahead on the arc.
+		const float TurnThisFrame = FMath::Atan2((PreviousForward ^ State.Forward) | Pose.Up, PreviousForward | State.Forward);
 		if (bWalking && !Visual->bSkeleton)
 		{
 			State.WalkPhase += 2.f * PI * Visual->Set->StridesPerCell * C.Phenotype.Speed * AnimScale * DeltaTime;
@@ -506,10 +516,32 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 			if (bWalking && !bGliding)
 			{
 				const float Way = bClimbing ? CanopyHeight * CachedSpacing : CachedSpacing;
-				const float Distance = Simulation->GetCreatureMoveRate(C) * Way * AnimScale * DeltaTime;
-				State.WalkPhase += Distance / EvoSkeleton::CycleLength(Visual->Set->Skeleton, C.Phenotype.Body, ComputeCreatureScale(*Visual, C.Genome, Pose));
+				float Distance = Simulation->GetCreatureMoveRate(C) * Way * AnimScale * DeltaTime;
+				// On the ground the cycle follows the distance the body is really drawn to cover, in the tangent plane: a turn,
+				// a slope bonus or a time speed above what the animation follows no longer makes planted feet slip.
+				if (!bClimbing && State.bHasLastGround)
+				{
+					const FVector Moved = Pose.Ground - State.LastGround;
+					const FVector Tangent = Moved - Pose.Up * (Moved | Pose.Up);
+					// A jump (new cell after a pause, a teleport, a reload) releases the feet instead of spinning the legs.
+					if (Tangent.SizeSquared() < FMath::Square(2.f * CachedSpacing)) { Distance = Tangent.Size(); }
+					else { State.Anchors.Reset(); }
+				}
+				const float Cycle = EvoSkeleton::CycleLength(Visual->Set->Skeleton, C.Phenotype.Body, ComputeCreatureScale(*Visual, C.Genome, Pose));
+				// At most half a step per frame: beyond it no foot can be planted anyway (x100), the limbs are not stretched.
+				const float Advance = FMath::Min(Distance / FMath::Max(Cycle, 1e-3f), 0.5f);
+				State.WalkPhase += Advance;
+				// Turn per step cycle, smoothed over a few frames (a single frame of turning is noise).
+				const float Turn = Advance > 1e-4f ? FMath::Clamp(TurnThisFrame / Advance, -2.f, 2.f) : 0.f;
+				State.TurnPerCycle = FMath::Lerp(State.TurnPerCycle, Turn, 0.2f);
 				State.WalkPhase = FMath::Fmod(State.WalkPhase, 1024.f);
 			}
+			State.LastGround = Pose.Ground;
+			State.bHasLastGround = true;
+			// Far away the feet follow the cycle: anchors are dropped, set again when the animal comes near.
+			if (!Pose.bDetail) { State.Anchors.Reset(); }
+			Pose.Anchors = &State.Anchors;
+			Pose.TurnPerCycle = State.TurnPerCycle;
 		}
 		Pose.WalkPhase = State.WalkPhase;
 
@@ -608,7 +640,8 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 
 	const float S = ComputeCreatureScale(Visual, Genome, Pose);
 	// Body plan: from no legs (the body lies on the ground) to four pairs spread along the trunk.
-	const int32 LegPairs = FMath::Clamp(Visual.LegsModule != INDEX_NONE ? Genome.GetModule(Visual.LegsModule) : 2, 0, 4);
+	// The legs the body plan bears (the graph's, not the Legs module read again), for visual sets drawn by parts.
+	const int32 LegPairs = Visual.bSkeleton || Visual.LegsModule != INDEX_NONE ? FMath::Clamp(Body.bLegPlaces ? Body.NumLegs : Body.LegPairs, 0, 8) : 2;
 	const float LegLength = LegPairs == 0 ? S * Set.CrawlHeight : S * FMath::Lerp(Set.LegLengthRange.X, Set.LegLengthRange.Y, Genome.Get(Visual.LegGene));
 	const float Bob = Pose.WalkAmount * FMath::Abs(FMath::Sin(Pose.WalkPhase)) * 0.09f * S;
 	const float Sink = (1.f - Pose.Fade) * (LegLength + S) * 0.9f + Pose.SwimAmount * Set.SwimSink * (LegLength + S);
@@ -684,6 +717,10 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 				const float Radius = bAboveSea ? Planet->GetGroundOrWaterRadius(Dir, Cell) : Planet->GetSurfaceRadius(Dir, Cell);
 				return Rotation.UnrotateVector(Dir * Radius - Origin).Z;
 			};
+			// Feet planted where they touched the relief, in the frame of the planet (phase 7C).
+			In.Anchors = EvoRendererCVars::FootAnchors.GetValueOnGameThread() != 0 ? Pose.Anchors : nullptr;
+			In.BodyToWorld = FTransform(Rotation, Origin);
+			In.TurnPerCycle = Pose.TurnPerCycle;
 		}
 		FEvoSkeletonPose Skeleton;
 		EvoSkeleton::Build(Look, In, Skeleton);
