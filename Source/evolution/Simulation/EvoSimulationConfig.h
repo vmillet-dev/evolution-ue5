@@ -591,6 +591,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lineage", meta = (ClampMin = "1000", ClampMax = "50000"))
 	int32 MaxLifeRecords = 8000;
 
+	/** Changes of the body graph remembered with the genome of their first carrier (the first of each kind always stays). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lineage", meta = (ClampMin = "8", ClampMax = "4096"))
+	int32 MaxBodyChanges = 256;
+
 	/** Key moments kept per species (the oldest after the founding are dropped first). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lineage", meta = (ClampMin = "4", ClampMax = "512"))
 	int32 MaxLineageEvents = 64;

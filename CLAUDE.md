@@ -382,7 +382,7 @@ Consequences:
   creature layers; older saves get trees at their capacity and everyone on the ground. v7 adds movement,
   timers and glides per species; v8 latent alleles; v9 food stocks by Id; v10 statistics, history and
   speciation schedules; v11 temporary zones, blessings, paired colonies, birth and maturity temperatures
-  and known foods)
+  and known foods; v13 body graph, provenance of pairs and changes of structure in the life registry, body gap of splits)
   in `UEvoSaveGame`,
   `UEvoSaveSubsystem` (autosave).
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own

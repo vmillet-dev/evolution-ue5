@@ -4,9 +4,9 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
-**7B-3 — B4 et B5 : spéciation, filiation, sauvegarde v13.** La 7B-2 est faite (21/12/2026) : mutations de
-structure, viabilité, nouveau banc de référence (`Tools/Fixtures/Witness/7B`). La partie recherche de B4 (verrous des
-opérations, nœud « Membres retrouvés ») a été livrée avec elle. Lire d'abord [PHASE_7_CORPS.md](PHASE_7_CORPS.md).
+**7C-1 — C1 et C2 : pose pilotée par les appuis.** La 7B est faite (21/12/2026), sauf l'équilibre du bipède relié au
+centre de masse (avec la pose, ici). Lire d'abord [PHASE_7_CORPS.md](PHASE_7_CORPS.md), puis la section 7C de
+l'instruction technique.
 
 ## À lire au début d'une session
 
@@ -30,7 +30,7 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [x] | 7A-3 | A4 banc des voies de référence |
 | [x] | 7B-1 | B1 et B2 : hérédité, développement, appuis |
 | [x] | 7B-2 | B3 : mutation et viabilité (et verrous de recherche du graphe) |
-| [ ] | 7B-3 | B4 et B5 : recherche, spéciation, sauvegarde |
+| [x] | 7B-3 | B4 et B5 : recherche, spéciation, sauvegarde |
 | [ ] | 7C-1 | C1 et C2 : pose pilotée par les appuis |
 | [ ] | 7C-2 | C3 : podium et métriques |
 | [ ] | 7D-1 | D1 et D2 : membres et préhension |

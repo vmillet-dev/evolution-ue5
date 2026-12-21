@@ -53,6 +53,27 @@ struct EVOLUTION_API FEvoGeneOrigins
 };
 
 /**
+ * A change of the body graph at a birth (phase 7B): where a bud, a loss or an atavism started, with the whole genome of the
+ * one that carried it first (decision 9: the ancestors of an innovation keep their genome).
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoBodyChange
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 CreatureId = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 SpeciesId = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 Generation = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Time = 0.f;
+	/** Key of the pair in the body graph. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") uint8 Key = 0;
+	/** Bud (a new pair), Loss (fell dormant), Wake (expressed again), Identity (changed what it is). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") EEvoBodyOperation Kind = EEvoBodyOperation::Bud;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Growth = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FEvoGenome Genome;
+};
+
+/**
  * Who was born of whom, dead included: parallel arrays sorted by Id (Ids only grow), bounded. Saved, so that the family
  * of an animal survives a reload. Old dead without living descendants are forgotten first.
  */
@@ -70,6 +91,16 @@ struct EVOLUTION_API FEvoLifeRegistry
 	/** Negative: alive. */
 	UPROPERTY() TArray<float> Died;
 	UPROPERTY() TArray<uint8> Causes;
+	/**
+	 * Body graph (phase 7B, save v13): pairs of the newborn's graph handed down by the other parent (bits in array order).
+	 * Older saves have none: read through GetPairsFather, never by index.
+	 */
+	UPROPERTY() TArray<uint8> PairsFather;
+	/** Where the changes of structure started, oldest first, bounded (the first of each kind is never dropped). */
+	UPROPERTY() TArray<FEvoBodyChange> BodyChanges;
+
+	uint8 GetPairsFather(int32 Index) const { return PairsFather.IsValidIndex(Index) ? PairsFather[Index] : 0; }
+	void AddBodyChange(const FEvoBodyChange& Change, int32 Keep);
 
 	int32 Num() const { return Ids.Num(); }
 	int32 Find(int32 Id) const;

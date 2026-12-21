@@ -31,6 +31,26 @@ void FEvoLifeRegistry::Add(int32 Id, int32 Mother, int32 Father, int32 SpeciesId
 	Born.Add(Time);
 	Died.Add(-1.f);
 	Causes.Add(0);
+	// Older saves have no provenance of pairs: pad, so the arrays stay parallel from here on.
+	PairsFather.SetNumZeroed(Ids.Num());
+}
+
+void FEvoLifeRegistry::AddBodyChange(const FEvoBodyChange& Change, int32 Keep)
+{
+	if (BodyChanges.Num() >= FMath::Max(8, Keep))
+	{
+		// Drop the oldest of the same kind after its first one (the first bud, loss, atavism stay forever), else the oldest.
+		int32 Drop = INDEX_NONE;
+		bool bSeenFirst = false;
+		for (int32 I = 0; I < BodyChanges.Num() && Drop == INDEX_NONE; ++I)
+		{
+			if (BodyChanges[I].Kind != Change.Kind) { continue; }
+			if (bSeenFirst) { Drop = I; }
+			bSeenFirst = true;
+		}
+		BodyChanges.RemoveAt(Drop != INDEX_NONE ? Drop : 0);
+	}
+	BodyChanges.Add(Change);
 }
 
 void FEvoLifeRegistry::Prune(int32 Keep)
@@ -66,9 +86,12 @@ void FEvoLifeRegistry::Prune(int32 Keep)
 		if (!Wanted[I]) { continue; }
 		Ids[Out] = Ids[I]; Mothers[Out] = Mothers[I]; Fathers[Out] = Fathers[I]; Species[Out] = Species[I];
 		Generations[Out] = Generations[I]; Born[Out] = Born[I]; Died[Out] = Died[I]; Causes[Out] = Causes[I];
+		const uint8 FromFather = GetPairsFather(I);
+		if (PairsFather.IsValidIndex(Out)) { PairsFather[Out] = FromFather; }
 		++Out;
 	}
 	Ids.SetNum(Out); Mothers.SetNum(Out); Fathers.SetNum(Out); Species.SetNum(Out); Generations.SetNum(Out); Born.SetNum(Out); Died.SetNum(Out); Causes.SetNum(Out);
+	PairsFather.SetNumZeroed(Out);
 }
 
 FEvoFamily UEvoSimulationSubsystem::GetFamily(int32 CreatureId) const
@@ -234,12 +257,78 @@ void UEvoSimulationSubsystem::OfferSpecimen(FEvoSpecies& S, const FEvoCreature& 
 void UEvoSimulationSubsystem::RememberBirth(const FEvoCreature& C)
 {
 	Life.Add(C.Id, C.ParentId, C.OtherParentId, C.SpeciesId, C.Generation, GetSimTime() - C.Age);
+	Life.PairsFather.Last() = C.Origins.PairsFather;
+	RecordBodyChanges(C);
 	if (Life.Num() > Config->MaxLifeRecords + 2000) { Life.Prune(Config->MaxLifeRecords); }
 	if (!Species.IsValidIndex(C.SpeciesId)) { return; }
 	FEvoSpecies& S = Species[C.SpeciesId];
 	if (!S.Specimens.ContainsByPredicate([](const FEvoSpecimenRecord& R) { return R.Kind == EEvoSpecimenKind::First; })) { OfferSpecimen(S, C, EEvoSpecimenKind::First, 0.f, true); }
 	OfferSpecimen(S, C, EEvoSpecimenKind::Largest, C.Phenotype.BodyMass, false);
 	OfferSpecimen(S, C, EEvoSpecimenKind::Fastest, C.Phenotype.Speed, false);
+}
+
+void UEvoSimulationSubsystem::RecordBodyChanges(const FEvoCreature& C)
+{
+	// Only changes of this birth (the pairs whose carrier it is): observation, no draw, no effect on the living.
+	const FEvoBodyGenome& Body = C.Genome.BodyGraph;
+	if (!Body.IsPresent() || !C.Origins.bKnown || C.Origins.PairsMutated == 0) { return; }
+	for (int32 I = 0; I < Body.NumPairs && I < 8; ++I)
+	{
+		if (((C.Origins.PairsMutated >> I) & 1) == 0) { continue; }
+		const FEvoAppendageGene& P = Body.Pairs[I];
+		EEvoBodyOperation Kind;
+		if (P.IsDormant()) { Kind = EEvoBodyOperation::Loss; }
+		else if (P.OriginCarrier != C.Id) { continue; }
+		else if ((C.Origins.PairsReexpressed >> I) & 1) { Kind = EEvoBodyOperation::Wake; }
+		else if (P.Origin == EEvoAppendageOrigin::Mutation) { Kind = P.Growth <= GenomeConfig->BodyGraph.BudGrowth + KINDA_SMALL_NUMBER ? EEvoBodyOperation::Bud : EEvoBodyOperation::Identity; }
+		else { continue; }
+		FEvoBodyChange Change;
+		Change.CreatureId = C.Id;
+		Change.SpeciesId = C.SpeciesId;
+		Change.Generation = C.Generation;
+		Change.Time = static_cast<float>(GetSimTime());
+		Change.Key = P.Key;
+		Change.Kind = Kind;
+		Change.Growth = P.Growth;
+		Change.Genome = C.Genome;
+		Life.AddBodyChange(Change, Config->MaxBodyChanges);
+	}
+}
+
+bool UEvoSimulationSubsystem::TraceBodyPair(int32 CreatureId, uint8 Key, TArray<int32>& OutPath) const
+{
+	OutPath.Reset();
+	// The pair knows where it started: its carrier. The path is the line of parents from the carrier down to this one.
+	int32 Carrier = INDEX_NONE;
+	if (const FEvoCreature* C = FindCreature(CreatureId))
+	{
+		const int32 Pair = C->Genome.BodyGraph.FindPair(Key);
+		Carrier = Pair != INDEX_NONE ? C->Genome.BodyGraph.Pairs[Pair].OriginCarrier : INDEX_NONE;
+	}
+	if (Carrier < 0) { return false; }
+	// Breadth first through the registry, upwards, keeping where each step came from.
+	TMap<int32, int32> Child;
+	TArray<int32> Frontier = { CreatureId };
+	Child.Add(CreatureId, INDEX_NONE);
+	for (int32 Depth = 0; Depth < 200 && !Frontier.IsEmpty() && !Child.Contains(Carrier); ++Depth)
+	{
+		TArray<int32> Next;
+		for (const int32 Id : Frontier)
+		{
+			const int32 Index = Life.Find(Id);
+			if (Index == INDEX_NONE) { continue; }
+			for (const int32 Parent : { Life.Mothers[Index], Life.Fathers[Index] })
+			{
+				if (Parent == INDEX_NONE || Child.Contains(Parent)) { continue; }
+				Child.Add(Parent, Id);
+				Next.Add(Parent);
+			}
+		}
+		Frontier = MoveTemp(Next);
+	}
+	if (!Child.Contains(Carrier)) { return false; }
+	for (int32 Id = Carrier; Id != INDEX_NONE; Id = Child.FindChecked(Id)) { OutPath.Add(Id); }
+	return true;
 }
 
 void UEvoSimulationSubsystem::RememberDeath(const FEvoCreature& C)

@@ -392,3 +392,15 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   | Auxiliaire sur sol meuble | +0,05 | +0,22 |
 
   Aucune n'est tranchée. Coût : 0,52 ms par pas à 954 individus (+18 % par individu sur la 7B-1), phénotype 1,03 µs.
+- 21/12/2026 : 7B-3 (B4 et B5) : écart des corps mesuré à la scission (`SplitBodyGap`, sans effet sur la compatibilité),
+  graphe des formes ancestrales et des fondateurs pris sur un membre réel, registre de vie avec provenance des paires et
+  trace des changements de structure (génome du premier porteur, 256 au plus), `TraceBodyPair` et `evo.BodyChanges`,
+  sauvegarde v13.
+  Vérifié :
+  - `evo.TestBodyGraph` PASSED (1 086 contrôles) : 50 changements enregistrés, 20 paires remontées à leur porteur en
+    82 étapes sans ligne brisée, et un monde à huit paires dont une dormante relu à l'identique (empreinte 06601eb0 avant
+    et après) ;
+  - bancs identiques au témoin 7B (30 graines, 30 rejeux) et 139 corps identiques au témoin 7A ;
+  - saves.txt : v13 écrite, relue avec la permutation (même empreinte), v2 à v12 relues ;
+  - recherche 3/3 ;
+  - écart des corps des scissions du banc : 0,11 et 0,23.

@@ -1202,10 +1202,8 @@ tard ; ces chiffres servent de référence pour vérifier que les tranches suiva
 - [x] Atavisme : la perte d'un appendice laisse une variante dormante (caractères ancestraux de la
   phase 3) qui peut se réexprimer.
 - [x] Filtre de viabilité et mortalité « développement » visible dans les causes de mortalité.
-- [ ] Sauvegarde v13 (et non v5, déjà prise par les événements : voir l'instruction technique), avec
+- [x] Sauvegarde v13 (et non v5, déjà prise par les événements : voir l'instruction technique), avec
   reprise des v2 à v12 par conversion nom à nom. Nouveau banc de référence, assumé et consigné.
-  *(7B-1 ne change pas le format : un génome sans changement de structure n'a pas de graphe et la v12
-  le relit tel quel)*
 
 **Validation** — Voie serpent ↔ quadrupède avec témoins et coefficient de sélection par étape. Les
 anciens génomes (0 à 4 paires de pattes) donnent le même corps qu'avant.
@@ -1266,6 +1264,24 @@ témoin 7A. `evo.TestBodyGraph` (1 082 contrôles), galerie (1 000 génomes, 0 p
 | Auxiliaire, témoin (sol trop pauvre) | −0,08 | +0,02 |
 
 Le sens est le bon, mais aucune marche n'est tranchée : le corps léger sature l'île en pente rocheuse.
+
+#### 7B-3 — Spéciation, filiation, sauvegarde v13 (fait, 21/12/2026)
+
+- **Écart des corps à la scission** (`SplitBodyGap`) : la plus grande différence entre les paires porteuses, la traction,
+  le redressement et les paires exprimées. Il est mesuré seulement (0,11 et 0,23 dans le banc) et ne décide encore
+  d'aucune scission.
+- **Formes ancestrales et fondateurs d'espèce fille** : leur graphe est celui d'un membre réel proche du centre (Id le
+  plus petit à distance égale), et non une moyenne de formes.
+- **Registre de vie** : il garde, pour chaque naissance, les paires venues de l'autre parent (`PairsFather`), et la
+  trace de chaque changement de structure (bourgeon, perte, réveil) avec le génome entier de son premier porteur. Il en
+  garde 256, et le premier de chaque sorte n'est jamais oublié. `TraceBodyPair` remonte la lignée de parents d'une paire
+  jusqu'à son porteur d'origine (`evo.BodyChanges [créature]`).
+- **Sauvegarde v13** : graphe, provenance, changements de structure, écart des corps, représentant. Une v12 n'a besoin
+  d'aucune conversion, car un génome sans graphe est relu tel quel.
+
+Vérifié : un monde à huit paires, dont une dormante, est sauvegardé puis relu à l'identique (même empreinte). 20 paires
+sont remontées jusqu'à leur porteur sans ligne brisée. Les bancs sont identiques au témoin 7B (aucun tirage changé), et
+les sauvegardes v2 à v13 sont relues, avec la permutation.
 
 ### 7C — Animation procédurale générale
 

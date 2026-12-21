@@ -475,6 +475,12 @@ public:
 
 	const FEvoLifeRegistry& GetLifeRegistry() const { return Life; }
 	FEvoFamily GetFamily(int32 CreatureId) const;
+
+	/**
+	 * The line of parents through which a pair of the body graph came to a living creature, from the carrier in which it
+	 * appeared (first) down to the creature (last). False when the carrier is unknown or beyond the remembered families.
+	 */
+	bool TraceBodyPair(int32 CreatureId, uint8 Key, TArray<int32>& OutPath) const;
 	TArray<FEvoNeed> GetNeeds(int32 CreatureId) const;
 	/** How each environment factor of a cell suits a body: value, comfort range, what it costs. */
 	TArray<FEvoFactorFit> GetFactorFit(const FEvoPhenotype& Phenotype, int32 Cell) const;
@@ -775,6 +781,8 @@ private:
 	void OfferSpecimen(FEvoSpecies& S, const FEvoCreature& C, EEvoSpecimenKind Kind, float Value, bool bAlways);
 	void RememberBirth(const FEvoCreature& C);
 	void RememberDeath(const FEvoCreature& C);
+	/** Records where the changes of structure of a newborn's body graph start (observation only). */
+	void RecordBodyChanges(const FEvoCreature& C);
 	FEvoLifeRegistry Life;
 
 	// Chronicle (EvoSimulationChronicle.cpp)

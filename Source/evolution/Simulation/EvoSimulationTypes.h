@@ -547,9 +547,16 @@ struct EVOLUTION_API FEvoAncestorForm
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 Population = 0;
 
-	/** Mean genes, rounded mean module levels and mean hue: can be rendered like a creature. */
+	/**
+	 * Mean genes, rounded mean module levels and mean hue: can be rendered like a creature. Its body graph is the one of a
+	 * real member near the centre (phase 7B): a mean of shapes could make a body that never lived.
+	 */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	FEvoGenome MeanGenome;
+
+	/** The member whose body graph the form shows (INDEX_NONE: the founder's, or older saves). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	int32 RepresentativeId = INDEX_NONE;
 };
 
 /** An identified individual kept in the records after its death (first representative of a species...). */
@@ -1137,6 +1144,14 @@ struct EVOLUTION_API FEvoSpecies
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float SplitMorphology = 0.f;
 
+	/**
+	 * Gap between the bodies of the two groups at the split (phase 7B, save v13): the largest of the differences of mean
+	 * bearing pairs (per 4), traction, uprightness and expressed pairs (per 8). Measured only: it does not decide a split
+	 * yet (instruction 7B, B4.4). 0 in older saves.
+	 */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float SplitBodyGap = 0.f;
+
 	FText DescribeSplit() const;
 
 	/** Index in the simulation config archetypes (diet, body, look). */
@@ -1448,8 +1463,11 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 * 10: health, habitats, carried seeds, route history, hunting scraps and the last complete report.
 	 * 11: experiment zones and blessings in progress.
 	 * 12: planet shaped by the player (sea level, ground height).
+	 * 13: body graph (phase 7B): genomes carry it once a change of structure touched their lineage (absent: built from
+	 *     the modules, older saves need no conversion); provenance of pairs and changes of structure in the life
+	 *     registry; body gap of splits; representative of ancestor forms; development failures as cause 21.
 	 */
-	static constexpr int32 CurrentVersion = 12;
+	static constexpr int32 CurrentVersion = 13;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never

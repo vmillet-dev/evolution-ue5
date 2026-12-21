@@ -163,9 +163,15 @@ n'est pas acquis, ces opérations tirent leur sort sans s'appliquer. Le nœud «
 pattes ») ouvre le bourgeon et le réveil. Les bourgeons sont suivis comme un gène (`Buds` : apparition, porteurs,
 transmission). Le nœud et un palier de plus sont ajoutés aux anciens arbres à leur chargement (`DefaultsVersion`).
 
-## Pour la suite de la 7B
+## 7B-3 — Preuves et mémoire
 
-- **7B-3** :
-  - recherche, mesure de la divergence morphologique ;
-  - index de filiation ;
-  - sauvegarde v13 (graphe, origines, empreinte).
+- **Spéciation** : `SplitBodyGap` mesure l'écart des corps développés entre les deux groupes. Il ne compte pas encore
+  dans la compatibilité de reproduction : on mesure d'abord, puis on calibre sur les bancs d'isolement.
+- **Portraits et fondateurs** : le graphe d'une forme ancestrale ou du fondateur d'une espèce fille est celui d'un membre
+  réel proche du centre. Les nombres restent les moyennes.
+- **Filiation** : pour chaque naissance, le registre garde les paires reçues de l'autre parent. Pour chaque changement de
+  structure, il garde l'animal, le moment, la clé, la sorte et le génome entier. `TraceBodyPair` donne la lignée de
+  parents d'une paire depuis son porteur d'origine.
+- **v13** : le graphe n'est écrit que s'il est présent. Une sauvegarde plus ancienne n'a pas de graphe et le reconstruit
+  depuis ses modules, sans conversion ni tirage. La cause « Développement » a le code 21, et les causes anciennes gardent
+  leur sens.

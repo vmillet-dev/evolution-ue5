@@ -350,6 +350,8 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		{
 			float Modules[EvoMaxModules] = {};
 			float Canopy = 0.f, Climbers = 0.f, Climate = 0.f, Comfort = 0.f, Temperament = 0.f;
+			/** Developed body (phase 7B): bearing pairs, traction, uprightness, expressed pairs. */
+			float Bearing = 0.f, Traction = 0.f, Upright = 0.f, Expressed = 0.f;
 			/** Share of the members with access to each layer where they stand, and their diet on the foods within reach. */
 			float Access[EvoLayerCount] = {};
 			float Diet[EvoMaxFoods] = {};
@@ -392,6 +394,11 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 				P.Comfort += 0.5f * (Window.Low + Window.High) * Weight;
 			}
 			for (int32 M = 0; M < GenomeConfig->NumModules(); ++M) { P.Modules[M] += C.Genome.GetModule(M) * Weight; }
+			const FEvoDevelopedBody& D = C.Phenotype.Developed;
+			P.Bearing += D.BearingPairs * Weight;
+			P.Traction += D.Traction * Weight;
+			P.Upright += D.Uprightness * Weight;
+			P.Expressed += D.ExpressedPairs * Weight;
 		}
 		const FProfile& A = Profile[0];
 		const FProfile& B = Profile[1];
@@ -408,6 +415,9 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 			const FEvoModuleDefinition& Def = GenomeConfig->Modules[M];
 			Shape = FMath::Max(Shape, FMath::Abs(A.Modules[M] - B.Modules[M]) / FMath::Max(1, Def.MaxLevel - Def.MinLevel));
 		}
+		// Divergence of the developed bodies, measured apart (it does not decide a split yet: instruction 7B, B4.4).
+		const float BodyGap = FMath::Max(FMath::Max(FMath::Abs(A.Bearing - B.Bearing) / 4.f, FMath::Abs(A.Traction - B.Traction)),
+			FMath::Max(FMath::Abs(A.Upright - B.Upright), FMath::Abs(A.Expressed - B.Expressed) / 8.f));
 		const bool bClimate = FMath::Abs(A.Climate - B.Climate) >= Config->ThermalGap
 			&& (A.Comfort - B.Comfort) * FMath::Sign(A.Climate - B.Climate) >= Config->ThermalGap * 0.5f;
 		bool bNiche = FMath::Abs(A.Canopy - B.Canopy) >= Config->CanopyGap;
@@ -515,6 +525,7 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		Species[DaughterId].SplitKind = Kind;
 		Species[DaughterId].SplitDistance = GenomeDistance(CenterA, CenterB);
 		Species[DaughterId].SplitMorphology = Shape;
+		Species[DaughterId].SplitBodyGap = BodyGap;
 		const float* DaughterCenter = bDaughterIsB ? CenterB : CenterA;
 		int32 TypeIndex = INDEX_NONE;
 		float TypeDistance = MAX_flt;
@@ -537,13 +548,17 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		if (TypeIndex != INDEX_NONE)
 		{
 			Species[DaughterId].TypeSpecimen = MakeSpecimen(Creatures[TypeIndex]);
+			// The founder's body is a real one: rounded means of shapes could make a body that never lived.
+			FEvoGenome& Founded = Species[DaughterId].FounderGenome;
+			Founded.BodyGraph = Creatures[TypeIndex].Genome.BodyGraph;
+			GenomeConfig->SyncBodyProjection(Founded);
 		}
 		const float Distance = GenomeDistance(CenterA, CenterB);
-		UE_LOG(LogEvolution, Log, TEXT("Speciation: %s splits from %s (%d individuals, distance %.2f, %s; daughter / parent: canopy niche %.2f / %.2f, climbers %.2f / %.2f, climate %.1f / %.1f, temperament %.2f / %.2f, shape gap %.2f)"),
+		UE_LOG(LogEvolution, Log, TEXT("Speciation: %s splits from %s (%d individuals, distance %.2f, %s; daughter / parent: canopy niche %.2f / %.2f, climbers %.2f / %.2f, climate %.1f / %.1f, temperament %.2f / %.2f, shape gap %.2f, body gap %.2f)"),
 			*Species[DaughterId].Name.ToString(), *Species[SpeciesId].Name.ToString(), bDaughterIsB ? CountB : CountA, Distance,
 			*StaticEnum<EEvoSplitKind>()->GetNameStringByValue(static_cast<int64>(Kind)),
 			Profile[bDaughterIsB].Canopy, Profile[!bDaughterIsB].Canopy, Profile[bDaughterIsB].Climbers, Profile[!bDaughterIsB].Climbers,
-			Profile[bDaughterIsB].Climate, Profile[!bDaughterIsB].Climate, Profile[bDaughterIsB].Temperament, Profile[!bDaughterIsB].Temperament, Shape);
+			Profile[bDaughterIsB].Climate, Profile[!bDaughterIsB].Climate, Profile[bDaughterIsB].Temperament, Profile[!bDaughterIsB].Temperament, Shape, BodyGap);
 		UpdateStatistics(false);
 		// The parent lost part of its population: keep its form at the moment of the split, and do not
 		// count the members that left as a collapse.
@@ -787,6 +802,25 @@ void UEvoSimulationSubsystem::RecordAncestorForm(FEvoSpecies& S)
 		Form.MeanGenome.SetModule(Module, FMath::RoundToInt(S.ModuleMean[Module]));
 	}
 	Form.MeanGenome.Hue = S.MeanHue;
+	// The body of a real member near the centre (equal distances: the lowest Id), the numbers stay the means.
+	const FEvoCreature* Representative = nullptr;
+	float Nearest = MAX_flt;
+	for (const FEvoCreature& C : Creatures)
+	{
+		if (!C.bAlive || C.SpeciesId != S.Id) { continue; }
+		const float Distance = GenomeDistance(C.Genome.Genes, S.GeneMean.Values);
+		if (Distance < Nearest || (Distance == Nearest && Representative && C.Id < Representative->Id))
+		{
+			Nearest = Distance;
+			Representative = &C;
+		}
+	}
+	if (Representative)
+	{
+		Form.MeanGenome.BodyGraph = Representative->Genome.BodyGraph;
+		Form.RepresentativeId = Representative->Id;
+		GenomeConfig->SyncBodyProjection(Form.MeanGenome);
+	}
 
 	if (S.AncestorForms.Num() > 0 && S.AncestorForms.Last().Time >= Form.Time)
 	{

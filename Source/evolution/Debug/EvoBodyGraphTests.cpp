@@ -7,6 +7,9 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoLifeTypes.h"
+#include "Save/EvoSaveSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "UObject/Package.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -427,6 +430,65 @@ namespace EvoBodyGraphTests
 			MutableSim->StartNewGame(Sim->GetLevel(), Seed);
 		}
 
+		// 13. Filiation and save v13: where a bud started, the line it came down, and a world with graphs saved and read back.
+		{
+			auto* MutableSim = const_cast<UEvoSimulationSubsystem*>(Sim);
+			UEvoGenomeConfig& Live = const_cast<UEvoGenomeConfig&>(Config);
+			const int32 Seed = Sim->GetSeed();
+			const float BudChance = Live.BodyGraph.BudChance;
+			MutableSim->StartNewGame(Sim->GetLevel(), 8919);
+			MutableSim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			Live.BodyGraph.BudChance = 0.3f;
+			MutableSim->RunHeadless(240.f);
+			Live.BodyGraph.BudChance = BudChance;
+			const FEvoLifeRegistry& Life = Sim->GetLifeRegistry();
+			int32 BudRecords = 0;
+			for (const FEvoBodyChange& Change : Life.BodyChanges) { BudRecords += Change.Kind == EEvoBodyOperation::Bud && Change.Genome.BodyGraph.FindPair(Change.Key) != INDEX_NONE; }
+			// A living animal carrying a pair that started in an ancestor: the line from that ancestor down to it.
+			int32 Traced = 0, Steps = 0, Broken = 0;
+			for (const FEvoCreature& C : Sim->GetCreatures())
+			{
+				for (int32 P = 0; P < C.Genome.BodyGraph.NumPairs && Traced < 20; ++P)
+				{
+					const FEvoAppendageGene& Pair = C.Genome.BodyGraph.Pairs[P];
+					if (Pair.OriginCarrier < 0 || Pair.OriginCarrier == C.Id) { continue; }
+					TArray<int32> Path;
+					if (!Sim->TraceBodyPair(C.Id, Pair.Key, Path)) { continue; }
+					++Traced;
+					Steps += Path.Num();
+					Broken += Path.Num() < 2 || Path[0] != Pair.OriginCarrier || Path.Last() != C.Id;
+					for (int32 K = 1; K < Path.Num(); ++K)
+					{
+						const int32 Index = Life.Find(Path[K]);
+						Broken += Index == INDEX_NONE || (Life.Mothers[Index] != Path[K - 1] && Life.Fathers[Index] != Path[K - 1]);
+					}
+				}
+			}
+			Check(BudRecords > 0 && Traced > 0 && Broken == 0, FString::Printf(TEXT("filiation: %d buds recorded with their genome, %d pairs traced to their carrier (%d steps), %d broken lines"), BudRecords, Traced, Steps, Broken));
+			UE_LOG(LogEvolution, Display, TEXT("  body graph: %d changes of structure recorded, %d pairs traced to their carrier in %d steps"), Life.BodyChanges.Num(), Traced, Steps);
+			// Eight pairs, one of them dormant, in a living animal: saved, read back, the same world.
+			FEvoGenome Wide = Sim->GetCreatures()[0].Genome;
+			Wide.BodyGraph = EvoBodyGraph::MakeLegacy(Tuning, 8, true, true);
+			Wide.BodyGraph.Pairs[3].Identity = EEvoAppendageIdentity::None;
+			Live.Sanitize(Wide);
+			const int32 WideId = Sim->GetCreatures()[0].Id;
+			MutableSim->DevSetGenome(WideId, Wide);
+			UEvoSaveSubsystem* Saves = World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+			const uint32 Before = Sim->ComputeStateChecksum();
+			const int32 Changes = Life.BodyChanges.Num();
+			const bool bSaved = Saves && Saves->SaveWorldToSlot(World, TEXT("EvoBodyGraphTest")) && Saves->LoadWorldFromSlot(World, TEXT("EvoBodyGraphTest"));
+			// Reading the same save twice gives the same world, and its graphs are the ones saved.
+			const uint32 Loaded = Sim->ComputeStateChecksum();
+			const bool bAgain = bSaved && Saves->LoadWorldFromSlot(World, TEXT("EvoBodyGraphTest"));
+			const FEvoCreature* Back = Sim->FindCreature(WideId);
+			Check(bAgain && Sim->ComputeStateChecksum() == Loaded, FString::Printf(TEXT("a world with body graphs does not read back the same (%08x, %08x)"), Loaded, Sim->ComputeStateChecksum()));
+			UE_LOG(LogEvolution, Display, TEXT("  body graph: checksum %08x live, %08x after save and load"), Before, Loaded);
+			Check(Back && Back->Genome.BodyGraph == Wide.BodyGraph && Back->Phenotype.Body.ExpressedPairs == 7 && Back->Phenotype.Developed.DormantPairs == 1,
+				TEXT("eight pairs and a dormant one do not survive a save"));
+			Check(Sim->GetLifeRegistry().BodyChanges.Num() == Changes, TEXT("the changes of structure are lost in a save"));
+			MutableSim->StartNewGame(Sim->GetLevel(), Seed);
+		}
+
 		// 9. Sense slots of the head, for phase 7F.
 		{
 			const FEvoPhenotype P = Phenotype(Default);
@@ -446,6 +508,39 @@ namespace EvoBodyGraphTests
 			Failures == 0 ? TEXT("PASSED") : TEXT("FAILED"), Checks, Failures, Identical, LowestSupport,
 			int32(sizeof(FEvoGenome)), int32(sizeof(FEvoBodyGenome)), int32(sizeof(FEvoDevelopedBody)), int32(sizeof(FEvoPhenotype)));
 	}
+
+	/** Where the changes of structure started, and the line a pair of a living animal came down. */
+	static void Changes(const TArray<FString>& Args, UWorld* World)
+	{
+		const auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		if (!Sim) { return; }
+		const FEvoLifeRegistry& Life = Sim->GetLifeRegistry();
+		for (const FEvoBodyChange& C : Life.BodyChanges)
+		{
+			UE_LOG(LogEvolution, Display, TEXT("  t=%.0fs %s of pair #%d (growth %.2f) in #%d, species %d, generation %d"), C.Time,
+				*StaticEnum<EEvoBodyOperation>()->GetNameStringByValue(static_cast<int64>(C.Kind)), C.Key, C.Growth, C.CreatureId, C.SpeciesId, C.Generation);
+		}
+		if (Args.Num() > 0)
+		{
+			const int32 Id = FCString::Atoi(*Args[0]);
+			if (const FEvoCreature* C = Sim->FindCreature(Id))
+			{
+				for (int32 P = 0; P < C->Genome.BodyGraph.NumPairs; ++P)
+				{
+					TArray<int32> Path;
+					const FEvoAppendageGene& Pair = C->Genome.BodyGraph.Pairs[P];
+					FString Line;
+					if (Sim->TraceBodyPair(Id, Pair.Key, Path)) { for (const int32 Step : Path) { Line += FString::Printf(TEXT(" #%d"), Step); } }
+					UE_LOG(LogEvolution, Display, TEXT("  #%d pair #%d (%s, growth %.2f, carrier %d):%s"), Id, Pair.Key,
+						*StaticEnum<EEvoAppendageIdentity>()->GetNameStringByValue(static_cast<int64>(Pair.Identity)), Pair.Growth, Pair.OriginCarrier, Line.IsEmpty() ? TEXT(" line unknown") : *Line);
+				}
+			}
+		}
+		UE_LOG(LogEvolution, Display, TEXT("evo.BodyChanges: %d changes of structure remembered"), Life.BodyChanges.Num());
+	}
+
+	static FAutoConsoleCommandWithWorldAndArgs ChangesCommand(TEXT("evo.BodyChanges"), TEXT("evo.BodyChanges [creature]: where the changes of structure of the body graph started; with a creature, the line each of its pairs came down"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Changes));
 
 	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.TestBodyGraph"), TEXT("evo.TestBodyGraph: legacy bodies equal to the oracle, segments, continuity of growth, roles of the limbs, supports, keys, budgets, inheritance (PASSED / FAILED)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Run));
