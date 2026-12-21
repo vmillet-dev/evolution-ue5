@@ -1,0 +1,10 @@
+# Phase 7D-1: what the mutations of the limb tips change in ordinary games. Control arm without them (evo.TipChance 0 0),
+# then with them, on the same seeds; reference seeds 1000 and reserved seeds 3000, 30 minutes, predators at minute 5.
+# Read the "Bench summary" and "Bench hands" lines of each run.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\bench_hands.txt -Timeout 3600
+wait 3
+evo.TipChance 0 0
+evo.Bench 10 30 5 0 3000
+evo.TipChance 0.08 0.01
+evo.Bench 10 30 5 0 3000
+evo.Quit

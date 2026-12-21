@@ -420,10 +420,10 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 	if (Catalog.DefaultsVersion < 4)
 	{
 		const FEvoPathEnvironment Fruit = Place(TEXT("forêt à fruits hauts"), 17.f, 0.8f, 0.9f);
-		FEvoPathEnvironment NoFruit = Place(TEXT("forêt sans fruits hauts"), 17.f, 0.8f, 0.9f);
+		// The control removes every food the step could reach better: fruit up high, and tubers a claw pulls out.
+		FEvoPathEnvironment NoFruit = Place(TEXT("forêt sans fruits hauts ni tubercules"), 17.f, 0.8f, 0.9f);
 		NoFruit.Settings.Add(TEXT("FruitCapacity"), 0.f);
-		FEvoPathEnvironment NoTubers = Place(TEXT("plaine sans tubercules"), 17.f, 0.33f, 0.6f);
-		NoTubers.Settings.Add(TEXT("Food.Tubers.Capacity"), 0.f);
+		NoFruit.Settings.Add(TEXT("Food.Tubers.Capacity"), 0.f);
 		auto Arm = [](bool bChange, float Claw, float Dexterity, int32 Digits, float Opposition)
 		{
 			FEvoPathAppendage Out;
@@ -447,7 +447,7 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 		FEvoPath Steps;
 		Step(Steps, TEXT("Grasp"), TEXT("Bras libre → griffe de prise : cueillir en cime"), Plain, Claw, Fruit, NoFruit, TEXT("Grasp")).Background = Biped;
 		Step(Steps, TEXT("Digits"), TEXT("Griffe de prise → doigts séparés"), Claw, Digits, Fruit, NoFruit, TEXT("Grasp")).Background = Biped;
-		Step(Steps, TEXT("Opposition"), TEXT("Doigts → pouce opposé"), Digits, Thumb, Fruit, NoTubers, TEXT("Grasp")).Background = Biped;
+		Step(Steps, TEXT("Opposition"), TEXT("Doigts → pouce opposé"), Digits, Thumb, Fruit, NoFruit, TEXT("Grasp")).Background = Biped;
 		if (FEvoPath* Hand = Catalog.Paths.FindByPredicate([](const FEvoPath& P) { return P.Id == TEXT("Hand"); }))
 		{
 			for (FEvoPathStep& Existing : Hand->Steps)

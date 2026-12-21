@@ -237,6 +237,20 @@ namespace EvoHandTests
 		UE_LOG(LogEvolution, Display, TEXT("evo.TestHands: %s (%d checks, %d failed)"), Failures == 0 ? TEXT("PASSED") : TEXT("FAILED"), Checks, Failures);
 	}
 
+	/** Control runs: the chances of the tip mutations for this session (the asset is not saved). */
+	static void TipChance(const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
+		if (!Config) { return; }
+		if (Args.Num() >= 1) { Config->BodyGraph.TipChance = FMath::Clamp(FCString::Atof(*Args[0]), 0.f, 1.f); }
+		if (Args.Num() >= 2) { Config->BodyGraph.DigitChance = FMath::Clamp(FCString::Atof(*Args[1]), 0.f, 1.f); }
+		UE_LOG(LogEvolution, Display, TEXT("evo.TipChance: tips %.3f, digits %.3f per expressed pair and birth"), Config->BodyGraph.TipChance, Config->BodyGraph.DigitChance);
+	}
+
+	static FAutoConsoleCommandWithWorldAndArgs TipChanceCommand(TEXT("evo.TipChance"), TEXT("evo.TipChance [tips] [digits]: chances of the mutations of the limb tips for this session (control runs: 0 0)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&TipChance));
+
 	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.TestHands"), TEXT("evo.TestHands: limbs shared between running, grasping and digging, costs, access to fruit and tubers, mutation of the tips (PASSED / FAILED)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Run));
 }

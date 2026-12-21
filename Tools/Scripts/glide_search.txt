@@ -1,0 +1,9 @@
+# Looks for a seed where a natural glide happens (evo.FindGlide), after a change of the reference bench.
+wait 3
+evo.FindGlide 64352
+evo.FindGlide 8919
+evo.FindGlide 1000
+evo.FindGlide 24757
+evo.FindGlide 72271
+evo.FindGlide 32676
+evo.Quit

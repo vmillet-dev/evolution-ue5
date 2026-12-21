@@ -227,7 +227,7 @@ public:
 
 	/** Grasp of the body (FEvoBodyPlan::Grasp) at which grasping reaches this food fully. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands", meta = (ClampMin = "0.01"))
-	float ReachGrasp = 0.3f;
+	float ReachGrasp = 0.15f;
 
 	/** Eating rate gained at full reach (fruit picked with the hands rather than bitten off the branch). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands", meta = (ClampMin = "0"))

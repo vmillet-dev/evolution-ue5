@@ -1621,6 +1621,8 @@ namespace EvoDevPrivate
 		float Stature = 0.f;
 		/** Body graph (phase 7B/7C): pairs per living animal by role, dormant pairs, share with a graph of their own. */
 		float Expressed = 0.f, Bearing = 0.f, Auxiliary = 0.f, Vestigial = 0.f, Dormant = 0.f, WithGraph = 0.f;
+		/** Tips of the limbs (phase 7D): means over expressed pairs, then grasp, stride spent and share with a hand per animal. */
+		float Dexterity = 0.f, Claw = 0.f, Digits = 0.f, Opposition = 0.f, Grasp = 0.f, StrideSpent = 0.f, WithHands = 0.f;
 		int32 Glides = 0;
 		int32 GlidingSpecies = 0;
 		int32 Membranes = 0;
@@ -1978,6 +1980,8 @@ namespace EvoDevPrivate
 			Genetics->FindGene(Genetics->BodyPlan.BodyLengthTrait), Genetics->FindGene(Genetics->BodyPlan.LegLengthTrait) };
 		double ShapeSums[6] = {};
 		double GraphSums[6] = {};
+		double TipSums[4] = {}, HandSums[3] = {};
+		int64 TipPairs = 0;
 		int32 Alive = 0;
 		for (const FEvoCreature& C : Simulation.GetCreatures())
 		{
@@ -1998,6 +2002,19 @@ namespace EvoDevPrivate
 				}
 				GraphSums[4] += D.DormantPairs;
 				GraphSums[5] += !D.bConverted;
+				const FEvoBodyGenome& Tips = C.Genome.BodyGraph;
+				for (int32 P = 0; P < Tips.NumPairs; ++P)
+				{
+					if (!Tips.Pairs[P].IsExpressed()) { continue; }
+					++TipPairs;
+					TipSums[0] += Tips.Pairs[P].Dexterity;
+					TipSums[1] += Tips.Pairs[P].Claw;
+					TipSums[2] += Tips.Pairs[P].Digits;
+					TipSums[3] += Tips.Pairs[P].Opposition;
+				}
+				HandSums[0] += D.Grasp;
+				HandSums[1] += D.StrideSpent;
+				HandSums[2] += D.Hands > 0;
 			}
 			InCanopy += C.bAlive && C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy) ? 1 : 0;
 			Run.Membranes += C.bAlive && C.Genome.GetModule(Module) > 0;
@@ -2026,6 +2043,16 @@ namespace EvoDevPrivate
 			Run.Vestigial = static_cast<float>(GraphSums[3] / Alive);
 			Run.Dormant = static_cast<float>(GraphSums[4] / Alive);
 			Run.WithGraph = static_cast<float>(GraphSums[5] / Alive);
+			Run.Grasp = static_cast<float>(HandSums[0] / Alive);
+			Run.StrideSpent = static_cast<float>(HandSums[1] / Alive);
+			Run.WithHands = static_cast<float>(HandSums[2] / Alive);
+		}
+		if (TipPairs > 0)
+		{
+			Run.Dexterity = static_cast<float>(TipSums[0] / TipPairs);
+			Run.Claw = static_cast<float>(TipSums[1] / TipPairs);
+			Run.Digits = static_cast<float>(TipSums[2] / TipPairs);
+			Run.Opposition = static_cast<float>(TipSums[3] / TipPairs);
 		}
 		Run.Checksum = Simulation.ComputeStateChecksum();
 		return Run;
@@ -2109,6 +2136,7 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 	FEvoBenchRange Final, Peak, Living, Speciations, Extinctions, Generation, Diversity, Drift, Step, StepMax, Forest, Canopy, Climbing, Climbers;
 	FEvoBenchRange NeckGene, TailGene, BodyGene, LegGene, MassScale, Stature;
 	FEvoBenchRange Expressed, Bearing, Auxiliary, Vestigial, Dormant, WithGraph;
+	FEvoBenchRange TipDexterity, TipClaw, TipDigits, TipOpposition, HandGrasp, HandStride, HandShare;
 	int32 FormTotals[5] = {}, SeedsWithForm[5] = {}, FormCreatures = 0;
 	int32 Survivors = 0, Identical = 0, Checked = 0;
 	int32 Discovered = 0, Landings = 0;
@@ -2177,6 +2205,13 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 			Vestigial.Add(Run.Vestigial);
 			Dormant.Add(Run.Dormant);
 			WithGraph.Add(Run.WithGraph);
+			TipDexterity.Add(Run.Dexterity);
+			TipClaw.Add(Run.Claw);
+			TipDigits.Add(Run.Digits);
+			TipOpposition.Add(Run.Opposition);
+			HandGrasp.Add(Run.Grasp);
+			HandStride.Add(Run.StrideSpent);
+			HandShare.Add(Run.WithHands);
 			TailGene.Add(Run.TailGene);
 			BodyGene.Add(Run.BodyGene);
 			LegGene.Add(Run.LegGene);
@@ -2214,6 +2249,10 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		// Body graph: pairs per animal by role (the five forms above stay for history; no gait is chosen by a name).
 		UE_LOG(LogEvolution, Display, TEXT("Bench body graph: %s  %s  %s  %s  %s  %s"), *Expressed.Format(TEXT("expressedPairs"), true), *Bearing.Format(TEXT("bearingPairs"), true),
 			*Auxiliary.Format(TEXT("auxiliaryPairs"), true), *Vestigial.Format(TEXT("vestigialPairs"), true), *Dormant.Format(TEXT("dormantPairs"), true), *WithGraph.Format(TEXT("ownGraph"), true));
+		// Tips of the limbs (phase 7D): what the mutations of the tips left in the living, and what it costs them.
+		UE_LOG(LogEvolution, Display, TEXT("Bench hands: %s  %s  %s  %s  %s  %s  %s"), *TipDexterity.Format(TEXT("dexterity"), true), *TipClaw.Format(TEXT("claw"), true),
+			*TipDigits.Format(TEXT("digits"), true), *TipOpposition.Format(TEXT("opposition"), true), *HandGrasp.Format(TEXT("grasp"), true),
+			*HandStride.Format(TEXT("strideSpent"), true), *HandShare.Format(TEXT("withHands"), true));
 	}
 	UE_LOG(LogEvolution, Display, TEXT("Bench food web: %s  predators alive in %d / %d seeds  %s"),
 		*FormatFoodShares(*Simulation, FoodShares), PredatorsAlive, Seeds, *CarcassStock.Format(TEXT("carcassStock"), true));

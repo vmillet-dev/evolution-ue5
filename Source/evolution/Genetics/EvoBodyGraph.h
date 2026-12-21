@@ -517,13 +517,13 @@ struct EVOLUTION_API FEvoBodyGraphTuning
 	 * separates or fuses. Drawn from a stream derived from the reproduction stream without advancing it.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
-	float TipChance = 0.f; // PARITY
+	float TipChance = 0.08f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
 	float TipSigma = 0.04f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
-	float DigitChance = 0.f; // PARITY
+	float DigitChance = 0.01f;
 
 	// --- Viability (phase 7B-2) ---
 	/**

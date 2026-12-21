@@ -278,7 +278,8 @@ où il se trouve, si l'aliment est atteint, comment (direct, par portée, par ex
 avec quelle dépense, et pourquoi il ne l'est pas. Le repas, le choix de destination, la valeur d'un aliment (inspecteur,
 régimes) et la performance par case l'utilisent.
 - **Fruits en cime** : on mange comme avant. La prise donne en plus un débit (`ReachRate`) et cueille les derniers fruits
-  au bout des branches (`ReachFloor` abaisse le seuil de prélèvement).
+  au bout des branches (`ReachFloor` abaisse le seuil de prélèvement). La portée est pleine à une prise de 0,15
+  (`ReachGrasp`).
 - **Tubercules** : la voie du fouisseur (couche terrier) ne change pas. Depuis le sol, une main ou une griffe qui a la
   force (`ExtractDifficulty`) extrait une partie du stock (`ExtractRate`) si le sol s'y prête : la couche terrier est
   ouverte dans la case (fertilité). L'extraction ajoute aussi à la digestion (`ExtractDigestion`), comme le fait un niveau

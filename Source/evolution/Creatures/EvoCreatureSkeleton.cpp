@@ -47,9 +47,20 @@ namespace EvoSkeletonPrivate
 	static void AddTip(FEvoSkeletonPose& Out, const FVector& End, const FVector& Dir, const FVector& Side, const FVector& Front, float Radius,
 		int32 Digits, float Opposition, float Claw, float Shade)
 	{
-		const FVector Down = (Dir ^ Side).GetSafeNormal();
-		const float Length = Radius * (1.6f + 0.6f * Claw);
-		const float Thin = Radius * FMath::Lerp(0.32f, 0.24f, Claw);
+		FVector Down = (Dir ^ Side).GetSafeNormal();
+		if ((Down | FVector::UpVector) > 0.f) { Down = -Down; }
+		const float Length = Radius * (2.4f + 0.8f * Claw);
+		const float Thin = Radius * FMath::Lerp(0.42f, 0.32f, Claw);
+		// A palm where the digits start: the hand reads as a hand from the player's camera.
+		if (Digits > 0)
+		{
+			FEvoSkeletonBead& Palm = Out.Beads.AddDefaulted_GetRef();
+			Palm.Center = End + Dir * (0.35f * Radius);
+			Palm.Rotation = FRotationMatrix::MakeFromXY(Dir, Side).ToQuat();
+			Palm.Extent = FVector(0.7f * Radius, 1.15f * Radius, 0.45f * Radius);
+			Palm.Shade = Shade;
+			Palm.Piece = EEvoSkeletonPiece::Foot;
+		}
 		if (Digits <= 0)
 		{
 			// A claw on a paw: one curved hook.
@@ -60,9 +71,10 @@ namespace EvoSkeletonPrivate
 		const int32 Fingers = Digits - (Opposition > 0.f ? 1 : 0);
 		for (int32 D = 0; D < Fingers; ++D)
 		{
-			const float Spread = Fingers > 1 ? (static_cast<float>(D) / (Fingers - 1) - 0.5f) * 0.9f : 0.f;
+			const float Spread = Fingers > 1 ? (static_cast<float>(D) / (Fingers - 1) - 0.5f) * 1.1f : 0.f;
 			const FVector FingerDir = (Dir + Side * Spread + Down * (0.25f + 0.35f * Claw)).GetSafeNormal();
-			AddLimb(Out, End, End + FingerDir * Length, Thin, Shade, Front);
+			const FVector Base = End + Dir * (0.6f * Radius) + Side * (Spread * Radius);
+			AddLimb(Out, Base, Base + FingerDir * Length, Thin, Shade, Front);
 		}
 		if (Opposition > 0.f)
 		{
@@ -577,10 +589,13 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 		const float Push = FMath::Clamp(B.StubPush[K], 0.f, 1.f);
 		const FVector Side = (R.Up ^ R.Along).GetSafeNormal();
 		const float Swing = 0.5f * Push * Move * FMath::Sin(2.f * PI * (Cycle + 0.25f * K));
+		// A limb ending in digits does not row: it hangs forward, its hand in front of the chest, ready to take.
+		const bool bHand = B.StubDigits[K] > 0;
 		for (const float Sign : { 1.f, -1.f })
 		{
 			const FVector Hip = R.Root + Side * (Sign * R.Radius * 0.7f) - R.Up * (R.Radius * 0.25f);
-			const FVector Dir = (Side * (Sign * 0.8f) - R.Up * (0.3f + 0.5f * Push) - R.Along * (0.2f - Swing)).GetSafeNormal();
+			const FVector Dir = bHand ? (Side * (Sign * 0.35f) - R.Up * 0.75f + R.Along * (0.45f + 0.5f * Swing)).GetSafeNormal()
+				: (Side * (Sign * 0.8f) - R.Up * (0.3f + 0.5f * Push) - R.Along * (0.2f - Swing)).GetSafeNormal();
 			if (!In.bDetail)
 			{
 				AddLimb(Out, Hip, Hip + Dir * Length, Radius, Look.LegShade, R.Along);
