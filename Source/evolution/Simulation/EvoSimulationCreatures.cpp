@@ -239,6 +239,15 @@ FEvoHabitatPerformance UEvoSimulationSubsystem::EvaluatePerformance(const FEvoPh
 			Out.FoodIntake = FMath::Max(Out.FoodIntake, P.EatRate * GetFoodValue(P, ArchetypeIndex, Food));
 		}
 	}
+	// Foods pulled out of the soil from the ground (phase 7D), at the rate the limbs allow.
+	for (const int32 Food : GetExtractFoods(GroundLayer))
+	{
+		FEvoFoodAccess Access;
+		if (EvaluateFoodAccess(P, ArchetypeIndex, Food, Cell, GroundLayer, Access) && GetFoodStock(Food)[Cell] > Access.Floor)
+		{
+			Out.FoodIntake = FMath::Max(Out.FoodIntake, P.EatRate * Access.RateScale * Access.Value);
+		}
+	}
 	Out.EnergyBurn = (P.BaseBurn + Environment.EnvironmentBurn) * EvoCVars::MetabolismScale.GetValueOnGameThread();
 	Out.EnergyBalance = Out.FoodIntake - Out.EnergyBurn;
 	Out.HealthDamage = Environment.Damage;
@@ -604,26 +613,30 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			// competitors: the creature eats the food its body digests best among those left in its cell.
 			const bool bHungry = C.Energy < C.Phenotype.MaxEnergy * 0.98f;
 			int32 Food = INDEX_NONE;
-			float DietScale = 0.f, Digestion = 0.f, MinFood = 0.f, BestWorth = 0.f;
+			float DietScale = 0.f, Digestion = 0.f, MinFood = 0.f, BestWorth = 0.f, RateScale = 1.f, Handling = 0.f;
 			if (bHungry)
 			{
-				for (const int32 Candidate : GetLayerFoods(C.Layer))
+				// The foods of its layer, then those its limbs pull out of another one (tubers from the ground): one access
+				// rule for all of them (EvaluateFoodAccess), the same the choice of destination uses.
+				auto Consider = [&](int32 Candidate)
 				{
-					float CandidateScale = 0.f, CandidateDigestion = 0.f;
-					const float Threshold = T.MinGrazeBiomass * Foods[Candidate]->MinAmountScale;
-					if (GetFoodDigestion(C.Phenotype, C.Archetype, Candidate, CandidateScale, CandidateDigestion) && GetFoodLayer(Candidate)[C.Cell] > Threshold)
+					FEvoFoodAccess Access;
+					if (EvaluateFoodAccess(C.Phenotype, C.Archetype, Candidate, C.Cell, C.Layer, Access) && GetFoodLayer(Candidate)[C.Cell] > Access.Floor)
 					{
-						const float Worth = CandidateScale * CandidateDigestion * Foods[Candidate]->EnergyValue;
-						if (Food == INDEX_NONE || Worth > BestWorth)
+						if (Food == INDEX_NONE || Access.Worth > BestWorth)
 						{
 							Food = Candidate;
-							DietScale = CandidateScale;
-							Digestion = CandidateDigestion;
-							MinFood = Threshold;
-							BestWorth = Worth;
+							DietScale = Access.DietScale;
+							Digestion = Access.Digestion;
+							MinFood = Access.Floor;
+							BestWorth = Access.Worth;
+							RateScale = Access.RateScale;
+							Handling = Access.Handling;
 						}
 					}
-				}
+				};
+				for (const int32 Candidate : GetLayerFoods(C.Layer)) { Consider(Candidate); }
+				for (const int32 Candidate : GetExtractFoods(C.Layer)) { Consider(Candidate); }
 			}
 			if (Food != INDEX_NONE)
 			{
@@ -642,9 +655,18 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 						Dominance = FMath::Clamp(FMath::Lerp(1.f, Dominance, ZoneCompetition[C.Cell]), 0.35f, 1.6f);
 					}
 				}
-				const float Eaten = FMath::Min(CellFood - MinFood * 0.5f, C.Phenotype.EatRate * Dominance * Dt);
+				// Hands pick faster (or pull out slower) than the mouth alone; a body without them eats at its own rate.
+				const float EatRate = RateScale != 1.f ? C.Phenotype.EatRate * RateScale : C.Phenotype.EatRate;
+				const float Eaten = FMath::Min(CellFood - MinFood * 0.5f, EatRate * Dominance * Dt);
 				// Selection report: food eaten, and what body size won or lost compared with an even share.
-				const float EvenShare = FMath::Min(CellFood - MinFood * 0.5f, C.Phenotype.EatRate * Dt);
+				const float EvenShare = FMath::Min(CellFood - MinFood * 0.5f, EatRate * Dt);
+				if (Handling > 0.f)
+				{
+					// Grasping or pulling out costs effort while the meal lasts (counted with the activity of the body).
+					const float Effort = Handling * C.Phenotype.BaseBurn;
+					MovementBurn += Effort;
+					Burn += Effort;
+				}
 				const double FoodValue = T.PlantEnergyValue * DietScale * (Resource->EnergyValue * Digestion);
 				FEvoEcologyRecord& Record = Species[C.SpeciesId].Ecology;
 				if (Resource->Source == EEvoFoodSource::Fruit)
@@ -1005,12 +1027,18 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 	const bool bHunting = bEatsMeat && Archetype && C.Energy < C.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype->HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f));
 	// What a unit of each food is worth to this body (0: not eaten).
 	float FoodWeight[EvoMaxFoods] = {};
+	// Foods its limbs pull out of another layer (tubers from the ground): weighed from that layer, where the soil allows.
+	float ExtractWeight[EvoMaxFoods] = {};
 	for (int32 Food = 0; Food < Foods.Num(); ++Food)
 	{
-		float DietScale = 0.f, Digestion = 0.f;
-		if (GetFoodDigestion(C.Phenotype, C.Archetype, Food, DietScale, Digestion))
+		FEvoFoodAccess Access;
+		if (EvaluateFoodAccess(C.Phenotype, C.Archetype, Food, INDEX_NONE, static_cast<uint8>(Foods[Food]->Layer), Access))
 		{
-			FoodWeight[Food] = DietScale * Digestion * Foods[Food]->EnergyValue;
+			FoodWeight[Food] = Access.Worth;
+		}
+		if (Foods[Food]->bLimbExtraction && EvaluateFoodAccess(C.Phenotype, C.Archetype, Food, INDEX_NONE, static_cast<uint8>(Foods[Food]->ExtractLayer), Access))
+		{
+			ExtractWeight[Food] = Access.Worth;
 		}
 	}
 	const float Fear = (C.Diet == EEvoDiet::Herbivore && Archetype) ? Archetype->PredatorFear * (0.75f + C.Phenotype.Caution - 0.5f * C.Phenotype.Aggression) : 0.f;
@@ -1072,6 +1100,13 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 			for (const int32 Resource : GetLayerFoods(Option))
 			{
 				Food += GetFoodStock(Resource)[Cell] * FoodWeight[Resource];
+			}
+			for (const int32 Resource : GetExtractFoods(Option))
+			{
+				if (ExtractWeight[Resource] > 0.f && IsLayerOpen(Cell, static_cast<uint8>(Foods[Resource]->Layer)))
+				{
+					Food += GetFoodStock(Resource)[Cell] * ExtractWeight[Resource];
+				}
 			}
 			float Social = 0.f;
 			bool bMate = false;

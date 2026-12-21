@@ -228,6 +228,27 @@ struct EVOLUTION_API FEvoBodyPlan
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Graph")
 	float Support = 1.f;
 
+	// --- Hands (phase 7D): 0 for a legacy body ---
+	/** Grasp of the limbs while the body stands still: fruit picked at the tips of the branches, tubers pulled out. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Hands")
+	float Grasp = 0.f;
+
+	/** Grasp of the limbs that do not bear: what the body could hold on the move. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Hands")
+	float CarryGrasp = 0.f;
+
+	/** Digging with claws while the body stands still. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Hands")
+	float Dig = 0.f;
+
+	/** 0..1: share of the bearing limbs spent on other uses than running (the stride is shorter). */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Hands")
+	float StrideSpent = 0.f;
+
+	/** Pairs whose tip is a hand (digits and an opposed thumb). */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Hands")
+	int32 Hands = 0;
+
 	// --- Drawn, not reflected: the pairs that do not bear (buds, auxiliary and vestigial limbs), for the renderer ---
 	static constexpr int32 MaxStubs = 4;
 	int32 NumStubs = 0;
@@ -239,6 +260,10 @@ struct EVOLUTION_API FEvoBodyPlan
 	float StubSection[MaxStubs] = {};
 	/** 0..1: how much it pushes (moves with the steps) rather than hanging. */
 	float StubPush[MaxStubs] = {};
+	/** Tip of each stub (phase 7D): separate digits, thumb and claw, drawn at its end. */
+	uint8 StubDigits[MaxStubs] = {};
+	float StubOpposition[MaxStubs] = {};
+	float StubClaw[MaxStubs] = {};
 
 	// --- Drawn, not reflected: the bearing legs where the graph puts them (phase 7C), front to back ---
 	/** Set when the body has its own graph: legs stand at LegPlace with their own length. Legacy bodies keep the legacy layout. */

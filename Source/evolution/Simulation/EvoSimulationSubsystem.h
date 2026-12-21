@@ -22,6 +22,7 @@ class UEvoFoodResource;
 class UEvoLandFeature;
 class UEvoSpeciesArchetype;
 struct FEvoFoodDriver;
+struct FEvoFoodAccess;
 struct FEvoResearchNode;
 struct FEvoResearchMilestone;
 class UEvoResearchTree;
@@ -425,6 +426,16 @@ public:
 	/** Energy a body draws from a unit of a food (0: its diet excludes it or it cannot digest it). */
 	float GetFoodValue(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 FoodIndex) const;
 
+	/**
+	 * Whether a body reaches a food from a layer, how (directly, by reach, by extraction from another layer), at which rate,
+	 * down to which stock, at which extra burn, and why not (phase 7D). Cell INDEX_NONE: the body alone (no soil, no stock).
+	 * The meal, the choice of destination, the value of a food and the explanations all use it.
+	 */
+	bool EvaluateFoodAccess(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 FoodIndex, int32 Cell, uint8 Layer, FEvoFoodAccess& Out) const;
+
+	/** Foods pulled out of another layer from this one by limbs (tubers from the ground). */
+	TConstArrayView<int32> GetExtractFoods(uint8 Layer) const { return ExtractFoods.IsValidIndex(Layer) ? TConstArrayView<int32>(ExtractFoods[Layer]) : TConstArrayView<int32>(); }
+
 	/** Food resources eaten in a habitat layer (simulation config order). */
 	TConstArrayView<int32> GetLayerFoods(uint8 Layer) const { return LayerFoods.IsValidIndex(Layer) ? TConstArrayView<int32>(LayerFoods[Layer]) : TConstArrayView<int32>(); }
 
@@ -756,7 +767,7 @@ private:
 	void FillProducedFoods(const TArray<bool>* Restored = nullptr);
 	TArray<float>& GetFoodLayer(int32 FoodIndex);
 	/** Diet scale (archetype plant efficiency) and digestion of a body for a food; false if it does not eat it at all. */
-	bool GetFoodDigestion(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 FoodIndex, float& OutDietScale, float& OutDigestion) const;
+	bool GetFoodDigestion(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 FoodIndex, float& OutDietScale, float& OutDigestion, float ExtraDigestion = 0.f) const;
 	/** Leaves the remains of a dead creature in its cell (Fraction: share of the body not eaten by its hunter). */
 	void DepositCarcass(const FEvoCreature& Creature, float Fraction);
 	float ComputeNaturalHumidity(int32 Cell) const;
@@ -944,6 +955,8 @@ private:
 	TArray<int32> FoodTraits;
 	/** Per habitat layer: the foods eaten there. */
 	TArray<TArray<int32>> LayerFoods;
+	/** Per habitat layer: the foods limbs pull out of another layer from there. */
+	TArray<TArray<int32>> ExtractFoods;
 	int32 CarcassFood = INDEX_NONE;
 
 	TSharedPtr<FEvoHexGrid> Grid;

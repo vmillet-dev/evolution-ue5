@@ -40,6 +40,37 @@ namespace EvoSkeletonPrivate
 		Bead.Piece = EEvoSkeletonPiece::Limb;
 	}
 
+	/**
+	 * Tip of a limb that does not bear (phase 7D): separate digits fanning out from its end, a thumb closing against them,
+	 * a claw. Nothing for a paw with fused digits, so legacy bodies keep their beads.
+	 */
+	static void AddTip(FEvoSkeletonPose& Out, const FVector& End, const FVector& Dir, const FVector& Side, const FVector& Front, float Radius,
+		int32 Digits, float Opposition, float Claw, float Shade)
+	{
+		const FVector Down = (Dir ^ Side).GetSafeNormal();
+		const float Length = Radius * (1.6f + 0.6f * Claw);
+		const float Thin = Radius * FMath::Lerp(0.32f, 0.24f, Claw);
+		if (Digits <= 0)
+		{
+			// A claw on a paw: one curved hook.
+			if (Claw > 0.f) { AddLimb(Out, End, End + (Dir + 0.5f * Down).GetSafeNormal() * Length * Claw, Thin, Shade * 0.6f, Front); }
+			return;
+		}
+		// The thumb is the first digit, turned against the others as the opposition grows.
+		const int32 Fingers = Digits - (Opposition > 0.f ? 1 : 0);
+		for (int32 D = 0; D < Fingers; ++D)
+		{
+			const float Spread = Fingers > 1 ? (static_cast<float>(D) / (Fingers - 1) - 0.5f) * 0.9f : 0.f;
+			const FVector FingerDir = (Dir + Side * Spread + Down * (0.25f + 0.35f * Claw)).GetSafeNormal();
+			AddLimb(Out, End, End + FingerDir * Length, Thin, Shade, Front);
+		}
+		if (Opposition > 0.f)
+		{
+			const FVector ThumbDir = (Dir * (1.f - Opposition) - Side * 0.8f + Down * (0.6f * Opposition)).GetSafeNormal();
+			AddLimb(Out, End - Dir * (0.3f * Radius), End - Dir * (0.3f * Radius) + ThumbDir * (Length * 0.8f), Thin * 1.1f, Shade, Front);
+		}
+	}
+
 	struct FSpinePoint
 	{
 		FVector Position;
@@ -561,6 +592,10 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 			const FVector End = Knee + (Dir - R.Up * 0.4f).GetSafeNormal() * (0.45f * Length);
 			AddLimb(Out, Hip, Knee, Radius, Look.LegShade, R.Along);
 			AddLimb(Out, Knee, End, Radius * 0.8f, Look.LegShade, R.Along);
+			if (B.StubDigits[K] > 0 || B.StubClaw[K] > 0.f)
+			{
+				AddTip(Out, End, (End - Knee).GetSafeNormal(), Side * Sign, R.Along, Radius * 0.8f, B.StubDigits[K], B.StubOpposition[K], B.StubClaw[K], Look.LegShade);
+			}
 			Out.Marks.Add({ Out.Marks.Num(), Sign, true, false, Hip, Knee, End, Length });
 		}
 	}

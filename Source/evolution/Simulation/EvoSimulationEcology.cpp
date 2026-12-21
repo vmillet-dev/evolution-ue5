@@ -40,12 +40,15 @@ void UEvoSimulationSubsystem::LoadFoods()
 		TreeFruit->DigestionTrait = GenomeConfig ? GenomeConfig->FruitDigestionTrait : FName(TEXT("FruitDigestion"));
 		TreeFruit->DefaultDigestion = 0.f;
 		TreeFruit->MinAmountScale = 0.5f;
+		UEvoSimulationConfig::UpgradeFood(*TreeFruit);
 		Foods.Add(TreeFruit);
 	}
 
 	constexpr int32 NumLayers = EvoLayerCount;
 	LayerFoods.Reset();
 	LayerFoods.SetNum(NumLayers);
+	ExtractFoods.Reset();
+	ExtractFoods.SetNum(NumLayers);
 	FoodTraits.Reset();
 	CarcassFood = INDEX_NONE;
 	for (int32 F = 0; F < Foods.Num(); ++F)
@@ -53,6 +56,10 @@ void UEvoSimulationSubsystem::LoadFoods()
 		const UEvoFoodResource* Food = Foods[F];
 		FoodTraits.Add(GenomeConfig ? GenomeConfig->FindTrait(Food->DigestionTrait) : INDEX_NONE);
 		LayerFoods[FMath::Clamp(static_cast<int32>(Food->Layer), 0, NumLayers - 1)].Add(F);
+		if (Food->bLimbExtraction && Food->ExtractLayer != Food->Layer)
+		{
+			ExtractFoods[FMath::Clamp(static_cast<int32>(Food->ExtractLayer), 0, NumLayers - 1)].Add(F);
+		}
 		if (Food->Source == EEvoFoodSource::Carcass && CarcassFood == INDEX_NONE)
 		{
 			CarcassFood = F;
@@ -90,7 +97,7 @@ float UEvoSimulationSubsystem::GetFoodAmount(int32 FoodIndex, int32 Cell) const
 	return Stock.IsValidIndex(Cell) ? Stock[Cell] : 0.f;
 }
 
-bool UEvoSimulationSubsystem::GetFoodDigestion(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, float& OutDietScale, float& OutDigestion) const
+bool UEvoSimulationSubsystem::GetFoodDigestion(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, float& OutDietScale, float& OutDigestion, float ExtraDigestion) const
 {
 	const UEvoFoodResource* Food = Foods[FoodIndex];
 	OutDietScale = 1.f;
@@ -106,6 +113,8 @@ bool UEvoSimulationSubsystem::GetFoodDigestion(const FEvoPhenotype& P, int32 Arc
 		OutDietScale = Archetype ? Archetype->PlantEfficiency : 1.f;
 	}
 	OutDigestion = P.GetTrait(FoodTraits[FoodIndex], Food->DefaultDigestion);
+	// Limbs that pull the food out of the ground (phase 7D): a term of their own, nothing for a body without them.
+	if (ExtraDigestion > 0.f) { OutDigestion += ExtraDigestion; }
 	// Reach of the body plan: grazing needs the mouth on the ground, browsing a head up high.
 	if (OutDigestion > 0.f && Food->GroundReach > 0.f)
 	{
@@ -126,12 +135,96 @@ bool UEvoSimulationSubsystem::GetFoodDigestion(const FEvoPhenotype& P, int32 Arc
 
 float UEvoSimulationSubsystem::GetFoodValue(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex) const
 {
-	float DietScale = 0.f, Digestion = 0.f;
-	if (!Foods.IsValidIndex(FoodIndex) || !GetFoodDigestion(P, ArchetypeIndex, FoodIndex, DietScale, Digestion))
+	FEvoFoodAccess Access;
+	if (!Foods.IsValidIndex(FoodIndex) || !EvaluateFoodAccess(P, ArchetypeIndex, FoodIndex, INDEX_NONE, static_cast<uint8>(Foods[FoodIndex]->Layer), Access))
 	{
 		return 0.f;
 	}
-	return GetTuning(ArchetypeIndex).PlantEnergyValue * DietScale * (Foods[FoodIndex]->EnergyValue * Digestion);
+	return Access.Value;
+}
+
+bool UEvoSimulationSubsystem::EvaluateFoodAccess(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, int32 Cell, uint8 Layer, FEvoFoodAccess& Out) const
+{
+	Out = FEvoFoodAccess();
+	Out.Food = FoodIndex;
+	Out.Cell = Cell;
+	if (!Foods.IsValidIndex(FoodIndex))
+	{
+		Out.Refusal = EEvoFoodRefusal::Layer;
+		return false;
+	}
+	const UEvoFoodResource* Food = Foods[FoodIndex];
+	Out.StockLayer = Food->Layer;
+	const FEvoBodyPlan& Body = P.Body;
+	const FEvoCreatureTuning& T = GetTuning(ArchetypeIndex);
+
+	// Where it is eaten from: its own layer, or pulled out of it from another one by limbs that dig or grasp.
+	const bool bHere = static_cast<uint8>(Food->Layer) == Layer;
+	const float Force = Body.Dig + Food->GraspExtraction * Body.Grasp;
+	float Extraction = 0.f;
+	if (Force > 0.f && (Food->ExtractDigestion > 0.f || Food->bLimbExtraction))
+	{
+		Extraction = FMath::Min(1.f, Force / FMath::Max(Food->ExtractDifficulty, 0.01f));
+	}
+	if (!bHere)
+	{
+		if (!Food->bLimbExtraction || static_cast<uint8>(Food->ExtractLayer) != Layer)
+		{
+			Out.Refusal = EEvoFoodRefusal::Layer;
+			return false;
+		}
+		if (Extraction <= 0.f)
+		{
+			Out.Refusal = EEvoFoodRefusal::Strength;
+			return false;
+		}
+		// The soil must let it be pulled out: its own layer is open in the cell (soft, fertile ground for tubers).
+		if (Cell != INDEX_NONE && !IsLayerOpen(Cell, static_cast<uint8>(Food->Layer)))
+		{
+			Out.Refusal = EEvoFoodRefusal::Substrate;
+			return false;
+		}
+	}
+
+	const float ExtraDigestion = Food->ExtractDigestion * Extraction;
+	if (!GetFoodDigestion(P, ArchetypeIndex, FoodIndex, Out.DietScale, Out.Digestion, ExtraDigestion))
+	{
+		Out.Refusal = EEvoFoodRefusal::Digestion;
+		return false;
+	}
+	Out.Kind = EEvoFoodAccessKind::Direct;
+	Out.Floor = T.MinGrazeBiomass * Food->MinAmountScale;
+	if (!bHere)
+	{
+		Out.Kind = EEvoFoodAccessKind::Extraction;
+		Out.RateScale = Food->ExtractRate * Extraction;
+		Out.Handling = Food->HandlingBurn * Extraction;
+		// Pulled out slowly: still worth the time spent?
+		const float Intake = P.EatRate * Out.RateScale * T.PlantEnergyValue * Out.DietScale * Food->EnergyValue * Out.Digestion;
+		if (Intake < P.BaseBurn * Config->MinFoodIntake)
+		{
+			Out.Kind = EEvoFoodAccessKind::None;
+			Out.Refusal = EEvoFoodRefusal::Digestion;
+			return false;
+		}
+	}
+	else if (Body.Grasp > 0.f && (Food->ReachRate > 0.f || Food->ReachFloor > 0.f))
+	{
+		// Grasping limbs pick faster, and the last pieces at the tips of the branches.
+		const float Reach = FMath::Min(1.f, Body.Grasp / FMath::Max(Food->ReachGrasp, 0.01f));
+		Out.Kind = EEvoFoodAccessKind::Reach;
+		Out.RateScale = 1.f + Food->ReachRate * Reach;
+		Out.Floor *= 1.f - Food->ReachFloor * Reach;
+		Out.Handling = Food->HandlingBurn * Reach;
+	}
+	Out.Value = T.PlantEnergyValue * Out.DietScale * (Food->EnergyValue * Out.Digestion);
+	Out.Worth = Out.DietScale * Out.Digestion * Food->EnergyValue;
+	if (Out.RateScale != 1.f) { Out.Worth *= Out.RateScale; }
+	if (Cell != INDEX_NONE && GetFoodStock(FoodIndex).IsValidIndex(Cell) && GetFoodStock(FoodIndex)[Cell] <= Out.Floor)
+	{
+		Out.Refusal = EEvoFoodRefusal::Depleted;
+	}
+	return true;
 }
 
 float UEvoSimulationSubsystem::ComputeFoodCapacity(int32 FoodIndex, int32 Cell) const

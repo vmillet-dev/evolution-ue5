@@ -1,0 +1,27 @@
+# Phase 7D-1: the biped with hands of the podium (body 13) as the game draws it, in the open and in a forest, close and
+# a little further, while it walks (Saved\Screenshots\WindowsEditor\Evolution\hands_*.png). Disposable world.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\hands_views.txt
+wait 3
+evo.NewGame 8919
+evo.Skip 300
+evo.Speed 1
+evo.Gallery close
+evo.Podium 13 0.012
+wait 2
+evo.Shot hands_open_close noui
+wait 1
+evo.Podium 13 0.02
+wait 2
+evo.Shot hands_open_a noui
+wait 1
+evo.Shot hands_open_b noui
+wait 1
+evo.Podium 13 0.014 forest
+wait 2
+evo.Shot hands_forest noui
+wait 1
+evo.Podium 4 0.012
+wait 2
+evo.Shot hands_biped_without_arms noui
+wait 1
+evo.Quit

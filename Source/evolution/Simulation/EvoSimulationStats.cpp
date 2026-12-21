@@ -1058,6 +1058,12 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 				for (uint8 Value : { P.Key, P.Anchor, static_cast<uint8>(P.Identity), static_cast<uint8>(P.Ancestral), static_cast<uint8>(P.Origin) }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
 				for (float Value : { P.Position, P.Growth, P.Robustness }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
 				Hash = HashCombine(Hash, GetTypeHash(P.OriginCarrier));
+				// Tips of the limbs (phase 7D), only when set: plain paws hash as before.
+				if (!P.HasPlainTip())
+				{
+					Hash = HashCombine(Hash, GetTypeHash(P.Digits));
+					for (float Value : { P.Claw, P.Opposition, P.Dexterity }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
+				}
 			}
 		}
 	}

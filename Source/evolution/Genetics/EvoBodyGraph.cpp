@@ -56,7 +56,8 @@ bool FEvoBodyGenome::operator==(const FEvoBodyGenome& Other) const
 	{
 		const FEvoAppendageGene& A = Pairs[I], &B = Other.Pairs[I];
 		if (A.Key != B.Key || A.Anchor != B.Anchor || A.Identity != B.Identity || A.Ancestral != B.Ancestral || A.Origin != B.Origin
-			|| A.Position != B.Position || A.Growth != B.Growth || A.Robustness != B.Robustness || A.OriginCarrier != B.OriginCarrier) { return false; }
+			|| A.Position != B.Position || A.Growth != B.Growth || A.Robustness != B.Robustness || A.OriginCarrier != B.OriginCarrier
+			|| A.Digits != B.Digits || A.Claw != B.Claw || A.Opposition != B.Opposition || A.Dexterity != B.Dexterity) { return false; }
 	}
 	for (int32 I = 0; I < NumSenses; ++I)
 	{
@@ -64,6 +65,15 @@ bool FEvoBodyGenome::operator==(const FEvoBodyGenome& Other) const
 		if (A.Key != B.Key || A.Kind != B.Kind || A.bPaired != B.bPaired || A.Position != B.Position || A.Height != B.Height) { return false; }
 	}
 	return true;
+}
+
+float EvoBodyGraph::DigitYield(const FEvoBodyGraphTuning& Tuning, int32 Digits)
+{
+	// Saturating: the first separate digits help most; exactly PawYield without any and 1 at five.
+	const float Scale = FMath::Max(0.1f, Tuning.DigitScale);
+	const float Full = 1.f - FMath::Exp(-static_cast<float>(EvoCapDigits) / Scale);
+	const float Rise = (1.f - FMath::Exp(-static_cast<float>(FMath::Clamp(Digits, 0, EvoCapDigits)) / Scale)) / Full;
+	return FMath::Lerp(FMath::Clamp(Tuning.PawYield, 0.f, 1.f), 1.f, Rise);
 }
 
 float EvoBodyGraph::RobustnessFactor(const FEvoBodyGraphTuning& Tuning, float Robustness)
@@ -311,6 +321,10 @@ bool EvoBodyGraph::Sanitize(FEvoBodyGenome& Body, int32 MaxSegments, int32 MaxPa
 		P.Position = Unit(P.Position, 0.5f);
 		P.Growth = Unit(P.Growth, 0.f);
 		P.Robustness = Unit(P.Robustness, 0.5f);
+		P.Digits = static_cast<uint8>(FMath::Min<int32>(P.Digits, EvoCapDigits));
+		P.Claw = Unit(P.Claw, 0.f);
+		P.Opposition = Unit(P.Opposition, 0.f);
+		P.Dexterity = Unit(P.Dexterity, 0.f);
 		if (P.Identity != EEvoAppendageIdentity::None && P.Ancestral == EEvoAppendageIdentity::None) { P.Ancestral = P.Identity; }
 		Body.Pairs[Write++] = P;
 	}
@@ -395,6 +409,12 @@ void EvoBodyGraph::Develop(const FEvoBodyGenome& Body, const FEvoBodyDevelopment
 	for (int32 I = 0; I < Out.NumSegments && !TrunkFallback; ++I) { if (Out.Segments[I].Region == EEvoAxialRegion::Trunk) { TrunkFallback = &Out.Segments[I]; } }
 	const float Reach = FMath::Max(0.01f, Tuning.ContactReach * In.Girth);
 	float Prebearing[EvoCapAppendagePairs] = {};
+	// Uses of each limb (phase 7D): shares of running, grasping and digging, and what a free limb of that tip can hold.
+	bool bPlainTip[EvoCapAppendagePairs] = {};
+	float GraspShare[EvoCapAppendagePairs] = {};
+	float DigShare[EvoCapAppendagePairs] = {};
+	float FreeGrasp[EvoCapAppendagePairs] = {};
+	float FreeDig[EvoCapAppendagePairs] = {};
 	for (int32 I = 0; I < Body.NumPairs; ++I)
 	{
 		const FEvoAppendageGene& G = Body.Pairs[I];
@@ -415,6 +435,35 @@ void EvoBodyGraph::Develop(const FEvoBodyGenome& Body, const FEvoBodyDevelopment
 		P.Contact = G.Identity == EEvoAppendageIdentity::Leg ? FMath::Clamp(P.Length / Reach, 0.f, 1.f) : 0.f;
 		P.Strength = P.Section * P.Section * P.Contact;
 		P.Upkeep = FMath::Pow(G.Growth, Tuning.GrowthCostExponent) * Robust * Robust;
+		const int32 Slot = Out.NumPairs - 1;
+		bPlainTip[Slot] = G.HasPlainTip();
+		P.Digits = G.Digits;
+		P.Opposition = G.Opposition;
+		P.Claw = G.Claw;
+		if (!bPlainTip[Slot])
+		{
+			// The tip adds matter (digits, claw, thumb) and the dexterity a coordination to pay for.
+			const float Matter = 1.f + Tuning.DigitMatter * G.Digits / static_cast<float>(EvoCapDigits) + Tuning.ClawMatter * G.Claw + Tuning.OppositionMatter * G.Opposition;
+			P.Volume *= Matter;
+			P.Upkeep *= Matter;
+			const float Neural = Tuning.NeuralUpkeep * G.Dexterity * G.Growth;
+			P.Upkeep += Neural;
+			Out.NeuralUpkeep += Neural;
+			// One limb, several demands: each use gets demand / max(1, sum of demands) of its force.
+			const float Run = G.Identity == EEvoAppendageIdentity::Leg ? 1.f : 0.f;
+			const float Dig = Tuning.DigDemand * G.Claw;
+			const float Norm = FMath::Max(1.f, Run + G.Dexterity + Dig);
+			P.StrideShare = Run / Norm;
+			GraspShare[Slot] = G.Dexterity / Norm;
+			DigShare[Slot] = Dig / Norm;
+			// Force of the limb without the ground (an arm holds without touching anything), times its reach and its tip.
+			const float Force = P.Section * P.Section;
+			const float Hold = Tuning.BaseHold + Tuning.ClawHold * G.Claw + Tuning.OppositionHold * G.Opposition;
+			FreeGrasp[Slot] = Force * GraspShare[Slot] * FMath::Min(Tuning.MaxReach, P.Length) * DigitYield(Tuning, G.Digits) * Hold;
+			FreeDig[Slot] = Force * DigShare[Slot] * G.Claw;
+			P.Tip = G.Digits >= Tuning.HandDigits && G.Opposition >= Tuning.HandOpposition ? EEvoLimbTip::Hand : G.Claw >= Tuning.ClawFrom ? EEvoLimbTip::Claw : EEvoLimbTip::Paw;
+			Out.Hands += P.Tip == EEvoLimbTip::Hand;
+		}
 		Prebearing[Out.NumPairs - 1] = FMath::SmoothStep(Tuning.PrincipalFrom, 1.f, P.Strength);
 		Out.LimbVolume += P.Volume;
 		Out.UpkeepPairs += P.Upkeep;
@@ -437,6 +486,8 @@ void EvoBodyGraph::Develop(const FEvoBodyGenome& Body, const FEvoBodyDevelopment
 
 	// --- Roles, traction, drag ---
 	float BearingGrowth = 0.f;
+	float StrideSpent = 0.f;
+	float GraspGripExtra = 0.f;
 	bool bLegacy = true;
 	Out.Pelvis = 0.f;
 	bool bAnyBearing = false;
@@ -445,12 +496,27 @@ void EvoBodyGraph::Develop(const FEvoBodyGenome& Body, const FEvoBodyDevelopment
 		FEvoDevelopedPair& P = Out.Pairs[I];
 		P.Bearing = P.Identity == EEvoAppendageIdentity::Leg ? Prebearing[I] * Lift : 0.f;
 		P.Traction = P.Contact * (1.f - P.Bearing) * FMath::Pow(P.Growth, Tuning.TractionExponent);
+		if (!bPlainTip[I])
+		{
+			// Support is served first: a bearing pair grasps only while the body stands still, and then only in part.
+			P.Traction *= P.StrideShare + DigShare[I];
+			const float Seated = 1.f - P.Bearing * (1.f - Tuning.SeatedGrasp);
+			P.Grasp = FreeGrasp[I] * Seated;
+			P.Dig = FreeDig[I] * Seated;
+			Out.Grasp += P.Grasp;
+			Out.Dig += P.Dig;
+			Out.CarryGrasp += FreeGrasp[I] * (1.f - P.Bearing);
+			Out.ClimbGrasp += FreeGrasp[I];
+			StrideSpent += P.Bearing * (1.f - P.StrideShare);
+			// Climbing: the hold of the tip, carried by the whole body, where it beats the push of the same limb.
+			GraspGripExtra += FMath::Max(0.f, Tuning.GraspGrip * FreeGrasp[I] / FMath::Max(1.f, Out.Load) - Tuning.TractionGrip * P.Traction);
+		}
 		P.Role = P.Bearing >= 0.5f ? EEvoLimbRole::Principal : P.Traction >= Tuning.VestigialBelow ? EEvoLimbRole::Auxiliary : EEvoLimbRole::Vestigial;
 		Out.BearingPairs += P.Bearing;
 		BearingGrowth += P.Bearing * P.Growth;
 		Out.Traction += P.Traction;
 		Out.Drag += (1.f - P.Bearing) * P.Growth;
-		bLegacy &= P.Identity == EEvoAppendageIdentity::Leg && P.Growth == 1.f && P.Section == 1.f && P.Bearing == 1.f;
+		bLegacy &= P.Identity == EEvoAppendageIdentity::Leg && P.Growth == 1.f && P.Section == 1.f && P.Bearing == 1.f && bPlainTip[I];
 		if (P.Bearing > 0.f)
 		{
 			Out.Pelvis = bAnyBearing ? FMath::Min(Out.Pelvis, P.X) : P.X;
@@ -458,6 +524,8 @@ void EvoBodyGraph::Develop(const FEvoBodyGenome& Body, const FEvoBodyDevelopment
 		}
 	}
 	Out.Traction = FMath::Min(Out.Traction, Tuning.MaxTraction);
+	Out.StrideSpent = Out.BearingPairs > 0.f ? FMath::Clamp(StrideSpent / Out.BearingPairs, 0.f, 1.f) : 0.f;
+	Out.GraspGrip = GraspGripExtra;
 	// The legacy length of a leg times the share actually grown: exactly 1 for adult legs.
 	Out.BearingGrowth = Out.BearingPairs > 0.f ? BearingGrowth / Out.BearingPairs : 1.f;
 	Out.bCanonical = bLegacy;

@@ -1466,8 +1466,9 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 * 13: body graph (phase 7B): genomes carry it once a change of structure touched their lineage (absent: built from
 	 *     the modules, older saves need no conversion); provenance of pairs and changes of structure in the life
 	 *     registry; body gap of splits; representative of ancestor forms; development failures as cause 21.
+	 * 14: tips of the limbs in the body graph (phase 7D: digits, claw, opposition, dexterity); older graphs read plain paws.
 	 */
-	static constexpr int32 CurrentVersion = 13;
+	static constexpr int32 CurrentVersion = 14;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never

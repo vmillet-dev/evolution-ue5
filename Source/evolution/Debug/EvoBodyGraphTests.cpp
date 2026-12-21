@@ -321,6 +321,7 @@ namespace EvoBodyGraphTests
 				UEvoGenomeConfig* Copy = DuplicateObject<UEvoGenomeConfig>(&Config, GetTransientPackage());
 				FEvoBodyGraphTuning& T = Copy->BodyGraph;
 				T.BudChance = T.GrowthChance = T.RobustnessChance = T.PositionChance = T.LossChance = T.WakeChance = T.DuplicationChance = T.DeletionChance = T.IdentityChance = 0.f;
+				T.TipChance = T.DigitChance = 0.f;
 				Set(T);
 				for (FEvoGeneDefinition& Gene : Copy->Genes) { Gene.MutationSigma = 0.f; }
 				return Copy;

@@ -1102,6 +1102,27 @@ void UEvoDevSubsystem::LogCreature(UWorld* World, int32 Index)
 	UE_LOG(LogEvolution, Display, TEXT("    body graph (%s): %d segments, %d pairs (%.2f bearing, %d free, %d dormant) %s| centre of mass %.2f, support %.2f, upright %.2f, traction %.2f, upkeep %.2f pairs"),
 		D.bConverted ? TEXT("from the Legs module") : TEXT("inherited"), D.NumSegments, D.ExpressedPairs, D.BearingPairs, D.FreePairs, D.DormantPairs, *Pairs,
 		D.CenterOfMass, D.Support, D.Uprightness, D.Traction, D.UpkeepPairs);
+	// Hands (phase 7D): what each tip does, and the foods this body reaches from where it stands.
+	FString Tips, Access;
+	for (int32 I = 0; I < D.NumPairs; ++I)
+	{
+		const FEvoDevelopedPair& Pair = D.Pairs[I];
+		if (Pair.Digits == 0 && Pair.Claw == 0.f && Pair.Opposition == 0.f && Pair.StrideShare == 1.f) { continue; }
+		Tips += FString::Printf(TEXT("[#%d %s, %d digits, claw %.2f, thumb %.2f, runs %.2f, grasps %.3f, digs %.3f] "), Pair.Key,
+			*StaticEnum<EEvoLimbTip>()->GetNameStringByValue(static_cast<int64>(Pair.Tip)), Pair.Digits, Pair.Claw, Pair.Opposition, Pair.StrideShare, Pair.Grasp, Pair.Dig);
+	}
+	for (int32 F = 0; F < Simulation->GetNumFoods(); ++F)
+	{
+		FEvoFoodAccess A;
+		const bool bReached = Simulation->EvaluateFoodAccess(P, C.Archetype, F, C.Cell, C.Layer, A);
+		if (!bReached && A.Refusal == EEvoFoodRefusal::Layer) { continue; }
+		Access += FString::Printf(TEXT("%s: %s%s rate x%.2f floor %.1f value %.2f%s; "), *Simulation->GetFood(F)->Id.ToString(),
+			*StaticEnum<EEvoFoodAccessKind>()->GetNameStringByValue(static_cast<int64>(A.Kind)),
+			A.Refusal != EEvoFoodRefusal::None ? *FString::Printf(TEXT(" (%s)"), *StaticEnum<EEvoFoodRefusal>()->GetNameStringByValue(static_cast<int64>(A.Refusal))) : TEXT(""),
+			A.RateScale, A.Floor, A.Value, A.Handling > 0.f ? *FString::Printf(TEXT(", handling %.2f"), A.Handling) : TEXT(""));
+	}
+	UE_LOG(LogEvolution, Display, TEXT("    hands: grasp %.3f (on the move %.3f), dig %.3f, %d hands, stride spent %.2f, coordination %.2f pairs %s| foods from here: %s"),
+		D.Grasp, D.CarryGrasp, D.Dig, D.Hands, D.StrideSpent, D.NeuralUpkeep, *Tips, *Access);
 
 	// 3) Performance: how that body does here and in each biome.
 	auto StressText = [&](const TArray<float>& Stress)

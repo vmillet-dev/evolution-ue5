@@ -199,9 +199,11 @@ public:
 	UPROPERTY(EditAnywhere, Category="Habitats") TArray<FEvoAdaptationRule> Adaptations;
 	/** Rules added by later versions of the game (UpgradeRules), so that an asset made before them gets them without regeneration. */
 	UPROPERTY() int32 RulesVersion = 0;
-	static constexpr int32 CurrentRulesVersion = 1;
+	static constexpr int32 CurrentRulesVersion = 2;
 	/** Appends the rules of the versions this asset has not seen yet (owner edits kept, a rule already there is not added twice). */
 	void UpgradeRules();
+	/** Phase 7D: what grasping and digging limbs get from the built-in fruit and tubers, when the food never had it set. */
+	static void UpgradeFood(class UEvoFoodResource& Food);
 	virtual void PostLoad() override;
 	UPROPERTY(EditAnywhere, Category="Habitats") float DaySeconds = 300.f;
 	UPROPERTY(EditAnywhere, Category="Health") FEvoAffliction Health;

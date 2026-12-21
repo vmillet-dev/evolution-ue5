@@ -41,6 +41,26 @@ struct EVOLUTION_API FEvoPathAppendage
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appendage", meta = (ClampMin = "0", ClampMax = "1"))
 	float Robustness = 0.5f;
+
+	/** Changes the pair already standing near Position (identity, growth, robustness and tip) instead of adding one (phase 7D). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appendage")
+	bool bChangeExisting = false;
+
+	// Tip of the limb (phase 7D).
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appendage|Tip", meta = (ClampMin = "0", ClampMax = "5"))
+	int32 Digits = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appendage|Tip", meta = (ClampMin = "0", ClampMax = "1"))
+	float Claw = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appendage|Tip", meta = (ClampMin = "0", ClampMax = "1"))
+	float Opposition = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appendage|Tip", meta = (ClampMin = "0", ClampMax = "1"))
+	float Dexterity = 0.f;
+
+	/** One number to tell two versions of a pair apart (which arm a descendant carries). */
+	float Signature() const { return Growth + Claw + Opposition + Dexterity + Digits / 5.f; }
 };
 
 /** The only thing that differs between A and B. */

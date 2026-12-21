@@ -212,20 +212,35 @@ namespace EvoPathBench
 			FEvoBodyGenome& Body = G.BodyGraph;
 			for (const FEvoPathAppendage& A : Variant.Appendages)
 			{
-				if (Body.NumPairs >= EvoCapAppendagePairs) { break; }
-				FEvoAppendageGene& P = Body.Pairs[Body.NumPairs];
-				P = FEvoAppendageGene();
-				P.Key = Body.FreePairKey();
+				FEvoAppendageGene* Existing = nullptr;
+				if (A.bChangeExisting)
+				{
+					for (int32 I = 0; I < Body.NumPairs && !Existing; ++I)
+					{
+						if (FMath::Abs(EvoBodyGraph::TrunkPosition(Body, Body.Pairs[I]) - A.Position) < 0.1f) { Existing = &Body.Pairs[I]; }
+					}
+				}
+				if (!Existing && Body.NumPairs >= EvoCapAppendagePairs) { break; }
+				FEvoAppendageGene& P = Existing ? *Existing : Body.Pairs[Body.NumPairs];
+				if (!Existing)
+				{
+					P = FEvoAppendageGene();
+					P.Key = Body.FreePairKey();
+					EvoBodyGraph::PlaceOnTrunk(Body, P, A.Position);
+					++Body.NumPairs;
+				}
 				P.Identity = P.Ancestral = A.Identity;
 				P.Origin = EEvoAppendageOrigin::Test;
 				P.Growth = A.Growth;
 				P.Robustness = A.Robustness;
-				EvoBodyGraph::PlaceOnTrunk(Body, P, A.Position);
-				++Body.NumPairs;
+				P.Digits = static_cast<uint8>(FMath::Clamp(A.Digits, 0, EvoCapDigits));
+				P.Claw = A.Claw;
+				P.Opposition = A.Opposition;
+				P.Dexterity = A.Dexterity;
 			}
 		}
 
-		/** Growth of the pair standing near a place of the trunk (0 when there is none). */
+		/** Signature (growth and tip) of the pair standing near a place of the trunk (0 when there is none). */
 		float GrowthNear(const FEvoGenome& G, const FEvoPathAppendage& Wanted) const
 		{
 			FEvoBodyGenome Scratch;
@@ -233,7 +248,10 @@ namespace EvoPathBench
 			for (int32 I = 0; I < Body.NumPairs; ++I)
 			{
 				const FEvoAppendageGene& P = Body.Pairs[I];
-				if (P.Identity == Wanted.Identity && FMath::Abs(EvoBodyGraph::TrunkPosition(Body, P) - Wanted.Position) < 0.1f) { return P.Growth; }
+				if (P.Identity == Wanted.Identity && FMath::Abs(EvoBodyGraph::TrunkPosition(Body, P) - Wanted.Position) < 0.1f)
+				{
+					return P.Growth + P.Claw + P.Opposition + P.Dexterity + P.Digits / 5.f;
+				}
 			}
 			return 0.f;
 		}
@@ -261,7 +279,7 @@ namespace EvoPathBench
 				const FEvoPathAppendage* InA = Step->A.Appendages.FindByPredicate([&Wanted](const FEvoPathAppendage& X) { return X.Identity == Wanted.Identity && FMath::Abs(X.Position - Wanted.Position) < 0.1f; });
 				const float Growth = GrowthNear(G, Wanted);
 				++Checked;
-				Closer += FMath::Abs(Growth - Wanted.Growth) < FMath::Abs(Growth - (InA ? InA->Growth : 0.f));
+				Closer += FMath::Abs(Growth - Wanted.Signature()) < FMath::Abs(Growth - (InA ? InA->Signature() : 0.f));
 			}
 			return Checked > 0 && Closer * 2 > Checked;
 		}

@@ -238,3 +238,55 @@ filme chaque passage dans une vraie partie (`evo.PodiumMove` envoie l'animal sui
 (`UEvoCreatureRendererComponent::NearAnchors`) : rangées dans l'état de chaque animal, elles alourdissaient la boucle sur les
 800 animaux de 0,1 ms. Seuls les animaux qui changent réellement de couche passent par `EvoLayerMoves`. À effectif égal,
 la mise à jour reste du même ordre qu'avant la 7B (journal du 21/12/2026).
+
+## 7D-1 — Un même membre pour plusieurs usages, et la prise
+
+Instruction technique : sections D1 et D2. Réglages : `DA_Genome > Body Graph > Hands` (`FEvoBodyGraphTuning`) et, pour chaque
+aliment, `Reach` / `Extraction` (`UEvoFoodResource`). Code : `Genetics/EvoBodyGraph.*`, `Simulation/EvoSimulationEcology.cpp`
+(`EvaluateFoodAccess`).
+
+**Ce qui s'hérite** — Chaque paire porte une extrémité : nombre de doigts (0 à 5, 0 = patte aux doigts soudés), griffe,
+opposition (pouce) et dextérité (coordination fine), ces trois dernières continues de 0 à 1. Toutes valent 0 pour un ancien
+corps. La forme de l'extrémité (patte, griffe, main) est un nom, comme les rôles : une main a au moins trois doigts et une
+opposition notable, une griffe une griffe marquée.
+
+**Le budget du membre** — Chaque paire a des demandes : la course (1 pour une patte), la prise (la dextérité) et la fouille
+(la moitié de la griffe). Ses parts sont ces demandes divisées par `max(1, somme)`. Une patte ordinaire garde donc toute sa
+part de course, et un ancien corps reste exactement le même.
+- **L'appui d'abord** : la part portée est calculée comme avant. La prise disponible est celle du membre libre. Une paire
+  qui porte ne garde que `SeatedGrasp` (35 %) de sa prise quand l'animal est immobile (tenir un fruit assis), et rien en
+  marchant (charge, 7D-2).
+- **Prise utile** d'une paire : `section² × part de prise × liberté × portée × rendement des doigts × (prise de base +
+  griffe + opposition)`. La portée est la longueur du membre en épaisseurs de tronc (plafonnée à 1,5). Le rendement des
+  doigts sature : 0,3 pour une patte sans doigts, puis il monte vers 1 à cinq doigts. Une griffe sans pouce retient déjà
+  un aliment.
+- **Fouille** d'une paire : `section² × part de fouille × liberté × griffe`.
+- **Course plus lente** : la part des paires porteuses qui ne sert pas à courir réduit la foulée au sol (`StrideLoss`).
+  Elle réduit de même la poussée des membres auxiliaires : sous-bois, pentes, terrier et nage.
+- **Grimpe** : la prise de toutes les paires (porteuses comprises, car on grimpe avec tous ses membres) s'ajoute à la
+  tenue (`Grip`), divisée par la charge, sans s'ajouter à la poussée du même membre : on garde la plus grande des deux.
+- **Coûts** : doigts, griffe et pouce ajoutent de la matière au membre (masse, entretien). La dextérité se paie en
+  coordination (`NeuralUpkeep`, en pattes adultes d'entretien). Ce budget neural sera partagé avec les sens en 7F.
+
+**Mutation** — Les extrémités mutent par petits pas (dextérité, opposition, griffe) et les doigts un par un. Chaque
+classe tire son sort à chaque naissance, même verrouillée. Ces tirages viennent d'un flux dérivé de l'état du flux de
+reproduction, sans l'avancer : les autres tirages restent ceux de la 7B. Le nœud de recherche « Mains » (après « Canopée »)
+ouvre l'opération `Terminal`.
+
+**Accès à la nourriture** (`EvaluateFoodAccess`) — Une seule requête dit, pour un corps, un aliment, une case et la couche
+où il se trouve, si l'aliment est atteint, comment (direct, par portée, par extraction), à quel débit, jusqu'à quel seuil,
+avec quelle dépense, et pourquoi il ne l'est pas. Le repas, le choix de destination, la valeur d'un aliment (inspecteur,
+régimes) et la performance par case l'utilisent.
+- **Fruits en cime** : on mange comme avant. La prise donne en plus un débit (`ReachRate`) et cueille les derniers fruits
+  au bout des branches (`ReachFloor` abaisse le seuil de prélèvement).
+- **Tubercules** : la voie du fouisseur (couche terrier) ne change pas. Depuis le sol, une main ou une griffe qui a la
+  force (`ExtractDifficulty`) extrait une partie du stock (`ExtractRate`) si le sol s'y prête : la couche terrier est
+  ouverte dans la case (fertilité). L'extraction ajoute aussi à la digestion (`ExtractDigestion`), comme le fait un niveau
+  de griffes fouisseuses.
+- **Dépense** : se nourrir par la prise coûte `HandlingBurn` de la dépense de base pendant le repas.
+- Le stock est débité à la prise et l'énergie créditée au même pas : le transport arrive en 7D-2.
+
+**Choix assumés** — Le terme du module `Claws` reste dans le trait `TuberDigestion` : le déplacer change les nombres de tous
+les fouisseurs, et le banc de référence avec. L'extraction par les membres est un terme à part, nul pour un ancien corps.
+Aile et nageoire n'ont pas encore d'usage propre (`IdentityChance` reste 0) : le coût d'une main en vol et en nage se mesure
+sur la poussée des membres, pas sur une aile.

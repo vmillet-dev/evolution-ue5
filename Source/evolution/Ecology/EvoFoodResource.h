@@ -21,6 +21,82 @@ enum class EEvoFoodSource : uint8
 	Produced	UMETA(DisplayName = "Produced by the cell")
 };
 
+/** How a body reaches a food (EvaluateFoodAccess, phase 7D). */
+UENUM(BlueprintType)
+enum class EEvoFoodAccessKind : uint8
+{
+	None		UMETA(DisplayName = "Out of reach"),
+	/** Eaten where it is, as before the hands. */
+	Direct		UMETA(DisplayName = "Direct"),
+	/** Eaten where it is, faster and to the last pieces thanks to grasping limbs. */
+	Reach		UMETA(DisplayName = "Reach"),
+	/** Pulled out of another layer (tubers from the ground) by limbs that dig or grasp. */
+	Extraction	UMETA(DisplayName = "Extraction")
+};
+
+/** Why a body does not reach a food (EvaluateFoodAccess). */
+UENUM(BlueprintType)
+enum class EEvoFoodRefusal : uint8
+{
+	None		UMETA(DisplayName = "Reached"),
+	/** Not eaten in this layer, and no limb can pull it from there. */
+	Layer		UMETA(DisplayName = "Not in this layer"),
+	/** Its digestion (or its archetype) does not pay for the time spent eating it. */
+	Digestion	UMETA(DisplayName = "Not worth eating"),
+	/** Limbs without the force to pull it out. */
+	Strength	UMETA(DisplayName = "Limbs too weak"),
+	/** The soil of the cell does not let it be pulled out. */
+	Substrate	UMETA(DisplayName = "Hard ground"),
+	/** Below what can still be eaten in the cell. */
+	Depleted	UMETA(DisplayName = "Depleted")
+};
+
+/** One evaluation shared by the meal, the choice of destination, the value of a food and the explanations (phase 7D). */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoFoodAccess
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Food access")
+	int32 Food = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Food access")
+	int32 Cell = INDEX_NONE;
+
+	/** Layer that holds the stock. */
+	UPROPERTY(BlueprintReadOnly, Category = "Food access")
+	EEvoHabitatLayer StockLayer = EEvoHabitatLayer::Ground;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Food access")
+	EEvoFoodAccessKind Kind = EEvoFoodAccessKind::None;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Food access")
+	EEvoFoodRefusal Refusal = EEvoFoodRefusal::None;
+
+	/** Multiplies the eating rate of the body (1 directly). */
+	UPROPERTY(BlueprintReadOnly, Category = "Food access")
+	float RateScale = 1.f;
+
+	/** Stock of the cell under which this body cannot take any more (it eats down to half of it). */
+	UPROPERTY(BlueprintReadOnly, Category = "Food access")
+	float Floor = 0.f;
+
+	/** Energy of a unit eaten (archetype, digestion, extraction). */
+	UPROPERTY(BlueprintReadOnly, Category = "Food access")
+	float Value = 0.f;
+
+	/** Worth per second compared between foods: diet scale * digestion * energy * rate. */
+	UPROPERTY(BlueprintReadOnly, Category = "Food access")
+	float Worth = 0.f;
+
+	/** Extra burn while eating it this way, as a share of the basal burn. */
+	UPROPERTY(BlueprintReadOnly, Category = "Food access")
+	float Handling = 0.f;
+
+	float DietScale = 0.f;
+	float Digestion = 0.f;
+};
+
 /** A quantity of the cell that a produced food depends on. */
 UENUM(BlueprintType)
 enum class EEvoCellQuantity : uint8
@@ -146,6 +222,47 @@ public:
 	/** Food high above the ground: intake times 1 + this * (stature - 1) (tall bodies and long necks reach more, crawlers less). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Reach", meta = (ClampMin = "0"))
 	float HighReach = 0.f;
+
+	// ---------------------------------------------------------------- Hands (phase 7D)
+
+	/** Grasp of the body (FEvoBodyPlan::Grasp) at which grasping reaches this food fully. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands", meta = (ClampMin = "0.01"))
+	float ReachGrasp = 0.3f;
+
+	/** Eating rate gained at full reach (fruit picked with the hands rather than bitten off the branch). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands", meta = (ClampMin = "0"))
+	float ReachRate = 0.f;
+
+	/** Share of the minimum stock a full reach still takes (the last pieces, at the tips of the branches). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands", meta = (ClampMin = "0", ClampMax = "1"))
+	float ReachFloor = 0.f;
+
+	/** Limbs that dig or grasp pull it out of its layer from ExtractLayer (tubers from the ground), where its layer is open. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands")
+	bool bLimbExtraction = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands", meta = (EditCondition = "bLimbExtraction"))
+	EEvoHabitatLayer ExtractLayer = EEvoHabitatLayer::Ground;
+
+	/** Extraction force (FEvoBodyPlan::Dig + GraspExtraction * Grasp) for a full extraction. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands", meta = (ClampMin = "0.01"))
+	float ExtractDifficulty = 0.4f;
+
+	/** What grasping adds to the extraction force, per unit of grasp (claws dig, hands pull). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands", meta = (ClampMin = "0"))
+	float GraspExtraction = 0.5f;
+
+	/** Eating rate of a full extraction from ExtractLayer (a share of the body's rate). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands", meta = (ClampMin = "0", EditCondition = "bLimbExtraction"))
+	float ExtractRate = 0.5f;
+
+	/** Digestion added by a full extraction, wherever it is eaten (what a level of digging claws gives). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands", meta = (ClampMin = "0"))
+	float ExtractDigestion = 0.f;
+
+	/** Extra burn while grasping or pulling it out, as a share of the basal burn at full use. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands", meta = (ClampMin = "0"))
+	float HandlingBurn = 0.1f;
 
 	// ---------------------------------------------------------------- Carcasses
 

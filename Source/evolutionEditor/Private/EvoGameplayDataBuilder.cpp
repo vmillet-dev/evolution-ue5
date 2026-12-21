@@ -913,6 +913,8 @@ void FEvoContentBuilder::BuildGameplayData()
 			if (Resource->Id == TEXT("Leaves")) { Resource->HighReach = 0.6f; }
 			else if (Resource->Id == TEXT("Seeds")) { Resource->GroundReach = 0.7f; }
 			else if (Resource->Id == TEXT("Insects")) { Resource->GroundReach = 0.4f; }
+			// Hands (phase 7D): the same values the upgrade gives assets made before them.
+			UEvoSimulationConfig::UpgradeFood(*Resource);
 		}
 
 		// Colour of the bites drawn when an animal eats each food.

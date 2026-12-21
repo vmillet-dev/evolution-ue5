@@ -1,0 +1,7 @@
+# Phase 7D-1: the steps of the forelimb → hand path (griffe de prise, doigts, pouce opposé, and the digging claws of 7A),
+# A against B in their target environment and their control, 10 seeds x 3 paired replicates (CSV in Saved\Paths).
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\paths_hand.txt -Timeout 3600
+wait 3
+evo.NewGame 8919
+evo.TestPath Hand all 1000 3 10
+evo.Quit

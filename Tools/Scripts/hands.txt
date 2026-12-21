@@ -1,0 +1,8 @@
+# Hands (phase 7D-1): legacy bodies unchanged, one limb shared between running, grasping and digging, access to fruit and
+# tubers, mutation of the tips; then a creature read with its hands and the foods it reaches.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\hands.txt
+wait 3
+evo.TestBodyGraph
+evo.TestHands
+evo.Creature 0
+evo.Quit

@@ -172,7 +172,7 @@ bool EvoCharterDefaults::Upgrade(UEvoFieldSenseCatalog& Catalog)
 bool EvoCharterDefaults::Upgrade(UEvoFormCatalog& Catalog)
 {
 	using namespace EvoCharterDefaultsPrivate;
-	constexpr int32 Version = 1;
+	constexpr int32 Version = 2;
 	if (Catalog.DefaultsVersion >= Version) { return false; }
 	TArray<FEvoFormRule> Newer;
 	auto Add = [&Newer](const TCHAR* Id, const FText& Name, const FText& Text, const TCHAR* Parent, std::initializer_list<FEvoFormPredicate> Conditions) -> FEvoFormRule&
@@ -207,6 +207,17 @@ bool EvoCharterDefaults::Upgrade(UEvoFormCatalog& Catalog)
 		Add(TEXT("Prehensile"), LOCTEXT("FormPrehensile", "Prehensile"), LOCTEXT("FormPrehensileDesc", "Its forelimbs grasp and hold."), nullptr, { Is(TEXT("Grasp"), 0.5f) }).bDraft = true;
 	}
 	AddMissing(Catalog.Rules, Newer);
+	// Version 2 (phase 7D-1): the quantity exists. A hand (digits and a thumb) that holds; the draft as delivered is replaced.
+	if (Catalog.DefaultsVersion < 2)
+	{
+		FEvoFormRule* Rule = Catalog.Rules.FindByPredicate([](const FEvoFormRule& R) { return R.Id == TEXT("Prehensile"); });
+		if (Rule && Rule->bDraft)
+		{
+			Rule->bDraft = false;
+			Rule->Description = LOCTEXT("FormPrehensileDesc2", "At least one pair of limbs ends in a hand (separate digits, an opposed thumb) that holds.");
+			Rule->Conditions = { Is(TEXT("Hands"), 1.f), Is(TEXT("Grasp"), 0.2f) };
+		}
+	}
 	Catalog.DefaultsVersion = Version;
 	return true;
 }
@@ -214,7 +225,7 @@ bool EvoCharterDefaults::Upgrade(UEvoFormCatalog& Catalog)
 bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 {
 	using namespace EvoCharterDefaultsPrivate;
-	constexpr int32 Version = 3;
+	constexpr int32 Version = 4;
 	if (Catalog.DefaultsVersion >= Version) { return false; }
 	TArray<FEvoPath> Newer;
 	using Genes = TMap<FName, float>;
@@ -400,6 +411,49 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 				const FEvoPathStep* Runnable = Steps.Find(Existing.Id);
 				const bool bAsDelivered = Existing.Title == Delivered[0] || Existing.Title == Delivered[1] || !Existing.Waiting.IsEmpty();
 				if (Runnable && bAsDelivered) { Existing = *Runnable; }
+			}
+		}
+	}
+	// Version 4 (phase 7D-1): the tips of the limbs. A biped balanced by its tail, whose forelimbs no longer walk (free arms),
+	// climbs for the fruit: a grasping claw, then digits, then a thumb. Control: the same forest without fruit up high
+	// (the thumb: a plain without tubers either). Steps the owner already changed (no longer waiting) are kept.
+	if (Catalog.DefaultsVersion < 4)
+	{
+		const FEvoPathEnvironment Fruit = Place(TEXT("forêt à fruits hauts"), 17.f, 0.8f, 0.9f);
+		FEvoPathEnvironment NoFruit = Place(TEXT("forêt sans fruits hauts"), 17.f, 0.8f, 0.9f);
+		NoFruit.Settings.Add(TEXT("FruitCapacity"), 0.f);
+		FEvoPathEnvironment NoTubers = Place(TEXT("plaine sans tubercules"), 17.f, 0.33f, 0.6f);
+		NoTubers.Settings.Add(TEXT("Food.Tubers.Capacity"), 0.f);
+		auto Arm = [](bool bChange, float Claw, float Dexterity, int32 Digits, float Opposition)
+		{
+			FEvoPathAppendage Out;
+			Out.Position = 0.34f;
+			Out.Identity = EEvoAppendageIdentity::Arm;
+			Out.Growth = 0.7f;
+			Out.bChangeExisting = bChange;
+			Out.Claw = Claw;
+			Out.Dexterity = Dexterity;
+			Out.Digits = Digits;
+			Out.Opposition = Opposition;
+			return Out;
+		};
+		FEvoPathVariant Biped = Variant({ { TEXT("TailLength"), 0.85f }, { TEXT("Proportions"), 0.7f }, { TEXT("Climbing"), 0.6f }, { TEXT("FruitDiet"), 0.5f } }, { { TEXT("Legs"), 1 } });
+		Biped.Appendages.Add(Arm(false, 0.f, 0.f, 0, 0.f));
+		FEvoPathVariant Plain, Claw, Digits, Thumb;
+		Plain.Appendages.Add(Arm(true, 0.f, 0.f, 0, 0.f));
+		Claw.Appendages.Add(Arm(true, 0.5f, 0.35f, 0, 0.f));
+		Digits.Appendages.Add(Arm(true, 0.5f, 0.35f, 4, 0.f));
+		Thumb.Appendages.Add(Arm(true, 0.5f, 0.35f, 4, 0.6f));
+		FEvoPath Steps;
+		Step(Steps, TEXT("Grasp"), TEXT("Bras libre → griffe de prise : cueillir en cime"), Plain, Claw, Fruit, NoFruit, TEXT("Grasp")).Background = Biped;
+		Step(Steps, TEXT("Digits"), TEXT("Griffe de prise → doigts séparés"), Claw, Digits, Fruit, NoFruit, TEXT("Grasp")).Background = Biped;
+		Step(Steps, TEXT("Opposition"), TEXT("Doigts → pouce opposé"), Digits, Thumb, Fruit, NoTubers, TEXT("Grasp")).Background = Biped;
+		if (FEvoPath* Hand = Catalog.Paths.FindByPredicate([](const FEvoPath& P) { return P.Id == TEXT("Hand"); }))
+		{
+			for (FEvoPathStep& Existing : Hand->Steps)
+			{
+				const FEvoPathStep* Runnable = Steps.Find(Existing.Id);
+				if (Runnable && !Existing.Waiting.IsEmpty()) { Existing = *Runnable; }
 			}
 		}
 	}

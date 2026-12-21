@@ -528,7 +528,15 @@ FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const flo
 			B.MoveCost *= 1.f + GT.DragMoveCost * D.Drag;
 			B.Undulation = FMath::Clamp(B.Undulation - GT.DragUndulation * D.Drag, 0.f, 1.f);
 		}
+		// Hands (phase 7D): bearing limbs that also grasp or dig run with a shorter stride; tips hold on trunks.
+		if (D.StrideSpent > 0.f) { B.GroundGait *= FMath::Max(0.05f, 1.f - GT.StrideLoss * D.StrideSpent); }
+		if (D.GraspGrip > 0.f) { B.Grip += D.GraspGrip; }
 	}
+	B.Grasp = D.Grasp;
+	B.CarryGrasp = D.CarryGrasp;
+	B.Dig = D.Dig;
+	B.StrideSpent = D.StrideSpent;
+	B.Hands = D.Hands;
 	// Bearing legs where the graph puts them, front to back (bodies of their own graph only: legacy ones keep their layout).
 	B.bLegPlaces = !D.bConverted;
 	B.NumLegs = 0;
@@ -556,6 +564,9 @@ FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const flo
 		B.StubLength[B.NumStubs] = P.Length;
 		B.StubSection[B.NumStubs] = P.Section;
 		B.StubPush[B.NumStubs] = FMath::Clamp(P.Traction, 0.f, 1.f);
+		B.StubDigits[B.NumStubs] = P.Digits;
+		B.StubOpposition[B.NumStubs] = P.Opposition;
+		B.StubClaw[B.NumStubs] = P.Claw;
 		++B.NumStubs;
 	}
 	B.ExpressedPairs = D.ExpressedPairs;
@@ -725,7 +736,9 @@ void UEvoGenomeConfig::MarkMutations(const FEvoGenome& Inherited, const FEvoGeno
 			const FEvoAppendageGene& P = After.Pairs[I];
 			const int32 Old = Before.FindPair(P.Key);
 			const bool bChanged = Old == INDEX_NONE || Before.Pairs[Old].Identity != P.Identity || Before.Pairs[Old].Growth != P.Growth
-				|| Before.Pairs[Old].Robustness != P.Robustness || Before.Pairs[Old].Position != P.Position || Before.Pairs[Old].Anchor != P.Anchor;
+				|| Before.Pairs[Old].Robustness != P.Robustness || Before.Pairs[Old].Position != P.Position || Before.Pairs[Old].Anchor != P.Anchor
+				|| Before.Pairs[Old].Digits != P.Digits || Before.Pairs[Old].Claw != P.Claw || Before.Pairs[Old].Opposition != P.Opposition
+				|| Before.Pairs[Old].Dexterity != P.Dexterity;
 			if (bChanged) { Origins.PairsMutated |= static_cast<uint8>(1u << I); }
 			if (Old != INDEX_NONE && Before.Pairs[Old].IsDormant() && P.IsExpressed()) { Origins.PairsReexpressed |= static_cast<uint8>(1u << I); }
 		}
@@ -827,6 +840,18 @@ void UEvoGenomeConfig::MutateBody(FEvoGenome& Child, FRandomStream& Rng, float S
 	};
 	const int32 MaxPairs = FMath::Clamp(Complexity.MaxAppendagePairs, 0, EvoCapAppendagePairs);
 	const int32 MaxSegments = FMath::Clamp(Complexity.MaxAxialSegments, 1, EvoCapAxialSegments);
+	// Tips of the limbs (phase 7D) draw from their own stream, derived from the state of the reproduction stream without
+	// advancing it: the draws of every other mutation stay those of phase 7B.
+	FRandomStream Tips(static_cast<int32>(HashCombineFast(static_cast<uint32>(Rng.GetCurrentSeed()), 0x7D1u)));
+	auto TipRoll = [&Tips, Scale](float Chance) { return Tips.FRand() < Chance * Scale; };
+	auto TipNormal = [&Tips]()
+	{
+		const float U1 = FMath::Max(Tips.FRand(), 1e-6f);
+		const float U2 = Tips.FRand();
+		return FMath::Sqrt(-2.f * FMath::Loge(U1)) * FMath::Cos(2.f * PI * U2);
+	};
+	const int32 MaxDigits = FMath::Clamp(Complexity.MaxDigits, 0, EvoCapDigits);
+	const bool bTipLocked = Locked(EEvoBodyOperation::Terminal);
 
 	// Pair by pair, in the order of the array (the order the keys appeared in).
 	for (int32 I = 0; I < Body.NumPairs; ++I)
@@ -846,6 +871,19 @@ void UEvoGenomeConfig::MutateBody(FEvoGenome& Child, FRandomStream& Rng, float S
 			continue;
 		}
 		if (!P.IsExpressed()) { continue; }
+		// The tip: three continuous characters by small steps, the digits one at a time. Every lot is drawn, locked or not.
+		for (float* Character : { &P.Dexterity, &P.Opposition, &P.Claw })
+		{
+			if (!TipRoll(T.TipChance)) { continue; }
+			const float Step = TipNormal() * T.TipSigma;
+			if (!bTipLocked) { *Character = FMath::Clamp(*Character + Step, 0.f, 1.f); bChanged = true; }
+		}
+		if (TipRoll(T.DigitChance))
+		{
+			const int32 Delta = Tips.FRand() < 0.5f ? -1 : 1;
+			const int32 Digits = FMath::Clamp(static_cast<int32>(P.Digits) + Delta, 0, MaxDigits);
+			if (!bTipLocked && Digits != P.Digits) { P.Digits = static_cast<uint8>(Digits); bChanged = true; }
+		}
 		if (Roll(T.GrowthChance))
 		{
 			const float Step = Normal() * T.GrowthSigma;

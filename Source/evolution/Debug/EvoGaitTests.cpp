@@ -102,6 +102,26 @@ namespace EvoGaitTests
 		FBody Swimmer = Make(TEXT("12 swimmer"), 0, { { TEXT("BodyLength"), 0.6f }, { TEXT("TailLength"), 0.8f } }, { { TEXT("Fins"), 1 } });
 		Swimmer.Paths.Append({ EPath::Swim, EPath::Dive, EPath::Surface, EPath::ShoreIn, EPath::ShoreOut });
 		Out.Add(Swimmer);
+		// Phase 7D: a biped balanced by its tail whose forelimbs no longer walk and end in hands (digits, a thumb, a claw).
+		FBody Hands = Make(TEXT("13 biped with hands"), 1, { { TEXT("TailLength"), 0.85f }, { TEXT("Proportions"), 0.7f }, { TEXT("Climbing"), 0.6f } });
+		Config.MaterializeBodyGraph(Hands.Genome);
+		{
+			FEvoBodyGenome& G = Hands.Genome.BodyGraph;
+			const uint8 Key = G.FreePairKey();
+			FEvoAppendageGene& P = G.Pairs[G.NumPairs++];
+			P = FEvoAppendageGene();
+			P.Key = Key;
+			P.Identity = P.Ancestral = EEvoAppendageIdentity::Arm;
+			P.Origin = EEvoAppendageOrigin::Test;
+			P.Growth = 0.75f;
+			P.Digits = 5;
+			P.Opposition = 0.7f;
+			P.Claw = 0.3f;
+			P.Dexterity = 0.7f;
+			EvoBodyGraph::PlaceOnTrunk(G, P, 0.34f);
+		}
+		Config.Sanitize(Hands.Genome);
+		Out.Add(Hands);
 		return Out;
 	}
 

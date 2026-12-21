@@ -82,11 +82,25 @@ enum class EEvoBodyOperation : uint8
 	Deletion	UMETA(DisplayName = "Deletion"),
 	/** A pair changes what it is (leg, arm, fin, wing). Its uses come in later phases: off by default. */
 	Identity	UMETA(DisplayName = "Identity"),
+	/** The tip of a limb (phase 7D): digits one by one, claw, opposition and dexterity by small steps. */
+	Terminal	UMETA(DisplayName = "Limb tip"),
 	Count		UMETA(Hidden)
 };
 
 /** OriginCarrier of a pair changed by the mutation of a birth, before the newborn has an Id (the birth writes it). */
 static constexpr int32 EvoBodyThisBirth = -2;
+
+/** Name of the tip of a developed limb (thresholds in FEvoBodyGraphTuning; the effects themselves are continuous). */
+UENUM(BlueprintType)
+enum class EEvoLimbTip : uint8
+{
+	/** Fused digits: walks, holds little. */
+	Paw		UMETA(DisplayName = "Paw"),
+	/** A marked claw: digs, retains food without a thumb. */
+	Claw	UMETA(DisplayName = "Claw"),
+	/** Separate digits and an opposed thumb: grasps. */
+	Hand	UMETA(DisplayName = "Hand")
+};
 
 /** What a developed pair does for the body (thresholds in FEvoBodyGraphTuning; the effects themselves are continuous). */
 UENUM(BlueprintType)
@@ -165,6 +179,25 @@ struct EVOLUTION_API FEvoAppendageGene
 	/** Id of the creature in which the pair appeared or was expressed again (INDEX_NONE: unknown). */
 	UPROPERTY(EditAnywhere, Category = "Body graph")
 	int32 OriginCarrier = INDEX_NONE;
+
+	// --- Tip of the limb (phase 7D). 0 everywhere for a legacy body: a paw with fused digits. ---
+	/** Separate digits, 0..5 (UEvoGenomeConfig::Complexity.MaxDigits): grasping saturates with them. */
+	UPROPERTY(EditAnywhere, Category = "Body graph|Tip", meta = (ClampMin = "0", ClampMax = "5"))
+	uint8 Digits = 0;
+
+	/** 0..1: a curved, hard claw digs and retains food without a thumb. */
+	UPROPERTY(EditAnywhere, Category = "Body graph|Tip", meta = (ClampMin = "0", ClampMax = "1"))
+	float Claw = 0.f;
+
+	/** 0..1: a digit that closes against the others (a thumb). */
+	UPROPERTY(EditAnywhere, Category = "Body graph|Tip", meta = (ClampMin = "0", ClampMax = "1"))
+	float Opposition = 0.f;
+
+	/** 0..1: fine control of the limb; its demand for grasping takes a share of the limb from running. Costs coordination. */
+	UPROPERTY(EditAnywhere, Category = "Body graph|Tip", meta = (ClampMin = "0", ClampMax = "1"))
+	float Dexterity = 0.f;
+
+	bool HasPlainTip() const { return Digits == 0 && Claw == 0.f && Opposition == 0.f && Dexterity == 0.f; }
 
 	bool IsExpressed() const { return Identity != EEvoAppendageIdentity::None && Growth > 0.f; }
 	bool IsDormant() const { return Identity == EEvoAppendageIdentity::None && Ancestral != EEvoAppendageIdentity::None; }
@@ -417,6 +450,81 @@ struct EVOLUTION_API FEvoBodyGraphTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
 	float IdentityChance = 0.f;
 
+	// --- Hands (phase 7D): one limb shared between running, grasping and digging ---
+	/** Share of its grasp a bearing pair keeps while the body stands still (a fruit held sitting); none on the move. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
+	float SeatedGrasp = 0.35f;
+
+	/** Demand for digging per unit of claw (running is 1 for a leg, grasping is the dexterity). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
+	float DigDemand = 0.5f;
+
+	/** Yield of a tip without separate digits; it rises towards 1 at five digits, faster for a smaller DigitScale. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
+	float PawYield = 0.3f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0.1"))
+	float DigitScale = 1.5f;
+
+	/** Hold of a tip: base + claw * ClawHold + opposition * OppositionHold. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
+	float BaseHold = 0.2f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
+	float ClawHold = 0.4f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
+	float OppositionHold = 0.8f;
+
+	/** Reach of a limb: its length in girths of the trunk, at most this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0.1"))
+	float MaxReach = 1.5f;
+
+	/** Ground speed lost per unit of the bearing limbs' share that does not run (averaged over the bearing pairs). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
+	float StrideLoss = 0.6f;
+
+	/** Grip on trunks and branches per unit of climbing grasp, divided by the load of the body. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
+	float GraspGrip = 0.25f;
+
+	/** Coordination of a dextrous limb, in adult legs of upkeep per unit of dexterity times growth (the neural budget of 7F). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
+	float NeuralUpkeep = 0.6f;
+
+	/** Matter of the tip, as a share of the limb's volume: five digits, a full claw, a full thumb. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
+	float DigitMatter = 0.12f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
+	float ClawMatter = 0.08f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
+	float OppositionMatter = 0.08f;
+
+	/** Names only: a hand has this many digits and this opposition; a claw this claw. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "5"))
+	int32 HandDigits = 3;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
+	float HandOpposition = 0.3f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
+	float ClawFrom = 0.4f;
+
+	/**
+	 * Mutation of the tips, per expressed pair and birth: dexterity, opposition and claw each move by a normal step; a digit
+	 * separates or fuses. Drawn from a stream derived from the reproduction stream without advancing it.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
+	float TipChance = 0.f; // PARITY
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
+	float TipSigma = 0.04f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
+	float DigitChance = 0.f; // PARITY
+
 	// --- Viability (phase 7B-2) ---
 	/**
 	 * A newborn whose reserves would not cover this many seconds of its basal burn does not develop: the parent has paid,
@@ -467,6 +575,17 @@ struct FEvoDevelopedPair
 	float Volume = 0.f;
 	/** Structural cost in pairs of adult legs. */
 	float Upkeep = 0.f;
+	// --- Uses of the limb (phase 7D): shares of its force, 1 = all of it ---
+	EEvoLimbTip Tip = EEvoLimbTip::Paw;
+	uint8 Digits = 0;
+	float Opposition = 0.f;
+	float Claw = 0.f;
+	/** Share of the limb that runs (1 for a legacy leg). */
+	float StrideShare = 1.f;
+	/** Grasp of the pair while the body stands still (feeding). */
+	float Grasp = 0.f;
+	/** Digging with the claws of the pair while the body stands still. */
+	float Dig = 0.f;
 };
 
 struct FEvoHeadAnchor
@@ -524,6 +643,23 @@ struct FEvoDevelopedBody
 	int32 FreePairs = 0;
 	/** Dormant pairs kept by the genome (atavism). */
 	int32 DormantPairs = 0;
+	// --- Uses of the limbs (phase 7D), 0 for a legacy body ---
+	/** Grasp of all pairs while the body stands still (feeding at a stock). */
+	float Grasp = 0.f;
+	/** Grasp of the limbs that do not bear (what can be carried on the move, phase 7D-2). */
+	float CarryGrasp = 0.f;
+	/** Grasp of all limbs on a trunk (climbing), before the load. */
+	float ClimbGrasp = 0.f;
+	/** Digging with claws while the body stands still. */
+	float Dig = 0.f;
+	/** 0..1: share of the bearing limbs that does not run (slows the stride). */
+	float StrideSpent = 0.f;
+	/** Coordination of the dextrous limbs, in adult legs of upkeep (included in UpkeepPairs). */
+	float NeuralUpkeep = 0.f;
+	/** Pairs whose tip is a hand. */
+	int32 Hands = 0;
+	/** Grip the tips add on trunks beyond the push of the same limbs (raw, before the plan makes it relative). */
+	float GraspGrip = 0.f;
 };
 
 /** What the traits give the development (lengths in girths, from the legacy formulas). */
@@ -557,6 +693,9 @@ namespace EvoBodyTraits
 
 namespace EvoBodyGraph
 {
+	/** Yield of the digits of a tip: PawYield without separate digits, 1 at five. */
+	EVOLUTION_API float DigitYield(const FEvoBodyGraphTuning& Tuning, int32 Digits);
+
 	/** Section factor of a robustness (1 at 0.5). */
 	EVOLUTION_API float RobustnessFactor(const FEvoBodyGraphTuning& Tuning, float Robustness);
 

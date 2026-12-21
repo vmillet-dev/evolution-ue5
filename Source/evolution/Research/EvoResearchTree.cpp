@@ -40,5 +40,30 @@ void UEvoResearchTree::Upgrade()
 			M.HoldSeconds = 60.f;
 		}
 	}
+	if (DefaultsVersion < 2 && !FindNode(TEXT("Hands")))
+	{
+		// Phase 7D: the tips of the limbs. After the canopy: fingers that separate, a thumb that closes, fine control.
+		FEvoResearchNode& N = Nodes.AddDefaulted_GetRef();
+		N.Id = TEXT("Hands");
+		N.DisplayName = NSLOCTEXT("EvoData", "NodeHands", "Hands");
+		N.Description = NSLOCTEXT("EvoData", "NodeHandsDesc", "Digits may separate, a thumb may close against them and limbs may gain fine control. A grasping limb picks the last fruit at the tips of the branches and pulls tubers out of soft soil, but it runs less and costs coordination.");
+		N.Branch = EEvoResearchBranch::Biological;
+		N.Nature = EEvoResearchNature::Body;
+		N.Position = FIntPoint(2, 3);
+		N.Capacity = 110;
+		N.Requires = { TEXT("Climb") };
+		N.BodyOperations = { EEvoBodyOperation::Terminal };
+		N.Pressure = NSLOCTEXT("EvoData", "NodeHandsPressure", "Fruit high in the trees and starch under soft soils, for bodies whose forelimbs are free.");
+		if (!FindMilestone(TEXT("Mix7")))
+		{
+			FEvoResearchMilestone& M = Milestones.AddDefaulted_GetRef();
+			M.Id = TEXT("Mix7");
+			M.DisplayName = NSLOCTEXT("EvoData", "MilestoneMix7", "Eight species and 1200 inhabitants");
+			M.Species = 8;
+			M.Individuals = 1200;
+			M.EvolvedSpecies = 4;
+			M.HoldSeconds = 60.f;
+		}
+	}
 	DefaultsVersion = CurrentDefaultsVersion;
 }
