@@ -211,6 +211,17 @@ void UEvoAction_AddPlants::DescribeStakes_Implementation(const FEvoPowerContext&
 	else
 	{
 		Stakes.Facts.Add(FText::Format(LOCTEXT("BurnStakes", "grass {0}, trees {1}: up to {2} lost"), Percent(Now), Percent(Trees), Percent(FMath::Min(1.f, BurnFraction * Context.Strength))));
+		// The footprint is the zone the fire really takes, spread downwind (phase 7E-2), the same Apply burns.
+		TArray<int32> Cells, Fire;
+		TArray<float> Weights, Strengths;
+		GetZone(Context, Cells, Weights);
+		Sim->ComputeFireZone(Cells, Weights, Fire, Strengths);
+		if (Fire.Num() > Cells.Num())
+		{
+			Stakes.Facts.Add(FText::Format(LOCTEXT("BurnWind", "the wind carries the fire over {0} more {0}|plural(one=cell,other=cells)"), Fire.Num() - Cells.Num()));
+		}
+		Stakes.Cells = MoveTemp(Fire);
+		Stakes.Weights = MoveTemp(Strengths);
 	}
 }
 

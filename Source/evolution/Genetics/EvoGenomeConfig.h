@@ -428,6 +428,16 @@ public:
 	UPROPERTY()
 	bool bTraitsInitialized = false;
 
+	/** Version of the built-in genes and traits this config holds (0: made before phase 7E-2). Older configs get the newer
+	 *  ones on load, appended when their Id is missing (the owner's edits are kept): 1 = Thermoregulation gene, Regulation trait. */
+	UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "Genes")
+	int32 DefaultsVersion = 0;
+
+	static constexpr int32 CurrentDefaultsVersion = 1;
+
+	/** Appends the genes and traits of the versions above DefaultsVersion (also called by the content builder). */
+	void UpgradeDefaults();
+
 	// --- Core traits: which trait drives each built-in formula (None or missing = neutral value) ---
 	/** Body mass, energy reserves, lifespan; slows the creature down (neutral 0.5). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")

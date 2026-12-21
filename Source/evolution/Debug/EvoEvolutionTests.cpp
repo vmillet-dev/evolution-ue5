@@ -61,6 +61,18 @@ namespace EvoExperiments
 			Add(TEXT("speed in burrows"), Sim->GetCreatureMoveRate(Travel), true);
 			Travel.Layer = Travel.TargetLayer = static_cast<uint8>(EEvoHabitatLayer::Canopy);
 			Add(TEXT("speed in branches"), Sim->GetCreatureMoveRate(Travel), true);
+			// Regulation of the body's heat (phase 7E-2): activity half a cold span below the comfort range, upkeep in its middle.
+			const int32 Heat = Sim->FindFactor(TEXT("Temperature"));
+			if (Heat != INDEX_NONE)
+			{
+				const FEvoToleranceWindow& Range = P.Tolerance[Heat];
+				const float Mild = Range.High < 1.0e6f ? 0.5f * (Range.Low + Range.High) : Range.Low + 5.f;
+				const FEvoThermalResponse Cold = Sim->EvaluateThermalAt(P, Range.Low - 0.5f * Sim->GetConfig()->Thermal.ColdSpan);
+				Add(TEXT("activity in the cold"), Cold.Activity, true);
+				Add(TEXT("cold stress"), Cold.ColdStress, false);
+				Add(TEXT("heat stress"), Cold.HeatStress, false);
+				Add(TEXT("heat regulation upkeep"), Sim->EvaluateThermalAt(P, Mild).Upkeep, false);
+			}
 			// Body plan: low bodies hide in the grass, tall ones are seen from afar (hunting success, see Hunt).
 			Add(TEXT("hidden in the grass"), FMath::Clamp(1.f - P.Body.Stature, 0.f, 0.85f), true);
 			Add(TEXT("seen from afar"), FMath::Clamp(P.Body.Stature - 1.f, 0.f, 1.5f), false);

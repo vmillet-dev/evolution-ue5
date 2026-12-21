@@ -1,5 +1,5 @@
 // Evolution — fields of the world (phase 7E, Docs/PHASE_7_MONDE.md): when each field is computed, what feeds it, how it is
-// saved and restored. Nothing biological reads them yet: a game stays bit-identical with or without them.
+// saved and restored, and what the living read of them (phase 7E-2: seasons, wind, weather, ground, regulation of the heat).
 
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
@@ -35,7 +35,7 @@ void UEvoSimulationSubsystem::StartFields()
 {
 	if (!WorldFields.IsReady()) { return; }
 	RefreshSlope();
-	UpdateSun();
+	UpdateSun(StepCount);
 	ComputeWindField(StepCount);
 	ComputeWeatherField();
 	ComputeDaylight();
@@ -110,7 +110,7 @@ void UEvoSimulationSubsystem::RestoreFields(const TArray<FEvoFieldSave>& Saved)
 	auto Step = [this](const FEvoFieldSave* Save) { return Save && Save->LastStep >= 0 && Save->LastStep <= StepCount ? Save->LastStep : StepCount; };
 
 	RefreshSlope();
-	UpdateSun();
+	UpdateSun(StepCount);
 	// Wind: a pure function of the step it was last computed at (and of the relief, restored).
 	const FEvoFieldSave* Wind = Find(EEvoWorldField::Wind);
 	ComputeWindField(Wind ? Step(Wind) : LastBeat(StepCount, Config->Fields.Wind.IntervalSteps));
@@ -150,6 +150,7 @@ void UEvoSimulationSubsystem::RestoreFields(const TArray<FEvoFieldSave>& Saved)
 			W.MainSubstrate[Cell] = static_cast<uint8>(Main);
 		}
 		W.LastStep[static_cast<int32>(EEvoWorldField::Substrate)] = Step(Substrate);
+		MixSubstrateEffects();
 	}
 	else { ComputeSubstrate(); }
 	// Light of the last step: the sun of its time, the weather and the zones it saw (all restored).
@@ -224,7 +225,7 @@ void UEvoSimulationSubsystem::UpdateFieldsBeforeDecisions(float Dt)
 {
 	if (!WorldFields.IsReady())
 	{
-		UpdateSun();
+		UpdateSun(StepCount);
 		return;
 	}
 	using namespace EvoFieldsPrivate;
@@ -233,7 +234,7 @@ void UEvoSimulationSubsystem::UpdateFieldsBeforeDecisions(float Dt)
 	const int32 N = W.NumCells;
 	{
 		const FPartTimer Timer(StepProfile != nullptr, W, 0);
-		UpdateSun();
+		UpdateSun(StepCount);
 		ComputeDaylight();
 	}
 	TOptional<FPartTimer> Living;
@@ -256,16 +257,20 @@ void UEvoSimulationSubsystem::UpdateFieldsBeforeDecisions(float Dt)
 	for (int32& Source : SourceOf) { Source = 0; }
 	const TArray<FEvoScentChannel>& ChannelSettings = S.Scent.Channels;
 	for (int32 C = 0; C < Channels; ++C) { SourceOf[static_cast<int32>(ChannelSettings[C].Source)] |= 1 << C; }
-	for (const FEvoCreature& C : Creatures)
+	for (FEvoCreature& C : Creatures)
 	{
 		if (!C.bAlive || !W.Daylight.IsValidIndex(C.Cell) || C.Layer >= EvoLayerCount) { continue; }
 		const float Mass = C.Phenotype.BodyMass;
+		// Thermal response of the step (phase 7E-2), for every animal before the first decision: what the others read of it too.
+		const FEvoThermalResponse Thermal = EvaluateThermal(C.Phenotype, C.Cell, C.Layer);
+		C.Activity = Thermal.Activity;
+		C.ThermalUpkeep = Thermal.Upkeep;
 		if (C.TargetCell != INDEX_NONE && C.TargetCell != C.Cell && C.State != EEvoCreatureState::Gliding && C.CarrierId == INDEX_NONE)
 		{
 			W.NoiseEmitted[C.Layer][C.Cell] += S.Noise.StepLoudness * Mass * C.Phenotype.Speed;
 			W.EmittedLayers |= 1u << C.Layer;
 		}
-		W.HeatEmitted[C.Layer][C.Cell] += S.Heat.BodyHeat * FMath::Pow(FMath::Max(Mass, 0.f), 0.75f);
+		W.HeatEmitted[C.Layer][C.Cell] += Thermal.BodyHeat;
 		W.HeatLayers |= 1u << C.Layer;
 		if (Channels == 0) { continue; }
 		const bool bAdult = C.Age >= C.Phenotype.MaturityAge;
@@ -331,19 +336,20 @@ void UEvoSimulationSubsystem::DepositCall(const FEvoCreature& C, EEvoCreatureAct
 
 // ------------------------------------------------------------------------------------------------ Fields
 
-void UEvoSimulationSubsystem::UpdateSun()
+void UEvoSimulationSubsystem::UpdateSun(int64 Step)
 {
 	// The calendar of the step, then the sun of the last completed step (never the interpolated sky of the display).
 	const FEvoCalendarSettings& Calendar = Config->Fields.Calendar;
-	const double Time = GetFieldTime(StepCount);
+	const double Time = GetFieldTime(Step);
 	WorldFields.YearPhase = static_cast<float>(FMath::Frac(Time / FMath::Max(60.f, Calendar.YearSeconds)));
 	const float Swing = FMath::Sin(2.f * UE_PI * WorldFields.YearPhase);
-	WorldFields.Declination = 12.f + Calendar.SeasonTilt * Swing;
+	WorldFields.Declination = Calendar.BaseDeclination + Calendar.SeasonTilt * Swing;
+	// The season of a cell is SeasonLatitude x SeasonSwing (phase 7E-2): exactly 0 without tilt, mean 0 over a year.
+	WorldFields.SeasonSwing = Swing * Calendar.SeasonTilt / FMath::Max(1.f, Calendar.ReferenceTilt);
 	const FQuat Tilt = FRotator(0.f, 0.f, 23.f).Quaternion();
 	WorldFields.SunAxis = FVector3f(Tilt.RotateVector(FVector::UpVector));
-	// SeasonTilt 0: exactly the course of the sun before phase 7E (the nights of a game do not change).
-	const float Pitch = Calendar.SeasonTilt > 0.f ? -WorldFields.Declination : -12.f;
-	SunDirection = FVector3f(-(Tilt * FRotator(Pitch, GetSunAngle(), 0.f).Quaternion()).GetForwardVector());
+	// SeasonTilt 0 and BaseDeclination 12: exactly the course of the sun before phase 7E.
+	SunDirection = FVector3f(-(Tilt * FRotator(-WorldFields.Declination, GetSunAngle(), 0.f).Quaternion()).GetForwardVector());
 }
 
 void UEvoSimulationSubsystem::RefreshSlope()
@@ -434,6 +440,35 @@ void UEvoSimulationSubsystem::ComputeSubstrate()
 		W.MainSubstrate[Cell] = static_cast<uint8>(Main);
 	}
 	W.LastStep[static_cast<int32>(EEvoWorldField::Substrate)] = StepCount;
+	MixSubstrateEffects();
+}
+
+void UEvoSimulationSubsystem::MixSubstrateEffects()
+{
+	// The effects of the ground of each cell, mixed by the shares of its kinds (derived from the shares: never saved).
+	FEvoWorldFields& W = WorldFields;
+	const TArray<FEvoSubstrateKind>& Kinds = Config->Fields.Substrate.Kinds;
+	const int32 K = FMath::Min(W.Substrate.Num(), Kinds.Num());
+	for (int32 Cell = 0; Cell < W.NumCells; ++Cell)
+	{
+		float Speed = 0.f, Burn = 0.f, Dig = 0.f, Keep = 0.f, Total = 0.f;
+		for (int32 Kind = 0; Kind < K; ++Kind)
+		{
+			const float Share = W.Substrate[Kind][Cell];
+			if (Share <= 0.f) { continue; }
+			Speed += Share * Kinds[Kind].WalkSpeed;
+			Burn += Share * Kinds[Kind].WalkBurn;
+			Dig += Share * Kinds[Kind].DigEase;
+			Keep += Share * Kinds[Kind].TrackKeep;
+			Total += Share;
+		}
+		const bool bAny = Total > 1.e-6f;
+		const float Scale = Config->Fields.Substrate.EffectScale;
+		W.WalkSpeed[Cell] = bAny ? FMath::Lerp(1.f, Speed / Total, Scale) : 1.f;
+		W.WalkBurn[Cell] = bAny ? FMath::Lerp(1.f, Burn / Total, Scale) : 1.f;
+		W.DigEase[Cell] = bAny ? FMath::Lerp(1.f, Dig / Total, Scale) : 1.f;
+		W.TrackInverse[Cell] = bAny ? FMath::Lerp(1.f, Total / FMath::Max(0.05f * Total, Keep), Scale) : 1.f;
+	}
 }
 
 void UEvoSimulationSubsystem::ComputeFeltTemperature()
@@ -460,6 +495,96 @@ void UEvoSimulationSubsystem::ComputeAmbientNoise()
 }
 
 // ------------------------------------------------------------------------------------------------ Queries
+
+float UEvoSimulationSubsystem::GetWindAlong(int32 Cell, int32 Target) const
+{
+	const FEvoWorldFields& W = WorldFields;
+	if (!W.Wind.IsValidIndex(Cell) || !W.EdgeOffsets.IsValidIndex(Cell + 1)) { return 0.f; }
+	const TConstArrayView<int32> Neighbors = Grid->GetNeighbors(Cell);
+	for (int32 K = 0; K < Neighbors.Num(); ++K)
+	{
+		if (Neighbors[K] == Target) { return FVector3f::DotProduct(W.Wind[Cell], W.EdgeDirections[W.EdgeOffsets[Cell] + K]); }
+	}
+	return 0.f;
+}
+
+FEvoThermalResponse UEvoSimulationSubsystem::EvaluateThermal(const FEvoPhenotype& P, int32 Cell, uint8 Layer) const
+{
+	if (!Grid.IsValid() || !Grid->IsValidCell(Cell) || TemperatureFactor == INDEX_NONE || !WorldFields.FeltTemperature.IsValidIndex(Cell))
+	{
+		return EvaluateThermalAt(P, TNumericLimits<float>::Max(), 0.f);
+	}
+	// Air of the factor (offsets of the powers included) plus what wind, rain and sun add, damped in a burrow or in the water.
+	const FEvoThermalSettings& S = Config->Thermal;
+	const bool bBuffered = Layer == static_cast<uint8>(EEvoHabitatLayer::Burrow) || Layer == static_cast<uint8>(EEvoHabitatLayer::Water)
+		|| Layer == static_cast<uint8>(EEvoHabitatLayer::Seabed);
+	const float Air = FactorValues[TemperatureFactor][Cell];
+	const float Felt = Air + (WorldFields.FeltTemperature[Cell] - Temperature[Cell]) * (bBuffered ? 1.f - S.BurrowBuffer : 1.f);
+	return EvaluateThermalAt(P, Felt, FeatureStress.IsValidIndex(Cell) ? FeatureStress[Cell] : 1.f);
+}
+
+FEvoThermalResponse UEvoSimulationSubsystem::EvaluateThermalAt(const FEvoPhenotype& P, float Felt, float Shelter) const
+{
+	FEvoThermalResponse Out;
+	const FEvoThermalSettings& S = Config->Thermal;
+	Out.Regulation = RegulationTrait != INDEX_NONE ? FMath::Clamp(P.GetTrait(RegulationTrait, S.MissingRegulation), 0.f, 1.f) : S.MissingRegulation;
+	const float Endotherm = FMath::Lerp(S.EctothermHeat, 1.f, Out.Regulation);
+	Out.BodyHeat = Config->Fields.Heat.BodyHeat * FMath::Pow(FMath::Max(P.BodyMass, 0.f), 0.75f) * Endotherm;
+	if (TemperatureFactor == INDEX_NONE || Felt == TNumericLimits<float>::Max()) { return Out; }
+	Out.Felt = Felt;
+	const FEvoToleranceWindow& Range = P.Tolerance[TemperatureFactor];
+	Out.Cold = FMath::Clamp((Range.Low - Out.Felt) / FMath::Max(0.5f, S.ColdSpan), 0.f, 1.f) * Shelter;
+	Out.Heat = FMath::Clamp((Out.Felt - Range.High) / FMath::Max(0.5f, S.HeatSpan), 0.f, 1.f) * Shelter;
+	Out.Activity = FMath::Clamp(1.f - S.ColdSlowdown * Out.Cold * (1.f - Out.Regulation), S.MinActivity, 1.f);
+	const float Shift = Out.Regulation - S.Neutral;
+	Out.Upkeep = P.BaseBurn * Shift * (S.FixedCost + S.HeatingCost * Out.Cold + S.CoolingCost * Out.Heat);
+	Out.ColdStress = FMath::Max(0.f, 1.f - S.ColdRelief * Shift);
+	Out.HeatStress = FMath::Max(0.f, 1.f + S.HeatLoad * Shift);
+	return Out;
+}
+
+void UEvoSimulationSubsystem::ComputeFireZone(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, TArray<int32>& OutCells, TArray<float>& OutWeights) const
+{
+	// The brush burns at its strength; each ring, every burning cell sets alight the neighbours its wind blows towards
+	// (FireWind x wind along the edge, share of its own strength). The gesture and its preview read the same zone.
+	OutCells = TArray<int32>(Cells.GetData(), Cells.Num());
+	OutWeights.Reset(Cells.Num());
+	for (int32 Index = 0; Index < Cells.Num(); ++Index) { OutWeights.Add(Weights.IsValidIndex(Index) ? Weights[Index] : 1.f); }
+	const FEvoWindSettings& S = Config->Fields.Wind;
+	if (!WorldFields.IsReady() || S.FireWind <= 0.f || S.FireSpreadRings <= 0) { return; }
+	TMap<int32, int32> Slot;
+	for (int32 Index = 0; Index < OutCells.Num(); ++Index) { Slot.Add(OutCells[Index], Index); }
+	TArray<float> Next;
+	for (int32 Ring = 0; Ring < S.FireSpreadRings; ++Ring)
+	{
+		Next = OutWeights;
+		const int32 Count = OutCells.Num();
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			const int32 Cell = OutCells[Index];
+			const float Strength = OutWeights[Index];
+			if (Strength <= 0.01f || Altitude[Cell] < 0.f) { continue; }
+			const TConstArrayView<int32> Neighbors = Grid->GetNeighbors(Cell);
+			for (int32 K = 0; K < Neighbors.Num(); ++K)
+			{
+				const float Along = FVector3f::DotProduct(WorldFields.Wind[Cell], WorldFields.EdgeDirections[WorldFields.EdgeOffsets[Cell] + K]);
+				const float Catch = Strength * FMath::Min(1.f, S.FireWind * Along);
+				if (Catch <= 0.01f || Altitude[Neighbors[K]] < 0.f) { continue; }
+				// Canonical order (cells of the brush, then in the order they caught): the same zone every time.
+				int32* Found = Slot.Find(Neighbors[K]);
+				if (!Found)
+				{
+					Found = &Slot.Add(Neighbors[K], OutCells.Num());
+					OutCells.Add(Neighbors[K]);
+					OutWeights.Add(0.f);
+					Next.Add(0.f);
+				}
+				Next[*Found] = FMath::Max(Next[*Found], Catch);
+			}
+		}
+		OutWeights = Next;
+	}
+}
 
 float UEvoSimulationSubsystem::GetLight(int32 Cell, uint8 Layer) const
 {
@@ -516,3 +641,136 @@ float UEvoSimulationSubsystem::GetFieldMapValue(int32 MapCode, int32 Cell) const
 	}
 	return 0.f;
 }
+
+// ------------------------------------------------------------------------------------------------ Reading (hover panel)
+
+#define LOCTEXT_NAMESPACE "EvoFields"
+
+FText UEvoSimulationSubsystem::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCreature* Subject) const
+{
+	const FEvoWorldFields& W = WorldFields;
+	if (!W.Daylight.IsValidIndex(Cell)) { return FText::GetEmpty(); }
+	const FEvoWorldFieldSettings& S = Config->Fields;
+	const EEvoFieldMap Map = static_cast<EEvoFieldMap>(MapCode / 16);
+	const int32 Channel = MapCode % 16;
+	auto Number = [](float Value, int32 Digits)
+	{
+		FNumberFormattingOptions Options;
+		Options.MinimumFractionalDigits = Digits;
+		Options.MaximumFractionalDigits = Digits;
+		return FText::AsNumber(Value, &Options);
+	};
+	auto Times = [&Number](float Value) { return FText::Format(LOCTEXT("Times", "x{0}"), Number(Value, 2)); };
+	// Age of the reading: the field was last computed at its own step (the map never computes anything).
+	auto Age = [this](EEvoWorldField Field)
+	{
+		const int64 Step = GetFieldStep(Field);
+		if (Step < 0) { return LOCTEXT("NotRead", "not read yet"); }
+		FNumberFormattingOptions Options;
+		Options.MaximumFractionalDigits = 1;
+		return FText::Format(LOCTEXT("ReadAgo", "read {0} s ago"), FText::AsNumber((StepCount - Step) / static_cast<float>(FMath::Max(1, Config->StepsPerSecond)), &Options));
+	};
+	auto SeasonName = [this, Cell]()
+	{
+		const float Season = GetSeason(Cell);
+		if (Config->Fields.Calendar.SeasonTilt <= 0.f) { return LOCTEXT("NoSeasons", "no seasons"); }
+		const float Phase = FMath::Abs(Season) < 0.15f ? 0.f : Season;
+		const bool bRising = FMath::Cos(2.f * UE_PI * WorldFields.YearPhase) * WorldFields.SeasonLatitude[Cell] > 0.f;
+		return Phase > 0.f ? LOCTEXT("Summer", "summer") : Phase < 0.f ? LOCTEXT("Winter", "winter") : (bRising ? LOCTEXT("Spring", "spring") : LOCTEXT("Autumn", "autumn"));
+	};
+	TArray<FText> Parts;
+	switch (Map)
+	{
+	case EEvoFieldMap::Daylight:
+	case EEvoFieldMap::Photoperiod:
+	{
+		const FEvoCalendarSettings& Calendar = S.Calendar;
+		Parts.Add(FText::Format(LOCTEXT("ReadLight", "Daylight {0} · day length {1} · {2}"), FText::AsPercent(W.Daylight[Cell]), FText::AsPercent(GetPhotoperiod(Cell)), SeasonName()));
+		const float Season = GetSeason(Cell);
+		if (Calendar.SeasonTilt > 0.f)
+		{
+			Parts.Add(FText::Format(LOCTEXT("ReadSeason", "Grass grows {0}, fruit {1}; breeding asks {2} of reserve"),
+				Times(FMath::Max(0.05f, 1.f + Calendar.GrowthSwing * Season)), Times(FMath::Max(0.05f, 1.f + Calendar.FruitSwing * Season)),
+				Times(1.f + Calendar.WinterBreeding * FMath::Max(0.f, -Season))));
+		}
+		break;
+	}
+	case EEvoFieldMap::Wind:
+	{
+		const FVector3f V = W.Wind[Cell];
+		const float Speed = V.Size();
+		if (Speed < 0.01f || W.East[Cell].IsNearlyZero()) { Parts.Add(FText::Format(LOCTEXT("ReadCalm", "Calm air · {0}"), Age(EEvoWorldField::Wind))); break; }
+		// Compass of the direction the wind blows towards, from the east and north of the cell.
+		const float Angle = FMath::RadiansToDegrees(FMath::Atan2(FVector3f::DotProduct(V, W.North[Cell]), FVector3f::DotProduct(V, W.East[Cell])));
+		static const FText Towards[] = { LOCTEXT("ToEast", "east"), LOCTEXT("ToNorthEast", "north-east"), LOCTEXT("ToNorth", "north"), LOCTEXT("ToNorthWest", "north-west"),
+			LOCTEXT("ToWest", "west"), LOCTEXT("ToSouthWest", "south-west"), LOCTEXT("ToSouth", "south"), LOCTEXT("ToSouthEast", "south-east") };
+		const int32 Sector = (FMath::RoundToInt(Angle / 45.f) % 8 + 8) % 8;
+		Parts.Add(FText::Format(LOCTEXT("ReadWind", "Wind {0} cell/s towards the {1} · {2}"), Number(Speed, 2), Towards[Sector], Age(EEvoWorldField::Wind)));
+		const float Glide = FMath::Clamp(1.f + S.Wind.GlideWind * Speed / FMath::Max(0.1f, Config->GlideSpeed), S.Wind.GlideWindRange.X, S.Wind.GlideWindRange.Y);
+		Parts.Add(FText::Format(LOCTEXT("ReadWindEffects", "Glides downwind {0}; felt {1} °C colder; fires spread that way"), Times(Glide), Number(S.Heat.WindChill * Speed, 1)));
+		break;
+	}
+	case EEvoFieldMap::Weather:
+	{
+		const FEvoWeatherSettings& Weather = S.Weather;
+		Parts.Add(FText::Format(LOCTEXT("ReadWeather", "Fog {0} · rain {1} · storm {2} · {3}"), FText::AsPercent(W.Fog[Cell]), FText::AsPercent(W.Rain[Cell]), FText::AsPercent(W.Storm[Cell]), Age(EEvoWorldField::Weather)));
+		const float Sight = FMath::Max(Weather.MinSight, 1.f - Weather.FogSight * W.Fog[Cell] - Weather.RainSight * W.Rain[Cell]);
+		Parts.Add(W.Fog[Cell] >= Weather.FogBlind
+			? FText::Format(LOCTEXT("ReadWeatherBlind", "Sight in a hunt {0}; one ring less to look around"), Times(Sight))
+			: FText::Format(LOCTEXT("ReadWeatherSight", "Sight in a hunt {0}"), Times(Sight)));
+		break;
+	}
+	case EEvoFieldMap::NoiseEmitted:
+	{
+		float Sum = 0.f;
+		for (int32 L = 0; L < EvoLayerCount; ++L) { Sum += W.NoiseEmitted[L][Cell]; }
+		Parts.Add(FText::Format(LOCTEXT("ReadNoise", "Animal noise {0} (steps of this step, calls of the last one)"), Number(Sum, 1)));
+		break;
+	}
+	case EEvoFieldMap::NoiseAmbient:
+		Parts.Add(FText::Format(LOCTEXT("ReadAmbient", "Ambient noise {0} (waves, rain, thunder)"), Number(W.NoiseAmbient[Cell], 2)));
+		break;
+	case EEvoFieldMap::Scent:
+		if (W.Scent.IsValidIndex(Channel) && S.Scent.Channels.IsValidIndex(Channel))
+		{
+			const FEvoScentChannel& Def = S.Scent.Channels[Channel];
+			Parts.Add(FText::Format(LOCTEXT("ReadScent", "{0} {1} · {2}"), Def.DisplayName, Number(W.Scent[Channel][Cell], 1), Age(EEvoWorldField::Scent)));
+			if (Def.bTrail && W.TrackInverse.IsValidIndex(Cell))
+			{
+				Parts.Add(FText::Format(LOCTEXT("ReadTrail", "Trails here last {0} s (the ground keeps them {1})"), Number(Def.HalfLife / FMath::Max(0.05f, W.TrackInverse[Cell]), 0), Times(1.f / FMath::Max(0.05f, W.TrackInverse[Cell]))));
+			}
+		}
+		break;
+	case EEvoFieldMap::Substrate:
+	{
+		TArray<FText> Grounds;
+		for (int32 K = 0; K < FMath::Min(W.Substrate.Num(), S.Substrate.Kinds.Num()); ++K)
+		{
+			if (W.Substrate[K][Cell] >= 0.05f) { Grounds.Add(FText::Format(LOCTEXT("ReadGroundShare", "{0} {1}"), S.Substrate.Kinds[K].DisplayName, FText::AsPercent(W.Substrate[K][Cell]))); }
+		}
+		Parts.Add(FText::Format(LOCTEXT("ReadGround", "Ground: {0}"), FText::Join(FText::FromString(TEXT(" · ")), Grounds)));
+		Parts.Add(FText::Format(LOCTEXT("ReadGroundEffects", "Walk {0}, effort {1}, digging {2}, trails {3}"),
+			Times(GetWalkSpeed(Cell)), Times(GetWalkBurn(Cell)), Times(GetDigEase(Cell)), Times(W.TrackInverse.IsValidIndex(Cell) ? 1.f / FMath::Max(0.05f, W.TrackInverse[Cell]) : 1.f)));
+		break;
+	}
+	case EEvoFieldMap::FeltTemperature:
+	case EEvoFieldMap::BodyHeat:
+	{
+		float Heat = 0.f;
+		for (int32 L = 0; L < EvoLayerCount; ++L) { Heat += W.HeatEmitted[L][Cell]; }
+		Parts.Add(FText::Format(LOCTEXT("ReadHeat", "Felt {0} °C (air {1} °C) · body heat {2} · {3}"), Number(W.FeltTemperature[Cell], 1), Number(Temperature[Cell], 1), Number(Heat, 1), Age(EEvoWorldField::Heat)));
+		// The followed animal here: its own response, as the metabolism would apply it in this cell.
+		if (Subject && Subject->bAlive)
+		{
+			const FEvoThermalResponse R = EvaluateThermal(Subject->Phenotype, Cell, Subject->Layer < EvoLayerCount ? Subject->Layer : 0);
+			Parts.Add(FText::Format(LOCTEXT("ReadSubjectHeat", "Followed animal here (regulation {0}): activity {1}, upkeep {2}/s, cold {3}, heat {4}"),
+				FText::AsPercent(R.Regulation), FText::AsPercent(R.Activity), Number(R.Upkeep, 2), FText::AsPercent(R.Cold), FText::AsPercent(R.Heat)));
+		}
+		break;
+	}
+	default: break;
+	}
+	return FText::Join(FText::FromString(TEXT("\n")), Parts);
+}
+
+#undef LOCTEXT_NAMESPACE

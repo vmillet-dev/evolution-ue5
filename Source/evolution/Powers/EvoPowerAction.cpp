@@ -255,7 +255,11 @@ void UEvoAction_AddPlants::Apply_Implementation(const FEvoPowerContext& Context)
 	GetZone(Context, Cells, Weights);
 	if (BurnFraction > 0.f)
 	{
-		Context.Simulation->BurnPlants(Cells, Weights, BurnFraction * Context.Strength);
+		// Spread downwind (phase 7E-2): the zone the preview of the gesture shows.
+		TArray<int32> Fire;
+		TArray<float> Strengths;
+		Context.Simulation->ComputeFireZone(Cells, Weights, Fire, Strengths);
+		Context.Simulation->BurnPlants(Fire, Strengths, BurnFraction * Context.Strength);
 	}
 	if (CapacityFraction > 0.f)
 	{

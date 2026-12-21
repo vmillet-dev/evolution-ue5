@@ -74,7 +74,8 @@ FEvoGlidingPotential UEvoSimulationSubsystem::GetGlidingPotential(int32 SpeciesI
 bool UEvoSimulationSubsystem::CanLandGlide(const FEvoCreature& C, int32 Target, uint8 TargetLayer) const
 {
 	// No powered flight. Landing in another crown requires level or downhill terrain.
-	const float Height = TargetLayer == EvoCreaturesPrivate::GroundLayer ? Config->GlideHeight : 0.f;
+	// The wind behind a glide carries it a little uphill, against it the landing must be lower (phase 7E-2).
+	const float Height = (TargetLayer == EvoCreaturesPrivate::GroundLayer ? Config->GlideHeight : 0.f) + Config->Fields.Wind.GlideWindHeight * GetWindAlong(C.Cell, Target);
 	return Target != C.Cell && IsLayerOpen(Target, TargetLayer) && Altitude[Target] <= Altitude[C.Cell] + Height;
 }
 
@@ -90,6 +91,13 @@ int32 UEvoSimulationSubsystem::GetLayerPredators(int32 Cell, uint8 Layer) const
 
 float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 {
+	// A body slowed by the cold (phase 7E-2) moves at its activity; a glide is carried by the air alone.
+	const float Rate = GetBodyMoveRate(C);
+	return C.State == EEvoCreatureState::Gliding ? Rate : Rate * C.Activity;
+}
+
+float UEvoSimulationSubsystem::GetBodyMoveRate(const FEvoCreature& C) const
+{
 	// Membrane beyond what gliding needs: wider surfaces, faster glides and flights.
 	float MembraneBonus = 1.f;
 	if (const UEvoInnovationDefinition* Glide = Config->Gliding.Get())
@@ -98,9 +106,17 @@ float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 		const float Surface = FMath::Max(static_cast<float>(GenomeConfig->GetModuleLevel(C.Genome, Glide->RequiredModule)), C.Phenotype.Body.Lift);
 		MembraneBonus += Config->MembraneSpeedBonus * FMath::Max(0.f, Surface - static_cast<float>(Glide->MinLevel));
 	}
+	// Wind along the path helps or hinders glides and flights (phase 7E-2).
+	auto WithWind = [this, &C](float Speed)
+	{
+		if (C.TargetCell == INDEX_NONE || C.TargetCell == C.Cell) { return Speed; }
+		const FEvoWindSettings& W = Config->Fields.Wind;
+		const float Along = GetWindAlong(C.Cell, C.TargetCell);
+		return Along == 0.f ? Speed : Speed * FMath::Clamp(1.f + W.GlideWind * Along / FMath::Max(0.1f, Config->GlideSpeed), W.GlideWindRange.X, W.GlideWindRange.Y);
+	};
 	if (C.State == EEvoCreatureState::Gliding)
 	{
-		return FMath::Max(0.1f, Config->GlideSpeed) * MembraneBonus;
+		return WithWind(FMath::Max(0.1f, Config->GlideSpeed) * MembraneBonus);
 	}
 	const uint8 TravelLayer = FMath::Max(C.Layer, C.TargetLayer);
 	// Fins help in the water and the shallows of the coast, and hinder everywhere else.
@@ -112,13 +128,14 @@ float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 		const bool bAir = TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Air);
 		// The body plan moves in its own way in each medium: undulating in water, slipping through burrows.
 		const bool bBurrow = TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Burrow);
-		float Gait = bWater ? C.Phenotype.Body.SwimGait : bBurrow ? C.Phenotype.Body.BurrowGait : bAir ? 1.f : C.Phenotype.Body.GroundGait;
+		float Gait = bWater ? C.Phenotype.Body.SwimGait : bBurrow ? C.Phenotype.Body.BurrowGait * GetDigEase(C.Cell) : bAir ? 1.f : C.Phenotype.Body.GroundGait;
 		// Limbs that touch the ground without bearing push the body through the stems (nothing for bodies without them).
 		if (TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Understory) && C.Phenotype.Body.Traction > 0.f)
 		{
 			Gait *= 1.f + GenomeConfig->BodyGraph.TractionUnderstory * C.Phenotype.Body.Traction;
 		}
-		return C.Phenotype.BaseSpeed * Gait * (H ? H->SpeedScale : 1.f) * (bWater ? 1.f + Config->FinWaterSpeedBonus * C.Phenotype.Fins : (bAir ? MembraneBonus : FinsOnLand));
+		const float Speed = C.Phenotype.BaseSpeed * Gait * (H ? H->SpeedScale : 1.f) * (bWater ? 1.f + Config->FinWaterSpeedBonus * C.Phenotype.Fins : (bAir ? MembraneBonus : FinsOnLand));
+		return bAir ? WithWind(Speed) : Speed;
 	}
 	if (C.TargetCell == C.Cell && C.TargetLayer != C.Layer)
 	{
@@ -140,7 +157,30 @@ float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 		const float Steepness = FMath::Clamp((FMath::Abs(Altitude[C.TargetCell] - Altitude[C.Cell]) - G.SlopeFrom) / FMath::Max(0.001f, G.SlopeReference - G.SlopeFrom), 0.f, 1.f);
 		Slope = 1.f + G.TractionSlope * C.Phenotype.Body.Traction * Steepness;
 	}
-	return C.Phenotype.Speed * Slope * (bCoast ? 1.f + Config->FinCoastSpeedBonus * C.Phenotype.Fins : FinsOnLand);
+	// Soft ground (phase 7E-2): sand, dunes, mud and snow slow a walk; limbs that touch the ground without bearing win part back.
+	float Footing = GetWalkSpeed(C.Cell);
+	if (Footing < 1.f && C.Phenotype.Body.Traction > 0.f)
+	{
+		Footing = 1.f - (1.f - Footing) * (1.f - FMath::Clamp(Config->Fields.Substrate.TractionGrip * C.Phenotype.Body.Traction, 0.f, 1.f));
+	}
+	return C.Phenotype.Speed * Slope * Footing * (bCoast ? 1.f + Config->FinCoastSpeedBonus * C.Phenotype.Fins : FinsOnLand);
+}
+
+float UEvoSimulationSubsystem::GetHuntSight(const FEvoCreature& Animal) const
+{
+	// Fog and rain veil the hunt (phase 7E-2), as the night does.
+	const FEvoWeatherSettings& Weather = Config->Fields.Weather;
+	const float Veil = WorldFields.Fog.IsValidIndex(Animal.Cell)
+		? FMath::Max(Weather.MinSight, 1.f - Weather.FogSight * WorldFields.Fog[Animal.Cell] - Weather.RainSight * WorldFields.Rain[Animal.Cell]) : 1.f;
+	return Animal.Phenotype.Perception * Veil * (IsNight(Animal.Cell) && !HasAbility(Animal, EEvoAdaptation::NightVision) ? 0.55f : 1.f);
+}
+
+int32 UEvoSimulationSubsystem::GetViewRings(const FEvoCreature& C) const
+{
+	// The night shortens the view by a ring, thick fog by another one (phase 7E-2).
+	const int32 Penalty = (IsNight(C.Cell) && !HasAbility(C, EEvoAdaptation::NightVision) ? 1 : 0)
+		+ (WorldFields.Fog.IsValidIndex(C.Cell) && WorldFields.Fog[C.Cell] >= Config->Fields.Weather.FogBlind ? 1 : 0);
+	return FMath::Max(1, C.Phenotype.VisionRings - Penalty);
 }
 
 void UEvoSimulationSubsystem::AdjustLayer(const FEvoCreature& C, int32 Delta)
@@ -205,7 +245,14 @@ void UEvoSimulationSubsystem::EvaluateEnvironment(const FEvoPhenotype& P, int32 
 		const FEvoToleranceWindow& Range = P.Tolerance[F];
 		const float Value = FactorValues[F][Cell];
 		bool bAbove = false;
-		const float Stress = Factor->ComputeStress(Range, Value, bAbove) * Shelter;
+		float Stress = Factor->ComputeStress(Range, Value, bAbove) * Shelter;
+		// Regulation of the body's heat (phase 7E-2): eases the cold, weighs in the heat (1 for the founders' regulation).
+		if (F == TemperatureFactor && RegulationTrait != INDEX_NONE && Stress > 0.f)
+		{
+			const FEvoThermalSettings& Th = Config->Thermal;
+			const float Shift = P.GetTrait(RegulationTrait, Th.MissingRegulation) - Th.Neutral;
+			Stress *= FMath::Max(0.f, bAbove ? 1.f + Th.HeatLoad * Shift : 1.f - Th.ColdRelief * Shift);
+		}
 		const float Comfort = Factor->ComputeComfortOffset(Range, Value) * Shelter;
 		const float Burn = P.BaseBurn * Factor->ComfortCurvature * Comfort + Stress * Factor->StressBurnPerUnit;
 		const float Damage = Stress * Factor->StressDamagePerUnit;
@@ -257,7 +304,8 @@ FEvoHabitatPerformance UEvoSimulationSubsystem::EvaluatePerformance(const FEvoPh
 			Out.FoodIntake = FMath::Max(Out.FoodIntake, P.EatRate * Access.RateScale * Access.Value);
 		}
 	}
-	Out.EnergyBurn = (P.BaseBurn + Environment.EnvironmentBurn) * EvoCVars::MetabolismScale.GetValueOnGameThread();
+	// The upkeep of the regulation on the ground of the cell (phase 7E-2), as the metabolism applies it.
+	Out.EnergyBurn = (P.BaseBurn + Environment.EnvironmentBurn + EvaluateThermal(P, Cell, EvoCreaturesPrivate::GroundLayer).Upkeep) * EvoCVars::MetabolismScale.GetValueOnGameThread();
 	Out.EnergyBalance = Out.FoodIntake - Out.EnergyBurn;
 	Out.HealthDamage = Environment.Damage;
 	Out.WorstCause = Environment.WorstCause;
@@ -581,7 +629,8 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			? Config->Health.ParasiteDrain * (1.f - C.Phenotype.Resistance) : 0.f;
 		Species[C.SpeciesId].Ecology.Drained += Drain * Dt * BurnScale;
 		const float Basal = C.Phenotype.BaseBurn * (Home ? Home->BurnScale : 1.f) + Drain;
-		float Burn = Basal + Here.EnvironmentBurn;
+		// Upkeep of the regulation of the body's heat (phase 7E-2, set before the first decision of the step).
+		float Burn = Basal + Here.EnvironmentBurn + C.ThermalUpkeep;
 		float MovementBurn = 0.f;
 
 		if (C.Ecology.Fever > 0.f)
@@ -621,7 +670,9 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		{
 			const bool bGliding = C.State == EEvoCreatureState::Gliding;
 			C.State = bGliding ? EEvoCreatureState::Gliding : EEvoCreatureState::Walking;
-			const float MoveBurn = C.Phenotype.MoveBurn * (bGliding ? Config->GlideBurnScale : 1.f);
+			// Soft ground costs more to walk on; a body slowed by the cold spends less (phase 7E-2).
+			const float Footing = !bGliding && C.Layer == EvoCreaturesPrivate::GroundLayer && C.TargetLayer == EvoCreaturesPrivate::GroundLayer && C.TargetCell != C.Cell ? GetWalkBurn(C.Cell) : 1.f;
+			const float MoveBurn = C.Phenotype.MoveBurn * (bGliding ? Config->GlideBurnScale : Footing * C.Activity);
 			MovementBurn += MoveBurn;
 			Burn += MoveBurn;
 			C.MoveProgress += Load > 0.f ? GetCreatureMoveRate(C) * (1.f - Config->CarrySlow * Load) * Dt : GetCreatureMoveRate(C) * Dt;
@@ -704,7 +755,8 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 					}
 				}
 				// Hands pick faster (or pull out slower) than the mouth alone; a body without them eats at its own rate.
-				const float EatRate = RateScale != 1.f ? C.Phenotype.EatRate * RateScale : C.Phenotype.EatRate;
+				// A body slowed by the cold also eats slower (phase 7E-2).
+				const float EatRate = (RateScale != 1.f ? C.Phenotype.EatRate * RateScale : C.Phenotype.EatRate) * C.Activity;
 				const float Eaten = FMath::Min(CellFood - MinFood * 0.5f, EatRate * Dominance * Dt);
 				// Selection report: food eaten, and what body size won or lost compared with an even share.
 				const float EvenShare = FMath::Min(CellFood - MinFood * 0.5f, EatRate * Dt);
@@ -779,7 +831,9 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			}
 
 			FEvoCreature& Self = Creatures[Index];
-			if (Self.Age >= Self.Phenotype.MaturityAge && Self.ReproCooldown <= 0.f && Self.Energy >= Self.Phenotype.MaxEnergy * T.ReproEnergyThreshold * GetBlessingFactor(Self) * CapacityFactor && Self.FeedTimer <= 0.f)
+			// Winter asks for more reserve before breeding (phase 7E-2: 1 without seasons and in summer).
+			const float Winter = 1.f + Config->Fields.Calendar.WinterBreeding * FMath::Max(0.f, -GetSeason(Self.Cell));
+			if (Self.Age >= Self.Phenotype.MaturityAge && Self.ReproCooldown <= 0.f && Self.Energy >= Self.Phenotype.MaxEnergy * FMath::Min(0.99f, T.ReproEnergyThreshold * Winter) * GetBlessingFactor(Self) * CapacityFactor && Self.FeedTimer <= 0.f)
 			{
 				TryReproduce(Index);
 			}
@@ -823,6 +877,8 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			Tally.LifespanSeconds += static_cast<double>(Self.Phenotype.Lifespan) * Dt;
 			Tally.BasalBurn += Basal * Scaled;
 			Tally.MoveBurn += MovementBurn * Scaled;
+			Tally.ThermalBurn += Self.ThermalUpkeep * Scaled;
+			if (TemperatureFactor != INDEX_NONE) { Tally.FactorBurn[TemperatureFactor] += Self.ThermalUpkeep * Scaled; }
 			for (int32 F = 0; F < EvoMaxFactors; ++F)
 			{
 				Tally.FactorBurn[F] += Here.FactorBurn[F] * Scaled;
@@ -925,10 +981,6 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 	RecordAction(Hunter, EEvoCreatureAction::Hunt, Prey.Id);
 	if (Helper) { RecordAction(*Helper, EEvoCreatureAction::PackHunt, Prey.Id); }
 	if (Guard) { RecordAction(*Guard, EEvoCreatureAction::Watch, Hunter.Id); }
-	auto Sight = [this](const FEvoCreature& Animal)
-	{
-		return Animal.Phenotype.Perception * (IsNight(Animal.Cell) && !HasAbility(Animal, EEvoAdaptation::NightVision) ? 0.55f : 1.f);
-	};
 	// Body plan: low bodies vanish in the grass (prey hide, hunters ambush), tall ones are seen from afar.
 	auto Hidden = [this](const FEvoCreature& Animal)
 	{
@@ -958,9 +1010,10 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		RecordAction(Prey, EEvoCreatureAction::Wrestle, Hunter.Id);
 	}
 	const float Chance = Wrestle * Archetype->HuntSuccess
-		* (1.f + Advantage(Hunter.Phenotype.Speed, Prey.Phenotype.Speed))
+		// A body slowed by the cold runs slower too (phase 7E-2: Activity is 1 for both outside the cold).
+		* (1.f + Advantage(Hunter.Phenotype.Speed * Hunter.Activity, Prey.Phenotype.Speed * Prey.Activity))
 		* (1.f + 0.65f * Advantage(Hunter.Phenotype.BodyMass, Prey.Phenotype.BodyMass))
-		* (1.f + 0.5f * Advantage(Sight(Hunter), Sight(Prey)))
+		* (1.f + 0.5f * Advantage(GetHuntSight(Hunter), GetHuntSight(Prey)))
 		* (1.f - 0.8f * Prey.Phenotype.Defense / (0.65f + Prey.Phenotype.Defense))
 		* (Helper ? 1.f + Config->PackBonus * Helper->Phenotype.Sociability : 1.f)
 		* (Guard ? 1.f - Config->Vigilance * Guard->Phenotype.Caution : 1.f)
@@ -1132,8 +1185,7 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 
 	// Look around (vision gene) and score each visible cell and layer: food, prey, predators, crowding,
 	// comfort, distance. The canopy is an option only for climbers, where the trees are dense.
-	const int32 NightPenalty = IsNight(C.Cell) && !HasAbility(C, EEvoAdaptation::NightVision) ? 1 : 0;
-	Grid->GatherRings(C.Cell, FMath::Max(1, C.Phenotype.VisionRings - NightPenalty), ScratchCells, ScratchRings, ScratchFirstSteps);
+	Grid->GatherRings(C.Cell, GetViewRings(C), ScratchCells, ScratchRings, ScratchFirstSteps);
 
 	const float LayerChangePenalty = T.DistancePenalty * Config->LayerChangeRings;
 	const float Hunger = 1.f - C.Energy / C.Phenotype.MaxEnergy;

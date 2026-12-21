@@ -268,6 +268,15 @@ public:
 	/** Experiments (dev tools only): fed, rested and ready to breed at its next step. */
 	bool DevReadyToBreed(int32 CreatureId);
 
+	/** Experiments (dev tools only, phase 7E-2): the fields as they stand, to set a wind, a fog or a ground for a controlled test
+	 *  (the test puts them back); DevRemixGround recomputes the effects of the ground from the shares; DevCalendar sets the
+	 *  calendar and the sun to those of a step (the test puts back the step of the game). */
+	FEvoWorldFields& DevFields() { return WorldFields; }
+	void DevRemixGround() { MixSubstrateEffects(); }
+	void DevCalendar(int64 Step) { UpdateSun(Step); }
+	void DevRefreshHeat() { ComputeFeltTemperature(); }
+	bool DevCanLandGlide(const FEvoCreature& C, int32 Target, uint8 TargetLayer) const { return CanLandGlide(C, Target, TargetLayer); }
+
 	/** Experiments (dev tools only): shift a gene in every living member of a species (both alleles), phenotypes recomputed. */
 	void DevShiftGene(int32 SpeciesId, int32 Gene, float Delta);
 
@@ -405,8 +414,27 @@ public:
 	/** Share of the day the cell spends in sunlight (0..1), with the calendar of the step. */
 	float GetPhotoperiod(int32 Cell) const;
 	FVector3f GetWind(int32 Cell) const { return WorldFields.Wind.IsValidIndex(Cell) ? WorldFields.Wind[Cell] : FVector3f::ZeroVector; }
+	/** Wind of a cell along the edge towards a neighbour, cells per second (0 if Target is not a neighbour). */
+	float GetWindAlong(int32 Cell, int32 Target) const;
+	/** Declination of the sun of the step, degrees (the sky reads it). */
+	float GetSunDeclination() const { return WorldFields.Declination; }
+	/** Season of a cell, -1 (deep winter) to 1 (high summer): sine of its latitude about the sun's axis x the swing of the step. */
+	float GetSeason(int32 Cell) const { return WorldFields.SeasonLatitude.IsValidIndex(Cell) ? WorldFields.SeasonLatitude[Cell] * WorldFields.SeasonSwing : 0.f; }
+	/** Effects of the ground of a cell (phase 7E-2), mixed by the shares of its substrates: 1 on firm soil. */
+	float GetWalkSpeed(int32 Cell) const { return WorldFields.WalkSpeed.IsValidIndex(Cell) ? WorldFields.WalkSpeed[Cell] : 1.f; }
+	float GetWalkBurn(int32 Cell) const { return WorldFields.WalkBurn.IsValidIndex(Cell) ? WorldFields.WalkBurn[Cell] : 1.f; }
+	float GetDigEase(int32 Cell) const { return WorldFields.DigEase.IsValidIndex(Cell) ? WorldFields.DigEase[Cell] : 1.f; }
+	/** Thermal response of a body in a cell and layer (phase 7E-2): one result for the metabolism, moves, meals and stress. */
+	FEvoThermalResponse EvaluateThermal(const FEvoPhenotype& Phenotype, int32 Cell, uint8 Layer) const;
+	/** The same response for a felt temperature and a shelter (1: none) given by hand (tools, tests, inspector). */
+	FEvoThermalResponse EvaluateThermalAt(const FEvoPhenotype& Phenotype, float Felt, float Shelter = 1.f) const;
+	/** A fire on a zone, spread downwind (FEvoWindSettings::FireWind): the cells and strengths it burns, as the preview shows. */
+	void ComputeFireZone(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, TArray<int32>& OutCells, TArray<float>& OutWeights) const;
 	/** Value of a field map (EEvoFieldMap * 16 + channel) in a cell, 0..1 for the colour ramps. */
 	float GetFieldMapValue(int32 MapCode, int32 Cell) const;
+	/** Reading of a field map in a cell for the hover panel (phase 7E-2): values with their units, what they do to the living,
+	 *  the age of the reading; the thermal response of a subject (a followed animal) on the heat maps. Reads only. */
+	FText DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCreature* Subject = nullptr) const;
 	/** Steps of the last computation of a field (INDEX_NONE: never since the start or the load). */
 	int64 GetFieldStep(EEvoWorldField Field) const { return WorldFields.LastStep[static_cast<int32>(Field)]; }
 	/** Value of a quantity of a cell (food drivers, substrate rules). */
@@ -440,6 +468,12 @@ public:
 
 	/** Progress per second of a creature's move in progress (walking, branch to branch, climbing up or down). */
 	float GetCreatureMoveRate(const FEvoCreature& Creature) const;
+	/** Move rate of the body before the cold slows it (phase 7E-2: GetCreatureMoveRate = this x Activity, glides excepted). */
+	float GetBodyMoveRate(const FEvoCreature& Creature) const;
+	/** Sight weighed in a hunt: perception, the night without night vision, fog and rain (phase 7E-2). */
+	float GetHuntSight(const FEvoCreature& Animal) const;
+	/** Rings an animal looks over when it chooses where to go: fewer at night and in thick fog (phase 7E-2). */
+	int32 GetViewRings(const FEvoCreature& Creature) const;
 
 	// ---------------------------------------------------------------- Environment factors
 
@@ -822,12 +856,13 @@ private:
 	void UpdateFieldsBeforeDecisions(float Dt);
 	/** The relief changed (gesture, sea level, even paused): fields that depend on it again, at their own step. */
 	void InvalidateTerrainFields();
-	void UpdateSun();
+	void UpdateSun(int64 Step);
 	void RefreshSlope();
 	void ComputeWindField(int64 Step);
 	void ComputeWeatherField();
 	void ComputeDaylight();
 	void ComputeSubstrate();
+	void MixSubstrateEffects();
 	void ComputeFeltTemperature();
 	void ComputeAmbientNoise();
 	/** A call or a cry: noise in its cell and layer for the next step. */
@@ -1064,6 +1099,8 @@ private:
 	/** Per habitat layer: the foods limbs pull out of another layer from there. */
 	TArray<TArray<int32>> ExtractFoods;
 	int32 CarcassFood = INDEX_NONE;
+	/** Trait read as the regulation of the body's heat (FEvoThermalSettings::RegulationTrait), INDEX_NONE if the genome lacks it. */
+	int32 RegulationTrait = INDEX_NONE;
 
 	TSharedPtr<FEvoHexGrid> Grid;
 	FRandomStream Rng;

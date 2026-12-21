@@ -137,7 +137,7 @@ void AEvoSkyEnvironment::PointSunAt(const FVector& Direction)
 
 void AEvoSkyEnvironment::ApplySunAngle()
 {
-	SunPivot->SetRelativeRotation(FRotator(0.f, 0.f, OrbitTilt).Quaternion() * FRotator(-12.f, SunAngle, 0.f).Quaternion());
+	SunPivot->SetRelativeRotation(FRotator(0.f, 0.f, OrbitTilt).Quaternion() * FRotator(-SunDeclination, SunAngle, 0.f).Quaternion());
 	SunDisk->SetRelativeLocation(FVector(-SunDiskDistance, 0.f, 0.f));
 	SunDisk->SetRelativeScale3D(FVector(SunDiskScale));
 
@@ -155,6 +155,8 @@ void AEvoSkyEnvironment::Tick(float DeltaSeconds)
 	{
 		if (!Simulation->IsPaused()) { bPreviewSun = false; }
 		if (!bPreviewSun) { SunAngle = Simulation->GetSunAngle(true); }
+		// The declination of the season (phase 7E-2): the sky follows the sun of the simulation.
+		SunDeclination = Simulation->GetSunDeclination();
 	}
 	else { SunAngle = FMath::Fmod(SunAngle + 360.f * DeltaSeconds / DayLength, 360.f); }
 	ApplySunAngle();

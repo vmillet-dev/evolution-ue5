@@ -194,6 +194,8 @@ namespace EvoFieldTests
 			Settings.Floor = 0.f;
 			for (FVector3f& V : Copy.Wind) { V = FVector3f::ZeroVector; }
 			for (float& V : Copy.Rain) { V = 0.f; }
+			// The same ground everywhere: trails keep their own half-life (the ground's is checked by evo.TestFieldEffects).
+			for (float& V : Copy.TrackInverse) { V = 1.f; }
 			for (int32 C = 0; C < Copy.Scent.Num(); ++C) { Copy.Scent[C].Init(0.f, N); Copy.ScentSources[C].Init(0.f, N); }
 			if (Copy.Scent.Num() > 0)
 			{

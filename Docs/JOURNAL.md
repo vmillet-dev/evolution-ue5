@@ -565,3 +565,31 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     0,005, substrat 0,004). Banc : pas moyen 0,18 → 0,23 ms ;
   - cartes capturées (`fields_maps.txt`) ; planète de test : 122 à 160 cases de pluie, 72 de brouillard, vent moyen 0,18
     case/s (max 0,45), sol des terres : neige 11 %, roche 8 %, sable 16 %, dunes 12 %, boue 1 %, terre 52 %.
+- 21/12/2026 : **7E-2 — ce que les vivants lisent des champs, régulation thermique héritée, lecture des cartes.** Conception
+  `Docs/PHASE_7_MONDE.md` (section 7E-2). Saisons (soleil incliné de 20°, ciel compris ; pousse et fruits selon la saison de
+  la case, moyenne annuelle exactement 1 ; seuil de reproduction relevé en hiver), vent (plané et vol, hauteur
+  d'atterrissage, feu poussé sous le vent par `ComputeFireZone`, aperçu du geste compris), météo (vue à la chasse, anneau de
+  vue en moins dans le brouillard épais), sol (marche, effort, fouille, durée des pistes, par sol et mélangés par case),
+  gène `Thermoregulation` et trait `Regulation` (réponse unique `EvaluateThermal` : activité au froid, entretien centré sur
+  les fondateurs, stress du facteur Température, chaleur dégagée ; ajoutés aux génomes plus anciens par `DefaultsVersion`),
+  lecture au survol des cartes « Monde » (`DescribeFieldMap`), `evo.Config` sur les réglages imbriqués. Vérifié :
+  - `evo.TestFieldEffects` 38/38 (`field_effects.txt`) : plané d'une case en 0,69 / 0,87 / 1,18 s (vent de 0,3 case/s dans le
+    dos, calme, contre) ; atterrissage 0,136 plus haut seulement vent dans le dos ; feu de 7 cases +16 sous un vent d'est,
+    centre +0,77 / −0,78 case, aperçu = les 23 cases brûlées ; à 61° du cours du soleil, pousse ×0,65 à ×1,35, moyenne
+    ×1,0000, jour 100 % en été et 42 % en hiver, réserve ×1,13 en hiver ; même marche sur chaque sol (neige ×0,90, roche
+    ×0,97, sable ×0,95, dunes ×0,90, boue ×0,87 ; pistes de 6 s sur roche à 50 s sur neige et boue) ; ectotherme / fondateurs
+    / endotherme à −15,5° ressentis : activité 0,70 / 0,85 / 1, entretien −0,45 / 0 / +0,45 par s, bilan riche et froid en
+    faveur de l'endotherme, pauvre (froid ou doux) en faveur de l'ectotherme ; jour et nuit à 6° d'écart ; vue ×0,5 dans le
+    brouillard ; 13 cartes lues sans rien changer ;
+  - `evo.TestFields` 18/18 (rejeux après chargement identiques, l'activité n'est pas sauvée mais recalculée avant toute
+    décision), `evo.TestTradeoffs` 50/50, `evo.TestTraits`, `evo.TestActions` 51/51 (l'essai des petits avec mains attend
+    désormais un petit de ce parent : un animal d'une partie précédente avait déjà transmis ses mains), `evo.TestHands`
+    56/56, sauvegardes v2 à v17 (dispositions inversées : même somme `eaa26b55`), validateur 35/35, traductions 1510/1510 ;
+  - nouvelle référence `Tools/Fixtures/Witness/7E2` : 39,3 / 41,8 / 257,6 individus (7D2 : 62,1 / 80,8 / 431,0), 30 rejeux
+    identiques, corps et articulations de la 7D2 ; contrôle de parité après le dernier remaniement : 30 parties identiques.
+    Le banc de 10 graines trompait : sur 60 graines de 30 minutes, 7E-1 411 en moyenne et 8 extinctions, 7E-2 sans aucun
+    effet (seul le gène change les tirages) 391 et 12, 7E-2 complète 402 et 9. Le premier réglage du sol (neige 0,7, boue
+    0,65) tuait davantage (269 et 9 sur 30) : pénalités réduites deux fois. À 12 minutes sur 30 graines : 56,0 contre 53,5
+    sans effet ;
+  - coût (graine 8919, minute 30, 496 individus) : pas complet 0,42 ms, créatures 0,32 µs par animal (0,29 en 7D2), champs
+    0,089 ms (odeurs 0,043, vivants 0,016, vent 0,010).

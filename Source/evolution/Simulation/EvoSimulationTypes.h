@@ -395,6 +395,11 @@ struct FEvoCreature
 	bool bAlive = true;
 	/** Observation for the renderer (never read by the simulation, not saved): food index eaten this step, -2 meat, -1 nothing. */
 	int8 MealFood = -1;
+	/** Thermal response of the step (phase 7E-2): set for every animal before the first decision of each step, from the felt
+	 *  temperature and the Regulation trait (EvaluateThermal), so never saved. Activity scales speed, meals and the energy of
+	 *  the moves; ThermalUpkeep is energy per second added to the burn. */
+	float Activity = 1.f;
+	float ThermalUpkeep = 0.f;
 	/** A jump or pounce can reach this layer only while the animal has a foothold (a young held by its parent has none). */
 	bool IsInHuntingReach(uint8 HunterLayer) const
 	{
@@ -888,6 +893,8 @@ struct FEvoSelectionTally
 	double CompetitionEnergy = 0.0;
 	double BasalBurn = 0.0;
 	double MoveBurn = 0.0;
+	/** Upkeep of the regulation of the body's heat (phase 7E-2), also counted in the burn of the Temperature factor (one post). */
+	double ThermalBurn = 0.0;
 	double ReproductionCost = 0.0;
 	double FactorBurn[EvoMaxFactors] = {};
 	double FactorDamage[EvoMaxFactors] = {};

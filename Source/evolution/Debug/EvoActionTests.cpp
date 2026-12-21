@@ -315,8 +315,9 @@ namespace EvoActionTests
 			// Births from a parent with hands: appearance (unless recorded before), transmission, then the use by a grasp.
 			const int32 Parent = Spawn(Hands, Meadow);
 			const int32 Births0 = Get(Parent) ? Get(Parent)->Offspring : 0;
-			// A mate without arms may give a young without hands: breed until a young shows them and got them handed down.
-			for (int32 Try = 0; Try < 40 && Get(Parent) && !Sim->GetLifeRegistry().FindMilestone(TEXT("PrehensileHands"), EEvoMilestoneStage::Transmission); ++Try)
+			// A mate without arms may give a young without hands: breed until a young shows them and got them handed down, and at
+			// least one young of this parent (an animal spawned by an earlier part may have handed its hands down already).
+			for (int32 Try = 0; Try < 40 && Get(Parent) && (Get(Parent)->Offspring <= Births0 || !Sim->GetLifeRegistry().FindMilestone(TEXT("PrehensileHands"), EEvoMilestoneStage::Transmission)); ++Try)
 			{
 				Sim->DevReadyToBreed(Parent);
 				Sim->DevStepCreatures(1);

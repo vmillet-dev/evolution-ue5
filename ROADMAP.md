@@ -40,6 +40,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Mains (7D-1, 21/12/2026) | Un membre partage sa force entre course, prise et fouille ; l'appui est servi d'abord (une paire qui porte ne tient qu'assise, et un peu). Les extrémités mutent dans un flux dérivé de celui de la reproduction, sans l'avancer. Le terme des griffes fouisseuses reste dans la digestion des tubercules (le déplacer changerait tous les fouisseurs) ; l'extraction par les membres est un terme à part. Ailes et nageoires (21/12/2026) : une membrane et une palmure continues sur chaque paire, dans le même budget ; elles valent des niveaux des modules `Membrane` et `Fins` par des règles à part, et l'identité d'une paire ne mute toujours pas (`IdentityChance` 0) |
 | Actions des membres libres (7D-2, 21/12/2026) | Une seule charge à la fois, portée par des membres qui ne marchent pas (ni appui ni contact avec le sol). Le stock est débité à la prise, l'énergie créditée à l'ingestion ; ce qui tombe retourne au stock jusqu'à sa place, le reste est perdu. Un petit porté reste compté une fois, ne décide plus de déplacement et échappe aux chasseurs. La lutte module la capture sans tirage de plus. Aucun tirage aléatoire dans les actions : sans membres libres, une partie est identique bit à bit. Les premières (pattes retrouvées, forme dressée, mains préhensiles) sont de l'observation, prouvées dans le registre de vie |
 | Équilibre (21/12/2026) | L'ancienne formule de la queue reste celle du bipède ancien ; un corps à graphe y ajoute l'écart de levier de son centre de masse sur ses pieds (nul pour un corps converti). Le banc de la voie juge « non favorable » un témoin dont la borne haute reste sous la marge (+2 %), sans exiger un intervalle étroit du côté négatif |
+| Effets des champs (7E-2, 21/12/2026) | Un banc de 10 graines ne dit rien des extinctions : sur 60 graines (30 minutes, prédateurs à la 5e), la 7E-1 en perd 8, la 7E-2 sans aucun effet (le seul gène ajouté change les tirages) 12, la 7E-2 complète 9. Les pénalités du sol sont réduites de moitié après cette comparaison ; elles restent mesurables dans l'expérience contrôlée. La régulation thermique est centrée sur les fondateurs (r = 0,5 : ni coût ni gain, seul le froid les ralentit). Les saisons gardent un apport annuel exactement égal ; la déclinaison de base reste 12° (le ciel d'avant) |
 | Champs du monde (7E-1, 21/12/2026) | Un champ n'est pas un facteur : il ne prend ni place de tolérance ni cause de mort. Les cadences de l'instruction sont des hypothèses : le vent passe à 10 pas et les odeurs à 4 après mesure. Les saisons tournent dès la 7E-1 (ceintures de vent), mais l'inclinaison du soleil (`SeasonTilt`) reste nulle jusqu'à ce que la 7E-2 branche la pousse et la reproduction saisonnières, avec une nouvelle référence de banc |
 | Performance (20/12/2026, après la 7A) | Les optimisations sont reportées à plus tard : les tranches suivantes avancent sans attendre les 144 images/s. L'objectif de la décision 11 (144 images/s, 2 000 individus, ×100) reste la cible de clôture de la phase 7. Chaque tranche mesure son coût (`evo.StepCost`, `frames.txt`) et ne doit pas aggraver les chiffres de la 7A sans le consigner ; `FrameBudgetMs` reste à 9 ms d'ici là |
 
@@ -1454,10 +1455,11 @@ cette voie.
 
 - [x] Un champ par case pour chaque facteur, à sa propre fréquence (pas fixe, déterministe), avec sa
   couche de carte. Coût mesuré en ms par pas.
-- [ ] Les facteurs ci-dessous, chacun avec un effet visible et un témoin *(en cours : les sept champs sont calculés,
-  sauvegardés et cartographiés (7E-1) ; aucun effet biologique encore, à brancher en 7E-2, les sens en 7F)*.
-- [ ] Régulation thermique continue, de l'ectotherme à l'endotherme *(en cours : température ressentie et chaleur des corps
-  calculées ; la régulation héritée vient en 7E-2)*.
+- [ ] Les facteurs ci-dessous, chacun avec un effet visible et un témoin *(en cours : champs calculés, sauvés et
+  cartographiés (7E-1) ; saisons, vent, météo et sol branchés en 7E-2, chacun avec son expérience contrôlée
+  (`evo.TestFieldEffects`) ; le bruit, les odeurs et le brouillard au-delà de la chasse n'agissent que par les sens (7F))*.
+- [ ] Régulation thermique continue, de l'ectotherme à l'endotherme *(en cours : gène hérité et réponse unique faits en 7E-2,
+  bilan vérifié dans les deux sens ; signature visible sur le corps en 7E-3)*.
 - [ ] Les facteurs deviennent des leviers : déblocage dans l'arbre planétaire, réglage dans l'éditeur.
 
 | Facteur | Effet arcade | Concerne |
@@ -1498,6 +1500,38 @@ Conception : [Docs/PHASE_7_MONDE.md](Docs/PHASE_7_MONDE.md), section 7E-1.
   après chargement juste avant et juste après une échéance, sous la pluie, identiques en champs et en biologie ; ancienne
   sauvegarde sans trace ; geste en pause), sauvegardes v2 à v17, `evo.TestActions` 51/51, `evo.TestHands` 56/56, validateur
   35/35.
+
+#### 7E-2 — Effets des champs, régulation thermique, lecture des cartes (21/12/2026)
+
+Conception : [Docs/PHASE_7_MONDE.md](Docs/PHASE_7_MONDE.md), section 7E-2.
+
+- **Saisons** : le soleil prend sa déclinaison saisonnière (`SeasonTilt` 20°, le ciel la suit) ; pousse de l'herbe et des
+  fruits selon la saison de la case, moyenne annuelle exactement inchangée ; l'hiver demande plus de réserve pour se
+  reproduire. `SeasonTilt 0` donne le témoin sans saisons.
+- **Vent** : il accélère ou freine le plané et le vol, change la hauteur d'atterrissage, et pousse le feu sous le vent
+  (même zone pour le geste et son aperçu).
+- **Météo** : brouillard et pluie voilent la vue à la chasse ; le brouillard épais raccourcit la vue d'un anneau.
+- **Sol** : neige, roche, sable, dunes et boue changent la vitesse et l'effort de la marche, la fouille et la durée des
+  pistes ; la traction des membres libres rend une part de la vitesse.
+- **Régulation thermique héritée** (gène `Thermoregulation`, trait `Regulation`) : une seule réponse par corps et par case
+  (activité au froid, entretien, stress du facteur Température, chaleur dégagée), centrée sur les fondateurs ; la course à la
+  chasse lit l'activité. Bilan d'énergie vérifié dans les deux sens.
+- **Cartes** : lecture au survol des cartes « Monde » (valeurs, effets, âge du relevé, réponse thermique de l'animal suivi).
+- **Expériences contrôlées** : `evo.TestFieldEffects` 38/38 (`field_effects.txt`) : plané d'une case en 0,69 s vent dans le
+  dos, 0,87 s calme, 1,18 s contre ; atterrissage 0,136 plus haut seulement vent dans le dos ; feu de 7 cases +16 sous un
+  vent d'est, centre +0,77 / −0,78 case, aperçu = zone brûlée ; pousse ×0,65 à ×1,35 sur l'année, moyenne ×1,0000 ;
+  même marche sur chaque sol (neige ×0,90, boue ×0,87, pistes 6 à 50 s) ; ectotherme / fondateurs / endotherme au froid :
+  activité 0,70 / 0,85 / 1, entretien −0,45 / 0 / +0,45 par seconde ; vue ×0,5 dans le brouillard.
+- **Nouvelle référence** `Tools/Fixtures/Witness/7E2` : 39,3 / 41,8 / 257,6 individus à 10, 12 et 30 minutes (7D2 :
+  62,1 / 80,8 / 431,0), 30 rejeux identiques, corps fixes et articulations identiques à la 7D2. L'écart vient surtout des
+  tirages (un gène de plus) : sur 60 graines de 30 minutes, 7E-1 411 en moyenne et 8 extinctions, 7E-2 sans effet 12, 7E-2
+  complète 402 et 9 ; à 12 minutes sur 30 graines, 7E-2 complète 56,0 contre 53,5 sans effet.
+- **Coût** : pas complet 0,42 ms à 496 individus (graine 8919, minute 30), champs 0,089 ms dont odeurs 0,043 ; créatures
+  0,32 µs par animal et par pas (0,29 en 7D2).
+- **Contrôles** : `evo.TestFields` 18/18, `evo.TestTradeoffs` 50/50 (le gène : activité au froid et stress contre
+  entretien), `evo.TestActions` 51/51, `evo.TestHands` 56/56, sauvegardes v2 à v17 (dispositions inversées : même somme),
+  validateur 35/35, traductions complètes.
+- Reste pour la 7E-3 : flèches du vent, signature visible de la régulation sur le corps, leviers.
 
 ### 7F — Sensorium et perception individuelle
 

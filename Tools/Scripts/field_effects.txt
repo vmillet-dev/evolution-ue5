@@ -1,0 +1,11 @@
+# What the living read of the fields of the world (phase 7E-2, Docs/PHASE_7_MONDE.md): one controlled experiment per effect,
+# on copies of a living animal and on fields set by hand (glide with and against the wind, fire spread downwind and its
+# preview, a year of seasons, the same walk on every ground, regulation of heat from ectotherm to endotherm, fog and rain on
+# sight), then the transport and save checks of the fields. The world is put back after each test.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\field_effects.txt
+wait 3
+evo.Skip 180
+evo.TestFieldEffects
+evo.TestFields
+evo.Checksum
+evo.Quit

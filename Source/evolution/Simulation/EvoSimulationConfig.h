@@ -756,6 +756,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World fields")
 	FEvoWorldFieldSettings Fields;
 
+	/** Inherited regulation of the body's heat, from ectotherm to endotherm (phase 7E-2): reads the felt temperature. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation")
+	FEvoThermalSettings Thermal;
+
 	// --- Charters (phase 7): read by the tools only (validator, benches), never by the simulation ---
 	/** Sheets of the fields of the world and of the senses. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")

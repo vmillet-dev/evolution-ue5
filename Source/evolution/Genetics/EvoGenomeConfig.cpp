@@ -15,6 +15,46 @@ void UEvoGenomeConfig::PostLoad()
 	Super::PostLoad();
 	UpgradeModules();
 	UpgradeTraits();
+	UpgradeDefaults();
+	Core.bValid = false;
+}
+
+void UEvoGenomeConfig::UpgradeDefaults()
+{
+	if (DefaultsVersion >= CurrentDefaultsVersion)
+	{
+		return;
+	}
+	if (DefaultsVersion < 1)
+	{
+		// Phase 7E-2: regulation of the body's heat, from ectotherm (0) to endotherm (1). Its upkeep is the thermal response's
+		// (FEvoThermalSettings), not a gene cost: the founders' 0.5 burns exactly what bodies burnt before.
+		if (FindGene(TEXT("Thermoregulation")) == INDEX_NONE && Genes.Num() < EvoMaxGenes)
+		{
+			FEvoGeneDefinition& Gene = Genes.AddDefaulted_GetRef();
+			Gene.Id = TEXT("Thermoregulation");
+			Gene.DisplayName = NSLOCTEXT("EvoGenome", "GeneThermoregulation", "Heat regulation");
+			Gene.Description = NSLOCTEXT("EvoGenome", "GeneThermoregulationDesc", "Keeping the body warm: active in the cold and at night, but hungrier. Without it the body is thrifty, and slow in the cold.");
+			Gene.UIColor = FLinearColor(0.98f, 0.42f, 0.30f);
+			Gene.Category = EEvoGeneCategory::Fundamental;
+			Gene.DefaultValue = 0.5f;
+			Gene.MutationSigma = 0.05f;
+			Gene.EnergyCost = 0.f;
+		}
+		const bool bTrait = Traits.ContainsByPredicate([](const FEvoTraitDefinition& T) { return T.Id == TEXT("Regulation"); });
+		if (!bTrait && Traits.Num() < EvoMaxTraits)
+		{
+			FEvoTraitDefinition& Trait = Traits.AddDefaulted_GetRef();
+			Trait.Id = TEXT("Regulation");
+			Trait.DisplayName = NSLOCTEXT("EvoGenome", "TraitRegulation", "Heat regulation");
+			Trait.Description = NSLOCTEXT("EvoGenome", "TraitRegulationDesc", "0 cold-blooded, 1 warm-blooded: activity in the cold against the energy it costs.");
+			Trait.Base = 0.f;
+			FEvoTraitTerm& Term = Trait.Terms.AddDefaulted_GetRef();
+			Term.Gene = TEXT("Thermoregulation");
+			Term.Weight = 1.f;
+		}
+	}
+	DefaultsVersion = CurrentDefaultsVersion;
 	Core.bValid = false;
 }
 

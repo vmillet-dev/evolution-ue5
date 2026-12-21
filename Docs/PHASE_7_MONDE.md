@@ -97,3 +97,131 @@ demande (lecture par rassemblement plutôt que dispersion, ou moins de canaux).
 Le calendrier tourne dès la 7E-1 (`YearSeconds`) et décale les bandes de vent. L'inclinaison qui ferait varier la
 déclinaison du soleil (`SeasonTilt`) reste à 0 dans ce lot : le soleil biologique garde sa déclinaison fixe actuelle (la
 nuit ne change pas, d'où la parité). La 7E-2 la relève, avec la pousse et la reproduction saisonnières.
+
+## 7E-2 — Ce que les vivants lisent des champs
+
+Chaque effet est une règle courte, réglée en données à côté de son champ, et chacun a son expérience contrôlée dans
+`evo.TestFieldEffects` (`field_effects.txt`) : une copie d'un animal vivant, des champs posés à la main, le monde remis en
+place après. Un réglage nul donne le témoin (sans saisons, sol neutre, régulation sans coût ni effet) ; `evo.Config` règle
+ces champs imbriqués (`evo.Config Fields.Calendar.SeasonTilt 0`, `evo.Config Fields.Substrate.EffectScale 0`).
+
+### Saisons
+
+Le soleil biologique prend sa déclinaison saisonnière : `BaseDeclination` (12°, le cours fixe d'avant) plus `SeasonTilt`
+(20°) fois le sinus de l'année ; le ciel lit la même déclinaison (`GetSunDeclination`). La saison d'une case est le sinus de
+sa latitude autour de l'axe du soleil fois ce sinus, ramené à l'inclinaison de référence : de −1 (fond de l'hiver) à 1
+(plein été), exactement 0 sans inclinaison, de moyenne nulle sur l'année.
+
+| Effet | Règle | Réglage |
+|---|---|---|
+| Pousse de l'herbe | × max(0,05 ; 1 + 0,4 × saison) : moyenne annuelle exactement 1 (même apport qu'une saison fixe) | `GrowthSwing` |
+| Fruits | × max(0,05 ; 1 + 0,6 × saison) | `FruitSwing` |
+| Reproduction | seuil d'énergie × (1 + 0,15 × hiver), plafonné sous une réserve pleine | `WinterBreeding` |
+| Données | grandeur de case `Season` (et `FeltTemperature`) pour les règles des aliments produits et du sol | `EEvoCellQuantity` |
+
+Mesuré (à 61° du cours du soleil) : pousse ×0,65 à ×1,35 sur l'année, moyenne ×1,0000 (fruits aussi) ; jour de 100 % en
+été et 42 % en hiver ; se reproduire demande ×1,13 de réserve en hiver. Avec la déclinaison de base de 12°, le nord n'a
+jamais de nuit polaire, le sud si : la pousse, elle, reste symétrique (elle lit la saison, pas la durée du jour). Les
+migrations ne sont pas commandées : elles suivent l'herbe et les fruits qui se déplacent.
+
+### Vent
+
+| Effet | Règle | Réglage |
+|---|---|---|
+| Plané et vol | vitesse × (1 + vent le long du trajet / vitesse de plané), bornée 0,3 à 2 | `GlideWind`, `GlideWindRange` |
+| Atterrissage | hauteur admise + 0,15 par case/s de vent dans le dos (moins contre lui) | `GlideWindHeight` |
+| Feu | chaque case en feu allume ses voisines sous le vent à 2,5 × vent vers elles (part de sa force), deux anneaux | `FireWind`, `FireSpreadRings` |
+| Froid | le refroidissement de la température ressentie (7E-1) que lit la régulation | `Heat.WindChill` |
+
+Le feu passe par `ComputeFireZone`, que lisent le geste (`UEvoAction_AddPlants`) et son aperçu (`DescribeStakes`) : l'empreinte
+montrée est la zone brûlée. Mesuré : un plané d'une case prend 0,69 s vent de 0,3 case/s dans le dos, 0,87 s par calme et
+1,18 s contre lui ; un atterrissage 0,136 plus haut que le départ (hauteur de plané 0,12) n'est atteint que vent dans le dos ;
+un feu de 7 cases en prend 16 de plus sous un vent d'est de 0,3 case/s, son centre se déplace de +0,77 case vers l'est et de
+−0,78 quand le vent tourne ; l'aperçu montre les 23 cases brûlées.
+
+### Météo
+
+Le brouillard et la pluie voilent la vue à la chasse (×(1 − 0,5 × brouillard − 0,25 × pluie), au moins 0,3), comme la nuit ;
+un brouillard épais (0,6 et plus) retire un anneau à la vue d'un animal qui choisit où aller. La chasse lit désormais
+`GetHuntSight` et le choix du trajet `GetViewRings`. Le reste (odeurs lavées, bruit masqué) pèsera sur les sens en 7F.
+
+### Sol
+
+Les effets de chaque sol sont mélangés par les parts de la case (`MixSubstrateEffects`, dérivés des parts : jamais
+sauvés) : vitesse et effort de la marche au sol, facilité de fouille (vitesse dans les terriers, aliments tirés du sol),
+durée des pistes (demi-vie des canaux `bTrail` : proies, partenaires, territoire ; pas la charogne). La traction des membres
+qui touchent le sol sans porter rend la moitié de la vitesse perdue (`TractionGrip`). `EffectScale` 0 donne le témoin.
+
+| Sol | Marche | Effort | Fouille | Pistes |
+|---|---|---|---|---|
+| Neige | ×0,90 | ×1,10 | ×0,6 | ×2,5 (50 s pour une piste de proie) |
+| Roche | ×0,97 | ×1,03 | ×0,15 | ×0,3 (6 s) |
+| Sable | ×0,95 | ×1,05 | ×1,4 | ×0,8 (16 s) |
+| Dunes | ×0,90 | ×1,10 | ×1,3 | ×0,5 (10 s) |
+| Boue | ×0,87 | ×1,13 | ×1,2 | ×2,5 (50 s) |
+| Terre | ×1 | ×1 | ×1 | ×1 (20 s) |
+
+Les premières valeurs (neige 0,7, dunes 0,7, boue 0,65...) ralentissaient trop : réduites deux fois, la seconde après la
+comparaison sur 60 graines (plus bas). Le camouflage par le sol attend la vue des prédateurs (7F).
+
+### Régulation thermique
+
+Un gène hérité, `Thermoregulation` (0,5 chez les fondateurs, sans coût de gène), et le trait `Regulation` qui le lit (r).
+Les configurations du génome faites avant le reçoivent au chargement (`UEvoGenomeConfig::DefaultsVersion`, propriétaire
+préservé) ; les sauvegardes plus anciennes remplissent le gène à sa valeur par défaut (disposition par Id). Les réglages
+sont dans `DA_SimulationConfig > Thermoregulation` (`FEvoThermalSettings`). Une seule réponse par corps et par case
+(`EvaluateThermal`), calculée pour chaque animal avant la première décision du pas (`FEvoCreature::Activity`,
+`ThermalUpkeep`, jamais sauvés) :
+
+- froid ressenti f et chaleur h au-delà de la plage de confort du facteur Température (la fourrure et la taille la
+  déplacent déjà), sur 12 et 10 degrés, après l'abri de la case ; le terrier et l'eau retirent 80 % de l'écart entre ressenti
+  et air ;
+- activité = max(0,2 ; 1 − 0,6 × f × (1 − r)) : vitesse, repas, énergie des déplacements et course à la chasse ;
+- entretien = métabolisme de base × (r − 0,5) × (0,3 + 0,6 f + 0,3 h) : nul pour les fondateurs, négatif pour un corps
+  économe, positif pour un corps qui reste actif ; compté dans le poste du facteur Température (`ThermalBurn` en sous-poste) ;
+- stress du facteur Température : froid × (1 − 0,8 (r − 0,5)), chaud × (1 + 0,4 (r − 0,5)) — le même dans
+  `EvaluateEnvironment`, `GetFactorFit` et la performance ;
+- chaleur dégagée × (0,3 + 0,7 r) : la signature que lira la fossette thermique (7F).
+
+La température ressentie gagne 6° entre la nuit et le plein soleil (`SunWarmth`, 3 en 7E-1) : un corps qui régule peu
+ralentit la nuit dans le froid. Mesuré (ectotherme / fondateurs / endotherme) : ressenti −15,5° pour un confort dès −9,5° :
+activité 0,70 / 0,85 / 1,00, entretien −0,45 / 0 / +0,45 par seconde ; ressenti 9° : entretien −0,23 / 0 / +0,23. Bilan
+d'énergie dans les deux sens (en métabolismes de base) : riche et froid, l'endotherme gagne (+2,57 contre +2,12) ; pauvre et
+froid (−0,45 contre 0) ou pauvre et doux (−0,23 contre +0,23), l'ectotherme. `evo.TestTradeoffs` lit maintenant l'activité au
+froid, les stress et l'entretien.
+
+### Cartes
+
+La lecture au survol d'une carte « Monde » (`DescribeFieldMap`, jamais de calcul) donne les valeurs avec leurs unités, ce
+qu'elles font aux vivants et l'âge du relevé : saison, pousse et seuil de reproduction ; vent (vitesse, direction en
+rose des vents, plané sous le vent, froid, feu) ; brouillard, pluie, orage et vue à la chasse ; bruit ; odeur et durée des
+pistes sur ce sol ; parts du sol et leurs effets ; ressenti, air et chaleur des corps, avec la réponse thermique de l'animal
+suivi (régulation, activité, entretien). Les flèches du vent attendent la 7E-3.
+
+### Banc et coût
+
+Nouvelle référence `Tools/Fixtures/Witness/7E2` : 39,3 / 41,8 / 257,6 individus à 10, 12 et 30 minutes (7D2 : 62,1 / 80,8 /
+431,0), 2 extinctions sur 10 à 30 minutes, 30 rejeux identiques, corps fixes et articulations identiques à la 7D2. Le banc de
+10 graines ne permet pas de juger : le seul gène ajouté change la suite des tirages, donc chaque partie. Comparaison sur 60
+graines de 30 minutes (départs 1000 et 3000, prédateurs à la 5e minute) :
+
+| Version | Moyenne | Médianes (1000 / 3000) | Extinctions |
+|---|---|---|---|
+| 7E-1 (biologie de la 7D2) | 411 | 183 / 474 | 8 |
+| 7E-2, tous les effets coupés (seul le gène) | 391 | 176 / 377 | 12 |
+| 7E-2, premier réglage du sol (moitié des graines) | 269 | 146 | 9 sur 30 |
+| 7E-2 complète | 402 | 130 / 225 | 9 |
+
+À 12 minutes (prédateurs à la 3e) sur 30 graines : 7E-2 complète 56,0, sans régulation 38,3, sans saisons 53,4, sans aucun
+effet 53,5. Les effets ne réduisent pas la survie au-delà du bruit ; le premier réglage du sol (neige 0,7...) la réduisait.
+
+Coût (`evo.StepCost 2`, graine 8919 à la minute 30, `witness_bodies.txt`) : pas complet 0,42 ms à 496 individus, dont
+créatures 0,159 (0,32 µs par animal, 0,29 en 7D2) et champs 0,089 : odeurs 0,043, vivants 0,016 (réponse thermique comprise),
+vent 0,010, lumière 0,007, météo 0,005, sol 0,005, ressenti 0,002, bruit ambiant 0,001.
+
+### Reste pour la 7E-3 et la 7F
+
+- 7E-3 : flèches du vent sur la carte, signature visible de la régulation sur le corps, leviers (outils de saison, de vent,
+  de météo et de sol ; émissions temporaires ; nœuds planétaires de `DA_ResearchTree` ; `FEvoPlanetModel`).
+- 7F : le bruit, les odeurs, le brouillard et la chaleur des corps n'ont d'effet que par les sens ; leur preuve de
+  comportement reste ouverte.

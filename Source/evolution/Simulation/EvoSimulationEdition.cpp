@@ -114,6 +114,8 @@ float UEvoSimulationSubsystem::ReadCellQuantity(EEvoCellQuantity Quantity, int32
 	case EEvoCellQuantity::Altitude: return Altitude[Cell];
 	case EEvoCellQuantity::Slope: return WorldFields.Slope.IsValidIndex(Cell) ? WorldFields.Slope[Cell] : 0.f;
 	case EEvoCellQuantity::Shore: return Altitude[Cell] < 0.f ? 1.f : WaterInfluence[Cell];
+	case EEvoCellQuantity::Season: return GetSeason(Cell);
+	case EEvoCellQuantity::FeltTemperature: return WorldFields.FeltTemperature.IsValidIndex(Cell) ? WorldFields.FeltTemperature[Cell] : Temperature[Cell];
 	}
 	return 0.f;
 }

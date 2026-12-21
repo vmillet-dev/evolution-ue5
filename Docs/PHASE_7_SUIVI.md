@@ -4,12 +4,16 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
-**7E-2 — E3 et E4 : effets, thermorégulation, cartes, leviers.** La 7E-1 est faite (21/12/2026) : sept champs du monde
-calculés, cadencés, sauvegardés (v17) et cartographiés, sans lecteur biologique. Lire les sections E3 et E4 de l'instruction
-technique et la section 7E-1 de [PHASE_7_MONDE.md](PHASE_7_MONDE.md). À brancher, chacun avec son témoin : vent sur le
-planage et le feu, saisons (relever `SeasonTilt`) sur la pousse, la fructification et la reproduction, substrat sur la marche,
-la fouille et les traces, régulation thermique héritée (ectotherme ↔ endotherme). Puis flèches du vent et lecture au survol
-des cartes, leviers (outils et nœuds planétaires). Chaque branchement change la biologie : nouvelle référence de banc.
+**7E-3 — E4 (fin) : flèches du vent, signature de la régulation, leviers.** La 7E-2 est faite (21/12/2026) : saisons,
+vent, météo, sol et régulation thermique héritée agissent sur les vivants, chacun avec son expérience contrôlée
+(`evo.TestFieldEffects`), et les cartes « Monde » se lisent au survol. Lire la section E4 de l'instruction technique
+(« Cartes » et « Leviers ») et la section 7E-2 de [PHASE_7_MONDE.md](PHASE_7_MONDE.md). À faire : flèches du vent sur la
+carte (et la direction au survol, déjà là) ; signature visible de la régulation sur le corps (isolation, zones de
+dissipation) ; leviers sur le modèle de `UEvoAction_SetClimate` (`GetSettings`, `ChangeSetting`, `CanApply`,
+`DescribeStakes`, `Apply`) : réglages globaux de saison et de jour, pinceaux locaux de vent, de météo et de sol, émissions
+temporaires de bruit, d'odeur et de chaleur, reliés à la palette du niveau et à des nœuds planétaires de `DA_ResearchTree` ;
+paramètres durables dans `FEvoPlanetModel` (`CapturePlanet`, `StartGame`, `Print`). Puis la voie thermique en survie, dans les
+deux sens (`evo.TestAdvantage Thermoregulation`, monde froid riche contre doux pauvre).
 
 ## À lire au début d'une session
 
@@ -39,7 +43,8 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [x] | 7D-1 | D1 et D2 : membres et préhension |
 | [x] | 7D-2 | D3 et D4 : actions et premières historiques |
 | [x] | 7E-1 | E1 et E2 : champs, cadence, sauvegarde |
-| [ ] | 7E-2 | E3 et E4 : effets, thermorégulation, cartes |
+| [x] | 7E-2 | E3 et E4 : effets, thermorégulation, lecture des cartes |
+| [ ] | 7E-3 | E4 : flèches du vent, signature de la régulation, leviers |
 | [ ] | 7F-1 | F1 et F2 : organes et lecture des percepts |
 | [ ] | 7F-2 | F3 : plus de connaissance directe |
 | [ ] | 7G-1 | G1 et G2 : décisions et « voir comme lui » |
@@ -47,6 +52,16 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [ ] | 7H | H1 et H2 : musée commun |
 
 ## Notes pour la suite
+
+- **Après la 7E-2** (21/12/2026) : référence des bancs `Tools/Fixtures/Witness/7E2` (39,3 / 41,8 / 257,6 individus, 2 extinctions sur 10 à 30 minutes ; 30 rejeux
+  identiques ; corps et articulations de la 7D2). Un banc de 10 graines ne
+  juge pas les extinctions : sur 60 graines de 30 minutes (départs 1000 et 3000, prédateurs à la 5e minute), la 7E-1 en
+  perd 8, la 7E-2 sans effet (seul le gène ajouté change les tirages) 12, la 7E-2 complète 9. Toute comparaison de survie
+  passe par 60 graines (`evo.Bench 30 30 5 0` et `evo.Bench 30 30 5 0 3000`). Témoins : `evo.Config Fields.Calendar.SeasonTilt 0`
+  (sans saisons), `evo.Config Fields.Substrate.EffectScale 0` (sol neutre), les coûts et effets de `Thermal.*` à 0. Coût :
+  pas complet 0,42 ms à 496 individus (graine 8919, minute 30), champs 0,089 ms dont odeurs 0,043 (toujours
+  au-dessus de la cible de 0,05 de la charte). Le brouillard ne voile encore que la chasse et le choix du trajet ; bruit, odeurs et chaleur des corps attendent les
+  sens (7F). La voie thermique est vérifiée en bilan d'énergie, pas encore en survie.
 
 - **Après la 7E-1** (21/12/2026) : la référence des bancs reste `Tools/Fixtures/Witness/7D2` (30 parties identiques, champs
   sans lecteur). `evo.Checksum` affiche `fields=` à part ; `evo.StepCost` a une ligne « fields » et le détail par partie.

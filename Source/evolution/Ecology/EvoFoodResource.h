@@ -118,7 +118,11 @@ enum class EEvoCellQuantity : uint8
 	/** Largest altitude step to a neighbour (phase 7E: substrate). */
 	Slope			UMETA(DisplayName = "Slope (largest altitude step to a neighbour)"),
 	/** Nearness of water: 1 at the shore, fading inland (and 1 at sea). */
-	Shore			UMETA(DisplayName = "Water nearby (1 at the shore)")
+	Shore			UMETA(DisplayName = "Water nearby (1 at the shore)"),
+	/** Phase 7E-2: season of the cell, -1 deep winter to 1 high summer (0 without seasons). */
+	Season			UMETA(DisplayName = "Season (-1 winter .. 1 summer)"),
+	/** Phase 7E-2: felt temperature (wind, rain, sun), deg C. */
+	FeltTemperature	UMETA(DisplayName = "Felt temperature (deg C)")
 };
 
 /**

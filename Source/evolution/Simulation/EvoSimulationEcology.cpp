@@ -197,7 +197,8 @@ bool UEvoSimulationSubsystem::EvaluateFoodAccess(const FEvoPhenotype& P, int32 A
 	if (!bHere)
 	{
 		Out.Kind = EEvoFoodAccessKind::Extraction;
-		Out.RateScale = Food->ExtractRate * Extraction;
+		// The ground decides how easily it gives way (phase 7E-2): sand and mud dig well, rock hardly.
+		Out.RateScale = Food->ExtractRate * Extraction * GetDigEase(Cell);
 		Out.Handling = Food->HandlingBurn * Extraction;
 		// Pulled out slowly: still worth the time spent?
 		const float Intake = P.EatRate * Out.RateScale * T.PlantEnergyValue * Out.DietScale * Food->EnergyValue * Out.Digestion;

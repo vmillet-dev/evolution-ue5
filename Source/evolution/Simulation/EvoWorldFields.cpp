@@ -53,32 +53,39 @@ FEvoScentSettings::FEvoScentSettings()
 	Add(TEXT("Carcass"), LOCTEXT("ScentCarcass", "Carrion"), EEvoScentSource::Carcass, 0.5f, 30.f, 1000.f);
 	Add(TEXT("Mate"), LOCTEXT("ScentMate", "Mates"), EEvoScentSource::Mates, 1.f, 10.f, 500.f);
 	Add(TEXT("Territory"), LOCTEXT("ScentTerritory", "Territory"), EEvoScentSource::Adults, 0.2f, 180.f, 1000.f);
+	// Carrion lies where it fell: its smell is no trail of feet.
+	Channels[1].bTrail = false;
 }
 
 FEvoSubstrateSettings::FEvoSubstrateSettings()
 {
 	using namespace EvoWorldFieldsPrivate;
 	using Q = EEvoCellQuantity;
-	auto Add = [this](const TCHAR* Id, const FText& Name, const FLinearColor& Color, std::initializer_list<FEvoFoodDriver> Conditions)
+	// Effects (phase 7E-2): walk speed, walk energy, ease of digging, keeping of the trails.
+	auto Add = [this](const TCHAR* Id, const FText& Name, const FLinearColor& Color, std::initializer_list<FEvoFoodDriver> Conditions, FVector4f Effects)
 	{
 		FEvoSubstrateKind& Kind = Kinds.AddDefaulted_GetRef();
 		Kind.Id = Id;
 		Kind.DisplayName = Name;
 		Kind.MapColor = Color;
 		Kind.Conditions = Conditions;
+		Kind.WalkSpeed = Effects.X;
+		Kind.WalkBurn = Effects.Y;
+		Kind.DigEase = Effects.Z;
+		Kind.TrackKeep = Effects.W;
 	};
 	// In order of priority: snow on cold land, rock on steep slopes, sand on low shores and hot dry plains, mud on flat wet ground.
 	Add(TEXT("Snow"), LOCTEXT("GroundSnow", "Snow"), FLinearColor(0.93f, 0.96f, 1.f),
-		{ Window(Q::Temperature, -Never * 2.f, -Never, -4.f, 0.f), Window(Q::Altitude, -0.0001f, 0.f, Never, Never * 2.f) });
+		{ Window(Q::Temperature, -Never * 2.f, -Never, -4.f, 0.f), Window(Q::Altitude, -0.0001f, 0.f, Never, Never * 2.f) }, FVector4f(0.9f, 1.1f, 0.6f, 2.5f));
 	Add(TEXT("Rock"), LOCTEXT("GroundRock", "Rock"), FLinearColor(0.42f, 0.41f, 0.40f),
-		{ Window(Q::Slope, 0.3f, 0.45f, Never, Never * 2.f) });
+		{ Window(Q::Slope, 0.3f, 0.45f, Never, Never * 2.f) }, FVector4f(0.97f, 1.03f, 0.15f, 0.3f));
 	Add(TEXT("Sand"), LOCTEXT("GroundSand", "Sand"), FLinearColor(0.93f, 0.84f, 0.58f),
-		{ Window(Q::Shore, 0.35f, 0.6f, Never, Never * 2.f), Window(Q::Altitude, -Never * 2.f, -Never, 0.05f, 0.14f) });
+		{ Window(Q::Shore, 0.35f, 0.6f, Never, Never * 2.f), Window(Q::Altitude, -Never * 2.f, -Never, 0.05f, 0.14f) }, FVector4f(0.95f, 1.05f, 1.4f, 0.8f));
 	Add(TEXT("Dunes"), LOCTEXT("GroundDunes", "Dunes"), FLinearColor(0.96f, 0.70f, 0.38f),
-		{ Window(Q::Humidity, -Never * 2.f, -Never, 0.15f, 0.3f), Window(Q::Temperature, 14.f, 22.f, Never, Never * 2.f) });
+		{ Window(Q::Humidity, -Never * 2.f, -Never, 0.15f, 0.3f), Window(Q::Temperature, 14.f, 22.f, Never, Never * 2.f) }, FVector4f(0.9f, 1.1f, 1.3f, 0.5f));
 	Add(TEXT("Mud"), LOCTEXT("GroundMud", "Mud"), FLinearColor(0.33f, 0.24f, 0.15f),
-		{ Window(Q::Humidity, 0.36f, 0.5f, Never, Never * 2.f), Window(Q::Slope, -Never * 2.f, -Never, 0.16f, 0.26f), Window(Q::Temperature, 0.f, 3.f, Never, Never * 2.f) });
-	Add(TEXT("Soil"), LOCTEXT("GroundSoil", "Soil"), FLinearColor(0.52f, 0.39f, 0.22f), {});
+		{ Window(Q::Humidity, 0.36f, 0.5f, Never, Never * 2.f), Window(Q::Slope, -Never * 2.f, -Never, 0.16f, 0.26f), Window(Q::Temperature, 0.f, 3.f, Never, Never * 2.f) }, FVector4f(0.87f, 1.13f, 1.2f, 2.5f));
+	Add(TEXT("Soil"), LOCTEXT("GroundSoil", "Soil"), FLinearColor(0.52f, 0.39f, 0.22f), {}, FVector4f(1.f, 1.f, 1.f, 1.f));
 }
 
 int32 FEvoWorldFieldSettings::GetInterval(EEvoWorldField Field) const
@@ -160,14 +167,20 @@ void FEvoWorldFields::Allocate(const FEvoHexGrid& Grid, const FEvoWorldFieldSett
 	Substrate.SetNum(Kinds);
 	for (TArray<float>& Share : Substrate) { Share.Init(0.f, N); }
 	MainSubstrate.Init(0, N);
+	for (TArray<float>* Mix : { &WalkSpeed, &WalkBurn, &DigEase, &TrackInverse }) { Mix->Init(1.f, N); }
 	FeltTemperature.Init(0.f, N);
+	// The sun turns about the axis of the planet's orbit (tilted 23 degrees, as the sky draws it).
+	SunAxis = FVector3f(FRotator(0.f, 0.f, 23.f).Quaternion().RotateVector(FVector::UpVector));
+	SeasonLatitude.SetNumUninitialized(N);
+	for (int32 Cell = 0; Cell < N; ++Cell) { SeasonLatitude[Cell] = FMath::Clamp(FVector3f::DotProduct(Grid.GetCellCenter(Cell), SunAxis), -1.f, 1.f); }
+	SeasonSwing = 0.f;
 }
 
 uint32 FEvoWorldFields::Checksum() const
 {
 	uint32 Hash = FCrc::MemCrc32(LastStep, sizeof(LastStep));
 	auto Mix = [&Hash](const auto& Values) { Hash = FCrc::MemCrc32(Values.GetData(), Values.Num() * Values.GetTypeSize(), Hash); };
-	for (const float Value : { YearPhase, Declination }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
+	for (const float Value : { YearPhase, Declination, SeasonSwing }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
 	Mix(Daylight); Mix(Wind); Mix(Fog); Mix(Rain); Mix(Storm); Mix(NoiseAmbient); Mix(FeltTemperature); Mix(MainSubstrate);
 	for (int32 L = 0; L < EvoLayerCount; ++L) { Mix(NoiseEmitted[L]); Mix(NoisePending[L]); Mix(HeatEmitted[L]); }
 	for (const TArray<float>& Values : Scent) { Mix(Values); }
@@ -343,6 +356,17 @@ void FEvoWorldFields::AdvanceScent(const FEvoHexGrid& Grid, const FEvoScentSetti
 		TArray<float>& Field = Scent[Ch];
 		const TArray<float>& Moved = ScratchChannels[Ch];
 		const float Fade = FMath::Pow(0.5f, Span / FMath::Max(0.5f, Channel.HalfLife));
+		if (Channel.bTrail && TrackInverse.Num() == N)
+		{
+			// Trails last as long as the ground keeps them (phase 7E-2): half-life x TrackKeep of the cell's substrate.
+			const float Halvings = Span / FMath::Max(0.5f, Channel.HalfLife);
+			for (int32 Cell = 0; Cell < N; ++Cell)
+			{
+				const float Value = Moved[Cell] > 0.f ? FMath::Min(Channel.Max, Moved[Cell] * FMath::Exp2(-Halvings * TrackInverse[Cell]) * Washed[Cell]) : 0.f;
+				Field[Cell] = Value >= Settings.Floor ? Value : 0.f;
+			}
+			continue;
+		}
 		for (int32 Cell = 0; Cell < N; ++Cell)
 		{
 			const float Value = FMath::Min(Channel.Max, Moved[Cell] * Fade * Washed[Cell]);

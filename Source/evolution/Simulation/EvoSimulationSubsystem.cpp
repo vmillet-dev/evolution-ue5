@@ -73,6 +73,7 @@ void UEvoSimulationSubsystem::LoadConfigs(UEvoLevelDefinition* InLevel)
 		}
 	}
 	TemperatureFactor = FindFactor(TEXT("Temperature"));
+	RegulationTrait = GenomeConfig ? GenomeConfig->FindTrait(Config->Thermal.RegulationTrait) : INDEX_NONE;
 
 	Archetypes.Reset();
 	for (UEvoSpeciesArchetype* Archetype : Config->Archetypes)

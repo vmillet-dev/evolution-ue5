@@ -117,6 +117,18 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   reader in 7E-1 (bench identical to 7D2). `evo.TestFields` (`fields.txt`: transport, replays after a save, older save,
   gesture), `evo.Fields` (report and map numbers), `fields_maps.txt` (captures of the "World" maps), `evo.Checksum` prints
   `fields=` apart from the biology, `evo.StepCost` has a "fields" line.
+  Phase 7E-2: what the living read of the fields, each effect set beside its field (0 = control run): seasons in `Calendar`
+  (`SeasonTilt`, growth / fruit / winter breeding, cell quantity `Season`; the sky reads `GetSunDeclination`), wind on glides,
+  landings and fire (`ComputeFireZone`, read by the burn power and its preview), fog and rain on `GetHuntSight` /
+  `GetViewRings`, ground effects per substrate kind (`WalkSpeed`, `WalkBurn`, `DigEase`, `TrackKeep`; `EffectScale`), and the
+  inherited regulation of heat (`DA_SimulationConfig > Thermoregulation`, `FEvoThermalSettings`; gene `Thermoregulation` and
+  trait `Regulation` appended to older genome configs on load by `UEvoGenomeConfig::DefaultsVersion`; `EvaluateThermal` sets
+  `FEvoCreature::Activity` / `ThermalUpkeep` for every animal before the first decision of a step, never saved).
+  `evo.TestFieldEffects` (`field_effects.txt`: one controlled experiment per effect, then `evo.TestFields`); `evo.Config`
+  takes struct paths (`evo.Config Fields.Calendar.SeasonTilt 0`, `evo.Config Thermal.HeatingCost 0`); the "World" maps read
+  in words on hover (`DescribeFieldMap`, with the followed animal's thermal response). Bench reference since then:
+  `Tools/Fixtures/Witness/7E2`. Survival needs 60 seeds (`evo.Bench 30 30 5 0` and `evo.Bench 30 30 5 0 3000`): 10 seeds
+  are noise, and a gene added changes every game.
 - There are no unit tests. Verification = scripted runs (`Tools/Scripts/*.txt`: console commands plus
   `wait <seconds>` lines; `features.txt` tours flora, herds, predators and heatmaps) and the headless bench
   `evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]` (`bench.txt`, `bench_predators.txt`,

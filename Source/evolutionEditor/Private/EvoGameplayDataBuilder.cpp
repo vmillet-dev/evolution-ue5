@@ -303,6 +303,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		Develop(Genome->PerceptionTrait, TEXT("Sensors"), 0.22f);
 		Develop(Genome->ClimbingTrait, TEXT("Tail"), 0.035f);
 		Genome->bTraitsInitialized = true;
+		// Genes and traits added by version (phase 7E-2 and later), the same an older asset gets on load.
+		Genome->UpgradeDefaults();
 		SaveAsset(Genome);
 	}
 

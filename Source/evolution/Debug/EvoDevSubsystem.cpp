@@ -294,13 +294,30 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoConfigCommand(TEXT("evo.Config"),
 			// A food resource of the config: Food.<Id>.<property>.
 			Container = const_cast<UEvoFoodResource*>(Simulation->GetFood(Simulation->FindFood(FName(*FoodId))));
 		}
-		FProperty* Property = Container ? FindFProperty<FProperty>(Container->GetClass(), FName(*Name)) : nullptr;
-		if (!Property)
+		// A path through structs: Fields.Calendar.SeasonTilt, Thermal.HeatingCost (phase 7E-2).
+		TArray<FString> Path;
+		Name.ParseIntoArray(Path, TEXT("."));
+		const UStruct* Owner = Container ? Container->GetClass() : nullptr;
+		void* Data = Container;
+		FProperty* Property = nullptr;
+		for (int32 Part = 0; Owner && Part < Path.Num(); ++Part)
+		{
+			Property = FindFProperty<FProperty>(Owner, FName(*Path[Part]));
+			if (!Property) { break; }
+			if (Part + 1 < Path.Num())
+			{
+				const FStructProperty* Struct = CastField<FStructProperty>(Property);
+				Data = Struct ? Struct->ContainerPtrToValuePtr<void>(Data) : nullptr;
+				Owner = Struct ? Struct->Struct.Get() : nullptr;
+				Property = nullptr;
+			}
+		}
+		if (!Property || !Data)
 		{
 			UE_LOG(LogEvolution, Warning, TEXT("evo.Config: unknown property %s"), Args.IsValidIndex(0) ? *Args[0] : TEXT("-"));
 			return;
 		}
-		void* Value = Property->ContainerPtrToValuePtr<void>(Container);
+		void* Value = Property->ContainerPtrToValuePtr<void>(Data);
 		if (Args.IsValidIndex(1))
 		{
 			if (const FFloatProperty* Float = CastField<FFloatProperty>(Property)) { Float->SetPropertyValue(Value, FCString::Atof(*Args[1])); }

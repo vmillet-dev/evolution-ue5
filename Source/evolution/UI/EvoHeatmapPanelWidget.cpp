@@ -157,6 +157,13 @@ FEvoCellReadout UEvoHeatmapPanelWidget::DescribeHover() const
 		Lines.Add(Simulation->HuntingOpportunity(Cell) < 0.5f ? LOCTEXT("LowPrey", "Famine risk · few exposed ground prey nearby") : LOCTEXT("HighPrey", "Exposed ground prey nearby"));
 		Lines.Add(LOCTEXT("RefugePreview", "See Refuges and Famine before releasing hunters."));
 	}
+	// A map of the fields of the world (phase 7E-2): its reading in the cell, the followed animal's response on the heat maps.
+	if (Layers.IsValidIndex(Active) && Layers[Active].Source == EEvoHeatmapSource::WorldField)
+	{
+		const FEvoCreature* Subject = Simulation->FindCreature(Controller->GetFollowedCreature());
+		const FText Field = Simulation->DescribeFieldMap(Layers[Active].FactorIndex, Cell, Subject);
+		if (!Field.IsEmpty()) { Lines.Add(Field); }
+	}
 	auto Readout = ReadCell(*Simulation, Cell);
 	if (!Readout.Effects.IsEmpty()) { Lines.Add(Readout.Effects); }
 	Readout.Effects = FText::Join(FText::FromString(TEXT("\n")), Lines);

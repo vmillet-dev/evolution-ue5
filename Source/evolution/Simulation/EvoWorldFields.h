@@ -67,10 +67,31 @@ struct EVOLUTION_API FEvoCalendarSettings
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Calendar", meta = (ClampMin = "60"))
 	float YearSeconds = 1800.f;
 
-	/** Degrees the sun swings north and south of its mean course over a year. 0 in phase 7E-1: the sun keeps its fixed course
-	 *  (the nights of a game do not change); phase 7E-2 raises it with the seasonal growth and breeding. */
+	/** Degrees the sun swings north and south of its mean course over a year (phase 7E-2). 0: no seasons, the sun keeps the
+	 *  fixed course it had before phase 7E (control run "fixed season": growth, fruit and breeding as before). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Calendar", meta = (ClampMin = "0", ClampMax = "40"))
-	float SeasonTilt = 0.f;
+	float SeasonTilt = 20.f;
+
+	/** Mean declination of the sun, in degrees (the fixed course before phase 7E: 12). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Calendar", meta = (ClampMin = "-30", ClampMax = "30"))
+	float BaseDeclination = 12.f;
+
+	/** Tilt at which the season effects below reach their full swing (they scale with SeasonTilt / ReferenceTilt). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Seasons", meta = (ClampMin = "1"))
+	float ReferenceTilt = 20.f;
+
+	/** Swing of plant growth with the season, at the pole and the full tilt: growth x (1 + GrowthSwing x season), season in
+	 *  -1..1 = sine of the latitude x sine of the year. Its mean over a year is exactly 1 (same yearly supply as without seasons). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Seasons", meta = (ClampMin = "0", ClampMax = "0.95"))
+	float GrowthSwing = 0.4f;
+
+	/** Same for the fruit growing back on the trees. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Seasons", meta = (ClampMin = "0", ClampMax = "0.95"))
+	float FruitSwing = 0.6f;
+
+	/** Raise of the energy needed to breed in the depth of winter (share of the usual threshold, capped below a full reserve). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Seasons", meta = (ClampMin = "0"))
+	float WinterBreeding = 0.15f;
 
 	/** Degrees the wind belts follow the seasons, per degree of the yearly swing (of SeasonTilt, or 10 degrees while it is 0). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Calendar", meta = (ClampMin = "0"))
@@ -141,6 +162,26 @@ struct EVOLUTION_API FEvoWindSettings
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wind", meta = (ClampMin = "0.01"))
 	float HighlandAltitude = 0.5f;
+
+	/** Effects (phase 7E-2). Glides and flights go faster with the wind behind them: speed x (1 + GlideWind x wind along the
+	 *  path / glide speed), between GlideWindRange.X and .Y. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0"))
+	float GlideWind = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects")
+	FVector2f GlideWindRange = FVector2f(0.3f, 2.f);
+
+	/** Altitude a glide may gain per cell/s of wind behind it (lost against it): a landing uphill with the wind. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0"))
+	float GlideWindHeight = 0.15f;
+
+	/** A fire spreads downwind: each burning cell sets its neighbour alight at FireWind x wind towards it (share of its own
+	 *  strength, at most 1), FireSpreadRings times. The preview of the gesture shows the same zone. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0"))
+	float FireWind = 2.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0", ClampMax = "4"))
+	int32 FireSpreadRings = 2;
 };
 
 USTRUCT(BlueprintType)
@@ -193,6 +234,20 @@ struct EVOLUTION_API FEvoWeatherSettings
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weather")
 	float FogWarmth = 24.f;
+
+	/** Effects (phase 7E-2): share of the sight lost by full fog and full rain when a hunt is spotted (at least MinSight left). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0", ClampMax = "1"))
+	float FogSight = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0", ClampMax = "1"))
+	float RainSight = 0.25f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0", ClampMax = "1"))
+	float MinSight = 0.3f;
+
+	/** Fog from which an animal looks one ring less far when it chooses where to go. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0", ClampMax = "1.01"))
+	float FogBlind = 0.6f;
 };
 
 /** How loud each act is (the noise it leaves in its cell and layer for the next step). */
@@ -259,6 +314,10 @@ struct EVOLUTION_API FEvoScentChannel
 	/** Strongest scent a cell can hold. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scent", meta = (ClampMin = "0.01"))
 	float Max = 200.f;
+
+	/** A trail left by the feet: its half-life follows the ground (TrackKeep of the substrate: mud and snow keep it, rock loses it). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scent")
+	bool bTrail = true;
 };
 
 USTRUCT(BlueprintType)
@@ -310,6 +369,21 @@ struct EVOLUTION_API FEvoSubstrateKind
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Substrate")
 	TArray<FEvoFoodDriver> Conditions;
+
+	/** Effects (phase 7E-2), mixed by the shares of the cell. Speed and energy of a walk on the ground, relative to firm soil. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0.05"))
+	float WalkSpeed = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0"))
+	float WalkBurn = 1.f;
+
+	/** Ease of digging: speed in burrows and of pulling food out of the ground. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0"))
+	float DigEase = 1.f;
+
+	/** Half-life of the trails left on it, relative to the channel's own. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0.05"))
+	float TrackKeep = 1.f;
 };
 
 USTRUCT(BlueprintType)
@@ -326,6 +400,14 @@ struct EVOLUTION_API FEvoSubstrateSettings
 	/** In order of priority, at most 8; the last one takes what the others leave. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Substrate")
 	TArray<FEvoSubstrateKind> Kinds;
+
+	/** Share of the loss of speed on soft ground that the traction of limbs touching the ground without bearing wins back. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0", ClampMax = "1"))
+	float TractionGrip = 0.5f;
+
+	/** Strength of the effects of the ground (0: every cell walks, digs and keeps trails like firm soil; control runs). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0", ClampMax = "1"))
+	float EffectScale = 1.f;
 };
 
 USTRUCT(BlueprintType)
@@ -344,12 +426,103 @@ struct EVOLUTION_API FEvoHeatSettings
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Heat", meta = (ClampMin = "0"))
 	float RainChill = 3.f;
 
+	/** Degrees between the felt temperature in full sun and at night (half above, half below the air). 6 since phase 7E-2. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Heat", meta = (ClampMin = "0"))
-	float SunWarmth = 3.f;
+	float SunWarmth = 6.f;
 
 	/** Heat given off per kilogram to the power 0.75 (the signature a heat pit will read, phase 7F). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Heat", meta = (ClampMin = "0"))
 	float BodyHeat = 1.f;
+};
+
+/**
+ * Inherited regulation of the body's heat (phase 7E-2, Docs/PHASE_7_MONDE.md): r = the Regulation trait, 0 (ectotherm) to 1
+ * (endotherm). f = cold felt below the comfort range of the Temperature factor, h = heat felt above it, both 0..1 over their span,
+ * after the shelter of the cell. One response per body and cell, shared by the metabolism, the moves, the meals, the factor
+ * stress (EvaluateEnvironment, GetFactorFit) and the heat the body gives off:
+ *   activity = clamp(1 - ColdSlowdown x f x (1 - r), MinActivity, 1)  (speed, meals, energy of the moves)
+ *   upkeep = BaseBurn x (r - Neutral) x (FixedCost + HeatingCost x f + CoolingCost x h)
+ *   cold stress of the factor x (1 - ColdRelief x (r - Neutral)), heat stress x (1 + HeatLoad x (r - Neutral))
+ * Neutral is the regulation of the founders: their burn and stress are those of before phase 7E-2, only the cold slows them.
+ * A body below it is cheaper (more so in the cold, where an ectotherm slows down), one above it pays to stay active.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoThermalSettings
+{
+	GENERATED_BODY()
+
+	/** Trait of the genome config read as r (missing: MissingRegulation for every body). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation")
+	FName RegulationTrait = TEXT("Regulation");
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0", ClampMax = "1"))
+	float MissingRegulation = 0.5f;
+
+	/** Regulation of the founders (the Thermoregulation gene's default): no change to the basal burn and to the stress. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0", ClampMax = "1"))
+	float Neutral = 0.5f;
+
+	/** Degrees below the comfort range for full cold (f = 1), above it for full heat (h = 1). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0.5"))
+	float ColdSpan = 12.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0.5"))
+	float HeatSpan = 10.f;
+
+	/** Share of the activity a full cold takes from a body that does not regulate. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0", ClampMax = "1"))
+	float ColdSlowdown = 0.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0.05", ClampMax = "1"))
+	float MinActivity = 0.2f;
+
+	/** Upkeep of the regulation, as shares of the basal burn. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0"))
+	float FixedCost = 0.3f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0"))
+	float HeatingCost = 0.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0"))
+	float CoolingCost = 0.3f;
+
+	/** How much the regulation eases the cold stress of the Temperature factor, and adds to its heat stress. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0", ClampMax = "2"))
+	float ColdRelief = 0.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0", ClampMax = "2"))
+	float HeatLoad = 0.4f;
+
+	/** Heat given off by a body that does not regulate, as a share of that of a full endotherm (the signature of phase 7F). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0", ClampMax = "1"))
+	float EctothermHeat = 0.3f;
+
+	/** Share of the gap between felt and air temperature a burrow or the water removes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0", ClampMax = "1"))
+	float BurrowBuffer = 0.8f;
+};
+
+/** Thermal response of one body in one cell and layer (FEvoThermalSettings). */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoThermalResponse
+{
+	GENERATED_BODY()
+
+	/** Felt temperature of the layer, in degrees. */
+	UPROPERTY(BlueprintReadOnly, Category = "Thermoregulation") float Felt = 0.f;
+	/** Cold and heat felt beyond the comfort range, 0..1. */
+	UPROPERTY(BlueprintReadOnly, Category = "Thermoregulation") float Cold = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Thermoregulation") float Heat = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Thermoregulation") float Regulation = 0.5f;
+	/** 0..1: speed, meals and energy of the moves. */
+	UPROPERTY(BlueprintReadOnly, Category = "Thermoregulation") float Activity = 1.f;
+	/** Energy per second the regulation adds to the burn (negative for a body more economical than the founders). */
+	UPROPERTY(BlueprintReadOnly, Category = "Thermoregulation") float Upkeep = 0.f;
+	/** Multipliers of the cold and heat stress of the Temperature factor. */
+	UPROPERTY(BlueprintReadOnly, Category = "Thermoregulation") float ColdStress = 1.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Thermoregulation") float HeatStress = 1.f;
+	/** Heat given off (the field Heat > emitted). */
+	UPROPERTY(BlueprintReadOnly, Category = "Thermoregulation") float BodyHeat = 0.f;
 };
 
 /** Settings of the fields of the world (DA_SimulationConfig > World fields). */
@@ -451,9 +624,15 @@ struct EVOLUTION_API FEvoWorldFields
 	TArray<TArray<float>> Scent;
 	TArray<TArray<float>> ScentSources;
 	TArray<float> Scratch;
-	// Substrate: share of each kind per cell, and the main kind.
+	// Substrate: share of each kind per cell, and the main kind. Its effects mixed by the shares (phase 7E-2, derived from the
+	// shares, never saved): walk speed and energy, ease of digging, 1 / keeping of the trails.
 	TArray<TArray<float>> Substrate;
 	TArray<uint8> MainSubstrate;
+	TArray<float> WalkSpeed, WalkBurn, DigEase, TrackInverse;
+	// Seasons (phase 7E-2): sine of the latitude about the axis of the sun, and the swing of the step (sine of the year x tilt
+	// over the reference tilt): the season of a cell is their product, -1 (deep winter) to 1 (high summer).
+	TArray<float> SeasonLatitude;
+	float SeasonSwing = 0.f;
 	// Heat: felt temperature per cell, heat given off by the bodies per layer this step.
 	TArray<float> FeltTemperature;
 	TArray<float> HeatEmitted[EvoLayerCount];

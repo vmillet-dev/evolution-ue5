@@ -257,6 +257,7 @@ void UEvoSimulationSubsystem::UpdatePlants(float Dt)
 	const float SeedRate = Config->PlantSeedRate * GrowthScale;
 	const float SpreadRate = Config->PlantSpreadRate;
 	const float BaseFertility = PlanetParams.BaseFertility;
+	const float GrowthSwing = Config->Fields.Calendar.GrowthSwing;
 
 	for (int32 Cell = 0; Cell < N; ++Cell)
 	{
@@ -268,7 +269,8 @@ void UEvoSimulationSubsystem::UpdatePlants(float Dt)
 
 		const float Capacity = BiomassCapacity[Cell];
 		float B = Biomass[Cell];
-		const float BiomeGrowth = BiomeSet->Get(static_cast<EEvoBiome>(Biome[Cell])).GrowthMultiplier;
+		// Seasons (phase 7E-2): growth swings with the season of the cell, its yearly mean unchanged (exactly 1 without tilt).
+		const float BiomeGrowth = BiomeSet->Get(static_cast<EEvoBiome>(Biome[Cell])).GrowthMultiplier * FMath::Max(0.05f, 1.f + GrowthSwing * GetSeason(Cell));
 
 		if (Capacity > 0.5f && B < Capacity)
 		{
@@ -321,7 +323,9 @@ void UEvoSimulationSubsystem::UpdateTrees(float Dt)
 		float& Trees = TreeCover[Cell];
 		Trees += (TreeCapacity - Trees) * FMath::Min(1.f, (TreeCapacity > Trees ? Config->TreeGrowthRate * FMath::Lerp(Config->UnassistedTreeSpread, 1.f, FMath::Clamp(Trees / 0.5f, 0.f, 1.f)) : Config->TreeDeclineRate) * Dt);
 		const float FruitMax = Trees * Config->FruitCapacity;
-		Fruit[Cell] = Fruit[Cell] < FruitMax ? Fruit[Cell] + (FruitMax - Fruit[Cell]) * FMath::Min(1.f, FruitStep * ZoneFood[Cell]) : FruitMax;
+		// Fruit grows back with the season (phase 7E-2), its yearly mean unchanged.
+		const float Season = FMath::Max(0.05f, 1.f + Config->Fields.Calendar.FruitSwing * GetSeason(Cell));
+		Fruit[Cell] = Fruit[Cell] < FruitMax ? Fruit[Cell] + (FruitMax - Fruit[Cell]) * FMath::Min(1.f, FruitStep * ZoneFood[Cell] * Season) : FruitMax;
 	}
 	UpdatePlantings(Dt);
 }
