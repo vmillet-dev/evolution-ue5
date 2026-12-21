@@ -178,7 +178,7 @@ void UEvoDirectorSubsystem::Analyse()
 	{
 		switch (Events[Index].Type)
 		{
-		case EEvoEventType::Adaptation: case EEvoEventType::Speciation: case EEvoEventType::NewTrait: case EEvoEventType::Innovation:
+		case EEvoEventType::Adaptation: case EEvoEventType::Speciation: case EEvoEventType::NewTrait: case EEvoEventType::Innovation: case EEvoEventType::BodyMilestone:
 		case EEvoEventType::NewFood: case EEvoEventType::Colonization: case EEvoEventType::Extinction:
 			State.LastEventfulTime = FMath::Max(State.LastEventfulTime, static_cast<double>(Events[Index].Time));
 			break;

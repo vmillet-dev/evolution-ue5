@@ -115,6 +115,14 @@ private:
 		float TurnPerCycle = 0.f;
 		/** Standing on the rendered ground (ground or seabed layer): feet follow its height. */
 		bool bOnGround = false;
+		/** Free limbs (phase 7D-2): reaching for a stock (up in the crowns or down to the ground), closing on it, holding a
+		 *  load (its size relative to the body, 0 for a young drawn by itself), arms locked in a wrestle. */
+		float ReachAmount = 0.f;
+		float ReachHigh = 0.f;
+		float GraspClose = 0.f;
+		float HoldAmount = 0.f;
+		float HeldSize = 0.f;
+		float WrestleAmount = 0.f;
 	};
 
 	struct FGhost
@@ -141,6 +149,10 @@ private:
 		/** Length, height and front reach of the body (world units) for the path between layers. */
 		FVector MoveBody = FVector(1.f, 0.5f, 0.5f);
 		float AlertTime = -1000.f;
+		/** Last wrestle (phase 7D-2), and where its holding hand was drawn this frame (a young held is drawn there). */
+		float WrestleTime = -1000.f;
+		FVector Held = FVector::ZeroVector;
+		uint32 HeldFrame = 0;
 		uint32 Frame = 0;
 	};
 
@@ -287,6 +299,9 @@ private:
 	int32 DrawnCreatures = 0;
 	int32 DetailedCreatures = 0;
 	int32 SkeletonBeads = 0;
+	/** Where the last creature appended held something with a hand (planet space), if it did (phase 7D-2). */
+	FVector LastHeld = FVector::ZeroVector;
+	bool bLastHeld = false;
 	float LastUpdateMs = 0.f;
 	float LastAppendMs = 0.f, LastBuildMs = 0.f, LastFlushMs = 0.f;
 	uint64 AppendCycles = 0, BuildCycles = 0;

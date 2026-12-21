@@ -1765,6 +1765,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		First(TEXT("MassDeath"), LOCTEXT("FirstMassDeath", "first mass extinction"), LOCTEXT("FirstMassDeathText", "Three species vanish within five minutes.")).Rule = When(EEvoWorldMeasure::RecentExtinctions, 3.f);
 		First(TEXT("Trio"), LOCTEXT("FirstTrio", "first trio of species"), LOCTEXT("FirstTrioText", "Three species share the planet.")).Rule = When(EEvoWorldMeasure::LivingSpecies, 3.f);
 		First(TEXT("Hundred"), LOCTEXT("FirstHundred", "first hundred generations"), LOCTEXT("FirstHundredText", "A hundred births in a straight line separate the first animal from the last.")).Rule = When(EEvoWorldMeasure::Generation, 100.f);
+		// Milestones of body forms (phase 7D-2): the versioned defaults of the asset add them (old assets get them on load).
+		Chronicle->Upgrade();
 		{
 			FEvoEraDefinition& Era = Chronicle->Eras.AddDefaulted_GetRef();
 			Era.Id = TEXT("Pioneers");

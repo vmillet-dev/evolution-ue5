@@ -236,7 +236,7 @@ struct EVOLUTION_API FEvoBodyPlan
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Hands")
 	float Grasp = 0.f;
 
-	/** Grasp of the limbs that do not bear: what the body could hold on the move. */
+	/** Grasp of the limbs that neither bear nor walk: what the body holds on the move (food, a young; phase 7D-2). */
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Hands")
 	float CarryGrasp = 0.f;
 

@@ -77,6 +77,17 @@ struct FEvoSkeletonInput
 	float LeapAmount = 0.f;
 	/** Half width the feet may spread on a narrow support (a trunk); 0: free. */
 	float Grip = 0.f;
+	/**
+	 * Free limbs at work (phase 7D-2), 0..1: the hand reaches out to a stock (ReachHigh +1 up to the tips of the branches, -1
+	 * down to the ground), the digits close on it, the load is held in front of the chest (HeldSize: its radius in body radii,
+	 * 0 for a young drawn by itself), or both arms push forward in a wrestle.
+	 */
+	float ReachAmount = 0.f;
+	float ReachHigh = -1.f;
+	float GraspClose = 0.f;
+	float HoldAmount = 0.f;
+	float HeldSize = 0.f;
+	float WrestleAmount = 0.f;
 	float Fade = 1.f;
 	float Time = 0.f;
 	float IdHash = 0.f;
@@ -128,6 +139,13 @@ struct FEvoSkeletonPose
 	FEvoSkeletonFrame Trunk;
 	FEvoSkeletonFrame Head;
 	FEvoSkeletonFrame Tail;
+	/** Where the holding hand closes (phase 7D-2): a young carried is drawn there. Only when bHeld. */
+	FVector HeldPoint = FVector::ZeroVector;
+	bool bHeld = false;
+	/** Where the reaching hand aims this frame (the podium measures how close the tip gets). Only when bReach. */
+	FVector ReachTarget = FVector::ZeroVector;
+	FVector ReachTip = FVector::ZeroVector;
+	bool bReach = false;
 };
 
 namespace EvoSkeleton

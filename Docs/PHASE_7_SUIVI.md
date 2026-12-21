@@ -4,13 +4,11 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
-**7D-2 — D3 et D4 : actions et premières historiques.** La 7D-1 est faite (21/12/2026) : extrémités des membres, partage
-course/prise/fouille, `EvaluateFoodAccess`. Lire les sections D3 et D4 de l'instruction technique et la section 7D-1 de
-[PHASE_7_CORPS.md](PHASE_7_CORPS.md). À livrer :
-- actions (saisir, porter, manger, porter un petit, lutter) sauvées dans `FEvoCreatureSave`, avec le bilan de stock ;
-- poses de prise et gestes (IK vers la cible, main vers la bouche, grimpe main sur main) ;
-- premières « pattes retrouvées », « forme dressée », « mains préhensiles » ;
-- voie quadrupède → bipède (marche `FreeHands`).
+**7E-1 — E1 et E2 : champs, cadence, sauvegarde.** La 7D est faite (21/12/2026) : extrémités, partage du membre,
+`EvaluateFoodAccess` (7D-1) ; actions des membres libres, portage, lutte, gestes et premières historiques (7D-2). Lire les
+sections E1 et E2 de l'instruction technique (« Calculer un monde que les organes pourront lire ») et la section 7D-2 de
+[PHASE_7_CORPS.md](PHASE_7_CORPS.md) pour l'état du corps. Restes de la 7D à garder en tête (voir les notes) : griffe de
+prise et pouce de la voie de la main à revoir, marche FreeHands non tranchée sur les graines 3000.
 
 ## À lire au début d'une session
 
@@ -38,7 +36,7 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [x] | 7C-1 | C1 et C2 : pose pilotée par les appuis (et métriques du podium) |
 | [x] | 7C-2 | C3 : podium et métriques (et passages entre couches, coût à effectif égal) |
 | [x] | 7D-1 | D1 et D2 : membres et préhension |
-| [ ] | 7D-2 | D3 et D4 : actions et premières historiques |
+| [x] | 7D-2 | D3 et D4 : actions et premières historiques |
 | [ ] | 7E-1 | E1 et E2 : champs, cadence, sauvegarde |
 | [ ] | 7E-2 | E3 et E4 : effets, thermorégulation, cartes |
 | [ ] | 7F-1 | F1 et F2 : organes et lecture des percepts |
@@ -48,6 +46,25 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [ ] | 7H | H1 et H2 : musée commun |
 
 ## Notes pour la suite
+
+- **Après la 7D-2** (21/12/2026) : référence des bancs `Tools/Fixtures/Witness/7D2`. La biologie est celle de 7D1b ; seule la
+  somme de contrôle change, parce que les premières de formes (observation) ajoutent des événements. Contrôle de parité :
+  `bench_witness_nomilestones.txt` (premières hors d'atteinte) doit redonner exactement les sommes de 7D1b.
+- **Actions** : elles ne se déclenchent jamais dans une partie ordinaire, faute de membres libres (aucune paire n'y change
+  d'identité, `IdentityChance` 0). Elles ne pèseront qu'avec des bras apparus naturellement, ou dans les voies du banc. Le
+  bilan des stocks n'est exact qu'avec les créatures seules (`DevStepCreatures`) : la production des plantes n'est pas
+  comptée.
+- **Premières** : la forme dressée apparaît dans presque toutes les parties ordinaires vers la 4e minute (un quadrupède qui
+  perd sa paire avant devient un bipède équilibré par sa queue, à la formule ancienne) ; ni pattes retrouvées ni mains en
+  30 minutes (ligne « Bench milestones »). Si la forme dressée doit rester un événement rare, durcir le prédicat (redressement
+  réalisé par la pose, durée) plutôt que la mutation. `evo.Milestones` liste les preuves. Pour la clôture de la phase, il
+  faut encore des pattes retrouvées et des mains préhensiles apparues naturellement.
+- **Chronique** : `evo.TestChronicle forest` échoue déjà avec la biologie de la 7D-1 (l'herbe qui recule n'est plus racontée) ;
+  l'essai n'avait plus tourné depuis la phase 6. À reprendre à part.
+- **FreeHands** : conforme sur les graines 1000 (50 × 5), non tranché sur les 3000 (20 × 5). La cible (herbe haute, un
+  chasseur) décline (W ≈ 0,14 à 0,34). Le mécanisme qui paie (petit hors de portée, lutte, repas emporté) n'est pas encore
+  séparé : à mesurer avec le registre `FEvoCarryLedger` par bras si la marche doit être expliquée.
+- **7E/7F** : la perception devra lire les actions (un petit porté ne se voit plus seul, un repas emporté non plus).
 
 - **Référence des bancs depuis les restes de la 7D-1** (21/12/2026) : `Tools/Fixtures/Witness/7D1b` (équilibre par le
   centre de masse, membranes et palmures). `Tools/Fixtures/Witness/7D` garde les chiffres de la 7D-1. Les corps fixes et

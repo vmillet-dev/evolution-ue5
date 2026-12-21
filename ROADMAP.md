@@ -38,6 +38,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Perception (phase 7, 20/12/2026) | Des champs par case (lumière, bruit, odeur, chaleur) échantillonnés par les organes, jamais de calcul par paires d'individus. Un champ passe à sa propre fréquence (pas fixe, donc déterministe) quand une mesure l'exige. Aucun sens sans organe visible ni sans coût |
 | Musée entre parties (20/12/2026) | Reporté après la 7B, quand le format du génome est stable : voir 7H |
 | Mains (7D-1, 21/12/2026) | Un membre partage sa force entre course, prise et fouille ; l'appui est servi d'abord (une paire qui porte ne tient qu'assise, et un peu). Les extrémités mutent dans un flux dérivé de celui de la reproduction, sans l'avancer. Le terme des griffes fouisseuses reste dans la digestion des tubercules (le déplacer changerait tous les fouisseurs) ; l'extraction par les membres est un terme à part. Ailes et nageoires (21/12/2026) : une membrane et une palmure continues sur chaque paire, dans le même budget ; elles valent des niveaux des modules `Membrane` et `Fins` par des règles à part, et l'identité d'une paire ne mute toujours pas (`IdentityChance` 0) |
+| Actions des membres libres (7D-2, 21/12/2026) | Une seule charge à la fois, portée par des membres qui ne marchent pas (ni appui ni contact avec le sol). Le stock est débité à la prise, l'énergie créditée à l'ingestion ; ce qui tombe retourne au stock jusqu'à sa place, le reste est perdu. Un petit porté reste compté une fois, ne décide plus de déplacement et échappe aux chasseurs. La lutte module la capture sans tirage de plus. Aucun tirage aléatoire dans les actions : sans membres libres, une partie est identique bit à bit. Les premières (pattes retrouvées, forme dressée, mains préhensiles) sont de l'observation, prouvées dans le registre de vie |
 | Équilibre (21/12/2026) | L'ancienne formule de la queue reste celle du bipède ancien ; un corps à graphe y ajoute l'écart de levier de son centre de masse sur ses pieds (nul pour un corps converti). Le banc de la voie juge « non favorable » un témoin dont la borne haute reste sous la marge (+2 %), sans exiger un intervalle étroit du côté négatif |
 | Performance (20/12/2026, après la 7A) | Les optimisations sont reportées à plus tard : les tranches suivantes avancent sans attendre les 144 images/s. L'objectif de la décision 11 (144 images/s, 2 000 individus, ×100) reste la cible de clôture de la phase 7. Chaque tranche mesure son coût (`evo.StepCost`, `frames.txt`) et ne doit pas aggraver les chiffres de la 7A sans le consigner ; `FrameBudgetMs` reste à 9 ms d'ici là |
 
@@ -1352,18 +1353,18 @@ dégagé et le suit, trois images par corps).
   dextérité. Un budget de membre force le compromis entre main, aile, nageoire et course. *(extrémités en 7D-1 ;
   membrane portante et palmure dans le même budget le 21/12/2026 : portance et poussée en niveaux des modules, règles de
   vol, de nage et de planage)*
-- [ ] Mécanisme « manipulation » : accès aux fruits en cime et aux tubercules, grimpe, saisie,
-  transport de nourriture ou de petits, lutte. Coût neuronal et énergétique, course plus lente. *(en cours : accès aux
-  fruits et aux tubercules, grimpe, coût de coordination et de matière, course plus lente faits en 7D-1 ; saisie, transport
-  et lutte en 7D-2)*
-- [ ] Animation : portée IK, poses de prise, grimpe main sur main, manger à la main. *(en cours : grimpe main sur main
-  et main à la bouche au repas faites et mesurées le 21/12/2026 ; portée IK vers une cible de saisie avec les actions de la
-  7D-2)*
-- [ ] Événements « première forme dressée » et « premières mains préhensiles » dans la chronique
-  (liste de premières historiques de la 6D), avec la chaîne d'ancêtres.
+- [x] Mécanisme « manipulation » : accès aux fruits en cime et aux tubercules, grimpe, saisie,
+  transport de nourriture ou de petits, lutte. Coût neuronal et énergétique, course plus lente. *(accès, grimpe, coûts et
+  course plus lente en 7D-1 ; saisie, transport, repas à la main, portage d'un petit et lutte en 7D-2, le 21/12/2026)*
+- [x] Animation : portée IK, poses de prise, grimpe main sur main, manger à la main. *(grimpe et main à la bouche en 7D-1 ;
+  portée vers le stock, fermeture des doigts, charge tenue, petit porté et lutte en 7D-2, mesurés au podium)*
+- [x] Événements « première forme dressée » et « premières mains préhensiles » dans la chronique
+  (liste de premières historiques de la 6D), avec la chaîne d'ancêtres. *(7D-2 : plus « premières pattes retrouvées » ;
+  apparition, première utilisation et première transmission datées séparément)*
 
 **Validation** — Voies quadrupède → bipède et membre antérieur → main avec témoins (forêt dense sans
-fruits en hauteur, plaine rase). Aucun outil ni culture : hors périmètre.
+fruits en hauteur, plaine rase). Aucun outil ni culture : hors périmètre. *(en cours : marche FreeHands conforme sur les
+graines 1000, même sens non tranché sur les 3000 ; griffe de prise et pouce de la voie de la main à revoir, voir 7D-1)*
 
 #### 7D-1 — Un même membre pour plusieurs usages, et la prise (21/12/2026)
 
@@ -1411,6 +1412,42 @@ La griffe de prise aide sur un lot de graines et pas sur l'autre. Le pouce aide 
 désigne la prise sur les troncs (le témoin est une forêt) plutôt que la cueillette. Aucune des deux marches ne passe : leur
 bénéfice est à revoir, pas leur mutation. Pistes : une portée utile dès la griffe (`ReachGrasp` 0,15 est 8 fois la prise
 d'une griffe), un témoin en plaine rase pour le pouce.
+
+#### 7D-2 — Actions des membres libres et premières historiques (21/12/2026)
+
+Conception : [Docs/PHASE_7_CORPS.md](Docs/PHASE_7_CORPS.md), section 7D-2.
+
+- **Saisir, porter, manger** : une action à la fois (approche, prise, transport, repas à la main), sauvée en v16 (témoin
+  `EvoV15.sav`). Le stock est débité à la prise, l'énergie créditée à l'ingestion, le repas et les graines comptés une fois.
+  Seuls les membres qui ne marchent pas portent : une main posée au sol (sur les phalanges) tient assise mais ne transporte
+  rien. À la fuite ou à la mort la nourriture tombe, au stock jusqu'à sa place, le reste est perdu.
+- **Porter un petit** : un parent aux membres libres prend un de ses petits encore jeune et assez léger ; le petit suit sa
+  case et sa couche (jusque dans les arbres), ne décide plus de déplacement et échappe aux chasseurs. Il est posé à son âge,
+  à la mort du porteur, à une inondation, ou avant une couche où il ne peut pas vivre. Tout déplacement passe par un seul
+  chemin (`RelocateCreature`).
+- **Lutter** : chasseur et proie confrontent leurs prises libres pondérées par la masse (± 30 % au plus sur la capture), et
+  paient l'effort, gagné ou perdu.
+- **Gestes** : la main se tend vers le stock (sol ou bout des branches), les doigts se ferment, la charge est tenue devant la
+  poitrine et portée à la bouche, le petit est dessiné dans les bras, les bras poussent dans une lutte.
+- **Premières historiques** : « premières pattes retrouvées », « première forme dressée », « premières mains préhensiles »,
+  chacune datée à son apparition, sa première utilisation et sa première transmission, avec son témoin, sa lignée de mères et
+  son génome dans le registre de vie ; la chronique les écrit même quand l'événement a quitté l'historique.
+- **Contrôles** : `evo.TestActions` 50/50 (bilan des stocks exact à 0,00004 près sur 27 888, sauvegarde en pleine prise relue
+  et rejouée à l'identique, petit porté, lutte, premières, chronique, rechargement), podium 346/346 (dont la portée à
+  0,00 bras de sa cible contre 0,47 et 1,56 au repos), validateur 35/35, `evo.TestHands` 56/56.
+- **Parité** : avec les premières hors d'atteinte, les 30 parties du banc sont identiques bit à bit au témoin 7D1b. Les
+  actions ne se déclenchent donc jamais dans une partie ordinaire. Les premières, elles, y apparaissent ; leurs événements
+  changent la somme de contrôle, d'où la nouvelle référence `Tools/Fixtures/Witness/7D2`.
+
+| Marche FreeHands (bras libres contre phalanges au sol) | Herbe haute, un chasseur | Plaine rase, sans chasseur | Verdict |
+|---|---|---|---|
+| Graines 1000, 50 × 5 | **+1,42 [+0,17 ; +4,54]** | **−0,21 [−0,35 ; −0,05]** | conforme |
+| Graines 3000, 20 × 5 | +0,32 [−0,48 ; +3,83] | −0,13 [−0,45 ; +0,31] | même sens, non tranché |
+
+Le compromis est là : les bras libres coûtent sans chasseur (matière, coordination, rien à porter) et aident face à lui. La
+cible reste un milieu qui décline (W ≈ 0,14 contre 0,34), d'où des intervalles larges ; avec trois chasseurs, elle
+s'effondrait, et la forêt dense donnait un léger avantage aux bras (+0,09 [−0,01 ; +0,25]) : ce n'est pas le bon témoin pour
+cette voie.
 
 ### 7E — Facteurs et champs du monde
 

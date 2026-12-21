@@ -93,7 +93,7 @@ void UEvoJournalWidget::AddEntryWidget(const FEvoJournalEntry& Entry)
 
 static bool IsDiscovery(EEvoEventType Type)
 {
-	return Type == EEvoEventType::NewFood || Type == EEvoEventType::Innovation || Type == EEvoEventType::NewTrait
+	return Type == EEvoEventType::NewFood || Type == EEvoEventType::Innovation || Type == EEvoEventType::NewTrait || Type == EEvoEventType::BodyMilestone
 		|| Type == EEvoEventType::Speciation || Type == EEvoEventType::Adaptation;
 }
 

@@ -219,6 +219,7 @@ EEvoJournalCategory UEvoJournalSubsystem::GetEventJournalCategory(const UEvoSimu
 	case EEvoEventType::Speciation:
 	case EEvoEventType::Innovation:
 	case EEvoEventType::NewTrait:
+	case EEvoEventType::BodyMilestone:
 	case EEvoEventType::PopulationMilestone:
 	case EEvoEventType::PopulationBoom:
 	case EEvoEventType::Migration:
@@ -328,6 +329,23 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsyste
 	case EEvoEventType::NewTrait:
 		return FText::Format(LOCTEXT("NewTrait", "{0}: first individual with {1} at level {2} (its parent: {3})."),
 			Subject, TraitName(Simulation, Result.Trait), Count(Result.After), Count(Result.Before));
+	case EEvoEventType::BodyMilestone:
+	{
+		// Milestones of body forms (phase 7D-2): appearance, first use, first transmission, each with what was measured.
+		const bool bLegs = Result.Trait == TEXT("RegainedLegs"), bUpright = Result.Trait == TEXT("Upright");
+		const FText Form = bLegs ? LOCTEXT("FormRegainedLegs", "Legs regained") : bUpright ? LOCTEXT("FormUpright", "Upright posture") : LOCTEXT("FormHands", "Prehensile hands");
+		FNumberFormattingOptions Two;
+		Two.MaximumFractionalDigits = 2;
+		const FText Measures = bLegs ? FText::Format(LOCTEXT("MeasureLegs", "a pair that lay dormant bears {0} of the body again"), FText::AsPercent(Result.Before))
+			: bUpright ? FText::Format(LOCTEXT("MeasureUpright", "uprightness {0}, balance {1}"), FText::AsNumber(Result.Before, &Two), FText::AsNumber(Result.After, &Two))
+			: FText::Format(LOCTEXT("MeasureHands", "grasp {0}, thumb {1}"), FText::AsNumber(Result.Before, &Two), FText::AsNumber(Result.After, &Two));
+		switch (Result.Count)
+		{
+		case 0: return FText::Format(LOCTEXT("MilestoneAppears", "{0} · {1}: first individual ({2})."), Subject, Form, Measures);
+		case 1: return FText::Format(LOCTEXT("MilestoneUsed", "{0} · {1}: first use ({2})."), Subject, Form, Measures);
+		default: return FText::Format(LOCTEXT("MilestoneHanded", "{0} · {1}: handed down from a parent to its young ({2})."), Subject, Form, Measures);
+		}
+	}
 	case EEvoEventType::Adaptation:
 	{
 		// Explain which gene moved, so the player always knows why a species changed.

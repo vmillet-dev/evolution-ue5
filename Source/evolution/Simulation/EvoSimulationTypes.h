@@ -103,8 +103,113 @@ enum class EEvoCreatureAction : uint8
 	/** Caught the fever. */
 	Sick,
 	/** Dropped the seeds it carried (a tree may grow there). */
-	Seeds
+	Seeds,
+	/** Closed its hand on a piece of food to take it away (phase 7D-2). */
+	Grasp,
+	/** Let go of what it carried (fled, died, or could not keep it). */
+	Drop,
+	/** Took up one of its young (OtherId = the young). */
+	TakeYoung,
+	/** Held its hunter, or its prey, with its free limbs (OtherId = the other one). */
+	Wrestle
 };
+
+/**
+ * What an animal does with its free limbs (phase 7D-2): one load at a time. Saved (FEvoCreatureSave, v16): an animal reloaded
+ * in the middle of a grasp keeps what it holds. Food: the stock is debited when the hand closes, the energy credited only when
+ * it is eaten. Young: the young (Target, by Id) follows its carrier's cell and layer and makes no move of its own.
+ */
+enum class EEvoActionKind : uint8
+{
+	None,
+	Food,
+	Young
+};
+
+enum class EEvoActionPhase : uint8
+{
+	/** The limb reaches out (the move waits). */
+	Approach,
+	/** The digits close: at the end of it the stock is debited, or the young taken. */
+	Grasp,
+	/** Held while moving or standing. */
+	Transport,
+	/** Eaten from the hand. */
+	Consume
+};
+
+struct FEvoAction
+{
+	EEvoActionKind Kind = EEvoActionKind::None;
+	EEvoActionPhase Phase = EEvoActionPhase::Approach;
+	/** Index of the food carried (Food), -1 otherwise. */
+	int8 Food = -1;
+	/** Key of the pair that holds it in the body graph (0: unknown). */
+	uint8 PairKey = 0;
+	/** Steps left in Approach / Grasp; seconds held in Transport and Consume. */
+	float Timer = 0.f;
+	/** Food units held. */
+	float Amount = 0.f;
+	/** Young carried (Id), or INDEX_NONE. */
+	int32 Target = INDEX_NONE;
+	/** Cell the food was taken from (seeds of a fruit are dropped from there). */
+	int32 Origin = INDEX_NONE;
+
+	bool IsBusy() const { return Kind != EEvoActionKind::None; }
+	bool IsHolding() const { return Kind != EEvoActionKind::None && (Phase == EEvoActionPhase::Transport || Phase == EEvoActionPhase::Consume); }
+	/** The limb is still reaching or closing: the animal waits before moving. */
+	bool IsReaching() const { return Kind != EEvoActionKind::None && (Phase == EEvoActionPhase::Approach || Phase == EEvoActionPhase::Grasp); }
+};
+
+/**
+ * Food that went through the hands since the world was created or loaded (observation only, never saved): the balance of the
+ * stocks is initial + production = final + still held + eaten from the stock + eaten from the hand + lost, where what was
+ * taken leaves the stock at the grasp and what is dropped goes back to it (Deposited) up to its room (the rest is Lost).
+ */
+struct FEvoCarryLedger
+{
+	/** Per food (config order). */
+	double Taken[EvoMaxFoods] = {};
+	double HandEaten[EvoMaxFoods] = {};
+	double Deposited[EvoMaxFoods] = {};
+	double Lost[EvoMaxFoods] = {};
+	/** Eaten directly at a stock (every meal, hands or not). */
+	double StockEaten[EvoMaxFoods] = {};
+	int32 Grasps = 0;
+	int32 Drops = 0;
+	int32 YoungTaken = 0;
+	int32 YoungReleased = 0;
+	int32 Wrestles = 0;
+};
+
+/** What a body form was measured at (EvaluateMilestones): its two measures and the pair concerned. */
+struct FEvoMilestoneMeasure
+{
+	float First = 0.f;
+	float Second = 0.f;
+	/** Pair of the body graph (0: the whole body) and its index in the genome's array (INDEX_NONE: none). */
+	uint8 PairKey = 0;
+	int32 PairIndex = INDEX_NONE;
+	int32 OriginCarrier = INDEX_NONE;
+};
+
+/** Body forms whose first appearance, use and transmission the life registry keeps (phase 7D-2, bits of FEvoCreature::Milestones). */
+namespace EvoMilestones
+{
+	enum : uint8
+	{
+		RegainedLegs = 1 << 0,
+		Upright = 1 << 1,
+		PrehensileHands = 1 << 2
+	};
+	inline constexpr int32 Count = 3;
+	inline FName Id(int32 Index)
+	{
+		static const FName Names[Count] = { TEXT("RegainedLegs"), TEXT("Upright"), TEXT("PrehensileHands") };
+		return Names[FMath::Clamp(Index, 0, Count - 1)];
+	}
+	inline int32 IndexOf(FName Name) { for (int32 I = 0; I < Count; ++I) { if (Id(I) == Name) { return I; } } return INDEX_NONE; }
+}
 
 struct FEvoActionRecord
 {
@@ -289,11 +394,16 @@ struct FEvoCreature
 	bool bAlive = true;
 	/** Observation for the renderer (never read by the simulation, not saved): food index eaten this step, -2 meat, -1 nothing. */
 	int8 MealFood = -1;
-	/** A jump or pounce can reach this layer only while the animal has a foothold. */
+	/** A jump or pounce can reach this layer only while the animal has a foothold (a young held by its parent has none). */
 	bool IsInHuntingReach(uint8 HunterLayer) const
 	{
-		return bAlive && Layer == HunterLayer && State != EEvoCreatureState::Gliding;
+		return bAlive && Layer == HunterLayer && State != EEvoCreatureState::Gliding && CarrierId == INDEX_NONE;
 	}
+	/** Free limbs (phase 7D-2): what it holds, and the parent holding it (INDEX_NONE: on its own feet). Saved. */
+	FEvoAction Action;
+	int32 CarrierId = INDEX_NONE;
+	/** Body forms it shows (EvoMilestones bits), from its developed body at birth or load. Not saved. */
+	uint8 Milestones = 0;
 	/** Death cause index (EEvoDeathCause, then environment causes: see EvoDeath). */
 	uint8 DeathCause = 0;
 	/** Where its genes come from, and the children it had (life sheet; never read by the model, saved). */
@@ -871,7 +981,13 @@ enum class EEvoEventType : uint8
 	/** A historic first (Cause.Source = its Id). */
 	HistoricFirst		UMETA(DisplayName = "Historic first"),
 	/** A biological era begins (Cause.Source = its Id). */
-	Era					UMETA(DisplayName = "Era")
+	Era					UMETA(DisplayName = "Era"),
+	/**
+	 * A body form first seen, used or handed down (phase 7D-2): Trait = its Id (RegainedLegs, Upright, PrehensileHands),
+	 * Count = stage (0 appearance in a viable newborn, 1 first use, 2 first transmission), Before / After = its two measures.
+	 * The proof stays in the life registry (FEvoBodyMilestone) after the event leaves the history.
+	 */
+	BodyMilestone		UMETA(DisplayName = "Body milestone")
 };
 
 /** What brought an event about. */
@@ -1426,6 +1542,16 @@ struct EVOLUTION_API FEvoCreatureSave
 	// Version 12: life sheet.
 	UPROPERTY() FEvoGeneOrigins Origins;
 	UPROPERTY() int32 Offspring = 0;
+	// Version 16: free limbs (older saves: empty hands, nobody carried). Food by Id: the food list may have changed.
+	UPROPERTY() uint8 ActionKind = 0;
+	UPROPERTY() uint8 ActionPhase = 0;
+	UPROPERTY() float ActionTimer = 0.f;
+	UPROPERTY() FName ActionFood;
+	UPROPERTY() float ActionAmount = 0.f;
+	UPROPERTY() int32 ActionTarget = INDEX_NONE;
+	UPROPERTY() int32 ActionOrigin = INDEX_NONE;
+	UPROPERTY() uint8 ActionPairKey = 0;
+	UPROPERTY() int32 CarrierId = INDEX_NONE;
 };
 
 /** Saved offset layer of an environment factor. */
@@ -1468,8 +1594,10 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 *     registry; body gap of splits; representative of ancestor forms; development failures as cause 21.
 	 * 14: tips of the limbs in the body graph (phase 7D: digits, claw, opposition, dexterity); older graphs read plain paws.
 	 * 15: surfaces of the limbs in the body graph (phase 7D: wing membrane, webbing); older graphs read bare limbs.
+	 * 16: what the free limbs hold (phase 7D-2: food or a young, phase of the grasp) and the milestones of body forms in the
+	 *     life registry; older saves: empty hands, no milestone yet.
 	 */
-	static constexpr int32 CurrentVersion = 15;
+	static constexpr int32 CurrentVersion = 16;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never

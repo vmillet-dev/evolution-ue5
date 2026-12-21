@@ -1042,6 +1042,14 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 		Hash = HashCombine(Hash, GetTypeHash(static_cast<uint8>(C.State)));
 		Hash = FCrc::MemCrc32(C.Genome.Genes, sizeof(C.Genome.Genes), Hash);
 		Hash = FCrc::MemCrc32(C.Genome.Modules, sizeof(C.Genome.Modules), Hash);
+		// Free limbs (phase 7D-2), only when busy: empty hands hash as before.
+		if (C.Action.IsBusy() || C.CarrierId != INDEX_NONE)
+		{
+			const FEvoAction& A = C.Action;
+			Hash = HashCombine(Hash, GetTypeHash(static_cast<uint8>(A.Kind) | (static_cast<uint8>(A.Phase) << 4)));
+			for (const float Value : { A.Timer, A.Amount }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
+			for (const int32 Value : { static_cast<int32>(A.Food), A.Target, A.Origin, C.CarrierId }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
+		}
 		// Body graph field by field (never padding), only when present: genomes without one hash as before.
 		const FEvoBodyGenome& Body = C.Genome.BodyGraph;
 		if (Body.IsPresent())
@@ -1205,6 +1213,19 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 		Save.FeedTimer = C.FeedTimer;
 		Save.Origins = C.Origins;
 		Save.Offspring = C.Offspring;
+		// Version 16: free limbs (empty hands write nothing).
+		if (C.Action.IsBusy())
+		{
+			Save.ActionKind = static_cast<uint8>(C.Action.Kind);
+			Save.ActionPhase = static_cast<uint8>(C.Action.Phase);
+			Save.ActionTimer = C.Action.Timer;
+			Save.ActionFood = Foods.IsValidIndex(C.Action.Food) ? Foods[C.Action.Food]->Id : NAME_None;
+			Save.ActionAmount = C.Action.Amount;
+			Save.ActionTarget = C.Action.Target;
+			Save.ActionOrigin = C.Action.Origin;
+			Save.ActionPairKey = C.Action.PairKey;
+		}
+		Save.CarrierId = C.CarrierId;
 	}
 }
 
@@ -1427,6 +1448,53 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		{
 			C.ThinkTimer = Rng.FRandRange(0.f, GetTuning(ArchetypeIndex).ThinkInterval);
 		}
+		if (C.Genome.BodyGraph.IsPresent())
+		{
+			FEvoMilestoneMeasure Measures[EvoMilestones::Count];
+			C.Milestones = EvaluateMilestones(C.Genome, C.Phenotype, Measures);
+		}
+		// Version 16: what the free limbs hold (food found again by Id: a food gone from the config is lost with it).
+		if (Snapshot.Version >= 16 && Save.ActionKind != 0 && Save.ActionKind <= static_cast<uint8>(EEvoActionKind::Young))
+		{
+			C.Action.Kind = static_cast<EEvoActionKind>(Save.ActionKind);
+			C.Action.Phase = static_cast<EEvoActionPhase>(FMath::Min<uint8>(Save.ActionPhase, static_cast<uint8>(EEvoActionPhase::Consume)));
+			C.Action.Timer = Save.ActionTimer;
+			C.Action.Food = static_cast<int8>(Save.ActionFood.IsNone() ? INDEX_NONE : FindFood(Save.ActionFood));
+			C.Action.Amount = Save.ActionAmount;
+			C.Action.Target = Save.ActionTarget;
+			C.Action.Origin = Grid->IsValidCell(Save.ActionOrigin) ? Save.ActionOrigin : INDEX_NONE;
+			C.Action.PairKey = Save.ActionPairKey;
+			if (C.Action.Kind == EEvoActionKind::Food && C.Action.Food < 0) { C.Action = FEvoAction(); }
+		}
+		C.CarrierId = Snapshot.Version >= 16 ? Save.CarrierId : INDEX_NONE;
+	}
+	// Links between a carrier and its young, by Id whatever the order: both sides must agree, the young stands where it is held.
+	for (FEvoCreature& C : Creatures)
+	{
+		if (C.CarrierId != INDEX_NONE)
+		{
+			const int32 CarrierIndex = FindCreatureIndex(C.CarrierId);
+			const FEvoCreature* Carrier = CarrierIndex != INDEX_NONE ? &Creatures[CarrierIndex] : nullptr;
+			if (!Carrier || Carrier->Action.Kind != EEvoActionKind::Young || Carrier->Action.Phase != EEvoActionPhase::Transport || Carrier->Action.Target != C.Id)
+			{
+				C.CarrierId = INDEX_NONE;
+			}
+			else
+			{
+				C.Cell = Carrier->Cell;
+				C.Layer = C.TargetLayer = Carrier->Layer;
+				C.TargetCell = INDEX_NONE;
+				C.MoveProgress = 0.f;
+			}
+		}
+	}
+	for (FEvoCreature& C : Creatures)
+	{
+		if (C.Action.Kind == EEvoActionKind::Young && C.Action.Phase == EEvoActionPhase::Transport)
+		{
+			const int32 YoungIndex = FindCreatureIndex(C.Action.Target);
+			if (YoungIndex == INDEX_NONE || Creatures[YoungIndex].CarrierId != C.Id) { C.Action = FEvoAction(); }
+		}
 	}
 	RebuildOccupancy();
 	// Older saves have no lineage records (the second test also catches any species left without one).
@@ -1442,6 +1510,8 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	ClimateEventDrift = Snapshot.Version >= 5 ? Snapshot.ClimateEventDrift : GlobalTemperatureDrift;
 	Chronicle = Snapshot.Chronicle;
 	Life = Snapshot.Life;
+	RebuildMilestoneSeen();
+	CarryLedger = FEvoCarryLedger();
 	if (Life.Num() == 0)
 	{
 		// Older saves: the families start with the animals alive, in the order of their births.

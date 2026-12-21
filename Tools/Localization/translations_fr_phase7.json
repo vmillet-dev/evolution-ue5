@@ -49,5 +49,19 @@
 "Eight species and 1200 inhabitants": "Huit espèces et 1 200 habitants",
 "At least one pair of limbs ends in a hand (separate digits, an opposed thumb) that holds.": "Au moins une paire de membres se termine par une main (doigts séparés, pouce opposable) qui tient.",
 "Swimming with webbed limbs": "Nager avec des membres palmés",
-"Powered flight with wings": "Vol battu avec des ailes"
+"Powered flight with wings": "Vol battu avec des ailes",
+"first legs regained": "premières pattes retrouvées",
+"A lineage that had lost a pair of legs walks on it again.": "Une lignée qui avait perdu une paire de pattes marche de nouveau dessus.",
+"first upright form": "première forme dressée",
+"A body stands up on one pair of legs, balanced.": "Un corps se dresse sur une seule paire de pattes, en équilibre.",
+"first prehensile hands": "premières mains préhensiles",
+"Free forelimbs close a thumb on what they hold.": "Des membres avant libres referment un pouce sur ce qu’ils tiennent.",
+"a pair that lay dormant bears {0} of the body again": "une paire restée en sommeil porte de nouveau {0} du corps",
+"uprightness {0}, balance {1}": "redressement {0}, équilibre {1}",
+"grasp {0}, thumb {1}": "prise {0}, pouce {1}",
+"Upright posture": "Posture dressée",
+"Prehensile hands": "Mains préhensiles",
+"{0} · {1}: first individual ({2}).": "{0} · {1} : premier individu ({2}).",
+"{0} · {1}: first use ({2}).": "{0} · {1} : première utilisation ({2}).",
+"{0} · {1}: handed down from a parent to its young ({2}).": "{0} · {1} : transmission d’un parent à son petit ({2})."
 }

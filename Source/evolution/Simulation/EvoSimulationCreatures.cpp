@@ -154,6 +154,12 @@ void UEvoSimulationSubsystem::SetCreatureLayer(FEvoCreature& C, uint8 NewLayer)
 {
 	if (C.Layer != NewLayer)
 	{
+		// A young held goes up or down with its carrier (phase 7D-2): the same path as a move between cells.
+		if (C.Action.Kind == EEvoActionKind::Young)
+		{
+			RelocateCreature(C, C.Cell, NewLayer);
+			return;
+		}
 		AdjustLayer(C, -1);
 		C.Layer = NewLayer;
 		AdjustLayer(C, 1);
@@ -163,7 +169,8 @@ void UEvoSimulationSubsystem::SetCreatureLayer(FEvoCreature& C, uint8 NewLayer)
 
 void UEvoSimulationSubsystem::StartMove(FEvoCreature& C, int32 Target, uint8 TargetLayer)
 {
-	if (C.Layer == CanopyLayer && TargetLayer <= CanopyLayer && Target != C.Cell && CanLaunchGlide(C) && CanLandGlide(C, Target, TargetLayer))
+	// No glide with a young in the arms (phase 7D-2).
+	if (C.Layer == CanopyLayer && TargetLayer <= CanopyLayer && Target != C.Cell && C.Action.Kind != EEvoActionKind::Young && CanLaunchGlide(C) && CanLandGlide(C, Target, TargetLayer))
 	{
 		C.State = EEvoCreatureState::Gliding;
 	}
@@ -344,6 +351,11 @@ int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Ge
 	// A birth has developed the body already (viability): the same phenotype, not a second development.
 	C.Phenotype = Developed ? *Developed : ComputePhenotype(Genome, ArchetypeIndex);
 	C.Abilities = AbilitiesOf(C);
+	if (C.Genome.BodyGraph.IsPresent())
+	{
+		FEvoMilestoneMeasure Measures[EvoMilestones::Count];
+		C.Milestones = EvaluateMilestones(C.Genome, C.Phenotype, Measures);
+	}
 	C.LifespanScale = 1.f + Rng.FRandRange(-Tuning.LifespanJitter, Tuning.LifespanJitter);
 	C.Phenotype.Lifespan *= C.LifespanScale;
 	C.Cell = Cell;
@@ -397,6 +409,17 @@ void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause, float C
 	}
 	C.DeathCause = static_cast<uint8>(FMath::Clamp(Cause, 0, 255));
 	RememberDeath(C);
+	// Free limbs (phase 7D-2): what it held falls on the spot, a young it held is put down; a young held is let go of.
+	if (C.Action.IsBusy()) { DropLoad(C); }
+	if (C.CarrierId != INDEX_NONE)
+	{
+		const int32 CarrierIndex = FindCreatureIndex(C.CarrierId);
+		if (CarrierIndex != INDEX_NONE && Creatures[CarrierIndex].Action.Kind == EEvoActionKind::Young && Creatures[CarrierIndex].Action.Target == C.Id)
+		{
+			Creatures[CarrierIndex].Action = FEvoAction();
+		}
+		C.CarrierId = INDEX_NONE;
+	}
 
 	if (CreatureCount.IsValidIndex(C.Cell) && CreatureCount[C.Cell] > 0)
 	{
@@ -486,19 +509,9 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 
 	auto MoveTo = [this](FEvoCreature& C, int32 NewCell, uint8 ArrivalLayer)
 	{
-		// SetCreatureLayer resets TargetLayer, so keep the intended landing layer by value.
-		TrackMove(C, NewCell);
-		AdjustLayer(C, -1);
-		--CreatureCount[C.Cell];
-		++CreatureCount[NewCell];
-		if (C.Diet != EEvoDiet::Herbivore)
-		{
-			--PredatorCount[C.Cell];
-			++PredatorCount[NewCell];
-		}
-		C.Cell = NewCell;
-		C.Layer = C.TargetLayer = ArrivalLayer;
-		AdjustLayer(C, 1);
+		// SetCreatureLayer resets TargetLayer, so keep the intended landing layer by value. One path for every move, the
+		// young held included (phase 7D-2).
+		RelocateCreature(C, NewCell, ArrivalLayer);
 	};
 
 	for (int32 Index = 0; Index < NumAtStart; ++Index)
@@ -526,8 +539,17 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		C.FeedTimer -= Dt;
 		C.MealFood = -1;
 
-		// Habitat lost to a power, depleted cover, or an offspring lacking the parental adaptation.
-		if (!CanOccupy(C, C.Cell, C.Layer) && C.State != EEvoCreatureState::Gliding)
+		// A young held by its parent (phase 7D-2): let go of if the parent no longer holds it.
+		if (C.CarrierId != INDEX_NONE)
+		{
+			const int32 CarrierIndex = FindCreatureIndex(C.CarrierId);
+			const bool bHeld = CarrierIndex != INDEX_NONE && Creatures[CarrierIndex].bAlive && Creatures[CarrierIndex].Action.Kind == EEvoActionKind::Young
+				&& Creatures[CarrierIndex].Action.Target == C.Id && Creatures[CarrierIndex].Cell == C.Cell;
+			if (!bHeld) { C.CarrierId = INDEX_NONE; }
+		}
+		// Habitat lost to a power, depleted cover, or an offspring lacking the parental adaptation (a young held up a tree
+		// stays in its parent's arms).
+		if (C.CarrierId == INDEX_NONE && !CanOccupy(C, C.Cell, C.Layer) && C.State != EEvoCreatureState::Gliding)
 		{
 			if (IsWalkable(C.Cell)) { SetCreatureLayer(C, GroundLayer); }
 			else if (CanOccupy(C, C.Cell, static_cast<uint8>(EEvoHabitatLayer::Water)))
@@ -577,13 +599,33 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			C.Health = FMath::Min(1.f, C.Health + T.HealthRegenPerSecond * Dt);
 		}
 
-		if (C.TargetCell != INDEX_NONE)
+		// Free limbs (phase 7D-2): the limb reaching or closing, what it holds, and its weight (nothing for an empty hand).
+		float Load = 0.f;
+		if (C.Action.IsBusy())
+		{
+			UpdateAction(C, Dt);
+			Load = GetLoadShare(C);
+			if (Load > 0.f)
+			{
+				const float Effort = Config->CarryBurn * Load * C.Phenotype.BaseBurn;
+				MovementBurn += Effort;
+				Burn += Effort;
+			}
+		}
+
+		if (C.TargetCell != INDEX_NONE && C.Action.IsReaching())
+		{
+			// The move waits for the hand to close.
+			C.State = EEvoCreatureState::Idle;
+		}
+		else if (C.TargetCell != INDEX_NONE)
 		{
 			const bool bGliding = C.State == EEvoCreatureState::Gliding;
 			C.State = bGliding ? EEvoCreatureState::Gliding : EEvoCreatureState::Walking;
-			MovementBurn = C.Phenotype.MoveBurn * (bGliding ? Config->GlideBurnScale : 1.f);
-			Burn += MovementBurn;
-			C.MoveProgress += GetCreatureMoveRate(C) * Dt;
+			const float MoveBurn = C.Phenotype.MoveBurn * (bGliding ? Config->GlideBurnScale : 1.f);
+			MovementBurn += MoveBurn;
+			Burn += MoveBurn;
+			C.MoveProgress += Load > 0.f ? GetCreatureMoveRate(C) * (1.f - Config->CarrySlow * Load) * Dt : GetCreatureMoveRate(C) * Dt;
 			if (C.MoveProgress >= 1.f)
 			{
 				const int32 Departure = C.Cell;
@@ -595,6 +637,8 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				else if (CanOccupy(C, C.TargetCell, C.TargetLayer))
 				{
 					MoveTo(C, C.TargetCell, C.TargetLayer);
+					// A walk on the ground is the first use of legs found again, or of an upright gait (observation only).
+					if (C.Milestones && C.Layer == GroundLayer) { ObserveMilestoneUse(C, EvoMilestones::RegainedLegs | EvoMilestones::Upright); }
 				}
 				C.TargetLayer = C.Layer;
 				C.TargetCell = INDEX_NONE;
@@ -614,7 +658,9 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 
 			// Each layer has its own foods (grass on the ground, fruit in the canopy, carcasses...) and its own
 			// competitors: the creature eats the food its body digests best among those left in its cell.
-			const bool bHungry = C.Energy < C.Phenotype.MaxEnergy * 0.98f;
+			// Food held in the hand is eaten first, wherever it stands (phase 7D-2): no other meal this step.
+			const bool bHandMeal = C.Action.Kind == EEvoActionKind::Food && EatFromHand(C, Dt);
+			const bool bHungry = !bHandMeal && C.Energy < C.Phenotype.MaxEnergy * 0.98f;
 			int32 Food = INDEX_NONE;
 			float DietScale = 0.f, Digestion = 0.f, MinFood = 0.f, BestWorth = 0.f, RateScale = 1.f, Handling = 0.f;
 			if (bHungry)
@@ -697,7 +743,10 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 					}
 				}
 				CellFood -= Eaten;
+				CarryLedger.StockEaten[Food] += Eaten;
 				C.Energy += static_cast<float>(Eaten * FoodValue);
+				// Picking with the hands is the first use of prehensile hands (observation only).
+				if ((C.Milestones & EvoMilestones::PrehensileHands) && RateScale != 1.f) { ObserveMilestoneUse(C, EvoMilestones::PrehensileHands); }
 				if (Species.IsValidIndex(C.SpeciesId))
 				{
 					FEvoSelectionTally& Tally = Species[C.SpeciesId].SelectionTally;
@@ -738,7 +787,8 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 
 			FEvoCreature& Thinker = Creatures[Index];
 			Thinker.ThinkTimer -= Dt;
-			if (Thinker.ThinkTimer <= 0.f && Thinker.FeedTimer <= 0.f)
+			// A young held by its parent makes no move of its own (phase 7D-2).
+			if (Thinker.ThinkTimer <= 0.f && Thinker.FeedTimer <= 0.f && Thinker.CarrierId == INDEX_NONE)
 			{
 				Thinker.ThinkTimer = T.ThinkInterval * Rng.FRandRange(0.6f, 1.4f);
 				const bool bThreatened = Thinker.Diet == EEvoDiet::Herbivore && GetLayerPredators(Thinker.Cell, Thinker.Layer) > 0;
@@ -749,6 +799,8 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				if (!bSatisfied && !bResting)
 				{
 					ChooseDestination(Thinker);
+					// Leaving with free limbs: one of its young, or a handful of what it was eating (nothing for other bodies).
+					if (Thinker.Phenotype.Body.CarryGrasp > 0.f) { ConsiderTaking(Thinker, Food); }
 				}
 			}
 		}
@@ -887,7 +939,26 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 	};
 	const float Visibility = (1.f - Config->Concealment * Hidden(Prey)) * (1.f + Config->Ambush * Hidden(Hunter))
 		* (1.f + Config->Exposure * FMath::Clamp(Prey.Phenotype.Body.Stature - 1.f, 0.f, 1.5f));
-	const float Chance = Archetype->HuntSuccess
+	// Wrestling (phase 7D-2): free limbs on either side hold on or push off, weighed by the body behind them, against defense
+	// and mass already counted below. Both pay for it, won or lost; the gain is capped. Nothing between bodies without them.
+	float Wrestle = 1.f;
+	const float HunterHold = Hunter.Phenotype.Body.CarryGrasp >= Config->MinCarryGrasp ? Hunter.Phenotype.Body.CarryGrasp : 0.f;
+	const float PreyHold = Prey.Phenotype.Body.CarryGrasp >= Config->MinCarryGrasp ? Prey.Phenotype.Body.CarryGrasp : 0.f;
+	if (HunterHold > 0.f || PreyHold > 0.f)
+	{
+		const float Edge = Config->WrestleWeight * Advantage(HunterHold * Hunter.Phenotype.BodyMass, PreyHold * Prey.Phenotype.BodyMass);
+		Wrestle = 1.f + FMath::Clamp(Edge, -Config->WrestleCap, Config->WrestleCap);
+		const float HunterCost = Config->WrestleBurn * Hunter.Phenotype.MoveBurn;
+		const float PreyCost = Config->WrestleBurn * Prey.Phenotype.MoveBurn;
+		Hunter.Energy -= HunterCost;
+		Prey.Energy -= PreyCost;
+		if (Species.IsValidIndex(Hunter.SpeciesId)) { Species[Hunter.SpeciesId].SelectionTally.MoveBurn += HunterCost; }
+		if (Species.IsValidIndex(Prey.SpeciesId)) { Species[Prey.SpeciesId].SelectionTally.MoveBurn += PreyCost; }
+		++CarryLedger.Wrestles;
+		RecordAction(Hunter, EEvoCreatureAction::Wrestle, Prey.Id);
+		RecordAction(Prey, EEvoCreatureAction::Wrestle, Hunter.Id);
+	}
+	const float Chance = Wrestle * Archetype->HuntSuccess
 		* (1.f + Advantage(Hunter.Phenotype.Speed, Prey.Phenotype.Speed))
 		* (1.f + 0.65f * Advantage(Hunter.Phenotype.BodyMass, Prey.Phenotype.BodyMass))
 		* (1.f + 0.5f * Advantage(Sight(Hunter), Sight(Prey)))
@@ -949,17 +1020,8 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 		if (bPounce && CanOccupy(Hunter, Prey.Cell, Hunter.Layer) && CreatureCount.IsValidIndex(Prey.Cell))
 		{
 			// The hunter lands where the prey stood (in the same layer).
-			const uint8 Layer = Hunter.Layer;
-			TrackMove(Hunter, Prey.Cell);
-			AdjustLayer(Hunter, -1);
-			--CreatureCount[Hunter.Cell];
-			--PredatorCount[Hunter.Cell];
 			Hunter.FacingCell = Prey.Cell;
-			Hunter.Cell = Prey.Cell;
-			++CreatureCount[Hunter.Cell];
-			++PredatorCount[Hunter.Cell];
-			Hunter.TargetLayer = Layer;
-			AdjustLayer(Hunter, 1);
+			RelocateCreature(Hunter, Prey.Cell, Hunter.Layer);
 		}
 		KillCreature(Prey, EEvoDeathCause::Predation, Leftover);
 	}
@@ -976,6 +1038,8 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 void UEvoSimulationSubsystem::Flee(FEvoCreature& Prey, int32 FromCell)
 {
 	Prey.Intention = EEvoIntention::Flee;
+	// Food in the hand is dropped to run (a young held is kept); a grasp under way is given up (phase 7D-2).
+	if (Prey.Action.Kind == EEvoActionKind::Food || Prey.Action.IsReaching()) { DropLoad(Prey); }
 	if (Prey.TargetCell != INDEX_NONE)
 	{
 		return;
@@ -1364,6 +1428,8 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	const int32 ParentCell = Parent.Cell;
 	uint8 ParentModules[EvoMaxModules];
 	FMemory::Memcpy(ParentModules, Parent.Genome.Modules, sizeof(ParentModules));
+	// Body forms the parents show: a young showing one too may have got it from them (milestones, observation only).
+	const uint8 ParentForms = Parent.Milestones | (Mate ? Mate->Milestones : 0);
 
 	// Parent reference is invalid after AddCreature (array growth).
 	int32 Inserted = 0;
@@ -1399,6 +1465,7 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		Creatures[ChildIndex].OtherParentId = OtherId;
 		Creatures[ChildIndex].Origins = ChildOrigins[K];
 		RememberBirth(Creatures[ChildIndex]);
+		if (Creatures[ChildIndex].Milestones) { ObserveBirthMilestones(Creatures[ChildIndex], ParentForms); }
 		Creatures[ChildIndex].Ecology.Colony = Colony;
 		if (Colonies.IsValidIndex(Colony)) { ++Colonies[Colony].Births; }
 		if (!Research.Traits.IsEmpty()) { TrackBirth(Creatures[ChildIndex], ParentCarries); }

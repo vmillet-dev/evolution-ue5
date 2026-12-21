@@ -1,0 +1,12 @@
+# Parity control of phase 7D-2: the witness benches with the milestones of body forms out of reach (observation only, but
+# their events count in the checksum). Must give the checksums of the 7D1b reference exactly:
+#   .\Tools\Witness.ps1 -Name <n> -Scripts bench_witness_nomilestones ; .\Tools\CompareBench.ps1 Tools\Fixtures\Witness\7D1b <n>
+wait 3
+evo.Config UprightMin 2
+evo.Config RegainedBearing 2
+evo.Config HandsMinGrasp 100
+evo.Bench 10 10 0 1
+evo.Bench 10 12 3 1
+evo.Bench 10 30 5 1
+wait 1
+evo.Quit

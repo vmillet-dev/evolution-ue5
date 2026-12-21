@@ -503,6 +503,56 @@ namespace EvoGaitTests
 				Rows += 2;
 				UE_LOG(LogEvolution, Display, TEXT("  gestures: hand to mouth %.2f to %.2f arm lengths (%s); hand over hand on a trunk %.2f to %.2f arm lengths ahead of the shoulder (%s)"),
 					Nearest, Farthest, bFeed ? TEXT("pass") : TEXT("fail"), ClimbLow, ClimbHigh, bClimb ? TEXT("pass") : TEXT("fail"));
+
+				// Free limbs at work (phase 7D-2): the hand goes to its target (down to the ground, up to the tips of the branches)
+				// much closer than at rest; the load is held in front of the chest with the hand closed on it; both arms push
+				// forward in a wrestle.
+				float Error[2] = {}, Rest[2] = {};
+				for (int32 Side = 0; Side < 2; ++Side)
+				{
+					for (const bool bReaching : { false, true })
+					{
+						FEvoSkeletonInput In = EvoProbe::MakeInput(Set, *Config, Hands->Genome, P, EvoProbe::EAction::Rest, 0.f, true);
+						In.ReachAmount = 1.f;
+						In.ReachHigh = Side == 0 ? -1.f : 1.f;
+						In.GraspClose = 1.f;
+						EvoSkeleton::Build(Set.Skeleton, In, Pose);
+						if (!Pose.bReach) { continue; }
+						const FVector Target = Pose.ReachTarget;
+						if (!bReaching)
+						{
+							In.ReachAmount = 0.f;
+							EvoSkeleton::Build(Set.Skeleton, In, Pose);
+							float RestTip = UE_BIG_NUMBER;
+							Stubs(Pose, [&](const FEvoLimbMark& M) { if (M.Side > 0.f) { RestTip = FMath::Min(RestTip, FVector::Dist(M.Tip, Target) / FMath::Max(Reach, 1e-3f)); } });
+							Rest[Side] = RestTip;
+						}
+						else { Error[Side] = FVector::Dist(Pose.ReachTip, Target) / FMath::Max(Reach, 1e-3f); }
+					}
+				}
+				const bool bReach = Error[0] < 0.35f && Error[1] < 0.35f && Error[0] < Rest[0] - 0.2f && Error[1] < Rest[1] - 0.2f;
+				FEvoSkeletonInput Holding = EvoProbe::MakeInput(Set, *Config, Hands->Genome, P, EvoProbe::EAction::Walk, 0.3f, true);
+				Holding.HoldAmount = 1.f;
+				Holding.GraspClose = 1.f;
+				Holding.HeldSize = 0.2f;
+				EvoSkeleton::Build(Set.Skeleton, Holding, Pose);
+				const int32 HeldBeads = Pose.Beads.Num();
+				const FVector Along = Pose.Trunk.Rotation.GetAxisX();
+				const float Front = Pose.bHeld ? ((Pose.HeldPoint - Pose.Trunk.Origin) | Along) / FMath::Max(Reach, 1e-3f) : -1.f;
+				const float Away = Pose.bHeld ? FVector::Dist(Pose.HeldPoint, Pose.Trunk.Origin) / FMath::Max(Reach, 1e-3f) : 99.f;
+				Holding.HeldSize = 0.f;
+				EvoSkeleton::Build(Set.Skeleton, Holding, Pose);
+				const bool bHold = Front > 0.f && Away < 2.5f && HeldBeads == Pose.Beads.Num() + 1;
+				FEvoSkeletonInput Push = EvoProbe::MakeInput(Set, *Config, Hands->Genome, P, EvoProbe::EAction::Rest, 0.f, true);
+				Push.WrestleAmount = 1.f;
+				EvoSkeleton::Build(Set.Skeleton, Push, Pose);
+				float Forward = UE_BIG_NUMBER;
+				Stubs(Pose, [&](const FEvoLimbMark& M) { Forward = FMath::Min(Forward, ((M.Tip - M.Root) | Pose.Trunk.Rotation.GetAxisX()) / FMath::Max(M.Length, 1e-3f)); });
+				const bool bWrestle = Forward > 0.6f;
+				Failed += !bReach + !bHold + !bWrestle;
+				Rows += 3;
+				UE_LOG(LogEvolution, Display, TEXT("  gestures: reach to the ground %.2f arm lengths from the target (rest %.2f), to the branch tips %.2f (rest %.2f) (%s); load held %.2f arm lengths in front of the trunk centre, %.2f from it (%s); wrestle arms %.2f ahead (%s)"),
+					Error[0], Rest[0], Error[1], Rest[1], bReach ? TEXT("pass") : TEXT("fail"), Front, Away, bHold ? TEXT("pass") : TEXT("fail"), Forward, bWrestle ? TEXT("pass") : TEXT("fail"));
 			}
 			if (Winged)
 			{

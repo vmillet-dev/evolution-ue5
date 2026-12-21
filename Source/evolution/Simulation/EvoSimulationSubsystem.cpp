@@ -169,6 +169,8 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 
 	Creatures.Reset();
 	Life = FEvoLifeRegistry();
+	MilestoneSeen = 0;
+	CarryLedger = FEvoCarryLedger();
 	PendingDeaths.Reset();
 	Species.Reset();
 	NextCreatureId = 1;
@@ -956,6 +958,10 @@ bool UEvoSimulationSubsystem::DevSetGenome(int32 CreatureId, const FEvoGenome& G
 		C.Age = C.Phenotype.MaturityAge;
 		C.ReproCooldown = C.Phenotype.ReproCooldown;
 		C.Abilities = AbilitiesOf(C);
+		FEvoMilestoneMeasure Measures[EvoMilestones::Count];
+		C.Milestones = EvaluateMilestones(C.Genome, C.Phenotype, Measures);
+		// A body without free limbs lets go of what it held.
+		if (C.Action.IsBusy() && C.Phenotype.Body.CarryGrasp < Config->MinCarryGrasp) { DropLoad(C); }
 		return true;
 	}
 	return false;

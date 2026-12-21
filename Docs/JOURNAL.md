@@ -504,3 +504,39 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     confirmée. Pouce : graines 1000 à 100 × 5, +0,013 [+0,002 ; +0,024], mais témoin +0,019 [−0,014 ; +0,063] ; graines 3000
     à 20 × 3, +0,001 : l'avantage n'est pas propre aux fruits hauts. Tranché : aucune des deux marches ne passe ; leurs effets
     sont de 1 à 2 % et le bénéfice doit être revu (pas la mutation).
+- 21/12/2026 : **7D-2 — actions des membres libres et premières historiques** (`Simulation/EvoSimulationActions.cpp`,
+  conception dans `Docs/PHASE_7_CORPS.md`). Une action à la fois par animal (`FEvoAction` : approche, prise, transport, repas à
+  la main), sauvée en v16 (témoin `EvoV15.sav`). Le stock est débité à la prise, l'énergie créditée à l'ingestion ; ce qui
+  tombe (fuite, mort, 60 s sans manger) retourne au stock jusqu'à sa place. Seuls les membres qui ne marchent pas portent
+  (`CarryGrasp` exclut désormais les paires au contact du sol). Un parent porte un petit (un seul porteur, pas de cycle,
+  compté une fois, hors de portée des chasseurs, posé légalement), tous les déplacements passent par `RelocateCreature`.
+  Lutte dans `TryHunt` (± 30 % au plus, payée des deux côtés). Gestes : portée vers le stock, doigts qui se ferment, charge
+  devant la poitrine, petit dans les bras, bras en avant dans la lutte. Premières `RegainedLegs`, `Upright`,
+  `PrehensileHands` : apparition, première utilisation (après l'apparition) et première transmission, preuves dans le
+  registre de vie (témoin, parents, case, pas, mesures, chaîne de la 7B, mères, génome) ; événement `BodyMilestone` ; trois
+  premières de plus dans `DA_Chronicle` (réglages par défaut version 1) par la règle générique `Milestone`. Voie
+  quadrupède → bipède : marche `FreeHands` (charte des voies, version 5). `evo.Milestones`, ligne « Bench milestones ».
+
+  Vérifié :
+  - `evo.TestActions` 51/51 : bilan de l'herbe 27 888,31 = 27 504,32 + mangé 383,98 (dont 22,95 à la main), résidu 0,00004 ;
+    deux rivaux prennent 28,2 et 20,0 (poignée de 28,7) ; fuite et mort en pleine prise ; sauvegarde en pleine prise relue au
+    même checksum, puis 30 pas identiques à la partie ininterrompue ; petit porté (suit sa case, sa couche, n'est pas
+    chassable, relié de nouveau au chargement, posé à sa mort et à son âge, recensement exact) ; une lutte ; mains apparues
+    chez #94 (parent #92), transmises, utilisées ; première écrite après le départ de l'événement de l'historique ;
+    rechargement sans doublon ; forme dressée enregistrée ;
+  - `evo.TestHands` 56/56, `evo.TestBodyGraph` PASSED (1 030 anciens corps identiques à l'oracle), podium 346/346 avec trois
+    lignes de gestes (portée à 0,00 bras de la cible contre 0,47 au sol et 1,56 en cime au repos ; charge à 1,15 bras devant
+    le tronc ; bras à 0,91 en avant dans la lutte), validateur 35/35, `evo.Events` PASSED, `life.txt` 2/2, `research.txt`
+    PASSED, sauvegardes v2 à v15 relues et permutation au même checksum, localisation sans phrase manquante ;
+  - parité : premières hors d'atteinte (`bench_witness_nomilestones.txt`), 30 parties identiques bit à bit à 7D1b sur le
+    binaire final. Avec les premières, seule la somme de contrôle change (événements). Nouvelle référence
+    `Tools/Fixtures/Witness/7D2` : 62,1 / 80,8 / 431,0, 30 rejeux identiques, corps et articulations identiques ; aucune
+    action dans ces parties ; forme dressée vue dans 9, 10 et 10 parties sur 10 vers la 4e minute ;
+  - coût : créatures 0,049 ms par pas à 170 individus (0,29 µs par individu, 7D1b 0,30), phénotype 1,11 µs, individu 3 352
+    octets ;
+  - marche FreeHands (bras libres contre phalanges au sol, mêmes extrémités) : graines 1000 à 50 × 5, herbe haute et un
+    chasseur +1,42 [+0,17 ; +4,54], plaine rase sans chasseur −0,21 [−0,35 ; −0,05], conforme ; graines 3000 à 20 × 5,
+    +0,32 [−0,48 ; +3,83] et −0,13 [−0,45 ; +0,31], même sens non tranché. Premier essai (trois chasseurs, témoin forêt
+    dense) : cible effondrée, témoin +0,09 [−0,01 ; +0,25], non conforme ; d'où un chasseur et la plaine rase de la roadmap ;
+  - trouvé en passant : `evo.TestChronicle forest` échoue (« the grass that recedes is not told ») avec ou sans les premières,
+    donc déjà avec la biologie de la 7D-1 ; l'essai n'avait plus tourné depuis la phase 6. Non traité dans ce lot.

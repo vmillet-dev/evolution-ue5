@@ -53,6 +53,12 @@ struct EVOLUTION_API FEvoWorldRule
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule") FName Trait;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule") float TraitMinimum = 0.5f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule", meta = (ClampMin = "1")) int32 Carriers = 1;
+
+	/**
+	 * Milestone of a body form kept by the life registry (RegainedLegs, Upright, PrehensileHands...): met once its first viable
+	 * newborn was recorded. The proof is persistent, so the rule is met even when the event left the history (phase 7D-2).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule") FName Milestone;
 };
 
 /** Written once in the history of a planet. */
@@ -142,4 +148,11 @@ public:
 
 	const FEvoFirstDefinition* FindFirst(FName Id) const { return Firsts.FindByPredicate([Id](const FEvoFirstDefinition& F) { return F.Id == Id; }); }
 	const FEvoEraDefinition* FindEra(FName Id) const { return Eras.FindByPredicate([Id](const FEvoEraDefinition& E) { return E.Id == Id; }); }
+
+	/** Version of the defaults this asset holds: newer ones add their firsts on load (by Id, the owner's edits kept). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chronicle") int32 DefaultsVersion = 0;
+	static constexpr int32 CurrentDefaultsVersion = 1;
+	/** Adds the firsts of the newer defaults that are missing (version 1, phase 7D-2: legs regained, upright, hands). */
+	void Upgrade();
+	virtual void PostLoad() override;
 };

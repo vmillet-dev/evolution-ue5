@@ -533,7 +533,8 @@ void EvoBodyGraph::Develop(const FEvoBodyGenome& Body, const FEvoBodyDevelopment
 			P.Dig = FreeDig[I] * Seated;
 			Out.Grasp += P.Grasp;
 			Out.Dig += P.Dig;
-			Out.CarryGrasp += FreeGrasp[I] * (1.f - P.Bearing);
+			// What can be held on the move (phase 7D-2): a limb that walks, even without bearing (it touches the ground), holds nothing.
+			Out.CarryGrasp += FreeGrasp[I] * (1.f - FMath::Max(P.Bearing, P.Contact));
 			Out.ClimbGrasp += FreeGrasp[I];
 			StrideSpent += P.Bearing * (1.f - P.StrideShare);
 			// Climbing: the hold of the tip, carried by the whole body, where it beats the push of the same limb.

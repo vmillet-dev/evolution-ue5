@@ -108,6 +108,9 @@ int32 UEvoSimulationSubsystem::ResolveFlooded(TConstArrayView<int32> Cells)
 	for (FEvoCreature& C : Creatures)
 	{
 		if (!C.bAlive || !Drowned.Contains(C.Cell) || CanOccupy(C, C.Cell, C.Layer)) { continue; }
+		// The flood breaks every hold (phase 7D-2): food falls, a young is let go of and runs on its own.
+		if (C.Action.IsBusy()) { DropLoad(C); }
+		C.CarrierId = INDEX_NONE;
 		C.TargetCell = INDEX_NONE;
 		C.MoveProgress = 0.f;
 		C.State = EEvoCreatureState::Idle;

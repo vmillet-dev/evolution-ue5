@@ -1,0 +1,10 @@
+# Free limbs and milestones of body forms (phase 7D-2): grasp, carry and eat from the hand with the balance of the stocks, a
+# flight and a death in the middle, two rivals, a save in a grasp, a young carried (one carrier, no cycle, put down legally),
+# wrestling in a hunt; then appearance, first use and transmission of prehensile hands, the chronicle once the event left
+# the history, and a reload. The world is put back at the end.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\actions.txt
+wait 3
+evo.Skip 120
+evo.TestActions
+evo.TestHands
+evo.Quit

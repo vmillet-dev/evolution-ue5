@@ -282,6 +282,15 @@ bool UEvoSimulationSubsystem::MeetsWorldRule(const FEvoWorldRule& Rule, int32 Si
 {
 	OutEventId = INDEX_NONE;
 	OutValue = 0.f;
+	// Milestones of body forms: the persistent proof of the life registry, whatever is left of the event history.
+	if (!Rule.Milestone.IsNone())
+	{
+		const FEvoBodyMilestone* Proof = Life.FindMilestone(Rule.Milestone, EEvoMilestoneStage::Appearance);
+		if (!Proof || Proof->EventId <= SinceEventId) { return false; }
+		OutEventId = Proof->EventId;
+		OutValue = Proof->First;
+		return true;
+	}
 	if (const FEvoEvent* Event = FindRuleEvent(Rule, SinceEventId))
 	{
 		OutEventId = Event->Id;
@@ -322,7 +331,7 @@ void UEvoSimulationSubsystem::UpdateChronicle()
 		}
 	}
 
-	auto Announce = [this](EEvoEventType Type, FName Id, const FText& Title, EEvoEventImportance Importance, int32 SourceEvent, float Measured)
+	auto Announce = [this](EEvoEventType Type, FName Id, const FText& Title, EEvoEventImportance Importance, int32 SourceEvent, float Measured, const FEvoBodyMilestone* Proof = nullptr)
 	{
 		FEvoEvent Event;
 		Event.Type = Type;
@@ -333,6 +342,12 @@ void UEvoSimulationSubsystem::UpdateChronicle()
 		{
 			Event.Species = Origin->Species;
 			Event.Context = Origin->Context;
+		}
+		else if (Proof)
+		{
+			// The milestone's event left the history: its proof still says who, where and when.
+			Event.Species.Add({ Proof->SpeciesId, EEvoEventRole::Subject, 1 });
+			Event.Context = MakeEventContext(Proof->SpeciesId, Proof->Cell);
 		}
 		else { Event.Context = MakeEventContext(INDEX_NONE, INDEX_NONE); }
 		Event.Cause.Kind = EEvoEventCauseKind::Chronicle;
@@ -352,8 +367,9 @@ void UEvoSimulationSubsystem::UpdateChronicle()
 		FEvoFirstRecord Record;
 		Record.Id = First.Id;
 		const FEvoEvent* Origin = SourceEvent != INDEX_NONE ? FindEvent(SourceEvent) : nullptr;
-		Record.Time = Origin ? Origin->Time : Now;
-		Record.EventId = Announce(EEvoEventType::HistoricFirst, First.Id, First.Title, EEvoEventImportance::Notable, SourceEvent, Value);
+		const FEvoBodyMilestone* Proof = First.Rule.Milestone.IsNone() ? nullptr : Life.FindMilestone(First.Rule.Milestone, EEvoMilestoneStage::Appearance);
+		Record.Time = Origin ? Origin->Time : Proof ? Proof->Time : Now;
+		Record.EventId = Announce(EEvoEventType::HistoricFirst, First.Id, First.Title, EEvoEventImportance::Notable, SourceEvent, Value, Proof);
 		Chronicle.Firsts.Add(Record);
 	}
 

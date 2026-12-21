@@ -99,6 +99,16 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `evo.TestHands` too; `evo.TestGaits` adds two bodies (14 winged biped, 15 webbed quadruped) and three "gestures" lines
   (hand to mouth, hand over hand, wings folded / open / beating); `podium_gestures.txt` films them. Bench reference since
   then: `Tools/Fixtures/Witness/7D1b` (`7D` holds the 7D-1 numbers).
+  Phase 7D-2 (`Simulation/EvoSimulationActions.cpp`, `Docs/PHASE_7_CORPS.md`): one action of the free limbs per animal
+  (`FEvoAction`: food or a young; approach, grasp, transport, eat from the hand; saved v16), `FEvoCarryLedger` (balance of the
+  stocks per food), wrestling in `TryHunt`, milestones of body forms (`RegainedLegs`, `Upright`, `PrehensileHands`: appearance,
+  first use, transmission) kept in `FEvoLifeRegistry::Milestones`, firsts of `DA_Chronicle` by the generic rule `Milestone`.
+  Every move goes through `RelocateCreature` (the young held follows). `evo.TestActions` (`actions.txt`: balance, flight and
+  death, two rivals, save in a grasp, young carried, wrestle, milestones, chronicle after the event left the history, reload),
+  `evo.Milestones` (records and witnesses), bench line "Bench milestones", podium lines "gestures: reach ... load held ...
+  wrestle", `paths_upright.txt` (step FreeHands). Parity control: `bench_witness_nomilestones.txt` (milestones out of reach:
+  same checksums as the reference before 7D-2; the milestones are observation but their events count in the checksum).
+  Bench reference since then: `Tools/Fixtures/Witness/7D2`.
 - There are no unit tests. Verification = scripted runs (`Tools/Scripts/*.txt`: console commands plus
   `wait <seconds>` lines; `features.txt` tours flora, herds, predators and heatmaps) and the headless bench
   `evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]` (`bench.txt`, `bench_predators.txt`,
@@ -395,7 +405,8 @@ Consequences:
   creature layers; older saves get trees at their capacity and everyone on the ground. v7 adds movement,
   timers and glides per species; v8 latent alleles; v9 food stocks by Id; v10 statistics, history and
   speciation schedules; v11 temporary zones, blessings, paired colonies, birth and maturity temperatures
-  and known foods; v13 body graph, provenance of pairs and changes of structure in the life registry, body gap of splits)
+  and known foods; v13 body graph, provenance of pairs and changes of structure in the life registry, body gap of splits;
+  v14 tips of the limbs; v15 wing membranes and webbing; v16 actions of the free limbs and milestones of body forms)
   in `UEvoSaveGame`,
   `UEvoSaveSubsystem` (autosave).
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own

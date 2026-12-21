@@ -624,6 +624,8 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 
 	// Limbs that do not bear, on both flanks, after the legs: a bud is a stump, an auxiliary leg reaches down and paddles
 	// with the steps without carrying anything. Two bones near the camera, one far away, like the legs.
+	// The first limb that can hold (digits or a claw) does the work of the free limbs (phase 7D-2).
+	bool bHolderTaken = false;
 	for (int32 K = 0; K < Stubs.Num(); ++K)
 	{
 		const FStubRoot& R = Stubs[K];
@@ -644,6 +646,14 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 		const float Climb = bHand && In.Grip > 0.f ? 1.f : 0.f;
 		const float Feed = bHand && Climb <= 0.f ? In.EatAmount * (1.f - Move) : 0.f;
 		const FVector Mouth = NeckTip + HeadDir * (1.1f * HeadHalf.X) - FVector::UpVector * (0.4f * HeadHalf.Z);
+		// Free limbs at work (phase 7D-2): reach for the stock and close on it, hold the load in front of the chest, push in a
+		// wrestle. The right limb holds, the left one helps.
+		const bool bHolder = !bHolderTaken && Climb <= 0.f && (bHand || B.StubClaw[K] >= 0.2f);
+		bHolderTaken |= bHolder;
+		const float Reaching = bHolder ? FMath::Clamp(In.ReachAmount, 0.f, 1.f) : 0.f;
+		const float Hold = bHolder ? FMath::Clamp(In.HoldAmount, 0.f, 1.f) : 0.f;
+		const float Wrestle = bHolder ? FMath::Clamp(In.WrestleAmount, 0.f, 1.f) : 0.f;
+		const bool bClosing = bHolder && (In.GraspClose > 0.5f || Hold > 0.f || Wrestle > 0.f);
 		for (const float Sign : { 1.f, -1.f })
 		{
 			const FVector Hip = R.Root + Side * (Sign * R.Radius * 0.7f) - R.Up * (R.Radius * 0.25f);
@@ -670,21 +680,51 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 				const float Reach = 0.5f + 0.5f * FMath::Sin(2.f * PI * (Cycle + (Sign > 0.f ? 0.f : 0.5f)));
 				Target = Hip + R.Along * ((0.35f + 0.5f * Reach) * Length) + Side * (Sign * FMath::Min(In.Grip, 0.6f * Length)) - R.Up * (0.25f * Length);
 			}
+			// Reaching for a stock: out and up to the tips of the branches in a crown, out and down to the ground otherwise.
+			const float Helps = Sign > 0.f ? 1.f : 0.5f;
+			if (Reaching > 0.f)
+			{
+				const FVector Aim = In.ReachHigh > 0.f ? Hip + R.Along * (0.6f * Length) + R.Up * (0.7f * Length) + Side * (Sign * 0.15f * Length)
+					: Hip + R.Along * (0.75f * Length) - R.Up * (0.6f * Length) + Side * (Sign * 0.1f * Length);
+				Target = FMath::Lerp(Target, Aim, Reaching * Helps);
+				if (Sign > 0.f) { Out.ReachTarget = Aim; Out.bReach = true; }
+			}
+			// Holding the load against the chest; eating from the hand picks it there.
+			const FVector Chest = Hip + R.Along * (0.5f * Length) - R.Up * (0.05f * Length) + Side * (Sign * 0.12f * Length);
+			if (Hold > 0.f) { Target = FMath::Lerp(Target, Chest, Hold * (Sign > 0.f ? 1.f : 0.6f)); }
+			if (Wrestle > 0.f) { Target = FMath::Lerp(Target, Hip + R.Along * (0.95f * Length) + R.Up * (0.15f * Length) + Side * (Sign * 0.35f * Length), Wrestle); }
 			// Eating by hand: one hand picks low in front, then rises to the mouth while the other goes down (the head stays up).
 			if (Feed > 0.f)
 			{
 				const float Lift = 0.5f + 0.5f * FMath::Sin(In.Time * 2.4f + In.IdHash * 11.f + (Sign > 0.f ? 0.f : PI));
-				const FVector Pick = Hip + R.Along * (0.6f * Length) - R.Up * (0.6f * Length) + Side * (Sign * 0.25f * Length);
+				const FVector Pick = Hold > 0.f ? Chest : Hip + R.Along * (0.6f * Length) - R.Up * (0.6f * Length) + Side * (Sign * 0.25f * Length);
 				const FVector ToMouth = Mouth + Side * (Sign * 0.15f * HeadHalf.Y);
 				Target = FMath::Lerp(Target, FMath::Lerp(Pick, ToMouth, Lift * Lift * (3.f - 2.f * Lift)), Feed);
 			}
-			const bool bAimed = Climb > 0.f || Feed > 0.f;
+			const bool bAimed = Climb > 0.f || Feed > 0.f || Reaching > 0.f || Hold > 0.f || Wrestle > 0.f;
+			// What the holding hand closes on: a young is drawn there by itself, food as a small round piece.
+			auto Holds = [&](const FVector& HandTip, const FVector& Along)
+			{
+				if (!(bHolder && Sign > 0.f && (Hold > 0.f || In.GraspClose > 0.5f))) { return; }
+				Out.HeldPoint = HandTip + Along * (0.6f * Radius);
+				Out.bHeld = true;
+				if (In.HeldSize > 0.f && Hold > 0.f)
+				{
+					FEvoSkeletonBead& HeldBead = Out.Beads.AddDefaulted_GetRef();
+					HeldBead.Center = Out.HeldPoint;
+					HeldBead.Extent = FVector(In.HeldSize * In.Scale);
+					HeldBead.Shade = 0.7f;
+					HeldBead.Piece = EEvoSkeletonPiece::Head;
+				}
+			};
 			if (!In.bDetail)
 			{
 				const FVector Tip = bAimed ? Hip + (Target - Hip).GetClampedToMaxSize(Length) : Hip + Dir * Length;
 				AddLimb(Out, Hip, Tip, Radius, Look.LegShade, R.Along);
 				if (Vane > 0.f) { AddSheet(Out, Hip, Tip, -R.Along + R.Up * (0.2f * Beat), Vane * 0.6f * Length, 0.08f * Radius, Look.TrunkShade); }
 				Out.Marks.Add({ Out.Marks.Num(), Sign, true, false, Hip, 0.5f * (Hip + Tip), Tip, Length });
+				if (Reaching > 0.f && Sign > 0.f) { Out.ReachTip = Tip; }
+				Holds(Tip, (Tip - Hip).GetSafeNormal());
 				continue;
 			}
 			// A slight elbow: the second bone bends down towards the ground (or back, towards the body, for a reaching hand).
@@ -694,10 +734,14 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 			AddLimb(Out, Hip, Knee, Radius, Look.LegShade, R.Along);
 			AddLimb(Out, Knee, End, Radius * 0.8f, Look.LegShade, R.Along);
 			const FVector TipDir = (End - Knee).GetSafeNormal();
+			if (Reaching > 0.f && Sign > 0.f) { Out.ReachTip = End; }
+			Holds(End, TipDir);
 			if (B.StubDigits[K] > 0 || B.StubClaw[K] > 0.f)
 			{
-				// A closed hand while it holds (on the bark, a fruit on its way to the mouth): digits curled in.
-				const FVector Curl = bAimed ? (TipDir - R.Up * 0.6f).GetSafeNormal() : TipDir;
+				// A closed hand while it holds (on the bark, a fruit on its way to the mouth, a load): digits curled in; open while
+				// it reaches, until the digits close.
+				const bool bCurled = Climb > 0.f || Feed > 0.f || bClosing;
+				const FVector Curl = bCurled ? (TipDir - R.Up * 0.6f).GetSafeNormal() : TipDir;
 				AddTip(Out, End, Curl, Side * Sign, R.Along, Radius * 0.8f, B.StubDigits[K], B.StubOpposition[K], B.StubClaw[K], Look.LegShade);
 			}
 			// The membrane runs from the arm back to the flank; the webbing spreads into a paddle beyond the end.

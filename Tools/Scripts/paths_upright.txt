@@ -1,0 +1,9 @@
+# Phase 7D-2: the step FreeHands of the quadruped → upright biped path. The same forelimbs with grasping tips walk on their
+# knuckles (A) or are free arms (B: they carry food away and hold a young out of the hunters' reach). Target: tall grass with one
+# hunter; control: a bare plain without hunters. 20 seeds x 5 paired replicates, then the reserved seeds 3000 (10 x 3). CSV in Saved\Paths.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\paths_upright.txt -Timeout 10800
+wait 3
+evo.NewGame 8919
+evo.TestPath Upright FreeHands 1000 5 20
+evo.TestPath Upright FreeHands 3000 3 10
+evo.Quit

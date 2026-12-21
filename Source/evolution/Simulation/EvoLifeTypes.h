@@ -73,6 +73,50 @@ struct EVOLUTION_API FEvoBodyChange
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FEvoGenome Genome;
 };
 
+/** Stage of a body form in the life of the planet (phase 7D-2, decision 5): each one is dated on its own. */
+UENUM(BlueprintType)
+enum class EEvoMilestoneStage : uint8
+{
+	/** First viable newborn showing it. */
+	Appearance		UMETA(DisplayName = "Appearance"),
+	/** First time an animal showing it uses it with success. */
+	FirstUse		UMETA(DisplayName = "First use"),
+	/** First viable young that got it from a parent showing it (not by a mutation of its own birth). */
+	Transmission	UMETA(DisplayName = "Transmission")
+};
+
+/**
+ * Proof of a milestone of a body form (phase 7D-2): the witness, where and when, what was measured and the line of its
+ * ancestors, with its whole genome (the gallery redraws it after splits, pruning and reloads). Kept once per form and stage.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoBodyMilestone
+{
+	GENERATED_BODY()
+
+	/** RegainedLegs, Upright, PrehensileHands. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FName Id;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") EEvoMilestoneStage Stage = EEvoMilestoneStage::Appearance;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 CreatureId = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 SpeciesId = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 ParentId = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 OtherParentId = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 Generation = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 Cell = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int64 Step = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Time = 0.f;
+	/** The two measures of the predicate (bearing share and growth; uprightness and balance; grasp and opposition). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float First = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Second = 0.f;
+	/** Pair of the body graph concerned (0: the whole body), and the animal in which it appeared or woke (the chain of 7B). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") uint8 PairKey = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 OriginCarrier = INDEX_NONE;
+	/** Mothers, then their mothers, as far as the registry knew them (closest first). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") TArray<int32> Ancestors;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") int32 EventId = INDEX_NONE;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FEvoGenome Genome;
+};
+
 /**
  * Who was born of whom, dead included: parallel arrays sorted by Id (Ids only grow), bounded. Saved, so that the family
  * of an animal survives a reload. Old dead without living descendants are forgotten first.
@@ -98,6 +142,12 @@ struct EVOLUTION_API FEvoLifeRegistry
 	UPROPERTY() TArray<uint8> PairsFather;
 	/** Where the changes of structure started, oldest first, bounded (the first of each kind is never dropped). */
 	UPROPERTY() TArray<FEvoBodyChange> BodyChanges;
+	/** Milestones of body forms (phase 7D-2, save v16): the first of each form and stage, never dropped. */
+	UPROPERTY() TArray<FEvoBodyMilestone> Milestones;
+	const FEvoBodyMilestone* FindMilestone(FName Id, EEvoMilestoneStage Stage) const
+	{
+		return Milestones.FindByPredicate([Id, Stage](const FEvoBodyMilestone& M) { return M.Id == Id && M.Stage == Stage; });
+	}
 
 	uint8 GetPairsFather(int32 Index) const { return PairsFather.IsValidIndex(Index) ? PairsFather[Index] : 0; }
 	void AddBodyChange(const FEvoBodyChange& Change, int32 Keep);

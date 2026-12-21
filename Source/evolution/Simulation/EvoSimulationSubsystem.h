@@ -234,6 +234,36 @@ public:
 	 *  decisions would (the podium's sequences between layers); a move under way is dropped. */
 	bool DevStartMove(int32 CreatureId, int32 Cell, uint8 Layer);
 
+	// ---------------------------------------------------------------- Free limbs (phase 7D-2, EvoSimulationActions.cpp)
+	/** Food that went through the hands since the world was created or loaded (observation, tests). */
+	const FEvoCarryLedger& GetCarryLedger() const { return CarryLedger; }
+	/** Food held right now by the living. */
+	double GetHeldFood() const;
+	/** Index of a creature in GetCreatures() (the array is kept sorted by Id), INDEX_NONE if gone. */
+	int32 FindCreatureIndex(int32 CreatureId) const;
+	/** Food units a full grasp of this body holds (0 without free limbs). */
+	float GetCarryCapacity(const FEvoCreature& C) const;
+	/** 0..1: how heavy what it holds is for it (slows and costs, CarrySlow / CarryBurn). */
+	float GetLoadShare(const FEvoCreature& C) const;
+	/** Body forms a body shows (EvoMilestones bits), and what each was measured at. Observation only. */
+	uint8 EvaluateMilestones(const FEvoGenome& Genome, const FEvoPhenotype& Phenotype, FEvoMilestoneMeasure OutMeasures[EvoMilestones::Count]) const;
+	/** Experiments (dev tools only): starts a grasp as the animal's own decision would (food of its cell, or one of its young). */
+	bool DevTakeFood(int32 CreatureId, int32 FoodIndex);
+	bool DevTakeYoung(int32 CarrierId, int32 YoungId);
+	/** Experiments (dev tools only): the animal flees an attack from its own cell, or dies (a load is dropped on the spot). */
+	bool DevFlee(int32 CreatureId);
+	bool DevKill(int32 CreatureId);
+	/** Experiments (dev tools only): sets the energy of a living animal (0..1 of its maximum). */
+	bool DevSetEnergy(int32 CreatureId, float Fraction);
+	/** Experiments (dev tools only): runs the creatures alone for some steps (no climate, plants or decay). */
+	void DevStepCreatures(int32 Steps);
+	/** Experiments (dev tools only): puts a living animal in a cell and layer (the young it holds with it), its move dropped. */
+	bool DevPlace(int32 CreatureId, int32 Cell, uint8 Layer);
+	/** Experiments (dev tools only): makes an animal the young of another, at this share of its maturity age. */
+	bool DevMakeYoung(int32 CreatureId, int32 ParentId, float AgeShare);
+	/** Experiments (dev tools only): fed, rested and ready to breed at its next step. */
+	bool DevReadyToBreed(int32 CreatureId);
+
 	/** Experiments (dev tools only): shift a gene in every living member of a species (both alleles), phenotypes recomputed. */
 	void DevShiftGene(int32 SpeciesId, int32 Gene, float Delta);
 
@@ -859,6 +889,34 @@ private:
 	int32 GetLayerPredators(int32 Cell, uint8 Layer) const;
 	/** True if a creature of that layer can stand in the cell (walkable ground, or a canopy). */
 	bool IsLayerOpen(int32 Cell, uint8 Layer) const;
+	// Free limbs (EvoSimulationActions.cpp)
+	/** The one path that moves an animal to another cell or layer: counts, crowding and the young it holds go together. */
+	void RelocateCreature(FEvoCreature& C, int32 NewCell, uint8 Layer);
+	/** Phases of what the limbs do: reaching, closing (the stock is debited, the young taken), holding; releases. */
+	void UpdateAction(FEvoCreature& C, float Dt);
+	/** Eats from the hand when hungry; true if it ate (no other meal this step). */
+	bool EatFromHand(FEvoCreature& C, float Dt);
+	/** After a decision to leave: takes one of its young, or a handful of the food it was eating. */
+	void ConsiderTaking(FEvoCreature& C, int32 MealFood);
+	bool StartTakeFood(FEvoCreature& C, int32 FoodIndex);
+	bool StartTakeYoung(FEvoCreature& C, int32 YoungIndex);
+	bool CanTakeYoung(const FEvoCreature& Carrier, const FEvoCreature& Young) const;
+	/** Lets go of what it holds: food back to its stock up to its room (the rest is lost), a young put down. */
+	void DropLoad(FEvoCreature& C);
+	void ReleaseYoung(FEvoCreature& Carrier);
+	/** Room left in the stock of a food in a cell. */
+	float GetFoodRoom(int32 FoodIndex, int32 Cell) const;
+	/** Pair of the body graph holding a load (the free pair with the best grasp; 0: unknown). */
+	uint8 GetHoldingPair(const FEvoCreature& C) const;
+	/** Milestones of body forms (observation only): at a viable birth, on a first use. */
+	void ObserveBirthMilestones(const FEvoCreature& Child, uint8 ParentForms);
+	void ObserveMilestoneUse(const FEvoCreature& C, uint8 Form);
+	void RecordMilestone(const FEvoCreature& C, int32 Form, EEvoMilestoneStage Stage, const FEvoMilestoneMeasure& Measure);
+	void RebuildMilestoneSeen();
+	FEvoCarryLedger CarryLedger;
+	/** Forms and stages recorded already (bit Form * 3 + Stage), from Life.Milestones. */
+	uint16 MilestoneSeen = 0;
+
 	/** CarcassFraction: share of the body left as a carcass (a hunter eats the rest). */
 	void KillCreature(FEvoCreature& Creature, int32 Cause, float CarcassFraction = 1.f);
 	void KillCreature(FEvoCreature& Creature, EEvoDeathCause Cause, float CarcassFraction = 1.f) { KillCreature(Creature, EvoDeath::Fixed(Cause), CarcassFraction); }

@@ -1587,6 +1587,9 @@ namespace EvoDevPrivate
 	/** Measurements of one bench run (one seed). */
 	struct FEvoBenchRun
 	{
+		/** Milestones of body forms (phase 7D-2): minute of each form (legs regained, upright, hands) and stage, -1 never. */
+		float Milestones[EvoMilestones::Count][3] = { { -1.f, -1.f, -1.f }, { -1.f, -1.f, -1.f }, { -1.f, -1.f, -1.f } };
+		int32 Grasps = 0, YoungTaken = 0, Wrestles = 0;
 		int32 NicheMinutes = 0;
 		int32 HunterMinutes = 0;
 		int32 NicheBiome = INDEX_NONE;
@@ -1955,6 +1958,14 @@ namespace EvoDevPrivate
 		}
 		Run.Checks = Simulation.GetSpeciationDiagnostics();
 		Run.Habitats = Simulation.GetHabitatMeasures();
+		for (const FEvoBodyMilestone& M : Simulation.GetLifeRegistry().Milestones)
+		{
+			const int32 Form = EvoMilestones::IndexOf(M.Id);
+			if (Form != INDEX_NONE) { Run.Milestones[Form][FMath::Clamp(static_cast<int32>(M.Stage), 0, 2)] = M.Time / 60.f; }
+		}
+		Run.Grasps = Simulation.GetCarryLedger().Grasps;
+		Run.YoungTaken = Simulation.GetCarryLedger().YoungTaken;
+		Run.Wrestles = Simulation.GetCarryLedger().Wrestles;
 		for (const FEvoSpecies& S : Simulation.GetAllSpecies())
 		{
 			Run.Crossings += S.Ecology.Crossings;
@@ -2253,6 +2264,26 @@ void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32
 		UE_LOG(LogEvolution, Display, TEXT("Bench hands: %s  %s  %s  %s  %s  %s  %s"), *TipDexterity.Format(TEXT("dexterity"), true), *TipClaw.Format(TEXT("claw"), true),
 			*TipDigits.Format(TEXT("digits"), true), *TipOpposition.Format(TEXT("opposition"), true), *HandGrasp.Format(TEXT("grasp"), true),
 			*HandStride.Format(TEXT("strideSpent"), true), *HandShare.Format(TEXT("withHands"), true));
+	}
+	{
+		// Milestones of body forms (phase 7D-2): seeds where each was first seen, used, handed down, and the mean minute of it;
+		// what the free limbs did (observation: the actions never run without free limbs).
+		FString Text;
+		const TCHAR* Stages[3] = { TEXT("seen"), TEXT("used"), TEXT("handed") };
+		int32 Grasps = 0, YoungTaken = 0, Wrestles = 0;
+		for (const FEvoBenchRun& Run : Runs) { Grasps += Run.Grasps; YoungTaken += Run.YoungTaken; Wrestles += Run.Wrestles; }
+		for (int32 Form = 0; Form < EvoMilestones::Count; ++Form)
+		{
+			Text += FString::Printf(TEXT(" %s"), *EvoMilestones::Id(Form).ToString());
+			for (int32 Stage = 0; Stage < 3; ++Stage)
+			{
+				FEvoBenchRange When;
+				for (const FEvoBenchRun& Run : Runs) { if (Run.Milestones[Form][Stage] >= 0.f) { When.Add(Run.Milestones[Form][Stage]); } }
+				Text += FString::Printf(TEXT(" %s %d/%d (min %.1f)"), Stages[Stage], When.Count, Seeds, When.Count > 0 ? When.Sum / When.Count : -1.0);
+			}
+			Text += TEXT(";");
+		}
+		UE_LOG(LogEvolution, Display, TEXT("Bench milestones:%s grasps %d, young carried %d, wrestles %d"), *Text, Grasps, YoungTaken, Wrestles);
 	}
 	UE_LOG(LogEvolution, Display, TEXT("Bench food web: %s  predators alive in %d / %d seeds  %s"),
 		*FormatFoodShares(*Simulation, FoodShares), PredatorsAlive, Seeds, *CarcassStock.Format(TEXT("carcassStock"), true));

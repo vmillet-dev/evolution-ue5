@@ -731,7 +731,7 @@ struct FEvoDevelopedBody
 	// --- Uses of the limbs (phase 7D), 0 for a legacy body ---
 	/** Grasp of all pairs while the body stands still (feeding at a stock). */
 	float Grasp = 0.f;
-	/** Grasp of the limbs that do not bear (what can be carried on the move, phase 7D-2). */
+	/** Grasp of the limbs that neither bear nor touch the ground: what can be carried on the move (phase 7D-2). */
 	float CarryGrasp = 0.f;
 	/** Grasp of all limbs on a trunk (climbing), before the load. */
 	float ClimbGrasp = 0.f;

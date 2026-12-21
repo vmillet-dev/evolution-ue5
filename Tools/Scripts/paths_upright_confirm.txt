@@ -1,0 +1,7 @@
+# Phase 7D-2: the step FreeHands confirmed on more seeds (50 x 5 on the seeds 1000, 20 x 5 on the reserved seeds 3000).
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\paths_upright_confirm.txt -Timeout 10800
+wait 3
+evo.NewGame 8919
+evo.TestPath Upright FreeHands 1000 5 50
+evo.TestPath Upright FreeHands 3000 5 20
+evo.Quit

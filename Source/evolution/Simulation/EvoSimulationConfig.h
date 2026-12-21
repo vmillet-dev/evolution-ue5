@@ -678,6 +678,73 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events")
 	TArray<int32> GenerationMilestones = { 10, 25, 50, 100, 200, 400 };
 
+	// --- Manipulation (phase 7D-2): what free limbs take, carry and hold. Nothing for a body without them. ---
+	/** Grasp of the limbs that do not walk (FEvoBodyPlan::CarryGrasp) under which nothing is carried. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0"))
+	float MinCarryGrasp = 0.02f;
+
+	/** Carry grasp of a full hand: below it, a handful (and the young that can be held) shrinks in proportion. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0.01"))
+	float CarryGraspFull = 0.15f;
+
+	/** A full handful of food: this many seconds of the body's eating rate. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0"))
+	float CarrySeconds = 6.f;
+
+	/** Steps the limb reaches out, then the steps the digits close, before the load is held (the move waits). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0"))
+	int32 ApproachSteps = 2;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "1"))
+	int32 GraspSteps = 2;
+
+	/** Seconds a piece of food is held before it is dropped uneaten. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "1"))
+	float MaxHoldSeconds = 60.f;
+
+	/** Speed lost at full load (a full handful, or a young at the heaviest that can be held). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0", ClampMax = "1"))
+	float CarrySlow = 0.15f;
+
+	/** Extra burn at full load, as a share of the basal burn (holding is an effort). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0"))
+	float CarryBurn = 0.1f;
+
+	/** A young is carried while younger than this share of its maturity age. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0", ClampMax = "1"))
+	float CarryYoungAge = 0.5f;
+
+	/** Heaviest young a full hand holds, as a share of the carrier's body mass. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0"))
+	float YoungLoad = 0.35f;
+
+	/** Wrestling in a hunt: change of the capture chance per unit of advantage of hold (free grasp times mass), at most WrestleCap either way. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0"))
+	float WrestleWeight = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0", ClampMax = "1"))
+	float WrestleCap = 0.3f;
+
+	/** Energy each wrestler spends, in units of its movement burn, won or lost. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0"))
+	float WrestleBurn = 0.5f;
+
+	// --- Milestones of body forms (phase 7D-2): observation only, never read by a choice ---
+	/** Upright: one bearing pair at least this upright, and at least this balance. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Milestones", meta = (ClampMin = "0", ClampMax = "1"))
+	float UprightMin = 0.75f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Milestones", meta = (ClampMin = "0", ClampMax = "1"))
+	float UprightBalance = 0.85f;
+
+	/** Prehensile hands: a free front pair whose tip is a hand, with at least this grasp. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Milestones", meta = (ClampMin = "0"))
+	float HandsMinGrasp = 0.05f;
+
+	/** Regained legs: a re-expressed pair bearing at least this share. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Milestones", meta = (ClampMin = "0", ClampMax = "1"))
+	float RegainedBearing = 0.5f;
+
 	// --- Life manipulation ---
 	/** Half-life (s) of the mutation boost left by cosmic rays. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life manipulation", meta = (ClampMin = "1"))

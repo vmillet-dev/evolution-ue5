@@ -346,3 +346,78 @@ Le podium les mesure (`evo.TestGaits`, lignes « gestures ») : main à 0,16 bra
 bras au-dessus de l'épaule sur un tronc, ailes repliées à 0,33 bras d'envergure et ouvertes à 0,99, battement de −0,49 à
 +0,37. Deux corps de plus : bipède ailé (envol, atterrissage) et quadrupède palmé (nage, entrée et sortie de l'eau).
 `podium_gestures.txt` filme chaque geste dans une partie.
+
+## 7D-2 — Actions des membres libres et premières historiques
+
+Instruction technique : sections D3 et D4. Réglages : `DA_SimulationConfig > Manipulation` et `> Milestones`. Code :
+`Simulation/EvoSimulationActions.cpp` (actions, dépose, premières), `EvoSimulationCreatures.cpp` (boucle, lutte),
+`Creatures/EvoCreatureSkeleton.cpp` (gestes), `Narrative/EvoChronicleDefinition.cpp` (premières de la chronique).
+
+**Ce qui porte** — Seuls les membres qui ne marchent pas portent en se déplaçant : `CarryGrasp` est la prise des paires qui ne
+portent pas le corps **et ne touchent pas le sol** (`1 − max(appui, contact)`). Une main qui marche sur ses phalanges
+(patte auxiliaire) tient assise mais ne transporte rien. Sous `MinCarryGrasp` (0,02) rien n'est saisi : aucun corps ordinaire
+n'agit (parité exacte du banc, voir plus bas).
+
+**Une action à la fois** (`FEvoAction`, sauvée en v16 dans `FEvoCreatureSave`) — Nourriture ou petit, quatre phases :
+- **Approche** (`ApproachSteps`, 2 pas) puis **Prise** (`GraspSteps`, 2 pas) : le membre se tend, les doigts se ferment ;
+  le déplacement décidé attend. À la fin de la prise, le stock est **débité** de ce qui reste au-dessus du seuil du corps,
+  au plus une poignée (`CarrySeconds` = 6 s de son débit de repas, réduite sous `CarryGraspFull`).
+- **Transport** : la charge ralentit (`CarrySlow` 15 % à pleine charge) et coûte (`CarryBurn` 10 % de la dépense de base).
+- **Consommation** : affamé et à l'arrêt, l'animal mange dans sa main à son propre débit, sans partage avec les rivaux de la
+  case. L'énergie n'est créditée **qu'à l'ingestion** ; le repas, le régime et la dispersion des graines (depuis la case où le
+  fruit a été cueilli) sont comptés une seule fois, à ce moment-là.
+- **Déclenchement** : un adulte qui vient de décider de partir prend un de ses petits s'il y en a un dans sa case et sa
+  couche, sinon une poignée de ce qu'il mangeait. Aucun tirage aléatoire.
+- **Interruptions** : à la fuite la nourriture tombe (un petit est gardé) ; à la mort tout tombe ; au bout de
+  `MaxHoldSeconds` (60 s) la nourriture est lâchée. Ce qui tombe retourne au stock de la case jusqu'à sa place (capacité du
+  sol, des arbres, des cadavres), le reste est perdu et compté.
+- **Bilan** (`FEvoCarryLedger`, par aliment) : `stock initial + production = stock final + tenu + mangé au stock + mangé à la
+  main + perdu`, exact quand seules les créatures agissent (`DevStepCreatures`).
+
+**Porter un petit** — Un parent (l'un des deux) prend un de ses petits plus jeune que `CarryYoungAge` (la moitié de sa
+maturité), assez léger (`YoungLoad` : 35 % de sa masse pour une pleine prise). Le petit est référencé par Id, un seul
+porteur, jamais de cycle (un petit ne porte pas, un porté ne porte pas). Il reste compté une fois, dépense son métabolisme,
+peut manger dans la case du porteur, mais ne décide plus de déplacement et **n'est pas à portée des chasseurs**. Un seul
+chemin déplace un animal (`RelocateCreature`) : cases, couches et compteurs du porteur et du petit ensemble, bond de chasse
+et changement de couche compris. Un petit est posé à sa maturité de portage, à la mort du porteur, à une inondation, ou si
+le porteur entre dans une couche où il ne peut pas vivre (sauf la canopée : on monte un petit dans un arbre ; lâché là, il
+redescend par le repli d'habitat). Pas de planage avec un petit dans les bras. Les liens sont reconstruits par Id au
+chargement.
+
+**Lutter** — Dans `TryHunt`, quand le chasseur ou la proie a des membres libres, leurs prises pondérées par la masse se
+confrontent (`RelativeAdvantage`) : ± `WrestleWeight` × l'avantage, au plus `WrestleCap` (30 %), en plus de la défense et
+de la masse déjà comptées. Les deux paient `WrestleBurn` de leur dépense de mouvement, gagnée ou perdue. Aucun tirage de
+plus.
+
+**Gestes** (rendu seul) — La main droite se tend vers le stock (vers le bout des branches en cime, vers le sol sinon), les
+doigts se ferment pendant la prise, la charge est tenue devant la poitrine (une petite boule de nourriture), la main la
+porte à la bouche au repas, les deux bras poussent en avant dans une lutte, le petit est dessiné en travers de la poitrine
+du porteur, à l'endroit de sa main. Le podium les mesure.
+
+**Premières historiques** (décision 5) — Trois formes, jugées sur le corps développé d'une naissance viable, seulement pour
+un génome qui a son propre graphe :
+- **pattes retrouvées** (`RegainedLegs`) : une paire réexprimée après sommeil (`Origin` = `Reexpressed`, donc un épisode sans
+  appui dans la lignée) qui porte au moins `RegainedBearing` (0,5) ;
+- **forme dressée** (`Upright`) : une seule paire porte le corps, redressement ≥ `UprightMin` (0,75) et équilibre ≥
+  `UprightBalance` (0,85) ;
+- **mains préhensiles** (`PrehensileHands`) : une paire libre (ni appui ni contact) devant les pieds, une main (doigts et
+  pouce), une prise ≥ `HandsMinGrasp` (0,05).
+
+Chaque forme est datée trois fois, chacune avec son témoin : **apparition** (premier nouveau-né viable), **première
+utilisation** (une marche au sol pour les pattes et la posture, une prise ou une cueillette à la main pour les mains ; comptée une fois
+la forme apparue, si bien qu'une forme déjà présente dans une ancienne sauvegarde attend son premier nouveau-né) et
+**première transmission** (un petit qui la montre, né d'un parent qui la montrait, sans que la paire concernée ait changé à
+sa naissance). La preuve (`FEvoBodyMilestone` dans le registre de vie, sauvée en v16) garde l'individu, ses parents, sa
+génération, la case, le pas, les deux mesures, la paire et l'animal où elle est apparue ou s'est réveillée (la chaîne de
+la 7B), la lignée de ses mères et son génome complet : la galerie retrouve le bon individu après scission, élagage et
+rechargement. Un événement `BodyMilestone` (journal) est émis ; la chronique a trois premières de plus (`DA_Chronicle`,
+version 1 de ses réglages par défaut, ajoutées au chargement) dont la règle générique `Milestone` lit la preuve, pas la
+fenêtre d'événements : la première est écrite même si l'événement a quitté l'historique. Les anciennes premières `Crawl` et
+`Biped` restent. Rien de tout cela n'est lu par un choix (`AbilitiesOf` inchangé).
+
+**Voie quadrupède → bipède, marche FreeHands** — Même bipède dressé (queue 0,85, proportions 0,7), mêmes extrémités de prise
+sur la paire avant : A marche sur ses phalanges (paire de patte, au sol), B a des bras libres. Cible : herbe haute et un
+chasseur ; témoin : plaine rase sans chasseur (`paths_upright.txt`, `paths_upright_confirm.txt`). Graines 1000 à 50 × 5 :
++1,42 [+0,17 ; +4,54] dans la cible, −0,21 [−0,35 ; −0,05] au témoin, conforme ; graines 3000 à 20 × 5 : même sens, non
+tranché (+0,32 et −0,13). Avec trois chasseurs la cible s'effondrait ; la forêt dense donnait un léger avantage aux bras
+(+0,09 [−0,01 ; +0,25]), d'où le témoin en plaine rase que prévoit la roadmap.

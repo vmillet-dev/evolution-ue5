@@ -550,6 +550,29 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 			Pose.FlyAmount = 1.f;
 		}
 		Pose.EatAmount = C.State == EEvoCreatureState::Eating ? 1.f : 0.f;
+		// Free limbs (phase 7D-2), from the action the simulation keeps: reach out, close the digits, hold in front of the chest.
+		if (C.Action.IsBusy())
+		{
+			const UEvoSimulationConfig* SimConfig = Simulation->GetConfig();
+			const float Approach = SimConfig ? FMath::Max(1, SimConfig->ApproachSteps) : 2.f;
+			const float Close = SimConfig ? FMath::Max(1, SimConfig->GraspSteps) : 2.f;
+			const float Sub = FMath::Clamp(Alpha, 0.f, 1.f);
+			switch (C.Action.Phase)
+			{
+			case EEvoActionPhase::Approach: Pose.ReachAmount = FMath::SmoothStep(0.f, 1.f, 1.f - (C.Action.Timer - Sub) / Approach); break;
+			case EEvoActionPhase::Grasp: Pose.ReachAmount = 1.f; Pose.GraspClose = FMath::Clamp(1.f - (C.Action.Timer - Sub) / Close, 0.f, 1.f); break;
+			default: Pose.HoldAmount = 1.f; Pose.GraspClose = 1.f; break;
+			}
+			const UEvoFoodResource* Food = C.Action.Kind == EEvoActionKind::Food ? Simulation->GetFood(C.Action.Food) : nullptr;
+			// Up and out to the tips of the branches in a crown, down to the ground for grass and tubers.
+			Pose.ReachHigh = Food && Food->Layer == EEvoHabitatLayer::Canopy ? 1.f : -1.f;
+			if (Food && C.Action.IsHolding())
+			{
+				const float Capacity = Simulation->GetCarryCapacity(C);
+				Pose.HeldSize = 0.12f + 0.12f * (Capacity > 0.f ? FMath::Clamp(C.Action.Amount / Capacity, 0.f, 1.f) : 1.f);
+			}
+		}
+		Pose.WrestleAmount = FMath::Clamp(1.f - (RealTime - State.WrestleTime) / 0.8f, 0.f, 1.f);
 		Pose.Time = RealTime;
 		Pose.Growth = FMath::Lerp(Visual->Set->NewbornScale, 1.f, FMath::Clamp(C.Age / FMath::Max(C.Phenotype.MaturityAge, 0.1f), 0.f, 1.f));
 		Pose.Id = C.Id;
@@ -606,6 +629,24 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		else
 		{
 			State.MoveKey = 0;
+		}
+		// A young held (phase 7D-2) is drawn in its carrier's arms, across its chest: the carrier, earlier in the array (an older
+		// Id), has already been drawn this frame and left where its hand was.
+		if (C.CarrierId != INDEX_NONE)
+		{
+			const FRenderState* Carrier = States.Find(C.CarrierId);
+			if (Carrier && Carrier->HeldFrame == FrameCounter)
+			{
+				const float Scale = ComputeCreatureScale(*Visual, C.Genome, Pose);
+				Pose.Up = Carrier->Held.GetSafeNormal();
+				const FVector Across = (Pose.Up ^ Carrier->Forward).GetSafeNormal();
+				Pose.Forward = Across.IsNearlyZero() ? Carrier->Forward : Across;
+				Pose.Ground = Carrier->Held - Pose.Up * (0.9f * Scale);
+				Pose.WalkAmount = 0.f;
+				Pose.bOnGround = false;
+				Pose.Support = FEvoLayerSupport();
+				State.Forward = Pose.Forward;
+			}
 		}
 		if (Visual->bSkeleton)
 		{
@@ -668,6 +709,11 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 			const uint64 AppendStart = FPlatformTime::Cycles64();
 			AppendCreature(*Visual, C.Genome, C.Phenotype.Body, Pose);
 			AppendCycles += FPlatformTime::Cycles64() - AppendStart;
+			// Where its hand holds a young this frame (the young, a newer Id, is drawn after it).
+			if (bLastHeld && C.Action.Kind == EEvoActionKind::Young)
+			{
+				if (FRenderState* Holder = States.Find(C.Id)) { Holder->Held = LastHeld; Holder->HeldFrame = FrameCounter; }
+			}
 		}
 	}
 	ReleaseUnusedActors();
@@ -752,6 +798,7 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 	const float IdHash = Hash01(uint32(Pose.Id) * 9781u + 3u);
 
 	const float S = ComputeCreatureScale(Visual, Genome, Pose);
+	bLastHeld = false;
 	// Body plan: from no legs (the body lies on the ground) to four pairs spread along the trunk.
 	// The legs the body plan bears (the graph's, not the Legs module read again), for visual sets drawn by parts.
 	const int32 LegPairs = Visual.bSkeleton || Visual.LegsModule != INDEX_NONE ? FMath::Clamp(Body.bLegPlaces ? Body.NumLegs : Body.LegPairs, 0, 8) : 2;
@@ -800,6 +847,12 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 		In.FlyAmount = Pose.FlyAmount;
 		In.LeapAmount = Pose.LeapAmount;
 		In.Grip = Pose.Grip;
+		In.ReachAmount = Pose.ReachAmount;
+		In.ReachHigh = Pose.ReachHigh;
+		In.GraspClose = Pose.GraspClose;
+		In.HoldAmount = Pose.HoldAmount;
+		In.HeldSize = Pose.HeldSize;
+		In.WrestleAmount = Pose.WrestleAmount;
 		In.Fade = Pose.Fade;
 		In.Time = Pose.Time;
 		In.IdHash = IdHash;
@@ -857,6 +910,11 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 			Visual.SkeletonData[Piece].Append({ Color.R, Color.G, Color.B, Pose.Fade, Bead.Tube, Bead.Slope });
 		}
 		SkeletonBeads += Skeleton.Beads.Num();
+		if (Skeleton.bHeld)
+		{
+			bLastHeld = true;
+			LastHeld = Origin + Rotation.RotateVector(Skeleton.HeldPoint);
+		}
 		const FEvoSkeletonFrame* Bones[4] = { nullptr, &Skeleton.Trunk, &Skeleton.Head, &Skeleton.Tail };
 		for (int32 Bone = 1; Bone < 4; ++Bone)
 		{
@@ -1302,6 +1360,12 @@ void UEvoCreatureRendererComponent::EmitActionCues(const TArray<FEvoActionRecord
 		case EEvoCreatureAction::Defend: Cue = EEvoBehaviourCue::Defend; break;
 		case EEvoCreatureAction::Sick: Cue = EEvoBehaviourCue::Fever; break;
 		case EEvoCreatureAction::Seeds: Cue = EEvoBehaviourCue::Seeds; break;
+		// Free limbs (phase 7D-2): gestures of the skeleton, no particle.
+		case EEvoCreatureAction::Wrestle:
+			if (FRenderState* State = States.Find(Record.CreatureId)) { State->WrestleTime = GetWorld()->GetTimeSeconds(); }
+			continue;
+		case EEvoCreatureAction::Grasp: case EEvoCreatureAction::Drop: case EEvoCreatureAction::TakeYoung:
+			continue;
 		}
 		// Events emit their particles at once; sickness and seeds use a short burst of their continuous effect.
 		const bool bContinuous = Cue == EEvoBehaviourCue::Fever || Cue == EEvoBehaviourCue::Seeds;

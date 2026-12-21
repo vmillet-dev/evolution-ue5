@@ -225,7 +225,7 @@ bool EvoCharterDefaults::Upgrade(UEvoFormCatalog& Catalog)
 bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 {
 	using namespace EvoCharterDefaultsPrivate;
-	constexpr int32 Version = 4;
+	constexpr int32 Version = 5;
 	if (Catalog.DefaultsVersion >= Version) { return false; }
 	TArray<FEvoPath> Newer;
 	using Genes = TMap<FName, float>;
@@ -451,6 +451,44 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 		if (FEvoPath* Hand = Catalog.Paths.FindByPredicate([](const FEvoPath& P) { return P.Id == TEXT("Hand"); }))
 		{
 			for (FEvoPathStep& Existing : Hand->Steps)
+			{
+				const FEvoPathStep* Runnable = Steps.Find(Existing.Id);
+				if (Runnable && !Existing.Waiting.IsEmpty()) { Existing = *Runnable; }
+			}
+		}
+	}
+	// Version 5 (phase 7D-2): the forelimbs of an upright biped leave the ground. The same pair with the same grasping tips walks
+	// on its knuckles (A: it touches the ground, pushes, holds nothing on the move) or is free (B: it carries food away and holds
+	// a young out of the hunters' reach). Target: tall grass with one hunter (with more, the island collapses and nothing is decided);
+	// control: a bare plain without hunters, where neither a young nor a meal needs carrying. Steps the owner changed are kept.
+	if (Catalog.DefaultsVersion < 5)
+	{
+		auto Front = [](EEvoAppendageIdentity Identity)
+		{
+			FEvoPathAppendage Out;
+			Out.Position = 0.34f;
+			Out.Identity = Identity;
+			Out.Growth = 0.7f;
+			Out.bChangeExisting = true;
+			Out.Claw = 0.3f;
+			Out.Dexterity = 0.5f;
+			Out.Digits = 4;
+			Out.Opposition = 0.5f;
+			return Out;
+		};
+		FEvoPathVariant Upright = Variant({ { TEXT("TailLength"), 0.85f }, { TEXT("Proportions"), 0.7f } }, { { TEXT("Legs"), 1 } });
+		FEvoPathAppendage Arms = Front(EEvoAppendageIdentity::Arm);
+		Arms.bChangeExisting = false;
+		Upright.Appendages.Add(Arms);
+		FEvoPathVariant Knuckles, Free;
+		Knuckles.Appendages.Add(Front(EEvoAppendageIdentity::Leg));
+		Free.Appendages.Add(Front(EEvoAppendageIdentity::Arm));
+		FEvoPath Steps;
+		Step(Steps, TEXT("FreeHands"), TEXT("Les membres avant quittent le sol : porter la nourriture et les petits"), Knuckles, Free,
+			Place(TEXT("herbe haute et un chasseur"), 16.f, 0.39f, 1.f, 1), Place(TEXT("plaine rase"), 17.f, 0.33f, 0.6f), TEXT("CarryGrasp")).Background = Upright;
+		if (FEvoPath* Path = Catalog.Paths.FindByPredicate([](const FEvoPath& P) { return P.Id == TEXT("Upright"); }))
+		{
+			for (FEvoPathStep& Existing : Path->Steps)
 			{
 				const FEvoPathStep* Runnable = Steps.Find(Existing.Id);
 				if (Runnable && !Existing.Waiting.IsEmpty()) { Existing = *Runnable; }
