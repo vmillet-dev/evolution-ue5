@@ -4,11 +4,12 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
-**7E-1 — E1 et E2 : champs, cadence, sauvegarde.** La 7D est faite (21/12/2026) : extrémités, partage du membre,
-`EvaluateFoodAccess` (7D-1) ; actions des membres libres, portage, lutte, gestes et premières historiques (7D-2). Lire les
-sections E1 et E2 de l'instruction technique (« Calculer un monde que les organes pourront lire ») et la section 7D-2 de
-[PHASE_7_CORPS.md](PHASE_7_CORPS.md) pour l'état du corps. Restes de la 7D à garder en tête (voir les notes) : griffe de
-prise et pouce de la voie de la main à revoir, marche FreeHands non tranchée sur les graines 3000.
+**7E-2 — E3 et E4 : effets, thermorégulation, cartes, leviers.** La 7E-1 est faite (21/12/2026) : sept champs du monde
+calculés, cadencés, sauvegardés (v17) et cartographiés, sans lecteur biologique. Lire les sections E3 et E4 de l'instruction
+technique et la section 7E-1 de [PHASE_7_MONDE.md](PHASE_7_MONDE.md). À brancher, chacun avec son témoin : vent sur le
+planage et le feu, saisons (relever `SeasonTilt`) sur la pousse, la fructification et la reproduction, substrat sur la marche,
+la fouille et les traces, régulation thermique héritée (ectotherme ↔ endotherme). Puis flèches du vent et lecture au survol
+des cartes, leviers (outils et nœuds planétaires). Chaque branchement change la biologie : nouvelle référence de banc.
 
 ## À lire au début d'une session
 
@@ -37,7 +38,7 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [x] | 7C-2 | C3 : podium et métriques (et passages entre couches, coût à effectif égal) |
 | [x] | 7D-1 | D1 et D2 : membres et préhension |
 | [x] | 7D-2 | D3 et D4 : actions et premières historiques |
-| [ ] | 7E-1 | E1 et E2 : champs, cadence, sauvegarde |
+| [x] | 7E-1 | E1 et E2 : champs, cadence, sauvegarde |
 | [ ] | 7E-2 | E3 et E4 : effets, thermorégulation, cartes |
 | [ ] | 7F-1 | F1 et F2 : organes et lecture des percepts |
 | [ ] | 7F-2 | F3 : plus de connaissance directe |
@@ -46,6 +47,14 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [ ] | 7H | H1 et H2 : musée commun |
 
 ## Notes pour la suite
+
+- **Après la 7E-1** (21/12/2026) : la référence des bancs reste `Tools/Fixtures/Witness/7D2` (30 parties identiques, champs
+  sans lecteur). `evo.Checksum` affiche `fields=` à part ; `evo.StepCost` a une ligne « fields » et le détail par partie.
+  Les champs coûtent 0,066 ms par pas (odeurs 0,031 : au-dessus de la cible 0,05 ; pistes si besoin : lecture par
+  rassemblement, moins de canaux). Les cartes « Monde » sont les numéros 24 à 36 avec la config par défaut
+  (`evo.Fields` les liste). Plateau de la planète de test : neige 11 %, roche 8 %, sable 16 %, dunes 12 %, boue 1 %,
+  terre 52 % (règles en données, à revoir quand le substrat aura un effet). Le bruit n'est pas propagé dans le champ :
+  l'oreille (7F) lira les cases de son anneau, avec le bruit ambiant chez elle.
 
 - **Après la 7D-2** (21/12/2026) : référence des bancs `Tools/Fixtures/Witness/7D2`. La biologie est celle de 7D1b ; seule la
   somme de contrôle change, parce que les premières de formes (observation) ajoutent des événements. Contrôle de parité :

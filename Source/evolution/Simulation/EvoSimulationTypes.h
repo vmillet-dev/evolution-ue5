@@ -9,6 +9,7 @@
 #include "Narrative/EvoChronicleTypes.h"
 #include "Simulation/EvoLifeTypes.h"
 #include "Simulation/EvoGameSetup.h"
+#include "Simulation/EvoWorldFields.h"
 #include "EvoSimulationTypes.generated.h"
 
 UENUM(BlueprintType)
@@ -1596,8 +1597,10 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 * 15: surfaces of the limbs in the body graph (phase 7D: wing membrane, webbing); older graphs read bare limbs.
 	 * 16: what the free limbs hold (phase 7D-2: food or a young, phase of the grasp) and the milestones of body forms in the
 	 *     life registry; older saves: empty hands, no milestone yet.
+	 * 17: fields of the world (phase 7E): last step of each field and the channels that cannot be rebuilt (scents and their
+	 *     sources, weather, substrate, felt temperature, pending calls); older saves: no scent nor call, the rest computed at loading.
 	 */
-	static constexpr int32 CurrentVersion = 16;
+	static constexpr int32 CurrentVersion = 17;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -1670,4 +1673,6 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	/** Version 12: how the game was started, and the model of planet it started from (to start again). */
 	UPROPERTY() FEvoGameSetup Setup;
 	UPROPERTY() FEvoPlanetModel StartModel;
+	/** Version 17: fields of the world by Id (older saves: started from the state at loading, without traces). */
+	UPROPERTY() TArray<FEvoFieldSave> Fields;
 };

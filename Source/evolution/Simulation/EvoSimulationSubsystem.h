@@ -7,6 +7,7 @@
 #include "Core/EvoTypes.h"
 #include "Simulation/EvoSimulationTypes.h"
 #include "Simulation/EvoWorldEditTypes.h"
+#include "Simulation/EvoWorldFields.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "EvoSimulationSubsystem.generated.h"
 
@@ -101,7 +102,7 @@ struct FEvoHabitatMeasures
 };
 
 /** Systems timed by a step profile (UEvoSimulationSubsystem::StartStepProfile). */
-enum class EEvoStepSystem : uint8 { Climate, Plants, Trees, Creatures, Experiments, Statistics, Speciation, Reports, Total, Count };
+enum class EEvoStepSystem : uint8 { Climate, Plants, Trees, Creatures, Experiments, Statistics, Speciation, Reports, Fields, Total, Count };
 
 /** Milliseconds of every step and system while a profile runs: one array per system, one entry per step that ran it. */
 struct FEvoStepProfile
@@ -164,6 +165,9 @@ public:
 
 	/** Hash of the simulated state (time, random stream, layers, creatures, species): equal seeds must give equal values. */
 	uint32 ComputeStateChecksum() const;
+
+	/** Hash of the fields of the world (phase 7E), apart from the biological checksum: fields without a reader leave a game unchanged. */
+	uint32 ComputeFieldChecksum() const;
 
 	/** Moves every genome of a snapshot (creatures, species records and statistics) to another gene / module layout. */
 	static void RemapSnapshot(FEvoSimulationSnapshot& Snapshot, const struct FEvoGenomeRemap& Remap);
@@ -392,6 +396,21 @@ public:
 	float GetSunAngle(bool bInterpolateForDisplay = false) const;
 	/** True where the sun is below the horizon (local night of the cell). */
 	bool IsCellNight(int32 Cell) const { return IsNight(Cell); }
+
+	// --- Fields of the world (phase 7E, EvoSimulationFields.cpp): read only, nothing biological reads them yet ---
+	const FEvoWorldFields& GetWorldFields() const { return WorldFields; }
+	void DevResetFieldProfile() { for (double& Ms : WorldFields.ProfileMs) { Ms = 0.0; } }
+	/** Light reaching a habitat layer of a cell (0..1): daylight under the trees, in the water, none in burrows. */
+	float GetLight(int32 Cell, uint8 Layer) const;
+	/** Share of the day the cell spends in sunlight (0..1), with the calendar of the step. */
+	float GetPhotoperiod(int32 Cell) const;
+	FVector3f GetWind(int32 Cell) const { return WorldFields.Wind.IsValidIndex(Cell) ? WorldFields.Wind[Cell] : FVector3f::ZeroVector; }
+	/** Value of a field map (EEvoFieldMap * 16 + channel) in a cell, 0..1 for the colour ramps. */
+	float GetFieldMapValue(int32 MapCode, int32 Cell) const;
+	/** Steps of the last computation of a field (INDEX_NONE: never since the start or the load). */
+	int64 GetFieldStep(EEvoWorldField Field) const { return WorldFields.LastStep[static_cast<int32>(Field)]; }
+	/** Value of a quantity of a cell (food drivers, substrate rules). */
+	float ReadCellQuantity(EEvoCellQuantity Quantity, int32 Cell) const;
 	/** True if the habitat layer exists in the cell (trees for the canopy, water for swimmers, fertile soil for burrows...). */
 	int32 GetLayerCount(int32 Cell, uint8 Layer) const;
 	bool IsCellLayerOpen(int32 Cell, uint8 Layer) const { return IsLayerOpen(Cell, Layer); }
@@ -787,6 +806,35 @@ private:
 	/** Tree cover and fruit (every UEvoSimulationConfig::TreeUpdateInterval steps). */
 	void UpdateTrees(float Dt);
 	void UpdateFactors(float Dt);
+
+	// Fields of the world (EvoSimulationFields.cpp, phase 7E)
+	void AllocateFields();
+	/** Every field computed at the current step (new game). */
+	void StartFields();
+	void SaveFields(TArray<FEvoFieldSave>& Out) const;
+	/** Saved channels found again by Id; pure fields rebuilt at their last step; nothing emitted, carried or drawn. */
+	void RestoreFields(const TArray<FEvoFieldSave>& Saved);
+	/** Calendar, wind and weather when their period comes (before the climate). */
+	void UpdateFieldsBeforeClimate();
+	/** Substrate, felt temperature and ambient noise (after the climate, plants and trees). */
+	void UpdateFieldsAfterClimate();
+	/** Sun and light, noise and heat of the living at the start of the step, scents laid and carried: what every decision reads. */
+	void UpdateFieldsBeforeDecisions(float Dt);
+	/** The relief changed (gesture, sea level, even paused): fields that depend on it again, at their own step. */
+	void InvalidateTerrainFields();
+	void UpdateSun();
+	void RefreshSlope();
+	void ComputeWindField(int64 Step);
+	void ComputeWeatherField();
+	void ComputeDaylight();
+	void ComputeSubstrate();
+	void ComputeFeltTemperature();
+	void ComputeAmbientNoise();
+	/** A call or a cry: noise in its cell and layer for the next step. */
+	void DepositCall(const FEvoCreature& C, EEvoCreatureAction Action);
+	double GetFieldTime(int64 Step) const;
+	FEvoWorldFields WorldFields;
+	bool bAmbientDirty = false;
 
 	// Food web (EvoSimulationEcology.cpp)
 	/** Copies the food resources of the config (grass and fruit when it lists none) and resolves their traits. */

@@ -181,6 +181,7 @@ namespace EvoWitness
 		const float Minutes = Args.Num() ? FCString::Atof(*Args[0]) : 1.f;
 		const EEvoTimeSpeed Speed = Sim->GetTimeSpeed();
 		FEvoStepProfile Profile;
+		Sim->DevResetFieldProfile();
 		Sim->SetStepProfile(&Profile);
 		Sim->RunHeadless(Minutes * 60.f);
 		Sim->SetStepProfile(nullptr);
@@ -189,7 +190,7 @@ namespace EvoWitness
 		double Population = 0.0;
 		for (const int32 P : Profile.Population) { Population += P; }
 		UE_LOG(LogEvolution, Display, TEXT("evo.StepCost: %d steps, %.0f creatures on average (%d at the end), %d cells"), Steps, Population / Steps, Sim->GetTotalPopulation(), Sim->GetNumCells());
-		static const TCHAR* Names[] = { TEXT("climate"), TEXT("plants and foods"), TEXT("trees"), TEXT("creatures"), TEXT("experiments"), TEXT("statistics"), TEXT("speciation"), TEXT("reports"), TEXT("whole step") };
+		static const TCHAR* Names[] = { TEXT("climate"), TEXT("plants and foods"), TEXT("trees"), TEXT("creatures"), TEXT("experiments"), TEXT("statistics"), TEXT("speciation"), TEXT("reports"), TEXT("fields"), TEXT("whole step") };
 		for (int32 S = 0; S < static_cast<int32>(EEvoStepSystem::Count); ++S)
 		{
 			TArray<float>& Samples = Profile.Samples[S];
@@ -200,6 +201,11 @@ namespace EvoWitness
 			UE_LOG(LogEvolution, Display, TEXT("  %-16s %.4f ms/step  (%.4f ms per run, p95 %.4f, p99 %.4f, max %.4f, %d runs)"), Names[S], Sum / Steps, Sum / Samples.Num(),
 				Percentile(Samples, 0.95), Percentile(Samples, 0.99), Samples.Last(), Samples.Num());
 		}
+		// Fields of the world by part (phase 7E).
+		static const TCHAR* Parts[] = { TEXT("light"), TEXT("wind"), TEXT("weather"), TEXT("living"), TEXT("scent"), TEXT("substrate"), TEXT("felt heat"), TEXT("ambient") };
+		FString Line;
+		for (int32 P = 0; P < UE_ARRAY_COUNT(Parts); ++P) { Line += FString::Printf(TEXT(" %s %.4f"), Parts[P], Sim->GetWorldFields().ProfileMs[P] / Steps); }
+		UE_LOG(LogEvolution, Display, TEXT("  fields by part (ms/step):%s"), *Line);
 	}
 
 	/** Time to turn a genome into a body: paid once per birth. Random genomes from their own stream. */

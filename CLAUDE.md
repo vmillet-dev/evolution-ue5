@@ -109,6 +109,14 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   wrestle", `paths_upright.txt` (step FreeHands). Parity control: `bench_witness_nomilestones.txt` (milestones out of reach:
   same checksums as the reference before 7D-2; the milestones are observation but their events count in the checksum).
   Bench reference since then: `Tools/Fixtures/Witness/7D2`.
+  Phase 7E (`Docs/PHASE_7_MONDE.md`): fields of the world in `Simulation/EvoWorldFields.*` (settings `FEvoWorldFieldSettings`
+  in `DA_SimulationConfig > World fields`, pure kernels: wind, fronts, transport) and `Simulation/EvoSimulationFields.cpp`
+  (cadence in `StepSimulation`: before the climate, after the trees, before the decisions; `RecordAction` lays the calls for
+  the next step; `RefreshTerrain` redraws the fields of the relief at their own step). Light, wind, weather, noise, scents,
+  substrate (rules = `FEvoFoodDriver` on `EEvoCellQuantity`, incl. `Slope` and `Shore`), heat; saved v17 by Id. No biological
+  reader in 7E-1 (bench identical to 7D2). `evo.TestFields` (`fields.txt`: transport, replays after a save, older save,
+  gesture), `evo.Fields` (report and map numbers), `fields_maps.txt` (captures of the "World" maps), `evo.Checksum` prints
+  `fields=` apart from the biology, `evo.StepCost` has a "fields" line.
 - There are no unit tests. Verification = scripted runs (`Tools/Scripts/*.txt`: console commands plus
   `wait <seconds>` lines; `features.txt` tours flora, herds, predators and heatmaps) and the headless bench
   `evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]` (`bench.txt`, `bench_predators.txt`,

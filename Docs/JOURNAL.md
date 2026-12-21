@@ -540,3 +540,28 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     dense) : cible effondrée, témoin +0,09 [−0,01 ; +0,25], non conforme ; d'où un chasseur et la plaine rase de la roadmap ;
   - trouvé en passant : `evo.TestChronicle forest` échoue (« the grass that recedes is not told ») avec ou sans les premières,
     donc déjà avec la biologie de la 7D-1 ; l'essai n'avait plus tourné depuis la phase 6. Non traité dans ce lot.
+
+- 21/12/2026 : **7E-1 — champs du monde, cadence, sauvegarde.** Conception `Docs/PHASE_7_MONDE.md`. Sept champs à part des
+  facteurs (`Simulation/EvoWorldFields.*`, `EvoSimulationFields.cpp`, réglages `DA_SimulationConfig > World fields`) :
+  lumière par couche, vent (ceintures, tourbillons, relief ; fonction pure du pas), météo (fronts datés par la graine),
+  bruit émis (marcheurs, cris des actes entendus au pas suivant) et ambiant, odeurs (proie, charogne, partenaire,
+  territoire ; transport conservatif sous le vent, demi-vie, lessivage, plafond, plancher), substrat (règles
+  `FEvoFoodDriver`, nouvelles grandeurs `Slope` et `Shore`), chaleur ressentie et chaleur des corps ; calendrier. Sauvegarde
+  v17 par Id (témoin `EvoV16.sav`), onglet de cartes « Monde » (13 cartes en fin de liste), fiches brouillon dans
+  `DA_FieldSenseCharter` (défauts version 2) et contrôle de leur cadence par le validateur. Aucun lecteur biologique.
+
+  Vérifié :
+  - `evo.TestFields` 18/18 (`fields.txt`) : conservation 1,9e-6 sur 500 mises à jour ; centre d'une odeur immobile sans
+    vent (0,000 case), +5,95 cases en 20 s sous 0,3 case/s et −5,94 vent inversé ; pôles et pentagone ; demi-vie, pluie,
+    plafond, plancher ; sauvegarde aux pas 1839 et 1871 (avant et après une échéance de la météo, 123 à 128 cases sous la
+    pluie, traces 6 300) : champs relus égaux aux champs sauvés, 25 pas rejoués identiques (champs et biologie) ; ancienne
+    sauvegarde sans trace ; geste en pause (pente et sol redessinés, vent à son pas) ;
+  - parité : 30 parties et 30 rejeux identiques au témoin `7D2` (`CompareBench` PASSED), corps inchangés ; sauvegardes v2 à
+    v16 relues, v17 et permutée à la même somme (`checksum=5efa2712 fields=78896055`) ; `evo.TestActions` 51/51,
+    `evo.TestHands` 56/56, validateur 35/35, localisation sans phrase manquante ;
+  - coût (`evo.StepCost 2`, graine 8919, minute 30, 170 individus, éditeur ouvert) : premier jet 0,42 ms par pas (p95
+    1,25) ; après précalcul des tourbillons et des parts des bords, passe unique des canaux, couches vides non effacées,
+    vent tous les 10 pas et odeurs tous les 4 : 0,066 ms (odeurs 0,031, vent 0,010, lumière 0,007, vivants 0,006, météo
+    0,005, substrat 0,004). Banc : pas moyen 0,18 → 0,23 ms ;
+  - cartes capturées (`fields_maps.txt`) ; planète de test : 122 à 160 cases de pluie, 72 de brouillard, vent moyen 0,18
+    case/s (max 0,45), sol des terres : neige 11 %, roche 8 %, sable 16 %, dunes 12 %, boue 1 %, terre 52 %.

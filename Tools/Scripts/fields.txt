@@ -1,0 +1,12 @@
+# Fields of the world (phase 7E-1, Docs/PHASE_7_MONDE.md): transport (conservation, still air, wind and its inversion, poles,
+# pentagons, half-life, rain, cap), replays after a save just before and just after a weather update (in the rain when the
+# weather brings some, with fading trails), pure fields read back without advancing time, an older save without traces, a
+# gesture that redraws the ground; then the report of the fields and their maps. The world is put back at the end.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\fields.txt
+wait 3
+evo.Skip 180
+evo.TestFields
+evo.Skip 1
+evo.Fields
+evo.Checksum
+evo.Quit

@@ -243,22 +243,10 @@ float UEvoSimulationSubsystem::ComputeFoodCapacity(int32 FoodIndex, int32 Cell) 
 	const float Cover = Food->bPlanted ? GetPlantingCover(Food->Id, Cell) : 1.f;
 	if (Cover <= 0.f) { return 0.f; }
 	// The cell sets what grows: trees for leaves, warmth and moisture for insects, grass and dryness for seeds...
-	const float MaxGrass = FMath::Max(Config->MaxBiomass, 1.f);
 	float Capacity = Food->Capacity * Cover;
 	for (const FEvoFoodDriver& Driver : Food->Drivers)
 	{
-		float Value = 0.f;
-		switch (Driver.Quantity)
-		{
-		case EEvoCellQuantity::TreeCover: Value = TreeCover[Cell]; break;
-		case EEvoCellQuantity::Grass: Value = Biomass[Cell] / MaxGrass; break;
-		case EEvoCellQuantity::GrassCapacity: Value = BiomassCapacity[Cell] / MaxGrass; break;
-		case EEvoCellQuantity::Temperature: Value = Temperature[Cell]; break;
-		case EEvoCellQuantity::Humidity: Value = Humidity[Cell]; break;
-		case EEvoCellQuantity::Fertility: Value = Fertility[Cell]; break;
-		case EEvoCellQuantity::Altitude: Value = Altitude[Cell]; break;
-		}
-		Capacity *= Driver.Evaluate(Value);
+		Capacity *= Driver.Evaluate(ReadCellQuantity(Driver.Quantity, Cell));
 		if (Capacity <= 0.f)
 		{
 			return 0.f;

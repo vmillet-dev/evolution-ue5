@@ -115,6 +115,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FEvoColorRamp TreeRamp;
 
+	/** Fields of the world (phase 7E): light, wind, noise, scents, body heat, 0..1. Weather and ground have their own colours. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
+	FEvoColorRamp FieldRamp;
+
+	/** Weather map: clear sky, fog, rain, storm. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
+	TArray<FLinearColor> WeatherColors = { FLinearColor(0.07f, 0.09f, 0.11f), FLinearColor(0.72f, 0.74f, 0.78f), FLinearColor(0.12f, 0.38f, 1.f), FLinearColor(0.72f, 0.18f, 1.f) };
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FLinearColor HeatmapWaterColor = FLinearColor(0.02f, 0.04f, 0.09f);
 

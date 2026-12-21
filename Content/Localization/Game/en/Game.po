@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-21 15:19\n"
-"PO-Revision-Date: 2026-12-21 15:19\n"
+"POT-Creation-Date: 2026-12-21 18:01\n"
+"PO-Revision-Date: 2026-12-21 18:01\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -2170,207 +2170,410 @@ msgid "Ready: reach the next milestone to choose it."
 msgstr "Ready: reach the next milestone to choose it."
 
 #. Key:	ZoneEnded
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(1434)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(1434)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(1475)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(1475)
 msgctxt "EvoExperiments,ZoneEnded"
 msgid "The zone \"{0}\" ends after {1} s: its conditions return to normal."
 msgstr "The zone \"{0}\" ends after {1} s: its conditions return to normal."
 
 #. Key:	CauseOldAge
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(786)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(786)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(803)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(803)
 msgctxt "EvoUI,CauseOldAge"
 msgid "old age"
 msgstr "old age"
 
 #. Key:	CausePredation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(786)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(786)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(803)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(803)
 msgctxt "EvoUI,CausePredation"
 msgid "predators"
 msgstr "predators"
 
 #. Key:	CauseStarvation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(786)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(786)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(803)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(803)
 msgctxt "EvoUI,CauseStarvation"
 msgid "hunger"
 msgstr "hunger"
 
 #. Key:	CauseCatastrophe
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(787)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(787)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(804)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(804)
 msgctxt "EvoUI,CauseCatastrophe"
 msgid "catastrophes"
 msgstr "catastrophes"
 
 #. Key:	CauseDisease
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(787)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(787)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(804)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(804)
 msgctxt "EvoUI,CauseDisease"
 msgid "disease"
 msgstr "disease"
 
 #. Key:	CauseDevelopment
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(794)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(794)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(811)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(811)
 msgctxt "EvoUI,CauseDevelopment"
 msgid "failed development"
 msgstr "failed development"
 
 #. Key:	HeatBiomes
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(829)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(829)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(846)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(846)
 msgctxt "EvoUI,HeatBiomes"
 msgid "Biomes"
 msgstr "Biomes"
 
 #. Key:	LegendBiomes
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(829)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(829)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(846)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(846)
 msgctxt "EvoUI,LegendBiomes"
 msgid "Biomes (H: next map)"
 msgstr "Biomes (H: next map)"
 
 #. Key:	HeatFood
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(837)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(837)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(854)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(854)
 msgctxt "EvoUI,HeatFood"
 msgid "Plants"
 msgstr "Plants"
 
 #. Key:	LegendFood
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(837)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(837)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(854)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(854)
 msgctxt "EvoUI,LegendFood"
 msgid "Food: brown none  >  green plenty"
 msgstr "Food: brown none  >  green plenty"
 
 #. Key:	HeatTrees
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(838)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(838)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(855)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(855)
 msgctxt "EvoUI,HeatTrees"
 msgid "Forests"
 msgstr "Forests"
 
 #. Key:	LegendTrees
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(838)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(838)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(855)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(855)
 msgctxt "EvoUI,LegendTrees"
 msgid "Tree cover: bare  >  dark green canopy (climbers live there)"
 msgstr "Tree cover: bare  >  dark green canopy (climbers live there)"
 
 #. Key:	HeatDensity
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(839)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(839)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(856)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(856)
 msgctxt "EvoUI,HeatDensity"
 msgid "Density"
 msgstr "Density"
 
 #. Key:	LegendDensity
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(839)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(839)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(856)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(856)
 msgctxt "EvoUI,LegendDensity"
 msgid "Density: dark empty  >  yellow crowded"
 msgstr "Density: dark empty  >  yellow crowded"
 
 #. Key:	HeatPredators
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(840)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(840)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(857)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(857)
 msgctxt "EvoUI,HeatPredators"
 msgid "Predators"
 msgstr "Predators"
 
 #. Key:	LegendPredators
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(840)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(840)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(857)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(857)
 msgctxt "EvoUI,LegendPredators"
 msgid "Predators: dark none  >  red many"
 msgstr "Predators: dark none  >  red many"
 
 #. Key:	HeatMutation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(841)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(841)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(858)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(858)
 msgctxt "EvoUI,HeatMutation"
 msgid "Mutations"
 msgstr "Mutations"
 
 #. Key:	LegendMutation
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(841)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(841)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(858)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(858)
 msgctxt "EvoUI,LegendMutation"
 msgid "Mutation rate: dark normal  >  violet boosted by cosmic rays"
 msgstr "Mutation rate: dark normal  >  violet boosted by cosmic rays"
 
 #. Key:	PathKey
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(850)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(850)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(867)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(867)
 msgctxt "EvoUI,PathKey"
 msgid "Latest routes · blue departure to gold arrival"
 msgstr "Latest routes · blue departure to gold arrival"
 
 #. Key:	Routes
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(850)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(850)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(867)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(867)
 msgctxt "EvoUI,Routes"
 msgid "Migrations"
 msgstr "Migrations"
 
 #. Key:	Health
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(851)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(851)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(868)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(868)
 msgctxt "EvoUI,Health"
 msgid "Health"
 msgstr "Health"
 
 #. Key:	HealthKey
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(851)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(851)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(868)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(868)
 msgctxt "EvoUI,HealthKey"
 msgid "Red · fever   Violet · parasites"
 msgstr "Red · fever   Violet · parasites"
 
 #. Key:	PotentialKey
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(852)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(852)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(869)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(869)
 msgctxt "EvoUI,PotentialKey"
 msgid "Best open layer · food or prey after crowding and costs · dark low, gold high"
 msgstr "Best open layer · food or prey after crowding and costs · dark low, gold high"
 
 #. Key:	PotentialMap
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(852)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(852)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(869)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(869)
 msgctxt "EvoUI,PotentialMap"
 msgid "Potentials"
 msgstr "Potentials"
 
 #. Key:	Refuges
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(853)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(853)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(870)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(870)
 msgctxt "EvoUI,Refuges"
 msgid "Refuges"
 msgstr "Refuges"
 
 #. Key:	RefugesKey
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(853)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(853)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(870)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(870)
 msgctxt "EvoUI,RefugesKey"
 msgid "Where prey escape hunters: dark none  >  green trees, burrows, water, sanctuaries"
 msgstr "Where prey escape hunters: dark none  >  green trees, burrows, water, sanctuaries"
 
 #. Key:	Famine
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(854)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(854)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(871)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(871)
 msgctxt "EvoUI,Famine"
 msgid "Famine"
 msgstr "Famine"
 
 #. Key:	FamineKey
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(854)
-#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(854)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(871)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(871)
 msgctxt "EvoUI,FamineKey"
 msgid "For hunters before a release: green prey within reach  >  red famine"
 msgstr "For hunters before a release: green prey within reach  >  red famine"
+
+#. Key:	FieldDaylight
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(884)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(884)
+msgctxt "EvoUI,FieldDaylight"
+msgid "Daylight"
+msgstr "Daylight"
+
+#. Key:	FieldDaylightKey
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(884)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(884)
+msgctxt "EvoUI,FieldDaylightKey"
+msgid "Light of the sky: black night  >  white full sun (clouds dim it)"
+msgstr "Light of the sky: black night  >  white full sun (clouds dim it)"
+
+#. Key:	FieldPhotoperiod
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(885)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(885)
+msgctxt "EvoUI,FieldPhotoperiod"
+msgid "Day length"
+msgstr "Day length"
+
+#. Key:	FieldPhotoperiodKey
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(885)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(885)
+msgctxt "EvoUI,FieldPhotoperiodKey"
+msgid "Share of the day in sunlight: dark long nights  >  bright long days"
+msgstr "Share of the day in sunlight: dark long nights  >  bright long days"
+
+#. Key:	FieldWind
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(886)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(886)
+msgctxt "EvoUI,FieldWind"
+msgid "Wind"
+msgstr "Wind"
+
+#. Key:	FieldWindKey
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(886)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(886)
+msgctxt "EvoUI,FieldWindKey"
+msgid "Wind speed: dark calm  >  bright strong"
+msgstr "Wind speed: dark calm  >  bright strong"
+
+#. Key:	FieldWeather
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(887)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(887)
+msgctxt "EvoUI,FieldWeather"
+msgid "Weather"
+msgstr "Weather"
+
+#. Key:	FieldWeatherKey
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(887)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(887)
+msgctxt "EvoUI,FieldWeatherKey"
+msgid "Grey fog · blue rain · violet storm"
+msgstr "Grey fog · blue rain · violet storm"
+
+#. Key:	FieldNoise
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(888)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(888)
+msgctxt "EvoUI,FieldNoise"
+msgid "Animal noise"
+msgstr "Animal noise"
+
+#. Key:	FieldNoiseKey
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(888)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(888)
+msgctxt "EvoUI,FieldNoiseKey"
+msgid "Steps and calls: dark silence  >  bright loud"
+msgstr "Steps and calls: dark silence  >  bright loud"
+
+#. Key:	FieldAmbient
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(889)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(889)
+msgctxt "EvoUI,FieldAmbient"
+msgid "Ambient noise"
+msgstr "Ambient noise"
+
+#. Key:	FieldAmbientKey
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(889)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(889)
+msgctxt "EvoUI,FieldAmbientKey"
+msgid "Waves, rain and thunder that cover other sounds: dark quiet  >  bright loud"
+msgstr "Waves, rain and thunder that cover other sounds: dark quiet  >  bright loud"
+
+#. Key:	FieldScent
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(893)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(893)
+msgctxt "EvoUI,FieldScent"
+msgid "Scent · {0}"
+msgstr "Scent · {0}"
+
+#. Key:	FieldScentKey
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(893)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(893)
+msgctxt "EvoUI,FieldScentKey"
+msgid "Left by its sources, carried by the wind, washed by rain: dark none  >  bright strong"
+msgstr "Left by its sources, carried by the wind, washed by rain: dark none  >  bright strong"
+
+#. Key:	FieldGround
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(897)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(897)
+msgctxt "EvoUI,FieldGround"
+msgid "Ground"
+msgstr "Ground"
+
+#. Key:	FieldFelt
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(898)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(898)
+msgctxt "EvoUI,FieldFelt"
+msgid "Felt temperature"
+msgstr "Felt temperature"
+
+#. Key:	FieldFeltKey
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(898)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(898)
+msgctxt "EvoUI,FieldFeltKey"
+msgid "Temperature with wind, rain and sun: blue cold  >  red hot"
+msgstr "Temperature with wind, rain and sun: blue cold  >  red hot"
+
+#. Key:	FieldBodyHeat
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(899)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(899)
+msgctxt "EvoUI,FieldBodyHeat"
+msgid "Body heat"
+msgstr "Body heat"
+
+#. Key:	FieldBodyHeatKey
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationSubsystem.cpp(899)
+#: Source/evolution/Simulation/EvoSimulationSubsystem.cpp(899)
+msgctxt "EvoUI,FieldBodyHeatKey"
+msgid "Heat given off by the animals: dark none  >  bright many warm bodies"
+msgstr "Heat given off by the animals: dark none  >  bright many warm bodies"
+
+#. Key:	ScentPrey
+#. SourceLocation:	Source/evolution/Simulation/EvoWorldFields.cpp(52)
+#: Source/evolution/Simulation/EvoWorldFields.cpp(52)
+msgctxt "EvoFields,ScentPrey"
+msgid "Prey"
+msgstr "Prey"
+
+#. Key:	ScentCarcass
+#. SourceLocation:	Source/evolution/Simulation/EvoWorldFields.cpp(53)
+#: Source/evolution/Simulation/EvoWorldFields.cpp(53)
+msgctxt "EvoFields,ScentCarcass"
+msgid "Carrion"
+msgstr "Carrion"
+
+#. Key:	ScentMate
+#. SourceLocation:	Source/evolution/Simulation/EvoWorldFields.cpp(54)
+#: Source/evolution/Simulation/EvoWorldFields.cpp(54)
+msgctxt "EvoFields,ScentMate"
+msgid "Mates"
+msgstr "Mates"
+
+#. Key:	ScentTerritory
+#. SourceLocation:	Source/evolution/Simulation/EvoWorldFields.cpp(55)
+#: Source/evolution/Simulation/EvoWorldFields.cpp(55)
+msgctxt "EvoFields,ScentTerritory"
+msgid "Territory"
+msgstr "Territory"
+
+#. Key:	GroundSnow
+#. SourceLocation:	Source/evolution/Simulation/EvoWorldFields.cpp(71)
+#: Source/evolution/Simulation/EvoWorldFields.cpp(71)
+msgctxt "EvoFields,GroundSnow"
+msgid "Snow"
+msgstr "Snow"
+
+#. Key:	GroundRock
+#. SourceLocation:	Source/evolution/Simulation/EvoWorldFields.cpp(73)
+#: Source/evolution/Simulation/EvoWorldFields.cpp(73)
+msgctxt "EvoFields,GroundRock"
+msgid "Rock"
+msgstr "Rock"
+
+#. Key:	GroundSand
+#. SourceLocation:	Source/evolution/Simulation/EvoWorldFields.cpp(75)
+#: Source/evolution/Simulation/EvoWorldFields.cpp(75)
+msgctxt "EvoFields,GroundSand"
+msgid "Sand"
+msgstr "Sand"
+
+#. Key:	GroundDunes
+#. SourceLocation:	Source/evolution/Simulation/EvoWorldFields.cpp(77)
+#: Source/evolution/Simulation/EvoWorldFields.cpp(77)
+msgctxt "EvoFields,GroundDunes"
+msgid "Dunes"
+msgstr "Dunes"
+
+#. Key:	GroundMud
+#. SourceLocation:	Source/evolution/Simulation/EvoWorldFields.cpp(79)
+#: Source/evolution/Simulation/EvoWorldFields.cpp(79)
+msgctxt "EvoFields,GroundMud"
+msgid "Mud"
+msgstr "Mud"
+
+#. Key:	GroundSoil
+#. SourceLocation:	Source/evolution/Simulation/EvoWorldFields.cpp(81)
+#: Source/evolution/Simulation/EvoWorldFields.cpp(81)
+msgctxt "EvoFields,GroundSoil"
+msgid "Soil"
+msgstr "Soil"
 
 #. Key:	GestureTitle
 #. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(108)
@@ -4186,326 +4389,333 @@ msgid "› {0}"
 msgstr "› {0}"
 
 #. Key:	CurrentMap
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(107)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(107)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(108)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(108)
 msgctxt "EvoUI,CurrentMap"
 msgid "Map · {0}"
 msgstr "Map · {0}"
 
 #. Key:	CellTitle
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(134)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(134)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(135)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(135)
 msgctxt "EvoUI,CellTitle"
 msgid "Cell"
 msgstr "Cell"
 
 #. Key:	ExploreCell
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(135)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(135)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(136)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(136)
 msgctxt "EvoUI,ExploreCell"
 msgid "Hover to inspect a cell. Double-click a creature to follow it."
 msgstr "Hover to inspect a cell. Double-click a creature to follow it."
 
 #. Key:	LayerScore
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(147)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(147)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(148)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(148)
 msgctxt "EvoUI,LayerScore"
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
 #. Key:	HighPrey
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(156)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(156)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(157)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(157)
 msgctxt "EvoUI,HighPrey"
 msgid "Exposed ground prey nearby"
 msgstr "Exposed ground prey nearby"
 
 #. Key:	LowPrey
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(156)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(156)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(157)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(157)
 msgctxt "EvoUI,LowPrey"
 msgid "Famine risk · few exposed ground prey nearby"
 msgstr "Famine risk · few exposed ground prey nearby"
 
 #. Key:	RefugePreview
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(157)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(157)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(158)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(158)
 msgctxt "EvoUI,RefugePreview"
 msgid "See Refuges and Famine before releasing hunters."
 msgstr "See Refuges and Famine before releasing hunters."
 
 #. Key:	Cooling
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(186)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(186)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(187)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(187)
 msgctxt "EvoUI,Cooling"
 msgid " (cooling)"
 msgstr " (cooling)"
 
 #. Key:	Warming
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(186)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(186)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(187)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(187)
 msgctxt "EvoUI,Warming"
 msgid " (warming)"
 msgstr " (warming)"
 
 #. Key:	LocalBiome
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(189)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(189)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(190)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(190)
 msgctxt "EvoUI,LocalBiome"
 msgid "{0}{1}"
 msgstr "{0}{1}"
 
 #. Key:	FactorReadout
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(195)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(195)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(196)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(196)
 msgctxt "EvoUI,FactorReadout"
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
 #. Key:	Location
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(198)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(198)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(199)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(199)
 msgctxt "EvoUI,Location"
 msgid "{0}   ·   {1}"
 msgstr "{0}   ·   {1}"
 
 #. Key:	MutationReadout
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(203)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(203)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(204)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(204)
 msgctxt "EvoUI,MutationReadout"
 msgid "  ·  mutations x{0}"
 msgstr "  ·  mutations x{0}"
 
 #. Key:	AccessClosed
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(226)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(226)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(227)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(227)
 msgctxt "EvoUI,AccessClosed"
 msgid "closed here"
 msgstr "closed here"
 
 #. Key:	AccessNeeds
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(231)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(231)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(232)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(232)
 msgctxt "EvoUI,AccessNeeds"
 msgid "needs {0}"
 msgstr "needs {0}"
 
 #. Key:	AccessClimb
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(235)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(235)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(236)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(236)
 msgctxt "EvoUI,AccessClimb"
 msgid "needs climbing"
 msgstr "needs climbing"
 
 #. Key:	AccessSmall
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(239)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(239)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(240)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(240)
 msgctxt "EvoUI,AccessSmall"
 msgid "small bodies only"
 msgstr "small bodies only"
 
 #. Key:	AccessAndConsumer
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(244)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(244)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(245)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(245)
 msgctxt "EvoUI,AccessAndConsumer"
 msgid "{0}, no consumer for now"
 msgstr "{0}, no consumer for now"
 
 #. Key:	NoConsumer
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(244)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(244)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(245)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(245)
 msgctxt "EvoUI,NoConsumer"
 msgid "no consumer for now"
 msgstr "no consumer for now"
 
 #. Key:	FoodStockOf
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(248)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(248)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(249)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(249)
 msgctxt "EvoUI,FoodStockOf"
 msgid "{0}/{1}"
 msgstr "{0}/{1}"
 
 #. Key:	FoodEntry
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(251)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(251)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(252)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(252)
 msgctxt "EvoUI,FoodEntry"
 msgid "{0} {1} ({2})"
 msgstr "{0} {1} ({2})"
 
 #. Key:	FoodEntryAccess
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(252)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(252)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(253)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(253)
 msgctxt "EvoUI,FoodEntryAccess"
 msgid "{0} {1} ({2}, {3})"
 msgstr "{0} {1} ({2}, {3})"
 
 #. Key:	NoFoodHere
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(254)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(254)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(255)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(255)
 msgctxt "EvoUI,NoFoodHere"
 msgid "no food"
 msgstr "no food"
 
 #. Key:	ReadoutSeparator
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(254)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(254)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(255)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(255)
 msgctxt "EvoUI,ReadoutSeparator"
 msgid "  ·  "
 msgstr "  ·  "
 
 #. Key:	TrendTo
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(258)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(258)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(259)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(259)
 msgctxt "EvoUI,TrendTo"
 msgid "{0} → {1}"
 msgstr "{0} → {1}"
 
 #. Key:	LocalLife
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(260)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(260)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(261)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(261)
 msgctxt "EvoUI,LocalLife"
 msgid "{0}\nGrass {1} · trees {2}\n{3} creatures · {4} predators{5}"
 msgstr "{0}\nGrass {1} · trees {2}\n{3} creatures · {4} predators{5}"
 
 #. Key:	LandReadout
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(266)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(266)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(267)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(267)
 msgctxt "EvoUI,LandReadout"
 msgid "{0}\nLand of {1} cells in one piece"
 msgstr "{0}\nLand of {1} cells in one piece"
 
 #. Key:	SetHeat
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(283)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(283)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(284)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(284)
 msgctxt "EvoUI,SetHeat"
 msgid "{0} °C"
 msgstr "{0} °C"
 
 #. Key:	SetMoisture
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(284)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(284)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(285)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(285)
 msgctxt "EvoUI,SetMoisture"
 msgid "moisture {0} points"
 msgstr "moisture {0} points"
 
 #. Key:	SetPlanted
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(288)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(288)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(289)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(289)
 msgctxt "EvoUI,SetPlanted"
 msgid "{0} planted {1}"
 msgstr "{0} planted {1}"
 
 #. Key:	EffectsLasting
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(290)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(290)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(291)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(291)
 msgctxt "EvoUI,EffectsLasting"
 msgid "World settings (lasting): {0}"
 msgstr "World settings (lasting): {0}"
 
 #. Key:	PassingDrought
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(293)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(293)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(294)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(294)
 msgctxt "EvoUI,PassingDrought"
 msgid "drought {0} points, half gone in {1} s"
 msgstr "drought {0} points, half gone in {1} s"
 
 #. Key:	PassingRain
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(293)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(293)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(294)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(294)
 msgctxt "EvoUI,PassingRain"
 msgid "rain {0} points, half gone in {1} s"
 msgstr "rain {0} points, half gone in {1} s"
 
 #. Key:	PassingHeat
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(294)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(294)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(295)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(295)
 msgctxt "EvoUI,PassingHeat"
 msgid "fire {0} °C, half gone in {1} s"
 msgstr "fire {0} °C, half gone in {1} s"
 
 #. Key:	PassingSoil
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(295)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(295)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(296)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(296)
 msgctxt "EvoUI,PassingSoil"
 msgid "soil {0} points, half gone in {1} min"
 msgstr "soil {0} points, half gone in {1} min"
 
 #. Key:	PassingRays
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(296)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(296)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(297)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(297)
 msgctxt "EvoUI,PassingRays"
 msgid "mutations, half gone in {0} s"
 msgstr "mutations, half gone in {0} s"
 
 #. Key:	ZoneLeft
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(302)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(302)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(303)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(303)
 msgctxt "EvoUI,ZoneLeft"
 msgid "{0}, back to normal in {1} s"
 msgstr "{0}, back to normal in {1} s"
 
 #. Key:	ZoneGrowthHere
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(311)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(311)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(312)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(312)
 msgctxt "EvoUI,ZoneGrowthHere"
 msgid "growth ×{0}"
 msgstr "growth ×{0}"
 
 #. Key:	ZoneHuntHere
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(312)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(312)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(313)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(313)
 msgctxt "EvoUI,ZoneHuntHere"
 msgid "hunting ×{0}"
 msgstr "hunting ×{0}"
 
 #. Key:	ZoneCrowdHere
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(313)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(313)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(314)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(314)
 msgctxt "EvoUI,ZoneCrowdHere"
 msgid "crowding ×{0}"
 msgstr "crowding ×{0}"
 
 #. Key:	ZoneNightHere
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(314)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(314)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(315)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(315)
 msgctxt "EvoUI,ZoneNightHere"
 msgid "night"
 msgstr "night"
 
 #. Key:	EffectsPassing
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(316)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(316)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(317)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(317)
 msgctxt "EvoUI,EffectsPassing"
 msgid "Passing: {0}"
 msgstr "Passing: {0}"
 
 #. Key:	EffectsLab
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(317)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(317)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(318)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(318)
 msgctxt "EvoUI,EffectsLab"
 msgid "Lab experiment: {0}"
 msgstr "Lab experiment: {0}"
 
 #. Key:	MapFood
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(58)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(58)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(59)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(59)
 msgctxt "EvoUI,MapFood"
 msgid "Resources"
 msgstr "Resources"
 
 #. Key:	MapLife
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(58)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(58)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(59)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(59)
 msgctxt "EvoUI,MapLife"
 msgid "Wildlife"
 msgstr "Wildlife"
 
 #. Key:	MapTerrain
-#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(58)
-#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(58)
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(59)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(59)
 msgctxt "EvoUI,MapTerrain"
 msgid "Terrain"
 msgstr "Terrain"
+
+#. Key:	MapWorld
+#. SourceLocation:	Source/evolution/UI/EvoHeatmapPanelWidget.cpp(59)
+#: Source/evolution/UI/EvoHeatmapPanelWidget.cpp(59)
+msgctxt "EvoUI,MapWorld"
+msgid "World"
+msgstr "World"
 
 #. Key:	BannerObjective
 #. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(127)
@@ -6019,233 +6229,317 @@ msgctxt "EvoCharters,FieldNoise"
 msgid "Noise"
 msgstr "Noise"
 
+#. Key:	FieldLight
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(191)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(191)
+msgctxt "EvoCharters,FieldLight"
+msgid "Light"
+msgstr "Light"
+
+#. Key:	FieldLightMap
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(191)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(191)
+msgctxt "EvoCharters,FieldLightMap"
+msgid "Daylight"
+msgstr "Daylight"
+
+#. Key:	FieldWind
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(195)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(195)
+msgctxt "EvoCharters,FieldWind"
+msgid "Wind"
+msgstr "Wind"
+
+#. Key:	FieldWindMap
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(195)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(195)
+msgctxt "EvoCharters,FieldWindMap"
+msgid "Wind"
+msgstr "Wind"
+
+#. Key:	FieldWeather
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(199)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(199)
+msgctxt "EvoCharters,FieldWeather"
+msgid "Weather"
+msgstr "Weather"
+
+#. Key:	FieldWeatherMap
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(199)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(199)
+msgctxt "EvoCharters,FieldWeatherMap"
+msgid "Weather"
+msgstr "Weather"
+
+#. Key:	FieldScent
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(203)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(203)
+msgctxt "EvoCharters,FieldScent"
+msgid "Scent"
+msgstr "Scent"
+
+#. Key:	FieldScentMap
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(203)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(203)
+msgctxt "EvoCharters,FieldScentMap"
+msgid "Scent"
+msgstr "Scent"
+
+#. Key:	FieldSubstrate
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(207)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(207)
+msgctxt "EvoCharters,FieldSubstrate"
+msgid "Ground"
+msgstr "Ground"
+
+#. Key:	FieldSubstrateMap
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(207)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(207)
+msgctxt "EvoCharters,FieldSubstrateMap"
+msgid "Ground"
+msgstr "Ground"
+
+#. Key:	FieldHeat
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(211)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(211)
+msgctxt "EvoCharters,FieldHeat"
+msgid "Heat"
+msgstr "Heat"
+
+#. Key:	FieldHeatMap
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(211)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(211)
+msgctxt "EvoCharters,FieldHeatMap"
+msgid "Felt temperature"
+msgstr "Felt temperature"
+
 #. Key:	FormLimbless
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(190)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(190)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(239)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(239)
 msgctxt "EvoCharters,FormLimbless"
 msgid "Limbless"
 msgstr "Limbless"
 
 #. Key:	FormLimblessDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(190)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(190)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(239)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(239)
 msgctxt "EvoCharters,FormLimblessDesc"
 msgid "No leg carries the body: it lies on its belly."
 msgstr "No leg carries the body: it lies on its belly."
 
 #. Key:	FormOphidian
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(191)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(191)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(240)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(240)
 msgctxt "EvoCharters,FormOphidian"
 msgid "Ophidian"
 msgstr "Ophidian"
 
 #. Key:	FormOphidianDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(191)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(191)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(240)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(240)
 msgctxt "EvoCharters,FormOphidianDesc"
 msgid "Long, undulating and legless, like a snake."
 msgstr "Long, undulating and legless, like a snake."
 
 #. Key:	FormLegged
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(192)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(192)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(241)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(241)
 msgctxt "EvoCharters,FormLegged"
 msgid "Legged"
 msgstr "Legged"
 
 #. Key:	FormLeggedDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(192)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(192)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(241)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(241)
 msgctxt "EvoCharters,FormLeggedDesc"
 msgid "At least one pair of legs carries the body."
 msgstr "At least one pair of legs carries the body."
 
 #. Key:	FormBiped
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(193)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(193)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(242)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(242)
 msgctxt "EvoCharters,FormBiped"
 msgid "Biped"
 msgstr "Biped"
 
 #. Key:	FormBipedDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(193)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(193)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(242)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(242)
 msgctxt "EvoCharters,FormBipedDesc"
 msgid "One pair of legs carries the whole body."
 msgstr "One pair of legs carries the whole body."
 
 #. Key:	FormErect
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(194)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(194)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(243)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(243)
 msgctxt "EvoCharters,FormErect"
 msgid "Erect"
 msgstr "Erect"
 
 #. Key:	FormErectDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(194)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(194)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(243)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(243)
 msgctxt "EvoCharters,FormErectDesc"
 msgid "A biped balanced by its tail, its head well above the grass."
 msgstr "A biped balanced by its tail, its head well above the grass."
 
 #. Key:	FormQuadruped
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(195)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(195)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(244)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(244)
 msgctxt "EvoCharters,FormQuadruped"
 msgid "Quadruped"
 msgstr "Quadruped"
 
 #. Key:	FormQuadrupedDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(195)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(195)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(244)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(244)
 msgctxt "EvoCharters,FormQuadrupedDesc"
 msgid "Two pairs of legs."
 msgstr "Two pairs of legs."
 
 #. Key:	FormSaurian
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(196)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(196)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(245)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(245)
 msgctxt "EvoCharters,FormSaurian"
 msgid "Saurian"
 msgstr "Saurian"
 
 #. Key:	FormSaurianDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(196)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(196)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(245)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(245)
 msgctxt "EvoCharters,FormSaurianDesc"
 msgid "A low quadruped with a long body and a long tail, like a lizard."
 msgstr "A low quadruped with a long body and a long tail, like a lizard."
 
 #. Key:	FormManyLegged
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(197)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(197)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(246)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(246)
 msgctxt "EvoCharters,FormManyLegged"
 msgid "Many-legged"
 msgstr "Many-legged"
 
 #. Key:	FormManyLeggedDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(197)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(197)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(246)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(246)
 msgctxt "EvoCharters,FormManyLeggedDesc"
 msgid "Three pairs of legs or more."
 msgstr "Three pairs of legs or more."
 
 #. Key:	FormLongNecked
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(198)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(198)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(247)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(247)
 msgctxt "EvoCharters,FormLongNecked"
 msgid "Long-necked"
 msgstr "Long-necked"
 
 #. Key:	FormLongNeckedDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(198)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(198)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(247)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(247)
 msgctxt "EvoCharters,FormLongNeckedDesc"
 msgid "The neck lifts the head far above the back."
 msgstr "The neck lifts the head far above the back."
 
 #. Key:	FormArmoured
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(199)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(199)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(248)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(248)
 msgctxt "EvoCharters,FormArmoured"
 msgid "Armoured"
 msgstr "Armoured"
 
 #. Key:	FormArmouredDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(199)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(199)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(248)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(248)
 msgctxt "EvoCharters,FormArmouredDesc"
 msgid "A shell covers the back."
 msgstr "A shell covers the back."
 
 #. Key:	FormClimber
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(200)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(200)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(249)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(249)
 msgctxt "EvoCharters,FormClimber"
 msgid "Climber"
 msgstr "Climber"
 
 #. Key:	FormClimberDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(200)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(200)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(249)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(249)
 msgctxt "EvoCharters,FormClimberDesc"
 msgid "Grips well enough to live in the trees."
 msgstr "Grips well enough to live in the trees."
 
 #. Key:	FormMembraned
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(201)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(201)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(250)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(250)
 msgctxt "EvoCharters,FormMembraned"
 msgid "Winged skin"
 msgstr "Winged skin"
 
 #. Key:	FormMembranedDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(201)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(201)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(250)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(250)
 msgctxt "EvoCharters,FormMembranedDesc"
 msgid "Folds of skin stretch along the flanks."
 msgstr "Folds of skin stretch along the flanks."
 
 #. Key:	FormFinned
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(202)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(202)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(251)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(251)
 msgctxt "EvoCharters,FormFinned"
 msgid "Finned"
 msgstr "Finned"
 
 #. Key:	FormFinnedDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(202)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(202)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(251)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(251)
 msgctxt "EvoCharters,FormFinnedDesc"
 msgid "Fins push the body through water."
 msgstr "Fins push the body through water."
 
 #. Key:	FormDigger
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(203)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(203)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(252)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(252)
 msgctxt "EvoCharters,FormDigger"
 msgid "Digger"
 msgstr "Digger"
 
 #. Key:	FormDiggerDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(203)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(203)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(252)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(252)
 msgctxt "EvoCharters,FormDiggerDesc"
 msgid "Strong claws open the ground."
 msgstr "Strong claws open the ground."
 
 #. Key:	FormLegsRegained
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(204)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(204)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(253)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(253)
 msgctxt "EvoCharters,FormLegsRegained"
 msgid "Legs regained"
 msgstr "Legs regained"
 
 #. Key:	FormLegsRegainedDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(204)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(204)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(253)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(253)
 msgctxt "EvoCharters,FormLegsRegainedDesc"
 msgid "Its ancestors had legs, lost them, and found them again."
 msgstr "Its ancestors had legs, lost them, and found them again."
 
 #. Key:	FormPrehensile
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(207)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(207)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(256)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(256)
 msgctxt "EvoCharters,FormPrehensile"
 msgid "Prehensile"
 msgstr "Prehensile"
 
 #. Key:	FormPrehensileDesc
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(207)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(207)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(256)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(256)
 msgctxt "EvoCharters,FormPrehensileDesc"
 msgid "Its forelimbs grasp and hold."
 msgstr "Its forelimbs grasp and hold."
 
 #. Key:	FormPrehensileDesc2
-#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(217)
-#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(217)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(266)
+#: Source/evolutionEditor/Private/EvoCharterDefaults.cpp(266)
 msgctxt "EvoCharters,FormPrehensileDesc2"
 msgid "At least one pair of limbs ends in a hand (separate digits, an opposed thumb) that holds."
 msgstr "At least one pair of limbs ends in a hand (separate digits, an opposed thumb) that holds."

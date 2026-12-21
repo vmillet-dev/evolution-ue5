@@ -1,0 +1,59 @@
+# Maps of the fields of the world (phase 7E-1), group "World" of the map panel: one capture per map, from orbit. The map
+# numbers come after every older map (evo.Fields lists them): 24 daylight ... 36 body heat with the default config.
+#   .\Tools\RunGame.ps1 -Script Tools\Scripts\fields_maps.txt
+wait 3
+evo.Skip 240
+evo.Speed 0
+evo.Camera 2.4 20 20
+wait 1
+evo.Fields
+evo.Heatmap 24
+wait 1
+evo.Shot 01_daylight
+wait 1
+evo.Heatmap 25
+wait 1
+evo.Shot 02_day_length
+wait 1
+evo.Heatmap 26
+wait 1
+evo.Shot 03_wind
+wait 1
+evo.Heatmap 27
+wait 1
+evo.Shot 04_weather
+wait 1
+evo.Heatmap 28
+wait 1
+evo.Shot 05_animal_noise
+wait 1
+evo.Heatmap 29
+wait 1
+evo.Shot 06_ambient_noise
+wait 1
+evo.Heatmap 30
+wait 1
+evo.Shot 07_scent_prey
+wait 1
+evo.Heatmap 31
+wait 1
+evo.Shot 08_scent_carrion
+wait 1
+evo.Heatmap 33
+wait 1
+evo.Shot 09_scent_territory
+wait 1
+evo.Heatmap 34
+wait 1
+evo.Shot 10_ground
+wait 1
+evo.Heatmap 35
+wait 1
+evo.Shot 11_felt_temperature
+wait 1
+evo.Heatmap 36
+wait 1
+evo.Shot 12_body_heat
+wait 1
+evo.Heatmap 0
+evo.Quit

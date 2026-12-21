@@ -80,7 +80,9 @@ enum class EEvoHeatmapSource : uint8
 	/** Where prey can escape hunters (canopy, burrows, water, sanctuaries). */
 	Refuges,
 	/** For hunters: little prey within reach (preview before releasing predators). */
-	Famine
+	Famine,
+	/** A field of the world (phase 7E): FEvoHeatmapLayer::FactorIndex is EEvoFieldMap * 16 + channel. */
+	WorldField
 };
 
 /** Habitat layers (vision 8.2): where in a cell a creature lives. */

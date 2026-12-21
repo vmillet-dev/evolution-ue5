@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "Core/EvoTypes.h"
+#include "Simulation/EvoWorldFields.h"
 #include "EvoSimulationConfig.generated.h"
 
 class UEvoEnvironmentFactor;
@@ -749,6 +750,11 @@ public:
 	/** Half-life (s) of the mutation boost left by cosmic rays. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life manipulation", meta = (ClampMin = "1"))
 	float MutationBoostHalfLife = 60.f;
+
+	// --- Fields of the world (phase 7E, Docs/PHASE_7_MONDE.md) ---
+	/** Light, wind, weather, noise, scents, substrate and heat: one value per cell, each at its own whole number of steps. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World fields")
+	FEvoWorldFieldSettings Fields;
 
 	// --- Charters (phase 7): read by the tools only (validator, benches), never by the simulation ---
 	/** Sheets of the fields of the world and of the senses. */

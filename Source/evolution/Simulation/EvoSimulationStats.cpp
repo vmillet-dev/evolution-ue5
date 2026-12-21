@@ -1161,6 +1161,7 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.Life = Life;
 	Out.Setup = Setup;
 	Out.StartModel = StartModel;
+	SaveFields(Out.Fields);
 	for (const FEvoPlanting& Planting : Plantings)
 	{
 		if (!Planting.Cover.IsEmpty())
@@ -1554,6 +1555,8 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 			}
 		}
 	}
+	// Fields of the world (version 17): older saves start from the state at loading, without traces.
+	RestoreFields(Snapshot.Version >= 17 ? Snapshot.Fields : TArray<FEvoFieldSave>());
 	// Levels present now count as seen (a module added to the config since the save would otherwise look new).
 	// The last complete report stays visible. Start a fresh measurement window.
 	for (FEvoSpecies& S : Species)

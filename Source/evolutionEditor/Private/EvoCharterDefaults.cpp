@@ -128,7 +128,7 @@ bool EvoCharterDefaults::Upgrade(UEvoPartCatalog& Catalog)
 bool EvoCharterDefaults::Upgrade(UEvoFieldSenseCatalog& Catalog)
 {
 	using namespace EvoCharterDefaultsPrivate;
-	constexpr int32 Version = 1;
+	constexpr int32 Version = 2;
 	if (Catalog.DefaultsVersion >= Version) { return false; }
 	TArray<FEvoFieldSenseSpec> Newer;
 	if (Catalog.DefaultsVersion < 1)
@@ -163,6 +163,55 @@ bool EvoCharterDefaults::Upgrade(UEvoFieldSenseCatalog& Catalog)
 		Noise.Spread = EEvoFieldSpread::Distance;
 		Noise.SpreadRate = 0.5f;
 		Noise.Path = { TEXT("OtherSenses"), TEXT("Hearing") };
+	}
+	if (Catalog.DefaultsVersion < 2)
+	{
+		// Phase 7E-1: the fields of the world are computed, saved and mapped, but nothing biological reads them yet. They stay
+		// drafts until their readers exist (7E-2 for wind, seasons, substrate and heat; 7F for the senses).
+		auto Add = [&Newer](const TCHAR* Id, const FText& Name, const FText& Map, EEvoFieldDomain Domain, const TCHAR* Unit, FVector2D Range, std::initializer_list<FName> Sources,
+			int32 Interval, EEvoFieldSpread Spread, float Rate, const TCHAR* Effect, const TCHAR* Notes) -> FEvoFieldSenseSpec&
+		{
+			FEvoFieldSenseSpec& Field = Newer.AddDefaulted_GetRef();
+			Field.Id = Id;
+			Field.DisplayName = Name;
+			Field.MapName = Map;
+			Field.Domain = Domain;
+			Field.Unit = Unit;
+			Field.Range = Range;
+			Field.Sources = Sources;
+			Field.IntervalSteps = Interval;
+			Field.Spread = Spread;
+			Field.SpreadRate = Rate;
+			Field.Effect = Effect;
+			Field.Notes = Notes;
+			Field.Cost.Target = 0.05f;
+			Field.Cost.Unit = TEXT("ms/pas (tous les champs, evo.StepCost, ligne fields)");
+			return Field;
+		};
+		Add(TEXT("Light"), LOCTEXT("FieldLight", "Light"), LOCTEXT("FieldLightMap", "Daylight"), EEvoFieldDomain::CellLayer, TEXT("part du plein jour"), FVector2D(0.f, 1.f),
+			{ TEXT("Sun"), TEXT("Weather"), TEXT("Trees"), TEXT("Water"), TEXT("ZoneDark") }, 1, EEvoFieldSpread::None, 0.f,
+			TEXT("Jour du ciel par case, assombri sous les arbres, dans l'eau, noir au terrier. La nuit biologique (IsNight) reste celle d'avant la 7E."),
+			TEXT("7E-1 : calculé à chaque pas, carte « Jour » et « Durée du jour ». Lecteurs : vue (7F), saisons (7E-2)."));
+		Add(TEXT("Wind"), LOCTEXT("FieldWind", "Wind"), LOCTEXT("FieldWindMap", "Wind"), EEvoFieldDomain::Cell, TEXT("cases/s"), FVector2D(0.f, 1.f),
+			{ TEXT("Latitude"), TEXT("Seasons"), TEXT("Seed"), TEXT("Relief") }, 10, EEvoFieldSpread::None, 0.f,
+			TEXT("Porte les odeurs (déjà), aidera ou gênera le planage et le vol, refroidit (température ressentie), attisera le feu."),
+			TEXT("7E-1 : fonction pure du pas, recalculée au chargement. Lecteurs : odeurs (transport) ; planage et feu en 7E-2."));
+		Add(TEXT("Weather"), LOCTEXT("FieldWeather", "Weather"), LOCTEXT("FieldWeatherMap", "Weather"), EEvoFieldDomain::Cell, TEXT("brouillard, pluie, orage (0–1)"), FVector2D(0.f, 1.f),
+			{ TEXT("Fronts"), TEXT("Humidity"), TEXT("Temperature"), TEXT("Wind") }, 10, EEvoFieldSpread::None, 0.f,
+			TEXT("Lave les odeurs (déjà), assombrit le jour, couvre les bruits ; réduira la vue et l'odorat (7F)."),
+			TEXT("7E-1 : fronts déterministes (graine, temps), valeurs publiées sauvées."));
+		Add(TEXT("Scent"), LOCTEXT("FieldScent", "Scent"), LOCTEXT("FieldScentMap", "Scent"), EEvoFieldDomain::Cell, TEXT("intensité relative"), FVector2D(0.f, 1000.f),
+			{ TEXT("Prey"), TEXT("Carcass"), TEXT("Mate"), TEXT("Territory") }, 4, EEvoFieldSpread::Wind, 0.05f,
+			TEXT("Panaches et pistes : proies, charognes, partenaires, territoires. Lus par l'odorat (7F)."),
+			TEXT("7E-1 : transport conservatif sous le vent, demi-vie, lessivage, plafond ; essais evo.TestFields."));
+		Add(TEXT("Substrate"), LOCTEXT("FieldSubstrate", "Ground"), LOCTEXT("FieldSubstrateMap", "Ground"), EEvoFieldDomain::Cell, TEXT("part de chaque sol"), FVector2D(0.f, 1.f),
+			{ TEXT("Slope"), TEXT("Shore"), TEXT("Altitude"), TEXT("Temperature"), TEXT("Humidity") }, 30, EEvoFieldSpread::None, 0.f,
+			TEXT("Sable, roche, boue, neige, terre : coût de marche, terrier, empreintes et fond pour le camouflage (7E-2)."),
+			TEXT("7E-1 : règles en données (FEvoFoodDriver), recalculé à chaque relief changé."));
+		Add(TEXT("Heat"), LOCTEXT("FieldHeat", "Heat"), LOCTEXT("FieldHeatMap", "Felt temperature"), EEvoFieldDomain::CellLayer, TEXT("°C ressentis ; chaleur des corps"), FVector2D(-70.f, 80.f),
+			{ TEXT("Temperature"), TEXT("Wind"), TEXT("Rain"), TEXT("Sun"), TEXT("Bodies") }, 3, EEvoFieldSpread::None, 0.f,
+			TEXT("Température ressentie pour la régulation thermique (7E-2) ; signature des corps chauds pour les fossettes (7F)."),
+			TEXT("7E-1 : ressentie tous les 3 pas, chaleur émise à chaque pas."));
 	}
 	AddMissing(Catalog.Entries, Newer);
 	Catalog.DefaultsVersion = Version;

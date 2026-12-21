@@ -101,24 +101,29 @@ FText UEvoSimulationSubsystem::GetPlantingName(const FEvoPlanting& P) const
 	return Foods.IsValidIndex(P.Food) ? Foods[P.Food]->DisplayName : Features.IsValidIndex(P.Feature) ? Features[P.Feature]->DisplayName : FText::FromName(P.Id);
 }
 
+float UEvoSimulationSubsystem::ReadCellQuantity(EEvoCellQuantity Quantity, int32 Cell) const
+{
+	switch (Quantity)
+	{
+	case EEvoCellQuantity::TreeCover: return TreeCover[Cell];
+	case EEvoCellQuantity::Grass: return Biomass[Cell] / FMath::Max(Config->MaxBiomass, 1.f);
+	case EEvoCellQuantity::GrassCapacity: return BiomassCapacity[Cell] / FMath::Max(Config->MaxBiomass, 1.f);
+	case EEvoCellQuantity::Temperature: return Temperature[Cell];
+	case EEvoCellQuantity::Humidity: return Humidity[Cell];
+	case EEvoCellQuantity::Fertility: return Fertility[Cell];
+	case EEvoCellQuantity::Altitude: return Altitude[Cell];
+	case EEvoCellQuantity::Slope: return WorldFields.Slope.IsValidIndex(Cell) ? WorldFields.Slope[Cell] : 0.f;
+	case EEvoCellQuantity::Shore: return Altitude[Cell] < 0.f ? 1.f : WaterInfluence[Cell];
+	}
+	return 0.f;
+}
+
 float UEvoSimulationSubsystem::EvaluateDrivers(const TArray<FEvoFoodDriver>& Drivers, int32 Cell) const
 {
-	const float MaxGrass = FMath::Max(Config->MaxBiomass, 1.f);
 	float Result = 1.f;
 	for (const FEvoFoodDriver& Driver : Drivers)
 	{
-		float Value = 0.f;
-		switch (Driver.Quantity)
-		{
-		case EEvoCellQuantity::TreeCover: Value = TreeCover[Cell]; break;
-		case EEvoCellQuantity::Grass: Value = Biomass[Cell] / MaxGrass; break;
-		case EEvoCellQuantity::GrassCapacity: Value = BiomassCapacity[Cell] / MaxGrass; break;
-		case EEvoCellQuantity::Temperature: Value = Temperature[Cell]; break;
-		case EEvoCellQuantity::Humidity: Value = Humidity[Cell]; break;
-		case EEvoCellQuantity::Fertility: Value = Fertility[Cell]; break;
-		case EEvoCellQuantity::Altitude: Value = Altitude[Cell]; break;
-		}
-		Result *= Driver.Evaluate(Value);
+		Result *= Driver.Evaluate(ReadCellQuantity(Driver.Quantity, Cell));
 		if (Result <= 0.f) { return 0.f; }
 	}
 	return Result;

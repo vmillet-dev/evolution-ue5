@@ -18,7 +18,7 @@
 
 namespace
 {
-	enum EMapGroup { TerrainGroup, FoodGroup, LifeGroup };
+	enum EMapGroup { TerrainGroup, FoodGroup, LifeGroup, WorldGroup };
 
 	int32 GroupOf(EEvoHeatmapSource Source)
 	{
@@ -29,6 +29,7 @@ namespace
 		case EEvoHeatmapSource::Trees:
 		case EEvoHeatmapSource::Food:
 		case EEvoHeatmapSource::FoodResource: return FoodGroup;
+		case EEvoHeatmapSource::WorldField: return WorldGroup;
 		default: return LifeGroup;
 		}
 	}
@@ -55,7 +56,7 @@ void UEvoHeatmapPanelWidget::BuildButtons()
 	}
 	Layers = Simulation->GetHeatmapLayers();
 	MapGroups->ClearChildren();
-	const FText Groups[] = { LOCTEXT("MapTerrain", "Terrain"), LOCTEXT("MapFood", "Resources"), LOCTEXT("MapLife", "Wildlife") };
+	const FText Groups[] = { LOCTEXT("MapTerrain", "Terrain"), LOCTEXT("MapFood", "Resources"), LOCTEXT("MapLife", "Wildlife"), LOCTEXT("MapWorld", "World") };
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Groups); ++I)
 	{
 		auto* Tab = CreateWidget<UEvoChoiceButtonWidget>(this, ModeButtonClass);

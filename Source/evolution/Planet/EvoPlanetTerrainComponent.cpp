@@ -6,6 +6,7 @@
 #include "Planet/EvoSphereMeshComponent.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
+#include "Simulation/EvoSimulationConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -46,6 +47,7 @@ UEvoPlanetTerrainComponent::UEvoPlanetTerrainComponent(const FObjectInitializer&
 
 	MutationRamp.Max = 3.f;
 	MutationRamp.Stops = { FLinearColor(0.08f, 0.08f, 0.14f), FLinearColor(0.35f, 0.20f, 0.70f), FLinearColor(0.85f, 0.45f, 1.00f) };
+	FieldRamp.Stops = { FLinearColor(0.03f, 0.04f, 0.08f), FLinearColor(0.05f, 0.42f, 0.55f), FLinearColor(0.95f, 0.85f, 0.35f), FLinearColor(1.f, 1.f, 0.95f) };
 	TreeRamp.Stops = { FLinearColor(0.42f, 0.36f, 0.28f), FLinearColor(0.50f, 0.58f, 0.25f), FLinearColor(0.10f, 0.45f, 0.12f), FLinearColor(0.02f, 0.22f, 0.06f) };
 }
 
@@ -371,6 +373,8 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 	const UEvoEnvironmentFactor* Factor = ActiveLayer.Source == EEvoHeatmapSource::Factor ? Simulation->GetFactor(ActiveLayer.FactorIndex) : nullptr;
 	const TArray<float>* FactorValues = Factor ? &Simulation->GetFactorValues(ActiveLayer.FactorIndex) : nullptr;
 	const UEvoFoodResource* FoodResource = ActiveLayer.Source == EEvoHeatmapSource::FoodResource ? Simulation->GetFood(ActiveLayer.FactorIndex) : nullptr;
+	const int32 TemperatureIndex = Simulation->FindFactor(TEXT("Temperature"));
+	const UEvoEnvironmentFactor* Temperature = ActiveLayer.Source == EEvoHeatmapSource::WorldField && TemperatureIndex != INDEX_NONE ? Simulation->GetFactor(TemperatureIndex) : nullptr;
 	const TArray<float> Ecology = Simulation->GetEcologyMap(ActiveLayer.Source);
 	const TArray<uint8>& Biomes = Simulation->GetBiomes();
 	const TArray<uint16>& Counts = Simulation->GetCreatureCounts();
@@ -428,6 +432,35 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 		case EEvoHeatmapSource::Famine:
 			Color = bWater ? HeatmapWaterColor : (Ecology.IsValidIndex(Cell) ? FMath::Lerp(FLinearColor(0.15f, 0.65f, 0.25f), FLinearColor(0.9f, 0.12f, 0.08f), Ecology[Cell]) : HeatmapWaterColor);
 			break;
+		case EEvoHeatmapSource::WorldField:
+		{
+			// Fields of the world (phase 7E): over land and sea alike (the wind and the weather cross the coasts).
+			const FEvoWorldFields& Fields = Simulation->GetWorldFields();
+			const EEvoFieldMap Map = static_cast<EEvoFieldMap>(ActiveLayer.FactorIndex / 16);
+			if (!Fields.Daylight.IsValidIndex(Cell)) { Color = HeatmapWaterColor; break; }
+			if (Map == EEvoFieldMap::Weather && WeatherColors.Num() >= 4)
+			{
+				Color = FMath::Lerp(WeatherColors[0], WeatherColors[1], Fields.Fog[Cell]);
+				Color = FMath::Lerp(Color, WeatherColors[2], Fields.Rain[Cell]);
+				Color = FMath::Lerp(Color, WeatherColors[3], Fields.Storm[Cell]);
+			}
+			else if (Map == EEvoFieldMap::Substrate)
+			{
+				const TArray<FEvoSubstrateKind>& Kinds = Simulation->GetConfig()->Fields.Substrate.Kinds;
+				Color = FLinearColor::Black;
+				for (int32 K = 0; K < Fields.Substrate.Num() && K < Kinds.Num(); ++K) { Color += Kinds[K].MapColor * Fields.Substrate[K][Cell]; }
+				if (bWater) { Color = FMath::Lerp(Color, HeatmapWaterColor, 0.6f); }
+			}
+			else if (Map == EEvoFieldMap::FeltTemperature && Temperature)
+			{
+				Color = Temperature->HeatmapRamp.Evaluate(Fields.FeltTemperature[Cell]);
+			}
+			else
+			{
+				Color = FieldRamp.Evaluate(Simulation->GetFieldMapValue(ActiveLayer.FactorIndex, Cell));
+			}
+			break;
+		}
 		case EEvoHeatmapSource::Biomes:
 		default:
 		{

@@ -178,6 +178,7 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	NextEventId = 0;
 	ClimateEventDrift = 0.f;
 	EventCause = FEventCauseScope();
+	AllocateFields();
 }
 
 uint32 FEvoPlanetModel::Print() const
@@ -311,6 +312,8 @@ void UEvoSimulationSubsystem::StartGame(UEvoLevelDefinition* InLevel, const FEvo
 	ClassifyBiomes();
 	// Leaves, insects and seeds start at what the cells hold.
 	FillProducedFoods();
+	// Fields of the world at step 0: no scent nor call yet (phase 7E).
+	StartFields();
 
 	bool bLand = false;
 	for (int32 Cell = 0; Cell < Grid->Num() && !bLand; ++Cell) { bLand = IsWalkable(Cell); }
@@ -428,6 +431,16 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 	SimTime += Dt;
 	++StepCount;
 
+	// Fields of the world (phase 7E): timed apart, one sample per step.
+	double FieldMs = 0.0;
+	auto TimeFields = [this, &FieldMs](auto&& Update)
+	{
+		const double Start = StepProfile ? FPlatformTime::Seconds() : 0.0;
+		Update();
+		if (StepProfile) { FieldMs += (FPlatformTime::Seconds() - Start) * 1000.0; }
+	};
+	TimeFields([this] { UpdateFieldsBeforeClimate(); });
+
 	const int32 ClimateInterval = FMath::Max(1, Config->ClimateUpdateInterval);
 	if (StepCount % ClimateInterval == 0)
 	{
@@ -448,7 +461,11 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 		UpdateTrees(Dt * TreeInterval);
 	}
 
+	TimeFields([this] { UpdateFieldsAfterClimate(); });
+
 	UpdateCapacityFactor();
+	TimeFields([this, Dt] { UpdateFieldsBeforeDecisions(Dt); });
+	if (StepProfile) { StepProfile->Samples[static_cast<int32>(EEvoStepSystem::Fields)].Add(static_cast<float>(FieldMs)); }
 	{
 		const FTimer Timer(StepProfile, EEvoStepSystem::Creatures);
 		UpdateCreatures(Dt);
@@ -859,6 +876,27 @@ TArray<FEvoHeatmapLayer> UEvoSimulationSubsystem::GetHeatmapLayers() const
 			Add(Foods[F]->DisplayName, Foods[F]->HeatmapLegend, EEvoHeatmapSource::FoodResource, F);
 		}
 	}
+	// Fields of the world (phase 7E), after every other map: the numbers used by the scripts do not move.
+	auto AddField = [&Add](const FText& Name, const FText& Legend, EEvoFieldMap Map, int32 Channel = 0)
+	{
+		Add(Name, Legend, EEvoHeatmapSource::WorldField, static_cast<int32>(Map) * 16 + Channel);
+	};
+	AddField(NSLOCTEXT("EvoUI", "FieldDaylight", "Daylight"), NSLOCTEXT("EvoUI", "FieldDaylightKey", "Light of the sky: black night  >  white full sun (clouds dim it)"), EEvoFieldMap::Daylight);
+	AddField(NSLOCTEXT("EvoUI", "FieldPhotoperiod", "Day length"), NSLOCTEXT("EvoUI", "FieldPhotoperiodKey", "Share of the day in sunlight: dark long nights  >  bright long days"), EEvoFieldMap::Photoperiod);
+	AddField(NSLOCTEXT("EvoUI", "FieldWind", "Wind"), NSLOCTEXT("EvoUI", "FieldWindKey", "Wind speed: dark calm  >  bright strong"), EEvoFieldMap::Wind);
+	AddField(NSLOCTEXT("EvoUI", "FieldWeather", "Weather"), NSLOCTEXT("EvoUI", "FieldWeatherKey", "Grey fog · blue rain · violet storm"), EEvoFieldMap::Weather);
+	AddField(NSLOCTEXT("EvoUI", "FieldNoise", "Animal noise"), NSLOCTEXT("EvoUI", "FieldNoiseKey", "Steps and calls: dark silence  >  bright loud"), EEvoFieldMap::NoiseEmitted);
+	AddField(NSLOCTEXT("EvoUI", "FieldAmbient", "Ambient noise"), NSLOCTEXT("EvoUI", "FieldAmbientKey", "Waves, rain and thunder that cover other sounds: dark quiet  >  bright loud"), EEvoFieldMap::NoiseAmbient);
+	const TArray<FEvoScentChannel>& Scents = Config->Fields.Scent.Channels;
+	for (int32 C = 0; C < FMath::Min(Scents.Num(), FEvoWorldFields::MaxScentChannels); ++C)
+	{
+		AddField(FText::Format(NSLOCTEXT("EvoUI", "FieldScent", "Scent · {0}"), Scents[C].DisplayName), NSLOCTEXT("EvoUI", "FieldScentKey", "Left by its sources, carried by the wind, washed by rain: dark none  >  bright strong"), EEvoFieldMap::Scent, C);
+	}
+	TArray<FText> Grounds;
+	for (const FEvoSubstrateKind& Kind : Config->Fields.Substrate.Kinds) { Grounds.Add(Kind.DisplayName); }
+	AddField(NSLOCTEXT("EvoUI", "FieldGround", "Ground"), FText::Join(FText::FromString(TEXT(" · ")), Grounds), EEvoFieldMap::Substrate);
+	AddField(NSLOCTEXT("EvoUI", "FieldFelt", "Felt temperature"), NSLOCTEXT("EvoUI", "FieldFeltKey", "Temperature with wind, rain and sun: blue cold  >  red hot"), EEvoFieldMap::FeltTemperature);
+	AddField(NSLOCTEXT("EvoUI", "FieldBodyHeat", "Body heat"), NSLOCTEXT("EvoUI", "FieldBodyHeatKey", "Heat given off by the animals: dark none  >  bright many warm bodies"), EEvoFieldMap::BodyHeat);
 	return Layers;
 }
 
@@ -998,6 +1036,8 @@ void UEvoSimulationSubsystem::RecordAction(const FEvoCreature& C, EEvoCreatureAc
 	Record.Cell = C.Cell;
 	Record.Layer = C.Layer;
 	Record.Action = Action;
+	// The call is heard at the next step (noise field, phase 7E): observation of the acts, never a draw.
+	DepositCall(C, Action);
 	if (PendingActions.Num() > 2048)
 	{
 		PendingActions.RemoveAt(0, PendingActions.Num() - 1024);
@@ -1086,6 +1126,7 @@ void UEvoSimulationSubsystem::RefreshTerrain(TConstArrayView<int32> Cells)
 	RefreshLands();
 	ClassifyBiomes();
 	UpdateFactors(0.f);
+	InvalidateTerrainFields();
 }
 
 void UEvoSimulationSubsystem::ApplyAltitudeDelta(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta, TArray<float>* OutPreviousAltitudes)

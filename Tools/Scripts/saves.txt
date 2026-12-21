@@ -16,6 +16,12 @@ evo.Skip 120
 evo.Lineage
 evo.Events 2
 evo.Stats
+# Version 16 before the fields of the world (phase 7E): no scent nor call, weather and ground computed at loading
+evo.Load EvoV16
+evo.Fields
+evo.Skip 120
+evo.Fields
+evo.Stats
 # Version 15 before the actions of the free limbs and the milestones of body forms (phase 7D-2)
 evo.Load EvoV15
 evo.Stats

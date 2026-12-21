@@ -40,6 +40,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Mains (7D-1, 21/12/2026) | Un membre partage sa force entre course, prise et fouille ; l'appui est servi d'abord (une paire qui porte ne tient qu'assise, et un peu). Les extrémités mutent dans un flux dérivé de celui de la reproduction, sans l'avancer. Le terme des griffes fouisseuses reste dans la digestion des tubercules (le déplacer changerait tous les fouisseurs) ; l'extraction par les membres est un terme à part. Ailes et nageoires (21/12/2026) : une membrane et une palmure continues sur chaque paire, dans le même budget ; elles valent des niveaux des modules `Membrane` et `Fins` par des règles à part, et l'identité d'une paire ne mute toujours pas (`IdentityChance` 0) |
 | Actions des membres libres (7D-2, 21/12/2026) | Une seule charge à la fois, portée par des membres qui ne marchent pas (ni appui ni contact avec le sol). Le stock est débité à la prise, l'énergie créditée à l'ingestion ; ce qui tombe retourne au stock jusqu'à sa place, le reste est perdu. Un petit porté reste compté une fois, ne décide plus de déplacement et échappe aux chasseurs. La lutte module la capture sans tirage de plus. Aucun tirage aléatoire dans les actions : sans membres libres, une partie est identique bit à bit. Les premières (pattes retrouvées, forme dressée, mains préhensiles) sont de l'observation, prouvées dans le registre de vie |
 | Équilibre (21/12/2026) | L'ancienne formule de la queue reste celle du bipède ancien ; un corps à graphe y ajoute l'écart de levier de son centre de masse sur ses pieds (nul pour un corps converti). Le banc de la voie juge « non favorable » un témoin dont la borne haute reste sous la marge (+2 %), sans exiger un intervalle étroit du côté négatif |
+| Champs du monde (7E-1, 21/12/2026) | Un champ n'est pas un facteur : il ne prend ni place de tolérance ni cause de mort. Les cadences de l'instruction sont des hypothèses : le vent passe à 10 pas et les odeurs à 4 après mesure. Les saisons tournent dès la 7E-1 (ceintures de vent), mais l'inclinaison du soleil (`SeasonTilt`) reste nulle jusqu'à ce que la 7E-2 branche la pousse et la reproduction saisonnières, avec une nouvelle référence de banc |
 | Performance (20/12/2026, après la 7A) | Les optimisations sont reportées à plus tard : les tranches suivantes avancent sans attendre les 144 images/s. L'objectif de la décision 11 (144 images/s, 2 000 individus, ×100) reste la cible de clôture de la phase 7. Chaque tranche mesure son coût (`evo.StepCost`, `frames.txt`) et ne doit pas aggraver les chiffres de la 7A sans le consigner ; `FrameBudgetMs` reste à 9 ms d'ici là |
 
 ## Acquis (prototype actuel)
@@ -1451,10 +1452,12 @@ cette voie.
 
 ### 7E — Facteurs et champs du monde
 
-- [ ] Un champ par case pour chaque facteur, à sa propre fréquence (pas fixe, déterministe), avec sa
+- [x] Un champ par case pour chaque facteur, à sa propre fréquence (pas fixe, déterministe), avec sa
   couche de carte. Coût mesuré en ms par pas.
-- [ ] Les facteurs ci-dessous, chacun avec un effet visible et un témoin.
-- [ ] Régulation thermique continue, de l'ectotherme à l'endotherme.
+- [ ] Les facteurs ci-dessous, chacun avec un effet visible et un témoin *(en cours : les sept champs sont calculés,
+  sauvegardés et cartographiés (7E-1) ; aucun effet biologique encore, à brancher en 7E-2, les sens en 7F)*.
+- [ ] Régulation thermique continue, de l'ectotherme à l'endotherme *(en cours : température ressentie et chaleur des corps
+  calculées ; la régulation héritée vient en 7E-2)*.
 - [ ] Les facteurs deviennent des leviers : déblocage dans l'arbre planétaire, réglage dans l'éditeur.
 
 | Facteur | Effet arcade | Concerne |
@@ -1469,6 +1472,32 @@ cette voie.
 
 **Validation** — Chaque facteur change visiblement un comportement ou une survie, mesuré avec
 témoin ; la simulation reste dans son budget par pas.
+
+#### 7E-1 — Champs, cadence, sauvegarde (21/12/2026)
+
+Conception : [Docs/PHASE_7_MONDE.md](Docs/PHASE_7_MONDE.md), section 7E-1.
+
+- **Sept champs** à part des facteurs (ni tolérance ni cause de mort) : lumière (chaque pas, par couche : arbres, eau,
+  terrier, zones sombres), vent (fonction pure de la graine et du pas : trois ceintures qui suivent les saisons, tourbillons
+  sans divergence, freinés sur les hauteurs), météo (fronts datés par la graine seule : brouillard, pluie, orage), bruit
+  (pas des marcheurs et cris des actes, par couche ; bruit ambiant des vagues, de la pluie et du tonnerre), odeurs (proies,
+  charognes, partenaires, territoire : transport conservatif sous le vent, demi-vie, lessivage, plafond, plancher),
+  substrat (neige, roche, sable, dunes, boue, terre : règles en données sur les grandeurs de case, pente et rivage
+  compris), chaleur (température ressentie, chaleur des corps). Calendrier : année de 30 minutes.
+- **Cadence** : chacun à son nombre de pas, dans `StepSimulation` (avant le climat, après les arbres, avant les décisions) ;
+  un cri du pas est entendu au pas suivant. Les champs du relief se redessinent à chaque geste, même en pause.
+- **Sauvegarde v17** (témoin `EvoV16.sav`) : par Id, ce qui a une mémoire (odeurs et leurs sources, météo, substrat,
+  température ressentie, cris en attente) ; le vent et la lumière sont recalculés sans avancer le temps. Une sauvegarde plus
+  ancienne repart sans trace.
+- **Cartes** : onglet « Monde » (13 cartes, après toutes les autres : les numéros des scripts ne bougent pas).
+- **Parité** : aucun lecteur biologique dans ce lot ; les 30 parties du banc et leurs rejeux sont identiques au témoin 7D2.
+- **Coût** : 0,066 ms par pas à 170 individus (premier jet 0,42) ; vent tous les 10 pas et odeurs tous les 4 après mesure
+  (hypothèses de l'instruction : 3 et 2). Les odeurs dépassent la cible de 0,05 de la charte.
+- **Contrôles** : `evo.TestFields` 18/18 (conservation 2e-6 sur 500 mises à jour, centre immobile sans vent, +5,95 cases
+  sous le vent et −5,94 vent inversé pour 6 attendues, pôles et pentagones, demi-vie, pluie, plafond, plancher ; deux rejeux
+  après chargement juste avant et juste après une échéance, sous la pluie, identiques en champs et en biologie ; ancienne
+  sauvegarde sans trace ; geste en pause), sauvegardes v2 à v17, `evo.TestActions` 51/51, `evo.TestHands` 56/56, validateur
+  35/35.
 
 ### 7F — Sensorium et perception individuelle
 

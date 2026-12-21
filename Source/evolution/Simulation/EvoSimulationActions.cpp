@@ -384,6 +384,7 @@ void UEvoSimulationSubsystem::DevStepCreatures(int32 Steps)
 	{
 		SimTime += Dt;
 		++StepCount;
+		UpdateFieldsBeforeDecisions(Dt);
 		UpdateCreatures(Dt);
 		RemoveDeadCreatures();
 	}

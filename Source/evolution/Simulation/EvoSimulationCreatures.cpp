@@ -495,7 +495,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 
 	RebuildCellLists();
 	if (bLandsDirty) { RefreshLands(); }
-	SunDirection = FVector3f(-(FRotator(0.f, 0.f, 23.f).Quaternion() * FRotator(-12.f, GetSunAngle(), 0.f).Quaternion()).GetForwardVector());
+	// The sun of the step is set by UpdateFieldsBeforeDecisions (UpdateSun), the same function at the start and at loading.
 	const int32 Second = FMath::Max(1, Config->StepsPerSecond);
 	if (StepCount % Second == 0)
 	{

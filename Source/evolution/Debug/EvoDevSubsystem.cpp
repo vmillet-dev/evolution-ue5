@@ -324,7 +324,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoChecksumCommand(TEXT("evo.Checksu
 	{
 		if (const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr)
 		{
-			UE_LOG(LogEvolution, Display, TEXT("evo.Checksum: t=%.1fs %d creatures checksum=%08x"), Simulation->GetSimTime(), Simulation->GetTotalPopulation(), Simulation->ComputeStateChecksum());
+			UE_LOG(LogEvolution, Display, TEXT("evo.Checksum: t=%.1fs %d creatures checksum=%08x fields=%08x"), Simulation->GetSimTime(), Simulation->GetTotalPopulation(), Simulation->ComputeStateChecksum(), Simulation->ComputeFieldChecksum());
 		}
 	}));
 

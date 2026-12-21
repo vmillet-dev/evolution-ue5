@@ -382,6 +382,14 @@ namespace EvoValidatorPrivate
 			C.Needs(Field.Sources.Num() > 0, TEXT("Sources"), TEXT(""), TEXT("what feeds it"));
 			C.Must(Field.IntervalSteps >= 1, TEXT("IntervalSteps"), FString::FromInt(Field.IntervalSteps), TEXT("a whole number of steps, 1 or more"));
 			if (Factor) { C.Must(Field.IntervalSteps == Set.Simulation->ClimateUpdateInterval, TEXT("IntervalSteps"), FString::FromInt(Field.IntervalSteps), FString::Printf(TEXT("%d, the interval the climate really uses"), Set.Simulation->ClimateUpdateInterval)); }
+			// A field of the world (phase 7E): the interval the simulation really uses.
+			for (int32 F = 0; F < EvoWorldFieldCount; ++F)
+			{
+				const EEvoWorldField Kind = static_cast<EEvoWorldField>(F);
+				if (Field.Id != FEvoWorldFields::FieldId(Kind)) { continue; }
+				const int32 Interval = Set.Simulation->Fields.GetInterval(Kind);
+				C.Needs(Field.IntervalSteps == Interval, TEXT("IntervalSteps"), FString::FromInt(Field.IntervalSteps), FString::Printf(TEXT("%d, the interval of DA_SimulationConfig > World fields"), Interval));
+			}
 			C.Must(FMath::IsFinite(Field.SpreadRate) && Field.SpreadRate >= 0.f && FMath::IsFinite(Field.ResponseTime) && Field.ResponseTime >= 0.f, TEXT("SpreadRate"), FString::SanitizeFloat(Field.SpreadRate), TEXT("finite rates of 0 or more"));
 			C.Needs(Field.Spread == EEvoFieldSpread::None || Field.SpreadRate > 0.f, TEXT("SpreadRate"), TEXT("0"), TEXT("a rate for a field that spreads"));
 			C.Needs(!Field.Effect.IsEmpty(), TEXT("Effect"), TEXT(""), TEXT("what it changes for a living being"));

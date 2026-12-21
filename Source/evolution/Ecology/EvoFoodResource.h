@@ -114,7 +114,11 @@ enum class EEvoCellQuantity : uint8
 	/** Soil fertility, 0 to 1. */
 	Fertility		UMETA(DisplayName = "Soil fertility (0-1)"),
 	/** Altitude (0 = sea level). */
-	Altitude		UMETA(DisplayName = "Altitude")
+	Altitude		UMETA(DisplayName = "Altitude"),
+	/** Largest altitude step to a neighbour (phase 7E: substrate). */
+	Slope			UMETA(DisplayName = "Slope (largest altitude step to a neighbour)"),
+	/** Nearness of water: 1 at the shore, fading inland (and 1 at sea). */
+	Shore			UMETA(DisplayName = "Water nearby (1 at the shore)")
 };
 
 /**
