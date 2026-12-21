@@ -6,6 +6,8 @@
 #include "Genetics/EvoBodyGraph.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulationConfig.h"
+#include "UObject/Package.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 
@@ -282,21 +284,147 @@ namespace EvoBodyGraphTests
 			Config.Recombine(A, B, R2);
 			Check(!Child.BodyGraph.IsPresent() && R1.GetCurrentSeed() == R2.GetCurrentSeed(), TEXT("a cross without graphs gets one"));
 			FEvoGenome WithBud = Grown(Long, 0.34f, 0.15f);
-			int32 Kept = 0, Projected = 0;
+			int32 Projected = 0;
 			FRandomStream R3(91);
 			for (int32 I = 0; I < 2000; ++I)
 			{
 				const FEvoGenome Mutant = Config.Mutate(WithBud, R3, 30.f);
-				Kept += Mutant.BodyGraph == WithBud.BodyGraph;
 				FEvoGenome Synced = Mutant;
 				Config.SyncBodyProjection(Synced);
 				Projected += Synced.GetModule(Legs) == Mutant.GetModule(Legs);
 			}
-			Check(Kept == 2000 && Projected == 2000, FString::Printf(TEXT("mutations changed the graph (%d kept) or left the Legs module off its projection (%d)"), Kept, Projected));
+			Check(Projected == 2000, FString::Printf(TEXT("mutations left the Legs module off its projection (%d of 2000)"), Projected));
+			// Homologous pairs by key: a bud only one parent carries reaches about half of the young, provenance marked.
+			FEvoGenome Plain = Long;
+			Config.MaterializeBodyGraph(Plain);
+			int32 WithIt = 0, Marked = 0, Crosses = 4000;
 			FRandomStream R4(5);
-			const FEvoGenome Mixed = Config.Recombine(WithBud, A, R4);
-			FEvoBodyGenome Converted = Config.ConvertBodyGenome(A);
-			Check(Mixed.BodyGraph.IsPresent() && (Mixed.BodyGraph == WithBud.BodyGraph || Mixed.BodyGraph == Converted), TEXT("a cross with a graph does not inherit one parent's graph"));
+			for (int32 I = 0; I < Crosses; ++I)
+			{
+				FEvoGeneOrigins Origins;
+				const FEvoGenome Young = Config.Recombine(I % 2 ? WithBud : Plain, I % 2 ? Plain : WithBud, R4, &Origins);
+				const int32 Bud = Young.BodyGraph.FindPair(WithBud.BodyGraph.Pairs[0].Key);
+				WithIt += Bud != INDEX_NONE;
+				// The bud comes from the parent that has it: the father in the even crosses.
+				Marked += Bud != INDEX_NONE && ((Origins.PairsFather >> Bud) & 1) == (I % 2 == 0 ? 1 : 0);
+			}
+			Check(WithIt > Crosses * 0.45f && WithIt < Crosses * 0.55f && Marked == WithIt, FString::Printf(TEXT("a bud of one parent reaches %d young of %d (%d with the right parent)"), WithIt, Crosses, Marked));
+		}
+
+		// 10. Structural mutations, class by class, on copies of the settings.
+		{
+			auto Only = [&](TFunctionRef<void(FEvoBodyGraphTuning&)> Set)
+			{
+				UEvoGenomeConfig* Copy = DuplicateObject<UEvoGenomeConfig>(&Config, GetTransientPackage());
+				FEvoBodyGraphTuning& T = Copy->BodyGraph;
+				T.BudChance = T.GrowthChance = T.RobustnessChance = T.PositionChance = T.LossChance = T.WakeChance = T.DuplicationChance = T.DeletionChance = T.IdentityChance = 0.f;
+				Set(T);
+				for (FEvoGeneDefinition& Gene : Copy->Genes) { Gene.MutationSigma = 0.f; }
+				return Copy;
+			};
+			const FEvoGenome Quadruped = WithPairs(Default, 2);
+			FRandomStream R(11);
+			// Buds appear small, never as an adult limb, with their carrier to be named by the birth.
+			int32 Buds = 0, Adults = 0;
+			FRandomStream RB(13);
+			for (int32 I = 0; I < 20000; ++I)
+			{
+				const FEvoGenome Mutant = Config.Mutate(WithPairs(Long, 0), RB, 1.f);
+				for (int32 P = 0; P < Mutant.BodyGraph.NumPairs; ++P)
+				{
+					const FEvoAppendageGene& Pair = Mutant.BodyGraph.Pairs[P];
+					Buds += Pair.Origin == EEvoAppendageOrigin::Mutation && Pair.OriginCarrier == EvoBodyThisBirth;
+					Adults += Pair.Growth > Tuning.BudGrowth + 6.f * Tuning.GrowthSigma;
+				}
+			}
+			Check(Buds > 0 && Adults == 0, FString::Printf(TEXT("%d buds in 20 000 legless births, %d appeared already grown"), Buds, Adults));
+			// Loss: every pair falls dormant under its key; the module follows.
+			const UEvoGenomeConfig* Losing = Only([](FEvoBodyGraphTuning& T) { T.LossChance = 1.f; });
+			const FEvoGenome Lost = Losing->Mutate(Quadruped, R, 1.f);
+			Check(Lost.BodyGraph.NumPairs == 2 && Lost.BodyGraph.Pairs[0].IsDormant() && Lost.BodyGraph.Pairs[1].IsDormant() && Lost.GetModule(Legs) == 0
+				&& Lost.BodyGraph.Pairs[0].Key == 1 && Lost.BodyGraph.Pairs[1].Key == 2, TEXT("lost pairs are not kept dormant under their keys"));
+			// Wake: the ancestral leg comes back as a bud, re-expressed, its carrier to be stamped.
+			const UEvoGenomeConfig* Waking = Only([](FEvoBodyGraphTuning& T) { T.WakeChance = 1.f; });
+			FEvoGenome Woken = Waking->Mutate(Lost, R, 1.f);
+			const FEvoAppendageGene& Back = Woken.BodyGraph.Pairs[0];
+			Check(Back.Identity == EEvoAppendageIdentity::Leg && Back.Growth == Tuning.WakeGrowth && Back.Origin == EEvoAppendageOrigin::Reexpressed && Back.OriginCarrier == EvoBodyThisBirth,
+				TEXT("a dormant pair does not come back as a re-expressed bud"));
+			FEvoGeneOrigins WakeOrigins;
+			Waking->MarkMutations(Lost, Woken, WakeOrigins);
+			Check(WakeOrigins.PairsReexpressed == 3 && WakeOrigins.PairsMutated == 3, TEXT("the re-expression is not marked"));
+			EvoBodyGraph::StampCarrier(Woken.BodyGraph, 42);
+			Check(Woken.BodyGraph.Pairs[0].OriginCarrier == 42 && Woken.BodyGraph.Pairs[1].OriginCarrier == 42, TEXT("the carrier of an atavism is not written"));
+			// Several generations dormant, inherited silently, then awake.
+			FEvoGenome Line = Lost;
+			FRandomStream RL(17);
+			for (int32 G = 0; G < 10; ++G) { Line = Config.Recombine(Line, Lost, RL); }
+			Check(Line.BodyGraph.NumPairs == 2 && Line.BodyGraph.Pairs[0].IsDormant() && Line.BodyGraph.Pairs[0].Ancestral == EEvoAppendageIdentity::Leg, TEXT("dormancy is not handed down over generations"));
+			// At the cap, a bud changes nothing.
+			const UEvoGenomeConfig* Budding = Only([](FEvoBodyGraphTuning& T) { T.BudChance = 1.f; });
+			FEvoGenome Full = Default;
+			Full.BodyGraph = EvoBodyGraph::MakeLegacy(Tuning, 8, true, false);
+			Check(Budding->Mutate(Full, R, 1.f).BodyGraph.NumPairs == 8 && Budding->Mutate(Quadruped, R, 1.f).BodyGraph.NumPairs == 3, TEXT("buds ignore the cap, or do not appear"));
+			// Duplication keeps the body, deletion never takes the last trunk segment.
+			const UEvoGenomeConfig* Doubling = Only([](FEvoBodyGraphTuning& T) { T.DuplicationChance = 1.f; });
+			const FEvoGenome Doubled = Doubling->Mutate(Quadruped, R, 1.f);
+			Check(Doubled.BodyGraph.CountRegion(EEvoAxialRegion::Trunk) == 2 && Differs(Phenotype(Doubled).Body, Phenotype(Quadruped).Body, 1e-5).IsEmpty(),
+				FString::Printf(TEXT("a duplicated trunk segment changes the body: %s"), *Differs(Phenotype(Doubled).Body, Phenotype(Quadruped).Body, 1e-5)));
+			const UEvoGenomeConfig* Merging = Only([](FEvoBodyGraphTuning& T) { T.DeletionChance = 1.f; });
+			Check(Merging->Mutate(Doubled, R, 1.f).BodyGraph.CountRegion(EEvoAxialRegion::Trunk) == 1 && !Merging->Mutate(Quadruped, R, 1.f).BodyGraph.IsPresent(),
+				TEXT("deletion takes the last trunk segment, or does not merge"));
+			// Locks stop every class without changing the draws.
+			const UEvoGenomeConfig* Everything = Only([](FEvoBodyGraphTuning& T) { T.BudChance = T.GrowthChance = T.RobustnessChance = T.PositionChance = T.LossChance = T.DuplicationChance = T.DeletionChance = 1.f; });
+			FRandomStream Open(23), Shut(23);
+			const FEvoGenome Changed = Everything->Mutate(Quadruped, Open, 1.f);
+			const FEvoGenome Kept = Everything->Mutate(Quadruped, Shut, 1.f, 0, 0, 0xFFFFFFFFu);
+			Check(Changed.BodyGraph.IsPresent() && !Kept.BodyGraph.IsPresent() && Open.GetCurrentSeed() == Shut.GetCurrentSeed(), TEXT("locks change the draws, or do not stop the mutations"));
+		}
+
+		// 11. Viability: every legacy body develops; a body whose reserves cannot cover its start does not.
+		{
+			const UEvoSpeciesArchetype* Archetype = Sim->GetArchetype(0);
+			float Lowest = UE_BIG_NUMBER;
+			int32 Viable = 0;
+			for (const FEvoGenome& G : Legacy)
+			{
+				float Seconds = 0.f;
+				Viable += Config.IsViable(Phenotype(G), &Seconds);
+				Lowest = FMath::Min(Lowest, Seconds);
+			}
+			Check(Viable == Legacy.Num(), FString::Printf(TEXT("%d legacy bodies of %d are viable (lowest reserve %.1f s for a threshold of %.1f s)"), Viable, Legacy.Num(), Lowest, Tuning.MinReserveSeconds));
+			UE_LOG(LogEvolution, Display, TEXT("  body graph: lowest reserve of a legacy body %.1f s (viability threshold %.1f s)"), Lowest, Tuning.MinReserveSeconds);
+			FEvoPhenotype Starved = Phenotype(Default);
+			Starved.BaseBurn = Starved.MaxEnergy / FMath::Max(1.f, 0.5f * Tuning.MinReserveSeconds);
+			Check(!Config.IsViable(Starved) && Archetype, TEXT("a body that burns its reserves at once is viable"));
+		}
+
+		// 12. In a game: conceptions that do not develop are paid by the parent, leave no carcass, never count as births or deaths of the living.
+		{
+			auto* MutableSim = const_cast<UEvoSimulationSubsystem*>(Sim);
+			UEvoGenomeConfig& Live = const_cast<UEvoGenomeConfig&>(Config);
+			const int32 Seed = Sim->GetSeed();
+			const float Threshold = Live.BodyGraph.MinReserveSeconds;
+			MutableSim->StartNewGame(Sim->GetLevel(), 8919);
+			MutableSim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			MutableSim->RunHeadless(60.f);
+			int32 Before = 0, BirthsBefore = 0;
+			for (const FEvoSpecies& S : Sim->GetAllSpecies()) { Before += S.Population; BirthsBefore += S.TotalBirths; }
+			Live.BodyGraph.MinReserveSeconds = 1.0e6f;
+			MutableSim->RunHeadless(60.f);
+			Live.BodyGraph.MinReserveSeconds = Threshold;
+			int32 Failed = 0, After = 0, BirthsAfter = 0, Conceptions = 0;
+			for (const FEvoSpecies& S : Sim->GetAllSpecies())
+			{
+				After += S.Population;
+				BirthsAfter += S.TotalBirths;
+				Failed += S.DeathsByCause.IsValidIndex(EvoDeath::Development()) ? S.DeathsByCause[EvoDeath::Development()] : 0;
+				Conceptions += S.SelectionTally.Conceptions;
+			}
+			Check(Failed > 0 && BirthsAfter == BirthsBefore && After <= Before,
+				FString::Printf(TEXT("non-viable conceptions: %d failed of %d conceived, births %d -> %d, population %d -> %d"), Failed, Conceptions, BirthsBefore, BirthsAfter, Before, After));
+			Check(Sim->GetDeathCauseName(EvoDeath::Development()).ToString().Len() > 0, TEXT("the development cause has no name"));
+			UE_LOG(LogEvolution, Display, TEXT("  body graph: one minute without viable young: %d conceptions failed, population %d -> %d"), Failed, Before, After);
+			MutableSim->StartNewGame(Sim->GetLevel(), Seed);
 		}
 
 		// 9. Sense slots of the head, for phase 7F.

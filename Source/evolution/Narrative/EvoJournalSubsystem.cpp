@@ -66,6 +66,7 @@ namespace EvoJournalPrivate
 		case EEvoSelectionPressure::Reproduction:	return NSLOCTEXT("EvoSelection", "Reproduction", "Reproduction");
 		case EEvoSelectionPressure::Disease:		return NSLOCTEXT("EvoSelection", "Disease", "Disease");
 		case EEvoSelectionPressure::Catastrophe:	return NSLOCTEXT("EvoSelection", "Catastrophes", "Catastrophes");
+		case EEvoSelectionPressure::Development:	return NSLOCTEXT("EvoSelection", "Development", "Development");
 		default:
 			break;
 		}

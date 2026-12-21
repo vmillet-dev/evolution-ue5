@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Genetics/EvoBodyGraph.h"
 #include "EvoResearchTree.generated.h"
 
 class UEvoPowerDefinition;
@@ -105,6 +106,8 @@ struct EVOLUTION_API FEvoResearchNode
 	/** Genes and modules that become possible in the next births (until then they never mutate). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects") TArray<FName> Genes;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects") TArray<FName> Modules;
+	/** Structural changes of the body graph that become possible (phase 7B: buds, re-expression...). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects") TArray<EEvoBodyOperation> BodyOperations;
 	/** Tools added to the palette of the editor. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects") TArray<TObjectPtr<UEvoPowerDefinition>> Tools;
 	/** Individuals added to what the planet can carry. */
@@ -140,6 +143,13 @@ public:
 
 	/** A gene shows once it differs from its usual value by this much (first appearance, carriers, transmission). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Diffusion", meta = (ClampMin = "0.01", ClampMax = "1")) float ExpressionMargin = 0.1f;
+
+	/** Nodes and milestones added by later versions of the game (Upgrade): an asset made before them gets them on load. */
+	UPROPERTY() int32 DefaultsVersion = 0;
+	static constexpr int32 CurrentDefaultsVersion = 1;
+	/** Appends what newer versions add (an Id already there is never touched): owner edits are kept. */
+	void Upgrade();
+	virtual void PostLoad() override;
 
 	const FEvoResearchNode* FindNode(FName Id) const { return Nodes.FindByPredicate([Id](const FEvoResearchNode& N) { return N.Id == Id; }); }
 	const FEvoResearchMilestone* FindMilestone(FName Id) const { return Milestones.FindByPredicate([Id](const FEvoResearchMilestone& M) { return M.Id == Id; }); }

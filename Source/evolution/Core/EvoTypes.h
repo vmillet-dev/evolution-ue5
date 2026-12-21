@@ -138,7 +138,13 @@ namespace EvoDeath
 {
 	FORCEINLINE int32 Fixed(EEvoDeathCause Cause) { return static_cast<int32>(Cause); }
 	FORCEINLINE int32 Environment(int32 FactorIndex, bool bAboveRange) { return EvoFixedDeathCauses + FactorIndex * 2 + (bAboveRange ? 1 : 0); }
-	FORCEINLINE int32 NumCauses() { return EvoFixedDeathCauses + EvoMaxFactors * 2; }
+	/**
+	 * Conceptions whose body did not develop (phase 7B): a stable code after the 16 environmental causes, so the causes of
+	 * older saves keep their meaning. Not a death of someone born: it never enters the population balance.
+	 */
+	FORCEINLINE int32 Development() { return EvoFixedDeathCauses + EvoMaxFactors * 2; }
+	FORCEINLINE bool IsEnvironment(int32 Cause) { return Cause >= EvoFixedDeathCauses && Cause < EvoFixedDeathCauses + EvoMaxFactors * 2; }
+	FORCEINLINE int32 NumCauses() { return Development() + 1; }
 }
 
 /** Category of a journal entry: drives its colour and whether it pauses the game. */

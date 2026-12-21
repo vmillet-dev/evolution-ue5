@@ -37,6 +37,7 @@ void UEvoSimulationSubsystem::RefreshResearch()
 {
 	GeneLocks = 0;
 	ModuleLocks = 0;
+	BodyLocks = 0;
 	PlanetCapacity = Config ? Config->MaxCreatures : 2000;
 	CapacityFactor = 1.f;
 	ResearchCensus = CountLife();
@@ -67,6 +68,9 @@ void UEvoSimulationSubsystem::RefreshResearch()
 		{
 			if (const int32 Index = GenomeConfig->FindModule(Module); Index != INDEX_NONE) { ModuleLocks |= 1u << Index; }
 		}
+		// Same convention for the body graph: an operation a node opens stays shut until it is acquired. Bodies already
+		// born keep what they have; only the variations of the next births wait.
+		for (const EEvoBodyOperation Operation : Node.BodyOperations) { BodyLocks |= 1u << static_cast<int32>(Operation); }
 	}
 	PlanetCapacity = FMath::Min(PlanetCapacity, Config->MaxCreatures);
 	UpdateCapacityFactor();
@@ -151,6 +155,11 @@ int32 UEvoSimulationSubsystem::CountTraitCarriers(FName Trait, float Minimum) co
 {
 	const int32 Gene = GenomeConfig->FindGene(Trait), Module = GenomeConfig->FindModule(Trait);
 	int32 Count = 0;
+	if (Gene == INDEX_NONE && Module == INDEX_NONE && Trait == EvoBodyTraits::Buds)
+	{
+		for (const FEvoCreature& C : Creatures) { Count += C.bAlive && EvoBodyTraits::HasBud(C.Genome); }
+		return Count;
+	}
 	for (const FEvoCreature& C : Creatures)
 	{
 		Count += C.bAlive && (Gene != INDEX_NONE ? C.Genome.Genes[Gene] >= Minimum : Module != INDEX_NONE && C.Genome.GetModule(Module) >= Minimum) ? 1 : 0;
@@ -173,6 +182,8 @@ void UEvoSimulationSubsystem::AcquireNode(const FEvoResearchNode& Node)
 	Research.NodeTimes.Add(GetSimTime());
 	TArray<FName> Opened = Node.Genes;
 	Opened.Append(Node.Modules);
+	// Buds and re-expressed limbs are followed like a gene: first appearance, carriers, transmission.
+	if (Node.BodyOperations.Contains(EEvoBodyOperation::Bud) || Node.BodyOperations.Contains(EEvoBodyOperation::Wake)) { Opened.Add(EvoBodyTraits::Buds); }
 	for (const FName Trait : Opened)
 	{
 		FEvoTraitSpread& Spread = Research.Traits.AddDefaulted_GetRef();
@@ -207,6 +218,7 @@ bool UEvoSimulationSubsystem::CarriesTrait(const FEvoGenome& Genome, FName Trait
 		return FMath::Abs(Genome.Genes[Gene] - Usual) >= Margin;
 	}
 	const int32 Module = GenomeConfig->FindModule(Trait);
+	if (Module == INDEX_NONE && Trait == EvoBodyTraits::Buds) { return EvoBodyTraits::HasBud(Genome); }
 	return Module != INDEX_NONE && Genome.GetModule(Module) != GenomeConfig->Modules[Module].DefaultLevel;
 }
 

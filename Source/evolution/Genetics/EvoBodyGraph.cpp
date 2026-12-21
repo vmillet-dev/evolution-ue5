@@ -4,6 +4,18 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Algo/StableSort.h"
 
+bool EvoBodyTraits::HasBud(const FEvoGenome& Genome)
+{
+	const FEvoBodyGenome& Body = Genome.BodyGraph;
+	for (int32 I = 0; I < Body.NumPairs; ++I)
+	{
+		const FEvoAppendageGene& P = Body.Pairs[I];
+		const bool bNew = P.Origin == EEvoAppendageOrigin::Mutation || P.Origin == EEvoAppendageOrigin::Reexpressed;
+		if (bNew && P.IsExpressed() && P.Growth < 1.f) { return true; }
+	}
+	return false;
+}
+
 int32 FEvoBodyGenome::FindSegment(uint8 Key) const
 {
 	for (int32 I = 0; I < NumSegments; ++I) { if (Segments[I].Key == Key) { return I; } }
@@ -132,6 +144,86 @@ float EvoBodyGraph::TrunkPosition(const FEvoBodyGenome& Body, const FEvoAppendag
 		Behind += FMath::Max(0.01f, S.Weight);
 	}
 	return 0.f;
+}
+
+int32 EvoBodyGraph::TrunkSegment(const FEvoBodyGenome& Body, int32 Nth)
+{
+	for (int32 I = 0, Seen = 0; I < Body.NumSegments; ++I)
+	{
+		if (Body.Segments[I].Region == EEvoAxialRegion::Trunk && Seen++ == Nth) { return I; }
+	}
+	return INDEX_NONE;
+}
+
+namespace EvoBodyGraphPrivate
+{
+	/** Where every pair stands along the trunk, to put them back after the trunk changed. */
+	struct FPlaces
+	{
+		float FromMiddle[EvoCapAppendagePairs] = {};
+		bool bOnTrunk[EvoCapAppendagePairs] = {};
+	};
+
+	static FPlaces Remember(const FEvoBodyGenome& Body)
+	{
+		FPlaces Out;
+		for (int32 I = 0; I < Body.NumPairs; ++I)
+		{
+			const int32 Segment = Body.FindSegment(Body.Pairs[I].Anchor);
+			Out.bOnTrunk[I] = Segment != INDEX_NONE && Body.Segments[Segment].Region == EEvoAxialRegion::Trunk;
+			Out.FromMiddle[I] = EvoBodyGraph::TrunkPosition(Body, Body.Pairs[I]);
+		}
+		return Out;
+	}
+
+	static void PutBack(FEvoBodyGenome& Body, const FPlaces& Places)
+	{
+		for (int32 I = 0; I < Body.NumPairs; ++I)
+		{
+			if (Places.bOnTrunk[I]) { EvoBodyGraph::PlaceOnTrunk(Body, Body.Pairs[I], Places.FromMiddle[I]); }
+		}
+	}
+}
+
+bool EvoBodyGraph::SplitTrunkSegment(FEvoBodyGenome& Body, int32 Index)
+{
+	if (Body.NumSegments >= EvoCapAxialSegments || Index < 0 || Index >= Body.NumSegments || Body.Segments[Index].Region != EEvoAxialRegion::Trunk) { return false; }
+	uint8 Key = 0;
+	for (int32 Order = 0; Order < 32 && Key == 0; ++Order)
+	{
+		const uint8 Candidate = EvoBodyKeys::Segment(EEvoAxialRegion::Trunk, Order);
+		if (Body.FindSegment(Candidate) == INDEX_NONE) { Key = Candidate; }
+	}
+	if (Key == 0) { return false; }
+	const EvoBodyGraphPrivate::FPlaces Places = EvoBodyGraphPrivate::Remember(Body);
+	for (int32 I = Body.NumSegments; I > Index + 1; --I) { Body.Segments[I] = Body.Segments[I - 1]; }
+	Body.Segments[Index].Weight = FMath::Max(0.01f, 0.5f * Body.Segments[Index].Weight);
+	Body.Segments[Index + 1] = Body.Segments[Index];
+	Body.Segments[Index + 1].Key = Key;
+	++Body.NumSegments;
+	EvoBodyGraphPrivate::PutBack(Body, Places);
+	return true;
+}
+
+bool EvoBodyGraph::MergeTrunkSegment(FEvoBodyGenome& Body, int32 Index)
+{
+	if (Index < 0 || Index >= Body.NumSegments || Body.Segments[Index].Region != EEvoAxialRegion::Trunk || Body.CountRegion(EEvoAxialRegion::Trunk) <= 1) { return false; }
+	const int32 Neighbour = Index + 1 < Body.NumSegments && Body.Segments[Index + 1].Region == EEvoAxialRegion::Trunk ? Index + 1 : Index - 1;
+	const EvoBodyGraphPrivate::FPlaces Places = EvoBodyGraphPrivate::Remember(Body);
+	Body.Segments[Neighbour].Weight += Body.Segments[Index].Weight;
+	for (int32 I = Index; I + 1 < Body.NumSegments; ++I) { Body.Segments[I] = Body.Segments[I + 1]; }
+	--Body.NumSegments;
+	Body.Segments[Body.NumSegments] = FEvoBodySegmentGene();
+	EvoBodyGraphPrivate::PutBack(Body, Places);
+	return true;
+}
+
+void EvoBodyGraph::StampCarrier(FEvoBodyGenome& Body, int32 CarrierId)
+{
+	for (int32 I = 0; I < Body.NumPairs; ++I)
+	{
+		if (Body.Pairs[I].OriginCarrier == EvoBodyThisBirth) { Body.Pairs[I].OriginCarrier = CarrierId; }
+	}
 }
 
 FEvoBodyGenome EvoBodyGraph::MakeLegacy(const FEvoBodyGraphTuning& Tuning, int32 Pairs, bool bTail, bool bAntennae)

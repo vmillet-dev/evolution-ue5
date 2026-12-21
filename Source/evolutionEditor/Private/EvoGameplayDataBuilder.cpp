@@ -841,6 +841,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		Config->Adaptations.Last().MinUndulation = 0.55f;
 		Ability(A::Digging, LOCTEXT("BurrowUndulating", "Burrowing by undulation"), NAME_None, 0, NAME_None, 0.f, 1.3f);
 		Config->Adaptations.Last().MinUndulation = 0.6f;
+		// Rules of later versions (body graph...): the same code upgrades assets made before them when they load.
+		Config->UpgradeRules();
 
 		const TArray<FLinearColor> Aquatic = { FLinearColor(0.01f,0.04f,0.12f), FLinearColor(0.08f,0.8f,0.65f) };
 		const auto Warm = CellDriver(EEvoCellQuantity::Temperature, -3.f, 14.f, 32.f, 45.f);
@@ -1710,6 +1712,8 @@ void FEvoContentBuilder::BuildGameplayData()
 			N.Discovery.bEvent = true;
 			N.Discovery.Event = EEvoEventType::Extinction;
 		}
+		// Nodes of later versions (body graph...): the same code upgrades trees made before them when they load.
+		Tree->Upgrade();
 		SaveAsset(Tree);
 	}
 

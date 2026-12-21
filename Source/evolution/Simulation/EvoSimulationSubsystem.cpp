@@ -787,6 +787,14 @@ FText UEvoSimulationSubsystem::GetDeathCauseName(int32 CauseIndex) const
 	{
 		return Fixed[CauseIndex];
 	}
+	if (CauseIndex == EvoDeath::Development())
+	{
+		return NSLOCTEXT("EvoUI", "CauseDevelopment", "failed development");
+	}
+	if (!EvoDeath::IsEnvironment(CauseIndex))
+	{
+		return FText::GetEmpty();
+	}
 	const int32 FactorIndex = (CauseIndex - EvoFixedDeathCauses) / 2;
 	if (const UEvoEnvironmentFactor* Factor = GetFactor(FactorIndex))
 	{
@@ -1225,7 +1233,7 @@ int32 UEvoSimulationSubsystem::SpawnCreatures(int32 SpeciesId, const FEvoGenome&
 	for (int32 Index = 0; Index < Count && Creatures.Num() < Config->MaxCreatures; ++Index)
 	{
 		const int32 Cell = Cells[Rng.RandRange(0, Cells.Num() - 1)];
-		const FEvoGenome Variant = GenomeConfig->Mutate(Founder, Rng, 0.5f, GeneLocks, ModuleLocks);
+		const FEvoGenome Variant = GenomeConfig->Mutate(Founder, Rng, 0.5f, GeneLocks, ModuleLocks, BodyLocks);
 		const int32 NewIndex = AddCreature(SpeciesId, Variant, Cell, 1, Rng.FRandRange(0.6f, 0.9f));
 		FEvoCreature& C = Creatures[NewIndex];
 		C.Age = C.Phenotype.MaturityAge * Rng.FRandRange(0.6f, 1.05f);

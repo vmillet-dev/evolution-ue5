@@ -614,9 +614,10 @@ FEvoSelectionReport UEvoSimulationSubsystem::BuildSelectionReport(const FEvoSpec
 	FEvoSelectionReport R;
 	const double Lived = FMath::Max(T.CreatureSeconds, 1e-6);
 	auto DeathsOf = [&T](int32 Cause) { return T.Deaths.IsValidIndex(Cause) ? T.Deaths[Cause] : 0; };
-	for (const int32 Count : T.Deaths)
+	// Deaths of those born only: a conception that did not develop changes no population (its own pressure below).
+	for (int32 Cause = 0; Cause < T.Deaths.Num(); ++Cause)
 	{
-		R.Deaths += Count;
+		R.Deaths += Cause == EvoDeath::Development() ? 0 : T.Deaths[Cause];
 	}
 	R.StartTime = static_cast<float>(T.StartTime);
 	R.WindowSeconds = static_cast<float>(SimTime - T.StartTime);
@@ -724,6 +725,16 @@ FEvoSelectionReport UEvoSimulationSubsystem::BuildSelectionReport(const FEvoSpec
 	Catastrophe.LifetimeRisk = Risk(Catastrophe.Deaths);
 	Catastrophe.Severity = Catastrophe.LifetimeRisk;
 	Classify(Catastrophe, false);
+
+	// Development: young paid for whose body did not develop (phase 7B). Only shown once it has happened.
+	if (DeathsOf(EvoDeath::Development()) > 0)
+	{
+		FEvoSelectionPressure& Development = Add(EEvoSelectionPressure::Development, NSLOCTEXT("EvoSelection", "Development", "Development"));
+		Development.Deaths = DeathsOf(EvoDeath::Development());
+		Development.FailedConceptionShare = static_cast<float>(Development.Deaths) / FMath::Max(1, T.Conceptions);
+		Development.Severity = Development.FailedConceptionShare;
+		Classify(Development, false);
+	}
 
 	for (int32 Index = 0; Index < R.Pressures.Num(); ++Index)
 	{

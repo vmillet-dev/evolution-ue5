@@ -102,14 +102,69 @@ banc témoin de la 7A le confirme partie par partie.
 
 Sinon, un ancien corps cesserait d'être porté. Le test le signale (« lowest support of a legacy body »).
 
+## 7B-2 — Hériter, muter, payer les échecs
+
+**Transmission** — Quand un parent au moins a un graphe :
+- l'axe et la tête viennent entiers d'un parent ;
+- les paires sont homologues par clé : chaque clé de l'un ou l'autre parent, dans l'ordre croissant, vient d'un parent
+  tiré au sort ;
+- un parent sans cette clé transmet son absence, et une paire dormante se transmet dormante ;
+- une paire dont l'ancrage manque sur l'axe reçu garde sa place le long du tronc ;
+- `FEvoGeneOrigins::PairsFather` dit quelles paires viennent de l'autre parent.
+
+Sans graphe chez les parents, il n'y a aucun tirage.
+
+**Mutations de structure** — Elles sont définies par classe (`DA_Genome > Body Graph > Mutation`) et chaque classe tire
+son sort à chaque naissance, même verrouillée ou au plafond :
+
+| Classe | Effet |
+|---|---|
+| Bourgeon (0,005 par naissance) | Une paire de pattes naît à 0,03 de croissance quelque part sur le tronc |
+| Croissance (0,25 par paire, σ 0,04) | La régulation fait grandir ou rapetisser la paire ; à 0, elle s'endort |
+| Robustesse (0,15, σ 0,05) et place (0,05, σ 0,03 longueur de tronc) | Petits pas continus |
+| Perte (0,003 par paire) | La paire s'éteint, garde sa clé et son identité ancestrale (dormante) |
+| Réveil (0,01 par paire dormante) | L'identité ancestrale revient sous forme de bourgeon (0,05) : c'est l'atavisme |
+| Dédoublement / suppression d'un segment du tronc (0,002) | Même longueur totale, les paires restent à leur place ; jamais le dernier segment |
+| Identité (0 par défaut) | Patte, bras, aile, nageoire : leurs usages arrivent en 7D |
+
+- **Tirage `Legs ±1`** : il est supprimé, car le module `Legs` n'est plus que la projection du graphe. Le nombre de tirages
+  change, donc le banc a une nouvelle référence.
+- **Recherche** : un module `Legs` encore fermé verrouille bourgeon, réveil et perte. La croissance varie toujours,
+  comme un gène.
+- **Porteur d'origine** : une paire changée à la naissance garde son porteur d'origine, c'est-à-dire l'Id du nouveau-né,
+  écrit par `AddCreature`.
+- **Marquage** : `MarkMutations` distingue la mutation (`PairsMutated`), la réexpression (`PairsReexpressed`) et
+  l'héritage silencieux (aucun bit).
+
+**Viabilité** — Le critère ne dépend pas du milieu : un nouveau-né dont les réserves couvrent moins de 5 s de sa dépense de
+base (`MinReserveSeconds`) ne se développe pas. Le plus juste des anciens corps en a 7,4 s ; reptation, stades
+intermédiaires et corps aveugles passent. Quand un corps n'est pas viable :
+- le parent a payé, personne ne naît ;
+- aucun cadavre n'est laissé, personne n'occupe la case ;
+- l'échec compte sous « Développement », code de cause 21, après les 16 causes de facteurs : les causes des anciennes
+  sauvegardes gardent leur sens ;
+- il n'entre ni dans les morts ni dans les naissances : la variation de population reste naissances viables moins morts
+  nés vivants ;
+- le rapport de sélection affiche une pression « Développement » (part des conceptions perdues) dès qu'un échec a eu
+  lieu.
+
+Les petits nés sont comptés une fois insérés (`Offspring`, `IslandOffspring`).
+
+**À l'écran** — Les paires qui ne portent pas sont dessinées : un bourgeon est un moignon sur chaque flanc, et une patte
+auxiliaire descend vers le sol et rame avec les pas. Le plan du corps en transporte quatre au plus (`NumStubs`), sans
+recalcul à chaque image.
+
+**Gain d'accès** — Une règle d'adaptation en données (`MinTraction`) permet de creuser avec des membres qui poussent sans
+porter (traction ≥ 0,4, masse ≤ 1,55), même quand ils raidissent l'ondulation sous le seuil du terrier par reptation. Elle
+est ajoutée aux anciens `DA_SimulationConfig` à leur chargement (`RulesVersion`), sans régénération.
+
+**Recherche** — Un nœud peut ouvrir des opérations du graphe (`BodyOperations`), comme il ouvre des gènes. Tant qu'il
+n'est pas acquis, ces opérations tirent leur sort sans s'appliquer. Le nœud « Membres retrouvés » (après « Nombre de
+pattes ») ouvre le bourgeon et le réveil. Les bourgeons sont suivis comme un gène (`Buds` : apparition, porteurs,
+transmission). Le nœud et un palier de plus sont ajoutés aux anciens arbres à leur chargement (`DefaultsVersion`).
+
 ## Pour la suite de la 7B
 
-- **7B-2** :
-  - recombinaison paire par paire par clé ;
-  - mutations de structure par classe (bourgeon à `ε`, dédoublement, suppression, réveil) ;
-  - croissance et robustesse héritables et mutables ;
-  - filtre de viabilité et mortalité « développement » ;
-  - représentation simple des bourgeons à l'écran.
 - **7B-3** :
   - recherche, mesure de la divergence morphologique ;
   - index de filiation ;

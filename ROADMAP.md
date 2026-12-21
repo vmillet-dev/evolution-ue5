@@ -1193,17 +1193,15 @@ tard ; ces chiffres servent de référence pour vérifier que les tranches suiva
   vient du graphe (bassin, queue). *(en cours : centre de masse calculé, redressement seulement avec la
   paire au bassin ; l'équilibre lit encore l'ancienne formule de la queue, à relier au centre de masse
   avec la pose de la 7C)*
-- [ ] **Bourgeons** : un appendice naît à taille quasi nulle et grandit par régulation, sans saut.
+- [x] **Bourgeons** : un appendice naît à taille quasi nulle et grandit par régulation, sans saut.
   Duplication et suppression bornées de segments et d'appendices. Taux de mutation structurelle par
-  classe, réglés en données. *(en cours : croissance continue de 0 à 1 vérifiée sans saut, coût selon le
-  développement ; mutations de structure en 7B-2)*
+  classe, réglés en données.
 - [x] Un membre porte le corps selon sa force et sa longueur face à la masse : vestigial (il traîne),
   auxiliaire (il aide la prise, la nage ou le terrier), principal. Chaque marche alimente au moins un
   mécanisme.
-- [ ] Atavisme : la perte d'un appendice laisse une variante dormante (caractères ancestraux de la
-  phase 3) qui peut se réexprimer. *(en cours : la paire perdue garde sa clé et son identité ancestrale ;
-  réexpression par mutation en 7B-2)*
-- [ ] Filtre de viabilité et mortalité « développement » visible dans les causes de mortalité.
+- [x] Atavisme : la perte d'un appendice laisse une variante dormante (caractères ancestraux de la
+  phase 3) qui peut se réexprimer.
+- [x] Filtre de viabilité et mortalité « développement » visible dans les causes de mortalité.
 - [ ] Sauvegarde v13 (et non v5, déjà prise par les événements : voir l'instruction technique), avec
   reprise des v2 à v12 par conversion nom à nom. Nouveau banc de référence, assumé et consigné.
   *(7B-1 ne change pas le format : un génome sans changement de structure n'a pas de graphe et la v12
@@ -1239,6 +1237,35 @@ ancien corps.
 Le compromis de la patte auxiliaire existe, mais son gain local (vitesse sur les pentes raides) ne fait que compenser
 son coût sur une île sans prédateur. Le sous-bois est hors de portée d'un herbivore long (masse ≥ 1, limite 0,95).
 La 7B-2 doit donner aux membres auxiliaires un gain d'accès, et pas seulement de vitesse.
+
+#### 7B-2 — Mutation, viabilité, recherche du graphe (fait, 21/12/2026)
+
+- **Transmission** : les paires sont homologues par clé, l'axe vient d'un parent, et rien n'est tiré quand aucun parent
+  n'a de graphe.
+- **Mutations de structure** par classe : bourgeon à 0,03, régulation de la croissance, perte en dormance, réveil
+  (atavisme), dédoublement et suppression de segment. Les verrous ne changent pas les tirages. Le tirage `Legs ±1` est
+  supprimé.
+- **Viabilité** : réserves d'au moins 5 s de dépense de base ; le plus juste des anciens corps en a 7,4 s. Une conception
+  non viable compte sous la cause « Développement » (code 21) : ni naissance, ni cadavre, et la pression a son nom dans le
+  rapport de sélection.
+- **Rendu et accès** : les bourgeons sont dessinés, et des membres qui poussent peuvent creuser (`MinTraction`, ajouté
+  aux anciens `DA_SimulationConfig` au chargement).
+- **Recherche** : nœud « Membres retrouvés » (bourgeon et réveil, après « Nombre de pattes ») et un palier de plus,
+  ajoutés aux anciens arbres au chargement.
+
+**Nouveau banc de référence** (les tirages changent, témoin `Tools/Fixtures/Witness/7B`) : population 54,5 / 71,6 /
+512,2 à 10, 12 et 30 minutes (7A : 54,3 / 54,0 / 449,0), 30 rejeux identiques. Les 139 corps fixes restent identiques au
+témoin 7A. `evo.TestBodyGraph` (1 082 contrôles), galerie (1 000 génomes, 0 pose invalide, bourgeons compris), recherche
+3/3, sauvegardes v2 à v12 : tout passe.
+
+| Voie des pattes, mutations actives | Graines 1000, 20 × 5 | Graines 3000, 10 × 3 |
+|---|---|---|
+| Bourgeon (pente rocheuse) | −0,04, saturé | +0,01 |
+| Bourgeon, témoin (plaine rase) | −0,18 | −0,38 |
+| Auxiliaire (sol meuble, terrier) | +0,05 [−0,15 ; +0,29] | +0,22 [−0,12 ; +0,67] |
+| Auxiliaire, témoin (sol trop pauvre) | −0,08 | +0,02 |
+
+Le sens est le bon, mais aucune marche n'est tranchée : le corps léger sature l'île en pente rocheuse.
 
 ### 7C — Animation procédurale générale
 

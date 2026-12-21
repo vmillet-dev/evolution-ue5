@@ -651,7 +651,11 @@ public:
 
 	/** Returns a mutated copy of Parent. */
 	/** Locks: bits of the genes and modules that research has not opened yet (they stay as they are). */
-	FEvoGenome Mutate(const FEvoGenome& Parent, FRandomStream& Rng, float MutationScale = 1.f, uint64 GeneLocks = 0, uint32 ModuleLocks = 0) const;
+	/** BodyLocks: bits of the structural operations of the body graph research has not opened yet (EEvoBodyOperation). */
+	FEvoGenome Mutate(const FEvoGenome& Parent, FRandomStream& Rng, float MutationScale = 1.f, uint64 GeneLocks = 0, uint32 ModuleLocks = 0, uint32 BodyLocks = 0) const;
+
+	/** Whether a newborn's body develops: its reserves cover BodyGraph.MinReserveSeconds of its basal burn (OutSeconds: how many). */
+	bool IsViable(const FEvoPhenotype& Phenotype, float* OutSeconds = nullptr) const;
 	/** Name of a gene or module found by Id. */
 	FText GetTraitLabel(FName Id) const;
 
@@ -759,6 +763,8 @@ private:
 	FEvoBodyPlan ComputeRawBodyPlan(const FEvoGenome& Genome, const float* TraitValues, const FCoreIndices& C, const FEvoDevelopedBody& Developed) const;
 	/** Divides the relative factors by those of the reference body. */
 	void MakeRelative(FEvoBodyPlan& Body, const FCoreIndices& C) const;
+	/** Structural mutations of the body graph (every class draws its lot; a lock or a cap only stops it from applying). */
+	void MutateBody(FEvoGenome& Child, FRandomStream& Rng, float Scale, uint32 BodyLocks) const;
 	const FCoreIndices& GetCore() const;
 
 	mutable FCoreIndices Core;

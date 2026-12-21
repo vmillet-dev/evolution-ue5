@@ -130,6 +130,7 @@ void UEvoBookWidget::ReadNode(const FEvoResearchNode& Node)
 
 	TArray<FName> Opened = Node.Genes;
 	Opened.Append(Node.Modules);
+	if (Node.BodyOperations.Contains(EEvoBodyOperation::Bud) || Node.BodyOperations.Contains(EEvoBodyOperation::Wake)) { Opened.Add(EvoBodyTraits::Buds); }
 	if (!Opened.IsEmpty())
 	{
 		Write(ELine::Title, LOCTEXT("NodeGenes", "Made possible in the next births"));

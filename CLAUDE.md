@@ -406,6 +406,13 @@ Consequences:
   fills `FEvoPhenotype::Developed` (volumes, centre of mass, contact, force against load, bearing share, traction, upkeep); the
   body plan is the legacy formula (`ComputeLegacyBodyPlan`, oracle `ComputeOracleBodyPlan`) at the continuous number of bearing
   pairs plus corrections that are exactly zero for a legacy body: keep legacy bodies bit-identical (`evo.TestBodyGraph`).
+  `Mutate` changes structure by class (`FEvoBodyGraphTuning` Mutation: bud, growth, robustness, place, loss into dormancy,
+  wake, segment split / merge; every class draws its lot even when locked or capped; research locks via
+  `FEvoResearchNode::BodyOperations`); the Legs module no longer mutates on its own. Non-viable newborns (`IsViable`) count
+  under `EvoDeath::Development()` (code 21, after the factor causes), never as births or deaths of the living. Assets made
+  before a version get its additions on load: `UEvoSimulationConfig::UpgradeRules` (`RulesVersion`),
+  `UEvoResearchTree::Upgrade` (`DefaultsVersion`); charters through `EvoCharterDefaults`. Bench reference since 7B-2:
+  `Tools/Fixtures/Witness/7B`.
 - **Phase 6** (snapshot v12): `EvoSimulationTerrain/Edition/Research/Chronicle/Life.cpp` hold terrain strokes and sea level, lasting
   settings and plantings, the research tree (gene locks still consume their draws), the chronicle and the family records; the last two only
   observe. Data: `DA_ResearchTree`, `DA_Chronicle`, `DA_Tool_*` (level `Palette`), `UEvoLevelDefinition::Starts` and `Challenge`

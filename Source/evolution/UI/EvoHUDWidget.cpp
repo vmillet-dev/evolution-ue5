@@ -400,7 +400,8 @@ void UEvoHUDWidget::SampleCensus()
 	for (const auto& S : Sim->GetAllSpecies())
 	{
 		Current.Extinctions += S.bExtinct;
-		for (int32 Deaths : S.DeathsByCause) { Current.Deaths += Deaths; }
+		// Conceptions that did not develop are not deaths of the living (phase 7B).
+		for (int32 Cause = 0; Cause < S.DeathsByCause.Num(); ++Cause) { Current.Deaths += Cause == EvoDeath::Development() ? 0 : S.DeathsByCause[Cause]; }
 	}
 	// TotalBirths includes founders. Biome births count only offspring with a parent.
 	for (int32 Births : Sim->GetHabitatMeasures().BiomeBirths) { Current.Births += Births; }

@@ -1,0 +1,29 @@
+﻿{
+    "date":  "2026-12-21 01:49",
+    "revision":  "8df1313",
+    "modified":  28,
+    "engine":  "5.9.0 CL 61469031",
+    "cpu":  "AMD Ryzen 7 9800X3D 8-Core Processor",
+    "gpu":  "NVIDIA GeForce RTX 5070 Ti",
+    "memoryGB":  31,
+    "windows":  "10.0.26300.0",
+    "resolution":  "1600x900, offscreen",
+    "otherEditorsOpen":  1,
+    "assets":  {
+
+               },
+    "runs":  [
+                 {
+                     "script":  "bench_witness",
+                     "seconds":  137,
+                     "finished":  true,
+                     "failures":  0
+                 },
+                 {
+                     "script":  "gallery_extremes",
+                     "seconds":  46,
+                     "finished":  true,
+                     "failures":  0
+                 }
+             ]
+}

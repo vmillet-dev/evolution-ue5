@@ -313,7 +313,7 @@ void UEvoSimulationSubsystem::RebuildCellLists()
 	}
 }
 
-int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction, int32 ParentId, float MutationDistance, uint8 Layer)
+int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction, int32 ParentId, float MutationDistance, uint8 Layer, const FEvoPhenotype* Developed)
 {
 	const int32 ArchetypeIndex = Species.IsValidIndex(SpeciesId) ? Species[SpeciesId].Archetype : 0;
 	const FEvoCreatureTuning& Tuning = GetTuning(ArchetypeIndex);
@@ -327,7 +327,10 @@ int32 UEvoSimulationSubsystem::AddCreature(int32 SpeciesId, const FEvoGenome& Ge
 	C.Archetype = static_cast<uint8>(ArchetypeIndex);
 	C.Diet = Species.IsValidIndex(SpeciesId) ? Species[SpeciesId].Diet : EEvoDiet::Herbivore;
 	C.Genome = Genome;
-	C.Phenotype = ComputePhenotype(Genome, ArchetypeIndex);
+	// Pairs changed by the mutation of this birth get their carrier: where a bud or an atavism starts.
+	if (C.Genome.BodyGraph.IsPresent()) { EvoBodyGraph::StampCarrier(C.Genome.BodyGraph, C.Id); }
+	// A birth has developed the body already (viability): the same phenotype, not a second development.
+	C.Phenotype = Developed ? *Developed : ComputePhenotype(Genome, ArchetypeIndex);
 	C.Abilities = AbilitiesOf(C);
 	C.LifespanScale = 1.f + Rng.FRandRange(-Tuning.LifespanJitter, Tuning.LifespanJitter);
 	C.Phenotype.Lifespan *= C.LifespanScale;
@@ -1276,7 +1279,7 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 			FEvoGeneOrigins& Origins = ChildOrigins.AddDefaulted_GetRef();
 			Origins.bKnown = true;
 			const FEvoGenome Inherited = Mate ? GenomeConfig->Recombine(Parent.Genome, Mate->Genome, Rng, &Origins) : Parent.Genome;
-			Children.Add(GenomeConfig->Mutate(Inherited, Rng, MutationScale, GeneLocks, ModuleLocks));
+			Children.Add(GenomeConfig->Mutate(Inherited, Rng, MutationScale, GeneLocks, ModuleLocks, BodyLocks));
 			GenomeConfig->MarkMutations(Inherited, Children.Last(), Origins);
 			MutationDistances.Add(GenomeDistance(Children.Last(), Inherited));
 			MeanMass += FMath::Lerp(T.MinBodyMass, T.MaxBodyMass, GenomeConfig->GetBodySize(Children.Last())) / Litter;
@@ -1310,12 +1313,11 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		Tally.ReproductionCost += TotalCost;
 	}
 	Parent.ReproCooldown = Parent.Phenotype.ReproCooldown;
-	Parent.Offspring += Children.Num();
-	if (Mate) { const_cast<FEvoCreature*>(Mate)->Offspring += Children.Num(); }
+	// Offspring are counted once inserted (some may not develop, or find no room): indices survive the array growing.
+	const int32 MateIndex = Mate ? static_cast<int32>(Mate - Creatures.GetData()) : INDEX_NONE;
 	if (bIslandMating && Species.IsValidIndex(Parent.SpeciesId))
 	{
 		++Species[Parent.SpeciesId].Ecology.IslandMatings;
-		Species[Parent.SpeciesId].Ecology.IslandOffspring += Children.Num();
 	}
 	const int32 ParentId = Parent.Id;
 	const int32 Colony = Parent.Ecology.Colony;
@@ -1326,8 +1328,23 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	FMemory::Memcpy(ParentModules, Parent.Genome.Modules, sizeof(ParentModules));
 
 	// Parent reference is invalid after AddCreature (array growth).
+	int32 Inserted = 0;
+	if (Species.IsValidIndex(SpeciesId)) { Species[SpeciesId].SelectionTally.Conceptions += Children.Num(); }
 	for (int32 K = 0; K < Children.Num() && Creatures.Num() < Config->MaxCreatures; ++K)
 	{
+		// Development first, whatever the room: a body that cannot live is not born. The parent has paid already; no
+		// carcass, no occupant, the failure counts under its own cause (decision 3 of phase 7).
+		const FEvoPhenotype ChildPhenotype = ComputePhenotype(Children[K], ArchetypeIndex);
+		if (!GenomeConfig->IsViable(ChildPhenotype))
+		{
+			if (Species.IsValidIndex(SpeciesId))
+			{
+				FEvoSpecies& S = Species[SpeciesId];
+				if (S.DeathsByCause.IsValidIndex(EvoDeath::Development())) { ++S.DeathsByCause[EvoDeath::Development()]; }
+				if (S.SelectionTally.Deaths.IsValidIndex(EvoDeath::Development())) { ++S.SelectionTally.Deaths[EvoDeath::Development()]; }
+			}
+			continue;
+		}
 		int32 Cell = BirthCell;
 		if (K > 0 && GetLayerCount(Cell, BirthLayer) >= T.MaxCreaturesPerCell)
 		{
@@ -1339,8 +1356,8 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 			}
 			Cell = Candidate;
 		}
-		const FEvoPhenotype ChildPhenotype = ComputePhenotype(Children[K], ArchetypeIndex);
-		const int32 ChildIndex = AddCreature(SpeciesId, Children[K], Cell, Generation, FMath::Min(1.f, ChildEnergy / FMath::Max(ChildPhenotype.MaxEnergy, 1.f)), ParentId, MutationDistances[K], BirthLayer);
+		const int32 ChildIndex = AddCreature(SpeciesId, Children[K], Cell, Generation, FMath::Min(1.f, ChildEnergy / FMath::Max(ChildPhenotype.MaxEnergy, 1.f)), ParentId, MutationDistances[K], BirthLayer, &ChildPhenotype);
+		++Inserted;
 		Creatures[ChildIndex].OtherParentId = OtherId;
 		Creatures[ChildIndex].Origins = ChildOrigins[K];
 		RememberBirth(Creatures[ChildIndex]);
@@ -1369,4 +1386,7 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 			}
 		}
 	}
+	Creatures[ParentIndex].Offspring += Inserted;
+	if (Creatures.IsValidIndex(MateIndex)) { Creatures[MateIndex].Offspring += Inserted; }
+	if (bIslandMating && Species.IsValidIndex(SpeciesId)) { Species[SpeciesId].Ecology.IslandOffspring += Inserted; }
 }

@@ -4,8 +4,9 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
-**7B-2 — B3 : mutation et viabilité.** La 7B-1 est faite (20/12/2026) : graphe héritable, développement, appuis,
-anciens corps identiques bit à bit. Lire d'abord [PHASE_7_CORPS.md](PHASE_7_CORPS.md) (conception et réglages du graphe).
+**7B-3 — B4 et B5 : spéciation, filiation, sauvegarde v13.** La 7B-2 est faite (21/12/2026) : mutations de
+structure, viabilité, nouveau banc de référence (`Tools/Fixtures/Witness/7B`). La partie recherche de B4 (verrous des
+opérations, nœud « Membres retrouvés ») a été livrée avec elle. Lire d'abord [PHASE_7_CORPS.md](PHASE_7_CORPS.md).
 
 ## À lire au début d'une session
 
@@ -28,7 +29,7 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [x] | 7A-2 | A3 budgets, galerie, classification des formes |
 | [x] | 7A-3 | A4 banc des voies de référence |
 | [x] | 7B-1 | B1 et B2 : hérédité, développement, appuis |
-| [ ] | 7B-2 | B3 : mutation et viabilité |
+| [x] | 7B-2 | B3 : mutation et viabilité (et verrous de recherche du graphe) |
 | [ ] | 7B-3 | B4 et B5 : recherche, spéciation, sauvegarde |
 | [ ] | 7C-1 | C1 et C2 : pose pilotée par les appuis |
 | [ ] | 7C-2 | C3 : podium et métriques |
@@ -44,9 +45,11 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 
 ## Notes pour la suite
 
-- Fait : sauvegarde témoin `EvoV12.sav` (chargée par `saves.txt`). Après tout changement : `.\Tools\Witness.ps1 -Name <nom>
-  -Scripts bench_witness,witness_bodies`, puis `.\Tools\CompareBench.ps1 Tools\Fixtures\Witness\7A <nom>` et
-  `git diff --no-index` des CSV de corps. Une différence voulue (7B) donne une nouvelle référence, consignée.
+- Fait : sauvegarde témoin `EvoV12.sav` (chargée par `saves.txt`). Depuis la 7B-2, la référence des bancs est
+  `Tools/Fixtures/Witness/7B`. Après tout changement :
+  1. `.\Tools\Witness.ps1 -Name <nom> -Scripts bench_witness,witness_bodies` ;
+  2. `.\Tools\CompareBench.ps1 Tools\Fixtures\Witness\7B <nom>` ;
+  3. `.\Tools\CompareBodies.ps1 Tools\Fixtures\Witness\7A bodies` : les anciens corps restent ceux d'avant la phase 7.
 - La 7B de la roadmap parle d'une « sauvegarde v5 » ; les arbitrages de l'instruction technique prévoient la **v13** après la v12. Suivre la v13.
 - **144 images/s : optimisations reportées à plus tard** (décision du propriétaire, 20/12/2026). Mesuré (`frames.txt`) :
   le rendu seul dépasse déjà 6,94 ms au sol (93 images/s en pause, ~800 animaux) et frôle la limite d'orbite (143) ; la
@@ -71,7 +74,16 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
   - sous-bois pour un corps assez léger (limite de masse 0,95, inaccessible au corps long du banc).
 
   Refaire les deux marches, et la paire porteuse, une fois les mutations en place.
-- **Ce qui reste du B1/B2 pour la 7B-2** :
+- **Après la 7B-2** : avec les mutations actives, aucune marche des pattes n'est tranchée. Le corps léger (taille 0,15,
+  nécessaire pour atteindre les terriers) sature l'île en pente rocheuse, ce qui ne prouve rien. Pour la suite :
+  - un banc de voie plus long ou avec moins de fondateurs pour ce corps ;
+  - le gain d'accès des membres auxiliaires reste faible (+5 à +22 %).
+
+  Le compromis, lui, est mesuré : auxiliaire défavorable au témoin en 7B-1 (−0,26).
+- **Coût de la 7B-2** : 0,52 ms par pas à 954 individus (graine 8919, minute 30), soit +18 % par individu sur la 7B-1. Il
+  vient de la projection `Legs` recalculée à la recombinaison et à la mutation. Le phénotype du nouveau-né est maintenant
+  réutilisé par `AddCreature`.
+- **Restes du B1/B2 traités en 7B-2** (pour mémoire) :
   - recombinaison paire par paire par clé (la 7B-1 transmet le graphe entier d'un parent, avec un tirage seulement quand
     un parent a un graphe) ;
   - remplacement du tirage `Legs ±1`, encore fait mais sans effet quand le graphe est présent, par les opérations de
@@ -79,8 +91,8 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
   - représentation simple des bourgeons à l'écran (le squelette dessine `LegPairs`, les paires porteuses arrondies) ;
   - fiche `ForelimbBud` à compléter puis passer en Ready.
 
-  Le graphe n'entre dans les sauvegardes qu'une fois présent ; la v13 (7B-3) devra l'inclure dans l'empreinte (déjà
-  fait dans `ComputeStateChecksum` quand il est présent) et la permutation.
+  Seule la fiche `ForelimbBud` reste à compléter. Le graphe n'entre dans les sauvegardes qu'une fois présent ; la v13
+  (7B-3) doit le valider (empreinte déjà faite dans `ComputeStateChecksum`).
 - **Équilibre et centre de masse** : le redressement dépend de la place de la paire (bassin), mais `Balance` lit encore
   l'ancienne formule de la queue. À relier au centre de masse avec la pose (7C).
 - **Coût de la 7B-1** : +5 % par pas (0,43 ms à 840 individus), dû à la taille de l'individu (2 384 octets, dont

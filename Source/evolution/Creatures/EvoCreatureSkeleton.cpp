@@ -165,6 +165,9 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 	auto Lateral = [&](float FromHead) { return Amplitude * FMath::Clamp(FromHead / (0.8f * G), 0.f, 1.f) * FMath::Sin(Wave * FromHead - 2.f * PI * Cycle); };
 
 	TArray<FSpinePoint, TInlineAllocator<48>> Spine;
+	// Where the limbs that do not bear grow from (buds, auxiliary and vestigial legs): root, towards the head, up, girth.
+	struct FStubRoot { FVector Root, Along, Up; float Radius; };
+	TArray<FStubRoot, TInlineAllocator<FEvoBodyPlan::MaxStubs>> Stubs;
 	FVector Center, Axis = FVector::ForwardVector, TrunkUp = FVector::UpVector, TrunkSide = FVector::RightVector;
 	FVector NeckTip, HeadDir;
 	float CenterHeight = 0.f;
@@ -210,6 +213,15 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 		Axis = (Spine[Mid - 1].Position - Spine[Mid + 1].Position).GetSafeNormal();
 		TrunkUp = FVector::UpVector;
 		TrunkSide = (TrunkUp ^ Axis).GetSafeNormal();
+		// Limbs of a crawling body grow from its flanks where the wave carries them.
+		for (int32 K = 0; K < FMath::Min(B.NumStubs, FEvoBodyPlan::MaxStubs); ++K)
+		{
+			const float S = FMath::Clamp(Neck + (0.5f - B.StubPlace[K]) * Trunk, 0.f, Total);
+			const float At = S / FMath::Max(Total, 1e-3f) * Count;
+			const int32 I0 = FMath::Clamp(FMath::FloorToInt(At), 0, Count - 1);
+			const FVector Root = FMath::Lerp(Spine[I0].Position, Spine[I0 + 1].Position, FMath::Clamp(At - I0, 0.f, 1.f));
+			Stubs.Add({ Root, (Spine[I0].Position - Spine[I0 + 1].Position).GetSafeNormal(), FVector::UpVector, Spine[I0].Radius });
+		}
 		Algo::Reverse(Spine);
 	}
 	else
@@ -413,6 +425,37 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 				FootBead.Shade = Look.LegShade;
 				FootBead.Piece = EEvoSkeletonPiece::Foot;
 			}
+		}
+		for (int32 K = 0; K < FMath::Min(B.NumStubs, FEvoBodyPlan::MaxStubs); ++K)
+		{
+			Stubs.Add({ Center + Axis * (B.StubPlace[K] * Trunk), Axis, TrunkUp, TrunkRadius });
+		}
+	}
+
+	// Limbs that do not bear, on both flanks, after the legs: a bud is a stump, an auxiliary leg reaches down and paddles
+	// with the steps without carrying anything. Two bones near the camera, one far away, like the legs.
+	for (int32 K = 0; K < Stubs.Num(); ++K)
+	{
+		const FStubRoot& R = Stubs[K];
+		const float Length = FMath::Max(0.02f, B.StubLength[K]) * G * Look.LegScale;
+		const float Radius = Look.LegThickness * G * FMath::Clamp(B.StubSection[K], 0.3f, 1.f);
+		const float Push = FMath::Clamp(B.StubPush[K], 0.f, 1.f);
+		const FVector Side = (R.Up ^ R.Along).GetSafeNormal();
+		const float Swing = 0.5f * Push * Move * FMath::Sin(2.f * PI * (Cycle + 0.25f * K));
+		for (const float Sign : { 1.f, -1.f })
+		{
+			const FVector Hip = R.Root + Side * (Sign * R.Radius * 0.7f) - R.Up * (R.Radius * 0.25f);
+			const FVector Dir = (Side * (Sign * 0.8f) - R.Up * (0.3f + 0.5f * Push) - R.Along * (0.2f - Swing)).GetSafeNormal();
+			if (!In.bDetail)
+			{
+				AddLimb(Out, Hip, Hip + Dir * Length, Radius, Look.LegShade, R.Along);
+				continue;
+			}
+			// A slight elbow: the second bone bends down towards the ground.
+			const FVector Knee = Hip + Dir * (0.55f * Length);
+			const FVector End = Knee + (Dir - R.Up * 0.4f).GetSafeNormal() * (0.45f * Length);
+			AddLimb(Out, Hip, Knee, Radius, Look.LegShade, R.Along);
+			AddLimb(Out, Knee, End, Radius * 0.8f, Look.LegShade, R.Along);
 		}
 	}
 

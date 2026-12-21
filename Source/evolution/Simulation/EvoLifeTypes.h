@@ -40,6 +40,11 @@ struct EVOLUTION_API FEvoGeneOrigins
 	UPROPERTY() int64 Mutated = 0;
 	UPROPERTY() int32 ModulesFather = 0;
 	UPROPERTY() int32 ModulesMutated = 0;
+	/** Body graph (phase 7B), one bit per pair of the newborn's graph (array order): handed down by the other parent,
+	 *  changed at its birth (a bud, a growth, a loss), expressed again at its birth after lying dormant (atavism). */
+	UPROPERTY() uint8 PairsFather = 0;
+	UPROPERTY() uint8 PairsMutated = 0;
+	UPROPERTY() uint8 PairsReexpressed = 0;
 
 	bool IsFather(int32 Gene) const { return (static_cast<uint64>(Father) >> Gene) & 1; }
 	bool IsMutated(int32 Gene) const { return (static_cast<uint64>(Mutated) >> Gene) & 1; }

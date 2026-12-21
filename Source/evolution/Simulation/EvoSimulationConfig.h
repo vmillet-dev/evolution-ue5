@@ -29,6 +29,8 @@ struct FEvoAdaptationRule
 	UPROPERTY(EditAnywhere, Category="Conditions") float MaxMass = 10.f;
 	/** Body plan condition: whole-body undulation needed (long legless bodies swim and slip into burrows). 0 = none. */
 	UPROPERTY(EditAnywhere, Category="Conditions", meta=(ClampMin="0", ClampMax="1")) float MinUndulation = 0.f;
+	/** Body graph condition (phase 7B): push of the limbs that touch the ground without bearing (FEvoBodyPlan::Traction). 0 = none. */
+	UPROPERTY(EditAnywhere, Category="Conditions", meta=(ClampMin="0")) float MinTraction = 0.f;
 };
 
 USTRUCT(BlueprintType)
@@ -195,6 +197,12 @@ class EVOLUTION_API UEvoSimulationConfig : public UPrimaryDataAsset
 public:
 	UPROPERTY(EditAnywhere, Category="Habitats") TArray<FEvoHabitat> Habitats;
 	UPROPERTY(EditAnywhere, Category="Habitats") TArray<FEvoAdaptationRule> Adaptations;
+	/** Rules added by later versions of the game (UpgradeRules), so that an asset made before them gets them without regeneration. */
+	UPROPERTY() int32 RulesVersion = 0;
+	static constexpr int32 CurrentRulesVersion = 1;
+	/** Appends the rules of the versions this asset has not seen yet (owner edits kept, a rule already there is not added twice). */
+	void UpgradeRules();
+	virtual void PostLoad() override;
 	UPROPERTY(EditAnywhere, Category="Habitats") float DaySeconds = 300.f;
 	UPROPERTY(EditAnywhere, Category="Health") FEvoAffliction Health;
 	UPROPERTY(EditAnywhere, Category="Social") float HerdAttraction = 1.65f;

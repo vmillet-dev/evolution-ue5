@@ -363,3 +363,32 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   Coûts : 0,43 ms par pas à 840 individus (créatures 0,25, +5 % sur la 7A), individu 2 384 octets, phénotype 1,02 µs,
   snapshot en mémoire 1,58 Mo à 795 individus (génome 956 octets). Compilé dans une copie (`Saved/Phase7B`, sources en
   jonction), l'éditeur du projet étant ouvert.
+- 21/12/2026 : 7B-2 (B3, et la partie recherche de B4) : mutations du graphe, viabilité, nouveau banc de référence.
+  - Recombinaison par clé (axe d'un parent, `PairsFather`). Mutations de structure par classe, en données, chaque classe
+    tirant son sort même verrouillée.
+  - Tirage `Legs ±1` supprimé. Viabilité à 5 s de réserve : le plus juste des anciens corps en a 7,4 s, donc 12 s en
+    tuait 22 sur 1 030.
+  - Cause « Développement » (code 21) : hors du bilan des morts, avec sa propre pression.
+  - Bourgeons dessinés. Règle `MinTraction` (creuser avec des membres qui poussent) et nœud « Membres retrouvés »,
+    ajoutés aux anciens assets à leur chargement.
+
+  Vérifié :
+  - `evo.TestBodyGraph` PASSED : 1 082 contrôles, dont chaque opération, les verrous à tirages égaux, la dormance sur
+    10 générations, la recombinaison par clé (≈ 50 %) et une partie sans petit viable (13 conceptions perdues, aucune
+    naissance) ;
+  - galerie : 1 000 génomes, 0 invalide, après avoir exclu les moignons d'un corps ondulant du contrôle gauche-droite ;
+  - recherche 3/3 (test des ordres corrigé : un nœud peut attendre par un prérequis) ;
+  - sauvegardes v2 à v12, permutation identique ;
+  - traductions : 0 manquante.
+
+  Bancs : nouvelle référence `Tools/Fixtures/Witness/7B` (population 54,5 / 71,6 / 512,2), 30 rejeux identiques, puis
+  identiques entre deux révisions. Les 139 corps restent identiques au témoin 7A.
+
+  Voie des pattes (`body_graph.txt`) :
+
+  | Marche | Graines 1000, 20 × 5 | Graines 3000 |
+  |---|---|---|
+  | Bourgeon en pente rocheuse | −0,04, saturé | +0,01 |
+  | Auxiliaire sur sol meuble | +0,05 | +0,22 |
+
+  Aucune n'est tranchée. Coût : 0,52 ms par pas à 954 individus (+18 % par individu sur la 7B-1), phénotype 1,03 µs.

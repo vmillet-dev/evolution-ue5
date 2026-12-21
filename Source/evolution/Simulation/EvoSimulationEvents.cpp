@@ -202,7 +202,12 @@ bool UEvoSimulationSubsystem::GetDeathCausePressure(int32 Cause, FEvoEventCause&
 	default:
 		break;
 	}
-	if (Cause < EvoFixedDeathCauses || Cause >= EvoDeath::NumCauses())
+	if (Cause == EvoDeath::Development())
+	{
+		OutCause.Pressure = EEvoSelectionPressure::Development;
+		return true;
+	}
+	if (!EvoDeath::IsEnvironment(Cause))
 	{
 		OutCause = FEvoEventCause();
 		return false;

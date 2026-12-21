@@ -593,7 +593,9 @@ enum class EEvoSelectionPressure : uint8
 	Reproduction	UMETA(DisplayName = "Reproduction"),
 	Disease			UMETA(DisplayName = "Disease"),
 	/** Catastrophes and divine powers. */
-	Catastrophe		UMETA(DisplayName = "Catastrophe")
+	Catastrophe		UMETA(DisplayName = "Catastrophe"),
+	/** Conceptions whose body did not develop (phase 7B): paid by the parent, nobody born. */
+	Development		UMETA(DisplayName = "Development")
 };
 
 /** Effect of a pressure on survival, as the vision's selection report shows it. */
@@ -651,6 +653,9 @@ struct EVOLUTION_API FEvoSelectionPressure
 	/** Competition: share of reproductions prevented by crowded cells. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float BlockedBirthShare = 0.f;
+	/** Development: share of the conceptions whose body did not develop. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	float FailedConceptionShare = 0.f;
 };
 
 /**
@@ -769,6 +774,8 @@ struct FEvoSelectionTally
 	double FactorBurn[EvoMaxFactors] = {};
 	double FactorDamage[EvoMaxFactors] = {};
 	int32 Births = 0;
+	/** Young conceived and paid for (viable or not): Deaths[EvoDeath::Development()] of them did not develop. */
+	int32 Conceptions = 0;
 	int32 Reproductions = 0;
 	int32 BlockedReproductions = 0;
 	int32 AttacksSuffered = 0;

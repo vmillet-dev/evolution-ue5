@@ -218,11 +218,23 @@ namespace EvoResearchTests
 			R.Sim->ChooseNode(Open[0]->Id);
 		}
 		FText Reason;
+		// A node may wait for living carriers of a trait, its own or those of a prerequisite still waiting.
+		TFunction<bool(const FEvoResearchNode&, int32)> WaitsForLife = [&](const FEvoResearchNode& Node, int32 Depth)
+		{
+			if (!Node.Traits.IsEmpty()) { return true; }
+			if (Depth > 16) { return false; }
+			for (const FName Id : Node.Requires)
+			{
+				const FEvoResearchNode* Before = R.Tree->FindNode(Id);
+				if (Before && !R.Sim->GetResearch().Nodes.Contains(Id) && WaitsForLife(*Before, Depth + 1)) { return true; }
+			}
+			return false;
+		};
 		for (const FEvoResearchNode& Node : R.Tree->Nodes)
 		{
 			if (Node.Branch == EEvoResearchBranch::Biological && !R.Sim->GetResearch().Nodes.Contains(Node.Id))
 			{
-				R.Check(!Node.Traits.IsEmpty(), FString::Printf(TEXT("%s can never be chosen"), *Node.Id.ToString()));
+				R.Check(WaitsForLife(Node, 0), FString::Printf(TEXT("%s can never be chosen"), *Node.Id.ToString()));
 				R.Sim->CanChooseNode(Node.Id, &Reason);
 				UE_LOG(LogEvolution, Display, TEXT("  %s waits: %s"), *Node.Id.ToString(), *Reason.ToString());
 			}

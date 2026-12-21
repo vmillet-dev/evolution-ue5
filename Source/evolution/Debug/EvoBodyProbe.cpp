@@ -57,9 +57,12 @@ void EvoProbe::CheckPose(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& 
 		Feet += Bead.Piece == EEvoSkeletonPiece::Foot;
 		Heads += Bead.Piece == EEvoSkeletonPiece::Head;
 	}
-	// One slot per pair, both sides drawn: two bones and a foot near the camera, one bone far away.
+	// One slot per pair, both sides drawn: two bones and a foot near the camera, one bone far away. Pairs that do not bear
+	// (buds, auxiliary limbs) come after the legs, same bones, no foot.
 	const int32 Sides = 2 * In.Body.LegPairs;
-	if (Limbs != (In.bDetail ? 2 : 1) * Sides || Feet != (In.bDetail ? Sides : 0)) { Fail(FString::Printf(TEXT("%d bones and %d feet for %d legs"), Limbs, Feet, Sides)); }
+	const int32 StubSides = 2 * FMath::Clamp(In.Body.NumStubs, 0, FEvoBodyPlan::MaxStubs);
+	const int32 LegBones = (In.bDetail ? 2 : 1) * Sides;
+	if (Limbs != LegBones + (In.bDetail ? 2 : 1) * StubSides || Feet != (In.bDetail ? Sides : 0)) { Fail(FString::Printf(TEXT("%d bones and %d feet for %d legs and %d stubs"), Limbs, Feet, Sides, StubSides)); }
 	if (Heads != 1) { Fail(TEXT("not exactly one head")); }
 
 	for (const FEvoSkeletonFrame* Frame : { &Pose.Trunk, &Pose.Head, &Pose.Tail })
@@ -77,6 +80,17 @@ void EvoProbe::CheckPose(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& 
 	};
 	const FEvoSkeletonBead* Thigh = nullptr;
 	float NearestToHead = UE_BIG_NUMBER;
+	int32 Bone = 0;
+	// Stubs grow from a spine that may curve (crawling bodies): their root must touch a bead of the spine.
+	auto ToSpine = [&Pose](const FVector& P)
+	{
+		float Nearest = UE_BIG_NUMBER;
+		for (const FEvoSkeletonBead& Bead : Pose.Beads)
+		{
+			if (Bead.Piece == EEvoSkeletonPiece::Segment) { Nearest = FMath::Min(Nearest, static_cast<float>(FVector::Dist(P, Bead.Center) - FMath::Max(Bead.Extent.X, Bead.Extent.Y))); }
+		}
+		return Nearest;
+	};
 	for (const FEvoSkeletonBead& Bead : Pose.Beads)
 	{
 		const FVector Along = Bead.Rotation.GetAxisX() * Bead.Extent.X;
@@ -85,9 +99,10 @@ void EvoProbe::CheckPose(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& 
 			NearestToHead = FMath::Min(NearestToHead, static_cast<float>(FVector::Dist(Bead.Center, Pose.Head.Origin) - Bead.Extent.X));
 		}
 		if (Bead.Piece != EEvoSkeletonPiece::Limb) { continue; }
+		const bool bStub = Bone++ >= LegBones;
 		if (!In.bDetail || !Thigh)
 		{
-			if (ToTrunk(Bead.Center - Along) > TrunkRadius + 2.0 * Bead.Extent.Y) { Fail(TEXT("leg detached from the trunk")); }
+			if (bStub ? ToSpine(Bead.Center - Along) > TrunkRadius + 2.0 * Bead.Extent.Y : ToTrunk(Bead.Center - Along) > TrunkRadius + 2.0 * Bead.Extent.Y) { Fail(TEXT("leg detached from the trunk")); }
 			Thigh = In.bDetail ? &Bead : nullptr;
 		}
 		else
@@ -103,9 +118,12 @@ void EvoProbe::CheckPose(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& 
 	if (Action == EAction::Rest)
 	{
 		const float Tolerance = 0.02f * Girth;
+		// Legs and feet only: the stubs of a crawling body follow its wave, which is never straight.
+		int32 LimbIndex = 0;
 		for (const FEvoSkeletonBead& Bead : Pose.Beads)
 		{
 			if (Bead.Piece != EEvoSkeletonPiece::Limb && Bead.Piece != EEvoSkeletonPiece::Foot) { continue; }
+			if (Bead.Piece == EEvoSkeletonPiece::Limb && LimbIndex++ >= LegBones) { continue; }
 			const FVector Mirror(Bead.Center.X, -Bead.Center.Y, Bead.Center.Z);
 			if (!Pose.Beads.ContainsByPredicate([&](const FEvoSkeletonBead& Other) { return Other.Piece == Bead.Piece && Other.Center.Equals(Mirror, Tolerance) && Other.Extent.Equals(Bead.Extent, Tolerance); }))
 			{

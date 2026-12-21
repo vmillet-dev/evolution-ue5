@@ -9,6 +9,7 @@
 #include "EvoBodyGraph.generated.h"
 
 struct FEvoBodyPlanTuning;
+struct FEvoGenome;
 
 /** Region of the axis a segment belongs to. Segments are listed from the head to the tail tip. */
 UENUM(BlueprintType)
@@ -56,6 +57,36 @@ enum class EEvoSenseSlotKind : uint8
 	Snout	UMETA(DisplayName = "Snout"),
 	Antenna	UMETA(DisplayName = "Antenna")
 };
+
+/**
+ * Classes of structural mutation of the body graph (phase 7B-2), one bit each in the locks research keeps on them. Every
+ * class draws its lot at every birth whether or not a lock or a cap stops it from applying.
+ */
+UENUM(BlueprintType)
+enum class EEvoBodyOperation : uint8
+{
+	/** A new pair appears at a growth near zero. */
+	Bud			UMETA(DisplayName = "Bud"),
+	/** Regulation: an expressed pair grows or shrinks a little; at zero it falls dormant. */
+	Growth		UMETA(DisplayName = "Growth"),
+	Robustness	UMETA(DisplayName = "Robustness"),
+	/** The pair moves a little along the trunk. */
+	Position	UMETA(DisplayName = "Position"),
+	/** An expressed pair is switched off: it keeps its key and its ancestral identity (dormant). */
+	Loss		UMETA(DisplayName = "Loss"),
+	/** A dormant pair is expressed again, starting near zero (atavism). */
+	Wake		UMETA(DisplayName = "Wake"),
+	/** A trunk segment splits in two (same length, the pairs stay where they are). */
+	Duplication	UMETA(DisplayName = "Duplication"),
+	/** A trunk segment merges into its neighbour (never the last one). */
+	Deletion	UMETA(DisplayName = "Deletion"),
+	/** A pair changes what it is (leg, arm, fin, wing). Its uses come in later phases: off by default. */
+	Identity	UMETA(DisplayName = "Identity"),
+	Count		UMETA(Hidden)
+};
+
+/** OriginCarrier of a pair changed by the mutation of a birth, before the newborn has an Id (the birth writes it). */
+static constexpr int32 EvoBodyThisBirth = -2;
 
 /** What a developed pair does for the body (thresholds in FEvoBodyGraphTuning; the effects themselves are continuous). */
 UENUM(BlueprintType)
@@ -334,6 +365,67 @@ struct EVOLUTION_API FEvoBodyGraphTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Auxiliary limbs", meta = (ClampMin = "0"))
 	float DragUndulation = 0.08f;
 
+	// --- Structural mutations (per birth; scaled like the other mutations) ---
+	/** A bud appears: chance per birth, growth it starts at, and where on the trunk (trunk lengths from its middle). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
+	float BudChance = 0.005f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0.001", ClampMax = "0.2"))
+	float BudGrowth = 0.03f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation")
+	FVector2D BudPlaces = FVector2D(-0.45f, 0.45f);
+
+	/** Regulation of growth: chance per expressed pair, then a normal step of this sigma. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
+	float GrowthChance = 0.25f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0"))
+	float GrowthSigma = 0.04f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
+	float RobustnessChance = 0.15f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0"))
+	float RobustnessSigma = 0.05f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
+	float PositionChance = 0.05f;
+
+	/** In trunk lengths. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0"))
+	float PositionSigma = 0.03f;
+
+	/** An expressed pair falls dormant (per pair and birth). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
+	float LossChance = 0.003f;
+
+	/** A dormant pair is expressed again (per pair and birth), at this growth. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
+	float WakeChance = 0.01f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0.001", ClampMax = "0.5"))
+	float WakeGrowth = 0.05f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
+	float DuplicationChance = 0.002f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
+	float DeletionChance = 0.002f;
+
+	/** Per expressed pair; 0 until arms, wings and fins have their uses (phase 7D). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
+	float IdentityChance = 0.f;
+
+	// --- Viability (phase 7B-2) ---
+	/**
+	 * A newborn whose reserves would not cover this many seconds of its basal burn does not develop: the parent has paid,
+	 * nobody is born, no carcass is left, the failure counts under "development". Independent of the place: legless,
+	 * intermediate and blind bodies all pass (evo.TestBodyGraph: the lowest legacy body has 7.4 s, keep below it).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Viability", meta = (ClampMin = "0"))
+	float MinReserveSeconds = 5.f;
+
 	// --- Upkeep ---
 	/** Structural cost of a pair: the Legs module's cost per level times growth ^ this * section factor squared (1 for an adult). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Upkeep", meta = (ClampMin = "1", ClampMax = "4"))
@@ -455,6 +547,14 @@ struct FEvoBodyDevelopmentInput
 	FVector2D MassClamp = FVector2D(0.6f, 1.8f);
 };
 
+/** Traits of the body graph that research, the chronicle and the census follow by name, like genes and modules. */
+namespace EvoBodyTraits
+{
+	/** A limb that appeared or came back by mutation and is still growing (not yet an adult leg). */
+	inline const FName Buds = TEXT("Buds");
+	EVOLUTION_API bool HasBud(const FEvoGenome& Genome);
+}
+
 namespace EvoBodyGraph
 {
 	/** Section factor of a robustness (1 at 0.5). */
@@ -471,6 +571,18 @@ namespace EvoBodyGraph
 	EVOLUTION_API void PlaceOnTrunk(const FEvoBodyGenome& Body, FEvoAppendageGene& Pair, float FromMiddle);
 	/** Position of a pair in trunk lengths from the middle of the trunk (pairs anchored elsewhere: beyond the ends). */
 	EVOLUTION_API float TrunkPosition(const FEvoBodyGenome& Body, const FEvoAppendageGene& Pair);
+
+	/** Index (in Segments) of the Nth trunk segment from the front, INDEX_NONE beyond. */
+	EVOLUTION_API int32 TrunkSegment(const FEvoBodyGenome& Body, int32 Nth);
+
+	/** Splits a trunk segment in two halves (new key: first free order of the trunk); every pair keeps its place. */
+	EVOLUTION_API bool SplitTrunkSegment(FEvoBodyGenome& Body, int32 SegmentIndex);
+
+	/** Merges a trunk segment into its trunk neighbour (never the last one); every pair keeps its place. */
+	EVOLUTION_API bool MergeTrunkSegment(FEvoBodyGenome& Body, int32 SegmentIndex);
+
+	/** Gives the pairs changed by this birth's mutation (OriginCarrier == EvoBodyThisBirth) their carrier. */
+	EVOLUTION_API void StampCarrier(FEvoBodyGenome& Body, int32 CarrierId);
 
 	/** Clamps every value, drops what cannot be anchored, keeps keys unique. True if something changed. */
 	EVOLUTION_API bool Sanitize(FEvoBodyGenome& Body, int32 MaxSegments, int32 MaxPairs, int32 MaxSenses);

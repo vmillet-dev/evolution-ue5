@@ -4,6 +4,7 @@
 #include "Simulation/EvoLifeTypes.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
+#include "Algo/Sort.h"
 
 UEvoGenomeConfig::UEvoGenomeConfig()
 {
@@ -528,6 +529,18 @@ FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const flo
 			B.Undulation = FMath::Clamp(B.Undulation - GT.DragUndulation * D.Drag, 0.f, 1.f);
 		}
 	}
+	// The pairs that do not bear are drawn as they are: a bud is seen as a bud.
+	B.NumStubs = 0;
+	for (int32 I = 0; I < D.NumPairs && B.NumStubs < FEvoBodyPlan::MaxStubs; ++I)
+	{
+		const FEvoDevelopedPair& P = D.Pairs[I];
+		if (P.Role == EEvoLimbRole::Principal) { continue; }
+		B.StubPlace[B.NumStubs] = P.X / FMath::Max(B.TrunkLength, 0.1f);
+		B.StubLength[B.NumStubs] = P.Length;
+		B.StubSection[B.NumStubs] = P.Section;
+		B.StubPush[B.NumStubs] = FMath::Clamp(P.Traction, 0.f, 1.f);
+		++B.NumStubs;
+	}
 	B.ExpressedPairs = D.ExpressedPairs;
 	B.PrincipalPairs = D.BearingPairs;
 	B.FreePairs = D.FreePairs;
@@ -683,6 +696,23 @@ void UEvoGenomeConfig::MarkMutations(const FEvoGenome& Inherited, const FEvoGeno
 	for (int32 I = 0; I < NumModules(); ++I) { if (Child.Modules[I] != Inherited.Modules[I]) { Modules32 |= 1u << I; } }
 	Origins.Mutated = static_cast<int64>(Genes64);
 	Origins.ModulesMutated = static_cast<int32>(Modules32);
+	// Body graph: a pair that was not handed down as it is, and among them those that woke up from dormancy.
+	Origins.PairsMutated = Origins.PairsReexpressed = 0;
+	if (Child.BodyGraph.IsPresent())
+	{
+		FEvoBodyGenome Scratch;
+		const FEvoBodyGenome& Before = ResolveBodyGenome(Inherited, Scratch);
+		const FEvoBodyGenome& After = Child.BodyGraph;
+		for (int32 I = 0; I < After.NumPairs; ++I)
+		{
+			const FEvoAppendageGene& P = After.Pairs[I];
+			const int32 Old = Before.FindPair(P.Key);
+			const bool bChanged = Old == INDEX_NONE || Before.Pairs[Old].Identity != P.Identity || Before.Pairs[Old].Growth != P.Growth
+				|| Before.Pairs[Old].Robustness != P.Robustness || Before.Pairs[Old].Position != P.Position || Before.Pairs[Old].Anchor != P.Anchor;
+			if (bChanged) { Origins.PairsMutated |= static_cast<uint8>(1u << I); }
+			if (Old != INDEX_NONE && Before.Pairs[Old].IsDormant() && P.IsExpressed()) { Origins.PairsReexpressed |= static_cast<uint8>(1u << I); }
+		}
+	}
 }
 
 FEvoGenome UEvoGenomeConfig::Recombine(const FEvoGenome& A, const FEvoGenome& B, FRandomStream& Rng, FEvoGeneOrigins* OutOrigins) const
@@ -710,12 +740,48 @@ FEvoGenome UEvoGenomeConfig::Recombine(const FEvoGenome& A, const FEvoGenome& B,
 		if (OutOrigins && !bFromA) { OutOrigins->ModulesFather |= 1 << I; }
 	}
 	// Body graph: no draw at all while neither parent has one (lineages before any change of structure draw as before).
-	// Phase 7B-1 transmits one parent's whole graph; homologous recombination pair by pair comes with phase 7B-2.
 	if (A.BodyGraph.IsPresent() || B.BodyGraph.IsPresent())
 	{
-		const bool bFromA = Rng.FRand() < 0.5f;
-		FEvoBodyGenome Scratch;
-		Child.BodyGraph = ResolveBodyGenome(bFromA ? A : B, Scratch);
+		FEvoBodyGenome ScratchA, ScratchB;
+		const FEvoBodyGenome& GA = ResolveBodyGenome(A, ScratchA);
+		const FEvoBodyGenome& GB = ResolveBodyGenome(B, ScratchB);
+		// The axis and the head come whole from one parent.
+		const bool bAxisFromA = Rng.FRand() < 0.5f;
+		FEvoBodyGenome Body = bAxisFromA ? GA : GB;
+		Body.NumPairs = 0;
+		for (FEvoAppendageGene& P : Body.Pairs) { P = FEvoAppendageGene(); }
+		// Pairs are homologous by key: every key of either parent, in ascending order, from one parent each. A parent
+		// without that key hands down its absence; a dormant pair is handed down dormant.
+		uint8 Keys[2 * EvoCapAppendagePairs];
+		int32 NumKeys = 0;
+		for (const FEvoBodyGenome* G : { &GA, &GB })
+		{
+			for (int32 I = 0; I < G->NumPairs; ++I)
+			{
+				bool bSeen = false;
+				for (int32 K = 0; K < NumKeys && !bSeen; ++K) { bSeen = Keys[K] == G->Pairs[I].Key; }
+				if (!bSeen) { Keys[NumKeys++] = G->Pairs[I].Key; }
+			}
+		}
+		Algo::Sort(MakeArrayView(Keys, NumKeys));
+		for (int32 K = 0; K < NumKeys; ++K)
+		{
+			const bool bFromA = Rng.FRand() < 0.5f;
+			const FEvoBodyGenome& From = bFromA ? GA : GB;
+			const int32 Index = From.FindPair(Keys[K]);
+			if (Index == INDEX_NONE || Body.NumPairs >= EvoCapAppendagePairs) { continue; }
+			FEvoAppendageGene& P = Body.Pairs[Body.NumPairs];
+			P = From.Pairs[Index];
+			// Its anchor may not exist on the axis the child got: the same place on the nearest homologous trunk segment.
+			const int32 Segment = Body.FindSegment(P.Anchor);
+			const int32 SourceSegment = From.FindSegment(P.Anchor);
+			const bool bSameRegion = Segment != INDEX_NONE && SourceSegment != INDEX_NONE && Body.Segments[Segment].Region == From.Segments[SourceSegment].Region;
+			if (!bSameRegion) { EvoBodyGraph::PlaceOnTrunk(Body, P, EvoBodyGraph::TrunkPosition(From, From.Pairs[Index])); }
+			if (OutOrigins && !bFromA) { OutOrigins->PairsFather |= static_cast<uint8>(1u << Body.NumPairs); }
+			++Body.NumPairs;
+		}
+		EvoBodyGraph::Sanitize(Body, Complexity.MaxAxialSegments, Complexity.MaxAppendagePairs, Complexity.MaxSenseSlots);
+		Child.BodyGraph = Body;
 		SyncBodyProjection(Child);
 	}
 	return Child;
@@ -724,10 +790,134 @@ FEvoGenome UEvoGenomeConfig::Recombine(const FEvoGenome& A, const FEvoGenome& B,
 FText UEvoGenomeConfig::GetTraitLabel(FName Id) const
 {
 	const int32 Gene = FindGene(Id), Module = FindModule(Id);
+	if (Gene == INDEX_NONE && Module == INDEX_NONE && Id == EvoBodyTraits::Buds) { return NSLOCTEXT("EvoGenome", "TraitBuds", "Limb buds"); }
 	return Gene != INDEX_NONE ? Genes[Gene].DisplayName : Module != INDEX_NONE ? Modules[Module].DisplayName : FText::FromName(Id);
 }
 
-FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng, float MutationScale, uint64 GeneLocks, uint32 ModuleLocks) const
+void UEvoGenomeConfig::MutateBody(FEvoGenome& Child, FRandomStream& Rng, float Scale, uint32 Locks) const
+{
+	const FEvoBodyGraphTuning& T = BodyGraph;
+	FEvoBodyGenome Scratch;
+	FEvoBodyGenome Body = ResolveBodyGenome(Child, Scratch);
+	bool bChanged = false;
+	auto Locked = [Locks](EEvoBodyOperation Op) { return ((Locks >> static_cast<int32>(Op)) & 1) != 0; };
+	auto Roll = [&Rng, Scale](float Chance) { return Rng.FRand() < Chance * Scale; };
+	auto Normal = [&Rng]()
+	{
+		const float U1 = FMath::Max(Rng.FRand(), 1e-6f);
+		const float U2 = Rng.FRand();
+		return FMath::Sqrt(-2.f * FMath::Loge(U1)) * FMath::Cos(2.f * PI * U2);
+	};
+	const int32 MaxPairs = FMath::Clamp(Complexity.MaxAppendagePairs, 0, EvoCapAppendagePairs);
+	const int32 MaxSegments = FMath::Clamp(Complexity.MaxAxialSegments, 1, EvoCapAxialSegments);
+
+	// Pair by pair, in the order of the array (the order the keys appeared in).
+	for (int32 I = 0; I < Body.NumPairs; ++I)
+	{
+		FEvoAppendageGene& P = Body.Pairs[I];
+		if (P.IsDormant())
+		{
+			if (Roll(T.WakeChance) && !Locked(EEvoBodyOperation::Wake))
+			{
+				// Atavism: the ancestral limb comes back as a bud, not as the adult it once was.
+				P.Identity = P.Ancestral;
+				P.Growth = T.WakeGrowth;
+				P.Origin = EEvoAppendageOrigin::Reexpressed;
+				P.OriginCarrier = EvoBodyThisBirth;
+				bChanged = true;
+			}
+			continue;
+		}
+		if (!P.IsExpressed()) { continue; }
+		if (Roll(T.GrowthChance))
+		{
+			const float Step = Normal() * T.GrowthSigma;
+			if (!Locked(EEvoBodyOperation::Growth))
+			{
+				P.Growth = FMath::Clamp(P.Growth + Step, 0.f, 1.f);
+				// Regulation that brings a limb to nothing switches it off: it stays in the genome, dormant.
+				if (P.Growth <= 0.f) { P.Identity = EEvoAppendageIdentity::None; }
+				bChanged = true;
+			}
+		}
+		if (Roll(T.RobustnessChance))
+		{
+			const float Step = Normal() * T.RobustnessSigma;
+			if (!Locked(EEvoBodyOperation::Robustness)) { P.Robustness = FMath::Clamp(P.Robustness + Step, 0.f, 1.f); bChanged = true; }
+		}
+		if (Roll(T.PositionChance))
+		{
+			const float Step = Normal() * T.PositionSigma;
+			const int32 Segment = Body.FindSegment(P.Anchor);
+			if (!Locked(EEvoBodyOperation::Position) && Segment != INDEX_NONE && Body.Segments[Segment].Region == EEvoAxialRegion::Trunk)
+			{
+				EvoBodyGraph::PlaceOnTrunk(Body, P, FMath::Clamp(EvoBodyGraph::TrunkPosition(Body, P) + Step, -0.5f, 0.5f));
+				bChanged = true;
+			}
+		}
+		if (Roll(T.LossChance) && !Locked(EEvoBodyOperation::Loss) && P.Identity != EEvoAppendageIdentity::None)
+		{
+			P.Identity = EEvoAppendageIdentity::None;
+			bChanged = true;
+		}
+		if (Roll(T.IdentityChance))
+		{
+			const EEvoAppendageIdentity New = static_cast<EEvoAppendageIdentity>(Rng.RandRange(static_cast<int32>(EEvoAppendageIdentity::Leg), static_cast<int32>(EEvoAppendageIdentity::Fin)));
+			if (!Locked(EEvoBodyOperation::Identity) && P.Identity != EEvoAppendageIdentity::None && New != P.Identity)
+			{
+				P.Identity = P.Ancestral = New;
+				P.Origin = EEvoAppendageOrigin::Mutation;
+				P.OriginCarrier = EvoBodyThisBirth;
+				bChanged = true;
+			}
+		}
+	}
+	// A new bud somewhere along the trunk (at the cap: nothing happens, nothing more is drawn).
+	if (Roll(T.BudChance) && Body.NumPairs < MaxPairs)
+	{
+		const float Place = Rng.FRandRange(static_cast<float>(T.BudPlaces.X), static_cast<float>(T.BudPlaces.Y));
+		const uint8 Key = Body.FreePairKey();
+		if (!Locked(EEvoBodyOperation::Bud) && Key != 0)
+		{
+			FEvoAppendageGene& P = Body.Pairs[Body.NumPairs++];
+			P = FEvoAppendageGene();
+			P.Key = Key;
+			P.Identity = P.Ancestral = EEvoAppendageIdentity::Leg;
+			P.Origin = EEvoAppendageOrigin::Mutation;
+			P.OriginCarrier = EvoBodyThisBirth;
+			P.Growth = T.BudGrowth;
+			P.Robustness = 0.5f;
+			EvoBodyGraph::PlaceOnTrunk(Body, P, Place);
+			bChanged = true;
+		}
+	}
+	const int32 TrunkCount = Body.CountRegion(EEvoAxialRegion::Trunk);
+	if (Roll(T.DuplicationChance) && Body.NumSegments < MaxSegments)
+	{
+		const int32 Which = Rng.RandRange(0, FMath::Max(0, TrunkCount - 1));
+		if (!Locked(EEvoBodyOperation::Duplication)) { bChanged |= EvoBodyGraph::SplitTrunkSegment(Body, EvoBodyGraph::TrunkSegment(Body, Which)); }
+	}
+	if (Roll(T.DeletionChance) && TrunkCount > 1)
+	{
+		const int32 Which = Rng.RandRange(0, TrunkCount - 1);
+		if (!Locked(EEvoBodyOperation::Deletion)) { bChanged |= EvoBodyGraph::MergeTrunkSegment(Body, EvoBodyGraph::TrunkSegment(Body, Which)); }
+	}
+	if (bChanged)
+	{
+		// From its first change of structure on, the lineage carries its own graph.
+		EvoBodyGraph::Sanitize(Body, MaxSegments, MaxPairs, Complexity.MaxSenseSlots);
+		Child.BodyGraph = Body;
+	}
+}
+
+bool UEvoGenomeConfig::IsViable(const FEvoPhenotype& P, float* OutSeconds) const
+{
+	const float Seconds = P.BaseBurn > KINDA_SMALL_NUMBER ? P.MaxEnergy / P.BaseBurn : UE_BIG_NUMBER;
+	if (OutSeconds) { *OutSeconds = Seconds; }
+	return FMath::IsFinite(P.BaseBurn) && FMath::IsFinite(P.MaxEnergy) && Seconds >= BodyGraph.MinReserveSeconds;
+}
+
+FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng, float MutationScale, uint64 GeneLocks, uint32 ModuleLocks, uint32 BodyLocks) const
 {
 	FEvoGenome Child = Parent;
 	const float Scale = GlobalMutationScale * MutationScale;
@@ -748,19 +938,27 @@ FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng
 		Child.Genes[Index] = FMath::Clamp(Child.Genes[Index], Def.MinValue, Def.MaxValue);
 	}
 
-	// Structural mutations: a module gains or loses one level (rare).
+	// Structural mutations: a module gains or loses one level (rare). Not the Legs module: since phase 7B-2 the pairs of
+	// appendages change through the body graph (buds, growth, loss, re-expression) and the module only projects it.
+	const int32 LegsModuleIndex = GetCore().Legs;
 	for (int32 Index = 0; Index < NumModules(); ++Index)
 	{
+		if (Index == LegsModuleIndex) { continue; }
 		const FEvoModuleDefinition& Def = Modules[Index];
 		if (Rng.FRand() < Def.MutationChance * Scale)
 		{
 			const int32 Delta = Rng.FRand() < 0.5f ? -1 : 1;
 			if ((ModuleLocks >> Index) & 1) { continue; }
-			// With a body graph the Legs module only projects it: the draw is spent, the graph decides (one authority).
-			if (Index == GetCore().Legs && Child.BodyGraph.IsPresent()) { continue; }
 			Child.SetModule(Index, FMath::Clamp(Child.GetModule(Index) + Delta, Def.MinLevel, Def.MaxLevel));
 		}
 	}
+	// Research that keeps the legs module shut keeps the structure of the limbs as it is (their growth still varies).
+	uint32 Locks = BodyLocks;
+	if (LegsModuleIndex != INDEX_NONE && ((ModuleLocks >> LegsModuleIndex) & 1))
+	{
+		Locks |= (1u << static_cast<int32>(EEvoBodyOperation::Bud)) | (1u << static_cast<int32>(EEvoBodyOperation::Wake)) | (1u << static_cast<int32>(EEvoBodyOperation::Loss));
+	}
+	MutateBody(Child, Rng, Scale, Locks);
 
 	Child.Hue = FMath::Frac(Child.Hue + Rng.FRandRange(-HueDrift, HueDrift) + 1.f);
 	// The genes changed what the graph develops into (muscles, lengths): its projection follows.

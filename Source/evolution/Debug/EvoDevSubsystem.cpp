@@ -1280,6 +1280,7 @@ void UEvoDevSubsystem::LogSelection(UWorld* World, int32 OnlySpeciesId)
 			case EEvoSelectionPressure::Predation: Detail += P.EscapeRate >= 0.f ? FString::Printf(TEXT(", escaped %.0f%% of attacks"), 100.f * P.EscapeRate) : FString(TEXT(", never attacked")); break;
 			case EEvoSelectionPressure::Competition: Detail = FString::Printf(TEXT("food %s %.0f%%, births prevented %.0f%%"), P.EnergyCost >= 0.f ? TEXT("lost") : TEXT("won"), 100.f * FMath::Abs(P.EnergyCost), 100.f * P.BlockedBirthShare); break;
 			case EEvoSelectionPressure::Reproduction: Detail = FString::Printf(TEXT("%.1f offspring per lifetime"), P.LifetimeOffspring); break;
+			case EEvoSelectionPressure::Development: Detail = FString::Printf(TEXT("%d conceptions did not develop (%.1f%%)"), P.Deaths, 100.f * P.FailedConceptionShare); break;
 			default: break;
 			}
 			UE_LOG(LogEvolution, Display, TEXT("  %s%-13s %-16s severity %.2f  (%s)"), Index == R.MainPressure ? TEXT("> ") : TEXT("  "),

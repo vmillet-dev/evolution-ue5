@@ -214,7 +214,7 @@ bool EvoCharterDefaults::Upgrade(UEvoFormCatalog& Catalog)
 bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 {
 	using namespace EvoCharterDefaultsPrivate;
-	constexpr int32 Version = 2;
+	constexpr int32 Version = 3;
 	if (Catalog.DefaultsVersion >= Version) { return false; }
 	TArray<FEvoPath> Newer;
 	using Genes = TMap<FName, float>;
@@ -369,6 +369,37 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 			{
 				const FEvoPathStep* Runnable = Steps.Find(Existing.Id);
 				if (Runnable && !Existing.Waiting.IsEmpty()) { Existing = *Runnable; }
+			}
+		}
+	}
+	// Version 3 (phase 7B-2): a lighter long body (mass about 1.3) can reach the burrows its limbs open, the auxiliary leg is
+	// tried where burrows exist (soft fertile soil) against a soil too poor for them. Steps the owner retitled are kept.
+	if (Catalog.DefaultsVersion < 3)
+	{
+		const FEvoPathVariant LightBody = Variant({ { TEXT("BodyLength"), 0.7f }, { TEXT("TailLength"), 0.6f }, { TEXT("Proportions"), 0.3f }, { TEXT("Size"), 0.15f } });
+		const FEvoPathEnvironment Bare = Place(TEXT("plaine rase"), 17.f, 0.33f, 0.6f);
+		FEvoPathEnvironment Rock = Place(TEXT("pente rocheuse"), 14.f, 0.45f, 0.8f);
+		Rock.Altitude = 0.15f;
+		Rock.Relief = 0.12f;
+		const FEvoPathEnvironment Soft = Place(TEXT("sol meuble"), 18.f, 0.5f, 1.f);
+		const FEvoPathEnvironment Poor = Place(TEXT("sol trop pauvre pour un terrier"), 18.f, 0.5f, 0.2f);
+		auto Limb = [](float Growth) { FEvoPathAppendage Out; Out.Position = 0.34f; Out.Identity = EEvoAppendageIdentity::Leg; Out.Growth = Growth; return Out; };
+		FEvoPath Steps;
+		FEvoPathVariant None = Variant({}, { { TEXT("Legs"), 0 } });
+		FEvoPathVariant Bud = None;
+		Bud.Appendages.Add(Limb(0.15f));
+		FEvoPathVariant Auxiliary = None;
+		Auxiliary.Appendages.Add(Limb(0.45f));
+		Step(Steps, TEXT("Bud"), TEXT("Aucune → bourgeon antérieur : un peu de prise sur la roche"), None, Bud, Rock, Bare, TEXT("Traction")).Background = LightBody;
+		Step(Steps, TEXT("Auxiliary"), TEXT("Bourgeon → patte auxiliaire : creuser un terrier sans porter"), Bud, Auxiliary, Soft, Poor, TEXT("Traction")).Background = LightBody;
+		static const TCHAR* Delivered[] = { TEXT("Aucune → bourgeon antérieur : un peu de prise sur la roche"), TEXT("Bourgeon → patte auxiliaire : pousse sans porter") };
+		if (FEvoPath* Legs = Catalog.Paths.FindByPredicate([](const FEvoPath& P) { return P.Id == TEXT("LegsReturn"); }))
+		{
+			for (FEvoPathStep& Existing : Legs->Steps)
+			{
+				const FEvoPathStep* Runnable = Steps.Find(Existing.Id);
+				const bool bAsDelivered = Existing.Title == Delivered[0] || Existing.Title == Delivered[1] || !Existing.Waiting.IsEmpty();
+				if (Runnable && bAsDelivered) { Existing = *Runnable; }
 			}
 		}
 	}

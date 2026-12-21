@@ -227,6 +227,18 @@ struct EVOLUTION_API FEvoBodyPlan
 	/** Force of the bearing limbs over the force the load of the body needs (below 1 the trunk sags). */
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Graph")
 	float Support = 1.f;
+
+	// --- Drawn, not reflected: the pairs that do not bear (buds, auxiliary and vestigial limbs), for the renderer ---
+	static constexpr int32 MaxStubs = 4;
+	int32 NumStubs = 0;
+	/** Along the trunk, in trunk lengths from its middle (+ towards the head). */
+	float StubPlace[MaxStubs] = {};
+	/** Girths. */
+	float StubLength[MaxStubs] = {};
+	/** Relative to an adult leg. */
+	float StubSection[MaxStubs] = {};
+	/** 0..1: how much it pushes (moves with the steps) rather than hanging. */
+	float StubPush[MaxStubs] = {};
 };
 
 /**

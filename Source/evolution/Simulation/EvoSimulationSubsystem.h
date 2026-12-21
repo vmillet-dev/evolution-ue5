@@ -802,6 +802,8 @@ private:
 	/** Bits of the genes and modules no mutation touches yet. */
 	uint64 GeneLocks = 0;
 	uint32 ModuleLocks = 0;
+	/** Structural operations of the body graph research has not opened yet (bits of EEvoBodyOperation). */
+	uint32 BodyLocks = 0;
 	int32 PlanetCapacity = 2000;
 	float CapacityFactor = 1.f;
 
@@ -815,7 +817,7 @@ private:
 	void TryReproduce(int32 ParentIndex);
 	void TryHunt(int32 HunterIndex);
 	void Flee(FEvoCreature& Prey, int32 FromCell);
-	int32 AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction, int32 ParentId = INDEX_NONE, float MutationDistance = 0.f, uint8 Layer = 0);
+	int32 AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction, int32 ParentId = INDEX_NONE, float MutationDistance = 0.f, uint8 Layer = 0, const FEvoPhenotype* Developed = nullptr);
 	/** Moves a creature to another habitat layer of its cell (keeps the per-cell canopy counts right). */
 	void UpdateEcology(float Dt);
 	void TrackMove(FEvoCreature& C, int32 Destination);
