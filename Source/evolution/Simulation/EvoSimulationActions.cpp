@@ -13,7 +13,6 @@
 
 namespace EvoActionsPrivate
 {
-	static constexpr uint8 GroundLayer = static_cast<uint8>(EEvoHabitatLayer::Ground);
 	static constexpr uint8 CanopyLayer = static_cast<uint8>(EEvoHabitatLayer::Canopy);
 
 	static float Growth(const FEvoCreature& C)
@@ -21,7 +20,6 @@ namespace EvoActionsPrivate
 		return FMath::Clamp(C.Age / FMath::Max(C.Phenotype.MaturityAge, 0.1f), 0.35f, 1.f);
 	}
 }
-using namespace EvoActionsPrivate;
 
 // ------------------------------------------------------------------------------------------------ Queries
 
@@ -98,7 +96,7 @@ bool UEvoSimulationSubsystem::CanTakeYoung(const FEvoCreature& Carrier, const FE
 	if (Young.Age >= Young.Phenotype.MaturityAge * Config->CarryYoungAge) { return false; }
 	const float Hold = FMath::Min(1.f, Carrier.Phenotype.Body.CarryGrasp / FMath::Max(Config->CarryGraspFull, 0.01f));
 	const float Heaviest = Carrier.Phenotype.BodyMass * Config->YoungLoad * Hold;
-	return Carrier.Phenotype.Body.CarryGrasp >= Config->MinCarryGrasp && Young.Phenotype.BodyMass * Growth(Young) <= Heaviest;
+	return Carrier.Phenotype.Body.CarryGrasp >= Config->MinCarryGrasp && Young.Phenotype.BodyMass * EvoActionsPrivate::Growth(Young) <= Heaviest;
 }
 
 // ------------------------------------------------------------------------------------------------ Moving with a load
@@ -113,7 +111,7 @@ void UEvoSimulationSubsystem::RelocateCreature(FEvoCreature& C, int32 NewCell, u
 		const int32 YoungIndex = FindCreatureIndex(C.Action.Target);
 		Young = YoungIndex != INDEX_NONE ? &Creatures[YoungIndex] : nullptr;
 		if (Young && (!Young->bAlive || Young->CarrierId != C.Id)) { Young = nullptr; C.Action = FEvoAction(); }
-		else if (Young && Layer != CanopyLayer && !CanOccupy(*Young, NewCell, Layer)) { ReleaseYoung(C); Young = nullptr; }
+		else if (Young && Layer != EvoActionsPrivate::CanopyLayer && !CanOccupy(*Young, NewCell, Layer)) { ReleaseYoung(C); Young = nullptr; }
 	}
 	TrackMove(C, NewCell);
 	AdjustLayer(C, -1);
@@ -228,7 +226,7 @@ void UEvoSimulationSubsystem::UpdateAction(FEvoCreature& C, float Dt)
 		if (Young->CarrierId != C.Id) { A = FEvoAction(); return; }
 		A.Timer += Dt;
 		const float Hold = FMath::Min(1.f, C.Phenotype.Body.CarryGrasp / FMath::Max(Config->CarryGraspFull, 0.01f));
-		A.Amount = Young->Phenotype.BodyMass * Growth(*Young) / FMath::Max(KINDA_SMALL_NUMBER, C.Phenotype.BodyMass * Config->YoungLoad * Hold);
+		A.Amount = Young->Phenotype.BodyMass * EvoActionsPrivate::Growth(*Young) / FMath::Max(KINDA_SMALL_NUMBER, C.Phenotype.BodyMass * Config->YoungLoad * Hold);
 		// Grown enough to walk on its own: put down.
 		if (Young->Age >= Young->Phenotype.MaturityAge * Config->CarryYoungAge || A.Amount > 1.f) { ReleaseYoung(C); }
 		return;

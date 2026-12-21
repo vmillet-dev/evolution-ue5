@@ -22,7 +22,6 @@ namespace EvoCreaturesPrivate
 	static constexpr uint8 GroundLayer = static_cast<uint8>(EEvoHabitatLayer::Ground);
 	static constexpr uint8 CanopyLayer = static_cast<uint8>(EEvoHabitatLayer::Canopy);
 }
-using namespace EvoCreaturesPrivate;
 
 bool UEvoSimulationSubsystem::HasCanopy(int32 Cell) const
 {
@@ -46,7 +45,7 @@ bool UEvoSimulationSubsystem::CanLaunchGlide(const FEvoCreature& C, FEvoGlidingP
 	const bool bStructure = ModuleLevel >= FMath::Max(1, Def->MinLevel) || (Def->MinLift > 0.f && C.Phenotype.Body.Lift >= Def->MinLift);
 	const int32 Trait = GenomeConfig->FindTrait(Def->RequiredTrait);
 	const bool bAbility = Trait != INDEX_NONE && C.Phenotype.GetTrait(Trait) >= Def->MinTrait && CanClimb(C.Phenotype);
-	const bool bHabitat = C.Layer == CanopyLayer && HasCanopy(C.Cell) && TreeCover[C.Cell] >= Def->MinTreeCover;
+	const bool bHabitat = C.Layer == EvoCreaturesPrivate::CanopyLayer && HasCanopy(C.Cell) && TreeCover[C.Cell] >= Def->MinTreeCover;
 	const bool bReady = bStructure && bAbility && bHabitat;
 	if (Counts)
 	{
@@ -75,7 +74,7 @@ FEvoGlidingPotential UEvoSimulationSubsystem::GetGlidingPotential(int32 SpeciesI
 bool UEvoSimulationSubsystem::CanLandGlide(const FEvoCreature& C, int32 Target, uint8 TargetLayer) const
 {
 	// No powered flight. Landing in another crown requires level or downhill terrain.
-	const float Height = TargetLayer == GroundLayer ? Config->GlideHeight : 0.f;
+	const float Height = TargetLayer == EvoCreaturesPrivate::GroundLayer ? Config->GlideHeight : 0.f;
 	return Target != C.Cell && IsLayerOpen(Target, TargetLayer) && Altitude[Target] <= Altitude[C.Cell] + Height;
 }
 
@@ -106,7 +105,7 @@ float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 	const uint8 TravelLayer = FMath::Max(C.Layer, C.TargetLayer);
 	// Fins help in the water and the shallows of the coast, and hinder everywhere else.
 	const float FinsOnLand = 1.f - Config->FinLandSpeedPenalty * C.Phenotype.Fins;
-	if (TravelLayer > CanopyLayer)
+	if (TravelLayer > EvoCreaturesPrivate::CanopyLayer)
 	{
 		const FEvoHabitat* H = Habitat(TravelLayer);
 		const bool bWater = TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Water) || TravelLayer == static_cast<uint8>(EEvoHabitatLayer::Seabed);
@@ -126,7 +125,7 @@ float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 		// Climbing up or down the trunk.
 		return Config->ClimbRate * FMath::Max(C.Phenotype.Climbing, 0.05f);
 	}
-	if (C.Layer == CanopyLayer)
+	if (C.Layer == EvoCreaturesPrivate::CanopyLayer)
 	{
 		// Branch to branch: good climbers are almost as fast as on the ground.
 		// Climbing (grip of the body plan included) decides the pace, not the gait on the ground.
@@ -170,7 +169,7 @@ void UEvoSimulationSubsystem::SetCreatureLayer(FEvoCreature& C, uint8 NewLayer)
 void UEvoSimulationSubsystem::StartMove(FEvoCreature& C, int32 Target, uint8 TargetLayer)
 {
 	// No glide with a young in the arms (phase 7D-2).
-	if (C.Layer == CanopyLayer && TargetLayer <= CanopyLayer && Target != C.Cell && C.Action.Kind != EEvoActionKind::Young && CanLaunchGlide(C) && CanLandGlide(C, Target, TargetLayer))
+	if (C.Layer == EvoCreaturesPrivate::CanopyLayer && TargetLayer <= EvoCreaturesPrivate::CanopyLayer && Target != C.Cell && C.Action.Kind != EEvoActionKind::Young && CanLaunchGlide(C) && CanLandGlide(C, Target, TargetLayer))
 	{
 		C.State = EEvoCreatureState::Gliding;
 	}
@@ -242,7 +241,7 @@ FEvoHabitatPerformance UEvoSimulationSubsystem::EvaluatePerformance(const FEvoPh
 	Out.Cell = Cell;
 	Out.Biome = static_cast<EEvoBiome>(Biome[Cell]);
 	Out.bWalkable = IsWalkable(Cell);
-	for (const int32 Food : GetLayerFoods(GroundLayer))
+	for (const int32 Food : GetLayerFoods(EvoCreaturesPrivate::GroundLayer))
 	{
 		if (GetFoodStock(Food)[Cell] > T.MinGrazeBiomass * Foods[Food]->MinAmountScale)
 		{
@@ -250,10 +249,10 @@ FEvoHabitatPerformance UEvoSimulationSubsystem::EvaluatePerformance(const FEvoPh
 		}
 	}
 	// Foods pulled out of the soil from the ground (phase 7D), at the rate the limbs allow.
-	for (const int32 Food : GetExtractFoods(GroundLayer))
+	for (const int32 Food : GetExtractFoods(EvoCreaturesPrivate::GroundLayer))
 	{
 		FEvoFoodAccess Access;
-		if (EvaluateFoodAccess(P, ArchetypeIndex, Food, Cell, GroundLayer, Access) && GetFoodStock(Food)[Cell] > Access.Floor)
+		if (EvaluateFoodAccess(P, ArchetypeIndex, Food, Cell, EvoCreaturesPrivate::GroundLayer, Access) && GetFoodStock(Food)[Cell] > Access.Floor)
 		{
 			Out.FoodIntake = FMath::Max(Out.FoodIntake, P.EatRate * Access.RateScale * Access.Value);
 		}
@@ -551,7 +550,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		// stays in its parent's arms).
 		if (C.CarrierId == INDEX_NONE && !CanOccupy(C, C.Cell, C.Layer) && C.State != EEvoCreatureState::Gliding)
 		{
-			if (IsWalkable(C.Cell)) { SetCreatureLayer(C, GroundLayer); }
+			if (IsWalkable(C.Cell)) { SetCreatureLayer(C, EvoCreaturesPrivate::GroundLayer); }
 			else if (CanOccupy(C, C.Cell, static_cast<uint8>(EEvoHabitatLayer::Water)))
 			{
 				SetCreatureLayer(C, static_cast<uint8>(EEvoHabitatLayer::Water));
@@ -564,7 +563,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 					if (IsWalkable(Neighbor)) { Escape = Neighbor; break; }
 				}
 				if (Escape == INDEX_NONE) { KillCreature(C, EEvoDeathCause::Catastrophe); continue; }
-				MoveTo(C, Escape, GroundLayer);
+				MoveTo(C, Escape, EvoCreaturesPrivate::GroundLayer);
 			}
 			C.TargetCell = INDEX_NONE;
 			C.MoveProgress = 0.f;
@@ -638,7 +637,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				{
 					MoveTo(C, C.TargetCell, C.TargetLayer);
 					// A walk on the ground is the first use of legs found again, or of an upright gait (observation only).
-					if (C.Milestones && C.Layer == GroundLayer) { ObserveMilestoneUse(C, EvoMilestones::RegainedLegs | EvoMilestones::Upright); }
+					if (C.Milestones && C.Layer == EvoCreaturesPrivate::GroundLayer) { ObserveMilestoneUse(C, EvoMilestones::RegainedLegs | EvoMilestones::Upright); }
 				}
 				C.TargetLayer = C.Layer;
 				C.TargetCell = INDEX_NONE;
@@ -933,7 +932,7 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 	// Body plan: low bodies vanish in the grass (prey hide, hunters ambush), tall ones are seen from afar.
 	auto Hidden = [this](const FEvoCreature& Animal)
 	{
-		if (Animal.Layer != GroundLayer || !Biomass.IsValidIndex(Animal.Cell)) { return 0.f; }
+		if (Animal.Layer != EvoCreaturesPrivate::GroundLayer || !Biomass.IsValidIndex(Animal.Cell)) { return 0.f; }
 		const float Cover = FMath::Clamp(Biomass[Animal.Cell] / FMath::Max(1.f, Config->MaxBiomass * Config->ConcealmentGrass), 0.f, 1.f);
 		return Cover * FMath::Clamp(1.f - Animal.Phenotype.Body.Stature, 0.f, 0.85f);
 	};
@@ -1045,15 +1044,15 @@ void UEvoSimulationSubsystem::Flee(FEvoCreature& Prey, int32 FromCell)
 		return;
 	}
 	// Up a tree: hunters that cannot climb lose it.
-	if (Prey.Layer == GroundLayer && CanClimb(Prey.Phenotype) && HasCanopy(Prey.Cell))
+	if (Prey.Layer == EvoCreaturesPrivate::GroundLayer && CanClimb(Prey.Phenotype) && HasCanopy(Prey.Cell))
 	{
-		StartMove(Prey, Prey.Cell, CanopyLayer);
+		StartMove(Prey, Prey.Cell, EvoCreaturesPrivate::CanopyLayer);
 		return;
 	}
 	// Take off immediately after a failed attack if there is a safe landing.
-	if (Prey.Layer == CanopyLayer && CanLaunchGlide(Prey))
+	if (Prey.Layer == EvoCreaturesPrivate::CanopyLayer && CanLaunchGlide(Prey))
 	{
-		for (uint8 Layer : { CanopyLayer, GroundLayer })
+		for (uint8 Layer : { EvoCreaturesPrivate::CanopyLayer, EvoCreaturesPrivate::GroundLayer })
 		{
 			for (const int32 Neighbor : Grid->GetNeighbors(Prey.Cell))
 			{
@@ -1113,8 +1112,8 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 	for (uint8 I = 0; I < EvoLayerCount; ++I)
 	{
 		const FEvoHabitat* H = Habitat(I);
-		if (I == CanopyLayer && !CanClimb(C.Phenotype)) { continue; }
-		if (H ? (HasAbility(C, H->Requires) && C.Phenotype.BodyMass <= H->MaxMass) : I <= CanopyLayer) { Options.Add(I); }
+		if (I == EvoCreaturesPrivate::CanopyLayer && !CanClimb(C.Phenotype)) { continue; }
+		if (H ? (HasAbility(C, H->Requires) && C.Phenotype.BodyMass <= H->MaxMass) : I <= EvoCreaturesPrivate::CanopyLayer) { Options.Add(I); }
 	}
 	const uint8 Layer = C.Layer;
 
@@ -1241,7 +1240,7 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 		return;
 	}
 	const int32 Step = ScratchFirstSteps[BestIndex];
-	if (BestLayer > CanopyLayer || Layer > CanopyLayer)
+	if (BestLayer > EvoCreaturesPrivate::CanopyLayer || Layer > EvoCreaturesPrivate::CanopyLayer)
 	{
 		// Adjacent shore, take-off, landing or a change of stratum. Never skip an impassable cell.
 		if (IsLayerOpen(Step, BestLayer)) { StartMove(C, Step, BestLayer); }
@@ -1263,24 +1262,24 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 		}
 		return;
 	}
-	if (Layer == CanopyLayer)
+	if (Layer == EvoCreaturesPrivate::CanopyLayer)
 	{
-		if (BestLayer == CanopyLayer && HasCanopy(Step))
+		if (BestLayer == EvoCreaturesPrivate::CanopyLayer && HasCanopy(Step))
 		{
-			StartMove(C, Step, CanopyLayer);
+			StartMove(C, Step, EvoCreaturesPrivate::CanopyLayer);
 		}
-		else if (CanLaunchGlide(C) && CanLandGlide(C, Step, GroundLayer))
+		else if (CanLaunchGlide(C) && CanLandGlide(C, Step, EvoCreaturesPrivate::GroundLayer))
 		{
-			StartMove(C, Step, GroundLayer);
+			StartMove(C, Step, EvoCreaturesPrivate::GroundLayer);
 		}
 		else
 		{
-			StartMove(C, C.Cell, GroundLayer);
+			StartMove(C, C.Cell, EvoCreaturesPrivate::GroundLayer);
 		}
 	}
 	else
 	{
-		StartMove(C, Step, GroundLayer);
+		StartMove(C, Step, EvoCreaturesPrivate::GroundLayer);
 	}
 }
 
