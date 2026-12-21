@@ -1107,9 +1107,9 @@ void UEvoDevSubsystem::LogCreature(UWorld* World, int32 Index)
 	for (int32 I = 0; I < D.NumPairs; ++I)
 	{
 		const FEvoDevelopedPair& Pair = D.Pairs[I];
-		if (Pair.Digits == 0 && Pair.Claw == 0.f && Pair.Opposition == 0.f && Pair.StrideShare == 1.f) { continue; }
-		Tips += FString::Printf(TEXT("[#%d %s, %d digits, claw %.2f, thumb %.2f, runs %.2f, grasps %.3f, digs %.3f] "), Pair.Key,
-			*StaticEnum<EEvoLimbTip>()->GetNameStringByValue(static_cast<int64>(Pair.Tip)), Pair.Digits, Pair.Claw, Pair.Opposition, Pair.StrideShare, Pair.Grasp, Pair.Dig);
+		if (Pair.Digits == 0 && Pair.Claw == 0.f && Pair.Opposition == 0.f && Pair.StrideShare == 1.f && Pair.Vane == 0.f && Pair.Webbing == 0.f) { continue; }
+		Tips += FString::Printf(TEXT("[#%d %s, %d digits, claw %.2f, thumb %.2f, membrane %.2f, webbing %.2f, runs %.2f, grasps %.3f, digs %.3f, flies %.2f, swims %.2f] "), Pair.Key,
+			*StaticEnum<EEvoLimbTip>()->GetNameStringByValue(static_cast<int64>(Pair.Tip)), Pair.Digits, Pair.Claw, Pair.Opposition, Pair.Vane, Pair.Webbing, Pair.StrideShare, Pair.Grasp, Pair.Dig, Pair.FlyShare, Pair.SwimShare);
 	}
 	for (int32 F = 0; F < Simulation->GetNumFoods(); ++F)
 	{
@@ -1121,8 +1121,8 @@ void UEvoDevSubsystem::LogCreature(UWorld* World, int32 Index)
 			A.Refusal != EEvoFoodRefusal::None ? *FString::Printf(TEXT(" (%s)"), *StaticEnum<EEvoFoodRefusal>()->GetNameStringByValue(static_cast<int64>(A.Refusal))) : TEXT(""),
 			A.RateScale, A.Floor, A.Value, A.Handling > 0.f ? *FString::Printf(TEXT(", handling %.2f"), A.Handling) : TEXT(""));
 	}
-	UE_LOG(LogEvolution, Display, TEXT("    hands: grasp %.3f (on the move %.3f), dig %.3f, %d hands, stride spent %.2f, coordination %.2f pairs %s| foods from here: %s"),
-		D.Grasp, D.CarryGrasp, D.Dig, D.Hands, D.StrideSpent, D.NeuralUpkeep, *Tips, *Access);
+	UE_LOG(LogEvolution, Display, TEXT("    hands: grasp %.3f (on the move %.3f), dig %.3f, %d hands, %d wings (lift %.2f levels), %d fins (paddle %.2f levels), stride spent %.2f, coordination %.2f pairs, balance lever %.3f %s| foods from here: %s"),
+		D.Grasp, D.CarryGrasp, D.Dig, D.Hands, D.Wings, D.Lift, D.Fins, D.Paddle, D.StrideSpent, D.NeuralUpkeep, D.BalanceLever, *Tips, *Access);
 
 	// 3) Performance: how that body does here and in each biome.
 	auto StressText = [&](const TArray<float>& Stress)

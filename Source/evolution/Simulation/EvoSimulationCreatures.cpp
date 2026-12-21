@@ -42,7 +42,8 @@ bool UEvoSimulationSubsystem::CanLaunchGlide(const FEvoCreature& C, FEvoGlidingP
 		return false;
 	}
 	const int32 ModuleLevel = GenomeConfig->GetModuleLevel(C.Genome, Def->RequiredModule);
-	const bool bStructure = ModuleLevel >= FMath::Max(1, Def->MinLevel);
+	// The module, or wings of the body graph worth as many levels (phase 7D).
+	const bool bStructure = ModuleLevel >= FMath::Max(1, Def->MinLevel) || (Def->MinLift > 0.f && C.Phenotype.Body.Lift >= Def->MinLift);
 	const int32 Trait = GenomeConfig->FindTrait(Def->RequiredTrait);
 	const bool bAbility = Trait != INDEX_NONE && C.Phenotype.GetTrait(Trait) >= Def->MinTrait && CanClimb(C.Phenotype);
 	const bool bHabitat = C.Layer == CanopyLayer && HasCanopy(C.Cell) && TreeCover[C.Cell] >= Def->MinTreeCover;
@@ -94,7 +95,9 @@ float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
 	float MembraneBonus = 1.f;
 	if (const UEvoInnovationDefinition* Glide = Config->Gliding.Get())
 	{
-		MembraneBonus += Config->MembraneSpeedBonus * FMath::Max(0, GenomeConfig->GetModuleLevel(C.Genome, Glide->RequiredModule) - Glide->MinLevel);
+		// Wings of the body graph count in levels of the module (phase 7D): the wider of the two surfaces.
+		const float Surface = FMath::Max(static_cast<float>(GenomeConfig->GetModuleLevel(C.Genome, Glide->RequiredModule)), C.Phenotype.Body.Lift);
+		MembraneBonus += Config->MembraneSpeedBonus * FMath::Max(0.f, Surface - static_cast<float>(Glide->MinLevel));
 	}
 	if (C.State == EEvoCreatureState::Gliding)
 	{

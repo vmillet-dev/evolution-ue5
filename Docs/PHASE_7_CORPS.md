@@ -291,3 +291,58 @@ régimes) et la performance par case l'utilisent.
 les fouisseurs, et le banc de référence avec. L'extraction par les membres est un terme à part, nul pour un ancien corps.
 Aile et nageoire n'ont pas encore d'usage propre (`IdentityChance` reste 0) : le coût d'une main en vol et en nage se mesure
 sur la poussée des membres, pas sur une aile.
+
+## Restes des tranches 7B à 7D-1 — Équilibre, ailes et nageoires, gestes
+
+Réglages : `DA_Genome > Body Graph > Pose` (`BalancePerLever`) et `> Wings and fins`. Code : `Genetics/EvoBodyGraph.*`,
+`EvoGenomeConfig.cpp` (`Lean`), `Simulation/EvoSimulationHabitats.cpp` (règles), `Creatures/EvoCreatureSkeleton.cpp` (gestes).
+
+**L'équilibre suit le centre de masse** (7B) — L'ancienne formule (base + queue − cou) reste celle du bipède ancien. Un corps
+qui a son propre graphe mesure en plus de combien son centre de masse se tient plus en avant de sa paire porteuse la plus
+reculée que dans le bipède ancien de mêmes longueurs (une paire adulte au bassin) : `BalanceLever`, en épaisseurs de tronc,
+exactement 0 pour un corps converti. L'équilibre devient `formule ancienne avant son plafond − 2,4 × levier`, borné à
+[0,5 ; 1] ; vitesse et prise suivent comme avant. Le facteur 2,4 fait peser une épaisseur de queue comme l'ancienne formule
+au bipède par défaut (0,35 d'équilibre pour 0,14 épaisseur de levier).
+- Des bras devant les pieds, des mains lourdes penchent le corps : bipède à queue par défaut 0,951, avec bras 0,924, avec
+  mains 0,918.
+- Une longue queue a de la marge : le bipède de la voie de la main reste à 1 avec ses bras.
+- Une paire avancée sous le centre de masse l'équilibre (levier négatif), mais au-delà de 0,1 longueur de tronc le corps ne
+  se dresse plus (`Uprightness`, inchangé).
+- Le squelette penche déjà le tronc d'après `Balance` (7C) : la pose suit sans autre changement.
+
+**Ailes et nageoires** (7D-1) — Deux surfaces héritables par paire, continues de 0 à 1 : la membrane portante (`Vane`) et la
+palmure (`Webbing`). Elles entrent dans le budget du membre comme la prise et la fouille : demandes `FlyDemand × membrane` et
+`SwimDemand × palmure`, parts divisées par `max(1, somme)`. Une patte porteuse qui vole ou nage court moins (`StrideSpent`).
+- **Portance** (`FEvoBodyPlan::Lift`, en niveaux du module `Membrane`) : `2 × Σ section² × part de vol × portée × membrane /
+  charge`. Des pattes avant qui marchent, entièrement ailées, donnent 1,2 niveau (vitesse au sol −15 %) ; les mêmes membres
+  libres 2,4 ; une main sur l'aile prend sa part (0,52 au lieu de 0,84 sur des bras plus courts).
+- **Poussée des palmures** (`Paddle`, en niveaux du module `Fins`) : même somme avec la part de nage. Vitesse dans l'eau
+  `× (1 + 0,25 × poussée)` : des pattes avant palmées donnent 0,62 niveau, +16 % dans l'eau, −15 % au sol.
+- **Accès** : deux règles d'adaptation ajoutées aux anciens `DA_SimulationConfig` au chargement (`RulesVersion` 3), copies
+  des règles du module (même trait, même minimum, même masse) : nager avec une poussée ≥ 1, voler avec une portance ≥ 2. Le
+  planage accepte une portance ≥ `MinLift` (2) au lieu du module (`UEvoInnovationDefinition::MinLift`), et le bonus de
+  vitesse de la membrane prend la plus grande des deux surfaces.
+- **Coûts** : matière de la membrane (0,8 du volume du membre à pleine membrane) et de la palmure (0,3) : masse, entretien,
+  charge, donc moins de portance pour un corps lourd.
+- **Noms** : une paire est une aile (`EEvoLimbTip::Wing`) dès une membrane de 0,5 qui l'emporte sur la palmure, une
+  nageoire dès une palmure de 0,5.
+- **Mutation** : par petits pas (chance 0,06 par paire exprimée et par naissance, σ 0,04), dans un flux à part dérivé de
+  celui de la reproduction sans l'avancer : les extrémités gardent leurs tirages de la 7D-1. Les classes `Vane` et `Webbing`
+  tirent leur sort même verrouillées. La recherche les ouvre avec les nœuds « Planage » et « Eau libre »
+  (`UEvoResearchTree::Upgrade`, version 3).
+- **Sauvegarde v15** : les deux surfaces (témoin `EvoV14.sav`).
+
+L'identité d'une paire (patte, bras, aile, nageoire) ne mute toujours pas (`IdentityChance` 0) : une aile est un membre
+dont la membrane l'emporte, et elle le devient pas à pas.
+
+**Gestes** (7C) — Le squelette tire les gestes de l'état que la simulation donne déjà, sans machine d'actions (7D-2) :
+- ailes repliées le long du flanc au repos, ouvertes en planant, battantes en vol battu (`FlyAmount` : couche `Air`, envol et
+  atterrissage ; cadence `WingBeatRate`) ; la membrane est une nappe du bras au flanc ; une patte porteuse ailée bat aussi ;
+- palmures qui rament sous le corps dans l'eau, pieds palmés élargis ;
+- mains qui montent l'une après l'autre le long du tronc (prise sur l'écorce), doigts refermés ;
+- au repas, une main cueille bas devant le corps puis monte à la bouche pendant que l'autre redescend.
+
+Le podium les mesure (`evo.TestGaits`, lignes « gestures ») : main à 0,16 bras de la bouche puis 0,80, mains de 0,35 à 0,85
+bras au-dessus de l'épaule sur un tronc, ailes repliées à 0,33 bras d'envergure et ouvertes à 0,99, battement de −0,49 à
++0,37. Deux corps de plus : bipède ailé (envol, atterrissage) et quadrupède palmé (nage, entrée et sortie de l'eau).
+`podium_gestures.txt` filme chaque geste dans une partie.

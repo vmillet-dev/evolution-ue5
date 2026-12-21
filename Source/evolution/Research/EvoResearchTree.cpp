@@ -65,5 +65,19 @@ void UEvoResearchTree::Upgrade()
 			M.HoldSeconds = 60.f;
 		}
 	}
+	if (DefaultsVersion < 3)
+	{
+		// Phase 7D: wings and fins of the body graph. The gliding node also opens a membrane along the limbs, open water
+		// webbing between the digits. Nodes the owner removed stay removed.
+		auto Open = [this](FName Id, EEvoBodyOperation Op)
+		{
+			for (FEvoResearchNode& N : Nodes)
+			{
+				if (N.Id == Id) { N.BodyOperations.AddUnique(Op); }
+			}
+		};
+		Open(TEXT("Glide"), EEvoBodyOperation::Vane);
+		Open(TEXT("Swim"), EEvoBodyOperation::Webbing);
+	}
 	DefaultsVersion = CurrentDefaultsVersion;
 }

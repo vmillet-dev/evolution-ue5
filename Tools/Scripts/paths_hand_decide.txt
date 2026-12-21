@@ -1,0 +1,11 @@
+# Phase 7D-1 (remainders): decide the two steps of the forelimb → hand path left open at 20 seeds x 5 (grasping claw,
+# opposed thumb), on 50 seeds x 5 paired replicates in the target forest and its control, then the reserved seeds 3000
+# (20 x 3). CSV in Saved\Paths. About three hours.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\paths_hand_decide.txt -Timeout 21600
+wait 3
+evo.NewGame 8919
+evo.TestPath Hand Grasp 1000 5 50
+evo.TestPath Hand Opposition 1000 5 50
+evo.TestPath Hand Grasp 3000 3 20
+evo.TestPath Hand Opposition 3000 3 20
+evo.Quit

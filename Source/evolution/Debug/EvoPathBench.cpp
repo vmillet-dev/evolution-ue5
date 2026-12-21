@@ -44,8 +44,8 @@ namespace EvoPathBench
 		double MeanA = 0.0, MeanB = 0.0;
 	};
 
-	enum class EVerdict : uint8 { Advantage, Disadvantage, Neutral, NotPositive, Uncertain, Indeterminate, Saturated };
-	static const TCHAR* VerdictNames[] = { TEXT("avantage"), TEXT("désavantage"), TEXT("neutre"), TEXT("neutre ou défavorable"), TEXT("à confirmer"), TEXT("indéterminé"), TEXT("saturé") };
+	enum class EVerdict : uint8 { Advantage, Disadvantage, Neutral, NotPositive, Uncertain, Indeterminate, Saturated, NotFavourable };
+	static const TCHAR* VerdictNames[] = { TEXT("avantage"), TEXT("désavantage"), TEXT("neutre"), TEXT("neutre ou défavorable"), TEXT("à confirmer"), TEXT("indéterminé"), TEXT("saturé"), TEXT("non favorable") };
 
 	/** Pure: per seed, the mean W of each arm over its replicates. */
 	static FEstimate Estimate(const TArray<TPair<double, double>>& PerSeed, int32 Resamplings, bool bSaturated, uint32 RandomSeed)
@@ -86,6 +86,9 @@ namespace EvoPathBench
 		if (E.Low > 0.f) { return EVerdict::Advantage; }
 		if (E.High < 0.f) { return EVerdict::Disadvantage; }
 		if (E.Low >= -Margin && E.High <= Margin) { return E.S <= 0.f ? EVerdict::NotPositive : EVerdict::Neutral; }
+		// No advantage beyond the margin, a disadvantage possible but not shown: neither neutral nor worse, but not favourable
+		// (enough for a control expected neutral or worse, never for one expected neutral).
+		if (E.High <= Margin) { return EVerdict::NotFavourable; }
 		return EVerdict::Uncertain;
 	}
 
@@ -97,7 +100,7 @@ namespace EvoPathBench
 		case EEvoPathOutcome::Advantage: return Verdict == EVerdict::Advantage;
 		case EEvoPathOutcome::Disadvantage: return Verdict == EVerdict::Disadvantage;
 		case EEvoPathOutcome::Neutral: return Verdict == EVerdict::Neutral || Verdict == EVerdict::NotPositive;
-		case EEvoPathOutcome::NeutralOrWorse: return Verdict == EVerdict::NotPositive || Verdict == EVerdict::Disadvantage || Verdict == EVerdict::Neutral;
+		case EEvoPathOutcome::NeutralOrWorse: return Verdict == EVerdict::NotPositive || Verdict == EVerdict::Disadvantage || Verdict == EVerdict::Neutral || Verdict == EVerdict::NotFavourable;
 		default: return true;
 		}
 	}
@@ -495,7 +498,8 @@ namespace EvoPathBench
 			{ TEXT("B 30 % worse"), Make(1.0, 0.7, 0.2, 10), EVerdict::Disadvantage },
 			{ TEXT("noisy, no difference"), Make(1.0, 1.0, 1.6, 10), EVerdict::Uncertain },
 			{ TEXT("every A extinct"), Make(0.0, 0.5, 0.0, 10), EVerdict::Indeterminate },
-			{ TEXT("B 0.3 % better, within"), Make(1.0, 1.003, 0.05, 10), EVerdict::Neutral } };
+			{ TEXT("B 0.3 % better, within"), Make(1.0, 1.003, 0.05, 10), EVerdict::Neutral },
+			{ TEXT("B 2 % worse, wide below"), Make(1.0, 0.98, 0.3, 10), EVerdict::NotFavourable } };
 		int32 Passed = 0;
 		for (const FCase& Case : Cases)
 		{

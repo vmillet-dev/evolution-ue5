@@ -83,6 +83,39 @@ namespace EvoSkeletonPrivate
 		}
 	}
 
+	/**
+	 * A surface stretched behind a limb (phase 7D): a wing membrane from the limb back to the flank, or webbing spread into a
+	 * paddle at its end. A flat piece, mirrored on both sides like the limb.
+	 */
+	static void AddSheet(FEvoSkeletonPose& Out, const FVector& A, const FVector& B, const FVector& Back, float Chord, float Thickness, float Shade)
+	{
+		FEvoSkeletonBead& Sheet = Out.Beads.AddDefaulted_GetRef();
+		const FVector Dir = (B - A).GetSafeNormal();
+		FVector Width = Back - Dir * (Back | Dir);
+		if (Width.SizeSquared() < 1e-6f) { Width = FVector::UpVector ^ Dir; }
+		Width = Width.GetSafeNormal();
+		Sheet.Center = 0.5f * (A + B) + Width * (0.5f * Chord);
+		Sheet.Rotation = FRotationMatrix::MakeFromXY(Dir, Width).ToQuat();
+		Sheet.Extent = FVector(0.5f * FVector::Dist(A, B), 0.5f * Chord, Thickness);
+		Sheet.Shade = Shade;
+		// A flattened bead of the spine mesh: an ellipse of skin, not the box of a foot.
+		Sheet.Piece = EEvoSkeletonPiece::Segment;
+	}
+
+	/** Two-bone limb from Hip towards Target (clamped to its reach), the joint bending towards Pole. */
+	static void SolveTwoBone(const FVector& Hip, const FVector& Target, float Upper, float Lower, const FVector& PoleHint, FVector& Joint, FVector& End)
+	{
+		const FVector ToTarget = Target - Hip;
+		const float Distance = FMath::Clamp(static_cast<float>(ToTarget.Size()), 0.15f * (Upper + Lower), 0.98f * (Upper + Lower));
+		const FVector Dir = ToTarget.GetSafeNormal();
+		End = Hip + Dir * Distance;
+		FVector Pole = PoleHint - Dir * (PoleHint | Dir);
+		if (Pole.SizeSquared() < 1e-6f) { Pole = FVector::UpVector ^ Dir; }
+		Pole = Pole.GetSafeNormal();
+		const float CosA = FMath::Clamp((Upper * Upper + Distance * Distance - Lower * Lower) / (2.f * Upper * Distance), -1.f, 1.f);
+		Joint = Hip + (Dir * CosA + Pole * FMath::Sqrt(1.f - CosA * CosA)) * Upper;
+	}
+
 	struct FSpinePoint
 	{
 		FVector Position;
@@ -462,7 +495,9 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 				}
 				if (In.GlideAmount > 0.f)
 				{
-					const FVector Spread = Hip + TrunkSide * (Side * Leg * 0.85f) - Axis * (0.1f * Leg) - FVector::UpVector * (0.05f * Leg);
+					// Legs that carry a wing membrane beat with it in powered flight (phase 7D).
+					const float LegBeat = B.bLegPlaces ? FMath::Clamp(B.LegVane[Pair], 0.f, 1.f) * In.FlyAmount * FMath::Sin(In.Time * Look.WingBeatRate + In.IdHash * 6.f) : 0.f;
+					const FVector Spread = Hip + TrunkSide * (Side * Leg * 0.85f) - Axis * (0.1f * Leg) - FVector::UpVector * (0.05f * Leg) + FVector::UpVector * (0.5f * Leg * LegBeat);
 					Foot = FMath::Lerp(Foot, Spread, In.GlideAmount);
 				}
 				if (In.LeapAmount > 0.f)
@@ -571,6 +606,14 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 				FootBead.Extent = FootHalf;
 				FootBead.Shade = Look.LegShade;
 				FootBead.Piece = EEvoSkeletonPiece::Foot;
+				// Surfaces of a bearing leg (phase 7D): webbed feet spread wide; a membrane runs from the leg back to the flank.
+				if (B.bLegPlaces)
+				{
+					const float LegWebbing = FMath::Clamp(B.LegWebbing[Pair], 0.f, 1.f);
+					const float LegVane = FMath::Clamp(B.LegVane[Pair], 0.f, 1.f);
+					if (LegWebbing > 0.f) { FootBead.Extent.Y *= 1.f + 1.2f * LegWebbing; }
+					if (LegVane > 0.f) { AddSheet(Out, Hip, Knee, -Axis, LegVane * 0.5f * PairLeg, 0.08f * LegRadius, Look.TrunkShade); }
+				}
 			}
 		}
 		for (int32 K = 0; K < FMath::Min(B.NumStubs, FEvoBodyPlan::MaxStubs); ++K)
@@ -591,25 +634,82 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 		const float Swing = 0.5f * Push * Move * FMath::Sin(2.f * PI * (Cycle + 0.25f * K));
 		// A limb ending in digits does not row: it hangs forward, its hand in front of the chest, ready to take.
 		const bool bHand = B.StubDigits[K] > 0;
+		const float Vane = FMath::Clamp(B.StubVane[K], 0.f, 1.f);
+		const float Webbing = FMath::Clamp(B.StubWebbing[K], 0.f, 1.f);
+		// Gestures (phase 7D), from the state the simulation already gives: wings spread in the air and beat in powered
+		// flight; webbed limbs stroke in the water; hands climb one over the other on a trunk, and carry food to the mouth.
+		const float Spread = Vane > 0.f ? FMath::Max(In.GlideAmount, In.FlyAmount) : 0.f;
+		const float Beat = In.FlyAmount * FMath::Sin(In.Time * Look.WingBeatRate + In.IdHash * 6.f);
+		const float Stroke = Webbing > 0.f ? SwimMix : 0.f;
+		const float Climb = bHand && In.Grip > 0.f ? 1.f : 0.f;
+		const float Feed = bHand && Climb <= 0.f ? In.EatAmount * (1.f - Move) : 0.f;
+		const FVector Mouth = NeckTip + HeadDir * (1.1f * HeadHalf.X) - FVector::UpVector * (0.4f * HeadHalf.Z);
 		for (const float Sign : { 1.f, -1.f })
 		{
 			const FVector Hip = R.Root + Side * (Sign * R.Radius * 0.7f) - R.Up * (R.Radius * 0.25f);
-			const FVector Dir = bHand ? (Side * (Sign * 0.35f) - R.Up * 0.75f + R.Along * (0.45f + 0.5f * Swing)).GetSafeNormal()
+			FVector Dir = bHand ? (Side * (Sign * 0.35f) - R.Up * 0.75f + R.Along * (0.45f + 0.5f * Swing)).GetSafeNormal()
 				: (Side * (Sign * 0.8f) - R.Up * (0.3f + 0.5f * Push) - R.Along * (0.2f - Swing)).GetSafeNormal();
+			// A wing at rest folds back along the flank; spread, it stands out sideways, a little back, and beats up and down.
+			if (Vane > 0.f)
+			{
+				const FVector Folded = (Side * (Sign * 0.35f) - R.Up * 0.25f - R.Along * 0.9f).GetSafeNormal();
+				const FVector Open = (Side * Sign - R.Along * 0.15f + R.Up * (0.55f * Beat)).GetSafeNormal();
+				Dir = FMath::Lerp(FMath::Lerp(Dir, Folded, FMath::Min(1.f, 2.f * Vane)), Open, Spread).GetSafeNormal();
+			}
+			// Webbing strokes back and forth under the body, both sides together.
+			if (Stroke > 0.f)
+			{
+				const float Row = FMath::Sin(In.Time * 3.2f + In.IdHash * 6.f);
+				const FVector Paddle = (Side * (Sign * 0.7f) - R.Up * 0.45f - R.Along * (0.6f * Row)).GetSafeNormal();
+				Dir = FMath::Lerp(Dir, Paddle, Stroke).GetSafeNormal();
+			}
+			FVector Target = Hip + Dir * Length;
+			// Hand over hand up the bark: each hand reaches up the trunk in turn, close to it.
+			if (Climb > 0.f)
+			{
+				const float Reach = 0.5f + 0.5f * FMath::Sin(2.f * PI * (Cycle + (Sign > 0.f ? 0.f : 0.5f)));
+				Target = Hip + R.Along * ((0.35f + 0.5f * Reach) * Length) + Side * (Sign * FMath::Min(In.Grip, 0.6f * Length)) - R.Up * (0.25f * Length);
+			}
+			// Eating by hand: one hand picks low in front, then rises to the mouth while the other goes down (the head stays up).
+			if (Feed > 0.f)
+			{
+				const float Lift = 0.5f + 0.5f * FMath::Sin(In.Time * 2.4f + In.IdHash * 11.f + (Sign > 0.f ? 0.f : PI));
+				const FVector Pick = Hip + R.Along * (0.6f * Length) - R.Up * (0.6f * Length) + Side * (Sign * 0.25f * Length);
+				const FVector ToMouth = Mouth + Side * (Sign * 0.15f * HeadHalf.Y);
+				Target = FMath::Lerp(Target, FMath::Lerp(Pick, ToMouth, Lift * Lift * (3.f - 2.f * Lift)), Feed);
+			}
+			const bool bAimed = Climb > 0.f || Feed > 0.f;
 			if (!In.bDetail)
 			{
-				AddLimb(Out, Hip, Hip + Dir * Length, Radius, Look.LegShade, R.Along);
-				Out.Marks.Add({ Out.Marks.Num(), Sign, true, false, Hip, Hip + Dir * (0.5f * Length), Hip + Dir * Length, Length });
+				const FVector Tip = bAimed ? Hip + (Target - Hip).GetClampedToMaxSize(Length) : Hip + Dir * Length;
+				AddLimb(Out, Hip, Tip, Radius, Look.LegShade, R.Along);
+				if (Vane > 0.f) { AddSheet(Out, Hip, Tip, -R.Along + R.Up * (0.2f * Beat), Vane * 0.6f * Length, 0.08f * Radius, Look.TrunkShade); }
+				Out.Marks.Add({ Out.Marks.Num(), Sign, true, false, Hip, 0.5f * (Hip + Tip), Tip, Length });
 				continue;
 			}
-			// A slight elbow: the second bone bends down towards the ground.
-			const FVector Knee = Hip + Dir * (0.55f * Length);
-			const FVector End = Knee + (Dir - R.Up * 0.4f).GetSafeNormal() * (0.45f * Length);
+			// A slight elbow: the second bone bends down towards the ground (or back, towards the body, for a reaching hand).
+			FVector Knee = Hip + Dir * (0.55f * Length);
+			FVector End = Knee + (Dir - R.Up * 0.4f * (1.f - Spread)).GetSafeNormal() * (0.45f * Length);
+			if (bAimed) { SolveTwoBone(Hip, Target, 0.55f * Length, 0.45f * Length, -R.Along - R.Up * 0.5f + Side * (Sign * 0.4f), Knee, End); }
 			AddLimb(Out, Hip, Knee, Radius, Look.LegShade, R.Along);
 			AddLimb(Out, Knee, End, Radius * 0.8f, Look.LegShade, R.Along);
+			const FVector TipDir = (End - Knee).GetSafeNormal();
 			if (B.StubDigits[K] > 0 || B.StubClaw[K] > 0.f)
 			{
-				AddTip(Out, End, (End - Knee).GetSafeNormal(), Side * Sign, R.Along, Radius * 0.8f, B.StubDigits[K], B.StubOpposition[K], B.StubClaw[K], Look.LegShade);
+				// A closed hand while it holds (on the bark, a fruit on its way to the mouth): digits curled in.
+				const FVector Curl = bAimed ? (TipDir - R.Up * 0.6f).GetSafeNormal() : TipDir;
+				AddTip(Out, End, Curl, Side * Sign, R.Along, Radius * 0.8f, B.StubDigits[K], B.StubOpposition[K], B.StubClaw[K], Look.LegShade);
+			}
+			// The membrane runs from the arm back to the flank; the webbing spreads into a paddle beyond the end.
+			if (Vane > 0.f)
+			{
+				const FVector Back = -R.Along + R.Up * (0.2f * Beat);
+				AddSheet(Out, Hip, Knee, Back, Vane * 1.0f * Length, 0.08f * Radius, Look.TrunkShade);
+				AddSheet(Out, Knee, End + TipDir * (0.3f * Length * Vane), Back, Vane * 0.75f * Length, 0.07f * Radius, Look.TrunkShade);
+			}
+			if (Webbing > 0.f)
+			{
+				AddSheet(Out, End, End + TipDir * ((0.25f + 0.35f * Webbing) * Length), Side * Sign, (0.15f + 0.35f * Webbing) * Length, 0.1f * Radius, Look.LegShade);
 			}
 			Out.Marks.Add({ Out.Marks.Num(), Sign, true, false, Hip, Knee, End, Length });
 		}

@@ -478,3 +478,29 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     Les griffes fouisseuses (7A) donnent +0,24 et +0,41.
   - le premier témoin (forêt sans fruits mais avec tubercules) donnait un faux avantage à la griffe de prise, qui extrait les
     tubercules : témoins corrigés, sans fruits ni tubercules.
+- 21/12/2026 : restes des tranches 7B à 7D-1. **Équilibre** : un bipède à graphe ajoute à l'ancienne formule de la queue
+  l'écart de levier de son centre de masse sur ses pieds par rapport au bipède ancien de mêmes longueurs (`BalanceLever`,
+  2,4 d'équilibre par épaisseur, nul pour un corps converti, pris avant le plafond de l'ancienne formule). **Ailes et
+  nageoires** : membrane (`Vane`) et palmure (`Webbing`) continues sur chaque paire, dans le budget du membre ; portance et
+  poussée en niveaux des modules `Membrane` et `Fins` ; règles de vol et de nage par les membres (`RulesVersion` 3), planage
+  par `MinLift` ; mutation dans un flux à part ; recherche par « Planage » et « Eau libre » ; sauvegarde v15 (témoin
+  `EvoV14.sav`). **Gestes** : ailes repliées, ouvertes et battantes (`FlyAmount`), palmures qui rament, mains sur l'écorce
+  l'une après l'autre et à la bouche au repas. Banc de la voie : verdict « non favorable » pour un témoin dont la borne haute
+  reste sous la marge.
+
+  Vérifié :
+  - `evo.TestBodyGraph` PASSED (1 030 anciens corps bit à bit) ; `evo.TestHands` 56/56 ; podium 343/343 plus trois lignes de
+    gestes (main à 0,16 bras de la bouche puis 0,80 ; mains de 0,35 à 0,85 bras au-dessus de l'épaule ; ailes à 0,33 puis
+    0,99 bras d'envergure, battement −0,49 à +0,37) ; corps fixes et articulations identiques au témoin 7C ; validateur 35/35 ;
+    recherche 3/3 ; `evo.TestPathStats` 7/7 ; sauvegardes v2 à v14 relues, permutation au même checksum ;
+  - mesures : bipède à queue par défaut 0,951, avec bras 0,924, avec mains 0,918, à longue queue 1 ; pattes avant ailées qui
+    marchent 1,2 niveau de membrane (vitesse −15 %), libres 2,4 ; pattes avant palmées 0,62 niveau de nageoire, +16 % dans
+    l'eau et −15 % au sol ;
+  - nouvelle référence `Tools/Fixtures/Witness/7D1b` : population 62,1 / 80,8 / 431,0 (7D : 44,9 / 42,0 / 410,6), 30 rejeux
+    identiques, binaire final identique (30 graines) ; coût seul : système des créatures 0,30 µs par individu et par pas
+    comme en 7B-1, phénotype 1,13 µs (1,02 en 7B-1) ;
+  - voie membre avant → main, marches à trancher. Griffe de prise : graines 1000 à 50 × 5, +0,021 [+0,005 ; +0,037] et
+    témoin −0,019 [−0,047 ; +0,011] (non favorable) ; graines 3000 à 50 × 5, −0,010 [−0,042 ; +0,017] et témoin −0,001 : non
+    confirmée. Pouce : graines 1000 à 100 × 5, +0,013 [+0,002 ; +0,024], mais témoin +0,019 [−0,014 ; +0,063] ; graines 3000
+    à 20 × 3, +0,001 : l'avantage n'est pas propre aux fruits hauts. Tranché : aucune des deux marches ne passe ; leurs effets
+    sont de 1 à 2 % et le bénéfice doit être revu (pas la mutation).

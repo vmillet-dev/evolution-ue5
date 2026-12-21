@@ -167,7 +167,10 @@ struct EVOLUTION_API FEvoBodyPlan
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
 	float GrazeEase = 1.f;
 
-	/** 0.5..1: balance of a biped (its tail counterweights trunk and neck); 1 for the other forms. */
+	/**
+	 * 0.5..1: balance of a biped (its tail counterweights trunk and neck); 1 for the other forms. A body of its own graph also
+	 * leans with its centre of mass: arms and heavy hands in front of its feet pull it forward (FEvoDevelopedBody::BalanceLever).
+	 */
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
 	float Balance = 1.f;
 
@@ -249,6 +252,22 @@ struct EVOLUTION_API FEvoBodyPlan
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Hands")
 	int32 Hands = 0;
 
+	// --- Wings and fins (phase 7D): 0 for a legacy body ---
+	/** Lift of the wing membranes on the limbs, in levels of the membrane module (load included): glides and flies like them. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Wings and fins")
+	float Lift = 0.f;
+
+	/** Push of the webbed limbs in water, in levels of the fins module (load included). */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Wings and fins")
+	float Paddle = 0.f;
+
+	/** Pairs that are wings (or fins) more than anything else. */
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Wings and fins")
+	int32 WingPairs = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Wings and fins")
+	int32 FinPairs = 0;
+
 	// --- Drawn, not reflected: the pairs that do not bear (buds, auxiliary and vestigial limbs), for the renderer ---
 	static constexpr int32 MaxStubs = 4;
 	int32 NumStubs = 0;
@@ -264,6 +283,9 @@ struct EVOLUTION_API FEvoBodyPlan
 	uint8 StubDigits[MaxStubs] = {};
 	float StubOpposition[MaxStubs] = {};
 	float StubClaw[MaxStubs] = {};
+	/** Surfaces of each stub (phase 7D): wing membrane and webbing. */
+	float StubVane[MaxStubs] = {};
+	float StubWebbing[MaxStubs] = {};
 
 	// --- Drawn, not reflected: the bearing legs where the graph puts them (phase 7C), front to back ---
 	/** Set when the body has its own graph: legs stand at LegPlace with their own length. Legacy bodies keep the legacy layout. */
@@ -273,6 +295,9 @@ struct EVOLUTION_API FEvoBodyPlan
 	float LegPlace[8] = {};
 	/** Length of each leg (girths). */
 	float LegSpan[8] = {};
+	/** Surfaces of each bearing leg (a bat walks on its wings). */
+	float LegVane[8] = {};
+	float LegWebbing[8] = {};
 };
 
 /**

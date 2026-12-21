@@ -121,7 +121,32 @@ namespace EvoGaitTests
 			EvoBodyGraph::PlaceOnTrunk(G, P, 0.34f);
 		}
 		Config.Sanitize(Hands.Genome);
+		Hands.Paths.Append({ EPath::Climb, EPath::Descend });
 		Out.Add(Hands);
+		// Phase 7D: a light biped whose free forelimbs carry a wing membrane (flies), and a quadruped with webbed feet (swims).
+		FBody Winged = Make(TEXT("14 winged biped"), 1, { { TEXT("TailLength"), 0.85f }, { TEXT("Proportions"), 0.6f }, { TEXT("Size"), 0.2f } });
+		Config.MaterializeBodyGraph(Winged.Genome);
+		{
+			FEvoBodyGenome& G = Winged.Genome.BodyGraph;
+			const uint8 Key = G.FreePairKey();
+			FEvoAppendageGene& P = G.Pairs[G.NumPairs++];
+			P = FEvoAppendageGene();
+			P.Key = Key;
+			P.Identity = P.Ancestral = EEvoAppendageIdentity::Arm;
+			P.Origin = EEvoAppendageOrigin::Test;
+			P.Growth = 1.f;
+			P.Vane = 1.f;
+			EvoBodyGraph::PlaceOnTrunk(G, P, 0.34f);
+		}
+		Config.Sanitize(Winged.Genome);
+		Winged.Paths.Append({ EPath::TakeOff, EPath::Landing });
+		Out.Add(Winged);
+		FBody Webbed = Make(TEXT("15 webbed quadruped"), 2, { { TEXT("TailLength"), 0.6f } });
+		Config.MaterializeBodyGraph(Webbed.Genome);
+		for (int32 I = 0; I < Webbed.Genome.BodyGraph.NumPairs; ++I) { Webbed.Genome.BodyGraph.Pairs[I].Webbing = 0.9f; }
+		Config.Sanitize(Webbed.Genome);
+		Webbed.Paths.Append({ EPath::Swim, EPath::ShoreIn, EPath::ShoreOut });
+		Out.Add(Webbed);
 		return Out;
 	}
 
@@ -211,6 +236,8 @@ namespace EvoGaitTests
 			In.WalkAmount = Move.Walk;
 			In.SwimAmount = Move.Swim;
 			In.GlideAmount = Move.Glide;
+			// Taking off and landing: the wings of the body graph beat as they open (phase 7D).
+			In.FlyAmount = M.Kind == EEvoLayerMove::Flight ? Move.Glide : 0.f;
 			In.LeapAmount = Move.Leap;
 			In.Grip = Move.Grip;
 			In.Time = T;
@@ -432,6 +459,78 @@ namespace EvoGaitTests
 						SlipP95, SlipMax, DepthP95, DepthMax, BellyP95, R.Limits, BoundShare, JerkP95, R.Inversions, R.NaN, bPass ? TEXT("pass") : TEXT("fail"),
 						Path >= EPath::Climb ? *FString::Printf(TEXT("slip %d depth %d belly %d (max %.3f at %.2f; bead %.2f %.2f %.2f)"), R.SlipStage, R.DepthStage, R.BellyStage, R.WorstBelly, R.WorstBellyProgress, R.WorstBellyAt.X, R.WorstBellyAt.Y, R.WorstBellyAt.Z) : TEXT(""));
 				}
+			}
+		}
+		// Gestures of the hands and wings (phase 7D), measured on the posed limbs that do not bear: a hand reaches the mouth
+		// while eating and goes back down, hands climb above the shoulders on a trunk, wings spread and beat in flight.
+		{
+			const TArray<FBody> Bodies = MakeBodies(*Config);
+			const FBody* Hands = Bodies.FindByPredicate([](const FBody& B) { return B.Name.StartsWith(TEXT("13 ")); });
+			const FBody* Winged = Bodies.FindByPredicate([](const FBody& B) { return B.Name.StartsWith(TEXT("14 ")); });
+			auto Stubs = [](const FEvoSkeletonPose& Pose, TFunctionRef<void(const FEvoLimbMark&)> Visit) { for (const FEvoLimbMark& M : Pose.Marks) { if (M.bStub) { Visit(M); } } };
+			FEvoSkeletonPose Pose;
+			if (Hands)
+			{
+				const FEvoPhenotype P = Sim->ComputePhenotype(Hands->Genome, 0);
+				float Nearest = UE_BIG_NUMBER, Farthest = 0.f, Reach = 0.f, ClimbHigh = -UE_BIG_NUMBER, ClimbLow = UE_BIG_NUMBER;
+				for (int32 Frame = 0; Frame < 90; ++Frame)
+				{
+					FEvoSkeletonInput In = EvoProbe::MakeInput(Set, *Config, Hands->Genome, P, EvoProbe::EAction::Eat, 0.f, true);
+					In.Time = Frame / 30.f;
+					EvoSkeleton::Build(Set.Skeleton, In, Pose);
+					Stubs(Pose, [&](const FEvoLimbMark& M)
+					{
+						const float D = FVector::Dist(M.Tip, Pose.Head.Origin) / FMath::Max(M.Length, 1e-3f);
+						Nearest = FMath::Min(Nearest, D);
+						Farthest = FMath::Max(Farthest, D);
+						Reach = M.Length;
+					});
+					// On a trunk: the body upright (as EvoLayerMoves stands it), the hands reach along the trunk above the shoulders.
+					FEvoSkeletonInput Up = EvoProbe::MakeInput(Set, *Config, Hands->Genome, P, EvoProbe::EAction::Walk, Frame / 30.f, true);
+					Up.Grip = 0.3f * Reach;
+					EvoSkeleton::Build(Set.Skeleton, Up, Pose);
+					const FVector Along = Pose.Trunk.Rotation.GetAxisX();
+					Stubs(Pose, [&](const FEvoLimbMark& M)
+					{
+						const float Ahead = ((M.Tip - M.Root) | Along) / FMath::Max(M.Length, 1e-3f);
+						ClimbHigh = FMath::Max(ClimbHigh, Ahead);
+						ClimbLow = FMath::Min(ClimbLow, Ahead);
+					});
+				}
+				const bool bFeed = Nearest < 0.6f && Farthest > Nearest + 0.4f;
+				const bool bClimb = ClimbHigh > 0.6f && ClimbHigh - ClimbLow > 0.2f;
+				Failed += !bFeed + !bClimb;
+				Rows += 2;
+				UE_LOG(LogEvolution, Display, TEXT("  gestures: hand to mouth %.2f to %.2f arm lengths (%s); hand over hand on a trunk %.2f to %.2f arm lengths ahead of the shoulder (%s)"),
+					Nearest, Farthest, bFeed ? TEXT("pass") : TEXT("fail"), ClimbLow, ClimbHigh, bClimb ? TEXT("pass") : TEXT("fail"));
+			}
+			if (Winged)
+			{
+				const FEvoPhenotype P = Sim->ComputePhenotype(Winged->Genome, 0);
+				float SpanRest = 0.f, SpanOpen = 0.f, High = -UE_BIG_NUMBER, Low = UE_BIG_NUMBER;
+				for (int32 Frame = 0; Frame < 60; ++Frame)
+				{
+					for (const bool bFly : { false, true })
+					{
+						FEvoSkeletonInput In = EvoProbe::MakeInput(Set, *Config, Winged->Genome, P, bFly ? EvoProbe::EAction::Glide : EvoProbe::EAction::Rest, 0.f, true);
+						In.FlyAmount = bFly ? 1.f : 0.f;
+						In.Time = Frame / 60.f;
+						EvoSkeleton::Build(Set.Skeleton, In, Pose);
+						Stubs(Pose, [&](const FEvoLimbMark& M)
+						{
+							const float Span = FMath::Abs(M.Tip.Y - M.Root.Y) / FMath::Max(M.Length, 1e-3f);
+							if (!bFly) { SpanRest = FMath::Max(SpanRest, Span); return; }
+							SpanOpen = FMath::Max(SpanOpen, Span);
+							const float Height = (M.Tip.Z - M.Root.Z) / FMath::Max(M.Length, 1e-3f);
+							High = FMath::Max(High, Height);
+							Low = FMath::Min(Low, Height);
+						});
+					}
+				}
+				const bool bWings = SpanOpen > 0.7f && SpanRest < SpanOpen - 0.2f && High - Low > 0.4f;
+				Failed += !bWings;
+				++Rows;
+				UE_LOG(LogEvolution, Display, TEXT("  gestures: wings folded span %.2f, open %.2f arm lengths, beat %.2f to %.2f (%s)"), SpanRest, SpanOpen, Low, High, bWings ? TEXT("pass") : TEXT("fail"));
 			}
 		}
 		const FString Folder = FPaths::ProjectSavedDir() / TEXT("Gaits");

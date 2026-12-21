@@ -88,6 +88,8 @@ private:
 		float WalkPhase = 0.f;
 		float WalkAmount = 0.f;
 		float GlideAmount = 0.f;
+		/** Powered flight (0..1): wings of the body graph beat (phase 7D). */
+		float FlyAmount = 0.f;
 		float EatAmount = 0.f;
 		/** Head raised by a sentinel after an attack (0..1). */
 		float AlertAmount = 0.f;

@@ -71,6 +71,8 @@ struct FEvoSkeletonInput
 	/** Floating (0..1): feet blend from the ground to paddling as the water deepens. */
 	float SwimAmount = 0.f;
 	float GlideAmount = 0.f;
+	/** Powered flight (0..1): wings of the body graph beat instead of holding still (phase 7D). */
+	float FlyAmount = 0.f;
 	/** Legs stretched fore and aft in a leap between crowns (0..1). */
 	float LeapAmount = 0.f;
 	/** Half width the feet may spread on a narrow support (a trunk); 0: free. */

@@ -1,0 +1,105 @@
+﻿# Phase 7D (remainders): gestures of the hands, wings and webbing as the game draws them (Saved\Screenshots\WindowsEditor\Evolution\gestures_*.png).
+# The winged biped (podium 14) at rest, taking off and flying; the webbed quadruped (15) into the sea; the biped with hands
+# (13) climbing hand over hand, then feeding on the ground. Disposable world.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\podium_gestures.txt
+wait 3
+evo.NewGame 8919
+evo.Skip 300
+evo.Speed 1
+evo.Gallery close
+evo.Podium 14 0.012
+wait 2
+evo.Shot gestures_wing_rest noui
+wait 1
+evo.PodiumMove air
+evo.Shot gestures_takeoff_00 noui
+wait 0.15
+evo.Shot gestures_takeoff_01 noui
+wait 0.15
+evo.Shot gestures_takeoff_02 noui
+wait 0.15
+evo.Shot gestures_takeoff_03 noui
+wait 0.15
+evo.Shot gestures_takeoff_04 noui
+wait 0.15
+evo.Shot gestures_takeoff_05 noui
+wait 0.15
+evo.Shot gestures_takeoff_06 noui
+wait 0.15
+evo.Shot gestures_takeoff_07 noui
+wait 0.15
+wait 0.2
+evo.Shot gestures_flight_00 noui
+wait 0.1
+evo.Shot gestures_flight_01 noui
+wait 0.1
+evo.Shot gestures_flight_02 noui
+wait 0.1
+evo.Shot gestures_flight_03 noui
+wait 0.1
+evo.Podium 15 0.012 shore
+wait 2
+evo.Shot gestures_webbed_shore noui
+wait 1
+evo.PodiumMove water
+wait 1
+evo.Shot gestures_swim_00 noui
+wait 0.2
+evo.Shot gestures_swim_01 noui
+wait 0.2
+evo.Shot gestures_swim_02 noui
+wait 0.2
+evo.Shot gestures_swim_03 noui
+wait 0.2
+evo.Shot gestures_swim_04 noui
+wait 0.2
+evo.Shot gestures_swim_05 noui
+wait 0.2
+evo.Podium 13 0.015 forest
+evo.PodiumMove ground
+wait 2
+evo.PodiumMove canopy
+wait 0.5
+evo.Shot gestures_climb_00 noui
+wait 0.2
+evo.Shot gestures_climb_01 noui
+wait 0.2
+evo.Shot gestures_climb_02 noui
+wait 0.2
+evo.Shot gestures_climb_03 noui
+wait 0.2
+evo.Shot gestures_climb_04 noui
+wait 0.2
+evo.Shot gestures_climb_05 noui
+wait 0.2
+evo.Shot gestures_climb_06 noui
+wait 0.2
+evo.Shot gestures_climb_07 noui
+wait 0.2
+evo.Shot gestures_climb_08 noui
+wait 0.2
+evo.Shot gestures_climb_09 noui
+wait 0.2
+evo.Podium 13 0.012
+wait 4
+evo.Shot gestures_feed_00 noui
+wait 0.4
+evo.Shot gestures_feed_01 noui
+wait 0.4
+evo.Shot gestures_feed_02 noui
+wait 0.4
+evo.Shot gestures_feed_03 noui
+wait 0.4
+evo.Shot gestures_feed_04 noui
+wait 0.4
+evo.Shot gestures_feed_05 noui
+wait 0.4
+evo.Shot gestures_feed_06 noui
+wait 0.4
+evo.Shot gestures_feed_07 noui
+wait 0.4
+evo.Shot gestures_feed_08 noui
+wait 0.4
+evo.Shot gestures_feed_09 noui
+wait 0.4
+evo.Quit

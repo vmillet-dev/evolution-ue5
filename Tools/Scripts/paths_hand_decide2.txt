@@ -1,0 +1,9 @@
+﻿# Phase 7D-1 (remainders), second pass after paths_hand_decide.txt: the thumb on 100 seeds x 5 (50 left it at the edge),
+# the grasping claw on 50 reserved seeds 3000 x 5 (20 x 3 was too noisy to confirm). CSV in Saved\Paths.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\paths_hand_decide2.txt -Timeout 10800
+wait 3
+evo.TestPathStats
+evo.NewGame 8919
+evo.TestPath Hand Opposition 1000 5 100
+evo.TestPath Hand Grasp 3000 5 50
+evo.Quit

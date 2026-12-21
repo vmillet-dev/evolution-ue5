@@ -25,6 +25,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Morphology", meta = (ClampMin = "1"))
 	int32 MinLevel = 1;
 
+	/**
+	 * Wings of the body graph (phase 7D) instead of the module: lift of the winged limbs, in levels of the module
+	 * (FEvoBodyPlan::Lift). 0: only the module counts.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Morphology", meta = (ClampMin = "0"))
+	float MinLift = 2.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Genetics")
 	FName RequiredTrait;
 

@@ -1064,6 +1064,11 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 					Hash = HashCombine(Hash, GetTypeHash(P.Digits));
 					for (float Value : { P.Claw, P.Opposition, P.Dexterity }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
 				}
+				// Wing membranes and webbing, only when set.
+				if (P.HasSurface())
+				{
+					for (float Value : { P.Vane, P.Webbing }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
+				}
 			}
 		}
 	}

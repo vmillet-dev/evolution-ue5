@@ -31,6 +31,10 @@ struct FEvoAdaptationRule
 	UPROPERTY(EditAnywhere, Category="Conditions", meta=(ClampMin="0", ClampMax="1")) float MinUndulation = 0.f;
 	/** Body graph condition (phase 7B): push of the limbs that touch the ground without bearing (FEvoBodyPlan::Traction). 0 = none. */
 	UPROPERTY(EditAnywhere, Category="Conditions", meta=(ClampMin="0")) float MinTraction = 0.f;
+	/** Body graph condition (phase 7D): lift of the winged limbs, in levels of the membrane module (FEvoBodyPlan::Lift). 0 = none. */
+	UPROPERTY(EditAnywhere, Category="Conditions", meta=(ClampMin="0")) float MinLift = 0.f;
+	/** Body graph condition (phase 7D): push of the webbed limbs in water, in levels of the fins module (FEvoBodyPlan::Paddle). 0 = none. */
+	UPROPERTY(EditAnywhere, Category="Conditions", meta=(ClampMin="0")) float MinPaddle = 0.f;
 };
 
 USTRUCT(BlueprintType)
@@ -199,7 +203,7 @@ public:
 	UPROPERTY(EditAnywhere, Category="Habitats") TArray<FEvoAdaptationRule> Adaptations;
 	/** Rules added by later versions of the game (UpgradeRules), so that an asset made before them gets them without regeneration. */
 	UPROPERTY() int32 RulesVersion = 0;
-	static constexpr int32 CurrentRulesVersion = 2;
+	static constexpr int32 CurrentRulesVersion = 3;
 	/** Appends the rules of the versions this asset has not seen yet (owner edits kept, a rule already there is not added twice). */
 	void UpgradeRules();
 	/** Phase 7D: what grasping and digging limbs get from the built-in fruit and tubers, when the food never had it set. */

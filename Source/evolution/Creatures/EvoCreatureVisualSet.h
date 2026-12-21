@@ -535,6 +535,10 @@ struct EVOLUTION_API FEvoSkeletonLook
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
 	float FootRoll = 0.45f;
 
+	/** Wing beats of the limbs of the body graph in powered flight (radians per second of real time, phase 7D). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0"))
+	float WingBeatRate = 11.f;
+
 	/** Head kept level while the trunk pitches on a slope or bobs (0: rigid neck, 1: fully stabilised). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0", ClampMax = "1"))
 	float HeadStabilisation = 0.7f;

@@ -234,6 +234,113 @@ namespace EvoHandTests
 			Check(Wild.Pairs[0].Digits <= EvoCapDigits && Wild.Pairs[0].Opposition <= 1.f, TEXT("tips out of range are not clamped"));
 		}
 
+		// 6. Wings and fins: surfaces take their share of the limb like a hand; a hand on a wing flies less.
+		{
+			auto WithSurface = [&](FEvoGenome G, float Vane, float Webbing, float Dexterity)
+			{
+				FEvoAppendageGene& P = FrontPair(G);
+				P.Vane = Vane;
+				P.Webbing = Webbing;
+				P.Dexterity = Dexterity;
+				return G;
+			};
+			const FEvoPhenotype Plain = Phenotype(Quadruped), Arm = Phenotype(Biped);
+			const FEvoPhenotype WalkingWing = Phenotype(WithSurface(Quadruped, 1.f, 0.f, 0.f));
+			// The same forelimb, freed from walking: all of it flies.
+			FEvoGenome Freed = WithSurface(Quadruped, 1.f, 0.f, 0.f);
+			FrontPair(Freed).Identity = FrontPair(Freed).Ancestral = EEvoAppendageIdentity::Arm;
+			const FEvoPhenotype FreedWing = Phenotype(Freed);
+			const FEvoPhenotype FreeWing = Phenotype(WithSurface(Biped, 1.f, 0.f, 0.f));
+			const FEvoPhenotype HandWing = Phenotype(WithSurface(Biped, 1.f, 0.f, 0.6f));
+			const FEvoPhenotype Paddle = Phenotype(WithSurface(Quadruped, 0.f, 1.f, 0.f));
+			Check(Plain.Body.Lift == 0.f && Plain.Body.Paddle == 0.f && Arm.Body.Lift == 0.f, TEXT("limbs without surfaces lift or paddle"));
+			Check(FreedWing.Body.Lift > WalkingWing.Body.Lift && WalkingWing.Body.Lift > 0.f, FString::Printf(TEXT("a free wing does not lift more than the same walking one (%.2f against %.2f)"), FreedWing.Body.Lift, WalkingWing.Body.Lift));
+			Check(WalkingWing.Speed < Plain.Speed && WalkingWing.Body.StrideSpent > 0.f, TEXT("a wing on a walking forelimb runs as fast"));
+			Check(FreeWing.BaseBurn > Arm.BaseBurn && FreeWing.BodyMass > Arm.BodyMass, TEXT("a wing membrane costs nothing"));
+			Check(HandWing.Body.Lift < FreeWing.Body.Lift && HandWing.Body.Grasp > 0.f, TEXT("a hand on a wing does not take its share from flight"));
+			Check(FreeWing.Body.WingPairs == 1 && Paddle.Body.FinPairs == 1 && Plain.Body.WingPairs == 0, TEXT("wings and fins are misnamed"));
+			Check(Paddle.Body.Paddle > 0.f && Paddle.Body.SwimGait > Plain.Body.SwimGait && Paddle.Speed < Plain.Speed, TEXT("webbing does not trade running for swimming"));
+			const bool bFlightRule = Sim->GetConfig()->Adaptations.ContainsByPredicate([](const FEvoAdaptationRule& R) { return R.Ability == EEvoAdaptation::Flight && R.MinLift > 0.f; });
+			const bool bSwimRule = Sim->GetConfig()->Adaptations.ContainsByPredicate([](const FEvoAdaptationRule& R) { return R.Ability == EEvoAdaptation::Swimming && R.MinPaddle > 0.f; });
+			Check(bFlightRule && bSwimRule, TEXT("no rule lets wings fly or webbing swim (upgrade of the config not applied)"));
+			UE_LOG(LogEvolution, Display, TEXT("  wings: the same forelimbs freed lift %.2f"), FreedWing.Body.Lift);
+			UE_LOG(LogEvolution, Display, TEXT("  wings: walking forelimbs lift %.2f (speed %.3f -> %.3f), free arms lift %.2f (mass %.3f -> %.3f, burn %.4f -> %.4f), with a hand %.2f (grasp %.3f); webbed forelimbs paddle %.2f, swim gait %.3f -> %.3f, speed %.3f"),
+				WalkingWing.Body.Lift, Plain.Speed, WalkingWing.Speed, FreeWing.Body.Lift, Arm.BodyMass, FreeWing.BodyMass, Arm.BaseBurn, FreeWing.BaseBurn, HandWing.Body.Lift, HandWing.Body.Grasp,
+				Paddle.Body.Paddle, Plain.Body.SwimGait, Paddle.Body.SwimGait, Paddle.Speed);
+
+			// Mutation of the surfaces: a stream of their own (the reproduction stream and the tips draw as before), locked or not.
+			UEvoGenomeConfig* Bare = DuplicateObject<UEvoGenomeConfig>(&Config, GetTransientPackage());
+			Bare->BodyGraph.SurfaceChance = 0.f;
+			const uint32 SurfaceLocks = (1u << static_cast<int32>(EEvoBodyOperation::Vane)) | (1u << static_cast<int32>(EEvoBodyOperation::Webbing));
+			int32 SameStream = 0, SameTips = 0, Surfaced = 0, LockedSurfaces = 0;
+			constexpr int32 Births = 4000;
+			for (int32 I = 0; I < Births; ++I)
+			{
+				FRandomStream With(5000 + I), Without(5000 + I), Shut(5000 + I);
+				const FEvoGenome A = Config.Mutate(Quadruped, With, 1.f);
+				const FEvoGenome B = Bare->Mutate(Quadruped, Without, 1.f);
+				const FEvoGenome C = Config.Mutate(Quadruped, Shut, 1.f, 0, 0, SurfaceLocks);
+				SameStream += With.GetCurrentSeed() == Without.GetCurrentSeed() && Shut.GetCurrentSeed() == With.GetCurrentSeed();
+				bool bTips = A.BodyGraph.NumPairs == B.BodyGraph.NumPairs, bSurface = false, bLocked = false;
+				for (int32 P = 0; P < A.BodyGraph.NumPairs && bTips; ++P)
+				{
+					const FEvoAppendageGene& X = A.BodyGraph.Pairs[P];
+					const FEvoAppendageGene& Y = B.BodyGraph.Pairs[P];
+					bTips = X.Digits == Y.Digits && X.Claw == Y.Claw && X.Opposition == Y.Opposition && X.Dexterity == Y.Dexterity && X.Growth == Y.Growth;
+					bSurface |= X.HasSurface();
+				}
+				for (int32 P = 0; P < C.BodyGraph.NumPairs; ++P) { bLocked |= C.BodyGraph.Pairs[P].HasSurface(); }
+				SameTips += bTips;
+				Surfaced += bSurface;
+				LockedSurfaces += bLocked;
+			}
+			Check(SameStream == Births && SameTips == Births, FString::Printf(TEXT("surfaces change the other draws (%d streams and %d tips of %d unchanged)"), SameStream, SameTips, Births));
+			Check(Surfaced > 0 && LockedSurfaces == 0, FString::Printf(TEXT("surfaces mutated in %d births of %d (%d while locked)"), Surfaced, Births, LockedSurfaces));
+			FEvoGeneOrigins Origins;
+			Config.MarkMutations(Quadruped, WithSurface(Quadruped, 0.1f, 0.f, 0.f), Origins);
+			Check(Origins.PairsMutated != 0, TEXT("a changed surface is not marked as a mutation of its pair"));
+		}
+
+		// 7. Balance from the centre of mass: the legacy biped keeps its formula; arms and heavy hands in front of the feet
+		// pull the body forward, a pair moved under the centre of mass steadies it.
+		{
+			// A biped with the default tail: its balance has no room to spare (the tail-heavy biped above stays at 1).
+			FEvoGenome LegacyBiped = Default;
+			if (Legs != INDEX_NONE) { LegacyBiped.SetModule(Legs, 1); }
+			const FEvoPhenotype Old = Phenotype(LegacyBiped);
+			FEvoGenome Own = LegacyBiped;
+			Config.MaterializeBodyGraph(Own);
+			const FEvoPhenotype Same = Phenotype(Own);
+			Check(Same.Developed.BalanceLever == 0.f && Same.Body.Balance == Old.Body.Balance && Same.Speed == Old.Speed, FString::Printf(TEXT("the legacy biped changes with its own graph (lever %.6f)"), Same.Developed.BalanceLever));
+			FEvoGenome WithArms = Own;
+			{
+				FEvoBodyGenome& Body = WithArms.BodyGraph;
+				FEvoAppendageGene& Arm = Body.Pairs[Body.NumPairs];
+				Arm = FEvoAppendageGene();
+				Arm.Key = Body.FreePairKey();
+				Arm.Identity = Arm.Ancestral = EEvoAppendageIdentity::Arm;
+				Arm.Origin = EEvoAppendageOrigin::Test;
+				Arm.Growth = 0.7f;
+				EvoBodyGraph::PlaceOnTrunk(Body, Arm, 0.34f);
+				++Body.NumPairs;
+			}
+			const FEvoPhenotype Armed = Phenotype(WithArms), Handed = Phenotype(WithTip(WithArms, { 0.5f, 0.8f, 5, 0.9f }));
+			const FEvoPhenotype TailHeavy = Phenotype(Biped);
+			Check(Armed.Developed.BalanceLever > 0.f && Armed.Body.Balance < Old.Body.Balance && Armed.Speed < Old.Speed, FString::Printf(TEXT("arms in front do not unbalance the biped (lever %.4f, balance %.3f against %.3f)"), Armed.Developed.BalanceLever, Armed.Body.Balance, Old.Body.Balance));
+			Check(Handed.Developed.BalanceLever > Armed.Developed.BalanceLever && Handed.Body.Balance < Armed.Body.Balance, TEXT("a heavier hand does not pull further forward"));
+			Check(TailHeavy.Body.Balance == 1.f, TEXT("a long tail does not carry the weight of the arms"));
+			FEvoGenome Forward = WithArms;
+			for (int32 P = 0; P < Forward.BodyGraph.NumPairs; ++P)
+			{
+				FEvoAppendageGene& Pair = Forward.BodyGraph.Pairs[P];
+				EvoBodyGraph::PlaceOnTrunk(Forward.BodyGraph, Pair, EvoBodyGraph::TrunkPosition(Forward.BodyGraph, Pair) + 0.08f);
+			}
+			const FEvoPhenotype Moved = Phenotype(Forward);
+			Check(Moved.Developed.BalanceLever < Armed.Developed.BalanceLever && Moved.Body.Balance > Armed.Body.Balance, FString::Printf(TEXT("pairs moved under the centre of mass do not steady the body (lever %.4f)"), Moved.Developed.BalanceLever));
+			UE_LOG(LogEvolution, Display, TEXT("  balance: biped of default tail %.3f; with arms %.3f (lever %.4f girths, speed %.3f -> %.3f); with hands %.3f (lever %.4f); pairs 0.08 forward %.3f (lever %.4f, upright %.2f); long tail with arms %.3f"),
+				Old.Body.Balance, Armed.Body.Balance, Armed.Developed.BalanceLever, Old.Speed, Armed.Speed, Handed.Body.Balance, Handed.Developed.BalanceLever, Moved.Body.Balance, Moved.Developed.BalanceLever, Moved.Body.Uprightness, TailHeavy.Body.Balance);
+		}
+
 		UE_LOG(LogEvolution, Display, TEXT("evo.TestHands: %s (%d checks, %d failed)"), Failures == 0 ? TEXT("PASSED") : TEXT("FAILED"), Checks, Failures);
 	}
 

@@ -84,6 +84,10 @@ enum class EEvoBodyOperation : uint8
 	Identity	UMETA(DisplayName = "Identity"),
 	/** The tip of a limb (phase 7D): digits one by one, claw, opposition and dexterity by small steps. */
 	Terminal	UMETA(DisplayName = "Limb tip"),
+	/** A skin surface stretched along the limb (a wing), by small steps. */
+	Vane		UMETA(DisplayName = "Wing membrane"),
+	/** Webbing between the digits (a paddle, then a fin), by small steps. */
+	Webbing		UMETA(DisplayName = "Webbing"),
 	Count		UMETA(Hidden)
 };
 
@@ -99,7 +103,11 @@ enum class EEvoLimbTip : uint8
 	/** A marked claw: digs, retains food without a thumb. */
 	Claw	UMETA(DisplayName = "Claw"),
 	/** Separate digits and an opposed thumb: grasps. */
-	Hand	UMETA(DisplayName = "Hand")
+	Hand	UMETA(DisplayName = "Hand"),
+	/** A membrane stretched along the limb carries the body in the air (more than any tip). */
+	Wing	UMETA(DisplayName = "Wing"),
+	/** Webbing spread into a paddle pushes the water (more than any tip). */
+	Fin		UMETA(DisplayName = "Fin")
 };
 
 /** What a developed pair does for the body (thresholds in FEvoBodyGraphTuning; the effects themselves are continuous). */
@@ -197,7 +205,19 @@ struct EVOLUTION_API FEvoAppendageGene
 	UPROPERTY(EditAnywhere, Category = "Body graph|Tip", meta = (ClampMin = "0", ClampMax = "1"))
 	float Dexterity = 0.f;
 
+	// --- Surfaces of the limb (phase 7D): 0 for a legacy body ---
+	/** 0..1: a skin surface stretched along the limb (a wing): lift in the air, a share of the limb that no longer runs. */
+	UPROPERTY(EditAnywhere, Category = "Body graph|Surface", meta = (ClampMin = "0", ClampMax = "1"))
+	float Vane = 0.f;
+
+	/** 0..1: webbing between the digits (a paddle, then a fin): push in the water, a share of the limb that no longer runs. */
+	UPROPERTY(EditAnywhere, Category = "Body graph|Surface", meta = (ClampMin = "0", ClampMax = "1"))
+	float Webbing = 0.f;
+
 	bool HasPlainTip() const { return Digits == 0 && Claw == 0.f && Opposition == 0.f && Dexterity == 0.f; }
+	bool HasSurface() const { return Vane > 0.f || Webbing > 0.f; }
+	/** A plain leg: no tip and no surface (every legacy limb). */
+	bool IsPlainLimb() const { return HasPlainTip() && !HasSurface(); }
 
 	bool IsExpressed() const { return Identity != EEvoAppendageIdentity::None && Growth > 0.f; }
 	bool IsDormant() const { return Identity == EEvoAppendageIdentity::None && Ancestral != EEvoAppendageIdentity::None; }
@@ -353,6 +373,14 @@ struct EVOLUTION_API FEvoBodyGraphTuning
 	/** Ground speed of a body pulled by one pair far from the pelvis, its rear dragging (share of the upright biped's). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pose", meta = (ClampMin = "0", ClampMax = "1"))
 	float DraggedRearGait = 0.75f;
+
+	/**
+	 * Balance of a body standing on one pair, lost per girth its centre of mass stands further in front of that pair than in
+	 * the legacy biped of the same lengths (whose balance the legacy tail formula gives), gained when it stands further back.
+	 * 2.4 makes a girth of tail weigh as in the legacy formula at the default biped (0.35 balance for 0.14 girth of lever).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pose", meta = (ClampMin = "0"))
+	float BalancePerLever = 2.4f;
 
 	// --- What limbs that do not bear give and cost ---
 	/** Push of a pair that touches the ground without bearing: contact * (1 - bearing share) * growth ^ this. */
@@ -525,6 +553,55 @@ struct EVOLUTION_API FEvoBodyGraphTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
 	float DigitChance = 0.01f;
 
+	// --- Wings and fins (phase 7D): surfaces that take their share of the limb like grasping and digging ---
+	/** Demand of a full wing membrane on its limb (running is 1 for a leg): what flies no longer runs. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0"))
+	float FlyDemand = 1.f;
+
+	/** Demand of full webbing on its limb. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0"))
+	float SwimDemand = 1.f;
+
+	/**
+	 * Lift of the wings, in levels of the membrane module: this times the sum over the pairs of section squared * share of
+	 * flight * reach * membrane, divided by the load of the body. A pair of free adult forelimbs fully winged on the default
+	 * body gives about 2.6 levels (gliding and flight ask for 2); the same wings on walking forelimbs about 1.3.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0"))
+	float LiftPerSurface = 2.f;
+
+	/** Push of the paddles in water, in levels of the fins module (same sum with the share of swimming and the webbing). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0"))
+	float PaddlePerSurface = 1.f;
+
+	/** Speed in water per level of paddle. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0"))
+	float PaddleSwim = 0.25f;
+
+	/** Matter of a full membrane and of full webbing, as a share of the limb's volume (mass and upkeep). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0"))
+	float VaneMatter = 0.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0"))
+	float WebbingMatter = 0.3f;
+
+	/** Names only: a limb is a wing (a fin) from this membrane (webbing), when it outweighs the other surface. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0", ClampMax = "1"))
+	float WingFrom = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0", ClampMax = "1"))
+	float FinFrom = 0.5f;
+
+	/**
+	 * Mutation of the surfaces, per expressed pair and birth: membrane and webbing each move by a normal step. Drawn from a
+	 * stream of their own, derived from the reproduction stream without advancing it (the tips keep their draws).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0", ClampMax = "1"))
+	float SurfaceChance = 0.06f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0"))
+	float SurfaceSigma = 0.04f;
+
 	// --- Viability (phase 7B-2) ---
 	/**
 	 * A newborn whose reserves would not cover this many seconds of its basal burn does not develop: the parent has paid,
@@ -586,6 +663,14 @@ struct FEvoDevelopedPair
 	float Grasp = 0.f;
 	/** Digging with the claws of the pair while the body stands still. */
 	float Dig = 0.f;
+	float Vane = 0.f;
+	float Webbing = 0.f;
+	/** Shares of the limb that fly and swim. */
+	float FlyShare = 0.f;
+	float SwimShare = 0.f;
+	/** Raw lift and paddle of the pair (section squared * share * reach * surface), before the load. */
+	float Lift = 0.f;
+	float Paddle = 0.f;
 };
 
 struct FEvoHeadAnchor
@@ -660,6 +745,19 @@ struct FEvoDevelopedBody
 	int32 Hands = 0;
 	/** Grip the tips add on trunks beyond the push of the same limbs (raw, before the plan makes it relative). */
 	float GraspGrip = 0.f;
+	// --- Balance (phase 7B, read by the pose of 7C) ---
+	/**
+	 * Girths the centre of mass stands further in front of the rearmost bearing pair than in the legacy biped of the same
+	 * lengths (one adult pair at the pelvis). Exactly 0 for a body built from the legacy modules.
+	 */
+	float BalanceLever = 0.f;
+	// --- Wings and fins (phase 7D), 0 for a legacy body ---
+	/** Lift of the wings, in levels of the membrane module (load of the body included). */
+	float Lift = 0.f;
+	/** Push of the paddles in water, in levels of the fins module (load included). */
+	float Paddle = 0.f;
+	int32 Wings = 0;
+	int32 Fins = 0;
 };
 
 /** What the traits give the development (lengths in girths, from the legacy formulas). */

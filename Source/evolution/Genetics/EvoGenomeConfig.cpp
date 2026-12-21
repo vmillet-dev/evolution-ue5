@@ -483,6 +483,24 @@ namespace EvoBodyPlanPrivate
 		B.GrazeEase = 1.f / (1.f + T.GrazeGapPenalty * GrazeGap);
 	}
 
+	/**
+	 * A plan on one pair whose centre of mass stands further in front of its feet than in the legacy biped of the same
+	 * lengths leans forward: balance (and with it speed and grip) as if its tail were lighter. Further back: steadier.
+	 */
+	static void Lean(FEvoBodyPlan& B, float Lever, const FEvoBodyPlanTuning& T, const FEvoBodyGraphTuning& G)
+	{
+		if (B.LegPairs != 1 || Lever == 0.f) { return; }
+		const float OldBalance = B.Balance;
+		// From the legacy formula before its clamp: a long tail has balance to spare before arms in front tip the body over.
+		const float Raw = T.BipedBalanceBase + T.BipedTailBalance * (B.TailLength - T.BipedNeckWeight * B.NeckLength);
+		B.Balance = FMath::Clamp(Raw - G.BalancePerLever * Lever, 0.5f, 1.f);
+		if (B.Balance == OldBalance) { return; }
+		const float SpeedBefore = FMath::Max(0.05f, 1.f - T.BalanceSpeedWeight * (1.f - OldBalance));
+		const float GripBefore = FMath::Max(0.05f, 1.f - T.BalanceGripWeight * (1.f - OldBalance));
+		B.GroundGait *= (1.f - T.BalanceSpeedWeight * (1.f - B.Balance)) / SpeedBefore;
+		B.Grip *= (1.f - T.BalanceGripWeight * (1.f - B.Balance)) / GripBefore;
+	}
+
 	static EEvoBodyForm FormOf(int32 Pairs)
 	{
 		return Pairs <= 0 ? EEvoBodyForm::Serpentine : Pairs == 1 ? EEvoBodyForm::Biped : Pairs == 2 ? EEvoBodyForm::Quadruped : Pairs == 3 ? EEvoBodyForm::Hexapod : EEvoBodyForm::Octopod;
@@ -500,10 +518,12 @@ FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const flo
 	const int32 Whole = FMath::Min(FMath::FloorToInt(Bearing), 8);
 	const float Part = Bearing - Whole;
 	FEvoBodyPlan B = ComputeLegacyBodyPlan(G, TraitValues, C, Whole, D.BearingGrowth);
+	Lean(B, D.BalanceLever, T, GT);
 	if (Whole == 1 && D.Uprightness < 1.f) { Stance(B, D.Uprightness, T, GT); }
 	if (Part > 0.f && Whole < 8)
 	{
 		FEvoBodyPlan Next = ComputeLegacyBodyPlan(G, TraitValues, C, Whole + 1, D.BearingGrowth);
+		Lean(Next, D.BalanceLever, T, GT);
 		if (Whole + 1 == 1 && D.Uprightness < 1.f) { Stance(Next, D.Uprightness, T, GT); }
 		Blend(B, Next, Part);
 		B.LegPairs = FMath::RoundToInt(Bearing);
@@ -531,12 +551,18 @@ FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const flo
 		// Hands (phase 7D): bearing limbs that also grasp or dig run with a shorter stride; tips hold on trunks.
 		if (D.StrideSpent > 0.f) { B.GroundGait *= FMath::Max(0.05f, 1.f - GT.StrideLoss * D.StrideSpent); }
 		if (D.GraspGrip > 0.f) { B.Grip += D.GraspGrip; }
+		// Webbed limbs paddle (wings act through the gliding and flight rules, FEvoBodyPlan::Lift).
+		if (D.Paddle > 0.f) { B.SwimGait *= 1.f + GT.PaddleSwim * D.Paddle; }
 	}
 	B.Grasp = D.Grasp;
 	B.CarryGrasp = D.CarryGrasp;
 	B.Dig = D.Dig;
 	B.StrideSpent = D.StrideSpent;
 	B.Hands = D.Hands;
+	B.Lift = D.Lift;
+	B.Paddle = D.Paddle;
+	B.WingPairs = D.Wings;
+	B.FinPairs = D.Fins;
 	// Bearing legs where the graph puts them, front to back (bodies of their own graph only: legacy ones keep their layout).
 	B.bLegPlaces = !D.bConverted;
 	B.NumLegs = 0;
@@ -552,6 +578,8 @@ FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const flo
 		{
 			B.LegPlace[K] = D.Pairs[Order[K]].X / FMath::Max(B.TrunkLength, 0.1f);
 			B.LegSpan[K] = D.Pairs[Order[K]].Length;
+			B.LegVane[K] = D.Pairs[Order[K]].Vane;
+			B.LegWebbing[K] = D.Pairs[Order[K]].Webbing;
 		}
 	}
 	// The pairs that do not bear are drawn as they are: a bud is seen as a bud.
@@ -567,6 +595,8 @@ FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const flo
 		B.StubDigits[B.NumStubs] = P.Digits;
 		B.StubOpposition[B.NumStubs] = P.Opposition;
 		B.StubClaw[B.NumStubs] = P.Claw;
+		B.StubVane[B.NumStubs] = P.Vane;
+		B.StubWebbing[B.NumStubs] = P.Webbing;
 		++B.NumStubs;
 	}
 	B.ExpressedPairs = D.ExpressedPairs;
@@ -738,7 +768,7 @@ void UEvoGenomeConfig::MarkMutations(const FEvoGenome& Inherited, const FEvoGeno
 			const bool bChanged = Old == INDEX_NONE || Before.Pairs[Old].Identity != P.Identity || Before.Pairs[Old].Growth != P.Growth
 				|| Before.Pairs[Old].Robustness != P.Robustness || Before.Pairs[Old].Position != P.Position || Before.Pairs[Old].Anchor != P.Anchor
 				|| Before.Pairs[Old].Digits != P.Digits || Before.Pairs[Old].Claw != P.Claw || Before.Pairs[Old].Opposition != P.Opposition
-				|| Before.Pairs[Old].Dexterity != P.Dexterity;
+				|| Before.Pairs[Old].Dexterity != P.Dexterity || Before.Pairs[Old].Vane != P.Vane || Before.Pairs[Old].Webbing != P.Webbing;
 			if (bChanged) { Origins.PairsMutated |= static_cast<uint8>(1u << I); }
 			if (Old != INDEX_NONE && Before.Pairs[Old].IsDormant() && P.IsExpressed()) { Origins.PairsReexpressed |= static_cast<uint8>(1u << I); }
 		}
@@ -852,6 +882,10 @@ void UEvoGenomeConfig::MutateBody(FEvoGenome& Child, FRandomStream& Rng, float S
 	};
 	const int32 MaxDigits = FMath::Clamp(Complexity.MaxDigits, 0, EvoCapDigits);
 	const bool bTipLocked = Locked(EEvoBodyOperation::Terminal);
+	// Wing membranes and webbing (phase 7D) draw from a stream of their own too: the tips keep the draws of phase 7D-1.
+	FRandomStream Surfaces(static_cast<int32>(HashCombineFast(static_cast<uint32>(Rng.GetCurrentSeed()), 0x7D1Bu)));
+	const bool bVaneLocked = Locked(EEvoBodyOperation::Vane);
+	const bool bWebbingLocked = Locked(EEvoBodyOperation::Webbing);
 
 	// Pair by pair, in the order of the array (the order the keys appeared in).
 	for (int32 I = 0; I < Body.NumPairs; ++I)
@@ -883,6 +917,16 @@ void UEvoGenomeConfig::MutateBody(FEvoGenome& Child, FRandomStream& Rng, float S
 			const int32 Delta = Tips.FRand() < 0.5f ? -1 : 1;
 			const int32 Digits = FMath::Clamp(static_cast<int32>(P.Digits) + Delta, 0, MaxDigits);
 			if (!bTipLocked && Digits != P.Digits) { P.Digits = static_cast<uint8>(Digits); bChanged = true; }
+		}
+		// Surfaces: a membrane along the limb and webbing between the digits, each by small steps, drawn locked or not.
+		for (int32 Which = 0; Which < 2; ++Which)
+		{
+			if (Surfaces.FRand() >= T.SurfaceChance * Scale) { continue; }
+			const float U1 = FMath::Max(Surfaces.FRand(), 1e-6f);
+			const float U2 = Surfaces.FRand();
+			const float Step = FMath::Sqrt(-2.f * FMath::Loge(U1)) * FMath::Cos(2.f * PI * U2) * T.SurfaceSigma;
+			float& Surface = Which == 0 ? P.Vane : P.Webbing;
+			if (!(Which == 0 ? bVaneLocked : bWebbingLocked)) { Surface = FMath::Clamp(Surface + Step, 0.f, 1.f); bChanged = true; }
 		}
 		if (Roll(T.GrowthChance))
 		{

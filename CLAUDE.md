@@ -93,7 +93,12 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Phase 7D: `evo.TestHands` (`hands.txt`: limbs shared between running, grasping and digging, costs, `EvaluateFoodAccess` on
   fruit and tubers, mutation of the tips on their own derived stream), `evo.TipChance [tips] [digits]` (control runs:
   `bench_hands.txt`), bench line "Bench hands", `hands_views.txt` (podium body 13, a biped with hands), `paths_hand.txt` /
-  `paths_hand_confirm.txt` (forelimb → hand path). Bench reference since 7D-1: `Tools/Fixtures/Witness/7D`.
+  `paths_hand_confirm.txt` (forelimb → hand path), `paths_hand_decide.txt` (grasping claw and thumb on 50 seeds x 5).
+  Wing membranes and webbing (`Vane`, `Webbing` per pair, `FEvoBodyPlan::Lift` / `Paddle` in levels of the Membrane / Fins
+  modules, rules `MinLift` / `MinPaddle`) and the biped's balance from its centre of mass (`BalanceLever`) are checked by
+  `evo.TestHands` too; `evo.TestGaits` adds two bodies (14 winged biped, 15 webbed quadruped) and three "gestures" lines
+  (hand to mouth, hand over hand, wings folded / open / beating); `podium_gestures.txt` films them. Bench reference since
+  then: `Tools/Fixtures/Witness/7D1b` (`7D` holds the 7D-1 numbers).
 - There are no unit tests. Verification = scripted runs (`Tools/Scripts/*.txt`: console commands plus
   `wait <seconds>` lines; `features.txt` tours flora, herds, predators and heatmaps) and the headless bench
   `evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]` (`bench.txt`, `bench_predators.txt`,

@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-21 09:58\n"
-"PO-Revision-Date: 2026-12-21 09:58\n"
+"POT-Creation-Date: 2026-12-21 12:34\n"
+"PO-Revision-Date: 2026-12-21 12:34\n"
 "Language-Team: \n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
@@ -350,8 +350,8 @@ msgid "Reaching the canopy and moving from branch to branch; heavy bodies climb 
 msgstr "Atteindre la canopée et passer de branche en branche ; les corps lourds grimpent mal."
 
 #. Key:	TraitBuds
-#. SourceLocation:	Source/evolution/Genetics/EvoGenomeConfig.cpp(823)
-#: Source/evolution/Genetics/EvoGenomeConfig.cpp(823)
+#. SourceLocation:	Source/evolution/Genetics/EvoGenomeConfig.cpp(853)
+#: Source/evolution/Genetics/EvoGenomeConfig.cpp(853)
 msgctxt "EvoGenome,TraitBuds"
 msgid "Limb buds"
 msgstr "Bourgeons de membres"
@@ -1798,6 +1798,20 @@ msgctxt "EvoData,BurrowPushing"
 msgid "Burrowing with pushing limbs"
 msgstr "Creuser avec des membres qui poussent"
 
+#. Key:	SwimPaddling
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationConfig.cpp(58)
+#: Source/evolution/Simulation/EvoSimulationConfig.cpp(58)
+msgctxt "EvoData,SwimPaddling"
+msgid "Swimming with webbed limbs"
+msgstr "Nager avec des membres palmés"
+
+#. Key:	FlyWings
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationConfig.cpp(59)
+#: Source/evolution/Simulation/EvoSimulationConfig.cpp(59)
+msgctxt "EvoData,FlyWings"
+msgid "Powered flight with wings"
+msgstr "Vol battu avec des ailes"
+
 #. Key:	Grass
 #. SourceLocation:	Source/evolution/Simulation/EvoSimulationEcology.cpp(25)
 #: Source/evolution/Simulation/EvoSimulationEcology.cpp(25)
@@ -1813,36 +1827,36 @@ msgid "Fruit"
 msgstr "Fruits"
 
 #. Key:	SiteA
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationHabitats.cpp(444)
-#: Source/evolution/Simulation/EvoSimulationHabitats.cpp(444)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationHabitats.cpp(446)
+#: Source/evolution/Simulation/EvoSimulationHabitats.cpp(446)
 msgctxt "EvoExperiments,SiteA"
 msgid "Colony A"
 msgstr "Colonie A"
 
 #. Key:	SiteB
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationHabitats.cpp(445)
-#: Source/evolution/Simulation/EvoSimulationHabitats.cpp(445)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationHabitats.cpp(447)
+#: Source/evolution/Simulation/EvoSimulationHabitats.cpp(447)
 msgctxt "EvoExperiments,SiteB"
 msgid "Colony B"
 msgstr "Colonie B"
 
 #. Key:	LandGroup
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationHabitats.cpp(451)
-#: Source/evolution/Simulation/EvoSimulationHabitats.cpp(451)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationHabitats.cpp(453)
+#: Source/evolution/Simulation/EvoSimulationHabitats.cpp(453)
 msgctxt "EvoExperiments,LandGroup"
 msgid "Land {0}"
 msgstr "Terre {0}"
 
 #. Key:	ZoneGroup
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationHabitats.cpp(477)
-#: Source/evolution/Simulation/EvoSimulationHabitats.cpp(477)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationHabitats.cpp(479)
+#: Source/evolution/Simulation/EvoSimulationHabitats.cpp(479)
 msgctxt "EvoExperiments,ZoneGroup"
 msgid "Zone \"{0}\""
 msgstr "Zone « {0} »"
 
 #. Key:	OutsideGroup
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationHabitats.cpp(478)
-#: Source/evolution/Simulation/EvoSimulationHabitats.cpp(478)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationHabitats.cpp(480)
+#: Source/evolution/Simulation/EvoSimulationHabitats.cpp(480)
 msgctxt "EvoExperiments,OutsideGroup"
 msgid "Outside the zone"
 msgstr "Hors zone"

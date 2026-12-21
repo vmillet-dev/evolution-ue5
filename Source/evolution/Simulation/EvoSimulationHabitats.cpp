@@ -16,7 +16,9 @@ bool UEvoSimulationSubsystem::MeetsRule(const FEvoCreature& C, const FEvoAdaptat
 	return C.Phenotype.BodyMass <= Rule.MaxMass && GenomeConfig->GetModuleLevel(C.Genome, Rule.Module) >= Rule.Level
 		&& C.Phenotype.GetTrait(GenomeConfig->FindTrait(Rule.Trait)) >= Rule.Minimum
 		&& C.Phenotype.Body.Undulation >= Rule.MinUndulation
-		&& C.Phenotype.Body.Traction >= Rule.MinTraction;
+		&& C.Phenotype.Body.Traction >= Rule.MinTraction
+		&& C.Phenotype.Body.Lift >= Rule.MinLift
+		&& C.Phenotype.Body.Paddle >= Rule.MinPaddle;
 }
 
 int32 UEvoSimulationSubsystem::AbilitiesOf(const FEvoCreature& C) const

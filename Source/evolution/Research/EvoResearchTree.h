@@ -146,7 +146,7 @@ public:
 
 	/** Nodes and milestones added by later versions of the game (Upgrade): an asset made before them gets them on load. */
 	UPROPERTY() int32 DefaultsVersion = 0;
-	static constexpr int32 CurrentDefaultsVersion = 2;
+	static constexpr int32 CurrentDefaultsVersion = 3;
 	/** Appends what newer versions add (an Id already there is never touched): owner edits are kept. */
 	void Upgrade();
 	virtual void PostLoad() override;

@@ -39,6 +39,25 @@ void UEvoSimulationConfig::UpgradeRules()
 			if (Food) { UpgradeFood(*Food); }
 		}
 	}
+	if (RulesVersion < 3)
+	{
+		// Phase 7D: wings and fins of the body graph. Webbed limbs swim, winged limbs fly, with the same muscles and mass as
+		// the module rules they stand beside (their trait, minimum and mass are copied). Bodies without them: nothing changes.
+		auto AddLike = [this](EEvoAdaptation Ability, FText Name, float FEvoAdaptationRule::* Field, float Minimum)
+		{
+			const bool bPresent = Adaptations.ContainsByPredicate([Ability, Field](const FEvoAdaptationRule& R) { return R.Ability == Ability && R.*Field > 0.f; });
+			const FEvoAdaptationRule* Model = Adaptations.FindByPredicate([Ability](const FEvoAdaptationRule& R) { return R.Ability == Ability && !R.Module.IsNone(); });
+			if (bPresent || !Model) { return; }
+			FEvoAdaptationRule Rule = *Model;
+			Rule.Name = Name;
+			Rule.Module = NAME_None;
+			Rule.Level = 0;
+			Rule.*Field = Minimum;
+			Adaptations.Add(Rule);
+		};
+		AddLike(EEvoAdaptation::Swimming, NSLOCTEXT("EvoData", "SwimPaddling", "Swimming with webbed limbs"), &FEvoAdaptationRule::MinPaddle, 1.f);
+		AddLike(EEvoAdaptation::Flight, NSLOCTEXT("EvoData", "FlyWings", "Powered flight with wings"), &FEvoAdaptationRule::MinLift, 2.f);
+	}
 	RulesVersion = CurrentRulesVersion;
 }
 

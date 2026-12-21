@@ -49,14 +49,24 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 
 ## Notes pour la suite
 
-- **Référence des bancs depuis la 7D-1** : `Tools/Fixtures/Witness/7D`. Pour retrouver la parité avec la 7B, couper les
-  mutations d'extrémité (`evo.TipChance 0 0`, ou leurs valeurs à 0 dans `FEvoBodyGraphTuning`). Les corps fixes et
+- **Référence des bancs depuis les restes de la 7D-1** (21/12/2026) : `Tools/Fixtures/Witness/7D1b` (équilibre par le
+  centre de masse, membranes et palmures). `Tools/Fixtures/Witness/7D` garde les chiffres de la 7D-1. Les corps fixes et
   articulations restent ceux de `Tools/Fixtures/Witness/7C`.
+- **Ailes et nageoires** : une membrane (`Vane`) et une palmure (`Webbing`) par paire, dans le budget du membre ; portance et
+  poussée en niveaux des modules `Membrane` et `Fins` (règles `MinLift`, `MinPaddle`, planage `MinLift`). L'identité d'une
+  paire ne mute toujours pas. Aucune voie du banc ne mesure encore une aile ou une nageoire : à ajouter (membre antérieur →
+  aile en forêt de cimes espacées, patte → palmure sur une côte), avec le coût d'une main en vol et en nage.
+- **Gestes** : ailes, palmures, mains sur l'écorce et à la bouche sont tirés de l'état existant (`FlyAmount`, `Grip`,
+  `EatAmount`) et mesurés au podium (lignes « gestures »). La 7D-2 y branche la portée IK vers une cible et le portage.
+- **Équilibre** : `BalanceLever` (écart de levier sur le bipède ancien) ; l'ancienne formule de la queue garde sa marge
+  avant le plafond, si bien qu'un bipède à longue queue n'est pas gêné par ses bras.
 - **Mains (7D-1)** : les extrémités restent minimes dans les parties ordinaires (aucune main à 30 minutes). La voie
   membre avant → main mesure des effets de 1 à 4 % ; seuls les doigts sont tranchés à 20 × 5. Pour aller plus loin, il
   faudrait plus de graines ou un milieu où le fruit limite davantage (W ≈ 6 dans la forêt à fruits hauts : l'île sature). Le
   premier pas (griffe de prise, +0,011) est le plus faible : à surveiller si la voie ne se franchit jamais (on corrige alors
-  le bénéfice, pas la mutation).
+  le bénéfice, pas la mutation). **Tranché le 21/12/2026** (`paths_hand_decide.txt`, `paths_hand_decide2.txt`, roadmap 7D-1) :
+  griffe de prise non confirmée sur les graines 3000, pouce aussi favorable au témoin forestier. Revoir leur bénéfice
+  (portée dès la griffe, témoin en plaine rase pour le pouce) avant la voie complète.
 - **Spéciations** : plus nombreuses avec les extrémités sur les deux lots de graines (0,6 → 1,9 et 0,2 → 1,3 à 30 minutes).
   Cause non établie : les extrémités ne comptent pas dans la distance génétique. À expliquer avec `bench_speciation.txt`.
 - **Portage (7D-2)** : `FEvoDevelopedBody::CarryGrasp` est déjà la prise des membres qui ne portent pas. Une paire porteuse ne

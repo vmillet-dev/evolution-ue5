@@ -37,7 +37,8 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Mécanismes du corps (phase 7, 20/12/2026) | Ils passent de quatre à six : **manipulation** et **perception** s'ajoutent à masse, locomotion par milieu, stature et appui. Le corps devient un graphe borné (bilatéral, un axe, appendices par paires) : formes ouvertes, effets fermés. Le jeu ne connaît aucune forme cible et reconnaît les formes après coup. En cas d'écart, le cadrage de la phase 7 prime sur la ligne « Plans du corps » ; les anciens génomes gardent le même corps |
 | Perception (phase 7, 20/12/2026) | Des champs par case (lumière, bruit, odeur, chaleur) échantillonnés par les organes, jamais de calcul par paires d'individus. Un champ passe à sa propre fréquence (pas fixe, donc déterministe) quand une mesure l'exige. Aucun sens sans organe visible ni sans coût |
 | Musée entre parties (20/12/2026) | Reporté après la 7B, quand le format du génome est stable : voir 7H |
-| Mains (7D-1, 21/12/2026) | Un membre partage sa force entre course, prise et fouille ; l'appui est servi d'abord (une paire qui porte ne tient qu'assise, et un peu). Les extrémités mutent dans un flux dérivé de celui de la reproduction, sans l'avancer. Le terme des griffes fouisseuses reste dans la digestion des tubercules (le déplacer changerait tous les fouisseurs) ; l'extraction par les membres est un terme à part. Aile et nageoire n'ont pas encore d'usage (`IdentityChance` 0) |
+| Mains (7D-1, 21/12/2026) | Un membre partage sa force entre course, prise et fouille ; l'appui est servi d'abord (une paire qui porte ne tient qu'assise, et un peu). Les extrémités mutent dans un flux dérivé de celui de la reproduction, sans l'avancer. Le terme des griffes fouisseuses reste dans la digestion des tubercules (le déplacer changerait tous les fouisseurs) ; l'extraction par les membres est un terme à part. Ailes et nageoires (21/12/2026) : une membrane et une palmure continues sur chaque paire, dans le même budget ; elles valent des niveaux des modules `Membrane` et `Fins` par des règles à part, et l'identité d'une paire ne mute toujours pas (`IdentityChance` 0) |
+| Équilibre (21/12/2026) | L'ancienne formule de la queue reste celle du bipède ancien ; un corps à graphe y ajoute l'écart de levier de son centre de masse sur ses pieds (nul pour un corps converti). Le banc de la voie juge « non favorable » un témoin dont la borne haute reste sous la marge (+2 %), sans exiger un intervalle étroit du côté négatif |
 | Performance (20/12/2026, après la 7A) | Les optimisations sont reportées à plus tard : les tranches suivantes avancent sans attendre les 144 images/s. L'objectif de la décision 11 (144 images/s, 2 000 individus, ×100) reste la cible de clôture de la phase 7. Chaque tranche mesure son coût (`evo.StepCost`, `frames.txt`) et ne doit pas aggraver les chiffres de la 7A sans le consigner ; `FrameBudgetMs` reste à 9 ms d'ici là |
 
 ## Acquis (prototype actuel)
@@ -1190,10 +1191,9 @@ tard ; ces chiffres servent de référence pour vérifier que les tranches suiva
   (patte, bras, aile, nageoire, aucune) et une place avant ou arrière, pour distinguer membres
   antérieurs et postérieurs. Emplacements d'organes de la tête (yeux, oreilles, museau, antennes),
   requis par la 7F.
-- [ ] Orientation du corps, de l'horizontale au dressé, et centre de masse. L'équilibre du bipède
-  vient du graphe (bassin, queue). *(en cours : centre de masse calculé, redressement seulement avec la
-  paire au bassin ; l'équilibre lit encore l'ancienne formule de la queue, à relier au centre de masse
-  avec la pose de la 7C)*
+- [x] Orientation du corps, de l'horizontale au dressé, et centre de masse. L'équilibre du bipède
+  vient du graphe (bassin, queue). *(fait le 21/12/2026 : l'équilibre ajoute à l'ancienne formule l'écart de levier du
+  centre de masse sur les pieds ; la pose de la 7C penche le tronc d'après lui)*
 - [x] **Bourgeons** : un appendice naît à taille quasi nulle et grandit par régulation, sans saut.
   Duplication et suppression bornées de segments et d'appendices. Taux de mutation structurelle par
   classe, réglés en données.
@@ -1291,10 +1291,10 @@ cette tranche n'est pas terminée.
 
 - [x] Planificateur d'allures dérivé du graphe (nombre et symétrie des membres), IK par membre,
   ondulation de l'axe, équilibre du bipède, membres vestigiaux qui traînent passivement.
-- [ ] Rôles de membre : appui, prise, nage, fouille, vol. Transitions entre allures, virages, pentes,
-  changements de vitesse. *(en cours : appui, moignons qui rament, transitions, virages, pentes et
-  changements de vitesse faits et mesurés ; passages entre couches — montée et descente d'un tronc, branche à branche,
-  terrier, envol, plongée, entrée dans l'eau — faits et mesurés en 7C-2 ; prise et vol avec les mains et les ailes de la 7D)*
+- [x] Rôles de membre : appui, prise, nage, fouille, vol. Transitions entre allures, virages, pentes,
+  changements de vitesse. *(appui, moignons qui rament, transitions, virages, pentes et changements de vitesse en 7C ;
+  passages entre couches en 7C-2 ; ailes repliées, ouvertes et battantes, palmures qui rament, mains sur l'écorce et à la
+  bouche le 21/12/2026, mesurés au podium : 343/343 et trois lignes de gestes)*
 - [x] Vérifier par **métriques automatiques** (glissement des pieds, pénétration du sol, butées
   d'articulation, saccades), en plus des images fixes. Capturer de courtes séquences sur un
   « podium » de douze corps de référence (serpent, bourgeons, saurien, quadrupède, bipède,
@@ -1348,16 +1348,17 @@ dégagé et le suit, trois images par corps).
 
 ### 7D — Mains et manipulation
 
-- [ ] Organe terminal du membre (patte, griffe, main), nombre de doigts borné, opposition,
-  dextérité. Un budget de membre force le compromis entre main, aile, nageoire et course. *(en cours : extrémité
-  héritable, doigts bornés, opposition et dextérité faits en 7D-1 ; le budget partage course, prise et fouille ; aile et
-  nageoire attendent leurs usages)*
+- [x] Organe terminal du membre (patte, griffe, main), nombre de doigts borné, opposition,
+  dextérité. Un budget de membre force le compromis entre main, aile, nageoire et course. *(extrémités en 7D-1 ;
+  membrane portante et palmure dans le même budget le 21/12/2026 : portance et poussée en niveaux des modules, règles de
+  vol, de nage et de planage)*
 - [ ] Mécanisme « manipulation » : accès aux fruits en cime et aux tubercules, grimpe, saisie,
   transport de nourriture ou de petits, lutte. Coût neuronal et énergétique, course plus lente. *(en cours : accès aux
   fruits et aux tubercules, grimpe, coût de coordination et de matière, course plus lente faits en 7D-1 ; saisie, transport
   et lutte en 7D-2)*
-- [ ] Animation : portée IK, poses de prise, grimpe main sur main, manger à la main. *(en cours : mains dessinées,
-  bras libres tenus vers l'avant ; poses et gestes en 7D-2)*
+- [ ] Animation : portée IK, poses de prise, grimpe main sur main, manger à la main. *(en cours : grimpe main sur main
+  et main à la bouche au repas faites et mesurées le 21/12/2026 ; portée IK vers une cible de saisie avec les actions de la
+  7D-2)*
 - [ ] Événements « première forme dressée » et « premières mains préhensiles » dans la chronique
   (liste de premières historiques de la 6D), avec la chaîne d'ancêtres.
 
@@ -1398,6 +1399,18 @@ Conception : [Docs/PHASE_7_CORPS.md](Docs/PHASE_7_CORPS.md), section 7D-1.
 
 Le sens est le bon dans la cible, mais les effets sont de 1 à 4 %. Seuls les doigts sont tranchés. Le banc ne sépare pas des
 effets de cette taille (7A). La voie quadrupède → bipède attend la 7D-2.
+
+**Marches tranchées** (21/12/2026, après l'équilibre par le centre de masse et les ailes) :
+
+| Marche | Cible, graines 1000 | Témoin, graines 1000 | Cible, graines 3000 | Verdict |
+|---|---|---|---|---|
+| Griffe de prise (50 × 5) | **+0,021 [+0,005 ; +0,037]** | −0,019 [−0,047 ; +0,011], non favorable | −0,010 [−0,042 ; +0,017] (50 × 5) | non confirmée |
+| Pouce (100 × 5) | **+0,013 [+0,002 ; +0,024]** | +0,019 [−0,014 ; +0,063] | +0,001 [−0,028 ; +0,034] (20 × 3) | pas propre aux fruits |
+
+La griffe de prise aide sur un lot de graines et pas sur l'autre. Le pouce aide autant sans fruits en hauteur, ce qui
+désigne la prise sur les troncs (le témoin est une forêt) plutôt que la cueillette. Aucune des deux marches ne passe : leur
+bénéfice est à revoir, pas leur mutation. Pistes : une portée utile dès la griffe (`ReachGrasp` 0,15 est 8 fois la prise
+d'une griffe), un témoin en plaine rase pour le pouce.
 
 ### 7E — Facteurs et champs du monde
 

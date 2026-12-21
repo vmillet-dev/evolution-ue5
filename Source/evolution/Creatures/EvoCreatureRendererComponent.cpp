@@ -547,6 +547,7 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		{
 			Pose.WalkAmount = 0.f;
 			Pose.GlideAmount = 0.83f + 0.17f * FMath::Sin(C.Age * 14.f);
+			Pose.FlyAmount = 1.f;
 		}
 		Pose.EatAmount = C.State == EEvoCreatureState::Eating ? 1.f : 0.f;
 		Pose.Time = RealTime;
@@ -588,6 +589,9 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 				Pose.WalkAmount = Move.Walk;
 				Pose.SwimAmount = Move.Swim;
 				Pose.GlideAmount = Move.Glide * (0.83f + 0.17f * FMath::Sin(C.Age * 14.f));
+				// Taking off into the air or landing from it: the wings beat as they open.
+				const uint8 AirLayer = static_cast<uint8>(EEvoHabitatLayer::Air);
+				Pose.FlyAmount = C.Layer == AirLayer || C.TargetLayer == AirLayer ? Move.Glide : 0.f;
 				Pose.LeapAmount = Move.Leap;
 				Pose.Grip = Move.Grip;
 				Pose.Support = Move.Support;
@@ -793,6 +797,7 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 		In.AlertAmount = Pose.AlertAmount;
 		In.SwimAmount = Pose.SwimAmount;
 		In.GlideAmount = Pose.GlideAmount;
+		In.FlyAmount = Pose.FlyAmount;
 		In.LeapAmount = Pose.LeapAmount;
 		In.Grip = Pose.Grip;
 		In.Fade = Pose.Fade;
