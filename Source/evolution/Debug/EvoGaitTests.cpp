@@ -9,7 +9,13 @@
 #include "Genetics/EvoBodyGraph.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "Core/EvoOrbitCameraPawn.h"
+#include "Core/EvoPlayerController.h"
+#include "Planet/EvoHexGrid.h"
+#include "Planet/EvoPlanet.h"
+#include "Planet/EvoSkyEnvironment.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -243,6 +249,45 @@ namespace EvoGaitTests
 		UE_LOG(LogEvolution, Display, TEXT("evo.TestGaits: %s (%d of %d body x path x frame rate rows within the thresholds: slip p95 <= %.2f, depth p95 <= %.2f and max <= %.2f limb lengths, no knee past %.0f deg) -> %s"),
 			Failed == 0 ? TEXT("PASSED") : TEXT("FAILED"), Rows - Failed, Rows, MaxSlipP95, MaxDepthP95, MaxDepth, MinKnee, *FPaths::ConvertRelativePathToFull(Folder / TEXT("gaits.csv")));
 	}
+
+	/** Gives a podium body to a living adult in the open and follows it (disposable world): its gait as the game draws it. */
+	static void Podium(const TArray<FString>& Args, UWorld* World)
+	{
+		auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
+		if (!Config) { return; }
+		const TArray<FBody> Bodies = MakeBodies(*Config);
+		const int32 Wanted = Args.Num() ? FCString::Atoi(*Args[0]) : 0;
+		if (!Bodies.IsValidIndex(Wanted)) { UE_LOG(LogEvolution, Display, TEXT("evo.Podium: %d bodies (0 to %d)"), Bodies.Num(), Bodies.Num() - 1); return; }
+		const FEvoCreature* Model = nullptr;
+		auto Cover = [Sim](const FEvoCreature& Who)
+		{
+			float Sum = 4.f * Sim->GetTreeCover()[Who.Cell];
+			for (const int32 Near : Sim->GetGrid().GetNeighbors(Who.Cell)) { Sum += Sim->GetTreeCover()[Near] + (Sim->GetAltitudes()[Near] < 0.f ? 0.5f : 0.f); }
+			return Sum;
+		};
+		for (const FEvoCreature& C : Sim->GetCreatures())
+		{
+			if (!C.bAlive || C.Archetype != 0 || C.Layer != static_cast<uint8>(EEvoHabitatLayer::Ground)) { continue; }
+			if (!Model || Cover(C) < Cover(*Model)) { Model = &C; }
+		}
+		AEvoPlanet* Planet = nullptr;
+		for (TActorIterator<AEvoPlanet> It(World); It; ++It) { Planet = *It; }
+		if (!Model || !Planet) { return; }
+		const int32 Id = Model->Id, Cell = Model->Cell;
+		Sim->DevSetGenome(Id, Bodies[Wanted].Genome);
+		const FVector Direction = Planet->GetCellNormal(Cell);
+		for (TActorIterator<AEvoSkyEnvironment> It(World); It; ++It) { It->PointSunAt((Direction + FVector(0.f, 0.f, 0.35f)).GetSafeNormal()); }
+		if (AEvoPlayerController* Controller = Cast<AEvoPlayerController>(World->GetFirstPlayerController()))
+		{
+			if (AEvoOrbitCameraPawn* Camera = Cast<AEvoOrbitCameraPawn>(Controller->GetPawn())) { Camera->JumpTo(Direction, Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 0.022f); }
+			Controller->FollowCreature(Id);
+		}
+		UE_LOG(LogEvolution, Display, TEXT("evo.Podium %d: %s on creature %d"), Wanted, *Bodies[Wanted].Name, Id);
+	}
+
+	static FAutoConsoleCommandWithWorldAndArgs PodiumCommand(TEXT("evo.Podium"), TEXT("evo.Podium <body> [altitude]: gives a body of the gait podium to a living adult and follows it (disposable world)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Podium));
 
 	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.TestGaits"), TEXT("evo.TestGaits: twelve reference bodies walked, started and stopped, turned, on a slope, swimming and gliding at 30, 60, 120 and 144 fps; slip, penetration, joint limits and jerk of every limb (Saved/Gaits/gaits.csv)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Run));

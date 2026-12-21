@@ -161,5 +161,7 @@ comme le rendu les tient près de la caméra.
 
 Les saccades (troisième différence dans le repère du corps) et les pas rapides forcés sont publiés sans être jugés.
 
-**Les sorties** : \`Saved/Gaits/gaits.csv\` (une ligne par corps, trajet et fréquence d'image). \`evo.FootAnchors 0|1\`
-coupe ou remet les ancres ; \`visuals_anchors.txt\` mesure leur coût sur une même scène.
+**Les sorties** : `Saved/Gaits/gaits.csv` (une ligne par corps, trajet et fréquence d'image). `evo.Podium <corps> [altitude]`
+donne un corps du podium à un adulte en terrain dégagé et le suit. `podium.txt` en capture trois images par corps
+(`podium_*.png`). `evo.FootAnchors 0|1`
+coupe ou remet les ancres ; `visuals_anchors.txt` mesure leur coût sur une même scène.

@@ -1297,7 +1297,7 @@ cette tranche n'est pas terminée.
   d'articulation, saccades), en plus des images fixes. Capturer de courtes séquences sur un
   « podium » de douze corps de référence (serpent, bourgeons, saurien, quadrupède, bipède,
   hexapode, long cou, grimpeur, planeur, nageur…). *(en cours : métriques automatiques faites,
-  216/216 dans les seuils ; séquences capturées et montée complète du grimpeur à faire)*
+  216/216 dans les seuils, séquences capturées `podium.txt` ; montée complète du grimpeur à faire)*
 - [x] Coût d'affichage mesuré par `evo.Visuals` : pas d'acteur par créature, LOD des membres. Pièces
   et animations Blender toujours remplaçables par Data Asset.
 
@@ -1320,8 +1320,9 @@ Conception : [Docs/PHASE_7_CORPS.md](Docs/PHASE_7_CORPS.md), section 7C.
   changées pour les seuls corps sans pattes.
 - **Coût** : les ancres sont sans écart mesurable sur une même scène (285 animaux, 2,1 à 2,4 ms de mise à jour).
 
-Reste à faire : les séquences capturées par corps, la montée complète du grimpeur, la mesure du coût avant et après à
-effectif égal.
+Séquences par corps : `Tools/Scripts/podium.txt` (`evo.Podium <corps>` donne un corps du podium à un adulte en terrain
+dégagé et le suit, trois images par corps). Reste à faire : la montée complète du grimpeur, les transitions de couche et la
+mesure du coût avant et après à effectif égal.
 
 ### 7D — Mains et manipulation
 

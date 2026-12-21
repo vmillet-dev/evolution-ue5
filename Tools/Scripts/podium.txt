@@ -1,0 +1,121 @@
+# Phase 7C: the podium bodies as the game draws them, each given to a living adult in the open and followed, three
+# frames a second apart while it walks (Saved\Screenshots\WindowsEditor\Evolution\podium_*.png). Disposable world.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\podium.txt
+wait 3
+evo.NewGame 8919
+evo.Skip 300
+evo.Speed 1
+evo.Gallery close
+evo.Podium 0 0.02
+wait 2
+evo.Shot podium_00_a noui
+wait 1
+evo.Shot podium_00_b noui
+wait 1
+evo.Shot podium_00_c noui
+wait 1
+evo.Podium 1 0.02
+wait 2
+evo.Shot podium_01_a noui
+wait 1
+evo.Shot podium_01_b noui
+wait 1
+evo.Shot podium_01_c noui
+wait 1
+evo.Podium 2 0.02
+wait 2
+evo.Shot podium_02_a noui
+wait 1
+evo.Shot podium_02_b noui
+wait 1
+evo.Shot podium_02_c noui
+wait 1
+evo.Podium 3 0.02
+wait 2
+evo.Shot podium_03_a noui
+wait 1
+evo.Shot podium_03_b noui
+wait 1
+evo.Shot podium_03_c noui
+wait 1
+evo.Podium 4 0.02
+wait 2
+evo.Shot podium_04_a noui
+wait 1
+evo.Shot podium_04_b noui
+wait 1
+evo.Shot podium_04_c noui
+wait 1
+evo.Podium 5 0.02
+wait 2
+evo.Shot podium_05_a noui
+wait 1
+evo.Shot podium_05_b noui
+wait 1
+evo.Shot podium_05_c noui
+wait 1
+evo.Podium 6 0.02
+wait 2
+evo.Shot podium_06_a noui
+wait 1
+evo.Shot podium_06_b noui
+wait 1
+evo.Shot podium_06_c noui
+wait 1
+evo.Podium 7 0.02
+wait 2
+evo.Shot podium_07_a noui
+wait 1
+evo.Shot podium_07_b noui
+wait 1
+evo.Shot podium_07_c noui
+wait 1
+evo.Podium 8 0.02
+wait 2
+evo.Shot podium_08_a noui
+wait 1
+evo.Shot podium_08_b noui
+wait 1
+evo.Shot podium_08_c noui
+wait 1
+evo.Podium 9 0.02
+wait 2
+evo.Shot podium_09_a noui
+wait 1
+evo.Shot podium_09_b noui
+wait 1
+evo.Shot podium_09_c noui
+wait 1
+evo.Podium 10 0.02
+wait 2
+evo.Shot podium_10_a noui
+wait 1
+evo.Shot podium_10_b noui
+wait 1
+evo.Shot podium_10_c noui
+wait 1
+evo.Podium 11 0.02
+wait 2
+evo.Shot podium_11_a noui
+wait 1
+evo.Shot podium_11_b noui
+wait 1
+evo.Shot podium_11_c noui
+wait 1
+evo.Podium 12 0.02
+wait 2
+evo.Shot podium_12_a noui
+wait 1
+evo.Shot podium_12_b noui
+wait 1
+evo.Shot podium_12_c noui
+wait 1
+evo.Podium 13 0.02
+wait 2
+evo.Shot podium_13_a noui
+wait 1
+evo.Shot podium_13_b noui
+wait 1
+evo.Shot podium_13_c noui
+wait 1
+evo.Quit

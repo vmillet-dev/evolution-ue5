@@ -425,3 +425,12 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   - galerie : 1 000 génomes, 0 invalide ;
   - `visuals_anchors.txt` (graine 8919, minute 30, 285 animaux dessinés) : mise à jour 2,20–2,41 ms sans ancres et
     2,12–2,22 ms avec, puis près du sol 1,32–1,40 contre 1,41–1,63 ms : écart dans le bruit.
+- 21/12/2026 : 7C-2 (partiel) : séquences du podium. `evo.Podium <corps>` donne un corps du podium à un adulte en terrain
+  dégagé et le suit. `podium.txt` capture 42 images : quatorze corps, trois images chacun en marche, graine 8919 à la
+  minute 5.
+  Vu sur les captures :
+  - le bipède se tient sur ses deux pieds, équilibré par sa queue ;
+  - l'axe long marche sur ses huit paires réparties le long du tronc ;
+  - les bourgeons du serpent sont de petits moignons sur les flancs.
+
+  Reste : la montée du grimpeur, les transitions de couche et le coût à effectif égal.

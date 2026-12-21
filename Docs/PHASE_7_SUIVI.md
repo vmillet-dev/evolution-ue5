@@ -5,9 +5,8 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 ## Prochain lot
 
 **7C-2 — fin de C3 : séquences du podium.** La 7C-1 est faite (21/12/2026), avec les métriques du podium
-(`evo.TestGaits`, 216/216 dans les seuils). Reste :
-- les séquences capturées par corps (`evo.Podium`), dont la montée complète du grimpeur (sol, tronc, cime, branche,
-  retour) ;
+(`evo.TestGaits`, 216/216 dans les seuils). Les séquences par corps sont faites (`podium.txt` : trois images par corps en marche, 42 captures). Reste :
+- la montée complète du grimpeur (sol, tronc, cime, branche, retour), qui demande de piloter l'animal ;
 - les transitions de couche (terrier, eau, décollage) ;
 - l'import des courbes Blender pour les nouveaux gestes ;
 - le coût d'affichage avant et après à effectif égal.
