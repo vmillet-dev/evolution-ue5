@@ -449,3 +449,32 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     (197 et 3 388 à mi-hauteur). Médianes 1,14 → 1,39 ms (figé, mi-hauteur), 1,18 → 1,14 (figé, sol), 1,70 → 1,61 et
     1,29 → 1,51 (en partie). Deux surcoûts corrigés : ancres dans l'état de chaque animal (−0,1 ms) et contrôle de couche
     sur chaque marcheur (−0,1 ms). Reste 0,05 à 0,19 ms dans la boucle sur tous les animaux (individu plus gros depuis la 7B).
+- 21/12/2026 : 7D-1 : un même membre pour plusieurs usages, et la prise (D1, D2). Chaque paire du graphe a une extrémité
+  héritable : doigts (0 à 5), griffe, opposition, dextérité. Course, prise et fouille se partagent la force du membre, et
+  l'appui est servi d'abord. La dextérité coûte de la coordination, l'extrémité de la matière ; la course ralentit.
+  `EvaluateFoodAccess` est la règle commune du repas, du choix de destination, de la valeur d'un aliment et de la
+  performance : les fruits se cueillent plus vite et jusqu'aux derniers, et les tubercules s'arrachent depuis le sol là où
+  un terrier pourrait s'ouvrir.
+  Le reste :
+  - les mutations d'extrémité tirent dans un flux dérivé, sans avancer celui de la reproduction ;
+  - nœud « Mains », forme « Préhenseur », sauvegarde v14 ;
+  - mains dessinées au bout des bras libres, bipède à mains au podium ;
+  - `evo.TestHands`, `evo.TipChance`, ligne « Bench hands ».
+
+  Vérifié :
+  - parité : mutations d'extrémité à 0, 30 graines identiques au témoin 7B ; corps et articulations identiques au témoin 7C ;
+  - `evo.TestHands` 40/40 ; `evo.TestBodyGraph` PASSED (1 030 anciens corps bit à bit) ; podium 280/280 ; validateur 35/35 ;
+    recherche 3/3 ; sauvegardes v2 à v13 relues (permutation au même checksum) ; `evo.FindGlide 64352` trouve un vol (833 s) ;
+  - mesures : une patte avant porteuse de dextérité 0,4 prend 0,008 et perd 8,5 % de vitesse. Un bras libre prend 0,018,
+    0,060 puis 0,131 (griffe de prise, doigts, pouce) ; avec le pouce, les fruits se cueillent 44 % plus vite et jusqu'à un
+    seuil abaissé de 70 % ;
+  - nouvelle référence `Tools/Fixtures/Witness/7D` : population 44,9 / 42,0 / 410,6 (7B : 54,5 / 71,6 / 512,2), 30 rejeux
+    identiques, 0,167 / 0,167 / 0,202 ms par pas (7B : 0,172 / 0,175 / 0,217) ;
+  - témoin sur les graines 3000 : population à 30 minutes de 489 sans mutations d'extrémité et de 553 avec, donc l'écart des
+    graines 1000 est le chaos des parties. Dans les deux lots, il y a plus de spéciations avec les extrémités (0,6 → 1,9 et
+    0,2 → 1,3), à suivre ;
+  - voie membre avant → main : 20 × 5 sur la forêt à fruits hauts. Doigts +0,040 [+0,014 ; +0,070], et −0,027 au témoin sans
+    fruits ni tubercules. Griffe de prise +0,011 et pouce +0,005, non tranchés. Graines 3000 : +0,018 / +0,021 / +0,017.
+    Les griffes fouisseuses (7A) donnent +0,24 et +0,41.
+  - le premier témoin (forêt sans fruits mais avec tubercules) donnait un faux avantage à la griffe de prise, qui extrait les
+    tubercules : témoins corrigés, sans fruits ni tubercules.

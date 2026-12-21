@@ -4,10 +4,13 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
-**7D-1 — D1 et D2 : membres et préhension.** La 7C est faite (21/12/2026) : pose pilotée par les appuis (7C-1), puis
-passages entre couches, montée complète du grimpeur et coût à effectif égal (7C-2). Lire la section 7D de l'instruction
-technique et [PHASE_7_CORPS.md](PHASE_7_CORPS.md) (sections 7C et 7C-2 : repères de pose `FEvoSkeletonPose::Marks`, sur lesquels
-les pièces de la 7D s'attachent).
+**7D-2 — D3 et D4 : actions et premières historiques.** La 7D-1 est faite (21/12/2026) : extrémités des membres, partage
+course/prise/fouille, `EvaluateFoodAccess`. Lire les sections D3 et D4 de l'instruction technique et la section 7D-1 de
+[PHASE_7_CORPS.md](PHASE_7_CORPS.md). À livrer :
+- actions (saisir, porter, manger, porter un petit, lutter) sauvées dans `FEvoCreatureSave`, avec le bilan de stock ;
+- poses de prise et gestes (IK vers la cible, main vers la bouche, grimpe main sur main) ;
+- premières « pattes retrouvées », « forme dressée », « mains préhensiles » ;
+- voie quadrupède → bipède (marche `FreeHands`).
 
 ## À lire au début d'une session
 
@@ -34,7 +37,7 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [x] | 7B-3 | B4 et B5 : recherche, spéciation, sauvegarde |
 | [x] | 7C-1 | C1 et C2 : pose pilotée par les appuis (et métriques du podium) |
 | [x] | 7C-2 | C3 : podium et métriques (et passages entre couches, coût à effectif égal) |
-| [ ] | 7D-1 | D1 et D2 : membres et préhension |
+| [x] | 7D-1 | D1 et D2 : membres et préhension |
 | [ ] | 7D-2 | D3 et D4 : actions et premières historiques |
 | [ ] | 7E-1 | E1 et E2 : champs, cadence, sauvegarde |
 | [ ] | 7E-2 | E3 et E4 : effets, thermorégulation, cartes |
@@ -45,6 +48,19 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [ ] | 7H | H1 et H2 : musée commun |
 
 ## Notes pour la suite
+
+- **Référence des bancs depuis la 7D-1** : `Tools/Fixtures/Witness/7D`. Pour retrouver la parité avec la 7B, couper les
+  mutations d'extrémité (`evo.TipChance 0 0`, ou leurs valeurs à 0 dans `FEvoBodyGraphTuning`). Les corps fixes et
+  articulations restent ceux de `Tools/Fixtures/Witness/7C`.
+- **Mains (7D-1)** : les extrémités restent minimes dans les parties ordinaires (aucune main à 30 minutes). La voie
+  membre avant → main mesure des effets de 1 à 4 % ; seuls les doigts sont tranchés à 20 × 5. Pour aller plus loin, il
+  faudrait plus de graines ou un milieu où le fruit limite davantage (W ≈ 6 dans la forêt à fruits hauts : l'île sature). Le
+  premier pas (griffe de prise, +0,011) est le plus faible : à surveiller si la voie ne se franchit jamais (on corrige alors
+  le bénéfice, pas la mutation).
+- **Spéciations** : plus nombreuses avec les extrémités sur les deux lots de graines (0,6 → 1,9 et 0,2 → 1,3 à 30 minutes).
+  Cause non établie : les extrémités ne comptent pas dans la distance génétique. À expliquer avec `bench_speciation.txt`.
+- **Portage (7D-2)** : `FEvoDevelopedBody::CarryGrasp` est déjà la prise des membres qui ne portent pas. Une paire porteuse ne
+  peut rien porter en marchant.
 
 - Fait : sauvegarde témoin `EvoV12.sav` (chargée par `saves.txt`). Depuis la 7B-2, la référence des bancs est
   `Tools/Fixtures/Witness/7B`. Après tout changement :

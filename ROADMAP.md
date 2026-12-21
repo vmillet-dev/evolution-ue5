@@ -1349,15 +1349,55 @@ dégagé et le suit, trois images par corps).
 ### 7D — Mains et manipulation
 
 - [ ] Organe terminal du membre (patte, griffe, main), nombre de doigts borné, opposition,
-  dextérité. Un budget de membre force le compromis entre main, aile, nageoire et course.
+  dextérité. Un budget de membre force le compromis entre main, aile, nageoire et course. *(en cours : extrémité
+  héritable, doigts bornés, opposition et dextérité faits en 7D-1 ; le budget partage course, prise et fouille ; aile et
+  nageoire attendent leurs usages)*
 - [ ] Mécanisme « manipulation » : accès aux fruits en cime et aux tubercules, grimpe, saisie,
-  transport de nourriture ou de petits, lutte. Coût neuronal et énergétique, course plus lente.
-- [ ] Animation : portée IK, poses de prise, grimpe main sur main, manger à la main.
+  transport de nourriture ou de petits, lutte. Coût neuronal et énergétique, course plus lente. *(en cours : accès aux
+  fruits et aux tubercules, grimpe, coût de coordination et de matière, course plus lente faits en 7D-1 ; saisie, transport
+  et lutte en 7D-2)*
+- [ ] Animation : portée IK, poses de prise, grimpe main sur main, manger à la main. *(en cours : mains dessinées,
+  bras libres tenus vers l'avant ; poses et gestes en 7D-2)*
 - [ ] Événements « première forme dressée » et « premières mains préhensiles » dans la chronique
   (liste de premières historiques de la 6D), avec la chaîne d'ancêtres.
 
 **Validation** — Voies quadrupède → bipède et membre antérieur → main avec témoins (forêt dense sans
 fruits en hauteur, plaine rase). Aucun outil ni culture : hors périmètre.
+
+#### 7D-1 — Un même membre pour plusieurs usages, et la prise (21/12/2026)
+
+Conception : [Docs/PHASE_7_CORPS.md](Docs/PHASE_7_CORPS.md), section 7D-1.
+
+- **Extrémité héritable** de chaque paire : doigts (0 à 5), griffe, opposition, dextérité. Toutes à 0 pour un ancien corps
+  (patte aux doigts soudés). Une main a au moins trois doigts et un pouce.
+- **Budget du membre** : course, prise et fouille se partagent sa force (demandes divisées par `max(1, somme)`). L'appui est
+  servi d'abord : une patte avant porteuse avec une dextérité de 0,4 ne prend que 0,008 et coûte 8,5 % de vitesse. Un bras
+  libre prend de plus en plus d'une marche à l'autre : 0,018 (griffe de prise), 0,060 (doigts), 0,131 (pouce). La
+  dextérité se paie en coordination, doigts, griffe et pouce en matière.
+- **Accès à la nourriture** (`EvaluateFoodAccess`, une seule règle pour le repas, le choix de destination, la valeur d'un
+  aliment et la performance) : avec le pouce, les fruits sont cueillis 44 % plus vite, jusqu'à un seuil abaissé de 70 %.
+  Une griffe ou une main arrache les tubercules depuis le sol, là où un terrier pourrait s'ouvrir.
+- **Mutation** des extrémités dans un flux dérivé de celui de la reproduction. Nœud de recherche « Mains », forme
+  « Préhenseur » active, sauvegarde v14 (témoin `EvoV13.sav`).
+- **Parité** : mutations des extrémités coupées, les 30 parties sont identiques au témoin 7B, et les corps et articulations
+  au témoin 7C. Actives, les tirages des autres mutations ne changent pas. Nouvelle référence de banc :
+  `Tools/Fixtures/Witness/7D`, avec une population de 44,9 / 42,0 / 410,6 à 10, 12 et 30 minutes (7B : 54,5 / 71,6 / 512,2).
+- **Ce n'est pas une charge** : sur les graines réservées 3000, la population à 30 minutes est de 489 sans mutations
+  d'extrémité et de 553 avec (`bench_hands.txt`, mesuré avant que la portée soit pleine à 0,15 de prise). Dans les parties
+  ordinaires, les extrémités restent minimes : dextérité moyenne 0,05 ; 6 % de la force des pattes porteuses ne sert pas à
+  courir, soit une foulée réduite de 4 % ; aucune main à 30 minutes.
+- **Contrôles** : `evo.TestHands` 40/40, `evo.TestBodyGraph` (1 030 anciens corps bit à bit), podium 280/280 (13 corps, dont
+  le bipède à mains), validateur 35/35, recherche 3/3, sauvegardes v2 à v13.
+
+| Voie membre avant → main | Forêt à fruits hauts, 20 × 5 | Graines 3000, 10 × 3 | Témoin sans fruits ni tubercules, 20 × 5 |
+|---|---|---|---|
+| Griffe de prise | +0,011 [−0,014 ; +0,039] | +0,018 | +0,047 [+0,009 ; +0,083] |
+| Doigts | **+0,040 [+0,014 ; +0,070]** | +0,021 | −0,027 [−0,059 ; +0,006] |
+| Pouce | +0,005 [−0,043 ; +0,047] | +0,017 | +0,013 |
+| Griffes fouisseuses (7A) | **+0,24 [+0,06 ; +0,47]** (sol à tubercules) | +0,41 | +0,02 (plaine sans tubercules) |
+
+Le sens est le bon dans la cible, mais les effets sont de 1 à 4 %. Seuls les doigts sont tranchés. Le banc ne sépare pas des
+effets de cette taille (7A). La voie quadrupède → bipède attend la 7D-2.
 
 ### 7E — Facteurs et champs du monde
 

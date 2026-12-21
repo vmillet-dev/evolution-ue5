@@ -90,6 +90,10 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `Creatures/EvoLayerMoves.*`; reference `Tools/Fixtures/Witness/7C/gaits.csv`), `evo.Podium <body> [alt] [forest|shore]`,
   `evo.PodiumMove <layer>` (`podium.txt`, `podium_moves.txt`), `cost_scene.txt` / `cost_compare.txt` (display cost at equal
   population against a copy of the project before 7B).
+  Phase 7D: `evo.TestHands` (`hands.txt`: limbs shared between running, grasping and digging, costs, `EvaluateFoodAccess` on
+  fruit and tubers, mutation of the tips on their own derived stream), `evo.TipChance [tips] [digits]` (control runs:
+  `bench_hands.txt`), bench line "Bench hands", `hands_views.txt` (podium body 13, a biped with hands), `paths_hand.txt` /
+  `paths_hand_confirm.txt` (forelimb → hand path). Bench reference since 7D-1: `Tools/Fixtures/Witness/7D`.
 - There are no unit tests. Verification = scripted runs (`Tools/Scripts/*.txt`: console commands plus
   `wait <seconds>` lines; `features.txt` tours flora, herds, predators and heatmaps) and the headless bench
   `evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]` (`bench.txt`, `bench_predators.txt`,
