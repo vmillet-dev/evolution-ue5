@@ -2,6 +2,7 @@
 
 #include "Simulation/EvoWorldFields.h"
 #include "Planet/EvoHexGrid.h"
+#include "Async/ParallelFor.h"
 
 #define LOCTEXT_NAMESPACE "EvoFields"
 
@@ -326,35 +327,32 @@ void FEvoWorldFields::AdvanceScent(const FEvoHexGrid& Grid, const FEvoScentSetti
 	const float Wash = Settings.RainWash * Span;
 	Washed.SetNumUninitialized(N);
 	for (int32 Cell = 0; Cell < N; ++Cell) { Washed[Cell] = Rain[Cell] > 0.f ? FMath::Exp(-Wash * Rain[Cell]) : 1.f; }
-	// Every channel in one pass over the edges (the same shares for all), then fade, wash, cap and floor.
+	// Every channel over the edges (the same shares for all), then fade, wash, cap and floor.
 	ScratchChannels.SetNum(Channels);
 	for (TArray<float>& Out : ScratchChannels)
 	{
 		Out.SetNumUninitialized(N);
 		FMemory::Memzero(Out.GetData(), N * sizeof(float));
 	}
-	int32 Edge = 0;
-	for (int32 Cell = 0; Cell < N; ++Cell)
-	{
-		const TConstArrayView<int32> Neighbors = Grid.GetNeighbors(Cell);
-		if (Scented[Cell])
-		{
-			for (int32 Ch = 0; Ch < Channels; ++Ch)
-			{
-				const float Amount = Scent[Ch][Cell];
-				if (Amount <= 0.f) { continue; }
-				float* Out = ScratchChannels[Ch].GetData();
-				Out[Cell] += Amount * Keep[Cell];
-				for (int32 K = 0; K < Neighbors.Num(); ++K) { Out[Neighbors[K]] += Amount * EdgeShares[Edge + K]; }
-			}
-		}
-		Edge += Neighbors.Num();
-	}
-	for (int32 Ch = 0; Ch < Channels; ++Ch)
+	// A channel never reads another one: one per thread, the edges always in the order of the cells.
+	ParallelFor(Channels, [&](int32 Ch)
 	{
 		const FEvoScentChannel& Channel = Settings.Channels[Ch];
 		TArray<float>& Field = Scent[Ch];
 		const TArray<float>& Moved = ScratchChannels[Ch];
+		float* Out = ScratchChannels[Ch].GetData();
+		int32 Edge = 0;
+		for (int32 Cell = 0; Cell < N; ++Cell)
+		{
+			const TConstArrayView<int32> Neighbors = Grid.GetNeighbors(Cell);
+			const float Amount = Field[Cell];
+			if (Amount > 0.f)
+			{
+				Out[Cell] += Amount * Keep[Cell];
+				for (int32 K = 0; K < Neighbors.Num(); ++K) { Out[Neighbors[K]] += Amount * EdgeShares[Edge + K]; }
+			}
+			Edge += Neighbors.Num();
+		}
 		const float Fade = FMath::Pow(0.5f, Span / FMath::Max(0.5f, Channel.HalfLife));
 		if (Channel.bTrail && TrackInverse.Num() == N)
 		{
@@ -365,14 +363,14 @@ void FEvoWorldFields::AdvanceScent(const FEvoHexGrid& Grid, const FEvoScentSetti
 				const float Value = Moved[Cell] > 0.f ? FMath::Min(Channel.Max, Moved[Cell] * FMath::Exp2(-Halvings * TrackInverse[Cell]) * Washed[Cell]) : 0.f;
 				Field[Cell] = Value >= Settings.Floor ? Value : 0.f;
 			}
-			continue;
+			return;
 		}
 		for (int32 Cell = 0; Cell < N; ++Cell)
 		{
 			const float Value = FMath::Min(Channel.Max, Moved[Cell] * Fade * Washed[Cell]);
 			Field[Cell] = Value >= Settings.Floor ? Value : 0.f;
 		}
-	}
+	});
 }
 
 void FEvoWorldFields::MakeShares(const FEvoHexGrid& Grid, TConstArrayView<FVector3f> Directions, TConstArrayView<FVector3f> WindField, float Dt, float Diffusion, float MaxOutflow,

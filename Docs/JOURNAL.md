@@ -640,3 +640,9 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   flore fixées à la planète (recalculées de toutes les instances à chaque image auparavant) ; un bloc d'instances déjà affiché tel
   quel n'est plus renvoyé. À ×1 et 2 000 animaux : 219 i/s en orbite, 250 à mi-hauteur, 287 au sol ; 95 % des images sous 4,6 à
   5,3 ms (`frames_quick.txt`). Mêmes captures qu'à l'étape 1 (0,30 % des pixels au plus).
+- **2026-12-22 — Performances, étape 4 : le pas de simulation.** Cas d'essai refait : les copies de fondateurs meurent de faim et
+  coûtent deux fois moins que de vrais animaux ; `step_cost.txt` prend un monde fertile qui en nourrit 2 000. Sur ce monde, le pas
+  passe de 0,95 à 0,73 ms (déjà 0,1 ms gagnée avant cette mesure). Nourritures, plantes, biomes et odeurs par plages de cellules en
+  parallèle ; environnement et chaleur de chaque animal préparés en parallèle ; ce qu'un corps tire de chaque aliment gardé avec
+  lui (recalculé si une règle change) ; génome et détails du corps rangés à part (un animal occupait 3,4 Ko, tous déplacés à chaque
+  mort) ; anneaux de cellules gardés. `BenchParallel.ps1` : témoin en 52 s au lieu de 164, 30 graines et 30 rejeux identiques à 7E2.

@@ -3,6 +3,7 @@
 
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoParallel.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Planet/EvoHexGrid.h"
 
@@ -251,26 +252,24 @@ void UEvoSimulationSubsystem::UpdateFieldsBeforeDecisions(float Dt)
 	W.EmittedLayers = W.PendingLayers;
 	W.PendingLayers = 0;
 	W.HeatLayers = 0;
+	PrepareCreatures();
 	const int32 Channels = W.Scent.Num();
 	// Channels fed by each kind of source (EEvoScentSource), as bit masks.
 	int32 SourceOf[static_cast<int32>(EEvoScentSource::Carcass) + 1];
 	for (int32& Source : SourceOf) { Source = 0; }
 	const TArray<FEvoScentChannel>& ChannelSettings = S.Scent.Channels;
 	for (int32 C = 0; C < Channels; ++C) { SourceOf[static_cast<int32>(ChannelSettings[C].Source)] |= 1 << C; }
-	for (FEvoCreature& C : Creatures)
+	for (int32 Index = 0; Index < Creatures.Num(); ++Index)
 	{
+		const FEvoCreature& C = Creatures[Index];
 		if (!C.bAlive || !W.Daylight.IsValidIndex(C.Cell) || C.Layer >= EvoLayerCount) { continue; }
 		const float Mass = C.Phenotype.BodyMass;
-		// Thermal response of the step (phase 7E-2), for every animal before the first decision: what the others read of it too.
-		const FEvoThermalResponse Thermal = EvaluateThermal(C.Phenotype, C.Cell, C.Layer);
-		C.Activity = Thermal.Activity;
-		C.ThermalUpkeep = Thermal.Upkeep;
 		if (C.TargetCell != INDEX_NONE && C.TargetCell != C.Cell && C.State != EEvoCreatureState::Gliding && C.CarrierId == INDEX_NONE)
 		{
 			W.NoiseEmitted[C.Layer][C.Cell] += S.Noise.StepLoudness * Mass * C.Phenotype.Speed;
 			W.EmittedLayers |= 1u << C.Layer;
 		}
-		W.HeatEmitted[C.Layer][C.Cell] += Thermal.BodyHeat;
+		W.HeatEmitted[C.Layer][C.Cell] += Prepared[Index].BodyHeat;
 		W.HeatLayers |= 1u << C.Layer;
 		if (Channels == 0) { continue; }
 		const bool bAdult = C.Age >= C.Phenotype.MaturityAge;
@@ -313,6 +312,45 @@ void UEvoSimulationSubsystem::UpdateFieldsBeforeDecisions(float Dt)
 		W.AdvanceScent(*Grid, S.Scent, Dt * ScentInterval);
 		W.LastStep[static_cast<int32>(EEvoWorldField::Scent)] = StepCount;
 	}
+}
+
+void UEvoSimulationSubsystem::PrepareCreatures()
+{
+	// What the world does to each animal where it stands: read from the layers of the step, written on the animal alone.
+	Prepared.SetNumUninitialized(Creatures.Num(), EAllowShrinking::No);
+	PreparedStep = StepCount;
+	auto Prepare = [this](int32 Index)
+	{
+		FEvoCreature& C = Creatures[Index];
+		FPrepared& Out = Prepared[Index];
+		Out.Cell = INDEX_NONE;
+		Out.BodyHeat = 0.f;
+		if (!C.bAlive || !WorldFields.Daylight.IsValidIndex(C.Cell) || C.Layer >= EvoLayerCount) { return; }
+		const float Mass = C.Phenotype.BodyMass;
+		if (C.Phenotype.HeatMassOf != Mass)
+		{
+			C.Phenotype.HeatMass = ComputeHeatMass(Mass);
+			C.Phenotype.HeatMassOf = Mass;
+		}
+		// Thermal response of the step (phase 7E-2), for every animal before the first decision: what the others read of it too.
+		const FEvoThermalResponse Thermal = EvaluateThermal(C.Phenotype, C.Cell, C.Layer);
+		C.Activity = Thermal.Activity;
+		C.ThermalUpkeep = Thermal.Upkeep;
+		Out.BodyHeat = Thermal.BodyHeat;
+		Out.Cell = C.Cell;
+		EvaluateEnvironment(C.Phenotype, C.Cell, Out.Here);
+	};
+	// A small population is quicker on one thread.
+	const int32 Num = Creatures.Num();
+	if (Num < 400)
+	{
+		for (int32 Index = 0; Index < Num; ++Index) { Prepare(Index); }
+		return;
+	}
+	EvoParallel::Cells(Num, [&Prepare](int32 First, int32 Last)
+	{
+		for (int32 Index = First; Index < Last; ++Index) { Prepare(Index); }
+	});
 }
 
 void UEvoSimulationSubsystem::DepositCall(const FEvoCreature& C, EEvoCreatureAction Action)
@@ -565,13 +603,18 @@ FEvoThermalResponse UEvoSimulationSubsystem::EvaluateThermal(const FEvoPhenotype
 	return EvaluateThermalAt(P, Felt, FeatureStress.IsValidIndex(Cell) ? FeatureStress[Cell] : 1.f);
 }
 
+float UEvoSimulationSubsystem::ComputeHeatMass(float BodyMass)
+{
+	return FMath::Pow(FMath::Max(BodyMass, 0.f), 0.75f);
+}
+
 FEvoThermalResponse UEvoSimulationSubsystem::EvaluateThermalAt(const FEvoPhenotype& P, float Felt, float Shelter) const
 {
 	FEvoThermalResponse Out;
 	const FEvoThermalSettings& S = Config->Thermal;
 	Out.Regulation = RegulationTrait != INDEX_NONE ? FMath::Clamp(P.GetTrait(RegulationTrait, S.MissingRegulation), 0.f, 1.f) : S.MissingRegulation;
 	const float Endotherm = FMath::Lerp(S.EctothermHeat, 1.f, Out.Regulation);
-	Out.BodyHeat = Config->Fields.Heat.BodyHeat * FMath::Pow(FMath::Max(P.BodyMass, 0.f), 0.75f) * Endotherm;
+	Out.BodyHeat = Config->Fields.Heat.BodyHeat * (P.HeatMassOf == P.BodyMass ? P.HeatMass : ComputeHeatMass(P.BodyMass)) * Endotherm;
 	if (TemperatureFactor == INDEX_NONE || Felt == TNumericLimits<float>::Max()) { return Out; }
 	Out.Felt = Felt;
 	const FEvoToleranceWindow& Range = P.Tolerance[TemperatureFactor];

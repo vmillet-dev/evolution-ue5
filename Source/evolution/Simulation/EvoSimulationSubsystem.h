@@ -102,12 +102,20 @@ struct FEvoHabitatMeasures
 };
 
 /** Systems timed by a step profile (UEvoSimulationSubsystem::StartStepProfile). */
-enum class EEvoStepSystem : uint8 { Climate, Plants, Trees, Creatures, Experiments, Statistics, Speciation, Reports, Fields, Total, Count };
+enum class EEvoStepSystem : uint8 { Climate, Plants, Foods, Trees, Creatures, Experiments, Statistics, Speciation, Reports, Fields, Total, Count };
+
+/** Parts of the creature system told apart by a profile (the rest is the loop itself: metabolism, moves, meals, tallies). */
+enum class EEvoCreaturePart : uint8 { Lists, Ecology, Moves, Meals, Hunting, Breeding, Thinking, Tallies, Removal, Count };
 
 /** Milliseconds of every step and system while a profile runs: one array per system, one entry per step that ran it. */
 struct FEvoStepProfile
 {
 	TArray<float> Samples[static_cast<int32>(EEvoStepSystem::Count)];
+	/** Times the parts of the creature system too: the clock is read several times per animal, which costs as much as some parts. */
+	bool bParts = false;
+	/** Processor cycles and runs of the parts of the creature system, over the whole profile. */
+	uint64 PartCycles[static_cast<int32>(EEvoCreaturePart::Count)] = {};
+	int64 PartRuns[static_cast<int32>(EEvoCreaturePart::Count)] = {};
 	/** Living creatures at each step. */
 	TArray<int32> Population;
 };
@@ -530,6 +538,8 @@ public:
 	/** Stock a cell can hold of a produced food (leaves, insects, seeds) from its drivers; 0 for other sources. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Food web")
 	float ComputeFoodCapacity(int32 FoodIndex, int32 Cell) const;
+	/** The same for a range of cells (Cover: the planting of a planted food, looked up once). */
+	void ComputeFoodCapacities(int32 FoodIndex, const TArray<float>* Cover, int32 First, int32 Last, float* Out) const;
 
 	/** Stock drawn as "full" by visuals: the heatmap maximum, else the capacity of a produced food, of fruit or of grass. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Food web")
@@ -928,6 +938,7 @@ private:
 	/** Trees at their capacity and full of fruit (new worlds, older saves). */
 	void InitializeTrees();
 	void ClassifyBiomes();
+	void ClassifyBiomes(int32 First, int32 Last);
 	void SettleClimate(int32 Iterations);
 
 	FEvoGameSetup Setup;
@@ -1036,9 +1047,44 @@ private:
 	void KillCreature(FEvoCreature& Creature, int32 Cause, float CarcassFraction = 1.f);
 	void KillCreature(FEvoCreature& Creature, EEvoDeathCause Cause, float CarcassFraction = 1.f) { KillCreature(Creature, EvoDeath::Fixed(Cause), CarcassFraction); }
 	void RemoveDeadCreatures();
+	/** An animal died since the last removal (KillCreature is the only way to die). */
+	bool bDeadToRemove = false;
 	const FEvoCreatureTuning& GetTuning(int32 ArchetypeIndex) const;
 	/** Performance of a phenotype in a cell against the environment factors (what metabolism and decisions use). */
 	void EvaluateEnvironment(const FEvoPhenotype& Phenotype, int32 Cell, FEvoPerformance& Out) const;
+	/** Stress and comfort offset of one factor in a cell: the terms of EvaluateEnvironment and ComputeAvoidance. */
+	void EvaluateFactor(const FEvoPhenotype& Phenotype, int32 Factor, int32 Cell, float Shelter, float& OutStress, float& OutComfort, bool& bOutAbove) const;
+	/** Avoidance alone (FEvoPerformance::Avoidance), for the many cells a decision compares. */
+	float ComputeAvoidance(const FEvoPhenotype& Phenotype, int32 Cell) const;
+	/** What the body of this animal gets out of each food (EvaluateFoodAccess in the layer of the food), worked out again only
+	 *  when the rules of the foods change. */
+	const FEvoMeal* GetMeals(FEvoCreature& C) const;
+	/** Fingerprint of every setting GetMeals depends on, taken at the start of each step: settings may change during a game. */
+	uint32 ComputeMealRules() const;
+	uint32 MealRules = 1;
+	/** Environment and heat of every animal where it stands at the start of the step, worked out in parallel. */
+	struct FPrepared
+	{
+		int32 Cell = INDEX_NONE;
+		float BodyHeat = 0.f;
+		FEvoPerformance Here;
+	};
+	TArray<FPrepared> Prepared;
+	int64 PreparedStep = -1;
+	void PrepareCreatures();
+	/** Weight and range of the genes that count in distances, gathered at the start of a step and valid only during it. */
+	struct FGeneScale
+	{
+		int32 Gene;
+		float Weight;
+		float Range;
+	};
+	TArray<FGeneScale, TInlineAllocator<64>> GeneScales;
+	double GeneWeights = 0.0;
+	bool bGeneScales = false;
+	void GatherGeneScales();
+	/** Body mass to the power 0.75, which the heat given off follows. */
+	static float ComputeHeatMass(float BodyMass);
 	bool IsWalkable(int32 Cell) const;
 	int32 FindSpawnCell(bool bPreferCoast);
 
@@ -1270,8 +1316,5 @@ private:
 	FEventCauseScope EventCause;
 
 	// Scratch buffers reused by searches.
-	TArray<int32> ScratchCells;
-	TArray<int32> ScratchRings;
-	TArray<int32> ScratchFirstSteps;
 	TArray<float> ScratchWeights;
 };

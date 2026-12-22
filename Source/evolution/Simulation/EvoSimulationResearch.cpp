@@ -87,7 +87,29 @@ void UEvoSimulationSubsystem::UpdateCapacityFactor()
 
 float UEvoSimulationSubsystem::GenomeDistance(const float* A, const float* B) const
 {
-	return GenomeConfig->GeneticDistance(A, B, GeneLocks);
+	if (!bGeneScales) { return GenomeConfig->GeneticDistance(A, B, GeneLocks); }
+	// The same sum in the same order (UEvoGenomeConfig::GeneticDistance), from the scales gathered for the step.
+	double Sum = 0.0;
+	for (const FGeneScale& Scale : GeneScales)
+	{
+		const float D = (A[Scale.Gene] - B[Scale.Gene]) / Scale.Range;
+		Sum += Scale.Weight * D * D;
+	}
+	return GeneWeights > 0.0 ? static_cast<float>(FMath::Sqrt(Sum / GeneWeights)) : 0.f;
+}
+
+void UEvoSimulationSubsystem::GatherGeneScales()
+{
+	GeneScales.Reset();
+	GeneWeights = 0.0;
+	for (int32 Index = 0; Index < GenomeConfig->NumGenes(); ++Index)
+	{
+		if ((GeneLocks >> Index) & 1) { continue; }
+		const FEvoGeneDefinition& Gene = GenomeConfig->Genes[Index];
+		GeneScales.Add({ Index, Gene.SpeciationWeight, FMath::Max(Gene.MaxValue - Gene.MinValue, 0.05f) });
+		GeneWeights += Gene.SpeciationWeight;
+	}
+	bGeneScales = true;
 }
 
 FEvoLifeCensus UEvoSimulationSubsystem::CountLife() const

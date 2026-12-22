@@ -238,7 +238,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time", meta = (ClampMin = "1"))
 	int32 MaxStepsPerFrame = 120;
 
-	/** Real-time budget per frame for simulation steps (milliseconds). */
+	/** Real-time budget per frame for simulation steps (milliseconds): the most they can take, whatever the frame rate. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time", meta = (ClampMin = "1"))
 	float FrameBudgetMs = 9.f;
 

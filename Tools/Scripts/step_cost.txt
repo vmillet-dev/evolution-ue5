@@ -1,0 +1,14 @@
+# Cost of a simulation step by system in a world that really feeds 2 000 animals: seed 8919 on fertile ground (plants growing
+# eight times faster), minute 15, then sixty predators. One simulated minute, then another one with the parts of the creature
+# system (the clock read for each animal inflates that one). Copies of the founders on the usual ground cost half as much and
+# starve: they say little. Timings: run it alone on the machine.
+wait 3
+evo.PlantGrowthScale 8
+evo.NewGame 8919
+evo.BenchRun 15 0
+evo.Predators 60
+evo.StepCost 1
+evo.StepCost 1 0 1
+evo.Stats
+wait 1
+evo.Quit

@@ -45,7 +45,7 @@ public:
 	virtual FBoxSphereBounds CalcBounds(const FTransform& LocalToWorld) const override;
 
 private:
-	/** Radius around the centre of the planet that holds every instance (creatures, flora), 0: bounds of the instances. The
+	/** Radius around the centre of the planet that holds every instance, 0: bounds of the instances (always for translucent materials). The
 	 *  engine computes the bounds again after every change, from all the instances. */
 	float PlanetBounds = 0.f;
 	/** Instances shown by the last write (the others are collapsed), and where the current write has got to. */

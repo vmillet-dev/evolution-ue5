@@ -16,6 +16,8 @@
 #include "Serialization/ArchiveCountMem.h"
 
 #if !UE_BUILD_SHIPPING
+namespace EvoFrameBench { int32 TopUp(UEvoSimulationSubsystem& Sim, int32 Target); }
+
 namespace EvoWitness
 {
 	struct FCase
@@ -179,18 +181,32 @@ namespace EvoWitness
 		auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
 		if (!Sim || !Sim->IsRunning()) { return; }
 		const float Minutes = Args.Num() ? FCString::Atof(*Args[0]) : 1.f;
+		const int32 Target = Args.Num() > 1 ? FCString::Atoi(*Args[1]) : 0;
 		const EEvoTimeSpeed Speed = Sim->GetTimeSpeed();
 		FEvoStepProfile Profile;
+		Profile.bParts = Args.Num() > 2 && FCString::Atoi(*Args[2]) != 0;
 		Sim->DevResetFieldProfile();
 		Sim->SetStepProfile(&Profile);
-		Sim->RunHeadless(Minutes * 60.f);
+		const uint64 CyclesBefore = __rdtsc();
+		const double SecondsBefore = FPlatformTime::Seconds();
+		if (Target <= 0) { Sim->RunHeadless(Minutes * 60.f); }
+		else
+		{
+			// Kept at the population asked for: topped up every simulated second (a disposable world).
+			for (int32 Second = 0; Second < FMath::CeilToInt(Minutes * 60.f); ++Second)
+			{
+				EvoFrameBench::TopUp(*Sim, Target);
+				Sim->RunHeadless(1.f);
+			}
+		}
+		const double CyclesPerMs = (__rdtsc() - CyclesBefore) / FMath::Max(1.0e-6, (FPlatformTime::Seconds() - SecondsBefore) * 1000.0);
 		Sim->SetStepProfile(nullptr);
 		Sim->SetTimeSpeed(Speed);
 		const int32 Steps = FMath::Max(1, Profile.Population.Num());
 		double Population = 0.0;
 		for (const int32 P : Profile.Population) { Population += P; }
 		UE_LOG(LogEvolution, Display, TEXT("evo.StepCost: %d steps, %.0f creatures on average (%d at the end), %d cells"), Steps, Population / Steps, Sim->GetTotalPopulation(), Sim->GetNumCells());
-		static const TCHAR* Names[] = { TEXT("climate"), TEXT("plants and foods"), TEXT("trees"), TEXT("creatures"), TEXT("experiments"), TEXT("statistics"), TEXT("speciation"), TEXT("reports"), TEXT("fields"), TEXT("whole step") };
+		static const TCHAR* Names[] = { TEXT("climate"), TEXT("plants"), TEXT("foods"), TEXT("trees"), TEXT("creatures"), TEXT("experiments"), TEXT("statistics"), TEXT("speciation"), TEXT("reports"), TEXT("fields"), TEXT("whole step") };
 		for (int32 S = 0; S < static_cast<int32>(EEvoStepSystem::Count); ++S)
 		{
 			TArray<float>& Samples = Profile.Samples[S];
@@ -201,6 +217,15 @@ namespace EvoWitness
 			UE_LOG(LogEvolution, Display, TEXT("  %-16s %.4f ms/step  (%.4f ms per run, p95 %.4f, p99 %.4f, max %.4f, %d runs)"), Names[S], Sum / Steps, Sum / Samples.Num(),
 				Percentile(Samples, 0.95), Percentile(Samples, 0.99), Samples.Last(), Samples.Num());
 		}
+		// Parts of the creature system: the rest is the loop itself.
+		static const TCHAR* CreatureParts[] = { TEXT("lists"), TEXT("ecology"), TEXT("moves"), TEXT("meals"), TEXT("hunting"), TEXT("breeding"), TEXT("thinking"), TEXT("tallies"), TEXT("removal") };
+		FString Detail;
+		for (int32 P = 0; P < UE_ARRAY_COUNT(CreatureParts); ++P)
+		{
+			Detail += FString::Printf(TEXT(" %s %.4f (%.1f runs, %.2f us each)"), CreatureParts[P], Profile.PartCycles[P] / CyclesPerMs / Steps, double(Profile.PartRuns[P]) / Steps,
+				Profile.PartCycles[P] / CyclesPerMs * 1000.0 / FMath::Max<int64>(1, Profile.PartRuns[P]));
+		}
+		if (Profile.bParts) { UE_LOG(LogEvolution, Display, TEXT("  creatures by part (ms/step, timers included):%s"), *Detail); }
 		// Fields of the world by part (phase 7E).
 		static const TCHAR* Parts[] = { TEXT("light"), TEXT("wind"), TEXT("weather"), TEXT("living"), TEXT("scent"), TEXT("substrate"), TEXT("felt heat"), TEXT("ambient") };
 		FString Line;
@@ -233,6 +258,6 @@ namespace EvoWitness
 	static FAutoConsoleCommandWithWorldAndArgs PhenotypeCommand(TEXT("evo.PhenotypeCost"), TEXT("evo.PhenotypeCost [count]: time to compute a phenotype (once per birth)"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&PhenotypeCost));
 	static FAutoConsoleCommandWithWorldAndArgs BodiesCommand(TEXT("evo.WitnessBodies"), TEXT("evo.WitnessBodies [name]: write fixed bodies (body plan, physiology, abilities, joints at rest) to Saved/Witness/<name>"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Bodies));
 	static FAutoConsoleCommandWithWorldAndArgs MemoryCommand(TEXT("evo.Memory"), TEXT("evo.Memory: size of genomes, phenotypes, creatures, poses and saves, now and at the population cap"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Memory));
-	static FAutoConsoleCommandWithWorldAndArgs StepCostCommand(TEXT("evo.StepCost"), TEXT("evo.StepCost [minutes]: simulate headless and time each system of every step (mean, p95, p99, max)"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&StepCost));
+	static FAutoConsoleCommandWithWorldAndArgs StepCostCommand(TEXT("evo.StepCost"), TEXT("evo.StepCost [minutes] [population] [parts]: simulate headless, topped up to that population, and time each system of every step (mean, p95, p99, max)"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&StepCost));
 }
 #endif

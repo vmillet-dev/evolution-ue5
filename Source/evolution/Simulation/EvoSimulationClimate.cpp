@@ -2,6 +2,7 @@
 
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoParallel.h"
 #include "Simulation/EvoSimulationCVars.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Objectives/EvoLevelDefinition.h"
@@ -111,7 +112,12 @@ void UEvoSimulationSubsystem::InitializeTrees()
 
 void UEvoSimulationSubsystem::ClassifyBiomes()
 {
-	for (int32 Cell = 0; Cell < Grid->Num(); ++Cell)
+	ClassifyBiomes(0, Grid->Num());
+}
+
+void UEvoSimulationSubsystem::ClassifyBiomes(int32 First, int32 Last)
+{
+	for (int32 Cell = First; Cell < Last; ++Cell)
 	{
 		Biome[Cell] = static_cast<uint8>(BiomeSet->Classify(Altitude[Cell], Temperature[Cell], Humidity[Cell], TreeCover[Cell], NextToWater[Cell] != 0));
 	}
@@ -208,11 +214,12 @@ void UEvoSimulationSubsystem::UpdateClimate(float Dt)
 	}
 	Swap(Humidity, ScratchLayer);
 
-	for (int32 Cell = 0; Cell < N; ++Cell)
+	// Capacity from the biome of the last update, then the biome of this one: each cell only reads its own values.
+	EvoParallel::Cells(N, [this](int32 First, int32 Last)
 	{
-		BiomassCapacity[Cell] = ComputePlantCapacity(Cell);
-	}
-	ClassifyBiomes();
+		for (int32 Cell = First; Cell < Last; ++Cell) { BiomassCapacity[Cell] = ComputePlantCapacity(Cell); }
+		ClassifyBiomes(First, Last);
+	});
 	UpdateFactors(Dt);
 }
 
@@ -259,7 +266,10 @@ void UEvoSimulationSubsystem::UpdatePlants(float Dt)
 	const float BaseFertility = PlanetParams.BaseFertility;
 	const float GrowthSwing = Config->Fields.Calendar.GrowthSwing;
 
-	for (int32 Cell = 0; Cell < N; ++Cell)
+	// Growth reads the grass of the last update and writes the next one aside: every cell on its own.
+	EvoParallel::Cells(N, [&](int32 First, int32 Last)
+	{
+	for (int32 Cell = First; Cell < Last; ++Cell)
 	{
 		if (Altitude[Cell] < 0.f)
 		{
@@ -303,6 +313,7 @@ void UEvoSimulationSubsystem::UpdatePlants(float Dt)
 		ScratchLayer[Cell] = FMath::Max(B, 0.f);
 		Fertility[Cell] += (BaseFertility - Fertility[Cell]) * Config->FertilityRecovery * Dt;
 	}
+	});
 	Swap(Biomass, ScratchLayer);
 }
 

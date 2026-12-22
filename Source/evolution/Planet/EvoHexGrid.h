@@ -68,6 +68,16 @@ public:
 	/** Breadth-first rings around a cell up to MaxRings (ring 0 = the cell). OutFirstStep gives, for each cell, the neighbour to step into to get there. */
 	void GatherRings(int32 CenterCell, int32 MaxRings, TArray<int32>& OutCells, TArray<int32>& OutRing, TArray<int32>& OutFirstStep) const;
 
+	/** A cell seen from another one: its ring, and the neighbour to step into to get there. */
+	struct FSeenCell
+	{
+		int32 Cell;
+		int32 Ring;
+		int32 FirstStep;
+	};
+	/** The same rings in the same order, kept once computed (game thread; valid until the next call for the same cell). */
+	TConstArrayView<FSeenCell> GetRings(int32 CenterCell, int32 MaxRings) const;
+
 private:
 	int32 Subdivisions = 0;
 	float MeanCellAngle = 0.f;
@@ -87,5 +97,13 @@ private:
 	/** Scratch buffers for breadth-first searches (mutable: queries are logically const). */
 	mutable TArray<uint32> VisitStamp;
 	mutable uint32 CurrentStamp = 0;
+	/** Rings already computed around each cell: the list for fewer rings is the start of the list for more. */
+	struct FRingCache
+	{
+		TArray<FSeenCell> Cells;
+		/** Number of cells up to each ring. */
+		TArray<int32> Ends;
+	};
+	mutable TArray<FRingCache> RingCaches;
 	uint32 NextStamp() const;
 };

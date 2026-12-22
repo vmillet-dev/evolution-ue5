@@ -293,6 +293,28 @@ void FEvoHexGrid::GatherRings(int32 CenterCell, int32 MaxRings, TArray<int32>& O
 	}
 }
 
+TConstArrayView<FEvoHexGrid::FSeenCell> FEvoHexGrid::GetRings(int32 CenterCell, int32 MaxRings) const
+{
+	if (!IsValidCell(CenterCell) || MaxRings < 0) { return {}; }
+	if (RingCaches.Num() != Num()) { RingCaches.Reset(); RingCaches.SetNum(Num()); }
+	FRingCache& Cache = RingCaches[CenterCell];
+	if (Cache.Ends.Num() <= MaxRings)
+	{
+		TArray<int32> Cells, Rings, FirstSteps;
+		GatherRings(CenterCell, MaxRings, Cells, Rings, FirstSteps);
+		Cache.Cells.Reset(Cells.Num());
+		Cache.Ends.Init(0, MaxRings + 1);
+		for (int32 K = 0; K < Cells.Num(); ++K)
+		{
+			Cache.Cells.Add({ Cells[K], Rings[K], FirstSteps[K] });
+			Cache.Ends[Rings[K]] = K + 1;
+		}
+		// Rings beyond the last cell of a tiny grid hold everything.
+		for (int32 Ring = 1; Ring <= MaxRings; ++Ring) { Cache.Ends[Ring] = FMath::Max(Cache.Ends[Ring], Cache.Ends[Ring - 1]); }
+	}
+	return MakeArrayView(Cache.Cells.GetData(), Cache.Ends[MaxRings]);
+}
+
 void FEvoHexGrid::GatherCellsInRadius(int32 CenterCell, float RadiusInCells, TArray<int32>& OutCells, TArray<float>& OutWeights, float Softness) const
 {
 	OutCells.Reset();

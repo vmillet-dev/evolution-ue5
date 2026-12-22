@@ -459,6 +459,9 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 
 	SimTime += Dt;
 	++StepCount;
+	// Distances between genomes use the scales gathered here until the end of the step.
+	GatherGeneScales();
+	ON_SCOPE_EXIT { bGeneScales = false; };
 
 	// Fields of the world (phase 7E): timed apart, one sample per step.
 	double FieldMs = 0.0;
@@ -480,6 +483,10 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 	{
 		const FTimer Timer(StepProfile, EEvoStepSystem::Plants);
 		UpdatePlants(Dt * 2.f);
+	}
+	if (StepCount % 2 == 0)
+	{
+		const FTimer Timer(StepProfile, EEvoStepSystem::Foods);
 		UpdateFoods(Dt * 2.f);
 	}
 	// Trees change slowly: their own, slower update (fixed steps, so still deterministic).
@@ -737,7 +744,8 @@ TArray<int32> UEvoSimulationSubsystem::GetDaughterSpecies(int32 SpeciesId) const
 
 const FEvoCreature* UEvoSimulationSubsystem::FindCreature(int32 CreatureId) const
 {
-	return Creatures.FindByPredicate([CreatureId](const FEvoCreature& C) { return C.Id == CreatureId; });
+	const int32 Index = FindCreatureIndex(CreatureId);
+	return Index != INDEX_NONE ? &Creatures[Index] : nullptr;
 }
 
 bool UEvoSimulationSubsystem::GetCreatureView(int32 CreatureId, FEvoCreatureView& OutView) const

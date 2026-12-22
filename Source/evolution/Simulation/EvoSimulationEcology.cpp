@@ -2,6 +2,7 @@
 
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoParallel.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Creatures/EvoSpeciesArchetype.h"
@@ -143,6 +144,48 @@ float UEvoSimulationSubsystem::GetFoodValue(const FEvoPhenotype& P, int32 Archet
 	return Access.Value;
 }
 
+uint32 UEvoSimulationSubsystem::ComputeMealRules() const
+{
+	TArray<float, TInlineAllocator<256>> Rules;
+	Rules.Add(Config->MinFoodIntake);
+	for (int32 F = 0; F < Foods.Num(); ++F)
+	{
+		const UEvoFoodResource* Food = Foods[F];
+		Rules.Append({ static_cast<float>(FoodTraits[F]), static_cast<float>(Food->Layer), Food->bPlantFood ? 1.f : 0.f, Food->DefaultDigestion, Food->EnergyValue, Food->MinAmountScale,
+			Food->GroundReach, Food->HighReach, Food->bLimbExtraction ? 1.f : 0.f, Food->ExtractDigestion, Food->ExtractDifficulty, Food->GraspExtraction, Food->ReachRate, Food->ReachFloor,
+			Food->ReachGrasp, Food->HandlingBurn });
+	}
+	for (int32 A = 0; A < Config->Archetypes.Num(); ++A)
+	{
+		const UEvoSpeciesArchetype* Archetype = GetArchetype(A);
+		const FEvoCreatureTuning& T = GetTuning(A);
+		Rules.Append({ Archetype && !Archetype->EatsPlants() ? 0.f : 1.f, Archetype ? Archetype->PlantEfficiency : 1.f, T.PlantEnergyValue, T.MinGrazeBiomass });
+	}
+	return FMath::Max(1u, FCrc::MemCrc32(Rules.GetData(), Rules.Num() * sizeof(float)));
+}
+
+const FEvoMeal* UEvoSimulationSubsystem::GetMeals(FEvoCreature& C) const
+{
+	FEvoPhenotype& P = C.Phenotype;
+	if (P.MealRules != MealRules)
+	{
+		for (int32 F = 0; F < Foods.Num(); ++F)
+		{
+			FEvoFoodAccess Access;
+			FEvoMeal& Meal = P.Meals[F];
+			Meal.bEaten = EvaluateFoodAccess(P, C.Archetype, F, INDEX_NONE, static_cast<uint8>(Foods[F]->Layer), Access);
+			Meal.DietScale = Access.DietScale;
+			Meal.Digestion = Access.Digestion;
+			Meal.Floor = Access.Floor;
+			Meal.Worth = Access.Worth;
+			Meal.RateScale = Access.RateScale;
+			Meal.Handling = Access.Handling;
+		}
+		P.MealRules = MealRules;
+	}
+	return P.Meals;
+}
+
 bool UEvoSimulationSubsystem::EvaluateFoodAccess(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, int32 Cell, uint8 Layer, FEvoFoodAccess& Out) const
 {
 	Out = FEvoFoodAccess();
@@ -256,6 +299,29 @@ float UEvoSimulationSubsystem::ComputeFoodCapacity(int32 FoodIndex, int32 Cell) 
 	return Capacity;
 }
 
+void UEvoSimulationSubsystem::ComputeFoodCapacities(int32 FoodIndex, const TArray<float>* Cover, int32 First, int32 Last, float* Out) const
+{
+	// ComputeFoodCapacity over a range of cells, one driver after the other: the same products in the same order.
+	const UEvoFoodResource* Food = Foods[FoodIndex];
+	const bool bAnywhere = Food->Layer == EEvoHabitatLayer::Air;
+	const bool bAquatic = Food->Layer == EEvoHabitatLayer::Water || Food->Layer == EEvoHabitatLayer::Seabed;
+	for (int32 Cell = First; Cell < Last; ++Cell)
+	{
+		const float Planted = !Food->bPlanted ? 1.f : Cover && Cover->IsValidIndex(Cell) ? (*Cover)[Cell] : 0.f;
+		Out[Cell - First] = Planted > 0.f && (bAnywhere || bAquatic == (Altitude[Cell] < 0.f)) ? Food->Capacity * Planted : 0.f;
+	}
+	for (const FEvoFoodDriver& Driver : Food->Drivers)
+	{
+		for (int32 Cell = First; Cell < Last; ++Cell)
+		{
+			float& Capacity = Out[Cell - First];
+			if (Capacity == 0.f) { continue; }
+			Capacity *= Driver.Evaluate(ReadCellQuantity(Driver.Quantity, Cell));
+			if (Capacity <= 0.f) { Capacity = 0.f; }
+		}
+	}
+}
+
 float UEvoSimulationSubsystem::GetFoodDisplayMax(int32 FoodIndex) const
 {
 	const UEvoFoodResource* Food = GetFood(FoodIndex);
@@ -305,24 +371,50 @@ void UEvoSimulationSubsystem::FillProducedFoods(const TArray<bool>* Restored)
 void UEvoSimulationSubsystem::UpdateFoods(float Dt)
 {
 	const int32 N = Grid->Num();
+	// Produced foods that follow each other in the list grow together, over ranges of cells: they only write their own stock.
+	TArray<int32, TInlineAllocator<EvoMaxFoods>> Growing;
+	auto Grow = [this, &Growing, N, Dt]
+	{
+		if (Growing.IsEmpty()) { return; }
+		TArray<const TArray<float>*, TInlineAllocator<EvoMaxFoods>> Covers;
+		for (const int32 F : Growing)
+		{
+			const FEvoPlanting* Planting = Foods[F]->bPlanted ? FindPlanting(Foods[F]->Id) : nullptr;
+			Covers.Add(Planting ? &Planting->Cover : nullptr);
+		}
+		EvoParallel::Cells(N, [this, &Growing, &Covers, Dt](int32 First, int32 Last)
+		{
+			TArray<float, TInlineAllocator<512>> Capacity;
+			Capacity.SetNumUninitialized(Last - First);
+			for (int32 K = 0; K < Growing.Num(); ++K)
+			{
+				// Leaves, insects and seeds grow back towards what the cell can hold, and fade where it holds less.
+				const int32 F = Growing[K];
+				ComputeFoodCapacities(F, Covers[K], First, Last, Capacity.GetData());
+				TArray<float>& Stock = FoodStocks[F];
+				const float Step = FMath::Min(1.f, Foods[F]->GrowthRate * Dt);
+				for (int32 Cell = First; Cell < Last; ++Cell)
+				{
+					Stock[Cell] += (Capacity[Cell - First] - Stock[Cell]) * FMath::Min(1.f, Step * ZoneFood[Cell]);
+				}
+			}
+		});
+		Growing.Reset();
+	};
 	for (int32 F = 0; F < Foods.Num(); ++F)
 	{
 		const UEvoFoodResource* Food = Foods[F];
 		if (Food->Source == EEvoFoodSource::Produced)
 		{
-			// Leaves, insects and seeds grow back towards what the cell can hold, and fade where it holds less.
-			TArray<float>& Stock = FoodStocks[F];
-			const float Step = FMath::Min(1.f, Food->GrowthRate * Dt);
-			for (int32 Cell = 0; Cell < N; ++Cell)
-			{
-				Stock[Cell] += (ComputeFoodCapacity(F, Cell) - Stock[Cell]) * FMath::Min(1.f, Step * ZoneFood[Cell]);
-			}
+			Growing.Add(F);
 			continue;
 		}
 		if (Food->Source != EEvoFoodSource::Carcass)
 		{
 			continue;
 		}
+		// Carcasses feed the soil, which the foods before them have read and those after them will read.
+		Grow();
 		// Decomposers recycle what scavengers leave: faster in warm, moist cells, slowly in the cold.
 		TArray<float>& Stock = FoodStocks[F];
 		const float BaseRate = UE_LN2 / FMath::Max(Food->DecayHalfLife, 1.f);
@@ -345,6 +437,7 @@ void UEvoSimulationSubsystem::UpdateFoods(float Dt)
 			Fertility[Cell] = FMath::Min(1.f, Fertility[Cell] + Decayed * Food->NutrientsPerUnit);
 		}
 	}
+	Grow();
 }
 
 void UEvoSimulationSubsystem::DepositCarcass(const FEvoCreature& C, float Fraction)

@@ -3,6 +3,7 @@
 #include "Planet/EvoInstancedMeshComponent.h"
 #include "Planet/EvoPlanet.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInterface.h"
 #include "UObject/UObjectIterator.h"
 
 namespace EvoInstancedMeshPrivate
@@ -26,8 +27,8 @@ UEvoInstancedMeshComponent* UEvoInstancedMeshComponent::Make(AActor* Planet, EEv
 	UEvoInstancedMeshComponent* Mesh = NewObject<UEvoInstancedMeshComponent>(Planet, NAME_None, RF_Transient);
 	Mesh->Family = InFamily;
 	Mesh->bWantsIndirectLighting = bIndirectLighting;
-	// Spread over the planet anyway. The others may be translucent: their bounds sort them against the sea.
-	if (const AEvoPlanet* Owner = Cast<AEvoPlanet>(Planet); Owner && (InFamily == EEvoInstanceFamily::Creatures || InFamily == EEvoInstanceFamily::Flora))
+	// Spread over the planet anyway (CalcBounds).
+	if (const AEvoPlanet* Owner = Cast<AEvoPlanet>(Planet))
 	{
 		Mesh->PlanetBounds = 1.3f * Owner->PlanetRadius;
 	}
@@ -101,5 +102,12 @@ void UEvoInstancedMeshComponent::WriteAll(const TArray<FTransform>& Transforms, 
 
 FBoxSphereBounds UEvoInstancedMeshComponent::CalcBounds(const FTransform& LocalToWorld) const
 {
-	return PlanetBounds > 0.f ? FBoxSphereBounds(FVector::ZeroVector, FVector(PlanetBounds), PlanetBounds).TransformBy(LocalToWorld) : Super::CalcBounds(LocalToWorld);
+	// Translucent instances keep their own bounds, which sort them against the sea.
+	bool bPlanet = PlanetBounds > 0.f;
+	for (int32 Slot = 0; bPlanet && Slot < GetNumMaterials(); ++Slot)
+	{
+		const UMaterialInterface* Material = GetMaterial(Slot);
+		bPlanet = Material && IsOpaqueOrMaskedBlendMode(*Material);
+	}
+	return bPlanet ? FBoxSphereBounds(FVector::ZeroVector, FVector(PlanetBounds), PlanetBounds).TransformBy(LocalToWorld) : Super::CalcBounds(LocalToWorld);
 }

@@ -300,6 +300,18 @@ struct EVOLUTION_API FEvoBodyPlan
 	float LegWebbing[8] = {};
 };
 
+/** What a body gets out of a food eaten in that food's own layer (the terms of FEvoFoodAccess the systems of the step use). */
+struct FEvoMeal
+{
+	bool bEaten = false;
+	float DietScale = 0.f;
+	float Digestion = 0.f;
+	float Floor = 0.f;
+	float Worth = 0.f;
+	float RateScale = 1.f;
+	float Handling = 0.f;
+};
+
 /**
  * Phenotype: the creature its genotype (FEvoGenome) actually produces, computed once at birth and never
  * saved (recomputed on load). Named traits come first (data: UEvoGenomeConfig::Traits, each a combination
@@ -307,7 +319,7 @@ struct EVOLUTION_API FEvoBodyPlan
  * How well this body does in a given place is its performance (FEvoPerformance), computed by the simulation.
  * Units: energy points, simulation seconds, cells per second, factor units for tolerances.
  */
-struct FEvoPhenotype
+struct FEvoPhenotypeNear
 {
 	/** Opposed traits: equal bodies cancel and each additional gain matters less. */
 	static float RelativeAdvantage(float A, float B) { return (A - B) / (0.25f + A + B); }
@@ -337,11 +349,41 @@ struct FEvoPhenotype
 	float Resistance = 0.f;
 	float Perception = 0.f;
 	float Climbing = 0.f;		// 0..1, reaching and moving in the canopy (below the config minimum: cannot climb)
-	/** Shape of the body and what it changes (mass, gaits, stature, grip...). */
-	FEvoBodyPlan Body;
-	/** The body graph as developed: segments, pairs and their roles, head anchors (details behind Body). */
-	FEvoDevelopedBody Developed;
-	// Digestion of each food is the trait its food resource names (UEvoFoodResource::DigestionTrait).
 	/** Comfort range per environment factor (same order as the simulation config). */
 	FEvoToleranceWindow Tolerance[EvoMaxFactors];
+	/** BodyMass to the power 0.75 (heat given off), and the mass it was computed for: kept by the simulation, derived. */
+	float HeatMass = 0.f;
+	float HeatMassOf = -1.f;
+	/** Shape of the body and what it changes (mass, gaits, stature, grip...). */
+	FEvoBodyPlan Body;
+	/** Meals of this body per food, worked out once and kept by the simulation as long as the rules of the foods stay the same
+	 *  (UEvoSimulationSubsystem::GetMeals). Digestion of each food is the trait it names (UEvoFoodResource::DigestionTrait). */
+	FEvoMeal Meals[EvoMaxFoods];
+	uint32 MealRules = 0;
+};
+
+/**
+ * The phenotype with the details of its developed body. Every step reads the near part of every animal; the details, larger
+ * and seldom read, stay apart so that the animals follow each other closely in memory. Copied as one value.
+ */
+struct FEvoPhenotype : FEvoPhenotypeNear
+{
+	FEvoPhenotype() : Far(MakeUnique<FEvoDevelopedBody>()), Developed(*Far) {}
+	FEvoPhenotype(const FEvoPhenotype& Other) : FEvoPhenotypeNear(Other), Far(MakeUnique<FEvoDevelopedBody>(Other.Developed)), Developed(*Far) {}
+	FEvoPhenotype& operator=(const FEvoPhenotype& Other)
+	{
+		if (this != &Other)
+		{
+			FEvoPhenotypeNear::operator=(Other);
+			Developed = Other.Developed;
+		}
+		return *this;
+	}
+
+private:
+	TUniquePtr<FEvoDevelopedBody> Far;
+
+public:
+	/** The body graph as developed: segments, pairs and their roles, head anchors (details behind Body). */
+	FEvoDevelopedBody& Developed;
 };

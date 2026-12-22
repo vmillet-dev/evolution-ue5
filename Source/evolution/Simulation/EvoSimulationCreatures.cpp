@@ -21,6 +21,16 @@ namespace EvoCreaturesPrivate
 {
 	static constexpr uint8 GroundLayer = static_cast<uint8>(EEvoHabitatLayer::Ground);
 	static constexpr uint8 CanopyLayer = static_cast<uint8>(EEvoHabitatLayer::Canopy);
+
+	/** Cycles of a part of the creature system, counted only while a profile runs (FPlatformTime costs too much per animal). */
+	struct FPartCycles
+	{
+		FEvoStepProfile* Profile;
+		int32 Part;
+		uint64 Start;
+		FPartCycles(FEvoStepProfile* InProfile, EEvoCreaturePart InPart) : Profile(InProfile && InProfile->bParts ? InProfile : nullptr), Part(static_cast<int32>(InPart)), Start(Profile ? __rdtsc() : 0) {}
+		~FPartCycles() { if (Profile) { Profile->PartCycles[Part] += __rdtsc() - Start; ++Profile->PartRuns[Part]; } }
+	};
 }
 
 bool UEvoSimulationSubsystem::HasCanopy(int32 Cell) const
@@ -227,6 +237,38 @@ FEvoPhenotype UEvoSimulationSubsystem::ComputePhenotype(const FEvoGenome& Genome
 	return GenomeConfig->ComputePhenotype(Genome, GetTuning(ArchetypeIndex), Factors);
 }
 
+FORCEINLINE void UEvoSimulationSubsystem::EvaluateFactor(const FEvoPhenotype& P, int32 F, int32 Cell, float Shelter, float& Stress, float& Comfort, bool& bAbove) const
+{
+	const UEvoEnvironmentFactor* Factor = Factors[F];
+	const FEvoToleranceWindow& Range = P.Tolerance[F];
+	const float Value = FactorValues[F][Cell];
+	Stress = Factor->ComputeStress(Range, Value, bAbove) * Shelter;
+	// Regulation of the body's heat (phase 7E-2): eases the cold, weighs in the heat (1 for the founders' regulation).
+	if (F == TemperatureFactor && RegulationTrait != INDEX_NONE && Stress > 0.f)
+	{
+		const FEvoThermalSettings& Th = Config->Thermal;
+		const float Shift = P.GetTrait(RegulationTrait, Th.MissingRegulation) - Th.Neutral;
+		Stress *= FMath::Max(0.f, bAbove ? 1.f + Th.HeatLoad * Shift : 1.f - Th.ColdRelief * Shift);
+	}
+	Comfort = Factor->ComputeComfortOffset(Range, Value) * Shelter;
+}
+
+float UEvoSimulationSubsystem::ComputeAvoidance(const FEvoPhenotype& P, int32 Cell) const
+{
+	const float Shelter = FeatureStress.IsValidIndex(Cell) ? FeatureStress[Cell] : 1.f;
+	const int32 NumFactors = FMath::Min(Factors.Num(), EvoMaxFactors);
+	float Avoidance = 0.f;
+	for (int32 F = 0; F < NumFactors; ++F)
+	{
+		if (!Factors[F]) { continue; }
+		bool bAbove = false;
+		float Stress = 0.f, Comfort = 0.f;
+		EvaluateFactor(P, F, Cell, Shelter, Stress, Comfort, bAbove);
+		Avoidance += Factors[F]->AvoidanceWeight * (Stress + 3.f * Comfort);
+	}
+	return Avoidance;
+}
+
 void UEvoSimulationSubsystem::EvaluateEnvironment(const FEvoPhenotype& P, int32 Cell, FEvoPerformance& Out) const
 {
 	Out = FEvoPerformance();
@@ -242,18 +284,9 @@ void UEvoSimulationSubsystem::EvaluateEnvironment(const FEvoPhenotype& P, int32 
 		{
 			continue;
 		}
-		const FEvoToleranceWindow& Range = P.Tolerance[F];
-		const float Value = FactorValues[F][Cell];
 		bool bAbove = false;
-		float Stress = Factor->ComputeStress(Range, Value, bAbove) * Shelter;
-		// Regulation of the body's heat (phase 7E-2): eases the cold, weighs in the heat (1 for the founders' regulation).
-		if (F == TemperatureFactor && RegulationTrait != INDEX_NONE && Stress > 0.f)
-		{
-			const FEvoThermalSettings& Th = Config->Thermal;
-			const float Shift = P.GetTrait(RegulationTrait, Th.MissingRegulation) - Th.Neutral;
-			Stress *= FMath::Max(0.f, bAbove ? 1.f + Th.HeatLoad * Shift : 1.f - Th.ColdRelief * Shift);
-		}
-		const float Comfort = Factor->ComputeComfortOffset(Range, Value) * Shelter;
+		float Stress = 0.f, Comfort = 0.f;
+		EvaluateFactor(P, F, Cell, Shelter, Stress, Comfort, bAbove);
 		const float Burn = P.BaseBurn * Factor->ComfortCurvature * Comfort + Stress * Factor->StressBurnPerUnit;
 		const float Damage = Stress * Factor->StressDamagePerUnit;
 
@@ -448,6 +481,7 @@ void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause, float C
 		return;
 	}
 	C.bAlive = false;
+	bDeadToRemove = true;
 	if (Colonies.IsValidIndex(C.Ecology.Colony))
 	{
 		auto& Group = Colonies[C.Ecology.Colony];
@@ -533,6 +567,10 @@ void UEvoSimulationSubsystem::KillCreature(FEvoCreature& C, int32 Cause, float C
 
 void UEvoSimulationSubsystem::RemoveDeadCreatures()
 {
+	const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Removal);
+	// Closing the gaps moves every animal born after the first dead one: only when there is a gap.
+	if (!bDeadToRemove) { return; }
+	bDeadToRemove = false;
 	Creatures.RemoveAll([](const FEvoCreature& C) { return !C.bAlive; });
 }
 
@@ -540,13 +578,20 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 {
 	const float BurnScale = EvoCVars::MetabolismScale.GetValueOnGameThread();
 	const int32 NumAtStart = Creatures.Num();
+	const int32 NumFactors = FMath::Min(Factors.Num(), EvoMaxFactors);
+	const bool bPrepared = PreparedStep == StepCount && Prepared.Num() >= NumAtStart;
+	MealRules = ComputeMealRules();
 
-	RebuildCellLists();
+	{
+		const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Lists);
+		RebuildCellLists();
+	}
 	if (bLandsDirty) { RefreshLands(); }
 	// The sun of the step is set by UpdateFieldsBeforeDecisions (UpdateSun), the same function at the start and at loading.
 	const int32 Second = FMath::Max(1, Config->StepsPerSecond);
 	if (StepCount % Second == 0)
 	{
+		const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Ecology);
 		UpdateEcology(Dt * Second);
 		if (StepCount % (Second * FMath::Max(1, Config->MigrationSeconds)) == 0) { DetectMigrations(); }
 	}
@@ -561,8 +606,15 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		RelocateCreature(C, NewCell, ArrivalLayer);
 	};
 
+	// What the loop reads of the next animals is asked for while this one lives its step.
+	auto LoadAhead = [this, NumAtStart](int32 Index)
+	{
+		if (Index >= NumAtStart) { return; }
+		for (int32 Offset = 0; Offset < static_cast<int32>(sizeof(FEvoCreature)); Offset += PLATFORM_CACHE_LINE_SIZE) { FPlatformMisc::Prefetch(&Creatures[Index], Offset); }
+	};
 	for (int32 Index = 0; Index < NumAtStart; ++Index)
 	{
+		LoadAhead(Index + 2);
 		FEvoCreature& C = Creatures[Index];
 		if (!C.bAlive)
 		{
@@ -621,8 +673,11 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		if (IsNight(C.Cell)) { ObserveAbility(C, EEvoAdaptation::NightVision); }
 		ObserveAbility(C, EEvoAdaptation::Shell);
 
-		FEvoPerformance Here;
-		EvaluateEnvironment(C.Phenotype, C.Cell, Here);
+		// Worked out ahead for the cell it stood in, unless something moved it since.
+		FEvoPerformance Moved;
+		const bool bThere = bPrepared && Prepared[Index].Cell == C.Cell;
+		if (!bThere) { EvaluateEnvironment(C.Phenotype, C.Cell, Moved); }
+		const FEvoPerformance& Here = bThere ? Prepared[Index].Here : Moved;
 		const float Damage = Here.Damage;
 		const int32 StressCause = Here.WorstCause;
 		const float Drain = C.Ecology.Parasite > 0.f && C.Ecology.ParasiteHost == C.SpeciesId
@@ -668,6 +723,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		}
 		else if (C.TargetCell != INDEX_NONE)
 		{
+			const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Moves);
 			const bool bGliding = C.State == EEvoCreatureState::Gliding;
 			C.State = bGliding ? EEvoCreatureState::Gliding : EEvoCreatureState::Walking;
 			// Soft ground costs more to walk on; a body slowed by the cold spends less (phase 7E-2).
@@ -709,6 +765,8 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			// Each layer has its own foods (grass on the ground, fruit in the canopy, carcasses...) and its own
 			// competitors: the creature eats the food its body digests best among those left in its cell.
 			// Food held in the hand is eaten first, wherever it stands (phase 7D-2): no other meal this step.
+			TOptional<EvoCreaturesPrivate::FPartCycles> Meal;
+			Meal.Emplace(StepProfile, EEvoCreaturePart::Meals);
 			const bool bHandMeal = C.Action.Kind == EEvoActionKind::Food && EatFromHand(C, Dt);
 			const bool bHungry = !bHandMeal && C.Energy < C.Phenotype.MaxEnergy * 0.98f;
 			int32 Food = INDEX_NONE;
@@ -719,6 +777,8 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				// rule for all of them (EvaluateFoodAccess), the same the choice of destination uses.
 				auto Consider = [&](int32 Candidate)
 				{
+					// An empty stock is never above the floor: no need to know what the body would make of it.
+					if (GetFoodLayer(Candidate)[C.Cell] <= 0.f) { return; }
 					FEvoFoodAccess Access;
 					if (EvaluateFoodAccess(C.Phenotype, C.Archetype, Candidate, C.Cell, C.Layer, Access) && GetFoodLayer(Candidate)[C.Cell] > Access.Floor)
 					{
@@ -734,7 +794,20 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 						}
 					}
 				};
-				for (const int32 Candidate : GetLayerFoods(C.Layer)) { Consider(Candidate); }
+				// In its own layer the body alone decides (GetMeals), whatever the cell.
+				const FEvoMeal* Meals = GetMeals(C);
+				for (const int32 Candidate : GetLayerFoods(C.Layer))
+				{
+					const FEvoMeal& Own = Meals[Candidate];
+					if (!Own.bEaten || !(GetFoodLayer(Candidate)[C.Cell] > Own.Floor) || (Food != INDEX_NONE && !(Own.Worth > BestWorth))) { continue; }
+					Food = Candidate;
+					DietScale = Own.DietScale;
+					Digestion = Own.Digestion;
+					MinFood = Own.Floor;
+					BestWorth = Own.Worth;
+					RateScale = Own.RateScale;
+					Handling = Own.Handling;
+				}
 				for (const int32 Candidate : GetExtractFoods(C.Layer)) { Consider(Candidate); }
 			}
 			if (Food != INDEX_NONE)
@@ -816,6 +889,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				HabitatMeasures.BiomeEnergy[Biome[C.Cell]] += Eaten * FoodValue;
 			}
 
+			Meal.Reset();
 			// Hunting: a meal keeps the hunter busy for a while.
 			if (bEatsMeat && Archetype)
 			{
@@ -826,6 +900,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 				}
 				else if (C.HuntTimer <= 0.f && C.Energy < C.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype->HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f)))
 				{
+					const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Hunting);
 					TryHunt(Index);
 				}
 			}
@@ -835,6 +910,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			const float Winter = 1.f + Config->Fields.Calendar.WinterBreeding * FMath::Max(0.f, -GetSeason(Self.Cell));
 			if (Self.Age >= Self.Phenotype.MaturityAge && Self.ReproCooldown <= 0.f && Self.Energy >= Self.Phenotype.MaxEnergy * FMath::Min(0.99f, T.ReproEnergyThreshold * Winter) * GetBlessingFactor(Self) * CapacityFactor && Self.FeedTimer <= 0.f)
 			{
+				const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Breeding);
 				TryReproduce(Index);
 			}
 
@@ -851,6 +927,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 					&& Thinker.Energy >= Thinker.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype->HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f)) && Rng.FRand() < 0.85f;
 				if (!bSatisfied && !bResting)
 				{
+					const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Thinking);
 					ChooseDestination(Thinker);
 					// Leaving with free limbs: one of its young, or a handful of what it was eating (nothing for other bodies).
 					if (Thinker.Phenotype.Body.CarryGrasp > 0.f) { ConsiderTaking(Thinker, Food); }
@@ -871,6 +948,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		// Selection report: time lived and where the energy and the health went (same terms as just applied).
 		if (Species.IsValidIndex(Self.SpeciesId))
 		{
+			const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Tallies);
 			FEvoSelectionTally& Tally = Species[Self.SpeciesId].SelectionTally;
 			const double Scaled = static_cast<double>(BurnScale) * Dt;
 			Tally.CreatureSeconds += Dt;
@@ -879,7 +957,7 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 			Tally.MoveBurn += MovementBurn * Scaled;
 			Tally.ThermalBurn += Self.ThermalUpkeep * Scaled;
 			if (TemperatureFactor != INDEX_NONE) { Tally.FactorBurn[TemperatureFactor] += Self.ThermalUpkeep * Scaled; }
-			for (int32 F = 0; F < EvoMaxFactors; ++F)
+			for (int32 F = 0; F < NumFactors; ++F)
 			{
 				Tally.FactorBurn[F] += Here.FactorBurn[F] * Scaled;
 				Tally.FactorDamage[F] += Damage > 0.f ? Here.FactorDamage[F] * Dt : 0.0;
@@ -1145,16 +1223,14 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 	const bool bEatsMeat = C.Diet != EEvoDiet::Herbivore;
 	const bool bHunting = bEatsMeat && Archetype && C.Energy < C.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype->HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f));
 	// What a unit of each food is worth to this body (0: not eaten).
+	const FEvoMeal* Meals = GetMeals(C);
 	float FoodWeight[EvoMaxFoods] = {};
 	// Foods its limbs pull out of another layer (tubers from the ground): weighed from that layer, where the soil allows.
 	float ExtractWeight[EvoMaxFoods] = {};
 	for (int32 Food = 0; Food < Foods.Num(); ++Food)
 	{
+		if (Meals[Food].bEaten) { FoodWeight[Food] = Meals[Food].Worth; }
 		FEvoFoodAccess Access;
-		if (EvaluateFoodAccess(C.Phenotype, C.Archetype, Food, INDEX_NONE, static_cast<uint8>(Foods[Food]->Layer), Access))
-		{
-			FoodWeight[Food] = Access.Worth;
-		}
 		if (Foods[Food]->bLimbExtraction && EvaluateFoodAccess(C.Phenotype, C.Archetype, Food, INDEX_NONE, static_cast<uint8>(Foods[Food]->ExtractLayer), Access))
 		{
 			ExtractWeight[Food] = Access.Worth;
@@ -1185,7 +1261,7 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 
 	// Look around (vision gene) and score each visible cell and layer: food, prey, predators, crowding,
 	// comfort, distance. The canopy is an option only for climbers, where the trees are dense.
-	Grid->GatherRings(C.Cell, GetViewRings(C), ScratchCells, ScratchRings, ScratchFirstSteps);
+	const TConstArrayView<FEvoHexGrid::FSeenCell> Seen = Grid->GetRings(C.Cell, GetViewRings(C));
 
 	const float LayerChangePenalty = T.DistancePenalty * Config->LayerChangeRings;
 	const float Hunger = 1.f - C.Energy / C.Phenotype.MaxEnergy;
@@ -1197,13 +1273,10 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 	// What the chosen place offers compared with this one: the reason told by the life sheet (observation only).
 	float HereFood = 0.f, HereAvoidance = 0.f, BestFood = 0.f, BestAvoidance = 0.f;
 	bool bBestMate = false, bBestPrey = false;
-	for (int32 K = 0; K < ScratchCells.Num(); ++K)
+	for (int32 K = 0; K < Seen.Num(); ++K)
 	{
-		const int32 Cell = ScratchCells[K];
-
-		FEvoPerformance There;
-		EvaluateEnvironment(C.Phenotype, Cell, There);
-		const float Avoidance = There.Avoidance;
+		const int32 Cell = Seen[K].Cell;
+		const float Avoidance = ComputeAvoidance(C.Phenotype, Cell);
 
 		for (uint8 Option : Options)
 		{
@@ -1242,11 +1315,13 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 						bMate = true;
 						break;
 					}
+					// One companion is enough for the attraction of the herd: only a mate is still worth looking for.
+					if (!bSeeking) { break; }
 				}
 			}
 			float Score = Food * (0.8f + 0.5f * Hunger) + Social
 				- Avoidance
-				- T.DistancePenalty * ScratchRings[K]
+				- T.DistancePenalty * Seen[K].Ring
 				- Fear * Predators
 				+ Rng.FRand() * 2.f;
 			if (bEatsMeat)
@@ -1274,7 +1349,7 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 		}
 	}
 
-	const int32 BestCell = ScratchCells[BestIndex];
+	const int32 BestCell = Seen[BestIndex].Cell;
 	const float FoodGain = BestFood - HereFood, ComfortGain = HereAvoidance - BestAvoidance;
 	C.Intention = bBestPrey ? EEvoIntention::Hunt
 		: BestCell == C.Cell && BestLayer == Layer ? (HereFood > 0.f ? EEvoIntention::Food : EEvoIntention::Stay)
@@ -1282,7 +1357,7 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 		: bBestMate ? EEvoIntention::Mate
 		: ComfortGain > FMath::Max(FoodGain, 1.f) ? EEvoIntention::Comfort
 		: bJoining && FoodGain < T.CrowdPenalty ? EEvoIntention::Company : EEvoIntention::Food;
-	if (bJoining && IsLayerOpen(ScratchFirstSteps[BestIndex], BestLayer)) { ++Species[C.SpeciesId].Ecology.HerdMoves; }
+	if (bJoining && IsLayerOpen(Seen[BestIndex].FirstStep, BestLayer)) { ++Species[C.SpeciesId].Ecology.HerdMoves; }
 	if (BestCell == C.Cell)
 	{
 		if (BestLayer != Layer)
@@ -1291,7 +1366,7 @@ void UEvoSimulationSubsystem::ChooseDestination(FEvoCreature& C)
 		}
 		return;
 	}
-	const int32 Step = ScratchFirstSteps[BestIndex];
+	const int32 Step = Seen[BestIndex].FirstStep;
 	if (BestLayer > EvoCreaturesPrivate::CanopyLayer || Layer > EvoCreaturesPrivate::CanopyLayer)
 	{
 		// Adjacent shore, take-off, landing or a change of stratum. Never skip an impassable cell.

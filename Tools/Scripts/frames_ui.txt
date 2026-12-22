@@ -1,0 +1,21 @@
+# Cost of the interface: the same view at x1 with the engine's global invalidation of Slate off (as shipped) then on, twice.
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Camera 0.6 20 40
+evo.FrameCost 3 2000 1
+wait 6.8
+Slate.EnableGlobalInvalidation 1
+evo.FrameCost 3 2000 1
+wait 6.8
+evo.Shot ui_invalidation_on
+wait 1
+Slate.EnableGlobalInvalidation 0
+evo.FrameCost 3 2000 1
+wait 6.8
+evo.Shot ui_invalidation_off
+wait 1
+evo.Quit

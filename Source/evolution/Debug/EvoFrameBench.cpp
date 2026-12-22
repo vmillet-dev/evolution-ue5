@@ -29,6 +29,8 @@ namespace EvoFrameBench
 		float Seconds = 20.f;
 		float Warmup = 3.f;
 		int32 Target = 2000;
+		/** Real seconds between two top-ups: at x100 the animals added starve within a second. */
+		float Hold = 1.f;
 		EEvoTimeSpeed Speed = EEvoTimeSpeed::VeryFast;
 		/** The game paused itself (birth of a species...): resumed, and the frame not counted. */
 		int32 Resumed = 0;
@@ -41,7 +43,7 @@ namespace EvoFrameBench
 	static TUniquePtr<FRun> Current;
 
 	/** Brings the population up to Target with copies of the founders of the first species, spread over the land (disposable world). */
-	static int32 TopUp(UEvoSimulationSubsystem& Sim, int32 Target)
+	int32 TopUp(UEvoSimulationSubsystem& Sim, int32 Target)
 	{
 		const int32 Missing = FMath::Min(Target, Sim.GetConfig()->MaxCreatures) - Sim.GetTotalPopulation();
 		if (Missing <= 0 || Sim.GetAllSpecies().IsEmpty()) { return 0; }
@@ -102,7 +104,7 @@ namespace EvoFrameBench
 			Run.bTopUp = true;
 		}
 		// Births and deaths move the population: the frames spent adding animals are not counted.
-		const bool bAdded = Run.Elapsed > 0.5f && FMath::Fmod(Run.Elapsed, 1.f) < DeltaTime && TopUp(*Sim, Run.Target) > 0;
+		const bool bAdded = Run.Elapsed > 0.5f && FMath::Fmod(Run.Elapsed, Run.Hold) < DeltaTime && TopUp(*Sim, Run.Target) > 0;
 		if (Run.Elapsed < Run.Warmup)
 		{
 			Run.SimStart = Run.SimLast = Sim->GetSimTime();
@@ -135,7 +137,7 @@ namespace EvoFrameBench
 		return false;
 	}
 
-	/** evo.FrameCost <seconds> [population] [speed]: needs a rendered game; the camera stays where it is. */
+	/** evo.FrameCost <seconds> [population] [speed] [hold]: needs a rendered game; the camera stays where it is. */
 	static void Start(const TArray<FString>& Args, UWorld* World)
 	{
 		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
@@ -145,6 +147,7 @@ namespace EvoFrameBench
 		Current->Seconds = Args.Num() ? FCString::Atof(*Args[0]) : 20.f;
 		Current->Target = Args.Num() > 1 ? FCString::Atoi(*Args[1]) : 2000;
 		const int32 Speed = Args.Num() > 2 ? FCString::Atoi(*Args[2]) : 100;
+		Current->Hold = FMath::Max(0.02f, Args.Num() > 3 ? FCString::Atof(*Args[3]) : 1.f);
 		Current->Speed = Speed >= 100 ? EEvoTimeSpeed::VeryFast : Speed >= 10 ? EEvoTimeSpeed::Fast : Speed > 0 ? EEvoTimeSpeed::Normal : EEvoTimeSpeed::Paused;
 		Sim->SetTimeSpeed(Current->Speed);
 		TopUp(*Sim, Current->Target);
@@ -152,6 +155,6 @@ namespace EvoFrameBench
 		Current->Handle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.FrameCost"), TEXT("evo.FrameCost <seconds> [population] [speed]: measure rendered frames (frame, game thread, render, GPU, simulation) at that population and speed, and the speed reached"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Start));
+	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.FrameCost"), TEXT("evo.FrameCost <seconds> [population] [speed] [hold]: measure rendered frames (frame, game thread, render, GPU, simulation) at that population and speed, and the speed reached; the population is topped up every <hold> real seconds (default 1)"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Start));
 }
 #endif

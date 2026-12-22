@@ -357,7 +357,7 @@ struct EVOLUTION_API FEvoBlessing
  * One individual. Plain data stored in a contiguous array (no actor per creature).
  * Position is a cell (plus a move towards a neighbour): the simulation never sees 3D coordinates.
  */
-struct FEvoCreature
+struct FEvoCreatureNear
 {
 	FEvoEcologyState Ecology;
 	int32 Abilities = 0;
@@ -375,8 +375,6 @@ struct FEvoCreature
 	/** Index in UEvoSimulationConfig::Archetypes (cached from the species). */
 	uint8 Archetype = 0;
 	EEvoDiet Diet = EEvoDiet::Herbivore;
-	FEvoGenome Genome;
-	FEvoPhenotype Phenotype;
 
 	int32 Cell = INDEX_NONE;
 	/** Cell of the move in progress (INDEX_NONE: not moving). Equal to Cell while climbing up or down. */
@@ -420,11 +418,45 @@ struct FEvoCreature
 	uint8 Milestones = 0;
 	/** Death cause index (EEvoDeathCause, then environment causes: see EvoDeath). */
 	uint8 DeathCause = 0;
-	/** Where its genes come from, and the children it had (life sheet; never read by the model, saved). */
-	FEvoGeneOrigins Origins;
+	/** The children it had (life sheet; never read by the model, saved). */
 	int32 Offspring = 0;
 	/** Its last decision (observation, not saved). */
 	EEvoIntention Intention = EEvoIntention::None;
+
+	FEvoPhenotype Phenotype;
+};
+
+/**
+ * An animal. Its state and its body are read at every step; its genome and where it comes from only at births and in the
+ * statistics: these stay apart, so that the array holds the animals close together and closing the gap of a dead one moves a
+ * third of what it used to. Copied as one value.
+ */
+struct FEvoCreature : FEvoCreatureNear
+{
+	FEvoCreature() : Far(MakeUnique<FFar>()), Genome(Far->Genome), Origins(Far->Origins) {}
+	FEvoCreature(const FEvoCreature& Other) : FEvoCreatureNear(Other), Far(MakeUnique<FFar>(*Other.Far)), Genome(Far->Genome), Origins(Far->Origins) {}
+	FEvoCreature& operator=(const FEvoCreature& Other)
+	{
+		if (this != &Other)
+		{
+			FEvoCreatureNear::operator=(Other);
+			*Far = *Other.Far;
+		}
+		return *this;
+	}
+
+private:
+	struct FFar
+	{
+		FEvoGenome Genome;
+		FEvoGeneOrigins Origins;
+	};
+	TUniquePtr<FFar> Far;
+
+public:
+	FEvoGenome& Genome;
+	/** Where its genes come from (life sheet; never read by the model, saved). */
+	FEvoGeneOrigins& Origins;
 };
 
 /**
