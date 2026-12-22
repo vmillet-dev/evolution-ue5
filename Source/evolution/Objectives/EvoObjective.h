@@ -56,12 +56,17 @@ public:
 	UFUNCTION(BlueprintNativeEvent, BlueprintPure, Category = "Evolution|Objectives")
 	FText GetProgressText(const UEvoSimulationSubsystem* Simulation) const;
 
+	/** The one number shown beside the goal, e.g. "124" for "Reach 300 creatures". Empty: the goal is told by its share, then by its progress text. */
+	UFUNCTION(BlueprintNativeEvent, BlueprintPure, Category = "Evolution|Objectives")
+	FText GetProgressValue(const UEvoSimulationSubsystem* Simulation) const;
+
 	/** Called when it becomes active (records the start time and what the objective compares with). */
 	virtual void Activate(const UEvoSimulationSubsystem* Simulation);
 
 protected:
 	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const { return 0.f; }
 	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const;
+	virtual FText GetProgressValue_Implementation(const UEvoSimulationSubsystem* Simulation) const { return FText::GetEmpty(); }
 	virtual bool IsRelevant_Implementation(const UEvoSimulationSubsystem* Simulation) const { return true; }
 };
 
@@ -80,6 +85,7 @@ public:
 protected:
 	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressValue_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 };
 
 /** Capability: at least N individuals of one species can live at a given temperature. */
@@ -115,6 +121,7 @@ public:
 protected:
 	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressValue_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 };
 
 /** Secondary: a species with N members living in a habitat layer (an arboreal species: the canopy). */
@@ -247,6 +254,7 @@ public:
 protected:
 	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressValue_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 };
 
 /** Challenges: N living species born on the planet (released ones do not count), each with enough members, on separate lands if asked. */
@@ -267,6 +275,7 @@ public:
 protected:
 	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressValue_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 };
 
 /** Challenges: separate lands that each hold enough animals. */
@@ -287,6 +296,7 @@ public:
 protected:
 	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 	virtual FText GetProgressText_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
+	virtual FText GetProgressValue_Implementation(const UEvoSimulationSubsystem* Simulation) const override;
 };
 
 /** Challenges: at the given minute, the planet (or the lineage of the first species) still counts enough animals. */

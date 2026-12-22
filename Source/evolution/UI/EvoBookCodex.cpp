@@ -2,6 +2,8 @@
 
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoBookText.h"
+#include "UI/EvoCensusSubsystem.h"
+#include "Core/EvoPlayerController.h"
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -47,23 +49,24 @@ void UEvoBookWidget::ReadCodex()
 {
 	const UEvoSimulationSubsystem* Sim = GetSimulation();
 	const TArray<FEvoSpecies>& All = Sim->GetAllSpecies();
-	int32 Living = 0;
-	for (const FEvoSpecies& S : All) { Living += !S.bExtinct && S.TotalBirths > 0; }
+	// The same count as the portraits of the bottom line.
+	UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(this);
+	auto Alive = [Census](int32 Id) { const FEvoSpeciesReading* Reading = Census ? Census->Find(Id) : nullptr; return Reading ? Reading->Count : 0; };
+	const int32 Living = Census ? Census->GetLiving().Num() : 0;
 	HeadingText = LOCTEXT("CodexTitle", "Living codex");
 	SummaryText = FText::Format(LOCTEXT("CodexSummary", "{0} {0}|plural(one=species,other=species) known on this planet · {1} alive · {2} gone"), All.Num(), Living, All.Num() - Living);
 
 	TArray<int32> Order;
 	for (const FEvoSpecies& S : All) { Order.Add(S.Id); }
-	Order.Sort([&All](int32 A, int32 B)
+	Order.Sort([&](int32 A, int32 B)
 	{
-		const FEvoSpecies &SA = All[A], &SB = All[B];
-		return SA.bExtinct != SB.bExtinct ? !SA.bExtinct : SA.Population != SB.Population ? SA.Population > SB.Population : A < B;
+		return All[A].bExtinct != All[B].bExtinct ? !All[A].bExtinct : Alive(A) != Alive(B) ? Alive(A) > Alive(B) : A < B;
 	});
 	for (const int32 Id : Order)
 	{
 		FEntry& Entry = Entries.AddDefaulted_GetRef();
 		Entry.Id = Id;
-		Entry.Label = All[Id].bExtinct ? FText::Format(LOCTEXT("EntryExtinct", "{0} †"), All[Id].Name) : FText::Format(LOCTEXT("EntryLiving", "{0} · {1}"), All[Id].Name, FText::AsNumber(All[Id].Population));
+		Entry.Label = All[Id].bExtinct ? FText::Format(LOCTEXT("EntryExtinct", "{0} †"), All[Id].Name) : FText::Format(LOCTEXT("EntryLiving", "{0} · {1}"), All[Id].Name, FText::AsNumber(Alive(Id)));
 		Entry.Tone = All[Id].bExtinct ? 1 : 0;
 	}
 	int32& Current = Subjects[static_cast<int32>(EEvoBookPage::Codex)];
@@ -136,6 +139,8 @@ void UEvoBookWidget::ReadSpecies(const FEvoSpecies& S)
 	if (S.KnownFoods > 0 && (S.KnownFoods & (1 << Sim->GetNumFoods()))) { Foods.Add(LOCTEXT("CodexHunting", "Hunting")); }
 	Write(ELine::Body, Foods.IsEmpty() ? LOCTEXT("CodexNoFood", "No food measured yet.") : FText::Format(LOCTEXT("CodexFoods", "Drew a real part of its energy from: {0}"), Joined(Foods)));
 
+	ReadBiology(S);
+
 	Write(ELine::Title, LOCTEXT("CodexTraits", "Traits"));
 	TArray<int32> Genes;
 	for (int32 G = 0; G < Genome->NumGenes(); ++G) { Genes.Add(G); }
@@ -149,7 +154,9 @@ void UEvoBookWidget::ReadSpecies(const FEvoSpecies& S)
 	Write(ELine::Body, Moved.IsEmpty() ? LOCTEXT("CodexUnchanged", "Still close to its founders.") : FText::Format(LOCTEXT("CodexMoved", "Since its founders: {0}"), Joined(Moved)));
 
 	Write(ELine::Title, LOCTEXT("CodexNumbers", "Numbers"));
-	Write(ELine::Body, FText::Format(LOCTEXT("CodexCounts", "{0} alive, {1} at most, {2} births in all"), FText::AsNumber(S.Population), FText::AsNumber(S.PeakPopulation), FText::AsNumber(S.TotalBirths)));
+	UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(this);
+	const FEvoSpeciesReading* Now = Census ? Census->Find(S.Id) : nullptr;
+	Write(ELine::Body, FText::Format(LOCTEXT("CodexCounts", "{0} alive, {1} at most, {2} births in all"), FText::AsNumber(Now ? Now->Count : 0), FText::AsNumber(FMath::Max(S.PeakPopulation, Now ? Now->Count : 0)), FText::AsNumber(S.TotalBirths)));
 	int32 Cause = INDEX_NONE, Most = 0, Deaths = 0;
 	for (int32 I = 0; I < S.DeathsByCause.Num(); ++I) { Deaths += S.DeathsByCause[I]; if (S.DeathsByCause[I] > Most) { Most = S.DeathsByCause[I]; Cause = I; } }
 	if (Cause != INDEX_NONE) { Write(ELine::Body, FText::Format(LOCTEXT("CodexDeaths", "Main cause of death: {0} ({1} of {2})"), Sim->GetDeathCauseName(Cause), FText::AsNumber(Most), FText::AsNumber(Deaths))); }
@@ -166,10 +173,15 @@ void UEvoBookWidget::ReadSpecies(const FEvoSpecies& S)
 	if (Told == 0) { Write(ELine::Dim, LOCTEXT("CodexNoHistory", "Nothing notable so far.")); }
 
 	for (int32 I = 0; I < S.Specimens.Num(); ++I) { Actions.Add({ SpecimenTitle(S.Specimens[I].Kind), TEXT("Specimen"), I, true, SpecimenShown == I }); }
+	if (!Specimen) { Actions.Add({ LOCTEXT("SeeGenes", "Genes and curve"), TEXT("Genes"), S.Id }); }
 	Actions.Add({ LOCTEXT("SeeAncestors", "Gallery of ancestors"), TEXT("Ancestors"), S.Id });
 	if (!S.bExtinct)
 	{
-		const FEvoCreature* Any = Sim->GetCreatures().FindByPredicate([&S](const FEvoCreature& C) { return C.bAlive && C.SpeciesId == S.Id; });
+		Actions.Add({ LOCTEXT("CompareGroups", "Compare two populations"), TEXT("Compare"), S.Id });
+		// The animal followed when it is one of them, otherwise the first one.
+		const AEvoPlayerController* Controller = GetEvoController();
+		const FEvoCreature* Any = Controller ? Sim->FindCreature(Controller->GetFollowedCreature()) : nullptr;
+		if (!Any || Any->SpeciesId != S.Id) { Any = Sim->GetCreatures().FindByPredicate([&S](const FEvoCreature& C) { return C.bAlive && C.SpeciesId == S.Id; }); }
 		if (Any) { Actions.Add({ LOCTEXT("MeetOne", "Meet one of them"), TEXT("Life"), Any->Id }); }
 	}
 }

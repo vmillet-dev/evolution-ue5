@@ -82,6 +82,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|View")
 	int32 GetHoveredCell() const { return HoveredCell; }
 
+	/** The cell in the middle of the screen, whatever stands in front of it (INDEX_NONE without a planet). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|View")
+	int32 GetFocusCell() const;
+
 	UFUNCTION(BlueprintPure, Category = "Evolution|View")
 	int32 GetInspectedSpecies() const { return InspectedSpecies; }
 
@@ -140,6 +144,7 @@ protected:
 	void HandleSpeedDown(const FInputActionValue& Value);
 	void HandleUndo(const FInputActionValue& Value);
 	void HandleCycleHeatmap(const FInputActionValue& Value);
+	void HandleObserve(const FInputActionValue& Value);
 	void HandlePowerSlot(int32 Slot);
 
 	UFUNCTION()

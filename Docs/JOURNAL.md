@@ -703,3 +703,14 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   pièces rien de mesurable. Contrôles `interface_portraits.txt` 10 ; anciens contrôles d'interface 78 ; banc identique à `7E2` ; `evo.TestCamera`
   réussi. Corrigé en route : première photo sombre (ombrages pas encore prêts : reprise peu après), cadre centré sur l'aplomb de la caméra au lieu
   du sol regardé (8° d'écart près du sol).
+- **2026-12-22 — Interface, étape 4 : le HUD au repos.** Deux bords et le monde au milieu. En haut : objectif (une ligne, un nombre, une jauge), saison du lieu
+  regardé et vitesses, recherche avec son point, menu. En bas, une ligne de 124 px : portraits des espèces avec leur nombre et leur tendance, braise
+  en danger, « + n » au-delà de cinq ; énergie, six familles, lentilles, petite planète. Un portrait ouvre une petite carte : où vit l'espèce, comment
+  elle va, « Y aller », « Fiche ». Rester sur un élément l'explique. Mode Observer sur P et dans la pause. Journal, recensement, inspecteur et
+  disposition retirés de l'écran : nom modifiable, gènes, courbe, confort, aliments, chasse, écologie et migrations sont sur la page de l'espèce ; records,
+  dernière minute et défis bonus sur la page Partie. Observations ajoutées à la simulation : année et saison en mots, continues quand un levier
+  change la durée de l'année (l'année sautait). Contrôles : `interface_hud` 40, `interface_species` 10 (aussi en 4:3, 21:9, 720 et 1440, anglais, grand texte),
+  `interface` 33, retour 10, `ui.txt` 21, livre 8, labo 6, portraits 10. Ils ont attrapé un conseil posé sur la carte et un objectif lu une image
+  avant les espèces à ×100. Coût dans la même partie, dix espèces et 2 000 animaux : 0,11 à 0,14 ms par image de plus que sans interface, 0 à 0,2 ms
+  du fil de jeu (ancien HUD : 0,4 à 0,7) ; `frames_ui.txt` 4,05 à 4,07 ms contre 3,95 à 4,05 avant, dans le bruit d'une séance à l'autre. Banc identique à
+  `7E2` (30 graines) ; édition, leviers, recherche, chronique, vie, départs et champs sans échec.

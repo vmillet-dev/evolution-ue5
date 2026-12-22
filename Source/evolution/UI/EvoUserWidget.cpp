@@ -1,6 +1,7 @@
 // Evolution — base widget.
 
 #include "UI/EvoUserWidget.h"
+#include "UI/EvoUIStyle.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
@@ -62,8 +63,15 @@ void UEvoUserWidget::RefreshTextSize()
 void UEvoUserWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
+	if (bFading)
+	{
+		const float Target = bAppeared ? 1.f : 0.f;
+		SetRenderOpacity(FMath::FInterpConstantTo(GetRenderOpacity(), Target, InDeltaTime, 1.f / FMath::Max(UEvoUIStyle::Get().Fade, 0.01f)));
+		bFading = GetRenderOpacity() != Target;
+		if (!bFading && !bAppeared) { SetVisibility(ESlateVisibility::Collapsed); }
+	}
 	RefreshTimer -= InDeltaTime;
-	if (RefreshTimer <= 0.f)
+	if (RefreshTimer <= 0.f && !bFollowsParent)
 	{
 		RefreshTimer = RefreshInterval;
 		RefreshTextSize();
@@ -72,9 +80,32 @@ void UEvoUserWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	}
 }
 
+void UEvoUserWidget::Appear(bool bShown)
+{
+	if (bShown == bAppeared && (bShown || GetVisibility() == ESlateVisibility::Collapsed)) { return; }
+	if (bShown && GetVisibility() == ESlateVisibility::Collapsed)
+	{
+		SetRenderOpacity(0.f);
+		SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	}
+	bAppeared = bShown;
+	bFading = true;
+}
+
+bool UEvoUserWidget::IsUnder(const UWidget* Widget, const FVector2D& ScreenPoint)
+{
+	return Widget && Widget->IsVisible() && Widget->GetCachedGeometry().IsUnderLocation(ScreenPoint);
+}
+
+bool UEvoUserWidget::CoversPoint(const FVector2D& ScreenPoint) const
+{
+	return GetCachedGeometry().IsUnderLocation(ScreenPoint);
+}
+
 void UEvoUserWidget::RefreshNow()
 {
 	RefreshTimer = RefreshInterval;
+	RefreshTextSize();
 	Refresh();
 	OnRefreshed();
 }

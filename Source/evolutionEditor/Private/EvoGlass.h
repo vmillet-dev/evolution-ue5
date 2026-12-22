@@ -170,16 +170,18 @@ public:
 	}
 
 	/** Cap of a key, before the word that says what it does. */
-	UWidget* KeyCap(const FText& Key)
+	UWidget* KeyCap(const FText& Key, const TCHAR* Name = nullptr, const TCHAR* TextName = nullptr)
 	{
 		UBorder* Cap = Make<UBorder>();
 		Cap->SetBrush(UEvoUIStyle::MakeBox(FLinearColor::Transparent, S.ButtonRadius, UEvoUIStyle::WithAlpha(S.Ivory, 0.45f), S.LineWidth));
 		Cap->SetPadding(FMargin(8.f, 0.f));
 		Cap->SetHorizontalAlignment(HAlign_Center);
 		Cap->SetVerticalAlignment(VAlign_Center);
-		Cap->SetContent(Say(nullptr, Key, 16.f, S.Ivory, EEvoFontWeight::Medium, ETextJustify::Center));
-		USizeBox* Box = Size(Cap, 0.f, 28.f);
+		Cap->SetContent(Say(TextName, Key, 16.f, S.Ivory, EEvoFontWeight::Medium, ETextJustify::Center));
+		USizeBox* Box = Make<USizeBox>(Name);
+		Box->SetHeightOverride(28.f);
 		Box->SetMinDesiredWidth(28.f);
+		Box->AddChild(Cap);
 		return Box;
 	}
 

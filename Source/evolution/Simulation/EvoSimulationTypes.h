@@ -1392,6 +1392,9 @@ struct EVOLUTION_API FEvoSpecies
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 PeakPopulation = 0;
 
+	/** Under this number a species that fell is called in danger: a fifth of its best days, eight animals at least. */
+	int32 GetDangerThreshold() const { return FMath::Max(8, PeakPopulation / 5); }
+
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 MaxGeneration = 1;
 

@@ -498,7 +498,7 @@ void UEvoSimulationSubsystem::DetectReportEvents(FEvoSpecies& S, const FEvoSelec
 	}
 	else if (S.RecentHighPopulation >= Config->MinEventPopulation && Population <= S.RecentHighPopulation * (1.f - Config->CrashFraction))
 	{
-		const bool bEndangered = Population < FMath::Max(8, S.PeakPopulation / 5);
+		const bool bEndangered = Population < S.GetDangerThreshold();
 		FEvoEvent Event = MakeEvent(EEvoEventType::PopulationCrash, bEndangered ? EEvoEventImportance::Major : EEvoEventImportance::Notable);
 		Event.Species.Add({ S.Id, EEvoEventRole::Subject, S.RecentHighPopulation - Population });
 		Event.Context = MakeEventContext(S.Id, FindSpeciesHomeCell(S.Id));

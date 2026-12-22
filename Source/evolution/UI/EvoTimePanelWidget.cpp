@@ -1,14 +1,16 @@
-// Evolution — energy and time panel.
+// Evolution — season and speed.
 
 #include "UI/EvoTimePanelWidget.h"
-#include "Simulation/EvoSimulationSubsystem.h"
-#include "Powers/EvoPowerSubsystem.h"
+#include "UI/EvoTell.h"
+#include "UI/EvoUIStyle.h"
+#include "Core/EvoPlayerController.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Components/TextBlock.h"
-#include "Components/ProgressBar.h"
+#include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"
+#include "Components/Image.h"
+#include "Components/TextBlock.h"
 
-#define LOCTEXT_NAMESPACE "EvoUI"
+#define LOCTEXT_NAMESPACE "EvoTime"
 
 void UEvoTimePanelWidget::NativeConstruct()
 {
@@ -28,52 +30,64 @@ void UEvoTimePanelWidget::SetSpeed(EEvoTimeSpeed Speed)
 	}
 }
 
-void UEvoTimePanelWidget::HandlePause() { SetSpeed(EEvoTimeSpeed::Paused); }
-void UEvoTimePanelWidget::HandleNormal() { SetSpeed(EEvoTimeSpeed::Normal); }
-void UEvoTimePanelWidget::HandleFast() { SetSpeed(EEvoTimeSpeed::Fast); }
-void UEvoTimePanelWidget::HandleVeryFast() { SetSpeed(EEvoTimeSpeed::VeryFast); }
+bool UEvoTimePanelWidget::CoversPoint(const FVector2D& ScreenPoint) const { return IsUnder(Speeds, ScreenPoint); }
 
 void UEvoTimePanelWidget::Refresh()
 {
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
-	const UEvoPowerSubsystem* Powers = GetPowers();
+	const AEvoPlayerController* Controller = GetEvoController();
+	if (!Simulation || !Simulation->HasWorld() || !Controller) { return; }
+	// Seasons are opposite on the two sides of the planet: that of the ground in the middle of the screen. Without any, only the year.
+	const FText Season = Simulation->DescribeSeason(Controller->GetFocusCell());
+	SetText(SeasonText, Season.IsEmpty() ? FText::Format(LOCTEXT("YearOnly", "Year {0}"), Simulation->GetYear())
+		: FText::Format(LOCTEXT("SeasonYear", "{0}, year {1}"), EvoTell::Capital(Season), Simulation->GetYear()));
 
-	if (Powers)
+	const UEvoUIStyle& Style = UEvoUIStyle::Get();
+	const EEvoTimeSpeed Speed = Simulation->GetTimeSpeed();
+	auto Mark = [&Style, Speed](EEvoTimeSpeed Value, UWidget* Line, UImage* Sign, UTextBlock* Text)
 	{
-		const bool bUsesEnergy = Powers->UsesDivineEnergy();
-		if (EnergyRow)
-		{
-			EnergyRow->SetVisibility(bUsesEnergy ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
-		}
-		EnergyBar->SetPercent(Powers->GetEnergy() / FMath::Max(Powers->GetMaxEnergy(), 1.f));
-		SetText(EnergyText, FText::Format(LOCTEXT("Energy", "{0} / {1}"), FText::AsNumber(FMath::FloorToInt(Powers->GetEnergy())), FText::AsNumber(FMath::RoundToInt(Powers->GetMaxEnergy()))));
-	}
+		const bool bActive = Speed == Value;
+		Line->SetVisibility(bActive ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
+		const FLinearColor Ink = bActive ? Style.Ivory : Style.Quiet;
+		if (Sign) { Sign->SetColorAndOpacity(Ink); }
+		if (Text) { Text->SetColorAndOpacity(FSlateColor(Ink)); }
+	};
+	Mark(EEvoTimeSpeed::Paused, PauseMark, PauseSign, nullptr);
+	Mark(EEvoTimeSpeed::Normal, NormalMark, NormalSign, nullptr);
+	Mark(EEvoTimeSpeed::Fast, FastMark, nullptr, FastText);
+	Mark(EEvoTimeSpeed::VeryFast, VeryFastMark, nullptr, VeryFastText);
+}
 
-	if (Simulation)
+bool UEvoTimePanelWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const
+{
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (!Simulation || !Simulation->HasWorld()) { return false; }
+	if (IsUnder(SeasonText, ScreenPoint))
 	{
-		const EEvoTimeSpeed Speed = Simulation->GetTimeSpeed();
-		auto Mark = [this, Speed](UButton* Button, EEvoTimeSpeed Value, const TCHAR* Caption)
-		{
-			const bool bActive = Speed == Value;
-			Button->SetBackgroundColor(bActive ? ActiveButtonColor : InactiveButtonColor);
-			if (auto* Label = Cast<UTextBlock>(Button->GetContent()))
-			{
-				Label->SetColorAndOpacity(bActive ? FSlateColor(FLinearColor(0.01f,0.04f,0.06f)) : FSlateColor(FLinearColor::White));
-				SetText(Label, FText::AsCultureInvariant(FString(bActive ? TEXT("› ") : TEXT("")) + Caption));
-			}
-		};
-		Mark(PauseButton, EEvoTimeSpeed::Paused, TEXT("II"));
-		Mark(NormalButton, EEvoTimeSpeed::Normal, TEXT("×1"));
-		Mark(FastButton, EEvoTimeSpeed::Fast, TEXT("×10"));
-		Mark(VeryFastButton, EEvoTimeSpeed::VeryFast, TEXT("×100"));
-
-		int32 MaxGeneration = 0;
-		for (const FEvoSpecies& S : Simulation->GetAllSpecies())
-		{
-			MaxGeneration = FMath::Max(MaxGeneration, S.MaxGeneration);
-		}
-		SetText(ClockText, FText::Format(LOCTEXT("Clock", "{0}  \u00B7  generation {1}"), UEvoJournalSubsystem::FormatSimTime(Simulation->GetSimTime()), FText::AsNumber(MaxGeneration)));
+		// Under the whole panel: the speeds stay in sight.
+		OutAnchor = GetCachedGeometry();
+		int32 Generation = 0;
+		for (const FEvoSpecies& S : Simulation->GetAllSpecies()) { Generation = FMath::Max(Generation, S.MaxGeneration); }
+		OutTip.Title = Simulation->GetSeasonTilt() > 0.f ? LOCTEXT("SeasonTip", "The season here") : LOCTEXT("NoSeasonTip", "A planet without seasons");
+		OutTip.Body = FText::Format(LOCTEXT("SeasonTipBody", "Life began {0} ago and has reached generation {1}. A day lasts {2}, a year {3}."), UEvoJournalSubsystem::FormatDuration(Simulation->GetSimTime()), Generation,
+			UEvoJournalSubsystem::FormatDuration(Simulation->GetDaySeconds()), UEvoJournalSubsystem::FormatDuration(Simulation->GetYearSeconds()));
+		return true;
 	}
+	struct FSpeed { const UButton* Button; FText Title; FText Key; };
+	const FSpeed Items[] = {
+		{ PauseButton, Simulation->IsPaused() ? LOCTEXT("ResumeTip", "Let time run") : LOCTEXT("PauseTip", "Stop time"), LOCTEXT("KeySpace", "Space") },
+		{ NormalButton, LOCTEXT("NormalTip", "Normal speed"), FText::GetEmpty() },
+		{ FastButton, LOCTEXT("FastTip", "Ten times faster"), FText::AsCultureInvariant(TEXT("+")) },
+		{ VeryFastButton, LOCTEXT("VeryFastTip", "A hundred times faster"), FText::AsCultureInvariant(TEXT("+")) } };
+	for (const FSpeed& Item : Items)
+	{
+		if (!IsUnder(Item.Button, ScreenPoint)) { continue; }
+		OutAnchor = Item.Button->GetCachedGeometry();
+		OutTip.Title = Item.Title;
+		if (!Item.Key.IsEmpty()) { OutTip.Keys.Add(Item.Key); }
+		return true;
+	}
+	return false;
 }
 
 #undef LOCTEXT_NAMESPACE

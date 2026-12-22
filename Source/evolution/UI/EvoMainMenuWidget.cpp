@@ -7,6 +7,7 @@
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookText.h"
+#include "UI/EvoHUDWidget.h"
 #include "UI/EvoNewGameWidget.h"
 #include "Components/EditableTextBox.h"
 #include "Components/Button.h"
@@ -87,6 +88,7 @@ void UEvoPauseMenuWidget::NativeConstruct()
 	MainMenuButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleMainMenu);
 	AutoPauseCheck->OnCheckStateChanged.AddUniqueDynamic(this, &ThisClass::HandleAutoPause);
 	ModelButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleModel);
+	ObserveButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleObserve);
 	if (const UEvoSimulationSubsystem* Sim = GetSimulation())
 	{
 		ModelName->SetText(FText::Format(LOCTEXT("ModelDefaultName", "Planet {0}"), EvoBookText::Id(Sim->GetSeed())));
@@ -114,6 +116,14 @@ void UEvoPauseMenuWidget::HandleResume()
 	{
 		Controller->TogglePauseMenu();
 	}
+}
+
+void UEvoPauseMenuWidget::HandleObserve()
+{
+	AEvoPlayerController* Controller = GetEvoController();
+	if (!Controller) { return; }
+	Controller->ClosePauseMenu();
+	if (UEvoHUDWidget* Hud = Controller->GetHUDWidget(); Hud && !Hud->IsObserving()) { Hud->ToggleObservation(); }
 }
 
 void UEvoPauseMenuWidget::HandleSave()

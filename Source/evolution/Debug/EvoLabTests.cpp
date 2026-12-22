@@ -1,8 +1,6 @@
 // Evolution — paired releases, temporary interventions and observation-only tools.
 #include "Core/EvoPlayerController.h"
 #include "Components/Button.h"
-#include "Components/ScrollBox.h"
-#include "Components/TextBlock.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -39,31 +37,21 @@ namespace EvoLabTests
 		if (Stage == TEXT("bookmarks"))
 		{
 			auto* Controller = Cast<AEvoPlayerController>(World->GetFirstPlayerController());
-			auto* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
-			auto* Journal = Hud ? Cast<UUserWidget>(Hud->GetWidgetFromName(TEXT("Journal"))) : nullptr;
-			auto* Filter = Journal ? Cast<UButton>(Journal->GetWidgetFromName(TEXT("FilterButton"))) : nullptr;
-			auto* Entries = Journal ? Cast<UScrollBox>(Journal->GetWidgetFromName(TEXT("EntryList"))) : nullptr;
+			UEvoBookWidget* Book = Controller && Controller->GetHUDWidget() ? Controller->GetHUDWidget()->GetBook() : nullptr;
 			const auto* Meal = Sim->GetEvents().FindByPredicate([](const FEvoEvent& Event) { return Event.Type == EEvoEventType::NewFood; });
 			Check(Sim->GetTimeSpeed() == EEvoTimeSpeed::VeryFast, TEXT("no forced pause at x100"));
-			if (Filter) { Filter->OnClicked.Broadcast(); }
+			// A new food is told in the chronicle, and its place can be seen from there.
 			bool bFound = false;
-			if (Meal && Entries)
+			if (Meal && Book)
 			{
-				const FText Expected = UEvoJournalSubsystem::DescribeSimulationEvent(*Sim, *Meal);
-				for (UWidget* Entry : Entries->GetAllChildren())
-				{
-					auto* Row = Cast<UUserWidget>(Entry);
-					auto* Message = Row ? Cast<UTextBlock>(Row->GetWidgetFromName(TEXT("MessageText"))) : nullptr;
-					auto* Go = Row ? Cast<UButton>(Row->GetWidgetFromName(TEXT("GoButton"))) : nullptr;
-					if (Go && Go->IsVisible() && Message && Message->GetText().EqualTo(Expected))
-					{
-						Go->OnClicked.Broadcast();
-						bFound = Controller->GetInspectedSpecies() == Meal->GetSpecies(EEvoEventRole::Subject);
-						break;
-					}
-				}
+				const int32 Id = Meal->Id, Cell = Meal->Context.Cell;
+				const FString Expected = UEvoJournalSubsystem::DescribeSimulationEvent(*Sim, *Meal).ToString();
+				Controller->GetHUDWidget()->ShowBook(EEvoBookPage::Chronicle, Id);
+				bFound = Book->GetSubject() == Id && Book->GetDetailText().Contains(Expected);
+				Book->RunAction(TEXT("Place"), Cell);
+				bFound &= !Book->IsOpen();
 			}
-			Check(bFound, TEXT("meal visible and selectable in filtered journal"));
+			Check(bFound, TEXT("meal told in the chronicle, and its place reachable"));
 		}
 		else if (Stage == TEXT("shores"))
 		{
@@ -255,13 +243,6 @@ namespace EvoLabTests
 			{
 				Sim->RenameSpecies(0, FText::AsCultureInvariant(TEXT("Pimulis sylvestris des hautes terres boréales")));
 				Controller->SetInspectedSpecies(0);
-			}
-			else if (Args[0] == TEXT("ObserveButton") || Args[0] == TEXT("GenesButton") || Args[0] == TEXT("NeedsButton"))
-			{
-				auto* Panel = Cast<UUserWidget>(Hud->GetWidgetFromName(Args[0] == TEXT("ObserveButton") ? TEXT("PowerBar") : TEXT("Inspector")));
-				auto* Button = Panel ? Cast<UButton>(Panel->GetWidgetFromName(*Args[0])) : nullptr;
-				if (Button) { Button->OnClicked.Broadcast(); }
-				else { UE_LOG(LogEvolution, Error, TEXT("Missing button %s"), *Args[0]); }
 			}
 			else if (Args[0] == TEXT("pause")) { Controller->TogglePauseMenu(); }
 			else if (Args[0] == TEXT("aim"))

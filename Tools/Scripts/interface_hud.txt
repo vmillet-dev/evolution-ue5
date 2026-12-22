@@ -1,0 +1,118 @@
+# The HUD at rest (step 4 of Docs/INTERFACE.md): two edges, one thing open at a time above the line, the planet clickable in between. Test worlds only.
+wait 2
+evo.NewGame 1000
+evo.Camera 1.4 15 0
+evo.Speed 1
+wait 1
+evo.CheckUI geometry
+evo.CheckUI centre
+evo.CheckUI bar start
+evo.CheckUI arrange
+evo.CheckUI species
+evo.CheckUI shelf none
+evo.CheckUI objective
+evo.Shot Rest
+wait 0.4
+# A portrait opens the card of its species, the same again closes it.
+evo.Shelf species 0
+wait 0.5
+evo.CheckUI shelf species
+evo.CheckUI bar
+evo.CheckUI geometry
+evo.Shot Card
+wait 0.4
+evo.Shelf species 0
+wait 0.4
+evo.CheckUI shelf none
+# One family after the other: nothing of the line moves.
+evo.Shelf land
+wait 0.4
+evo.CheckUI shelf land
+evo.CheckUI bar
+evo.CheckUI geometry
+evo.Shelf wonders
+wait 0.4
+evo.CheckUI shelf wonders
+evo.CheckUI bar
+evo.Shelf lab
+wait 0.4
+evo.CheckUI shelf lab
+evo.CheckUI bar
+# A tool taken with its key opens its family. Escape puts it down, then closes the family, and only then opens the menu.
+evo.Press Three
+wait 0.4
+evo.CheckUI shelf climate
+evo.CheckUI bar
+evo.CheckUI geometry
+evo.Shot Tools
+wait 0.4
+evo.UIState
+evo.Press Escape
+wait 0.4
+evo.CheckUI answers tool
+evo.CheckUI shelf climate
+evo.Press Escape
+wait 0.4
+evo.CheckUI shelf none
+evo.CheckUI running
+evo.Shelf lenses
+wait 0.4
+evo.CheckUI shelf lenses
+evo.CheckUI bar
+evo.CheckUI geometry
+evo.Shot Lenses
+wait 0.4
+evo.Shelf lenses
+# A dialog takes the place of what was open, and gives it back clean.
+evo.Shelf species 0
+wait 0.3
+evo.Book codex
+wait 0.4
+evo.CheckUI shelf none
+evo.CheckUI geometry
+evo.Shot Codex
+wait 0.4
+evo.BookAction Genes
+wait 0.4
+evo.CheckUI genes
+evo.Shot Genes
+wait 0.4
+evo.Book game
+wait 0.4
+evo.Shot Game
+wait 0.4
+evo.Press Escape
+wait 0.3
+evo.CheckUI running
+# Explanations, by resting the mouse on a piece.
+evo.Hover 960 40
+wait 0.8
+evo.CheckUI tip
+evo.Shot TipSeason
+wait 0.4
+evo.Hover 78 1010
+wait 0.8
+evo.CheckUI tip
+evo.Hover 642 1020
+wait 0.8
+evo.CheckUI tip
+evo.Hover 1864 50
+wait 0.8
+evo.CheckUI tip
+evo.Hover 150 50
+wait 0.8
+evo.CheckUI tip
+evo.Hover off
+# Observation: P leaves the season and the animal followed, P brings everything back.
+evo.Follow
+wait 1.5
+evo.Press P
+wait 0.6
+evo.CheckUI observe
+evo.Shot Observe
+wait 0.4
+evo.Press P
+wait 0.5
+evo.CheckUI geometry
+evo.CheckUI centre
+evo.Quit

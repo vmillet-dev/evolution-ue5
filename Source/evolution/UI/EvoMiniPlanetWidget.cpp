@@ -185,6 +185,11 @@ int32 UEvoMiniPlanetWidget::GetCellAt(const FVector2D& Point) const
 	return Simulation && Simulation->HasWorld() && Unproject(Point, Direction) ? Simulation->GetGrid().FindNearestCell(Direction) : INDEX_NONE;
 }
 
+bool UEvoMiniPlanetWidget::CoversPoint(const FVector2D& ScreenPoint) const
+{
+	return FVector2D::Distance(GetCachedGeometry().AbsoluteToLocal(ScreenPoint), FVector2D(Diameter * 0.5)) < Diameter * 0.5;
+}
+
 FReply UEvoMiniPlanetWidget::NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	const int32 Cell = Event.GetEffectingButton() == EKeys::LeftMouseButton ? GetCellAt(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition())) : INDEX_NONE;

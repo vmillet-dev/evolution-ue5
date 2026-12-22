@@ -688,6 +688,11 @@ public:
 	float GetYearSeconds() const;
 	/** Share of the year at a step (0..1), with the length and the shift the levers set. */
 	float GetYearPhase(int64 Step) const;
+	/** Year the planet is in (1: the first), without a jump when the levers change its length. */
+	int32 GetYear() const { return 1 + FMath::Max(0, FMath::FloorToInt32(GetYears(StepCount))); }
+	/** Season of a place in words ("late summer"), its longest day in the heart of the summer. Empty without tilt, and close to the
+	 *  equator of the sun where the year hardly shows. */
+	FText DescribeSeason(int32 Cell) const;
 	const FEvoSkyLevers& GetSkyLevers() const { return SkyLevers; }
 	/** Sets the sky and the calendar (a value at 0 or below: the config's). The sun and the year stay where they are (the shifts
 	 *  absorb the change of length); sun, light and wind are computed again at their own step. */
@@ -910,6 +915,8 @@ private:
 	/** A call or a cry: noise in its cell and layer for the next step. */
 	void DepositCall(const FEvoCreature& C, EEvoCreatureAction Action);
 	double GetFieldTime(int64 Step) const;
+	/** Years gone at a step, with the length and the shift the levers set. */
+	double GetYears(int64 Step) const;
 	FEvoWorldFields WorldFields;
 	bool bAmbientDirty = false;
 

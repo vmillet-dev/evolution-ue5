@@ -87,8 +87,9 @@ private:
 	/** Creature pieces and gaits made in Blender (DA_CreatureArt): meshes, then their place in the visual sets. */
 	void BuildCreatureArt(bool bRewriteMeshes);
 	void BuildWidgets();
-	/** Widgets of the refreshed interface (EvoGlassBuilder.cpp), first part of BuildWidgets. */
+	/** Widgets of the refreshed interface (EvoGlassBuilder.cpp): the pieces, first part of BuildWidgets, then the HUD made of them. */
 	void BuildGlass();
+	void BuildHud();
 	void BuildBlueprints();
 	void BuildMaps();
 	void BuildSettings();

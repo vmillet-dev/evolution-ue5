@@ -12,8 +12,14 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Planet/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
+#include "UI/EvoBottomLineWidget.h"
+#include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoHerdSubsystem.h"
 #include "UI/EvoMiniPlanetWidget.h"
+#include "UI/EvoSpeciesCardWidget.h"
+#include "UI/EvoSpeciesStripWidget.h"
+#include "UI/EvoTipWidget.h"
+#include "UI/EvoTrack.h"
 #include "Research/EvoResearchTree.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -55,6 +61,21 @@ namespace EvoInterfaceTests
 	static FState Recorded;
 	/** Cell a click on the small planet asked for. */
 	static int32 Destination = INDEX_NONE;
+	/** Place of every piece of the bottom line when evo.CheckUI bar was first asked for. */
+	static TArray<FSlateRect> LinePlaces;
+
+	static const TCHAR* const ShelfNames[] = { TEXT("none"), TEXT("land"), TEXT("climate"), TEXT("plants"), TEXT("animals"), TEXT("wonders"), TEXT("lab"), TEXT("lenses"), TEXT("species") };
+	static EEvoShelf ShelfOf(const FString& Name)
+	{
+		for (int32 I = 0; I < UE_ARRAY_COUNT(ShelfNames); ++I) { if (Name == ShelfNames[I]) { return static_cast<EEvoShelf>(I); } }
+		return EEvoShelf::None;
+	}
+	/** A point of the board (1920 x 1080), in the pixels of the screen. */
+	static FVector2D OnScreen(const UEvoHUDWidget& Hud, double X, double Y)
+	{
+		const FGeometry& Whole = Hud.GetCachedGeometry();
+		return Whole.LocalToAbsolute(FVector2D(X / 1920., Y / 1080.) * Whole.GetLocalSize());
+	}
 
 	static FState Read(const AEvoPlayerController& Player)
 	{
@@ -347,24 +368,164 @@ namespace EvoInterfaceTests
 			FEvoSpecies Shown;
 			if (Sim->GetTotalPopulation() == 0) { Why = TEXT("no animal to look at"); }
 			else if (!Sim->GetSpecies(Player->GetInspectedSpecies(), Shown)) { Why = FString::Printf(TEXT("species %d does not exist here"), Player->GetInspectedSpecies()); }
-			else if (TextOf(FindIn(Hud, TEXT("Inspector"), TEXT("SpeciesName"))).IsEmpty()) { Why = TEXT("the inspector is empty: ") + TextOf(FindIn(Hud, TEXT("Inspector"), TEXT("PopulationText"))); }
+			else if (Hud.GetChosenSpecies() != INDEX_NONE || Hud.GetShelf() != EEvoShelf::None) { Why = TEXT("something of the previous world is still open"); }
+			else
+			{
+				for (const int32 Id : Hud.GetLine()->GetSpecies()->GetShown())
+				{
+					if (!Sim->GetCreatures().ContainsByPredicate([Id](const FEvoCreature& C) { return C.SpeciesId == Id; })) { Why += FString::Printf(TEXT("species %d is shown and has no animal; "), Id); }
+				}
+				if (Hud.GetLine()->GetSpecies()->GetShown().IsEmpty()) { Why = TEXT("no species on the line"); }
+			}
+		}
+		else if (Mode == TEXT("species"))
+		{
+			// The line of the species: five at most and the count of the others, their living number, those in danger in ember, none of them lost.
+			UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(&Hud);
+			const UEvoSpeciesStripWidget* Row = Hud.GetLine()->GetSpecies();
+			const TArray<FEvoSpeciesReading> Living = Census->GetLiving();
+			const TArray<int32>& Shown = Row->GetShown();
+			int32 Danger = 0, DangerShown = 0;
+			for (const FEvoSpeciesReading& Reading : Living) { Danger += Reading.bDanger; }
+			for (int32 I = 0; I < Shown.Num(); ++I)
+			{
+				const FEvoSpeciesReading* Reading = Living.FindByPredicate([&](const FEvoSpeciesReading& One) { return One.SpeciesId == Shown[I]; });
+				const UEvoSpeciesCellWidget* Cell = Row->GetCell(I);
+				if (!Reading || !Cell || Cell->GetSpecies() != Shown[I]) { Why += FString::Printf(TEXT("place %d is wrong; "), I); continue; }
+				DangerShown += Reading->bDanger;
+				if (Sim->IsPaused() && Cell->GetNumber() != FText::AsNumber(Reading->Count).ToString()) { Why += FString::Printf(TEXT("species %d says %s for %d animals; "), Shown[I], *Cell->GetNumber(), Reading->Count); }
+				if (Sim->IsPaused() && Cell->IsInDanger() != Reading->bDanger) { Why += FString::Printf(TEXT("species %d has the wrong colour; "), Shown[I]); }
+				if (I > 0 && Sim->IsPaused() && Reading->Count > Living.FindByPredicate([&](const FEvoSpeciesReading& One) { return One.SpeciesId == Shown[I - 1]; })->Count * 1.2f + 1.f) { Why += TEXT("the order is wrong; "); }
+			}
+			if (Shown.Num() != Row->GetPlaces(Living.Num()) || Shown.Num() < FMath::Min(Living.Num(), 2)) { Why += FString::Printf(TEXT("%d species shown out of %d; "), Shown.Num(), Living.Num()); }
+			if (Living.Num() > Shown.Num() && DangerShown < FMath::Min(Danger, Shown.Num() * 2 / 5)) { Why += TEXT("species in danger are left out; "); }
+			UE_LOG(LogEvolution, Display, TEXT("  interface species: %d living, %d shown, %d in danger of which %d shown"), Living.Num(), Shown.Num(), Danger, DangerShown);
+		}
+		else if (Mode == TEXT("arrange"))
+		{
+			// Which species are shown, on made up numbers: no place changes for a few animals more, and a species in danger comes before a more numerous one.
+			auto Of = [](std::initializer_list<TPair<int32, int32>> Counts, std::initializer_list<int32> Danger)
+			{
+				TArray<FEvoSpeciesReading> Out;
+				for (const TPair<int32, int32>& Item : Counts) { FEvoSpeciesReading& Reading = Out.AddDefaulted_GetRef(); Reading.SpeciesId = Item.Key; Reading.Count = Item.Value; }
+				for (FEvoSpeciesReading& Reading : Out) { for (const int32 Id : Danger) { Reading.bDanger |= Reading.SpeciesId == Id; } }
+				Out.StableSort([](const FEvoSpeciesReading& A, const FEvoSpeciesReading& B) { return A.Count > B.Count; });
+				return Out;
+			};
+			struct FCase { const TCHAR* What; TArray<FEvoSpeciesReading> Living; TArray<int32> Before; TArray<int32> Wanted; };
+			const FCase Cases[] = {
+				{ TEXT("by number"), Of({ { 0, 20 }, { 1, 90 }, { 2, 50 } }, {}), {}, { 1, 2, 0 } },
+				{ TEXT("a few more change nothing"), Of({ { 0, 100 }, { 1, 104 } }, {}), { 0, 1 }, { 0, 1 } },
+				{ TEXT("clearly more do"), Of({ { 0, 100 }, { 1, 130 } }, {}), { 0, 1 }, { 1, 0 } },
+				{ TEXT("danger comes in"), Of({ { 0, 90 }, { 1, 80 }, { 2, 70 }, { 3, 60 }, { 4, 50 }, { 5, 7 } }, { 5 }), {}, { 0, 1, 2, 3, 5 } },
+				{ TEXT("three places stay to the most numerous"), Of({ { 0, 90 }, { 1, 80 }, { 2, 70 }, { 3, 6 }, { 4, 5 }, { 5, 4 }, { 6, 3 } }, { 3, 4, 5, 6 }), {}, { 0, 1, 2, 3, 4 } },
+				{ TEXT("a new one takes its place"), Of({ { 0, 90 }, { 1, 40 }, { 2, 60 } }, {}), { 0, 1 }, { 0, 2, 1 } } };
+			for (const FCase& Case : Cases)
+			{
+				const TArray<int32> Got = UEvoSpeciesStripWidget::Arrange(Case.Living, Case.Before, 5);
+				if (Got != Case.Wanted) { Why += FString::Printf(TEXT("%s: %s; "), Case.What, *FString::JoinBy(Got, TEXT(" "), [](int32 Id) { return FString::FromInt(Id); })); }
+			}
+		}
+		else if (Mode == TEXT("bar"))
+		{
+			// The line and each of its buttons keep their place and their size, whatever is open or in hand. The first call takes the reference.
+			TArray<FSlateRect> Places = { Hud.GetLine()->GetCachedGeometry().GetRenderBoundingRect() };
+			for (const UEvoShelfButtonWidget* Button : Hud.GetLine()->GetButtons()) { Places.Add(Button->GetCachedGeometry().GetRenderBoundingRect()); }
+			if (LinePlaces.Num() != Places.Num() || (Args.IsValidIndex(1) && Args[1] == TEXT("start"))) { LinePlaces = Places; }
+			for (int32 I = 0; I < Places.Num(); ++I)
+			{
+				if (!FMath::IsNearlyEqual(Places[I].Left, LinePlaces[I].Left, 0.5f) || !FMath::IsNearlyEqual(Places[I].Right, LinePlaces[I].Right, 0.5f)
+					|| !FMath::IsNearlyEqual(Places[I].Top, LinePlaces[I].Top, 0.5f) || !FMath::IsNearlyEqual(Places[I].Bottom, LinePlaces[I].Bottom, 0.5f)) { Why += FString::Printf(TEXT("piece %d moved; "), I); }
+			}
+			if (Places.Num() != 8) { Why += FString::Printf(TEXT("%d pieces instead of 8"), Places.Num()); }
+		}
+		else if (Mode == TEXT("centre"))
+		{
+			// At rest every point between the two edges belongs to the planet, veils and announcements included; the edges do not.
+			int32 Closed = 0, Points = 0;
+			for (int32 X = 40; X < 1920; X += 40)
+			{
+				// The goal, on the left, takes one line more with a large text.
+				for (int32 Y = X < 400 ? 220 : 140; Y < 820; Y += 40) { ++Points; Closed += Hud.BlocksPlanetAt(OnScreen(Hud, X, Y)); }
+			}
+			if (Closed > 0) { Why = FString::Printf(TEXT("%d points out of %d do not answer; "), Closed, Points); }
+			for (const FVector2D& Edge : { FVector2D(100, 60), FVector2D(960, 85), FVector2D(1860, 50), FVector2D(300, 1020), FVector2D(1400, 1020), FVector2D(1780, 900) })
+			{
+				if (!Hud.BlocksPlanetAt(OnScreen(Hud, Edge.X, Edge.Y))) { Why += FString::Printf(TEXT("a click at %.0f, %.0f goes through the interface; "), Edge.X, Edge.Y); }
+			}
+		}
+		else if (Mode == TEXT("shelf"))
+		{
+			// What is open is what was asked for, alone, and its button says so.
+			const EEvoShelf Wanted = ShelfOf(Args.IsValidIndex(1) ? Args[1] : TEXT("none"));
+			if (Hud.GetShelf() != Wanted) { Why = FString::Printf(TEXT("%s is open; "), ShelfNames[static_cast<int32>(Hud.GetShelf())]); }
+			for (const UEvoShelfButtonWidget* Button : Hud.GetLine()->GetButtons())
+			{
+				if (Button->IsOpen() != (Button->Shelf == Wanted)) { Why += FString::Printf(TEXT("button %s is wrong; "), ShelfNames[static_cast<int32>(Button->Shelf)]); }
+			}
+			const auto* Card = Cast<UEvoSpeciesCardWidget>(Hud.GetWidgetFromName(TEXT("SpeciesCard")));
+			if (!Card || Card->HasAppeared() != (Wanted == EEvoShelf::Species)) { Why += TEXT("the card of the species is wrong; "); }
+			if (Wanted == EEvoShelf::Species)
+			{
+				const FEvoSpecies* Chosen = Sim->FindSpecies(Hud.GetChosenSpecies());
+				if (!Chosen || TextOf(FindIn(Hud, TEXT("SpeciesCard"), TEXT("NameText"))) != Chosen->Name.ToString() || TextOf(FindIn(Hud, TEXT("SpeciesCard"), TEXT("StateText"))).IsEmpty()) { Why += TEXT("the card says nothing; "); }
+				else { UE_LOG(LogEvolution, Display, TEXT("  interface card: \"%s\" / \"%s\""), *Chosen->Name.ToString(), *TextOf(FindIn(Hud, TEXT("SpeciesCard"), TEXT("StateText")))); }
+			}
+		}
+		else if (Mode == TEXT("tip"))
+		{
+			// The piece under the mouse is explained, whole on the screen, and the card never stands over it.
+			const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect(), Card = Hud.GetTip()->GetCachedGeometry().GetRenderBoundingRect();
+			if (!Hud.GetTip()->HasAppeared() || Hud.GetTip()->GetTitle().IsEmpty()) { Why = TEXT("nothing is explained"); }
+			else if (Card.Left < Screen.Left || Card.Top < Screen.Top || Card.Right > Screen.Right || Card.Bottom > Screen.Bottom) { Why = TEXT("the card is cut"); }
+			else { UE_LOG(LogEvolution, Display, TEXT("  interface tip: \"%s\""), *Hud.GetTip()->GetTitle()); }
+		}
+		else if (Mode == TEXT("season"))
+		{
+			// Twelve parts of a year in their order, the other side half a year away, and a year that goes on when its length changes.
+			const TArray<float>& Sides = Sim->GetWorldFields().SeasonLatitude;
+			const int32 North = Sides.IndexOfByKey(FMath::Max(Sides)), South = Sides.IndexOfByKey(FMath::Min(Sides));
+			TArray<FString> Names;
+			const int32 YearBefore = Sim->GetYear();
+			const FString SeasonBefore = Sim->DescribeSeason(North).ToString();
+			Sim->SetSky(20.f, 0.f, 60.f);
+			if (Sim->GetYear() != YearBefore || Sim->DescribeSeason(North).ToString() != SeasonBefore) { Why += FString::Printf(TEXT("a new length of the year jumps from year %d to %d; "), YearBefore, Sim->GetYear()); }
+			for (int32 I = 0; I < 24; ++I)
+			{
+				Sim->RunHeadless(5.f);
+				Names.Add(Sim->DescribeSeason(North).ToString());
+				if (I >= 6 && Sim->DescribeSeason(South).ToString() != Names[I - 6]) { Why += FString::Printf(TEXT("the south reads \"%s\" half a year after \"%s\"; "), *Sim->DescribeSeason(South).ToString(), *Names[I - 6]); }
+			}
+			for (int32 I = 0; I < 12; ++I)
+			{
+				if (Names[I] != Names[I + 12] || (I > 0 && Names[I] == Names[I - 1])) { Why += FString::Printf(TEXT("month %d is wrong; "), I); }
+			}
+			if (TSet<FString>(Names).Num() != 12) { Why += FString::Printf(TEXT("%d names in a year; "), TSet<FString>(Names).Num()); }
+			if (Sim->GetYear() != YearBefore + 2) { Why += FString::Printf(TEXT("two years later it is year %d after year %d; "), Sim->GetYear(), YearBefore); }
+			UE_LOG(LogEvolution, Display, TEXT("  interface season: %s"), *FString::Join(TArrayView<FString>(Names).Left(12), TEXT(", ")));
+			Sim->SetSky(0.f, 0.f, 0.f);
+			if (!Sim->DescribeSeason(North).IsEmpty()) { Why += TEXT("a planet without tilt has seasons; "); }
+			Sim->SetSky(-1.f, 0.f, 0.f);
 		}
 		else if (Mode == TEXT("objective"))
 		{
-			// One species: the goal and the census give the same number.
-			const FString Goal = TextOf(FindIn(Hud, TEXT("ObjectivePanel"), TEXT("ProgressText")));
-			const FString Count = TextOf(Hud.GetWidgetFromName(TEXT("IndividualCount")));
+			// One species: the goal and the line of the species give the same number, and the gauge its share.
+			const FString Goal = TextOf(FindIn(Hud, TEXT("ObjectivePanel"), TEXT("ValueText")));
+			const UEvoSpeciesCellWidget* First = Hud.GetLine()->GetSpecies()->GetCell(0);
+			const FString Count = First ? First->GetNumber() : FString();
+			const auto* Gauge = Cast<UEvoTrack>(FindIn(Hud, TEXT("ObjectivePanel"), TEXT("Gauge")));
 			int32 Species = 0;
 			for (const FEvoSpecies& S : Sim->GetAllSpecies()) { Species += S.bExtinct ? 0 : 1; }
 			if (Species != 1) { Why = TEXT("needs a single species"); }
-			else if (Count.IsEmpty() || !Goal.StartsWith(Count + TEXT(" "))) { Why = FString::Printf(TEXT("goal \"%s\", census \"%s\""), *Goal, *Count); }
+			else if (Count.IsEmpty() || Goal != Count) { Why = FString::Printf(TEXT("goal \"%s\", species \"%s\""), *Goal, *Count); }
+			else if (!Gauge || Gauge->GetValue() <= 0.f || Gauge->GetValue() > 1.f) { Why = TEXT("the gauge is empty"); }
 		}
 		else if (Mode == TEXT("dead"))
 		{
-			// Nothing lives any more: the census does not call it stable.
-			const FString Trend = TextOf(Hud.GetWidgetFromName(TEXT("IndividualTrend")));
+			// Nothing lives any more: said in place of the species.
+			const auto* Said = Cast<UTextBlock>(Hud.GetLine()->GetSpecies()->GetWidgetFromName(TEXT("EmptyText")));
 			if (Sim->GetTotalPopulation() != 0) { Why = TEXT("something still lives"); }
-			else if (Trend.IsEmpty() || Trend == NSLOCTEXT("EvoUI", "Unchanged", "Stable").ToString()) { Why = FString::Printf(TEXT("the census says \"%s\""), *Trend); }
+			else if (!Said || !Said->IsVisible() || !Said->GetText().EqualTo(NSLOCTEXT("EvoLine", "NothingLives", "Nothing lives any more"))) { Why = FString::Printf(TEXT("the line says \"%s\""), *TextOf(Said)); }
 		}
 		else { return false; }
 		bPassed = Why.IsEmpty();
@@ -422,6 +583,35 @@ namespace EvoInterfaceTests
 			auto* Button = Args.IsEmpty() ? nullptr : Cast<UButton>(FindOnScreen(World, Args[0]));
 			if (Button && Button->GetIsEnabled()) { Button->OnClicked.Broadcast(); }
 			else { UE_LOG(LogEvolution, Error, TEXT("evo.Click: no button %s on screen"), Args.IsEmpty() ? TEXT("") : *Args[0]); }
+		}));
+
+	/** What the player clicks on the bottom line: a family, the lenses, a portrait. */
+	static FAutoConsoleCommandWithWorldAndArgs ShelfCommand(TEXT("evo.Shelf"), TEXT("evo.Shelf land|climate|plants|animals|wonders|lab|lenses: clicks a button of the bottom line; evo.Shelf species <place>: clicks a portrait (0: the first)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			auto* Player = PlayerOf(World);
+			UEvoBottomLineWidget* Line = Player && Player->GetHUDWidget() ? Player->GetHUDWidget()->GetLine() : nullptr;
+			if (!Line || Args.IsEmpty()) { return; }
+			const EEvoShelf Shelf = ShelfOf(Args[0]);
+			UButton* Button = nullptr;
+			if (Shelf == EEvoShelf::Species)
+			{
+				const UEvoSpeciesCellWidget* Cell = Line->GetSpecies()->GetCell(Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 0);
+				Button = Cell ? Cast<UButton>(Cell->GetWidgetFromName(TEXT("Button"))) : nullptr;
+			}
+			for (const UEvoShelfButtonWidget* One : Line->GetButtons()) { if (One->Shelf == Shelf) { Button = Cast<UButton>(One->GetWidgetFromName(TEXT("Button"))); } }
+			if (Button) { Button->OnClicked.Broadcast(); }
+			else { UE_LOG(LogEvolution, Error, TEXT("evo.Shelf: no button %s"), *Args[0]); }
+		}));
+
+	static FAutoConsoleCommandWithWorldAndArgs HoverCommand(TEXT("evo.Hover"), TEXT("evo.Hover <x> <y>: the mouse of the checks rests there, on a screen of 1920 x 1080; evo.Hover off: nowhere"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			auto* Player = PlayerOf(World);
+			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
+			if (!Hud) { return; }
+			if (Args.Num() < 2) { Hud->SetTestMouse({}); }
+			else { Hud->SetTestMouse(OnScreen(*Hud, FCString::Atod(*Args[0]), FCString::Atod(*Args[1]))); }
 		}));
 
 	static FAutoConsoleCommandWithWorldAndArgs BookCommand(TEXT("evo.BookAction"), TEXT("evo.BookAction <command> [value]: an order of the open page of the book (Restart, Model, Milestones...)"),

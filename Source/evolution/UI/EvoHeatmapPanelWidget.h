@@ -33,6 +33,9 @@ public:
 	FEvoCellReadout DescribeHover() const;
 #if !UE_BUILD_SHIPPING
 	int32 PreviewCell = INDEX_NONE;
+	bool HasPreview() const { return PreviewCell != INDEX_NONE; }
+#else
+	bool HasPreview() const { return false; }
 #endif
 	static FText DescribeCell(const class UEvoSimulationSubsystem& Simulation, int32 Cell);
 

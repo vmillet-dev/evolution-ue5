@@ -64,6 +64,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gameplay")
 	TObjectPtr<UInputAction> CycleHeatmap;
 
+	/** P: only the world and the animal followed stay on screen, or everything comes back. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gameplay")
+	TObjectPtr<UInputAction> Observe;
+
 	/** Hotkeys 1 to 9, in power order. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gameplay")
 	TArray<TObjectPtr<UInputAction>> PowerSlots;

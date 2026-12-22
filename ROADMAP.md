@@ -1709,10 +1709,12 @@ Premier lot, sur la branche `interface/lot-1`, une étape par commit :
 - [x] Étape 2 : socle du style. *(`DA_UIStyle` lu par le générateur et les widgets C++ ; Jost 400, 500 et 600 avec sa licence OFL ; vitre,
   boutons, onglet, curseur, jauge et touche comparés à la planche sur `WBP_Components` ; 87 pictogrammes en `.svg` dans `Tools/Art/Icons`,
   un par outil ; flou de trois vitres : 0,1 ms de carte graphique, gardé. Le portrait rond vient avec l'étape 3)*
-- [ ] Étape 3 : portraits 3D des espèces et petite planète, coût mesuré, montrés au propriétaire avant la suite. *(en cours : faits, contrôlés et
-  mesurés ; dix portraits, la ligne du bas et la petite planète coûtent 0,09 à 0,16 ms par image avec 2 000 animaux ; attend l'accord du
-  propriétaire)*
-- [ ] Étape 4 : le HUD au repos.
+- [x] Étape 3 : portraits 3D des espèces et petite planète, coût mesuré, montrés au propriétaire avant la suite. *(dix portraits, la ligne du bas et la
+  petite planète coûtent 0,09 à 0,16 ms par image avec 2 000 animaux ; accord du propriétaire donné le 22/12/2026)*
+- [x] Étape 4 : le HUD au repos. *(deux bords : objectif, saison et vitesses, recherche et menu en haut ; espèces, énergie, six familles, lentilles et petite
+  planète en bas ; une seule chose ouverte à la fois au-dessus de la ligne ; journal, recensement, inspecteur et disposition retirés, leurs données dans
+  le livre ; mode Observer sur P. `interface_hud.txt` et `interface_species.txt` : 50 contrôles ; coût du HUD 0,11 à 0,14 ms par image ; banc identique à
+  `7E2`)*
 - [ ] Étape 5 : barre d'outils en six familles, réglages et leviers sur un plateau de taille fixe.
 - [ ] Étape 6 : trouver les animaux, carte de l'animal reliée à lui.
 - [ ] Étape 7 : lentilles et nouvelles.

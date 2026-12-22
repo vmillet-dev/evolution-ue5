@@ -9,6 +9,7 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
+#include "Components/EditableTextBox.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/ScrollBox.h"
@@ -24,6 +25,8 @@
 void UEvoBookWidget::NativeConstruct()
 {
 	CloseButton->OnClicked.AddUniqueDynamic(this, &ThisClass::Close);
+	GeneButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNextGene);
+	NameBox->OnTextCommitted.AddUniqueDynamic(this, &ThisClass::HandleNameCommitted);
 	Tabs->ClearChildren();
 	const FText Labels[] = { LOCTEXT("TabResearch", "Research"), LOCTEXT("TabChronicle", "Chronicle"), LOCTEXT("TabCodex", "Codex"), LOCTEXT("TabLife", "Life sheet"), LOCTEXT("TabGame", "Game") };
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Labels) && EntryClass; ++I)
@@ -103,6 +106,7 @@ void UEvoBookWidget::Refresh()
 	ShowEntries();
 	ShowNeeds();
 	ShowLines();
+	ShowSheet();
 	ShowActions();
 }
 

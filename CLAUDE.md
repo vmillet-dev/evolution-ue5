@@ -255,6 +255,11 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Animals of the interface: `UEvoPortraitSubsystem` (one real animal photographed in a `FPreviewScene`, asked for by `UEvoPortraitDisc` at each
   refresh), never a living view. Small planet: `UEvoMiniPlanetWidget` over `FEvoGlobePainter` (flat map painted on a worker thread) and
   `UEvoHerdSubsystem` (herds, one species per frame). Checks `-Checks interface_portraits`, cost `interface_cost.txt` alone on the machine.
+  HUD: `UEvoHUDWidget` holds what is open, one shelf (`EEvoShelf`: family of tools, lenses, card of a species) or one dialog at a time; the pieces are
+  `UEvoObjectivePanelWidget`, `UEvoTimePanelWidget`, `UEvoBottomLineWidget` (with `UEvoSpeciesStripWidget`), `UEvoSpeciesCardWidget`, `UEvoTipWidget`.
+  Only what answers the mouse stops it (`BlocksPlanetAt`: a `HitTestInvisible` child lets the planet be clicked). Explanations: override `ReadTip`, no
+  engine tooltip. Numbers of the living come from `UEvoCensusSubsystem`, words for places and states from `EvoTell` (never a cell number). Checks
+  `-Checks interface_hud`, `-Checks interface_species`; `evo.Shelf`, `evo.Hover <x> <y>`; other screen shapes `CaptureUI.ps1 -Width 1440`.
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 
 ## Generated content (important)
@@ -403,8 +408,8 @@ Consequences:
   `FEvoFoodDriver` responses to cell quantities (tree cover, grass, temperature, humidity...; `ComputeFoodCapacity`),
   saved by Id like carcasses (missing in a save: filled to capacity). Hunting stays an archetype mechanism. Flora types
   with `FoodResource` show a stock (bones). Trait terms can have a `Threshold` (only the gene above it counts): the
-  grass penalties of the diet genes start at 0.15, so drift alone costs nothing. The inspector shows the diet (energy
-  share per food), the lineage profiles the diet organs (long head, snout, beak).
+  grass penalties of the diet genes start at 0.15, so drift alone costs nothing. The page of the species in the book
+  shows the diet (energy share per food), the lineage profiles the diet organs (long head, snout, beak).
 - **Environment** (`Environment/`): `UEvoEnvironmentFactor` instanced objects listed in
   `UEvoSimulationConfig::EnvironmentFactors` (temperature, humidity, altitude, custom; max 8). Each fills a
   cell layer (`ComputeLayer`, Blueprint-overridable `ComputeCellValue`), defines a gene-driven comfort
@@ -462,7 +467,7 @@ Consequences:
   data use small widgets (`WBP_GeneBar`, `WBP_ChoiceButton`, `WBP_PowerButton`). `WBP_Lineage`
   (`UEvoLineageWidget`, child of the HUD, nodes from its `NodeClass`) shows the species tree, three side profiles
   painted in `NativePaint` from mean genomes (reference, ancestral form, current species) and the genes sorted by
-  difference; the inspector opens it, Escape closes it, and a major speciation opens it with the parent pinned.
+  difference; the page of a species opens it, Escape closes it, and a major speciation opens it with the parent pinned.
 - **Save**: versioned `FEvoSimulationSnapshot` (v2: factor offsets, mutation layer, archetype ids; v3:
   creature parents, lineage records; v4: gene / module layouts, modules; v5: event history, event detection
   state of the species; older saves get events rebuilt from the lineage records; v6: tree cover, fruit,

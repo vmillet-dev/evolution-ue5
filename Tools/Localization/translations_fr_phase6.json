@@ -323,7 +323,7 @@
 "{0} {0}|plural(one=child,other=children)": "{0} {0}|plural(one=enfant,other=enfants)",
 "generation {0}": "génération {0}",
 "Living codex": "Codex vivant",
-"{0} {0}|plural(one=species,other=species) known on this planet · {1} alive · {2} gone": "{0} {0}|plural(one=espèce connue,other=espèces connues) sur cette planète · {1} vivantes · {2} disparues",
+"{0} {0}|plural(one=species,other=species) known on this planet · {1} alive · {2} gone": "{0} {0}|plural(one=espèce connue,other=espèces connues) sur cette planète · {1} {1}|plural(one=vivante,other=vivantes) · {2} {2}|plural(one=disparue,other=disparues)",
 "Founder: placed on the planet, without parents.": "Fondateur : déposé sur la planète, sans parents.",
 "Mother {0}": "Mère {0}",
 "No father: its mother bore it alone": "Pas de père : sa mère l’a eu seule",

@@ -2,6 +2,8 @@
 
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoBookText.h"
+#include "UI/EvoCensusSubsystem.h"
+#include "Narrative/EvoDirectorSubsystem.h"
 #include "UI/EvoNewGameWidget.h"
 #include "Core/EvoPlayerController.h"
 #include "Objectives/EvoLevelDefinition.h"
@@ -69,6 +71,16 @@ void UEvoBookWidget::ReadGame()
 	else { Write(ELine::Title, Current == 0 ? LOCTEXT("GameSoFar", "So far") : LOCTEXT("GameThen", "That game")); }
 	Numbers(Shown);
 	Path(Shown);
+	if (UEvoCensusSubsystem* Census = Current == 0 ? UEvoCensusSubsystem::Get(this) : nullptr)
+	{
+		Write(ELine::Body, FText::Format(LOCTEXT("GameRoom", "{0} species born here · {1} animals at once at best, for a capacity of {2}"), Sim->GetCensus().EvolvedSpecies,
+			FText::AsNumber(Census->GetBestIndividuals()), FText::AsNumber(Sim->GetCapacity())));
+		const FEvoPlanetMinute Minute = Census->GetLastMinute();
+		Write(ELine::Title, LOCTEXT("GameMinute", "The last minute"));
+		Write(ELine::Body, FText::Format(LOCTEXT("GameMinuteLives", "{0} {0}|plural(one=birth,other=births) · {1} {1}|plural(one=death,other=deaths) · {2} released · {3} {3}|plural(one=species,other=species) gone, over {4} s"),
+			Minute.Births, Minute.Deaths, Minute.Released, Minute.Extinctions, FMath::RoundToInt(Minute.Seconds)));
+		Write(ELine::Body, FText::Format(LOCTEXT("GameMinuteGrass", "Grass {0} → {1}"), FText::AsNumber(FMath::RoundToInt(Minute.GrassBefore)), FText::AsNumber(FMath::RoundToInt(Minute.GrassNow))));
+	}
 
 	if (Current == 0)
 	{
@@ -92,6 +104,14 @@ void UEvoBookWidget::ReadGame()
 				Write(bCurrent ? ELine::Accent : ELine::Body, I < Goals->GetCurrentObjectiveIndex() ? FText::Format(LOCTEXT("GoalDone", "Done · {0}"), What)
 					: bCurrent ? FText::Format(LOCTEXT("GoalNow", "Now · {0} · {1}"), What, Goals->GetCurrentProgressText()) : FText::Format(LOCTEXT("GoalNext", "Next · {0}"), What));
 			}
+		}
+		// Bonus goals the planet makes possible for now.
+		const UEvoDirectorSubsystem* Director = UEvoDirectorSubsystem::Get(this);
+		const TArray<FEvoChallengeView> Bonus = Director ? Director->GetActiveChallenges() : TArray<FEvoChallengeView>();
+		if (!Bonus.IsEmpty())
+		{
+			Write(ELine::Title, LOCTEXT("GameBonus", "Bonus goals"));
+			for (const FEvoChallengeView& View : Bonus) { Write(ELine::Body, FText::Format(LOCTEXT("GoalBonus", "{0} · {1}"), View.Description, View.Progress)); }
 		}
 		if (bChallenge)
 		{

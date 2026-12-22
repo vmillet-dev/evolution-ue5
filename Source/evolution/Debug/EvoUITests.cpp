@@ -3,6 +3,10 @@
 #include "Debug/EvoInterfaceTests.h"
 #include "UI/EvoPowerButtonWidget.h"
 #include "UI/EvoPowerBarWidget.h"
+#include "UI/EvoBottomLineWidget.h"
+#include "UI/EvoSpeciesStripWidget.h"
+#include "Genetics/EvoGenomeConfig.h"
+#include "Components/EditableTextBox.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Core/EvoPlayerController.h"
 #include "Components/Button.h"
@@ -21,6 +25,7 @@
 #if !UE_BUILD_SHIPPING
 namespace EvoUITests
 {
+	/** Nothing out of the screen, nothing over anything else, and the two edges in place. Observation: the season, the way back, the animal. */
 	static bool CheckGeometry(UEvoHUDWidget& Hud, bool bObservation = false)
 	{
 		auto* Canvas = Cast<UCanvasPanel>(Hud.GetRootWidget());
@@ -28,14 +33,15 @@ namespace EvoUITests
 		const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect();
 		TArray<UWidget*> Visible;
 		bool bOK = true;
-		// The banner passes in front of an open dialog, whatever it covers for a moment. Without a dialog it has its own lane.
-		const UWidget* Banner = Hud.GetWidgetFromName(TEXT("Banner"));
+		auto Named = [&Hud](const TCHAR* Name) { return Hud.GetWidgetFromName(Name); };
+		const UWidget *Veil = Named(TEXT("TopVeil")), *Line = Named(TEXT("Line")), *Planet = Named(TEXT("MiniPlanet")), *Banner = Named(TEXT("Banner")), *Tip = Named(TEXT("Tip"));
 		bool bDialog = false;
-		for (const TCHAR* Name : { TEXT("Lineage"), TEXT("ComparisonPanel"), TEXT("Book") })
+		for (const TCHAR* Name : { TEXT("Lineage"), TEXT("ComparisonPanel"), TEXT("Book") }) { bDialog |= Named(Name) && Named(Name)->IsVisible(); }
+		// Made to stand over something: the veil under the words, the small planet on the end of the line, an announcement in front of a dialog, an explanation.
+		auto MayCover = [&](const UWidget* A, const UWidget* B)
 		{
-			const UWidget* Dialog = Hud.GetWidgetFromName(Name);
-			bDialog |= Dialog && Dialog->IsVisible();
-		}
+			return A == Veil || B == Veil || A == Tip || B == Tip || (A == Line && B == Planet) || (A == Planet && B == Line) || (bDialog && (A == Banner || B == Banner));
+		};
 		for (auto* Panel : Canvas->GetAllChildren())
 		{
 			if (!Panel->IsVisible() || Panel->GetRenderOpacity() <= 0.f) { continue; }
@@ -47,8 +53,8 @@ namespace EvoUITests
 			}
 			for (auto* Earlier : Visible)
 			{
+				if (MayCover(Panel, Earlier)) { continue; }
 				const FSlateRect Other = Earlier->GetCachedGeometry().GetRenderBoundingRect();
-				if (bDialog && (Panel == Banner || Earlier == Banner)) { continue; }
 				const float W = FMath::Min(Rect.Right, Other.Right) - FMath::Max(Rect.Left, Other.Left);
 				const float H = FMath::Min(Rect.Bottom, Other.Bottom) - FMath::Max(Rect.Top, Other.Top);
 				if (W > 1 && H > 1)
@@ -59,35 +65,45 @@ namespace EvoUITests
 			}
 			Visible.Add(Panel);
 		}
+		for (const TCHAR* Name : { TEXT("TopVeil"), TEXT("TimePanel"), TEXT("ObjectivePanel"), TEXT("TopRight"), TEXT("Line"), TEXT("MiniPlanet") })
+		{
+			const bool bStays = !bObservation || FCString::Stricmp(Name, TEXT("TopVeil")) == 0 || FCString::Stricmp(Name, TEXT("TimePanel")) == 0;
+			if (Visible.Contains(Named(Name)) != bStays) { UE_LOG(LogEvolution, Warning, TEXT("%s is %s"), Name, bStays ? TEXT("missing") : TEXT("still there")); bOK = false; }
+		}
 		if (bObservation)
 		{
-			auto* Badge = Hud.GetWidgetFromName(TEXT("FollowBadge"));
-			return bOK && Badge && Visible.Contains(Badge) && Visible.Num() <= 6;
+			return bOK && Visible.Contains(Named(TEXT("FollowBadge"))) && Visible.Contains(Named(TEXT("ObservePill"))) && Visible.Num() <= 5;
 		}
-		return bOK && Visible.Num() >= 9;
+		return bOK;
 	}
 
 	// The island fixture pauses just after the first birth, before the next statistics tick.
 	static bool CheckCensus(UEvoHUDWidget& Hud)
 	{
-		auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
-		auto* Inspector = Cast<UUserWidget>(Hud.GetWidgetFromName(TEXT("Inspector")));
-		auto* Species = Inspector ? Cast<UTextBlock>(Inspector->GetWidgetFromName(TEXT("PopulationText"))) : nullptr;
-		auto* Total = Cast<UTextBlock>(Hud.GetWidgetFromName(TEXT("IndividualCount")));
-		if (!Sim || !Sim->IsPaused() || Sim->GetAllSpecies().Num() != 1 || !Species || !Total) { return false; }
-		const FString Expected = FText::AsNumber(Sim->GetTotalPopulation()).ToString() + TEXT(" ");
-		return Species->GetText().ToString().StartsWith(Expected) && Total->GetText().EqualTo(FText::AsNumber(Sim->GetTotalPopulation()));
+		const auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
+		const auto* Cell = Hud.GetLine()->GetSpecies()->GetCell(0);
+		return Sim && Sim->IsPaused() && Sim->GetAllSpecies().Num() == 1 && Cell && Cell->GetSpecies() == 0 && Cell->GetNumber() == FText::AsNumber(Sim->GetTotalPopulation()).ToString();
 	}
 
+	/** Page of a species, scrolled to its genes: a bar for each, its curve, and a name that can be changed. */
 	static bool CheckGenes(UEvoHUDWidget& Hud)
 	{
-		auto* Panel = Cast<UUserWidget>(Hud.GetWidgetFromName(TEXT("Inspector")));
-		auto* Scroll = Panel ? Cast<UScrollBox>(Panel->GetWidgetFromName(TEXT("InspectorScroll"))) : nullptr;
-		auto* Heading = Panel ? Panel->GetWidgetFromName(TEXT("GeneHeading")) : nullptr;
-		if (!Scroll || !Heading || Scroll->GetScrollOffset() <= 0.f) { return false; }
-		const auto View = Scroll->GetCachedGeometry().GetRenderBoundingRect();
-		const auto Title = Heading->GetCachedGeometry().GetRenderBoundingRect();
-		return Title.Top >= View.Top - 1 && Title.Bottom <= View.Bottom + 1;
+		auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
+		UEvoBookWidget* Book = Hud.GetBook();
+		auto* Scroll = Cast<UScrollBox>(Book->GetWidgetFromName(TEXT("DetailScroll")));
+		auto* Genes = Book->GetWidgetFromName(TEXT("GenePart"));
+		auto* Bars = Cast<UWrapBox>(Book->GetWidgetFromName(TEXT("GeneBox")));
+		auto* Name = Cast<UEditableTextBox>(Book->GetWidgetFromName(TEXT("NameBox")));
+		const int32 Id = Book->GetSubject();
+		if (!Sim || !Book->IsOpen() || Book->GetPage() != EEvoBookPage::Codex || !Scroll || !Genes || !Bars || !Name || !Sim->FindSpecies(Id)) { return false; }
+		const auto View = Scroll->GetCachedGeometry().GetRenderBoundingRect(), Part = Genes->GetCachedGeometry().GetRenderBoundingRect();
+		bool bOK = Scroll->GetScrollOffset() > 0.f && Genes->IsVisible() && Part.Top >= View.Top - 1 && Part.Top < View.Bottom && Bars->GetChildrenCount() == Sim->GetGenomeConfig()->NumGenes();
+		bOK &= Name->GetText().EqualTo(Sim->FindSpecies(Id)->Name);
+		const FText Before = Sim->FindSpecies(Id)->Name;
+		Name->OnTextCommitted.Broadcast(FText::AsCultureInvariant(TEXT("Zoubi")), ETextCommit::OnEnter);
+		bOK &= Sim->FindSpecies(Id)->Name.ToString() == TEXT("Zoubi");
+		Name->OnTextCommitted.Broadcast(Before, ETextCommit::OnEnter);
+		return bOK;
 	}
 
 	static bool CheckMaps(UEvoHUDWidget& Hud)
@@ -116,44 +132,6 @@ namespace EvoUITests
 			if (Seen.Num() == Before) { return false; }
 		}
 		return Seen.Num() == Layers->GetChildrenCount();
-	}
-
-	static bool CheckLayout(UEvoHUDWidget& Hud)
-	{
-		auto* Layout = Cast<UButton>(Hud.GetWidgetFromName(TEXT("LayoutButton")));
-		auto* Reset = Cast<UButton>(Hud.GetWidgetFromName(TEXT("ResetButton")));
-		auto* Panel = Hud.GetWidgetFromName(TEXT("TimePanel"));
-		auto Slate = Hud.GetCachedWidget();
-		if (!Layout || !Reset || !Panel || !Slate) { return false; }
-		Layout->OnClicked.Broadcast();
-		bool bOK = Hud.BlocksPlanetInput();
-		const auto& Geometry = Hud.GetCachedGeometry();
-		const auto& Box = Panel->GetCachedGeometry();
-		const FVector2D Start = Box.LocalToAbsolute(Box.GetLocalSize() * 0.5);
-		const FVector2D End = Start + FVector2D(-48, 16);
-		auto Gesture = [&](FKey Key, bool bShift)
-		{
-			const TSet<FKey> Held = { Key };
-			const FModifierKeysState Mods(bShift, false, false, false, false, false, false, false, false);
-			Slate->OnPreviewMouseButtonDown(Geometry, FPointerEvent(0, Start, Start, Held, Key, 0, Mods));
-			if (Key == EKeys::LeftMouseButton)
-			{
-				Slate->OnMouseMove(Geometry, FPointerEvent(0, End, Start, Held, Key, 0, Mods));
-				Slate->OnMouseButtonUp(Geometry, FPointerEvent(0, End, End, {}, Key, 0, Mods));
-			}
-		};
-		Gesture(EKeys::RightMouseButton, false);
-		Gesture(EKeys::LeftMouseButton, false);
-		bOK &= Panel->GetRenderTransform().Translation.IsNearlyZero();
-		Gesture(EKeys::RightMouseButton, false);
-		Gesture(EKeys::LeftMouseButton, false);
-		bOK &= Panel->GetRenderTransform().Translation.X < -10;
-		Reset->OnClicked.Broadcast();
-		Gesture(EKeys::LeftMouseButton, true);
-		bOK &= Panel->GetRenderTransform().Scale.X < 1.f;
-		Reset->OnClicked.Broadcast();
-		Layout->OnClicked.Broadcast();
-		return bOK && Panel->GetRenderTransform().Translation.IsNearlyZero() && Panel->GetRenderTransform().Scale.X == 1.f;
 	}
 
 	static bool CheckTools(UEvoHUDWidget& Hud)
@@ -243,7 +221,7 @@ namespace EvoUITests
 		return bChanged && Powers->CanRedo() && Original == Sim->GetAltitudes() && FMath::IsNearlyEqual(Energy, Powers->GetEnergy());
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|observe|genes|census|maps|layout|tools, frozen|answers|running|speed|sametime|restarted|refused|banner|titles|tree|inspector|objective|dead|portraits|animal|kept|retaken|globe|there (test worlds only)"),
+	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|observe|genes|census|maps|tools, or one of those of EvoInterfaceTests.cpp (test worlds only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* PC = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
@@ -254,8 +232,7 @@ namespace EvoUITests
 				: Mode == TEXT("observe") ? CheckGeometry(*Hud, true)
 				: Mode == TEXT("genes") ? CheckGenes(*Hud)
 				: Mode == TEXT("maps") ? CheckMaps(*Hud)
-				: Mode == TEXT("census") ? CheckCensus(*Hud)
-				: Mode == TEXT("layout") ? CheckLayout(*Hud) : Mode == TEXT("tools") && CheckTools(*Hud));
+				: Mode == TEXT("census") ? CheckCensus(*Hud) : Mode == TEXT("tools") && CheckTools(*Hud));
 			UE_LOG(LogEvolution, Display, TEXT("evo.CheckUI %s: %s"), *Mode, bPassed ? TEXT("PASSED") : TEXT("FAILED"));
 		}));
 }

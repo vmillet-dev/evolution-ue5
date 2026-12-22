@@ -126,7 +126,7 @@ void UEvoDirectorSubsystem::Analyse()
 		if (!S.bExtinct && S.Population >= 10 && Simulation->ComparePopulations(S.Id, Comparison) && !Comparison.A.History.Founders && Simulation->GetLandId(Comparison.A.HomeCell) != Simulation->GetLandId(Comparison.B.HomeCell))
 		{
 			Signal(FName(*FString::Printf(TEXT("Isolated%d"), S.Id)), 900.f,
-				FText::Format(LOCTEXT("Isolated", "The {0} live in two separate places ({1}: {2}, {3}: {4}). Their divergence can be followed in the inspector."),
+				FText::Format(LOCTEXT("Isolated", "The {0} live in two separate places ({1}: {2}, {3}: {4}). Their divergence can be followed from the page of the species."),
 					S.Name, Comparison.A.Place, FText::AsNumber(Comparison.A.Count), Comparison.B.Place, FText::AsNumber(Comparison.B.Count)), Comparison.B.HomeCell, S.Id);
 		}
 	}

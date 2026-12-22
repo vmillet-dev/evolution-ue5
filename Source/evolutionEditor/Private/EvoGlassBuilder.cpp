@@ -3,12 +3,26 @@
 #include "EvoContentBuilder.h"
 #include "EvoGlass.h"
 
+#include "Components/Spacer.h"
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
+#include "UI/EvoBottomLineWidget.h"
 #include "UI/EvoComponentsWidget.h"
+#include "UI/EvoHUDWidget.h"
 #include "UI/EvoMiniPlanetWidget.h"
+#include "UI/EvoObjectivePanelWidget.h"
+#include "UI/EvoSpeciesCardWidget.h"
+#include "UI/EvoSpeciesStripWidget.h"
+#include "UI/EvoTimePanelWidget.h"
+#include "UI/EvoTipWidget.h"
 
 #define LOCTEXT_NAMESPACE "EvoGlass"
+
+namespace
+{
+	FString WidgetPath(const TCHAR* Name) { return FString(TEXT("/Game/UI/Widgets/")) + Name; }
+	UTexture2D* SignTexture(const TCHAR* Name) { return FEvoContentBuilder::LoadAsset<UTexture2D>(FString(TEXT("/Game/UI/Icons/T_Icon_")) + Name); }
+}
 
 void FEvoContentBuilder::BuildGlass()
 {
@@ -34,6 +48,187 @@ void FEvoContentBuilder::BuildGlass()
 			UImage* Globe = W.Picture(TEXT("Globe"), nullptr, 218.f, 218.f, FLinearColor::White);
 			W.SetRoot(W.Size(Globe, 218.f, 218.f));
 			W.Finish([](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("GlobeMaterial"), LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_UIGlobe"))); });
+		}
+	}
+
+	// ---------------------------------------------------------------- Card of explanation
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_Tip")), UEvoTipWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			auto* Stack = W.Make<UVerticalBox>();
+			auto* Head = W.Make<UHorizontalBox>();
+			F::AddH(Head, W.Say(TEXT("TitleText"), LOCTEXT("TipSample", "Title"), 26.f, S.Ivory, Weight::Medium));
+			F::AddH(Head, W.Say(TEXT("ShortText"), LOCTEXT("TipSample", "Title"), S.Body, S.Ivory, Weight::Medium));
+			F::AddH(Head, W.Make<USpacer>(), FMargin(0.f), true);
+			F::AddH(Head, W.KeyCap(FText::GetEmpty(), TEXT("KeyCap0"), TEXT("KeyText0")), FMargin(18, 0, 0, 0));
+			F::AddH(Head, W.KeyCap(FText::GetEmpty(), TEXT("KeyCap1"), TEXT("KeyText1")), FMargin(10, 0, 0, 0));
+			F::AddV(Stack, Head);
+			F::AddV(Stack, W.Say(TEXT("BodyText"), FText::GetEmpty(), S.Body, S.Ivory, Weight::Regular, ETextJustify::Left, 366.f), FMargin(0, 8, 0, 0));
+			F::AddV(Stack, W.Say(TEXT("NoteText"), FText::GetEmpty(), S.Label, S.Glacier, Weight::Regular, ETextJustify::Left, 366.f), FMargin(0, 9, 0, 0));
+			W.SetRoot(W.Pane(nullptr, Stack, FMargin(24.f, 18.f), true));
+			W.Finish();
+		}
+	}
+
+	// ---------------------------------------------------------------- Species of the bottom line: one place, then the row
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_SpeciesCell")), UEvoSpeciesCellWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			UOverlay* Whole = W.Make<UOverlay>();
+			UOverlay* Chosen = W.Make<UOverlay>(TEXT("ChosenPart"));
+			FEvoGlass::Stretch(Chosen->AddChildToOverlay(W.Bar(nullptr, 0.f, 0.f, S.Veil)));
+			FEvoGlass::Put(Chosen, W.Bar(nullptr, 0.f, 2.f, S.Ivory), HAlign_Fill, VAlign_Top);
+			FEvoGlass::Stretch(Whole->AddChildToOverlay(Chosen));
+
+			UOverlay* Inside = W.Make<UOverlay>();
+			auto* Species = W.Make<UVerticalBox>(TEXT("SpeciesPart"));
+			F::AddV(Species, W.Portrait(TEXT("Portrait"), 64.f), FMargin(0, 0, 0, 5), HAlign_Center);
+			auto* Number = W.Make<UHorizontalBox>();
+			F::AddH(Number, W.Say(TEXT("CountText"), FText::AsCultureInvariant(TEXT("0")), 20.f, S.Ivory, Weight::Medium), FMargin(0, 0, 4, 0));
+			F::AddH(Number, W.Sign(TEXT("TrendSign"), TEXT("Steady"), 15.f, S.Quiet));
+			F::AddV(Species, Number, FMargin(0.f), HAlign_Center);
+			FEvoGlass::Put(Inside, Species, HAlign_Center, VAlign_Center);
+			FEvoGlass::Put(Inside, W.Say(TEXT("OthersText"), FText::GetEmpty(), 20.f, S.Ivory, Weight::Medium, ETextJustify::Center), HAlign_Center, VAlign_Center);
+			UButton* Button = W.Press(TEXT("Button"), Inside, EEvoButtonLook::Quiet);
+			FButtonStyle Look = Button->GetStyle();
+			for (FSlateBrush* Brush : { &Look.Normal, &Look.Hovered, &Look.Pressed, &Look.Disabled }) { Brush->OutlineSettings.CornerRadii = FVector4(0., 0., 0., 0.); }
+			Button->SetStyle(Look);
+			FEvoGlass::Stretch(Whole->AddChildToOverlay(Button));
+			W.SetRoot(W.Size(Whole, 88.f, 124.f));
+			W.Finish([](UObject* Defaults)
+			{
+				EvoBuilder::SetObject(Defaults, TEXT("Falling"), SignTexture(TEXT("Down")));
+				EvoBuilder::SetObject(Defaults, TEXT("Steady"), SignTexture(TEXT("Steady")));
+				EvoBuilder::SetObject(Defaults, TEXT("Rising"), SignTexture(TEXT("Up")));
+			});
+		}
+	}
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_SpeciesStrip")), UEvoSpeciesStripWidget::StaticClass());
+		if (W.IsNew())
+		{
+			UOverlay* Whole = W.Make<UOverlay>();
+			FEvoGlass::Put(Whole, W.Make<UHorizontalBox>(TEXT("CellBox")), HAlign_Left, VAlign_Center);
+			FEvoGlass::Put(Whole, W.Say(TEXT("EmptyText"), FText::GetEmpty(), W.S.Heading, W.S.Quiet), HAlign_Left, VAlign_Center, FMargin(6, 0, 0, 0));
+			W.SetRoot(W.Size(Whole, 0.f, 124.f));
+			UClass* CellClass = ClassOf(TEXT("WBP_SpeciesCell"));
+			W.Finish([CellClass](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("CellClass"), CellClass); });
+		}
+	}
+
+	// ---------------------------------------------------------------- Button of a family, then the whole line
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_ShelfButton")), UEvoShelfButtonWidget::StaticClass());
+		if (W.IsNew())
+		{
+			auto* Stack = W.Make<UVerticalBox>();
+			F::AddV(Stack, W.Sign(TEXT("Sign"), TEXT("FamilyLand"), 33.f, W.S.Ivory), FMargin(0, 0, 0, 6), HAlign_Center);
+			F::AddV(Stack, W.Say(TEXT("Label"), FText::GetEmpty(), W.S.Label, W.S.Ivory, Weight::Regular, ETextJustify::Center), FMargin(0.f), HAlign_Center);
+			UButton* Button = W.Press(TEXT("Button"), Stack, EEvoButtonLook::Quiet);
+			CastChecked<UButtonSlot>(Stack->Slot)->SetPadding(FMargin(0, 5, 0, 0));
+			W.SetRoot(Button);
+			W.Finish();
+		}
+	}
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_BottomLine")), UEvoBottomLineWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			auto Opens = [&](const TCHAR* Name, EEvoShelf Shelf, const TCHAR* Picture, const FText& Word, float Width)
+			{
+				UUserWidget* Button = W.Child(ClassOf(TEXT("WBP_ShelfButton")), Name);
+				EvoBuilder::SetValue(Button, TEXT("Shelf"), Shelf);
+				EvoBuilder::SetObject(Button, TEXT("Picture"), SignTexture(Picture));
+				EvoBuilder::SetValue(Button, TEXT("Word"), Word);
+				return W.Size(Button, Width, 124.f);
+			};
+			UOverlay* Whole = W.Make<UOverlay>();
+			// Only the upper edge of the glass is drawn: the three others stand just outside the screen.
+			FEvoGlass::Stretch(Whole->AddChildToOverlay(W.Pane(nullptr, nullptr, FMargin(0.f), false, false, 0.f)))->SetPadding(FMargin(-2.f, 0.f, -2.f, -2.f));
+			UCanvasPanel* Places = W.Make<UCanvasPanel>();
+			UUserWidget* Species = W.Child(ClassOf(TEXT("WBP_SpeciesStrip")), TEXT("Species"));
+			EvoBuilder::SetObject(Species, TEXT("CellClass"), ClassOf(TEXT("WBP_SpeciesCell")));
+			FEvoGlass::At(Places, Species, 34.f, 0.f);
+
+			auto* Middle = W.Make<UHorizontalBox>(TEXT("Middle"));
+			auto* Energy = W.Make<UVerticalBox>(TEXT("EnergyPart"));
+			F::AddV(Energy, W.Say(TEXT("EnergyText"), FText::AsCultureInvariant(TEXT("0")), S.Display, S.Glacier, Weight::Medium, ETextJustify::Center), FMargin(0, 16, 0, -8), HAlign_Center);
+			F::AddV(Energy, W.Say(nullptr, LOCTEXT("Energy", "energy"), S.Caption, S.Glacier, Weight::Regular, ETextJustify::Center), FMargin(0.f), HAlign_Center);
+			F::AddH(Middle, W.Size(Energy, 124.f, 124.f));
+			F::AddH(Middle, Opens(TEXT("Land"), EEvoShelf::Land, TEXT("FamilyLand"), LOCTEXT("ShelfLand", "Land"), 106.f));
+			F::AddH(Middle, Opens(TEXT("Climate"), EEvoShelf::Climate, TEXT("FamilyClimate"), LOCTEXT("ShelfClimate", "Climate"), 106.f));
+			F::AddH(Middle, Opens(TEXT("Plants"), EEvoShelf::Plants, TEXT("FamilyPlants"), LOCTEXT("ShelfPlants", "Plants"), 106.f));
+			F::AddH(Middle, Opens(TEXT("Animals"), EEvoShelf::Animals, TEXT("FamilyAnimals"), LOCTEXT("ShelfAnimals", "Animals"), 106.f));
+			F::AddH(Middle, Opens(TEXT("Wonders"), EEvoShelf::Wonders, TEXT("Meteor"), LOCTEXT("ShelfWonders", "Wonders"), 106.f));
+			F::AddH(Middle, Opens(TEXT("Lab"), EEvoShelf::Lab, TEXT("FamilyLab"), LOCTEXT("ShelfLab", "Lab"), 106.f));
+			F::AddCanvas(Places, Middle, FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FMargin(0.f), true);
+			F::AddCanvas(Places, Opens(TEXT("Lenses"), EEvoShelf::Lenses, TEXT("Lens"), LOCTEXT("ShelfLenses", "Lenses"), 104.f), FAnchors(1.f, 0.f), FVector2D(1.f, 0.f), FMargin(-258.f, 0.f, 0.f, 0.f), true);
+			FEvoGlass::Stretch(Whole->AddChildToOverlay(Places));
+			W.SetRoot(Whole);
+			W.Finish();
+		}
+	}
+
+	// ---------------------------------------------------------------- Card of the species chosen
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_SpeciesCard")), UEvoSpeciesCardWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			auto* Row = W.Make<UHorizontalBox>();
+			auto* Words = W.Make<UVerticalBox>();
+			F::AddV(Words, W.Say(TEXT("NameText"), FText::GetEmpty(), 26.f, S.Ivory, Weight::Medium, ETextJustify::Left, 276.f));
+			F::AddV(Words, W.Say(TEXT("StateText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, 276.f), FMargin(0, 1, 0, 0));
+			F::AddH(Row, Words, FMargin(0, 0, 18, 0), true);
+			F::AddH(Row, W.PressText(TEXT("GoButton"), LOCTEXT("GoThere", "Go there"), EEvoButtonLook::Solid), FMargin(0, 0, 20, 0));
+			F::AddH(Row, W.PressText(TEXT("SheetButton"), LOCTEXT("SpeciesPage", "Its page"), EEvoButtonLook::Line));
+			W.SetRoot(W.Size(W.Pane(nullptr, Row, FMargin(24.f, 20.f)), 560.f, 0.f));
+			W.Finish();
+		}
+	}
+
+	// ---------------------------------------------------------------- Goal
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_ObjectivePanel")), UEvoObjectivePanelWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			auto* Stack = W.Make<UVerticalBox>();
+			auto* Head = W.Make<UHorizontalBox>();
+			F::AddH(Head, W.Say(TEXT("GoalText"), LOCTEXT("GoalSample", "Reach 300 creatures"), S.Heading, S.Ivory, Weight::Medium, ETextJustify::Left, 258.f), FMargin(0.f), true, VAlign_Top);
+			F::AddH(Head, W.Say(TEXT("ValueText"), FText::AsCultureInvariant(TEXT("0")), S.Body, S.Quiet), FMargin(8, 3, 0, 0), false, VAlign_Top);
+			F::AddV(Stack, Head);
+			UEvoTrack* Gauge = W.Line(TEXT("Gauge"), 0.5f);
+			Gauge->Fill = S.Glacier;
+			F::AddV(Stack, W.Size(Gauge, 320.f, S.GaugeThickness), FMargin(0, 7, 0, 7));
+			F::AddV(Stack, W.Say(TEXT("ProgressText"), FText::GetEmpty(), S.Caption, S.Quiet, Weight::Regular, ETextJustify::Left, 318.f));
+			F::AddV(Stack, W.Say(TEXT("SideText"), FText::GetEmpty(), S.Caption, S.Ivory, Weight::Regular, ETextJustify::Left, 318.f));
+			W.SetRoot(W.Size(W.Press(TEXT("Button"), W.Size(Stack, 320.f, 0.f), EEvoButtonLook::Quiet, FMargin(12.f, 8.f)), 344.f, 0.f));
+			W.Finish();
+		}
+	}
+
+	// ---------------------------------------------------------------- Season and speeds
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_TimePanel")), UEvoTimePanelWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			auto* Stack = W.Make<UVerticalBox>();
+			F::AddV(Stack, W.Say(TEXT("SeasonText"), FText::GetEmpty(), S.Heading, S.Ivory, Weight::Medium, ETextJustify::Center), FMargin(0, 0, 0, 4), HAlign_Center);
+			auto* Speeds = W.Make<UHorizontalBox>(TEXT("Speeds"));
+			F::AddH(Speeds, W.Tab(TEXT("PauseButton"), W.Sign(TEXT("PauseSign"), TEXT("Pause"), 22.f, S.Quiet), TEXT("PauseMark"), 54.f, 38.f));
+			F::AddH(Speeds, W.Tab(TEXT("NormalButton"), W.Sign(TEXT("NormalSign"), TEXT("Play"), 22.f, S.Quiet), TEXT("NormalMark"), 54.f, 38.f));
+			F::AddH(Speeds, W.Tab(TEXT("FastButton"), W.Say(TEXT("FastText"), FText::AsCultureInvariant(TEXT("\u00D710")), S.Body, S.Quiet), TEXT("FastMark"), 54.f, 38.f));
+			F::AddH(Speeds, W.Tab(TEXT("VeryFastButton"), W.Say(TEXT("VeryFastText"), FText::AsCultureInvariant(TEXT("\u00D7100")), S.Body, S.Quiet), TEXT("VeryFastMark"), 54.f, 38.f));
+			F::AddV(Stack, Speeds, FMargin(0.f), HAlign_Center);
+			W.SetRoot(Stack);
+			W.Finish();
 		}
 	}
 
@@ -212,6 +407,120 @@ void FEvoContentBuilder::BuildGlass()
 			W.Finish();
 		}
 	}
+}
+
+void FEvoContentBuilder::BuildHud()
+{
+	using F = FEvoWidgetFactory;
+	using Weight = EEvoFontWeight;
+	auto ClassOf = [](const TCHAR* Name) { return LoadBlueprintClass(WidgetPath(Name)); };
+	FEvoGlass W(WidgetPath(TEXT("WBP_HUD")), UEvoHUDWidget::StaticClass());
+	if (!W.IsNew()) { return; }
+	const UEvoUIStyle& S = W.S;
+	UCanvasPanel* Canvas = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+	Canvas->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	const FAnchors TopLeft(0.f, 0.f), Top(0.5f, 0.f), TopRight(1.f, 0.f), Bottom(0.5f, 1.f), BottomLeft(0.f, 1.f), BottomRight(1.f, 1.f), Middle(0.5f, 0.5f);
+
+	// ---- Upper edge, over a simple veil that never stops the mouse
+	UImage* Veil = W.Picture(TEXT("TopVeil"), LoadAsset<UTexture2D>(TEXT("/Game/UI/Icons/T_TopVeil")), 64.f, 210.f, FLinearColor::FromSRGBColor(FColor(6, 16, 19)));
+	F::AddCanvas(Canvas, Veil, FAnchors(0.f, 0.f, 1.f, 0.f), FVector2D(0.f, 0.f), FMargin(0.f, 0.f, 0.f, 210.f), false);
+	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_ObjectivePanel")), TEXT("ObjectivePanel")), TopLeft, FVector2D(0.f, 0.f), FMargin(28.f, 21.f, 0.f, 0.f), true);
+	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_TimePanel")), TEXT("TimePanel")), Top, FVector2D(0.5f, 0.f), FMargin(0.f, 25.f, 0.f, 0.f), true);
+	auto* Right = W.Make<UHorizontalBox>(TEXT("TopRight"));
+	auto* Research = W.Make<UHorizontalBox>();
+	auto* ResearchSign = W.Make<UOverlay>();
+	FEvoGlass::Put(ResearchSign, W.Sign(nullptr, TEXT("Research"), 27.f, S.Ivory), HAlign_Center, VAlign_Center);
+	UBorder* Dot = W.Make<UBorder>(TEXT("ResearchDot"));
+	Dot->SetBrush(UEvoUIStyle::MakeBox(S.Glacier, 5.f));
+	FEvoGlass::Put(ResearchSign, W.Size(Dot, 10.f, 10.f), HAlign_Right, VAlign_Top, FMargin(0.f, -4.f, -5.f, 0.f));
+	F::AddH(Research, ResearchSign, FMargin(0, 0, 13, 0));
+	F::AddH(Research, W.Say(TEXT("ResearchLabel"), LOCTEXT("ResearchLabel", "Research"), S.Body, S.Ivory));
+	F::AddH(Right, W.Size(W.Press(TEXT("ResearchButton"), Research, EEvoButtonLook::Quiet, FMargin(16.f, 0.f)), 0.f, 52.f), FMargin(0, 0, 8, 0));
+	F::AddH(Right, W.Bar(nullptr, 1.f, 26.f, S.Line), FMargin(0, 0, 8, 0));
+	F::AddH(Right, W.Size(W.Press(TEXT("MenuButton"), W.Sign(nullptr, TEXT("Menu"), 29.f, S.Ivory), EEvoButtonLook::Quiet), 56.f, 52.f));
+	F::AddCanvas(Canvas, Right, TopRight, FVector2D(1.f, 0.f), FMargin(-28.f, 24.f, 0.f, 0.f), true);
+
+	// ---- Lower edge
+	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_BottomLine")), TEXT("Line")), FAnchors(0.f, 1.f, 1.f, 1.f), FVector2D(0.f, 1.f), FMargin(0.f, 0.f, 0.f, 124.f), false);
+	UUserWidget* Planet = W.Child(ClassOf(TEXT("WBP_MiniPlanet")), TEXT("MiniPlanet"));
+	EvoBuilder::SetObject(Planet, TEXT("GlobeMaterial"), LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_UIGlobe")));
+	F::AddCanvas(Canvas, Planet, BottomRight, FVector2D(1.f, 1.f), FMargin(-29.f, -27.f, 218.f, 218.f), false);
+	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_SpeciesCard")), TEXT("SpeciesCard")), BottomLeft, FVector2D(0.f, 1.f), FMargin(34.f, -144.f, 0.f, 0.f), true);
+
+	// ---- Former panels, opened by the buttons of the line until the tray, the lenses and the card of the animal replace them
+	auto* Badge = W.Panel(TEXT("FollowBadge"), FMargin(14.f, 7.f), FLinearColor(0.005f, 0.026f, 0.029f, 0.88f), 18.f);
+	auto* Track = W.Make<UVerticalBox>();
+	F::AddV(Track, W.Text(TEXT("FollowState"), FText::GetEmpty(), 12, EvoStyle::TextMain, true, ETextJustify::Center, 360.f));
+	F::AddV(Track, W.Size(W.FEvoWidgetFactory::Bar(TEXT("FollowEnergy"), EvoStyle::Accent), 0.f, 4.f), FMargin(0, 5, 0, 0));
+	Badge->SetContent(Track);
+	Badge->SetVisibility(ESlateVisibility::Collapsed);
+	F::AddCanvas(Canvas, Badge, TopLeft, FVector2D(0.5f, 1.f), FMargin(0.f), true);
+	auto* Cell = W.Panel(TEXT("CellPanel"), FMargin(12.f, 10.f));
+	auto* Readout = W.Make<UVerticalBox>();
+	F::AddV(Readout, W.Size(W.Text(TEXT("CellTitle"), FText::GetEmpty(), 14, EvoStyle::Accent, true, ETextJustify::Left, 354.f), 356.f, 0.f));
+	F::AddV(Readout, W.Text(TEXT("CellInfoText"), FText::GetEmpty(), 12, EvoStyle::TextMain, false, ETextJustify::Left, 354.f), FMargin(0, 6, 0, 0));
+	F::AddV(Readout, W.Text(TEXT("CellEffects"), FText::GetEmpty(), 12, EvoStyle::Gold, false, ETextJustify::Left, 354.f), FMargin(0, 8, 0, 0));
+	F::AddV(Readout, W.Text(TEXT("CellStocks"), FText::GetEmpty(), 12, EvoStyle::TextDim, false, ETextJustify::Left, 354.f), FMargin(0, 8, 0, 0));
+	Cell->SetContent(Readout);
+	F::AddCanvas(Canvas, Cell, BottomLeft, FVector2D(0.f, 1.f), FMargin(24.f, -140.f, 0.f, 0.f), true);
+	// Child instances copy their class defaults when created: the class references are set on each instance.
+	UUserWidget* Maps = W.Child(ClassOf(TEXT("WBP_HeatmapPanel")), TEXT("HeatmapPanel"));
+	EvoBuilder::SetObject(Maps, TEXT("ModeButtonClass"), ClassOf(TEXT("WBP_ChoiceButton")));
+	F::AddCanvas(Canvas, Maps, BottomRight, FVector2D(1.f, 1.f), FMargin(-24.f, -257.f, 0.f, 0.f), true);
+	UUserWidget* Tools = W.Child(ClassOf(TEXT("WBP_PowerBar")), TEXT("PowerBar"));
+	EvoBuilder::SetObject(Tools, TEXT("PowerButtonClass"), ClassOf(TEXT("WBP_PowerButton")));
+	EvoBuilder::SetObject(Tools, TEXT("SettingClass"), ClassOf(TEXT("WBP_ChoiceButton")));
+	EvoBuilder::SetObject(Tools, TEXT("SliderClass"), ClassOf(TEXT("WBP_Slider")));
+	F::AddCanvas(Canvas, Tools, Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -136.f, 0.f, 0.f), true);
+
+	// ---- What the game says, between the two edges
+	auto Pill = [&](const TCHAR* Name, UWidget* Content) { return W.Pane(Name, Content, FMargin(18.f, 12.f), false, false, S.ButtonRadius); };
+	auto Words = [&](const TCHAR* Name, const FText& Text) { return W.Say(Name, Text, S.Body, S.Ivory, EEvoFontWeight::Regular, ETextJustify::Center, 620.f); };
+	auto WithKey = [&](const FText& Text, const FText& Key)
+	{
+		auto* Row = W.Make<UHorizontalBox>();
+		F::AddH(Row, W.Say(nullptr, Text, S.Body, S.Ivory), FMargin(0, 0, 14, 0));
+		F::AddH(Row, W.KeyCap(Key));
+		return Row;
+	};
+	F::AddCanvas(Canvas, Pill(TEXT("PausedPill"), WithKey(LOCTEXT("PausedWords", "Time is stopped. You can look, aim and act"), LOCTEXT("PausedKey", "Space"))), Top, FVector2D(0.5f, 0.f), FMargin(0.f, 142.f, 0.f, 0.f), true);
+	F::AddCanvas(Canvas, Pill(TEXT("ObservePill"), WithKey(LOCTEXT("ObserveWords", "Bring the interface back"), LOCTEXT("ObserveKey", "P"))), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -40.f, 0.f, 0.f), true);
+	F::AddCanvas(Canvas, Pill(TEXT("HintPill"), Words(TEXT("HintText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
+	F::AddCanvas(Canvas, Pill(TEXT("StatusPill"), Words(TEXT("StatusText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
+
+	// ---- Dialogs: in the middle of the room left between the two edges
+	auto* Comparison = W.Panel(TEXT("ComparisonPanel"), FMargin(22.f), FLinearColor(0.009f, 0.032f, 0.035f, 0.985f));
+	auto* Results = W.Make<UVerticalBox>();
+	auto* Head = W.Make<UHorizontalBox>();
+	F::AddH(Head, W.Text(TEXT("ComparisonTitle"), FText::GetEmpty(), 18, EvoStyle::TextMain, true, ETextJustify::Left, 490.f), FMargin(0.f), true);
+	F::AddH(Head, W.TextButton(TEXT("ComparisonClose"), LOCTEXT("CloseResults", "Close"), 12));
+	F::AddV(Results, Head);
+	auto* Columns = W.Make<UHorizontalBox>();
+	for (int32 I = 0; I < 2; ++I)
+	{
+		auto* Stack = W.Make<UVerticalBox>();
+		F::AddV(Stack, W.TextButton(I ? TEXT("GoB") : TEXT("GoA"), I ? LOCTEXT("SiteB", "Go to B") : LOCTEXT("SiteA", "Go to A"), 12, I ? FLinearColor(0.37f, 0.22f, 0.06f) : FLinearColor(0.04f, 0.26f, 0.25f)));
+		F::AddV(Stack, W.Text(I ? TEXT("ComparisonB") : TEXT("ComparisonA"), FText::GetEmpty(), 13, EvoStyle::TextMain, false, ETextJustify::Left, 440.f), FMargin(0, 8));
+		F::AddH(Columns, W.Size(Stack, 444.f, 0.f), FMargin(6, 0), false, VAlign_Top);
+	}
+	F::AddV(Results, Columns, FMargin(0, 14, 0, 6));
+	F::AddV(Results, W.Text(TEXT("ComparisonNotes"), FText::GetEmpty(), 12, EvoStyle::Accent, false, ETextJustify::Left, 886.f));
+	Comparison->SetContent(Results);
+	F::AddCanvas(Canvas, Comparison, Middle, FVector2D(0.5f, 0.5f), FMargin(0.f, -8.f, 0.f, 0.f), true);
+	UUserWidget* Lineage = W.Child(ClassOf(TEXT("WBP_Lineage")), TEXT("Lineage"));
+	EvoBuilder::SetObject(Lineage, TEXT("NodeClass"), ClassOf(TEXT("WBP_ChoiceButton")));
+	F::AddCanvas(Canvas, Lineage, Middle, FVector2D(0.5f, 0.5f), FMargin(0.f, -8.f, 0.f, 0.f), true);
+	UUserWidget* Book = W.Child(ClassOf(TEXT("WBP_Book")), TEXT("Book"));
+	EvoBuilder::SetObject(Book, TEXT("EntryClass"), ClassOf(TEXT("WBP_ChoiceButton")));
+	EvoBuilder::SetObject(Book, TEXT("NeedClass"), ClassOf(TEXT("WBP_Need")));
+	EvoBuilder::SetObject(Book, TEXT("GeneBarClass"), ClassOf(TEXT("WBP_GeneBar")));
+	F::AddCanvas(Canvas, Book, Middle, FVector2D(0.5f, 0.5f), FMargin(0.f, -8.f, 0.f, 0.f), true);
+
+	// ---- In front of all: explanations, then announcements, told even while the book or the lineage is open
+	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_Tip")), TEXT("Tip")), TopLeft, FVector2D(0.5f, 0.f), FMargin(0.f), true)->SetZOrder(15);
+	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_Banner")), TEXT("Banner")), Top, FVector2D(0.5f, 0.f), FMargin(0.f, 124.f, 0.f, 0.f), true)->SetZOrder(20);
+	W.SetRoot(Canvas);
+	W.Finish();
 }
 
 #undef LOCTEXT_NAMESPACE

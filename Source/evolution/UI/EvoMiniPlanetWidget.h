@@ -34,6 +34,9 @@ public:
 	/** The cell a click at this point flies to (INDEX_NONE: outside the globe). */
 	int32 GetCellAt(const FVector2D& Point) const;
 
+	/** Only the disc: the planet can be clicked around it. */
+	virtual bool CoversPoint(const FVector2D& ScreenPoint) const override;
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;

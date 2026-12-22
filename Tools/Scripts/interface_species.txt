@@ -1,0 +1,43 @@
+# The line of the species with many of them, one in danger, none left, and the calendar (step 4 of Docs/INTERFACE.md). Test worlds only.
+wait 2
+evo.NewGame 8919
+evo.Speed 0
+evo.Menagerie 9 80 5
+evo.Camera 1.2 10 60
+wait 1.5
+evo.CheckUI species
+evo.CheckUI geometry
+evo.Shot Many
+wait 0.4
+evo.Shelf species 1
+wait 0.6
+evo.CheckUI shelf species
+evo.Shot ManyCard
+wait 0.4
+evo.Shelf species 1
+# A game that was played: numbers that move, species in danger.
+evo.NewGame 1000
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Speed 0
+wait 1
+evo.CheckUI species
+evo.CheckUI geometry
+evo.Shot Played
+wait 0.4
+evo.Speed 100
+wait 2
+evo.CheckUI species
+evo.Speed 0
+wait 0.5
+evo.CheckUI species
+evo.CheckUI season
+wait 0.5
+evo.Extinct
+evo.Skip 5
+wait 0.6
+evo.CheckUI dead
+evo.CheckUI geometry
+evo.Shot Dead
+wait 0.4
+evo.Quit

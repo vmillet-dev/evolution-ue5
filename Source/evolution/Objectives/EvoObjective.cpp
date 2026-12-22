@@ -48,6 +48,8 @@ FText UEvoObjective_Population::GetProgressText_Implementation(const UEvoSimulat
 	return FText::Format(LOCTEXT("PopulationProgress", "{0} / {1}"), FText::AsNumber(GetLargestSpeciesPopulation(Simulation)), FText::AsNumber(TargetPopulation));
 }
 
+FText UEvoObjective_Population::GetProgressValue_Implementation(const UEvoSimulationSubsystem* Simulation) const { return FText::AsNumber(GetLargestSpeciesPopulation(Simulation)); }
+
 // ------------------------------------------------------------------------------------------------
 
 UEvoObjective_TemperatureTolerance::UEvoObjective_TemperatureTolerance()
@@ -116,6 +118,13 @@ FText UEvoObjective_TemperatureTolerance::GetProgressText_Implementation(const U
 			FText::AsNumber(Individuals), FText::AsNumber(RequiredIndividuals), FText::AsNumber(Natives), FText::AsNumber(RequiredNatives));
 	}
 	return FText::Format(LOCTEXT("ColdProgress", "{0} / {1} adapted individuals"), FText::AsNumber(Individuals), FText::AsNumber(RequiredIndividuals));
+}
+
+FText UEvoObjective_TemperatureTolerance::GetProgressValue_Implementation(const UEvoSimulationSubsystem* Simulation) const
+{
+	int32 Individuals = 0, Natives = 0;
+	Count(Simulation, Individuals, Natives);
+	return RequiredNatives > 0 ? FText::GetEmpty() : FText::AsNumber(Individuals);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -290,6 +299,8 @@ FText UEvoObjective_Diversity::GetProgressText_Implementation(const UEvoSimulati
 	return FText::Format(LOCTEXT("DiversityProgress", "{0} / {1} species"), FText::AsNumber(Count), FText::AsNumber(RequiredSpecies));
 }
 
+FText UEvoObjective_Diversity::GetProgressValue_Implementation(const UEvoSimulationSubsystem* Simulation) const { return FText::AsNumber(Simulation ? Simulation->GetLivingSpeciesCount(MinPopulationPerSpecies) : 0); }
+
 // ------------------------------------------------------------------------------------------------
 
 UEvoObjective_Stability::UEvoObjective_Stability()
@@ -365,6 +376,8 @@ FText UEvoObjective_BornSpecies::GetProgressText_Implementation(const UEvoSimula
 	return FText::Format(LOCTEXT("BornSpeciesProgress", "{0} / {1} species born here, of {2} members or more"), Count(Simulation), RequiredSpecies, MinMembers);
 }
 
+FText UEvoObjective_BornSpecies::GetProgressValue_Implementation(const UEvoSimulationSubsystem* Simulation) const { return FText::AsNumber(Count(Simulation)); }
+
 int32 UEvoObjective_Lands::Count(const UEvoSimulationSubsystem* Simulation) const
 {
 	TMap<int32, int32> Animals;
@@ -383,6 +396,8 @@ FText UEvoObjective_Lands::GetProgressText_Implementation(const UEvoSimulationSu
 {
 	return FText::Format(LOCTEXT("LandsProgress", "{0} / {1} separate lands with {2} animals or more"), Count(Simulation), RequiredLands, MinAnimals);
 }
+
+FText UEvoObjective_Lands::GetProgressValue_Implementation(const UEvoSimulationSubsystem* Simulation) const { return FText::AsNumber(Count(Simulation)); }
 
 float UEvoObjective_Endure::EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const
 {

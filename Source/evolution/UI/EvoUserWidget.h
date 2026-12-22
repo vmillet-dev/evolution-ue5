@@ -13,6 +13,17 @@ class UEvoJournalSubsystem;
 class AEvoPlayerController;
 class UTextBlock;
 
+/** Card that explains a piece of the interface while the mouse rests on it (UEvoTipWidget). Without a body, only its title is shown, smaller. */
+struct FEvoTip
+{
+	FText Title;
+	/** Keys that do the same. */
+	TArray<FText> Keys;
+	FText Body;
+	/** Last line: price, limit, what a click does. */
+	FText Note;
+};
+
 /**
  * All HUD widgets derive from this class. The C++ side holds the logic and binds to named
  * widgets of the Widget Blueprint (BindWidget): the layout and style live in the WBP and can be
@@ -26,6 +37,20 @@ class EVOLUTION_API UEvoUserWidget : public UUserWidget
 public:
 	/** Refreshes at once and starts the interval again: a parent reads several widgets at the same moment. */
 	void RefreshNow();
+	/** From now on only its parent refreshes it (RefreshNow): what they show together never differs, even for one frame. */
+	void FollowParent() { bFollowsParent = true; }
+
+	/** Fades the widget in or out (UEvoUIStyle::Fade). Hidden, it takes no place and does not answer. */
+	void Appear(bool bShown);
+	bool HasAppeared() const { return bAppeared; }
+
+	/** Is this point of the screen on the widget? A click there is not for the planet. */
+	virtual bool CoversPoint(const FVector2D& ScreenPoint) const;
+
+	/** What to explain under this point of the screen, and the piece the card stands by. False: nothing. */
+	virtual bool ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const { return false; }
+
+	static bool IsUnder(const UWidget* Widget, const FVector2D& ScreenPoint);
 
 protected:
 	virtual void NativeConstruct() override;
@@ -64,4 +89,7 @@ protected:
 private:
 	float RefreshTimer = 0.f;
 	bool bEnlarged = false;
+	bool bFollowsParent = false;
+	bool bAppeared = false;
+	bool bFading = false;
 };

@@ -58,7 +58,6 @@ int32 UEvoPowerBarWidget::GetPage(const UEvoPowerDefinition& Tool)
 
 void UEvoPowerBarWidget::NativeConstruct()
 {
-	ObserveButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleObservation);
 	PinButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleFavorite);
 	UndoButton->OnClicked.AddUniqueDynamic(this, &ThisClass::Undo);
 	if (!FParse::Param(FCommandLine::Get(), TEXT("EvoTestUI")))
@@ -132,19 +131,20 @@ void UEvoPowerBarWidget::RebuildButtons()
 	BuiltPowerCount = Available.Num();
 }
 
-void UEvoPowerBarWidget::ToggleObservation()
+void UEvoPowerBarWidget::ShowFamily(EEvoShelf Shelf)
 {
-	if (auto* C = GetEvoController(); C && C->GetHUDWidget()) { C->GetHUDWidget()->ToggleObservation(); }
-}
-
-void UEvoPowerBarWidget::SetObservation(bool bEnabled)
-{
-	const auto State = bEnabled ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible;
-	ToolContent->GetParent()->SetVisibility(State);
-	ToolRow->SetVisibility(State);
-	SetText(ObserveText, bEnabled ? LOCTEXT("RestoreHud", "Show interface · Esc") : LOCTEXT("WatchPlanet", "Observe"));
-	HoveredPower = nullptr;
-	Refresh();
+	const auto* Controller = GetEvoController();
+	// A tool taken with a key has already turned the page where it lives.
+	if (Controller && Controller->GetSelectedPower()) { return; }
+	switch (Shelf)
+	{
+	case EEvoShelf::Land: ShowPage(EditPage, 0); break;
+	case EEvoShelf::Plants: ShowPage(EditPage, 1); break;
+	case EEvoShelf::Climate: ShowPage(EditPage, 2); break;
+	case EEvoShelf::Animals: ShowPage(EditPage, 3); break;
+	case EEvoShelf::Wonders: ShowPage(PowerPage, 1); break;
+	default: ShowPage(LabPage, 0); break;
+	}
 }
 
 void UEvoPowerBarWidget::SetHoveredPower(UEvoPowerDefinition* Power)

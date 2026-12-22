@@ -152,6 +152,10 @@ void AEvoPlayerController::SetupInputComponent()
 	{
 		Input->BindAction(InputConfig->CycleHeatmap, ETriggerEvent::Started, this, &ThisClass::HandleCycleHeatmap);
 	}
+	if (InputConfig->Observe)
+	{
+		Input->BindAction(InputConfig->Observe, ETriggerEvent::Started, this, &ThisClass::HandleObserve);
+	}
 	for (int32 Slot = 0; Slot < InputConfig->PowerSlots.Num(); ++Slot)
 	{
 		if (InputConfig->PowerSlots[Slot])
@@ -428,13 +432,12 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 	UEvoPowerDefinition* Power = GetSelectedPower();
 	if (!Power)
 	{
-		// Observe mode: clicking a creature shows its species in the inspector.
+		// Empty hand: an animal opens the card of its species, the ground closes it.
 		const int32 Creature = Simulation->FindCreatureNearCell(HoveredCell, 1);
 		FEvoCreatureView View;
-		if (Creature != INDEX_NONE && Simulation->GetCreatureView(Creature, View))
-		{
-			SetInspectedSpecies(View.SpeciesId);
-		}
+		const bool bAnimal = Creature != INDEX_NONE && Simulation->GetCreatureView(Creature, View);
+		if (bAnimal) { SetInspectedSpecies(View.SpeciesId); }
+		if (HUDWidget && !HUDWidget->IsObserving() && (!bAnimal || HUDWidget->GetChosenSpecies() != View.SpeciesId)) { HUDWidget->ChooseSpecies(bAnimal ? View.SpeciesId : INDEX_NONE); }
 		return;
 	}
 
@@ -456,7 +459,7 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 		if (Powers->FirstSite == INDEX_NONE)
 		{
 			SetInspectedSpecies(Powers->ReleaseSpecies);
-			ShowStatus(LOCTEXT("PairDone", "Both colonies are in place. Compare them in the species inspector."));
+			ShowStatus(LOCTEXT("PairDone", "Both colonies are in place. Compare them on the page of their species."));
 			ClearPower();
 		}
 		return;
@@ -525,7 +528,7 @@ void AEvoPlayerController::HandleUsePowerCompleted(const FInputActionValue& Valu
 void AEvoPlayerController::HandleCancel(const FInputActionValue& Value)
 {
 	if (IsPauseMenuOpen()) { TogglePauseMenu(); return; }
-	if (HUDWidget && HUDWidget->CloseLineage()) { return; }
+	if (HUDWidget && HUDWidget->CloseDialog()) { return; }
 	if (PendingConfirmCell != INDEX_NONE)
 	{
 		PendingConfirmCell = INDEX_NONE;
@@ -534,6 +537,10 @@ void AEvoPlayerController::HandleCancel(const FInputActionValue& Value)
 	else if (SelectedPowerIndex != INDEX_NONE)
 	{
 		ClearPower();
+	}
+	else if (HUDWidget && HUDWidget->CloseShelf())
+	{
+		return;
 	}
 	else if (GetFollowedCreature() != INDEX_NONE)
 	{
@@ -611,6 +618,11 @@ void AEvoPlayerController::HandleCycleHeatmap(const FInputActionValue& Value)
 	CycleHeatmap();
 }
 
+void AEvoPlayerController::HandleObserve(const FInputActionValue& Value)
+{
+	if (HUDWidget) { HUDWidget->ToggleObservation(); }
+}
+
 void AEvoPlayerController::HandlePowerSlot(int32 Slot)
 {
 	SelectPower(Slot);
@@ -660,6 +672,14 @@ int32 AEvoPlayerController::GetHeatmap() const
 {
 	const AEvoPlanet* Planet = GetPlanet();
 	return Planet ? Planet->GetHeatmapLayer() : 0;
+}
+
+int32 AEvoPlayerController::GetFocusCell() const
+{
+	const AEvoPlanet* Planet = GetPlanet();
+	const AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn();
+	if (!Planet || !CameraPawn || !Planet->GetGrid()) { return INDEX_NONE; }
+	return Planet->GetGrid()->FindNearestCell(FVector3f(Planet->GetActorTransform().InverseTransformVectorNoScale(CameraPawn->GetFocusDirection())));
 }
 
 void AEvoPlayerController::FocusCell(int32 Cell)

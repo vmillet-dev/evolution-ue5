@@ -13,11 +13,14 @@ evo.Speed 0
 wait 0.85
 evo.CheckUI geometry
 evo.CheckUI census
-evo.CheckUI maps
 evo.Shot Island
 wait 0.35
-evo.CheckUI layout
 evo.CheckUI tools
+evo.Shelf lenses
+wait 0.5
+evo.CheckUI maps
+evo.CheckUI geometry
+evo.Shelf lenses
 evo.TestUI tool DA_Power_Water
 evo.TestUI aim
 wait 1.5
@@ -54,19 +57,27 @@ wait 0.85
 evo.CheckUI geometry
 evo.Shot Follow
 wait 0.35
-evo.TestUI ObserveButton
+evo.Press P
 wait 1.2
 evo.CheckUI observe
 evo.Shot Observe
 wait 0.35
-evo.TestUI ObserveButton
-evo.TestUI GenesButton
+evo.Press P
+wait 0.3
+evo.Book codex
+wait 0.4
+evo.BookAction Genes
 wait 0.85
 evo.CheckUI genes
 evo.Shot Genes
 wait 0.35
-evo.TestUI NeedsButton
+evo.Book close
 evo.TestUI long
+evo.Shelf species 0
+wait 0.6
+evo.CheckUI geometry
+evo.Shot LongName
+wait 0.35
 evo.Gallery 0
 wait 0.85
 evo.CheckUI geometry
@@ -83,12 +94,13 @@ wait 3
 evo.CheckUI geometry
 evo.Shot Lab
 wait 0.35
-# Same camera, same creature, with the side panels folded.
-evo.TestUI ObserveButton
+# Same camera, same creature, without the interface.
+evo.Press P
 wait 0.85
 evo.Shot LabObserve
 wait 0.35
-evo.TestUI ObserveButton
+evo.Press P
+wait 0.3
 evo.Select 0
 evo.TestUI clear
 evo.TestLab shores
@@ -111,20 +123,13 @@ evo.CheckUI geometry
 evo.Shot Research
 wait 0.35
 evo.TestUI ResearchButton
-evo.TestUI LayoutButton
-wait 0.85
-evo.CheckUI geometry
-evo.Shot Layout
-wait 0.35
-evo.TestUI ResetButton
-evo.TestUI LayoutButton
 evo.TestUI pause
 wait 0.85
 evo.Shot Pause
 wait 0.35
 evo.TestUI pause
 evo.Camera 3.6 15 0
-evo.TestUI ObserveButton
+evo.Press P
 wait 1
 evo.Shot Planet
 wait 0.35

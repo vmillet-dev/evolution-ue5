@@ -1,4 +1,4 @@
-// Evolution — top-right panel: divine energy and time controls.
+// Evolution — the season and the speed of time, at the top of the screen.
 
 #pragma once
 
@@ -7,55 +7,43 @@
 #include "Core/EvoTypes.h"
 #include "EvoTimePanelWidget.generated.h"
 
-class UTextBlock;
-class UProgressBar;
 class UButton;
-class UWidget;
+class UImage;
+class UTextBlock;
 
+/** Season of the place the camera looks at, year of the planet, and the four speeds; the one in force is underlined. */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoTimePanelWidget : public UEvoUserWidget
 {
 	GENERATED_BODY()
 
+public:
+	virtual bool CoversPoint(const FVector2D& ScreenPoint) const override;
+	virtual bool ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const override;
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 
-	UFUNCTION() void HandlePause();
-	UFUNCTION() void HandleNormal();
-	UFUNCTION() void HandleFast();
-	UFUNCTION() void HandleVeryFast();
-
+	UFUNCTION() void HandlePause() { SetSpeed(EEvoTimeSpeed::Paused); }
+	UFUNCTION() void HandleNormal() { SetSpeed(EEvoTimeSpeed::Normal); }
+	UFUNCTION() void HandleFast() { SetSpeed(EEvoTimeSpeed::Fast); }
+	UFUNCTION() void HandleVeryFast() { SetSpeed(EEvoTimeSpeed::VeryFast); }
 	void SetSpeed(EEvoTimeSpeed Speed);
 
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UProgressBar> EnergyBar;
-
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> EnergyText;
-
-	/** Hidden when the level does not use divine energy. */
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UWidget> EnergyRow;
-
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> PauseButton;
-
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> NormalButton;
-
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> FastButton;
-
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UButton> VeryFastButton;
-
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> ClockText;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Style")
-	FLinearColor ActiveButtonColor = FLinearColor(0.35f, 0.85f, 0.75f, 1.f);
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Style")
-	FLinearColor InactiveButtonColor = FLinearColor(0.032f, 0.10f, 0.105f, 1.f);
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SeasonText;
+	/** The four speeds together: what answers the mouse in this panel. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> Speeds;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> PauseButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> NormalButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> FastButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> VeryFastButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> PauseMark;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> NormalMark;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> FastMark;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> VeryFastMark;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> PauseSign;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> NormalSign;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> FastText;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> VeryFastText;
 };

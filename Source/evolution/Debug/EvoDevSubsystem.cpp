@@ -239,7 +239,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoGalleryCommand(TEXT("evo.Gallery"
 		if (!Simulation || !Controller || !Controller->GetHUDWidget()) { return; }
 		if (Args.IsValidIndex(0) && Args[0].Equals(TEXT("close"), ESearchCase::IgnoreCase))
 		{
-			Controller->GetHUDWidget()->CloseLineage();
+			Controller->GetHUDWidget()->CloseDialog();
 			return;
 		}
 		int32 SpeciesId = Args.IsValidIndex(0) && Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : INDEX_NONE;

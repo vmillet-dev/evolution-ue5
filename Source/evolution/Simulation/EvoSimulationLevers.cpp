@@ -51,14 +51,14 @@ float UEvoSimulationSubsystem::GetYearSeconds() const
 	return SkyLevers.YearSeconds > 0.f ? SkyLevers.YearSeconds : (Config ? Config->Fields.Calendar.YearSeconds : 1800.f);
 }
 
+double UEvoSimulationSubsystem::GetYears(int64 Step) const
+{
+	return GetFieldTime(Step) / FMath::Max(60.f, GetYearSeconds()) + SkyLevers.YearShift;
+}
+
 float UEvoSimulationSubsystem::GetYearPhase(int64 Step) const
 {
-	const double Time = GetFieldTime(Step);
-	if (SkyLevers.YearShift != 0.0)
-	{
-		return static_cast<float>(FMath::Frac(Time / FMath::Max(60.f, GetYearSeconds()) + SkyLevers.YearShift));
-	}
-	return static_cast<float>(FMath::Frac(Time / FMath::Max(60.f, GetYearSeconds())));
+	return static_cast<float>(FMath::Frac(GetYears(Step)));
 }
 
 void UEvoSimulationSubsystem::SetSky(float SeasonTilt, float DaySeconds, float YearSeconds)
@@ -80,7 +80,8 @@ void UEvoSimulationSubsystem::SetSky(float SeasonTilt, float DaySeconds, float Y
 	const double NewDay = FMath::Max(10.f, GetDaySeconds());
 	const double NewYear = FMath::Max(60.f, GetYearSeconds());
 	if (NewDay != OldDay) { SkyLevers.DayShift = FMath::Fmod(SkyLevers.DayShift + 360.0 * SunTime * (1.0 / OldDay - 1.0 / NewDay), 360.0); }
-	if (NewYear != OldYear) { SkyLevers.YearShift = FMath::Frac(SkyLevers.YearShift + YearTime * (1.0 / OldYear - 1.0 / NewYear)); }
+	// Whole years are kept too: the planet stays in the year it was in.
+	if (NewYear != OldYear) { SkyLevers.YearShift += YearTime * (1.0 / OldYear - 1.0 / NewYear); }
 	++ExperimentVersion;
 	if (!WorldFields.IsReady()) { return; }
 	// At their own step, like a gesture on the relief: the sun of this step, the wind of its last update, the light.

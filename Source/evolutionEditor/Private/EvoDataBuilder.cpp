@@ -165,6 +165,7 @@ void FEvoContentBuilder::BuildData()
 	UInputAction* SpeedDown = MakeAction(TEXT("IA_SpeedDown"), EInputActionValueType::Boolean);
 	UInputAction* Undo = MakeAction(TEXT("IA_Undo"), EInputActionValueType::Boolean);
 	UInputAction* CycleHeatmap = MakeAction(TEXT("IA_CycleHeatmap"), EInputActionValueType::Boolean);
+	UInputAction* Observe = MakeAction(TEXT("IA_Observe"), EInputActionValueType::Boolean);
 	TArray<UInputAction*> Slots;
 	for (int32 Slot = 1; Slot <= 10; ++Slot)
 	{
@@ -210,6 +211,14 @@ void FEvoContentBuilder::BuildData()
 		}
 		SaveAsset(Context);
 	}
+	// Keys added since: put in the mapping of the project without touching the others.
+	auto AddKey = [Context](UInputAction* Action, const FKey& Key)
+	{
+		if (Context->GetMappings().ContainsByPredicate([Action](const FEnhancedActionKeyMapping& Mapping) { return Mapping.Action == Action; })) { return; }
+		Context->MapKey(Action, Key);
+		SaveAsset(Context);
+	};
+	AddKey(Observe, EKeys::P);
 
 	UEvoInputConfig* InputConfig = NewAsset<UEvoInputConfig>(TEXT("/Game/Data/Input/DA_InputConfig"), bCreated);
 	if (bCreated)
@@ -230,6 +239,11 @@ void FEvoContentBuilder::BuildData()
 		{
 			InputConfig->PowerSlots.Add(Action);
 		}
+		SaveAsset(InputConfig);
+	}
+	if (!InputConfig->Observe)
+	{
+		InputConfig->Observe = Observe;
 		SaveAsset(InputConfig);
 	}
 }

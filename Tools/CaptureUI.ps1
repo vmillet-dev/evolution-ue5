@@ -2,12 +2,13 @@
 #   .\Tools\CaptureUI.ps1 -Checks interface         # any script of Tools\Scripts made of evo.CheckUI / evo.Test* checks and captures
 param([ValidateSet("fr","en")] [string]$Culture="fr",
       [ValidateSet(720,1080,1440)] [int]$Height=1080,
-      [switch]$Menu, [switch]$Large, [switch]$Laboratory, [switch]$Book, [string]$Checks = "")
+      [switch]$Menu, [switch]$Large, [switch]$Laboratory, [switch]$Book, [string]$Checks = "",
+      [int]$Width = 0)   # another shape of screen than 16:9 (2560 x 1080, 1440 x 1080...)
 $ErrorActionPreference = "Stop"
 if ($Menu -and $Laboratory) { throw "Choose either -Menu or -Laboratory." }
 . "$PSScriptRoot\EvoEnv.ps1"
-$width = [int]($Height * 16 / 9)
-$tag = "$Culture-$Height" + $(if ($Large) { "-large" })
+$tag = "$Culture-$Height" + $(if ($Width) { "x$Width" }) + $(if ($Large) { "-large" })
+if (-not $Width) { $Width = [int]($Height * 16 / 9) }
 if ($Laboratory) { $tag += "-lab" }
 if ($Book) { $tag += "-book" }
 if ($Checks) { $tag += "-$Checks" }

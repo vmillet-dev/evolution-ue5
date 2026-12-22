@@ -731,6 +731,19 @@ float UEvoSimulationSubsystem::GetFieldMapValue(int32 MapCode, int32 Cell) const
 
 #define LOCTEXT_NAMESPACE "EvoFields"
 
+FText UEvoSimulationSubsystem::DescribeSeason(int32 Cell) const
+{
+	const float Side = WorldFields.SeasonLatitude.IsValidIndex(Cell) ? WorldFields.SeasonLatitude[Cell] : 0.f;
+	if (GetSeasonTilt() <= 0.f || FMath::Abs(Side) < 0.1f) { return FText::GetEmpty(); }
+	static const FText Names[] = { LOCTEXT("EarlySpring", "early spring"), LOCTEXT("MidSpring", "mid spring"), LOCTEXT("LateSpring", "late spring"),
+		LOCTEXT("EarlySummer", "early summer"), LOCTEXT("MidSummer", "midsummer"), LOCTEXT("LateSummer", "late summer"),
+		LOCTEXT("EarlyAutumn", "early autumn"), LOCTEXT("MidAutumn", "mid autumn"), LOCTEXT("LateAutumn", "late autumn"),
+		LOCTEXT("EarlyWinter", "early winter"), LOCTEXT("MidWinter", "midwinter"), LOCTEXT("LateWinter", "late winter") };
+	// The year begins when the days of the north catch up with its nights; the other side is half a year away. A season is centred on its peak.
+	const float Year = FMath::Frac(WorldFields.YearPhase + (Side < 0.f ? 0.5f : 0.f) + 0.125f);
+	return Names[FMath::Clamp(FMath::FloorToInt32(Year * 12.f), 0, 11)];
+}
+
 FText UEvoSimulationSubsystem::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCreature* Subject) const
 {
 	const FEvoWorldFields& W = WorldFields;
@@ -757,11 +770,8 @@ FText UEvoSimulationSubsystem::DescribeFieldMap(int32 MapCode, int32 Cell, const
 	};
 	auto SeasonName = [this, Cell]()
 	{
-		const float Season = GetSeason(Cell);
-		if (GetSeasonTilt() <= 0.f) { return LOCTEXT("NoSeasons", "no seasons"); }
-		const float Phase = FMath::Abs(Season) < 0.15f ? 0.f : Season;
-		const bool bRising = FMath::Cos(2.f * UE_PI * WorldFields.YearPhase) * WorldFields.SeasonLatitude[Cell] > 0.f;
-		return Phase > 0.f ? LOCTEXT("Summer", "summer") : Phase < 0.f ? LOCTEXT("Winter", "winter") : (bRising ? LOCTEXT("Spring", "spring") : LOCTEXT("Autumn", "autumn"));
+		const FText Season = DescribeSeason(Cell);
+		return !Season.IsEmpty() ? Season : GetSeasonTilt() <= 0.f ? LOCTEXT("NoSeasons", "no seasons") : LOCTEXT("FewSeasons", "hardly any season here");
 	};
 	TArray<FText> Parts;
 	switch (Map)

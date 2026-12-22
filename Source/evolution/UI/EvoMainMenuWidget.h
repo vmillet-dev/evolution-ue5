@@ -59,6 +59,9 @@ protected:
 	/** Back to the world kept before the last transformation of the planet (hidden without one). */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> BeforeButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> MainMenuButton;
+	/** Closes the menu and leaves the world alone on screen. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ObserveButton;
+	UFUNCTION() void HandleObserve();
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UCheckBox> AutoPauseCheck;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> StatusText;
 	/** Keeps the relief, the sea and the settings of this planet to start other lives on it. */

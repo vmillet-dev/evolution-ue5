@@ -73,6 +73,13 @@ void FEvoContentBuilder::BuildTextures()
 		auto Side = [&Edge](float V) { return 0.5f * (Edge((V - 50.f) / 35.36f) - Edge((V - 142.f) / 35.36f)); };
 		return Side(P.X) * Side(P.Y);
 	});
+
+	// Veil under the words at the top of the screen: from 0.78 at the edge to 0.5 a little before the middle, then nothing.
+	CreateTexture(TEXT("/Game/UI/Icons/T_TopVeil"), 64, [](float, float Y)
+	{
+		const float Down = Y / 128.f;
+		return Down < 0.45f ? FMath::Lerp(0.78f, 0.5f, Down / 0.45f) : FMath::Lerp(0.5f, 0.f, (Down - 0.45f) / 0.55f);
+	});
 }
 
 void FEvoContentBuilder::BuildStyle()

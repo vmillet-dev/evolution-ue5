@@ -43,11 +43,13 @@ void UEvoBookWidget::RunAction(FName Command, int32 Value)
 	else if (Command == TEXT("Level")) { ReadingLevel = Value; }
 	else if (Command == TEXT("Restart") || Command == TEXT("Model")) { RunGameAction(Command); }
 	else if (Command == TEXT("Specimen")) { SpecimenShown = SpecimenShown == Value ? INDEX_NONE : Value; }
+	else if (Command == TEXT("Genes")) { ShowGenes(); }
 	else if (AEvoPlayerController* Controller = GetEvoController())
 	{
 		if (Command == TEXT("Place")) { Close(); Controller->FocusCell(Value); }
 		else if (Command == TEXT("Follow")) { Close(); Controller->FollowCreature(Value); }
 		else if (Command == TEXT("Ancestors") && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowLineage(Value); }
+		else if (Command == TEXT("Compare") && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowComparison(Value); }
 	}
 }
 

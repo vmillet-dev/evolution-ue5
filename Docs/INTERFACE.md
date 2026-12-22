@@ -165,13 +165,26 @@ portrait rond des widgets. `UEvoMiniPlanetWidget` (`WBP_MiniPlanet`) enroule sur
 *À savoir :* à 320 px, le cou montre ses anneaux et l'œil ses facettes. Invisible aux tailles du HUD (36 à 72 px) ; à reprendre avec la fiche de l'animal.
 
 ### Étape 4 : le HUD au repos (`Main`)
-- [ ] En haut : objectif à gauche, saison et vitesse au centre, recherche et menu à droite, sur un simple dégradé.
-- [ ] En bas : une ligne de 124 px. Espèces, énergie et six familles, lentilles, petite planète.
-- [ ] Une espèce en danger passe en braise. Prévoir plus de cinq espèces : les plus nombreuses et celles en danger d'abord, puis « + 4 ».
-- [ ] Retirer de l'écran le journal permanent, le panneau de disposition et le recensement.
+- [x] En haut : objectif à gauche, saison et vitesse au centre, recherche et menu à droite, sur un simple dégradé.
+- [x] En bas : une ligne de 124 px. Espèces, énergie et six familles, lentilles, petite planète.
+- [x] Une espèce en danger passe en braise. Prévoir plus de cinq espèces : les plus nombreuses et celles en danger d'abord, puis « + 4 ».
+- [x] Retirer de l'écran le journal permanent, le panneau de disposition et le recensement.
 
 *Attention :* `UEvoHUDWidget::BlocksPlanetInput` bloque le clic sur la planète dès qu'un enfant direct du canevas est sous la souris, même transparent. Un
 bandeau ou un calque plein écran posé là rendrait le monde inerte. Adapter ce test en même temps que la disposition.
+
+*Fait :* arbres des widgets dans `FEvoContentBuilder::BuildGlass` (pièces) et `BuildHud` (`WBP_HUD`). `UEvoHUDWidget` tient ce qui est ouvert : une étagère (`EEvoShelf`)
+à la fois au-dessus de la ligne, ou un dialogue. Seul ce qui répond à la souris l'arrête : un widget `HitTestInvisible` (voile, conseil, annonce)
+laisse cliquer la planète ; un widget qui n'occupe pas tout son cadre redéfinit `UEvoUserWidget::CoversPoint`. Les explications au survol passent par
+`ReadTip` (`WBP_Tip`), jamais par les infobulles du moteur. `UEvoCensusSubsystem` compte pour toute l'interface : effectif, tendance sur une minute, danger.
+Contrôles : `-Checks interface_hud` et `-Checks interface_species` (`evo.Shelf` clique la ligne, `evo.Hover x y` pose la souris) ; autres formes d'écran :
+`CaptureUI.ps1 -Width 1440`.
+*Règles choisies :* danger = moins d'un cinquième des meilleurs jours de l'espèce (le seuil de l'annonce), et moins de 20 animaux ou en chute ; un
+portrait change de place seulement si l'écart est net, jamais sous la souris ; les saisons sont centrées sur le jour le plus long, et la carte de la
+lumière dit la même. Textes neutres (« On peut regarder... ») : le jeu dit « vous », les planches « tu ».
+*En attendant la suite :* les familles ouvrent l'ancienne barre (étape 5), « Lentilles » l'ancien panneau (étape 7), l'étiquette de suivi reste (étape 6). Les
+messages du directeur et les nouvelles ordinaires ne s'affichent plus nulle part avant l'étape 7. Les conseils de `DA_Level_Prototype` citent encore les
+anciennes touches et l'ancienne place des cartes : à reprendre aux étapes 5 et 7.
 
 ### Étape 5 : la barre d'outils et les leviers
 - [ ] Six familles, un seul plateau de taille fixe au-dessus de la ligne : les outils, puis les réglages de l'outil choisi, à la même place.

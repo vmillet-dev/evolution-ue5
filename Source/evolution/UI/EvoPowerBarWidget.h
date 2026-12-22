@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "UI/EvoUserWidget.h"
 #include "Powers/EvoPowerDefinition.h"
+#include "UI/EvoShelf.h"
 #include "EvoPowerBarWidget.generated.h"
 
 class UHorizontalBox;
@@ -21,7 +22,8 @@ class EVOLUTION_API UEvoPowerBarWidget : public UEvoUserWidget
 	GENERATED_BODY()
 
 public:
-	void SetObservation(bool bEnabled);
+	/** Turns to the page of a family of the bottom line. */
+	void ShowFamily(EEvoShelf Shelf);
 	void SetHoveredPower(UEvoPowerDefinition* Power);
 
 protected:
@@ -29,9 +31,6 @@ protected:
 	virtual void Refresh() override;
 
 	void RebuildButtons();
-	UFUNCTION() void ToggleObservation();
-	UPROPERTY(meta=(BindWidget)) TObjectPtr<UButton> ObserveButton;
-	UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> ObserveText;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<class UVerticalBox> ToolContent;
 	UPROPERTY(meta=(BindWidget)) TObjectPtr<class UHorizontalBox> ToolRow;
 	UFUNCTION() void ChoosePage(int32 Index);
