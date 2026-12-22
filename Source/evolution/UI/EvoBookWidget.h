@@ -1,4 +1,4 @@
-// Evolution — the book of the planet: research tree, chronicle, codex of the species, life sheet of an individual.
+// Evolution — the book of the planet: research tree, chronicle, codex of the species.
 
 #pragma once
 
@@ -27,7 +27,6 @@ enum class EEvoBookPage : uint8
 	Research,
 	Chronicle,
 	Codex,
-	Life,
 	/** The game itself: rules, goals, report and records. */
 	Game
 };
@@ -44,7 +43,7 @@ class EVOLUTION_API UEvoBookWidget : public UEvoUserWidget
 	GENERATED_BODY()
 
 public:
-	/** Subject: node index, event Id, species Id or creature Id depending on the page (INDEX_NONE: keep or choose). */
+	/** Subject: node index, event Id or species Id depending on the page (INDEX_NONE: keep or choose). */
 	void Show(EEvoBookPage InPage, int32 Subject = INDEX_NONE);
 	UFUNCTION() void Close();
 	bool IsOpen() const;
@@ -90,9 +89,6 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UScrollBox> DetailScroll;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UVerticalBox> DetailBox;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWrapBox> ActionBox;
-	/** Needs of the animal of the life sheet, in icons with their label. */
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWrapBox> NeedBox;
-	UPROPERTY(EditAnywhere, Category = "Book") TSubclassOf<class UEvoNeedWidget> NeedClass;
 	/** Page of a species: its name, that the player can change. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> NameFrame;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEditableTextBox> NameBox;
@@ -144,13 +140,8 @@ private:
 	void ShowSheet();
 	UFUNCTION() void HandleNextGene();
 	UFUNCTION() void HandleNameCommitted(const FText& Text, ETextCommit::Type Method);
-	void ReadLife();
-	void ReadGenes(const struct FEvoCreature& C, int32 Depth);
-	void ReadFit(const struct FEvoCreature& C, int32 Depth);
-	void LifeActions();
 	void ReadGame();
 	void RunGameAction(FName Command);
-	void ShowNeeds();
 	void ShowLines();
 	void ShowEntries();
 	void ShowActions();
@@ -164,15 +155,13 @@ private:
 	FLinearColor LineColor(ELine Style) const;
 
 	EEvoBookPage Page = EEvoBookPage::Research;
-	int32 Subjects[5] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE };
+	int32 Subjects[4] = { INDEX_NONE, INDEX_NONE, INDEX_NONE, INDEX_NONE };
 	/** What the last order of the game page did. */
 	FText GameNote;
-	int32 ReadingLevel = 0;
 	/** Chronicle: everything, gestures, firsts and eras, life. */
 	int32 Filter = 0;
 	/** Codex: specimen on display (INDEX_NONE: the species itself). */
 	int32 SpecimenShown = INDEX_NONE;
-	TArray<FEvoNeed> Needs;
 	TArray<FLine> Lines, ShownLines;
 	TArray<FEntry> Entries, ShownEntries;
 	TArray<FAction> Actions, ShownActions;

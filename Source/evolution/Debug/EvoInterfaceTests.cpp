@@ -13,7 +13,10 @@
 #include "Planet/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
 #include "Powers/EvoPowerDefinition.h"
+#include "Debug/EvoPageTests.h"
+#include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoComponentsWidget.h"
+#include "UI/EvoNames.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalCardWidget.h"
 #include "UI/EvoBottomLineWidget.h"
@@ -957,7 +960,7 @@ namespace EvoInterfaceTests
 				for (const TCHAR* Name : { TEXT("WhoText"), TEXT("PlaceText"), TEXT("WantText"), TEXT("Need0"), TEXT("NeedWord0"), TEXT("Need1"), TEXT("Need2"), TEXT("KinText") }) { if (TextOf(Card->GetWidgetFromName(Name)).IsEmpty()) { Why += FString::Printf(TEXT("%s is empty; "), Name); } }
 				// Read again now: it may just have grown up.
 				const_cast<UEvoAnimalCardWidget*>(Card)->RefreshNow();
-				if (Card->GetWho().ToString() != EvoTell::Who(*Sim, *Animal).ToString()) { Why += TEXT("another name; "); }
+				if (Card->GetWho().ToString() != EvoNames::Of(Animal->Id).ToString() || TextOf(Card->GetWidgetFromName(TEXT("WhoText"))) != EvoTell::Who(*Sim, *Animal).ToString()) { Why += TEXT("another name; "); }
 				// A ring closed around its feet, and a line that reaches the card.
 				bool bRing = false, bThread = false;
 				for (const FEvoAimLine& One : Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines())
@@ -1098,8 +1101,8 @@ namespace EvoInterfaceTests
 		}
 		else if (Mode == TEXT("life"))
 		{
-			// "Know more": the page of its life in the book, about the animal of the card.
-			if (!Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Life || Hud.GetBook()->GetSubject() != Player->GetSelectedCreature()) { Why = TEXT("the book is not open on this animal"); }
+			// "Know more": the sheet of the animal of the card, under the same name.
+			if (!Hud.GetAnimalPage()->IsOpen() || Hud.GetAnimalPage()->GetCreature() != Player->GetSelectedCreature()) { Why = TEXT("the sheet is not open on this animal"); }
 		}
 		else if (Mode == TEXT("pick"))
 		{
@@ -1185,7 +1188,7 @@ namespace EvoInterfaceTests
 			if (Sim->GetTotalPopulation() != 0) { Why = TEXT("something still lives"); }
 			else if (!Said || !Said->IsVisible() || !Said->GetText().EqualTo(NSLOCTEXT("EvoLine", "NothingLives", "Nothing lives any more"))) { Why = FString::Printf(TEXT("the line says \"%s\""), *TextOf(Said)); }
 		}
-		else { return false; }
+		else if (!EvoPageTests::Run(Args, Hud, Why)) { return false; }
 		bPassed = Why.IsEmpty();
 		if (!bPassed) { UE_LOG(LogEvolution, Warning, TEXT("  interface %s: %s"), *Mode, *Why); }
 		return true;

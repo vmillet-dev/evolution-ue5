@@ -7,7 +7,6 @@
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoLineageWidget.h"
 #include "UI/EvoBookWidget.h"
-#include "UI/EvoNeedWidget.h"
 #include "UI/EvoNewGameWidget.h"
 #include "Components/Spacer.h"
 #include "Engine/Texture2D.h"
@@ -164,35 +163,7 @@ void FEvoContentBuilder::BuildWidgets()
 		}
 	}
 
-	// ---------------------------------------------------------------- Need of an animal (life sheet)
-	{
-		F W(PathOf(TEXT("WBP_Need")), UEvoNeedWidget::StaticClass());
-		if (W.IsNew())
-		{
-			auto* Row = W.Make<UHorizontalBox>();
-			F::AddH(Row, W.Size(W.Make<UImage>(TEXT("Icon")), 22.f, 22.f), FMargin(0, 0, 6, 0));
-			auto* Stack = W.Make<UVerticalBox>();
-			F::AddV(Stack, W.Text(TEXT("Label"), LOCTEXT("NeedSample", "Hunger: slight"), 11, TextMain, true));
-			F::AddV(Stack, W.Size(W.Bar(TEXT("Gauge"), Accent), 0.f, 6.f), FMargin(0, 2, 0, 0));
-			F::AddH(Row, Stack, FMargin(0.f), true);
-			W.SetRoot(W.Size(Row, 152.f, 0.f));
-			W.Finish([this](UObject* Defaults)
-			{
-				TMap<FName, TObjectPtr<UTexture2D>> Icons;
-				for (const TPair<const TCHAR*, const TCHAR*>& Pair : { TPair<const TCHAR*, const TCHAR*>(TEXT("Hunger"), TEXT("Seed")), { TEXT("Cold"), TEXT("Cold") }, { TEXT("Heat"), TEXT("Heat") }, { TEXT("Thirst"), TEXT("Water") },
-					{ TEXT("Air"), TEXT("Raise") }, { TEXT("Stress"), TEXT("Drought") }, { TEXT("Fear"), TEXT("Predator") }, { TEXT("Fever"), TEXT("Epidemic") }, { TEXT("Wound"), TEXT("Life") } })
-				{
-					Icons.Add(Pair.Key, LoadAsset<UTexture2D>(FString(TEXT("/Game/UI/Icons/T_Icon_")) + Pair.Value));
-				}
-				if (FMapProperty* Property = FindFProperty<FMapProperty>(Defaults->GetClass(), TEXT("Icons")))
-				{
-					*Property->ContainerPtrToValuePtr<TMap<FName, TObjectPtr<UTexture2D>>>(Defaults) = Icons;
-				}
-			});
-		}
-	}
-
-	// ---------------------------------------------------------------- Book of the planet (research, chronicle, codex, life sheet)
+	// ---------------------------------------------------------------- Book of the planet (research, chronicle, codex)
 	{
 		F W(PathOf(TEXT("WBP_Book")), UEvoBookWidget::StaticClass());
 		if (W.IsNew())
@@ -232,7 +203,6 @@ void FEvoContentBuilder::BuildWidgets()
 			PortraitFrame->SetHeightOverride(128.f);
 			PortraitFrame->AddChild(W.Panel(TEXT("PortraitBack"), FMargin(0), FLinearColor(0.04f, 0.075f, 0.1f), 10.f));
 			F::AddV(Side, PortraitFrame, FMargin(0, 0, 0, 8));
-			F::AddV(Side, W.Make<UWrapBox>(TEXT("NeedBox")), FMargin(0, 0, 0, 4));
 			auto* Details = W.Make<UScrollBox>(TEXT("DetailScroll"));
 			Details->AddChild(W.Make<UVerticalBox>(TEXT("DetailBox")));
 			auto* Genes = W.Make<UVerticalBox>(TEXT("GenePart"));
@@ -263,6 +233,7 @@ void FEvoContentBuilder::BuildWidgets()
 		}
 	}
 
+	BuildPages();
 	BuildHud();
 
 	// ---------------------------------------------------------------- New game: planet, life, seed, model or challenge

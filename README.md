@@ -187,8 +187,11 @@ une carte au bord de l’écran compte ceux qui sont hors de vue. Un second clic
 tous les troupeaux : un clic y conduit la caméra. Un portrait cerclé de braise signale une espèce en danger.
 
 **Rencontrer un animal.** Un clic sur un animal ouvre sa carte, reliée à lui par un fil : ce qu’il veut, ce qui
-lui manque, qui l’entoure. **En savoir plus** mène à sa fiche de vie, **Suivre** ou un double clic attache la
-caméra à ses pas.
+lui manque, qui l’entoure. **Suivre** ou un double clic attache la caméra à ses pas.
+
+**Sa fiche.** Chaque animal a un nom. **En savoir plus** ouvre sa fiche : sa vie jusqu’ici, son corps comparé aux
+siens et le prix de chaque atout, sa famille sur trois générations, les terres où il pourrait vivre. Un clic sur un
+proche passe à l’autre fiche. **Montrer les chiffres** donne le détail, jusqu’au dernier gène.
 
 **Les lentilles.** 37 cartes en quatre familles colorent la planète : terrain, à manger, animaux, air.
 La légende donne les bornes de l’échelle et, pour la température ou l’humidité, ce que chaque espèce
@@ -215,8 +218,6 @@ La taille du texte et la pause aux grands événements s’y règlent aussi. **P
   et les ères. Les entrées situées permettent de revenir sur la planète au lieu de l’événement.
 - **Codex** rassemble les espèces vivantes et éteintes, leur histoire et leurs spécimens
   remarquables. **Fiche**, à côté des repères d’une espèce, ouvre sa page.
-- **Fiche de vie** suit un individu, ses besoins, son activité, sa famille et l’origine de ses
-  gènes quand elle est connue. Choisissez **Résumé**, **Détail** ou **Expert**.
 - **Partie** réunit le bilan du monde, le suivi du défi en cours et les records associés à la
   graine et au mode de jeu.
 

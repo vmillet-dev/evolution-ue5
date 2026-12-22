@@ -1,6 +1,7 @@
 // Evolution — scripted checks on the live UMG tree, without moving the system cursor.
 #include "UI/EvoHUDWidget.h"
 #include "Debug/EvoInterfaceTests.h"
+#include "UI/EvoPageWidget.h"
 #include "UI/EvoSettingWidget.h"
 #include "UI/EvoToolTrayWidget.h"
 #include "UI/EvoBottomLineWidget.h"
@@ -13,6 +14,7 @@
 #include "Components/EditableTextBox.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Core/EvoPlayerController.h"
+#include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "Components/CanvasPanel.h"
@@ -28,6 +30,50 @@
 #if !UE_BUILD_SHIPPING
 namespace EvoUITests
 {
+	/** A page: the edges gave it the screen, and none of its words is cut, out of the screen, or over other words. */
+	static bool CheckPage(UEvoHUDWidget& Hud)
+	{
+		bool bOK = true;
+		const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect();
+		for (const TCHAR* Name : { TEXT("TimePanel"), TEXT("ObjectivePanel"), TEXT("TopRight"), TEXT("Line"), TEXT("MiniPlanet") })
+		{
+			if (Hud.GetWidgetFromName(Name)->IsVisible()) { UE_LOG(LogEvolution, Warning, TEXT("%s is still there behind the page"), Name); bOK = false; }
+		}
+		struct FWords { FString Name, Text; FSlateRect Rect; };
+		TArray<FWords> All;
+		auto IsShown = [](UWidget* Widget) { for (UWidget* Up = Widget; Up; Up = Up->GetParent()) { if (Up->GetVisibility() == ESlateVisibility::Collapsed || Up->GetVisibility() == ESlateVisibility::Hidden) { return false; } } return true; };
+		TFunction<void(const UUserWidget&)> Walk = [&](const UUserWidget& Page)
+		{
+			if (!Page.WidgetTree) { return; }
+			Page.WidgetTree->ForEachWidget([&](UWidget* Widget)
+			{
+				if (!IsShown(Widget)) { return; }
+				if (const UUserWidget* Inside = Cast<UUserWidget>(Widget)) { Walk(*Inside); return; }
+				const UTextBlock* Text = Cast<UTextBlock>(Widget);
+				if (!Text || Text->GetText().IsEmpty()) { return; }
+				// What scrolls may leave the screen.
+				for (UWidget* Up = Widget; Up; Up = Up->GetParent()) { if (Up->IsA<UScrollBox>()) { return; } }
+				const FGeometry& Place = Text->GetCachedGeometry();
+				const FSlateRect Rect = Place.GetRenderBoundingRect();
+				const FVector2D Wanted = Text->GetDesiredSize();
+				const FString Said = Text->GetText().ToString().Left(40);
+				if (Wanted.X > Place.GetLocalSize().X + 2. || Wanted.Y > Place.GetLocalSize().Y + 2.) { UE_LOG(LogEvolution, Warning, TEXT("Cut: %s \"%s\" wants %.0f x %.0f, has %.0f x %.0f"), *Text->GetName(), *Said, Wanted.X, Wanted.Y, Place.GetLocalSize().X, Place.GetLocalSize().Y); bOK = false; }
+				if (Rect.Left < Screen.Left - 1 || Rect.Top < Screen.Top - 1 || Rect.Right > Screen.Right + 1 || Rect.Bottom > Screen.Bottom + 1) { UE_LOG(LogEvolution, Warning, TEXT("Out of the screen: %s \"%s\""), *Text->GetName(), *Said); bOK = false; }
+				for (const FWords& Other : All)
+				{
+					const float W = FMath::Min(Rect.Right, Other.Rect.Right) - FMath::Max(Rect.Left, Other.Rect.Left), H = FMath::Min(Rect.Bottom, Other.Rect.Bottom) - FMath::Max(Rect.Top, Other.Rect.Top);
+					// The line of a font is taller than its letters, the more so the larger they are: that much of it may touch.
+					const float Air = 5.f * Place.Scale + 0.06f * FMath::Max(Rect.Bottom - Rect.Top, Other.Rect.Bottom - Other.Rect.Top);
+					if (W > 3.f && H > Air) { UE_LOG(LogEvolution, Warning, TEXT("Words over words: %s \"%s\" + %s \"%s\" (%.0f x %.0f)"), *Text->GetName(), *Said, *Other.Name, *Other.Text, W, H); bOK = false; }
+				}
+				All.Add({ Text->GetName(), Said, Rect });
+			});
+		};
+		for (const UEvoPageWidget* Page : Hud.GetPages()) { if (Page->IsOpen()) { Walk(*Page); } }
+		if (All.Num() < 4) { UE_LOG(LogEvolution, Warning, TEXT("The page says nothing")); bOK = false; }
+		return bOK;
+	}
+
 	/** Nothing out of the screen, nothing over anything else, and the two edges in place. Observation: the season, the way back, the animal. */
 	static bool CheckGeometry(UEvoHUDWidget& Hud, bool bObservation = false)
 	{
@@ -40,6 +86,7 @@ namespace EvoUITests
 		bool bOK = true;
 		auto Named = [&Hud](const TCHAR* Name) { return Hud.GetWidgetFromName(Name); };
 		const UWidget *Veil = Named(TEXT("TopVeil")), *Line = Named(TEXT("Line")), *Planet = Named(TEXT("MiniPlanet")), *Banner = Named(TEXT("Banner")), *Tip = Named(TEXT("Tip")), *Aim = Named(TEXT("Aim")), *Marks = Named(TEXT("Marks")), *Signs = Named(TEXT("Signs")), *Frame = Named(TEXT("StopFrame"));
+		if (Hud.IsPageOpen()) { return CheckPage(Hud); }
 		bool bDialog = false;
 		for (const TCHAR* Name : { TEXT("Lineage"), TEXT("ComparisonPanel"), TEXT("Book") }) { bDialog |= Named(Name) && Named(Name)->IsVisible(); }
 		// Made to stand over something: the veil under the words, the small planet on the end of the line, an announcement in front of a dialog, an explanation,

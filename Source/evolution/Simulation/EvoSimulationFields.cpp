@@ -731,7 +731,7 @@ float UEvoSimulationSubsystem::GetFieldMapValue(int32 MapCode, int32 Cell) const
 
 #define LOCTEXT_NAMESPACE "EvoFields"
 
-FText UEvoSimulationSubsystem::DescribeSeason(int32 Cell) const
+FText UEvoSimulationSubsystem::DescribeSeason(int32 Cell, float YearPhase) const
 {
 	const float Side = WorldFields.SeasonLatitude.IsValidIndex(Cell) ? WorldFields.SeasonLatitude[Cell] : 0.f;
 	if (GetSeasonTilt() <= 0.f || FMath::Abs(Side) < 0.1f) { return FText::GetEmpty(); }
@@ -740,7 +740,7 @@ FText UEvoSimulationSubsystem::DescribeSeason(int32 Cell) const
 		LOCTEXT("EarlyAutumn", "early autumn"), LOCTEXT("MidAutumn", "mid autumn"), LOCTEXT("LateAutumn", "late autumn"),
 		LOCTEXT("EarlyWinter", "early winter"), LOCTEXT("MidWinter", "midwinter"), LOCTEXT("LateWinter", "late winter") };
 	// The year begins when the days of the north catch up with its nights; the other side is half a year away. A season is centred on its peak.
-	const float Year = FMath::Frac(WorldFields.YearPhase + (Side < 0.f ? 0.5f : 0.f) + 0.125f);
+	const float Year = FMath::Frac(YearPhase + (Side < 0.f ? 0.5f : 0.f) + 0.125f);
 	return Names[FMath::Clamp(FMath::FloorToInt32(Year * 12.f), 0, 11)];
 }
 

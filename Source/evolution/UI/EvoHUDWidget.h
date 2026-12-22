@@ -14,6 +14,7 @@ class UButton;
 class UTextBlock;
 class UEvoAimWidget;
 class UEvoAnimalCardWidget;
+class UEvoAnimalPageWidget;
 class UEvoBannerWidget;
 class UEvoNewsThreadWidget;
 class UEvoBottomLineWidget;
@@ -87,6 +88,14 @@ public:
 	/** A challenge has just been decided: pause, record, and the report. */
 	UFUNCTION() void ShowReport();
 	UEvoBookWidget* GetBook() const { return Book; }
+	/** Sheet of an animal, living or not (the other dialogs close). */
+	void ShowAnimal(int32 CreatureId);
+	UEvoAnimalPageWidget* GetAnimalPage() const { return AnimalPage; }
+	/** Page of a species. */
+	void ShowSpecies(int32 SpeciesId);
+	/** A page takes the whole screen: the two edges leave it to it. */
+	bool IsPageOpen() const;
+	TArray<class UEvoPageWidget*> GetPages() const;
 	void ShowComparison(int32 SpeciesId);
 	/** Closes the dialog in front, or leaves the observation. False: there was none. */
 	bool CloseDialog();
@@ -125,6 +134,10 @@ protected:
 
 	void ApplyShelf();
 	void CloseDialogs();
+	/** What must be done before a dialog takes the screen. */
+	void MakeRoom();
+	/** The two edges go for a page or for the observation, and come back after. */
+	UFUNCTION() void ApplyEdges();
 	bool IsDialogOpen() const;
 	void RefreshComparison();
 	/** Legends of the map shown: beside the tray of the lenses, or the small one above the small planet. */
@@ -237,6 +250,8 @@ protected:
 
 	// ---------------------------------------------------------------- Dialogs
 
+	/** Pages: the whole screen (UEvoPageWidget). */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoAnimalPageWidget> AnimalPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLineageWidget> Lineage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBookWidget> Book;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ComparisonPanel;

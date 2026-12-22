@@ -21,7 +21,7 @@ public:
 	/** INDEX_NONE: fades out and keeps saying what it said. */
 	void Show(int32 CreatureId);
 	int32 GetCreature() const { return Creature; }
-	/** "Brioumi, young adult", as it was last written. */
+	/** Its name. */
 	FText GetWho() const;
 
 protected:
@@ -39,6 +39,8 @@ protected:
 	static constexpr int32 MaxKin = 3;
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoPortraitDisc> Portrait;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
+	/** "Brioumi, young adult". */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> WhoText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> PlaceText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> WantText;

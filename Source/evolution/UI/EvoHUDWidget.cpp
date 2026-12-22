@@ -3,6 +3,7 @@
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalCardWidget.h"
+#include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoBannerWidget.h"
 #include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoNewsThreadWidget.h"
@@ -17,6 +18,7 @@
 #include "UI/EvoLineageWidget.h"
 #include "UI/EvoMarksWidget.h"
 #include "UI/EvoMiniPlanetWidget.h"
+#include "UI/EvoNames.h"
 #include "UI/EvoObjectivePanelWidget.h"
 #include "UI/EvoPlaceCardWidget.h"
 #include "UI/EvoProjector.h"
@@ -85,6 +87,7 @@ void UEvoHUDWidget::NativeConstruct()
 	ApplyShelf();
 	Super::NativeConstruct();
 	Lineage->CloseGallery();
+	for (UEvoPageWidget* Page : GetPages()) { Page->OnChanged.AddUniqueDynamic(this, &ThisClass::ApplyEdges); }
 	if (UEvoSimulationSubsystem* Simulation = GetSimulation()) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandleNewWorld); }
 	if (UEvoObjectiveSubsystem* Goals = GetObjectives()) { Goals->OnChallengeEnded.AddUniqueDynamic(this, &ThisClass::ShowReport); }
 }
@@ -226,10 +229,43 @@ void UEvoHUDWidget::ApplyShelf()
 
 // ------------------------------------------------------------------------------------------------ Dialogs
 
-bool UEvoHUDWidget::IsDialogOpen() const { return Lineage->IsVisible() || ComparisonPanel->IsVisible() || Book->IsOpen(); }
+bool UEvoHUDWidget::IsDialogOpen() const { return Lineage->IsVisible() || ComparisonPanel->IsVisible() || Book->IsOpen() || IsPageOpen(); }
+
+TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage }; }
+
+bool UEvoHUDWidget::IsPageOpen() const { return GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen(); }); }
+
+void UEvoHUDWidget::MakeRoom()
+{
+	if (bObserving) { ToggleObservation(); }
+	CloseShelf();
+	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
+}
+
+void UEvoHUDWidget::ApplyEdges()
+{
+	const bool bPage = IsPageOpen();
+	for (UWidget* Piece : TArray<UWidget*>{ ObjectivePanel, TopRight, Line, MiniPlanet }) { SetShown(Piece, !bObserving && !bPage); }
+	SetShown(TimePanel, !bPage);
+	SetShown(ObservePill, bObserving, ESlateVisibility::HitTestInvisible);
+	Refresh();
+}
+
+void UEvoHUDWidget::ShowAnimal(int32 CreatureId)
+{
+	if (CreatureId == INDEX_NONE) { return; }
+	MakeRoom();
+	CloseComparison();
+	Book->Close();
+	Lineage->CloseGallery();
+	AnimalPage->Show(CreatureId);
+}
+
+void UEvoHUDWidget::ShowSpecies(int32 SpeciesId) { ShowBook(EEvoBookPage::Codex, SpeciesId); }
 
 void UEvoHUDWidget::CloseDialogs()
 {
+	for (UEvoPageWidget* Page : GetPages()) { Page->Close(); }
 	CloseComparison();
 	Book->Close();
 	Lineage->CloseGallery();
@@ -252,11 +288,10 @@ void UEvoHUDWidget::ShowReport()
 
 void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
 {
-	if (bObserving) { ToggleObservation(); }
+	MakeRoom();
 	CloseComparison();
 	Lineage->CloseGallery();
-	CloseShelf();
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
+	for (UEvoPageWidget* Open : GetPages()) { Open->Close(); }
 	Book->Show(Page, Subject);
 }
 
@@ -273,6 +308,10 @@ void UEvoHUDWidget::ShowComparison(int32 SpeciesId)
 
 bool UEvoHUDWidget::CloseDialog()
 {
+	for (UEvoPageWidget* Page : GetPages())
+	{
+		if (Page->IsOpen()) { if (!Page->GoBack()) { Page->Close(); } return true; }
+	}
 	if (ComparedSpecies != INDEX_NONE) { CloseComparison(); return true; }
 	if (Book->IsOpen()) { Book->Close(); return true; }
 	if (bObserving) { ToggleObservation(); return true; }
@@ -476,9 +515,7 @@ void UEvoHUDWidget::ToggleObservation()
 		CloseShelf();
 		if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
 	}
-	for (UWidget* Piece : TArray<UWidget*>{ ObjectivePanel, TopRight, Line, MiniPlanet }) { SetShown(Piece, !bObserving); }
-	SetShown(ObservePill, bObserving, ESlateVisibility::HitTestInvisible);
-	Refresh();
+	ApplyEdges();
 }
 
 // ------------------------------------------------------------------------------------------------ Mouse
@@ -609,7 +646,7 @@ bool UEvoHUDWidget::ReadWorld(const FGeometry& Geometry, const FVector2D& Mouse,
 	FVector2D Body;
 	float Reach = 0.f;
 	if (!C || HotAnimal == Controller->GetSelectedCreature() || !LocateAnimal(FEvoProjector(*Controller, Geometry), HotAnimal, Body, Reach)) { return false; }
-	OutTip.Title = EvoTell::Who(*Simulation, *C);
+	OutTip.Title = FText::Format(LOCTEXT("AnimalTip", "{0} · {1}"), EvoNames::Of(HotAnimal), EvoTell::Who(*Simulation, *C));
 	const FVector2D Around(FMath::Max(Reach, 14.f), FMath::Max(Reach * 0.9f, 14.f));
 	Anchor(FBox2D(Body - Around, Body + Around));
 	return true;
@@ -972,7 +1009,7 @@ void UEvoHUDWidget::UpdateAnimal(const FEvoProjector& View, float InDeltaTime, T
 		const int32 Entry = Life.Find(Selected);
 		const FText Cause = Entry != INDEX_NONE ? Simulation->GetDeathCauseName(Life.Causes[Entry]) : FText::GetEmpty();
 		const FText Who = AnimalCard->GetCreature() == Selected ? AnimalCard->GetWho() : FText::GetEmpty();
-		if (!Who.IsEmpty()) { Controller->ShowStatus(Cause.IsEmpty() ? FText::Format(LOCTEXT("AnimalDied", "{0}: this animal has just died."), Who) : FText::Format(LOCTEXT("AnimalDiedOf", "{0}: this animal has just died. Cause: {1}."), Who, Cause), 6.f); }
+		if (!Who.IsEmpty()) { Controller->ShowStatus(Cause.IsEmpty() ? FText::Format(LOCTEXT("AnimalDied", "{0} has just died."), Who) : FText::Format(LOCTEXT("AnimalDiedOf", "{0} has just died. Cause: {1}."), Who, Cause), 6.f); }
 		Controller->SelectCreature(INDEX_NONE);
 	}
 	if (const int32 Id = Animal ? Selected : INDEX_NONE; Id != INDEX_NONE && Id != Met.Id)
@@ -1235,14 +1272,17 @@ void UEvoHUDWidget::Arrange()
 	// Announcements: under the season, or at the very top when a dialog fills the middle.
 	const AEvoPlayerController* Controller = GetEvoController();
 	const bool bDialog = IsDialogOpen() || (Controller && Controller->IsPauseMenuOpen());
-	Place(Banner, IsBusy() ? 108.f : 150.f);
+	const bool bPage = IsPageOpen();
+	Place(Banner, bPage ? 24.f : IsBusy() ? 108.f : 150.f);
 	// Advice and answers: above the line, or above the tools.
 	const float Above = -140.f - (Shelf != EEvoShelf::None ? 114.f : 0.f);
 	const float Width = GetCachedGeometry().GetLocalSize().X;
 	// Beside the legend of a map when the screen is too narrow for both.
 	auto* Lane = CastChecked<UCanvasPanelSlot>(Banner->Slot);
 	const float Spread = (Width - float(Banner->GetDesiredSize().X)) * 0.5f;
-	Lane->SetPosition(FVector2D(Legend->HasAppeared() ? FMath::Clamp(40.f + float(Legend->GetDesiredSize().X) + 16.f - Spread, 0.f, FMath::Max(0.f, Spread - 24.f)) : 0.f, Lane->GetPosition().Y));
+	// Over a page: above the animal, on the left.
+	if (bPage) { Lane->SetPosition(FVector2D(FMath::Min(0.f, 24.f - Spread), Lane->GetPosition().Y)); }
+	else { Lane->SetPosition(FVector2D(Legend->HasAppeared() ? FMath::Clamp(40.f + float(Legend->GetDesiredSize().X) + 16.f - Spread, 0.f, FMath::Max(0.f, Spread - 24.f)) : 0.f, Lane->GetPosition().Y)); }
 	// On a narrow screen the trays and the dialogs give way to the small planet.
 	for (const UWidget* One : TArray<const UWidget*>{ Tray, FindTray, LensTray, Book, Lineage, ComparisonPanel })
 	{

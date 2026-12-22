@@ -51,6 +51,8 @@ float UEvoSimulationSubsystem::GetYearSeconds() const
 	return SkyLevers.YearSeconds > 0.f ? SkyLevers.YearSeconds : (Config ? Config->Fields.Calendar.YearSeconds : 1800.f);
 }
 
+int64 UEvoSimulationSubsystem::GetStepAt(float Time) const { return Config ? FMath::RoundToInt64(double(FMath::Max(Time, 0.f)) / Config->GetStepDuration()) : 0; }
+
 double UEvoSimulationSubsystem::GetYears(int64 Step) const
 {
 	return GetFieldTime(Step) / FMath::Max(60.f, GetYearSeconds()) + SkyLevers.YearShift;

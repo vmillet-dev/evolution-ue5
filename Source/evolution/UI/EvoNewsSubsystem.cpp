@@ -1,6 +1,7 @@
 // Evolution — the news.
 
 #include "UI/EvoNewsSubsystem.h"
+#include "UI/EvoNames.h"
 #include "UI/EvoTell.h"
 #include "UI/EvoUIStyle.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -136,11 +137,12 @@ bool UEvoNewsSubsystem::Write(const UEvoSimulationSubsystem& Simulation, const F
 		{
 			if (C.bAlive && C.SpeciesId == Subject && Module != INDEX_NONE && C.Genome.GetModule(Module) == FMath::RoundToInt(Result.After) && C.Id > Out.CreatureId) { Out.CreatureId = C.Id; }
 		}
+		if (Out.CreatureId != INDEX_NONE) { Out.Line = FText::Format(LOCTEXT("BeforeOthers", "{0}, before all the others"), EvoNames::Of(Out.CreatureId)); }
 		return true;
 	}
 	case EEvoEventType::BodyMilestone:
 		Out.Title = FText::Format(Result.Count == 0 ? LOCTEXT("FirstAmong", "{0}: a first among the {1}") : Result.Count == 1 ? LOCTEXT("UsedAmong", "{0}: first use among the {1}") : LOCTEXT("HandedAmong", "{0}: handed down among the {1}"), FormName(Result.Trait), Who);
-		if (Result.Count == 0) { Out.Line = Place; }
+		if (const int32 Id = FMath::RoundToInt(Cause.Value); Id > 0) { Out.Line = FText::Format(Result.Count == 0 ? LOCTEXT("BeforeOthers", "{0}, before all the others") : Result.Count == 1 ? LOCTEXT("UsedBy", "By {0}") : LOCTEXT("HandedBy", "Thanks to {0}"), EvoNames::Of(Id)); }
 		Out.Topic += int64(Result.Count + 1) << 44;
 		Out.bShape = true;
 		if (const FEvoCreature* One = Simulation.FindCreature(FMath::RoundToInt(Cause.Value)); One && One->bAlive) { Out.CreatureId = One->Id; }

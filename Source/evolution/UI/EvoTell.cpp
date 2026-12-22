@@ -4,6 +4,7 @@
 #include "UI/EvoCensusSubsystem.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Planet/EvoHexGrid.h"
+#include "Planet/EvoLensSet.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 
@@ -61,9 +62,74 @@ FText EvoTell::Urgency(float Value)
 
 FText EvoTell::Want(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& C)
 {
-	const UEvoFoodResource* Meal = C.State != EEvoCreatureState::Gliding && C.MealFood >= 0 ? Simulation.GetFood(C.MealFood) : nullptr;
-	const FText Does = FText::Format(LOCTEXT("Sentence", "{0}."), Meal ? FText::Format(NSLOCTEXT("EvoLife", "DoesEat", "Eats: {0}"), Small(Meal->DisplayName)) : Simulation.DescribeIntention(C));
 	FText Why;
+	const FText Does = FText::Format(LOCTEXT("Sentence", "{0}."), WantAndWhy(Simulation, C, Why));
+	return Why.IsEmpty() ? Does : FText::Format(LOCTEXT("TwoSentences", "{0} {1}"), Does, Why);
+}
+
+FText EvoTell::When(const UEvoSimulationSubsystem& Simulation, float Time, int32 Cell)
+{
+	const int64 Step = Simulation.GetStepAt(Time);
+	const FText Season = Simulation.HasWorld() && Simulation.GetGrid().IsValidCell(Cell) ? Simulation.DescribeSeason(Cell, Simulation.GetYearPhase(Step)) : FText::GetEmpty();
+	return Season.IsEmpty() ? FText::Format(LOCTEXT("InYear", "year {0}"), Simulation.GetYearAt(Step)) : FText::Format(LOCTEXT("SeasonInYear", "{0}, year {1}"), Season, Simulation.GetYearAt(Step));
+}
+
+UTexture2D* EvoTell::FindSign(FName Id)
+{
+	const UEvoLensSet& Lenses = UEvoLensSet::Get();
+	const TObjectPtr<UTexture2D>* Found = Lenses.Pictures.Find(Id);
+	return Found && *Found ? Found->Get() : Lenses.OtherPicture.Get();
+}
+
+FText EvoTell::Some(const UEvoFoodResource& Food)
+{
+	static const TMap<FName, FText> Words = {
+		{ TEXT("Grass"), LOCTEXT("SomeGrass", "some grass") }, { TEXT("Fruit"), LOCTEXT("SomeFruit", "some fruit") }, { TEXT("Carcass"), LOCTEXT("SomeCarcass", "a carcass") },
+		{ TEXT("Leaves"), LOCTEXT("SomeLeaves", "some leaves") }, { TEXT("Insects"), LOCTEXT("SomeInsects", "some insects") }, { TEXT("Seeds"), LOCTEXT("SomeSeeds", "some seeds") },
+		{ TEXT("Algae"), LOCTEXT("SomeAlgae", "some algae") }, { TEXT("Tubers"), LOCTEXT("SomeTubers", "some tubers") }, { TEXT("Lichen"), LOCTEXT("SomeLichen", "some lichen") } };
+	const FText* Known = Words.Find(Food.Id);
+	return Known ? *Known : Small(Food.DisplayName);
+}
+
+FText EvoTell::Doing(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& C)
+{
+	if (C.State == EEvoCreatureState::Gliding) { return Simulation.DescribeIntention(C); }
+	if (const UEvoFoodResource* Meal = C.MealFood >= 0 ? Simulation.GetFood(C.MealFood) : nullptr) { return FText::Format(LOCTEXT("DoesEat", "Eats {0}"), Some(*Meal)); }
+	if (C.Intention != EEvoIntention::Food || C.Diet == EEvoDiet::Carnivore || C.MealFood == -2 || C.FeedTimer > 0.f) { return Simulation.DescribeIntention(C); }
+	// What feeds it the most where it goes, or where it stands.
+	const bool bMoves = Simulation.GetGrid().IsValidCell(C.TargetCell);
+	const int32 Cell = bMoves ? C.TargetCell : C.Cell;
+	const uint8 Layer = bMoves ? C.TargetLayer : C.Layer;
+	const UEvoFoodResource* Best = nullptr;
+	float Most = 0.f;
+	for (int32 F = 0; F < Simulation.GetNumFoods(); ++F)
+	{
+		const UEvoFoodResource* Food = Simulation.GetFood(F);
+		if (!Food || static_cast<uint8>(Food->Layer) != Layer) { continue; }
+		const float Worth = Simulation.GetFoodValue(C.Phenotype, C.Archetype, F) * FMath::Min(Simulation.GetFoodAmount(F, Cell) / FMath::Max(Simulation.GetFoodDisplayMax(F), 0.01f), 0.5f);
+		if (Worth > Most) { Most = Worth; Best = Food; }
+	}
+	if (!Best) { return Simulation.DescribeIntention(C); }
+	const FText Where = Best->Layer == EEvoHabitatLayer::Canopy ? LOCTEXT("SeeksHigh", "Looks for {0} in the trees") : Best->Layer == EEvoHabitatLayer::Burrow ? LOCTEXT("SeeksLow", "Looks for {0} in the ground")
+		: Best->Layer == EEvoHabitatLayer::Water || Best->Layer == EEvoHabitatLayer::Seabed ? LOCTEXT("SeeksWater", "Looks for {0} in the water") : LOCTEXT("Seeks", "Looks for {0}");
+	return FText::Format(Where, Some(*Best));
+}
+
+FText EvoTell::Death(const UEvoSimulationSubsystem& Simulation, int32 Cause)
+{
+	if (Cause == EvoDeath::Fixed(EEvoDeathCause::Starvation)) { return LOCTEXT("DiedHunger", "died of hunger"); }
+	if (Cause == EvoDeath::Fixed(EEvoDeathCause::OldAge)) { return LOCTEXT("DiedOld", "died of old age"); }
+	if (Cause == EvoDeath::Fixed(EEvoDeathCause::Predation)) { return LOCTEXT("DiedCaught", "caught by a hunter"); }
+	if (Cause == EvoDeath::Fixed(EEvoDeathCause::Catastrophe)) { return LOCTEXT("DiedWonder", "taken by a catastrophe"); }
+	if (Cause == EvoDeath::Fixed(EEvoDeathCause::Disease)) { return LOCTEXT("DiedIll", "died of illness"); }
+	const FText Name = Simulation.GetDeathCauseName(Cause);
+	return Name.IsEmpty() ? Name : FText::Format(LOCTEXT("DiedBy", "killed by {0}"), Name);
+}
+
+FText EvoTell::WantAndWhy(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& C, FText& Why)
+{
+	const FText Does = Doing(Simulation, C);
+	Why = FText::GetEmpty();
 	for (const FEvoNeed& Need : Simulation.GetNeeds(C.Id)) { if (Need.Id == FName(TEXT("Fear")) && Need.Urgency >= 0.75f) { Why = LOCTEXT("WhyHunter", "A hunter is close."); } }
 	const float Reserve = C.Energy / FMath::Max(C.Phenotype.MaxEnergy, 1.f);
 	if (Why.IsEmpty() && Reserve < 0.5f)
@@ -90,7 +156,7 @@ FText EvoTell::Want(const UEvoSimulationSubsystem& Simulation, const FEvoCreatur
 		}
 	}
 	if (Why.IsEmpty() && C.Ecology.Fever > 0.f) { Why = LOCTEXT("WhyFever", "It is ill."); }
-	return Why.IsEmpty() ? Does : FText::Format(LOCTEXT("TwoSentences", "{0} {1}"), Does, Why);
+	return Does;
 }
 
 FText EvoTell::Kin(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& C, TArray<int32>& OutIds)

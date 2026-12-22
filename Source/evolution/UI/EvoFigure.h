@@ -33,6 +33,10 @@ public:
 
 	void ShowNothing() { Show(nullptr); }
 
+	/** It no longer lives: without colours. */
+	UFUNCTION(BlueprintCallable, Category = "Figure")
+	void SetGone(bool bInGone);
+
 	bool IsShown() const { return Shown != nullptr; }
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Figure")
@@ -56,4 +60,6 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture> Shown;
+
+	bool bGone = false;
 };

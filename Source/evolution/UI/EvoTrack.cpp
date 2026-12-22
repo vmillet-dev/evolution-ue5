@@ -41,7 +41,17 @@ public:
 			FSlateDrawElement::MakeBox(Elements, ++Layer, Geometry.ToPaintGeometry(FVector2f(To - From, Height), FSlateLayoutTransform(FVector2f(Margin + From, Y))), White, ESlateDrawEffect::None, Colour * Tint);
 		};
 		const double At = Width * FMath::Clamp(Track->Value, 0.f, 1.f), Start = Width * FMath::Clamp(Track->Origin, 0.f, 1.f);
-		if (Track->Scale.Num() > 1)
+		if (Track->Scale.Num() > 1 && Track->bScaleInRange)
+		{
+			Bar(0., Width, Track->Empty, Top + Track->Thickness * 0.5 - 1., 2.);
+			if (At - Start >= 1.)
+			{
+				TArray<FSlateGradientStop> Stops;
+				for (int32 I = 0; I <= 8; ++I) { Stops.Emplace(FVector2f(float(At - Start) * I / 8.f, 0.f), UEvoUIStyle::ReadScale(Track->Scale, float((Start + (At - Start) * I / 8.) / Width)) * Tint); }
+				FSlateDrawElement::MakeGradient(Elements, ++Layer, Geometry.ToPaintGeometry(FVector2f(At - Start, Track->Thickness), FSlateLayoutTransform(FVector2f(Margin + Start, Top))), Stops, Orient_Vertical);
+			}
+		}
+		else if (Track->Scale.Num() > 1)
 		{
 			TArray<FSlateGradientStop> Stops;
 			for (int32 I = 0; I < Track->Scale.Num(); ++I) { Stops.Emplace(FVector2f(float(Width) * I / (Track->Scale.Num() - 1), 0.f), Track->Scale[I] * Tint); }
@@ -57,7 +67,7 @@ public:
 		if (Track->Before >= 0.f)
 		{
 			const double Was = Width * FMath::Clamp(Track->Before, 0.f, 1.f);
-			Bar(Was - 1., Was + 1., UEvoUIStyle::Get().Quiet, Top - 6., Track->Thickness + 12.);
+			Bar(Was - 1., Was + 1., Track->MarkColour, Top - 9., Track->Thickness + 18.);
 		}
 		if (Track->bPointer) { Bar(At - 1.5, At + 1.5, Track->Handle, Top - 8., Track->Thickness + 16.); }
 		if (Track->bSlider)
@@ -107,6 +117,7 @@ UEvoTrack::UEvoTrack()
 	const UEvoUIStyle& Style = *GetDefault<UEvoUIStyle>();
 	Fill = Handle = Style.Ivory;
 	Empty = Style.Track;
+	MarkColour = Style.Quiet;
 	Thickness = Style.GaugeThickness;
 }
 

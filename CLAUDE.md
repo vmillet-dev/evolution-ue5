@@ -241,8 +241,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
 - Phase 6 checks, on test worlds and test slots: `edition.txt`, `research.txt`, `chronicle.txt`, `life.txt`, `setup.txt`; benches
   `bench_research.txt`, `bench_planted.txt`, `bench_challenge.txt`; captures `CaptureUI.ps1 [-Book|-Menu|-Laboratory]`. Scripts play in
   free evolution unless `evo.FreeEvolution 0`; `evo.LockGenes <ids>` makes a control run.
-- Interface refresh (`Docs/INTERFACE.md`, French: read it first): `.\Tools\CaptureUI.ps1 -Checks interface` (any script of checks; several
-  captures may run at the same time) and `-Checks interface_leave` (leaving, restarting, a disk that refuses). `evo.Press <key> [held key]`
+- Interface refresh (`Docs/INTERFACE.md`, French: read it first): `.\Tools\CaptureUI.ps1 -Checks interface` (any script of checks;
+  `.\Tools\CaptureParallel.ps1 "interface_hud","interface_sheet -Large","-Book"` runs several at once, four games at a time; a material that does not compile fails the run) and `-Checks interface_leave` (leaving, restarting, a disk that refuses). `evo.Press <key> [held key]`
   presses like the player, `evo.Click <button>` / `evo.BookAction <command>` click, `evo.UIState` then `evo.CheckUI frozen|answers <what>|...`
   compare. `.\Tools\CompareImages.ps1 <a> <b> [-Tolerance n] [-Out diff.png]` compares two captures. The pause menu is the pause of the engine
   (only `IA_Cancel` triggers while paused); Space only stops the simulation. A game driven by `-EvoScript=` saves in slots of its own
@@ -277,6 +277,10 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   (cards), `Signs` (a second `UEvoMarksWidget`). A message without an event gives its card through `FEvoJournalEntry::Title` / `Brief` / `Sign`. Timing in `DA_UIStyle > News`. Whole bodies (widget `UEvoFigure`, framings `EEvoPicture`, bodies kept by the records `FEvoForm`; the skin of every picture is melted by
   `EvoStillBody` on worker threads, the world keeps its beads; checks `-Checks interface_large`, cost `interface_large_cost.txt`): `UEvoPortraitSubsystem::GetSpeciesFigure` /
   `GetCreatureFigure` with `M_UIAnimal`. Checks `-Checks interface_news` (`evo.News <type> [major]`, `evo.CheckUI words`); cost `interface_news_cost.txt`. Never show a number of cell to the player: `EvoTell::Place`.
+  Pages: `UEvoPageWidget` (the whole screen over the world out of focus, edges of the HUD hidden, time goes on; `UEvoHUDWidget::GetPages`), trees in `EvoPagesBuilder.cpp`, numbered widgets read by `Named<T>("Need", 0)`.
+  Sheet of an animal: `UEvoAnimalPageWidget` (four tabs, "Show the numbers" for everything the experts want), opened by `UEvoHUDWidget::ShowAnimal`. Names of the animals: `EvoNames::Of` (from the number, never saved). What a gene
+  brings and costs, in words: `EvoTraitWords` (a new gene or module needs an entry). What it does, how it died: `EvoTell::Doing` / `Death`. `UEvoTimeline`: the line of time of every page. Checks `-Checks interface_sheet`, `evo.Sheet`;
+  cost `interface_sheet_cost.txt`. `evo.CheckUI geometry` reads an open page word by word (cut, out of the screen, over other words).
   Pause: `UEvoPauseMenuWidget` (`AEvoPlayerController::OpenPauseMenu`, questions `EEvoPauseQuestion`), HUD hidden and world without colours behind it. `UEvoSaveSubsystem::SaveBefore` keeps the world before a transformation or a
   restart, `StartSwap` / `FinishSwap` exchange it with the world of now. Checks `-Checks interface_leave`.
   One capture per board of the first lot, in the same world: `-Checks interface_boards` (kept in `Docs/UI/Lot1`). After a change of the HUD: every `interface_*` suite and `ui.txt`, also with

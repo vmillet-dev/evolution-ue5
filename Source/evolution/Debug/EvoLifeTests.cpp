@@ -7,8 +7,10 @@
 #include "Powers/EvoPowerSubsystem.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoNames.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -82,21 +84,24 @@ namespace EvoLifeTests
 		// The sheet, at each reading level: the three say more and more, and name the parents.
 		const FEvoCreature* C = R.Sim->FindCreature(Subject);
 		if (!C) { return; }
-		int32 Length = 0;
 		UEvoHUDWidget* Hud = R.Player->GetHUDWidget();
-		R.Check(Hud && Hud->GetBook(), TEXT("no book"));
-		if (!Hud) { return; }
-		for (int32 Level = 0; Level < 3; ++Level)
+		UEvoAnimalPageWidget* Sheet = Hud ? Hud->GetAnimalPage() : nullptr;
+		R.Check(Sheet != nullptr, TEXT("no sheet"));
+		if (!Sheet) { return; }
+		const FString Mother = EvoNames::Of(C->ParentId).ToString(), Father = EvoNames::Of(C->OtherParentId).ToString();
+		Hud->ShowAnimal(Subject);
+		for (const EEvoAnimalTab Tab : { EEvoAnimalTab::Life, EEvoAnimalTab::Body, EEvoAnimalTab::Family, EEvoAnimalTab::Place })
 		{
-			Hud->ShowBook(EEvoBookPage::Life, Subject);
-			Hud->GetBook()->RunAction(TEXT("Level"), Level);
-			const FString Text = R.Read(EEvoBookPage::Life, Subject);
-			R.Check(Text.Contains(FString::FromInt(C->ParentId)) && Text.Contains(FString::FromInt(C->OtherParentId)), TEXT("the parents are not named"));
-			R.Check(Text.Len() > Length, FString::Printf(TEXT("level %d says no more than the one before"), Level));
-			Length = Text.Len();
-			if (Level == 0) { UE_LOG(LogEvolution, Display, TEXT("  sheet of %d: %s"), Subject, *Text.Replace(TEXT("\n"), TEXT(" | "))); }
+			Sheet->ShowTab(Tab);
+			Sheet->SetNumbers(false);
+			const FString Words = Sheet->Read();
+			if (Tab == EEvoAnimalTab::Body || Tab == EEvoAnimalTab::Family) { R.Check(Words.Contains(Mother) && Words.Contains(Father), TEXT("the parents are not named")); }
+			Sheet->SetNumbers(true);
+			R.Check(Sheet->Read().Len() > Words.Len(), FString::Printf(TEXT("tab %d says no more with the numbers"), int32(Tab)));
+			UE_LOG(LogEvolution, Display, TEXT("  sheet of %d: %s"), Subject, *Words.Replace(TEXT("\n"), TEXT(" | ")));
 		}
-		Hud->GetBook()->RunAction(TEXT("Level"), 0);
+		Sheet->SetNumbers(false);
+		Sheet->Close();
 		FString NeedText;
 		for (const FEvoNeed& Need : R.Sim->GetNeeds(Subject)) { NeedText += FString::Printf(TEXT("%s %.2f  "), *Need.Id.ToString(), Need.Urgency); }
 		UE_LOG(LogEvolution, Display, TEXT("  %d young, %.0f %% of the genes from the fathers, %.1f %% changed at birth | needs: %s"), Young, 100.f * Share, 100.f * Mutations / Genes, *NeedText);
@@ -169,8 +174,8 @@ namespace EvoLifeTests
 			UE_LOG(LogEvolution, Display, TEXT("evo.TestLife %s: %s"), *Step, R.bOK ? TEXT("PASSED") : TEXT("FAILED"));
 		}));
 
-	/** Opens a page of the book (captures): evo.Book research|chronicle|codex|life|close [subject | last | extinct | specimen n | level n]. */
-	static FAutoConsoleCommandWithWorldAndArgs Open(TEXT("evo.Book"), TEXT("evo.Book research|chronicle|codex|life|close [subject|last|extinct|young] [level 0..2 | specimen 0..5]"),
+	/** Opens a page of the book (captures): evo.Book research|chronicle|codex|game|close [subject | last | extinct] [specimen n]. */
+	static FAutoConsoleCommandWithWorldAndArgs Open(TEXT("evo.Book"), TEXT("evo.Book research|chronicle|codex|game|close [subject|last|extinct] [specimen 0..5]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			const auto* Sim = UEvoSimulationSubsystem::Get(World);
@@ -178,25 +183,15 @@ namespace EvoLifeTests
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || Args.IsEmpty()) { return; }
 			if (Args[0] == TEXT("close")) { Hud->GetBook()->Close(); return; }
-			const EEvoBookPage Page = Args[0] == TEXT("chronicle") ? EEvoBookPage::Chronicle : Args[0] == TEXT("codex") ? EEvoBookPage::Codex : Args[0] == TEXT("life") ? EEvoBookPage::Life : Args[0] == TEXT("game") ? EEvoBookPage::Game : EEvoBookPage::Research;
+			const EEvoBookPage Page = Args[0] == TEXT("chronicle") ? EEvoBookPage::Chronicle : Args[0] == TEXT("codex") ? EEvoBookPage::Codex : Args[0] == TEXT("game") ? EEvoBookPage::Game : EEvoBookPage::Research;
 			int32 Subject = Args.IsValidIndex(1) && Args[1].IsNumeric() ? FCString::Atoi(*Args[1]) : INDEX_NONE;
 			if (Args.IsValidIndex(1) && Args[1] == TEXT("extinct"))
 			{
 				for (const FEvoSpecies& S : Sim->GetAllSpecies()) { if (S.bExtinct) { Subject = S.Id; } }
 			}
 			else if (Args.IsValidIndex(1) && Args[1] == TEXT("last") && !Sim->GetChronicle().Interventions.IsEmpty()) { Subject = Sim->GetChronicle().Interventions.Last().EventId; }
-			else if (Args.IsValidIndex(1) && Args[1] == TEXT("young"))
-			{
-				// The living animal with the most relatives to show: parents alive first, then children.
-				int32 Best = -1;
-				for (const FEvoCreature& C : Sim->GetCreatures())
-				{
-					const int32 Score = (Sim->FindCreature(C.ParentId) ? 40 : 0) + (Sim->FindCreature(C.OtherParentId) ? 40 : 0) + FMath::Min(C.Offspring, 20) + (C.Origins.Mutated != 0 ? 10 : 0);
-					if (C.bAlive && Score > Best) { Best = Score; Subject = C.Id; }
-				}
-			}
 			Hud->ShowBook(Page, Subject);
-			if (Args.IsValidIndex(2)) { Hud->GetBook()->RunAction(Page == EEvoBookPage::Life ? TEXT("Level") : TEXT("Specimen"), FCString::Atoi(*Args[2])); Hud->ShowBook(Page); }
+			if (Args.IsValidIndex(2)) { Hud->GetBook()->RunAction(TEXT("Specimen"), FCString::Atoi(*Args[2])); Hud->ShowBook(Page); }
 		}));
 }
 #endif

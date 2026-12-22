@@ -279,8 +279,9 @@ void FEvoContentBuilder::BuildGlass()
 			auto* Head = W.Make<UHorizontalBox>();
 			F::AddH(Head, W.Portrait(TEXT("Portrait"), 76.f, false), FMargin(0, 0, 18, 0));
 			auto* Names = W.Make<UVerticalBox>();
-			F::AddV(Names, W.Say(TEXT("WhoText"), FText::GetEmpty(), 26.f, S.Ivory, Weight::Medium, ETextJustify::Left, 282.f));
-			F::AddV(Names, W.Say(TEXT("PlaceText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, 282.f), FMargin(0, 2, 0, 0));
+			F::AddV(Names, W.Say(TEXT("NameText"), FText::GetEmpty(), 28.f, S.Ivory, Weight::Medium, ETextJustify::Left, 282.f));
+			F::AddV(Names, W.Say(TEXT("WhoText"), FText::GetEmpty(), S.Body, S.Ivory, Weight::Regular, ETextJustify::Left, 282.f), FMargin(0, 1, 0, 0));
+			F::AddV(Names, W.Say(TEXT("PlaceText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, 282.f), FMargin(0, 1, 0, 0));
 			F::AddH(Head, Names);
 			F::AddV(Stack, Head);
 			F::AddV(Stack, W.Say(TEXT("WantText"), FText::GetEmpty(), 21.f, S.Ivory, Weight::Regular, ETextJustify::Left, Inside), FMargin(0, 20, 0, 18));
@@ -1337,12 +1338,12 @@ void FEvoContentBuilder::BuildHud()
 	F::AddV(Results, W.Text(TEXT("ComparisonNotes"), FText::GetEmpty(), 12, EvoStyle::Accent, false, ETextJustify::Left, 886.f));
 	Comparison->SetContent(Results);
 	F::AddCanvas(Canvas, Comparison, Middle, FVector2D(0.5f, 0.5f), FMargin(0.f, -8.f, 0.f, 0.f), true);
+	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_AnimalPage")), TEXT("AnimalPage")), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(5);
 	UUserWidget* Lineage = W.Child(ClassOf(TEXT("WBP_Lineage")), TEXT("Lineage"));
 	EvoBuilder::SetObject(Lineage, TEXT("NodeClass"), ClassOf(TEXT("WBP_ChoiceButton")));
 	F::AddCanvas(Canvas, Lineage, Middle, FVector2D(0.5f, 0.5f), FMargin(0.f, -8.f, 0.f, 0.f), true);
 	UUserWidget* Book = W.Child(ClassOf(TEXT("WBP_Book")), TEXT("Book"));
 	EvoBuilder::SetObject(Book, TEXT("EntryClass"), ClassOf(TEXT("WBP_ChoiceButton")));
-	EvoBuilder::SetObject(Book, TEXT("NeedClass"), ClassOf(TEXT("WBP_Need")));
 	EvoBuilder::SetObject(Book, TEXT("GeneBarClass"), ClassOf(TEXT("WBP_GeneBar")));
 	F::AddCanvas(Canvas, Book, Middle, FVector2D(0.5f, 0.5f), FMargin(0.f, -8.f, 0.f, 0.f), true);
 

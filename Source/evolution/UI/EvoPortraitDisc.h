@@ -26,6 +26,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Portrait")
 	void ShowCreature(int32 CreatureId);
 
+	/** A body kept by the records. */
+	void ShowForm(const struct FEvoForm& Form);
+
+	/** It no longer lives: without colours. */
+	UFUNCTION(BlueprintCallable, Category = "Portrait")
+	void SetGone(bool bInGone);
+
 	/** The ring turns to ember. */
 	UFUNCTION(BlueprintCallable, Category = "Portrait")
 	void SetDanger(bool bInDanger);
@@ -63,4 +70,5 @@ private:
 
 	bool bDanger = false;
 	bool bChosen = false;
+	bool bGone = false;
 };

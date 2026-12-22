@@ -28,7 +28,7 @@ void UEvoBookWidget::NativeConstruct()
 	GeneButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNextGene);
 	NameBox->OnTextCommitted.AddUniqueDynamic(this, &ThisClass::HandleNameCommitted);
 	Tabs->ClearChildren();
-	const FText Labels[] = { LOCTEXT("TabResearch", "Research"), LOCTEXT("TabChronicle", "Chronicle"), LOCTEXT("TabCodex", "Codex"), LOCTEXT("TabLife", "Life sheet"), LOCTEXT("TabGame", "Game") };
+	const FText Labels[] = { LOCTEXT("TabResearch", "Research"), LOCTEXT("TabChronicle", "Chronicle"), LOCTEXT("TabCodex", "Codex"), LOCTEXT("TabGame", "Game") };
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Labels) && EntryClass; ++I)
 	{
 		auto* Tab = CreateWidget<UEvoChoiceButtonWidget>(this, EntryClass);
@@ -86,14 +86,12 @@ void UEvoBookWidget::Refresh()
 	Entries.Reset();
 	Actions.Reset();
 	Portraits.Reset();
-	Needs.Reset();
 	HeadingText = SummaryText = FText::GetEmpty();
 	switch (Page)
 	{
 	case EEvoBookPage::Research: ReadResearch(); break;
 	case EEvoBookPage::Chronicle: ReadChronicle(); break;
 	case EEvoBookPage::Codex: ReadCodex(); break;
-	case EEvoBookPage::Life: ReadLife(); LifeActions(); break;
 	case EEvoBookPage::Game: ReadGame(); break;
 	}
 	SetText(Heading, HeadingText);
@@ -104,7 +102,6 @@ void UEvoBookWidget::Refresh()
 	PortraitFrame->SetVisibility(Portraits.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	if (bTree) { ShowTree(); }
 	ShowEntries();
-	ShowNeeds();
 	ShowLines();
 	ShowSheet();
 	ShowActions();

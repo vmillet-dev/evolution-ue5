@@ -400,9 +400,9 @@ Pièges :
 - « Les chiffres » garde **toutes** les données de l'ancienne page de l'espèce : confort, dons, planage, parasites, routes, gènes, courbes. Faire la liste avant de la retirer.
 - La même frise du temps sert à l'espèce, à la lignée, à la chronique et au bilan : un seul widget, écrit ici.
 
-- [x] **2.1, à montrer.** L'animal en grand : anneaux du cou et facettes de l'œil corrigés, génome gardé photographié, trois formes à la même échelle, coût mesuré. *(captures envoyées le 22/12/2026 ; **accord du
-      propriétaire attendu avant 2.2**)*
-- [ ] 2.2 Les noms, puis la fiche de l'animal et ses quatre onglets.
+- [x] **2.1, à montrer.** L'animal en grand : anneaux du cou et facettes de l'œil corrigés, génome gardé photographié, trois formes à la même échelle, coût mesuré. *(captures envoyées et accord du
+      propriétaire donné le 22/12/2026)*
+- [x] 2.2 Les noms, puis la fiche de l'animal et ses quatre onglets.
 - [ ] 2.3 La frise du temps et la fiche de l'espèce.
 - [ ] 2.4 L'arbre de la vie.
 - [ ] 2.5 La comparaison ; vide, elle propose de poser les colonies jumelles.
@@ -416,6 +416,19 @@ le widget d'un animal entier, avec son ombre. Yeux, lèvres et becs : table `DA_
 `interface_large_cost.txt`, avec 2 000 animaux : 3,34 ms par image avec ou sans la grande photo, 5,8 ms au plus quand tout est repris d'un coup ; 2 ms du fil du jeu par grande photo, peau en 0,05 s ailleurs.
 *Règles choisies :* pas de corps moyen inventé pour une espèce, toujours un vrai animal ; une photo en grand rend sa mémoire (25 Mo) 20 s après la fermeture de la page.
 *À savoir :* les membranes de planage restent des plaques à facettes, comme dans le monde.
+
+*Fait (2.2) :* une page prend tout l'écran (`UEvoPageWidget`, arbres dans `EvoPagesBuilder.cpp`) : les deux bords du HUD s'effacent, le monde reste flou derrière et le temps continue. La fiche (`WBP_AnimalPage`)
+s'ouvre par « En savoir plus », par un proche, ou depuis la page de l'espèce ; Échap rend le monde. *Sa vie* : ce qu'il fait en une phrase, trois besoins, les proches à portée, sa vie sur la frise du temps
+(`UEvoTimeline`, qui servira aussi à l'espèce, à la lignée et à la chronique). *Son corps* : cinq aptitudes face à la moyenne de son espèce, sur l'échelle de la planète ; ce qu'il a de plus que le premier
+de sa lignée et ce que cela lui coûte (`EvoTraitWords`, un gain et un prix pour chacun des 38 gènes et structures) ; de quel parent viennent ses gènes. *Sa famille* : trois générations, un clic passe d'une
+fiche à l'autre, et ceux qui n'ont pas de place dans l'arbre viennent à tour de rôle. *Son milieu* : ce qu'il supporte et où il est, les terres où brouter le ferait vivre (comptées une fois, étalées sur les
+images), ce qui le nourrit. « Montrer les chiffres » garde tout ce que disait la fiche du livre au niveau Expert : numéro, énergie, âge, masse, tous les gènes et leur copie cachée, coûts et parts.
+Le nom (`EvoNames`) se calcule à partir du numéro : le même sur la carte, au survol, dans les nouvelles et les fiches. La fiche de vie quitte le livre avec ses trois niveaux. Contrôles : `-Checks interface_sheet`,
+`evo.Sheet young|founder|gone|kept|<id>|same [life|body|family|place] [numbers|words]` ; `evo.CheckUI geometry` lit maintenant une page mot à mot (rien de coupé, rien de superposé). Coût :
+`interface_sheet_cost.txt`, 3,52 à 3,62 ms par image avec 2 000 animaux, page ouverte ou non.
+*Règles choisies :* ni crayon (le joueur renomme les espèces, pas les animaux), ni « Voir comme lui », ni photos (elles viendront de l'album, au lot 6) : leur place revient aux proches qui l'entourent. Une vie dure
+moins qu'une saison : la frise compte en parts de vie, jamais en saisons. La simulation n'a pas de sexe : « frère ou sœur », « son petit ». Un mort est gris ; son corps n'est montré que si les registres l'ont
+gardé, sinon c'est celui de son espèce, et la fiche le dit.
 
 ### Lot 3 : le livre
 

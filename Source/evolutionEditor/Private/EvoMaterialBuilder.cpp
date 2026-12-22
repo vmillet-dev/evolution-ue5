@@ -976,14 +976,16 @@ void FEvoContentBuilder::BuildMaterials()
 				"A = lerp(float4(0, 0, 0, 1), A, Shown);\n"
 				"float3 C = A.rgb * Exposure;\n"
 				"C = C / (1 + 0.18 * C * C);\n"
+				// No longer alive: neither colour nor light.
+				"C = lerp(C, dot(C, float3(0.3, 0.59, 0.11)) * 0.62, Gone);\n"
 				"float3 Animal = Back * saturate(A.a) + C;\n"
 				"float RimA = Rim * Ring.a * (1 - Disc), Alpha = Disc + RimA;\n"
 				"return float4((Animal * Disc + Ring.rgb * RimA) / max(Alpha, 1e-4), Alpha);"),
 				CMOT_Float4, { {TEXT("UV"), UV}, {TEXT("Size"), F.Scalar(TEXT("Size"), 64.f)}, {TEXT("RingWidth"), F.Scalar(TEXT("RingWidth"), 1.5f)}, {TEXT("Gap"), F.Scalar(TEXT("Gap"), 3.f)},
 					{TEXT("Light"), F.Vector(TEXT("Light"), FLinearColor::FromSRGBColor(FColor(0x4C, 0x63, 0x67)))}, {TEXT("Dark"), F.Vector(TEXT("Dark"), FLinearColor::FromSRGBColor(FColor(0x1B, 0x2C, 0x31)))},
 					{TEXT("Ring"), F.Vector(TEXT("Ring"), FLinearColor(0.85f, 0.9f, 0.89f, 0.35f))}, {TEXT("Picture"), Picture(F, TEXT("Picture"), SAMPLERTYPE_LinearColor, TEXT("/Engine/EngineMaterials/BaseFlattenLinearColor.BaseFlattenLinearColor"))},
-					{TEXT("Shown"), F.Scalar(TEXT("Shown"), 0.f)}, {TEXT("Exposure"), F.Scalar(TEXT("Exposure"), 1.f)} });
-			// The ring reads its opacity too.
+					{TEXT("Shown"), F.Scalar(TEXT("Shown"), 0.f)}, {TEXT("Exposure"), F.Scalar(TEXT("Exposure"), 1.f)}, {TEXT("Gone"), F.Scalar(TEXT("Gone"), 0.f)} });
+			// The ring (sixth input, whatever is added after it) reads its opacity too.
 			FEvoMaterialFactory::UseOutput(Result, 6, 5);
 			Finish(F, Result);
 		}
@@ -1000,6 +1002,7 @@ void FEvoContentBuilder::BuildMaterials()
 				"A = lerp(float4(0, 0, 0, 1), A, Shown);\n"
 				"float3 C = A.rgb * Exposure;\n"
 				"C = C / (1 + 0.18 * C * C);\n"
+				"C = lerp(C, dot(C, float3(0.3, 0.59, 0.11)) * 0.62, Gone);\n"
 				"float Alpha = saturate(1 - A.a);\n"
 				// Its shadow on the floor, seen from the height of the photographer: long and flat, darkest between the feet.
 				"float2 From = (UV - Stand.xy) / max(float2(Stand.z, Stand.z * 0.17), 1e-3);\n"
@@ -1007,7 +1010,7 @@ void FEvoContentBuilder::BuildMaterials()
 				"float Dark = Shadow * Shown * Under * Under * (3 - 2 * Under);\n"
 				"float Both = Alpha + (1 - Alpha) * Dark;\n"
 				"return float4(C / max(Both, 1e-3), Both);"),
-				CMOT_Float4, { {TEXT("UV"), UV}, {TEXT("Stand"), F.Vector(TEXT("Stand"), FLinearColor(0.5f, 0.9f, 0.4f, 0.f))}, {TEXT("Shadow"), F.Scalar(TEXT("Shadow"), 0.f)}, {TEXT("Picture"), Picture(F, TEXT("Picture"), SAMPLERTYPE_LinearColor, TEXT("/Engine/EngineMaterials/BaseFlattenLinearColor.BaseFlattenLinearColor"))},
+				CMOT_Float4, { {TEXT("UV"), UV}, {TEXT("Gone"), F.Scalar(TEXT("Gone"), 0.f)}, {TEXT("Stand"), F.Vector(TEXT("Stand"), FLinearColor(0.5f, 0.9f, 0.4f, 0.f))}, {TEXT("Shadow"), F.Scalar(TEXT("Shadow"), 0.f)}, {TEXT("Picture"), Picture(F, TEXT("Picture"), SAMPLERTYPE_LinearColor, TEXT("/Engine/EngineMaterials/BaseFlattenLinearColor.BaseFlattenLinearColor"))},
 					{TEXT("Shown"), F.Scalar(TEXT("Shown"), 0.f)}, {TEXT("Exposure"), F.Scalar(TEXT("Exposure"), 1.f)} });
 			Finish(F, Result);
 		}

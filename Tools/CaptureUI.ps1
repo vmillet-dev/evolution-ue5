@@ -44,6 +44,7 @@ foreach ($match in [regex]::Matches($scriptText, 'evo\.Shot (\w+)')) {
 
 # An image can exist even if a command was missing or an interaction failed.
 $report = Get-Content -LiteralPath $log -Raw
+if ($report -match 'Failed to compile Material (\S+)') { throw "A material does not compile: $($Matches[1]) ($log)" }
 $expected = [regex]::Matches($scriptText, '(?m)^evo\.(CheckUI|TestLab|TestEdition|TestResearch|TestChronicle|TestLife|TestSetup|TestChallenge) (\w+)')
 foreach ($check in $expected) {
     $label = $check.Value

@@ -2,6 +2,7 @@
 
 #include "UI/EvoAnimalCardWidget.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoNames.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTell.h"
 #include "UI/EvoTrack.h"
@@ -46,7 +47,7 @@ void UEvoAnimalCardWidget::Show(int32 CreatureId)
 	Appear(CreatureId != INDEX_NONE);
 }
 
-FText UEvoAnimalCardWidget::GetWho() const { return WhoText->GetText(); }
+FText UEvoAnimalCardWidget::GetWho() const { return NameText->GetText(); }
 
 void UEvoAnimalCardWidget::Refresh()
 {
@@ -56,6 +57,7 @@ void UEvoAnimalCardWidget::Refresh()
 	if (!C || !Controller) { return; }
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	Portrait->ShowCreature(Creature);
+	SetText(NameText, EvoNames::Of(Creature));
 	SetText(WhoText, EvoTell::Who(*Simulation, *C));
 	SetText(PlaceText, EvoTell::Place(*Simulation, C->Cell));
 	SetText(WantText, EvoTell::Want(*Simulation, *C));
@@ -102,7 +104,7 @@ void UEvoAnimalCardWidget::Meet(int32 Index)
 void UEvoAnimalCardWidget::HandleMore()
 {
 	const AEvoPlayerController* Controller = GetEvoController();
-	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowBook(EEvoBookPage::Life, Creature); }
+	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowAnimal(Creature); }
 }
 
 void UEvoAnimalCardWidget::HandleFollow()

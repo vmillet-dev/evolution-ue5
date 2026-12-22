@@ -33,6 +33,13 @@ void UEvoFigure::ShowForm(const FEvoForm& Form, float Scale)
 	Show(Portraits ? Portraits->GetFormPicture(Picture, Form, Scale) : nullptr);
 }
 
+void UEvoFigure::SetGone(bool bInGone)
+{
+	if (bGone == bInGone || !Body) { return; }
+	bGone = bInGone;
+	Body->SetScalarParameterValue(TEXT("Gone"), bGone ? 1.f : 0.f);
+}
+
 void UEvoFigure::Show(UTexture* InPicture)
 {
 	if (!Body || InPicture == Shown) { return; }

@@ -89,6 +89,8 @@ private:
 	void BuildWidgets();
 	/** Widgets of the refreshed interface (EvoGlassBuilder.cpp): the pieces, first part of BuildWidgets, then the HUD made of them. */
 	void BuildGlass();
+	/** Full pages (EvoPagesBuilder.cpp). */
+	void BuildPages();
 	void BuildHud();
 	void BuildBlueprints();
 	void BuildMaps();
