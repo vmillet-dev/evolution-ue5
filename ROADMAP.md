@@ -1145,8 +1145,9 @@ lisibles pour le joueur qui veut comprendre.
   saurien, dressé, préhenseur…), en données, sans aucun effet sur la simulation.
 - [x] Créer le banc « voie de référence » : scénario, témoin, coefficient de sélection par étape,
   rapport lisible.
-- [ ] Tenir 144 images par seconde avec 2 000 individus à ×100 *(mesuré, non atteint : voir les constats
-  ci-dessous ; optimisations reportées à plus tard par le propriétaire le 20/12/2026, voir « Arbitrages »)*.
+- [ ] Tenir 144 images par seconde avec 2 000 individus à ×100 *(en cours : depuis le
+  22/12/2026, 144 images par seconde tenues en moyenne avec 2 000 individus à ×1, ×10 et ×100, mais ×100 n'avance qu'à
+  ×41–×50 réels ; voir [Docs/PERFORMANCES.md](Docs/PERFORMANCES.md))*.
 
 **Validation** — 1 000 génomes tirés sans plantage ni squelette invalide ; banc de référence inchangé
 à l'identique.

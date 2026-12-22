@@ -657,3 +657,7 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   maximum. Les pas eux-mêmes ne changent pas, seule la vitesse atteinte change ; `TargetFrameRate` 0 rend l'ancien réglage.
   Monde fertile, 1 997 animaux, 1600 × 900 : ×1 à 234 / 265 / 285 images par seconde (orbite, mi-hauteur, sol) ; ×100 demandé à
   159 / 159 / 161 images par seconde, vitesse atteinte ×41 à ×50.
+- **2026-12-22 — Performances : rapport.** `Docs/PERFORMANCES.md` (avant / après, goulots, corrections, complexité, ce qui bloque
+  encore, décisions à prendre) et annexe `PERFORMANCES_METHODES.csv` (1 129 méthodes, `Tools/MethodInventory.js`). Avant et après
+  mesurés dans le même monde à 1 997 animaux : ×100 de 39 à 159 images par seconde en orbite et de 12 à 161 au sol ; pas de 1,09 à
+  0,69 ms. ×100 n'avance qu'à ×41–×50 réels : case de la roadmap laissée ouverte.

@@ -1,0 +1,136 @@
+# Performances : état avant et après (22/12/2026)
+
+Objectif : 2 000 individus à 144 images par seconde (6,94 ms par image), sans perdre de fonction ni de facteur évolutif.
+Branche `perf/2000-individus`, un commit par étape (Perf 1 à Perf 6), rien n'est poussé.
+
+## Résultat
+
+**L'objectif est tenu en moyenne dans toutes les vues mesurées et à toutes les vitesses. La vitesse ×100, elle, n'est pas atteinte :
+le jeu avance alors à ×41–×50 réels** (×33 en orbite et ×10 au sol avant). La case de la roadmap reste donc ouverte.
+
+Même monde avant et après : graine 8919 sur sol fertile, minute 15, 1 997 animaux, 1600 × 900, Ryzen 7 9800X3D et RTX 5070 Ti.
+
+| Vue | Vitesse demandée | Avant (`ae9083f`) | Après | Vitesse réelle avant → après |
+|---|---|---|---|---|
+| Mi-hauteur | ×1 | 7,16 ms, 140 images/s | 3,77 ms, **265 images/s** | ×1 |
+| Sol | ×1 | 52,4 ms, 19 images/s | 3,51 ms, **285 images/s** | ×1 |
+| Orbite | ×100 | 25,7 ms, 39 images/s | 6,27 ms, **159 images/s** | ×33 → ×41 |
+| Mi-hauteur | ×100 | 25,6 ms, 39 images/s | 6,29 ms, **159 images/s** | ×34 → ×46 |
+| Sol | ×100 | 84,0 ms, 12 images/s | 6,22 ms, **161 images/s** | ×10 → ×50 |
+
+- Orbite à ×1 : 234 images/s après. La mesure d'avant manque dans ce monde ; dans l'autre monde d'essai elle était de 103 images/s.
+- ×10, mesuré après seulement : 228 / 257 / 278 images/s (orbite, mi-hauteur, sol), vitesse demandée atteinte.
+- 2560 × 1440, après : 197 / 225 / 229 images/s à ×1, 159 à 160 à ×100.
+- **Ce sont des moyennes.** Images plus lentes que 6,94 ms : environ 2 % à ×1 et 15 % à ×100, contre 100 % avant à ×100. La plus
+  lente sur cent prend 10 à 13 ms.
+
+Coût d'un pas de simulation à 1 997 animaux :
+
+| Système | Avant | Après |
+|---|---|---|
+| Créatures (décisions, repas, déplacements, naissances) | 0,751 ms | 0,446 ms |
+| Plantes et nourritures | 0,135 | 0,049 |
+| Champs (lumière, vent, météo, odeurs, chaleur) | 0,133 | 0,125 |
+| Climat | 0,032 | 0,030 |
+| Statistiques, spéciation, arbres | 0,039 | 0,037 |
+| **Pas complet** | **1,090 ms** | **0,687 ms (−37 %)** |
+
+## Où était le goulot au-delà de 2 000 individus
+
+Ce n'était pas d'abord la simulation, mais l'affichage. À ×1, un pas ne coûte que 0,1 ms par image en moyenne.
+
+1. **Près du sol : la carte graphique.** Chaque plante et chaque morceau de créature entrait dans l'éclairage indirect (Lumen) et ses
+   champs de distance, jusqu'à 88 ms par image.
+2. **De loin : le fil principal et celui du rendu.** Les créatures étaient posées, assemblées et envoyées une par une (4,7 à 10 ms),
+   la flore mise à jour d'un bloc, les limites des maillages recalculées à chaque image.
+3. **À ×100 : la simulation**, qui prenait ses 9 ms à chaque image, quoi que l'affichage laisse.
+
+## Ce qui a été corrigé
+
+| Commit | Correction | Effet principal |
+|---|---|---|
+| Perf 1 `b5d1296` | Maillages instanciés hors de l'éclairage indirect (`UEvoInstancedMeshComponent`, réglable) | Sol à ×1 : 35,2 → 5,7 ms (autre monde d'essai) |
+| Perf 2 `8962d6f` | Créatures posées et assemblées en parallèle ; seules les instances utiles sont envoyées | Orbite à ×1 : 10,1 → 4,9 ms |
+| Perf 3 `e50fd90` | Flore étalée sur plusieurs images, limites fixes, blocs identiques non renvoyés | Moins d'à-coups : 95 % des images sous 5,4 ms à ×1 |
+| Perf 4 `c6cddf1` | Plantes, nourritures, odeurs, environnement et chaleur en parallèle ; repas gardés par corps ; un animal passe de 3 360 à 1 464 octets dans le tableau | Pas : 1,09 → 0,73 ms |
+| Perf 5 `1537a93` | Lectures répétées de pointeurs d'objets supprimées | Pas : 0,73 → 0,69 ms |
+| Perf 6 `73984ce` | Les pas prennent le temps que l'image laisse libre, pour viser 144 images/s | ×100 : fluide au lieu de saccadé |
+
+## Rien n'a changé dans l'évolution : vérifications
+
+- Témoin : 30 graines et 30 rejeux **identiques** à la référence 7E2, somme de contrôle comprise.
+- 139 corps fixes et leurs articulations : identiques à 7E2, octet pour octet.
+- Une partie affichée avec la caméra en mouvement finit sur la même somme de contrôle que sans affichage.
+- Autotests réussis : actions, champs, effets des champs, mains, marches, graphe du corps, compromis, édition, chronique, famille,
+  recherche, départs. Les anciennes sauvegardes se chargent.
+- Captures avant / après : seuls le vent, le pollen et l'éclairage indirect des instances diffèrent.
+- Non relancés : l'expérience complète de la voie des pattes (`body_graph.txt`, prévue pour une heure ; son autotest passe) et les
+  captures des écrans du livre et de la lignée, que je n'ai pas modifiés.
+
+## Complexité du code
+
+Environ 56 500 lignes. L'annexe [PERFORMANCES_METHODES.csv](PERFORMANCES_METHODES.csv) donne 1 129 méthodes et 126 classes
+ou espaces de noms, avec leur taille et la complexité de leurs boucles. Elle est **calculée automatiquement**
+(`node Tools/MethodInventory.js`) : les appels ne sont pas suivis, et les fonctions écrites dans les en-têtes ou dans des espaces de
+noms internes n'y sont pas. 710 méthodes n'ont aucune boucle, 178 seulement des boucles courtes. Le tableau suivant vient de la lecture
+du code et des mesures.
+
+N animaux (2 000), C cellules (2 562), S espèces, F nourritures, G gènes, A animaux dans la cellule et ses voisines, V cellules en vue.
+
+| Classe et méthode | Complexité | Fréquence | Remarque |
+|---|---|---|---|
+| **`UEvoSimulationSubsystem`** | | | 343 méthodes, 9 500 lignes : presque toute la simulation |
+| `UpdateCreatures` | O(N) + décisions | chaque pas | Le poste principal, reste sur un seul fil |
+| `ChooseDestination` | O(V · (F + A)) | par animal qui décide (~37 par pas) | 1,7 µs l'appel |
+| `TryHunt`, `FindMate` | O(A), × G pour la parenté | par chasse, par essai de naissance | Devient O(N²) si tous se massent |
+| `TryReproduce` | O(G) + `FindMate` | ~415 par pas | S'arrête tout de suite au plafond de population |
+| `PrepareCreatures` (nouveau) | O(N · facteurs) | chaque pas | En parallèle |
+| `RemoveDeadCreatures` | O(N) | seulement s'il y a un mort | Déplaçait 6,7 Mo, 2,9 Mo maintenant |
+| `UpdatePlants`, `UpdateFoods` | O(C), O(C · F) | tous les 2 pas | En parallèle |
+| `UpdateClimate`, `UpdateTrees` | O(C) | tous les 3 et 10 pas | |
+| Champs : jour, vent, météo, sol, bruit | O(C) | cadence de chaque champ | Météo × fronts, sol × matières |
+| `AdvanceScent` | O(odeurs · C) | selon sa cadence | Une odeur par fil |
+| `UpdateEcology` | O(N · A) | 1 s | Infections, dispersion |
+| `DetectMigrations` | O(déplacés²) | 1 s | À surveiller si N monte |
+| `UpdateStatistics` | O(N · (G + traits)) | 1 s | |
+| `UpdateSpeciation` | O(C + Nₛ · G), pire cas O(Nₛ²) | 12 s | Nₛ : animaux de l'espèce ; 0,7 ms l'appel |
+| **`UEvoGenomeConfig`** : `Mutate`, `Recombine`, `ComputePhenotype` | O(G + traits) | par naissance | |
+| **`UEvoCreatureRendererComponent`** | O(N + morceaux visibles) | chaque image | En parallèle, 0,8 à 1,6 ms |
+| **`UEvoVegetationComponent`** | O(C · emplacements) | étalé sur 12 étapes | Était fait d'un bloc |
+| **`UEvoGroundCoverComponent`** | O(cellules proches) | quand la caméra bouge | |
+| **`UEvoPlanetTerrainComponent`** : couleurs | O(C) | 0,35 s | |
+| **`UEvoCellParticlesComponent`** : `Select` | O(C) | 0,3 s | |
+| **Interface** (`UEvoHUDWidget`, inspecteur, livre) | O(N + S + G) | 0,2 s, ou page ouverte | ~1,3 ms de dessin d'interface par image |
+| **Pouvoirs, édition, relief** | O(C) ou O(C + N) | à l'action du joueur | |
+
+## Ce qui bloque encore à ×100
+
+×100 demande 1 000 pas par seconde, soit 6,94 pas par image à 144 images/s. L'affichage occupe environ 3,7 ms du fil principal, il reste
+donc 3,2 ms : 4 pas à 0,7 ms. Le coût du pas est maintenant réparti sur des dizaines de petites fonctions
+(`evo.StepSamples`) ; aucune correction isolée ne le divisera encore par deux.
+
+La piste sérieuse est de faire tourner la simulation sur son propre fil, à côté de l'affichage. C'est un chantier à part : l'affichage,
+l'interface et les pouvoirs lisent aujourd'hui l'état du monde directement.
+
+Les images isolées de 10 à 13 ms restent aussi à expliquer.
+
+## Décisions pour le propriétaire
+
+1. **Fluidité ou vitesse à ×10 et ×100** (Perf 6). Le jeu vise 144 images/s et donne le reste à la simulation. Pour retrouver
+   l'ancien choix, mettre `TargetFrameRate` à 0 dans `DA_SimulationConfig > Time`.
+2. **Éclairage indirect des plantes et des créatures** (Perf 1). Elles n'éclairent plus leur entourage par rebond ; `evo.IndirectLighting 15`
+   montre l'ancien rendu. C'est le gain le plus fort près du sol.
+3. **Interface redessinée seulement quand elle change** (option d'Unreal, non activée) : 0,65 ms de moins sur le fil principal. À
+   n'activer qu'après avoir vérifié les graphiques, la lignée et le livre, qui dessinent eux-mêmes et pourraient rester figés.
+
+## Refaire les mesures
+
+```powershell
+.\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\frames_quick.txt
+.\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\step_cost.txt
+.\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\step_samples.txt
+.\Tools\BenchParallel.ps1 -Name essai -Reference Tools\Fixtures\Witness\7E2
+.\Tools\ChecksParallel.ps1 -Lanes "actions","fields","hands","gaits","field_effects","coherence"
+```
+
+Les temps se mesurent seuls, sans autre programme lourd ; les deux derniers scripts vérifient les résultats, pas les temps.
