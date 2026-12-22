@@ -166,6 +166,7 @@ void FEvoContentBuilder::BuildData()
 	UInputAction* Undo = MakeAction(TEXT("IA_Undo"), EInputActionValueType::Boolean);
 	UInputAction* CycleHeatmap = MakeAction(TEXT("IA_CycleHeatmap"), EInputActionValueType::Boolean);
 	UInputAction* Observe = MakeAction(TEXT("IA_Observe"), EInputActionValueType::Boolean);
+	UInputAction* NextHerd = MakeAction(TEXT("IA_NextHerd"), EInputActionValueType::Boolean);
 	TArray<UInputAction*> Slots;
 	for (int32 Slot = 1; Slot <= 10; ++Slot)
 	{
@@ -219,6 +220,7 @@ void FEvoContentBuilder::BuildData()
 		SaveAsset(Context);
 	};
 	AddKey(Observe, EKeys::P);
+	AddKey(NextHerd, EKeys::Tab);
 
 	UEvoInputConfig* InputConfig = NewAsset<UEvoInputConfig>(TEXT("/Game/Data/Input/DA_InputConfig"), bCreated);
 	if (bCreated)
@@ -241,9 +243,10 @@ void FEvoContentBuilder::BuildData()
 		}
 		SaveAsset(InputConfig);
 	}
-	if (!InputConfig->Observe)
+	if (!InputConfig->Observe || !InputConfig->NextHerd)
 	{
 		InputConfig->Observe = Observe;
+		InputConfig->NextHerd = NextHerd;
 		SaveAsset(InputConfig);
 	}
 }

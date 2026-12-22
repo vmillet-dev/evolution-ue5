@@ -135,7 +135,7 @@ void AEvoOrbitCameraPawn::FocusOnLocation(const FVector& WorldLocation, float In
 		return;
 	}
 	FocusDirection = (WorldLocation - P->GetPlanetCenter()).GetSafeNormal();
-	bHasFocusTarget = bTaken = true;
+	bHasFocusTarget = bTaken = bFlying = true;
 	FollowedCreature = INDEX_NONE;
 	if (InAltitude >= 0.f)
 	{
@@ -183,7 +183,7 @@ void AEvoOrbitCameraPawn::SetWholeView(bool bWhole)
 
 void AEvoOrbitCameraPawn::FollowCreature(int32 CreatureId)
 {
-	bTaken = true;
+	bTaken = bFlying = true;
 	FollowedCreature = CreatureId;
 	bHasFocusTarget = false;
 	TargetAltitude = FMath::Clamp(FollowAltitude, MinAltitude, MaxAltitude);
@@ -217,6 +217,9 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 	}
 
 	float FollowRadius = 0.f;
+	// Arrived within two and a half degrees of the place.
+	constexpr double Arrived = 0.99905;
+	bFlying = false;
 	if (FollowedCreature != INDEX_NONE)
 	{
 		FVector Location;
@@ -224,6 +227,7 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 		{
 			FollowRadius = FVector::Dist(Location, P->GetPlanetCenter());
 			RotateTowards(Location - P->GetPlanetCenter(), 1.f - FMath::Exp(-FocusSpeed * 2.f * DeltaSeconds));
+			bFlying = (Orientation.GetAxisX() | (Location - P->GetPlanetCenter()).GetSafeNormal()) < Arrived;
 		}
 		else
 		{
@@ -233,6 +237,7 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 	else if (bHasFocusTarget)
 	{
 		RotateTowards(FocusDirection, 1.f - FMath::Exp(-FocusSpeed * DeltaSeconds));
+		bFlying = (Orientation.GetAxisX() | FocusDirection) < Arrived;
 		if ((Orientation.GetAxisX() | FocusDirection) > 0.99995f)
 		{
 			bHasFocusTarget = false;

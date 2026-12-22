@@ -18,6 +18,8 @@ struct FEvoAimLine
 	/** Length of a dash and of the gap after it (0: a whole line). */
 	float Dash = 0.f;
 	float Gap = 0.f;
+	/** Above 0: a full disc of this radius at the first point, in place of a line. */
+	float Disc = 0.f;
 };
 
 /** One widget for all the lines, whatever their number. It never answers the mouse. The HUD gives it new lines at each frame. */

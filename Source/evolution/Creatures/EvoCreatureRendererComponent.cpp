@@ -453,6 +453,26 @@ bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVecto
 	return true;
 }
 
+bool UEvoCreatureRendererComponent::GetCreatureSize(int32 CreatureId, float& OutHalfLength, float& OutMiddle) const
+{
+	const AEvoPlanet* Planet = GetPlanet();
+	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const FEvoCreature* C = Simulation ? Simulation->FindCreature(CreatureId) : nullptr;
+	const FVisualRuntime* Visual = C && Visuals.IsValidIndex(C->Archetype) ? &Visuals[C->Archetype] : nullptr;
+	if (!Visual || !Visual->Set.IsValid()) { return false; }
+	FPose Pose;
+	Pose.Growth = FMath::Lerp(Visual->Set->NewbornScale, 1.f, FMath::Clamp(C->Age / FMath::Max(C->Phenotype.MaturityAge, 0.1f), 0.f, 1.f));
+	const float Scale = ComputeCreatureScale(*Visual, C->Genome, Pose);
+	if (!Visual->bSkeleton) { OutHalfLength = 3.f * Scale; OutMiddle = 1.2f * Scale; return true; }
+	const FEvoBodyPlan& Body = C->Phenotype.Body;
+	const float G = Visual->Set->Skeleton.GirthScale * Scale;
+	OutHalfLength = G * (0.5f * FMath::Max(0.3f, Body.TrunkLength) + 0.5f * Body.NeckLength + 0.25f * Body.TailLength);
+	// As EvoSkeleton::Build stands the trunk on its legs, or lays it on the ground.
+	const float Trunk = 0.5f * FMath::Max(0.2f, Body.Girth) * G;
+	OutMiddle = Body.LegPairs > 0 ? 0.9f * Body.LegLength * Visual->Set->Skeleton.LegScale * G + 0.45f * Trunk : Trunk;
+	return true;
+}
+
 // ------------------------------------------------------------------------------------------------
 // Frame
 

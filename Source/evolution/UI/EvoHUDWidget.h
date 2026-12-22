@@ -12,18 +12,20 @@
 
 class UBorder;
 class UButton;
-class UProgressBar;
 class UTextBlock;
 class UEvoAimWidget;
+class UEvoAnimalCardWidget;
 class UEvoBannerWidget;
 class UEvoBottomLineWidget;
+class UEvoEdgeCardWidget;
+class UEvoFindTrayWidget;
 class UEvoHandle;
 class UEvoHeatmapPanelWidget;
 class UEvoLabCardWidget;
 class UEvoLineageWidget;
+class UEvoMarksWidget;
 class UEvoMiniPlanetWidget;
 class UEvoObjectivePanelWidget;
-class UEvoSpeciesCardWidget;
 class UEvoStakesCardWidget;
 class UEvoTimePanelWidget;
 class UEvoTipWidget;
@@ -58,9 +60,19 @@ public:
 	/** A number key (0 to 9 for 1 to 0): a family, then a tool of the family open. Two digits always lead to the same tool. */
 	void PressDigit(int32 Digit);
 	UEvoToolTrayWidget* GetTray() const { return Tray; }
-	/** Marks a species among the portraits and opens its card (INDEX_NONE, or the same again: closes it). */
+	/** A portrait clicked: lights its species, then leads from herd to herd (INDEX_NONE: closes what it had opened). */
 	UFUNCTION() void ChooseSpecies(int32 SpeciesId);
 	int32 GetChosenSpecies() const { return Chosen; }
+	/** Tab: the next herd of the species chosen, of the most numerous one when none is. */
+	void NextHerd();
+	/** The herd whose mark is under the mouse: flies there. False: no mark there. */
+	bool PressMark();
+	/** The animal under the mouse as it is drawn, among those close to a cell (INDEX_NONE: none). */
+	int32 FindAnimal(int32 Cell) const;
+	/** Middle of the body of an animal on the screen and half its length there. False: behind the planet. */
+	bool LocateAnimal(const FEvoProjector& View, int32 CreatureId, FVector2D& OutBody, float& OutReach) const;
+	UEvoFindTrayWidget* GetFindTray() const { return FindTray; }
+	const UEvoMarksWidget* GetMarks() const { return Marks; }
 
 	void ShowLineage(int32 SpeciesId, bool bDiscovery = false);
 	/** Opens the book of the planet on a page (the other dialogs close). */
@@ -73,8 +85,14 @@ public:
 	bool CloseDialog();
 
 	UEvoBottomLineWidget* GetLine() const { return Line; }
+	/** What the mouse finds in the world, for the checks. */
+	FString DescribeHover() const;
+	/** The place under the mouse is told: its cell is marked on the ground. */
+	bool ReadsGround() const;
 	/** Checks: the mouse is there, in the pixels of the screen (unset: the real one, or none in a game driven by a script). */
 	void SetTestMouse(const TOptional<FVector2D>& Point) { TestMouse = Point; }
+	/** The same in the pixels of the viewport, for the ground under it. False: no mouse of the checks. */
+	bool GetTestPixel(FVector2D& Out) const;
 	const UEvoTipWidget* GetTip() const { return Tip; }
 
 protected:
@@ -98,15 +116,27 @@ protected:
 	void RefreshComparison();
 	void RefreshCell();
 	void Arrange();
-	/** Ring, thread and card of the tool in hand, or the axis of the planet, over the world. */
-	void UpdateAim(const FGeometry& Geometry, float InDeltaTime);
+	/** Everything drawn over the world or tied to it: the zone of a tool, the animal met, the marks of the herds. */
+	void UpdateWorld(const FGeometry& Geometry, float InDeltaTime);
+	/** Ring, thread and card of the tool in hand, or the axis of the planet. */
+	void UpdateAim(const FEvoProjector& View, float InDeltaTime, TArray<FEvoAimLine>& Lines);
+	/** Ring at the feet of the animal met, thread and card; closes them when it dies or is out of sight. */
+	void UpdateAnimal(const FEvoProjector& View, float InDeltaTime, TArray<FEvoAimLine>& Lines);
+	void UpdateMarks(const FEvoProjector& View, float InDeltaTime);
 	void DrawRing(const FEvoProjector& View, TArray<FEvoAimLine>& Lines, int32 Cell, float Radius, const FLinearColor& Colour, bool bDotted, FBox2D& OutZone);
 	void DrawAxis(const FEvoProjector& View, TArray<FEvoAimLine>& Lines);
-	/** Beside a zone of the screen, on the side it already stands, never out of the screen nor over the two edges. */
-	void PlaceBeside(UEvoUserWidget* Card, const FBox2D& Zone, const FVector2D& Screen, float InDeltaTime, TArray<FEvoAimLine>& Lines);
+	/**
+	 * Beside a zone of the screen, on the side it already stands, never out of the screen nor over the two edges. The thread leaves the edge of
+	 * the zone, or a point of it (Body): at an angle then, and straight to the card.
+	 */
+	void PlaceBeside(UEvoUserWidget* Card, const FBox2D& Zone, const FVector2D& Screen, float InDeltaTime, TArray<FEvoAimLine>& Lines, const FVector2D* Body = nullptr);
 	UFUNCTION() void HandleAxis(FVector2D ScreenPoint);
-	void UpdateFollowBadge(const FGeometry& Geometry);
-	void UpdateTip(const FGeometry& Geometry, float InDeltaTime);
+	void UpdateTip(const FGeometry& Geometry);
+	/** The herd or the animal under the mouse, when it is free: a word on it, and the hand of the cursor. */
+	bool ReadWorld(const FGeometry& Geometry, const FVector2D& Mouse, FEvoTip& OutTip, FGeometry& OutAnchor);
+	UFUNCTION() void HandleEdge();
+	/** Opens the tray on a species without moving the camera nor closing the card of an animal. */
+	void LightSpecies(int32 SpeciesId);
 	TOptional<FVector2D> GetMouse() const;
 	/** Next milestone of the research and how far it is. */
 	FText DescribeNextMilestone() const;
@@ -124,7 +154,6 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> MenuButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBottomLineWidget> Line;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoMiniPlanetWidget> MiniPlanet;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoSpeciesCardWidget> SpeciesCard;
 
 	// ---------------------------------------------------------------- What the game says, in the middle
 
@@ -153,7 +182,15 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> AxisPill;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> AxisText;
 
-	// ---------------------------------------------------------------- Former panels, until the lenses and the card of the animal
+	// ---------------------------------------------------------------- Animals: where they are, and the one met
+
+	/** Same place and same size as the tray of the tools. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoFindTrayWidget> FindTray;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoMarksWidget> Marks;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoEdgeCardWidget> EdgeCard;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoAnimalCardWidget> AnimalCard;
+
+	// ---------------------------------------------------------------- Former panels, until the lenses
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoHeatmapPanelWidget> HeatmapPanel;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> CellPanel;
@@ -161,9 +198,6 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CellInfoText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CellStocks;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CellEffects;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> FollowBadge;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> FollowState;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UProgressBar> FollowEnergy;
 
 	// ---------------------------------------------------------------- Dialogs
 
@@ -182,6 +216,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interface", meta = (ClampMin = "0"))
 	float TipDelay = 0.4f;
 
+	/** Marks with a portrait at the same time, the largest herds first; the others are dots. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interface", meta = (ClampMin = "1"))
+	int32 MaxMarks = 14;
+
 private:
 	EEvoShelf Shelf = EEvoShelf::None;
 	int32 Chosen = INDEX_NONE;
@@ -198,10 +236,32 @@ private:
 	int32 RingsUsed = 0;
 	/** Side of its zone the card stands on. */
 	bool bCardOnLeft = false;
+
+	/** The animal met: kept for the time its card fades out, also when it has just died. */
+	struct FMet
+	{
+		int32 Id = INDEX_NONE;
+		FVector Feet = FVector::ZeroVector;
+		float HalfLength = 1.f, Middle = 1.f;
+		/** Already shown on the screen, and seconds since it no longer is in the frame. */
+		bool bSeen = false;
+		float Unseen = 0.f;
+	};
+	FMet Met;
+	/** Where each mark stands (from the centre of the planet): it glides to where its herd has gone. */
+	TArray<FVector3f> MarkPlaces;
+	int32 MarkedSpecies = INDEX_NONE;
+	/** The herd the card at the edge leads to, and its side. */
+	int32 EdgeHerd = INDEX_NONE;
+	bool bEdgeLeft = false;
+	/** Under the mouse, looked for a few times per second (real time of the next look). */
+	int32 HotAnimal = INDEX_NONE, HotHerd = INDEX_NONE;
+	double NextLook = 0.;
 	/** Axis of the planet on the screen: middle, direction of the pole. */
 	FVector2D AxisMiddle = FVector2D::ZeroVector, AxisUp = FVector2D(0., -1.);
 
 	TOptional<FVector2D> TestMouse;
 	FVector2D TipPlace = FVector2D::ZeroVector;
-	float TipRest = 0.f;
+	/** Real time since the mouse rests there (0: on nothing). */
+	double TipSince = 0.;
 };

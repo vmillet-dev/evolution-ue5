@@ -22,6 +22,11 @@ public:
 		const FPaintGeometry Place = Geometry.ToPaintGeometry();
 		for (const FEvoAimLine& Line : Aim->Lines)
 		{
+			if (Line.Disc > 0.f && !Line.Points.IsEmpty())
+			{
+				FSlateDrawElement::MakeBox(Elements, Layer + 1, Geometry.ToPaintGeometry(FVector2f(Line.Disc * 2.f), FSlateLayoutTransform(Line.Points[0] - FVector2f(Line.Disc))), &Round, ESlateDrawEffect::None, Line.Colour * Tint);
+				continue;
+			}
 			if (Line.Points.Num() < 2) { continue; }
 			if (Line.Dash <= 0.f)
 			{
@@ -49,6 +54,7 @@ public:
 
 private:
 	TWeakObjectPtr<UEvoAimWidget> Owner;
+	FSlateRoundedBoxBrush Round = FSlateRoundedBoxBrush(FLinearColor::White);
 };
 
 TSharedRef<SWidget> UEvoAimWidget::RebuildWidget() { return SAssignNew(Drawing, SEvoAim, this); }

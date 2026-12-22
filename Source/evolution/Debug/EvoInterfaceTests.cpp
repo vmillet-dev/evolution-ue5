@@ -14,8 +14,14 @@
 #include "Planet/EvoPlanet.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "UI/EvoAimWidget.h"
+#include "UI/EvoAnimalCardWidget.h"
 #include "UI/EvoBottomLineWidget.h"
 #include "UI/EvoCensusSubsystem.h"
+#include "UI/EvoEdgeCardWidget.h"
+#include "UI/EvoFindTrayWidget.h"
+#include "UI/EvoMarksWidget.h"
+#include "UI/EvoProjector.h"
+#include "UI/EvoTell.h"
 #include "UI/EvoLabCardWidget.h"
 #include "UI/EvoPickWidget.h"
 #include "UI/EvoSettingWidget.h"
@@ -24,7 +30,6 @@
 #include "UI/EvoYearCardWidget.h"
 #include "UI/EvoHerdSubsystem.h"
 #include "UI/EvoMiniPlanetWidget.h"
-#include "UI/EvoSpeciesCardWidget.h"
 #include "UI/EvoSpeciesStripWidget.h"
 #include "UI/EvoTipWidget.h"
 #include "UI/EvoTrack.h"
@@ -39,11 +44,14 @@
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/TextBlock.h"
+#include "Algo/Count.h"
 #include "Blueprint/WidgetTree.h"
 #include "Containers/Ticker.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformFileManager.h"
 #include "Misc/Paths.h"
@@ -60,7 +68,7 @@ namespace EvoInterfaceTests
 		float SimTime = 0.f;
 		double WorldTime = 0.;
 		EEvoTimeSpeed Speed = EEvoTimeSpeed::Paused;
-		int32 Tool = INDEX_NONE, Map = 0, Undo = 0, Followed = INDEX_NONE;
+		int32 Tool = INDEX_NONE, Map = 0, Undo = 0, Followed = INDEX_NONE, Animal = INDEX_NONE;
 		EEvoShelf Shelf = EEvoShelf::None;
 		FVector Camera = FVector::ZeroVector;
 		FRotator View = FRotator::ZeroRotator;
@@ -104,6 +112,7 @@ namespace EvoInterfaceTests
 		Out.Map = Player.GetHeatmap();
 		if (const auto* Hud = Player.GetHUDWidget()) { Out.Shelf = Hud->GetShelf(); }
 		Out.Followed = Player.GetFollowedCreature();
+		Out.Animal = Player.GetSelectedCreature();
 		if (const auto* Camera = Cast<AEvoOrbitCameraPawn>(Player.GetPawn()))
 		{
 			Out.Camera = Camera->GetActorLocation();
@@ -125,6 +134,7 @@ namespace EvoInterfaceTests
 		if (A.Map != B.Map) { Out.Add(FString::Printf(TEXT("map %d > %d"), A.Map, B.Map)); }
 		if (A.Undo != B.Undo) { Out.Add(FString::Printf(TEXT("undo %d > %d"), A.Undo, B.Undo)); }
 		if (A.Followed != B.Followed) { Out.Add(FString::Printf(TEXT("followed %d > %d"), A.Followed, B.Followed)); }
+		if (A.Animal != B.Animal) { Out.Add(FString::Printf(TEXT("animal %d > %d"), A.Animal, B.Animal)); }
 		if (!A.Camera.Equals(B.Camera, 0.01) || !A.View.Equals(B.View, 0.001)) { Out.Add(FString::Printf(TEXT("camera moved by %.1f"), FVector::Dist(A.Camera, B.Camera))); }
 		return FString::Join(Out, TEXT(", "));
 	}
@@ -145,6 +155,28 @@ namespace EvoInterfaceTests
 			if (Found && Found->GetCachedWidget().IsValid()) { return Found; }
 		}
 		return nullptr;
+	}
+
+	/** The ground under a point of the HUD (its own pixels), as a click there would find it. */
+	static int32 GroundAt(const AEvoPlayerController& Player, const UEvoHUDWidget& Hud, const FVector2D& Point)
+	{
+		FVector2D Pixels;
+		Player.GetWorld()->GetGameViewport()->GetViewportSize(Pixels);
+		const FVector2D At = Point / Hud.GetCachedGeometry().GetLocalSize() * Pixels;
+		FVector From, Way, Hit;
+		int32 Cell = INDEX_NONE;
+		if (Player.DeprojectScreenPositionToWorld(At.X, At.Y, From, Way)) { Player.GetPlanet()->TraceCell(From, Way, Cell, Hit); }
+		return Cell;
+	}
+
+	/** Ground in the middle of the screen, and its angle to a direction (degrees). */
+	static double AwayFrom(const AEvoPlayerController& Player, const FVector& Direction)
+	{
+		const APlayerCameraManager* View = Player.PlayerCameraManager;
+		int32 Cell = INDEX_NONE;
+		FVector Hit = FVector::ZeroVector;
+		if (!Player.GetPlanet()->TraceCell(View->GetCameraLocation(), View->GetCameraRotation().Vector(), Cell, Hit)) { return 180.; }
+		return FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((Hit - Player.GetPlanet()->GetPlanetCenter()).GetSafeNormal() | Direction, -1., 1.)));
 	}
 
 	static FString TextOf(const UWidget* Widget)
@@ -601,20 +633,186 @@ namespace EvoInterfaceTests
 			{
 				if (Button->IsOpen() != (Button->Shelf == Wanted || (Button->Shelf == EEvoShelf::Lenses && Player->GetHeatmap() != 0))) { Why += FString::Printf(TEXT("button %s is wrong; "), ShelfNames[static_cast<int32>(Button->Shelf)]); }
 			}
-			const auto* Card = Cast<UEvoSpeciesCardWidget>(Hud.GetWidgetFromName(TEXT("SpeciesCard")));
-			if (!Card || Card->HasAppeared() != (Wanted == EEvoShelf::Species)) { Why += TEXT("the card of the species is wrong; "); }
+			if (Hud.GetFindTray()->HasAppeared() != (Wanted == EEvoShelf::Species)) { Why += TEXT("the tray that finds animals is wrong; "); }
 			if (Wanted == EEvoShelf::Species)
 			{
 				const FEvoSpecies* Chosen = Sim->FindSpecies(Hud.GetChosenSpecies());
-				if (!Chosen || TextOf(FindIn(Hud, TEXT("SpeciesCard"), TEXT("NameText"))) != Chosen->Name.ToString() || TextOf(FindIn(Hud, TEXT("SpeciesCard"), TEXT("StateText"))).IsEmpty()) { Why += TEXT("the card says nothing; "); }
-				else { UE_LOG(LogEvolution, Display, TEXT("  interface card: \"%s\" / \"%s\""), *Chosen->Name.ToString(), *TextOf(FindIn(Hud, TEXT("SpeciesCard"), TEXT("StateText")))); }
+				TArray<FString> Said;
+				for (const TCHAR* Name : { TEXT("NameText"), TEXT("PlaceText"), TEXT("StateText") }) { Said.Add(TextOf(FindIn(Hud, TEXT("FindTray"), Name))); }
+				if (!Chosen || !Said[0].Contains(Chosen->Name.ToString()) || Said[1].IsEmpty() || Said[2].IsEmpty()) { Why += TEXT("the tray says nothing; "); }
+				else { UE_LOG(LogEvolution, Display, TEXT("  interface find: \"%s\" / \"%s\" / \"%s\""), *Said[0], *Said[1], *Said[2]); }
 			}
+		}
+		else if (Mode == TEXT("marks"))
+		{
+			// A species is lit: each of its herds has its mark over the ground where it lives, or is counted at the edge of the screen. No pill covers another.
+			const TConstArrayView<FEvoHerd> Herds = UEvoHerdSubsystem::Get(&Hud)->GetHerds(Hud.GetChosenSpecies());
+			const FEvoHexGrid& Grid = Sim->GetGrid();
+			const FVector2D Screen = Hud.GetCachedGeometry().GetLocalSize();
+			const TArray<FEvoHerdMark>& Marks = Hud.GetMarks()->GetMarks();
+			int32 All = 0, Told = 0, Chosen = 0;
+			for (const FEvoHerd& Herd : Herds) { All += Herd.Count; }
+			// Every herd stands among its animals, and nearly all of them are in a herd: what fills the screen is never told out of sight.
+			int32 Living = 0;
+			for (const FEvoCreature& C : Sim->GetCreatures()) { Living += C.SpeciesId == Hud.GetChosenSpecies(); }
+			for (const FEvoHerd& Herd : Herds)
+			{
+				const int32 Close = Algo::CountIf(Sim->GetCreatures(), [&](const FEvoCreature& C) { return C.SpeciesId == Herd.SpeciesId && (Grid.GetCellCenter(C.Cell) | Herd.Middle) >= FMath::Cos(2.2f * Grid.GetMeanCellAngle()); });
+				if (Sim->IsPaused() && Close == 0) { Why += FString::Printf(TEXT("nobody around the middle of a herd of %d; "), Herd.Count); }
+			}
+			if (Sim->IsPaused() && (All > Living || All < 0.7f * Living)) { Why += FString::Printf(TEXT("%d animals in herds out of %d; "), All, Living); }
+			for (int32 I = 0; I < Marks.Num(); ++I)
+			{
+				const FEvoHerdMark& Mark = Marks[I];
+				if (!Herds.IsValidIndex(Mark.Herd)) { Why += TEXT("a mark has no herd; "); continue; }
+				Told += Herds[Mark.Herd].Count;
+				Chosen += Mark.bChosen;
+				// While time runs, the herds have been counted again since the marks were drawn.
+				if (Sim->IsPaused() && Mark.Number.ToString() != FText::AsNumber(Herds[Mark.Herd].Count).ToString()) { Why += FString::Printf(TEXT("a mark says %s for %d; "), *Mark.Number.ToString(), Herds[Mark.Herd].Count); }
+				const int32 Under = GroundAt(*Player, Hud, Mark.Foot);
+				double Away = 99.;
+				for (int32 J = 0; J < Herds.Num() && Under != INDEX_NONE; ++J)
+				{
+					if (J == Mark.Herd || !Sim->IsPaused()) { Away = FMath::Min(Away, FMath::Acos(FMath::Clamp(double(Grid.GetCellCenter(Under) | Herds[J].Middle), -1., 1.)) / Grid.GetMeanCellAngle()); }
+				}
+				if (Away > (Sim->IsPaused() ? 1.6 : 3.)) { Why += FString::Printf(TEXT("a mark stands %.1f cells away from its herd; "), Away); }
+				if (Mark.Pill.Min.X < 0. || Mark.Pill.Max.X > Screen.X || Mark.Pill.Min.Y < 0. || Mark.Pill.Max.Y > Mark.Foot.Y) { Why += TEXT("a pill is cut; "); }
+				for (int32 J = 0; J < I; ++J) { if (Marks[J].Pill.Intersect(Mark.Pill)) { Why += FString::Printf(TEXT("the pills of %s and %s overlap; "), *Mark.Number.ToString(), *Marks[J].Number.ToString()); } }
+			}
+			const auto* Edge = Cast<UEvoUserWidget>(Hud.GetWidgetFromName(TEXT("EdgeCard")));
+			const int32 Hidden = Edge->HasAppeared() ? FCString::Atoi(*TextOf(FindIn(Hud, TEXT("EdgeCard"), TEXT("CountText"))).Replace(TEXT("\u202F"), TEXT("")).Replace(TEXT("\u00A0"), TEXT("")).Replace(TEXT(","), TEXT(""))) : 0;
+			if (Herds.IsEmpty()) { Why += TEXT("no herd; "); }
+			if (Sim->IsPaused() && Told + Hidden != All) { Why += FString::Printf(TEXT("%d on marks and %d at the edge out of %d; "), Told, Hidden, All); }
+			if (Chosen > 1 || (Marks.Num() == Herds.Num() && Chosen != 1)) { Why += FString::Printf(TEXT("%d marks chosen; "), Chosen); }
+			UE_LOG(LogEvolution, Display, TEXT("  interface marks: %d herds (largest %d), %d marks, %d animals out of sight of %d in herds, %d living (%s)"), Herds.Num(), Herds.IsEmpty() ? 0 : Herds[0].Count, Marks.Num(), Hidden, All, Living, *TextOf(FindIn(Hud, TEXT("EdgeCard"), TEXT("WhereText"))));
+		}
+		else if (Mode == TEXT("herd"))
+		{
+			// The herd the tray speaks of (second argument: its place) stands in the middle of the screen.
+			const TConstArrayView<FEvoHerd> Herds = UEvoHerdSubsystem::Get(&Hud)->GetHerds(Hud.GetChosenSpecies());
+			const int32 Now = Hud.GetFindTray()->GetHerd(), Wanted = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) - 1 : Now;
+			if (!Herds.IsValidIndex(Now)) { Why = TEXT("no herd is chosen"); }
+			else
+			{
+				const double Away = AwayFrom(*Player, FVector(Herds[Now].Middle)) / FMath::RadiansToDegrees(Sim->GetGrid().GetMeanCellAngle());
+				if (Now != Wanted % Herds.Num()) { Why = FString::Printf(TEXT("herd %d of %d instead of %d; "), Now + 1, Herds.Num(), Wanted + 1); }
+				if (Away > 2.5) { Why += FString::Printf(TEXT("the camera looks %.1f cells away; "), Away); }
+			}
+		}
+		else if (Mode == TEXT("search"))
+		{
+			// The last search led to an animal that answers it, and its card is open.
+			const FString Kind = Args.IsValidIndex(1) ? Args[1] : TEXT("random");
+			const EEvoSearch Search = Kind == TEXT("hungry") ? EEvoSearch::Hungry : Kind == TEXT("young") ? EEvoSearch::Young : Kind == TEXT("hunters") ? EEvoSearch::Hunters : EEvoSearch::Random;
+			const TArray<int32> Ids = UEvoFindTrayWidget::Find(*Sim, Search);
+			const FEvoCreature* Animal = Sim->FindCreature(Player->GetSelectedCreature());
+			if (!Animal) { Why = TEXT("no animal is shown"); }
+			else if (!Ids.Contains(Animal->Id)) { Why = TEXT("this animal does not answer the search"); }
+			else if (Hud.GetShelf() == EEvoShelf::Species && Hud.GetChosenSpecies() != Animal->SpeciesId) { Why = TEXT("the tray speaks of another species"); }
+			UE_LOG(LogEvolution, Display, TEXT("  interface search: %d animals for %s"), Ids.Num(), *Kind);
+		}
+		else if (Mode == TEXT("card"))
+		{
+			// The card of the animal met: whole on the screen, tied to it, never over it, and it says who, what it wants and what it lacks.
+			auto* Card = Cast<UEvoAnimalCardWidget>(Hud.GetWidgetFromName(TEXT("AnimalCard")));
+			const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect(), Place = Card->GetCachedGeometry().GetRenderBoundingRect(), Tray = Hud.GetFindTray()->GetCachedGeometry().GetRenderBoundingRect(), Line = Hud.GetLine()->GetCachedGeometry().GetRenderBoundingRect();
+			const FEvoCreature* Animal = Sim->FindCreature(Player->GetSelectedCreature());
+			FVector2D Body;
+			float Reach = 0.f;
+			const FEvoProjector View(*Player, Hud.GetCachedGeometry());
+			if (!Animal || !Card->HasAppeared() || Card->GetRenderOpacity() < 0.9f) { Why = TEXT("no card on screen"); }
+			else if (Card->GetCreature() != Animal->Id || (Args.IsValidIndex(1) && Args[1] == TEXT("followed") && Player->GetFollowedCreature() != Animal->Id)) { Why = TEXT("the card speaks of another animal"); }
+			else if (!Hud.LocateAnimal(View, Animal->Id, Body, Reach)) { Why = TEXT("the animal is out of sight"); }
+			else
+			{
+				const FVector2D On = Hud.GetCachedGeometry().LocalToAbsolute(Body);
+				const float Low = Hud.GetShelf() == EEvoShelf::Species ? Tray.Top : Line.Top;
+				if (Place.Left < Screen.Left || Place.Right > Screen.Right || Place.Top < Screen.Top || Place.Bottom > Low) { Why += FString::Printf(TEXT("the card stands at %.0f %.0f, %.0f x %.0f; "), Place.Left, Place.Top, Place.Right - Place.Left, Place.Bottom - Place.Top); }
+				if (Place.ExtendBy(FMargin(4.f)).ContainsPoint(FVector2f(On))) { Why += TEXT("the card hides the animal; "); }
+				for (const TCHAR* Name : { TEXT("WhoText"), TEXT("PlaceText"), TEXT("WantText"), TEXT("Need0"), TEXT("NeedWord0"), TEXT("Need1"), TEXT("Need2"), TEXT("KinText") }) { if (TextOf(Card->GetWidgetFromName(Name)).IsEmpty()) { Why += FString::Printf(TEXT("%s is empty; "), Name); } }
+				if (Card->GetWho().ToString() != EvoTell::Who(*Sim, *Animal).ToString()) { Why += TEXT("another name; "); }
+				// A ring closed around its feet, and a line that reaches the card.
+				bool bRing = false, bThread = false;
+				for (const FEvoAimLine& One : Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines())
+				{
+					bRing |= One.Points.Num() == 57 && One.Points[0].Equals(One.Points.Last(), 0.5f);
+					const float End = One.Points.IsEmpty() ? 0.f : float(Hud.GetCachedGeometry().LocalToAbsolute(FVector2D(One.Points.Last())).X);
+					bThread |= One.Points.Num() == 3 && (FMath::Abs(End - Place.Left) < 3.f || FMath::Abs(End - Place.Right) < 3.f);
+				}
+				if (!bRing) { Why += TEXT("no ring at its feet; "); }
+				if (!bThread) { Why += TEXT("no thread to the card; "); }
+				UE_LOG(LogEvolution, Display, TEXT("  interface card: \"%s\" / \"%s\" / \"%s\" / \"%s\""), *TextOf(Card->GetWidgetFromName(TEXT("WhoText"))), *TextOf(Card->GetWidgetFromName(TEXT("PlaceText"))), *TextOf(Card->GetWidgetFromName(TEXT("WantText"))), *TextOf(Card->GetWidgetFromName(TEXT("KinText"))));
+			}
+		}
+		else if (Mode == TEXT("edge"))
+		{
+			// It has walked out of the frame, on this side of the planet: its card waits at the edge, whole, with a thread that leads out of the screen.
+			const auto* Card = Cast<UEvoAnimalCardWidget>(Hud.GetWidgetFromName(TEXT("AnimalCard")));
+			const FVector2D Screen = Hud.GetCachedGeometry().GetLocalSize();
+			const FSlateRect Whole = Hud.GetCachedGeometry().GetRenderBoundingRect(), Place = Card->GetCachedGeometry().GetRenderBoundingRect();
+			FVector2D Body = FVector2D::ZeroVector;
+			float Reach = 0.f;
+			const bool bFront = Hud.LocateAnimal(FEvoProjector(*Player, Hud.GetCachedGeometry()), Player->GetSelectedCreature(), Body, Reach);
+			const TArray<FEvoAimLine>& Lines = Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines();
+			const FEvoAimLine* Thread = Lines.FindByPredicate([](const FEvoAimLine& One) { return One.Points.Num() == 3; });
+			if (!bFront || (Body.X > 0. && Body.X < Screen.X && Body.Y > 0. && Body.Y < Screen.Y - 124.)) { Why = TEXT("the animal is not out of the frame"); }
+			else if (!Card->HasAppeared()) { Why = TEXT("the card is closed"); }
+			else if (Place.Left < Whole.Left || Place.Right > Whole.Right || Place.Top < Whole.Top || Place.Bottom > Whole.Bottom) { Why = TEXT("the card is cut"); }
+			else if (!Thread) { Why = TEXT("no thread to the edge"); }
+		}
+		else if (Mode == TEXT("nocard"))
+		{
+			// Closed, nothing left of it over the world. After a death (second argument): the game says why.
+			const auto* Card = Cast<UEvoAnimalCardWidget>(Hud.GetWidgetFromName(TEXT("AnimalCard")));
+			const int32 Lines = Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines().Num();
+			if (Card->IsVisible() || Player->GetSelectedCreature() != INDEX_NONE || Player->GetFollowedCreature() != INDEX_NONE) { Why = TEXT("the card is still there"); }
+			else if (Lines > 0) { Why = FString::Printf(TEXT("%d lines are left"), Lines); }
+			if (Args.IsValidIndex(1) && Args[1] == TEXT("dead"))
+			{
+				const FString Said = Player->GetStatusMessage().ToString();
+				if (Said.IsEmpty()) { Why += TEXT("nothing is said; "); }
+				UE_LOG(LogEvolution, Display, TEXT("  interface death: \"%s\""), *Said);
+			}
+		}
+		else if (Mode == TEXT("life"))
+		{
+			// "Know more": the page of its life in the book, about the animal of the card.
+			if (!Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Life || Hud.GetBook()->GetSubject() != Player->GetSelectedCreature()) { Why = TEXT("the book is not open on this animal"); }
+		}
+		else if (Mode == TEXT("pick"))
+		{
+			// The mouse on each animal in sight finds it, or another one drawn closer to the mouse. Then on bare ground: none.
+			const FEvoProjector View(*Player, Hud.GetCachedGeometry());
+			int32 Tried = 0, Others = 0, Missed = 0;
+			double Seconds = 0.;
+			for (const FEvoCreature& C : Sim->GetCreatures())
+			{
+				FVector2D Body, Other;
+				float Reach = 0.f, Reach2 = 0.f;
+				if (!Hud.LocateAnimal(View, C.Id, Body, Reach) || Tried >= 60) { continue; }
+				const FVector2D On = Hud.GetCachedGeometry().LocalToAbsolute(Body);
+				const int32 Ground = GroundAt(*Player, Hud, Body);
+				if (Ground == INDEX_NONE || !Hud.GetCachedGeometry().IsUnderLocation(On) || Hud.BlocksPlanetAt(On)) { continue; }
+				Hud.SetTestMouse(On);
+				const double Start = FPlatformTime::Seconds();
+				const int32 Found = Hud.FindAnimal(Ground);
+				Seconds += FPlatformTime::Seconds() - Start;
+				++Tried;
+				if (Found == C.Id) { continue; }
+				if (Found != INDEX_NONE && Hud.LocateAnimal(View, Found, Other, Reach2) && FVector2D::Distance(Other, Body) <= FMath::Max(Reach2 * 1.1f, 18.f)) { ++Others; }
+				else { ++Missed; }
+			}
+			Hud.SetTestMouse({});
+			if (Tried < 2) { Why = FString::Printf(TEXT("only %d animals in sight"), Tried); }
+			if (Missed > 0) { Why += FString::Printf(TEXT("%d animals are missed; "), Missed); }
+			if (Others * 2 > Tried) { Why += FString::Printf(TEXT("%d animals hidden by others; "), Others); }
+			UE_LOG(LogEvolution, Display, TEXT("  interface pick: %d animals tried, %d behind another, %d missed, %.3f ms each"), Tried, Others, Missed, 1000. * Seconds / FMath::Max(Tried, 1));
 		}
 		else if (Mode == TEXT("tip"))
 		{
 			// The piece under the mouse is explained, whole on the screen, and the card never stands over it.
 			const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect(), Card = Hud.GetTip()->GetCachedGeometry().GetRenderBoundingRect();
-			if (!Hud.GetTip()->HasAppeared() || Hud.GetTip()->GetTitle().IsEmpty()) { Why = TEXT("nothing is explained"); }
+			if (!Hud.GetTip()->HasAppeared() || Hud.GetTip()->GetTitle().IsEmpty()) { Why = TEXT("nothing is explained: ") + Hud.DescribeHover(); }
 			else if (Card.Left < Screen.Left || Card.Top < Screen.Top || Card.Right > Screen.Right || Card.Bottom > Screen.Bottom) { Why = TEXT("the card is cut"); }
 			else { UE_LOG(LogEvolution, Display, TEXT("  interface tip: \"%s\""), *Hud.GetTip()->GetTitle()); }
 		}
@@ -715,10 +913,13 @@ namespace EvoInterfaceTests
 		}));
 
 	/** Clicks a button of any widget on screen by its name (pause menu, main menu, HUD). */
-	static FAutoConsoleCommandWithWorldAndArgs ClickCommand(TEXT("evo.Click"), TEXT("evo.Click <button>: clicks a button shown on screen, by the name it has in its Widget Blueprint"),
+	static FAutoConsoleCommandWithWorldAndArgs ClickCommand(TEXT("evo.Click"), TEXT("evo.Click <button> or <piece of the HUD>.<button>: clicks a button shown on screen, by the name it has in its Widget Blueprint"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			auto* Button = Args.IsEmpty() ? nullptr : Cast<UButton>(FindOnScreen(World, Args[0]));
+			FString Panel, Name = Args.IsEmpty() ? FString() : Args[0];
+			const auto* Player = PlayerOf(World);
+			const bool bInside = Name.Split(TEXT("."), &Panel, &Name) && Player && Player->GetHUDWidget();
+			auto* Button = Cast<UButton>(const_cast<UWidget*>(bInside ? FindIn(*Player->GetHUDWidget(), *Panel, *Name) : FindOnScreen(World, Name)));
 			if (Button && Button->GetIsEnabled()) { Button->OnClicked.Broadcast(); }
 			else { UE_LOG(LogEvolution, Error, TEXT("evo.Click: no button %s on screen"), Args.IsEmpty() ? TEXT("") : *Args[0]); }
 		}));
@@ -750,13 +951,54 @@ namespace EvoInterfaceTests
 			if (Player && Player->GetHoveredCell() != INDEX_NONE) { const int32 Cell = Player->GetHoveredCell(); Player->TestStroke({ Cell }); Player->SetTestCell(Cell); }
 		}));
 
-	static FAutoConsoleCommandWithWorldAndArgs HoverCommand(TEXT("evo.Hover"), TEXT("evo.Hover <x> <y>: the mouse of the checks rests there, on a screen of 1920 x 1080; evo.Hover off: nowhere"),
+	static FAutoConsoleCommandWithWorldAndArgs HoverCommand(TEXT("evo.Hover"), TEXT("evo.Hover <x> <y>: the mouse of the checks rests there, on a screen of 1920 x 1080; evo.Hover animal|ground|mark: on the animal closest to the middle, on bare ground, on the mark of a herd; evo.Hover off: nowhere"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* Player = PlayerOf(World);
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud) { return; }
-			if (Args.Num() < 2) { Hud->SetTestMouse({}); }
+			const FString Kind = Args.IsEmpty() ? FString() : Args[0];
+			const FGeometry& Whole = Hud->GetCachedGeometry();
+			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			if (Kind == TEXT("animal") || Kind == TEXT("ground"))
+			{
+				// The animal closest to the middle of the screen, or a point of the planet with no animal around.
+				const FEvoProjector View(*Player, Whole);
+				FVector2D Best(-1., -1.);
+				double Nearest = MAX_dbl;
+				auto Free = [&](const FVector2D& Point) { return Whole.IsUnderLocation(Whole.LocalToAbsolute(Point)) && !Hud->BlocksPlanetAt(Whole.LocalToAbsolute(Point)) && GroundAt(*Player, *Hud, Point) != INDEX_NONE; };
+				if (Kind == TEXT("animal"))
+				{
+					for (const FEvoCreature& C : Sim->GetCreatures())
+					{
+						FVector2D Body;
+						float Reach = 0.f;
+						const double Away = Hud->LocateAnimal(View, C.Id, Body, Reach) && Free(Body) ? FVector2D::Distance(Body, View.GetSize() * 0.5) : MAX_dbl;
+						if (Away < Nearest) { Nearest = Away; Best = Body; }
+					}
+				}
+				else
+				{
+					for (double Y = 200.; Y < 760. && Best.X < 0.; Y += 40.)
+					{
+						for (double X = 420.; X < View.GetSize().X - 420. && Best.X < 0.; X += 40.)
+						{
+							Hud->SetTestMouse(FVector2D(Whole.LocalToAbsolute(FVector2D(X, Y))));
+							if (Free(FVector2D(X, Y)) && Hud->FindAnimal(GroundAt(*Player, *Hud, FVector2D(X, Y))) == INDEX_NONE) { Best = FVector2D(X, Y); }
+						}
+					}
+				}
+				if (Best.X < 0.) { UE_LOG(LogEvolution, Error, TEXT("evo.Hover: no %s in sight"), *Kind); Hud->SetTestMouse({}); }
+				else { Hud->SetTestMouse(FVector2D(Whole.LocalToAbsolute(Best))); }
+			}
+			else if (Kind == TEXT("mark"))
+			{
+				const TArray<FEvoHerdMark>& Marks = Hud->GetMarks()->GetMarks();
+				const FEvoHerdMark* Mark = Marks.FindByPredicate([](const FEvoHerdMark& One) { return !One.bChosen; });
+				if (Mark) { Hud->SetTestMouse(FVector2D(Whole.LocalToAbsolute(Mark->Pill.GetCenter()))); }
+				else { UE_LOG(LogEvolution, Error, TEXT("evo.Hover: no other mark")); }
+			}
+			else if (Args.Num() < 2) { Hud->SetTestMouse({}); }
 			else { Hud->SetTestMouse(OnScreen(*Hud, FCString::Atod(*Args[0]), FCString::Atod(*Args[1]))); }
 		}));
 
@@ -848,6 +1090,61 @@ namespace EvoInterfaceTests
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			if (auto* Journal = UEvoJournalSubsystem::Get(World)) { Journal->AddEntry(FText::AsCultureInvariant(TEXT("Test")), EEvoJournalCategory::Danger, INDEX_NONE, INDEX_NONE, true); }
+		}));
+
+	static FAutoConsoleCommandWithWorldAndArgs ViewHerdsCommand(TEXT("evo.ViewHerds"), TEXT("evo.ViewHerds <altitude>: over the side of the planet where the species chosen has the most herds"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			const auto* Player = PlayerOf(World);
+			const UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
+			AEvoOrbitCameraPawn* Camera = Player ? Player->GetCameraPawn() : nullptr;
+			if (!Hud || !Camera) { return; }
+			const TConstArrayView<FEvoHerd> Herds = UEvoHerdSubsystem::Get(World)->GetHerds(Hud->GetChosenSpecies());
+			FVector3f Best = FVector3f::ForwardVector;
+			int32 Most = -1;
+			for (const FEvoHerd& Middle : Herds)
+			{
+				int32 Near = 0;
+				for (const FEvoHerd& Herd : Herds) { Near += (Herd.Middle | Middle.Middle) > 0.75f; }
+				if (Near > Most) { Most = Near; Best = Middle.Middle; }
+			}
+			Camera->JumpTo(Player->GetPlanet()->GetActorTransform().TransformVectorNoScale(FVector(Best)), Args.IsEmpty() ? 1.4f : FCString::Atof(*Args[0]));
+			UE_LOG(LogEvolution, Display, TEXT("evo.ViewHerds: %d herds of %d on this side"), Most, Herds.Num());
+		}));
+
+	static FAutoConsoleCommandWithWorldAndArgs ViewAwayCommand(TEXT("evo.ViewAway"), TEXT("evo.ViewAway <degrees> [altitude]: turns the camera that far from the animal whose card is open"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			const auto* Player = PlayerOf(World);
+			AEvoOrbitCameraPawn* Camera = Player ? Player->GetCameraPawn() : nullptr;
+			FVector Place;
+			if (!Camera || !Player->GetPlanet()->GetCreatureLocation(Player->GetSelectedCreature(), Place)) { UE_LOG(LogEvolution, Error, TEXT("evo.ViewAway: no animal")); return; }
+			const FVector Up = (Place - Player->GetPlanet()->GetPlanetCenter()).GetSafeNormal();
+			const FVector Turn = FVector::CrossProduct(Up, FVector::UpVector).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+			Camera->JumpTo(Up.RotateAngleAxis(Args.IsEmpty() ? 180.f : FCString::Atof(*Args[0]), FVector::CrossProduct(Turn, Up).GetSafeNormal()), Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 1.4f);
+		}));
+
+	/** The animal whose card is open dies, as any other. */
+	static FAutoConsoleCommandWithWorldAndArgs KillCommand(TEXT("evo.KillSelected"), TEXT("evo.KillSelected: the animal whose card is open dies (test worlds only)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const auto* Player = PlayerOf(World);
+			if (Sim && Player && Player->GetSelectedCreature() != INDEX_NONE) { Sim->DevKill(Player->GetSelectedCreature()); Sim->RunHeadless(Sim->GetStepDuration()); }
+		}));
+
+	/** A key sent through the windows of the engine, which keep some of them for themselves (Tab, the arrows). */
+	static FAutoConsoleCommandWithWorldAndArgs TypeCommand(TEXT("evo.Type"), TEXT("evo.Type <key>: the key goes through the windows of the engine first, as from the keyboard"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			const FKey Key = Args.IsEmpty() ? EKeys::Invalid : FKey(*Args[0]);
+			if (!Key.IsValid() || !FSlateApplication::IsInitialized()) { return; }
+			FSlateApplication& App = FSlateApplication::Get();
+			App.SetAllUserFocusToGameViewport();
+			const FKeyEvent Event(Key, FModifierKeysState(), App.GetUserIndexForKeyboard(), false, 0, 0);
+			const bool bTaken = App.ProcessKeyDownEvent(Event);
+			App.ProcessKeyUpEvent(Event);
+			UE_LOG(LogEvolution, Display, TEXT("evo.Type %s: %s"), *Key.ToString(), bTaken ? TEXT("taken") : TEXT("left"));
 		}));
 
 	static FAutoConsoleCommandWithWorldAndArgs ExtinctCommand(TEXT("evo.Extinct"), TEXT("evo.Extinct: every animal dies (test worlds only)"),

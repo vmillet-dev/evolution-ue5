@@ -88,6 +88,17 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|View")
 	int32 GetFollowedCreature() const;
+
+	/** The animal whose card is open beside it (INDEX_NONE: none). */
+	UFUNCTION(BlueprintPure, Category = "Evolution|View")
+	int32 GetSelectedCreature() const { return SelectedCreature; }
+
+	UFUNCTION(BlueprintCallable, Category = "Evolution|View")
+	void SelectCreature(int32 CreatureId);
+
+	/** Flies close to an animal and opens its card. */
+	void VisitCreature(int32 CreatureId);
+
 	AEvoPlanet* GetPlanet() const;
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|View")
@@ -159,6 +170,7 @@ protected:
 	void HandleUndo(const FInputActionValue& Value);
 	void HandleCycleHeatmap(const FInputActionValue& Value);
 	void HandleObserve(const FInputActionValue& Value);
+	void HandleNextHerd(const FInputActionValue& Value);
 	void HandlePowerSlot(int32 Slot);
 
 	UFUNCTION()
@@ -233,6 +245,7 @@ private:
 	int32 SelectedPowerIndex = INDEX_NONE;
 	int32 HoveredCell = INDEX_NONE;
 	int32 InspectedSpecies = 0;
+	int32 SelectedCreature = INDEX_NONE;
 	int32 PendingConfirmCell = INDEX_NONE;
 	FEvoStakes Stakes;
 	bool bHasStakes = false;

@@ -1,0 +1,107 @@
+# Meeting an animal (step 6 of Docs/INTERFACE.md): the one under the mouse, its card tied to it, followed, out of sight, dead. Test worlds only.
+wait 2
+evo.NewGame 1000
+evo.Skip 240
+evo.Speed 0
+evo.ViewHerd 0.14
+wait 1.2
+evo.CheckUI pick
+evo.Hover animal
+wait 1.3
+evo.CheckUI tip
+evo.Shot Survol
+wait 0.4
+evo.Press LeftMouseButton
+wait 0.8
+evo.CheckUI card
+evo.CheckUI geometry
+evo.Hover off
+wait 0.4
+evo.Shot Animal
+wait 0.4
+# Time runs: the card goes with the animal.
+evo.Speed 1
+wait 3
+evo.CheckUI card
+evo.Click FollowButton
+wait 1.8
+evo.CheckUI card followed
+evo.CheckUI geometry
+evo.Shot Suivi
+wait 0.4
+evo.Press P
+wait 0.6
+evo.CheckUI observe
+evo.CheckUI card followed
+evo.Shot Observer
+wait 0.4
+evo.Press P
+wait 0.5
+evo.Speed 0
+# Its page in the book, and back to it.
+evo.Click MoreButton
+wait 0.6
+evo.CheckUI life
+evo.CheckUI geometry
+evo.Press Escape
+wait 0.8
+evo.CheckUI card followed
+# A relative, the ground, a double click.
+evo.Hover ground
+wait 0.3
+evo.Press LeftMouseButton
+wait 0.6
+evo.CheckUI nocard
+evo.CheckUI shelf none
+evo.Hover animal
+wait 0.3
+evo.Press LeftMouseButton
+wait 0.12
+evo.Press LeftMouseButton
+wait 1.5
+evo.CheckUI card followed
+evo.Hover off
+evo.Press Escape
+wait 0.6
+evo.CheckUI nocard
+evo.CheckUI running
+# From farther away. Out of the frame, the card waits at the edge; behind the planet it closes by itself.
+evo.ViewHerd 0.5
+wait 0.8
+evo.CheckUI pick
+evo.Hover animal
+wait 0.3
+evo.Press LeftMouseButton
+wait 0.8
+evo.CheckUI card
+evo.Hover off
+evo.Shot DeLoin
+wait 0.4
+evo.ViewAway 30 0.5
+wait 0.8
+evo.CheckUI edge
+evo.CheckUI geometry
+evo.Shot AuBord
+wait 0.4
+evo.ViewAway 5 0.5
+wait 0.8
+evo.CheckUI card
+evo.ViewAway 170 1.4
+wait 1.8
+evo.CheckUI nocard
+# It dies: the card closes and the game says why.
+evo.ViewHerd 0.14
+wait 0.8
+evo.Hover animal
+wait 0.3
+evo.Press LeftMouseButton
+wait 0.8
+evo.Hover off
+evo.CheckUI card
+evo.KillSelected
+wait 0.7
+evo.CheckUI nocard dead
+evo.CheckUI geometry
+evo.Shot Mort
+wait 0.4
+evo.Quit

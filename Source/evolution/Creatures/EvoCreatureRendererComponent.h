@@ -45,6 +45,9 @@ public:
 	/** World position of a rendered creature (follow camera). */
 	bool GetCreatureLocation(int32 CreatureId, FVector& OutLocation) const;
 
+	/** Half of its length, and how high the middle of its body stands, as they are drawn (world units): for what the interface draws around it. */
+	bool GetCreatureSize(int32 CreatureId, float& OutHalfLength, float& OutMiddle) const;
+
 	/**
 	 * One animal standing still in a space of its own (X ahead, Z up, feet at the origin), as instances of the meshes the planet shows: same
 	 * assembly, close-up detail, neutral response to heat. For the pictures of the interface (UEvoPortraitSubsystem).

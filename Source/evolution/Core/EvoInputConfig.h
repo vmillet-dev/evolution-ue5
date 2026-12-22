@@ -68,7 +68,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gameplay")
 	TObjectPtr<UInputAction> Observe;
 
-	/** Hotkeys 1 to 9, in power order. */
+	/** Tab: the next herd of the species chosen (of the most numerous one when none is). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gameplay")
+	TObjectPtr<UInputAction> NextHerd;
+
+	/** Hotkeys 1 to 9, then 0: a family of tools, then a tool of it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gameplay")
 	TArray<TObjectPtr<UInputAction>> PowerSlots;
 };

@@ -1720,7 +1720,10 @@ Premier lot, sur la branche `interface/lot-1`, une étape par commit :
   planète saisi à la souris et année qui vient ; zone d'essai posée d'abord, question ensuite ; la Météorite annonce son vrai cratère. Anciens panneaux, favoris
   et onglets retirés. `interface_tools.txt` 55 contrôles (16:9, 4:3, 720 en anglais, grand texte), `interface_locked.txt` 8 ; 0,2 à 0,5 ms par image de plus
   que sans interface ; banc identique à `7E2`)*
-- [ ] Étape 6 : trouver les animaux, carte de l'animal reliée à lui.
+- [x] Étape 6 : trouver les animaux, carte de l'animal reliée à lui. *(un clic sur un portrait allume l'espèce : un repère par troupeau, une carte au bord pour ceux
+  qu'on ne voit pas ; second clic ou Tab : la caméra va au suivant ; recherches Affamés, Jeunes, Chasseurs, Au hasard ; un clic sur un animal ouvre sa carte,
+  reliée par un fil, avec un anneau à ses pieds, tenue au bord s'il sort du cadre, fermée avec la cause s'il meurt. `interface_find.txt` 39 contrôles et
+  `interface_animal.txt` 26 (16:9, 4:3, 720 en anglais, grand texte) ; repères 0,03 ms par image, carte 0,09 ms avec 2 000 animaux ; simulation non touchée)*
 - [ ] Étape 7 : lentilles et nouvelles.
 - [ ] Étape 8 : la pause en Verre.
 - [ ] Étape 9 : anciens widgets retirés, documents à jour, captures à côté des planches.

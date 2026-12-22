@@ -255,8 +255,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Animals of the interface: `UEvoPortraitSubsystem` (one real animal photographed in a `FPreviewScene`, asked for by `UEvoPortraitDisc` at each
   refresh), never a living view. Small planet: `UEvoMiniPlanetWidget` over `FEvoGlobePainter` (flat map painted on a worker thread) and
   `UEvoHerdSubsystem` (herds, one species per frame). Checks `-Checks interface_portraits`, cost `interface_cost.txt` alone on the machine.
-  HUD: `UEvoHUDWidget` holds what is open, one shelf (`EEvoShelf`: family of tools, lenses, card of a species) or one dialog at a time; the pieces are
-  `UEvoObjectivePanelWidget`, `UEvoTimePanelWidget`, `UEvoBottomLineWidget` (with `UEvoSpeciesStripWidget`), `UEvoSpeciesCardWidget`, `UEvoTipWidget`.
+  HUD: `UEvoHUDWidget` holds what is open, one shelf (`EEvoShelf`: family of tools, lenses, a species lit) or one dialog at a time; the pieces are
+  `UEvoObjectivePanelWidget`, `UEvoTimePanelWidget`, `UEvoBottomLineWidget` (with `UEvoSpeciesStripWidget`), `UEvoTipWidget`.
   Only what answers the mouse stops it (`BlocksPlanetAt`: a `HitTestInvisible` child lets the planet be clicked). Explanations: override `ReadTip`, no
   engine tooltip. Numbers of the living come from `UEvoCensusSubsystem`, words for places and states from `EvoTell` (never a cell number). Checks
   `-Checks interface_hud`, `-Checks interface_species`; `evo.Shelf`, `evo.Hover <x> <y>`; other screen shapes `CaptureUI.ps1 -Width 1440`.
@@ -265,6 +265,12 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Stakes: `DescribeStakes` fills `Title` / `Changes` (before, after) / `Facts` / `Possible`, and `Aims` / `Dangers` from which `DescribeResidents` counts the animals
   asked too much; told by `UEvoStakesCardWidget`. Lines over the world: one `UEvoAimWidget`, points through `FEvoProjector`. Numbers and words shared by the
   tools: `EvoPowerWords`. Checks `-Checks interface_tools`, `-Checks interface_locked`; `evo.TestUI aim [cell] [altitude]`, `evo.UseTool`; cost `interface_tools_cost.txt`.
+  Animals: `UEvoFindTrayWidget` (herds of a species one after the other, searches `EEvoSearch`), `UEvoMarksWidget` (one widget for all the marks), `UEvoEdgeCardWidget` (those out
+  of sight), `UEvoAnimalCardWidget` (the animal met: `AEvoPlayerController::SelectCreature` / `VisitCreature` / `FollowCreature`; the camera never follows an animal whose card is
+  closed). `UEvoHUDWidget` places them at each frame (`UpdateAnimal`, `UpdateMarks`) and finds the animal under the mouse (`FindAnimal`). Herds are bounded in size and keep their order
+  (`UEvoHerdSubsystem`). Checks `-Checks interface_find`, `-Checks interface_animal`; `evo.Hover animal|ground|mark`, `evo.Type <key>` (through Slate), `evo.ViewHerds <alt>`,
+  `evo.ViewAway <degrees> [alt]`, `evo.KillSelected`; cost `interface_find_cost.txt`. Several runs at once give frames of 300 ms while Slate counts 125 ms at most: time what the
+  player waits for with the real clock, and leave the checks a margin.
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 
 ## Generated content (important)

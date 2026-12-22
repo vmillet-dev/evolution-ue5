@@ -51,7 +51,7 @@ wait 0.35
 evo.Select 0
 evo.TestUI clear
 evo.Skip 150
-evo.Follow
+evo.Follow 9999
 evo.Heatmap 1
 wait 0.85
 evo.CheckUI geometry

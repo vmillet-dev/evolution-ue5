@@ -56,6 +56,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Camera")
 	bool IsFollowing() const { return FollowedCreature != INDEX_NONE; }
 
+	/** On its way to a place or to an animal, and still far from it. */
+	bool IsFlying() const { return bFlying; }
+
 	/** Direction, from the centre of the planet, of the ground in the middle of the screen (close to the ground the camera stands back from it). */
 	FVector GetFocusDirection() const { return Orientation.GetAxisX(); }
 	/** Direction of the top of the screen along the ground. */
@@ -165,6 +168,7 @@ private:
 
 	int32 FollowedCreature = INDEX_NONE;
 	bool bHasFocusTarget = false;
+	bool bFlying = false;
 	FVector FocusDirection = FVector::ForwardVector;
 
 	bool bWholeView = false;

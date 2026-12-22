@@ -100,6 +100,7 @@ void AEvoPlayerController::HandleSimulationStarted()
 	bApplyingPower = false;
 	ClearPower();
 	StopFollowing();
+	SelectedCreature = INDEX_NONE;
 	PendingConfirmCell = PlacedCell = HoveredCell = LastClickCell = LastStrokeCell = INDEX_NONE;
 	StatusMessage = FText::GetEmpty();
 	int32 Shown = 0, Most = 0;
@@ -155,6 +156,10 @@ void AEvoPlayerController::SetupInputComponent()
 	if (InputConfig->Observe)
 	{
 		Input->BindAction(InputConfig->Observe, ETriggerEvent::Started, this, &ThisClass::HandleObserve);
+	}
+	if (InputConfig->NextHerd)
+	{
+		Input->BindAction(InputConfig->NextHerd, ETriggerEvent::Started, this, &ThisClass::HandleNextHerd);
 	}
 	for (int32 Slot = 0; Slot < InputConfig->PowerSlots.Num(); ++Slot)
 	{
@@ -215,7 +220,9 @@ void AEvoPlayerController::UpdateHover()
 	RestCell = INDEX_NONE;
 	const AEvoPlanet* Planet = GetPlanet();
 	FVector WorldLocation, WorldDirection;
-	if (Planet && DeprojectMousePositionToWorld(WorldLocation, WorldDirection))
+	FVector2D Test = FVector2D::ZeroVector;
+	const bool bTest = HUDWidget && HUDWidget->GetTestPixel(Test);
+	if (Planet && (bTest ? DeprojectScreenPositionToWorld(Test.X, Test.Y, WorldLocation, WorldDirection) : DeprojectMousePositionToWorld(WorldLocation, WorldDirection)))
 	{
 		FVector Hit;
 		Planet->TraceCell(WorldLocation, WorldDirection, HoveredCell, Hit);
@@ -247,7 +254,7 @@ void AEvoPlayerController::UpdateBrush()
 			return;
 		}
 	}
-	else if (HoveredCell != INDEX_NONE)
+	else if (HoveredCell != INDEX_NONE && HUDWidget && HUDWidget->ReadsGround())
 	{
 		Planet->ShowBrush(HoveredCell, 0.f, ObserveBrushColor);
 		return;
@@ -466,8 +473,20 @@ void AEvoPlayerController::TestStroke(const TArray<int32>& Path)
 void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 {
 	UpdateHover();
+	// The mark of a herd answers first: it stands over the world, or over the sky beside it.
+	if (!GetSelectedPower() && HUDWidget && HUDWidget->PressMark())
+	{
+		return;
+	}
+	// The ground, or the sky beside the planet: closes the card of an animal, then what is open above the line.
+	auto Leave = [this]()
+	{
+		if (SelectedCreature != INDEX_NONE) { SelectCreature(INDEX_NONE); }
+		else if (HUDWidget && !HUDWidget->IsObserving()) { HUDWidget->ChooseSpecies(INDEX_NONE); }
+	};
 	if (HoveredCell == INDEX_NONE)
 	{
+		if (!GetSelectedPower() && HUDWidget && !HUDWidget->BlocksPlanetInput()) { Leave(); }
 		return;
 	}
 	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
@@ -483,9 +502,12 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 	const bool bDoubleClick = (Now - LastClickTime) < DoubleClickTime && bSameArea;
 	LastClickTime = Now;
 	LastClickCell = HoveredCell;
+	// The animal under the mouse, as it is drawn. A check aims at a cell, without a mouse: the closest one then.
+	auto Pick = [&]() { return TestCell != INDEX_NONE ? Simulation->FindCreatureNearCell(HoveredCell, 1) : HUDWidget ? HUDWidget->FindAnimal(HoveredCell) : INDEX_NONE; };
 	if (bDoubleClick && !GetSelectedPower())
 	{
-		const int32 Creature = Simulation->FindCreatureNearCell(HoveredCell, 1);
+		// The first click opened its card; the animal may have walked on since.
+		const int32 Creature = SelectedCreature != INDEX_NONE ? SelectedCreature : Pick();
 		if (Creature != INDEX_NONE)
 		{
 			FollowCreature(Creature);
@@ -496,12 +518,10 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 	UEvoPowerDefinition* Power = GetSelectedPower();
 	if (!Power)
 	{
-		// Empty hand: an animal opens the card of its species, the ground closes it.
-		const int32 Creature = Simulation->FindCreatureNearCell(HoveredCell, 1);
-		FEvoCreatureView View;
-		const bool bAnimal = Creature != INDEX_NONE && Simulation->GetCreatureView(Creature, View);
-		if (bAnimal) { SetInspectedSpecies(View.SpeciesId); }
-		if (HUDWidget && !HUDWidget->IsObserving() && (!bAnimal || HUDWidget->GetChosenSpecies() != View.SpeciesId)) { HUDWidget->ChooseSpecies(bAnimal ? View.SpeciesId : INDEX_NONE); }
+		// Empty hand: an animal opens its card.
+		const int32 Creature = Pick();
+		if (Creature != INDEX_NONE) { SelectCreature(Creature); }
+		else { Leave(); }
 		return;
 	}
 
@@ -612,6 +632,10 @@ void AEvoPlayerController::HandleCancel(const FInputActionValue& Value)
 	{
 		ClearPower();
 	}
+	else if (SelectedCreature != INDEX_NONE)
+	{
+		SelectCreature(INDEX_NONE);
+	}
 	else if (HUDWidget && HUDWidget->CloseShelf())
 	{
 		return;
@@ -697,6 +721,11 @@ void AEvoPlayerController::HandleObserve(const FInputActionValue& Value)
 	if (HUDWidget) { HUDWidget->ToggleObservation(); }
 }
 
+void AEvoPlayerController::HandleNextHerd(const FInputActionValue& Value)
+{
+	if (HUDWidget) { HUDWidget->NextHerd(); }
+}
+
 void AEvoPlayerController::HandlePowerSlot(int32 Slot)
 {
 	if (HUDWidget) { HUDWidget->PressDigit(Slot); }
@@ -762,6 +791,8 @@ void AEvoPlayerController::FocusCell(int32 Cell)
 	AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn();
 	if (Planet && CameraPawn && Planet->GetGrid() && Planet->GetGrid()->IsValidCell(Cell))
 	{
+		// Going elsewhere is leaving the animal met here.
+		SelectCreature(INDEX_NONE);
 		CameraPawn->FocusOnLocation(Planet->GetCellWorldPosition(Cell), 0.3f);
 	}
 }
@@ -772,11 +803,27 @@ void AEvoPlayerController::FollowCreature(int32 CreatureId)
 	{
 		CameraPawn->FollowCreature(CreatureId);
 	}
-	FEvoCreatureView View;
-	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this); Simulation && Simulation->GetCreatureView(CreatureId, View))
-	{
-		SetInspectedSpecies(View.SpeciesId);
-	}
+	SelectCreature(CreatureId);
+}
+
+void AEvoPlayerController::SelectCreature(int32 CreatureId)
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const FEvoCreature* Creature = Simulation ? Simulation->FindCreature(CreatureId) : nullptr;
+	SelectedCreature = Creature ? CreatureId : INDEX_NONE;
+	// The camera never stays tied to an animal whose card is closed.
+	if (GetFollowedCreature() != SelectedCreature) { StopFollowing(); }
+	if (Creature) { SetInspectedSpecies(Creature->SpeciesId); }
+}
+
+void AEvoPlayerController::VisitCreature(int32 CreatureId)
+{
+	FVector Location;
+	const AEvoPlanet* Planet = GetPlanet();
+	if (!Planet || !Planet->GetCreatureLocation(CreatureId, Location)) { return; }
+	StopFollowing();
+	if (AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn()) { CameraPawn->FocusOnLocation(Location, 0.14f); }
+	SelectCreature(CreatureId);
 }
 
 void AEvoPlayerController::StopFollowing()

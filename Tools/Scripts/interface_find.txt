@@ -1,0 +1,106 @@
+# Finding the animals without turning the planet (step 6 of Docs/INTERFACE.md): marks, next herd, edge of the screen, searches. Test worlds only.
+wait 2
+evo.NewGame 1000
+evo.BenchRun 20 5
+evo.Gallery close
+evo.Speed 0
+evo.Predators 6
+evo.Camera 1.4 15 0
+wait 1
+evo.CheckUI bar start
+evo.CheckUI shelf none
+# The first click on a portrait lights its species, the second goes to its largest herd, Tab to the next ones.
+evo.Shelf species 0
+wait 0.8
+evo.CheckUI shelf species
+evo.CheckUI marks
+evo.CheckUI bar
+evo.ViewHerds 1.4
+wait 1
+evo.CheckUI marks
+evo.CheckUI geometry
+evo.Shot Trouver
+wait 0.4
+evo.ViewHerds 0.75
+wait 1
+evo.CheckUI marks
+evo.CheckUI geometry
+evo.Shot TrouverPres
+wait 0.4
+evo.Shelf species 0
+wait 2.6
+evo.CheckUI herd 1
+evo.CheckUI marks
+evo.CheckUI geometry
+evo.Shot Troupeau
+wait 0.4
+evo.Press Tab
+wait 2.6
+evo.CheckUI herd 2
+evo.CheckUI marks
+evo.Type Tab
+wait 2.6
+evo.CheckUI herd 3
+evo.CheckUI marks
+# A mark, then the card at the edge.
+evo.ViewHerds 1.4
+wait 0.8
+evo.Hover mark
+wait 1.3
+evo.CheckUI tip
+evo.Press LeftMouseButton
+wait 2.6
+evo.CheckUI herd
+evo.Hover off
+evo.Click EdgeCard.Button
+wait 2.6
+evo.CheckUI herd
+evo.CheckUI marks
+# What a player looks for: the camera goes there and the card opens, the tray speaks of the same species.
+evo.Click HungryButton
+wait 2.6
+evo.CheckUI search hungry
+evo.CheckUI card
+evo.CheckUI geometry
+evo.Shot Affame
+wait 0.4
+evo.Click YoungButton
+wait 2.6
+evo.CheckUI search young
+evo.CheckUI card
+evo.Shot Jeune
+wait 0.4
+evo.Click HuntersButton
+wait 2.6
+evo.CheckUI search hunters
+evo.CheckUI card
+evo.CheckUI geometry
+evo.Shot Chasseur
+wait 0.4
+evo.Click RandomButton
+wait 2.6
+evo.CheckUI search random
+evo.CheckUI card
+# Escape closes the card, then the tray, and only then opens the menu.
+evo.Press Escape
+wait 0.6
+evo.CheckUI nocard
+evo.CheckUI shelf species
+evo.Press Escape
+wait 0.5
+evo.CheckUI shelf none
+evo.CheckUI running
+# Tab alone: the most numerous species. The herds walk, their marks go with them.
+evo.Press Tab
+wait 2.6
+evo.CheckUI shelf species
+evo.CheckUI herd 1
+evo.ViewHerds 1.4
+evo.Speed 10
+wait 4
+evo.CheckUI marks
+evo.Speed 0
+wait 1.5
+evo.CheckUI marks
+evo.CheckUI geometry
+evo.Quit

@@ -225,10 +225,11 @@ int32 UEvoMiniPlanetWidget::NativePaint(const FPaintArgs& Args, const FGeometry&
 	// Three layers for all the dots (outline, colour, hole of the far ones): drawn together.
 	TArray<TPair<FVector2D, bool>> Places;
 	for (const FDot& Dot : Dots) { bool bFront = false; const FVector2D P = Project(Dot.Middle, bFront); Places.Emplace(P, bFront); }
+	auto Shade = [&](int32 I, const FLinearColor& Colour) { return Chosen == INDEX_NONE || Dots[I].SpeciesId == Chosen ? Colour : UEvoUIStyle::WithAlpha(Colour, 0.3f); };
 	++Z;
-	for (int32 I = 0; I < Dots.Num(); ++I) { Disc(Places[I].Key, Places[I].Value ? DotSize : DotSize * 0.72, Places[I].Value ? Look.Ivory : Dots[I].Colour); }
+	for (int32 I = 0; I < Dots.Num(); ++I) { Disc(Places[I].Key, Places[I].Value ? DotSize : DotSize * 0.72, Shade(I, Places[I].Value ? Look.Ivory : Dots[I].Colour)); }
 	++Z;
-	for (int32 I = 0; I < Dots.Num(); ++I) { Disc(Places[I].Key, Places[I].Value ? DotSize - 3.f : DotSize * 0.72 - 3.f, Places[I].Value ? Dots[I].Colour : Look.Night); }
+	for (int32 I = 0; I < Dots.Num(); ++I) { Disc(Places[I].Key, Places[I].Value ? DotSize - 3.f : DotSize * 0.72 - 3.f, Shade(I, Places[I].Value ? Dots[I].Colour : Look.Night)); }
 	return Z;
 }
 

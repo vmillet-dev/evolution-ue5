@@ -2,6 +2,7 @@
 
 #include "UI/EvoTell.h"
 #include "UI/EvoCensusSubsystem.h"
+#include "Ecology/EvoFoodResource.h"
 #include "Planet/EvoHexGrid.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -30,6 +31,87 @@ FText EvoTell::Place(const UEvoSimulationSubsystem& Simulation, int32 Cell)
 		: Latitude > 60.f ? LOCTEXT("PlaceFarNorth", "{0} in the far north") : Latitude > 0.f ? LOCTEXT("PlaceNorth", "{0} in the north")
 		: Latitude < -60.f ? LOCTEXT("PlaceFarSouth", "{0} in the far south") : LOCTEXT("PlaceSouth", "{0} in the south");
 	return FText::Format(Side, Biome);
+}
+
+FText EvoTell::Stage(const FEvoCreature& C)
+{
+	const float Maturity = FMath::Max(C.Phenotype.MaturityAge, 0.1f), Through = (C.Age - Maturity) / FMath::Max(C.Phenotype.Lifespan - Maturity, 0.1f);
+	return C.Age < 0.3f * Maturity ? LOCTEXT("StageNewborn", "newborn") : C.Age < Maturity ? LOCTEXT("StageYoung", "young") : Through < 0.35f ? LOCTEXT("StageYoungAdult", "young adult")
+		: Through < 0.75f ? LOCTEXT("StageAdult", "adult") : LOCTEXT("StageOld", "old");
+}
+
+FText EvoTell::Who(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& C)
+{
+	const FEvoSpecies* Species = Simulation.FindSpecies(C.SpeciesId);
+	return FText::Format(LOCTEXT("Who", "{0}, {1}"), Species ? Species->Name : FText::GetEmpty(), Stage(C));
+}
+
+FText EvoTell::Urgency(float Value)
+{
+	return Value < 0.05f ? NSLOCTEXT("EvoBook", "NeedNone", "none") : Value < 0.45f ? NSLOCTEXT("EvoBook", "NeedSlight", "slight") : Value < 0.8f ? NSLOCTEXT("EvoBook", "NeedStrong", "strong") : NSLOCTEXT("EvoBook", "NeedUrgent", "urgent");
+}
+
+FText EvoTell::Want(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& C)
+{
+	const UEvoFoodResource* Meal = C.State != EEvoCreatureState::Gliding && C.MealFood >= 0 ? Simulation.GetFood(C.MealFood) : nullptr;
+	const FText Does = FText::Format(LOCTEXT("Sentence", "{0}."), Meal ? FText::Format(NSLOCTEXT("EvoLife", "DoesEat", "Eats: {0}"), Small(Meal->DisplayName)) : Simulation.DescribeIntention(C));
+	FText Why;
+	for (const FEvoNeed& Need : Simulation.GetNeeds(C.Id)) { if (Need.Id == FName(TEXT("Fear")) && Need.Urgency >= 0.75f) { Why = LOCTEXT("WhyHunter", "A hunter is close."); } }
+	const float Reserve = C.Energy / FMath::Max(C.Phenotype.MaxEnergy, 1.f);
+	if (Why.IsEmpty() && Reserve < 0.5f)
+	{
+		if (C.Diet != EEvoDiet::Herbivore)
+		{
+			if (Simulation.HuntingOpportunity(C.Cell) < 0.3f) { Why = LOCTEXT("WhyNoPrey", "Hardly any prey within reach."); }
+		}
+		else
+		{
+			// The food this body gets the most from in its layer: how much is left where it stands.
+			int32 Best = INDEX_NONE;
+			float Value = 0.f;
+			for (int32 F = 0; F < Simulation.GetNumFoods(); ++F)
+			{
+				const UEvoFoodResource* Food = Simulation.GetFood(F);
+				const float Worth = Food && static_cast<uint8>(Food->Layer) == C.Layer ? Simulation.GetFoodValue(C.Phenotype, C.Archetype, F) : 0.f;
+				if (Worth > Value) { Value = Worth; Best = F; }
+			}
+			if (Best != INDEX_NONE && Simulation.GetFoodAmount(Best, C.Cell) < 0.12f * Simulation.GetFoodDisplayMax(Best))
+			{
+				Why = Best == C.MealFood ? LOCTEXT("WhyLastFood", "Hardly any is left here.") : FText::Format(LOCTEXT("WhyNoFood", "{0}: hardly any left here."), Simulation.GetFood(Best)->DisplayName);
+			}
+		}
+	}
+	if (Why.IsEmpty() && C.Ecology.Fever > 0.f) { Why = LOCTEXT("WhyFever", "It is ill."); }
+	return Why.IsEmpty() ? Does : FText::Format(LOCTEXT("TwoSentences", "{0} {1}"), Does, Why);
+}
+
+FText EvoTell::Kin(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& C, TArray<int32>& OutIds)
+{
+	OutIds.Reset();
+	const FEvoLifeRegistry& Life = Simulation.GetLifeRegistry();
+	const FEvoFamily Family = Simulation.GetFamily(C.Id);
+	const FEvoHexGrid& Grid = Simulation.GetGrid();
+	const FVector3f Here = Grid.GetCellCenter(C.Cell);
+	const float Close = FMath::Cos(3.2f * Grid.GetMeanCellAngle());
+	auto Near = [&](int32 Index) -> int32
+	{
+		if (!Life.Ids.IsValidIndex(Index) || Life.Died[Index] >= 0.f) { return INDEX_NONE; }
+		const FEvoCreature* Other = Simulation.FindCreature(Life.Ids[Index]);
+		return Other && (Grid.GetCellCenter(Other->Cell) | Here) >= Close ? Other->Id : INDEX_NONE;
+	};
+	TArray<FText> Parts;
+	auto One = [&](int32 Index, const FText& Role) { const int32 Id = Near(Index); if (Id != INDEX_NONE) { OutIds.Add(Id); Parts.Add(Role); } };
+	auto Several = [&](const TArray<int32>& Indices, const FText& Role)
+	{
+		int32 Count = 0;
+		for (const int32 Index : Indices) { const int32 Id = Near(Index); if (Id != INDEX_NONE) { OutIds.Add(Id); ++Count; } }
+		if (Count > 0) { Parts.Add(FText::Format(Role, Count)); }
+	};
+	One(Family.Mother, LOCTEXT("KinMother", "its mother"));
+	One(Family.Father, LOCTEXT("KinFather", "its father"));
+	Several(Family.Children, LOCTEXT("KinChildren", "{0} young"));
+	Several(Family.Siblings, LOCTEXT("KinSiblings", "{0} {0}|plural(one=sibling,other=siblings)"));
+	return Parts.IsEmpty() ? LOCTEXT("KinNone", "No close relative nearby") : FText::Format(LOCTEXT("KinNear", "Close by: {0}"), FText::Join(LOCTEXT("KinComma", ", "), Parts));
 }
 
 FText EvoTell::State(const UEvoSimulationSubsystem& Simulation, const FEvoSpeciesReading& Reading)

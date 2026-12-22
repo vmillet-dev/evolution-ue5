@@ -724,3 +724,10 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   `interface` 34, `interface_hud` 41, `interface_species` 10, `ui.txt` 21, livre 8, labo 6 ; édition, leviers, recherche, chronique, vie et départs sans échec ; banc
   identique à `7E2` (30 graines). Ils ont attrapé un texte de tuile réduit à zéro, l'axe sous la saison et l'étiquette de l'axe sur la carte de l'année en 4:3. Coût, 2 000 animaux :
   3,62 ms par image sans interface, 3,82 à 4,19 plateau ouvert, 3,85 à 4,16 outil en main ; aucune image au-delà de 6,94 ms.
+- 2026-12-22 (soir) · Interface, étape 6 : trouver et rencontrer. Un clic sur un portrait allume l'espèce (repère par troupeau, carte au bord pour les animaux hors de vue), un second
+  clic ou Tab mène au troupeau suivant ; quatre recherches (Affamés, Jeunes, Chasseurs, Au hasard) y vont et ouvrent la carte. L'animal sous la souris est celui qu'on voit, plus le
+  premier de la case : son nom au survol, sa carte au clic (envie, trois besoins, proches, fiche, suivre), reliée par un fil, anneau à ses pieds ; elle attend au bord s'il sort du
+  cadre et se ferme avec la cause s'il meurt. Ancienne étiquette de suivi et `WBP_SpeciesCard` retirées. Contrôles : `interface_find` 39 et `interface_animal` 26 (16:9, 4:3, 720 en
+  anglais, grand texte), `interface_hud` 42, `interface_tools` 55, `interface` 34, `interface_leave` 10, `ui.txt` 21, livre 8, labo 6 ; édition, leviers, recherche, chronique, vie et
+  départs sans échec ; aucun fichier de `Simulation/` touché. La mesure à 2 000 animaux a montré qu'une espèce étendue à tout un continent ne faisait qu'un troupeau, au milieu
+  parfois en mer : leur taille est maintenant bornée. Coût : 4,07 ms par image au repos contre 4,10 espèce allumée ; 3,74 sans interface contre 3,83 animal suivi avec sa carte.

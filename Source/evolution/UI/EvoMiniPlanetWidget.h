@@ -34,6 +34,9 @@ public:
 	/** The cell a click at this point flies to (INDEX_NONE: outside the globe). */
 	int32 GetCellAt(const FVector2D& Point) const;
 
+	/** The herds of a species stand out, the others fade (INDEX_NONE: all alike). */
+	void SetChosen(int32 SpeciesId) { Chosen = SpeciesId; }
+
 	/** Only the disc: the planet can be clicked around it. */
 	virtual bool CoversPoint(const FVector2D& ScreenPoint) const override;
 
@@ -86,6 +89,7 @@ private:
 	/** The dot under a point (INDEX_NONE: none). */
 	int32 FindDot(const FVector2D& Point) const;
 
+	int32 Chosen = INDEX_NONE;
 	FEvoGlobePainter Painter;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Map;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Skin;

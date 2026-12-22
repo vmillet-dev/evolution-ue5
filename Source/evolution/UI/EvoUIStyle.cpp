@@ -71,12 +71,12 @@ FSlateFontInfo UEvoUIStyle::MakeFont(float Pixels, EEvoFontWeight Weight) const
 	return Out;
 }
 
-FSlateBrush UEvoUIStyle::MakeBox(const FLinearColor& Fill, float Radius, const FLinearColor& Outline, float OutlineWidth)
+FSlateBrush UEvoUIStyle::MakeBox(const FLinearColor& Fill, float Corner, const FLinearColor& Outline, float OutlineWidth)
 {
 	FSlateBrush Brush;
 	Brush.DrawAs = ESlateBrushDrawType::RoundedBox;
 	Brush.TintColor = FSlateColor(Fill);
-	Brush.OutlineSettings.CornerRadii = FVector4(Radius, Radius, Radius, Radius);
+	Brush.OutlineSettings.CornerRadii = FVector4(Corner, Corner, Corner, Corner);
 	Brush.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
 	Brush.OutlineSettings.Color = FSlateColor(Outline);
 	Brush.OutlineSettings.Width = OutlineWidth;

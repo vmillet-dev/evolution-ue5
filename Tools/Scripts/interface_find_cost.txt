@@ -1,0 +1,45 @@
+# Cost of the marks and of the card of an animal (step 6 of Docs/INTERFACE.md) with 2 000 animals: the same view at rest, then with a species lit (marks,
+# dots, card at the edge); the same animal followed with its card, then without any interface. Twice for the marks. Alone on the machine:
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\interface_find_cost.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.PlantGrowthScale 8
+evo.NewGame 8919
+evo.Menagerie 9 460 5
+evo.Gallery close
+evo.Skip 20
+evo.Shelf species 0
+wait 0.6
+evo.ViewHerds 1.2
+evo.Press Escape
+wait 1.5
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Shelf species 0
+wait 0.5
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Speed 0
+wait 0.6
+evo.CheckUI marks
+evo.MiniPlanet
+evo.Shot MarksCost
+wait 0.6
+evo.Press Escape
+wait 0.5
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Shelf species 0
+wait 0.5
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Press Escape
+evo.Follow 0
+wait 1.5
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Components none
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Quit
