@@ -1232,6 +1232,8 @@ private:
 	double LastTickMs = 0.0;
 	/** What the game thread needs per frame besides the steps (milliseconds, smoothed), and the time left to the steps. */
 	double RestOfFrameMs = 0.0;
+	/** Time the render thread or the graphics card needs for a frame, single late frames smoothed out. */
+	double DrawingMs = 0.0;
 	double ComputeFrameBudget();
 	double DroppedSeconds = 0.0;
 	FEvoStepProfile* StepProfile = nullptr;

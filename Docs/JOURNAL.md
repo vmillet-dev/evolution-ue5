@@ -669,3 +669,9 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
 - **2026-12-22 — Décisions sur les performances.** Fluidité avant vitesse, pas d'éclairage par rebond des plantes et des créatures, interface
   redessinée à chaque image, plan du fil de simulation reporté. Réglages déjà en place : aucun code changé. Performances et nettoyage passent
   sur `main`.
+- **2026-12-22 — Images isolées de 10 à 15 ms expliquées et corrigées.** Trace Unreal Insights : toutes les 0,35 s, le terrain renvoyait d'un bloc
+  tous ses sommets pour rafraîchir ses couleurs ; à ×100, le budget des pas ajoutait une troisième image lente. Envoi étalé sur 0,2 s
+  (`ColorRefreshSpread`), morceaux inchangés non renvoyés, ombres non refaites, budget insensible à un retard isolé. Même session :
+  image la plus lente sur cent de 11,4–11,8 à 5,6–5,8 ms à ×1 et de 12,8–13,9 à 8,6 ms à ×100. Vérifié : 30 graines et 30 rejeux identiques à 7E2,
+  `evo.TestCamera` réussi, captures (relief modifié, carte, sol) identiques à l'ancien code au bruit près. `evo.FrameCost` affiche la part
+  d'images de plus de 9 ms et ne compte plus la préparation du monde.

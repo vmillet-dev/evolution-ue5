@@ -60,6 +60,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain")
 	float ColorRefreshInterval = 0.35f;
 
+	/**
+	 * Real seconds over which a colour refresh sends the chunks to the graphics card, a few per frame (0: all in one frame, which
+	 * then takes 10 to 15 ms). Changes made by the player and map switches always show at once.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain", meta = (ClampMin = "0"))
+	float ColorRefreshSpread = 0.2f;
+
 	/** Each fan triangle of a cell is split into this many rows (finer coastlines and slopes, more vertices). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Shape", meta = (ClampMin = "1", ClampMax = "8"))
 	int32 CellSubdivisions = 4;
@@ -129,6 +136,7 @@ public:
 
 protected:
 	virtual void OnRegister() override;
+	virtual void SendRenderTransform_Concurrent() override;
 
 private:
 	struct FChunkMesh
@@ -138,6 +146,9 @@ private:
 		TArray<FVector2D> UVs;
 		TArray<int32> Triangles;
 		TArray<FLinearColor> Colors;
+		TArray<FColor> SentColors;			// as last sent to the section
+		bool bColorsChanged = false;		// SentColors differ from what the section shows
+		bool bGeometryChanged = false;		// rebuilt since the section was last sent
 		TArray<FIntVector> VertexCells;		// cells blended into the vertex colour
 		TArray<FVector3f> VertexWeights;	// their smooth weights (sum 1)
 		int32 Subdivisions = 0;				// rows of each fan triangle when built
@@ -148,7 +159,8 @@ private:
 	void RebuildSurface(const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes, TArray<int32>* OutDirtyChunks);
 	void BuildChunkGeometry(int32 Chunk, const FEvoHexGrid& Grid);
 	void ComputeCellColors();
-	void ApplyColors();
+	/** Blends the cell colours into the vertices of these chunks and sends the chunks that look different. */
+	void ApplyColors(int32 FirstChunk, int32 LastChunk);
 	void SubmitChunk(int32 Chunk);
 	void EnsureMaterialInstance();
 
@@ -167,6 +179,15 @@ private:
 	int64 LastColoredStep = -1;
 	int32 LastExperimentVersion = INDEX_NONE;
 	float ColorTimer = 0.f;
+	/** Next chunk of the refresh under way (INDEX_NONE: none), and the fraction of a chunk owed to the next frame. */
+	int32 NextColorChunk = INDEX_NONE;
+	float ColorChunkShare = 0.f;
+	/** What the renderer last heard of the place of the planet. */
+	const FPrimitiveSceneProxy* PlacedProxy = nullptr;
+	FMatrix PlacedMatrix = FMatrix::Identity;
+	FBoxSphereBounds PlacedBounds = FBoxSphereBounds(ForceInit);
+	/** A new relief casts new shadows even inside the same bounds. */
+	bool bReliefSent = false;
 	bool bColorsDirty = true;
 
 	UPROPERTY(Transient)

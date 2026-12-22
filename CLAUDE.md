@@ -152,6 +152,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `camera_check.txt` (drawing never changes the simulation), `lighting_views.txt` (`evo.IndirectLighting 15|0`). Rules: a system
   may use `EvoParallel::Cells` only when each cell or animal writes its own values and draws nothing; never copy
   `FEvoCreature` / `FEvoPhenotype` with memcpy (genome, origins and developed body live apart, behind references);
+  anything sent to the graphics card on a
+  timer is spread over frames (terrain colours: `ColorRefreshSpread`; flora ranges) and never resends what did not change;
   `GetMeals` keeps what a body gets from each food until `ComputeMealRules` changes: add there any new setting read by
   `EvaluateFoodAccess`; an animal's step is a chain of parts (`AgeCreature` ... `SettleStep`, `FLivingStep` carries values from one to the
   next), inlined in `UpdateCreatures`: a new rule goes in its part, and their order is part of the results; genetic distances go through

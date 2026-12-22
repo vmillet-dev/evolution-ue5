@@ -213,15 +213,26 @@ void UEvoPlanetTerrainComponent::TickComponent(float DeltaTime, ELevelTick TickT
 		bColorsDirty = true;
 	}
 
+	// Every chunk of a refresh shows the same moment: the cell colours stay as they are until the last one is sent.
 	ColorTimer -= DeltaTime;
-	if (bColorsDirty || LastExperimentVersion != Simulation->GetExperimentVersion() || (ColorTimer <= 0.f && Simulation->GetStepCount() != LastColoredStep))
+	const bool bAtOnce = bColorsDirty || LastExperimentVersion != Simulation->GetExperimentVersion();
+	if (bAtOnce || (NextColorChunk == INDEX_NONE && ColorTimer <= 0.f && Simulation->GetStepCount() != LastColoredStep))
 	{
 		ColorTimer = ColorRefreshInterval;
 		LastColoredStep = Simulation->GetStepCount();
 		LastExperimentVersion = Simulation->GetExperimentVersion();
 		ComputeCellColors();
-		ApplyColors();
 		bColorsDirty = false;
+		NextColorChunk = 0;
+		ColorChunkShare = bAtOnce ? Chunks.Num() : 0.f;
+	}
+	if (NextColorChunk != INDEX_NONE)
+	{
+		ColorChunkShare += ColorRefreshSpread > 0.f ? Chunks.Num() * DeltaTime / ColorRefreshSpread : Chunks.Num();
+		const int32 Last = FMath::Min(Chunks.Num(), NextColorChunk + FMath::FloorToInt(ColorChunkShare));
+		ColorChunkShare -= Last - NextColorChunk;
+		ApplyColors(NextColorChunk, Last);
+		NextColorChunk = Last < Chunks.Num() ? Last : INDEX_NONE;
 	}
 }
 
@@ -352,6 +363,7 @@ void UEvoPlanetTerrainComponent::BuildChunkGeometry(int32 Chunk, const FEvoHexGr
 		}
 	}
 	Mesh.Colors.SetNumZeroed(Mesh.Positions.Num());
+	Mesh.bGeometryChanged = true;
 }
 
 void UEvoPlanetTerrainComponent::ComputeCellColors()
@@ -496,7 +508,7 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 	}
 }
 
-void UEvoPlanetTerrainComponent::ApplyColors()
+void UEvoPlanetTerrainComponent::ApplyColors(int32 FirstChunk, int32 LastChunk)
 {
 	const AEvoPlanet* Planet = GetPlanet();
 	const FEvoHexGrid* Grid = Planet ? Planet->GetGrid() : nullptr;
@@ -511,9 +523,11 @@ void UEvoPlanetTerrainComponent::ApplyColors()
 	const bool bHeatmap = ActiveLayer.Source != EEvoHeatmapSource::Biomes;
 	const float Sharpness = FMath::Max(1.f, HeatmapSharpness);
 
-	ParallelFor(Chunks.Num(), [&](int32 Chunk)
+	ParallelFor(LastChunk - FirstChunk, [&](int32 Index)
 	{
-		FChunkMesh& Mesh = Chunks[Chunk];
+		FChunkMesh& Mesh = Chunks[FirstChunk + Index];
+		Mesh.bColorsChanged |= Mesh.SentColors.Num() != Mesh.Positions.Num();
+		Mesh.SentColors.SetNum(Mesh.Positions.Num());
 		for (int32 V = 0; V < Mesh.Positions.Num(); ++V)
 		{
 			const FIntVector& Cells = Mesh.VertexCells[V];
@@ -527,9 +541,12 @@ void UEvoPlanetTerrainComponent::ApplyColors()
 			FLinearColor Color = CellColors[Cells.X] * W.X + CellColors[Cells.Y] * W.Y + CellColors[Cells.Z] * W.Z;
 			Color.A = bHeatmap ? 0.f : CellSnow[Cells.X] * W.X + CellSnow[Cells.Y] * W.Y + CellSnow[Cells.Z] * W.Z;
 			Mesh.Colors[V] = Color;
+			const FColor Sent = Color.ToFColor(false);
+			Mesh.bColorsChanged |= Sent != Mesh.SentColors[V];
+			Mesh.SentColors[V] = Sent;
 		}
 	});
-	for (int32 Chunk = 0; Chunk < Chunks.Num(); ++Chunk)
+	for (int32 Chunk = FirstChunk; Chunk < LastChunk; ++Chunk)
 	{
 		if (Chunks[Chunk].Positions.Num() > 0)
 		{
@@ -545,7 +562,7 @@ void UEvoPlanetTerrainComponent::SubmitChunk(int32 Chunk)
 	if (!Mesh.bCreated || GetNumSections() <= Chunk || GetProcMeshSection(Chunk) == nullptr || GetProcMeshSection(Chunk)->ProcVertexBuffer.Num() != Mesh.Positions.Num()
 		|| GetProcMeshSection(Chunk)->ProcIndexBuffer.Num() != Mesh.Triangles.Num())
 	{
-		CreateMeshSection_LinearColor(Chunk, Mesh.Positions, Mesh.Triangles, Mesh.Normals, Mesh.UVs, Mesh.Colors, NoTangents, false, false);
+		CreateMeshSection(Chunk, Mesh.Positions, Mesh.Triangles, Mesh.Normals, Mesh.UVs, Mesh.SentColors, NoTangents, false);
 		EnsureMaterialInstance();
 		if (MaterialInstance)
 		{
@@ -553,10 +570,34 @@ void UEvoPlanetTerrainComponent::SubmitChunk(int32 Chunk)
 		}
 		Mesh.bCreated = true;
 	}
-	else
+	else if (Mesh.bGeometryChanged)
 	{
-		UpdateMeshSection_LinearColor(Chunk, Mesh.Positions, Mesh.Normals, Mesh.UVs, Mesh.Colors, NoTangents, false);
+		UpdateMeshSection(Chunk, Mesh.Positions, Mesh.Normals, Mesh.UVs, Mesh.SentColors, NoTangents);
+		bReliefSent = true;
 	}
+	else if (Mesh.bColorsChanged)
+	{
+		// Empty arrays: the section keeps its normals and coordinates.
+		UpdateMeshSection(Chunk, Mesh.Positions, TArray<FVector>(), TArray<FVector2D>(), Mesh.SentColors, NoTangents);
+	}
+	Mesh.bGeometryChanged = Mesh.bColorsChanged = false;
+}
+
+void UEvoPlanetTerrainComponent::SendRenderTransform_Concurrent()
+{
+	// Updating a section asks for the transform to be sent again, and the renderer then redoes the shadows of the whole planet:
+	// new colours alone move nothing.
+	const FMatrix Matrix = GetRenderMatrix();
+	if (SceneProxy && SceneProxy == PlacedProxy && Matrix.Equals(PlacedMatrix, 0.0) && Bounds == PlacedBounds && !bReliefSent)
+	{
+		UActorComponent::SendRenderTransform_Concurrent();
+		return;
+	}
+	PlacedProxy = SceneProxy;
+	PlacedMatrix = Matrix;
+	PlacedBounds = Bounds;
+	bReliefSent = false;
+	Super::SendRenderTransform_Concurrent();
 }
 
 void UEvoPlanetTerrainComponent::BuildPreview(const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes)
@@ -603,5 +644,5 @@ void UEvoPlanetTerrainComponent::BuildPreview(const FEvoHexGrid& Grid, TConstArr
 		}
 		CellColors[Cell] = Color;
 	}
-	ApplyColors();
+	ApplyColors(0, Chunks.Num());
 }

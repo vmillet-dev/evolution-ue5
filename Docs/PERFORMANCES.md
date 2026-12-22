@@ -21,8 +21,8 @@ Même monde avant et après : graine 8919 sur sol fertile, minute 15, 1 997 anim
 - Orbite à ×1 : 234 images/s après. La mesure d'avant manque dans ce monde ; dans l'autre monde d'essai elle était de 103 images/s.
 - ×10, mesuré après seulement : 228 / 257 / 278 images/s (orbite, mi-hauteur, sol), vitesse demandée atteinte.
 - 2560 × 1440, après : 197 / 225 / 229 images/s à ×1, 159 à 160 à ×100.
-- **Ce sont des moyennes.** Images plus lentes que 6,94 ms : environ 2 % à ×1 et 15 % à ×100, contre 100 % avant à ×100. La plus
-  lente sur cent prend 10 à 13 ms.
+- **Ce sont des moyennes.** Images plus lentes que 6,94 ms : environ 2 % à ×1 et 15 % à ×100, contre 100 % avant à ×100. Les pics
+  de 10 à 15 ms relevés ce jour-là sont corrigés depuis : voir *Images isolées*.
 
 Coût d'un pas de simulation à 1 997 animaux :
 
@@ -112,7 +112,31 @@ donc 3,2 ms : 4 pas à 0,7 ms. Le coût du pas est maintenant réparti sur des d
 La piste sérieuse est de faire tourner la simulation à côté de l'affichage, pendant que personne ne la lit :
 [PLAN_FIL_SIMULATION.md](PLAN_FIL_SIMULATION.md) (étapes, risques, gain attendu ×85 à ×95). Rien n'est encore codé.
 
-Les images isolées de 10 à 13 ms restent aussi à expliquer.
+## Images isolées de 10 à 15 ms : cause et correction (22/12/2026)
+
+Trouvées dans une trace Unreal Insights : deux images lentes de suite, exactement toutes les 0,35 s.
+
+- **Cause.** Le terrain recalculait ses couleurs toutes les 0,35 s et renvoyait d'un bloc tous les sommets de la planète, même inchangés :
+  ~5 ms sur le fil principal, puis ~10 ms sur le fil de rendu, que l'image suivante attendait. En pause, rien n'est recolorié et aucune
+  image ne dépasse 5,2 ms.
+- **À ×100, une troisième image lente** suivait : le budget des pas voyait le fil de rendu en retard et donnait aussitôt plus de temps à la
+  simulation.
+- **Correction.** Les 20 morceaux du terrain partent sur 0,2 s (`ColorRefreshSpread`, 0 = l'ancien envoi) ; ceux dont les couleurs n'ont pas
+  changé ne partent pas ; de nouvelles couleurs ne refont plus les ombres de la planète. Un geste du joueur et un changement de carte
+  s'affichent toujours d'un coup. Le budget des pas ignore un retard isolé.
+
+Même session, 1 997 animaux, ancien code puis nouveau (orbite / mi-hauteur / sol) :
+
+| | Image la plus lente sur cent | Images de plus de 9 ms | Vitesse réelle |
+|---|---|---|---|
+| ×1 | 11,5 / 11,8 / 11,4 → **5,8 / 5,6 / 5,8 ms** | 2 % → **0 %** | ×1 |
+| ×100 | 13,8 / 13,9 / 12,8 → **8,6 / 8,6 / 8,6 ms** | 4 à 5 % → **0,2 à 0,4 %** | ×31 / ×35 / ×35 → ×33 / ×37 / ×39 |
+
+La machine était plus chargée que pour le tableau du haut (0,9 ms le pas au lieu de 0,7) : comparer les deux colonnes d'une ligne, pas les deux
+tableaux. À ×100, environ 15 % des images restent entre 6,94 et 9 ms : c'est le temps laissé à la simulation.
+
+Il reste une image d'environ 17 ms, vue une fois par lancement assez long : le ramasse-miettes d'Unreal. Près de 7 ms y viennent de Python,
+présent seulement dans l'éditeur, donc absent d'un jeu livré. Non corrigé.
 
 ## Décisions du propriétaire (22/12/2026)
 

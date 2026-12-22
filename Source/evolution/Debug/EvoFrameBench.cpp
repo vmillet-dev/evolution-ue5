@@ -70,20 +70,21 @@ namespace EvoFrameBench
 		if (Count == 0) { return; }
 		TArray<float> Frame, Game, Render, Gpu, SimMs;
 		double FrameSum = 0.0, Steps = 0.0, Population = 0.0, SimSum = 0.0;
-		int32 Slow = 0;
+		int32 Slow = 0, Late = 0;
 		for (const FSample& S : Run.Samples)
 		{
 			Frame.Add(S.Frame); Game.Add(S.Game); Render.Add(S.Render); Gpu.Add(S.Gpu); SimMs.Add(S.Sim);
 			FrameSum += S.Frame; Steps += S.Steps; Population += S.Population; SimSum += S.Sim;
 			Slow += S.Frame > 1000.f / 144.f;
+			Late += S.Frame > 9.f;
 		}
 		const double RealSeconds = FrameSum / 1000.0;
 		const double Speed = (Run.SimLast - Run.SimStart) / FMath::Max(RealSeconds, 1e-3);
 		const double MeanFrame = FrameSum / Count;
 		UE_LOG(LogEvolution, Display, TEXT("evo.FrameCost: %d frames over %.1f s, %.0f animals on average, asked x%.0f, reached x%.1f (%.2f steps per frame, %.0f simulated seconds given up, game resumed %d times)"),
 			Count, RealSeconds, Population / Count, Sim.GetTimeScale(), Speed, Steps / Count, Run.Dropped, Run.Resumed);
-		UE_LOG(LogEvolution, Display, TEXT("  frame %.2f ms mean (%.0f fps), p95 %.2f, p99 %.2f, max %.2f; %.1f %% of frames slower than 144 fps (6.94 ms)"),
-			MeanFrame, 1000.0 / MeanFrame, Percentile(Frame, 0.95), Percentile(Frame, 0.99), Percentile(Frame, 1.0), 100.0 * Slow / Count);
+		UE_LOG(LogEvolution, Display, TEXT("  frame %.2f ms mean (%.0f fps), p95 %.2f, p99 %.2f, max %.2f; %.1f %% of frames slower than 144 fps (6.94 ms), %.1f %% over 9 ms"),
+			MeanFrame, 1000.0 / MeanFrame, Percentile(Frame, 0.95), Percentile(Frame, 0.99), Percentile(Frame, 1.0), 100.0 * Slow / Count, 100.0 * Late / Count);
 		UE_LOG(LogEvolution, Display, TEXT("  game thread %.2f ms p50, %.2f p95 (simulation %.2f ms mean, %.2f p95, %.3f ms per step); render thread %.2f p50, %.2f p95; GPU %.2f p50, %.2f p95"),
 			Percentile(Game, 0.5), Percentile(Game, 0.95), SimSum / Count, Percentile(SimMs, 0.95), Steps > 0 ? SimSum / Steps : 0.0, Percentile(Render, 0.5), Percentile(Render, 0.95), Percentile(Gpu, 0.5), Percentile(Gpu, 0.95));
 		UE_LOG(LogEvolution, Display, TEXT("  without the simulation the game thread needs %.2f ms p50, %.2f p95: what the frame leaves to the simulation at 144 fps is %.2f ms"),
@@ -96,7 +97,8 @@ namespace EvoFrameBench
 		UWorld* World = Run.World.Get();
 		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
 		if (!Sim) { Current.Reset(); return false; }
-		Run.Elapsed += DeltaTime;
+		// A frame that prepared a world (evo.BenchRun) is no part of the warm-up.
+		Run.Elapsed += FMath::Min(DeltaTime, 0.1f);
 		if (Sim->GetTimeSpeed() != Run.Speed)
 		{
 			Sim->SetTimeSpeed(Run.Speed);

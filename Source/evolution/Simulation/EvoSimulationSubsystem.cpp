@@ -393,9 +393,11 @@ double UEvoSimulationSubsystem::ComputeFrameBudget()
 	// The last frame of the game thread without its steps: up at once, down slowly, so a costly frame is not followed by a worse one.
 	const double Rest = FMath::Max(0.0, FPlatformTime::ToMilliseconds(GGameThreadTime) - LastTickMs);
 	RestOfFrameMs = Rest > RestOfFrameMs ? FMath::Lerp(RestOfFrameMs, Rest, 0.5) : FMath::Lerp(RestOfFrameMs, Rest, 0.05);
-	// A frame the render thread or the graphics card holds back anyway leaves its time to the steps.
-	const double Frame = FMath::Max3(1000.0 / Config->TargetFrameRate, double(FPlatformTime::ToMilliseconds(GRenderThreadTime)), double(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0))));
-	return FMath::Clamp(Frame - RestOfFrameMs, FMath::Min(Config->MinFrameBudgetMs, Config->FrameBudgetMs), Config->FrameBudgetMs);
+	// A frame the render thread or the graphics card holds back anyway leaves its time to the steps: when they do so frame after
+	// frame, not after a single late one (the steps would then make a second late frame).
+	const double Drawing = FMath::Max<double>(FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)));
+	DrawingMs = FMath::Lerp(DrawingMs, Drawing, Drawing > DrawingMs ? 0.05 : 0.5);
+	return FMath::Clamp(FMath::Max(1000.0 / Config->TargetFrameRate, DrawingMs) - RestOfFrameMs, FMath::Min(Config->MinFrameBudgetMs, Config->FrameBudgetMs), Config->FrameBudgetMs);
 }
 
 void UEvoSimulationSubsystem::Tick(float DeltaTime)
