@@ -987,6 +987,42 @@ private:
 	void RebuildOccupancy();
 	void RebuildCellLists();
 	void UpdateCreatures(float Dt);
+	/** What one animal carries from one part of its step to the next. */
+	struct FLivingStep
+	{
+		int32 Index;
+		float Dt;
+		const FEvoCreatureTuning& Tuning;
+		const UEvoSpeciesArchetype* Archetype;
+		/** Setting of the session on every energy spent. */
+		float BurnScale;
+		/** What the world does to it where it stands: worked out ahead, or here if something moved it since. */
+		const FEvoPerformance* Here = nullptr;
+		FEvoPerformance Moved;
+		/** Energy per second: at rest, in all, and the part spent on movement and effort. */
+		float Basal = 0.f;
+		float Burn = 0.f;
+		float MovementBurn = 0.f;
+		/** Weight held in the free limbs, as a share of the body. */
+		float Load = 0.f;
+		/** Food eaten during the step. */
+		int32 Food = INDEX_NONE;
+	};
+	/** The parts of an animal's step, in this order (UpdateCreatures). Those that return a bool answer false when it died. */
+	void AgeCreature(FEvoCreature& C, float Dt);
+	bool KeepInHabitat(FEvoCreature& C);
+	bool FeelEnvironment(FEvoCreature& C, FLivingStep& Step);
+	void UseLimbs(FEvoCreature& C, FLivingStep& Step);
+	void AdvanceMove(FEvoCreature& C, FLivingStep& Step);
+	void EatInCell(FEvoCreature& C, FLivingStep& Step);
+	void HuntIfHungry(const FLivingStep& Step);
+	void BreedIfReady(const FLivingStep& Step);
+	void ThinkIfDue(const FLivingStep& Step);
+	void SettleStep(const FLivingStep& Step);
+	/** Food of its cell its body makes the most of, among those left there (INDEX_NONE: nothing worth eating). */
+	int32 ChooseMeal(FEvoCreature& C, FEvoMeal& OutMeal) const;
+	/** Energy under which a hunter looks for prey. */
+	static float GetHungerLevel(const FEvoCreature& C, const UEvoSpeciesArchetype& Archetype);
 	void ChooseDestination(FEvoCreature& Creature);
 	bool Compatible(const FEvoCreature& A, const FEvoCreature& B) const;
 	const FEvoCreature* FindMate(const FEvoCreature& Parent) const;

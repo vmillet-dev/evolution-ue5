@@ -214,11 +214,13 @@ UEvoGenomeConfig;MutateBody;O(k);153;3;Genetics/EvoGenomeConfig.cpp;897
 UEvoGenomeConfig;IsViable;O(1);5;0;Genetics/EvoGenomeConfig.cpp;1052
 UEvoGenomeConfig;Mutate;O(G + M);47;2;Genetics/EvoGenomeConfig.cpp;1059
 UEvoGenomeConfig;ComputePhenotype;O(G + M + E);80;3;Genetics/EvoGenomeConfig.cpp;1108
-UEvoGenomeConfig;GeneticDistance;O(G);14;1;Genetics/EvoGenomeConfig.cpp;1190
-UEvoGenomeConfig;GeneticDistance;O(1);3;0;Genetics/EvoGenomeConfig.cpp;1206
-FEvoGenomeRemap;Make;O(k);20;1;Genetics/EvoGenomeConfig.cpp;1213
-FEvoGenomeRemap;Apply;O(G + M);18;2;Genetics/EvoGenomeConfig.cpp;1235
-FEvoGenomeRemap;Apply;O(G);13;1;Genetics/EvoGenomeConfig.cpp;1255
+UEvoGenomeConfig;MakeGeneScales;O(G);12;1;Genetics/EvoGenomeConfig.cpp;1190
+FEvoGeneScales;Distance;O(k);9;1;Genetics/EvoGenomeConfig.cpp;1204
+UEvoGenomeConfig;GeneticDistance;O(1);3;0;Genetics/EvoGenomeConfig.cpp;1215
+UEvoGenomeConfig;GeneticDistance;O(1);3;0;Genetics/EvoGenomeConfig.cpp;1220
+FEvoGenomeRemap;Make;O(k);20;1;Genetics/EvoGenomeConfig.cpp;1227
+FEvoGenomeRemap;Apply;O(G + M);18;2;Genetics/EvoGenomeConfig.cpp;1249
+FEvoGenomeRemap;Apply;O(G);13;1;Genetics/EvoGenomeConfig.cpp;1269
 UEvoChronicleDefinition;PostLoad;O(1);4;0;Narrative/EvoChronicleDefinition.cpp;7
 UEvoChronicleDefinition;Upgrade;O(1);24;0;Narrative/EvoChronicleDefinition.cpp;13
 UEvoDirectorSubsystem;Get;O(1);4;0;Narrative/EvoDirectorSubsystem.cpp;15
@@ -325,12 +327,12 @@ UEvoGroundCoverComponent;BuildMeshes;O(k);37;2;Planet/EvoGroundCoverComponent.cp
 UEvoGroundCoverComponent;Clear;O(k);17;1;Planet/EvoGroundCoverComponent.cpp;112
 UEvoGroundCoverComponent;TickComponent;O(1);61;0;Planet/EvoGroundCoverComponent.cpp;131
 UEvoGroundCoverComponent;Rebuild;O(C);196;9;Planet/EvoGroundCoverComponent.cpp;194
-FEvoHexGrid;Generate;O(C·P);170;12;Planet/EvoHexGrid.cpp;34
-FEvoHexGrid;NextStamp;O(k);8;1;Planet/EvoHexGrid.cpp;206
-FEvoHexGrid;FindNearestCell;O(C);37;3;Planet/EvoHexGrid.cpp;216
-FEvoHexGrid;GatherRings;O(w);39;2;Planet/EvoHexGrid.cpp;255
-FEvoHexGrid;GetRings;O(C);20;2;Planet/EvoHexGrid.cpp;296
-FEvoHexGrid;GatherCellsInRadius;O(C);36;1;Planet/EvoHexGrid.cpp;318
+FEvoHexGrid;Generate;O(C·P);169;12;Planet/EvoHexGrid.cpp;34
+FEvoHexGrid;NextStamp;O(k);8;1;Planet/EvoHexGrid.cpp;205
+FEvoHexGrid;FindNearestCell;O(C);37;3;Planet/EvoHexGrid.cpp;215
+FEvoHexGrid;GatherRings;O(w);39;2;Planet/EvoHexGrid.cpp;254
+FEvoHexGrid;GetRings;O(C);20;2;Planet/EvoHexGrid.cpp;295
+FEvoHexGrid;GatherCellsInRadius;O(C);36;1;Planet/EvoHexGrid.cpp;317
 UEvoInstancedMeshComponent;Make;O(1);12;0;Planet/EvoInstancedMeshComponent.cpp;25
 UEvoInstancedMeshComponent;ApplyIndirectLighting;O(1);6;0;Planet/EvoInstancedMeshComponent.cpp;39
 UEvoInstancedMeshComponent;BeginWrite;O(1);18;0;Planet/EvoInstancedMeshComponent.cpp;47
@@ -639,13 +641,25 @@ UEvoSimulationSubsystem;RebuildCellLists;O(N + C);33;4;Simulation/EvoSimulationC
 UEvoSimulationSubsystem;AddCreature;O(1);60;0;Simulation/EvoSimulationCreatures.cpp;415
 UEvoSimulationSubsystem;KillCreature;O(1);89;0;Simulation/EvoSimulationCreatures.cpp;477
 UEvoSimulationSubsystem;RemoveDeadCreatures;O(1);7;0;Simulation/EvoSimulationCreatures.cpp;568
-UEvoSimulationSubsystem;UpdateCreatures;O(F·N + A·N + E·N);403;7;Simulation/EvoSimulationCreatures.cpp;577
-UEvoSimulationSubsystem;TryHunt;O(A);184;3;Simulation/EvoSimulationCreatures.cpp;982
-UEvoSimulationSubsystem;Flee;O(k);49;3;Simulation/EvoSimulationCreatures.cpp;1168
-UEvoSimulationSubsystem;ChooseDestination;O(L + F·V + A·V);192;9;Simulation/EvoSimulationCreatures.cpp;1219
-UEvoSimulationSubsystem;Compatible;O(1);5;0;Simulation/EvoSimulationCreatures.cpp;1413
-UEvoSimulationSubsystem;FindMate;O(A);26;2;Simulation/EvoSimulationCreatures.cpp;1420
-UEvoSimulationSubsystem;TryReproduce;O(w + T + N);175;6;Simulation/EvoSimulationCreatures.cpp;1448
+UEvoSimulationSubsystem;AgeCreature;O(1);16;0;Simulation/EvoSimulationCreatures.cpp;580
+UEvoSimulationSubsystem;KeepInHabitat;O(k);35;1;Simulation/EvoSimulationCreatures.cpp;598
+UEvoSimulationSubsystem;FeelEnvironment;O(1);32;0;Simulation/EvoSimulationCreatures.cpp;635
+UEvoSimulationSubsystem;UseLimbs;O(1);12;0;Simulation/EvoSimulationCreatures.cpp;669
+UEvoSimulationSubsystem;AdvanceMove;O(1);36;0;Simulation/EvoSimulationCreatures.cpp;683
+UEvoSimulationSubsystem;ChooseMeal;O(F);20;2;Simulation/EvoSimulationCreatures.cpp;721
+UEvoSimulationSubsystem;EatInCell;O(A);89;1;Simulation/EvoSimulationCreatures.cpp;743
+UEvoSimulationSubsystem;GetHungerLevel;O(1);3;0;Simulation/EvoSimulationCreatures.cpp;834
+UEvoSimulationSubsystem;HuntIfHungry;O(1);15;0;Simulation/EvoSimulationCreatures.cpp;839
+UEvoSimulationSubsystem;BreedIfReady;O(1);10;0;Simulation/EvoSimulationCreatures.cpp;856
+UEvoSimulationSubsystem;ThinkIfDue;O(1);17;0;Simulation/EvoSimulationCreatures.cpp;868
+UEvoSimulationSubsystem;SettleStep;O(E);43;1;Simulation/EvoSimulationCreatures.cpp;887
+UEvoSimulationSubsystem;UpdateCreatures;O(N);67;2;Simulation/EvoSimulationCreatures.cpp;932
+UEvoSimulationSubsystem;TryHunt;O(A);184;3;Simulation/EvoSimulationCreatures.cpp;1001
+UEvoSimulationSubsystem;Flee;O(k);49;3;Simulation/EvoSimulationCreatures.cpp;1187
+UEvoSimulationSubsystem;ChooseDestination;O(L + F·V + A·V);192;9;Simulation/EvoSimulationCreatures.cpp;1238
+UEvoSimulationSubsystem;Compatible;O(1);5;0;Simulation/EvoSimulationCreatures.cpp;1432
+UEvoSimulationSubsystem;FindMate;O(A);26;2;Simulation/EvoSimulationCreatures.cpp;1439
+UEvoSimulationSubsystem;TryReproduce;O(w + T + N);175;6;Simulation/EvoSimulationCreatures.cpp;1467
 UEvoSimulationSubsystem;LoadFoods;O(F);60;3;Simulation/EvoSimulationEcology.cpp;11
 UEvoSimulationSubsystem;FindFood;O(F);3;1;Simulation/EvoSimulationEcology.cpp;73
 UEvoSimulationSubsystem;GetFoodLayer;O(1);8;0;Simulation/EvoSimulationEcology.cpp;78
@@ -654,15 +668,16 @@ UEvoSimulationSubsystem;GetFoodAmount;O(1);8;0;Simulation/EvoSimulationEcology.c
 UEvoSimulationSubsystem;GetFoodDigestion;O(1);34;0;Simulation/EvoSimulationEcology.cpp;103
 UEvoSimulationSubsystem;GetFoodValue;O(1);8;0;Simulation/EvoSimulationEcology.cpp;139
 UEvoSimulationSubsystem;ComputeMealRules;O(F);18;2;Simulation/EvoSimulationEcology.cpp;149
-UEvoSimulationSubsystem;GetMeals;O(F);20;1;Simulation/EvoSimulationEcology.cpp;169
-UEvoSimulationSubsystem;EvaluateFoodAccess;O(1);83;0;Simulation/EvoSimulationEcology.cpp;191
-UEvoSimulationSubsystem;ComputeFoodCapacity;O(k);26;1;Simulation/EvoSimulationEcology.cpp;276
-UEvoSimulationSubsystem;ComputeFoodCapacities;O(C);21;3;Simulation/EvoSimulationEcology.cpp;304
-UEvoSimulationSubsystem;GetFoodDisplayMax;O(1);19;0;Simulation/EvoSimulationEcology.cpp;327
-UEvoSimulationSubsystem;GetFoodPotential;O(1);8;0;Simulation/EvoSimulationEcology.cpp;348
-UEvoSimulationSubsystem;FillProducedFoods;O(C·F);13;2;Simulation/EvoSimulationEcology.cpp;358
-UEvoSimulationSubsystem;UpdateFoods;O(C·F);70;6;Simulation/EvoSimulationEcology.cpp;373
-UEvoSimulationSubsystem;DepositCarcass;O(1);13;0;Simulation/EvoSimulationEcology.cpp;445
+UEvoSimulationSubsystem;EvaluateMeal;O(1);12;0;Simulation/EvoSimulationEcology.cpp;169
+UEvoSimulationSubsystem;GetMeals;O(F);12;1;Simulation/EvoSimulationEcology.cpp;183
+UEvoSimulationSubsystem;EvaluateFoodAccess;O(1);83;0;Simulation/EvoSimulationEcology.cpp;197
+UEvoSimulationSubsystem;ComputeFoodCapacity;O(k);26;1;Simulation/EvoSimulationEcology.cpp;282
+UEvoSimulationSubsystem;ComputeFoodCapacities;O(C);21;3;Simulation/EvoSimulationEcology.cpp;310
+UEvoSimulationSubsystem;GetFoodDisplayMax;O(1);19;0;Simulation/EvoSimulationEcology.cpp;333
+UEvoSimulationSubsystem;GetFoodPotential;O(1);8;0;Simulation/EvoSimulationEcology.cpp;354
+UEvoSimulationSubsystem;FillProducedFoods;O(C·F);13;2;Simulation/EvoSimulationEcology.cpp;364
+UEvoSimulationSubsystem;UpdateFoods;O(C·F);70;6;Simulation/EvoSimulationEcology.cpp;379
+UEvoSimulationSubsystem;DepositCarcass;O(1);13;0;Simulation/EvoSimulationEcology.cpp;451
 UEvoSimulationSubsystem;GetSettledTemperature;O(1);3;0;Simulation/EvoSimulationEdition.cpp;13
 UEvoSimulationSubsystem;ComputeNaturalHumidity;O(1);5;0;Simulation/EvoSimulationEdition.cpp;18
 UEvoSimulationSubsystem;GetSettledHumidity;O(1);3;0;Simulation/EvoSimulationEdition.cpp;25
@@ -784,20 +799,19 @@ UEvoSimulationSubsystem;GetResearchTree;O(1);3;0;Simulation/EvoSimulationResearc
 UEvoSimulationSubsystem;StartResearch;O(1);10;0;Simulation/EvoSimulationResearch.cpp;24
 UEvoSimulationSubsystem;RefreshResearch;O(G + M);41;5;Simulation/EvoSimulationResearch.cpp;36
 UEvoSimulationSubsystem;UpdateCapacityFactor;O(1);7;0;Simulation/EvoSimulationResearch.cpp;79
-UEvoSimulationSubsystem;GenomeDistance;O(G);11;1;Simulation/EvoSimulationResearch.cpp;88
-UEvoSimulationSubsystem;GatherGeneScales;O(G);12;1;Simulation/EvoSimulationResearch.cpp;101
-UEvoSimulationSubsystem;CountLife;O(N + S);24;2;Simulation/EvoSimulationResearch.cpp;115
-UEvoSimulationSubsystem;MeetsMilestone;O(1);5;0;Simulation/EvoSimulationResearch.cpp;141
-UEvoSimulationSubsystem;CanChooseNode;O(T);26;2;Simulation/EvoSimulationResearch.cpp;148
-UEvoSimulationSubsystem;CountTraitCarriers;O(N);14;2;Simulation/EvoSimulationResearch.cpp;176
-UEvoSimulationSubsystem;ChooseNode;O(1);7;0;Simulation/EvoSimulationResearch.cpp;192
-UEvoSimulationSubsystem;AcquireNode;O(k);26;1;Simulation/EvoSimulationResearch.cpp;201
-UEvoSimulationSubsystem;CompleteResearchObjective;O(1);3;0;Simulation/EvoSimulationResearch.cpp;229
-UEvoSimulationSubsystem;CarriesTrait;O(1);11;0;Simulation/EvoSimulationResearch.cpp;234
-UEvoSimulationSubsystem;TrackBirth;O(T);14;1;Simulation/EvoSimulationResearch.cpp;247
-UEvoSimulationSubsystem;RecordTraitEvent;O(1);14;0;Simulation/EvoSimulationResearch.cpp;263
-UEvoSimulationSubsystem;UpdateResearch;O(H + N·T);74;5;Simulation/EvoSimulationResearch.cpp;279
-UEvoSimulationSubsystem;IsToolLocked;O(k);17;2;Simulation/EvoSimulationResearch.cpp;355
+UEvoSimulationSubsystem;GenomeDistance;O(1);4;0;Simulation/EvoSimulationResearch.cpp;88
+UEvoSimulationSubsystem;CountLife;O(N + S);24;2;Simulation/EvoSimulationResearch.cpp;94
+UEvoSimulationSubsystem;MeetsMilestone;O(1);5;0;Simulation/EvoSimulationResearch.cpp;120
+UEvoSimulationSubsystem;CanChooseNode;O(T);26;2;Simulation/EvoSimulationResearch.cpp;127
+UEvoSimulationSubsystem;CountTraitCarriers;O(N);14;2;Simulation/EvoSimulationResearch.cpp;155
+UEvoSimulationSubsystem;ChooseNode;O(1);7;0;Simulation/EvoSimulationResearch.cpp;171
+UEvoSimulationSubsystem;AcquireNode;O(k);26;1;Simulation/EvoSimulationResearch.cpp;180
+UEvoSimulationSubsystem;CompleteResearchObjective;O(1);3;0;Simulation/EvoSimulationResearch.cpp;208
+UEvoSimulationSubsystem;CarriesTrait;O(1);11;0;Simulation/EvoSimulationResearch.cpp;213
+UEvoSimulationSubsystem;TrackBirth;O(T);14;1;Simulation/EvoSimulationResearch.cpp;226
+UEvoSimulationSubsystem;RecordTraitEvent;O(1);14;0;Simulation/EvoSimulationResearch.cpp;242
+UEvoSimulationSubsystem;UpdateResearch;O(H + N·T);74;5;Simulation/EvoSimulationResearch.cpp;258
+UEvoSimulationSubsystem;IsToolLocked;O(k);17;2;Simulation/EvoSimulationResearch.cpp;334
 UEvoSimulationSubsystem;UpdateStatistics;O(G·N + M·N + N·T + E·N + G·S + M·S + S·T + E·S + S·w);197;17;Simulation/EvoSimulationStats.cpp;12
 UEvoSimulationSubsystem;UpdateSpeciation;O(C + N + G + L + F + M);364;28;Simulation/EvoSimulationStats.cpp;211
 UEvoSimulationSubsystem;GenerateSpeciesName;O(1);14;0;Simulation/EvoSimulationStats.cpp;577

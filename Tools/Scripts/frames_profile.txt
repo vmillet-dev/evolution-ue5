@@ -1,41 +1,29 @@
-# Where the time of a frame goes with 2 000 animals (seed 8919 at minute 30): the engine's own timers averaged over 60 frames
-# ("stat dumpave" lines of the log, every thread), from orbit, mid altitude and the ground, paused and at x100, plus the
-# creature renderer's own numbers (evo.Visuals). The timers cost something: read shares here, milliseconds in frames.txt.
+# Where a frame goes with 2 000 animals, thread by thread: the engine's own timers averaged over 120 frames ("stat dumpave"
+# lines of the log), in the fertile world of step_cost.txt: from orbit and at mid altitude at x100, then near the ground at x1.
+# The timers cost something: read shares here, milliseconds in frames_quick.txt.
 #   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\frames_profile.txt
 wait 3
 r.VSync 0
 t.MaxFPS 0
+evo.PlantGrowthScale 8
 evo.NewGame 8919
-evo.BenchRun 30 5
+evo.BenchRun 15 0
 evo.Gallery close
 evo.Camera 2.2 20 40
-wait 2
-evo.FrameCost 6 2000 0
-wait 4
-stat dumpave -num=60 -ms=0.05
-wait 6
-evo.Visuals
-wait 1
-evo.FrameCost 8 2000 100
+evo.FrameCost 6 2000 100 0.1
 wait 5
-stat dumpave -num=60 -ms=0.05
-wait 7
-evo.Visuals
-wait 1
+stat dumpave -num=120 -ms=0.08
+wait 5
 evo.Camera 0.6 20 40
-wait 2
-evo.FrameCost 6 2000 0
-wait 4
-stat dumpave -num=60 -ms=0.05
-wait 6
-evo.Visuals
-wait 1
+evo.FrameCost 6 2000 100 0.1
+wait 5
+stat dumpave -num=120 -ms=0.08
+wait 5
 evo.Camera 0.06 10 -150
-wait 2
-evo.FrameCost 6 2000 0
-wait 4
-stat dumpave -num=60 -ms=0.05
-wait 6
+evo.FrameCost 6 2000 1
+wait 5
+stat dumpave -num=120 -ms=0.08
+wait 5
 evo.Visuals
 wait 1
 evo.Quit

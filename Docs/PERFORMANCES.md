@@ -69,18 +69,18 @@ Ce n'était pas d'abord la simulation, mais l'affichage. À ×1, un pas ne coût
 
 ## Complexité du code
 
-Environ 56 500 lignes. L'annexe [PERFORMANCES_METHODES.csv](PERFORMANCES_METHODES.csv) donne 1 129 méthodes et 126 classes
+Environ 56 500 lignes. L'annexe [PERFORMANCES_METHODES.csv](PERFORMANCES_METHODES.csv) donne 1 143 méthodes et 127 classes
 ou espaces de noms, avec leur taille et la complexité de leurs boucles. Elle est **calculée automatiquement**
 (`node Tools/MethodInventory.js`) : les appels ne sont pas suivis, et les fonctions écrites dans les en-têtes ou dans des espaces de
-noms internes n'y sont pas. 710 méthodes n'ont aucune boucle, 178 seulement des boucles courtes. Le tableau suivant vient de la lecture
+noms internes n'y sont pas. 721 méthodes n'ont aucune boucle, 180 seulement des boucles courtes. Le tableau suivant vient de la lecture
 du code et des mesures.
 
 N animaux (2 000), C cellules (2 562), S espèces, F nourritures, G gènes, A animaux dans la cellule et ses voisines, V cellules en vue.
 
 | Classe et méthode | Complexité | Fréquence | Remarque |
 |---|---|---|---|
-| **`UEvoSimulationSubsystem`** | | | 343 méthodes, 9 500 lignes : presque toute la simulation |
-| `UpdateCreatures` | O(N) + décisions | chaque pas | Le poste principal, reste sur un seul fil |
+| **`UEvoSimulationSubsystem`** | | | 355 méthodes, 9 500 lignes : presque toute la simulation |
+| `UpdateCreatures` et ses parties (`AgeCreature`… `SettleStep`) | O(N) + décisions | chaque pas | Le poste principal, reste sur un seul fil |
 | `ChooseDestination` | O(V · (F + A)) | par animal qui décide (~37 par pas) | 1,7 µs l'appel |
 | `TryHunt`, `FindMate` | O(A), × G pour la parenté | par chasse, par essai de naissance | Devient O(N²) si tous se massent |
 | `TryReproduce` | O(G) + `FindMate` | ~415 par pas | S'arrête tout de suite au plafond de population |
@@ -109,8 +109,8 @@ N animaux (2 000), C cellules (2 562), S espèces, F nourritures, G gènes, A an
 donc 3,2 ms : 4 pas à 0,7 ms. Le coût du pas est maintenant réparti sur des dizaines de petites fonctions
 (`evo.StepSamples`) ; aucune correction isolée ne le divisera encore par deux.
 
-La piste sérieuse est de faire tourner la simulation sur son propre fil, à côté de l'affichage. C'est un chantier à part : l'affichage,
-l'interface et les pouvoirs lisent aujourd'hui l'état du monde directement.
+La piste sérieuse est de faire tourner la simulation à côté de l'affichage, pendant que personne ne la lit :
+[PLAN_FIL_SIMULATION.md](PLAN_FIL_SIMULATION.md) (étapes, risques, gain attendu ×85 à ×95). Rien n'est encore codé.
 
 Les images isolées de 10 à 13 ms restent aussi à expliquer.
 

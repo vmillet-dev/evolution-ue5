@@ -1147,7 +1147,7 @@ lisibles pour le joueur qui veut comprendre.
   rapport lisible.
 - [ ] Tenir 144 images par seconde avec 2 000 individus à ×100 *(en cours : depuis le
   22/12/2026, 144 images par seconde tenues en moyenne avec 2 000 individus à ×1, ×10 et ×100, mais ×100 n'avance qu'à
-  ×41–×50 réels ; voir [Docs/PERFORMANCES.md](Docs/PERFORMANCES.md))*.
+  ×41–×50 réels ; voir [Docs/PERFORMANCES.md](Docs/PERFORMANCES.md) et le plan [Docs/PLAN_FIL_SIMULATION.md](Docs/PLAN_FIL_SIMULATION.md))*.
 
 **Validation** — 1 000 génomes tirés sans plantage ni squelette invalide ; banc de référence inchangé
 à l'identique.

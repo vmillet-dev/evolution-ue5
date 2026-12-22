@@ -661,3 +661,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   encore, décisions à prendre) et annexe `PERFORMANCES_METHODES.csv` (1 129 méthodes, `Tools/MethodInventory.js`). Avant et après
   mesurés dans le même monde à 1 997 animaux : ×100 de 39 à 159 images par seconde en orbite et de 12 à 161 au sol ; pas de 1,09 à
   0,69 ms. ×100 n'avance qu'à ×41–×50 réels : case de la roadmap laissée ouverte.
+- **2026-12-22 — Nettoyage du code et plan du fil de simulation.** Douze fonctions C++ sans appel retirées, une seule formule de distance
+  génétique (`FEvoGeneScales`), une seule lecture des repas (`EvaluateMeal`), `UpdateCreatures` (400 lignes) découpée en dix parties nommées,
+  `frames_profile_fast.txt` fondu dans `frames_profile.txt`. Vérifié : 30 graines et 30 rejeux identiques à 7E2, 139 corps et articulations
+  identiques octet pour octet, autotests et sauvegardes réussis ; pas à 0,69–0,70 ms pour 1 997 animaux, comme avant. Plan écrit, non codé :
+  `Docs/PLAN_FIL_SIMULATION.md` (×85 à ×95 réels attendus à ×100, estimation).

@@ -145,7 +145,7 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   founders: the archetype's are at ease down to about -11 degrees, so regulation only acts in deeper cold).
   Performance (`Docs/PERFORMANCES.md`, French; annex of every method by `node Tools/MethodInventory.js <csv>`): goal 2 000 animals at
   144 fps. Timings alone on the machine: `frames_quick.txt` (fertile world that feeds 2 000 animals, x1 then x100),
-  `frames_gpu.txt`, `frames_profile_fast.txt`, `step_cost.txt` (`evo.StepCost <minutes> [pop] [parts]`), `step_samples.txt`
+  `frames_gpu.txt`, `frames_profile.txt` (thread by thread), `step_cost.txt` (`evo.StepCost <minutes> [pop] [parts]`), `step_samples.txt`
   (`evo.StepSamples`: functions and lines where the step spends its time); `evo.FrameCost <s> [pop] [speed] [hold]`. Results in
   parallel: `.\Tools\BenchParallel.ps1 -Name <n> -Reference Tools\Fixtures\Witness\7E2` (witness bench in under a minute) and
   `.\Tools\ChecksParallel.ps1 -Lanes "actions","fields","edition+life"` ("+": same lane, for scripts sharing a test slot);
@@ -153,7 +153,9 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   may use `EvoParallel::Cells` only when each cell or animal writes its own values and draws nothing; never copy
   `FEvoCreature` / `FEvoPhenotype` with memcpy (genome, origins and developed body live apart, behind references);
   `GetMeals` keeps what a body gets from each food until `ComputeMealRules` changes: add there any new setting read by
-  `EvaluateFoodAccess`; instanced meshes are made by `UEvoInstancedMeshComponent::Make` (out of indirect lighting); fast
+  `EvaluateFoodAccess`; an animal's step is a chain of parts (`AgeCreature` ... `SettleStep`, `FLivingStep` carries values from one to the
+  next), inlined in `UpdateCreatures`: a new rule goes in its part, and their order is part of the results; genetic distances go through
+  `FEvoGeneScales`; instanced meshes are made by `UEvoInstancedMeshComponent::Make` (out of indirect lighting); fast
   speeds give the steps what the frame leaves (`TargetFrameRate`, 0 = always `FrameBudgetMs`).
 - There are no unit tests. Verification = scripted runs (`Tools/Scripts/*.txt`: console commands plus
   `wait <seconds>` lines; `features.txt` tours flora, herds, predators and heatmaps) and the headless bench

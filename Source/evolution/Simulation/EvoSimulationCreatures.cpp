@@ -574,11 +574,365 @@ void UEvoSimulationSubsystem::RemoveDeadCreatures()
 	Creatures.RemoveAll([](const FEvoCreature& C) { return !C.bAlive; });
 }
 
+// The parts of an animal's step, then the loop that chains them. Each has one caller, in this file: they are inlined there,
+// because a call per part and per animal costs a few percent of the step.
+
+FORCEINLINE void UEvoSimulationSubsystem::AgeCreature(FEvoCreature& C, float Dt)
+{
+	if (Colonies.IsValidIndex(C.Ecology.Colony))
+	{
+		auto& Group = Colonies[C.Ecology.Colony];
+		Group.Lived += Dt;
+		Group.TemperatureSeconds += Dt * Temperature[C.Cell];
+		Group.HumiditySeconds += Dt * Humidity[C.Cell];
+	}
+	const bool bJuvenile = C.Age < C.Phenotype.MaturityAge;
+	C.Age += Dt;
+	if (bJuvenile && C.Age >= C.Phenotype.MaturityAge) { C.Ecology.MaturityTemperature = Temperature[C.Cell]; }
+	C.ReproCooldown -= Dt;
+	C.HuntTimer -= Dt;
+	C.FeedTimer -= Dt;
+	C.MealFood = -1;
+}
+
+FORCEINLINE bool UEvoSimulationSubsystem::KeepInHabitat(FEvoCreature& C)
+{
+	// A young held by its parent (phase 7D-2): let go of if the parent no longer holds it.
+	if (C.CarrierId != INDEX_NONE)
+	{
+		const int32 CarrierIndex = FindCreatureIndex(C.CarrierId);
+		const bool bHeld = CarrierIndex != INDEX_NONE && Creatures[CarrierIndex].bAlive && Creatures[CarrierIndex].Action.Kind == EEvoActionKind::Young
+			&& Creatures[CarrierIndex].Action.Target == C.Id && Creatures[CarrierIndex].Cell == C.Cell;
+		if (!bHeld) { C.CarrierId = INDEX_NONE; }
+	}
+	// Habitat lost to a power, depleted cover, or an offspring lacking the parental adaptation (a young held up a tree
+	// stays in its parent's arms).
+	if (C.CarrierId != INDEX_NONE || CanOccupy(C, C.Cell, C.Layer) || C.State == EEvoCreatureState::Gliding) { return true; }
+	if (IsWalkable(C.Cell)) { SetCreatureLayer(C, EvoCreaturesPrivate::GroundLayer); }
+	else if (CanOccupy(C, C.Cell, static_cast<uint8>(EEvoHabitatLayer::Water)))
+	{
+		SetCreatureLayer(C, static_cast<uint8>(EEvoHabitatLayer::Water));
+	}
+	else
+	{
+		int32 Escape = INDEX_NONE;
+		for (int32 Neighbor : Grid->GetNeighbors(C.Cell))
+		{
+			if (IsWalkable(Neighbor)) { Escape = Neighbor; break; }
+		}
+		if (Escape == INDEX_NONE)
+		{
+			KillCreature(C, EEvoDeathCause::Catastrophe);
+			return false;
+		}
+		RelocateCreature(C, Escape, EvoCreaturesPrivate::GroundLayer);
+	}
+	C.TargetCell = INDEX_NONE;
+	C.MoveProgress = 0.f;
+	return true;
+}
+
+FORCEINLINE bool UEvoSimulationSubsystem::FeelEnvironment(FEvoCreature& C, FLivingStep& Step)
+{
+	const FEvoHabitat* Home = Habitat(C.Layer);
+	if (Home) { ObserveAbility(C, Home->Requires); }
+	if (IsNight(C.Cell)) { ObserveAbility(C, EEvoAdaptation::NightVision); }
+	ObserveAbility(C, EEvoAdaptation::Shell);
+
+	const float Drain = C.Ecology.Parasite > 0.f && C.Ecology.ParasiteHost == C.SpeciesId
+		? Config->Health.ParasiteDrain * (1.f - C.Phenotype.Resistance) : 0.f;
+	Species[C.SpeciesId].Ecology.Drained += Drain * Step.Dt * Step.BurnScale;
+	Step.Basal = C.Phenotype.BaseBurn * (Home ? Home->BurnScale : 1.f) + Drain;
+	// Upkeep of the regulation of the body's heat (phase 7E-2, set before the first decision of the step).
+	Step.Burn = Step.Basal + Step.Here->EnvironmentBurn + C.ThermalUpkeep;
+
+	if (C.Ecology.Fever > 0.f)
+	{
+		C.Health -= Config->Health.Severity * (1.f - C.Phenotype.Resistance) * Step.Dt;
+		if (C.Health <= 0.f)
+		{
+			KillCreature(C, EEvoDeathCause::Disease);
+			return false;
+		}
+	}
+	if (Step.Here->Damage > 0.f || C.Ecology.Fever > 0.f)
+	{
+		C.Health -= Step.Here->Damage * Step.Dt;
+	}
+	else
+	{
+		C.Health = FMath::Min(1.f, C.Health + Step.Tuning.HealthRegenPerSecond * Step.Dt);
+	}
+	return true;
+}
+
+FORCEINLINE void UEvoSimulationSubsystem::UseLimbs(FEvoCreature& C, FLivingStep& Step)
+{
+	// Free limbs (phase 7D-2): the limb reaching or closing, what it holds, and its weight (nothing for an empty hand).
+	if (!C.Action.IsBusy()) { return; }
+	UpdateAction(C, Step.Dt);
+	Step.Load = GetLoadShare(C);
+	if (Step.Load > 0.f)
+	{
+		const float Effort = Config->CarryBurn * Step.Load * C.Phenotype.BaseBurn;
+		Step.MovementBurn += Effort;
+		Step.Burn += Effort;
+	}
+}
+
+FORCEINLINE void UEvoSimulationSubsystem::AdvanceMove(FEvoCreature& C, FLivingStep& Step)
+{
+	const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Moves);
+	const bool bGliding = C.State == EEvoCreatureState::Gliding;
+	C.State = bGliding ? EEvoCreatureState::Gliding : EEvoCreatureState::Walking;
+	// Soft ground costs more to walk on; a body slowed by the cold spends less (phase 7E-2).
+	const float Footing = !bGliding && C.Layer == EvoCreaturesPrivate::GroundLayer && C.TargetLayer == EvoCreaturesPrivate::GroundLayer && C.TargetCell != C.Cell ? GetWalkBurn(C.Cell) : 1.f;
+	const float MoveBurn = C.Phenotype.MoveBurn * (bGliding ? Config->GlideBurnScale : Footing * C.Activity);
+	Step.MovementBurn += MoveBurn;
+	Step.Burn += MoveBurn;
+	C.MoveProgress += Step.Load > 0.f ? GetCreatureMoveRate(C) * (1.f - Config->CarrySlow * Step.Load) * Step.Dt : GetCreatureMoveRate(C) * Step.Dt;
+	if (C.MoveProgress < 1.f) { return; }
+
+	const int32 Departure = C.Cell;
+	if (C.TargetCell == C.Cell)
+	{
+		// Up or down the trunk (the trees may have gone meanwhile).
+		if (CanOccupy(C, C.Cell, C.TargetLayer)) { SetCreatureLayer(C, C.TargetLayer); }
+	}
+	else if (CanOccupy(C, C.TargetCell, C.TargetLayer))
+	{
+		// SetCreatureLayer resets TargetLayer: the landing layer goes by value. One path for every move, the young held
+		// included (phase 7D-2).
+		RelocateCreature(C, C.TargetCell, C.TargetLayer);
+		// A walk on the ground is the first use of legs found again, or of an upright gait (observation only).
+		if (C.Milestones && C.Layer == EvoCreaturesPrivate::GroundLayer) { ObserveMilestoneUse(C, EvoMilestones::RegainedLegs | EvoMilestones::Upright); }
+	}
+	C.TargetLayer = C.Layer;
+	C.TargetCell = INDEX_NONE;
+	C.MoveProgress = 0.f;
+	C.ThinkTimer = 0.f;
+	C.State = EEvoCreatureState::Idle;
+	if (bGliding && C.Cell != Departure)
+	{
+		RecordGlide(C, Departure);
+	}
+}
+
+FORCEINLINE int32 UEvoSimulationSubsystem::ChooseMeal(FEvoCreature& C, FEvoMeal& OutMeal) const
+{
+	int32 Food = INDEX_NONE;
+	auto Consider = [&](int32 Candidate, const FEvoMeal& Meal)
+	{
+		if (!Meal.bEaten || !(GetFoodStock(Candidate)[C.Cell] > Meal.Floor) || (Food != INDEX_NONE && !(Meal.Worth > OutMeal.Worth))) { return; }
+		Food = Candidate;
+		OutMeal = Meal;
+	};
+	// The foods of its layer, where the body alone decides whatever the cell, then those its limbs pull out of another one
+	// (tubers from the ground): one access rule for all of them, the same the choice of destination uses.
+	const FEvoMeal* Meals = GetMeals(C);
+	for (const int32 Candidate : GetLayerFoods(C.Layer)) { Consider(Candidate, Meals[Candidate]); }
+	for (const int32 Candidate : GetExtractFoods(C.Layer))
+	{
+		// An empty stock is never above the floor: no need to know what the body would make of it.
+		if (GetFoodStock(Candidate)[C.Cell] <= 0.f) { continue; }
+		Consider(Candidate, EvaluateMeal(C.Phenotype, C.Archetype, Candidate, C.Cell, C.Layer));
+	}
+	return Food;
+}
+
+FORCEINLINE void UEvoSimulationSubsystem::EatInCell(FEvoCreature& C, FLivingStep& Step)
+{
+	// Each layer has its own foods (grass on the ground, fruit in the canopy, carcasses...) and its own competitors: the
+	// creature eats the food its body digests best among those left in its cell. Food held in the hand is eaten first,
+	// wherever it stands (phase 7D-2): no other meal this step.
+	const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Meals);
+	if (C.Action.Kind == EEvoActionKind::Food && EatFromHand(C, Step.Dt)) { return; }
+	if (!(C.Energy < C.Phenotype.MaxEnergy * 0.98f)) { return; }
+	FEvoMeal Meal;
+	const int32 Food = ChooseMeal(C, Meal);
+	Step.Food = Food;
+	if (Food == INDEX_NONE) { return; }
+
+	const float Dt = Step.Dt;
+	const UEvoFoodResource* Resource = Foods[Food];
+	float& CellFood = GetFoodLayer(Food)[C.Cell];
+	float Dominance = 1.f;
+	if (Resource->bPlantFood)
+	{
+		// Plant eaters of the layer share the food: big bodies push small ones away.
+		const int32 Present = FMath::Max<int32>(1, GetLayerCount(C.Cell, C.Layer) - (C.Diet != EEvoDiet::Herbivore ? 0 : GetLayerPredators(C.Cell, C.Layer)));
+		const float LayerMass = LayerMasses[C.Layer][C.Cell];
+		const float MeanMass = LayerMass > 0.f ? LayerMass / Present : C.Phenotype.BodyMass;
+		Dominance = Present > 1 ? FMath::Clamp(C.Phenotype.BodyMass / MeanMass, 0.35f, 1.6f) : 1.f;
+		if (ZoneCompetition[C.Cell] != 1.f)
+		{
+			Dominance = FMath::Clamp(FMath::Lerp(1.f, Dominance, ZoneCompetition[C.Cell]), 0.35f, 1.6f);
+		}
+	}
+	// Hands pick faster (or pull out slower) than the mouth alone; a body without them eats at its own rate.
+	// A body slowed by the cold also eats slower (phase 7E-2).
+	const float EatRate = (Meal.RateScale != 1.f ? C.Phenotype.EatRate * Meal.RateScale : C.Phenotype.EatRate) * C.Activity;
+	const float Eaten = FMath::Min(CellFood - Meal.Floor * 0.5f, EatRate * Dominance * Dt);
+	// Selection report: food eaten, and what body size won or lost compared with an even share.
+	const float EvenShare = FMath::Min(CellFood - Meal.Floor * 0.5f, EatRate * Dt);
+	if (Meal.Handling > 0.f)
+	{
+		// Grasping or pulling out costs effort while the meal lasts (counted with the activity of the body).
+		const float Effort = Meal.Handling * C.Phenotype.BaseBurn;
+		Step.MovementBurn += Effort;
+		Step.Burn += Effort;
+	}
+	const double FoodValue = Step.Tuning.PlantEnergyValue * Meal.DietScale * (Resource->EnergyValue * Meal.Digestion);
+	FEvoEcologyRecord& Record = Species[C.SpeciesId].Ecology;
+	if (Resource->Source == EEvoFoodSource::Fruit)
+	{
+		C.Ecology.SeedOrigin = C.Cell;
+		C.Ecology.SeedLife = 18.f;
+	}
+	if (Food == CarcassFood)
+	{
+		const float Share = HuntRemains[C.Cell] * Eaten / CellFood;
+		HuntRemains[C.Cell] -= Share;
+		Record.SharedRemains += Share * FoodValue;
+	}
+	if (Dominance < 1.f)
+	{
+		for (int32 K = CellListStart[C.Cell]; K < CellListStart[C.Cell + 1]; ++K)
+		{
+			const FEvoCreature& Rival = Creatures[CellListItems[K]];
+			if (Rival.SpeciesId != C.SpeciesId && Rival.Cell == C.Cell && Rival.IsInHuntingReach(C.Layer)
+				&& GetFoodValue(Rival.Phenotype, Rival.Archetype, Food) > 0.f)
+			{
+				Record.ContestedEnergy += (EvenShare - Eaten) * FoodValue;
+				break;
+			}
+		}
+	}
+	CellFood -= Eaten;
+	CarryLedger.StockEaten[Food] += Eaten;
+	C.Energy += static_cast<float>(Eaten * FoodValue);
+	// Picking with the hands is the first use of prehensile hands (observation only).
+	if ((C.Milestones & EvoMilestones::PrehensileHands) && Meal.RateScale != 1.f) { ObserveMilestoneUse(C, EvoMilestones::PrehensileHands); }
+	if (Species.IsValidIndex(C.SpeciesId))
+	{
+		FEvoSelectionTally& Tally = Species[C.SpeciesId].SelectionTally;
+		Tally.FoodEnergy += Eaten * FoodValue;
+		Tally.FruitEnergy += Resource->Source == EEvoFoodSource::Fruit ? Eaten * FoodValue : 0.0;
+		Tally.FoodSources[Food] += Eaten * FoodValue;
+		Tally.LastMealCell[Food] = C.Cell;
+		Tally.LocalDiet[Biome[C.Cell]][Food] += static_cast<float>(Eaten * FoodValue);
+		Tally.CompetitionEnergy += (Eaten - EvenShare) * FoodValue;
+	}
+	C.State = EEvoCreatureState::Eating;
+	C.MealFood = static_cast<int8>(Food);
+	if (Colonies.IsValidIndex(C.Ecology.Colony)) { Colonies[C.Ecology.Colony].Meals.FindOrAdd(Resource->Id) += Eaten * FoodValue; }
+	HabitatMeasures.LayerMealSeconds[C.Layer] += Dt;
+	HabitatMeasures.LayerMealEnergy[C.Layer] += Eaten * FoodValue;
+	HabitatMeasures.BiomeEnergy[Biome[C.Cell]] += Eaten * FoodValue;
+}
+
+FORCEINLINE float UEvoSimulationSubsystem::GetHungerLevel(const FEvoCreature& C, const UEvoSpeciesArchetype& Archetype)
+{
+	return C.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype.HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f));
+}
+
+FORCEINLINE void UEvoSimulationSubsystem::HuntIfHungry(const FLivingStep& Step)
+{
+	FEvoCreature& C = Creatures[Step.Index];
+	if (C.Diet == EEvoDiet::Herbivore || !Step.Archetype) { return; }
+	// A meal keeps the hunter busy for a while.
+	if (C.FeedTimer > 0.f)
+	{
+		C.State = EEvoCreatureState::Eating;
+		C.MealFood = -2;
+	}
+	else if (C.HuntTimer <= 0.f && C.Energy < GetHungerLevel(C, *Step.Archetype))
+	{
+		const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Hunting);
+		TryHunt(Step.Index);
+	}
+}
+
+FORCEINLINE void UEvoSimulationSubsystem::BreedIfReady(const FLivingStep& Step)
+{
+	const FEvoCreature& C = Creatures[Step.Index];
+	// Winter asks for more reserve before breeding (phase 7E-2: 1 without seasons and in summer).
+	const float Winter = 1.f + Config->Fields.Calendar.WinterBreeding * FMath::Max(0.f, -GetSeason(C.Cell));
+	if (C.Age >= C.Phenotype.MaturityAge && C.ReproCooldown <= 0.f && C.Energy >= C.Phenotype.MaxEnergy * FMath::Min(0.99f, Step.Tuning.ReproEnergyThreshold * Winter) * GetBlessingFactor(C) * CapacityFactor && C.FeedTimer <= 0.f)
+	{
+		const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Breeding);
+		TryReproduce(Step.Index);
+	}
+}
+
+FORCEINLINE void UEvoSimulationSubsystem::ThinkIfDue(const FLivingStep& Step)
+{
+	FEvoCreature& C = Creatures[Step.Index];
+	C.ThinkTimer -= Step.Dt;
+	// A young held by its parent makes no move of its own (phase 7D-2).
+	if (C.ThinkTimer > 0.f || C.FeedTimer > 0.f || C.CarrierId != INDEX_NONE) { return; }
+	C.ThinkTimer = Step.Tuning.ThinkInterval * Rng.FRandRange(0.6f, 1.4f);
+	const bool bUnharmed = Step.Here->Damage <= 0.f;
+	const bool bThreatened = C.Diet == EEvoDiet::Herbivore && GetLayerPredators(C.Cell, C.Layer) > 0;
+	const bool bSatisfied = C.State == EEvoCreatureState::Eating && C.Energy < C.Phenotype.MaxEnergy * 0.9f && bUnharmed && !bThreatened;
+	// Fed hunters rest instead of roaming (big predators spend most of their time idle).
+	const bool bResting = C.Diet == EEvoDiet::Carnivore && Step.Archetype && bUnharmed && C.Energy >= GetHungerLevel(C, *Step.Archetype) && Rng.FRand() < 0.85f;
+	if (bSatisfied || bResting) { return; }
+	const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Thinking);
+	ChooseDestination(C);
+	// Leaving with free limbs: one of its young, or a handful of what it was eating (nothing for other bodies).
+	if (C.Phenotype.Body.CarryGrasp > 0.f) { ConsiderTaking(C, Step.Food); }
+}
+
+FORCEINLINE void UEvoSimulationSubsystem::SettleStep(const FLivingStep& Step)
+{
+	FEvoCreature& C = Creatures[Step.Index];
+	if (!C.bAlive) { return; }
+	const float Dt = Step.Dt;
+	const float BurnScale = Step.BurnScale;
+	C.Energy = FMath::Min(C.Energy - Step.Burn * BurnScale * Dt, C.Phenotype.MaxEnergy);
+	HabitatMeasures.LayerSeconds[C.Layer] += Dt;
+	HabitatMeasures.LayerBurn[C.Layer] += Step.Burn * BurnScale * Dt;
+	HabitatMeasures.BiomeSeconds[Biome[C.Cell]] += Dt;
+
+	// Selection report: time lived and where the energy and the health went (same terms as just applied).
+	if (Species.IsValidIndex(C.SpeciesId))
+	{
+		const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Tallies);
+		FEvoSelectionTally& Tally = Species[C.SpeciesId].SelectionTally;
+		const double Scaled = static_cast<double>(BurnScale) * Dt;
+		Tally.CreatureSeconds += Dt;
+		Tally.LifespanSeconds += static_cast<double>(C.Phenotype.Lifespan) * Dt;
+		Tally.BasalBurn += Step.Basal * Scaled;
+		Tally.MoveBurn += Step.MovementBurn * Scaled;
+		Tally.ThermalBurn += C.ThermalUpkeep * Scaled;
+		if (TemperatureFactor != INDEX_NONE) { Tally.FactorBurn[TemperatureFactor] += C.ThermalUpkeep * Scaled; }
+		const int32 NumFactors = FMath::Min(Factors.Num(), EvoMaxFactors);
+		for (int32 F = 0; F < NumFactors; ++F)
+		{
+			Tally.FactorBurn[F] += Step.Here->FactorBurn[F] * Scaled;
+			Tally.FactorDamage[F] += Step.Here->Damage > 0.f ? Step.Here->FactorDamage[F] * Dt : 0.0;
+		}
+	}
+
+	if (C.Energy <= 0.f)
+	{
+		KillCreature(C, EEvoDeathCause::Starvation);
+	}
+	else if (C.Age >= C.Phenotype.Lifespan)
+	{
+		KillCreature(C, EEvoDeathCause::OldAge);
+	}
+	else if (C.Health <= 0.f)
+	{
+		KillCreature(C, Step.Here->WorstCause != INDEX_NONE ? Step.Here->WorstCause : EvoDeath::Fixed(EEvoDeathCause::Predation));
+	}
+}
+
 void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 {
 	const float BurnScale = EvoCVars::MetabolismScale.GetValueOnGameThread();
 	const int32 NumAtStart = Creatures.Num();
-	const int32 NumFactors = FMath::Min(Factors.Num(), EvoMaxFactors);
 	const bool bPrepared = PreparedStep == StepCount && Prepared.Num() >= NumAtStart;
 	MealRules = ComputeMealRules();
 
@@ -599,13 +953,6 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 	// Newborns are appended during the loop: reserve so references stay valid within an iteration.
 	Creatures.Reserve(NumAtStart * 3 + 16);
 
-	auto MoveTo = [this](FEvoCreature& C, int32 NewCell, uint8 ArrivalLayer)
-	{
-		// SetCreatureLayer resets TargetLayer, so keep the intended landing layer by value. One path for every move, the
-		// young held included (phase 7D-2).
-		RelocateCreature(C, NewCell, ArrivalLayer);
-	};
-
 	// What the loop reads of the next animals is asked for while this one lives its step.
 	auto LoadAhead = [this, NumAtStart](int32 Index)
 	{
@@ -616,106 +963,20 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 	{
 		LoadAhead(Index + 2);
 		FEvoCreature& C = Creatures[Index];
-		if (!C.bAlive)
-		{
-			continue;
-		}
-		const FEvoCreatureTuning& T = GetTuning(C.Archetype);
-		const UEvoSpeciesArchetype* Archetype = GetArchetype(C.Archetype);
+		if (!C.bAlive) { continue; }
+		FLivingStep Step{ Index, Dt, GetTuning(C.Archetype), GetArchetype(C.Archetype), BurnScale };
+		// Worked out ahead for the cell it stood in (PrepareCreatures).
+		if (bPrepared) { Step.Here = &Prepared[Index].Here; }
 
-		if (Colonies.IsValidIndex(C.Ecology.Colony))
+		AgeCreature(C, Dt);
+		if (!KeepInHabitat(C)) { continue; }
+		if (!Step.Here || Prepared[Index].Cell != C.Cell)
 		{
-			auto& Group = Colonies[C.Ecology.Colony];
-			Group.Lived += Dt;
-			Group.TemperatureSeconds += Dt * Temperature[C.Cell];
-			Group.HumiditySeconds += Dt * Humidity[C.Cell];
+			EvaluateEnvironment(C.Phenotype, C.Cell, Step.Moved);
+			Step.Here = &Step.Moved;
 		}
-		const bool bJuvenile = C.Age < C.Phenotype.MaturityAge;
-		C.Age += Dt;
-		if (bJuvenile && C.Age >= C.Phenotype.MaturityAge) { C.Ecology.MaturityTemperature = Temperature[C.Cell]; }
-		C.ReproCooldown -= Dt;
-		C.HuntTimer -= Dt;
-		C.FeedTimer -= Dt;
-		C.MealFood = -1;
-
-		// A young held by its parent (phase 7D-2): let go of if the parent no longer holds it.
-		if (C.CarrierId != INDEX_NONE)
-		{
-			const int32 CarrierIndex = FindCreatureIndex(C.CarrierId);
-			const bool bHeld = CarrierIndex != INDEX_NONE && Creatures[CarrierIndex].bAlive && Creatures[CarrierIndex].Action.Kind == EEvoActionKind::Young
-				&& Creatures[CarrierIndex].Action.Target == C.Id && Creatures[CarrierIndex].Cell == C.Cell;
-			if (!bHeld) { C.CarrierId = INDEX_NONE; }
-		}
-		// Habitat lost to a power, depleted cover, or an offspring lacking the parental adaptation (a young held up a tree
-		// stays in its parent's arms).
-		if (C.CarrierId == INDEX_NONE && !CanOccupy(C, C.Cell, C.Layer) && C.State != EEvoCreatureState::Gliding)
-		{
-			if (IsWalkable(C.Cell)) { SetCreatureLayer(C, EvoCreaturesPrivate::GroundLayer); }
-			else if (CanOccupy(C, C.Cell, static_cast<uint8>(EEvoHabitatLayer::Water)))
-			{
-				SetCreatureLayer(C, static_cast<uint8>(EEvoHabitatLayer::Water));
-			}
-			else
-			{
-				int32 Escape = INDEX_NONE;
-				for (int32 Neighbor : Grid->GetNeighbors(C.Cell))
-				{
-					if (IsWalkable(Neighbor)) { Escape = Neighbor; break; }
-				}
-				if (Escape == INDEX_NONE) { KillCreature(C, EEvoDeathCause::Catastrophe); continue; }
-				MoveTo(C, Escape, EvoCreaturesPrivate::GroundLayer);
-			}
-			C.TargetCell = INDEX_NONE;
-			C.MoveProgress = 0.f;
-		}
-		const FEvoHabitat* Home = Habitat(C.Layer);
-		if (Home) { ObserveAbility(C, Home->Requires); }
-		if (IsNight(C.Cell)) { ObserveAbility(C, EEvoAdaptation::NightVision); }
-		ObserveAbility(C, EEvoAdaptation::Shell);
-
-		// Worked out ahead for the cell it stood in, unless something moved it since.
-		FEvoPerformance Moved;
-		const bool bThere = bPrepared && Prepared[Index].Cell == C.Cell;
-		if (!bThere) { EvaluateEnvironment(C.Phenotype, C.Cell, Moved); }
-		const FEvoPerformance& Here = bThere ? Prepared[Index].Here : Moved;
-		const float Damage = Here.Damage;
-		const int32 StressCause = Here.WorstCause;
-		const float Drain = C.Ecology.Parasite > 0.f && C.Ecology.ParasiteHost == C.SpeciesId
-			? Config->Health.ParasiteDrain * (1.f - C.Phenotype.Resistance) : 0.f;
-		Species[C.SpeciesId].Ecology.Drained += Drain * Dt * BurnScale;
-		const float Basal = C.Phenotype.BaseBurn * (Home ? Home->BurnScale : 1.f) + Drain;
-		// Upkeep of the regulation of the body's heat (phase 7E-2, set before the first decision of the step).
-		float Burn = Basal + Here.EnvironmentBurn + C.ThermalUpkeep;
-		float MovementBurn = 0.f;
-
-		if (C.Ecology.Fever > 0.f)
-		{
-			C.Health -= Config->Health.Severity * (1.f - C.Phenotype.Resistance) * Dt;
-			if (C.Health <= 0.f) { KillCreature(C, EEvoDeathCause::Disease); continue; }
-		}
-		if (Damage > 0.f || C.Ecology.Fever > 0.f)
-		{
-			C.Health -= Damage * Dt;
-		}
-		else
-		{
-			C.Health = FMath::Min(1.f, C.Health + T.HealthRegenPerSecond * Dt);
-		}
-
-		// Free limbs (phase 7D-2): the limb reaching or closing, what it holds, and its weight (nothing for an empty hand).
-		float Load = 0.f;
-		if (C.Action.IsBusy())
-		{
-			UpdateAction(C, Dt);
-			Load = GetLoadShare(C);
-			if (Load > 0.f)
-			{
-				const float Effort = Config->CarryBurn * Load * C.Phenotype.BaseBurn;
-				MovementBurn += Effort;
-				Burn += Effort;
-			}
-		}
-
+		if (!FeelEnvironment(C, Step)) { continue; }
+		UseLimbs(C, Step);
 		if (C.TargetCell != INDEX_NONE && C.Action.IsReaching())
 		{
 			// The move waits for the hand to close.
@@ -723,259 +984,17 @@ void UEvoSimulationSubsystem::UpdateCreatures(float Dt)
 		}
 		else if (C.TargetCell != INDEX_NONE)
 		{
-			const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Moves);
-			const bool bGliding = C.State == EEvoCreatureState::Gliding;
-			C.State = bGliding ? EEvoCreatureState::Gliding : EEvoCreatureState::Walking;
-			// Soft ground costs more to walk on; a body slowed by the cold spends less (phase 7E-2).
-			const float Footing = !bGliding && C.Layer == EvoCreaturesPrivate::GroundLayer && C.TargetLayer == EvoCreaturesPrivate::GroundLayer && C.TargetCell != C.Cell ? GetWalkBurn(C.Cell) : 1.f;
-			const float MoveBurn = C.Phenotype.MoveBurn * (bGliding ? Config->GlideBurnScale : Footing * C.Activity);
-			MovementBurn += MoveBurn;
-			Burn += MoveBurn;
-			C.MoveProgress += Load > 0.f ? GetCreatureMoveRate(C) * (1.f - Config->CarrySlow * Load) * Dt : GetCreatureMoveRate(C) * Dt;
-			if (C.MoveProgress >= 1.f)
-			{
-				const int32 Departure = C.Cell;
-				if (C.TargetCell == C.Cell)
-				{
-					// Up or down the trunk (the trees may have gone meanwhile).
-					if (CanOccupy(C, C.Cell, C.TargetLayer)) { SetCreatureLayer(C, C.TargetLayer); }
-				}
-				else if (CanOccupy(C, C.TargetCell, C.TargetLayer))
-				{
-					MoveTo(C, C.TargetCell, C.TargetLayer);
-					// A walk on the ground is the first use of legs found again, or of an upright gait (observation only).
-					if (C.Milestones && C.Layer == EvoCreaturesPrivate::GroundLayer) { ObserveMilestoneUse(C, EvoMilestones::RegainedLegs | EvoMilestones::Upright); }
-				}
-				C.TargetLayer = C.Layer;
-				C.TargetCell = INDEX_NONE;
-				C.MoveProgress = 0.f;
-				C.ThinkTimer = 0.f;
-				C.State = EEvoCreatureState::Idle;
-				if (bGliding && C.Cell != Departure)
-				{
-					RecordGlide(C, Departure);
-				}
-			}
+			AdvanceMove(C, Step);
 		}
 		else
 		{
 			C.State = EEvoCreatureState::Idle;
-			const bool bEatsMeat = C.Diet != EEvoDiet::Herbivore;
-
-			// Each layer has its own foods (grass on the ground, fruit in the canopy, carcasses...) and its own
-			// competitors: the creature eats the food its body digests best among those left in its cell.
-			// Food held in the hand is eaten first, wherever it stands (phase 7D-2): no other meal this step.
-			TOptional<EvoCreaturesPrivate::FPartCycles> Meal;
-			Meal.Emplace(StepProfile, EEvoCreaturePart::Meals);
-			const bool bHandMeal = C.Action.Kind == EEvoActionKind::Food && EatFromHand(C, Dt);
-			const bool bHungry = !bHandMeal && C.Energy < C.Phenotype.MaxEnergy * 0.98f;
-			int32 Food = INDEX_NONE;
-			float DietScale = 0.f, Digestion = 0.f, MinFood = 0.f, BestWorth = 0.f, RateScale = 1.f, Handling = 0.f;
-			if (bHungry)
-			{
-				// The foods of its layer, then those its limbs pull out of another one (tubers from the ground): one access
-				// rule for all of them (EvaluateFoodAccess), the same the choice of destination uses.
-				auto Consider = [&](int32 Candidate)
-				{
-					// An empty stock is never above the floor: no need to know what the body would make of it.
-					if (GetFoodLayer(Candidate)[C.Cell] <= 0.f) { return; }
-					FEvoFoodAccess Access;
-					if (EvaluateFoodAccess(C.Phenotype, C.Archetype, Candidate, C.Cell, C.Layer, Access) && GetFoodLayer(Candidate)[C.Cell] > Access.Floor)
-					{
-						if (Food == INDEX_NONE || Access.Worth > BestWorth)
-						{
-							Food = Candidate;
-							DietScale = Access.DietScale;
-							Digestion = Access.Digestion;
-							MinFood = Access.Floor;
-							BestWorth = Access.Worth;
-							RateScale = Access.RateScale;
-							Handling = Access.Handling;
-						}
-					}
-				};
-				// In its own layer the body alone decides (GetMeals), whatever the cell.
-				const FEvoMeal* Meals = GetMeals(C);
-				for (const int32 Candidate : GetLayerFoods(C.Layer))
-				{
-					const FEvoMeal& Own = Meals[Candidate];
-					if (!Own.bEaten || !(GetFoodLayer(Candidate)[C.Cell] > Own.Floor) || (Food != INDEX_NONE && !(Own.Worth > BestWorth))) { continue; }
-					Food = Candidate;
-					DietScale = Own.DietScale;
-					Digestion = Own.Digestion;
-					MinFood = Own.Floor;
-					BestWorth = Own.Worth;
-					RateScale = Own.RateScale;
-					Handling = Own.Handling;
-				}
-				for (const int32 Candidate : GetExtractFoods(C.Layer)) { Consider(Candidate); }
-			}
-			if (Food != INDEX_NONE)
-			{
-				const UEvoFoodResource* Resource = Foods[Food];
-				float& CellFood = GetFoodLayer(Food)[C.Cell];
-				float Dominance = 1.f;
-				if (Resource->bPlantFood)
-				{
-					// Plant eaters of the layer share the food: big bodies push small ones away.
-					const int32 Present = FMath::Max<int32>(1, GetLayerCount(C.Cell, C.Layer) - (bEatsMeat ? 0 : GetLayerPredators(C.Cell, C.Layer)));
-					const float LayerMass = LayerMasses[C.Layer][C.Cell];
-					const float MeanMass = LayerMass > 0.f ? LayerMass / Present : C.Phenotype.BodyMass;
-					Dominance = Present > 1 ? FMath::Clamp(C.Phenotype.BodyMass / MeanMass, 0.35f, 1.6f) : 1.f;
-					if (ZoneCompetition[C.Cell] != 1.f)
-					{
-						Dominance = FMath::Clamp(FMath::Lerp(1.f, Dominance, ZoneCompetition[C.Cell]), 0.35f, 1.6f);
-					}
-				}
-				// Hands pick faster (or pull out slower) than the mouth alone; a body without them eats at its own rate.
-				// A body slowed by the cold also eats slower (phase 7E-2).
-				const float EatRate = (RateScale != 1.f ? C.Phenotype.EatRate * RateScale : C.Phenotype.EatRate) * C.Activity;
-				const float Eaten = FMath::Min(CellFood - MinFood * 0.5f, EatRate * Dominance * Dt);
-				// Selection report: food eaten, and what body size won or lost compared with an even share.
-				const float EvenShare = FMath::Min(CellFood - MinFood * 0.5f, EatRate * Dt);
-				if (Handling > 0.f)
-				{
-					// Grasping or pulling out costs effort while the meal lasts (counted with the activity of the body).
-					const float Effort = Handling * C.Phenotype.BaseBurn;
-					MovementBurn += Effort;
-					Burn += Effort;
-				}
-				const double FoodValue = T.PlantEnergyValue * DietScale * (Resource->EnergyValue * Digestion);
-				FEvoEcologyRecord& Record = Species[C.SpeciesId].Ecology;
-				if (Resource->Source == EEvoFoodSource::Fruit)
-				{
-					C.Ecology.SeedOrigin = C.Cell;
-					C.Ecology.SeedLife = 18.f;
-				}
-				if (Food == CarcassFood)
-				{
-					const float Share = HuntRemains[C.Cell] * Eaten / CellFood;
-					HuntRemains[C.Cell] -= Share;
-					Record.SharedRemains += Share * FoodValue;
-				}
-				if (Dominance < 1.f)
-				{
-					for (int32 K = CellListStart[C.Cell]; K < CellListStart[C.Cell + 1]; ++K)
-					{
-						const FEvoCreature& Rival = Creatures[CellListItems[K]];
-						if (Rival.SpeciesId != C.SpeciesId && Rival.Cell == C.Cell && Rival.IsInHuntingReach(C.Layer)
-							&& GetFoodValue(Rival.Phenotype, Rival.Archetype, Food) > 0.f)
-						{
-							Record.ContestedEnergy += (EvenShare - Eaten) * FoodValue;
-							break;
-						}
-					}
-				}
-				CellFood -= Eaten;
-				CarryLedger.StockEaten[Food] += Eaten;
-				C.Energy += static_cast<float>(Eaten * FoodValue);
-				// Picking with the hands is the first use of prehensile hands (observation only).
-				if ((C.Milestones & EvoMilestones::PrehensileHands) && RateScale != 1.f) { ObserveMilestoneUse(C, EvoMilestones::PrehensileHands); }
-				if (Species.IsValidIndex(C.SpeciesId))
-				{
-					FEvoSelectionTally& Tally = Species[C.SpeciesId].SelectionTally;
-					Tally.FoodEnergy += Eaten * FoodValue;
-					Tally.FruitEnergy += Resource->Source == EEvoFoodSource::Fruit ? Eaten * FoodValue : 0.0;
-					Tally.FoodSources[Food] += Eaten * FoodValue;
-					Tally.LastMealCell[Food] = C.Cell;
-					Tally.LocalDiet[Biome[C.Cell]][Food] += static_cast<float>(Eaten * FoodValue);
-					Tally.CompetitionEnergy += (Eaten - EvenShare) * FoodValue;
-				}
-				C.State = EEvoCreatureState::Eating;
-				C.MealFood = static_cast<int8>(Food);
-				if (Colonies.IsValidIndex(C.Ecology.Colony)) { Colonies[C.Ecology.Colony].Meals.FindOrAdd(Resource->Id) += Eaten * FoodValue; }
-				HabitatMeasures.LayerMealSeconds[C.Layer] += Dt;
-				HabitatMeasures.LayerMealEnergy[C.Layer] += Eaten * FoodValue;
-				HabitatMeasures.BiomeEnergy[Biome[C.Cell]] += Eaten * FoodValue;
-			}
-
-			Meal.Reset();
-			// Hunting: a meal keeps the hunter busy for a while.
-			if (bEatsMeat && Archetype)
-			{
-				if (C.FeedTimer > 0.f)
-				{
-					C.State = EEvoCreatureState::Eating;
-					C.MealFood = -2;
-				}
-				else if (C.HuntTimer <= 0.f && C.Energy < C.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype->HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f)))
-				{
-					const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Hunting);
-					TryHunt(Index);
-				}
-			}
-
-			FEvoCreature& Self = Creatures[Index];
-			// Winter asks for more reserve before breeding (phase 7E-2: 1 without seasons and in summer).
-			const float Winter = 1.f + Config->Fields.Calendar.WinterBreeding * FMath::Max(0.f, -GetSeason(Self.Cell));
-			if (Self.Age >= Self.Phenotype.MaturityAge && Self.ReproCooldown <= 0.f && Self.Energy >= Self.Phenotype.MaxEnergy * FMath::Min(0.99f, T.ReproEnergyThreshold * Winter) * GetBlessingFactor(Self) * CapacityFactor && Self.FeedTimer <= 0.f)
-			{
-				const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Breeding);
-				TryReproduce(Index);
-			}
-
-			FEvoCreature& Thinker = Creatures[Index];
-			Thinker.ThinkTimer -= Dt;
-			// A young held by its parent makes no move of its own (phase 7D-2).
-			if (Thinker.ThinkTimer <= 0.f && Thinker.FeedTimer <= 0.f && Thinker.CarrierId == INDEX_NONE)
-			{
-				Thinker.ThinkTimer = T.ThinkInterval * Rng.FRandRange(0.6f, 1.4f);
-				const bool bThreatened = Thinker.Diet == EEvoDiet::Herbivore && GetLayerPredators(Thinker.Cell, Thinker.Layer) > 0;
-				const bool bSatisfied = Thinker.State == EEvoCreatureState::Eating && Thinker.Energy < Thinker.Phenotype.MaxEnergy * 0.9f && Damage <= 0.f && !bThreatened;
-				// Fed hunters rest instead of roaming (big predators spend most of their time idle).
-				const bool bResting = Thinker.Diet == EEvoDiet::Carnivore && Archetype && Damage <= 0.f
-					&& Thinker.Energy >= Thinker.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype->HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f)) && Rng.FRand() < 0.85f;
-				if (!bSatisfied && !bResting)
-				{
-					const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Thinking);
-					ChooseDestination(Thinker);
-					// Leaving with free limbs: one of its young, or a handful of what it was eating (nothing for other bodies).
-					if (Thinker.Phenotype.Body.CarryGrasp > 0.f) { ConsiderTaking(Thinker, Food); }
-				}
-			}
+			EatInCell(C, Step);
+			HuntIfHungry(Step);
+			BreedIfReady(Step);
+			ThinkIfDue(Step);
 		}
-
-		FEvoCreature& Self = Creatures[Index];
-		if (!Self.bAlive)
-		{
-			continue;
-		}
-		Self.Energy = FMath::Min(Self.Energy - Burn * BurnScale * Dt, Self.Phenotype.MaxEnergy);
-		HabitatMeasures.LayerSeconds[Self.Layer] += Dt;
-		HabitatMeasures.LayerBurn[Self.Layer] += Burn * BurnScale * Dt;
-		HabitatMeasures.BiomeSeconds[Biome[Self.Cell]] += Dt;
-
-		// Selection report: time lived and where the energy and the health went (same terms as just applied).
-		if (Species.IsValidIndex(Self.SpeciesId))
-		{
-			const EvoCreaturesPrivate::FPartCycles Part(StepProfile, EEvoCreaturePart::Tallies);
-			FEvoSelectionTally& Tally = Species[Self.SpeciesId].SelectionTally;
-			const double Scaled = static_cast<double>(BurnScale) * Dt;
-			Tally.CreatureSeconds += Dt;
-			Tally.LifespanSeconds += static_cast<double>(Self.Phenotype.Lifespan) * Dt;
-			Tally.BasalBurn += Basal * Scaled;
-			Tally.MoveBurn += MovementBurn * Scaled;
-			Tally.ThermalBurn += Self.ThermalUpkeep * Scaled;
-			if (TemperatureFactor != INDEX_NONE) { Tally.FactorBurn[TemperatureFactor] += Self.ThermalUpkeep * Scaled; }
-			for (int32 F = 0; F < NumFactors; ++F)
-			{
-				Tally.FactorBurn[F] += Here.FactorBurn[F] * Scaled;
-				Tally.FactorDamage[F] += Damage > 0.f ? Here.FactorDamage[F] * Dt : 0.0;
-			}
-		}
-
-		if (Self.Energy <= 0.f)
-		{
-			KillCreature(Self, EEvoDeathCause::Starvation);
-		}
-		else if (Self.Age >= Self.Phenotype.Lifespan)
-		{
-			KillCreature(Self, EEvoDeathCause::OldAge);
-		}
-		else if (Self.Health <= 0.f)
-		{
-			KillCreature(Self, StressCause != INDEX_NONE ? StressCause : EvoDeath::Fixed(EEvoDeathCause::Predation));
-		}
+		SettleStep(Step);
 	}
 }
 
