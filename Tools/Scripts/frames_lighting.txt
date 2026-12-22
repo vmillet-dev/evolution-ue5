@@ -1,0 +1,35 @@
+# Cost of the instanced meshes in indirect lighting (Lumen, distance fields), compared in the same game: everything as before
+# (15), without the creatures and particles (6), without the ground cover either (2), nothing (0). Seed 8919, minute 30.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\frames_lighting.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Camera 0.06 10 -150
+wait 2
+evo.IndirectLighting 15
+evo.FrameCost 3 2000 1
+wait 8
+evo.IndirectLighting 6
+evo.FrameCost 3 2000 1
+wait 8
+evo.IndirectLighting 2
+evo.FrameCost 3 2000 1
+wait 8
+evo.IndirectLighting 0
+evo.FrameCost 3 2000 1
+wait 8
+evo.Camera 2.2 20 40
+wait 1
+evo.IndirectLighting 15
+evo.FrameCost 3 2000 1
+wait 8
+evo.IndirectLighting 2
+evo.FrameCost 3 2000 1
+wait 8
+evo.IndirectLighting 0
+evo.FrameCost 3 2000 1
+wait 8
+evo.Quit

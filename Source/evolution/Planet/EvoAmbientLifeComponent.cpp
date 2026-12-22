@@ -4,7 +4,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoHexGrid.h"
 #include "Simulation/EvoSimulationSubsystem.h"
-#include "Components/InstancedStaticMeshComponent.h"
+#include "Planet/EvoInstancedMeshComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -67,7 +67,7 @@ void UEvoAmbientLifeComponent::Build()
 		{
 			continue;
 		}
-		UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+		UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(Planet, EEvoInstanceFamily::Particles, false);
 		Ism->SetupAttachment(Planet->GetRootComponent());
 		Ism->SetStaticMesh(Flock.Mesh);
 		if (Flock.Material)

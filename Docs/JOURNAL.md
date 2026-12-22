@@ -624,3 +624,9 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     chasseur, faible −0,15 et −0,03 (−0,33 et −0,26 au doux), intermédiaire −0,07 et +0,04, forte −0,30 et −0,41. Premiers
     passages écartés : à +2 °C les fondateurs (confort jusqu'à −11 °C) ne sentaient aucun froid (faible −0,27) ; à −3 °C sans
     chasseur, faible −0,24 et forte −0,29 (10 × 3). Le compromis thermique reste à reprendre.
+- **2026-12-22 — Performances, étape 1 : maillages instanciés hors de l'éclairage indirect.** Mesure de départ à 2 000 animaux
+  (graine 8919, minute 30, 1600 × 900) : 103 i/s en orbite à ×1, 28 i/s au sol, 15 i/s au sol à ×100. La carte graphique passait
+  88 ms sur 92 à recapturer dans Lumen les cartes des instances réécrites, et le fil de rendu 5 à 19 ms à renvoyer leurs champs de
+  distance. Créatures, flore, couvert et particules n'y participent plus (`UEvoInstancedMeshComponent`, réglage
+  `bAffectIndirectLighting` par composant, comparaison `evo.IndirectLighting`). Au sol : 35,2 → 5,7 ms à ×1, 64,7 → 24,1 ms à ×100.
+  Quatre vues capturées avant et après (`lighting_views.txt`) : luminosité moyenne à 0,5/255 près, seul le vent diffère.

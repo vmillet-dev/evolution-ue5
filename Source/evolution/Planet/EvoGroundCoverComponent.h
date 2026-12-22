@@ -60,6 +60,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover", meta = (ClampMin = "0", ClampMax = "1"))
 	float EdgeDensity = 0.3f;
 
+	/** The small items take part in indirect lighting (Lumen, distance fields); off, like the plants. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover")
+	bool bAffectIndirectLighting = false;
+
 private:
 	struct FMeshRuntime
 	{

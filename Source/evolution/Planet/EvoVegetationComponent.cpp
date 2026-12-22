@@ -8,7 +8,7 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Ecology/EvoFoodResource.h"
-#include "Components/InstancedStaticMeshComponent.h"
+#include "Planet/EvoInstancedMeshComponent.h"
 #include "Async/ParallelFor.h"
 #include "Core/EvoOrbitCameraPawn.h"
 #include "GameFramework/PlayerController.h"
@@ -176,7 +176,7 @@ void UEvoVegetationComponent::BuildSlots()
 		}
 		for (UStaticMesh* Model : Models)
 		{
-			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+			UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(Planet, EEvoInstanceFamily::Flora, bAffectIndirectLighting);
 			Ism->SetupAttachment(Planet->GetRootComponent());
 			Ism->SetStaticMesh(Model);
 			if (Type.Material)

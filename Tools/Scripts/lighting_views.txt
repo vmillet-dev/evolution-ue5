@@ -1,0 +1,64 @@
+# Same views with the instanced meshes in indirect lighting as before (15), without the creatures (6), with nothing (0).
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\lighting_views.txt
+wait 3
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Speed 0
+evo.Gallery close
+evo.Camera 0.06 10 -150
+evo.Sun
+evo.IndirectLighting 15
+wait 2
+evo.Shot light_1_15 noui
+wait 1
+evo.IndirectLighting 6
+wait 2
+evo.Shot light_1_6 noui
+wait 1
+evo.IndirectLighting 0
+wait 2
+evo.Shot light_1_0 noui
+wait 1
+evo.ViewHerd 0.05
+evo.Sun
+evo.IndirectLighting 15
+wait 2
+evo.Shot light_2_15 noui
+wait 1
+evo.IndirectLighting 6
+wait 2
+evo.Shot light_2_6 noui
+wait 1
+evo.IndirectLighting 0
+wait 2
+evo.Shot light_2_0 noui
+wait 1
+evo.ViewHerd 0.08 canopy
+evo.Sun
+evo.IndirectLighting 15
+wait 2
+evo.Shot light_3_15 noui
+wait 1
+evo.IndirectLighting 6
+wait 2
+evo.Shot light_3_6 noui
+wait 1
+evo.IndirectLighting 0
+wait 2
+evo.Shot light_3_0 noui
+wait 1
+evo.Camera 0.5 20 40
+evo.Sun
+evo.IndirectLighting 15
+wait 2
+evo.Shot light_4_15 noui
+wait 1
+evo.IndirectLighting 6
+wait 2
+evo.Shot light_4_6 noui
+wait 1
+evo.IndirectLighting 0
+wait 2
+evo.Shot light_4_0 noui
+wait 1
+evo.Quit

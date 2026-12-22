@@ -10,7 +10,7 @@
 #include "Planet/EvoHexGrid.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Components/InstancedStaticMeshComponent.h"
+#include "Planet/EvoInstancedMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Ecology/EvoFoodResource.h"
@@ -140,7 +140,7 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 			UStaticMesh* PieceMeshes[FVisualRuntime::NumPieces] = { Skeleton.BeadMesh, Skeleton.LimbMesh, Skeleton.HeadMesh, Skeleton.FootMesh };
 			for (int32 Piece = 0; Piece < FVisualRuntime::NumPieces; ++Piece)
 			{
-				UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+				UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(Planet, EEvoInstanceFamily::Creatures, bAffectIndirectLighting);
 				Ism->SetupAttachment(Planet->GetRootComponent());
 				Ism->SetStaticMesh(PieceMeshes[Piece] ? PieceMeshes[Piece] : Skeleton.BeadMesh.Get());
 				if (Skeleton.Material) { Ism->SetMaterial(0, Skeleton.Material); }
@@ -196,7 +196,7 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 			{
 				continue;
 			}
-			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+			UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(Planet, EEvoInstanceFamily::Creatures, bAffectIndirectLighting);
 			Ism->SetupAttachment(Planet->GetRootComponent());
 			Ism->SetStaticMesh(Part.Mesh);
 			if (Part.Material)
@@ -226,7 +226,7 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 			{
 				continue;
 			}
-			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+			UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(Planet, EEvoInstanceFamily::Particles, false);
 			Ism->SetupAttachment(Planet->GetRootComponent());
 			Ism->SetStaticMesh(Def.Mesh);
 			if (Def.Material)
@@ -271,7 +271,7 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 		const UEvoCreatureVisualSet* Set = Visual.Set.Get();
 		if (Set && Set->RouteMarkerMesh)
 		{
-			RouteMeshes = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+			RouteMeshes = UEvoInstancedMeshComponent::Make(Planet, EEvoInstanceFamily::Particles, false);
 			RouteMeshes->SetupAttachment(Planet->GetRootComponent());
 			RouteMeshes->SetStaticMesh(Set->RouteMarkerMesh);
 			if (Set->RouteMarkerMaterial) { RouteMeshes->SetMaterial(0, Set->RouteMarkerMaterial); }

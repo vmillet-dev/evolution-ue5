@@ -1,0 +1,39 @@
+# GPU time of each pass ("profilegpu" writes them as LogRHI lines) near the ground, paused, at x1 and at x100, then from
+# orbit, and frames at 2560 x 1440 (seed 8919 at minute 30, 2 000 animals).
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\frames_gpu.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+r.ProfileGPU.ShowUI 0
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Camera 0.06 10 -150
+wait 2
+evo.FrameCost 5 2000 0
+wait 5
+profilegpu
+wait 5
+evo.FrameCost 5 2000 1
+wait 5
+profilegpu
+wait 5
+evo.FrameCost 5 2000 100
+wait 5
+profilegpu
+wait 5
+evo.Camera 2.2 20 40
+wait 1
+evo.FrameCost 5 2000 1
+wait 5
+profilegpu
+wait 5
+r.SetRes 2560x1440w
+wait 2
+evo.FrameCost 5 2000 1
+wait 9
+evo.Camera 0.06 10 -150
+wait 1
+evo.FrameCost 5 2000 1
+wait 9
+evo.Quit

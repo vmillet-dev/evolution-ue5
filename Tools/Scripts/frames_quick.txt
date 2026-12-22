@@ -1,0 +1,31 @@
+# Short version of frames.txt (about a minute): 2 000 animals of seed 8919 at minute 30, at x1 and x100 from orbit, at mid
+# altitude and at ground level. Compare within a session; frames.txt gives the numbers of the reports.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\frames_quick.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Camera 2.2 20 40
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Visuals
+evo.FrameCost 4 2000 100
+wait 7.6
+evo.Visuals
+evo.Camera 0.6 20 40
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Visuals
+evo.FrameCost 4 2000 100
+wait 7.6
+evo.Visuals
+evo.Camera 0.06 10 -150
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Visuals
+evo.FrameCost 4 2000 100
+wait 7.6
+evo.Visuals
+evo.Quit

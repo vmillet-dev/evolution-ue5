@@ -8,7 +8,7 @@
 #include "Planet/EvoVegetationComponent.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
-#include "Components/InstancedStaticMeshComponent.h"
+#include "Planet/EvoInstancedMeshComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Async/ParallelFor.h"
 #include "GameFramework/PlayerController.h"
@@ -119,7 +119,7 @@ void UEvoGroundCoverComponent::BuildMeshes(const UEvoFloraSet& Flora)
 			{
 				continue;
 			}
-			UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+			UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(Planet, EEvoInstanceFamily::GroundCover, bAffectIndirectLighting);
 			Ism->SetupAttachment(Planet->GetRootComponent());
 			Ism->SetStaticMesh(Model);
 			if (Type.Material)

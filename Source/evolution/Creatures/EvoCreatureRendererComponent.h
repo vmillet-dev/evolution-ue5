@@ -65,6 +65,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")
 	float TrunkRadiusRatio = 0.045f;
 
+	/** Bodies take part in indirect lighting (Lumen, distance fields). Off: they move every frame, and thousands of them cost
+	 *  several milliseconds of the render thread and of the GPU there; direct light and shadows do not change. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")
+	bool bAffectIndirectLighting = false;
+
 	/** Behaviour particles alive this frame (all looks), for budget checks. */
 	int32 GetBehaviourParticles() const { return BehaviourParticles; }
 	int32 GetRouteMarkers() const { return RouteMarkers; }

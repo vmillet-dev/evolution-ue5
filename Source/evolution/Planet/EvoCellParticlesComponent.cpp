@@ -7,7 +7,7 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
-#include "Components/InstancedStaticMeshComponent.h"
+#include "Planet/EvoInstancedMeshComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -119,7 +119,7 @@ void UEvoCellParticlesComponent::Build()
 		{
 			continue;
 		}
-		UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(Planet, NAME_None, RF_Transient);
+		UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(Planet, EEvoInstanceFamily::Particles, false);
 		Ism->SetupAttachment(Planet->GetRootComponent());
 		Ism->SetStaticMesh(Def.Mesh);
 		if (Def.Material)

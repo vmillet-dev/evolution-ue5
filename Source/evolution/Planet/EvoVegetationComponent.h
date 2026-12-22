@@ -69,6 +69,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vegetation", meta = (ClampMin = "0"))
 	float ShoreMargin = 0.01f;
 
+	/** Trees and plants take part in indirect lighting (Lumen, distance fields). Off: they grow all the time, and capturing them
+	 *  again took most of the GPU near the ground; the picture is the same (lighting_views.txt). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vegetation")
+	bool bAffectIndirectLighting = false;
+
 private:
 	struct FSlot
 	{
