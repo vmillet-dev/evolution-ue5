@@ -23,6 +23,10 @@ class EVOLUTION_API UEvoUserWidget : public UUserWidget
 {
 	GENERATED_BODY()
 
+public:
+	/** Refreshes at once and starts the interval again: a parent reads several widgets at the same moment. */
+	void RefreshNow();
+
 protected:
 	virtual void NativeConstruct() override;
 	UFUNCTION() void ToggleTextSize();

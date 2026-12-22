@@ -1,0 +1,60 @@
+# Interface refresh: leaving, restarting and coming back never lose the world (slots of scripts only).
+evo.CarryScript
+wait 2
+evo.NewGame 1000
+evo.Speed 100
+wait 2
+evo.Speed 1
+wait 0.3
+# The disk refuses: nothing is left, and the menu says so.
+evo.LockSaves 1
+evo.Press Escape
+wait 0.3
+evo.UIState
+evo.Click MainMenuButton
+wait 0.5
+evo.CheckUI refused
+evo.Click RestartButton
+wait 0.5
+evo.CheckUI refused
+evo.Shot Refused
+wait 0.5
+evo.Click BeforeButton
+wait 0.5
+evo.CheckUI refused
+evo.LockSaves 0
+evo.Press Escape
+wait 0.5
+# To the main menu, then Continue: the same minute.
+evo.UIState
+evo.Press Escape
+wait 0.3
+evo.Click MainMenuButton
+wait 4
+evo.Click ContinueButton
+wait 5
+evo.CheckUI sametime
+evo.CheckUI running
+# From the first day: the world left is kept in "Before the transformation".
+evo.Speed 1
+evo.UIState
+evo.Press Escape
+wait 0.3
+evo.Click RestartButton
+wait 1
+evo.CheckUI restarted
+evo.CheckUI running
+evo.Press Escape
+wait 0.3
+evo.Click BeforeButton
+wait 5
+evo.CheckUI sametime
+evo.CheckUI running
+# Same rule for the button of the book.
+evo.UIState
+evo.Book game
+wait 0.3
+evo.BookAction Restart
+wait 1
+evo.CheckUI restarted
+evo.Quit

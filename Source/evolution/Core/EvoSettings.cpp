@@ -4,11 +4,18 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Misc/CommandLine.h"
 
 UEvoProjectSettings::UEvoProjectSettings()
 {
 	CategoryName = TEXT("Game");
 	SectionName = TEXT("Evolution");
+}
+
+bool UEvoProjectSettings::IsScriptedRun()
+{
+	static const bool bScripted = FString(FCommandLine::Get()).Contains(TEXT("EvoScript="));
+	return bScripted;
 }
 
 UEvoSimulationConfig* UEvoProjectSettings::LoadSimulationConfig() const

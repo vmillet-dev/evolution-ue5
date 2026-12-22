@@ -19,8 +19,10 @@ class EVOLUTION_API UEvoSaveSubsystem : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
-	/** Slot of the world kept just before a transformation of the whole planet (relief, life and time). */
-	static inline const FString BeforeChangeSlot = TEXT("EvolutionBefore");
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+
+	/** Slot of the world kept just before a transformation of the whole planet or a restart (relief, life and time). */
+	FString BeforeChangeSlot = TEXT("EvolutionBefore");
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Save")
 	bool HasSaveBeforeChange() const;
@@ -67,7 +69,9 @@ public:
 	bool LoadWorldFromSlot(const UObject* WorldContextObject, const FString& SlotName);
 
 private:
-	FString GetSlotName() const;
+	FString GetSlotName() const { return SandboxSlot; }
+	/** Slot of the sandbox (UEvoProjectSettings::SaveSlotName); the challenges add their suffix. */
+	FString SandboxSlot;
 	UEvoRecordsSave* Records() const;
 	UPROPERTY(Transient) mutable TObjectPtr<UEvoRecordsSave> LoadedRecords;
 	mutable FString LoadedRecordsSlot;

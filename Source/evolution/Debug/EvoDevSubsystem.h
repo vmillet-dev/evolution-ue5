@@ -50,6 +50,8 @@ public:
 	static inline bool bCarryScript = false;
 	static inline TArray<FString> CarriedLines;
 	virtual void Tick(float DeltaTime) override;
+	/** A script goes on while the pause menu freezes the game: it is what checks it. */
+	virtual bool IsTickableWhenPaused() const override { return true; }
 	virtual TStatId GetStatId() const override;
 
 	static void LogStatistics(UWorld* World);

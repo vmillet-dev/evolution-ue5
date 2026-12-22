@@ -241,6 +241,13 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
 - Phase 6 checks, on test worlds and test slots: `edition.txt`, `research.txt`, `chronicle.txt`, `life.txt`, `setup.txt`; benches
   `bench_research.txt`, `bench_planted.txt`, `bench_challenge.txt`; captures `CaptureUI.ps1 [-Book|-Menu|-Laboratory]`. Scripts play in
   free evolution unless `evo.FreeEvolution 0`; `evo.LockGenes <ids>` makes a control run.
+- Interface refresh (`Docs/INTERFACE.md`, French: read it first): `.\Tools\CaptureUI.ps1 -Checks interface` (any script of checks; several
+  captures may run at the same time) and `-Checks interface_leave` (leaving, restarting, a disk that refuses). `evo.Press <key> [held key]`
+  presses like the player, `evo.Click <button>` / `evo.BookAction <command>` click, `evo.UIState` then `evo.CheckUI frozen|answers <what>|...`
+  compare. `.\Tools\CompareImages.ps1 <a> <b> [-Tolerance n] [-Out diff.png]` compares two captures. The pause menu is the pause of the engine
+  (only `IA_Cancel` triggers while paused); Space only stops the simulation. A game driven by `-EvoScript=` saves in slots of its own
+  (`EvoScript<crc>...`), never in the player's. `BuildContent.ps1 "-Inspect"` writes every widget tree as text (`Saved/Logs/Tools/widgets.txt`):
+  two dumps compared show whether widgets were edited by hand before a `-Force -Only=Widgets`.
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 
 ## Generated content (important)

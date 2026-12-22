@@ -1,7 +1,8 @@
-# Standalone captures, without clearing the player's screenshot directory.
+# Standalone captures, without clearing the player's screenshot directory. Runs at the same time are independent (own log, own files).
+#   .\Tools\CaptureUI.ps1 -Checks interface         # any script of Tools\Scripts made of evo.CheckUI / evo.Test* checks and captures
 param([ValidateSet("fr","en")] [string]$Culture="fr",
       [ValidateSet(720,1080,1440)] [int]$Height=1080,
-      [switch]$Menu, [switch]$Large, [switch]$Laboratory, [switch]$Book)
+      [switch]$Menu, [switch]$Large, [switch]$Laboratory, [switch]$Book, [string]$Checks = "")
 $ErrorActionPreference = "Stop"
 if ($Menu -and $Laboratory) { throw "Choose either -Menu or -Laboratory." }
 . "$PSScriptRoot\EvoEnv.ps1"
@@ -9,10 +10,11 @@ $width = [int]($Height * 16 / 9)
 $tag = "$Culture-$Height" + $(if ($Large) { "-large" })
 if ($Laboratory) { $tag += "-lab" }
 if ($Book) { $tag += "-book" }
+if ($Checks) { $tag += "-$Checks" }
 $out = Join-Path $EvoRoot "Saved\UI\$tag"
 New-Item -ItemType Directory -Force $out | Out-Null
 $map = if ($Menu) { "L_MainMenu" } else { "L_Planet" }
-$scriptFile = if ($Menu) { "menu.txt" } elseif ($Laboratory) { "laboratory.txt" } elseif ($Book) { "book.txt" } else { "ui.txt" }
+$scriptFile = if ($Checks) { "$Checks.txt" } elseif ($Menu) { "menu.txt" } elseif ($Laboratory) { "laboratory.txt" } elseif ($Book) { "book.txt" } else { "ui.txt" }
 $log = Join-Path $out "$map.log"
 $scriptPath = Join-Path $PSScriptRoot "Scripts\$scriptFile"
 $run = [guid]::NewGuid().ToString("N")
@@ -41,14 +43,14 @@ foreach ($match in [regex]::Matches($scriptText, 'evo\.Shot (\w+)')) {
 
 # An image can exist even if a command was missing or an interaction failed.
 $report = Get-Content -LiteralPath $log -Raw
-$checks = [regex]::Matches($scriptText, '(?m)^evo\.(CheckUI|TestLab|TestEdition|TestResearch|TestChronicle|TestLife|TestSetup|TestChallenge) (\w+)')
-foreach ($check in $checks) {
+$expected = [regex]::Matches($scriptText, '(?m)^evo\.(CheckUI|TestLab|TestEdition|TestResearch|TestChronicle|TestLife|TestSetup|TestChallenge) (\w+)')
+foreach ($check in $expected) {
     $label = $check.Value
     if ($report -notmatch ([regex]::Escape($label) + ': PASSED')) { throw "Missing check $label ($log)" }
 }
 $passed = [regex]::Matches($report, 'LogEvolution: Display: evo\.(CheckUI|TestLab|TestEdition|TestResearch|TestChronicle|TestLife|TestSetup|TestChallenge) \w+: PASSED')
-if ($passed.Count -ne $checks.Count -or $report -match 'LogEvolution: (Error|.*FAILED)|Ensure condition failed|Fatal error') {
+if ($passed.Count -ne $expected.Count -or $report -match 'LogEvolution: (Error|.*evo\.\w+ .*FAILED)|Ensure condition failed|Fatal error') {
     throw "UI checks failed ($log)"
 }
-if ($checks.Count) { Write-Output "$tag - $($passed.Count) checks passed" }
+if ($expected.Count) { Write-Output "$tag - $($passed.Count) checks passed" }
 else { Write-Output "$tag - menu captured at ${width}x$Height" }

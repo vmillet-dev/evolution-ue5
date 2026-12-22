@@ -24,12 +24,15 @@ UEvoObjective_Population::UEvoObjective_Population()
 
 static int32 GetLargestSpeciesPopulation(const UEvoSimulationSubsystem* Simulation)
 {
+	// Counted on the living themselves: the statistics of the species can be a second old, the census shown beside the goal is not.
 	int32 Best = 0;
 	if (Simulation)
 	{
-		for (const FEvoSpecies& S : Simulation->GetAllSpecies())
+		TArray<int32, TInlineAllocator<64>> Counts;
+		Counts.SetNumZeroed(Simulation->GetAllSpecies().Num());
+		for (const FEvoCreature& C : Simulation->GetCreatures())
 		{
-			Best = FMath::Max(Best, S.Population);
+			if (C.bAlive && Counts.IsValidIndex(C.SpeciesId)) { Best = FMath::Max(Best, ++Counts[C.SpeciesId]); }
 		}
 	}
 	return Best;

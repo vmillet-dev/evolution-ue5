@@ -21,6 +21,8 @@ void UEvoGameInstance::OpenPlanetMap()
 	const FSoftObjectPath& MapPath = UEvoProjectSettings::Get().PlanetMap;
 	if (MapPath.IsValid())
 	{
+		// Leaving from the pause menu: the pause of the engine does not follow into the next map.
+		UGameplayStatics::SetGamePaused(this, false);
 		UGameplayStatics::OpenLevel(this, FName(*MapPath.GetLongPackageName()));
 	}
 }
@@ -69,6 +71,7 @@ void UEvoGameInstance::ReturnToMainMenu()
 	const FSoftObjectPath& MapPath = UEvoProjectSettings::Get().MainMenuMap;
 	if (MapPath.IsValid())
 	{
+		UGameplayStatics::SetGamePaused(this, false);
 		UGameplayStatics::OpenLevel(this, FName(*MapPath.GetLongPackageName()));
 	}
 }

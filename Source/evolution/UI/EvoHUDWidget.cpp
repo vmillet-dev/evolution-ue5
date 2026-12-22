@@ -52,6 +52,7 @@ void UEvoHUDWidget::NativeConstruct()
 		Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::CloseComparison);
 		Simulation->OnSimulationStarted.AddUniqueDynamic(Lineage.Get(), &UEvoLineageWidget::CloseGallery);
 		Simulation->OnSimulationStarted.AddUniqueDynamic(Book.Get(), &UEvoBookWidget::Close);
+		Simulation->OnSimulationStarted.AddUniqueDynamic(Banner.Get(), &UEvoBannerWidget::Clear);
 	}
 	if (UEvoJournalSubsystem* JournalSubsystem = GetJournal())
 	{
@@ -73,6 +74,7 @@ void UEvoHUDWidget::NativeDestruct()
 		Simulation->OnSimulationStarted.RemoveDynamic(this, &ThisClass::CloseComparison);
 		Simulation->OnSimulationStarted.RemoveDynamic(Lineage.Get(), &UEvoLineageWidget::CloseGallery);
 		Simulation->OnSimulationStarted.RemoveDynamic(Book.Get(), &UEvoBookWidget::Close);
+		Simulation->OnSimulationStarted.RemoveDynamic(Banner.Get(), &UEvoBannerWidget::Clear);
 	}
 	Super::NativeDestruct();
 }
@@ -99,8 +101,6 @@ void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
 	CloseComparison();
 	Lineage->CloseGallery();
 	if (auto* C = GetEvoController()) { C->ClearPower(); }
-	// The book tells more than the banner it would cover.
-	if (Banner) { Banner->SetVisibility(ESlateVisibility::Collapsed); }
 	Book->Show(Page, Subject);
 }
 
@@ -117,19 +117,11 @@ bool UEvoHUDWidget::CloseLineage()
 
 void UEvoHUDWidget::HandleJournalEntry(const FEvoJournalEntry& Entry)
 {
-	if (!Entry.bMajor || !Banner || Book->IsOpen())
+	// Also while a dialog is open: the banner passes in front of it (its place in WBP_HUD), in the lane of the census (ArrangePanels).
+	if (Entry.bMajor && Banner)
 	{
-		return;
+		Banner->ShowBanner(UEvoJournalSubsystem::GetEntryTitle(Entry), Entry.Message);
 	}
-	FText Title;
-	switch (Entry.Category)
-	{
-	case EEvoJournalCategory::Objective:	Title = LOCTEXT("BannerObjective", "Objective reached!"); break;
-	case EEvoJournalCategory::Danger:		Title = LOCTEXT("BannerDanger", "A lineage is in danger"); break;
-	case EEvoJournalCategory::Milestone:	Title = LOCTEXT("BannerMilestone", "A first!"); break;
-	default:								Title = LOCTEXT("BannerEvent", "Event"); break;
-	}
-	Banner->ShowBanner(Title, Entry.Message);
 }
 
 namespace EvoHUDPrivate
@@ -214,6 +206,8 @@ void UEvoHUDWidget::Refresh()
 	}
 	else { SetText(FollowState, FText::GetEmpty()); }
 	RefreshCensus();
+	// The goal and the census are read at the same moment: they never give two numbers for the same herd.
+	ObjectivePanel->RefreshNow();
 	if (ComparedSpecies != INDEX_NONE) { RefreshComparison(); }
 	const auto Cell = HeatmapPanel->DescribeHover();
 	SetText(CellTitle, Cell.Title);
@@ -283,7 +277,7 @@ void UEvoHUDWidget::ArrangePanels()
 		CastChecked<UCanvasPanelSlot>(Panel->Slot)->SetPosition(FVector2D(0, Y));
 	};
 	Position(PausedText->GetParent(), BelowCensus);
-	Position(Banner, BelowCensus + (PausedText->GetParent()->IsVisible() ? 46 : 0));
+	Position(Banner, bDialog ? 24.f : BelowCensus + (PausedText->GetParent()->IsVisible() ? 46 : 0));
 	auto* Hint = HintText->GetParent();
 	const float AboveTools = -34 - PowerBar->GetDesiredSize().Y;
 	Position(Hint, AboveTools);
@@ -449,6 +443,16 @@ void UEvoHUDWidget::RefreshCensus()
 	SetText(IndividualCount, FText::AsNumber(Now.Individuals));
 	Trend(SpeciesTrend, Now.Species - Was.Species);
 	Trend(IndividualTrend, Now.Individuals - Was.Individuals);
+	if (Now.Individuals == 0)
+	{
+		// The gravest state of a planet is not a calm one: nothing is "stable" here.
+		const bool bLived = !Sim->GetAllSpecies().IsEmpty();
+		SetText(SpeciesTrend, bLived ? LOCTEXT("AllDiedOut", "All died out") : FText::GetEmpty());
+		SetText(IndividualTrend, bLived ? LOCTEXT("NothingLives", "Nothing lives any more") : LOCTEXT("NoLifeYet", "No life yet"));
+		const FSlateColor Tone(bLived ? FLinearColor(1.f, 0.54f, 0.32f) : FLinearColor(0.70f, 0.83f, 0.79f));
+		SpeciesTrend->SetColorAndOpacity(Tone);
+		IndividualTrend->SetColorAndOpacity(Tone);
+	}
 	SetText(Records, FText::Format(LOCTEXT("SpeciesRecordBorn", "Best {0} · known {1} · born here {2}"),
 		FText::AsNumber(FMath::Max(BestSpecies, Sim->GetResearch().BestSpecies)), FText::AsNumber(Sim->GetAllSpecies().Num()), FText::AsNumber(Sim->GetCensus().EvolvedSpecies)));
 	SetText(PopulationRecord, FText::Format(LOCTEXT("PopulationRoom", "Best {0} · capacity {1}"),

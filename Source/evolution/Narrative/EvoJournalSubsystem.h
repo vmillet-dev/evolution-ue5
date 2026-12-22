@@ -40,6 +40,10 @@ struct EVOLUTION_API FEvoJournalEntry
 	/** Structured event told by this entry (UEvoSimulationSubsystem::GetEvent), INDEX_NONE for other messages. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 EventId = INDEX_NONE;
+
+	/** A few words announcing it (empty in older saves: see UEvoJournalSubsystem::GetEntryTitle). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	FText Title;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoJournalEntryEvent, const FEvoJournalEntry&, Entry);
@@ -63,6 +67,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Journal")
 	void AddEntry(const FText& Message, EEvoJournalCategory Category, int32 Cell = -1, int32 SpeciesId = -1, bool bMajor = false);
 
+	/** Same with the words that announce it, when its category does not say it all (a challenge lost is not a lineage in danger). */
+	UFUNCTION(BlueprintCallable, Category = "Evolution|Journal")
+	void AddTitledEntry(const FText& Title, const FText& Message, EEvoJournalCategory Category, int32 Cell = -1, int32 SpeciesId = -1, bool bMajor = false);
+
 	UFUNCTION(BlueprintPure, Category = "Evolution|Journal")
 	const TArray<FEvoJournalEntry>& GetEntries() const { return Entries; }
 
@@ -82,7 +90,15 @@ public:
 	/** Same, for callers without a journal (dev commands). */
 	static FText DescribeSimulationEvent(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event);
 
-	/** Journal category (colour, banner title) of an event. */
+	/** Title announcing an entry: its own, otherwise that of its category. */
+	UFUNCTION(BlueprintPure, Category = "Evolution|Journal")
+	static FText GetEntryTitle(const FEvoJournalEntry& Entry);
+
+	/** Title announcing an event, from what happened (its category only gives the colour). Reads the world at that moment: the last
+	 *  extinction does not say the same as another. */
+	static FText GetEventTitle(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event);
+
+	/** Journal category (colour) of an event. */
 	static EEvoJournalCategory GetEventJournalCategory(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event);
 
 	/** Formats a simulated time as "mm:ss" (or "h:mm:ss"). */

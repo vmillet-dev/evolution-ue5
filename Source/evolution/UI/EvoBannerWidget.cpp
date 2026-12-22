@@ -19,6 +19,12 @@ void UEvoBannerWidget::ShowBanner(const FText& Title, const FText& Subtitle)
 	}
 }
 
+void UEvoBannerWidget::Clear()
+{
+	Queue.Reset();
+	StartNext();
+}
+
 void UEvoBannerWidget::StartNext()
 {
 	if (Queue.Num() == 0)
@@ -41,7 +47,8 @@ void UEvoBannerWidget::StartNext()
 void UEvoBannerWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
-	if (Age < 0.f)
+	// Behind the pause menu nothing moves, announcements included.
+	if (Age < 0.f || GetWorld()->IsPaused())
 	{
 		return;
 	}

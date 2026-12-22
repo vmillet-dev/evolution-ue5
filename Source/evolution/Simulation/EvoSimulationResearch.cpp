@@ -1,6 +1,7 @@
 // Evolution — research of the planet (phase 6C): milestones, choices, genes made possible, capacity, diffusion of traits.
 
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "Core/EvoSettings.h"
 #include "Simulation/EvoSimulationCVars.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -24,7 +25,7 @@ const UEvoResearchTree* UEvoSimulationSubsystem::GetResearchTree() const
 void UEvoSimulationSubsystem::StartResearch(bool bFreeEvolution, int32 MaxChoices)
 {
 	// Scripts and benches measure the whole genome: no research unless they ask for it (evo.FreeEvolution 0).
-	static const bool bScripted = FString(FCommandLine::Get()).Contains(TEXT("EvoScript="));
+	const bool bScripted = UEvoProjectSettings::IsScriptedRun();
 	const int32 Chosen = EvoCVars::FreeEvolution.GetValueOnGameThread();
 	const int32 Forced = Chosen < 0 && bScripted ? 1 : Chosen;
 	Research = FEvoResearchState();

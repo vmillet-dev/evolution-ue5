@@ -18,6 +18,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|UI")
 	void ShowBanner(const FText& Title, const FText& Subtitle);
 
+	/** Forgets what is shown and what waits: the news of a planet do not follow into the next one. */
+	UFUNCTION()
+	void Clear();
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;

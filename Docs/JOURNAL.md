@@ -679,3 +679,11 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   et code de l'interface lus. Références « avant » : 42 captures (`Saved/UI/avant-lot-1`), coût à 2 000 animaux, 1600 × 900 : 3,96 à 4,05 ms par image
   (`frames_ui.txt`), 4,06 / 4,09 / 3,83 ms en orbite, à mi-hauteur et au sol (`frames_quick.txt`). `evo.CheckUI maps` échoue déjà sur `main` : il attend
   trois familles de cartes, la 7E en a ajouté une quatrième.
+- **2026-12-22 — Interface, étape 1 : les neuf bugs de la note.** Pause, touches, objectif, bandeau, inspecteur et planète morte reproduits d'abord par des
+  contrôles (13 échecs attendus sur l'ancien code) ; sauvegarde, titres et arbre corrigés d'après la cause lue ou vue en jeu. Échap met le moteur en pause (`SetGamePaused`), seule l'action Annuler répond encore : onze touches et gestes essayés menu
+  ouvert ne changent rien, les mêmes agissent menu fermé ; deux captures à 2,5 s d'écart ne diffèrent plus que du lissage (0,4 % des pixels, 5
+  niveaux sur 255 au plus, contre 24 % et 51). Quitter, recommencer (menu et livre) et « Avant la transformation » sauvegardent d'abord ; disque
+  refusé, on reste et le menu le dit. Titres d'annonce d'après l'événement, bandeau devant les fenêtres, « Membres retrouvés » choisi depuis la
+  page (7 nœuds sur 33 étaient hors cadre). `interface.txt` 33 contrôles, `interface_leave.txt` 10, `ui.txt` 21 (`maps` réparé), livre 8, labo 6 ;
+  banc identique à `7E2` (30 graines) ; édition, recherche, chronique, vie, départs : 21 verdicts sans échec. Widgets sans retouche à la main :
+  arbres exportés (`-Inspect`, 2 015 lignes) identiques avant et après régénération.

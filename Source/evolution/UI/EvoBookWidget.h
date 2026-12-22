@@ -13,6 +13,7 @@ class UCanvasPanel;
 class UEvoChoiceButtonWidget;
 class UHorizontalBox;
 class UScrollBox;
+class USizeBox;
 class UTextBlock;
 class UVerticalBox;
 class UWrapBox;
@@ -52,18 +53,29 @@ public:
 	/** Order of a button of the page (also used by tests). */
 	void RunAction(FName Command, int32 Value);
 
+	/** The research tree is larger than its frame: the wheel (with Shift: sideways) or a drag moves it. Brings a node whole into the frame. */
+	void RevealNode(int32 Node);
+	bool IsNodeInFrame(int32 Node) const;
+
 protected:
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Cull,
 		FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const override;
+	virtual FReply NativeOnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual FReply NativeOnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual FReply NativeOnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual void NativeOnMouseCaptureLost(const FCaptureLostEvent& Event) override;
+	virtual FCursorReply NativeOnCursorQuery(const FGeometry& Geometry, const FPointerEvent& Event) override;
 
 	UPROPERTY(EditAnywhere, Category = "Book") TSubclassOf<UEvoChoiceButtonWidget> EntryClass;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UHorizontalBox> Tabs;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> CloseButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Heading;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Summary;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> TreeFrame;
+	/** Window on the tree (it clips what stands out) and the whole tree, moved inside it. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<USizeBox> TreeFrame;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UCanvasPanel> TreeCanvas;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ListFrame;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UScrollBox> EntryList;
@@ -121,6 +133,11 @@ private:
 	void ShowEntries();
 	void ShowActions();
 	void ShowTree();
+	FVector2D GetTreeFrameSize() const;
+	void ScrollTree(const FVector2D& Offset);
+	/** Is this point of the screen on the tree, outside its nodes? */
+	bool IsOnTree(const FVector2D& ScreenPoint, bool bBetweenNodes) const;
+	void PaintTree(const FGeometry& Geometry, FSlateWindowElementList& Elements, int32& Z) const;
 	void Write(ELine Style, const FText& Text) { Lines.Add({ Text, Style }); }
 	FLinearColor LineColor(ELine Style) const;
 
@@ -142,4 +159,7 @@ private:
 	TArray<FEvoGenome> Portraits;
 	int32 ShownFont = 0;
 	UPROPERTY(Transient) TArray<TObjectPtr<UEvoChoiceButtonWidget>> NodeButtons;
+	/** Whole tree, its corner shown in the frame, and the drag in progress. */
+	FVector2D TreeSize = FVector2D::ZeroVector, TreeOffset = FVector2D::ZeroVector, DragPoint = FVector2D::ZeroVector, DragOffset = FVector2D::ZeroVector;
+	bool bDragging = false;
 };

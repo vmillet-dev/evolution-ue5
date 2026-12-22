@@ -50,12 +50,11 @@ void UEvoObjectivePanelWidget::Refresh()
 	}
 	SetText(StepText, Step);
 	SetText(DescriptionText, Objective ? Objective->Description : FText::GetEmpty());
-	// Progress and victory are evaluated together on the simulation's last census.
-	const FText Progress = Objectives->GetCurrentProgressText();
-	SetText(ProgressText, Cast<UEvoObjective_Population>(Objective) && !Progress.IsEmpty()
-		? FText::Format(LOCTEXT("ObjectiveCensus", "Last count · {0}"), Progress)
-		: Progress);
-	ProgressBar->SetPercent(Objectives->GetCurrentProgress());
+	// Measured now, like the census next to it. A decided challenge keeps the numbers it was decided on.
+	const UEvoSimulationSubsystem* Now = GetSimulation();
+	const bool bLive = Objective && Now && Now->HasWorld() && Now->GetSetup().Outcome == EEvoGameOutcome::Running;
+	SetText(ProgressText, bLive ? Objective->GetProgressText(Now) : Objectives->GetCurrentProgressText());
+	ProgressBar->SetPercent(bLive ? FMath::Clamp(Objective->EvaluateProgress(Now), 0.f, 1.f) : Objectives->GetCurrentProgress());
 	ProgressBar->SetFillColorAndOpacity(ProgressColor);
 }
 

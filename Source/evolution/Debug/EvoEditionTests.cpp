@@ -238,7 +238,7 @@ namespace EvoEditionTests
 		Check(R.Powers->RedoTerraform() && R.Sim->GetSeaLevel() == 0.12f, TEXT("redo of the sea level"));
 		// The world kept before the transformation gives back the life too.
 		UEvoSaveSubsystem* Saves = R.World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>();
-		Check(Saves->HasSaveBeforeChange() && Saves->LoadWorldFromSlot(R.World, UEvoSaveSubsystem::BeforeChangeSlot), TEXT("no world kept before the transformation"));
+		Check(Saves->HasSaveBeforeChange() && Saves->LoadWorldFromSlot(R.World, Saves->BeforeChangeSlot), TEXT("no world kept before the transformation"));
 		Check(R.Sim->GetTotalPopulation() == Animals && R.Sim->GetAltitudes() == Start, TEXT("the world kept before differs"));
 		return Check.bOK;
 	}

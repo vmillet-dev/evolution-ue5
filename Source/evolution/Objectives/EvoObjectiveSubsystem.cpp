@@ -73,7 +73,8 @@ void UEvoObjectiveSubsystem::JudgeChallenge()
 	Simulation->SetOutcome(Outcome, Reason);
 	if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this))
 	{
-		Journal->AddEntry(FText::Format(Outcome == EEvoGameOutcome::Won ? LOCTEXT("ChallengeWon", "Challenge won: {0}.") : LOCTEXT("ChallengeLost", "Challenge lost: {0}. The planet goes on living."), Level->Title),
+		Journal->AddTitledEntry(Outcome == EEvoGameOutcome::Won ? LOCTEXT("TitleChallengeWon", "Challenge won") : LOCTEXT("TitleChallengeLost", "Challenge lost"),
+			FText::Format(Outcome == EEvoGameOutcome::Won ? LOCTEXT("ChallengeWon", "Challenge won: {0}.") : LOCTEXT("ChallengeLost", "Challenge lost: {0}. The planet goes on living."), Level->Title),
 			Outcome == EEvoGameOutcome::Won ? EEvoJournalCategory::Objective : EEvoJournalCategory::Danger, INDEX_NONE, INDEX_NONE, true);
 	}
 	OnChallengeEnded.Broadcast();

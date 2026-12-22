@@ -2,7 +2,6 @@
 
 #include "UI/EvoMainMenuWidget.h"
 #include "Core/EvoGameInstance.h"
-#include "Core/EvoGameMode.h"
 #include "Core/EvoPlayerController.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Save/EvoSaveSubsystem.h"
@@ -13,7 +12,6 @@
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "Components/CheckBox.h"
-#include "Kismet/GameplayStatics.h"
 
 #define LOCTEXT_NAMESPACE "EvoUI"
 
@@ -140,31 +138,23 @@ void UEvoPauseMenuWidget::HandleModel()
 	StatusText->SetText(!Name.IsEmpty() && Saves->SaveModel(this, Name) ? LOCTEXT("ModelSaved", "Kept as a model: choose it in New game.") : LOCTEXT("ModelFailed", "Could not keep it (24 models at most)."));
 }
 
+// Leaving, restarting and going back all keep the world of now first. If it cannot be written, nothing is left and the menu says so.
 void UEvoPauseMenuWidget::HandleRestart()
 {
-	GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>()->RecordGame(this);
-	if (AEvoGameMode* GameMode = Cast<AEvoGameMode>(UGameplayStatics::GetGameMode(this)))
-	{
-		GameMode->RestartLevel();
-	}
-	HandleResume();
+	AEvoPlayerController* Controller = GetEvoController();
+	if (Controller && !Controller->RestartPlanet()) { SetText(StatusText, LOCTEXT("RestartNotKept", "This world could not be kept: nothing was restarted.")); }
 }
 
 void UEvoPauseMenuWidget::HandleBefore()
 {
-	if (UEvoGameInstance* GameInstance = Cast<UEvoGameInstance>(GetGameInstance()))
-	{
-		GameInstance->ContinueFrom(UEvoSaveSubsystem::BeforeChangeSlot);
-	}
+	AEvoPlayerController* Controller = GetEvoController();
+	if (Controller && !Controller->ReturnToWorldBefore()) { SetText(StatusText, LOCTEXT("LeaveNotSaved", "The game could not be saved, so it stays open.")); }
 }
 
 void UEvoPauseMenuWidget::HandleMainMenu()
 {
-	GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>()->RecordGame(this);
-	if (UEvoGameInstance* GameInstance = Cast<UEvoGameInstance>(GetGameInstance()))
-	{
-		GameInstance->ReturnToMainMenu();
-	}
+	AEvoPlayerController* Controller = GetEvoController();
+	if (Controller && !Controller->LeaveToMainMenu()) { SetText(StatusText, LOCTEXT("LeaveNotSaved", "The game could not be saved, so it stays open.")); }
 }
 
 void UEvoPauseMenuWidget::HandleAutoPause(bool bIsChecked)

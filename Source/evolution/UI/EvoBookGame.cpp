@@ -3,7 +3,7 @@
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoBookText.h"
 #include "UI/EvoNewGameWidget.h"
-#include "Core/EvoGameMode.h"
+#include "Core/EvoPlayerController.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
@@ -11,7 +11,6 @@
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Engine/GameInstance.h"
-#include "Engine/World.h"
 
 #define LOCTEXT_NAMESPACE "EvoBook"
 
@@ -110,9 +109,9 @@ void UEvoBookWidget::RunGameAction(FName Command)
 	UEvoSaveSubsystem* Saves = GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>();
 	if (Command == TEXT("Restart"))
 	{
-		Saves->RecordGame(this);
-		Close();
-		if (auto* Mode = GetWorld()->GetAuthGameMode<AEvoGameMode>()) { Mode->RestartLevel(); }
+		// Same rule as in the pause menu: the world of now is kept apart first. The new world closes the book.
+		AEvoPlayerController* Controller = GetEvoController();
+		if (Controller && !Controller->RestartPlanet()) { GameNote = LOCTEXT("RestartNotKept", "This world could not be kept: nothing was restarted."); }
 	}
 	else if (Command == TEXT("Model"))
 	{

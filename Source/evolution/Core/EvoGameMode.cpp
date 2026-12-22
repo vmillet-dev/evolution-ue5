@@ -104,7 +104,8 @@ void AEvoGameMode::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	const float Interval = UEvoProjectSettings::Get().AutoSaveInterval;
-	if (!bAutoSave || Interval <= 0.f)
+	// A scripted run saves only when its script asks.
+	if (!bAutoSave || Interval <= 0.f || UEvoProjectSettings::IsScriptedRun())
 	{
 		return;
 	}

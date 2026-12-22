@@ -72,6 +72,13 @@ void UEvoUserWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	}
 }
 
+void UEvoUserWidget::RefreshNow()
+{
+	RefreshTimer = RefreshInterval;
+	Refresh();
+	OnRefreshed();
+}
+
 UEvoSimulationSubsystem* UEvoUserWidget::GetSimulation() const
 {
 	return UEvoSimulationSubsystem::Get(this);

@@ -12,6 +12,7 @@
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/ScrollBox.h"
+#include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
@@ -46,6 +47,7 @@ void UEvoBookWidget::Show(EEvoBookPage InPage, int32 Subject)
 	if (Subject != INDEX_NONE) { Subjects[static_cast<int32>(Page)] = Subject; SpecimenShown = INDEX_NONE; }
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	Refresh();
+	if (Page == EEvoBookPage::Research && Subject != INDEX_NONE) { RevealNode(Subject); }
 	if (bTurned) { DetailScroll->ScrollToStart(); EntryList->ScrollToStart(); }
 }
 
@@ -60,6 +62,7 @@ void UEvoBookWidget::HandleEntry(int32 Id)
 	Current = Current == Id && Page == EEvoBookPage::Research ? INDEX_NONE : Id;
 	SpecimenShown = INDEX_NONE;
 	Refresh();
+	if (Page == EEvoBookPage::Research) { RevealNode(Current); }
 	DetailScroll->ScrollToStart();
 }
 
@@ -220,24 +223,7 @@ int32 UEvoBookWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Geome
 	auto Local = [this](const FGeometry& Frame, const FVector2D& Point) { return GetCachedGeometry().AbsoluteToLocal(Frame.LocalToAbsolute(Point)); };
 	if (Page == EEvoBookPage::Research && Sim->IsResearchActive() && NodeButtons.Num() == Sim->GetResearchTree()->Nodes.Num())
 	{
-		// Links from each node to those that need it.
-		const TArray<FEvoResearchNode>& Nodes = Sim->GetResearchTree()->Nodes;
-		for (int32 I = 0; I < Nodes.Num(); ++I)
-		{
-			for (const FName Needed : Nodes[I].Requires)
-			{
-				const int32 From = Nodes.IndexOfByPredicate([Needed](const FEvoResearchNode& N) { return N.Id == Needed; });
-				if (From == INDEX_NONE) { continue; }
-				const FGeometry& A = NodeButtons[From]->GetCachedGeometry();
-				const FGeometry& B = NodeButtons[I]->GetCachedGeometry();
-				const FVector2D Start = Local(A, FVector2D(A.GetLocalSize().X, A.GetLocalSize().Y * 0.5)), End = Local(B, FVector2D(0., B.GetLocalSize().Y * 0.5));
-				const bool bOpen = Sim->GetResearch().Nodes.Contains(Needed);
-				// A link over several columns runs between two rows, never across the nodes in its way.
-				const double Out = Start.X + 10., In = End.X - 10., Lane = Nodes[I].Position.X - Nodes[From].Position.X > 1 ? Start.Y + A.GetLocalSize().Y * 0.5 * (Local(A, FVector2D(0., 1.)).Y - Local(A, FVector2D::ZeroVector).Y) + 3. : End.Y;
-				const TArray<FVector2D> Points = { Start, FVector2D(Out, Start.Y), FVector2D(Out, Lane), FVector2D(In, Lane), FVector2D(In, End.Y), End };
-				FSlateDrawElement::MakeLines(Elements, ++Z, Paint, Points, ESlateDrawEffect::None, bOpen ? FLinearColor(0.37f, 0.95f, 0.70f) : FLinearColor(0.35f, 0.45f, 0.43f), true, bOpen ? 2.5f : 1.5f);
-			}
-		}
+		PaintTree(Geometry, Elements, Z);
 	}
 	if (!Portraits.IsEmpty() && PortraitFrame->IsVisible())
 	{

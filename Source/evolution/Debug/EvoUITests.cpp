@@ -1,5 +1,6 @@
 // Evolution — scripted checks on the live UMG tree, without moving the system cursor.
 #include "UI/EvoHUDWidget.h"
+#include "Debug/EvoInterfaceTests.h"
 #include "UI/EvoPowerButtonWidget.h"
 #include "UI/EvoPowerBarWidget.h"
 #include "Powers/EvoPowerDefinition.h"
@@ -27,6 +28,14 @@ namespace EvoUITests
 		const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect();
 		TArray<UWidget*> Visible;
 		bool bOK = true;
+		// The banner passes in front of an open dialog, whatever it covers for a moment. Without a dialog it has its own lane.
+		const UWidget* Banner = Hud.GetWidgetFromName(TEXT("Banner"));
+		bool bDialog = false;
+		for (const TCHAR* Name : { TEXT("Lineage"), TEXT("ComparisonPanel"), TEXT("Book") })
+		{
+			const UWidget* Dialog = Hud.GetWidgetFromName(Name);
+			bDialog |= Dialog && Dialog->IsVisible();
+		}
 		for (auto* Panel : Canvas->GetAllChildren())
 		{
 			if (!Panel->IsVisible() || Panel->GetRenderOpacity() <= 0.f) { continue; }
@@ -39,6 +48,7 @@ namespace EvoUITests
 			for (auto* Earlier : Visible)
 			{
 				const FSlateRect Other = Earlier->GetCachedGeometry().GetRenderBoundingRect();
+				if (bDialog && (Panel == Banner || Earlier == Banner)) { continue; }
 				const float W = FMath::Min(Rect.Right, Other.Right) - FMath::Max(Rect.Left, Other.Left);
 				const float H = FMath::Min(Rect.Bottom, Other.Bottom) - FMath::Max(Rect.Top, Other.Top);
 				if (W > 1 && H > 1)
@@ -86,10 +96,10 @@ namespace EvoUITests
 		auto* Groups = Maps ? Cast<UWrapBox>(Maps->GetWidgetFromName(TEXT("MapGroups"))) : nullptr;
 		auto* Layers = Maps ? Cast<UWrapBox>(Maps->GetWidgetFromName(TEXT("ModeList"))) : nullptr;
 		auto* PC = Cast<AEvoPlayerController>(Hud.GetOwningPlayer());
-		if (!Groups || !Layers || !PC || Groups->GetChildrenCount() != 3 || Layers->GetChildrenCount() < 21) { return false; }
+		if (!Groups || !Layers || !PC || Groups->GetChildrenCount() != 4 || Layers->GetChildrenCount() < 21) { return false; }
 		const int32 Original = PC->GetHeatmap();
 		TSet<int32> Seen;
-		for (int32 I : { 1, 2, 0 })
+		for (int32 I : { 1, 2, 3, 0 })
 		{
 			auto* Tab = Cast<UEvoChoiceButtonWidget>(Groups->GetChildAt(I));
 			if (!Tab) { return false; }
@@ -233,13 +243,14 @@ namespace EvoUITests
 		return bChanged && Powers->CanRedo() && Original == Sim->GetAltitudes() && FMath::IsNearlyEqual(Energy, Powers->GetEnergy());
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|observe|genes|census|maps|layout|tools (test worlds only)"),
+	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|observe|genes|census|maps|layout|tools, frozen|answers|running|speed|sametime|restarted|refused|banner|titles|tree|inspector|objective|dead (test worlds only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* PC = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			auto* Hud = PC ? PC->GetHUDWidget() : nullptr;
 			const FString Mode = Args.IsEmpty() ? TEXT("geometry") : Args[0];
-			const bool bPassed = Hud && (Mode == TEXT("geometry") ? CheckGeometry(*Hud)
+			bool bInterface = false;
+			const bool bPassed = Hud && EvoInterfaceTests::Run(Args, *Hud, bInterface) ? bInterface : Hud && (Mode == TEXT("geometry") ? CheckGeometry(*Hud)
 				: Mode == TEXT("observe") ? CheckGeometry(*Hud, true)
 				: Mode == TEXT("genes") ? CheckGenes(*Hud)
 				: Mode == TEXT("maps") ? CheckMaps(*Hud)

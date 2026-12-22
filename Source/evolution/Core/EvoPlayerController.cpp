@@ -4,6 +4,7 @@
 #include "Core/EvoInputConfig.h"
 #include "Core/EvoOrbitCameraPawn.h"
 #include "Core/EvoGameInstance.h"
+#include "Core/EvoGameMode.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoHexGrid.h"
 #include "Powers/EvoPowerDefinition.h"
@@ -17,6 +18,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "EngineUtils.h"
+#include "Kismet/GameplayStatics.h"
 #include "Save/EvoSaveSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "EvoController"
@@ -86,6 +88,29 @@ void AEvoPlayerController::BeginPlay()
 	{
 		Journal->OnEntryAdded.AddDynamic(this, &ThisClass::HandleJournalEntry);
 	}
+	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
+	{
+		Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandleSimulationStarted);
+	}
+}
+
+void AEvoPlayerController::HandleSimulationStarted()
+{
+	// Species, animals and cells of the previous world have other numbers here, or none.
+	bApplyingPower = false;
+	ClearPower();
+	StopFollowing();
+	PendingConfirmCell = HoveredCell = LastClickCell = LastStrokeCell = INDEX_NONE;
+	StatusMessage = FText::GetEmpty();
+	int32 Shown = 0, Most = 0;
+	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
+	{
+		for (const FEvoSpecies& S : Simulation->GetAllSpecies())
+		{
+			if (!S.bExtinct && S.Population > Most) { Most = S.Population; Shown = S.Id; }
+		}
+	}
+	SetInspectedSpecies(Shown);
 }
 
 void AEvoPlayerController::SetupInputComponent()
@@ -149,7 +174,7 @@ void AEvoPlayerController::PlayerTick(float DeltaTime)
 		}
 	}
 
-	if (PendingConfirmCell != INDEX_NONE && GetWorld()->GetRealTimeSeconds() - PendingConfirmTime > ConfirmationTimeout)
+	if (PendingConfirmCell != INDEX_NONE && GetWorld()->GetTimeSeconds() - PendingConfirmTime > ConfirmationTimeout)
 	{
 		PendingConfirmCell = INDEX_NONE;
 	}
@@ -335,7 +360,7 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 	if (bSaveFirst)
 	{
 		UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-		if (!Saves || !Saves->SaveWorldToSlot(this, UEvoSaveSubsystem::BeforeChangeSlot))
+		if (!Saves || !Saves->SaveWorldToSlot(this, Saves->BeforeChangeSlot))
 		{
 			ShowStatus(LOCTEXT("SaveBeforeFailed", "The world could not be saved: nothing was changed."));
 			return;
@@ -460,7 +485,7 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 		if (!bConfirming)
 		{
 			PendingConfirmCell = HoveredCell;
-			PendingConfirmTime = Now;
+			PendingConfirmTime = GetWorld()->GetTimeSeconds();
 			ShowStatus(Power->bRequiresConfirmation ? FText::Format(LOCTEXT("ConfirmPower", "{0}: click again on the zone to confirm."), Power->DisplayName)
 				: FText::Format(LOCTEXT("ConfirmFlood", "{0} cells would go under water and {1} animals there cannot swim. Click again to confirm, Esc to give up."),
 					Stakes.Submerged.Num(), Stakes.Exposed), ConfirmationTimeout);
@@ -696,31 +721,72 @@ bool AEvoPlayerController::IsPauseMenuOpen() const
 
 void AEvoPlayerController::TogglePauseMenu()
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	if (IsPauseMenuOpen())
 	{
-		PauseMenu->RemoveFromParent();
-		if (bPausedByMenu && Simulation)
-		{
-			Simulation->TogglePause();
-		}
-		bPausedByMenu = false;
+		ClosePauseMenu();
 		return;
 	}
-
 	if (!PauseMenu && PauseMenuClass)
 	{
 		PauseMenu = CreateWidget<UEvoPauseMenuWidget>(this, PauseMenuClass);
 	}
+	if (!PauseMenu)
+	{
+		return;
+	}
+	// A stroke in progress ends here. Then the pause of the engine stops everything at once: simulation, animals, water, clouds, particles,
+	// camera and sound. Only the Cancel action still answers (UInputAction::bTriggerWhenPaused). The speed of the planet is left as it is.
+	HandleUsePowerCompleted(FInputActionValue());
+	PauseMenu->AddToViewport(10);
+	UGameplayStatics::SetGamePaused(this, true);
+}
+
+void AEvoPlayerController::ClosePauseMenu()
+{
 	if (PauseMenu)
 	{
-		PauseMenu->AddToViewport(10);
-		bPausedByMenu = Simulation && !Simulation->IsPaused();
-		if (bPausedByMenu)
-		{
-			Simulation->SetTimeSpeed(EEvoTimeSpeed::Paused);
-		}
+		PauseMenu->RemoveFromParent();
 	}
+	UGameplayStatics::SetGamePaused(this, false);
+}
+
+bool AEvoPlayerController::LeaveToMainMenu()
+{
+	UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
+	UEvoSaveSubsystem* Saves = GameInstance ? GameInstance->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+	if (!Saves || !Saves->SaveWorld(this))
+	{
+		return false;
+	}
+	ClosePauseMenu();
+	GameInstance->ReturnToMainMenu();
+	return true;
+}
+
+bool AEvoPlayerController::RestartPlanet()
+{
+	UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+	AEvoGameMode* GameMode = GetWorld()->GetAuthGameMode<AEvoGameMode>();
+	if (!GameMode || !Saves || !Saves->SaveWorldToSlot(this, Saves->BeforeChangeSlot))
+	{
+		return false;
+	}
+	Saves->RecordGame(this);
+	ClosePauseMenu();
+	GameMode->RestartLevel();
+	return true;
+}
+
+bool AEvoPlayerController::ReturnToWorldBefore()
+{
+	UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
+	UEvoSaveSubsystem* Saves = GameInstance ? GameInstance->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+	if (!Saves || !Saves->HasSaveBeforeChange() || !Saves->SaveWorld(this))
+	{
+		return false;
+	}
+	ClosePauseMenu();
+	return GameInstance->ContinueFrom(Saves->BeforeChangeSlot);
 }
 
 #undef LOCTEXT_NAMESPACE

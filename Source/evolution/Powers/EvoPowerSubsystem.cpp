@@ -340,7 +340,7 @@ bool UEvoPowerSubsystem::ExecutePower(UEvoPowerDefinition* Power, int32 Cell, FT
 	{
 		FEvoTerrainStroke& Stroke = OpenStroke(Power);
 		Stroke.Cost += UsesDivineEnergy() ? GetCost(Power) : 0.f;
-		Stroke.Time = GetWorld()->GetRealTimeSeconds();
+		Stroke.Time = GetWorld()->GetTimeSeconds();
 	}
 
 	if (Power->ImpactDelay > 0.f)
@@ -557,7 +557,7 @@ float UEvoPowerSubsystem::GetUndoTimeRemaining() const
 	{
 		return 0.f;
 	}
-	return FMath::Max(0.f, UndoWindow - float(GetWorld()->GetRealTimeSeconds() - UndoStack.Last().Time));
+	return FMath::Max(0.f, UndoWindow - float(GetWorld()->GetTimeSeconds() - UndoStack.Last().Time));
 }
 
 bool UEvoPowerSubsystem::ApplyStroke(const FEvoTerrainStroke& Stroke, bool bForward)
@@ -606,7 +606,7 @@ bool UEvoPowerSubsystem::RedoTerraform()
 		return false;
 	}
 	UndoStack.Add(RedoStack.Pop());
-	UndoStack.Last().Time = GetWorld()->GetRealTimeSeconds();
+	UndoStack.Last().Time = GetWorld()->GetTimeSeconds();
 	return true;
 }
 

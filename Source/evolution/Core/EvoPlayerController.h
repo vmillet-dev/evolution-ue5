@@ -90,9 +90,20 @@ public:
 
 	// ---------------------------------------------------------------- Menus and messages
 
+	/** Escape: the menu opens and freezes everything (engine pause). Space only stops the time of the planet (TogglePause). */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|UI")
 	void TogglePauseMenu();
+	/** The world goes on at the speed it had. */
+	void ClosePauseMenu();
 	bool IsPauseMenuOpen() const;
+
+	/** Back to the main menu. The game is saved first: false, and nothing is left, if it could not be. */
+	bool LeaveToMainMenu();
+	/** The same planet from its first day. The new game saves itself over the old one, so the world of now is kept apart first
+	 *  (UEvoSaveSubsystem::BeforeChangeSlot): false, and nothing starts, if it could not be. */
+	bool RestartPlanet();
+	/** Back to the world kept before a transformation or a restart. The world of now is saved first, like when leaving. */
+	bool ReturnToWorldBefore();
 	void UndoTerraform();
 	void RedoTerraform();
 	/** What the active tool would touch under the cursor (refreshed when the cell, the tool or its settings change). */
@@ -133,6 +144,10 @@ protected:
 
 	UFUNCTION()
 	void HandleJournalEntry(const FEvoJournalEntry& Entry);
+
+	/** Another world (new game, restart, load): nothing chosen in the previous one applies. */
+	UFUNCTION()
+	void HandleSimulationStarted();
 
 	void UpdateHover();
 	void UpdateBrush();
@@ -205,5 +220,4 @@ private:
 	int32 LastClickCell = INDEX_NONE;
 	FText StatusMessage;
 	float StatusRemaining = 0.f;
-	bool bPausedByMenu = false;
 };

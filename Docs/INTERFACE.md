@@ -107,26 +107,31 @@ Disparaissent avec la refonte : le mode Disposition (`LayoutPanel`), qui n'enreg
 
 Le bilan de défi qui affiche à la fois 40 et 39 animaux se corrigera avec la page du livre.
 
+**Les neuf sont corrigés (étape 1).** Trouvés en chemin et corrigés aussi : une bannière affichée quand on ouvrait le livre bloquait toutes les
+suivantes ; les annonces d'une planète passaient sur la suivante ; un long message après un court s'écrasait dans une colonne étroite. Contrôles :
+`.\Tools\CaptureUI.ps1 -Checks interface` et `-Checks interface_leave` (touches simulées par `evo.Press`, boutons par `evo.Click`).
+Une partie jouée par un script (`-EvoScript=`) a maintenant ses propres emplacements de sauvegarde : elle ne touche plus à ceux du joueur.
+
 ## 7. Marche à suivre
 
 Une étape = un commit qui compile et se joue. Cocher une case seulement une fois l'étape vérifiée.
 
 ### Étape 0 : préparer
-- [ ] Lire cette note, puis les planches et fiches du périmètre, puis les fiches correspondantes de l'inventaire.
-- [ ] Partir d'une branche dédiée. S'assurer auprès du propriétaire qu'aucun autre agent ne touche à `Content/UI/Widgets` ni à
+- [x] Lire cette note, puis les planches et fiches du périmètre, puis les fiches correspondantes de l'inventaire.
+- [x] Partir d'une branche dédiée. S'assurer auprès du propriétaire qu'aucun autre agent ne touche à `Content/UI/Widgets` ni à
       `EvoWidgetBuilder.cpp` : les widgets sont des fichiers binaires, deux versions ne se fusionnent pas.
-- [ ] Inscrire le chantier dans la roadmap (chantier transversal « Refonte de l'interface »), avec les choix faits : style Verre, HUD Horizon.
-- [ ] Prendre les références « avant » : captures (`.\Tools\CaptureUI.ps1 -Height 1080 -Culture fr -Large`, puis `-Book` et `-Laboratory`) et coût
+- [x] Inscrire le chantier dans la roadmap (chantier transversal « Refonte de l'interface »), avec les choix faits : style Verre, HUD Horizon.
+- [x] Prendre les références « avant » : captures (`.\Tools\CaptureUI.ps1 -Height 1080 -Culture fr -Large`, puis `-Book` et `-Laboratory`) et coût
       de l'interface (`.\Tools\RunGame.ps1 -Script Tools\Scripts\frames_ui.txt`).
 
 ### Étape 1 : les bugs qui n'attendent pas le nouveau style
-- [ ] Bugs 1 et 2 : figer le monde entier pendant le menu. Piste : la pause du moteur (`UGameplayStatics::SetGamePaused`), qui arrête les
+- [x] Bugs 1 et 2 : figer le monde entier pendant le menu. Piste : la pause du moteur (`UGameplayStatics::SetGamePaused`), qui arrête les
       composants et l'horloge des matériaux ; seule l'action Échap reste active (`bTriggerWhenPaused`). Vérifier le son, la reprise à la
       même vitesse, et lever cette pause avant de relancer ou de quitter une partie. Espace reste l'autre geste : la simulation s'arrête, tout le reste répond.
-- [ ] Bug 3 : garder la partie avant de quitter. Avant de recommencer, garder le monde dans `BeforeChangeSlot` : la nouvelle partie réutilise
+- [x] Bug 3 : garder la partie avant de quitter. Avant de recommencer, garder le monde dans `BeforeChangeSlot` : la nouvelle partie réutilise
       le même emplacement et sa sauvegarde automatique effacerait l'ancienne. Si la sauvegarde échoue, ne pas quitter et le dire.
-- [ ] Bugs 4, 5, 7, 8, 9. Pour le 4, choisir le titre d'après le type d'événement, pas d'après la catégorie du journal.
-- [ ] Bug 6 : agrandir la surface et la rendre défilable dans les deux sens, sans refaire la page.
+- [x] Bugs 4, 5, 7, 8, 9. Pour le 4, choisir le titre d'après le type d'événement, pas d'après la catégorie du journal.
+- [x] Bug 6 : agrandir la surface et la rendre défilable dans les deux sens, sans refaire la page.
 
 *Vérifier :* deux captures à quelques secondes d'écart, menu ouvert, sont identiques ; chaque touche essayée menu ouvert ne change rien ; « Membres
 retrouvés » se choisit ; quitter puis reprendre retrouve la même minute.

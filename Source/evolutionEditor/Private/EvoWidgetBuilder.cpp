@@ -655,7 +655,10 @@ void FEvoContentBuilder::BuildWidgets()
 			UBorder* Panel = W.Panel(TEXT("Panel"), FMargin(28.f, 12.f), FLinearColor(0.03f, 0.04f, 0.07f, 0.88f), 16.f, Gold * FLinearColor(1, 1, 1, 0.6f));
 			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
 			F::AddV(Box, W.Text(TEXT("TitleText"), LOCTEXT("BannerSample", "Event"), 24, Gold, true, ETextJustify::Center), FMargin(0.f), HAlign_Center);
-			F::AddV(Box, W.Text(TEXT("SubtitleText"), FText::GetEmpty(), 15, TextMain, false, ETextJustify::Center, 560.f), FMargin(0.f, 4.f, 0.f, 0.f), HAlign_Center);
+			UTextBlock* Subtitle = W.Text(TEXT("SubtitleText"), FText::GetEmpty(), 15, TextMain, false, ETextJustify::Center, 560.f);
+			// Wrapped at its own width only: following the last one shown, a long message after a short one made a narrow column.
+			Subtitle->SetAutoWrapText(false);
+			F::AddV(Box, Subtitle, FMargin(0.f, 4.f, 0.f, 0.f), HAlign_Center);
 			Panel->SetContent(Box);
 			W.SetRoot(Panel);
 			W.Finish();
@@ -753,12 +756,14 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, W.Text(TEXT("Heading"), FText::GetEmpty(), 18, TextMain, true, ETextJustify::Left, 1000.f), FMargin(0, 8, 0, 0));
 			F::AddV(Box, W.Text(TEXT("Summary"), FText::GetEmpty(), 12, TextDim, false, ETextJustify::Left, 1000.f), FMargin(0, 2, 0, 8));
 			auto* Columns = W.Make<UHorizontalBox>();
+			// A window on the tree: UEvoBookWidget gives TreeCanvas the size of the whole tree and moves it (wheel, drag).
 			USizeBox* TreeFrame = W.Make<USizeBox>(TEXT("TreeFrame"));
 			TreeFrame->SetWidthOverride(632.f);
 			TreeFrame->SetHeightOverride(468.f);
-			auto* TreeScroll = W.Make<UScrollBox>();
-			TreeScroll->AddChild(W.Size(W.Make<UCanvasPanel>(TEXT("TreeCanvas")), 620.f, 464.f));
-			TreeFrame->AddChild(TreeScroll);
+			TreeFrame->SetClipping(EWidgetClipping::ClipToBounds);
+			auto* TreeWindow = W.Make<UCanvasPanel>();
+			F::AddCanvas(TreeWindow, W.Make<UCanvasPanel>(TEXT("TreeCanvas")), FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FMargin(0.f, 0.f, 632.f, 468.f), false);
+			TreeFrame->AddChild(TreeWindow);
 			F::AddH(Columns, TreeFrame, FMargin(0, 0, 14, 0), false, VAlign_Top);
 			USizeBox* ListFrame = W.Make<USizeBox>(TEXT("ListFrame"));
 			ListFrame->SetWidthOverride(300.f);
@@ -845,7 +850,8 @@ void FEvoContentBuilder::BuildWidgets()
 			EvoBuilder::SetObject(PowerBarWidget, TEXT("SettingClass"), ClassOf(TEXT("WBP_ChoiceButton")));
 			EvoBuilder::SetObject(PowerBarWidget, TEXT("SliderClass"), ClassOf(TEXT("WBP_Slider")));
 			F::AddCanvas(Canvas, PowerBarWidget, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -24.f, 0.f, 0.f), true);
-			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_Banner")), TEXT("Banner")), FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FMargin(0.f, 212.f, 0.f, 0.f), true);
+			// In front of every dialog: a major event is told even while the book or the lineage is open.
+			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_Banner")), TEXT("Banner")), FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FMargin(0.f, 212.f, 0.f, 0.f), true)->SetZOrder(20);
 
 			UBorder* PausedPill = W.Panel(TEXT("PausedPill"), FMargin(16.f, 6.f), FLinearColor(0.03f, 0.04f, 0.07f, 0.85f), 14.f, Gold * FLinearColor(1, 1, 1, 0.5f));
 			PausedPill->SetContent(W.Text(TEXT("PausedText"), LOCTEXT("Paused", "PAUSE  -  Space to resume"), 13, Gold, true));

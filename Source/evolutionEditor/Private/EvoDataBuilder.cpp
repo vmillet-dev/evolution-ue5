@@ -154,6 +154,12 @@ void FEvoContentBuilder::BuildData()
 	UInputAction* Zoom = MakeAction(TEXT("IA_Zoom"), EInputActionValueType::Axis1D);
 	UInputAction* UsePower = MakeAction(TEXT("IA_UsePower"), EInputActionValueType::Boolean);
 	UInputAction* Cancel = MakeAction(TEXT("IA_Cancel"), EInputActionValueType::Boolean);
+	if (!Cancel->bTriggerWhenPaused)
+	{
+		// The pause menu freezes the engine: Escape is the only key that still answers, to close it.
+		Cancel->bTriggerWhenPaused = true;
+		SaveAsset(Cancel);
+	}
 	UInputAction* TogglePause = MakeAction(TEXT("IA_TogglePause"), EInputActionValueType::Boolean);
 	UInputAction* SpeedUp = MakeAction(TEXT("IA_SpeedUp"), EInputActionValueType::Boolean);
 	UInputAction* SpeedDown = MakeAction(TEXT("IA_SpeedDown"), EInputActionValueType::Boolean);

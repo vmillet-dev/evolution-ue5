@@ -133,7 +133,13 @@ void UEvoJournalSubsystem::Reset()
 
 void UEvoJournalSubsystem::AddEntry(const FText& Message, EEvoJournalCategory Category, int32 Cell, int32 SpeciesId, bool bMajor)
 {
+	AddTitledEntry(FText::GetEmpty(), Message, Category, Cell, SpeciesId, bMajor);
+}
+
+void UEvoJournalSubsystem::AddTitledEntry(const FText& Title, const FText& Message, EEvoJournalCategory Category, int32 Cell, int32 SpeciesId, bool bMajor)
+{
 	FEvoJournalEntry Entry;
+	Entry.Title = Title;
 	Entry.Message = Message;
 	Entry.Category = Category;
 	Entry.Cell = Cell;
@@ -179,6 +185,7 @@ void UEvoJournalSubsystem::HandleEventRecorded(const FEvoEvent& Event)
 	}
 	Entry.bMajor = Event.Importance == EEvoEventImportance::Major;
 	Entry.EventId = Event.Id;
+	Entry.Title = GetEventTitle(*Simulation, Event);
 	PushEntry(Entry);
 }
 
@@ -205,6 +212,59 @@ FText UEvoJournalSubsystem::FormatDuration(float Seconds)
 	FNumberFormattingOptions Options;
 	Options.MaximumFractionalDigits = Minutes < 10.f ? 1 : 0;
 	return FText::Format(LOCTEXT("DurationMinutes", "{0} min"), FText::AsNumber(Minutes, &Options));
+}
+
+FText UEvoJournalSubsystem::GetEntryTitle(const FEvoJournalEntry& Entry)
+{
+	if (!Entry.Title.IsEmpty()) { return Entry.Title; }
+	switch (Entry.Category)
+	{
+	case EEvoJournalCategory::Objective:	return LOCTEXT("TitleObjective", "Objective reached");
+	case EEvoJournalCategory::Milestone:	return LOCTEXT("TitleFirst", "A first");
+	case EEvoJournalCategory::Adaptation:	return LOCTEXT("TitleAdaptation", "A species is changing");
+	case EEvoJournalCategory::Danger:		return LOCTEXT("TitleAlert", "Alert");
+	case EEvoJournalCategory::Power:		return LOCTEXT("TitleGesture", "Your gesture");
+	default:								return LOCTEXT("TitleNews", "Something new");
+	}
+}
+
+FText UEvoJournalSubsystem::GetEventTitle(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event)
+{
+	switch (Event.Type)
+	{
+	case EEvoEventType::SpeciesIntroduced:
+	{
+		const FEvoSpecies* Species = Simulation.FindSpecies(Event.GetSpecies(EEvoEventRole::Subject));
+		return Species && Species->Diet == EEvoDiet::Carnivore ? LOCTEXT("TitleHunters", "Hunters arrive") : LOCTEXT("TitleArrival", "New arrivals");
+	}
+	case EEvoEventType::Speciation:				return LOCTEXT("TitleSpeciation", "A species is born");
+	case EEvoEventType::Innovation:
+	case EEvoEventType::NewTrait:
+	case EEvoEventType::BodyMilestone:
+	case EEvoEventType::HistoricFirst:			return LOCTEXT("TitleFirst", "A first");
+	case EEvoEventType::NewFood:				return LOCTEXT("TitleFood", "A new food");
+	case EEvoEventType::Adaptation:				return LOCTEXT("TitleAdaptation", "A species is changing");
+	case EEvoEventType::TraitSpread:			return LOCTEXT("TitleTrait", "A new trait");
+	case EEvoEventType::GenerationMilestone:	return LOCTEXT("TitleGeneration", "Generation after generation");
+	case EEvoEventType::PopulationMilestone:	return LOCTEXT("TitleHerd", "The herd is growing");
+	case EEvoEventType::PopulationBoom:			return LOCTEXT("TitleBoom", "Population boom");
+	case EEvoEventType::PopulationCrash:
+		return Event.Importance == EEvoEventImportance::Major ? LOCTEXT("TitleEndangered", "A species is in danger") : LOCTEXT("TitleCrash", "Population collapse");
+	case EEvoEventType::PressureShift:			return LOCTEXT("TitleThreat", "A new threat");
+	case EEvoEventType::Colonization:			return LOCTEXT("TitleHome", "A new home");
+	case EEvoEventType::Migration:				return LOCTEXT("TitleMigration", "A herd is leaving");
+	case EEvoEventType::Outbreak:				return LOCTEXT("TitleOutbreak", "An epidemic");
+	case EEvoEventType::Extinction:
+		// The last animal of the planet is not one lineage among others.
+		return Simulation.GetTotalPopulation() == 0 ? LOCTEXT("TitleSilence", "Nothing lives on the planet any more") : LOCTEXT("TitleExtinction", "A species has died out");
+	case EEvoEventType::DivinePower:
+	case EEvoEventType::Intervention:			return LOCTEXT("TitleGesture", "Your gesture");
+	case EEvoEventType::ClimateShift:			return LOCTEXT("TitleClimate", "The climate is changing");
+	case EEvoEventType::ResearchMilestone:		return LOCTEXT("TitleMilestone", "Milestone reached");
+	case EEvoEventType::ResearchNode:			return LOCTEXT("TitleNode", "A new path is open");
+	case EEvoEventType::Era:					return LOCTEXT("TitleEra", "A new era");
+	default:									return LOCTEXT("TitleNews", "Something new");
+	}
 }
 
 EEvoJournalCategory UEvoJournalSubsystem::GetEventJournalCategory(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event)

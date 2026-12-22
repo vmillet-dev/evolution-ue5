@@ -22,8 +22,59 @@
 #include "Engine/World.h"
 #include "Blueprint/WidgetBlueprintGeneratedClass.h"
 #include "Blueprint/WidgetTree.h"
+#include "Components/PanelSlot.h"
+#include "Components/PanelWidget.h"
+#include "Misc/FileHelper.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogEvoBuilder, Log, All);
+
+// ------------------------------------------------------------------------------------------------
+// Inspection
+
+/** Every widget of the designer trees with what differs from its class, as text: two dumps compared tell whether a Widget Blueprint was
+ *  edited by hand since it was generated, before a "-Force -Only=Widgets" recreates the folder. */
+static void DumpWidgetTrees(const FString& File)
+{
+	FString Out;
+	// Unnamed widgets are numbered by the process that made them.
+	auto Named = [](const UObject* Object) { const FString Name = Object->GetName(), Class = Object->GetClass()->GetName(); return Name.StartsWith(Class + TEXT("_")) ? FString(TEXT("-")) : Name; };
+	auto Differences = [&Out](const UObject* Object, const FString& Indent)
+	{
+		const UObject* Defaults = Object->GetClass()->GetDefaultObject();
+		for (TFieldIterator<FProperty> It(Object->GetClass()); It; ++It)
+		{
+			// Links between the objects of the tree are its shape, already written.
+			if (It->HasAnyPropertyFlags(CPF_Transient | CPF_InstancedReference | CPF_ContainsInstancedReference) || It->Identical_InContainer(Object, Defaults)) { continue; }
+			FString Value;
+			It->ExportText_InContainer(0, Value, Object, Defaults, const_cast<UObject*>(Object), PPF_None);
+			if (!Value.Contains(TEXT(":WidgetTree"))) { Out += FString::Printf(TEXT("%s  %s=%s\n"), *Indent, *It->GetName(), *Value.Left(2000)); }
+		}
+	};
+	TArray<FAssetData> Assets;
+	IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+	Registry.SearchAllAssets(true);
+	Registry.GetAssetsByPath(TEXT("/Game/UI/Widgets"), Assets, true);
+	Assets.Sort([](const FAssetData& A, const FAssetData& B) { return A.AssetName.LexicalLess(B.AssetName); });
+	for (const FAssetData& Asset : Assets)
+	{
+		const auto* Class = LoadObject<UWidgetBlueprintGeneratedClass>(nullptr, *(Asset.GetObjectPathString() + TEXT("_C")));
+		UWidgetTree* Tree = Class ? Class->GetWidgetTreeArchetype() : nullptr;
+		Out += FString::Printf(TEXT("== %s (%s)\n"), *Asset.AssetName.ToString(), Class ? *Class->GetSuperClass()->GetName() : TEXT("no class"));
+		if (!Tree) { continue; }
+		Differences(Class->GetDefaultObject(), TEXT(""));
+		TFunction<void(UWidget*, int32)> Walk = [&](UWidget* Widget, int32 Depth)
+		{
+			const FString Indent = FString::ChrN(Depth * 2, TEXT(' '));
+			Out += FString::Printf(TEXT("%s%s %s%s\n"), *Indent, *Widget->GetClass()->GetName(), *Named(Widget), Widget->Slot ? *(TEXT(" in ") + Widget->Slot->GetClass()->GetName()) : TEXT(""));
+			Differences(Widget, Indent);
+			if (Widget->Slot) { Differences(Widget->Slot, Indent + TEXT("  slot")); }
+			if (auto* Panel = Cast<UPanelWidget>(Widget)) { for (int32 I = 0; I < Panel->GetChildrenCount(); ++I) { Walk(Panel->GetChildAt(I), Depth + 1); } }
+		};
+		if (Tree->RootWidget) { Walk(Tree->RootWidget, 1); }
+	}
+	const bool bWritten = FFileHelper::SaveStringToFile(Out, *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	UE_LOG(LogEvoBuilder, Display, TEXT("Inspect: %d widget blueprints %s %s"), Assets.Num(), bWritten ? TEXT("written to") : TEXT("NOT written to"), *File);
+}
 
 // ------------------------------------------------------------------------------------------------
 // Commandlet
@@ -56,6 +107,7 @@ int32 UEvoBuildContentCommandlet::Main(const FString& Params)
 
 	if (Switches.Contains(TEXT("Inspect")))
 	{
+		DumpWidgetTrees(FPaths::ProjectSavedDir() / TEXT("Logs/Tools/widgets.txt"));
 		for (const TCHAR* Path : { TEXT("/Game/UI/Widgets/WBP_PowerBar.WBP_PowerBar_C"), TEXT("/Game/UI/Widgets/WBP_Journal.WBP_Journal_C"), TEXT("/Game/Blueprints/BP_EvoPlayerController.BP_EvoPlayerController_C") })
 		{
 			UClass* Class = LoadObject<UClass>(nullptr, Path);

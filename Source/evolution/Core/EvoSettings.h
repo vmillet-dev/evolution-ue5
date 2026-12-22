@@ -61,6 +61,9 @@ public:
 
 	static const UEvoProjectSettings& Get() { return *GetDefault<UEvoProjectSettings>(); }
 
+	/** True when a dev script drives the game (-EvoScript=): it plays on its own save slots, never on the player's. */
+	static bool IsScriptedRun();
+
 	UEvoSimulationConfig* LoadSimulationConfig() const;
 	UEvoGenomeConfig* LoadGenomeConfig() const;
 	UEvoBiomeSet* LoadBiomeSet() const;

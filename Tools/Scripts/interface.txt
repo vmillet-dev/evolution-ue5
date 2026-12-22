@@ -1,0 +1,150 @@
+# Interface refresh (Docs/INTERFACE.md): what the player presses, sees and may lose. Test worlds and test slots only, about a minute.
+wait 2
+evo.NewGame 1000
+evo.Camera 0.4 15 0
+evo.Speed 10
+wait 1
+# Escape freezes everything: no key acts, no picture moves (PauseA and PauseB must be the same).
+evo.UIState
+evo.Press Escape
+wait 0.3
+evo.CheckUI speed
+evo.UIState
+evo.Shot PauseA
+wait 2.5
+evo.Shot PauseB
+wait 0.3
+evo.CheckUI frozen
+evo.Press SpaceBar
+wait 0.2
+evo.CheckUI frozen
+evo.Press Add
+wait 0.2
+evo.CheckUI frozen
+evo.Press Subtract
+wait 0.2
+evo.CheckUI frozen
+evo.Press H
+wait 0.2
+evo.CheckUI frozen
+evo.Press Three
+wait 0.2
+evo.CheckUI frozen
+evo.Press Z LeftControl
+wait 0.2
+evo.CheckUI frozen
+evo.Press MouseWheelAxis
+wait 0.2
+evo.CheckUI frozen
+evo.Press MouseX RightMouseButton
+wait 0.2
+evo.CheckUI frozen
+evo.Press Left
+wait 0.2
+evo.CheckUI frozen
+evo.Press LeftMouseButton
+wait 0.2
+evo.CheckUI frozen
+# Escape again: the same speed, and the same keys act (control of the checks above).
+evo.Press Escape
+wait 0.3
+evo.CheckUI speed
+evo.CheckUI answers steps
+evo.UIState
+evo.Press H
+wait 0.2
+evo.CheckUI answers map
+evo.UIState
+evo.Press Three
+wait 0.2
+evo.CheckUI answers tool
+evo.UIState
+evo.Press MouseWheelAxis
+wait 0.2
+evo.CheckUI answers camera
+evo.UIState
+evo.Press MouseX RightMouseButton
+wait 0.2
+evo.CheckUI answers camera
+evo.UIState
+evo.Press Left
+wait 0.2
+evo.CheckUI answers camera
+evo.UIState
+evo.Press Add
+wait 0.2
+evo.CheckUI answers speed
+# Space only stops the planet: the camera still answers.
+evo.Speed 10
+evo.UIState
+evo.Press SpaceBar
+wait 0.2
+evo.CheckUI answers speed
+evo.UIState
+evo.Press MouseWheelAxis
+wait 0.2
+evo.CheckUI answers camera
+evo.Select 0
+evo.Heatmap 0
+# The goal and the census give the same number, at any moment.
+evo.NewGame 1000
+evo.Speed 100
+wait 1
+evo.CheckUI objective
+wait 0.13
+evo.CheckUI objective
+wait 0.17
+evo.CheckUI objective
+evo.Speed 0
+# Announcements: in front of every dialog, and never lost because one was open.
+evo.Book game
+wait 0.3
+evo.Announce
+wait 0.6
+evo.CheckUI banner
+evo.Shot BannerBook
+wait 0.3
+evo.Book close
+evo.Gallery 0
+wait 0.3
+evo.Announce
+wait 7
+evo.Announce
+wait 0.6
+evo.CheckUI banner
+evo.Shot BannerTree
+wait 0.3
+evo.Gallery close
+# Research tree: every node in reach, the one that was out of the frame is chosen.
+evo.FreeEvolution 0
+evo.NewGame 8919
+evo.Speed 0
+evo.Book research
+wait 0.5
+evo.CheckUI tree
+wait 0.5
+evo.Shot TreeLimbs
+wait 0.3
+evo.Book close
+evo.FreeEvolution 1
+# A restart forgets the species looked at before.
+evo.NewGame 8919
+evo.BenchRun 25 5
+evo.Gallery
+wait 0.4
+evo.Gallery close
+wait 0.3
+evo.CheckUI inspector
+evo.CheckUI titles
+evo.NewGame 1000
+wait 0.5
+evo.CheckUI inspector
+# Nothing lives any more: said as it is.
+evo.Extinct
+evo.Skip 70
+wait 0.5
+evo.CheckUI dead
+evo.CheckUI titles
+evo.Shot Dead
+wait 0.3
+evo.Quit

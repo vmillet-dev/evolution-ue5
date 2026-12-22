@@ -1702,7 +1702,10 @@ Premier lot, sur la branche `interface/lot-1`, une étape par commit :
 - [x] Étape 0 : planches, fiches et inventaire lus ; références « avant » prises. *(captures dans `Saved/UI/avant-lot-1` ; 2 000 animaux,
   1600 × 900 : 3,96 à 4,05 ms par image avec l'interface actuelle (`frames_ui.txt`), 4,06 / 4,09 / 3,83 ms en orbite, à mi-hauteur et au
   sol (`frames_quick.txt`))*
-- [ ] Étape 1 : bugs qui n'attendent pas le nouveau style (pause qui fige tout, partie gardée avant de quitter, annonces, arbre de recherche).
+- [x] Étape 1 : bugs qui n'attendent pas le nouveau style. *(Échap met le moteur en pause : plus rien ne bouge ni ne répond, reprise à la même
+  vitesse ; quitter, recommencer et « Avant la transformation » gardent d'abord le monde, sinon on ne part pas ; annonces titrées d'après
+  l'événement et devant toute fenêtre ; arbre de recherche défilable ; planète morte, inspecteur et objectif justes. `interface.txt` et
+  `interface_leave.txt` : 43 contrôles ; banc identique à `7E2`)*
 - [ ] Étape 2 : socle du style (Data Asset, police, pièces communes, pictogrammes au trait, coût du flou mesuré).
 - [ ] Étape 3 : portraits 3D des espèces et petite planète, coût mesuré, montrés au propriétaire avant la suite.
 - [ ] Étape 4 : le HUD au repos.
