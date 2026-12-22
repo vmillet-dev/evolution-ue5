@@ -666,3 +666,6 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   `frames_profile_fast.txt` fondu dans `frames_profile.txt`. Vérifié : 30 graines et 30 rejeux identiques à 7E2, 139 corps et articulations
   identiques octet pour octet, autotests et sauvegardes réussis ; pas à 0,69–0,70 ms pour 1 997 animaux, comme avant. Plan écrit, non codé :
   `Docs/PLAN_FIL_SIMULATION.md` (×85 à ×95 réels attendus à ×100, estimation).
+- **2026-12-22 — Décisions sur les performances.** Fluidité avant vitesse, pas d'éclairage par rebond des plantes et des créatures, interface
+  redessinée à chaque image, plan du fil de simulation reporté. Réglages déjà en place : aucun code changé. Performances et nettoyage passent
+  sur `main`.

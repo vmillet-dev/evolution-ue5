@@ -44,6 +44,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Effets des champs (7E-2, 21/12/2026) | Un banc de 10 graines ne dit rien des extinctions : sur 60 graines (30 minutes, prédateurs à la 5e), la 7E-1 en perd 8, la 7E-2 sans aucun effet (le seul gène ajouté change les tirages) 12, la 7E-2 complète 9. Les pénalités du sol sont réduites de moitié après cette comparaison ; elles restent mesurables dans l'expérience contrôlée. La régulation thermique est centrée sur les fondateurs (r = 0,5 : ni coût ni gain, seul le froid les ralentit). Les saisons gardent un apport annuel exactement égal ; la déclinaison de base reste 12° (le ciel d'avant) |
 | Champs du monde (7E-1, 21/12/2026) | Un champ n'est pas un facteur : il ne prend ni place de tolérance ni cause de mort. Les cadences de l'instruction sont des hypothèses : le vent passe à 10 pas et les odeurs à 4 après mesure. Les saisons tournent dès la 7E-1 (ceintures de vent), mais l'inclinaison du soleil (`SeasonTilt`) reste nulle jusqu'à ce que la 7E-2 branche la pousse et la reproduction saisonnières, avec une nouvelle référence de banc |
 | Performance (20/12/2026, après la 7A) | Les optimisations sont reportées à plus tard : les tranches suivantes avancent sans attendre les 144 images/s. L'objectif de la décision 11 (144 images/s, 2 000 individus, ×100) reste la cible de clôture de la phase 7. Chaque tranche mesure son coût (`evo.StepCost`, `frames.txt`) et ne doit pas aggraver les chiffres de la 7A sans le consigner ; `FrameBudgetMs` reste à 9 ms d'ici là |
+| Performance (22/12/2026) | La fluidité passe avant la vitesse : à ×10 et ×100, le jeu vise 144 images/s et la simulation prend le temps qui reste (`TargetFrameRate`). Les plantes et les créatures n'éclairent plus leur entourage par rebond. L'interface reste redessinée à chaque image. Faire tourner la simulation à côté de l'affichage, pour un vrai ×100, est reporté (`Docs/PLAN_FIL_SIMULATION.md`) |
 
 ## Acquis (prototype actuel)
 
@@ -1147,7 +1148,7 @@ lisibles pour le joueur qui veut comprendre.
   rapport lisible.
 - [ ] Tenir 144 images par seconde avec 2 000 individus à ×100 *(en cours : depuis le
   22/12/2026, 144 images par seconde tenues en moyenne avec 2 000 individus à ×1, ×10 et ×100, mais ×100 n'avance qu'à
-  ×41–×50 réels ; voir [Docs/PERFORMANCES.md](Docs/PERFORMANCES.md) et le plan [Docs/PLAN_FIL_SIMULATION.md](Docs/PLAN_FIL_SIMULATION.md))*.
+  ×41–×50 réels ; voir [Docs/PERFORMANCES.md](Docs/PERFORMANCES.md) et le plan, reporté, [Docs/PLAN_FIL_SIMULATION.md](Docs/PLAN_FIL_SIMULATION.md))*.
 
 **Validation** — 1 000 génomes tirés sans plantage ni squelette invalide ; banc de référence inchangé
 à l'identique.

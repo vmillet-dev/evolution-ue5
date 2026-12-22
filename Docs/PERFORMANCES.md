@@ -114,14 +114,14 @@ La piste sérieuse est de faire tourner la simulation à côté de l'affichage, 
 
 Les images isolées de 10 à 13 ms restent aussi à expliquer.
 
-## Décisions pour le propriétaire
+## Décisions du propriétaire (22/12/2026)
 
-1. **Fluidité ou vitesse à ×10 et ×100** (Perf 6). Le jeu vise 144 images/s et donne le reste à la simulation. Pour retrouver
-   l'ancien choix, mettre `TargetFrameRate` à 0 dans `DA_SimulationConfig > Time`.
-2. **Éclairage indirect des plantes et des créatures** (Perf 1). Elles n'éclairent plus leur entourage par rebond ; `evo.IndirectLighting 15`
-   montre l'ancien rendu. C'est le gain le plus fort près du sol.
-3. **Interface redessinée seulement quand elle change** (option d'Unreal, non activée) : 0,65 ms de moins sur le fil principal. À
-   n'activer qu'après avoir vérifié les graphiques, la lignée et le livre, qui dessinent eux-mêmes et pourraient rester figés.
+1. **Fluidité avant vitesse** à ×10 et ×100 : le jeu vise 144 images/s et donne le reste à la simulation (`TargetFrameRate` = 144 dans
+   `DA_SimulationConfig > Time`, 0 = l'ancien choix). La vitesse réelle à ×100 se réglera quand l'affichage et la simulation seront séparés.
+2. **Pas d'éclairage par rebond** pour les plantes et les créatures : accepté. `evo.IndirectLighting 15` montre l'ancien rendu.
+3. **Interface redessinée à chaque image** : conservé. L'option d'Unreal qui ne redessine que les changements (0,65 ms de moins) reste
+   éteinte.
+4. **Simulation à côté de l'affichage** ([plan](PLAN_FIL_SIMULATION.md)) : reporté.
 
 ## Refaire les mesures
 

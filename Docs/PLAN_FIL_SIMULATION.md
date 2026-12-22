@@ -1,6 +1,7 @@
 # Plan : la simulation à côté de l'affichage
 
-Rédigé le 22/12/2026, après [PERFORMANCES.md](PERFORMANCES.md). **Rien n'est encore codé** : ce plan attend l'accord du propriétaire.
+Rédigé le 22/12/2026, après [PERFORMANCES.md](PERFORMANCES.md). **Rien n'est encore codé.** Chantier
+reporté par le propriétaire le 22/12/2026 : ne pas le commencer sans sa demande.
 
 ## But
 

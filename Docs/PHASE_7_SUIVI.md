@@ -128,8 +128,8 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
   2. `.\Tools\CompareBench.ps1 Tools\Fixtures\Witness\7B <nom>` ;
   3. `.\Tools\CompareBodies.ps1 Tools\Fixtures\Witness\7A bodies` : les anciens corps restent ceux d'avant la phase 7.
 - La 7B de la roadmap parle d'une « sauvegarde v5 » ; les arbitrages de l'instruction technique prévoient la **v13** après la v12. Suivre la v13.
-- **144 images/s : chantier fait le 22/12/2026** (branche `perf/2000-individus`, rapport et décisions en attente dans
-  `Docs/PERFORMANCES.md`). Reste ×100 : ×41–×50 réels ; plan en attente d'accord : `Docs/PLAN_FIL_SIMULATION.md`. Après un changement de la
+- **144 images/s : chantier fait le 22/12/2026** (rapport et décisions du propriétaire dans
+  `Docs/PERFORMANCES.md`). Reste ×100 : ×41–×50 réels ; plan reporté par le propriétaire : `Docs/PLAN_FIL_SIMULATION.md`. Après un changement de la
   simulation : `BenchParallel.ps1` contre 7E2 et `ChecksParallel.ps1`. Pour mémoire, l'état d'avant (`frames.txt`) :
   le rendu seul dépasse déjà 6,94 ms au sol (93 images/s en pause, ~800 animaux) et frôle la limite d'orbite (143) ; la
   simulation coûte 0,6–0,7 ms par pas à 2 000 individus, et ×100 en demande 1 000 par seconde. `FrameBudgetMs` reste à
