@@ -2,10 +2,14 @@
 
 #include "UI/EvoPickWidget.h"
 #include "UI/EvoUIStyle.h"
+#include "Core/EvoGameInstance.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
+#include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
 
 void UEvoPickWidget::NativeConstruct()
 {
@@ -25,6 +29,37 @@ void UEvoPickWidget::Setup(int32 InIndex, const FText& Word, UTexture2D* Picture
 	}
 }
 
+FSlateFontInfo UEvoPickWidget::GetWholeFont() const
+{
+	const auto* Game = Cast<UEvoGameInstance>(GetGameInstance());
+	FSlateFontInfo Font = UEvoUIStyle::Get().MakeFont(TextSize);
+	Font.Size += Game && Game->bLargeText ? 2.f : 0.f;
+	return Font;
+}
+
+float UEvoPickWidget::MeasureWord() const
+{
+	if (!FSlateApplication::IsInitialized()) { return 0.f; }
+	const auto Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+	const FSlateFontInfo Font = GetWholeFont();
+	TArray<FString> Words;
+	Label->GetText().ToString().ParseIntoArrayWS(Words);
+	float Longest = 0.f;
+	for (const FString& Word : Words) { Longest = FMath::Max(Longest, float(Measure->Measure(Word, Font).X)); }
+	return Longest;
+}
+
+void UEvoPickWidget::SetRoom(float Width)
+{
+	if (!Frame) { return; }
+	Frame->SetWidthOverride(Width);
+	const float Room = Width - 8.f, Word = MeasureWord();
+	FSlateFontInfo Font = GetWholeFont();
+	if (Word > Room && Room > 0.f) { Font.Size = FMath::FloorToFloat(Font.Size * 4.f * Room / Word) / 4.f; }
+	if (!FMath::IsNearlyEqual(Label->GetFont().Size, Font.Size)) { Label->SetFont(Font); }
+	Label->SetWrapTextAt(Room + 2.f);
+}
+
 void UEvoPickWidget::SetChosen(bool bInChosen)
 {
 	if (bChosen == bInChosen) { return; }
@@ -35,7 +70,7 @@ void UEvoPickWidget::SetChosen(bool bInChosen)
 void UEvoPickWidget::Paint()
 {
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
-	const FLinearColor Ink = bSolid ? (bChosen ? Style.Night : Style.Ivory) : bChosen ? Style.Ivory : Style.Quiet;
+	const FLinearColor Ink = bSolid ? (bChosen ? Style.Night : Style.Ivory) : bChosen || bBright ? Style.Ivory : Style.Quiet;
 	Label->SetColorAndOpacity(FSlateColor(Ink));
 	if (Sign) { Sign->SetColorAndOpacity(Ink); }
 	if (ChosenPart) { ChosenPart->SetVisibility(bChosen ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }

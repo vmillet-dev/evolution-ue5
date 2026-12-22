@@ -8,13 +8,15 @@
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoEdgeCardWidget.h"
 #include "UI/EvoFindTrayWidget.h"
-#include "UI/EvoHeatmapPanelWidget.h"
 #include "UI/EvoHerdSubsystem.h"
 #include "UI/EvoLabCardWidget.h"
+#include "UI/EvoLensLegendWidget.h"
+#include "UI/EvoLensTrayWidget.h"
 #include "UI/EvoLineageWidget.h"
 #include "UI/EvoMarksWidget.h"
 #include "UI/EvoMiniPlanetWidget.h"
 #include "UI/EvoObjectivePanelWidget.h"
+#include "UI/EvoPlaceCardWidget.h"
 #include "UI/EvoProjector.h"
 #include "UI/EvoSpeciesStripWidget.h"
 #include "UI/EvoStakesCardWidget.h"
@@ -41,7 +43,6 @@
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
-#include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -214,7 +215,8 @@ void UEvoHUDWidget::ApplyShelf()
 	FindTray->Show(Shelf == EEvoShelf::Species ? Chosen : INDEX_NONE);
 	MiniPlanet->SetChosen(Chosen);
 	Tray->ShowFamily(Shelf);
-	SetShown(HeatmapPanel, Shelf == EEvoShelf::Lenses);
+	LensTray->Show(Shelf == EEvoShelf::Lenses);
+	RefreshLegends();
 	if (UEvoUserWidget* Species = Line->GetSpecies()) { Species->RefreshNow(); }
 	Arrange();
 }
@@ -507,6 +509,7 @@ void UEvoHUDWidget::UpdateWorld(const FGeometry& Geometry, float InDeltaTime)
 		const FEvoProjector View(*Controller, Geometry);
 		UpdateAim(View, InDeltaTime, Lines);
 		UpdateAnimal(View, InDeltaTime, Lines);
+		UpdatePlace(View, InDeltaTime, Lines);
 		UpdateMarks(View, InDeltaTime);
 	}
 	Aim->SetLines(MoveTemp(Lines));
@@ -567,16 +570,48 @@ void UEvoHUDWidget::PlaceBeside(UEvoUserWidget* Card, const FBox2D& Zone, const 
 	const FVector2D Size = Card->GetDesiredSize();
 	if (Size.X < 1. || !Zone.bIsValid) { return; }
 	constexpr double Away = 100., Edge = 24.;
-	const double Top = 104., Bottom = FMath::Max(Top, Screen.Y - 124. - 114. - 16. - (StatusPill->IsVisible() ? 64. : 0.) - Size.Y);
-	const bool bRight = Zone.Max.X + Away + Size.X <= Screen.X - Edge, bLeft = Zone.Min.X - Away - Size.X >= Edge;
+	constexpr double Top = 104.;
+	const double Centre = Zone.GetCenter().Y;
+	// Above the tray, and above the advice or the answer it would cover.
+	const FBox2D Said = RectOf(StatusPill->IsVisible() ? StatusPill : HintPill);
+	auto Lowest = [&](double X)
+	{
+		const bool bOverWords = Said.bIsValid && X < Said.Max.X + 12. && X + Size.X > Said.Min.X - 12.;
+		return FMath::Max(Top, FMath::Min(Screen.Y - 124. - 114. - 16., bOverWords ? Said.Min.Y - 12. : Screen.Y) - Size.Y);
+	};
+	// What is already there keeps its place: this card goes above or under it, or to the other side.
+	TArray<FBox2D> Kept;
+	if (const FBox2D Goal = RectOf(ObjectivePanel); Goal.bIsValid) { Kept.Add(Goal.ExpandBy(12.)); }
+	for (const UEvoUserWidget* Other : TArray<const UEvoUserWidget*>{ Legend, LensKey, EdgeCard }) { if (Other->HasAppeared()) { Kept.Add(RectOf(Other).ExpandBy(12.)); } }
+	if (const FBox2D News = RectOf(Banner); News.bIsValid) { Kept.Add(News.ExpandBy(12.)); }
+	auto Hits = [&](const FVector2D& At) { return Kept.ContainsByPredicate([&](const FBox2D& Other) { return Other.Intersect(FBox2D(At, At + Size)); }); };
+	auto Spot = [&](bool bLeftSide)
+	{
+		FVector2D At(bLeftSide ? Zone.Min.X - Away - Size.X : Zone.Max.X + Away, 0.);
+		At.X = FMath::Clamp(At.X, Edge, FMath::Max(Edge, Screen.X - Edge - Size.X));
+		const double Bottom = Lowest(At.X);
+		const double Wish = FMath::Clamp(Centre - FMath::Min(136., Size.Y * 0.5), Top, Bottom);
+		At.Y = Wish;
+		if (!Hits(At)) { return At; }
+		// The free height closest to the wish.
+		double Best = TNumericLimits<double>::Max();
+		for (const FBox2D& Other : Kept)
+		{
+			for (const double Y : { Other.Min.Y - Size.Y - 1., Other.Max.Y + 1. })
+			{
+				if (Y >= Top && Y <= Bottom && FMath::Abs(Y - Wish) < FMath::Abs(Best - Wish) && !Hits(FVector2D(At.X, Y))) { Best = Y; }
+			}
+		}
+		if (Best <= Bottom) { At.Y = Best; }
+		return At;
+	};
+	auto Fits = [&](bool bLeftSide, const FVector2D& At) { return (bLeftSide ? Zone.Min.X - Away - Size.X >= Edge : Zone.Max.X + Away + Size.X <= Screen.X - Edge) && !Hits(At); };
+	const FVector2D Right = Spot(false), Left = Spot(true);
 	// On the right at first; the side changes only when there is no room left on it.
 	const bool bNew = Card->GetRenderOpacity() <= 0.05f;
 	if (bNew) { bCardOnLeft = false; }
-	if (bCardOnLeft ? !bLeft && bRight : !bRight && bLeft) { bCardOnLeft = !bCardOnLeft; }
-	const double Centre = Zone.GetCenter().Y;
-	FVector2D Wanted(bCardOnLeft ? Zone.Min.X - Away - Size.X : Zone.Max.X + Away, Centre - FMath::Min(136., Size.Y * 0.5));
-	Wanted.X = FMath::Clamp(Wanted.X, Edge, FMath::Max(Edge, Screen.X - Edge - Size.X));
-	Wanted.Y = FMath::Clamp(Wanted.Y, Top, Bottom);
+	if (!Fits(bCardOnLeft, bCardOnLeft ? Left : Right) && Fits(!bCardOnLeft, bCardOnLeft ? Right : Left)) { bCardOnLeft = !bCardOnLeft; }
+	const FVector2D Wanted = bCardOnLeft ? Left : Right;
 	auto* Frame = CastChecked<UCanvasPanelSlot>(Card->Slot);
 	// It follows the zone without jumping from cell to cell; it appears where it must be.
 	const FVector2D Place = bNew ? Wanted : FMath::Vector2DInterpTo(Frame->GetPosition(), Wanted, InDeltaTime, 14.f);
@@ -693,7 +728,7 @@ void UEvoHUDWidget::UpdateAim(const FEvoProjector& View, float InDeltaTime, TArr
 	const bool bTells = Stakes && !bPlaced && !bSky && (bGlobal ? !Stakes->Cells.IsEmpty() : Cell != INDEX_NONE);
 	LabCard->Appear(bPlaced);
 	YearCard->Appear(bSky);
-	StakesCard->Appear(bTells);
+	bool bInView = true;
 	if (AEvoOrbitCameraPawn* Camera = Controller->GetCameraPawn()) { Camera->SetWholeView(bSky); }
 	if (bTells && ToldStakes != Controller->GetStakesSerial())
 	{
@@ -712,6 +747,8 @@ void UEvoHUDWidget::UpdateAim(const FEvoProjector& View, float InDeltaTime, TArr
 			const float Radius = FMath::Max(0.f, Tool->UsesSharedBrush() ? Powers->GetBrush(Tool).Radius : Tool->RadiusCells) + 0.5f;
 			FBox2D Zone(ForceInit), Inside(ForceInit);
 			DrawRing(View, Lines, Cell, Radius, Ink, bPlaced, Zone);
+			// Turned to the other side of the planet: nothing to stand beside.
+			bInView = Zone.bIsValid;
 			if (Tool->HasBrushForce() && Radius >= 1.4f)
 			{
 				// Where the effect is whole, and where it is half gone.
@@ -724,6 +761,7 @@ void UEvoHUDWidget::UpdateAim(const FEvoProjector& View, float InDeltaTime, TArr
 			else if (bTells) { PlaceBeside(StakesCard, Zone, View.GetSize(), InDeltaTime, Lines); }
 		}
 	}
+	StakesCard->Appear(bTells && bInView);
 	if (!bSky)
 	{
 		SetShown(AxisHandle, false);
@@ -820,15 +858,52 @@ void UEvoHUDWidget::UpdateAnimal(const FEvoProjector& View, float InDeltaTime, T
 		return;
 	}
 	PlaceBeside(AnimalCard, Zone, Screen, InDeltaTime, Lines, &Body);
-	FEvoAimLine Circle;
-	Circle.Colour = Thin;
-	Circle.Thickness = 1.5f;
-	for (int32 I = 0; I <= 32; ++I) { const float Turn = UE_TWO_PI * (I % 32) / 32.f; Circle.Points.Add(FVector2f(Body) + FVector2f(FMath::Cos(Turn), FMath::Sin(Turn)) * 13.f); }
-	Lines.Add(MoveTemp(Circle));
+	Lines.Add(MakeCircle(Body, 13., Thin, 1.5f));
 	FEvoAimLine& Dot = Lines.AddDefaulted_GetRef();
 	Dot.Points = { FVector2f(Body) };
 	Dot.Colour = Thin;
 	Dot.Disc = 5.f;
+}
+
+FEvoAimLine UEvoHUDWidget::MakeCircle(const FVector2D& Centre, double Radius, const FLinearColor& Colour, float Thickness)
+{
+	FEvoAimLine Out;
+	Out.Colour = Colour;
+	Out.Thickness = Thickness;
+	constexpr int32 Sides = 40;
+	for (int32 I = 0; I <= Sides; ++I) { const double Turn = 2. * UE_DOUBLE_PI * (I % Sides) / Sides; Out.Points.Add(FVector2f(Centre + FVector2D(FMath::Cos(Turn), FMath::Sin(Turn)) * Radius)); }
+	return Out;
+}
+
+FBox2D UEvoHUDWidget::RectOf(const UWidget* Piece) const
+{
+	const FGeometry &Place = Piece->GetCachedGeometry(), &Whole = GetCachedGeometry();
+	return Piece->IsVisible() ? FBox2D(Whole.AbsoluteToLocal(Place.GetAbsolutePosition()), Whole.AbsoluteToLocal(Place.LocalToAbsolute(Place.GetLocalSize()))) : FBox2D(ForceInit);
+}
+
+void UEvoHUDWidget::UpdatePlace(const FEvoProjector& View, float InDeltaTime, TArray<FEvoAimLine>& Lines)
+{
+	const AEvoPlayerController* Controller = GetEvoController();
+	const AEvoPlanet* Planet = Controller->GetPlanet();
+	const int32 Cell = ReadsGround() && View.IsReady() && !Controller->IsPauseMenuOpen() ? Controller->GetHoveredCell() : INDEX_NONE;
+	if (Cell == INDEX_NONE)
+	{
+		PlaceSince = 0.;
+		PlaceCard->Tell(INDEX_NONE);
+		return;
+	}
+	// Under the mouse; without one (checks), on the middle of the cell.
+	const TOptional<FVector2D> Mouse = GetMouse();
+	FVector2D On = Mouse.IsSet() ? FVector2D(GetCachedGeometry().AbsoluteToLocal(*Mouse)) : FVector2D::ZeroVector;
+	if (!Mouse.IsSet() && !View.Project(Planet->GetCellWorldPosition(Cell), On)) { return; }
+	const double Now = FPlatformTime::Seconds();
+	if (PlaceSince == 0.) { PlaceSince = Now; }
+	constexpr double Around = 26.;
+	Lines.Add(MakeCircle(On, Around, UEvoUIStyle::Get().Ivory, 2.f));
+	// Crossing the planet opens nothing: the mouse has to stay a moment. Then the card goes with it.
+	if (Now - PlaceSince < 0.25) { return; }
+	PlaceCard->Tell(Cell);
+	PlaceBeside(PlaceCard, FBox2D(On - FVector2D(Around), On + FVector2D(Around)), View.GetSize(), InDeltaTime, Lines);
 }
 
 void UEvoHUDWidget::UpdateMarks(const FEvoProjector& View, float InDeltaTime)
@@ -852,11 +927,6 @@ void UEvoHUDWidget::UpdateMarks(const FEvoProjector& View, float InDeltaTime)
 		const FVector2D Screen = View.GetSize();
 		const FBox2D Room(FVector2D(12., 96.), FVector2D(Screen.X - 12., Screen.Y - 124. - 114. - 8.));
 		// Under a piece of the upper edge or the small planet, a mark could not be read: this herd counts as hidden.
-		auto RectOf = [this](const UWidget* Piece)
-		{
-			const FGeometry& Place = Piece->GetCachedGeometry();
-			return Piece->IsVisible() ? FBox2D(GetCachedGeometry().AbsoluteToLocal(Place.GetAbsolutePosition()), GetCachedGeometry().AbsoluteToLocal(Place.LocalToAbsolute(Place.GetLocalSize()))) : FBox2D(ForceInit);
-		};
 		TArray<FBox2D> Edges;
 		for (const UWidget* Piece : TArray<const UWidget*>{ ObjectivePanel, TimePanel, TopRight, PausedPill, MiniPlanet }) { if (const FBox2D Rect = RectOf(Piece); Rect.bIsValid) { Edges.Add(Rect); } }
 		if (EdgeCard->HasAppeared()) { Kept.Add(RectOf(EdgeCard)); }
@@ -947,7 +1017,7 @@ void UEvoHUDWidget::Refresh()
 	SetText(ResearchLabel, Simulation->IsResearchActive() ? LOCTEXT("Research", "Research") : LOCTEXT("BookLabel", "Book of the planet"));
 	SetShown(ResearchDot, Simulation->IsResearchActive() && Research.Choices > 0, ESlateVisibility::HitTestInvisible);
 	if (ComparedSpecies != INDEX_NONE) { RefreshComparison(); }
-	RefreshCell();
+	RefreshLegends();
 
 	const bool bDialog = IsDialogOpen() || Controller->IsPauseMenuOpen();
 	const FText Status = Controller->GetStatusMessage();
@@ -963,23 +1033,19 @@ void UEvoHUDWidget::Refresh()
 
 bool UEvoHUDWidget::ReadsGround() const
 {
-	// Read when the player looks for something, under a lens. With a tool in hand, the card of the stakes speaks.
+	// With a tool in hand, the card of the stakes speaks; beside an animal, its own.
 	const AEvoPlayerController* Controller = GetEvoController();
-	return Controller && !bObserving && !IsDialogOpen() && Shelf != EEvoShelf::Species && !EvoShelf::IsFamily(Shelf) && (Shelf == EEvoShelf::Lenses || Controller->GetHeatmap() != 0 || HeatmapPanel->HasPreview());
+	return Controller && !bObserving && !IsDialogOpen() && !Controller->GetSelectedPower() && Controller->GetSelectedCreature() == INDEX_NONE
+		&& (Shelf == EEvoShelf::Lenses || (Shelf == EEvoShelf::None && Controller->GetHeatmap() != 0));
 }
 
-void UEvoHUDWidget::RefreshCell()
+void UEvoHUDWidget::RefreshLegends()
 {
-	const bool bRead = ReadsGround();
-	SetShown(CellPanel, bRead, ESlateVisibility::Visible);
-	if (!bRead) { return; }
-	const FEvoCellReadout Cell = HeatmapPanel->DescribeHover();
-	SetText(CellTitle, Cell.Title);
-	SetText(CellInfoText, Cell.Conditions);
-	SetText(CellStocks, Cell.Stocks);
-	SetText(CellEffects, Cell.Effects);
-	SetShown(CellStocks, !Cell.Stocks.IsEmpty(), ESlateVisibility::HitTestInvisible);
-	SetShown(CellEffects, !Cell.Effects.IsEmpty(), ESlateVisibility::HitTestInvisible);
+	const AEvoPlayerController* Controller = GetEvoController();
+	const bool bMap = Controller && Controller->GetHeatmap() != 0 && !bObserving && !IsDialogOpen();
+	Legend->SetSpecies(Line->GetSpecies()->GetShown());
+	Legend->Show(bMap && Shelf == EEvoShelf::Lenses);
+	LensKey->Show(bMap && Shelf != EEvoShelf::Lenses);
 }
 
 void UEvoHUDWidget::Arrange()
@@ -994,10 +1060,14 @@ void UEvoHUDWidget::Arrange()
 	const bool bDialog = IsDialogOpen() || (Controller && Controller->IsPauseMenuOpen());
 	Place(Banner, bDialog ? 24.f : PausedPill->IsVisible() ? 208.f : 124.f);
 	// Advice and answers: above the line, or above the tools.
-	const float Above = -140.f - (EvoShelf::IsFamily(Shelf) || Shelf == EEvoShelf::Species ? 114.f : 0.f);
+	const float Above = -140.f - (Shelf != EEvoShelf::None ? 114.f : 0.f);
 	const float Width = GetCachedGeometry().GetLocalSize().X;
+	// Beside the legend of a map when the screen is too narrow for both.
+	auto* Lane = CastChecked<UCanvasPanelSlot>(Banner->Slot);
+	const float Spread = (Width - float(Banner->GetDesiredSize().X)) * 0.5f;
+	Lane->SetPosition(FVector2D(Legend->HasAppeared() ? FMath::Clamp(40.f + float(Legend->GetDesiredSize().X) + 16.f - Spread, 0.f, FMath::Max(0.f, Spread - 24.f)) : 0.f, Lane->GetPosition().Y));
 	// On a narrow screen the trays and the dialogs give way to the small planet.
-	for (const UWidget* One : TArray<const UWidget*>{ Tray, FindTray, Book, Lineage, ComparisonPanel })
+	for (const UWidget* One : TArray<const UWidget*>{ Tray, FindTray, LensTray, Book, Lineage, ComparisonPanel })
 	{
 		auto* Frame = CastChecked<UCanvasPanelSlot>(One->Slot);
 		const float Wide = Frame->GetAutoSize() ? float(One->GetDesiredSize().X) : float(Frame->GetSize().X);
@@ -1013,6 +1083,8 @@ void UEvoHUDWidget::Arrange()
 		Frame->SetPosition(FVector2D(FMath::Min(0.f, Limit - 0.5f * (Width + Words->GetDesiredSize().X)), Frame->GetPosition().Y));
 	}
 	Place(ObservePill, -40.f);
+	// Under the goal, however many lines it takes.
+	Place(Legend, FMath::Max(190.f, 33.f + float(ObjectivePanel->GetDesiredSize().Y)));
 }
 
 FText UEvoHUDWidget::DescribeNextMilestone() const

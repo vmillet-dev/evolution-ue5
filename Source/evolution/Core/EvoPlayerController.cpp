@@ -7,6 +7,7 @@
 #include "Core/EvoGameMode.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoHexGrid.h"
+#include "Planet/EvoLensSet.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -253,11 +254,6 @@ void AEvoPlayerController::UpdateBrush()
 			Planet->ShowFootprint(Stakes.Cells, Tints, Color, Marks);
 			return;
 		}
-	}
-	else if (HoveredCell != INDEX_NONE && HUDWidget && HUDWidget->ReadsGround())
-	{
-		Planet->ShowBrush(HoveredCell, 0.f, ObserveBrushColor);
-		return;
 	}
 	Planet->HideBrush();
 }
@@ -766,9 +762,9 @@ void AEvoPlayerController::SetHeatmap(int32 LayerIndex)
 
 void AEvoPlayerController::CycleHeatmap()
 {
+	// In the order of the tray of the lenses.
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
-	const int32 Count = Simulation ? FMath::Max(1, Simulation->GetHeatmapLayers().Num()) : 1;
-	SetHeatmap((GetHeatmap() + 1) % Count);
+	if (Simulation && Simulation->HasWorld()) { SetHeatmap(UEvoLensSet::Get().GetNext(Simulation->GetHeatmapLayers(), GetHeatmap())); }
 }
 
 int32 AEvoPlayerController::GetHeatmap() const

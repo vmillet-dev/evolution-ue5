@@ -4,7 +4,11 @@
 #include "UI/EvoSettingWidget.h"
 #include "UI/EvoToolTrayWidget.h"
 #include "UI/EvoBottomLineWidget.h"
+#include "UI/EvoLensTrayWidget.h"
+#include "UI/EvoPickWidget.h"
 #include "UI/EvoSpeciesStripWidget.h"
+#include "Planet/EvoPlanet.h"
+#include "Planet/EvoPlanetTerrainComponent.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Components/EditableTextBox.h"
 #include "Powers/EvoPowerDefinition.h"
@@ -106,32 +110,68 @@ namespace EvoUITests
 		return bOK;
 	}
 
+	/**
+	 * Every map of the world has one place on the tray of the lenses: four families of ten at most, all inside the tray, each with its word, its sentence,
+	 * its pictogram and colours that tell the least from the most. Browsing changes nothing on the planet, a tile does, and H goes through all of them.
+	 */
 	static bool CheckMaps(UEvoHUDWidget& Hud)
 	{
-		auto* Maps = Cast<UUserWidget>(Hud.GetWidgetFromName(TEXT("HeatmapPanel")));
-		auto* Groups = Maps ? Cast<UWrapBox>(Maps->GetWidgetFromName(TEXT("MapGroups"))) : nullptr;
-		auto* Layers = Maps ? Cast<UWrapBox>(Maps->GetWidgetFromName(TEXT("ModeList"))) : nullptr;
+		auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
 		auto* PC = Cast<AEvoPlayerController>(Hud.GetOwningPlayer());
-		if (!Groups || !Layers || !PC || Groups->GetChildrenCount() != 4 || Layers->GetChildrenCount() < 21) { return false; }
+		UEvoLensTrayWidget* Tray = Hud.GetLensTray();
+		if (!Sim || !PC || !Tray || !PC->GetPlanet()) { return false; }
+		bool bOK = true;
+		auto Fail = [&bOK](const FString& What) { bOK = false; UE_LOG(LogEvolution, Warning, TEXT("  maps: %s"), *What); };
+		const UEvoLensSet& Lenses = UEvoLensSet::Get();
+		const TArray<FEvoHeatmapLayer> Maps = Sim->GetHeatmapLayers();
 		const int32 Original = PC->GetHeatmap();
 		TSet<int32> Seen;
-		for (int32 I : { 1, 2, 3, 0 })
+		int32 Fullest = 0;
+		float Widest = 0.f;
+		for (int32 F = 0; F < 4; ++F)
 		{
-			auto* Tab = Cast<UEvoChoiceButtonWidget>(Groups->GetChildAt(I));
-			if (!Tab) { return false; }
-			Tab->OnChosen.Broadcast(I);
-			if (PC->GetHeatmap() != Original) { return false; }
-			const int32 Before = Seen.Num();
-			for (auto* Widget : Layers->GetAllChildren())
+			Tray->ShowFamily(static_cast<EEvoLensFamily>(F));
+			Tray->ForceLayoutPrepass();
+			if (PC->GetHeatmap() != Original) { Fail(TEXT("browsing a family changes the map")); }
+			float Wide = 0.f;
+			for (const UEvoPickWidget* Tile : Tray->GetTiles())
 			{
-				if (!Widget->IsVisible()) { continue; }
-				auto* Layer = Cast<UEvoChoiceButtonWidget>(Widget);
-				if (!Layer || Seen.Contains(Layer->GetIndex())) { return false; }
-				Seen.Add(Layer->GetIndex());
+				if (Seen.Contains(Tile->GetIndex())) { Fail(FString::Printf(TEXT("%s has two places"), *Maps[Tile->GetIndex()].Id.ToString())); }
+				Seen.Add(Tile->GetIndex());
+				Wide += Tile->GetDesiredSize().X;
 			}
-			if (Seen.Num() == Before) { return false; }
+			Fullest = FMath::Max(Fullest, Tray->GetTiles().Num());
+			Widest = FMath::Max(Widest, Wide);
+			if (Tray->GetTiles().IsEmpty() || Tray->GetTiles().Num() > 10 || Wide > Tray->TileRoom + 1.f) { Fail(FString::Printf(TEXT("family %d: %d tiles, %.0f pixels of %.0f"), F, Tray->GetTiles().Num(), Wide, Tray->TileRoom)); }
 		}
-		return Seen.Num() == Layers->GetChildrenCount();
+		if (Seen.Num() != Maps.Num()) { Fail(FString::Printf(TEXT("%d maps on the tray out of %d"), Seen.Num(), Maps.Num())); }
+		for (const FEvoLens& Lens : Lenses.Arrange(Maps))
+		{
+			const FEvoHeatmapLayer& Map = Maps[Lens.Map];
+			if (!Lenses.Find(Map.Id)) { Fail(FString::Printf(TEXT("%s is not described"), *Map.Id.ToString())); }
+			if (!Lens.Picture || Lens.Picture == Lenses.OtherPicture || Lens.Word.IsEmpty() || Lens.Note.IsEmpty()) { Fail(FString::Printf(TEXT("%s misses its pictogram, its word or its sentence"), *Map.Id.ToString())); }
+			FEvoColorRamp Ramp;
+			bool bOver = false;
+			if (!PC->GetPlanet()->GetTerrain()->GetRamp(Map, Ramp, bOver)) { continue; }
+			const FLinearColor Least = bOver ? Lenses.GetRelief(0.2f) : Ramp.Evaluate(Ramp.Min), Most = Ramp.Evaluate(Ramp.Max);
+			if (FVector3f(Least.R - Most.R, Least.G - Most.G, Least.B - Most.B).Size() < 0.2f) { Fail(FString::Printf(TEXT("%s: the least and the most look alike"), *Map.Id.ToString())); }
+		}
+		// Through all the maps with H, from the planet as it is and back to it; then a tile, and the same again.
+		PC->SetHeatmap(0);
+		TSet<int32> Walked;
+		for (int32 I = 0; I < Maps.Num(); ++I) { PC->SetHeatmap(Lenses.GetNext(Maps, PC->GetHeatmap())); Walked.Add(PC->GetHeatmap()); }
+		if (Walked.Num() != Maps.Num() || PC->GetHeatmap() != 0) { Fail(FString::Printf(TEXT("H goes through %d maps of %d"), Walked.Num(), Maps.Num())); }
+		Tray->ShowFamily(EEvoLensFamily::Air);
+		UEvoPickWidget* Tile = Tray->GetTiles()[0];
+		const int32 Lit = Tile->GetIndex();
+		Tile->OnPicked.Broadcast(Lit);
+		if (PC->GetHeatmap() != Lit || !Tray->GetTiles()[0]->IsChosen()) { Fail(TEXT("a tile does not light its map")); }
+		Tray->GetTiles()[0]->OnPicked.Broadcast(Lit);
+		if (PC->GetHeatmap() != 0) { Fail(TEXT("the same tile again does not give the planet back")); }
+		PC->SetHeatmap(Original);
+		Tray->RefreshNow();
+		UE_LOG(LogEvolution, Display, TEXT("  maps: %d maps, %d at most in a family, the widest row takes %.0f of %.0f pixels"), Maps.Num(), Fullest, Widest, Tray->TileRoom);
+		return bOK;
 	}
 
 	/**

@@ -5,6 +5,7 @@
 #include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Misc/CommandLine.h"
+#include "Planet/EvoLensSet.h"
 #include "UI/EvoUIStyle.h"
 
 UEvoProjectSettings::UEvoProjectSettings()
@@ -12,6 +13,7 @@ UEvoProjectSettings::UEvoProjectSettings()
 	CategoryName = TEXT("Game");
 	SectionName = TEXT("Evolution");
 	UIStyle = TSoftObjectPtr<UEvoUIStyle>(FSoftObjectPath(TEXT("/Game/UI/DA_UIStyle.DA_UIStyle")));
+	Lenses = TSoftObjectPtr<UEvoLensSet>(FSoftObjectPath(TEXT("/Game/UI/DA_Lenses.DA_Lenses")));
 }
 
 bool UEvoProjectSettings::IsScriptedRun()

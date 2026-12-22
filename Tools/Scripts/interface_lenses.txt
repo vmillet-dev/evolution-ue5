@@ -1,0 +1,95 @@
+# The maps of the world as lenses (step 7 of Docs/INTERFACE.md): tray, legend with its real colours, reading of the place under the mouse. Test worlds only.
+wait 2
+evo.NewGame 1000
+evo.BenchRun 20 5
+evo.Gallery close
+evo.Speed 0
+evo.Camera 1.4 15 0
+wait 1
+evo.CheckUI bar start
+evo.CheckUI places
+evo.Shelf lenses
+wait 0.6
+evo.CheckUI shelf lenses
+evo.CheckUI maps
+evo.CheckUI legend
+evo.CheckUI bar
+evo.CheckUI geometry
+# H goes to the next map, a place under the mouse is read, a click elsewhere on the planet does nothing.
+evo.Press H
+wait 0.8
+evo.CheckUI lens Temperature
+evo.Hover 1060 520
+wait 1.3
+evo.CheckUI place
+evo.CheckUI geometry
+evo.Shot Lentilles
+wait 0.4
+evo.Hover 470 560
+wait 1
+evo.CheckUI place
+evo.CheckUI geometry
+evo.Shot LectureGauche
+wait 0.4
+evo.Hover 725 890
+wait 1.3
+evo.CheckUI tip
+evo.CheckUI noplace
+evo.Hover off
+# Maps with almost nothing on them: the relief stays.
+evo.Lens Scent.Prey
+wait 1
+evo.CheckUI geometry
+evo.Shot Odeur
+wait 0.4
+evo.Lens Density
+wait 1
+evo.Shot Densite
+wait 0.4
+evo.Lens Substrate
+wait 1
+evo.CheckUI geometry
+evo.Shot Sol
+wait 0.4
+evo.Lens Weather
+wait 1
+evo.Shot Meteo
+wait 0.4
+evo.Lens Altitude
+wait 1
+evo.Shot Altitude
+wait 0.4
+# The tray closed, the map stays with its small legend; the place is still read; its cross gives the planet back.
+evo.Lens Wind
+evo.Press Escape
+wait 0.8
+evo.CheckUI shelf none
+evo.CheckUI legend small
+evo.CheckUI lens Wind
+evo.Hover 900 480
+wait 1.3
+evo.CheckUI place
+evo.CheckUI geometry
+evo.Shot PetiteLegende
+wait 0.4
+evo.Hover off
+evo.Click LensKey.CloseButton
+wait 0.6
+evo.CheckUI lens Biomes
+evo.CheckUI noplace
+evo.CheckUI centre
+# With a tool in hand: its map, the small legend, the card of the stakes.
+evo.TestUI tool DA_Tool_Wind
+evo.TestUI aim -1 0.95
+wait 2.2
+evo.CheckUI lens Wind
+evo.CheckUI stakes
+evo.CheckUI geometry
+evo.CheckUI noplace
+evo.Shot Vents
+wait 0.4
+evo.Select 0
+evo.TestUI clear
+wait 0.5
+evo.CheckUI lens Biomes
+evo.Quit

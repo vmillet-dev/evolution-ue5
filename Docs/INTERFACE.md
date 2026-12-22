@@ -240,9 +240,18 @@ bord 5 secondes. Ordre d'Échap : fenêtre, confirmation, zone posée, outil, ca
 La case sous la souris n'est plus peinte quand la main est vide, sauf sous une lentille.
 
 ### Étape 7 : lentilles et nouvelles
-- [ ] Les 37 cartes en quatre familles sur le plateau des outils, avec un vrai dégradé et ses bornes. Une carte presque vide garde le relief lisible.
-- [ ] La lecture du lieu près du curseur : une phrase, trois jauges, les aliments, qui pourrait y vivre.
+- [x] Les 37 cartes en quatre familles sur le plateau des outils, avec un vrai dégradé et ses bornes. Une carte presque vide garde le relief lisible.
+- [x] La lecture du lieu près du curseur : une phrase, trois jauges, les aliments, qui pourrait y vivre.
 - [ ] Trois tailles d'annonce selon l'importance, dans un couloir réservé en haut, devant toute fenêtre. Un clic mène au lieu.
+
+*Fait (lentilles) :* l'asset `DA_Lenses` (`UEvoLensSet`) range les cartes : famille, mot, phrase, bornes en mots, couleurs, pictogramme. Une nouvelle carte de la simulation
+apparaît sans code, dans sa famille par défaut. Le plateau est `UEvoLensTrayWidget` (`WBP_LensTray`, tuile `WBP_LensTile`) ; la légende `UEvoLensLegendWidget` existe en grand
+(`WBP_LensLegend`, plateau ouvert) et en petit (`WBP_LensKey`, au-dessus de la petite planète) ; la carte du lieu est `UEvoPlaceCardWidget` (`WBP_PlaceCard`), ses mots viennent
+d'`EvoPlace::Read`. Toutes les cartes qui se posent près d'un lieu cherchent la hauteur libre la plus proche (`PlaceBeside`). Contrôles : `-Checks interface_lenses` (`evo.Lens <Id>` montre
+une carte ; `evo.CheckUI places` lit toute la planète et compare avec les animaux qui y vivent).
+*Règles choisies :* les couleurs d'une carte se posent sur un relief gris clair ; « Qui supporte quoi » place les cinq premières espèces sur l'échelle, avec la tolérance de leurs adultes ;
+« Y vivrait » compte ce qu'un adulte typique de l'espèce encaisse et digère dans ce lieu, tel qu'il est, sans rien prédire ; le premier clic sur une carte l'allume, le second rend la planète.
+*Écarts avec les planches :* les flèches changent de famille des deux côtés du nom ; « Forêts » a rejoint le terrain ; une ligne en glacier dit la carte allumée quand les jauges ne la disent pas.
 
 ### Étape 8 : la pause en Verre
 - [ ] `Pause` : colonne à gauche, monde gris et flou. `Confirmer` : avant de recommencer. `TempsArrete` : HUD entier et liseré glacier.

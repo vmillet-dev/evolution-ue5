@@ -33,6 +33,22 @@ FText EvoPowerWords::Times(float Value) { return FText::Format(LOCTEXT("LeverTim
 FText EvoPowerWords::Minutes(float Seconds) { return FText::Format(LOCTEXT("SomeMinutes", "{0} min"), Number(Seconds / 60.f, 1)); }
 FText EvoPowerWords::For(float Seconds) { return FText::Format(LOCTEXT("ForMinutes", "For {0}"), Minutes(Seconds)); }
 
+FText EvoPowerWords::HeatWord(float Value)
+{
+	return Value < -12.f ? LOCTEXT("Freezing", "freezing") : Value < 3.f ? LOCTEXT("ColdWord", "chilly") : Value < 14.f ? LOCTEXT("Cool", "cool") : Value < 26.f ? LOCTEXT("Mild", "mild") : Value < 35.f ? LOCTEXT("HotWord", "hot") : LOCTEXT("Scorching", "scorching");
+}
+
+FText EvoPowerWords::MoistureWord(float Value)
+{
+	return Value < 0.18f ? LOCTEXT("VeryDry", "very dry") : Value < 0.4f ? LOCTEXT("Dry", "rather dry") : Value < 0.65f ? LOCTEXT("Moist", "moist") : Value < 0.85f ? LOCTEXT("Wet", "very moist") : LOCTEXT("Soaked", "soaked");
+}
+
+FText EvoPowerWords::ReliefWord(float Value)
+{
+	return Value < -0.45f ? LOCTEXT("Abyss", "deep sea") : Value < -0.12f ? LOCTEXT("OpenSea", "open sea") : Value < 0.f ? LOCTEXT("Shallows", "shallow sea")
+		: Value < 0.03f ? LOCTEXT("Shore", "shore") : Value < 0.18f ? LOCTEXT("Plain", "plain") : Value < 0.4f ? LOCTEXT("Hills", "hills") : Value < 0.7f ? LOCTEXT("Mountain", "mountain") : LOCTEXT("Peaks", "peaks");
+}
+
 FEvoStakesChange EvoPowerWords::Change(const FText& Name, const FText& Before, const FText& After)
 {
 	FEvoStakesChange Out;

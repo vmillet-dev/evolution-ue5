@@ -20,6 +20,11 @@ namespace EvoPowerWords
 	/** "For 3 min": what a passing effect is first of all. */
 	FText For(float Seconds);
 
+	/** A temperature, a moisture (0 to 1), an altitude (-1 to 1) in a word: "mild", "very dry", "hills". */
+	FText HeatWord(float Value);
+	FText MoistureWord(float Value);
+	FText ReliefWord(float Value);
+
 	FEvoStakesChange Change(const FText& Name, const FText& Before, const FText& After);
 	/** On the scale from cold to hot (-30 to 45 degrees). */
 	FEvoStakesChange Heat(float Before, float After, const FText& Name = FText::GetEmpty());

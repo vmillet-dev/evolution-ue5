@@ -1,6 +1,7 @@
 // Evolution — the count of the interface.
 
 #include "UI/EvoCensusSubsystem.h"
+#include "Creatures/EvoPortraitSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -40,6 +41,7 @@ void UEvoCensusSubsystem::Forget()
 {
 	Endangered.Reset();
 	Samples.Reset();
+	Models.Reset();
 	BestSpecies = BestIndividuals = 0;
 	Recount();
 	Sample();
@@ -54,6 +56,23 @@ const TArray<FEvoSpeciesReading>& UEvoCensusSubsystem::GetLiving()
 const FEvoSpeciesReading* UEvoCensusSubsystem::Find(int32 SpeciesId)
 {
 	return GetLiving().FindByPredicate([SpeciesId](const FEvoSpeciesReading& R) { return R.SpeciesId == SpeciesId; });
+}
+
+const FEvoCreature* UEvoCensusSubsystem::FindModel(int32 SpeciesId)
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoPortraitSubsystem* Portraits = UEvoPortraitSubsystem::Get(this);
+	if (!Simulation || !Portraits) { return nullptr; }
+	FModel& Model = Models.FindOrAdd(SpeciesId);
+	const FEvoCreature* Kept = Simulation->FindCreature(Model.CreatureId);
+	const double Now = FPlatformTime::Seconds();
+	if (Kept && Now < Model.Until) { return Kept; }
+	const FEvoSpecies* Species = Simulation->FindSpecies(SpeciesId);
+	Kept = Species ? Portraits->ChooseModel(*Species) : nullptr;
+	Model.CreatureId = Kept ? Kept->Id : INDEX_NONE;
+	// Not all of them in the same frame next time.
+	Model.Until = Now + 4. + 0.37 * (SpeciesId % 7);
+	return Kept;
 }
 
 void UEvoCensusSubsystem::Recount()

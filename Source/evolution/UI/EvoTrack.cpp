@@ -53,7 +53,7 @@ public:
 			if (!Track->bPointer) { Bar(FMath::Min(At, Start), FMath::Max(At, Start), Track->Fill, Top, Track->Thickness); }
 		}
 		// The value that changes nothing.
-		if (Track->Origin > 0.f) { Bar(Start - 1., Start + 1., Track->Handle, Top - 5., Track->Thickness + 10.); }
+		if (Track->Origin > 0.f && Track->bMarkOrigin) { Bar(Start - 1., Start + 1., Track->Handle, Top - 5., Track->Thickness + 10.); }
 		if (Track->Before >= 0.f)
 		{
 			const double Was = Width * FMath::Clamp(Track->Before, 0.f, 1.f);
@@ -147,6 +147,13 @@ void UEvoTrack::SetOrigin(float InOrigin)
 	if (InOrigin == Origin) { return; }
 	Origin = InOrigin;
 	if (Line) { Line->Invalidate(EInvalidateWidgetReason::Paint); }
+}
+
+void UEvoTrack::SetRange(float Low, float High)
+{
+	bMarkOrigin = false;
+	SetOrigin(FMath::Clamp(Low, 0.f, 1.f));
+	SetValue(FMath::Clamp(High, 0.f, 1.f));
 }
 
 void UEvoTrack::SetFill(const FLinearColor& Colour)

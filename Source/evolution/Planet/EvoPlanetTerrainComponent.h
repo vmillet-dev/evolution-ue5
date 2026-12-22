@@ -63,6 +63,12 @@ public:
 	/** The map shown (its source and key), read by the wind arrows. */
 	const FEvoHeatmapLayer& GetActiveLayer() const { return ActiveLayer; }
 
+	/**
+	 * Colours of a map from its least to its most, exactly as they are painted (the legend shows the same), and whether the relief stays in
+	 * grey where there is nothing. False for the planet as it is and for the maps painted by kinds (weather, ground, health).
+	 */
+	bool GetRamp(const FEvoHeatmapLayer& Layer, FEvoColorRamp& OutRamp, bool& bOutOverRelief) const;
+
 	/** Real seconds between colour refreshes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain")
 	float ColorRefreshInterval = 0.35f;
@@ -134,12 +140,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FEvoColorRamp FieldRamp;
 
-	/** Weather map: clear sky, fog, rain, storm. */
+	/** Weather map, over the relief: fog, rain, storm. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
-	TArray<FLinearColor> WeatherColors = { FLinearColor(0.07f, 0.09f, 0.11f), FLinearColor(0.72f, 0.74f, 0.78f), FLinearColor(0.12f, 0.38f, 1.f), FLinearColor(0.72f, 0.18f, 1.f) };
+	TArray<FLinearColor> SkyColors = { FLinearColor(0.15f, 0.19f, 0.26f), FLinearColor(0.02f, 0.21f, 0.55f), FLinearColor(0.23f, 0.03f, 0.42f) };
 
+	/** Health map, over the relief: fever, parasites. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
-	FLinearColor HeatmapWaterColor = FLinearColor(0.02f, 0.04f, 0.09f);
+	TArray<FLinearColor> IllnessColors = { FLinearColor(0.60f, 0.03f, 0.02f), FLinearColor(0.20f, 0.05f, 0.50f) };
 
 protected:
 	virtual void OnRegister() override;

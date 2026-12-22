@@ -14,7 +14,6 @@
 #include "UI/EvoJournalWidget.h"
 #include "UI/EvoGeneBarWidget.h"
 #include "UI/EvoGraphWidget.h"
-#include "UI/EvoHeatmapPanelWidget.h"
 #include "UI/EvoBannerWidget.h"
 #include "UI/EvoMainMenuWidget.h"
 
@@ -158,32 +157,6 @@ void FEvoContentBuilder::BuildWidgets()
 		{
 			W.SetRoot(W.TextButton(TEXT("Button"), LOCTEXT("ChoiceSample", "Map"), 11, EvoStyle::ButtonBackground, TEXT("Label")));
 			W.Finish();
-		}
-	}
-
-	// ---------------------------------------------------------------- Heatmap panel
-	{
-		F W(PathOf(TEXT("WBP_HeatmapPanel")), UEvoHeatmapPanelWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UBorder* Panel = W.Panel(TEXT("Panel"));
-			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
-			auto* Title = W.Make<UHorizontalBox>();
-			F::AddH(Title, W.Text(TEXT("ActiveMap"), FText::GetEmpty(), 15, Accent, true, ETextJustify::Left, 300), FMargin(0), true);
-			F::AddH(Title, W.Text(nullptr, FText::AsCultureInvariant(TEXT("H ›")), 12, TextDim, true));
-			F::AddV(Box, Title);
-			auto* MapGroups = W.Make<UWrapBox>(TEXT("MapGroups"));
-			MapGroups->SetInnerSlotPadding(FVector2D(6,4));
-			F::AddV(Box, MapGroups, FMargin(0,10,0,4));
-			// One button per heatmap, created at runtime from the simulation (factors are data).
-			UWrapBox* ModeList = W.Make<UWrapBox>(TEXT("ModeList"));
-			ModeList->SetInnerSlotPadding(FVector2D(4.f, 4.f));
-			F::AddV(Box, ModeList, FMargin(0.f, 6.f));
-			F::AddV(Box, W.Text(TEXT("LegendText"), FText::GetEmpty(), 11, TextDim, false, ETextJustify::Left, 345.f), FMargin(0.f, 2.f));
-			Panel->SetContent(Box);
-			W.SetRoot(W.Size(Panel, 380.f, 0.f));
-			UClass* ModeButtonClass = ClassOf(TEXT("WBP_ChoiceButton"));
-			W.Finish([ModeButtonClass](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("ModeButtonClass"), ModeButtonClass); });
 		}
 	}
 

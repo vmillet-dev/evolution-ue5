@@ -10,7 +10,6 @@
 #include "UI/EvoShelf.h"
 #include "EvoHUDWidget.generated.h"
 
-class UBorder;
 class UButton;
 class UTextBlock;
 class UEvoAimWidget;
@@ -20,12 +19,14 @@ class UEvoBottomLineWidget;
 class UEvoEdgeCardWidget;
 class UEvoFindTrayWidget;
 class UEvoHandle;
-class UEvoHeatmapPanelWidget;
 class UEvoLabCardWidget;
+class UEvoLensLegendWidget;
+class UEvoLensTrayWidget;
 class UEvoLineageWidget;
 class UEvoMarksWidget;
 class UEvoMiniPlanetWidget;
 class UEvoObjectivePanelWidget;
+class UEvoPlaceCardWidget;
 class UEvoStakesCardWidget;
 class UEvoTimePanelWidget;
 class UEvoTipWidget;
@@ -72,6 +73,8 @@ public:
 	/** Middle of the body of an animal on the screen and half its length there. False: behind the planet. */
 	bool LocateAnimal(const FEvoProjector& View, int32 CreatureId, FVector2D& OutBody, float& OutReach) const;
 	UEvoFindTrayWidget* GetFindTray() const { return FindTray; }
+	UEvoLensTrayWidget* GetLensTray() const { return LensTray; }
+	const UEvoPlaceCardWidget* GetPlaceCard() const { return PlaceCard; }
 	const UEvoMarksWidget* GetMarks() const { return Marks; }
 
 	void ShowLineage(int32 SpeciesId, bool bDiscovery = false);
@@ -87,7 +90,7 @@ public:
 	UEvoBottomLineWidget* GetLine() const { return Line; }
 	/** What the mouse finds in the world, for the checks. */
 	FString DescribeHover() const;
-	/** The place under the mouse is told: its cell is marked on the ground. */
+	/** The player looks for something, under a lens and with an empty hand: the place under the mouse is told. */
 	bool ReadsGround() const;
 	/** Checks: the mouse is there, in the pixels of the screen (unset: the real one, or none in a game driven by a script). */
 	void SetTestMouse(const TOptional<FVector2D>& Point) { TestMouse = Point; }
@@ -114,7 +117,8 @@ protected:
 	void CloseDialogs();
 	bool IsDialogOpen() const;
 	void RefreshComparison();
-	void RefreshCell();
+	/** Legends of the map shown: beside the tray of the lenses, or the small one above the small planet. */
+	void RefreshLegends();
 	void Arrange();
 	/** Everything drawn over the world or tied to it: the zone of a tool, the animal met, the marks of the herds. */
 	void UpdateWorld(const FGeometry& Geometry, float InDeltaTime);
@@ -123,11 +127,17 @@ protected:
 	/** Ring at the feet of the animal met, thread and card; closes them when it dies or is out of sight. */
 	void UpdateAnimal(const FEvoProjector& View, float InDeltaTime, TArray<FEvoAimLine>& Lines);
 	void UpdateMarks(const FEvoProjector& View, float InDeltaTime);
+	/** Circle under the mouse, thread and card of the place it is on. */
+	void UpdatePlace(const FEvoProjector& View, float InDeltaTime, TArray<FEvoAimLine>& Lines);
+	/** A circle of a few pixels around a point of the screen. */
+	static FEvoAimLine MakeCircle(const FVector2D& Centre, double Radius, const FLinearColor& Colour, float Thickness);
+	/** Where a piece stands, in the pixels of the HUD (invalid when it is hidden). */
+	FBox2D RectOf(const UWidget* Piece) const;
 	void DrawRing(const FEvoProjector& View, TArray<FEvoAimLine>& Lines, int32 Cell, float Radius, const FLinearColor& Colour, bool bDotted, FBox2D& OutZone);
 	void DrawAxis(const FEvoProjector& View, TArray<FEvoAimLine>& Lines);
 	/**
-	 * Beside a zone of the screen, on the side it already stands, never out of the screen nor over the two edges. The thread leaves the edge of
-	 * the zone, or a point of it (Body): at an angle then, and straight to the card.
+	 * Beside a zone of the screen, on the side it already stands, never out of the screen, nor over the two edges or the other cards. The thread
+	 * leaves the edge of the zone, or a point of it (Body): at an angle then, and straight to the card.
 	 */
 	void PlaceBeside(UEvoUserWidget* Card, const FBox2D& Zone, const FVector2D& Screen, float InDeltaTime, TArray<FEvoAimLine>& Lines, const FVector2D* Body = nullptr);
 	UFUNCTION() void HandleAxis(FVector2D ScreenPoint);
@@ -190,20 +200,20 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoEdgeCardWidget> EdgeCard;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoAnimalCardWidget> AnimalCard;
 
-	// ---------------------------------------------------------------- Former panels, until the lenses
+	// ---------------------------------------------------------------- Lenses: the maps of the world, their legend, the place under the mouse
 
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoHeatmapPanelWidget> HeatmapPanel;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> CellPanel;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CellTitle;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CellInfoText;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CellStocks;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CellEffects;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLensTrayWidget> LensTray;
+	/** Large, on the left, with what each species stands. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLensLegendWidget> Legend;
+	/** Small, above the small planet, while the tray is closed. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLensLegendWidget> LensKey;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoPlaceCardWidget> PlaceCard;
 
 	// ---------------------------------------------------------------- Dialogs
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLineageWidget> Lineage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBookWidget> Book;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> ComparisonPanel;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ComparisonPanel;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ComparisonClose;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> GoA;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> GoB;
@@ -257,6 +267,8 @@ private:
 	/** Under the mouse, looked for a few times per second (real time of the next look). */
 	int32 HotAnimal = INDEX_NONE, HotHerd = INDEX_NONE;
 	double NextLook = 0.;
+	/** Real time since the mouse is on the planet under a lens: its card waits a moment. */
+	double PlaceSince = 0.;
 	/** Axis of the planet on the screen: middle, direction of the pole. */
 	FVector2D AxisMiddle = FVector2D::ZeroVector, AxisUp = FVector2D(0., -1.);
 

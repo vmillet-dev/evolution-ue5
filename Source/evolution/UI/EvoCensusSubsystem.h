@@ -46,6 +46,8 @@ public:
 	/** Living species, the most numerous first. */
 	const TArray<FEvoSpeciesReading>& GetLiving();
 	const FEvoSpeciesReading* Find(int32 SpeciesId);
+	/** The adult closest to the average of its species (kept for a few seconds): the one its portrait shows. Null when nobody is left. */
+	const struct FEvoCreature* FindModel(int32 SpeciesId);
 	/** Counts now, for readers that must agree to the unit. */
 	void Recount();
 
@@ -74,6 +76,8 @@ private:
 		double Grass = 0.;
 	};
 
+	struct FModel { int32 CreatureId = INDEX_NONE; double Until = 0.; };
+	TMap<int32, FModel> Models;
 	TArray<FEvoSpeciesReading> Living;
 	/** Species in danger at the last count: one does not leave this state for an animal more. */
 	TSet<int32> Endangered;

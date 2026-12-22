@@ -16,7 +16,7 @@
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
-#include "UI/EvoHeatmapPanelWidget.h"
+#include "UI/EvoPlaceReading.h"
 #include "UI/EvoToolTrayWidget.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -271,7 +271,7 @@ namespace EvoEditionTests
 		Check(R.Sim->GetCellSettings(Cell).Humidity > 0.05f && FMath::Abs(R.Sim->GetSettledHumidity(Cell) - 0.8f) < 0.15f, FString::Printf(TEXT("settled moisture %.2f"), R.Sim->GetSettledHumidity(Cell)));
 		// Rain is passing, the setting is lasting: the readout keeps them apart.
 		R.Stroke(TEXT("DA_Power_Rain"), { Cell }, 2);
-		const FString Text = UEvoHeatmapPanelWidget::DescribeCell(*R.Sim, Cell).ToString();
+		const FString Text = EvoPlace::Describe(*R.Sim, Cell).ToString();
 		UE_LOG(LogEvolution, Display, TEXT("  readout: %s"), *Text.Replace(TEXT("\n"), TEXT(" | ")));
 		const float Rain = R.Sim->GetCellSettings(Cell).Rain;
 		R.Sim->RunHeadless(90.f);
@@ -336,7 +336,7 @@ namespace EvoEditionTests
 				R.Sim->RunHeadless(120.f);
 				const float Grown = R.Sim->GetFoodAmount(P.Food, Best), Limit = R.Sim->GetFood(P.Food)->Capacity;
 				Check(Grown > Young && Grown <= Limit * 1.001f, FString::Printf(TEXT("%s: %.1f then %.1f, limit %.1f"), *P.Id.ToString(), Young, Grown, Limit));
-				const FString Text = UEvoHeatmapPanelWidget::DescribeCell(*R.Sim, Best).ToString();
+				const FString Text = EvoPlace::Describe(*R.Sim, Best).ToString();
 				UE_LOG(LogEvolution, Display, TEXT("  %s at cell %d: cover %.2f, stock %.1f of %.1f, consumer %d | %s"), *P.Id.ToString(), Best, R.Sim->GetPlantingCover(P.Id, Best), Grown,
 					R.Sim->GetFoodPotential(P.Food, Best), R.Sim->HasConsumer(P.Food) ? 1 : 0, *Text.Replace(TEXT("\n"), TEXT(" | ")));
 			}

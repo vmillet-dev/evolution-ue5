@@ -178,6 +178,9 @@ struct EVOLUTION_API FEvoColorRamp
 	float Max = 1.f;
 
 	FLinearColor Evaluate(float Value) const;
+
+	/** The same over a ground that stays in place of the first stop: nothing leaves the ground as it is. */
+	FLinearColor EvaluateOver(const FLinearColor& Ground, float Value) const;
 };
 
 /** One entry of the heatmap list (biomes view, one per environment factor, plants, density...). */

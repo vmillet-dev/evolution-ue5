@@ -39,6 +39,9 @@ public:
 	/** Scale of colours over the whole line (empty: filled part only). */
 	void SetScale(const TArray<FLinearColor>& Colours);
 
+	/** A part of the line between two values, without any mark: what a species stands. */
+	void SetRange(float Low, float High);
+
 	/** Mark of the value as it was (below 0: none). */
 	void SetBefore(float InBefore);
 
@@ -90,6 +93,7 @@ protected:
 private:
 	friend class SEvoTrack;
 	float Before = -1.f;
+	bool bMarkOrigin = true;
 	void MoveTo(float NewValue);
 	TSharedPtr<SEvoTrack> Line;
 };

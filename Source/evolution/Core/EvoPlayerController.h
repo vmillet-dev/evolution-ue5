@@ -211,9 +211,6 @@ protected:
 	float ConfirmationTimeout = 4.f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay")
-	FLinearColor ObserveBrushColor = FLinearColor(0.35f, 0.85f, 0.75f, 0.3f);
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay")
 	FLinearColor ConfirmBrushColor = FLinearColor(1.f, 0.25f, 0.1f);
 
 	/** How much the cells of the zone aimed at are tinted, and those about to change side of the shore: the world stays legible under them. */

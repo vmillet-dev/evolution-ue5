@@ -15,7 +15,6 @@
 #include "Powers/EvoPowerSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoHeatmapPanelWidget.h"
 
 #if !UE_BUILD_SHIPPING
 namespace EvoLabTests
@@ -233,14 +232,13 @@ namespace EvoLabTests
 		UE_LOG(LogEvolution, Display, TEXT("evo.TestLab %s: %s"), *Stage, bSuccess ? TEXT("PASSED") : TEXT("FAILED"));
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs UICommand(TEXT("evo.TestUI"), TEXT("evo.TestUI cell|clear|long|pause|aim [cell] [altitude]|noaim|tool <asset>|sea <level>|<HUD button name>"),
+	static FAutoConsoleCommandWithWorldAndArgs UICommand(TEXT("evo.TestUI"), TEXT("evo.TestUI cell [cell]|clear|long|pause|aim [cell] [altitude]|noaim|tool <asset>|sea <level>|<HUD button name>"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			auto* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
 			auto* Sim = UEvoSimulationSubsystem::Get(World);
 			if (!Hud || !Sim || Args.IsEmpty()) { return; }
-			auto* Maps = Cast<UEvoHeatmapPanelWidget>(Hud->GetWidgetFromName(TEXT("HeatmapPanel")));
 			if (Args[0] == TEXT("long"))
 			{
 				Sim->RenameSpecies(0, FText::AsCultureInvariant(TEXT("Pimulis sylvestris des hautes terres boréales")));
@@ -267,14 +265,16 @@ namespace EvoLabTests
 				}
 			}
 			else if (Args[0] == TEXT("sea") && Args.IsValidIndex(1)) { UEvoPowerSubsystem::Get(World)->SetSeaTarget(FCString::Atof(*Args[1])); }
-			else if (Maps && Args[0] == TEXT("clear")) { Maps->PreviewCell = INDEX_NONE; }
-			else if (Maps && Args[0] == TEXT("cell"))
+			else if (Args[0] == TEXT("clear")) { Controller->SetTestCell(INDEX_NONE); }
+			else if (Args[0] == TEXT("cell"))
 			{
-				Maps->PreviewCell = Sim->GetCreatures().Num() ? Sim->GetCreatures()[0].Cell : 0;
-				for (int32 I = 0; I < Sim->GetNumCells(); ++I)
+				// As if the mouse rested there: read under a lens, aimed at with a tool.
+				int32 Cell = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : Sim->GetCreatures().Num() ? Sim->GetCreatures()[0].Cell : 0;
+				for (int32 I = 0; I < Sim->GetNumCells() && !Args.IsValidIndex(1); ++I)
 				{
-					if (Sim->FindZoneAt(I) && Sim->GetBiomass()[I] > 0) { Maps->PreviewCell = I; break; }
+					if (Sim->FindZoneAt(I) && Sim->GetBiomass()[I] > 0) { Cell = I; break; }
 				}
+				Controller->SetTestCell(Cell);
 			}
 			else if (auto* Button = Cast<UButton>(Hud->GetWidgetFromName(*Args[0]))) { Button->OnClicked.Broadcast(); }
 			else { UE_LOG(LogEvolution, Error, TEXT("Unknown UI action %s"), *Args[0]); }

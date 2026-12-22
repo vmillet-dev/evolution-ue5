@@ -9,6 +9,7 @@
 class UEvoSimulationConfig;
 class UEvoGenomeConfig;
 class UEvoBiomeSet;
+class UEvoLensSet;
 class UEvoLevelDefinition;
 class UEvoUIStyle;
 
@@ -56,6 +57,10 @@ public:
 	/** Colours, sizes, shapes and font of the interface. */
 	UPROPERTY(Config, EditAnywhere, Category = "Interface")
 	TSoftObjectPtr<UEvoUIStyle> UIStyle;
+
+	/** The maps of the world as they are told and painted. */
+	UPROPERTY(Config, EditAnywhere, Category = "Interface")
+	TSoftObjectPtr<UEvoLensSet> Lenses;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Save")
 	FString SaveSlotName = TEXT("EvolutionSave");

@@ -8,6 +8,7 @@
 
 class UButton;
 class UImage;
+class USizeBox;
 class UTextBlock;
 class UTexture2D;
 
@@ -25,12 +26,24 @@ public:
 	bool IsChosen() const { return bChosen; }
 	int32 GetIndex() const { return Index; }
 
+	/** Pixels its longest word asks for; then the width given to the tile, where the words go to a second line, and get smaller rather than leaving it. */
+	float MeasureWord() const;
+	void SetRoom(float Width);
+
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|UI")
 	FEvoPickEvent OnPicked;
 
 	/** Ivory when chosen, instead of a veil and an underline. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Choice")
 	bool bSolid = false;
+
+	/** Ivory at rest too: a tile among the tools, not a value of a setting. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Choice")
+	bool bBright = false;
+
+	/** Pixels of its word, for a tile whose width changes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Choice")
+	float TextSize = 18.f;
 
 protected:
 	virtual void NativeConstruct() override;
@@ -40,10 +53,12 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> Button;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Label;
 	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UImage> Sign;
+	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<USizeBox> Frame;
 	/** Veil and underline of the one chosen. */
 	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UWidget> ChosenPart;
 
 private:
+	FSlateFontInfo GetWholeFont() const;
 	int32 Index = INDEX_NONE;
 	bool bChosen = false;
 };

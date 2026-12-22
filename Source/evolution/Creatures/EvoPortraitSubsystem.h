@@ -41,6 +41,9 @@ public:
 	/** Picture of one animal, for its card. */
 	UTexture* GetCreaturePortrait(int32 CreatureId);
 
+	/** The adult closest to the average of its species: the one photographed. */
+	const FEvoCreature* ChooseModel(const FEvoSpecies& Species) const;
+
 	/** Pictures taken since the start of the level, and milliseconds the last one kept the game thread. */
 	int32 GetPicturesTaken() const { return PicturesTaken; }
 	float GetLastPictureMs() const { return LastPictureMs; }
@@ -76,8 +79,6 @@ private:
 	const AEvoPlanet* GetPlanet() const;
 	/** Averages of what can be seen: genes read by the visual set, hue, modules. */
 	void ReadLooks(const FEvoSpecies& Species, TArray<float>& Out) const;
-	/** The adult closest to the average of its species. */
-	const FEvoCreature* ChooseModel(const FEvoSpecies& Species) const;
 	bool Take(int64 Key, FPortrait& Portrait);
 	void BuildStage();
 	void FreeOldest();

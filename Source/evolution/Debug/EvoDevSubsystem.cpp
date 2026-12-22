@@ -21,7 +21,7 @@
 #include "Planet/EvoCellParticlesComponent.h"
 #include "Planet/EvoAmbientLifeComponent.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
-#include "UI/EvoHeatmapPanelWidget.h"
+#include "UI/EvoPlaceReading.h"
 #include "Misc/App.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Genetics/EvoInnovationDefinition.h"
@@ -939,7 +939,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoCellInfoCommand(TEXT("evo.CellInf
 				Cell = (Cell == INDEX_NONE || Counts[Index] > Counts[Cell]) ? Index : Cell;
 			}
 		}
-		UE_LOG(LogEvolution, Display, TEXT("evo.CellInfo %d: %s"), Cell, *UEvoHeatmapPanelWidget::DescribeCell(*Simulation, Cell).ToString());
+		UE_LOG(LogEvolution, Display, TEXT("evo.CellInfo %d: %s"), Cell, *EvoPlace::Describe(*Simulation, Cell).ToString());
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoTestCameraCommand(TEXT("evo.TestCamera"), TEXT("evo.TestCamera [seconds]: simulate rendered while the camera tours the planet (far, close, follow, heatmaps), then compare with a headless replay of the same steps"),

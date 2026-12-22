@@ -3,6 +3,7 @@
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoHexGrid.h"
+#include "Planet/EvoLensSet.h"
 #include "Planet/EvoSphereMeshComponent.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
@@ -381,6 +382,44 @@ FLinearColor UEvoPlanetTerrainComponent::GetNaturalGround(const UEvoSimulationSu
 	return Color;
 }
 
+bool UEvoPlanetTerrainComponent::GetRamp(const FEvoHeatmapLayer& Layer, FEvoColorRamp& OutRamp, bool& bOutOverRelief) const
+{
+	const AEvoPlanet* Planet = GetPlanet();
+	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	if (!Simulation || !Simulation->HasWorld()) { return false; }
+	OutRamp = FEvoColorRamp();
+	bOutOverRelief = false;
+	switch (Layer.Source)
+	{
+	case EEvoHeatmapSource::Factor: if (const UEvoEnvironmentFactor* Factor = Simulation->GetFactor(Layer.FactorIndex)) { OutRamp = Factor->HeatmapRamp; } break;
+	case EEvoHeatmapSource::FoodResource: if (const UEvoFoodResource* Food = Simulation->GetFood(Layer.FactorIndex)) { OutRamp = Food->HeatmapRamp; } break;
+	case EEvoHeatmapSource::Food: OutRamp = FoodRamp; break;
+	case EEvoHeatmapSource::Trees: OutRamp = TreeRamp; break;
+	case EEvoHeatmapSource::Density: OutRamp = DensityRamp; break;
+	case EEvoHeatmapSource::Predators: OutRamp = PredatorRamp; break;
+	case EEvoHeatmapSource::Mutation: OutRamp = MutationRamp; break;
+	case EEvoHeatmapSource::Migration:
+	case EEvoHeatmapSource::Potential:
+	case EEvoHeatmapSource::Refuges:
+	case EEvoHeatmapSource::Famine: OutRamp = FieldRamp; break;
+	case EEvoHeatmapSource::WorldField:
+	{
+		const EEvoFieldMap Map = static_cast<EEvoFieldMap>(Layer.FactorIndex / 16);
+		if (Map == EEvoFieldMap::Weather || Map == EEvoFieldMap::Substrate) { return false; }
+		const int32 Heat = Map == EEvoFieldMap::FeltTemperature ? Simulation->FindFactor(TEXT("Temperature")) : INDEX_NONE;
+		OutRamp = Heat != INDEX_NONE && Simulation->GetFactor(Heat) ? Simulation->GetFactor(Heat)->HeatmapRamp : FieldRamp;
+		break;
+	}
+	default: return false;
+	}
+	if (const FEvoLensDefinition* Lens = UEvoLensSet::Get().Find(Layer.Id); Lens && Lens->Colours.Num() > 1)
+	{
+		OutRamp.Stops = Lens->Colours;
+		bOutOverRelief = Lens->bOverRelief;
+	}
+	return OutRamp.Stops.Num() > 1;
+}
+
 void UEvoPlanetTerrainComponent::ComputeCellColors()
 {
 	const AEvoPlanet* Planet = GetPlanet();
@@ -400,94 +439,83 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 	const UEvoEnvironmentFactor* Factor = ActiveLayer.Source == EEvoHeatmapSource::Factor ? Simulation->GetFactor(ActiveLayer.FactorIndex) : nullptr;
 	const TArray<float>* FactorValues = Factor ? &Simulation->GetFactorValues(ActiveLayer.FactorIndex) : nullptr;
 	const UEvoFoodResource* FoodResource = ActiveLayer.Source == EEvoHeatmapSource::FoodResource ? Simulation->GetFood(ActiveLayer.FactorIndex) : nullptr;
-	const int32 TemperatureIndex = Simulation->FindFactor(TEXT("Temperature"));
-	const UEvoEnvironmentFactor* Temperature = ActiveLayer.Source == EEvoHeatmapSource::WorldField && TemperatureIndex != INDEX_NONE ? Simulation->GetFactor(TemperatureIndex) : nullptr;
 	const TArray<float> Ecology = Simulation->GetEcologyMap(ActiveLayer.Source);
 	const TArray<uint8>& Biomes = Simulation->GetBiomes();
 	const TArray<uint16>& Counts = Simulation->GetCreatureCounts();
 	const UEvoBiomeSet* BiomeSet = Simulation->GetBiomeSet();
 	const float MaxB = Simulation->GetMaxBiomass();
+	const UEvoLensSet& Lenses = UEvoLensSet::Get();
+	FEvoColorRamp Ramp;
+	bool bOverRelief = false;
+	const bool bRamp = GetRamp(ActiveLayer, Ramp, bOverRelief);
+	const FEvoWorldFields& Fields = Simulation->GetWorldFields();
+	const EEvoFieldMap FieldMap = static_cast<EEvoFieldMap>(ActiveLayer.FactorIndex / 16);
 
 	CellColors.SetNumUninitialized(N);
 	CellSnow.SetNumZeroed(N);
 	for (int32 Cell = 0; Cell < N; ++Cell)
 	{
 		const bool bWater = Altitudes[Cell] < 0.f;
-		FLinearColor Color;
+		// A map keeps the relief in grey: a place without anything to show stays readable.
+		const FLinearColor Relief = Lenses.GetRelief(Altitudes[Cell]);
+		auto Read = [&](float Value) { return !bRamp ? Relief : bOverRelief ? Ramp.EvaluateOver(Relief, Value) : Ramp.Evaluate(Value); };
+		FLinearColor Color = Relief;
 		switch (ActiveLayer.Source)
 		{
 		case EEvoHeatmapSource::Factor:
-			Color = (!Factor || (bWater && Factor->bNeutralOverWater)) ? HeatmapWaterColor : Factor->HeatmapRamp.Evaluate((*FactorValues)[Cell]);
+			if (Factor && !(bWater && Factor->bNeutralOverWater)) { Color = Read((*FactorValues)[Cell]); }
 			break;
 		case EEvoHeatmapSource::Food:
-			Color = bWater ? HeatmapWaterColor : FoodRamp.Evaluate(Biomass[Cell] / MaxB);
+			if (!bWater) { Color = Read(Biomass[Cell] / MaxB); }
 			break;
 		case EEvoHeatmapSource::Density:
-			Color = bWater && !Counts[Cell] ? HeatmapWaterColor : DensityRamp.Evaluate(Counts[Cell]);
+			if (Counts[Cell]) { Color = Read(Counts[Cell]); }
 			break;
 		case EEvoHeatmapSource::Predators:
-			Color = bWater && !Predators[Cell] ? HeatmapWaterColor : PredatorRamp.Evaluate(Predators[Cell]);
+			if (Predators[Cell]) { Color = Read(Predators[Cell]); }
 			break;
 		case EEvoHeatmapSource::Mutation:
-			Color = MutationRamp.Evaluate(Mutation[Cell]);
+			Color = Read(Mutation[Cell]);
 			break;
 		case EEvoHeatmapSource::Trees:
-			Color = bWater ? HeatmapWaterColor : TreeRamp.Evaluate(Trees.IsValidIndex(Cell) ? Trees[Cell] : 0.f);
+			if (!bWater && Trees.IsValidIndex(Cell)) { Color = Read(Trees[Cell]); }
 			break;
 		case EEvoHeatmapSource::FoodResource:
-			Color = (!FoodResource || (bWater && FoodResource->Layer != EEvoHabitatLayer::Water && FoodResource->Layer != EEvoHabitatLayer::Seabed)) ? HeatmapWaterColor : FoodResource->HeatmapRamp.Evaluate(Simulation->GetFoodAmount(ActiveLayer.FactorIndex, Cell));
+			if (FoodResource && (!bWater || FoodResource->Layer == EEvoHabitatLayer::Water || FoodResource->Layer == EEvoHabitatLayer::Seabed)) { Color = Read(Simulation->GetFoodAmount(ActiveLayer.FactorIndex, Cell)); }
 			break;
 		case EEvoHeatmapSource::Migration:
+			// From the departure to the arrival: 0 is a place no journey went through.
+			if (bRamp && Ecology[Cell] > 0.f) { Color = FMath::Lerp(Ramp.Stops[0], Ramp.Stops.Last(), Ecology[Cell]); }
+			break;
 		case EEvoHeatmapSource::Health:
-			Color = bWater ? HeatmapWaterColor : FLinearColor(0.07f,0.10f,0.12f);
-			if (Ecology[Cell] > 0.f)
-			{
-				Color = ActiveLayer.Source == EEvoHeatmapSource::Migration
-					? FMath::Lerp(FLinearColor(0.f,0.43f,1.f), FLinearColor(1.f,0.75f,0.06f), Ecology[Cell])
-					: (Ecology[Cell] == 1.f ? FLinearColor(1.f,0.09f,0.05f) : FLinearColor(0.65f,0.08f,1.f));
-			}
+			if (Ecology[Cell] > 0.f && IllnessColors.Num() > 1) { Color = IllnessColors[Ecology[Cell] == 1.f ? 0 : 1]; }
 			break;
 		case EEvoHeatmapSource::Potential:
-			// Dark: nothing to gain; teal then gold: food per occupant waiting to be used (cost of the layer included).
-			Color = Ecology.IsValidIndex(Cell) ? (Ecology[Cell] < 0.5f
-				? FMath::Lerp(FLinearColor(0.05f, 0.06f, 0.08f), FLinearColor(0.05f, 0.55f, 0.55f), Ecology[Cell] * 2.f)
-				: FMath::Lerp(FLinearColor(0.05f, 0.55f, 0.55f), FLinearColor(1.f, 0.82f, 0.25f), Ecology[Cell] * 2.f - 1.f)) : HeatmapWaterColor;
-			break;
 		case EEvoHeatmapSource::Refuges:
-			Color = Ecology.IsValidIndex(Cell) ? FMath::Lerp(FLinearColor(0.12f, 0.06f, 0.05f), FLinearColor(0.2f, 0.85f, 0.35f), Ecology[Cell]) : HeatmapWaterColor;
+			if (Ecology.IsValidIndex(Cell)) { Color = Read(Ecology[Cell]); }
 			break;
 		case EEvoHeatmapSource::Famine:
-			Color = bWater ? HeatmapWaterColor : (Ecology.IsValidIndex(Cell) ? FMath::Lerp(FLinearColor(0.15f, 0.65f, 0.25f), FLinearColor(0.9f, 0.12f, 0.08f), Ecology[Cell]) : HeatmapWaterColor);
+			if (!bWater && Ecology.IsValidIndex(Cell)) { Color = Read(Ecology[Cell]); }
 			break;
 		case EEvoHeatmapSource::WorldField:
-		{
 			// Fields of the world (phase 7E): over land and sea alike (the wind and the weather cross the coasts).
-			const FEvoWorldFields& Fields = Simulation->GetWorldFields();
-			const EEvoFieldMap Map = static_cast<EEvoFieldMap>(ActiveLayer.FactorIndex / 16);
-			if (!Fields.Daylight.IsValidIndex(Cell)) { Color = HeatmapWaterColor; break; }
-			if (Map == EEvoFieldMap::Weather && WeatherColors.Num() >= 4)
+			if (!Fields.Daylight.IsValidIndex(Cell)) { break; }
+			if (FieldMap == EEvoFieldMap::Weather)
 			{
-				Color = FMath::Lerp(WeatherColors[0], WeatherColors[1], Fields.Fog[Cell]);
-				Color = FMath::Lerp(Color, WeatherColors[2], Fields.Rain[Cell]);
-				Color = FMath::Lerp(Color, WeatherColors[3], Fields.Storm[Cell]);
+				if (SkyColors.Num() < 3) { break; }
+				Color = FMath::Lerp(Color, SkyColors[0], Fields.Fog[Cell]);
+				Color = FMath::Lerp(Color, SkyColors[1], Fields.Rain[Cell]);
+				Color = FMath::Lerp(Color, SkyColors[2], Fields.Storm[Cell]);
 			}
-			else if (Map == EEvoFieldMap::Substrate)
+			else if (FieldMap == EEvoFieldMap::Substrate)
 			{
 				const TArray<FEvoSubstrateKind>& Kinds = Simulation->GetConfig()->Fields.Substrate.Kinds;
 				Color = FLinearColor::Black;
 				for (int32 K = 0; K < Fields.Substrate.Num() && K < Kinds.Num(); ++K) { Color += Kinds[K].MapColor * Fields.Substrate[K][Cell]; }
-				if (bWater) { Color = FMath::Lerp(Color, HeatmapWaterColor, 0.6f); }
+				if (bWater) { Color = FMath::Lerp(Color, Relief, 0.6f); }
 			}
-			else if (Map == EEvoFieldMap::FeltTemperature && Temperature)
-			{
-				Color = Temperature->HeatmapRamp.Evaluate(Fields.FeltTemperature[Cell]);
-			}
-			else
-			{
-				Color = FieldRamp.Evaluate(Simulation->GetFieldMapValue(ActiveLayer.FactorIndex, Cell));
-			}
+			else { Color = Read(FieldMap == EEvoFieldMap::FeltTemperature ? Fields.FeltTemperature[Cell] : Simulation->GetFieldMapValue(ActiveLayer.FactorIndex, Cell)); }
 			break;
-		}
 		case EEvoHeatmapSource::Biomes:
 		default:
 		{

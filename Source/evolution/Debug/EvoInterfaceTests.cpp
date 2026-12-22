@@ -23,7 +23,13 @@
 #include "UI/EvoProjector.h"
 #include "UI/EvoTell.h"
 #include "UI/EvoLabCardWidget.h"
+#include "UI/EvoLensLegendWidget.h"
+#include "UI/EvoLensTrayWidget.h"
 #include "UI/EvoPickWidget.h"
+#include "UI/EvoPlaceCardWidget.h"
+#include "UI/EvoPlaceReading.h"
+#include "Planet/EvoLensSet.h"
+#include "Planet/EvoPlanetTerrainComponent.h"
 #include "UI/EvoSettingWidget.h"
 #include "UI/EvoStakesCardWidget.h"
 #include "UI/EvoToolTrayWidget.h"
@@ -774,6 +780,101 @@ namespace EvoInterfaceTests
 				UE_LOG(LogEvolution, Display, TEXT("  interface death: \"%s\""), *Said);
 			}
 		}
+		else if (Mode == TEXT("legend"))
+		{
+			// Every map in turn: its legend gives its name, its sentence, and either its scale with two bounds or its kinds; those the animals stand or not
+			// place the species on the scale. The large card with the tray, the small one without (second argument: small).
+			const bool bSmall = Args.IsValidIndex(1) && Args[1] == TEXT("small");
+			auto* Card = Cast<UEvoLensLegendWidget>(Hud.GetWidgetFromName(bSmall ? TEXT("LensKey") : TEXT("Legend")));
+			const TArray<FEvoHeatmapLayer> Maps = Sim->GetHeatmapLayers();
+			const int32 Original = Player->GetHeatmap();
+			int32 Scales = 0, ByKind = 0, Placed = 0;
+			for (int32 I = 1; I < Maps.Num(); ++I)
+			{
+				Player->SetHeatmap(I);
+				Card->RefreshNow();
+				const FString Id = Maps[I].Id.ToString();
+				if (TextOf(Card->GetWidgetFromName(TEXT("NameText"))).IsEmpty() || (!bSmall && TextOf(Card->GetWidgetFromName(TEXT("NoteText"))).IsEmpty())) { Why += Id + TEXT(" has no name or no sentence; "); }
+				if (Card->GetWidgetFromName(TEXT("ScalePart"))->GetVisibility() != ESlateVisibility::Collapsed)
+				{
+					++Scales;
+					const FString Low = TextOf(Card->GetWidgetFromName(TEXT("LowText"))), High = TextOf(Card->GetWidgetFromName(TEXT("HighText")));
+					if (Low.IsEmpty() || High.IsEmpty() || Low == High) { Why += FString::Printf(TEXT("%s goes from \"%s\" to \"%s\"; "), *Id, *Low, *High); }
+				}
+				else
+				{
+					++ByKind;
+					if (Card->GetWidgetFromName(TEXT("Kind0"))->GetVisibility() == ESlateVisibility::Collapsed || Card->GetWidgetFromName(TEXT("Kind1"))->GetVisibility() == ESlateVisibility::Collapsed) { Why += Id + TEXT(" tells no kind; "); }
+				}
+				if (Card->GetRows() > 0) { ++Placed; }
+				if (!bSmall && Maps[I].Source == EEvoHeatmapSource::Factor && Card->GetRows() != FMath::Min(5, Hud.GetLine()->GetSpecies()->GetShown().Num())) { Why += FString::Printf(TEXT("%s places %d species; "), *Id, Card->GetRows()); }
+			}
+			Player->SetHeatmap(Original);
+			Card->RefreshNow();
+			if (ByKind != 3 || Scales != Maps.Num() - 4) { Why += FString::Printf(TEXT("%d scales and %d maps by kinds; "), Scales, ByKind); }
+			if (!bSmall && Placed != 4) { Why += FString::Printf(TEXT("%d maps with species on their scale; "), Placed); }
+			// Ranges are read on the animals themselves: a wider body of tolerance gives a wider bar.
+			for (const FEvoStandingRange& Range : UEvoLensLegendWidget::MeasureRanges(*Sim, Sim->FindFactor(TEXT("Temperature")), Hud.GetLine()->GetSpecies()->GetShown())) { if (Range.High - Range.Low < 1.f) { Why += FString::Printf(TEXT("species %d stands from %.0f to %.0f; "), Range.SpeciesId, Range.Low, Range.High); } }
+			UE_LOG(LogEvolution, Display, TEXT("  interface legend: %d scales, %d maps by kinds, %d with the species"), Scales, ByKind, Placed);
+		}
+		else if (Mode == TEXT("place"))
+		{
+			// The place under the mouse: a card tied to it, whole, beside it, that never stops a click; a sentence first, three gauges with their word.
+			const UEvoPlaceCardWidget* Card = Hud.GetPlaceCard();
+			const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect(), Place = Card->GetCachedGeometry().GetRenderBoundingRect(), Line = Hud.GetLine()->GetCachedGeometry().GetRenderBoundingRect();
+			auto Said = [Card](const TCHAR* Name) { return TextOf(const_cast<UEvoPlaceCardWidget*>(Card)->GetWidgetFromName(Name)); };
+			if (!Card->HasAppeared() || Card->GetRenderOpacity() < 0.9f || Card->GetCell() != Player->GetHoveredCell()) { Why = TEXT("no reading of this place"); }
+			else
+			{
+				if (Place.Left < Screen.Left || Place.Right > Screen.Right || Place.Top < Screen.Top || Place.Bottom > Line.Top) { Why += FString::Printf(TEXT("the card stands at %.0f %.0f, %.0f x %.0f; "), Place.Left, Place.Top, Place.Right - Place.Left, Place.Bottom - Place.Top); }
+				if (Hud.BlocksPlanetAt(FVector2D((Place.Left + Place.Right) * 0.5, (Place.Top + Place.Bottom) * 0.5))) { Why += TEXT("the card stops the clicks; "); }
+				for (const TCHAR* Name : { TEXT("TitleText"), TEXT("WhereText"), TEXT("GaugeValue0"), TEXT("GaugeWord0"), TEXT("GaugeValue1"), TEXT("GaugeWord1"), TEXT("GaugeValue2"), TEXT("GaugeWord2") }) { if (Said(Name).IsEmpty()) { Why += FString::Printf(TEXT("%s is empty; "), Name); } }
+				bool bCircle = false;
+				for (const FEvoAimLine& One : Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines())
+				{
+					bCircle |= One.Points.Num() == 41;
+					for (const FVector2f& Point : One.Points) { if (One.Points.Num() == 41 && Place.ContainsPoint(FVector2f(Hud.GetCachedGeometry().LocalToAbsolute(FVector2D(Point))))) { Why += TEXT("the card hides the place; "); break; } }
+				}
+				if (!bCircle) { Why += TEXT("no circle around the place; "); }
+				UE_LOG(LogEvolution, Display, TEXT("  interface place: cell %d \"%s\" / \"%s\" / %s %s, %s %s, %s %s / \"%s\" / %d species could live there"), Card->GetCell(), *Said(TEXT("TitleText")), *Said(TEXT("WhereText")), *Said(TEXT("GaugeValue0")), *Said(TEXT("GaugeWord0")),
+					*Said(TEXT("GaugeValue1")), *Said(TEXT("GaugeWord1")), *Said(TEXT("GaugeValue2")), *Said(TEXT("GaugeWord2")), *Said(TEXT("LensText")).Replace(TEXT("\n"), TEXT(" | ")), Card->GetSpecies().Num());
+			}
+		}
+		else if (Mode == TEXT("places"))
+		{
+			// The whole planet read cell by cell, under every map: each place gets a sentence, and the sentences tell the places apart. Nothing changes.
+			const uint32 Before = Sim->ComputeStateChecksum();
+			const TArray<FEvoHeatmapLayer> Maps = Sim->GetHeatmapLayers();
+			TMap<FString, int32> Titles;
+			int32 Empty = 0, Lived = 0, Livable = 0, Told = 0;
+			const double Start = FPlatformTime::Seconds();
+			TArray<const FEvoCreature*> Models;
+			for (const FEvoSpeciesReading& One : UEvoCensusSubsystem::Get(&Hud)->GetLiving()) { if (const FEvoCreature* Model = UEvoCensusSubsystem::Get(&Hud)->FindModel(One.SpeciesId)) { Models.Add(Model); } }
+			for (int32 Cell = 0; Cell < Sim->GetNumCells(); Cell += 3)
+			{
+				const FEvoPlaceReading Reading = EvoPlace::Read(*Sim, Cell, &Maps[Cell % Maps.Num()]);
+				++Titles.FindOrAdd(Reading.Title.ToString());
+				Empty += Reading.Title.IsEmpty() || Reading.Where.IsEmpty() || Reading.Gauges.Num() != 3;
+				Told += !Reading.Lens.IsEmpty();
+			}
+			const double Each = 1000. * (FPlatformTime::Seconds() - Start) / FMath::Max(1, Sim->GetNumCells() / 3);
+			// Where the animals are, most of the time their own species could live: the reading and the simulation agree.
+			for (const FEvoCreature* Model : Models)
+			{
+				for (const FEvoCreature& C : Sim->GetCreatures()) { if (C.SpeciesId == Model->SpeciesId) { ++Lived; Livable += EvoPlace::CouldLive(*Sim, *Model, C.Cell); } }
+			}
+			FString List;
+			for (const TPair<FString, int32>& Item : Titles) { List += FString::Printf(TEXT(" \"%s\" %d,"), *Item.Key, Item.Value); }
+			if (Empty > 0) { Why += FString::Printf(TEXT("%d places say nothing; "), Empty); }
+			if (Titles.Num() < 6) { Why += TEXT("the sentences do not tell the places apart; "); }
+			if (Lived > 0 && Livable < 0.5f * Lived) { Why += FString::Printf(TEXT("%d animals of %d live where the card says they could not; "), Lived - Livable, Lived); }
+			if (Before != Sim->ComputeStateChecksum()) { Why += TEXT("reading changed the world; "); }
+			UE_LOG(LogEvolution, Display, TEXT("  interface places: %.3f ms each, %d told by a map, %d animals of %d where their species could live;%s"), Each, Told, Livable, Lived, *List);
+		}
+		else if (Mode == TEXT("noplace"))
+		{
+			if (Hud.GetPlaceCard()->IsVisible()) { Why = TEXT("the card is still there"); }
+		}
 		else if (Mode == TEXT("life"))
 		{
 			// "Know more": the page of its life in the book, about the animal of the card.
@@ -941,6 +1042,19 @@ namespace EvoInterfaceTests
 			for (const UEvoShelfButtonWidget* One : Line->GetButtons()) { if (One->Shelf == Shelf) { Button = Cast<UButton>(One->GetWidgetFromName(TEXT("Button"))); } }
 			if (Button) { Button->OnClicked.Broadcast(); }
 			else { UE_LOG(LogEvolution, Error, TEXT("evo.Shelf: no button %s"), *Args[0]); }
+		}));
+
+	static FAutoConsoleCommandWithWorldAndArgs LensCommand(TEXT("evo.Lens"), TEXT("evo.Lens <Id>: shows a map by its name (Temperature, Scent.Prey, Biomes...); without a name, lists them in the order of the tray"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			auto* Player = PlayerOf(World);
+			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			if (!Player || !Sim || !Sim->HasWorld()) { return; }
+			const TArray<FEvoHeatmapLayer> Maps = Sim->GetHeatmapLayers();
+			if (Args.IsEmpty()) { for (const FEvoLens& Lens : UEvoLensSet::Get().Arrange(Maps)) { UE_LOG(LogEvolution, Display, TEXT("  %s / %s / %s"), *UEvoLensSet::GetFamilyName(Lens.Family).ToString(), *Maps[Lens.Map].Id.ToString(), *Lens.Word.ToString()); } return; }
+			const int32 Map = Maps.IndexOfByPredicate([&Args](const FEvoHeatmapLayer& One) { return One.Id == FName(*Args[0]); });
+			if (Map == INDEX_NONE) { UE_LOG(LogEvolution, Error, TEXT("evo.Lens: no map %s"), *Args[0]); return; }
+			Player->SetHeatmap(Map);
 		}));
 
 	/** Clicks the planet with the tool in hand, where the checks aim (evo.TestUI aim). */

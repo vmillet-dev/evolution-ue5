@@ -1,6 +1,7 @@
 // Evolution — pictograms (one SVG file per sign, Tools/Art/Icons), font (Tools/Art/Fonts) and style asset of the interface.
 
 #include "EvoContentBuilder.h"
+#include "Planet/EvoLensSet.h"
 #include "UI/EvoUIStyle.h"
 
 #include "Engine/Font.h"
@@ -125,4 +126,26 @@ void FEvoContentBuilder::BuildStyle()
 		Style->Font = LoadAsset<UFont>(FontPath);
 		SaveAsset(Style);
 	}
+
+	// The lenses: same rule. Words, sentences and colours come from the code until the owner changes them; pictograms are added when they are missing.
+	const FString LensPath = TEXT("/Game/UI/DA_Lenses");
+	UEvoLensSet* Lenses = AssetExists(LensPath) ? LoadAsset<UEvoLensSet>(LensPath) : NewObject<UEvoLensSet>(CreatePackage(*LensPath), *AssetName(LensPath), RF_Public | RF_Standalone);
+	auto Sign = [](const TCHAR* Name) { return LoadAsset<UTexture2D>(FString(TEXT("/Game/UI/Icons/T_Icon_")) + Name); };
+	const TPair<const TCHAR*, const TCHAR*> Signs[] = {
+		{ TEXT("Biomes"), TEXT("FamilyLand") }, { TEXT("Temperature"), TEXT("Thermometer") }, { TEXT("FeltTemperature"), TEXT("Felt") }, { TEXT("Humidity"), TEXT("Drop") }, { TEXT("Altitude"), TEXT("Altitude") },
+		{ TEXT("Substrate"), TEXT("Ground") }, { TEXT("Trees"), TEXT("Forest") },
+		{ TEXT("Food"), TEXT("Grass") }, { TEXT("Grass"), TEXT("Grass") }, { TEXT("Leaves"), TEXT("Leaves") }, { TEXT("Seeds"), TEXT("Grains") }, { TEXT("Insects"), TEXT("Insect") }, { TEXT("Swarm"), TEXT("Insect") }, { TEXT("Fruit"), TEXT("Fruit") },
+		{ TEXT("Tubers"), TEXT("Tuber") }, { TEXT("Mushrooms"), TEXT("Mushroom") }, { TEXT("Lichen"), TEXT("Lichen") }, { TEXT("Cacti"), TEXT("Cactus") }, { TEXT("Algae"), TEXT("Algae") }, { TEXT("Kelp"), TEXT("Kelp") },
+		{ TEXT("Density"), TEXT("Crowd") }, { TEXT("Predators"), TEXT("Predator") }, { TEXT("Famine"), TEXT("Hungry") }, { TEXT("Refuges"), TEXT("Sanctuary") }, { TEXT("Potential"), TEXT("Room") }, { TEXT("Carcass"), TEXT("Carcass") },
+		{ TEXT("Health"), TEXT("Epidemic") }, { TEXT("Migration"), TEXT("Route") }, { TEXT("Mutation"), TEXT("Genes") }, { TEXT("BodyHeat"), TEXT("Heat") },
+		{ TEXT("Wind"), TEXT("Wind") }, { TEXT("Weather"), TEXT("Weather") }, { TEXT("Daylight"), TEXT("Sun") }, { TEXT("Photoperiod"), TEXT("DayLength") }, { TEXT("NoiseEmitted"), TEXT("Noise") }, { TEXT("NoiseAmbient"), TEXT("Loud") },
+		{ TEXT("Scent.Prey"), TEXT("Prey") }, { TEXT("Scent.Carcass"), TEXT("Scent") }, { TEXT("Scent.Mate"), TEXT("Heart") }, { TEXT("Scent.Territory"), TEXT("Territory") } };
+	bool bAdded = !Lenses->OtherPicture;
+	if (bAdded) { Lenses->OtherPicture = Sign(TEXT("Lens")); }
+	for (const auto& Pair : Signs)
+	{
+		TObjectPtr<UTexture2D>& Picture = Lenses->Pictures.FindOrAdd(Pair.Key);
+		if (!Picture) { Picture = Sign(Pair.Value); bAdded = true; }
+	}
+	if (bAdded) { SaveAsset(Lenses); }
 }
