@@ -7,6 +7,7 @@
 
 #include "Engine/Font.h"
 #include "Engine/FontFace.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -137,6 +138,13 @@ void FEvoContentBuilder::BuildStyle()
 		{
 			TObjectPtr<UTexture2D>& Picture = Style->Signs.FindOrAdd(Name);
 			if (!Picture) { Picture = Sign(Name.ToString()); bSigned = true; }
+		}
+		// Shapes with facets in the world, smooth in a picture.
+		for (const TPair<const TCHAR*, const TCHAR*>& Fine : { TPair<const TCHAR*, const TCHAR*>(TEXT("SM_LowPolySphere"), TEXT("SM_FineSphere")), TPair<const TCHAR*, const TCHAR*>(TEXT("SM_Cone"), TEXT("SM_FineCone")) })
+		{
+			UStaticMesh* From = LoadAsset<UStaticMesh>(FString(TEXT("/Game/Meshes/")) + Fine.Key);
+			UStaticMesh* To = LoadAsset<UStaticMesh>(FString(TEXT("/Game/Meshes/")) + Fine.Value);
+			if (From && To && !Style->Portrait.FineMeshes.Contains(From)) { Style->Portrait.FineMeshes.Add(From, To); bSigned = true; }
 		}
 		if (bSigned) { SaveAsset(Style); }
 	}

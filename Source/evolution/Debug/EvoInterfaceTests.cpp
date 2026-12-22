@@ -13,6 +13,7 @@
 #include "Planet/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
 #include "Powers/EvoPowerDefinition.h"
+#include "UI/EvoComponentsWidget.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalCardWidget.h"
 #include "UI/EvoBottomLineWidget.h"
@@ -309,6 +310,14 @@ namespace EvoInterfaceTests
 				Seen.Add(Picture);
 			}
 			if (Living == 0) { Why = TEXT("nothing lives"); }
+		}
+		else if (Mode == TEXT("figures"))
+		{
+			// Every whole animal of the page of evo.Components on screen has its picture.
+			const UEvoComponentsWidget* Page = nullptr;
+			for (TObjectIterator<UEvoComponentsWidget> It; It; ++It) { if (It->GetWorld() == Hud.GetWorld() && !It->IsTemplate() && It->IsInViewport()) { Page = *It; } }
+			if (!Page || !Page->GetNumFigures()) { Why = TEXT("no whole animal on screen"); }
+			else if (Page->GetNumFiguresShown() < Page->GetNumFigures()) { Why = FString::Printf(TEXT("%d of %d without a picture"), Page->GetNumFigures() - Page->GetNumFiguresShown(), Page->GetNumFigures()); }
 		}
 		else if (Mode == TEXT("animal"))
 		{
@@ -1349,18 +1358,19 @@ namespace EvoInterfaceTests
 		}));
 
 	/** Pieces of the interface side by side with their board, every sign, or panes over the world. */
-	static FAutoConsoleCommandWithWorldAndArgs ComponentsCommand(TEXT("evo.Components"), TEXT("evo.Components board|signs|portraits|place|panes|none|close [noblur]: page of the common pieces of the interface (WBP_Components); place: over the game without its HUD; none: no interface at all"),
+	static FAutoConsoleCommandWithWorldAndArgs ComponentsCommand(TEXT("evo.Components"), TEXT("evo.Components board|signs|portraits|animal|bodies|forms|place|panes|none|close [noblur]: page of the common pieces of the interface (WBP_Components); place: over the game without its HUD; none: no interface at all"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			static TWeakObjectPtr<UUserWidget> Shown;
 			if (Shown.IsValid()) { Shown->RemoveFromParent(); }
 			auto* Player = PlayerOf(World);
 			UClass* Class = LoadObject<UClass>(nullptr, TEXT("/Game/UI/Widgets/WBP_Components.WBP_Components_C"));
-			if (Player && Player->GetHUDWidget()) { Player->GetHUDWidget()->SetVisibility(!Args.IsEmpty() && (Args[0] == TEXT("place") || Args[0] == TEXT("none")) ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible); }
+			if (Player && Player->GetHUDWidget()) { Player->GetHUDWidget()->SetVisibility(!Args.IsEmpty() && (Args[0] == TEXT("place") || Args[0] == TEXT("none") || Args[0] == TEXT("animal")) ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible); }
 			if (!Player || !Class || Args.IsEmpty() || Args[0] == TEXT("close")) { return; }
 			Shown = CreateWidget<UUserWidget>(Player, Class);
 			for (const TPair<FString, FName>& Page : { TPair<FString, FName>(TEXT("board"), TEXT("Board")), TPair<FString, FName>(TEXT("signs"), TEXT("Signs")), TPair<FString, FName>(TEXT("panes"), TEXT("Panes")),
-				TPair<FString, FName>(TEXT("portraits"), TEXT("Portraits")), TPair<FString, FName>(TEXT("place"), TEXT("Place")) })
+				TPair<FString, FName>(TEXT("portraits"), TEXT("Portraits")), TPair<FString, FName>(TEXT("place"), TEXT("Place")),
+				TPair<FString, FName>(TEXT("animal"), TEXT("Animal")), TPair<FString, FName>(TEXT("bodies"), TEXT("Bodies")), TPair<FString, FName>(TEXT("forms"), TEXT("Forms")) })
 			{
 				if (UWidget* Part = Shown->GetWidgetFromName(Page.Value)) { Part->SetVisibility(Page.Key == Args[0] ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed); }
 			}

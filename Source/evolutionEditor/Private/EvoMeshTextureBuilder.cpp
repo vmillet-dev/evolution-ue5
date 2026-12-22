@@ -155,6 +155,34 @@ void FEvoMeshData::AddRing(float InnerRadius, float OuterRadius, int32 Segments,
 	}
 }
 
+/** SM_Cone without its facets: same height, same mean radius. */
+static void FineCone(FEvoMeshData& Mesh)
+{
+	constexpr int32 Sides = 32, Rows = 6;
+	constexpr float Height = 100.f, Radius = 48.f;
+	auto Point = [&](int32 Row, int32 Side)
+	{
+		const float Angle = 2.f * PI * Side / Sides, Down = 1.f - float(Row) / Rows;
+		return FVector3f(FMath::Cos(Angle) * Radius * Down, FMath::Sin(Angle) * Radius * Down, Height * (1.f - Down));
+	};
+	auto Normal = [&](float Side) { const float Angle = 2.f * PI * Side / Sides; return FVector3f(FMath::Cos(Angle) * Height, FMath::Sin(Angle) * Height, Radius).GetSafeNormal(); };
+	for (int32 Side = 0; Side < Sides; ++Side)
+	{
+		const FVector3f N0 = Normal(Side), N1 = Normal(Side + 1), Middle = Normal(Side + 0.5f);
+		for (int32 Row = 0; Row < Rows; ++Row)
+		{
+			const FVector3f A = Point(Row, Side), B = Point(Row, Side + 1), C = Point(Row + 1, Side + 1), D = Point(Row + 1, Side);
+			if (Row + 1 < Rows)
+			{
+				Mesh.AddTriangle(A, B, C, Middle, FLinearColor::White, true, N0, N1, N1);
+				Mesh.AddTriangle(A, C, D, Middle, FLinearColor::White, true, N0, N1, N0);
+			}
+			else { Mesh.AddTriangle(A, B, D, Middle, FLinearColor::White, true, N0, N1, Middle); }
+		}
+		Mesh.AddTriangle(FVector3f::ZeroVector, Point(0, Side), Point(0, Side + 1), FVector3f(0.f, 0.f, -1.f), FLinearColor::White);
+	}
+}
+
 // ------------------------------------------------------------------------------------------------
 // Meshes. Vertex colour conventions for vegetation: R = leaf mask, G = ambient occlusion.
 
@@ -166,6 +194,18 @@ void FEvoContentBuilder::BuildMeshes()
 		FEvoMeshData Mesh;
 		Mesh.AddIcosphere(FVector3f::ZeroVector, FVector3f(50.f), 1, White);
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_LowPolySphere"), Mesh);
+	}
+	{
+		// The same two shapes without facets, for the pictures of the interface (UEvoUIStyle > Portraits > FineMeshes): eyes, lips, beaks.
+		FEvoMeshData Mesh;
+		Mesh.AddIcosphere(FVector3f::ZeroVector, FVector3f(50.f), 4, White);
+		for (int32 I = 0; I < Mesh.Positions.Num(); ++I) { Mesh.Normals[I] = Mesh.Positions[I].GetSafeNormal(); }
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_FineSphere"), Mesh);
+	}
+	{
+		FEvoMeshData Mesh;
+		FineCone(Mesh);
+		CreateStaticMesh(TEXT("/Game/Meshes/SM_FineCone"), Mesh);
 	}
 	{
 		FEvoMeshData Mesh;

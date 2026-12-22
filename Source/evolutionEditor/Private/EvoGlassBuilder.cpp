@@ -1140,6 +1140,41 @@ void FEvoContentBuilder::BuildGlass()
 			}
 			F::AddCanvas(Root, Large, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 0.f, 1920.f, 1080.f), false);
 
+			// ---- One animal large on the left of a page, over the world out of focus (board "FicheAnimal")
+			auto Backdrop = [&](UCanvasPanel* Page)
+			{
+				UBackgroundBlur* Blur = W.Make<UBackgroundBlur>();
+				Blur->SetBlurStrength(9.f);
+				F::AddCanvas(Page, Blur, FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false);
+				F::AddCanvas(Page, W.Bar(nullptr, 64.f, 64.f, S.Night.CopyWithNewOpacity(0.62f)), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false);
+			};
+			UCanvasPanel* Animal = W.Make<UCanvasPanel>(TEXT("Animal"));
+			Backdrop(Animal);
+			UCanvasPanel* Sheet = W.Make<UCanvasPanel>();
+			FEvoGlass::At(Sheet, W.Figure(TEXT("Big0"), 880.f), 0.f, 60.f);
+			for (int32 I = 0; I < 4; ++I) { FEvoGlass::At(Sheet, W.Portrait(*FString::Printf(TEXT("Near%d"), I), 420.f), 960.f + 460.f * (I % 2), 100.f + 460.f * (I / 2)); }
+			F::AddCanvas(Animal, Sheet, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 0.f, 1920.f, 1080.f), false);
+			F::AddCanvas(Root, Animal, FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false);
+
+			// ---- Six bodies, each as large as it can be: legs, tails, organs, joints
+			UCanvasPanel* Bodies = W.Make<UCanvasPanel>(TEXT("Bodies"));
+			FEvoGlass::At(Bodies, W.Bar(nullptr, 1920.f, 1080.f, S.Night), 0.f, 0.f, 1920.f, 1080.f);
+			for (int32 I = 0; I < 6; ++I) { FEvoGlass::At(Bodies, W.Figure(*FString::Printf(TEXT("Body%d"), I), 620.f, EEvoPicture::Form), 20.f + 630.f * (I % 3), 50.f + 510.f * (I / 3)); }
+			F::AddCanvas(Root, Bodies, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 0.f, 1920.f, 1080.f), false);
+
+			// ---- Three forms of a lineage on one floor, at one scale (board "FicheLignee")
+			UCanvasPanel* Forms = W.Make<UCanvasPanel>(TEXT("Forms"));
+			FEvoGlass::At(Forms, W.Bar(nullptr, 1920.f, 1080.f, S.Night), 0.f, 0.f, 1920.f, 1080.f);
+			FEvoGlass::At(Forms, W.Say(nullptr, Raw(TEXT("Trois formes, \u00E0 la m\u00EAme \u00E9chelle")), 26.f, S.Ivory, Weight::SemiBold), 76.f, 250.f);
+			const TCHAR* When[] = { TEXT("Au premier jour"), TEXT("En chemin"), TEXT("Aujourd\u2019hui") };
+			for (int32 I = 0; I < 3; ++I)
+			{
+				FEvoGlass::At(Forms, W.Figure(*FString::Printf(TEXT("Form%d"), I), 600.f, EEvoPicture::Form), 40.f + 620.f * I, 330.f);
+				FEvoGlass::At(Forms, W.Size(W.Say(nullptr, Raw(When[I]), 21.f, S.Ivory, Weight::Regular, ETextJustify::Center), 600.f, 0.f), 40.f + 620.f * I, 800.f);
+			}
+			FEvoGlass::At(Forms, W.Bar(nullptr, 1920.f, 1.f, S.Line), 0.f, 330.f + 440.f * (1.f - S.Portrait.Floor), 1920.f, 1.f);
+			F::AddCanvas(Root, Forms, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 0.f, 1920.f, 1080.f), false);
+
 			// ---- In place, over the world: species at the left of the bottom line, small planet at its right end
 			UCanvasPanel* Place = W.Make<UCanvasPanel>(TEXT("Place"));
 			F::AddCanvas(Place, W.Pane(nullptr, nullptr, FMargin(0.f), false, false, 0.f), FAnchors(0.f, 1.f, 1.f, 1.f), FVector2D(0.f, 1.f), FMargin(0.f, 0.f, 0.f, 124.f), false);

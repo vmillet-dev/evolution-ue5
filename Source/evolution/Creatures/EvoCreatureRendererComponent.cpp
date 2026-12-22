@@ -1239,15 +1239,18 @@ void UEvoCreatureRendererComponent::AppendCreature(const FVisualRuntime& Visual,
 // ------------------------------------------------------------------------------------------------
 // Pictures of the interface
 
-bool UEvoCreatureRendererComponent::MakeStill(int32 Archetype, const FEvoGenome& Genome, const FEvoBodyPlan& Body, float Regulation, FStill& Out) const
+bool UEvoCreatureRendererComponent::MakeStill(int32 Archetype, const FEvoGenome& Genome, const FEvoBodyPlan& Body, float Regulation, float Step, FStill& Out) const
 {
 	Out.Meshes.Reset();
+	Out.Shape.Reset();
 	const FVisualRuntime* Visual = Visuals.IsValidIndex(Archetype) && Visuals[Archetype].Set.IsValid() ? &Visuals[Archetype] : nullptr;
 	if (!Visual) { return false; }
 	FPose Pose;
 	// Eyes open, breath at rest, head a little raised: an animal that looks up.
 	Pose.Time = 1.f;
 	Pose.AlertAmount = 0.35f;
+	Pose.WalkAmount = Step;
+	Pose.WalkPhase = 0.12f;
 	Pose.bDetail = true;
 	Pose.bThermal = EvoRendererCVars::RegulationLook.GetValueOnGameThread() != 0;
 	Pose.Regulation = Regulation;
@@ -1256,6 +1259,83 @@ bool UEvoCreatureRendererComponent::MakeStill(int32 Archetype, const FEvoGenome&
 	AppendCreature(*Visual, Genome, Body, Pose, Chunk);
 	Out.Head = Chunk.Skeleton.Head.Origin;
 	Out.HeadExtent = Chunk.Skeleton.Head.Extent;
+
+	// Beads, haunches and limbs leave their pieces: they become the volumes of one skin. Membranes, hands, feet and head stay as they are.
+	const FEvoSkeletonPose& Skeleton = Chunk.Skeleton;
+	if (Visual->bSkeleton && Skeleton.SpineNum > 2)
+	{
+		FInstanceBuffer& Segments = Chunk.Buffers[Visual->FirstBuffer + static_cast<int32>(EEvoSkeletonPiece::Segment)];
+		FInstanceBuffer& Limbs = Chunk.Buffers[Visual->FirstBuffer + static_cast<int32>(EEvoSkeletonPiece::Limb)];
+		const int32 Floats = Segments.Data.Num() / FMath::Max(Segments.Instances.Num(), 1);
+		float Lightest = UE_KINDA_SMALL_NUMBER;
+		int32 Seen = 0;
+		FInstanceBuffer Kept;
+		for (int32 I = 0; I < Skeleton.Beads.Num(); ++I)
+		{
+			const FEvoSkeletonBead& Bead = Skeleton.Beads[I];
+			const FVector3f Centre(Bead.Center), Extent(Bead.Extent);
+			const FQuat4f Rotation(Bead.Rotation);
+			if (Bead.Piece == EEvoSkeletonPiece::Limb)
+			{
+				// The piece made in Blender: round ends, thick at the upper joint, six tenths of that at the other.
+				FEvoStillLimb& Limb = Out.Shape.Limbs.AddDefaulted_GetRef();
+				const FVector3f Along = Rotation.GetAxisX();
+				Limb.RadiusA = 0.97f * Extent.Z;
+				Limb.RadiusB = 0.6f * Extent.Z;
+				Limb.A = Centre - Along * FMath::Max(Extent.X - Limb.RadiusA, 0.f);
+				Limb.B = Centre + Along * FMath::Max(Extent.X - Limb.RadiusB, 0.f);
+				Limb.ShadeA = Limb.ShadeB = Bead.Shade;
+			}
+			if (Bead.Piece != EEvoSkeletonPiece::Segment) { continue; }
+			const int32 Instance = Seen++;
+			const float* Data = &Segments.Data[Instance * Floats];
+			if (I >= Skeleton.SpineFirst && I < Skeleton.SpineFirst + Skeleton.SpineNum)
+			{
+				Out.Shape.Spine.Add({ Centre, Rotation.GetAxisY(), Rotation.GetAxisZ(), Extent.Y, Extent.Z, Bead.Shade });
+				if (Bead.Shade > Lightest) { Lightest = Bead.Shade; Out.SkinColour = FLinearColor(Data[0], Data[1], Data[2]); }
+			}
+			else if (Bead.Tube > 0.f) { Out.Shape.Masses.Add({ Centre, Rotation, Extent, Bead.Shade }); }
+			else
+			{
+				Kept.Instances.Add(Segments.Instances[Instance]);
+				Kept.Data.Append(Data, Floats);
+			}
+		}
+		for (FEvoSpineRing& Ring : Out.Shape.Spine) { Ring.Shade /= Lightest; }
+		for (FEvoStillMass& Mass : Out.Shape.Masses) { Mass.Shade /= Lightest; }
+		for (int32 I = 0; I < Out.Shape.Limbs.Num(); ++I)
+		{
+			FEvoStillLimb& Limb = Out.Shape.Limbs[I];
+			Limb.ShadeA /= Lightest;
+			Limb.ShadeB /= Lightest;
+			// The first bone of a limb leaves the flank with the shade of the body.
+			const bool bNext = I > 0 && FVector3f::Dist(Out.Shape.Limbs[I - 1].B, Limb.A) < 2.f * Limb.RadiusA;
+			if (!bNext) { Limb.ShadeA = 1.f; }
+		}
+		// The collar at the top of a foot goes under the skin: the leg comes down into it, an ankle joins them. Not a palm, wider than long.
+		const int32 Bones = Out.Shape.Limbs.Num();
+		for (const FEvoSkeletonBead& Bead : Skeleton.Beads)
+		{
+			if (Bead.Piece != EEvoSkeletonPiece::Foot || Bead.Extent.X < Bead.Extent.Y) { continue; }
+			FEvoStillLimb Ankle;
+			Ankle.A = FVector3f(Bead.Center + Bead.Rotation.RotateVector(FVector(-0.36, 0., 0.6) * Bead.Extent));
+			Ankle.B = FVector3f(Bead.Center + Bead.Rotation.RotateVector(FVector(-0.02, 0., -0.15) * Bead.Extent));
+			Ankle.RadiusA = 0.72f * Bead.Extent.Y;
+			Ankle.RadiusB = 0.58f * Bead.Extent.Y;
+			for (int32 I = 0; I < Bones; ++I)
+			{
+				FEvoStillLimb& Shin = Out.Shape.Limbs[I];
+				if (FVector3f::Dist(Shin.B, FVector3f(Bead.Center)) < 1.3f * Bead.Extent.X) { Shin.B = Ankle.A; Shin.RadiusB = 0.6f * Bead.Extent.Y; }
+			}
+			FEvoStillLimb& Added = Out.Shape.Limbs.Add_GetRef(Ankle);
+			Added.ShadeA = Added.ShadeB = Bead.Shade / Lightest;
+		}
+		Out.SkinLike = Visual->SkeletonIsm[static_cast<int32>(EEvoSkeletonPiece::Segment)];
+		Segments.Instances = MoveTemp(Kept.Instances);
+		Segments.Data = MoveTemp(Kept.Data);
+		Limbs.Instances.Reset();
+		Limbs.Data.Reset();
+	}
 
 	auto Take = [&](int32 Buffer, UInstancedStaticMeshComponent* Like, bool bHead)
 	{

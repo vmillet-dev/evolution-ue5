@@ -8,6 +8,7 @@
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoCreatureSkeleton.h"
 #include "Creatures/EvoLayerMoves.h"
+#include "Creatures/EvoStillBody.h"
 #include "Planet/EvoInstancedMeshComponent.h"
 #include "EvoCreatureRendererComponent.generated.h"
 
@@ -64,10 +65,15 @@ public:
 			bool bHead = false;
 		};
 		TArray<FMesh> Meshes;
+		/** Trunk, neck, tail, haunches and limbs, to be melted into one skin (EvoStillBody), with the mesh they are like and their colour. */
+		FEvoStillShape Shape;
+		TWeakObjectPtr<UInstancedStaticMeshComponent> SkinLike;
+		FLinearColor SkinColour = FLinearColor::White;
 		FVector Head = FVector::ZeroVector;
 		FVector HeadExtent = FVector::OneVector;
 	};
-	bool MakeStill(int32 Archetype, const FEvoGenome& Genome, const FEvoBodyPlan& Body, float Regulation, FStill& Out) const;
+	/** Step: 0 stands still, 1 walks (whole bodies are caught in the middle of a small step). The soles stand at the origin, the animal looks along X. */
+	bool MakeStill(int32 Archetype, const FEvoGenome& Genome, const FEvoBodyPlan& Body, float Regulation, float Step, FStill& Out) const;
 
 	/** Colour of a body: lineage hue, saturation, coat. For the marks of the interface that stand for animals. */
 	FLinearColor GetBodyColour(int32 Archetype, const FEvoGenome& Genome) const;

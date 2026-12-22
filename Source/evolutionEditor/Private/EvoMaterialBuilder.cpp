@@ -1001,8 +1001,13 @@ void FEvoContentBuilder::BuildMaterials()
 				"float3 C = A.rgb * Exposure;\n"
 				"C = C / (1 + 0.18 * C * C);\n"
 				"float Alpha = saturate(1 - A.a);\n"
-				"return float4(C / max(Alpha, 1e-3), Alpha);"),
-				CMOT_Float4, { {TEXT("UV"), UV}, {TEXT("Picture"), Picture(F, TEXT("Picture"), SAMPLERTYPE_LinearColor, TEXT("/Engine/EngineMaterials/BaseFlattenLinearColor.BaseFlattenLinearColor"))},
+				// Its shadow on the floor, seen from the height of the photographer: long and flat, darkest between the feet.
+				"float2 From = (UV - Stand.xy) / max(float2(Stand.z, Stand.z * 0.17), 1e-3);\n"
+				"float Under = saturate(1 - length(From));\n"
+				"float Dark = Shadow * Shown * Under * Under * (3 - 2 * Under);\n"
+				"float Both = Alpha + (1 - Alpha) * Dark;\n"
+				"return float4(C / max(Both, 1e-3), Both);"),
+				CMOT_Float4, { {TEXT("UV"), UV}, {TEXT("Stand"), F.Vector(TEXT("Stand"), FLinearColor(0.5f, 0.9f, 0.4f, 0.f))}, {TEXT("Shadow"), F.Scalar(TEXT("Shadow"), 0.f)}, {TEXT("Picture"), Picture(F, TEXT("Picture"), SAMPLERTYPE_LinearColor, TEXT("/Engine/EngineMaterials/BaseFlattenLinearColor.BaseFlattenLinearColor"))},
 					{TEXT("Shown"), F.Scalar(TEXT("Shown"), 0.f)}, {TEXT("Exposure"), F.Scalar(TEXT("Exposure"), 1.f)} });
 			Finish(F, Result);
 		}

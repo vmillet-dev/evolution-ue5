@@ -135,6 +135,9 @@ struct FEvoLimbMark
 struct FEvoSkeletonPose
 {
 	TArray<FEvoSkeletonBead, TInlineAllocator<64>> Beads;
+	/** Beads of the spine, from the tip of the tail to the head: the pictures of the interface join them into one skin (EvoStillBody). */
+	int32 SpineFirst = 0;
+	int32 SpineNum = 0;
 	TArray<FEvoLimbMark, TInlineAllocator<16>> Marks;
 	FEvoSkeletonFrame Trunk;
 	FEvoSkeletonFrame Head;

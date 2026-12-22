@@ -251,7 +251,7 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Style: `UEvoUIStyle` (`Content/UI/DA_UIStyle`, never rewritten by the builder) holds colours, sizes, radii and the Jost font; new widgets take
   every value from it, through `FEvoGlass` in the builder (`EvoGlass.h`, trees in `EvoGlassBuilder.cpp`) and `UEvoUIStyle::Get()` in C++.
   `EvoStyle` (`EvoWidgetFactory.h`) is the former look of the screens not refreshed yet. Pictograms: one `Tools/Art/Icons/<Name>.svg` each,
-  drawn into `T_Icon_<Name>` (category Textures). `UEvoTrack`: gauge and slider in one widget. `evo.Components board|signs|portraits|place|panes`.
+  drawn into `T_Icon_<Name>` (category Textures). `UEvoTrack`: gauge and slider in one widget. `evo.Components board|signs|portraits|animal|bodies|forms|place|panes`.
   Animals of the interface: `UEvoPortraitSubsystem` (one real animal photographed in a `FPreviewScene`, asked for by `UEvoPortraitDisc` at each
   refresh), never a living view. Small planet: `UEvoMiniPlanetWidget` over `FEvoGlobePainter` (flat map painted on a worker thread) and
   `UEvoHerdSubsystem` (herds, one species per frame). Checks `-Checks interface_portraits`, cost `interface_cost.txt` alone on the machine.
@@ -274,7 +274,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Lenses: `UEvoLensSet` (`DA_Lenses`: family, word, sentence, bounds, colours, pictogram of every map; a new map finds its place without code), `UEvoLensTrayWidget`, `UEvoLensLegendWidget` (large and
   small), `UEvoPlaceCardWidget` over `EvoPlace::Read` (one sentence, three gauges, foods, who could live there; `Describe` is the long text for logs). Checks `-Checks interface_lenses`, `evo.Lens <Id>`.
   News: `UEvoNewsSubsystem` listens to the journal and writes `FEvoNews` (title, line, size, place, animal; a new event type needs a case in `Write`), `UEvoBannerWidget` (one large announcement), `UEvoNewsThreadWidget`
-  (cards), `Signs` (a second `UEvoMarksWidget`). A message without an event gives its card through `FEvoJournalEntry::Title` / `Brief` / `Sign`. Timing in `DA_UIStyle > News`. Whole bodies: `UEvoPortraitSubsystem::GetSpeciesFigure` /
+  (cards), `Signs` (a second `UEvoMarksWidget`). A message without an event gives its card through `FEvoJournalEntry::Title` / `Brief` / `Sign`. Timing in `DA_UIStyle > News`. Whole bodies (widget `UEvoFigure`, framings `EEvoPicture`, bodies kept by the records `FEvoForm`; the skin of every picture is melted by
+  `EvoStillBody` on worker threads, the world keeps its beads; checks `-Checks interface_large`, cost `interface_large_cost.txt`): `UEvoPortraitSubsystem::GetSpeciesFigure` /
   `GetCreatureFigure` with `M_UIAnimal`. Checks `-Checks interface_news` (`evo.News <type> [major]`, `evo.CheckUI words`); cost `interface_news_cost.txt`. Never show a number of cell to the player: `EvoTell::Place`.
   Pause: `UEvoPauseMenuWidget` (`AEvoPlayerController::OpenPauseMenu`, questions `EEvoPauseQuestion`), HUD hidden and world without colours behind it. `UEvoSaveSubsystem::SaveBefore` keeps the world before a transformation or a
   restart, `StartSwap` / `FinishSwap` exchange it with the world of now. Checks `-Checks interface_leave`.

@@ -356,6 +356,10 @@ propriétaire, sans remarque de sa part. Ils sont gardés ; ceux des lots suivan
 Écrit le 22/12/2026, à la fin du premier lot, après lecture des planches et du code. **Un lot = une branche partie de `main`** (`interface/lot-2`, `interface/lot-3`...),
 une étape = un commit qui compile, se joue et passe ses contrôles. L'ordre compte : le livre reprend la frise des fiches, les grands moments ont besoin des moments gardés.
 
+**Consigne du propriétaire (22/12/2026), qui remplace trois règles ci-dessous :** les lots 2 à 6 se font d'une traite, dans l'ordre, sur une seule branche `interface/suite` partie de `main` ; pas d'arrêt à la
+fin d'un lot ; aux étapes « à montrer », envoyer les captures et continuer. Seule exception : l'étape 2.1 attend son accord. Rien n'est fusionné avant qu'il ait joué. Il confirme les décisions du
+tableau « Décisions pour ces lots ». Copie et empreintes de ses sauvegardes, prises avant le premier essai : `Saved/SaveBackup/interface-suite`.
+
 ### Règles communes
 
 - Les sections 2, 8, 9 et 10 valent pour tous les lots. Les tableaux ci-dessous l'emportent sur les planches.
@@ -396,12 +400,22 @@ Pièges :
 - « Les chiffres » garde **toutes** les données de l'ancienne page de l'espèce : confort, dons, planage, parasites, routes, gènes, courbes. Faire la liste avant de la retirer.
 - La même frise du temps sert à l'espèce, à la lignée, à la chronique et au bilan : un seul widget, écrit ici.
 
-- [ ] **2.1, à montrer.** L'animal en grand : anneaux du cou et facettes de l'œil corrigés, génome gardé photographié, trois formes à la même échelle, coût mesuré.
+- [x] **2.1, à montrer.** L'animal en grand : anneaux du cou et facettes de l'œil corrigés, génome gardé photographié, trois formes à la même échelle, coût mesuré. *(captures envoyées le 22/12/2026 ; **accord du
+      propriétaire attendu avant 2.2**)*
 - [ ] 2.2 Les noms, puis la fiche de l'animal et ses quatre onglets.
 - [ ] 2.3 La frise du temps et la fiche de l'espèce.
 - [ ] 2.4 L'arbre de la vie.
 - [ ] 2.5 La comparaison ; vide, elle propose de poser les colonies jumelles.
 - [ ] 2.6 Clore.
+
+*Fait (2.1) :* dans le monde, un corps est un collier de perles, de hanches et d'os emboîtés ; en grand, cela se voyait. Pour une photo, `EvoStillBody` fond les mêmes volumes en une seule peau (le monde ne
+change pas) : la colonne est une somme lisse de ses sections, les membres ne se fondent que là où ils font un creux, l'ombre des creux est calculée au passage. La peau se fait sur les autres fils, trois photos
+en préparation au plus, une prise par image. `UEvoPortraitSubsystem` connaît quatre cadrages (`EEvoPicture` : tête, annonce, grand, forme) et trois sujets : une espèce, un animal, ou un corps gardé par les
+registres (`FEvoForm` : premier de l'espèce, forme ancestrale, animal remarquable). Les grands se tiennent sur un sol à hauteur fixe ; `MeasureForm` donne l'échelle commune à plusieurs formes. `UEvoFigure` est
+le widget d'un animal entier, avec son ombre. Yeux, lèvres et becs : table `DA_UIStyle > Portraits > FineMeshes`. Contrôles : `-Checks interface_large` (`evo.Components animal|bodies|forms`) ; coût :
+`interface_large_cost.txt`, avec 2 000 animaux : 3,34 ms par image avec ou sans la grande photo, 5,8 ms au plus quand tout est repris d'un coup ; 2 ms du fil du jeu par grande photo, peau en 0,05 s ailleurs.
+*Règles choisies :* pas de corps moyen inventé pour une espèce, toujours un vrai animal ; une photo en grand rend sa mémoire (25 Mo) 20 s après la fermeture de la page.
+*À savoir :* les membranes de planage restent des plaques à facettes, comme dans le monde.
 
 ### Lot 3 : le livre
 
