@@ -251,7 +251,10 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Style: `UEvoUIStyle` (`Content/UI/DA_UIStyle`, never rewritten by the builder) holds colours, sizes, radii and the Jost font; new widgets take
   every value from it, through `FEvoGlass` in the builder (`EvoGlass.h`, trees in `EvoGlassBuilder.cpp`) and `UEvoUIStyle::Get()` in C++.
   `EvoStyle` (`EvoWidgetFactory.h`) is the former look of the screens not refreshed yet. Pictograms: one `Tools/Art/Icons/<Name>.svg` each,
-  drawn into `T_Icon_<Name>` (category Textures). `UEvoTrack`: gauge and slider in one widget. `evo.Components board|signs|panes [noblur]`.
+  drawn into `T_Icon_<Name>` (category Textures). `UEvoTrack`: gauge and slider in one widget. `evo.Components board|signs|portraits|place|panes`.
+  Animals of the interface: `UEvoPortraitSubsystem` (one real animal photographed in a `FPreviewScene`, asked for by `UEvoPortraitDisc` at each
+  refresh), never a living view. Small planet: `UEvoMiniPlanetWidget` over `FEvoGlobePainter` (flat map painted on a worker thread) and
+  `UEvoHerdSubsystem` (herds, one species per frame). Checks `-Checks interface_portraits`, cost `interface_cost.txt` alone on the machine.
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 
 ## Generated content (important)

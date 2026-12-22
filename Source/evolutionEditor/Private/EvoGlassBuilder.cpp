@@ -5,7 +5,8 @@
 
 #include "HAL/FileManager.h"
 #include "Misc/Paths.h"
-#include "UI/EvoUserWidget.h"
+#include "UI/EvoComponentsWidget.h"
+#include "UI/EvoMiniPlanetWidget.h"
 
 #define LOCTEXT_NAMESPACE "EvoGlass"
 
@@ -15,10 +16,30 @@ void FEvoContentBuilder::BuildGlass()
 	using Weight = EEvoFontWeight;
 	const TCHAR* Folder = TEXT("/Game/UI/Widgets/");
 	auto PathOf = [Folder](const TCHAR* Name) { return FString(Folder) + Name; };
+	auto ClassOf = [&PathOf](const TCHAR* Name) { return LoadBlueprintClass(PathOf(Name)); };
+
+	// References set on the class defaults are lost on an instance made in the same run: each instance gets its own.
+	auto MiniPlanet = [&ClassOf](FEvoGlass& W, const TCHAR* Name)
+	{
+		UUserWidget* Planet = W.Child(ClassOf(TEXT("WBP_MiniPlanet")), Name);
+		EvoBuilder::SetObject(Planet, TEXT("GlobeMaterial"), LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_UIGlobe")));
+		return Planet;
+	};
+
+	// ---------------------------------------------------------------- Small planet
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_MiniPlanet")), UEvoMiniPlanetWidget::StaticClass());
+		if (W.IsNew())
+		{
+			UImage* Globe = W.Picture(TEXT("Globe"), nullptr, 218.f, 218.f, FLinearColor::White);
+			W.SetRoot(W.Size(Globe, 218.f, 218.f));
+			W.Finish([](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("GlobeMaterial"), LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_UIGlobe"))); });
+		}
+	}
 
 	// ---------------------------------------------------------------- Board of the pieces (development: evo.Components)
 	{
-		FEvoGlass W(PathOf(TEXT("WBP_Components")), UEvoUserWidget::StaticClass());
+		FEvoGlass W(PathOf(TEXT("WBP_Components")), UEvoComponentsWidget::StaticClass());
 		if (W.IsNew())
 		{
 			const UEvoUIStyle& S = W.S;
@@ -51,6 +72,9 @@ void FEvoContentBuilder::BuildGlass()
 				FEvoGlass::At(Board, W.Say(nullptr, Raw(Swatches[I].Name), 20.f, S.Ivory, Weight::Medium), 70.f + 139.f * I, 635.f);
 				FEvoGlass::At(Board, W.Say(nullptr, Raw(Swatches[I].Use), S.Caption, S.Quiet), 70.f + 139.f * I, 664.f);
 			}
+
+			Part(70.f, 742.f, TEXT("Les esp\u00E8ces"));
+			for (int32 I = 0; I < 10; ++I) { FEvoGlass::At(Board, W.Portrait(*FString::Printf(TEXT("Portrait%d"), I), 78.f), 70.f + 112.f * (I % 5), 811.f + 96.f * (I / 5)); }
 
 			Part(690.f, 180.f, TEXT("Les boutons"));
 			FEvoGlass::At(Board, W.PressText(nullptr, Raw(TEXT("Donner la vie")), EEvoButtonLook::Solid, 192.f, 60.f, 22.f), 690.f, 249.f);
@@ -131,7 +155,35 @@ void FEvoContentBuilder::BuildGlass()
 				TEXT("Fruit"), TEXT("FamilyPlants"), TEXT("Insect"), TEXT("Carcass"), TEXT("Thermometer"), TEXT("Drop"), TEXT("Wind"), TEXT("Altitude"),
 				TEXT("Young"), TEXT("Night"), TEXT("Wings"), TEXT("Genes"), TEXT("Fire"), TEXT("Hand"), TEXT("Fish"), TEXT("Burrow") };
 			for (int32 I = 0; I < UE_ARRAY_COUNT(Signs); ++I) { FEvoGlass::At(Board, W.Sign(nullptr, Signs[I], 34.f, S.Ivory), 1310.f + 72.3f * (I % 8), 549.f + 60.f * (I / 8)); }
+			Part(1310.f, 742.f, TEXT("La petite plan\u00E8te"));
+			FEvoGlass::At(Board, MiniPlanet(W, TEXT("Planet")), 1310.f, 812.f, 218.f, 218.f);
 			F::AddCanvas(Root, Board, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 0.f, 1920.f, 1080.f), false);
+
+			// ---- The same portraits large, to judge them
+			UCanvasPanel* Large = W.Make<UCanvasPanel>(TEXT("Portraits"));
+			FEvoGlass::At(Large, W.Bar(nullptr, 1920.f, 1080.f, S.Night), 0.f, 0.f, 1920.f, 1080.f);
+			for (int32 I = 0; I < 10; ++I)
+			{
+				const float X = 60.f + 366.f * (I % 5), Y = 60.f + 510.f * (I / 5);
+				FEvoGlass::At(Large, W.Portrait(*FString::Printf(TEXT("Large%d"), I), 320.f), X, Y);
+				FEvoGlass::At(Large, W.Portrait(*FString::Printf(TEXT("Card%d"), I), 72.f), X + 60.f, Y + 352.f);
+				FEvoGlass::At(Large, W.Portrait(*FString::Printf(TEXT("Strip%d"), I), 64.f), X + 148.f, Y + 356.f);
+				FEvoGlass::At(Large, W.Portrait(*FString::Printf(TEXT("Mark%d"), I), 36.f, false), X + 228.f, Y + 370.f);
+			}
+			F::AddCanvas(Root, Large, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 0.f, 1920.f, 1080.f), false);
+
+			// ---- In place, over the world: species at the left of the bottom line, small planet at its right end
+			UCanvasPanel* Place = W.Make<UCanvasPanel>(TEXT("Place"));
+			F::AddCanvas(Place, W.Pane(nullptr, nullptr, FMargin(0.f), false, false, 0.f), FAnchors(0.f, 1.f, 1.f, 1.f), FVector2D(0.f, 1.f), FMargin(0.f, 0.f, 0.f, 124.f), false);
+			for (int32 I = 0; I < 10; ++I)
+			{
+				auto* Cell = W.Make<UVerticalBox>();
+				F::AddV(Cell, W.Portrait(*FString::Printf(TEXT("Cell%d"), I), 64.f), FMargin(0, 0, 0, 5), HAlign_Center);
+				F::AddV(Cell, W.Say(*FString::Printf(TEXT("Count%d"), I), FText::GetEmpty(), 20.f, S.Ivory, Weight::Medium, ETextJustify::Center), FMargin(0.f), HAlign_Center);
+				F::AddCanvas(Place, Cell, FAnchors(0.f, 1.f), FVector2D(0.5f, 1.f), FMargin(78.f + 88.f * I, -10.f, 0.f, 0.f), true);
+			}
+			F::AddCanvas(Place, MiniPlanet(W, TEXT("PlanetInPlace")), FAnchors(1.f, 1.f), FVector2D(1.f, 1.f), FMargin(-29.f, -27.f, 218.f, 218.f), false);
+			F::AddCanvas(Root, Place, FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false);
 
 			// ---- Every sign with its file name, on ivory and on night
 			UCanvasPanel* All = W.Make<UCanvasPanel>(TEXT("Signs"));

@@ -366,6 +366,21 @@ void UEvoPlanetTerrainComponent::BuildChunkGeometry(int32 Chunk, const FEvoHexGr
 	Mesh.bGeometryChanged = true;
 }
 
+FLinearColor UEvoPlanetTerrainComponent::GetNaturalGround(const UEvoSimulationSubsystem& Simulation, int32 Cell, float& OutSnow) const
+{
+	const FEvoBiomeDefinition& Def = Simulation.GetBiomeSet()->Get(static_cast<EEvoBiome>(Simulation.GetBiomes()[Cell]));
+	const float Food = FMath::Clamp(Simulation.GetBiomass()[Cell] / (Simulation.GetMaxBiomass() * 0.8f), 0.f, 1.f);
+	FLinearColor Color = FMath::Lerp(Def.BareColor, Def.LushColor, Food);
+	// Small per-cell variation: brightness and a warm/cool shift.
+	const float Variation = EvoTerrainPrivate::Hash01(uint32(Cell) * 2654435761u) * 2.f - 1.f;
+	Color *= 1.f + CellJitter * Variation;
+	Color.R *= 1.f + CellJitter * 0.5f * Variation;
+	Color.B *= 1.f - CellJitter * 0.5f * Variation;
+	// Snow cover follows the temperature (the material keeps rock on steep slopes).
+	OutSnow = 1.f - EvoTerrainPrivate::SmoothRange(Simulation.GetTemperatures()[Cell], FrostFullTemperature, FrostStartTemperature);
+	return Color;
+}
+
 void UEvoPlanetTerrainComponent::ComputeCellColors()
 {
 	const AEvoPlanet* Planet = GetPlanet();
@@ -482,16 +497,7 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 			}
 			else
 			{
-				const FEvoBiomeDefinition& Def = BiomeSet->Get(static_cast<EEvoBiome>(Biomes[Cell]));
-				const float Food = FMath::Clamp(Biomass[Cell] / (MaxB * 0.8f), 0.f, 1.f);
-				Color = FMath::Lerp(Def.BareColor, Def.LushColor, Food);
-				// Small per-cell variation: brightness and a warm/cool shift.
-				const float Variation = EvoTerrainPrivate::Hash01(uint32(Cell) * 2654435761u) * 2.f - 1.f;
-				Color *= 1.f + CellJitter * Variation;
-				Color.R *= 1.f + CellJitter * 0.5f * Variation;
-				Color.B *= 1.f - CellJitter * 0.5f * Variation;
-				// Snow cover follows the temperature (the material keeps rock on steep slopes).
-				CellSnow[Cell] = 1.f - EvoTerrainPrivate::SmoothRange(Temperatures[Cell], FrostFullTemperature, FrostStartTemperature);
+				Color = GetNaturalGround(*Simulation, Cell, CellSnow[Cell]);
 			}
 			break;
 		}

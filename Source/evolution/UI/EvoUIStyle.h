@@ -31,6 +31,61 @@ enum class EEvoButtonLook : uint8
 	Quiet
 };
 
+/** How the animals are photographed for the interface (UEvoPortraitSubsystem). Read when a picture is taken. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoPortraitLook
+{
+	GENERATED_BODY()
+
+	/** Pixels of a side: four times the largest disc shown at 1080p. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portrait", meta = (ClampMin = "64", ClampMax = "1024"))
+	int32 Resolution = 256;
+
+	/** Degrees from the pure profile towards the face, height of the camera, field of view. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portrait")
+	float Turn = 34.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portrait")
+	float Height = 9.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portrait", meta = (ClampMin = "5", ClampMax = "60"))
+	float Fov = 18.f;
+
+	/** Share of the disc taken by the head and what it carries (ears, horns), and where it stands (1: at the edge). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portrait", meta = (ClampMin = "0.2", ClampMax = "1.5"))
+	float HeadShare = 0.68f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portrait")
+	FVector2D HeadPlace = FVector2D(0.1, 0.08);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Light")
+	float KeyLight = 3.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Light")
+	FLinearColor KeyColour = FLinearColor(1.f, 0.96f, 0.9f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Light")
+	float FillLight = 0.9f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Light")
+	FLinearColor FillColour = FLinearColor(0.72f, 0.88f, 1.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Light")
+	float EdgeLight = 1.8f;
+
+	/** A species is photographed again when one of its visible averages (genes from 0 to 1) has moved by this much. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Upkeep", meta = (ClampMin = "0.01"))
+	float RetakeDrift = 0.12f;
+
+	/** Real seconds between two looks at the same species. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Upkeep", meta = (ClampMin = "0.5"))
+	float CheckInterval = 5.f;
+
+	/** Pictures kept at most (0.7 MB each); the one asked for least recently gives way. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Upkeep", meta = (ClampMin = "8"))
+	int32 MaxPortraits = 48;
+};
+
 /**
  * Colours, sizes, shapes and font shared by every widget of the refreshed interface. Read by the widget builder when it makes the
  * Widget Blueprints and by the C++ widgets for what changes in play. Sizes are those of the boards: pixels at 1920 x 1080.
@@ -106,6 +161,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portraits")
 	FLinearColor PortraitRing;
+
+	/** Camera, light and upkeep of the pictures. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portraits")
+	FEvoPortraitLook Portrait;
 
 	// ---------------------------------------------------------------- Shapes
 

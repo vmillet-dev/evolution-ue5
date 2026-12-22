@@ -45,6 +45,33 @@ public:
 	/** World position of a rendered creature (follow camera). */
 	bool GetCreatureLocation(int32 CreatureId, FVector& OutLocation) const;
 
+	/**
+	 * One animal standing still in a space of its own (X ahead, Z up, feet at the origin), as instances of the meshes the planet shows: same
+	 * assembly, close-up detail, neutral response to heat. For the pictures of the interface (UEvoPortraitSubsystem).
+	 */
+	struct FStill
+	{
+		struct FMesh
+		{
+			/** The mesh of the planet it is like: geometry, material, number of custom values. */
+			TWeakObjectPtr<UInstancedStaticMeshComponent> Like;
+			TArray<FInstancedStaticMeshInstanceData> Instances;
+			TArray<float> Data;
+			/** Head, or something it carries (eyes, ears, horns): what a portrait frames. */
+			bool bHead = false;
+		};
+		TArray<FMesh> Meshes;
+		FVector Head = FVector::ZeroVector;
+		FVector HeadExtent = FVector::OneVector;
+	};
+	bool MakeStill(int32 Archetype, const FEvoGenome& Genome, const FEvoBodyPlan& Body, float Regulation, FStill& Out) const;
+
+	/** Colour of a body: lineage hue, saturation, coat. For the marks of the interface that stand for animals. */
+	FLinearColor GetBodyColour(int32 Archetype, const FEvoGenome& Genome) const;
+
+	/** Genes that change what an animal of this archetype looks like (size, colour, coat, parts). */
+	void GetVisibleGenes(int32 Archetype, TArray<int32>& Out) const;
+
 	/** Used for archetypes whose visual set is missing. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")
 	TObjectPtr<UEvoCreatureVisualSet> FallbackVisuals;
@@ -322,6 +349,7 @@ private:
 	void ComputeGroundAndForward(int32 Cell, uint8 Layer, int32 TargetCell, uint8 TargetLayer, bool bGliding,
 		int32 FacingCell, float Progress, int32 Id, FVector& OutGround, FVector& OutForward, FVector& OutUp) const;
 	float ComputeCreatureScale(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose) const;
+	static FLinearColor ComputeBaseColour(const FVisualRuntime& Visual, const FEvoGenome& Genome);
 	/** Where a body changing layer is drawn (up a trunk, into a burrow, the air or the sea); false for a plain walk. */
 	bool SolveLayerMove(const FEvoCreature& C, float Progress, const FVector& Heading, const FVector& BodySize, FEvoLayerMovePose& Out) const;
 	/** Pose of a living animal; only writes its own item, pose and state (any thread). */

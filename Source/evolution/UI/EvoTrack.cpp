@@ -157,5 +157,5 @@ void UEvoTrack::SetScale(const TArray<FLinearColor>& Colours)
 }
 
 #if WITH_EDITOR
-const FText UEvoTrack::GetPaletteCategory() { return NSLOCTEXT("EvoUI", "Palette", "Evolution"); }
+const FText UEvoTrack::GetPaletteCategory() { return FText::AsCultureInvariant(TEXT("Evolution")); }
 #endif

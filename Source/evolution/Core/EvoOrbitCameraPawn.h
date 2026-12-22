@@ -56,6 +56,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Camera")
 	bool IsFollowing() const { return FollowedCreature != INDEX_NONE; }
 
+	/** Direction, from the centre of the planet, of the ground in the middle of the screen (close to the ground the camera stands back from it). */
+	FVector GetFocusDirection() const { return Orientation.GetAxisX(); }
+	/** Direction of the top of the screen along the ground. */
+	FVector GetScreenUp() const { return Orientation.GetAxisZ(); }
+
 	/** Height above sea level as a fraction of the planet radius. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Camera")
 	float GetAltitudeRatio() const;

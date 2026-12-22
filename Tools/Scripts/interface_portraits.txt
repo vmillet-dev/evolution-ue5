@@ -1,0 +1,56 @@
+# Portraits of the species in 3D and small planet (step 3 of Docs/INTERFACE.md): on the board, large, and in place over the world.
+wait 2
+# A game that was played: species born of one another.
+evo.NewGame 1000
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Speed 0
+evo.Camera 1.5 20 40
+evo.Components portraits
+wait 1.5
+evo.CheckUI portraits
+evo.Shot Natural
+wait 0.4
+evo.Components place
+wait 1.2
+evo.CheckUI globe
+evo.Shot PlaceNatural
+wait 2.5
+evo.CheckUI there
+# Ten species far apart in colour and shape.
+evo.NewGame 8919
+evo.Speed 0
+evo.Menagerie 9 80 5
+evo.Components portraits
+wait 1.5
+evo.CheckUI portraits
+evo.Shot Portraits
+wait 0.4
+evo.Components board
+wait 1
+evo.Shot Pieces
+wait 0.4
+evo.Components place
+evo.Camera 1.2 10 60
+wait 1.2
+evo.CheckUI globe
+evo.Shot Place
+wait 2.5
+evo.CheckUI there
+evo.Camera 0.35 -10 130
+wait 1
+evo.Shot PlaceNear
+wait 3
+evo.UIState
+wait 1.5
+evo.CheckUI animal
+# A picture is taken again when the species has changed, and only then.
+evo.UIState
+wait 7
+evo.CheckUI kept
+evo.ShiftLooks Size 0.3
+wait 7
+evo.CheckUI retaken
+evo.CheckUI portraits
+evo.Components close
+evo.Quit

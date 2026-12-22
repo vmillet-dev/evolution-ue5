@@ -694,3 +694,12 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   empruntaient un). Vitre, boutons, onglet, curseur et jauge (`UEvoTrack`), touche : comparés à la planche `Composants` sur `WBP_Components`.
   Flou de trois vitres grandes comme celles du HUD, 2 000 animaux, 1600 × 900 : carte graphique 2,83 → 2,89 ms, image 3,62 → 3,70 ms : gardé.
   Contrôles : interface 33, retour 10, ancien HUD 21, livre 8, labo 6.
+- **2026-12-22 — Interface, étape 3 : portraits 3D et petite planète.** Portraits : un vrai animal, l'adulte le plus proche de la moyenne de son
+  espèce, assemblé comme sur la planète et photographié dans une scène à part (lumière constante, 256 px) ; une photo par image au plus, 0,2 ms du
+  fil de jeu, reprise seulement si l'apparence de l'espèce a bougé de 12 %. Petite planète : globe orienté comme la caméra, carte peinte sur un
+  autre fil (3 ms ; la côte est celle du relief affiché), un point par troupeau, cadre de ce que montre l'écran, clic pour s'y rendre. Coût avec dix
+  espèces vivantes, 33 troupeaux et 2 000 animaux, 1600 × 900 : sans interface 3,50 et 3,55 ms par image, avec la ligne du bas, les dix portraits
+  et la petite planète 3,59 et 3,71 ; pire image 5,2 ms en reprenant les dix photos. L'ancien HUD prend 0,4 à 0,7 ms du fil de jeu, les nouvelles
+  pièces rien de mesurable. Contrôles `interface_portraits.txt` 10 ; anciens contrôles d'interface 78 ; banc identique à `7E2` ; `evo.TestCamera`
+  réussi. Corrigé en route : première photo sombre (ombrages pas encore prêts : reprise peu après), cadre centré sur l'aplomb de la caméra au lieu
+  du sol regardé (8° d'écart près du sol).

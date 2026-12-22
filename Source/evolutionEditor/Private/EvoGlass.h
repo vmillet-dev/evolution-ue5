@@ -4,6 +4,7 @@
 
 #include "EvoBuilderUtils.h"
 #include "EvoWidgetFactory.h"
+#include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
 
@@ -12,6 +13,7 @@
 #include "Components/Overlay.h"
 #include "Components/OverlaySlot.h"
 #include "Engine/Texture2D.h"
+#include "Materials/MaterialInterface.h"
 
 class FEvoGlass : public FEvoWidgetFactory
 {
@@ -150,6 +152,21 @@ public:
 		Track->Empty = S.Track;
 		Track->Thickness = S.GaugeThickness;
 		return Track;
+	}
+
+	/** Round portrait of a species or of an animal, ring included in the diameter. */
+	UEvoPortraitDisc* Portrait(const TCHAR* Name, float Diameter, bool bRing = true)
+	{
+		UEvoPortraitDisc* Disc = Make<UEvoPortraitDisc>(Name);
+		Disc->DiscMaterial = FEvoContentBuilder::LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_UIPortrait"));
+		Disc->Diameter = Diameter;
+		if (!bRing) { Disc->RingWidth = Disc->Gap = 0.f; }
+		FSlateBrush Brush;
+		Brush.SetResourceObject(Disc->DiscMaterial);
+		Brush.ImageSize = FVector2D(Diameter, Diameter);
+		Disc->SetBrush(Brush);
+		Disc->SetVisibility(ESlateVisibility::HitTestInvisible);
+		return Disc;
 	}
 
 	/** Cap of a key, before the word that says what it does. */

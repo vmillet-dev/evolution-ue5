@@ -907,6 +907,21 @@ float UEvoCreatureRendererComponent::ComputeCreatureScale(const FVisualRuntime& 
 	return Set.BodyRadius * CachedSpacing * FMath::Lerp(Set.SizeScaleRange.X, Set.SizeScaleRange.Y, Genome.Get(Visual.SizeGene)) * Pose.Growth * FadeScale;
 }
 
+FLinearColor UEvoCreatureRendererComponent::ComputeBaseColour(const FVisualRuntime& Visual, const FEvoGenome& Genome)
+{
+	// Lineage hue, saturation from metabolism, slightly darker when big, paler fur in the cold.
+	const UEvoCreatureVisualSet& Set = *Visual.Set;
+	const float SizeGene = Genome.Get(Visual.SizeGene);
+	const FLinearColor Hsv(Genome.Hue * 360.f, FMath::Lerp(Set.SaturationRange.X, Set.SaturationRange.Y, Genome.Get(Visual.SaturationGene)), FMath::Lerp(Set.ValueRange.X, Set.ValueRange.Y, 1.f - SizeGene * 0.35f));
+	const FLinearColor Base = Hsv.HSVToLinearRGB();
+	return Visual.FurGene == INDEX_NONE ? Base : FMath::Lerp(Base, Set.FurColor, Genome.Get(Visual.FurGene) * Set.FurBlend);
+}
+
+FLinearColor UEvoCreatureRendererComponent::GetBodyColour(int32 Archetype, const FEvoGenome& Genome) const
+{
+	return Visuals.IsValidIndex(Archetype) && Visuals[Archetype].Set.IsValid() ? ComputeBaseColour(Visuals[Archetype], Genome) : FLinearColor::Gray;
+}
+
 void UEvoCreatureRendererComponent::AppendCreature(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FPose& Pose, FDrawChunk& Out) const
 {
 	using namespace EvoCreaturePrivate;
@@ -927,14 +942,7 @@ void UEvoCreatureRendererComponent::AppendCreature(const FVisualRuntime& Visual,
 	const float Blink = BlinkPhase > 0.965f ? 0.12f : 1.f;
 	const float Wag = FMath::Sin(Pose.Time * 9.f + IdHash * 6.f) * (0.15f + 0.35f * Pose.WalkAmount);
 
-	// Lineage hue, saturation from metabolism, slightly darker when big, paler fur in the cold.
-	const float SizeGene = Genome.Get(Visual.SizeGene);
-	const FLinearColor Hsv(Genome.Hue * 360.f, FMath::Lerp(Set.SaturationRange.X, Set.SaturationRange.Y, Genome.Get(Visual.SaturationGene)), FMath::Lerp(Set.ValueRange.X, Set.ValueRange.Y, 1.f - SizeGene * 0.35f));
-	FLinearColor Base = Hsv.HSVToLinearRGB();
-	if (Visual.FurGene != INDEX_NONE)
-	{
-		Base = FMath::Lerp(Base, Set.FurColor, Genome.Get(Visual.FurGene) * Set.FurBlend);
-	}
+	FLinearColor Base = ComputeBaseColour(Visual, Genome);
 	// Signature of the regulation of heat (phase 7E-3): coat or bare skin, raised in the cold, extremities flushed in the heat.
 	FLinearColor Extremities = Base;
 	float Girth = 1.f;
@@ -1205,6 +1213,68 @@ void UEvoCreatureRendererComponent::AppendCreature(const FVisualRuntime& Visual,
 				}
 			}
 		}
+	}
+}
+
+// ------------------------------------------------------------------------------------------------
+// Pictures of the interface
+
+bool UEvoCreatureRendererComponent::MakeStill(int32 Archetype, const FEvoGenome& Genome, const FEvoBodyPlan& Body, float Regulation, FStill& Out) const
+{
+	Out.Meshes.Reset();
+	const FVisualRuntime* Visual = Visuals.IsValidIndex(Archetype) && Visuals[Archetype].Set.IsValid() ? &Visuals[Archetype] : nullptr;
+	if (!Visual) { return false; }
+	FPose Pose;
+	// Eyes open, breath at rest, head a little raised: an animal that looks up.
+	Pose.Time = 1.f;
+	Pose.AlertAmount = 0.35f;
+	Pose.bDetail = true;
+	Pose.bThermal = EvoRendererCVars::RegulationLook.GetValueOnGameThread() != 0;
+	Pose.Regulation = Regulation;
+	FDrawChunk Chunk;
+	Chunk.Reset(NumBuffers);
+	AppendCreature(*Visual, Genome, Body, Pose, Chunk);
+	Out.Head = Chunk.Skeleton.Head.Origin;
+	Out.HeadExtent = Chunk.Skeleton.Head.Extent;
+
+	auto Take = [&](int32 Buffer, UInstancedStaticMeshComponent* Like, bool bHead)
+	{
+		FInstanceBuffer& From = Chunk.Buffers[Buffer];
+		if (!Like || From.Instances.IsEmpty()) { return; }
+		FStill::FMesh& To = Out.Meshes.AddDefaulted_GetRef();
+		To.Like = Like;
+		To.Instances = MoveTemp(From.Instances);
+		To.Data = MoveTemp(From.Data);
+		To.bHead = bHead;
+	};
+	for (int32 Piece = 0; Piece < FVisualRuntime::NumPieces; ++Piece)
+	{
+		Take(Visual->FirstBuffer + Piece, Visual->SkeletonIsm[Piece].Get(), Piece == static_cast<int32>(EEvoSkeletonPiece::Head));
+	}
+	for (int32 Part = 0; Part < Visual->Parts.Num(); ++Part)
+	{
+		// Up to the bone it hangs from.
+		int32 Root = Part;
+		while (Visual->Parts[Root].Parent != INDEX_NONE) { Root = Visual->Parts[Root].Parent; }
+		Take(Visual->FirstBuffer + FVisualRuntime::NumPieces + Part, Visual->Parts[Part].Ism.Get(), Visual->Parts[Root].Bone == 2);
+	}
+	return !Out.Meshes.IsEmpty();
+}
+
+void UEvoCreatureRendererComponent::GetVisibleGenes(int32 Archetype, TArray<int32>& Out) const
+{
+	Out.Reset();
+	if (!Visuals.IsValidIndex(Archetype)) { return; }
+	const FVisualRuntime& Visual = Visuals[Archetype];
+	auto Add = [&Out](int32 Gene) { if (Gene != INDEX_NONE) { Out.AddUnique(Gene); } };
+	for (const int32 Gene : { Visual.SizeGene, Visual.LegGene, Visual.SaturationGene, Visual.FurGene }) { Add(Gene); }
+	for (const int32 Gene : Visual.TrunkDrivers) { Add(Gene); }
+	for (const int32 Gene : Visual.HeadDrivers) { Add(Gene); }
+	for (const FPartRuntime& Part : Visual.Parts)
+	{
+		Add(Part.VisibilityGene);
+		Add(Part.OffsetGene);
+		for (const int32 Gene : Part.DriverGenes) { Add(Gene); }
 	}
 }
 

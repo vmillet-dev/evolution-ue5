@@ -10,6 +10,7 @@
 
 struct FEvoHexGrid;
 class AEvoPlanet;
+class UEvoSimulationSubsystem;
 class UMaterialInstanceDynamic;
 
 /**
@@ -52,6 +53,12 @@ public:
 
 	/** True while a heatmap replaces the biome colours. */
 	bool IsShowingHeatmap() const { return ActiveLayer.Source != EEvoHeatmapSource::Biomes; }
+
+	/** Shape of the rendered relief (copied by the painter of the small planet). */
+	const FEvoTerrainSurface& GetSurface() const { return Surface; }
+
+	/** Natural colour of a land cell, whatever map is shown, and its snow cover (0..1). */
+	FLinearColor GetNaturalGround(const UEvoSimulationSubsystem& Simulation, int32 Cell, float& OutSnow) const;
 
 	/** The map shown (its source and key), read by the wind arrows. */
 	const FEvoHeatmapLayer& GetActiveLayer() const { return ActiveLayer; }

@@ -1709,7 +1709,9 @@ Premier lot, sur la branche `interface/lot-1`, une étape par commit :
 - [x] Étape 2 : socle du style. *(`DA_UIStyle` lu par le générateur et les widgets C++ ; Jost 400, 500 et 600 avec sa licence OFL ; vitre,
   boutons, onglet, curseur, jauge et touche comparés à la planche sur `WBP_Components` ; 87 pictogrammes en `.svg` dans `Tools/Art/Icons`,
   un par outil ; flou de trois vitres : 0,1 ms de carte graphique, gardé. Le portrait rond vient avec l'étape 3)*
-- [ ] Étape 3 : portraits 3D des espèces et petite planète, coût mesuré, montrés au propriétaire avant la suite.
+- [ ] Étape 3 : portraits 3D des espèces et petite planète, coût mesuré, montrés au propriétaire avant la suite. *(en cours : faits, contrôlés et
+  mesurés ; dix portraits, la ligne du bas et la petite planète coûtent 0,09 à 0,16 ms par image avec 2 000 animaux ; attend l'accord du
+  propriétaire)*
 - [ ] Étape 4 : le HUD au repos.
 - [ ] Étape 5 : barre d'outils en six familles, réglages et leviers sur un plateau de taille fixe.
 - [ ] Étape 6 : trouver les animaux, carte de l'animal reliée à lui.

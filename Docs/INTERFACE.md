@@ -150,11 +150,19 @@ retrouvés » se choisit ; quitter puis reprendre retrouve la même minute.
 accompagner le jeu distribué.
 
 ### Étape 3 : les deux risques techniques, en petit
-- [ ] Le portrait 3D d'une espèce. Rien n'existe : `EvoPortrait` dessine un profil plat, à ne pas réutiliser. Piste : assembler le corps moyen avec
+- [x] Le portrait 3D d'une espèce. Rien n'existe : `EvoPortrait` dessine un profil plat, à ne pas réutiliser. Piste : assembler le corps moyen avec
       `EvoSkeleton::Build`, le photographier une fois dans une texture, et recommencer seulement si l'espèce a vraiment changé.
-- [ ] La petite planète, avec un point par troupeau et un clic pour s'y rendre. Piste : une image rafraîchie rarement plutôt qu'une seconde vue en continu.
+- [x] La petite planète, avec un point par troupeau et un clic pour s'y rendre. Piste : une image rafraîchie rarement plutôt qu'une seconde vue en continu.
 
 *Vérifier :* coût mesuré avec 10 espèces à l'écran et 2 000 animaux. Montrer le résultat au propriétaire avant de continuer : tout le HUD en dépend.
+
+*Fait :* `UEvoPortraitSubsystem` photographie un vrai animal (l'adulte le plus proche de la moyenne de l'espèce) dans une petite scène à part, une photo par
+image au plus, reprise seulement si l'apparence de l'espèce a bougé ; cadrage et lumière se règlent dans `DA_UIStyle > Portraits`. `UEvoPortraitDisc` est le
+portrait rond des widgets. `UEvoMiniPlanetWidget` (`WBP_MiniPlanet`) enroule sur un globe une carte peinte de temps en temps sur un autre fil
+(`FEvoGlobePainter`) ; `UEvoHerdSubsystem` groupe les troupeaux, une espèce par image. Les deux idées de la note ont changé en route : pas de corps « moyen »
+(deux corps à pattes différentes n'ont pas de moyenne) et aucune seconde vue de la planète, même rare. Coût : `interface_cost.txt` ; contrôles :
+`-Checks interface_portraits` ; dix espèces d'un coup : `evo.Menagerie`.
+*À savoir :* à 320 px, le cou montre ses anneaux et l'œil ses facettes. Invisible aux tailles du HUD (36 à 72 px) ; à reprendre avec la fiche de l'animal.
 
 ### Étape 4 : le HUD au repos (`Main`)
 - [ ] En haut : objectif à gauche, saison et vitesse au centre, recherche et menu à droite, sur un simple dégradé.

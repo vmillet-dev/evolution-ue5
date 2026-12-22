@@ -24,6 +24,8 @@
 #include "Materials/MaterialExpressionTransform.h"
 #include "Materials/MaterialExpressionObjectPositionWS.h"
 #include "Materials/MaterialExpressionCameraPositionWS.h"
+#include "Materials/MaterialExpressionTextureObjectParameter.h"
+#include "Engine/Texture2D.h"
 #include "UObject/Package.h"
 
 /** Small helper wrapping UMaterialEditingLibrary for readable material graphs. */
@@ -929,6 +931,103 @@ void FEvoContentBuilder::BuildMaterials()
 			F.Connect(Glow, MP_EmissiveColor);
 			F.Connect(F.Scalar(TEXT("Roughness"), 0.9f), MP_Roughness);
 			F.Finish();
+		}
+	}
+
+	// ---- Interface: disc of a portrait (UEvoPortraitDisc) and small planet (UEvoMiniPlanetWidget). Lengths are pixels at 1080p.
+	auto Interface = [](FEvoMaterialFactory& F)
+	{
+		F.Material->MaterialDomain = MD_UI;
+		F.Material->BlendMode = BLEND_Translucent;
+	};
+	auto Picture = [](FEvoMaterialFactory& F, const TCHAR* Name, EMaterialSamplerType Sampler, const TCHAR* Default)
+	{
+		auto* Node = Cast<UMaterialExpressionTextureObjectParameter>(F.Add(UMaterialExpressionTextureObjectParameter::StaticClass()));
+		Node->ParameterName = Name;
+		Node->SamplerType = Sampler;
+		Node->Texture = LoadObject<UTexture2D>(nullptr, Default);
+		return Node;
+	};
+	auto Finish = [](FEvoMaterialFactory& F, UMaterialExpression* Result)
+	{
+		UMaterialExpression* Colour = F.Custom(TEXT("Colour"), TEXT("return V.rgb;"), CMOT_Float3, { {TEXT("V"), Result} });
+		UMaterialExpression* Opacity = F.Custom(TEXT("Opacity"), TEXT("return V.a;"), CMOT_Float1, { {TEXT("V"), Result} });
+		F.Connect(Colour, MP_EmissiveColor);
+		F.Connect(Opacity, MP_Opacity);
+		F.Finish();
+	};
+	{
+		FEvoMaterialFactory F(TEXT("/Game/Materials/M_UIPortrait"));
+		if (F.IsNew())
+		{
+			Interface(F);
+			UMaterialExpression* UV = F.Add(UMaterialExpressionTextureCoordinate::StaticClass());
+			// Picture: light in RGB, and in alpha what the animal leaves free (UEvoPortraitSubsystem).
+			UMaterialExpression* Result = F.Custom(TEXT("Portrait"), TEXT(
+				"float2 P = (UV - 0.5) * Size;\n"
+				"float R = length(P), One = max(fwidth(R), 1e-3), Out = Size * 0.5;\n"
+				"float Whole = saturate((Out - R) / One);\n"
+				"float Rim = Whole * (1 - saturate((Out - RingWidth - R) / One));\n"
+				"float InnerR = Out - (RingWidth + Gap) * step(0.01, RingWidth);\n"
+				"float Disc = saturate((InnerR - R) / One);\n"
+				"float2 In = P / (2 * InnerR) + 0.5;\n"
+				"float3 Back = pow(lerp(pow(Light.rgb, 0.4545), pow(Dark.rgb, 0.4545), saturate(length(In - float2(0.5, 0.35)) / 0.82)), 2.2);\n"
+				"float4 A = Texture2DSampleBias(Picture, PictureSampler, In, -0.35);\n"
+				"A = lerp(float4(0, 0, 0, 1), A, Shown);\n"
+				"float3 C = A.rgb * Exposure;\n"
+				"C = C / (1 + 0.18 * C * C);\n"
+				"float3 Animal = Back * saturate(A.a) + C;\n"
+				"float RimA = Rim * Ring.a * (1 - Disc), Alpha = Disc + RimA;\n"
+				"return float4((Animal * Disc + Ring.rgb * RimA) / max(Alpha, 1e-4), Alpha);"),
+				CMOT_Float4, { {TEXT("UV"), UV}, {TEXT("Size"), F.Scalar(TEXT("Size"), 64.f)}, {TEXT("RingWidth"), F.Scalar(TEXT("RingWidth"), 1.5f)}, {TEXT("Gap"), F.Scalar(TEXT("Gap"), 3.f)},
+					{TEXT("Light"), F.Vector(TEXT("Light"), FLinearColor::FromSRGBColor(FColor(0x4C, 0x63, 0x67)))}, {TEXT("Dark"), F.Vector(TEXT("Dark"), FLinearColor::FromSRGBColor(FColor(0x1B, 0x2C, 0x31)))},
+					{TEXT("Ring"), F.Vector(TEXT("Ring"), FLinearColor(0.85f, 0.9f, 0.89f, 0.35f))}, {TEXT("Picture"), Picture(F, TEXT("Picture"), SAMPLERTYPE_LinearColor, TEXT("/Engine/EngineMaterials/BaseFlattenLinearColor.BaseFlattenLinearColor"))},
+					{TEXT("Shown"), F.Scalar(TEXT("Shown"), 0.f)}, {TEXT("Exposure"), F.Scalar(TEXT("Exposure"), 1.f)} });
+			// The ring reads its opacity too.
+			FEvoMaterialFactory::UseOutput(Result, 6, 5);
+			Finish(F, Result);
+		}
+	}
+	{
+		FEvoMaterialFactory F(TEXT("/Game/Materials/M_UIGlobe"));
+		if (F.IsNew())
+		{
+			Interface(F);
+			UMaterialExpression* UV = F.Add(UMaterialExpressionTextureCoordinate::StaticClass());
+			// Map: longitude across, latitude down; colour of the ground, and in alpha the height around the water line (FEvoGlobePainter).
+			UMaterialExpression* Result = F.Custom(TEXT("Globe"), TEXT(
+				"float2 P = (UV - 0.5) * Size;\n"
+				"float R = length(P), One = max(fwidth(R), 1e-3), Out = Size * 0.5;\n"
+				"float2 Q = P / Radius;\n"
+				"float Z = sqrt(saturate(1 - dot(Q, Q)));\n"
+				"float3 Dir = normalize(Right.xyz * Q.x - Up.xyz * Q.y + Front.xyz * Z);\n"
+				"float2 At = float2(atan2(Dir.y, Dir.x) / 6.2831853 + 0.5, acos(clamp(Dir.z, -1, 1)) / 3.1415927);\n"
+				"float4 M = Texture2DSampleLevel(Map, MapSampler, At, 0);\n"
+				"float H = M.a * 2 - 1;\n"
+				"float Land = smoothstep(-1, 1, H / max(fwidth(H) * 0.9, 0.012));\n"
+				"float2 Slope = float2(ddx(H), ddy(H)) / One;\n"
+				"float Relief = clamp(1 - dot(Slope, float2(0.7, 0.7)) * 4.5, 0.72, 1.3);\n"
+				"float3 Water = lerp(Shallow.rgb, Deep.rgb, saturate(-H * 1.5));\n"
+				"Water = lerp(Water, Shore.rgb, 0.5 * exp(-abs(H) * 22));\n"
+				"float3 C = lerp(Water, M.rgb * Ground.rgb * Relief, Land);\n"
+				"C *= lerp(0.42, 1.08, pow(Z, 0.55));\n"
+				"C += Air.rgb * pow(1 - Z, 3) * 0.4;\n"
+				"C = lerp(Deep.rgb, C, Ready);\n"
+				"float Globe = saturate((Radius - R) / One + 0.5);\n"
+				"float Whole = saturate((Out - R) / One), Rim = Whole * (1 - saturate((Out - RingWidth - R) / One));\n"
+				"float BackA = Whole * Back.a * (1 - Rim), RimA = Rim * Ring.a;\n"
+				"float Rest = (1 - Globe) * (BackA + RimA), Alpha = Globe + Rest;\n"
+				"return float4((C * Globe + (1 - Globe) * (Back.rgb * BackA + Ring.rgb * RimA)) / max(Alpha, 1e-4), Alpha);"),
+				CMOT_Float4, { {TEXT("UV"), UV}, {TEXT("Size"), F.Scalar(TEXT("Size"), 220.f)}, {TEXT("Radius"), F.Scalar(TEXT("Radius"), 103.f)}, {TEXT("RingWidth"), F.Scalar(TEXT("RingWidth"), 1.f)},
+					{TEXT("Right"), F.Vector(TEXT("Right"), FLinearColor(0.f, 1.f, 0.f))}, {TEXT("Up"), F.Vector(TEXT("Up"), FLinearColor(0.f, 0.f, 1.f))}, {TEXT("Front"), F.Vector(TEXT("Front"), FLinearColor(1.f, 0.f, 0.f))},
+					{TEXT("Map"), Picture(F, TEXT("Map"), SAMPLERTYPE_Color, TEXT("/Engine/EngineResources/Black.Black"))}, {TEXT("Ready"), F.Scalar(TEXT("Ready"), 0.f)},
+					{TEXT("Shallow"), F.Vector(TEXT("Shallow"), FLinearColor(0.012f, 0.32f, 0.24f))}, {TEXT("Deep"), F.Vector(TEXT("Deep"), FLinearColor(0.004f, 0.12f, 0.14f))},
+					{TEXT("Shore"), F.Vector(TEXT("Shore"), FLinearColor(0.62f, 0.68f, 0.52f))}, {TEXT("Air"), F.Vector(TEXT("Air"), FLinearColor(0.16f, 0.55f, 0.6f))},
+					{TEXT("Back"), F.Vector(TEXT("Back"), FLinearColor(0.0037f, 0.0091f, 0.0116f, 0.8f))}, {TEXT("Ring"), F.Vector(TEXT("Ring"), FLinearColor(0.76f, 0.87f, 0.87f, 0.35f))},
+					{TEXT("Ground"), F.Vector(TEXT("Ground"), FLinearColor(0.80f, 1.02f, 0.80f))} });
+			FEvoMaterialFactory::UseOutput(Result, 13, 5);
+			FEvoMaterialFactory::UseOutput(Result, 14, 5);
+			Finish(F, Result);
 		}
 	}
 }

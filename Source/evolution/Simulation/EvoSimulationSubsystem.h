@@ -304,6 +304,8 @@ public:
 
 	bool HasWorld() const { return Grid.IsValid(); }
 	const FEvoHexGrid& GetGrid() const { return *Grid; }
+	/** The same, kept alive by a reader on another thread (a new game may change grids). */
+	TSharedPtr<const FEvoHexGrid> ShareGrid() const { return Grid; }
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
 	int32 GetNumCells() const;

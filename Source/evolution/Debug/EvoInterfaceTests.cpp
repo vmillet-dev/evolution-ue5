@@ -8,7 +8,12 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"
+#include "Creatures/EvoPortraitSubsystem.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Planet/EvoHexGrid.h"
+#include "Planet/EvoPlanet.h"
+#include "UI/EvoHerdSubsystem.h"
+#include "UI/EvoMiniPlanetWidget.h"
 #include "Research/EvoResearchTree.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -22,6 +27,7 @@
 #include "Components/TextBlock.h"
 #include "Blueprint/WidgetTree.h"
 #include "Containers/Ticker.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -44,8 +50,11 @@ namespace EvoInterfaceTests
 		FVector Camera = FVector::ZeroVector;
 		FRotator View = FRotator::ZeroRotator;
 		float Altitude = 0.f;
+		int32 Pictures = 0;
 	};
 	static FState Recorded;
+	/** Cell a click on the small planet asked for. */
+	static int32 Destination = INDEX_NONE;
 
 	static FState Read(const AEvoPlayerController& Player)
 	{
@@ -56,6 +65,7 @@ namespace EvoInterfaceTests
 			Out.SimTime = Sim->GetSimTime();
 			Out.Speed = Sim->GetTimeSpeed();
 		}
+		if (const auto* Portraits = UEvoPortraitSubsystem::Get(&Player)) { Out.Pictures = Portraits->GetPicturesTaken(); }
 		if (const auto* Powers = UEvoPowerSubsystem::Get(&Player)) { Out.Undo = Powers->GetUndoCount(); }
 		Out.WorldTime = Player.GetWorld()->GetTimeSeconds();
 		Out.Tool = Player.GetSelectedPowerIndex();
@@ -142,6 +152,87 @@ namespace EvoInterfaceTests
 			// After leaving then coming back: the same minute, a few seconds later at most.
 			const float Gap = Sim->GetSimTime() - Recorded.SimTime;
 			Why = Gap >= -0.2f && Gap < 20.f ? FString() : FString::Printf(TEXT("%.1f s instead of %.1f s"), Sim->GetSimTime(), Recorded.SimTime);
+		}
+		else if (Mode == TEXT("portraits"))
+		{
+			// Every living species has its picture, all of them different. Asked at each refresh by the interface: run it with portraits on screen.
+			auto* Portraits = UEvoPortraitSubsystem::Get(&Hud);
+			TSet<const UTexture*> Seen;
+			int32 Living = 0;
+			for (const FEvoSpecies& S : Sim->GetAllSpecies())
+			{
+				if (S.bExtinct || !Sim->GetCreatures().ContainsByPredicate([&S](const FEvoCreature& C) { return C.SpeciesId == S.Id; })) { continue; }
+				++Living;
+				const UTexture* Picture = Portraits->GetSpeciesPortrait(S.Id);
+				if (!Picture) { Why += FString::Printf(TEXT("species %d has no picture; "), S.Id); }
+				else if (Seen.Contains(Picture)) { Why += FString::Printf(TEXT("species %d shows the picture of another; "), S.Id); }
+				Seen.Add(Picture);
+			}
+			if (Living == 0) { Why = TEXT("nothing lives"); }
+		}
+		else if (Mode == TEXT("animal"))
+		{
+			// The picture of one animal, asked for by the last evo.UIState.
+			auto* Portraits = UEvoPortraitSubsystem::Get(&Hud);
+			if (Sim->GetCreatures().IsEmpty() || !Portraits->GetCreaturePortrait(Sim->GetCreatures()[0].Id)) { Why = TEXT("no picture of this animal yet"); }
+		}
+		else if (Mode == TEXT("kept") || Mode == TEXT("retaken"))
+		{
+			// Nothing changed: no picture taken since the last evo.UIState. A species changed: some were.
+			const int32 Taken = UEvoPortraitSubsystem::Get(&Hud)->GetPicturesTaken() - Recorded.Pictures;
+			if ((Taken > 0) != (Mode == TEXT("retaken"))) { Why = FString::Printf(TEXT("%d pictures taken since"), Taken); }
+		}
+		else if (Mode == TEXT("globe"))
+		{
+			// The small planet: each cell of the side shown is where a click finds it again, and the herds are where their animals are. Then clicks one.
+			UEvoMiniPlanetWidget* Globe = nullptr;
+			for (TObjectIterator<UEvoMiniPlanetWidget> It; It; ++It) { if (It->GetWorld() == Hud.GetWorld() && !It->IsTemplate() && It->GetCachedWidget().IsValid() && It->IsVisible() && It->IsReady()) { Globe = *It; } }
+			const FEvoHexGrid& Grid = Sim->GetGrid();
+			int32 Tested = 0, Missed = 0, Herds = 0, Lost = 0;
+			for (int32 Cell = 0; Globe && Cell < Grid.Num(); Cell += 13)
+			{
+				bool bFront = false;
+				const FVector2D Point = Globe->Project(Grid.GetCellCenter(Cell), bFront);
+				FVector3f Back;
+				// Near the rim a pixel covers several cells.
+				if (!bFront || !Globe->Unproject(Point, Back) || FVector2D::Distance(Point, FVector2D(109.)) > 85.) { continue; }
+				++Tested;
+				Missed += Grid.FindNearestCell(Back) != Cell;
+				if (Destination == INDEX_NONE || FVector2D::Distance(Point, FVector2D(150., 70.)) < FVector2D::Distance(Globe->Project(Grid.GetCellCenter(Destination), bFront), FVector2D(150., 70.))) { Destination = Cell; }
+			}
+			for (const TPair<int32, TArray<FEvoHerd>>& Item : UEvoHerdSubsystem::Get(&Hud)->GetAll())
+			{
+				for (const FEvoHerd& Herd : Item.Value)
+				{
+					++Herds;
+					Lost += !Sim->GetCreatures().ContainsByPredicate([&](const FEvoCreature& C) { return C.SpeciesId == Herd.SpeciesId && (Grid.GetCellCenter(C.Cell) | Grid.GetCellCenter(Herd.Cell)) > FMath::Cos(3.f * Grid.GetMeanCellAngle()); });
+				}
+			}
+			UE_LOG(LogEvolution, Display, TEXT("  interface globe: %d cells tried, %d missed; %d herds, %d without animals"), Tested, Missed, Herds, Lost);
+			if (!Globe) { Why = TEXT("no small planet on screen"); }
+			else if (Tested < 40 || Missed > 0) { Why = TEXT("clicks miss their cell"); }
+			else if (Herds == 0 || Lost > 0) { Why = TEXT("herds are not where the animals are"); }
+			else
+			{
+				bool bFront = false;
+				const FGeometry& Place = Globe->GetCachedGeometry();
+				const FVector2D At = Place.LocalToAbsolute(Globe->Project(Grid.GetCellCenter(Destination), bFront));
+				Destination = Globe->GetCellAt(Globe->Project(Grid.GetCellCenter(Destination), bFront));
+				const TSet<FKey> Held = { EKeys::LeftMouseButton };
+				if (!Globe->GetCachedWidget()->OnMouseButtonDown(Place, FPointerEvent(0, At, At, Held, EKeys::LeftMouseButton, 0, FModifierKeysState())).IsEventHandled()) { Why = TEXT("the click was not taken"); }
+			}
+		}
+		else if (Mode == TEXT("there"))
+		{
+			// After the click on the small planet: the cell stands in the middle of the screen, met by the ray that goes through it.
+			const auto* Planet = Player->GetPlanet();
+			const APlayerCameraManager* View = Player->PlayerCameraManager;
+			int32 Cell = INDEX_NONE;
+			FVector Hit = FVector::ZeroVector;
+			const bool bHit = Planet->TraceCell(View->GetCameraLocation(), View->GetCameraRotation().Vector(), Cell, Hit);
+			const double Away = !bHit ? 180. : FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((Hit - Planet->GetPlanetCenter()).GetSafeNormal() | FVector(Sim->GetGrid().GetCellCenter(FMath::Max(Destination, 0))), -1., 1.)));
+			if (Destination == INDEX_NONE || Away > 3.) { Why = FString::Printf(TEXT("%.1f degrees away from cell %d"), Away, Destination); }
+			Destination = INDEX_NONE;
 		}
 		else if (Mode == TEXT("restarted"))
 		{
@@ -289,6 +380,10 @@ namespace EvoInterfaceTests
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			if (const auto* Player = PlayerOf(World)) { Recorded = Read(*Player); }
+			// The picture of an animal takes a few frames: asked for now, looked at by evo.CheckUI animal.
+			auto* Portraits = UEvoPortraitSubsystem::Get(World);
+			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			if (Portraits && Sim && !Sim->GetCreatures().IsEmpty()) { Portraits->GetCreaturePortrait(Sim->GetCreatures()[0].Id); }
 		}));
 
 	/** Keys and mouse as the viewport sends them, held for a few frames. */
@@ -337,16 +432,18 @@ namespace EvoInterfaceTests
 		}));
 
 	/** Pieces of the interface side by side with their board, every sign, or panes over the world. */
-	static FAutoConsoleCommandWithWorldAndArgs ComponentsCommand(TEXT("evo.Components"), TEXT("evo.Components board|signs|panes|close [noblur]: page of the common pieces of the interface (WBP_Components)"),
+	static FAutoConsoleCommandWithWorldAndArgs ComponentsCommand(TEXT("evo.Components"), TEXT("evo.Components board|signs|portraits|place|panes|none|close [noblur]: page of the common pieces of the interface (WBP_Components); place: over the game without its HUD; none: no interface at all"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			static TWeakObjectPtr<UUserWidget> Shown;
 			if (Shown.IsValid()) { Shown->RemoveFromParent(); }
 			auto* Player = PlayerOf(World);
 			UClass* Class = LoadObject<UClass>(nullptr, TEXT("/Game/UI/Widgets/WBP_Components.WBP_Components_C"));
+			if (Player && Player->GetHUDWidget()) { Player->GetHUDWidget()->SetVisibility(!Args.IsEmpty() && (Args[0] == TEXT("place") || Args[0] == TEXT("none")) ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible); }
 			if (!Player || !Class || Args.IsEmpty() || Args[0] == TEXT("close")) { return; }
 			Shown = CreateWidget<UUserWidget>(Player, Class);
-			for (const TPair<FString, FName>& Page : { TPair<FString, FName>(TEXT("board"), TEXT("Board")), TPair<FString, FName>(TEXT("signs"), TEXT("Signs")), TPair<FString, FName>(TEXT("panes"), TEXT("Panes")) })
+			for (const TPair<FString, FName>& Page : { TPair<FString, FName>(TEXT("board"), TEXT("Board")), TPair<FString, FName>(TEXT("signs"), TEXT("Signs")), TPair<FString, FName>(TEXT("panes"), TEXT("Panes")),
+				TPair<FString, FName>(TEXT("portraits"), TEXT("Portraits")), TPair<FString, FName>(TEXT("place"), TEXT("Place")) })
 			{
 				if (UWidget* Part = Shown->GetWidgetFromName(Page.Value)) { Part->SetVisibility(Page.Key == Args[0] ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed); }
 			}
@@ -355,6 +452,44 @@ namespace EvoInterfaceTests
 				Shown->WidgetTree->ForEachWidget([](UWidget* Widget) { if (Widget->IsA<UBackgroundBlur>()) { Widget->SetVisibility(ESlateVisibility::Collapsed); } });
 			}
 			Shown->AddToViewport(50);
+		}));
+
+	/** Many species at once, far apart in colour and in shape: what the portraits, the marks and the list of species must cope with. */
+	static FAutoConsoleCommandWithWorldAndArgs MenagerieCommand(TEXT("evo.Menagerie"), TEXT("evo.Menagerie <species> [animals of the first one] [seed]: releases species with random bodies on dry land, each less numerous than the one before (test worlds only)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const UEvoGenomeConfig* Config = Sim && Sim->HasWorld() ? Sim->GetGenomeConfig() : nullptr;
+			if (!Config) { return; }
+			const int32 Count = Args.IsEmpty() ? 10 : FCString::Atoi(*Args[0]), First = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 60;
+			FRandomStream Rng(Args.IsValidIndex(2) ? FCString::Atoi(*Args[2]) : 5);
+			TArray<int32> Land;
+			for (int32 Cell = 0; Cell < Sim->GetNumCells(); ++Cell) { if (Sim->GetAltitudes()[Cell] > 0.03f && Sim->GetAltitudes()[Cell] < 0.5f) { Land.Add(Cell); } }
+			for (int32 I = 0; I < Count && !Land.IsEmpty(); ++I)
+			{
+				const int32 Archetype = I % 4 == 3 && Sim->GetNumArchetypes() > 1 ? 1 : 0;
+				FEvoGenome Genome = Sim->MakeFounderGenome(Archetype);
+				Genome.Hue = FMath::Frac(0.92f + 0.618f * I);
+				for (int32 Gene = 0; Gene < Config->NumGenes(); ++Gene) { if (Rng.FRand() < 0.5f) { Genome.Genes[Gene] = FMath::Clamp(Genome.Genes[Gene] + Rng.FRandRange(-0.6f, 0.6f), 0.f, 1.f); } }
+				for (int32 Module = 0; Module < Config->NumModules(); ++Module) { if (Rng.FRand() < 0.35f) { Genome.SetModule(Module, Rng.RandRange(0, Config->Modules[Module].MaxLevel)); } }
+				const int32 Species = Sim->CreateSpecies(FText::GetEmpty(), Genome, Archetype);
+				Sim->SpawnCreatures(Species, Genome, Land[Rng.RandHelper(Land.Num())], FMath::Max(3, FMath::RoundToInt(First * FMath::Pow(0.78f, float(I)))), 3.f);
+			}
+			UE_LOG(LogEvolution, Display, TEXT("evo.Menagerie: %d species, %d animals"), Sim->GetAllSpecies().Num(), Sim->GetTotalPopulation());
+		}));
+
+	static FAutoConsoleCommandWithWorldAndArgs ShiftCommand(TEXT("evo.ShiftLooks"), TEXT("evo.ShiftLooks <gene> <delta>: moves a gene of the most numerous species in all its members, then measures the species again (test worlds only)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const int32 Gene = Sim && Sim->HasWorld() && Args.Num() > 1 ? Sim->GetGenomeConfig()->FindGene(*Args[0]) : INDEX_NONE;
+			if (Gene == INDEX_NONE) { UE_LOG(LogEvolution, Error, TEXT("evo.ShiftLooks: no such gene")); return; }
+			TMap<int32, int32> Living;
+			for (const FEvoCreature& C : Sim->GetCreatures()) { ++Living.FindOrAdd(C.SpeciesId); }
+			Living.ValueSort(TGreater<int32>());
+			if (Living.IsEmpty()) { return; }
+			Sim->DevShiftGene(Living.CreateConstIterator().Key(), Gene, FCString::Atof(*Args[1]));
+			Sim->RunHeadless(2.f);
 		}));
 
 	/** A full or protected disk, for the checks that nothing is left without a save. */

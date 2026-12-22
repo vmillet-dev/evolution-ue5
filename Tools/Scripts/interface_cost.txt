@@ -1,0 +1,41 @@
+# Cost of the portraits and of the small planet with ten species and 2 000 animals (step 3 of Docs/INTERFACE.md): the same view with the
+# former HUD, without any interface, then with the bottom line, ten portraits and the small planet. Twice. Alone on the machine:
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\interface_cost.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.PlantGrowthScale 8
+evo.NewGame 8919
+evo.Menagerie 9 460 5
+evo.Gallery close
+evo.Camera 0.6 20 40
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Components none
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Components place
+wait 1
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Portraits
+evo.MiniPlanet
+evo.Components close
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Components none
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Components place
+wait 1
+evo.FrameCost 3 2000 1
+wait 6.5
+# Every picture taken again during the measure: the worst case.
+evo.Portraits clear
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Portraits
+evo.MiniPlanet
+evo.Shot Cost
+wait 0.6
+evo.Quit
