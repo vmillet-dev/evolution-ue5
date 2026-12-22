@@ -43,8 +43,6 @@ public:
 	/** Changes whenever the rendered relief changes (cached heights of other visuals must be refreshed). */
 	int32 GetSurfaceVersion() const { return Surface.GetVersion(); }
 
-	const FEvoTerrainSurface& GetSurface() const { return Surface; }
-
 	/**
 	 * A point of the rendered ground inside Cell, in planet space, exactly on the drawn triangles: Sector (0..1) picks one
 	 * of the cell's fan triangles, A and B (0..1) a uniform point in it. Gives the position, the smooth normal and the

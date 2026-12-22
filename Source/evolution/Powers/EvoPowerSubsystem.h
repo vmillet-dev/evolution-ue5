@@ -74,8 +74,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Edition")
 	void ResetBrush() { SharedBrush.Reset(); ++SettingsVersion; }
 
-	bool HasCustomBrush() const { return SharedBrush.IsSet(); }
-
 	/** Altitude picked on the planet, to extend a plateau (unset: the first cell of each stroke). */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Edition")
 	void PickAltitude(int32 Cell);

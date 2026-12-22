@@ -128,7 +128,6 @@ void FEvoHexGrid::Generate(int32 InSubdivisions)
 
 	// Corners = normalised triangle centroids.
 	Corners.SetNumUninitialized(Triangles.Num());
-	CornerCells = Triangles;
 	TArray<TArray<int32>> CellTriangles;
 	CellTriangles.SetNum(NumCells);
 	for (int32 TriIndex = 0; TriIndex < Triangles.Num(); ++TriIndex)

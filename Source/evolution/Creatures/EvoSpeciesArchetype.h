@@ -97,5 +97,4 @@ public:
 	TObjectPtr<UEvoCreatureVisualSet> Visuals;
 
 	bool EatsPlants() const { return Diet != EEvoDiet::Carnivore; }
-	bool EatsMeat() const { return Diet != EEvoDiet::Herbivore; }
 };

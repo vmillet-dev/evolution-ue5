@@ -408,10 +408,8 @@ public:
 	/** Cells of the connected land a cell belongs to (0 at sea). */
 	int32 GetLandSize(int32 Cell) const { const int32 Land = GetLandId(Cell); return LandCells.IsValidIndex(Land) ? LandCells[Land] : 0; }
 	int32 GetLandCount() const { return LandCells.Num(); }
-	/** Tree cover (0..1) and fruit (biomass units) per cell; creatures living in the canopy per cell. */
+	/** Tree cover (0..1) per cell. */
 	const TArray<float>& GetTreeCover() const { return TreeCover; }
-	const TArray<float>& GetFruit() const { return Fruit; }
-	const TArray<uint16>& GetCanopyCounts() const { return LayerCount[1]; }
 	float GetSunAngle(bool bInterpolateForDisplay = false) const;
 	/** True where the sun is below the horizon (local night of the cell). */
 	bool IsCellNight(int32 Cell) const { return IsNight(Cell); }
@@ -1059,6 +1057,8 @@ private:
 	/** What the body of this animal gets out of each food (EvaluateFoodAccess in the layer of the food), worked out again only
 	 *  when the rules of the foods change. */
 	const FEvoMeal* GetMeals(FEvoCreature& C) const;
+	/** EvaluateFoodAccess, reduced to what a meal needs. */
+	FEvoMeal EvaluateMeal(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, int32 Cell, uint8 Layer) const;
 	/** Fingerprint of every setting GetMeals depends on, taken at the start of each step: settings may change during a game. */
 	uint32 ComputeMealRules() const;
 	uint32 MealRules = 1;
@@ -1072,17 +1072,8 @@ private:
 	TArray<FPrepared> Prepared;
 	int64 PreparedStep = -1;
 	void PrepareCreatures();
-	/** Weight and range of the genes that count in distances, gathered at the start of a step and valid only during it. */
-	struct FGeneScale
-	{
-		int32 Gene;
-		float Weight;
-		float Range;
-	};
-	TArray<FGeneScale, TInlineAllocator<64>> GeneScales;
-	double GeneWeights = 0.0;
-	bool bGeneScales = false;
-	void GatherGeneScales();
+	/** Weight and range of the genes that count in distances, gathered at the start of a step and set only during it. */
+	TOptional<FEvoGeneScales> GeneScales;
 	/** Body mass to the power 0.75, which the heat given off follows. */
 	static float ComputeHeatMass(float BodyMass);
 	bool IsWalkable(int32 Cell) const;

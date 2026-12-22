@@ -703,8 +703,10 @@ public:
 	/** Genotype to phenotype: traits, then the physiology derived from the core traits (environment factors give the comfort ranges). */
 	FEvoPhenotype ComputePhenotype(const FEvoGenome& Genome, const FEvoCreatureTuning& Tuning, TConstArrayView<TObjectPtr<UEvoEnvironmentFactor>> Factors) const;
 
+	/** Weights and ranges for many distances in a row. Ignored: bits of the genes left out (those research has not opened yet
+	 *  cannot tell two populations apart). */
+	FEvoGeneScales MakeGeneScales(uint64 Ignored = 0) const;
 	/** Weighted genetic distance in [0, 1] (0 = identical). */
-	/** Ignored: bits of the genes left out (those research has not opened yet cannot tell two populations apart). */
 	float GeneticDistance(const FEvoGenome& A, const FEvoGenome& B, uint64 Ignored = 0) const;
 	float GeneticDistance(const float* A, const float* B, uint64 Ignored = 0) const;
 
@@ -716,8 +718,6 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
 	FLinearColor GetGeneColor(int32 GeneIndex) const { return Genes.IsValidIndex(GeneIndex) ? Genes[GeneIndex].UIColor : FLinearColor::White; }
-
-	const FEvoGeneDefinition* GetGene(int32 GeneIndex) const { return Genes.IsValidIndex(GeneIndex) ? &Genes[GeneIndex] : nullptr; }
 
 #if WITH_EDITOR
 	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;

@@ -38,12 +38,8 @@ public:
 		return TConstArrayView<int32>(CellCorners.GetData() + Offsets[Cell], Offsets[Cell + 1] - Offsets[Cell]);
 	}
 
-	/** The three cells sharing a corner. */
-	const FIntVector& GetCornerCells(int32 Corner) const { return CornerCells[Corner]; }
-
 	const FVector3f& GetCellCenter(int32 Cell) const { return CellCenters[Cell]; }
 	const FVector3f& GetCorner(int32 Corner) const { return Corners[Corner]; }
-	int32 NumCorners() const { return Corners.Num(); }
 
 	/** Latitude in degrees, -90 (south pole) to 90 (north pole). */
 	float GetLatitude(int32 Cell) const { return Latitudes[Cell]; }
@@ -92,7 +88,6 @@ private:
 	TArray<int32> CellCorners;	// CSR, same layout as Neighbors
 
 	TArray<FVector3f> Corners;
-	TArray<FIntVector> CornerCells;
 
 	/** Scratch buffers for breadth-first searches (mutable: queries are logically const). */
 	mutable TArray<uint32> VisitStamp;

@@ -20,7 +20,6 @@ class EVOLUTION_API UEvoSliderWidget : public UEvoUserWidget
 public:
 	void Setup(int32 InIndex, const FText& InLabel, float Value, float Min, float Max, float Step);
 	int32 GetIndex() const { return Index; }
-	USlider* GetSlider() const { return Slider; }
 
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|UI")
 	FEvoSliderEvent OnMoved;

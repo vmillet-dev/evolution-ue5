@@ -120,6 +120,4 @@ struct EVOLUTION_API FEvoStakes
 
 	/** Consequences that may follow, worded as possibilities. */
 	UPROPERTY(BlueprintReadWrite, Category = "Stakes") TArray<FText> Possible;
-
-	bool ChangesMedium() const { return Submerged.Num() + Emerged.Num() + Closed.Num() + Opened.Num() > 0; }
 };

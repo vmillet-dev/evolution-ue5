@@ -300,6 +300,23 @@ struct EVOLUTION_API FEvoBodyPlan
 	float LegWebbing[8] = {};
 };
 
+/** What the genetic distance needs of the genes that count in it, side by side: weights, and ranges that make them comparable. */
+struct FEvoGeneScales
+{
+	struct FScale
+	{
+		int32 Gene;
+		float Weight;
+		float Range;
+	};
+	TArray<FScale, TInlineAllocator<EvoMaxGenes>> Scales;
+	double Weights = 0.0;
+	/** Bits of the genes left out. */
+	uint64 Ignored = 0;
+
+	EVOLUTION_API float Distance(const float* A, const float* B) const;
+};
+
 /** What a body gets out of a food eaten in that food's own layer (the terms of FEvoFoodAccess the systems of the step use). */
 struct FEvoMeal
 {

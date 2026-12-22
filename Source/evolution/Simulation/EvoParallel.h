@@ -7,8 +7,8 @@
 namespace EvoParallel
 {
 	/**
-	 * Runs Body(First, Last) over ranges of cells. Allowed only when a cell writes nothing but its own values and reads nothing
-	 * another cell writes in the same pass: the ranges end in any order, and the game must replay identically.
+	 * Runs Body(First, Last) over ranges of cells (or animals). Allowed only when each writes nothing but its own values, draws
+	 * nothing and reads nothing another writes in the same pass: the ranges end in any order, and the game must replay identically.
 	 */
 	template <typename FBody>
 	void Cells(int32 Num, const FBody& Body)

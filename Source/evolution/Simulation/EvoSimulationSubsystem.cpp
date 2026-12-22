@@ -481,8 +481,8 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 	SimTime += Dt;
 	++StepCount;
 	// Distances between genomes use the scales gathered here until the end of the step.
-	GatherGeneScales();
-	ON_SCOPE_EXIT { bGeneScales = false; };
+	GeneScales = GenomeConfig->MakeGeneScales(GeneLocks);
+	ON_SCOPE_EXIT { GeneScales.Reset(); };
 
 	// Fields of the world (phase 7E): timed apart, one sample per step.
 	double FieldMs = 0.0;

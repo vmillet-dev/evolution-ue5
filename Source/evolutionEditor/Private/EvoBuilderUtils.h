@@ -19,18 +19,6 @@ namespace EvoBuilder
 		return true;
 	}
 
-	inline bool SetBool(UObject* Object, FName Name, bool bValue)
-	{
-		FBoolProperty* Property = Object ? FindFProperty<FBoolProperty>(Object->GetClass(), Name) : nullptr;
-		if (!Property)
-		{
-			UE_LOG(LogTemp, Error, TEXT("Evolution builder: no bool property %s"), *Name.ToString());
-			return false;
-		}
-		Property->SetPropertyValue_InContainer(Object, bValue);
-		return true;
-	}
-
 	template <typename T>
 	bool SetValue(UObject* Object, FName Name, const T& Value)
 	{

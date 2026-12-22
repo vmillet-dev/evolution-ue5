@@ -45,8 +45,6 @@ public:
 	bool IsOpen() const;
 	EEvoBookPage GetPage() const { return Page; }
 	int32 GetSubject() const { return Subjects[static_cast<int32>(Page)]; }
-	/** Reading level of the life sheet (0 summary, 1 details, 2 expert). */
-	int32 GetReadingLevel() const { return ReadingLevel; }
 	/** Everything written on the right page (tests). */
 	FString GetDetailText() const;
 	UFUNCTION() void HandleAction(int32 Index);

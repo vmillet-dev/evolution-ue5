@@ -1187,20 +1187,34 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	return S;
 }
 
-float UEvoGenomeConfig::GeneticDistance(const float* A, const float* B, uint64 Ignored) const
+FEvoGeneScales UEvoGenomeConfig::MakeGeneScales(uint64 Ignored) const
 {
-	double Sum = 0.0;
-	double Weights = 0.0;
+	FEvoGeneScales Out;
+	Out.Ignored = Ignored;
 	for (int32 Index = 0; Index < NumGenes(); ++Index)
 	{
 		if ((Ignored >> Index) & 1) { continue; }
-		const float W = Genes[Index].SpeciationWeight;
-		const float Range = FMath::Max(Genes[Index].MaxValue - Genes[Index].MinValue, 0.05f);
-		const float D = (A[Index] - B[Index]) / Range;
-		Sum += W * D * D;
-		Weights += W;
+		const FEvoGeneDefinition& Gene = Genes[Index];
+		Out.Scales.Add({ Index, Gene.SpeciationWeight, FMath::Max(Gene.MaxValue - Gene.MinValue, 0.05f) });
+		Out.Weights += Gene.SpeciationWeight;
+	}
+	return Out;
+}
+
+float FEvoGeneScales::Distance(const float* A, const float* B) const
+{
+	double Sum = 0.0;
+	for (const FScale& Scale : Scales)
+	{
+		const float D = (A[Scale.Gene] - B[Scale.Gene]) / Scale.Range;
+		Sum += Scale.Weight * D * D;
 	}
 	return Weights > 0.0 ? static_cast<float>(FMath::Sqrt(Sum / Weights)) : 0.f;
+}
+
+float UEvoGenomeConfig::GeneticDistance(const float* A, const float* B, uint64 Ignored) const
+{
+	return MakeGeneScales(Ignored).Distance(A, B);
 }
 
 float UEvoGenomeConfig::GeneticDistance(const FEvoGenome& A, const FEvoGenome& B, uint64 Ignored) const

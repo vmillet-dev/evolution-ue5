@@ -166,6 +166,20 @@ uint32 UEvoSimulationSubsystem::ComputeMealRules() const
 	return FMath::Max(1u, FCrc::MemCrc32(Rules.GetData(), Rules.Num() * sizeof(float)));
 }
 
+FEvoMeal UEvoSimulationSubsystem::EvaluateMeal(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, int32 Cell, uint8 Layer) const
+{
+	FEvoFoodAccess Access;
+	FEvoMeal Meal;
+	Meal.bEaten = EvaluateFoodAccess(P, ArchetypeIndex, FoodIndex, Cell, Layer, Access);
+	Meal.DietScale = Access.DietScale;
+	Meal.Digestion = Access.Digestion;
+	Meal.Floor = Access.Floor;
+	Meal.Worth = Access.Worth;
+	Meal.RateScale = Access.RateScale;
+	Meal.Handling = Access.Handling;
+	return Meal;
+}
+
 const FEvoMeal* UEvoSimulationSubsystem::GetMeals(FEvoCreature& C) const
 {
 	FEvoPhenotype& P = C.Phenotype;
@@ -173,15 +187,7 @@ const FEvoMeal* UEvoSimulationSubsystem::GetMeals(FEvoCreature& C) const
 	{
 		for (int32 F = 0; F < Foods.Num(); ++F)
 		{
-			FEvoFoodAccess Access;
-			FEvoMeal& Meal = P.Meals[F];
-			Meal.bEaten = EvaluateFoodAccess(P, C.Archetype, F, INDEX_NONE, static_cast<uint8>(Foods[F]->Layer), Access);
-			Meal.DietScale = Access.DietScale;
-			Meal.Digestion = Access.Digestion;
-			Meal.Floor = Access.Floor;
-			Meal.Worth = Access.Worth;
-			Meal.RateScale = Access.RateScale;
-			Meal.Handling = Access.Handling;
+			P.Meals[F] = EvaluateMeal(P, C.Archetype, F, INDEX_NONE, static_cast<uint8>(Foods[F]->Layer));
 		}
 		P.MealRules = MealRules;
 	}
