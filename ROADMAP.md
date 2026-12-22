@@ -1734,7 +1734,13 @@ Premier lot, sur la branche `interface/lot-1`, une étape par commit :
   CLAUDE.md réécrits ; 14 captures dans `Docs/UI/Lot1` ; deux langues, trois hauteurs, deux tailles de texte ; 3,73 à 3,85 ms par image contre 3,95 à 4,05 avant le lot ; banc identique à `7E2`.
   Reste au propriétaire : une partie à la main, et les choix par défaut de la section 11 de la note)*
 
-Lots suivants : fiches de l'animal et de l'espèce ; livre ; menu, options, nouvelle planète et sauvegardes ; grands moments ; mode photo.
+Premier lot fusionné dans `main` le 22/12/2026. Lots suivants, une branche chacun (planches, décisions, pièges et étapes : section 12 de la note) :
+
+- [ ] Lot 2 : fiches de l'animal et de l'espèce, arbre de la vie, comparaison.
+- [ ] Lot 3 : livre (recherche, chronique, collection, partie).
+- [ ] Lot 4 : plusieurs planètes gardées, menu principal, options, nouvelle planète et défis.
+- [ ] Lot 5 : grands moments (naissance d'une espèce, planète éteinte, fin d'un défi).
+- [ ] Lot 6 : mode Observer et photos.
 
 ## Formes du vivant et animation procédurale (chantier transversal, demandé le 20/12/2026)
 

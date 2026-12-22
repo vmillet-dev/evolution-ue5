@@ -3,6 +3,8 @@
 Note de passation, écrite le 22/12/2026 (code `3ab27e0`). À lire en premier, avant les deux artefacts.
 Elle dit quoi construire, dans quel ordre, et ce qu'il ne faut pas prendre au pied de la lettre dans les maquettes.
 
+**État au 22/12/2026 :** le premier lot est terminé et fusionné dans `main` (sections 3 à 7 : ce qui a été fait, et pourquoi). La suite est à la section 12.
+
 **But du premier lot :** remplacer le HUD actuel par le HUD « Horizon » dans le style « Verre », faire une vraie pause,
 corriger les bugs listés plus bas. Les autres écrans (livre, fiches, menus, grands moments) viennent ensuite.
 
@@ -339,7 +341,8 @@ Celles de `CLAUDE.md` s'appliquent. En particulier :
 
 ## 11. Choix faits par défaut, à confirmer par le propriétaire
 
-Ne pas s'arrêter pour les attendre : appliquer le choix par défaut et le signaler dans le compte rendu.
+Ne pas s'arrêter pour les attendre : appliquer le choix par défaut et le signaler dans le compte rendu. Fin du premier lot (22/12/2026) : présentés au
+propriétaire, sans remarque de sa part. Ils sont gardés ; ceux des lots suivants sont à la section 12.
 
 | Question | Par défaut |
 |---|---|
@@ -350,6 +353,145 @@ Ne pas s'arrêter pour les attendre : appliquer le choix par défaut et le signa
 
 ## 12. Lots suivants
 
-Ordre proposé, chacun avec sa page du canevas : fiches de l'animal et de l'espèce ; livre (recherche, chronique, collection, partie) ; menu, options, nouvelle
-planète et sauvegardes ; grands moments ; mode photo. Les noms d'animaux et les sauvegardes multiples demandent un changement de format de sauvegarde : les
-décider avant de commencer leur lot.
+Écrit le 22/12/2026, à la fin du premier lot, après lecture des planches et du code. **Un lot = une branche partie de `main`** (`interface/lot-2`, `interface/lot-3`...),
+une étape = un commit qui compile, se joue et passe ses contrôles. L'ordre compte : le livre reprend la frise des fiches, les grands moments ont besoin des moments gardés.
+
+### Règles communes
+
+- Les sections 2, 8, 9 et 10 valent pour tous les lots. Les tableaux ci-dessous l'emportent sur les planches.
+- Avant de commencer un lot : lire ses planches et ses fiches de besoin, prendre les captures et les coûts « avant ». Une planche se voit en image en ôtant ses scripts et en l'ouvrant dans
+  Chrome sans fenêtre, en 1920 × 1080 ; ses images (`/_blob/<id>`) sont dans les fichiers de l'artefact.
+- Une étape marquée **à montrer** s'arrête là : captures au propriétaire, et on attend son accord avant de construire dessus.
+- Écrans pleins : tout dans `EvoGlassBuilder.cpp` et `DA_UIStyle`, plus rien dans `EvoWidgetBuilder.cpp`. Une suite `interface_<écran>.txt` par écran. Les anciennes suites passent toujours, sinon elles
+  changent dans le même commit que l'écran.
+- Fin de lot : clore comme à l'étape 9 (retirer, documenter, une capture par planche à côté de la planche), puis s'arrêter. Le propriétaire joue, et on fusionne avant le lot suivant.
+
+### Décisions pour ces lots
+
+| Question | Choix par défaut |
+|---|---|
+| Un nom pour chaque animal ? | Oui, dès le lot 2. Il se calcule à partir du numéro de l'animal, à l'affichage : rien dans la sauvegarde, rien dans la simulation. Le même nom partout (carte, nouvelles, fiches). Le joueur ne le change pas ; il renomme les espèces, comme aujourd'hui |
+| Un nom pour chaque planète ? | Oui, tiré de la graine, dès le lot 3. Le changer demande un champ de sauvegarde : au lot 4 |
+| Plusieurs planètes gardées ? | Oui, au lot 4 : chaque planète a ses emplacements et quelques moments. La partie actuelle devient la première, sans rien effacer |
+| Onglet Son des options | Absent tant que le jeu n'a aucun son |
+| « Couleurs du monde » des options | Absent : le rendu du monde est un autre sujet |
+| « Voir comme lui » | Absent : rien ne le permet dans le jeu |
+
+### Lot 2 : les fiches
+
+Planches de la page « 2. Fiches », avec `BesoinAnimal`, `BesoinEspece`, `BesoinComparer`.
+
+| Planches | Remplace | Données : déjà là ou à créer |
+|---|---|---|
+| `FicheAnimal`, `FicheAnimalCorps`, `FicheAnimalFamille`, `FicheAnimalMilieu` (un écran, quatre onglets) | Fiche de vie du livre (`EvoBookLife.cpp`) et ses trois niveaux de lecture | Là : `GetNeeds`, `EvoTell`, `GetFamily`, `FEvoGeneOrigins`, `GetFactorFit`, `EvaluatePerformance`. À créer : l'animal en grand, l'écart à la moyenne de son espèce, le prix de chaque atout, son nom |
+| `FicheEspece` | Page d'une espèce du codex (`EvoBookSpecies.cpp`) | Là : `SelectionReport`, part des aliments, `PopulationHistory`, `GetSpeciesEvents`, `RenameSpecies`. À créer : les phrases, les événements plantés sur la courbe |
+| `FicheLignee` | `WBP_Lineage` | Là : `GetSpeciesAncestry`, `DescribeSplit`, `AncestorForms`, dates de naissance et de fin. À créer : l'arbre couché dans le temps, trois corps en 3D à la même échelle |
+| `Comparer` | `ComparisonPanel` du HUD | Là : `ComparePopulations`. À créer : la phrase du résultat, les barres triées par écart |
+
+Pièges :
+- `UEvoPortraitSubsystem` ne photographie que des vivants, en 700 × 420. Il faut aussi photographier un **génome gardé** (ancêtres, animaux remarquables), plus grand, et à une échelle commune.
+- Un parent mort n'a plus de génome : le registre garde ses parents, ses dates et la cause. Montrer le portrait gris de son espèce, jamais un corps inventé.
+- « Échappé belle », « Sa première nuit » et les trois photos de la planche ne sont enregistrés nulle part. La frise de vie montre ce qui est su : naissance, âge adulte, petits, aujourd'hui, fin probable.
+- Au niveau Détail, la fiche de vie actuelle relit un tiers des cases de la planète cinq fois par seconde. Compter une fois à l'ouverture, puis étaler.
+- « Les chiffres » garde **toutes** les données de l'ancienne page de l'espèce : confort, dons, planage, parasites, routes, gènes, courbes. Faire la liste avant de la retirer.
+- La même frise du temps sert à l'espèce, à la lignée, à la chronique et au bilan : un seul widget, écrit ici.
+
+- [ ] **2.1, à montrer.** L'animal en grand : anneaux du cou et facettes de l'œil corrigés, génome gardé photographié, trois formes à la même échelle, coût mesuré.
+- [ ] 2.2 Les noms, puis la fiche de l'animal et ses quatre onglets.
+- [ ] 2.3 La frise du temps et la fiche de l'espèce.
+- [ ] 2.4 L'arbre de la vie.
+- [ ] 2.5 La comparaison ; vide, elle propose de poser les colonies jumelles.
+- [ ] 2.6 Clore.
+
+### Lot 3 : le livre
+
+Planches de la page « 3. Livre », avec `BesoinRecherche`, `BesoinChronique`, `BesoinCollection`, `BesoinPartie`.
+
+| Planches | Remplace | Données : déjà là ou à créer |
+|---|---|---|
+| `Recherche`, `ChoixPiste`, `PisteOuverte` | `EvoBookResearch.cpp` | Là : `DA_ResearchTree`, `CanChooseNode`, paliers, découvertes. À créer : la place de chaque piste dans l'arbre, sa raison « utile chez toi », trois propositions à chaque palier |
+| `Chronique` | `EvoBookChronicle.cpp` | Là : gestes et suites (`FEvoFollowUp`), certitude (`EEvoLinkCertainty` : trois niveaux, trois traits), ères, premières fois, causes. À créer : les collines des populations |
+| `Collection` | `EvoBookCodex.cpp` | Là : espèces connues et disparues, `FEvoSpecimenRecord`, premières fois de `DA_Chronicle` |
+| `Partie` | `EvoBookGame.cpp` | Là : objectifs, `GetRecords`, choix de la partie |
+
+Pièges :
+- La planche `Collection` dessine les places vides en silhouettes : **refusé** (section 2). Une place vide porte un pictogramme et un indice, tirés des premières fois qui manquent encore.
+- « 7 espèces sur 24 » n'existe pas : les espèces naissent en jouant. Compter les premières fois.
+- Le registre ne connaît que six sortes de héros : premier, dernier, plus longue vie, plus grand, plus rapide, plus de petits. Ni captures, ni vallées survolées.
+- Une raison « utile chez toi » compte ce qui est là, sans rien prédire. `FEvoWorldRule` mesure déjà la planète pour les ères : s'en inspirer, et ranger la raison dans l'asset avec la piste.
+- La piste dit elle-même sa place (champs d'affichage, comme `Shelf` et `Order` des outils), et une nouvelle piste apparaît sans code. L'asset existant se complète par `UEvoResearchTree::Upgrade`.
+- La planète au centre de `Partie` est le vrai monde vu de loin, derrière la page : pas de seconde vue.
+- `FEvoGameRecord` ne garde que des résultats : des barres, pas des courbes. L'historique des événements est borné : un geste ancien peut mener à un événement oublié.
+- « Toutes mes planètes » arrive avec le lot 4 et « Mes photos » avec le lot 6. Avant, ne pas montrer ces onglets.
+- Reste du premier lot (section 6) : le bilan d'un défi affiche 40 et 39 animaux. Le nombre juste est celui de la fin.
+
+- [ ] **3.1, à montrer.** Le cadre du livre (quatre onglets) et l'arbre de recherche : toutes les pistes sur un écran, en 720 grand texte aussi.
+- [ ] 3.2 Un palier atteint : trois idées, puis la branche qui pousse. Un choix se reporte, l'arbre entier reste à un clic.
+- [ ] 3.3 La chronique.
+- [ ] 3.4 La collection.
+- [ ] 3.5 Ta planète, avec son nom.
+- [ ] 3.6 Clore.
+
+### Lot 4 : hors partie
+
+Planches de la page « 4. Hors partie » sauf la pause, avec `BesoinMenu`, `BesoinOptions`, `BesoinNouvelle`, `BesoinSauver`.
+
+| Planches | Remplace | Données : déjà là ou à créer |
+|---|---|---|
+| `Sauvegardes`, `Chargement` | Rien | Là : un emplacement par type de partie, `EvolutionBefore`, `FEvoSaveSummary`. À créer : plusieurs planètes, leurs moments, l'écran de chargement |
+| `MenuPrincipal` | `WBP_MainMenu` | Là : résumé de la dernière partie, planète de fond (`DA_Level_MenuBackground`). À créer : la planète quittée en fond |
+| `Options`, `OptionsTouches`, `OptionsJeu`, `OptionsLecture` | Langue du menu, taille du texte et arrêt automatique de la pause | Rien n'existe : ni qualité, ni affichage, ni touches à changer, ni palettes |
+| `NouveauMonde`, `Defis` | `WBP_NewGame` | Là : mondes de départ (`UEvoLevelDefinition::Starts`), modèles, records, règles des défis, réglages de `FEvoPlanetGenParams`. À créer : l'aperçu, trois curseurs, d'autres mondes |
+
+Pièges :
+- **Les sauvegardes du joueur d'abord.** Travailler sur des copies et des emplacements de test. L'ancien emplacement est copié et relu, jamais effacé. Vérifier leurs empreintes avant et après, et `TestSaves.ps1`.
+- Le contenu d'une sauvegarde ne change pas pour ranger plusieurs planètes. Les curseurs d'une nouvelle planète, si : `FEvoGameSetup` ne les garde pas, or recommencer et comparer des records exigent la même planète.
+  Champs neufs avec une valeur par défaut qui veut dire « inconnu », version 19, et d'abord un exemplaire de la version 18 dans `Tools/Fixtures/Saves`.
+- Une sauvegarde s'écrit d'un coup, sur le fil du jeu, et celle du propriétaire pèse 44,5 Mo (les exemplaires de test : 1 à 11). Mesurer l'à-coup sur une copie de celle-là, chercher ce qui
+  pèse, et borner le nombre de moments, avant d'en garder automatiquement.
+- Curseurs : eau = `OceanCoverage`, chaleur = `GlobalTemperatureOffset`, relief = `LandHeight` et `RidgeStrength`. Aperçu : la carte peinte de `FEvoGlobePainter`, sur un autre fil. Elle peut aussi servir d'affiche aux défis.
+- La vraie planète quittée derrière le menu : mesurer le temps de chargement et la mémoire. Trop cher : la planète peinte.
+- Des textes citent des touches (H, P, F, 1 à 6). Les lire dans les réglages avant de permettre d'en changer.
+- La couleur d'une espèce vient de son génome : une palette pour daltoniens change l'affichage, jamais la valeur.
+- Supprimer une planète demande confirmation et se défait.
+
+- [ ] **4.1, à montrer.** Plusieurs planètes et leurs moments, sans nouvel écran : passage de la partie actuelle, essais de panne (disque plein, arrêt au milieu), à-coup mesuré. En petit aussi, l'autre risque du lot : l'aperçu d'une nouvelle planète qui change avec ses curseurs.
+- [ ] 4.2 Mes planètes et le chargement.
+- [ ] 4.3 Le menu principal.
+- [ ] 4.4 Les options, ouvertes du menu et de la pause ; chaque réglage s'applique aussitôt.
+- [ ] 4.5 Créer sa planète, et les défis.
+- [ ] 4.6 Clore.
+
+### Lot 5 : les grands moments
+
+Planches de la page « 5. Grands moments », avec `BesoinNaissance`, `BesoinExtinction`, `BesoinDefi`.
+
+| Planches | Remplace | Données : déjà là ou à créer |
+|---|---|---|
+| `NaissanceMonde`, `Naissance` | L'arbre ouvert par une naissance majeure | Là : ralenti de `PresentSplit`, premier de la lignée (`TypeSpecimen`), `DescribeSplit`. À créer : la caméra vers lui, la rencontre |
+| `PlaneteMorte` | Une simple annonce | Là : courbes, causes des morts, outil Vie. À créer : trois images de la chute, trois suites |
+| `DefiGagne`, `DefiPerdu` | Bilan écrit du livre | Là : issue, raison et heure de fin (`FEvoGameSetup`), records. À créer : le tournant |
+
+Pièges :
+- `GenerateSpeciesName` tire dans le hasard de la **simulation**. « Un autre » nom, demandé par l'interface, a besoin de son propre tirage, sinon regarder l'écran change la partie.
+- À ×100, plusieurs espèces naissent d'affilée : une file, jamais deux rencontres. Seules les naissances majeures ouvrent la scène, et l'arrêt automatique reste au choix du joueur.
+- Le tournant se mesure (plus haut, plus bas, événement fort le plus proche). Dire ce qui s'est passé alors ; n'écrire « à cause de » que si la chronique l'a établi.
+- « Revenir à l'automne » mène à un moment gardé (lot 4). S'il n'y en a pas, ne pas proposer cette suite.
+
+- [ ] **5.1, à montrer.** Une espèce est née : la scène, puis la rencontre.
+- [ ] 5.2 La planète s'est tue.
+- [ ] 5.3 La fin d'un défi, gagné ou perdu.
+- [ ] 5.4 Clore.
+
+### Lot 6 : Observer et les photos
+
+Planche `Photo`, fiche `FichePhoto` (page « 1. En jeu »). Remplace le mode Observer actuel (touche P).
+
+Pièges :
+- L'heure de la photo ne change que la lumière affichée, et revient en sortant : les êtres vivants lisent le soleil de la simulation. `camera_check.txt` doit rester identique.
+- « Prairie du lac » n'existe pas : milieu, orientation, saison et année.
+- Les photos vont dans un dossier du joueur, avec une petite fiche. Borner leur nombre ; en supprimer une demande confirmation.
+
+- [ ] **6.1, à montrer.** Cadre, lumière, temps arrêté ou non, prise sans interface.
+- [ ] 6.2 L'album : onglet « Mes photos » de la collection, photos sur la fiche de l'animal.
+- [ ] 6.3 Clore la refonte.
