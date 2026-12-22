@@ -15,6 +15,8 @@
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Engine/World.h"
+#include "RenderTimer.h"
+#include "DynamicRHI.h"
 
 namespace EvoCVars
 {
@@ -385,9 +387,21 @@ void UEvoSimulationSubsystem::StartGame(UEvoLevelDefinition* InLevel, const FEvo
 // ------------------------------------------------------------------------------------------------
 // Time
 
+double UEvoSimulationSubsystem::ComputeFrameBudget()
+{
+	if (Config->TargetFrameRate <= 0.f) { return Config->FrameBudgetMs; }
+	// The last frame of the game thread without its steps: up at once, down slowly, so a costly frame is not followed by a worse one.
+	const double Rest = FMath::Max(0.0, FPlatformTime::ToMilliseconds(GGameThreadTime) - LastTickMs);
+	RestOfFrameMs = Rest > RestOfFrameMs ? FMath::Lerp(RestOfFrameMs, Rest, 0.5) : FMath::Lerp(RestOfFrameMs, Rest, 0.05);
+	// A frame the render thread or the graphics card holds back anyway leaves its time to the steps.
+	const double Frame = FMath::Max3(1000.0 / Config->TargetFrameRate, double(FPlatformTime::ToMilliseconds(GRenderThreadTime)), double(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0))));
+	return FMath::Clamp(Frame - RestOfFrameMs, FMath::Min(Config->MinFrameBudgetMs, Config->FrameBudgetMs), Config->FrameBudgetMs);
+}
+
 void UEvoSimulationSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	const double BudgetMs = Config ? ComputeFrameBudget() : 0.0;
 	LastTickSteps = 0;
 	LastTickMs = 0.0;
 
@@ -422,7 +436,9 @@ void UEvoSimulationSubsystem::Tick(float DeltaTime)
 		}
 		if (SplitSeconds > 0.f || IsPaused()) { break; }
 		++Steps;
-		if ((FPlatformTime::Seconds() - StartSeconds) * 1000.0 > Config->FrameBudgetMs)
+		// Stops before the step that would not fit (as long as the mean of this frame's).
+		const double SpentMs = (FPlatformTime::Seconds() - StartSeconds) * 1000.0;
+		if (SpentMs + SpentMs / Steps > BudgetMs)
 		{
 			break;
 		}

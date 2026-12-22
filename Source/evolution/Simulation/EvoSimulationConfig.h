@@ -242,6 +242,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time", meta = (ClampMin = "1"))
 	float FrameBudgetMs = 9.f;
 
+	/**
+	 * Frame rate the fast speeds keep: the steps of a frame take the time the rest of the frame leaves, between MinFrameBudgetMs
+	 * and FrameBudgetMs, so x100 slows the simulation down rather than the display. The games stay the same, step by step.
+	 * 0: always FrameBudgetMs (faster simulation, slower display).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time", meta = (ClampMin = "0"))
+	float TargetFrameRate = 144.f;
+
+	/** The least the steps of a frame may take when the rest of the frame leaves less (milliseconds). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time", meta = (ClampMin = "0.5"))
+	float MinFrameBudgetMs = 2.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Time")
 	float NormalSpeed = 1.f;
 

@@ -652,3 +652,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   2 000 animaux. `ChecksParallel.ps1` lance les autotests ensemble, sans rendu. Témoin 30 graines et 30 rejeux identiques à 7E2 ;
   139 corps et leurs articulations identiques à 7E2 ; autotests PASSED (actions, champs, effets, mains, marches, graphe du corps,
   cohérence, édition, chronique, famille, recherche, départs) ; anciennes sauvegardes chargées ; `camera_check.txt` PASSED.
+- **2026-12-22 — Performances, étape 6 : le temps des pas suit les images.** `TargetFrameRate` (144) et `MinFrameBudgetMs` (2) dans
+  `DA_SimulationConfig > Time` : à ×10 et ×100, les pas prennent le temps que l'image laisse libre, `FrameBudgetMs` (9) restant le
+  maximum. Les pas eux-mêmes ne changent pas, seule la vitesse atteinte change ; `TargetFrameRate` 0 rend l'ancien réglage.
+  Monde fertile, 1 997 animaux, 1600 × 900 : ×1 à 234 / 265 / 285 images par seconde (orbite, mi-hauteur, sol) ; ×100 demandé à
+  159 / 159 / 161 images par seconde, vitesse atteinte ×41 à ×50.

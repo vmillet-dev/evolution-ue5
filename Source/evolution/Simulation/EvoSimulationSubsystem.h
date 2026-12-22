@@ -1203,6 +1203,9 @@ private:
 	/** Observation, never read by the model. */
 	int32 LastTickSteps = 0;
 	double LastTickMs = 0.0;
+	/** What the game thread needs per frame besides the steps (milliseconds, smoothed), and the time left to the steps. */
+	double RestOfFrameMs = 0.0;
+	double ComputeFrameBudget();
 	double DroppedSeconds = 0.0;
 	FEvoStepProfile* StepProfile = nullptr;
 	bool bExperiment = false;

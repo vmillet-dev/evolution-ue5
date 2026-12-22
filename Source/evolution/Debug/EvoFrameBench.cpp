@@ -151,7 +151,7 @@ namespace EvoFrameBench
 		Current->Speed = Speed >= 100 ? EEvoTimeSpeed::VeryFast : Speed >= 10 ? EEvoTimeSpeed::Fast : Speed > 0 ? EEvoTimeSpeed::Normal : EEvoTimeSpeed::Paused;
 		Sim->SetTimeSpeed(Current->Speed);
 		TopUp(*Sim, Current->Target);
-		UE_LOG(LogEvolution, Display, TEXT("evo.FrameCost: %d animals, x%d, frame budget of the simulation %.1f ms, %d steps per frame at most"), Sim->GetTotalPopulation(), Speed, Sim->GetConfig()->FrameBudgetMs, Sim->GetConfig()->MaxStepsPerFrame);
+		UE_LOG(LogEvolution, Display, TEXT("evo.FrameCost: %d animals, x%d, frame budget of the simulation %.1f ms at most (aiming at %.0f fps), %d steps per frame at most"), Sim->GetTotalPopulation(), Speed, Sim->GetConfig()->FrameBudgetMs, Sim->GetConfig()->TargetFrameRate, Sim->GetConfig()->MaxStepsPerFrame);
 		Current->Handle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));
 	}
 
