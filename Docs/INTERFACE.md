@@ -182,18 +182,17 @@ Contrôles : `-Checks interface_hud` et `-Checks interface_species` (`evo.Shelf`
 *Règles choisies :* danger = moins d'un cinquième des meilleurs jours de l'espèce (le seuil de l'annonce), et moins de 20 animaux ou en chute ; un
 portrait change de place seulement si l'écart est net, jamais sous la souris ; les saisons sont centrées sur le jour le plus long, et la carte de la
 lumière dit la même. Textes neutres (« On peut regarder... ») : le jeu dit « vous », les planches « tu ».
-*En attendant la suite :* les familles ouvrent l'ancienne barre (étape 5), « Lentilles » l'ancien panneau (étape 7), l'étiquette de suivi reste (étape 6). Les
-messages du directeur et les nouvelles ordinaires ne s'affichent plus nulle part avant l'étape 7. Les conseils de `DA_Level_Prototype` citent encore les
-anciennes touches et l'ancienne place des cartes : à reprendre aux étapes 5 et 7.
+*En attendant la suite :* « Lentilles » ouvre l'ancien panneau (étape 7), l'étiquette de suivi reste (étape 6). Les messages du directeur et les nouvelles
+ordinaires ne s'affichent plus nulle part avant l'étape 7.
 
 ### Étape 5 : la barre d'outils et les leviers
-- [ ] Six familles, un seul plateau de taille fixe au-dessus de la ligne : les outils, puis les réglages de l'outil choisi, à la même place.
-- [ ] Touches 1 à 6 pour la famille, puis 1 à 0 pour l'outil.
-- [ ] Un niveau ne propose pas forcément les 44 outils, et la recherche en verrouille : une famille incomplète garde sa place, sans trou ni saut.
-- [ ] Les conséquences près du curseur, tirées de `FEvoStakes`. La Météorite n'annonce ni cratère ni suite possible :
+- [x] Six familles, un seul plateau de taille fixe au-dessus de la ligne : les outils, puis les réglages de l'outil choisi, à la même place.
+- [x] Touches 1 à 6 pour la famille, puis 1 à 0 pour l'outil.
+- [x] Un niveau ne propose pas forcément les 44 outils, et la recherche en verrouille : une famille incomplète garde sa place, sans trou ni saut.
+- [x] Les conséquences près du curseur, tirées de `FEvoStakes`. La Météorite n'annonce ni cratère ni suite possible :
       `UEvoAction_Impact` n'a pas de `DescribeStakes`, l'écrire.
-- [ ] La lentille utile s'allume avec l'outil et s'éteint avec lui, sans écraser celle que le joueur avait choisie.
-- [ ] Ciel, vents, météo, sols, bruit, odeur, chaleur et zone d'essai sur ce même plateau.
+- [x] La lentille utile s'allume avec l'outil et s'éteint avec lui, sans écraser celle que le joueur avait choisie.
+- [x] Ciel, vents, météo, sols, bruit, odeur, chaleur et zone d'essai sur ce même plateau.
 
 | Famille | Outils (`Content/Data/Powers`) |
 |---|---|
@@ -206,6 +205,19 @@ anciennes touches et l'ancienne place des cartes : à reprendre aux étapes 5 et
 
 *Attention :* ne pas ranger les outils en changeant leur `EEvoToolFamily`. `IsEditingTool` en dépend, et c'est lui qui rend un outil gratuit en édition
 libre : la Manne ou la Bénédiction deviendraient gratuites. Ajouter une famille d'affichage à part. Les coûts affichés viennent des assets, pas des planches.
+
+*Fait :* un outil dit lui-même sa place (`UEvoPowerDefinition` : `Shelf`, `Order`, `ShortName`, `Lens`) ; un nouvel outil apparaît donc sans code. Le plateau est
+`UEvoToolTrayWidget` (`WBP_ToolTray`), une tuile `WBP_ToolTile`, un réglage `WBP_Setting` (curseur, ou tuiles `WBP_Pick`). Un réglage (`FEvoToolSetting`) a un nom,
+une valeur en mots, un repère neutre, une échelle de couleurs ; trop nombreux, ils rétrécissent ensemble. Les enjeux (`FEvoStakes`) portent les changements
+avant → après, les espèces de la zone et combien d'animaux la valeur visée dépasse (leur propre tolérance, comptée, jamais prédite) : `WBP_StakesCard` les dit. Toutes les
+lignes tracées sur le monde passent par un seul widget (`UEvoAimWidget`), placé par `FEvoProjector` : à reprendre pour les repères de l'étape 6.
+Contrôles : `-Checks interface_tools`, `-Checks interface_locked` ; coût : `interface_tools_cost.txt`.
+*Règles choisies :* un outil qui vise une valeur (climat, vents, météo, sols) n'a que la taille du pinceau, comme sur les planches : sa force et son bord ne
+jouent plus en cachette. Poser un outil sur la planète entière oublie ce qu'il préparait. « Garder d'abord ce monde » est une case à cocher, vide à chaque fois, parce qu'elle
+remplace le monde gardé avant. Souris sur le plateau, la dernière zone visée reste tracée.
+*Écarts avec les planches :* le plateau du ciel garde la taille et la place des autres (exigence du propriétaire), la ligne du bas reste ; « L'année qui vient » montre la pousse de
+l'herbe, car les saisons du jeu ne changent pas la température ; l'axe incliné se lit par rapport à une année sans saisons.
+*En attendant la suite :* la petite légende de la lentille (planche `Vents`) vient avec l'étape 7.
 
 ### Étape 6 : trouver et rencontrer
 - [ ] Un clic sur un portrait allume l'espèce : un repère par troupeau, une flèche au bord pour l'autre face. Un second clic, ou Tab, mène au suivant.

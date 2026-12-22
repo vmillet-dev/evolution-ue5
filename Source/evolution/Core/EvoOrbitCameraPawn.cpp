@@ -116,6 +116,7 @@ void AEvoOrbitCameraPawn::Orbit(FVector2D Delta)
 	{
 		PendingOrbit += Delta;
 		bHasFocusTarget = false;
+		bTaken = true;
 		StopFollowing();
 	}
 }
@@ -123,6 +124,7 @@ void AEvoOrbitCameraPawn::Orbit(FVector2D Delta)
 void AEvoOrbitCameraPawn::Zoom(float Steps)
 {
 	TargetAltitude = FMath::Clamp(TargetAltitude * FMath::Pow(1.f - ZoomStep, Steps), MinAltitude, MaxAltitude);
+	bTaken = true;
 }
 
 void AEvoOrbitCameraPawn::FocusOnLocation(const FVector& WorldLocation, float InAltitude)
@@ -133,7 +135,7 @@ void AEvoOrbitCameraPawn::FocusOnLocation(const FVector& WorldLocation, float In
 		return;
 	}
 	FocusDirection = (WorldLocation - P->GetPlanetCenter()).GetSafeNormal();
-	bHasFocusTarget = true;
+	bHasFocusTarget = bTaken = true;
 	FollowedCreature = INDEX_NONE;
 	if (InAltitude >= 0.f)
 	{
@@ -148,6 +150,7 @@ void AEvoOrbitCameraPawn::JumpTo(const FVector& Direction, float InAltitude)
 	Orientation = FRotationMatrix::MakeFromXZ(Dir, Reference).ToQuat();
 	Altitude = TargetAltitude = FMath::Clamp(InAltitude, MinAltitude, MaxAltitude);
 	bHasFocusTarget = false;
+	bTaken = true;
 	FollowedCreature = INDEX_NONE;
 	PendingOrbit = FVector2D::ZeroVector;
 	UpdateCameraTransform();
@@ -155,8 +158,32 @@ void AEvoOrbitCameraPawn::JumpTo(const FVector& Direction, float InAltitude)
 	UE_LOG(LogEvolution, Display, TEXT("Camera jump: altitude %.2f, distance to centre %.0f (planet radius %.0f)"), Altitude, P ? FVector::Dist(GetActorLocation(), P->GetPlanetCenter()) : -1.f, P ? P->PlanetRadius : -1.f);
 }
 
+void AEvoOrbitCameraPawn::SetWholeView(bool bWhole)
+{
+	if (bWhole == bWholeView) { return; }
+	bWholeView = bWhole;
+	if (bWhole)
+	{
+		ReturnDirection = Orientation.GetAxisX();
+		ReturnAltitude = TargetAltitude;
+		// Never from above a pole: the axis is seen from the side.
+		FocusDirection = FVector(ReturnDirection.X, ReturnDirection.Y, FMath::Clamp(ReturnDirection.Z, -0.35, 0.35)).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+		TargetAltitude = FMath::Clamp(WholeAltitude, MinAltitude, MaxAltitude);
+		FollowedCreature = INDEX_NONE;
+		bHasFocusTarget = true;
+		bTaken = false;
+	}
+	else if (!bTaken)
+	{
+		FocusDirection = ReturnDirection;
+		TargetAltitude = ReturnAltitude;
+		bHasFocusTarget = true;
+	}
+}
+
 void AEvoOrbitCameraPawn::FollowCreature(int32 CreatureId)
 {
+	bTaken = true;
 	FollowedCreature = CreatureId;
 	bHasFocusTarget = false;
 	TargetAltitude = FMath::Clamp(FollowAltitude, MinAltitude, MaxAltitude);
@@ -230,6 +257,7 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 	// Smooth zoom in log space (continuous from orbit to ground).
 	const float ZoomAlpha = 1.f - FMath::Exp(-ZoomSmoothing * DeltaSeconds);
 	Altitude = FMath::Exp(FMath::Lerp(FMath::Loge(FMath::Max(Altitude, 0.001f)), FMath::Loge(FMath::Max(TargetAltitude, 0.001f)), ZoomAlpha));
+	Lift = FMath::FInterpTo(Lift, bWholeView ? WholeLift : 0.f, DeltaSeconds, FocusSpeed);
 
 	UpdateCameraTransform(FollowRadius);
 }
@@ -279,6 +307,6 @@ void AEvoOrbitCameraPawn::UpdateCameraTransform(float FollowRadius)
 	}
 
 	const FRotator Rotation = FRotationMatrix::MakeFromXZ(Focus - Position, Up).Rotator();
-	const FVector Shift = (FRotationMatrix(Rotation).GetScaledAxis(EAxis::Y) * FramingOffset.X + FRotationMatrix(Rotation).GetScaledAxis(EAxis::Z) * FramingOffset.Y) * Radius;
+	const FVector Shift = (FRotationMatrix(Rotation).GetScaledAxis(EAxis::Y) * FramingOffset.X + FRotationMatrix(Rotation).GetScaledAxis(EAxis::Z) * (FramingOffset.Y - Lift)) * Radius;
 	SetActorLocationAndRotation(Position + Shift, Rotation);
 }

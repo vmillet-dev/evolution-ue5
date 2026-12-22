@@ -24,7 +24,7 @@ public:
 	{
 		const UEvoTrack* Track = Owner.Get();
 		// A slider keeps a comfortable height for the mouse around its thin line.
-		return FVector2D(80., !Track ? 0. : Track->bSlider ? Track->HandleSize + 8. : Track->Thickness);
+		return FVector2D(80., !Track ? 0. : Track->bSlider ? Track->HandleSize + 8. : Track->bPointer ? Track->Thickness + 16. : Track->Thickness);
 	}
 
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override
@@ -50,10 +50,16 @@ public:
 		else
 		{
 			Bar(0., Width, Track->Empty, Top, Track->Thickness);
-			Bar(FMath::Min(At, Start), FMath::Max(At, Start), Track->Fill, Top, Track->Thickness);
+			if (!Track->bPointer) { Bar(FMath::Min(At, Start), FMath::Max(At, Start), Track->Fill, Top, Track->Thickness); }
 		}
 		// The value that changes nothing.
 		if (Track->Origin > 0.f) { Bar(Start - 1., Start + 1., Track->Handle, Top - 5., Track->Thickness + 10.); }
+		if (Track->Before >= 0.f)
+		{
+			const double Was = Width * FMath::Clamp(Track->Before, 0.f, 1.f);
+			Bar(Was - 1., Was + 1., UEvoUIStyle::Get().Quiet, Top - 6., Track->Thickness + 12.);
+		}
+		if (Track->bPointer) { Bar(At - 1.5, At + 1.5, Track->Handle, Top - 8., Track->Thickness + 16.); }
 		if (Track->bSlider)
 		{
 			const double D = Track->HandleSize;
@@ -131,9 +137,9 @@ void UEvoTrack::SetValue(float InValue)
 
 void UEvoTrack::MoveTo(float NewValue)
 {
-	const float Before = Value;
+	const float Old = Value;
 	SetValue(NewValue);
-	if (Value != Before) { OnMoved.Broadcast(Value); }
+	if (Value != Old) { OnMoved.Broadcast(Value); }
 }
 
 void UEvoTrack::SetOrigin(float InOrigin)
@@ -150,8 +156,16 @@ void UEvoTrack::SetFill(const FLinearColor& Colour)
 	if (Line) { Line->Invalidate(EInvalidateWidgetReason::Paint); }
 }
 
+void UEvoTrack::SetBefore(float InBefore)
+{
+	if (InBefore == Before) { return; }
+	Before = InBefore;
+	if (Line) { Line->Invalidate(EInvalidateWidgetReason::Paint); }
+}
+
 void UEvoTrack::SetScale(const TArray<FLinearColor>& Colours)
 {
+	if (Scale == Colours) { return; }
 	Scale = Colours;
 	if (Line) { Line->Invalidate(EInvalidateWidgetReason::Paint); }
 }

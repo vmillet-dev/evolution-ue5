@@ -1,0 +1,34 @@
+# Cost of the tools (step 5 of Docs/INTERFACE.md) with 2 000 animals: the same view with the HUD at rest, the tray open on its list, a tool aimed at a herd
+# (ring, thread, card of the stakes), without any interface. Twice. Alone on the machine:
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\interface_tools_cost.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.PlantGrowthScale 8
+evo.NewGame 8919
+evo.Menagerie 9 460 5
+evo.Gallery close
+evo.TestUI aim -1 0.6
+wait 2
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Shelf climate
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.TestUI tool DA_Power_Heat
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Select 0
+evo.Shelf climate
+evo.Components none
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Components close
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.TestUI tool DA_Power_Heat
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Shot ToolCost
+wait 0.6
+evo.Quit

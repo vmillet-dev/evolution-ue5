@@ -714,3 +714,13 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   avant les espèces à ×100. Coût dans la même partie, dix espèces et 2 000 animaux : 0,11 à 0,14 ms par image de plus que sans interface, 0 à 0,2 ms
   du fil de jeu (ancien HUD : 0,4 à 0,7) ; `frames_ui.txt` 4,05 à 4,07 ms contre 3,95 à 4,05 avant, dans le bruit d'une séance à l'autre. Banc identique à
   `7E2` (30 graines) ; édition, leviers, recherche, chronique, vie, départs et champs sans échec.
+- **2026-12-22 — Interface, étape 5 : la barre d'outils et les leviers.** Un plateau de 1120 × 114 px posé sur la ligne : les outils d'une famille, puis les réglages de
+  l'outil pris, à la même place et à la même taille. Deux chiffres mènent à chacun des 44 outils. Près de la zone visée, un anneau, un fil et une carte :
+  avant et après sur une échelle, les espèces qui vivent là et combien d'animaux la valeur visée dépasse, ce qui peut suivre. La lentille utile vient avec
+  l'outil et repart avec lui ; une carte choisie entre-temps reste. Ciel et saisons : la caméra recule, l'axe se tourne à la souris, l'année qui vient montre la
+  pousse de l'herbe des pôles à l'équateur. Zone d'essai : le lieu d'abord, puis la question (froid, sans chasseurs, plus rien ne repousse, à ma façon). La Météorite
+  annonce le cratère qu'elle creusera vraiment (même calcul que l'impact), les cases noyées et les animaux dessous. Anciens `WBP_PowerBar`, `WBP_PowerButton`, `WBP_Slider`
+  et favoris retirés ; conseils du niveau réécrits sans les anciennes touches. Contrôles : `interface_tools` 55 (16:9, 4:3, 720 en anglais, grand texte), `interface_locked` 8,
+  `interface` 34, `interface_hud` 41, `interface_species` 10, `ui.txt` 21, livre 8, labo 6 ; édition, leviers, recherche, chronique, vie et départs sans échec ; banc
+  identique à `7E2` (30 graines). Ils ont attrapé un texte de tuile réduit à zéro, l'axe sous la saison et l'étiquette de l'axe sur la carte de l'année en 4:3. Coût, 2 000 animaux :
+  3,62 ms par image sans interface, 3,82 à 4,19 plateau ouvert, 3,85 à 4,16 outil en main ; aucune image au-delà de 6,94 ms.

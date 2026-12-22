@@ -12,8 +12,16 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Planet/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
+#include "Powers/EvoPowerDefinition.h"
+#include "UI/EvoAimWidget.h"
 #include "UI/EvoBottomLineWidget.h"
 #include "UI/EvoCensusSubsystem.h"
+#include "UI/EvoLabCardWidget.h"
+#include "UI/EvoPickWidget.h"
+#include "UI/EvoSettingWidget.h"
+#include "UI/EvoStakesCardWidget.h"
+#include "UI/EvoToolTrayWidget.h"
+#include "UI/EvoYearCardWidget.h"
 #include "UI/EvoHerdSubsystem.h"
 #include "UI/EvoMiniPlanetWidget.h"
 #include "UI/EvoSpeciesCardWidget.h"
@@ -53,6 +61,7 @@ namespace EvoInterfaceTests
 		double WorldTime = 0.;
 		EEvoTimeSpeed Speed = EEvoTimeSpeed::Paused;
 		int32 Tool = INDEX_NONE, Map = 0, Undo = 0, Followed = INDEX_NONE;
+		EEvoShelf Shelf = EEvoShelf::None;
 		FVector Camera = FVector::ZeroVector;
 		FRotator View = FRotator::ZeroRotator;
 		float Altitude = 0.f;
@@ -63,6 +72,8 @@ namespace EvoInterfaceTests
 	static int32 Destination = INDEX_NONE;
 	/** Place of every piece of the bottom line when evo.CheckUI bar was first asked for. */
 	static TArray<FSlateRect> LinePlaces;
+	/** Place of the tray when evo.CheckUI tray was first asked for. */
+	static FSlateRect TrayPlace(0.f, 0.f, 0.f, 0.f);
 
 	static const TCHAR* const ShelfNames[] = { TEXT("none"), TEXT("land"), TEXT("climate"), TEXT("plants"), TEXT("animals"), TEXT("wonders"), TEXT("lab"), TEXT("lenses"), TEXT("species") };
 	static EEvoShelf ShelfOf(const FString& Name)
@@ -91,6 +102,7 @@ namespace EvoInterfaceTests
 		Out.WorldTime = Player.GetWorld()->GetTimeSeconds();
 		Out.Tool = Player.GetSelectedPowerIndex();
 		Out.Map = Player.GetHeatmap();
+		if (const auto* Hud = Player.GetHUDWidget()) { Out.Shelf = Hud->GetShelf(); }
 		Out.Followed = Player.GetFollowedCreature();
 		if (const auto* Camera = Cast<AEvoOrbitCameraPawn>(Player.GetPawn()))
 		{
@@ -109,6 +121,7 @@ namespace EvoInterfaceTests
 		if (A.WorldTime != B.WorldTime) { Out.Add(FString::Printf(TEXT("clock of the world %.3f > %.3f"), A.WorldTime, B.WorldTime)); }
 		if (A.Speed != B.Speed) { Out.Add(FString::Printf(TEXT("speed %d > %d"), static_cast<int32>(A.Speed), static_cast<int32>(B.Speed))); }
 		if (A.Tool != B.Tool) { Out.Add(FString::Printf(TEXT("tool %d > %d"), A.Tool, B.Tool)); }
+		if (A.Shelf != B.Shelf) { Out.Add(FString::Printf(TEXT("shelf %s > %s"), ShelfNames[static_cast<int32>(A.Shelf)], ShelfNames[static_cast<int32>(B.Shelf)])); }
 		if (A.Map != B.Map) { Out.Add(FString::Printf(TEXT("map %d > %d"), A.Map, B.Map)); }
 		if (A.Undo != B.Undo) { Out.Add(FString::Printf(TEXT("undo %d > %d"), A.Undo, B.Undo)); }
 		if (A.Followed != B.Followed) { Out.Add(FString::Printf(TEXT("followed %d > %d"), A.Followed, B.Followed)); }
@@ -439,6 +452,131 @@ namespace EvoInterfaceTests
 			}
 			if (Places.Num() != 8) { Why += FString::Printf(TEXT("%d pieces instead of 8"), Places.Num()); }
 		}
+		else if (Mode == TEXT("tray"))
+		{
+			// The tray never changes size nor place: list, settings, any family, any tool. Everything it shows stays inside, side by side.
+			UEvoToolTrayWidget* Tray = Hud.GetTray();
+			const FSlateRect Place = Tray->GetCachedGeometry().GetRenderBoundingRect();
+			if (TrayPlace.GetArea() < 1.f || (Args.IsValidIndex(1) && Args[1] == TEXT("start"))) { TrayPlace = Place; }
+			auto Same = [](const FSlateRect& A, const FSlateRect& B) { return FMath::Abs(A.Left - B.Left) < 0.6f && FMath::Abs(A.Top - B.Top) < 0.6f && FMath::Abs(A.Right - B.Right) < 0.6f && FMath::Abs(A.Bottom - B.Bottom) < 0.6f; };
+			const FSlateRect Line = Hud.GetLine()->GetCachedGeometry().GetRenderBoundingRect();
+			if (!Tray->HasAppeared() || !Tray->IsVisible()) { Why = TEXT("no tray on screen"); }
+			else if (!Same(Place, TrayPlace)) { Why = FString::Printf(TEXT("the tray stands at %.0f %.0f, %.0f x %.0f instead of %.0f %.0f, %.0f x %.0f"), Place.Left, Place.Top, Place.Right - Place.Left, Place.Bottom - Place.Top, TrayPlace.Left, TrayPlace.Top, TrayPlace.Right - TrayPlace.Left, TrayPlace.Bottom - TrayPlace.Top); }
+			else if (FMath::Abs(Place.Bottom - Line.Top) > 2.f) { Why = FString::Printf(TEXT("%.0f pixels between the tray and the line"), Line.Top - Place.Bottom); }
+			TArray<TPair<FString, FSlateRect>> Parts;
+			auto Look = [&](const UWidget* Widget) { if (Widget && Widget->IsVisible() && Widget->GetCachedGeometry().GetLocalSize().X > 1.) { Parts.Emplace(Widget->GetName(), Widget->GetCachedGeometry().GetRenderBoundingRect()); } };
+			if (Player->GetSelectedPower())
+			{
+				for (const TCHAR* Name : { TEXT("BackButton"), TEXT("Head"), TEXT("WordsPart"), TEXT("PlateauPart"), TEXT("UndoPart"), TEXT("PricePart"), TEXT("GlobalPart") }) { Look(Tray->GetWidgetFromName(Name)); }
+				for (const UEvoSettingWidget* Setting : Tray->GetSettings()) { Look(Setting); }
+			}
+			else { for (const UEvoToolTileWidget* Tile : Tray->GetTiles()) { Look(Tile); } }
+			for (int32 I = 0; I < Parts.Num(); ++I)
+			{
+				const FSlateRect& A = Parts[I].Value;
+				if (A.Left < Place.Left - 1.f || A.Right > Place.Right + 1.f || A.Top < Place.Top - 1.f || A.Bottom > Place.Bottom + 1.f) { Why += FString::Printf(TEXT("%s leaves the tray; "), *Parts[I].Key); }
+				for (int32 J = 0; J < I; ++J)
+				{
+					const FSlateRect& B = Parts[J].Value;
+					if (FMath::Min(A.Right, B.Right) - FMath::Max(A.Left, B.Left) > 1.5f && FMath::Min(A.Bottom, B.Bottom) - FMath::Max(A.Top, B.Top) > 1.5f) { Why += FString::Printf(TEXT("%s covers %s; "), *Parts[I].Key, *Parts[J].Key); }
+				}
+			}
+			if (Parts.IsEmpty()) { Why += TEXT("the tray is empty; "); }
+		}
+		else if (Mode == TEXT("stakes"))
+		{
+			// The card stands beside the zone aimed at, whole on the screen, away from the two edges; it says what the stakes say.
+			auto* Card = Cast<UEvoStakesCardWidget>(Hud.GetWidgetFromName(TEXT("StakesCard")));
+			const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect(), Place = Card->GetCachedGeometry().GetRenderBoundingRect(), Tray = Hud.GetTray()->GetCachedGeometry().GetRenderBoundingRect();
+			const FEvoStakes& Stakes = Player->GetStakes();
+			const bool bGlobal = Player->GetSelectedPower() && Player->GetSelectedPower()->IsGlobalTool();
+			if (!Card->HasAppeared() || Card->GetRenderOpacity() < 0.9f || !Player->HasStakes()) { Why = TEXT("no card of the stakes"); }
+			else if (Place.Left < Screen.Left || Place.Right > Screen.Right || Place.Top < Screen.Top || Place.Bottom > Tray.Top) { Why = FString::Printf(TEXT("the card stands at %.0f %.0f, %.0f x %.0f"), Place.Left, Place.Top, Place.Right - Place.Left, Place.Bottom - Place.Top); }
+			else if (Stakes.Title.IsEmpty() && Stakes.Changes.IsEmpty()) { Why = TEXT("the tool has no headline"); }
+			else if (!bGlobal)
+			{
+				// The middle of the zone stays in sight, and a line goes round it.
+				const auto& Lines = Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines();
+				FBox2D Ring(ForceInit);
+				for (const FEvoAimLine& Line : Lines) { if (Line.Points.Num() > 4) { for (const FVector2f& Point : Line.Points) { Ring += FVector2D(Point); } } }
+				const FVector2D Middle = Ring.bIsValid ? Hud.GetCachedGeometry().LocalToAbsolute(Ring.GetCenter()) : FVector2D::ZeroVector;
+				if (!Ring.bIsValid) { Why = TEXT("no ring around the zone"); }
+				else if (Place.ContainsPoint(FVector2f(Middle))) { Why = TEXT("the card hides the zone"); }
+			}
+			int32 Counted = 0, Strained = 0;
+			for (const FEvoStakesGroup& Group : Stakes.Groups) { Counted += Group.Count; Strained += Group.Strained; if (Group.Strained > Group.Count || (Group.Strained > 0) == Group.Strain.IsEmpty()) { Why += TEXT("a species is badly counted; "); } }
+			if (Counted != Stakes.Animals) { Why += FString::Printf(TEXT("%d animals in the species, %d in the zone; "), Counted, Stakes.Animals); }
+			UE_LOG(LogEvolution, Display, TEXT("  interface stakes: \"%s\" %s > %s, %d cells, %d animals of which %d strained"), *Stakes.Title.ToString(), Stakes.Changes.IsEmpty() ? TEXT("") : *Stakes.Changes[0].Before.ToString(),
+				Stakes.Changes.IsEmpty() ? TEXT("") : *Stakes.Changes[0].After.ToString(), Stakes.Cells.Num(), Stakes.Animals, Strained);
+		}
+		else if (Mode == TEXT("lens"))
+		{
+			// Map shown now, by its name whatever the language.
+			const TArray<FEvoHeatmapLayer> Maps = Sim->GetHeatmapLayers();
+			const FString Shown = Maps.IsValidIndex(Player->GetHeatmap()) ? Maps[Player->GetHeatmap()].Id.ToString() : FString();
+			TSet<FName> Names;
+			for (const FEvoHeatmapLayer& Map : Maps) { Names.Add(Map.Id); }
+			if (Names.Num() != Maps.Num()) { Why = FString::Printf(TEXT("%d names for %d maps; "), Names.Num(), Maps.Num()); }
+			if (Shown != (Args.IsValidIndex(1) ? Args[1] : TEXT("Biomes"))) { Why += FString::Printf(TEXT("the map is %s"), *Shown); }
+			// Each tool asks for a map that exists.
+			for (const UEvoPowerDefinition* Tool : UEvoPowerSubsystem::Get(&Hud)->GetAvailablePowers()) { if (!Tool->GetLens().IsNone() && !Names.Contains(Tool->GetLens())) { Why += FString::Printf(TEXT("%s asks for the map %s; "), *Tool->GetName(), *Tool->GetLens().ToString()); } }
+		}
+		else if (Mode == TEXT("axis"))
+		{
+			// The axis is turned with the mouse: the tilt follows, the year ahead too, and nothing changes on the planet before it is applied.
+			UEvoPowerDefinition* Tool = Player->GetSelectedPower();
+			const auto* Sky = Tool ? Tool->FindAction<UEvoAction_SetSky>() : nullptr;
+			auto* Handle = Cast<UEvoHandle>(Hud.GetWidgetFromName(TEXT("AxisHandle")));
+			if (!Sky || !Handle->IsVisible() || !Cast<UUserWidget>(Hud.GetWidgetFromName(TEXT("YearCard")))->IsVisible()) { Why = TEXT("no axis to hold"); }
+			else
+			{
+				const FGeometry& Whole = Hud.GetCachedGeometry();
+				const auto& Lines = Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines();
+				// First line: straight up, away from the middle of the planet.
+				const FVector2D Up = (FVector2D(Lines[0].Points[1]) - FVector2D(Lines[0].Points[0])).GetSafeNormal();
+				const FVector2D Middle = FVector2D(Lines[0].Points[0]) - Up * (FVector2D::Distance(FVector2D(Lines[0].Points[0]), FVector2D(Lines[0].Points[1])) / 0.32 * 0.92);
+				const float Now = Sim->GetSeasonTilt();
+				for (const float Wanted : { 0.f, 33.f, 60.f })
+				{
+					Handle->OnDragged.Broadcast(Whole.LocalToAbsolute(Middle + Up.GetRotated(Wanted) * 420.));
+					float Tilt = 0.f, Day = 0.f, Year = 0.f;
+					Sky->GetTargets(*Sim, Tilt, Day, Year);
+					if (FMath::Abs(Tilt - FMath::Min(Wanted, Sky->MaxTilt)) > 1.01f) { Why += FString::Printf(TEXT("turned to %.0f, it reads %.0f; "), Wanted, Tilt); }
+				}
+				Handle->OnDragged.Broadcast(Whole.LocalToAbsolute(Middle + Up.GetRotated(33.) * 420.));
+				if (Sim->GetSeasonTilt() != Now) { Why += TEXT("the planet changed before being asked; "); }
+				// Same yearly supply whatever the tilt, a deeper winter with it, and nothing at the equator.
+				float Sum = 0.f;
+				for (int32 Month = 0; Month < 12; ++Month) { Sum += UEvoYearCardWidget::GetGrowth(*Sim, Month, 0.95f, 33.f); }
+				if (!FMath::IsNearlyEqual(Sum, 12.f, 0.01f) || UEvoYearCardWidget::GetGrowth(*Sim, 0, 0.95f, 33.f) >= UEvoYearCardWidget::GetGrowth(*Sim, 0, 0.95f, 10.f) || UEvoYearCardWidget::GetGrowth(*Sim, 0, 0.95f, 33.f) >= UEvoYearCardWidget::GetGrowth(*Sim, 6, 0.95f, 33.f)
+					|| !FMath::IsNearlyEqual(UEvoYearCardWidget::GetGrowth(*Sim, 0, 0.f, 33.f), 1.f)) { Why += FString::Printf(TEXT("the year ahead is wrong (%.2f); "), Sum); }
+			}
+		}
+		else if (Mode == TEXT("lab"))
+		{
+			// A zone placed: its card asks a question, each answer sets the conditions, and the experiment runs with those of the last one.
+			auto* Card = Cast<UEvoLabCardWidget>(Hud.GetWidgetFromName(TEXT("LabCard")));
+			const auto* Zone = Player->GetSelectedPower() ? Player->GetSelectedPower()->FindAction<UEvoAction_ExperimentZone>() : nullptr;
+			const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect(), Place = Card->GetCachedGeometry().GetRenderBoundingRect(), Tray = Hud.GetTray()->GetCachedGeometry().GetRenderBoundingRect();
+			if (!Zone || Player->GetPlacedCell() == INDEX_NONE || !Card->HasAppeared()) { Why = TEXT("no zone placed"); }
+			else if (Place.Left < Screen.Left || Place.Right > Screen.Right || Place.Top < Screen.Top || Place.Bottom > Tray.Top) { Why = FString::Printf(TEXT("the card stands at %.0f %.0f, %.0f x %.0f"), Place.Left, Place.Top, Place.Right - Place.Left, Place.Bottom - Place.Top); }
+			else if (Card->GetQuestions().Num() != Zone->Questions.Num() + 1 || Zone->Questions.Num() < 3) { Why = TEXT("questions are missing"); }
+			else
+			{
+				for (int32 I = 0; I < Zone->Questions.Num(); ++I)
+				{
+					Cast<UButton>(Card->GetQuestions()[I]->GetWidgetFromName(TEXT("Button")))->OnClicked.Broadcast();
+					if (!Zone->Asks(Zone->Questions[I]) || !Card->GetQuestions()[I]->IsChosen()) { Why += FString::Printf(TEXT("question %d does not set its conditions; "), I); }
+				}
+				Cast<UButton>(Card->GetQuestions()[1]->GetWidgetFromName(TEXT("Button")))->OnClicked.Broadcast();
+				const int32 Zones = Sim->GetExperimentZones().Num();
+				const int32 Cell = Player->GetPlacedCell();
+				UEvoPowerSubsystem::Get(&Hud)->AddEnergy(100.f);
+				Player->RunPlacedTool();
+				if (Sim->GetExperimentZones().Num() != Zones + 1 || Sim->GetExperimentZones().Last().CenterCell != Cell || Sim->GetExperimentZones().Last().HuntingFactor != 0.f || !Sim->GetExperimentZones().Last().bExperiment) { Why += TEXT("the experiment that runs is not the one asked; "); }
+				if (Player->GetSelectedPower() || Player->GetPlacedCell() != INDEX_NONE) { Why += TEXT("the tool stays in hand; "); }
+			}
+		}
 		else if (Mode == TEXT("centre"))
 		{
 			// At rest every point between the two edges belongs to the planet, veils and announcements included; the edges do not.
@@ -461,7 +599,7 @@ namespace EvoInterfaceTests
 			if (Hud.GetShelf() != Wanted) { Why = FString::Printf(TEXT("%s is open; "), ShelfNames[static_cast<int32>(Hud.GetShelf())]); }
 			for (const UEvoShelfButtonWidget* Button : Hud.GetLine()->GetButtons())
 			{
-				if (Button->IsOpen() != (Button->Shelf == Wanted)) { Why += FString::Printf(TEXT("button %s is wrong; "), ShelfNames[static_cast<int32>(Button->Shelf)]); }
+				if (Button->IsOpen() != (Button->Shelf == Wanted || (Button->Shelf == EEvoShelf::Lenses && Player->GetHeatmap() != 0))) { Why += FString::Printf(TEXT("button %s is wrong; "), ShelfNames[static_cast<int32>(Button->Shelf)]); }
 			}
 			const auto* Card = Cast<UEvoSpeciesCardWidget>(Hud.GetWidgetFromName(TEXT("SpeciesCard")));
 			if (!Card || Card->HasAppeared() != (Wanted == EEvoShelf::Species)) { Why += TEXT("the card of the species is wrong; "); }
@@ -602,6 +740,14 @@ namespace EvoInterfaceTests
 			for (const UEvoShelfButtonWidget* One : Line->GetButtons()) { if (One->Shelf == Shelf) { Button = Cast<UButton>(One->GetWidgetFromName(TEXT("Button"))); } }
 			if (Button) { Button->OnClicked.Broadcast(); }
 			else { UE_LOG(LogEvolution, Error, TEXT("evo.Shelf: no button %s"), *Args[0]); }
+		}));
+
+	/** Clicks the planet with the tool in hand, where the checks aim (evo.TestUI aim). */
+	static FAutoConsoleCommandWithWorldAndArgs UseCommand(TEXT("evo.UseTool"), TEXT("evo.UseTool: one click of the tool in hand on the cell aimed at by evo.TestUI aim"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			auto* Player = PlayerOf(World);
+			if (Player && Player->GetHoveredCell() != INDEX_NONE) { const int32 Cell = Player->GetHoveredCell(); Player->TestStroke({ Cell }); Player->SetTestCell(Cell); }
 		}));
 
 	static FAutoConsoleCommandWithWorldAndArgs HoverCommand(TEXT("evo.Hover"), TEXT("evo.Hover <x> <y>: the mouse of the checks rests there, on a screen of 1920 x 1080; evo.Hover off: nowhere"),

@@ -100,7 +100,7 @@ void AEvoPlayerController::HandleSimulationStarted()
 	bApplyingPower = false;
 	ClearPower();
 	StopFollowing();
-	PendingConfirmCell = HoveredCell = LastClickCell = LastStrokeCell = INDEX_NONE;
+	PendingConfirmCell = PlacedCell = HoveredCell = LastClickCell = LastStrokeCell = INDEX_NONE;
 	StatusMessage = FText::GetEmpty();
 	int32 Shown = 0, Most = 0;
 	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
@@ -184,6 +184,7 @@ void AEvoPlayerController::PlayerTick(float DeltaTime)
 	}
 
 	UpdateHover();
+	UpdateLens();
 	RefreshStakes();
 	UpdateBrush();
 
@@ -202,6 +203,7 @@ void AEvoPlayerController::PlayerTick(float DeltaTime)
 
 void AEvoPlayerController::UpdateHover()
 {
+	if (HoveredCell != INDEX_NONE) { RestCell = HoveredCell; }
 	HoveredCell = TestCell;
 	if (TestCell != INDEX_NONE) { return; }
 	// Also guard a held stroke that started on the planet and crossed a panel.
@@ -210,6 +212,7 @@ void AEvoPlayerController::UpdateHover()
 		if (bApplyingPower) { HandleUsePowerCompleted(FInputActionValue()); }
 		return;
 	}
+	RestCell = INDEX_NONE;
 	const AEvoPlanet* Planet = GetPlanet();
 	FVector WorldLocation, WorldDirection;
 	if (Planet && DeprojectMousePositionToWorld(WorldLocation, WorldDirection))
@@ -228,17 +231,19 @@ void AEvoPlayerController::UpdateBrush()
 	}
 	if (const UEvoPowerDefinition* Power = GetSelectedPower())
 	{
-		const int32 Cell = PendingConfirmCell != INDEX_NONE ? PendingConfirmCell : HoveredCell;
-		if (Cell != INDEX_NONE)
+		// The sky touches every cell alike: nothing to show on the ground.
+		if (bHasStakes && (Power->IsGlobalTool() ? Stakes.Submerged.Num() + Stakes.Emerged.Num() > 0 : GetAimCell() != INDEX_NONE))
 		{
-			FLinearColor Color = PendingConfirmCell != INDEX_NONE ? ConfirmBrushColor : Power->Color;
-			Color.A = 1.f;
+			const FLinearColor Color = PendingConfirmCell != INDEX_NONE ? ConfirmBrushColor : Power->Color;
 			TMap<int32, FLinearColor> Marks;
-			for (const int32 Wet : Stakes.Submerged) { Marks.Add(Wet, SubmergedColor); }
-			for (const int32 Dry : Stakes.Emerged) { Marks.Add(Dry, EmergedColor); }
-			for (const int32 Ridge : Stakes.Closed) { Marks.Add(Ridge, RidgeColor); }
-			for (const int32 Pass : Stakes.Opened) { Marks.Add(Pass, RidgeColor); }
-			Planet->ShowFootprint(Stakes.Cells, Stakes.Weights, Color, Marks);
+			auto Mark = [&](const TArray<int32>& Cells, FLinearColor Tint) { Tint.A = MarkOpacity; for (const int32 Cell : Cells) { Marks.Add(Cell, Tint); } };
+			Mark(Stakes.Submerged, SubmergedColor);
+			Mark(Stakes.Emerged, EmergedColor);
+			Mark(Stakes.Closed, RidgeColor);
+			Mark(Stakes.Opened, RidgeColor);
+			TArray<float> Tints = Stakes.Weights;
+			for (float& Tint : Tints) { Tint *= FootprintOpacity; }
+			Planet->ShowFootprint(Stakes.Cells, Tints, Color, Marks);
 			return;
 		}
 	}
@@ -271,11 +276,64 @@ void AEvoPlayerController::SelectPower(int32 Index)
 	{
 		return;
 	}
+	if (FText Node; Index != INDEX_NONE && Powers->IsToolLocked(Powers->GetAvailablePowers()[Index], &Node))
+	{
+		ShowStatus(FText::Format(LOCTEXT("ToolClosed", "{0} opens with \"{1}\" in the research."), Powers->GetAvailablePowers()[Index]->DisplayName, Node), 4.f);
+		return;
+	}
+	if (UEvoPowerDefinition* Before = GetSelectedPower(); Before && Before->IsGlobalTool())
+	{
+		// Put down, a tool on the whole planet forgets what it was preparing: it always opens on the world as it is.
+		for (UEvoPowerAction* Action : Before->Actions) { if (Action) { Action->CancelSettings(UEvoPowerSubsystem::Get(this)); } }
+	}
 	SelectedPowerIndex = Index;
-	if (auto* Tool = UEvoPowerSubsystem::Get(this)) { Tool->FirstSite = INDEX_NONE; }
-	PendingConfirmCell = INDEX_NONE;
+	if (auto* Tool = UEvoPowerSubsystem::Get(this)) { Tool->FirstSite = INDEX_NONE; Tool->TouchSettings(); }
+	PendingConfirmCell = PlacedCell = RestCell = INDEX_NONE;
 	bApplyingPower = false;
+	UpdateLens();
 	OnSelectedPowerChanged.Broadcast(SelectedPowerIndex);
+}
+
+void AEvoPlayerController::UpdateLens()
+{
+	const UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (!Powers || !Simulation || !Simulation->HasWorld() || (LensTool == SelectedPowerIndex && LensSettings == Powers->GetSettingsVersion())) { return; }
+	const bool bOtherTool = LensTool != SelectedPowerIndex;
+	LensTool = SelectedPowerIndex;
+	LensSettings = Powers->GetSettingsVersion();
+	const UEvoPowerDefinition* Tool = GetSelectedPower();
+	const FName Wanted = Tool ? Tool->GetLens() : NAME_None;
+	if (Wanted == ToolLens && !bOtherTool) { return; }
+	const TArray<FEvoHeatmapLayer> Maps = Simulation->GetHeatmapLayers();
+	auto Find = [&Maps](FName Id) { return Id.IsNone() ? INDEX_NONE : Maps.IndexOfByPredicate([Id](const FEvoHeatmapLayer& Map) { return Map.Id == Id; }); };
+	const int32 Shown = GetHeatmap();
+	const bool bStillMine = !ToolLens.IsNone() && Shown == Find(ToolLens);
+	if (!bStillMine)
+	{
+		// The player's own map, or another one chosen while the tool was in hand: it stays theirs.
+		if (!ToolLens.IsNone() && !bOtherTool) { return; }
+		MapBefore = Maps.IsValidIndex(Shown) ? Maps[Shown].Id : NAME_None;
+	}
+	const int32 Lit = Find(Wanted);
+	if (Lit != INDEX_NONE) { SetHeatmap(Lit); }
+	else if (bStillMine) { SetHeatmap(FMath::Max(0, Find(MapBefore))); }
+	ToolLens = Lit != INDEX_NONE ? Wanted : NAME_None;
+}
+
+void AEvoPlayerController::RunPlacedTool()
+{
+	UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
+	UEvoPowerDefinition* Power = GetSelectedPower();
+	if (!Powers || !Power || PlacedCell == INDEX_NONE) { return; }
+	FText Reason;
+	Powers->BeginStroke();
+	const bool bDone = Powers->ExecutePower(Power, PlacedCell, Reason);
+	Powers->EndStroke();
+	if (!bDone) { ShowStatus(Reason); return; }
+	const auto* Zone = Power->FindAction<UEvoAction_ExperimentZone>();
+	ShowStatus(FText::Format(LOCTEXT("ExperimentRuns", "The experiment runs for {0} min. Compare the animals inside and outside from the page of their species."), FText::AsNumber(FMath::RoundToInt((Zone ? Zone->Duration : 60.f) / 60.f))), 6.f);
+	ClearPower();
 }
 
 void AEvoPlayerController::ApplySelectedPower()
@@ -332,12 +390,13 @@ void AEvoPlayerController::RefreshStakes()
 	UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	const UEvoPowerDefinition* Power = GetSelectedPower();
-	int32 Cell = PendingConfirmCell != INDEX_NONE ? PendingConfirmCell : HoveredCell;
+	int32 Cell = GetAimCell();
 	const bool bGlobal = Power && Power->IsGlobalTool();
 	if (bGlobal && Cell == INDEX_NONE) { Cell = 0; }
 	bHasStakes = Power && Powers && Simulation && Simulation->HasWorld() && Cell != INDEX_NONE;
 	if (!bHasStakes)
 	{
+		if (StakesKey != 0) { ++StakesSerial; }
 		Stakes = FEvoStakes();
 		StakesKey = 0;
 		return;
@@ -352,6 +411,7 @@ void AEvoPlayerController::RefreshStakes()
 	{
 		StakesKey = Key;
 		StakesAge = 0.f;
+		++StakesSerial;
 		Stakes = Powers->DescribeStakes(Power, Cell);
 	}
 }
@@ -375,15 +435,19 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 	FText Reason;
 	const bool bDone = Powers->ExecutePower(Power, 0, Reason);
 	Powers->EndStroke();
+	if (!bDone) { ShowStatus(Reason, 5.f); return; }
 	if (!Power->FindAction<UEvoAction_SeaLevel>())
 	{
 		// Sky and seasons (phase 7E-3): no undo, the world before is kept only when asked.
-		ShowStatus(!bDone ? Reason : bSaveFirst ? LOCTEXT("SkyDoneSaved", "The sky has changed. The world from before is kept: pause menu, Before the transformation.")
+		ShowStatus(bSaveFirst ? LOCTEXT("SkyDoneSaved", "The sky has changed. The world from before is kept: pause menu, Before the transformation.")
 			: LOCTEXT("SkyDone", "The sky has changed for the whole planet."), 5.f);
-		return;
 	}
-	ShowStatus(!bDone ? Reason : bSaveFirst ? LOCTEXT("SeaDoneSaved", "The sea has moved. The living world from before is kept: pause menu, Before the transformation.")
-		: LOCTEXT("SeaDone", "The sea has moved. Ctrl+Z gives back the shores, not the animals lost."), 5.f);
+	else
+	{
+		ShowStatus(bSaveFirst ? LOCTEXT("SeaDoneSaved", "The sea has moved. The living world from before is kept: pause menu, Before the transformation.")
+			: LOCTEXT("SeaDone", "The sea has moved. Ctrl+Z gives back the shores, not the animals lost."), 5.f);
+	}
+	ClearPower();
 }
 
 void AEvoPlayerController::TestStroke(const TArray<int32>& Path)
@@ -467,9 +531,15 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 
 	if (Power->IsGlobalTool())
 	{
-		// The whole planet is concerned: the tool bar holds the preview and the buttons that apply it.
-		ShowStatus(Power->FindAction<UEvoAction_SeaLevel>() ? LOCTEXT("SeaHelp", "Set the level, read what is at stake, then apply it from the tool bar.")
-			: LOCTEXT("SkyHelp", "Set the sky, read what is at stake, then apply it from the tool bar."), 4.f);
+		// The whole planet is concerned: the tray holds the settings and the buttons that apply them.
+		ShowStatus(LOCTEXT("GlobalHelp", "This tool works on the whole planet: set it below, then apply it there."), 4.f);
+		return;
+	}
+	if (const auto* Zone = Power->FindAction<UEvoAction_ExperimentZone>(); Zone && Zone->bAdjustable)
+	{
+		// The place first, then the question, on the card beside it.
+		PlacedCell = HoveredCell;
+		RefreshStakes();
 		return;
 	}
 	if (Power->UsesSharedBrush() && Power->GetFamily() == EEvoToolFamily::Terrain && (IsInputKeyDown(EKeys::LeftAlt) || IsInputKeyDown(EKeys::RightAlt)))
@@ -487,11 +557,11 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 			&& (PendingConfirmCell == HoveredCell || Simulation->GetGrid().GetNeighbors(PendingConfirmCell).Contains(HoveredCell));
 		if (!bConfirming)
 		{
+			// Said on the card of the stakes, beside the zone.
 			PendingConfirmCell = HoveredCell;
 			PendingConfirmTime = GetWorld()->GetTimeSeconds();
-			ShowStatus(Power->bRequiresConfirmation ? FText::Format(LOCTEXT("ConfirmPower", "{0}: click again on the zone to confirm."), Power->DisplayName)
-				: FText::Format(LOCTEXT("ConfirmFlood", "{0} cells would go under water and {1} animals there cannot swim. Click again to confirm, Esc to give up."),
-					Stakes.Submerged.Num(), Stakes.Exposed), ConfirmationTimeout);
+			Warning = Power->bRequiresConfirmation ? LOCTEXT("ConfirmPower", "Click again to confirm, Esc to give up")
+				: FText::Format(LOCTEXT("ConfirmFlood", "{0} cells go under water. Click again to confirm, Esc to give up"), Stakes.Submerged.Num());
 			return;
 		}
 		HoveredCell = PendingConfirmCell;
@@ -533,6 +603,10 @@ void AEvoPlayerController::HandleCancel(const FInputActionValue& Value)
 	{
 		PendingConfirmCell = INDEX_NONE;
 		StatusMessage = FText::GetEmpty();
+	}
+	else if (PlacedCell != INDEX_NONE)
+	{
+		PlacedCell = INDEX_NONE;
 	}
 	else if (SelectedPowerIndex != INDEX_NONE)
 	{
@@ -625,7 +699,7 @@ void AEvoPlayerController::HandleObserve(const FInputActionValue& Value)
 
 void AEvoPlayerController::HandlePowerSlot(int32 Slot)
 {
-	SelectPower(Slot);
+	if (HUDWidget) { HUDWidget->PressDigit(Slot); }
 }
 
 void AEvoPlayerController::HandleJournalEntry(const FEvoJournalEntry& Entry)

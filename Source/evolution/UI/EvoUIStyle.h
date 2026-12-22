@@ -7,6 +7,7 @@
 #include "Fonts/SlateFontInfo.h"
 #include "Styling/SlateBrush.h"
 #include "Styling/SlateTypes.h"
+#include "Simulation/EvoWorldEditTypes.h"
 #include "EvoUIStyle.generated.h"
 
 class UFont;
@@ -135,6 +136,19 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colours")
 	FLinearColor Track;
 
+	/** Scales a value is read on, evenly spaced: cold to hot, dry to wet, sea floor to peaks, dead season to full growth. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scales")
+	TArray<FLinearColor> HeatScale;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scales")
+	TArray<FLinearColor> MoistureScale;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scales")
+	TArray<FLinearColor> ReliefScale;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scales")
+	TArray<FLinearColor> GrowthScale;
+
 	/** Opacity of the glass, and of the glass under a long text. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Glass", meta = (ClampMin = "0", ClampMax = "1"))
 	float GlassOpacity = 0.8f;
@@ -226,6 +240,11 @@ public:
 	/** Backgrounds of a button. The colour of its label is given by GetLabelColour. */
 	FButtonStyle MakeButton(EEvoButtonLook Look, const FMargin& Padding = FMargin(22.f, 0.f)) const;
 	FLinearColor GetLabelColour(EEvoButtonLook Look) const { return Look == EEvoButtonLook::Solid ? Night : Ivory; }
+
+	/** Empty for a value without a scale. */
+	const TArray<FLinearColor>& GetScale(EEvoReadingScale Scale) const;
+	/** Colour of a scale at a place between 0 and 1. */
+	static FLinearColor ReadScale(const TArray<FLinearColor>& Scale, float Place);
 
 	static FLinearColor WithAlpha(const FLinearColor& Colour, float Alpha) { return FLinearColor(Colour.R, Colour.G, Colour.B, Colour.A * Alpha); }
 };

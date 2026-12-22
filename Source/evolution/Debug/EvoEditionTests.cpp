@@ -17,7 +17,7 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoHeatmapPanelWidget.h"
-#include "UI/EvoPowerBarWidget.h"
+#include "UI/EvoToolTrayWidget.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -263,7 +263,8 @@ namespace EvoEditionTests
 		Brush.Strength = 3.f;
 		R.Powers->SetBrush(Brush);
 		UE_LOG(LogEvolution, Display, TEXT("  climate: %s"), *R.Powers->DescribeStakesText(R.Powers->DescribeStakes(Local, Cell)).ToString().Replace(TEXT("\n"), TEXT(" | ")));
-		R.Stroke(TEXT("DA_Tool_Climate"), { Cell }, 6);
+		// Only the size of the brush counts for a tool that aims at a value: a held gesture gets there, whatever the strength of the others.
+		R.Stroke(TEXT("DA_Tool_Climate"), { Cell }, 14);
 		Check(FMath::IsNearlyEqual(R.Sim->GetSettledTemperature(Cell), 5.f, 0.5f), FString::Printf(TEXT("settled temperature %.1f"), R.Sim->GetSettledTemperature(Cell)));
 		R.Sim->RunHeadless(300.f);
 		Check(FMath::Abs(R.Sim->GetTemperatures()[Cell] - 5.f) < 5.f, FString::Printf(TEXT("after 5 min %.1f deg C"), R.Sim->GetTemperatures()[Cell]));
@@ -376,15 +377,13 @@ namespace EvoEditionTests
 			CheckLayers(Check, *R.Sim, TEXT("lake"));
 		}
 		R.Player->StopFollowing();
-		// The twenty actions of 5D all have a place, and only one.
+		// The twenty actions of 5D keep the nature that makes them free or not, wherever the interface shows them; each has two keys.
 		TMap<int32, int32> Places;
-		for (int32 I = 0; I < 20; ++I)
+		for (int32 I = 0; I < R.Powers->GetAvailablePowers().Num(); ++I)
 		{
 			const UEvoPowerDefinition* Tool = R.Powers->GetAvailablePowers()[I];
-			const int32 Page = UEvoPowerBarWidget::GetPage(*Tool);
-			const TArray<EEvoToolFamily> Families = UEvoPowerBarWidget::GetFamilies(Page);
-			Check(Families.IsEmpty() || Families.Contains(Tool->GetFamily()), FString::Printf(TEXT("%s has no place"), *Tool->GetName()));
-			++Places.FindOrAdd(static_cast<int32>(Tool->GetFamily()));
+			Check(UEvoToolTrayWidget::GetKeys(*R.Powers, I).Num() == 2, FString::Printf(TEXT("%s has no place"), *Tool->GetName()));
+			if (I < 20) { ++Places.FindOrAdd(static_cast<int32>(Tool->GetFamily())); }
 		}
 		Check(Places.FindRef(1) == 2 && Places.FindRef(2) == 2 && Places.FindRef(3) == 4 && Places.FindRef(4) == 2 && Places.FindRef(5) == 3 && Places.FindRef(6) == 5 && Places.FindRef(7) == 2,
 			TEXT("the twenty actions are not where the roadmap puts them"));

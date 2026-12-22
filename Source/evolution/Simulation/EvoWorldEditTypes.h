@@ -18,6 +18,17 @@ enum class EEvoSculptMode : uint8
 	Smooth		UMETA(DisplayName = "Smooth")
 };
 
+/** Colours a value is read on by the interface: cold to hot, dry to wet, sea floor to peaks, dead season to full growth. */
+UENUM(BlueprintType)
+enum class EEvoReadingScale : uint8
+{
+	None,
+	Heat,
+	Moisture,
+	Relief,
+	Growth
+};
+
 /** The one brush shared by every editing tool. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoBrush
@@ -83,6 +94,49 @@ struct EVOLUTION_API FEvoTerrainStroke
 	bool IsSeaLevel() const { return SeaBefore != SeaAfter; }
 };
 
+/** One quantity a gesture changes, before and after one pass. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoStakesChange
+{
+	GENERATED_BODY()
+
+	/** What it is ("Moisture"). */
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") FText Name;
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") FText Before;
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") FText After;
+	/** Where both stand on a scale of colours, from 0 to 1. */
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") EEvoReadingScale Scale = EEvoReadingScale::None;
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") float From = 0.f;
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") float To = 0.f;
+};
+
+/** Animals of one species living in the footprint. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoStakesGroup
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") int32 SpeciesId = INDEX_NONE;
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") int32 Count = 0;
+	/** Those of them the gesture asks too much of, and why ("too cold"): counted on their own limits, never foretold. */
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") int32 Strained = 0;
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") FText Strain;
+};
+
+/** Value of an environment factor a gesture aims at, cell by cell: compared with what each animal living there bears. */
+struct FEvoStakesAim
+{
+	int32 Factor = INDEX_NONE;
+	TMap<int32, float> Values;
+};
+
+/** Cells where the gesture itself may kill, and how it is said ("under the impact"). */
+struct FEvoStakesDanger
+{
+	TSet<int32> Cells;
+	FText Reason;
+};
+
 /**
  * What a gesture is about to touch (phase 6B): the real footprint, the altitudes before and after one pass, the cells
  * that change medium, who lives there and which resources are concerned. Facts of the moment, never a forecast.
@@ -110,13 +164,23 @@ struct EVOLUTION_API FEvoStakes
 	UPROPERTY(BlueprintReadWrite, Category = "Stakes") int32 LandsBefore = 0;
 	UPROPERTY(BlueprintReadWrite, Category = "Stakes") int32 LandsAfter = 0;
 
-	/** Living animals of the footprint, in all and per species (largest first); those standing on cells about to drown. */
+	/** Living animals of the footprint, in all and per species (largest first); those standing on cells about to drown and unable to swim. */
 	UPROPERTY(BlueprintReadWrite, Category = "Stakes") int32 Animals = 0;
 	UPROPERTY(BlueprintReadWrite, Category = "Stakes") int32 Exposed = 0;
-	TArray<TPair<int32, int32>> Populations;
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") TArray<FEvoStakesGroup> Groups;
 
-	/** Extra facts written by the actions of the tool (temperature now and target, density, duration...). */
+	/** What the gesture is, in a few words, when no number says it better ("For 3 min", "A sheltered place"). */
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") FText Title;
+
+	/** What it changes at the centre of the footprint: the first one is the headline. */
+	UPROPERTY(BlueprintReadWrite, Category = "Stakes") TArray<FEvoStakesChange> Changes;
+
+	/** Extra facts written by the actions of the tool (duration, what the climate keeps...). */
 	UPROPERTY(BlueprintReadWrite, Category = "Stakes") TArray<FText> Facts;
+
+	/** What the animals living there are compared with, filled by the actions. */
+	TArray<FEvoStakesAim> Aims;
+	TArray<FEvoStakesDanger> Dangers;
 
 	/** Consequences that may follow, worded as possibilities. */
 	UPROPERTY(BlueprintReadWrite, Category = "Stakes") TArray<FText> Possible;

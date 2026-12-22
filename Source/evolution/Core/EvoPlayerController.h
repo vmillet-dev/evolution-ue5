@@ -38,7 +38,7 @@ public:
 
 	// ---------------------------------------------------------------- Powers
 
-	/** Selects the power in slot Index (toggles off if already selected, -1 = observe mode). */
+	/** Takes a tool in hand (the same again, or -1: puts it down). One that the research has not opened yet stays where it is. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Powers")
 	void SelectPower(int32 Index);
 
@@ -53,6 +53,17 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
 	bool IsAwaitingConfirmation() const { return PendingConfirmCell != INDEX_NONE; }
+	/** What the second click would do, while it is awaited. */
+	const FText& GetWarning() const { return Warning; }
+
+	/** Middle of the zone the tool in hand would touch: the one placed, the one to confirm, or the one under the mouse (the last one while the
+	 *  mouse sets the tool). */
+	int32 GetAimCell() const { return PlacedCell != INDEX_NONE ? PlacedCell : PendingConfirmCell != INDEX_NONE ? PendingConfirmCell : HoveredCell != INDEX_NONE ? HoveredCell : RestCell; }
+
+	/** Zone of the laboratory put down and waiting for its conditions (INDEX_NONE: none). */
+	int32 GetPlacedCell() const { return PlacedCell; }
+	/** Starts the experiment on that zone. */
+	void RunPlacedTool();
 
 	// ---------------------------------------------------------------- View
 
@@ -112,6 +123,9 @@ public:
 	void RedoTerraform();
 	/** What the active tool would touch under the cursor (refreshed when the cell, the tool or its settings change). */
 	const FEvoStakes& GetStakes() const { return Stakes; }
+	/** Changes each time they are read again. */
+	int32 GetStakesSerial() const { return StakesSerial; }
+	AEvoOrbitCameraPawn* GetCameraPawn() const;
 	bool HasStakes() const { return bHasStakes; }
 	/** Applies a tool that concerns the whole planet (sea level), after its preview. bSaveFirst: keeps the living world in its own slot. */
 	void ApplyGlobalTool(bool bSaveFirst);
@@ -160,8 +174,9 @@ protected:
 	/** Cells between the last pass of the stroke and the hovered cell: a fast gesture leaves no gap. */
 	void ContinueStroke();
 	void RefreshStakes();
+	/** Lights the map of the tool in hand, and gives back the player's when it is put down (a map chosen meanwhile stays). */
+	void UpdateLens();
 	bool IsCtrlDown() const;
-	AEvoOrbitCameraPawn* GetCameraPawn() const;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UEvoInputConfig> InputConfig;
@@ -189,6 +204,13 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay")
 	FLinearColor ConfirmBrushColor = FLinearColor(1.f, 0.25f, 0.1f);
 
+	/** How much the cells of the zone aimed at are tinted, and those about to change side of the shore: the world stays legible under them. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay", meta = (ClampMin = "0", ClampMax = "1"))
+	float FootprintOpacity = 0.5f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay", meta = (ClampMin = "0", ClampMax = "1"))
+	float MarkOpacity = 0.75f;
+
 	/** Cells a gesture is about to drown, to bring out of the sea, to close or to open. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay")
 	FLinearColor SubmergedColor = FLinearColor(0.05f, 0.3f, 1.f);
@@ -215,10 +237,19 @@ private:
 	FEvoStakes Stakes;
 	bool bHasStakes = false;
 	uint32 StakesKey = 0;
+	int32 StakesSerial = 0;
+	/** Last cell aimed at, kept while the mouse is on the interface: the zone stays in sight while its settings change. */
+	int32 RestCell = INDEX_NONE;
 	float StakesAge = 0.f;
 	int32 LastStrokeCell = INDEX_NONE;
 	int32 TestCell = INDEX_NONE;
 	float PendingConfirmTime = 0.f;
+	FText Warning;
+	int32 PlacedCell = INDEX_NONE;
+	/** Map lit by the tool in hand, the one it replaced, and the settings it was read for (a lure shows the scent it lays). */
+	FName ToolLens, MapBefore;
+	int32 LensTool = INDEX_NONE;
+	int32 LensSettings = INDEX_NONE;
 	bool bApplyingPower = false;
 	float RepeatTimer = 0.f;
 	double LastClickTime = -10.0;

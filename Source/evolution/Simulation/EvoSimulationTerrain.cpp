@@ -180,6 +180,12 @@ void UEvoSimulationSubsystem::DescribeRelief(TConstArrayView<int32> Cells, TCons
 	}
 	if (!Cells.IsEmpty() && !NewAltitudes.IsEmpty())
 	{
+		// Thin air on the heights: the animals of the footprint are compared with the new ground.
+		const float Meters = GetMetersPerAltitude();
+		FEvoStakesAim Heights;
+		Heights.Factor = FindFactor(TEXT("Altitude"));
+		for (int32 Index = 0; Index < Cells.Num() && Index < NewAltitudes.Num(); ++Index) { Heights.Values.Add(Cells[Index], FMath::Max(0.f, NewAltitudes[Index]) * Meters); }
+		if (Heights.Factor != INDEX_NONE) { Stakes.Aims.Add(MoveTemp(Heights)); }
 		Stakes.bRelief = true;
 		Stakes.CentreBefore = Altitude[Cells[0]];
 		Stakes.CentreAfter = NewAltitudes[0];
@@ -192,14 +198,47 @@ void UEvoSimulationSubsystem::DescribeResidents(FEvoStakes& Stakes) const
 {
 	const TSet<int32> Zone(Stakes.Cells);
 	const TSet<int32> Drowned(Stakes.Submerged);
-	TMap<int32, int32> Counts;
+	// Per species: its animals, those asked too much, and the reasons said to them (the most frequent one is told).
+	struct FTally { int32 Count = 0, Strained = 0; TArray<TPair<FText, int32>> Reasons; };
+	TMap<int32, FTally> Tallies;
 	for (const FEvoCreature& C : Creatures)
 	{
 		if (!C.bAlive || !Zone.Contains(C.Cell)) { continue; }
-		++Counts.FindOrAdd(C.SpeciesId);
+		FTally& Tally = Tallies.FindOrAdd(C.SpeciesId);
+		++Tally.Count;
 		++Stakes.Animals;
-		Stakes.Exposed += Drowned.Contains(C.Cell) && !HasAbility(C, EEvoAdaptation::Swimming) ? 1 : 0;
+		FText Reason;
+		if (Drowned.Contains(C.Cell) && !HasAbility(C, EEvoAdaptation::Swimming))
+		{
+			++Stakes.Exposed;
+			Reason = NSLOCTEXT("EvoPowers", "StrainSwim", "unable to swim");
+		}
+		for (const FEvoStakesDanger& Danger : Stakes.Dangers) { if (Reason.IsEmpty() && Danger.Cells.Contains(C.Cell)) { Reason = Danger.Reason; } }
+		for (const FEvoStakesAim& Aim : Stakes.Aims)
+		{
+			const float* Value = Aim.Values.Find(C.Cell);
+			const UEvoEnvironmentFactor* Factor = Value && Reason.IsEmpty() ? GetFactor(Aim.Factor) : nullptr;
+			bool bAbove = false;
+			if (Factor && Factor->ComputeStress(C.Phenotype.Tolerance[Aim.Factor], *Value, bAbove) > 0.f) 
+			{
+				const FText& Said = bAbove ? Factor->TooHigh : Factor->TooLow;
+				Reason = !Said.IsEmpty() ? Said : bAbove ? Factor->HighStressName : Factor->LowStressName;
+			}
+		}
+		if (Reason.IsEmpty()) { continue; }
+		++Tally.Strained;
+		TPair<FText, int32>* Known = Tally.Reasons.FindByPredicate([&Reason](const TPair<FText, int32>& One) { return One.Key.EqualTo(Reason); });
+		if (Known) { ++Known->Value; }
+		else { Tally.Reasons.Emplace(Reason, 1); }
 	}
-	Stakes.Populations = Counts.Array();
-	Stakes.Populations.Sort([](const auto& A, const auto& B) { return A.Value != B.Value ? A.Value > B.Value : A.Key < B.Key; });
+	for (TPair<int32, FTally>& Item : Tallies)
+	{
+		FEvoStakesGroup& Group = Stakes.Groups.AddDefaulted_GetRef();
+		Group.SpeciesId = Item.Key;
+		Group.Count = Item.Value.Count;
+		Group.Strained = Item.Value.Strained;
+		Item.Value.Reasons.StableSort([](const TPair<FText, int32>& A, const TPair<FText, int32>& B) { return A.Value > B.Value; });
+		if (!Item.Value.Reasons.IsEmpty()) { Group.Strain = Item.Value.Reasons[0].Key; }
+	}
+	Stakes.Groups.Sort([](const FEvoStakesGroup& A, const FEvoStakesGroup& B) { return A.Count != B.Count ? A.Count > B.Count : A.SpeciesId < B.SpeciesId; });
 }

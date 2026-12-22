@@ -11,8 +11,6 @@
 #include "UI/EvoNewGameWidget.h"
 #include "Components/Spacer.h"
 #include "Engine/Texture2D.h"
-#include "UI/EvoPowerBarWidget.h"
-#include "UI/EvoPowerButtonWidget.h"
 #include "UI/EvoJournalWidget.h"
 #include "UI/EvoGeneBarWidget.h"
 #include "UI/EvoGraphWidget.h"
@@ -44,8 +42,6 @@
 #include "Components/ScrollBox.h"
 #include "Components/EditableTextBox.h"
 #include "Components/CheckBox.h"
-#include "Components/Slider.h"
-#include "UI/EvoSliderWidget.h"
 #include "Components/WrapBox.h"
 #include "Components/WrapBoxSlot.h"
 #include "UI/EvoChoiceButtonWidget.h"
@@ -83,49 +79,6 @@ void FEvoContentBuilder::BuildWidgets()
 	// The widgets read the style asset and its font; the pieces of the refreshed interface come first, the HUD is made of them.
 	BuildStyle();
 	BuildGlass();
-
-	// ---------------------------------------------------------------- Power button
-	{
-		F W(PathOf(TEXT("WBP_PowerButton")), UEvoPowerButtonWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UOverlay* Overlay = W.Make<UOverlay>(TEXT("Root"));
-			UBorder* Frame = W.Panel(TEXT("SelectionFrame"), FMargin(0.f), FLinearColor::White, 14.f, FLinearColor::Transparent);
-			Frame->SetBrushColor(FLinearColor(1.f, 1.f, 1.f, 0.f));
-			Frame->SetVisibility(ESlateVisibility::HitTestInvisible);
-			UOverlaySlot* FrameSlot = Overlay->AddChildToOverlay(Frame);
-			FrameSlot->SetHorizontalAlignment(HAlign_Fill);
-			FrameSlot->SetVerticalAlignment(VAlign_Fill);
-
-			UButton* Button = W.Button(TEXT("Button"), ButtonBackground, 12.f, FMargin(2.f));
-			UImage* Icon = W.Make<UImage>(TEXT("Icon"));
-			Icon->SetVisibility(ESlateVisibility::HitTestInvisible);
-			auto* Contents = W.Make<UVerticalBox>();
-			F::AddV(Contents, W.Size(Icon, 32, 32), FMargin(0, 7, 0, 2), HAlign_Center);
-			auto* Caption = W.Text(TEXT("NameText"), FText::GetEmpty(), 11, TextMain, true, ETextJustify::Center);
-			F::AddV(Contents, W.Size(Caption, 0, 42));
-			UButtonSlot* IconSlot = Cast<UButtonSlot>(Button->AddChild(Contents));
-			IconSlot->SetHorizontalAlignment(HAlign_Fill);
-			IconSlot->SetVerticalAlignment(VAlign_Center);
-			UOverlaySlot* ButtonSlot = Overlay->AddChildToOverlay(Button);
-			ButtonSlot->SetPadding(FMargin(3.f));
-			ButtonSlot->SetHorizontalAlignment(HAlign_Fill);
-			ButtonSlot->SetVerticalAlignment(VAlign_Fill);
-
-			UOverlaySlot* HotkeySlot = Overlay->AddChildToOverlay(W.Text(TEXT("HotkeyText"), FText::AsCultureInvariant(TEXT("1")), 11, TextDim, true));
-			HotkeySlot->SetPadding(FMargin(6.f, 3.f, 0.f, 0.f));
-			HotkeySlot->SetHorizontalAlignment(HAlign_Left);
-			HotkeySlot->SetVerticalAlignment(VAlign_Top);
-
-			UOverlaySlot* CostSlot = Overlay->AddChildToOverlay(W.Text(TEXT("CostText"), FText::AsCultureInvariant(TEXT("5")), 11, Gold, true));
-			CostSlot->SetPadding(FMargin(0.f, 3.f, 6.f, 0.f));
-			CostSlot->SetHorizontalAlignment(HAlign_Right);
-			CostSlot->SetVerticalAlignment(VAlign_Top);
-
-			W.SetRoot(W.Size(Overlay, 92.f, 98.f));
-			W.Finish();
-		}
-	}
 
 	// ---------------------------------------------------------------- Journal entry
 	{
@@ -173,69 +126,6 @@ void FEvoContentBuilder::BuildWidgets()
 			UBorder* Background = W.Panel(TEXT("Background"), FMargin(0.f), FLinearColor(0.f, 0.f, 0.f, 0.35f), 8.f, FLinearColor(1.f, 1.f, 1.f, 0.06f));
 			W.SetRoot(W.Size(Background, 0.f, 110.f));
 			W.Finish();
-		}
-	}
-
-	// ---------------------------------------------------------------- Labelled slider (tool settings)
-	{
-		F W(PathOf(TEXT("WBP_Slider")), UEvoSliderWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
-			F::AddV(Box, W.Text(TEXT("Label"), LOCTEXT("SliderSample", "Size 2 cells"), 11, TextMain, true, ETextJustify::Center));
-			USlider* Slider = W.Make<USlider>(TEXT("Slider"));
-			Slider->SetSliderBarColor(FLinearColor(0.16f, 0.36f, 0.33f));
-			Slider->SetSliderHandleColor(Accent);
-			F::AddV(Box, W.Size(Slider, 0.f, 20.f));
-			W.SetRoot(W.Size(Box, 138.f, 0.f));
-			W.Finish();
-		}
-	}
-
-	// ---------------------------------------------------------------- Power bar
-	{
-		F W(PathOf(TEXT("WBP_PowerBar")), UEvoPowerBarWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UBorder* Panel = W.Panel(TEXT("Panel"), FMargin(16.f, 10.f, 16.f, 12.f));
-			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
-			auto* Row = W.Make<UHorizontalBox>();
-			auto* Content = W.Make<UVerticalBox>(TEXT("ToolContent"));
-			auto* Intro = W.Make<UHorizontalBox>();
-			auto* ActionName = W.Text(TEXT("InfoTitleText"), FText::GetEmpty(), 14, Gold, true, ETextJustify::Left, 326);
-			ActionName->SetAutoWrapText(false);
-			F::AddH(Intro, ActionName, FMargin(0,0,18,0));
-			F::AddH(Intro, W.Text(TEXT("InfoText"), FText::GetEmpty(), 12, TextDim, false, ETextJustify::Left, 666), FMargin(0), true);
-			F::AddV(Content, Intro);
-			F::AddV(Content, W.Text(TEXT("GestureText"), FText::GetEmpty(), 12, Accent, true, ETextJustify::Center, 1000), FMargin(0,4,0,8));
-			F::AddV(Content, W.Make<UHorizontalBox>(TEXT("Families")), FMargin(0,0,0,6), HAlign_Center);
-			auto* Workspace = W.Make<UWrapBox>();
-			Workspace->SetExplicitWrapSize(true);
-			Workspace->SetWrapSize(1040);
-			Workspace->SetHorizontalAlignment(HAlign_Center);
-			auto* Tools = W.Make<UWrapBox>(TEXT("PowerBox"));
-			Tools->SetExplicitWrapSize(true);
-			Tools->SetWrapSize(1040);
-			Workspace->AddChildToWrapBox(Tools);
-			auto* Settings = W.Make<UWrapBox>(TEXT("SettingsBox"));
-			Settings->SetExplicitWrapSize(true);
-			Settings->SetWrapSize(1034);
-			Settings->SetHorizontalAlignment(HAlign_Center);
-			auto* SettingsSlot = Workspace->AddChildToWrapBox(Settings);
-			SettingsSlot->SetVerticalAlignment(VAlign_Center);
-			F::AddV(Content, Workspace, FMargin(0,0,0,8), HAlign_Center);
-			F::AddV(Box, W.Size(Content, 1038, 0));
-			auto* ToolRow = W.Make<UHorizontalBox>(TEXT("ToolRow"));
-			F::AddH(ToolRow, W.Make<UHorizontalBox>(TEXT("Pages")));
-			F::AddH(ToolRow, W.TextButton(TEXT("PinButton"), LOCTEXT("PinTool", "Pin tool"), 11, ButtonBackground, TEXT("PinText")), FMargin(18,0,4,0));
-			F::AddH(ToolRow, W.TextButton(TEXT("UndoButton"), LOCTEXT("UndoHint", "Undo · Ctrl+Z"), 11, ButtonBackground, TEXT("UndoText")), FMargin(4,0,4,0));
-			F::AddH(ToolRow, W.TextButton(TEXT("RedoButton"), LOCTEXT("RedoHint", "Redo"), 11), FMargin(4,0,16,0));
-			F::AddH(Row, ToolRow);
-			F::AddV(Box, Row, FMargin(0), HAlign_Center);
-			Panel->SetContent(Box);
-			W.SetRoot(Panel);
-			UClass* ButtonClass = ClassOf(TEXT("WBP_PowerButton"));
-			W.Finish([ButtonClass](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("PowerButtonClass"), ButtonClass); });
 		}
 	}
 

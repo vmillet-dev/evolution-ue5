@@ -67,6 +67,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Edition")
 	FEvoBrush GetBrush(const UEvoPowerDefinition* Power) const;
 
+	/** The same with the strength and the edge the player last set, even when this tool does not use them. */
+	FEvoBrush GetSharedBrush(const UEvoPowerDefinition* Power) const { return SharedBrush.IsSet() ? SharedBrush.GetValue() : GetBrush(Power); }
+
 	/** Kept from one tool to the next until the world changes or ResetBrush. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Edition")
 	void SetBrush(const FEvoBrush& NewBrush);
@@ -92,6 +95,10 @@ public:
 	FEvoStakes DescribeStakes(const UEvoPowerDefinition* Power, int32 Cell);
 	/** The same in words: facts first, then possible consequences. */
 	FText DescribeStakesText(const FEvoStakes& Stakes) const;
+	/** What moves between the sea and the land, one short sentence each. */
+	static TArray<FText> DescribeShores(const FEvoStakes& Stakes);
+	/** "3 of 8 Solaebus: too cold": the animals of one species in the footprint. */
+	FText DescribeGroup(const FEvoStakesGroup& Group, const FEvoStakes& Stakes) const;
 	/** Catastrophes, sea level and large submersions show the zone and wait for a second click. */
 	bool NeedsConfirmation(const UEvoPowerDefinition* Power, const FEvoStakes& Stakes) const;
 

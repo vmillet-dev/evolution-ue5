@@ -1,0 +1,35 @@
+# The tray in a game played with the research: closed tools keep their place, say what opens them and stay out of the hand. Test worlds only.
+wait 2
+evo.FreeEvolution 0
+evo.NewGame 1000
+evo.Camera 0.9 15 0
+evo.Speed 1
+wait 1
+evo.CheckUI tools
+evo.Shelf climate
+wait 0.6
+evo.CheckUI tray start
+evo.CheckUI geometry
+evo.Hover 1349 890
+wait 0.9
+evo.CheckUI tip
+evo.Shot Fermes
+wait 0.4
+evo.Hover off
+evo.Shelf plants
+wait 0.4
+evo.CheckUI tray
+evo.Shot FermesPlantes
+wait 0.4
+evo.Shelf lab
+wait 0.4
+evo.CheckUI tray
+evo.UIState
+evo.Press Five
+wait 0.3
+evo.CheckUI shelf lab
+evo.CheckUI tray
+evo.Shot FermesLabo
+wait 0.4
+evo.FreeEvolution 1
+evo.Quit

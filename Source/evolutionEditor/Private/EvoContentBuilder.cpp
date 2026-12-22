@@ -108,11 +108,11 @@ int32 UEvoBuildContentCommandlet::Main(const FString& Params)
 	if (Switches.Contains(TEXT("Inspect")))
 	{
 		DumpWidgetTrees(FPaths::ProjectSavedDir() / TEXT("Logs/Tools/widgets.txt"));
-		for (const TCHAR* Path : { TEXT("/Game/UI/Widgets/WBP_PowerBar.WBP_PowerBar_C"), TEXT("/Game/UI/Widgets/WBP_Journal.WBP_Journal_C"), TEXT("/Game/Blueprints/BP_EvoPlayerController.BP_EvoPlayerController_C") })
+		for (const TCHAR* Path : { TEXT("/Game/UI/Widgets/WBP_ToolTray.WBP_ToolTray_C"), TEXT("/Game/UI/Widgets/WBP_Journal.WBP_Journal_C"), TEXT("/Game/Blueprints/BP_EvoPlayerController.BP_EvoPlayerController_C") })
 		{
 			UClass* Class = LoadObject<UClass>(nullptr, Path);
 			UObject* Defaults = Class ? Class->GetDefaultObject() : nullptr;
-			for (const TCHAR* Property : { TEXT("PowerButtonClass"), TEXT("EntryClass"), TEXT("HUDWidgetClass") })
+			for (const TCHAR* Property : { TEXT("TileClass"), TEXT("SettingClass"), TEXT("EntryClass"), TEXT("HUDWidgetClass") })
 			{
 				if (FObjectPropertyBase* Prop = Defaults ? FindFProperty<FObjectPropertyBase>(Class, Property) : nullptr)
 				{

@@ -38,8 +38,13 @@ evo.Shelf lab
 wait 0.4
 evo.CheckUI shelf lab
 evo.CheckUI bar
-# A tool taken with its key opens its family. Escape puts it down, then closes the family, and only then opens the menu.
-evo.Press Three
+evo.Shelf lab
+wait 0.4
+# A family with its key, then a tool of it with another. Escape puts the tool down, then closes the family, and only then opens the menu.
+evo.Press Two
+wait 0.4
+evo.CheckUI shelf climate
+evo.Press Two
 wait 0.4
 evo.CheckUI shelf climate
 evo.CheckUI bar

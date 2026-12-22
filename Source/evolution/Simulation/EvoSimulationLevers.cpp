@@ -61,6 +61,13 @@ float UEvoSimulationSubsystem::GetYearPhase(int64 Step) const
 	return static_cast<float>(FMath::Frac(GetYears(Step)));
 }
 
+float UEvoSimulationSubsystem::GetSeasonGrowth(float Side, float YearPhase, float Tilt) const
+{
+	if (!Config) { return 1.f; }
+	const FEvoCalendarSettings& Calendar = Config->Fields.Calendar;
+	return FMath::Max(0.05f, 1.f + Calendar.GrowthSwing * Side * FMath::Sin(2.f * UE_PI * YearPhase) * Tilt / FMath::Max(1.f, Calendar.ReferenceTilt));
+}
+
 void UEvoSimulationSubsystem::SetSky(float SeasonTilt, float DaySeconds, float YearSeconds)
 {
 	if (!Config) { return; }

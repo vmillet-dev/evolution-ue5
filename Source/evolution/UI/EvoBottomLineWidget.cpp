@@ -3,7 +3,6 @@
 #include "UI/EvoBottomLineWidget.h"
 #include "UI/EvoSpeciesStripWidget.h"
 #include "UI/EvoUIStyle.h"
-#include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Blueprint/WidgetTree.h"
@@ -14,20 +13,6 @@
 #include "Engine/Texture2D.h"
 
 #define LOCTEXT_NAMESPACE "EvoLine"
-
-EEvoShelf EvoShelf::Of(const UEvoPowerDefinition& Tool)
-{
-	switch (Tool.GetFamily())
-	{
-	case EEvoToolFamily::Terrain: return EEvoShelf::Land;
-	case EEvoToolFamily::Vegetation: return EEvoShelf::Plants;
-	case EEvoToolFamily::Climate: return EEvoShelf::Climate;
-	case EEvoToolFamily::Wildlife:
-	case EEvoToolFamily::Protection: return EEvoShelf::Animals;
-	case EEvoToolFamily::Disturbance: return EEvoShelf::Wonders;
-	default: return EEvoShelf::Lab;
-	}
-}
 
 void UEvoShelfButtonWidget::NativePreConstruct()
 {
@@ -81,9 +66,9 @@ void UEvoBottomLineWidget::NativeConstruct()
 	Super::NativeConstruct();
 }
 
-void UEvoBottomLineWidget::SetOpen(EEvoShelf Shelf)
+void UEvoBottomLineWidget::SetOpen(EEvoShelf Shelf, bool bLens)
 {
-	for (UEvoShelfButtonWidget* Item : Buttons) { Item->SetOpen(Item->Shelf == Shelf); }
+	for (UEvoShelfButtonWidget* Item : Buttons) { Item->SetOpen(Item->Shelf == Shelf || (bLens && Item->Shelf == EEvoShelf::Lenses)); }
 }
 
 void UEvoBottomLineWidget::Refresh()

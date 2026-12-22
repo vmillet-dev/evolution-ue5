@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "Powers/EvoPowerAction.h"
+#include "UI/EvoShelf.h"
 #include "EvoPowerDefinition.generated.h"
 
 class AEvoPowerEffect;
@@ -51,6 +52,27 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
 	EEvoToolFamily Family = EEvoToolFamily::Auto;
 
+	/** Family of the bottom line it is shown in, and its place there from the left. Display only: what it costs, and whether it edits
+	 *  freely, comes from Family above. None: deduced from Family. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+	EEvoShelf Shelf = EEvoShelf::None;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+	int32 Order = 100;
+
+	/** Its name under the pictogram, when DisplayName is too long for a tile. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+	FText ShortName;
+
+	/** Map laid over the planet while the tool is in hand (FEvoHeatmapLayer::Id; None: no map). A lure shows the scent it lays. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+	FName Lens;
+
+	EEvoShelf GetShelf() const;
+	const FText& GetShortName() const { return ShortName.IsEmpty() ? DisplayName : ShortName; }
+	/** Map of the tool as it is set now. */
+	FName GetLens() const;
+
 	/** Exceptional interventions: why use it, what can go wrong, what stays afterwards (one short sentence each). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display", meta = (MultiLine = true))
 	FText Benefit;
@@ -74,6 +96,9 @@ public:
 
 	bool UsesSharedBrush() const { return bSharedBrush && bContinuous && IsEditingTool(); }
 
+	/** The strength and the edge of the brush count (not for a tool that brings the ground to a chosen value: only its size does). */
+	bool HasBrushForce() const;
+
 	/** Brush and effect colour. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
 	FLinearColor Color = FLinearColor(0.4f, 0.8f, 1.f);
@@ -92,7 +117,7 @@ public:
 		return nullptr;
 	}
 
-	/** A tool on the whole planet (sea level, sky and seasons): prepared and applied from the tool bar, always confirmed. */
+	/** A tool on the whole planet (sea level, sky and seasons): prepared and applied from the tray, always confirmed. */
 	bool IsGlobalTool() const;
 
 	/** Brush radius in cells. */

@@ -39,6 +39,9 @@ public:
 	/** Scale of colours over the whole line (empty: filled part only). */
 	void SetScale(const TArray<FLinearColor>& Colours);
 
+	/** Mark of the value as it was (below 0: none). */
+	void SetBefore(float InBefore);
+
 	/** The player moved the handle. */
 	UPROPERTY(BlueprintAssignable, Category = "Track")
 	FEvoTrackMoved OnMoved;
@@ -52,6 +55,10 @@ public:
 	/** A slider: it has a handle and answers the mouse. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track")
 	bool bSlider = false;
+
+	/** A mark across the line instead of a filled part: where a value stands on its scale, and where it stood (Before). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track")
+	bool bPointer = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track", meta = (ClampMin = "1"))
 	float Thickness = 3.f;
@@ -82,6 +89,7 @@ protected:
 
 private:
 	friend class SEvoTrack;
+	float Before = -1.f;
 	void MoveTo(float NewValue);
 	TSharedPtr<SEvoTrack> Line;
 };

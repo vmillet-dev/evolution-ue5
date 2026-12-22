@@ -1,8 +1,8 @@
 // Evolution — scripted checks on the live UMG tree, without moving the system cursor.
 #include "UI/EvoHUDWidget.h"
 #include "Debug/EvoInterfaceTests.h"
-#include "UI/EvoPowerButtonWidget.h"
-#include "UI/EvoPowerBarWidget.h"
+#include "UI/EvoSettingWidget.h"
+#include "UI/EvoToolTrayWidget.h"
 #include "UI/EvoBottomLineWidget.h"
 #include "UI/EvoSpeciesStripWidget.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -14,7 +14,6 @@
 #include "Components/CanvasPanel.h"
 #include "Components/WrapBox.h"
 #include "Components/ScrollBox.h"
-#include "Components/HorizontalBox.h"
 #include "UI/EvoChoiceButtonWidget.h"
 #include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
@@ -34,13 +33,14 @@ namespace EvoUITests
 		TArray<UWidget*> Visible;
 		bool bOK = true;
 		auto Named = [&Hud](const TCHAR* Name) { return Hud.GetWidgetFromName(Name); };
-		const UWidget *Veil = Named(TEXT("TopVeil")), *Line = Named(TEXT("Line")), *Planet = Named(TEXT("MiniPlanet")), *Banner = Named(TEXT("Banner")), *Tip = Named(TEXT("Tip"));
+		const UWidget *Veil = Named(TEXT("TopVeil")), *Line = Named(TEXT("Line")), *Planet = Named(TEXT("MiniPlanet")), *Banner = Named(TEXT("Banner")), *Tip = Named(TEXT("Tip")), *Aim = Named(TEXT("Aim"));
 		bool bDialog = false;
 		for (const TCHAR* Name : { TEXT("Lineage"), TEXT("ComparisonPanel"), TEXT("Book") }) { bDialog |= Named(Name) && Named(Name)->IsVisible(); }
-		// Made to stand over something: the veil under the words, the small planet on the end of the line, an announcement in front of a dialog, an explanation.
+		// Made to stand over something: the veil under the words, the small planet on the end of the line, an announcement in front of a dialog, an explanation,
+		// the lines drawn over the world.
 		auto MayCover = [&](const UWidget* A, const UWidget* B)
 		{
-			return A == Veil || B == Veil || A == Tip || B == Tip || (A == Line && B == Planet) || (A == Planet && B == Line) || (bDialog && (A == Banner || B == Banner));
+			return A == Veil || B == Veil || A == Tip || B == Tip || A == Aim || B == Aim || (A == Line && B == Planet) || (A == Planet && B == Line) || (bDialog && (A == Banner || B == Banner));
 		};
 		for (auto* Panel : Canvas->GetAllChildren())
 		{
@@ -72,7 +72,7 @@ namespace EvoUITests
 		}
 		if (bObservation)
 		{
-			return bOK && Visible.Contains(Named(TEXT("FollowBadge"))) && Visible.Contains(Named(TEXT("ObservePill"))) && Visible.Num() <= 5;
+			return bOK && Visible.Contains(Named(TEXT("FollowBadge"))) && Visible.Contains(Named(TEXT("ObservePill"))) && Visible.Num() <= 6;
 		}
 		return bOK;
 	}
@@ -134,91 +134,100 @@ namespace EvoUITests
 		return Seen.Num() == Layers->GetChildrenCount();
 	}
 
+	/**
+	 * Every tool of the level has one place, reached by two digits from anywhere. In hand, its settings fit the tray, whatever the tool; each of them
+	 * can be moved, and the world keeps nothing of it. Then a stroke undone from the tray.
+	 */
 	static bool CheckTools(UEvoHUDWidget& Hud)
 	{
 		auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
 		auto* Powers = UEvoPowerSubsystem::Get(&Hud);
-		auto* Bar = Cast<UUserWidget>(Hud.GetWidgetFromName(TEXT("PowerBar")));
-		auto* Tools = Bar ? Cast<UWrapBox>(Bar->GetWidgetFromName(TEXT("PowerBox"))) : nullptr;
-		auto* Undo = Bar ? Cast<UButton>(Bar->GetWidgetFromName(TEXT("UndoButton"))) : nullptr;
-		if (!Sim || !Powers || !Tools || !Undo || Sim->GetCreatures().IsEmpty()) { return false; }
-		const auto& Available = Powers->GetAvailablePowers();
-		if (Available.Num() < 20) { return false; }
-		// Use isolated preferences in capture runs. Exercise the same button delegates as the player.
-		if (!FParse::Param(FCommandLine::Get(), TEXT("EvoTestUI"))) { return false; }
-		auto* Tabs = Cast<UHorizontalBox>(Bar->GetWidgetFromName(TEXT("Pages")));
-		auto* Families = Cast<UHorizontalBox>(Bar->GetWidgetFromName(TEXT("Families")));
-		auto* Pin = Cast<UButton>(Bar->GetWidgetFromName(TEXT("PinButton")));
 		auto* PC = Cast<AEvoPlayerController>(Hud.GetOwningPlayer());
-		if (!PC || PC->GetSelectedPower() != Available[1] || !Pin || !Pin->GetIsEnabled() || !Tabs || !Families || Tabs->GetChildrenCount() != 4) { return false; }
-		Pin->OnClicked.Broadcast();
-		auto Choose = [](UHorizontalBox* Row, int32 Index)
+		UEvoToolTrayWidget* Tray = Hud.GetTray();
+		if (!Sim || !Powers || !PC || !Tray || Sim->GetCreatures().IsEmpty()) { return false; }
+		const auto& Available = Powers->GetAvailablePowers();
+		bool bOK = Available.Num() >= 20;
+		auto Fail = [&bOK](const FString& What) { bOK = false; UE_LOG(LogEvolution, Warning, TEXT("  tools: %s"), *What); };
+		const uint32 World = Sim->ComputeStateChecksum();
+		TArray<int32> Seen;
+		int32 Fullest = 0, Settings = 0;
+		float Widest = 0.f;
+		for (int32 F = 0; F < EvoShelf::Families; ++F)
 		{
-			auto* Tab = Cast<UEvoChoiceButtonWidget>(Row->GetChildAt(Index));
-			if (Tab) { Tab->OnChosen.Broadcast(Index); }
-			return Tab != nullptr;
-		};
-		// Every tool has one place: walk through the pages and their families.
-		TArray<const UEvoPowerDefinition*> Seen;
-		auto Collect = [&]()
-		{
-			for (auto* Widget : Tools->GetAllChildren())
+			const EEvoShelf Family = static_cast<EEvoShelf>(static_cast<int32>(EEvoShelf::Land) + F);
+			const TArray<int32> Tools = UEvoToolTrayWidget::GetTools(*Powers, Family);
+			Fullest = FMath::Max(Fullest, Tools.Num());
+			if (Tools.Num() > EvoShelf::MaxTools) { Fail(FString::Printf(TEXT("%d tools in family %d"), Tools.Num(), F + 1)); }
+			for (int32 Place = 0; Place < Tools.Num(); ++Place)
 			{
-				auto* Tile = Cast<UEvoPowerButtonWidget>(Widget);
-				if (Tile) { Seen.Add(Tile->GetPower()); }
-			}
-		};
-		for (int32 Page : { 1, 2, 0 })
-		{
-			if (!Choose(Tabs, Page)) { return false; }
-			const int32 Count = UEvoPowerBarWidget::GetFamilies(Page).Num();
-			if (Count == 0) { Collect(); }
-			for (int32 Family = Count - 1; Family >= 0; --Family)
-			{
-				if (!Choose(Families, Family)) { return false; }
-				Collect();
+				const UEvoPowerDefinition* Tool = Available[Tools[Place]];
+				Seen.Add(Tools[Place]);
+				// From the tool before, still in hand: its family, then its place.
+				Hud.PressDigit(F);
+				if (Hud.GetShelf() != Family || PC->GetSelectedPower()) { Fail(FString::Printf(TEXT("digit %d does not open its family before %s"), F + 1, *Tool->GetName())); }
+				if (Tray->GetTiles().Num() != Tools.Num() || Tray->GetTiles()[Place]->GetTool() != Tools[Place]) { Fail(FString::Printf(TEXT("%s has no tile"), *Tool->GetName())); }
+				Hud.PressDigit(Place);
+				if (Powers->IsToolLocked(Tool))
+				{
+					if (PC->GetSelectedPower()) { Fail(FString::Printf(TEXT("%s is locked and in hand"), *Tool->GetName())); }
+					Hud.CloseShelf();
+					continue;
+				}
+				if (PC->GetSelectedPower() != Tool) { Fail(FString::Printf(TEXT("keys %d %d do not take %s"), F + 1, (Place + 1) % 10, *Tool->GetName())); continue; }
+				Tray->RefreshNow();
+				Tray->ForceLayoutPrepass();
+				// What stands in the row of the settings, and what stands on its right.
+				float Used = 0.f;
+				for (const TCHAR* Name : { TEXT("SettingBox"), TEXT("WordsPart"), TEXT("PlateauPart"), TEXT("UndoPart"), TEXT("PricePart"), TEXT("GlobalPart") })
+				{
+					const UWidget* Part = Tray->GetWidgetFromName(Name);
+					if (Part && Part->IsVisible()) { Used += Part->GetDesiredSize().X + (Used > 0.f ? 20.f : 0.f); }
+				}
+				Widest = FMath::Max(Widest, Used);
+				if (Used > Tray->SettingsRoom + 0.5f) { Fail(FString::Printf(TEXT("%s asks for %.0f pixels of %.0f"), *Tool->GetName(), Used, Tray->SettingsRoom)); }
+				for (int32 I = 0; I < Tray->GetSettings().Num(); ++I)
+				{
+					// To one end, to the other, then back: the words follow, the handle too.
+					UEvoSettingWidget* Setting = Tray->GetSettings()[I];
+					const FEvoToolSetting Before = Setting->GetSetting();
+					++Settings;
+					if (Before.Name.IsEmpty() || (Before.Choices.IsEmpty() && Before.Reading.IsEmpty())) { Fail(FString::Printf(TEXT("%s: setting %d says nothing"), *Tool->GetName(), I)); }
+					for (const float Value : { Before.Min, Before.Max })
+					{
+						if (Tray->GetSettings().IsValidIndex(I)) { Tray->GetSettings()[I]->MoveTo(Value); }
+						if (!Tray->GetSettings().IsValidIndex(I) || !FMath::IsNearlyEqual(Tray->GetSettings()[I]->GetSetting().Value, Value, 0.02f)) { Fail(FString::Printf(TEXT("%s: %s does not go to %.2f"), *Tool->GetName(), *Before.Name.ToString(), Value)); }
+					}
+					if (Tray->GetSettings().IsValidIndex(I)) { Tray->GetSettings()[I]->MoveTo(Before.Value); }
+				}
 			}
 		}
-		for (const UEvoPowerDefinition* Tool : Available)
+		for (int32 I = 0; I < Available.Num(); ++I)
 		{
 			int32 Places = 0;
-			for (const UEvoPowerDefinition* Found : Seen) { Places += Found == Tool; }
-			if (Places != 1) { UE_LOG(LogEvolution, Warning, TEXT("%s shown in %d places"), *Tool->GetName(), Places); return false; }
+			for (const int32 One : Seen) { Places += One == I; }
+			if (Places != 1) { Fail(FString::Printf(TEXT("%s shown in %d places"), *Available[I]->GetName(), Places)); }
 		}
-		// The ten number keys bring their tool into view, wherever it lives.
-		for (int32 I = 9; I >= 0; --I)
-		{
-			PC->ClearPower();
-			PC->SelectPower(I);
-			auto* BarWidget = Cast<UEvoPowerBarWidget>(Bar);
-			BarWidget->SetHoveredPower(nullptr);
-			bool bShown = false;
-			for (auto* Widget : Tools->GetAllChildren())
-			{
-				auto* Tile = Cast<UEvoPowerButtonWidget>(Widget);
-				bShown |= Tile && Tile->GetPower() == Available[I];
-			}
-			if (!bShown) { UE_LOG(LogEvolution, Warning, TEXT("Key %d does not show its tool"), I + 1); return false; }
-		}
-		// The pinned tool is alone among the favourites, works from there and can be unpinned.
-		if (!Choose(Tabs, 3) || Tools->GetChildrenCount() != 1) { return false; }
-		auto* Favorite = Cast<UEvoPowerButtonWidget>(Tools->GetChildAt(0));
-		auto* Pick = Favorite && Favorite->GetPower() == Available[1] ? Cast<UButton>(Favorite->GetWidgetFromName(TEXT("Button"))) : nullptr;
-		if (!Pick) { return false; }
-		Pick->OnClicked.Broadcast();
-		if (PC->GetSelectedPower() != Available[1]) { return false; }
-		Pin->OnClicked.Broadcast();
-		if (Tools->GetChildrenCount() != 0 || !Choose(Tabs, 0)) { return false; }
+		PC->ClearPower();
+		Powers->ResetBrush();
+		if (World != Sim->ComputeStateChecksum()) { Fail(TEXT("setting the tools changed the world")); }
+		// A stroke, undone with the button of the tray.
+		const int32 Raise = Available.IndexOfByPredicate([](const UEvoPowerDefinition* P) { return P->bUndoable && P->FindAction<UEvoAction_ModifyAltitude>() && P->FindAction<UEvoAction_ModifyAltitude>()->Delta > 0.f; });
+		if (Raise == INDEX_NONE) { Fail(TEXT("no tool raises the ground")); return false; }
+		PC->SelectPower(Raise);
 		const auto Original = Sim->GetAltitudes();
 		const float Energy = Powers->GetEnergy();
 		FText Error;
-		const int32 Cell = Sim->GetCreatures()[0].Cell;
 		Powers->BeginStroke();
-		const bool bApplied = Powers->ExecutePower(Available[1], Cell, Error);
+		const bool bApplied = Powers->ExecutePower(Available[Raise], Sim->GetCreatures()[0].Cell, Error);
 		Powers->EndStroke();
-		const bool bChanged = bApplied && Powers->CanUndo() && Original != Sim->GetAltitudes();
+		Tray->RefreshNow();
+		auto* Undo = Cast<UButton>(Tray->GetWidgetFromName(TEXT("UndoButton")));
+		if (!bApplied || Original == Sim->GetAltitudes() || !Undo || !Undo->GetIsEnabled()) { Fail(TEXT("nothing to undo after a stroke")); return false; }
 		Undo->OnClicked.Broadcast();
-		return bChanged && Powers->CanRedo() && Original == Sim->GetAltitudes() && FMath::IsNearlyEqual(Energy, Powers->GetEnergy());
+		if (!Powers->CanRedo() || Original != Sim->GetAltitudes() || !FMath::IsNearlyEqual(Energy, Powers->GetEnergy())) { Fail(TEXT("the tray does not undo the stroke")); }
+		PC->ClearPower();
+		UE_LOG(LogEvolution, Display, TEXT("  tools: %d tools, %d at most in a family, %d settings, the widest row takes %.0f of %.0f pixels"), Seen.Num(), Fullest, Settings, Widest, Tray->SettingsRoom);
+		return bOK;
 	}
 
 	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|observe|genes|census|maps|tools, or one of those of EvoInterfaceTests.cpp (test worlds only)"),

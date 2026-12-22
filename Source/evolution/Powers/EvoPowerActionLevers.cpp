@@ -5,6 +5,7 @@
 #include "Powers/EvoPowerAction.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
+#include "Powers/EvoPowerWords.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 
@@ -12,22 +13,7 @@
 
 namespace EvoLeverActions
 {
-	static FText Number(float Value, int32 Digits)
-	{
-		FNumberFormattingOptions Options;
-		Options.MinimumFractionalDigits = 0;
-		Options.MaximumFractionalDigits = Digits;
-		return FText::AsNumber(Value, &Options);
-	}
-	static FText Signed(float Value, int32 Digits = 0)
-	{
-		FNumberFormattingOptions Options;
-		Options.AlwaysSign = true;
-		Options.MaximumFractionalDigits = Digits;
-		return FText::AsNumber(Value, &Options);
-	}
-	static FText Times(float Value) { return FText::Format(LOCTEXT("LeverTimes", "×{0}"), Number(Value, 2)); }
-	static FText Minutes(float Seconds) { return Number(Seconds / 60.f, 1); }
+	using namespace EvoPowerWords;
 
 	/** Every cell of the planet, weight 1: the zone of a global gesture. */
 	static void WholePlanet(const UEvoSimulationSubsystem& Sim, FEvoStakes& Stakes)
@@ -92,10 +78,10 @@ void UEvoAction_SetSky::DescribeStakes_Implementation(const FEvoPowerContext& Co
 	GetTargets(Sim, Tilt, Day, Year);
 	WholePlanet(Sim, Stakes);
 	const float TiltNow = Sim.GetSeasonTilt(), DayNow = Sim.GetDaySeconds(), YearNow = Sim.GetYearSeconds();
-	Stakes.Facts.Add(FText::Format(LOCTEXT("SkyTilt", "seasons {0}° → {1}°"), Number(TiltNow, 0), Number(Tilt, 0)));
-	Stakes.Facts.Add(FText::Format(LOCTEXT("SkyDay", "a day {0} → {1} min"), Minutes(DayNow), Minutes(Day)));
-	Stakes.Facts.Add(FText::Format(LOCTEXT("SkyYear", "a year {0} → {1} min"), Minutes(YearNow), Minutes(Year)));
-	Stakes.Facts.Add(LOCTEXT("SkyLasting", "the whole planet, until you change it; the sun and the year go on from where they are"));
+	Stakes.Changes.Add(Change(LOCTEXT("TiltName", "Tilt"), Degrees(TiltNow), Degrees(Tilt)));
+	Stakes.Changes.Add(Change(LOCTEXT("DayName", "One day"), Minutes(DayNow), Minutes(Day)));
+	Stakes.Changes.Add(Change(LOCTEXT("YearName", "One year"), Minutes(YearNow), Minutes(Year)));
+	Stakes.Facts.Add(LOCTEXT("SkyLasting", "The whole planet, until you change it; the sun and the year go on from where they are"));
 	if (Tilt > TiltNow + 0.5f)
 	{
 		Stakes.Possible.Add(LOCTEXT("SkyStronger", "Grass and fruit swing harder between summer and winter: herds may follow the food, and breeding waits for the good season."));
@@ -126,9 +112,10 @@ void UEvoAction_SetSky::GetSettings_Implementation(UEvoPowerSubsystem* Powers, T
 	if (!Sim || !Sim->GetConfig()) { return; }
 	float Tilt, Day, Year;
 	GetTargets(*Sim, Tilt, Day, Year);
-	Out.Emplace(FText::Format(LOCTEXT("SkyTiltSetting", "Seasons {0}°"), Number(Tilt, 0)), Tilt, 0.f, MaxTilt, 5.f);
-	Out.Emplace(FText::Format(LOCTEXT("SkyDaySetting", "Day {0} min"), Minutes(Day)), Day / 60.f, DayRange.X, DayRange.Y, 0.5f);
-	Out.Emplace(FText::Format(LOCTEXT("SkyYearSetting", "Year {0} min"), Minutes(Year)), Year / 60.f, YearRange.X, YearRange.Y, 5.f);
+	// The axis can also be turned with the mouse: a degree at a time.
+	Out.Emplace(LOCTEXT("TiltName", "Tilt"), Degrees(Tilt), Tilt, 0.f, MaxTilt, 1.f, 180.f);
+	Out.Emplace(LOCTEXT("DayName", "One day"), Minutes(Day), Day / 60.f, DayRange.X, DayRange.Y, 0.5f, 150.f);
+	Out.Emplace(LOCTEXT("YearName", "One year"), Minutes(Year), Year / 60.f, YearRange.X, YearRange.Y, 5.f, 160.f);
 }
 
 void UEvoAction_SetSky::ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value)
@@ -161,11 +148,16 @@ void UEvoAction_SetWind::DescribeStakes_Implementation(const FEvoPowerContext& C
 	const float Setting = Sim.GetWindSetting(Cell);
 	const float Speed = Sim.GetWind(Cell).Size();
 	const float Belts = Setting > 0.01f ? Speed / Setting : 0.f;
-	Stakes.Facts.Add(FText::Format(LOCTEXT("WindNow", "wind {0} cell/s now ({1} of the belts), aim {2}: {3} cell/s"),
-		Number(Speed, 2), Times(Setting), Times(Factor), Number(Belts * Factor, 2)));
+	Stakes.Title = Factor <= 0.f ? LOCTEXT("WindTitleShelter", "A sheltered place") : Factor < 1.f ? LOCTEXT("WindTitleGentle", "A gentler wind") : Factor == 1.f ? LOCTEXT("WindTitleNature", "The wind of nature")
+		: Factor <= 2.f ? LOCTEXT("WindTitleStrong", "A stronger wind") : LOCTEXT("WindTitleGale", "A gale");
+	Stakes.Changes.Add(Change(LOCTEXT("WindName", "Wind"), Times(Setting), Times(Factor)));
+	const FEvoWorldFields& W = Sim.GetWorldFields();
 	const float Chill = Sim.GetConfig() ? Sim.GetConfig()->Fields.Heat.WindChill : 0.f;
-	Stakes.Facts.Add(FText::Format(LOCTEXT("WindChillChange", "felt {0} °C"), Signed(-Chill * Belts * (Factor - Setting), 1)));
-	Stakes.Facts.Add(LOCTEXT("WindLasting", "lasts until you change it"));
+	if (W.FeltTemperature.IsValidIndex(Cell) && Chill > 0.f)
+	{
+		Stakes.Changes.Add(Heat(W.FeltTemperature[Cell], W.FeltTemperature[Cell] - Chill * Belts * (Factor - Setting), LOCTEXT("FeltName", "Felt temperature")));
+	}
+	Stakes.Facts.Add(LOCTEXT("ClimateLasting", "Lasts until you change it"));
 	Stakes.Possible.Add(Factor < Setting
 		? LOCTEXT("WindCalmer", "Calm air chills less and lets fog settle; scents linger, glides lose their push, fires spread less.")
 		: LOCTEXT("WindStronger", "Strong wind chills the bodies that do not regulate, carries glides and fires farther, and sweeps fog and scents away."));
@@ -173,8 +165,10 @@ void UEvoAction_SetWind::DescribeStakes_Implementation(const FEvoPowerContext& C
 
 void UEvoAction_SetWind::GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& Out) const
 {
-	using namespace EvoLeverActions;
-	Out.Emplace(Factor == 0.f ? LOCTEXT("WindShelter", "Wind ×0 (sheltered calm)") : FText::Format(LOCTEXT("WindFactor", "Wind {0}"), Times(Factor)), Factor, 0.f, 3.f, 0.25f);
+	const FText Words = Factor <= 0.f ? LOCTEXT("WindShelter", "sheltered") : Factor < 1.f ? LOCTEXT("WindGentle", "gentler") : Factor == 1.f ? LOCTEXT("WindNature", "natural")
+		: Factor <= 2.f ? LOCTEXT("WindStrong", "stronger") : LOCTEXT("WindGale", "gale");
+	FEvoToolSetting& Breath = Out.Emplace_GetRef(LOCTEXT("BreathName", "Breath"), Words, Factor, 0.f, 3.f, 0.25f, 330.f);
+	Breath.Neutral = 1.f;
 }
 
 void UEvoAction_SetWind::ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value)
@@ -200,10 +194,10 @@ void UEvoAction_SetWeather::DescribeStakes_Implementation(const FEvoPowerContext
 	const FEvoWorldFields& W = Sim.GetWorldFields();
 	if (W.Fog.IsValidIndex(Cell))
 	{
-		Stakes.Facts.Add(FText::Format(LOCTEXT("WeatherNow", "fog {0}, rain {1} now; tendency {2} → {3}"), FText::AsPercent(W.Fog[Cell]), FText::AsPercent(W.Rain[Cell]),
-			Signed(Sim.GetWeatherSetting(Cell) * 100.f), Signed(Tendency * 100.f)));
+		Stakes.Facts.Add(FText::Format(LOCTEXT("WeatherNow", "At this moment: fog {0}, rain {1}"), Percent(W.Fog[Cell]), Percent(W.Rain[Cell])));
 	}
-	Stakes.Facts.Add(LOCTEXT("WeatherLasting", "the fronts keep passing; lasts until you change it"));
+	Stakes.Title = Tendency > 0.f ? LOCTEXT("WeatherTitleWet", "Wetter skies") : Tendency < 0.f ? LOCTEXT("WeatherTitleClear", "Clearer skies") : LOCTEXT("WeatherTitleNature", "The weather of nature");
+	Stakes.Facts.Add(LOCTEXT("WeatherLasting", "The fronts keep passing; lasts until you change it"));
 	if (Tendency > 0.f)
 	{
 		Stakes.Possible.Add(LOCTEXT("WeatherWet", "Rain chills the felt air and washes trails away; fog veils the hunts and shortens the view of every animal."));
@@ -216,9 +210,10 @@ void UEvoAction_SetWeather::DescribeStakes_Implementation(const FEvoPowerContext
 
 void UEvoAction_SetWeather::GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& Out) const
 {
-	const FText Label = Tendency > 0.f ? FText::Format(LOCTEXT("WeatherWetter", "Wetter skies {0}"), FText::AsPercent(Tendency))
-		: Tendency < 0.f ? FText::Format(LOCTEXT("WeatherClearer", "Clearer skies {0}"), FText::AsPercent(-Tendency)) : LOCTEXT("WeatherNatural", "Natural weather");
-	Out.Emplace(Label, Tendency, -1.f, 1.f, 0.25f);
+	const FText Words = Tendency > 0.5f ? LOCTEXT("SkyVeryWet", "very wet") : Tendency > 0.f ? LOCTEXT("SkyWet", "rather wet") : Tendency < -0.5f ? LOCTEXT("SkyVeryClear", "very clear")
+		: Tendency < 0.f ? LOCTEXT("SkyClear", "rather clear") : LOCTEXT("WindNature", "natural");
+	FEvoToolSetting& Skies = Out.Emplace_GetRef(LOCTEXT("SkiesName", "Sky"), Words, Tendency, -1.f, 1.f, 0.25f, 420.f);
+	Skies.Neutral = 0.f;
 }
 
 void UEvoAction_SetWeather::ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value)
@@ -261,19 +256,20 @@ void UEvoAction_PaintGround::DescribeStakes_Implementation(const FEvoPowerContex
 	TArray<FText> Now;
 	for (int32 I = 0; I < FMath::Min(2, Shares.Num()); ++I)
 	{
-		if (Shares[I].Key >= 0.05f) { Now.Add(FText::Format(LOCTEXT("GroundShare", "{0} {1}"), (*Kinds)[Shares[I].Value].DisplayName, FText::AsPercent(Shares[I].Key))); }
+		if (Shares[I].Key >= 0.05f) { Now.Add(FText::Format(LOCTEXT("GroundShare", "{0} {1}"), (*Kinds)[Shares[I].Value].DisplayName, Percent(Shares[I].Key))); }
 	}
-	Stakes.Facts.Add(FText::Format(LOCTEXT("GroundNow", "ground now: {0}"), FText::Join(FText::FromString(TEXT(", ")), Now)));
 	const int32 Target = Sim.FindSubstrateKind(Kind);
+	const FText Present = Shares.IsEmpty() ? FText::GetEmpty() : (*Kinds)[Shares[0].Value].DisplayName;
+	Stakes.Changes.Add(Change(LOCTEXT("GroundName", "Ground"), Present, Target == INDEX_NONE ? LOCTEXT("GroundNature", "Nature") : (*Kinds)[Target].DisplayName));
+	Stakes.Facts.Add(FText::Format(LOCTEXT("GroundNow", "Here now: {0}"), FText::Join(FText::FromString(TEXT(", ")), Now)));
 	if (Target == INDEX_NONE)
 	{
-		Stakes.Facts.Add(LOCTEXT("GroundNature", "aim: the ground the rules of nature give"));
+		Stakes.Facts.Add(LOCTEXT("GroundNatureWhy", "The ground follows the relief, the rain and the cold again"));
 		return;
 	}
 	const FEvoSubstrateKind& K = (*Kinds)[Target];
-	Stakes.Facts.Add(FText::Format(LOCTEXT("GroundAim", "aim: {0} {1} (walk {2}, effort {3}, digging {4}, trails {5})"), K.DisplayName, FText::AsPercent(Amount),
-		Times(K.WalkSpeed), Times(K.WalkBurn), Times(K.DigEase), Times(K.TrackKeep)));
-	Stakes.Facts.Add(LOCTEXT("GroundLasting", "lasts until you change it"));
+	Stakes.Facts.Add(FText::Format(LOCTEXT("GroundAim", "Walking {0} · effort {1} · digging {2} · trails {3}"), Times(K.WalkSpeed), Times(K.WalkBurn), Times(K.DigEase), Times(K.TrackKeep)));
+	Stakes.Facts.Add(LOCTEXT("ClimateLasting", "Lasts until you change it"));
 	Stakes.Possible.Add(LOCTEXT("GroundPossible", "The animals of the zone walk, dig and leave trails as the new ground allows; grass and climate keep their own rules."));
 }
 
@@ -285,11 +281,12 @@ void UEvoAction_PaintGround::GetSettings_Implementation(UEvoPowerSubsystem* Powe
 	if (!Kinds || Kinds->IsEmpty()) { return; }
 	const int32 Count = FMath::Min(Kinds->Num(), FEvoWorldFields::MaxSubstrates);
 	const int32 Index = Sim->FindSubstrateKind(Kind);
-	// The last value of the button gives the ground back to nature.
+	// The last tile gives the ground back to nature.
 	const float Value = Index == INDEX_NONE ? static_cast<float>(Count) : static_cast<float>(Index);
-	Out.Emplace(Index == INDEX_NONE ? LOCTEXT("GroundBack", "Ground: back to nature") : FText::Format(LOCTEXT("GroundKind", "Ground: {0}"), (*Kinds)[Index].DisplayName),
-		Value, 0.f, static_cast<float>(Count), 1.f, true);
-	Out.Emplace(FText::Format(LOCTEXT("GroundAmount", "Share {0}"), FText::AsPercent(Amount)), Amount, 0.2f, 1.f, 0.1f);
+	FEvoToolSetting& Grounds = Out.Emplace_GetRef(LOCTEXT("GroundName", "Ground"), FText::GetEmpty(), Value, 0.f, static_cast<float>(Count), 1.f, 76.f * (Count + 1));
+	for (int32 K = 0; K < Count; ++K) { Grounds.Choices.Add({ (*Kinds)[K].DisplayName, (*Kinds)[K].Id }); }
+	Grounds.Choices.Add({ LOCTEXT("GroundNature", "Nature"), TEXT("Relief") });
+	if (Index != INDEX_NONE) { Out.Emplace(LOCTEXT("GroundShareName", "Share"), Percent(Amount), Amount, 0.2f, 1.f, 0.1f, 120.f); }
 }
 
 void UEvoAction_PaintGround::ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value)
@@ -343,11 +340,11 @@ void UEvoAction_FieldEmission::DescribeStakes_Implementation(const FEvoPowerCont
 	const UEvoSimulationSubsystem& Sim = *Context.Simulation;
 	const FEvoWorldFields& W = Sim.GetWorldFields();
 	const int32 Cell = Context.CenterCell;
-	Stakes.Facts.Add(FText::Format(LOCTEXT("EmissionDuration", "for {0} min, then it fades"), Minutes(Duration)));
+	Stakes.Title = For(Duration);
 	switch (Kind)
 	{
 	case EEvoFieldEmission::Noise:
-		if (W.NoiseAmbient.IsValidIndex(Cell)) { Stakes.Facts.Add(FText::Format(LOCTEXT("EmissionNoise", "ambient noise {0} now, {1} at the centre"), Number(W.NoiseAmbient[Cell], 2), Signed(Amount, 1))); }
+		if (W.NoiseAmbient.IsValidIndex(Cell)) { Stakes.Facts.Add(FText::Format(LOCTEXT("EmissionNoise", "Noise of the place {0} now, {1} at the centre"), Number(W.NoiseAmbient[Cell], 1), Signed(Amount, 1))); }
 		Stakes.Possible.Add(LOCTEXT("EmissionNoisePossible", "It covers the steps and cries of the place. No animal listens for them yet."));
 		break;
 	case EEvoFieldEmission::Scent:
@@ -356,14 +353,14 @@ void UEvoAction_FieldEmission::DescribeStakes_Implementation(const FEvoPowerCont
 		const int32 Channel = Channels ? Channels->IndexOfByPredicate([this](const FEvoScentChannel& C) { return C.Id == ScentChannel; }) : INDEX_NONE;
 		if (Channel != INDEX_NONE && W.Scent.IsValidIndex(Channel) && W.Scent[Channel].IsValidIndex(Cell))
 		{
-			Stakes.Facts.Add(FText::Format(LOCTEXT("EmissionScent", "scent of {0} {1} now, {2} per second at the centre, carried downwind"), (*Channels)[Channel].DisplayName,
-				Number(W.Scent[Channel][Cell], 1), Signed(Amount, 1)));
+			Stakes.Facts.Add(FText::Format(LOCTEXT("EmissionScent", "{0}: {1} in the air now, {2} per second at the centre, carried downwind"), (*Channels)[Channel].DisplayName,
+				Number(W.Scent[Channel][Cell], 0), Signed(Amount, 0)));
 		}
 		Stakes.Possible.Add(LOCTEXT("EmissionScentPossible", "A trail to follow for the noses to come. No animal follows scents yet."));
 		break;
 	}
 	case EEvoFieldEmission::Heat:
-		if (W.FeltTemperature.IsValidIndex(Cell)) { Stakes.Facts.Add(FText::Format(LOCTEXT("EmissionHeat", "felt {0} °C now, {1} °C at the centre"), Number(W.FeltTemperature[Cell], 1), Signed(Amount, 1))); }
+		if (W.FeltTemperature.IsValidIndex(Cell)) { Stakes.Changes.Add(Heat(W.FeltTemperature[Cell], W.FeltTemperature[Cell] + Amount, LOCTEXT("FeltName", "Felt temperature"))); }
 		Stakes.Possible.Add(Amount > 0.f
 			? LOCTEXT("EmissionWarm", "In the cold, bodies that do not regulate wake up and eat more, warm-blooded ones spend less; in hot lands both suffer more.")
 			: LOCTEXT("EmissionCold", "A cold breath: bodies that do not regulate slow down, warm-blooded ones spend more to stay active."));
@@ -374,16 +371,20 @@ void UEvoAction_FieldEmission::DescribeStakes_Implementation(const FEvoPowerCont
 void UEvoAction_FieldEmission::GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& Out) const
 {
 	using namespace EvoLeverActions;
-	const FText AmountLabel = Kind == EEvoFieldEmission::Noise ? FText::Format(LOCTEXT("EmissionNoiseSetting", "Rumble {0}"), Number(Amount, 1))
-		: Kind == EEvoFieldEmission::Scent ? FText::Format(LOCTEXT("EmissionScentSetting", "Scent {0}/s"), Number(Amount, 0))
-		: FText::Format(LOCTEXT("EmissionHeatSetting", "Heat {0} °C"), Signed(Amount));
-	Out.Emplace(AmountLabel, Amount, AmountRange.X, AmountRange.Y, AmountStep);
-	Out.Emplace(FText::Format(LOCTEXT("EmissionTime", "{0} min"), Minutes(Duration)), Duration, 30.f, 300.f, 30.f);
+	// How strong, in words: a third, two thirds of what the tool can give off.
+	const float Strong = (Amount - AmountRange.X) / FMath::Max(AmountRange.Y - AmountRange.X, KINDA_SMALL_NUMBER);
+	const FText Words = Kind == EEvoFieldEmission::Heat ? Degrees(Amount, true)
+		: Strong < 0.3f ? LOCTEXT("EmissionLight", "light") : Strong < 0.65f ? LOCTEXT("EmissionStrong", "marked") : LOCTEXT("EmissionHeavy", "very strong");
+	FEvoToolSetting& Force = Out.Emplace_GetRef(Kind == EEvoFieldEmission::Heat ? LOCTEXT("GapName", "Difference") : LOCTEXT("ForceName", "Strength"), Words, Amount, AmountRange.X, AmountRange.Y, AmountStep,
+		Kind == EEvoFieldEmission::Heat ? 380.f : Kind == EEvoFieldEmission::Scent ? 150.f : 320.f);
+	if (Kind == EEvoFieldEmission::Heat) { Force.Neutral = 0.f; }
+	Out.Emplace(LOCTEXT("DurationName", "Duration"), Minutes(Duration), Duration, 30.f, 300.f, 30.f, Kind == EEvoFieldEmission::Noise ? 280.f : Kind == EEvoFieldEmission::Scent ? 180.f : 230.f);
 	const TArray<FEvoScentChannel>* Channels = GetChannels(UEvoSimulationSubsystem::Get(Powers));
 	if (Kind == EEvoFieldEmission::Scent && Channels && !Channels->IsEmpty())
 	{
 		const int32 Index = FMath::Max(0, Channels->IndexOfByPredicate([this](const FEvoScentChannel& C) { return C.Id == ScentChannel; }));
-		Out.Emplace(FText::Format(LOCTEXT("EmissionChannel", "Scent of {0}"), (*Channels)[Index].DisplayName), static_cast<float>(Index), 0.f, static_cast<float>(Channels->Num() - 1), 1.f, true);
+		FEvoToolSetting& Scents = Out.Emplace_GetRef(LOCTEXT("ScentName", "Scent"), FText::GetEmpty(), static_cast<float>(Index), 0.f, static_cast<float>(Channels->Num() - 1), 1.f, 88.f * Channels->Num());
+		for (const FEvoScentChannel& One : *Channels) { Scents.Choices.Add({ One.DisplayName, One.Id }); }
 	}
 }
 

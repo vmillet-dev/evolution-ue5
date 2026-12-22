@@ -119,6 +119,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stress")
 	FText HighStressName;
 
+	/** Said before a gesture of the animals that would stand below or above their range ("too cold"). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stress")
+	FText TooLow;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Stress")
+	FText TooHigh;
+
 	// ---------------------------------------------------------------- Heatmap
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Heatmap")

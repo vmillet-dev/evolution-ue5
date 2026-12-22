@@ -1379,7 +1379,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		{ TEXT("DA_Power_Forest"), LOCTEXT("Dense", "Dense forest"), LOCTEXT("DenseDesc", "Grow trees. Canopy fruit follows, grass loses light and the climate determines how long the forest lasts."),
 			TEXT("T_Icon_Forest"), TEXT("BP_FX_Seed"), FLinearColor(0.35f, 0.92f, 0.4f), 3.f, 10.f, true, 0.3f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { auto* Trees = Act(P, NewObject<UEvoAction_GrowTrees>(P)); Trees->Amount = 0.95f; Trees->bAdjustableDensity = true; } },
-		{ TEXT("DA_Power_Lab"), LOCTEXT("Lab", "Experimental zone"), LOCTEXT("LabDesc", "Click the settings to change them, then choose a site. Effects fade towards the edge. Animals move freely."),
+		{ TEXT("DA_Power_Lab"), LOCTEXT("Lab", "Experimental zone"), LOCTEXT("LabCardDesc", "Gives a place other conditions for a while: another climate, no hunters, nothing that grows back. The animals come and go freely."),
 			TEXT("T_Icon_Lab"), TEXT("BP_FX_Water"), FLinearColor(0.2f, 0.86f, 0.85f), 4.f, 12.f, false, 0.2f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { auto* Z = Act(P, NewObject<UEvoAction_ExperimentZone>(P)); Z->bAdjustable = true; Z->HumidityOffset = 0.3f; } },
 		{ TEXT("DA_Power_Bless"), LOCTEXT("Bless", "Blessing"), LOCTEXT("BlessDesc", "For 4 minutes, favour reproduction above the average of the chosen trait in the most common lineage here. No targeted mutation."),
@@ -1546,6 +1546,64 @@ void FEvoContentBuilder::BuildGameplayData()
 			SaveAsset(Power);
 		}
 		Powers.Add(Power);
+	}
+
+	// ---- Place of each tool in the interface: family of the bottom line, order from the left, short name, map lit with it. An asset that
+	// already has a family is left alone: the owner may have moved it.
+	{
+		using Shelf = EEvoShelf;
+		struct FToolPlace { const TCHAR* Asset; Shelf Family; FText Short; const TCHAR* Lens; };
+		const FToolPlace Places[] = {
+			{ TEXT("DA_Power_Water"), Shelf::Land }, { TEXT("DA_Power_Raise"), Shelf::Land }, { TEXT("DA_Tool_Flatten"), Shelf::Land }, { TEXT("DA_Tool_Smooth"), Shelf::Land },
+			{ TEXT("DA_Tool_Ground"), Shelf::Land, FText(), TEXT("Substrate") }, { TEXT("DA_Tool_Enrich"), Shelf::Land, LOCTEXT("ShortEnrich", "Rich soil") }, { TEXT("DA_Tool_Deplete"), Shelf::Land, LOCTEXT("ShortDeplete", "Poor soil") },
+			{ TEXT("DA_Tool_SeaLevel"), Shelf::Land },
+			{ TEXT("DA_Power_Cool"), Shelf::Climate }, { TEXT("DA_Power_Heat"), Shelf::Climate }, { TEXT("DA_Power_Rain"), Shelf::Climate }, { TEXT("DA_Power_Drought"), Shelf::Climate },
+			{ TEXT("DA_Tool_Climate"), Shelf::Climate, FText(), TEXT("Temperature") }, { TEXT("DA_Tool_Oasis"), Shelf::Climate }, { TEXT("DA_Tool_HotSpring"), Shelf::Climate },
+			{ TEXT("DA_Tool_Wind"), Shelf::Climate, FText(), TEXT("Wind") }, { TEXT("DA_Tool_Weather"), Shelf::Climate, FText(), TEXT("Weather") }, { TEXT("DA_Tool_Sky"), Shelf::Climate, LOCTEXT("ShortSky", "Sky, seasons") },
+			{ TEXT("DA_Power_Seed"), Shelf::Plants }, { TEXT("DA_Power_Forest"), Shelf::Plants, LOCTEXT("ShortForest", "Forest") }, { TEXT("DA_Tool_Lichen"), Shelf::Plants }, { TEXT("DA_Tool_Mushrooms"), Shelf::Plants },
+			{ TEXT("DA_Tool_Cacti"), Shelf::Plants, LOCTEXT("ShortCacti", "Cacti") }, { TEXT("DA_Tool_Thicket"), Shelf::Plants }, { TEXT("DA_Tool_Herbs"), Shelf::Plants, LOCTEXT("ShortHerbs", "Herbs") },
+			{ TEXT("DA_Tool_Willows"), Shelf::Plants }, { TEXT("DA_Tool_Reef"), Shelf::Plants },
+			{ TEXT("DA_Power_Life"), Shelf::Animals }, { TEXT("DA_Power_Predators"), Shelf::Animals, FText(), TEXT("Famine") }, { TEXT("DA_Tool_Manna"), Shelf::Animals }, { TEXT("DA_Power_Sanctuary"), Shelf::Animals },
+			{ TEXT("DA_Power_Bless"), Shelf::Animals }, { TEXT("DA_Power_Mutation"), Shelf::Animals, LOCTEXT("ShortRays", "Rays"), TEXT("Mutation") }, { TEXT("DA_Power_Epidemic"), Shelf::Animals },
+			{ TEXT("DA_Tool_Plenty"), Shelf::Wonders, LOCTEXT("ShortPlenty", "Plenty") }, { TEXT("DA_Power_Volcano"), Shelf::Wonders }, { TEXT("DA_Power_Meteor"), Shelf::Wonders }, { TEXT("DA_Power_Dark"), Shelf::Wonders }, { TEXT("DA_Power_Ice"), Shelf::Wonders },
+			{ TEXT("DA_Power_Lab"), Shelf::Lab, LOCTEXT("ShortLab", "Test zone") }, { TEXT("DA_Power_Pair"), Shelf::Lab, LOCTEXT("ShortPair", "Twins") }, { TEXT("DA_Tool_Noise"), Shelf::Lab, FText(), TEXT("NoiseAmbient") },
+			{ TEXT("DA_Tool_Scent"), Shelf::Lab, FText(), TEXT("Scent") }, { TEXT("DA_Tool_Heat"), Shelf::Lab, LOCTEXT("ShortHeat", "Heat"), TEXT("FeltTemperature") } };
+		for (int32 I = 0; I < UE_ARRAY_COUNT(Places); ++I)
+		{
+			UEvoPowerDefinition* const* Found = Powers.FindByPredicate([&](const UEvoPowerDefinition* P) { return P && P->GetName() == Places[I].Asset; });
+			UEvoPowerDefinition* Power = Found ? *Found : nullptr;
+			if (!Power || Power->Shelf != Shelf::None) { continue; }
+			Power->Shelf = Places[I].Family;
+			Power->Order = (I + 1) * 10;
+			Power->ShortName = Places[I].Short;
+			Power->Lens = Places[I].Lens ? FName(Places[I].Lens) : NAME_None;
+			SaveAsset(Power);
+		}
+		// The tray says how many clicks a tool asks for: the sentence that did leaves its description.
+		const TPair<const TCHAR*, FText> Shorter[] = {
+			{ TEXT("DA_Power_Volcano"), LOCTEXT("VolcanoShort", "Raises a volcano: burning lava around the crater, then very fertile ashes.") },
+			{ TEXT("DA_Power_Meteor"), LOCTEXT("MeteorShort", "Partial extinction: a crater, fire, then fertile ashes and new niches.") } };
+		for (const TPair<const TCHAR*, FText>& Pair : Shorter)
+		{
+			UEvoPowerDefinition* const* Found = Powers.FindByPredicate([&](const UEvoPowerDefinition* P) { return P && P->GetName() == Pair.Key; });
+			const FString* Source = Found ? FTextInspector::GetSourceString((*Found)->Description) : nullptr;
+			if (Source && *Source == *FTextInspector::GetSourceString(Pair.Value) + TEXT(" Click twice to confirm.")) { (*Found)->Description = Pair.Value; SaveAsset(*Found); }
+		}
+		// Questions of the laboratory, ready to be asked.
+		UEvoPowerDefinition* const* Lab = Powers.FindByPredicate([](const UEvoPowerDefinition* P) { return P && P->GetName() == TEXT("DA_Power_Lab"); });
+		if (auto* Zone = Lab ? (*Lab)->FindAction<UEvoAction_ExperimentZone>() : nullptr; Zone && Zone->Questions.IsEmpty())
+		{
+			auto Ask = [Zone](const FText& Text) -> FEvoLabQuestion& { FEvoLabQuestion& Question = Zone->Questions.AddDefaulted_GetRef(); Question.Text = Text; return Question; };
+			Ask(LOCTEXT("AskCold", "Do they survive the cold?")).TemperatureOffset = -15.f;
+			Ask(LOCTEXT("AskHunters", "And without hunters?")).HuntingFactor = 0.f;
+			Ask(LOCTEXT("AskGrass", "And if nothing grows back?")).FoodGrowth = 0.f;
+			// Written for the former bar, where the settings came before the place.
+			if (FCString::Strcmp(*FTextInspector::GetSourceString((*Lab)->Description)->Left(18), TEXT("Click the settings")) == 0)
+			{
+				(*Lab)->Description = LOCTEXT("LabCardDesc", "Gives a place other conditions for a while: another climate, no hunters, nothing that grows back. The animals come and go freely.");
+			}
+			SaveAsset(*Lab);
+		}
 	}
 
 	// ---------------------------------------------------------------- Research tree
@@ -2063,14 +2121,32 @@ void FEvoContentBuilder::BuildGameplayData()
 			Hint.Duration = Duration;
 		};
 		AddHint(LOCTEXT("Hint1", "Welcome, gardener god. Right-drag to turn the planet, scroll to zoom in on your first creatures."), 2.f, 0, 10.f);
-		AddHint(LOCTEXT("HintLake", "Life needs water: press 1 (Dig) and hold the left button on dry land to make a lake. The shores turn green."), 14.f, 0, 13.f);
-		AddHint(LOCTEXT("Hint3", "Press 7 to sow plants, 5 to bring rain, and speed up time with the x10 button."), 32.f, 0, 12.f);
-		AddHint(LOCTEXT("HintMaps", "The maps (bottom right) show temperature, humidity, altitude... each one is a pressure your creatures must adapt to."), 60.f, 0, 12.f);
-		AddHint(LOCTEXT("HintPredators", "Feeling bold? Release predators (9): the herds will evolve speed, vision and horns. Cosmic rays (0) speed up mutations."), 95.f, 0, 14.f);
-		AddHint(LOCTEXT("Hint4", "The great cold is coming: the whole planet cools down. Cool the zones where your creatures live (3) to speed up the selection of thick fur, or warm a refuge (4) if they suffer too much."), 3.f, 1, 16.f);
+		AddHint(LOCTEXT("AdviceLake", "Life needs water. Open Land, take Dig, then hold the left button on dry land to make a lake: the shores turn green."), 14.f, 0, 13.f);
+		AddHint(LOCTEXT("AdvicePlants", "In Plants, Sow feeds the herds; in Climate, Rain makes the grass grow. ×10 makes time go faster."), 32.f, 0, 12.f);
+		AddHint(LOCTEXT("AdviceLenses", "The lenses, at the bottom right, show temperature, moisture, altitude... Each one is a pressure your creatures must adapt to."), 60.f, 0, 12.f);
+		AddHint(LOCTEXT("AdvicePredators", "Feeling bold? In Animals, release predators: the herds may gain speed, sight and horns, or vanish. The rays make mutations more frequent."), 95.f, 0, 14.f);
+		AddHint(LOCTEXT("AdviceCold", "The great cold is coming: the whole planet cools down. In Climate, cool the places where your creatures live to speed up the selection of thick furs, or warm a refuge if they suffer too much."), 3.f, 1, 16.f);
 		AddHint(LOCTEXT("ColdTip", "Check the actual temperature on the map. Young must be born in the cold after this challenge begins and reach adulthood there."), 30.f, 1, 14.f);
-		AddHint(LOCTEXT("LabTip", "Try Twin colonies in the Lab. Water one shore and compare the groups in the species inspector."), 46.f, 0, 12.f);
+		AddHint(LOCTEXT("AdviceTwins", "Try the Twins in the Lab. Water one of the two shores, then compare the groups from the page of their species."), 46.f, 0, 12.f);
 		SaveAsset(Prototype);
+	}
+	else
+	{
+		// Advice written for the former bar and its number keys. A sentence changed by hand is kept.
+		const TPair<const TCHAR*, FText> Rewritten[] = {
+			{ TEXT("Life needs water: press 1 (Dig)"), LOCTEXT("AdviceLake", "Life needs water. Open Land, take Dig, then hold the left button on dry land to make a lake: the shores turn green.") },
+			{ TEXT("Press 7 to sow plants"), LOCTEXT("AdvicePlants", "In Plants, Sow feeds the herds; in Climate, Rain makes the grass grow. ×10 makes time go faster.") },
+			{ TEXT("The maps (bottom right)"), LOCTEXT("AdviceLenses", "The lenses, at the bottom right, show temperature, moisture, altitude... Each one is a pressure your creatures must adapt to.") },
+			{ TEXT("Feeling bold? Release predators (9)"), LOCTEXT("AdvicePredators", "Feeling bold? In Animals, release predators: the herds may gain speed, sight and horns, or vanish. The rays make mutations more frequent.") },
+			{ TEXT("The great cold is coming: the whole planet cools down. Cool the zones where your creatures live (3)"), LOCTEXT("AdviceCold", "The great cold is coming: the whole planet cools down. In Climate, cool the places where your creatures live to speed up the selection of thick furs, or warm a refuge if they suffer too much.") },
+			{ TEXT("Try Twin colonies in the Lab. Water one shore and compare the groups in the species inspector"), LOCTEXT("AdviceTwins", "Try the Twins in the Lab. Water one of the two shores, then compare the groups from the page of their species.") } };
+		bool bChanged = false;
+		for (FEvoTutorialHint& Hint : Prototype->Hints)
+		{
+			const FString* Source = FTextInspector::GetSourceString(Hint.Text);
+			for (const TPair<const TCHAR*, FText>& Pair : Rewritten) { if (Source && Source->StartsWith(Pair.Key)) { Hint.Text = Pair.Value; bChanged = true; break; } }
+		}
+		if (bChanged) { SaveAsset(Prototype); }
 	}
 
 	// ---------------------------------------------------------------- Challenges: each one is a level with its own rules

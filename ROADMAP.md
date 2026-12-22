@@ -1715,7 +1715,11 @@ Premier lot, sur la branche `interface/lot-1`, une étape par commit :
   planète en bas ; une seule chose ouverte à la fois au-dessus de la ligne ; journal, recensement, inspecteur et disposition retirés, leurs données dans
   le livre ; mode Observer sur P. `interface_hud.txt` et `interface_species.txt` : 50 contrôles ; coût du HUD 0,11 à 0,14 ms par image ; banc identique à
   `7E2`)*
-- [ ] Étape 5 : barre d'outils en six familles, réglages et leviers sur un plateau de taille fixe.
+- [x] Étape 5 : barre d'outils en six familles, réglages et leviers sur un plateau de taille fixe. *(44 outils à deux chiffres, 88 réglages dans la même largeur ;
+  carte des conséquences près de la zone visée, avec les animaux que le geste dépasse ; la lentille utile suit l'outil et rend celle du joueur ; axe de la
+  planète saisi à la souris et année qui vient ; zone d'essai posée d'abord, question ensuite ; la Météorite annonce son vrai cratère. Anciens panneaux, favoris
+  et onglets retirés. `interface_tools.txt` 55 contrôles (16:9, 4:3, 720 en anglais, grand texte), `interface_locked.txt` 8 ; 0,2 à 0,5 ms par image de plus
+  que sans interface ; banc identique à `7E2`)*
 - [ ] Étape 6 : trouver les animaux, carte de l'animal reliée à lui.
 - [ ] Étape 7 : lentilles et nouvelles.
 - [ ] Étape 8 : la pause en Verre.

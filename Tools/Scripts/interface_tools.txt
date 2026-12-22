@@ -1,0 +1,174 @@
+# The tray, its levers and what is at stake (step 5 of Docs/INTERFACE.md). Test worlds only.
+wait 2
+evo.NewGame 1000
+evo.Skip 60
+evo.Camera 0.5 15 0
+evo.Speed 1
+wait 1
+# Every tool by its two keys, every setting from one end to the other, a stroke undone from the tray.
+evo.CheckUI tools
+evo.CheckUI lens Biomes
+evo.Shelf climate
+wait 0.6
+evo.CheckUI tray start
+evo.CheckUI geometry
+evo.Hover 1237 890
+wait 0.9
+evo.CheckUI tip
+evo.Shot Outils
+wait 0.4
+evo.Hover off
+# One family after the other: the tray does not move.
+evo.Shelf land
+wait 0.4
+evo.CheckUI tray
+evo.Shelf plants
+wait 0.4
+evo.CheckUI tray
+evo.Shelf animals
+wait 0.4
+evo.CheckUI tray
+evo.Shot Animaux
+wait 0.4
+evo.Shelf wonders
+wait 0.4
+evo.CheckUI tray
+evo.Shelf lab
+wait 0.4
+evo.CheckUI tray
+# A brush in hand over a herd: ring, thread, card.
+evo.TestUI tool DA_Power_Heat
+evo.TestUI aim -1 0.95
+wait 2.2
+evo.CheckUI tray
+evo.CheckUI stakes
+evo.CheckUI geometry
+evo.CheckUI lens Biomes
+evo.Shot OutilEnMain
+wait 0.4
+evo.TestUI tool DA_Tool_Flatten
+wait 0.7
+evo.CheckUI tray
+evo.CheckUI stakes
+evo.Shot Aplanir
+wait 0.4
+# The levers: the useful map comes with the tool and leaves with it.
+evo.TestUI tool DA_Tool_Wind
+wait 1
+evo.CheckUI tray
+evo.CheckUI stakes
+evo.CheckUI geometry
+evo.CheckUI lens Wind
+evo.Shot Vents
+wait 0.4
+evo.TestUI tool DA_Tool_Weather
+wait 0.8
+evo.CheckUI tray
+evo.CheckUI stakes
+evo.CheckUI lens Weather
+evo.Shot Meteo
+wait 0.4
+evo.TestUI tool DA_Tool_Ground
+wait 0.8
+evo.CheckUI tray
+evo.CheckUI stakes
+evo.CheckUI lens Substrate
+evo.Shot Sols
+wait 0.4
+evo.TestUI tool DA_Tool_Climate
+wait 0.8
+evo.CheckUI tray
+evo.CheckUI stakes
+evo.CheckUI lens Temperature
+evo.Shot ClimatLocal
+wait 0.4
+evo.TestUI tool DA_Tool_Noise
+wait 0.8
+evo.CheckUI tray
+evo.CheckUI stakes
+evo.CheckUI lens NoiseAmbient
+evo.Shot Grondement
+wait 0.4
+evo.TestUI tool DA_Tool_Scent
+wait 0.8
+evo.CheckUI tray
+evo.CheckUI stakes
+evo.CheckUI lens Scent.Prey
+evo.Shot Leurre
+wait 0.4
+evo.TestUI tool DA_Tool_Heat
+wait 0.8
+evo.CheckUI tray
+evo.CheckUI stakes
+evo.CheckUI lens FeltTemperature
+evo.Shot Chaleur
+wait 0.4
+evo.Select 0
+wait 0.4
+evo.CheckUI lens Biomes
+# A map chosen while a tool is in hand stays when it is put down.
+evo.TestUI tool DA_Tool_Wind
+wait 0.3
+evo.Heatmap 1
+wait 0.3
+evo.Select 0
+wait 0.3
+evo.CheckUI lens Temperature
+evo.Heatmap 0
+# The meteor says its crater, then waits for a second click.
+evo.TestUI tool DA_Power_Meteor
+wait 0.8
+evo.CheckUI stakes
+evo.Shot Meteorite
+wait 0.4
+evo.UseTool
+wait 0.6
+evo.CheckUI stakes
+evo.Shot MeteoriteConfirmer
+wait 0.4
+evo.Press Escape
+wait 0.3
+evo.TestUI tool DA_Power_Pair
+wait 0.8
+evo.CheckUI tray
+evo.CheckUI stakes
+evo.Shot Jumelles
+wait 0.4
+# The laboratory: a place, a question, an experiment.
+evo.TestUI tool DA_Power_Lab
+wait 0.6
+evo.CheckUI tray
+evo.CheckUI stakes
+evo.UseTool
+wait 1.4
+evo.CheckUI geometry
+evo.Shot ZoneEssai
+wait 0.4
+evo.CheckUI lab
+wait 0.4
+# The sea: what would drown is shown and told, nothing moves.
+evo.TestUI noaim
+evo.TestUI tool DA_Tool_SeaLevel
+evo.TestUI sea 0.1
+evo.Camera 1.6 15 0
+wait 1.2
+evo.CheckUI tray
+evo.CheckUI stakes
+evo.CheckUI geometry
+evo.Shot NiveauMarin
+wait 0.4
+evo.Select 0
+# Sky and seasons: the camera steps back, the axis is held with the mouse, then everything is given up.
+evo.Camera 0.5 15 0
+evo.TestUI tool DA_Tool_Sky
+wait 3
+evo.CheckUI axis
+wait 0.5
+evo.CheckUI tray
+evo.CheckUI geometry
+evo.Shot CielSaisons
+wait 0.4
+evo.Press Escape
+wait 0.5
+evo.CheckUI shelf climate
+evo.Quit

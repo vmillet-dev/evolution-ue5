@@ -430,6 +430,9 @@ public:
 	float GetSunDeclination() const { return WorldFields.Declination; }
 	/** Season of a cell, -1 (deep winter) to 1 (high summer): sine of its latitude about the sun's axis x the swing of the step. */
 	float GetSeason(int32 Cell) const { return WorldFields.SeasonLatitude.IsValidIndex(Cell) ? WorldFields.SeasonLatitude[Cell] * WorldFields.SeasonSwing : 0.f; }
+	/** Growth of the plants at a moment of the year (0..1, from the first day of spring in the north) for a tilt of the seasons, at a distance
+	 *  from their equator (sine of the latitude). The rule of UpdatePlants, for a sky that is only being prepared. */
+	float GetSeasonGrowth(float Side, float YearPhase, float Tilt) const;
 	/** Effects of the ground of a cell (phase 7E-2), mixed by the shares of its substrates: 1 on firm soil. */
 	float GetWalkSpeed(int32 Cell) const { return WorldFields.WalkSpeed.IsValidIndex(Cell) ? WorldFields.WalkSpeed[Cell] : 1.f; }
 	float GetWalkBurn(int32 Cell) const { return WorldFields.WalkBurn.IsValidIndex(Cell) ? WorldFields.WalkBurn[Cell] : 1.f; }
@@ -814,6 +817,13 @@ public:
 
 	/** Meteor: crater, fire, transient heat, ash fertility; returns the number of victims. */
 	int32 ApplyImpact(int32 CenterCell, float RadiusCells, float CraterDepth);
+
+	/** What an impact would dig, without touching anything: cells, their new altitudes, and how far each stands from the centre (1: edge of
+	 *  the crater, nothing survives under it). */
+	/** Heat at the heart of an impact (degrees, passing), and how far it burns, in radii of the crater. */
+	static constexpr float ImpactHeat = 30.f;
+	static constexpr float ImpactSpread = 1.6f;
+	void ComputeImpact(int32 CenterCell, float RadiusCells, float CraterDepth, TArray<int32>& OutCells, TArray<float>& OutAltitudes, TArray<float>& OutReach) const;
 
 	// ---------------------------------------------------------------- Structured events (EvoSimulationEvents.cpp)
 

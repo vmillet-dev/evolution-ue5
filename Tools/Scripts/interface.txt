@@ -57,6 +57,9 @@ evo.CheckUI answers map
 evo.UIState
 evo.Press Three
 wait 0.2
+evo.CheckUI answers shelf
+evo.Press Two
+wait 0.2
 evo.CheckUI answers tool
 evo.UIState
 evo.Press MouseWheelAxis

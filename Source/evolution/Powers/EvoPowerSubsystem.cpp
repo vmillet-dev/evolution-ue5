@@ -3,6 +3,7 @@
 #include "Powers/EvoPowerSubsystem.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerEffect.h"
+#include "Powers/EvoPowerWords.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
@@ -116,9 +117,12 @@ bool UEvoPowerSubsystem::IsToolLocked(const UEvoPowerDefinition* Power, FText* O
 
 FEvoBrush UEvoPowerSubsystem::GetBrush(const UEvoPowerDefinition* Power) const
 {
-	if (Power && Power->UsesSharedBrush() && SharedBrush.IsSet()) { return SharedBrush.GetValue(); }
 	FEvoBrush Brush;
 	Brush.Radius = Power ? Power->RadiusCells : 0.f;
+	if (!Power || !Power->UsesSharedBrush() || !SharedBrush.IsSet()) { return Brush; }
+	// What the tray does not show does not act: a tool without strength nor edge to set only takes the size.
+	if (Power->HasBrushForce()) { return SharedBrush.GetValue(); }
+	Brush.Radius = SharedBrush->Radius;
 	return Brush;
 }
 
@@ -164,8 +168,45 @@ FEvoStakes UEvoPowerSubsystem::DescribeStakes(const UEvoPowerDefinition* Power, 
 	{
 		if (Action) { Action->DescribeStakes(Context, Stakes); }
 	}
+	if (Stakes.bRelief)
+	{
+		// The ground first: everything else follows from it.
+		const float Meters = Context.Simulation->GetMetersPerAltitude();
+		auto Height = [Meters](float Altitude) { return FText::Format(LOCTEXT("SeaReading", "{0} m"), EvoPowerWords::Number(FMath::RoundToFloat(Altitude * Meters / 10.f) * 10.f)); };
+		FEvoStakesChange Ground = EvoPowerWords::Change(LOCTEXT("AltitudeName", "Altitude"), Height(Stakes.CentreBefore), Height(Stakes.CentreAfter));
+		Ground.Scale = EEvoReadingScale::Relief;
+		Ground.From = FMath::Clamp(Stakes.CentreBefore * 0.5f + 0.5f, 0.f, 1.f);
+		Ground.To = FMath::Clamp(Stakes.CentreAfter * 0.5f + 0.5f, 0.f, 1.f);
+		Stakes.Changes.Insert(Ground, 0);
+	}
 	Context.Simulation->DescribeResidents(Stakes);
 	return Stakes;
+}
+
+TArray<FText> UEvoPowerSubsystem::DescribeShores(const FEvoStakes& Stakes)
+{
+	TArray<FText> Out;
+	if (!Stakes.Submerged.IsEmpty()) { Out.Add(FText::Format(LOCTEXT("StakesDrown", "{0} {0}|plural(one=cell goes,other=cells go) under water"), Stakes.Submerged.Num())); }
+	if (!Stakes.Emerged.IsEmpty()) { Out.Add(FText::Format(LOCTEXT("StakesEmerge", "{0} {0}|plural(one=cell comes,other=cells come) out of the sea"), Stakes.Emerged.Num())); }
+	if (!Stakes.Closed.IsEmpty()) { Out.Add(FText::Format(LOCTEXT("StakesClosed", "{0} impassable {0}|plural(one=ridge,other=ridges)"), Stakes.Closed.Num())); }
+	if (!Stakes.Opened.IsEmpty()) { Out.Add(FText::Format(LOCTEXT("StakesOpened", "{0} {0}|plural(one=ridge opens,other=ridges open)"), Stakes.Opened.Num())); }
+	if (Stakes.LandsAfter != Stakes.LandsBefore)
+	{
+		Out.Add(FText::Format(Stakes.LandsAfter > Stakes.LandsBefore ? LOCTEXT("StakesSplit", "Separate lands {0} → {1}") : LOCTEXT("StakesJoin", "Joined lands {0} → {1}"),
+			Stakes.LandsBefore, Stakes.LandsAfter));
+	}
+	return Out;
+}
+
+FText UEvoPowerSubsystem::DescribeGroup(const FEvoStakesGroup& Group, const FEvoStakes& Stakes) const
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const FEvoSpecies* Species = Simulation ? Simulation->FindSpecies(Group.SpeciesId) : nullptr;
+	if (!Species) { return FText::GetEmpty(); }
+	if (Group.Strained >= Group.Count) { return FText::Format(LOCTEXT("GroupStrained", "{0} {1}: {2}"), Group.Count, Species->Name, Group.Strain); }
+	if (Group.Strained > 0) { return FText::Format(LOCTEXT("GroupPartly", "{0} of {1} {2}: {3}"), Group.Strained, Group.Count, Species->Name, Group.Strain); }
+	// Nobody is said to be at ease beside a catastrophe.
+	return FText::Format(Stakes.Aims.IsEmpty() || !Stakes.Dangers.IsEmpty() ? LOCTEXT("GroupHere", "{0} {1} here") : LOCTEXT("GroupBears", "{0} {1} at ease"), Group.Count, Species->Name);
 }
 
 FText UEvoPowerSubsystem::DescribeStakesText(const FEvoStakes& Stakes) const
@@ -174,38 +215,16 @@ FText UEvoPowerSubsystem::DescribeStakesText(const FEvoStakes& Stakes) const
 	if (!Simulation || !Simulation->HasWorld()) { return FText::GetEmpty(); }
 	const FText Dot = LOCTEXT("FactSeparator", " · ");
 	TArray<FText> Facts, Lines;
+	if (!Stakes.Title.IsEmpty()) { Facts.Add(Stakes.Title); }
 	Facts.Add(FText::Format(LOCTEXT("StakesCells", "{0} {0}|plural(one=cell,other=cells)"), Stakes.Cells.Num()));
-	if (Stakes.bRelief)
-	{
-		const float Meters = Simulation->GetMetersPerAltitude();
-		Facts.Add(FText::Format(LOCTEXT("StakesRelief", "{0} m → {1} m at the centre"),
-			FText::AsNumber(FMath::RoundToInt(Stakes.CentreBefore * Meters)), FText::AsNumber(FMath::RoundToInt(Stakes.CentreAfter * Meters))));
-	}
-	if (!Stakes.Submerged.IsEmpty()) { Facts.Add(FText::Format(LOCTEXT("StakesDrown", "{0} {0}|plural(one=cell goes,other=cells go) under water"), Stakes.Submerged.Num())); }
-	if (!Stakes.Emerged.IsEmpty()) { Facts.Add(FText::Format(LOCTEXT("StakesEmerge", "{0} {0}|plural(one=cell comes,other=cells come) out of the sea"), Stakes.Emerged.Num())); }
-	if (!Stakes.Closed.IsEmpty()) { Facts.Add(FText::Format(LOCTEXT("StakesClosed", "{0} impassable {0}|plural(one=ridge,other=ridges)"), Stakes.Closed.Num())); }
-	if (!Stakes.Opened.IsEmpty()) { Facts.Add(FText::Format(LOCTEXT("StakesOpened", "{0} {0}|plural(one=ridge opens,other=ridges open)"), Stakes.Opened.Num())); }
-	if (Stakes.LandsAfter != Stakes.LandsBefore)
-	{
-		Facts.Add(FText::Format(Stakes.LandsAfter > Stakes.LandsBefore ? LOCTEXT("StakesSplit", "separate lands {0} → {1}") : LOCTEXT("StakesJoin", "joined lands {0} → {1}"),
-			Stakes.LandsBefore, Stakes.LandsAfter));
-	}
+	for (const FEvoStakesChange& One : Stakes.Changes) { Facts.Add(FText::Format(LOCTEXT("StakesChange", "{0} {1} → {2}"), One.Name, One.Before, One.After)); }
+	Facts.Append(DescribeShores(Stakes));
 	Facts.Append(Stakes.Facts);
 	Lines.Add(FText::Join(Dot, Facts));
 
 	TArray<FText> Here;
-	if (Stakes.Animals > 0)
-	{
-		TArray<FText> Names;
-		for (const auto& Pair : Stakes.Populations)
-		{
-			const FEvoSpecies* Species = Names.Num() < 3 ? Simulation->FindSpecies(Pair.Key) : nullptr;
-			if (Species) { Names.Add(FText::Format(LOCTEXT("StakesSpecies", "{0} {1}"), Species->Name, Pair.Value)); }
-		}
-		Here.Add(FText::Format(LOCTEXT("StakesAnimals", "Here now: {0} {0}|plural(one=animal,other=animals) ({1})"), Stakes.Animals, FText::Join(LOCTEXT("ListSeparator", ", "), Names)));
-		if (Stakes.Exposed > 0) { Here.Add(FText::Format(LOCTEXT("StakesExposed", "{0} cannot swim"), Stakes.Exposed)); }
-	}
-	else { Here.Add(LOCTEXT("StakesEmpty", "No animal here")); }
+	for (int32 Index = 0; Index < FMath::Min(3, Stakes.Groups.Num()); ++Index) { Here.Add(DescribeGroup(Stakes.Groups[Index], Stakes)); }
+	if (Stakes.Animals == 0) { Here.Add(LOCTEXT("StakesEmpty", "No animal here")); }
 	// The three largest food stocks of the zone.
 	TArray<TPair<int32, float>> Stocks;
 	for (int32 Food = 0; Food < Simulation->GetNumFoods(); ++Food)

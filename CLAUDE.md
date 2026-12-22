@@ -260,6 +260,11 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Only what answers the mouse stops it (`BlocksPlanetAt`: a `HitTestInvisible` child lets the planet be clicked). Explanations: override `ReadTip`, no
   engine tooltip. Numbers of the living come from `UEvoCensusSubsystem`, words for places and states from `EvoTell` (never a cell number). Checks
   `-Checks interface_hud`, `-Checks interface_species`; `evo.Shelf`, `evo.Hover <x> <y>`; other screen shapes `CaptureUI.ps1 -Width 1440`.
+  Tools: `UEvoToolTrayWidget` (list of a family, then settings of the tool in hand; fixed size). A tool says its place in the asset (`Shelf`, `Order`, `ShortName`,
+  `Lens`: display only, never `Family`), two digits lead to it. Settings: `UEvoPowerAction::GetSettings` (`FEvoToolSetting`: name, value in words, neutral, scale, tiles).
+  Stakes: `DescribeStakes` fills `Title` / `Changes` (before, after) / `Facts` / `Possible`, and `Aims` / `Dangers` from which `DescribeResidents` counts the animals
+  asked too much; told by `UEvoStakesCardWidget`. Lines over the world: one `UEvoAimWidget`, points through `FEvoProjector`. Numbers and words shared by the
+  tools: `EvoPowerWords`. Checks `-Checks interface_tools`, `-Checks interface_locked`; `evo.TestUI aim [cell] [altitude]`, `evo.UseTool`; cost `interface_tools_cost.txt`.
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 
 ## Generated content (important)

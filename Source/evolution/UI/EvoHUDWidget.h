@@ -14,16 +14,23 @@ class UBorder;
 class UButton;
 class UProgressBar;
 class UTextBlock;
+class UEvoAimWidget;
 class UEvoBannerWidget;
 class UEvoBottomLineWidget;
+class UEvoHandle;
 class UEvoHeatmapPanelWidget;
+class UEvoLabCardWidget;
 class UEvoLineageWidget;
 class UEvoMiniPlanetWidget;
 class UEvoObjectivePanelWidget;
-class UEvoPowerBarWidget;
 class UEvoSpeciesCardWidget;
+class UEvoStakesCardWidget;
 class UEvoTimePanelWidget;
 class UEvoTipWidget;
+class UEvoToolTrayWidget;
+class UEvoYearCardWidget;
+struct FEvoAimLine;
+struct FEvoProjector;
 
 /**
  * Holds what is open and where each piece stands; the pieces are their own Widget Blueprints. Only what answers the mouse stops it: under a
@@ -48,6 +55,9 @@ public:
 	/** False: nothing was open. */
 	bool CloseShelf();
 	EEvoShelf GetShelf() const { return Shelf; }
+	/** A number key (0 to 9 for 1 to 0): a family, then a tool of the family open. Two digits always lead to the same tool. */
+	void PressDigit(int32 Digit);
+	UEvoToolTrayWidget* GetTray() const { return Tray; }
 	/** Marks a species among the portraits and opens its card (INDEX_NONE, or the same again: closes it). */
 	UFUNCTION() void ChooseSpecies(int32 SpeciesId);
 	int32 GetChosenSpecies() const { return Chosen; }
@@ -88,6 +98,13 @@ protected:
 	void RefreshComparison();
 	void RefreshCell();
 	void Arrange();
+	/** Ring, thread and card of the tool in hand, or the axis of the planet, over the world. */
+	void UpdateAim(const FGeometry& Geometry, float InDeltaTime);
+	void DrawRing(const FEvoProjector& View, TArray<FEvoAimLine>& Lines, int32 Cell, float Radius, const FLinearColor& Colour, bool bDotted, FBox2D& OutZone);
+	void DrawAxis(const FEvoProjector& View, TArray<FEvoAimLine>& Lines);
+	/** Beside a zone of the screen, on the side it already stands, never out of the screen nor over the two edges. */
+	void PlaceBeside(UEvoUserWidget* Card, const FBox2D& Zone, const FVector2D& Screen, float InDeltaTime, TArray<FEvoAimLine>& Lines);
+	UFUNCTION() void HandleAxis(FVector2D ScreenPoint);
 	void UpdateFollowBadge(const FGeometry& Geometry);
 	void UpdateTip(const FGeometry& Geometry, float InDeltaTime);
 	TOptional<FVector2D> GetMouse() const;
@@ -123,9 +140,21 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> StatusPill;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> StatusText;
 
-	// ---------------------------------------------------------------- Former panels, until the tray, the lenses and the card of the animal
+	// ---------------------------------------------------------------- Tools
 
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoPowerBarWidget> PowerBar;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoToolTrayWidget> Tray;
+	/** Every line drawn over the world. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoAimWidget> Aim;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoStakesCardWidget> StakesCard;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLabCardWidget> LabCard;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoYearCardWidget> YearCard;
+	/** Sky and seasons: the end of the axis, dragged with the mouse, and its angle. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoHandle> AxisHandle;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> AxisPill;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> AxisText;
+
+	// ---------------------------------------------------------------- Former panels, until the lenses and the card of the animal
+
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoHeatmapPanelWidget> HeatmapPanel;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> CellPanel;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CellTitle;
@@ -161,6 +190,17 @@ private:
 	bool bObserving = false;
 	int32 ComparedSpecies = INDEX_NONE;
 	int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+	/** Stakes told by the card (AEvoPlayerController::GetStakesSerial). */
+	int32 ToldStakes = INDEX_NONE;
+	/** Rings on the ground, worked out when the zone changes: only their place on the screen follows the camera. */
+	struct FRing { int32 Cell = INDEX_NONE; float Radius = -1.f; int32 Surface = INDEX_NONE; TArray<FVector> Points; };
+	FRing Rings[4];
+	int32 RingsUsed = 0;
+	/** Side of its zone the card stands on. */
+	bool bCardOnLeft = false;
+	/** Axis of the planet on the screen: middle, direction of the pole. */
+	FVector2D AxisMiddle = FVector2D::ZeroVector, AxisUp = FVector2D(0., -1.);
+
 	TOptional<FVector2D> TestMouse;
 	FVector2D TipPlace = FVector2D::ZeroVector;
 	float TipRest = 0.f;

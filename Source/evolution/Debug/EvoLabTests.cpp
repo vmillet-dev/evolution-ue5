@@ -1,5 +1,7 @@
 // Evolution — paired releases, temporary interventions and observation-only tools.
 #include "Core/EvoPlayerController.h"
+#include "Planet/EvoPlanet.h"
+#include "Core/EvoOrbitCameraPawn.h"
 #include "Components/Button.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Engine/World.h"
@@ -231,7 +233,7 @@ namespace EvoLabTests
 		UE_LOG(LogEvolution, Display, TEXT("evo.TestLab %s: %s"), *Stage, bSuccess ? TEXT("PASSED") : TEXT("FAILED"));
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs UICommand(TEXT("evo.TestUI"), TEXT("evo.TestUI cell|clear|long|pause|aim [cell]|noaim|tool <asset>|sea <level>|<HUD button name>"),
+	static FAutoConsoleCommandWithWorldAndArgs UICommand(TEXT("evo.TestUI"), TEXT("evo.TestUI cell|clear|long|pause|aim [cell] [altitude]|noaim|tool <asset>|sea <level>|<HUD button name>"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
@@ -249,9 +251,10 @@ namespace EvoLabTests
 			{
 				// Hovers the shore nearest to the herd, as the mouse would: the stakes of the active tool show up.
 				int32 Cell = Sim->GetCreatures().Num() ? Sim->GetCreatures()[0].Cell : 0;
-				if (Args.IsValidIndex(1)) { Cell = FCString::Atoi(*Args[1]); }
+				if (Args.IsValidIndex(1) && FCString::Atoi(*Args[1]) >= 0) { Cell = FCString::Atoi(*Args[1]); }
 				Controller->SetTestCell(Cell);
 				Controller->FocusCell(Cell);
+				if (Args.IsValidIndex(2) && Controller->GetCameraPawn()) { Controller->GetCameraPawn()->FocusOnLocation(Controller->GetPlanet()->GetCellWorldPosition(Cell), FCString::Atof(*Args[2])); }
 			}
 			else if (Args[0] == TEXT("noaim")) { Controller->SetTestCell(INDEX_NONE); }
 			else if (Args[0] == TEXT("tool") && Args.IsValidIndex(1))

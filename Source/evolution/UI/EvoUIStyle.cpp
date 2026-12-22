@@ -28,6 +28,32 @@ UEvoUIStyle::UEvoUIStyle()
 	PortraitLight = Hex(TEXT("4C6367"));
 	PortraitDark = Hex(TEXT("1B2C31"));
 	PortraitRing = Hex(TEXT("EEF3F2"), 0.35f);
+	HeatScale = { Hex(TEXT("3E6E9E")), Hex(TEXT("A9D6DF")), Hex(TEXT("EEF3F2")), Hex(TEXT("E0B878")), Hex(TEXT("C0523C")) };
+	MoistureScale = { Hex(TEXT("C08A4C")), Hex(TEXT("E0C79A")), Hex(TEXT("EEF3F2")), Hex(TEXT("8FBFD6")), Hex(TEXT("3E6E9E")) };
+	// The shore is in the middle.
+	ReliefScale = { Hex(TEXT("1F4A68")), Hex(TEXT("4F93AE")), Hex(TEXT("D9CFA6")), Hex(TEXT("8FA06E")), Hex(TEXT("A89684")), Hex(TEXT("EEF3F2")) };
+	GrowthScale = { Hex(TEXT("3C6796")), Hex(TEXT("7FA3BE")), Hex(TEXT("DCE3D4")), Hex(TEXT("A5C267")), Hex(TEXT("5F9A3A")) };
+}
+
+const TArray<FLinearColor>& UEvoUIStyle::GetScale(EEvoReadingScale Scale) const
+{
+	static const TArray<FLinearColor> None;
+	switch (Scale)
+	{
+	case EEvoReadingScale::Heat: return HeatScale;
+	case EEvoReadingScale::Moisture: return MoistureScale;
+	case EEvoReadingScale::Relief: return ReliefScale;
+	case EEvoReadingScale::Growth: return GrowthScale;
+	default: return None;
+	}
+}
+
+FLinearColor UEvoUIStyle::ReadScale(const TArray<FLinearColor>& Scale, float Place)
+{
+	if (Scale.IsEmpty()) { return FLinearColor::White; }
+	const float At = FMath::Clamp(Place, 0.f, 1.f) * (Scale.Num() - 1);
+	const int32 First = FMath::Min(FMath::FloorToInt32(At), Scale.Num() - 1);
+	return FMath::Lerp(Scale[First], Scale[FMath::Min(First + 1, Scale.Num() - 1)], At - First);
 }
 
 const UEvoUIStyle& UEvoUIStyle::Get()

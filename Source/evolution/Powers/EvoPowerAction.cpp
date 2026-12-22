@@ -2,6 +2,7 @@
 
 #include "Powers/EvoPowerAction.h"
 #include "Powers/EvoPowerSubsystem.h"
+#include "Powers/EvoPowerWords.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -187,7 +188,7 @@ void UEvoAction_Sculpt::DescribeStakes_Implementation(const FEvoPowerContext& Co
 	Context.Simulation->DescribeRelief(Cells, Heights, Stakes);
 	if (Mode == EEvoSculptMode::Flatten)
 	{
-		Stakes.Facts.Add(FText::Format(LOCTEXT("FlattenTarget", "Plateau at {0} m"),
+		Stakes.Facts.Add(FText::Format(LOCTEXT("FlattenTarget", "Brought to {0} m"),
 			FText::AsNumber(FMath::RoundToInt(Context.ReferenceAltitude * Context.Simulation->GetMetersPerAltitude()))));
 	}
 }
@@ -196,7 +197,7 @@ bool UEvoAction_SeaLevel::CanApply_Implementation(const FEvoPowerContext& Contex
 {
 	if (Context.Powers && FMath::IsNearlyEqual(Context.Powers->GetSeaTarget(), Context.Simulation->GetSeaLevel(), 1.e-4f))
 	{
-		OutReason = LOCTEXT("SeaSame", "Choose another sea level first, with the buttons of the tool bar.");
+		OutReason = LOCTEXT("SeaSame", "Choose another level of the sea first.");
 		return false;
 	}
 	return true;
@@ -221,14 +222,17 @@ void UEvoAction_SeaLevel::DescribeStakes_Implementation(const FEvoPowerContext& 
 	Sim->DescribeRelief(All, Heights, Stakes);
 	// The footprint is the planet: the cells that change side of the shore are the ones to show.
 	Stakes.bRelief = false;
+	Stakes.Aims.Reset();
 	Stakes.Cells = Stakes.Submerged;
 	Stakes.Cells.Append(Stakes.Emerged);
 	Stakes.Weights.Init(1.f, Stakes.Cells.Num());
 	const float Meters = Sim->GetMetersPerAltitude();
-	FNumberFormattingOptions Signed;
-	Signed.AlwaysSign = true;
-	Stakes.Facts.Add(FText::Format(LOCTEXT("SeaFacts", "Sea level {0} m → {1} m"),
-		FText::AsNumber(FMath::RoundToInt(Sim->GetSeaLevel() * Meters), &Signed), FText::AsNumber(FMath::RoundToInt(Context.Powers->GetSeaTarget() * Meters), &Signed)));
+	auto Level = [Meters](float Value)
+	{
+		const float Whole = FMath::RoundToFloat(Value * Meters);
+		return FText::Format(LOCTEXT("SeaReading", "{0} m"), Whole == 0.f ? EvoPowerWords::Number(0.f) : EvoPowerWords::Signed(Whole));
+	};
+	Stakes.Changes.Add(EvoPowerWords::Change(LOCTEXT("SeaName", "Level of the sea"), Level(Sim->GetSeaLevel()), Level(Context.Powers->GetSeaTarget())));
 	Stakes.Possible.Add(LOCTEXT("SeaPossible", "Shores, rain and passages may change over the whole planet."));
 }
 

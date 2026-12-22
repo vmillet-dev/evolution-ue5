@@ -54,7 +54,8 @@ class EVOLUTION_API UEvoBottomLineWidget : public UEvoUserWidget
 	GENERATED_BODY()
 
 public:
-	void SetOpen(EEvoShelf Shelf);
+	/** bLens: a map is laid over the planet, whoever asked for it: the lenses are lit too. */
+	void SetOpen(EEvoShelf Shelf, bool bLens = false);
 	UEvoSpeciesStripWidget* GetSpecies() const { return Species; }
 	const TArray<UEvoShelfButtonWidget*>& GetButtons() const { return Buttons; }
 

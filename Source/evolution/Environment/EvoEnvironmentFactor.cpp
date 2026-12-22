@@ -77,6 +77,8 @@ UEvoTemperatureFactor::UEvoTemperatureFactor()
 	HeatmapLegend = LOCTEXT("TemperatureLegend", "Temperature: blue -30\u00B0C  >  red +45\u00B0C");
 	LowStressName = LOCTEXT("Cold", "cold");
 	HighStressName = LOCTEXT("Heat", "heat");
+	TooLow = LOCTEXT("TooCold", "too cold");
+	TooHigh = LOCTEXT("TooHot", "too hot");
 	OffsetHalfLife = 0.f;
 }
 
@@ -97,6 +99,7 @@ UEvoHumidityFactor::UEvoHumidityFactor()
 	bNeutralOverWater = true;
 	HeatmapLegend = LOCTEXT("HumidityLegend", "Humidity: ochre dry  >  blue wet");
 	LowStressName = LOCTEXT("Thirst", "thirst");
+	TooLow = LOCTEXT("TooDry", "too dry");
 	OffsetHalfLife = 0.f;
 }
 
@@ -117,6 +120,7 @@ UEvoAltitudeFactor::UEvoAltitudeFactor()
 	bNeutralOverWater = true;
 	HeatmapLegend = LOCTEXT("AltitudeLegend", "Altitude: green lowlands  >  white peaks (thin air)");
 	HighStressName = LOCTEXT("ThinAir", "thin air");
+	TooHigh = LOCTEXT("TooThin", "air too thin");
 	OffsetHalfLife = 0.f;
 }
 

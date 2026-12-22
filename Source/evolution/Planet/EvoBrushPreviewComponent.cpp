@@ -68,7 +68,7 @@ void UEvoBrushPreviewComponent::ShowCells(TConstArrayView<int32> Cells, TConstAr
 		const FVector Center = Lift(Up);
 		const FLinearColor* Mark = Marks ? Marks->Find(Cell) : nullptr;
 		FLinearColor VertexColor = Mark ? *Mark : Color;
-		VertexColor.A = Mark ? 1.f : Weight;
+		VertexColor.A = Mark ? Mark->A : Weight;
 
 		const int32 CenterIndex = Positions.Add(Center);
 		Normals.Add(Up);

@@ -48,24 +48,48 @@ struct EVOLUTION_API FEvoPowerContext
 	float ReferenceAltitude = 0.f;
 };
 
-/** A value of a tool the player can change in the tool bar before using it (slider, or a click through a list). */
+/** One value of a short list, shown as a tile: a kind of ground, a scent. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoToolChoice
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") FText Name;
+	/** What it stands for: the tray finds its pictogram by this name (T_Icon_<Id>). */
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") FName Id;
+};
+
+/** A value of a tool the player sets on the tray before using it: a slider, or tiles to choose from. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoToolSetting
 {
 	GENERATED_BODY()
 
-	/** Complete label with its current value ("Density 75 %"). */
-	UPROPERTY(BlueprintReadWrite, Category = "Setting") FText Label;
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") FText Name;
+	/** The present value in words ("2 cells", "sheltered", "14°"). */
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") FText Reading;
 	UPROPERTY(BlueprintReadWrite, Category = "Setting") float Value = 0.f;
 	UPROPERTY(BlueprintReadWrite, Category = "Setting") float Min = 0.f;
 	UPROPERTY(BlueprintReadWrite, Category = "Setting") float Max = 1.f;
 	UPROPERTY(BlueprintReadWrite, Category = "Setting") float Step = 0.1f;
-	/** Shown as a button that walks through the values instead of a slider (choice in a list, command). */
-	UPROPERTY(BlueprintReadWrite, Category = "Setting") bool bButton = false;
+	/** Width beside the others, in pixels of the boards (all of them shrink together when the tray is full). */
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") float Width = 200.f;
+	/** The value that changes nothing, marked on the line (at Min or below: no mark). */
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") float Neutral = -1.e6f;
+	/** Colours of the line, for a value that has some. */
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") EEvoReadingScale Scale = EEvoReadingScale::None;
+	/** Not empty: tiles instead of a slider, and Value is the place in the list. */
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") TArray<FEvoToolChoice> Choices;
+	/** The player may leave this one alone (UEvoPowerAction::ToggleSetting), and does. */
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") bool bOptional = false;
+	UPROPERTY(BlueprintReadWrite, Category = "Setting") bool bOff = false;
 
 	FEvoToolSetting() = default;
-	FEvoToolSetting(const FText& InLabel, float InValue, float InMin, float InMax, float InStep, bool bInButton = false)
-		: Label(InLabel), Value(InValue), Min(InMin), Max(InMax), Step(InStep), bButton(bInButton) {}
+	FEvoToolSetting(const FText& InName, const FText& InReading, float InValue, float InMin, float InMax, float InStep, float InWidth = 200.f)
+		: Name(InName), Reading(InReading), Value(InValue), Min(InMin), Max(InMax), Step(InStep), Width(InWidth) {}
+
+	/** Nearest value the slider can hold. */
+	float Snap(float Wanted) const { return FMath::Clamp(Step > 0.f ? Min + FMath::RoundToFloat((Wanted - Min) / Step) * Step : Wanted, Min, Max); }
 };
 
 /**
@@ -102,14 +126,21 @@ public:
 	UFUNCTION(BlueprintNativeEvent, Category = "Evolution|Powers")
 	void GetSettings(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const;
 
-	/** Index: position in GetSettings. Value: already clamped and stepped; buttons receive their next value. */
+	/** Index: position in GetSettings. Value: already clamped and stepped; for tiles, the place in the list. */
 	UFUNCTION(BlueprintNativeEvent, Category = "Evolution|Powers")
 	void ChangeSetting(UEvoPowerSubsystem* Powers, int32 Index, float Value);
 
-	/** True for an action on the whole planet (sea level, sky): prepared and applied from the tool bar, always confirmed. */
+	/** Leaves an optional setting alone, or takes it back. */
+	virtual void ToggleSetting(UEvoPowerSubsystem* Powers, int32 Index) {}
+
+	/** True for an action on the whole planet (sea level, sky): prepared and applied from the tray, always confirmed. */
 	virtual bool IsGlobal() const { return false; }
 
-	/** Gives up what was prepared in the tool bar (global tools): back to what the world holds. */
+	/** True when a held gesture brings the ground to a value the player chose (a climate, a wind, a ground): the brush has no strength
+	 *  nor edge of its own to set, only a size. */
+	virtual bool AimsAtValue() const { return false; }
+
+	/** Gives up what was prepared on the tray (global tools): back to what the world holds. */
 	virtual void CancelSettings(UEvoPowerSubsystem* Powers) {}
 
 	/** The brush after WeightExponent and MinWeight. */
@@ -149,7 +180,7 @@ public:
 	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 };
 
-/** Moves the sea of the whole planet to the level chosen in the tool bar. Always previewed, always confirmed, undoable. */
+/** Moves the sea of the whole planet to the level chosen on the tray. Always previewed, always confirmed, undoable. */
 UCLASS(meta = (DisplayName = "Sea level"))
 class EVOLUTION_API UEvoAction_SeaLevel : public UEvoPowerAction
 {
@@ -171,7 +202,7 @@ public:
 
 /**
  * Sky and seasons (phase 7E-3): tilt of the seasons, length of the day and of the year, for the whole planet. Prepared in the
- * tool bar, applied from it (always confirmed); the sun and the year go on from where they are. A milieu, never a lineage.
+ * tray, applied from it (always confirmed); the sun and the year go on from where they are. A milieu, never a lineage.
  */
 UCLASS(meta = (DisplayName = "Sky and seasons"))
 class EVOLUTION_API UEvoAction_SetSky : public UEvoPowerAction
@@ -179,7 +210,7 @@ class EVOLUTION_API UEvoAction_SetSky : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
-	/** Values prepared in the tool bar (below 0: what the world holds when the tool is opened). */
+	/** Values prepared on the tray (below 0: what the world holds when the tool is opened). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float SeasonTilt = -1.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float DayMinutes = -1.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float YearMinutes = -1.f;
@@ -215,6 +246,7 @@ public:
 	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
 	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
+	virtual bool AimsAtValue() const override { return true; }
 };
 
 /** Lasting weather (phase 7E-3): clearer (-1) or wetter (+1) skies over a zone; the fronts keep passing. */
@@ -231,6 +263,7 @@ public:
 	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
 	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
+	virtual bool AimsAtValue() const override { return true; }
 };
 
 /** Painted ground (phase 7E-3): a kind of substrate (sand, rock, mud, snow...) takes a share of a zone; None gives it back to nature. */
@@ -251,6 +284,7 @@ public:
 	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
 	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
+	virtual bool AimsAtValue() const override { return true; }
 };
 
 /** What a temporary emission gives off. */
@@ -312,6 +346,8 @@ public:
 	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
 	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
+	virtual void ToggleSetting(UEvoPowerSubsystem* Powers, int32 Index) override;
+	virtual bool AimsAtValue() const override { return true; }
 };
 
 /** Plants a food of the config (bPlanted) or a land feature (thicket, herbs...): it takes root, grows and spreads by the common rules. */
@@ -480,6 +516,7 @@ public:
 	float EnergyFraction = 0.5f;
 
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 };
 
 /** Places a group of a brand new species. */
@@ -506,6 +543,20 @@ public:
 	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
 	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+};
+
+/** A question ready to be asked in the laboratory: the conditions that answer it. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoLabQuestion
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Question") FText Text;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Question") float TemperatureOffset = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Question") float HumidityOffset = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Question", meta = (ClampMin = "0")) float FoodGrowth = 1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Question", meta = (ClampMin = "0")) float HuntingFactor = 1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Question", meta = (ClampMin = "0")) float Competition = 1.f;
 };
 
 /**
@@ -555,8 +606,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0"))
 	float Competition = 1.f;
 
+	/** The conditions are the player's: placed first, then set on a card beside the zone (tool "Experimental zone"). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
 	bool bAdjustable = false;
+
+	/** Questions offered on that card; the player can also set each condition. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (EditCondition = "bAdjustable"))
+	TArray<FEvoLabQuestion> Questions;
+
+	/** Does the zone hold exactly the conditions of a question? */
+	bool Asks(const FEvoLabQuestion& Question) const;
+	/** Sets the conditions of a question; the duration stays. */
+	void Ask(const FEvoLabQuestion& Question);
 
 	/** Night inside, whatever the sun (night vision becomes an asset). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
@@ -613,6 +674,7 @@ public:
 
 	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 };
 
 /** Dense forest: raises the tree cover of the zone (the climate keeps it, or lets it decline where trees cannot live). */
@@ -650,6 +712,7 @@ public:
 	float CraterDepth = 0.45f;
 
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
 };
 
 /**

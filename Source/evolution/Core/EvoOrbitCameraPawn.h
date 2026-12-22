@@ -65,6 +65,17 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Camera")
 	float GetAltitudeRatio() const;
 
+	/** Steps back until the whole planet stands above the tools, seen from its side (tool "Sky and seasons"); then goes back where it was,
+	 *  unless the player has moved meanwhile. */
+	void SetWholeView(bool bWhole);
+
+	/** Height of that view, and how far up it lifts the planet (fraction of its radius) to leave room for the tools. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Whole view")
+	float WholeAltitude = 6.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Whole view")
+	float WholeLift = 0.18f;
+
 	/** Slowly spins around the planet (main menu background). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
 	bool bAutoRotate = false;
@@ -155,4 +166,11 @@ private:
 	int32 FollowedCreature = INDEX_NONE;
 	bool bHasFocusTarget = false;
 	FVector FocusDirection = FVector::ForwardVector;
+
+	bool bWholeView = false;
+	/** The player took the camera while the whole planet was shown. */
+	bool bTaken = false;
+	float Lift = 0.f;
+	FVector ReturnDirection = FVector::ForwardVector;
+	float ReturnAltitude = 1.f;
 };

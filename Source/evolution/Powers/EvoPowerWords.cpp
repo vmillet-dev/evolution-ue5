@@ -1,0 +1,70 @@
+// Evolution — numbers and short words shared by the tools.
+
+#include "Powers/EvoPowerWords.h"
+
+#define LOCTEXT_NAMESPACE "EvoPowers"
+
+FText EvoPowerWords::Number(float Value, int32 Digits)
+{
+	FNumberFormattingOptions Options;
+	Options.MinimumFractionalDigits = 0;
+	Options.MaximumFractionalDigits = Digits;
+	return FText::AsNumber(Value, &Options);
+}
+
+FText EvoPowerWords::Signed(float Value, int32 Digits)
+{
+	FNumberFormattingOptions Options;
+	Options.AlwaysSign = true;
+	Options.MinimumFractionalDigits = 0;
+	Options.MaximumFractionalDigits = Digits;
+	return FText::AsNumber(Value, &Options);
+}
+
+FText EvoPowerWords::Percent(float Value) { return FText::AsPercent(FMath::RoundToFloat(Value * 100.f) / 100.f); }
+
+FText EvoPowerWords::Degrees(float Value, bool bSigned)
+{
+	const float Whole = FMath::RoundToFloat(Value);
+	return FText::Format(LOCTEXT("Degrees", "{0}°"), bSigned && Whole != 0.f ? Signed(Whole) : Number(Whole));
+}
+
+FText EvoPowerWords::Times(float Value) { return FText::Format(LOCTEXT("LeverTimes", "×{0}"), Number(Value, 2)); }
+FText EvoPowerWords::Minutes(float Seconds) { return FText::Format(LOCTEXT("SomeMinutes", "{0} min"), Number(Seconds / 60.f, 1)); }
+FText EvoPowerWords::For(float Seconds) { return FText::Format(LOCTEXT("ForMinutes", "For {0}"), Minutes(Seconds)); }
+
+FEvoStakesChange EvoPowerWords::Change(const FText& Name, const FText& Before, const FText& After)
+{
+	FEvoStakesChange Out;
+	Out.Name = Name;
+	Out.Before = Before;
+	Out.After = After;
+	return Out;
+}
+
+FEvoStakesChange EvoPowerWords::Heat(float Before, float After, const FText& Name)
+{
+	FEvoStakesChange Out = Change(Name.IsEmpty() ? LOCTEXT("TemperatureName", "Temperature") : Name, Degrees(Before), Degrees(After));
+	Out.Scale = EEvoReadingScale::Heat;
+	Out.From = FMath::Clamp((Before + 30.f) / 75.f, 0.f, 1.f);
+	Out.To = FMath::Clamp((After + 30.f) / 75.f, 0.f, 1.f);
+	return Out;
+}
+
+FEvoStakesChange EvoPowerWords::Moisture(float Before, float After)
+{
+	FEvoStakesChange Out = Change(LOCTEXT("MoistureName", "Moisture"), Percent(Before), Percent(After));
+	Out.Scale = EEvoReadingScale::Moisture;
+	Out.From = FMath::Clamp(Before, 0.f, 1.f);
+	Out.To = FMath::Clamp(After, 0.f, 1.f);
+	return Out;
+}
+
+float EvoPowerWords::Mean(TConstArrayView<int32> Cells, TFunctionRef<float(int32)> Value)
+{
+	float Sum = 0.f;
+	for (const int32 Cell : Cells) { Sum += Value(Cell); }
+	return Cells.IsEmpty() ? 0.f : Sum / Cells.Num();
+}
+
+#undef LOCTEXT_NAMESPACE

@@ -22,6 +22,32 @@ EEvoToolFamily UEvoPowerDefinition::GetFamily() const
 	return EEvoToolFamily::Disturbance;
 }
 
+EEvoShelf UEvoPowerDefinition::GetShelf() const
+{
+	if (EvoShelf::IsFamily(Shelf)) { return Shelf; }
+	switch (GetFamily())
+	{
+	case EEvoToolFamily::Terrain: return EEvoShelf::Land;
+	case EEvoToolFamily::Vegetation: return EEvoShelf::Plants;
+	case EEvoToolFamily::Climate: return EEvoShelf::Climate;
+	case EEvoToolFamily::Wildlife:
+	case EEvoToolFamily::Protection: return EEvoShelf::Animals;
+	case EEvoToolFamily::Disturbance: return EEvoShelf::Wonders;
+	default: return EEvoShelf::Lab;
+	}
+}
+
+FName UEvoPowerDefinition::GetLens() const
+{
+	const auto* Emission = FindAction<UEvoAction_FieldEmission>();
+	return Emission && Emission->Kind == EEvoFieldEmission::Scent && !Lens.IsNone() ? FName(*(TEXT("Scent.") + Emission->ScentChannel.ToString())) : Lens;
+}
+
+bool UEvoPowerDefinition::HasBrushForce() const
+{
+	return UsesSharedBrush() && !Actions.ContainsByPredicate([](const UEvoPowerAction* Action) { return Action && Action->AimsAtValue(); });
+}
+
 bool UEvoPowerDefinition::IsGlobalTool() const
 {
 	return Actions.ContainsByPredicate([](const UEvoPowerAction* Action) { return Action && Action->IsGlobal(); });

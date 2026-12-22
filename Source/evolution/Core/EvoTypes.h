@@ -199,6 +199,10 @@ struct EVOLUTION_API FEvoHeatmapLayer
 	/** Index in the simulation's environment factors when Source is Factor, in its food resources when Source is FoodResource. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 FactorIndex = INDEX_NONE;
+
+	/** Name that does not depend on the language nor on the order of the list ("Temperature", "Wind", "Scent.Prey"). */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	FName Id;
 };
 
 /** A cell with a weight (brush falloff), used by powers. */

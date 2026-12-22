@@ -895,13 +895,23 @@ float UEvoSimulationSubsystem::GetFactorValue(int32 FactorIndex, int32 Cell) con
 TArray<FEvoHeatmapLayer> UEvoSimulationSubsystem::GetHeatmapLayers() const
 {
 	TArray<FEvoHeatmapLayer> Layers;
-	auto Add = [&Layers](const FText& Name, const FText& Legend, EEvoHeatmapSource Source, int32 FactorIndex = INDEX_NONE)
+	auto Add = [&Layers, this](const FText& Name, const FText& Legend, EEvoHeatmapSource Source, int32 FactorIndex = INDEX_NONE)
 	{
 		FEvoHeatmapLayer& Layer = Layers.AddDefaulted_GetRef();
 		Layer.Name = Name;
 		Layer.Legend = Legend;
 		Layer.Source = Source;
 		Layer.FactorIndex = FactorIndex;
+		// What tools and the interface ask for, whatever the order of the list.
+		if (Source == EEvoHeatmapSource::Factor) { Layer.Id = Factors[FactorIndex]->Id; }
+		else if (Source == EEvoHeatmapSource::FoodResource) { Layer.Id = Foods[FactorIndex]->Id; }
+		else if (Source == EEvoHeatmapSource::WorldField)
+		{
+			const EEvoFieldMap Map = static_cast<EEvoFieldMap>(FactorIndex / 16);
+			const FString Field = StaticEnum<EEvoFieldMap>()->GetNameStringByValue(static_cast<int64>(Map));
+			Layer.Id = Map == EEvoFieldMap::Scent ? FName(*FString::Printf(TEXT("%s.%s"), *Field, *Config->Fields.Scent.Channels[FactorIndex % 16].Id.ToString())) : FName(*Field);
+		}
+		else { Layer.Id = FName(*StaticEnum<EEvoHeatmapSource>()->GetNameStringByValue(static_cast<int64>(Source))); }
 	};
 	Add(NSLOCTEXT("EvoUI", "HeatBiomes", "Biomes"), NSLOCTEXT("EvoUI", "LegendBiomes", "Biomes (H: next map)"), EEvoHeatmapSource::Biomes);
 	for (int32 F = 0; F < Factors.Num(); ++F)
@@ -1697,46 +1707,48 @@ void UEvoSimulationSubsystem::SetClimateDrift(float DegreesPerMinute, float MaxD
 	ClimateDriftMax = FMath::Max(0.f, MaxDrift);
 }
 
-int32 UEvoSimulationSubsystem::ApplyImpact(int32 CenterCell, float RadiusCells, float CraterDepth)
+void UEvoSimulationSubsystem::ComputeImpact(int32 CenterCell, float RadiusCells, float CraterDepth, TArray<int32>& OutCells, TArray<float>& OutAltitudes, TArray<float>& OutReach) const
 {
-	if (!Grid.IsValid() || !Grid->IsValidCell(CenterCell))
-	{
-		return 0;
-	}
-
-	TArray<int32> Cells;
+	OutCells.Reset();
+	OutAltitudes.Reset();
+	OutReach.Reset();
+	if (!Grid.IsValid() || !Grid->IsValidCell(CenterCell)) { return; }
 	TArray<float> Weights;
-	Grid->GatherCellsInRadius(CenterCell, RadiusCells * 1.6f, Cells, Weights);
-
+	Grid->GatherCellsInRadius(CenterCell, RadiusCells * ImpactSpread, OutCells, Weights);
 	const FVector3f Center = Grid->GetCellCenter(CenterCell);
 	const float CraterAngle = RadiusCells * Grid->GetMeanCellAngle();
+	for (const int32 Cell : OutCells)
+	{
+		const float Angle = FMath::Acos(FMath::Clamp(Center | Grid->GetCellCenter(Cell), -1.f, 1.f));
+		const float T = Angle / FMath::Max(CraterAngle, KINDA_SMALL_NUMBER);
+		// Bowl inside, raised rim around it.
+		const float Delta = T < 1.f ? -CraterDepth * (1.f - T * T) : CraterDepth * 0.35f * FMath::Max(0.f, 1.f - FMath::Abs(T - 1.2f) / 0.4f);
+		OutAltitudes.Add(FMath::Clamp(Altitude[Cell] + Delta, -1.f, 1.f));
+		OutReach.Add(T);
+	}
+}
+
+int32 UEvoSimulationSubsystem::ApplyImpact(int32 CenterCell, float RadiusCells, float CraterDepth)
+{
+	TArray<int32> Cells;
+	TArray<float> Heights, Reach;
+	ComputeImpact(CenterCell, RadiusCells, CraterDepth, Cells, Heights, Reach);
+	if (Cells.IsEmpty()) { return 0; }
 	TSet<int32> DeadlyCells;
 
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
 	{
 		const int32 Cell = Cells[Index];
-		const float Angle = FMath::Acos(FMath::Clamp(Center | Grid->GetCellCenter(Cell), -1.f, 1.f));
-		const float T = Angle / FMath::Max(CraterAngle, KINDA_SMALL_NUMBER);
+		const float T = Reach[Index];
+		if (T < 1.f) { DeadlyCells.Add(Cell); }
+		Altitude[Cell] = Heights[Index];
 
-		// Bowl inside, raised rim around it.
-		float Delta;
-		if (T < 1.f)
-		{
-			Delta = -CraterDepth * (1.f - T * T);
-			DeadlyCells.Add(Cell);
-		}
-		else
-		{
-			Delta = CraterDepth * 0.35f * FMath::Max(0.f, 1.f - FMath::Abs(T - 1.2f) / 0.4f);
-		}
-		Altitude[Cell] = FMath::Clamp(Altitude[Cell] + Delta, -1.f, 1.f);
-
-		const float Heat = FMath::Max(0.f, 1.f - T / 1.6f);
+		const float Heat = FMath::Max(0.f, 1.f - T / ImpactSpread);
 		const float Kept = FMath::Clamp(T - 0.6f, 0.f, 1.f);
 		Biomass[Cell] *= Kept;
 		TreeCover[Cell] *= Kept;
 		Fruit[Cell] *= Kept;
-		TransientTemperature[Cell] = FMath::Clamp(TransientTemperature[Cell] + 30.f * Heat, -45.f, 45.f);
+		TransientTemperature[Cell] = FMath::Clamp(TransientTemperature[Cell] + ImpactHeat * Heat, -45.f, 45.f);
 		Fertility[Cell] = FMath::Min(1.f, Fertility[Cell] + 0.45f * Heat);
 	}
 
