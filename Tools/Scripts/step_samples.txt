@@ -1,0 +1,9 @@
+# Where the time of a simulation step goes, function by function and line by line, in the world of step_cost.txt.
+wait 3
+evo.PlantGrowthScale 8
+evo.NewGame 8919
+evo.BenchRun 15 0
+evo.Predators 60
+evo.StepSamples 12 60
+wait 1
+evo.Quit

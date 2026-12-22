@@ -646,3 +646,9 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   parallèle ; environnement et chaleur de chaque animal préparés en parallèle ; ce qu'un corps tire de chaque aliment gardé avec
   lui (recalculé si une règle change) ; génome et détails du corps rangés à part (un animal occupait 3,4 Ko, tous déplacés à chaque
   mort) ; anneaux de cellules gardés. `BenchParallel.ps1` : témoin en 52 s au lieu de 164, 30 graines et 30 rejeux identiques à 7E2.
+- **2026-12-22 — Performances, étape 5 : accès répétés et vérifications en parallèle.** `evo.StepSamples` (`step_samples.txt`)
+  relève où passe le temps du pas, fonction par fonction : plus rien ne domine, mais beaucoup de petits accès résolvaient un
+  pointeur d'objet à chaque lecture. Copies simples de ces pointeurs, module du vol plané trouvé une fois : 0,73 → 0,69 ms par pas à
+  2 000 animaux. `ChecksParallel.ps1` lance les autotests ensemble, sans rendu. Témoin 30 graines et 30 rejeux identiques à 7E2 ;
+  139 corps et leurs articulations identiques à 7E2 ; autotests PASSED (actions, champs, effets, mains, marches, graphe du corps,
+  cohérence, édition, chronique, famille, recherche, départs) ; anciennes sauvegardes chargées ; `camera_check.txt` PASSED.

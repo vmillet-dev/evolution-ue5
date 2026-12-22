@@ -7,8 +7,8 @@
 
 const FEvoHabitat* UEvoSimulationSubsystem::Habitat(uint8 Layer) const
 {
-	return Layer < EvoLayerCount && Config->Habitats.IsValidIndex(HabitatIndex[Layer])
-		? &Config->Habitats[HabitatIndex[Layer]] : nullptr;
+	return Layer < EvoLayerCount && RawConfig->Habitats.IsValidIndex(HabitatIndex[Layer])
+		? &RawConfig->Habitats[HabitatIndex[Layer]] : nullptr;
 }
 
 bool UEvoSimulationSubsystem::MeetsRule(const FEvoCreature& C, const FEvoAdaptationRule& Rule) const
@@ -46,7 +46,7 @@ bool UEvoSimulationSubsystem::IsLayerOpen(int32 Cell, uint8 Layer) const
 	case L::Air: return true;
 	case L::Water:
 	case L::Seabed: return Altitude[Cell] < 0.f && -Altitude[Cell] <= H->MaxDepth;
-	default: return IsWalkable(Cell) && Biomass[Cell] >= H->MinGrass * Config->MaxBiomass && Fertility[Cell] >= H->MinFertility;
+	default: return IsWalkable(Cell) && Biomass[Cell] >= H->MinGrass * RawConfig->MaxBiomass && Fertility[Cell] >= H->MinFertility;
 	}
 }
 

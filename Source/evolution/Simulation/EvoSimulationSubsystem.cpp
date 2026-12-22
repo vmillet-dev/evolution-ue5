@@ -3,6 +3,7 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Charter/EvoPathCatalog.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Genetics/EvoInnovationDefinition.h"
 #include "Simulation/EvoSimulationCVars.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -62,6 +63,7 @@ void UEvoSimulationSubsystem::LoadConfigs(UEvoLevelDefinition* InLevel)
 	Level = InLevel;
 	Config = (InLevel && InLevel->SimulationConfigOverride) ? InLevel->SimulationConfigOverride.Get() : Settings.LoadSimulationConfig();
 	GenomeConfig = Settings.LoadGenomeConfig();
+	RawConfig = Config.Get();
 	BiomeSet = Settings.LoadBiomeSet();
 
 	Factors.Reset();
@@ -76,11 +78,13 @@ void UEvoSimulationSubsystem::LoadConfigs(UEvoLevelDefinition* InLevel)
 	RegulationTrait = GenomeConfig ? GenomeConfig->FindTrait(Config->Thermal.RegulationTrait) : INDEX_NONE;
 
 	Archetypes.Reset();
+	RawArchetypes.Reset();
 	for (UEvoSpeciesArchetype* Archetype : Config->Archetypes)
 	{
 		if (Archetype && Archetypes.Num() < 255)
 		{
 			Archetypes.Add(Archetype);
+			RawArchetypes.Add(Archetype);
 		}
 	}
 	if (Archetypes.Num() == 0)
@@ -88,6 +92,7 @@ void UEvoSimulationSubsystem::LoadConfigs(UEvoLevelDefinition* InLevel)
 		UE_LOG(LogEvolution, Error, TEXT("Simulation config %s lists no species archetype: creatures cannot live."), *GetNameSafe(Config));
 	}
 	LoadFoods();
+	GlideModule = GenomeConfig && Config->Gliding ? GenomeConfig->FindModule(Config->Gliding->RequiredModule) : INDEX_NONE;
 	LoadPlantings();
 }
 
@@ -1732,7 +1737,7 @@ int32 UEvoSimulationSubsystem::ApplyImpact(int32 CenterCell, float RadiusCells, 
 
 bool UEvoSimulationSubsystem::IsWalkable(int32 Cell) const
 {
-	return Altitude.IsValidIndex(Cell) && Altitude[Cell] >= 0.f && Altitude[Cell] < Config->RidgeAltitude;
+	return Altitude.IsValidIndex(Cell) && Altitude[Cell] >= 0.f && Altitude[Cell] < RawConfig->RidgeAltitude;
 }
 
 int32 UEvoSimulationSubsystem::FindSpawnCell(bool bPreferCoast)

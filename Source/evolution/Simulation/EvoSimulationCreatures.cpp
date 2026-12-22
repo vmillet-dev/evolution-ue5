@@ -35,7 +35,7 @@ namespace EvoCreaturesPrivate
 
 bool UEvoSimulationSubsystem::HasCanopy(int32 Cell) const
 {
-	return TreeCover.IsValidIndex(Cell) && IsWalkable(Cell) && TreeCover[Cell] >= Config->MinCanopyCover;
+	return TreeCover.IsValidIndex(Cell) && IsWalkable(Cell) && TreeCover[Cell] >= RawConfig->MinCanopyCover;
 }
 
 bool UEvoSimulationSubsystem::CanClimb(const FEvoPhenotype& Phenotype) const
@@ -50,7 +50,7 @@ bool UEvoSimulationSubsystem::CanLaunchGlide(const FEvoCreature& C, FEvoGlidingP
 	{
 		return false;
 	}
-	const int32 ModuleLevel = GenomeConfig->GetModuleLevel(C.Genome, Def->RequiredModule);
+	const int32 ModuleLevel = C.Genome.GetModule(GetGlideModule(Def->RequiredModule));
 	// The module, or wings of the body graph worth as many levels (phase 7D).
 	const bool bStructure = ModuleLevel >= FMath::Max(1, Def->MinLevel) || (Def->MinLift > 0.f && C.Phenotype.Body.Lift >= Def->MinLift);
 	const int32 Trait = GenomeConfig->FindTrait(Def->RequiredTrait);
@@ -94,9 +94,9 @@ int32 UEvoSimulationSubsystem::GetLayerCount(int32 Cell, uint8 Layer) const
 	return LayerCount[Layer][Cell];
 }
 
-int32 UEvoSimulationSubsystem::GetLayerPredators(int32 Cell, uint8 Layer) const
+int32 UEvoSimulationSubsystem::GetGlideModule(FName Module) const
 {
-	return LayerPredators[Layer][Cell];
+	return GenomeConfig->Modules.IsValidIndex(GlideModule) && GenomeConfig->Modules[GlideModule].Id == Module ? GlideModule : GenomeConfig->FindModule(Module);
 }
 
 float UEvoSimulationSubsystem::GetCreatureMoveRate(const FEvoCreature& C) const
@@ -113,7 +113,7 @@ float UEvoSimulationSubsystem::GetBodyMoveRate(const FEvoCreature& C) const
 	if (const UEvoInnovationDefinition* Glide = Config->Gliding.Get())
 	{
 		// Wings of the body graph count in levels of the module (phase 7D): the wider of the two surfaces.
-		const float Surface = FMath::Max(static_cast<float>(GenomeConfig->GetModuleLevel(C.Genome, Glide->RequiredModule)), C.Phenotype.Body.Lift);
+		const float Surface = FMath::Max(static_cast<float>(C.Genome.GetModule(GetGlideModule(Glide->RequiredModule))), C.Phenotype.Body.Lift);
 		MembraneBonus += Config->MembraneSpeedBonus * FMath::Max(0.f, Surface - static_cast<float>(Glide->MinLevel));
 	}
 	// Wind along the path helps or hinders glides and flights (phase 7E-2).

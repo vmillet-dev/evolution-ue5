@@ -1,0 +1,11 @@
+# Short check that drawing never changes the simulation: a rendered run with the camera touring the planet must end with the
+# checksum of a headless replay (living_world.txt does it for longer, with its captures).
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\camera_check.txt
+wait 3
+evo.NewGame 8919
+evo.BenchRun 15 5
+evo.Gallery close
+evo.TestCamera 25
+wait 32
+wait 1
+evo.Quit

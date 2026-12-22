@@ -611,7 +611,7 @@ public:
 	// ---------------------------------------------------------------- Archetypes
 
 	int32 GetNumArchetypes() const { return Archetypes.Num(); }
-	const UEvoSpeciesArchetype* GetArchetype(int32 Index) const { return Archetypes.IsValidIndex(Index) ? Archetypes[Index].Get() : nullptr; }
+	const UEvoSpeciesArchetype* GetArchetype(int32 Index) const { return RawArchetypes.IsValidIndex(Index) ? RawArchetypes[Index] : nullptr; }
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
 	int32 FindArchetype(const UEvoSpeciesArchetype* Archetype) const;
@@ -1012,7 +1012,7 @@ private:
 	bool CanLandGlide(const FEvoCreature& Creature, int32 Target, uint8 TargetLayer) const;
 	void RecordGlide(const FEvoCreature& Creature, int32 LaunchCell);
 	/** Creatures / predators of one habitat layer of a cell. */
-	int32 GetLayerPredators(int32 Cell, uint8 Layer) const;
+	int32 GetLayerPredators(int32 Cell, uint8 Layer) const { return LayerPredators[Layer][Cell]; }
 	/** True if a creature of that layer can stand in the cell (walkable ground, or a canopy). */
 	bool IsLayerOpen(int32 Cell, uint8 Layer) const;
 	// Free limbs (EvoSimulationActions.cpp)
@@ -1164,6 +1164,15 @@ private:
 	/** Food resources (config copy, or built-in grass and fruit). */
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UEvoFoodResource>> Foods;
+
+	/** Plain copies of the pointers above for what is read thousands of times per step: in the editor each read of an object
+	 *  pointer resolves a handle. The properties above keep the objects alive; set together with them. */
+	const UEvoSimulationConfig* RawConfig = nullptr;
+	TArray<const UEvoSpeciesArchetype*> RawArchetypes;
+	TArray<const UEvoFoodResource*> RawFoods;
+	/** Module gliding asks for, found by name when a game starts (checked against the name at each use). */
+	int32 GlideModule = INDEX_NONE;
+	int32 GetGlideModule(FName Module) const;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UEvoLandFeature>> Features;

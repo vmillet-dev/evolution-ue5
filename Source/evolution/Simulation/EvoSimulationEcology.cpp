@@ -46,6 +46,8 @@ void UEvoSimulationSubsystem::LoadFoods()
 	}
 
 	constexpr int32 NumLayers = EvoLayerCount;
+	RawFoods.Reset();
+	for (const UEvoFoodResource* Food : Foods) { RawFoods.Add(Food); }
 	LayerFoods.Reset();
 	LayerFoods.SetNum(NumLayers);
 	ExtractFoods.Reset();
@@ -75,7 +77,7 @@ int32 UEvoSimulationSubsystem::FindFood(FName FoodId) const
 
 TArray<float>& UEvoSimulationSubsystem::GetFoodLayer(int32 FoodIndex)
 {
-	switch (Foods[FoodIndex]->Source)
+	switch (RawFoods[FoodIndex]->Source)
 	{
 	case EEvoFoodSource::Grass: return Biomass;
 	case EEvoFoodSource::Fruit: return Fruit;
@@ -100,7 +102,7 @@ float UEvoSimulationSubsystem::GetFoodAmount(int32 FoodIndex, int32 Cell) const
 
 bool UEvoSimulationSubsystem::GetFoodDigestion(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, float& OutDietScale, float& OutDigestion, float ExtraDigestion) const
 {
-	const UEvoFoodResource* Food = Foods[FoodIndex];
+	const UEvoFoodResource* Food = RawFoods[FoodIndex];
 	OutDietScale = 1.f;
 	if (Food->bPlantFood)
 	{
@@ -131,7 +133,7 @@ bool UEvoSimulationSubsystem::GetFoodDigestion(const FEvoPhenotype& P, int32 Arc
 	}
 	// Optimal foraging: a food that does not even pay for the basal burn while eating it is not worth the time.
 	const float Intake = P.EatRate * GetTuning(ArchetypeIndex).PlantEnergyValue * OutDietScale * Food->EnergyValue * OutDigestion;
-	return Intake >= P.BaseBurn * Config->MinFoodIntake;
+	return Intake >= P.BaseBurn * RawConfig->MinFoodIntake;
 }
 
 float UEvoSimulationSubsystem::GetFoodValue(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex) const
@@ -196,7 +198,7 @@ bool UEvoSimulationSubsystem::EvaluateFoodAccess(const FEvoPhenotype& P, int32 A
 		Out.Refusal = EEvoFoodRefusal::Layer;
 		return false;
 	}
-	const UEvoFoodResource* Food = Foods[FoodIndex];
+	const UEvoFoodResource* Food = RawFoods[FoodIndex];
 	Out.StockLayer = Food->Layer;
 	const FEvoBodyPlan& Body = P.Body;
 	const FEvoCreatureTuning& T = GetTuning(ArchetypeIndex);
