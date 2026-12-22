@@ -194,7 +194,8 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoNewsThreadWidget> News;
 	/** The same, planted in the world. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoMarksWidget> Signs;
-	/** Time is stopped, the rest still answers. */
+	/** Time is stopped, the rest still answers: a line all around the screen, and what can be done meanwhile. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> StopFrame;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> PausedPill;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ObservePill;
 	/** Advice of the level for a beginner. */

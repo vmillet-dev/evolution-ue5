@@ -2,6 +2,7 @@
 
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoBookText.h"
+#include "UI/EvoPauseMenuWidget.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "Narrative/EvoDirectorSubsystem.h"
 #include "UI/EvoNewGameWidget.h"
@@ -129,9 +130,8 @@ void UEvoBookWidget::RunGameAction(FName Command)
 	UEvoSaveSubsystem* Saves = GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>();
 	if (Command == TEXT("Restart"))
 	{
-		// Same rule as in the pause menu: the world of now is kept apart first. The new world closes the book.
-		AEvoPlayerController* Controller = GetEvoController();
-		if (Controller && !Controller->RestartPlanet()) { GameNote = LOCTEXT("RestartNotKept", "This world could not be kept: nothing was restarted."); }
+		// Same question and same rule as in the pause menu: the world of now is kept apart first. The new world closes the book.
+		if (AEvoPlayerController* Controller = GetEvoController()) { Controller->OpenPauseMenu(EEvoPauseQuestion::Restart); }
 	}
 	else if (Command == TEXT("Model"))
 	{

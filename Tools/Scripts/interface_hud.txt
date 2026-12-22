@@ -123,4 +123,18 @@ evo.Press Escape
 wait 0.5
 evo.CheckUI geometry
 evo.CheckUI centre
+# Space stops the time and nothing else: said at the top and by a line around the screen; everything still answers.
+evo.Speed 1
+wait 0.4
+evo.CheckUI stopped
+evo.Press SpaceBar
+wait 0.5
+evo.CheckUI stopped
+evo.CheckUI geometry
+evo.CheckUI centre
+evo.Shot TempsArrete
+wait 0.4
+evo.Press SpaceBar
+wait 0.5
+evo.CheckUI stopped
 evo.Quit

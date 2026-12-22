@@ -15,7 +15,7 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoMainMenuWidget.h"
+#include "UI/EvoPauseMenuWidget.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
@@ -430,7 +430,7 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 	if (bSaveFirst)
 	{
 		UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-		if (!Saves || !Saves->SaveWorldToSlot(this, Saves->BeforeChangeSlot))
+		if (!Saves || !Saves->SaveBefore(this))
 		{
 			ShowStatus(LOCTEXT("SaveBeforeFailed", "The world could not be saved: nothing was changed."));
 			return;
@@ -616,7 +616,11 @@ void AEvoPlayerController::HandleUsePowerCompleted(const FInputActionValue& Valu
 
 void AEvoPlayerController::HandleCancel(const FInputActionValue& Value)
 {
-	if (IsPauseMenuOpen()) { TogglePauseMenu(); return; }
+	if (IsPauseMenuOpen())
+	{
+		if (!PauseMenu->GoBack()) { ClosePauseMenu(); }
+		return;
+	}
 	if (HUDWidget && HUDWidget->CloseDialog()) { return; }
 	if (PendingConfirmCell != INDEX_NONE)
 	{
@@ -861,11 +865,12 @@ bool AEvoPlayerController::IsPauseMenuOpen() const
 
 void AEvoPlayerController::TogglePauseMenu()
 {
-	if (IsPauseMenuOpen())
-	{
-		ClosePauseMenu();
-		return;
-	}
+	if (IsPauseMenuOpen()) { ClosePauseMenu(); }
+	else { OpenPauseMenu(EEvoPauseQuestion::None); }
+}
+
+void AEvoPlayerController::OpenPauseMenu(EEvoPauseQuestion Question)
+{
 	if (!PauseMenu && PauseMenuClass)
 	{
 		PauseMenu = CreateWidget<UEvoPauseMenuWidget>(this, PauseMenuClass);
@@ -877,7 +882,12 @@ void AEvoPlayerController::TogglePauseMenu()
 	// A stroke in progress ends here. Then the pause of the engine stops everything at once: simulation, animals, water, clouds, particles,
 	// camera and sound. Only the Cancel action still answers (UInputAction::bTriggerWhenPaused). The speed of the planet is left as it is.
 	HandleUsePowerCompleted(FInputActionValue());
-	PauseMenu->AddToViewport(10);
+	if (!PauseMenu->IsInViewport()) { PauseMenu->AddToViewport(10); }
+	PauseMenu->Open(Question);
+	if (HUDWidget) { HUDWidget->SetVisibility(ESlateVisibility::Hidden); }
+	if (AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn()) { CameraPawn->SetFrozenLook(true); }
+	// The camera is no longer read once the engine is paused: once more, for its colours.
+	if (PlayerCameraManager) { PlayerCameraManager->UpdateCamera(0.f); }
 	UGameplayStatics::SetGamePaused(this, true);
 }
 
@@ -887,6 +897,8 @@ void AEvoPlayerController::ClosePauseMenu()
 	{
 		PauseMenu->RemoveFromParent();
 	}
+	if (HUDWidget) { HUDWidget->SetVisibility(ESlateVisibility::SelfHitTestInvisible); }
+	if (AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn()) { CameraPawn->SetFrozenLook(false); }
 	UGameplayStatics::SetGamePaused(this, false);
 }
 
@@ -907,7 +919,7 @@ bool AEvoPlayerController::RestartPlanet()
 {
 	UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
 	AEvoGameMode* GameMode = GetWorld()->GetAuthGameMode<AEvoGameMode>();
-	if (!GameMode || !Saves || !Saves->SaveWorldToSlot(this, Saves->BeforeChangeSlot))
+	if (!GameMode || !Saves || !Saves->SaveBefore(this))
 	{
 		return false;
 	}
@@ -921,7 +933,7 @@ bool AEvoPlayerController::ReturnToWorldBefore()
 {
 	UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
 	UEvoSaveSubsystem* Saves = GameInstance ? GameInstance->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-	if (!Saves || !Saves->HasSaveBeforeChange() || !Saves->SaveWorld(this))
+	if (!Saves || !Saves->HasSaveBeforeChange() || !Saves->SaveWorld(this) || !Saves->StartSwap(this))
 	{
 		return false;
 	}

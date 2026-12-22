@@ -37,10 +37,7 @@ void UEvoTimePanelWidget::Refresh()
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	if (!Simulation || !Simulation->HasWorld() || !Controller) { return; }
-	// Seasons are opposite on the two sides of the planet: that of the ground in the middle of the screen. Without any, only the year.
-	const FText Season = Simulation->DescribeSeason(Controller->GetFocusCell());
-	SetText(SeasonText, Season.IsEmpty() ? FText::Format(LOCTEXT("YearOnly", "Year {0}"), Simulation->GetYear())
-		: FText::Format(LOCTEXT("SeasonYear", "{0}, year {1}"), EvoTell::Capital(Season), Simulation->GetYear()));
+	SetText(SeasonText, Simulation->IsPaused() ? LOCTEXT("Stopped", "Time is stopped") : DescribeNow());
 
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	const EEvoTimeSpeed Speed = Simulation->GetTimeSpeed();
@@ -58,6 +55,14 @@ void UEvoTimePanelWidget::Refresh()
 	Mark(EEvoTimeSpeed::VeryFast, VeryFastMark, nullptr, VeryFastText);
 }
 
+FText UEvoTimePanelWidget::DescribeNow() const
+{
+	// Seasons are opposite on the two sides of the planet: that of the ground in the middle of the screen. Without any, only the year.
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const FText Season = Simulation->DescribeSeason(GetEvoController()->GetFocusCell());
+	return Season.IsEmpty() ? FText::Format(LOCTEXT("YearOnly", "Year {0}"), Simulation->GetYear()) : FText::Format(LOCTEXT("SeasonYear", "{0}, year {1}"), EvoTell::Capital(Season), Simulation->GetYear());
+}
+
 bool UEvoTimePanelWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const
 {
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
@@ -68,7 +73,8 @@ bool UEvoTimePanelWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip,
 		OutAnchor = GetCachedGeometry();
 		int32 Generation = 0;
 		for (const FEvoSpecies& S : Simulation->GetAllSpecies()) { Generation = FMath::Max(Generation, S.MaxGeneration); }
-		OutTip.Title = Simulation->GetSeasonTilt() > 0.f ? LOCTEXT("SeasonTip", "The season here") : LOCTEXT("NoSeasonTip", "A planet without seasons");
+		// While time is stopped, the season is told here.
+		OutTip.Title = Simulation->IsPaused() && GetEvoController() ? DescribeNow() : Simulation->GetSeasonTilt() > 0.f ? LOCTEXT("SeasonTip", "The season here") : LOCTEXT("NoSeasonTip", "A planet without seasons");
 		OutTip.Body = FText::Format(LOCTEXT("SeasonTipBody", "Life began {0} ago and has reached generation {1}. A day lasts {2}, a year {3}."), UEvoJournalSubsystem::FormatDuration(Simulation->GetSimTime()), Generation,
 			UEvoJournalSubsystem::FormatDuration(Simulation->GetDaySeconds()), UEvoJournalSubsystem::FormatDuration(Simulation->GetYearSeconds()));
 		return true;

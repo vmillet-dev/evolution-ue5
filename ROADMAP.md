@@ -1727,7 +1727,9 @@ Premier lot, sur la branche `interface/lot-1`, une étape par commit :
 - [x] Étape 7 : lentilles et nouvelles. *(37 cartes en quatre familles, légende aux vraies couleurs avec la tolérance de chaque espèce, chaque lieu lu en une phrase ; annonces en trois
   tailles, fil à droite et signes plantés dans le monde ; `interface_lenses` 29 et `interface_news` 36 contrôles ; 2 000 animaux : 4,16 ms par image au repos, 4,14 sous une carte, 4,14 avec
   trois vignettes et une grande annonce, 3,88 sans interface)*
-- [ ] Étape 8 : la pause en Verre.
+- [x] Étape 8 : la pause en Verre. *(Échap : colonne à gauche, monde gris et flou, interface cachée ; une question avant tout ce qui change de monde, qui ne promet que ce qui est vrai ;
+  « Avant la transformation » échange les deux mondes au lieu d'en perdre un ; Espace : « Le temps est arrêté » et un liseré glacier. `interface_leave` 21 contrôles et `interface_hud` 47, en
+  16:9, 4:3, 720 en anglais et grand texte ; sauvegardes des versions précédentes relues)*
 - [ ] Étape 9 : anciens widgets retirés, documents à jour, captures à côté des planches.
 
 Lots suivants : fiches de l'animal et de l'espèce ; livre ; menu, options, nouvelle planète et sauvegardes ; grands moments ; mode photo.

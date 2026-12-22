@@ -1202,7 +1202,9 @@ void UEvoHUDWidget::Refresh()
 	SetText(HintText, Hint);
 	SetShown(StatusPill, !Status.IsEmpty() && !bDialog, ESlateVisibility::HitTestInvisible);
 	SetShown(HintPill, !Hint.IsEmpty() && Status.IsEmpty() && !bDialog && !bObserving && !Tool && Controller->GetSelectedCreature() == INDEX_NONE, ESlateVisibility::HitTestInvisible);
-	SetShown(PausedPill, Simulation->IsPaused() && !bDialog && !bObserving, ESlateVisibility::HitTestInvisible);
+	SetShown(StopFrame, Simulation->IsPaused() && !bObserving, ESlateVisibility::HitTestInvisible);
+	// An announcement takes the place of the reminder.
+	SetShown(PausedPill, Simulation->IsPaused() && !bDialog && !bObserving && !Banner->IsVisible(), ESlateVisibility::HitTestInvisible);
 	Arrange();
 }
 
@@ -1233,7 +1235,7 @@ void UEvoHUDWidget::Arrange()
 	// Announcements: under the season, or at the very top when a dialog fills the middle.
 	const AEvoPlayerController* Controller = GetEvoController();
 	const bool bDialog = IsDialogOpen() || (Controller && Controller->IsPauseMenuOpen());
-	Place(Banner, PausedPill->IsVisible() ? 208.f : IsBusy() ? 108.f : 150.f);
+	Place(Banner, IsBusy() ? 108.f : 150.f);
 	// Advice and answers: above the line, or above the tools.
 	const float Above = -140.f - (Shelf != EEvoShelf::None ? 114.f : 0.f);
 	const float Width = GetCachedGeometry().GetLocalSize().X;

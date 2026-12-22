@@ -22,6 +22,7 @@
 #include "UI/EvoNewsThreadWidget.h"
 #include "UI/EvoMiniPlanetWidget.h"
 #include "UI/EvoObjectivePanelWidget.h"
+#include "UI/EvoPauseMenuWidget.h"
 #include "UI/EvoPickWidget.h"
 #include "UI/EvoPlaceCardWidget.h"
 #include "UI/EvoSettingWidget.h"
@@ -454,6 +455,90 @@ void FEvoContentBuilder::BuildGlass()
 			W.SetRoot(Both);
 			UMaterialInterface* Material = LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_UIAnimal"));
 			W.Finish([Material](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("FigureMaterial"), Material); });
+		}
+	}
+
+	// ---------------------------------------------------------------- The pause: a column of glass on the left, the world grey and blurred
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_PauseMenu")), UEvoPauseMenuWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			constexpr float Wide = 640.f, Inside = 472.f, High = 58.f;
+			UCanvasPanel* Canvas = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			const FAnchors Everywhere(0.f, 0.f, 1.f, 1.f), LeftEdge(0.f, 0.f, 0.f, 1.f), Low(0.f, 1.f);
+			UBackgroundBlur* Blur = W.Make<UBackgroundBlur>();
+			Blur->SetBlurStrength(3.f);
+			F::AddCanvas(Canvas, Blur, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			// It also stops every click on its way to the planet.
+			UImage* Veil = W.Bar(TEXT("Veil"), 64.f, 64.f, FLinearColor(0.f, 0.f, 0.f, 0.4f));
+			Veil->SetVisibility(ESlateVisibility::Visible);
+			F::AddCanvas(Canvas, Veil, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+
+			// ---- The menu
+			UCanvasPanel* Column = W.Make<UCanvasPanel>(TEXT("Column"));
+			UBackgroundBlur* Frost = W.Make<UBackgroundBlur>();
+			Frost->SetBlurStrength(S.GlassBlur);
+			F::AddCanvas(Column, Frost, LeftEdge, FVector2D(0.f, 0.f), FMargin(0.f, 0.f, Wide, 0.f), false);
+			F::AddCanvas(Column, W.Bar(nullptr, 64.f, 64.f, UEvoUIStyle::WithAlpha(S.Night, S.GlassOpacity)), LeftEdge, FVector2D(0.f, 0.f), FMargin(0.f, 0.f, Wide, 0.f), false);
+			F::AddCanvas(Column, W.Bar(nullptr, 1.f, 64.f, S.Line), LeftEdge, FVector2D(0.f, 0.f), FMargin(Wide - 1.f, 0.f, 1.f, 0.f), false);
+			auto* Stack = W.Make<UVerticalBox>();
+			F::AddV(Stack, W.Say(nullptr, LOCTEXT("PauseTitle", "Pause"), 104.f, S.Ivory), FMargin(-4, 0, 0, 34));
+			auto* Resume = W.Make<UHorizontalBox>();
+			F::AddH(Resume, W.Say(nullptr, LOCTEXT("Resume", "Resume"), S.Title, S.Night, Weight::Medium), FMargin(28, 0, 0, 0), true);
+			UBorder* Cap = W.Make<UBorder>();
+			Cap->SetBrush(UEvoUIStyle::MakeBox(FLinearColor::Transparent, S.ButtonRadius, S.Night, S.LineWidth));
+			Cap->SetPadding(FMargin(11.f, 3.f));
+			Cap->SetContent(W.Say(nullptr, LOCTEXT("KeyEscape", "Esc"), S.Caption, S.Night));
+			F::AddH(Resume, Cap, FMargin(0, 0, 28, 0));
+			F::AddV(Stack, W.Size(W.Press(TEXT("ResumeButton"), W.Size(Resume, Inside, 0.f), EEvoButtonLook::Solid), Inside, 96.f), FMargin(0, 0, 0, 18));
+			// A line of the menu: its word, a value or a key on the right, a thin line under it.
+			auto Entry = [&](const TCHAR* Name, const FText& Label, const TCHAR* Value = nullptr, UWidget* Key = nullptr, const TCHAR* Part = nullptr)
+			{
+				auto* Row = W.Make<UHorizontalBox>();
+				F::AddH(Row, W.Say(nullptr, Label, 24.f, S.Ivory), FMargin(0.f), true);
+				if (Value) { F::AddH(Row, W.Say(Value, FText::GetEmpty(), S.Label, S.Quiet), FMargin(14, 0, 0, 0)); }
+				if (Key) { F::AddH(Row, Key); }
+				UOverlay* Whole = W.Make<UOverlay>(Part);
+				FEvoGlass::Put(Whole, W.Size(W.Press(Name, W.Size(Row, Inside, 0.f), EEvoButtonLook::Quiet), Inside, High), HAlign_Fill, VAlign_Fill);
+				FEvoGlass::Put(Whole, W.Bar(nullptr, Inside, 1.f, S.Line), HAlign_Fill, VAlign_Bottom);
+				F::AddV(Stack, Whole);
+			};
+			Entry(TEXT("SaveButton"), LOCTEXT("KeepGame", "Keep the game"));
+			Entry(TEXT("LoadButton"), LOCTEXT("LastSave", "Last save"), TEXT("LoadValue"), nullptr, TEXT("LoadPart"));
+			Entry(TEXT("BeforeButton"), LOCTEXT("BeforeChange", "Before the transformation"), TEXT("BeforeValue"), nullptr, TEXT("BeforePart"));
+			Entry(TEXT("RestartButton"), LOCTEXT("StartAgain", "Start again"));
+			Entry(TEXT("ObserveButton"), LOCTEXT("ObserveMenu", "Watch without the interface"), nullptr, W.KeyCap(LOCTEXT("ObserveKey", "P")));
+			Entry(TEXT("TextSizeButton"), LOCTEXT("TextSizeLine", "Size of the text"), TEXT("TextSizeValue"));
+			Entry(TEXT("AutoPauseButton"), LOCTEXT("AutoPauseLine", "Stop time on major events"), TEXT("AutoPauseValue"));
+			Entry(TEXT("MainMenuButton"), LOCTEXT("MainMenu", "Main menu"));
+			F::AddCanvas(Column, Stack, FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FMargin(96.f, 74.f, 0.f, 0.f), true);
+			auto* Foot = W.Make<UVerticalBox>();
+			F::AddV(Foot, W.Say(TEXT("StatusText"), FText::GetEmpty(), S.Body, S.Ivory, Weight::Medium, ETextJustify::Left, Inside), FMargin(0, 0, 0, 6));
+			F::AddV(Foot, W.Say(TEXT("KeptText"), FText::GetEmpty(), S.Body, S.Quiet, Weight::Regular, ETextJustify::Left, Inside));
+			F::AddCanvas(Column, Foot, Low, FVector2D(0.f, 1.f), FMargin(96.f, -44.f, 0.f, 0.f), true);
+			F::AddCanvas(Canvas, Column, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+
+			// ---- The question, over a darker world
+			UCanvasPanel* Question = W.Make<UCanvasPanel>(TEXT("QuestionPart"));
+			F::AddCanvas(Question, W.Bar(nullptr, 64.f, 64.f, FLinearColor(0.f, 0.f, 0.f, 0.42f)), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			auto* Asked = W.Make<UVerticalBox>();
+			UUserWidget* Planet = W.Child(ClassOf(TEXT("WBP_MiniPlanet")), TEXT("QuestionPlanet"));
+			EvoBuilder::SetObject(Planet, TEXT("GlobeMaterial"), LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_UIGlobe")));
+			EvoBuilder::SetValue(Planet, TEXT("bBare"), true);
+			Planet->SetVisibility(ESlateVisibility::HitTestInvisible);
+			F::AddV(Asked, W.Size(Planet, 218.f, 218.f), FMargin(0, 0, 0, 22), HAlign_Center);
+			F::AddV(Asked, W.Say(TEXT("QuestionTitle"), FText::GetEmpty(), 46.f, S.Ivory, Weight::Regular, ETextJustify::Center, 680.f), FMargin(0.f), HAlign_Center);
+			F::AddV(Asked, W.Say(TEXT("QuestionText"), FText::GetEmpty(), 21.f, S.Quiet, Weight::Regular, ETextJustify::Center, 660.f), FMargin(0, 14, 0, 34), HAlign_Center);
+			auto* Answers = W.Make<UHorizontalBox>();
+			F::AddH(Answers, W.PressText(TEXT("StayButton"), LOCTEXT("StayHere", "Stay here"), EEvoButtonLook::Line, 0.f, S.Heading + 36.f, 21.f), FMargin(0, 0, 12, 0));
+			F::AddH(Answers, W.PressText(TEXT("ConfirmButton"), LOCTEXT("Confirm", "Yes"), EEvoButtonLook::Solid, 0.f, S.Heading + 36.f, 21.f, TEXT("ConfirmText")));
+			F::AddV(Asked, Answers, FMargin(0.f), HAlign_Center);
+			F::AddCanvas(Question, W.Pane(nullptr, W.Size(Asked, 680.f, 0.f), FMargin(60.f, 44.f, 60.f, 48.f), true), FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f), true);
+			F::AddCanvas(Canvas, Question, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			Question->SetVisibility(ESlateVisibility::Collapsed);
+			W.SetRoot(Canvas);
+			W.Finish();
 		}
 	}
 
@@ -1193,7 +1278,7 @@ void FEvoContentBuilder::BuildHud()
 		F::AddH(Row, W.KeyCap(Key));
 		return Row;
 	};
-	F::AddCanvas(Canvas, Pill(TEXT("PausedPill"), WithKey(LOCTEXT("PausedWords", "Time is stopped. You can look, aim and act"), LOCTEXT("PausedKey", "Space"))), Top, FVector2D(0.5f, 0.f), FMargin(0.f, 142.f, 0.f, 0.f), true);
+	F::AddCanvas(Canvas, Pill(TEXT("PausedPill"), WithKey(LOCTEXT("PausedWords", "You can look, aim and act"), LOCTEXT("PausedKey", "Space"))), Top, FVector2D(0.5f, 0.f), FMargin(0.f, 142.f, 0.f, 0.f), true);
 	F::AddCanvas(Canvas, Pill(TEXT("ObservePill"), WithKey(LOCTEXT("ObserveWords", "Bring the interface back"), LOCTEXT("ObserveKey", "P"))), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -40.f, 0.f, 0.f), true);
 	F::AddCanvas(Canvas, Pill(TEXT("HintPill"), Words(TEXT("HintText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
 	F::AddCanvas(Canvas, Pill(TEXT("StatusPill"), Words(TEXT("StatusText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
@@ -1225,6 +1310,12 @@ void FEvoContentBuilder::BuildHud()
 	EvoBuilder::SetObject(Book, TEXT("NeedClass"), ClassOf(TEXT("WBP_Need")));
 	EvoBuilder::SetObject(Book, TEXT("GeneBarClass"), ClassOf(TEXT("WBP_GeneBar")));
 	F::AddCanvas(Canvas, Book, Middle, FVector2D(0.5f, 0.5f), FMargin(0.f, -8.f, 0.f, 0.f), true);
+
+	// ---- Time is stopped: a line around the whole screen, over the two edges
+	UBorder* Frame = W.Make<UBorder>(TEXT("StopFrame"));
+	Frame->SetBrush(UEvoUIStyle::MakeBox(FLinearColor::Transparent, 0.f, S.Glacier, 3.f));
+	Frame->SetVisibility(ESlateVisibility::Collapsed);
+	F::AddCanvas(Canvas, Frame, FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(10);
 
 	// ---- In front of all: explanations, then announcements, told even while the book or the lineage is open
 	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_Tip")), TEXT("Tip")), TopLeft, FVector2D(0.5f, 0.f), FMargin(0.f), true)->SetZOrder(15);

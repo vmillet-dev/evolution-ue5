@@ -15,11 +15,15 @@ evo.Click MainMenuButton
 wait 0.5
 evo.CheckUI refused
 evo.Click RestartButton
+wait 0.3
+evo.Click ConfirmButton
 wait 0.5
 evo.CheckUI refused
 evo.Shot Refused
 wait 0.5
 evo.Click BeforeButton
+wait 0.3
+evo.Click ConfirmButton
 wait 0.5
 evo.CheckUI refused
 evo.LockSaves 0
@@ -35,26 +39,75 @@ evo.Click ContinueButton
 wait 5
 evo.CheckUI sametime
 evo.CheckUI running
-# From the first day: the world left is kept in "Before the transformation".
+# From the first day: asked first, Escape goes back to the menu; the world left is kept in "Before the transformation".
 evo.Speed 1
 evo.UIState
 evo.Press Escape
-wait 0.3
+wait 0.5
+evo.CheckUI menu
+evo.Shot Pause
+wait 0.4
 evo.Click RestartButton
+wait 0.9
+evo.CheckUI question Restart
+evo.Shot Confirmer
+wait 0.4
+evo.Press Escape
+wait 0.3
+evo.CheckUI menu
+evo.Click LoadButton
+wait 0.3
+evo.CheckUI question LastSave
+evo.Click StayButton
+wait 0.3
+evo.CheckUI menu
+evo.Click RestartButton
+wait 0.3
+evo.Click ConfirmButton
 wait 1
 evo.CheckUI restarted
 evo.CheckUI running
 evo.Press Escape
 wait 0.3
 evo.Click BeforeButton
+wait 0.3
+evo.CheckUI question WorldBefore
+evo.Shot Retrouver
+wait 0.4
+evo.Click ConfirmButton
 wait 5
 evo.CheckUI sametime
 evo.CheckUI running
+# The two worlds have changed places: the one just left is there now.
+evo.UIState
+evo.Press Escape
+wait 0.3
+evo.Click BeforeButton
+wait 0.3
+evo.Click ConfirmButton
+wait 5
+evo.CheckUI restarted
+evo.CheckUI running
+evo.Press Escape
+wait 0.3
+evo.Click BeforeButton
+wait 0.3
+evo.Click ConfirmButton
+wait 5
+evo.CheckUI sametime
 # Same rule for the button of the book.
 evo.UIState
 evo.Book game
 wait 0.3
 evo.BookAction Restart
+wait 0.4
+evo.CheckUI question Restart
+evo.Click StayButton
+wait 0.4
+evo.CheckUI running
+evo.BookAction Restart
+wait 0.4
+evo.Click ConfirmButton
 wait 1
 evo.CheckUI restarted
 evo.Quit

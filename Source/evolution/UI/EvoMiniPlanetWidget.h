@@ -70,6 +70,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Small planet")
 	FLinearColor Woods = FLinearColor(0.035f, 0.115f, 0.018f);
 
+	/** Only the globe: neither the herds nor the frame of what the screen shows. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Small planet")
+	bool bBare = false;
+
 	/** Real seconds between two paintings while only the plants change; a new relief is painted at once. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Small planet", meta = (ClampMin = "0.5"))
 	float PaintInterval = 6.f;

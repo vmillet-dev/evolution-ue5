@@ -60,6 +60,8 @@ void AEvoGameMode::StartPlay()
 		{
 			const FString Slot = GameInstance->GetPendingSlot();
 			bLoaded = Slot.IsEmpty() ? SaveSubsystem->LoadWorld(this) : SaveSubsystem->LoadWorldFromSlot(this, Slot);
+			// The world left for the one of before takes its place.
+			if (bLoaded && Slot == SaveSubsystem->BeforeChangeSlot) { SaveSubsystem->FinishSwap(); }
 		}
 	}
 

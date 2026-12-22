@@ -12,6 +12,7 @@ class UEvoInputConfig;
 class UEvoPowerDefinition;
 class UEvoHUDWidget;
 class UEvoPauseMenuWidget;
+enum class EEvoPauseQuestion : uint8;
 class AEvoPlanet;
 class AEvoOrbitCameraPawn;
 struct FInputActionValue;
@@ -119,6 +120,8 @@ public:
 	/** Escape: the menu opens and freezes everything (engine pause). Space only stops the time of the planet (TogglePause). */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|UI")
 	void TogglePauseMenu();
+	/** Stops everything and opens the menu, or a question asked elsewhere (the book): see UEvoPauseMenuWidget. */
+	void OpenPauseMenu(EEvoPauseQuestion Question);
 	/** The world goes on at the speed it had. */
 	void ClosePauseMenu();
 	bool IsPauseMenuOpen() const;

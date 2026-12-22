@@ -32,7 +32,7 @@ void UEvoSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		ModelPrefix = Own + TEXT("Model");
 		RecordsSlot = Own + TEXT("Records");
 		// Every scripted run starts from nothing, whatever the previous one left (evo.LockSaves included).
-		for (const FString& Slot : { SandboxSlot, SandboxSlot + TEXT("Challenge"), BeforeChangeSlot, RecordsSlot })
+		for (const FString& Slot : { SandboxSlot, SandboxSlot + TEXT("Challenge"), BeforeChangeSlot, GetSwapSlot(), RecordsSlot })
 		{
 			FPlatformFileManager::Get().GetPlatformFile().SetReadOnly(*(FPaths::ProjectSavedDir() / TEXT("SaveGames") / Slot + TEXT(".sav")), false);
 			UGameplayStatics::DeleteGameInSlot(Slot, 0);
@@ -204,12 +204,41 @@ void UEvoSaveSubsystem::DeleteSave()
 	UGameplayStatics::DeleteGameInSlot(GetSlotName(), 0);
 }
 
+bool UEvoSaveSubsystem::CanGoBefore(const UEvoLevelDefinition* Level) const
+{
+	if (!HasSaveBeforeChange()) { return false; }
+	const FEvoSaveSummary* Before = GetSummary(BeforeChangeSlot);
+	const auto* Other = Before ? Cast<UEvoLevelDefinition>(Before->Level.TryLoad()) : nullptr;
+	return !Other || GetSlotFor(Other) == GetSlotFor(Level);
+}
+
 bool UEvoSaveSubsystem::SaveWorld(const UObject* WorldContextObject)
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
-	if (!Simulation) { return false; }
-	const FString Slot = GetSlotFor(Simulation->GetLevel());
-	if (!SaveWorldToSlot(WorldContextObject, Slot)) { return false; }
+	if (!Simulation || !Keep(WorldContextObject, GetSlotFor(Simulation->GetLevel()))) { return false; }
+	RecordGame(WorldContextObject);
+	return true;
+}
+
+bool UEvoSaveSubsystem::SaveBefore(const UObject* WorldContextObject) { return Keep(WorldContextObject, BeforeChangeSlot); }
+bool UEvoSaveSubsystem::StartSwap(const UObject* WorldContextObject) { return Keep(WorldContextObject, GetSwapSlot()); }
+
+void UEvoSaveSubsystem::FinishSwap()
+{
+	const FString Swap = GetSwapSlot();
+	USaveGame* Left = HasSlot(Swap) ? UGameplayStatics::LoadGameFromSlot(Swap, 0) : nullptr;
+	if (!Left || !UGameplayStatics::SaveGameToSlot(Left, BeforeChangeSlot, 0)) { return; }
+	UGameplayStatics::DeleteGameInSlot(Swap, 0);
+	UEvoRecordsSave* Save = Records();
+	Save->Saves.RemoveAll([this](const FEvoSaveSummary& S) { return S.Slot == BeforeChangeSlot; });
+	if (FEvoSaveSummary* Summary = Save->Saves.FindByPredicate([&Swap](const FEvoSaveSummary& S) { return S.Slot == Swap; })) { Summary->Slot = BeforeChangeSlot; }
+	UGameplayStatics::SaveGameToSlot(Save, RecordsSlot, 0);
+}
+
+bool UEvoSaveSubsystem::Keep(const UObject* WorldContextObject, const FString& Slot)
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
+	if (!Simulation || !SaveWorldToSlot(WorldContextObject, Slot)) { return false; }
 	FEvoSaveSummary Summary;
 	Summary.Slot = Slot;
 	Summary.Level = FSoftObjectPath(Simulation->GetLevel());
@@ -221,7 +250,6 @@ bool UEvoSaveSubsystem::SaveWorld(const UObject* WorldContextObject)
 	Save->Saves.RemoveAll([&Slot](const FEvoSaveSummary& S) { return S.Slot == Slot; });
 	Save->Saves.Add(Summary);
 	UGameplayStatics::SaveGameToSlot(Save, RecordsSlot, 0);
-	RecordGame(WorldContextObject);
 	return true;
 }
 

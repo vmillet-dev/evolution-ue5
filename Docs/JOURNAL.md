@@ -738,3 +738,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   `interface_animal` 26, `interface` 34, `interface_leave` 10, `ui.txt` 21 ; édition, leviers, recherche, chronique, vie et départs sans échec ; aucun fichier de `Simulation/` touché. À ×100, six secondes
   donnent 3 grandes annonces, 30 vignettes et 36 lignes : jamais plus de trois vignettes et une annonce à l'écran. Trouvé en chemin : la photo d'une première montrait l'adulte typique, donc quatre pattes
   pour « premier corps à deux pattes » ; c'est maintenant l'individu lui-même. Coût à 2 000 animaux : 4,16 ms par image au repos, 4,14 sous une carte, 4,14 avec les nouvelles, 3,88 sans interface.
+- **22/12/2026, interface, étape 8 : la pause en Verre.** Échap cache l'interface, ôte ses couleurs au monde et le floute ; le menu tient dans une colonne à gauche. Une question précède tout ce qui change de
+  monde (recommencer, dernière sauvegarde, monde d'avant), avec ce qui sera gardé et où ; Échap ramène au menu. Trouvé en chemin : « Avant la transformation » rendait l'ancien monde, puis la sauvegarde
+  automatique effaçait celui qu'on venait de quitter ; les deux mondes changent maintenant de place (écrit à part d'abord, rien n'est perdu si le jeu s'arrête entre les deux). Espace : « Le temps est arrêté »
+  à la place de la saison et un liseré autour de l'écran. Contrôles : `interface_leave` 21 (disque qui refuse, aller et retour entre les deux mondes) et `interface_hud` 47, en 16:9, 4:3, 720 en anglais et
+  grand texte ; toutes les autres suites repassent ; sauvegardes des anciennes versions relues ; sauvegardes du joueur inchangées.

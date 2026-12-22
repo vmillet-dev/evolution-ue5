@@ -207,7 +207,7 @@ FCursorReply UEvoMiniPlanetWidget::NativeOnCursorQuery(const FGeometry& Geometry
 int32 UEvoMiniPlanetWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Cull, FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const
 {
 	int32 Z = Super::NativePaint(Args, Geometry, Cull, Elements, Layer, Style, bEnabled);
-	if (!bPainted) { return Z; }
+	if (!bPainted || bBare) { return Z; }
 	const UEvoUIStyle& Look = UEvoUIStyle::Get();
 	static const FSlateRoundedBoxBrush Round(FLinearColor::White);
 	const FVector2D Middle(Diameter * 0.5);

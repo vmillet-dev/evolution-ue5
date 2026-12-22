@@ -276,6 +276,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   News: `UEvoNewsSubsystem` listens to the journal and writes `FEvoNews` (title, line, size, place, animal; a new event type needs a case in `Write`), `UEvoBannerWidget` (one large announcement), `UEvoNewsThreadWidget`
   (cards), `Signs` (a second `UEvoMarksWidget`). A message without an event gives its card through `FEvoJournalEntry::Title` / `Brief` / `Sign`. Timing in `DA_UIStyle > News`. Whole bodies: `UEvoPortraitSubsystem::GetSpeciesFigure` /
   `GetCreatureFigure` with `M_UIAnimal`. Checks `-Checks interface_news` (`evo.News <type> [major]`, `evo.CheckUI words`); cost `interface_news_cost.txt`. Never show a number of cell to the player: `EvoTell::Place`.
+  Pause: `UEvoPauseMenuWidget` (`AEvoPlayerController::OpenPauseMenu`, questions `EEvoPauseQuestion`), HUD hidden and world without colours behind it. `UEvoSaveSubsystem::SaveBefore` keeps the world before a transformation or a
+  restart, `StartSwap` / `FinishSwap` exchange it with the world of now. Checks `-Checks interface_leave`.
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 
 ## Generated content (important)

@@ -30,7 +30,10 @@ protected:
 	UFUNCTION() void HandleFast() { SetSpeed(EEvoTimeSpeed::Fast); }
 	UFUNCTION() void HandleVeryFast() { SetSpeed(EEvoTimeSpeed::VeryFast); }
 	void SetSpeed(EEvoTimeSpeed Speed);
+	/** "Early summer, year 3", or only the year. */
+	FText DescribeNow() const;
 
+	/** In its place while time is stopped: that it is. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SeasonText;
 	/** The four speeds together: what answers the mouse in this panel. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> Speeds;

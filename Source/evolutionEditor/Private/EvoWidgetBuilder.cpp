@@ -389,48 +389,6 @@ void FEvoContentBuilder::BuildWidgets()
 		}
 	}
 
-	// ---------------------------------------------------------------- Pause menu
-	{
-		F W(PathOf(TEXT("WBP_PauseMenu")), UEvoPauseMenuWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UCanvasPanel* Canvas = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
-			UBorder* Dim = W.Panel(TEXT("Dim"), FMargin(0.f), FLinearColor(0.f, 0.f, 0.f, 0.5f), 0.f, FLinearColor::Transparent);
-			F::AddCanvas(Canvas, Dim, FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false);
-
-			UBorder* Panel = W.Panel(TEXT("Panel"), FMargin(32.f, 24.f));
-			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
-			F::AddV(Box, W.Text(nullptr, LOCTEXT("PauseTitle", "PAUSE"), 28, TextMain, true, ETextJustify::Center), FMargin(0.f, 0.f, 0.f, 16.f), HAlign_Center);
-			auto MenuButton = [&W, Box](const TCHAR* Name, const FText& Label, const FLinearColor& Background)
-			{
-				F::AddV(Box, W.Size(W.TextButton(Name, Label, 16, Background), 420.f, 50.f), FMargin(0.f, 0.f, 0.f, 8.f), HAlign_Center);
-			};
-			MenuButton(TEXT("ResumeButton"), LOCTEXT("Resume", "Resume"), ButtonAccent);
-			MenuButton(TEXT("SaveButton"), LOCTEXT("Save", "Save"), ButtonBackground);
-			MenuButton(TEXT("LoadButton"), LOCTEXT("Load", "Load last save"), ButtonBackground);
-			MenuButton(TEXT("BeforeButton"), LOCTEXT("BeforeChange", "Before the transformation"), ButtonBackground);
-			MenuButton(TEXT("RestartButton"), LOCTEXT("RestartPlanet", "Same planet, from the start"), ButtonBackground);
-			MenuButton(TEXT("ObserveButton"), LOCTEXT("ObserveMenu", "Hide the interface (P)"), ButtonBackground);
-			auto* ModelRow = W.Make<UHorizontalBox>();
-			UEditableTextBox* ModelBox = W.Make<UEditableTextBox>(TEXT("ModelName"));
-			StyleField(ModelBox, 13);
-			F::AddH(ModelRow, W.Size(ModelBox, 196.f, 44.f), FMargin(0, 0, 8, 0));
-			F::AddH(ModelRow, W.Size(W.TextButton(TEXT("ModelButton"), LOCTEXT("KeepModelShort", "Keep as a model"), 13), 216.f, 44.f));
-			F::AddV(Box, ModelRow, FMargin(0.f, 0.f, 0.f, 8.f), HAlign_Center);
-			MenuButton(TEXT("TextSizeButton"), LOCTEXT("TextSize", "Text ±"), ButtonBackground);
-			MenuButton(TEXT("MainMenuButton"), LOCTEXT("MainMenu", "Main menu"), ButtonBackground);
-
-			UHorizontalBox* Option = W.Make<UHorizontalBox>(TEXT("OptionRow"));
-			F::AddH(Option, W.Make<UCheckBox>(TEXT("AutoPauseCheck")), FMargin(0.f, 0.f, 8.f, 0.f));
-			F::AddH(Option, W.Text(nullptr, LOCTEXT("AutoPause", "Pause on major events"), 13, TextMain));
-			F::AddV(Box, Option, FMargin(0.f, 8.f), HAlign_Center);
-			F::AddV(Box, W.Text(TEXT("StatusText"), FText::GetEmpty(), 13, Gold, true, ETextJustify::Center), FMargin(0.f, 4.f, 0.f, 0.f), HAlign_Center);
-			Panel->SetContent(Box);
-			F::AddCanvas(Canvas, Panel, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f), true);
-			W.SetRoot(Canvas);
-			W.Finish();
-		}
-	}
 }
 
 #undef LOCTEXT_NAMESPACE

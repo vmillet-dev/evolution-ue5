@@ -264,8 +264,15 @@ sur la forme d'un corps montre l'animal dont elle parle, et « Aller voir » mè
 *Écarts avec les planches :* le repère d'une migration est à l'arrivée, là où sont les animaux ; pas d'incendie parmi les nouvelles, car le jeu n'en fait pas un événement ; « 12 naissances » compte la dernière minute de la planète.
 
 ### Étape 8 : la pause en Verre
-- [ ] `Pause` : colonne à gauche, monde gris et flou. `Confirmer` : avant de recommencer. `TempsArrete` : HUD entier et liseré glacier.
-- [ ] La confirmation ne promet que ce qui est vrai : l'ancien monde se retrouve par « Avant la transformation », pas dans « Mes planètes ».
+- [x] `Pause` : colonne à gauche, monde gris et flou. `Confirmer` : avant de recommencer. `TempsArrete` : HUD entier et liseré glacier.
+- [x] La confirmation ne promet que ce qui est vrai : l'ancien monde se retrouve par « Avant la transformation », pas dans « Mes planètes ».
+
+*Fait :* `UEvoPauseMenuWidget` a son propre fichier et son arbre en Verre ; ouvert, il cache le HUD, ôte ses couleurs au monde (`AEvoOrbitCameraPawn::SetFrozenLook`) et le floute. Les questions
+(`EEvoPauseQuestion`) sont posées avant de recommencer, de reprendre la dernière sauvegarde et de retrouver le monde d'avant ; le livre pose la même. Taille du texte et arrêt aux grands
+événements sont des lignes du menu, « Garder comme modèle » n'est plus que dans le livre. Temps arrêté (Espace) : dit à la place de la saison (elle passe dans l'explication au survol) et
+par un liseré autour de l'écran. Contrôles : `-Checks interface_leave` (`evo.CheckUI menu|question <nom>`) et `-Checks interface_hud` (`stopped`).
+*Règles choisies :* « Avant la transformation » est maintenant un échange : le monde quitté prend la place de celui qu'on retrouve, et on peut y revenir. Avant, la sauvegarde automatique
+l'effaçait au bout de deux minutes. Un monde gardé dans un défi ne mène pas au bac à sable, et l'inverse. « Menu principal » ne demande rien : il garde la partie d'abord.
 
 ### Étape 9 : clore
 - [ ] Supprimer les widgets, classes et textes qui ne servent plus.

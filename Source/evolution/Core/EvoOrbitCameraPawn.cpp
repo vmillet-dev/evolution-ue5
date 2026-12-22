@@ -27,6 +27,13 @@ AEvoOrbitCameraPawn::AEvoOrbitCameraPawn()
 	SetCanBeDamaged(false);
 }
 
+void AEvoOrbitCameraPawn::SetFrozenLook(bool bFrozen)
+{
+	FPostProcessSettings& Look = Camera->PostProcessSettings;
+	Look.bOverride_ColorSaturation = bFrozen;
+	Look.ColorSaturation = FVector4(1., 1., 1., bFrozen ? FrozenSaturation : 1.);
+}
+
 AEvoPlanet* AEvoOrbitCameraPawn::FindPlanet()
 {
 	if (!Planet.IsValid())

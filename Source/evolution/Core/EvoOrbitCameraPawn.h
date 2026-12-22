@@ -72,6 +72,13 @@ public:
 	 *  unless the player has moved meanwhile. */
 	void SetWholeView(bool bWhole);
 
+	/** Behind the pause menu the world loses its colours, like a photograph. */
+	void SetFrozenLook(bool bFrozen);
+
+	/** What is left of the colours then (0: none, 1: all). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Pause", meta = (ClampMin = "0", ClampMax = "1"))
+	float FrozenSaturation = 0.12f;
+
 	/** Height of that view, and how far up it lifts the planet (fraction of its radius) to leave room for the tools. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Whole view")
 	float WholeAltitude = 6.f;

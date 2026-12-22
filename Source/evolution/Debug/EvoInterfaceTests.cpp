@@ -54,6 +54,7 @@
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoMainMenuWidget.h"
+#include "UI/EvoPauseMenuWidget.h"
 #include "Components/BackgroundBlur.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
@@ -376,6 +377,48 @@ namespace EvoInterfaceTests
 		else if (Mode == TEXT("restarted"))
 		{
 			Why = Sim->GetSimTime() < 10.f && Recorded.SimTime > 20.f ? FString() : FString::Printf(TEXT("%.1f s after a restart from %.1f s"), Sim->GetSimTime(), Recorded.SimTime);
+		}
+		else if (Mode == TEXT("menu") || Mode == TEXT("question"))
+		{
+			// The pause: the column of the menu, whole, each line with its word, one filled button; or a question, with what it promises and two answers.
+			const auto* Menu = Cast<UEvoPauseMenuWidget>(FindOnScreen(Hud.GetWorld(), TEXT("Column"), UEvoPauseMenuWidget::StaticClass()) ? FindOnScreen(Hud.GetWorld(), TEXT("Column"), UEvoPauseMenuWidget::StaticClass())->GetTypedOuter<UEvoPauseMenuWidget>() : nullptr);
+			const int64 Asked = Mode == TEXT("menu") ? 0 : StaticEnum<EEvoPauseQuestion>()->GetValueByNameString(Args.IsValidIndex(1) ? Args[1] : TEXT("Restart"));
+			if (!Player->IsPauseMenuOpen() || !Menu) { Why = TEXT("the menu is closed"); }
+			else if (int64(Menu->GetQuestion()) != Asked) { Why = FString::Printf(TEXT("question %lld is asked"), int64(Menu->GetQuestion())); }
+			else
+			{
+				const FSlateRect Screen = Menu->GetCachedGeometry().GetRenderBoundingRect();
+				auto Whole = [&](const TCHAR* Name)
+				{
+					const UWidget* Piece = Menu->GetWidgetFromName(Name);
+					if (!Piece || !Piece->IsVisible() || !Piece->GetCachedWidget().IsValid()) { Why += FString::Printf(TEXT("%s is missing; "), Name); return FSlateRect(); }
+					const FSlateRect Rect = Piece->GetCachedGeometry().GetRenderBoundingRect();
+					if (Rect.Left < Screen.Left || Rect.Top < Screen.Top || Rect.Right > Screen.Right || Rect.Bottom > Screen.Bottom || Rect.Bottom - Rect.Top < 10.f) { Why += FString::Printf(TEXT("%s is cut; "), Name); }
+					return Rect;
+				};
+				if (Asked == 0)
+				{
+					float Low = 0.f;
+					for (const TCHAR* Name : { TEXT("ResumeButton"), TEXT("SaveButton"), TEXT("RestartButton"), TEXT("ObserveButton"), TEXT("TextSizeButton"), TEXT("AutoPauseButton"), TEXT("MainMenuButton") }) { Low = FMath::Max(Low, Whole(Name).Bottom); }
+					if (Whole(TEXT("KeptText")).Top < Low) { Why += TEXT("the last save is written over the menu; "); }
+					UE_LOG(LogEvolution, Display, TEXT("  interface menu: \"%s\", text %s, major events %s"), *TextOf(Menu->GetWidgetFromName(TEXT("KeptText"))), *TextOf(Menu->GetWidgetFromName(TEXT("TextSizeValue"))), *TextOf(Menu->GetWidgetFromName(TEXT("AutoPauseValue"))));
+				}
+				else
+				{
+					for (const TCHAR* Name : { TEXT("QuestionTitle"), TEXT("QuestionText"), TEXT("StayButton"), TEXT("ConfirmButton") }) { Whole(Name); }
+					UE_LOG(LogEvolution, Display, TEXT("  interface question: \"%s\" / \"%s\" / \"%s\""), *TextOf(Menu->GetWidgetFromName(TEXT("QuestionTitle"))), *TextOf(Menu->GetWidgetFromName(TEXT("QuestionText"))), *TextOf(Menu->GetWidgetFromName(TEXT("ConfirmText"))));
+				}
+				if (Hud.IsVisible()) { Why += TEXT("the interface of the game is still there; "); }
+			}
+		}
+		else if (Mode == TEXT("stopped"))
+		{
+			// Time stopped with Space: said in place of the season and by the line around the screen; everything else answers. Running: neither.
+			const bool bStopped = Sim->IsPaused();
+			const UWidget* Frame = Hud.GetWidgetFromName(TEXT("StopFrame"));
+			if (Frame->IsVisible() != bStopped) { Why += bStopped ? TEXT("no line around the screen; ") : TEXT("the line is still there; "); }
+			const bool bSaid = TextOf(FindIn(Hud, TEXT("TimePanel"), TEXT("SeasonText"))) == NSLOCTEXT("EvoTime", "Stopped", "Time is stopped").ToString();
+			if (bSaid != bStopped) { Why += bStopped ? TEXT("the season is still written; ") : TEXT("time is said to be stopped; "); }
 		}
 		else if (Mode == TEXT("refused"))
 		{

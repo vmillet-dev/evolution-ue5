@@ -21,6 +21,14 @@ FText EvoTell::Capital(const FText& Text)
 	return Words.IsEmpty() ? Text : FText::FromString(FText::FromString(Words.Left(1)).ToUpper().ToString() + Words.RightChop(1));
 }
 
+FText EvoTell::Ago(const FDateTime& Then)
+{
+	const FTimespan Gap = FDateTime::Now() - Then;
+	const int32 Minutes = FMath::FloorToInt32(Gap.GetTotalMinutes());
+	return Minutes < 1 ? LOCTEXT("JustNow", "just now") : Minutes < 60 ? FText::Format(LOCTEXT("MinutesAgo", "{0} min ago"), Minutes)
+		: Minutes < 24 * 60 ? FText::Format(LOCTEXT("HoursAgo", "{0} h ago"), Minutes / 60) : FText::Format(LOCTEXT("OnDate", "on {0}"), FText::AsDate(Then, EDateTimeStyle::Long));
+}
+
 FText EvoTell::Place(const UEvoSimulationSubsystem& Simulation, int32 Cell)
 {
 	const UEvoBiomeSet* Biomes = Simulation.GetBiomeSet();

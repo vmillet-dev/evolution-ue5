@@ -26,6 +26,17 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Save")
 	bool HasSaveBeforeChange() const;
+	/** Is it a world of this kind of game? A challenge never leads into the sandbox. */
+	bool CanGoBefore(const class UEvoLevelDefinition* Level) const;
+	/** Keeps the world of now in that slot, with what the menu says of it. */
+	bool SaveBefore(const UObject* WorldContextObject);
+
+	/**
+	 * The world of now and the one kept before change places. StartSwap writes the first one apart; FinishSwap, once the other is on the screen, puts it where
+	 * the other was. A game that stops in between has lost nothing.
+	 */
+	bool StartSwap(const UObject* WorldContextObject);
+	void FinishSwap();
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Save", meta = (WorldContext = "WorldContextObject"))
 	bool SaveWorld(const UObject* WorldContextObject);
@@ -69,6 +80,9 @@ public:
 	bool LoadWorldFromSlot(const UObject* WorldContextObject, const FString& SlotName);
 
 private:
+	/** Writes a world and its line in the menu. */
+	bool Keep(const UObject* WorldContextObject, const FString& Slot);
+	FString GetSwapSlot() const { return BeforeChangeSlot + TEXT("Swap"); }
 	FString GetSlotName() const { return SandboxSlot; }
 	/** Slot of the sandbox (UEvoProjectSettings::SaveSlotName); the challenges add their suffix. */
 	FString SandboxSlot;
