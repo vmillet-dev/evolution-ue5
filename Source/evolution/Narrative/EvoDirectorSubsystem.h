@@ -65,7 +65,8 @@ public:
 	void Reset(const FEvoDirectorState* Saved = nullptr);
 
 private:
-	void Signal(FName Key, float Cooldown, const FText& Message, int32 Cell, int32 SpeciesId);
+	/** Sign, Title and Brief: its card on the screen; Message: the whole sentence, for the journal. No sign: a danger. */
+	void Signal(FName Key, float Cooldown, FName Sign, const FText& Title, const FText& Brief, const FText& Message, int32 Cell, int32 SpeciesId);
 	void UpdateChallenges();
 
 	FEvoDirectorState State;

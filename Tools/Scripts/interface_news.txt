@@ -1,0 +1,136 @@
+# What happens, told in three sizes (step 7 of Docs/INTERFACE.md): large at the top, cards on the right, a line; planted in the world. Test worlds only.
+wait 2
+evo.NewGame 1000
+evo.BenchRun 20 5
+evo.Gallery close
+evo.Speed 0
+evo.Camera 0.7 15 0
+evo.CheckUI words
+evo.News clear
+wait 0.6
+evo.CheckUI nobanner
+evo.CheckUI news 0
+# A herd has moved on: a card, its way in the world; a click leads there.
+evo.News Migration
+wait 0.6
+evo.CheckUI news 1
+evo.Click News.Card0.Button
+wait 3
+evo.CheckUI there
+evo.CheckUI signs 1
+evo.CheckUI geometry
+evo.Hover sign
+wait 1.3
+evo.CheckUI tip
+evo.Hover off
+# Two more, and a rush: three cards at most, the newest first; those told the same way replace each other.
+evo.News ClimateShift
+evo.News Outbreak
+wait 0.6
+evo.CheckUI news 3
+evo.News Outbreak
+wait 0.3
+evo.CheckUI news 3
+evo.News GenerationMilestone minor
+wait 0.6
+evo.CheckUI news 3 line
+evo.CheckUI geometry
+evo.Shot Fil
+wait 0.4
+# A first takes the screen: the animal in 3D, the way there, the reason.
+evo.News Innovation major
+wait 1.5
+evo.CheckUI banner
+evo.CheckUI geometry
+evo.Shot Nouvelles
+wait 0.4
+evo.Click Banner.WhyButton
+wait 0.8
+evo.CheckUI nobanner
+evo.Book close
+evo.News clear
+wait 0.4
+# Danger, a long title; then its cross: it goes to the thread.
+evo.News Extinction major
+wait 1.5
+evo.CheckUI banner
+evo.Shot Disparition
+wait 0.4
+evo.Click Banner.CloseButton
+wait 0.8
+evo.CheckUI nobanner
+evo.CheckUI news 1
+evo.News clear
+# Without an animal: a goal reached. Then a map beside it on a narrow screen.
+evo.News goal
+wait 1.2
+evo.CheckUI banner
+evo.Shot Objectif
+wait 0.4
+evo.Shelf lenses
+evo.Lens Temperature
+wait 0.8
+evo.CheckUI banner
+evo.CheckUI geometry
+evo.Shot BandeauLentille
+wait 0.4
+evo.Shelf lenses
+evo.Lens Biomes
+wait 0.4
+evo.CheckUI banner
+evo.Click Banner.CloseButton
+wait 0.5
+evo.CheckUI news 0
+# The shape of one body: this very animal is shown, and met.
+evo.News BodyMilestone major
+wait 1.5
+evo.CheckUI banner
+evo.CheckUI geometry
+evo.Shot Individu
+wait 0.4
+evo.Click Banner.GoButton
+wait 3
+evo.CheckUI card
+evo.CheckUI geometry
+evo.Press Escape
+wait 0.5
+evo.News clear
+# In front of a dialog: a strip.
+evo.Book chronicle
+evo.News Innovation major
+wait 0.8
+evo.CheckUI banner
+evo.Shot BandeauLivre
+wait 0.4
+evo.Book close
+wait 0.4
+evo.CheckUI banner
+evo.Click Banner.GoButton
+wait 3
+evo.CheckUI there
+evo.CheckUI nobanner
+# With a tool that holds the whole planet, the cards wait and come back.
+evo.News clear
+evo.News Migration
+wait 0.4
+evo.TestUI tool DA_Tool_Sky
+wait 0.8
+evo.CheckUI news 0
+evo.Select 0
+wait 0.8
+evo.CheckUI news 1
+evo.CheckUI centre
+# At x100 more happens than can be read.
+evo.News clear
+evo.AutoPause 0
+evo.Speed 100
+wait 6
+evo.CheckUI rush
+evo.Shot Rafale
+wait 0.4
+evo.Speed 0
+evo.AutoPause 1
+evo.Gallery close
+wait 0.3
+evo.CheckUI geometry
+evo.Quit

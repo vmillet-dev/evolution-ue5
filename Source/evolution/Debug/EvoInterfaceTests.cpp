@@ -23,7 +23,16 @@
 #include "UI/EvoProjector.h"
 #include "UI/EvoTell.h"
 #include "UI/EvoLabCardWidget.h"
+#include "Core/EvoGameInstance.h"
+#include "UI/EvoBannerWidget.h"
 #include "UI/EvoLensLegendWidget.h"
+#include "UI/EvoNewsSubsystem.h"
+#include "UI/EvoNewsThreadWidget.h"
+#include "Ecology/EvoFoodResource.h"
+#include "Narrative/EvoChronicleDefinition.h"
+#include "Simulation/EvoSimulationConfig.h"
+#include "UI/EvoUIStyle.h"
+#include "Genetics/EvoInnovationDefinition.h"
 #include "UI/EvoLensTrayWidget.h"
 #include "UI/EvoPickWidget.h"
 #include "UI/EvoPlaceCardWidget.h"
@@ -82,8 +91,66 @@ namespace EvoInterfaceTests
 		int32 Pictures = 0;
 	};
 	static FState Recorded;
-	/** Cell a click on the small planet asked for. */
+	/** Cell a click on the small planet or on a news asked for. */
 	static int32 Destination = INDEX_NONE;
+
+	/** An event as the simulation writes them, about its most numerous species: for the checks of the news. Nothing is recorded in the history. */
+	static FEvoEvent MakeEvent(const UEvoSimulationSubsystem& Sim, EEvoEventType Type, EEvoEventImportance Importance)
+	{
+		FEvoEvent Out;
+		Out.Type = Type;
+		// Its page of the chronicle: that of the last one of this planet.
+		if (!Sim.GetEvents().IsEmpty()) { Out.Id = Sim.GetEvents().Last().Id; }
+		Out.Importance = Importance;
+		Out.Time = FMath::Max(2.f, Sim.GetSimTime());
+		const TArray<FEvoSpeciesReading>& Living = UEvoCensusSubsystem::Get(&Sim)->GetLiving();
+		const int32 Subject = Living.IsEmpty() ? INDEX_NONE : Living[0].SpeciesId, Other = Living.Num() > 1 ? Living[1].SpeciesId : Subject;
+		if (Subject == INDEX_NONE) { return Out; }
+		const FEvoCreature* Animal = Sim.GetCreatures().FindByPredicate([Subject](const FEvoCreature& C) { return C.SpeciesId == Subject && C.bAlive; });
+		Out.Species = { { Subject, EEvoEventRole::Subject, 14 }, { Other, EEvoEventRole::Parent, 0 } };
+		Out.Context.Cell = Animal ? Animal->Cell : INDEX_NONE;
+		Out.Context.Generation = 34;
+		Out.Cause.Kind = EEvoEventCauseKind::Pressure;
+		Out.Cause.Pressure = EEvoSelectionPressure::Food;
+		Out.Cause.Value = 15.f;
+		FEvoEventConsequence& Result = Out.Consequence;
+		Result.Count = 14;
+		Result.Before = 72.f;
+		Result.After = 24.f;
+		Result.Duration = 180.f;
+		const UEvoChronicleDefinition* Chronicle = Sim.GetChronicleDefinition();
+		switch (Type)
+		{
+		case EEvoEventType::Innovation: Result.Trait = Sim.GetConfig()->Gliding ? Sim.GetConfig()->Gliding->Id : NAME_None; break;
+		case EEvoEventType::NewTrait: case EEvoEventType::TraitSpread: Result.Trait = TEXT("Horns"); Result.Before = 0.f; Result.After = Type == EEvoEventType::NewTrait ? 1.f : 0.12f; break;
+		case EEvoEventType::BodyMilestone: Result.Trait = TEXT("Upright"); Result.Count = 0; Out.Cause.Value = Animal ? Animal->Id : INDEX_NONE; break;
+		case EEvoEventType::Adaptation: Result.Trait = Sim.GetGenomeConfig()->Genes[0].Id; Result.Before = 0.25f; Result.After = 0.62f; break;
+		case EEvoEventType::NewFood: Result.Trait = Sim.GetFood(Sim.GetNumFoods() - 1)->Id; Result.After = 0.12f; break;
+		case EEvoEventType::ClimateShift: Out.Species.Reset(); Out.Context.Cell = INDEX_NONE; Result.Before = 0.f; Result.After = -3.f; break;
+		case EEvoEventType::Outbreak: case EEvoEventType::PressureShift: Out.Context.Cell = INDEX_NONE; break;
+		case EEvoEventType::DivinePower: case EEvoEventType::ResearchMilestone: case EEvoEventType::ResearchNode: Out.Cause.SourceName = NSLOCTEXT("EvoNews", "TestSource", "Meteor"); break;
+		case EEvoEventType::HistoricFirst: Out.Cause.Source = TEXT("Desert"); break;
+		case EEvoEventType::Era: if (Chronicle && !Chronicle->Eras.IsEmpty()) { Out.Cause.Source = Chronicle->Eras.Last().Id; Result.After = 0.3f; } break;
+		case EEvoEventType::Migration:
+		{
+			// Come from a dozen cells away.
+			const FEvoHexGrid& Grid = Sim.GetGrid();
+			int32 From = Out.Context.Cell;
+			float Gap = 9.f;
+			const FVector3f Here = Grid.GetCellCenter(From);
+			for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell)
+			{
+				const float Away = FMath::Abs(FMath::Acos(FMath::Clamp(Grid.GetCellCenter(Cell) | Here, -1.f, 1.f)) - 9.f * Grid.GetMeanCellAngle());
+				if (Sim.GetAltitudes()[Cell] > 0.f && Away < Gap) { Gap = Away; From = Cell; }
+			}
+			Result.Before = From;
+			Result.After = Out.Context.Cell;
+			break;
+		}
+		default: break;
+		}
+		return Out;
+	}
 	/** Place of every piece of the bottom line when evo.CheckUI bar was first asked for. */
 	static TArray<FSlateRect> LinePlaces;
 	/** Place of the tray when evo.CheckUI tray was first asked for. */
@@ -321,12 +388,21 @@ namespace EvoInterfaceTests
 		}
 		else if (Mode == TEXT("banner"))
 		{
-			// An announcement passes in front of every dialog, also when it comes while one is open.
-			const auto* Banner = Hud.GetWidgetFromName(TEXT("Banner"));
-			const auto* Slot = Banner ? Cast<UCanvasPanelSlot>(Banner->Slot) : nullptr;
-			if (!Slot || !Banner->IsVisible() || Banner->GetRenderOpacity() <= 0.f) { Why = TEXT("no banner on screen"); }
+			// An announcement passes in front of every dialog, also when it comes while one is open. While the player is busy it is a strip, which lets the mouse
+			// through. Alone, it is large, with the animal in 3D and the way to the place.
+			const UEvoBannerWidget* Banner = Hud.GetBanner();
+			const auto* Slot = Cast<UCanvasPanelSlot>(Banner->Slot);
+			auto* Large = const_cast<UEvoBannerWidget*>(Banner);
+			if (!Banner->IsVisible() || Banner->GetRenderOpacity() < 0.9f) { Why = TEXT("no banner on screen"); }
 			else
 			{
+				const bool bDialog = Hud.IsBusy();
+				const FSlateRect Place = Banner->GetCachedGeometry().GetRenderBoundingRect();
+				const FVector2D Middle((Place.Left + Place.Right) * 0.5, (Place.Top + Place.Bottom) * 0.5);
+				if (Banner->IsCompact() != bDialog) { Why += bDialog ? TEXT("large while the player is busy; ") : TEXT("a strip with nothing behind; "); }
+				if (Banner->CoversPoint(Middle) == bDialog) { Why += bDialog ? TEXT("the strip stops the mouse; ") : TEXT("a click goes through; "); }
+				if (TextOf(Large->GetWidgetFromName(bDialog ? TEXT("StripTitle") : TEXT("TitleText"))).IsEmpty() || TextOf(Large->GetWidgetFromName(bDialog ? TEXT("StripKicker") : TEXT("KickerText"))).IsEmpty()) { Why += TEXT("it says nothing; "); }
+				UE_LOG(LogEvolution, Display, TEXT("  interface banner: \"%s\" / \"%s\" / \"%s\""), *TextOf(Large->GetWidgetFromName(TEXT("KickerText"))), *TextOf(Large->GetWidgetFromName(TEXT("TitleText"))), *TextOf(Large->GetWidgetFromName(TEXT("SubtitleText"))));
 				const UPanelWidget* Canvas = Banner->GetParent();
 				for (const TCHAR* Name : { TEXT("Lineage"), TEXT("ComparisonPanel"), TEXT("Book") })
 				{
@@ -337,6 +413,88 @@ namespace EvoInterfaceTests
 					if (!bInFront) { Why += FString::Printf(TEXT("behind %s; "), Name); }
 				}
 			}
+		}
+		else if (Mode == TEXT("nobanner"))
+		{
+			if (Hud.GetBanner()->IsVisible()) { Why = TEXT("the announcement is still there"); }
+		}
+		else if (Mode == TEXT("news"))
+		{
+			// The thread: so many cards (second argument; two are enough when large letters leave no room for the third), each with its words and either an animal
+			// or a pictogram, the newest first.
+			const UEvoNewsThreadWidget* Thread = Hud.GetNews();
+			const auto* All = UEvoNewsSubsystem::Get(&Hud);
+			int32 Shown = 0, Last = MAX_int32;
+			for (UEvoNewsCardWidget* Card : Thread->GetCards())
+			{
+				const FEvoNews* One = Card->IsVisible() && Thread->IsVisible() ? All->Find(Card->GetNews()) : nullptr;
+				if (!One) { continue; }
+				++Shown;
+				const FString Title = TextOf(Card->GetWidgetFromName(TEXT("TitleText")));
+				if (Title.IsEmpty()) { Why += TEXT("a card without words; "); }
+				if (One->SpeciesId == INDEX_NONE && !UEvoUIStyle::Get().FindSign(One->Sign)) { Why += FString::Printf(TEXT("\"%s\" has neither an animal nor a pictogram; "), *Title); }
+				if (One->Id > Last) { Why += TEXT("an older one stands above; "); }
+				Last = One->Id;
+				UE_LOG(LogEvolution, Display, TEXT("  interface news: \"%s\" / \"%s\" for %.0f s"), *Title, *One->Line.ToString(), One->Age);
+			}
+			if (!Thread->GetLine().IsEmpty()) { UE_LOG(LogEvolution, Display, TEXT("  interface news: line \"%s\""), *Thread->GetLine().ToString()); }
+			const int32 Wanted = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : Shown;
+			if (Shown != Wanted && (Shown < 2 || Shown > Wanted || All->GetThread().Num() != Wanted)) { Why += FString::Printf(TEXT("%d cards; "), Shown); }
+			if (Args.IsValidIndex(2) && Thread->GetLine().IsEmpty()) { Why += TEXT("no line; "); }
+		}
+		else if (Mode == TEXT("rush"))
+		{
+			// At x100 more happens than can be read: three cards and one announcement at most, a short queue, and something told all the same.
+			const auto* All = UEvoNewsSubsystem::Get(&Hud);
+			const FEvoNewsTiming& Timing = UEvoUIStyle::Get().News;
+			const int32 Large = All->GetTold(EEvoNewsSize::Large), Medium = All->GetTold(EEvoNewsSize::Medium), Small = All->GetTold(EEvoNewsSize::Small);
+			if (All->GetThread().Num() > Timing.MaxCards) { Why += FString::Printf(TEXT("%d cards; "), All->GetThread().Num()); }
+			if (All->GetNumWaiting() > Timing.MaxWaiting + 2 * Timing.MaxCards) { Why += FString::Printf(TEXT("%d news wait; "), All->GetNumWaiting()); }
+			if (Large + Medium + Small == 0) { Why += TEXT("nothing was told; "); }
+			TSet<int64> Topics;
+			for (const FEvoNews& One : All->GetThread()) { if (Topics.Contains(One.Topic)) { Why += FString::Printf(TEXT("\"%s\" is told twice; "), *One.Title.ToString()); } Topics.Add(One.Topic); }
+			UE_LOG(LogEvolution, Display, TEXT("  interface rush: %d large, %d cards and %d lines told, %d wait"), Large, Medium, Small, All->GetNumWaiting());
+		}
+		else if (Mode == TEXT("signs"))
+		{
+			// The same planted in the world: on the screen, clear of the edges, and a click leads there.
+			const TArray<FEvoHerdMark>& Signs = Hud.GetSigns()->GetMarks();
+			const int32 Wanted = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 1;
+			if (Signs.Num() < Wanted) { Why += FString::Printf(TEXT("%d signs on the planet; "), Signs.Num()); }
+			for (const FEvoHerdMark& Sign : Signs)
+			{
+				const FVector2D On = Hud.GetSigns()->GetCachedGeometry().LocalToAbsolute(Sign.Pill.GetCenter());
+				if (Hud.BlocksPlanetAt(On)) { Why += TEXT("a sign is under the interface; "); }
+				if (Hud.GetSigns()->GetHerdAt(On) == INDEX_NONE) { Why += TEXT("a sign does not answer; "); }
+			}
+		}
+		else if (Mode == TEXT("words"))
+		{
+			// Every kind of event has its words, its size and its picture; so do those of the history of this planet. Never a number of cell, never a hole.
+			const FString Cell = NSLOCTEXT("EvoNews", "CellWord", "cell").ToString();
+			auto Judge = [&](const FEvoEvent& Event, const FEvoNews& One, const TCHAR* From)
+			{
+				const FString Kind = StaticEnum<EEvoEventType>()->GetNameStringByValue(static_cast<int64>(Event.Type)), Title = One.Title.ToString(), Line = One.Line.ToString(), Said = Title + TEXT(" ") + Line;
+				if (Title.IsEmpty()) { Why += FString::Printf(TEXT("%s has no title (%s); "), *Kind, From); }
+				if (Said.Contains(TEXT("{")) || Said.Contains(TEXT("?")) || Said.Contains(Cell) || Said.Contains(TEXT("None"))) { Why += FString::Printf(TEXT("%s reads \"%s\" (%s); "), *Kind, *Said, From); }
+				if (Title.Len() > 62 || Line.Len() > 110) { Why += FString::Printf(TEXT("%s is too long: \"%s\"; "), *Kind, *Said); }
+				if (One.SpeciesId == INDEX_NONE && !UEvoUIStyle::Get().FindSign(One.Sign)) { Why += FString::Printf(TEXT("%s has no picture; "), *Kind); }
+				if (One.Size == EEvoNewsSize::Large && One.Kicker.IsEmpty()) { Why += FString::Printf(TEXT("%s does not say what kind of moment it is; "), *Kind); }
+			};
+			int32 Silent = 0, Told = 0;
+			for (int32 I = 0; I <= static_cast<int32>(EEvoEventType::BodyMilestone); ++I)
+			{
+				const FEvoEvent Event = MakeEvent(*Sim, static_cast<EEvoEventType>(I), EEvoEventImportance::Notable);
+				FEvoNews One;
+				if (!UEvoNewsSubsystem::Write(*Sim, Event, One)) { ++Silent; continue; }
+				Judge(Event, One, TEXT("made up"));
+				const TCHAR* const Sizes[] = { TEXT("small"), TEXT("medium"), TEXT("large") };
+				UE_LOG(LogEvolution, Display, TEXT("  interface words: %s, %s: \"%s\" / \"%s\""), *StaticEnum<EEvoEventType>()->GetNameStringByValue(I), Sizes[static_cast<int32>(One.Size)], *One.Title.ToString(), *One.Line.ToString());
+			}
+			// Gestures are the chronicle's.
+			if (Silent != 1) { Why += FString::Printf(TEXT("%d kinds of events are not told; "), Silent); }
+			for (const FEvoEvent& Event : Sim->GetEvents()) { FEvoNews One; if (UEvoNewsSubsystem::Write(*Sim, Event, One)) { ++Told; Judge(Event, One, TEXT("history")); } }
+			UE_LOG(LogEvolution, Display, TEXT("  interface words: %d events of the history told out of %d"), Told, Sim->GetEvents().Num());
 		}
 		else if (Mode == TEXT("titles"))
 		{
@@ -617,14 +775,23 @@ namespace EvoInterfaceTests
 		}
 		else if (Mode == TEXT("centre"))
 		{
-			// At rest every point between the two edges belongs to the planet, veils and announcements included; the edges do not.
+			// At rest every point between the two edges belongs to the planet, veils included; the edges do not. An announcement answers a click for the time it is there.
 			int32 Closed = 0, Points = 0;
 			for (int32 X = 40; X < 1920; X += 40)
 			{
 				// The goal, on the left, takes one line more with a large text.
-				for (int32 Y = X < 400 ? 220 : 140; Y < 820; Y += 40) { ++Points; Closed += Hud.BlocksPlanetAt(OnScreen(Hud, X, Y)); }
+				for (int32 Y = X < 400 ? 220 : 140; Y < 820; Y += 40)
+				{
+					// The news keep to the right edge; a click on one leads to it.
+					if (Hud.GetNews()->CoversPoint(OnScreen(Hud, X, Y))) { continue; }
+					if (Hud.GetBanner()->IsVisible() && Hud.GetBanner()->CoversPoint(OnScreen(Hud, X, Y))) { continue; }
+					++Points;
+					Closed += Hud.BlocksPlanetAt(OnScreen(Hud, X, Y));
+				}
 			}
 			if (Closed > 0) { Why = FString::Printf(TEXT("%d points out of %d do not answer; "), Closed, Points); }
+			const float NewsLeft = Hud.GetNews()->GetCachedGeometry().GetRenderBoundingRect().Left, Whole = Hud.GetCachedGeometry().GetRenderBoundingRect().Right;
+			if (Hud.GetNews()->IsVisible() && NewsLeft < Whole - 440.f * Hud.GetCachedGeometry().Scale) { Why += TEXT("the news leave the right edge; "); }
 			for (const FVector2D& Edge : { FVector2D(100, 60), FVector2D(960, 85), FVector2D(1860, 50), FVector2D(300, 1020), FVector2D(1400, 1020), FVector2D(1780, 900) })
 			{
 				if (!Hud.BlocksPlanetAt(OnScreen(Hud, Edge.X, Edge.Y))) { Why += FString::Printf(TEXT("a click at %.0f, %.0f goes through the interface; "), Edge.X, Edge.Y); }
@@ -736,6 +903,8 @@ namespace EvoInterfaceTests
 				if (Place.Left < Screen.Left || Place.Right > Screen.Right || Place.Top < Screen.Top || Place.Bottom > Low) { Why += FString::Printf(TEXT("the card stands at %.0f %.0f, %.0f x %.0f; "), Place.Left, Place.Top, Place.Right - Place.Left, Place.Bottom - Place.Top); }
 				if (Place.ExtendBy(FMargin(4.f)).ContainsPoint(FVector2f(On))) { Why += TEXT("the card hides the animal; "); }
 				for (const TCHAR* Name : { TEXT("WhoText"), TEXT("PlaceText"), TEXT("WantText"), TEXT("Need0"), TEXT("NeedWord0"), TEXT("Need1"), TEXT("Need2"), TEXT("KinText") }) { if (TextOf(Card->GetWidgetFromName(Name)).IsEmpty()) { Why += FString::Printf(TEXT("%s is empty; "), Name); } }
+				// Read again now: it may just have grown up.
+				const_cast<UEvoAnimalCardWidget*>(Card)->RefreshNow();
 				if (Card->GetWho().ToString() != EvoTell::Who(*Sim, *Animal).ToString()) { Why += TEXT("another name; "); }
 				// A ring closed around its feet, and a line that reaches the card.
 				bool bRing = false, bThread = false;
@@ -1014,13 +1183,20 @@ namespace EvoInterfaceTests
 		}));
 
 	/** Clicks a button of any widget on screen by its name (pause menu, main menu, HUD). */
-	static FAutoConsoleCommandWithWorldAndArgs ClickCommand(TEXT("evo.Click"), TEXT("evo.Click <button> or <piece of the HUD>.<button>: clicks a button shown on screen, by the name it has in its Widget Blueprint"),
+	static FAutoConsoleCommandWithWorldAndArgs ClickCommand(TEXT("evo.Click"), TEXT("evo.Click <button> or <piece of the HUD>.<piece>.<button>: clicks a button shown on screen, by the name it has in its Widget Blueprint"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			FString Panel, Name = Args.IsEmpty() ? FString() : Args[0];
+			TArray<FString> Path;
+			if (!Args.IsEmpty()) { Args[0].ParseIntoArray(Path, TEXT(".")); }
 			const auto* Player = PlayerOf(World);
-			const bool bInside = Name.Split(TEXT("."), &Panel, &Name) && Player && Player->GetHUDWidget();
-			auto* Button = Cast<UButton>(const_cast<UWidget*>(bInside ? FindIn(*Player->GetHUDWidget(), *Panel, *Name) : FindOnScreen(World, Name)));
+			UWidget* At = Path.Num() > 1 && Player ? Player->GetHUDWidget() : nullptr;
+			for (const FString& Step : Path)
+			{
+				if (Path.Num() == 1) { At = FindOnScreen(World, Step); break; }
+				const auto* Inside = Cast<UUserWidget>(At);
+				At = Inside && Inside->IsVisible() ? Inside->GetWidgetFromName(*Step) : nullptr;
+			}
+			auto* Button = Cast<UButton>(At);
 			if (Button && Button->GetIsEnabled()) { Button->OnClicked.Broadcast(); }
 			else { UE_LOG(LogEvolution, Error, TEXT("evo.Click: no button %s on screen"), Args.IsEmpty() ? TEXT("") : *Args[0]); }
 		}));
@@ -1065,7 +1241,7 @@ namespace EvoInterfaceTests
 			if (Player && Player->GetHoveredCell() != INDEX_NONE) { const int32 Cell = Player->GetHoveredCell(); Player->TestStroke({ Cell }); Player->SetTestCell(Cell); }
 		}));
 
-	static FAutoConsoleCommandWithWorldAndArgs HoverCommand(TEXT("evo.Hover"), TEXT("evo.Hover <x> <y>: the mouse of the checks rests there, on a screen of 1920 x 1080; evo.Hover animal|ground|mark: on the animal closest to the middle, on bare ground, on the mark of a herd; evo.Hover off: nowhere"),
+	static FAutoConsoleCommandWithWorldAndArgs HoverCommand(TEXT("evo.Hover"), TEXT("evo.Hover <x> <y>: the mouse of the checks rests there, on a screen of 1920 x 1080; evo.Hover animal|ground|mark: on the animal closest to the middle, on bare ground, on the mark of a herd; evo.Hover sign: on a news planted in the world; evo.Hover off: nowhere"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* Player = PlayerOf(World);
@@ -1080,7 +1256,7 @@ namespace EvoInterfaceTests
 				const FEvoProjector View(*Player, Whole);
 				FVector2D Best(-1., -1.);
 				double Nearest = MAX_dbl;
-				auto Free = [&](const FVector2D& Point) { return Whole.IsUnderLocation(Whole.LocalToAbsolute(Point)) && !Hud->BlocksPlanetAt(Whole.LocalToAbsolute(Point)) && GroundAt(*Player, *Hud, Point) != INDEX_NONE; };
+				auto Free = [&](const FVector2D& Point) { return Whole.IsUnderLocation(Whole.LocalToAbsolute(Point)) && Hud->GetSigns()->GetHerdAt(FVector2D(Whole.LocalToAbsolute(Point))) == INDEX_NONE && !Hud->BlocksPlanetAt(Whole.LocalToAbsolute(Point)) && GroundAt(*Player, *Hud, Point) != INDEX_NONE; };
 				if (Kind == TEXT("animal"))
 				{
 					for (const FEvoCreature& C : Sim->GetCreatures())
@@ -1104,6 +1280,12 @@ namespace EvoInterfaceTests
 				}
 				if (Best.X < 0.) { UE_LOG(LogEvolution, Error, TEXT("evo.Hover: no %s in sight"), *Kind); Hud->SetTestMouse({}); }
 				else { Hud->SetTestMouse(FVector2D(Whole.LocalToAbsolute(Best))); }
+			}
+			else if (Kind == TEXT("sign"))
+			{
+				const TArray<FEvoHerdMark>& Signs = Hud->GetSigns()->GetMarks();
+				if (Signs.IsEmpty()) { UE_LOG(LogEvolution, Error, TEXT("evo.Hover: no sign in sight")); }
+				else { Hud->SetTestMouse(FVector2D(Hud->GetSigns()->GetCachedGeometry().LocalToAbsolute(Signs[0].Pill.GetCenter()))); }
 			}
 			else if (Kind == TEXT("mark"))
 			{
@@ -1204,6 +1386,40 @@ namespace EvoInterfaceTests
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			if (auto* Journal = UEvoJournalSubsystem::Get(World)) { Journal->AddEntry(FText::AsCultureInvariant(TEXT("Test")), EEvoJournalCategory::Danger, INDEX_NONE, INDEX_NONE, true); }
+		}));
+
+	static FAutoConsoleCommandWithWorldAndArgs NewsCommand(TEXT("evo.News"), TEXT("evo.News <kind of event> [major]: tells an event made up about the most numerous species, not recorded in the history; evo.News goal | calm: a message without an event; evo.News clear: forgets the news"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			auto* News = UEvoNewsSubsystem::Get(World);
+			auto* Journal = UEvoJournalSubsystem::Get(World);
+			if (!Sim || !Sim->HasWorld() || !News || !Journal || Args.IsEmpty()) { return; }
+			if (Args[0] == TEXT("clear")) { News->Clear(); return; }
+			if (Args[0] == TEXT("goal") || Args[0] == TEXT("calm"))
+			{
+				const bool bGoal = Args[0] == TEXT("goal");
+				FEvoJournalEntry Entry;
+				Entry.Category = bGoal ? EEvoJournalCategory::Objective : EEvoJournalCategory::Info;
+				Entry.Title = bGoal ? FText::GetEmpty() : NSLOCTEXT("EvoDirector", "StableTitle", "A long calm");
+				Entry.Brief = bGoal ? NSLOCTEXT("EvoNews", "TestGoal", "Reach 300 individuals of one species") : FText::Format(NSLOCTEXT("EvoDirector", "StableBrief", "{0} min without anything new"), 12);
+				Entry.Message = Entry.Brief;
+				Entry.Sign = bGoal ? NAME_None : FName(TEXT("Steady"));
+				Entry.bMajor = bGoal;
+				Journal->AddWritten(MoveTemp(Entry));
+				return;
+			}
+			const int64 Type = StaticEnum<EEvoEventType>()->GetValueByNameString(Args[0]);
+			if (Type == INDEX_NONE) { UE_LOG(LogEvolution, Error, TEXT("evo.News: no kind of event %s"), *Args[0]); return; }
+			const FEvoEvent Event = MakeEvent(*Sim, static_cast<EEvoEventType>(Type), Args.Contains(TEXT("major")) ? EEvoEventImportance::Major : Args.Contains(TEXT("minor")) ? EEvoEventImportance::Minor : EEvoEventImportance::Notable);
+			Destination = Event.Type == EEvoEventType::Migration ? FMath::RoundToInt(Event.Consequence.After) : Event.Context.Cell;
+			News->TellEvent(Event);
+		}));
+
+	static FAutoConsoleCommandWithWorldAndArgs AutoPauseCommand(TEXT("evo.AutoPause"), TEXT("evo.AutoPause 0|1: whether major events stop the time, for this run only (the setting of the player is not written)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (auto* Game = World ? World->GetGameInstance<UEvoGameInstance>() : nullptr; Game && !Args.IsEmpty()) { Game->bAutoPauseOnMajorEvents = FCString::Atoi(*Args[0]) != 0; }
 		}));
 
 	static FAutoConsoleCommandWithWorldAndArgs ViewHerdsCommand(TEXT("evo.ViewHerds"), TEXT("evo.ViewHerds <altitude>: over the side of the planet where the species chosen has the most herds"),

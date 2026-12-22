@@ -4,7 +4,7 @@
 #include "UI/EvoUIStyle.h"
 #include "Creatures/EvoPortraitSubsystem.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
-#include "Engine/Texture.h"
+#include "Engine/Texture2D.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -14,7 +14,7 @@
 
 namespace
 {
-	constexpr float PillHeight = 44.f, FaceSize = 36.f, FootSize = 7.f;
+	constexpr float PillHeight = 44.f, FaceSize = 36.f, FootSize = 7.f, SignDisc = 52.f, SignSize = 28.f;
 	FSlateFontInfo NumberFont() { return UEvoUIStyle::Get().MakeFont(19.f, EEvoFontWeight::Medium); }
 }
 
@@ -45,11 +45,22 @@ public:
 			// One mark after the other: a pill in front hides the stem of the one behind.
 			++Layer;
 			const FVector2D Top(Mark.Foot.X, Mark.Pill.Max.Y);
-			Box(White, FVector2D(Mark.Foot.X - 0.75, Top.Y), FVector2D(1.5, FMath::Max(0., Mark.Foot.Y - Top.Y)), Look.Ivory);
-			Box(&Round, Mark.Foot - FVector2D(FootSize * 0.5), FVector2D(FootSize), Look.Ivory);
-			Box(&Round, Mark.Pill.Min, Mark.Pill.GetSize(), Mark.bChosen ? Look.Ivory : UEvoUIStyle::WithAlpha(Look.Night, Look.GlassOpacity));
+			const FLinearColor& Ink = Mark.bDanger ? Look.Ember : Look.Ivory;
+			Box(White, FVector2D(Mark.Foot.X - 0.75, Top.Y), FVector2D(1.5, FMath::Max(0., Mark.Foot.Y - Top.Y)), Ink);
+			Box(&Round, Mark.Foot - FVector2D(FootSize * 0.5), FVector2D(FootSize), Ink);
+			const FSlateBrush* Frame = Mark.bDanger ? &EmberRing : Mark.Sign ? &IvoryRing : &Round;
+			Box(Frame, Mark.Pill.Min, Mark.Pill.GetSize(), Mark.bChosen ? Look.Ivory : UEvoUIStyle::WithAlpha(Look.Night, Look.GlassOpacity));
 			++Layer;
-			if (All->Picture) { Box(&All->Portrait, Mark.Pill.Min + FVector2D(4.), FVector2D(FaceSize), FLinearColor::White); }
+			if (Mark.Sign)
+			{
+				FSlateBrush Picture;
+				Picture.SetResourceObject(Mark.Sign);
+				Picture.ImageSize = FVector2D(SignSize);
+				Box(&Picture, Mark.Pill.GetCenter() - FVector2D(SignSize * 0.5), FVector2D(SignSize), Ink);
+				continue;
+			}
+			if (const FSlateBrush* Portrait = All->FindFace(Mark.SpeciesId != INDEX_NONE ? Mark.SpeciesId : All->Species)) { Box(Portrait, Mark.Pill.Min + FVector2D(4.), FVector2D(FaceSize), FLinearColor::White); }
+			if (Mark.Number.IsEmpty()) { continue; }
 			const FVector2D Words(Mark.Pill.Min.X + 4. + FaceSize + 9., Mark.Pill.Min.Y + (PillHeight - Font.Size * 1.92) * 0.5);
 			FSlateDrawElement::MakeText(Elements, Layer, Geometry.ToPaintGeometry(FVector2f(200.f, PillHeight), FSlateLayoutTransform(FVector2f(Words))), Mark.Number, Font, ESlateDrawEffect::None, (Mark.bChosen ? Look.Night : Look.Ivory) * Tint);
 		}
@@ -61,6 +72,8 @@ public:
 private:
 	TWeakObjectPtr<UEvoMarksWidget> Owner;
 	FSlateRoundedBoxBrush Round = FSlateRoundedBoxBrush(FLinearColor::White);
+	FSlateRoundedBoxBrush IvoryRing = FSlateRoundedBoxBrush(FLinearColor::White, UEvoUIStyle::Get().Ivory, 1.5f);
+	FSlateRoundedBoxBrush EmberRing = FSlateRoundedBoxBrush(FLinearColor::White, UEvoUIStyle::Get().Ember, 1.5f);
 };
 
 TSharedRef<SWidget> UEvoMarksWidget::RebuildWidget() { return SAssignNew(Drawing, SEvoMarks, this); }
@@ -71,34 +84,60 @@ void UEvoMarksWidget::ReleaseSlateResources(bool bReleaseChildren)
 	Drawing.Reset();
 }
 
+const FSlateBrush* UEvoMarksWidget::FindFace(int32 SpeciesId) const
+{
+	const int32 Face = FaceSpecies.Find(SpeciesId);
+	return Face != INDEX_NONE && Pictures[Face] ? &FaceBrushes[Face] : nullptr;
+}
+
+void UEvoMarksWidget::ReadyFace(int32 SpeciesId)
+{
+	if (!PortraitMaterial || SpeciesId == INDEX_NONE) { return; }
+	int32 Face = FaceSpecies.Find(SpeciesId);
+	if (Face == INDEX_NONE)
+	{
+		// As many as can be drawn at once, and no more: a species seen long ago gives its place.
+		constexpr int32 MaxFaces = 8;
+		if (FaceSpecies.Num() >= MaxFaces)
+		{
+			Face = FaceSpecies.IndexOfByPredicate([this](int32 Id) { return Id != Species && !Marks.ContainsByPredicate([Id](const FEvoHerdMark& Mark) { return Mark.SpeciesId == Id; }); });
+			if (Face == INDEX_NONE) { return; }
+			FaceSpecies[Face] = SpeciesId;
+			Pictures[Face] = nullptr;
+		}
+		else
+		{
+			const UEvoUIStyle& Style = UEvoUIStyle::Get();
+			Face = FaceSpecies.Add(SpeciesId);
+			UMaterialInstanceDynamic* Disc = UMaterialInstanceDynamic::Create(PortraitMaterial, this);
+			Disc->SetVectorParameterValue(TEXT("Light"), Style.PortraitLight);
+			Disc->SetVectorParameterValue(TEXT("Dark"), Style.PortraitDark);
+			Disc->SetScalarParameterValue(TEXT("Size"), FaceSize);
+			Disc->SetScalarParameterValue(TEXT("RingWidth"), 0.f);
+			Disc->SetScalarParameterValue(TEXT("Gap"), 0.f);
+			Faces.Add(Disc);
+			Pictures.Add(nullptr);
+			FSlateBrush& Brush = FaceBrushes.AddDefaulted_GetRef();
+			Brush.SetResourceObject(Disc);
+			Brush.ImageSize = FVector2D(FaceSize);
+		}
+	}
+	// Asked for at each frame: the picture follows the species when it changes.
+	UEvoPortraitSubsystem* Portraits = UEvoPortraitSubsystem::Get(this);
+	UTexture* Wanted = Portraits ? Portraits->GetSpeciesPortrait(SpeciesId) : nullptr;
+	if (Wanted == Pictures[Face]) { return; }
+	Pictures[Face] = Wanted;
+	if (Wanted) { Faces[Face]->SetTextureParameterValue(TEXT("Picture"), Wanted); Faces[Face]->SetScalarParameterValue(TEXT("Shown"), 1.f); }
+}
+
 void UEvoMarksWidget::SetMarks(int32 SpeciesId, TArray<FEvoHerdMark>&& InMarks, TArray<FVector2D>&& InDots, TArray<FBox2D>&& Kept)
 {
 	if (InMarks.IsEmpty() && Marks.IsEmpty() && InDots.IsEmpty() && Dots.IsEmpty()) { return; }
 	Marks = MoveTemp(InMarks);
 	Dots = MoveTemp(InDots);
 	Species = SpeciesId;
-	if (!Marks.IsEmpty() && PortraitMaterial)
-	{
-		if (!Face)
-		{
-			Face = UMaterialInstanceDynamic::Create(PortraitMaterial, this);
-			Face->SetVectorParameterValue(TEXT("Light"), UEvoUIStyle::Get().PortraitLight);
-			Face->SetVectorParameterValue(TEXT("Dark"), UEvoUIStyle::Get().PortraitDark);
-			Face->SetScalarParameterValue(TEXT("Size"), FaceSize);
-			Face->SetScalarParameterValue(TEXT("RingWidth"), 0.f);
-			Face->SetScalarParameterValue(TEXT("Gap"), 0.f);
-			Portrait.SetResourceObject(Face);
-			Portrait.ImageSize = FVector2D(FaceSize);
-		}
-		// Asked for at each frame: the picture follows the species when it changes.
-		UEvoPortraitSubsystem* Portraits = UEvoPortraitSubsystem::Get(this);
-		UTexture* Wanted = Portraits ? Portraits->GetSpeciesPortrait(Species) : nullptr;
-		if (Wanted != Picture)
-		{
-			Picture = Wanted;
-			if (Picture) { Face->SetTextureParameterValue(TEXT("Picture"), Picture); Face->SetScalarParameterValue(TEXT("Shown"), 1.f); }
-		}
-	}
+	if (!Marks.IsEmpty()) { ReadyFace(Species); }
+	for (const FEvoHerdMark& Mark : Marks) { if (!Mark.Sign && Mark.SpeciesId != INDEX_NONE) { ReadyFace(Mark.SpeciesId); } }
 	// ---- Pills: those of the nearest herds (lower on the screen) first, the others rise until they are free; the chosen one never moves.
 	const FSlateFontInfo Font = NumberFont();
 	const TSharedPtr<FSlateFontMeasure> Measure = FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetRenderer()->GetFontMeasureService().ToSharedPtr() : nullptr;
@@ -110,12 +149,12 @@ void UEvoMarksWidget::SetMarks(int32 SpeciesId, TArray<FEvoHerdMark>&& InMarks, 
 	for (const int32 I : Order)
 	{
 		FEvoHerdMark& Mark = Marks[I];
-		const double Width = 4. + FaceSize + 9. + (Measure ? Measure->Measure(Mark.Number, Font).X : 24.) + 14.;
+		const double Width = Mark.Sign ? SignDisc : Mark.Number.IsEmpty() ? PillHeight : 4. + FaceSize + 9. + (Measure ? Measure->Measure(Mark.Number, Font).X : 24.) + 14., Height = Mark.Sign ? SignDisc : PillHeight;
 		for (int32 Try = 0; Try < 6; ++Try)
 		{
 			const double Bottom = Mark.Foot.Y - Mark.Stem;
 			const double Left = Screen > Width + 16. ? FMath::Clamp(Mark.Foot.X - Width * 0.5, 8., Screen - 8. - Width) : Mark.Foot.X - Width * 0.5;
-			Mark.Pill = FBox2D(FVector2D(Left, Bottom - PillHeight), FVector2D(Left + Width, Bottom));
+			Mark.Pill = FBox2D(FVector2D(Left, Bottom - Height), FVector2D(Left + Width, Bottom));
 			const FBox2D* Hit = Taken.FindByPredicate([&Mark](const FBox2D& Other) { return Other.Intersect(Mark.Pill); });
 			if (!Hit) { break; }
 			Mark.Stem = float(Mark.Foot.Y - Hit->Min.Y + 5.);

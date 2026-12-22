@@ -5,6 +5,7 @@
 #include "Core/EvoOrbitCameraPawn.h"
 #include "Core/EvoGameInstance.h"
 #include "Core/EvoGameMode.h"
+#include "Core/EvoSettings.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoHexGrid.h"
 #include "Planet/EvoLensSet.h"
@@ -223,6 +224,8 @@ void AEvoPlayerController::UpdateHover()
 	FVector WorldLocation, WorldDirection;
 	FVector2D Test = FVector2D::ZeroVector;
 	const bool bTest = HUDWidget && HUDWidget->GetTestPixel(Test);
+	// A game driven by a script runs without a window: where the mouse of the desktop is means nothing there.
+	if (!bTest && UEvoProjectSettings::IsScriptedRun()) { return; }
 	if (Planet && (bTest ? DeprojectScreenPositionToWorld(Test.X, Test.Y, WorldLocation, WorldDirection) : DeprojectMousePositionToWorld(WorldLocation, WorldDirection)))
 	{
 		FVector Hit;

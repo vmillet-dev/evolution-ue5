@@ -8,26 +8,26 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Ecology/EvoFoodResource.h"
+#include "UI/EvoTell.h"
 #include "Engine/World.h"
 
 #define LOCTEXT_NAMESPACE "EvoJournal"
 
-namespace EvoJournalPrivate
+namespace EvoJournalWords
 {
-	static FText SpeciesName(const UEvoSimulationSubsystem& Simulation, int32 SpeciesId)
+	FText SpeciesName(const UEvoSimulationSubsystem& Simulation, int32 SpeciesId)
 	{
 		const FEvoSpecies* Species = Simulation.FindSpecies(SpeciesId);
 		return Species ? Species->Name : FText::FromString(TEXT("?"));
 	}
 
-	/** Display name of a gene, module or factor Id. */
-	static FText FoodName(const UEvoSimulationSubsystem& Simulation, FName Id)
+	FText FoodName(const UEvoSimulationSubsystem& Simulation, FName Id)
 	{
 		const UEvoFoodResource* Food = Simulation.GetFood(Simulation.FindFood(Id));
 		return Food ? Food->DisplayName : FText::FromName(Id);
 	}
 
-	static FText TraitName(const UEvoSimulationSubsystem& Simulation, FName Id)
+	FText TraitName(const UEvoSimulationSubsystem& Simulation, FName Id)
 	{
 		if (const UEvoGenomeConfig* Genome = Simulation.GetGenomeConfig())
 		{
@@ -56,7 +56,7 @@ namespace EvoJournalPrivate
 	}
 
 	/** Same names as the selection report. */
-	static FText PressureName(const UEvoSimulationSubsystem& Simulation, const FEvoEventCause& Cause)
+	FText PressureName(const UEvoSimulationSubsystem& Simulation, const FEvoEventCause& Cause)
 	{
 		switch (Cause.Pressure)
 		{
@@ -72,6 +72,11 @@ namespace EvoJournalPrivate
 		}
 		const UEvoEnvironmentFactor* Factor = Simulation.GetFactor(Cause.FactorIndex);
 		return Factor ? Factor->DisplayName : Cause.SourceName;
+	}
+
+	FText FormName(FName Id)
+	{
+		return Id == TEXT("RegainedLegs") ? LOCTEXT("FormRegainedLegs", "Legs regained") : Id == TEXT("Upright") ? LOCTEXT("FormUpright", "Upright posture") : LOCTEXT("FormHands", "Prehensile hands");
 	}
 
 	static FText Count(float Value)
@@ -145,6 +150,11 @@ void UEvoJournalSubsystem::AddTitledEntry(const FText& Title, const FText& Messa
 	Entry.Cell = Cell;
 	Entry.SpeciesId = SpeciesId;
 	Entry.bMajor = bMajor;
+	AddWritten(MoveTemp(Entry));
+}
+
+void UEvoJournalSubsystem::AddWritten(FEvoJournalEntry Entry)
+{
 	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
 	{
 		Entry.SimTime = Simulation->GetSimTime();
@@ -330,7 +340,7 @@ FText UEvoJournalSubsystem::DescribeEvent(const FEvoEvent& Event) const
 
 FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event)
 {
-	using namespace EvoJournalPrivate;
+	using namespace EvoJournalWords;
 	if (!Event.Text.IsEmpty())
 	{
 		return Event.Text;
@@ -382,8 +392,8 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsyste
 		return FText::Format(LOCTEXT("FirstGlide", "First glide for the {0}! A climber spread its level {1} membrane and glided from the canopy to a nearby cell."),
 			Subject, Count(Cause.Value));
 	case EEvoEventType::Migration:
-		return FText::Format(LOCTEXT("Migration", "{0} · {1} individuals migrated from cell {2} to cell {3}."),
-			Subject, FText::AsNumber(Result.Count), Count(Result.Before), Count(Result.After));
+		return FText::Format(LOCTEXT("Migration", "The {0} moved on: {1} animals left one place for another ({2} → {3})."),
+			Subject, FText::AsNumber(Result.Count), EvoTell::Place(Simulation, FMath::RoundToInt(Result.Before)), EvoTell::Place(Simulation, FMath::RoundToInt(Result.After)));
 	case EEvoEventType::Outbreak:
 		return FText::Format(LOCTEXT("Outbreak", "Fever is spreading among the {0}. {1} are ill."), Subject, FText::AsNumber(Result.Count));
 	case EEvoEventType::NewTrait:
@@ -393,7 +403,7 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsyste
 	{
 		// Milestones of body forms (phase 7D-2): appearance, first use, first transmission, each with what was measured.
 		const bool bLegs = Result.Trait == TEXT("RegainedLegs"), bUpright = Result.Trait == TEXT("Upright");
-		const FText Form = bLegs ? LOCTEXT("FormRegainedLegs", "Legs regained") : bUpright ? LOCTEXT("FormUpright", "Upright posture") : LOCTEXT("FormHands", "Prehensile hands");
+		const FText Form = FormName(Result.Trait);
 		FNumberFormattingOptions Two;
 		Two.MaximumFractionalDigits = 2;
 		const FText Measures = bLegs ? FText::Format(LOCTEXT("MeasureLegs", "a pair that lay dormant bears {0} of the body again"), FText::AsPercent(Result.Before))

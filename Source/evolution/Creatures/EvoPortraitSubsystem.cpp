@@ -44,7 +44,7 @@ void UEvoPortraitSubsystem::Deinitialize()
 
 void UEvoPortraitSubsystem::Clear()
 {
-	for (const TPair<int64, FPortrait>& Item : Portraits) { if (Item.Value.Texture.IsValid()) { FreeTextures.Add(Item.Value.Texture); } }
+	for (const TPair<int64, FPortrait>& Item : Portraits) { if (Item.Value.Texture.IsValid()) { FreeTextures[KindOf(Item.Key)].Add(Item.Value.Texture); } }
 	Portraits.Reset();
 }
 
@@ -59,6 +59,8 @@ const AEvoPlanet* UEvoPortraitSubsystem::GetPlanet() const
 
 UTexture* UEvoPortraitSubsystem::GetSpeciesPortrait(int32 SpeciesId) { return SpeciesId == INDEX_NONE ? nullptr : Ask(SpeciesId); }
 UTexture* UEvoPortraitSubsystem::GetCreaturePortrait(int32 CreatureId) { return CreatureId == INDEX_NONE ? nullptr : Ask(CreatureKeys + CreatureId); }
+UTexture* UEvoPortraitSubsystem::GetSpeciesFigure(int32 SpeciesId) { return SpeciesId == INDEX_NONE ? nullptr : Ask(FigureKeys + SpeciesId); }
+UTexture* UEvoPortraitSubsystem::GetCreatureFigure(int32 CreatureId) { return CreatureId == INDEX_NONE ? nullptr : Ask(FigureKeys + CreatureKeys + CreatureId); }
 
 UTexture* UEvoPortraitSubsystem::Ask(int64 Key)
 {
@@ -160,17 +162,17 @@ void UEvoPortraitSubsystem::Tick(float DeltaTime)
 	}
 }
 
-void UEvoPortraitSubsystem::FreeOldest()
+void UEvoPortraitSubsystem::FreeOldest(int32 Kind)
 {
 	int64 Oldest = INDEX_NONE;
 	double Time = MAX_dbl;
 	for (const TPair<int64, FPortrait>& Item : Portraits)
 	{
-		if (Item.Value.Texture.IsValid() && Item.Value.LastAsked < Time) { Time = Item.Value.LastAsked; Oldest = Item.Key; }
+		if (KindOf(Item.Key) == Kind && Item.Value.Texture.IsValid() && Item.Value.LastAsked < Time) { Time = Item.Value.LastAsked; Oldest = Item.Key; }
 	}
 	if (Oldest != INDEX_NONE)
 	{
-		FreeTextures.Add(Portraits[Oldest].Texture);
+		FreeTextures[Kind].Add(Portraits[Oldest].Texture);
 		Portraits.Remove(Oldest);
 	}
 }
@@ -234,8 +236,11 @@ void UEvoPortraitSubsystem::BuildStage()
 bool UEvoPortraitSubsystem::Take(int64 Key, FPortrait& Portrait)
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
-	const FEvoSpecies* Species = Key < CreatureKeys ? Simulation->FindSpecies(int32(Key)) : nullptr;
-	const FEvoCreature* Model = Key < CreatureKeys ? (Species ? ChooseModel(*Species) : nullptr) : Simulation->FindCreature(int32(Key - CreatureKeys));
+	const int32 Kind = KindOf(Key);
+	if (Kind) { Key -= FigureKeys; }
+	const bool bOne = Key >= CreatureKeys;
+	const FEvoSpecies* Species = bOne ? nullptr : Simulation->FindSpecies(int32(Key));
+	const FEvoCreature* Model = !bOne ? (Species ? ChooseModel(*Species) : nullptr) : Simulation->FindCreature(int32(Key - CreatureKeys));
 	UEvoCreatureRendererComponent::FStill Still;
 	const UEvoCreatureRendererComponent* Renderer = GetPlanet()->GetCreatureRenderer();
 	if (Model)
@@ -259,7 +264,8 @@ bool UEvoPortraitSubsystem::Take(int64 Key, FPortrait& Portrait)
 	const FVector ToCamera = FRotator(Look.Height, 90.f - Look.Turn, 0.f).Vector();
 	const FRotationMatrix View((-ToCamera).Rotation());
 	const FVector Right = View.GetUnitAxis(EAxis::Y), Up = View.GetUnitAxis(EAxis::Z);
-	FBox2D Head(ForceInit);
+	FBox2D Head(ForceInit), Whole(ForceInit);
+	FBox Body(ForceInit);
 	for (int32 I = 0; I < Still.Meshes.Num(); ++I)
 	{
 		const UEvoCreatureRendererComponent::FStill::FMesh& From = Still.Meshes[I];
@@ -290,7 +296,7 @@ bool UEvoPortraitSubsystem::Take(int64 Key, FPortrait& Portrait)
 		}
 		Mesh->MarkRenderStateDirty();
 		Mesh->SetVisibility(true);
-		if (From.bHead && Like->GetStaticMesh())
+		if ((From.bHead || Kind) && Like->GetStaticMesh())
 		{
 			const FBox Bounds = Like->GetStaticMesh()->GetBoundingBox();
 			for (const FTransform& Place : Places)
@@ -298,7 +304,9 @@ bool UEvoPortraitSubsystem::Take(int64 Key, FPortrait& Portrait)
 				for (int32 Corner = 0; Corner < 8; ++Corner)
 				{
 					const FVector P = Place.TransformPosition(FVector(Corner & 1 ? Bounds.Max.X : Bounds.Min.X, Corner & 2 ? Bounds.Max.Y : Bounds.Min.Y, Corner & 4 ? Bounds.Max.Z : Bounds.Min.Z)) - Still.Head;
-					Head += FVector2D(P | Right, P | Up);
+					if (From.bHead) { Head += FVector2D(P | Right, P | Up); }
+					Whole += FVector2D(P | Right, P | Up);
+					Body += P;
 				}
 			}
 		}
@@ -308,14 +316,22 @@ bool UEvoPortraitSubsystem::Take(int64 Key, FPortrait& Portrait)
 	// Head and what it carries fill their share of the disc; the neck comes in from the side it looks away from.
 	const FVector2D Middle = Head.bIsValid ? Head.GetCenter() : FVector2D::ZeroVector;
 	const double Half = Head.bIsValid ? Head.GetExtent().GetMax() : Still.HeadExtent.GetMax();
-	const double Radius = FMath::Max(Half / FMath::Max(Look.HeadShare, 0.1f), 1.);
-	const FVector Aim = Still.Head + Right * (Middle.X - Look.HeadPlace.X * Radius) + Up * (Middle.Y - Look.HeadPlace.Y * Radius);
+	double Radius = FMath::Max(Half / FMath::Max(Look.HeadShare, 0.1f), 1.);
+	FVector Aim = Still.Head + Right * (Middle.X - Look.HeadPlace.X * Radius) + Up * (Middle.Y - Look.HeadPlace.Y * Radius);
+	if (Kind && Whole.bIsValid)
+	{
+		// The whole body in the middle of a wide picture (the field of view of the camera is that of the width).
+		const double Shape = double(Look.FigureResolution.X) / FMath::Max(Look.FigureResolution.Y, 1);
+		const FVector Centre = Body.GetCenter();
+		Radius = FMath::Max(FMath::Max(Whole.GetExtent().X, Whole.GetExtent().Y * Shape) / FMath::Max(Look.FigureShare, 0.3f), 1.);
+		Aim = Still.Head + Centre + Right * (Whole.GetCenter().X - (Centre | Right)) + Up * (Whole.GetCenter().Y - (Centre | Up));
+	}
 	Camera->SetWorldLocationAndRotation(Aim + ToCamera * (Radius / FMath::Tan(FMath::DegreesToRadians(Look.Fov * 0.5f))), View.Rotator());
 
 	if (!Portrait.Texture.IsValid())
 	{
-		if (FreeTextures.IsEmpty() && Textures.Num() >= Look.MaxPortraits) { FreeOldest(); }
-		while (!FreeTextures.IsEmpty() && !Portrait.Texture.IsValid()) { Portrait.Texture = FreeTextures.Pop(); }
+		if (FreeTextures[Kind].IsEmpty() && Made[Kind] >= (Kind ? Look.MaxFigures : Look.MaxPortraits)) { FreeOldest(Kind); }
+		while (!FreeTextures[Kind].IsEmpty() && !Portrait.Texture.IsValid()) { Portrait.Texture = FreeTextures[Kind].Pop(); }
 		if (!Portrait.Texture.IsValid())
 		{
 			auto* Texture = NewObject<UTextureRenderTarget2D>(this, NAME_None, RF_Transient);
@@ -325,9 +341,10 @@ bool UEvoPortraitSubsystem::Take(int64 Key, FPortrait& Portrait)
 			Texture->bAutoGenerateMips = true;
 			Texture->MipsSamplerFilter = TF_Trilinear;
 			Texture->Filter = TF_Trilinear;
-			Texture->InitAutoFormat(Look.Resolution, Look.Resolution);
+			Texture->InitAutoFormat(Kind ? Look.FigureResolution.X : Look.Resolution, Kind ? Look.FigureResolution.Y : Look.Resolution);
 			Texture->UpdateResourceImmediate(true);
 			Textures.Add(Texture);
+			++Made[Kind];
 			Portrait.Texture = Texture;
 		}
 	}

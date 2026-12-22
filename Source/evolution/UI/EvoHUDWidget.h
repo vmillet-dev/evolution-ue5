@@ -15,6 +15,7 @@ class UTextBlock;
 class UEvoAimWidget;
 class UEvoAnimalCardWidget;
 class UEvoBannerWidget;
+class UEvoNewsThreadWidget;
 class UEvoBottomLineWidget;
 class UEvoEdgeCardWidget;
 class UEvoFindTrayWidget;
@@ -76,6 +77,9 @@ public:
 	UEvoLensTrayWidget* GetLensTray() const { return LensTray; }
 	const UEvoPlaceCardWidget* GetPlaceCard() const { return PlaceCard; }
 	const UEvoMarksWidget* GetMarks() const { return Marks; }
+	const UEvoMarksWidget* GetSigns() const { return Signs; }
+	const UEvoNewsThreadWidget* GetNews() const { return News; }
+	const UEvoBannerWidget* GetBanner() const { return Banner; }
 
 	void ShowLineage(int32 SpeciesId, bool bDiscovery = false);
 	/** Opens the book of the planet on a page (the other dialogs close). */
@@ -92,6 +96,8 @@ public:
 	FString DescribeHover() const;
 	/** The player looks for something, under a lens and with an empty hand: the place under the mouse is told. */
 	bool ReadsGround() const;
+	/** In the middle of something: a dialog, a tool in hand, an animal met, a map. An announcement stays small then, and lets the mouse through. */
+	bool IsBusy() const;
 	/** Checks: the mouse is there, in the pixels of the screen (unset: the real one, or none in a game driven by a script). */
 	void SetTestMouse(const TOptional<FVector2D>& Point) { TestMouse = Point; }
 	/** The same in the pixels of the viewport, for the ground under it. False: no mouse of the checks. */
@@ -111,7 +117,11 @@ protected:
 	UFUNCTION() void OpenMenu();
 	UFUNCTION() void HandleSpecies(int32 SpeciesId);
 	UFUNCTION() void HandleNewWorld();
-	UFUNCTION() void HandleJournalEntry(const FEvoJournalEntry& Entry);
+	/** A news clicked: to the place, to the animals, or to the page that says more. */
+	UFUNCTION() void HandleNews(int32 NewsId);
+	/** Its page in the chronicle. */
+	UFUNCTION() void HandleWhy(int32 NewsId);
+	UFUNCTION() void HandleNewsClosed(int32 NewsId);
 
 	void ApplyShelf();
 	void CloseDialogs();
@@ -127,6 +137,16 @@ protected:
 	/** Ring at the feet of the animal met, thread and card; closes them when it dies or is out of sight. */
 	void UpdateAnimal(const FEvoProjector& View, float InDeltaTime, TArray<FEvoAimLine>& Lines);
 	void UpdateMarks(const FEvoProjector& View, float InDeltaTime);
+	/** Time passes on the news: the announcement of the moment, the thread. */
+	void UpdateNews();
+	/** Lowest pixel of the news: above the small planet, or above the small legend. */
+	float GetNewsFloor() const;
+	/** The news planted where they happened, and the way of those who moved on. */
+	void UpdateSigns(const FEvoProjector& View, TArray<FEvoAimLine>& Lines);
+	/** Pieces of the two edges and cards that stay in place: a mark under one of them could not be read. */
+	TArray<FBox2D> GetEdges() const;
+	/** A place of the ground on the screen, high enough above the horizon and clear of the edges. False: out of sight. */
+	bool LocateGround(const FEvoProjector& View, const FVector3f& Direction, int32 Cell, TConstArrayView<FBox2D> Edges, FVector2D& Out) const;
 	/** Circle under the mouse, thread and card of the place it is on. */
 	void UpdatePlace(const FEvoProjector& View, float InDeltaTime, TArray<FEvoAimLine>& Lines);
 	/** A circle of a few pixels around a point of the screen. */
@@ -168,7 +188,12 @@ protected:
 	// ---------------------------------------------------------------- What the game says, in the middle
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoTipWidget> Tip;
+	/** The large announcement, in front of everything. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBannerWidget> Banner;
+	/** The last news, on the right. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoNewsThreadWidget> News;
+	/** The same, planted in the world. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoMarksWidget> Signs;
 	/** Time is stopped, the rest still answers. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> PausedPill;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ObservePill;
@@ -265,8 +290,12 @@ private:
 	int32 EdgeHerd = INDEX_NONE;
 	bool bEdgeLeft = false;
 	/** Under the mouse, looked for a few times per second (real time of the next look). */
-	int32 HotAnimal = INDEX_NONE, HotHerd = INDEX_NONE;
+	int32 HotAnimal = INDEX_NONE, HotHerd = INDEX_NONE, HotNews = INDEX_NONE;
 	double NextLook = 0.;
+	/** Real time of the last look at the news. */
+	double NewsClock = 0.;
+	/** Where the thread begins when it is unfolded. */
+	float NewsTop = 430.f;
 	/** Real time since the mouse is on the planet under a lens: its card waits a moment. */
 	double PlaceSince = 0.;
 	/** Axis of the planet on the screen: middle, direction of the pole. */

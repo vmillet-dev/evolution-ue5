@@ -1,0 +1,46 @@
+# Cost of the maps and of the news (step 7 of Docs/INTERFACE.md) with 2 000 animals, the same view each time: at rest; a map with its legend and a place read;
+# three cards, a migration in the world and a large announcement; then without any interface. Alone on the machine:
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\interface_news_cost.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.PlantGrowthScale 8
+evo.AutoPause 0
+evo.NewGame 8919
+evo.Menagerie 9 460 5
+evo.Gallery close
+evo.Skip 20
+evo.News clear
+evo.Shelf species 0
+wait 0.6
+evo.ViewHerds 1.2
+evo.Press Escape
+wait 1.5
+evo.News clear
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Shelf lenses
+evo.Lens Temperature
+evo.Hover 1060 520
+wait 0.8
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Hover off
+evo.Lens Biomes
+evo.Shelf lenses
+evo.News Migration
+evo.News Outbreak
+evo.News ClimateShift
+evo.News Innovation major
+wait 0.8
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.News clear
+wait 0.5
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Components none
+wait 0.6
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Quit

@@ -731,3 +731,10 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   anglais, grand texte), `interface_hud` 42, `interface_tools` 55, `interface` 34, `interface_leave` 10, `ui.txt` 21, livre 8, labo 6 ; édition, leviers, recherche, chronique, vie et
   départs sans échec ; aucun fichier de `Simulation/` touché. La mesure à 2 000 animaux a montré qu'une espèce étendue à tout un continent ne faisait qu'un troupeau, au milieu
   parfois en mer : leur taille est maintenant bornée. Coût : 4,07 ms par image au repos contre 4,10 espèce allumée ; 3,74 sans interface contre 3,83 animal suivi avec sa carte.
+- **22/12/2026, interface, étape 7 : lentilles et nouvelles.** Les 37 cartes du monde sont rangées en quatre familles sur le plateau (`DA_Lenses`), avec une légende aux couleurs exactes de la planète, la
+  tolérance de chaque espèce posée sur l'échelle, et chaque lieu lu en une phrase, trois jauges, ses aliments et les espèces qui pourraient y vivre (90 animaux sur 109 vivent bien là où la carte le dit). Les
+  événements sont racontés en trois tailles par `UEvoNewsSubsystem` : grande annonce avec l'animal entier en 3D, fil de vignettes, ligne ; ils sont plantés dans le monde et un clic y mène. Plus aucun
+  numéro de case dans le journal. Contrôles : `interface_lenses` 29 et `interface_news` 36 (16:9, 4:3, 720 en anglais, grand texte), et `interface_hud` 42, `interface_tools` 55, `interface_find` 39,
+  `interface_animal` 26, `interface` 34, `interface_leave` 10, `ui.txt` 21 ; édition, leviers, recherche, chronique, vie et départs sans échec ; aucun fichier de `Simulation/` touché. À ×100, six secondes
+  donnent 3 grandes annonces, 30 vignettes et 36 lignes : jamais plus de trois vignettes et une annonce à l'écran. Trouvé en chemin : la photo d'une première montrait l'adulte typique, donc quatre pattes
+  pour « premier corps à deux pattes » ; c'est maintenant l'individu lui-même. Coût à 2 000 animaux : 4,16 ms par image au repos, 4,14 sous une carte, 4,14 avec les nouvelles, 3,88 sans interface.

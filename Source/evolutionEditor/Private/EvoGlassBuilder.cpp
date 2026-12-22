@@ -18,6 +18,8 @@
 #include "UI/EvoLensLegendWidget.h"
 #include "UI/EvoLensTrayWidget.h"
 #include "UI/EvoMarksWidget.h"
+#include "UI/EvoBannerWidget.h"
+#include "UI/EvoNewsThreadWidget.h"
 #include "UI/EvoMiniPlanetWidget.h"
 #include "UI/EvoObjectivePanelWidget.h"
 #include "UI/EvoPickWidget.h"
@@ -361,6 +363,97 @@ void FEvoContentBuilder::BuildGlass()
 			UTextBlock* Word = W.Say(TEXT("Label"), FText::GetEmpty(), W.S.Label, W.S.Ivory, Weight::Medium, ETextJustify::Center);
 			W.SetRoot(W.Size(W.Press(TEXT("Button"), Word, EEvoButtonLook::Line, FMargin(18.f, 0.f)), 0.f, 46.f));
 			W.Finish([](UObject* Defaults) { EvoBuilder::SetValue(Defaults, TEXT("bSolid"), true); });
+		}
+	}
+
+	// ---------------------------------------------------------------- News: a card, the thread, the large announcement
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_NewsCard")), UEvoNewsCardWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			constexpr float Words = 242.f;
+			auto* Row = W.Make<UHorizontalBox>();
+			UOverlay* Who = W.Make<UOverlay>();
+			FEvoGlass::Put(Who, W.Portrait(TEXT("Portrait"), 53.f), HAlign_Center, VAlign_Center);
+			UOverlay* Alone = W.Make<UOverlay>(TEXT("SignPart"));
+			FEvoGlass::Put(Alone, W.Sign(TEXT("Sign"), TEXT("Star"), 32.f, S.Ivory), HAlign_Center, VAlign_Center);
+			FEvoGlass::Put(Who, Alone, HAlign_Center, VAlign_Center);
+			F::AddH(Row, W.Size(Who, 53.f, 53.f), FMargin(0, 0, 16, 0));
+			auto* Stack = W.Make<UVerticalBox>();
+			F::AddV(Stack, W.Say(TEXT("TitleText"), FText::GetEmpty(), 20.f, S.Ivory, Weight::Medium, ETextJustify::Left, Words));
+			F::AddV(Stack, W.Say(TEXT("LineText"), FText::GetEmpty(), S.Caption, S.Quiet, Weight::Regular, ETextJustify::Left, Words), FMargin(0, 2, 0, 0));
+			F::AddH(Row, W.Size(Stack, Words + 4.f, 0.f), FMargin(0.f), true);
+			F::AddH(Row, W.Sign(TEXT("Chevron"), TEXT("Next"), 22.f, S.Quiet), FMargin(10, 0, 0, 0));
+			UButton* Button = W.Press(TEXT("Button"), Row, EEvoButtonLook::Quiet, FMargin(16.f, 12.f, 12.f, 12.f));
+			FButtonStyle Look = Button->GetStyle();
+			for (FSlateBrush* Brush : { &Look.Normal, &Look.Hovered, &Look.Pressed, &Look.Disabled }) { Brush->OutlineSettings.CornerRadii = FVector4(S.GlassRadius, S.GlassRadius, S.GlassRadius, S.GlassRadius); }
+			Button->SetStyle(Look);
+			W.SetRoot(W.Size(W.Pane(nullptr, Button, FMargin(0.f), false, false), 390.f, 0.f));
+			W.Finish();
+		}
+	}
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_NewsThread")), UEvoNewsThreadWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			auto* Stack = W.Make<UVerticalBox>();
+			// The space between two cards goes with the card: a free place leaves no gap.
+			for (int32 I = 0; I < 3; ++I) { F::AddV(Stack, W.Child(ClassOf(TEXT("WBP_NewsCard")), *FString::Printf(TEXT("Card%d"), I)), FMargin(0, 0, 0, 12), HAlign_Right); }
+			UButton* Button = W.Press(TEXT("LineButton"), W.Say(TEXT("LineText"), FText::GetEmpty(), S.Label, S.Ivory, Weight::Regular, ETextJustify::Right, 356.f), EEvoButtonLook::Quiet, FMargin(16.f, 8.f));
+			FButtonStyle Look = Button->GetStyle();
+			for (FSlateBrush* Brush : { &Look.Normal, &Look.Hovered, &Look.Pressed, &Look.Disabled }) { Brush->OutlineSettings.CornerRadii = FVector4(19., 19., 19., 19.); }
+			Button->SetStyle(Look);
+			F::AddV(Stack, W.Pane(TEXT("LinePart"), Button, FMargin(0.f), false, false, 19.f), FMargin(0.f), HAlign_Right);
+			W.SetRoot(Stack);
+			W.Finish();
+		}
+	}
+	{
+		FEvoGlass W(PathOf(TEXT("WBP_Banner")), UEvoBannerWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			constexpr float Words = 506.f;
+			UOverlay* Both = W.Make<UOverlay>();
+
+			// ---- Large: the animal on the left, a little out of the pane; what happened; the way there and the reason
+			auto* Stack = W.Make<UVerticalBox>();
+			F::AddV(Stack, W.Say(TEXT("KickerText"), FText::GetEmpty(), S.Body, S.Glacier, Weight::Regular, ETextJustify::Left, Words - 30.f));
+			F::AddV(Stack, W.Say(TEXT("TitleText"), FText::GetEmpty(), 42.f, S.Ivory, Weight::Medium, ETextJustify::Left, Words), FMargin(0, 3, 0, 3));
+			F::AddV(Stack, W.Say(TEXT("SubtitleText"), FText::GetEmpty(), 20.f, S.Ivory, Weight::Regular, ETextJustify::Left, Words));
+			auto* Answers = W.Make<UHorizontalBox>(TEXT("Answers"));
+			auto Named = [&W](const TCHAR* Name, UWidget* Content) { UOverlay* Part = W.Make<UOverlay>(Name); FEvoGlass::Put(Part, Content, HAlign_Fill, VAlign_Fill); return Part; };
+			F::AddH(Answers, Named(TEXT("GoPart"), W.PressText(TEXT("GoButton"), LOCTEXT("GoAndSee", "Go and see"), EEvoButtonLook::Solid)), FMargin(0, 0, 12, 0));
+			F::AddH(Answers, Named(TEXT("WhyPart"), W.PressText(TEXT("WhyButton"), LOCTEXT("Why", "Why?"), EEvoButtonLook::Line)));
+			F::AddV(Stack, Answers, FMargin(0, 20, 0, 0));
+			UOverlay* Whole = W.Make<UOverlay>(TEXT("Whole"));
+			FEvoGlass::Stretch(Whole->AddChildToOverlay(W.Pane(nullptr, W.Size(W.Make<USpacer>(), 0.f, 0.f), FMargin(0.f))));
+			FEvoGlass::Put(Whole, W.Size(Stack, Words, 0.f), HAlign_Left, VAlign_Center, FMargin(334.f, 26.f, 34.f, 28.f));
+			FEvoGlass::Put(Whole, W.Picture(TEXT("Figure"), nullptr, 340.f, 204.f, FLinearColor::White), HAlign_Left, VAlign_Center, FMargin(-44.f, 0.f, 0.f, 0.f));
+			UOverlay* Alone = W.Make<UOverlay>(TEXT("SignPart"));
+			FEvoGlass::Put(Alone, W.Sign(TEXT("Sign"), TEXT("Star"), 92.f, S.Glacier), HAlign_Center, VAlign_Center);
+			FEvoGlass::Put(Whole, W.Size(Alone, 300.f, 130.f), HAlign_Left, VAlign_Center, FMargin(17.f, 0.f, 0.f, 0.f));
+			FEvoGlass::Put(Whole, W.PressSign(TEXT("CloseButton"), TEXT("Close"), 22.f, EEvoButtonLook::Quiet, 40.f), HAlign_Right, VAlign_Top, FMargin(0.f, 12.f, 12.f, 0.f));
+			FEvoGlass::Put(Both, W.Size(Whole, 880.f, 0.f), HAlign_Center, VAlign_Top);
+
+			// ---- In front of a dialog: a strip
+			auto* Row = W.Make<UHorizontalBox>();
+			UOverlay* Who = W.Make<UOverlay>();
+			FEvoGlass::Put(Who, W.Portrait(TEXT("StripPortrait"), 44.f), HAlign_Center, VAlign_Center);
+			FEvoGlass::Put(Who, W.Sign(TEXT("StripSign"), TEXT("Star"), 28.f, S.Glacier), HAlign_Center, VAlign_Center);
+			F::AddH(Row, W.Size(Who, 44.f, 44.f), FMargin(0, 0, 14, 0));
+			auto* Lines = W.Make<UVerticalBox>();
+			F::AddV(Lines, W.Say(TEXT("StripKicker"), FText::GetEmpty(), S.Caption, S.Glacier));
+			F::AddV(Lines, W.Say(TEXT("StripTitle"), FText::GetEmpty(), 20.f, S.Ivory, Weight::Medium, ETextJustify::Left, 560.f));
+			F::AddH(Row, Lines);
+			UOverlay* Strip = W.Pane(TEXT("Strip"), Row, FMargin(16.f, 9.f, 22.f, 9.f), true, false);
+			Strip->SetVisibility(ESlateVisibility::Collapsed);
+			FEvoGlass::Put(Both, Strip, HAlign_Center, VAlign_Top);
+			W.SetRoot(Both);
+			UMaterialInterface* Material = LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_UIAnimal"));
+			W.Finish([Material](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("FigureMaterial"), Material); });
 		}
 	}
 
@@ -1065,6 +1158,12 @@ void FEvoContentBuilder::BuildHud()
 	Marks->PortraitMaterial = LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_UIPortrait"));
 	Marks->SetVisibility(ESlateVisibility::HitTestInvisible);
 	F::AddCanvas(Canvas, Marks, FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(-9);
+	// ---- News: the same planted in the world, and the thread on the right
+	UEvoMarksWidget* Signs = W.Make<UEvoMarksWidget>(TEXT("Signs"));
+	Signs->PortraitMaterial = Marks->PortraitMaterial;
+	Signs->SetVisibility(ESlateVisibility::HitTestInvisible);
+	F::AddCanvas(Canvas, Signs, FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(-9);
+	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_NewsThread")), TEXT("News")), TopRight, FVector2D(1.f, 0.f), FMargin(-36.f, 430.f, 0.f, 0.f), true);
 	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_EdgeCard")), TEXT("EdgeCard")), TopRight, FVector2D(1.f, 0.f), FMargin(-56.f, 420.f, 0.f, 0.f), true);
 	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_AnimalCard")), TEXT("AnimalCard")), TopLeft, FVector2D(0.f, 0.f), FMargin(0.f), true);
 
@@ -1129,7 +1228,9 @@ void FEvoContentBuilder::BuildHud()
 
 	// ---- In front of all: explanations, then announcements, told even while the book or the lineage is open
 	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_Tip")), TEXT("Tip")), TopLeft, FVector2D(0.5f, 0.f), FMargin(0.f), true)->SetZOrder(15);
-	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_Banner")), TEXT("Banner")), Top, FVector2D(0.5f, 0.f), FMargin(0.f, 124.f, 0.f, 0.f), true)->SetZOrder(20);
+	UUserWidget* Banner = W.Child(ClassOf(TEXT("WBP_Banner")), TEXT("Banner"));
+	EvoBuilder::SetObject(Banner, TEXT("FigureMaterial"), LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_UIAnimal")));
+	F::AddCanvas(Canvas, Banner, Top, FVector2D(0.5f, 0.f), FMargin(0.f, 150.f, 0.f, 0.f), true)->SetZOrder(20);
 	W.SetRoot(Canvas);
 	W.Finish();
 }

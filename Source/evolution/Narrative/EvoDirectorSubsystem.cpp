@@ -8,6 +8,7 @@
 #include "Objectives/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 #include "Powers/EvoPowerSubsystem.h"
+#include "UI/EvoTell.h"
 #include "Engine/World.h"
 
 #define LOCTEXT_NAMESPACE "EvoDirector"
@@ -80,7 +81,7 @@ void UEvoDirectorSubsystem::Reset(const FEvoDirectorState* Saved)
 	}
 }
 
-void UEvoDirectorSubsystem::Signal(FName Key, float Cooldown, const FText& Message, int32 Cell, int32 SpeciesId)
+void UEvoDirectorSubsystem::Signal(FName Key, float Cooldown, FName Sign, const FText& Title, const FText& Brief, const FText& Message, int32 Cell, int32 SpeciesId)
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	const float Now = Simulation ? Simulation->GetSimTime() : 0.f;
@@ -92,7 +93,15 @@ void UEvoDirectorSubsystem::Signal(FName Key, float Cooldown, const FText& Messa
 	++Signals;
 	if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this))
 	{
-		Journal->AddEntry(Message, EEvoJournalCategory::Info, Cell, SpeciesId, false);
+		FEvoJournalEntry Entry;
+		Entry.Title = Title;
+		Entry.Brief = Brief;
+		Entry.Message = Message;
+		Entry.Sign = Sign;
+		Entry.Category = Sign.IsNone() ? EEvoJournalCategory::Danger : EEvoJournalCategory::Info;
+		Entry.Cell = Cell;
+		Entry.SpeciesId = SpeciesId;
+		Journal->AddWritten(MoveTemp(Entry));
 	}
 	UE_LOG(LogEvolution, Display, TEXT("Director: %s"), *Message.ToString());
 }
@@ -113,7 +122,8 @@ void UEvoDirectorSubsystem::Analyse()
 	{
 		if (!S.bExtinct && S.Population > 0 && S.Population <= Config->NearExtinctionPopulation && S.PeakPopulation >= 3 * Config->NearExtinctionPopulation)
 		{
-			Signal(FName(*FString::Printf(TEXT("Rare%d"), S.Id)), 240.f,
+			Signal(FName(*FString::Printf(TEXT("Rare%d"), S.Id)), 240.f, NAME_None,
+				FText::Format(LOCTEXT("NearExtinctionTitle", "Only {0} {1} left"), FText::AsNumber(S.Population), S.Name), FText::Format(LOCTEXT("NearExtinctionBrief", "Once {0}"), FText::AsNumber(S.PeakPopulation)),
 				FText::Format(LOCTEXT("NearExtinction", "Alert: only {0} {1} are left (once {2}). Their refuges and their food are on the maps."),
 					FText::AsNumber(S.Population), S.Name, FText::AsNumber(S.PeakPopulation)), INDEX_NONE, S.Id);
 		}
@@ -125,7 +135,8 @@ void UEvoDirectorSubsystem::Analyse()
 		FEvoPopulationComparison Comparison;
 		if (!S.bExtinct && S.Population >= 10 && Simulation->ComparePopulations(S.Id, Comparison) && !Comparison.A.History.Founders && Simulation->GetLandId(Comparison.A.HomeCell) != Simulation->GetLandId(Comparison.B.HomeCell))
 		{
-			Signal(FName(*FString::Printf(TEXT("Isolated%d"), S.Id)), 900.f,
+			Signal(FName(*FString::Printf(TEXT("Isolated%d"), S.Id)), 900.f, TEXT("Genes"),
+				FText::Format(LOCTEXT("IsolatedTitle", "The {0} live in two places"), S.Name), FText::Format(LOCTEXT("IsolatedBrief", "{0}; {1}"), EvoTell::Place(*Simulation, Comparison.A.HomeCell), EvoTell::Small(EvoTell::Place(*Simulation, Comparison.B.HomeCell))),
 				FText::Format(LOCTEXT("Isolated", "The {0} live in two separate places ({1}: {2}, {3}: {4}). Their divergence can be followed from the page of the species."),
 					S.Name, Comparison.A.Place, FText::AsNumber(Comparison.A.Count), Comparison.B.Place, FText::AsNumber(Comparison.B.Count)), Comparison.B.HomeCell, S.Id);
 		}
@@ -165,7 +176,8 @@ void UEvoDirectorSubsystem::Analyse()
 			const FEvoHabitat* Habitat = Simulation->Habitat(Layer);
 			const UEvoFoodResource* Food = Simulation->GetFood(BestFood);
 			State.LastSignal.Add(TEXT("LastOpportunity"), Now);
-			Signal(Key, 600.f,
+			Signal(Key, 600.f, TEXT("Room"),
+				LOCTEXT("OpportunityTitle", "Food nobody eats"), FText::Format(LOCTEXT("OpportunityBrief", "{0}, {1}"), Food ? EvoTell::Capital(Food->DisplayName) : FText::GetEmpty(), Habitat ? EvoTell::Small(Habitat->Name) : FText::GetEmpty()),
 				FText::Format(LOCTEXT("Opportunity", "Opportunity: the {0} hold {1} that no animal uses yet. A body able to reach them would find room there (Potentials map)."),
 					Habitat ? Habitat->Name : FText::GetEmpty(), Food ? Food->DisplayName : FText::GetEmpty()), BestCell, INDEX_NONE);
 			break;
@@ -189,7 +201,8 @@ void UEvoDirectorSubsystem::Analyse()
 	if (!Events.IsEmpty()) { State.LastEventId = Events.Last().Id; }
 	if (Now - State.LastEventfulTime >= Config->StagnationSeconds && Simulation->GetTotalPopulation() > 0)
 	{
-		Signal(TEXT("Stable"), Config->StagnationSeconds,
+		Signal(TEXT("Stable"), Config->StagnationSeconds, TEXT("Steady"),
+			LOCTEXT("StableTitle", "A long calm"), FText::Format(LOCTEXT("StableBrief", "{0} min without anything new"), FText::AsNumber(FMath::RoundToInt((Now - State.LastEventfulTime) / 60.f))),
 			FText::Format(LOCTEXT("Stable", "The world has been stable for {0} minutes. A change of climate, relief or vegetation would bring new pressures; the Potentials map shows the unused habitats."),
 				FText::AsNumber(FMath::RoundToInt((Now - State.LastEventfulTime) / 60.f))), INDEX_NONE, INDEX_NONE);
 	}
@@ -215,7 +228,8 @@ void UEvoDirectorSubsystem::Analyse()
 			State.SpeciesAtStart = Natural->SpeciesAtStart;
 			State.BlessingsAtStart = Natural->BlessingsAtStart;
 		}
-		Signal(FName(*FString::Printf(TEXT("Challenge%d"), Index)), 120.f,
+		Signal(FName(*FString::Printf(TEXT("Challenge%d"), Index)), 120.f, TEXT("Star"),
+			LOCTEXT("ChallengeProposedTitle", "An optional goal"), Objective->Description,
 			FText::Format(LOCTEXT("ChallengeProposed", "Challenge proposed: {0}."), Objective->Description), INDEX_NONE, INDEX_NONE);
 	}
 }
@@ -240,7 +254,12 @@ void UEvoDirectorSubsystem::UpdateChallenges()
 			if (UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this)) { Powers->AddEnergy(Objective->EnergyReward); }
 			if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this))
 			{
-				Journal->AddEntry(FText::Format(LOCTEXT("ChallengeDone", "Challenge met: {0}."), Objective->Description), EEvoJournalCategory::Objective, INDEX_NONE, INDEX_NONE, false);
+				FEvoJournalEntry Entry;
+				Entry.Title = LOCTEXT("ChallengeDoneTitle", "Optional goal reached");
+				Entry.Brief = Objective->Description;
+				Entry.Message = FText::Format(LOCTEXT("ChallengeDone", "Challenge met: {0}."), Objective->Description);
+				Entry.Category = EEvoJournalCategory::Objective;
+				Journal->AddWritten(MoveTemp(Entry));
 			}
 			UE_LOG(LogEvolution, Display, TEXT("Director: challenge met: %s"), *Objective->Description.ToString());
 		}

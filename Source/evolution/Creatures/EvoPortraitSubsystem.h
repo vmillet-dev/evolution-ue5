@@ -41,6 +41,10 @@ public:
 	/** Picture of one animal, for its card. */
 	UTexture* GetCreaturePortrait(int32 CreatureId);
 
+	/** A whole body, as wide as UEvoUIStyle > Portraits > Whole body, for a large announcement: that of a species, or of one animal. */
+	UTexture* GetSpeciesFigure(int32 SpeciesId);
+	UTexture* GetCreatureFigure(int32 CreatureId);
+
 	/** The adult closest to the average of its species: the one photographed. */
 	const FEvoCreature* ChooseModel(const FEvoSpecies& Species) const;
 
@@ -74,6 +78,9 @@ private:
 	};
 
 	static constexpr int64 CreatureKeys = int64(1) << 40;
+	static constexpr int64 FigureKeys = int64(1) << 41;
+	/** Portraits and whole bodies have textures of their own shape. */
+	static int32 KindOf(int64 Key) { return Key >= FigureKeys ? 1 : 0; }
 
 	UTexture* Ask(int64 Key);
 	const AEvoPlanet* GetPlanet() const;
@@ -81,7 +88,7 @@ private:
 	void ReadLooks(const FEvoSpecies& Species, TArray<float>& Out) const;
 	bool Take(int64 Key, FPortrait& Portrait);
 	void BuildStage();
-	void FreeOldest();
+	void FreeOldest(int32 Kind);
 
 	TMap<int64, FPortrait> Portraits;
 	TUniquePtr<FPreviewScene> Stage;
@@ -92,7 +99,8 @@ private:
 	/** Every texture made, used or free. */
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UTextureRenderTarget2D>> Textures;
-	TArray<TWeakObjectPtr<UTextureRenderTarget2D>> FreeTextures;
+	TArray<TWeakObjectPtr<UTextureRenderTarget2D>> FreeTextures[2];
+	int32 Made[2] = { 0, 0 };
 
 	/** When the stage was built: its first pictures are taken again a little later. */
 	double StageTime = 0.;

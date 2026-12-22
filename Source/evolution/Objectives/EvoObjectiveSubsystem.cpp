@@ -73,9 +73,14 @@ void UEvoObjectiveSubsystem::JudgeChallenge()
 	Simulation->SetOutcome(Outcome, Reason);
 	if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this))
 	{
-		Journal->AddTitledEntry(Outcome == EEvoGameOutcome::Won ? LOCTEXT("TitleChallengeWon", "Challenge won") : LOCTEXT("TitleChallengeLost", "Challenge lost"),
-			FText::Format(Outcome == EEvoGameOutcome::Won ? LOCTEXT("ChallengeWon", "Challenge won: {0}.") : LOCTEXT("ChallengeLost", "Challenge lost: {0}. The planet goes on living."), Level->Title),
-			Outcome == EEvoGameOutcome::Won ? EEvoJournalCategory::Objective : EEvoJournalCategory::Danger, INDEX_NONE, INDEX_NONE, true);
+		const bool bWon = Outcome == EEvoGameOutcome::Won;
+		FEvoJournalEntry Entry;
+		Entry.Title = bWon ? LOCTEXT("TitleChallengeWon", "Challenge won") : LOCTEXT("TitleChallengeLost", "Challenge lost");
+		Entry.Brief = Level->Title;
+		Entry.Message = FText::Format(bWon ? LOCTEXT("ChallengeWon", "Challenge won: {0}.") : LOCTEXT("ChallengeLost", "Challenge lost: {0}. The planet goes on living."), Level->Title);
+		Entry.Category = bWon ? EEvoJournalCategory::Objective : EEvoJournalCategory::Danger;
+		Entry.bMajor = true;
+		Journal->AddWritten(MoveTemp(Entry));
 	}
 	OnChallengeEnded.Broadcast();
 }
@@ -156,7 +161,12 @@ void UEvoObjectiveSubsystem::Evaluate()
 	}
 	if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this))
 	{
-		Journal->AddEntry(FText::Format(LOCTEXT("ObjectiveDone", "Objective complete: {0}"), Objective->Description), EEvoJournalCategory::Objective, INDEX_NONE, INDEX_NONE, true);
+		FEvoJournalEntry Entry;
+		Entry.Brief = Objective->Description;
+		Entry.Message = FText::Format(LOCTEXT("ObjectiveDone", "Objective complete: {0}"), Objective->Description);
+		Entry.Category = EEvoJournalCategory::Objective;
+		Entry.bMajor = true;
+		Journal->AddWritten(MoveTemp(Entry));
 	}
 
 	++CurrentIndex;
@@ -172,7 +182,13 @@ void UEvoObjectiveSubsystem::Evaluate()
 	{
 		if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this); Journal && !IsChallenge())
 		{
-			Journal->AddEntry(LOCTEXT("LevelDone", "All objectives are complete. Your world is alive!"), EEvoJournalCategory::Objective, INDEX_NONE, INDEX_NONE, true);
+			FEvoJournalEntry Entry;
+			Entry.Title = LOCTEXT("LevelDoneTitle", "Every objective is reached");
+			Entry.Brief = LOCTEXT("LevelDoneBrief", "This world is alive");
+			Entry.Message = LOCTEXT("LevelDone", "All objectives are complete. Your world is alive!");
+			Entry.Category = EEvoJournalCategory::Objective;
+			Entry.bMajor = true;
+			Journal->AddWritten(MoveTemp(Entry));
 		}
 		OnLevelCompleted.Broadcast();
 	}

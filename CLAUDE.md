@@ -271,6 +271,11 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   (`UEvoHerdSubsystem`). Checks `-Checks interface_find`, `-Checks interface_animal`; `evo.Hover animal|ground|mark`, `evo.Type <key>` (through Slate), `evo.ViewHerds <alt>`,
   `evo.ViewAway <degrees> [alt]`, `evo.KillSelected`; cost `interface_find_cost.txt`. Several runs at once give frames of 300 ms while Slate counts 125 ms at most: time what the
   player waits for with the real clock, and leave the checks a margin.
+  Lenses: `UEvoLensSet` (`DA_Lenses`: family, word, sentence, bounds, colours, pictogram of every map; a new map finds its place without code), `UEvoLensTrayWidget`, `UEvoLensLegendWidget` (large and
+  small), `UEvoPlaceCardWidget` over `EvoPlace::Read` (one sentence, three gauges, foods, who could live there; `Describe` is the long text for logs). Checks `-Checks interface_lenses`, `evo.Lens <Id>`.
+  News: `UEvoNewsSubsystem` listens to the journal and writes `FEvoNews` (title, line, size, place, animal; a new event type needs a case in `Write`), `UEvoBannerWidget` (one large announcement), `UEvoNewsThreadWidget`
+  (cards), `Signs` (a second `UEvoMarksWidget`). A message without an event gives its card through `FEvoJournalEntry::Title` / `Brief` / `Sign`. Timing in `DA_UIStyle > News`. Whole bodies: `UEvoPortraitSubsystem::GetSpeciesFigure` /
+  `GetCreatureFigure` with `M_UIAnimal`. Checks `-Checks interface_news` (`evo.News <type> [major]`, `evo.CheckUI words`); cost `interface_news_cost.txt`. Never show a number of cell to the player: `EvoTell::Place`.
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 
 ## Generated content (important)

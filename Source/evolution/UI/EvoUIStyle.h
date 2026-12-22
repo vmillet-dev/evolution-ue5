@@ -10,6 +10,7 @@
 #include "Simulation/EvoWorldEditTypes.h"
 #include "EvoUIStyle.generated.h"
 
+class UTexture2D;
 class UFont;
 
 UENUM(BlueprintType)
@@ -85,6 +86,40 @@ struct EVOLUTION_API FEvoPortraitLook
 	/** Pictures kept at most (0.7 MB each); the one asked for least recently gives way. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Upkeep", meta = (ClampMin = "8"))
 	int32 MaxPortraits = 48;
+
+	/** Whole body, for a large announcement: twice the pixels it takes at 1080p, and the share of the picture the body fills. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body")
+	FIntPoint FigureResolution = FIntPoint(700, 420);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body", meta = (ClampMin = "0.3", ClampMax = "1"))
+	float FigureShare = 0.93f;
+
+	/** Pictures of whole bodies kept (3 MB each). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body", meta = (ClampMin = "1"))
+	int32 MaxFigures = 2;
+};
+
+/** How long the news stay on the screen, in real seconds, and how many at once (UEvoNewsSubsystem). */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoNewsTiming
+{
+	GENERATED_BODY()
+
+	/** A large announcement; when others wait behind it; when time is stopped, maybe because of it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News", meta = (ClampMin = "1")) float LargeSeconds = 10.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News", meta = (ClampMin = "1")) float LargeBusySeconds = 5.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News", meta = (ClampMin = "1")) float LargeStoppedSeconds = 20.f;
+
+	/** Announcements that wait for their turn; beyond, the oldest becomes a card at once. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News", meta = (ClampMin = "0")) int32 MaxWaiting = 2;
+
+	/** Cards of the thread (the widget has three places), how long one stays, and before it can give way to a newer one. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News", meta = (ClampMin = "1", ClampMax = "3")) int32 MaxCards = 3;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News", meta = (ClampMin = "1")) float CardSeconds = 90.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News", meta = (ClampMin = "0")) float MinCardSeconds = 5.f;
+
+	/** A line under the cards. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News", meta = (ClampMin = "1")) float LineSeconds = 7.f;
 };
 
 /**
@@ -179,6 +214,17 @@ public:
 	/** Camera, light and upkeep of the pictures. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portraits")
 	FEvoPortraitLook Portrait;
+
+	// ---------------------------------------------------------------- News
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News")
+	FEvoNewsTiming News;
+
+	/** Pictograms the code chooses in play, by name (T_Icon_<name>). The content builder adds the missing ones. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News")
+	TMap<FName, TObjectPtr<UTexture2D>> Signs;
+
+	UTexture2D* FindSign(FName Name) const { const TObjectPtr<UTexture2D>* Found = Signs.Find(Name); return Found ? Found->Get() : nullptr; }
 
 	// ---------------------------------------------------------------- Shapes
 

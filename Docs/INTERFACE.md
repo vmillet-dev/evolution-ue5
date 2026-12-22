@@ -242,7 +242,7 @@ La case sous la souris n'est plus peinte quand la main est vide, sauf sous une l
 ### Étape 7 : lentilles et nouvelles
 - [x] Les 37 cartes en quatre familles sur le plateau des outils, avec un vrai dégradé et ses bornes. Une carte presque vide garde le relief lisible.
 - [x] La lecture du lieu près du curseur : une phrase, trois jauges, les aliments, qui pourrait y vivre.
-- [ ] Trois tailles d'annonce selon l'importance, dans un couloir réservé en haut, devant toute fenêtre. Un clic mène au lieu.
+- [x] Trois tailles d'annonce selon l'importance, dans un couloir réservé en haut, devant toute fenêtre. Un clic mène au lieu.
 
 *Fait (lentilles) :* l'asset `DA_Lenses` (`UEvoLensSet`) range les cartes : famille, mot, phrase, bornes en mots, couleurs, pictogramme. Une nouvelle carte de la simulation
 apparaît sans code, dans sa famille par défaut. Le plateau est `UEvoLensTrayWidget` (`WBP_LensTray`, tuile `WBP_LensTile`) ; la légende `UEvoLensLegendWidget` existe en grand
@@ -252,6 +252,16 @@ une carte ; `evo.CheckUI places` lit toute la planète et compare avec les anima
 *Règles choisies :* les couleurs d'une carte se posent sur un relief gris clair ; « Qui supporte quoi » place les cinq premières espèces sur l'échelle, avec la tolérance de leurs adultes ;
 « Y vivrait » compte ce qu'un adulte typique de l'espèce encaisse et digère dans ce lieu, tel qu'il est, sans rien prédire ; le premier clic sur une carte l'allume, le second rend la planète.
 *Écarts avec les planches :* les flèches changent de famille des deux côtés du nom ; « Forêts » a rejoint le terrain ; une ligne en glacier dit la carte allumée quand les jauges ne la disent pas.
+
+*Fait (nouvelles) :* `UEvoNewsSubsystem` écoute le journal et donne à chaque événement un titre, une ligne et une taille (`Write`) ; il tient ce qui est à l'écran : une grande annonce à
+la fois (`UEvoBannerWidget`, avec l'animal entier en 3D), un fil de trois vignettes à droite (`UEvoNewsThreadWidget`, `WBP_NewsCard`), une ligne. Les mêmes sont plantées dans le monde (second
+`UEvoMarksWidget`, nommé `Signs`), une migration avec sa flèche. Durées et nombres : `DA_UIStyle > News`. Le journal garde les phrases entières pour la chronique, sans numéro de case. Contrôles :
+`-Checks interface_news` (`evo.News <type> [major]` raconte un événement inventé, `evo.CheckUI words` relit tous les types et tout l'historique) ; coût des cartes et des nouvelles : `interface_news_cost.txt`.
+*Règles choisies :* majeur = grande annonce, notable = vignette, mineur = ligne ; une première et une ère sont toujours grandes, une migration a toujours sa vignette ; une naissance d'espèce ouvre
+son arbre, donc seulement une vignette ici. Une grande annonce reste 10 s (20 s si le temps est arrêté), rien ne part ni n'arrive sous la souris, puis elle rejoint le fil ; une vignette y reste 90 s. Quand le
+joueur est occupé (fenêtre, outil, animal, carte du monde), l'annonce est un bandeau qui laisse passer la souris, et avec un outil ou un animal le fil se replie en « 3 nouvelles ». Une nouvelle
+sur la forme d'un corps montre l'animal dont elle parle, et « Aller voir » mène à lui. Deux nouvelles de même sujet se remplacent.
+*Écarts avec les planches :* le repère d'une migration est à l'arrivée, là où sont les animaux ; pas d'incendie parmi les nouvelles, car le jeu n'en fait pas un événement ; « 12 naissances » compte la dernière minute de la planète.
 
 ### Étape 8 : la pause en Verre
 - [ ] `Pause` : colonne à gauche, monde gris et flou. `Confirmer` : avant de recommencer. `TempsArrete` : HUD entier et liseré glacier.

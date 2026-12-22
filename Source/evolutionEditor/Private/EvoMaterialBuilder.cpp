@@ -989,6 +989,25 @@ void FEvoContentBuilder::BuildMaterials()
 		}
 	}
 	{
+		// A whole animal cut out, over anything: the same picture and the same light as in the discs.
+		FEvoMaterialFactory F(TEXT("/Game/Materials/M_UIAnimal"));
+		if (F.IsNew())
+		{
+			Interface(F);
+			UMaterialExpression* UV = F.Add(UMaterialExpressionTextureCoordinate::StaticClass());
+			UMaterialExpression* Result = F.Custom(TEXT("Animal"), TEXT(
+				"float4 A = Texture2DSampleBias(Picture, PictureSampler, UV, -0.35);\n"
+				"A = lerp(float4(0, 0, 0, 1), A, Shown);\n"
+				"float3 C = A.rgb * Exposure;\n"
+				"C = C / (1 + 0.18 * C * C);\n"
+				"float Alpha = saturate(1 - A.a);\n"
+				"return float4(C / max(Alpha, 1e-3), Alpha);"),
+				CMOT_Float4, { {TEXT("UV"), UV}, {TEXT("Picture"), Picture(F, TEXT("Picture"), SAMPLERTYPE_LinearColor, TEXT("/Engine/EngineMaterials/BaseFlattenLinearColor.BaseFlattenLinearColor"))},
+					{TEXT("Shown"), F.Scalar(TEXT("Shown"), 0.f)}, {TEXT("Exposure"), F.Scalar(TEXT("Exposure"), 1.f)} });
+			Finish(F, Result);
+		}
+	}
+	{
 		FEvoMaterialFactory F(TEXT("/Game/Materials/M_UIGlobe"));
 		if (F.IsNew())
 		{

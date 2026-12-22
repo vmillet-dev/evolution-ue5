@@ -37,14 +37,14 @@ namespace EvoUITests
 		TArray<UWidget*> Visible;
 		bool bOK = true;
 		auto Named = [&Hud](const TCHAR* Name) { return Hud.GetWidgetFromName(Name); };
-		const UWidget *Veil = Named(TEXT("TopVeil")), *Line = Named(TEXT("Line")), *Planet = Named(TEXT("MiniPlanet")), *Banner = Named(TEXT("Banner")), *Tip = Named(TEXT("Tip")), *Aim = Named(TEXT("Aim")), *Marks = Named(TEXT("Marks"));
+		const UWidget *Veil = Named(TEXT("TopVeil")), *Line = Named(TEXT("Line")), *Planet = Named(TEXT("MiniPlanet")), *Banner = Named(TEXT("Banner")), *Tip = Named(TEXT("Tip")), *Aim = Named(TEXT("Aim")), *Marks = Named(TEXT("Marks")), *Signs = Named(TEXT("Signs"));
 		bool bDialog = false;
 		for (const TCHAR* Name : { TEXT("Lineage"), TEXT("ComparisonPanel"), TEXT("Book") }) { bDialog |= Named(Name) && Named(Name)->IsVisible(); }
 		// Made to stand over something: the veil under the words, the small planet on the end of the line, an announcement in front of a dialog, an explanation,
 		// the lines and the marks drawn over the world.
 		auto MayCover = [&](const UWidget* A, const UWidget* B)
 		{
-			return A == Veil || B == Veil || A == Tip || B == Tip || A == Aim || B == Aim || A == Marks || B == Marks || (A == Line && B == Planet) || (A == Planet && B == Line) || (bDialog && (A == Banner || B == Banner));
+			return A == Veil || B == Veil || A == Tip || B == Tip || A == Aim || B == Aim || A == Marks || B == Marks || A == Signs || B == Signs || (A == Line && B == Planet) || (A == Planet && B == Line) || (bDialog && (A == Banner || B == Banner));
 		};
 		for (auto* Panel : Canvas->GetAllChildren())
 		{
@@ -76,7 +76,9 @@ namespace EvoUITests
 		}
 		if (bObservation)
 		{
-			return bOK && Visible.Contains(Named(TEXT("AnimalCard"))) && Visible.Contains(Named(TEXT("ObservePill"))) && Visible.Num() <= 7;
+			// What is drawn over the world and an announcement stay; no other piece does.
+			const int32 Pieces = Visible.FilterByPredicate([&](const UWidget* One) { return One != Aim && One != Marks && One != Signs && One != Banner; }).Num();
+			return bOK && Visible.Contains(Named(TEXT("AnimalCard"))) && Visible.Contains(Named(TEXT("ObservePill"))) && Pieces <= 5;
 		}
 		return bOK;
 	}

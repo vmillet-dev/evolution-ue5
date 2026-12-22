@@ -14,7 +14,6 @@
 #include "UI/EvoJournalWidget.h"
 #include "UI/EvoGeneBarWidget.h"
 #include "UI/EvoGraphWidget.h"
-#include "UI/EvoBannerWidget.h"
 #include "UI/EvoMainMenuWidget.h"
 
 #include "WidgetBlueprint.h"
@@ -156,24 +155,6 @@ void FEvoContentBuilder::BuildWidgets()
 		if (W.IsNew())
 		{
 			W.SetRoot(W.TextButton(TEXT("Button"), LOCTEXT("ChoiceSample", "Map"), 11, EvoStyle::ButtonBackground, TEXT("Label")));
-			W.Finish();
-		}
-	}
-
-	// ---------------------------------------------------------------- Banner
-	{
-		F W(PathOf(TEXT("WBP_Banner")), UEvoBannerWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UBorder* Panel = W.Panel(TEXT("Panel"), FMargin(28.f, 12.f), FLinearColor(0.03f, 0.04f, 0.07f, 0.88f), 16.f, Gold * FLinearColor(1, 1, 1, 0.6f));
-			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
-			F::AddV(Box, W.Text(TEXT("TitleText"), LOCTEXT("BannerSample", "Event"), 24, Gold, true, ETextJustify::Center), FMargin(0.f), HAlign_Center);
-			UTextBlock* Subtitle = W.Text(TEXT("SubtitleText"), FText::GetEmpty(), 15, TextMain, false, ETextJustify::Center, 560.f);
-			// Wrapped at its own width only: following the last one shown, a long message after a short one made a narrow column.
-			Subtitle->SetAutoWrapText(false);
-			F::AddV(Box, Subtitle, FMargin(0.f, 4.f, 0.f, 0.f), HAlign_Center);
-			Panel->SetContent(Box);
-			W.SetRoot(Panel);
 			W.Finish();
 		}
 	}

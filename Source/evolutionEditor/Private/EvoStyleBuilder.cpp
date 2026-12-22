@@ -2,6 +2,7 @@
 
 #include "EvoContentBuilder.h"
 #include "Planet/EvoLensSet.h"
+#include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoUIStyle.h"
 
 #include "Engine/Font.h"
@@ -128,9 +129,20 @@ void FEvoContentBuilder::BuildStyle()
 	}
 
 	// The lenses: same rule. Words, sentences and colours come from the code until the owner changes them; pictograms are added when they are missing.
+	auto Sign = [](const FString& Name) { return LoadAsset<UTexture2D>(TEXT("/Game/UI/Icons/T_Icon_") + Name); };
+	if (Style)
+	{
+		bool bSigned = false;
+		for (const FName Name : UEvoNewsSubsystem::GetSigns())
+		{
+			TObjectPtr<UTexture2D>& Picture = Style->Signs.FindOrAdd(Name);
+			if (!Picture) { Picture = Sign(Name.ToString()); bSigned = true; }
+		}
+		if (bSigned) { SaveAsset(Style); }
+	}
+
 	const FString LensPath = TEXT("/Game/UI/DA_Lenses");
 	UEvoLensSet* Lenses = AssetExists(LensPath) ? LoadAsset<UEvoLensSet>(LensPath) : NewObject<UEvoLensSet>(CreatePackage(*LensPath), *AssetName(LensPath), RF_Public | RF_Standalone);
-	auto Sign = [](const TCHAR* Name) { return LoadAsset<UTexture2D>(FString(TEXT("/Game/UI/Icons/T_Icon_")) + Name); };
 	const TPair<const TCHAR*, const TCHAR*> Signs[] = {
 		{ TEXT("Biomes"), TEXT("FamilyLand") }, { TEXT("Temperature"), TEXT("Thermometer") }, { TEXT("FeltTemperature"), TEXT("Felt") }, { TEXT("Humidity"), TEXT("Drop") }, { TEXT("Altitude"), TEXT("Altitude") },
 		{ TEXT("Substrate"), TEXT("Ground") }, { TEXT("Trees"), TEXT("Forest") },

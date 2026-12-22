@@ -1724,7 +1724,9 @@ Premier lot, sur la branche `interface/lot-1`, une étape par commit :
   qu'on ne voit pas ; second clic ou Tab : la caméra va au suivant ; recherches Affamés, Jeunes, Chasseurs, Au hasard ; un clic sur un animal ouvre sa carte,
   reliée par un fil, avec un anneau à ses pieds, tenue au bord s'il sort du cadre, fermée avec la cause s'il meurt. `interface_find.txt` 39 contrôles et
   `interface_animal.txt` 26 (16:9, 4:3, 720 en anglais, grand texte) ; repères 0,03 ms par image, carte 0,09 ms avec 2 000 animaux ; simulation non touchée)*
-- [ ] Étape 7 : lentilles et nouvelles.
+- [x] Étape 7 : lentilles et nouvelles. *(37 cartes en quatre familles, légende aux vraies couleurs avec la tolérance de chaque espèce, chaque lieu lu en une phrase ; annonces en trois
+  tailles, fil à droite et signes plantés dans le monde ; `interface_lenses` 29 et `interface_news` 36 contrôles ; 2 000 animaux : 4,16 ms par image au repos, 4,14 sous une carte, 4,14 avec
+  trois vignettes et une grande annonce, 3,88 sans interface)*
 - [ ] Étape 8 : la pause en Verre.
 - [ ] Étape 9 : anciens widgets retirés, documents à jour, captures à côté des planches.
 
