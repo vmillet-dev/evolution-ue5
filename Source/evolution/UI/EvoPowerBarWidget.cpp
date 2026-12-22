@@ -267,7 +267,7 @@ TArray<UEvoPowerBarWidget::FControl> UEvoPowerBarWidget::MakeControls(UEvoPowerD
 			? FText::Format(LOCTEXT("PickedPlateau", "Plateau {0} m · release"), FText::AsNumber(FMath::RoundToInt(System->GetPickedAltitude() * GetSimulation()->GetMetersPerAltitude())))
 			: LOCTEXT("PickPlateau", "Alt + click picks an altitude"), 0.f, 0.f, 1.f, 1.f, true }, TEXT("Release"));
 	}
-	if (Selected->FindAction<UEvoAction_SeaLevel>())
+	if (Selected->IsGlobalTool())
 	{
 		Add({ LOCTEXT("SeaApply", "Apply"), 0.f, 0.f, 1.f, 1.f, true }, TEXT("Apply"));
 		Add({ LOCTEXT("SeaSaveApply", "Keep this world, then apply"), 0.f, 0.f, 1.f, 1.f, true }, TEXT("SaveApply"));
@@ -294,7 +294,11 @@ void UEvoPowerBarWidget::Adjust(int32 Index)
 	else if (Control.Command == TEXT("SaveApply") && C) { C->ApplyGlobalTool(true); }
 	else if (Control.Command == TEXT("Cancel") && C && System && GetSimulation())
 	{
-		System->SetSeaTarget(GetSimulation()->GetSeaLevel());
+		// Each global action gives up what was prepared (the sea target, the sky of the sliders).
+		if (UEvoPowerDefinition* Selected = C->GetSelectedPower())
+		{
+			for (UEvoPowerAction* Action : Selected->Actions) { if (Action) { Action->CancelSettings(System); } }
+		}
 		C->ClearPower();
 	}
 	Refresh();
@@ -440,7 +444,7 @@ void UEvoPowerBarWidget::Refresh()
 	{
 		Help.Add(Shown->bRequiresConfirmation ? LOCTEXT("ConfirmGesture", "Click twice on the zone")
 			: Shown->bContinuous ? LOCTEXT("HoldGesture", "Hold left click") : LOCTEXT("ClickGesture", "Left click"));
-		if (!Shown->UsesSharedBrush() && !Shown->FindAction<UEvoAction_SeaLevel>()) { Help.Add(FText::Format(LOCTEXT("ToolRadius", "Radius {0} cells"), FText::AsNumber(Shown->RadiusCells))); }
+		if (!Shown->UsesSharedBrush() && !Shown->IsGlobalTool()) { Help.Add(FText::Format(LOCTEXT("ToolRadius", "Radius {0} cells"), FText::AsNumber(Shown->RadiusCells))); }
 	}
 	const auto* Zone = Shown->FindAction<UEvoAction_ExperimentZone>();
 	const auto* Blessing = Shown->FindAction<UEvoAction_Blessing>();

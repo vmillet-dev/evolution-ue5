@@ -1,0 +1,12 @@
+# Phase 7E-3: the levers of the world on a disposable game (evo.TestEdition levers restarts the level; slot EvoEditTest).
+# Palette and families, sky and seasons without a jump of the sun, a sheltered valley read by the map and its arrows, wet then
+# clear skies, sand painted then given back, heat / rumble / lure for a while, chronicle, save in the middle, model of planet,
+# the long winter without heat source, both modes. Then the field effects again, with the signature of the regulation.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\levers.txt
+wait 2
+evo.TestEdition levers
+evo.NewGame 8919
+evo.Skip 180
+evo.TestFieldEffects
+wait 1
+evo.Quit

@@ -67,13 +67,30 @@ namespace EvoResearchTests
 		{
 			if (!R.Sim->IsGeneLocked(G)) { continue; }
 			++Locked;
-			for (const FEvoCreature& C : R.Sim->GetCreatures()) { Moved += C.Genome.Genes[G] != Founder.Genes[G]; }
+			for (const FEvoCreature& C : R.Sim->GetCreatures())
+			{
+				if (C.Genome.Genes[G] == Founder.Genes[G]) { continue; }
+				++Moved;
+				UE_LOG(LogEvolution, Display, TEXT("  locks: creature %d (species %d, generation %d) carries %s = %.4f, founder %.4f"), C.Id, C.SpeciesId, C.Generation,
+					*Genome->Genes[G].Id.ToString(), C.Genome.Genes[G], Founder.Genes[G]);
+			}
 		}
+		UE_LOG(LogEvolution, Display, TEXT("  locks: after 420 s, %d choices, milestones %s, nodes %s"), R.Sim->GetResearch().Choices,
+			*FString::JoinBy(R.Sim->GetResearch().Milestones, TEXT(" "), [](FName N) { return N.ToString(); }), *FString::JoinBy(R.Sim->GetResearch().Nodes, TEXT(" "), [](FName N) { return N.ToString(); }));
+		// The legs of a body with a graph are the projection of its pairs: a pair lost into dormancy (phase 7B, never locked) moves
+		// them without any mutation of the module. Its own changes of structure have their own locks (BodyOperations).
+		const int32 LegsModule = Genome->FindModule(TEXT("Legs"));
 		for (int32 M = 0; M < Genome->NumModules(); ++M)
 		{
 			if (!R.Sim->IsModuleLocked(M)) { continue; }
 			++Locked;
-			for (const FEvoCreature& C : R.Sim->GetCreatures()) { Moved += C.Genome.GetModule(M) != Founder.GetModule(M); }
+			for (const FEvoCreature& C : R.Sim->GetCreatures())
+			{
+				if (C.Genome.GetModule(M) == Founder.GetModule(M) || (M == LegsModule && C.Genome.BodyGraph.Version > 0)) { continue; }
+				++Moved;
+				UE_LOG(LogEvolution, Display, TEXT("  locks: creature %d (species %d, generation %d) carries module %s at %d, founder %d (body graph %s)"), C.Id, C.SpeciesId, C.Generation,
+					*Genome->Modules[M].Id.ToString(), C.Genome.GetModule(M), Founder.GetModule(M), C.Genome.BodyGraph.Version > 0 ? TEXT("present") : TEXT("absent"));
+			}
 		}
 		R.Check(Locked >= 15 && Moved == 0, FString::Printf(TEXT("%d traits locked, %d animals carry a locked mutation"), Locked, Moved));
 
@@ -81,6 +98,8 @@ namespace EvoResearchTests
 		TArray<FEvoGenome> Before;
 		for (const FEvoCreature& C : R.Sim->GetCreatures()) { Before.Add(C.Genome); }
 		const int32 Room = R.Sim->GetCapacity();
+		// Milestones the herd reached meanwhile (forty inhabitants...) earned choices: spent first, so that none is left.
+		R.Sim->DevGrantChoices(-R.Sim->GetResearch().Choices);
 		R.Check(!R.Sim->ChooseNode(TEXT("Seeds")), TEXT("a node was chosen without a choice"));
 		R.Sim->DevGrantChoices(2);
 		R.Check(!R.Sim->ChooseNode(TEXT("Cactus")), TEXT("a node was chosen before the one it needs"));

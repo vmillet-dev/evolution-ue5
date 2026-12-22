@@ -230,7 +230,7 @@ FText UEvoPowerSubsystem::DescribeStakesText(const FEvoStakes& Stakes) const
 bool UEvoPowerSubsystem::NeedsConfirmation(const UEvoPowerDefinition* Power, const FEvoStakes& Stakes) const
 {
 	if (!Power) { return false; }
-	if (Power->bRequiresConfirmation || Power->FindAction<UEvoAction_SeaLevel>()) { return true; }
+	if (Power->bRequiresConfirmation || Power->IsGlobalTool()) { return true; }
 	return Level && (Stakes.Submerged.Num() >= Level->LargeSubmersionCells || Stakes.Exposed >= Level->LargeSubmersionAnimals);
 }
 
@@ -399,7 +399,7 @@ void UEvoPowerSubsystem::ApplyActions(const UEvoPowerDefinition* Power, int32 Ce
 		return;
 	}
 	CurrentVictims = 0;
-	const bool bSea = Power->FindAction<UEvoAction_SeaLevel>() != nullptr;
+	const bool bSea = Power->IsGlobalTool();
 	OpenGesture(Power->DisplayName, Cell, bSea ? DescribeStakes(Power, Cell).Cells : Context.Cells);
 	const int32 EventsBefore = Context.Simulation->GetEvents().IsEmpty() ? INDEX_NONE : Context.Simulation->GetEvents().Last().Id;
 	// What the actions cause (victims, introduced species) is recorded as the work of this power.

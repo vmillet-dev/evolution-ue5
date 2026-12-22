@@ -314,6 +314,14 @@ struct EVOLUTION_API FEvoExperimentZone
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float FrontStart = 0.f;
 	/** Fertility left in the ground the front uncovers (moraines): a lasting trace. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Moraine = 0.f;
+	/**
+	 * Emissions of the fields while the zone lasts (phase 7E-3, at full falloff weight; older saves: none): ambient noise added,
+	 * scent laid per second on a channel of the scent field (by Id), degrees added to the felt temperature.
+	 */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float NoiseEmission = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FName ScentChannel;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float ScentEmission = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float HeatEmission = 0.f;
 
 	float GetCurrentRadius() const
 	{
@@ -1606,8 +1614,10 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 *     life registry; older saves: empty hands, no milestone yet.
 	 * 17: fields of the world (phase 7E): last step of each field and the channels that cannot be rebuilt (scents and their
 	 *     sources, weather, substrate, felt temperature, pending calls); older saves: no scent nor call, the rest computed at loading.
+	 * 18: levers of the world (phase 7E-3): sky and calendar set by the player, lasting wind, weather and painted ground per cell,
+	 *     emissions of the experiment zones; older saves: the config's sky, nothing painted.
 	 */
-	static constexpr int32 CurrentVersion = 17;
+	static constexpr int32 CurrentVersion = 18;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -1682,4 +1692,7 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	UPROPERTY() FEvoPlanetModel StartModel;
 	/** Version 17: fields of the world by Id (older saves: started from the state at loading, without traces). */
 	UPROPERTY() TArray<FEvoFieldSave> Fields;
+	/** Version 18: levers of the world: the sky, and per cell layers by Id ("Wind", "Weather", "Ground.<kind>"; absent: untouched). */
+	UPROPERTY() FEvoSkyLevers Sky;
+	UPROPERTY() TArray<FEvoModelLayer> CellLevers;
 };

@@ -1,0 +1,44 @@
+# Phase 7E-3: the levers seen in the game (Saved\Screenshots\WindowsEditor\Evolution\levers_*.png). Disposable world.
+# The wind map with its arrows from orbit and closer, then the signature of the regulation on one followed animal: founders,
+# endotherm, ectotherm, an endotherm flushed by a heat source, then raised in the cold.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\levers_views.txt
+wait 3
+evo.NewGame 8919
+evo.Skip 300
+evo.Speed 1
+evo.Gallery close
+evo.Fields
+evo.Camera 2.2 20 30
+evo.Heatmap 26
+wait 2
+evo.Shot levers_wind_orbit noui
+wait 1
+evo.Camera 0.7 20 30
+wait 2
+evo.Shot levers_wind_close noui
+wait 1
+evo.Heatmap 0
+evo.Podium 0 0.02
+evo.Regulation 0.5
+wait 2
+evo.Shot levers_reg_founder noui
+wait 1
+evo.Regulation 1
+wait 2
+evo.Shot levers_reg_endotherm noui
+wait 1
+evo.Regulation 0
+wait 2
+evo.Shot levers_reg_ectotherm noui
+wait 1
+evo.Regulation 1 heat 45
+wait 2
+evo.Shot levers_reg_flushed noui
+wait 1
+evo.Skip 130
+evo.Podium 0 0.02
+evo.Regulation 1 heat -40
+wait 2
+evo.Shot levers_reg_raised noui
+wait 1
+evo.Quit

@@ -593,3 +593,34 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
     sans effet ;
   - coût (graine 8919, minute 30, 496 individus) : pas complet 0,42 ms, créatures 0,32 µs par animal (0,29 en 7D2), champs
     0,089 ms (odeurs 0,043, vivants 0,016, vent 0,010).
+- 22/12/2026 : **7E-3 — flèches du vent, signature de la régulation, leviers du monde.** Conception `Docs/PHASE_7_MONDE.md`
+  (section 7E-3). Flèches du vent sur la carte du vent (`UEvoFieldArrowsComponent`, `M_FieldArrows`, liseré sombre) ;
+  signature de la régulation sur le corps (`FEvoRegulationLook` : pelage ou peau nue, gonflé au froid, extrémités rougies au
+  chaud, `evo.Regulation`, `evo.RegulationLook`) ; leviers : ciel et saisons (outil global, `IsGlobal` / `CancelSettings`,
+  décalages `FEvoSkyLevers` pour un soleil et une année continus), vents, météo et sols (pinceaux durables `WindSetting`,
+  `WeatherSetting`, `GroundPaint`), grondement, leurre et source de chaleur (`UEvoAction_FieldEmission` par les zones
+  d'expérience), sept nœuds planétaires sans capacité, palettes et arbre existants complétés par le générateur, pas de
+  source de chaleur dans le long hiver ; sauvegarde v18 (témoin `EvoV17.sav`) et `FEvoPlanetModel` (empreinte d'un modèle
+  neutre inchangée). Vérifié :
+  - `evo.TestEdition levers` (`levers.txt`, aussi dans `edition.txt`) : sept outils à leur famille ; ciel 35°, jour 3 min,
+    année 15 min : soleil 79,40° avant et après, +180,0° en 90 s ; vallée abritée (réglage 0,02, rien hors de la zone
+    montrée), 2 542 flèches pour 2 542 cases ventées, aucune sans la carte ; bruine 0,17 puis pluie 0 ; sable 80 % puis part
+    des règles exactement retrouvée ; +12,00° ressentis, +3,00 de bruit ambiant, leurre posé ; sept gestes dans la chronique ;
+    sauvegarde au milieu puis 30 s : mêmes sommes de biologie et de champs ; modèle avec ses leviers, empreinte neutre
+    identique à l'ancienne formule ; avec l'arbre, sept outils verrouillés, la météo ouverte par une colonisation de montagne,
+    tout ouvert après deux objectifs ;
+  - `evo.TestFieldEffects` 41/41 (signature : tronc ×1,07 pelage, ×0,96 peau nue, ×1,17 au grand froid ; extrémités rougies
+    seulement chez qui régule), `evo.TestFields` 18/18, `evo.TestTradeoffs` 50/50, `evo.TestTraits`, `evo.TestActions` 51/51,
+    `evo.TestHands` 56/56, `evo.TestBodyGraph` 1086/1086, `edition.txt` et `research.txt` entiers, sauvegardes v2 à v18 (même
+    somme `eaa26b55` qu'en 7E-2, dispositions inversées comprises), validateur 35/35, traductions 1608/1608 ;
+    `evo.TestResearch locks` et `evo.TestEdition palette` échouaient sans lien avec les leviers (jalon « Quarante habitants »
+    atteint en 420 s, `Legs` d'une paire perdue par le graphe, fongivore de troisième génération en deux minutes) : essais
+    corrigés pour juger ce qu'ils annoncent ;
+  - parité : 30 parties et 30 rejeux identiques à `Tools/Fixtures/Witness/7E2`, corps et articulations identiques ; pas
+    complet 0,421 ms à 496 individus (0,422), champs 0,090 ; signature à l'affichage dans le bruit (même partie, 2 000
+    animaux en pause : 8,27 / 8,17 / 8,23 ms à l'orbite, 7,71 / 7,82 / 7,81 au sol) ;
+  - voie thermique en survie (charte des voies v6, corps nus, `paths_warmth.txt`, 30 min) : sobriété conforme (0,60 → 0,30
+    au doux et pauvre : +0,27 [+0,09 ; +0,46] et +0,43 [+0,10 ; +0,87]) ; régulation jamais favorable : au froid avec un
+    chasseur, faible −0,15 et −0,03 (−0,33 et −0,26 au doux), intermédiaire −0,07 et +0,04, forte −0,30 et −0,41. Premiers
+    passages écartés : à +2 °C les fondateurs (confort jusqu'à −11 °C) ne sentaient aucun froid (faible −0,27) ; à −3 °C sans
+    chasseur, faible −0,24 et forte −0,29 (10 × 3). Le compromis thermique reste à reprendre.

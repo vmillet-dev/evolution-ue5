@@ -123,6 +123,11 @@ private:
 		float HoldAmount = 0.f;
 		float HeldSize = 0.f;
 		float WrestleAmount = 0.f;
+		/** Thermal response of the step (phase 7E-3, FEvoRegulationLook): regulation, cold and heat felt; unset for the dead. */
+		bool bThermal = false;
+		float Regulation = 0.5f;
+		float Cold = 0.f;
+		float Heat = 0.f;
 	};
 
 	struct FGhost

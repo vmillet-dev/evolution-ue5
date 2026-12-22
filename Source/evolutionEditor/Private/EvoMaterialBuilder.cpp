@@ -861,6 +861,29 @@ void FEvoContentBuilder::BuildMaterials()
 		}
 	}
 
+	// ---- Arrows of the wind map (phase 7E-3): translucent, a light that runs from the tail to the tip of each arrow.
+	{
+		FEvoMaterialFactory F(TEXT("/Game/Materials/M_FieldArrows"));
+		if (F.IsNew())
+		{
+			UMaterial* M = F.Material;
+			M->BlendMode = BLEND_Translucent;
+			M->SetShadingModel(MSM_Unlit);
+			M->bUseTranslucencyVertexFog = false;
+			UMaterialExpression* VertexColor = F.Add(UMaterialExpressionVertexColor::StaticClass());
+			UMaterialExpression* Time = F.Add(UMaterialExpressionTime::StaticClass());
+			UMaterialExpression* UV = F.Add(UMaterialExpressionTextureCoordinate::StaticClass());
+			UMaterialExpression* Glow = F.Custom(TEXT("Arrow flow"), TEXT("float Run = frac(UV.x - T * Speed); return VC.rgb * (0.85 + 0.65 * Run * Run * Run);"), CMOT_Float3,
+				{ {TEXT("VC"), VertexColor}, {TEXT("T"), Time}, {TEXT("UV"), UV}, {TEXT("Speed"), F.Scalar(TEXT("FlowSpeed"), 0.6f)} });
+			UMaterialExpression* Opacity = F.Custom(TEXT("Arrow opacity"), TEXT("return saturate(Alpha * Strength);"), CMOT_Float1,
+				{ {TEXT("Alpha"), VertexColor}, {TEXT("Strength"), F.Scalar(TEXT("Opacity"), 0.9f)} });
+			FEvoMaterialFactory::UseOutput(Opacity, 0, 4);
+			F.Connect(Glow, MP_EmissiveColor);
+			F.Connect(Opacity, MP_Opacity);
+			F.Finish();
+		}
+	}
+
 	// ---- Additive FX (rings, particles, flashes): Color and Opacity driven by the effect actor.
 	{
 		FEvoMaterialFactory F(TEXT("/Game/Materials/M_FX"));

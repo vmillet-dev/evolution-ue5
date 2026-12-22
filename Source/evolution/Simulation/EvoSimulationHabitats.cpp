@@ -62,7 +62,12 @@ float UEvoSimulationSubsystem::GetSunAngle(bool bInterpolateForDisplay) const
 {
 	// Biological rules still read the angle at the last completed simulation step.
 	const float Substep = bInterpolateForDisplay ? GetInterpolationAlpha() * GetStepDuration() : 0.f;
-	return FMath::Fmod(35.f + 360.f * (GetSimTime() + Substep) / FMath::Max(10.f, Config->DaySeconds), 360.f);
+	// The length of the day of the levers (phase 7E-3); the shift keeps the sun where it was when the length changed.
+	if (SkyLevers.DayShift != 0.0)
+	{
+		return static_cast<float>(FMath::Fmod(35.0 + 360.0 * (GetSimTime() + Substep) / FMath::Max(10.f, GetDaySeconds()) + SkyLevers.DayShift, 360.0));
+	}
+	return FMath::Fmod(35.f + 360.f * (GetSimTime() + Substep) / FMath::Max(10.f, GetDaySeconds()), 360.f);
 }
 
 bool UEvoSimulationSubsystem::IsNight(int32 Cell) const

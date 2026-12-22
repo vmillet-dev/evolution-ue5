@@ -19,6 +19,7 @@ class UEvoCloudLayerComponent;
 class UEvoAmbientLifeComponent;
 class UEvoCellParticlesComponent;
 class UEvoBrushPreviewComponent;
+class UEvoFieldArrowsComponent;
 class UInstancedStaticMeshComponent;
 
 /**
@@ -148,6 +149,7 @@ public:
 	UEvoCellParticlesComponent* GetCellParticles() const { return CellParticles; }
 	UEvoAmbientLifeComponent* GetAmbientLife() const { return AmbientLife; }
 	UEvoCreatureRendererComponent* GetCreatureRenderer() const { return CreatureRenderer; }
+	UEvoFieldArrowsComponent* GetFieldArrows() const { return FieldArrows; }
 
 protected:
 	void BuildEditorPreview();
@@ -166,6 +168,10 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UEvoBrushPreviewComponent> BrushPreview;
+
+	/** Arrows of the wind, drawn while the wind map is shown (phase 7E-3). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UEvoFieldArrowsComponent> FieldArrows;
 
 	// Vegetation
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Vegetation")

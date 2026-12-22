@@ -98,6 +98,29 @@ struct EVOLUTION_API FEvoCalendarSettings
 	float WindBeltShift = 0.5f;
 };
 
+/**
+ * Sky and calendar set by the player (phase 7E-3, tool "Sky and seasons"): a value at 0 or below keeps the one of the config
+ * (FEvoCalendarSettings::SeasonTilt and YearSeconds, UEvoSimulationConfig::DaySeconds). Lasting: saved with the game (version 18)
+ * and in the models of planets, without the shifts (a new game starts its sun and its year from the beginning).
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoSkyLevers
+{
+	GENERATED_BODY()
+
+	/** Degrees of the yearly swing of the sun (below 0: the config's). */
+	UPROPERTY(BlueprintReadOnly, Category = "Sky") float SeasonTilt = -1.f;
+	/** Simulated seconds of a day and of a year (0: the config's). */
+	UPROPERTY(BlueprintReadOnly, Category = "Sky") float DaySeconds = 0.f;
+	UPROPERTY(BlueprintReadOnly, Category = "Sky") float YearSeconds = 0.f;
+	/** Kept continuous across a change of length: degrees added to the angle of the sun, share of a year added to the calendar. */
+	UPROPERTY() double DayShift = 0.0;
+	UPROPERTY() double YearShift = 0.0;
+
+	/** True once the player changed anything (neutral levers leave the checksum and the print of a model as before). */
+	bool IsSet() const { return SeasonTilt >= 0.f || DaySeconds > 0.f || YearSeconds > 0.f || DayShift != 0.0 || YearShift != 0.0; }
+};
+
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoLightSettings
 {
@@ -248,6 +271,15 @@ struct EVOLUTION_API FEvoWeatherSettings
 	/** Fog from which an animal looks one ring less far when it chooses where to go. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0", ClampMax = "1.01"))
 	float FogBlind = 0.6f;
+
+	/** Lever of the player (phase 7E-3): a lasting tendency per cell, -1 (clear skies) to +1 (wet). Wet: a drizzle of this index
+	 *  x tendency x moisture even without a front; clear: the rain of the fronts x (1 + tendency), none at -1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Levers", meta = (ClampMin = "0", ClampMax = "1"))
+	float TendencyDrizzle = 0.45f;
+
+	/** The moisture fog needs is lowered by this x the tendency (raised under clear skies). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Levers", meta = (ClampMin = "0", ClampMax = "1"))
+	float TendencyFog = 0.3f;
 };
 
 /** How loud each act is (the noise it leaves in its cell and layer for the next step). */

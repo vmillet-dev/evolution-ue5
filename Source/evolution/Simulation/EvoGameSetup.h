@@ -75,6 +75,14 @@ struct EVOLUTION_API FEvoPlanetModel
 	UPROPERTY() TArray<FEvoModelLayer> Factors;
 	/** World of the level it was shaped from (its climate rules). */
 	UPROPERTY() FName World;
+	/**
+	 * Levers of the world (phase 7E-3): sky and calendar (0 or below: the config's) and the lasting layers per cell "Wind",
+	 * "Weather" and "Ground.<kind>" (absent: untouched). Neutral levers leave the print as it was before them.
+	 */
+	UPROPERTY() float SeasonTilt = -1.f;
+	UPROPERTY() float DaySeconds = 0.f;
+	UPROPERTY() float YearSeconds = 0.f;
+	UPROPERTY() TArray<FEvoModelLayer> Levers;
 
 	bool IsSet() const { return GridSubdivisions > 0 && !Altitude.IsEmpty(); }
 	uint32 Print() const;

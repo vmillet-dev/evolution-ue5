@@ -55,6 +55,9 @@ public:
 	/** True while a heatmap replaces the biome colours. */
 	bool IsShowingHeatmap() const { return ActiveLayer.Source != EEvoHeatmapSource::Biomes; }
 
+	/** The map shown (its source and key), read by the wind arrows. */
+	const FEvoHeatmapLayer& GetActiveLayer() const { return ActiveLayer; }
+
 	/** Real seconds between colour refreshes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain")
 	float ColorRefreshInterval = 0.35f;

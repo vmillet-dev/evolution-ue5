@@ -106,6 +106,12 @@ public:
 	UFUNCTION(BlueprintNativeEvent, Category = "Evolution|Powers")
 	void ChangeSetting(UEvoPowerSubsystem* Powers, int32 Index, float Value);
 
+	/** True for an action on the whole planet (sea level, sky): prepared and applied from the tool bar, always confirmed. */
+	virtual bool IsGlobal() const { return false; }
+
+	/** Gives up what was prepared in the tool bar (global tools): back to what the world holds. */
+	virtual void CancelSettings(UEvoPowerSubsystem* Powers) {}
+
 	/** The brush after WeightExponent and MinWeight. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
 	void GetZone(const FEvoPowerContext& Context, TArray<int32>& OutCells, TArray<float>& OutWeights) const;
@@ -153,6 +159,132 @@ public:
 	/** Step of the target, in metres. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "10"))
 	float StepMeters = 100.f;
+
+	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
+	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
+	virtual bool IsGlobal() const override { return true; }
+	virtual void CancelSettings(UEvoPowerSubsystem* Powers) override;
+};
+
+/**
+ * Sky and seasons (phase 7E-3): tilt of the seasons, length of the day and of the year, for the whole planet. Prepared in the
+ * tool bar, applied from it (always confirmed); the sun and the year go on from where they are. A milieu, never a lineage.
+ */
+UCLASS(meta = (DisplayName = "Sky and seasons"))
+class EVOLUTION_API UEvoAction_SetSky : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	/** Values prepared in the tool bar (below 0: what the world holds when the tool is opened). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float SeasonTilt = -1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float DayMinutes = -1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float YearMinutes = -1.f;
+	/** Limits of the sliders: degrees of tilt, minutes of a day, minutes of a year. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float MaxTilt = 40.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") FVector2f DayRange = FVector2f(1.f, 12.f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") FVector2f YearRange = FVector2f(10.f, 60.f);
+
+	/** What a gesture would set: the prepared values, or those the world holds. */
+	void GetTargets(const UEvoSimulationSubsystem& Simulation, float& OutTilt, float& OutDaySeconds, float& OutYearSeconds) const;
+
+	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
+	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
+	virtual bool IsGlobal() const override { return true; }
+	virtual void CancelSettings(UEvoPowerSubsystem* Powers) override;
+};
+
+/** Lasting wind (phase 7E-3): brings the wind of a zone towards a factor of what the belts blow there (0: a sheltered calm). */
+UCLASS(meta = (DisplayName = "Set wind"))
+class EVOLUTION_API UEvoAction_SetWind : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0", ClampMax = "3")) float Factor = 2.f;
+	/** Share of the gap closed by one pass at strength 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0.01", ClampMax = "1")) float Share = 0.5f;
+
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
+	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
+};
+
+/** Lasting weather (phase 7E-3): clearer (-1) or wetter (+1) skies over a zone; the fronts keep passing. */
+UCLASS(meta = (DisplayName = "Set weather"))
+class EVOLUTION_API UEvoAction_SetWeather : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "-1", ClampMax = "1")) float Tendency = 1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0.01", ClampMax = "1")) float Share = 0.5f;
+
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
+	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
+};
+
+/** Painted ground (phase 7E-3): a kind of substrate (sand, rock, mud, snow...) takes a share of a zone; None gives it back to nature. */
+UCLASS(meta = (DisplayName = "Paint ground"))
+class EVOLUTION_API UEvoAction_PaintGround : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	/** Id of a substrate kind of DA_SimulationConfig > World fields (None: back to the rules of nature). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") FName Kind = TEXT("Sand");
+	/** Share of the cell the kind takes at the centre once painted over. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0", ClampMax = "1")) float Amount = 0.8f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0.01", ClampMax = "1")) float Share = 0.5f;
+
+	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
+	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;
+	virtual void DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const override;
+	virtual void GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& OutSettings) const override;
+	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
+};
+
+/** What a temporary emission gives off. */
+UENUM(BlueprintType)
+enum class EEvoFieldEmission : uint8
+{
+	/** Ambient noise that covers the sounds of the place. */
+	Noise,
+	/** A scent laid on a channel of the scent field, carried by the wind. */
+	Scent,
+	/** Degrees added to (or taken from) the felt temperature. */
+	Heat
+};
+
+/**
+ * Temporary emission (phase 7E-3): a rumble, a lure scent, or a source of heat (or cold) over a zone for a while, through an
+ * experiment zone (saved with the game, never in a model of planet). Heat acts at once on the regulation of the bodies.
+ */
+UCLASS(meta = (DisplayName = "Field emission"))
+class EVOLUTION_API UEvoAction_FieldEmission : public UEvoPowerAction
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") EEvoFieldEmission Kind = EEvoFieldEmission::Heat;
+	/** At the centre: noise added to the ambient, scent laid per second, or felt degrees (negative: a cold breath). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float Amount = 12.f;
+	/** Limits of the slider of the amount. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") FVector2f AmountRange = FVector2f(-20.f, 20.f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float AmountStep = 2.f;
+	/** Channel of the scent field (Id) a scent is laid on. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") FName ScentChannel = TEXT("Prey");
+	/** Simulated seconds it lasts. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "10")) float Duration = 120.f;
 
 	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;

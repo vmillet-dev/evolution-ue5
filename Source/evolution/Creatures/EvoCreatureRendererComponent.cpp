@@ -24,6 +24,8 @@ namespace EvoRendererCVars
 {
 	/** Feet kept planted between frames near the camera (phase 7C). 0: feet follow the step cycle only (cost comparison). */
 	static TAutoConsoleVariable<int32> FootAnchors(TEXT("evo.FootAnchors"), 1, TEXT("1: planted feet stay where they touched the ground (phase 7C); 0: they follow the step cycle only"));
+	/** Signature of the regulation of heat on the bodies (phase 7E-3). 0: every body drawn as before it (cost comparison). */
+	static TAutoConsoleVariable<int32> RegulationLook(TEXT("evo.RegulationLook"), 1, TEXT("1: coat, bare skin, raised coat and flushed extremities from the thermal response (phase 7E-3); 0: off"));
 }
 
 namespace EvoCreaturePrivate
@@ -704,6 +706,15 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 			EmitContinuousCues(*Visual, C, Emitter, DeltaTime);
 		}
 
+		if (bVisible && EvoRendererCVars::RegulationLook.GetValueOnGameThread() != 0)
+		{
+			// What its regulation of heat does in this cell (phase 7E-3): the same response the metabolism applies.
+			const FEvoThermalResponse Thermal = Simulation->EvaluateThermal(C.Phenotype, C.Cell, C.Layer < EvoLayerCount ? C.Layer : 0);
+			Pose.bThermal = true;
+			Pose.Regulation = Thermal.Regulation;
+			Pose.Cold = Thermal.Cold;
+			Pose.Heat = Thermal.Heat;
+		}
 		if (bVisible && !TryCloseUp(*Visual, C, Pose, DeltaTime))
 		{
 			const uint64 AppendStart = FPlatformTime::Cycles64();
@@ -819,6 +830,14 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 	{
 		Base = FMath::Lerp(Base, Set.FurColor, Genome.Get(Visual.FurGene) * Set.FurBlend);
 	}
+	// Signature of the regulation of heat (phase 7E-3): coat or bare skin, raised in the cold, extremities flushed in the heat.
+	FLinearColor Extremities = Base;
+	float Girth = 1.f;
+	if (Pose.bThermal)
+	{
+		const FLinearColor Lineage = Base;
+		Set.Regulation.Apply(Lineage, Pose.Regulation, Pose.Cold, Pose.Heat, Base, Extremities, Girth);
+	}
 
 	// Root frame: on the hips (ground + leg length), facing forward.
 	FPartFrame Root;
@@ -867,6 +886,8 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 		{
 			In.HeadScale *= FMath::Lerp(Look.HeadScale[D].ScaleAtZero, Look.HeadScale[D].ScaleAtOne, Genome.Get(Visual.HeadDrivers[D]));
 		}
+		// Insulation of the coat, raised in the cold (phase 7E-3): the girth of the trunk, never its length.
+		In.TrunkScale *= FVector(1.f, Girth, Girth);
 		const AEvoPlanet* Planet = GetPlanet();
 		const bool bSupport = Pose.Support.IsSet();
 		if (Pose.bDetail && (Pose.bOnGround || bSupport) && Planet && Planet->GetGrid()->IsValidCell(Pose.Cell))
@@ -906,7 +927,9 @@ void UEvoCreatureRendererComponent::AppendCreature(FVisualRuntime& Visual, const
 		{
 			const int32 Piece = static_cast<int32>(Bead.Piece);
 			Visual.SkeletonTransforms[Piece].Add(FTransform(Rotation * Bead.Rotation, Origin + Rotation.RotateVector(Bead.Center), Bead.Extent * InvExtent));
-			const FLinearColor Color = Base * Bead.Shade;
+			// Limbs, feet and head are the zones that shed heat: they flush when a regulating body is too hot.
+			const bool bExtremity = Bead.Piece == EEvoSkeletonPiece::Limb || Bead.Piece == EEvoSkeletonPiece::Foot || Bead.Piece == EEvoSkeletonPiece::Head;
+			const FLinearColor Color = (bExtremity ? Extremities : Base) * Bead.Shade;
 			Visual.SkeletonData[Piece].Append({ Color.R, Color.G, Color.B, Pose.Fade, Bead.Tube, Bead.Slope });
 		}
 		SkeletonBeads += Skeleton.Beads.Num();

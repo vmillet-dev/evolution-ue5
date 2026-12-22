@@ -1011,6 +1011,18 @@ uint32 UEvoSimulationSubsystem::ComputeStateChecksum() const
 	MixFloats(Fruit);
 	if (SeaLevel != 0.f) { MixFloats(Ground); }
 	MixFloats(HumiditySetting);
+	// Levers of the world (phase 7E-3): only once touched, so that a game without them keeps its checksum.
+	if (SkyLevers.IsSet())
+	{
+		Hash = HashCombine(Hash, GetTypeHash(SkyLevers.SeasonTilt));
+		Hash = HashCombine(Hash, GetTypeHash(SkyLevers.DaySeconds));
+		Hash = HashCombine(Hash, GetTypeHash(SkyLevers.YearSeconds));
+		Hash = HashCombine(Hash, GetTypeHash(SkyLevers.DayShift));
+		Hash = HashCombine(Hash, GetTypeHash(SkyLevers.YearShift));
+	}
+	MixFloats(WindSetting);
+	MixFloats(WeatherSetting);
+	for (const TArray<float>& Paint : GroundPaint) { MixFloats(Paint); }
 	if (Research.bActive)
 	{
 		for (const FName Node : Research.Nodes) { Hash = HashCombine(Hash, GetTypeHash(Node.ToString())); }
@@ -1156,6 +1168,8 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.SeaLevel = SeaLevel;
 	Out.Ground = Ground;
 	Out.HumiditySetting = HumiditySetting;
+	Out.Sky = SkyLevers;
+	CaptureCellLevers(Out.CellLevers);
 	Out.Research = Research;
 	Out.Chronicle = Chronicle;
 	Out.Life = Life;
@@ -1278,6 +1292,9 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	SeaLevel = Snapshot.SeaLevel;
 	CopyLayer(Ground, Snapshot.Ground);
 	CopyLayer(HumiditySetting, Snapshot.HumiditySetting);
+	// Version 18: levers of the world (older saves: the config's sky, nothing painted nor sheltered).
+	SkyLevers = Snapshot.Sky;
+	RestoreCellLevers(Snapshot.CellLevers);
 	for (const FEvoFoodStockSave& Saved : Snapshot.Plantings)
 	{
 		if (FEvoPlanting* Planting = const_cast<FEvoPlanting*>(FindPlanting(Saved.Id))) { CopyLayer(Planting->Cover, Saved.Amounts); }

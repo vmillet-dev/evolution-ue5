@@ -4,16 +4,13 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
-**7E-3 — E4 (fin) : flèches du vent, signature de la régulation, leviers.** La 7E-2 est faite (21/12/2026) : saisons,
-vent, météo, sol et régulation thermique héritée agissent sur les vivants, chacun avec son expérience contrôlée
-(`evo.TestFieldEffects`), et les cartes « Monde » se lisent au survol. Lire la section E4 de l'instruction technique
-(« Cartes » et « Leviers ») et la section 7E-2 de [PHASE_7_MONDE.md](PHASE_7_MONDE.md). À faire : flèches du vent sur la
-carte (et la direction au survol, déjà là) ; signature visible de la régulation sur le corps (isolation, zones de
-dissipation) ; leviers sur le modèle de `UEvoAction_SetClimate` (`GetSettings`, `ChangeSetting`, `CanApply`,
-`DescribeStakes`, `Apply`) : réglages globaux de saison et de jour, pinceaux locaux de vent, de météo et de sol, émissions
-temporaires de bruit, d'odeur et de chaleur, reliés à la palette du niveau et à des nœuds planétaires de `DA_ResearchTree` ;
-paramètres durables dans `FEvoPlanetModel` (`CapturePlanet`, `StartGame`, `Print`). Puis la voie thermique en survie, dans les
-deux sens (`evo.TestAdvantage Thermoregulation`, monde froid riche contre doux pauvre).
+**7F-1 — F1 et F2 : organes et lecture des percepts.** La 7E est faite (22/12/2026) : champs, effets, régulation thermique,
+flèches du vent, signature de la régulation sur le corps et leviers du monde (outils, nœuds planétaires, modèle de planète,
+sauvegarde v18). Lire les sections F1 et F2 de l'instruction technique et [PHASE_7_MONDE.md](PHASE_7_MONDE.md) (les champs que
+les sens liront : lumière par couche, bruit émis et ambiant, odeurs et pistes, chaleur des corps). À faire : un profil par sens
+(organe, taille, portée, seuil, sensibilité, précision, coût, signe visible) qui partage la ressource neurale avec la
+dextérité ; une lecture bornée par décision (`GatherRings`, signal utile contre masque, `FEvoPercept`), sans parcourir tous
+les animaux. Avant de commencer, trancher la question laissée par la voie thermique (notes ci-dessous).
 
 ## À lire au début d'une session
 
@@ -44,7 +41,7 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [x] | 7D-2 | D3 et D4 : actions et premières historiques |
 | [x] | 7E-1 | E1 et E2 : champs, cadence, sauvegarde |
 | [x] | 7E-2 | E3 et E4 : effets, thermorégulation, lecture des cartes |
-| [ ] | 7E-3 | E4 : flèches du vent, signature de la régulation, leviers |
+| [x] | 7E-3 | E4 : flèches du vent, signature de la régulation, leviers (voie thermique : voir les notes) |
 | [ ] | 7F-1 | F1 et F2 : organes et lecture des percepts |
 | [ ] | 7F-2 | F3 : plus de connaissance directe |
 | [ ] | 7G-1 | G1 et G2 : décisions et « voir comme lui » |
@@ -52,6 +49,18 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [ ] | 7H | H1 et H2 : musée commun |
 
 ## Notes pour la suite
+
+- **Après la 7E-3** (22/12/2026) : la référence des bancs reste `Tools/Fixtures/Witness/7E2` (leviers neutres : 30 parties et
+  30 rejeux identiques). Sauvegarde v18, témoin `EvoV17.sav`. **Question ouverte avant la 7F** : la voie thermique en survie
+  (charte des voies v6, `paths_warmth.txt`, une demi-heure) ne montre que le sens « sobriété » (moins réguler paie au doux et
+  pauvre : +0,27 et +0,43). Réguler davantage n'est favorable nulle part : le froid avec un chasseur rend la régulation faible
+  neutre au lieu de coûteuse (−0,33 → −0,15 ; −0,26 → −0,03), la forte reste défavorable (−0,30, −0,41). Pistes : baisser
+  `Thermal.FixedCost` (0,3), faire payer davantage la lenteur au froid (`ColdSlowdown` 0,6) ou alléger plus son stress
+  (`ColdRelief` 0,8), puis relancer la voie, une nouvelle référence de banc et 60 graines (`evo.Bench 30 30 5 0` et
+  `evo.Bench 30 30 5 0 3000`). Attention : les fondateurs sont à l'aise jusqu'à −11 °C environ ; la voie part de corps nus. Les
+  essais `evo.TestResearch locks` et `evo.TestEdition palette` ont été rendus robustes (jalon atteint pendant l'essai, `Legs`
+  projeté par le graphe, fongivore apparu en deux minutes). Le coût d'image varie beaucoup d'une session à l'autre (orbite en
+  pause : 91 puis 121 images/s à 2 000 animaux sur la même version) : comparer dans la même partie (`frames_regulation.txt`).
 
 - **Après la 7E-2** (21/12/2026) : référence des bancs `Tools/Fixtures/Witness/7E2` (39,3 / 41,8 / 257,6 individus, 2 extinctions sur 10 à 30 minutes ; 30 rejeux
   identiques ; corps et articulations de la 7D2). Un banc de 10 graines ne

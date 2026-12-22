@@ -304,7 +304,7 @@ void AEvoPlayerController::RefreshStakes()
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	const UEvoPowerDefinition* Power = GetSelectedPower();
 	int32 Cell = PendingConfirmCell != INDEX_NONE ? PendingConfirmCell : HoveredCell;
-	const bool bGlobal = Power && Power->FindAction<UEvoAction_SeaLevel>();
+	const bool bGlobal = Power && Power->IsGlobalTool();
 	if (bGlobal && Cell == INDEX_NONE) { Cell = 0; }
 	bHasStakes = Power && Powers && Simulation && Simulation->HasWorld() && Cell != INDEX_NONE;
 	if (!bHasStakes)
@@ -331,7 +331,7 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 {
 	UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
 	UEvoPowerDefinition* Power = GetSelectedPower();
-	if (!Powers || !Power || !Power->FindAction<UEvoAction_SeaLevel>()) { return; }
+	if (!Powers || !Power || !Power->IsGlobalTool()) { return; }
 	if (bSaveFirst)
 	{
 		UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
@@ -346,6 +346,13 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 	FText Reason;
 	const bool bDone = Powers->ExecutePower(Power, 0, Reason);
 	Powers->EndStroke();
+	if (!Power->FindAction<UEvoAction_SeaLevel>())
+	{
+		// Sky and seasons (phase 7E-3): no undo, the world before is kept only when asked.
+		ShowStatus(!bDone ? Reason : bSaveFirst ? LOCTEXT("SkyDoneSaved", "The sky has changed. The world from before is kept: pause menu, Before the transformation.")
+			: LOCTEXT("SkyDone", "The sky has changed for the whole planet."), 5.f);
+		return;
+	}
 	ShowStatus(!bDone ? Reason : bSaveFirst ? LOCTEXT("SeaDoneSaved", "The sea has moved. The living world from before is kept: pause menu, Before the transformation.")
 		: LOCTEXT("SeaDone", "The sea has moved. Ctrl+Z gives back the shores, not the animals lost."), 5.f);
 }
@@ -430,10 +437,11 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 		return;
 	}
 
-	if (Power->FindAction<UEvoAction_SeaLevel>())
+	if (Power->IsGlobalTool())
 	{
 		// The whole planet is concerned: the tool bar holds the preview and the buttons that apply it.
-		ShowStatus(LOCTEXT("SeaHelp", "Set the level, read what is at stake, then apply it from the tool bar."), 4.f);
+		ShowStatus(Power->FindAction<UEvoAction_SeaLevel>() ? LOCTEXT("SeaHelp", "Set the level, read what is at stake, then apply it from the tool bar.")
+			: LOCTEXT("SkyHelp", "Set the sky, read what is at stake, then apply it from the tool bar."), 4.f);
 		return;
 	}
 	if (Power->UsesSharedBrush() && Power->GetFamily() == EEvoToolFamily::Terrain && (IsInputKeyDown(EKeys::LeftAlt) || IsInputKeyDown(EKeys::RightAlt)))

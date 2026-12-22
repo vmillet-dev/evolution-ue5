@@ -1440,6 +1440,50 @@ void FEvoContentBuilder::BuildGameplayData()
 		{ TEXT("DA_Tool_Manna"), LOCTEXT("ToolManna", "Manna"), LOCTEXT("ToolMannaDesc", "Feeds every animal of the zone at once."),
 			TEXT("T_Icon_Life"), TEXT("BP_FX_Life"), FLinearColor(1.f, 0.95f, 0.6f), 3.f, 25.f, false, 0.3f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Feed>(P))->EnergyFraction = 0.6f; } },
+		// ---- Levers of the world (phase 7E-3): the milieu, never a lineage. Opened by planetary nodes of the research tree.
+		{ TEXT("DA_Tool_Sky"), LOCTEXT("ToolSky", "Sky and seasons"), LOCTEXT("ToolSkyDesc", "Sets the tilt of the seasons and the length of the day and of the year, for the whole planet. The sun and the year go on from where they are."),
+			TEXT("T_Icon_Sky"), TEXT("BP_FX_Heat"), FLinearColor(1.f, 0.86f, 0.5f), 0.f, 12.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_SetSky>(P)); } },
+		{ TEXT("DA_Tool_Wind"), LOCTEXT("ToolWind", "Winds"), LOCTEXT("ToolWindDesc", "Shelters a valley from the wind, or opens a corridor where it blows harder. Glides, fires, scents, fog and the cold felt follow."),
+			TEXT("T_Icon_Wind"), TEXT("BP_FX_Cold"), FLinearColor(0.75f, 0.9f, 1.f), 3.f, 4.f, true, 0.25f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_SetWind>(P)); } },
+		{ TEXT("DA_Tool_Weather"), LOCTEXT("ToolWeather", "Weather"), LOCTEXT("ToolWeatherDesc", "Makes the skies of a place wetter (drizzle, fog) or clearer for good. The fronts keep passing over it."),
+			TEXT("T_Icon_Weather"), TEXT("BP_FX_Rain"), FLinearColor(0.6f, 0.75f, 0.95f), 3.f, 4.f, true, 0.25f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_SetWeather>(P)); } },
+		{ TEXT("DA_Tool_Ground"), LOCTEXT("ToolGround", "Grounds"), LOCTEXT("ToolGroundDesc", "Paints sand, rock, dunes, mud or snow on a place, or gives it back to nature: walking, digging and trails follow the ground."),
+			TEXT("T_Icon_Ground"), TEXT("BP_FX_Terrain"), FLinearColor(0.85f, 0.7f, 0.45f), 2.f, 3.f, true, 0.25f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_PaintGround>(P)); } },
+		{ TEXT("DA_Tool_Noise"), LOCTEXT("ToolNoise", "Rumble"), LOCTEXT("ToolNoiseDesc", "A noise that covers the sounds of a place for a while."),
+			TEXT("T_Icon_Noise"), TEXT("BP_FX_Terrain"), FLinearColor(0.8f, 0.7f, 1.f), 2.f, 6.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P)
+			{
+				auto* E = Act(P, NewObject<UEvoAction_FieldEmission>(P));
+				E->Kind = EEvoFieldEmission::Noise;
+				E->Amount = 3.f;
+				E->AmountRange = FVector2f(0.5f, 8.f);
+				E->AmountStep = 0.5f;
+			} },
+		{ TEXT("DA_Tool_Scent"), LOCTEXT("ToolScent", "Lure"), LOCTEXT("ToolScentDesc", "A scent laid on a place for a while and carried by the wind: prey, carrion, mates or territory."),
+			TEXT("T_Icon_Scent"), TEXT("BP_FX_Life"), FLinearColor(0.95f, 0.65f, 0.85f), 1.f, 6.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P)
+			{
+				auto* E = Act(P, NewObject<UEvoAction_FieldEmission>(P));
+				E->Kind = EEvoFieldEmission::Scent;
+				E->ScentChannel = TEXT("Prey");
+				E->Amount = 40.f;
+				E->AmountRange = FVector2f(5.f, 100.f);
+				E->AmountStep = 5.f;
+			} },
+		{ TEXT("DA_Tool_Heat"), LOCTEXT("ToolHeatSource", "Heat source"), LOCTEXT("ToolHeatSourceDesc", "Gives off warmth, or cold, over a place for a while: the bodies feel it at once."),
+			TEXT("T_Icon_HeatSource"), TEXT("BP_FX_Heat"), FLinearColor(1.f, 0.55f, 0.35f), 2.f, 8.f, false, 0.2f, false, false, 0.f,
+			[Act](UEvoPowerDefinition* P)
+			{
+				auto* E = Act(P, NewObject<UEvoAction_FieldEmission>(P));
+				E->Kind = EEvoFieldEmission::Heat;
+				E->Amount = 12.f;
+				E->AmountRange = FVector2f(-20.f, 20.f);
+				E->AmountStep = 2.f;
+			} },
 	};
 	constexpr int32 NumLevelPowers = 20;
 
@@ -1451,6 +1495,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		{ TEXT("DA_Tool_Enrich"), { Place::Vegetation } }, { TEXT("DA_Tool_Deplete"), { Place::Vegetation } },
 		{ TEXT("DA_Tool_Thicket"), { Place::Wildlife } }, { TEXT("DA_Tool_Herbs"), { Place::Wildlife } }, { TEXT("DA_Tool_Willows"), { Place::Wildlife } },
 		{ TEXT("DA_Tool_Reef"), { Place::Wildlife } },
+		{ TEXT("DA_Tool_Sky"), { Place::Climate } }, { TEXT("DA_Tool_Wind"), { Place::Climate } }, { TEXT("DA_Tool_Weather"), { Place::Climate } }, { TEXT("DA_Tool_Ground"), { Place::Terrain } },
+		{ TEXT("DA_Tool_Noise"), { Place::Laboratory } }, { TEXT("DA_Tool_Scent"), { Place::Laboratory } }, { TEXT("DA_Tool_Heat"), { Place::Laboratory } },
 		{ TEXT("DA_Tool_Plenty"), { Place::Protection, LOCTEXT("PlentyFor", "carry a herd through a lean time."), LOCTEXT("PlentyRisk", "herds grow, then run short when it ends."), LOCTEXT("PlentyTrace", "nothing; growth slows down again.") } },
 		{ TEXT("DA_Tool_Manna"), { Place::Protection, LOCTEXT("MannaFor", "save the last animals of a lineage."), LOCTEXT("MannaRisk", "hunters are fed too, and weak bodies are spared."), LOCTEXT("MannaTrace", "the births it allows.") } },
 		{ TEXT("DA_Power_Sanctuary"), { Place::Protection, LOCTEXT("SanctuaryFor", "give prey time to recover."), LOCTEXT("SanctuaryRisk", "hunters inside may starve."), LOCTEXT("SanctuaryTrace", "nothing; hunting starts again.") } },
@@ -1719,6 +1765,54 @@ void FEvoContentBuilder::BuildGameplayData()
 		// Nodes of later versions (body graph...): the same code upgrades trees made before them when they load.
 		Tree->Upgrade();
 		SaveAsset(Tree);
+	}
+
+	// Levers of the world (phase 7E-3): planetary nodes that open their tools, appended to trees made before them (an Id already
+	// there is never touched: owner edits are kept). Each opens on a discovery possible without its tool, or after two objectives.
+	// No room added: they give tools, the capacity of the planet stays that of the other nodes.
+	{
+		auto FindTool = [&Powers](const TCHAR* Asset) -> UEvoPowerDefinition*
+		{
+			for (UEvoPowerDefinition* Power : Powers) { if (Power && Power->GetName() == Asset) { return Power; } }
+			return nullptr;
+		};
+		bool bChanged = false;
+		auto Planetary = [&](const TCHAR* Id, const FText& Name, const FText& Text, FIntPoint Position, std::initializer_list<const TCHAR*> Tools, const FText& How,
+			EEvoEventType Event, FName Subject, int32 Biome)
+		{
+			if (Tree->FindNode(Id)) { return; }
+			FEvoResearchNode& N = Tree->Nodes.AddDefaulted_GetRef();
+			N.Id = Id;
+			N.DisplayName = Name;
+			N.Description = Text;
+			N.Branch = EEvoResearchBranch::Planetary;
+			N.Nature = EEvoResearchNature::Habitat;
+			N.Position = Position;
+			N.Capacity = 0;
+			for (const TCHAR* Asset : Tools) { if (UEvoPowerDefinition* Power = FindTool(Asset)) { N.Tools.Add(Power); } }
+			N.Discovery.Sentence = How;
+			N.Discovery.bEvent = true;
+			N.Discovery.Event = Event;
+			N.Discovery.Subject = Subject;
+			N.Discovery.Biome = Biome;
+			N.Discovery.Objectives = 2;
+			bChanged = true;
+		};
+		Planetary(TEXT("Winds"), LOCTEXT("NodeWinds", "Winds"), LOCTEXT("NodeWindsDesc", "Shelter a valley from the wind or open a corridor where it blows harder."), FIntPoint(0, 11),
+			{ TEXT("DA_Tool_Wind") }, LOCTEXT("NodeWindsHow", "Opens with the first glide, or after two objectives."), EEvoEventType::Innovation, TEXT("Gliding"), -1);
+		Planetary(TEXT("Weather"), LOCTEXT("NodeWeather", "Weather"), LOCTEXT("NodeWeatherDesc", "Make the skies of a place wetter or clearer for good."), FIntPoint(0, 12),
+			{ TEXT("DA_Tool_Weather") }, LOCTEXT("NodeWeatherHow", "Opens when a species settles in the mountains, or after two objectives."), EEvoEventType::Colonization, NAME_None,
+			static_cast<int32>(EEvoBiome::Mountain));
+		Planetary(TEXT("Grounds"), LOCTEXT("NodeGrounds", "Grounds"), LOCTEXT("NodeGroundsDesc", "Paint sand, rock, dunes, mud or snow, where walking, digging and trails follow the ground."), FIntPoint(0, 13),
+			{ TEXT("DA_Tool_Ground") }, LOCTEXT("NodeGroundsHow", "Opens with the first burrows, or after two objectives."), EEvoEventType::Innovation, TEXT("Digging"), -1);
+		Planetary(TEXT("Seasons"), LOCTEXT("NodeSeasons", "Sky and seasons"), LOCTEXT("NodeSeasonsDesc", "Tilt the seasons, lengthen or shorten the day and the year of the whole planet."), FIntPoint(0, 14),
+			{ TEXT("DA_Tool_Sky") }, LOCTEXT("NodeSeasonsHow", "Opens with the first migration of a herd, or after two objectives."), EEvoEventType::Migration, NAME_None, -1);
+		Planetary(TEXT("Signals"), LOCTEXT("NodeSignals", "Noises and scents"), LOCTEXT("NodeSignalsDesc", "Cover the sounds of a place, or lay a scent the wind will carry."), FIntPoint(0, 15),
+			{ TEXT("DA_Tool_Noise"), TEXT("DA_Tool_Scent") }, LOCTEXT("NodeSignalsHow", "Opens when hunters live on their hunt, or after two objectives."), EEvoEventType::NewFood, TEXT("Hunting"), -1);
+		Planetary(TEXT("HeatSources"), LOCTEXT("NodeHeatSources", "Heat sources"), LOCTEXT("NodeHeatSourcesDesc", "Give off warmth or cold over a place for a while."), FIntPoint(0, 16),
+			{ TEXT("DA_Tool_Heat") }, LOCTEXT("NodeHeatSourcesHow", "Opens when a species settles in the tundra, or after two objectives."), EEvoEventType::Colonization, NAME_None,
+			static_cast<int32>(EEvoBiome::Tundra));
+		if (bChanged) { SaveAsset(Tree); }
 	}
 
 	// ---------------------------------------------------------------- Chronicle: firsts, eras, titles
@@ -2039,7 +2133,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			Level->Challenge.MaxResearchChoices = 4;
 			Level->Challenge.Notes = { LOCTEXT("GlaciationNote", "No tool warms the planet: neither the climate brush nor the springs.") };
 			Level->StartingEnergy = 50.f;
-			GiveTools(Level, { TEXT("DA_Power_Heat"), TEXT("DA_Tool_Climate"), TEXT("DA_Tool_HotSpring"), TEXT("DA_Power_Life"), TEXT("DA_Power_Pair") });
+			GiveTools(Level, { TEXT("DA_Power_Heat"), TEXT("DA_Tool_Climate"), TEXT("DA_Tool_HotSpring"), TEXT("DA_Tool_Heat"), TEXT("DA_Power_Life"), TEXT("DA_Power_Pair") });
 			UEvoObjective_Endure* Endure = NewObject<UEvoObjective_Endure>(Level);
 			Endure->Minutes = 30.f;
 			Endure->MinAnimals = 40;
@@ -2096,6 +2190,35 @@ void FEvoContentBuilder::BuildGameplayData()
 		Hunters.Genome = Genome->MakeGenome(Carnivore->FounderGenes, 2, 0.06f);
 		Hunters.Count = 6;
 		SaveAsset(Background);
+	}
+
+	// Levers of the world (phase 7E-3) in the palettes of levels made before them: the sandbox and the challenges, minus what a
+	// challenge forbids (no heat source in the long winter, where no tool warms the planet). Tools already there are kept.
+	{
+		static const TCHAR* Levers[] = { TEXT("DA_Tool_Sky"), TEXT("DA_Tool_Wind"), TEXT("DA_Tool_Weather"), TEXT("DA_Tool_Ground"), TEXT("DA_Tool_Noise"), TEXT("DA_Tool_Scent"), TEXT("DA_Tool_Heat") };
+		struct FLevelLevers { const TCHAR* Path; const TCHAR* Forbidden; };
+		const FLevelLevers Levels[] = {
+			{ TEXT("/Game/Data/Levels/DA_Level_Prototype"), nullptr },
+			{ TEXT("/Game/Data/Levels/DA_Challenge_Archipelago"), nullptr },
+			{ TEXT("/Game/Data/Levels/DA_Challenge_Glaciation"), TEXT("DA_Tool_Heat") },
+			{ TEXT("/Game/Data/Levels/DA_Challenge_Refuge"), nullptr } };
+		for (const FLevelLevers& Entry : Levels)
+		{
+			UEvoLevelDefinition* Level = AssetExists(Entry.Path) ? LoadAsset<UEvoLevelDefinition>(Entry.Path) : nullptr;
+			if (!Level) { continue; }
+			bool bChanged = false;
+			for (const TCHAR* Name : Levers)
+			{
+				UEvoPowerDefinition* const* Tool = Powers.FindByPredicate([Name](const UEvoPowerDefinition* P) { return P && P->GetName() == Name; });
+				const bool bHas = Level->Palette.ContainsByPredicate([Name](const UEvoPowerDefinition* P) { return P && P->GetName() == Name; })
+					|| Level->Powers.ContainsByPredicate([Name](const UEvoPowerDefinition* P) { return P && P->GetName() == Name; });
+				const bool bForbidden = Entry.Forbidden && FCString::Strcmp(Entry.Forbidden, Name) == 0;
+				if (!Tool || bHas || bForbidden) { continue; }
+				Level->Palette.Add(*Tool);
+				bChanged = true;
+			}
+			if (bChanged) { SaveAsset(Level); }
+		}
 	}
 
 	// Creature pieces and gaits made in Blender, set again on the visual sets (which may just have been regenerated).

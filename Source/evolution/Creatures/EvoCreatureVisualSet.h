@@ -566,6 +566,56 @@ struct EVOLUTION_API FEvoSkeletonLook
 };
 
 /**
+ * What the regulation of heat shows on the body (phase 7E-3), from the thermal response the simulation computes (FEvoThermalResponse:
+ * regulation r, cold and heat felt). Above the founders' regulation (Neutral) a coat thickens and pales; below it, bare dark skin
+ * that warms in the sun. A regulating body fluffs up in the cold (girth x cold x r) and flushes its extremities in the heat
+ * (limbs, feet and head blend into FlushColor x heat x r). The founders at rest look as before. Rendering only.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoRegulationLook
+{
+	GENERATED_BODY()
+
+	/** Regulation with no signature (the founders'). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Regulation", meta = (ClampMin = "0", ClampMax = "1"))
+	float Neutral = 0.5f;
+
+	/** Coat of a full endotherm: colour blended in, and the girth its insulation adds to the trunk. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Regulation")
+	FLinearColor CoatColor = FLinearColor(0.86f, 0.8f, 0.7f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Regulation", meta = (ClampMin = "0", ClampMax = "1"))
+	float CoatBlend = 0.35f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Regulation", meta = (ClampMin = "0", ClampMax = "0.5"))
+	float CoatGirth = 0.07f;
+
+	/** Bare skin of a full ectotherm: dark, it takes the warmth of the sun; no insulation (the trunk slims). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Regulation")
+	FLinearColor BareColor = FLinearColor(0.2f, 0.17f, 0.13f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Regulation", meta = (ClampMin = "0", ClampMax = "1"))
+	float BareBlend = 0.4f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Regulation", meta = (ClampMin = "-0.5", ClampMax = "0"))
+	float BareGirth = -0.04f;
+
+	/** Girth added by full cold to a full regulator (the coat raised). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Regulation", meta = (ClampMin = "0", ClampMax = "0.5"))
+	float FluffGirth = 0.1f;
+
+	/** Zones that shed heat (limbs, feet, head): colour blended in at full heat by a full regulator. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Regulation")
+	FLinearColor FlushColor = FLinearColor(0.95f, 0.36f, 0.3f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Regulation", meta = (ClampMin = "0", ClampMax = "1"))
+	float FlushBlend = 0.6f;
+
+	/** The colours of the body and of its extremities, and the girth of the trunk, for a regulation and the cold and heat felt (0..1). */
+	void Apply(const FLinearColor& Base, float Regulation, float Cold, float Heat, FLinearColor& OutBody, FLinearColor& OutExtremities, float& OutGirth) const;
+};
+
+/**
  * Appearance of an archetype (herbivore, carnivore...). The placeholder look is built from
  * primitive meshes; replace meshes, materials and proportions here, or plug a Blueprint actor
  * (CloseUpActorClass) for close-up creatures with real skeletal meshes and animations.
@@ -629,6 +679,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
 	float FurBlend = 0.6f;
+
+	/** Signature of the regulation of heat (phase 7E-3): coat or bare skin, raised in the cold, flushed in the heat. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
+	FEvoRegulationLook Regulation;
 
 	// --- Animation ---
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation")

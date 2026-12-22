@@ -8,5 +8,6 @@ evo.TestEdition palette
 evo.TestEdition living
 evo.TestEdition front
 evo.TestEdition replay
+evo.TestEdition levers
 wait 1
 evo.Quit

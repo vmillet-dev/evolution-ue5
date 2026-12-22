@@ -275,6 +275,8 @@ public:
 	void DevRemixGround() { MixSubstrateEffects(); }
 	void DevCalendar(int64 Step) { UpdateSun(Step); }
 	void DevRefreshHeat() { ComputeFeltTemperature(); }
+	/** Whether an animal digests a food well enough to eat it (tests). */
+	bool DevFoodDigestion(const FEvoCreature& C, int32 FoodIndex, float& OutScale, float& OutDigestion) const { return GetFoodDigestion(C.Phenotype, C.Archetype, FoodIndex, OutScale, OutDigestion); }
 	bool DevCanLandGlide(const FEvoCreature& C, int32 Target, uint8 TargetLayer) const { return CanLandGlide(C, Target, TargetLayer); }
 
 	/** Experiments (dev tools only): shift a gene in every living member of a species (both alleles), phenotypes recomputed. */
@@ -668,6 +670,36 @@ public:
 	const UEvoLandFeature* GetFeature(int32 Index) const { return Features.IsValidIndex(Index) ? Features[Index].Get() : nullptr; }
 	/** True if at least one living animal can feed on this food (observation, never read by the model). */
 	bool HasConsumer(int32 FoodIndex) const;
+
+	// --- Levers of the world (phase 7E-3, EvoSimulationLevers.cpp): the player changes the milieu, never a lineage ---
+	/** Sky and calendar in force: the player's levers, or the config's values. */
+	float GetSeasonTilt() const;
+	float GetDaySeconds() const;
+	float GetYearSeconds() const;
+	/** Share of the year at a step (0..1), with the length and the shift the levers set. */
+	float GetYearPhase(int64 Step) const;
+	const FEvoSkyLevers& GetSkyLevers() const { return SkyLevers; }
+	/** Sets the sky and the calendar (a value at 0 or below: the config's). The sun and the year stay where they are (the shifts
+	 *  absorb the change of length); sun, light and wind are computed again at their own step. */
+	void SetSky(float SeasonTilt, float DaySeconds, float YearSeconds);
+	/** Lasting wind factor (1: as the belts blow), weather tendency (-1 clear skies to +1 wet) and painted share of a ground kind. */
+	float GetWindSetting(int32 Cell) const { return WindSetting.IsValidIndex(Cell) ? WindSetting[Cell] : 1.f; }
+	float GetWeatherSetting(int32 Cell) const { return WeatherSetting.IsValidIndex(Cell) ? WeatherSetting[Cell] : 0.f; }
+	float GetGroundPaint(int32 Kind, int32 Cell) const { return GroundPaint.IsValidIndex(Kind) && GroundPaint[Kind].IsValidIndex(Cell) ? GroundPaint[Kind][Cell] : 0.f; }
+	/** Moves the lasting wind factor or weather tendency of the cells towards a target: Share of the gap per pass, times the weight.
+	 *  The field follows at once, at its own step (even paused). */
+	void SetWindTowards(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Target, float Share);
+	void SetWeatherTowards(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Target, float Share);
+	/** Paints a ground kind (index in the substrate settings; INDEX_NONE gives the ground back to its rules): its share moves towards
+	 *  Amount, the other painted kinds give way. The substrate and its effects follow at once. */
+	void PaintGround(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, int32 Kind, float Amount, float Share);
+	int32 FindSubstrateKind(FName Id) const;
+	/** Emissions of the experiment zones in a cell (rebuilt with the zones): ambient noise and degrees added to the felt temperature. */
+	float GetZoneNoise(int32 Cell) const { return ZoneNoise.IsValidIndex(Cell) ? ZoneNoise[Cell] : 0.f; }
+	float GetZoneHeat(int32 Cell) const { return ZoneHeat.IsValidIndex(Cell) ? ZoneHeat[Cell] : 0.f; }
+	/** Per cell levers by Id ("Wind", "Weather", "Ground.<kind>"), only those touched (saves and models of planets). */
+	void CaptureCellLevers(TArray<FEvoModelLayer>& Out) const;
+	void RestoreCellLevers(const TArray<FEvoModelLayer>& In);
 
 	void AddTemperatureOffset(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float DeltaCelsius, bool bTransient);
 	void AddHumidityOffset(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta);
@@ -1144,6 +1176,16 @@ private:
 	TArray<float> HumidityOffset;
 	/** Lasting humidity set by the player (empty until then). */
 	TArray<float> HumiditySetting;
+	/** Levers of the world (phase 7E-3): sky and calendar, lasting wind factor, weather tendency and painted ground per cell (empty
+	 *  until touched; GroundPaint: one layer per substrate kind). Saved (version 18), part of the models of planets. */
+	FEvoSkyLevers SkyLevers;
+	TArray<float> WindSetting;
+	TArray<float> WeatherSetting;
+	TArray<TArray<float>> GroundPaint;
+	/** Emissions of the experiment zones (rebuilt with them): ambient noise and felt degrees per cell, scent laid per second. */
+	TArray<float> ZoneNoise, ZoneHeat;
+	struct FZoneScent { int32 Cell = INDEX_NONE; int32 Channel = INDEX_NONE; float Rate = 0.f; };
+	TArray<FZoneScent> ZoneScents;
 	TArray<FEvoPlanting> Plantings;
 	TArray<float> FeatureHunting, FeatureDisease, FeatureStress, FeatureGrass;
 	mutable TBitArray<> Consumers;

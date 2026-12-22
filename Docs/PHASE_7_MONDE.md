@@ -222,6 +222,138 @@ vent 0,010, lumière 0,007, météo 0,005, sol 0,005, ressenti 0,002, bruit ambi
 ### Reste pour la 7E-3 et la 7F
 
 - 7E-3 : flèches du vent sur la carte, signature visible de la régulation sur le corps, leviers (outils de saison, de vent,
-  de météo et de sol ; émissions temporaires ; nœuds planétaires de `DA_ResearchTree` ; `FEvoPlanetModel`).
+  de météo et de sol ; émissions temporaires ; nœuds planétaires de `DA_ResearchTree` ; `FEvoPlanetModel`). Fait, voir
+  ci-dessous.
 - 7F : le bruit, les odeurs, le brouillard et la chaleur des corps n'ont d'effet que par les sens ; leur preuve de
   comportement reste ouverte.
+
+## 7E-3 — Flèches du vent, signature de la régulation, leviers
+
+Le joueur change le milieu, jamais une lignée (« la pression thermique agit sur le milieu ; le joueur ne choisit pas le
+métabolisme d'une lignée »). Chaque levier est un outil de la palette, ouvert par un nœud planétaire de `DA_ResearchTree`
+dans une partie avec l'arbre, libre en évolution libre. Des leviers neutres laissent une partie exactement comme avant :
+somme de contrôle, banc et empreinte des modèles de planète.
+
+### Flèches du vent
+
+`UEvoFieldArrowsComponent` (composant de `AEvoPlanet`, maillage procédural régénéré, jamais sauvé) : une flèche plate par
+case, posée au-dessus du sol ou de la mer, dans la direction où souffle le vent publié, bordée d'un liseré sombre pour se lire
+sur les couleurs claires comme sombres de la carte. Sa longueur et sa couleur suivent la vitesse (rien sous 0,015 case/s,
+pleine longueur à 0,45). De l'orbite, on lit les ceintures, leurs retours et les tourbillons. Les flèches ne sont dessinées qu'avec la carte du vent ; elles sont
+reconstruites quand le vent est recalculé, quand le relief change ou quand un levier le modifie (au plus quatre fois par
+seconde réelle, car à ×100 le vent change plusieurs fois par seconde). Matériau `M_FieldArrows` (translucide, une lueur court
+de la queue à la pointe), chargé par chemin : `BP_Planet` n'a pas eu à être régénéré. La légende de la carte le dit.
+
+### Signature de la régulation
+
+`FEvoRegulationLook` (`UEvoCreatureVisualSet` > Colors > Regulation, valeurs par défaut en C++, donc sans régénérer les jeux
+d'apparence) : le rendu demande la réponse thermique de chaque animal visible (`EvaluateThermal`, la même que le
+métabolisme) et en tire :
+
+- un pelage au-dessus de la régulation des fondateurs (0,5) : couleur chaude et pâle mêlée à 35 % à r = 1, tronc 7 % plus
+  épais ; au-dessous, une peau nue et sombre qui prend le soleil (40 % à r = 0, tronc 4 % plus mince) ;
+- un corps qui régule gonfle son pelage au froid (+10 % × froid × r) et rougit les zones qui dissipent la chaleur au chaud
+  (pattes, pieds et tête : rouge mêlé à 60 % × chaleur × r) ; un ectotherme ne fait ni l'un ni l'autre ;
+- les fondateurs au repos gardent exactement l'apparence d'avant.
+
+`evo.Regulation <0..1> [heat <degrés>]` donne cette régulation à l'animal suivi et chauffe ou refroidit sa case pendant
+deux minutes (partie jetable) ; `levers_views.txt` filme les cinq cas.
+
+### Les leviers
+
+| Outil (`DA_Tool_*`) | Action | Ce qu'il change | Nœud planétaire (découverte) |
+|---|---|---|---|
+| Ciel et saisons (`Sky`), global | `UEvoAction_SetSky` | inclinaison des saisons (0 à 40°), durée du jour (1 à 12 min) et de l'année (10 à 60 min) pour toute la planète | Ciel et saisons (première migration) |
+| Vents (`Wind`), pinceau durable | `UEvoAction_SetWind` | facteur du vent des ceintures, de 0 (abri) à 3 (couloir) | Vents (premier plané) |
+| Météo (`Weather`), pinceau durable | `UEvoAction_SetWeather` | tendance de −1 (ciel clair) à +1 (humide) | Météo (une espèce s'installe en montagne) |
+| Sols (`Ground`), pinceau durable | `UEvoAction_PaintGround` | part d'un sol peint (sable, roche, dunes, boue, neige) ou rendu à la nature | Sols (premiers terriers) |
+| Grondement (`Noise`), Labo | `UEvoAction_FieldEmission` | bruit ajouté au bruit ambiant, 30 s à 5 min | Bruits et odeurs (des chasseurs vivent de leur chasse) |
+| Leurre (`Scent`), Labo | `UEvoAction_FieldEmission` | odeur posée chaque pas sur un canal (proie, charogne, partenaire, territoire) | Bruits et odeurs |
+| Source de chaleur (`Heat`), Labo | `UEvoAction_FieldEmission` | degrés ajoutés au ressenti (−20 à +20), lus aussitôt par la régulation | Sources de chaleur (une espèce s'installe dans la toundra) |
+
+- **Ciel et saisons** est un outil global, comme le niveau de la mer : réglé dans la barre d'outils, appliqué depuis elle,
+  toujours confirmé (`UEvoPowerAction::IsGlobal`, `CancelSettings`). Le soleil et l'année reprennent là où ils en sont : un
+  changement de durée déplace un décalage (`FEvoSkyLevers::DayShift`, `YearShift`), jamais l'astre. Le soleil, la lumière et
+  le vent sont recalculés à leur propre pas, même en pause.
+- **Vents** : le vent des ceintures (fonction pure de la graine et du pas) est multiplié par le réglage durable de la case.
+  Il change le plané, le feu, les odeurs, le brouillard (qui se forme par calme) et le froid ressenti (8 °C par case/s) : une
+  vallée abritée est un refuge thermique, un couloir un col froid.
+- **Météo** : sur un ciel humide, une bruine de `TendencyDrizzle` (0,45) × tendance × humidité de l'air tombe même sans front,
+  et le brouillard se forme 30 points d'humidité plus bas (`TendencyFog`) ; sous un ciel clair, la pluie des fronts est
+  multipliée par 1 + tendance (aucune à −1) et le brouillard demande 30 points de plus. Distincte de l'humidité durable du
+  climat local (`HumiditySetting`).
+- **Sols** : la part peinte remplace autant du mélange que donnent les règles ; marche, effort, fouille et pistes suivent ;
+  « rendu à la nature » efface la peinture.
+- **Émissions** : une zone d'expérience (`FEvoExperimentZone::NoiseEmission`, `ScentChannel` et `ScentEmission`,
+  `HeatEmission`), avec sa durée et son bord adouci. Le grondement et le leurre n'ont pas encore de lecteur biologique (7F) :
+  leur aperçu le dit. La chaleur agit tout de suite sur l'activité, l'entretien et le stress.
+- Les nœuds n'ajoutent pas de capacité à la planète (des outils, pas de la place) ; chacun s'ouvre aussi après deux objectifs.
+  Le long hiver n'a pas de source de chaleur (aucun outil n'y réchauffe la planète) ; les autres défis reçoivent les sept
+  outils. Le générateur complète les palettes et l'arbre des contenus existants sans rien retirer.
+- Chaque geste passe par le chemin commun des outils : aperçu (`DescribeStakes`) de la zone réellement touchée, geste du
+  joueur dans la chronique, lecture au survol des cartes « Monde » (« votre main règle ici le vent à ×0 »).
+
+### Sauvegarde (v18) et modèles de planète
+
+Instantané v18 (témoin `EvoV17.sav`) : `Sky` (inclinaison, durées, décalages) et `CellLevers` (couches par Id : `Wind`,
+`Weather`, `Ground.<sol>`, seulement si touchées) ; les émissions voyagent avec leurs zones. Une sauvegarde plus ancienne lit
+le ciel de la config et rien de peint. Le modèle de planète (`FEvoPlanetModel`, `CapturePlanet`, `StartGame`) garde
+l'inclinaison, les durées et les couches durables, jamais la météo du moment, les pistes ni les émissions ; une partie
+lancée d'un modèle part de son soleil et de son année du début (décalages nuls). `Print()` n'ajoute les leviers que s'ils
+ont été touchés : l'empreinte d'un modèle neutre est celle d'avant, et les records comparent des départs équivalents.
+
+### Vérifications
+
+- `evo.TestEdition levers` (`levers.txt`, aussi dans `edition.txt`) : les sept outils dans la palette, à leur famille, libres
+  en évolution libre, seul le ciel global ; ciel à 35°, jour de 3 min, année de 15 min sans saut (soleil 79,40° avant et après,
+  année 0,0206 avant et après ; +180,0° en 90 s, la moitié d'un jour de 3 min ; déclinaison = 12° + 35° × sinus de l'année) ;
+  vallée abritée (réglage 0,02, aucune case touchée hors de la zone montrée avant le geste ; 2 542 flèches pour 2 542 cases
+  ventées, aucune sans la carte) ; côte humide (bruine au moins celle de la tendance, 0,17) puis ciel clair (pluie 0) ; sable
+  peint à 80 % sur la terre puis rendu à la nature (part des règles exactement retrouvée) ; source de chaleur +12,00° ressentis,
+  grondement +3,00 au bruit ambiant, leurre posé sous le vent ; sept gestes dans la chronique ; sauvegarde au milieu (source en
+  cours) puis 30 s : mêmes sommes de biologie et de champs qu'une partie jamais interrompue ; émissions finies à leur heure ;
+  modèle de planète avec ses leviers, empreinte d'un modèle neutre identique à l'ancienne formule, partie lancée du modèle avec
+  ses leviers et sans la météo du moment ; long hiver sans source de chaleur ; avec l'arbre, les sept outils verrouillés, la
+  météo ouverte par une colonisation de montagne, tout ouvert après deux objectifs.
+- `evo.TestFieldEffects` 41/41 : la signature (fondateurs au repos inchangés ; pelage plus clair et tronc ×1,07 au-dessus,
+  peau plus sombre et ×0,96 au-dessous ; ×1,17 au grand froid ; extrémités rougies au grand chaud, jamais chez l'ectotherme).
+- Banc de parité contre `Tools/Fixtures/Witness/7E2` : 30 parties et 30 rejeux identiques, corps et articulations identiques.
+  Coût (graine 8919, minute 30, 496 individus) : pas complet 0,421 ms (0,422 en 7E-2), champs 0,090. Affichage
+  (`frames_regulation.txt`, même partie, 2 000 animaux, en pause, signature avec / sans / avec) : 8,27 / 8,17 / 8,23 ms par
+  image depuis l'orbite, 7,71 / 7,82 / 7,81 ms près du sol, soit l'ordre du bruit (`evo.RegulationLook 0` la coupe).
+
+### Voie thermique en survie
+
+Charte des voies, version 6 (`paths_warmth.txt`, voie `Warmth`) : les fondateurs reçoivent plus (B) ou moins (A) du gène
+`Thermoregulation`. La régulation n'agit que sous la plage de confort, et les fondateurs de l'archétype y sont à l'aise jusque
+vers −11 °C (fourrure, tolérance au froid). Un premier passage à +2 °C avec eux ne mesurait donc que le coût : réguler y était
+défavorable partout (marche faible −0,27 [−0,40 ; −0,14] « au froid », −0,18 au témoin). La voie part donc de corps nus (peu
+de fourrure et de tolérance au froid : confort dès +1 °C environ). Une cible froide sans chasseur (−3 °C, herbe qui tient le froid) laissait encore
+la régulation défavorable (−0,24 et −0,29 à 10 × 3) : nourriture abondante et uniforme, la vivacité n'y sert à rien. D'où la
+cible retenue, celle où la vivacité compte : froid, nourriture abondante et un chasseur, avec pour témoin la même terre, douce.
+
+| Marche (s de B contre A, intervalle à 95 %) | Froid chassé (1000, 20 × 5) | Doux chassé (1000) | Froid (3000, 20 × 3) | Doux (3000) |
+|---|---|---|---|---|
+| Faible 0,10 → 0,35 | −0,15 [−0,31 ; +0,03] | −0,33 [−0,46 ; −0,17] | −0,03 [−0,25 ; +0,26] | −0,26 [−0,49 ; +0,07] |
+| Intermédiaire 0,35 → 0,60 | −0,07 [−0,21 ; +0,10] | +0,24 [−0,24 ; +0,95] | +0,04 [−0,18 ; +0,33] | −0,22 [−0,47 ; +0,20] |
+| Forte 0,60 → 0,90 | −0,30 [−0,47 ; −0,11] | −0,53 [−0,69 ; −0,25] | −0,41 [−0,55 ; −0,24] | −0,07 [−0,37 ; +0,37] |
+
+| Retour 0,60 → 0,30 | Doux et pauvre (cible) | Froid chassé (témoin) |
+|---|---|---|
+| Graines 1000, 20 × 5 | **+0,27 [+0,09 ; +0,46]** | +0,15 [−0,09 ; +0,45] |
+| Graines 3000, 20 × 3 | **+0,43 [+0,10 ; +0,87]** | +1,21 [−0,12 ; +3,87] |
+
+Le sens « sobriété » est vérifié sur les deux lots de graines : moins réguler paie là où la nourriture manque. Le sens
+« régulation » ne l'est pas : le froid rend la régulation faible ou intermédiaire neutre au lieu de coûteuse (de −0,33 à
+−0,15, de −0,26 à −0,03), mais réguler n'est favorable nulle part, et la régulation forte reste défavorable même au froid.
+L'entretien (`FixedCost` 0,3 du métabolisme de base par unité d'écart aux fondateurs, plus le chauffage) pèse plus que ce qu'il
+rachète (vivacité au froid, stress du froid allégé). Le mécanisme est à reprendre, comme l'instruction le demande quand une
+preuve manque : baisser la part fixe de l'entretien, ou faire payer davantage la lenteur au froid. Toute retouche change les
+gènes en jeu, donc demande une nouvelle référence et la comparaison sur 60 graines.
+
+### Reste
+
+- La voie thermique dans le sens de la régulation (ci-dessus), avant de clore la 7E.
+- Le grondement et le leurre n'ont pas de lecteur biologique avant les oreilles et les narines (7F) ; la lumière par couche, le
+  bruit émis et ambiant, les odeurs et la chaleur des corps sont prêts à être lus.
+- Le fond coloré du sol (camouflage, pigments) attend la vue de la 7F ; le sol peint ne change pas la couleur du terrain dessiné.

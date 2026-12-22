@@ -40,6 +40,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Mains (7D-1, 21/12/2026) | Un membre partage sa force entre course, prise et fouille ; l'appui est servi d'abord (une paire qui porte ne tient qu'assise, et un peu). Les extrémités mutent dans un flux dérivé de celui de la reproduction, sans l'avancer. Le terme des griffes fouisseuses reste dans la digestion des tubercules (le déplacer changerait tous les fouisseurs) ; l'extraction par les membres est un terme à part. Ailes et nageoires (21/12/2026) : une membrane et une palmure continues sur chaque paire, dans le même budget ; elles valent des niveaux des modules `Membrane` et `Fins` par des règles à part, et l'identité d'une paire ne mute toujours pas (`IdentityChance` 0) |
 | Actions des membres libres (7D-2, 21/12/2026) | Une seule charge à la fois, portée par des membres qui ne marchent pas (ni appui ni contact avec le sol). Le stock est débité à la prise, l'énergie créditée à l'ingestion ; ce qui tombe retourne au stock jusqu'à sa place, le reste est perdu. Un petit porté reste compté une fois, ne décide plus de déplacement et échappe aux chasseurs. La lutte module la capture sans tirage de plus. Aucun tirage aléatoire dans les actions : sans membres libres, une partie est identique bit à bit. Les premières (pattes retrouvées, forme dressée, mains préhensiles) sont de l'observation, prouvées dans le registre de vie |
 | Équilibre (21/12/2026) | L'ancienne formule de la queue reste celle du bipède ancien ; un corps à graphe y ajoute l'écart de levier de son centre de masse sur ses pieds (nul pour un corps converti). Le banc de la voie juge « non favorable » un témoin dont la borne haute reste sous la marge (+2 %), sans exiger un intervalle étroit du côté négatif |
+| Leviers du monde (7E-3, 22/12/2026) | Le joueur règle le milieu, jamais une lignée : ciel et saisons (global, comme le niveau de la mer), vent, météo et sol durables par case, émissions temporaires de bruit, d'odeur et de chaleur par les zones d'expérience. Un levier neutre ne change rien (banc identique à la 7E2, empreinte des modèles inchangée). Changer la durée du jour ou de l'année déplace un décalage, jamais le soleil. Les nœuds planétaires donnent des outils sans capacité ; chacun s'ouvre aussi après deux objectifs. Pas de source de chaleur dans le long hiver |
 | Effets des champs (7E-2, 21/12/2026) | Un banc de 10 graines ne dit rien des extinctions : sur 60 graines (30 minutes, prédateurs à la 5e), la 7E-1 en perd 8, la 7E-2 sans aucun effet (le seul gène ajouté change les tirages) 12, la 7E-2 complète 9. Les pénalités du sol sont réduites de moitié après cette comparaison ; elles restent mesurables dans l'expérience contrôlée. La régulation thermique est centrée sur les fondateurs (r = 0,5 : ni coût ni gain, seul le froid les ralentit). Les saisons gardent un apport annuel exactement égal ; la déclinaison de base reste 12° (le ciel d'avant) |
 | Champs du monde (7E-1, 21/12/2026) | Un champ n'est pas un facteur : il ne prend ni place de tolérance ni cause de mort. Les cadences de l'instruction sont des hypothèses : le vent passe à 10 pas et les odeurs à 4 après mesure. Les saisons tournent dès la 7E-1 (ceintures de vent), mais l'inclinaison du soleil (`SeasonTilt`) reste nulle jusqu'à ce que la 7E-2 branche la pousse et la reproduction saisonnières, avec une nouvelle référence de banc |
 | Performance (20/12/2026, après la 7A) | Les optimisations sont reportées à plus tard : les tranches suivantes avancent sans attendre les 144 images/s. L'objectif de la décision 11 (144 images/s, 2 000 individus, ×100) reste la cible de clôture de la phase 7. Chaque tranche mesure son coût (`evo.StepCost`, `frames.txt`) et ne doit pas aggraver les chiffres de la 7A sans le consigner ; `FrameBudgetMs` reste à 9 ms d'ici là |
@@ -1457,10 +1458,14 @@ cette voie.
   couche de carte. Coût mesuré en ms par pas.
 - [ ] Les facteurs ci-dessous, chacun avec un effet visible et un témoin *(en cours : champs calculés, sauvés et
   cartographiés (7E-1) ; saisons, vent, météo et sol branchés en 7E-2, chacun avec son expérience contrôlée
-  (`evo.TestFieldEffects`) ; le bruit, les odeurs et le brouillard au-delà de la chasse n'agissent que par les sens (7F))*.
+  (`evo.TestFieldEffects`) ; flèches du vent sur la carte (7E-3) ; le bruit, les odeurs et le brouillard au-delà de la chasse
+  n'agissent que par les sens (7F))*.
 - [ ] Régulation thermique continue, de l'ectotherme à l'endotherme *(en cours : gène hérité et réponse unique faits en 7E-2,
-  bilan vérifié dans les deux sens ; signature visible sur le corps en 7E-3)*.
-- [ ] Les facteurs deviennent des leviers : déblocage dans l'arbre planétaire, réglage dans l'éditeur.
+  bilan d'énergie vérifié dans les deux sens ; signature visible sur le corps en 7E-3 ; en survie (banc des voies), la
+  sobriété paie là où la nourriture manque, mais réguler davantage n'est favorable nulle part, même au froid avec un chasseur :
+  le compromis est à reprendre)*.
+- [x] Les facteurs deviennent des leviers : déblocage dans l'arbre planétaire, réglage dans l'éditeur (7E-3 : ciel et
+  saisons, vents, météo, sols, grondement, leurre, source de chaleur ; `evo.TestEdition levers`).
 
 | Facteur | Effet arcade | Concerne |
 |---|---|---|
@@ -1532,6 +1537,42 @@ Conception : [Docs/PHASE_7_MONDE.md](Docs/PHASE_7_MONDE.md), section 7E-2.
   entretien), `evo.TestActions` 51/51, `evo.TestHands` 56/56, sauvegardes v2 à v17 (dispositions inversées : même somme),
   validateur 35/35, traductions complètes.
 - Reste pour la 7E-3 : flèches du vent, signature visible de la régulation sur le corps, leviers.
+
+#### 7E-3 — Flèches du vent, signature de la régulation, leviers du monde (22/12/2026)
+
+Conception : [Docs/PHASE_7_MONDE.md](Docs/PHASE_7_MONDE.md), section 7E-3.
+
+- **Flèches du vent** sur la carte du vent (`UEvoFieldArrowsComponent`, `M_FieldArrows`) : une par case, bordée de sombre,
+  longueur et couleur selon la vitesse ; on lit de l'orbite les ceintures, leurs retours et les tourbillons.
+- **Signature de la régulation** (`FEvoRegulationLook` dans chaque jeu d'apparence) : pelage pâle et plus épais au-dessus
+  des fondateurs, peau nue et sombre au-dessous ; gonflé au froid, extrémités rougies au chaud chez qui régule. Les fondateurs
+  au repos sont inchangés ; coût d'affichage dans le bruit (`frames_regulation.txt`).
+- **Leviers** (le milieu, jamais une lignée) : ciel et saisons (outil global : inclinaison 0 à 40°, jour 1 à 12 min, année
+  10 à 60 min, sans saut du soleil), vents, météo et sols (pinceaux durables par case), grondement, leurre et source de
+  chaleur (émissions temporaires par les zones d'expérience). Sept nœuds planétaires sans capacité, chacun ouvert par une
+  découverte possible sans lui ou par deux objectifs ; pas de source de chaleur dans le long hiver.
+- **Sauvegarde v18** (témoin `EvoV17.sav`) et **modèles de planète** : les leviers durables voyagent, la météo du moment non ;
+  l'empreinte d'un modèle neutre est inchangée.
+- **Contrôles** : `evo.TestEdition levers` (outils et familles, ciel sans saut, vallée abritée lue par la carte et ses 2 542
+  flèches, bruine puis ciel clair, sable peint puis rendu, émissions, chronique, sauvegarde au milieu, modèle, long hiver,
+  deux modes), `evo.TestFieldEffects` 41/41 (signature comprise), `evo.TestFields` 18/18, `evo.TestTradeoffs` 50/50,
+  `evo.TestActions` 51/51, `evo.TestHands` 56/56, `evo.TestBodyGraph`, sauvegardes v2 à v18, validateur 35/35, traductions
+  1608/1608. `evo.TestResearch locks` et `evo.TestEdition palette` échouaient pour une raison sans lien avec les leviers (un jalon
+  atteint en 420 s donnait un choix, une paire perdue par le graphe déplaçait `Legs`, un fongivore apparu pendant l'essai) :
+  essais corrigés pour vérifier ce qu'ils annoncent.
+- **Parité** : leviers neutres, 30 parties et 30 rejeux identiques à `Tools/Fixtures/Witness/7E2` (la référence reste
+  7E2), corps et articulations identiques ; pas complet 0,421 ms à 496 individus.
+- **Voie thermique en survie** (charte des voies v6, `paths_warmth.txt`, corps nus) :
+
+| Marche (s) | Froid, un chasseur (1000 / 3000) | Doux, un chasseur (1000 / 3000) | Verdict |
+|---|---|---|---|
+| Régulation faible 0,10 → 0,35 | −0,15 / −0,03 | **−0,33** / −0,26 | le froid annule le coût, sans avantage |
+| Intermédiaire 0,35 → 0,60 | −0,07 / +0,04 | +0,24 / −0,22 | non tranché |
+| Forte 0,60 → 0,90 | **−0,30** / **−0,41** | **−0,53** / −0,07 | défavorable même au froid |
+| Retour 0,60 → 0,30 (doux et pauvre / froid) | **+0,27** / **+0,43** | +0,15 / +1,21 | conforme |
+
+  Seul le sens « sobriété » est vérifié. Le compromis (entretien contre vivacité et stress du froid) est à reprendre avant de
+  clore la 7E ; toute retouche demandera une nouvelle référence et 60 graines.
 
 ### 7F — Sensorium et perception individuelle
 

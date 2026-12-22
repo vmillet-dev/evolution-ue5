@@ -92,6 +92,9 @@ public:
 		return nullptr;
 	}
 
+	/** A tool on the whole planet (sea level, sky and seasons): prepared and applied from the tool bar, always confirmed. */
+	bool IsGlobalTool() const;
+
 	/** Brush radius in cells. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effect", meta = (ClampMin = "0", ClampMax = "12"))
 	float RadiusCells = 2.f;

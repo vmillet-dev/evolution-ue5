@@ -615,4 +615,60 @@ void FEvoContentBuilder::BuildTextures()
 		const float Trail3 = Segment(X, Y, 88.f, 70.f, 54.f, 104.f, 7.f);
 		return FMath::Max(FMath::Max(Rock, Trail1), FMath::Max(Trail2, Trail3));
 	});
+	// Levers of the world (phase 7E-3).
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Sky"), Size, [](float X, float Y)
+	{
+		// A sun on its tilted yearly course.
+		const float Orbit = Ellipse(X, Y, 64.f, 66.f, 52.f, 22.f, -18.f) * (1.f - Ellipse(X, Y, 64.f, 66.f, 45.f, 15.f, -18.f));
+		return FMath::Max(Orbit, Circle(X, Y, 98.f, 52.f, 15.f));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Wind"), Size, [](float X, float Y)
+	{
+		auto Gust = [X, Y](float Level, float Start, float End)
+		{
+			return X > Start && X < End ? Fill(FMath::Abs(Y - Level - 5.f * FMath::Sin((X - Start) * 0.09f)) - 4.5f) : 0.f;
+		};
+		const float Curl = Circle(X, Y, 96.f, 34.f, 13.f) * (1.f - Circle(X, Y, 96.f, 34.f, 6.f)) * (Y > 34.f || X < 96.f ? 1.f : 0.f);
+		return FMath::Max3(FMath::Max(Gust(34.f, 12.f, 96.f), Curl), Gust(64.f, 22.f, 116.f), Gust(94.f, 12.f, 86.f));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Weather"), Size, [](float X, float Y)
+	{
+		// A sun half behind a cloud: skies made clearer or wetter.
+		float Sun = Circle(X, Y, 44.f, 44.f, 18.f);
+		for (int32 Ray = 0; Ray < 6; ++Ray)
+		{
+			const float A = FMath::DegreesToRadians(150.f + Ray * 30.f);
+			Sun = FMath::Max(Sun, Segment(X, Y, 44.f + FMath::Cos(A) * 26.f, 44.f + FMath::Sin(A) * 26.f, 44.f + FMath::Cos(A) * 36.f, 44.f + FMath::Sin(A) * 36.f, 6.f));
+		}
+		const float Cloud = FMath::Max(FMath::Max3(Circle(X, Y, 58.f, 78.f, 18.f), Circle(X, Y, 80.f, 66.f, 24.f), Circle(X, Y, 102.f, 80.f, 16.f)), FilledRect(X, Y, 46.f, 78.f, 112.f, 96.f));
+		return FMath::Max(Sun * (1.f - Cloud), Cloud);
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Ground"), Size, [](float X, float Y)
+	{
+		// Strata of different grounds, grains in the top one.
+		const float Layers = FMath::Max3(FilledRect(X, Y, 14.f, 30.f, 114.f, 50.f), FilledRect(X, Y, 14.f, 58.f, 114.f, 78.f), FilledRect(X, Y, 14.f, 86.f, 114.f, 106.f));
+		const float Grains = FMath::Max3(Circle(X, Y, 34.f, 40.f, 4.f), Circle(X, Y, 64.f, 40.f, 4.f), Circle(X, Y, 94.f, 40.f, 4.f));
+		return Layers * (1.f - Grains);
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Noise"), Size, [](float X, float Y)
+	{
+		// Waves of sound from a point.
+		const float D = FVector2f(X - 30.f, Y - 64.f).Size();
+		const bool bAhead = X > 30.f && FMath::Abs(Y - 64.f) < (X - 30.f) * 1.2f;
+		const float Rings = bAhead ? FMath::Max3(Fill(FMath::Abs(D - 34.f) - 5.f), Fill(FMath::Abs(D - 58.f) - 5.f), Fill(FMath::Abs(D - 82.f) - 5.f)) : 0.f;
+		return FMath::Max(Circle(X, Y, 30.f, 64.f, 13.f), Rings);
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_Scent"), Size, [](float X, float Y)
+	{
+		// Three wisps rising from a source.
+		auto Wisp = [X, Y](float Base) { return Y > 22.f && Y < 92.f ? Fill(FMath::Abs(X - Base - 8.f * FMath::Sin(Y * 0.11f)) - 4.5f) : 0.f; };
+		return FMath::Max(FMath::Max3(Wisp(40.f), Wisp(64.f), Wisp(88.f)), Ellipse(X, Y, 64.f, 104.f, 36.f, 9.f, 0.f));
+	});
+	CreateTexture(TEXT("/Game/UI/Icons/T_Icon_HeatSource"), Size, [](float X, float Y)
+	{
+		// A flame over a stone.
+		const float Flame = FMath::Max(Ellipse(X, Y, 64.f, 66.f, 22.f, 30.f, 0.f), Triangle(X, Y, { 44.f, 62.f }, { 84.f, 62.f }, { 66.f, 14.f }));
+		const float Core = Ellipse(X, Y, 64.f, 74.f, 9.f, 14.f, 0.f);
+		return FMath::Max(Flame * (1.f - Core), Ellipse(X, Y, 64.f, 106.f, 42.f, 10.f, 0.f));
+	});
 }

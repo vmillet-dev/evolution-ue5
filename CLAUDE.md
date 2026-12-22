@@ -129,6 +129,20 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   in words on hover (`DescribeFieldMap`, with the followed animal's thermal response). Bench reference since then:
   `Tools/Fixtures/Witness/7E2`. Survival needs 60 seeds (`evo.Bench 30 30 5 0` and `evo.Bench 30 30 5 0 3000`): 10 seeds
   are noise, and a gene added changes every game.
+  Phase 7E-3 (`Simulation/EvoSimulationLevers.cpp`, `Powers/EvoPowerActionLevers.cpp`): levers of the world, the milieu and
+  never a lineage. `DA_Tool_Sky` (`UEvoAction_SetSky`, a global tool like the sea level: `UEvoPowerAction::IsGlobal` /
+  `CancelSettings`, `UEvoPowerDefinition::IsGlobalTool`; tilt, day and year length, `FEvoSkyLevers` shifts keep the sun and
+  the year continuous), brushes `DA_Tool_Wind` / `Weather` / `Ground` (lasting `WindSetting`, `WeatherSetting`, `GroundPaint`
+  per cell, empty until touched), emissions `DA_Tool_Noise` / `Scent` / `Heat` (`UEvoAction_FieldEmission` through
+  `FEvoExperimentZone::NoiseEmission` / `ScentEmission` / `HeatEmission`). Planetary nodes of `DA_ResearchTree` open them;
+  the content builder appends tools, nodes and palettes to existing assets. Saved v18 (`Sky`, `CellLevers`; fixture
+  `EvoV17.sav`) and in `FEvoPlanetModel` (neutral levers keep the old `Print`). Untouched levers leave the bench identical.
+  Wind arrows on the wind map (`UEvoFieldArrowsComponent`, `M_FieldArrows`); signature of the regulation on the body
+  (`FEvoRegulationLook` in each visual set: coat or bare skin, raised in the cold, extremities flushed in the heat).
+  `evo.TestEdition levers` (`levers.txt`, also in `edition.txt`), `evo.Regulation <0..1> [heat <degrees>]` and
+  `levers_views.txt` (captures), `evo.RegulationLook 0|1` with `frames_regulation.txt` (display cost in the same game: frame
+  costs vary a lot from one session to the next), warmth path of the path catalog (version 6, `paths_warmth.txt`, bare
+  founders: the archetype's are at ease down to about -11 degrees, so regulation only acts in deeper cold).
 - There are no unit tests. Verification = scripted runs (`Tools/Scripts/*.txt`: console commands plus
   `wait <seconds>` lines; `features.txt` tours flora, herds, predators and heatmaps) and the headless bench
   `evo.Bench <seeds> <minutes> [predatorMinute] [checkDeterminism]` (`bench.txt`, `bench_predators.txt`,

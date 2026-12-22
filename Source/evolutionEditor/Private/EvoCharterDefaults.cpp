@@ -274,7 +274,7 @@ bool EvoCharterDefaults::Upgrade(UEvoFormCatalog& Catalog)
 bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 {
 	using namespace EvoCharterDefaultsPrivate;
-	constexpr int32 Version = 5;
+	constexpr int32 Version = 6;
 	if (Catalog.DefaultsVersion >= Version) { return false; }
 	TArray<FEvoPath> Newer;
 	using Genes = TMap<FName, float>;
@@ -536,6 +536,36 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 		Step(Steps, TEXT("FreeHands"), TEXT("Les membres avant quittent le sol : porter la nourriture et les petits"), Knuckles, Free,
 			Place(TEXT("herbe haute et un chasseur"), 16.f, 0.39f, 1.f, 1), Place(TEXT("plaine rase"), 17.f, 0.33f, 0.6f), TEXT("CarryGrasp")).Background = Upright;
 		if (FEvoPath* Path = Catalog.Paths.FindByPredicate([](const FEvoPath& P) { return P.Id == TEXT("Upright"); }))
+		{
+			for (FEvoPathStep& Existing : Path->Steps)
+			{
+				const FEvoPathStep* Runnable = Steps.Find(Existing.Id);
+				if (Runnable && !Existing.Waiting.IsEmpty()) { Existing = *Runnable; }
+			}
+		}
+	}
+	// Version 6 (phase 7E-3): the regulation of heat exists since 7E-2 (gene Thermoregulation, trait Regulation). The steps of the
+	// warmth path can be run: more regulation against less in a cold land with plenty of food (target) and in a mild, poor one
+	// (control), then the way back to sobriety the other way round. The regulation only acts below the comfort range: the founders
+	// of the archetype are at ease down to about -11 degrees (coat and cold tolerance), so the path is run on bare bodies (comfort
+	// from about +1 degree), and the grass of the cold land stands the cold (a first run at +2 degrees with the founders' coat felt
+	// no cold at all: regulation was a pure cost there). Steps the owner changed are kept.
+	if (Catalog.DefaultsVersion < 6)
+	{
+		// Activity is worth something where speed is: a hunter on the island. The control is the same land without the cold.
+		FEvoPathEnvironment ColdHunted = Place(TEXT("froid, nourriture abondante, un chasseur"), -3.f, 0.6f, 1.f, 1);
+		ColdHunted.Settings.Add(TEXT("PlantTemperatureTolerance"), 40.f);
+		FEvoPathEnvironment MildHunted = Place(TEXT("doux, nourriture abondante, un chasseur"), 16.f, 0.6f, 1.f, 1);
+		MildHunted.Settings.Add(TEXT("PlantTemperatureTolerance"), 40.f);
+		const FEvoPathEnvironment MildPoor = Place(TEXT("doux et pauvre"), 16.f, 0.45f, 0.15f);
+		const FEvoPathVariant Bare = Variant({ { TEXT("ColdTolerance"), 0.05f }, { TEXT("Fur"), 0.1f } });
+		auto Regulation = [&Variant](float Value) { return Variant({ { TEXT("Thermoregulation"), Value } }); };
+		FEvoPath Steps;
+		Step(Steps, TEXT("Weak"), TEXT("Régulation faible : rester assez vif pour fuir quand le froid tombe"), Regulation(0.1f), Regulation(0.35f), ColdHunted, MildHunted, TEXT("Trait.Regulation")).Background = Bare;
+		Step(Steps, TEXT("Medium"), TEXT("Régulation intermédiaire"), Regulation(0.35f), Regulation(0.6f), ColdHunted, MildHunted, TEXT("Trait.Regulation")).Background = Bare;
+		Step(Steps, TEXT("Strong"), TEXT("Régulation forte : actif par grand froid, mais coûteux"), Regulation(0.6f), Regulation(0.9f), ColdHunted, MildHunted, TEXT("Trait.Regulation")).Background = Bare;
+		Step(Steps, TEXT("Return"), TEXT("Retour à la sobriété : moins réguler quand la nourriture manque"), Regulation(0.6f), Regulation(0.3f), MildPoor, ColdHunted, TEXT("Trait.Regulation")).Background = Bare;
+		if (FEvoPath* Path = Catalog.Paths.FindByPredicate([](const FEvoPath& P) { return P.Id == TEXT("Warmth"); }))
 		{
 			for (FEvoPathStep& Existing : Path->Steps)
 			{

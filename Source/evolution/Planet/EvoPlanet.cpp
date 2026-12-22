@@ -9,6 +9,7 @@
 #include "Planet/EvoGroundCoverComponent.h"
 #include "Planet/EvoCloudLayerComponent.h"
 #include "Planet/EvoBrushPreviewComponent.h"
+#include "Planet/EvoFieldArrowsComponent.h"
 #include "Planet/EvoAmbientLifeComponent.h"
 #include "Planet/EvoCellParticlesComponent.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
@@ -58,6 +59,9 @@ AEvoPlanet::AEvoPlanet()
 
 	BrushPreview = CreateDefaultSubobject<UEvoBrushPreviewComponent>(TEXT("BrushPreview"));
 	BrushPreview->SetupAttachment(Root);
+
+	FieldArrows = CreateDefaultSubobject<UEvoFieldArrowsComponent>(TEXT("FieldArrows"));
+	FieldArrows->SetupAttachment(Root);
 
 	using namespace EvoPlanetPrivate;
 

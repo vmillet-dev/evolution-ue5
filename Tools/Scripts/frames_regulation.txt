@@ -1,0 +1,32 @@
+# Phase 7E-3: cost of the signature of the regulation on the bodies, in the same game (seed 8919 at minute 30, 2 000 animals,
+# paused so that only the drawing counts): from orbit and near the ground, with the signature, without it, then with it again.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\frames_regulation.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Camera 2.2 20 40
+wait 3
+evo.RegulationLook 1
+evo.FrameCost 12 2000 0
+wait 17
+evo.RegulationLook 0
+evo.FrameCost 12 2000 0
+wait 17
+evo.RegulationLook 1
+evo.FrameCost 12 2000 0
+wait 17
+evo.Camera 0.06 10 -150
+wait 3
+evo.RegulationLook 1
+evo.FrameCost 12 2000 0
+wait 17
+evo.RegulationLook 0
+evo.FrameCost 12 2000 0
+wait 17
+evo.RegulationLook 1
+evo.FrameCost 12 2000 0
+wait 17
+evo.Quit

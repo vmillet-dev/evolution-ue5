@@ -17,6 +17,9 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Powers/EvoPowerAction.h"
 #include "Planet/EvoHexGrid.h"
+#include "Creatures/EvoCreatureVisualSet.h"
+#include "Core/EvoPlayerController.h"
+#include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "UObject/Package.h"
@@ -412,6 +415,34 @@ namespace EvoFieldEffectTests
 			Check(Maps > 0 && Read == Maps && bRange && Sim->ComputeFieldChecksum() == Before, FString::Printf(TEXT("maps: %d of %d read, values in range %d, fields unchanged %d"), Read, Maps, bRange, Sim->ComputeFieldChecksum() == Before));
 		}
 
+		// --- Signature of the regulation on the body (phase 7E-3): the look the renderer draws from the thermal response. The
+		// founders at rest look as before; a coat thickens and pales above them, bare dark skin below; a regulating body raises its
+		// coat in the cold and flushes its extremities in the heat, a body that does not regulate does neither.
+		{
+			const FEvoRegulationLook Look;
+			const FLinearColor Base(0.5f, 0.35f, 0.2f);
+			auto Luminance = [](const FLinearColor& C) { return 0.2126f * C.R + 0.7152f * C.G + 0.0722f * C.B; };
+			FLinearColor Rest, Ends;
+			float Girth = 0.f;
+			Look.Apply(Base, Look.Neutral, 0.f, 0.f, Rest, Ends, Girth);
+			Check(Rest == Base && Ends == Base && Girth == 1.f, TEXT("signature: the founders at rest look different"));
+			FLinearColor EndoBody, EndoEnds, EctoBody, EctoEnds;
+			float EndoGirth = 0.f, EctoGirth = 0.f;
+			Look.Apply(Base, 1.f, 0.f, 0.f, EndoBody, EndoEnds, EndoGirth);
+			Look.Apply(Base, 0.f, 0.f, 0.f, EctoBody, EctoEnds, EctoGirth);
+			Check(Luminance(EndoBody) > Luminance(Base) && EndoGirth > 1.f && Luminance(EctoBody) < Luminance(Base) && EctoGirth < 1.f,
+				FString::Printf(TEXT("signature: coat %.3f (girth %.3f), bare skin %.3f (girth %.3f), base %.3f"), Luminance(EndoBody), EndoGirth, Luminance(EctoBody), EctoGirth, Luminance(Base)));
+			FLinearColor HotBody, HotEnds, CoolEnds, Unused;
+			float ColdGirth = 0.f, Ignored = 0.f;
+			Look.Apply(Base, 1.f, 0.f, 1.f, HotBody, HotEnds, Ignored);
+			Look.Apply(Base, 0.f, 0.f, 1.f, Unused, CoolEnds, Ignored);
+			Look.Apply(Base, 1.f, 1.f, 0.f, Unused, Unused, ColdGirth);
+			Check(HotEnds.R - HotEnds.G > HotBody.R - HotBody.G + 0.1f && CoolEnds == EctoBody && ColdGirth > EndoGirth,
+				FString::Printf(TEXT("signature: flushed ends (r-g %.2f, body %.2f), ectotherm ends unchanged %d, girth raised in the cold %.3f > %.3f"),
+					HotEnds.R - HotEnds.G, HotBody.R - HotBody.G, CoolEnds == EctoBody, ColdGirth, EndoGirth));
+			UE_LOG(LogEvolution, Display, TEXT("  effects: signature coat girth x%.3f, bare skin x%.3f, raised in full cold x%.3f; flushed ends in full heat r-g %.2f"), EndoGirth, EctoGirth, ColdGirth, HotEnds.R - HotEnds.G);
+		}
+
 		W = Kept;
 		Sim->DevCalendar(Sim->GetStepCount());
 		Sim->RestoreSnapshot(Sim->GetLevel(), Original);
@@ -421,5 +452,40 @@ namespace EvoFieldEffectTests
 
 	static FAutoConsoleCommandWithWorldAndArgs TestCommand(TEXT("evo.TestFieldEffects"), TEXT("evo.TestFieldEffects: what the living read of the fields (wind, fire, seasons, ground, heat, fog), one controlled experiment each (PASSED / FAILED)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>&, UWorld* World) { Run(World); }));
+
+	/** Sets the regulation gene of the followed animal (disposable world), and optionally warms or cools its cell for two minutes:
+	 *  the signature of the regulation as the game draws it (levers_views.txt). */
+	static void Regulation(const TArray<FString>& Args, UWorld* World)
+	{
+		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoGenomeConfig* Genomes = Sim ? Sim->GetGenomeConfig() : nullptr;
+		const APlayerController* Player = World ? World->GetFirstPlayerController() : nullptr;
+		const AEvoPlayerController* Controller = Cast<AEvoPlayerController>(Player);
+		const FEvoCreature* C = Sim && Controller ? Sim->FindCreature(Controller->GetFollowedCreature()) : nullptr;
+		const int32 Gene = Genomes ? Genomes->FindGene(TEXT("Thermoregulation")) : INDEX_NONE;
+		if (!C || Gene == INDEX_NONE || Args.IsEmpty()) { UE_LOG(LogEvolution, Display, TEXT("evo.Regulation <0..1> [heat <degrees>]: follow an animal first (evo.Podium)")); return; }
+		FEvoGenome Genome = C->Genome;
+		Genome.Genes[Gene] = FMath::Clamp(FCString::Atof(*Args[0]), 0.f, 1.f);
+		const int32 Id = C->Id, Cell = C->Cell;
+		Sim->DevSetGenome(Id, Genome);
+		if (Args.Num() >= 3 && Args[1] == TEXT("heat"))
+		{
+			FEvoExperimentZone Zone;
+			Zone.CenterCell = Cell;
+			Zone.RadiusCells = 1.5f;
+			Zone.Duration = 120.f;
+			Zone.HeatEmission = FCString::Atof(*Args[2]);
+			Zone.Label = NSLOCTEXT("EvoFields", "DevHeat", "Heat source");
+			Sim->AddExperimentZone(Zone);
+			Sim->DevRefreshHeat();
+		}
+		C = Sim->FindCreature(Id);
+		const FEvoThermalResponse R = C ? Sim->EvaluateThermal(C->Phenotype, C->Cell, C->Layer) : FEvoThermalResponse();
+		UE_LOG(LogEvolution, Display, TEXT("evo.Regulation: creature %d regulation %.2f, felt %.1f deg, cold %.2f, heat %.2f, activity %.2f, upkeep %.3f/s"),
+			Id, R.Regulation, R.Felt, R.Cold, R.Heat, R.Activity, R.Upkeep);
+	}
+
+	static FAutoConsoleCommandWithWorldAndArgs RegulationCommand(TEXT("evo.Regulation"), TEXT("evo.Regulation <0..1> [heat <degrees>]: regulation gene of the followed animal, and a heat source on its cell (disposable world)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Regulation));
 }
 #endif

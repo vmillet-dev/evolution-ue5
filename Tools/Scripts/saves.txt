@@ -16,6 +16,12 @@ evo.Skip 120
 evo.Lineage
 evo.Events 2
 evo.Stats
+# Version 17 before the levers of the world (phase 7E-3): the config's sky and calendar, nothing sheltered nor painted
+evo.Load EvoV17
+evo.Checksum
+evo.Fields
+evo.Skip 120
+evo.Stats
 # Version 16 before the fields of the world (phase 7E): no scent nor call, weather and ground computed at loading
 evo.Load EvoV16
 evo.Fields

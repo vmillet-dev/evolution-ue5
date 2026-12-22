@@ -127,6 +127,13 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	SeaLevel = 0.f;
 	Ground.Reset();
 	HumiditySetting.Reset();
+	SkyLevers = FEvoSkyLevers();
+	WindSetting.Reset();
+	WeatherSetting.Reset();
+	GroundPaint.Reset();
+	ZoneNoise.Reset();
+	ZoneHeat.Reset();
+	ZoneScents.Reset();
 	for (FEvoPlanting& Planting : Plantings) { Planting.Cover.Reset(); }
 	RefreshFeatureLayers();
 	ConsumersStep = -1;
@@ -187,6 +194,17 @@ uint32 FEvoPlanetModel::Print() const
 	uint32 Hash = FCrc::MemCrc32(Altitude.GetData(), Altitude.Num() * sizeof(float));
 	Hash = FCrc::MemCrc32(TemperatureOffset.GetData(), TemperatureOffset.Num() * sizeof(float), Hash);
 	Hash = FCrc::MemCrc32(HumiditySetting.GetData(), HumiditySetting.Num() * sizeof(float), Hash);
+	// Levers of the world (phase 7E-3) only once touched: the records of models made before them keep their print.
+	if (SeasonTilt >= 0.f || DaySeconds > 0.f || YearSeconds > 0.f)
+	{
+		const float Sky[3] = { SeasonTilt, DaySeconds, YearSeconds };
+		Hash = FCrc::MemCrc32(Sky, sizeof(Sky), Hash);
+	}
+	for (const FEvoModelLayer& Layer : Levers)
+	{
+		Hash = FCrc::StrCrc32(*Layer.Id.ToString(), Hash);
+		Hash = FCrc::MemCrc32(Layer.Values.GetData(), Layer.Values.Num() * sizeof(float), Hash);
+	}
 	return FMath::Max(1u, Hash);
 }
 
@@ -211,6 +229,11 @@ void UEvoSimulationSubsystem::CapturePlanet(FEvoPlanetModel& Out) const
 			Layer.Values = FactorOffsets[F];
 		}
 	}
+	// Levers of the world (phase 7E-3): lasting, so part of the model; the weather of the moment and the trails are not.
+	Out.SeasonTilt = SkyLevers.SeasonTilt;
+	Out.DaySeconds = SkyLevers.DaySeconds;
+	Out.YearSeconds = SkyLevers.YearSeconds;
+	CaptureCellLevers(Out.Levers);
 }
 
 void UEvoSimulationSubsystem::ChoosePlanet(FName World)
@@ -281,6 +304,11 @@ void UEvoSimulationSubsystem::StartGame(UEvoLevelDefinition* InLevel, const FEvo
 			const int32 F = FindFactor(Layer.Id);
 			if (F != INDEX_NONE) { Take(FactorOffsets[F], Layer.Values); }
 		}
+		// Its levers too (phase 7E-3): the sky and calendar it was shaped with, its sheltered valleys, wet coasts and painted grounds.
+		SkyLevers.SeasonTilt = Shape.SeasonTilt;
+		SkyLevers.DaySeconds = Shape.DaySeconds;
+		SkyLevers.YearSeconds = Shape.YearSeconds;
+		RestoreCellLevers(Shape.Levers);
 		Setup.ModelPrint = Shape.Print();
 	}
 	StartModel = MoveTemp(Shape);
@@ -884,7 +912,7 @@ TArray<FEvoHeatmapLayer> UEvoSimulationSubsystem::GetHeatmapLayers() const
 	};
 	AddField(NSLOCTEXT("EvoUI", "FieldDaylight", "Daylight"), NSLOCTEXT("EvoUI", "FieldDaylightKey", "Light of the sky: black night  >  white full sun (clouds dim it)"), EEvoFieldMap::Daylight);
 	AddField(NSLOCTEXT("EvoUI", "FieldPhotoperiod", "Day length"), NSLOCTEXT("EvoUI", "FieldPhotoperiodKey", "Share of the day in sunlight: dark long nights  >  bright long days"), EEvoFieldMap::Photoperiod);
-	AddField(NSLOCTEXT("EvoUI", "FieldWind", "Wind"), NSLOCTEXT("EvoUI", "FieldWindKey", "Wind speed: dark calm  >  bright strong"), EEvoFieldMap::Wind);
+	AddField(NSLOCTEXT("EvoUI", "FieldWind", "Wind"), NSLOCTEXT("EvoUI", "FieldWindArrowsKey", "Wind speed: dark calm  >  bright strong; the arrows show where it blows"), EEvoFieldMap::Wind);
 	AddField(NSLOCTEXT("EvoUI", "FieldWeather", "Weather"), NSLOCTEXT("EvoUI", "FieldWeatherKey", "Grey fog · blue rain · violet storm"), EEvoFieldMap::Weather);
 	AddField(NSLOCTEXT("EvoUI", "FieldNoise", "Animal noise"), NSLOCTEXT("EvoUI", "FieldNoiseKey", "Steps and calls: dark silence  >  bright loud"), EEvoFieldMap::NoiseEmitted);
 	AddField(NSLOCTEXT("EvoUI", "FieldAmbient", "Ambient noise"), NSLOCTEXT("EvoUI", "FieldAmbientKey", "Waves, rain and thunder that cover other sounds: dark quiet  >  bright loud"), EEvoFieldMap::NoiseAmbient);
@@ -1378,6 +1406,8 @@ FEvoExperimentZone UEvoSimulationSubsystem::GetLocalEffects(int32 Cell) const
 		Local.HuntingFactor = ZoneHunting[Cell];
 		Local.Competition = ZoneCompetition[Cell];
 		Local.bDarkness = ZoneDark[Cell] != 0;
+		Local.NoiseEmission = GetZoneNoise(Cell);
+		Local.HeatEmission = GetZoneHeat(Cell);
 	}
 	return Local;
 }
@@ -1415,6 +1445,12 @@ void UEvoSimulationSubsystem::RebuildZoneLayers()
 	ZoneCompetition.Init(1.f, N);
 	ZoneDark.Init(0, N);
 	ZoneOfCell.Init(INDEX_NONE, N);
+	// Emissions of the fields (phase 7E-3): only allocated while a zone emits, so a game without them reads nothing new.
+	const bool bNoise = Zones.ContainsByPredicate([](const FEvoExperimentZone& Z) { return Z.NoiseEmission != 0.f; });
+	const bool bHeat = Zones.ContainsByPredicate([](const FEvoExperimentZone& Z) { return Z.HeatEmission != 0.f; });
+	if (bNoise) { ZoneNoise.Init(0.f, N); } else { ZoneNoise.Reset(); }
+	if (bHeat) { ZoneHeat.Init(0.f, N); } else { ZoneHeat.Reset(); }
+	ZoneScents.Reset();
 	TArray<int32> Cells;
 	TArray<float> Weights;
 	for (FEvoExperimentZone& Zone : Zones)
@@ -1425,6 +1461,12 @@ void UEvoSimulationSubsystem::RebuildZoneLayers()
 			continue;
 		}
 		Grid->GatherCellsInRadius(Zone.CenterCell, Zone.GetCurrentRadius(), Cells, Weights);
+		int32 ScentChannel = INDEX_NONE;
+		if (Zone.ScentEmission > 0.f && Config)
+		{
+			ScentChannel = Config->Fields.Scent.Channels.IndexOfByPredicate([&Zone](const FEvoScentChannel& C) { return C.Id == Zone.ScentChannel; });
+			if (ScentChannel >= WorldFields.ScentSources.Num()) { ScentChannel = INDEX_NONE; }
+		}
 		for (int32 K = 0; K < Cells.Num(); ++K)
 		{
 			const int32 Cell = Cells[K];
@@ -1437,8 +1479,13 @@ void UEvoSimulationSubsystem::RebuildZoneLayers()
 			ZoneCompetition[Cell] = FMath::Min(8.f, ZoneCompetition[Cell] * FMath::Lerp(1.f, Zone.Competition, W));
 			ZoneDark[Cell] |= Zone.bDarkness ? 1 : 0;
 			ZoneOfCell[Cell] = Zone.Id;
+			if (bNoise) { ZoneNoise[Cell] += Zone.NoiseEmission * W; }
+			if (bHeat) { ZoneHeat[Cell] += Zone.HeatEmission * W; }
+			if (ScentChannel != INDEX_NONE && W > 0.f) { ZoneScents.Add({ Cell, ScentChannel, Zone.ScentEmission * W }); }
 		}
 	}
+	// The ambient noise is derived from the wind, the weather and these emissions: drawn again now (nothing advances).
+	if (WorldFields.IsReady() && WorldFields.NoiseAmbient.Num() == N && NextToWater.Num() == N) { ComputeAmbientNoise(); }
 }
 
 void UEvoSimulationSubsystem::UpdateExperiments(float Dt)

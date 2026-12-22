@@ -13,9 +13,16 @@ EEvoToolFamily UEvoPowerDefinition::GetFamily() const
 	{
 		return EEvoToolFamily::Disturbance;
 	}
-	if (FindAction<UEvoAction_ModifyAltitude>() || FindAction<UEvoAction_Sculpt>() || FindAction<UEvoAction_SeaLevel>()) { return EEvoToolFamily::Terrain; }
-	if (FindAction<UEvoAction_ModifyHumidity>() || FindAction<UEvoAction_ModifyTemperature>() || FindAction<UEvoAction_SetClimate>() || FindAction<UEvoAction_ModifyFactor>()) { return EEvoToolFamily::Climate; }
+	if (FindAction<UEvoAction_FieldEmission>()) { return EEvoToolFamily::Laboratory; }
+	if (FindAction<UEvoAction_ModifyAltitude>() || FindAction<UEvoAction_Sculpt>() || FindAction<UEvoAction_SeaLevel>() || FindAction<UEvoAction_PaintGround>()) { return EEvoToolFamily::Terrain; }
+	if (FindAction<UEvoAction_ModifyHumidity>() || FindAction<UEvoAction_ModifyTemperature>() || FindAction<UEvoAction_SetClimate>() || FindAction<UEvoAction_ModifyFactor>()
+		|| FindAction<UEvoAction_SetSky>() || FindAction<UEvoAction_SetWind>() || FindAction<UEvoAction_SetWeather>()) { return EEvoToolFamily::Climate; }
 	if (FindAction<UEvoAction_AddPlants>() || FindAction<UEvoAction_Plant>() || FindAction<UEvoAction_GrowTrees>() || FindAction<UEvoAction_ModifyFertility>()) { return EEvoToolFamily::Vegetation; }
 	if (FindAction<UEvoAction_IntroduceSpecies>()) { return EEvoToolFamily::Wildlife; }
 	return EEvoToolFamily::Disturbance;
+}
+
+bool UEvoPowerDefinition::IsGlobalTool() const
+{
+	return Actions.ContainsByPredicate([](const UEvoPowerAction* Action) { return Action && Action->IsGlobal(); });
 }
