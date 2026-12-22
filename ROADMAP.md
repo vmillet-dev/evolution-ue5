@@ -45,6 +45,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Champs du monde (7E-1, 21/12/2026) | Un champ n'est pas un facteur : il ne prend ni place de tolérance ni cause de mort. Les cadences de l'instruction sont des hypothèses : le vent passe à 10 pas et les odeurs à 4 après mesure. Les saisons tournent dès la 7E-1 (ceintures de vent), mais l'inclinaison du soleil (`SeasonTilt`) reste nulle jusqu'à ce que la 7E-2 branche la pousse et la reproduction saisonnières, avec une nouvelle référence de banc |
 | Performance (20/12/2026, après la 7A) | Les optimisations sont reportées à plus tard : les tranches suivantes avancent sans attendre les 144 images/s. L'objectif de la décision 11 (144 images/s, 2 000 individus, ×100) reste la cible de clôture de la phase 7. Chaque tranche mesure son coût (`evo.StepCost`, `frames.txt`) et ne doit pas aggraver les chiffres de la 7A sans le consigner ; `FrameBudgetMs` reste à 9 ms d'ici là |
 | Performance (22/12/2026) | La fluidité passe avant la vitesse : à ×10 et ×100, le jeu vise 144 images/s et la simulation prend le temps qui reste (`TargetFrameRate`). Les plantes et les créatures n'éclairent plus leur entourage par rebond. L'interface reste redessinée à chaque image. Faire tourner la simulation à côté de l'affichage, pour un vrai ×100, est reporté (`Docs/PLAN_FIL_SIMULATION.md`) |
+| Interface (22/12/2026, [Docs/INTERFACE.md](Docs/INTERFACE.md)) | Charte « Verre » et HUD « Horizon ». Plus aucun aperçu 2D d'un animal. Échap fige tout ; Espace arrête seulement le temps. Avant un geste, l'interface montre toujours ce qui est en jeu, jamais le résultat. Pas de nom d'animal ni de sauvegardes multiples dans le premier lot. L'image du jeu (« planète-jouet colorée ») ne change pas |
 
 ## Acquis (prototype actuel)
 
@@ -1688,6 +1689,30 @@ bouton Generate Meshes ; archive Blender optionnelle `Tools/Art/Blender/flora.bl
 - [x] Plantes à nourriture refaites dans le générateur : fruits (ronds, grappes, gousses), feuillages bas, épis (blé
   barbu, panaches, épillets), plantes à tubercules (rosette, feuilles en cœur, feuilles raides), tapis d'algues,
   pousses, varech, coraux (corne de cerf, cerveau, table) ; 25 modèles, recettes ajoutées à l'asset existant.
+
+## Refonte de l'interface (chantier transversal, 12/2026)
+
+Une interface adulte et sobre, posée sur deux bords : le centre de l'écran reste au monde. Marche à suivre, maquettes, bugs et règles :
+[Docs/INTERFACE.md](Docs/INTERFACE.md). Choix du propriétaire (22/12/2026) : charte **Verre** (vitre sombre et fine, police Jost, ivoire
+et bleu glacier, braise pour le danger seulement) et HUD **Horizon** (une ligne en bas, quelques repères en haut). Un animal se montre
+toujours en 3D.
+
+Premier lot, sur la branche `interface/lot-1`, une étape par commit :
+
+- [x] Étape 0 : planches, fiches et inventaire lus ; références « avant » prises. *(captures dans `Saved/UI/avant-lot-1` ; 2 000 animaux,
+  1600 × 900 : 3,96 à 4,05 ms par image avec l'interface actuelle (`frames_ui.txt`), 4,06 / 4,09 / 3,83 ms en orbite, à mi-hauteur et au
+  sol (`frames_quick.txt`))*
+- [ ] Étape 1 : bugs qui n'attendent pas le nouveau style (pause qui fige tout, partie gardée avant de quitter, annonces, arbre de recherche).
+- [ ] Étape 2 : socle du style (Data Asset, police, pièces communes, pictogrammes au trait, coût du flou mesuré).
+- [ ] Étape 3 : portraits 3D des espèces et petite planète, coût mesuré, montrés au propriétaire avant la suite.
+- [ ] Étape 4 : le HUD au repos.
+- [ ] Étape 5 : barre d'outils en six familles, réglages et leviers sur un plateau de taille fixe.
+- [ ] Étape 6 : trouver les animaux, carte de l'animal reliée à lui.
+- [ ] Étape 7 : lentilles et nouvelles.
+- [ ] Étape 8 : la pause en Verre.
+- [ ] Étape 9 : anciens widgets retirés, documents à jour, captures à côté des planches.
+
+Lots suivants : fiches de l'animal et de l'espèce ; livre ; menu, options, nouvelle planète et sauvegardes ; grands moments ; mode photo.
 
 ## Formes du vivant et animation procédurale (chantier transversal, demandé le 20/12/2026)
 

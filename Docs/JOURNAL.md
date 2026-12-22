@@ -675,3 +675,7 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   image la plus lente sur cent de 11,4–11,8 à 5,6–5,8 ms à ×1 et de 12,8–13,9 à 8,6 ms à ×100. Vérifié : 30 graines et 30 rejeux identiques à 7E2,
   `evo.TestCamera` réussi, captures (relief modifié, carte, sol) identiques à l'ancien code au bruit près. `evo.FrameCost` affiche la part
   d'images de plus de 9 ms et ne compte plus la préparation du monde.
+- **2026-12-22 — Interface, étape 0 : préparation du premier lot.** Branche `interface/lot-1`. Note de passation, 25 planches et fiches, inventaire
+  et code de l'interface lus. Références « avant » : 42 captures (`Saved/UI/avant-lot-1`), coût à 2 000 animaux, 1600 × 900 : 3,96 à 4,05 ms par image
+  (`frames_ui.txt`), 4,06 / 4,09 / 3,83 ms en orbite, à mi-hauteur et au sol (`frames_quick.txt`). `evo.CheckUI maps` échoue déjà sur `main` : il attend
+  trois familles de cartes, la 7E en a ajouté une quatrième.
