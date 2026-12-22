@@ -29,7 +29,6 @@ public:
 	/** Tool: place in UEvoPowerSubsystem::GetAvailablePowers. */
 	void Setup(int32 InTool, float Width);
 	int32 GetTool() const { return Tool; }
-	bool IsLocked() const { return bLocked; }
 
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|UI")
 	FEvoToolEvent OnTaken;

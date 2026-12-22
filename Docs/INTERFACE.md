@@ -275,9 +275,17 @@ par un liseré autour de l'écran. Contrôles : `-Checks interface_leave` (`evo.
 l'effaçait au bout de deux minutes. Un monde gardé dans un défi ne mène pas au bac à sable, et l'inverse. « Menu principal » ne demande rien : il garde la partie d'abord.
 
 ### Étape 9 : clore
-- [ ] Supprimer les widgets, classes et textes qui ne servent plus.
-- [ ] Mettre à jour [Docs/UI/Inventaire.md](UI/Inventaire.md), le `README.md` (commandes du joueur), la roadmap, le journal et `CLAUDE.md`.
-- [ ] Donner au propriétaire une capture par planche du lot, à côté de la planche.
+- [x] Supprimer les widgets, classes et textes qui ne servent plus.
+- [x] Mettre à jour [Docs/UI/Inventaire.md](UI/Inventaire.md), le `README.md` (commandes du joueur), la roadmap, le journal et `CLAUDE.md`.
+- [x] Donner au propriétaire une capture par planche du lot, à côté de la planche.
+
+*Fait :* le journal permanent et sa ligne ont rejoint les widgets retirés aux étapes 4 à 7 (inspecteur, barre d'outils, curseur, panneau des cartes) ; 12 phrases françaises sans usage sont
+sorties du dictionnaire. Les 14 captures du lot sont dans [Docs/UI/Lot1](UI/Lot1), refaites d'un coup par `-Checks interface_boards` ; les paires planche et jeu sont dans `Saved/UI/lot-1`.
+Français et anglais, 720, 1080 et 1440, texte normal et grand : `ui.txt` passe partout (12 passages de 21 contrôles), avec `-Book`, `-Menu` et `-Laboratory`. Le 1440 et l'anglais en 720 grand texte ont
+montré deux débords d'un pixel que les autres formats cachaient.
+Coût, seul sur la machine : `frames_ui.txt` 3,73 à 3,85 ms par image contre 3,95 à 4,05 avant le lot ; `frames_quick.txt` 4,28 / 3,95 / 3,64 ms en orbite, à mi-hauteur et au sol contre 4,06 / 4,09 / 3,83, et
+6,4 à 6,6 ms à ×100 contre 6,3 à 6,4. `camera_check.txt` : le dessin ne change pas la simulation. Banc identique à `7E2` sur 30 graines.
+*Reste au propriétaire :* jouer dix minutes à la main (section 10), et confirmer les choix de la section 11.
 
 ## 8. Repères de style
 

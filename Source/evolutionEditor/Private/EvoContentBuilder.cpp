@@ -108,28 +108,16 @@ int32 UEvoBuildContentCommandlet::Main(const FString& Params)
 	if (Switches.Contains(TEXT("Inspect")))
 	{
 		DumpWidgetTrees(FPaths::ProjectSavedDir() / TEXT("Logs/Tools/widgets.txt"));
-		for (const TCHAR* Path : { TEXT("/Game/UI/Widgets/WBP_ToolTray.WBP_ToolTray_C"), TEXT("/Game/UI/Widgets/WBP_Journal.WBP_Journal_C"), TEXT("/Game/Blueprints/BP_EvoPlayerController.BP_EvoPlayerController_C") })
+		for (const TCHAR* Path : { TEXT("/Game/UI/Widgets/WBP_ToolTray.WBP_ToolTray_C"), TEXT("/Game/Blueprints/BP_EvoPlayerController.BP_EvoPlayerController_C") })
 		{
 			UClass* Class = LoadObject<UClass>(nullptr, Path);
 			UObject* Defaults = Class ? Class->GetDefaultObject() : nullptr;
-			for (const TCHAR* Property : { TEXT("TileClass"), TEXT("SettingClass"), TEXT("EntryClass"), TEXT("HUDWidgetClass") })
+			for (const TCHAR* Property : { TEXT("TileClass"), TEXT("SettingClass"), TEXT("HUDWidgetClass") })
 			{
 				if (FObjectPropertyBase* Prop = Defaults ? FindFProperty<FObjectPropertyBase>(Class, Property) : nullptr)
 				{
 					UObject* Value = Prop->GetObjectPropertyValue_InContainer(Defaults);
 					UE_LOG(LogEvoBuilder, Display, TEXT("Inspect %s.%s = %s"), Path, Property, Value ? *Value->GetPathName() : TEXT("null"));
-				}
-			}
-		}
-		if (UWidgetBlueprintGeneratedClass* HUDClass = LoadObject<UWidgetBlueprintGeneratedClass>(nullptr, TEXT("/Game/UI/Widgets/WBP_HUD.WBP_HUD_C")))
-		{
-			if (UWidgetTree* Tree = HUDClass->GetWidgetTreeArchetype())
-			{
-				if (UWidget* Journal = Tree->FindWidget(TEXT("Journal")))
-				{
-					FObjectPropertyBase* Prop = FindFProperty<FObjectPropertyBase>(Journal->GetClass(), TEXT("EntryClass"));
-					UObject* Value = Prop ? Prop->GetObjectPropertyValue_InContainer(Journal) : nullptr;
-					UE_LOG(LogEvoBuilder, Display, TEXT("Inspect HUD template Journal (%s, archetype %s).EntryClass = %s"), *Journal->GetClass()->GetPathName(), *Journal->GetArchetype()->GetPathName(), Value ? *Value->GetPathName() : TEXT("null"));
 				}
 			}
 		}

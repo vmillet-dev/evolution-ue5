@@ -1730,7 +1730,9 @@ Premier lot, sur la branche `interface/lot-1`, une étape par commit :
 - [x] Étape 8 : la pause en Verre. *(Échap : colonne à gauche, monde gris et flou, interface cachée ; une question avant tout ce qui change de monde, qui ne promet que ce qui est vrai ;
   « Avant la transformation » échange les deux mondes au lieu d'en perdre un ; Espace : « Le temps est arrêté » et un liseré glacier. `interface_leave` 21 contrôles et `interface_hud` 47, en
   16:9, 4:3, 720 en anglais et grand texte ; sauvegardes des versions précédentes relues)*
-- [ ] Étape 9 : anciens widgets retirés, documents à jour, captures à côté des planches.
+- [x] Étape 9 : anciens widgets retirés, documents à jour, captures à côté des planches. *(journal permanent, inspecteur, barre d'outils et panneau des cartes retirés ; README, inventaire et
+  CLAUDE.md réécrits ; 14 captures dans `Docs/UI/Lot1` ; deux langues, trois hauteurs, deux tailles de texte ; 3,73 à 3,85 ms par image contre 3,95 à 4,05 avant le lot ; banc identique à `7E2`.
+  Reste au propriétaire : une partie à la main, et les choix par défaut de la section 11 de la note)*
 
 Lots suivants : fiches de l'animal et de l'espèce ; livre ; menu, options, nouvelle planète et sauvegardes ; grands moments ; mode photo.
 

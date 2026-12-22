@@ -14,8 +14,8 @@ permet de retrouver le même terrain. Vous pouvez commencer avec des herbivores 
 offre des terres, ou partir d’un monde sans vie et introduire vous-même les premières espèces.
 L’option **Évolution libre** donne accès aux gènes et aux outils dès le départ.
 
-Dans le menu de pause, **Garder comme modèle** conserve le relief, le niveau de la mer, le
-climat et le sol. Retrouvez ce modèle dans **Nouvelle partie** avec **Repartir de ce monde**
+Dans le livre, page **Partie**, **Garder cette planète comme modèle** conserve le relief, le niveau de la
+mer, le climat et le sol. Retrouvez ce modèle dans **Nouvelle partie** avec **Repartir de ce monde**
 pour essayer un nouveau peuplement. **Continuer** reprend la partie sauvegardée.
 
 ## Le principe
@@ -61,7 +61,7 @@ Chaque pression a sa carte, et vos pouvoirs les modifient toutes.
 ## Forêts et canopée
 
 Les forêts poussent là où l'air est humide et le climat doux ; elles mettent quelques minutes à
-s'installer et brûlent avec le feu, les volcans et les météorites (carte « Forêts »). Sous leur
+s'installer et brûlent avec le feu, les volcans et les météorites (lentille « Forêts »). Sous leur
 couvert l'herbe se fait rare, mais des fruits poussent dans la canopée. Seules les créatures qui ont
 évolué assez d'escalade y montent : elles y trouvent une nourriture que les brouteurs ne touchent pas,
 et un abri contre les prédateurs qui ne savent pas grimper. Certaines espèces finissent par vivre
@@ -74,16 +74,16 @@ rassasiés. Les proies fuient les prédateurs qu'elles voient. Avec des prédate
 deviennent plus rapides, plus vigilants, se couvrent de cornes… ou disparaissent. Les prédateurs,
 eux, meurent de faim si leurs proies leur échappent.
 
-Rien ne se perd : un animal mort laisse un cadavre (des ossements sur la planète, carte « Cadavres »).
+Rien ne se perd : un animal mort laisse un cadavre (des ossements sur la planète, lentille « Cadavres »).
 Les charognards s'en nourrissent, chasseurs comme herbivores devenus opportunistes, puis les
 décomposeurs rendent le reste au sol, plus vite au chaud et à l'humidité. Les sols ainsi enrichis
 nourrissent de nouvelles plantes.
 
 Le sol ne nourrit pas que les brouteurs d'herbe : le feuillage pousse avec les arbres, les insectes
-dans les terres chaudes et humides, les graines dans les prairies sèches (cartes « Feuillage »,
+dans les terres chaudes et humides, les graines dans les prairies sèches (lentilles « Feuillage »,
 « Insectes », « Graines »). Chaque nourriture demande son corps : un grand estomac pour les feuilles,
 un museau fin pour les insectes, un bec dur pour les graines, visibles sur les créatures et dans la
-galerie des ancêtres. L'inspecteur indique ce que mange chaque espèce. Plusieurs espèces finissent
+galerie des ancêtres. La page d'une espèce, dans le Codex, indique ce qu'elle mange. Plusieurs espèces finissent
 ainsi par se partager un même territoire : l'une broute, l'autre grimpe aux fruits, une troisième
 vit de graines.
 
@@ -99,14 +99,13 @@ les créatures à la perception fine dotées d’antennes conservent leur porté
 
 Les animaux sociables rejoignent des congénères. Une sentinelle réduit les risques d’une attaque,
 et deux chasseurs peuvent se partager une prise. Les rassemblements favorisent aussi la propagation
-de la fièvre. La carte **Santé** montre les malades en rouge et les porteurs de parasites en violet.
-La carte **Migrations** relie, du bleu au doré, les cases du dernier trajet collectif de chaque espèce.
+de la fièvre. La lentille **Santé** montre les malades en rouge et les porteurs de parasites en violet.
+La lentille **Migrations** montre les derniers trajets collectifs, du départ à l’arrivée.
 
-Dans l’inspecteur, la **dépendance aux arbres** indique la part de l’énergie tirée des fruits au
-dernier bilan. En retour, les frugivores transportent des graines et accélèrent la reconquête du
-terrain par les arbres. Survolez les détails de l’espèce pour voir les semis réussis, les habitats
-occupés, les innovations, les interactions et les huit derniers trajets. Faites défiler le panneau
-pour consulter les gènes et la courbe de population.
+La page d’une espèce, dans le **Codex**, dit la part de l’énergie tirée des fruits au dernier bilan. En
+retour, les frugivores transportent des graines et accélèrent la reconquête du terrain par les arbres.
+La même page donne les semis réussis, les habitats occupés, les innovations, les interactions et les
+derniers trajets, puis les gènes et la courbe de population.
 
 ## Naissance de nouvelles espèces
 
@@ -115,73 +114,57 @@ divergé, elle ne se reproduit plus avec le reste de son espèce et son corps, s
 l'en distinguent. Le jeu dit comment elle est née : une montagne, une île, deux climats, une vie dans
 les arbres plutôt qu'au sol, ou des préférences de reproduction qui ont divergé. À sa naissance, le temps ralentit et
 la caméra rejoint la population. La galerie compare alors la nouvelle espèce à son espèce mère et
-propose un nom, que vous pouvez changer dans l'inspecteur.
+propose un nom, que vous pouvez changer dans la page de l'espèce.
 
-**La galerie des ancêtres** s'ouvre par le bouton « Ancêtres et comparaison » de l'inspecteur et se
-ferme avec Échap. Elle montre l'arbre des espèces, où une croix marque les espèces éteintes. Trois
+**La galerie des ancêtres** s'ouvre depuis la page de l'espèce, dans le Codex, et se ferme avec Échap. Elle montre l'arbre des espèces, où une croix marque les espèces éteintes. Trois
 portraits y figurent : l'ancêtre originel ou une espèce fixée comme référence, une forme
 intermédiaire de la lignée et l'espèce actuelle. Les gènes sont classés selon leur écart.
 
-## Vos pouvoirs
+## Vos outils
 
-**Édition** rassemble le relief, le climat, la végétation et les lâchers. **Pouvoirs** regroupe
-les interventions exceptionnelles. **Labo** sert à régler une zone et à comparer deux colonies.
-Sélectionnez un outil puis cliquez sur **Épingler** pour le retrouver dans **Favoris**.
-Quand le niveau utilise l’énergie divine, le prix indiqué est celui d’une application du pinceau.
+La ligne du bas range les outils en six familles. Un clic, ou une touche de 1 à 6, ouvre une famille
+au-dessus de la ligne ; une seconde touche, de 1 à 0, prend l’outil. Deux chiffres mènent donc toujours
+au même outil : 1 puis 2 pour **Élever**. Ses réglages prennent la place de la liste, et la planète se
+peint au clic gauche.
 
-Pour créer une île, choisissez **Élever** (2) et maintenez le clic gauche sur la mer. Suivez
-l’altitude en mètres dans **Case**, en bas à gauche. Réglez la taille, la force et la douceur du
-pinceau avant de peindre. Avec **Aplanir**, Alt+clic prélève une altitude de référence.
-Le réglage du niveau marin montre quelles cases seraient submergées avant de l’appliquer.
-En bac à sable, **Annuler** (Ctrl+Z) revient sur les derniers traits de relief et Ctrl+Maj+Z les
-rétablit. Quand l’édition coûte de l’énergie, le dernier trait peut être annulé et remboursé
-pendant dix secondes réelles.
+| Famille | Outils, dans l’ordre des touches |
+|---|---|
+| 1 · Terre | Creuser, Élever, Aplanir, Lisser, Sols, Sol riche, Sol pauvre, Niveau marin |
+| 2 · Climat | Refroidir, Réchauffer, Pluie, Sécheresse, Climat local, Oasis, Source chaude, Vents, Météo, Ciel et saisons |
+| 3 · Plantes | Semer, Forêt, Lichens, Champignons, Cactus, Fourrés, Herbes, Saules nains, Récif |
+| 4 · Animaux | Herbivores, Prédateurs, Manne, Sanctuaire, Bénédiction, Rayons, Épidémie |
+| 5 · Prodiges | Abondance, Volcan, Météorite, Éclipse, Glaciation |
+| 6 · Labo | Zone d’essai, Jumelles, Grondement, Leurre, Chaleur |
 
-| Accès | Outil | Effet |
-|---|---|---|
-| 1 | Creuser | creuse mers et lacs ; les rivages verdissent |
-| 2 | Élever | soulève collines et montagnes |
-| 3 / 4 | Refroidir / Réchauffer | change le climat d'une zone |
-| 5 | Pluie | humidifie une région, les plantes reprennent |
-| 6 | Sécheresse | assèche une région |
-| 7 | Semer | fait pousser des plantes |
-| 8 | Herbivores | introduit une nouvelle espèce d'herbivores |
-| 9 | Prédateurs | lâche une meute de carnivores |
-| 0 | Rayons cosmiques | les naissances mutent beaucoup plus pendant une minute |
-| Pouvoirs | Épidémie | frappe les troupeaux denses et les espèces peu diversifiées |
-| Pouvoirs | Volcan | lave, destruction, puis les sols les plus fertiles de la planète |
-| Pouvoirs | Météorite | cratère, incendie, extinction partielle |
-| Pouvoirs | Éclipse | impose la nuit pendant 3 minutes |
-| Pouvoirs | Sanctuaire | empêche les captures pendant 3 minutes |
-| Pouvoirs | Glaciation | abaisse la température cible de 18 °C au centre pendant 5 minutes |
-| Édition | Forêt dense | fait pousser des arbres dont le maintien dépend du climat |
-| Labo | Zone expérimentale | règle le climat, la repousse, la chasse, la concurrence, le rayon et la durée |
-| Pouvoirs | Bénédiction | favorise pendant 4 minutes la reproduction selon un caractère déjà présent |
-| Labo | Colonies jumelles | installe deux groupes de la même espèce sur deux sites au choix |
+Avant chaque geste, une carte près de la zone visée dit ce qui est en jeu : ce qui change, qui vit là,
+combien d’animaux la valeur visée dépasse, et ce qui peut suivre. Elle ne prédit jamais le résultat. Les
+outils les plus destructeurs demandent un second clic sur la zone. Quand le niveau utilise l’énergie
+divine, le prix indiqué est celui d’une application du pinceau.
 
-Les pouvoirs les plus destructeurs demandent un second clic de confirmation sur la zone.
+Pour créer une île, choisissez **Élever** et maintenez le clic gauche sur la mer ; l’altitude s’affiche en
+mètres. Avec **Aplanir**, Alt+clic prélève une altitude de référence. **Niveau marin** et **Ciel, saisons**
+touchent toute la planète : on prépare, on regarde, puis on applique, avec une case pour garder d’abord ce
+monde. En évolution libre, Ctrl+Z revient sur les derniers traits de relief et Ctrl+Maj+Z les rétablit.
+Quand l’édition coûte de l’énergie, le dernier trait peut être annulé et remboursé pendant dix secondes
+réelles.
 
 ## L'expérience des deux îles
 
-1. Mettez le jeu en pause et choisissez une espèce vivante dans la fiche de droite.
-2. Ouvrez **Labo → Colonies jumelles**. Cliquez sur une rive, puis sur une autre.
-   Chaque colonie reçoit dix individus avec les mêmes génomes de départ. Le second clic
-   coûte 24 unités d'énergie. Échap annule le premier point.
-3. Sélectionnez **Zone expérimentale**. Cliquez sur les réglages pour faire défiler les valeurs.
-   Laissez l'humidité à +30 % et cliquez sur la première rive. Laissez la seconde intacte.
-   Les animaux restent libres de partir. Les durées suivent le temps de la simulation.
-4. Reprenez à ×1 ou ×10. Observez la végétation, puis ouvrez **Comparer les populations**.
-   **Voir A** et **Voir B** ramènent la caméra aux sites de départ. Comparez les repas, les décès,
-   les naissances et les gènes. Une différence entre les groupes peut aussi venir du hasard.
-   Un nouveau lâcher remplace le suivi précédent et laisse les animaux sur la planète.
+1. Arrêtez le temps (Espace) et cliquez sur le portrait d’une espèce, en bas à gauche.
+2. Ouvrez **Labo**, puis **Jumelles**. Cliquez sur une rive, puis sur une autre. Chaque colonie reçoit dix
+   individus avec les mêmes génomes de départ. Échap annule le premier point.
+3. Prenez **Zone d’essai** et cliquez sur la première rive : la zone se pose, et une carte propose des
+   questions toutes prêtes (« Survivent-ils au froid ? », « Et sans chasseurs ? »), ou vos propres réglages.
+   Laissez la seconde rive intacte. Les animaux restent libres de partir. Les durées suivent le temps de
+   la planète.
+4. Reprenez à ×1 ou ×10. Observez la végétation, puis ouvrez la page de l’espèce dans le **Codex** et
+   **Comparer deux populations**. **Voir A** et **Voir B** ramènent la caméra aux sites de départ. Comparez
+   les repas, les décès, les naissances et les gènes. Une différence entre les groupes peut aussi venir
+   du hasard. Un nouveau lâcher remplace le suivi précédent et laisse les animaux sur la planète.
 
-La carte **Potentiels** montre la meilleure couche de chaque case. Survolez-la pour lire les
-scores des différentes couches et les conditions d'accès. Avant un lâcher de chasseurs, consultez
-**Refuges** et **Famine**. Ces cartes donnent des indices à partir du milieu et des proies disponibles.
-
-Dans le journal, **Découvertes et repas** retrouve les innovations et les aliments qui ont
-atteint pour la première fois 10 % des apports énergétiques d'une espèce sur un bilan.
-Le bouton **Voir** ramène à la case du repas, même après un passage à ×100.
+La lentille **Potentiels** montre où la vie trouverait de la place. Survolez un lieu pour lire ce que vaut
+chaque couche. Avant un lâcher de chasseurs, consultez **Refuges** et **Famine**. Ces lentilles donnent des
+indices à partir du milieu et des proies disponibles.
 
 ## Un monde vivant
 
@@ -191,34 +174,36 @@ profondes. Des vols d'oiseaux survolent les terres et des bancs de poissons croi
 surface. La végétation pousse ou dépérit avec les plantes de la simulation : arrosez un désert et
 il verdit sous vos yeux.
 
-## Lire et disposer les panneaux
+## L’écran
 
-Pour profiter de la planète, cliquez sur **Observer** en bas de l’écran. L’outil actif est
-désélectionné. L’heure, la vitesse et les effectifs restent visibles. Double-cliquez sur une
-créature pour suivre ses déplacements et lire sa génération, son énergie et son âge. **Échap**
-ou **Afficher l’interface** restitue les panneaux. Un raccourci d’outil les réaffiche aussi.
+Tout tient sur deux bords, le milieu reste au monde. En haut : l’objectif, la saison du lieu que vous
+regardez et les vitesses, le livre (ou la **Recherche**) et le menu. En bas : les espèces, l’énergie, les
+six familles d’outils, les lentilles et la petite planète. Une seule chose s’ouvre à la fois, et Échap la
+referme.
 
-La fiche d’espèce présente d’abord les causes de décès, la nourriture et le confort. **Besoins**,
-**Biologie** et **Gènes** permettent de rejoindre directement une section. La molette parcourt
-la fiche entière, jusqu’aux observations sur l’écologie et les migrations.
+**Trouver les animaux.** Un clic sur un portrait allume l’espèce : un repère se pose sur chaque troupeau, et
+une carte au bord de l’écran compte ceux qui sont hors de vue. Un second clic, ou Tab, mène au troupeau suivant.
+**Affamés**, **Jeunes**, **Chasseurs** et **Au hasard** cherchent un animal pour vous. La petite planète montre
+tous les troupeaux : un clic y conduit la caméra. Un portrait cerclé de braise signale une espèce en danger.
 
-Dans **Carte**, choisissez **Terrain**, **Ressources** ou **Faune** pour voir les calques du
-groupe. La planète garde sa carte jusqu’au choix d’un calque. **H** parcourt toutes les cartes.
+**Rencontrer un animal.** Un clic sur un animal ouvre sa carte, reliée à lui par un fil : ce qu’il veut, ce qui
+lui manque, qui l’entoure. **En savoir plus** mène à sa fiche de vie, **Suivre** ou un double clic attache la
+caméra à ses pas.
 
-Le bandeau distingue les effectifs de leur variation sur la dernière minute simulée ou depuis
-le début de la partie si elle est plus récente. « 18  −33 en 59 s » signifie que 18 individus
-sont en vie et qu’il y en avait 51 il y a 59 secondes. La ligne du dessous distingue les naissances
-des lâchers, compte les décès et extinctions et compare le stock mondial d’herbe en début et en
-fin de période. Les records sont mesurés depuis le début de la session ou le chargement.
-La fiche d’espèce compte les individus en vie, y compris en pause. Le « Dernier relevé »
-de l’objectif correspond au dernier décompte utilisé pour valider sa progression.
-Les découvertes comprennent les espèces éteintes. Cliquez sur **Livre de la planète** dans
-le bandeau des effectifs pour consulter le prochain palier dans **Recherche**.
+**Les lentilles.** 37 cartes en quatre familles colorent la planète : terrain, à manger, animaux, air.
+La légende donne les bornes de l’échelle et, pour la température ou l’humidité, ce que chaque espèce
+supporte. Survolez un lieu : une phrase, trois jauges, ce qu’on y mange et qui pourrait y vivre. **H** passe à la
+lentille suivante, un second clic rend la planète telle qu’elle est. Beaucoup d’outils allument la lentille qui
+leur est utile.
 
-**Texte ±** change la taille dans les menus et en jeu. Cliquez sur **Disposition**, faites glisser
-un panneau pour le déplacer et maintenez Maj en le faisant glisser horizontalement pour régler sa
-taille. Le clic droit verrouille ou déverrouille le panneau. **Terminer** rend la main à la planète,
-**Par défaut** restaure la disposition d’origine. La disposition est propre à la partie en cours.
+**Les nouvelles.** Une première sur la planète ou une espèce qui disparaît prend le haut de l’écran ; une
+migration, une fièvre ou un nouveau menu se lisent à droite ; le reste passe sur une ligne. Chacune est plantée
+là où elle a lieu, et un clic y mène. **Pourquoi ?** ouvre sa page dans la chronique.
+
+**Arrêter le temps.** Espace arrête le temps et rien d’autre : on peut regarder, viser et agir, et un fin
+liseré le rappelle. Échap fige tout et ouvre le menu : garder la partie, reprendre la dernière sauvegarde,
+retrouver le monde d’**avant la transformation**, recommencer. Rien ne se perd sans qu’une question le dise.
+La taille du texte et la pause aux grands événements s’y règlent aussi. **P** cache l’interface pour observer.
 
 ## Le livre de la planète
 
@@ -229,7 +214,7 @@ taille. Le clic droit verrouille ou déverrouille le panneau. **Terminer** rend 
 - **Chronique** retrouve les interventions, leurs suites observées, les premières historiques
   et les ères. Les entrées situées permettent de revenir sur la planète au lieu de l’événement.
 - **Codex** rassemble les espèces vivantes et éteintes, leur histoire et leurs spécimens
-  remarquables. Ouvrez-le aussi depuis la fiche d’espèce.
+  remarquables. **Fiche**, à côté des repères d’une espèce, ouvre sa page.
 - **Fiche de vie** suit un individu, ses besoins, son activité, sa famille et l’origine de ses
   gènes quand elle est connue. Choisissez **Résumé**, **Détail** ou **Expert**.
 - **Partie** réunit le bilan du monde, le suivi du défi en cours et les records associés à la
@@ -238,20 +223,20 @@ taille. Le clic droit verrouille ou déverrouille le panneau. **Terminer** rend 
 ## Ce que vous pouvez observer
 
 - **Le temps** : pause, ×1, ×10, ×100, pour des siècles d'évolution en quelques minutes.
-- **Les cartes** : biomes, température, humidité, altitude, plantes, densité, prédateurs, mutations.
-- **L'inspecteur d'espèce** : régime, moyenne de chaque gène, plage de confort, cause principale de
-  mortalité, courbe de population. Double-cliquez sur une créature pour la suivre.
-- **Le journal** : naissances d'espèces, spéciations, adaptations, explosions et effondrements de
-  population, nouvelles menaces, colonisations de biomes, changements de climat, extinctions et
-  conséquences de vos pouvoirs. Chaque événement garde sa cause (« Cause principale : la faim »,
-  « chassés par les Krelafang »), son contexte et sa conséquence ; l'historique est sauvegardé.
+- **Les lentilles** : climat, relief, chaque nourriture, foule, chasseurs, santé, vent, bruits, odeurs…
+- **La page d’une espèce** : régime, moyenne de chaque gène, plage de confort, cause principale de
+  mortalité, courbe de population.
+- **Les nouvelles et la chronique** : naissances d'espèces, adaptations, explosions et effondrements de
+  population, nouvelles menaces, colonisations, changements de climat, extinctions et conséquences de
+  vos gestes. Chaque événement garde sa cause (« Cause principale : la faim », « chassés par les
+  Krelafang »), son contexte et sa conséquence ; l'historique est sauvegardé.
 
 ## Objectifs et défis
 
 1. **Premier souffle** : amenez la vie à 300 individus.
 2. **Le grand froid** demande dix individus d'une même espèce vivant à −10 °C ou moins.
    Parmi eux, trois doivent être nés dans le froid après le début du défi et y avoir atteint
-   l'âge adulte. Vérifiez la température réelle sur la carte.
+   l'âge adulte. La lentille **Température** montre où il fait assez froid.
 
 Le directeur d'évolution propose aussi des défis facultatifs selon les habitats, les espèces
 et les événements de la partie. Il signale les occasions et les dangers sans modifier les gènes.
@@ -264,21 +249,23 @@ s’affichent avant le départ. Consultez **Partie** pour le résultat et les re
 
 | Action | Commande |
 |---|---|
-| Tourner la planète | clic droit glissé (ou flèches) |
+| Tourner la planète | clic droit ou milieu glissé, ou flèches |
 | Zoomer | molette |
-| Choisir un pouvoir | touches 1 à 0 ou barre de pouvoirs |
-| Utiliser le pouvoir | clic gauche (maintenu pour les pinceaux) |
-| Suivre une créature | double-clic |
-| Annuler | Ctrl+Z |
-| Rétablir un trait de relief en bac à sable | Ctrl+Maj+Z |
-| Pause / vitesse | Espace, + / - |
-| Changer de carte | H |
-| Fermer le panneau actif, quitter un outil ou ouvrir la pause | Échap |
+| Ouvrir une famille d’outils, puis prendre un outil | 1 à 6, puis 1 à 0 |
+| Utiliser l’outil | clic gauche (maintenu pour les pinceaux) |
+| Rencontrer un animal, le suivre | clic, double clic |
+| Espèce allumée : troupeau suivant | second clic sur le portrait, ou Tab |
+| Lentille suivante | H |
+| Annuler un trait de relief, le rétablir | Ctrl+Z, Ctrl+Maj+Z |
+| Prélever une altitude (Aplanir) | Alt+clic |
+| Arrêter le temps, changer de vitesse | Espace, + / - |
+| Observer sans interface | P |
+| Fermer ce qui est ouvert, poser l’outil, puis ouvrir la pause | Échap |
 
 ## Autres fonctionnalités
 
 - Sauvegarde, chargement et sauvegarde automatique.
-- Menu principal et menu pause.
+- Menu principal, et pause qui fige vraiment tout.
 - Jeu en français et en anglais.
 - Cycle jour/nuit, nuages, atmosphère, mer translucide.
 

@@ -11,7 +11,6 @@
 #include "UI/EvoNewGameWidget.h"
 #include "Components/Spacer.h"
 #include "Engine/Texture2D.h"
-#include "UI/EvoJournalWidget.h"
 #include "UI/EvoGeneBarWidget.h"
 #include "UI/EvoGraphWidget.h"
 #include "UI/EvoMainMenuWidget.h"
@@ -78,27 +77,6 @@ void FEvoContentBuilder::BuildWidgets()
 	BuildStyle();
 	BuildGlass();
 
-	// ---------------------------------------------------------------- Journal entry
-	{
-		F W(PathOf(TEXT("WBP_JournalEntry")), UEvoJournalEntryWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UHorizontalBox* Row = W.Make<UHorizontalBox>(TEXT("Row"));
-			UBorder* Marker = W.Panel(TEXT("CategoryMarker"), FMargin(0.f), FLinearColor::White, 2.f, FLinearColor::Transparent);
-			F::AddH(Row, W.Size(Marker, 4.f, 0.f), FMargin(0.f, 8.f), false, VAlign_Fill);
-
-			UVerticalBox* Texts = W.Make<UVerticalBox>(TEXT("Texts"));
-			F::AddV(Texts, W.Text(TEXT("TimeText"), FText::AsCultureInvariant(TEXT("00:00")), 11, Accent, true), FMargin(0,0,0,4));
-			F::AddV(Texts, W.Text(TEXT("MessageText"), LOCTEXT("EntrySample", "Something happened."), 13, TextMain, false, ETextJustify::Left, 236.f));
-			F::AddH(Row, Texts, FMargin(12.f, 8.f, 6.f, 8.f), true, VAlign_Top);
-
-			UButton* Go = W.TextButton(TEXT("GoButton"), LOCTEXT("Go", "Go"), 11);
-			F::AddH(Row, Go, FMargin(0.f), false, VAlign_Center);
-			W.SetRoot(Row);
-			W.Finish();
-		}
-	}
-
 	// ---------------------------------------------------------------- Gene bar
 	{
 		F W(PathOf(TEXT("WBP_GeneBar")), UEvoGeneBarWidget::StaticClass());
@@ -124,28 +102,6 @@ void FEvoContentBuilder::BuildWidgets()
 			UBorder* Background = W.Panel(TEXT("Background"), FMargin(0.f), FLinearColor(0.f, 0.f, 0.f, 0.35f), 8.f, FLinearColor(1.f, 1.f, 1.f, 0.06f));
 			W.SetRoot(W.Size(Background, 0.f, 110.f));
 			W.Finish();
-		}
-	}
-
-	// ---------------------------------------------------------------- Journal
-	{
-		F W(PathOf(TEXT("WBP_Journal")), UEvoJournalWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UBorder* Panel = W.Panel(TEXT("Panel"), FMargin(12.f, 10.f));
-			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Content"));
-			UButton* Toggle = W.TextButton(TEXT("ToggleButton"), LOCTEXT("JournalToggle", "JOURNAL  -"), 12, FLinearColor(0.f, 0.f, 0.f, 0.f), TEXT("ToggleText"));
-			auto* Header = W.Make<UHorizontalBox>();
-			F::AddH(Header, Toggle);
-			F::AddH(Header, W.TextButton(TEXT("FilterButton"), LOCTEXT("FilterSample", "Discoveries & meals"), 11, ButtonBackground, TEXT("FilterText")), FMargin(6,0));
-			F::AddV(Box, Header, FMargin(0,0,0,6));
-			UBorder* Body = W.Panel(TEXT("Body"), FMargin(0.f), FLinearColor::Transparent, 0.f, FLinearColor::Transparent);
-			Body->SetContent(W.Make<UScrollBox>(TEXT("EntryList")));
-			F::AddV(Box, Body, FMargin(0.f), HAlign_Fill, true);
-			Panel->SetContent(Box);
-			W.SetRoot(Panel);
-			UClass* EntryClass = ClassOf(TEXT("WBP_JournalEntry"));
-			W.Finish([EntryClass](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("EntryClass"), EntryClass); });
 		}
 	}
 

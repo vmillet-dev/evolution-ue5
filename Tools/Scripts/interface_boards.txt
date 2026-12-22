@@ -1,0 +1,120 @@
+# One capture per board of the first lot, all in the same lively world (step 9 of Docs/INTERFACE.md). Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_boards
+wait 2
+evo.AutoPause 0
+evo.NewGame 1000
+evo.BenchRun 20 5
+evo.Gallery close
+evo.Speed 0
+evo.Shelf species 0
+wait 0.8
+evo.ViewHerds 1.4
+wait 1
+evo.Speed 1
+evo.News clear
+wait 0.6
+evo.CheckUI geometry
+evo.Shot Trouver
+wait 0.4
+evo.Press Escape
+wait 0.4
+evo.Shot Main
+wait 0.4
+# The same side of the planet, with the news of three herds and a first.
+evo.News clear
+evo.News Outbreak
+evo.News Migration
+evo.News Innovation major
+wait 1.6
+evo.CheckUI geometry
+evo.Shot Nouvelles
+wait 0.4
+evo.News clear
+wait 0.5
+evo.Shelf climate
+wait 0.4
+evo.Hover 1237 890
+wait 1.3
+evo.Shot Outils
+wait 0.4
+evo.Hover off
+evo.TestUI tool DA_Power_Heat
+evo.TestUI aim -1 2.2
+wait 2.4
+evo.CheckUI geometry
+evo.Shot OutilEnMain
+wait 0.4
+evo.TestUI tool DA_Tool_Wind
+wait 1.4
+evo.CheckUI geometry
+evo.Shot Vents
+wait 0.4
+evo.TestUI tool DA_Tool_Ground
+wait 1.4
+evo.Shot Reglages
+wait 0.4
+evo.TestUI tool DA_Power_Lab
+wait 0.6
+evo.UseTool
+wait 1.4
+evo.CheckUI geometry
+evo.Shot ZoneEssai
+wait 0.4
+evo.TestUI noaim
+evo.Select 0
+evo.Camera 0.5 15 0
+evo.TestUI tool DA_Tool_Sky
+wait 3
+evo.CheckUI geometry
+evo.Shot CielSaisons
+wait 0.4
+evo.Select 0
+evo.Press Escape
+wait 2
+# One animal met, then a map.
+evo.Shelf species 0
+wait 0.4
+evo.News clear
+evo.Click RandomButton
+wait 2.6
+evo.CheckUI card
+evo.Shot Animal
+wait 0.4
+evo.Press Escape
+wait 0.3
+evo.Press Escape
+wait 0.3
+evo.Camera 1.6 15 0
+evo.Shelf lenses
+evo.Lens Temperature
+wait 1.2
+evo.Hover 1060 520
+wait 1.4
+evo.CheckUI geometry
+evo.Shot Lentilles
+wait 0.4
+evo.Hover off
+evo.Lens Biomes
+evo.Press Escape
+wait 0.4
+# The two ways of stopping, over the herd.
+evo.ViewHerd 0.14
+wait 1.2
+evo.News clear
+evo.Press SpaceBar
+wait 0.6
+evo.Shot TempsArrete
+wait 0.4
+evo.Press SpaceBar
+wait 0.2
+evo.Press Escape
+wait 0.8
+evo.CheckUI menu
+evo.Shot Pause
+wait 0.4
+evo.Click RestartButton
+wait 0.9
+evo.CheckUI question Restart
+evo.Shot Confirmer
+wait 0.4
+evo.Quit

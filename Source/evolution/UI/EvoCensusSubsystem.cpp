@@ -42,7 +42,7 @@ void UEvoCensusSubsystem::Forget()
 	Endangered.Reset();
 	Samples.Reset();
 	Models.Reset();
-	BestSpecies = BestIndividuals = 0;
+	BestIndividuals = 0;
 	Recount();
 	Sample();
 }
@@ -112,7 +112,6 @@ void UEvoCensusSubsystem::Recount()
 		else { Endangered.Remove(Id); }
 	}
 	Living.StableSort([](const FEvoSpeciesReading& A, const FEvoSpeciesReading& B) { return A.Count > B.Count; });
-	BestSpecies = FMath::Max(BestSpecies, Living.Num());
 	BestIndividuals = FMath::Max(BestIndividuals, Total);
 }
 
@@ -155,12 +154,6 @@ FEvoPlanetMinute UEvoCensusSubsystem::GetLastMinute()
 	Out.GrassBefore = float(Was.Grass);
 	Out.GrassNow = float(Now.Grass);
 	return Out;
-}
-
-int32 UEvoCensusSubsystem::GetBestSpecies() const
-{
-	const auto* Simulation = UEvoSimulationSubsystem::Get(this);
-	return FMath::Max(BestSpecies, Simulation ? Simulation->GetResearch().BestSpecies : 0);
 }
 
 int32 UEvoCensusSubsystem::GetBestIndividuals() const

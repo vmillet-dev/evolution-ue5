@@ -273,7 +273,8 @@ void UEvoToolTrayWidget::RefreshSettings(UEvoPowerDefinition& Tool)
 	float Fixed = SettingGap * FMath::Max(0, Controls.Num() - 1), Free = 0.f;
 	for (const FControl& Control : Controls) { (Control.Setting.Choices.IsEmpty() ? Free : Fixed) += Control.Setting.Width; }
 	Fixed += (bGlobal ? GlobalPart->GetDesiredSize().X : bUndo ? 144.f : bPrice ? 64.f : 0.f) + (bPlateau ? 200.f : 0.f) + (bUndo || bPrice || bGlobal ? SettingGap : 0.f);
-	const float Share = Free > 0.f ? FMath::Min(1.f, (SettingsRoom - Fixed) / Free) : 1.f;
+	// Letters are a little wider on some screens: a few pixels are left for them.
+	const float Share = Free > 0.f ? FMath::Min(1.f, (SettingsRoom - 4.f - Fixed) / Free) : 1.f;
 	for (int32 I = 0; I < Shown.Num() && I < Controls.Num(); ++I)
 	{
 		const FEvoToolSetting& Setting = Controls[I].Setting;

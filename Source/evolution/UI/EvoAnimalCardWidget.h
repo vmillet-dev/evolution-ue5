@@ -23,8 +23,6 @@ public:
 	int32 GetCreature() const { return Creature; }
 	/** "Brioumi, young adult", as it was last written. */
 	FText GetWho() const;
-	/** Relatives close to it, those of the small portraits. */
-	const TArray<int32>& GetKin() const { return Kin; }
 
 protected:
 	virtual void NativeConstruct() override;

@@ -100,7 +100,7 @@ N animaux (2 000), C cellules (2 562), S espèces, F nourritures, G gènes, A an
 | **`UEvoGroundCoverComponent`** | O(cellules proches) | quand la caméra bouge | |
 | **`UEvoPlanetTerrainComponent`** : couleurs | O(C) | 0,35 s | |
 | **`UEvoCellParticlesComponent`** : `Select` | O(C) | 0,3 s | |
-| **Interface** (`UEvoHUDWidget`, inspecteur, livre) | O(N + S + G) | 0,2 s, ou page ouverte | ~1,3 ms de dessin d'interface par image |
+| **Interface** (`UEvoHUDWidget`, livre) | O(N + S + G) | 0,2 s, ou page ouverte | 0,3 ms par image avec 2 000 animaux, et 0,4 à 0,9 ms du fil de jeu (refonte, 12/2026) |
 | **Pouvoirs, édition, relief** | O(C) ou O(C + N) | à l'action du joueur | |
 
 ## Ce qui bloque encore à ×100

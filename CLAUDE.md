@@ -278,6 +278,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `GetCreatureFigure` with `M_UIAnimal`. Checks `-Checks interface_news` (`evo.News <type> [major]`, `evo.CheckUI words`); cost `interface_news_cost.txt`. Never show a number of cell to the player: `EvoTell::Place`.
   Pause: `UEvoPauseMenuWidget` (`AEvoPlayerController::OpenPauseMenu`, questions `EEvoPauseQuestion`), HUD hidden and world without colours behind it. `UEvoSaveSubsystem::SaveBefore` keeps the world before a transformation or a
   restart, `StartSwap` / `FinishSwap` exchange it with the world of now. Checks `-Checks interface_leave`.
+  One capture per board of the first lot, in the same world: `-Checks interface_boards` (kept in `Docs/UI/Lot1`). After a change of the HUD: every `interface_*` suite and `ui.txt`, also with
+  `-Large`, `-Width 1440`, `-Culture en -Height 720` and `-Height 1440` (each shape has found something the others had not).
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 
 ## Generated content (important)
@@ -294,9 +296,9 @@ Consequences:
   BPs/WBPs/DataAssets by hand. Regenerate only the categories you changed; never `-Force` everything casually.
 - Data assets only store values that differ from the C++ defaults: changing a C++ default updates every
   asset that never overrode it; values set explicitly by a builder need their category regenerated.
-- Widget C++ classes use `BindWidget` names; the WBP trees in `EvoWidgetBuilder.cpp` must create widgets
-  with exactly those names. HUD child widget instances need their class refs (EntryClass, GeneBarClass,
-  ModeButtonClass, ...) set explicitly on the instance; CDO defaults are lost on regeneration.
+- Widget C++ classes use `BindWidget` names; the WBP trees in `EvoGlassBuilder.cpp` (refreshed screens) and `EvoWidgetBuilder.cpp`
+  (book, lineage, main menu, new game) must create widgets with exactly those names. HUD child widget instances need their
+  class refs (TileClass, SettingClass, EntryClass, ...) set explicitly on the instance; CDO defaults are lost on regeneration.
 - Flora, food plant, cloud and spray models are generated in the editor module, no external tool: `UEvoFloraRecipes`
   (`Content/Art/DA_FloraRecipes`, editor only, never deleted by `-Force`, created with `FillDefaults` when missing) lists
   recipes (generator, variants = seed + style, scale, detail, LODs, tuft settings); `EvoFloraGenerator.cpp` builds them with
@@ -482,7 +484,7 @@ Consequences:
   controller (Enhanced Input via `UEvoInputConfig`), `UEvoProjectSettings` (Project Settings > Game >
   Evolution: default data assets).
 - **UI**: `UEvoUserWidget` base + one C++ class per widget, layout entirely in `WBP_*`; lists built from
-  data use small widgets (`WBP_GeneBar`, `WBP_ChoiceButton`, `WBP_PowerButton`). `WBP_Lineage`
+  data use small widgets (`WBP_GeneBar`, `WBP_ChoiceButton`, `WBP_ToolTile`, `WBP_Pick`). `WBP_Lineage`
   (`UEvoLineageWidget`, child of the HUD, nodes from its `NodeClass`) shows the species tree, three side profiles
   painted in `NativePaint` from mean genomes (reference, ancestral form, current species) and the genes sorted by
   difference; the page of a species opens it, Escape closes it, and a major speciation opens it with the parent pinned.

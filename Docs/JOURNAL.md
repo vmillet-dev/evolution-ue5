@@ -743,3 +743,7 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   automatique effaçait celui qu'on venait de quitter ; les deux mondes changent maintenant de place (écrit à part d'abord, rien n'est perdu si le jeu s'arrête entre les deux). Espace : « Le temps est arrêté »
   à la place de la saison et un liseré autour de l'écran. Contrôles : `interface_leave` 21 (disque qui refuse, aller et retour entre les deux mondes) et `interface_hud` 47, en 16:9, 4:3, 720 en anglais et
   grand texte ; toutes les autres suites repassent ; sauvegardes des anciennes versions relues ; sauvegardes du joueur inchangées.
+- **22/12/2026, interface, étape 9 : clore le premier lot.** Retirés : le journal permanent et sa ligne, après l'inspecteur, la barre d'outils, le curseur et le panneau des cartes. README, inventaire, CLAUDE.md et
+  note du chantier décrivent le nouvel écran ; une capture par planche dans `Docs/UI/Lot1` (`interface_boards`). `ui.txt` passe en français et en anglais, à 720, 1080 et 1440, en texte normal et grand (252
+  contrôles), avec le livre, le menu et le labo ; les onze suites `interface_*` passent (315 contrôles). Coût, seul sur la machine : 3,73 à 3,85 ms par image contre 3,95 à 4,05 avant le lot. `camera_check` réussi, banc identique à
+  `7E2` sur 30 graines, sauvegardes du joueur inchangées. Reste au propriétaire : jouer dix minutes à la main et confirmer les choix par défaut.

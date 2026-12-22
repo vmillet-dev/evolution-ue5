@@ -34,6 +34,8 @@ namespace EvoUITests
 		auto* Canvas = Cast<UCanvasPanel>(Hud.GetRootWidget());
 		if (!Canvas) { return false; }
 		const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect();
+		// A tray covers the thin line on top of the one below it: a pixel of the boards, more on a larger screen.
+		const float Touch = 1.5f * Hud.GetCachedGeometry().Scale;
 		TArray<UWidget*> Visible;
 		bool bOK = true;
 		auto Named = [&Hud](const TCHAR* Name) { return Hud.GetWidgetFromName(Name); };
@@ -61,7 +63,7 @@ namespace EvoUITests
 				const FSlateRect Other = Earlier->GetCachedGeometry().GetRenderBoundingRect();
 				const float W = FMath::Min(Rect.Right, Other.Right) - FMath::Max(Rect.Left, Other.Left);
 				const float H = FMath::Min(Rect.Bottom, Other.Bottom) - FMath::Max(Rect.Top, Other.Top);
-				if (W > 1 && H > 1)
+				if (W > Touch && H > Touch)
 				{
 					UE_LOG(LogEvolution, Warning, TEXT("Overlap: %s + %s (%.0f x %.0f)"), *Panel->GetName(), *Earlier->GetName(), W, H);
 					bOK = false;
