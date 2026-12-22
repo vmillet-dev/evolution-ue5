@@ -1,0 +1,266 @@
+# Refonte de l'interface : marche à suivre
+
+Note de passation, écrite le 22/12/2026 (code `3ab27e0`). À lire en premier, avant les deux artefacts.
+Elle dit quoi construire, dans quel ordre, et ce qu'il ne faut pas prendre au pied de la lettre dans les maquettes.
+
+**But du premier lot :** remplacer le HUD actuel par le HUD « Horizon » dans le style « Verre », faire une vraie pause,
+corriger les bugs listés plus bas. Les autres écrans (livre, fiches, menus, grands moments) viennent ensuite.
+
+## 1. Les sources, et laquelle l'emporte
+
+| Source | Ce qu'on y trouve | Son rôle |
+|---|---|---|
+| [Maquettes](https://claude.ai/artifact/L778aLkrM1xAoT4jrgcXVZ) (canevas, `9ab7e012-2216-4d05-a9b8-90ea17a18d38`) | 69 planches : le résultat attendu, une fiche de besoin en face de chaque interface, les règles et les composants | **Fait foi** pour l'organisation et l'apparence |
+| [Inventaire](https://claude.ai/artifact/GtxNnbn4TE4HA1Yxs6xpgz) (`80ba237b-fe4f-4055-92a5-e242b17e3b13`) | Chaque ancien écran : son widget, ses données, ses défauts, des captures | Dit d'où l'on part et quelles données ne pas perdre |
+| [Docs/UI/Inventaire.md](UI/Inventaire.md) | Accès et commandes en phase 6, protocole de captures | Référence des fonctions existantes |
+
+En cas de désaccord, dans l'ordre : cette note, puis les arbitrages de la [roadmap](../ROADMAP.md), puis les planches, puis les
+fiches de besoin, puis l'inventaire.
+
+**Ouvrir les maquettes.** Les deux artefacts sont privés : il faut les outils d'artefacts et le compte du propriétaire. Une planche est un
+fichier `project/<Planche>.dc.html` du canevas (lister les fichiers, puis les lire un par un). Tout y est en styles en ligne sur un cadre
+de 1920 × 1080 : positions, tailles, couleurs et pictogrammes (SVG) s'y lisent directement. C'est une référence visuelle, pas du code à
+porter. Si l'accès manque, demander des captures au propriétaire plutôt que de deviner.
+
+**À ignorer :** les deux pages « Essais » du canevas. Ce sont des pistes non retenues ou dépassées : planches `Verre*`, `Atlas*`, `Basalte*`,
+`Horizon*`, `Marges*`, `Cadran*`. Le HUD retenu est la planche `Main`.
+
+## 2. Exigences du propriétaire
+
+Elles s'appliquent à tout écran, même quand une planche ne les rappelle pas.
+
+- Aucun aperçu ni silhouette d'animal en 2D. Un animal se montre toujours en 3D.
+- La barre d'outils ne change jamais de taille et rien n'y bouge sous la souris.
+- Pas de panneaux partout : deux bords, le centre reste au monde. Rien n'est caché, tout a son étage (un regard, un clic, une page).
+- L'individu compte : on clique un animal, une carte reliée à lui s'ouvre dans le monde, puis « En savoir plus » mène à sa fiche.
+- On trouve les animaux sans faire tourner la planète.
+- Échap fige vraiment tout : ni animation, ni interaction avec le monde.
+- Style adulte, sobre et net. Refusés : le jaune, les polices rondes et grasses, les gros boutons en relief, l'air « années 2000 ».
+
+## 3. Périmètre du premier lot
+
+| Planches | Remplace | Données : déjà là ou à créer |
+|---|---|---|
+| `Main` | `WBP_HUD` (recensement), `WBP_ObjectivePanel`, `WBP_TimePanel` | Là : effectifs, objectif et buts facultatifs, énergie, vitesses, `GetYearPhase`, `GetSeason`. À créer : portraits 3D, petite planète |
+| `Outils`, `OutilEnMain` | `WBP_PowerBar`, `WBP_PowerButton`, `WBP_Slider` | Là : outils, coûts, verrous, pinceau, conséquences (`FEvoStakes`). À créer : familles d'affichage, conséquences près du curseur |
+| `CielSaisons`, `Vents`, `Reglages`, `ZoneEssai` | Curseurs de la barre, réglages du labo | Là : tous les leviers de la 7E-3 et de la zone d'essai. À créer : saisir l'axe à la souris, bandes de l'année à venir, questions toutes prêtes du labo |
+| `Trouver` | Rien | Là : position, âge, énergie et régime de chaque animal, `FocusCell`. À créer : groupement en troupeaux, repères, flèches au bord |
+| `Animal` | Étiquette de suivi (`FollowBadge`), clic sur un animal | Là : `GetCreatureView`, `GetNeeds`, famille, suivi. À créer : carte ancrée dans le monde, avec son fil |
+| `Lentilles` | `WBP_HeatmapPanel`, lecture de case (`CellPanel`) | Là : `GetHeatmapLayers`, `DescribeFieldMap`, `GetCellInfo`. À créer : dégradé avec ses bornes, espèces posées dessus, lecture près du curseur |
+| `Nouvelles` | `WBP_Journal`, `WBP_Banner` | Là : événements avec importance (`Minor`, `Notable`, `Major`), lieu et cause. À créer : trois tailles d'annonce, signes plantés dans le monde |
+| `Pause`, `Confirmer`, `TempsArrete` | `WBP_PauseMenu`, pastille « PAUSE » | Là : sauvegarde, reprise, retour au menu. À créer : gel du monde, confirmation |
+
+Fiches de besoin à lire avec : `FicheHud`, `FicheOutils`, `FicheLeviers`, `FicheTrouver`, `FicheRencontre`, `FicheLentilles`,
+`FicheNouvelles`, `BesoinPause`. Règles communes : `Principes`, `Composants`, `OuEstPasse`.
+
+**Hors du premier lot :** le mode photo (`Photo`), et les pages Fiches, Livre, Hors partie (sauf la pause) et Grands moments. Ces écrans gardent leur
+apparence actuelle et restent accessibles. « En savoir plus » ouvre la fiche de vie du livre, « Fiche » la page du codex, « Pourquoi ? » la
+chronique, « Comparer » la comparaison actuelle.
+
+## 4. Ce que les maquettes montrent et qui n'existe pas
+
+Les nombres, les noms et les lieux des planches sont des **exemples**. Rien ne doit être écrit en dur ni simulé pour ressembler à l'image.
+
+| Sur les planches | Dans le jeu | Quoi faire dans ce lot |
+|---|---|---|
+| Un animal s'appelle Nima | Un animal n'a qu'un numéro | Titrer « Brioumi, jeune adulte ». Pas de nom, pas de numéro |
+| Cœur pour garder un animal en favori | Rien | Ne pas l'afficher |
+| « Entre les deux lacs », « le lac du nord » | Pas de noms de lieux | Biome et orientation (« forêt, au nord »). Jamais un numéro de case |
+| « 6 Brioumis seront plus à l'aise », « les Haloubis suivront l'herbe » | `FEvoStakes` décrit qui est là, ce qui change et ce qui **peut** s'ensuivre | L'arbitrage tient : avant un geste, on montre ce qui est en jeu, jamais le résultat. Compter les tolérances est permis, prédire ne l'est pas |
+| « Mes planètes », plusieurs sauvegardes, retour dans le temps | Un emplacement par type de partie, plus `EvolutionBefore` | Garder « Reprendre la dernière sauvegarde » et « Avant la transformation » |
+| Bouton « Options » de la pause | Pas d'écran d'options | Ne pas l'afficher ; voir la section 5 |
+| Couleurs du monde et des animaux adoucies | L'image du jeu est plus vive | Ne pas toucher au rendu : c'est un autre sujet, avec son arbitrage (« planète-jouet colorée ») |
+| « Fin d'été, an 3 » | La saison dépend de la latitude, et l'inclinaison peut être nulle | Saison du lieu que regarde la caméra ; seulement l'année si l'inclinaison est nulle |
+
+## 5. Fonctions actuelles à ne pas perdre
+
+Elles n'ont pas de place évidente sur les planches du lot.
+
+| Fonction | Où la mettre |
+|---|---|
+| Taille du texte, pause automatique sur les grands événements | Menu de pause, jusqu'à l'écran Options |
+| Garder comme modèle | Livre, page Partie : le bouton y est déjà. Le retirer de la pause |
+| Rétablir un trait (Ctrl+Maj+Z), Alt+clic pour prélever une altitude, double clic de confirmation, annulation remboursée sous 10 s | Inchangés ; l'aide tient dans le plateau de réglage |
+| Appliquer, garder ce monde puis appliquer, renoncer (niveau marin, ciel) | Plateau de réglage de ces deux outils |
+| Mode Observer | Garder le mode actuel, sans énergie ni effectifs. L'ouvrir par la touche P et par une ligne du menu de pause |
+| Records, naissances, morts, extinctions du recensement | Livre, page Partie |
+| Prochain palier et choix de recherche à faire | Point sur le bouton Recherche, détail dans le livre |
+| Nom d'espèce modifiable, gènes, courbes de l'inspecteur | Page du codex. Vérifier que chaque donnée y est **avant** de retirer l'inspecteur |
+
+Disparaissent avec la refonte : le mode Disposition (`LayoutPanel`), qui n'enregistre rien, et la page Favoris, remplacée par les touches de famille.
+
+## 6. Bugs à corriger dans ce lot
+
+« Lu dans le code » : la cause est vue, le bug reste à reproduire avant de corriger.
+
+| # | Bug | Où | État |
+|---|---|---|---|
+| 1 | Le menu de pause ne fige pas le monde. Il met seulement la simulation à l'arrêt : nuages, eau, faune décorative, particules et caméra continuent | `AEvoPlayerController::TogglePauseMenu`, `AEvoOrbitCameraPawn` | Vu par le propriétaire, cause lue |
+| 2 | Derrière ce menu, seul le clic est filtré (`UpdateHover`). Espace, +, −, les touches d'outils, H, Ctrl+Z, la rotation et le zoom agissent encore. Espace relance même le temps | `HandleTogglePause`, `HandleSpeedUp`, `HandlePowerSlot`, `HandleOrbit`, `HandleZoom`... | Lu dans le code |
+| 3 | « Menu principal » et « Même planète, depuis le début » agissent sans confirmation ni sauvegarde. `RecordGame` ne garde que le record. Jusqu'à 2 minutes perdues | `UEvoPauseMenuWidget::HandleMainMenu`, `HandleRestart` ; même relance dans le livre, `UEvoBookWidget::RunGameAction` | Lu dans le code |
+| 4 | Une extinction complète s'annonce « Une lignée est en danger ». Même titre pour un défi perdu et pour tout ce qui est rangé dans `Danger` (climat, épidémie, effondrement, arrivée d'un carnivore) | `UEvoHUDWidget::HandleJournalEntry` | Vu en jeu, cause lue |
+| 5 | Les bannières passent sous la lignée et la comparaison, et sont perdues quand le livre est ouvert | Même fonction, ordre des enfants dans `EvoWidgetBuilder.cpp` | Vu en jeu, cause lue |
+| 6 | Arbre de recherche coupé : 7 nœuds sur 33 hors du cadre de 620 × 464, dont « Membres retrouvés », qui ne peut pas être choisi | `TreeCanvas` dans `EvoWidgetBuilder.cpp`, `UEvoBookWidget::ShowTree` | Vu en jeu, **bloquant** |
+| 7 | Inspecteur « Aucune espèce pour l'instant » alors que des animaux vivent, après un redémarrage. Piste : `InspectedSpecies` n'est pas remis à zéro par `RestartLevel` | `AEvoPlayerController`, `UEvoSpeciesInspectorWidget::Refresh` | Vu une fois, à reproduire |
+| 8 | Planète morte : le recensement affiche « 0 · Stable » | `UEvoHUDWidget::RefreshCensus` | Vu en jeu |
+| 9 | L'objectif annonce 35 quand le recensement dit 34 : deux relevés à des moments différents | `WBP_ObjectivePanel`, `RefreshCensus` | Vu en jeu |
+
+Le bilan de défi qui affiche à la fois 40 et 39 animaux se corrigera avec la page du livre.
+
+## 7. Marche à suivre
+
+Une étape = un commit qui compile et se joue. Cocher une case seulement une fois l'étape vérifiée.
+
+### Étape 0 : préparer
+- [ ] Lire cette note, puis les planches et fiches du périmètre, puis les fiches correspondantes de l'inventaire.
+- [ ] Partir d'une branche dédiée. S'assurer auprès du propriétaire qu'aucun autre agent ne touche à `Content/UI/Widgets` ni à
+      `EvoWidgetBuilder.cpp` : les widgets sont des fichiers binaires, deux versions ne se fusionnent pas.
+- [ ] Inscrire le chantier dans la roadmap (chantier transversal « Refonte de l'interface »), avec les choix faits : style Verre, HUD Horizon.
+- [ ] Prendre les références « avant » : captures (`.\Tools\CaptureUI.ps1 -Height 1080 -Culture fr -Large`, puis `-Book` et `-Laboratory`) et coût
+      de l'interface (`.\Tools\RunGame.ps1 -Script Tools\Scripts\frames_ui.txt`).
+
+### Étape 1 : les bugs qui n'attendent pas le nouveau style
+- [ ] Bugs 1 et 2 : figer le monde entier pendant le menu. Piste : la pause du moteur (`UGameplayStatics::SetGamePaused`), qui arrête les
+      composants et l'horloge des matériaux ; seule l'action Échap reste active (`bTriggerWhenPaused`). Vérifier le son, la reprise à la
+      même vitesse, et lever cette pause avant de relancer ou de quitter une partie. Espace reste l'autre geste : la simulation s'arrête, tout le reste répond.
+- [ ] Bug 3 : garder la partie avant de quitter. Avant de recommencer, garder le monde dans `BeforeChangeSlot` : la nouvelle partie réutilise
+      le même emplacement et sa sauvegarde automatique effacerait l'ancienne. Si la sauvegarde échoue, ne pas quitter et le dire.
+- [ ] Bugs 4, 5, 7, 8, 9. Pour le 4, choisir le titre d'après le type d'événement, pas d'après la catégorie du journal.
+- [ ] Bug 6 : agrandir la surface et la rendre défilable dans les deux sens, sans refaire la page.
+
+*Vérifier :* deux captures à quelques secondes d'écart, menu ouvert, sont identiques ; chaque touche essayée menu ouvert ne change rien ; « Membres
+retrouvés » se choisit ; quitter puis reprendre retrouve la même minute.
+
+### Étape 2 : le socle du style
+- [ ] Un Data Asset de style (couleurs, tailles, rayons, police) lu par `EvoWidgetBuilder.cpp` **et** par les widgets C++. Aujourd'hui les couleurs sont
+      des constantes du générateur, et une vingtaine d'autres sont écrites dans `Source/evolution/UI` (surtout le livre).
+- [ ] La police Jost (licence libre OFL, joindre le fichier de licence) en 400, 500 et 600. Vérifier les accents et les chiffres.
+- [ ] Les pièces communes de la planche `Composants` : vitre, bouton plein, bouton au trait, onglet souligné, curseur, jauge, touche, portrait rond.
+- [ ] Les pictogrammes au trait, un par outil, sans doublon. Les SVG des planches servent de modèle ; passer par le générateur d'icônes existant.
+- [ ] Mesurer tout de suite le flou de fond des vitres. S'il coûte trop, une vitre plus opaque et sans flou est acceptée.
+
+### Étape 3 : les deux risques techniques, en petit
+- [ ] Le portrait 3D d'une espèce. Rien n'existe : `EvoPortrait` dessine un profil plat, à ne pas réutiliser. Piste : assembler le corps moyen avec
+      `EvoSkeleton::Build`, le photographier une fois dans une texture, et recommencer seulement si l'espèce a vraiment changé.
+- [ ] La petite planète, avec un point par troupeau et un clic pour s'y rendre. Piste : une image rafraîchie rarement plutôt qu'une seconde vue en continu.
+
+*Vérifier :* coût mesuré avec 10 espèces à l'écran et 2 000 animaux. Montrer le résultat au propriétaire avant de continuer : tout le HUD en dépend.
+
+### Étape 4 : le HUD au repos (`Main`)
+- [ ] En haut : objectif à gauche, saison et vitesse au centre, recherche et menu à droite, sur un simple dégradé.
+- [ ] En bas : une ligne de 124 px. Espèces, énergie et six familles, lentilles, petite planète.
+- [ ] Une espèce en danger passe en braise. Prévoir plus de cinq espèces : les plus nombreuses et celles en danger d'abord, puis « + 4 ».
+- [ ] Retirer de l'écran le journal permanent, le panneau de disposition et le recensement.
+
+*Attention :* `UEvoHUDWidget::BlocksPlanetInput` bloque le clic sur la planète dès qu'un enfant direct du canevas est sous la souris, même transparent. Un
+bandeau ou un calque plein écran posé là rendrait le monde inerte. Adapter ce test en même temps que la disposition.
+
+### Étape 5 : la barre d'outils et les leviers
+- [ ] Six familles, un seul plateau de taille fixe au-dessus de la ligne : les outils, puis les réglages de l'outil choisi, à la même place.
+- [ ] Touches 1 à 6 pour la famille, puis 1 à 0 pour l'outil.
+- [ ] Un niveau ne propose pas forcément les 44 outils, et la recherche en verrouille : une famille incomplète garde sa place, sans trou ni saut.
+- [ ] Les conséquences près du curseur, tirées de `FEvoStakes`. La Météorite n'annonce ni cratère ni suite possible :
+      `UEvoAction_Impact` n'a pas de `DescribeStakes`, l'écrire.
+- [ ] La lentille utile s'allume avec l'outil et s'éteint avec lui, sans écraser celle que le joueur avait choisie.
+- [ ] Ciel, vents, météo, sols, bruit, odeur, chaleur et zone d'essai sur ce même plateau.
+
+| Famille | Outils (`Content/Data/Powers`) |
+|---|---|
+| Terre | `Power_Water` (Creuser), `Power_Raise`, `Tool_Flatten`, `Tool_Smooth`, `Tool_Ground`, `Tool_Enrich`, `Tool_Deplete`, `Tool_SeaLevel` |
+| Climat | `Power_Cool`, `Power_Heat`, `Power_Rain`, `Power_Drought`, `Tool_Climate`, `Tool_Oasis`, `Tool_HotSpring`, `Tool_Wind`, `Tool_Weather`, `Tool_Sky` |
+| Plantes | `Power_Seed`, `Power_Forest`, `Tool_Lichen`, `Tool_Mushrooms`, `Tool_Cacti`, `Tool_Thicket`, `Tool_Herbs`, `Tool_Willows`, `Tool_Reef` |
+| Animaux | `Power_Life`, `Power_Predators`, `Tool_Manna`, `Power_Sanctuary`, `Power_Bless`, `Power_Mutation`, `Power_Epidemic` |
+| Prodiges | `Tool_Plenty`, `Power_Volcano`, `Power_Meteor`, `Power_Dark`, `Power_Ice` |
+| Labo | `Power_Lab`, `Power_Pair`, `Tool_Noise`, `Tool_Scent`, `Tool_Heat` |
+
+*Attention :* ne pas ranger les outils en changeant leur `EEvoToolFamily`. `IsEditingTool` en dépend, et c'est lui qui rend un outil gratuit en édition
+libre : la Manne ou la Bénédiction deviendraient gratuites. Ajouter une famille d'affichage à part. Les coûts affichés viennent des assets, pas des planches.
+
+### Étape 6 : trouver et rencontrer
+- [ ] Un clic sur un portrait allume l'espèce : un repère par troupeau, une flèche au bord pour l'autre face. Un second clic, ou Tab, mène au suivant.
+- [ ] Les recherches Affamés, Jeunes, Chasseurs, Au hasard.
+- [ ] Un clic sur un animal ouvre sa carte, reliée à lui par un fil, avec un anneau à ses pieds. Le double clic pour suivre reste valable.
+- [ ] La carte suit l'animal, ne le couvre pas, reste dans l'écran, et se ferme proprement s'il meurt ou passe derrière la planète.
+
+Un seul widget dessine tous les repères : pas un widget par animal. Le groupement se calcule à cadence lente.
+
+### Étape 7 : lentilles et nouvelles
+- [ ] Les 37 cartes en quatre familles sur le plateau des outils, avec un vrai dégradé et ses bornes. Une carte presque vide garde le relief lisible.
+- [ ] La lecture du lieu près du curseur : une phrase, trois jauges, les aliments, qui pourrait y vivre.
+- [ ] Trois tailles d'annonce selon l'importance, dans un couloir réservé en haut, devant toute fenêtre. Un clic mène au lieu.
+
+### Étape 8 : la pause en Verre
+- [ ] `Pause` : colonne à gauche, monde gris et flou. `Confirmer` : avant de recommencer. `TempsArrete` : HUD entier et liseré glacier.
+- [ ] La confirmation ne promet que ce qui est vrai : l'ancien monde se retrouve par « Avant la transformation », pas dans « Mes planètes ».
+
+### Étape 9 : clore
+- [ ] Supprimer les widgets, classes et textes qui ne servent plus.
+- [ ] Mettre à jour [Docs/UI/Inventaire.md](UI/Inventaire.md), le `README.md` (commandes du joueur), la roadmap, le journal et `CLAUDE.md`.
+- [ ] Donner au propriétaire une capture par planche du lot, à côté de la planche.
+
+## 8. Repères de style
+
+Valeurs des planches, en 1920 × 1080.
+
+| Rôle | Valeur |
+|---|---|
+| Nuit (vitre) | `#0C181C` à 80 %, 90 % sous un texte long |
+| Ivoire (texte, choix, bouton plein) | `#EEF3F2`, texte `#0C181C` par-dessus |
+| Texte secondaire | `#B9C8C8` |
+| Glacier (ce qui progresse, prix, onglet actif) | `#A9D6DF` |
+| Braise (danger seulement) | `#F59A84` |
+| Traits et survol | 1 px, `#E2F0F0` à 20 % ; `#EEF3F2` à 12 % |
+| Rayons | 4 px pour un bouton, 6 px pour une vitre |
+| Texte | Jost, jamais sous 16 px ; contraste d'au moins 4,5 pour 1 |
+| Ligne du bas, plateau | 124 px de haut ; 1120 × 114 px, centré, posé dessus |
+| Mouvement | Fondu de 180 ms, sans rebond |
+
+Un seul bouton plein par écran. Un pictogramme accompagne toujours un mot. La phrase d'abord, le chiffre ensuite.
+
+## 9. Règles techniques propres à ce chantier
+
+Celles de `CLAUDE.md` s'appliquent. En particulier :
+
+- La logique est en C++, la mise en page dans les `WBP_*`, reliés par les noms `BindWidget`. Les deux changent ensemble.
+- `.\Tools\BuildContent.ps1 "-Force -Only=Widgets"` recrée **tout** le dossier des widgets. Demander avant s'il contient des retouches faites à la main.
+- L'interface lit la simulation et n'y écrit que par ses commandes. Toute nouvelle requête est une observation : ni tirage aléatoire, ni changement de
+  comportement. Si un fichier de `Simulation/` change, le banc doit rester identique à `Tools/Fixtures/Witness/7E2`.
+- Aucun texte en dur : `LOCTEXT` en anglais, français dans un nouveau `Tools/Localization/translations_fr_interface.json`, puis `.\Tools\LocalizeAll.ps1`.
+- L'interface est redessinée à chaque image et coûte environ 1,3 ms ([PERFORMANCES.md](PERFORMANCES.md)). L'objectif est de 144 images par seconde, soit
+  6,9 ms en tout : le nouveau HUD ne doit pas coûter plus que l'ancien.
+
+## 10. Vérifier
+
+À chaque étape :
+
+```powershell
+.\Tools\Build.ps1
+```
+```powershell
+.\Tools\CaptureUI.ps1 -Height 1080 -Culture fr -Large
+```
+
+- `evo.CheckUI` (`geometry`, `observe`, `genes`, `census`, `maps`, `layout`, `tools`) et `ui.txt` contrôlent les **anciens** panneaux. Les adapter dans le même
+  commit que l'écran remplacé, sans supprimer un contrôle qui garde un sens. Ajouter : la barre garde sa taille quel que soit l'outil, le centre de
+  l'écran reste cliquable, le menu de pause bloque tout.
+- En fin de lot : captures en français et en anglais, à 720, 1080 et 1440, avec et sans `-Large`, puis `-Book`, `-Menu` et `-Laboratory`.
+- Coût : `frames_ui.txt` puis `frames_quick.txt`, seuls sur la machine, comparés aux chiffres de l'étape 0.
+- L'affichage ne change pas la simulation : `camera_check.txt`.
+- Jouer dix minutes à la main. Un HUD juste sur les captures peut rester pénible à la souris.
+
+## 11. Choix faits par défaut, à confirmer par le propriétaire
+
+Ne pas s'arrêter pour les attendre : appliquer le choix par défaut et le signaler dans le compte rendu.
+
+| Question | Par défaut |
+|---|---|
+| Donner un nom à chaque animal dès ce lot ? | Non : espèce et âge de la vie |
+| Retirer la page Favoris ? | Oui |
+| Où ouvrir le mode Observer ? | Touche P et menu de pause |
+| Que devient la partie quand on recommence ? | Gardée dans « Avant la transformation », qui remplace la précédente |
+
+## 12. Lots suivants
+
+Ordre proposé, chacun avec sa page du canevas : fiches de l'animal et de l'espèce ; livre (recherche, chronique, collection, partie) ; menu, options, nouvelle
+planète et sauvegardes ; grands moments ; mode photo. Les noms d'animaux et les sauvegardes multiples demandent un changement de format de sauvegarde : les
+décider avant de commencer leur lot.
