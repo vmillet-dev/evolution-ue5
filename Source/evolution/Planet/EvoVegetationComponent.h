@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Planet/EvoFloraSet.h"
+#include "Planet/EvoInstancedMeshComponent.h"
 #include "EvoVegetationComponent.generated.h"
 
 class AEvoPlanet;
@@ -38,7 +39,7 @@ public:
 	/** Instances drawn for a flora type (all its variants) at the last update, and slots per planet (rendering budget checks). */
 	int32 GetDrawnInstances(int32 TypeIndex) const;
 	int32 GetSlotCount() const { return Slots.Num(); }
-	/** Milliseconds spent by the last slot update. */
+	/** Milliseconds spent by the last whole update (spread over several frames), and by its slots. */
 	float GetLastUpdateMs() const { return LastUpdateMs; }
 	float GetLastLoopMs() const { return LastLoopMs; }
 
@@ -101,8 +102,7 @@ private:
 	struct FMeshRuntime
 	{
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Ism;
-		TArray<FTransform> Transforms;
-		TArray<float> CustomData;
+		int32 Drawn = 0;
 	};
 
 	struct FTypeRuntime
@@ -116,7 +116,10 @@ private:
 
 	AEvoPlanet* GetPlanet() const;
 	void BuildSlots();
-	void UpdateSlots(float DeltaTime);
+	/** An update is spread over several frames: slots by ranges of cells (in parallel), then the meshes a few at a time. */
+	void AdvancePass();
+	void UpdateSlots(int32 FirstRange, int32 LastRange);
+	void WriteMeshes(int32 FirstMesh, int32 LastMesh);
 	int32 ChooseType(const FSlot& Slot, uint8 Biome, float Temperature, float Altitude) const;
 	bool IsEligible(const FEvoFloraType& Type, uint8 Biome, float Temperature, float Altitude) const;
 
@@ -135,10 +138,17 @@ private:
 	float Timer = 0.f;
 	float LastUpdateMs = 0.f;
 	float LastLoopMs = 0.f;
+	static constexpr int32 SlotSteps = 8;
+	static constexpr int32 MeshSteps = 4;
+	/** Step of the update under way (INDEX_NONE: waiting for the next one), time it covers, its cost so far. */
+	int32 PassStep = INDEX_NONE;
+	float PassDelta = 0.f;
+	double PassLoopSeconds = 0.0;
+	double PassSeconds = 0.0;
 	/** Per-range outputs of the parallel update (per mesh), joined in range order. */
 	struct FChunkOutput
 	{
-		TArray<TArray<FTransform>> Transforms;
+		TArray<TArray<FInstancedStaticMeshInstanceData>> Instances;
 		TArray<TArray<float>> CustomData;
 	};
 	TArray<int32> ChunkStarts;

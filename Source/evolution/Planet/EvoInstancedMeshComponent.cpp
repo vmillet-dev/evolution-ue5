@@ -1,6 +1,7 @@
 // Evolution — instanced meshes of the planet: creatures, flora, ground cover, particles.
 
 #include "Planet/EvoInstancedMeshComponent.h"
+#include "Planet/EvoPlanet.h"
 #include "HAL/IConsoleManager.h"
 #include "UObject/UObjectIterator.h"
 
@@ -25,6 +26,11 @@ UEvoInstancedMeshComponent* UEvoInstancedMeshComponent::Make(AActor* Planet, EEv
 	UEvoInstancedMeshComponent* Mesh = NewObject<UEvoInstancedMeshComponent>(Planet, NAME_None, RF_Transient);
 	Mesh->Family = InFamily;
 	Mesh->bWantsIndirectLighting = bIndirectLighting;
+	// Spread over the planet anyway. The others may be translucent: their bounds sort them against the sea.
+	if (const AEvoPlanet* Owner = Cast<AEvoPlanet>(Planet); Owner && (InFamily == EEvoInstanceFamily::Creatures || InFamily == EEvoInstanceFamily::Flora))
+	{
+		Mesh->PlanetBounds = 1.3f * Owner->PlanetRadius;
+	}
 	Mesh->ApplyIndirectLighting();
 	return Mesh;
 }
@@ -60,8 +66,15 @@ void UEvoInstancedMeshComponent::BeginWrite(int32 Count, int32 NumCustomFloats)
 void UEvoInstancedMeshComponent::Write(TArrayView<FInstancedStaticMeshInstanceData> Instances, TConstArrayView<float> CustomData)
 {
 	if (Instances.IsEmpty()) { return; }
-	BatchUpdateInstancesData(Cursor, Instances.Num(), Instances.GetData(), false, true);
-	if (!CustomData.IsEmpty()) { SetCustomData(Cursor, Cursor + Instances.Num() - 1, CustomData, false); }
+	// A block already shown as it is stays on the GPU: nothing to upload, and the shadows cached for it remain valid.
+	if (FMemory::Memcmp(&PerInstanceSMData[Cursor], Instances.GetData(), Instances.Num() * sizeof(FInstancedStaticMeshInstanceData)) != 0)
+	{
+		BatchUpdateInstancesData(Cursor, Instances.Num(), Instances.GetData(), false, true);
+	}
+	if (!CustomData.IsEmpty() && FMemory::Memcmp(&PerInstanceSMCustomData[Cursor * NumCustomDataFloats], CustomData.GetData(), CustomData.Num() * sizeof(float)) != 0)
+	{
+		SetCustomData(Cursor, Cursor + Instances.Num() - 1, CustomData, false);
+	}
 	Cursor += Instances.Num();
 }
 
@@ -74,4 +87,19 @@ void UEvoInstancedMeshComponent::EndWrite()
 		BatchUpdateInstancesData(Cursor, Hidden.Num(), Hidden.GetData(), false, true);
 	}
 	NumShown = Cursor;
+}
+
+void UEvoInstancedMeshComponent::WriteAll(const TArray<FTransform>& Transforms, TConstArrayView<float> CustomData, int32 NumCustomFloats)
+{
+	TArray<FInstancedStaticMeshInstanceData> Instances;
+	Instances.Reserve(Transforms.Num());
+	for (const FTransform& Transform : Transforms) { Instances.Emplace(Transform.ToMatrixWithScale()); }
+	BeginWrite(Instances.Num(), NumCustomFloats);
+	Write(Instances, CustomData);
+	EndWrite();
+}
+
+FBoxSphereBounds UEvoInstancedMeshComponent::CalcBounds(const FTransform& LocalToWorld) const
+{
+	return PlanetBounds > 0.f ? FBoxSphereBounds(FVector::ZeroVector, FVector(PlanetBounds), PlanetBounds).TransformBy(LocalToWorld) : Super::CalcBounds(LocalToWorld);
 }

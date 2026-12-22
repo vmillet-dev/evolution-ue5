@@ -14,48 +14,6 @@
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
 
-namespace EvoVegetationPrivate
-{
-	static const FTransform HiddenTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
-
-	static void Sync(UInstancedStaticMeshComponent* Ism, const TArray<FTransform>& Transforms, const TArray<float>& CustomData)
-	{
-		const int32 Desired = Transforms.Num();
-		int32 Current = Ism->GetInstanceCount();
-		if (Current > Desired * 2 + 512)
-		{
-			Ism->ClearInstances();
-			Current = 0;
-		}
-		if (Current < Desired)
-		{
-			TArray<FTransform> Extra;
-			Extra.Init(HiddenTransform, Desired - Current + 64);
-			Ism->AddInstances(Extra, false, false, false);
-			Current = Ism->GetInstanceCount();
-		}
-		if (Current == 0)
-		{
-			return;
-		}
-		TArray<FTransform> Full;
-		Full.Reserve(Current);
-		Full.Append(Transforms);
-		while (Full.Num() < Current)
-		{
-			Full.Add(HiddenTransform);
-		}
-		Ism->BatchUpdateInstancesTransforms(0, Full, false, false, true);
-
-		TArray<float> Data;
-		Data.Reserve(Current * 4);
-		Data.Append(CustomData);
-		Data.SetNumZeroed(Current * 4);
-		// UE already queues the instance update. Recreating the primitive discards its render history.
-		Ism->SetCustomData(0, Current - 1, Data, false);
-	}
-}
-
 UEvoVegetationComponent::UEvoVegetationComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -91,7 +49,7 @@ int32 UEvoVegetationComponent::GetDrawnInstances(int32 TypeIndex) const
 	int32 Count = 0;
 	for (int32 M = Types[TypeIndex].FirstMesh; M < Types[TypeIndex].FirstMesh + Types[TypeIndex].NumMeshes; ++M)
 	{
-		Count += Meshes[M].Transforms.Num();
+		Count += Meshes[M].Drawn;
 	}
 	return Count;
 }
@@ -111,15 +69,63 @@ void UEvoVegetationComponent::TickComponent(float DeltaTime, ELevelTick TickType
 	{
 		BuiltWorldGeneration = Simulation->GetWorldGeneration();
 		BuildSlots();
-		UpdateSlots(10.f);
+		// The first picture of a world is complete at once.
+		PassDelta = 10.f;
+		PassStep = 0;
+		Timer = UpdateInterval;
+		while (PassStep != INDEX_NONE) { AdvancePass(); }
 		return;
 	}
 
 	Timer -= DeltaTime;
-	if (Timer <= 0.f)
+	if (PassStep == INDEX_NONE && Timer <= 0.f)
 	{
-		UpdateSlots(UpdateInterval - Timer);
+		PassDelta = UpdateInterval - Timer;
 		Timer = UpdateInterval;
+		PassStep = 0;
+	}
+	// Enough steps per frame to end the update before the next one is due.
+	const int32 Steps = FMath::Clamp(FMath::CeilToInt((SlotSteps + MeshSteps) * DeltaTime / FMath::Max(UpdateInterval, 0.01f)), 1, SlotSteps + MeshSteps);
+	for (int32 Step = 0; Step < Steps && PassStep != INDEX_NONE; ++Step) { AdvancePass(); }
+}
+
+void UEvoVegetationComponent::AdvancePass()
+{
+	const double Start = FPlatformTime::Seconds();
+	if (PassStep == 0) { PassSeconds = PassLoopSeconds = 0.0; }
+	if (PassStep < SlotSteps)
+	{
+		const int32 Ranges = FMath::Max(0, ChunkStarts.Num() - 1);
+		ChunkOutputs.SetNum(Ranges, EAllowShrinking::No);
+		UpdateSlots(Ranges * PassStep / SlotSteps, Ranges * (PassStep + 1) / SlotSteps);
+		PassLoopSeconds += FPlatformTime::Seconds() - Start;
+	}
+	else
+	{
+		const int32 Step = PassStep - SlotSteps;
+		WriteMeshes(Meshes.Num() * Step / MeshSteps, Meshes.Num() * (Step + 1) / MeshSteps);
+	}
+	PassSeconds += FPlatformTime::Seconds() - Start;
+	if (++PassStep == SlotSteps + MeshSteps)
+	{
+		PassStep = INDEX_NONE;
+		LastUpdateMs = static_cast<float>(PassSeconds * 1000.0);
+		LastLoopMs = static_cast<float>(PassLoopSeconds * 1000.0);
+	}
+}
+
+void UEvoVegetationComponent::WriteMeshes(int32 FirstMesh, int32 LastMesh)
+{
+	for (int32 M = FirstMesh; M < LastMesh; ++M)
+	{
+		UEvoInstancedMeshComponent* Ism = Cast<UEvoInstancedMeshComponent>(Meshes[M].Ism.Get());
+		if (!Ism) { continue; }
+		int32 Count = 0;
+		for (const FChunkOutput& Out : ChunkOutputs) { Count += Out.Instances[M].Num(); }
+		Meshes[M].Drawn = Count;
+		Ism->BeginWrite(Count, 4);
+		for (FChunkOutput& Out : ChunkOutputs) { Ism->Write(Out.Instances[M], Out.CustomData[M]); }
+		Ism->EndWrite();
 	}
 }
 
@@ -256,7 +262,7 @@ void UEvoVegetationComponent::BuildSlots()
 
 	// Ranges of whole cells for the parallel update (a cell's crowns are written and read by one range only).
 	ChunkStarts.Reset();
-	const int32 NumChunks = FMath::Clamp(FPlatformMisc::NumberOfCoresIncludingHyperthreads(), 1, 16);
+	const int32 NumChunks = FMath::Clamp(FPlatformMisc::NumberOfCoresIncludingHyperthreads(), 1, 16) * SlotSteps;
 	const int32 PerChunk = FMath::DivideAndRoundUp(Slots.Num(), NumChunks);
 	ChunkStarts.Add(0);
 	for (int32 Index = 1; Index < Slots.Num(); ++Index)
@@ -343,10 +349,9 @@ bool UEvoVegetationComponent::FindNearestTree(int32 Cell, const FVector& Positio
 	return true;
 }
 
-void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
+void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 {
-	const double StartSeconds = FPlatformTime::Seconds();
-	ON_SCOPE_EXIT { LastUpdateMs = static_cast<float>((FPlatformTime::Seconds() - StartSeconds) * 1000.0); };
+	const float DeltaTime = PassDelta;
 	const AEvoPlanet* Planet = GetPlanet();
 	const UEvoSimulationSubsystem* Simulation = Planet->GetSimulation();
 	const FEvoHexGrid& Grid = Simulation->GetGrid();
@@ -361,45 +366,22 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 	const int32 SurfaceVersion = Planet->GetSurfaceVersion();
 	const float Margin = ShoreMargin * Spacing;
 
-	for (FMeshRuntime& Mesh : Meshes)
-	{
-		Mesh.Transforms.Reset();
-		Mesh.CustomData.Reset();
-	}
-
-	// Food stocks and what each cell could grow, read once per update for the foods shown.
+	// Food stocks and what each cell could grow, read by each range for its cells and the foods shown.
 	const TArray<FEvoPlanting>& Plantings = Simulation->GetPlantings();
 	const int32 FirstPlanting = Simulation->GetNumFoods();
 	const int32 NumFoods = FirstPlanting + Plantings.Num();
 	FoodStockRatio.SetNum(NumFoods);
 	FoodPotentialRatio.SetNum(NumFoods);
-	for (int32 F = 0; F < NumFoods; ++F)
-	{
-		FoodStockRatio[F].Reset();
-		FoodPotentialRatio[F].Reset();
-	}
+	struct FShownFood { int32 Index; float DisplayMax; };
+	TArray<FShownFood, TInlineAllocator<16>> ShownFoods;
 	for (const FTypeRuntime& Type : Types)
 	{
 		const int32 F = Type.Food;
-		if (F == INDEX_NONE || !FoodStockRatio.IsValidIndex(F) || FoodStockRatio[F].Num() == Grid.Num())
+		if (FoodStockRatio.IsValidIndex(F) && !ShownFoods.ContainsByPredicate([F](const FShownFood& Shown) { return Shown.Index == F; }))
 		{
-			continue;
-		}
-		if (F >= FirstPlanting)
-		{
-			const TArray<float>& Cover = Plantings[F - FirstPlanting].Cover;
-			FoodStockRatio[F] = Cover;
+			ShownFoods.Add({ F, F < FirstPlanting ? Simulation->GetFoodDisplayMax(F) : 1.f });
 			FoodStockRatio[F].SetNumZeroed(Grid.Num());
-			FoodPotentialRatio[F].Init(1.f, Grid.Num());
-			continue;
-		}
-		const float DisplayMax = Simulation->GetFoodDisplayMax(F);
-		FoodStockRatio[F].SetNumUninitialized(Grid.Num());
-		FoodPotentialRatio[F].SetNumUninitialized(Grid.Num());
-		for (int32 Cell = 0; Cell < Grid.Num(); ++Cell)
-		{
-			FoodStockRatio[F][Cell] = Simulation->GetFoodAmount(F, Cell) / DisplayMax;
-			FoodPotentialRatio[F][Cell] = Simulation->GetFoodPotential(F, Cell) / DisplayMax;
+			FoodPotentialRatio[F].SetNumZeroed(Grid.Num());
 		}
 	}
 	const float WaterRadius = Planet->GetWaterRadius();
@@ -427,9 +409,7 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 
 	const float Step = GrowthSpeed * DeltaTime;
 	Crowns.SetNum(Grid.Num());
-	for (auto& CellCrowns : Crowns) { CellCrowns.Reset(); }
 	CrownBases.SetNum(Grid.Num());
-	for (auto& CellBases : CrownBases) { CellBases.Reset(); }
 	TArray<bool, TInlineAllocator<64>> TypeActive;
 	TypeActive.SetNum(Types.Num());
 	for (int32 T = 0; T < Types.Num(); ++T)
@@ -438,16 +418,36 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 	}
 
 	// Fixed ranges of whole cells, processed in parallel; outputs are joined in range order so instances keep their order.
-	ChunkOutputs.SetNum(ChunkStarts.Num() > 0 ? ChunkStarts.Num() - 1 : 0);
-	ParallelFor(ChunkOutputs.Num(), [&](int32 Chunk)
+	ParallelFor(LastRange - FirstRange, [&](int32 Range)
 	{
+	const int32 Chunk = FirstRange + Range;
 	FChunkOutput& Out = ChunkOutputs[Chunk];
-	Out.Transforms.SetNum(Meshes.Num());
+	Out.Instances.SetNum(Meshes.Num());
 	Out.CustomData.SetNum(Meshes.Num());
 	for (int32 M = 0; M < Meshes.Num(); ++M)
 	{
-		Out.Transforms[M].Reset();
+		Out.Instances[M].Reset();
 		Out.CustomData[M].Reset();
+	}
+	if (ChunkStarts[Chunk] >= ChunkStarts[Chunk + 1]) { return; }
+	const int32 LastCell = Slots[ChunkStarts[Chunk + 1] - 1].Cell;
+	for (int32 Cell = Slots[ChunkStarts[Chunk]].Cell; Cell <= LastCell; ++Cell)
+	{
+		Crowns[Cell].Reset();
+		CrownBases[Cell].Reset();
+		for (const FShownFood& Shown : ShownFoods)
+		{
+			const int32 F = Shown.Index;
+			if (F >= FirstPlanting)
+			{
+				const TArray<float>& Cover = Plantings[F - FirstPlanting].Cover;
+				FoodStockRatio[F][Cell] = Cover.IsValidIndex(Cell) ? Cover[Cell] : 0.f;
+				FoodPotentialRatio[F][Cell] = 1.f;
+				continue;
+			}
+			FoodStockRatio[F][Cell] = Simulation->GetFoodAmount(F, Cell) / Shown.DisplayMax;
+			FoodPotentialRatio[F][Cell] = Simulation->GetFoodPotential(F, Cell) / Shown.DisplayMax;
+		}
 	}
 	for (int32 SlotIndex = ChunkStarts[Chunk]; SlotIndex < ChunkStarts[Chunk + 1]; ++SlotIndex)
 	{
@@ -602,7 +602,7 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		{
 			continue;
 		}
-		Out.Transforms[MeshIndex].Add(FTransform(Rotation, Base, FVector(Scale * Width, Scale * Width, Scale)));
+		Out.Instances[MeshIndex].Emplace(FTransform(Rotation, Base, FVector(Scale * Width, Scale * Width, Scale)).ToMatrixWithScale());
 
 		FLinearColor Color;
 		const float Variation = 0.9f + 0.2f * FMath::Frac(Slot.Yaw * 3.7f);
@@ -644,22 +644,4 @@ void UEvoVegetationComponent::UpdateSlots(float DeltaTime)
 		Data.Add(1.f);
 	}
 	});
-	for (const FChunkOutput& Out : ChunkOutputs)
-	{
-		for (int32 M = 0; M < Meshes.Num() && M < Out.Transforms.Num(); ++M)
-		{
-			Meshes[M].Transforms.Append(Out.Transforms[M]);
-			Meshes[M].CustomData.Append(Out.CustomData[M]);
-		}
-	}
-
-	const double SyncStart = FPlatformTime::Seconds();
-	LastLoopMs = static_cast<float>((SyncStart - StartSeconds) * 1000.0);
-	for (FMeshRuntime& Mesh : Meshes)
-	{
-		if (UInstancedStaticMeshComponent* Ism = Mesh.Ism.Get())
-		{
-			EvoVegetationPrivate::Sync(Ism, Mesh.Transforms, Mesh.CustomData);
-		}
-	}
 }

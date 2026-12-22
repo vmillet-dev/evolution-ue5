@@ -39,8 +39,15 @@ public:
 	void BeginWrite(int32 Count, int32 NumCustomFloats);
 	void Write(TArrayView<FInstancedStaticMeshInstanceData> Instances, TConstArrayView<float> CustomData);
 	void EndWrite();
+	/** The same in one block, from transforms. */
+	void WriteAll(const TArray<FTransform>& Transforms, TConstArrayView<float> CustomData, int32 NumCustomFloats);
+
+	virtual FBoxSphereBounds CalcBounds(const FTransform& LocalToWorld) const override;
 
 private:
+	/** Radius around the centre of the planet that holds every instance (creatures, flora), 0: bounds of the instances. The
+	 *  engine computes the bounds again after every change, from all the instances. */
+	float PlanetBounds = 0.f;
 	/** Instances shown by the last write (the others are collapsed), and where the current write has got to. */
 	int32 NumShown = 0;
 	int32 Cursor = 0;

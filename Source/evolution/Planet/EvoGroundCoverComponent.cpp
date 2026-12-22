@@ -36,42 +36,6 @@ namespace EvoGroundCoverPrivate
 		const float T = FMath::Clamp((X - A) / FMath::Max(B - A, 1e-4f), 0.f, 1.f);
 		return T * T * (3.f - 2.f * T);
 	}
-
-	/** Same as the vegetation: grow the instance buffers, hide the unused instances, write transforms and colours in batch. */
-	static void Sync(UInstancedStaticMeshComponent* Ism, const TArray<FTransform>& Transforms, const TArray<float>& CustomData)
-	{
-		const int32 Desired = Transforms.Num();
-		int32 Current = Ism->GetInstanceCount();
-		if (Current > Desired * 2 + 1024)
-		{
-			Ism->ClearInstances();
-			Current = 0;
-		}
-		if (Current < Desired)
-		{
-			TArray<FTransform> Extra;
-			Extra.Init(HiddenTransform, Desired - Current + 256);
-			Ism->AddInstances(Extra, false, false, false);
-			Current = Ism->GetInstanceCount();
-		}
-		if (Current == 0)
-		{
-			return;
-		}
-		TArray<FTransform> Full;
-		Full.Reserve(Current);
-		Full.Append(Transforms);
-		while (Full.Num() < Current)
-		{
-			Full.Add(HiddenTransform);
-		}
-		Ism->BatchUpdateInstancesTransforms(0, Full, false, false, true);
-		TArray<float> Data;
-		Data.Reserve(Current * 4);
-		Data.Append(CustomData);
-		Data.SetNumZeroed(Current * 4);
-		Ism->SetCustomData(0, Current - 1, Data, false);
-	}
 }
 
 UEvoGroundCoverComponent::UEvoGroundCoverComponent()
@@ -414,9 +378,9 @@ void UEvoGroundCoverComponent::Rebuild(const UEvoFloraSet& Flora, const FVector&
 	}
 	for (FMeshRuntime& Mesh : Meshes)
 	{
-		if (UInstancedStaticMeshComponent* Ism = Mesh.Ism.Get())
+		if (UEvoInstancedMeshComponent* Ism = Cast<UEvoInstancedMeshComponent>(Mesh.Ism.Get()))
 		{
-			Sync(Ism, Mesh.Transforms, Mesh.CustomData);
+			Ism->WriteAll(Mesh.Transforms, Mesh.CustomData, 4);
 		}
 	}
 	BuiltCenter = Center;

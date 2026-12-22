@@ -1609,6 +1609,7 @@ void UEvoCreatureRendererComponent::UpdatePerceptionRing()
 
 void UEvoCreatureRendererComponent::UpdateRoutes()
 {
+	const int32 MarkersBefore = RouteMarkers;
 	RouteMarkers = 0;
 	AEvoPlanet* Planet = GetPlanet();
 	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
@@ -1665,6 +1666,7 @@ void UEvoCreatureRendererComponent::UpdateRoutes()
 		}
 	}
 	RouteMarkers = Transforms.Num();
+	if (RouteMarkers == 0 && MarkersBefore == 0) { return; }
 	while (Transforms.Num() < Pool)
 	{
 		Transforms.Add(EvoCreaturePrivate::HiddenTransform);

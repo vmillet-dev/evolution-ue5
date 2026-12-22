@@ -635,3 +635,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   portés restent sur le fil du jeu. Fantômes des morts : plan du corps calculé une fois (il l'était à chaque image) et rien
   au-delà de l'horizon. Seules les instances montrées, ou qui l'étaient, sont renvoyées. En orbite à ×1 et 2 000 animaux : mise à
   jour des créatures 5,3 → 1,1 ms, fil du jeu 9,1 → 4,1 ms (99 → 206 i/s). Mêmes captures qu'avant (0,13 % des pixels au plus).
+- **2026-12-22 — Performances, étape 3 : flore étalée, limites fixes.** La mise à jour de la flore (3 ms d'un coup toutes les
+  0,12 s : les pointes) se fait en 12 pas répartis sur les images, stocks des cellules compris. Limites des créatures et de la
+  flore fixées à la planète (recalculées de toutes les instances à chaque image auparavant) ; un bloc d'instances déjà affiché tel
+  quel n'est plus renvoyé. À ×1 et 2 000 animaux : 219 i/s en orbite, 250 à mi-hauteur, 287 au sol ; 95 % des images sous 4,6 à
+  5,3 ms (`frames_quick.txt`). Mêmes captures qu'à l'étape 1 (0,30 % des pixels au plus).
