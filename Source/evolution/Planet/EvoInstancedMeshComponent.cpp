@@ -36,3 +36,42 @@ void UEvoInstancedMeshComponent::ApplyIndirectLighting()
 	SetAffectDynamicIndirectLighting(bTakesPart);
 	SetAffectDistanceFieldLighting(bTakesPart);
 }
+
+void UEvoInstancedMeshComponent::BeginWrite(int32 Count, int32 NumCustomFloats)
+{
+	if (NumCustomDataFloats != NumCustomFloats) { SetNumCustomDataFloats(NumCustomFloats); }
+	int32 Current = GetInstanceCount();
+	// Instances only grow (unused ones are collapsed); shrink when massively oversized.
+	if (Current > Count * 2 + 256)
+	{
+		ClearInstances();
+		Current = NumShown = 0;
+	}
+	if (Current < Count)
+	{
+		// Room to spare: a change of the number of instances makes the renderer add the whole mesh again.
+		TArray<FTransform> Extra;
+		Extra.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), Count - Current + 32 + Count / 8);
+		AddInstances(Extra, false, false, false);
+	}
+	Cursor = 0;
+}
+
+void UEvoInstancedMeshComponent::Write(TArrayView<FInstancedStaticMeshInstanceData> Instances, TConstArrayView<float> CustomData)
+{
+	if (Instances.IsEmpty()) { return; }
+	BatchUpdateInstancesData(Cursor, Instances.Num(), Instances.GetData(), false, true);
+	if (!CustomData.IsEmpty()) { SetCustomData(Cursor, Cursor + Instances.Num() - 1, CustomData, false); }
+	Cursor += Instances.Num();
+}
+
+void UEvoInstancedMeshComponent::EndWrite()
+{
+	if (Cursor < NumShown)
+	{
+		TArray<FInstancedStaticMeshInstanceData> Hidden;
+		Hidden.Init(FInstancedStaticMeshInstanceData(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector).ToMatrixWithScale()), NumShown - Cursor);
+		BatchUpdateInstancesData(Cursor, Hidden.Num(), Hidden.GetData(), false, true);
+	}
+	NumShown = Cursor;
+}

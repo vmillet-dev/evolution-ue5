@@ -902,9 +902,9 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoVisualsCommand(TEXT("evo.Visuals"
 		if (const UEvoCreatureRendererComponent* Renderer = Planet->GetCreatureRenderer())
 		{
 			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals behaviours: %d particles, %d migration markers"), Renderer->GetBehaviourParticles(), Renderer->GetRouteMarkers());
-			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals creatures: %d drawn (beyond the horizon: skipped), %d in detail (feet on the relief), %d skeleton beads, update %.2f ms (poses and states %.2f, assembly %.2f of which skeletons %.2f, buffers %.2f)"),
+			UE_LOG(LogEvolution, Display, TEXT("evo.Visuals creatures: %d drawn (beyond the horizon: skipped), %d in detail (feet on the relief), %d skeleton beads, update %.2f ms (poses and states %.2f, assembly %.2f, buffers %.2f; skeletons %.2f summed over the threads)"),
 				Renderer->GetDrawnCreatures(), Renderer->GetDetailedCreatures(), Renderer->GetSkeletonBeads(), Renderer->GetLastUpdateMs(),
-				Renderer->GetLastUpdateMs() - Renderer->GetLastAppendMs() - Renderer->GetLastFlushMs(), Renderer->GetLastAppendMs(), Renderer->GetLastBuildMs(), Renderer->GetLastFlushMs());
+				Renderer->GetLastUpdateMs() - Renderer->GetLastAppendMs() - Renderer->GetLastFlushMs(), Renderer->GetLastAppendMs(), Renderer->GetLastFlushMs(), Renderer->GetLastBuildMs());
 		}
 		if (const UEvoAmbientLifeComponent* Ambient = Planet->GetAmbientLife())
 		{

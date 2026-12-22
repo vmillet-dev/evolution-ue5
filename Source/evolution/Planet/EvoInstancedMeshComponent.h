@@ -35,7 +35,15 @@ public:
 	/** Applies evo.IndirectLighting (comparisons), or the setting the mesh was made with. */
 	void ApplyIndirectLighting();
 
+	/** Rewrites the instances: the count, then consecutive blocks, then the end. Only what is shown, or was, is uploaded. */
+	void BeginWrite(int32 Count, int32 NumCustomFloats);
+	void Write(TArrayView<FInstancedStaticMeshInstanceData> Instances, TConstArrayView<float> CustomData);
+	void EndWrite();
+
 private:
+	/** Instances shown by the last write (the others are collapsed), and where the current write has got to. */
+	int32 NumShown = 0;
+	int32 Cursor = 0;
 	EEvoInstanceFamily Family = EEvoInstanceFamily::Creatures;
 	bool bWantsIndirectLighting = false;
 };

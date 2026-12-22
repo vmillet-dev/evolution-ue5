@@ -630,3 +630,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   distance. Créatures, flore, couvert et particules n'y participent plus (`UEvoInstancedMeshComponent`, réglage
   `bAffectIndirectLighting` par composant, comparaison `evo.IndirectLighting`). Au sol : 35,2 → 5,7 ms à ×1, 64,7 → 24,1 ms à ×100.
   Quatre vues capturées avant et après (`lighting_views.txt`) : luminosité moyenne à 0,5/255 près, seul le vent diffère.
+- **2026-12-22 — Performances, étape 2 : créatures dessinées en parallèle.** Poses puis corps calculés par paquets d'animaux sur
+  les fils de travail, chacun dans ses tampons, écrits ensuite dans l'ordre des paquets ; ancres des pieds, particules et jeunes
+  portés restent sur le fil du jeu. Fantômes des morts : plan du corps calculé une fois (il l'était à chaque image) et rien
+  au-delà de l'horizon. Seules les instances montrées, ou qui l'étaient, sont renvoyées. En orbite à ×1 et 2 000 animaux : mise à
+  jour des créatures 5,3 → 1,1 ms, fil du jeu 9,1 → 4,1 ms (99 → 206 i/s). Mêmes captures qu'avant (0,13 % des pixels au plus).

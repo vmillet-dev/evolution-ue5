@@ -8,11 +8,13 @@
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoCreatureSkeleton.h"
 #include "Creatures/EvoLayerMoves.h"
+#include "Planet/EvoInstancedMeshComponent.h"
 #include "EvoCreatureRendererComponent.generated.h"
 
 class AEvoPlanet;
 class AEvoCreatureActor;
 class UEvoCreatureVisualSet;
+class UEvoSimulationSubsystem;
 class UInstancedStaticMeshComponent;
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
@@ -22,6 +24,7 @@ class UMaterialInstanceDynamic;
  * (body, head, eyes, ears, legs, horns...) become instanced static meshes whose transforms are
  * rewritten every frame from the genome and a procedural pose (walk, graze, blink, breathe).
  * Creatures near the camera can use a pooled Blueprint actor instead (CloseUpActorClass).
+ * Poses and bodies are computed on worker threads, a chunk of the animals each, then written in the order of the chunks.
  *
  * Behaviours are shown by small particle effects of the visual set (wake, bubbles, clods, bites in
  * the colour of the food, births, hunts, watches, sickness, seeds...), by poses (swimmers float,
@@ -79,7 +82,7 @@ public:
 	int32 GetSkeletonBeads() const { return SkeletonBeads; }
 	/** CPU time of the last creature update (poses, skeletons, instance buffers), in milliseconds. */
 	float GetLastUpdateMs() const { return LastUpdateMs; }
-	/** Parts of it: assembling the drawn creatures (skeletons included), the skeletons alone, writing the instance buffers. */
+	/** Parts of it: assembling the drawn creatures, writing the instance buffers; and the time of the skeletons summed over the threads. */
 	float GetLastAppendMs() const { return LastAppendMs; }
 	float GetLastBuildMs() const { return LastBuildMs; }
 	float GetLastFlushMs() const { return LastFlushMs; }
@@ -140,6 +143,8 @@ private:
 		FEvoDeathRecord Record;
 		float Age = 0.f;
 		FVector Forward = FVector::ForwardVector;
+		/** Its body plan, computed once: it no longer changes. */
+		FEvoBodyPlan Body;
 	};
 
 	struct FRenderState
@@ -211,8 +216,7 @@ private:
 		bool bReplaced = false;
 		TArray<int32, TInlineAllocator<4>> DriverGenes;
 		int32 NumCustomFloats = 4;
-		TArray<FTransform> Transforms;
-		TArray<float> CustomData;
+		bool bHasMesh = false;
 	};
 
 	/** Frame of a placed part instance (children attach to it). */
@@ -242,8 +246,8 @@ private:
 		bool bSkeleton = false;
 		static constexpr int32 NumPieces = static_cast<int32>(EEvoSkeletonPiece::Count);
 		TWeakObjectPtr<UInstancedStaticMeshComponent> SkeletonIsm[NumPieces];
-		TArray<FTransform> SkeletonTransforms[NumPieces];
-		TArray<float> SkeletonData[NumPieces];
+		/** Its instance buffers in each chunk: the pieces, then the parts. */
+		int32 FirstBuffer = 0;
 		TArray<int32, TInlineAllocator<4>> TrunkDrivers;
 		TArray<int32, TInlineAllocator<4>> HeadDrivers;
 		TSubclassOf<AEvoCreatureActor> CloseUpClass;
@@ -251,6 +255,64 @@ private:
 		/** One runtime per behaviour effect of the set, and the effects of each cue. */
 		TArray<FEffectRuntime> Effects;
 		TArray<int32, TInlineAllocator<2>> CueEffects[static_cast<int32>(EEvoBehaviourCue::Seeds) + 1];
+	};
+
+	/** Instances one chunk of animals adds to one mesh. */
+	struct FInstanceBuffer
+	{
+		TArray<FInstancedStaticMeshInstanceData> Instances;
+		TArray<float> Data;
+	};
+
+	/** What a worker thread builds: instances per mesh (FVisualRuntime::FirstBuffer), scratch memory and counters. */
+	struct FDrawChunk
+	{
+		TArray<FInstanceBuffer> Buffers;
+		TArray<TArray<FPartFrame, TInlineAllocator<6>>> Frames;
+		FEvoSkeletonPose Skeleton;
+		int32 Drawn = 0;
+		int32 Detailed = 0;
+		int32 Beads = 0;
+		uint64 BuildCycles = 0;
+		/** Where the last creature appended held something with a hand (planet space), if it did (phase 7D-2). */
+		FVector LastHeld = FVector::ZeroVector;
+		bool bLastHeld = false;
+
+		void Reset(int32 NumBuffers);
+	};
+
+	/** One living animal of the frame; its pose is at the same index of Poses. */
+	struct FDrawItem
+	{
+		const FEvoCreature* Creature = nullptr;
+		FVisualRuntime* Visual = nullptr;
+		FRenderState* State = nullptr;
+		bool bVisible = false;
+		/** Near the camera, or followed: behaviour particles. */
+		bool bNear = false;
+		/** Planted feet to forget, to keep (NearAnchors is only touched by the game thread). */
+		bool bDropAnchors = false;
+		bool bWantAnchors = false;
+		bool bDraw = false;
+	};
+
+	/** What every pose of the frame reads. */
+	struct FFrameContext
+	{
+		const UEvoSimulationSubsystem* Simulation = nullptr;
+		float DeltaTime = 0.f;
+		float Alpha = 0.f;
+		float StepDt = 0.f;
+		float AnimScale = 1.f;
+		float RealTime = 0.f;
+		float TurnAlpha = 1.f;
+		float HorizonCos = -2.f;
+		FVector CameraDir = FVector::UpVector;
+		int32 FollowedId = INDEX_NONE;
+		bool bRegulation = true;
+		bool bFootAnchors = true;
+
+		bool IsAboveHorizon(const FVector& Ground) const { return (Ground.GetSafeNormal() | CameraDir) >= HorizonCos; }
 	};
 
 	AEvoPlanet* GetPlanet() const;
@@ -262,7 +324,14 @@ private:
 	float ComputeCreatureScale(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose) const;
 	/** Where a body changing layer is drawn (up a trunk, into a burrow, the air or the sea); false for a plain walk. */
 	bool SolveLayerMove(const FEvoCreature& C, float Progress, const FVector& Heading, const FVector& BodySize, FEvoLayerMovePose& Out) const;
-	void AppendCreature(FVisualRuntime& Visual, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FPose& Pose);
+	/** Pose of a living animal; only writes its own item, pose and state (any thread). */
+	void PoseCreature(FDrawItem& Item, FPose& Pose) const;
+	/** What must stay on the game thread: planted feet, behaviour particles, close-up actors. */
+	void FinishPose(FDrawItem& Item, FPose& Pose);
+	void DrawItem(const FDrawItem& Item, const FPose& Pose, FDrawChunk& Out) const;
+	void DrawGhost(const FGhost& Ghost, FDrawChunk& Out) const;
+	/** Adds the instances of one animal to a chunk (any thread). */
+	void AppendCreature(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FPose& Pose, FDrawChunk& Out) const;
 	bool TryCloseUp(FVisualRuntime& Visual, const FEvoCreature& Creature, const FPose& Pose, float DeltaTime);
 	void ReleaseUnusedActors();
 	void Flush();
@@ -272,10 +341,19 @@ private:
 	void UpdateBehaviourEffects(float DeltaTime);
 	void UpdatePerceptionRing();
 	void UpdateRoutes();
-	static void SyncInstances(UInstancedStaticMeshComponent* Ism, const TArray<FTransform>& Transforms, const TArray<float>* CustomData, int32 NumCustomFloats);
+	void WriteInstances(UInstancedStaticMeshComponent* Ism, int32 Buffer, int32 NumCustomFloats);
 
 	/** One entry per simulation archetype. */
 	TArray<FVisualRuntime> Visuals;
+	int32 NumBuffers = 0;
+
+	/** Of the frame, kept from one to the next for their memory. */
+	FFrameContext Frame;
+	TArray<FDrawItem> Items;
+	TArray<FPose> Poses;
+	TArray<int32> HeldItems;
+	TArray<FDrawChunk> Chunks;
+	int32 UsedChunks = 0;
 	int32 BuiltWorldGeneration = INDEX_NONE;
 
 	UPROPERTY(Transient)
@@ -309,12 +387,8 @@ private:
 	int32 DrawnCreatures = 0;
 	int32 DetailedCreatures = 0;
 	int32 SkeletonBeads = 0;
-	/** Where the last creature appended held something with a hand (planet space), if it did (phase 7D-2). */
-	FVector LastHeld = FVector::ZeroVector;
-	bool bLastHeld = false;
 	float LastUpdateMs = 0.f;
 	float LastAppendMs = 0.f, LastBuildMs = 0.f, LastFlushMs = 0.f;
-	uint64 AppendCycles = 0, BuildCycles = 0;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> PerceptionRing;
