@@ -1,0 +1,121 @@
+// Evolution — pictograms (one SVG file per sign, Tools/Art/Icons), font (Tools/Art/Fonts) and style asset of the interface.
+
+#include "EvoContentBuilder.h"
+#include "UI/EvoUIStyle.h"
+
+#include "Engine/Font.h"
+#include "Engine/FontFace.h"
+#include "Engine/Texture2D.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "UObject/Package.h"
+
+THIRD_PARTY_INCLUDES_START
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#define NANOSVG_IMPLEMENTATION
+#include "nanosvg.h"
+#define NANOSVGRAST_IMPLEMENTATION
+#include "nanosvgrast.h"
+THIRD_PARTY_INCLUDES_END
+
+DEFINE_LOG_CATEGORY_STATIC(LogEvoStyle, Log, All);
+
+void FEvoContentBuilder::BuildTextures()
+{
+	// Texture of a sign, and the finer drawing it is averaged from (CreateTexture reads 4 x 4 samples per texel).
+	constexpr int32 Size = 128, Fine = Size * 4;
+	const FString Folder = FPaths::ProjectDir() / TEXT("Tools/Art/Icons");
+	TArray<FString> Files;
+	IFileManager::Get().FindFiles(Files, *(Folder / TEXT("*.svg")), true, false);
+	Files.Sort();
+	NSVGrasterizer* Rasterizer = nsvgCreateRasterizer();
+	for (const FString& File : Files)
+	{
+		const FString Path = TEXT("/Game/UI/Icons/T_Icon_") + FPaths::GetBaseFilename(File);
+		if (AssetExists(Path)) { continue; }
+		// The parser writes in its text, which must end with a zero.
+		TArray<uint8> Text;
+		FFileHelper::LoadFileToArray(Text, *(Folder / File));
+		Text.Add(0);
+		NSVGimage* Image = nsvgParse(reinterpret_cast<char*>(Text.GetData()), "px", 96.f);
+		if (!Image || !Image->shapes || Image->width <= 0.f)
+		{
+			UE_LOG(LogEvoStyle, Error, TEXT("%s: nothing to draw"), *File);
+			++Errors;
+			if (Image) { nsvgDelete(Image); }
+			continue;
+		}
+		TArray<uint8> Pixels;
+		Pixels.SetNumZeroed(Fine * Fine * 4);
+		nsvgRasterize(Rasterizer, Image, 0.f, 0.f, Fine / FMath::Max(Image->width, Image->height), Pixels.GetData(), Fine, Fine, Fine * 4);
+		nsvgDelete(Image);
+		CreateTexture(Path, Size, [&Pixels](float X, float Y)
+		{
+			const int32 PX = FMath::Clamp(FMath::FloorToInt(X * Fine / 128.f), 0, Fine - 1), PY = FMath::Clamp(FMath::FloorToInt(Y * Fine / 128.f), 0, Fine - 1);
+			return Pixels[(PY * Fine + PX) * 4 + 3] / 255.f;
+		}, true);
+	}
+	nsvgDeleteRasterizer(Rasterizer);
+	UE_LOG(LogEvoStyle, Display, TEXT("Pictograms: %d files in %s"), Files.Num(), *Folder);
+
+	// Soft shadow around a panel, stretched as nine pieces (one texel per pixel at 1080p). The panel itself is left out (50 pixels from the
+	// left and right, 32 from the top, 68 from the bottom), so that the glass is not darkened from behind.
+	CreateTexture(TEXT("/Game/UI/Icons/T_Shadow"), 192, [](float X, float Y)
+	{
+		const FVector2f P(X * 1.5f, Y * 1.5f);
+		if (P.X > 51.f && P.X < 141.f && P.Y > 33.f && P.Y < 123.f) { return 0.f; }
+		// Gaussian blur of a box: a product of two error functions, here a close smooth curve (deviation 25, box from 50 to 142).
+		auto Edge = [](float D) { const float T = 1.f / (1.f + 0.3275911f * FMath::Abs(D)); const float E = 1.f - (((((1.061405429f * T - 1.453152027f) * T) + 1.421413741f) * T - 0.284496736f) * T + 0.254829592f) * T * FMath::Exp(-D * D); return D < 0.f ? -E : E; };
+		auto Side = [&Edge](float V) { return 0.5f * (Edge((V - 50.f) / 35.36f) - Edge((V - 142.f) / 35.36f)); };
+		return Side(P.X) * Side(P.Y);
+	});
+}
+
+void FEvoContentBuilder::BuildStyle()
+{
+	const FString FontPath = TEXT("/Game/UI/Fonts/F_Jost");
+	if (!AssetExists(FontPath))
+	{
+		struct FFace { const TCHAR* Name; const TCHAR* File; };
+		const FFace Faces[] = { { TEXT("Regular"), TEXT("Jost-400-Book") }, { TEXT("Medium"), TEXT("Jost-500-Medium") }, { TEXT("SemiBold"), TEXT("Jost-600-Semi") } };
+		UFont* Font = NewObject<UFont>(CreatePackage(*FontPath), *AssetName(FontPath), RF_Public | RF_Standalone);
+		Font->FontCacheType = EFontCacheType::Runtime;
+		FCompositeFont& Composite = Font->GetMutableInternalCompositeFont();
+		for (const FFace& Face : Faces)
+		{
+			const FString Source = FPaths::ProjectDir() / TEXT("Tools/Art/Fonts/Jost") / Face.File + TEXT(".ttf");
+			const FString FacePath = FString(TEXT("/Game/UI/Fonts/")) + FString(Face.File).Replace(TEXT("-"), TEXT("_"));
+			TArray<uint8> Bytes;
+			if (!FFileHelper::LoadFileToArray(Bytes, *Source))
+			{
+				UE_LOG(LogEvoStyle, Error, TEXT("Missing font file %s"), *Source);
+				++Errors;
+				return;
+			}
+			UFontFace* Asset = NewObject<UFontFace>(CreatePackage(*FacePath), *AssetName(FacePath), RF_Public | RF_Standalone);
+			Asset->SourceFilename = TEXT("Tools/Art/Fonts/Jost/") + FString(Face.File) + TEXT(".ttf");
+			Asset->FontFaceData->SetData(MoveTemp(Bytes));
+			Asset->CacheSubFaces();
+			SaveAsset(Asset);
+			FTypefaceEntry& Entry = Composite.DefaultTypeface.Fonts.Emplace_GetRef(Face.Name);
+			Entry.Font = FFontData(Asset);
+			// Jost has no arrows, Roboto neither: the fallback font of the engine has them.
+			FTypefaceEntry& Other = Composite.FallbackTypeface.Typeface.Fonts.Emplace_GetRef(Face.Name);
+			Other.Font = FFontData(LoadObject<UFontFace>(nullptr, TEXT("/Engine/EngineFonts/Faces/DroidSansFallback.DroidSansFallback")));
+		}
+		SaveAsset(Font);
+	}
+
+	// The owner's asset: created once, never rewritten.
+	const FString StylePath = TEXT("/Game/UI/DA_UIStyle");
+	UEvoUIStyle* Style = AssetExists(StylePath) ? LoadAsset<UEvoUIStyle>(StylePath) : NewObject<UEvoUIStyle>(CreatePackage(*StylePath), *AssetName(StylePath), RF_Public | RF_Standalone);
+	if (Style && !Style->Font)
+	{
+		Style->Font = LoadAsset<UFont>(FontPath);
+		SaveAsset(Style);
+	}
+}

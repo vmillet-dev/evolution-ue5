@@ -10,6 +10,7 @@ class UEvoSimulationConfig;
 class UEvoGenomeConfig;
 class UEvoBiomeSet;
 class UEvoLevelDefinition;
+class UEvoUIStyle;
 
 /**
  * Default data assets used by every subsystem. Everything is data: swap an asset here to
@@ -51,6 +52,10 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Maps", meta = (AllowedClasses = "/Script/Engine.World"))
 	FSoftObjectPath MainMenuMap;
+
+	/** Colours, sizes, shapes and font of the interface. */
+	UPROPERTY(Config, EditAnywhere, Category = "Interface")
+	TSoftObjectPtr<UEvoUIStyle> UIStyle;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Save")
 	FString SaveSlotName = TEXT("EvolutionSave");

@@ -1405,7 +1405,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			TEXT("T_Icon_Soil"), TEXT("BP_FX_Seed"), FLinearColor(0.62f, 0.45f, 0.25f), 2.f, 3.f, true, 0.25f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ModifyFertility>(P))->Delta = 0.15f; } },
 		{ TEXT("DA_Tool_Deplete"), LOCTEXT("ToolDeplete", "Deplete the soil"), LOCTEXT("ToolDepleteDesc", "Poorer soil: less grass, fewer trees, no burrows for a while."),
-			TEXT("T_Icon_Drought"), TEXT("BP_FX_Drought"), FLinearColor(0.70f, 0.62f, 0.50f), 2.f, 3.f, true, 0.25f, false, false, 0.f,
+			TEXT("T_Icon_Deplete"), TEXT("BP_FX_Drought"), FLinearColor(0.70f, 0.62f, 0.50f), 2.f, 3.f, true, 0.25f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_ModifyFertility>(P))->Delta = -0.15f; } },
 		{ TEXT("DA_Tool_Lichen"), LOCTEXT("ToolLichen", "Lichens"), LOCTEXT("ToolLichenDesc", "Food for cold lands and peaks. It spreads slowly; a scraping jaw is needed to live on it."),
 			TEXT("T_Icon_Lichen"), TEXT("BP_FX_Seed"), FLinearColor(0.72f, 0.85f, 0.5f), 2.f, 3.f, true, 0.3f, false, false, 0.f,
@@ -1426,19 +1426,19 @@ void FEvoContentBuilder::BuildGameplayData()
 			TEXT("T_Icon_Willow"), TEXT("BP_FX_Cold"), FLinearColor(0.65f, 0.8f, 0.6f), 2.f, 3.f, true, 0.3f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Plant>(P))->Planting = TEXT("DwarfWillows"); } },
 		{ TEXT("DA_Tool_Oasis"), LOCTEXT("ToolOasis", "Oasis"), LOCTEXT("ToolOasisDesc", "Places a spring: lasting moisture where the land is dry."),
-			TEXT("T_Icon_Rain"), TEXT("BP_FX_Rain"), FLinearColor(0.3f, 0.85f, 0.75f), 1.5f, 3.f, true, 0.3f, false, false, 0.f,
+			TEXT("T_Icon_Oasis"), TEXT("BP_FX_Rain"), FLinearColor(0.3f, 0.85f, 0.75f), 1.5f, 3.f, true, 0.3f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { auto* A = Act(P, NewObject<UEvoAction_SetClimate>(P)); A->bTemperature = false; A->Humidity = 0.75f; A->Share = 0.6f; } },
 		{ TEXT("DA_Tool_HotSpring"), LOCTEXT("ToolHotSpring", "Hot spring"), LOCTEXT("ToolHotSpringDesc", "Places a warm spring in cold land: lasting heat and moisture."),
-			TEXT("T_Icon_Heat"), TEXT("BP_FX_Heat"), FLinearColor(1.f, 0.6f, 0.45f), 1.5f, 3.f, true, 0.3f, false, false, 0.f,
+			TEXT("T_Icon_Spring"), TEXT("BP_FX_Heat"), FLinearColor(1.f, 0.6f, 0.45f), 1.5f, 3.f, true, 0.3f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { auto* A = Act(P, NewObject<UEvoAction_SetClimate>(P)); A->Temperature = 16.f; A->Humidity = 0.6f; A->Share = 0.6f; } },
 		{ TEXT("DA_Tool_Reef"), LOCTEXT("ToolReef", "Reef"), LOCTEXT("ToolReefDesc", "Plants a reef on shallow seabeds: hunts fail more often there."),
-			TEXT("T_Icon_Water"), TEXT("BP_FX_Water"), FLinearColor(1.f, 0.55f, 0.6f), 2.f, 3.f, true, 0.3f, false, false, 0.f,
+			TEXT("T_Icon_Reef"), TEXT("BP_FX_Water"), FLinearColor(1.f, 0.55f, 0.6f), 2.f, 3.f, true, 0.3f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Plant>(P))->Planting = TEXT("Reef"); } },
 		{ TEXT("DA_Tool_Plenty"), LOCTEXT("ToolPlenty", "Season of plenty"), LOCTEXT("ToolPlentyDesc", "Plants and foods grow back twice and a half as fast in a region for 3 minutes."),
-			TEXT("T_Icon_Seed"), TEXT("BP_FX_Seed"), FLinearColor(0.7f, 1.f, 0.4f), 5.f, 20.f, false, 0.3f, false, false, 0.f,
+			TEXT("T_Icon_Plenty"), TEXT("BP_FX_Seed"), FLinearColor(0.7f, 1.f, 0.4f), 5.f, 20.f, false, 0.3f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { auto* Z = Act(P, NewObject<UEvoAction_ExperimentZone>(P)); Z->FoodGrowth = 2.5f; Z->Duration = 180.f; } },
 		{ TEXT("DA_Tool_Manna"), LOCTEXT("ToolManna", "Manna"), LOCTEXT("ToolMannaDesc", "Feeds every animal of the zone at once."),
-			TEXT("T_Icon_Life"), TEXT("BP_FX_Life"), FLinearColor(1.f, 0.95f, 0.6f), 3.f, 25.f, false, 0.3f, false, false, 0.f,
+			TEXT("T_Icon_Manna"), TEXT("BP_FX_Life"), FLinearColor(1.f, 0.95f, 0.6f), 3.f, 25.f, false, 0.3f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Feed>(P))->EnergyFraction = 0.6f; } },
 		// ---- Levers of the world (phase 7E-3): the milieu, never a lineage. Opened by planetary nodes of the research tree.
 		{ TEXT("DA_Tool_Sky"), LOCTEXT("ToolSky", "Sky and seasons"), LOCTEXT("ToolSkyDesc", "Sets the tilt of the seasons and the length of the day and of the year, for the whole planet. The sun and the year go on from where they are."),
@@ -1509,6 +1509,8 @@ void FEvoContentBuilder::BuildGameplayData()
 		{ TEXT("DA_Power_Meteor"), { Place::Disturbance, LOCTEXT("MeteorFor", "free a region for other forms of life."), LOCTEXT("MeteorRisk", "no survivor under the impact."), LOCTEXT("MeteorTrace", "a crater, often a lake, and fertile ashes.") } },
 	};
 
+	const TMap<FName, const TCHAR*> BorrowedIcons = { { TEXT("DA_Tool_Deplete"), TEXT("T_Icon_Drought") }, { TEXT("DA_Tool_Oasis"), TEXT("T_Icon_Rain") }, { TEXT("DA_Tool_HotSpring"), TEXT("T_Icon_Heat") },
+		{ TEXT("DA_Tool_Reef"), TEXT("T_Icon_Water") }, { TEXT("DA_Tool_Plenty"), TEXT("T_Icon_Seed") }, { TEXT("DA_Tool_Manna"), TEXT("T_Icon_Life") } };
 	TArray<UEvoPowerDefinition*> Powers;
 	for (const FPowerSpec& Spec : Specs)
 	{
@@ -1535,6 +1537,12 @@ void FEvoContentBuilder::BuildGameplayData()
 				Power->Trace = Note->Trace;
 			}
 			Spec.Actions(Power);
+			SaveAsset(Power);
+		}
+		else if (const TCHAR* const* Borrowed = BorrowedIcons.Find(Spec.Asset); Borrowed && Power->Icon && Power->Icon->GetName() == *Borrowed)
+		{
+			// Made when six tools showed the icon of another one: each has its own now. An icon chosen by hand is kept.
+			Power->Icon = LoadAsset<UTexture2D>(FString(TEXT("/Game/UI/Icons/")) + Spec.Icon);
 			SaveAsset(Power);
 		}
 		Powers.Add(Power);

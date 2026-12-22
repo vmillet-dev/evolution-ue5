@@ -65,6 +65,10 @@ public:
 private:
 	void OpenPlanetMap();
 
+	/** Loaded once: every widget reads it. */
+	UPROPERTY(Transient)
+	TObjectPtr<const class UEvoUIStyle> UIStyle;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoLevelDefinition> PendingLevel;
 

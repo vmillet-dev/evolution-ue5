@@ -687,3 +687,10 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   page (7 nœuds sur 33 étaient hors cadre). `interface.txt` 33 contrôles, `interface_leave.txt` 10, `ui.txt` 21 (`maps` réparé), livre 8, labo 6 ;
   banc identique à `7E2` (30 graines) ; édition, recherche, chronique, vie, départs : 21 verdicts sans échec. Widgets sans retouche à la main :
   arbres exportés (`-Inspect`, 2 015 lignes) identiques avant et après régénération.
+- **2026-12-22 — Interface, étape 2 : le socle du style « Verre ».** Data Asset `DA_UIStyle` (couleurs, tailles, rayons, police) lu par le
+  générateur et par les widgets C++. Police Jost 3.7, trois graisses prises au dépôt officiel d'Indestructible Type avec la licence OFL ;
+  accents, guillemets et chiffres vérifiés, flèches prises dans la police de secours du moteur. 87 pictogrammes des planches en fichiers `.svg`
+  (`Tools/Art/Icons`), lus par nanosvg : les 290 lignes de formes codées en dur disparaissent, les 44 outils ont chacun le leur (six en
+  empruntaient un). Vitre, boutons, onglet, curseur et jauge (`UEvoTrack`), touche : comparés à la planche `Composants` sur `WBP_Components`.
+  Flou de trois vitres grandes comme celles du HUD, 2 000 animaux, 1600 × 900 : carte graphique 2,83 → 2,89 ms, image 3,62 → 3,70 ms : gardé.
+  Contrôles : interface 33, retour 10, ancien HUD 21, livre 8, labo 6.

@@ -37,7 +37,7 @@ struct FEvoMeshData
  *
  *   UnrealEditor-Cmd.exe evolution.uproject -run=EvoBuildContent [-Force] [-Only=Meshes,Materials,...]
  *
- * Categories: Meshes, Textures, Materials, Effects, Data, Charters, Creatures, Widgets, Blueprints, Maps, Settings.
+ * Categories: Meshes, Textures, Style, Materials, Effects, Data, Charters, Creatures, Widgets, Blueprints, Maps, Settings.
  */
 class FEvoContentBuilder
 {
@@ -76,6 +76,8 @@ private:
 	// Steps
 	void BuildMeshes();
 	void BuildTextures();
+	/** Font and style asset of the interface (/Game/UI, never deleted by force). Also run before the widgets, which read them. */
+	void BuildStyle();
 	void BuildMaterials();
 	void BuildEffects();
 	void BuildData();
@@ -85,11 +87,14 @@ private:
 	/** Creature pieces and gaits made in Blender (DA_CreatureArt): meshes, then their place in the visual sets. */
 	void BuildCreatureArt(bool bRewriteMeshes);
 	void BuildWidgets();
+	/** Widgets of the refreshed interface (EvoGlassBuilder.cpp), first part of BuildWidgets. */
+	void BuildGlass();
 	void BuildBlueprints();
 	void BuildMaps();
 	void BuildSettings();
 
-	UTexture2D* CreateTexture(const FString& PackagePath, int32 Size, TFunctionRef<float(float X, float Y)> Coverage);
+	/** White texture whose alpha is the coverage of a drawing in a 128-unit space. bMips: also read well when drawn small. */
+	UTexture2D* CreateTexture(const FString& PackagePath, int32 Size, TFunctionRef<float(float X, float Y)> Coverage, bool bMips = false);
 	UBlueprint* CreateBlueprint(const FString& PackagePath, UClass* ParentClass, bool& bOutCreated);
 
 	bool bForce = false;

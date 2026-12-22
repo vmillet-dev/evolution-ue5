@@ -1,0 +1,23 @@
+# Common pieces of the interface (WBP_Components): the board, every sign, panes over the world with and without blur.
+wait 2
+evo.NewGame 1000
+evo.Camera 1.2 15 0
+evo.Speed 0
+evo.Components board
+wait 0.6
+evo.Shot Pieces
+wait 0.4
+evo.Components signs
+wait 0.6
+evo.Shot Signs
+wait 0.4
+evo.Components panes
+wait 0.6
+evo.Shot Panes
+wait 0.4
+evo.Components panes noblur
+wait 0.6
+evo.Shot PanesNoBlur
+wait 0.4
+evo.Components close
+evo.Quit

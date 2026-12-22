@@ -9,10 +9,12 @@
 #include "Kismet/KismetInternationalizationLibrary.h"
 #include "Internationalization/Internationalization.h"
 #include "Internationalization/Culture.h"
+#include "UI/EvoUIStyle.h"
 
 void UEvoGameInstance::Init()
 {
 	Super::Init();
+	UIStyle = &UEvoUIStyle::Get();
 	if (FParse::Param(FCommandLine::Get(), TEXT("EvoLargeText"))) { bLargeText = true; }
 }
 

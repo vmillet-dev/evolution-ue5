@@ -70,7 +70,7 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
 ```
 
 - Logs: `Saved/Logs/Tools/*.log`. Script screenshots: `Saved/Screenshots/WindowsEditor/Evolution/*.png`.
-- `-Only=` categories: `Meshes,Textures,Materials,Effects,Data,Charters,Creatures,Widgets,Blueprints,Maps,Settings`.
+- `-Only=` categories: `Meshes,Textures,Style,Materials,Effects,Data,Charters,Creatures,Widgets,Blueprints,Maps,Settings`.
 - Phase 7 instruments (`Docs/PHASE_7_OUTILS.md`, French): witnesses frozen before phase 7 in `Tools/Fixtures/Witness/7A`;
   `.\Tools\Witness.ps1 -Name <n> [-Scripts bench_witness,witness_bodies]` archives runs in `Saved/Witness/<n>`,
   `.\Tools\CompareBench.ps1 Tools\Fixtures\Witness\7A <n>` compares benches seed by seed (biology only, exit 1 on a difference).
@@ -248,6 +248,10 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   (only `IA_Cancel` triggers while paused); Space only stops the simulation. A game driven by `-EvoScript=` saves in slots of its own
   (`EvoScript<crc>...`), never in the player's. `BuildContent.ps1 "-Inspect"` writes every widget tree as text (`Saved/Logs/Tools/widgets.txt`):
   two dumps compared show whether widgets were edited by hand before a `-Force -Only=Widgets`.
+  Style: `UEvoUIStyle` (`Content/UI/DA_UIStyle`, never rewritten by the builder) holds colours, sizes, radii and the Jost font; new widgets take
+  every value from it, through `FEvoGlass` in the builder (`EvoGlass.h`, trees in `EvoGlassBuilder.cpp`) and `UEvoUIStyle::Get()` in C++.
+  `EvoStyle` (`EvoWidgetFactory.h`) is the former look of the screens not refreshed yet. Pictograms: one `Tools/Art/Icons/<Name>.svg` each,
+  drawn into `T_Icon_<Name>` (category Textures). `UEvoTrack`: gauge and slider in one widget. `evo.Components board|signs|panes [noblur]`.
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 
 ## Generated content (important)

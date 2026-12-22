@@ -1706,7 +1706,9 @@ Premier lot, sur la branche `interface/lot-1`, une étape par commit :
   vitesse ; quitter, recommencer et « Avant la transformation » gardent d'abord le monde, sinon on ne part pas ; annonces titrées d'après
   l'événement et devant toute fenêtre ; arbre de recherche défilable ; planète morte, inspecteur et objectif justes. `interface.txt` et
   `interface_leave.txt` : 43 contrôles ; banc identique à `7E2`)*
-- [ ] Étape 2 : socle du style (Data Asset, police, pièces communes, pictogrammes au trait, coût du flou mesuré).
+- [x] Étape 2 : socle du style. *(`DA_UIStyle` lu par le générateur et les widgets C++ ; Jost 400, 500 et 600 avec sa licence OFL ; vitre,
+  boutons, onglet, curseur, jauge et touche comparés à la planche sur `WBP_Components` ; 87 pictogrammes en `.svg` dans `Tools/Art/Icons`,
+  un par outil ; flou de trois vitres : 0,1 ms de carte graphique, gardé. Le portrait rond vient avec l'étape 3)*
 - [ ] Étape 3 : portraits 3D des espèces et petite planète, coût mesuré, montrés au propriétaire avant la suite.
 - [ ] Étape 4 : le HUD au repos.
 - [ ] Étape 5 : barre d'outils en six familles, réglages et leviers sur un plateau de taille fixe.

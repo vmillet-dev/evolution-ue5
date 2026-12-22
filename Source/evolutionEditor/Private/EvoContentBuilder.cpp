@@ -190,6 +190,7 @@ int32 FEvoContentBuilder::Run()
 
 	if (ShouldBuild(TEXT("Meshes")))		{ BuildMeshes(); }
 	if (ShouldBuild(TEXT("Textures")))		{ BuildTextures(); }
+	if (ShouldBuild(TEXT("Style")))			{ BuildStyle(); }
 	if (ShouldBuild(TEXT("Materials")))		{ BuildMaterials(); }
 	if (ShouldBuild(TEXT("Effects")))		{ BuildEffects(); }
 	if (ShouldBuild(TEXT("Data")))			{ BuildData(); }
@@ -382,7 +383,7 @@ UStaticMesh* FEvoContentBuilder::WriteStaticMesh(const FString& PackagePath, con
 // ------------------------------------------------------------------------------------------------
 // Textures (icons painted from signed distance functions)
 
-UTexture2D* FEvoContentBuilder::CreateTexture(const FString& PackagePath, int32 Size, TFunctionRef<float(float X, float Y)> Coverage)
+UTexture2D* FEvoContentBuilder::CreateTexture(const FString& PackagePath, int32 Size, TFunctionRef<float(float X, float Y)> Coverage, bool bMips)
 {
 	if (AssetExists(PackagePath))
 	{
@@ -417,7 +418,8 @@ UTexture2D* FEvoContentBuilder::CreateTexture(const FString& PackagePath, int32 
 	Texture->Source.Init(Size, Size, 1, 1, TSF_BGRA8, reinterpret_cast<const uint8*>(Pixels.GetData()));
 	Texture->CompressionSettings = TC_EditorIcon;
 	Texture->LODGroup = TEXTUREGROUP_UI;
-	Texture->MipGenSettings = TMGS_NoMipmaps;
+	Texture->MipGenSettings = bMips ? TMGS_SimpleAverage : TMGS_NoMipmaps;
+	Texture->Filter = bMips ? TF_Trilinear : TF_Default;
 	Texture->SRGB = true;
 	Texture->PostEditChange();
 	SaveAsset(Texture);

@@ -137,12 +137,17 @@ Une étape = un commit qui compile et se joue. Cocher une case seulement une foi
 retrouvés » se choisit ; quitter puis reprendre retrouve la même minute.
 
 ### Étape 2 : le socle du style
-- [ ] Un Data Asset de style (couleurs, tailles, rayons, police) lu par `EvoWidgetBuilder.cpp` **et** par les widgets C++. Aujourd'hui les couleurs sont
+- [x] Un Data Asset de style (couleurs, tailles, rayons, police) lu par `EvoWidgetBuilder.cpp` **et** par les widgets C++. Aujourd'hui les couleurs sont
       des constantes du générateur, et une vingtaine d'autres sont écrites dans `Source/evolution/UI` (surtout le livre).
-- [ ] La police Jost (licence libre OFL, joindre le fichier de licence) en 400, 500 et 600. Vérifier les accents et les chiffres.
-- [ ] Les pièces communes de la planche `Composants` : vitre, bouton plein, bouton au trait, onglet souligné, curseur, jauge, touche, portrait rond.
-- [ ] Les pictogrammes au trait, un par outil, sans doublon. Les SVG des planches servent de modèle ; passer par le générateur d'icônes existant.
-- [ ] Mesurer tout de suite le flou de fond des vitres. S'il coûte trop, une vitre plus opaque et sans flou est acceptée.
+- [x] La police Jost (licence libre OFL, joindre le fichier de licence) en 400, 500 et 600. Vérifier les accents et les chiffres.
+- [x] Les pièces communes de la planche `Composants` : vitre, bouton plein, bouton au trait, onglet souligné, curseur, jauge, touche, portrait rond.
+- [x] Les pictogrammes au trait, un par outil, sans doublon. Les SVG des planches servent de modèle ; passer par le générateur d'icônes existant.
+- [x] Mesurer tout de suite le flou de fond des vitres. S'il coûte trop, une vitre plus opaque et sans flou est acceptée.
+
+*Fait :* `Content/UI/DA_UIStyle` (jamais recréé par `-Force`), `UEvoUIStyle` en C++, pièces dans `EvoGlass.h`, widgets du nouveau HUD dans
+`EvoGlassBuilder.cpp`. `evo.Components board|signs|panes` montre les pièces (`-Checks interface_style`). Un signe se change dans
+`Tools/Art/Icons/<Nom>.svg`, puis `BuildContent.ps1 "-Force -Only=Textures"`. Le texte de la licence de Jost (`Tools/Art/Fonts/Jost/OFL.txt`) devra
+accompagner le jeu distribué.
 
 ### Étape 3 : les deux risques techniques, en petit
 - [ ] Le portrait 3D d'une espèce. Rien n'existe : `EvoPortrait` dessine un profil plat, à ne pas réutiliser. Piste : assembler le corps moyen avec

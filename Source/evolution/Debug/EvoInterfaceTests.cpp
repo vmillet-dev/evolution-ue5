@@ -15,9 +15,12 @@
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoMainMenuWidget.h"
+#include "Components/BackgroundBlur.h"
 #include "Components/Button.h"
+#include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/TextBlock.h"
+#include "Blueprint/WidgetTree.h"
 #include "Containers/Ticker.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -331,6 +334,27 @@ namespace EvoInterfaceTests
 		{
 			auto* Player = PlayerOf(World);
 			if (Player && Player->GetHUDWidget() && !Args.IsEmpty()) { Player->GetHUDWidget()->GetBook()->RunAction(*Args[0], Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : INDEX_NONE); }
+		}));
+
+	/** Pieces of the interface side by side with their board, every sign, or panes over the world. */
+	static FAutoConsoleCommandWithWorldAndArgs ComponentsCommand(TEXT("evo.Components"), TEXT("evo.Components board|signs|panes|close [noblur]: page of the common pieces of the interface (WBP_Components)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			static TWeakObjectPtr<UUserWidget> Shown;
+			if (Shown.IsValid()) { Shown->RemoveFromParent(); }
+			auto* Player = PlayerOf(World);
+			UClass* Class = LoadObject<UClass>(nullptr, TEXT("/Game/UI/Widgets/WBP_Components.WBP_Components_C"));
+			if (!Player || !Class || Args.IsEmpty() || Args[0] == TEXT("close")) { return; }
+			Shown = CreateWidget<UUserWidget>(Player, Class);
+			for (const TPair<FString, FName>& Page : { TPair<FString, FName>(TEXT("board"), TEXT("Board")), TPair<FString, FName>(TEXT("signs"), TEXT("Signs")), TPair<FString, FName>(TEXT("panes"), TEXT("Panes")) })
+			{
+				if (UWidget* Part = Shown->GetWidgetFromName(Page.Value)) { Part->SetVisibility(Page.Key == Args[0] ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed); }
+			}
+			if (Args.Contains(TEXT("noblur")))
+			{
+				Shown->WidgetTree->ForEachWidget([](UWidget* Widget) { if (Widget->IsA<UBackgroundBlur>()) { Widget->SetVisibility(ESlateVisibility::Collapsed); } });
+			}
+			Shown->AddToViewport(50);
 		}));
 
 	/** A full or protected disk, for the checks that nothing is left without a save. */

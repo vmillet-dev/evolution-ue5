@@ -5,11 +5,13 @@
 #include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Misc/CommandLine.h"
+#include "UI/EvoUIStyle.h"
 
 UEvoProjectSettings::UEvoProjectSettings()
 {
 	CategoryName = TEXT("Game");
 	SectionName = TEXT("Evolution");
+	UIStyle = TSoftObjectPtr<UEvoUIStyle>(FSoftObjectPath(TEXT("/Game/UI/DA_UIStyle.DA_UIStyle")));
 }
 
 bool UEvoProjectSettings::IsScriptedRun()

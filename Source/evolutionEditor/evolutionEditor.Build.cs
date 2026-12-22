@@ -1,5 +1,6 @@
 // Evolution — editor module: content builder (meshes, textures, materials, data, Blueprints, widgets, maps).
 
+using System.IO;
 using UnrealBuildTool;
 
 public class evolutionEditor : ModuleRules
@@ -37,5 +38,8 @@ public class evolutionEditor : ModuleRules
 			"Json",
 			"evolution"
 		});
+
+		// Reader of SVG files shipped with the engine (headers only): the pictograms of Tools/Art/Icons.
+		PrivateIncludePaths.Add(Path.Combine(EngineDirectory, "Source/ThirdParty/nanosvg/src"));
 	}
 }
