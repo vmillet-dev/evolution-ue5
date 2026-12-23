@@ -1,0 +1,158 @@
+# Refonte de l'univers 3D : propositions
+
+Écrit le 23/12/2026. **Statut : proposition, rien n'est dans le jeu.** Le propriétaire choisit d'abord (section 7), puis la feuille de
+route est mise à jour. Demande : garder le côté jouet, les couleurs vives et l'eau en dégradé ; une nature plus détaillée, texturée et
+luxuriante ; de belles lumières ; des animaux texturés, détaillés, cohérents avec le monde, toujours générés.
+
+![La rive de référence, direction « vivante »](Univers/rive_vivante.jpg)
+
+Toutes les images viennent de Blender (Cycles, calcul lent). Elles fixent une intention, pas un rendu Unreal garanti.
+
+## 1. Refaire ou modifier les images
+
+Tout est généré par `Tools/Art/Blender/univers`, sans fichier `.blend` à garder. Chaque appel est à graine : même commande, même image.
+
+| Fichier | Rôle |
+|---|---|
+| `evo_kit.py` | Boîte à outils : maillages, matériaux écrits comme des formules, semis d'instances, champs de distance, ciel, rendu |
+| `evo_flora.py` | Arbres, buissons, herbe, fleurs, champignons, rochers, cactus, coraux |
+| `evo_world.py` | Relief, couches du sol, eau, règles de semis |
+| `evo_animals.py` | Animaux : corps, peau, pigments, motifs, pelages, organes, yeux |
+| `scene_shore.py` | La rive : `STYLE=living\|painted\|wild`, `LIGHT=day\|gold\|night\|mist\|winter`, `VIEW=wide\|close` |
+| `scene_planet.py` | La planète : `VIEW=orbit\|mid`, `SEED=n`, `MAPS=1` (planche de 18 géographies) |
+| `scene_biomes.py` | Une case par biome : `BIOME=forest`, `plain`, `desert`, `coast`, `ocean`, `tundra`, `ice`, `mountain` |
+| `scene_animals.py` | `BOARD=family\|genes\|steps\|heads\|budget` |
+| `scene_elements.py` | Le catalogue, un modèle par image ; `BOARD=distance` compare un arbre à feuilles et sa version peinte ; `BOARD=all SAVE=fichier.blend` réunit les 30 modèles et 15 animaux dans un seul fichier |
+| `export_web.py` | Un modèle en JSON pour une page web |
+| `mcp_run.py`, `headless.py` | Lancer un fichier dans le Blender ouvert (serveur MCP de Blender Lab) ou dans un Blender sans fenêtre |
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python Tools\Art\Blender\univers\headless.py -- scene_shore.py OUT=C:\temp\rive.png
+```
+
+`SAVE=fichier.blend` enregistre la scène pour l'ouvrir dans Blender. `WIDTH`, `HEIGHT`, `SAMPLES` et `STEP` (finesse des corps) règlent le temps de calcul.
+
+## 2. Ce qui manque au rendu actuel
+
+| Constat | Cause dans le projet |
+|---|---|
+| Rien n'a de matière | Aucune texture dans le décor : couleurs de sommets et bruit calculé dans `EvoMaterialBuilder.cpp` |
+| Un arbre est un ballon | Une couronne est un seul volume simplifié (300 à 900 triangles, `EvoFloraGenerator.cpp`) |
+| Le sol est nu à mi-hauteur | Le tapis d'herbe et de fleurs s'arrête à `GroundCoverMaxAltitude` = 0,32 rayon, soit 19 m |
+| Animaux sans lien avec le monde | Une teinte pastel par lignée, aucun motif ; un corps en perles dont les anneaux se voient de près |
+| Arbres et animaux semblent posés | De près, il y a déjà des fougères et des feuilles mortes sous les arbres ; il manque la mousse, et des sentiers là où passent les troupeaux |
+
+## 3. Trois directions
+
+| | Peinte | Vivante (recommandée) | Sauvage |
+|---|---|---|---|
+| Couronne d'un arbre | Volume lisse, touches peintes | 840 feuilles pleines sur des volumes ronds | 2 500 feuilles deux fois plus petites |
+| Triangles d'un arbre, au plus près | Comme aujourd'hui | Environ 10 000 | Environ 20 000 |
+| Animaux | Peau lisse peinte | Touffes et écailles pleines | Poil fin, couleurs sourdes |
+| Ce qu'on y perd | La richesse de près | Du temps de carte graphique, à mesurer | Le côté jouet |
+
+**« Peinte » et « vivante » se complètent.** Les volumes sont les mêmes : la version peinte est la version lointaine de la vivante. Commencer par elle ne
+perd aucun travail, et les feuilles s'ajoutent ensuite de près.
+
+L'idée de la direction « vivante » : **une seule écriture**. Une feuille, un brin, une touffe de poils et une écaille sont la même petite pièce pleine et
+pliée. Le végétal et l'animal se répondent, et rien n'a besoin d'image transparente.
+
+Planches à comparer, même terrain et même caméra : [vivante](Univers/rive_vivante.jpg), [peinte](Univers/rive_peinte.jpg), [sauvage](Univers/rive_sauvage.jpg) ; puis
+[heure dorée](Univers/lumiere_doree.jpg), [nuit](Univers/lumiere_nuit.jpg), [brume](Univers/lumiere_brume.jpg), [hiver](Univers/lumiere_hiver.jpg). À d'autres hauteurs :
+[planète](Univers/planete.jpg), [mi-hauteur](Univers/mi_hauteur.jpg), [au ras du troupeau](Univers/rive_de_pres.jpg). Le même arbre avec ses feuilles et en version peinte,
+à trois tailles : [arbre_pres_et_loin](Univers/arbre_pres_et_loin.jpg). À la taille d'un arbre vu à mi-hauteur, les deux ne se distinguent plus.
+
+![Trente modèles, tous générés](Univers/elements.jpg)
+
+## 4. Les animaux
+
+`evo_animals.py` lit les formules du plan du corps (`body_plans.py`, miroir du C++) et la pose de repos d'`EvoSkeleton::Build`, puis fabrique
+une peau continue autour de ces os. Le générateur tient de zéro à quatre paires de pattes.
+
+**Lien avec l'essai de peau** (branche `claude/charming-newton-tbynam`, commit `07083bc`, éteint par défaut : `evo.BodySkin 1`). Cet essai donne une
+seule peau pour la queue, le tronc et le cou : un tube de 32 os que le jeu étire et gonfle. Ses coordonnées de texture sont déjà les bonnes :
+U va de la queue au cou, V fait le tour du corps, couture sous le ventre. Les deux travaux s'emboîtent ainsi :
+
+1. **Pigments et motifs** dans `M_CreatureSkinOnBones` : une planche de motifs en niveaux de gris (taches, rosettes, rayures, plaques) lue en U et V, plus les
+   couleurs de la lignée. Peu de code, et visible dès que la peau est validée.
+2. **Pelage et écailles** : une deuxième couche posée sur le même tube, pliée par les mêmes os, repliée par le matériau quand le gène vaut 0.
+3. **Tête, pattes et pieds** : ils restent des pièces. Ils reçoivent les mêmes pigments par leurs données d'instance, et de nouveaux modèles faits
+   avec `evo_animals.py`.
+4. **Épaules et hanches** : à prendre dans la peau plus tard, comme le prévoit l'autre session. C'est ce que montrent les maquettes.
+
+Données à passer par animal : pelage, motif, ventre, genre et échelle du motif, contraste, longueur du poil, écailles, humidité, graine.
+
+| Gène ou structure | Ce qu'on voit |
+|---|---|
+| Teinte de la lignée | Une famille de pigments naturels (dix familles autour du cercle) au lieu d'une couleur brute |
+| `Pigment` | Du pâle au sombre |
+| `Fur` | Longueur et densité des touffes, plus longues au cou. Proche de 0 : écailles, ou peau lisse et humide avec des nageoires. Sans nouveau gène |
+| `HeatTolerance`, `Vision`, `DroughtTolerance`, `Defense`, `LungCapacity` | Oreilles, yeux, bosse, plaques, poitrail |
+| `Browsing`, `Insectivory`, `Granivory` | Tête longue, museau fin, bec |
+| `Horns`, `Shell`, `Fins`, `Membrane`, `Claws`, `Sensors`, `Tail` | Les organes actuels, remodelés |
+| Régime | Pupille fendue du chasseur, horizontale du brouteur |
+| **Nouveau** : motif de lignée | Taches, rosettes, rayures, plaques, selle : un marqueur neutre, hérité et muté comme la teinte. Aucun effet sur la survie |
+
+Planches : [seize traits sur le même corps](Univers/genes.jpg), [des os à la peau](Univers/os_a_la_peau.jpg), [six têtes](Univers/tetes.jpg).
+
+Un motif qui camoufle vraiment serait un autre gène, avec un avantage et un coût mesurés (`evo.TestTradeoffs`) : à décider plus tard.
+
+![Un seul générateur, douze corps](Univers/famille.jpg)
+
+## 5. Le monde, élément par élément
+
+| Élément | Dans Unreal | Où intervenir |
+|---|---|---|
+| Arbres, buissons | Volumes peints partout, feuilles pleines ajoutées de près ; un essai avec Nanite | `EvoFloraGenerator.cpp`, `DA_FloraRecipes` (nouvelle version des recettes par défaut) |
+| Vent | Il passe par le déplacement des sommets, qui refait les ombres à chaque image : le couper au loin. Le poids du vent est dans l'alpha des sommets, que le mode Voxelize de Nanite écrase : le déplacer dans un UV | `M_Vegetation`, `M_Grass` |
+| Mi-hauteur | Un étage de plus par case : plaques d'herbe, de fleurs et de cailloux, visibles jusqu'à 60 m environ (un rayon) | `UEvoVegetationComponent`, `DA_Flora` |
+| Sol | Textures d'herbe, de terre, de sable, de roche et de neige à la place d'une partie du bruit calculé ; sentiers là où passent les troupeaux | `M_Terrain` |
+| Eau | Garder le dégradé et les vagues ; ajouter filets de lumière, reflets, roseaux, nénuphars. Essayer le matériau Single Layer Water | `M_Water`, `DA_Flora` (source `Shore`) |
+| Lumière | Soleil, ciel et brume de couleurs opposées, feuilles qui laissent passer la lumière. Pas de rebond (décision du 22/12/2026) | `AEvoSkyEnvironment`, matériaux |
+| Nuages | Plus petits et doux, pour ne plus cacher le sol | `M_Cloud`, `UEvoCloudLayerComponent` |
+| Neige, glace, brume | La simulation a déjà le froid, les saisons et la météo : les montrer sur les feuilles, l'eau et l'air | Champs de la phase 7E |
+| Biomes | Modèles propres : grès et cactus, séracs, saules nains, récif, palmiers | Nouvelles recettes |
+
+![Les huit biomes](Univers/biomes.jpg)
+
+### Ce que propose Unreal 5.9, et ce qu'on en prend
+
+D'après la documentation d'Epic, lue le 23/12/2026 :
+
+| Outil | Ce que dit la documentation | Proposition |
+|---|---|---|
+| [Virtual Shadow Maps](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine?lang=en-US) (déjà actives) | Sans Nanite, la géométrie y coûte bien plus cher ; Nanite est conseillé même pour les petits maillages. Un matériau qui déplace les sommets fait recalculer les ombres à chaque image ; une distance d'arrêt existe | Couper le vent au loin. Mesurer Nanite dès l'essai |
+| [Nanite Foliage](https://dev.epicgames.com/documentation/unreal-engine/nanite-foliage?lang=en-US) | Expérimental. Feuilles à transparence déconseillées. Ses voxels écrasent l'alpha des couleurs de sommets | Un essai, sans en dépendre. Des feuilles pleines dans tous les cas |
+| [Procedural Vegetation Editor](https://dev.epicgames.com/documentation/unreal-engine/procedural-vegetation-editor-in-unreal-engine?lang=en-US) | Expérimental, avec de gros changements possibles d'une version à l'autre : les plantes faites en 5.7 ne s'ouvrent pas en 5.8 | Non. Le générateur du projet fait déjà ce travail |
+| [Local Fog Volumes](https://dev.epicgames.com/documentation/unreal-engine/local-fog-volumes-in-unreal-engine?lang=en-US) | Sphères de brume, 32 par vue au départ, coût proche de celui d'une lumière dynamique, sans ombre. Sur un matériau transparent, calcul par sommet seulement | Oui, posées par le champ de brume de la simulation. Vérifier le raccord avec l'eau |
+| [Single Layer Water](https://dev.epicgames.com/documentation/unreal-engine/single-layer-water-shading-model-in-unreal-engine?lang=en-US) | Diffusion, absorption, reflets, réfraction et ombres ; pas les filets de lumière | Un essai face à `M_Water` |
+| [Instanced Skinned Mesh](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UInstancedSkinnedMeshComponent?lang=en-US) | Données par instance | Oui pour la foule, si l'essai de peau est retenu |
+| [MegaLights](https://dev.epicgames.com/documentation/unreal-engine/megalights-in-unreal-engine?lang=en-US) | Demande le lancer de rayons matériel, éteint dans ce projet | Non |
+
+## 6. Budget et ordre
+
+Repère : 6,94 ms par image (144 images/s). Mesuré le 22/12/2026 avec 2 000 animaux en 1600 × 900, RTX 5070 Ti : 2,8 ms de carte graphique, 3,6 à 4,2 ms par image.
+**Aucun coût de cette proposition n'est mesuré** : Unreal n'était pas disponible dans la session qui l'a écrite.
+
+1. **Essai.** Un arbre peint et le même avec ses feuilles, en 3 000 exemplaires, plus une prairie à mi-hauteur, dans une copie du monde de `frames_quick.txt`.
+   Mesurer sans Nanite, puis avec, et régler la distance où les feuilles apparaissent.
+2. **Arbres et buissons**, puis `beauty.txt`, `render_check.txt`, `frames_quick.txt`.
+3. **Sol et mi-hauteur.**
+4. **Lumière, ciel, eau.**
+5. **Animaux**, une fois l'essai de peau compilé et vu en jeu. La maquette complète (40 000 à 95 000 triangles, plus les yeux) pour l'animal
+   suivi, une version à 10 000 pour ses voisins, quelques centaines au loin. `build(..., budget=10000)` fabrique la version légère : [comparaison](Univers/animal_allege.jpg),
+   65 000 triangles contre 11 500, mêmes formes et mêmes couleurs.
+6. **Biomes**, un par un, puis saisons, météo et nuit.
+
+Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`evo.TestCamera`), tout reste réglable dans des Data Assets, chaque gène reste visible.
+
+## 7. Décisions attendues du propriétaire
+
+| Question | Recommandé |
+|---|---|
+| Direction | Vivante de près, peinte au loin |
+| Couleurs des animaux | Pigments naturels, la teinte de la lignée choisit la famille |
+| Motifs | Signature neutre de la lignée |
+| Taille des arbres | Une fois et demie plus grands par rapport aux animaux |
+| Nuit | Lumineuse : fleurs, champignons, lucioles |
+| Première étape après l'essai | Arbres et mi-hauteur |

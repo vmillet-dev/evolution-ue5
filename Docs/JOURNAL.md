@@ -747,3 +747,9 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   note du chantier décrivent le nouvel écran ; une capture par planche dans `Docs/UI/Lot1` (`interface_boards`). `ui.txt` passe en français et en anglais, à 720, 1080 et 1440, en texte normal et grand (252
   contrôles), avec le livre, le menu et le labo ; les onze suites `interface_*` passent (315 contrôles). Coût, seul sur la machine : 3,73 à 3,85 ms par image contre 3,95 à 4,05 avant le lot. `camera_check` réussi, banc identique à
   `7E2` sur 30 graines, sauvegardes du joueur inchangées. Reste au propriétaire : jouer dix minutes à la main et confirmer les choix par défaut.
+- **23/12/2026, refonte de l'univers 3D : des propositions, rien dans le jeu.** Demande du propriétaire : garder le jouet, les couleurs et l'eau en dégradé, avec une nature plus détaillée et luxuriante, de belles lumières et
+  des animaux texturés, toujours générés. Tout est construit à la graine dans Blender 5.3.1, piloté par son serveur MCP (`Tools/Art/Blender/univers`) : la même rive en trois directions et cinq lumières, la planète à deux hauteurs, huit
+  biomes, trente modèles, douze animaux d'un seul générateur qui lit les formules du plan du corps. Note : `Docs/Art/UNIVERS.md` ; planches : `Docs/Art/Univers`. Mesuré sur les maquettes : chêne 9 832 triangles, sapin 5 610 ; à la taille
+  d'un arbre vu à mi-hauteur, la version à feuilles et la version peinte ne se distinguent plus ; un animal complet a 65 000 triangles, sa version pour le jeu 11 500. Lu dans la documentation 5.9 : Nanite Foliage et l'éditeur de
+  végétation sont expérimentaux, le plan n'en dépend pas. L'essai de peau de la branche `claude/charming-newton-tbynam` a déjà les coordonnées qu'il faut pour les motifs. Pas mesuré : aucun coût dans Unreal, absent de cette session.
+  Attend le choix du propriétaire (section 7 de la note), puis un essai mesuré avant tout le reste.

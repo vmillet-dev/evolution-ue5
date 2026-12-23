@@ -1690,6 +1690,16 @@ bouton Generate Meshes ; archive Blender optionnelle `Tools/Art/Blender/flora.bl
   barbu, panaches, épillets), plantes à tubercules (rosette, feuilles en cœur, feuilles raides), tapis d'algues,
   pousses, varech, coraux (corne de cerf, cerveau, table) ; 25 modèles, recettes ajoutées à l'asset existant.
 
+### Refonte de l'univers 3D (proposée le 23/12/2026, en attente du choix du propriétaire)
+
+Demande : garder le côté jouet, les couleurs vives et l'eau en dégradé ; une nature plus détaillée, texturée et luxuriante ; de belles lumières ; des
+animaux texturés et détaillés, toujours générés. Propositions, maquettes Blender, technique, budget et ordre : [Docs/Art/UNIVERS.md](Docs/Art/UNIVERS.md).
+Rien n'est dans le jeu et aucun coût n'est mesuré dans Unreal.
+
+- [ ] Choix du propriétaire : direction, couleurs et motifs des animaux, taille des arbres, nuit, première étape (section 7 de la note).
+- [ ] Essai mesuré : un arbre peint et le même avec ses feuilles en 3 000 exemplaires, une prairie visible à mi-hauteur, avec et sans Nanite.
+- [ ] Les lots suivants, découpés une fois le choix fait et l'essai mesuré.
+
 ## Refonte de l'interface (chantier transversal, 12/2026)
 
 Une interface adulte et sobre, posée sur deux bords : le centre de l'écran reste au monde. Marche à suivre, maquettes, bugs et règles :
