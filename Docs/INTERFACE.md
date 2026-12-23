@@ -564,7 +564,7 @@ Pièges :
 - [x] 4.3 Le menu principal.
 - [x] 4.4 Les options, ouvertes du menu et de la pause ; chaque réglage s'applique aussitôt.
 - [x] 4.5 Créer sa planète, et les défis.
-- [ ] 4.6 Clore.
+- [x] 4.6 Clore.
 
 *Fait (4.1) :* chaque planète a son dossier (`Saved/SaveGames/Planets`) et chaque moment son fichier : écrit à côté, relu, puis renommé. Rien de bon n'est jamais réécrit, et la liste, en deux exemplaires, se refait toute seule si elle manque. Un fichier porte une fiche
 (ce qu'une liste affiche sans ouvrir le monde), puis le monde exactement comme avant, compressé : 44,5 Mo deviennent 1,8. Le monde est copié sur le fil du jeu en moins d'une milliseconde, tout le reste part sur un autre : avec la sauvegarde de 44,5 Mo,
@@ -604,6 +604,11 @@ Calotte. L'ancienne page et son petit bouton ont disparu.
 peinte de l'étape 4.1, plus simple, 4 ms par image, pour une machine qui ne suivrait pas. *Écart avec la planche :* la mer intérieure n'y est pas « facile à vivre » mais « des terres sèches » : sans joueur, le troupeau y survit vingt minutes 4 fois sur 10, contre 10 sur 10 dans les
 grandes plaines, 9 dans l'archipel et 9 sur la calotte (`evo.BenchWorlds`).
 *Mesuré :* en 2560 × 1440, un curseur qui glisse prend 26 à 35 ms par image, 41 au pire, pour une trentaine de planètes par seconde (`newworld_cost.txt`). Changer de planète à l'écran prend 28 ms au lieu de 52 : le sol garde son maillage et partage mieux son travail, au même résultat bit pour bit (7 planètes comparées), ce qui sert aussi quand on sculpte. Au repos, rien de plus que le menu. Contrôles : `interface_newworld` 29 et `interface_challenges` 18, dans cinq formes d'écran ; `setup.txt`, `start.txt` ; banc identique.
+
+*Fait (4.6) :* les neuf planches du lot se refont d'un coup par `-Checks interface_boards4` ; elles sont dans [Docs/UI/Lot4](UI/Lot4), et les paires planche et jeu dans `Saved/UI/lot-4`. *Corrigé ici, par un vrai lancement :* une planète neuve quittée en moins d'une minute réelle n'était pas gardée, même après une heure
+vécue en ×100 ; il suffit maintenant qu'elle, ou le joueur, ait passé une minute. Contrôles : 34 suites sans échec, dont les planches du lot dans cinq formes d'écran ; anciennes sauvegardes relues ; pannes de disque et repères (`planets.txt`, `landmarks.txt`) ; un vrai joueur dans un dossier à part, qui crée une planète, quitte, et la
+retrouve derrière le menu ; banc identique à `I34`. *Mesuré :* 3,4 à 3,6 ms par image avec le livre ouvert, comme au lot 3.
+*Reste au propriétaire :* lancer le jeu lui-même une première fois, qui copie ses anciennes parties comme planètes sans y toucher ; essayer le plein écran et les images par seconde sur son écran, que je n'ai vérifiés que par les réglages du moteur.
 
 ### Lot 5 : les grands moments
 

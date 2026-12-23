@@ -290,7 +290,7 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Pages open one another through `UEvoHUDWidget::OpenPage`: Escape or `BackButton` goes back one step (`GetBackName`), `CloseButton` returns to the world. `evo.CheckUI geometry` reads an open page word by word (cut, out of the screen, over other words).
   Pause: `UEvoPauseMenuWidget` (`AEvoPlayerController::OpenPauseMenu`, questions `EEvoPauseQuestion`), HUD hidden and world without colours behind it. `UEvoSaveSubsystem::SaveBefore` keeps the world before a transformation or a
   restart, `StartSwap` / `FinishSwap` exchange it with the world of now. Checks `-Checks interface_leave`.
-  One capture per board of a lot, in the same world: `-Checks interface_boards`, `interface_boards2`, `interface_boards3` (kept in `Docs/UI/Lot1`, `Lot2`, `Lot3`). After a change of the HUD: every `interface_*` suite and `ui.txt`, also with
+  One capture per board of a lot, in the same world: `-Checks interface_boards`, `interface_boards2`... `interface_boards4` (kept in `Docs/UI/Lot1`... `Lot4`). After a change of the HUD: every `interface_*` suite and `ui.txt`, also with
   `-Large`, `-Width 1440`, `-Culture en -Height 720` and `-Height 1440` (each shape has found something the others had not).
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 

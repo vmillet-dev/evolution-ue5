@@ -50,9 +50,12 @@ Deuxième lot : [sa vie](Lot2/FicheAnimal.jpg) · [son corps](Lot2/FicheAnimalCo
 Troisième lot, le livre : [recherche](Lot3/Recherche.jpg) · [un palier atteint](Lot3/ChoixPiste.jpg) · [une piste ouverte](Lot3/PisteOuverte.jpg) · [chronique](Lot3/Chronique.jpg) ·
 [collection](Lot3/Collection.jpg) · [votre planète](Lot3/Partie.jpg).
 
+Quatrième lot, hors partie : [mes planètes](Lot4/Sauvegardes.jpg) · [chargement](Lot4/Chargement.jpg) · [menu principal](Lot4/MenuPrincipal.jpg) · options : [image](Lot4/Options.jpg), [touches](Lot4/OptionsTouches.jpg),
+[jeu](Lot4/OptionsJeu.jpg), [lecture](Lot4/OptionsLecture.jpg) · [nouvelle planète](Lot4/NouveauMonde.jpg) · [défis](Lot4/Defis.jpg).
+
 Contrôles et captures : `.\Tools\CaptureUI.ps1 -Checks interface_hud` (et `interface_tools`, `interface_find`, `interface_animal`, `interface_lenses`, `interface_news`, `interface_leave`,
 `interface`, `interface_species`, `interface_locked`, `interface_portraits`, `interface_sheet`, `interface_kind`, `interface_tree`, `interface_compare`, `interface_research`, `interface_ideas`,
-`interface_chronicle`, `interface_collection`, `interface_planet`), avec `-Large`, `-Width 1440` ou `-Culture en -Height 720`.
+`interface_chronicle`, `interface_collection`, `interface_planet`, `interface_planets`, `interface_menu`, `interface_options`, `interface_newworld`, `interface_challenges`), avec `-Large`, `-Width 1440` ou `-Culture en -Height 720`.
 
 # De la 5D à la phase 6
 

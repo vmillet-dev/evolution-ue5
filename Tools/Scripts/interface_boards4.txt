@@ -15,12 +15,13 @@ evo.Gallery close
 evo.ViewHerd 0.12
 wait 2
 evo.Keep Left
-evo.StartGame 8919
-evo.Skip 600
-evo.Keep First Premiers nageurs
-evo.Skip 60
-evo.Keep Left
 evo.StartGame 64352
+evo.Skip 660
+evo.Gallery close
+evo.ViewHerd 0.12
+wait 2
+evo.Keep Left
+evo.StartGame 8919
 evo.Skip 200
 evo.Keep Era Le temps des troupeaux
 evo.Skip 300
@@ -29,13 +30,13 @@ evo.Skip 100
 evo.Keep First Premiers nageurs
 evo.Skip 100
 evo.Keep BeforeChange
-evo.Skip 220
+evo.Skip 400
 evo.Keep Born Les Pimatel
-evo.Skip 60
+evo.Skip 100
 evo.Gallery close
 evo.News clear
 evo.Speed 1
-evo.ViewHerd 0.12
+evo.ViewHerd 0.08
 wait 2.5
 evo.Press Escape
 wait 0.6
@@ -76,7 +77,22 @@ wait 1
 evo.MyPlanets ask
 evo.Click GoButton
 wait 2
-evo.CheckMenu loading
+evo.CheckMenu loading globe
+evo.HoldJourney 0
+wait 6
+evo.CheckMenu there
+# And back: the pause had kept what was on the screen.
+evo.Press Escape
+wait 0.5
+evo.Click PlanetsButton
+wait 2
+evo.HoldJourney 1
+evo.MyPlanets pick 1
+wait 1
+evo.MyPlanets ask
+evo.Click GoButton
+wait 2
+evo.CheckMenu loading picture
 evo.Shot Chargement
 wait 0.4
 evo.HoldJourney 0
