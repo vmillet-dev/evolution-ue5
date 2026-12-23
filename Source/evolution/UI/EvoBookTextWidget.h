@@ -12,14 +12,14 @@ class UTextBlock;
 class UVerticalBox;
 class UWrapBox;
 
-/** The chronicle, the codex and the game report as they were before the refresh, one mode each. */
+/** The codex and the game report as they were before the refresh, one mode each. */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoBookTextWidget : public UEvoBookViewWidget
 {
 	GENERATED_BODY()
 
 public:
-	enum class EMode : uint8 { Chronicle, Codex, Game };
+	enum class EMode : uint8 { Codex, Game };
 	void SetMode(EMode InMode);
 	virtual int32 GetEntry() const override { return Subjects[static_cast<int32>(Mode)]; }
 	virtual void ShowEntry(int32 Entry) override;
@@ -70,9 +70,6 @@ private:
 		bool bCurrent = false;
 	};
 
-	void ReadChronicle();
-	void ReadEvent(const struct FEvoEvent& Event);
-	void ReadGesture(const struct FEvoIntervention& Gesture);
 	void ReadCodex();
 	void ReadGame();
 	void RunGameAction(FName Command);
@@ -82,12 +79,10 @@ private:
 	void Write(ELine Style, const FText& Text) { Lines.Add({ Text, Style }); }
 	FLinearColor LineColor(ELine Style) const;
 
-	EMode Mode = EMode::Chronicle;
-	int32 Subjects[3] = { INDEX_NONE, INDEX_NONE, INDEX_NONE };
+	EMode Mode = EMode::Codex;
+	int32 Subjects[2] = { INDEX_NONE, INDEX_NONE };
 	/** What the last order of the game page did. */
 	FText GameNote;
-	/** Chronicle: everything, gestures, firsts and eras, life. */
-	int32 Filter = 0;
 	TArray<FLine> Lines, ShownLines;
 	TArray<FEntry> Entries, ShownEntries;
 	TArray<FAction> Actions, ShownActions;

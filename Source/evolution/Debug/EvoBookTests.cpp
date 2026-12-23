@@ -8,12 +8,16 @@
 #include "Research/EvoResearchTree.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
+#include "UI/EvoChronicleTell.h"
+#include "UI/EvoChronicleViewWidget.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoIdeasPageWidget.h"
 #include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoOpenedPageWidget.h"
 #include "UI/EvoResearchTell.h"
 #include "UI/EvoResearchViewWidget.h"
+#include "UI/EvoTimeline.h"
+#include "UI/EvoUIStyle.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "HAL/IConsoleManager.h"
@@ -130,6 +134,94 @@ namespace EvoBookTests
 		UE_LOG(LogEvolution, Display, TEXT("  asked: \"%s\" / \"%s\" / \"%s\", minute %.0f"), *Large->Kicker.ToString(), *Large->Title.ToString(), *Large->Line.ToString(), Spread()->AppearedTime / 60.f);
 	}
 
+	static FAutoConsoleCommandWithWorldAndArgs ChronicleCommand(TEXT("evo.Chronicle"), TEXT("evo.Chronicle gesture|first|birth|end|life|<event id> [all|gestures|history|life]: the chronicle, on the last moment of a kind; a gesture: the one with the most to tell"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			auto* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
+			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
+			if (!Hud || !Sim || !Sim->HasWorld() || Args.IsEmpty()) { return; }
+			int32 Id = Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : INDEX_NONE, Best = -1;
+			for (const FEvoStoryMoment& M : EvoChronicleTell::GetMoments(Hud, *Sim, EEvoStoryFilter::All))
+			{
+				const FEvoChronicleState& State = Sim->GetChronicle();
+				const bool bFirst = State.Firsts.ContainsByPredicate([&M](const FEvoFirstRecord& F) { return F.EventId == M.Id; }), bEnd = M.Id <= -10 && (-M.Id - 10) % 2 == 1, bBirth = M.Id <= -10 && !bEnd;
+				const bool bThis = Args[0] == TEXT("gesture") ? M.bGesture : Args[0] == TEXT("first") ? bFirst : Args[0] == TEXT("birth") ? bBirth : Args[0] == TEXT("end") ? bEnd : Args[0] == TEXT("life") && M.Id >= 0 && !bFirst && !M.bGesture;
+				const int32 Score = Args[0] == TEXT("gesture") ? M.Weight : 0;
+				if (bThis && Score >= Best) { Best = Score; Id = M.Id; }
+			}
+			if (Id == INDEX_NONE) { UE_LOG(LogEvolution, Error, TEXT("evo.Chronicle: no moment like that")); return; }
+			if (Args.IsValidIndex(1)) { Hud->ShowBook(EEvoBookPage::Chronicle); Hud->GetBook()->RunAction(TEXT("Filter"), Args[1] == TEXT("gestures") ? 1 : Args[1] == TEXT("history") ? 2 : Args[1] == TEXT("life") ? 3 : 0); }
+			Hud->ShowBook(EEvoBookPage::Chronicle, Id);
+		}));
+
+	/** The hills are the populations, the moments are in the order of time and each can be told, a card is as sure as the simulation says; reading changes nothing. */
+	static void CheckChronicle(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	{
+		if (!Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Chronicle) { Why = TEXT("the chronicle is not open"); return; }
+		const UEvoChronicleViewWidget& View = *Hud.GetBook()->GetChronicle();
+		const uint32 Before = Sim.ComputeStateChecksum();
+		Hud.GetBook()->RefreshNow();
+		const TArray<FEvoStoryMoment>& Moments = View.GetMoments();
+		float Told = 0.f;
+		for (const FEvoHill& Hill : View.GetHills()) { Told += Hill.Numbers.Last(); if (Hill.Numbers.Num() != UEvoChronicleViewWidget::HillSteps) { Why += TEXT("a hill without its steps; "); } }
+		int32 Living = 0, Unread = 0;
+		for (const FEvoSpecies& S : Sim.GetAllSpecies()) { Living += S.bExtinct || S.PopulationHistory.IsEmpty() ? 0 : S.PopulationHistory.Last(); }
+		if (!View.IsZoomed() && FMath::Abs(Told - Living) > FMath::Max(3.f, 0.08f * Living)) { Why += FString::Printf(TEXT("the hills end at %.0f animals, %d live; "), Told, Living); }
+		for (int32 I = 0; I < Moments.Num(); ++I)
+		{
+			if (I > 0 && Moments[I].Time < Moments[I - 1].Time) { Why += TEXT("moments out of order; "); break; }
+			FEvoStory One;
+			if (!EvoChronicleTell::Read(&Hud, Sim, Moments[I].Id, One) || One.Title.IsEmpty() || One.Facts.IsEmpty() || One.Kicker.IsEmpty()) { ++Unread; }
+			if (Moments[I].Title.IsEmpty()) { Why += TEXT("a moment without a title; "); }
+		}
+		if (Unread) { Why += FString::Printf(TEXT("%d moments say nothing; "), Unread); }
+		if (Before != Sim.ComputeStateChecksum()) { Why += TEXT("reading changed the world; "); }
+		const FEvoStory& Story = View.GetStory();
+		if (!Moments.IsEmpty() && !Story.IsValid()) { Why += TEXT("nothing is told; "); }
+		if (Story.IsValid() && Said(View, TEXT("TitleText")) != Story.Title.ToString()) { Why += TEXT("another title; "); }
+		int32 Discs = 0, Shown = INDEX_NONE;
+		for (int32 I = 0; I < View.GetLine()->GetMoments().Num(); ++I)
+		{
+			FVector2D Centre;
+			float Size;
+			if (!View.GetLine()->GetDisc(I, Centre, Size)) { continue; }
+			++Discs;
+			if (View.GetLine()->GetMoments()[I].Id == View.GetLine()->GetChosen()) { Shown = I; }
+		}
+		if (!View.IsZoomed() && Moments.ContainsByPredicate([&](const FEvoStoryMoment& M) { return M.Id == Story.Id; }) && Shown == INDEX_NONE) { Why += TEXT("the moment told is not on the hills; "); }
+		if (const FEvoIntervention* Gesture = Sim.GetChronicle().Interventions.FindByPredicate([&](const FEvoIntervention& G) { return G.EventId == Story.Id; }))
+		{
+			int32 Sure[3] = { 0, 0, 0 }, Said_[3] = { 0, 0, 0 };
+			for (const FEvoFollowUp& F : Gesture->FollowUps) { if (F.Quantity != EEvoTracked::Event || Sim.FindEvent(F.EventId)) { ++Sure[static_cast<int32>(F.Certainty)]; } }
+			for (const FEvoStoryCard& Card : Story.Cards) { ++Said_[static_cast<int32>(Card.Certainty)]; }
+			// What came out of a consequence adds sure links, never a doubt less.
+			if (Said_[0] < Sure[0] || Said_[1] != Sure[1] || Said_[2] != Sure[2]) { Why += FString::Printf(TEXT("%d sure, %d likely, %d by chance instead of %d, %d, %d; "), Said_[0], Said_[1], Said_[2], Sure[0], Sure[1], Sure[2]); }
+		}
+		// What a gesture did to the air is told, then what the air became: one without the other would say that a drought brings moisture.
+		for (const FEvoIntervention& G : Sim.GetChronicle().Interventions)
+		{
+			FEvoStory One;
+			if (!EvoChronicleTell::Read(&Hud, Sim, G.EventId, One)) { Why += TEXT("a gesture is not told; "); continue; }
+			const float Dried = (G.After.Humidity - G.Before.Humidity) / FMath::Max(1, G.After.Cells);
+			const UTexture2D* Drop = UEvoUIStyle::Get().FindSign(TEXT("Drop"));
+			int32 AtOnce = 0, Later = 0;
+			for (const FEvoStoryCard& Card : One.Cards) { if (Drop && Card.Sign == Drop) { ++(Card.Column == 0 && AtOnce == 0 ? AtOnce : Later); } }
+			const bool bLater = G.FollowUps.ContainsByPredicate([](const FEvoFollowUp& F) { return F.Quantity == EEvoTracked::Humidity; });
+			if (AtOnce + Later != (FMath::Abs(Dried) >= 0.06f ? 1 : 0) + (bLater ? 1 : 0)) { Why += FString::Printf(TEXT("%s moved the moisture by %.2f and %d cards say it; "), *G.Label.ToString(), Dried, AtOnce + Later); }
+		}
+		for (const FEvoStoryCard& Card : Story.Cards)
+		{
+			if (Card.Title.IsEmpty() || Card.Tip.IsEmpty()) { Why += TEXT("a card says nothing; "); }
+			// Two things that followed do not have the same words.
+			for (const FEvoStoryCard& Other : Story.Cards) { if (&Other != &Card && Other.Title.EqualTo(Card.Title) && Other.Line.EqualTo(Card.Line)) { Why += FString::Printf(TEXT("\"%s\" is said twice; "), *Card.Title.ToString()); break; } }
+		}
+		UE_LOG(LogEvolution, Display, TEXT("  chronicle: %d moments, %d discs, %d layers, %d cards (%d on screen): %s / %s / %s"), Moments.Num(), Discs, View.GetHills().Num(), Story.Cards.Num(), View.GetNumCards(), *Story.Kicker.ToString(), *Story.Title.ToString(), *Story.Facts.ToString());
+		FString Cards;
+		for (const FEvoStoryCard& Card : Story.Cards) { Cards += FString::Printf(TEXT("[%d%s %s: %s] "), Card.Column, Card.Certainty == EEvoLinkCertainty::Established ? TEXT("") : Card.Certainty == EEvoLinkCertainty::Hypothesis ? TEXT("~") : TEXT("?"), *Card.Title.ToString(), *Card.Line.ToString()); }
+		if (!Cards.IsEmpty()) { UE_LOG(LogEvolution, Display, TEXT("  chronicle, what followed: %s"), *Cards); }
+	}
+
 	static bool Run(const TArray<FString>& Args, UEvoHUDWidget& Hud, FString& Why)
 	{
 		const FString Mode = Args.IsEmpty() ? FString() : Args[0];
@@ -138,6 +230,7 @@ namespace EvoBookTests
 		if (Mode == TEXT("ideas")) { CheckIdeas(*Sim, Hud, Why); }
 		else if (Mode == TEXT("opened")) { CheckOpened(*Sim, Hud, Why); }
 		else if (Mode == TEXT("asked")) { CheckAsked(*Sim, Hud, Why); }
+		else if (Mode == TEXT("history")) { CheckChronicle(*Sim, Hud, Why); }
 		else if (Mode == TEXT("book"))
 		{
 			const FString Tab = Args.IsValidIndex(1) ? Args[1] : FString();

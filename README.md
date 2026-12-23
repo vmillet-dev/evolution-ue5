@@ -228,8 +228,9 @@ La taille du texte et la pause aux grands événements s’y règlent aussi. **P
   pour cette planète, l’arbre entier à un clic, et **Plus tard** si vous préférez attendre. Une piste
   augmente la capacité d’accueil, peut ouvrir un outil, ou rend un gène possible pour les prochaines naissances :
   son apparition dépend du hasard, et le portrait du premier qui l’a prend alors la place du signe.
-- **Chronique** retrouve les interventions, leurs suites observées, les premières historiques
-  et les ères. Les entrées situées permettent de revenir sur la planète au lieu de l’événement.
+- **Chronique** raconte toute l’histoire d’un regard : une colline par espèce, les ères, et les moments qui ont
+  compté. Un clic sur l’un de vos gestes dit ce qu’il a fait aussitôt, ce qui a suivi, et si le lien est sûr,
+  probable, ou peut-être un hasard. **Voir l’endroit** y mène.
 - **Collection** rassemble les espèces vivantes et éteintes ; chacune ouvre sa page.
 - **Votre planète** réunit le bilan du monde, le suivi du défi en cours et les records associés à la
   graine et au mode de jeu.

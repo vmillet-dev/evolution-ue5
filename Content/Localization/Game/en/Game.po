@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-23 02:34\n"
-"PO-Revision-Date: 2026-12-23 02:34\n"
+"POT-Creation-Date: 2026-12-23 02:59\n"
+"PO-Revision-Date: 2026-12-23 02:59\n"
 "Language-Team: \n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
@@ -154,8 +154,8 @@ msgid "Nothing to undo (terraforming can be undone for 10 seconds)."
 msgstr "Nothing to undo (terraforming can be undone for 10 seconds)."
 
 #. Key:	YouAsked
-#. SourceLocation:	Source/evolution/Debug/EvoBookTests.cpp(124)
-#: Source/evolution/Debug/EvoBookTests.cpp(124)
+#. SourceLocation:	Source/evolution/Debug/EvoBookTests.cpp(128)
+#: Source/evolution/Debug/EvoBookTests.cpp(128)
 msgctxt "EvoNews,YouAsked"
 msgid "You asked to be told"
 msgstr "You asked to be told"
@@ -572,6 +572,125 @@ msgstr "first prehensile hands"
 msgctxt "EvoChronicle,FirstPrehensileHandsText"
 msgid "Free forelimbs close a thumb on what they hold."
 msgstr "Free forelimbs close a thumb on what they hold."
+
+#. Key:	HintIsland
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(41)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(41)
+msgctxt "EvoChronicle,HintIsland"
+msgid "A land on the other side of the water"
+msgstr "A land on the other side of the water"
+
+#. Key:	HintSplit
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(41)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(41)
+msgctxt "EvoChronicle,HintSplit"
+msgid "Two herds that no longer meet"
+msgstr "Two herds that no longer meet"
+
+#. Key:	HintDesert
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(42)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(42)
+msgctxt "EvoChronicle,HintDesert"
+msgid "Living where water is scarce"
+msgstr "Living where water is scarce"
+
+#. Key:	HintTundra
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(42)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(42)
+msgctxt "EvoChronicle,HintTundra"
+msgid "Living where the ground freezes"
+msgstr "Living where the ground freezes"
+
+#. Key:	HintCanopy
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(43)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(43)
+msgctxt "EvoChronicle,HintCanopy"
+msgid "A life above the ground"
+msgstr "A life above the ground"
+
+#. Key:	HintGlide
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(43)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(43)
+msgctxt "EvoChronicle,HintGlide"
+msgid "From tree to tree, without touching the ground"
+msgstr "From tree to tree, without touching the ground"
+
+#. Key:	HintDig
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(44)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(44)
+msgctxt "EvoChronicle,HintDig"
+msgid "A roof under the earth"
+msgstr "A roof under the earth"
+
+#. Key:	HintSwim
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(44)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(44)
+msgctxt "EvoChronicle,HintSwim"
+msgid "A body that goes back to the water"
+msgstr "A body that goes back to the water"
+
+#. Key:	HintCrawl
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(45)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(45)
+msgctxt "EvoChronicle,HintCrawl"
+msgid "A body that has let go of its legs"
+msgstr "A body that has let go of its legs"
+
+#. Key:	HintFlight
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(45)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(45)
+msgctxt "EvoChronicle,HintFlight"
+msgid "Wings that carry"
+msgstr "Wings that carry"
+
+#. Key:	HintBiped
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(46)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(46)
+msgctxt "EvoChronicle,HintBiped"
+msgid "Standing on a single pair of legs"
+msgstr "Standing on a single pair of legs"
+
+#. Key:	HintCarrion
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(46)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(46)
+msgctxt "EvoChronicle,HintCarrion"
+msgid "A meal nobody hunted"
+msgstr "A meal nobody hunted"
+
+#. Key:	HintHundred
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(47)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(47)
+msgctxt "EvoChronicle,HintHundred"
+msgid "A hundred births in a straight line"
+msgstr "A hundred births in a straight line"
+
+#. Key:	HintTrio
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(47)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(47)
+msgctxt "EvoChronicle,HintTrio"
+msgid "Three species on the same planet"
+msgstr "Three species on the same planet"
+
+#. Key:	HintRegainedLegs
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(48)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(48)
+msgctxt "EvoChronicle,HintRegainedLegs"
+msgid "Legs that come back"
+msgstr "Legs that come back"
+
+#. Key:	HintUpright
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(48)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(48)
+msgctxt "EvoChronicle,HintUpright"
+msgid "A body that stands up"
+msgstr "A body that stands up"
+
+#. Key:	HintHands
+#. SourceLocation:	Source/evolution/Narrative/EvoChronicleDefinition.cpp(49)
+#: Source/evolution/Narrative/EvoChronicleDefinition.cpp(49)
+msgctxt "EvoChronicle,HintHands"
+msgid "Fingers that close on a fruit"
+msgstr "Fingers that close on a fruit"
 
 #. Key:	NearExtinctionBrief
 #. SourceLocation:	Source/evolution/Narrative/EvoDirectorSubsystem.cpp(126)
@@ -6026,356 +6145,6 @@ msgctxt "EvoAnimal,FoodNumbers"
 msgid "×{0}"
 msgstr "×{0}"
 
-#. Key:	GestureTitle
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(108)
-#: Source/evolution/UI/EvoBookChronicle.cpp(108)
-msgctxt "EvoBook,GestureTitle"
-msgid "Your gesture · {0}"
-msgstr "Your gesture · {0}"
-
-#. Key:	GestureCells
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(115)
-#: Source/evolution/UI/EvoBookChronicle.cpp(115)
-msgctxt "EvoBook,GestureCells"
-msgid "{0} {0}|plural(one=cell,other=cells)"
-msgstr "{0} {0}|plural(one=cell,other=cells)"
-
-#. Key:	GestureStrokes
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(116)
-#: Source/evolution/UI/EvoBookChronicle.cpp(116)
-msgctxt "EvoBook,GestureStrokes"
-msgid "{0} strokes"
-msgstr "{0} strokes"
-
-#. Key:	EventWorld
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(118)
-#: Source/evolution/UI/EvoBookChronicle.cpp(118)
-msgctxt "EvoBook,EventWorld"
-msgid "{0} {0}|plural(one=animal,other=animals) and {1} {1}|plural(one=species,other=species) on the planet"
-msgstr "{0} {0}|plural(one=animal,other=animals) and {1} {1}|plural(one=species,other=species) on the planet"
-
-#. Key:	EventSpeciesCount
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(124)
-#: Source/evolution/UI/EvoBookChronicle.cpp(124)
-msgctxt "EvoBook,EventSpeciesCount"
-msgid "{0}: {1} concerned"
-msgstr "{0}: {1} concerned"
-
-#. Key:	FollowsFrom
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(130)
-#: Source/evolution/UI/EvoBookChronicle.cpp(130)
-msgctxt "EvoBook,FollowsFrom"
-msgid "Follows from"
-msgstr "Follows from"
-
-#. Key:	TimedSentence
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(131)
-#: Source/evolution/UI/EvoBookChronicle.cpp(131)
-msgctxt "EvoBook,TimedSentence"
-msgid "{0} · {1}"
-msgstr "{0} · {1}"
-
-#. Key:	GoToCause
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(132)
-#: Source/evolution/UI/EvoBookChronicle.cpp(132)
-msgctxt "EvoBook,GoToCause"
-msgid "Go to its cause"
-msgstr "Go to its cause"
-
-#. Key:	LedTo
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(142)
-#: Source/evolution/UI/EvoBookChronicle.cpp(142)
-msgctxt "EvoBook,LedTo"
-msgid "Led to"
-msgstr "Led to"
-
-#. Key:	GoToEffect
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(145)
-#: Source/evolution/UI/EvoBookChronicle.cpp(145)
-msgctxt "EvoBook,GoToEffect"
-msgid "Go to its effect"
-msgstr "Go to its effect"
-
-#. Key:	SeePlace
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(147)
-#: Source/evolution/UI/EvoBookChronicle.cpp(147)
-msgctxt "EvoBook,SeePlace"
-msgid "See the place"
-msgstr "See the place"
-
-#. Key:	OpenCodex
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(149)
-#: Source/evolution/UI/EvoBookChronicle.cpp(149)
-msgctxt "EvoBook,OpenCodex"
-msgid "Its page in the codex"
-msgstr "Its page in the codex"
-
-#. Key:	LinkContemporary
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(156)
-#: Source/evolution/UI/EvoBookChronicle.cpp(156)
-msgctxt "EvoBook,LinkContemporary"
-msgid "Only at the same time"
-msgstr "Only at the same time"
-
-#. Key:	LinkEstablished
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(156)
-#: Source/evolution/UI/EvoBookChronicle.cpp(156)
-msgctxt "EvoBook,LinkEstablished"
-msgid "Established by the planet's own rules"
-msgstr "Established by the planet's own rules"
-
-#. Key:	LinkHypothesis
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(156)
-#: Source/evolution/UI/EvoBookChronicle.cpp(156)
-msgctxt "EvoBook,LinkHypothesis"
-msgid "Hypotheses: same place, same moment"
-msgstr "Hypotheses: same place, same moment"
-
-#. Key:	ContemporaryHelp
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(157)
-#: Source/evolution/UI/EvoBookChronicle.cpp(157)
-msgctxt "EvoBook,ContemporaryHelp"
-msgid "It also happened elsewhere, or like everywhere else: nothing points at your gesture."
-msgstr "It also happened elsewhere, or like everywhere else: nothing points at your gesture."
-
-#. Key:	HypothesisHelp
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(157)
-#: Source/evolution/UI/EvoBookChronicle.cpp(157)
-msgctxt "EvoBook,HypothesisHelp"
-msgid "The rest of the planet did not change as much. Repeat the gesture elsewhere, or compare two places, to find out."
-msgstr "The rest of the planet did not change as much. Repeat the gesture elsewhere, or compare two places, to find out."
-
-#. Key:	FollowUpTimed
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(171)
-#: Source/evolution/UI/EvoBookChronicle.cpp(171)
-msgctxt "EvoBook,FollowUpTimed"
-msgid "{0} · {1}"
-msgstr "{0} · {1}"
-
-#. Key:	AfterDelay
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(172)
-#: Source/evolution/UI/EvoBookChronicle.cpp(172)
-msgctxt "EvoBook,AfterDelay"
-msgid "after {0} s"
-msgstr "after {0} s"
-
-#. Key:	AtOnce
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(172)
-#: Source/evolution/UI/EvoBookChronicle.cpp(172)
-msgctxt "EvoBook,AtOnce"
-msgid "at once"
-msgstr "at once"
-
-#. Key:	NothingYet
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(175)
-#: Source/evolution/UI/EvoBookChronicle.cpp(175)
-msgctxt "EvoBook,NothingYet"
-msgid "Nothing noticeable so far."
-msgstr "Nothing noticeable so far."
-
-#. Key:	NextLook
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(178)
-#: Source/evolution/UI/EvoBookChronicle.cpp(178)
-msgctxt "EvoBook,NextLook"
-msgid "The place is looked at again {0} s after the gesture ({1} s from now)."
-msgstr "The place is looked at again {0} s after the gesture ({1} s from now)."
-
-#. Key:	WindowClosed
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(181)
-#: Source/evolution/UI/EvoBookChronicle.cpp(181)
-msgctxt "EvoBook,WindowClosed"
-msgid "The window of observation is closed."
-msgstr "The window of observation is closed."
-
-#. Key:	ChangeHere
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(23)
-#: Source/evolution/UI/EvoBookChronicle.cpp(23)
-msgctxt "EvoBook,ChangeHere"
-msgid "{0} {1} → {2}"
-msgstr "{0} {1} → {2}"
-
-#. Key:	ChangeWorld
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(24)
-#: Source/evolution/UI/EvoBookChronicle.cpp(24)
-msgctxt "EvoBook,ChangeWorld"
-msgid "{0} (rest of the planet {1} → {2})"
-msgstr "{0} (rest of the planet {1} → {2})"
-
-#. Key:	QuantityGrass
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(29)
-#: Source/evolution/UI/EvoBookChronicle.cpp(29)
-msgctxt "EvoBook,QuantityGrass"
-msgid "Grass"
-msgstr "Grass"
-
-#. Key:	QuantityTrees
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(30)
-#: Source/evolution/UI/EvoBookChronicle.cpp(30)
-msgctxt "EvoBook,QuantityTrees"
-msgid "Trees"
-msgstr "Trees"
-
-#. Key:	QuantityMoisture
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(31)
-#: Source/evolution/UI/EvoBookChronicle.cpp(31)
-msgctxt "EvoBook,QuantityMoisture"
-msgid "Moisture"
-msgstr "Moisture"
-
-#. Key:	QuantityFertility
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(32)
-#: Source/evolution/UI/EvoBookChronicle.cpp(32)
-msgctxt "EvoBook,QuantityFertility"
-msgid "Fertility"
-msgstr "Fertility"
-
-#. Key:	QuantityTemperature
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(33)
-#: Source/evolution/UI/EvoBookChronicle.cpp(33)
-msgctxt "EvoBook,QuantityTemperature"
-msgid "Temperature (°C)"
-msgstr "Temperature (°C)"
-
-#. Key:	QuantityWater
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(34)
-#: Source/evolution/UI/EvoBookChronicle.cpp(34)
-msgctxt "EvoBook,QuantityWater"
-msgid "Cells under water"
-msgstr "Cells under water"
-
-#. Key:	QuantityCut
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(35)
-#: Source/evolution/UI/EvoBookChronicle.cpp(35)
-msgctxt "EvoBook,QuantityCut"
-msgid "Lands cut off from each other"
-msgstr "Lands cut off from each other"
-
-#. Key:	QuantityJoined
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(35)
-#: Source/evolution/UI/EvoBookChronicle.cpp(35)
-msgctxt "EvoBook,QuantityJoined"
-msgid "Lands joined"
-msgstr "Lands joined"
-
-#. Key:	QuantityVictims
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(36)
-#: Source/evolution/UI/EvoBookChronicle.cpp(36)
-msgctxt "EvoBook,QuantityVictims"
-msgid "{0} {0}|plural(one=animal,other=animals) killed"
-msgstr "{0} {0}|plural(one=animal,other=animals) killed"
-
-#. Key:	QuantityGrazers
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(37)
-#: Source/evolution/UI/EvoBookChronicle.cpp(37)
-msgctxt "EvoBook,QuantityGrazers"
-msgid "Grazers here"
-msgstr "Grazers here"
-
-#. Key:	QuantityHunters
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(38)
-#: Source/evolution/UI/EvoBookChronicle.cpp(38)
-msgctxt "EvoBook,QuantityHunters"
-msgid "Hunters here"
-msgstr "Hunters here"
-
-#. Key:	EventForgotten
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(42)
-#: Source/evolution/UI/EvoBookChronicle.cpp(42)
-msgctxt "EvoBook,EventForgotten"
-msgid "An event the history no longer holds."
-msgstr "An event the history no longer holds."
-
-#. Key:	ChronicleEra
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(55)
-#: Source/evolution/UI/EvoBookChronicle.cpp(55)
-msgctxt "EvoBook,ChronicleEra"
-msgid "Chronicle · {0}"
-msgstr "Chronicle · {0}"
-
-#. Key:	ChronicleTitle
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(55)
-#: Source/evolution/UI/EvoBookChronicle.cpp(55)
-msgctxt "EvoBook,ChronicleTitle"
-msgid "Chronicle"
-msgstr "Chronicle"
-
-#. Key:	ChronicleSummary
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(56)
-#: Source/evolution/UI/EvoBookChronicle.cpp(56)
-msgctxt "EvoBook,ChronicleSummary"
-msgid "{0} {0}|plural(one=gesture,other=gestures) · {1} {1}|plural(one=first,other=firsts) · {2} {2}|plural(one=era,other=eras) · {3} events kept"
-msgstr "{0} {0}|plural(one=gesture,other=gestures) · {1} {1}|plural(one=first,other=firsts) · {2} {2}|plural(one=era,other=eras) · {3} events kept"
-
-#. Key:	EntryFirst
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(74)
-#: Source/evolution/UI/EvoBookChronicle.cpp(74)
-msgctxt "EvoBook,EntryFirst"
-msgid "A first · {0}"
-msgstr "A first · {0}"
-
-#. Key:	EntryEra
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(75)
-#: Source/evolution/UI/EvoBookChronicle.cpp(75)
-msgctxt "EvoBook,EntryEra"
-msgid "Era · {0}"
-msgstr "Era · {0}"
-
-#. Key:	EntryResearch
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(77)
-#: Source/evolution/UI/EvoBookChronicle.cpp(77)
-msgctxt "EvoBook,EntryResearch"
-msgid "Research · {0}"
-msgstr "Research · {0}"
-
-#. Key:	EntryGesture
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(79)
-#: Source/evolution/UI/EvoBookChronicle.cpp(79)
-msgctxt "EvoBook,EntryGesture"
-msgid "You · {0}"
-msgstr "You · {0}"
-
-#. Key:	EntryTimed
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(89)
-#: Source/evolution/UI/EvoBookChronicle.cpp(89)
-msgctxt "EvoBook,EntryTimed"
-msgid "{0} · {1}"
-msgstr "{0} · {1}"
-
-#. Key:	ChronicleEmpty
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(96)
-#: Source/evolution/UI/EvoBookChronicle.cpp(96)
-msgctxt "EvoBook,ChronicleEmpty"
-msgid "Nothing to tell yet. Shape the planet or let time run: your gestures, the firsts and the eras are written here."
-msgstr "Nothing to tell yet. Shape the planet or let time run: your gestures, the firsts and the eras are written here."
-
-#. Key:	FilterAll
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(99)
-#: Source/evolution/UI/EvoBookChronicle.cpp(99)
-msgctxt "EvoBook,FilterAll"
-msgid "Everything"
-msgstr "Everything"
-
-#. Key:	FilterGestures
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(99)
-#: Source/evolution/UI/EvoBookChronicle.cpp(99)
-msgctxt "EvoBook,FilterGestures"
-msgid "My gestures"
-msgstr "My gestures"
-
-#. Key:	FilterHistory
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(99)
-#: Source/evolution/UI/EvoBookChronicle.cpp(99)
-msgctxt "EvoBook,FilterHistory"
-msgid "Firsts and eras"
-msgstr "Firsts and eras"
-
-#. Key:	FilterLife
-#. SourceLocation:	Source/evolution/UI/EvoBookChronicle.cpp(99)
-#: Source/evolution/UI/EvoBookChronicle.cpp(99)
-msgctxt "EvoBook,FilterLife"
-msgid "Life"
-msgstr "Life"
-
 #. Key:	CodexTitle
 #. SourceLocation:	Source/evolution/UI/EvoBookCodex.cpp(20)
 #: Source/evolution/UI/EvoBookCodex.cpp(20)
@@ -6692,29 +6461,29 @@ msgid "Goals"
 msgstr "Goals"
 
 #. Key:	TabResearch
-#. SourceLocation:	Source/evolution/UI/EvoBookWidget.cpp(36)
-#: Source/evolution/UI/EvoBookWidget.cpp(36)
+#. SourceLocation:	Source/evolution/UI/EvoBookWidget.cpp(38)
+#: Source/evolution/UI/EvoBookWidget.cpp(38)
 msgctxt "EvoBook,TabResearch"
 msgid "Research"
 msgstr "Research"
 
 #. Key:	TabChronicle
-#. SourceLocation:	Source/evolution/UI/EvoBookWidget.cpp(37)
-#: Source/evolution/UI/EvoBookWidget.cpp(37)
+#. SourceLocation:	Source/evolution/UI/EvoBookWidget.cpp(39)
+#: Source/evolution/UI/EvoBookWidget.cpp(39)
 msgctxt "EvoBook,TabChronicle"
 msgid "Chronicle"
 msgstr "Chronicle"
 
 #. Key:	TabCollection
-#. SourceLocation:	Source/evolution/UI/EvoBookWidget.cpp(38)
-#: Source/evolution/UI/EvoBookWidget.cpp(38)
+#. SourceLocation:	Source/evolution/UI/EvoBookWidget.cpp(40)
+#: Source/evolution/UI/EvoBookWidget.cpp(40)
 msgctxt "EvoBook,TabCollection"
 msgid "Collection"
 msgstr "Collection"
 
 #. Key:	TabPlanet
-#. SourceLocation:	Source/evolution/UI/EvoBookWidget.cpp(39)
-#: Source/evolution/UI/EvoBookWidget.cpp(39)
+#. SourceLocation:	Source/evolution/UI/EvoBookWidget.cpp(41)
+#: Source/evolution/UI/EvoBookWidget.cpp(41)
 msgctxt "EvoBook,TabPlanet"
 msgid "Your planet"
 msgstr "Your planet"
@@ -6739,6 +6508,601 @@ msgstr "{0} out of {1}. It comes back by itself, faster when several species thr
 msgctxt "EvoUI,CurrentChoice"
 msgid "› {0}"
 msgstr "› {0}"
+
+#. Key:	GrassBack
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(101)
+#: Source/evolution/UI/EvoChronicleTell.cpp(101)
+msgctxt "EvoChronicleWords,GrassBack"
+msgid "The grass has grown back"
+msgstr "The grass has grown back"
+
+#. Key:	GrassDown
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(101)
+#: Source/evolution/UI/EvoChronicleTell.cpp(101)
+msgctxt "EvoChronicleWords,GrassDown"
+msgid "The grass has drawn back"
+msgstr "The grass has drawn back"
+
+#. Key:	GrassUp
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(101)
+#: Source/evolution/UI/EvoChronicleTell.cpp(101)
+msgctxt "EvoChronicleWords,GrassUp"
+msgid "The grass has grown"
+msgstr "The grass has grown"
+
+#. Key:	TreesBack
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(102)
+#: Source/evolution/UI/EvoChronicleTell.cpp(102)
+msgctxt "EvoChronicleWords,TreesBack"
+msgid "The trees have grown back"
+msgstr "The trees have grown back"
+
+#. Key:	TreesDown
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(102)
+#: Source/evolution/UI/EvoChronicleTell.cpp(102)
+msgctxt "EvoChronicleWords,TreesDown"
+msgid "The trees have thinned out"
+msgstr "The trees have thinned out"
+
+#. Key:	TreesUp
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(102)
+#: Source/evolution/UI/EvoChronicleTell.cpp(102)
+msgctxt "EvoChronicleWords,TreesUp"
+msgid "Trees have grown"
+msgstr "Trees have grown"
+
+#. Key:	CoolBack
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(103)
+#: Source/evolution/UI/EvoChronicleTell.cpp(103)
+msgctxt "EvoChronicleWords,CoolBack"
+msgid "The cool has come back"
+msgstr "The cool has come back"
+
+#. Key:	WarmBack
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(103)
+#: Source/evolution/UI/EvoChronicleTell.cpp(103)
+msgctxt "EvoChronicleWords,WarmBack"
+msgid "The warmth has come back"
+msgstr "The warmth has come back"
+
+#. Key:	WarmDown
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(103)
+#: Source/evolution/UI/EvoChronicleTell.cpp(103)
+msgctxt "EvoChronicleWords,WarmDown"
+msgid "The place has cooled down"
+msgstr "The place has cooled down"
+
+#. Key:	WarmUp
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(103)
+#: Source/evolution/UI/EvoChronicleTell.cpp(103)
+msgctxt "EvoChronicleWords,WarmUp"
+msgid "The place has warmed up"
+msgstr "The place has warmed up"
+
+#. Key:	DryBack
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(104)
+#: Source/evolution/UI/EvoChronicleTell.cpp(104)
+msgctxt "EvoChronicleWords,DryBack"
+msgid "The air has dried out again"
+msgstr "The air has dried out again"
+
+#. Key:	WetBack
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(104)
+#: Source/evolution/UI/EvoChronicleTell.cpp(104)
+msgctxt "EvoChronicleWords,WetBack"
+msgid "The moisture has come back"
+msgstr "The moisture has come back"
+
+#. Key:	WetDown
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(104)
+#: Source/evolution/UI/EvoChronicleTell.cpp(104)
+msgctxt "EvoChronicleWords,WetDown"
+msgid "The air is drier"
+msgstr "The air is drier"
+
+#. Key:	WetUp
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(104)
+#: Source/evolution/UI/EvoChronicleTell.cpp(104)
+msgctxt "EvoChronicleWords,WetUp"
+msgid "The air is wetter"
+msgstr "The air is wetter"
+
+#. Key:	SoilDown
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(105)
+#: Source/evolution/UI/EvoChronicleTell.cpp(105)
+msgctxt "EvoChronicleWords,SoilDown"
+msgid "The soil is poorer"
+msgstr "The soil is poorer"
+
+#. Key:	SoilUp
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(105)
+#: Source/evolution/UI/EvoChronicleTell.cpp(105)
+msgctxt "EvoChronicleWords,SoilUp"
+msgid "The soil is richer"
+msgstr "The soil is richer"
+
+#. Key:	SeaDown
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(106)
+#: Source/evolution/UI/EvoChronicleTell.cpp(106)
+msgctxt "EvoChronicleWords,SeaDown"
+msgid "Land has come out of the sea"
+msgstr "Land has come out of the sea"
+
+#. Key:	SeaUp
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(106)
+#: Source/evolution/UI/EvoChronicleTell.cpp(106)
+msgctxt "EvoChronicleWords,SeaUp"
+msgid "The sea has come in"
+msgstr "The sea has come in"
+
+#. Key:	LandsDown
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(107)
+#: Source/evolution/UI/EvoChronicleTell.cpp(107)
+msgctxt "EvoChronicleWords,LandsDown"
+msgid "Lands joined together"
+msgstr "Lands joined together"
+
+#. Key:	LandsUp
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(107)
+#: Source/evolution/UI/EvoChronicleTell.cpp(107)
+msgctxt "EvoChronicleWords,LandsUp"
+msgid "A land cut in two"
+msgstr "A land cut in two"
+
+#. Key:	Victims
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(108)
+#: Source/evolution/UI/EvoChronicleTell.cpp(108)
+msgctxt "EvoChronicleWords,Victims"
+msgid "{0} {0}|plural(one=animal died,other=animals died)"
+msgstr "{0} {0}|plural(one=animal died,other=animals died)"
+
+#. Key:	GrazersDown
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(109)
+#: Source/evolution/UI/EvoChronicleTell.cpp(109)
+msgctxt "EvoChronicleWords,GrazersDown"
+msgid "Fewer grazers here"
+msgstr "Fewer grazers here"
+
+#. Key:	GrazersUp
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(109)
+#: Source/evolution/UI/EvoChronicleTell.cpp(109)
+msgctxt "EvoChronicleWords,GrazersUp"
+msgid "More grazers here"
+msgstr "More grazers here"
+
+#. Key:	HuntersDown
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(110)
+#: Source/evolution/UI/EvoChronicleTell.cpp(110)
+msgctxt "EvoChronicleWords,HuntersDown"
+msgid "Fewer hunters here"
+msgstr "Fewer hunters here"
+
+#. Key:	HuntersUp
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(110)
+#: Source/evolution/UI/EvoChronicleTell.cpp(110)
+msgctxt "EvoChronicleWords,HuntersUp"
+msgid "More hunters here"
+msgstr "More hunters here"
+
+#. Key:	FromToDegrees
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(118)
+#: Source/evolution/UI/EvoChronicleTell.cpp(118)
+msgctxt "EvoChronicleWords,FromToDegrees"
+msgid "from {0}° to {1}°"
+msgstr "from {0}° to {1}°"
+
+#. Key:	FromTo
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(119)
+#: Source/evolution/UI/EvoChronicleTell.cpp(119)
+msgctxt "EvoChronicleWords,FromTo"
+msgid "from {0} to {1}"
+msgstr "from {0} to {1}"
+
+#. Key:	FromToWater
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(119)
+#: Source/evolution/UI/EvoChronicleTell.cpp(119)
+msgctxt "EvoChronicleWords,FromToWater"
+msgid "cells under water: {0}, then {1}"
+msgstr "cells under water: {0}, then {1}"
+
+#. Key:	Elsewhere
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(123)
+#: Source/evolution/UI/EvoChronicleTell.cpp(123)
+msgctxt "EvoChronicleWords,Elsewhere"
+msgid "On the rest of the planet: {0}, then {1}."
+msgstr "On the rest of the planet: {0}, then {1}."
+
+#. Key:	CommaTwo
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(127)
+#: Source/evolution/UI/EvoChronicleTell.cpp(127)
+msgctxt "EvoChronicleWords,CommaTwo"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+#. Key:	Minute
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(135)
+#: Source/evolution/UI/EvoChronicleTell.cpp(135)
+msgctxt "EvoChronicleWords,Minute"
+msgid "minute {0}"
+msgstr "minute {0}"
+
+#. Key:	YearMinute
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(135)
+#: Source/evolution/UI/EvoChronicleTell.cpp(135)
+msgctxt "EvoChronicleWords,YearMinute"
+msgid "year {0}, minute {1}"
+msgstr "year {0}, minute {1}"
+
+#. Key:	Arrival
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(195)
+#: Source/evolution/UI/EvoChronicleTell.cpp(195)
+msgctxt "EvoChronicleWords,Arrival"
+msgid "The {0} arrive"
+msgstr "The {0} arrive"
+
+#. Key:	Birth
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(195)
+#: Source/evolution/UI/EvoChronicleTell.cpp(195)
+msgctxt "EvoChronicleWords,Birth"
+msgid "Birth of the {0}"
+msgstr "Birth of the {0}"
+
+#. Key:	BornOf
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(196)
+#: Source/evolution/UI/EvoChronicleTell.cpp(196)
+msgctxt "EvoChronicleWords,BornOf"
+msgid "Descended from the {0}"
+msgstr "Descended from the {0}"
+
+#. Key:	End
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(205)
+#: Source/evolution/UI/EvoChronicleTell.cpp(205)
+msgctxt "EvoChronicleWords,End"
+msgid "The {0} are gone"
+msgstr "The {0} are gone"
+
+#. Key:	CardTip
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(263)
+#: Source/evolution/UI/EvoChronicleTell.cpp(263)
+msgctxt "EvoChronicleWords,CardTip"
+msgid "{0}\n{1}"
+msgstr "{0}\n{1}"
+
+#. Key:	KickerArrival
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(294)
+#: Source/evolution/UI/EvoChronicleTell.cpp(294)
+msgctxt "EvoChronicleWords,KickerArrival"
+msgid "New arrivals"
+msgstr "New arrivals"
+
+#. Key:	KickerBirth
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(294)
+#: Source/evolution/UI/EvoChronicleTell.cpp(294)
+msgctxt "EvoChronicleWords,KickerBirth"
+msgid "A species is born"
+msgstr "A species is born"
+
+#. Key:	KickerEnd
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(294)
+#: Source/evolution/UI/EvoChronicleTell.cpp(294)
+msgctxt "EvoChronicleWords,KickerEnd"
+msgid "A species is gone"
+msgstr "A species is gone"
+
+#. Key:	Sentence
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(298)
+#: Source/evolution/UI/EvoChronicleTell.cpp(298)
+msgctxt "EvoChronicleWords,Sentence"
+msgid "{0}."
+msgstr "{0}."
+
+#. Key:	EndFacts
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(299)
+#: Source/evolution/UI/EvoChronicleTell.cpp(299)
+msgctxt "EvoChronicleWords,EndFacts"
+msgid "{0}. {1} at their best, {2} generations."
+msgstr "{0}. {1} at their best, {2} generations."
+
+#. Key:	BirthGone
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(304)
+#: Source/evolution/UI/EvoChronicleTell.cpp(304)
+msgctxt "EvoChronicleWords,BirthGone"
+msgid "{0} at their best; they are gone today."
+msgstr "{0} at their best; they are gone today."
+
+#. Key:	BirthToday
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(304)
+#: Source/evolution/UI/EvoChronicleTell.cpp(304)
+msgctxt "EvoChronicleWords,BirthToday"
+msgid "{0} alive today."
+msgstr "{0} alive today."
+
+#. Key:	NoDaughter
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(329)
+#: Source/evolution/UI/EvoChronicleTell.cpp(329)
+msgctxt "EvoChronicleWords,NoDaughter"
+msgid "No other species has come from them."
+msgstr "No other species has come from them."
+
+#. Key:	NothingAfterEnd
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(329)
+#: Source/evolution/UI/EvoChronicleTell.cpp(329)
+msgctxt "EvoChronicleWords,NothingAfterEnd"
+msgid "Nothing else is known to come from it."
+msgstr "Nothing else is known to come from it."
+
+#. Key:	MinutesLater
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(34)
+#: Source/evolution/UI/EvoChronicleTell.cpp(34)
+msgctxt "EvoChronicleWords,MinutesLater"
+msgid "{0} min later"
+msgstr "{0} min later"
+
+#. Key:	RightAway
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(34)
+#: Source/evolution/UI/EvoChronicleTell.cpp(34)
+msgctxt "EvoChronicleWords,RightAway"
+msgid "right away"
+msgstr "right away"
+
+#. Key:	SecondsLater
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(34)
+#: Source/evolution/UI/EvoChronicleTell.cpp(34)
+msgctxt "EvoChronicleWords,SecondsLater"
+msgid "{0} s later"
+msgstr "{0} s later"
+
+#. Key:	KickerGesture
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(349)
+#: Source/evolution/UI/EvoChronicleTell.cpp(349)
+msgctxt "EvoChronicleWords,KickerGesture"
+msgid "Your gesture"
+msgstr "Your gesture"
+
+#. Key:	Cells
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(351)
+#: Source/evolution/UI/EvoChronicleTell.cpp(351)
+msgctxt "EvoChronicleWords,Cells"
+msgid "{0} {0}|plural(one=cell,other=cells)"
+msgstr "{0} {0}|plural(one=cell,other=cells)"
+
+#. Key:	Strokes
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(352)
+#: Source/evolution/UI/EvoChronicleTell.cpp(352)
+msgctxt "EvoChronicleWords,Strokes"
+msgid "{0} strokes"
+msgstr "{0} strokes"
+
+#. Key:	GestureFacts
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(354)
+#: Source/evolution/UI/EvoChronicleTell.cpp(354)
+msgctxt "EvoChronicleWords,GestureFacts"
+msgid "{0}. {1}"
+msgstr "{0}. {1}"
+
+#. Key:	LivedThere
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(354)
+#: Source/evolution/UI/EvoChronicleTell.cpp(354)
+msgctxt "EvoChronicleWords,LivedThere"
+msgid "{0} {0}|plural(one=animal lived there.,other=animals lived there.)"
+msgstr "{0} {0}|plural(one=animal lived there.,other=animals lived there.)"
+
+#. Key:	NobodyThere
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(354)
+#: Source/evolution/UI/EvoChronicleTell.cpp(354)
+msgctxt "EvoChronicleWords,NobodyThere"
+msgid "Nobody lived there."
+msgstr "Nobody lived there."
+
+#. Key:	SureWhy
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(39)
+#: Source/evolution/UI/EvoChronicleTell.cpp(39)
+msgctxt "EvoChronicleWords,SureWhy"
+msgid "The rules of the planet link them."
+msgstr "The rules of the planet link them."
+
+#. Key:	LikelyWhy
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(40)
+#: Source/evolution/UI/EvoChronicleTell.cpp(40)
+msgctxt "EvoChronicleWords,LikelyWhy"
+msgid "Same place, same moment, and the rest of the planet did not change as much. Do it again elsewhere, or compare two places, to find out."
+msgstr "Same place, same moment, and the rest of the planet did not change as much. Do it again elsewhere, or compare two places, to find out."
+
+#. Key:	NextLook
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(401)
+#: Source/evolution/UI/EvoChronicleTell.cpp(401)
+msgctxt "EvoChronicleWords,NextLook"
+msgid "The place is looked at again in {0} s."
+msgstr "The place is looked at again in {0} s."
+
+#. Key:	NothingYet
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(402)
+#: Source/evolution/UI/EvoChronicleTell.cpp(402)
+msgctxt "EvoChronicleWords,NothingYet"
+msgid "Nothing to notice yet."
+msgstr "Nothing to notice yet."
+
+#. Key:	TwoSentences
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(402)
+#: Source/evolution/UI/EvoChronicleTell.cpp(402)
+msgctxt "EvoChronicleWords,TwoSentences"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#. Key:	LooksOver
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(404)
+#: Source/evolution/UI/EvoChronicleTell.cpp(404)
+msgctxt "EvoChronicleWords,LooksOver"
+msgid "The place is no longer observed."
+msgstr "The place is no longer observed."
+
+#. Key:	NothingAtAll
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(404)
+#: Source/evolution/UI/EvoChronicleTell.cpp(404)
+msgctxt "EvoChronicleWords,NothingAtAll"
+msgid "Nothing was noticed. The place is no longer observed."
+msgstr "Nothing was noticed. The place is no longer observed."
+
+#. Key:	ChanceWhy
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(41)
+#: Source/evolution/UI/EvoChronicleTell.cpp(41)
+msgctxt "EvoChronicleWords,ChanceWhy"
+msgid "It happened at the same time, elsewhere or like everywhere else."
+msgstr "It happened at the same time, elsewhere or like everywhere else."
+
+#. Key:	KickerFirst
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(412)
+#: Source/evolution/UI/EvoChronicleTell.cpp(412)
+msgctxt "EvoChronicleWords,KickerFirst"
+msgid "A first on this planet"
+msgstr "A first on this planet"
+
+#. Key:	KickerEra
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(419)
+#: Source/evolution/UI/EvoChronicleTell.cpp(419)
+msgctxt "EvoChronicleWords,KickerEra"
+msgid "An era begins"
+msgstr "An era begins"
+
+#. Key:	Concerned
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(435)
+#: Source/evolution/UI/EvoChronicleTell.cpp(435)
+msgctxt "EvoChronicleWords,Concerned"
+msgid "{0}: {1}"
+msgstr "{0}: {1}"
+
+#. Key:	FactsWho
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(436)
+#: Source/evolution/UI/EvoChronicleTell.cpp(436)
+msgctxt "EvoChronicleWords,FactsWho"
+msgid "{0} {1}."
+msgstr "{0} {1}."
+
+#. Key:	NothingAfter
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(448)
+#: Source/evolution/UI/EvoChronicleTell.cpp(448)
+msgctxt "EvoChronicleWords,NothingAfter"
+msgid "Nothing else is known to come from it."
+msgstr "Nothing else is known to come from it."
+
+#. Key:	Others
+#. SourceLocation:	Source/evolution/UI/EvoChronicleTell.cpp(490)
+#: Source/evolution/UI/EvoChronicleTell.cpp(490)
+msgctxt "EvoChronicleWords,Others"
+msgid "the others"
+msgstr "the others"
+
+#. Key:	FilterAll
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(175)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(175)
+msgctxt "EvoChronicleWords,FilterAll"
+msgid "Show everything"
+msgstr "Show everything"
+
+#. Key:	FilterGestures
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(175)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(175)
+msgctxt "EvoChronicleWords,FilterGestures"
+msgid "Your gestures"
+msgstr "Your gestures"
+
+#. Key:	FilterHistory
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(175)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(175)
+msgctxt "EvoChronicleWords,FilterHistory"
+msgid "Firsts and eras"
+msgstr "Firsts and eras"
+
+#. Key:	FilterLife
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(175)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(175)
+msgctxt "EvoChronicleWords,FilterLife"
+msgid "Life"
+msgstr "Life"
+
+#. Key:	EraNow
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(261)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(261)
+msgctxt "EvoChronicleWords,EraNow"
+msgid "{0}, today"
+msgstr "{0}, today"
+
+#. Key:	Empty
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(278)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(278)
+msgctxt "EvoChronicleWords,Empty"
+msgid "Nothing to tell yet. Shape the planet or let time run: your gestures, the firsts and the eras are written here."
+msgstr "Nothing to tell yet. Shape the planet or let time run: your gestures, the firsts and the eras are written here."
+
+#. Key:	EmptyFilter
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(279)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(279)
+msgctxt "EvoChronicleWords,EmptyFilter"
+msgid "Nothing of the kind has happened yet."
+msgstr "Nothing of the kind has happened yet."
+
+#. Key:	ComesFrom
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(284)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(284)
+msgctxt "EvoChronicleWords,ComesFrom"
+msgid "Comes from: {0}"
+msgstr "Comes from: {0}"
+
+#. Key:	More
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(341)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(341)
+msgctxt "EvoChronicleWords,More"
+msgid "{0} more consequences"
+msgstr "{0} more consequences"
+
+#. Key:	TipCard
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(433)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(433)
+msgctxt "EvoChronicleWords,TipCard"
+msgid "A click goes on from there"
+msgstr "A click goes on from there"
+
+#. Key:	TipCardPlace
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(433)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(433)
+msgctxt "EvoChronicleWords,TipCardPlace"
+msgid "A click shows the place"
+msgstr "A click shows the place"
+
+#. Key:	NumberOf
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(466)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(466)
+msgctxt "EvoChronicleWords,NumberOf"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#. Key:	NobodyThen
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(468)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(468)
+msgctxt "EvoChronicleWords,NobodyThen"
+msgid "Nobody lived on the planet."
+msgstr "Nobody lived on the planet."
+
+#. Key:	EraTip
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(479)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(479)
+msgctxt "EvoChronicleWords,EraTip"
+msgid "{0}. {1}"
+msgstr "{0}. {1}"
+
+#. Key:	ZoomIn
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(480)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(480)
+msgctxt "EvoChronicleWords,ZoomIn"
+msgid "A click stretches this era"
+msgstr "A click stretches this era"
+
+#. Key:	ZoomOut
+#. SourceLocation:	Source/evolution/UI/EvoChronicleViewWidget.cpp(480)
+#: Source/evolution/UI/EvoChronicleViewWidget.cpp(480)
+msgctxt "EvoChronicleWords,ZoomOut"
+msgid "A click shows the whole history"
+msgstr "A click shows the whole history"
 
 #. Key:	Under
 #. SourceLocation:	Source/evolution/UI/EvoCompareTell.cpp(100)
@@ -13124,79 +13488,142 @@ msgctxt "EvoTray,YearSame"
 msgid "Move a slider, or turn the axis, to prepare another sky."
 msgstr "Move a slider, or turn the axis, to prepare another sky."
 
+#. Key:	SeePlace
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(188)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(188)
+msgctxt "EvoBookPages,SeePlace"
+msgid "See the place"
+msgstr "See the place"
+
+#. Key:	TheirPage
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(189)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(189)
+msgctxt "EvoBookPages,TheirPage"
+msgid "Their page"
+msgstr "Their page"
+
+#. Key:	Sure
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(201)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(201)
+msgctxt "EvoBookPages,Sure"
+msgid "Sure"
+msgstr "Sure"
+
+#. Key:	Likely
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(202)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(202)
+msgctxt "EvoBookPages,Likely"
+msgid "Likely"
+msgstr "Likely"
+
+#. Key:	ByChance
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(203)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(203)
+msgctxt "EvoBookPages,ByChance"
+msgid "By chance?"
+msgstr "By chance?"
+
+#. Key:	ShowAll
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
+msgctxt "EvoBookPages,ShowAll"
+msgid "Show everything"
+msgstr "Show everything"
+
+#. Key:	ShowGestures
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
+msgctxt "EvoBookPages,ShowGestures"
+msgid "Your gestures"
+msgstr "Your gestures"
+
+#. Key:	ShowHistory
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
+msgctxt "EvoBookPages,ShowHistory"
+msgid "Firsts and eras"
+msgstr "Firsts and eras"
+
+#. Key:	ShowLife
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
+msgctxt "EvoBookPages,ShowLife"
+msgid "Life"
+msgstr "Life"
+
 #. Key:	ThePlanet
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(214)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(214)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(316)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(316)
 msgctxt "EvoPages,ThePlanet"
 msgid "The planet"
 msgstr "The planet"
 
 #. Key:	OpenIdea
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(282)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(282)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(384)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(384)
 msgctxt "EvoBookPages,OpenIdea"
 msgid "Open"
 msgstr "Open"
 
 #. Key:	WholeTree
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(299)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(299)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(401)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(401)
 msgctxt "EvoBookPages,WholeTree"
 msgid "See the whole tree"
 msgstr "See the whole tree"
 
 #. Key:	Later
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(300)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(300)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(402)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(402)
 msgctxt "EvoBookPages,Later"
 msgid "Later"
 msgstr "Later"
 
 #. Key:	BranchGrew
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(334)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(334)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(436)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(436)
 msgctxt "EvoBookPages,BranchGrew"
 msgid "A branch has grown"
 msgstr "A branch has grown"
 
 #. Key:	Again
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(339)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(339)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(441)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(441)
 msgctxt "EvoBookPages,Again"
 msgid "Another choice waits"
 msgstr "Another choice waits"
 
 #. Key:	ToPlanet
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(341)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(341)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(443)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(443)
 msgctxt "EvoBookPages,ToPlanet"
 msgid "Back to the planet"
 msgstr "Back to the planet"
 
 #. Key:	LimbExplore
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(63)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(63)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(65)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(65)
 msgctxt "EvoBookPages,LimbExplore"
 msgid "Conquering"
 msgstr "Conquering"
 
 #. Key:	LimbFeed
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(63)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(63)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(65)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(65)
 msgctxt "EvoBookPages,LimbFeed"
 msgid "Eating"
 msgstr "Eating"
 
 #. Key:	LimbProtect
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(63)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(63)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(65)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(65)
 msgctxt "EvoBookPages,LimbProtect"
 msgid "Staying safe"
 msgstr "Staying safe"
 
 #. Key:	LimbShape
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(63)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(63)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(65)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(65)
 msgctxt "EvoBookPages,LimbShape"
 msgid "Changing body"
 msgstr "Changing body"

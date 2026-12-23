@@ -8,6 +8,7 @@
 
 class UEvoBookTextWidget;
 class UEvoBookViewWidget;
+class UEvoChronicleViewWidget;
 class UEvoResearchViewWidget;
 class UTextBlock;
 
@@ -39,6 +40,7 @@ public:
 	int32 GetEntry() const;
 	UEvoBookViewWidget* GetView() const;
 	UEvoResearchViewWidget* GetResearch() const { return ResearchView; }
+	UEvoChronicleViewWidget* GetChronicle() const { return ChronicleView; }
 
 	virtual int32 GetSubject() const override { return static_cast<int32>(Page); }
 	virtual void ShowSubject(int32 Subject) override { Show(static_cast<EEvoBookPage>(FMath::Clamp(Subject, 0, 3))); }
@@ -65,6 +67,7 @@ protected:
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SummaryText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoResearchViewWidget> ResearchView;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoChronicleViewWidget> ChronicleView;
 	/** The tabs not redrawn yet. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBookTextWidget> TextView;
 

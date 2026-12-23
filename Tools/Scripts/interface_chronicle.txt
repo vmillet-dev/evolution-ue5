@@ -1,0 +1,68 @@
+# The chronicle (step 3.3 of Docs/INTERFACE.md): hills, eras, a gesture and what followed, a first, a birth, an end, the filters. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_chronicle
+wait 2
+# Nothing to tell on the first day.
+evo.NewGame 1000
+evo.Speed 0
+evo.Book chronicle
+wait 0.8
+evo.CheckUI history
+evo.CheckUI geometry
+evo.Shot ChroniqueVide
+wait 0.4
+evo.Book close
+# A long game, with gestures.
+evo.NewGame 8919
+evo.BenchRun 40 5
+evo.Gallery close
+evo.Speed 0
+evo.Power 7 herd 3
+evo.Skip 200
+evo.Power 16 herd 1
+evo.Skip 260
+evo.Power 6 herd 2
+evo.Skip 440
+evo.Gallery close
+evo.News clear
+evo.Chronicle gesture
+wait 2
+evo.CheckUI history
+evo.CheckUI geometry
+evo.Shot Chronique
+wait 0.4
+# Into an era, and out of it.
+evo.BookAction Zoom 1
+wait 1.2
+evo.CheckUI history
+evo.CheckUI geometry
+evo.Shot ChroniqueEre
+wait 0.4
+evo.Press Escape
+wait 0.4
+evo.CheckUI book chronicle
+evo.Chronicle birth
+wait 2
+evo.CheckUI history
+evo.CheckUI geometry
+evo.Shot ChroniqueNaissance
+wait 0.4
+evo.Chronicle end
+wait 1.2
+evo.CheckUI history
+evo.CheckUI geometry
+evo.Chronicle first history
+wait 1.2
+evo.CheckUI history
+evo.CheckUI geometry
+evo.Shot ChroniquePremiere
+wait 0.4
+evo.Chronicle life all
+wait 1.2
+evo.CheckUI history
+evo.CheckUI geometry
+evo.Shot ChroniqueVie
+wait 0.4
+evo.Press Escape
+wait 0.6
+evo.CheckUI nopage
+evo.Quit

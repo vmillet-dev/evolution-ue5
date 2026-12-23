@@ -6,11 +6,13 @@
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoBookTextWidget.h"
 #include "UI/EvoBookWidget.h"
+#include "UI/EvoChronicleViewWidget.h"
 #include "UI/EvoGrove.h"
 #include "UI/EvoIdeasPageWidget.h"
 #include "UI/EvoOpenedPageWidget.h"
 #include "UI/EvoResearchNodeWidget.h"
 #include "UI/EvoResearchViewWidget.h"
+#include "UI/EvoTimeline.h"
 
 #define LOCTEXT_NAMESPACE "EvoBookPages"
 
@@ -154,6 +156,105 @@ void FEvoContentBuilder::BuildBook()
 		}
 	}
 
+	// ---------------------------------------------------------------- Chronicle (board "Chronique")
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_ChronicleView")), UEvoChronicleViewWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			const FAnchors Across(0.f, 0.f, 1.f, 0.f);
+			F::AddCanvas(Root, W.Bar(TEXT("Sky"), 10.f, 10.f, FLinearColor::White), Across, FVector2D(0.f, 0.f), FMargin(0.f, 93.f, 0.f, 519.f), false);
+			UEvoTimeline* Line = W.Make<UEvoTimeline>(TEXT("Line"));
+			Line->bDiscs = true;
+			F::AddCanvas(Root, Line, Across, FVector2D(0.f, 0.f), FMargin(0.f, 93.f, 0.f, 519.f), false);
+			for (int32 I = 0; I < 14; ++I) { F::AddCanvas(Root, W.Portrait(*Numbered(TEXT("Face"), I), 41.f, false), LeftTop, FVector2D(0.5f, 0.5f), FMargin(100.f, 300.f, 0.f, 0.f), true); }
+
+			UCanvasPanel* Part = W.Make<UCanvasPanel>(TEXT("StoryPart"));
+			F::AddCanvas(Root, Part, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Part, W.Make<UEvoAimWidget>(TEXT("Links")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			// ---- What is told
+			constexpr float Told = 442.f;
+			auto* Words = W.Make<UVerticalBox>();
+			F::AddV(Words, W.Say(TEXT("KickerText"), FText::GetEmpty(), 20.f, S.Glacier));
+			UTextBlock* Title = W.Say(TEXT("TitleText"), FText::GetEmpty(), 34.f, S.Ivory, Weight::Regular, ETextJustify::Left, Told);
+			Title->SetLineHeightPercentage(0.84f);
+			F::AddV(Words, Title, FMargin(0, 2, 0, 8));
+			F::AddV(Words, W.Say(TEXT("FactsText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, Told));
+			UOverlay* Cause = W.Make<UOverlay>();
+			FEvoGlass::Put(Cause, W.Press(TEXT("CauseButton"), Shrinks(W, nullptr, W.Say(TEXT("CauseText"), FText::GetEmpty(), S.Label, S.Glacier, Weight::Medium), Told - 16.f), EEvoButtonLook::Quiet, FMargin(8.f, 2.f)), HAlign_Left, VAlign_Center, FMargin(-8, 0, 0, 0));
+			F::AddV(Words, Cause, FMargin(0, 6, 0, 0));
+			auto* Buttons = W.Make<UHorizontalBox>();
+			F::AddH(Buttons, W.PressText(TEXT("PlaceButton"), LOCTEXT("SeePlace", "See the place"), EEvoButtonLook::Solid), FMargin(0, 0, 8, 0));
+			F::AddH(Buttons, W.PressText(TEXT("SpeciesButton"), LOCTEXT("TheirPage", "Their page"), EEvoButtonLook::Line), FMargin(0, 0, 8, 0));
+			F::AddH(Buttons, W.PressSign(TEXT("BeforeButton"), TEXT("Back"), 24.f), FMargin(0, 0, 8, 0));
+			F::AddH(Buttons, W.PressSign(TEXT("AfterButton"), TEXT("Next"), 24.f));
+			F::AddV(Words, Buttons, FMargin(0, 14, 0, 0), HAlign_Left);
+			auto* Legend = W.Make<UHorizontalBox>(TEXT("Legend"));
+			auto Stroke = [&](std::initializer_list<float> Pieces, float Gap, const FText& Label)
+			{
+				auto* Row = W.Make<UHorizontalBox>();
+				for (const float Piece : Pieces) { F::AddH(Row, W.Bar(nullptr, Piece, 2.f, S.Ivory), FMargin(0, 0, Gap, 0)); }
+				F::AddH(Row, W.Say(nullptr, Label, S.Label, S.Quiet), FMargin(6, 0, 22, 0));
+				F::AddH(Legend, Row);
+			};
+			Stroke({ 40.f }, 4.f, LOCTEXT("Sure", "Sure"));
+			Stroke({ 10.f, 10.f, 10.f }, 6.f, LOCTEXT("Likely", "Likely"));
+			Stroke({ 2.f, 2.f, 2.f, 2.f, 2.f }, 6.f, LOCTEXT("ByChance", "By chance?"));
+			F::AddV(Words, Legend, FMargin(0, 16, 0, 0), HAlign_Left);
+			F::AddV(Words, W.Say(TEXT("NoteText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, Told), FMargin(0, 10, 0, 0));
+			F::AddCanvas(Part, Words, LeftTop, FVector2D(0.f, 0.f), FMargin(48.f, 640.f, 0.f, 0.f), true);
+
+			// ---- What followed; or, when nothing did, the animal it is about
+			F::AddCanvas(Part, W.Figure(TEXT("Figure"), 620.f, EEvoPicture::Figure), FAnchors(0.62f, 1.f), FVector2D(0.5f, 1.f), FMargin(60.f, -18.f, 0.f, 0.f), true);
+			for (int32 I = 0; I < 9; ++I)
+			{
+				auto* Row = W.Make<UHorizontalBox>();
+				UOverlay* Mark = W.Make<UOverlay>();
+				FEvoGlass::Put(Mark, W.Sign(*Numbered(TEXT("CardSign"), I), nullptr, 34.f, S.Ivory), HAlign_Center, VAlign_Center);
+				FEvoGlass::Put(Mark, W.Portrait(*Numbered(TEXT("CardFace"), I), 46.f), HAlign_Center, VAlign_Center);
+				F::AddH(Row, W.Size(Mark, 46.f, 46.f), FMargin(18, 0, 16, 0));
+				auto* Said = W.Make<UVerticalBox>();
+				UTextBlock* Head = W.Say(*Numbered(TEXT("CardTitle"), I), FText::GetEmpty(), 20.f, S.Ivory, Weight::Medium, ETextJustify::Left, 316.f);
+				Head->SetLineHeightPercentage(0.86f);
+				F::AddV(Said, Head);
+				F::AddV(Said, Shrinks(W, nullptr, W.Say(*Numbered(TEXT("CardLine"), I), FText::GetEmpty(), S.Label, S.Quiet), 316.f), FMargin(0, 2, 0, 0), HAlign_Left);
+				F::AddH(Row, Said, FMargin(0, 0, 14, 0), true);
+				UEvoIdButton* Card = PressId(W, *Numbered(TEXT("Card"), I), Row, EEvoButtonLook::Line);
+				if (UButtonSlot* Inside = Cast<UButtonSlot>(Row->Slot)) { Inside->SetHorizontalAlignment(HAlign_Fill); }
+				FButtonStyle Look = Card->GetStyle();
+				Look.Normal = UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(S.Ivory, 0.05f), S.GlassRadius, UEvoUIStyle::WithAlpha(S.Ivory, 0.2f), 1.f);
+				Look.Hovered = Look.Pressed = UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(S.Ivory, 0.1f), S.GlassRadius, UEvoUIStyle::WithAlpha(S.Ivory, 0.45f), 1.f);
+				Card->SetStyle(Look);
+				F::AddCanvas(Part, W.Size(Card, 412.f, 118.f, *Numbered(TEXT("CardBox"), I)), LeftTop, FVector2D(0.f, 0.f), FMargin(540.f + 460.f * (I / 3), 664.f + 130.f * (I % 3), 0.f, 0.f), true);
+			}
+			F::AddCanvas(Part, W.PressText(TEXT("MoreButton"), FText::GetEmpty(), EEvoButtonLook::Quiet, 0.f, 36.f, S.Label, TEXT("MoreText"), &S.Quiet), RightTop, FVector2D(1.f, 0.f), FMargin(-34.f, 622.f, 0.f, 0.f), true);
+			F::AddCanvas(Root, W.Say(TEXT("EmptyText"), FText::GetEmpty(), 20.f, S.Quiet, Weight::Regular, ETextJustify::Left, 760.f), LeftTop, FVector2D(0.f, 0.f), FMargin(48.f, 680.f, 0.f, 0.f), true);
+
+			// ---- What is shown
+			auto* Shown = W.Make<UHorizontalBox>();
+			F::AddH(Shown, W.Say(TEXT("FilterText"), FText::GetEmpty(), S.Label, S.Ivory, Weight::Medium), FMargin(0, 0, 12, 0));
+			UImage* Chevron = W.Sign(nullptr, TEXT("Next"), 20.f, S.Ivory);
+			Chevron->SetRenderTransformAngle(90.f);
+			F::AddH(Shown, Chevron);
+			F::AddCanvas(Root, W.Size(W.Press(TEXT("FilterButton"), Shown, EEvoButtonLook::Line, FMargin(20.f, 0.f)), 0.f, 46.f), RightTop, FVector2D(1.f, 0.f), FMargin(-48.f, 23.f, 0.f, 0.f), true);
+			auto* Kinds = W.Make<UVerticalBox>();
+			const FText Names[] = { LOCTEXT("ShowAll", "Show everything"), LOCTEXT("ShowGestures", "Your gestures"), LOCTEXT("ShowHistory", "Firsts and eras"), LOCTEXT("ShowLife", "Life") };
+			for (int32 I = 0; I < 4; ++I)
+			{
+				UTextBlock* Name = W.Say(nullptr, Names[I], S.Label, S.Ivory);
+				UEvoIdButton* Pick = PressId(W, *Numbered(TEXT("FilterPick"), I), Name, EEvoButtonLook::Quiet, FMargin(18.f, 0.f));
+				if (UButtonSlot* Inside = Cast<UButtonSlot>(Name->Slot)) { Inside->SetHorizontalAlignment(HAlign_Left); }
+				F::AddV(Kinds, W.Size(Pick, 230.f, 44.f));
+			}
+			USizeBox* List = W.Make<USizeBox>(TEXT("FilterList"));
+			List->AddChild(W.Pane(nullptr, Kinds, FMargin(4.f), true));
+			F::AddCanvas(Root, List, RightTop, FVector2D(1.f, 0.f), FMargin(-48.f, 76.f, 0.f, 0.f), true);
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+
 	// ---------------------------------------------------------------- Pages not redrawn yet
 	{
 		F W(PagePath(TEXT("WBP_BookText")), UEvoBookTextWidget::StaticClass());
@@ -203,6 +304,7 @@ void FEvoContentBuilder::BuildBook()
 			UUserWidget* Research = W.Child(ClassOf(TEXT("WBP_ResearchView")), TEXT("ResearchView"));
 			EvoBuilder::SetObject(Research, TEXT("NodeClass"), ClassOf(TEXT("WBP_ResearchNode")));
 			F::AddCanvas(Root, Research, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Root, W.Child(ClassOf(TEXT("WBP_ChronicleView")), TEXT("ChronicleView")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			UUserWidget* Text = W.Child(ClassOf(TEXT("WBP_BookText")), TEXT("TextView"));
 			EvoBuilder::SetObject(Text, TEXT("EntryClass"), ClassOf(TEXT("WBP_ChoiceButton")));
 			F::AddCanvas(Root, Text, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);

@@ -9,6 +9,7 @@
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
+#include "Engine/Texture2D.h"
 #include "Widgets/SLeafWidget.h"
 
 class SEvoTimeline : public SLeafWidget
@@ -39,6 +40,10 @@ public:
 		float Left = 0.f, Right = 0.f, Top = 0.f, Bottom = 0.f;
 		TArray<FWords> Words;
 		TArray<TArray<FVector2f>> Lines;
+		/** Discs: centre and diameter (0: a dot on the curve). */
+		TArray<FVector2f> Centres;
+		TArray<float> Sizes;
+		TArray<bool> Named;
 		FSlateFontInfo TitleFont, LineFont, TickFont;
 		float TitleHeight = 0.f, LineHeight = 0.f;
 	};
@@ -71,10 +76,10 @@ public:
 		Kept.TitleHeight = Measure->GetMaxCharacterHeight(Kept.TitleFont) + 1.f;
 		Kept.LineHeight = Measure->GetMaxCharacterHeight(Kept.LineFont);
 		const bool bCurve = !T.Curves.IsEmpty();
-		Kept.Left = bCurve ? 1.f : T.Margin;
-		Kept.Right = Size.X - (bCurve ? 8.f : T.Margin);
+		Kept.Left = T.bDiscs ? 0.f : bCurve ? 1.f : T.Margin;
+		Kept.Right = Size.X - (T.bDiscs ? 0.f : bCurve ? 8.f : T.Margin);
 		Kept.Top = bCurve ? 10.f : T.LineHeight;
-		Kept.Bottom = bCurve ? Size.Y - (T.Ticks.IsEmpty() ? 6.f : Kept.LineHeight + 12.f) : T.LineHeight;
+		Kept.Bottom = T.bDiscs ? Size.Y : bCurve ? Size.Y - (T.Ticks.IsEmpty() ? 6.f : Kept.LineHeight + 12.f) : T.LineHeight;
 
 		// ---- Curves
 		float Most = T.Ceiling;
@@ -101,6 +106,7 @@ public:
 		TArray<int32> Order;
 		for (int32 I = 0; I < T.Moments.Num(); ++I) { Order.Add(I); }
 		Order.StableSort([&T](int32 A, int32 B) { return T.Moments[A].Weight > T.Moments[B].Weight; });
+		if (T.bDiscs) { Plant(T, Size, Order, *Measure); return; }
 		TArray<FSlateRect> Taken;
 		for (const int32 I : Order)
 		{
@@ -154,6 +160,50 @@ public:
 		}
 	}
 
+	/** Each moment on a stem of its own, at the first of four heights where its disc touches no other; without room, a dot on the hill. */
+	void Plant(const UEvoTimeline& T, const FVector2f& Size, const TArray<int32>& Order, const FSlateFontMeasure& Measure) const
+	{
+		Kept.Centres.SetNumZeroed(T.Moments.Num());
+		Kept.Sizes.SetNumZeroed(T.Moments.Num());
+		// The titles of the eras, when there is room before the next one.
+		Kept.TitleFont = UEvoUIStyle::Get().MakeFont(26.f + (Kept.TitleFont.Size - UEvoUIStyle::Get().Body * 0.75f) / 0.75f, EEvoFontWeight::Medium);
+		Kept.TitleHeight = Measure.GetMaxCharacterHeight(Kept.TitleFont) + 1.f;
+		for (int32 B = 0; B < T.Bands.Num(); ++B)
+		{
+			const float From = ToX(T, T.Bands[B].From), To = T.Bands.IsValidIndex(B + 1) ? ToX(T, T.Bands[B + 1].From) : Size.X;
+			const float Wide = FMath::Max(Measure.Measure(T.Bands[B].Title, Kept.TitleFont).X, Measure.Measure(T.Bands[B].Line, Kept.LineFont).X);
+			Kept.Named.Add(To > T.Start && To - From > Wide + (B == 0 || From <= 1.f ? 60.f : 36.f));
+		}
+		const float Ceiling = 25.f + Kept.TitleHeight + Kept.LineHeight + 14.f;
+		TArray<int32> Placed;
+		for (const int32 I : Order)
+		{
+			const FEvoMoment& M = T.Moments[I];
+			FWords& W = Kept.Words[I];
+			W.Point = FVector2f(ToX(T, M.Time), Kept.Bottom);
+			if (!Kept.Lines.IsEmpty() && !Kept.Lines[0].IsEmpty()) { W.Point.Y = ReadCurve(Kept.Lines[0], W.Point.X); }
+			if (M.Time < T.Start || M.Time > T.End) { continue; }
+			const float D = M.Id != INDEX_NONE && M.Id == T.Chosen ? T.ChosenSize : T.DiscSize;
+			for (const float Stem : { 34.f, 88.f, 142.f, 196.f })
+			{
+				const FVector2f At(FMath::Clamp(W.Point.X, 0.5f * D + 2.f, Size.X - 0.5f * D - 2.f), W.Point.Y - Stem - 0.5f * D);
+				if (At.Y - 0.5f * D < Ceiling) { break; }
+				const bool bTouches = Placed.ContainsByPredicate([&](int32 Other)
+				{
+					const float Room = 0.5f * (D + Kept.Sizes[Other]) + 6.f;
+					// Neither the disc nor its stem crosses another disc.
+					return FVector2f::Distance(At, Kept.Centres[Other]) < Room || (FMath::Abs(W.Point.X - Kept.Centres[Other].X) < 0.5f * Kept.Sizes[Other] + 4.f && Kept.Centres[Other].Y > At.Y)
+						|| (FMath::Abs(Kept.Words[Other].Point.X - At.X) < 0.5f * D + 4.f && Kept.Centres[Other].Y < At.Y);
+				});
+				if (bTouches) { continue; }
+				Kept.Centres[I] = At;
+				Kept.Sizes[I] = D;
+				Placed.Add(I);
+				break;
+			}
+		}
+	}
+
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool) const override
 	{
 		const UEvoTimeline* T = Owner.Get();
@@ -169,6 +219,62 @@ public:
 		auto Text = [&](const FVector2f& At, const FText& Words, const FSlateFontInfo& Font, const FLinearColor& Colour, int32 On) { FSlateDrawElement::MakeText(Elements, On, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Words, Font, ESlateDrawEffect::None, Colour * Tint); };
 		const FSlateBrush* Plain = FCoreStyle::Get().GetBrush("WhiteBrush");
 		const bool bCurve = !T->Curves.IsEmpty();
+
+		if (T->bDiscs)
+		{
+			// Hills from the highest line to the lowest, each one covering what is under it.
+			for (int32 C = 0; C < Kept.Lines.Num(); ++C)
+			{
+				if (Kept.Lines[C].Num() < 2) { continue; }
+				Fill(Elements, Layer + 1 + C, Geometry, Kept.Lines[C], Kept.Bottom, T->Curves[C].Ground * Tint);
+			}
+			const int32 Above = Layer + 2 + Kept.Lines.Num();
+			for (int32 C = 0; C < Kept.Lines.Num(); ++C) { if (Kept.Lines[C].Num() > 1 && T->Curves[C].Thickness > 0.f) { Line(Kept.Lines[C], T->Curves[C].Colour, T->Curves[C].Thickness, Above); } }
+			for (int32 B = 0; B < T->Bands.Num(); ++B)
+			{
+				const FEvoTimeBand& Band = T->Bands[B];
+				const float X = ToX(*T, Band.From);
+				const bool bEdge = X <= 1.f;
+				if (!bEdge && Band.From < T->End) { Box(FVector2f(X, 25.f), FVector2f(1.5f, Kept.Bottom - 25.f), Plain, UEvoUIStyle::WithAlpha(Look.Ivory, B == HotBand ? 0.55f : 0.3f), Above); }
+				if (!Kept.Named.IsValidIndex(B) || !Kept.Named[B]) { continue; }
+				Text(FVector2f(X + (bEdge ? 48.f : 24.f), 25.f), Band.Title, Kept.TitleFont, Look.Ivory, Above + 1);
+				Text(FVector2f(X + (bEdge ? 48.f : 24.f), 25.f + Kept.TitleHeight), Band.Line, Kept.LineFont, Look.Quiet, Above + 1);
+			}
+			for (int32 Pass = 0; Pass < 2; ++Pass)
+			{
+				for (int32 I = 0; I < T->Moments.Num() && I < Kept.Sizes.Num(); ++I)
+				{
+					const FEvoMoment& M = T->Moments[I];
+					const bool bChosen = M.Id != INDEX_NONE && M.Id == T->Chosen, bHot = I == Hot;
+					if ((bChosen || bHot) != (Pass == 1) || M.Time < T->Start || M.Time > T->End) { continue; }
+					const FLinearColor Rim = bChosen ? Look.Glacier : M.Look == EEvoMoment::Ember ? Look.Ember : M.bQuiet ? Look.Quiet : Look.Ivory;
+					const FWords& W = Kept.Words[I];
+					const float D = Kept.Sizes[I];
+					const int32 On = Above + 2 + Pass * 5;
+					if (D <= 0.f) { Box(W.Point - FVector2f(bHot ? 5.f : 3.5f), FVector2f(bHot ? 10.f : 7.f), &Round, UEvoUIStyle::WithAlpha(Rim, bHot ? 1.f : 0.8f), On); continue; }
+					const FVector2f At = Kept.Centres[I];
+					Line({ W.Point, FVector2f(At.X, At.Y + 0.5f * D) }, UEvoUIStyle::WithAlpha(Rim, bChosen ? 1.f : 0.7f), bChosen ? 2.f : 1.5f, On);
+					if (bHot && !bChosen) { Box(At - FVector2f(0.5f * D + 4.f), FVector2f(D + 8.f), &Round, UEvoUIStyle::WithAlpha(Look.Ivory, 0.18f), On + 1); }
+					Box(At - FVector2f(0.5f * D), FVector2f(D), &Round, Rim, On + 2);
+					Box(At - FVector2f(0.5f * D - (bChosen ? 2.f : 1.5f)), FVector2f(D - (bChosen ? 4.f : 3.f)), &Round, Look.Night.CopyWithNewOpacity(1.f), On + 3);
+					if (UTexture2D* Sign = M.Sign.Get())
+					{
+						FSlateBrush& Brush = Signs.FindOrAdd(Sign);
+						if (!Brush.GetResourceObject()) { Brush.SetResourceObject(Sign); Brush.ImageSize = FVector2D(32.); }
+						const float Wide = D * (bChosen ? 0.5f : 0.57f);
+						Box(At - FVector2f(0.5f * Wide), FVector2f(Wide), &Brush, Rim, On + 4);
+					}
+				}
+			}
+			// The ground opens under the moment told below.
+			for (int32 I = 0; I < T->Moments.Num(); ++I)
+			{
+				if (T->Moments[I].Id == INDEX_NONE || T->Moments[I].Id != T->Chosen || T->Moments[I].Time < T->Start || T->Moments[I].Time > T->End) { continue; }
+				const float X = Kept.Words[I].Point.X;
+				Fill(Elements, Above + 9, Geometry, { FVector2f(X - 20.f, Kept.Bottom), FVector2f(X, Kept.Bottom - 15.f), FVector2f(X + 20.f, Kept.Bottom) }, Kept.Bottom, Look.Night.CopyWithNewOpacity(1.f) * Tint);
+			}
+			return Above + 14;
+		}
 
 		if (bCurve)
 		{
@@ -257,6 +363,17 @@ public:
 	{
 		const FVector2f At(Geometry.AbsoluteToLocal(Screen));
 		int32 Best = INDEX_NONE;
+		if (const UEvoTimeline* T = Owner.Get(); T && T->bDiscs)
+		{
+			float Near = 1e9f;
+			for (int32 I = 0; I < Kept.Sizes.Num() && T->Moments.IsValidIndex(I); ++I)
+			{
+				if (T->Moments[I].Time < T->Start || T->Moments[I].Time > T->End) { continue; }
+				const float Away = Kept.Sizes[I] > 0.f ? FVector2f::Distance(At, Kept.Centres[I]) - 0.5f * Kept.Sizes[I] : FVector2f::Distance(At, Kept.Words[I].Point) - 4.f;
+				if (Away < (Kept.Sizes[I] > 0.f ? 3.f : 7.f) && Away < Near) { Near = Away; Best = I; }
+			}
+			return Best;
+		}
 		float Closest = 18.f;
 		for (int32 I = 0; I < Kept.Words.Num(); ++I)
 		{
@@ -270,17 +387,27 @@ public:
 	virtual FReply OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override
 	{
 		if (const int32 Under = Find(Geometry, Event.GetScreenSpacePosition()); Under != Hot) { Hot = Under; Invalidate(EInvalidateWidgetReason::Paint); }
+		if (const UEvoTimeline* T = Owner.Get(); T && T->bDiscs)
+		{
+			const int32 Band = Hot == INDEX_NONE ? FindBand(*T, float(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()).X)) : INDEX_NONE;
+			if (Band != HotBand) { HotBand = Band; Invalidate(EInvalidateWidgetReason::Paint); }
+		}
 		return FReply::Unhandled();
 	}
 	virtual void OnMouseLeave(const FPointerEvent& Event) override
 	{
 		SLeafWidget::OnMouseLeave(Event);
-		if (Hot != INDEX_NONE) { Hot = INDEX_NONE; Invalidate(EInvalidateWidgetReason::Paint); }
+		if (Hot != INDEX_NONE || HotBand != INDEX_NONE) { Hot = HotBand = INDEX_NONE; Invalidate(EInvalidateWidgetReason::Paint); }
 	}
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override
 	{
 		UEvoTimeline* T = Owner.Get();
 		const int32 Under = Find(Geometry, Event.GetScreenSpacePosition());
+		if (T && T->bDiscs && Under == INDEX_NONE && Event.GetEffectingButton() == EKeys::LeftMouseButton)
+		{
+			const int32 Band = FindBand(*T, float(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()).X));
+			if (Band != INDEX_NONE) { T->OnBandPicked.Broadcast(Band); return FReply::Handled(); }
+		}
 		if (!T || Event.GetEffectingButton() != EKeys::LeftMouseButton || !T->Moments.IsValidIndex(Under) || T->Moments[Under].Id == INDEX_NONE) { return FReply::Unhandled(); }
 		T->OnPicked.Broadcast(T->Moments[Under].Id);
 		return FReply::Handled();
@@ -291,8 +418,18 @@ public:
 		return T && T->Moments.IsValidIndex(Hot) && T->Moments[Hot].Id != INDEX_NONE ? FCursorReply::Cursor(EMouseCursor::Hand) : FCursorReply::Unhandled();
 	}
 
+	int32 GetHot() const { return Hot; }
+	int32 FindBand(const UEvoTimeline& T, float X) const
+	{
+		int32 Best = INDEX_NONE;
+		for (int32 B = 0; B < T.Bands.Num(); ++B) { if (T.Bands[B].From <= T.Start || ToX(T, T.Bands[B].From) <= X) { Best = B; } }
+		return Best;
+	}
+
 private:
 	TWeakObjectPtr<UEvoTimeline> Owner;
+	mutable TMap<TWeakObjectPtr<UTexture2D>, FSlateBrush> Signs;
+	int32 HotBand = INDEX_NONE;
 	int32 Hot = INDEX_NONE;
 	FSlateRoundedBoxBrush Round = FSlateRoundedBoxBrush(FLinearColor::White);
 	FSlateRoundedBoxBrush Pane = FSlateRoundedBoxBrush(FLinearColor::White, 6.f);
@@ -315,6 +452,23 @@ void UEvoTimeline::SetSpan(float From, float To, float InNow) { Start = From; En
 void UEvoTimeline::SetMoments(TArray<FEvoMoment>&& InMoments) { Moments = MoveTemp(InMoments); Changed(); }
 void UEvoTimeline::SetCurves(TArray<FEvoTimeCurve>&& InCurves) { Curves = MoveTemp(InCurves); Changed(); }
 void UEvoTimeline::SetTicks(TArray<FEvoTimeTick>&& InTicks) { Ticks = MoveTemp(InTicks); Changed(); }
+
+void UEvoTimeline::SetBands(TArray<FEvoTimeBand>&& InBands) { Bands = MoveTemp(InBands); Changed(); }
+void UEvoTimeline::SetChosen(int32 Id) { if (Id != Chosen) { Chosen = Id; Changed(); } }
+int32 UEvoTimeline::GetHot() const { return Drawing ? Drawing->GetHot() : INDEX_NONE; }
+bool UEvoTimeline::IsBandNamed(int32 Band) const { return Drawing && Drawing->Kept.Named.IsValidIndex(Band) && Drawing->Kept.Named[Band]; }
+float UEvoTimeline::TimeAt(float X) const { return Drawing ? FMath::Lerp(Start, End, FMath::Clamp((X - Drawing->Kept.Left) / FMath::Max(Drawing->Kept.Right - Drawing->Kept.Left, 1.f), 0.f, 1.f)) : Start; }
+
+bool UEvoTimeline::GetDisc(int32 Moment, FVector2D& OutCentre, float& OutSize) const
+{
+	const FVector2f Size(GetCachedGeometry().GetLocalSize());
+	if (!Drawing || Size.X < 8.f) { return false; }
+	Drawing->Arrange(*this, Size);
+	if (!Drawing->Kept.Sizes.IsValidIndex(Moment) || Drawing->Kept.Sizes[Moment] <= 0.f) { return false; }
+	OutCentre = FVector2D(Drawing->Kept.Centres[Moment]);
+	OutSize = Drawing->Kept.Sizes[Moment];
+	return true;
+}
 
 bool UEvoTimeline::Locate(float Time, FVector2D& Out) const
 {

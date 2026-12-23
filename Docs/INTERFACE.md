@@ -485,7 +485,7 @@ Pièges :
 
 - [x] **3.1, à montrer.** Le cadre du livre (quatre onglets) et l'arbre de recherche : toutes les pistes sur un écran, en 720 grand texte aussi. *(captures envoyées le 23/12/2026)*
 - [x] 3.2 Un palier atteint : trois idées, puis la branche qui pousse. Un choix se reporte, l'arbre entier reste à un clic.
-- [ ] 3.3 La chronique.
+- [x] 3.3 La chronique : l'histoire en collines, et ce qui a suivi un geste.
 - [ ] 3.4 La collection.
 - [ ] 3.5 Ta planète, avec son nom.
 - [ ] 3.6 Clore.
@@ -506,6 +506,14 @@ Une piste ouverte donne « Une branche a poussé » (`UEvoOpenedPageWidget`) : c
 qui n'ouvre qu'un outil propose de le prendre. Contrôles : `-Checks interface_ideas` (`evo.CheckUI ideas|opened|asked|book`), `evo.Ideas`.
 *Règles choisies :* jamais ouverte toute seule (à ×100 les paliers se suivent). Aucun hasard dans les idées : la même planète donne les mêmes, et elles ne changent pas tant que ce palier attend. La vignette d'un premier porteur montrait l'adulte habituel de
 l'espèce, qui n'a pas le trait : elle montre maintenant le nouveau-né lui-même.
+
+*Fait (3.3) :* la chronique (`UEvoChronicleViewWidget`) montre toute l'histoire d'un regard : une colline par espèce, empilées, dont la hauteur est la population ; les ères au-dessus ; et, plantés dans la pente, les moments qui comptent (gestes, premières fois,
+naissances et disparitions d'espèces, dangers), avec un portrait quand il y a un animal. Quand deux moments se gênent, le moins important reste un point sur la pente. Un clic sur une ère l'agrandit, un autre revient. Sous les collines, le moment choisi : un geste montre ce
+qu'il a fait aussitôt, ce qui est venu après, puis ce qui en est sorti, relié par un trait plein (sûr), des tirets (probable) ou des points (un hasard ?) : les trois certitudes de la simulation, telles quelles. Un clic sur une carte continue l'histoire de là.
+Les mots et les liens sont dans `EvoChronicleTell` ; la frise du temps (`UEvoTimeline`) a gagné les disques et les ères. Une naissance ou une disparition se lit dans le registre des espèces : elle reste même quand son événement est sorti de l'historique, et un geste
+ancien garde ses suites mesurées. Contrôles : `-Checks interface_chronicle` (`evo.CheckUI history`), `evo.Chronicle gesture|first|birth|end|life|<événement> [filtre]`.
+*Règles choisies :* une sécheresse disait seulement « L'air est plus humide » : la simulation compare au lendemain du geste, et l'air s'était remis. La page dit maintenant les deux temps, « L'air est plus sec, aussitôt » puis « L'humidité est revenue ». Un moment sans suite
+montre l'animal dont il parle. Une ère trop étroite pour son titre le donne au survol. Une seule lignée a une seule couleur : les couches voisines se distinguent par leur clarté.
 
 ### Lot 4 : hors partie
 

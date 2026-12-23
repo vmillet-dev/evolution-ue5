@@ -50,10 +50,9 @@ void UEvoBookTextWidget::RunAction(FName Command, int32 Value)
 {
 	const AEvoPlayerController* Controller = GetEvoController();
 	UEvoHUDWidget* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
-	if (Command == TEXT("Filter")) { Filter = Value; Subjects[static_cast<int32>(EMode::Chronicle)] = INDEX_NONE; RefreshNow(); }
-	else if (Command == TEXT("Restart") || Command == TEXT("Model")) { RunGameAction(Command); }
+	if (Command == TEXT("Restart") || Command == TEXT("Model")) { RunGameAction(Command); }
 	else if (!Hud) { return; }
-	else if (Command == TEXT("Event")) { Filter = 0; Hud->ShowBook(EEvoBookPage::Chronicle, Value); }
+	else if (Command == TEXT("Event")) { Hud->ShowBook(EEvoBookPage::Chronicle, Value); }
 	else if (Command == TEXT("Place")) { Hud->ClosePages(); const_cast<AEvoPlayerController*>(Controller)->FocusCell(Value); }
 	else if (Command == TEXT("Codex")) { Hud->ShowSpecies(Value); }
 	else if (Command == TEXT("Life")) { Hud->ShowAnimal(Value); }
@@ -77,7 +76,6 @@ void UEvoBookTextWidget::Refresh()
 	HeadingText = SummaryText = FText::GetEmpty();
 	switch (Mode)
 	{
-	case EMode::Chronicle: ReadChronicle(); break;
 	case EMode::Codex: ReadCodex(); break;
 	case EMode::Game: ReadGame(); break;
 	}

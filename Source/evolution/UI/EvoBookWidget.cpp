@@ -2,6 +2,7 @@
 
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoBookTextWidget.h"
+#include "UI/EvoChronicleViewWidget.h"
 #include "UI/EvoResearchViewWidget.h"
 #include "UI/EvoUIStyle.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -22,6 +23,7 @@ void UEvoBookWidget::NativeConstruct()
 UEvoBookViewWidget* UEvoBookWidget::GetView() const
 {
 	if (Page == EEvoBookPage::Research) { return ResearchView; }
+	if (Page == EEvoBookPage::Chronicle) { return ChronicleView; }
 	return TextView;
 }
 
@@ -45,7 +47,7 @@ void UEvoBookWidget::Show(EEvoBookPage InPage, int32 Entry)
 	const bool bTurned = InPage != Page || !IsOpen();
 	if (bTurned && bEntered) { GetView()->OnLeft(); }
 	Page = InPage;
-	if (Page != EEvoBookPage::Research) { TextView->SetMode(Page == EEvoBookPage::Chronicle ? UEvoBookTextWidget::EMode::Chronicle : Page == EEvoBookPage::Collection ? UEvoBookTextWidget::EMode::Codex : UEvoBookTextWidget::EMode::Game); }
+	if (GetView() == TextView) { TextView->SetMode(Page == EEvoBookPage::Collection ? UEvoBookTextWidget::EMode::Codex : UEvoBookTextWidget::EMode::Game); }
 	UEvoBookViewWidget* View = GetView();
 	if (Entry != INDEX_NONE) { View->ShowEntry(Entry); }
 	if (bTurned) { View->OnEntered(); bEntered = true; }
@@ -85,6 +87,7 @@ void UEvoBookWidget::Refresh()
 	}
 	UEvoBookViewWidget* View = GetView();
 	SetShown(ResearchView, View == ResearchView);
+	SetShown(ChronicleView, View == ChronicleView);
 	SetShown(TextView, View == TextView);
 	// The view is read at the same moment as the bar: a page asked for is whole at once.
 	View->RefreshNow();

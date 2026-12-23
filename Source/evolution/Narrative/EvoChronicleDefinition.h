@@ -70,6 +70,10 @@ struct EVOLUTION_API FEvoFirstDefinition
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "First") FName Id;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "First") FText Title;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "First") FText Sentence;
+	/** Pictogram (UEvoUIStyle > Signs). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "First") FName Sign;
+	/** What the player could try to see it: told while it has not come. Empty: nobody looks for it (a fever, an extinction). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "First") FText Hint;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "First") FEvoWorldRule Rule;
 };
 
@@ -151,8 +155,8 @@ public:
 
 	/** Version of the defaults this asset holds: newer ones add their firsts on load (by Id, the owner's edits kept). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chronicle") int32 DefaultsVersion = 0;
-	static constexpr int32 CurrentDefaultsVersion = 1;
-	/** Adds the firsts of the newer defaults that are missing (version 1, phase 7D-2: legs regained, upright, hands). */
+	static constexpr int32 CurrentDefaultsVersion = 2;
+	/** Adds the firsts of the newer defaults that are missing (version 1, phase 7D-2: legs regained, upright, hands), then their pictograms and hints (version 2). */
 	void Upgrade();
 	virtual void PostLoad() override;
 };

@@ -19,4 +19,8 @@ evo.Book research
 wait 1
 evo.FrameCost 3 2000 1
 wait 6.5
+evo.Book chronicle
+wait 2
+evo.FrameCost 3 2000 1
+wait 6.5
 evo.Quit

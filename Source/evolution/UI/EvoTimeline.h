@@ -32,6 +32,18 @@ struct FEvoMoment
 	int32 Id = INDEX_NONE;
 	/** Who keeps its words when there is no room for all: the highest first. */
 	int32 Weight = 0;
+	/** Planted on the hills in a disc, with this pictogram; without one, the page puts a portrait there (GetDisc). Only on a line with bDiscs. */
+	TWeakObjectPtr<class UTexture2D> Sign;
+	/** Less present: an end, not a danger. */
+	bool bQuiet = false;
+};
+
+/** A stretch of the line with its title above: an era. */
+struct FEvoTimeBand
+{
+	float From = 0.f;
+	FText Title;
+	FText Line;
 };
 
 /** A quantity along time: a filled curve. */
@@ -55,11 +67,13 @@ struct FEvoTimeTick
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoMomentPicked, int32, Id);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoBandPicked, int32, Band);
 
 /**
  * One widget for every line of time. Without a curve, the moments stand on the line itself and their words under it (a life). With curves, the axis is
  * at the bottom with its dates, and the moments are planted on the first curve with their words above or below, where there is room. Words never
- * overlap: the least important go first, and come back under the mouse.
+ * overlap: the least important go first, and come back under the mouse. With bDiscs (the chronicle), the moments are planted as discs on the first curve,
+ * the bands stand above with their titles, and nothing else is written: the page explains what is under the mouse (GetHot, TimeAt).
  */
 UCLASS()
 class EVOLUTION_API UEvoTimeline : public UWidget
@@ -72,6 +86,28 @@ public:
 	void SetMoments(TArray<FEvoMoment>&& InMoments);
 	void SetCurves(TArray<FEvoTimeCurve>&& InCurves);
 	void SetTicks(TArray<FEvoTimeTick>&& InTicks);
+	void SetBands(TArray<FEvoTimeBand>&& InBands);
+	/** The moment the page tells: larger, and a notch in the ground under it (INDEX_NONE: none). */
+	void SetChosen(int32 Id);
+	int32 GetChosen() const { return Chosen; }
+
+	/** Discs: centre and diameter of a moment, in the pixels of the widget. False: it has only a dot, or the widget has not been drawn yet. */
+	bool GetDisc(int32 Moment, FVector2D& OutCentre, float& OutSize) const;
+	/** The moment under the mouse (index, INDEX_NONE: none), and the time under it. */
+	int32 GetHot() const;
+	float TimeAt(float X) const;
+	/** Titles of the bands that had no room (checks and explanations). */
+	bool IsBandNamed(int32 Band) const;
+	const TArray<FEvoTimeBand>& GetBands() const { return Bands; }
+	const TArray<FEvoTimeCurve>& GetCurves() const { return Curves; }
+
+	/** Moments planted as discs, from edge to edge. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Timeline") bool bDiscs = false;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Timeline") float DiscSize = 46.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Timeline") float ChosenSize = 66.f;
+	/** A band was clicked, away from the moments. */
+	UPROPERTY(BlueprintAssignable, Category = "Timeline")
+	FEvoBandPicked OnBandPicked;
 
 	const TArray<FEvoMoment>& GetMoments() const { return Moments; }
 	/** Of a moment in the widget, in its own pixels: where its portrait goes. False before the first frame. */
@@ -100,5 +136,7 @@ private:
 	TArray<FEvoMoment> Moments;
 	TArray<FEvoTimeCurve> Curves;
 	TArray<FEvoTimeTick> Ticks;
+	TArray<FEvoTimeBand> Bands;
+	int32 Chosen = INDEX_NONE;
 	TSharedPtr<SEvoTimeline> Drawing;
 };
