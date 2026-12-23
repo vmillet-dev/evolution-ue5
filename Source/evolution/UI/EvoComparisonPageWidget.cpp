@@ -310,12 +310,9 @@ void UEvoComparisonPageWidget::HandleSettle()
 	UEvoHUDWidget* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
 	const int32 Index = FindTool();
 	if (!Hud || Index == INDEX_NONE) { return; }
-	const int32 Which = Species;
-	Hud->ClosePages();
 	// The colonies are taken from the species the player looks at.
-	Controller->SetInspectedSpecies(Which);
-	if (Hud->GetShelf() != EEvoShelf::Lab) { Hud->OpenShelf(EEvoShelf::Lab); }
-	if (Controller->GetSelectedPowerIndex() != Index) { Controller->SelectPower(Index); }
+	Controller->SetInspectedSpecies(Species);
+	Hud->TakeTool(Index);
 }
 
 bool UEvoComparisonPageWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const

@@ -571,6 +571,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Research")
 	bool ChooseNode(FName NodeId);
 	int32 CountTraitCarriers(FName Trait, float Minimum) const;
+	/** A gene away from its usual value, a structure at another level, a bud: what the research calls carrying a trait. */
+	bool CarriesTrait(const FEvoGenome& Genome, FName Trait) const;
 	/** An objective of the level was completed (opens divine nodes). */
 	void CompleteResearchObjective();
 	/** Individuals the planet can carry: breeding gets harder for everyone as it fills. */
@@ -993,7 +995,6 @@ private:
 	void UpdateCapacityFactor();
 	void UpdateResearch(float Seconds);
 	void AcquireNode(const FEvoResearchNode& Node);
-	bool CarriesTrait(const FEvoGenome& Genome, FName Trait) const;
 	/** Genetic distance over the genes that can vary on this planet. */
 	float GenomeDistance(const float* A, const float* B) const;
 	float GenomeDistance(const FEvoGenome& A, const FEvoGenome& B) const { return GenomeDistance(A.Genes, B.Genes); }

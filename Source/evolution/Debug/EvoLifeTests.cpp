@@ -190,15 +190,15 @@ namespace EvoLifeTests
 			auto* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || Args.IsEmpty()) { return; }
-			if (Args[0] == TEXT("close")) { Hud->GetBook()->Close(); return; }
-			const EEvoBookPage Page = Args[0] == TEXT("chronicle") ? EEvoBookPage::Chronicle : Args[0] == TEXT("codex") ? EEvoBookPage::Codex : Args[0] == TEXT("game") ? EEvoBookPage::Game : EEvoBookPage::Research;
+			if (Args[0] == TEXT("close")) { Hud->ClosePages(); return; }
+			const EEvoBookPage Page = Args[0] == TEXT("chronicle") ? EEvoBookPage::Chronicle : Args[0] == TEXT("collection") || Args[0] == TEXT("codex") ? EEvoBookPage::Collection : Args[0] == TEXT("planet") || Args[0] == TEXT("game") ? EEvoBookPage::Planet : EEvoBookPage::Research;
 			int32 Subject = Args.IsValidIndex(1) && Args[1].IsNumeric() ? FCString::Atoi(*Args[1]) : INDEX_NONE;
 			if (Args.IsValidIndex(1) && Args[1] == TEXT("extinct"))
 			{
 				for (const FEvoSpecies& S : Sim->GetAllSpecies()) { if (S.bExtinct) { Subject = S.Id; } }
 			}
 			else if (Args.IsValidIndex(1) && Args[1] == TEXT("last") && !Sim->GetChronicle().Interventions.IsEmpty()) { Subject = Sim->GetChronicle().Interventions.Last().EventId; }
-			if (Page == EEvoBookPage::Codex && Sim->FindSpecies(Subject)) { Hud->ShowSpecies(Subject); }
+			if (Page == EEvoBookPage::Collection && Sim->FindSpecies(Subject)) { Hud->ShowSpecies(Subject); }
 			else { Hud->ShowBook(Page, Subject); }
 		}));
 }

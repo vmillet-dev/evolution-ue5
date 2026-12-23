@@ -57,6 +57,11 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoGrove.h"
+#include "UI/EvoIdButton.h"
+#include "UI/EvoResearchNodeWidget.h"
+#include "UI/EvoResearchTell.h"
+#include "UI/EvoResearchViewWidget.h"
 #include "UI/EvoMainMenuWidget.h"
 #include "UI/EvoPauseMenuWidget.h"
 #include "Components/BackgroundBlur.h"
@@ -583,19 +588,38 @@ namespace EvoInterfaceTests
 		}
 		else if (Mode == TEXT("tree"))
 		{
-			// Every node can be brought whole into the frame, and the one that stood outside it can be chosen from the page.
-			UEvoBookWidget* Book = Hud.GetBook();
+			// Every node is on the screen at once, each on its own place, with its pictogram; a node can be chosen as the player does.
+			UEvoResearchViewWidget* View = Hud.GetBook()->GetResearch();
 			const UEvoResearchTree* Tree = Sim->GetResearchTree();
-			if (!Tree || !Sim->IsResearchActive() || !Book->IsOpen() || Book->GetPage() != EEvoBookPage::Research) { Why = TEXT("open the research page of a game played with the tree"); }
+			if (!Tree || !Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Research) { Why = TEXT("open the research page of a game with a tree"); }
 			else
 			{
-				int32 Outside = 0;
-				for (int32 I = 0; I < Tree->Nodes.Num(); ++I) { Outside += !Book->IsNodeInFrame(I); }
-				for (int32 I = 0; I < Tree->Nodes.Num(); ++I)
+				const FGeometry& Page = Hud.GetBook()->GetCachedGeometry();
+				const TArray<TObjectPtr<UEvoResearchNodeWidget>>& All = View->GetNodes();
+				if (All.Num() != Tree->Nodes.Num()) { Why += FString::Printf(TEXT("%d nodes drawn of %d; "), All.Num(), Tree->Nodes.Num()); }
+				int32 Hidden = 0;
+				for (int32 I = 0; I < All.Num(); ++I)
 				{
-					Book->RevealNode(I);
-					if (!Book->IsNodeInFrame(I)) { Why += Tree->Nodes[I].Id.ToString() + TEXT(" stays out of the frame; "); }
+					const FEvoResearchNode& Node = Tree->Nodes[I];
+					if (All[I]->GetVisibility() == ESlateVisibility::Hidden) { ++Hidden; continue; }
+					const FGeometry& Place = All[I]->GetCachedGeometry();
+					const FVector2D Corner(Page.AbsoluteToLocal(Place.GetAbsolutePosition())), Size(Place.GetLocalSize());
+					if (Size.X < 20. || Corner.X < -0.5 || Corner.Y < 92. || Corner.X + Size.X > Page.GetLocalSize().X + 0.5 || Corner.Y + Size.Y > Page.GetLocalSize().Y + 0.5) { Why += Node.Id.ToString() + TEXT(" is not whole on the screen; "); }
+					if (!UEvoUIStyle::Get().FindSign(Node.Sign)) { Why += Node.Id.ToString() + TEXT(" has no pictogram; "); }
+					if (Node.Opened.IsEmpty()) { Why += Node.Id.ToString() + TEXT(" does not say what it opens; "); }
+					if (Node.Branch == EEvoResearchBranch::Biological && (Node.Reasons.IsEmpty() || EvoResearchTell::GetPrice(*Sim, Node).IsEmpty())) { Why += Node.Id.ToString() + TEXT(" has no reason or no price; "); }
+					for (const FEvoResearchReason& Reason : Node.Reasons)
+					{
+						if (!UEvoUIStyle::Get().FindSign(Reason.Sign)) { Why += Node.Id.ToString() + TEXT(": a reason without pictogram; "); }
+						if (Reason.Measure == EEvoReasonMeasure::FoodPlaces && Sim->FindFood(Reason.Subject) == INDEX_NONE) { Why += Reason.Subject.ToString() + TEXT(" is no food; "); }
+						if (Reason.Measure == EEvoReasonMeasure::PlantPlaces && !Sim->FindPlanting(Reason.Subject)) { Why += Reason.Subject.ToString() + TEXT(" is no planting; "); }
+					}
 				}
+				if (Hidden > 0 && !View->HasCard()) { Why += FString::Printf(TEXT("%d nodes hidden without a card; "), Hidden); }
+				if (View->GetGrove()->GetNumFibres() < 22 || View->GetGrove()->GetNumTriangles() < 100) { Why += TEXT("the trunk or the horizon is not drawn; "); }
+				if (!Sim->IsResearchActive()) { UE_LOG(LogEvolution, Display, TEXT("  interface tree: free evolution, %d nodes"), All.Num()); }
+				else if (Args.IsValidIndex(1) && Args[1] == TEXT("path"))
+				{
 				// The nodes it needs first, each one chosen as the player does: a click on the node, then on its button.
 				TArray<FName> Path = { TEXT("Limbs") };
 				for (int32 I = 0; I < Path.Num(); ++I) { for (const FName Needed : Tree->FindNode(Path[I])->Requires) { Path.AddUnique(Needed); } }
@@ -618,12 +642,16 @@ namespace EvoInterfaceTests
 				{
 					const int32 Node = Tree->Nodes.IndexOfByPredicate([&](const FEvoResearchNode& N) { return N.Id == Path[I]; });
 					if (Sim->GetResearch().Nodes.Contains(Path[I])) { continue; }
-					if (Book->GetSubject() != Node) { Book->HandleEntry(Node); }
-					if (!Book->IsNodeInFrame(Node)) { Why += Path[I].ToString() + TEXT(" is chosen out of the frame; "); }
-					Book->HandleAction(0);
+					// By real clicks: the node, then the button of its card.
+					Cast<UEvoIdButton>(All[Node]->GetWidgetFromName(TEXT("Press")))->OnClicked.Broadcast();
+					const auto* Open = Cast<UButton>(View->GetWidgetFromName(TEXT("ChooseButton")));
+					if (View->GetEntry() != Node || !Open->IsVisible() || !Open->GetIsEnabled()) { Why += Path[I].ToString() + TEXT(" cannot be chosen; "); continue; }
+					Open->OnClicked.Broadcast();
 					if (!Sim->GetResearch().Nodes.Contains(Path[I])) { Why += Path[I].ToString() + TEXT(" was not chosen; "); }
 				}
-				UE_LOG(LogEvolution, Display, TEXT("  interface tree: %d of %d nodes out of the frame at first, path of %d nodes to Limbs"), Outside, Tree->Nodes.Num(), Path.Num());
+				UE_LOG(LogEvolution, Display, TEXT("  interface tree: %d nodes, path of %d to Limbs"), All.Num(), Path.Num());
+				}
+				UE_LOG(LogEvolution, Display, TEXT("  tree: %s"), *Hud.GetBook()->Read().Replace(TEXT("\n"), TEXT(" | ")).Left(900));
 			}
 		}
 		else if (Mode == TEXT("inspector"))

@@ -1,6 +1,6 @@
 // Evolution — the book of the planet: the chronicle (gestures and what followed, firsts, eras, events and their causes).
 
-#include "UI/EvoBookWidget.h"
+#include "UI/EvoBookTextWidget.h"
 #include "Core/EvoPlayerController.h"
 #include "Narrative/EvoChronicleDefinition.h"
 #include "Narrative/EvoJournalSubsystem.h"
@@ -46,7 +46,7 @@ namespace
 	}
 }
 
-void UEvoBookWidget::ReadChronicle()
+void UEvoBookTextWidget::ReadChronicle()
 {
 	const UEvoSimulationSubsystem* Sim = GetSimulation();
 	const UEvoChronicleDefinition* Definition = Sim->GetChronicleDefinition();
@@ -89,7 +89,7 @@ void UEvoBookWidget::ReadChronicle()
 		Entry.Label = FText::Format(LOCTEXT("EntryTimed", "{0} · {1}"), When(Event.Time), Short);
 		Entry.Tone = bGesture ? 2 : bHistory ? 3 : 0;
 	}
-	int32& Current = Subjects[static_cast<int32>(EEvoBookPage::Chronicle)];
+	int32& Current = Subjects[static_cast<int32>(EMode::Chronicle)];
 	if (!Sim->FindEvent(Current)) { Current = Entries.IsEmpty() ? INDEX_NONE : Entries[0].Id; }
 
 	const FEvoEvent* Event = Sim->FindEvent(Current);
@@ -100,7 +100,7 @@ void UEvoBookWidget::ReadChronicle()
 	for (int32 I = 0; I < 4; ++I) { Actions.Add({ Filters[I], TEXT("Filter"), I, true, Filter == I }); }
 }
 
-void UEvoBookWidget::ReadEvent(const FEvoEvent& Event)
+void UEvoBookTextWidget::ReadEvent(const FEvoEvent& Event)
 {
 	const UEvoSimulationSubsystem* Sim = GetSimulation();
 	const FEvoChronicleState& State = Sim->GetChronicle();
@@ -149,7 +149,7 @@ void UEvoBookWidget::ReadEvent(const FEvoEvent& Event)
 	if (Sim->FindSpecies(Subject)) { Actions.Add({ LOCTEXT("OpenCodex", "Its page in the codex"), TEXT("Codex"), Subject }); }
 }
 
-void UEvoBookWidget::ReadGesture(const FEvoIntervention& Gesture)
+void UEvoBookTextWidget::ReadGesture(const FEvoIntervention& Gesture)
 {
 	const UEvoSimulationSubsystem* Sim = GetSimulation();
 	const UEvoChronicleDefinition* Definition = Sim->GetChronicleDefinition();

@@ -42,17 +42,18 @@ namespace EvoUITests
 		struct FWords { FString Name, Text; FSlateRect Rect; };
 		TArray<FWords> All;
 		auto IsShown = [](UWidget* Widget) { for (UWidget* Up = Widget; Up; Up = Up->GetParent()) { if (Up->GetVisibility() == ESlateVisibility::Collapsed || Up->GetVisibility() == ESlateVisibility::Hidden) { return false; } } return true; };
+		auto Scrolls = [](UWidget* Widget) { for (UWidget* Up = Widget; Up; Up = Up->GetParent()) { if (Up->IsA<UScrollBox>()) { return true; } } return false; };
 		TFunction<void(const UUserWidget&)> Walk = [&](const UUserWidget& Page)
 		{
 			if (!Page.WidgetTree) { return; }
 			Page.WidgetTree->ForEachWidget([&](UWidget* Widget)
 			{
 				if (!IsShown(Widget)) { return; }
+				// What scrolls may leave the screen.
+				if (Scrolls(Widget)) { return; }
 				if (const UUserWidget* Inside = Cast<UUserWidget>(Widget)) { Walk(*Inside); return; }
 				const UTextBlock* Text = Cast<UTextBlock>(Widget);
 				if (!Text || Text->GetText().IsEmpty()) { return; }
-				// What scrolls may leave the screen.
-				for (UWidget* Up = Widget; Up; Up = Up->GetParent()) { if (Up->IsA<UScrollBox>()) { return; } }
 				const FGeometry& Place = Text->GetCachedGeometry();
 				const FSlateRect Rect = Place.GetRenderBoundingRect();
 				const FVector2D Wanted = Text->GetDesiredSize();

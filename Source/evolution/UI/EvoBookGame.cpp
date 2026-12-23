@@ -1,6 +1,6 @@
 // Evolution — the book of the planet: the game itself. Rules, goals, report of a challenge, records of the same planet.
 
-#include "UI/EvoBookWidget.h"
+#include "UI/EvoBookTextWidget.h"
 #include "UI/EvoBookText.h"
 #include "UI/EvoPauseMenuWidget.h"
 #include "UI/EvoCensusSubsystem.h"
@@ -19,7 +19,7 @@
 
 using namespace EvoBookText;
 
-void UEvoBookWidget::ReadGame()
+void UEvoBookTextWidget::ReadGame()
 {
 	const UEvoSimulationSubsystem* Sim = GetSimulation();
 	const UEvoLevelDefinition* Level = Sim->GetLevel();
@@ -43,7 +43,7 @@ void UEvoBookWidget::ReadGame()
 		Entries.Add({ I + 1, FText::Format(Others[I].Outcome == EEvoGameOutcome::Won ? LOCTEXT("OtherWon", "{0} · won") : Others[I].Outcome == EEvoGameOutcome::Lost ? LOCTEXT("OtherLost", "{0} · lost") : LOCTEXT("OtherGame", "{0}"),
 			FText::AsDateTime(Others[I].Date, EDateTimeStyle::Short, EDateTimeStyle::Short)), Others[I].Outcome == EEvoGameOutcome::Won ? 3 : 1 });
 	}
-	int32& Current = Subjects[static_cast<int32>(EEvoBookPage::Game)];
+	int32& Current = Subjects[static_cast<int32>(EMode::Game)];
 	if (Current < 0 || Current > Others.Num()) { Current = 0; }
 	const FEvoGameRecord& Shown = Current == 0 ? Now : Others[Current - 1];
 
@@ -125,7 +125,7 @@ void UEvoBookWidget::ReadGame()
 	Actions.Add({ LOCTEXT("KeepModel", "Keep this planet as a model"), TEXT("Model"), 0 });
 }
 
-void UEvoBookWidget::RunGameAction(FName Command)
+void UEvoBookTextWidget::RunGameAction(FName Command)
 {
 	UEvoSaveSubsystem* Saves = GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>();
 	if (Command == TEXT("Restart"))

@@ -1,223 +1,96 @@
-// Evolution — the book of the planet: shared layout of its pages.
+// Evolution — the book of the planet: its tabs.
 
 #include "UI/EvoBookWidget.h"
-#include "UI/EvoChoiceButtonWidget.h"
-#include "Core/EvoPlayerController.h"
-#include "Genetics/EvoGenomeConfig.h"
-#include "Research/EvoResearchTree.h"
+#include "UI/EvoBookTextWidget.h"
+#include "UI/EvoResearchViewWidget.h"
+#include "UI/EvoUIStyle.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"
-#include "Components/CanvasPanel.h"
-#include "Components/HorizontalBox.h"
-#include "Components/HorizontalBoxSlot.h"
-#include "Components/ScrollBox.h"
-#include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
-#include "Components/VerticalBox.h"
-#include "Components/VerticalBoxSlot.h"
-#include "Components/WrapBox.h"
-#include "Components/WrapBoxSlot.h"
 
 #define LOCTEXT_NAMESPACE "EvoBook"
 
 void UEvoBookWidget::NativeConstruct()
 {
-	CloseButton->OnClicked.AddUniqueDynamic(this, &ThisClass::Close);
-	Tabs->ClearChildren();
-	const FText Labels[] = { LOCTEXT("TabResearch", "Research"), LOCTEXT("TabChronicle", "Chronicle"), LOCTEXT("TabCodex", "Codex"), LOCTEXT("TabGame", "Game") };
-	for (int32 I = 0; I < UE_ARRAY_COUNT(Labels) && EntryClass; ++I)
-	{
-		auto* Tab = CreateWidget<UEvoChoiceButtonWidget>(this, EntryClass);
-		Tab->Setup(I, Labels[I], FText::GetEmpty());
-		Tab->OnChosen.AddUniqueDynamic(this, &ThisClass::HandleTab);
-		Tabs->AddChildToHorizontalBox(Tab)->SetPadding(FMargin(3, 0));
-	}
-	SetVisibility(ESlateVisibility::Collapsed);
+	if (UButton* Tab = Named<UButton>(TEXT("TabButton"), 0)) { Tab->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab0); }
+	if (UButton* Tab = Named<UButton>(TEXT("TabButton"), 1)) { Tab->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab1); }
+	if (UButton* Tab = Named<UButton>(TEXT("TabButton"), 2)) { Tab->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab2); }
+	if (UButton* Tab = Named<UButton>(TEXT("TabButton"), 3)) { Tab->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab3); }
 	Super::NativeConstruct();
 }
 
-bool UEvoBookWidget::IsOpen() const { return GetVisibility() != ESlateVisibility::Collapsed; }
-
-void UEvoBookWidget::Show(EEvoBookPage InPage, int32 Subject)
+UEvoBookViewWidget* UEvoBookWidget::GetView() const
 {
-	const bool bTurned = Page != InPage || !IsOpen() || (Subject != INDEX_NONE && Subject != Subjects[static_cast<int32>(InPage)]);
+	if (Page == EEvoBookPage::Research) { return ResearchView; }
+	return TextView;
+}
+
+int32 UEvoBookWidget::GetEntry() const { return GetView()->GetEntry(); }
+float UEvoBookWidget::GetBannerLeft() const { return float(GetView()->GetBannerPlace().X); }
+float UEvoBookWidget::GetBannerTop() const { return float(GetView()->GetBannerPlace().Y); }
+
+FText UEvoBookWidget::GetPageName() const
+{
+	switch (Page)
+	{
+	case EEvoBookPage::Research:	return LOCTEXT("TabResearch", "Research");
+	case EEvoBookPage::Chronicle:	return LOCTEXT("TabChronicle", "Chronicle");
+	case EEvoBookPage::Collection:	return LOCTEXT("TabCollection", "Collection");
+	default:						return LOCTEXT("TabPlanet", "Your planet");
+	}
+}
+
+void UEvoBookWidget::Show(EEvoBookPage InPage, int32 Entry)
+{
+	const bool bTurned = InPage != Page || !IsOpen();
+	if (bTurned && bEntered) { GetView()->OnLeft(); }
 	Page = InPage;
-	GameNote = FText::GetEmpty();
-	if (Subject != INDEX_NONE) { Subjects[static_cast<int32>(Page)] = Subject; }
-	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	Refresh();
-	if (Page == EEvoBookPage::Research && Subject != INDEX_NONE) { RevealNode(Subject); }
-	if (bTurned) { DetailScroll->ScrollToStart(); EntryList->ScrollToStart(); }
+	if (Page != EEvoBookPage::Research) { TextView->SetMode(Page == EEvoBookPage::Chronicle ? UEvoBookTextWidget::EMode::Chronicle : Page == EEvoBookPage::Collection ? UEvoBookTextWidget::EMode::Codex : UEvoBookTextWidget::EMode::Game); }
+	UEvoBookViewWidget* View = GetView();
+	if (Entry != INDEX_NONE) { View->ShowEntry(Entry); }
+	if (bTurned) { View->OnEntered(); bEntered = true; }
+	if (Entry != INDEX_NONE) { View->ShowEntry(Entry); }
+	Open();
 }
 
-void UEvoBookWidget::Close() { SetVisibility(ESlateVisibility::Collapsed); }
-
-void UEvoBookWidget::HandleTab(int32 Index) { Show(static_cast<EEvoBookPage>(Index)); }
-
-void UEvoBookWidget::HandleEntry(int32 Id)
+void UEvoBookWidget::OnClosed()
 {
-	if (Page == EEvoBookPage::Codex) { RunAction(TEXT("Codex"), Id); return; }
-	// In the tree, a second click on the selected node goes back to the milestones.
-	int32& Current = Subjects[static_cast<int32>(Page)];
-	Current = Current == Id && Page == EEvoBookPage::Research ? INDEX_NONE : Id;
-	Refresh();
-	if (Page == EEvoBookPage::Research) { RevealNode(Current); }
-	DetailScroll->ScrollToStart();
+	if (bEntered) { GetView()->OnLeft(); }
+	bEntered = false;
 }
 
-void UEvoBookWidget::HandleAction(int32 Index)
+bool UEvoBookWidget::GoBack()
 {
-	if (!ShownActions.IsValidIndex(Index) || !ShownActions[Index].bEnabled) { return; }
-	const FAction Action = ShownActions[Index];
-	RunAction(Action.Command, Action.Value);
-	if (IsOpen()) { Refresh(); }
+	if (!GetView()->GoBack()) { return false; }
+	RefreshNow();
+	return true;
+}
+
+void UEvoBookWidget::RunAction(FName Command, int32 Value)
+{
+	GetView()->RunAction(Command, Value);
+	if (IsOpen()) { RefreshNow(); }
 }
 
 void UEvoBookWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Sim = GetSimulation();
-	if (!IsOpen() || !Sim || !Sim->HasWorld()) { return; }
-	for (int32 I = 0; I < Tabs->GetChildrenCount(); ++I) { CastChecked<UEvoChoiceButtonWidget>(Tabs->GetChildAt(I))->SetSelected(I == static_cast<int32>(Page)); }
-	Lines.Reset();
-	Entries.Reset();
-	Actions.Reset();
-	HeadingText = SummaryText = FText::GetEmpty();
-	switch (Page)
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (!IsOpen() || !Simulation || !Simulation->HasWorld()) { return; }
+	const UEvoUIStyle& Style = UEvoUIStyle::Get();
+	for (int32 I = 0; I < 4; ++I)
 	{
-	case EEvoBookPage::Research: ReadResearch(); break;
-	case EEvoBookPage::Chronicle: ReadChronicle(); break;
-	case EEvoBookPage::Codex: ReadCodex(); break;
-	case EEvoBookPage::Game: ReadGame(); break;
+		const bool bThis = I == static_cast<int32>(Page);
+		if (UWidget* Mark = Named<UWidget>(TEXT("TabMark"), I)) { Mark->SetVisibility(bThis ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
+		if (UTextBlock* Text = Named<UTextBlock>(TEXT("TabText"), I)) { Text->SetColorAndOpacity(FSlateColor(bThis ? Style.Ivory : Style.Quiet)); }
 	}
-	SetText(Heading, HeadingText);
-	SetText(Summary, SummaryText);
-	const bool bTree = Page == EEvoBookPage::Research && Sim->IsResearchActive();
-	TreeFrame->SetVisibility(bTree ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
-	ListFrame->SetVisibility(bTree || Entries.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
-	if (bTree) { ShowTree(); }
-	ShowEntries();
-	ShowLines();
-	ShowActions();
+	UEvoBookViewWidget* View = GetView();
+	SetShown(ResearchView, View == ResearchView);
+	SetShown(TextView, View == TextView);
+	// The view is read at the same moment as the bar: a page asked for is whole at once.
+	View->RefreshNow();
+	SetText(SummaryText, View->GetSummary());
 }
 
-FLinearColor UEvoBookWidget::LineColor(ELine Style) const
-{
-	switch (Style)
-	{
-	case ELine::Title: return FLinearColor(0.37f, 0.95f, 0.70f);
-	case ELine::Dim: return FLinearColor(0.70f, 0.83f, 0.79f);
-	case ELine::Accent: return FLinearColor(1.f, 0.78f, 0.35f);
-	case ELine::Warning: return FLinearColor(1.f, 0.55f, 0.35f);
-	case ELine::Mother: return FLinearColor(0.95f, 0.62f, 0.80f);
-	case ELine::Father: return FLinearColor(0.55f, 0.78f, 1.f);
-	case ELine::Mutation: return FLinearColor(0.98f, 0.86f, 0.35f);
-	default: return FLinearColor(1.f, 0.976f, 0.89f);
-	}
-}
-
-void UEvoBookWidget::ShowLines()
-{
-	const int32 Font = Sample->GetFont().Size;
-	bool bSame = Lines.Num() == ShownLines.Num() && DetailBox->GetChildrenCount() == Lines.Num() && Font == ShownFont;
-	for (int32 I = 0; bSame && I < Lines.Num(); ++I) { bSame = Lines[I].Style == ShownLines[I].Style; }
-	if (!bSame)
-	{
-		ShownFont = Font;
-		DetailBox->ClearChildren();
-		for (const FLine& Line : Lines)
-		{
-			const bool bTitle = Line.Style == ELine::Title;
-			const UTextBlock* Model = bTitle ? SampleTitle.Get() : Sample.Get();
-			UTextBlock* Block = NewObject<UTextBlock>(this);
-			Block->SetFont(Model->GetFont());
-			Block->SetColorAndOpacity(FSlateColor(LineColor(Line.Style)));
-			Block->SetAutoWrapText(true);
-			Block->SetVisibility(ESlateVisibility::HitTestInvisible);
-			Block->SetText(Line.Text);
-			DetailBox->AddChildToVerticalBox(Block)->SetPadding(FMargin(0.f, bTitle && DetailBox->GetChildrenCount() > 1 ? 10.f : 0.f, 0.f, 3.f));
-		}
-	}
-	else
-	{
-		for (int32 I = 0; I < Lines.Num(); ++I) { SetText(Cast<UTextBlock>(DetailBox->GetChildAt(I)), Lines[I].Text); }
-	}
-	ShownLines = Lines;
-}
-
-void UEvoBookWidget::ShowEntries()
-{
-	if (!EntryClass) { return; }
-	// Rows are kept when their number does not change: only the labels and the entries behind them do.
-	bool bSame = Entries.Num() == ShownEntries.Num() && EntryList->GetChildrenCount() == Entries.Num();
-	for (int32 I = 0; bSame && I < Entries.Num(); ++I) { bSame = Entries[I].Id == ShownEntries[I].Id; }
-	if (!bSame)
-	{
-		EntryList->ClearChildren();
-		for (const FEntry& Entry : Entries)
-		{
-			auto* Row = CreateWidget<UEvoChoiceButtonWidget>(this, EntryClass);
-			Row->Setup(Entry.Id, Entry.Label, FText::GetEmpty());
-			Row->WrapLabel(250.f);
-			Row->OnChosen.AddUniqueDynamic(this, &ThisClass::HandleEntry);
-			EntryList->AddChild(Row);
-		}
-	}
-	for (int32 I = 0; I < Entries.Num(); ++I)
-	{
-		auto* Row = CastChecked<UEvoChoiceButtonWidget>(EntryList->GetChildAt(I));
-		Row->SetCaption(Entries[I].Label);
-		const bool bCurrent = Entries[I].Id == GetSubject();
-		Row->SetSelected(bCurrent);
-		if (!bCurrent && Entries[I].Tone == 1) { Row->SetTone(FLinearColor(0.02f, 0.055f, 0.055f), FLinearColor(0.62f, 0.72f, 0.69f)); }
-		else if (!bCurrent && Entries[I].Tone == 2) { Row->SetTone(FLinearColor(0.16f, 0.11f, 0.02f), FLinearColor(1.f, 0.82f, 0.45f)); }
-		else if (!bCurrent && Entries[I].Tone == 3) { Row->SetTone(FLinearColor(0.022f, 0.183f, 0.147f), FLinearColor::White); }
-	}
-	ShownEntries = Entries;
-}
-
-void UEvoBookWidget::ShowActions()
-{
-	if (!EntryClass) { return; }
-	if (ActionBox->GetChildrenCount() != Actions.Num())
-	{
-		ActionBox->ClearChildren();
-		for (int32 I = 0; I < Actions.Num(); ++I)
-		{
-			auto* Choice = CreateWidget<UEvoChoiceButtonWidget>(this, EntryClass);
-			Choice->OnChosen.AddUniqueDynamic(this, &ThisClass::HandleAction);
-			ActionBox->AddChildToWrapBox(Choice)->SetPadding(FMargin(0, 3, 6, 3));
-		}
-	}
-	for (int32 I = 0; I < Actions.Num(); ++I)
-	{
-		auto* Choice = CastChecked<UEvoChoiceButtonWidget>(ActionBox->GetChildAt(I));
-		Choice->Setup(I, Actions[I].Label, FText::GetEmpty());
-		Choice->SetIsEnabled(Actions[I].bEnabled);
-		if (Actions[I].Command == TEXT("Choose") && Actions[I].bEnabled) { Choice->SetTone(FLinearColor(0.95f, 0.70f, 0.22f), FLinearColor(0.02f, 0.03f, 0.03f)); }
-		else { Choice->SetSelected(Actions[I].bCurrent); }
-	}
-	ActionBox->SetVisibility(Actions.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
-	ShownActions = Actions;
-}
-
-FString UEvoBookWidget::GetDetailText() const
-{
-	FString Out;
-	for (const FLine& Line : ShownLines) { Out += Line.Text.ToString() + TEXT("\n"); }
-	return Out;
-}
-
-int32 UEvoBookWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Cull,
-	FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const
-{
-	int32 Z = Super::NativePaint(Args, Geometry, Cull, Elements, Layer, Style, bEnabled);
-	const UEvoSimulationSubsystem* Sim = GetSimulation();
-	if (!IsOpen() || !Sim || !Sim->GetGenomeConfig()) { return Z; }
-	if (Page == EEvoBookPage::Research && Sim->IsResearchActive() && NodeButtons.Num() == Sim->GetResearchTree()->Nodes.Num())
-	{
-		PaintTree(Geometry, Elements, Z);
-	}
-	return Z;
-}
+bool UEvoBookWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const { return IsOpen() && GetView()->ReadTip(ScreenPoint, OutTip, OutAnchor); }
 
 #undef LOCTEXT_NAMESPACE

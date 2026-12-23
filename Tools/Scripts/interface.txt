@@ -118,18 +118,6 @@ evo.CheckUI banner
 evo.Shot BannerTree
 wait 0.3
 evo.Gallery close
-# Research tree: every node in reach, the one that was out of the frame is chosen.
-evo.FreeEvolution 0
-evo.NewGame 8919
-evo.Speed 0
-evo.Book research
-wait 0.5
-evo.CheckUI tree
-wait 0.5
-evo.Shot TreeLimbs
-wait 0.3
-evo.Book close
-evo.FreeEvolution 1
 # A restart forgets the species looked at before.
 evo.NewGame 8919
 evo.BenchRun 25 5

@@ -52,7 +52,7 @@ void UEvoPageWidget::HandleBack()
 {
 	const AEvoPlayerController* Controller = GetEvoController();
 	if (!Controller || !Controller->GetHUDWidget()) { Close(); return; }
-	Controller->GetHUDWidget()->CloseDialog();
+	Controller->GetHUDWidget()->CloseDialog(true);
 }
 
 void UEvoPageWidget::PlaceFigure(UEvoFigure& Figure, float Room, float MaxRoom, float Ground, float Top)

@@ -1,6 +1,6 @@
 // Evolution — the book of the planet: codex of the species, living or not, and their remarkable specimens.
 
-#include "UI/EvoBookWidget.h"
+#include "UI/EvoBookTextWidget.h"
 #include "UI/EvoBookText.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -9,7 +9,7 @@
 
 using namespace EvoBookText;
 
-void UEvoBookWidget::ReadCodex()
+void UEvoBookTextWidget::ReadCodex()
 {
 	const UEvoSimulationSubsystem* Sim = GetSimulation();
 	const TArray<FEvoSpecies>& All = Sim->GetAllSpecies();

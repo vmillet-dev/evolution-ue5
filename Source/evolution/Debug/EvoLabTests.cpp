@@ -48,7 +48,7 @@ namespace EvoLabTests
 				const int32 Id = Meal->Id, Cell = Meal->Context.Cell;
 				const FString Expected = UEvoJournalSubsystem::DescribeSimulationEvent(*Sim, *Meal).ToString();
 				Controller->GetHUDWidget()->ShowBook(EEvoBookPage::Chronicle, Id);
-				bFound = Book->GetSubject() == Id && Book->GetDetailText().Contains(Expected);
+				bFound = Book->GetEntry() == Id && Book->GetDetailText().Contains(Expected);
 				Book->RunAction(TEXT("Place"), Cell);
 				bFound &= !Book->IsOpen();
 			}

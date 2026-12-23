@@ -34,6 +34,9 @@ public:
 	virtual float GetBannerLeft() const { return BackButton ? 236.f : 24.f; }
 	virtual float GetBannerTop() const { return 24.f; }
 
+	/** A colour whose strength changes from top to bottom (X: place from 0 to 1, Y: strength), to stretch over a picture. */
+	static class UTexture2D* MakeFade(const FLinearColor& Colour, TConstArrayView<FVector2f> Stops);
+
 	/** Escape, before the page itself closes: true when something in it was closed instead. */
 	virtual bool GoBack() { return false; }
 
@@ -53,9 +56,6 @@ protected:
 	template <typename T> T* Named(const TCHAR* Name, int32 Index) const { return Cast<T>(GetWidgetFromName(*FString::Printf(TEXT("%s%d"), Name, Index))); }
 	template <typename T> T* Named(const TCHAR* Name) const { return Cast<T>(GetWidgetFromName(Name)); }
 	static void SetShown(UWidget* Widget, bool bShown);
-
-	/** A colour whose strength changes from top to bottom (X: place from 0 to 1, Y: strength), to stretch over a picture. */
-	static class UTexture2D* MakeFade(const FLinearColor& Colour, TConstArrayView<FVector2f> Stops);
 
 	/** Closes everything: back to the world. */
 	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UButton> CloseButton;

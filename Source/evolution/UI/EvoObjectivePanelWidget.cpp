@@ -24,7 +24,7 @@ void UEvoObjectivePanelWidget::NativeConstruct()
 void UEvoObjectivePanelWidget::HandleClicked()
 {
 	const AEvoPlayerController* Controller = GetEvoController();
-	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowBook(EEvoBookPage::Game, 0); }
+	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowBook(EEvoBookPage::Planet, 0); }
 }
 
 bool UEvoObjectivePanelWidget::CoversPoint(const FVector2D& ScreenPoint) const { return IsUnder(Button, ScreenPoint); }

@@ -89,6 +89,8 @@ public:
 	UEvoLineagePageWidget* GetLineagePage() const { return LineagePage; }
 	/** Opens the book of the planet on a page (the other dialogs close). */
 	void ShowBook(EEvoBookPage Page, int32 Subject = INDEX_NONE);
+	/** Back to the world with a tool of the palette in hand (index in the available powers). */
+	void TakeTool(int32 PowerIndex);
 	/** A challenge has just been decided: pause, record, and the report. */
 	UFUNCTION() void ShowReport();
 	UEvoBookWidget* GetBook() const { return Book; }
@@ -110,8 +112,8 @@ public:
 	class UEvoComparisonPageWidget* GetComparisonPage() const { return ComparisonPage; }
 	/** A page led to the one open. */
 	bool HasWayBack() const { return !Trail.IsEmpty(); }
-	/** Closes the dialog in front, or leaves the observation. False: there was none. */
-	bool CloseDialog();
+	/** Closes the dialog in front, or leaves the observation. False: there was none. Whole page: even if something in it could close first (its arrow, not Escape). */
+	bool CloseDialog(bool bWholePage = false);
 
 	UEvoBottomLineWidget* GetLine() const { return Line; }
 	/** What the mouse finds in the world, for the checks. */
@@ -143,7 +145,6 @@ protected:
 	UFUNCTION() void HandleNewsClosed(int32 NewsId);
 
 	void ApplyShelf();
-	void CloseDialogs();
 	/** What must be done before a dialog takes the screen. */
 	void MakeRoom();
 	/** Puts a page on the screen; the one that led to it is kept on the way back. */
@@ -153,7 +154,6 @@ protected:
 	TArray<FPageStep> Trail;
 	/** The two edges go for a page or for the observation, and come back after. */
 	UFUNCTION() void ApplyEdges();
-	bool IsDialogOpen() const;
 	/** Legends of the map shown: beside the tray of the lenses, or the small one above the small planet. */
 	void RefreshLegends();
 	void Arrange();

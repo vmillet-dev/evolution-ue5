@@ -83,54 +83,8 @@ void FEvoContentBuilder::BuildWidgets()
 		}
 	}
 
-	// ---------------------------------------------------------------- Book of the planet (research, chronicle, codex)
-	{
-		F W(PathOf(TEXT("WBP_Book")), UEvoBookWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UBorder* Panel = W.Panel(TEXT("Panel"), FMargin(20.f, 14.f), FLinearColor(0.009f, 0.032f, 0.035f, 0.985f), 16.f);
-			auto* Box = W.Make<UVerticalBox>();
-			auto* Head = W.Make<UHorizontalBox>();
-			F::AddH(Head, W.Make<UHorizontalBox>(TEXT("Tabs")), FMargin(0.f), true);
-			F::AddH(Head, W.TextButton(TEXT("CloseButton"), LOCTEXT("CloseResults", "Close"), 12));
-			F::AddV(Box, Head);
-			F::AddV(Box, W.Text(TEXT("Heading"), FText::GetEmpty(), 18, TextMain, true, ETextJustify::Left, 1000.f), FMargin(0, 8, 0, 0));
-			F::AddV(Box, W.Text(TEXT("Summary"), FText::GetEmpty(), 12, TextDim, false, ETextJustify::Left, 1000.f), FMargin(0, 2, 0, 8));
-			auto* Columns = W.Make<UHorizontalBox>();
-			// A window on the tree: UEvoBookWidget gives TreeCanvas the size of the whole tree and moves it (wheel, drag).
-			USizeBox* TreeFrame = W.Make<USizeBox>(TEXT("TreeFrame"));
-			TreeFrame->SetWidthOverride(632.f);
-			TreeFrame->SetHeightOverride(560.f);
-			TreeFrame->SetClipping(EWidgetClipping::ClipToBounds);
-			auto* TreeWindow = W.Make<UCanvasPanel>();
-			F::AddCanvas(TreeWindow, W.Make<UCanvasPanel>(TEXT("TreeCanvas")), FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FMargin(0.f, 0.f, 632.f, 560.f), false);
-			TreeFrame->AddChild(TreeWindow);
-			F::AddH(Columns, TreeFrame, FMargin(0, 0, 14, 0), false, VAlign_Top);
-			USizeBox* ListFrame = W.Make<USizeBox>(TEXT("ListFrame"));
-			ListFrame->SetWidthOverride(300.f);
-			ListFrame->SetHeightOverride(560.f);
-			ListFrame->AddChild(W.Make<UScrollBox>(TEXT("EntryList")));
-			F::AddH(Columns, ListFrame, FMargin(0, 0, 14, 0), false, VAlign_Top);
-			auto* Side = W.Make<UVerticalBox>();
-			auto* Details = W.Make<UScrollBox>(TEXT("DetailScroll"));
-			Details->AddChild(W.Make<UVerticalBox>(TEXT("DetailBox")));
-			F::AddV(Side, Details, FMargin(0.f), HAlign_Fill, true);
-			F::AddV(Side, W.Make<UWrapBox>(TEXT("ActionBox")), FMargin(0, 6, 0, 0));
-			F::AddH(Columns, W.Size(Side, 0.f, 560.f), FMargin(0.f), true, VAlign_Top);
-			F::AddV(Box, Columns);
-			UTextBlock* Sample = W.Text(TEXT("Sample"), FText::GetEmpty(), 12, TextMain);
-			Sample->SetVisibility(ESlateVisibility::Collapsed);
-			F::AddV(Box, Sample);
-			UTextBlock* SampleTitle = W.Text(TEXT("SampleTitle"), FText::GetEmpty(), 13, Accent, true);
-			SampleTitle->SetVisibility(ESlateVisibility::Collapsed);
-			F::AddV(Box, SampleTitle);
-			Panel->SetContent(Box);
-			W.SetRoot(W.Size(Panel, 1040.f, 0.f));
-			W.Finish();
-		}
-	}
-
 	BuildPages();
+	BuildBook();
 	BuildHud();
 
 	// ---------------------------------------------------------------- New game: planet, life, seed, model or challenge

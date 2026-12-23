@@ -369,7 +369,7 @@ namespace EvoPageTests
 			for (int32 Id = 1; Id < 40; ++Id) { Some += EvoNames::Of(Id).ToString() + TEXT(" "); }
 			UE_LOG(LogEvolution, Display, TEXT("  names: %d different among 20 000, the longest has %d letters: %s"), All.Num(), Longest, *Some);
 		}
-		else { return RunCompare(Args, Hud, Why); }
+		else { return RunCompare(Args, Hud, Why) || RunBook(Args, Hud, Why); }
 		return true;
 	}
 

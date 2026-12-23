@@ -14,7 +14,7 @@ permet de retrouver le même terrain. Vous pouvez commencer avec des herbivores 
 offre des terres, ou partir d’un monde sans vie et introduire vous-même les premières espèces.
 L’option **Évolution libre** donne accès aux gènes et aux outils dès le départ.
 
-Dans le livre, page **Partie**, **Garder cette planète comme modèle** conserve le relief, le niveau de la
+Dans le livre, page **Votre planète**, **Garder cette planète comme modèle** conserve le relief, le niveau de la
 mer, le climat et le sol. Retrouvez ce modèle dans **Nouvelle partie** avec **Repartir de ce monde**
 pour essayer un nouveau peuplement. **Continuer** reprend la partie sauvegardée.
 
@@ -222,14 +222,15 @@ La taille du texte et la pause aux grands événements s’y règlent aussi. **P
 
 ## Le livre de la planète
 
-- **Recherche** montre l’arbre entier, les prérequis et les paliers de population et de diversité.
-  Chaque palier accorde un choix. Les autres branches restent accessibles aux paliers suivants.
-  Un nœud augmente la capacité d’accueil et peut ouvrir un outil d’édition ou rendre un gène
-  possible pour les prochaines naissances. Son apparition dépend des mutations.
+- **Recherche** montre toutes les pistes à la fois : quatre branches autour d’un tronc, et sur l’horizon ce
+  que la planète offre d’elle-même. Un clic sur une piste dit ce qu’elle apporte, pourquoi elle servirait ici
+  aujourd’hui, et ce qu’elle coûte. Chaque palier de population ou de diversité accorde un choix. Une piste
+  augmente la capacité d’accueil, peut ouvrir un outil, ou rend un gène possible pour les prochaines naissances :
+  son apparition dépend du hasard, et le portrait du premier qui l’a prend alors la place du signe.
 - **Chronique** retrouve les interventions, leurs suites observées, les premières historiques
   et les ères. Les entrées situées permettent de revenir sur la planète au lieu de l’événement.
-- **Codex** rassemble les espèces vivantes et éteintes ; chacune ouvre sa page.
-- **Partie** réunit le bilan du monde, le suivi du défi en cours et les records associés à la
+- **Collection** rassemble les espèces vivantes et éteintes ; chacune ouvre sa page.
+- **Votre planète** réunit le bilan du monde, le suivi du défi en cours et les records associés à la
   graine et au mode de jeu.
 
 ## Ce que vous pouvez observer

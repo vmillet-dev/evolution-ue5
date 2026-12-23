@@ -29,6 +29,9 @@ public:
 	/** A body kept by the records. */
 	void ShowForm(const struct FEvoForm& Form);
 
+	/** The picture has come: until then the disc is empty. */
+	bool IsShown() const { return Shown != nullptr; }
+
 	/** It no longer lives: without colours. */
 	UFUNCTION(BlueprintCallable, Category = "Portrait")
 	void SetGone(bool bInGone);

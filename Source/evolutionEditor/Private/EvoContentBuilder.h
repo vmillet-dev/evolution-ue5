@@ -91,6 +91,8 @@ private:
 	void BuildGlass();
 	/** Full pages (EvoPagesBuilder.cpp). */
 	void BuildPages();
+	/** The book of the planet (EvoBookBuilder.cpp). */
+	void BuildBook();
 	void BuildHud();
 	void BuildBlueprints();
 	void BuildMaps();

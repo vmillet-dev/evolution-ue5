@@ -483,12 +483,22 @@ Pièges :
 - « Toutes mes planètes » arrive avec le lot 4 et « Mes photos » avec le lot 6. Avant, ne pas montrer ces onglets.
 - Reste du premier lot (section 6) : le bilan d'un défi affiche 40 et 39 animaux. Le nombre juste est celui de la fin.
 
-- [ ] **3.1, à montrer.** Le cadre du livre (quatre onglets) et l'arbre de recherche : toutes les pistes sur un écran, en 720 grand texte aussi.
+- [x] **3.1, à montrer.** Le cadre du livre (quatre onglets) et l'arbre de recherche : toutes les pistes sur un écran, en 720 grand texte aussi. *(captures envoyées le 23/12/2026)*
 - [ ] 3.2 Un palier atteint : trois idées, puis la branche qui pousse. Un choix se reporte, l'arbre entier reste à un clic.
 - [ ] 3.3 La chronique.
 - [ ] 3.4 La collection.
 - [ ] 3.5 Ta planète, avec son nom.
 - [ ] 3.6 Clore.
+
+*Fait (3.1) :* le livre est une page comme les autres (`UEvoBookWidget`, arbres dans `EvoBookBuilder.cpp`) : une barre, quatre onglets, une vue par onglet (`UEvoBookViewWidget`) qui garde ce qu'elle regardait. La recherche (`UEvoResearchViewWidget`)
+montre les 22 pistes d'un seul coup, sur quatre branches autour d'un tronc, et les 11 découvertes sur l'horizon : une fibre par piste monte du sol, aucune n'en croise une autre, celle qu'on regarde est éclairée. Un disque plein est ouvert, un bord
+pointillé peut se choisir, un bord fin attend quelque chose ; dès qu'un animal vivant porte ce que la piste a rendu possible, son vrai portrait prend la place du signe. À droite, la carte : ce que la piste apporte, pourquoi elle servirait ici,
+aujourd'hui (« 25 hauts-fonds pleins de varech »), ce qu'elle coûte, et le bouton ; en dessous, les deux paliers les plus proches. Sur un écran étroit, la carte ne s'ouvre qu'au clic, du côté opposé.
+Tout vient de l'asset : `FEvoResearchNode > Display` porte la branche, la place, le signe, le nom court, le prix et les raisons ; une piste ajoutée prend la première place libre, sans code. L'asset existant se complète au chargement
+(`UEvoResearchTree::Dress`, version 4). `EvoResearchTell` lit la planète : chaque raison compte ce qui est là, au plus toutes les deux secondes. Douze pictogrammes nouveaux. Contrôles : `-Checks interface_research`, `evo.CheckUI tree [path]`,
+`evo.Research <choix> [dépensés]` ; coût `interface_book_cost.txt`, 3,82 ms par image avec 2 000 animaux contre 3,94 sans page.
+*Règles choisies :* les carapaces, antennes et mains de la planche montraient des animaux qui n'existent pas encore : un signe les remplace jusqu'à la première naissance. Deux liens de la planche étaient faux : Mains part de Canopée, et Pattes de Corps
+longs. La carte dit « Utile face à » quand rien ne le demande aujourd'hui, jamais « inutile ». En évolution libre l'arbre reste, tout ouvert.
 
 ### Lot 4 : hors partie
 

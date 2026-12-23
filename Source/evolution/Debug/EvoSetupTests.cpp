@@ -267,7 +267,7 @@ namespace EvoSetupTests
 		R.Saves->RecordGame(R.World);
 		TArray<FEvoGameRecord> Found = R.Saves->GetRecords(First);
 		R.Check(Found.Num() == 2 && Found[0].Outcome == EEvoGameOutcome::Won, TEXT("the best game does not come first"));
-		const FString Page = R.Player && R.Player->GetHUDWidget() ? (R.Player->GetHUDWidget()->ShowBook(EEvoBookPage::Game, 0), R.Player->GetHUDWidget()->GetBook()->GetDetailText()) : FString();
+		const FString Page = R.Player && R.Player->GetHUDWidget() ? (R.Player->GetHUDWidget()->ShowBook(EEvoBookPage::Planet, 0), R.Player->GetHUDWidget()->GetBook()->GetDetailText()) : FString();
 		R.Check(Page.Contains(UEvoNewGameWidget::DescribeRecord(Found[0]).ToString()), TEXT("the page does not compare with the best game"));
 		Setup.Seed = 6;
 		R.Start(Level, Setup);

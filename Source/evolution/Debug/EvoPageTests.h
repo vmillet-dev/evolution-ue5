@@ -13,5 +13,7 @@ namespace EvoPageTests
 	bool Run(const TArray<FString>& Args, UEvoHUDWidget& Hud, FString& OutWhy);
 	/** Those of the comparison (EvoCompareTests.cpp). */
 	bool RunCompare(const TArray<FString>& Args, UEvoHUDWidget& Hud, FString& OutWhy);
+	/** Those of the book (EvoBookTests.cpp). */
+	bool RunBook(const TArray<FString>& Args, UEvoHUDWidget& Hud, FString& OutWhy);
 }
 #endif

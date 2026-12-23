@@ -340,9 +340,9 @@ public:
 		if (Drawn > 0) { FSlateDrawElement::MakeCustomVerts(Elements, Layer + 2, Handle, Vertices, Indices, nullptr, 0, 0); }
 		if (Hot != INDEX_NONE && Kept.Samples.IsValidIndex(Hot))
 		{
-			TArray<FVector2f> Edge;
-			for (const FSample& S : Kept.Samples[Hot]) { Edge.Add(S.At); }
-			Line(Edge, UEvoUIStyle::WithAlpha(Look.Ivory, 0.8f), 1.5f, Layer + 3);
+			TArray<FVector2f> Outline;
+			for (const FSample& S : Kept.Samples[Hot]) { Outline.Add(S.At); }
+			Line(Outline, UEvoUIStyle::WithAlpha(Look.Ivory, 0.8f), 1.5f, Layer + 3);
 		}
 		// The way from the root to the species chosen.
 		TArray<int32> Way = Kept.Path.Array();

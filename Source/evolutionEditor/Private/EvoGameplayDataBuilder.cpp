@@ -1641,14 +1641,13 @@ void FEvoContentBuilder::BuildGameplayData()
 		Milestone(TEXT("Mix3"), LOCTEXT("MilestoneMix3", "Four species and 350 inhabitants"), 4, 350, 1, 60.f);
 		Milestone(TEXT("Mix4"), LOCTEXT("MilestoneMix4", "Five species and 550 inhabitants"), 5, 550, 2, 60.f);
 		Milestone(TEXT("Mix5"), LOCTEXT("MilestoneMix5", "Six species and 800 inhabitants"), 6, 800, 2, 60.f);
-		auto Node = [Tree](const TCHAR* Id, const FText& Name, const FText& Text, Nature Kind, FIntPoint Position, int32 Capacity, const FText& Pressure) -> FEvoResearchNode&
+		auto Node = [Tree](const TCHAR* Id, const FText& Name, const FText& Text, Nature Kind, int32 Capacity, const FText& Pressure) -> FEvoResearchNode&
 		{
 			FEvoResearchNode& N = Tree->Nodes.AddDefaulted_GetRef();
 			N.Id = Id;
 			N.DisplayName = Name;
 			N.Description = Text;
 			N.Nature = Kind;
-			N.Position = Position;
 			N.Capacity = Capacity;
 			N.Pressure = Pressure;
 			return N;
@@ -1659,135 +1658,135 @@ void FEvoContentBuilder::BuildGameplayData()
 			return nullptr;
 		};
 		{
-			FEvoResearchNode& N = Node(TEXT("Browse"), LOCTEXT("NodeBrowse", "Leaves"), LOCTEXT("NodeBrowseDesc", "A fermenting gut for the leaves of the woods. Big bodies digest them best."), Nature::Gene, FIntPoint(0, 0), 70, LOCTEXT("NodeBrowsePressure", "Shade: where trees push the grass back, leaves are left."));
+			FEvoResearchNode& N = Node(TEXT("Browse"), LOCTEXT("NodeBrowse", "Leaves"), LOCTEXT("NodeBrowseDesc", "A fermenting gut for the leaves of the woods. Big bodies digest them best."), Nature::Gene, 70, LOCTEXT("NodeBrowsePressure", "Shade: where trees push the grass back, leaves are left."));
 			N.Requires = {  };
 			N.Genes = { TEXT("Browsing") };
 			N.Modules = {  };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Mushroom"), LOCTEXT("NodeMushroom", "Mushrooms"), LOCTEXT("NodeMushroomDesc", "A liver that stands toxins, and mushrooms to plant in damp shade."), Nature::Food, FIntPoint(1, 0), 90, LOCTEXT("NodeMushroomPressure", "Crowded woods where grass and leaves run short."));
+			FEvoResearchNode& N = Node(TEXT("Mushroom"), LOCTEXT("NodeMushroom", "Mushrooms"), LOCTEXT("NodeMushroomDesc", "A liver that stands toxins, and mushrooms to plant in damp shade."), Nature::Food, 90, LOCTEXT("NodeMushroomPressure", "Crowded woods where grass and leaves run short."));
 			N.Requires = { TEXT("Browse") };
 			N.Genes = { TEXT("Fungivory") };
 			N.Modules = {  };
 			N.Tools.Add(Tool(TEXT("DA_Tool_Mushrooms")));
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Seeds"), LOCTEXT("NodeSeeds", "Seeds"), LOCTEXT("NodeSeedsDesc", "A beak hard enough to crack seeds."), Nature::Gene, FIntPoint(0, 1), 70, LOCTEXT("NodeSeedsPressure", "Dry grasslands, and herds that eat the grass first."));
+			FEvoResearchNode& N = Node(TEXT("Seeds"), LOCTEXT("NodeSeeds", "Seeds"), LOCTEXT("NodeSeedsDesc", "A beak hard enough to crack seeds."), Nature::Gene, 70, LOCTEXT("NodeSeedsPressure", "Dry grasslands, and herds that eat the grass first."));
 			N.Requires = {  };
 			N.Genes = { TEXT("Granivory") };
 			N.Modules = {  };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Cactus"), LOCTEXT("NodeCactus", "Deserts"), LOCTEXT("NodeCactusDesc", "Leathery lips, and juicy cacti to plant in hot, dry lands."), Nature::Food, FIntPoint(1, 1), 90, LOCTEXT("NodeCactusPressure", "Heat and drought, where nothing else grows."));
+			FEvoResearchNode& N = Node(TEXT("Cactus"), LOCTEXT("NodeCactus", "Deserts"), LOCTEXT("NodeCactusDesc", "Leathery lips, and juicy cacti to plant in hot, dry lands."), Nature::Food, 90, LOCTEXT("NodeCactusPressure", "Heat and drought, where nothing else grows."));
 			N.Requires = { TEXT("Seeds") };
 			N.Genes = { TEXT("Succulence") };
 			N.Modules = {  };
 			N.Tools.Add(Tool(TEXT("DA_Tool_Cacti")));
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Lichen"), LOCTEXT("NodeLichen", "Cold lands"), LOCTEXT("NodeLichenDesc", "A scraping jaw, and lichens to plant on cold lands and peaks."), Nature::Food, FIntPoint(2, 1), 100, LOCTEXT("NodeLichenPressure", "Cold lands emptied by frost."));
+			FEvoResearchNode& N = Node(TEXT("Lichen"), LOCTEXT("NodeLichen", "Cold lands"), LOCTEXT("NodeLichenDesc", "A scraping jaw, and lichens to plant on cold lands and peaks."), Nature::Food, 100, LOCTEXT("NodeLichenPressure", "Cold lands emptied by frost."));
 			N.Requires = { TEXT("Cactus") };
 			N.Genes = { TEXT("Lichenivory") };
 			N.Modules = {  };
 			N.Tools.Add(Tool(TEXT("DA_Tool_Lichen")));
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Insects"), LOCTEXT("NodeInsects", "Insects"), LOCTEXT("NodeInsectsDesc", "A thin snout and a sticky tongue for the insects of damp undergrowth."), Nature::Gene, FIntPoint(0, 2), 70, LOCTEXT("NodeInsectsPressure", "Small bodies pushed off the grass by bigger ones."));
+			FEvoResearchNode& N = Node(TEXT("Insects"), LOCTEXT("NodeInsects", "Insects"), LOCTEXT("NodeInsectsDesc", "A thin snout and a sticky tongue for the insects of damp undergrowth."), Nature::Gene, 70, LOCTEXT("NodeInsectsPressure", "Small bodies pushed off the grass by bigger ones."));
 			N.Requires = {  };
 			N.Genes = { TEXT("Insectivory") };
 			N.Modules = {  };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Scavenge"), LOCTEXT("NodeScavenge", "Scavengers"), LOCTEXT("NodeScavengeDesc", "A stomach that stands rotting meat."), Nature::Gene, FIntPoint(1, 2), 70, LOCTEXT("NodeScavengePressure", "Deaths: the more they are, the more is left to eat."));
+			FEvoResearchNode& N = Node(TEXT("Scavenge"), LOCTEXT("NodeScavenge", "Scavengers"), LOCTEXT("NodeScavengeDesc", "A stomach that stands rotting meat."), Nature::Gene, 70, LOCTEXT("NodeScavengePressure", "Deaths: the more they are, the more is left to eat."));
 			N.Requires = { TEXT("Insects") };
 			N.Genes = { TEXT("Scavenging") };
 			N.Modules = {  };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Climb"), LOCTEXT("NodeClimb", "Canopy"), LOCTEXT("NodeClimbDesc", "Grasping feet, and a gut for the fruit of the treetops."), Nature::Habitat, FIntPoint(0, 3), 110, LOCTEXT("NodeClimbPressure", "Hunters on the ground, fruit out of reach."));
+			FEvoResearchNode& N = Node(TEXT("Climb"), LOCTEXT("NodeClimb", "Canopy"), LOCTEXT("NodeClimbDesc", "Grasping feet, and a gut for the fruit of the treetops."), Nature::Habitat, 110, LOCTEXT("NodeClimbPressure", "Hunters on the ground, fruit out of reach."));
 			N.Requires = {  };
 			N.Genes = { TEXT("Climbing"), TEXT("FruitDiet") };
 			N.Modules = {  };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Glide"), LOCTEXT("NodeGlide", "Gliding"), LOCTEXT("NodeGlideDesc", "A fold of skin between the limbs may spread, one level after another."), Nature::Body, FIntPoint(1, 3), 110, LOCTEXT("NodeGlidePressure", "Life in the trees: crossing from crown to crown."));
+			FEvoResearchNode& N = Node(TEXT("Glide"), LOCTEXT("NodeGlide", "Gliding"), LOCTEXT("NodeGlideDesc", "A fold of skin between the limbs may spread, one level after another."), Nature::Body, 110, LOCTEXT("NodeGlidePressure", "Life in the trees: crossing from crown to crown."));
 			N.Requires = { TEXT("Climb") };
 			N.Genes = {  };
 			N.Modules = { TEXT("Membrane") };
 			{ FEvoTraitRequirement& R = N.Traits.AddDefaulted_GetRef(); R.Trait = TEXT("Climbing"); R.Minimum = 0.15f; R.Individuals = 8; }
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Swim"), LOCTEXT("NodeSwim", "Open water"), LOCTEXT("NodeSwimDesc", "Fins, and a gut for algae and kelp."), Nature::Habitat, FIntPoint(0, 4), 130, LOCTEXT("NodeSwimPressure", "Crowded shores facing a sea nobody grazes."));
+			FEvoResearchNode& N = Node(TEXT("Swim"), LOCTEXT("NodeSwim", "Open water"), LOCTEXT("NodeSwimDesc", "Fins, and a gut for algae and kelp."), Nature::Habitat, 130, LOCTEXT("NodeSwimPressure", "Crowded shores facing a sea nobody grazes."));
 			N.Requires = {  };
 			N.Genes = { TEXT("Algivory") };
 			N.Modules = { TEXT("Fins") };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Dig"), LOCTEXT("NodeDig", "Burrows"), LOCTEXT("NodeDigDesc", "Claws that open the soil: tubers below, and shelter."), Nature::Habitat, FIntPoint(1, 4), 110, LOCTEXT("NodeDigPressure", "Hunters, frost, and starch under fertile soils."));
+			FEvoResearchNode& N = Node(TEXT("Dig"), LOCTEXT("NodeDig", "Burrows"), LOCTEXT("NodeDigDesc", "Claws that open the soil: tubers below, and shelter."), Nature::Habitat, 110, LOCTEXT("NodeDigPressure", "Hunters, frost, and starch under fertile soils."));
 			N.Requires = { TEXT("Swim") };
 			N.Genes = {  };
 			N.Modules = { TEXT("Claws") };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Trunk"), LOCTEXT("NodeTrunk", "Long bodies"), LOCTEXT("NodeTrunkDesc", "Trunk and tail of any length: crawling, undulating, balancing."), Nature::Body, FIntPoint(0, 5), 80, LOCTEXT("NodeTrunkPressure", "Burrows, water and tall grass to hide in."));
+			FEvoResearchNode& N = Node(TEXT("Trunk"), LOCTEXT("NodeTrunk", "Long bodies"), LOCTEXT("NodeTrunkDesc", "Trunk and tail of any length: crawling, undulating, balancing."), Nature::Body, 80, LOCTEXT("NodeTrunkPressure", "Burrows, water and tall grass to hide in."));
 			N.Requires = {  };
 			N.Genes = { TEXT("BodyLength"), TEXT("TailLength") };
 			N.Modules = {  };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Neck"), LOCTEXT("NodeNeck", "Long necks"), LOCTEXT("NodeNeckDesc", "Necks that lift the head, or let long legs graze."), Nature::Body, FIntPoint(1, 5), 80, LOCTEXT("NodeNeckPressure", "Leaves out of reach, hunters to see coming."));
+			FEvoResearchNode& N = Node(TEXT("Neck"), LOCTEXT("NodeNeck", "Long necks"), LOCTEXT("NodeNeckDesc", "Necks that lift the head, or let long legs graze."), Nature::Body, 80, LOCTEXT("NodeNeckPressure", "Leaves out of reach, hunters to see coming."));
 			N.Requires = { TEXT("Trunk") };
 			N.Genes = { TEXT("NeckLength") };
 			N.Modules = {  };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Legs"), LOCTEXT("NodeLegs", "Leg numbers"), LOCTEXT("NodeLegsDesc", "From no leg to four pairs: each number has its gait and its price."), Nature::Body, FIntPoint(2, 5), 110, LOCTEXT("NodeLegsPressure", "Slopes, branches, burrows or open plains."));
+			FEvoResearchNode& N = Node(TEXT("Legs"), LOCTEXT("NodeLegs", "Leg numbers"), LOCTEXT("NodeLegsDesc", "From no leg to four pairs: each number has its gait and its price."), Nature::Body, 110, LOCTEXT("NodeLegsPressure", "Slopes, branches, burrows or open plains."));
 			N.Requires = { TEXT("Trunk") };
 			N.Genes = {  };
 			N.Modules = { TEXT("Legs") };
 			{ FEvoTraitRequirement& R = N.Traits.AddDefaulted_GetRef(); R.Trait = TEXT("BodyLength"); R.Minimum = 0.3f; R.Individuals = 5; }
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Thicket"), LOCTEXT("NodeThicket", "Thickets"), LOCTEXT("NodeThicketDesc", "Thorny cover to plant: prey hide in it, hunters go hungry."), Nature::Protection, FIntPoint(0, 6), 70, LOCTEXT("NodeThicketPressure", "Herds hunted down to the last ones."));
+			FEvoResearchNode& N = Node(TEXT("Thicket"), LOCTEXT("NodeThicket", "Thickets"), LOCTEXT("NodeThicketDesc", "Thorny cover to plant: prey hide in it, hunters go hungry."), Nature::Protection, 70, LOCTEXT("NodeThicketPressure", "Herds hunted down to the last ones."));
 			N.Requires = {  };
 			N.Genes = {  };
 			N.Modules = {  };
 			N.Tools.Add(Tool(TEXT("DA_Tool_Thicket")));
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Horns"), LOCTEXT("NodeHorns", "Horns"), LOCTEXT("NodeHornsDesc", "Horns may grow and hold hunters off."), Nature::Gene, FIntPoint(1, 6), 70, LOCTEXT("NodeHornsPressure", "Repeated attacks."));
+			FEvoResearchNode& N = Node(TEXT("Horns"), LOCTEXT("NodeHorns", "Horns"), LOCTEXT("NodeHornsDesc", "Horns may grow and hold hunters off."), Nature::Gene, 70, LOCTEXT("NodeHornsPressure", "Repeated attacks."));
 			N.Requires = { TEXT("Thicket") };
 			N.Genes = {  };
 			N.Modules = { TEXT("Horns") };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Shell"), LOCTEXT("NodeShell", "Shells"), LOCTEXT("NodeShellDesc", "Armour that stops bites and slows the body down."), Nature::Body, FIntPoint(2, 6), 90, LOCTEXT("NodeShellPressure", "Hunters that always catch up."));
+			FEvoResearchNode& N = Node(TEXT("Shell"), LOCTEXT("NodeShell", "Shells"), LOCTEXT("NodeShellDesc", "Armour that stops bites and slows the body down."), Nature::Body, 90, LOCTEXT("NodeShellPressure", "Hunters that always catch up."));
 			N.Requires = { TEXT("Horns") };
 			N.Genes = {  };
 			N.Modules = { TEXT("Shell") };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Herbs"), LOCTEXT("NodeHerbs", "Healing herbs"), LOCTEXT("NodeHerbsDesc", "Herbs to plant against fever and parasites."), Nature::Protection, FIntPoint(0, 7), 70, LOCTEXT("NodeHerbsPressure", "Crowded herds where fever runs."));
+			FEvoResearchNode& N = Node(TEXT("Herbs"), LOCTEXT("NodeHerbs", "Healing herbs"), LOCTEXT("NodeHerbsDesc", "Herbs to plant against fever and parasites."), Nature::Protection, 70, LOCTEXT("NodeHerbsPressure", "Crowded herds where fever runs."));
 			N.Requires = {  };
 			N.Genes = {  };
 			N.Modules = {  };
 			N.Tools.Add(Tool(TEXT("DA_Tool_Herbs")));
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Willows"), LOCTEXT("NodeWillows", "Shelters of the cold"), LOCTEXT("NodeWillowsDesc", "Dwarf willows to plant: frost is felt less among them."), Nature::Protection, FIntPoint(1, 7), 80, LOCTEXT("NodeWillowsPressure", "Cold that empties the land."));
+			FEvoResearchNode& N = Node(TEXT("Willows"), LOCTEXT("NodeWillows", "Shelters of the cold"), LOCTEXT("NodeWillowsDesc", "Dwarf willows to plant: frost is felt less among them."), Nature::Protection, 80, LOCTEXT("NodeWillowsPressure", "Cold that empties the land."));
 			N.Requires = { TEXT("Herbs") };
 			N.Genes = {  };
 			N.Modules = {  };
 			N.Tools.Add(Tool(TEXT("DA_Tool_Willows")));
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Senses"), LOCTEXT("NodeSenses", "Antennae"), LOCTEXT("NodeSensesDesc", "Antennae that feel the world in the dark."), Nature::Gene, FIntPoint(2, 7), 80, LOCTEXT("NodeSensesPressure", "Night, and whatever hides in it."));
+			FEvoResearchNode& N = Node(TEXT("Senses"), LOCTEXT("NodeSenses", "Antennae"), LOCTEXT("NodeSensesDesc", "Antennae that feel the world in the dark."), Nature::Gene, 80, LOCTEXT("NodeSensesPressure", "Night, and whatever hides in it."));
 			N.Requires = { TEXT("Willows") };
 			N.Genes = {  };
 			N.Modules = { TEXT("Sensors") };
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Oasis"), LOCTEXT("NodeOasis", "Oasis"), LOCTEXT("NodeOasisDesc", "A spring to place in dry land: lasting moisture, and shade to come."), Nature::Habitat, FIntPoint(0, 8), 60, FText::GetEmpty());
+			FEvoResearchNode& N = Node(TEXT("Oasis"), LOCTEXT("NodeOasis", "Oasis"), LOCTEXT("NodeOasisDesc", "A spring to place in dry land: lasting moisture, and shade to come."), Nature::Habitat, 60, FText::GetEmpty());
 			N.Branch = EEvoResearchBranch::Planetary;
 			N.Tools.Add(Tool(TEXT("DA_Tool_Oasis")));
 			N.Discovery.Sentence = LOCTEXT("NodeOasisHow", "Opens when a species settles in a desert.");
@@ -1796,7 +1795,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			N.Discovery.Biome = static_cast<int32>(EEvoBiome::Desert);
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("HotSpring"), LOCTEXT("NodeHotSpring", "Hot springs"), LOCTEXT("NodeHotSpringDesc", "A warm spring to place in cold land: lasting heat and moisture."), Nature::Habitat, FIntPoint(0, 9), 60, FText::GetEmpty());
+			FEvoResearchNode& N = Node(TEXT("HotSpring"), LOCTEXT("NodeHotSpring", "Hot springs"), LOCTEXT("NodeHotSpringDesc", "A warm spring to place in cold land: lasting heat and moisture."), Nature::Habitat, 60, FText::GetEmpty());
 			N.Branch = EEvoResearchBranch::Planetary;
 			N.Tools.Add(Tool(TEXT("DA_Tool_HotSpring")));
 			N.Discovery.Sentence = LOCTEXT("NodeHotSpringHow", "Opens when a species settles in the tundra.");
@@ -1805,7 +1804,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			N.Discovery.Biome = static_cast<int32>(EEvoBiome::Tundra);
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Reef"), LOCTEXT("NodeReef", "Reefs"), LOCTEXT("NodeReefDesc", "A reef to plant on shallow seabeds: swimmers hide and rest there."), Nature::Habitat, FIntPoint(0, 10), 60, FText::GetEmpty());
+			FEvoResearchNode& N = Node(TEXT("Reef"), LOCTEXT("NodeReef", "Reefs"), LOCTEXT("NodeReefDesc", "A reef to plant on shallow seabeds: swimmers hide and rest there."), Nature::Habitat, 60, FText::GetEmpty());
 			N.Branch = EEvoResearchBranch::Planetary;
 			N.Tools.Add(Tool(TEXT("DA_Tool_Reef")));
 			N.Discovery.Sentence = LOCTEXT("NodeReefHow", "Opens when a species swims for the first time.");
@@ -1814,14 +1813,14 @@ void FEvoContentBuilder::BuildGameplayData()
 			N.Discovery.Subject = TEXT("Swimming");
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Plenty"), LOCTEXT("NodePlenty", "Season of plenty"), LOCTEXT("NodePlentyDesc", "Everything grows back faster in a region for 3 minutes."), Nature::Power, FIntPoint(1, 8), 60, FText::GetEmpty());
+			FEvoResearchNode& N = Node(TEXT("Plenty"), LOCTEXT("NodePlenty", "Season of plenty"), LOCTEXT("NodePlentyDesc", "Everything grows back faster in a region for 3 minutes."), Nature::Power, 60, FText::GetEmpty());
 			N.Branch = EEvoResearchBranch::Divine;
 			N.Tools.Add(Tool(TEXT("DA_Tool_Plenty")));
 			N.Discovery.Sentence = LOCTEXT("NodePlentyHow", "Opens with the first objective completed.");
 			N.Discovery.Objectives = 1;
 		}
 		{
-			FEvoResearchNode& N = Node(TEXT("Manna"), LOCTEXT("NodeManna", "Manna"), LOCTEXT("NodeMannaDesc", "Feeds every animal of a zone, hunters and grazers alike."), Nature::Power, FIntPoint(1, 9), 60, FText::GetEmpty());
+			FEvoResearchNode& N = Node(TEXT("Manna"), LOCTEXT("NodeManna", "Manna"), LOCTEXT("NodeMannaDesc", "Feeds every animal of a zone, hunters and grazers alike."), Nature::Power, 60, FText::GetEmpty());
 			N.Branch = EEvoResearchBranch::Divine;
 			N.Tools.Add(Tool(TEXT("DA_Tool_Manna")));
 			N.Discovery.Sentence = LOCTEXT("NodeMannaHow", "Opens after a species disappears.");
@@ -1843,7 +1842,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			return nullptr;
 		};
 		bool bChanged = false;
-		auto Planetary = [&](const TCHAR* Id, const FText& Name, const FText& Text, FIntPoint Position, std::initializer_list<const TCHAR*> Tools, const FText& How,
+		auto Planetary = [&](const TCHAR* Id, const FText& Name, const FText& Text, std::initializer_list<const TCHAR*> Tools, const FText& How,
 			EEvoEventType Event, FName Subject, int32 Biome)
 		{
 			if (Tree->FindNode(Id)) { return; }
@@ -1853,7 +1852,6 @@ void FEvoContentBuilder::BuildGameplayData()
 			N.Description = Text;
 			N.Branch = EEvoResearchBranch::Planetary;
 			N.Nature = EEvoResearchNature::Habitat;
-			N.Position = Position;
 			N.Capacity = 0;
 			for (const TCHAR* Asset : Tools) { if (UEvoPowerDefinition* Power = FindTool(Asset)) { N.Tools.Add(Power); } }
 			N.Discovery.Sentence = How;
@@ -1864,18 +1862,18 @@ void FEvoContentBuilder::BuildGameplayData()
 			N.Discovery.Objectives = 2;
 			bChanged = true;
 		};
-		Planetary(TEXT("Winds"), LOCTEXT("NodeWinds", "Winds"), LOCTEXT("NodeWindsDesc", "Shelter a valley from the wind or open a corridor where it blows harder."), FIntPoint(0, 11),
+		Planetary(TEXT("Winds"), LOCTEXT("NodeWinds", "Winds"), LOCTEXT("NodeWindsDesc", "Shelter a valley from the wind or open a corridor where it blows harder."),
 			{ TEXT("DA_Tool_Wind") }, LOCTEXT("NodeWindsHow", "Opens with the first glide, or after two objectives."), EEvoEventType::Innovation, TEXT("Gliding"), -1);
-		Planetary(TEXT("Weather"), LOCTEXT("NodeWeather", "Weather"), LOCTEXT("NodeWeatherDesc", "Make the skies of a place wetter or clearer for good."), FIntPoint(0, 12),
+		Planetary(TEXT("Weather"), LOCTEXT("NodeWeather", "Weather"), LOCTEXT("NodeWeatherDesc", "Make the skies of a place wetter or clearer for good."),
 			{ TEXT("DA_Tool_Weather") }, LOCTEXT("NodeWeatherHow", "Opens when a species settles in the mountains, or after two objectives."), EEvoEventType::Colonization, NAME_None,
 			static_cast<int32>(EEvoBiome::Mountain));
-		Planetary(TEXT("Grounds"), LOCTEXT("NodeGrounds", "Grounds"), LOCTEXT("NodeGroundsDesc", "Paint sand, rock, dunes, mud or snow, where walking, digging and trails follow the ground."), FIntPoint(0, 13),
+		Planetary(TEXT("Grounds"), LOCTEXT("NodeGrounds", "Grounds"), LOCTEXT("NodeGroundsDesc", "Paint sand, rock, dunes, mud or snow, where walking, digging and trails follow the ground."),
 			{ TEXT("DA_Tool_Ground") }, LOCTEXT("NodeGroundsHow", "Opens with the first burrows, or after two objectives."), EEvoEventType::Innovation, TEXT("Digging"), -1);
-		Planetary(TEXT("Seasons"), LOCTEXT("NodeSeasons", "Sky and seasons"), LOCTEXT("NodeSeasonsDesc", "Tilt the seasons, lengthen or shorten the day and the year of the whole planet."), FIntPoint(0, 14),
+		Planetary(TEXT("Seasons"), LOCTEXT("NodeSeasons", "Sky and seasons"), LOCTEXT("NodeSeasonsDesc", "Tilt the seasons, lengthen or shorten the day and the year of the whole planet."),
 			{ TEXT("DA_Tool_Sky") }, LOCTEXT("NodeSeasonsHow", "Opens with the first migration of a herd, or after two objectives."), EEvoEventType::Migration, NAME_None, -1);
-		Planetary(TEXT("Signals"), LOCTEXT("NodeSignals", "Noises and scents"), LOCTEXT("NodeSignalsDesc", "Cover the sounds of a place, or lay a scent the wind will carry."), FIntPoint(0, 15),
+		Planetary(TEXT("Signals"), LOCTEXT("NodeSignals", "Noises and scents"), LOCTEXT("NodeSignalsDesc", "Cover the sounds of a place, or lay a scent the wind will carry."),
 			{ TEXT("DA_Tool_Noise"), TEXT("DA_Tool_Scent") }, LOCTEXT("NodeSignalsHow", "Opens when hunters live on their hunt, or after two objectives."), EEvoEventType::NewFood, TEXT("Hunting"), -1);
-		Planetary(TEXT("HeatSources"), LOCTEXT("NodeHeatSources", "Heat sources"), LOCTEXT("NodeHeatSourcesDesc", "Give off warmth or cold over a place for a while."), FIntPoint(0, 16),
+		Planetary(TEXT("HeatSources"), LOCTEXT("NodeHeatSources", "Heat sources"), LOCTEXT("NodeHeatSourcesDesc", "Give off warmth or cold over a place for a while."),
 			{ TEXT("DA_Tool_Heat") }, LOCTEXT("NodeHeatSourcesHow", "Opens when a species settles in the tundra, or after two objectives."), EEvoEventType::Colonization, NAME_None,
 			static_cast<int32>(EEvoBiome::Tundra));
 		if (bChanged) { SaveAsset(Tree); }
