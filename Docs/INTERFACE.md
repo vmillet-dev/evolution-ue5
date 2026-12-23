@@ -628,7 +628,7 @@ Pièges :
 
 - [x] **5.1, à montrer.** Une espèce est née : la scène, puis la rencontre.
 - [x] 5.2 La planète s'est tue.
-- [ ] 5.3 La fin d'un défi, gagné ou perdu.
+- [x] 5.3 La fin d'un défi, gagné ou perdu.
 - [ ] 5.4 Clore.
 
 *Fait (5.1) :* `UEvoBirthPageWidget` (`WBP_BirthPage`, arbre dans `EvoMomentsBuilder.cpp`), ouverte par `UEvoHUDWidget::ShowBirth` à chaque naissance majeure. **La scène** : le temps ralentit, la caméra va au premier de la lignée et tourne autour de lui jusqu'à le voir de trois quarts
@@ -646,6 +646,13 @@ et le registre des naissances et des morts (sauvegardé : une planète retrouvé
 la première porte qui existe est la seule lumière.
 *Écart avec la planche :* la deuxième image donne la cause mesurée et son nombre de morts (« Plus rien à manger, 17 des 28 morts »), pas un lieu : le registre ne garde pas où chacun est mort. Un retour « La planète » s'ajoute en haut à gauche, comme sur les autres pages.
 *Vérifié :* `-Checks interface_silence` (cinq formes d'écran) et `interface_silence_again` (planète quittée puis retrouvée, catastrophe, chasseurs) recomptent les morts, les naissances et le dernier à part ; onze suites voisines sans échec.
+
+*Fait (5.3) :* `UEvoVerdictPageWidget` (`WBP_VerdictPage`) remplace le bilan écrit : l'un des animaux de cette planète derrière la page, en plein jour ou le soir, presque sans couleurs ; un seul chiffre, celui de la fin ; ce qui s'est passé, quand c'est perdu ; puis le départ, le pire moment ou le sommet, le tournant et la fin.
+**Réessayer** et **Continuer librement** sont à un clic, le record à battre est dit, **Un autre défi** garde la planète et ouvre les affiches. Le cadrage de l'animal est partagé avec la naissance (`FEvoScene`), les mots avec la planète silencieuse (`EvoEndTell`).
+*Le tournant* est l'événement le plus fort juste après le pire moment (gagné) ou le sommet (perdu), dans l'histoire de la lignée du joueur ; un geste y pèse plus lourd dans une victoire, un danger dans une défaite. La page dit ce qui s'est passé alors, jamais que c'en est la raison ; un clic l'ouvre dans la chronique, et le retour ramène au même verdict.
+*Chaque but dit ce qu'il compte* (`UEvoObjective::Measure`, `GetCounted`, `GetMissing`) : animaux, descendants, terres, espèces. Les mots d'une victoire sont des données du défi (`WonTitle`, `WonLine`).
+*Écarts avec les planches :* « Le printemps est revenu » serait faux, le froid de ce défi ne repart pas : « Le froid n'a pas gagné ». La raison d'une défaite est mesurée (dernière minute, naissances et morts depuis le sommet, nombre qui montait encore), et la piste concrète est l'endroit où les survivants tiennent le mieux. « Continuer librement » s'ajoute en haut à gauche d'une défaite, comme la fiche le demande.
+*Vérifié* sur de vraies parties : `-Checks interface_verdict` (cinq formes d'écran) rejoue le long hiver perdu d'un animal, 39 sur 40, puis gagné ; `interface_verdict_others` les deux autres défis et une défaite où il ne reste personne. Les nombres sont recomptés à part, contre les courbes des espèces. Treize suites voisines passent, comme `setup.txt` et `edition`.
 
 ### Lot 6 : Observer et les photos
 

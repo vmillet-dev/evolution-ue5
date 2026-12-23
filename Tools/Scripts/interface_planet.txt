@@ -51,7 +51,7 @@ evo.CheckUI geometry
 evo.Press Escape
 wait 1
 evo.CheckUI nopage
-# A challenge that runs out of time: the page opens by itself, on the number of its last day.
+# A challenge that runs out of time: the page keeps the number of its last day.
 evo.Challenge Glaciation 600
 evo.Book planet
 wait 3.5
@@ -66,6 +66,9 @@ evo.Shot PlaneteRegles
 wait 0.4
 evo.Book close
 evo.Challenge Glaciation 1810
+wait 1
+evo.Gallery close
+evo.Book planet
 wait 3.5
 evo.CheckUI planet
 evo.CheckUI geometry

@@ -48,6 +48,9 @@ struct EVOLUTION_API FEvoChallengeRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge", meta = (MultiLine = true)) TArray<FText> Notes;
 	/** What is missing, in a few words, for the poster: "no tool of warmth". */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge") FText Handicap;
+	/** Said when it is won, large; then after the number that decided it: "animals came through the long winter." (empty: words of the goal). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge") FText WonTitle;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge") FText WonLine;
 };
 
 /** A group of creatures placed at the start of the level. */

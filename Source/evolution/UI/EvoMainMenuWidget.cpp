@@ -41,6 +41,7 @@ void UEvoMainMenuWidget::NativeConstruct()
 	ChallengesPage->OnChanged.AddUniqueDynamic(this, &ThisClass::HandlePageChanged);
 	for (UEvoPageWidget* Page : TArray<UEvoPageWidget*>{ NewWorldPage, ChallengesPage }) { Page->SetWayBack(LOCTEXT("MenuBack", "Menu")); }
 	Super::NativeConstruct();
+	if (UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>(); Game && Game->TakePosters()) { ChallengesPage->Open(); }
 }
 
 void UEvoMainMenuWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)

@@ -65,6 +65,13 @@ public:
 	/** Its pictogram there (Tools/Art/Icons). */
 	virtual FName GetSign() const { return TEXT("Star"); }
 
+	/** How many there are of what it counts, out of how many. False: it has no such number. */
+	virtual bool Measure(const UEvoSimulationSubsystem* Simulation, int32& OutHave, int32& OutNeed) const { return false; }
+	/** What that number counts, after it: "animals were alive at the end." */
+	virtual FText GetCounted(int32 Number) const { return FText::GetEmpty(); }
+	/** What is said when that many are missing: "One was missing". */
+	virtual FText GetMissing(int32 Number) const;
+
 	/** Called when it becomes active (records the start time and what the objective compares with). */
 	virtual void Activate(const UEvoSimulationSubsystem* Simulation);
 
@@ -276,6 +283,9 @@ public:
 	int32 MinMembers = 12;
 
 	virtual FText GetBrief() const override;
+	virtual bool Measure(const UEvoSimulationSubsystem* Simulation, int32& OutHave, int32& OutNeed) const override;
+	virtual FText GetCounted(int32 Number) const override;
+	virtual FText GetMissing(int32 Number) const override;
 	virtual FName GetSign() const override { return TEXT("Research"); }
 
 	int32 Count(const UEvoSimulationSubsystem* Simulation) const;
@@ -300,6 +310,9 @@ public:
 	int32 MinAnimals = 10;
 
 	virtual FText GetBrief() const override;
+	virtual bool Measure(const UEvoSimulationSubsystem* Simulation, int32& OutHave, int32& OutNeed) const override;
+	virtual FText GetCounted(int32 Number) const override;
+	virtual FText GetMissing(int32 Number) const override;
 	virtual FName GetSign() const override { return TEXT("Globe"); }
 
 	int32 Count(const UEvoSimulationSubsystem* Simulation) const;
@@ -329,6 +342,8 @@ public:
 
 	virtual FText GetBrief() const override;
 	virtual FName GetSign() const override { return bFirstLineage ? TEXT("Heart") : TEXT("FamilyAnimals"); }
+	virtual bool Measure(const UEvoSimulationSubsystem* Simulation, int32& OutHave, int32& OutNeed) const override;
+	virtual FText GetCounted(int32 Number) const override;
 
 protected:
 	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;

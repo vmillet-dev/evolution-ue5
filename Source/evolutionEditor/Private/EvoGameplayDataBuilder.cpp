@@ -2317,11 +2317,14 @@ void FEvoContentBuilder::BuildGameplayData()
 		SaveAsset(Prototype);
 	}
 	{
-		struct FPoster { const TCHAR* Name; FText Brief; FText Handicap; };
+		struct FPoster { const TCHAR* Name; FText Brief; FText Handicap; FText WonTitle; FText WonLine; };
 		const FPoster Posters[] = {
-			{ TEXT("Glaciation"), LOCTEXT("GlaciationBrief", "Almost a degree lost each minute, and nothing to warm the planet again."), LOCTEXT("GlaciationHandicap", "no tool of warmth") },
-			{ TEXT("Archipelago"), LOCTEXT("ArchipelagoBrief", "Scattered islands, a single herd. Carry life from shore to shore, distance will do the rest."), LOCTEXT("ArchipelagoHandicap", "the sea cannot be moved") },
-			{ TEXT("Refuge"), LOCTEXT("RefugeBrief", "Sixteen animals, the last of their lineage, on a burning planet. Two hunters are after them."), LOCTEXT("RefugeHandicap", "no herd to release") } };
+			{ TEXT("Glaciation"), LOCTEXT("GlaciationBrief", "Almost a degree lost each minute, and nothing to warm the planet again."), LOCTEXT("GlaciationHandicap", "no tool of warmth"),
+				LOCTEXT("GlaciationWon", "The cold did not win"), LOCTEXT("GlaciationWonLine", "animals came through the long winter.") },
+			{ TEXT("Archipelago"), LOCTEXT("ArchipelagoBrief", "Scattered islands, a single herd. Carry life from shore to shore, distance will do the rest."), LOCTEXT("ArchipelagoHandicap", "the sea cannot be moved"),
+				LOCTEXT("ArchipelagoWon", "Life has reached the islands"), LOCTEXT("ArchipelagoWonLine", "species were born here.") },
+			{ TEXT("Refuge"), LOCTEXT("RefugeBrief", "Sixteen animals, the last of their lineage, on a burning planet. Two hunters are after them."), LOCTEXT("RefugeHandicap", "no herd to release"),
+				LOCTEXT("RefugeWon", "The lineage goes on"), LOCTEXT("RefugeWonLine", "descendants of the first sixteen.") } };
 		for (const FPoster& One : Posters)
 		{
 			const FString Path = FString::Printf(TEXT("/Game/Data/Levels/DA_Challenge_%s"), One.Name);
@@ -2330,6 +2333,8 @@ void FEvoContentBuilder::BuildGameplayData()
 			bool bChanged = false;
 			if (Level->Brief.IsEmpty()) { Level->Brief = One.Brief; bChanged = true; }
 			if (Level->Challenge.Handicap.IsEmpty()) { Level->Challenge.Handicap = One.Handicap; bChanged = true; }
+			if (Level->Challenge.WonTitle.IsEmpty()) { Level->Challenge.WonTitle = One.WonTitle; bChanged = true; }
+			if (Level->Challenge.WonLine.IsEmpty()) { Level->Challenge.WonLine = One.WonLine; bChanged = true; }
 			const FString Picture = FString::Printf(TEXT("/Game/UI/Posters/T_Poster_%s"), One.Name);
 			if (Level->Poster.IsNull() && AssetExists(*Picture)) { Level->Poster = LoadAsset<UTexture2D>(*Picture); bChanged = true; }
 			if (bChanged) { SaveAsset(Level); }

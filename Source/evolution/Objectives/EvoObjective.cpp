@@ -403,6 +403,28 @@ FText UEvoObjective_BornSpecies::GetBrief() const { return FText::Format(LOCTEXT
 
 FText UEvoObjective_Lands::GetBrief() const { return FText::Format(LOCTEXT("LandsBrief", "{0} {0}|plural(one=land,other=lands), {1} animals on each"), RequiredLands, MinAnimals); }
 
+FText UEvoObjective::GetMissing(int32 Number) const { return Number == 1 ? LOCTEXT("MissingOne", "One was missing") : FText::Format(LOCTEXT("MissingSome", "{0} were missing"), FText::AsNumber(Number)); }
+
+bool UEvoObjective_BornSpecies::Measure(const UEvoSimulationSubsystem* Simulation, int32& OutHave, int32& OutNeed) const { OutHave = Count(Simulation); OutNeed = RequiredSpecies; return true; }
+FText UEvoObjective_BornSpecies::GetCounted(int32 Number) const { return FText::Format(LOCTEXT("BornCounted", "{0}|plural(one=species was born here.,other=species were born here.)"), Number); }
+FText UEvoObjective_BornSpecies::GetMissing(int32 Number) const { return FText::Format(LOCTEXT("BornMissing", "{0}|plural(one=One species was missing,other={0} species were missing)"), Number); }
+
+bool UEvoObjective_Lands::Measure(const UEvoSimulationSubsystem* Simulation, int32& OutHave, int32& OutNeed) const { OutHave = Count(Simulation); OutNeed = RequiredLands; return true; }
+FText UEvoObjective_Lands::GetCounted(int32 Number) const { return FText::Format(LOCTEXT("LandsCounted", "{0}|plural(one=land is inhabited.,other=lands are inhabited.)"), Number); }
+FText UEvoObjective_Lands::GetMissing(int32 Number) const { return FText::Format(LOCTEXT("LandsMissing", "{0}|plural(one=One land was missing,other={0} lands were missing)"), Number); }
+
+bool UEvoObjective_Endure::Measure(const UEvoSimulationSubsystem* Simulation, int32& OutHave, int32& OutNeed) const
+{
+	OutHave = !Simulation ? 0 : bFirstLineage ? Simulation->CountFirstLineage() : Simulation->GetTotalPopulation();
+	OutNeed = MinAnimals;
+	return true;
+}
+
+FText UEvoObjective_Endure::GetCounted(int32 Number) const
+{
+	return FText::Format(bFirstLineage ? LOCTEXT("LineageCounted", "{0}|plural(one=descendant of the first herd was alive.,other=descendants of the first herd were alive.)") : LOCTEXT("AliveCounted", "{0}|plural(one=animal was alive.,other=animals were alive.)"), Number);
+}
+
 FText UEvoObjective_Endure::GetBrief() const
 {
 	return FText::Format(bFirstLineage ? LOCTEXT("EndureLineageBrief", "{0} descendants at the end") : LOCTEXT("EndureBrief", "{0} animals alive at the end"), MinAnimals);

@@ -288,6 +288,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `evo.CheckMoment`, `evo.Birth again|all|type`, `evo.UntilSplit Any`, captures `birth_views`, cost `interface_birth_cost.txt`.
   Nothing lives any more: `UEvoSilencePageWidget` over `EvoEndTell` (`Read`: the last fall, from the event chain and the registry of lives; `Steps`, `FindBefore`), `ShowSilence`, `SetFrozenLook(bool, seconds)`. Pictograms asked for by name must be in a `GetSigns()` read by `EvoStyleBuilder` (category Style).
   Checks `-Checks interface_silence`, `interface_silence_again`, `evo.Winter`, `evo.EndBy <cause>`.
+  End of a challenge: `UEvoVerdictPageWidget` over `EvoEndTell::ReadVerdict` (`ShowReport` opens it); a new kind of goal overrides `Measure` / `GetCounted` / `GetMissing`, a new challenge gives `WonTitle` / `WonLine`. `FEvoScene` frames an animal for any scene. Checks `-Checks interface_verdict`,
+  `interface_verdict_others`, `evo.Challenge <name> [seconds] [seed] [care]` (care: the simple player of the bench).
   Tree of life: `UEvoTreeOfLife` (one Slate widget, places by `FEvoTreeLayout`: no branch ever crosses another) in `UEvoLineagePageWidget` (`ShowLineage`; three forms at the scale of `MeasureForm`), checks `-Checks interface_tree`, `evo.Tree`.
   Comparison: `UEvoComparisonPageWidget` (`ShowComparison`) over `EvoCompareTell::Read` (who wins, lines sorted by gap), checks `-Checks interface_compare`, `evo.Twins`, `evo.Compare`. Pictures of the world itself: `UEvoPhotoSubsystem::Take`
   (the camera of the player leaves behind a page that hides the world, frames an animal, comes back exactly where it was; `Cancel` when the page closes).

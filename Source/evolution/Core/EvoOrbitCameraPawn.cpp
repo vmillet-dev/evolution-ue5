@@ -28,9 +28,9 @@ AEvoOrbitCameraPawn::AEvoOrbitCameraPawn()
 	SetCanBeDamaged(false);
 }
 
-void AEvoOrbitCameraPawn::SetFrozenLook(bool bFrozen, float Seconds)
+void AEvoOrbitCameraPawn::SetFrozenLook(bool bFrozen, float Seconds, float Part)
 {
-	FrozenWanted = bFrozen ? 1.f : 0.f;
+	FrozenWanted = bFrozen ? FMath::Clamp(Part, 0.f, 1.f) : 0.f;
 	FrozenPace = Seconds > 0.f ? 1.f / Seconds : 0.f;
 	// At once: the engine may be paused, and this pawn with it.
 	if (FrozenPace <= 0.f) { Frozen = FrozenWanted; ApplyFrozen(); }

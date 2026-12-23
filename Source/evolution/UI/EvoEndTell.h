@@ -1,4 +1,4 @@
-// Evolution — how it ended, in words: the last fall of the living, from its first cause to the last animal.
+// Evolution — how it ended, in words: the last fall of the living, from its first cause to the last animal; and how a challenge was decided.
 
 #pragma once
 
@@ -46,8 +46,49 @@ struct FEvoFallStep
 	int32 SpeciesId = INDEX_NONE;
 };
 
+/** One of the moments of a challenge, along its line. */
+struct FEvoVerdictPoint
+{
+	enum class EKind : uint8 { Start, Worst, Peak, Turning, End };
+	EKind Kind = EKind::Start;
+	float Time = 0.f;
+	int32 Alive = 0;
+	FText Title;
+	FText Line;
+	UTexture2D* Sign = nullptr;
+};
+
+/** How a challenge was decided: one number, one sentence, and the moment when it turned. */
+struct FEvoVerdict
+{
+	bool bValid = false;
+	bool bWon = false;
+	FText Kicker;
+	FText Title;
+	/** The number that decided it, out of how many (Need 0: there is none), and what it counts. */
+	int32 Have = 0;
+	int32 Need = 0;
+	FText Counted;
+	FText Needed;
+	/** What happened, when it is lost. */
+	FText Story;
+	/** What to beat. */
+	FText Record;
+	/** In the order of time. */
+	TArray<FEvoVerdictPoint> Points;
+	/** Moment of the chronicle where it turned (INDEX_NONE: nothing happened then). */
+	int32 Turning = INDEX_NONE;
+};
+
 namespace EvoEndTell
 {
+	/** Read on the day it is decided. */
+	FEvoVerdict ReadVerdict(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation);
+	/** Somebody of the main species, grown up, in its largest herd: who the end of a challenge is told with (INDEX_NONE: nobody lives). */
+	int32 FindWitness(const UEvoSimulationSubsystem& Simulation);
+	/** Every change of the number of the living until then: when, and how many afterwards (bLineage: the descendants of the first species only). */
+	TArray<FVector2f> CountAlong(const UEvoSimulationSubsystem& Simulation, bool bLineage, float Until);
+
 	/** Nothing lives on this planet any more, and something did. */
 	bool IsSilent(const UEvoSimulationSubsystem& Simulation);
 	FEvoFall Read(const UEvoSimulationSubsystem& Simulation);

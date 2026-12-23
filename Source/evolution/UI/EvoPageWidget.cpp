@@ -76,10 +76,10 @@ void UEvoPageWidget::PlaceFigure(UEvoFigure& Figure, float Room, float MaxRoom, 
 	if (auto* Frame = Cast<UCanvasPanelSlot>(Figure.Slot)) { Frame->SetPosition(FVector2D(FMath::Min(Room, MaxRoom) * 0.5f, FMath::Max(Top, Ground - Tall))); }
 }
 
-UTexture2D* UEvoPageWidget::MakeFade(const FLinearColor& Colour, TConstArrayView<FVector2f> Stops)
+UTexture2D* UEvoPageWidget::MakeFade(const FLinearColor& Colour, TConstArrayView<FVector2f> Stops, bool bAcross)
 {
 	constexpr int32 Tall = 256;
-	UTexture2D* Out = UTexture2D::CreateTransient(1, Tall, PF_B8G8R8A8);
+	UTexture2D* Out = UTexture2D::CreateTransient(bAcross ? Tall : 1, bAcross ? 1 : Tall, PF_B8G8R8A8);
 	if (!Out || Stops.IsEmpty()) { return Out; }
 	Out->SRGB = true;
 	Out->Filter = TF_Bilinear;

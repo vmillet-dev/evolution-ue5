@@ -1,0 +1,37 @@
+# Interface refresh, lot 5 (step 5.3): a challenge lost by one animal, then won. The number of the last day, what happened, the moment when it turned and the way back to it. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_verdict
+evo.CarryScript
+wait 3
+evo.FreeEvolution 0
+evo.Challenge Glaciation 1810
+wait 4
+evo.CheckMoment verdict lost
+evo.CheckUI geometry
+evo.Shot DefiPerdu
+wait 0.5
+# The turning point in the chronicle, then back to the same verdict.
+evo.Click OtherButton
+wait 1.5
+evo.CheckMoment closed
+evo.CheckUI geometry
+evo.Press Escape
+wait 2
+evo.CheckMoment verdict lost
+# Try again: one click, the first day.
+evo.UIState
+evo.Click MainButton
+wait 3
+evo.CheckUI restarted
+# Won, with the simple player of the bench.
+evo.Challenge Glaciation 1800 24757 care
+wait 4
+evo.CheckMoment verdict won
+evo.CheckUI geometry
+evo.Shot DefiGagne
+wait 0.5
+# Going on freely: time starts again, the page does not come back.
+evo.Press Escape
+wait 1.5
+evo.CheckUI running
+evo.CheckUI geometry
+evo.Quit

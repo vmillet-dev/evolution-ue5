@@ -115,8 +115,8 @@ public:
 	 *  height, another lift). Then goes back where it was, to the animal it followed, unless the player has moved meanwhile. */
 	void SetWholeView(bool bWhole, float InAltitude = 0.f, float InLift = -1.f);
 
-	/** Behind the pause menu the world loses its colours, like a photograph. Seconds: little by little, when nothing lives any more. */
-	void SetFrozenLook(bool bFrozen, float Seconds = 0.f);
+	/** Behind the pause menu the world loses its colours, like a photograph. Seconds: little by little, when nothing lives any more. Part: not all of them (0 to 1). */
+	void SetFrozenLook(bool bFrozen, float Seconds = 0.f, float Part = 1.f);
 	/** How much of its colours the world has lost, from 0 to 1. */
 	float GetFrozen() const { return Frozen; }
 

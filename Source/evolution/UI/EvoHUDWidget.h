@@ -97,6 +97,7 @@ public:
 	/** Nothing lives any more: how it happened, and what can follow. By itself once, then from the bottom line. */
 	UFUNCTION() void ShowSilence();
 	class UEvoSilencePageWidget* GetSilencePage() const { return SilencePage; }
+	class UEvoVerdictPageWidget* GetVerdictPage() const { return VerdictPage; }
 	/** Opens the book of the planet on a page (the other dialogs close). */
 	void ShowBook(EEvoBookPage Page, int32 Subject = INDEX_NONE);
 	/** The ideas for a choice that waits. False: none waits, or it was put off (until the next milestone, unless asked anyway). */
@@ -292,6 +293,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoOpenedPageWidget> OpenedPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoBirthPageWidget> BirthPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoSilencePageWidget> SilencePage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoVerdictPageWidget> VerdictPage;
 
 	/** Seconds the mouse rests on a piece before it is explained. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interface", meta = (ClampMin = "0"))

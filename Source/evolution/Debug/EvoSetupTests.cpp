@@ -19,6 +19,7 @@
 #include "UI/EvoGameTell.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoChallengesPageWidget.h"
+#include "UI/EvoVerdictPageWidget.h"
 #include "UI/EvoMainMenuWidget.h"
 #include "UI/EvoNewWorldPageWidget.h"
 #include "Blueprint/UserWidget.h"
@@ -249,8 +250,10 @@ namespace EvoSetupTests
 			R.Sim->RunHeadless(60.f * Level->Challenge.MinutesLimit + 20.f);
 			const FEvoGameSetup End = R.Sim->GetSetup();
 			R.Check(End.Outcome != EEvoGameOutcome::Running && End.EndTime <= 60.f * Level->Challenge.MinutesLimit + 5.f, TEXT("the challenge never ends"));
-			const FString Report = R.Player && R.Player->GetHUDWidget() ? R.Player->GetHUDWidget()->GetBook()->GetDetailText() : FString();
-			R.Check(Report.Contains(Level->Objectives[0]->Description.ToString()), TEXT("the report does not open"));
+			// The page of the verdict opens by itself: which challenge, and out of how many.
+			const UEvoVerdictPageWidget* Verdict = R.Player && R.Player->GetHUDWidget() ? R.Player->GetHUDWidget()->GetVerdictPage() : nullptr;
+			const FString Report = Verdict && Verdict->IsOpen() ? Verdict->Read().Replace(TEXT("\n"), TEXT(" | ")) : FString();
+			R.Check(Report.Contains(Level->Title.ToString()) && Report.Contains(FString::FromInt(Verdict->GetVerdict().Need)), TEXT("the report does not open"));
 			UE_LOG(LogEvolution, Display, TEXT("    without a player: %s (%d) at %.1f min, %d alive | %s"), End.Outcome == EEvoGameOutcome::Won ? TEXT("won") : TEXT("lost"), int32(End.Reason), End.EndTime / 60.f, R.Sim->GetTotalPopulation(), *Report.Replace(TEXT("\n"), TEXT(" | ")).Left(420));
 			R.Check(R.Saves->SaveWorldToSlot(R.World, TEXT("EvoEditTest")) && R.Saves->LoadWorldFromSlot(R.World, TEXT("EvoEditTest")), TEXT("save or load"));
 			R.Check(R.Sim->GetSetup().Outcome == End.Outcome && R.Sim->GetSetup().EndTime == End.EndTime, TEXT("the outcome is lost by the save"));
@@ -331,6 +334,53 @@ namespace EvoSetupTests
 			UE_LOG(LogEvolution, Display, TEXT("evo.TestSetup %s: %s"), *Step, R.bOK ? TEXT("PASSED") : TEXT("FAILED"));
 		}));
 
+	/** One step at a time: a game stops on the very step that decides it. */
+	static void RunUntilDecided(FRig& R, float Seconds)
+	{
+		const float Step = R.Sim->GetStepDuration();
+		for (int32 Left = FMath::RoundToInt(Seconds / Step); Left > 0 && R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running; --Left) { R.Sim->RunHeadless(Step); }
+	}
+
+	/** That many minutes of a challenge: with bCare, a simple player who reads the maps, sows, waters, carries herds and chooses nodes within the energy allowed. Gives the number of gestures. */
+	static int32 PlayThrough(FRig& R, UEvoLevelDefinition& Level, bool bCare, int32 Minutes)
+	{
+		int32 Gestures = 0;
+		for (int32 Minute = 0; Minute < Minutes && R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running; ++Minute)
+		{
+			R.Powers->RestoreEnergy(0.f);
+			if (bCare)
+			{
+				const TArray<uint16>& Counts = R.Sim->GetCreatureCounts();
+				int32 Herd = 0;
+				for (int32 Cell = 0; Cell < Counts.Num(); ++Cell) { if (Counts[Cell] > Counts[Herd]) { Herd = Cell; } }
+				const auto* Lands = Cast<UEvoObjective_Lands>(R.Goals->GetCurrentObjective());
+				if (Lands && Minute > 2)
+				{
+					// Carries life to the greenest land that has none.
+					TMap<int32, int32> Animals;
+					for (const FEvoCreature& C : R.Sim->GetCreatures()) { ++Animals.FindOrAdd(R.Sim->GetLandId(C.Cell)); }
+					int32 Best = INDEX_NONE;
+					for (int32 Cell = 0; Cell < Counts.Num(); ++Cell)
+					{
+						if (R.Sim->IsCellLayerOpen(Cell, 0) && R.Sim->GetLandSize(Cell) > 25 && Animals.FindRef(R.Sim->GetLandId(Cell)) < 4 && (Best == INDEX_NONE || R.Sim->GetBiomass()[Cell] > R.Sim->GetBiomass()[Best])) { Best = Cell; }
+					}
+					Gestures += Best != INDEX_NONE && R.Use(TEXT("DA_Power_Life"), Best);
+				}
+				if (Level.Challenge.bLineageMustSurvive && Minute % 4 == 0) { Gestures += R.Use(TEXT("DA_Power_Sanctuary"), Herd, 3.f); }
+				Gestures += R.Use(TEXT("DA_Power_Rain"), Herd, 3.f);
+				Gestures += R.Use(TEXT("DA_Power_Seed"), Herd, 3.f);
+				while (R.Sim->GetResearch().Choices > 0)
+				{
+					const FEvoResearchNode* Pick = nullptr;
+					for (const FEvoResearchNode& Node : Level.ResearchTree->Nodes) { if (R.Sim->CanChooseNode(Node.Id)) { Pick = &Node; break; } }
+					if (!Pick || !R.Sim->ChooseNode(Pick->Id)) { break; }
+				}
+			}
+			RunUntilDecided(R, 60.f);
+		}
+		return Gestures;
+	}
+
 	/**
 	 * Is a challenge neither won by itself nor lost whatever one does? Plays it on several seeds without a player, then with a
 	 * simple one who reads the maps, sows, waters, carries herds and chooses nodes within the energy allowed.
@@ -354,41 +404,7 @@ namespace EvoSetupTests
 				FEvoGameSetup Setup;
 				Setup.Seed = Index == 0 ? Level->Seed : 1000 + Index * 7919;
 				R.Start(Level, Setup);
-				const int32 Minutes = FMath::CeilToInt(Level->Challenge.MinutesLimit);
-				int32 Gestures = 0;
-				for (int32 Minute = 0; Minute < Minutes && R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running; ++Minute)
-				{
-					R.Powers->RestoreEnergy(0.f);
-					if (Care)
-					{
-						const TArray<uint16>& Counts = R.Sim->GetCreatureCounts();
-						int32 Herd = 0;
-						for (int32 Cell = 0; Cell < Counts.Num(); ++Cell) { if (Counts[Cell] > Counts[Herd]) { Herd = Cell; } }
-						const auto* Lands = Cast<UEvoObjective_Lands>(R.Goals->GetCurrentObjective());
-						if (Lands && Minute > 2)
-						{
-							// Carries life to the greenest land that has none.
-							TMap<int32, int32> Animals;
-							for (const FEvoCreature& C : R.Sim->GetCreatures()) { ++Animals.FindOrAdd(R.Sim->GetLandId(C.Cell)); }
-							int32 Best = INDEX_NONE;
-							for (int32 Cell = 0; Cell < Counts.Num(); ++Cell)
-							{
-								if (R.Sim->IsCellLayerOpen(Cell, 0) && R.Sim->GetLandSize(Cell) > 25 && Animals.FindRef(R.Sim->GetLandId(Cell)) < 4 && (Best == INDEX_NONE || R.Sim->GetBiomass()[Cell] > R.Sim->GetBiomass()[Best])) { Best = Cell; }
-							}
-							Gestures += Best != INDEX_NONE && R.Use(TEXT("DA_Power_Life"), Best);
-						}
-						if (Level->Challenge.bLineageMustSurvive && Minute % 4 == 0) { Gestures += R.Use(TEXT("DA_Power_Sanctuary"), Herd, 3.f); }
-						Gestures += R.Use(TEXT("DA_Power_Rain"), Herd, 3.f);
-						Gestures += R.Use(TEXT("DA_Power_Seed"), Herd, 3.f);
-						while (R.Sim->GetResearch().Choices > 0)
-						{
-							const FEvoResearchNode* Pick = nullptr;
-							for (const FEvoResearchNode& Node : Level->ResearchTree->Nodes) { if (R.Sim->CanChooseNode(Node.Id)) { Pick = &Node; break; } }
-							if (!Pick || !R.Sim->ChooseNode(Pick->Id)) { break; }
-						}
-					}
-					R.Sim->RunHeadless(60.f);
-				}
+				const int32 Gestures = PlayThrough(R, *Level, Care != 0, FMath::CeilToInt(Level->Challenge.MinutesLimit));
 				R.Sim->RunHeadless(5.f);
 				const FEvoGameSetup& End = R.Sim->GetSetup();
 				Won += End.Outcome == EEvoGameOutcome::Won;
@@ -477,7 +493,7 @@ namespace EvoSetupTests
 		}));
 
 	/** Plays a challenge without a player for a while, on a disposable game (captures of its panel and of its report). */
-	static FAutoConsoleCommandWithWorldAndArgs PlayCommand(TEXT("evo.Challenge"), TEXT("evo.Challenge Archipelago|Glaciation|Refuge [seconds]"),
+	static FAutoConsoleCommandWithWorldAndArgs PlayCommand(TEXT("evo.Challenge"), TEXT("evo.Challenge Archipelago|Glaciation|Refuge [seconds] [seed] [care]: care plays it with the simple player of evo.BenchChallenge"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			FRig R;
@@ -489,9 +505,12 @@ namespace EvoSetupTests
 				R.Saves->RecordsName = TEXT("EvoTestRecords");
 				UEvoLevelDefinition* Level = Soft.LoadSynchronous();
 				FEvoGameSetup Setup;
-				Setup.Seed = Level->Seed;
+				Setup.Seed = Args.IsValidIndex(2) ? FCString::Atoi(*Args[2]) : Level->Seed;
+				const float Seconds = Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 60.f;
 				R.Start(Level, Setup);
-				R.Sim->RunHeadless(Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 60.f);
+				if (Args.Contains(TEXT("care"))) { PlayThrough(R, *Level, true, FMath::CeilToInt(Seconds / 60.f)); RunUntilDecided(R, 5.f); }
+				// Until it is decided, not a step further: the game stops there too.
+				else { RunUntilDecided(R, Seconds); }
 				R.Saves->RecordsName = Records_;
 			}
 		}));

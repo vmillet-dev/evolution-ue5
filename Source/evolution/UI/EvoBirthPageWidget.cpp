@@ -133,7 +133,7 @@ void UEvoBirthPageWidget::Begin(const FBirth& Birth)
 	if (!bAway) { Before = Camera->GetPlace(); bAway = true; }
 	// The animal met before, if there was one: its card has no place here.
 	Player->SelectCreature(INDEX_NONE);
-	if (Animal != INDEX_NONE) { Look(true); }
+	if (Animal != INDEX_NONE) { Scene.Look(*Player, Animal, true); }
 	else if (Place != INDEX_NONE) { Camera->FocusOnLocation(Player->GetPlanet()->GetCellWorldPosition(Place), 0.2f); }
 	bWaits = UEvoOptions::Values().bStopTime;
 	if (!Simulation->IsPaused())
@@ -147,66 +147,6 @@ void UEvoBirthPageWidget::Begin(const FBirth& Birth)
 	// Return says "Get to know it"; what the page does not hear goes on to the game.
 	SetIsFocusable(true);
 	SetKeyboardFocus();
-}
-
-int32 UEvoBirthPageWidget::CountBefore(const FVector& Feet, const FVector& Away, float Distance, float Half) const
-{
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
-	const AEvoPlanet* Planet = GetEvoController()->GetPlanet();
-	const FEvoCreature* She = Simulation->FindCreature(Animal);
-	const FEvoHexGrid& Grid = Simulation->GetGrid();
-	const float Near = FMath::Cos(3.f * Grid.GetMeanCellAngle());
-	int32 Count = 0;
-	for (const FEvoCreature& C : Simulation->GetCreatures())
-	{
-		FVector There;
-		if (!C.bAlive || C.Id == Animal || !She || (Grid.GetCellCenter(C.Cell) | Grid.GetCellCenter(She->Cell)) < Near || !Planet->GetCreatureLocation(C.Id, There)) { continue; }
-		const FVector From = There - Feet;
-		const double Nearer = -(From | Away);
-		Count += Nearer > 0.3 * Half && Nearer < Distance && (From + Nearer * Away).Size() < 0.9 * Half;
-	}
-	return Count;
-}
-
-void UEvoBirthPageWidget::Look(bool bFirst)
-{
-	const AEvoPlayerController* Player = GetEvoController();
-	const AEvoPlanet* Planet = Player ? Player->GetPlanet() : nullptr;
-	AEvoOrbitCameraPawn* Camera = Player ? Player->GetCameraPawn() : nullptr;
-	FVector Feet, Heading;
-	float Ahead = 0.f, Behind = 0.f, Top = 0.f;
-	if (!Camera || !Planet || !Planet->GetCreatureLocation(Animal, Feet) || !Planet->GetCreatureRenderer()->GetCreatureReach(Animal, Ahead, Behind, Top) || !Planet->GetCreatureRenderer()->GetCreatureHeading(Animal, Heading)) { return; }
-	const FVector Up = (Feet - Planet->GetPlanetCenter()).GetSafeNormal(), Across = FVector::CrossProduct(Up, Heading);
-	// What the camera sees at a distance of one: the width, and the height on the screen of now.
-	int32 Width = 0, Tall = 0;
-	Player->GetViewportSize(Width, Tall);
-	const FMinimalViewInfo Seen = Player->PlayerCameraManager->GetCameraCacheView();
-	const FRotationMatrix Axes(Seen.Rotation);
-	const FVector Point = Seen.Location + 100. * Axes.GetScaledAxis(EAxis::X);
-	FVector2D Middle, Beside;
-	if (Width <= 0 || Tall <= 0 || !Player->ProjectWorldLocationToScreen(Point, Middle) || !Player->ProjectWorldLocationToScreen(Point + 10. * Axes.GetScaledAxis(EAxis::Y), Beside)) { return; }
-	const double Pixels = FMath::Max(10. * (Beside.X - Middle.X), 1.), Wide = Width / Pixels, High = Tall / Pixels;
-	auto Away = [&](double InSide, double InTowards) { return FVector(-InTowards * Heading - InSide * FMath::Sqrt(1. - InTowards * InTowards) * Across); };
-	AEvoOrbitCameraPawn::FCloseUp View;
-	View.Distance = float(FMath::Max(0.87 * (Ahead + Behind) / (SceneWidth * Wide), Top / (SceneHeight * High)));
-	View.Clear = 0.5f * FMath::Max(Ahead + Behind, Top);
-	if (bFirst)
-	{
-		int32 Least = MAX_int32;
-		for (const double T : { 0.5, 0.2, 0.75 })
-		{
-			for (const double S : { 1., -1. })
-			{
-				const int32 Count = CountBefore(Feet, Away(S, T), View.Distance, 0.5f * (Ahead + Behind));
-				if (Count < Least) { Least = Count; Flank = S; Facing = T; }
-			}
-		}
-	}
-	// She stands whole a little to the right and above the words.
-	View.Aside = FVector2D(-0.07 * Wide + 0.5 * Flank * FMath::Sqrt(1. - Facing * Facing) * (Ahead - Behind) / View.Distance, 0.45 * Top / View.Distance - 0.1 * High);
-	View.Away = Away(Flank, Facing);
-	if (const UEvoPhotoSubsystem* Photos = bFirst ? UEvoPhotoSubsystem::Get(this) : nullptr) { Photos->LightUp(Up, View.Away, UEvoOptions::Values().bCalm ? 0.f : 0.9f); }
-	Camera->FollowClose(Animal, View);
 }
 
 void UEvoBirthPageWidget::Settle()
@@ -246,11 +186,7 @@ void UEvoBirthPageWidget::Settle()
 void UEvoBirthPageWidget::OnClosed()
 {
 	Ended = FPlatformTime::Seconds();
-	if (const AEvoPlayerController* Player = GetEvoController())
-	{
-		if (AEvoOrbitCameraPawn* Camera = Player->GetCameraPawn()) { Camera->EndClose(); }
-	}
-	if (const UEvoPhotoSubsystem* Photos = UEvoPhotoSubsystem::Get(this)) { Photos->EndLight(UEvoOptions::Values().bCalm ? 0.f : 0.9f); }
+	if (const AEvoPlayerController* Player = GetEvoController()) { FEvoScene::End(*Player); }
 	if (FSlateApplication::IsInitialized()) { FSlateApplication::Get().SetAllUserFocusToGameViewport(); }
 }
 
@@ -414,7 +350,7 @@ void UEvoBirthPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaTim
 		return;
 	}
 	// She may turn while the camera is on its way; afterwards it keeps its side.
-	if (Age < 1.5f) { Look(); }
+	if (const AEvoPlayerController* Player = Age < 1.5f ? GetEvoController() : nullptr) { Scene.Look(*Player, Animal); }
 	DrawRings();
 	TopBand->SetRenderTranslation(FVector2D(0.f, -74.f * (1.f - Come(0.f, 0.5f))));
 	Shade->SetRenderOpacity(Come(0.f, 0.6f));

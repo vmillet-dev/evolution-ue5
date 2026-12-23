@@ -2,6 +2,7 @@
 
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoSilencePageWidget.h"
+#include "UI/EvoVerdictPageWidget.h"
 #include "UI/EvoBirthPageWidget.h"
 #include "UI/EvoKeys.h"
 #include "UI/EvoIdeasPageWidget.h"
@@ -237,7 +238,7 @@ void UEvoHUDWidget::ApplyShelf()
 
 // ------------------------------------------------------------------------------------------------ Dialogs
 
-TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage, LineagePage, ComparisonPage, Book, IdeasPage, OpenedPage, BirthPage, SilencePage }; }
+TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage, LineagePage, ComparisonPage, Book, IdeasPage, OpenedPage, BirthPage, SilencePage, VerdictPage }; }
 
 bool UEvoHUDWidget::IsPageOpen() const { return GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen(); }); }
 
@@ -323,7 +324,10 @@ void UEvoHUDWidget::ShowReport()
 {
 	if (UEvoSimulationSubsystem* Simulation = GetSimulation()) { Simulation->SetTimeSpeed(EEvoTimeSpeed::Paused); }
 	if (const UGameInstance* Instance = GetGameInstance()) { Instance->GetSubsystem<UEvoSaveSubsystem>()->RecordGame(this); }
-	ShowBook(EEvoBookPage::Planet, 0);
+	// Whatever was being read, a challenge ends only once.
+	MakeRoom();
+	ClosePages();
+	VerdictPage->Present();
 }
 
 void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
@@ -1030,7 +1034,7 @@ void UEvoHUDWidget::UpdateAim(const FEvoProjector& View, float InDeltaTime, TArr
 	{
 		// Behind the page that names the planet, and above the tool that moves its sky.
 		const UEvoPlanetViewWidget* Whole = Book->ShowsPlanet() ? Book->GetPlanetView() : nullptr;
-		const bool bSilence = SilencePage->IsOpen();
+		const bool bSilence = SilencePage->IsOpen() || (VerdictPage->IsOpen() && VerdictPage->ShowsPlanet());
 		Camera->SetWholeView(bSky || Whole || bSilence, bSilence ? SilencePage->WholeAltitude : Whole ? Whole->WholeAltitude : 0.f, bSilence ? SilencePage->WholeLift : Whole ? Whole->WholeLift : -1.f);
 	}
 	if (bTells && ToldStakes != Controller->GetStakesSerial())

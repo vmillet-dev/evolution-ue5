@@ -14,6 +14,11 @@
 #include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoNames.h"
 #include "UI/EvoSilencePageWidget.h"
+#include "UI/EvoVerdictPageWidget.h"
+#include "UI/EvoChronicleTell.h"
+#include "Objectives/EvoLevelDefinition.h"
+#include "Objectives/EvoObjective.h"
+#include "Objectives/EvoObjectiveSubsystem.h"
 #include "Powers/EvoPowerAction.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
@@ -159,6 +164,60 @@ namespace EvoMomentTests
 			for (int32 I = 0; I < Page->GetDoors().Num(); ++I) { if (TextOf(*Page, FString::Printf(TEXT("DoorTitle%d"), I)).IsEmpty() || TextOf(*Page, FString::Printf(TEXT("DoorLine%d"), I)).IsEmpty()) { Fail(FString::Printf(TEXT("door %d says nothing"), I)); } }
 			UE_LOG(LogEvolution, Display, TEXT("  doors: %s \"%s\" (%s); kept at %.0f s with %d animals"), *Doors, *TextOf(*Page, TEXT("DoorTitle0")), *TextOf(*Page, TEXT("DoorLine0")), Card ? Card->Seconds : -1.f, Card ? Card->Individuals : 0);
 		}
+		else if (Mode == TEXT("verdict"))
+		{
+			const UEvoVerdictPageWidget* Page = HUD->GetVerdictPage();
+			const FEvoVerdict& V = Page->GetVerdict();
+			const UEvoLevelDefinition* Level = Sim->GetLevel();
+			if (!Page->IsOpen() || !V.bValid || !Level) { Why = TEXT("no verdict"); return false; }
+			const bool bWon = First == TEXT("won");
+			const UEvoObjectiveSubsystem* Goals = UEvoObjectiveSubsystem::Get(World);
+			if (V.bWon != bWon || (Sim->GetSetup().Outcome == EEvoGameOutcome::Won) != bWon) { Fail(TEXT("the wrong verdict")); }
+			if (!TextOf(*Page, TEXT("KickerText")).Contains(Level->Title.ToString()) || TextOf(*Page, TEXT("TitleText")).IsEmpty()) { Fail(TEXT("it does not say of what")); }
+			// One number, that of the last day, counted again.
+			const UEvoObjective* Goal = bWon ? Level->Objectives.Last().Get() : Level->Objectives[Goals->GetCurrentObjectiveIndex()].Get();
+			const UEvoObjective_Endure* Endure = Cast<UEvoObjective_Endure>(Goal);
+			const bool bLineage = Endure && Endure->bFirstLineage;
+			int32 Alive = 0;
+			for (const FEvoCreature& C : Sim->GetCreatures()) { Alive += C.bAlive && (!bLineage || Sim->FindSpecies(C.SpeciesId)->LineageId == Sim->GetAllSpecies()[0].LineageId); }
+			const FString Said = TextOf(*Page, bWon ? TEXT("WonNumber") : TEXT("LostNumber"));
+			if (Said != FText::AsNumber(V.Have).ToString() || (Endure && (V.Have != Alive || V.Need != Endure->MinAnimals)) || (bWon ? V.Have < V.Need : V.Have >= V.Need)) { Fail(FString::Printf(TEXT("it says %s, %d of %d, for %d alive"), *Said, V.Have, V.Need, Alive)); }
+			if (!bWon && Sim->GetSetup().Reason == EEvoLossReason::Time && V.Need - V.Have > 1 && !V.Title.ToString().Contains(FString::FromInt(V.Need - V.Have))) { Fail(TEXT("the title does not say how many are missing")); }
+			if (!bWon && V.Story.IsEmpty()) { Fail(TEXT("nothing says what happened")); }
+			// The way there, in the order of time; its numbers against the curves of the species.
+			FString Way;
+			float Last = -1.f;
+			for (int32 I = 0; I < V.Points.Num(); ++I)
+			{
+				const FEvoVerdictPoint& Point = V.Points[I];
+				if (Point.Time < Last || TextOf(*Page, FString::Printf(TEXT("PointTitle%d"), I)).IsEmpty() || TextOf(*Page, FString::Printf(TEXT("PointLine%d"), I)).IsEmpty()) { Fail(FString::Printf(TEXT("moment %d"), I)); }
+				Last = Point.Time;
+				Way += FString::Printf(TEXT("%s (%s, %.0f s) > "), *Point.Title.ToString(), *Point.Line.ToString(), Point.Time);
+				if (Point.Kind != FEvoVerdictPoint::EKind::Worst && Point.Kind != FEvoVerdictPoint::EKind::Peak) { continue; }
+				// Every curve of every species, one sample at a time: none goes beyond, but for what happened between two samples.
+				for (float Time = 40.f; Time < Sim->GetSetup().EndTime - 24.f; Time += 5.f)
+				{
+					int32 Then = 0;
+					for (const FEvoSpecies& S : Sim->GetAllSpecies())
+					{
+						const int32 At = FMath::RoundToInt((Time - S.FoundedTime) / FMath::Max(S.HistorySampleInterval, 0.1f)) - 1;
+						if ((!bLineage || S.LineageId == Sim->GetAllSpecies()[0].LineageId) && S.PopulationHistory.IsValidIndex(At)) { Then += FMath::RoundToInt(S.PopulationHistory[At]); }
+					}
+					const int32 Slack = 3 + Point.Alive / 12;
+					if (Then > 0 && (Point.Kind == FEvoVerdictPoint::EKind::Worst ? Then < Point.Alive - Slack : Then > Point.Alive + Slack)) { Fail(FString::Printf(TEXT("%d alive at %.0f s, beyond %d"), Then, Time, Point.Alive)); break; }
+				}
+			}
+			if (V.Points.Num() < 3 || V.Points[0].Kind != FEvoVerdictPoint::EKind::Start || V.Points.Last().Kind != FEvoVerdictPoint::EKind::End) { Fail(TEXT("the way there is not whole")); }
+			// Where it turned can be read again.
+			FEvoStory Story;
+			if (V.Turning == INDEX_NONE || !EvoChronicleTell::Read(World, *Sim, V.Turning, Story)) { Fail(TEXT("the turning point leads nowhere")); }
+			if (!Sim->IsPaused()) { Fail(TEXT("time goes on")); }
+			// The scene: one of them, in daylight; in the evening, hardly any colour left.
+			const AEvoOrbitCameraPawn* Camera = Player->GetCameraPawn();
+			if (Alive > 0 && (Page->ShowsPlanet() || Player->GetFollowedCreature() != Page->GetWitness())) { Fail(TEXT("nobody in the scene")); }
+			if (bWon ? Camera->GetFrozen() > 0.01f : Camera->GetFrozen() < 0.5f) { Fail(TEXT("the wrong light")); }
+			UE_LOG(LogEvolution, Display, TEXT("  verdict: \"%s\" %d / %d \"%s\" | \"%s\" | %s| %s"), *V.Title.ToString(), V.Have, V.Need, *V.Counted.ToString(), *V.Story.ToString(), *Way, *V.Record.ToString());
+		}
 		else if (Mode == TEXT("alive")) { if (Sim->GetTotalPopulation() < 2 || HUD->IsPageOpen()) { Fail(FString::Printf(TEXT("%d animals"), Sim->GetTotalPopulation())); } }
 		else if (Mode == TEXT("sowing"))
 		{
@@ -173,7 +232,7 @@ namespace EvoMomentTests
 		return Why.IsEmpty();
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs CheckCommand(TEXT("evo.CheckMoment"), TEXT("evo.CheckMoment before|after|mark|same|scene|meeting|named <name>|closed|stopped|waiting <n>|silence|doors <Back,Sow,Restart>|sowing|alive"),
+	static FAutoConsoleCommandWithWorldAndArgs CheckCommand(TEXT("evo.CheckMoment"), TEXT("evo.CheckMoment before|after|mark|same|scene|meeting|named <name>|closed|stopped|waiting <n>|silence|doors <Back,Sow,Restart>|sowing|alive|verdict <won|lost>"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			FString Why;

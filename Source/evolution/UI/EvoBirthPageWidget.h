@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "UI/EvoPageWidget.h"
+#include "UI/EvoScene.h"
 #include "Core/EvoOrbitCameraPawn.h"
 #include "EvoBirthPageWidget.generated.h"
 
@@ -64,9 +65,6 @@ public:
 	virtual bool HoldsNews() const override { return true; }
 	virtual bool GoBack() override;
 
-	/** How close the camera comes to the animal: the part of the screen it takes from nose to tail, and from its feet to the top of its head. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Birth", meta = (ClampMin = "0.1", ClampMax = "1")) float SceneWidth = 0.5f;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Birth", meta = (ClampMin = "0.1", ClampMax = "1")) float SceneHeight = 0.58f;
 	/** Seconds before the button. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Birth", meta = (ClampMin = "0")) float ButtonDelay = 1.2f;
 	/** When time does not stop: how long the scene lasts by itself, and the rest before another one. */
@@ -112,10 +110,6 @@ private:
 	void Keep();
 	/** Time stops for this moment. */
 	void Hold();
-	/** The camera goes to her and turns around her until she is seen from her front, a little aside. bFirst: from the side where nobody hides her, and at night a little daylight for her. */
-	void Look(bool bFirst = false);
-	/** How many others stand between her and a camera that looks that way. */
-	int32 CountBefore(const FVector& Feet, const FVector& Away, float Distance, float Half) const;
 	/** The three rings on the ground around her, where she stands now. */
 	void DrawRings();
 	const FEvoSpecies* FindBorn() const;
@@ -136,8 +130,7 @@ private:
 	/** On the ground, in the world. */
 	TArray<FVector> Rings[3];
 	FVector RingsAt = FVector::ZeroVector;
-	/** She looks to the right of the screen (1) or to the left (-1), and how much towards us (0: from the side). */
-	double Flank = 1., Facing = 0.5;
+	FEvoScene Scene;
 	int32 Draws = 0;
 	FString Typed;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> ShadeTexture;

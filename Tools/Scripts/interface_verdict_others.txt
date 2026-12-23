@@ -1,0 +1,39 @@
+# Interface refresh, lot 5 (step 5.3): the two other challenges, a defeat where nobody is left, and the posters after a victory. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_verdict_others
+evo.CarryScript
+wait 3
+evo.FreeEvolution 0
+evo.Challenge Refuge 1500 8919 care
+wait 4
+evo.CheckMoment verdict won
+evo.CheckUI geometry
+evo.Shot Refuge_Won
+wait 0.5
+evo.Challenge Refuge 1510 24757
+wait 4
+evo.CheckMoment verdict lost
+evo.CheckUI geometry
+evo.Shot Refuge_Lost
+wait 0.5
+# Nobody is left: the verdict first, then the silence of the planet.
+evo.Challenge Glaciation 1810 40595
+wait 4
+evo.CheckMoment verdict lost
+evo.CheckUI geometry
+evo.Shot Winter_Extinct
+wait 0.5
+evo.Click FreeButton
+wait 6
+evo.CheckMoment silence
+evo.Gallery close
+evo.Challenge Archipelago 1300 40595 care
+wait 4
+evo.CheckMoment verdict won
+evo.CheckUI geometry
+evo.Shot Islands_Won
+wait 0.5
+# Another challenge: this planet is kept, the posters are open.
+evo.Click OtherButton
+wait 6
+evo.CheckMenu challenges
+evo.Quit

@@ -817,3 +817,5 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   File de trois, attente derrière une page ouverte, scène qui passe seule quand le temps ne s'arrête pas. Scripts `interface_birth`, `birth_views`, `interface_birth_cost` ; banc identique à I34 ; 3,8 ms par image pendant la scène à 2 000 animaux.
 - **23/12/2026, interface 5.2, la planète s'est tue.** Page en trois images et trois portes quand le dernier animal meurt ; récit tiré des événements et du registre des vies (`EvoEndTell`), identique après avoir quitté puis retrouvé la planète. Scripts `interface_silence`, `interface_silence_again`,
   commandes `evo.Winter`, `evo.EndBy`. Onze suites voisines sans échec.
+- **23/12/2026, interface 5.3, la fin d'un défi.** Une scène, un chiffre, une phrase, et le tournant avec son lien vers la chronique (`EvoEndTell::ReadVerdict`, `UEvoVerdictPageWidget`). Vérifié sur de vraies parties : le long hiver perdu d'un animal (39 sur 40) et gagné (51), le refuge, l'archipel,
+  une défaite où il ne reste personne. Scripts `interface_verdict`, `interface_verdict_others`.

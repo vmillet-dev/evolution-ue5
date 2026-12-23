@@ -63,6 +63,10 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	void ReturnToMainMenu();
+	/** The same, with the challenges open. */
+	void ReturnToChallenges() { bPosters = true; ReturnToMainMenu(); }
+	/** Asked once by the menu. */
+	bool TakePosters() { const bool bOut = bPosters; bPosters = false; return bOut; }
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	void QuitGame();
@@ -103,4 +107,5 @@ private:
 	EEvoMomentKind KeepAs = EEvoMomentKind::Auto;
 	bool bFirstDay = false;
 	FText Refusal;
+	bool bPosters = false;
 };
