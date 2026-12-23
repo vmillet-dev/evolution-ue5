@@ -70,8 +70,7 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
 ```
 
 - Logs: `Saved/Logs/Tools/*.log`. Script screenshots: `Saved/Screenshots/WindowsEditor/Evolution/*.png`.
-- `-Only=` categories: `Meshes,Textures,Style,Materials,Effects,Data,Charters,Creatures,Widgets,Blueprints,Maps,Settings`; `Skin` (prototype
-  of the skin on bones) only runs when named.
+- `-Only=` categories: `Meshes,Textures,Style,Materials,Effects,Data,Charters,Creatures,Widgets,Blueprints,Maps,Settings`.
 - Phase 7 instruments (`Docs/PHASE_7_OUTILS.md`, French): witnesses frozen before phase 7 in `Tools/Fixtures/Witness/7A`;
   `.\Tools\Witness.ps1 -Name <n> [-Scripts bench_witness,witness_bodies]` archives runs in `Saved/Witness/<n>`,
   `.\Tools\CompareBench.ps1 Tools\Fixtures\Witness\7A <n>` compares benches seed by seed (biology only, exit 1 on a difference).
@@ -384,9 +383,6 @@ Consequences:
   `evo.EasedPoses 0`: at once) and the foot contacts. An amount that eases must never multiply the time of an oscillation (its phase would
   spin): blend two oscillations. Each piece also gives its previous transform to `UEvoInstancedMeshComponent` (`AppendTraced`; `evo.PieceMotion`),
   which temporal anti-aliasing needs (seen with `show VisualizeMotionBlur`). `frames_motion.txt` (cost), `motion_views.txt` (captures).
-  Prototype, off by default (`evo.BodySkin 1`): near the camera the spine is one skin on bones instead of beads. `EvoSkin` (`EvoCreatureSkin.*`, pure:
-  mesh at rest, bones along `FEvoSkeletonPose::Spine`), `UEvoSkinComponent` (a `UPoseableMeshComponent` per animal, pooled by the renderer,
-  `FEvoSkeletonLook::MaxSkins`), `EvoCreatureSkinBuilder.cpp` (skeletal mesh, category `Skin`). `skin_views.txt` (captures), `frames_skin.txt` (cost).
   Four pieces (`EEvoSkeletonPiece`: Segment = `BeadMesh`, Limb, Head, Foot; one instanced mesh each, made in Blender) fill
   boxes of `MeshExtent` half size; the spine is a Catmull-Rom curve swept with thin beads that overlap a lot near the camera,
   shaded as a continuous tube by `M_CreatureSkin` (custom data 4 = tube weight, 5 = radius slope; parts' ISMs without those

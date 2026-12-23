@@ -21,10 +21,6 @@ public class evolutionEditor : ModuleRules
 			"MaterialEditor",
 			"MeshDescription",
 			"StaticMeshDescription",
-			// Skin on bones of the creatures (EvoCreatureSkinBuilder.cpp): skeletal mesh made from vertices and bone weights.
-			"SkeletalMeshDescription",
-			"SkeletalMeshUtilitiesCommon",
-			"AnimationCore",
 			"UMG",
 			"UMGEditor",
 			"Slate",

@@ -1787,10 +1787,6 @@ un coût mesurés (`evo.TestTradeoffs`, `evo.TestAdvantage` avec témoins).
   l'anti-crénelage, gestes en chiffres et en courbes dans l'apparence, écrits et mesurés hors d'Unreal ; reste : compiler et voir ces
   passages en jeu, mesurer leur coût (`gaits.txt`, `motion_views.txt`, `frames_motion.txt`), une allure qui change avec la vitesse, la
   montée le long du tronc, pas encore vue à l'image)*
-- [ ] Une vraie peau sur des os à la place de la rangée de perles *(en cours : essai du 23/12/2026, éteint par défaut (`evo.BodySkin 1`), près de
-  la caméra seulement : queue, tronc et cou en un seul maillage à os (`UPoseableMeshComponent`), écrit et vu hors d'Unreal ; reste : compiler,
-  comparer l'image et le coût en jeu (`skin_views.txt`, `frames_skin.txt`), puis décider. Si c'est oui : la foule par maillage à os instancié,
-  les épaules et les hanches prises dans la peau)*
 - [x] Pipeline Blender : modèles et animations exportés avec un squelette et des noms d'os
   conventionnels, qui remplacent par Data Asset (`UEvoCreatureVisualSet`) une pièce ou un mouvement
   procédural ; documenté pour le propriétaire comme `Docs/Art/FLORE.md`. *(`Tools/Art/Blender/creatures.blend` : 13

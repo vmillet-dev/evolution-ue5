@@ -161,46 +161,6 @@ public:
 		FEvoContentBuilder::SaveAsset(Material);
 	}
 
-	/** An axis of the instance or of the component, in the world. */
-	UMaterialExpression* LocalAxis(const FLinearColor& Axis)
-	{
-		UMaterialExpressionTransform* World = Cast<UMaterialExpressionTransform>(Add(UMaterialExpressionTransform::StaticClass()));
-		World->TransformSourceType = TRANSFORMSOURCE_Local;
-		World->TransformType = TRANSFORM_World;
-		World->Input.Connect(0, Color(Axis));
-		return World;
-	}
-
-	/** Surface of a body, the same for its pieces and for its skin on bones: vertex colour R = skin (1) or keratin (0: hooves, claws, horn tips), G = occlusion
-	 *  baked in Blender; lighter belly and darker back along Up (countershading), soft rim light. */
-	void ConnectBody(UMaterialParameterCollection* Collection, UMaterialExpression* BodyColor, UMaterialExpression* Normal, UMaterialExpression* Up)
-	{
-		UMaterialExpression* VertexColor = Add(UMaterialExpressionVertexColor::StaticClass());
-		UMaterialExpression* Camera = Add(UMaterialExpressionCameraVectorWS::StaticClass());
-		UMaterialExpression* Keratin = Vector(TEXT("KeratinColor"), FLinearColor(0.11f, 0.085f, 0.065f));
-		UMaterialExpression* KeratinTint = Scalar(TEXT("KeratinTint"), 0.25f);
-		UMaterialExpression* Belly = Scalar(TEXT("BellyLight"), 1.22f);
-		UMaterialExpression* BackShade = Scalar(TEXT("BackShade"), 0.88f);
-		UMaterialExpression* Occlusion = Scalar(TEXT("Occlusion"), 0.85f);
-		UMaterialExpression* Skin = Custom(TEXT("Skin"), TEXT(
-			"float3 K = lerp(Ker.rgb, C, Tint);\n"
-			"float3 Col = lerp(K, C, saturate(VC.r));\n"
-			"float U = dot(normalize(N), normalize(Up));\n"
-			"Col *= lerp(1, BellyL, saturate(-U)) * lerp(1, BackS, saturate(U));\n"
-			"return Col * lerp(1, VC.g, Occ);"),
-			CMOT_Float3, { {TEXT("C"), BodyColor}, {TEXT("VC"), VertexColor}, {TEXT("N"), Normal}, {TEXT("Up"), Up}, {TEXT("Ker"), Keratin},
-				{TEXT("Tint"), KeratinTint}, {TEXT("BellyL"), Belly}, {TEXT("BackS"), BackShade}, {TEXT("Occ"), Occlusion} });
-		UMaterialExpression* RimStrength = Scalar(TEXT("RimStrength"), 0.3f);
-		UMaterialExpression* Rim = Custom(TEXT("Rim"), TEXT("float R = pow(1 - saturate(dot(normalize(N), normalize(V))), 3);\nreturn C * R * Strength + C * Ambient.rgb * 1.3;"), CMOT_Float3,
-			{ {TEXT("C"), Skin}, {TEXT("N"), Normal}, {TEXT("V"), Camera}, {TEXT("Strength"), RimStrength}, {TEXT("Ambient"), Ambient(Collection)} });
-		Connect(Skin, MP_BaseColor);
-		Connect(Rim, MP_EmissiveColor);
-		Connect(Normal, MP_Normal);
-		Connect(Scalar(TEXT("Roughness"), 0.6f), MP_Roughness);
-		Connect(Scalar(TEXT("Specular"), 0.35f), MP_Specular);
-		Finish();
-	}
-
 	UMaterial* Material = nullptr;
 
 private:
@@ -208,20 +168,6 @@ private:
 	bool bExists = false;
 	int32 NodeY = -600;
 };
-
-void FEvoContentBuilder::BuildSkinMaterial(const FString& PackagePath)
-{
-	FEvoMaterialFactory F(PackagePath);
-	if (!F.IsNew()) { return; }
-	F.Material->SetMaterialUsage(MATUSAGE_SkeletalMesh);
-	F.Material->bTangentSpaceNormal = false;
-	// The colour of the animal, one component each (UEvoSkinComponent::SetPose).
-	UMaterialExpressionVectorParameter* BodyColor = Cast<UMaterialExpressionVectorParameter>(F.Vector(TEXT("BodyColor"), FLinearColor(0.45f, 0.3f, 0.16f)));
-	BodyColor->bUseCustomPrimitiveData = true;
-	BodyColor->PrimitiveDataIndex = 0;
-	UMaterialExpression* Normal = F.Add(UMaterialExpressionVertexNormalWS::StaticClass());
-	F.ConnectBody(LoadAsset<UMaterialParameterCollection>(TEXT("/Game/Materials/MPC_Planet")), BodyColor, Normal, F.LocalAxis(FLinearColor(0.f, 0.f, 1.f)));
-}
 
 void FEvoContentBuilder::BuildMaterials()
 {
@@ -659,9 +605,11 @@ void FEvoContentBuilder::BuildMaterials()
 			F.Finish();
 		}
 	}
-	// ---- Creature skin (skeleton pieces and organs, Blender pieces): lineage colour from per-instance data on the surface of ConnectBody. Custom data 4
-	// ("tube", beads of the spine): the normal loses its component along the bead's axis, so overlapping beads shade as one continuous body (no rings);
-	// custom data 5 gives it back the body's taper (radius change along the axis).
+	// ---- Creature skin (skeleton pieces and organs, Blender pieces): lineage colour from per-instance data, vertex colour
+	// R = skin (1) or keratin (0: hooves, claws, horn tips), G = occlusion baked in Blender; lighter belly, darker back
+	// (countershading along the instance's up axis), soft rim light. Custom data 4 ("tube", beads of the spine): the normal
+	// loses its component along the bead's axis, so overlapping beads shade as one continuous body (no rings); custom data 5
+	// gives it back the body's taper (radius change along the axis).
 	{
 		FEvoMaterialFactory F(TEXT("/Game/Materials/M_CreatureSkin"));
 		if (F.IsNew())
@@ -675,9 +623,21 @@ void FEvoContentBuilder::BuildMaterials()
 			UMaterialExpressionPerInstanceCustomData* Slope = Cast<UMaterialExpressionPerInstanceCustomData>(F.Add(UMaterialExpressionPerInstanceCustomData::StaticClass()));
 			Slope->DataIndex = 5;
 			Slope->ConstDefaultValue = 0.f;
+			UMaterialExpression* VertexColor = F.Add(UMaterialExpressionVertexColor::StaticClass());
 			UMaterialExpression* VertexNormal = F.Add(UMaterialExpressionVertexNormalWS::StaticClass());
-			UMaterialExpression* UpWS = F.LocalAxis(FLinearColor(0.f, 0.f, 1.f));
-			UMaterialExpression* AxisWS = F.LocalAxis(FLinearColor(1.f, 0.f, 0.f));
+			UMaterialExpression* Camera = F.Add(UMaterialExpressionCameraVectorWS::StaticClass());
+			auto LocalAxis = [&F](const FLinearColor& Axis)
+			{
+				UMaterialExpressionConstant3Vector* Local = Cast<UMaterialExpressionConstant3Vector>(F.Add(UMaterialExpressionConstant3Vector::StaticClass()));
+				Local->Constant = Axis;
+				UMaterialExpressionTransform* World = Cast<UMaterialExpressionTransform>(F.Add(UMaterialExpressionTransform::StaticClass()));
+				World->TransformSourceType = TRANSFORMSOURCE_Local;
+				World->TransformType = TRANSFORM_World;
+				World->Input.Connect(0, Local);
+				return World;
+			};
+			UMaterialExpression* UpWS = LocalAxis(FLinearColor(0.f, 0.f, 1.f));
+			UMaterialExpression* AxisWS = LocalAxis(FLinearColor(1.f, 0.f, 0.f));
 			UMaterialExpression* Normal = F.Custom(TEXT("Tube normal"), TEXT(
 				"float3 n = normalize(N);\n"
 				"float3 a = normalize(Ax);\n"
@@ -686,7 +646,28 @@ void FEvoContentBuilder::BuildMaterials()
 				"float3 tn = l > 1e-3 ? normalize(t / l - a * Sl) : n;\n"
 				"return normalize(lerp(n, tn, saturate(W)));"),
 				CMOT_Float3, { {TEXT("N"), VertexNormal}, {TEXT("Ax"), AxisWS}, {TEXT("W"), Tube}, {TEXT("Sl"), Slope} });
-			F.ConnectBody(Collection, Color, Normal, UpWS);
+			UMaterialExpression* Keratin = F.Vector(TEXT("KeratinColor"), FLinearColor(0.11f, 0.085f, 0.065f));
+			UMaterialExpression* KeratinTint = F.Scalar(TEXT("KeratinTint"), 0.25f);
+			UMaterialExpression* Belly = F.Scalar(TEXT("BellyLight"), 1.22f);
+			UMaterialExpression* BackShade = F.Scalar(TEXT("BackShade"), 0.88f);
+			UMaterialExpression* Occlusion = F.Scalar(TEXT("Occlusion"), 0.85f);
+			UMaterialExpression* Skin = F.Custom(TEXT("Skin"), TEXT(
+				"float3 K = lerp(Ker.rgb, C, Tint);\n"
+				"float3 Col = lerp(K, C, saturate(VC.r));\n"
+				"float U = dot(normalize(N), normalize(Up));\n"
+				"Col *= lerp(1, BellyL, saturate(-U)) * lerp(1, BackS, saturate(U));\n"
+				"return Col * lerp(1, VC.g, Occ);"),
+				CMOT_Float3, { {TEXT("C"), Color}, {TEXT("VC"), VertexColor}, {TEXT("N"), Normal}, {TEXT("Up"), UpWS}, {TEXT("Ker"), Keratin},
+					{TEXT("Tint"), KeratinTint}, {TEXT("BellyL"), Belly}, {TEXT("BackS"), BackShade}, {TEXT("Occ"), Occlusion} });
+			UMaterialExpression* RimStrength = F.Scalar(TEXT("RimStrength"), 0.3f);
+			UMaterialExpression* Rim = F.Custom(TEXT("Rim"), TEXT("float R = pow(1 - saturate(dot(normalize(N), normalize(V))), 3);\nreturn C * R * Strength + C * Ambient.rgb * 1.3;"), CMOT_Float3,
+				{ {TEXT("C"), Skin}, {TEXT("N"), Normal}, {TEXT("V"), Camera}, {TEXT("Strength"), RimStrength}, {TEXT("Ambient"), F.Ambient(Collection)} });
+			F.Connect(Skin, MP_BaseColor);
+			F.Connect(Rim, MP_EmissiveColor);
+			F.Connect(Normal, MP_Normal);
+			F.Connect(F.Scalar(TEXT("Roughness"), 0.6f), MP_Roughness);
+			F.Connect(F.Scalar(TEXT("Specular"), 0.35f), MP_Specular);
+			F.Finish();
 		}
 	}
 	// ---- Specks (insects, flies, embers, sparkles): unlit, colour from per-instance data, readable day and night.

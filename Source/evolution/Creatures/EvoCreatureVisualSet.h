@@ -7,7 +7,6 @@
 #include "Curves/CurveFloat.h"
 #include "EvoCreatureVisualSet.generated.h"
 
-class USkeletalMesh;
 class UStaticMesh;
 class UMaterialInterface;
 class AEvoCreatureActor;
@@ -732,20 +731,6 @@ struct EVOLUTION_API FEvoSkeletonLook
 	/** Within this many cell spacings of the camera: feet on the relief, slopes, beads close together. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Detail", meta = (ClampMin = "0"))
 	float DetailDistance = 2.5f;
-
-	// --- Skin on bones (prototype, evo.BodySkin 1) ---
-	/** In detail, tail, trunk and neck as one skin bent by bones instead of beads: a skeletal mesh on the bones of EvoSkin, made and assigned by the content
-	 *  builder (category Skin). Empty: beads everywhere. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skin")
-	TObjectPtr<USkeletalMesh> SkinMesh;
-
-	/** Its material: the colour of the animal comes as custom primitive data 0 to 2. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skin")
-	TObjectPtr<UMaterialInterface> SkinMaterial;
-
-	/** Most animals of this look with a skin at once, one component each; the others keep their beads. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skin", meta = (ClampMin = "0"))
-	int32 MaxSkins = 40;
 
 	// --- Gaits ---
 	/** Share of a step cycle a foot stays on the ground. */

@@ -4,7 +4,6 @@
 
 #include "CoreMinimal.h"
 
-class USkeletalMesh;
 class UStaticMesh;
 class UTexture2D;
 class UMaterial;
@@ -39,7 +38,6 @@ struct FEvoMeshData
  *   UnrealEditor-Cmd.exe evolution.uproject -run=EvoBuildContent [-Force] [-Only=Meshes,Materials,...]
  *
  * Categories: Meshes, Textures, Style, Materials, Effects, Data, Charters, Creatures, Widgets, Blueprints, Maps, Settings.
- * Only when named: Skin (prototype of the skin on bones).
  */
 class FEvoContentBuilder
 {
@@ -88,10 +86,6 @@ private:
 	void BuildCharters();
 	/** Creature pieces and gaits made in Blender (DA_CreatureArt): meshes, then their place in the visual sets. */
 	void BuildCreatureArt(bool bRewriteMeshes);
-	/** Prototype: the skin on bones of the bodies (evo.BodySkin), its material, and its place in the visual sets. What exists is kept. */
-	void BuildCreatureSkin();
-	USkeletalMesh* CreateCreatureSkin(const FString& PackagePath, const FString& SkeletonPath, UMaterialInterface* Material);
-	void BuildSkinMaterial(const FString& PackagePath);
 	void BuildWidgets();
 	/** Widgets of the refreshed interface (EvoGlassBuilder.cpp): the pieces, first part of BuildWidgets, then the HUD made of them. */
 	void BuildGlass();

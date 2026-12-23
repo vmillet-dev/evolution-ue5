@@ -83,64 +83,53 @@ namespace EvoSkeletonPrivate
 		return 0.5f * ((2.f * B) + (C - A) * U + (2.f * A - 5.f * B + 4.f * C - D) * U2 + (3.f * B - A - 3.f * C + D) * U3);
 	}
 
-	/** Beads every Spacing along the spine. */
-	static void Sweep(FEvoSkeletonPose& Out, TConstArrayView<FEvoSpinePoint> Points, float Spacing, float Overlap)
+	/** Beads every Spacing along a smooth curve through the points (Catmull-Rom), radius, section and shade interpolated
+	 *  the same way: one continuous tube without kinks where the neck or the tail leave the trunk. */
+	static void Sweep(FEvoSkeletonPose& Out, const TArray<FSpinePoint, TInlineAllocator<48>>& Points, float Spacing, float Overlap)
 	{
-		if (Points.Num() < 2) { return; }
-		FSpineCurve Spine(Points);
-		const int32 Count = FMath::Clamp(FMath::CeilToInt(Spine.Length / FMath::Max(Spacing, 1e-3f)), 1, 120);
-		const float Step = Spine.Length / Count;
+		const int32 Num = Points.Num();
+		if (Num < 2) { return; }
+		TArray<float, TInlineAllocator<48>> Lengths;
+		Lengths.Add(0.f);
+		for (int32 I = 1; I < Num; ++I)
+		{
+			Lengths.Add(Lengths.Last() + FVector::Dist(Points[I - 1].Position, Points[I].Position));
+		}
+		const float Total = Lengths.Last();
+		const int32 Count = FMath::Clamp(FMath::CeilToInt(Total / FMath::Max(Spacing, 1e-3f)), 1, 120);
+		const float Step = Total / Count;
+		int32 Segment = 0;
 		for (int32 J = 0; J <= Count; ++J)
 		{
-			const FSpineCurve::FSample Here = Spine.At(J * Step);
+			const float S = J * Step;
+			while (Segment < Num - 2 && Lengths[Segment + 1] < S) { ++Segment; }
+			const float SegmentLength = FMath::Max(Lengths[Segment + 1] - Lengths[Segment], 1e-4f);
+			const float T = FMath::Clamp((S - Lengths[Segment]) / SegmentLength, 0.f, 1.f);
+			const FSpinePoint& PA = Points[FMath::Max(Segment - 1, 0)];
+			const FSpinePoint& P0 = Points[Segment];
+			const FSpinePoint& P1 = Points[Segment + 1];
+			const FSpinePoint& PD = Points[FMath::Min(Segment + 2, Num - 1)];
+			// End segments: mirror the missing neighbour so the curve keeps its direction.
+			const FVector A = Segment > 0 ? PA.Position : 2.f * P0.Position - P1.Position;
+			const FVector D = Segment + 2 < Num ? PD.Position : 2.f * P1.Position - P0.Position;
+			FVector Tangent;
+			const FVector Center = CatmullRom(A, P0.Position, P1.Position, D, T, &Tangent);
+			float RadiusSlope = 0.f;
+			const float Radius = FMath::Max(0.05f * P0.Radius, CatmullRom(PA.Radius, P0.Radius, P1.Radius, PD.Radius, T, &RadiusSlope));
+			const float Depth = FMath::Max(0.3f, CatmullRom(PA.Depth, P0.Depth, P1.Depth, PD.Depth, T));
 			FEvoSkeletonBead& Bead = Out.Beads.AddDefaulted_GetRef();
-			Bead.Center = Here.Center;
-			Bead.Rotation = AlongX(Here.Way, FVector::UpVector);
+			Bead.Center = Center;
+			Bead.Rotation = AlongX(Tangent.IsNearlyZero() ? P1.Position - P0.Position : Tangent, FVector::UpVector);
 			// Near the camera thin beads, each overlapping its neighbours by far (Overlap 2): the junctions meet almost flat (no
 			// crease for the ambient occlusion to darken) and curved spines stay round (the segment mesh is flat-sided along X).
 			// Far away fewer, longer beads overlap less: long flat-sided beads would read as boxes.
-			Bead.Extent = FVector(FMath::Max(Step * Overlap, 0.12f * Here.Radius), Here.Radius, Here.Radius * Here.Depth);
-			Bead.Shade = Here.Shade;
+			Bead.Extent = FVector(FMath::Max(Step * Overlap, 0.12f * Radius), Radius, Radius * Depth);
+			Bead.Shade = FMath::Lerp(P0.Shade, P1.Shade, T);
 			// The two end beads keep their round caps; the others shade as a tube with the body's taper.
 			Bead.Tube = J == 0 || J == Count ? 0.3f : 1.f;
-			Bead.Slope = Here.Slope;
+			Bead.Slope = FMath::Clamp(RadiusSlope / FMath::Max(Tangent.Size(), 1e-4f), -2.f, 2.f);
 		}
 	}
-}
-
-EvoSkeletonLayers::FSpineCurve::FSpineCurve(TConstArrayView<FEvoSpinePoint> InPoints)
-	: Points(InPoints)
-{
-	Lengths.Add(0.f);
-	for (int32 I = 1; I < Points.Num(); ++I) { Lengths.Add(Lengths.Last() + FVector::Dist(Points[I - 1].Position, Points[I].Position)); }
-	Length = Lengths.Last();
-}
-
-EvoSkeletonLayers::FSpineCurve::FSample EvoSkeletonLayers::FSpineCurve::At(float Distance)
-{
-	using EvoSkeletonPrivate::CatmullRom;
-	const int32 Num = Points.Num();
-	while (Segment > 0 && Lengths[Segment] > Distance) { --Segment; }
-	while (Segment < Num - 2 && Lengths[Segment + 1] < Distance) { ++Segment; }
-	const float SegmentLength = FMath::Max(Lengths[Segment + 1] - Lengths[Segment], 1e-4f);
-	const float T = FMath::Clamp((Distance - Lengths[Segment]) / SegmentLength, 0.f, 1.f);
-	const FEvoSpinePoint& PA = Points[FMath::Max(Segment - 1, 0)];
-	const FEvoSpinePoint& P0 = Points[Segment];
-	const FEvoSpinePoint& P1 = Points[Segment + 1];
-	const FEvoSpinePoint& PD = Points[FMath::Min(Segment + 2, Num - 1)];
-	// End segments: mirror the missing neighbour so the curve keeps its direction.
-	const FVector A = Segment > 0 ? PA.Position : 2.f * P0.Position - P1.Position;
-	const FVector D = Segment + 2 < Num ? PD.Position : 2.f * P1.Position - P0.Position;
-	FSample Out;
-	FVector Tangent;
-	Out.Center = CatmullRom(A, P0.Position, P1.Position, D, T, &Tangent);
-	float RadiusSlope = 0.f;
-	Out.Radius = FMath::Max(0.05f * P0.Radius, CatmullRom(PA.Radius, P0.Radius, P1.Radius, PD.Radius, T, &RadiusSlope));
-	Out.Depth = FMath::Max(0.3f, CatmullRom(PA.Depth, P0.Depth, P1.Depth, PD.Depth, T));
-	Out.Way = Tangent.IsNearlyZero() ? P1.Position - P0.Position : Tangent;
-	Out.Shade = FMath::Lerp(P0.Shade, P1.Shade, T);
-	Out.Slope = FMath::Clamp(RadiusSlope / FMath::Max(Tangent.Size(), 1e-4f), -2.f, 2.f);
-	return Out;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -190,7 +179,6 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 	using namespace EvoSkeletonPrivate;
 	Out.Beads.Reset();
 	Out.Marks.Reset();
-	Out.Spine.Reset();
 	FPoseContext C(Look, In, Out);
 	C.Gesture = PlayGestures(C);
 
@@ -204,8 +192,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 		StepLegs(C);
 	}
 	MoveFreeLimbs(C);
-	if (In.bSkin) { Out.Spine = C.Spine; }
-	else { Sweep(Out, C.Spine, (In.bDetail ? Look.BeadSpacing : Look.FarBeadSpacing) * C.G, In.bDetail ? 2.f : 1.25f); }
+	Sweep(Out, C.Spine, (In.bDetail ? Look.BeadSpacing : Look.FarBeadSpacing) * C.G, In.bDetail ? 2.f : 1.25f);
 
 	// Head at the tip of the neck.
 	Out.Head.Rotation = AlongX(C.HeadDir, FVector::UpVector);
@@ -233,7 +220,6 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 	{
 		const FVector Down(0.f, 0.f, -Sink);
 		for (FEvoSkeletonBead& Bead : Out.Beads) { Bead.Center += Down; }
-		for (FEvoSpinePoint& Point : Out.Spine) { Point.Position += Down; }
 		Out.Trunk.Origin += Down;
 		Out.Head.Origin += Down;
 		Out.Tail.Origin += Down;
