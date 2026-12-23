@@ -87,9 +87,27 @@ UTexture2D* UEvoPageWidget::MakeFade(const FLinearColor& Colour, TConstArrayView
 	return Out;
 }
 
-void UEvoPageWidget::SetShown(UWidget* Widget, bool bShown)
+UTexture2D* UEvoPageWidget::MakeGlow(const FLinearColor& Colour, float Middle, float Edge)
 {
-	if (Widget) { Widget->SetVisibility(!bShown ? ESlateVisibility::Collapsed : Widget->IsA<UButton>() ? ESlateVisibility::Visible : Widget->IsA<UPanelWidget>() || Widget->IsA<UUserWidget>() ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::HitTestInvisible); }
+	constexpr int32 Side = 128;
+	UTexture2D* Out = UTexture2D::CreateTransient(Side, Side, PF_B8G8R8A8);
+	if (!Out) { return Out; }
+	Out->SRGB = true;
+	Out->Filter = TF_Bilinear;
+	Out->AddressX = Out->AddressY = TA_Clamp;
+	Out->NeverStream = true;
+	FColor* Pixels = static_cast<FColor*>(Out->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
+	for (int32 Y = 0; Y < Side; ++Y)
+	{
+		for (int32 X = 0; X < Side; ++X)
+		{
+			const float Far = FMath::Min(FVector2f((X + 0.5f) * 2.f / Side - 1.f, (Y + 0.5f) * 2.f / Side - 1.f).Size(), 1.f);
+			Pixels[Y * Side + X] = Colour.CopyWithNewOpacity(FMath::Clamp(FMath::Lerp(Edge, Middle, FMath::SmoothStep(0.f, 1.f, 1.f - Far)), 0.f, 1.f)).ToFColor(true);
+		}
+	}
+	Out->GetPlatformData()->Mips[0].BulkData.Unlock();
+	Out->UpdateResource();
+	return Out;
 }
 
 FString UEvoPageWidget::Read() const

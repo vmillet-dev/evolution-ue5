@@ -147,7 +147,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   144 fps. Timings alone on the machine: `frames_quick.txt` (fertile world that feeds 2 000 animals, x1 then x100),
   `frames_gpu.txt`, `frames_profile.txt` (thread by thread), `step_cost.txt` (`evo.StepCost <minutes> [pop] [parts]`), `step_samples.txt`
   (`evo.StepSamples`: functions and lines where the step spends its time); `evo.FrameCost <s> [pop] [speed] [hold]`. Results in
-  parallel: `.\Tools\BenchParallel.ps1 -Name <n> -Reference Tools\Fixtures\Witness\7E2` (witness bench in under a minute) and
+  parallel: `.\Tools\BenchParallel.ps1 -Name <n> -Reference Tools\Fixtures\Witness\I34` (witness bench in under a minute; `I34` = `7E2` with the living species
+  counted in free evolution too: same life, other checksums at 30 minutes) and
   `.\Tools\ChecksParallel.ps1 -Lanes "actions","fields","edition+life"` ("+": same lane, for scripts sharing a test slot);
   `camera_check.txt` (drawing never changes the simulation), `lighting_views.txt` (`evo.IndirectLighting 15|0`). Rules: a system
   may use `EvoParallel::Cells` only when each cell or animal writes its own values and draws nothing; never copy
@@ -541,7 +542,9 @@ Consequences:
   `EvoResearchTell`; checks `-Checks interface_research`, `evo.CheckUI tree [path]`, `evo.Research <choices> [spent]`, cost `interface_book_cost.txt`.
   A choice that waits: `UEvoIdeasPageWidget` (`UEvoHUDWidget::ShowIdeas`, `PutIdeasOff`), then `UEvoOpenedPageWidget`; `UEvoNewsSubsystem::Watch` makes a first carrier a large announcement; checks `-Checks interface_ideas`.
   Chronicle: `UEvoChronicleViewWidget` over `UEvoTimeline` (hills, eras, discs planted by weight) and `EvoChronicleTell` (moments, the story of one, its cards with the certainty of the simulation; `BirthOf` / `EndOf` give a moment to a
-  species whose event left the history). A follow-up is compared with the moment after the gesture: word a recovery as such. Checks `-Checks interface_chronicle`, `evo.CheckUI history`, `evo.Chronicle gesture|first|birth|end|life|<event id>`. Models of planets and
+  species whose event left the history). A follow-up is compared with the moment after the gesture: word a recovery as such. Checks `-Checks interface_chronicle`, `evo.CheckUI history`, `evo.Chronicle gesture|first|birth|end|life|<event id>`.
+  Collection: `UEvoCollectionViewWidget` over `EvoCollectionTell` (species, heroes = the best specimen of the whole planet, firsts; an empty case shows the `Sign` and `Hint` of a missing first, never a silhouette), pictures `EEvoPicture::Case`; checks
+  `-Checks interface_collection`. `Named<T>` and `SetShown` belong to `UEvoUserWidget`. Models of planets and
   records per seed have their own slots (`Save/EvoRecords.h`); a challenge never replaces the sandbox save.
 
 ## Conventions and pitfalls

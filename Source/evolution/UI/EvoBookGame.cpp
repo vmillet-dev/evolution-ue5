@@ -43,7 +43,7 @@ void UEvoBookTextWidget::ReadGame()
 		Entries.Add({ I + 1, FText::Format(Others[I].Outcome == EEvoGameOutcome::Won ? LOCTEXT("OtherWon", "{0} · won") : Others[I].Outcome == EEvoGameOutcome::Lost ? LOCTEXT("OtherLost", "{0} · lost") : LOCTEXT("OtherGame", "{0}"),
 			FText::AsDateTime(Others[I].Date, EDateTimeStyle::Short, EDateTimeStyle::Short)), Others[I].Outcome == EEvoGameOutcome::Won ? 3 : 1 });
 	}
-	int32& Current = Subjects[static_cast<int32>(EMode::Game)];
+	int32& Current = Subject;
 	if (Current < 0 || Current > Others.Num()) { Current = 0; }
 	const FEvoGameRecord& Shown = Current == 0 ? Now : Others[Current - 1];
 

@@ -112,8 +112,7 @@ void UEvoSpeciesPageWidget::Refresh()
 	else
 	{
 		// Nobody is left to be photographed: the last one the records kept, otherwise the first.
-		const FEvoSpecimenRecord* Last = S->Specimens.FindByPredicate([](const FEvoSpecimenRecord& One) { return One.Kind == EEvoSpecimenKind::Last; });
-		Figure->ShowForm(FEvoForm(S->Archetype, Last ? Last->Genome : S->TypeSpecimen.CreatureId != INDEX_NONE ? S->TypeSpecimen.Genome : S->FounderGenome));
+		Figure->ShowForm(EvoSpeciesTell::LastBody(*S));
 	}
 
 	// ---- Their number, against a year ago or their first day

@@ -5,11 +5,15 @@
 #if !UE_BUILD_SHIPPING
 #include "Core/EvoPlayerController.h"
 #include "Core/EvoTypes.h"
+#include "Narrative/EvoChronicleDefinition.h"
+#include "Creatures/EvoPortraitSubsystem.h"
 #include "Research/EvoResearchTree.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoChronicleTell.h"
 #include "UI/EvoChronicleViewWidget.h"
+#include "UI/EvoCollectionViewWidget.h"
+#include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoIdeasPageWidget.h"
 #include "UI/EvoNewsSubsystem.h"
@@ -222,6 +226,103 @@ namespace EvoBookTests
 		if (!Cards.IsEmpty()) { UE_LOG(LogEvolution, Display, TEXT("  chronicle, what followed: %s"), *Cards); }
 	}
 
+	/** Every species has its case, once, the living first; an empty case holds a hint of what has not come; a hero is the best of the whole planet; reading changes nothing. */
+	static void CheckCollection(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	{
+		if (!Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Collection) { Why = TEXT("the collection is not open"); return; }
+		UEvoCollectionViewWidget& View = *Hud.GetBook()->GetCollection();
+		const uint32 Before = Sim.ComputeStateChecksum();
+		Hud.GetBook()->RefreshNow();
+		int32 Blank = 0, Signs = 0;
+		for (int32 I = 0; I < View.GetCases().Num(); ++I)
+		{
+			const UEvoCollectionViewWidget::FCase& Case = View.GetCases()[I];
+			const auto* Figure = Cast<UEvoFigure>(View.GetWidgetFromName(*FString::Printf(TEXT("CaseFigure%d"), I)));
+			if (Case.Species != INDEX_NONE) { Blank += !Figure || !Figure->IsShown() || !Figure->IsVisible(); }
+			else
+			{
+				++Signs;
+				if (Said(View, FString::Printf(TEXT("CaseHint%d"), I)).IsEmpty() || (Figure && Figure->IsVisible())) { Why += TEXT("an empty case without a hint, or with a body; "); }
+			}
+		}
+		if (Blank) { Why += FString::Printf(TEXT("%d cases without their animal; "), Blank); }
+
+		// Page after page: everyone, once.
+		const int32 Kept = View.GetEntry(), Pages = View.GetNumPages();
+		TArray<int32> Seen;
+		for (int32 P = 0; P < Pages; ++P)
+		{
+			View.ShowEntry(P);
+			Hud.GetBook()->RefreshNow();
+			for (const UEvoCollectionViewWidget::FCase& Case : View.GetCases())
+			{
+				if (Case.Species != INDEX_NONE) { Seen.Add(Case.Species); }
+				else if (View.GetFirsts()[Case.First].HasCome()) { Why += TEXT("a hint for what has already come; "); }
+			}
+		}
+		View.ShowEntry(Kept);
+		Hud.GetBook()->RefreshNow();
+		if (Seen.Num() != Sim.GetAllSpecies().Num() || TSet<int32>(Seen).Num() != Seen.Num()) { Why += FString::Printf(TEXT("%d cases for %d species; "), Seen.Num(), Sim.GetAllSpecies().Num()); }
+		for (int32 I = 1; I < Seen.Num(); ++I)
+		{
+			const FEvoSpecies &A = *Sim.FindSpecies(Seen[I - 1]), &B = *Sim.FindSpecies(Seen[I]);
+			const int32 Here = EvoCollectionTell::Alive(&Hud, A), After = EvoCollectionTell::Alive(&Hud, B);
+			if (Here < After || (Here == 0 && A.bExtinct && B.bExtinct && A.ExtinctTime < B.ExtinctTime)) { Why += TEXT("the gone before the living, or out of order; "); break; }
+		}
+
+		// The firsts are those the chronicle holds.
+		int32 Come = 0;
+		for (const FEvoFirstSeen& First : View.GetFirsts()) { Come += First.HasCome(); }
+		int32 Living = 0;
+		for (const FEvoSpecies& S : Sim.GetAllSpecies()) { Living += EvoCollectionTell::Alive(&Hud, S) > 0; }
+		const FEvoFirstSeen* Trio = View.GetFirsts().FindByPredicate([](const FEvoFirstSeen& F) { return F.What->Id == FName(TEXT("Trio")); });
+		if (Trio && !Trio->HasCome() && Living >= 3 && Sim.GetSimTime() > 10.f) { Why += FString::Printf(TEXT("%d species live here, and three together would still be to come; "), Living); }
+		if (Come != Sim.GetChronicle().Firsts.Num()) { Why += FString::Printf(TEXT("%d firsts shown, %d in the chronicle; "), Come, Sim.GetChronicle().Firsts.Num()); }
+
+		// Nobody did better than a hero.
+		float Dawn = MAX_flt;
+		for (const FEvoSpecies& S : Sim.GetAllSpecies()) { for (const FEvoSpecimenRecord& R : S.Specimens) { if (R.Kind == EEvoSpecimenKind::First && R.CreatureId != INDEX_NONE) { Dawn = FMath::Min(Dawn, R.BirthTime); } } }
+		for (const FEvoHero& Hero : View.GetHeroes())
+		{
+			if (Hero.Name.IsEmpty() || Hero.Line.IsEmpty() || Hero.CreatureId == INDEX_NONE) { Why += TEXT("a hero without a name; "); }
+			if (Hero.bAlive != (Sim.FindCreature(Hero.CreatureId) != nullptr)) { Why += TEXT("a hero neither dead nor alive; "); }
+			bool bBeaten = false;
+			for (const FEvoSpecies& S : Sim.GetAllSpecies())
+			{
+				for (const FEvoSpecimenRecord& R : S.Specimens)
+				{
+					if (R.Kind != Hero.Kind || R.CreatureId == INDEX_NONE) { continue; }
+					bBeaten |= Hero.Kind == EEvoSpecimenKind::First ? R.CreatureId == Hero.CreatureId && R.BirthTime > Dawn : Hero.Kind != EEvoSpecimenKind::Last && R.Value > Hero.Value + KINDA_SMALL_NUMBER;
+				}
+			}
+			for (const FEvoCreature& C : Sim.GetCreatures())
+			{
+				bBeaten |= C.bAlive && ((Hero.Kind == EEvoSpecimenKind::Oldest && C.Age > Hero.Value + KINDA_SMALL_NUMBER) || (Hero.Kind == EEvoSpecimenKind::Prolific && C.Offspring > Hero.Value));
+			}
+			if (bBeaten) { Why += FString::Printf(TEXT("someone did better than %s (%s); "), *Hero.Name.ToString(), *Hero.Line.ToString()); }
+		}
+		if (Before != Sim.ComputeStateChecksum()) { Why += TEXT("reading changed the world; "); }
+		FString Heroes, Cases;
+		for (const FEvoHero& Hero : View.GetHeroes()) { Heroes += FString::Printf(TEXT("[%s%s: %s] "), *Hero.Name.ToString(), Hero.bAlive ? TEXT("") : TEXT(" (gone)"), *Hero.Line.ToString()); }
+		for (int32 I = 0; I < View.GetCases().Num(); ++I)
+		{
+			Cases += FString::Printf(TEXT("[%s%s %s] "), *Said(View, FString::Printf(TEXT("CaseName%d"), I)), *Said(View, FString::Printf(TEXT("CaseHint%d"), I)), *Said(View, FString::Printf(TEXT("CaseLine%d"), I)));
+		}
+		UE_LOG(LogEvolution, Display, TEXT("  collection: %s; page %d of %d, %d cases, %d hints: %s"), *View.GetSummary().ToString(), Kept + 1, Pages, View.GetCases().Num(), Signs, *Cases);
+		UE_LOG(LogEvolution, Display, TEXT("  collection, heroes: %s; %s"), *Heroes, *Said(View, TEXT("NextText")));
+	}
+
+	/** While nothing moves, a page does not take its pictures again and again. */
+	static void CheckPictures(const FString& What, const UEvoHUDWidget& Hud, FString& Why)
+	{
+		static int32 Taken = 0;
+		const UEvoPortraitSubsystem* Portraits = UEvoPortraitSubsystem::Get(&Hud);
+		if (!Portraits) { Why = TEXT("no photographer"); return; }
+		if (What != TEXT("same")) { Taken = Portraits->GetPicturesTaken(); return; }
+		if (Portraits->GetPicturesTaken() != Taken) { Why = FString::Printf(TEXT("%d pictures taken again"), Portraits->GetPicturesTaken() - Taken); }
+		UE_LOG(LogEvolution, Display, TEXT("  pictures: %d taken, %.0f MB, longest for a case %.1f ms"), Portraits->GetPicturesTaken(), Portraits->GetMemoryMb(), Portraits->GetLongestPictureMs(EEvoPicture::Case));
+	}
+
 	static bool Run(const TArray<FString>& Args, UEvoHUDWidget& Hud, FString& Why)
 	{
 		const FString Mode = Args.IsEmpty() ? FString() : Args[0];
@@ -231,6 +332,8 @@ namespace EvoBookTests
 		else if (Mode == TEXT("opened")) { CheckOpened(*Sim, Hud, Why); }
 		else if (Mode == TEXT("asked")) { CheckAsked(*Sim, Hud, Why); }
 		else if (Mode == TEXT("history")) { CheckChronicle(*Sim, Hud, Why); }
+		else if (Mode == TEXT("collection")) { CheckCollection(*Sim, Hud, Why); }
+		else if (Mode == TEXT("pictures")) { CheckPictures(Args.IsValidIndex(1) ? Args[1] : FString(), Hud, Why); }
 		else if (Mode == TEXT("book"))
 		{
 			const FString Tab = Args.IsValidIndex(1) ? Args[1] : FString();

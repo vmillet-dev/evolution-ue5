@@ -20,28 +20,18 @@ void UEvoBookTextWidget::NativeConstruct()
 	Super::NativeConstruct();
 }
 
-void UEvoBookTextWidget::SetMode(EMode InMode)
-{
-	if (Mode == InMode) { return; }
-	Mode = InMode;
-	GameNote = FText::GetEmpty();
-	DetailScroll->ScrollToStart();
-	EntryList->ScrollToStart();
-}
-
 void UEvoBookTextWidget::OnEntered() { GameNote = FText::GetEmpty(); }
 
 void UEvoBookTextWidget::ShowEntry(int32 Entry)
 {
 	if (Entry == INDEX_NONE || Entry == GetEntry()) { return; }
-	Subjects[static_cast<int32>(Mode)] = Entry;
+	Subject = Entry;
 	DetailScroll->ScrollToStart();
 }
 
 void UEvoBookTextWidget::HandleEntry(int32 Id)
 {
-	if (Mode == EMode::Codex) { RunAction(TEXT("Codex"), Id); return; }
-	Subjects[static_cast<int32>(Mode)] = Id;
+	Subject = Id;
 	RefreshNow();
 	DetailScroll->ScrollToStart();
 }
@@ -54,7 +44,6 @@ void UEvoBookTextWidget::RunAction(FName Command, int32 Value)
 	else if (!Hud) { return; }
 	else if (Command == TEXT("Event")) { Hud->ShowBook(EEvoBookPage::Chronicle, Value); }
 	else if (Command == TEXT("Place")) { Hud->ClosePages(); const_cast<AEvoPlayerController*>(Controller)->FocusCell(Value); }
-	else if (Command == TEXT("Codex")) { Hud->ShowSpecies(Value); }
 	else if (Command == TEXT("Life")) { Hud->ShowAnimal(Value); }
 }
 
@@ -74,11 +63,7 @@ void UEvoBookTextWidget::Refresh()
 	Entries.Reset();
 	Actions.Reset();
 	HeadingText = SummaryText = FText::GetEmpty();
-	switch (Mode)
-	{
-	case EMode::Codex: ReadCodex(); break;
-	case EMode::Game: ReadGame(); break;
-	}
+	ReadGame();
 	SetText(Heading, HeadingText);
 	SetText(Summary, SummaryText);
 	ListFrame->SetVisibility(Entries.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);

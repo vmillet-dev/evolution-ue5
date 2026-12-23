@@ -64,7 +64,7 @@
 
 namespace
 {
-	void SetShown(UWidget* Widget, bool bShown, ESlateVisibility How = ESlateVisibility::SelfHitTestInvisible)
+	void ShowAs(UWidget* Widget, bool bShown, ESlateVisibility How = ESlateVisibility::SelfHitTestInvisible)
 	{
 		Widget->SetVisibility(bShown ? How : ESlateVisibility::Collapsed);
 	}
@@ -82,9 +82,9 @@ void UEvoHUDWidget::NativeConstruct()
 	Banner->OnGo.AddUniqueDynamic(this, &ThisClass::HandleNews);
 	Banner->OnWhy.AddUniqueDynamic(this, &ThisClass::HandleWhy);
 	Banner->OnClosed.AddUniqueDynamic(this, &ThisClass::HandleNewsClosed);
-	for (UWidget* Piece : { static_cast<UWidget*>(AxisHandle.Get()), AxisPill.Get() }) { SetShown(Piece, false); }
+	for (UWidget* Piece : { static_cast<UWidget*>(AxisHandle.Get()), AxisPill.Get() }) { ShowAs(Piece, false); }
 	for (UEvoUserWidget* Read : TArray<UEvoUserWidget*>{ ObjectivePanel, Line, Line->GetSpecies() }) { Read->FollowParent(); }
-	SetShown(ObservePill, false);
+	ShowAs(ObservePill, false);
 	ApplyShelf();
 	Super::NativeConstruct();
 	for (UEvoPageWidget* Page : GetPages()) { Page->OnChanged.AddUniqueDynamic(this, &ThisClass::ApplyEdges); }
@@ -244,9 +244,9 @@ void UEvoHUDWidget::MakeRoom()
 void UEvoHUDWidget::ApplyEdges()
 {
 	const bool bPage = IsPageOpen();
-	for (UWidget* Piece : TArray<UWidget*>{ ObjectivePanel, TopRight, Line, MiniPlanet }) { SetShown(Piece, !bObserving && !bPage); }
-	SetShown(TimePanel, !bPage);
-	SetShown(ObservePill, bObserving, ESlateVisibility::HitTestInvisible);
+	for (UWidget* Piece : TArray<UWidget*>{ ObjectivePanel, TopRight, Line, MiniPlanet }) { ShowAs(Piece, !bObserving && !bPage); }
+	ShowAs(TimePanel, !bPage);
+	ShowAs(ObservePill, bObserving, ESlateVisibility::HitTestInvisible);
 	Refresh();
 }
 
@@ -962,8 +962,8 @@ void UEvoHUDWidget::DrawAxis(const FEvoProjector& View, TArray<FEvoAimLine>& Lin
 
 	const FVector2D End = AxisMiddle + Way * Size * 1.06, Screen = View.GetSize();
 	const bool bReach = End.X > 40. && End.X < Screen.X - 40. && End.Y > 40. && End.Y < Screen.Y - 300.;
-	SetShown(AxisHandle, bReach, ESlateVisibility::Visible);
-	SetShown(AxisPill, bReach, ESlateVisibility::HitTestInvisible);
+	ShowAs(AxisHandle, bReach, ESlateVisibility::Visible);
+	ShowAs(AxisPill, bReach, ESlateVisibility::HitTestInvisible);
 	CastChecked<UCanvasPanelSlot>(AxisHandle->Slot)->SetPosition(End);
 	SetText(AxisText, EvoPowerWords::Degrees(Tilt));
 	// On the side where there is room before the year ahead.
@@ -1034,8 +1034,8 @@ void UEvoHUDWidget::UpdateAim(const FEvoProjector& View, float InDeltaTime, TArr
 	StakesCard->Appear(bTells && bInView);
 	if (!bSky)
 	{
-		SetShown(AxisHandle, false);
-		SetShown(AxisPill, false);
+		ShowAs(AxisHandle, false);
+		ShowAs(AxisPill, false);
 	}
 	if (bGlobal && bTells)
 	{
@@ -1278,7 +1278,7 @@ void UEvoHUDWidget::Refresh()
 	ObjectivePanel->RefreshNow();
 	const FEvoResearchState& Research = Simulation->GetResearch();
 	SetText(ResearchLabel, Simulation->IsResearchActive() ? LOCTEXT("Research", "Research") : LOCTEXT("BookLabel", "Book of the planet"));
-	SetShown(ResearchDot, Simulation->IsResearchActive() && Research.Choices > 0, ESlateVisibility::HitTestInvisible);
+	ShowAs(ResearchDot, Simulation->IsResearchActive() && Research.Choices > 0, ESlateVisibility::HitTestInvisible);
 	RefreshLegends();
 
 	const bool bDialog = IsPageOpen() || Controller->IsPauseMenuOpen();
@@ -1287,11 +1287,11 @@ void UEvoHUDWidget::Refresh()
 	const FText Hint = Objectives ? Objectives->GetActiveHint() : FText::GetEmpty();
 	SetText(StatusText, Status);
 	SetText(HintText, Hint);
-	SetShown(StatusPill, !Status.IsEmpty() && !bDialog, ESlateVisibility::HitTestInvisible);
-	SetShown(HintPill, !Hint.IsEmpty() && Status.IsEmpty() && !bDialog && !bObserving && !Tool && Controller->GetSelectedCreature() == INDEX_NONE, ESlateVisibility::HitTestInvisible);
-	SetShown(StopFrame, Simulation->IsPaused() && !bObserving, ESlateVisibility::HitTestInvisible);
+	ShowAs(StatusPill, !Status.IsEmpty() && !bDialog, ESlateVisibility::HitTestInvisible);
+	ShowAs(HintPill, !Hint.IsEmpty() && Status.IsEmpty() && !bDialog && !bObserving && !Tool && Controller->GetSelectedCreature() == INDEX_NONE, ESlateVisibility::HitTestInvisible);
+	ShowAs(StopFrame, Simulation->IsPaused() && !bObserving, ESlateVisibility::HitTestInvisible);
 	// An announcement takes the place of the reminder.
-	SetShown(PausedPill, Simulation->IsPaused() && !bDialog && !bObserving && !Banner->IsVisible(), ESlateVisibility::HitTestInvisible);
+	ShowAs(PausedPill, Simulation->IsPaused() && !bDialog && !bObserving && !Banner->IsVisible(), ESlateVisibility::HitTestInvisible);
 	Arrange();
 }
 

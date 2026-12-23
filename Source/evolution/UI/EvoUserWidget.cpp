@@ -7,6 +7,7 @@
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Core/EvoPlayerController.h"
+#include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"
@@ -133,6 +134,11 @@ UEvoJournalSubsystem* UEvoUserWidget::GetJournal() const
 AEvoPlayerController* UEvoUserWidget::GetEvoController() const
 {
 	return Cast<AEvoPlayerController>(GetOwningPlayer());
+}
+
+void UEvoUserWidget::SetShown(UWidget* Widget, bool bShown)
+{
+	if (Widget) { Widget->SetVisibility(!bShown ? ESlateVisibility::Collapsed : Widget->IsA<UButton>() ? ESlateVisibility::Visible : Widget->IsA<UPanelWidget>() || Widget->IsA<UUserWidget>() ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::HitTestInvisible); }
 }
 
 void UEvoUserWidget::SetText(UTextBlock* Block, const FText& Text)

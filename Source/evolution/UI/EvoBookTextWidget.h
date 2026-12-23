@@ -12,16 +12,14 @@ class UTextBlock;
 class UVerticalBox;
 class UWrapBox;
 
-/** The codex and the game report as they were before the refresh, one mode each. */
+/** The game report as it was before the refresh. */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoBookTextWidget : public UEvoBookViewWidget
 {
 	GENERATED_BODY()
 
 public:
-	enum class EMode : uint8 { Codex, Game };
-	void SetMode(EMode InMode);
-	virtual int32 GetEntry() const override { return Subjects[static_cast<int32>(Mode)]; }
+	virtual int32 GetEntry() const override { return Subject; }
 	virtual void ShowEntry(int32 Entry) override;
 	virtual void OnEntered() override;
 	/** Everything written on the right (tests). */
@@ -70,7 +68,6 @@ private:
 		bool bCurrent = false;
 	};
 
-	void ReadCodex();
 	void ReadGame();
 	void RunGameAction(FName Command);
 	void ShowLines();
@@ -79,8 +76,7 @@ private:
 	void Write(ELine Style, const FText& Text) { Lines.Add({ Text, Style }); }
 	FLinearColor LineColor(ELine Style) const;
 
-	EMode Mode = EMode::Codex;
-	int32 Subjects[2] = { INDEX_NONE, INDEX_NONE };
+	int32 Subject = INDEX_NONE;
 	/** What the last order of the game page did. */
 	FText GameNote;
 	TArray<FLine> Lines, ShownLines;

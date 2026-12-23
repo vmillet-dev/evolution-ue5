@@ -126,6 +126,7 @@ FIntPoint UEvoPortraitSubsystem::GetSize(int32 Kind) const
 	case EEvoPicture::Figure: return Look.FigureResolution;
 	case EEvoPicture::Large: return Look.LargeResolution;
 	case EEvoPicture::Form: return Look.FormResolution;
+	case EEvoPicture::Case: return Look.CaseResolution;
 	default: return FIntPoint(Look.Resolution, Look.Resolution);
 	}
 }
@@ -133,7 +134,7 @@ FIntPoint UEvoPortraitSubsystem::GetSize(int32 Kind) const
 int32 UEvoPortraitSubsystem::GetMost(int32 Kind) const
 {
 	const FEvoPortraitLook& Look = UEvoUIStyle::Get().Portrait;
-	const int32 Most[Kinds] = { Look.MaxPortraits, Look.MaxFigures, Look.MaxLarge, Look.MaxForms };
+	const int32 Most[Kinds] = { Look.MaxPortraits, Look.MaxFigures, Look.MaxLarge, Look.MaxForms, Look.MaxCases };
 	return Most[Kind];
 }
 
@@ -614,6 +615,8 @@ void UEvoPortraitSubsystem::Finish(const FShoot& Done, FPortrait& Portrait)
 	Camera->CaptureScene();
 	Portrait.bTaken = true;
 	const double Taken = FPlatformTime::Seconds();
+	UE_LOG(LogEvolution, Verbose, TEXT("Picture %d of %s%lld (%s)"), Kind, SubjectOf(Done.Key) >= FormKeys ? TEXT("a form ") : SubjectOf(Done.Key) >= CreatureKeys ? TEXT("animal ") : TEXT("species "),
+		SubjectOf(Done.Key) % CreatureKeys, Portrait.Again == 0. ? TEXT("new") : Portrait.Again > 0. ? TEXT("once more") : TEXT("changed"));
 	Portrait.Again = Portrait.Again == 0. ? Taken + 0.7 : Taken - StageTime < 4. ? Taken + 3. : -1.;
 	Portrait.Looks = Done.Looks;
 	++PicturesTaken;

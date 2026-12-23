@@ -7,6 +7,7 @@
 #include "UI/EvoBookTextWidget.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoChronicleViewWidget.h"
+#include "UI/EvoCollectionViewWidget.h"
 #include "UI/EvoGrove.h"
 #include "UI/EvoIdeasPageWidget.h"
 #include "UI/EvoOpenedPageWidget.h"
@@ -289,6 +290,87 @@ void FEvoContentBuilder::BuildBook()
 		}
 	}
 
+	// ---------------------------------------------------------------- Collection (board "Collection")
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_CollectionView")), UEvoCollectionViewWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			// ---- A case per species: its animal on the floor, its name, its number
+			constexpr float Middle = 131.f, Floor = 234.f, Wide = 240.f;
+			for (int32 I = 0; I < UEvoCollectionViewWidget::MaxCases; ++I)
+			{
+				UCanvasPanel* Inside = W.Make<UCanvasPanel>();
+				F::AddCanvas(Inside, W.Bar(*Numbered(TEXT("CaseLight"), I), 10.f, 10.f, FLinearColor::White), Everywhere, FVector2D(0.f, 0.f), FMargin(1.f), false);
+				F::AddCanvas(Inside, W.Bar(nullptr, 10.f, 1.f, S.Line), FAnchors(0.f, 0.f, 1.f, 0.f), FVector2D(0.f, 0.f), FMargin(0.f, Floor, 0.f, 1.f), false);
+				// The picture goes a little below the soles.
+				const float Below = S.Portrait.Floor * Wide * S.Portrait.CaseResolution.Y / FMath::Max(S.Portrait.CaseResolution.X, 1);
+				F::AddCanvas(Inside, W.Figure(*Numbered(TEXT("CaseFigure"), I), Wide, EEvoPicture::Case), LeftTop, FVector2D(0.5f, 1.f), FMargin(Middle, Floor + Below, 0.f, 0.f), true);
+				Centred(Inside, W.Sign(*Numbered(TEXT("CaseSign"), I), nullptr, 72.f, UEvoUIStyle::WithAlpha(S.Quiet, 0.55f)), Middle, 116.f);
+				Centred(Inside, Shrinks(W, nullptr, W.Say(*Numbered(TEXT("CaseName"), I), FText::GetEmpty(), 24.f, S.Ivory, Weight::Medium), 238.f), Middle, 264.f);
+				Centred(Inside, Shrinks(W, nullptr, W.Say(*Numbered(TEXT("CaseLine"), I), FText::GetEmpty(), S.Label, S.Quiet), 238.f), Middle, 302.f);
+				Centred(Inside, W.Say(*Numbered(TEXT("CaseHint"), I), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Center, 226.f), Middle, 256.f);
+				UEvoIdButton* Case = PressId(W, *Numbered(TEXT("Case"), I), Inside, EEvoButtonLook::Line);
+				if (UButtonSlot* Fill = Cast<UButtonSlot>(Inside->Slot)) { Fill->SetHorizontalAlignment(HAlign_Fill); Fill->SetVerticalAlignment(VAlign_Fill); }
+				FButtonStyle Look = Case->GetStyle();
+				Look.Normal = UEvoUIStyle::MakeBox(FLinearColor::Transparent, S.GlassRadius, S.Line, 1.f);
+				Look.Hovered = Look.Pressed = UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(S.Ivory, 0.05f), S.GlassRadius, UEvoUIStyle::WithAlpha(S.Ivory, 0.5f), 1.f);
+				Look.NormalPadding = Look.PressedPadding = FMargin(0.f);
+				Case->SetStyle(Look);
+				F::AddCanvas(Root, W.Size(Case, 262.f, 400.f, *Numbered(TEXT("CaseBox"), I)), LeftTop, FVector2D(0.f, 0.f), FMargin(40.f + 274.f * (I % 5), 128.f + 424.f * (I / 5), 0.f, 0.f), true);
+			}
+			auto* Pager = W.Make<UHorizontalBox>(TEXT("Pager"));
+			F::AddH(Pager, W.PressSign(TEXT("BeforeButton"), TEXT("Back"), 24.f), FMargin(0, 0, 16, 0));
+			F::AddH(Pager, W.Say(TEXT("PageText"), FText::GetEmpty(), S.Label, S.Quiet));
+			F::AddH(Pager, W.PressSign(TEXT("AfterButton"), TEXT("Next"), 24.f), FMargin(16, 0, 0, 0));
+			F::AddCanvas(Root, Pager, LeftTop, FVector2D(1.f, 0.f), FMargin(1398.f, 976.f, 0.f, 0.f), true);
+
+			// ---- Those the planet remembers
+			UCanvasPanel* Side = W.Make<UCanvasPanel>(TEXT("SidePart"));
+			UBorder* Glass = W.Make<UBorder>();
+			Glass->SetBrush(UEvoUIStyle::MakeBox(S.Night.CopyWithNewOpacity(0.94f), S.GlassRadius, S.Line, 1.f));
+			F::AddCanvas(Side, Glass, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Side, W.Say(nullptr, LOCTEXT("Heroes", "The heroes"), 34.f, S.Ivory), LeftTop, FVector2D(0.f, 0.f), FMargin(32.f, 24.f, 0.f, 0.f), true);
+			for (int32 I = 0; I < UEvoCollectionViewWidget::MaxHeroes; ++I)
+			{
+				auto* Row = W.Make<UHorizontalBox>();
+				F::AddH(Row, W.Portrait(*Numbered(TEXT("HeroPortrait"), I), 56.f), FMargin(8, 0, 16, 0));
+				auto* Words = W.Make<UVerticalBox>();
+				F::AddV(Words, W.Say(*Numbered(TEXT("HeroName"), I), FText::GetEmpty(), 21.f, S.Ivory, Weight::Medium));
+				F::AddV(Words, Shrinks(W, nullptr, W.Say(*Numbered(TEXT("HeroLine"), I), FText::GetEmpty(), S.Label, S.Quiet), 300.f), FMargin(0.f), HAlign_Left);
+				F::AddH(Row, Words, FMargin(0.f), true);
+				UEvoIdButton* Hero = PressId(W, *Numbered(TEXT("Hero"), I), Row);
+				if (UButtonSlot* Fill = Cast<UButtonSlot>(Row->Slot)) { Fill->SetHorizontalAlignment(HAlign_Fill); }
+				F::AddCanvas(Side, W.Size(Hero, 392.f, 64.f, *Numbered(TEXT("HeroBox"), I)), LeftTop, FVector2D(0.f, 0.f), FMargin(24.f, 88.f + 66.f * I, 0.f, 0.f), true);
+			}
+			F::AddCanvas(Side, W.Bar(nullptr, 376.f, 1.f, S.Line), LeftTop, FVector2D(0.f, 0.f), FMargin(32.f, 500.f, 0.f, 0.f), true);
+			F::AddCanvas(Side, W.Say(nullptr, LOCTEXT("Firsts", "The firsts"), 24.f, S.Ivory, Weight::Medium), LeftTop, FVector2D(0.f, 0.f), FMargin(32.f, 516.f, 0.f, 0.f), true);
+			F::AddCanvas(Side, W.Say(TEXT("FirstsNumber"), FText::GetEmpty(), S.Label, S.Quiet), RightTop, FVector2D(1.f, 0.f), FMargin(-32.f, 522.f, 0.f, 0.f), true);
+			F::AddCanvas(Side, W.Make<UEvoAimWidget>(TEXT("Rims")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			for (int32 I = 0; I < UEvoCollectionViewWidget::MaxFirsts; ++I)
+			{
+				UOverlay* Disc = W.Make<UOverlay>();
+				UBorder* Ring = W.Make<UBorder>(*Numbered(TEXT("FirstRing"), I));
+				Ring->SetBrush(UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(S.Ivory, 0.06f), 22.f, UEvoUIStyle::WithAlpha(S.Ivory, 0.85f), 1.5f));
+				FEvoGlass::Stretch(Disc->AddChildToOverlay(Ring));
+				FEvoGlass::Put(Disc, W.Sign(*Numbered(TEXT("FirstSign"), I), nullptr, 24.f, S.Ivory), HAlign_Center, VAlign_Center);
+				UEvoIdButton* First = PressId(W, *Numbered(TEXT("First"), I), Disc);
+				if (UButtonSlot* Fill = Cast<UButtonSlot>(Disc->Slot)) { Fill->SetHorizontalAlignment(HAlign_Fill); Fill->SetVerticalAlignment(VAlign_Fill); }
+				FButtonStyle Look = First->GetStyle();
+				Look.Normal = UEvoUIStyle::MakeBox(FLinearColor::Transparent, 22.f);
+				Look.Hovered = Look.Pressed = UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(S.Ivory, 0.12f), 22.f);
+				Look.NormalPadding = Look.PressedPadding = FMargin(0.f);
+				First->SetStyle(Look);
+				F::AddCanvas(Side, W.Size(First, 44.f, 44.f, *Numbered(TEXT("FirstBox"), I)), LeftTop, FVector2D(0.f, 0.f), FMargin(32.f + 54.f * (I % 7), 570.f + 52.f * (I / 7), 0.f, 0.f), true);
+			}
+			F::AddCanvas(Side, W.Say(TEXT("NextText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, 368.f), LeftTop, FVector2D(0.f, 0.f), FMargin(32.f, 738.f, 0.f, 0.f), true);
+			F::AddCanvas(Root, W.Size(Side, 440.f, 912.f), RightTop, FVector2D(1.f, 0.f), FMargin(-40.f, 128.f, 0.f, 0.f), true);
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+
 	// ---------------------------------------------------------------- The book
 	{
 		FEvoGlass W(PagePath(TEXT("WBP_Book")), UEvoBookWidget::StaticClass());
@@ -305,6 +387,7 @@ void FEvoContentBuilder::BuildBook()
 			EvoBuilder::SetObject(Research, TEXT("NodeClass"), ClassOf(TEXT("WBP_ResearchNode")));
 			F::AddCanvas(Root, Research, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			F::AddCanvas(Root, W.Child(ClassOf(TEXT("WBP_ChronicleView")), TEXT("ChronicleView")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Root, W.Child(ClassOf(TEXT("WBP_CollectionView")), TEXT("CollectionView")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			UUserWidget* Text = W.Child(ClassOf(TEXT("WBP_BookText")), TEXT("TextView"));
 			EvoBuilder::SetObject(Text, TEXT("EntryClass"), ClassOf(TEXT("WBP_ChoiceButton")));
 			F::AddCanvas(Root, Text, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);

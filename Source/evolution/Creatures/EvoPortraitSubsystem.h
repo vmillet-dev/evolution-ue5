@@ -30,7 +30,9 @@ enum class EEvoPicture : uint8
 	/** The whole body, large, standing on a floor (its page, its birth). */
 	Large,
 	/** The whole body on the same floor and at the same scale as others (the forms of a lineage). */
-	Form
+	Form,
+	/** The whole body on its floor, small: one among many (the collection). */
+	Case
 };
 
 /** A body kept by the records: the first of a species, an ancestral form, a remarkable animal. It can be photographed like the living. */
@@ -140,7 +142,7 @@ private:
 	};
 
 	/** A picture by its number: who (a species, an animal or a form of the records), and how. */
-	static constexpr int32 Kinds = 4;
+	static constexpr int32 Kinds = 5;
 	static constexpr int64 CreatureKeys = int64(1) << 40;
 	static constexpr int64 FormKeys = int64(1) << 41;
 	static constexpr int64 KindKeys = int64(1) << 44;

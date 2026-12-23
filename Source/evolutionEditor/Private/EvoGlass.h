@@ -176,7 +176,7 @@ public:
 		UEvoFigure* Animal = Make<UEvoFigure>(Name);
 		Animal->FigureMaterial = FEvoContentBuilder::LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_UIAnimal"));
 		Animal->Picture = Kind;
-		const FIntPoint Shape = Kind == EEvoPicture::Large ? S.Portrait.LargeResolution : Kind == EEvoPicture::Form ? S.Portrait.FormResolution : S.Portrait.FigureResolution;
+		const FIntPoint Shape = Kind == EEvoPicture::Large ? S.Portrait.LargeResolution : Kind == EEvoPicture::Form ? S.Portrait.FormResolution : Kind == EEvoPicture::Case ? S.Portrait.CaseResolution : S.Portrait.FigureResolution;
 		FSlateBrush Brush;
 		Brush.SetResourceObject(Animal->FigureMaterial);
 		Brush.ImageSize = FVector2D(Width, Width * Shape.Y / FMath::Max(Shape.X, 1));

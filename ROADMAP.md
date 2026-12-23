@@ -1740,7 +1740,8 @@ Premier lot fusionné dans `main` le 22/12/2026. Lots suivants, d'une traite sur
   datée d'une espèce ; l'arbre couché dans le temps, sans croisement ; deux lieux photographiés face à face ; tout l'ancien inspecteur derrière « Montrer les chiffres ». 7 captures dans `Docs/UI/Lot2` ;
   deux langues, trois hauteurs, deux tailles de texte ; 3,71 à 3,84 ms par image avec 2 000 animaux ; banc identique à `7E2`)*
 - [ ] Lot 3 : livre (recherche, chronique, collection, partie). *(en cours : le cadre à quatre onglets et l'arbre de recherche entier sur un écran, avec une raison mesurée pour chaque piste ;
-  trois idées photographiées à chaque palier ; la chronique en collines, avec les suites d'un geste)*
+  trois idées photographiées à chaque palier ; la chronique en collines, avec les suites d'un geste ;
+  la collection, ses héros et ses premières fois)*
 - [ ] Lot 4 : plusieurs planètes gardées, menu principal, options, nouvelle planète et défis.
 - [ ] Lot 5 : grands moments (naissance d'une espèce, planète éteinte, fin d'un défi).
 - [ ] Lot 6 : mode Observer et photos.

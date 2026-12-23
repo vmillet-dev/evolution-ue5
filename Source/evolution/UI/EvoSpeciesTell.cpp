@@ -10,6 +10,7 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Planet/EvoHexGrid.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Creatures/EvoPortraitSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "EvoSpecies"
@@ -171,6 +172,12 @@ TArray<FEvoMealShare> EvoSpeciesTell::Meals(const UEvoSimulationSubsystem& Simul
 	if (Report.MeatEnergy >= 0.005f * Eaten) { Out.Add({ TEXT("Hunting"), LOCTEXT("MealHunt", "Prey"), Report.MeatEnergy / Eaten }); }
 	Out.StableSort([](const FEvoMealShare& A, const FEvoMealShare& B) { return A.Share > B.Share; });
 	return Out;
+}
+
+FEvoForm EvoSpeciesTell::LastBody(const FEvoSpecies& Species)
+{
+	const FEvoSpecimenRecord* Last = Species.Specimens.FindByPredicate([](const FEvoSpecimenRecord& One) { return One.Kind == EEvoSpecimenKind::Last; });
+	return FEvoForm(Species.Archetype, Last ? Last->Genome : Species.TypeSpecimen.CreatureId != INDEX_NONE ? Species.TypeSpecimen.Genome : Species.FounderGenome);
 }
 
 FEvoGenome EvoSpeciesTell::MeanBody(const FEvoSpecies& S)

@@ -81,6 +81,12 @@ protected:
 	AEvoPlayerController* GetEvoController() const;
 
 	static void SetText(UTextBlock* Block, const FText& Text);
+	/** Collapsed or shown; shown, only a button answers the mouse. */
+	static void SetShown(UWidget* Widget, bool bShown);
+
+	/** Widget of the tree called Name followed by a number ("Need0"). */
+	template <typename T> T* Named(const TCHAR* Name, int32 Index) const { return Cast<T>(GetWidgetFromName(*FString::Printf(TEXT("%s%d"), Name, Index))); }
+	template <typename T> T* Named(const TCHAR* Name) const { return Cast<T>(GetWidgetFromName(Name)); }
 
 	/** Seconds between refreshes (0 = every frame). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Evolution|UI")

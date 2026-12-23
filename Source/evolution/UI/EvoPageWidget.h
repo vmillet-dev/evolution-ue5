@@ -38,6 +38,8 @@ public:
 
 	/** A colour whose strength changes from top to bottom (X: place from 0 to 1, Y: strength), to stretch over a picture. */
 	static class UTexture2D* MakeFade(const FLinearColor& Colour, TConstArrayView<FVector2f> Stops);
+	/** A soft light: this strength in the middle, that one at the edge of the disc and beyond. */
+	static class UTexture2D* MakeGlow(const FLinearColor& Colour, float Middle, float Edge);
 
 	/** Escape, before the page itself closes: true when something in it was closed instead. */
 	virtual bool GoBack() { return false; }
@@ -53,11 +55,6 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void OnOpened() {}
 	virtual void OnClosed() {}
-
-	/** Widget of the tree called Name followed by a number ("Need0"). */
-	template <typename T> T* Named(const TCHAR* Name, int32 Index) const { return Cast<T>(GetWidgetFromName(*FString::Printf(TEXT("%s%d"), Name, Index))); }
-	template <typename T> T* Named(const TCHAR* Name) const { return Cast<T>(GetWidgetFromName(Name)); }
-	static void SetShown(UWidget* Widget, bool bShown);
 
 	/** Closes everything: back to the world. */
 	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UButton> CloseButton;

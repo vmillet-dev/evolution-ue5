@@ -113,6 +113,13 @@ struct EVOLUTION_API FEvoPortraitLook
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body", meta = (ClampMin = "3"))
 	int32 MaxForms = 6;
 
+	/** One among many, twice the pixels it takes at 1080p (1.8 MB each), and how many: at least those of one page of the collection. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body")
+	FIntPoint CaseResolution = FIntPoint(480, 352);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body", meta = (ClampMin = "14"))
+	int32 MaxCases = 16;
+
 	/** Large pictures and forms: height of the floor in the picture (0: at the bottom). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body", meta = (ClampMin = "0", ClampMax = "0.4"))
 	float Floor = 0.1f;

@@ -7,6 +7,7 @@
 #include "UI/EvoTimeline.h"
 
 class UEvoSimulationSubsystem;
+struct FEvoForm;
 
 /** Something that weighs on a species: "Hunger", "Grass: hardly any left where they live", two bars out of three. */
 struct FEvoWeight
@@ -45,6 +46,9 @@ namespace EvoSpeciesTell
 	TArray<FEvoMealShare> Meals(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& Species);
 	/** Its body now, as the mean of its living: genes, and structures at the nearest level. */
 	FEvoGenome MeanBody(const FEvoSpecies& Species);
+
+	/** The body it left: that of the last one the records kept, otherwise of the first. */
+	FEvoForm LastBody(const FEvoSpecies& Species);
 
 	/** Its number along time (seconds, animals); Gene: the mean of a gene instead. */
 	TArray<FVector2f> Curve(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& Species, int32 Gene = INDEX_NONE);

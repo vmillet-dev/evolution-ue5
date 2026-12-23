@@ -1,0 +1,64 @@
+# The collection (step 3.4 of Docs/INTERFACE.md): a case per species, hints in the empty ones, the heroes, the firsts, several pages. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_collection
+wait 2
+# The first day: one species, everything else is still to come.
+evo.NewGame 1000
+evo.Speed 0
+evo.Book collection
+wait 2.5
+evo.CheckUI collection
+evo.CheckUI geometry
+evo.Shot CollectionDebut
+wait 0.4
+evo.Book close
+# A long game: more species than cases.
+evo.NewGame 8919
+evo.BenchRun 40 5
+evo.Gallery close
+evo.Speed 0
+evo.News clear
+evo.Book collection
+wait 5
+evo.CheckUI geometry
+evo.CheckUI pictures keep
+evo.Shot Collection
+wait 3
+evo.CheckUI pictures same
+evo.CheckUI collection
+# A case, a hero, a first: each leads to its page, and Escape comes back.
+evo.Click Book.CollectionView.Case0
+wait 1.5
+evo.CheckUI kind
+evo.Press Escape
+wait 0.8
+evo.CheckUI book collection
+evo.Click Book.CollectionView.Hero1
+wait 1.5
+evo.CheckUI back page
+evo.Press Escape
+wait 0.8
+evo.CheckUI book collection
+# More species than cases: a second page.
+evo.Menagerie 8 40 5
+evo.Skip 3
+evo.Gallery close
+evo.News clear
+evo.Book collection
+# A small species may have changed enough for a new picture: it is noticed within five seconds.
+wait 8
+evo.CheckUI pictures keep
+evo.Shot CollectionPleine
+wait 6
+evo.CheckUI pictures same
+# This one turns the pages: it asks for new pictures.
+evo.CheckUI collection
+evo.Click Book.CollectionView.AfterButton
+wait 4
+evo.CheckUI collection
+evo.CheckUI geometry
+evo.Shot CollectionSuite
+wait 0.4
+evo.Press Escape
+wait 0.6
+evo.CheckUI nopage
+evo.Quit

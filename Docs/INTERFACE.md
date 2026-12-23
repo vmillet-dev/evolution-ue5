@@ -315,7 +315,7 @@ Celles de `CLAUDE.md` s'appliquent. En particulier :
 - La logique est en C++, la mise en page dans les `WBP_*`, reliés par les noms `BindWidget`. Les deux changent ensemble.
 - `.\Tools\BuildContent.ps1 "-Force -Only=Widgets"` recrée **tout** le dossier des widgets. Demander avant s'il contient des retouches faites à la main.
 - L'interface lit la simulation et n'y écrit que par ses commandes. Toute nouvelle requête est une observation : ni tirage aléatoire, ni changement de
-  comportement. Si un fichier de `Simulation/` change, le banc doit rester identique à `Tools/Fixtures/Witness/7E2`.
+  comportement. Si un fichier de `Simulation/` change, le banc doit rester identique à `Tools/Fixtures/Witness/I34` (`7E2` jusqu'à l'étape 3.3).
 - Aucun texte en dur : `LOCTEXT` en anglais, français dans un nouveau `Tools/Localization/translations_fr_interface.json`, puis `.\Tools\LocalizeAll.ps1`.
 - L'interface est redessinée à chaque image et coûte environ 1,3 ms ([PERFORMANCES.md](PERFORMANCES.md)). L'objectif est de 144 images par seconde, soit
   6,9 ms en tout : le nouveau HUD ne doit pas coûter plus que l'ancien.
@@ -486,7 +486,7 @@ Pièges :
 - [x] **3.1, à montrer.** Le cadre du livre (quatre onglets) et l'arbre de recherche : toutes les pistes sur un écran, en 720 grand texte aussi. *(captures envoyées le 23/12/2026)*
 - [x] 3.2 Un palier atteint : trois idées, puis la branche qui pousse. Un choix se reporte, l'arbre entier reste à un clic.
 - [x] 3.3 La chronique : l'histoire en collines, et ce qui a suivi un geste.
-- [ ] 3.4 La collection.
+- [x] 3.4 La collection : une case par espèce, les héros de la planète, les premières fois.
 - [ ] 3.5 Ta planète, avec son nom.
 - [ ] 3.6 Clore.
 
@@ -514,6 +514,13 @@ Les mots et les liens sont dans `EvoChronicleTell` ; la frise du temps (`UEvoTim
 ancien garde ses suites mesurées. Contrôles : `-Checks interface_chronicle` (`evo.CheckUI history`), `evo.Chronicle gesture|first|birth|end|life|<événement> [filtre]`.
 *Règles choisies :* une sécheresse disait seulement « L'air est plus humide » : la simulation compare au lendemain du geste, et l'air s'était remis. La page dit maintenant les deux temps, « L'air est plus sec, aussitôt » puis « L'humidité est revenue ». Un moment sans suite
 montre l'animal dont il parle. Une ère trop étroite pour son titre le donne au survol. Une seule lignée a une seule couleur : les couches voisines se distinguent par leur clarté.
+
+*Fait (3.4) :* la collection (`UEvoCollectionViewWidget`, mots dans `EvoCollectionTell`) donne une case à chaque espèce, vivante ou disparue, photographiée debout sur son sol : les plus nombreuses d'abord, puis les disparues, en gris, avec leurs dates. Une case restée vide
+porte le signe et l'indice d'une première fois qui manque encore (« Une vie au-dessus du sol »), jamais une silhouette. À droite, les héros : le meilleur de chaque sorte sur toute la planète (plus longue vie, plus de petits, plus grand, plus rapide, tout premier, dernier d'une
+espèce éteinte), vivants compris, puis les vingt premières fois, chacune à sa place : un disque plein mène à la chronique, un bord pointillé attend. Au-delà des cases de l'écran (10 en 1920, 6 en 1440), des pages. Le photographe a un cinquième cadrage, `EEvoPicture::Case`
+(480 × 352, 16 au plus). Contrôles : `-Checks interface_collection` (`evo.CheckUI collection`, `evo.CheckUI pictures keep|same` : une page au repos ne reprend pas ses photos).
+*Règles choisies :* « 9 premières fois sur 20 » au lieu de « 7 espèces sur 24 », qui n'existe pas. Fièvre, disparition et hécatombe n'ont pas d'indice : personne ne les cherche. « Toutes mes planètes » et « Mes photos » viendront avec les lots 4 et 6. Un bug du jeu corrigé en
+passant : en évolution libre les espèces vivantes n'étaient jamais recomptées, et la première fois « trois espèces partagent la planète » n'arrivait pas ; d'où une nouvelle référence du banc (`Tools/Fixtures/Witness/I34`), où seule l'empreinte change.
 
 ### Lot 4 : hors partie
 

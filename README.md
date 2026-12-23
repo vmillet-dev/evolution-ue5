@@ -231,7 +231,8 @@ La taille du texte et la pause aux grands événements s’y règlent aussi. **P
 - **Chronique** raconte toute l’histoire d’un regard : une colline par espèce, les ères, et les moments qui ont
   compté. Un clic sur l’un de vos gestes dit ce qu’il a fait aussitôt, ce qui a suivi, et si le lien est sûr,
   probable, ou peut-être un hasard. **Voir l’endroit** y mène.
-- **Collection** rassemble les espèces vivantes et éteintes ; chacune ouvre sa page.
+- **Collection** donne une vitrine à chaque espèce, vivante ou disparue ; chacune ouvre sa page. Les vitrines vides
+  portent l’indice de ce qui n’est pas encore arrivé ici. À côté, les héros de la planète et ses premières fois.
 - **Votre planète** réunit le bilan du monde, le suivi du défi en cours et les records associés à la
   graine et au mode de jeu.
 
