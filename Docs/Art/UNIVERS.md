@@ -191,7 +191,7 @@ Unreal, éteinte par défaut (`evo.BodySkin 1`), avec les mêmes coordonnées de
 | Élément | Dans Unreal | Où intervenir |
 |---|---|---|
 | Arbres, buissons | Vraies feuilles jusqu'à la vue d'orbite, avec nos propres niveaux de détail (section 8) | `EvoFloraGenerator.cpp`, `DA_FoliageRecipes`, puis `DA_FloraRecipes` |
-| Vent | Léger, dans l'arbre et dans chaque feuille, seulement où on le voit ; ombres figées (section 8) | `M_Foliage`, puis `M_Vegetation` et `M_Grass` |
+| Vent | Direction et force lues dans la simulation, case par case ; léger, dans l'arbre et dans chaque feuille, seulement où on le voit (section 8) | `M_Foliage`, `M_Vegetation`, `M_Grass`, `UEvoVegetationComponent` |
 | Mi-hauteur | Un étage de plus par case : plaques d'herbe, de fleurs et de cailloux, visibles jusqu'à 60 m environ (un rayon) | `UEvoVegetationComponent`, `DA_Flora` |
 | Sol | Textures d'herbe, de terre, de sable, de roche et de neige à la place d'une partie du bruit calculé ; sentiers là où passent les troupeaux | `M_Terrain` |
 | Eau | Garder le dégradé et les vagues ; ajouter filets de lumière, reflets, roseaux, nénuphars. Essayer le matériau Single Layer Water | `M_Water`, `DA_Flora` (source `Shore`) |
@@ -208,8 +208,8 @@ D'après la documentation d'Epic, lue le 23/12/2026 :
 
 | Outil | Ce que dit la documentation | Proposition |
 |---|---|---|
-| [Virtual Shadow Maps](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine?lang=en-US) (déjà actives) | Sans Nanite, la géométrie y coûte bien plus cher ; Nanite est conseillé même pour les petits maillages. Des niveaux de détail y sont alors indispensables. Un matériau qui déplace les sommets fait recalculer les ombres à chaque image ; une distance d'arrêt existe, et un réglage qui fige les ombres | Nos propres niveaux de détail, vent coupé au loin, ombres figées (section 8) |
-| [Nanite Foliage](https://dev.epicgames.com/documentation/unreal-engine/nanite-foliage?lang=en-US) | Expérimental. Feuilles à transparence déconseillées. Ses voxels écrasent l'alpha des couleurs de sommets | Non, décision du propriétaire. Des feuilles pleines dans tous les cas |
+| [Virtual Shadow Maps](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine?lang=en-US) (déjà actives) | Sans Nanite, la géométrie y coûte bien plus cher ; Nanite est conseillé même pour les petits maillages. Des niveaux de détail y sont alors indispensables. Un matériau qui déplace les sommets fait recalculer les ombres à chaque image ; une distance d'arrêt existe, et un réglage qui fige les ombres | Nos propres niveaux de détail, Nanite mesuré à côté, vent coupé au loin, ombres figées (section 8) |
+| [Nanite Foliage](https://dev.epicgames.com/documentation/unreal-engine/nanite-foliage?lang=en-US) | Expérimental. Feuilles à transparence déconseillées. Ses voxels écrasent l'alpha des couleurs de sommets | Pas les voxels, trop récents. Nanite ordinaire est mesuré dans l'essai (section 8). Des feuilles pleines dans tous les cas |
 | [Procedural Vegetation Editor](https://dev.epicgames.com/documentation/unreal-engine/procedural-vegetation-editor-in-unreal-engine?lang=en-US) | Expérimental, avec de gros changements possibles d'une version à l'autre : les plantes faites en 5.7 ne s'ouvrent pas en 5.8 | Non. Le générateur du projet fait déjà ce travail |
 | [Local Fog Volumes](https://dev.epicgames.com/documentation/unreal-engine/local-fog-volumes-in-unreal-engine?lang=en-US) | Sphères de brume, 32 par vue au départ, coût proche de celui d'une lumière dynamique, sans ombre. Sur un matériau transparent, calcul par sommet seulement | Oui, posées par le champ de brume de la simulation. Vérifier le raccord avec l'eau |
 | [Single Layer Water](https://dev.epicgames.com/documentation/unreal-engine/single-layer-water-shading-model-in-unreal-engine?lang=en-US) | Diffusion, absorption, reflets, réfraction et ombres ; pas les filets de lumière | Un essai face à `M_Water` |
@@ -236,7 +236,8 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`evo.TestC
 | Taille des arbres | **Plus grands** : environ une fois et demie par rapport aux animaux |
 | Nuit | **Lumineuse** : fleurs, champignons, lucioles |
 | Première étape après l'essai | **Arbres et mi-hauteur** |
-| Arbres | **Vraies feuilles et vent léger**, avec nos propres niveaux de détail : ni Nanite, ni réduction automatique d'Unreal (section 8) |
+| Arbres | **Vraies feuilles**, avec nos propres niveaux de détail plutôt que la réduction automatique d'Unreal. **Nanite est essayé à côté** (section 8) |
+| Vent | **Direction et force issues des variables de l'environnement**, jamais un effet à part. Léger dans les feuilles (section 8) |
 | Animaux | **Une seule peau continue, tous les composants dedans**, plus aucun assemblage de formes, jamais un modèle unique (section 4) |
 | Fabrication | Par Unreal, sans export à la main depuis Blender (section 4) |
 
@@ -266,13 +267,43 @@ Source : [Virtual Shadow Maps](https://dev.epicgames.com/documentation/unreal-en
 2. **Des feuilles posées une fois.** Chaque niveau garde les premières, à la même place et de la même couleur, seulement plus grandes : le changement se voit peu. La documentation ne
    décrit pas de fondu entre niveaux pour ce composant ; le niveau se choisit arbre par arbre sur la carte graphique (`bUseGpuLodSelection`).
 3. **Un volume caché léger** : 130 triangles, rentré de 2,5 unités sous les feuilles, sinon ses arêtes percent.
-4. **Un vent sans texture**, calculé par la carte graphique avec ce que portent déjà les sommets : force dans l'alpha, décalage tiré du ton de la feuille, battement autour de son pied.
+4. **Un mouvement calculé par la carte graphique** avec ce que portent déjà les sommets : souplesse dans l'alpha, décalage tiré du ton de la feuille, battement autour de son pied. Une seule
+   lecture de texture : le vent de la case.
 5. **Du vent seulement où on le voit.** Au-delà de 50 m, le balancement fait 1 à 3 pixels. Les niveaux 2 et 3 ont donc une matière sans déplacement, comme le conseille Epic :
    « Use Mesh LODs to switch to materials that do not use WPO/PDO ». La force baisse avant la limite pour éviter un saut.
 6. **Des ombres figées.** Un sommet déplacé fait redessiner son ombre à chaque image. `ShadowCacheInvalidationBehavior = Rigid` l'évite : l'ombre ne suit pas le battement des feuilles.
 7. **Pas d'ombre portée pour l'herbe, les plaques et les fleurs** : les ombres de contact suffisent.
 8. **À essayer si les ombres pèsent encore** : sortir la géométrie sans Nanite des pages grossières (`r.Shadow.Virtual.NonNanite.IncludeInCoarsePages 0`, nom donné par un forum).
-9. **Plus tard** : donner au feuillage la direction et la force du vent de la simulation (`EvoWorldFields`), par une petite carte lue dans la matière plutôt que par arbre.
+
+### Le vent vient de la simulation
+
+La direction et la force du vent des feuilles sont celles de l'environnement (règle du propriétaire, 23/12/2026).
+
+- **Source.** `UEvoSimulationSubsystem::GetWind(Cell)` : un vecteur par case, direction et vitesse en cases par seconde. C'est déjà lui qui porte les planés, les odeurs et les feux. Il dépend des bandes de vent,
+  de la saison, des tourbillons, du relief et de l'outil « Vent » du joueur. Aujourd'hui, `M_Vegetation`, `M_Grass` et `M_Foliage` s'agitent toujours de la même façon, sans lien avec ce vent : à remplacer.
+- **Chemin.** Une petite texture, un point par case (64 × 41), réécrite seulement quand le champ change (`GetFieldStep(EEvoWorldField::Wind)`). Chaque plante y lit sa case : son numéro va dans le quatrième
+  nombre de ses données par instance, qui vaut toujours 1 aujourd'hui. Rien n'est donc renvoyé arbre par arbre quand le vent tourne.
+- **Ce qu'on voit.** Par temps calme, les feuilles bougent à peine. Quand le vent monte, elles battent plus et l'arbre penche sous le vent. Les rafales courent sur la forêt dans le sens du vent. Force pleine à
+  0,45 case par seconde, comme les flèches de la carte du vent (`FullSpeed`). Déplacement borné à 8 unités.
+- **Rythme.** Direction et force glissent vers leur nouvelle valeur en une seconde réelle environ. Le battement reste en temps réel, même à ×100.
+- **Un seul vent** pour les arbres, l'herbe, les plaques et les fleurs. La pluie et l'orage (`Rain`, `Storm`) pourront ensuite renforcer les rafales.
+- **Lecture seule.** L'affichage ne change jamais la simulation (`evo.TestCamera`).
+- **À vérifier.** Les arbres penchent comme les flèches de la carte. L'outil « Vent » se voit dans les feuilles. Sans vent (`evo.Config Fields.Wind.BeltSpeed 0`, puis `ReturnSpeed` et `SwirlSpeed`), elles sont presque immobiles.
+
+### Nanite, essayé à côté
+
+D'après [Nanite Foliage](https://dev.epicgames.com/documentation/unreal-engine/nanite-foliage?lang=en-US) et
+[Virtual Shadow Maps](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine?lang=en-US) :
+
+| | Nanite | Nos niveaux |
+|---|---|---|
+| Ombres | Son point fort : les ombres virtuelles sont conçues pour lui, et bien plus chères sans lui | Il faut des niveaux légers et des ombres figées |
+| Vent | Son point faible : d'après Epic, les sommets déplacés lui conviennent mal. Même remède que pour nous : vent coupé à 50 m, ombres figées | Une matière sans vent pour les niveaux lointains |
+| Feuilles séparées | D'après Epic, des feuillages faits de triangles se simplifient mal au loin ; ses voxels y répondent, mais ils sont expérimentaux | Moins de feuilles, plus grandes : la couronne reste pleine |
+| Travail | Un seul modèle par arbre, aucun changement de niveau à cacher | Quatre niveaux, faits par le générateur |
+
+Ce n'est donc pas une mauvaise idée, c'est une question de mesure. **Nos niveaux restent le choix de départ ; Nanite les remplace s'il est plus rapide à image égale** dans les trois vues. Mêmes arbres,
+même vent, mêmes ombres figées des deux côtés, sinon la comparaison ne vaut rien.
 
 ### L'essai déjà écrit, à adapter avant de le lancer
 
@@ -283,8 +314,9 @@ Le code est sur cette branche, mais il date d'avant ces décisions : inutile de 
 
 - `EvoFloraGenerator::BuildLevels` : les quatre niveaux du tableau, le volume caché léger. `DA_FoliageRecipes` : mêmes seuils à l'écran, 0,24, 0,095 et 0,036.
 - Deux matières par modèle : `M_Foliage` avec vent, puis la même sans déplacement. `UEvoVegetationComponent` ne pose aujourd'hui que la première.
+- Le vent lu dans la simulation, comme décrit plus haut.
 - Les ombres figées, en réglage du type de flore.
-- Les jeux à comparer : `Leafy` (tout ce qui précède), `LeafyStill` (sans vent, pour connaître son coût) et `LeafyLive` (ombres qui suivent le vent, pour connaître le leur). Retirer `Painted` et `Nanite`.
+- Les jeux à comparer : `Leafy` (tout ce qui précède), `Nanite` (toutes les feuilles, mêmes vent et ombres), `LeafyStill` (sans vent, pour connaître son coût) et `LeafyLive` (ombres qui suivent le vent, pour connaître le leur). Retirer seulement `Painted`.
 - Les deux scripts `foliage_*.txt` et le tableau de `FoliageTrial.ps1`.
 
 Déjà en place et gardé : arbres une fois et demie plus grands et deux fois moins nombreux, huit plaques d'herbe et deux de fleurs par case, couchées sur la pente, visibles jusqu'à 90 m. Réglages sans code :
@@ -302,8 +334,8 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 
 | Fait | Lot | Contenu | Unreal nécessaire |
 |---|---|---|---|
-| [ ] | V1 | Adapter l'essai des arbres à la section 8 | Pour compiler |
-| [ ] | V2 | Mesurer, régler, montrer les captures au propriétaire, puis en faire la flore du jeu (`beauty.txt`, `render_check.txt`, `frames_quick.txt`) | Oui |
+| [ ] | V1 | Adapter l'essai des arbres à la section 8 : quatre niveaux, vent de la simulation, ombres figées, Nanite à côté | Pour compiler |
+| [ ] | V2 | Mesurer, choisir entre nos niveaux et Nanite, régler, montrer les captures au propriétaire, puis en faire la flore du jeu (`beauty.txt`, `render_check.txt`, `frames_quick.txt`) | Oui |
 | [ ] | A1 | Sonde : 2 000 copies d'une peau simple dont le jeu calcule les os. Coût, ombres, niveaux de détail et couleur par animal. Décider de la façon de dessiner | Oui |
 | [ ] | A2 | La peau à deux paires de membres avec **tous** les composants du tableau, mains, ailes et nageoires comprises ; couleurs actuelles, éteinte par défaut ; `evo.TestSkin` | Pour compiler |
 | [ ] | A3 | Les quatre autres peaux : zéro, une, trois et quatre paires | Pour compiler |

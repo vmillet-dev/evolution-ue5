@@ -762,3 +762,5 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   peau faite pour un corps simple, étirée par 48 os sur cinq corps très différents, s'écarte de 0,1 à 6,3 % du rayon du corps d'une peau faite exprès ; mains, ailes et nageoires repliées pas encore testées. Arbres : vraies
   feuilles jusqu'à la vue d'orbite avec trois niveaux de feuilles et un volume caché de 130 triangles : 6 % de triangles en moins que l'essai précédent à 65 m, 17 % à 36 m ; vent léger et ombres figées, d'après la
   documentation 5.9. Consignes pour reprendre : `Docs/Art/UNIVERS.md`, section 9.
+- 23/12/2026 — **Univers 3D : deux précisions du propriétaire dans le plan, aucun code changé.** Nanite reste dans l'essai des arbres, à côté de nos niveaux de détail, avec le même vent et les mêmes ombres figées (il avait été retiré par
+  erreur). La direction et la force du vent des feuilles viennent de la simulation (`GetWind`, un vecteur par case) : chemin par une petite texture et le numéro de case de chaque plante (`Docs/Art/UNIVERS.md`, section 8).

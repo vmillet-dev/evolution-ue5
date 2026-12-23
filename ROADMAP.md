@@ -1699,8 +1699,8 @@ animaux texturés et détaillés, toujours générés. Choix, maquettes Blender,
   fois et demie plus grands ; nuit lumineuse ; arbres et mi-hauteur d'abord. Unreal fabrique
   tout : Blender ne donne que la base des formes, sans export à la main.
 - [x] Précisions du propriétaire (23/12/2026) : un animal est **une seule peau continue avec tous ses composants dedans** (tête, pattes, mains, griffes, nageoires, ailes,
-  cornes…), plus aucun assemblage de formes, jamais un modèle unique ; les arbres gardent **de vraies feuilles**, un vent léger et nos propres niveaux de détail (ni Nanite, ni
-  réduction automatique d'Unreal). Plan, lots et consignes pour reprendre : [UNIVERS.md](Docs/Art/UNIVERS.md), sections 4, 8 et 9.
+  cornes…), plus aucun assemblage de formes, jamais un modèle unique ; les arbres gardent **de vraies feuilles**, avec nos propres niveaux de détail plutôt que
+  la réduction automatique d'Unreal, et Nanite essayé à côté ; **la direction et la force du vent des feuilles viennent des variables de l'environnement** (`GetWind`). Plan, lots et consignes pour reprendre : [UNIVERS.md](Docs/Art/UNIVERS.md), sections 4, 8 et 9.
 - [ ] Lots V : arbres à vraies feuilles, vent léger, prairie visible à mi-hauteur, mesurés puis mis dans le jeu. *(en cours : un premier essai est écrit et vérifié hors
   d'Unreal ; à adapter au plan (lot V1) avant de le lancer sur le PC)*
 - [ ] Lots A : la peau complète des animaux, de la sonde de coût (A1) à la foule (A6).
