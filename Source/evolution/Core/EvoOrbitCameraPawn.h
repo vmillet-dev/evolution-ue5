@@ -87,9 +87,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Camera")
 	float GetAltitudeRatio() const;
 
-	/** Steps back until the whole planet stands above the tools, seen from its side (tool "Sky and seasons"); then goes back where it was,
-	 *  unless the player has moved meanwhile. */
-	void SetWholeView(bool bWhole);
+	/** Steps back until the whole planet is seen, from its side: above the tools (tool "Sky and seasons", the default height), or behind a page that names it (another
+	 *  height, another lift). Then goes back where it was, to the animal it followed, unless the player has moved meanwhile. */
+	void SetWholeView(bool bWhole, float InAltitude = 0.f, float InLift = -1.f);
 
 	/** Behind the pause menu the world loses its colours, like a photograph. */
 	void SetFrozenLook(bool bFrozen);
@@ -204,4 +204,7 @@ private:
 	float Lift = 0.f;
 	FVector ReturnDirection = FVector::ForwardVector;
 	float ReturnAltitude = 1.f;
+	int32 ReturnFollowed = INDEX_NONE;
+	/** Of the whole view under way. */
+	float ViewLift = 0.f;
 };

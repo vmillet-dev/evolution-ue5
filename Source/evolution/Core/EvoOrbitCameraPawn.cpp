@@ -188,17 +188,25 @@ void AEvoOrbitCameraPawn::Slide(const FVector2D& Part)
 	UpdateCameraTransform();
 }
 
-void AEvoOrbitCameraPawn::SetWholeView(bool bWhole)
+void AEvoOrbitCameraPawn::SetWholeView(bool bWhole, float InAltitude, float InLift)
 {
+	const float Far = FMath::Clamp(InAltitude > 0.f ? InAltitude : WholeAltitude, MinAltitude, MaxAltitude);
+	if (bWhole)
+	{
+		ViewLift = InLift >= 0.f ? InLift : WholeLift;
+		// From one whole view to the other: only the height changes.
+		if (bWholeView && !bTaken) { TargetAltitude = Far; }
+	}
 	if (bWhole == bWholeView) { return; }
 	bWholeView = bWhole;
 	if (bWhole)
 	{
 		ReturnDirection = Orientation.GetAxisX();
 		ReturnAltitude = TargetAltitude;
+		ReturnFollowed = FollowedCreature;
 		// Never from above a pole: the axis is seen from the side.
 		FocusDirection = FVector(ReturnDirection.X, ReturnDirection.Y, FMath::Clamp(ReturnDirection.Z, -0.35, 0.35)).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
-		TargetAltitude = FMath::Clamp(WholeAltitude, MinAltitude, MaxAltitude);
+		TargetAltitude = Far;
 		FollowedCreature = INDEX_NONE;
 		bHasFocusTarget = true;
 		bTaken = false;
@@ -207,7 +215,10 @@ void AEvoOrbitCameraPawn::SetWholeView(bool bWhole)
 	{
 		FocusDirection = ReturnDirection;
 		TargetAltitude = ReturnAltitude;
-		bHasFocusTarget = true;
+		FVector Place;
+		const AEvoPlanet* P = FindPlanet();
+		FollowedCreature = ReturnFollowed != INDEX_NONE && P && P->GetCreatureLocation(ReturnFollowed, Place) ? ReturnFollowed : INDEX_NONE;
+		bHasFocusTarget = FollowedCreature == INDEX_NONE;
 	}
 }
 
@@ -292,7 +303,7 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 	// Smooth zoom in log space (continuous from orbit to ground).
 	const float ZoomAlpha = 1.f - FMath::Exp(-ZoomSmoothing * DeltaSeconds);
 	Altitude = FMath::Exp(FMath::Lerp(FMath::Loge(FMath::Max(Altitude, 0.001f)), FMath::Loge(FMath::Max(TargetAltitude, 0.001f)), ZoomAlpha));
-	Lift = FMath::FInterpTo(Lift, bWholeView ? WholeLift : 0.f, DeltaSeconds, FocusSpeed);
+	Lift = FMath::FInterpTo(Lift, bWholeView ? ViewLift : 0.f, DeltaSeconds, FocusSpeed);
 
 	UpdateCameraTransform(FollowRadius);
 }

@@ -1,4 +1,4 @@
-// Evolution — a name for every animal, worked out from its number.
+// Evolution — a name for every animal, worked out from its number, and for every planet, from its seed.
 
 #pragma once
 
@@ -12,4 +12,6 @@ namespace EvoNames
 {
 	/** "Nima", "Orva", "Talio": the same in every language. Empty for no animal. */
 	EVOLUTION_API FText Of(int32 CreatureId);
+	/** "Selthoire", "Valgande": the same planet has the same name for everyone. World: starting world of the level; ModelPrint: planet shaped by the player it started from (0: none). */
+	EVOLUTION_API FText OfPlanet(int32 Seed, FName World = NAME_None, uint32 ModelPrint = 0);
 }

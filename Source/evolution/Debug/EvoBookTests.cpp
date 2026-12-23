@@ -7,13 +7,21 @@
 #include "Core/EvoTypes.h"
 #include "Narrative/EvoChronicleDefinition.h"
 #include "Creatures/EvoPortraitSubsystem.h"
+#include "Core/EvoOrbitCameraPawn.h"
+#include "Objectives/EvoLevelDefinition.h"
+#include "Objectives/EvoObjective.h"
+#include "Objectives/EvoObjectiveSubsystem.h"
 #include "Research/EvoResearchTree.h"
+#include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoChronicleTell.h"
 #include "UI/EvoChronicleViewWidget.h"
 #include "UI/EvoCollectionViewWidget.h"
 #include "UI/EvoFigure.h"
+#include "UI/EvoCensusSubsystem.h"
+#include "UI/EvoNames.h"
+#include "UI/EvoPlanetViewWidget.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoIdeasPageWidget.h"
 #include "UI/EvoNewsSubsystem.h"
@@ -312,6 +320,107 @@ namespace EvoBookTests
 		UE_LOG(LogEvolution, Display, TEXT("  collection, heroes: %s; %s"), *Heroes, *Said(View, TEXT("NextText")));
 	}
 
+	static FAutoConsoleCommandWithWorld KeepGameCommand(TEXT("evo.KeepGame"), TEXT("evo.KeepGame: writes the game of now in the records of its planet, as leaving it does"),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+		{
+			UEvoSaveSubsystem* Saves = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+			if (Saves) { Saves->RecordGame(World); }
+		}));
+
+	/** The page names the planet as everyone else would, says the numbers of the simulation, compares games of this very planet; reading changes nothing. */
+	static void CheckPlanet(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	{
+		if (!Hud.GetBook()->ShowsPlanet()) { Why = TEXT("the page of the planet is not open"); return; }
+		const UEvoPlanetViewWidget& View = *Hud.GetBook()->GetPlanetView();
+		const uint32 Before = Sim.ComputeStateChecksum();
+		if (UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(&Hud)) { Census->Recount(); }
+		Hud.GetBook()->RefreshNow();
+		const FString Name = Said(View, TEXT("NameText"));
+		if (Name.IsEmpty() || Name != EvoNames::OfPlanet(Sim.GetSeed(), Sim.GetSetup().World, Sim.GetSetup().ModelPrint).ToString()) { Why += FString::Printf(TEXT("the planet is called \"%s\"; "), *Name); }
+		if (Said(View, TEXT("Count1")) != FText::AsNumber(Sim.GetLivingSpeciesCount(1)).ToString() || Said(View, TEXT("Count2")) != FText::AsNumber(Sim.GetTotalPopulation()).ToString())
+		{
+			Why += FString::Printf(TEXT("%s species and %s animals instead of %d and %d; "), *Said(View, TEXT("Count1")), *Said(View, TEXT("Count2")), Sim.GetLivingSpeciesCount(1), Sim.GetTotalPopulation());
+		}
+
+		// The goals of the level, all of them, in their order; one under way, or missed if the challenge is lost.
+		const UEvoObjectiveSubsystem* Objectives = UEvoObjectiveSubsystem::Get(&Hud);
+		const UEvoLevelDefinition* Level = Sim.GetLevel();
+		int32 Reached = 0, Now = 0, Missed = 0, Asked = 0;
+		for (const FEvoGoalLine& Goal : View.GetGoals())
+		{
+			Reached += Goal.State == EEvoGoalState::Reached;
+			Now += Goal.State == EEvoGoalState::Now;
+			Missed += Goal.State == EEvoGoalState::Missed;
+			if (Goal.State == EEvoGoalState::Bonus) { continue; }
+			if (!Level->Objectives.IsValidIndex(Asked) || !Goal.Title.EqualTo(Level->Objectives[Asked]->Description)) { Why += TEXT("a goal out of its place; "); }
+			++Asked;
+		}
+		const bool bLost = Sim.GetSetup().Outcome == EEvoGameOutcome::Lost;
+		if (Asked != Level->Objectives.Num() || Reached != Objectives->GetCurrentObjectiveIndex() || Now + Missed != (Objectives->IsLevelComplete() ? 0 : 1) || (Missed > 0) != bLost)
+		{
+			Why += FString::Printf(TEXT("%d goals out of %d, %d reached, %d under way, %d missed; "), Asked, Level->Objectives.Num(), Reached, Now, Missed);
+		}
+		if ((Sim.GetSetup().Outcome != EEvoGameOutcome::Running) != !Said(View, TEXT("OutcomeTitle")).IsEmpty()) { Why += TEXT("the outcome is not told; "); }
+
+		// This game first, then others that started exactly the same.
+		TSet<int64> Seen;
+		for (int32 I = 0; I < View.GetGames().Num(); ++I)
+		{
+			const FEvoGameLine& Game = View.GetGames()[I];
+			bool bKnown = false;
+			Seen.Add(Game.Record.GameId, &bKnown);
+			if (Game.bNow != (I == 0) || bKnown || !Game.Record.SameStart(View.GetGames()[0].Record) || Game.Share > 1.f || Game.Name.IsEmpty() || Game.Line.IsEmpty()) { Why += TEXT("a game that is not of this planet, or said twice; "); }
+		}
+		int32 Signs = 0;
+		for (int32 I = 0; I < UEvoPlanetViewWidget::MaxSigns; ++I) { const UWidget* Box = const_cast<UEvoPlanetViewWidget&>(View).GetWidgetFromName(*FString::Printf(TEXT("PathBox%d"), I)); Signs += Box && Box->IsVisible(); }
+		if (Signs != FMath::Min(View.GetGames()[FMath::Max(View.GetEntry(), 0)].Record.Choices.Num(), UEvoPlanetViewWidget::MaxSigns)) { Why += FString::Printf(TEXT("%d signs on the path; "), Signs); }
+		if (Before != Sim.ComputeStateChecksum()) { Why += TEXT("reading changed the world; "); }
+		FString Told;
+		for (const FEvoGoalLine& Goal : View.GetGoals()) { Told += FString::Printf(TEXT("[%d %s: %s] "), int32(Goal.State), *Goal.Title.ToString(), *Goal.Line.ToString()); }
+		UE_LOG(LogEvolution, Display, TEXT("  planet: %s, %s %s, %s %s, %s %s; %s"), *Name, *Said(View, TEXT("Count0")), *Said(View, TEXT("Word0")), *Said(View, TEXT("Count1")), *Said(View, TEXT("Word1")), *Said(View, TEXT("Count2")), *Said(View, TEXT("Word2")), *Told);
+		Told.Reset();
+		for (const FEvoGameLine& Game : View.GetGames()) { Told += FString::Printf(TEXT("[%s: %s, %.2f] "), *Game.Name.ToString(), *Game.Line.ToString(), Game.Share); }
+		for (int32 I = 0; I < UEvoPlanetViewWidget::MaxNumbers; ++I) { Told += Said(View, FString::Printf(TEXT("Number%d"), I)) + TEXT(" | "); }
+		UE_LOG(LogEvolution, Display, TEXT("  planet, games: %s%d signs; %s"), *Told, Signs, *Said(View, TEXT("AnswerText")));
+	}
+
+	/** Twenty thousand planets: a name each, short, never a real word, the same every time. */
+	static void CheckNames(FString& Why)
+	{
+		TSet<FString> Different;
+		for (int32 Seed = 1; Seed <= 20000; ++Seed)
+		{
+			const FString Name = EvoNames::OfPlanet(Seed).ToString();
+			Different.Add(Name);
+			const FString Low = Name.ToLower();
+			bool bPlain = Name.Len() >= 5 && Name.Len() <= 10;
+			for (const TCHAR* Word : { TEXT("urine"), TEXT("marine"), TEXT("sardine"), TEXT("aurore"), TEXT("argile"), TEXT("isère"), TEXT("elelle"), TEXT("omgaine") }) { bPlain &= Low != Word; }
+			if (!bPlain || Name != EvoNames::OfPlanet(Seed).ToString()) { Why = FString::Printf(TEXT("%d is called %s"), Seed, *Name); return; }
+		}
+		if (Different.Num() < 2500) { Why = FString::Printf(TEXT("only %d names"), Different.Num()); return; }
+		int32 Same = 0;
+		for (int32 Seed = 1; Seed <= 200; ++Seed) { Same += EvoNames::OfPlanet(Seed, TEXT("Islands")).EqualTo(EvoNames::OfPlanet(Seed)) || EvoNames::OfPlanet(Seed, NAME_None, 12345).EqualTo(EvoNames::OfPlanet(Seed)); }
+		if (Same > 5) { Why = FString::Printf(TEXT("%d worlds out of 200 have the name of another"), Same); }
+		UE_LOG(LogEvolution, Display, TEXT("  planets: %d names; 64352 %s, 1000 %s, 8919 %s"), Different.Num(), *EvoNames::OfPlanet(64352).ToString(), *EvoNames::OfPlanet(1000).ToString(), *EvoNames::OfPlanet(8919).ToString());
+	}
+
+	/** keep: where the camera is. far: it shows the whole planet. back: it is where it was, with the animal it followed. */
+	static void CheckWhole(const FString& What, const UEvoHUDWidget& Hud, FString& Why)
+	{
+		static AEvoOrbitCameraPawn::FPlace Kept;
+		const auto* Player = Cast<AEvoPlayerController>(Hud.GetOwningPlayer());
+		const AEvoOrbitCameraPawn* Camera = Player ? Player->GetCameraPawn() : nullptr;
+		if (!Camera) { Why = TEXT("no camera"); return; }
+		const AEvoOrbitCameraPawn::FPlace Here = Camera->GetPlace();
+		if (What == TEXT("keep")) { Kept = Here; return; }
+		if (What == TEXT("far")) { if (FMath::Abs(Here.Altitude - Hud.GetBook()->GetPlanetView()->WholeAltitude) > 0.1f) { Why = FString::Printf(TEXT("the camera is at %.2f"), Here.Altitude); } return; }
+		const float Turned = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(float(Here.Orientation.GetAxisX() | Kept.Orientation.GetAxisX()), -1.f, 1.f)));
+		if (Here.Followed != Kept.Followed || FMath::Abs(Here.TargetAltitude - Kept.TargetAltitude) > 0.02f * Kept.TargetAltitude || (Kept.Followed == INDEX_NONE && Turned > 3.f))
+		{
+			Why = FString::Printf(TEXT("back at altitude %.3f instead of %.3f, %.1f degrees away, following %d instead of %d"), Here.TargetAltitude, Kept.TargetAltitude, Turned, Here.Followed, Kept.Followed);
+		}
+	}
+
 	/** While nothing moves, a page does not take its pictures again and again. */
 	static void CheckPictures(const FString& What, const UEvoHUDWidget& Hud, FString& Why)
 	{
@@ -333,6 +442,10 @@ namespace EvoBookTests
 		else if (Mode == TEXT("asked")) { CheckAsked(*Sim, Hud, Why); }
 		else if (Mode == TEXT("history")) { CheckChronicle(*Sim, Hud, Why); }
 		else if (Mode == TEXT("collection")) { CheckCollection(*Sim, Hud, Why); }
+		else if (Mode == TEXT("planet")) { CheckPlanet(*Sim, Hud, Why); }
+		else if (Mode == TEXT("planetnames")) { CheckNames(Why); }
+		else if (Mode == TEXT("whole")) { CheckWhole(Args.IsValidIndex(1) ? Args[1] : FString(), Hud, Why); }
+		else if (Mode == TEXT("answered")) { if (!Hud.GetBook()->ShowsPlanet() || Hud.GetBook()->GetPlanetView()->GetAnswer().IsEmpty()) { Why = TEXT("no answer"); } }
 		else if (Mode == TEXT("pictures")) { CheckPictures(Args.IsValidIndex(1) ? Args[1] : FString(), Hud, Why); }
 		else if (Mode == TEXT("book"))
 		{

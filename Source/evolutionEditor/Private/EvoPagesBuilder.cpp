@@ -200,7 +200,7 @@ void FEvoContentBuilder::BuildPages()
 				}
 				F::AddV(Numbers, Top, FMargin(0, 0, 0, 8));
 				F::AddV(Numbers, W.Bar(nullptr, Inside, 1.f, S.Line), FMargin(0, 0, 0, 10));
-				UScrollBox* Scroll = W.Make<UScrollBox>(TEXT("GeneScroll"));
+				UScrollBox* Scroll = Scrolls(W, TEXT("GeneScroll"));
 				Scroll->AddChild(All);
 				F::AddV(Numbers, Scroll, FMargin(0.f), HAlign_Fill, true);
 				F::AddV(Numbers, W.Say(nullptr, LOCTEXT("SmallVariations", "Most genes also vary a little at each birth: only clear changes are called its own."), S.Caption, S.Quiet), FMargin(0, 10, 0, 0));
@@ -397,7 +397,7 @@ void FEvoContentBuilder::BuildPages()
 			}
 
 			// ---- In its place, everything that is measured
-			UScrollBox* Scroll = W.Make<UScrollBox>(TEXT("NumberPart"));
+			UScrollBox* Scroll = Scrolls(W, TEXT("NumberPart"));
 			auto* All = W.Make<UVerticalBox>();
 			const FText Heads[] = { LOCTEXT("FactWeighs", "What weighs on them"), LOCTEXT("FactEat", "What they eat"), LOCTEXT("FactStand", "What they stand"), LOCTEXT("FactLife", "How they live and die"), LOCTEXT("FactPlaces", "Where they live, their journeys"), LOCTEXT("FactCan", "What they can do"), LOCTEXT("FactStory", "Their story") };
 			for (int32 I = 0; I < UE_ARRAY_COUNT(Heads); ++I)
@@ -514,7 +514,7 @@ void FEvoContentBuilder::BuildPages()
 				F::AddCanvas(Stage, Box, LeftBottom, FVector2D(0.5f, 1.f), FMargin(I ? 1254.f : 609.f, -150.f, 0.f, 0.f), true);
 			}
 			// Or every gene of the three.
-			UScrollBox* Numbers = W.Make<UScrollBox>(TEXT("NumberPart"));
+			UScrollBox* Numbers = Scrolls(W, TEXT("NumberPart"));
 			auto* Blocks = W.Make<UHorizontalBox>();
 			for (int32 Block = 0; Block < 3; ++Block)
 			{
@@ -642,7 +642,7 @@ void FEvoContentBuilder::BuildPages()
 				Box->AddChild(Row);
 				F::AddV(Lines, Box);
 			}
-			UScrollBox* Scroll = W.Make<UScrollBox>(TEXT("ListScroll"));
+			UScrollBox* Scroll = Scrolls(W, TEXT("ListScroll"));
 			Scroll->AddChild(Lines);
 			USizeBox* List = W.Make<USizeBox>(TEXT("ListFrame"));
 			List->AddChild(Scroll);

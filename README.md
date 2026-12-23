@@ -233,8 +233,9 @@ La taille du texte et la pause aux grands événements s’y règlent aussi. **P
   probable, ou peut-être un hasard. **Voir l’endroit** y mène.
 - **Collection** donne une vitrine à chaque espèce, vivante ou disparue ; chacune ouvre sa page. Les vitrines vides
   portent l’indice de ce qui n’est pas encore arrivé ici. À côté, les héros de la planète et ses premières fois.
-- **Votre planète** réunit le bilan du monde, le suivi du défi en cours et les records associés à la
-  graine et au mode de jeu.
+- **Votre planète** la montre de loin, avec son nom (le même pour tous ceux qui jouent cette graine), vos buts, et
+  les parties déjà jouées ici : leur chemin de recherche, leurs chiffres. On peut y garder ce monde comme modèle,
+  ou recommencer depuis le premier jour.
 
 ## Ce que vous pouvez observer
 

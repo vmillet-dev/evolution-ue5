@@ -15,6 +15,7 @@
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
+#include "UI/EvoGameTell.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoNewGameWidget.h"
 #include "Blueprint/UserWidget.h"
@@ -218,6 +219,14 @@ namespace EvoSetupTests
 			R.Check(R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running, TEXT("won before it begins"));
 			R.Sim->RunHeadless(40.f);
 			R.Check(R.Sim->GetSetup().Outcome == EEvoGameOutcome::Won, TEXT("the second game is not judged"));
+			// Lost before its time, then loaded again when the goal would be met: it stays lost, and nothing is given.
+			Easy->Challenge.MinutesLimit = 0.2f;
+			R.Start(Easy, Again);
+			R.Sim->RunHeadless(60.f);
+			R.Check(R.Sim->GetSetup().Outcome == EEvoGameOutcome::Lost, TEXT("a challenge without time is not lost"));
+			const float Energy = R.Powers->GetEnergy();
+			R.Goals->StartLevel(Easy, 0, 0.f);
+			R.Check(R.Goals->GetCurrentObjectiveIndex() == 0 && !R.Goals->IsLevelComplete() && R.Powers->GetEnergy() == Energy, TEXT("a lost challenge reaches its goal once loaded again"));
 		}
 		for (const auto& Soft : UEvoProjectSettings::Get().Challenges)
 		{
@@ -268,7 +277,8 @@ namespace EvoSetupTests
 		TArray<FEvoGameRecord> Found = R.Saves->GetRecords(First);
 		R.Check(Found.Num() == 2 && Found[0].Outcome == EEvoGameOutcome::Won, TEXT("the best game does not come first"));
 		const FString Page = R.Player && R.Player->GetHUDWidget() ? (R.Player->GetHUDWidget()->ShowBook(EEvoBookPage::Planet, 0), R.Player->GetHUDWidget()->GetBook()->GetDetailText()) : FString();
-		R.Check(Page.Contains(UEvoNewGameWidget::DescribeRecord(Found[0]).ToString()), TEXT("the page does not compare with the best game"));
+		const TArray<FEvoGameLine> Lines = EvoGameTell::Games(*R.Sim, *R.Saves, 5);
+		R.Check(Lines.Num() == 2 && Lines[0].bNow && Lines[1].Record.Outcome == EEvoGameOutcome::Won && Page.Contains(Lines[1].Line.ToString()), TEXT("the page does not compare with the best game"));
 		Setup.Seed = 6;
 		R.Start(Level, Setup);
 		R.Saves->RecordGame(R.World);
@@ -410,6 +420,17 @@ namespace EvoSetupTests
 				R.Sim->RunHeadless(Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 60.f);
 				R.Saves->RecordsSlot = Records_;
 			}
+		}));
+
+	static FAutoConsoleCommandWithWorldAndArgs StartCommand(TEXT("evo.StartGame"), TEXT("evo.StartGame <seed> [free]: a game of the sandbox as the menu starts it, with its number and its research (evo.NewGame only draws the world again)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			FRig R;
+			if (!R.Find(World) || Args.IsEmpty()) { return; }
+			FEvoGameSetup Setup;
+			Setup.Seed = FCString::Atoi(*Args[0]);
+			Setup.bFreeEvolution = Args.IsValidIndex(1) && Args[1] == TEXT("free");
+			R.Start(R.Sandbox, Setup);
 		}));
 
 	static FAutoConsoleCommandWithWorld MenuMapCommand(TEXT("evo.ToMenu"), TEXT("evo.ToMenu: back to the main menu, like the pause menu"),

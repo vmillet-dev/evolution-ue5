@@ -50,9 +50,11 @@ public:
 	virtual void Deinitialize() override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override { return WorldType == EWorldType::Game || WorldType == EWorldType::PIE; }
 
+	/** The light comes from behind the camera, whatever the hour of that side of the planet; released, the sun is where it was. */
+	void HoldSun(bool bHold) const;
+
 private:
 	AEvoOrbitCameraPawn* GetCamera() const;
-	void HoldSun(bool bHold) const;
 	/** Moves the camera until the subject stands where it must. */
 	void Frame(AEvoOrbitCameraPawn& Camera);
 	/** How far the subject was from its place at the frame before, and how much of it is corrected at once (less after going past it). */

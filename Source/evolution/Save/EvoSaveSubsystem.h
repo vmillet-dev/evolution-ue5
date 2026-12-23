@@ -20,6 +20,7 @@ class EVOLUTION_API UEvoSaveSubsystem : public UGameInstanceSubsystem
 
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
 
 	/** Slot of the world kept just before a transformation of the whole planet or a restart (relief, life and time). */
 	FString BeforeChangeSlot = TEXT("EvolutionBefore");
@@ -80,6 +81,8 @@ public:
 	bool LoadWorldFromSlot(const UObject* WorldContextObject, const FString& SlotName);
 
 private:
+	/** Slots of a scripted run, at its start and at its end. Those of the player are never touched. */
+	void ClearScriptSlots() const;
 	/** Writes a world and its line in the menu. */
 	bool Keep(const UObject* WorldContextObject, const FString& Slot);
 	FString GetSwapSlot() const { return BeforeChangeSlot + TEXT("Swap"); }

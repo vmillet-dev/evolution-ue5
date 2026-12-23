@@ -1,7 +1,7 @@
 // Evolution — choices made before a game starts.
 
 #include "UI/EvoNewGameWidget.h"
-#include "UI/EvoBookText.h"
+#include "UI/EvoPageText.h"
 #include "UI/EvoChoiceButtonWidget.h"
 #include "Core/EvoGameInstance.h"
 #include "Core/EvoSettings.h"
@@ -97,7 +97,7 @@ void UEvoNewGameWidget::HandleChoice(int32 Index)
 	Refresh();
 }
 
-void UEvoNewGameWidget::ShowSeed() { SeedBox->SetText(EvoBookText::Id(Seed)); }
+void UEvoNewGameWidget::ShowSeed() { SeedBox->SetText(FText::AsNumber(Seed, &FNumberFormattingOptions::DefaultNoGrouping())); }
 
 void UEvoNewGameWidget::HandleSeed(const FText& Text, ETextCommit::Type Method)
 {
@@ -143,8 +143,8 @@ FEvoGameSetup UEvoNewGameWidget::GetChosenSetup() const
 FText UEvoNewGameWidget::DescribeRecord(const FEvoGameRecord& R)
 {
 	const FText Found = FText::Format(LOCTEXT("RecordFound", "{0} {0}|plural(one=species,other=species) and {1} individuals at best, {2} {2}|plural(one=milestone,other=milestones)"), R.BestSpecies, FText::AsNumber(R.BestIndividuals), R.Milestones);
-	if (R.Outcome == EEvoGameOutcome::Won) { return FText::Format(LOCTEXT("RecordWon", "won in {0} min · {1}"), EvoBookText::Rounded(R.EndMinutes), Found); }
-	if (R.Outcome == EEvoGameOutcome::Lost) { return FText::Format(LOCTEXT("RecordLost", "lost at {0} min · {1}"), EvoBookText::Rounded(R.EndMinutes), Found); }
+	if (R.Outcome == EEvoGameOutcome::Won) { return FText::Format(LOCTEXT("RecordWon", "won in {0} min · {1}"), EvoPageText::Rounded(R.EndMinutes), Found); }
+	if (R.Outcome == EEvoGameOutcome::Lost) { return FText::Format(LOCTEXT("RecordLost", "lost at {0} min · {1}"), EvoPageText::Rounded(R.EndMinutes), Found); }
 	return FText::Format(LOCTEXT("RecordPlayed", "{0} min played · {1}"), FMath::RoundToInt(R.Minutes), Found);
 }
 

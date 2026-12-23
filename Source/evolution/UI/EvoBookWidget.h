@@ -6,10 +6,10 @@
 #include "UI/EvoPageWidget.h"
 #include "EvoBookWidget.generated.h"
 
-class UEvoBookTextWidget;
 class UEvoBookViewWidget;
 class UEvoChronicleViewWidget;
 class UEvoCollectionViewWidget;
+class UEvoPlanetViewWidget;
 class UEvoResearchViewWidget;
 class UTextBlock;
 
@@ -43,6 +43,9 @@ public:
 	UEvoResearchViewWidget* GetResearch() const { return ResearchView; }
 	UEvoChronicleViewWidget* GetChronicle() const { return ChronicleView; }
 	UEvoCollectionViewWidget* GetCollection() const { return CollectionView; }
+	UEvoPlanetViewWidget* GetPlanetView() const { return PlanetView; }
+	/** The planet itself is shown behind the page: the camera steps back (UEvoHUDWidget). */
+	bool ShowsPlanet() const { return IsOpen() && Page == EEvoBookPage::Planet; }
 
 	virtual int32 GetSubject() const override { return static_cast<int32>(Page); }
 	virtual void ShowSubject(int32 Subject) override { Show(static_cast<EEvoBookPage>(FMath::Clamp(Subject, 0, 3))); }
@@ -71,8 +74,9 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoResearchViewWidget> ResearchView;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoChronicleViewWidget> ChronicleView;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoCollectionViewWidget> CollectionView;
-	/** The tab not redrawn yet. */
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBookTextWidget> TextView;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoPlanetViewWidget> PlanetView;
+	/** Night behind the other tabs. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> Cover;
 
 private:
 	EEvoBookPage Page = EEvoBookPage::Research;

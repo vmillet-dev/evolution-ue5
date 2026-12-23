@@ -40,6 +40,8 @@ public:
 	static class UTexture2D* MakeFade(const FLinearColor& Colour, TConstArrayView<FVector2f> Stops);
 	/** A soft light: this strength in the middle, that one at the edge of the disc and beyond. */
 	static class UTexture2D* MakeGlow(const FLinearColor& Colour, float Middle, float Edge);
+	/** The opposite, over the whole screen: nothing in the middle of an ellipse, this strength at its edge and beyond (centre and half axes in shares of the screen). */
+	static class UTexture2D* MakeVeil(const FLinearColor& Colour, const FVector2f& Centre, const FVector2f& Half, float Strength);
 
 	/** Escape, before the page itself closes: true when something in it was closed instead. */
 	virtual bool GoBack() { return false; }

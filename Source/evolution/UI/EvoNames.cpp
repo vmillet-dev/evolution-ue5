@@ -1,4 +1,4 @@
-// Evolution — names of the animals.
+// Evolution — names of the animals and of the planets.
 
 #include "UI/EvoNames.h"
 
@@ -18,6 +18,28 @@ namespace
 			TEXT("pede"), TEXT("pedo"), TEXT("sida"), TEXT("mito"), TEXT("lolo"), TEXT("nene"), TEXT("bite"), TEXT("bita"), TEXT("kuta"), TEXT("sala"), TEXT("sale"), TEXT("kona"), TEXT("koni"), TEXT("homo"), TEXT("hiti"), TEXT("sima"), TEXT("osama") };
 		const FString Low = Name.ToLower();
 		for (const TCHAR* Piece : Unfit) { if (Low.Contains(Piece)) { return true; } }
+		return false;
+	}
+
+	/** For a planet: also real words, first names, and what stammers ("Aurore", "Elelle"). A place has a name of its own. */
+	bool IsUnfitPlace(const FString& Name)
+	{
+		static const TCHAR* Pieces[] = { TEXT("con"), TEXT("cul"), TEXT("sex"), TEXT("mort"), TEXT("tomb"), TEXT("viol"), TEXT("nazi"), TEXT("evil"), TEXT("omg"), TEXT("nude"), TEXT("kill"), TEXT("dead"), TEXT("penis"), TEXT("bite"), TEXT("pute"), TEXT("vag") };
+		static const TCHAR* Words[] = { TEXT("argile"), TEXT("urine"), TEXT("isère"), TEXT("algère"), TEXT("ordume"), TEXT("verule"), TEXT("sardine"), TEXT("marine"), TEXT("marelle"), TEXT("margelle"), TEXT("valise"), TEXT("galère"), TEXT("galante"),
+			TEXT("galore"), TEXT("caline"), TEXT("calise"), TEXT("arise"), TEXT("elance"), TEXT("elise"), TEXT("eline"), TEXT("eliane"), TEXT("aline"), TEXT("alise"), TEXT("ariane"), TEXT("oriane"), TEXT("mariane"), TEXT("marielle"), TEXT("marise"),
+			TEXT("corine"), TEXT("coriane"), TEXT("cyrielle"), TEXT("cyrile"), TEXT("doriane"), TEXT("dorine"), TEXT("dorante"), TEXT("valère"), TEXT("valoire"), TEXT("seline"), TEXT("nordine"), TEXT("auline"), TEXT("sariane"), TEXT("norine"),
+			TEXT("serine"), TEXT("verine"), TEXT("tarine"), TEXT("orante"), TEXT("aubère"), TEXT("audile") };
+		const FString Low = Name.ToLower();
+		for (const TCHAR* Piece : Pieces) { if (Low.Contains(Piece)) { return true; } }
+		for (const TCHAR* Word : Words) { if (Low == Word) { return true; } }
+		auto IsVowel = [](TCHAR C) { return C == TEXT('a') || C == TEXT('e') || C == TEXT('i') || C == TEXT('o') || C == TEXT('u') || C == TEXT('y') || C == TEXT('è') || C == TEXT('é'); };
+		for (int32 I = 0; I + 2 < Low.Len(); ++I)
+		{
+			if (IsVowel(Low[I])) { continue; }
+			int32 Next = I + 1;
+			while (Next < Low.Len() && IsVowel(Low[Next])) { ++Next; }
+			if (Next > I + 1 && Next < Low.Len() && Low[Next] == Low[I]) { return true; }
+		}
 		return false;
 	}
 }
@@ -42,6 +64,30 @@ FText EvoNames::Of(int32 CreatureId)
 		if (Shape == 9 || Shape == 1) { Name += Pick(Vowels) + Pick(Middles).Left(1); }
 		Name += Pick(Ends);
 		if (!IsUnfit(Name)) { break; }
+	}
+	return FText::AsCultureInvariant(Name);
+}
+
+FText EvoNames::OfPlanet(int32 Seed, FName World, uint32 ModelPrint)
+{
+	// "Au" and "Hau" twice: as many planets begin with them as with any two others.
+	static const TCHAR* Starts[] = { TEXT("Or"), TEXT("El"), TEXT("Is"), TEXT("Al"), TEXT("Ar"), TEXT("Il"), TEXT("Om"), TEXT("Ur"), TEXT("Cor"), TEXT("Mar"), TEXT("Val"), TEXT("Sel"), TEXT("Cal"), TEXT("Gal"), TEXT("Nor"), TEXT("Lan"), TEXT("Sar"),
+		TEXT("Ver"), TEXT("Bel"), TEXT("Cyr"), TEXT("Thal"), TEXT("Ser"), TEXT("Tar"), TEXT("Dor"), TEXT("Au"), TEXT("Hau"), TEXT("Au"), TEXT("Hau") };
+	static const TCHAR* AfterConsonant[] = { TEXT("b"), TEXT("v"), TEXT("d"), TEXT("th"), TEXT("g"), TEXT("") };
+	static const TCHAR* AfterVowel[] = { TEXT("b"), TEXT("v"), TEXT("d"), TEXT("l"), TEXT("r"), TEXT("n"), TEXT("m"), TEXT("br"), TEXT("dr"), TEXT("vr"), TEXT("gr") };
+	static const TCHAR* Ends[] = { TEXT("aine"), TEXT("ance"), TEXT("ande"), TEXT("onde"), TEXT("une"), TEXT("ile"), TEXT("ore"), TEXT("ère"), TEXT("ise"), TEXT("oire"), TEXT("elle"), TEXT("ine"), TEXT("ante"), TEXT("ombre"), TEXT("iane"), TEXT("ule"),
+		TEXT("ède"), TEXT("orne"), TEXT("ielle"), TEXT("ume") };
+	// Never the number of an FName: it changes from one session to the next.
+	const uint32 Extra = (World.IsNone() ? 0U : FCrc::StrCrc32(*World.ToString().ToLower())) + ModelPrint;
+	FString Name;
+	for (uint32 Try = 0; Try < 16; ++Try)
+	{
+		uint32 Draw = Mix(uint32(Seed) * 2654435761U + Extra + 0x9E3779B9U * (Try + 1));
+		auto Pick = [&Draw](auto& From) { const uint32 Count = UE_ARRAY_COUNT(From), At = Draw % Count; Draw = Mix(Draw + 0x51ED27U); return FString(From[At]); };
+		const FString Start = Pick(Starts);
+		Name = Start + (Start.EndsWith(TEXT("u")) ? Pick(AfterVowel) : Pick(AfterConsonant));
+		Name += Pick(Ends);
+		if (Name.Len() >= 5 && Name.Len() <= 10 && !IsUnfitPlace(Name)) { break; }
 	}
 	return FText::AsCultureInvariant(Name);
 }

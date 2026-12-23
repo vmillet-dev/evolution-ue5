@@ -4,13 +4,13 @@
 
 #include "Components/WrapBox.h"
 #include "UI/EvoAimWidget.h"
-#include "UI/EvoBookTextWidget.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoChronicleViewWidget.h"
 #include "UI/EvoCollectionViewWidget.h"
 #include "UI/EvoGrove.h"
 #include "UI/EvoIdeasPageWidget.h"
 #include "UI/EvoOpenedPageWidget.h"
+#include "UI/EvoPlanetViewWidget.h"
 #include "UI/EvoResearchNodeWidget.h"
 #include "UI/EvoResearchViewWidget.h"
 #include "UI/EvoTimeline.h"
@@ -256,40 +256,6 @@ void FEvoContentBuilder::BuildBook()
 		}
 	}
 
-	// ---------------------------------------------------------------- Pages not redrawn yet
-	{
-		F W(PagePath(TEXT("WBP_BookText")), UEvoBookTextWidget::StaticClass());
-		if (W.IsNew())
-		{
-			auto* Box = W.Make<UVerticalBox>();
-			F::AddV(Box, W.Text(TEXT("Heading"), FText::GetEmpty(), 18, EvoStyle::TextMain, true, ETextJustify::Left, 1300.f), FMargin(0, 8, 0, 0));
-			F::AddV(Box, W.Text(TEXT("Summary"), FText::GetEmpty(), 13, EvoStyle::TextDim, false, ETextJustify::Left, 1300.f), FMargin(0, 2, 0, 12));
-			auto* Columns = W.Make<UHorizontalBox>();
-			USizeBox* ListFrame = W.Make<USizeBox>(TEXT("ListFrame"));
-			ListFrame->SetWidthOverride(360.f);
-			ListFrame->SetHeightOverride(760.f);
-			ListFrame->AddChild(W.Make<UScrollBox>(TEXT("EntryList")));
-			F::AddH(Columns, ListFrame, FMargin(0, 0, 24, 0), false, VAlign_Top);
-			auto* Side = W.Make<UVerticalBox>();
-			auto* Details = W.Make<UScrollBox>(TEXT("DetailScroll"));
-			Details->AddChild(W.Make<UVerticalBox>(TEXT("DetailBox")));
-			F::AddV(Side, Details, FMargin(0.f), HAlign_Fill, true);
-			F::AddV(Side, W.Make<UWrapBox>(TEXT("ActionBox")), FMargin(0, 6, 0, 0));
-			F::AddH(Columns, W.Size(Side, 0.f, 760.f), FMargin(0.f), true, VAlign_Top);
-			F::AddV(Box, Columns);
-			UTextBlock* Sample = W.Text(TEXT("Sample"), FText::GetEmpty(), 13, EvoStyle::TextMain);
-			Sample->SetVisibility(ESlateVisibility::Collapsed);
-			F::AddV(Box, Sample);
-			UTextBlock* SampleTitle = W.Text(TEXT("SampleTitle"), FText::GetEmpty(), 15, EvoStyle::Accent, true);
-			SampleTitle->SetVisibility(ESlateVisibility::Collapsed);
-			F::AddV(Box, SampleTitle);
-			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
-			F::AddCanvas(Root, Box, FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(48.f, 112.f, 48.f, 24.f), false);
-			W.SetRoot(Root);
-			W.Finish();
-		}
-	}
-
 	// ---------------------------------------------------------------- Collection (board "Collection")
 	{
 		FEvoGlass W(PagePath(TEXT("WBP_CollectionView")), UEvoCollectionViewWidget::StaticClass());
@@ -371,6 +337,124 @@ void FEvoContentBuilder::BuildBook()
 		}
 	}
 
+	// ---------------------------------------------------------------- The planet itself, seen from afar behind the page (board "Partie")
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_PlanetView")), UEvoPlanetViewWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			constexpr float Wide = 430.f, Inner = 366.f;
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			UImage* Veil = W.Bar(TEXT("Veil"), 10.f, 10.f, FLinearColor::White);
+			// The planet does not answer the mouse under a page.
+			Veil->SetVisibility(ESlateVisibility::Visible);
+			F::AddCanvas(Root, Veil, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Root, W.Bar(TEXT("Ground"), 10.f, 10.f, FLinearColor::White), FAnchors(0.f, 1.f, 1.f, 1.f), FVector2D(0.f, 1.f), FMargin(0.f, 0.f, 0.f, 400.f), false);
+			auto Glass = [&](const TCHAR* Name, UWidget* Content)
+			{
+				UBorder* Frame = W.Make<UBorder>(Name);
+				Frame->SetBrush(UEvoUIStyle::MakeBox(S.Night.CopyWithNewOpacity(0.88f), S.GlassRadius, S.Line, 1.f));
+				Frame->SetPadding(FMargin(32.f, 24.f, 32.f, 26.f));
+				Frame->SetContent(Content);
+				return W.Size(Frame, Wide, 0.f);
+			};
+
+			// ---- What is asked of the player
+			auto* Asked = W.Make<UVerticalBox>();
+			F::AddV(Asked, W.Say(TEXT("OutcomeTitle"), FText::GetEmpty(), 28.f, S.Glacier));
+			F::AddV(Asked, W.Say(TEXT("OutcomeText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, Inner - 8.f), FMargin(0, 2, 0, 16));
+			auto* Head = W.Make<UHorizontalBox>();
+			F::AddH(Head, W.Say(nullptr, NSLOCTEXT("EvoGame", "YourGoals", "Your goals"), 34.f, S.Ivory), FMargin(0.f), true);
+			F::AddH(Head, W.Say(TEXT("LeftText"), FText::GetEmpty(), S.Label, S.Glacier), FMargin(0, 8, 0, 0));
+			F::AddV(Asked, Head, FMargin(0, 0, 0, 2));
+			for (int32 I = 0; I < UEvoPlanetViewWidget::MaxGoals; ++I)
+			{
+				auto* Row = W.Make<UHorizontalBox>(*Numbered(TEXT("Goal"), I));
+				UOverlay* Disc = W.Make<UOverlay>();
+				FEvoGlass::Stretch(Disc->AddChildToOverlay(W.Bar(*Numbered(TEXT("GoalDisc"), I), 34.f, 34.f, FLinearColor::White)));
+				FEvoGlass::Put(Disc, W.Sign(*Numbered(TEXT("GoalSign"), I), TEXT("Check"), 19.f, S.Ivory), HAlign_Center, VAlign_Center);
+				F::AddH(Row, W.Size(Disc, 34.f, 34.f), FMargin(0, 0, 18, 0), false, VAlign_Top);
+				auto* Words = W.Make<UVerticalBox>();
+				UTextBlock* Title = W.Say(*Numbered(TEXT("GoalTitle"), I), FText::GetEmpty(), 21.f, S.Ivory, Weight::Regular, ETextJustify::Left, 312.f);
+				Title->SetLineHeightPercentage(0.88f);
+				F::AddV(Words, Title, FMargin(0, 1, 0, 0));
+				F::AddV(Words, W.Size(W.Line(*Numbered(TEXT("GoalBar"), I), 0.f), 0.f, 14.f), FMargin(0, 3, 0, 0));
+				F::AddV(Words, W.Say(*Numbered(TEXT("GoalLine"), I), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, 312.f));
+				F::AddH(Row, Words, FMargin(0.f), true, VAlign_Top);
+				F::AddV(Asked, Row, FMargin(0, 18, 0, 0));
+			}
+			UOverlay* Rules = W.Make<UOverlay>();
+			FEvoGlass::Put(Rules, W.PressText(TEXT("RulesButton"), FText::GetEmpty(), EEvoButtonLook::Line, 0.f, 44.f, S.Label, TEXT("RulesWord")), HAlign_Left, VAlign_Center);
+			F::AddV(Asked, Rules, FMargin(0, 20, 0, 0));
+			F::AddCanvas(Root, Glass(TEXT("GoalPart"), Asked), LeftTop, FVector2D(0.f, 0.f), FMargin(40.f, 132.f, 0.f, 0.f), true);
+
+			// ---- The games played on this planet
+			auto* Played = W.Make<UVerticalBox>(TEXT("GamesBox"));
+			F::AddV(Played, W.Say(nullptr, NSLOCTEXT("EvoGame", "YourGames", "Your games here"), 34.f, S.Ivory), FMargin(0, 0, 0, 4));
+			for (int32 I = 0; I < UEvoPlanetViewWidget::MaxGames; ++I)
+			{
+				auto* Stack = W.Make<UVerticalBox>();
+				auto* Row = W.Make<UHorizontalBox>();
+				F::AddH(Row, W.Say(*Numbered(TEXT("GameName"), I), FText::GetEmpty(), 20.f, S.Ivory), FMargin(0.f), true);
+				F::AddH(Row, W.Say(*Numbered(TEXT("GameLine"), I), FText::GetEmpty(), S.Label, S.Quiet));
+				F::AddV(Stack, Row);
+				F::AddV(Stack, W.Size(W.Line(*Numbered(TEXT("GameBar"), I), 0.f), 0.f, 10.f), FMargin(0, 1, 0, 0));
+				UEvoIdButton* Game = PressId(W, *Numbered(TEXT("Game"), I), Stack);
+				if (UButtonSlot* Fill = Cast<UButtonSlot>(Stack->Slot)) { Fill->SetHorizontalAlignment(HAlign_Fill); Fill->SetPadding(FMargin(8.f, 0.f)); }
+				F::AddV(Played, W.Size(Game, 0.f, 50.f, *Numbered(TEXT("GameBox"), I)), FMargin(-8, 2, -8, 0));
+			}
+			F::AddV(Played, W.Bar(nullptr, 10.f, 1.f, S.Line), FMargin(0, 14, 0, 12));
+			F::AddV(Played, W.Say(TEXT("PathTitle"), FText::GetEmpty(), 24.f, S.Ivory, Weight::Medium));
+			auto* Path = W.Make<UWrapBox>(TEXT("Path"));
+			for (int32 I = 0; I < UEvoPlanetViewWidget::MaxSigns; ++I)
+			{
+				UOverlay* Step = W.Make<UOverlay>();
+				FEvoGlass::Put(Step, W.Sign(*Numbered(TEXT("PathSign"), I), nullptr, 28.f, S.Ivory), HAlign_Left, VAlign_Center);
+				Path->AddChildToWrapBox(W.Size(Step, 45.f, 40.f, *Numbered(TEXT("PathBox"), I)));
+			}
+			F::AddV(Played, Path, FMargin(0, 4, 0, 0));
+			F::AddV(Played, W.Say(TEXT("PathNote"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, Inner - 8.f), FMargin(0, 2, 0, 0));
+			F::AddV(Played, W.Say(nullptr, NSLOCTEXT("EvoGame", "InNumbers", "In numbers"), 24.f, S.Ivory, Weight::Medium), FMargin(0, 12, 0, 2));
+			for (int32 I = 0; I < UEvoPlanetViewWidget::MaxNumbers; ++I) { F::AddV(Played, Shrinks(W, nullptr, W.Say(*Numbered(TEXT("Number"), I), FText::GetEmpty(), S.Label, S.Quiet), Inner), FMargin(0.f), HAlign_Left); }
+			auto* Told = W.Make<UVerticalBox>(TEXT("RulesBox"));
+			F::AddV(Told, W.Say(nullptr, NSLOCTEXT("EvoGame", "TheRules", "The rules"), 34.f, S.Ivory), FMargin(0, 0, 0, 8));
+			UScrollBox* Long = Scrolls(W, TEXT("RulesScroll"));
+			Long->AddChild(W.Say(TEXT("RulesText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, Inner - 14.f));
+			USizeBox* Bound = W.Make<USizeBox>();
+			Bound->SetMaxDesiredHeight(590.f);
+			Bound->AddChild(Long);
+			F::AddV(Told, Bound);
+			auto* Right = W.Make<UVerticalBox>();
+			F::AddV(Right, Played);
+			F::AddV(Right, Told);
+			F::AddCanvas(Root, Glass(TEXT("GamePart"), Right), RightTop, FVector2D(1.f, 0.f), FMargin(-40.f, 132.f, 0.f, 0.f), true);
+
+			// ---- Its name, and three numbers
+			F::AddCanvas(Root, W.Say(TEXT("KickerText"), FText::GetEmpty(), 20.f, S.Glacier, Weight::Regular, ETextJustify::Center), CentreTop, FVector2D(0.5f, 0.f), FMargin(0.f, 846.f, 0.f, 0.f), true);
+			F::AddCanvas(Root, Shrinks(W, TEXT("NameFrame"), W.Say(TEXT("NameText"), FText::GetEmpty(), 76.f, S.Ivory), 900.f), CentreTop, FVector2D(0.5f, 0.f), FMargin(0.f, 872.f, 0.f, 0.f), true);
+			auto* Counts = W.Make<UHorizontalBox>();
+			for (int32 I = 0; I < 3; ++I)
+			{
+				auto* One = W.Make<UHorizontalBox>();
+				F::AddH(One, W.Say(*Numbered(TEXT("Count"), I), FText::GetEmpty(), 34.f, S.Ivory, Weight::Medium), FMargin(0, 0, 10, 0), false, VAlign_Bottom);
+				F::AddH(One, W.Say(*Numbered(TEXT("Word"), I), FText::GetEmpty(), 19.f, S.Quiet), FMargin(0, 0, 0, 6), false, VAlign_Bottom);
+				F::AddH(Counts, One, FMargin(I ? 52.f : 0.f, 0.f, 0.f, 0.f));
+			}
+			F::AddCanvas(Root, Shrinks(W, TEXT("CountFrame"), Counts, 900.f), CentreTop, FVector2D(0.5f, 0.f), FMargin(0.f, 984.f, 0.f, 0.f), true);
+
+			// ---- Its seed; how to keep it, and how to start again
+			const FAnchors LeftFoot(0.f, 1.f), RightFoot(1.f, 1.f);
+			F::AddCanvas(Root, W.Say(TEXT("SeedText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, 400.f), LeftFoot, FVector2D(0.f, 1.f), FMargin(40.f, -40.f, 0.f, 0.f), true);
+			auto* Orders = W.Make<UVerticalBox>();
+			F::AddV(Orders, W.PressText(TEXT("ModelButton"), NSLOCTEXT("EvoGame", "KeepModel", "Keep this world as a model"), EEvoButtonLook::Line, Wide, 54.f, 19.f));
+			F::AddV(Orders, W.PressText(TEXT("RestartButton"), NSLOCTEXT("EvoGame", "StartAgain", "Start again here"), EEvoButtonLook::Line, Wide, 54.f, 19.f), FMargin(0, 12, 0, 8));
+			F::AddV(Orders, W.Say(TEXT("AnswerText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Center, Wide - 8.f), FMargin(0.f), HAlign_Center);
+			F::AddCanvas(Root, Orders, RightFoot, FVector2D(1.f, 1.f), FMargin(-40.f, -40.f, 0.f, 0.f), true);
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+
 	// ---------------------------------------------------------------- The book
 	{
 		FEvoGlass W(PagePath(TEXT("WBP_Book")), UEvoBookWidget::StaticClass());
@@ -378,7 +462,7 @@ void FEvoContentBuilder::BuildBook()
 		{
 			const UEvoUIStyle& S = W.S;
 			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
-			// Night behind every tab: nothing of the world is lost while the player reads, it goes on.
+			// Night behind the tabs, but for the last one, which shows the planet: nothing of the world is lost while the player reads, it goes on.
 			UBorder* Shade = W.Make<UBorder>(TEXT("Cover"));
 			Shade->SetBrush(UEvoUIStyle::MakeBox(S.Night.CopyWithNewOpacity(1.f), 0.f));
 			Shade->SetVisibility(ESlateVisibility::Visible);
@@ -388,9 +472,7 @@ void FEvoContentBuilder::BuildBook()
 			F::AddCanvas(Root, Research, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			F::AddCanvas(Root, W.Child(ClassOf(TEXT("WBP_ChronicleView")), TEXT("ChronicleView")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			F::AddCanvas(Root, W.Child(ClassOf(TEXT("WBP_CollectionView")), TEXT("CollectionView")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
-			UUserWidget* Text = W.Child(ClassOf(TEXT("WBP_BookText")), TEXT("TextView"));
-			EvoBuilder::SetObject(Text, TEXT("EntryClass"), ClassOf(TEXT("WBP_ChoiceButton")));
-			F::AddCanvas(Root, Text, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Root, W.Child(ClassOf(TEXT("WBP_PlanetView")), TEXT("PlanetView")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 
 			// ---- One bar for the four tabs
 			F::AddCanvas(Root, W.Bar(nullptr, 10.f, 1.f, S.Line), FAnchors(0.f, 0.f, 1.f, 0.f), FVector2D(0.f, 0.f), FMargin(0.f, 92.f, 0.f, 1.f), false);

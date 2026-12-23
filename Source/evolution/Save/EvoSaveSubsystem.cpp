@@ -22,22 +22,35 @@ void UEvoSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	SandboxSlot = UEvoProjectSettings::Get().SaveSlotName;
 	if (UEvoProjectSettings::IsScriptedRun())
 	{
-		// Scripts leave, restart, keep models and break records like a player: on slots of their own, one set per script file (several
-		// may run at the same time).
-		FString Script;
-		FParse::Value(FCommandLine::Get(), TEXT("EvoScript="), Script);
-		const FString Own = FString::Printf(TEXT("EvoScript%08x"), FCrc::StrCrc32(*Script));
+		// Scripts leave, restart, keep models and break records like a player: on slots of their own, one set per launch (several run at the
+		// same time, sometimes the same script on several shapes of screen), the same from one launch to the next.
+		const FString Own = FString::Printf(TEXT("EvoScript%08x"), FCrc::StrCrc32(FCommandLine::Get()));
 		SandboxSlot = Own + TEXT("Save");
 		BeforeChangeSlot = Own + TEXT("Before");
 		ModelPrefix = Own + TEXT("Model");
 		RecordsSlot = Own + TEXT("Records");
 		// Every scripted run starts from nothing, whatever the previous one left (evo.LockSaves included).
-		for (const FString& Slot : { SandboxSlot, SandboxSlot + TEXT("Challenge"), BeforeChangeSlot, GetSwapSlot(), RecordsSlot })
-		{
-			FPlatformFileManager::Get().GetPlatformFile().SetReadOnly(*(FPaths::ProjectSavedDir() / TEXT("SaveGames") / Slot + TEXT(".sav")), false);
-			UGameplayStatics::DeleteGameInSlot(Slot, 0);
-		}
-		for (int32 I = 1; I <= MaxModels; ++I) { UGameplayStatics::DeleteGameInSlot(FString::Printf(TEXT("%s%d"), *ModelPrefix, I), 0); }
+		ClearScriptSlots();
+	}
+}
+
+void UEvoSaveSubsystem::Deinitialize()
+{
+	ClearScriptSlots();
+	Super::Deinitialize();
+}
+
+void UEvoSaveSubsystem::ClearScriptSlots() const
+{
+	// Never those of the player.
+	if (!UEvoProjectSettings::IsScriptedRun() || !SandboxSlot.StartsWith(TEXT("EvoScript"))) { return; }
+	TArray<FString> Slots = { SandboxSlot, SandboxSlot + TEXT("Challenge"), BeforeChangeSlot, GetSwapSlot(), RecordsSlot };
+	for (int32 I = 1; I <= MaxModels; ++I) { Slots.Add(FString::Printf(TEXT("%s%d"), *ModelPrefix, I)); }
+	for (const FString& Slot : Slots)
+	{
+		if (!Slot.StartsWith(TEXT("EvoScript"))) { continue; }
+		FPlatformFileManager::Get().GetPlatformFile().SetReadOnly(*(FPaths::ProjectSavedDir() / TEXT("SaveGames") / Slot + TEXT(".sav")), false);
+		UGameplayStatics::DeleteGameInSlot(Slot, 0);
 	}
 }
 

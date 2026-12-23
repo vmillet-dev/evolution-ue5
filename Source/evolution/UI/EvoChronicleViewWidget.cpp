@@ -338,7 +338,7 @@ void UEvoChronicleViewWidget::SeatCards()
 		Sign->SetColorAndOpacity(Card.Certainty == EEvoLinkCertainty::Contemporary ? Style.Quiet : Style.Ivory);
 	}
 	MoreButton->GetParent()->SetVisibility(NumHidden > 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
-	SetText(MoreText, FText::Format(LOCTEXT("More", "{0} more consequences"), NumHidden));
+	SetText(MoreText, FText::Format(LOCTEXT("More", "{0} more {0}|plural(one=consequence,other=consequences)"), NumHidden));
 	const FEvoSpecies* About = Seats.IsEmpty() && Story.IsValid() ? GetSimulation()->FindSpecies(Story.SpeciesId) : nullptr;
 	Figure->SetVisibility(About ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	if (About) { Figure->SetGone(About->bExtinct); Figure->ShowSpecies(About->Id); }

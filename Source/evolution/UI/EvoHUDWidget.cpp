@@ -3,6 +3,7 @@
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoIdeasPageWidget.h"
 #include "UI/EvoOpenedPageWidget.h"
+#include "UI/EvoPlanetViewWidget.h"
 #include "UI/EvoResearchTell.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalCardWidget.h"
@@ -999,7 +1000,12 @@ void UEvoHUDWidget::UpdateAim(const FEvoProjector& View, float InDeltaTime, TArr
 	LabCard->Appear(bPlaced);
 	YearCard->Appear(bSky);
 	bool bInView = true;
-	if (AEvoOrbitCameraPawn* Camera = Controller->GetCameraPawn()) { Camera->SetWholeView(bSky); }
+	if (AEvoOrbitCameraPawn* Camera = Controller->GetCameraPawn())
+	{
+		// Behind the page that names the planet, and above the tool that moves its sky.
+		const UEvoPlanetViewWidget* Whole = Book->ShowsPlanet() ? Book->GetPlanetView() : nullptr;
+		Camera->SetWholeView(bSky || Whole, Whole ? Whole->WholeAltitude : 0.f, Whole ? Whole->WholeLift : -1.f);
+	}
 	if (bTells && ToldStakes != Controller->GetStakesSerial())
 	{
 		ToldStakes = Controller->GetStakesSerial();

@@ -487,7 +487,7 @@ Pièges :
 - [x] 3.2 Un palier atteint : trois idées, puis la branche qui pousse. Un choix se reporte, l'arbre entier reste à un clic.
 - [x] 3.3 La chronique : l'histoire en collines, et ce qui a suivi un geste.
 - [x] 3.4 La collection : une case par espèce, les héros de la planète, les premières fois.
-- [ ] 3.5 Ta planète, avec son nom.
+- [x] 3.5 Ta planète, avec son nom : le vrai monde vu de loin, les buts, les parties jouées ici.
 - [ ] 3.6 Clore.
 
 *Fait (3.1) :* le livre est une page comme les autres (`UEvoBookWidget`, arbres dans `EvoBookBuilder.cpp`) : une barre, quatre onglets, une vue par onglet (`UEvoBookViewWidget`) qui garde ce qu'elle regardait. La recherche (`UEvoResearchViewWidget`)
@@ -521,6 +521,13 @@ espèce éteinte), vivants compris, puis les vingt premières fois, chacune à s
 (480 × 352, 16 au plus). Contrôles : `-Checks interface_collection` (`evo.CheckUI collection`, `evo.CheckUI pictures keep|same` : une page au repos ne reprend pas ses photos).
 *Règles choisies :* « 9 premières fois sur 20 » au lieu de « 7 espèces sur 24 », qui n'existe pas. Fièvre, disparition et hécatombe n'ont pas d'indice : personne ne les cherche. « Toutes mes planètes » et « Mes photos » viendront avec les lots 4 et 6. Un bug du jeu corrigé en
 passant : en évolution libre les espèces vivantes n'étaient jamais recomptées, et la première fois « trois espèces partagent la planète » n'arrivait pas ; d'où une nouvelle référence du banc (`Tools/Fixtures/Witness/I34`), où seule l'empreinte change.
+
+*Fait (3.5) :* « Votre planète » (`UEvoPlanetViewWidget`, mots dans `EvoGameTell`) n'a pas de fond : la caméra recule jusqu'à montrer le monde entier (`SetWholeView`, partagé avec l'outil Ciel), sa face visible au jour, et retourne ensuite d'où elle vient, à l'animal qu'elle suivait. À gauche
+les buts (atteints, en cours avec leur jauge, en bonus, à venir) ; à droite les parties jouées sur cette même planète, avec le chemin de recherche et les chiffres de celle qu'on choisit ; en bas le nom de la planète, ses minutes, ses espèces, ses habitants, sa graine, et les boutons
+« Garder ce monde comme modèle » et « Recommencer ici ». Un défi dit le temps qui reste, ses règles, puis comment il s'est fini. Le nom se calcule (`EvoNames::OfPlanet` : graine, monde de départ, modèle ; 3 056 noms différents sur 20 000 graines), rien n'est gardé : la graine 64352 est Selthoire
+pour tout le monde. Contrôles : `-Checks interface_planet` (`evo.CheckUI planet|planetnames|whole keep|far|back`), `evo.StartGame <graine> [free]`, `evo.KeepGame`.
+*Règles choisies :* le bilan de défi à 40 et 39 animaux : le but garde le nombre du jour où le défi s'est décidé (39 sur 40), le bas de la page dit ceux de maintenant. Un défi décidé puis rechargé ne peut plus atteindre son but après coup. Un nom de planète n'est jamais un mot ni un prénom. Les
+anciennes pages de texte du livre (`UEvoBookTextWidget`, `WBP_BookText`) sont supprimées. Chaque lancement de script a ses propres emplacements de sauvegarde, effacés à la fin.
 
 ### Lot 4 : hors partie
 

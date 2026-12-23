@@ -130,3 +130,26 @@ FString UEvoPageWidget::Read() const
 	Walk(this);
 	return Out;
 }
+
+UTexture2D* UEvoPageWidget::MakeVeil(const FLinearColor& Colour, const FVector2f& Centre, const FVector2f& Half, float Strength)
+{
+	constexpr int32 Wide = 320, Tall = 180;
+	UTexture2D* Out = UTexture2D::CreateTransient(Wide, Tall, PF_B8G8R8A8);
+	if (!Out) { return Out; }
+	Out->SRGB = true;
+	Out->Filter = TF_Bilinear;
+	Out->AddressX = Out->AddressY = TA_Clamp;
+	Out->NeverStream = true;
+	FColor* Pixels = static_cast<FColor*>(Out->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
+	for (int32 Y = 0; Y < Tall; ++Y)
+	{
+		for (int32 X = 0; X < Wide; ++X)
+		{
+			const FVector2f Far = (FVector2f((X + 0.5f) / Wide, (Y + 0.5f) / Tall) - Centre) / Half;
+			Pixels[Y * Wide + X] = Colour.CopyWithNewOpacity(Strength * FMath::SmoothStep(0.5f, 1.f, Far.Size())).ToFColor(true);
+		}
+	}
+	Out->GetPlatformData()->Mips[0].BulkData.Unlock();
+	Out->UpdateResource();
+	return Out;
+}

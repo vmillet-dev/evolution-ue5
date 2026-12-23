@@ -247,7 +247,7 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   presses like the player, `evo.Click <button>` / `evo.BookAction <command>` click, `evo.UIState` then `evo.CheckUI frozen|answers <what>|...`
   compare. `.\Tools\CompareImages.ps1 <a> <b> [-Tolerance n] [-Out diff.png]` compares two captures. The pause menu is the pause of the engine
   (only `IA_Cancel` triggers while paused); Space only stops the simulation. A game driven by `-EvoScript=` saves in slots of its own
-  (`EvoScript<crc>...`), never in the player's. `BuildContent.ps1 "-Inspect"` writes every widget tree as text (`Saved/Logs/Tools/widgets.txt`):
+  (`EvoScript<crc of the command line>...`), never in the player's. `BuildContent.ps1 "-Inspect"` writes every widget tree as text (`Saved/Logs/Tools/widgets.txt`):
   two dumps compared show whether widgets were edited by hand before a `-Force -Only=Widgets`.
   Style: `UEvoUIStyle` (`Content/UI/DA_UIStyle`, never rewritten by the builder) holds colours, sizes, radii and the Jost font; new widgets take
   every value from it, through `FEvoGlass` in the builder (`EvoGlass.h`, trees in `EvoGlassBuilder.cpp`) and `UEvoUIStyle::Get()` in C++.
@@ -544,7 +544,9 @@ Consequences:
   Chronicle: `UEvoChronicleViewWidget` over `UEvoTimeline` (hills, eras, discs planted by weight) and `EvoChronicleTell` (moments, the story of one, its cards with the certainty of the simulation; `BirthOf` / `EndOf` give a moment to a
   species whose event left the history). A follow-up is compared with the moment after the gesture: word a recovery as such. Checks `-Checks interface_chronicle`, `evo.CheckUI history`, `evo.Chronicle gesture|first|birth|end|life|<event id>`.
   Collection: `UEvoCollectionViewWidget` over `EvoCollectionTell` (species, heroes = the best specimen of the whole planet, firsts; an empty case shows the `Sign` and `Hint` of a missing first, never a silhouette), pictures `EEvoPicture::Case`; checks
-  `-Checks interface_collection`. `Named<T>` and `SetShown` belong to `UEvoUserWidget`. Models of planets and
+  `-Checks interface_collection`. `Named<T>` and `SetShown` belong to `UEvoUserWidget`.
+  Your planet: `UEvoPlanetViewWidget` over `EvoGameTell` (name of the planet `EvoNames::OfPlanet`, goals, outcome, games of the same start), without a backdrop: `AEvoOrbitCameraPawn::SetWholeView` (altitude, lift) shows the world itself, `UEvoPhotoSubsystem::HoldSun`
+  lights the side that is seen. Checks `-Checks interface_planet`; `evo.StartGame <seed> [free]` starts a real game (number, research), `evo.KeepGame` writes its record. Scripts save in slots of their own, one set per launch, cleared at the end. Models of planets and
   records per seed have their own slots (`Save/EvoRecords.h`); a challenge never replaces the sandbox save.
 
 ## Conventions and pitfalls

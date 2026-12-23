@@ -141,7 +141,8 @@ void UEvoObjectiveSubsystem::Evaluate()
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	UEvoObjective* Objective = GetCurrentObjective();
-	if (bLevelComplete || !Objective || !Simulation || !Simulation->IsRunning())
+	// A challenge already decided keeps what it was decided on: loaded again, with more animals than on its last day, it does not reach its goal afterwards.
+	if (bLevelComplete || !Objective || !Simulation || !Simulation->IsRunning() || Simulation->GetSetup().Outcome != EEvoGameOutcome::Running)
 	{
 		return;
 	}

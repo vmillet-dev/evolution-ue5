@@ -1,9 +1,9 @@
 // Evolution — the book of the planet: its tabs.
 
 #include "UI/EvoBookWidget.h"
-#include "UI/EvoBookTextWidget.h"
 #include "UI/EvoChronicleViewWidget.h"
 #include "UI/EvoCollectionViewWidget.h"
+#include "UI/EvoPlanetViewWidget.h"
 #include "UI/EvoResearchViewWidget.h"
 #include "UI/EvoUIStyle.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -26,7 +26,7 @@ UEvoBookViewWidget* UEvoBookWidget::GetView() const
 	if (Page == EEvoBookPage::Research) { return ResearchView; }
 	if (Page == EEvoBookPage::Chronicle) { return ChronicleView; }
 	if (Page == EEvoBookPage::Collection) { return CollectionView; }
-	return TextView;
+	return PlanetView;
 }
 
 int32 UEvoBookWidget::GetEntry() const { return GetView()->GetEntry(); }
@@ -90,7 +90,8 @@ void UEvoBookWidget::Refresh()
 	SetShown(ResearchView, View == ResearchView);
 	SetShown(ChronicleView, View == ChronicleView);
 	SetShown(CollectionView, View == CollectionView);
-	SetShown(TextView, View == TextView);
+	SetShown(PlanetView, View == PlanetView);
+	Cover->SetVisibility(View == PlanetView ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
 	// The view is read at the same moment as the bar: a page asked for is whole at once.
 	View->RefreshNow();
 	SetText(SummaryText, View->GetSummary());

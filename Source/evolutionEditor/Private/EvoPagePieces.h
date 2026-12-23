@@ -83,6 +83,22 @@ namespace EvoPagePieces
 		return Box;
 	}
 
+	/** A part longer than its room: a thin bar on its right, quiet until the mouse is on it. */
+	inline UScrollBox* Scrolls(FEvoGlass& W, const TCHAR* Name)
+	{
+		UScrollBox* Out = W.Make<UScrollBox>(Name);
+		FScrollBarStyle Bar = Out->GetWidgetBarStyle();
+		const FSlateBrush Nothing = UEvoUIStyle::MakeBox(FLinearColor::Transparent, 2.f), Lit = UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(W.S.Ivory, 0.6f), 2.f);
+		Bar.VerticalBackgroundImage = Bar.VerticalTopSlotImage = Bar.VerticalBottomSlotImage = Nothing;
+		Bar.NormalThumbImage = UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(W.S.Ivory, 0.28f), 2.f);
+		Bar.HoveredThumbImage = Bar.DraggedThumbImage = Lit;
+		Bar.Thickness = 4.f;
+		Out->SetWidgetBarStyle(Bar);
+		Out->SetScrollbarThickness(FVector2D(4.f, 4.f));
+		Out->SetScrollbarPadding(FMargin(10.f, 2.f, 0.f, 2.f));
+		return Out;
+	}
+
 	/** Where the player types: dark, with a line under it while it listens. */
 	inline UEditableTextBox* Field(FEvoGlass& W, const TCHAR* Name, float Pixels)
 	{
