@@ -97,6 +97,9 @@ private:
 	void BuildPages();
 	/** The book of the planet (EvoBookBuilder.cpp). */
 	void BuildBook();
+	/** Pieces that widget classes ask for and their trees do not have: the commandlet fails. */
+	static inline int32 Missing = 0;
+
 	/** The great moments (EvoMomentsBuilder.cpp). */
 	void BuildMoments();
 	void BuildHud();

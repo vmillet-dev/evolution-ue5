@@ -1333,9 +1333,11 @@ void FEvoContentBuilder::BuildHud()
 		return Row;
 	};
 	F::AddCanvas(Canvas, Pill(TEXT("PausedPill"), WithKey(LOCTEXT("PausedWords", "You can look, aim and act"), TEXT("PausedKeyText"))), Top, FVector2D(0.5f, 0.f), FMargin(0.f, 142.f, 0.f, 0.f), true);
-	F::AddCanvas(Canvas, Pill(TEXT("ObservePill"), WithKey(LOCTEXT("ObserveWords", "Bring the interface back"), TEXT("ObserveKeyText"))), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -40.f, 0.f, 0.f), true);
 	F::AddCanvas(Canvas, Pill(TEXT("HintPill"), Words(TEXT("HintText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
 	F::AddCanvas(Canvas, Pill(TEXT("StatusPill"), Words(TEXT("StatusText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
+
+	// ---- Watching without the interface: under the pages, over everything else
+	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_Observe")), TEXT("Observe")), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(4);
 
 	// ---- Pages: the whole screen
 	for (const TCHAR* Page : { TEXT("AnimalPage"), TEXT("SpeciesPage"), TEXT("LineagePage"), TEXT("ComparisonPage"), TEXT("Book"), TEXT("IdeasPage"), TEXT("OpenedPage"), TEXT("BirthPage"), TEXT("SilencePage"), TEXT("VerdictPage") }) { F::AddCanvas(Canvas, W.Child(ClassOf(*(FString(TEXT("WBP_")) + Page)), Page), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(5); }

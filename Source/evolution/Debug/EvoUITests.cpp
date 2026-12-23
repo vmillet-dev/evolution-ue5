@@ -2,6 +2,7 @@
 #include "UI/EvoHUDWidget.h"
 #include "Debug/EvoInterfaceTests.h"
 #include "UI/EvoPageWidget.h"
+#include "UI/EvoObserveWidget.h"
 #include "UI/EvoSettingWidget.h"
 #include "UI/EvoToolTrayWidget.h"
 #include "UI/EvoBottomLineWidget.h"
@@ -129,14 +130,17 @@ namespace EvoUITests
 		}
 		for (const TCHAR* Name : { TEXT("TopVeil"), TEXT("TimePanel"), TEXT("ObjectivePanel"), TEXT("TopRight"), TEXT("Line"), TEXT("MiniPlanet") })
 		{
-			const bool bStays = !bObservation || FCString::Stricmp(Name, TEXT("TopVeil")) == 0 || FCString::Stricmp(Name, TEXT("TimePanel")) == 0;
+			const bool bStays = !bObservation;
 			if (Visible.Contains(Named(Name)) != bStays) { UE_LOG(LogEvolution, Warning, TEXT("%s is %s"), Name, bStays ? TEXT("missing") : TEXT("still there")); bOK = false; }
 		}
 		if (bObservation)
 		{
-			// What is drawn over the world and an announcement stay; no other piece does.
-			const int32 Pieces = Visible.FilterByPredicate([&](const UWidget* One) { return One != Aim && One != Marks && One != Signs && One != Banner; }).Num();
-			return bOK && Visible.Contains(Named(TEXT("AnimalCard"))) && Visible.Contains(Named(TEXT("ObservePill"))) && Pieces <= 5;
+			// Nothing of the game stays: the controls of the photograph are the only piece.
+			for (const UWidget* One : Visible) { if (One != Named(TEXT("Observe"))) { UE_LOG(LogEvolution, Warning, TEXT("%s is still there"), *One->GetName()); bOK = false; } }
+			// None of its words is cut, out of the screen, or over other words.
+			int32 Words = 0;
+			bOK &= Hud.GetObserve() && EvoInterfaceTests::CheckWords(*Hud.GetObserve(), Screen, Words) && Words >= 6;
+			return bOK && Visible.Contains(Named(TEXT("Observe")));
 		}
 		return bOK;
 	}

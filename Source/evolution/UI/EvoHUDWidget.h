@@ -56,6 +56,10 @@ public:
 	/** Everything goes but the season, the speeds and the animal followed (P). */
 	void ToggleObservation();
 	bool IsObserving() const { return bObserving; }
+	class UEvoObserveWidget* GetObserve() const { return Observe; }
+	/** To the photographs of the player. */
+	UFUNCTION() void ShowPhotos();
+	UFUNCTION() void LeaveObservation() { if (bObserving) { ToggleObservation(); } }
 
 	/** Opens a family of tools or the lenses above the bottom line; the same again closes it. Lets go of a tool of another family. */
 	UFUNCTION() void OpenShelf(EEvoShelf InShelf);
@@ -126,7 +130,7 @@ public:
 	/** A page takes the whole screen: the two edges leave it to it. */
 	bool IsPageOpen() const;
 	/** As the button of the book: what waits in the research, the page seen last, or closed. */
-	void ToggleBook() { if (!bObserving) { ToggleResearch(); } }
+	void ToggleBook() { ToggleResearch(); }
 	TArray<UEvoPageWidget*> GetPages() const;
 	/** Its two populations face to face. */
 	void ShowComparison(int32 SpeciesId);
@@ -243,7 +247,8 @@ protected:
 	/** Time is stopped, the rest still answers: a line all around the screen, and what can be done meanwhile. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> StopFrame;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> PausedPill;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ObservePill;
+	/** Watching without the interface: the only piece left then. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoObserveWidget> Observe;
 	/** Advice of the level for a beginner. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> HintPill;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HintText;
@@ -311,6 +316,8 @@ private:
 	/** Tool in hand at the last refresh: one taken with a key opens its family. */
 	int32 LastTool = INDEX_NONE;
 	bool bObserving = false;
+	/** A great moment came while watching: one goes on watching after it. */
+	bool bObserveAgain = false;
 	/** Stakes told by the card (AEvoPlayerController::GetStakesSerial). */
 	int32 ToldStakes = INDEX_NONE;
 	/** Rings on the ground, worked out when the zone changes: only their place on the screen follows the camera. */

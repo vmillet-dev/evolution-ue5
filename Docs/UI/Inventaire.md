@@ -38,7 +38,7 @@ l’interface d’avant et restent la référence des fonctions à ne pas perdre
 | Défis | Menu principal | Une affiche chacun, ce qu’il demande, le record ; relever, reprendre, toutes les règles | `WBP_ChallengesPage`, `WBP_ChallengeCard` |
 | Mes planètes | Pause, menu principal, collection | Les planètes gardées et leurs moments : reprendre, copier, renommer, supprimer, remettre | `WBP_PlanetsPage`, `WBP_PlanetTile` |
 | Chargement | Seul | Le monde tel qu’on l’a quitté, une phrase de son histoire | `WBP_Loading` |
-| Observer | P, ou le menu de pause | Le monde seul, la saison et l’animal choisi ; Échap ou P pour revenir | `WBP_HUD` |
+| Observer | P, ou le menu de pause | Le monde seul ; un cadre, l’heure de la lumière, le temps et une photo légendée comme une carte postale ; tout s’efface en trois secondes, Échap ou P pour revenir | `WBP_Observe` |
 
 Ont disparu : le mode Disposition, qui n’enregistrait rien, la page Favoris, remplacée par les deux chiffres d’un outil, le journal permanent et
 l’inspecteur, dont chaque donnée est dans la page de l’espèce.

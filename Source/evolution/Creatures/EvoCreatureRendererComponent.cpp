@@ -1773,7 +1773,7 @@ void UEvoCreatureRendererComponent::UpdatePerceptionRing()
 	const AEvoOrbitCameraPawn* Pawn = Controller ? Cast<AEvoOrbitCameraPawn>(Controller->GetPawn()) : nullptr;
 	int32 Subject = INDEX_NONE;
 	float Wide = 0.f;
-	const int32 Followed = Pawn && !Pawn->GetCloseUp(Subject, Wide) ? Pawn->GetFollowedCreature() : INDEX_NONE;
+	const int32 Followed = Pawn && !bBare && !Pawn->GetCloseUp(Subject, Wide) ? Pawn->GetFollowedCreature() : INDEX_NONE;
 	const FEvoCreature* C = Simulation && Followed != INDEX_NONE ? Simulation->FindCreature(Followed) : nullptr;
 	const FEmitter* Emitter = C ? Emitters.Find(Followed) : nullptr;
 	const FVisualRuntime* Visual = C ? GetVisual(C->Archetype) : nullptr;
@@ -1837,7 +1837,7 @@ void UEvoCreatureRendererComponent::UpdateRoutes()
 	{
 		const FVisualRuntime* Visual = GetVisual(S.Archetype);
 		const UEvoCreatureVisualSet* Set = Visual ? Visual->Set.Get() : nullptr;
-		if (S.bExtinct || !Set || S.Ecology.Routes.IsEmpty())
+		if (bBare || S.bExtinct || !Set || S.Ecology.Routes.IsEmpty())
 		{
 			continue;
 		}

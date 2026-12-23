@@ -667,6 +667,16 @@ Pièges :
 - « Prairie du lac » n'existe pas : milieu, orientation, saison et année.
 - Les photos vont dans un dossier du joueur, avec une petite fiche. Borner leur nombre ; en supprimer une demande confirmation.
 
-- [ ] **6.1, à montrer.** Cadre, lumière, temps arrêté ou non, prise sans interface.
+- [x] **6.1, à montrer.** Cadre, lumière, temps arrêté ou non, prise sans interface. *(captures envoyées le 23/12)*
 - [ ] 6.2 L'album : onglet « Mes photos » de la collection, photos sur la fiche de l'animal.
 - [ ] 6.3 Clore la refonte.
+
+*Fait (6.1) :* **P** ne laisse que le monde (`UEvoObserveWidget`, `WBP_Observe`) : plus d'énergie, de recensement, de nouvelles ni de fiche. En bas, trois cadres (libre, 16:9, carré), le déclencheur (ou Entrée), l'heure de la lumière et le temps ; dans le cadre, la légende telle qu'elle
+sera sur la carte postale. Tout s'efface après trois secondes sans la souris, pointeur compris, et revient dès qu'elle bouge ; tourner la planète ne ramène rien. Échap rend le jeu d'un seul geste, à tout moment.
+L'heure choisie ne tourne que le soleil affiché (`AEvoSkyEnvironment::HoldHour`) : elle reste celle du lieu regardé quand la caméra fait le tour, et celle du jeu revient en sortant. Une photo est prise sans l'interface, coupée au cadre, et gardée deux fois dans `Saved/Photos` (`UEvoAlbumSubsystem`) : l'image
+seule avec sa petite fiche (animal, espèce, lieu, date, planète), et une carte postale en JPG que le joueur peut envoyer. Ses mots : « Ziskavia, au petit matin », « Plaine près de l'équateur, fin d'hiver, an 1 ».
+*Règles choisies :* l'animal nommé est celui qu'on a choisi s'il est dans le cadre, sinon le plus proche du centre parmi ceux qu'on reconnaît ; sans animal, le lieu prend sa place. Pendant l'observation, une lentille allumée, l'anneau de perception et les traces de migration s'écartent, puis reviennent : rien de
+l'interface ne tombe sur une photo. Demander un outil, une lentille ou le livre rend le jeu. 200 photos au plus ; à l'album plein, le jeu le dit et n'efface rien. Une naissance attend la fin de l'observation si l'on observe, puis l'observation reprend.
+*Écarts :* l'annonce « Gardée dans vos photos » n'est pas sur la planche ; elle passe au-dessus du cadre, cinq secondes. La photo a la finesse de l'écran : 1368 × 770 en 16:9 sur un écran 1080, l'écran entier en cadre libre.
+*Vérifié :* `-Checks interface_photo` dans cinq formes d'écran (`evo.CheckPhoto` : ce qui reste à l'écran, le soleil à l'heure demandée, les deux fichiers relus et comparés, tout rendu en sortant, l'album relu depuis le disque) ; `camera_photo.txt` et `camera_check.txt` : une partie photographiée sous toutes les
+heures finit avec l'empreinte d'une partie sans image. *Mesuré* (`interface_photo_cost.txt`, 2 000 animaux) : 3,4 ms par image en observant, 3,7 dans le jeu ; une photo coûte une seule image de 21 ms, l'écriture se fait ailleurs.

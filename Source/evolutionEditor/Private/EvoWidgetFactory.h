@@ -227,6 +227,15 @@ public:
 		{
 			UE_LOG(LogTemp, Error, TEXT("Evolution builder: widget %s failed to compile"), *Path);
 		}
+		// A piece the class asks for and the tree does not have: the game would stop on the first one it touches. Said here, where the tree is written.
+		for (TFieldIterator<FObjectPropertyBase> It(Blueprint->ParentClass); It; ++It)
+		{
+			if (It->HasMetaData(TEXT("BindWidget")) && !It->HasMetaData(TEXT("OptionalWidget")) && It->PropertyClass->IsChildOf(UWidget::StaticClass()) && !Tree->FindWidget(It->GetFName()))
+			{
+				UE_LOG(LogTemp, Error, TEXT("Evolution builder: widget %s has no %s"), *Path, *It->GetName());
+				++FEvoContentBuilder::Missing;
+			}
+		}
 		FEvoContentBuilder::SaveAsset(Blueprint);
 		return Blueprint->GeneratedClass;
 	}

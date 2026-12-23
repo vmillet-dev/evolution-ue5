@@ -71,12 +71,13 @@ public:
 	static void IntroducePredators(UWorld* World, int32 Count);
 
 	/** Starts the camera independence test (see evo.TestCamera). */
-	void StartCameraTest(float Seconds);
+	void StartCameraTest(float Seconds, bool bPhoto = false);
 
 private:
 	void TickCameraTest(float DeltaTime);
 
 	bool bCameraTest = false;
+	bool bCameraPhoto = false;
 	uint32 CameraTestReference = 0;
 	int64 CameraTestTarget = 0;
 	float CameraTestTimer = 0.f;

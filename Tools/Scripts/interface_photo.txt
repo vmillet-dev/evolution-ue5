@@ -1,0 +1,87 @@
+# Interface refresh, lot 6 (step 6.1): watching without the interface. Nothing stays, the controls leave after three seconds and come back with the mouse; shape, hour of the light, time; the
+# photograph without the interface, its postcard, and everything back when one leaves. Test worlds only; photographs in the folder of the script.
+#   .\Tools\CaptureUI.ps1 -Checks interface_photo
+evo.CarryScript
+wait 3
+evo.StartGame 8919
+evo.Speed 1
+evo.Skip 600
+evo.Gallery close
+evo.Speed 0
+evo.Follow
+wait 2.5
+# A lens is lit: it is put aside, and comes back.
+evo.Heatmap 1
+wait 0.5
+evo.CheckPhoto before
+evo.CheckMoment mark
+evo.Press P
+wait 1.5
+evo.CheckPhoto awake animal
+evo.CheckUI observe
+evo.Observe hour 8
+wait 0.6
+evo.CheckPhoto hour 8
+evo.Shot Photo
+wait 0.5
+# The shutter, by its button then with Return; the three shapes.
+evo.Click ShootButton
+wait 1.5
+evo.CheckPhoto kept wide Postcard
+evo.CheckUI observe
+evo.Shot Photo_Kept
+wait 0.5
+evo.Observe square
+wait 0.3
+evo.Press Enter
+wait 1.5
+evo.CheckPhoto kept square PostcardSquare
+evo.Shot Photo_Square
+wait 0.5
+evo.Observe free
+wait 0.3
+evo.Observe hour 23
+wait 0.4
+evo.CheckPhoto hour 23
+evo.Observe hour 12
+wait 0.4
+evo.CheckPhoto hour 12
+evo.Press Enter
+wait 1.5
+evo.CheckPhoto kept free PostcardFree
+evo.CheckUI observe
+evo.Shot Photo_Free
+wait 0.5
+# Three seconds without the mouse: nothing at all; it moves, everything is there.
+wait 3.8
+evo.CheckPhoto asleep animal
+evo.Shot Photo_Nothing
+wait 0.5
+evo.Hover 900 500
+wait 0.3
+evo.Hover 980 620
+wait 0.4
+evo.CheckPhoto awake
+# Escape: the interface and the hour of the game. The world has not moved.
+evo.Press Escape
+wait 1.2
+evo.CheckPhoto left
+evo.CheckMoment same
+evo.CheckUI geometry
+# Leaving with the controls gone takes one gesture too; so does asking for the book.
+evo.Press P
+wait 4
+evo.CheckPhoto asleep
+evo.Press Escape
+wait 1.2
+evo.CheckPhoto left
+evo.Press P
+wait 0.6
+evo.Press L
+wait 1.2
+evo.CheckPhoto left page
+evo.CheckUI geometry
+evo.Press Escape
+wait 0.8
+evo.CheckPhoto again
+evo.Quit

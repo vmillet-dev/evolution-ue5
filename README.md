@@ -219,7 +219,10 @@ là où elle a lieu, et un clic y mène. **Pourquoi ?** ouvre sa page dans la ch
 
 **Arrêter le temps.** Espace arrête le temps et rien d’autre : on peut regarder, viser et agir, et un fin
 liseré le rappelle. Échap fige tout et ouvre le menu : garder la partie, **Mes planètes**, recommencer.
-**P** cache l’interface pour observer.
+
+**Observer et photographier.** **P** ne laisse que la planète. Choisissez un cadre, l’heure de la lumière, arrêtez le temps ou non, et
+appuyez sur le déclencheur (ou Entrée) : l’image est gardée sans interface, avec une carte postale au nom de l’animal, prête à envoyer.
+Sans la souris, tout s’efface en trois secondes. L’heure choisie n’éclaire que la photo : la vie de la planète n’en sait rien.
 
 **Options.** Depuis le menu ou la pause : qualité de l’image et images par seconde, touches et vitesse de la souris, langue, sauvegarde automatique,
 annonces, taille du texte, couleurs des espèces pour les daltoniens, mouvements réduits, contraste. Chaque choix se voit aussitôt.
@@ -291,6 +294,7 @@ fin, et laisse toujours une porte : revenir à un moment gardé avant elle, seme
 | Prélever une altitude (Aplanir) | Alt+clic |
 | Arrêter le temps, changer de vitesse | Espace, + / - |
 | Observer sans interface | P |
+| Prendre une photo, en observant | Entrée |
 | Fermer ce qui est ouvert, poser l’outil, puis ouvrir la pause | Échap |
 
 Les touches se changent dans les options, sauf Échap, les chiffres et les flèches.

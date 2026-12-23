@@ -19,6 +19,7 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoObserveWidget.h"
 #include "UI/EvoKeys.h"
 #include "UI/EvoPauseMenuWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
@@ -201,6 +202,8 @@ void AEvoPlayerController::SetupInputComponent()
 	}
 	if (InputConfig->Follow) { Input->BindAction(InputConfig->Follow, ETriggerEvent::Started, this, &ThisClass::HandleFollow); }
 	if (InputConfig->Book) { Input->BindAction(InputConfig->Book, ETriggerEvent::Started, this, &ThisClass::HandleBook); }
+	// Return is nobody's key in the game (EvoKeys::IsFree): while watching, it takes the picture.
+	static_cast<UInputComponent*>(Input)->BindKey(EKeys::Enter, IE_Pressed, this, &ThisClass::HandleShutter);
 	for (int32 Slot = 0; Slot < InputConfig->PowerSlots.Num(); ++Slot)
 	{
 		if (InputConfig->PowerSlots[Slot])
@@ -757,6 +760,8 @@ void AEvoPlayerController::UndoTerraform()
 
 void AEvoPlayerController::HandleCycleHeatmap(const FInputActionValue& Value)
 {
+	// Asked for while one watches: the interface comes back with it.
+	if (HUDWidget) { HUDWidget->LeaveObservation(); }
 	CycleHeatmap();
 }
 
@@ -764,6 +769,8 @@ void AEvoPlayerController::HandleObserve(const FInputActionValue& Value)
 {
 	if (HUDWidget) { HUDWidget->ToggleObservation(); }
 }
+
+void AEvoPlayerController::HandleShutter() { if (HUDWidget && HUDWidget->IsObserving()) { HUDWidget->GetObserve()->Shoot(); } }
 
 void AEvoPlayerController::HandleNextHerd(const FInputActionValue& Value)
 {

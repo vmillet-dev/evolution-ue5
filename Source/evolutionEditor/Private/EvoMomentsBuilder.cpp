@@ -8,6 +8,7 @@
 #include "UI/EvoTrack.h"
 #include "UI/EvoVerdictPageWidget.h"
 #include "UI/EvoFigure.h"
+#include "UI/EvoObserveWidget.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoUIStyle.h"
 
@@ -227,6 +228,78 @@ void FEvoContentBuilder::BuildMoments()
 			F::AddH(Free, W.Sign(nullptr, TEXT("Back"), 24.f, S.Ivory), FMargin(0, 0, 12, 0));
 			F::AddH(Free, W.Say(nullptr, LOCTEXT("GoOnFreely", "Go on freely"), 20.f, S.Ivory));
 			F::AddCanvas(Root, W.Size(W.Press(TEXT("FreeButton"), Free, EEvoButtonLook::Quiet, FMargin(12.f, 0.f)), 0.f, 48.f, TEXT("FreePart")), LeftTop, FVector2D(0.f, 0.f), FMargin(88.f, 56.f, 0.f, 0.f), true);
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+
+	// ---------------------------------------------------------------- Watching, and keeping a picture of it (board "Photo")
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_Observe")), UEvoObserveWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			UCanvasPanel* All = W.Make<UCanvasPanel>(TEXT("Controls"));
+			F::AddCanvas(All, W.Bar(TEXT("Shade"), 10.f, 420.f, FLinearColor::White), FAnchors(0.f, 1.f, 1.f, 1.f), FVector2D(0.f, 1.f), FMargin(0.f, 0.f, 0.f, 420.f), false);
+
+			// ---- What the postcard will say, at the foot of the frame
+			auto* Said = W.Make<UVerticalBox>(TEXT("Caption"));
+			F::AddV(Said, Shrinks(W, nullptr, W.Say(TEXT("TitleText"), FText::GetEmpty(), 62.f, S.Ivory)), FMargin(0.f), HAlign_Left);
+			F::AddV(Said, Shrinks(W, nullptr, W.Say(TEXT("LineText"), FText::GetEmpty(), 22.f, S.Ivory)), FMargin(0, 6, 0, 0), HAlign_Left);
+			F::AddCanvas(All, Said, LeftTop, FVector2D(0.f, 1.f), FMargin(120.f, 830.f, 900.f, 130.f), false);
+
+			// ---- The shape
+			auto* Shapes = W.Make<UHorizontalBox>(TEXT("FramePart"));
+			auto Shape = [&](const TCHAR* Name, const FText& Label)
+			{
+				UOverlay* Whole = W.Make<UOverlay>();
+				FEvoGlass::Put(Whole, W.Size(W.Press(*(FString(Name) + TEXT("Button")), W.Say(*(FString(Name) + TEXT("Text")), Label, 21.f, S.Quiet), EEvoButtonLook::Quiet, FMargin(20.f, 0.f)), 0.f, 48.f), HAlign_Fill, VAlign_Fill);
+				FEvoGlass::Put(Whole, W.Bar(*(FString(Name) + TEXT("Mark")), 24.f, 2.f, S.Ivory), HAlign_Fill, VAlign_Bottom, FMargin(0.f));
+				F::AddH(Shapes, Whole);
+			};
+			Shape(TEXT("Free"), LOCTEXT("FrameFree", "Free"));
+			Shape(TEXT("Wide"), FText::AsCultureInvariant(TEXT("16:9")));
+			Shape(TEXT("Square"), LOCTEXT("FrameSquare", "Square"));
+			F::AddCanvas(All, Shapes, LeftBottom, FVector2D(0.f, 0.5f), FMargin(126.f, -98.f, 0.f, 0.f), true);
+
+			// ---- The shutter
+			auto* Shutter = W.Make<UOverlay>();
+			UBorder* Ring = W.Make<UBorder>();
+			Ring->SetBrush(UEvoUIStyle::MakeBox(FLinearColor::Transparent, 46.f, S.Ivory, 2.f));
+			FEvoGlass::Stretch(Shutter->AddChildToOverlay(Ring));
+			UBorder* Disc = W.Make<UBorder>();
+			Disc->SetBrush(UEvoUIStyle::MakeBox(S.Ivory, 37.f));
+			FEvoGlass::Put(Shutter, W.Size(Disc, 74.f, 74.f), HAlign_Center, VAlign_Center);
+			FEvoGlass::Put(Shutter, W.Sign(nullptr, TEXT("Camera"), 34.f, S.Night), HAlign_Center, VAlign_Center);
+			F::AddCanvas(All, W.Size(W.Press(TEXT("ShootButton"), W.Size(Shutter, 92.f, 92.f), EEvoButtonLook::Quiet), 92.f, 92.f), FAnchors(0.5f, 1.f), FVector2D(0.5f, 0.5f), FMargin(0.f, -98.f, 0.f, 0.f), true);
+
+			// ---- The hour of the light, and time
+			auto* Light = W.Make<UHorizontalBox>(TEXT("LightPart"));
+			auto* Hours = W.Make<UVerticalBox>();
+			auto* Words = W.Make<UHorizontalBox>();
+			F::AddH(Words, W.Say(nullptr, LOCTEXT("Light", "Light"), 18.f, S.Ivory, Weight::Medium), FMargin(0.f), true);
+			F::AddH(Words, W.Say(TEXT("LightText"), FText::GetEmpty(), 18.f, S.Quiet));
+			F::AddV(Hours, Words);
+			F::AddV(Hours, W.Size(W.Line(TEXT("LightTrack"), 0.5f, true), 240.f, 28.f), FMargin(0, 2, 0, 0));
+			F::AddH(Light, W.Size(Hours, 240.f, 0.f), FMargin(0, 0, 26, 0), false, VAlign_Center);
+			F::AddH(Light, W.Size(W.Press(TEXT("TimeButton"), W.Sign(TEXT("TimeSign"), TEXT("Pause"), 30.f, S.Ivory), EEvoButtonLook::Quiet), 48.f, 48.f), FMargin(0.f), false, VAlign_Center);
+			F::AddCanvas(All, Light, RightBottom, FVector2D(1.f, 0.5f), FMargin(-118.f, -98.f, 0.f, 0.f), true);
+
+			// ---- What became of the last one: one line above every frame
+			auto* Kept = W.Make<UHorizontalBox>();
+			F::AddH(Kept, W.Bar(TEXT("KeptPicture"), 100.f, 56.f, FLinearColor::White), FMargin(0, 0, 18, 0), false, VAlign_Center);
+			F::AddH(Kept, W.Say(TEXT("KeptText"), FText::GetEmpty(), 18.f, S.Ivory, Weight::Medium, ETextJustify::Left, 420.f), FMargin(0, 0, 18, 0), false, VAlign_Center);
+			F::AddH(Kept, W.PressText(TEXT("AlbumButton"), LOCTEXT("MyPhotographs", "My photographs"), EEvoButtonLook::Line, 0.f, 40.f, 17.f), FMargin(0.f), false, VAlign_Center);
+			F::AddCanvas(All, W.Pane(TEXT("KeptPart"), Kept, FMargin(10.f, 8.f)), FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FMargin(0.f, 14.f, 0.f, 0.f), true);
+
+			// ---- One gesture to come back
+			auto* Back = W.Make<UHorizontalBox>();
+			F::AddH(Back, W.Say(nullptr, LOCTEXT("BackToGame", "Back to the game"), 19.f, S.Ivory, Weight::Medium), FMargin(0, 0, 12, 0));
+			F::AddH(Back, W.KeyCap(FText::GetEmpty(), nullptr, TEXT("LeaveKeyText")));
+			F::AddCanvas(All, W.Pane(nullptr, W.Size(W.Press(TEXT("LeaveButton"), Back, EEvoButtonLook::Quiet, FMargin(20.f, 0.f)), 0.f, 46.f), FMargin(0.f)), RightTop, FVector2D(1.f, 0.f), FMargin(-40.f, 34.f, 0.f, 0.f), true);
+			F::AddCanvas(Root, All, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Root, W.Bar(TEXT("Flash"), 10.f, 10.f, FLinearColor::White), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			W.SetRoot(Root);
 			W.Finish();
 		}

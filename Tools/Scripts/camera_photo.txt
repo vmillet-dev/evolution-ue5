@@ -1,0 +1,9 @@
+# The photograph never changes the simulation: watched and photographed under every hour of the light, a run ends with the checksum of a headless replay (step 6.1 of Docs/INTERFACE.md).
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\camera_photo.txt
+wait 3
+evo.NewGame 8919
+evo.BenchRun 15 5
+evo.Gallery close
+evo.TestCamera 25 photo
+wait 34
+evo.Quit

@@ -16,6 +16,7 @@
 #include "Core/EvoPlayerController.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoBirthPageWidget.h"
+#include "UI/EvoObserveWidget.h"
 #include "Planet/EvoSkyEnvironment.h"
 #include "Planet/EvoVegetationComponent.h"
 #include "Planet/EvoGroundCoverComponent.h"
@@ -956,18 +957,19 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoCellInfoCommand(TEXT("evo.CellInf
 		UE_LOG(LogEvolution, Display, TEXT("evo.CellInfo %d: %s"), Cell, *EvoPlace::Describe(*Simulation, Cell).ToString());
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoTestCameraCommand(TEXT("evo.TestCamera"), TEXT("evo.TestCamera [seconds]: simulate rendered while the camera tours the planet (far, close, follow, heatmaps), then compare with a headless replay of the same steps"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoTestCameraCommand(TEXT("evo.TestCamera"), TEXT("evo.TestCamera [seconds] [photo]: simulate rendered while the camera tours the planet (far, close, follow, heatmaps), then compare with a headless replay of the same steps"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		if (UEvoDevSubsystem* Dev = World ? World->GetSubsystem<UEvoDevSubsystem>() : nullptr)
 		{
-			Dev->StartCameraTest(EvoDevPrivate::ArgFloat(Args, 0, 60.f));
+			Dev->StartCameraTest(EvoDevPrivate::ArgFloat(Args, 0, 60.f), Args.Contains(TEXT("photo")));
 		}
 	}));
 #endif
 
-void UEvoDevSubsystem::StartCameraTest(float Seconds)
+void UEvoDevSubsystem::StartCameraTest(float Seconds, bool bPhoto)
 {
+	bCameraPhoto = bPhoto;
 	UEvoSimulationSubsystem* Sim = GetWorld()->GetSubsystem<UEvoSimulationSubsystem>();
 	if (!Sim || !Sim->HasWorld() || !Sim->GetLevel())
 	{
@@ -1032,6 +1034,14 @@ void UEvoDevSubsystem::TickCameraTest(float DeltaTime)
 	if (!Camera || !Planet || Sim->GetCreatures().IsEmpty())
 	{
 		return;
+	}
+	// Watching without the interface: another hour of the light at each move, and a photograph now and then.
+	const AEvoPlayerController* Player = bCameraPhoto ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
+	if (UEvoHUDWidget* HUD = Player ? Player->GetHUDWidget() : nullptr)
+	{
+		if (!HUD->IsObserving() && !HUD->IsPageOpen()) { HUD->ToggleObservation(); }
+		HUD->GetObserve()->SetHour(float((CameraTestMoves * 5) % 24));
+		if (CameraTestMoves % 3 == 1) { HUD->GetObserve()->Shoot(); }
 	}
 	// Far orbit, close-up on a creature, following one, heatmaps: every view the player can take.
 	const TArray<FEvoCreature>& Creatures = Sim->GetCreatures();

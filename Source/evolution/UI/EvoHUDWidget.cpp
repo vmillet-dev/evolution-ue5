@@ -2,6 +2,7 @@
 
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoSilencePageWidget.h"
+#include "UI/EvoObserveWidget.h"
 #include "UI/EvoVerdictPageWidget.h"
 #include "UI/EvoBirthPageWidget.h"
 #include "UI/EvoKeys.h"
@@ -90,7 +91,8 @@ void UEvoHUDWidget::NativeConstruct()
 	Banner->OnClosed.AddUniqueDynamic(this, &ThisClass::HandleNewsClosed);
 	for (UWidget* Piece : { static_cast<UWidget*>(AxisHandle.Get()), AxisPill.Get() }) { ShowAs(Piece, false); }
 	for (UEvoUserWidget* Read : TArray<UEvoUserWidget*>{ ObjectivePanel, Line, Line->GetSpecies() }) { Read->FollowParent(); }
-	ShowAs(ObservePill, false);
+	Observe->OnLeave.AddUniqueDynamic(this, &ThisClass::LeaveObservation);
+	Observe->OnAlbum.AddUniqueDynamic(this, &ThisClass::ShowPhotos);
 	ApplyShelf();
 	Super::NativeConstruct();
 	for (UEvoPageWidget* Page : GetPages()) { Page->OnChanged.AddUniqueDynamic(this, &ThisClass::ApplyEdges); }
@@ -110,6 +112,8 @@ void UEvoHUDWidget::HandleNewWorld()
 	// What was open spoke of another planet.
 	BirthPage->Forget();
 	SilencePage->Forget();
+	bObserveAgain = false;
+	LeaveObservation();
 	ClosePages();
 	CloseShelf();
 	PutOff = INDEX_NONE;
@@ -249,14 +253,15 @@ void UEvoHUDWidget::MakeRoom()
 	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
 }
 
-bool UEvoHUDWidget::IsSilent() const { return GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen() && Page->HoldsNews(); }); }
+bool UEvoHUDWidget::IsSilent() const { return bObserving || GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen() && Page->HoldsNews(); }); }
 
 void UEvoHUDWidget::ApplyEdges()
 {
 	const bool bPage = IsPageOpen();
 	for (UWidget* Piece : TArray<UWidget*>{ ObjectivePanel, TopRight, Line, MiniPlanet }) { ShowAs(Piece, !bObserving && !bPage); }
-	ShowAs(TimePanel, !bPage);
-	ShowAs(ObservePill, bObserving, ESlateVisibility::HitTestInvisible);
+	ShowAs(TimePanel, !bObserving && !bPage);
+	// Watching: nothing of the game stays on the screen.
+	for (const TCHAR* Piece : { TEXT("TopVeil"), TEXT("Aim"), TEXT("Marks"), TEXT("Signs") }) { ShowAs(GetWidgetFromName(Piece), !bObserving, ESlateVisibility::HitTestInvisible); }
 	Refresh();
 }
 
@@ -309,7 +314,7 @@ void UEvoHUDWidget::ShowBirth(int32 SpeciesId, int32 Cell)
 {
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
-	if (BirthPage->Shows(SpeciesId) && !BirthPage->IsOpen()) { MakeRoom(); }
+	if (BirthPage->Shows(SpeciesId) && !BirthPage->IsOpen()) { bObserveAgain |= bObserving; MakeRoom(); }
 	BirthPage->Present(SpeciesId, Cell);
 }
 
@@ -593,8 +598,16 @@ void UEvoHUDWidget::ToggleObservation()
 		ClosePages();
 		CloseShelf();
 		if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
+		Observe->Enter();
 	}
+	else { Observe->Leave(); }
 	ApplyEdges();
+}
+
+void UEvoHUDWidget::ShowPhotos()
+{
+	LeaveObservation();
+	ShowBook(EEvoBookPage::Collection);
 }
 
 // ------------------------------------------------------------------------------------------------ Mouse
@@ -794,6 +807,8 @@ void UEvoHUDWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 	// The great moments wait for the world to be on screen, one after the other.
 	if (!IsPageOpen() && BirthPage->IsPending()) { BirthPage->Settle(); }
 	if (!IsPageOpen() && SilencePage->IsDue()) { ShowSilence(); }
+	if (bObserveAgain && !IsPageOpen() && !BirthPage->IsPending()) { bObserveAgain = false; if (!bObserving) { ToggleObservation(); } }
+	if (const AEvoPlayerController* Controller = bObserving ? GetEvoController() : nullptr) { Observe->Watch(GetMouse(), Controller->IsInputKeyDown(EKeys::RightMouseButton) || Controller->IsInputKeyDown(EKeys::MiddleMouseButton) || Controller->IsInputKeyDown(EKeys::LeftMouseButton)); }
 	UpdateNews();
 	UpdateWorld(Geometry, InDeltaTime);
 	UpdateTip(Geometry);
@@ -1134,7 +1149,7 @@ void UEvoHUDWidget::UpdateAnimal(const FEvoProjector& View, float InDeltaTime, T
 	// It has walked out of the frame: the card stays a moment at the edge, on its side. Behind the planet, it closes.
 	const float Patience = !Met.bSeen ? 8.f : bFront ? 5.f : 1.2f;
 	if (Animal && Met.Unseen > Patience && Controller->GetFollowedCreature() != Met.Id) { Controller->SelectCreature(INDEX_NONE); }
-	AnimalCard->Show(Animal && bFront && Met.bSeen && !IsPageOpen() && !Controller->GetSelectedPower() ? Met.Id : INDEX_NONE);
+	AnimalCard->Show(Animal && bFront && Met.bSeen && !bObserving && !IsPageOpen() && !Controller->GetSelectedPower() ? Met.Id : INDEX_NONE);
 	if (!bFront) { return; }
 
 	// ---- A ring at its feet, a dot on its body, a thread to its card
@@ -1324,12 +1339,11 @@ void UEvoHUDWidget::Refresh()
 	const FText Hint = Objectives ? Objectives->GetActiveHint() : FText::GetEmpty();
 	SetText(StatusText, Status);
 	SetText(HintText, Hint);
-	ShowAs(StatusPill, !Status.IsEmpty() && !bDialog, ESlateVisibility::HitTestInvisible);
+	ShowAs(StatusPill, !Status.IsEmpty() && !bDialog && !bObserving, ESlateVisibility::HitTestInvisible);
 	ShowAs(HintPill, !Hint.IsEmpty() && Status.IsEmpty() && !bDialog && !bObserving && !Tool && Controller->GetSelectedCreature() == INDEX_NONE, ESlateVisibility::HitTestInvisible);
 	ShowAs(StopFrame, Simulation->IsPaused() && !bObserving && !IsSilent(), ESlateVisibility::HitTestInvisible);
 	// An announcement takes the place of the reminder.
 	SetText(Named<UTextBlock>(TEXT("PausedKeyText")), EvoKeys::Word(TEXT("TogglePause")));
-	SetText(Named<UTextBlock>(TEXT("ObserveKeyText")), EvoKeys::Word(TEXT("Observe")));
 	ShowAs(PausedPill, Simulation->IsPaused() && !bDialog && !bObserving && !Banner->IsVisible(), ESlateVisibility::HitTestInvisible);
 	Arrange();
 }
@@ -1407,7 +1421,6 @@ void UEvoHUDWidget::Arrange()
 	NewsTop = bUnder ? FMath::Max(430.f, float(At.Y + Said.Y) + 12.f) : 430.f;
 	// Folded, at the lowest: the cards of the tools and of the animals have the whole height above it.
 	Place(News, News->IsFolded() ? GetNewsFloor() - float(News->GetDesiredSize().Y) : NewsTop);
-	Place(ObservePill, -40.f);
 	// Under the goal, however many lines it takes.
 	Place(Legend, FMath::Max(190.f, 33.f + float(ObjectivePanel->GetDesiredSize().Y)));
 }

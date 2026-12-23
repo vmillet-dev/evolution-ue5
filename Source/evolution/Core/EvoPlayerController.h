@@ -178,6 +178,7 @@ protected:
 	void HandleUndo(const FInputActionValue& Value);
 	void HandleCycleHeatmap(const FInputActionValue& Value);
 	void HandleObserve(const FInputActionValue& Value);
+	void HandleShutter();
 	void HandleNextHerd(const FInputActionValue& Value);
 	void HandleFollow(const FInputActionValue& Value);
 	void HandleBook(const FInputActionValue& Value);
