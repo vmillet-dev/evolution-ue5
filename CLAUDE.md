@@ -331,6 +331,10 @@ Consequences:
   files kept beside them for the owner: `modeles`, `rive`, `planete`, `biomes`, which a new run overwrites),
   run by `mcp_run.py` in an open Blender (Blender Lab MCP server) or by `headless.py` in the background. `evo_animals.py` reads the body plan formulas of
   `body_plans.py` and dresses any body in one skin; `evo_flora.py` holds the plants with solid leaves.
+  Trial of its trees and mid-altitude meadows (section 8 of the note), made by Unreal alone: `.\Tools\FoliageTrial.ps1` compiles, builds the category
+  `Foliage` (only when named: `EvoFoliageBuilder.cpp`, `/Game/Foliage`, ignored by Git, never read by the game), measures and takes the pictures;
+  `evo.FloraSet Leafy|Painted|Nanite|Current` in the console. `EvoFloraGenerator::BuildLevels` gives one model per distance for `M_Foliage` (vertex B = tone of
+  a solid leaf); `Build` must keep giving the game's own models bit for bit.
 - Procedural mesh components derive from `UEvoGeneratedMeshComponent`, which strips geometry from saved
   packages (maps would otherwise weigh ~80 MB). Geometry must always be rebuilt at load/BeginPlay.
 - Instanced meshes for creature parts, flora types and flocks are created at runtime (transient) from the

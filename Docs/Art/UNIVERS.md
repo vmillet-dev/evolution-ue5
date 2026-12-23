@@ -174,8 +174,8 @@ D'après la documentation d'Epic, lue le 23/12/2026 :
 Repère : 6,94 ms par image (144 images/s). Mesuré le 22/12/2026 avec 2 000 animaux en 1600 × 900, RTX 5070 Ti : 2,8 ms de carte graphique, 3,6 à 4,2 ms par image.
 **Aucun coût de cette proposition n'est mesuré** : Unreal n'était pas disponible dans la session qui l'a écrite.
 
-1. **Essai.** Un arbre peint et le même avec ses feuilles, en 3 000 exemplaires, plus une prairie à mi-hauteur, dans une copie du monde de `frames_quick.txt`.
-   Mesurer sans Nanite, puis avec, et régler la distance où les feuilles apparaissent.
+1. **Essai**, prêt à lancer : section 8. Les mêmes arbres avec leurs feuilles, peints, puis avec Nanite, plus une prairie à mi-hauteur, dans le monde de
+   `frames_quick.txt`. Ensuite, régler la distance où les feuilles apparaissent.
 2. **Arbres et buissons**, puis `beauty.txt`, `render_check.txt`, `frames_quick.txt`.
 3. **Sol et mi-hauteur.**
 4. **Lumière, ciel, eau.**
@@ -198,3 +198,40 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`evo.TestC
 | Première étape après l'essai | **Arbres et mi-hauteur** |
 | Animaux | Générés par assemblage de pièces, jamais un modèle unique (section 4) |
 | Fabrication | Par Unreal, sans export à la main depuis Blender (section 4) |
+
+## 8. L'essai des arbres et de la mi-hauteur (écrit le 23/12/2026, pas encore lancé dans Unreal)
+
+![Aujourd'hui et l'essai](Univers/essai_arbres.jpg)
+
+Image dessinée hors d'Unreal, avec les vrais modèles du générateur du jeu et le vrai code de la matière. La lumière et le sol y sont provisoires.
+
+**Sur le PC, éditeur fermé, une seule commande :**
+
+```powershell
+.\Tools\FoliageTrial.ps1
+```
+
+Elle compile, fabrique les modèles, mesure cinq fois trois vues à 2 000 animaux, prend vingt captures et affiche un tableau (`Saved\FoliageTrial`).
+Le jeu ne change pas : l'essai a ses propres modèles et ses propres jeux de flore dans `Content/Foliage`, que Git ignore. Pour s'y promener en
+jouant, dans la console : `evo.FloraSet Leafy`, `Painted`, `Nanite`, puis `Current` pour revenir.
+
+| Jeu de flore | Ce qu'on voit |
+|---|---|
+| `Current` | La flore du jeu, mesurée au début et à la fin : l'écart entre les deux donne la précision de la mesure |
+| `Leafy` | Vraies feuilles de près (2 500 à 5 600 triangles par arbre), moins de feuilles et plus grandes à mi-distance (900 à 1 500), volume peint au loin (320 à 830, puis la moitié) |
+| `Painted` | Le volume peint partout |
+| `Nanite` | Toutes les feuilles, allégées par Nanite |
+
+Dans les trois jeux d'essai : arbres une fois et demie plus grands et deux fois moins nombreux, huit plaques d'herbe et deux plaques de fleurs par case, couchées
+sur la pente et visibles jusqu'à 90 m, vent arrêté au-delà de 45 m.
+
+**Réglages, sans toucher au code.** `Content/Art/DA_FoliageRecipes` : nombre, longueur et largeur des feuilles, tailles à l'écran où l'on change de niveau
+(`LevelScreens`), puis bouton *Generate Meshes*. `M_Foliage` : ombre, lumière et chaleur du feuillage, mousse, relief peint, lumière à travers les feuilles, vent.
+Une nouvelle graine dans une recette donne un nouvel arbre.
+
+**Vérifié sans Unreal.** Les 84 modèles actuels sortent identiques, au bit près, de l'ancien et du nouveau générateur. Le code de la matière compile et
+dessine l'image ci-dessus. L'étape de fabrication tourne avec des classes de remplacement : 81 modèles, trois jeux de flore, `DA_Flora` intact. La pente des plaques est juste à un
+demi-degré près. **Pas vérifié** : la compilation avec le moteur, le coût, l'image dans le jeu.
+
+**Lire le résultat.** Le repère est 6,94 ms par image. Si `Leafy` reste en dessous dans les trois vues, il devient la flore du jeu. Sinon, baisser le nombre de feuilles
+ou relever `LevelScreens`. `Nanite` ne vaut la peine que s'il est plus rapide que `Leafy`.

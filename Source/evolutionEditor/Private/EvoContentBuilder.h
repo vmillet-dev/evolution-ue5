@@ -68,6 +68,9 @@ public:
 	static UStaticMesh* CreateStaticMesh(const FString& PackagePath, const FEvoMeshData& Data, bool bLODs = false);
 	/** Creates the mesh asset or rewrites the existing one in place (its references stay valid). */
 	static UStaticMesh* WriteStaticMesh(const FString& PackagePath, const FEvoMeshData& Data, bool bLODs = false);
+	/** The same from a model for each distance, nearest first, then the last one reduced to each of these shares of its triangles. Screens: size on screen
+	 *  under which each of them but the first one shows. bNanite: Nanite thins out the first model by itself. */
+	static UStaticMesh* WriteStaticMesh(const FString& PackagePath, TConstArrayView<FEvoMeshData> Levels, TConstArrayView<float> Screens, TConstArrayView<float> Reduced, bool bNanite = false);
 
 private:
 	bool ShouldBuild(const TCHAR* Category) const;
@@ -93,6 +96,10 @@ private:
 	void BuildBlueprints();
 	void BuildMaps();
 	void BuildSettings();
+	/** Trial of the 3D overhaul (EvoFoliageBuilder.cpp, only with -Only=Foliage): trees with leaves, painted volumes, meadows of mid altitude, in flora sets
+	 *  of their own that evo.FloraSet shows. The game does not read them. */
+	void BuildFoliage();
+	void BuildFoliageMaterial(const FString& PackagePath, UTexture2D* Paint);
 
 	/** White texture whose alpha is the coverage of a drawing in a 128-unit space. bMips: also read well when drawn small. */
 	UTexture2D* CreateTexture(const FString& PackagePath, int32 Size, TFunctionRef<float(float X, float Y)> Coverage, bool bMips = false);

@@ -40,6 +40,15 @@ void UEvoVegetationComponent::OnUnregister()
 	Super::OnUnregister();
 }
 
+void UEvoVegetationComponent::SetFlora(UEvoFloraSet* NewFlora)
+{
+	if (NewFlora && NewFlora != Flora)
+	{
+		Flora = NewFlora;
+		BuiltWorldGeneration = INDEX_NONE;
+	}
+}
+
 int32 UEvoVegetationComponent::GetDrawnInstances(int32 TypeIndex) const
 {
 	if (!Types.IsValidIndex(TypeIndex))
@@ -197,6 +206,10 @@ void UEvoVegetationComponent::BuildSlots()
 			if (Type.CullDistance > 0.f)
 			{
 				Ism->SetCullDistances(0, FMath::RoundToInt(Type.CullDistance));
+			}
+			if (Type.WindDistance > 0.f)
+			{
+				Ism->SetWorldPositionOffsetDisableDistance(FMath::RoundToInt(Type.WindDistance));
 			}
 			Ism->RegisterComponent();
 			Meshes.AddDefaulted_GetRef().Ism = Ism;
@@ -543,6 +556,7 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		{
 			Slot.GroundRadius = Planet->GetSurfaceRadius(Dir, Cell);
 			Slot.GroundVersion = SurfaceVersion;
+			Slot.GroundNormal = FVector3f::ZeroVector;
 		}
 		FVector Position = Dir * Slot.GroundRadius;
 		float Sink = Type.Sink;
@@ -578,7 +592,21 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 			Sink = 0.f;
 		}
 		const FVector Up = Position.GetSafeNormal();
-		const FQuat Upright = FRotationMatrix::MakeFromZ(Up).ToQuat();
+		FVector Stand = Up;
+		if (Type.AlignToGround > 0.f && Type.Anchor == EEvoFloraAnchor::Ground)
+		{
+			if (Slot.GroundNormal.IsZero())
+			{
+				// Slope of the rendered ground across the plant.
+				const FVector Side = FVector::CrossProduct(Dir, FMath::Abs(Dir.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal();
+				const double Reach = 0.15 * Spacing / Slot.GroundRadius;
+				const FVector East = (Dir + Side * Reach).GetSafeNormal(), North = (Dir + FVector::CrossProduct(Dir, Side) * Reach).GetSafeNormal();
+				const FVector Across = FVector::CrossProduct(East * Planet->GetSurfaceRadius(East, Cell) - Position, North * Planet->GetSurfaceRadius(North, Cell) - Position).GetSafeNormal();
+				Slot.GroundNormal = FVector3f((Across | Up) < 0.0 ? -Across : Across);
+			}
+			Stand = FMath::Lerp(Up, FVector(Slot.GroundNormal), Type.AlignToGround).GetSafeNormal();
+		}
+		const FQuat Upright = FRotationMatrix::MakeFromZ(Stand).ToQuat();
 		const FQuat Tilt = FQuat(FVector(Slot.Tilt.X, Slot.Tilt.Y, 0.f).GetSafeNormal(), FMath::DegreesToRadians(Type.TiltDegrees * Slot.Tilt.Size()));
 		const FQuat Rotation = Upright * Tilt * FQuat(FVector::UpVector, Slot.Yaw);
 		const float Eased = Slot.Scale * Slot.Scale * (3.f - 2.f * Slot.Scale);

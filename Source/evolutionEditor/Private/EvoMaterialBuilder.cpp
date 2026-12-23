@@ -1050,3 +1050,92 @@ void FEvoContentBuilder::BuildMaterials()
 		}
 	}
 }
+
+void FEvoContentBuilder::BuildFoliageMaterial(const FString& PackagePath, UTexture2D* Paint)
+{
+	FEvoMaterialFactory F(PackagePath);
+	if (!F.IsNew()) { return; }
+	UMaterialParameterCollection* Collection = LoadAsset<UMaterialParameterCollection>(TEXT("/Game/Materials/MPC_Planet"));
+	UMaterial* M = F.Material;
+	M->SetMaterialUsage(MATUSAGE_InstancedStaticMeshes);
+	M->SetMaterialUsage(MATUSAGE_Nanite);
+	M->TwoSided = true;
+	M->bTangentSpaceNormal = false;
+	// The wind moves nothing farther than this (world units): Nanite keeps the bounds of its clusters tight.
+	M->MaxWorldPositionOffsetDisplacement = 8.f;
+
+	UMaterialExpression* VertexColor = F.Add(UMaterialExpressionVertexColor::StaticClass());
+	UMaterialExpression* UV = F.Add(UMaterialExpressionTextureCoordinate::StaticClass());
+	UMaterialExpression* WorldPos = F.Add(UMaterialExpressionWorldPosition::StaticClass());
+	UMaterialExpression* Time = F.Add(UMaterialExpressionTime::StaticClass());
+	UMaterialExpression* Normal = F.Add(UMaterialExpressionVertexNormalWS::StaticClass());
+	UMaterialExpression* Camera = F.Add(UMaterialExpressionCameraVectorWS::StaticClass());
+	UMaterialExpressionTextureObjectParameter* Dabs = Cast<UMaterialExpressionTextureObjectParameter>(F.Add(UMaterialExpressionTextureObjectParameter::StaticClass()));
+	Dabs->ParameterName = TEXT("Paint");
+	Dabs->SamplerType = SAMPLERTYPE_LinearColor;
+	Dabs->Texture = Paint;
+
+	// Vertex colours of BuildLevels: R leaf (instance colour), G occlusion, B tone of a solid leaf, 0 on the bare volume (elsewhere: kind of wood), A wind.
+	// Texture coordinates: across and along a solid leaf, else the painted texture (EvoFloraGenerator::PaintTexture), whose V runs down from the foot.
+	// From the shade to the light the leaves turn from blue green to yellow green. Alpha: height of the painted relief.
+	UMaterialExpression* Surface = F.Custom(TEXT("Foliage surface"), TEXT(
+		"float4 P = Texture2DSample(Paint, PaintSampler, UV);\n"
+		"float Solid = step(0.5, VC.r) * step(0.01, VC.b);\n"
+		"float Tone = lerp(P.r, VC.b, Solid);\n"
+		"float Open = lerp(P.g, 0.9 + 0.3 * smoothstep(0.12, 0.0, abs(UV.x - 0.5)), Solid);\n"
+		"float Light = saturate(VC.g * 1.12 + (Tone - 0.5) * 0.42 - 0.24);\n"
+		"float3 Low = Leaf * Shade.rgb, High = Leaf * Bright.rgb + Warm.rgb;\n"
+		"High /= max(1, max(High.r, max(High.g, High.b)));\n"
+		"float3 Crown = Light < 0.5 ? lerp(Low, Leaf, Light * 2) : lerp(Leaf, High, Light * 2 - 1);\n"
+		"Crown *= (0.55 + 0.5 * Open) * (0.88 + 0.24 * P.a);\n"
+		"float Foot = smoothstep(0.42, 0.04, -UV.y + (P.a - 0.5) * 0.35) * step(VC.b, 0.35);\n"
+		"float3 Wood = lerp(lerp(Trunk.rgb, Pale.rgb, saturate(VC.b * 4 - 1)), Moss.rgb, Foot * 0.85);\n"
+		"Wood = lerp(Wood * (0.55 + 0.9 * P.b), Stem.rgb, saturate(VC.b * 4 - 3)) * (0.65 + 0.35 * VC.g);\n"
+		"return float4(lerp(Wood, Crown, VC.r), lerp(P.b, P.g, VC.r) * (1 - Solid));"),
+		CMOT_Float4, { {TEXT("VC"), VertexColor}, {TEXT("Leaf"), F.InstanceColor()}, {TEXT("UV"), UV}, {TEXT("Paint"), Dabs},
+			{TEXT("Shade"), F.Vector(TEXT("LeafShade"), FLinearColor(0.2f, 0.36f, 0.85f))}, {TEXT("Bright"), F.Vector(TEXT("LeafBright"), FLinearColor(1.4f, 1.25f, 1.f))},
+			{TEXT("Warm"), F.Vector(TEXT("LeafWarm"), FLinearColor(0.1f, 0.06f, 0.f))}, {TEXT("Trunk"), F.Vector(TEXT("TrunkColor"), FLinearColor(0.20f, 0.11f, 0.05f))},
+			{TEXT("Pale"), F.Vector(TEXT("PaleBarkColor"), FLinearColor(0.50f, 0.47f, 0.41f))}, {TEXT("Moss"), F.Vector(TEXT("MossColor"), FLinearColor(0.10f, 0.20f, 0.025f))},
+			{TEXT("Stem"), F.Vector(TEXT("StemColor"), FLinearColor(0.10f, 0.26f, 0.05f))} });
+	UMaterialExpression* Base = F.Custom(TEXT("Foliage colour"), TEXT("return S.rgb;"), CMOT_Float3, { {TEXT("S"), Surface} });
+
+	// Relief of the painted dabs and of the bark, from its slope on the screen (world space normal). Solid leaves keep the normal of the crown.
+	UMaterialExpression* Relief = F.Custom(TEXT("Foliage normal"), TEXT(
+		"float3 Up = normalize(N);\n"
+		"float H = S.a * Height;\n"
+		"float3 DX = ddx(WP), DY = ddy(WP);\n"
+		"float3 R1 = cross(DY, Up), R2 = cross(Up, DX);\n"
+		"float Det = dot(DX, R1);\n"
+		"float3 Slope = sign(Det) * (ddx(H) * R1 + ddy(H) * R2);\n"
+		"return normalize(max(abs(Det), 1e-6) * Up - Slope);"),
+		CMOT_Float3, { {TEXT("N"), Normal}, {TEXT("S"), Surface}, {TEXT("WP"), WorldPos}, {TEXT("Height"), F.Scalar(TEXT("PaintRelief"), 1.2f)} });
+
+	// Ambient light of the planet, and the sun through the leaves, above all when looking towards it.
+	UMaterialExpression* Glow = F.Custom(TEXT("Foliage glow"), TEXT(
+		"float3 Up = normalize(WP), S = normalize(Sun.xyz);\n"
+		"float Day = saturate(dot(Up, S) * 1.5 + 0.2);\n"
+		"float Against = pow(saturate(-dot(normalize(V), S)), 3);\n"
+		"return C * Ambient.rgb + C * VC.r * Day * (Through + ThroughAgainst * Against) * (0.4 + 0.6 * VC.g);"),
+		CMOT_Float3, { {TEXT("C"), Base}, {TEXT("Ambient"), F.Ambient(Collection)}, {TEXT("WP"), WorldPos}, {TEXT("Sun"), F.SunDirection(Collection)}, {TEXT("VC"), VertexColor},
+			{TEXT("V"), Camera}, {TEXT("Through"), F.Scalar(TEXT("LeafTranslucency"), 0.14f)}, {TEXT("ThroughAgainst"), F.Scalar(TEXT("LeafAgainstTheSun"), 0.6f)} });
+
+	// The sway of M_Vegetation (same gusts, so that a wood moves as one), and each solid leaf that flutters about its foot.
+	UMaterialExpression* Wind = F.Custom(TEXT("Foliage wind"), TEXT(
+		"float3 Up = normalize(WP);\nfloat3 Side = normalize(cross(Up, float3(0.31, 0.17, 0.93)));\nfloat3 Side2 = cross(Up, Side);\n"
+		"float Phase = dot(WP, float3(0.0041, 0.0053, 0.0037));\n"
+		"float S = sin(T * 1.7 + Phase) + 0.5 * sin(T * 2.9 + dot(WP, float3(-0.007, 0.004, 0.006)));\n"
+		"float Solid = step(0.5, VC.r) * step(0.01, VC.b);\n"
+		"float Beat = sin(T * (4 + 3 * VC.b) + VC.b * 40 + Phase * 3) * Solid * saturate(UV.y);\n"
+		"return Side * S * Strength * VA * saturate(VC.r + VC.b) + (Up * 0.7 + Side2 * 0.5) * Beat * Flutter;"),
+		CMOT_Float3, { {TEXT("WP"), WorldPos}, {TEXT("T"), Time}, {TEXT("Strength"), F.Scalar(TEXT("WindStrength"), 3.f)}, {TEXT("VC"), VertexColor}, {TEXT("VA"), VertexColor},
+			{TEXT("UV"), UV}, {TEXT("Flutter"), F.Scalar(TEXT("LeafFlutter"), 1.f)} });
+	FEvoMaterialFactory::UseOutput(Wind, 4, 4);	// VA reads the vertex alpha (wind weight)
+
+	F.Connect(Base, MP_BaseColor);
+	F.Connect(Relief, MP_Normal);
+	F.Connect(Glow, MP_EmissiveColor);
+	F.Connect(Wind, MP_WorldPositionOffset);
+	F.Connect(F.Scalar(TEXT("Roughness"), 0.62f), MP_Roughness);
+	F.Connect(F.Scalar(TEXT("Specular"), 0.28f), MP_Specular);
+	F.Finish();
+}

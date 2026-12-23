@@ -1,0 +1,154 @@
+# Pictures of the trial of the 3D overhaul (Docs/Art/UNIVERS.md, needs Tools\BuildContent.ps1 "-Only=Foliage"): the same views of the same paused world with
+# the flora of the game, then trees under real leaves, painted volumes and Nanite. Without the interface: foliage_<view>_<flora>.png
+#   .\Tools\FoliageTrial.ps1        (the measures, then these pictures)
+wait 3
+evo.PlantGrowthScale 8
+evo.NewGame 8919
+evo.BenchRun 15 0
+evo.Gallery close
+evo.Speed 0
+evo.FloraSet Current
+evo.Camera 2.2 20 40
+wait 3
+evo.FloraSet Current
+evo.Sun
+wait 2
+evo.Shot foliage_orbit_current noui
+wait 1
+evo.Camera 0.6 20 40
+wait 3
+evo.FloraSet Current
+evo.Sun
+wait 2
+evo.Shot foliage_mid_current noui
+wait 1
+evo.Camera 0.3 10 -150
+wait 3
+evo.FloraSet Current
+evo.Sun
+wait 2
+evo.Shot foliage_low_current noui
+wait 1
+evo.ViewHerd 0.12 canopy
+wait 3
+evo.FloraSet Current
+evo.Sun
+wait 2
+evo.Shot foliage_forest_current noui
+wait 1
+evo.Camera 0.06 10 -150
+wait 3
+evo.FloraSet Current
+evo.Sun
+wait 2
+evo.Shot foliage_ground_current noui
+wait 1
+evo.FloraSet Leafy
+evo.Camera 2.2 20 40
+wait 3
+evo.FloraSet Leafy
+evo.Sun
+wait 2
+evo.Shot foliage_orbit_leafy noui
+wait 1
+evo.Camera 0.6 20 40
+wait 3
+evo.FloraSet Leafy
+evo.Sun
+wait 2
+evo.Shot foliage_mid_leafy noui
+wait 1
+evo.Camera 0.3 10 -150
+wait 3
+evo.FloraSet Leafy
+evo.Sun
+wait 2
+evo.Shot foliage_low_leafy noui
+wait 1
+evo.ViewHerd 0.12 canopy
+wait 3
+evo.FloraSet Leafy
+evo.Sun
+wait 2
+evo.Shot foliage_forest_leafy noui
+wait 1
+evo.Camera 0.06 10 -150
+wait 3
+evo.FloraSet Leafy
+evo.Sun
+wait 2
+evo.Shot foliage_ground_leafy noui
+wait 1
+evo.FloraSet Painted
+evo.Camera 2.2 20 40
+wait 3
+evo.FloraSet Painted
+evo.Sun
+wait 2
+evo.Shot foliage_orbit_painted noui
+wait 1
+evo.Camera 0.6 20 40
+wait 3
+evo.FloraSet Painted
+evo.Sun
+wait 2
+evo.Shot foliage_mid_painted noui
+wait 1
+evo.Camera 0.3 10 -150
+wait 3
+evo.FloraSet Painted
+evo.Sun
+wait 2
+evo.Shot foliage_low_painted noui
+wait 1
+evo.ViewHerd 0.12 canopy
+wait 3
+evo.FloraSet Painted
+evo.Sun
+wait 2
+evo.Shot foliage_forest_painted noui
+wait 1
+evo.Camera 0.06 10 -150
+wait 3
+evo.FloraSet Painted
+evo.Sun
+wait 2
+evo.Shot foliage_ground_painted noui
+wait 1
+evo.FloraSet Nanite
+evo.Camera 2.2 20 40
+wait 3
+evo.FloraSet Nanite
+evo.Sun
+wait 2
+evo.Shot foliage_orbit_nanite noui
+wait 1
+evo.Camera 0.6 20 40
+wait 3
+evo.FloraSet Nanite
+evo.Sun
+wait 2
+evo.Shot foliage_mid_nanite noui
+wait 1
+evo.Camera 0.3 10 -150
+wait 3
+evo.FloraSet Nanite
+evo.Sun
+wait 2
+evo.Shot foliage_low_nanite noui
+wait 1
+evo.ViewHerd 0.12 canopy
+wait 3
+evo.FloraSet Nanite
+evo.Sun
+wait 2
+evo.Shot foliage_forest_nanite noui
+wait 1
+evo.Camera 0.06 10 -150
+wait 3
+evo.FloraSet Nanite
+evo.Sun
+wait 2
+evo.Shot foliage_ground_nanite noui
+wait 1
+evo.Quit

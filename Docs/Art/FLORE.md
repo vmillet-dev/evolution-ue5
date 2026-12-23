@@ -186,6 +186,8 @@ Un seul modèle suffit, Unreal se charge du reste :
 - **Nanite** : il remplacerait les LOD pour les modèles pleins. Unreal 5.9 propose aussi un mode « Voxelize » qui
   garde le volume du feuillage au loin. Il n'est pas activé ici : nos modèles comptent 300 à 900 triangles, et le
   gain doit d'abord être mesuré (`evo.Visuals`, `stat unit`).
+- **Essai en cours** : `Content/Art/DA_FoliageRecipes` ajoute des feuilles pleines aux mêmes arbres et leur donne un modèle par distance. À lancer
+  avec `Tools\FoliageTrial.ps1` ([UNIVERS.md](UNIVERS.md), section 8). La flore du jeu n'en dépend pas.
 
 ## 6. Vérifier
 

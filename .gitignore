@@ -11,6 +11,10 @@ Plugins/*/Intermediate/
 Content/Developers/
 Content/Collections/
 
+# Trial of the 3D overhaul: made on each machine by Tools/FoliageTrial.ps1 (remove these two lines once it is adopted)
+Content/Foliage/
+Content/Art/DA_FoliageRecipes.uasset
+
 # IDE / generated project files
 .vs/
 .idea/

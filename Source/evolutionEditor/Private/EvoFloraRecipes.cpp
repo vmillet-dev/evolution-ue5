@@ -8,12 +8,39 @@
 
 #define LOCTEXT_NAMESPACE "EvoFloraRecipes"
 
-FString UEvoFloraRecipes::MeshPath(const FEvoFloraRecipe& Recipe, int32 Variant)
+FString UEvoFloraRecipes::MeshPath(const FEvoFloraRecipe& Recipe, int32 Variant, EEvoFoliageVersion Version) const
 {
-	return Variant == 0 ? FString::Printf(TEXT("/Game/Meshes/SM_%s"), *Recipe.Name) : FString::Printf(TEXT("/Game/Meshes/SM_%s_%d"), *Recipe.Name, Variant);
+	const TCHAR* Suffix = Version == EEvoFoliageVersion::Painted ? TEXT("_Painted") : Version == EEvoFoliageVersion::Nanite ? TEXT("_Nanite") : TEXT("");
+	return Variant == 0 ? FString::Printf(TEXT("%s/SM_%s%s"), *Folder, *Recipe.Name, Suffix) : FString::Printf(TEXT("%s/SM_%s_%d%s"), *Folder, *Recipe.Name, Variant, Suffix);
 }
 
-int32 UEvoFloraRecipes::Generate(const TArray<FEvoFloraRecipe>& Recipes, bool bUpdateExisting)
+int32 UEvoFloraRecipes::GeneratePainted(const FEvoFloraRecipe& Recipe, int32 Variant, bool bUpdateExisting, const FString& ArchiveDir) const
+{
+	const FString Path = MeshPath(Recipe, Variant);
+	const FString PaintedPath = MeshPath(Recipe, Variant, EEvoFoliageVersion::Painted), NanitePath = MeshPath(Recipe, Variant, EEvoFoliageVersion::Nanite);
+	if (!bUpdateExisting && FEvoContentBuilder::AssetExists(Path) && FEvoContentBuilder::AssetExists(PaintedPath) && FEvoContentBuilder::AssetExists(NanitePath))
+	{
+		return 0;
+	}
+	const TArray<FEvoMeshData> Levels = EvoFloraGenerator::BuildLevels(Recipe, Recipe.Variants[Variant]);
+	// A patch of meadow is made of loose blades: a reduction would make them vanish. A crown is a closed volume.
+	const bool bReduce = Recipe.Leaves > 0;
+	const float Screens[] = { static_cast<float>(LevelScreens.X), static_cast<float>(LevelScreens.Y), static_cast<float>(LevelScreens.Z) };
+	TArray<float> Switches;
+	for (int32 Level = 1; Level < Levels.Num(); ++Level) { Switches.Add(Screens[FMath::Min(Level - 1, 2)]); }
+	if (bReduce) { Switches.Add(Screens[2]); }
+	const TConstArrayView<float> Reduced = MakeArrayView(&PaintedReduction, bReduce ? 1 : 0);
+	FEvoContentBuilder::WriteStaticMesh(Path, Levels, Switches, Reduced);
+	FEvoContentBuilder::WriteStaticMesh(PaintedPath, MakeArrayView(&Levels.Last(), 1), MakeArrayView(&Screens[2], bReduce ? 1 : 0), Reduced);
+	FEvoContentBuilder::WriteStaticMesh(NanitePath, MakeArrayView(&Levels[0], 1), TConstArrayView<float>(), TConstArrayView<float>(), true);
+	FString Triangles;
+	for (const FEvoMeshData& Level : Levels) { Triangles += FString::Printf(TEXT(" %d"), Level.Positions.Num() / 3); }
+	UE_LOG(LogTemp, Display, TEXT("Flora recipes: %s, triangles from near to far:%s"), *Path, *Triangles);
+	EvoFloraGenerator::WriteObj(Levels[0], FEvoContentBuilder::AssetName(Path), ArchiveDir / TEXT("Foliage") / FEvoContentBuilder::AssetName(Path) + TEXT(".obj"));
+	return 3;
+}
+
+int32 UEvoFloraRecipes::Generate(bool bUpdateExisting) const
 {
 	int32 Total = 0;
 	for (const FEvoFloraRecipe& Recipe : Recipes) { Total += Recipe.Variants.Num(); }
@@ -31,6 +58,11 @@ int32 UEvoFloraRecipes::Generate(const TArray<FEvoFloraRecipe>& Recipes, bool bU
 		for (int32 Index = 0; Index < Recipe.Variants.Num(); ++Index)
 		{
 			Task.EnterProgressFrame(1.f, FText::FromString(Recipe.Name));
+			if (bPainted)
+			{
+				Built += GeneratePainted(Recipe, Index, bUpdateExisting, ArchiveDir);
+				continue;
+			}
 			const FString Path = MeshPath(Recipe, Index);
 			if (!bUpdateExisting && FEvoContentBuilder::AssetExists(Path))
 			{
@@ -47,7 +79,7 @@ int32 UEvoFloraRecipes::Generate(const TArray<FEvoFloraRecipe>& Recipes, bool bU
 
 void UEvoFloraRecipes::GenerateMeshes()
 {
-	const int32 Built = Generate(Recipes, true);
+	const int32 Built = Generate(true);
 	UE_LOG(LogTemp, Display, TEXT("Flora recipes: %d meshes generated (OBJ archive in Saved/FloraModels)"), Built);
 }
 
@@ -144,6 +176,38 @@ void UEvoFloraRecipes::FillDefaults(TArray<FEvoFloraRecipe>& Out, int32 SinceVer
 		// Shore.
 		Add(TEXT("SprayPuff"), G::Spray, { {381}, {382}, {383} }, false);
 	}
+}
+
+void UEvoFloraRecipes::FillFoliage(TArray<FEvoFloraRecipe>& Out)
+{
+	// The same trees as in the game (same names, same seeds), so that each one takes the place of the other in the flora sets.
+	TArray<FEvoFloraRecipe> Current;
+	FillDefaults(Current);
+	auto Dress = [&](const TCHAR* Name, int32 Leaves, float Size, float Width, bool bSharp = false)
+	{
+		const FEvoFloraRecipe* Source = Current.FindByPredicate([Name](const FEvoFloraRecipe& Recipe) { return Recipe.Name == Name; });
+		if (!Source) { return; }
+		FEvoFloraRecipe& Recipe = Out.Add_GetRef(*Source);
+		Recipe.Leaves = Leaves;
+		Recipe.LeafSize = Size;
+		Recipe.LeafWidth = Width;
+		Recipe.bSharpLeaves = bSharp;
+	};
+	Dress(TEXT("TreePine"), 1000, 9.5f, 0.3f, true);
+	Dress(TEXT("TreeFir"), 850, 8.5f, 0.3f, true);
+	Dress(TEXT("TreeRound"), 760, 7.f, 0.74f);
+	Dress(TEXT("TreeBroad"), 860, 7.f, 0.74f);
+	Dress(TEXT("TreeBirch"), 720, 5.6f, 0.72f);
+	Dress(TEXT("Bush"), 380, 8.f, 0.72f);
+	auto Patch = [&Out](const TCHAR* Name, EEvoFloraGenerator Generator, std::initializer_list<FEvoFloraVariant> Variants)
+	{
+		FEvoFloraRecipe& Recipe = Out.AddDefaulted_GetRef();
+		Recipe.Name = Name;
+		Recipe.Generator = Generator;
+		Recipe.Variants = Variants;
+	};
+	Patch(TEXT("MeadowPatch"), EEvoFloraGenerator::MeadowPatch, { {401}, {402}, {403} });
+	Patch(TEXT("FlowerPatch"), EEvoFloraGenerator::FlowerPatch, { {411}, {412}, {413} });
 }
 
 #undef LOCTEXT_NAMESPACE

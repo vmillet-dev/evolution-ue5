@@ -173,6 +173,10 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
 	float Sink = 0.05f;
 
+	/** Lies on the slope of the ground (1: patches of meadow) or stands upright (0: trees). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape", meta = (ClampMin = "0", ClampMax = "1"))
+	float AlignToGround = 0.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")
 	EEvoFloraTint Tint = EEvoFloraTint::Leaves;
 
@@ -193,6 +197,10 @@ struct EVOLUTION_API FEvoFloraType
 	/** Hidden beyond this camera distance (0 = always drawn). Small plants fade out far away. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rendering")
 	float CullDistance = 0.f;
+
+	/** Still beyond this camera distance (0 = the wind moves it at any distance). A plant that stands still keeps the shadows already drawn for it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rendering", meta = (ClampMin = "0"))
+	float WindDistance = 0.f;
 };
 
 /** What makes a ground cover type grow in a cell. */

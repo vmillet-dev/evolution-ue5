@@ -754,3 +754,7 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   d'un arbre vu à mi-hauteur, la version à feuilles et la version peinte ne se distinguent plus ; un animal complet a 65 000 triangles, sa version pour le jeu 11 500. Lu dans la documentation 5.9 : Nanite Foliage et l'éditeur de
   végétation sont expérimentaux, le plan n'en dépend pas. L'essai de peau de la branche `claude/charming-newton-tbynam` a déjà les coordonnées qu'il faut pour les motifs. Pas mesuré : aucun coût dans Unreal, absent de cette session.
   Attend le choix du propriétaire (section 7 de la note), puis un essai mesuré avant tout le reste.
+- 23/12/2026 — **Univers 3D : l'essai des arbres et de la mi-hauteur est écrit, à lancer sur le PC.** Le générateur d'Unreal pose maintenant de vraies feuilles pleines sur les mêmes arbres : 2 500 à 5 600 triangles
+  de près, 900 à 1 500 à mi-distance, un volume peint au loin. Nouvelles plaques d'herbe et de fleurs pour la mi-hauteur, matière `M_Foliage`, trois jeux de flore à comparer (`evo.FloraSet`), le tout hors du jeu
+  (`Content/Foliage`, ignoré par Git). Vérifié sans Unreal : les 84 modèles actuels sont identiques au bit près, le code de la matière compile et dessine les vrais modèles, l'étape de fabrication tourne avec des classes de
+  remplacement (81 modèles, `DA_Flora` intact), le script du PC a été essayé sur un faux journal. Pas vérifié : la compilation avec le moteur, le coût, l'image en jeu. À lancer : `Tools\FoliageTrial.ps1`.

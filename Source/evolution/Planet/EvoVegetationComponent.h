@@ -39,6 +39,10 @@ public:
 	/** Instances drawn for a flora type (all its variants) at the last update, and slots per planet (rendering budget checks). */
 	int32 GetDrawnInstances(int32 TypeIndex) const;
 	int32 GetSlotCount() const { return Slots.Num(); }
+	/** Shows another flora set: every plant is placed again at the next frame. Rendering only. */
+	UFUNCTION(BlueprintCallable, Category = "Vegetation")
+	void SetFlora(UEvoFloraSet* NewFlora);
+
 	/** Milliseconds spent by the last whole update (spread over several frames), and by its slots. */
 	float GetLastUpdateMs() const { return LastUpdateMs; }
 	float GetLastLoopMs() const { return LastLoopMs; }
@@ -92,6 +96,7 @@ private:
 		float Scale = 0.f;			// current animated scale
 		float GroundRadius = -1.f;	// rendered ground under the slot (cached per terrain surface version)
 		int32 GroundVersion = INDEX_NONE;
+		FVector3f GroundNormal = FVector3f::ZeroVector;	// the same for its slope, asked for by the types that lie on it
 		int16 Type = INDEX_NONE;
 		/** Type owning this slot (FEvoFloraType::OwnSlots), INDEX_NONE for a shared slot of its layer. */
 		int16 FixedType = INDEX_NONE;

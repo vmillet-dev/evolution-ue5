@@ -1698,7 +1698,8 @@ animaux texturés et détaillés, toujours générés. Choix, maquettes Blender,
 - [x] Choix du propriétaire : feuilles et poils de près, volumes peints au loin ; pigments naturels ; motif de lignée sans effet sur la survie ; arbres environ une
   fois et demie plus grands ; nuit lumineuse ; arbres et mi-hauteur d'abord. Les animaux restent un assemblage de pièces piloté par les gènes, jamais un modèle unique. Unreal fabrique
   tout : Blender ne donne que la base des formes, sans export à la main.
-- [ ] Essai mesuré : un arbre peint et le même avec ses feuilles en 3 000 exemplaires, une prairie visible à mi-hauteur, avec et sans Nanite.
+- [ ] Essai mesuré : les mêmes arbres avec leurs feuilles, peints, puis avec Nanite, et une prairie visible à mi-hauteur. *(en cours : écrit et vérifié hors
+  d'Unreal ; reste à compiler et à mesurer sur le PC avec `Tools\FoliageTrial.ps1` ; [UNIVERS.md](Docs/Art/UNIVERS.md), section 8)*
 - [ ] Arbres et mi-hauteur, une fois l'essai mesuré ; puis lumière, ciel et eau ; animaux après l'essai de peau ; biomes, saisons et nuit.
 
 ## Refonte de l'interface (chantier transversal, 12/2026)

@@ -1,0 +1,102 @@
+# Trial of the 3D overhaul (Docs/Art/UNIVERS.md, needs Tools\BuildContent.ps1 "-Only=Foliage"): cost of a frame with the flora of the game, with trees
+# under real leaves, with painted volumes and with Nanite, in the same game: world of frames_quick.txt (seed 8919 on fertile ground at minute 15,
+# 2 000 animals, x1), from orbit, at mid altitude and at ground level. The game's flora comes first and last: the gap is the noise of the measure.
+#   .\Tools\FoliageTrial.ps1        (this script, then the pictures, then the table)
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.PlantGrowthScale 8
+evo.NewGame 8919
+evo.BenchRun 15 0
+evo.Gallery close
+# Each flora is seen once from close and from afar before the measures; asking for it again waits for what it had to compile.
+evo.FloraSet Leafy
+evo.Camera 0.06 10 -150
+wait 3
+evo.FloraSet Leafy
+evo.Camera 0.6 20 40
+wait 2
+evo.FloraSet Leafy
+evo.FloraSet Painted
+evo.Camera 0.06 10 -150
+wait 3
+evo.FloraSet Painted
+evo.Camera 0.6 20 40
+wait 2
+evo.FloraSet Painted
+evo.FloraSet Nanite
+evo.Camera 0.06 10 -150
+wait 3
+evo.FloraSet Nanite
+evo.Camera 0.6 20 40
+wait 2
+evo.FloraSet Nanite
+evo.FloraSet Current
+evo.Camera 0.06 10 -150
+wait 3
+evo.FloraSet Current
+evo.Camera 0.6 20 40
+wait 2
+evo.FloraSet Current
+evo.FloraSet Current
+wait 1
+evo.Camera 2.2 20 40
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Camera 0.6 20 40
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Camera 0.06 10 -150
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Visuals
+evo.FloraSet Leafy
+wait 1
+evo.Camera 2.2 20 40
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Camera 0.6 20 40
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Camera 0.06 10 -150
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Visuals
+evo.FloraSet Painted
+wait 1
+evo.Camera 2.2 20 40
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Camera 0.6 20 40
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Camera 0.06 10 -150
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Visuals
+evo.FloraSet Nanite
+wait 1
+evo.Camera 2.2 20 40
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Camera 0.6 20 40
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Camera 0.06 10 -150
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Visuals
+evo.FloraSet Current
+wait 1
+evo.Camera 2.2 20 40
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Camera 0.6 20 40
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Camera 0.06 10 -150
+evo.FrameCost 4 2000 1
+wait 7.6
+evo.Visuals
+wait 0.5
+evo.Quit

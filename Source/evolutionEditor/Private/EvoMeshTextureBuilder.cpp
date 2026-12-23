@@ -249,7 +249,7 @@ void FEvoContentBuilder::BuildMeshes()
 			Recipes->MarkPackageDirty();
 			SaveAsset(Recipes);
 		}
-		UEvoFloraRecipes::Generate(Recipes->Recipes, false);
+		Recipes->Generate(false);
 	}
 	{
 		FEvoMeshData Mesh;
