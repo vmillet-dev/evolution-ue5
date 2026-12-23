@@ -29,6 +29,7 @@ G = globals()
 OUT, SAVE, VIEW, SEED = G.get("OUT"), G.get("SAVE"), G.get("VIEW", "orbit"), G.get("SEED", 11)
 WIDTH, HEIGHT, SAMPLES = G.get("WIDTH", 960), G.get("HEIGHT", 540), G.get("SAMPLES", 14)
 FILL = G.get("FILL", 1.0)
+DETAIL = G.get("DETAIL", 8)  # subdivisions of the ground (7: four times lighter)
 R = 60.0  # planet radius in metres, as in the game (6 000 units)
 RELIEF = 6.5
 EYE = unit(np.array(G.get("EYE", (0.55, -0.78, 0.3)), float))
@@ -109,8 +110,7 @@ def ground_shader():
     return b.finish(b.surface(c, rough=0.9, spec=0.25, normal=b.bump(height, 0.55, 0.25)))
 
 
-def sphere(name, lift, attrs, material, detail):
-    v, t = K.ico(detail)
+def sphere(name, v, t, lift, attrs, material):
     return K.add_object(name, K.make_mesh(name, v * lift[:, None], t, attrs=attrs, material=material))
 
 
@@ -145,15 +145,15 @@ def objects(meshes):
 
 def build(front):
     """front: only what the camera can see is planted (direction, cosine)."""
-    v, _ = K.ico(8 if VIEW == "orbit" else 8)
+    v, t = K.ico(DETAIL)
     L = layers(v)
-    sphere("planet", radius(L["e"]), dict(paint=L["color"], rock=L["rock"], depth=np.maximum(-L["e"], 0) * 2.6), ground_shader(), 8)
-    w, _ = K.ico(7)
+    sphere("planet", v, t, radius(L["e"]), dict(paint=L["color"], rock=L["rock"], depth=np.maximum(-L["e"], 0) * 2.6), ground_shader())
+    w, t = K.ico(DETAIL - 1)
     e = elevation(w)
     water = W.water_material(
         "EVO_Sea", reach=0.95, wave=0.3, clear=1.05, shallow="#7ff5da", middle="#12cdb8", deep="#0099a6", abyss="#006f90", laces=0.0, edge_width=0.045
     )
-    sphere("sea", np.full(len(w), R), dict(depth=np.maximum(-e, 0) * 2.6), water, 7)
+    sphere("sea", w, t, np.full(len(w), R), dict(depth=np.maximum(-e, 0) * 2.6), water)
 
     counts = {}
     small = VIEW != "orbit"

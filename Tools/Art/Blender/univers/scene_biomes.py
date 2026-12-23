@@ -1,6 +1,7 @@
 """The eight biomes of the game, one hexagonal cell each, cut out of the planet with the ground under it.
 
 Runs inside Blender (mcp_run.py scene_biomes.py BIOME=forest OUT=...): ocean, coast, plain, forest, desert, tundra, ice, mountain.
+BIOME=all SAVE=file.blend: the eight cells in one file, a scene each.
 The background is transparent: the tile stands on any page.
 """
 
@@ -8,6 +9,7 @@ import importlib
 import math
 import os
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, globals().get("HERE") or os.path.dirname(os.path.abspath(__file__)))
@@ -697,20 +699,48 @@ def mountain():
 
 BIOMES = dict(forest=forest, plain=plain, desert=desert, coast=coast, ocean=ocean, tundra=tundra, ice=ice, mountain=mountain)
 CACHE = {}
+LABELS = dict(forest="Forêt", plain="Plaine", desert="Désert", coast="Côte", ocean="Océan", tundra="Toundra", ice="Glace", mountain="Montagne")
+
+
+def tile(name):
+    """One cell alone in the file, with its light and its camera."""
+    CACHE.clear()
+    K.wipe()
+    BIOMES[name]()
+    d = unit(np.array([-0.62, -0.5, 0.78]))
+    K.sun(d, "#fff1d8", 4.4, 1.8)
+    K.sky("#7cc7dc", "#e6f4ee", "#8c9a78", 1.0, d)
+    K.set_haze("#ffffff", 100, 0.0, 0.0)
+    low = {"ocean": -1.2, "coast": -0.35, "ice": -0.1}.get(name, 0.35)
+    K.camera((0.0, -17.6, 11.4), (0.0, 0.1, 0.62 + low * 0.35 + (0.7 if name == "mountain" else 0.0)), lens=58)
+    s = K.setup(WIDTH, HEIGHT, SAMPLES, view="Khronos PBR Neutral", exposure=0.1, transparent=True)
+    s.cycles.transparent_max_bounces = 16
+
+
+def gather(path):
+    """The eight cells in one file, a scene each (list at the top right of Blender's window)."""
+    with tempfile.TemporaryDirectory() as folder:
+        for name in BIOMES:
+            tile(name)
+            K.save(os.path.join(folder, name + ".blend"))
+        K.wipe()
+        blank = bpy.context.scene
+        for name in BIOMES:
+            with bpy.data.libraries.load(os.path.join(folder, name + ".blend")) as (source, target):
+                target.scenes = source.scenes
+            target.scenes[0].name = LABELS[name]
+    bpy.context.window.scene = bpy.data.scenes[LABELS["forest"]]
+    bpy.data.scenes.remove(blank)
+    K.save(path, tidy=False)
+
+
 started = time.time()
-K.wipe()
-BIOMES[BIOME]()
-tall = BIOME in ("mountain",)
-d = unit(np.array([-0.62, -0.5, 0.78]))
-K.sun(d, "#fff1d8", 4.4, 1.8)
-K.sky("#7cc7dc", "#e6f4ee", "#8c9a78", 1.0, d)
-K.set_haze("#ffffff", 100, 0.0, 0.0)
-low = {"ocean": -1.2, "coast": -0.35, "ice": -0.1}.get(BIOME, 0.35)
-K.camera((0.0, -17.6, 11.4), (0.0, 0.1, 0.62 + low * 0.35 + (0.7 if tall else 0.0)), lens=58)
-s = K.setup(WIDTH, HEIGHT, SAMPLES, view="Khronos PBR Neutral", exposure=0.1, transparent=True)
-s.cycles.transparent_max_bounces = 16
-if SAVE:
-    K.save(SAVE)
-if OUT:
-    K.render(OUT)
+if BIOME == "all":
+    gather(SAVE)
+else:
+    tile(BIOME)
+    if SAVE:
+        K.save(SAVE)
+    if OUT:
+        K.render(OUT)
 result = dict(biome=BIOME, total=round(time.time() - started, 1))

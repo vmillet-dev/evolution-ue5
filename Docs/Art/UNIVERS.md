@@ -8,9 +8,23 @@ luxuriante ; de belles lumières ; des animaux texturés, détaillés, cohérent
 
 Toutes les images viennent de Blender (Cycles, calcul lent). Elles fixent une intention, pas un rendu Unreal garanti.
 
-## 1. Refaire ou modifier les images
+## 1. Ouvrir dans Blender, refaire ou modifier
 
-Tout est généré par `Tools/Art/Blender/univers`, sans fichier `.blend` à garder. Chaque appel est à graine : même commande, même image.
+Quatre fichiers à ouvrir dans Blender 5.3 (`Tools/Art/Blender/univers`, Git LFS, 129 Mo en tout). Ils s'ouvrent sur la caméra, en aperçu des matériaux ; F12 lance le
+rendu final.
+
+| Fichier | Contenu |
+|---|---|
+| `modeles.blend` | Les 30 modèles rangés par taille et 15 animaux, chacun avec son nom |
+| `rive.blend` | La rive de référence, direction « vivante », de jour |
+| `planete.blend` | La planète vue de l'orbite (sol quatre fois plus léger que sur la planche) |
+| `biomes.blend` | Les huit biomes, une scène chacun : la liste des scènes est en haut à droite de la fenêtre |
+
+Dans les scènes, l'herbe, les fleurs et les arbres sont des copies semées. Pour en retoucher un, cocher la collection « Modèles semés » dans la liste à droite : les originaux
+sont alignés derrière la caméra, et toute retouche change toutes leurs copies. Aucune image externe : toutes les matières sont calculées.
+
+**Ces fichiers sont fabriqués par les scripts.** Relancer un script avec `SAVE=` sur le même nom écrase les retouches faites à la main : enregistrer sa version sous un autre nom.
+Chaque appel est à graine : même commande, même image.
 
 | Fichier | Rôle |
 |---|---|
@@ -20,7 +34,7 @@ Tout est généré par `Tools/Art/Blender/univers`, sans fichier `.blend` à gar
 | `evo_animals.py` | Animaux : corps, peau, pigments, motifs, pelages, organes, yeux |
 | `scene_shore.py` | La rive : `STYLE=living\|painted\|wild`, `LIGHT=day\|gold\|night\|mist\|winter`, `VIEW=wide\|close` |
 | `scene_planet.py` | La planète : `VIEW=orbit\|mid`, `SEED=n`, `MAPS=1` (planche de 18 géographies) |
-| `scene_biomes.py` | Une case par biome : `BIOME=forest`, `plain`, `desert`, `coast`, `ocean`, `tundra`, `ice`, `mountain` |
+| `scene_biomes.py` | Une case par biome : `BIOME=forest`, `plain`, `desert`, `coast`, `ocean`, `tundra`, `ice`, `mountain` ; `BIOME=all` les réunit dans un fichier |
 | `scene_animals.py` | `BOARD=family\|genes\|steps\|heads\|budget` |
 | `scene_elements.py` | Le catalogue, un modèle par image ; `BOARD=distance` compare un arbre à feuilles et sa version peinte ; `BOARD=all SAVE=fichier.blend` réunit les 30 modèles et 15 animaux dans un seul fichier |
 | `export_web.py` | Un modèle en JSON pour une page web |
@@ -30,7 +44,15 @@ Tout est généré par `Tools/Art/Blender/univers`, sans fichier `.blend` à gar
 & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python Tools\Art\Blender\univers\headless.py -- scene_shore.py OUT=C:\temp\rive.png
 ```
 
-`SAVE=fichier.blend` enregistre la scène pour l'ouvrir dans Blender. `WIDTH`, `HEIGHT`, `SAMPLES` et `STEP` (finesse des corps) règlent le temps de calcul.
+`SAVE=fichier.blend` enregistre la scène. `WIDTH`, `HEIGHT`, `SAMPLES` et `STEP` (finesse des corps) règlent le temps de calcul. Les quatre fichiers viennent de :
+
+```powershell
+$b = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"; $u = "Tools\Art\Blender\univers"
+& $b --background --python $u\headless.py -- scene_elements.py BOARD=all STEP=0.05 SAMPLES=64 SAVE=$u\modeles.blend
+& $b --background --python $u\headless.py -- scene_shore.py STEP=0.05 WIDTH=1600 HEIGHT=900 SAMPLES=64 SAVE=$u\rive.blend
+& $b --background --python $u\headless.py -- scene_planet.py SEED=12 DETAIL=7 WIDTH=1600 HEIGHT=1000 SAMPLES=64 SAVE=$u\planete.blend
+& $b --background --python $u\headless.py -- scene_biomes.py BIOME=all STEP=0.05 WIDTH=1000 HEIGHT=844 SAMPLES=64 SAVE=$u\biomes.blend
+```
 
 ## 2. Ce qui manque au rendu actuel
 

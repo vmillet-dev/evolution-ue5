@@ -151,19 +151,49 @@ def distance():
     return dict(width=x)
 
 
+# Rows of the file that holds everything, from the back to the front: gap between two models, then names in the scripts and in French.
+ROWS = [
+    (3.7, dict(oak="Chêne", cherry="Cerisier", fir="Sapin", birch="Bouleau", willow="Saule", palm="Palmier", parasol="Arbre parasol", mesa="Colonne de grès")),
+    (3.0, dict(cactus="Cactus", pear="Figuier de Barbarie", rock="Rocher moussu", log="Bois mort", bush="Buisson fleuri", dwarf="Saule nain", heath="Bruyère")),
+    (2.2, dict(fern="Fougère", reeds="Massettes", kelp="Laminaire", staghorn="Corail corne", plate="Corail table", brain="Corail cerveau", sponge="Éponge")),
+    (
+        1.5,
+        dict(
+            lily="Nénuphars",
+            mushroom="Champignons",
+            daisy="Marguerite",
+            poppy="Coquelicot",
+            lupin="Lupin",
+            bell="Campanule",
+            tulip="Tulipe",
+            cotton="Linaigrette",
+        ),
+    ),
+]
+
+
 def everything():
-    """All the models, then all the animals, in rows."""
-    m = materials()
+    """All the models by size, then all the animals at the same scale as in the scenes, each with its name."""
     studio()
-    for i, (name, make) in enumerate(catalogue(m).items()):
-        K.add_object(name, make()).location = (i % 6 * 5.2, i // 6 * -5.0, 0)
+    groups = {}
+    for title in ("Modèles", "Animaux"):
+        groups[title] = bpy.data.collections.new(title)
+        bpy.context.scene.collection.children.link(groups[title])
+    models, y = catalogue(materials()), 0.0
+    for gap, row in ROWS:
+        for i, (name, label) in enumerate(row.items()):
+            o = K.add_object(label, models.pop(name)(), groups["Modèles"])
+            o.location, o.show_name = ((i - (len(row) - 1) / 2) * gap, y, 0), True
+        y -= 0.9 + gap * 0.72
+    assert not models, "no place for %s" % ", ".join(models)
     for i, (name, genes) in enumerate(A.SPECIES.items()):
-        root, _ = A.build(name, genes, step=G.get("STEP", 0.045))
-        root.location = (i % 5 * 6.5, -31.0 - i // 5 * 5.0, 0)
-    K.camera((13, -82, 32), (13, -19, 0), lens=48)
+        root, _ = A.build(name, genes, step=G.get("STEP", 0.045), where=groups["Animaux"])
+        root.name, root.show_name, root.scale = name.capitalize(), True, (0.42,) * 3
+        root.location = ((i % 5 - 2) * 3.6, y - 1.0 - i // 5 * 2.4, 0)
+    K.camera((0, -44, 19), (0, -8.6, 0.4), lens=52)
     K.setup(1600, 900, SAMPLES, view="Khronos PBR Neutral", exposure=0.05)
     K.save(G["SAVE"])
-    return dict(models=len(catalogue(m)), animals=len(A.SPECIES))
+    return dict(models=sum(len(row) for _, row in ROWS), animals=len(A.SPECIES))
 
 
 started = time.time()

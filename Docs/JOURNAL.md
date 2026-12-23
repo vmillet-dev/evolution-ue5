@@ -749,7 +749,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   `7E2` sur 30 graines, sauvegardes du joueur inchangées. Reste au propriétaire : jouer dix minutes à la main et confirmer les choix par défaut.
 - **23/12/2026, refonte de l'univers 3D : des propositions, rien dans le jeu.** Demande du propriétaire : garder le jouet, les couleurs et l'eau en dégradé, avec une nature plus détaillée et luxuriante, de belles lumières et
   des animaux texturés, toujours générés. Tout est construit à la graine dans Blender 5.3.1, piloté par son serveur MCP (`Tools/Art/Blender/univers`) : la même rive en trois directions et cinq lumières, la planète à deux hauteurs, huit
-  biomes, trente modèles, douze animaux d'un seul générateur qui lit les formules du plan du corps. Note : `Docs/Art/UNIVERS.md` ; planches : `Docs/Art/Univers`. Mesuré sur les maquettes : chêne 9 832 triangles, sapin 5 610 ; à la taille
+  biomes, trente modèles, douze animaux d'un seul générateur qui lit les formules du plan du corps. Note : `Docs/Art/UNIVERS.md` ; planches : `Docs/Art/Univers` ;
+  quatre fichiers Blender à ouvrir (`modeles`, `rive`, `planete`, `biomes`, 129 Mo), rouverts et rendus scène par scène. Mesuré sur les maquettes : chêne 9 832 triangles, sapin 5 610 ; à la taille
   d'un arbre vu à mi-hauteur, la version à feuilles et la version peinte ne se distinguent plus ; un animal complet a 65 000 triangles, sa version pour le jeu 11 500. Lu dans la documentation 5.9 : Nanite Foliage et l'éditeur de
   végétation sont expérimentaux, le plan n'en dépend pas. L'essai de peau de la branche `claude/charming-newton-tbynam` a déjà les coordonnées qu'il faut pour les motifs. Pas mesuré : aucun coût dans Unreal, absent de cette session.
   Attend le choix du propriétaire (section 7 de la note), puis un essai mesuré avant tout le reste.

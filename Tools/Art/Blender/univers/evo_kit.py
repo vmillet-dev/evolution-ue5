@@ -950,7 +950,46 @@ def render(path):
     return path
 
 
-def save(path):
+def show_camera():
+    """The file opens on what the camera sees, with its materials (only without interface: never touches an open Blender)."""
+    for screen in bpy.data.screens if bpy.app.background else ():
+        for area in screen.areas:
+            if area.type == "VIEW_3D":
+                space = area.spaces.active
+                space.region_3d.view_perspective = "CAMERA"
+                space.shading.type = "MATERIAL"
+                space.shading.use_scene_world = space.shading.use_scene_lights = True
+                for name in ("floor", "axis_x", "axis_y", "cursor", "relationship_lines"):
+                    setattr(space.overlay, "show_" + name, False)
+
+
+SHELF = "Modèles semés"
+
+
+def shelve():
+    """Shows the models behind the copies in the outliner: in rows behind the camera, unticked. Tick the collection to see and edit them."""
+    scene, sources = bpy.context.scene, [c for c in bpy.data.collections if c.name.startswith("SRC_")]
+    if not sources:
+        return
+    shelf = bpy.data.collections.get(SHELF) or collection(SHELF)
+    for row, c in enumerate(sources):
+        if c.name not in shelf.children:
+            shelf.children.link(c)
+        x = 0.0
+        for o in c.objects:
+            v = np.empty(len(o.data.vertices) * 3)
+            o.data.vertices.foreach_get("co", v)
+            side = v[0::3]
+            o.location = (x - side.min(), -40.0 - 5.0 * row, 0.0)
+            x += np.ptp(side) + 0.6
+    scene.view_layers[0].layer_collection.children[SHELF].exclude = True
+
+
+def save(path, tidy=True):
+    """Copy of the scene in a file. tidy: the models behind the copies are put away in their collection."""
+    if tidy:
+        shelve()
+    show_camera()
     path = os.path.abspath(path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=path, copy=True, compress=True)

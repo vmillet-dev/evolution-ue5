@@ -327,7 +327,8 @@ Consequences:
   `Creatures` (`-Force` rewrites the meshes), also run at the end of the Data step and (meshes only) of the Meshes step.
   Rewriting a mesh in place first finishes its asynchronous compilation (`WriteStaticMesh`).
 - Proposals for the 3D overhaul (`Docs/Art/UNIVERS.md`, French; awaiting the owner's choice, nothing in the game): `Tools/Art/Blender/univers` builds
-  every scene from a seed, without a `.blend` to keep (`scene_shore.py`, `scene_planet.py`, `scene_biomes.py`, `scene_animals.py`, `scene_elements.py`),
+  every scene from a seed (`scene_shore.py`, `scene_planet.py`, `scene_biomes.py`, `scene_animals.py`, `scene_elements.py`; `SAVE=` writes the `.blend`
+  files kept beside them for the owner: `modeles`, `rive`, `planete`, `biomes`, which a new run overwrites),
   run by `mcp_run.py` in an open Blender (Blender Lab MCP server) or by `headless.py` in the background. `evo_animals.py` reads the body plan formulas of
   `body_plans.py` and dresses any body in one skin; `evo_flora.py` holds the plants with solid leaves.
 - Procedural mesh components derive from `UEvoGeneratedMeshComponent`, which strips geometry from saved
