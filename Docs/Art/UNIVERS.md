@@ -1,7 +1,6 @@
-# Refonte de l'univers 3D : propositions
+# Refonte de l'univers 3D
 
-Écrit le 23/12/2026. **Statut : proposition, rien n'est dans le jeu.** Le propriétaire choisit d'abord (section 7), puis la feuille de
-route est mise à jour. Demande : garder le côté jouet, les couleurs vives et l'eau en dégradé ; une nature plus détaillée, texturée et
+Écrit le 23/12/2026. **Statut : choix faits par le propriétaire le 23/12/2026 (section 7), essai des arbres en préparation.** Demande : garder le côté jouet, les couleurs vives et l'eau en dégradé ; une nature plus détaillée, texturée et
 luxuriante ; de belles lumières ; des animaux texturés, détaillés, cohérents avec le monde, toujours générés.
 
 ![La rive de référence, direction « vivante »](Univers/rive_vivante.jpg)
@@ -60,7 +59,7 @@ $b = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"; $u = "Tools\
 |---|---|
 | Rien n'a de matière | Aucune texture dans le décor : couleurs de sommets et bruit calculé dans `EvoMaterialBuilder.cpp` |
 | Un arbre est un ballon | Une couronne est un seul volume simplifié (300 à 900 triangles, `EvoFloraGenerator.cpp`) |
-| Le sol est nu à mi-hauteur | Le tapis d'herbe et de fleurs s'arrête à `GroundCoverMaxAltitude` = 0,32 rayon, soit 19 m |
+| Le sol paraît nu à mi-hauteur | Le tapis dense d'herbe et de fleurs s'arrête à `GroundCoverMaxAltitude` = 0,32 rayon, soit 19 m. Au-dessus, il ne reste que des touffes isolées (12 emplacements par case, jusqu'à 70 m) |
 | Animaux sans lien avec le monde | Une teinte pastel par lignée, aucun motif ; un corps en perles dont les anneaux se voient de près |
 | Arbres et animaux semblent posés | De près, il y a déjà des fougères et des feuilles mortes sous les arbres ; il manque la mousse, et des sentiers là où passent les troupeaux |
 
@@ -87,6 +86,25 @@ Planches à comparer, même terrain et même caméra : [vivante](Univers/rive_vi
 ![Trente modèles, tous générés](Univers/elements.jpg)
 
 ## 4. Les animaux
+
+> **Règles du propriétaire (23/12/2026).**
+> 1. En jeu, un animal est généré : jamais un modèle unique, toujours un assemblage de pièces choisies et déformées par ses gènes. Les animaux de Blender montrent le
+>    résultat visé. Ils ne s'importent pas tels quels.
+> 2. Aucun export à la main. Blender donne la base des formes, Unreal fait le reste et doit arriver aux planches. Les quelques pièces de base voyagent par les scripts et
+>    les fichiers du dépôt (`creature_export.py`, puis import automatique par `BuildContent.ps1`) ; assemblage, pelage, motifs, déclinaisons, arbres, feuilles et niveaux de
+>    détail sont fabriqués par Unreal.
+
+Ce qu'on tire des maquettes, et rien d'autre :
+
+| De la maquette | En jeu |
+|---|---|
+| La peau continue d'un animal | La peau commune à tous les corps (essai de l'autre session), étirée par les os |
+| Ses têtes, pattes, pieds, cornes, plaques, nageoires | Un jeu de **pièces** : une forme neutre par pièce, mise à l'échelle par les gènes comme aujourd'hui (`creatures.blend`, `creature_export.py`) |
+| Ses couleurs et son motif | Une **règle** : une planche de motifs commune et quelques nombres par animal, calculés depuis la lignée |
+| Son pelage et ses écailles | Une **couche** de touffes commune à tous, repliée ou allongée par les gènes |
+| Son regard | Une pièce œil commune : pupille selon le régime, couleur selon la lignée |
+
+À vérifier à chaque étape : une pièce doit tenir avec toutes les autres, sur les seize corps de `evo.TestGaits` et sur les corps tirés au hasard par `evo.GalleryExtremes`.
 
 `evo_animals.py` lit les formules du plan du corps (`body_plans.py`, miroir du C++) et la pose de repos d'`EvoSkeleton::Build`, puis fabrique
 une peau continue autour de ces os. Le générateur tient de zéro à quatre paires de pattes.
@@ -168,13 +186,15 @@ Repère : 6,94 ms par image (144 images/s). Mesuré le 22/12/2026 avec 2 000 ani
 
 Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`evo.TestCamera`), tout reste réglable dans des Data Assets, chaque gène reste visible.
 
-## 7. Décisions attendues du propriétaire
+## 7. Décisions du propriétaire (23/12/2026)
 
-| Question | Recommandé |
+| Question | Choix |
 |---|---|
-| Direction | Vivante de près, peinte au loin |
-| Couleurs des animaux | Pigments naturels, la teinte de la lignée choisit la famille |
-| Motifs | Signature neutre de la lignée |
-| Taille des arbres | Une fois et demie plus grands par rapport aux animaux |
-| Nuit | Lumineuse : fleurs, champignons, lucioles |
-| Première étape après l'essai | Arbres et mi-hauteur |
+| Direction | **Vivante de près, peinte au loin** |
+| Couleurs des animaux | **Pigments naturels** : la teinte de la lignée choisit la famille de couleurs |
+| Motifs | **Signature de lignée** : hérités, sans effet sur la survie |
+| Taille des arbres | **Plus grands** : environ une fois et demie par rapport aux animaux |
+| Nuit | **Lumineuse** : fleurs, champignons, lucioles |
+| Première étape après l'essai | **Arbres et mi-hauteur** |
+| Animaux | Générés par assemblage de pièces, jamais un modèle unique (section 4) |
+| Fabrication | Par Unreal, sans export à la main depuis Blender (section 4) |

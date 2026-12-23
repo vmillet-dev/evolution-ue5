@@ -1690,15 +1690,16 @@ bouton Generate Meshes ; archive Blender optionnelle `Tools/Art/Blender/flora.bl
   barbu, panaches, épillets), plantes à tubercules (rosette, feuilles en cœur, feuilles raides), tapis d'algues,
   pousses, varech, coraux (corne de cerf, cerveau, table) ; 25 modèles, recettes ajoutées à l'asset existant.
 
-### Refonte de l'univers 3D (proposée le 23/12/2026, en attente du choix du propriétaire)
+### Refonte de l'univers 3D (choix du propriétaire le 23/12/2026)
 
 Demande : garder le côté jouet, les couleurs vives et l'eau en dégradé ; une nature plus détaillée, texturée et luxuriante ; de belles lumières ; des
-animaux texturés et détaillés, toujours générés. Propositions, maquettes Blender, technique, budget et ordre : [Docs/Art/UNIVERS.md](Docs/Art/UNIVERS.md).
-Rien n'est dans le jeu et aucun coût n'est mesuré dans Unreal.
+animaux texturés et détaillés, toujours générés. Choix, maquettes Blender, technique, budget et ordre : [Docs/Art/UNIVERS.md](Docs/Art/UNIVERS.md).
 
-- [ ] Choix du propriétaire : direction, couleurs et motifs des animaux, taille des arbres, nuit, première étape (section 7 de la note).
+- [x] Choix du propriétaire : feuilles et poils de près, volumes peints au loin ; pigments naturels ; motif de lignée sans effet sur la survie ; arbres environ une
+  fois et demie plus grands ; nuit lumineuse ; arbres et mi-hauteur d'abord. Les animaux restent un assemblage de pièces piloté par les gènes, jamais un modèle unique. Unreal fabrique
+  tout : Blender ne donne que la base des formes, sans export à la main.
 - [ ] Essai mesuré : un arbre peint et le même avec ses feuilles en 3 000 exemplaires, une prairie visible à mi-hauteur, avec et sans Nanite.
-- [ ] Les lots suivants, découpés une fois le choix fait et l'essai mesuré.
+- [ ] Arbres et mi-hauteur, une fois l'essai mesuré ; puis lumière, ciel et eau ; animaux après l'essai de peau ; biomes, saisons et nuit.
 
 ## Refonte de l'interface (chantier transversal, 12/2026)
 
