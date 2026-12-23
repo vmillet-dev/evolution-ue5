@@ -201,12 +201,17 @@ section est découpée, donc dessinée en plusieurs fois. D'où **deux sections*
   premier lot à faire.** En secours : `UPoseableMeshComponent` pour les quelques dizaines d'animaux les plus proches, pièces actuelles au-delà.
 - **Les peaux sont faites d'avance**, dans l'éditeur : `FStaticToSkeletalMeshConverter`, qui crée un maillage à os, est rangé parmi les outils de développement d'Unreal, donc sans doute absent du jeu livré.
 - **Alléger avec la distance.** Cible : 10 000 à 16 000 triangles de près, puis environ 4 000, 1 000 et 250. L'animal suivi reçoit en plus ses poils ou ses écailles.
-- **Ce que la pose doit donner.** `FEvoSkeletonPose` donne déjà la racine, l'articulation et le bout de chaque membre (`Marks`), et le repère de la tête. Il manque la colonne et les doigts. La branche d'animation
-  (`claude/charming-newton-tbynam`) range ce code en couches, avec la colonne à part : la fusionner avant le lot A2 éviterait un conflit. À décider par le propriétaire.
+- **Ce que la pose donne.** `FEvoSkeletonPose` contient la colonne (`SpineFirst`, `SpineNum` : place, épaisseur et hauteur de chaque section), la racine, l'articulation et le bout de chaque membre (`Marks`), et le
+  repère de la tête. Il manque les doigts. Les animations, fusionnées ici le 23/12/2026, posent le corps en couches (`EvoSkeletonLayers.h`) : la peau lit la pose finie, donc les ressorts, les pas et les gestes la
+  suivent sans rien de plus.
+- **Une peau continue existe déjà, pour les portraits de l'interface** : `EvoStillBody` fond la colonne, les hanches et les membres d'un corps immobile, en 0,05 s sur les autres fils, et elle a tourné sur le PC. À
+  reprendre pour fabriquer nos peaux : son champ lisse le long de la colonne, et sa règle « deux volumes ne se fondent que là où ils font un creux », pour que rien ne gonfle et que deux pattes voisines ne se collent
+  pas. Elle ne convient pas telle quelle au monde : un maillage refait par animal et par pose, tête, pieds et voiles à part.
+- **La même peau partout.** Une fois la nouvelle peau choisie, les portraits la prennent aussi (`MakeStill`). Sinon l'animal de la fiche ne ressemblerait plus à celui du monde.
 
 ### L'ancien essai
 
-Une première peau du tronc, faite sur `claude/charming-newton-tbynam`, en a été retirée le 23/12/2026 : `evo.BodySkin`, `EvoSkin` et `M_CreatureSkinOnBones` n'existent plus. Elle reste lisible dans le commit `07083bc`.
+Une première peau du tronc, faite sur la branche d'animation, en a été retirée le 23/12/2026, avant sa fusion ici : `evo.BodySkin`, `EvoSkin` et `M_CreatureSkinOnBones` n'existent plus. Elle reste lisible dans le commit `07083bc`.
 **Elle n'a jamais été compilée avec Unreal** : la lire comme un brouillon.
 
 | À reprendre | À laisser |
@@ -389,6 +394,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 
 | Fait | Lot | Contenu | Unreal nécessaire |
 |---|---|---|---|
+| [ ] | P1 | Compiler la branche fusionnée, puis vérifier les animations et les portraits (« Premier passage sur le PC », plus bas). À faire avant toute mesure | Oui |
 | [ ] | V1 | Adapter l'essai des arbres à la section 8 : quatre niveaux, vent de la simulation, ombres figées, Nanite à côté | Pour compiler |
 | [ ] | V2 | Mesurer, choisir entre nos niveaux et Nanite, régler, montrer les captures au propriétaire, puis en faire la flore du jeu (`beauty.txt`, `render_check.txt`, `frames_quick.txt`) | Oui |
 | [ ] | A1 | Sonde : 2 000 copies d'une peau simple dont le jeu place les os, avec les nombres de la section 4 (192, 50 et 20). Coût, ombres, niveaux de détail et couleur par animal. Décider de la façon de dessiner | Oui |
@@ -396,10 +402,35 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [ ] | A3 | Les quatre autres peaux, par le même code : zéro, une, trois et quatre paires | Pour compiler |
 | [ ] | A4 | Pigments, motif de lignée, corne, voile, œil | Pour voir |
 | [ ] | A5 | Poils et écailles de près | Pour voir |
-| [ ] | A6 | Foule, niveaux de détail, ombres et coût ; puis la peau par défaut et le retrait des anciennes pièces | Oui |
+| [ ] | A6 | Foule, niveaux de détail, ombres et coût ; puis la peau par défaut et le retrait des anciennes pièces ; les portraits de l'interface prennent la même peau | Oui |
 | [ ] | M1 | Sol : textures, sentiers, tapis de mi-hauteur | Oui |
 | [ ] | M2 | Lumière, ciel, eau | Oui |
 | [ ] | M3 | Biomes un par un, puis saisons, météo et nuit | Oui |
+
+### Premier passage sur le PC (lot P1)
+
+La branche contient depuis le 23/12/2026 l'interface terminée (`main`) et les animations de `claude/charming-newton-tbynam`. **Ces animations n'ont jamais été compilées avec Unreal ni vues en jeu.** Éditeur fermé, rien
+d'autre sur la machine :
+
+```powershell
+.\Tools\Build.ps1
+foreach ($s in "gaits", "motion_views", "podium_gestures", "camera_check", "frames_motion") { .\Tools\RunGame.ps1 -Offscreen -Script "Tools\Scripts\$s.txt" }
+.\Tools\CaptureUI.ps1 -Checks interface_large
+```
+
+Les résultats sont dans `Saved\Logs\Tools`, les images dans `Saved\Screenshots\WindowsEditor\Evolution`.
+
+| Contrôle | Ce qu'on attend |
+|---|---|
+| `gaits` | Toutes les lignes PASSED, y compris les « passing » : rien ne sursaute quand l'animal part, tourne, s'arrête, mange ou s'alarme. Ensuite, `Saved\Gaits\gaits.csv` remplace la référence `Tools\Fixtures\Witness\7C\gaits.csv` : les pas de rattrapage ont changé |
+| `motion_views` | Contours nets sur les images `_on`, baveux sur les `_off` ; des flèches seulement sur `_arrows_on` |
+| `podium_gestures` | Mains, bras et ailes bougent sans à-coup |
+| `camera_check` | PASSED : le rendu ne touche pas la simulation |
+| `frames_motion` | Coût des ressorts et du mouvement des pièces, à 2 000 animaux, orbite, mi-hauteur et sol. À noter dans le journal |
+| `interface_large` | Portraits inchangés. Hors d'Unreal, ils sont identiques au bit près sur 16 000 corps |
+| À l'œil, en jeu | Suivre un quadrupède, un bipède, un serpent et un nageur qui entre dans l'eau : départ, virage (la tête d'abord, la queue ensuite), arrêt, repas, alarme, mort. `evo.EasedPoses 0` remontre l'ancien mouvement |
+
+Déjà vérifié hors d'Unreal : une pose ne diffère de celle de `main` que pendant un départ, un arrêt ou une entrée dans l'eau.
 
 **Au début.** Lire `CLAUDE.md`, cette section, puis seulement la section du lot : 8 pour V, 4 pour A, 5 pour M.
 
@@ -414,6 +445,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 
 ### Notes pour la suite
 
+- 23/12/2026 : la branche d'animation et `main` (interface terminée) sont fusionnées ici. L'animation reste à vérifier sur le PC : lot P1. `main` a aussi une peau continue pour les portraits (`EvoStillBody`), à réutiliser au lot A2.
 - 23/12/2026 : la peau des animaux se conçoit sur cette branche ; l'essai de l'autre branche est retiré. Conception, essai et règles en section 4. A2 peut commencer sans Unreal ; A1 demande le PC.
 - 23/12/2026 : plan mis à jour, aucun code changé. Un arbre moyen occupe 0,13 de l'écran à mi-hauteur (36 m) et 0,036 depuis l'orbite : le commentaire de `LevelScreens` dans `EvoFloraRecipes.h` donne des valeurs un
   peu trop fortes.

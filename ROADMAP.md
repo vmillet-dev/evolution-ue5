@@ -1701,6 +1701,8 @@ animaux texturés et détaillés, toujours générés. Choix, maquettes Blender,
 - [x] Précisions du propriétaire (23/12/2026) : un animal est **une seule peau continue avec tous ses composants dedans** (tête, pattes, mains, griffes, nageoires, ailes,
   cornes…), plus aucun assemblage de formes, jamais un modèle unique ; les arbres gardent **de vraies feuilles**, avec nos propres niveaux de détail plutôt que
   la réduction automatique d'Unreal, et Nanite essayé à côté ; **la direction et la force du vent des feuilles viennent des variables de l'environnement** (`GetWind`). Plan, lots et consignes pour reprendre : [UNIVERS.md](Docs/Art/UNIVERS.md), sections 4, 8 et 9.
+- [ ] Lot P1, premier passage sur le PC : compiler la branche où sont fusionnées l'interface terminée et les animations, puis vérifier ces animations en jeu (ressorts, départs, virages, arrêts, coût). *(en cours : fusion
+  contrôlée hors d'Unreal, portraits identiques au bit près, poses identiques hors des passages ; commandes et résultats attendus : [UNIVERS.md](Docs/Art/UNIVERS.md), section 9)*
 - [ ] Lots V : arbres à vraies feuilles, vent léger, prairie visible à mi-hauteur, mesurés puis mis dans le jeu. *(en cours : un premier essai est écrit et vérifié hors
   d'Unreal ; à adapter au plan (lot V1) avant de le lancer sur le PC)*
 - [ ] Lots A : la peau complète des animaux, de la sonde de coût (A1) à la foule (A6). *(en cours : une seule peau conçue et essayée hors d'Unreal sur six corps très
