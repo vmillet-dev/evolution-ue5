@@ -10,6 +10,7 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
+#include "Engine/Texture2D.h"
 
 void UEvoPageWidget::NativeConstruct()
 {
@@ -60,6 +61,30 @@ void UEvoPageWidget::PlaceFigure(UEvoFigure& Figure, float Room, float MaxRoom, 
 	const float Wide = FMath::Min(Room, MaxRoom) * 1.02f, Tall = Wide * Shape.Y / FMath::Max(Shape.X, 1);
 	Figure.SetDesiredSizeOverride(FVector2D(Wide, Tall));
 	if (auto* Frame = Cast<UCanvasPanelSlot>(Figure.Slot)) { Frame->SetPosition(FVector2D(FMath::Min(Room, MaxRoom) * 0.5f, FMath::Max(Top, Ground - Tall))); }
+}
+
+UTexture2D* UEvoPageWidget::MakeFade(const FLinearColor& Colour, TConstArrayView<FVector2f> Stops)
+{
+	constexpr int32 Tall = 256;
+	UTexture2D* Out = UTexture2D::CreateTransient(1, Tall, PF_B8G8R8A8);
+	if (!Out || Stops.IsEmpty()) { return Out; }
+	Out->SRGB = true;
+	Out->Filter = TF_Bilinear;
+	Out->AddressX = Out->AddressY = TA_Clamp;
+	Out->NeverStream = true;
+	FColor* Pixels = static_cast<FColor*>(Out->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
+	for (int32 Y = 0; Y < Tall; ++Y)
+	{
+		const float At = (Y + 0.5f) / Tall;
+		int32 Next = 0;
+		while (Next < Stops.Num() && Stops[Next].X < At) { ++Next; }
+		const FVector2f& To = Stops[FMath::Min(Next, Stops.Num() - 1)], &From = Stops[FMath::Max(Next - 1, 0)];
+		const float Strength = To.X > From.X ? FMath::Lerp(From.Y, To.Y, (At - From.X) / (To.X - From.X)) : To.Y;
+		Pixels[Y] = Colour.CopyWithNewOpacity(FMath::Clamp(Strength, 0.f, 1.f)).ToFColor(true);
+	}
+	Out->GetPlatformData()->Mips[0].BulkData.Unlock();
+	Out->UpdateResource();
+	return Out;
 }
 
 void UEvoPageWidget::SetShown(UWidget* Widget, bool bShown)

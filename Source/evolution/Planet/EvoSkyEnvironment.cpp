@@ -119,20 +119,36 @@ void AEvoSkyEnvironment::PointSunAt(const FVector& Direction)
 	const FVector Target = Direction.GetSafeNormal();
 	float BestAngle = SunAngle;
 	float BestDot = -2.f;
-	for (int32 Step = 0; Step < 360; ++Step)
+	auto Try = [&](float Angle)
 	{
-		SunAngle = float(Step);
+		SunAngle = FMath::Fmod(Angle + 360.f, 360.f);
 		ApplySunAngle();
-		const float Dot = GetSunDirection() | Target;
-		if (Dot > BestDot)
-		{
-			BestDot = Dot;
-			BestAngle = SunAngle;
-		}
-	}
+		if (const float Dot = GetSunDirection() | Target; Dot > BestDot) { BestDot = Dot; BestAngle = SunAngle; }
+	};
+	// Around the clock, then degree by degree around the best hour.
+	for (int32 Hour = 0; Hour < 24; ++Hour) { Try(15.f * Hour); }
+	const float Near = BestAngle;
+	for (int32 Degree = -14; Degree <= 14; ++Degree) { Try(Near + Degree); }
 	SunAngle = BestAngle;
 	bPreviewSun = true;
 	ApplySunAngle();
+}
+
+void AEvoSkyEnvironment::HoldSun(const FVector& Direction)
+{
+	if (!Direction.IsNearlyZero())
+	{
+		if (!bHeld) { AngleBefore = SunAngle; bPreviewBefore = bPreviewSun; }
+		bHeld = true;
+		PointSunAt(Direction);
+	}
+	else if (bHeld)
+	{
+		bHeld = false;
+		bPreviewSun = bPreviewBefore;
+		SunAngle = AngleBefore;
+		ApplySunAngle();
+	}
 }
 
 void AEvoSkyEnvironment::ApplySunAngle()
@@ -153,12 +169,12 @@ void AEvoSkyEnvironment::Tick(float DeltaSeconds)
 
 	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this); Simulation && Simulation->IsRunning())
 	{
-		if (!Simulation->IsPaused()) { bPreviewSun = false; }
+		if (!Simulation->IsPaused() && !bHeld) { bPreviewSun = false; }
 		if (!bPreviewSun) { SunAngle = Simulation->GetSunAngle(true); }
 		// The declination of the season (phase 7E-2): the sky follows the sun of the simulation.
 		SunDeclination = Simulation->GetSunDeclination();
 	}
-	else { SunAngle = FMath::Fmod(SunAngle + 360.f * DeltaSeconds / DayLength, 360.f); }
+	else if (!bHeld) { SunAngle = FMath::Fmod(SunAngle + 360.f * DeltaSeconds / DayLength, 360.f); }
 	ApplySunAngle();
 
 	if (SkyRecaptureInterval > 0.f)

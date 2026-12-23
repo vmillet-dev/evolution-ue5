@@ -157,9 +157,9 @@ réelles.
    questions toutes prêtes (« Survivent-ils au froid ? », « Et sans chasseurs ? »), ou vos propres réglages.
    Laissez la seconde rive intacte. Les animaux restent libres de partir. Les durées suivent le temps de
    la planète.
-4. Reprenez à ×1 ou ×10. Observez la végétation, puis ouvrez la page de l’espèce dans le **Codex** et
-   **Comparer deux populations**. **Voir A** et **Voir B** ramènent la caméra aux sites de départ. Comparez
-   les repas, les décès, les naissances et les gènes. Une différence entre les groupes peut aussi venir
+4. Reprenez à ×1 ou ×10. Observez la végétation, puis ouvrez la fiche de l’espèce et **Comparer** : une phrase
+   dit qui gagne, et les lignes vont du plus grand écart au plus petit. **Voir A** et **Voir B** mènent à ceux
+   qui vivent là. **Garder ce résultat** l’écrit dans la chronique. Une différence entre les groupes peut aussi venir
    du hasard. Un nouveau lâcher remplace le suivi précédent et laisse les animaux sur la planète.
 
 La lentille **Potentiels** montre où la vie trouverait de la place. Survolez un lieu pour lire ce que vaut
@@ -200,6 +200,10 @@ change leur nom ; **Les trouver** mène au troupeau.
 **L’arbre de la vie.** **Leur lignée** montre toute la famille couchée dans le temps : une branche par espèce, épaisse
 selon leur nombre, coupée là où le dernier est mort. En dessous, trois animaux à la même échelle disent comment ils
 ont changé.
+
+**Comparer.** **Comparer** met face à face deux populations d’une espèce : colonies jumelles du laboratoire, deux terres,
+ou une zone d’essai et ses environs. Une phrase dit qui gagne, puis les lignes vont du plus grand écart au plus petit.
+S’il n’y a qu’une population, la page propose de poser des colonies jumelles.
 
 **Les lentilles.** 37 cartes en quatre familles colorent la planète : terrain, à manger, animaux, air.
 La légende donne les bornes de l’échelle et, pour la température ou l’humidité, ce que chaque espèce

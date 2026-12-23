@@ -405,7 +405,7 @@ Pièges :
 - [x] 2.2 Les noms, puis la fiche de l'animal et ses quatre onglets.
 - [x] 2.3 La frise du temps et la fiche de l'espèce.
 - [x] 2.4 L'arbre de la vie.
-- [ ] 2.5 La comparaison ; vide, elle propose de poser les colonies jumelles.
+- [x] 2.5 La comparaison ; vide, elle propose de poser les colonies jumelles.
 - [ ] 2.6 Clore.
 
 *Fait (2.1) :* dans le monde, un corps est un collier de perles, de hanches et d'os emboîtés ; en grand, cela se voyait. Pour une photo, `EvoStillBody` fond les mêmes volumes en une seule peau (le monde ne
@@ -447,6 +447,14 @@ autre à gauche. « Montrer les chiffres » : générations, distances et tous l
 Contrôles : `-Checks interface_tree` (`evo.CheckUI treelayout|lifetree|reference`), `evo.Tree most|daughter|extinct|<id>|same [all|living|gone] [numbers|words]`.
 *Règles choisies :* « Une montagne a coupé le troupeau » devient « Une barrière », car le jeu ne sait pas si c'est un relief ou la mer. Le gène qui diffère le plus entre deux espèces est dit comme un fait (« grandes oreilles d'un côté »), jamais comme
 la cause. Le journal disait « un groupe vit dans les arbres, l'autre au sol » pour toute séparation écologique : corrigé.
+
+*Fait (2.5) :* la comparaison (`WBP_ComparisonPage`, `UEvoHUDWidget::ShowComparison`) remplace le dernier panneau de l'ancien style. Les deux lieux se font face, photographiés pour de vrai ; en haut, qui gagne et deux faits ; en bas, une seule
+colonne de lignes, du plus grand écart au plus petit, chaque barre du côté qu'elle favorise. Six lignes au plus, les autres se déplient : les treize de l'ancien panneau y sont toutes. « Voir A » et « Voir B » mènent à ceux qui y vivent ; « Garder ce
+résultat » l'écrit dans la chronique. Sans deuxième population, la page explique les colonies jumelles et met l'outil en main. Les mots sont dans `EvoCompareTell`.
+Les photos viennent d'un nouveau service, `UEvoPhotoSubsystem` : la caméra du joueur part derrière la page, attend que l'herbe pousse, cadre l'animal et revient exactement où elle était (1,2 s pour deux photos ; il servira au mode photo du lot 6).
+Contrôles : `-Checks interface_compare`, `evo.Twins <minutes> [lieu A] [lieu B] [second]`, `evo.Compare most|lands|<id>|same [fold|unfold]`, `evo.CheckUI judge|compare|spot|result|twins`.
+*Règles choisies :* seules des colonies posées ensemble ont un gagnant ; deux terres disent seulement à quel point leurs gènes s'écartent. Avant 40 s, ou avec moins de six naissances et morts, il est « trop tôt pour les départager ». Les morts se comptent
+sur tous ceux qui ont vécu là (« 16 sur 21 ») : en brut, la colonie qui réussit en a souvent davantage. Deux faits côte à côte, jamais « parce que ». Le soleil des photos vient d'en haut à gauche, quelle que soit l'heure ; le reste du monde est tel quel.
 
 ### Lot 3 : le livre
 

@@ -165,6 +165,29 @@ void AEvoOrbitCameraPawn::JumpTo(const FVector& Direction, float InAltitude)
 	UE_LOG(LogEvolution, Display, TEXT("Camera jump: altitude %.2f, distance to centre %.0f (planet radius %.0f)"), Altitude, P ? FVector::Dist(GetActorLocation(), P->GetPlanetCenter()) : -1.f, P ? P->PlanetRadius : -1.f);
 }
 
+void AEvoOrbitCameraPawn::SetPlace(const FPlace& Place)
+{
+	Orientation = Place.Orientation;
+	Altitude = Place.Altitude;
+	FocusRadius = 0.f;
+	if (!bHasFocusTarget && FollowedCreature == INDEX_NONE)
+	{
+		TargetAltitude = Place.TargetAltitude;
+		FollowedCreature = Place.Followed;
+		bHasFocusTarget = Place.bFocus;
+		FocusDirection = Place.Focus;
+	}
+	PendingOrbit = FVector2D::ZeroVector;
+	UpdateCameraTransform();
+}
+
+void AEvoOrbitCameraPawn::Slide(const FVector2D& Part)
+{
+	const float Reach = FMath::Clamp(Altitude, 0.03f, 3.f);
+	Orientation = (Orientation * FQuat(FVector::UpVector, Part.X * Reach) * FQuat(FVector::RightVector, -Part.Y * 1.5f * Reach)).GetNormalized();
+	UpdateCameraTransform();
+}
+
 void AEvoOrbitCameraPawn::SetWholeView(bool bWhole)
 {
 	if (bWhole == bWholeView) { return; }
@@ -297,7 +320,7 @@ void AEvoOrbitCameraPawn::UpdateCameraTransform(float FollowRadius)
 		SurfaceRadius = FMath::Max(SurfaceRadius, P->AltitudeToRadius(Altitudes[Cell]));
 	}
 	// Keep the focus on the creature's layer as it climbs and glides.
-	const FVector Focus = Center + Dir * FMath::Max(SurfaceRadius, FollowRadius);
+	const FVector Focus = Center + Dir * FMath::Max3(SurfaceRadius, FollowRadius, FocusRadius);
 
 	// Tilt towards the horizon near the ground.
 	const float TiltT = 1.f - FMath::Clamp(Altitude / FMath::Max(TiltStartAltitude, 0.01f), 0.f, 1.f);

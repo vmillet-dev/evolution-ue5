@@ -307,6 +307,8 @@ bool UEvoNewsSubsystem::Write(const UEvoSimulationSubsystem& Simulation, const F
 	case EEvoEventType::Intervention:
 		return false;
 	default:
+		// The player has just written it.
+		if (Cause.Source == TEXT("Comparison")) { return false; }
 		Out.Title = Event.Text.IsEmpty() ? Out.Kicker : Event.Text;
 		return !Out.Title.IsEmpty();
 	}

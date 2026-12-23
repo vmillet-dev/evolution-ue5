@@ -76,6 +76,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Sky")
 	void PointSunAt(const FVector& Direction);
 
+	/** The sun lights that side while a place is photographed, then goes back to its course (zero). Only the light of the picture changes. */
+	void HoldSun(const FVector& Direction);
+
 protected:
 	void ApplySunAngle();
 
@@ -106,5 +109,8 @@ protected:
 private:
 	float SunAngle = 0.f;
 	bool bPreviewSun = false;
+	bool bHeld = false;
+	bool bPreviewBefore = false;
+	float AngleBefore = 0.f;
 	float RecaptureTimer = 0.f;
 };

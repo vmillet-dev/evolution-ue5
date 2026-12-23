@@ -744,6 +744,8 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Experiments")
 	const TArray<FEvoExperimentZone>& GetExperimentZones() const { return Zones; }
+	/** The twin colonies the player settled last (none, or two). */
+	const TArray<FEvoColony>& GetColonies() const { return Colonies; }
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Experiments")
 	const TArray<FEvoBlessing>& GetBlessings() const { return Blessings; }

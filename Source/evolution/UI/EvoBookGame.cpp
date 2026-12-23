@@ -67,7 +67,7 @@ void UEvoBookWidget::ReadGame()
 		Write(ELine::Title, bWon ? LOCTEXT("ReportWon", "Challenge won") : LOCTEXT("ReportLost", "Challenge lost"));
 		const FText Why = Shown.Reason == EEvoLossReason::Time ? LOCTEXT("LostTime", "The time allowed ran out.") : Shown.Reason == EEvoLossReason::Lineage ? LOCTEXT("LostLineage", "The lineage to preserve died out.")
 			: Shown.Reason == EEvoLossReason::Extinction ? LOCTEXT("LostAll", "Nothing lives on the planet any more.") : LOCTEXT("WonAll", "Every goal was reached.");
-		Write(bWon ? ELine::Accent : ELine::Warning, FText::Format(LOCTEXT("ReportWhen", "{0} At {1} min. The chronicle and the codex tell how it came to this."), Why, Rounded(Shown.EndMinutes)));
+		Write(bWon ? ELine::Accent : ELine::Warning, FText::Format(LOCTEXT("ReportWhen", "{0} At {1} min. The chronicle and the codex tell how it came to this."), Why, EvoBookText::Rounded(Shown.EndMinutes)));
 	}
 	else { Write(ELine::Title, Current == 0 ? LOCTEXT("GameSoFar", "So far") : LOCTEXT("GameThen", "That game")); }
 	Numbers(Shown);

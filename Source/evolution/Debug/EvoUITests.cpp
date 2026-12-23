@@ -88,7 +88,7 @@ namespace EvoUITests
 		const UWidget *Veil = Named(TEXT("TopVeil")), *Line = Named(TEXT("Line")), *Planet = Named(TEXT("MiniPlanet")), *Banner = Named(TEXT("Banner")), *Tip = Named(TEXT("Tip")), *Aim = Named(TEXT("Aim")), *Marks = Named(TEXT("Marks")), *Signs = Named(TEXT("Signs")), *Frame = Named(TEXT("StopFrame"));
 		if (Hud.IsPageOpen()) { return CheckPage(Hud); }
 		bool bDialog = false;
-		for (const TCHAR* Name : { TEXT("ComparisonPanel"), TEXT("Book") }) { bDialog |= Named(Name) && Named(Name)->IsVisible(); }
+		for (const TCHAR* Name : { TEXT("Book") }) { bDialog |= Named(Name) && Named(Name)->IsVisible(); }
 		// Made to stand over something: the veil under the words, the small planet on the end of the line, an announcement in front of a dialog, an explanation,
 		// the lines and the marks drawn over the world.
 		auto MayCover = [&](const UWidget* A, const UWidget* B)

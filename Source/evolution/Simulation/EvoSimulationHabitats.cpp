@@ -453,6 +453,8 @@ bool UEvoSimulationSubsystem::ComparePopulations(int32 SpeciesId, FEvoPopulation
 	}
 	else if (Lands.Num() >= 2)
 	{
+		// The two most populated; each keeps its side while their numbers cross.
+		if (Lands[0].Key > Lands[1].Key) { Lands.Swap(0, 1); }
 		for (int32 K = 0; K < 2; ++K)
 		{
 			Groups.Emplace(FText::Format(NSLOCTEXT("EvoExperiments", "LandGroup", "Land {0}"), FText::AsNumber(Lands[K].Key + 1)), Lands[K].Value);
@@ -484,6 +486,7 @@ bool UEvoSimulationSubsystem::ComparePopulations(int32 SpeciesId, FEvoPopulation
 		Groups.Emplace(FText::Format(NSLOCTEXT("EvoExperiments", "ZoneGroup", "Zone \"{0}\""), Zone->Label), Inside);
 		Groups.Emplace(NSLOCTEXT("EvoExperiments", "OutsideGroup", "Outside the zone"), Outside);
 	}
+	Out.By = bPaired ? EEvoComparedBy::Colonies : Lands.Num() >= 2 ? EEvoComparedBy::Lands : EEvoComparedBy::Zone;
 	const int32 NumGenes = GenomeConfig->NumGenes();
 	FEvoPopulationGroup* Targets[2] = { &Out.A, &Out.B };
 	for (int32 K = 0; K < 2; ++K)
@@ -499,10 +502,13 @@ bool UEvoSimulationSubsystem::ComparePopulations(int32 SpeciesId, FEvoPopulation
 		int32 Adults = 0, Young = 0;
 		int32 BiomeCounts[EvoBiomeCount] = {};
 		double GeneSums[EvoMaxGenes] = {};
+		TMap<int32, int32> Crowds;
 		for (const int32 I : Groups[K].Value)
 		{
 			const FEvoCreature& C = Creatures[I];
 			++G.Count;
+			const int32 Here = ++Crowds.FindOrAdd(C.Cell);
+			if (G.CrowdCell == INDEX_NONE || Here > Crowds[G.CrowdCell]) { G.CrowdCell = C.Cell; }
 			G.SurvivingFounders += C.ParentId == INDEX_NONE ? 1 : 0;
 			(C.Age >= C.Phenotype.MaturityAge ? Adults : Young) += 1;
 			G.EnergyRatio += C.Energy / FMath::Max(C.Phenotype.MaxEnergy, 1.f);
@@ -513,7 +519,15 @@ bool UEvoSimulationSubsystem::ComparePopulations(int32 SpeciesId, FEvoPopulation
 			G.MeanGeneration += C.Generation;
 			++BiomeCounts[Biome[C.Cell]];
 			for (int32 Gene = 0; Gene < NumGenes; ++Gene) { GeneSums[Gene] += C.Genome.Genes[Gene]; }
-			if (!bPaired) { G.HomeCell = C.Cell; }
+		}
+		if (!bPaired) { G.HomeCell = G.CrowdCell; }
+		// One to look at: an adult on the ground, among the crowd if there is one.
+		int32 Best = -1;
+		for (const int32 I : Groups[K].Value)
+		{
+			const FEvoCreature& C = Creatures[I];
+			const int32 Seen = (C.Layer == static_cast<uint8>(EEvoHabitatLayer::Ground) ? 4 : 0) + (C.Cell == G.CrowdCell ? 2 : 0) + (C.Age >= C.Phenotype.MaturityAge ? 1 : 0);
+			if (Seen > Best) { Best = Seen; G.Someone = C.Id; }
 		}
 		const float Count = FMath::Max(G.Count, 1);
 		G.YoungPerAdult = static_cast<float>(Young) / FMath::Max(Adults, 1);

@@ -248,6 +248,7 @@ FText UEvoJournalSubsystem::GetEventTitle(const UEvoSimulationSubsystem& Simulat
 		return Species && Species->Diet == EEvoDiet::Carnivore ? LOCTEXT("TitleHunters", "Hunters arrive") : LOCTEXT("TitleArrival", "New arrivals");
 	}
 	case EEvoEventType::Speciation:				return LOCTEXT("TitleSpeciation", "A species is born");
+	case EEvoEventType::Custom:					return Event.Cause.SourceName.IsEmpty() ? LOCTEXT("TitleNews", "Something new") : Event.Cause.SourceName;
 	case EEvoEventType::Innovation:
 	case EEvoEventType::NewTrait:
 	case EEvoEventType::BodyMilestone:

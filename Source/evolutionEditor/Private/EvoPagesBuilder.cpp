@@ -10,6 +10,7 @@
 #include "Components/WrapBox.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalPageWidget.h"
+#include "UI/EvoComparisonPageWidget.h"
 #include "UI/EvoIdButton.h"
 #include "UI/EvoLineagePageWidget.h"
 #include "UI/EvoSpeciesPageWidget.h"
@@ -651,6 +652,141 @@ void FEvoContentBuilder::BuildPages()
 			F::AddH(Bar, W.PressText(TEXT("PageButton"), LOCTEXT("TheirPage", "Their page"), EEvoButtonLook::Line, 0.f, 44.f), FMargin(0, 0, 12, 0));
 			F::AddH(Bar, NumbersBox(W, LOCTEXT("ShowNumbers", "Show the numbers")));
 			F::AddCanvas(Strip, Bar, FAnchors(0.f, 0.f, 1.f, 0.f), FVector2D(0.f, 0.f), FMargin(76.f, 10.f, 44.f, 48.f), false);
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+
+	// ---------------------------------------------------------------- Two populations face to face (board "Comparer")
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_ComparisonPage")), UEvoComparisonPageWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			Backdrop(W, Root);
+			// The world is hidden while its camera photographs the two places; then each has its half of the screen.
+			UBorder* Cover = W.Make<UBorder>(TEXT("Cover"));
+			Cover->SetBrush(UEvoUIStyle::MakeBox(S.Night.CopyWithNewOpacity(1.f), 0.f));
+			UOverlay* Places = W.Make<UOverlay>();
+			UCanvasPanel* Halves = W.Make<UCanvasPanel>();
+			for (int32 K = 0; K < 2; ++K) { F::AddCanvas(Halves, W.Bar(K ? TEXT("PictureB") : TEXT("PictureA"), 960.f, 1080.f, FLinearColor(0.82f, 0.82f, 0.82f)), FAnchors(0.5f * K, 0.f, 0.5f * K + 0.5f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false); }
+			F::AddCanvas(Halves, W.Bar(TEXT("Shade"), 10.f, 10.f, FLinearColor::White), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Halves, W.Bar(nullptr, 2.f, 10.f, UEvoUIStyle::WithAlpha(S.Ivory, 0.8f)), FAnchors(0.5f, 0.f, 0.5f, 1.f), FVector2D(0.5f, 0.f), FMargin(0.f, 0.f, 2.f, 0.f), false);
+			FEvoGlass::Put(Places, Halves, HAlign_Fill, VAlign_Fill);
+			Cover->SetPadding(FMargin(0.f));
+			Cover->SetHorizontalAlignment(HAlign_Fill);
+			Cover->SetVerticalAlignment(VAlign_Fill);
+			Cover->SetContent(Places);
+			F::AddCanvas(Root, Cover, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+
+			// ---- The result, in a sentence
+			auto* Head = W.Make<UHorizontalBox>();
+			F::AddH(Head, W.PressSign(TEXT("BackButton"), TEXT("Back"), 26.f, EEvoButtonLook::Quiet, 52.f), FMargin(-12, 0, 20, 0));
+			F::AddH(Head, W.Portrait(TEXT("Portrait"), 100.f), FMargin(0, 0, 26, 0));
+			auto* Words = W.Make<UVerticalBox>();
+			F::AddV(Words, W.Say(TEXT("HeadlineText"), FText::GetEmpty(), 42.f, S.Ivory, Weight::Regular, ETextJustify::Left, 1130.f));
+			F::AddV(Words, W.Say(TEXT("StoryText"), FText::GetEmpty(), 20.f, S.Quiet, Weight::Regular, ETextJustify::Left, 1130.f), FMargin(0, 2, 0, 0));
+			F::AddH(Head, Words, FMargin(0.f), true);
+			F::AddH(Head, W.PressSign(TEXT("CloseButton"), TEXT("Close"), 30.f, EEvoButtonLook::Quiet, 52.f), FMargin(0.f), false, VAlign_Top);
+			USizeBox* Top = W.Size(W.Pane(nullptr, Head, FMargin(32.f, 28.f, 26.f, 28.f)), 1400.f, 0.f, TEXT("TopFrame"));
+			F::AddCanvas(Root, Top, CentreTop, FVector2D(0.5f, 0.f), FMargin(0.f, 48.f, 0.f, 0.f), true);
+
+			UCanvasPanel* Ready = W.Make<UCanvasPanel>(TEXT("ReadyPart"));
+			F::AddCanvas(Root, Ready, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			auto Letter = [&](int32 K, float Side, float Pixels)
+			{
+				UBorder* Ring = W.Make<UBorder>();
+				Ring->SetBrush(UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(S.Night, 0.8f), 0.5f * Side, S.Ivory, 1.5f));
+				Ring->SetHorizontalAlignment(HAlign_Center);
+				Ring->SetVerticalAlignment(VAlign_Center);
+				Ring->SetPadding(FMargin(0.f));
+				Ring->SetContent(W.Say(nullptr, K ? LOCTEXT("LetterB", "B") : LOCTEXT("LetterA", "A"), Pixels, S.Ivory, Weight::Regular, ETextJustify::Center));
+				return W.Size(Ring, Side, Side);
+			};
+			for (int32 K = 0; K < 2; ++K)
+			{
+				auto* Place = W.Make<UHorizontalBox>();
+				F::AddH(Place, Letter(K, 70.f, 32.f), FMargin(0, 0, 20, 0));
+				auto* Said = W.Make<UVerticalBox>();
+				F::AddV(Said, W.Say(*Numbered(TEXT("PlaceName"), K), FText::GetEmpty(), 42.f, S.Ivory));
+				F::AddV(Said, W.Say(*Numbered(TEXT("PlaceUnder"), K), FText::GetEmpty(), 20.f, S.Ivory), FMargin(0, -4, 0, 0));
+				F::AddH(Place, Said);
+				USizeBox* Box = W.Make<USizeBox>(*Numbered(TEXT("PlaceBox"), K));
+				Box->AddChild(Place);
+				F::AddCanvas(Ready, Box, K ? RightTop : LeftTop, FVector2D(K, 0.f), FMargin(K ? -90.f : 90.f, 341.f, 0.f, 0.f), true);
+			}
+
+			// ---- What sets them apart
+			auto* Lower = W.Make<UVerticalBox>();
+			auto* Title = W.Make<UHorizontalBox>();
+			F::AddH(Title, W.Say(nullptr, LOCTEXT("Gaps", "What sets them apart, from the widest gap to the narrowest"), 24.f, S.Ivory, Weight::Medium), FMargin(0.f), true);
+			F::AddH(Title, W.Say(TEXT("SinceText"), FText::GetEmpty(), S.Label, S.Quiet));
+			F::AddV(Lower, Title, FMargin(0, 0, 0, 12));
+			UOverlay* Sides = W.Make<UOverlay>();
+			for (int32 K = 0; K < 2; ++K)
+			{
+				auto* Side = W.Make<UHorizontalBox>();
+				UWidget* Mark = Letter(K, 34.f, 17.f);
+				UWidget* Name = W.Say(*Numbered(TEXT("SideName"), K), FText::GetEmpty(), 20.f, S.Ivory, Weight::Medium);
+				if (K) { F::AddH(Side, Name, FMargin(0, 0, 12, 0)); F::AddH(Side, Mark); }
+				else { F::AddH(Side, Mark, FMargin(0, 0, 12, 0)); F::AddH(Side, Name); }
+				FEvoGlass::Put(Sides, W.Size(Side, 0.f, 44.f, *Numbered(TEXT("SideBox"), K)), K ? HAlign_Right : HAlign_Left, VAlign_Center);
+			}
+			F::AddV(Lower, Sides);
+			auto* Lines = W.Make<UVerticalBox>();
+			for (int32 I = 0; I < 28; ++I)
+			{
+				auto* Row = W.Make<UHorizontalBox>();
+				F::AddH(Row, W.Size(W.Say(*Numbered(TEXT("LineA"), I), FText::GetEmpty(), 23.f, S.Quiet, Weight::Regular, ETextJustify::Right), 110.f, 0.f), FMargin(0, 0, 20, 0));
+				for (int32 K = 0; K < 2; ++K)
+				{
+					UEvoTrack* Bar = W.Line(*Numbered(K ? TEXT("BarB") : TEXT("BarA"), I), 0.f);
+					Bar->Thickness = 6.f;
+					F::AddH(Row, W.Size(Bar, 0.f, 16.f), FMargin(0.f), true);
+					if (!K) { F::AddH(Row, W.Size(W.Say(*Numbered(TEXT("LineName"), I), FText::GetEmpty(), S.Body, S.Ivory, Weight::Regular, ETextJustify::Center, 226.f), 230.f, 0.f), FMargin(10, 0)); }
+				}
+				F::AddH(Row, W.Size(W.Say(*Numbered(TEXT("LineB"), I), FText::GetEmpty(), 23.f, S.Quiet), 110.f, 0.f), FMargin(20, 0, 0, 0));
+				USizeBox* Box = W.Make<USizeBox>(*Numbered(TEXT("LineBox"), I));
+				Box->SetMinDesiredHeight(50.f);
+				Box->AddChild(Row);
+				F::AddV(Lines, Box);
+			}
+			UScrollBox* Scroll = W.Make<UScrollBox>(TEXT("ListScroll"));
+			Scroll->AddChild(Lines);
+			USizeBox* List = W.Make<USizeBox>(TEXT("ListFrame"));
+			List->AddChild(Scroll);
+			F::AddV(Lower, List);
+			F::AddV(Lower, W.Bar(nullptr, 10.f, 1.f, S.Line), FMargin(0, 16, 0, 24));
+			auto* Foot = W.Make<UHorizontalBox>();
+			F::AddH(Foot, W.PressText(TEXT("FoldButton"), FText::GetEmpty(), EEvoButtonLook::Quiet, 0.f, 48.f, 0.f, TEXT("FoldText"), &S.Quiet), FMargin(-22, 0, 0, 0));
+			F::AddH(Foot, W.Make<USizeBox>(), FMargin(0.f), true);
+			F::AddH(Foot, W.PressText(TEXT("SeeAButton"), LOCTEXT("SeeA", "See A"), EEvoButtonLook::Line), FMargin(0, 0, 12, 0));
+			F::AddH(Foot, W.PressText(TEXT("SeeBButton"), LOCTEXT("SeeB", "See B"), EEvoButtonLook::Line), FMargin(0, 0, 12, 0));
+			F::AddH(Foot, W.PressText(TEXT("KeepButton"), LOCTEXT("KeepIt", "Keep this result"), EEvoButtonLook::Solid, 0.f, 48.f, 0.f, TEXT("KeepText")));
+			F::AddV(Lower, Foot);
+			F::AddCanvas(Ready, W.Size(W.Pane(nullptr, Lower, FMargin(40.f, 28.f, 40.f, 30.f)), 1400.f, 0.f, TEXT("LowFrame")), FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -54.f, 0.f, 0.f), true);
+
+			// ---- A single population: the experiment that makes two of them
+			auto* Offer = W.Make<UVerticalBox>();
+			auto* Twins = W.Make<UHorizontalBox>();
+			for (int32 K = 0; K < 2; ++K)
+			{
+				auto* Twin = W.Make<UVerticalBox>();
+				UOverlay* Disc = W.Make<UOverlay>();
+				FEvoGlass::Put(Disc, W.Portrait(*Numbered(TEXT("OfferDisc"), K), 150.f), HAlign_Center, VAlign_Center);
+				FEvoGlass::Put(Disc, Letter(K, 44.f, 22.f), K ? HAlign_Right : HAlign_Left, VAlign_Bottom);
+				F::AddV(Twin, W.Size(Disc, 176.f, 156.f), FMargin(0, 0, 0, 10), HAlign_Center);
+				F::AddV(Twin, W.Say(*Numbered(TEXT("OfferUnder"), K), FText::GetEmpty(), 20.f, S.Ivory, Weight::Regular, ETextJustify::Center), FMargin(0.f), HAlign_Center);
+				F::AddH(Twins, W.Size(Twin, 250.f, 0.f), FMargin(0.f), false, VAlign_Top);
+				if (!K) { F::AddH(Twins, W.Bar(nullptr, 170.f, 2.f, UEvoUIStyle::WithAlpha(S.Ivory, 0.35f)), FMargin(0, 75, 0, 0), false, VAlign_Top); }
+			}
+			F::AddV(Offer, Twins, FMargin(0, 0, 0, 40), HAlign_Center);
+			F::AddV(Offer, W.PressText(TEXT("SettleButton"), LOCTEXT("Settle", "Settle twin colonies"), EEvoButtonLook::Solid, 0.f, 56.f, 22.f), FMargin(0, 0, 0, 20), HAlign_Center);
+			F::AddV(Offer, W.Say(TEXT("SettleNote"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Center, 860.f), FMargin(0.f), HAlign_Center);
+			USizeBox* Empty = W.Make<USizeBox>(TEXT("EmptyPart"));
+			Empty->AddChild(Offer);
+			F::AddCanvas(Root, Empty, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 90.f, 0.f, 0.f), true);
 			W.SetRoot(Root);
 			W.Finish();
 		}

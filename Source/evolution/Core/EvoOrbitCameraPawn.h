@@ -59,6 +59,25 @@ public:
 	/** On its way to a place or to an animal, and still far from it. */
 	bool IsFlying() const { return bFlying; }
 
+	/** Where the camera is, to come back exactly there after a picture taken elsewhere (UEvoPhotoSubsystem). */
+	struct FPlace
+	{
+		FQuat Orientation = FQuat::Identity;
+		float Altitude = 1.f;
+		float TargetAltitude = 1.f;
+		int32 Followed = INDEX_NONE;
+		bool bFocus = false;
+		FVector Focus = FVector::ForwardVector;
+	};
+	FPlace GetPlace() const { return { Orientation, Altitude, TargetAltitude, FollowedCreature, bHasFocusTarget, FocusDirection }; }
+	/** Sent to a place or to an animal since it left, it goes there from here. */
+	void SetPlace(const FPlace& Place);
+
+	/** Turns around the planet at once, so that what stands on the screen moves by that part of its height (right, down). */
+	void Slide(const FVector2D& Part);
+	/** Looks at something that stands that far from the centre of the planet, in a tree or in flight (0: the ground). */
+	void LookAtRadius(float Radius) { FocusRadius = Radius; }
+
 	/** Direction, from the centre of the planet, of the ground in the middle of the screen (close to the ground the camera stands back from it). */
 	FVector GetFocusDirection() const { return Orientation.GetAxisX(); }
 	/** Direction of the top of the screen along the ground. */
@@ -178,6 +197,7 @@ private:
 	bool bFlying = false;
 	FVector FocusDirection = FVector::ForwardVector;
 
+	float FocusRadius = 0.f;
 	bool bWholeView = false;
 	/** The player took the camera while the whole planet was shown. */
 	bool bTaken = false;

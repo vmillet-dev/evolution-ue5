@@ -8,15 +8,13 @@
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "UI/EvoPageText.h"
 #include "UI/EvoTell.h"
 
 #define LOCTEXT_NAMESPACE "EvoPlace"
 
 namespace
 {
-	FText Dots() { return FText::FromString(TEXT(" · ")); }
-	FText Lines(const TArray<FText>& Parts) { return FText::Join(FText::FromString(TEXT("\n")), Parts); }
-
 	/** Now, and where it is heading when that is somewhere else. */
 	FText Trending(float Now, float Towards)
 	{
@@ -109,7 +107,7 @@ namespace
 			if (W.Rain[Cell] >= 0.05f) { Sky.Add(FText::Format(LOCTEXT("FieldRain", "rain {0}"), FText::AsPercent(W.Rain[Cell]))); }
 			if (W.Storm[Cell] >= 0.05f) { Sky.Add(FText::Format(LOCTEXT("FieldStorm", "storm {0}"), FText::AsPercent(W.Storm[Cell]))); }
 			if (Sky.IsEmpty()) { return LOCTEXT("FieldClear", "Clear sky"); }
-			Parts.Add(EvoTell::Capital(FText::Join(Dots(), Sky)));
+			Parts.Add(EvoTell::Capital(EvoPageText::Dots(Sky)));
 			const float Sight = FMath::Max(Fields.Weather.MinSight, 1.f - Fields.Weather.FogSight * W.Fog[Cell] - Fields.Weather.RainSight * W.Rain[Cell]);
 			if (Sight < 0.97f) { Parts.Add(FText::Format(LOCTEXT("FieldSight", "Sight of the hunters: {0}"), EvoPowerWords::Times(Sight))); }
 			break;
@@ -136,13 +134,13 @@ namespace
 			{
 				if (W.Substrate[K][Cell] >= 0.05f) { Grounds.Add(FText::Format(LOCTEXT("LayerScore", "{0} {1}"), Fields.Substrate.Kinds[K].DisplayName, FText::AsPercent(W.Substrate[K][Cell]))); }
 			}
-			Parts.Add(EvoTell::Capital(FText::Join(Dots(), Grounds)));
+			Parts.Add(EvoTell::Capital(EvoPageText::Dots(Grounds)));
 			auto Add = [&Effects](const FText& Text, float Value) { if (FMath::Abs(Value - 1.f) >= 0.05f) { Effects.Add(FText::Format(Text, EvoPowerWords::Times(Value))); } };
 			Add(LOCTEXT("GroundWalk", "walking {0}"), Simulation.GetWalkSpeed(Cell));
 			Add(LOCTEXT("GroundEffort", "effort {0}"), Simulation.GetWalkBurn(Cell));
 			Add(LOCTEXT("GroundDig", "digging {0}"), Simulation.GetDigEase(Cell));
 			Add(LOCTEXT("GroundTracks", "tracks {0}"), W.TrackInverse.IsValidIndex(Cell) ? 1.f / FMath::Max(0.05f, W.TrackInverse[Cell]) : 1.f);
-			if (!Effects.IsEmpty()) { Parts.Add(EvoTell::Capital(FText::Join(Dots(), Effects))); }
+			if (!Effects.IsEmpty()) { Parts.Add(EvoTell::Capital(EvoPageText::Dots(Effects))); }
 			break;
 		}
 		case EEvoFieldMap::FeltTemperature:
@@ -151,7 +149,7 @@ namespace
 			return Grade(LOCTEXT("BodyNone", "No warm body here"), LOCTEXT("BodyLittle", "A little warmth"), LOCTEXT("BodySome", "Bodies warm the place"), LOCTEXT("BodyMuch", "Many bodies warm the place"));
 		default: break;
 		}
-		return Lines(Parts);
+		return EvoPageText::Lines(Parts);
 	}
 
 	/** The map shown, in one or two lines. */
@@ -191,7 +189,7 @@ namespace
 				const FEvoHabitat* Habitat = Simulation.Habitat(L);
 				if (Habitat && Simulation.IsCellLayerOpen(Cell, L)) { Parts.Add(FText::Format(LOCTEXT("LayerScore", "{0} {1}"), Habitat->Name, FText::AsPercent(Simulation.LayerPotential(Cell, L)))); }
 			}
-			return FText::Join(Dots(), Parts);
+			return EvoPageText::Dots(Parts);
 		}
 		case EEvoHeatmapSource::Refuges:
 			return FText::Format(LOCTEXT("LensRefuge", "Refuge for prey: {0}"), FText::AsPercent(FMath::Clamp(Simulation.GetEcologyMap(Map.Source)[Cell], 0.f, 1.f)));
@@ -302,7 +300,7 @@ FText EvoPlace::Describe(const UEvoSimulationSubsystem& Simulation, int32 Cell)
 	{
 		if (const UEvoEnvironmentFactor* Factor = Simulation.GetFactor(F)) { Values.Add(FText::Format(LOCTEXT("LayerScore", "{0} {1}"), Factor->DisplayName, Factor->FormatValue(Info.FactorValues[F]))); }
 	}
-	Out.Add(FText::Join(Dots(), Values));
+	Out.Add(EvoPageText::Dots(Values));
 	// Where the plants are heading: the delayed effects of a new relief, a new climate or rain.
 	Out.Add(FText::Format(LOCTEXT("PlantsLine", "Grass {0} · trees {1} · {2} animals, {3} hunters · mutations {4}"), Trending(Info.Food, Simulation.GetBiomassCapacity()[Cell] / FMath::Max(1.f, Simulation.GetMaxBiomass())),
 		Trending(Simulation.GetTreeCover().IsValidIndex(Cell) ? Simulation.GetTreeCover()[Cell] : 0.f, Simulation.GetTreeCapacity(Cell)), FText::AsNumber(Info.CreatureCount), FText::AsNumber(Info.PredatorCount), EvoPowerWords::Times(1.f + Info.MutationBoost)));
@@ -331,9 +329,9 @@ FText EvoPlace::Describe(const UEvoSimulationSubsystem& Simulation, int32 Cell)
 		const FText Stock = Potential > 0.f && Food->Source == EEvoFoodSource::Produced ? FText::Format(LOCTEXT("StockOf", "{0}/{1}"), FText::AsNumber(FMath::RoundToInt(Amount)), FText::AsNumber(FMath::RoundToInt(Potential))) : FText::AsNumber(FMath::RoundToInt(Amount));
 		Foods.Add(Access.IsEmpty() ? FText::Format(LOCTEXT("FoodEntry", "{0} {1}"), Food->DisplayName, Stock) : FText::Format(LOCTEXT("FoodEntryAccess", "{0} {1} ({2})"), Food->DisplayName, Stock, Access));
 	}
-	if (!Foods.IsEmpty()) { Out.Add(FText::Join(Dots(), Foods)); }
+	if (!Foods.IsEmpty()) { Out.Add(EvoPageText::Dots(Foods)); }
 	if (!Reading.Effects.IsEmpty()) { Out.Add(Reading.Effects); }
-	return Lines(Out);
+	return EvoPageText::Lines(Out);
 }
 
 FText EvoPlace::DescribeEffects(const UEvoSimulationSubsystem& Simulation, int32 Cell)
@@ -356,7 +354,7 @@ FText EvoPlace::DescribeEffects(const UEvoSimulationSubsystem& Simulation, int32
 	{
 		if (Simulation.GetGroundPaint(K, Cell) >= 0.05f) { Parts.Add(FText::Format(LOCTEXT("SetGround", "{0} laid {1}"), Config->Fields.Substrate.Kinds[K].DisplayName, FText::AsPercent(Simulation.GetGroundPaint(K, Cell)))); }
 	}
-	if (!Parts.IsEmpty()) { Out.Add(FText::Format(LOCTEXT("EffectsLasting", "Set for good: {0}"), FText::Join(Dots(), Parts))); }
+	if (!Parts.IsEmpty()) { Out.Add(FText::Format(LOCTEXT("EffectsLasting", "Set for good: {0}"), EvoPageText::Dots(Parts))); }
 
 	Parts.Reset();
 	if (FMath::Abs(S.Rain) >= 0.01f) { Parts.Add(FText::Format(S.Rain > 0.f ? LOCTEXT("PassingRain", "rain {0} points, half gone in {1} s") : LOCTEXT("PassingDrought", "drought {0} points, half gone in {1} s"), Signed(S.Rain * 100.f), FText::AsNumber(FMath::RoundToInt(Config->HumidityOffsetHalfLife)))); }
@@ -379,9 +377,9 @@ FText EvoPlace::DescribeEffects(const UEvoSimulationSubsystem& Simulation, int32
 		if (Local.Competition != 1.f) { Where.Add(FText::Format(LOCTEXT("ZoneCrowdHere", "crowding {0}"), EvoPowerWords::Times(Local.Competition))); }
 		if (Local.bDarkness) { Where.Add(LOCTEXT("ZoneNightHere", "night")); }
 	}
-	if (!Parts.IsEmpty()) { Out.Add(FText::Format(LOCTEXT("EffectsPassing", "Passing: {0}"), FText::Join(Dots(), Parts))); }
-	if (!Tests.IsEmpty()) { Out.Add(FText::Format(LOCTEXT("EffectsLab", "Lab experiment: {0}"), FText::Join(Dots(), Tests))); }
-	return Lines(Out);
+	if (!Parts.IsEmpty()) { Out.Add(FText::Format(LOCTEXT("EffectsPassing", "Passing: {0}"), EvoPageText::Dots(Parts))); }
+	if (!Tests.IsEmpty()) { Out.Add(FText::Format(LOCTEXT("EffectsLab", "Lab experiment: {0}"), EvoPageText::Dots(Tests))); }
+	return EvoPageText::Lines(Out);
 }
 
 #undef LOCTEXT_NAMESPACE

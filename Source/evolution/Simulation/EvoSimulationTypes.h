@@ -240,6 +240,18 @@ struct FEvoColony
 	UPROPERTY() double HumiditySeconds = 0.0;
 };
 
+/** What sets apart the two populations of a comparison. */
+UENUM(BlueprintType)
+enum class EEvoComparedBy : uint8
+{
+	/** Twin colonies the player settled, followed since. */
+	Colonies,
+	/** Two lands. */
+	Lands,
+	/** Inside and outside an experiment zone. */
+	Zone
+};
+
 /** One population of a species in the comparison screen (vision 13.3): where it lives and what it became. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoPopulationGroup
@@ -261,8 +273,11 @@ struct EVOLUTION_API FEvoPopulationGroup
 	FEvoGeneVector Genes;
 	int32 SurvivingFounders = 0;
 	FEvoColony History;
-	/** Cells where it lives (camera, overlays). */
+	/** Where it was settled; otherwise where most of it stands. */
 	int32 HomeCell = INDEX_NONE;
+	/** The cell where most of it stands now, and one of those there (INDEX_NONE: nobody left). */
+	int32 CrowdCell = INDEX_NONE;
+	int32 Someone = INDEX_NONE;
 };
 
 /** Two populations of a species side by side (two lands, or inside and outside an experiment zone). */
@@ -273,6 +288,7 @@ struct EVOLUTION_API FEvoPopulationComparison
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FEvoPopulationGroup A;
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FEvoPopulationGroup B;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") EEvoComparedBy By = EEvoComparedBy::Lands;
 	/** Genetic distance between the mean genomes of the two groups (the speciation threshold uses the same measure). */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Divergence = 0.f;
 	/** Genes that differ most, largest first. */

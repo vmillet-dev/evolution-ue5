@@ -1320,25 +1320,7 @@ void FEvoContentBuilder::BuildHud()
 	F::AddCanvas(Canvas, Pill(TEXT("StatusPill"), Words(TEXT("StatusText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
 
 	// ---- Dialogs: in the middle of the room left between the two edges
-	auto* Comparison = W.Panel(TEXT("ComparisonPanel"), FMargin(22.f), FLinearColor(0.009f, 0.032f, 0.035f, 0.985f));
-	auto* Results = W.Make<UVerticalBox>();
-	auto* Head = W.Make<UHorizontalBox>();
-	F::AddH(Head, W.Text(TEXT("ComparisonTitle"), FText::GetEmpty(), 18, EvoStyle::TextMain, true, ETextJustify::Left, 490.f), FMargin(0.f), true);
-	F::AddH(Head, W.TextButton(TEXT("ComparisonClose"), LOCTEXT("CloseResults", "Close"), 12));
-	F::AddV(Results, Head);
-	auto* Columns = W.Make<UHorizontalBox>();
-	for (int32 I = 0; I < 2; ++I)
-	{
-		auto* Stack = W.Make<UVerticalBox>();
-		F::AddV(Stack, W.TextButton(I ? TEXT("GoB") : TEXT("GoA"), I ? LOCTEXT("SiteB", "Go to B") : LOCTEXT("SiteA", "Go to A"), 12, I ? FLinearColor(0.37f, 0.22f, 0.06f) : FLinearColor(0.04f, 0.26f, 0.25f)));
-		F::AddV(Stack, W.Text(I ? TEXT("ComparisonB") : TEXT("ComparisonA"), FText::GetEmpty(), 13, EvoStyle::TextMain, false, ETextJustify::Left, 440.f), FMargin(0, 8));
-		F::AddH(Columns, W.Size(Stack, 444.f, 0.f), FMargin(6, 0), false, VAlign_Top);
-	}
-	F::AddV(Results, Columns, FMargin(0, 14, 0, 6));
-	F::AddV(Results, W.Text(TEXT("ComparisonNotes"), FText::GetEmpty(), 12, EvoStyle::Accent, false, ETextJustify::Left, 886.f));
-	Comparison->SetContent(Results);
-	F::AddCanvas(Canvas, Comparison, Middle, FVector2D(0.5f, 0.5f), FMargin(0.f, -8.f, 0.f, 0.f), true);
-	for (const TCHAR* Page : { TEXT("AnimalPage"), TEXT("SpeciesPage"), TEXT("LineagePage") }) { F::AddCanvas(Canvas, W.Child(ClassOf(*(FString(TEXT("WBP_")) + Page)), Page), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(5); }
+	for (const TCHAR* Page : { TEXT("AnimalPage"), TEXT("SpeciesPage"), TEXT("LineagePage"), TEXT("ComparisonPage") }) { F::AddCanvas(Canvas, W.Child(ClassOf(*(FString(TEXT("WBP_")) + Page)), Page), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(5); }
 	UUserWidget* Book = W.Child(ClassOf(TEXT("WBP_Book")), TEXT("Book"));
 	EvoBuilder::SetObject(Book, TEXT("EntryClass"), ClassOf(TEXT("WBP_ChoiceButton")));
 	F::AddCanvas(Canvas, Book, Middle, FVector2D(0.5f, 0.5f), FMargin(0.f, -8.f, 0.f, 0.f), true);

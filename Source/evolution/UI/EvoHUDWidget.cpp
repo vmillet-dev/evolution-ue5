@@ -9,6 +9,7 @@
 #include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoNewsThreadWidget.h"
 #include "UI/EvoBottomLineWidget.h"
+#include "UI/EvoComparisonPageWidget.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoEdgeCardWidget.h"
 #include "UI/EvoFindTrayWidget.h"
@@ -72,9 +73,6 @@ void UEvoHUDWidget::NativeConstruct()
 	MenuButton->OnClicked.AddUniqueDynamic(this, &ThisClass::OpenMenu);
 	Line->OnPressed.AddUniqueDynamic(this, &ThisClass::OpenShelf);
 	Line->GetSpecies()->OnChosen.AddUniqueDynamic(this, &ThisClass::HandleSpecies);
-	ComparisonClose->OnClicked.AddUniqueDynamic(this, &ThisClass::CloseComparison);
-	GoA->OnClicked.AddUniqueDynamic(this, &ThisClass::FocusA);
-	GoB->OnClicked.AddUniqueDynamic(this, &ThisClass::FocusB);
 	AxisHandle->OnDragged.AddUniqueDynamic(this, &ThisClass::HandleAxis);
 	EdgeCard->OnPressed.AddUniqueDynamic(this, &ThisClass::HandleEdge);
 	News->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleNews);
@@ -83,7 +81,6 @@ void UEvoHUDWidget::NativeConstruct()
 	Banner->OnClosed.AddUniqueDynamic(this, &ThisClass::HandleNewsClosed);
 	for (UWidget* Piece : { static_cast<UWidget*>(AxisHandle.Get()), AxisPill.Get() }) { SetShown(Piece, false); }
 	for (UEvoUserWidget* Read : TArray<UEvoUserWidget*>{ ObjectivePanel, Line, Line->GetSpecies() }) { Read->FollowParent(); }
-	CloseComparison();
 	SetShown(ObservePill, false);
 	ApplyShelf();
 	Super::NativeConstruct();
@@ -229,9 +226,9 @@ void UEvoHUDWidget::ApplyShelf()
 
 // ------------------------------------------------------------------------------------------------ Dialogs
 
-bool UEvoHUDWidget::IsDialogOpen() const { return ComparisonPanel->IsVisible() || Book->IsOpen() || IsPageOpen(); }
+bool UEvoHUDWidget::IsDialogOpen() const { return Book->IsOpen() || IsPageOpen(); }
 
-TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage, LineagePage }; }
+TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage, LineagePage, ComparisonPage }; }
 
 bool UEvoHUDWidget::IsPageOpen() const { return GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen(); }); }
 
@@ -268,7 +265,6 @@ void UEvoHUDWidget::OpenPage(UEvoPageWidget& Page, int32 Subject)
 	const TArray<UEvoPageWidget*> Pages = GetPages();
 	Behind = Pages.FindByPredicate([](const UEvoPageWidget* One) { return One->IsOpen(); });
 	MakeRoom();
-	CloseComparison();
 	Book->Close();
 	if (!Behind) { Trail.Reset(); }
 	else if (*Behind != &Page)
@@ -293,7 +289,6 @@ void UEvoHUDWidget::ClosePages()
 void UEvoHUDWidget::CloseDialogs()
 {
 	ClosePages();
-	CloseComparison();
 	Book->Close();
 }
 
@@ -315,20 +310,14 @@ void UEvoHUDWidget::ShowReport()
 void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
 {
 	MakeRoom();
-	CloseComparison();
 	ClosePages();
 	Book->Show(Page, Subject);
 }
 
 void UEvoHUDWidget::ShowComparison(int32 SpeciesId)
 {
-	if (SpeciesId == INDEX_NONE) { return; }
-	if (bObserving) { ToggleObservation(); }
-	CloseDialogs();
-	CloseShelf();
-	ComparedSpecies = SpeciesId;
-	ComparisonPanel->SetVisibility(ESlateVisibility::Visible);
-	RefreshComparison();
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (Simulation && Simulation->FindSpecies(SpeciesId)) { OpenPage(*ComparisonPage, SpeciesId); }
 }
 
 bool UEvoHUDWidget::CloseDialog()
@@ -343,7 +332,6 @@ bool UEvoHUDWidget::CloseDialog()
 		if (Step.Page.IsValid()) { Step.Page->ShowSubject(Step.Subject); }
 		return true;
 	}
-	if (ComparedSpecies != INDEX_NONE) { CloseComparison(); return true; }
 	if (Book->IsOpen()) { Book->Close(); return true; }
 	if (bObserving) { ToggleObservation(); return true; }
 	return false;
@@ -1257,7 +1245,6 @@ void UEvoHUDWidget::Refresh()
 	const FEvoResearchState& Research = Simulation->GetResearch();
 	SetText(ResearchLabel, Simulation->IsResearchActive() ? LOCTEXT("Research", "Research") : LOCTEXT("BookLabel", "Book of the planet"));
 	SetShown(ResearchDot, Simulation->IsResearchActive() && Research.Choices > 0, ESlateVisibility::HitTestInvisible);
-	if (ComparedSpecies != INDEX_NONE) { RefreshComparison(); }
 	RefreshLegends();
 
 	const bool bDialog = IsDialogOpen() || Controller->IsPauseMenuOpen();
@@ -1302,7 +1289,9 @@ void UEvoHUDWidget::Arrange()
 	const AEvoPlayerController* Controller = GetEvoController();
 	const bool bDialog = IsDialogOpen() || (Controller && Controller->IsPauseMenuOpen());
 	const bool bPage = IsPageOpen();
-	Place(Banner, bPage ? 24.f : IsBusy() ? 108.f : 150.f);
+	const TArray<UEvoPageWidget*> Pages = GetPages();
+	UEvoPageWidget* const* Open = Pages.FindByPredicate([](const UEvoPageWidget* One) { return One->IsOpen(); });
+	Place(Banner, Open ? (*Open)->GetBannerTop() : IsBusy() ? 108.f : 150.f);
 	// Advice and answers: above the line, or above the tools.
 	const float Above = -140.f - (Shelf != EEvoShelf::None ? 114.f : 0.f);
 	const float Width = GetCachedGeometry().GetLocalSize().X;
@@ -1312,13 +1301,11 @@ void UEvoHUDWidget::Arrange()
 	// Over a page: above the animal, on the left.
 	if (bPage)
 	{
-		const TArray<UEvoPageWidget*> Pages = GetPages();
-		UEvoPageWidget* const* Open = Pages.FindByPredicate([](const UEvoPageWidget* One) { return One->IsOpen(); });
 		Lane->SetPosition(FVector2D(FMath::Min(0.f, (Open ? (*Open)->GetBannerLeft() : 24.f) - Spread), Lane->GetPosition().Y));
 	}
 	else { Lane->SetPosition(FVector2D(Legend->HasAppeared() ? FMath::Clamp(40.f + float(Legend->GetDesiredSize().X) + 16.f - Spread, 0.f, FMath::Max(0.f, Spread - 24.f)) : 0.f, Lane->GetPosition().Y)); }
 	// On a narrow screen the trays and the dialogs give way to the small planet.
-	for (const UWidget* One : TArray<const UWidget*>{ Tray, FindTray, LensTray, Book, ComparisonPanel })
+	for (const UWidget* One : TArray<const UWidget*>{ Tray, FindTray, LensTray, Book })
 	{
 		auto* Frame = CastChecked<UCanvasPanelSlot>(One->Slot);
 		const float Wide = Frame->GetAutoSize() ? float(One->GetDesiredSize().X) : float(Frame->GetSize().X);
@@ -1374,95 +1361,6 @@ FText UEvoHUDWidget::DescribeNextMilestone() const
 		: Life.Individuals < Best->Individuals ? FText::Format(LOCTEXT("MilestoneCount", "individuals {0}/{1}"), FText::AsNumber(Life.Individuals), FText::AsNumber(Best->Individuals))
 		: LOCTEXT("MilestoneNatives", "more animals must be born here");
 	return FText::Format(LOCTEXT("NextMilestone", "Next milestone · {0}\n{1}"), Best->DisplayName, Progress);
-}
-
-// ------------------------------------------------------------------------------------------------ Comparison of two populations
-
-void UEvoHUDWidget::CloseComparison()
-{
-	ComparedSpecies = INDEX_NONE;
-	ComparisonPanel->SetVisibility(ESlateVisibility::Collapsed);
-}
-
-void UEvoHUDWidget::FocusA() { if (GetEvoController()) { GetEvoController()->FocusCell(SiteA); } CloseComparison(); }
-void UEvoHUDWidget::FocusB() { if (GetEvoController()) { GetEvoController()->FocusCell(SiteB); } CloseComparison(); }
-
-void UEvoHUDWidget::RefreshComparison()
-{
-	const auto* Sim = GetSimulation();
-	const auto* Species = Sim ? Sim->FindSpecies(ComparedSpecies) : nullptr;
-	if (!Species) { CloseComparison(); return; }
-	FEvoPopulationComparison Pair;
-	const bool bReady = Sim->ComparePopulations(ComparedSpecies, Pair);
-	GoA->SetVisibility(bReady ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-	GoB->SetVisibility(GoA->GetVisibility());
-	SetText(ComparisonTitle, FText::Format(LOCTEXT("CompareSpecies", "Populations of {0}"), Species->Name));
-	if (!bReady)
-	{
-		SetText(ComparisonA, FText::GetEmpty());
-		SetText(ComparisonB, FText::GetEmpty());
-		SetText(ComparisonNotes, LOCTEXT("CompareHelp", "Select Twin colonies in the Lab and click two shores. Or find three members of this species on each of two lands, or inside and outside an experimental zone."));
-		return;
-	}
-	SiteA = Pair.A.HomeCell;
-	SiteB = Pair.B.HomeCell;
-	const float Minutes = (Sim->GetSimTime() - Pair.A.History.Start) / 60.f;
-	auto Describe = [&](const FEvoPopulationGroup& G)
-	{
-		const auto& H = G.History;
-		TArray<FText> Lines;
-		Lines.Add(FText::Format(LOCTEXT("Colony", "{0}  ·  {1} alive"), G.Place, FText::AsNumber(G.Count)));
-		if (G.Count)
-		{
-			Lines.Add(FText::Format(LOCTEXT("LocalClimate", "{0} · {1} °C · moisture {2}"), Sim->GetBiomeSet()->GetBiomeName(G.Biome),
-				FText::AsNumber(FMath::RoundToInt(G.Temperature)), FText::AsPercent(G.Humidity)));
-			Lines.Add(FText::Format(LOCTEXT("Condition", "Mean age {0} s · energy {1} · sick {2}"), FText::AsNumber(FMath::RoundToInt(G.MeanAge)), FText::AsPercent(G.EnergyRatio), FText::AsPercent(G.SickShare)));
-			Lines.Add(FText::Format(LOCTEXT("Demographics", "Generation {0} · {1} young per adult"), FText::AsNumber(FMath::RoundToInt(G.MeanGeneration)), FText::AsNumber(FMath::RoundToFloat(10.f * G.YoungPerAdult) / 10.f)));
-		}
-		if (H.Founders > 0)
-		{
-			if (H.Lived > 0.0)
-			{
-				Lines.Add(FText::Format(LOCTEXT("Experienced", "Mean exposure {0} °C · moisture {1}"),
-					FText::AsNumber(FMath::RoundToInt(H.TemperatureSeconds / H.Lived)), FText::AsPercent(H.HumiditySeconds / H.Lived)));
-			}
-			Lines.Add(FText::Format(LOCTEXT("Survival", "Founders alive {0}/{1} · deaths {2}"), FText::AsNumber(G.SurvivingFounders), FText::AsNumber(H.Founders), FText::AsNumber(H.Deaths)));
-			int32 Cause = INDEX_NONE, Peak = 0;
-			for (const auto& Item : H.DeathsByCause)
-			{
-				if (Item.Value > Peak) { Peak = Item.Value; Cause = Item.Key; }
-			}
-			if (Peak > 0)
-			{
-				Lines.Add(FText::Format(LOCTEXT("LocalMortality", "Main cause · {0} ({1})"), Sim->GetDeathCauseName(Cause), FText::AsNumber(Peak)));
-			}
-			Lines.Add(FText::Format(LOCTEXT("LocalBirths", "Births {0} · {1} per minute"), FText::AsNumber(H.Births), FText::AsNumber(FMath::RoundToFloat(10.f * H.Births / FMath::Max(Minutes, 0.001f)) / 10.f)));
-			float Sum = 0.f;
-			for (const auto& Meal : H.Meals) { Sum += Meal.Value; }
-			TArray<FText> Foods;
-			for (const auto& Meal : H.Meals)
-			{
-				if (Sum <= 0.f || Meal.Value < 0.05f * Sum) { continue; }
-				const auto* Food = Sim->GetFood(Sim->FindFood(Meal.Key));
-				Foods.Add(FText::Format(LOCTEXT("FoodShare", "{0} {1}"), Food ? Food->DisplayName : LOCTEXT("FoodHunting", "Hunting"), FText::AsPercent(Meal.Value / Sum)));
-			}
-			Lines.Add(Foods.IsEmpty() ? LOCTEXT("NoMeals", "No meals recorded yet") : FText::Join(FText::FromString(TEXT(" · ")), Foods));
-		}
-		const auto* Genome = Sim->GetGenomeConfig();
-		for (FName Id : Pair.TopGenes)
-		{
-			const int32 Gene = Genome->FindGene(Id);
-			Lines.Add(FText::Format(LOCTEXT("CompareGene", "{0}  {1}"), Genome->Genes[Gene].DisplayName, FText::AsPercent(G.Genes.Values[Gene])));
-		}
-		return FText::Join(FText::FromString(TEXT("\n")), Lines);
-	};
-	SetText(ComparisonA, Describe(Pair.A));
-	SetText(ComparisonB, Describe(Pair.B));
-	const FText Distance = Pair.A.Count && Pair.B.Count ? FText::Format(LOCTEXT("GeneDistance", "Genetic distance {0} · largest differences shown."), FText::AsNumber(Pair.Divergence))
-		: LOCTEXT("LostColony", "One or both colonies have died out.");
-	const FText Source = Pair.A.History.Founders > 0 ? FText::Format(LOCTEXT("PairNotes", "Since release ({0}) · Energy shares ≥ 5%. Offspring follow the parent giving birth, even after dispersal."), UEvoJournalSubsystem::FormatSimTime(Minutes * 60.f))
-		: LOCTEXT("LocalNotes", "Current residents. Use Twin colonies to track survival, births and diet over time.");
-	SetText(ComparisonNotes, FText::Join(FText::FromString(TEXT("\n")), TArray<FText>{ Distance, Source }));
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -11,5 +11,7 @@ namespace EvoPageTests
 {
 	/** Runs one check by name (first argument). False if the name is not one of them. OutWhy: what is wrong (empty: passed). */
 	bool Run(const TArray<FString>& Args, UEvoHUDWidget& Hud, FString& OutWhy);
+	/** Those of the comparison (EvoCompareTests.cpp). */
+	bool RunCompare(const TArray<FString>& Args, UEvoHUDWidget& Hud, FString& OutWhy);
 }
 #endif

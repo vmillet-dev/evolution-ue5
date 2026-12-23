@@ -459,7 +459,7 @@ namespace EvoInterfaceTests
 				if (TextOf(Large->GetWidgetFromName(bDialog ? TEXT("StripTitle") : TEXT("TitleText"))).IsEmpty() || TextOf(Large->GetWidgetFromName(bDialog ? TEXT("StripKicker") : TEXT("KickerText"))).IsEmpty()) { Why += TEXT("it says nothing; "); }
 				UE_LOG(LogEvolution, Display, TEXT("  interface banner: \"%s\" / \"%s\" / \"%s\""), *TextOf(Large->GetWidgetFromName(TEXT("KickerText"))), *TextOf(Large->GetWidgetFromName(TEXT("TitleText"))), *TextOf(Large->GetWidgetFromName(TEXT("SubtitleText"))));
 				const UPanelWidget* Canvas = Banner->GetParent();
-				for (const TCHAR* Name : { TEXT("AnimalPage"), TEXT("SpeciesPage"), TEXT("LineagePage"), TEXT("ComparisonPanel"), TEXT("Book") })
+				for (const TCHAR* Name : { TEXT("AnimalPage"), TEXT("SpeciesPage"), TEXT("LineagePage"), TEXT("ComparisonPage"), TEXT("Book") })
 				{
 					const auto* Dialog = Hud.GetWidgetFromName(Name);
 					const auto* Other = Dialog ? Cast<UCanvasPanelSlot>(Dialog->Slot) : nullptr;

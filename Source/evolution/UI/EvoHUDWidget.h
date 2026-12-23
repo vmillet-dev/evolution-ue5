@@ -105,7 +105,11 @@ public:
 	/** A page takes the whole screen: the two edges leave it to it. */
 	bool IsPageOpen() const;
 	TArray<UEvoPageWidget*> GetPages() const;
+	/** Its two populations face to face. */
 	void ShowComparison(int32 SpeciesId);
+	class UEvoComparisonPageWidget* GetComparisonPage() const { return ComparisonPage; }
+	/** A page led to the one open. */
+	bool HasWayBack() const { return !Trail.IsEmpty(); }
 	/** Closes the dialog in front, or leaves the observation. False: there was none. */
 	bool CloseDialog();
 
@@ -128,9 +132,6 @@ protected:
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
 
-	UFUNCTION() void CloseComparison();
-	UFUNCTION() void FocusA();
-	UFUNCTION() void FocusB();
 	UFUNCTION() void ToggleResearch();
 	UFUNCTION() void OpenMenu();
 	UFUNCTION() void HandleSpecies(int32 SpeciesId);
@@ -153,7 +154,6 @@ protected:
 	/** The two edges go for a page or for the observation, and come back after. */
 	UFUNCTION() void ApplyEdges();
 	bool IsDialogOpen() const;
-	void RefreshComparison();
 	/** Legends of the map shown: beside the tray of the lenses, or the small one above the small planet. */
 	void RefreshLegends();
 	void Arrange();
@@ -268,15 +268,8 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoAnimalPageWidget> AnimalPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoSpeciesPageWidget> SpeciesPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLineagePageWidget> LineagePage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoComparisonPageWidget> ComparisonPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBookWidget> Book;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ComparisonPanel;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ComparisonClose;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> GoA;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> GoB;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ComparisonTitle;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ComparisonA;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ComparisonB;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ComparisonNotes;
 
 	/** Seconds the mouse rests on a piece before it is explained. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interface", meta = (ClampMin = "0"))
@@ -292,8 +285,6 @@ private:
 	/** Tool in hand at the last refresh: one taken with a key opens its family. */
 	int32 LastTool = INDEX_NONE;
 	bool bObserving = false;
-	int32 ComparedSpecies = INDEX_NONE;
-	int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
 	/** Stakes told by the card (AEvoPlayerController::GetStakesSerial). */
 	int32 ToldStakes = INDEX_NONE;
 	/** Rings on the ground, worked out when the zone changes: only their place on the screen follows the camera. */
