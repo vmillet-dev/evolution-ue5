@@ -124,6 +124,14 @@ namespace EvoStoryWords
 		}
 	}
 
+	/** The rest of a sentence already begun: no capital, unless it is a name. */
+	static FText Rest(const UEvoSimulationSubsystem& Sim, const FText& Line)
+	{
+		const FString Text = Line.ToString();
+		for (const FEvoSpecies& S : Sim.GetAllSpecies()) { if (Text.StartsWith(S.Name.ToString())) { return Line; } }
+		return EvoTell::Small(Line);
+	}
+
 	static FText Told(const FText& A, const FText& B) { return A.IsEmpty() ? B : B.IsEmpty() ? A : FText::Format(LOCTEXT("CommaTwo", "{0}, {1}"), A, B); }
 }
 
@@ -252,14 +260,14 @@ bool EvoChronicleTell::Read(const UObject* WorldContext, const UEvoSimulationSub
 		FEvoNews News;
 		Say(Sim, Event, News);
 		Card.Title = News.Title;
-		Card.Line = Told(Delay(Event.Time - After), News.Line);
+		Card.Line = Told(Delay(Event.Time - After), Rest(Sim, News.Line));
 		Card.Sign = SignOf(Event, News);
 		// A first keeps its own name and pictogram: the news tell it through the event that brought it, which is already there.
 		const FEvoFirstRecord* Record = Event.Type == EEvoEventType::HistoricFirst ? State.Firsts.FindByPredicate([&Event](const FEvoFirstRecord& F) { return F.EventId == Event.Id; }) : nullptr;
 		if (const FEvoFirstDefinition* Known = Record && Definition ? Definition->FindFirst(Record->Id) : nullptr)
 		{
 			Card.Title = EvoTell::Capital(Known->Title);
-			Card.Line = Told(Delay(Event.Time - After), Known->Sentence);
+			Card.Line = Told(Delay(Event.Time - After), EvoTell::Small(Known->Sentence));
 			if (UTexture2D* Own = UEvoUIStyle::Get().FindSign(Known->Sign)) { Card.Sign = Own; }
 		}
 		Card.SpeciesId = News.SpeciesId;
@@ -361,7 +369,8 @@ bool EvoChronicleTell::Read(const UObject* WorldContext, const UEvoSimulationSub
 		const int32 There = Gesture->Before.Grazers + Gesture->Before.Hunters;
 		Out.Facts = FText::Format(LOCTEXT("GestureFacts", "{0}. {1}"), Where, There > 0 ? FText::Format(LOCTEXT("LivedThere", "{0} {0}|plural(one=animal lived there.,other=animals lived there.)"), There) : LOCTEXT("NobodyThere", "Nobody lived there."));
 		TArray<const FEvoFollowUp*> Direct, After;
-		for (const FEvoFollowUp& F : Gesture->FollowUps) { (F.Time - Gesture->Time < 1.f ? Direct : After).Add(&F); }
+		// Its own doing: what the strokes changed at once. An event of the same second is only of the same second.
+		for (const FEvoFollowUp& F : Gesture->FollowUps) { (F.Time - Gesture->Time < 1.f && F.Quantity != EEvoTracked::Event && F.Certainty == EEvoLinkCertainty::Established ? Direct : After).Add(&F); }
 		After.StableSort([](const FEvoFollowUp& A, const FEvoFollowUp& B) { return A.Certainty != B.Certainty ? A.Certainty < B.Certainty : A.Time < B.Time; });
 		auto LeastOf = [Definition](EEvoTracked Quantity) { return !Definition ? 0.f : Quantity == EEvoTracked::Temperature ? Definition->DegreesThreshold : Definition->ShareThreshold; };
 		auto Add = [&](const FEvoFollowUp& F, int32 Column, int32 From)
@@ -384,6 +393,7 @@ bool EvoChronicleTell::Read(const UObject* WorldContext, const UEvoSimulationSub
 			Out.Cards.Add(MoveTemp(Card));
 		};
 		// The simulation lists what a stroke did to the sea, the grass and the soil; the air is only in its samples.
+		TArray<TPair<EEvoTracked, int32>> Heads;
 		for (const EEvoTracked Quantity : { EEvoTracked::Humidity, EEvoTracked::Temperature })
 		{
 			if (FMath::Abs(GetStroke(*Gesture, Quantity)) < FMath::Max(0.01f, LeastOf(Quantity))) { continue; }
@@ -396,12 +406,27 @@ bool EvoChronicleTell::Read(const UObject* WorldContext, const UEvoSimulationSub
 			Now.Before = (bWet ? Gesture->Before.Humidity : Gesture->Before.Temperature) * Inverse;
 			Now.After = (bWet ? Gesture->After.Humidity : Gesture->After.Temperature) * Inverse;
 			Add(Now, 0, INDEX_NONE);
+			if (!Out.Cards.IsEmpty()) { Heads.Emplace(Quantity, Out.Cards.Num() - 1); }
 		}
-		for (const FEvoFollowUp* F : Direct) { Add(*F, 0, INDEX_NONE); }
-		// Without a direct effect, what came later stands in its place.
-		const int32 Head = Out.Cards.IsEmpty() ? INDEX_NONE : 0;
-		const int32 Column = Head == INDEX_NONE ? 0 : 1;
-		for (const FEvoFollowUp* F : After) { Add(*F, Column, Head); }
+		for (const FEvoFollowUp* F : Direct)
+		{
+			const int32 Before = Out.Cards.Num();
+			Add(*F, 0, INDEX_NONE);
+			if (Out.Cards.Num() > Before) { Heads.Emplace(F->Quantity, Before); }
+		}
+		// Without a direct effect, what came later stands in its place. Otherwise it hangs from the one most like it: the same quantity, the weather for the plants, the
+		// dead and the pasture for the living.
+		auto HeadOf = [&Heads](EEvoTracked Quantity) -> int32
+		{
+			using EQ = EEvoTracked;
+			TArray<EQ, TInlineAllocator<8>> Likes = { Quantity };
+			if (Quantity == EQ::Grass || Quantity == EQ::Trees || Quantity == EQ::Fertility) { Likes.Append({ EQ::Humidity, EQ::Temperature, EQ::Fertility, EQ::Water }); }
+			else if (Quantity == EQ::Grazers || Quantity == EQ::Hunters || Quantity == EQ::Event) { Likes.Append({ EQ::Victims, EQ::Grass, EQ::Water, EQ::Lands, EQ::Temperature, EQ::Humidity }); }
+			else { Likes.Append({ EQ::Water, EQ::Trees }); }
+			for (const EQ Like : Likes) { for (const TPair<EQ, int32>& One : Heads) { if (One.Key == Like) { return One.Value; } } }
+			return Heads.IsEmpty() ? INDEX_NONE : Heads[0].Value;
+		};
+		for (const FEvoFollowUp* F : After) { Add(*F, Heads.IsEmpty() ? 0 : 1, HeadOf(F->Quantity)); }
 		const int32 Known = Out.Cards.Num();
 		for (int32 I = 0; I < Known; ++I) { if (Out.Cards[I].Moment != INDEX_NONE && Out.Cards[I].Column < 2) { if (const int32 Which = EventOf(Out.Cards[I], Sim); Which != INDEX_NONE) { Follow(Which, Gesture->Time, Out.Cards[I].Column + 1, I, 1); } } }
 		if (Definition && Definition->Looks.IsValidIndex(Gesture->Looks))

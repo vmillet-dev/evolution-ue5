@@ -39,6 +39,9 @@ public:
 	bool IsZoomed() const { return Zoomed != INDEX_NONE; }
 
 	static constexpr int32 HillSteps = 240;
+	static constexpr int32 MaxCards = 9;
+	/** As many discs as the widest line can hold side by side. */
+	static constexpr int32 MaxFaces = 48;
 
 protected:
 	virtual void NativeConstruct() override;
@@ -83,8 +86,6 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> FilterList;
 
 private:
-	static constexpr int32 MaxCards = 9;
-	static constexpr int32 MaxFaces = 14;
 	void ReadHistory();
 	void ReadStory();
 	void SeatCards();

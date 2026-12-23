@@ -22,6 +22,7 @@
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoNames.h"
 #include "UI/EvoPlanetViewWidget.h"
+#include "UI/EvoPortraitDisc.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoIdeasPageWidget.h"
 #include "UI/EvoNewsSubsystem.h"
@@ -37,12 +38,13 @@
 namespace EvoBookTests
 {
 	/** Choices given, then spent on the ideas of the moment: a game some way along, for the captures. */
-	static FAutoConsoleCommandWithWorldAndArgs ResearchCommand(TEXT("evo.Research"), TEXT("evo.Research <choices> [spent]: gives choices of research, spends some on the ideas that would serve the most"),
+	static FAutoConsoleCommandWithWorldAndArgs ResearchCommand(TEXT("evo.Research"), TEXT("evo.Research <choices> [spent]: gives choices of research, spends some on the ideas that would serve the most; evo.Research =<n>: that many wait, no more"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* Sim = UEvoSimulationSubsystem::Get(World);
 			if (!Sim || !Sim->HasWorld() || !Sim->IsResearchActive()) { UE_LOG(LogEvolution, Error, TEXT("evo.Research: this game has no tree")); return; }
-			const int32 Given = Args.IsEmpty() ? 1 : FCString::Atoi(*Args[0]), Spent = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 0;
+			const bool bExactly = !Args.IsEmpty() && Args[0].StartsWith(TEXT("="));
+			const int32 Given = Args.IsEmpty() ? 1 : bExactly ? FCString::Atoi(*Args[0].RightChop(1)) - Sim->GetResearch().Choices : FCString::Atoi(*Args[0]), Spent = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 0;
 			Sim->DevGrantChoices(Given);
 			FEvoReasonReader Reader;
 			FString Told;
@@ -192,6 +194,19 @@ namespace EvoBookTests
 		const FEvoStory& Story = View.GetStory();
 		if (!Moments.IsEmpty() && !Story.IsValid()) { Why += TEXT("nothing is told; "); }
 		if (Story.IsValid() && Said(View, TEXT("TitleText")) != Story.Title.ToString()) { Why += TEXT("another title; "); }
+		int32 Blank = 0, Faces = 0;
+		for (int32 I = 0; I < View.GetLine()->GetMoments().Num() && I < Moments.Num(); ++I)
+		{
+			FVector2D Centre;
+			float Size;
+			if (View.GetLine()->GetDisc(I, Centre, Size) && !Moments[I].Sign) { ++Blank; }
+		}
+		for (int32 I = 0; I < UEvoChronicleViewWidget::MaxFaces; ++I)
+		{
+			const auto* Face = Cast<UEvoPortraitDisc>(const_cast<UEvoChronicleViewWidget&>(View).GetWidgetFromName(*FString::Printf(TEXT("Face%d"), I)));
+			Faces += Face && Face->IsVisible() && Face->IsShown();
+		}
+		if (Blank != Faces) { Why += FString::Printf(TEXT("%d discs without a pictogram, %d portraits; "), Blank, Faces); }
 		int32 Discs = 0, Shown = INDEX_NONE;
 		for (int32 I = 0; I < View.GetLine()->GetMoments().Num(); ++I)
 		{
@@ -215,6 +230,15 @@ namespace EvoBookTests
 		{
 			FEvoStory One;
 			if (!EvoChronicleTell::Read(&Hud, Sim, G.EventId, One)) { Why += TEXT("a gesture is not told; "); continue; }
+			// A card hangs from what the gesture did itself, or from the event the simulation says it came out of: never from a mere coincidence.
+			for (const FEvoStoryCard& Card : One.Cards)
+			{
+				const FEvoStoryCard* Parent = One.Cards.IsValidIndex(Card.From) ? &One.Cards[Card.From] : nullptr;
+				if (Parent && (Parent->Moment == INDEX_NONE ? Parent->Certainty : Card.Certainty) != EEvoLinkCertainty::Established)
+				{
+					Why += FString::Printf(TEXT("%s: \"%s\" would come out of \"%s\"; "), *G.Label.ToString(), *Card.Title.ToString(), *Parent->Title.ToString());
+				}
+			}
 			const float Dried = (G.After.Humidity - G.Before.Humidity) / FMath::Max(1, G.After.Cells);
 			const UTexture2D* Drop = UEvoUIStyle::Get().FindSign(TEXT("Drop"));
 			int32 AtOnce = 0, Later = 0;

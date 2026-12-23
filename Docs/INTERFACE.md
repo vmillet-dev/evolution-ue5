@@ -488,7 +488,7 @@ Pièges :
 - [x] 3.3 La chronique : l'histoire en collines, et ce qui a suivi un geste.
 - [x] 3.4 La collection : une case par espèce, les héros de la planète, les premières fois.
 - [x] 3.5 Ta planète, avec son nom : le vrai monde vu de loin, les buts, les parties jouées ici.
-- [ ] 3.6 Clore.
+- [x] 3.6 Clore.
 
 *Fait (3.1) :* le livre est une page comme les autres (`UEvoBookWidget`, arbres dans `EvoBookBuilder.cpp`) : une barre, quatre onglets, une vue par onglet (`UEvoBookViewWidget`) qui garde ce qu'elle regardait. La recherche (`UEvoResearchViewWidget`)
 montre les 22 pistes d'un seul coup, sur quatre branches autour d'un tronc, et les 11 découvertes sur l'horizon : une fibre par piste monte du sol, aucune n'en croise une autre, celle qu'on regarde est éclairée. Un disque plein est ouvert, un bord
@@ -528,6 +528,12 @@ les buts (atteints, en cours avec leur jauge, en bonus, à venir) ; à droite le
 pour tout le monde. Contrôles : `-Checks interface_planet` (`evo.CheckUI planet|planetnames|whole keep|far|back`), `evo.StartGame <graine> [free]`, `evo.KeepGame`.
 *Règles choisies :* le bilan de défi à 40 et 39 animaux : le but garde le nombre du jour où le défi s'est décidé (39 sur 40), le bas de la page dit ceux de maintenant. Un défi décidé puis rechargé ne peut plus atteindre son but après coup. Un nom de planète n'est jamais un mot ni un prénom. Les
 anciennes pages de texte du livre (`UEvoBookTextWidget`, `WBP_BookText`) sont supprimées. Chaque lancement de script a ses propres emplacements de sauvegarde, effacés à la fin.
+
+*Fait (3.6) :* les six planches du lot se refont d'un coup, dans le même monde, par `-Checks interface_boards3` ; elles sont dans [Docs/UI/Lot3](UI/Lot3), et les paires planche et jeu dans `Saved/UI/lot-3`. Ce monde (graine 2026, douze espèces en 55 minutes) a montré ce que les précédents
+cachaient dans la chronique, corrigé ici : des disques vides au-delà de quatorze portraits (48 maintenant) ; une disparition survenue par hasard dans la même seconde qu'un geste, prise pour son effet, et tout le reste accroché à elle (seul ce que le geste a changé lui-même ouvre la chaîne, et
+chaque suite part de l'effet qui lui ressemble) ; dix ères à la file, un seul titre lisible (petits titres sur trois rangs). Une même barre de défilement, fine, pour toutes les pages. Contrôles : 27 passages sans échec avant ces corrections, puis de nouveau la chronique, la recherche, les idées et
+les planches dans toutes les formes. `TestSaves.ps1` relit les versions 2 à 17, `camera_check.txt` confirme que le dessin ne change pas la simulation, le banc est identique à `I34` sur 30 parties. Coût, seul sur la machine, avec 2 000 animaux : 3,98 ms par image sans page, 4,25 recherche, 3,94 chronique, 3,91 collection, 4,66 votre planète (le monde entier est à l'écran).
+*Reste au propriétaire :* jouer avec le livre, et dire si le nom calculé de sa planète lui va avant qu'on puisse le changer (étape 4.2).
 
 ### Lot 4 : hors partie
 

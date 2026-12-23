@@ -27,4 +27,8 @@ evo.Book collection
 wait 3
 evo.FrameCost 3 2000 1
 wait 6.5
+evo.Book planet
+wait 4
+evo.FrameCost 3 2000 1
+wait 6.5
 evo.Quit

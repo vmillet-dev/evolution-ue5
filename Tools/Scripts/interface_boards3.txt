@@ -4,16 +4,16 @@ wait 2
 evo.AutoPause 0
 evo.FreeEvolution 0
 # Two shorter games on the same planet, for the page that compares them.
-evo.StartGame 8919
+evo.StartGame 2026
 evo.GrowTree 420
 evo.KeepGame
-evo.StartGame 8919
+evo.StartGame 2026
 evo.GrowTree 900
 evo.KeepGame
-# The game of the captures: ten nodes open, fifty minutes, gestures.
-evo.StartGame 8919
-evo.Research 12 10
-evo.BenchRun 40 5
+# The game of the captures: twelve nodes open, an hour, gestures.
+evo.StartGame 2026
+evo.Research 14 12
+evo.BenchRun 45 5
 evo.Gallery close
 evo.Speed 0
 evo.Power 7 herd 3
@@ -24,7 +24,9 @@ evo.Power 6 herd 2
 evo.Skip 200
 evo.Gallery close
 evo.News clear
-evo.Research 1
+# A few of the choices earned meanwhile are spent; one waits.
+evo.Research 0 4
+evo.Research =1
 evo.Book research
 wait 2
 evo.CheckUI tree

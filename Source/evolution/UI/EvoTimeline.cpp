@@ -25,6 +25,9 @@ public:
 	}
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(0., 0.); }
 
+	/** Rows of small titles, for eras too narrow for a large one. */
+	static constexpr int32 NameRows = 3;
+
 	/** Everything the painting needs, worked out for a size of the widget. */
 	struct FWords
 	{
@@ -43,8 +46,9 @@ public:
 		/** Discs: centre and diameter (0: a dot on the curve). */
 		TArray<FVector2f> Centres;
 		TArray<float> Sizes;
-		TArray<bool> Named;
-		FSlateFontInfo TitleFont, LineFont, TickFont;
+		/** Title of each era: INDEX_NONE under the mouse only, 0 large, with its date; from 1 on small, on that row. */
+		TArray<int32> Named;
+		FSlateFontInfo TitleFont, LineFont, TickFont, SmallFont;
 		float TitleHeight = 0.f, LineHeight = 0.f;
 	};
 	mutable FLayout Kept;
@@ -168,11 +172,25 @@ public:
 		// The titles of the eras, when there is room before the next one.
 		Kept.TitleFont = UEvoUIStyle::Get().MakeFont(26.f + (Kept.TitleFont.Size - UEvoUIStyle::Get().Body * 0.75f) / 0.75f, EEvoFontWeight::Medium);
 		Kept.TitleHeight = Measure.GetMaxCharacterHeight(Kept.TitleFont) + 1.f;
+		Kept.SmallFont = UEvoUIStyle::Get().MakeFont(UEvoUIStyle::Get().Label + (Kept.LineFont.Size - UEvoUIStyle::Get().Caption * 0.75f) / 0.75f);
+		TArray<FVector2f> Rows[1 + NameRows];
 		for (int32 B = 0; B < T.Bands.Num(); ++B)
 		{
 			const float From = ToX(T, T.Bands[B].From), To = T.Bands.IsValidIndex(B + 1) ? ToX(T, T.Bands[B + 1].From) : Size.X;
 			const float Wide = FMath::Max(Measure.Measure(T.Bands[B].Title, Kept.TitleFont).X, Measure.Measure(T.Bands[B].Line, Kept.LineFont).X);
-			Kept.Named.Add(To > T.Start && To - From > Wide + (B == 0 || From <= 1.f ? 60.f : 36.f));
+			const bool bLarge = To > T.Start && To - From > Wide + (B == 0 || From <= 1.f ? 60.f : 36.f);
+			Kept.Named.Add(bLarge ? 0 : INDEX_NONE);
+			if (bLarge) { Rows[0].Add(FVector2f(From, From + (From <= 1.f ? 48.f : 24.f) + Wide)); }
+		}
+		// Eras that follow one another too fast: small titles on a few rows, each as far as the next one of its row.
+		for (int32 B = 0; B < T.Bands.Num(); ++B)
+		{
+			const float From = ToX(T, T.Bands[B].From);
+			if (Kept.Named[B] != INDEX_NONE || (T.Bands.IsValidIndex(B + 1) && T.Bands[B + 1].From <= T.Start) || T.Bands[B].From >= T.End) { continue; }
+			const FVector2f Own(FMath::Max(From, 0.f), FMath::Max(From, 0.f) + 14.f + Measure.Measure(T.Bands[B].Title, Kept.SmallFont).X);
+			auto Meets = [&Own](const FVector2f& Other) { return Own.X < Other.Y + 10.f && Other.X < Own.Y + 10.f; };
+			if (Own.Y > Size.X - 6.f || Rows[0].ContainsByPredicate(Meets)) { continue; }
+			for (int32 Row = 1; Row <= NameRows && Kept.Named[B] == INDEX_NONE; ++Row) { if (!Rows[Row].ContainsByPredicate(Meets)) { Kept.Named[B] = Row; Rows[Row].Add(Own); } }
 		}
 		const float Ceiling = 25.f + Kept.TitleHeight + Kept.LineHeight + 14.f;
 		TArray<int32> Placed;
@@ -236,7 +254,8 @@ public:
 				const float X = ToX(*T, Band.From);
 				const bool bEdge = X <= 1.f;
 				if (!bEdge && Band.From < T->End) { Box(FVector2f(X, 25.f), FVector2f(1.5f, Kept.Bottom - 25.f), Plain, UEvoUIStyle::WithAlpha(Look.Ivory, B == HotBand ? 0.55f : 0.3f), Above); }
-				if (!Kept.Named.IsValidIndex(B) || !Kept.Named[B]) { continue; }
+				if (!Kept.Named.IsValidIndex(B) || Kept.Named[B] == INDEX_NONE) { continue; }
+				if (Kept.Named[B] > 0) { Text(FVector2f(FMath::Max(X, 0.f) + 12.f, 23.f + 25.f * (Kept.Named[B] - 1)), Band.Title, Kept.SmallFont, B == HotBand ? Look.Ivory : Look.Quiet, Above + 1); continue; }
 				Text(FVector2f(X + (bEdge ? 48.f : 24.f), 25.f), Band.Title, Kept.TitleFont, Look.Ivory, Above + 1);
 				Text(FVector2f(X + (bEdge ? 48.f : 24.f), 25.f + Kept.TitleHeight), Band.Line, Kept.LineFont, Look.Quiet, Above + 1);
 			}
@@ -456,7 +475,7 @@ void UEvoTimeline::SetTicks(TArray<FEvoTimeTick>&& InTicks) { Ticks = MoveTemp(I
 void UEvoTimeline::SetBands(TArray<FEvoTimeBand>&& InBands) { Bands = MoveTemp(InBands); Changed(); }
 void UEvoTimeline::SetChosen(int32 Id) { if (Id != Chosen) { Chosen = Id; Changed(); } }
 int32 UEvoTimeline::GetHot() const { return Drawing ? Drawing->GetHot() : INDEX_NONE; }
-bool UEvoTimeline::IsBandNamed(int32 Band) const { return Drawing && Drawing->Kept.Named.IsValidIndex(Band) && Drawing->Kept.Named[Band]; }
+bool UEvoTimeline::IsBandNamed(int32 Band) const { return Drawing && Drawing->Kept.Named.IsValidIndex(Band) && Drawing->Kept.Named[Band] != INDEX_NONE; }
 float UEvoTimeline::TimeAt(float X) const { return Drawing ? FMath::Lerp(Start, End, FMath::Clamp((X - Drawing->Kept.Left) / FMath::Max(Drawing->Kept.Right - Drawing->Kept.Left, 1.f), 0.f, 1.f)) : Start; }
 
 bool UEvoTimeline::GetDisc(int32 Moment, FVector2D& OutCentre, float& OutSize) const

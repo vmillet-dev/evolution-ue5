@@ -106,8 +106,7 @@ void FEvoContentBuilder::BuildBook()
 				FEvoGlass::Put(Holder, W.Sign(*Numbered(TEXT("WhySign"), I), nullptr, 32.f, S.Ivory), HAlign_Left, VAlign_Center, FMargin(6, 0, 0, 0));
 				Frame->AddChild(Holder);
 				F::AddH(Row, Frame);
-				UTextBlock* Text = W.Say(*Numbered(TEXT("WhyText"), I), FText::GetEmpty(), S.Body, S.Ivory);
-				Text->SetAutoWrapText(true);
+				UTextBlock* Text = W.Say(*Numbered(TEXT("WhyText"), I), FText::GetEmpty(), S.Body, S.Ivory, Weight::Regular, ETextJustify::Left, Inner - 66.f);
 				F::AddH(Row, Text, FMargin(0.f), true);
 				USizeBox* Line = W.Make<USizeBox>(*Numbered(TEXT("WhyRow"), I));
 				Line->SetMinDesiredHeight(44.f);
@@ -116,8 +115,7 @@ void FEvoContentBuilder::BuildBook()
 			}
 			auto* Price = W.Make<UHorizontalBox>(TEXT("PriceRow"));
 			F::AddH(Price, W.Sign(nullptr, TEXT("Steady"), 21.f, S.Ember), FMargin(0, 2, 12, 0), false, VAlign_Top);
-			UTextBlock* Cost = W.Say(TEXT("PriceText"), FText::GetEmpty(), S.Label, S.Ember);
-			Cost->SetAutoWrapText(true);
+			UTextBlock* Cost = W.Say(TEXT("PriceText"), FText::GetEmpty(), S.Label, S.Ember, Weight::Regular, ETextJustify::Left, Inner - 42.f);
 			F::AddH(Price, Cost, FMargin(0.f), true);
 			F::AddV(Words, Price, FMargin(0, 8, 0, 0));
 			F::AddV(Words, W.PressText(TEXT("ChooseButton"), FText::GetEmpty(), EEvoButtonLook::Solid, Inner, 56.f, 21.f, TEXT("ChooseText")), FMargin(0, 14, 0, 0));
@@ -169,7 +167,7 @@ void FEvoContentBuilder::BuildBook()
 			UEvoTimeline* Line = W.Make<UEvoTimeline>(TEXT("Line"));
 			Line->bDiscs = true;
 			F::AddCanvas(Root, Line, Across, FVector2D(0.f, 0.f), FMargin(0.f, 93.f, 0.f, 519.f), false);
-			for (int32 I = 0; I < 14; ++I) { F::AddCanvas(Root, W.Portrait(*Numbered(TEXT("Face"), I), 41.f, false), LeftTop, FVector2D(0.5f, 0.5f), FMargin(100.f, 300.f, 0.f, 0.f), true); }
+			for (int32 I = 0; I < UEvoChronicleViewWidget::MaxFaces; ++I) { F::AddCanvas(Root, W.Portrait(*Numbered(TEXT("Face"), I), 41.f, false), LeftTop, FVector2D(0.5f, 0.5f), FMargin(100.f, 300.f, 0.f, 0.f), true); }
 
 			UCanvasPanel* Part = W.Make<UCanvasPanel>(TEXT("StoryPart"));
 			F::AddCanvas(Root, Part, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
@@ -533,14 +531,12 @@ void FEvoContentBuilder::BuildBook()
 				FEvoGlass::Put(Sign, W.Sign(*Numbered(TEXT("WhySign"), I), nullptr, 34.f, S.Ivory), HAlign_Left, VAlign_Center);
 				Holder->AddChild(Sign);
 				F::AddH(Why, Holder);
-				UTextBlock* Reason = W.Say(*Numbered(TEXT("WhyText"), I), FText::GetEmpty(), S.Body, S.Ivory);
-				Reason->SetAutoWrapText(true);
+				UTextBlock* Reason = W.Say(*Numbered(TEXT("WhyText"), I), FText::GetEmpty(), S.Body, S.Ivory, Weight::Regular, ETextJustify::Left, Inner - 56.f);
 				F::AddH(Why, Reason, FMargin(0.f), true);
 				F::AddV(Above, Why);
 				auto* Price = W.Make<UHorizontalBox>(*Numbered(TEXT("PriceRow"), I));
 				F::AddH(Price, W.Sign(nullptr, TEXT("Steady"), 21.f, S.Ember), FMargin(4, 2, 14, 0), false, VAlign_Top);
-				UTextBlock* Cost = W.Say(*Numbered(TEXT("PriceText"), I), FText::GetEmpty(), S.Label, S.Ember);
-				Cost->SetAutoWrapText(true);
+				UTextBlock* Cost = W.Say(*Numbered(TEXT("PriceText"), I), FText::GetEmpty(), S.Label, S.Ember, Weight::Regular, ETextJustify::Left, Inner - 47.f);
 				F::AddH(Price, Cost, FMargin(0.f), true);
 				F::AddV(Above, Price, FMargin(0, 12, 0, 0));
 				F::AddV(Above, W.Size(W.Make<UOverlay>(), 10.f, 54.f + 32.f + 22.f));
