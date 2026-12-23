@@ -4,6 +4,7 @@
 #include "EvoGlass.h"
 #include "EvoPagePieces.h"
 #include "UI/EvoBirthPageWidget.h"
+#include "UI/EvoSilencePageWidget.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoUIStyle.h"
@@ -92,6 +93,67 @@ void FEvoContentBuilder::BuildMoments()
 			F::AddV(Page, Orders, FMargin(0, 52, 0, 0));
 			F::AddCanvas(Meeting, Page, RightTop, FVector2D(1.f, 0.f), FMargin(-130.f, 150.f, 0.f, 0.f), true);
 			F::AddCanvas(Root, Meeting, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+
+	// ---------------------------------------------------------------- Nothing lives any more (board "PlaneteMorte")
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_SilencePage")), UEvoSilencePageWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			UBorder* Veil = W.Make<UBorder>();
+			Veil->SetBrush(UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(FLinearColor::FromSRGBColor(FColor(6, 16, 19)), 0.5f), 0.f));
+			Veil->SetVisibility(ESlateVisibility::Visible);
+			F::AddCanvas(Root, Veil, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Root, W.Bar(TEXT("Shade"), 10.f, 10.f, FLinearColor::White), Foot, FVector2D(0.f, 1.f), FMargin(0.f, 0.f, 0.f, 820.f), false);
+			auto* Said = W.Make<UVerticalBox>();
+			F::AddV(Said, W.Say(TEXT("TitleText"), LOCTEXT("Silence", "The planet has fallen silent"), 100.f, S.Ivory, Weight::Regular, ETextJustify::Center), FMargin(0.f), HAlign_Center);
+			F::AddV(Said, W.Say(TEXT("FarewellText"), FText::GetEmpty(), 24.f, S.Ivory, Weight::Regular, ETextJustify::Center, 1300.f), FMargin(0, 18, 0, 0), HAlign_Center);
+			F::AddCanvas(Root, Said, CentreTop, FVector2D(0.5f, 0.f), FMargin(0.f, 200.f, 0.f, 0.f), true);
+			const float Places[] = { 0.203f, 0.5f, 0.797f };
+			for (int32 I = 0; I < UEvoSilencePageWidget::MaxSteps; ++I)
+			{
+				auto* Step = W.Make<UVerticalBox>(*Numbered(TEXT("Step"), I));
+				auto* Disc = W.Make<UOverlay>();
+				UBorder* Ring = W.Make<UBorder>();
+				Ring->SetBrush(UEvoUIStyle::MakeBox(S.Night.CopyWithNewOpacity(1.f), 38.f, S.Quiet, 1.5f));
+				FEvoGlass::Stretch(Disc->AddChildToOverlay(Ring));
+				FEvoGlass::Put(Disc, W.Sign(*Numbered(TEXT("StepSign"), I), TEXT("Hourglass"), 38.f, S.Ivory), HAlign_Center, VAlign_Center);
+				FEvoGlass::Put(Disc, W.Portrait(*Numbered(TEXT("StepPortrait"), I), 68.f, false), HAlign_Center, VAlign_Center);
+				F::AddV(Step, W.Size(Disc, 76.f, 76.f, *Numbered(TEXT("StepDisc"), I)), FMargin(0.f), HAlign_Center);
+				F::AddV(Step, W.Say(*Numbered(TEXT("StepTitle"), I), FText::GetEmpty(), 25.f, S.Ivory, Weight::Medium, ETextJustify::Center, 400.f), FMargin(0, 24, 0, 0), HAlign_Center);
+				F::AddV(Step, W.Say(*Numbered(TEXT("StepLine"), I), FText::GetEmpty(), 19.f, S.Quiet, Weight::Regular, ETextJustify::Center, 380.f), FMargin(0, 8, 0, 0), HAlign_Center);
+				F::AddCanvas(Root, W.Size(Step, 400.f, 0.f), FAnchors(Places[I], 0.f), FVector2D(0.5f, 0.f), FMargin(0.f, 520.f, 0.f, 0.f), true);
+			}
+			auto* Doors = W.Make<UHorizontalBox>();
+			for (int32 I = 0; I < UEvoSilencePageWidget::MaxDoors; ++I)
+			{
+				// The first one is the only light of the page.
+				const EEvoButtonLook Look = I == 0 ? EEvoButtonLook::Solid : EEvoButtonLook::Line;
+				const FLinearColor Ink = S.GetLabelColour(Look), Under = I == 0 ? FLinearColor::FromSRGBColor(FColor(44, 62, 67)) : S.Quiet;
+				auto* Door = W.Make<UHorizontalBox>();
+				F::AddH(Door, W.Sign(*Numbered(TEXT("DoorSign"), I), TEXT("Globe"), 44.f, Ink), FMargin(0, 0, 28, 0));
+				auto* Words = W.Make<UVerticalBox>();
+				UTextBlock* Title = W.Say(*Numbered(TEXT("DoorTitle"), I), FText::GetEmpty(), 25.f, Ink, Weight::Medium);
+				Title->SetAutoWrapText(true);
+				F::AddV(Words, Title);
+				UTextBlock* Line = W.Say(*Numbered(TEXT("DoorLine"), I), FText::GetEmpty(), 18.f, Under);
+				Line->SetAutoWrapText(true);
+				F::AddV(Words, Line, FMargin(0, 7, 0, 0));
+				F::AddH(Door, Words, FMargin(0.f), true);
+				UEvoIdButton* Press = PressId(W, *Numbered(TEXT("Door"), I), Door, Look, FMargin(34.f, 14.f));
+				if (UButtonSlot* Inside = Cast<UButtonSlot>(Door->Slot)) { Inside->SetHorizontalAlignment(HAlign_Fill); }
+				USizeBox* Size = W.Size(Press, 540.f, 0.f, *Numbered(TEXT("DoorSize"), I));
+				Size->SetMinDesiredHeight(150.f);
+				F::AddH(Doors, Size, FMargin(I ? 40.f : 0.f, 0, 0, 0), false, VAlign_Fill);
+			}
+			F::AddCanvas(Root, Doors, FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -70.f, 0.f, 0.f), true);
+			F::AddCanvas(Root, W.Say(TEXT("RefusalText"), FText::GetEmpty(), 19.f, S.Ember, Weight::Regular, ETextJustify::Center, 1300.f), FAnchors(0.5f, 1.f), FVector2D(0.5f, 1.f), FMargin(0.f, -240.f, 0.f, 0.f), true);
+			BackWay(W, Root);
 			W.SetRoot(Root);
 			W.Finish();
 		}

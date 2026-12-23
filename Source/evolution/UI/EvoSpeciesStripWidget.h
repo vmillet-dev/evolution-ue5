@@ -15,6 +15,7 @@ class UTexture2D;
 struct FEvoSpeciesReading;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoChoiceEvent, int32, Index);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FEvoAskedEvent);
 
 /** One species: portrait, number and trend, in ember when it is in danger. The last place can say how many others live instead. */
 UCLASS(Abstract)
@@ -76,6 +77,10 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|UI")
 	FEvoChoiceEvent OnChosen;
 
+	/** Nothing lives any more, and the player asks what can be done. */
+	UPROPERTY(BlueprintAssignable, Category = "Evolution|UI")
+	FEvoAskedEvent OnAsked;
+
 	void SetChosen(int32 SpeciesId) { Chosen = SpeciesId; }
 	/** Places the line has room for, the one of the others included. */
 	void SetRoom(int32 Places) { Room = Places; }
@@ -97,10 +102,13 @@ protected:
 	virtual void NativeOnMouseEnter(const FGeometry& Geometry, const FPointerEvent& Event) override { Super::NativeOnMouseEnter(Geometry, Event); bUnderMouse = true; }
 	virtual void NativeOnMouseLeave(const FPointerEvent& Event) override { Super::NativeOnMouseLeave(Event); bUnderMouse = false; }
 	UFUNCTION() void HandleCell(int32 SpeciesId) { OnChosen.Broadcast(SpeciesId); }
+	UFUNCTION() void HandleEmpty() { OnAsked.Broadcast(); }
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UHorizontalBox> CellBox;
 	/** Shown when nothing lives. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> EmptyText;
+	/** Around it: what now? Only once something has lived here. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> EmptyButton;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Species")
 	TSubclassOf<UEvoSpeciesCellWidget> CellClass;

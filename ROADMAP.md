@@ -1743,7 +1743,7 @@ Premier lot fusionné dans `main` le 22/12/2026. Lots suivants, d'une traite sur
   avec les suites d'un geste et leur certitude ; une vitrine par espèce, les héros et les premières fois ; votre planète, avec son nom, vue de loin derrière la page. 6 captures dans `Docs/UI/Lot3` ; banc identique à `I34`)*
 - [x] Lot 4 : plusieurs planètes gardées, menu principal, options, nouvelle planète et défis. *(plusieurs planètes et leurs moments, gardés sans jamais toucher à ce qui est bon et sans à-coup ; « Mes planètes », et un chargement qui montre le monde tel qu'on l'a quitté ;
   le menu, avec la planète quittée qui vit derrière lui ; les options, avec leurs touches et leurs palettes ; une nouvelle planète, la vraie, que l'on façonne sous ses yeux ; deux mondes de plus et les affiches des défis. 9 captures dans `Docs/UI/Lot4` ; banc identique à `I34`)*
-- [ ] Lot 5 *(en cours : la naissance d'une espèce est faite)* : grands moments (naissance d'une espèce, planète éteinte, fin d'un défi).
+- [ ] Lot 5 *(en cours : la naissance d'une espèce et la planète silencieuse sont faites)* : grands moments (naissance d'une espèce, planète éteinte, fin d'un défi).
 - [ ] Lot 6 : mode Observer et photos.
 
 ## Formes du vivant et animation procédurale (chantier transversal, demandé le 20/12/2026)

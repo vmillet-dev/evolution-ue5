@@ -731,17 +731,24 @@ float UEvoSimulationSubsystem::GetFieldMapValue(int32 MapCode, int32 Cell) const
 
 #define LOCTEXT_NAMESPACE "EvoFields"
 
-FText UEvoSimulationSubsystem::DescribeSeason(int32 Cell, float YearPhase) const
+int32 UEvoSimulationSubsystem::GetSeason(int32 Cell, float YearPhase) const
 {
 	const float Side = WorldFields.SeasonLatitude.IsValidIndex(Cell) ? WorldFields.SeasonLatitude[Cell] : 0.f;
-	if (GetSeasonTilt() <= 0.f || FMath::Abs(Side) < 0.1f) { return FText::GetEmpty(); }
+	if (GetSeasonTilt() <= 0.f || FMath::Abs(Side) < 0.1f) { return INDEX_NONE; }
+	// The year begins when the days of the north catch up with its nights; the other side is half a year away. A season is centred on its peak.
+	const float Year = FMath::Frac(YearPhase + (Side < 0.f ? 0.5f : 0.f) + 0.125f);
+	return FMath::Clamp(FMath::FloorToInt32(Year * 12.f), 0, 11);
+}
+
+FText UEvoSimulationSubsystem::DescribeSeason(int32 Cell, float YearPhase) const
+{
+	const int32 Season = GetSeason(Cell, YearPhase);
+	if (Season == INDEX_NONE) { return FText::GetEmpty(); }
 	static const FText Names[] = { LOCTEXT("EarlySpring", "early spring"), LOCTEXT("MidSpring", "mid spring"), LOCTEXT("LateSpring", "late spring"),
 		LOCTEXT("EarlySummer", "early summer"), LOCTEXT("MidSummer", "midsummer"), LOCTEXT("LateSummer", "late summer"),
 		LOCTEXT("EarlyAutumn", "early autumn"), LOCTEXT("MidAutumn", "mid autumn"), LOCTEXT("LateAutumn", "late autumn"),
 		LOCTEXT("EarlyWinter", "early winter"), LOCTEXT("MidWinter", "midwinter"), LOCTEXT("LateWinter", "late winter") };
-	// The year begins when the days of the north catch up with its nights; the other side is half a year away. A season is centred on its peak.
-	const float Year = FMath::Frac(YearPhase + (Side < 0.f ? 0.5f : 0.f) + 0.125f);
-	return Names[FMath::Clamp(FMath::FloorToInt32(Year * 12.f), 0, 11)];
+	return Names[Season];
 }
 
 FText UEvoSimulationSubsystem::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCreature* Subject) const

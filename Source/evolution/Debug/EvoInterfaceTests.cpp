@@ -1234,7 +1234,7 @@ namespace EvoInterfaceTests
 			// Nothing lives any more: said in place of the species.
 			const auto* Said = Cast<UTextBlock>(Hud.GetLine()->GetSpecies()->GetWidgetFromName(TEXT("EmptyText")));
 			if (Sim->GetTotalPopulation() != 0) { Why = TEXT("something still lives"); }
-			else if (!Said || !Said->IsVisible() || !Said->GetText().EqualTo(NSLOCTEXT("EvoLine", "NothingLives", "Nothing lives any more"))) { Why = FString::Printf(TEXT("the line says \"%s\""), *TextOf(Said)); }
+			else if (!Said || !Said->IsVisible() || !Said->GetText().EqualTo(NSLOCTEXT("EvoLine", "NothingLives", "Nothing lives any more. What now?"))) { Why = FString::Printf(TEXT("the line says \"%s\""), *TextOf(Said)); }
 		}
 		else if (!EvoPageTests::Run(Args, Hud, Why)) { return false; }
 		bPassed = Why.IsEmpty();

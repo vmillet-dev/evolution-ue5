@@ -627,7 +627,7 @@ Pièges :
 - « Revenir à l'automne » mène à un moment gardé (lot 4). S'il n'y en a pas, ne pas proposer cette suite.
 
 - [x] **5.1, à montrer.** Une espèce est née : la scène, puis la rencontre.
-- [ ] 5.2 La planète s'est tue.
+- [x] 5.2 La planète s'est tue.
 - [ ] 5.3 La fin d'un défi, gagné ou perdu.
 - [ ] 5.4 Clore.
 
@@ -639,6 +639,13 @@ pas avant vingt-cinq ; la nuit, un peu de jour pour cet animal seul ; il est vu 
 *Écarts avec les planches :* la raison dite est celle que la simulation a mesurée (barrière, mer, climat, façon de vivre, choix des partenaires), jamais une histoire inventée ; les anneaux suivent le vrai relief, leur forme change donc avec la pente.
 *Vérifié :* `-Checks interface_birth` dans cinq formes d'écran, `birth_views` (quatre autres lieux et heures), les suites des pages voisines, `edition` et `camera_check` ; banc identique à `I34`, alors que les noms des espèces passent par une fonction partagée. *Mesuré* à 2 000 animaux, au même endroit (`interface_birth_cost`) :
 4,2 ms par image avant, 3,8 pendant la scène, 3,7 pendant la rencontre ; quatre images isolées de 21 à 37 ms côté rendu au début de la scène.
+
+*Fait (5.2) :* `UEvoSilencePageWidget` (`WBP_SilencePage`), ouverte 1,6 s après la mort du dernier animal : la planète recule et perd ses couleurs, le dernier est nommé, trois images vont de la première cause aux derniers, puis les portes. Le récit vient de `EvoEndTell` : la chaîne des causes que la simulation a enregistrées,
+et le registre des naissances et des morts (sauvegardé : une planète retrouvée raconte la même chose). **Trois suites** : revenir au dernier moment gardé avant la chute, dans cette partie-ci seulement (elle n'est pas proposée s'il n'y en a pas) ; semer une vie nouvelle, qui met l'outil en main ; recommencer ici.
+*Règles choisies :* la page s'ouvre une fois par silence, et revient d'un clic sur « Plus rien ne vit ici. Et maintenant ? », à la place des espèces ; si l'énergie manque pour un premier troupeau, ce qui manque est donné, car une porte qui ne s'ouvre pas n'en est pas une ; une page ouverte n'est jamais interrompue ; un défi dit d'abord comment il a fini ;
+la première porte qui existe est la seule lumière.
+*Écart avec la planche :* la deuxième image donne la cause mesurée et son nombre de morts (« Plus rien à manger, 17 des 28 morts »), pas un lieu : le registre ne garde pas où chacun est mort. Un retour « La planète » s'ajoute en haut à gauche, comme sur les autres pages.
+*Vérifié :* `-Checks interface_silence` (cinq formes d'écran) et `interface_silence_again` (planète quittée puis retrouvée, catastrophe, chasseurs) recomptent les morts, les naissances et le dernier à part ; onze suites voisines sans échec.
 
 ### Lot 6 : Observer et les photos
 

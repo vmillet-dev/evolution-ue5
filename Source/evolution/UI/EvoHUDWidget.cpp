@@ -1,6 +1,7 @@
 // Evolution — root of the interface in play.
 
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoSilencePageWidget.h"
 #include "UI/EvoBirthPageWidget.h"
 #include "UI/EvoKeys.h"
 #include "UI/EvoIdeasPageWidget.h"
@@ -79,6 +80,7 @@ void UEvoHUDWidget::NativeConstruct()
 	MenuButton->OnClicked.AddUniqueDynamic(this, &ThisClass::OpenMenu);
 	Line->OnPressed.AddUniqueDynamic(this, &ThisClass::OpenShelf);
 	Line->GetSpecies()->OnChosen.AddUniqueDynamic(this, &ThisClass::HandleSpecies);
+	Line->GetSpecies()->OnAsked.AddUniqueDynamic(this, &ThisClass::ShowSilence);
 	AxisHandle->OnDragged.AddUniqueDynamic(this, &ThisClass::HandleAxis);
 	EdgeCard->OnPressed.AddUniqueDynamic(this, &ThisClass::HandleEdge);
 	News->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleNews);
@@ -106,6 +108,7 @@ void UEvoHUDWidget::HandleNewWorld()
 {
 	// What was open spoke of another planet.
 	BirthPage->Forget();
+	SilencePage->Forget();
 	ClosePages();
 	CloseShelf();
 	PutOff = INDEX_NONE;
@@ -234,7 +237,7 @@ void UEvoHUDWidget::ApplyShelf()
 
 // ------------------------------------------------------------------------------------------------ Dialogs
 
-TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage, LineagePage, ComparisonPage, Book, IdeasPage, OpenedPage, BirthPage }; }
+TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage, LineagePage, ComparisonPage, Book, IdeasPage, OpenedPage, BirthPage, SilencePage }; }
 
 bool UEvoHUDWidget::IsPageOpen() const { return GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen(); }); }
 
@@ -307,6 +310,13 @@ void UEvoHUDWidget::ShowBirth(int32 SpeciesId, int32 Cell)
 	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
 	if (BirthPage->Shows(SpeciesId) && !BirthPage->IsOpen()) { MakeRoom(); }
 	BirthPage->Present(SpeciesId, Cell);
+}
+
+void UEvoHUDWidget::ShowSilence()
+{
+	MakeRoom();
+	ClosePages();
+	SilencePage->Present();
 }
 
 void UEvoHUDWidget::ShowReport()
@@ -777,7 +787,9 @@ void UEvoHUDWidget::UpdateTip(const FGeometry& Geometry)
 void UEvoHUDWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 {
 	Super::NativeTick(Geometry, InDeltaTime);
+	// The great moments wait for the world to be on screen, one after the other.
 	if (!IsPageOpen() && BirthPage->IsPending()) { BirthPage->Settle(); }
+	if (!IsPageOpen() && SilencePage->IsDue()) { ShowSilence(); }
 	UpdateNews();
 	UpdateWorld(Geometry, InDeltaTime);
 	UpdateTip(Geometry);
@@ -1018,7 +1030,8 @@ void UEvoHUDWidget::UpdateAim(const FEvoProjector& View, float InDeltaTime, TArr
 	{
 		// Behind the page that names the planet, and above the tool that moves its sky.
 		const UEvoPlanetViewWidget* Whole = Book->ShowsPlanet() ? Book->GetPlanetView() : nullptr;
-		Camera->SetWholeView(bSky || Whole, Whole ? Whole->WholeAltitude : 0.f, Whole ? Whole->WholeLift : -1.f);
+		const bool bSilence = SilencePage->IsOpen();
+		Camera->SetWholeView(bSky || Whole || bSilence, bSilence ? SilencePage->WholeAltitude : Whole ? Whole->WholeAltitude : 0.f, bSilence ? SilencePage->WholeLift : Whole ? Whole->WholeLift : -1.f);
 	}
 	if (bTells && ToldStakes != Controller->GetStakesSerial())
 	{

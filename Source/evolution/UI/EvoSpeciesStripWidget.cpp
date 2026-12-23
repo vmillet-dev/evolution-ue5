@@ -86,6 +86,7 @@ void UEvoSpeciesStripWidget::NativeConstruct()
 		CellBox->AddChildToHorizontalBox(Cell);
 		Cells.Add(Cell);
 	}
+	EmptyButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleEmpty);
 	Super::NativeConstruct();
 }
 
@@ -165,11 +166,12 @@ void UEvoSpeciesStripWidget::Refresh()
 	}
 	const bool bEmpty = Living.IsEmpty() && Simulation->HasWorld();
 	EmptyText->SetVisibility(bEmpty ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	EmptyButton->SetVisibility(!bEmpty ? ESlateVisibility::Collapsed : Simulation->GetAllSpecies().IsEmpty() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Visible);
 	if (bEmpty)
 	{
 		// The gravest state of a planet is not a calm one.
 		const bool bLived = !Simulation->GetAllSpecies().IsEmpty();
-		SetText(EmptyText, bLived ? LOCTEXT("NothingLives", "Nothing lives any more") : LOCTEXT("NoLifeYet", "No life yet"));
+		SetText(EmptyText, bLived ? LOCTEXT("NothingLives", "Nothing lives any more. What now?") : LOCTEXT("NoLifeYet", "No life yet"));
 		EmptyText->SetColorAndOpacity(FSlateColor(bLived ? UEvoUIStyle::Get().Ember : UEvoUIStyle::Get().Quiet));
 	}
 }

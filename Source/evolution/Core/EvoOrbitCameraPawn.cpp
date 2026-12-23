@@ -28,11 +28,19 @@ AEvoOrbitCameraPawn::AEvoOrbitCameraPawn()
 	SetCanBeDamaged(false);
 }
 
-void AEvoOrbitCameraPawn::SetFrozenLook(bool bFrozen)
+void AEvoOrbitCameraPawn::SetFrozenLook(bool bFrozen, float Seconds)
+{
+	FrozenWanted = bFrozen ? 1.f : 0.f;
+	FrozenPace = Seconds > 0.f ? 1.f / Seconds : 0.f;
+	// At once: the engine may be paused, and this pawn with it.
+	if (FrozenPace <= 0.f) { Frozen = FrozenWanted; ApplyFrozen(); }
+}
+
+void AEvoOrbitCameraPawn::ApplyFrozen()
 {
 	FPostProcessSettings& Look = Camera->PostProcessSettings;
-	Look.bOverride_ColorSaturation = bFrozen;
-	Look.ColorSaturation = FVector4(1., 1., 1., bFrozen ? FrozenSaturation : 1.);
+	Look.bOverride_ColorSaturation = Frozen > 0.f;
+	Look.ColorSaturation = FVector4(1., 1., 1., FMath::Lerp(1.f, FrozenSaturation, FMath::SmoothStep(0.f, 1.f, Frozen)));
 }
 
 AEvoPlanet* AEvoOrbitCameraPawn::FindPlanet()
@@ -266,6 +274,8 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 	{
 		return;
 	}
+
+	if (Frozen != FrozenWanted) { Frozen = FMath::FInterpConstantTo(Frozen, FrozenWanted, DeltaSeconds, FrozenPace); ApplyFrozen(); }
 
 	float FollowRadius = 0.f;
 	const bool bCalm = UEvoOptions::Values().bCalm;

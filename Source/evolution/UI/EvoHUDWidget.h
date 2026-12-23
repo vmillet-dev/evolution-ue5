@@ -94,6 +94,9 @@ public:
 	/** What must be done before a dialog takes the screen: what is open gives way. */
 	void MakeRoom();
 	class UEvoBirthPageWidget* GetBirthPage() const { return BirthPage; }
+	/** Nothing lives any more: how it happened, and what can follow. By itself once, then from the bottom line. */
+	UFUNCTION() void ShowSilence();
+	class UEvoSilencePageWidget* GetSilencePage() const { return SilencePage; }
 	/** Opens the book of the planet on a page (the other dialogs close). */
 	void ShowBook(EEvoBookPage Page, int32 Subject = INDEX_NONE);
 	/** The ideas for a choice that waits. False: none waits, or it was put off (until the next milestone, unless asked anyway). */
@@ -288,6 +291,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoIdeasPageWidget> IdeasPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoOpenedPageWidget> OpenedPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoBirthPageWidget> BirthPage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoSilencePageWidget> SilencePage;
 
 	/** Seconds the mouse rests on a piece before it is explained. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interface", meta = (ClampMin = "0"))

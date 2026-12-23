@@ -142,7 +142,7 @@ void FEvoContentBuilder::BuildGlass()
 		{
 			UOverlay* Whole = W.Make<UOverlay>();
 			FEvoGlass::Put(Whole, W.Make<UHorizontalBox>(TEXT("CellBox")), HAlign_Left, VAlign_Center);
-			FEvoGlass::Put(Whole, W.Say(TEXT("EmptyText"), FText::GetEmpty(), W.S.Heading, W.S.Quiet), HAlign_Left, VAlign_Center, FMargin(6, 0, 0, 0));
+			FEvoGlass::Put(Whole, W.Press(TEXT("EmptyButton"), W.Say(TEXT("EmptyText"), FText::GetEmpty(), W.S.Heading, W.S.Quiet), EEvoButtonLook::Quiet, FMargin(6.f, 10.f)), HAlign_Left, VAlign_Center);
 			W.SetRoot(W.Size(Whole, 0.f, 124.f));
 			UClass* CellClass = ClassOf(TEXT("WBP_SpeciesCell"));
 			W.Finish([CellClass](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("CellClass"), CellClass); });
@@ -1338,7 +1338,7 @@ void FEvoContentBuilder::BuildHud()
 	F::AddCanvas(Canvas, Pill(TEXT("StatusPill"), Words(TEXT("StatusText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
 
 	// ---- Pages: the whole screen
-	for (const TCHAR* Page : { TEXT("AnimalPage"), TEXT("SpeciesPage"), TEXT("LineagePage"), TEXT("ComparisonPage"), TEXT("Book"), TEXT("IdeasPage"), TEXT("OpenedPage"), TEXT("BirthPage") }) { F::AddCanvas(Canvas, W.Child(ClassOf(*(FString(TEXT("WBP_")) + Page)), Page), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(5); }
+	for (const TCHAR* Page : { TEXT("AnimalPage"), TEXT("SpeciesPage"), TEXT("LineagePage"), TEXT("ComparisonPage"), TEXT("Book"), TEXT("IdeasPage"), TEXT("OpenedPage"), TEXT("BirthPage"), TEXT("SilencePage") }) { F::AddCanvas(Canvas, W.Child(ClassOf(*(FString(TEXT("WBP_")) + Page)), Page), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(5); }
 
 	// ---- Time is stopped: a line around the whole screen, over the two edges
 	UBorder* Frame = W.Make<UBorder>(TEXT("StopFrame"));

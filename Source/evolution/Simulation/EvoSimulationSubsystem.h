@@ -271,7 +271,7 @@ public:
 	bool DevTakeYoung(int32 CarrierId, int32 YoungId);
 	/** Experiments (dev tools only): the animal flees an attack from its own cell, or dies (a load is dropped on the spot). */
 	bool DevFlee(int32 CreatureId);
-	bool DevKill(int32 CreatureId);
+	bool DevKill(int32 CreatureId, EEvoDeathCause Cause = EEvoDeathCause::Catastrophe);
 	/** Experiments (dev tools only): sets the energy of a living animal (0..1 of its maximum). */
 	bool DevSetEnergy(int32 CreatureId, float Fraction);
 	/** Experiments (dev tools only): runs the creatures alone for some steps (no climate, plants or decay). */
@@ -705,6 +705,8 @@ public:
 	int32 GetYearAt(int64 Step) const { return 1 + FMath::Max(0, FMath::FloorToInt32(GetYears(Step))); }
 	/** Step nearest to a time of the simulation, in seconds. */
 	int64 GetStepAt(float Time) const;
+	/** Month of its year where a place stands: 0 early spring, 1 mid spring... 11 late winter (INDEX_NONE: no season there). */
+	int32 GetSeason(int32 Cell, float YearPhase) const;
 	/** Season of a place in words ("late summer"), its longest day in the heart of the summer. Empty without tilt, and close to the
 	 *  equator of the sun where the year hardly shows. */
 	FText DescribeSeason(int32 Cell) const { return DescribeSeason(Cell, WorldFields.YearPhase); }

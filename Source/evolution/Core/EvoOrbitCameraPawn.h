@@ -115,8 +115,10 @@ public:
 	 *  height, another lift). Then goes back where it was, to the animal it followed, unless the player has moved meanwhile. */
 	void SetWholeView(bool bWhole, float InAltitude = 0.f, float InLift = -1.f);
 
-	/** Behind the pause menu the world loses its colours, like a photograph. */
-	void SetFrozenLook(bool bFrozen);
+	/** Behind the pause menu the world loses its colours, like a photograph. Seconds: little by little, when nothing lives any more. */
+	void SetFrozenLook(bool bFrozen, float Seconds = 0.f);
+	/** How much of its colours the world has lost, from 0 to 1. */
+	float GetFrozen() const { return Frozen; }
 
 	/** What is left of the colours then (0: none, 1: all). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Pause", meta = (ClampMin = "0", ClampMax = "1"))
@@ -226,6 +228,8 @@ private:
 	/** The player took the camera while the whole planet was shown. */
 	bool bTaken = false;
 	float Lift = 0.f;
+	float Frozen = 0.f, FrozenWanted = 0.f, FrozenPace = 0.f;
+	void ApplyFrozen();
 	/** The close-up under way, how much of it there is (0 to 1), and how far from the centre of the planet the animal stood last. */
 	FCloseUp Close;
 	int32 CloseCreature = INDEX_NONE;

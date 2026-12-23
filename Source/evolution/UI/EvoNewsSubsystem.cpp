@@ -374,6 +374,8 @@ void UEvoNewsSubsystem::TellEvent(const FEvoEvent& Event)
 	// It has its own scene (UEvoBirthPageWidget): a card would say it twice.
 	const auto* Player = Cast<AEvoPlayerController>(GetWorld()->GetFirstPlayerController());
 	if (Event.Type == EEvoEventType::Speciation && Event.Importance == EEvoEventImportance::Major && Player && Player->GetHUDWidget() && Player->GetHUDWidget()->GetBirthPage()->Shows(News.SpeciesId)) { return; }
+	// So does the silence of a whole planet (UEvoSilencePageWidget, or the end of a challenge), unless a page is being read.
+	if (Event.Type == EEvoEventType::Extinction && Simulation->GetTotalPopulation() == 0 && !Simulation->IsBackdrop() && Player && Player->GetHUDWidget() && !Player->GetHUDWidget()->IsPageOpen()) { return; }
 	const bool bFirst = (Event.Type == EEvoEventType::TraitSpread && Event.Consequence.Count <= 1) || (Event.Type == EEvoEventType::BodyMilestone && Event.Consequence.Count == 0);
 	if (bFirst && Watched.Remove(Event.Consequence.Trait) > 0)
 	{

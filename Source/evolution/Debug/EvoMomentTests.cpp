@@ -12,6 +12,12 @@
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoNewsSubsystem.h"
+#include "UI/EvoNames.h"
+#include "UI/EvoSilencePageWidget.h"
+#include "Powers/EvoPowerAction.h"
+#include "Powers/EvoPowerDefinition.h"
+#include "Powers/EvoPowerSubsystem.h"
+#include "Save/EvoPlanetSubsystem.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Planet/EvoPlanet.h"
 #include "Components/TextBlock.h"
@@ -109,17 +115,94 @@ namespace EvoMomentTests
 		else if (Mode == TEXT("closed")) { if (Birth->IsOpen()) { Fail(TEXT("the page is open")); } }
 		else if (Mode == TEXT("stopped")) { if (!Sim->IsPaused()) { Fail(TEXT("time goes on")); } }
 		else if (Mode == TEXT("waiting")) { if (Birth->GetNumWaiting() != FCString::Atoi(*First)) { Fail(FString::Printf(TEXT("%d waiting"), Birth->GetNumWaiting())); } }
+		else if (Mode == TEXT("silence"))
+		{
+			const UEvoSilencePageWidget* Page = HUD->GetSilencePage();
+			if (!Page->IsOpen()) { Why = TEXT("no page"); return false; }
+			const FEvoFall& Fall = Page->GetFall();
+			const FEvoLifeRegistry& Life = Sim->GetLifeRegistry();
+			const AEvoOrbitCameraPawn* Camera = Player->GetCameraPawn();
+			// The last to die, counted again; its name in the farewell.
+			int32 Last = INDEX_NONE;
+			for (int32 I = 0; I < Life.Num(); ++I) { if (Life.Died[I] < 0.f) { Fail(TEXT("somebody lives")); break; } if (Last == INDEX_NONE || Life.Died[I] >= Life.Died[Last]) { Last = I; } }
+			const FString Farewell = TextOf(*Page, TEXT("FarewellText"));
+			if (Last == INDEX_NONE || Life.Ids[Last] != Fall.Animal || !Farewell.Contains(EvoNames::Of(Fall.Animal).ToString())) { Fail(TEXT("the last one is not named")); }
+			// Its numbers hold together.
+			int32 Counted = 0, Before = 0;
+			for (int32 I = 0; I < Life.Num(); ++I) { Counted += Life.Died[I] > Fall.Start; Before += Life.Born[I] <= Fall.Start && Life.Died[I] > Fall.Start; }
+			if (Counted != Fall.Deaths || Before + Fall.Births != Fall.Deaths || Fall.Start >= Fall.End || (Fall.DeathsByCause.IsValidIndex(Fall.Worst) && Fall.DeathsByCause[Fall.Worst] > Fall.Deaths)) { Fail(FString::Printf(TEXT("%d deaths, %d births, %d alive before"), Fall.Deaths, Fall.Births, Before)); }
+			if (Before != Fall.High) { Fail(FString::Printf(TEXT("%d animals said, %d counted"), Fall.High, Before)); }
+			FString Images;
+			for (int32 I = 0; I < UEvoSilencePageWidget::MaxSteps; ++I)
+			{
+				const FString Title = TextOf(*Page, FString::Printf(TEXT("StepTitle%d"), I)), Line = TextOf(*Page, FString::Printf(TEXT("StepLine%d"), I));
+				if (Title.IsEmpty() || Line.IsEmpty()) { Fail(FString::Printf(TEXT("image %d says nothing"), I)); }
+				Images += FString::Printf(TEXT("%s (%s) > "), *Title, *Line);
+			}
+			// The right word: a lineage in danger is another matter.
+			if (Page->Read().Contains(TEXT("danger"))) { Fail(TEXT("it speaks of danger")); }
+			if (!Sim->IsPaused()) { Fail(TEXT("time goes on")); }
+			if (Camera->GetFrozen() < 0.99f || Camera->GetPlace().TargetAltitude < 1.f) { Fail(TEXT("the planet keeps its colours, or is too close")); }
+			for (const FEvoNews& One : UEvoNewsSubsystem::Get(World)->GetThread()) { if (One.Title.ToString().Contains(TEXT("planète")) || One.Title.ToString().Contains(TEXT("planet"))) { Fail(TEXT("a card says it too")); } }
+			UE_LOG(LogEvolution, Display, TEXT("  silence: \"%s\" | %s| from %.0f s (%d animals) to %.0f s, %d deaths, %d births, origin %d at %.0f s"), *Farewell, *Images, Fall.Start, Fall.High, Fall.End, Fall.Deaths, Fall.Births, Fall.Cause, Fall.CauseTime);
+		}
+		else if (Mode == TEXT("doors"))
+		{
+			// In that order; the first one is the way back when, and only when, this very game was kept before the end with somebody alive.
+			const UEvoSilencePageWidget* Page = HUD->GetSilencePage();
+			FString Doors;
+			for (const UEvoSilencePageWidget::EDoor Door : Page->GetDoors()) { Doors += Door == UEvoSilencePageWidget::EDoor::Back ? TEXT("Back,") : Door == UEvoSilencePageWidget::EDoor::Sow ? TEXT("Sow,") : TEXT("Restart,"); }
+			if (Doors != First + TEXT(",")) { Fail(TEXT("doors: ") + Doors); }
+			const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(World);
+			const FEvoMomentCard* Card = Planets->GetCurrent() ? Planets->GetCurrent()->Moments.FindByPredicate([Page](const FEvoMomentCard& One) { return One.Number == Page->GetMoment(); }) : nullptr;
+			if (First.StartsWith(TEXT("Back")) && (!Card || Card->Seconds > Page->GetFall().End || Card->Individuals < 2)) { Fail(TEXT("the way back leads nowhere")); }
+			for (int32 I = 0; I < Page->GetDoors().Num(); ++I) { if (TextOf(*Page, FString::Printf(TEXT("DoorTitle%d"), I)).IsEmpty() || TextOf(*Page, FString::Printf(TEXT("DoorLine%d"), I)).IsEmpty()) { Fail(FString::Printf(TEXT("door %d says nothing"), I)); } }
+			UE_LOG(LogEvolution, Display, TEXT("  doors: %s \"%s\" (%s); kept at %.0f s with %d animals"), *Doors, *TextOf(*Page, TEXT("DoorTitle0")), *TextOf(*Page, TEXT("DoorLine0")), Card ? Card->Seconds : -1.f, Card ? Card->Individuals : 0);
+		}
+		else if (Mode == TEXT("alive")) { if (Sim->GetTotalPopulation() < 2 || HUD->IsPageOpen()) { Fail(FString::Printf(TEXT("%d animals"), Sim->GetTotalPopulation())); } }
+		else if (Mode == TEXT("sowing"))
+		{
+			// The tool is in hand, it can be paid, the planet has its colours again.
+			const UEvoPowerDefinition* Tool = Player->GetSelectedPower();
+			const UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(World);
+			if (HUD->IsPageOpen() || !Tool || !Tool->FindAction<UEvoAction_IntroduceSpecies>()) { Fail(TEXT("no tool in hand")); }
+			else if (Powers->UsesDivineEnergy() && Powers->GetEnergy() < Powers->GetCost(Tool)) { Fail(TEXT("it cannot be paid")); }
+			if (Player->GetCameraPawn()->GetFrozen() > 0.01f) { Fail(TEXT("the colours did not come back")); }
+		}
 		else { Fail(TEXT("unknown check")); }
 		return Why.IsEmpty();
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs CheckCommand(TEXT("evo.CheckMoment"), TEXT("evo.CheckMoment before|after|mark|same|scene|meeting|named <name>|closed|stopped|waiting <n>"),
+	static FAutoConsoleCommandWithWorldAndArgs CheckCommand(TEXT("evo.CheckMoment"), TEXT("evo.CheckMoment before|after|mark|same|scene|meeting|named <name>|closed|stopped|waiting <n>|silence|doors <Back,Sow,Restart>|sowing|alive"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			FString Why;
 			const bool bOK = World && Check(World, Args, Why);
 			if (!Why.IsEmpty()) { UE_LOG(LogEvolution, Warning, TEXT("  moment %s: %s"), Args.IsEmpty() ? TEXT("") : *Args[0], *Why); }
 			UE_LOG(LogEvolution, Display, TEXT("evo.CheckMoment %s: %s"), Args.IsEmpty() ? TEXT("") : *Args[0], bOK ? TEXT("PASSED") : TEXT("FAILED"));
+		}));
+
+	/** A cold that comes for good, as in the challenge of the long winter: the climate is what ends them. */
+	static FAutoConsoleCommandWithWorldAndArgs WinterCommand(TEXT("evo.Winter"), TEXT("evo.Winter <degrees per minute> <most>: the climate of the whole planet changes (test worlds only)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World); Sim && Args.Num() > 1) { Sim->SetClimateDrift(FCString::Atof(*Args[0]), FCString::Atof(*Args[1])); }
+		}));
+
+	/** One after the other, of one cause: what the page of the silence says of ends that take too long to wait for. */
+	static FAutoConsoleCommandWithWorldAndArgs EndCommand(TEXT("evo.EndBy"), TEXT("evo.EndBy Starvation|OldAge|Predation|Catastrophe|Disease: every animal dies of it, one after the other (test worlds only)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World);
+			const int64 Cause = Args.IsEmpty() ? INDEX_NONE : StaticEnum<EEvoDeathCause>()->GetValueByNameString(Args[0]);
+			if (!Sim || Cause == INDEX_NONE) { UE_LOG(LogEvolution, Error, TEXT("evo.EndBy: no such cause")); return; }
+			for (int32 Guard = 0; Guard < 4000 && Sim->GetTotalPopulation() > 0; ++Guard)
+			{
+				const FEvoCreature* One = Sim->GetCreatures().FindByPredicate([](const FEvoCreature& C) { return C.bAlive; });
+				if (One) { Sim->DevKill(One->Id, static_cast<EEvoDeathCause>(Cause)); }
+				Sim->RunHeadless(4.f * Sim->GetStepDuration());
+			}
+			UE_LOG(LogEvolution, Display, TEXT("evo.EndBy %s: %d animals left at %.0f s"), *Args[0], Sim->GetTotalPopulation(), Sim->GetSimTime());
 		}));
 
 	/** The gestures of the page. */

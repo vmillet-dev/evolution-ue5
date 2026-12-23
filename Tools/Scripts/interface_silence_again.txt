@@ -1,0 +1,49 @@
+# Interface refresh, lot 5 (step 5.2): a silent planet found again after the menu tells the same thing; other ends (a catastrophe, hunters, the drought). Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_silence_again
+evo.CarryScript
+wait 3
+evo.StartGame 8919
+evo.Speed 0
+evo.Skip 600
+evo.Gallery close
+evo.Keep Kept
+wait 0.6
+evo.Winter -30 70
+evo.Skip 300
+evo.Gallery close
+wait 6
+evo.CheckMoment silence
+# The world is looked at, then left by the pause.
+evo.Press Escape
+wait 0.6
+evo.Press Escape
+wait 0.6
+evo.Click MainMenuButton
+wait 5
+evo.CheckMenu menu
+evo.Click ResumeButton
+wait 9
+evo.CheckMoment silence
+evo.CheckMoment doors Back,Sow,Restart
+evo.Shot Again
+wait 0.5
+# Meteors, one after the other.
+evo.StartGame 64352
+evo.Speed 0
+evo.Skip 200
+evo.Gallery close
+evo.EndBy Catastrophe
+wait 6
+evo.CheckMoment silence
+evo.Shot Ended_Catastrophe
+wait 0.5
+evo.StartGame 64352
+evo.Speed 0
+evo.Skip 200
+evo.Gallery close
+evo.EndBy Predation
+wait 6
+evo.CheckMoment silence
+evo.Shot Ended_Hunters
+wait 0.5
+evo.Quit
