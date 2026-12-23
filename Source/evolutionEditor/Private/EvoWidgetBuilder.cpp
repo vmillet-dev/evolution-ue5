@@ -71,6 +71,7 @@ void FEvoContentBuilder::BuildWidgets()
 
 	// The widgets read the style asset and its font; the pieces of the refreshed interface come first, the HUD is made of them.
 	BuildStyle();
+	BuildOutside();
 	BuildGlass();
 
 	// ---------------------------------------------------------------- Choice button (heatmap list)
@@ -152,6 +153,7 @@ void FEvoContentBuilder::BuildWidgets()
 			MenuButton(TEXT("NewGameButton"), LOCTEXT("NewGame", "New game"), ButtonAccent);
 			MenuButton(TEXT("ContinueButton"), LOCTEXT("ResumeGame", "Resume the game"), ButtonBackground);
 			F::AddV(Column, W.Text(TEXT("ContinueInfo"), FText::GetEmpty(), 13, TextDim, false, ETextJustify::Left, 416), FMargin(4.f, -6.f, 0.f, 12.f));
+			MenuButton(TEXT("PlanetsButton"), LOCTEXT("MyPlanets", "My planets"), ButtonBackground);
 			MenuButton(TEXT("LanguageButton"), LOCTEXT("Language", "Language"), ButtonBackground, TEXT("LanguageText"));
 			MenuButton(TEXT("TextSizeButton"), LOCTEXT("TextSize", "Text ±"), ButtonBackground);
 			MenuButton(TEXT("QuitButton"), LOCTEXT("Quit", "Quit"), ButtonBackground);
@@ -162,6 +164,7 @@ void FEvoContentBuilder::BuildWidgets()
 			auto* Setup = W.Child(ClassOf(TEXT("WBP_NewGame")), TEXT("NewGame"));
 			EvoBuilder::SetObject(Setup, TEXT("EntryClass"), ClassOf(TEXT("WBP_ChoiceButton")));
 			F::AddCanvas(Canvas, Setup, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f), true);
+			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_PlanetsPage")), TEXT("PlanetsPage")), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false);
 			W.SetRoot(Canvas);
 			W.Finish();
 		}

@@ -15,8 +15,8 @@ enum class EEvoPauseQuestion : uint8
 {
 	None,
 	Restart,
-	LastSave,
-	WorldBefore
+	/** The disk refuses this world: leaving loses what was played since it was last kept. */
+	LeaveAnyway
 };
 
 /**
@@ -34,6 +34,9 @@ public:
 	/** Escape: leaves the question for the menu. False: there is nothing to go back to, the menu closes. */
 	bool GoBack();
 	EEvoPauseQuestion GetQuestion() const { return Question; }
+	class UEvoPlanetsPageWidget* GetPlanetsPage() const { return PlanetsPage; }
+	/** Asked for from elsewhere (the collection): its way back leads there. 0: the one being played. */
+	void ShowPlanets(uint32 Planet);
 
 protected:
 	virtual void NativeConstruct() override;
@@ -41,8 +44,7 @@ protected:
 
 	UFUNCTION() void HandleResume();
 	UFUNCTION() void HandleSave();
-	UFUNCTION() void HandleLoad() { Ask(EEvoPauseQuestion::LastSave); }
-	UFUNCTION() void HandleBefore() { Ask(EEvoPauseQuestion::WorldBefore); }
+	UFUNCTION() void HandlePlanets();
 	UFUNCTION() void HandleRestart() { Ask(EEvoPauseQuestion::Restart); }
 	UFUNCTION() void HandleObserve();
 	UFUNCTION() void HandleAutoPause();
@@ -58,13 +60,10 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> Column;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ResumeButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> SaveButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> LoadPart;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> LoadButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LoadValue;
-	/** Back to the world kept before the last transformation of the planet, or the last restart (hidden without one). */
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> BeforePart;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> BeforeButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> BeforeValue;
+	/** Every planet kept, and the moments of this one. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> PlanetsButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> PlanetsValue;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoPlanetsPageWidget> PlanetsPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> RestartButton;
 	/** Closes the menu and leaves the world alone on screen. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ObserveButton;

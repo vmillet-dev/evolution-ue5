@@ -16,6 +16,8 @@
 #include "Objectives/EvoLevelDefinition.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoPauseMenuWidget.h"
+#include "UI/EvoPlanetsPageWidget.h"
+#include "Core/EvoPhotoSubsystem.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
@@ -80,6 +82,9 @@ void AEvoPlayerController::BeginPlay()
 			HUDWidget->AddToViewport(0);
 		}
 	}
+
+	// Coming from another world: its screen stays until this one is dressed.
+	if (UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>()) { Game->Arrive(this); }
 
 	FInputModeGameAndUI InputMode;
 	InputMode.SetHideCursorDuringCapture(false);
@@ -445,12 +450,12 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 	if (!Power->FindAction<UEvoAction_SeaLevel>())
 	{
 		// Sky and seasons (phase 7E-3): no undo, the world before is kept only when asked.
-		ShowStatus(bSaveFirst ? LOCTEXT("SkyDoneSaved", "The sky has changed. The world from before is kept: pause menu, Before the transformation.")
+		ShowStatus(bSaveFirst ? LOCTEXT("SkyDoneSaved", "The sky has changed. The world from before is kept: pause menu, My planets.")
 			: LOCTEXT("SkyDone", "The sky has changed for the whole planet."), 5.f);
 	}
 	else
 	{
-		ShowStatus(bSaveFirst ? LOCTEXT("SeaDoneSaved", "The sea has moved. The living world from before is kept: pause menu, Before the transformation.")
+		ShowStatus(bSaveFirst ? LOCTEXT("SeaDoneSaved", "The sea has moved. The living world from before is kept: pause menu, My planets.")
 			: LOCTEXT("SeaDone", "The sea has moved. Ctrl+Z gives back the shores, not the animals lost."), 5.f);
 	}
 	ClearPower();
@@ -616,6 +621,8 @@ void AEvoPlayerController::HandleUsePowerCompleted(const FInputActionValue& Valu
 
 void AEvoPlayerController::HandleCancel(const FInputActionValue& Value)
 {
+	// On the way to another world: there is nothing to close any more.
+	if (const UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>(); Game && Game->IsTravelling() && Game->GetJourneyScreen()->IsCovering()) { return; }
 	if (IsPauseMenuOpen())
 	{
 		if (!PauseMenu->GoBack()) { ClosePauseMenu(); }
@@ -885,10 +892,28 @@ void AEvoPlayerController::OpenPauseMenu(EEvoPauseQuestion Question)
 	if (!PauseMenu->IsInViewport()) { PauseMenu->AddToViewport(10); }
 	PauseMenu->Open(Question);
 	if (HUDWidget) { HUDWidget->SetVisibility(ESlateVisibility::Hidden); }
-	if (AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn()) { CameraPawn->SetFrozenLook(true); }
-	// The camera is no longer read once the engine is paused: once more, for its colours.
-	if (PlayerCameraManager) { PlayerCameraManager->UpdateCamera(0.f); }
 	UGameplayStatics::SetGamePaused(this, true);
+	auto Freeze = [this]()
+	{
+		if (AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn(); CameraPawn && IsPauseMenuOpen()) { CameraPawn->SetFrozenLook(true); }
+		// The camera is no longer read once the engine is paused: once more, for its colours.
+		if (PlayerCameraManager) { PlayerCameraManager->UpdateCamera(0.f); }
+	};
+	// The world as it is seen now, before it loses its colours: whoever comes back to this moment finds it again on the way.
+	UEvoPhotoSubsystem* Photos = UEvoPhotoSubsystem::Get(this);
+	TWeakObjectPtr<AEvoPlayerController> Self = this;
+	if (!Photos || !Photos->TakeNow([Self, Freeze](int32 Width, int32 Height, const TArray<FColor>& Pixels)
+	{
+		if (!Self.IsValid()) { return; }
+		if (UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(Self.Get())) { Planets->SetPicture(Self.Get(), Width, Height, Pixels); }
+		Freeze();
+	})) { Freeze(); }
+}
+
+void AEvoPlayerController::OpenPlanets(uint32 Planet)
+{
+	OpenPauseMenu(EEvoPauseQuestion::None);
+	if (PauseMenu) { PauseMenu->ShowPlanets(Planet); }
 }
 
 void AEvoPlayerController::ClosePauseMenu()
@@ -928,17 +953,17 @@ bool AEvoPlayerController::RestartPlanet()
 	return true;
 }
 
-bool AEvoPlayerController::ReturnToWorldBefore()
+void AEvoPlayerController::GoTo(const FEvoWayBack& Way, TFunction<void(const FText&)> Failed)
 {
-	UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
-	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
-	const FEvoPlanetEntry* Planet = Planets ? Planets->GetCurrent() : nullptr;
-	const FEvoMomentCard* Before = Planet ? Planet->GetBefore() : nullptr;
-	// The world of before is read first: whatever leaves to make room, it is already there. Then the world of now is kept, and becomes the one of before.
-	if (!Before || !GameInstance || !GameInstance->Prepare(Planet->Id, Before->Number)) { return false; }
-	if (!Planets->KeepNow(this, EEvoMomentKind::BeforeReturn)) { GameInstance->DropPrepared(); return false; }
-	ClosePauseMenu();
-	return GameInstance->GoToPrepared();
+	UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
+	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+	if (!Game || !Planets) { return; }
+	if (Way.Moment == FEvoWayBack::Now) { ClosePauseMenu(); return; }
+	const bool bHere = Planets->GetCurrent() && Planets->GetCurrent()->Id == Way.Planet;
+	if (Way.Moment == FEvoWayBack::FirstDay && bHere) { if (!RestartPlanet()) { Failed(Planets->GetRefusal()); } return; }
+	const EEvoMomentKind Keep = bHere ? EEvoMomentKind::BeforeReturn : EEvoMomentKind::Left;
+	if (Way.Moment == FEvoWayBack::FirstDay) { Game->TravelToFirstDay(Way.Planet, Keep, MoveTemp(Failed)); }
+	else { Game->TravelTo(Way.Planet, Way.Moment, Keep, MoveTemp(Failed)); }
 }
 
 #undef LOCTEXT_NAMESPACE

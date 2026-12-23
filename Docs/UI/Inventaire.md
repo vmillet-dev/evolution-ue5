@@ -28,7 +28,9 @@ l’interface d’avant et restent la référence des fonctions à ne pas perdre
 | Lentilles | Bas droite, H | 37 cartes en quatre familles, légende et tolérance des espèces ; lecture du lieu sous la souris | `WBP_LensTray`, `WBP_LensLegend`, `WBP_LensKey`, `WBP_PlaceCard` |
 | Petite planète | Bas droite | Un point par troupeau, cadre de ce que montre l’écran ; un clic y mène | `WBP_MiniPlanet` |
 | Nouvelles | Seules | Grande annonce, fil de vignettes à droite, ligne ; signes dans le monde ; **Aller voir**, **Pourquoi ?** | `WBP_Banner`, `WBP_NewsThread` |
-| Pause | Échap quand rien n’est ouvert | Garder, dernière sauvegarde, avant la transformation, recommencer, observer, taille du texte, pause aux grands événements, menu principal | `WBP_PauseMenu` |
+| Pause | Échap quand rien n’est ouvert | Garder, mes planètes, recommencer, observer, taille du texte, pause aux grands événements, menu principal | `WBP_PauseMenu` |
+| Mes planètes | Pause, menu principal, collection | Les planètes gardées et leurs moments : reprendre, copier, renommer, supprimer, remettre | `WBP_PlanetsPage`, `WBP_PlanetTile` |
+| Chargement | Seul | Le monde tel qu’on l’a quitté, une phrase de son histoire | `WBP_Loading` |
 | Observer | P, ou le menu de pause | Le monde seul, la saison et l’animal choisi ; Échap ou P pour revenir | `WBP_HUD` |
 
 Le menu principal et la nouvelle partie gardent leur apparence d’avant : ce sont les lots suivants. Ont disparu : le mode Disposition, qui n’enregistrait rien, la page Favoris, remplacée par les deux chiffres d’un outil, le journal permanent et
@@ -55,7 +57,7 @@ Contrôles et captures : `.\Tools\CaptureUI.ps1 -Checks interface_hud` (et `inte
 | Écran ou panneau | Accès | Données et commandes |
 |---|---|---|
 | Nouvelle partie | Menu principal | Planète générée, plaine, océan, modèles et défis. Graine, vie de départ, Évolution libre, règles, outils autorisés, coûts et records selon le départ |
-| Sauvegarde et modèle | Échap, menu de pause | Sauvegarder la partie ou **Garder comme modèle**. **Continuer** reprend une sauvegarde. **Repartir de ce monde** relance le terrain, le niveau de la mer, le climat et le sol depuis Nouvelle partie |
+| Sauvegarde et modèle | Échap, menu de pause | Garder la partie ou **Garder comme modèle**. **Mes planètes** reprend n’importe quel moment. **Repartir de ce monde** relance le terrain, le niveau de la mer, le climat et le sol depuis Nouvelle partie |
 | Édition | Barre du bas | Outils groupés par famille, taille du pinceau en cases, force, douceur et aperçu sur le terrain. Le survol indique le geste, les bénéfices, les risques et les conditions de déblocage |
 | Relief et niveau marin | Édition, Terrain | **Creuser**, **Élever**, **Lisser**, **Aplanir**. Alt+clic prélève une altitude en mètres. Le niveau marin propose un aperçu, l’application, la conservation du monde avant application ou l’abandon |
 | Annulation et favoris | Barre du bas | Ctrl+Z ou **Annuler** pour le relief. Ctrl+Maj+Z pour rétablir les traits en édition libre. En édition payante, délai de dix secondes réelles et remboursement du dernier trait. **Épingler** ajoute l’outil aux **Favoris** |

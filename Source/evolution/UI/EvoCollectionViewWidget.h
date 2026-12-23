@@ -26,19 +26,26 @@ public:
 	virtual void ShowEntry(int32 Entry) override { Turned = FMath::Max(Entry, 0); }
 	virtual void OnEntered() override;
 	virtual FText GetSummary() const override;
-	/** Species, Hero, First (a case, a row or a disc by its place), Turn (-1, 1). */
+	/** Species, Hero, First (a case, a row or a disc by its place), Turn (-1, 1), Where (0: this planet, 1: all of them). */
 	virtual void RunAction(FName Command, int32 Value) override;
-	/** Between the cases and the bottom of the screen. */
-	virtual FVector2D GetBannerPlace() const override { return FVector2D(40., 984.); }
+	/** Between the cases and the choice of the planets. */
+	virtual FVector2D GetBannerPlace() const override { return FVector2D(40., 955.); }
 	virtual bool ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const override;
 
-	/** A species, or a first still to come. */
-	struct FCase { int32 Species = INDEX_NONE; int32 First = INDEX_NONE; };
+	/** A species, a first still to come, or a species of another planet. */
+	struct FCase { int32 Species = INDEX_NONE; int32 First = INDEX_NONE; int32 Elsewhere = INDEX_NONE; };
+	/** One of the species of a planet that is not on the screen, as it was last kept. */
+	struct FElsewhere { uint32 Planet = 0; int32 Number = 0; int32 Animal = 0; FText Place; };
+	const TArray<FElsewhere>& GetElsewhere() const { return Elsewhere; }
+	bool ShowsAll() const { return bAll; }
+	const TArray<uint32>& GetPlanetRows() const { return PlanetRows; }
+	/** Firsts seen here, or on any of the planets. */
+	bool HasSeen(int32 First) const { return Firsts[First].HasCome() || (bAll && SeenElsewhere.Contains(First)); }
 	const TArray<FCase>& GetCases() const { return Cases; }
 	const TArray<int32>& GetSpeciesHere() const { return SpeciesHere; }
 	const TArray<FEvoHero>& GetHeroes() const { return Heroes; }
 	const TArray<FEvoFirstSeen>& GetFirsts() const { return Firsts; }
-	int32 GetNumPages() const { return FMath::Max(1, FMath::DivideAndRoundUp(SpeciesHere.Num(), 2 * Columns)); }
+	int32 GetNumPages() const { return FMath::Max(1, FMath::DivideAndRoundUp(SpeciesHere.Num() + Elsewhere.Num(), 2 * Columns)); }
 
 	static constexpr int32 MaxCases = 14;
 	static constexpr int32 MaxHeroes = 6;
@@ -54,11 +61,15 @@ protected:
 	UFUNCTION() void HandleFirst(int32 Place) { RunAction(TEXT("First"), Place); }
 	UFUNCTION() void HandleBefore() { RunAction(TEXT("Turn"), -1); }
 	UFUNCTION() void HandleAfter() { RunAction(TEXT("Turn"), 1); }
+	UFUNCTION() void HandleHere() { RunAction(TEXT("Where"), 0); }
+	UFUNCTION() void HandleAll() { RunAction(TEXT("Where"), 1); }
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> Pager;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> PageText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> BeforeButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> AfterButton;
+	/** "The heroes", or "My planets" with a globe each (PlanetBox, PlanetGlobe, HeroName, HeroLine). */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SideTitle;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> FirstsNumber;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NextText;
 	/** Dashed rims of the firsts still to come. */
@@ -67,10 +78,18 @@ protected:
 private:
 	void ShowCases(const UEvoSimulationSubsystem& Simulation);
 	void ShowHeroes(const UEvoSimulationSubsystem& Simulation);
+	void ShowPlanets();
+	void ReadElsewhere();
 	void ShowFirsts(const UEvoSimulationSubsystem& Simulation);
 	void PlaceCases();
 
 	TArray<int32> SpeciesHere;
+	TArray<FElsewhere> Elsewhere;
+	/** Firsts (their places) seen on another planet, and where. */
+	TMap<int32, FText> SeenElsewhere;
+	/** Planets of the panel. */
+	TArray<uint32> PlanetRows;
+	bool bAll = false;
 	TArray<FCase> Cases;
 	TArray<FEvoHero> Heroes;
 	TArray<FEvoFirstSeen> Firsts;

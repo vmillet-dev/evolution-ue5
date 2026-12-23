@@ -499,6 +499,20 @@ namespace EvoPlanetTests
 			UE_LOG(LogEvolution, Display, TEXT("evo.CheckMoments: %d planets, %d files that cannot be read, last %s"), R.Planets->GetPlanets().Num(), R.Planets->GetDamaged().Num(), R.Planets->GetLast() ? *R.Planets->GetName(*R.Planets->GetLast()).ToString() : TEXT("none"));
 		}));
 
+	static FAutoConsoleCommandWithWorldAndArgs KeepCommand(TEXT("evo.Keep"), TEXT("evo.Keep [Auto|Kept|Left|Born|First|Era|BeforeCold|BeforeChange|BeforeRestart|BeforeReturn] [word]: keeps the world now, as that kind of moment"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(World);
+			const int64 Kind = StaticEnum<EEvoMomentKind>()->GetValueByNameString(Args.IsEmpty() ? TEXT("Kept") : Args[0]);
+			if (!Planets || Kind == INDEX_NONE) { return; }
+			FString Word;
+			for (int32 I = 1; I < Args.Num(); ++I) { Word += (I > 1 ? TEXT(" ") : TEXT("")) + Args[I]; }
+			const EEvoMomentKind As = static_cast<EEvoMomentKind>(Kind);
+			const FName Sign = As == EEvoMomentKind::Born ? FName(TEXT("Research")) : As == EEvoMomentKind::First ? FName(TEXT("Wings")) : As == EEvoMomentKind::Era ? FName(TEXT("Sun")) : As == EEvoMomentKind::BeforeCold ? FName(TEXT("Night")) : FName();
+			const bool bKept = Planets->KeepNow(World, As, FText::AsCultureInvariant(Word), Sign);
+			UE_LOG(LogEvolution, Display, TEXT("evo.Keep: %s"), bKept ? TEXT("kept") : TEXT("refused"));
+		}));
+
 	static FAutoConsoleCommandWithWorldAndArgs CostCommand(TEXT("evo.KeepCost"), TEXT("evo.KeepCost [n]: keeps the world n times while the game goes on, and times it (alone on the machine)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{

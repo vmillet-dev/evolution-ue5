@@ -4,19 +4,34 @@
 #include "Save/EvoPack.h"
 #include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
+#include "Core/EvoOrbitCameraPawn.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
+#include "Creatures/EvoPortraitSubsystem.h"
+#include "Creatures/EvoSpeciesArchetype.h"
+#include "Genetics/EvoGenomeConfig.h"
+#include "Narrative/EvoChronicleDefinition.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
+#include "Planet/EvoGlobePainter.h"
+#include "Planet/EvoPlanet.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "UI/EvoGameTell.h"
 #include "UI/EvoNames.h"
 #include "Engine/GameInstance.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
+#include "ImageUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/Compression.h"
 #include "Misc/Paths.h"
+#include "Modules/ModuleManager.h"
+#include "Serialization/MemoryReader.h"
+#include "Serialization/ObjectAndNameAsStringProxyArchive.h"
+#include "UObject/GarbageCollection.h"
 
 #define LOCTEXT_NAMESPACE "EvoPlanets"
 
@@ -101,6 +116,30 @@ namespace EvoPlanetFile
 		}
 	}
 
+	/** A picture of the world, small enough for a file: the mean of the pixels each of its own covers. */
+	static TArray<uint8> Shrink(const TArray<FColor>& Pixels, int32 Width, int32 Height)
+	{
+		constexpr int32 Widest = 1600;
+		const int32 W = FMath::Min(Width, Widest), H = FMath::Max(1, FMath::RoundToInt(float(Height) * W / FMath::Max(Width, 1)));
+		if (Pixels.Num() != Width * Height || W < 16) { return TArray<uint8>(); }
+		TArray<FColor> Small;
+		Small.SetNumUninitialized(W * H);
+		for (int32 Y = 0; Y < H; ++Y)
+		{
+			const int32 Y0 = int64(Y) * Height / H, Y1 = FMath::Max<int32>(Y0 + 1, int64(Y + 1) * Height / H);
+			for (int32 X = 0; X < W; ++X)
+			{
+				const int32 X0 = int64(X) * Width / W, X1 = FMath::Max<int32>(X0 + 1, int64(X + 1) * Width / W);
+				int32 R = 0, G = 0, B = 0, N = 0;
+				for (int32 V = Y0; V < Y1; ++V) { for (int32 U = X0; U < X1; ++U) { const FColor& C = Pixels[V * Width + U]; R += C.R; G += C.G; B += C.B; ++N; } }
+				Small[Y * W + X] = FColor(uint8(R / N), uint8(G / N), uint8(B / N), 255);
+			}
+		}
+		TArray64<uint8> Out;
+		if (!FImageUtils::CompressImage(Out, TEXT("jpg"), FImageView(Small.GetData(), W, H), 85)) { return TArray<uint8>(); }
+		return TArray<uint8>(Out);
+	}
+
 	/** The same planet: the same relief and the same first animals. */
 	static bool IsSamePlanet(const FEvoPlanetEntry& Planet, const FEvoMomentCard& Card)
 	{
@@ -114,6 +153,11 @@ using EvoPlanetFile::FHead;
 struct UEvoPlanetSubsystem::FJob
 {
 	FEvoMomentCard Card;
+	/** What it looks like, and what the player sees, to be made a picture of. */
+	FEvoPlanetFace Face;
+	FView Seen;
+	/** The former file it comes from has none of its own: it is copied as it is. */
+	TArray<uint8> FaceBytes;
 	FString Path;
 	/** The world, held by the subsystem until it is written; or its bytes, when they are there already. */
 	UEvoSaveGame* Save = nullptr;
@@ -145,18 +189,74 @@ struct UEvoPlanetSubsystem::FJob
 		const TArray<uint8> CardBytes = EvoPack::Pack(Card);
 		Head.CardSize = CardBytes.Num();
 		Head.CardPrint = EvoStore::Print(CardBytes);
+		if (FaceBytes.IsEmpty() && (Face.HasGlobe() || !Face.Animals.IsEmpty()))
+		{
+			if (Seen.Pixels) { Face.Picture = EvoPlanetFile::Shrink(*Seen.Pixels, Seen.Width, Seen.Height); }
+			FaceBytes = EvoPack::Pack(Face);
+		}
+		Head.FaceSize = FaceBytes.Num();
+		Head.FacePrint = EvoStore::Print(FaceBytes);
 		Head.WorldSize = Raw.Num();
 		Head.WorldPrint = EvoStore::Print(Raw);
 		Head.PackedSize = Packed.Num();
 		Head.PackedPrint = EvoStore::Print(Packed);
 		Head.HeadPrint = EvoPlanetFile::PrintOf(Head);
 		Cost.PackMs = Lap();
-		const TConstArrayView<uint8> Blocks[] = { TConstArrayView<uint8>(reinterpret_cast<const uint8*>(&Head), sizeof(Head)), CardBytes, Packed };
+		const TConstArrayView<uint8> Blocks[] = { TConstArrayView<uint8>(reinterpret_cast<const uint8*>(&Head), sizeof(Head)), CardBytes, FaceBytes, Packed };
 		Result = Raw.IsEmpty() ? EvoStore::FResult() : EvoStore::WriteNew(Root, Path, Blocks);
-		Card.Bytes = int64(sizeof(Head)) + CardBytes.Num() + Packed.Num();
+		Card.Bytes = int64(sizeof(Head)) + CardBytes.Num() + FaceBytes.Num() + Packed.Num();
 		Cost.WriteMs = Lap();
 		Cost.Raw = Raw.Num();
 		Cost.Written = Card.Bytes;
+	}
+};
+
+struct UEvoPlanetSubsystem::FReading
+{
+	FString Path;
+	UEvoSaveGame* Save = nullptr;
+	std::atomic<float> Share{ 0.f };
+	EEvoReadResult Result = EEvoReadResult::Missing;
+	UE::Tasks::FTask Work;
+
+	/** Tells how far it is. */
+	class FReader : public FMemoryReader
+	{
+	public:
+		FReader(const TArray<uint8>& Bytes, std::atomic<float>& InShare) : FMemoryReader(Bytes, true), Share(InShare) {}
+		virtual void Serialize(void* Data, int64 Num) override
+		{
+			FMemoryReader::Serialize(Data, Num);
+			if (Tell() >= Next) { Next = Tell() + (1 << 17); Share.store(0.15f + 0.85f * float(double(Tell()) / double(FMath::Max<int64>(TotalSize(), 1))), std::memory_order_relaxed); }
+		}
+	private:
+		std::atomic<float>& Share;
+		int64 Next = 0;
+	};
+
+	/** On another thread; the object was made by the game thread, which holds it. */
+	void Read()
+	{
+		TArray<uint8> All, World;
+		if (!EvoStore::Read(Path, All)) { return; }
+		Result = EEvoReadResult::Damaged;
+		Share.store(0.05f, std::memory_order_relaxed);
+		if (!EvoPlanetFile::ReadWorld(All, World)) { return; }
+		All.Empty();
+		Share.store(0.15f, std::memory_order_relaxed);
+		// As UGameplayStatics::LoadGameFromMemory, but nothing here may be collected meanwhile, and a file cut short is noticed.
+		FMemoryReader Header = UGameplayStatics::StripSaveGameHeader(World);
+		if (Header.IsError()) { return; }
+		FReader Reader(World, Share);
+		Reader.SetUEVer(Header.UEVer());
+		Reader.SetLicenseeUEVer(Header.LicenseeUEVer());
+		Reader.SetEngineVer(Header.EngineVer());
+		Reader.SetCustomVersions(Header.GetCustomVersions());
+		Reader.Seek(Header.Tell());
+		FGCScopeGuard Hold;
+		FObjectAndNameAsStringProxyArchive Archive(Reader, true);
+		Save->Serialize(Archive);
+		if (!Reader.IsError()) { Result = EEvoReadResult::Read; }
 	}
 };
 
@@ -174,6 +274,8 @@ void UEvoPlanetSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Saves = Collection.InitializeDependency<UEvoSaveSubsystem>();
 	Root = Saves->GetFolder();
 	Disk = MakeUnique<UE::Tasks::FPipe>(TEXT("EvoPlanets"));
+	// Pictures are written on another thread, where no module can be loaded.
+	FModuleManager::Get().LoadModule(TEXT("ImageWrapper"));
 	Serial = MakeShared<uint32>(0);
 	ClearScriptFolder();
 	Reopen();
@@ -186,6 +288,9 @@ void UEvoPlanetSubsystem::Deinitialize()
 {
 	bReady = false;
 	Settle();
+	DropRead(EEvoReader::Loading);
+	DropRead(EEvoReader::Face);
+	FacesComing.Reset();
 	ClearScriptFolder();
 	Disk.Reset();
 	Super::Deinitialize();
@@ -203,6 +308,8 @@ void UEvoPlanetSubsystem::Reopen()
 {
 	Settle();
 	EvoStore::Revive();
+	Faces.Reset();
+	FacesComing.Reset();
 	Index = FEvoPlanetIndex();
 	Greatest.Reset();
 	Damaged.Reset();
@@ -279,7 +386,7 @@ void UEvoPlanetSubsystem::Repair()
 		// Taken away long ago: the list first, the files after.
 		if (Planet.IsTrashed() && FDateTime::UtcNow() - Planet.TrashedAt > FTimespan::FromDays(TrashDays))
 		{
-			for (const FEvoMomentCard& M : Planet.Moments) { Index.ToRemove.Add(FString::Printf(TEXT("%08x/%06d.evo"), Planet.Id, M.Number)); }
+			for (const FEvoMomentCard& M : Planet.Moments) { Retire(Planet.Id, M.Number); }
 			Planet.Moments.Reset();
 			bChanged = true;
 		}
@@ -298,6 +405,12 @@ void UEvoPlanetSubsystem::Tick(float DeltaTime)
 		Finish(*Done);
 		if (Done->bAgain && !Done->Result && Keeping == EEvoKeeping::Writing) { Launch(Done); }
 		else if (Waiting) { const TSharedPtr<FJob> Next = MoveTemp(Waiting); Waiting.Reset(); Launch(Next); }
+	}
+
+	for (const EEvoReader Who : { EEvoReader::Loading, EEvoReader::Face }) { if (GetReading(Who) == EEvoReading::Reading && Readers[int32(Who)].Job->Work.IsCompleted()) { FinishReading(Who); } }
+	for (auto It = FacesComing.CreateIterator(); It; ++It)
+	{
+		if (It.Value().IsCompleted()) { Faces.Add(It.Key(), It.Value().GetResult()); It.RemoveCurrent(); }
 	}
 
 	// ---- Landmarks: outside of a step of the simulation, one a minute at most
@@ -349,6 +462,19 @@ FText UEvoPlanetSubsystem::GetName(const FEvoPlanetEntry& Planet) const
 	return Rank > 1 ? FText::Format(LOCTEXT("NameAgain", "{0} {1}"), Name, Rank) : Name;
 }
 
+FText UEvoPlanetSubsystem::GetNameOfNow(const UEvoSimulationSubsystem& Simulation) const
+{
+	const FEvoPlanetEntry* Entry = Watched.Get() == &Simulation ? GetCurrent() : nullptr;
+	if (Entry) { return GetName(*Entry); }
+	// Not kept yet: the name it will have in the list.
+	FEvoPlanetEntry Now;
+	Now.Seed = Simulation.GetSeed();
+	Now.Setup = Simulation.GetSetup();
+	Now.CreatedAt = FDateTime::UtcNow();
+	Now.Id = MAX_uint32;
+	return GetName(Now);
+}
+
 int32 UEvoPlanetSubsystem::NextNumber(uint32 Planet) { return ++Greatest.FindOrAdd(Planet); }
 
 uint32 UEvoPlanetSubsystem::NewId() const
@@ -387,10 +513,11 @@ bool UEvoPlanetSubsystem::CanKeep(const UObject* WorldContextObject) const
 
 double UEvoPlanetSubsystem::GetSinceKept() const { return FPlatformTime::Seconds() - KeptAt; }
 
-void UEvoPlanetSubsystem::Begin(const UObject* WorldContextObject, bool bSamePlanet)
+void UEvoPlanetSubsystem::Begin(const UObject* WorldContextObject, bool bSamePlanet, uint32 Home)
 {
 	Settle();
-	if (!bSamePlanet) { Current = 0; }
+	if (Find(Home)) { Current = Home; }
+	else if (!bSamePlanet) { Current = 0; }
 	CurrentMoment = 0;
 	KeptAt = FPlatformTime::Seconds();
 	Watch(WorldContextObject);
@@ -429,8 +556,13 @@ void UEvoPlanetSubsystem::HandleEvent(const FEvoEvent& Event)
 		if (!Born) { return; }
 		New = { EEvoMomentKind::Born, FText::Format(LOCTEXT("TheSpecies", "The {0}"), Born->Name), TEXT("Research") };
 	}
-	else if (Event.Type == EEvoEventType::HistoricFirst) { New = { EEvoMomentKind::First, Event.Cause.SourceName, TEXT("Wings") }; }
-	else if (Event.Type == EEvoEventType::Era) { New = { EEvoMomentKind::Era, Event.Cause.SourceName, TEXT("Season") }; }
+	else if (Event.Type == EEvoEventType::HistoricFirst)
+	{
+		const UEvoChronicleDefinition* Definition = Simulation->GetChronicleDefinition();
+		const FEvoFirstDefinition* First = Definition ? Definition->FindFirst(Event.Cause.Source) : nullptr;
+		New = { EEvoMomentKind::First, Event.Cause.SourceName, First && !First->Sign.IsNone() ? First->Sign : FName(TEXT("Star")) };
+	}
+	else if (Event.Type == EEvoEventType::Era) { New = { EEvoMomentKind::Era, Event.Cause.SourceName, TEXT("Sun") }; }
 	else { return; }
 	if (!Mark.IsSet() || EvoPlanetFile::WeightOf(New.Kind) >= EvoPlanetFile::WeightOf(Mark->Kind)) { Mark = New; }
 }
@@ -462,6 +594,8 @@ TSharedPtr<UEvoPlanetSubsystem::FJob> UEvoPlanetSubsystem::MakeJob(const UObject
 	Card.Seed = Simulation->GetSeed();
 	Card.PlanetName = Planet ? Planet->Name : FString();
 	Card.Version = Job->Save->Simulation.Version;
+	MakeFace(WorldContextObject, *Simulation, Job->Face);
+	if (Seen.Step == Simulation->GetStepCount() && Seen.Game == Simulation->GetSetup().GameId) { Job->Seen = Seen; }
 	Job->Path = GetPath(Card.Planet, Card.Number);
 	Job->Cost.CopyMs = 1000. * (FPlatformTime::Seconds() - Start);
 	return Job;
@@ -567,7 +701,7 @@ void UEvoPlanetSubsystem::WriteAside(const FString& Name, TArray<uint8>&& Bytes)
 void UEvoPlanetSubsystem::Thin(FEvoPlanetEntry& Planet)
 {
 	TArray<FEvoMomentCard>& Moments = Planet.Moments;
-	auto Leave = [&](int32 At) { Index.ToRemove.Add(FString::Printf(TEXT("%08x/%06d.evo"), Planet.Id, Moments[At].Number)); Moments.RemoveAt(At); };
+	auto Leave = [&](int32 At) { Retire(Planet.Id, Moments[At].Number); Moments.RemoveAt(At); };
 	// Those kept by themselves follow one another.
 	auto Turns = [](const FEvoMomentCard& M) { return M.Weight <= 1; };
 	int32 Turning = 0;
@@ -601,7 +735,7 @@ bool UEvoPlanetSubsystem::MakeRoom()
 		for (int32 I = 0; I < P.Moments.Num() - 1; ++I) { if (P.Moments[I].Weight <= 1 && (!From || P.Moments[I].SavedAt < From->Moments[Which].SavedAt)) { From = &P; Which = I; } }
 	}
 	if (!From) { return false; }
-	Index.ToRemove.Add(FString::Printf(TEXT("%08x/%06d.evo"), From->Id, From->Moments[Which].Number));
+	Retire(From->Id, From->Moments[Which].Number);
 	From->Moments.RemoveAt(Which);
 	WriteIndex();
 	return true;
@@ -620,6 +754,164 @@ UEvoSaveGame* UEvoPlanetSubsystem::Open(uint32 Planet, int32 Number, EEvoReadRes
 	All.Empty();
 	UEvoSaveGame* Save = Cast<UEvoSaveGame>(UGameplayStatics::LoadGameFromMemory(World));
 	return Saves->Check(Save, Out) ? Save : nullptr;
+}
+
+void UEvoPlanetSubsystem::Read(uint32 Planet, int32 Number, EEvoReader Who)
+{
+	DropRead(Who);
+	FReaderSlot& Slot = Readers[int32(Who)];
+	Slot.Job = MakeShared<FReading>();
+	Slot.Job->Path = GetPath(Planet, Number);
+	Slot.Job->Save = NewObject<UEvoSaveGame>(GetTransientPackage());
+	Held.Add(Slot.Job->Save);
+	Slot.State = EEvoReading::Reading;
+	Slot.Job->Work = Disk->Launch(TEXT("EvoRead"), [Job = Slot.Job]() { Job->Read(); });
+}
+
+void UEvoPlanetSubsystem::FinishReading(EEvoReader Who)
+{
+	FReaderSlot& Slot = Readers[int32(Who)];
+	if (Slot.Job->Result == EEvoReadResult::Read) { Saves->Check(Slot.Job->Save, Slot.Job->Result); }
+	Slot.State = Slot.Job->Result == EEvoReadResult::Read ? EEvoReading::Ready : EEvoReading::Failed;
+}
+
+float UEvoPlanetSubsystem::GetReadingShare(EEvoReader Who) const
+{
+	const FReaderSlot& Slot = Readers[int32(Who)];
+	return !Slot.Job ? 0.f : Slot.State == EEvoReading::Reading ? Slot.Job->Share.load(std::memory_order_relaxed) : 1.f;
+}
+
+UEvoSaveGame* UEvoPlanetSubsystem::TakeRead(EEvoReadResult& Out, EEvoReader Who)
+{
+	const FReaderSlot& Slot = Readers[int32(Who)];
+	Out = Slot.Job ? Slot.Job->Result : EEvoReadResult::Missing;
+	UEvoSaveGame* Save = GetReading(Who) == EEvoReading::Ready ? Slot.Job->Save : nullptr;
+	DropRead(Who);
+	return Save;
+}
+
+void UEvoPlanetSubsystem::DropRead(EEvoReader Who)
+{
+	FReaderSlot& Slot = Readers[int32(Who)];
+	if (!Slot.Job) { return; }
+	Slot.Job->Work.Wait();
+	Held.Remove(Slot.Job->Save);
+	Slot = FReaderSlot();
+}
+
+// ------------------------------------------------------------------------------------------------ What a planet looks like
+
+TSharedPtr<FEvoPlanetFace> UEvoPlanetSubsystem::ReadFace(const FString& Path)
+{
+	TArray<uint8> Bytes;
+	FHead Head;
+	TSharedPtr<FEvoPlanetFace> Out = MakeShared<FEvoPlanetFace>();
+	if (!EvoStore::ReadHead(Path, sizeof(FHead), Bytes) || !EvoPlanetFile::ReadHead(Bytes, Head)) { return nullptr; }
+	if (Head.FaceSize > 0 && Head.FaceSize < (1u << 26))
+	{
+		const int64 From = int64(sizeof(FHead)) + Head.CardSize;
+		if (!EvoStore::ReadHead(Path, From + Head.FaceSize, Bytes) || Bytes.Num() != From + Head.FaceSize) { return nullptr; }
+		const TArray<uint8> Face(Bytes.GetData() + From, Head.FaceSize);
+		return EvoStore::Print(Face) == Head.FacePrint && EvoPack::Unpack(Face, *Out) ? Out : nullptr;
+	}
+	// A save of the former versions was copied byte for byte: its face was made afterwards, in a file beside.
+	if (!EvoStore::Read(FPaths::ChangeExtension(Path, TEXT("face")), Bytes) || Bytes.Num() < 8) { return nullptr; }
+	uint32 Print = 0;
+	FMemory::Memcpy(&Print, Bytes.GetData(), sizeof(Print));
+	const TArray<uint8> Face(Bytes.GetData() + sizeof(Print), Bytes.Num() - int32(sizeof(Print)));
+	return EvoStore::Print(Face) == Print && EvoPack::Unpack(Face, *Out) ? Out : nullptr;
+}
+
+TSharedPtr<const FEvoPlanetFace> UEvoPlanetSubsystem::GetFace(uint32 Planet, int32 Number)
+{
+	const uint64 Key = FaceKey(Planet, Number);
+	if (const TSharedPtr<const FEvoPlanetFace>* Known = Faces.Find(Key)) { return *Known; }
+	if (Disk && !FacesComing.Contains(Key)) { FacesComing.Add(Key, Disk->Launch(TEXT("EvoFace"), [Path = GetPath(Planet, Number)]() { return ReadFace(Path); })); }
+	return nullptr;
+}
+
+bool UEvoPlanetSubsystem::LacksFace(uint32 Planet, int32 Number) const
+{
+	const TSharedPtr<const FEvoPlanetFace>* Known = Faces.Find(FaceKey(Planet, Number));
+	return Known && !Known->IsValid();
+}
+
+void UEvoPlanetSubsystem::GiveFace(uint32 Planet, int32 Number, FEvoPlanetFace&& Face)
+{
+	const TSharedRef<const FEvoPlanetFace> Kept = MakeShared<FEvoPlanetFace>(MoveTemp(Face));
+	Faces.Add(FaceKey(Planet, Number), Kept);
+	const FEvoPlanetEntry* Entry = Find(Planet);
+	if (!Disk || !Entry || !Entry->FindMoment(Number)) { return; }
+	Disk->Launch(TEXT("EvoGiveFace"), [Kept, Folder = Root, Path = FPaths::ChangeExtension(GetPath(Planet, Number), TEXT("face"))]()
+	{
+		const TArray<uint8> Bytes = EvoPack::Pack(*Kept);
+		const uint32 Print = EvoStore::Print(Bytes);
+		const TConstArrayView<uint8> Blocks[] = { TConstArrayView<uint8>(reinterpret_cast<const uint8*>(&Print), sizeof(Print)), Bytes };
+		EvoStore::WriteNew(Folder, Path, Blocks);
+	}, UE::Tasks::ETaskPriority::BackgroundNormal);
+}
+
+void UEvoPlanetSubsystem::Retire(uint32 Planet, int32 Number)
+{
+	const FString File = FString::Printf(TEXT("%08x/%06d."), Planet, Number);
+	Index.ToRemove.Add(File + TEXT("evo"));
+	if (IFileManager::Get().FileExists(*(Root / File + TEXT("face")))) { Index.ToRemove.Add(File + TEXT("face")); }
+	Faces.Remove(FaceKey(Planet, Number));
+}
+
+void UEvoPlanetSubsystem::SetPicture(const UObject* WorldContextObject, int32 Width, int32 Height, const TArray<FColor>& Pixels)
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
+	Seen = FView();
+	if (!CanKeep(WorldContextObject) || Pixels.Num() != Width * Height) { return; }
+	Seen.Step = Simulation->GetStepCount();
+	Seen.Game = Simulation->GetSetup().GameId;
+	Seen.Width = Width;
+	Seen.Height = Height;
+	Seen.Pixels = MakeShared<const TArray<FColor>>(Pixels);
+}
+
+void UEvoPlanetSubsystem::ReadWorld(const UEvoSimulationSubsystem& Simulation, FEvoPlanetFace& Out)
+{
+	Out.Lines = EvoGameTell::Story(Simulation);
+	for (const FEvoFirstRecord& First : Simulation.GetChronicle().Firsts) { Out.Firsts.Add(First.Id); }
+	const UEvoGenomeConfig* Config = Simulation.GetGenomeConfig();
+	if (!Config) { return; }
+	Out.GeneLayout = Config->MakeGeneLayout();
+	Out.ModuleLayout = Config->MakeModuleLayout();
+	TMap<int32, int32> Living;
+	for (const FEvoCreature& C : Simulation.GetCreatures()) { if (C.bAlive) { ++Living.FindOrAdd(C.SpeciesId); } }
+	Living.ValueStableSort([](int32 A, int32 B) { return A > B; });
+	const UEvoPortraitSubsystem* Portraits = UEvoPortraitSubsystem::Get(&Simulation);
+	for (const TPair<int32, int32>& One : Living)
+	{
+		const FEvoSpecies* S = Simulation.FindSpecies(One.Key);
+		if (!S || Out.Animals.Num() >= 5) { continue; }
+		FEvoFaceAnimal& Animal = Out.Animals.AddDefaulted_GetRef();
+		Animal.Species = S->Name;
+		Animal.Archetype = S->ArchetypeId;
+		Animal.Living = One.Value;
+		// The one its portrait shows; without portraits (a world nobody sees), the first of its living.
+		FEvoForm Form;
+		const FEvoCreature* Any = Simulation.GetCreatures().FindByPredicate([S](const FEvoCreature& C) { return C.bAlive && C.SpeciesId == S->Id; });
+		Animal.Genome = Portraits && Portraits->MakeForm(S->Id, Form) ? Form.Genome : Any ? Any->Genome : S->TypeSpecimen.Genome;
+	}
+}
+
+void UEvoPlanetSubsystem::MakeFace(const UObject* WorldContextObject, const UEvoSimulationSubsystem& Simulation, FEvoPlanetFace& Out) const
+{
+	UWorld* World = WorldContextObject->GetWorld();
+	const TActorIterator<AEvoPlanet> Planet(World);
+	FEvoGlobeSource Source;
+	if (Planet && FEvoGlobePainter::Read(Simulation, **Planet, FEvoGlobePainter::GetWoods(), Source)) { Out.SetGlobe(Source); }
+	ReadWorld(Simulation, Out);
+	const APlayerController* Player = World->GetFirstPlayerController();
+	if (const AEvoOrbitCameraPawn* Camera = Player ? Cast<AEvoOrbitCameraPawn>(Player->GetPawn()) : nullptr)
+	{
+		const AEvoOrbitCameraPawn::FPlace Place = Camera->GetPlace();
+		Out.View = Place.Orientation;
+		Out.ViewAltitude = Place.Altitude;
+	}
 }
 
 FText UEvoPlanetSubsystem::Describe(EEvoReadResult Result)
@@ -667,6 +959,7 @@ uint32 UEvoPlanetSubsystem::Copy(uint32 Id, int32 Number)
 	TArray<uint8> All;
 	TSharedPtr<FJob> Job = MakeShared<FJob>();
 	if (!Moment || !EvoStore::Read(GetPath(Id, Number), All) || !EvoPlanetFile::ReadWorld(All, Job->Raw)) { return 0; }
+	if (const TSharedPtr<FEvoPlanetFace> Face = ReadFace(GetPath(Id, Number))) { Job->FaceBytes = EvoPack::Pack(*Face); }
 	Job->bOfNow = false;
 	Job->Card = *Moment;
 	Job->Card.PlanetName = FText::Format(LOCTEXT("CopyName", "{0}, copy"), GetName(*Planet)).ToString();

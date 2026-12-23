@@ -45,12 +45,12 @@ foreach ($match in [regex]::Matches($scriptText, 'evo\.Shot (\w+)')) {
 # An image can exist even if a command was missing or an interaction failed.
 $report = Get-Content -LiteralPath $log -Raw
 if ($report -match 'Failed to compile Material (\S+)') { throw "A material does not compile: $($Matches[1]) ($log)" }
-$expected = [regex]::Matches($scriptText, '(?m)^evo\.(CheckUI|TestLab|TestEdition|TestResearch|TestChronicle|TestLife|TestSetup|TestChallenge) (\w+)')
+$expected = [regex]::Matches($scriptText, '(?m)^evo\.(CheckUI|CheckMenu|TestPlanets|TestPreview|TestOptions|TestLab|TestEdition|TestResearch|TestChronicle|TestLife|TestSetup|TestChallenge) (\w+)')
 foreach ($check in $expected) {
     $label = $check.Value
     if ($report -notmatch ([regex]::Escape($label) + ': PASSED')) { throw "Missing check $label ($log)" }
 }
-$passed = [regex]::Matches($report, 'LogEvolution: Display: evo\.(CheckUI|TestLab|TestEdition|TestResearch|TestChronicle|TestLife|TestSetup|TestChallenge) \w+: PASSED')
+$passed = [regex]::Matches($report, 'LogEvolution: Display: evo\.(CheckUI|CheckMenu|TestPlanets|TestPreview|TestOptions|TestLab|TestEdition|TestResearch|TestChronicle|TestLife|TestSetup|TestChallenge) \w+: PASSED')
 if ($passed.Count -ne $expected.Count -or $report -match 'LogEvolution: (Error|.*evo\.\w+ .*FAILED)|Ensure condition failed|Fatal error') {
     throw "UI checks failed ($log)"
 }

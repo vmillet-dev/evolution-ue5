@@ -513,6 +513,11 @@ Consequences:
   replaces another. Checks: `planets.txt` (`evo.TestPlanets`: breakdowns of the disk), `landmarks.txt`, `evo.KeepCost`, `evo.CheckMoments`.
   Preview of a planet before its first day: `UEvoPlanetPreview` (a hidden simulation that never ticks, `FEvoGlobePainter::StartFrom`),
   `FEvoPlanetSliders` (water, warmth, relief: untouched, they change nothing), `UEvoGlobeDisc`; `preview.txt`, `evo.Components planet`.
+  Each moment also keeps its face (`FEvoPlanetFace`: globe, animals, sentences of `EvoGameTell::Story`, firsts, view, picture taken when the pause
+  opens); `UEvoFaceSubsystem` gives the globes, bodies and pictures of planets that are not on the screen. "My planets" (`UEvoPlanetsPageWidget`,
+  tree in `EvoOutsideBuilder.cpp`) is held by the pause and by the main menu, which say where its button leads (`OnGo`); every way to another world
+  goes through `UEvoGameInstance::TravelTo` / `TravelToFirstDay` (`UEvoLoadingWidget` on both sides: read by another thread, then the present world is
+  kept, then the map changes). Checks `-Checks interface_planets`, `evo.CheckMenu` (works without a HUD), `evo.MyPlanets`, `evo.HoldJourney 1|0`.
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own
   `MutationDistance`. Each species keeps `LineageId` (root species), `LineageDepth`, `FoundedGeneration`,
   a `TypeSpecimen`, `KeyEvents` and `AncestorForms` (bounded by the "Lineage" settings of

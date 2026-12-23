@@ -69,6 +69,20 @@ void UEvoPhotoSubsystem::Take(FShot&& Shot)
 	Queue.Add(MoveTemp(Shot));
 }
 
+bool UEvoPhotoSubsystem::TakeNow(TFunction<void(int32, int32, const TArray<FColor>&)> Done)
+{
+	if (IsBusy() || CapturedNow.IsValid() || FScreenshotRequest::IsScreenshotRequested() || !GetWorld()->GetGameViewport() || !FApp::CanEverRender()) { return false; }
+	CapturedNow = UGameViewportClient::OnScreenshotCaptured().AddWeakLambda(this, [this, Done = MoveTemp(Done)](int32 Width, int32 Height, const TArray<FColor>& Pixels)
+	{
+		const TFunction<void(int32, int32, const TArray<FColor>&)> Give = Done;
+		UGameViewportClient::OnScreenshotCaptured().Remove(CapturedNow);
+		CapturedNow.Reset();
+		Give(Width, Height, Pixels);
+	});
+	FScreenshotRequest::RequestScreenshot(false);
+	return true;
+}
+
 void UEvoPhotoSubsystem::Cancel()
 {
 	Queue.Reset();
@@ -79,6 +93,7 @@ void UEvoPhotoSubsystem::Deinitialize()
 {
 	Queue.Reset();
 	if (Captured.IsValid()) { UGameViewportClient::OnScreenshotCaptured().Remove(Captured); Captured.Reset(); }
+	if (CapturedNow.IsValid()) { UGameViewportClient::OnScreenshotCaptured().Remove(CapturedNow); CapturedNow.Reset(); }
 	Super::Deinitialize();
 }
 

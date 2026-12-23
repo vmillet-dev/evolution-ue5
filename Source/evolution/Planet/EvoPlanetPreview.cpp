@@ -57,15 +57,7 @@ void UEvoPlanetPreview::Show(const TArray<FColor>& Pixels, int32 Width, int32 He
 {
 	if (!Map || Map->GetSizeX() != Width)
 	{
-		Map = UTexture2D::CreateTransient(Width, Height, PF_B8G8R8A8);
-		Map->SRGB = true;
-		Map->Filter = TF_Bilinear;
-		Map->AddressX = TA_Wrap;
-		Map->AddressY = TA_Clamp;
-		Map->NeverStream = true;
-		FMemory::Memcpy(Map->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE), Pixels.GetData(), Pixels.Num() * sizeof(FColor));
-		Map->GetPlatformData()->Mips[0].BulkData.Unlock();
-		Map->UpdateResource();
+		Map = FEvoGlobePainter::MakeMap(Pixels, Width, Height);
 		return;
 	}
 	auto* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, Width, Height);

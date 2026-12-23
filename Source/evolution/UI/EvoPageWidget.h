@@ -55,6 +55,9 @@ public:
 
 protected:
 	virtual void NativeConstruct() override;
+	/** In the menus nobody else hears Escape. */
+	virtual FReply NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
+	bool IsInMenu() const { return GetEvoController() == nullptr; }
 	virtual void OnOpened() {}
 	virtual void OnClosed() {}
 

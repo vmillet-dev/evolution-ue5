@@ -22,14 +22,12 @@ namespace EvoSliderCurves
 	static bool Same(float A, float B) { return FMath::Abs(A - B) < 1e-4f; }
 }
 
-using namespace EvoSliderCurves;
-
 FEvoPlanetSliders FEvoPlanetSliders::Read(const FEvoPlanetGenParams& Params)
 {
 	FEvoPlanetSliders Out;
-	Out.Water = WaterOf(Params.OceanCoverage);
-	Out.Warmth = WarmthOf(Params.GlobalTemperatureOffset);
-	Out.Relief = ReliefOf(Params);
+	Out.Water = EvoSliderCurves::WaterOf(Params.OceanCoverage);
+	Out.Warmth = EvoSliderCurves::WarmthOf(Params.GlobalTemperatureOffset);
+	Out.Relief = EvoSliderCurves::ReliefOf(Params);
 	return Out;
 }
 
@@ -37,12 +35,12 @@ bool FEvoPlanetSliders::Apply(const FEvoPlanetGenParams& From, FEvoPlanetGenPara
 {
 	Out = From;
 	const FEvoPlanetSliders Before = Read(From);
-	if (!Same(Water, Before.Water)) { Out.OceanCoverage = Ocean(Water); }
-	if (!Same(Warmth, Before.Warmth)) { Out.GlobalTemperatureOffset = Degrees(Warmth); }
+	if (!EvoSliderCurves::Same(Water, Before.Water)) { Out.OceanCoverage = EvoSliderCurves::Ocean(Water); }
+	if (!EvoSliderCurves::Same(Warmth, Before.Warmth)) { Out.GlobalTemperatureOffset = EvoSliderCurves::Degrees(Warmth); }
 	if (Relief < Before.Relief - 1e-4f)
 	{
 		const float T = FMath::Clamp(Relief / FMath::Max(Before.Relief, 0.01f), 0.f, 1.f);
-		Out.LandHeight = FMath::Lerp(FMath::Min(Flat, From.LandHeight), From.LandHeight, T);
+		Out.LandHeight = FMath::Lerp(FMath::Min(EvoSliderCurves::Flat, From.LandHeight), From.LandHeight, T);
 		Out.RidgeStrength = FMath::Lerp(0.f, From.RidgeStrength, T);
 	}
 	else if (Relief > Before.Relief + 1e-4f)
@@ -50,7 +48,7 @@ bool FEvoPlanetSliders::Apply(const FEvoPlanetGenParams& From, FEvoPlanetGenPara
 		const float T = FMath::Clamp((Relief - Before.Relief) / FMath::Max(1.f - Before.Relief, 0.01f), 0.f, 1.f);
 		// The land rises first, the ridges go on growing.
 		Out.LandHeight = FMath::Lerp(From.LandHeight, 1.f, FMath::Min(1.f, 2.f * T));
-		Out.RidgeStrength = FMath::Lerp(From.RidgeStrength, FMath::Max(Steep, From.RidgeStrength), T);
+		Out.RidgeStrength = FMath::Lerp(From.RidgeStrength, FMath::Max(EvoSliderCurves::Steep, From.RidgeStrength), T);
 	}
 	return Out.Print() != From.Print();
 }

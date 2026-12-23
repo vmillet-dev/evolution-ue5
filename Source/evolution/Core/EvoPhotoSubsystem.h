@@ -38,6 +38,8 @@ public:
 		TFunction<void(UTexture2D*)> Done;
 	};
 	void Take(FShot&& Shot);
+	/** What the player sees at this frame, without the interface: the camera does not move. False: no picture can be taken now. */
+	bool TakeNow(TFunction<void(int32 Width, int32 Height, const TArray<FColor>& Pixels)> Done);
 	/** Forgets the pictures asked for; the camera comes back at once. */
 	void Cancel();
 	bool IsBusy() const { return bAway || !Queue.IsEmpty(); }
@@ -78,5 +80,5 @@ private:
 	int32 Taken = 0;
 	double Since = 0.;
 	int32 Frames = 0;
-	FDelegateHandle Captured;
+	FDelegateHandle Captured, CapturedNow;
 };

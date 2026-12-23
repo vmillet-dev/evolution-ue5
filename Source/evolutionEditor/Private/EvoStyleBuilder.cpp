@@ -3,6 +3,7 @@
 #include "EvoContentBuilder.h"
 #include "Planet/EvoLensSet.h"
 #include "UI/EvoNewsSubsystem.h"
+#include "UI/EvoPlanetsPageWidget.h"
 #include "UI/EvoUIStyle.h"
 
 #include "Engine/Font.h"
@@ -135,6 +136,7 @@ void FEvoContentBuilder::BuildStyle()
 	{
 		bool bSigned = false;
 		TArray<FName> Named = UEvoNewsSubsystem::GetSigns();
+		for (const FName Name : UEvoPlanetsPageWidget::GetSigns()) { Named.AddUnique(Name); }
 		for (const TCHAR* Name : { TEXT("Leaves"), TEXT("Mushroom"), TEXT("Grains"), TEXT("Cactus"), TEXT("Lichen"), TEXT("Insect"), TEXT("Thicket"), TEXT("Horns"), TEXT("Shell"), TEXT("Herbs"), TEXT("Willow"), TEXT("Antennae"),
 			TEXT("Forest"), TEXT("Wings"), TEXT("Hand"), TEXT("Fish"), TEXT("Burrow"), TEXT("LongBody"), TEXT("LongNeck"), TEXT("Legs"), TEXT("LimbBud"), TEXT("Oasis"), TEXT("Spring"), TEXT("Reef"), TEXT("Wind"), TEXT("Weather"),
 			TEXT("Ground"), TEXT("Sky"), TEXT("Noise"), TEXT("HeatSource"), TEXT("Plenty"), TEXT("Manna"), TEXT("Fruit"), TEXT("Kelp"), TEXT("Tuber"), TEXT("Dunes"), TEXT("Snow"), TEXT("Relief"), TEXT("Predator"), TEXT("Epidemic"),

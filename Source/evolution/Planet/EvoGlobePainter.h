@@ -7,7 +7,18 @@
 
 class AEvoPlanet;
 class UEvoSimulationSubsystem;
+class UTexture2D;
 struct FEvoHexGrid;
+
+/** What a globe is painted from, copied: the world can change or go meanwhile, and it can come from the disk. */
+struct FEvoGlobeSource
+{
+	TSharedPtr<const FEvoHexGrid> Grid;
+	/** Each cell seen from afar, its woods and its snow included; how high it stands (0: the sea). */
+	TArray<FLinearColor> Ground;
+	TArray<float> Altitudes;
+	bool IsSet() const { return Grid.IsValid() && Ground.Num() > 0 && Ground.Num() == Altitudes.Num(); }
+};
 
 /**
  * Longitude across, latitude down: the colour of the ground (woods and snow included) and, in alpha, the height around the water line
@@ -30,6 +41,13 @@ public:
 	void Start(const AEvoPlanet& Planet, const FLinearColor& Woods);
 	/** The same for a world that is not on the screen: with the sizes and the colours of a planet that is. Its relief is made on the worker thread. */
 	void StartFrom(const UEvoSimulationSubsystem& World, const AEvoPlanet& Like, const FLinearColor& Woods);
+	void StartFrom(FEvoGlobeSource&& Source, const AEvoPlanet& Like);
+	/** Copies what a globe needs from a world. Like: a planet on the screen, for the colours of the grounds. False: there is no world. */
+	static bool Read(const UEvoSimulationSubsystem& World, const AEvoPlanet& Like, const FLinearColor& Woods, FEvoGlobeSource& Out);
+	/** The painting as a texture: longitude goes round. */
+	static UTexture2D* MakeMap(const TArray<FColor>& Pixels, int32 Width, int32 Height);
+	/** Colour of the trees seen from afar. */
+	static FLinearColor GetWoods() { return FLinearColor(0.035f, 0.115f, 0.018f); }
 	/** Hands over the painting once, when it is done. */
 	bool Collect(TArray<FColor>& Out);
 	/** Nothing paints any more after this (the grid of the simulation is about to go). */
@@ -40,7 +58,7 @@ public:
 	float GetStartMs() const { return StartMs; }
 
 private:
-	void Paint(const UEvoSimulationSubsystem& World, const AEvoPlanet& Like, const FLinearColor& Woods, bool bOwnRelief);
+	void Paint(FEvoGlobeSource&& Source, const AEvoPlanet& Like, bool bOwnRelief, double Begin);
 
 	int32 Width;
 	int32 Height;

@@ -68,7 +68,7 @@ protected:
 	float DotSize = 11.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Small planet")
-	FLinearColor Woods = FLinearColor(0.035f, 0.115f, 0.018f);
+	FLinearColor Woods = FEvoGlobePainter::GetWoods();
 
 	/** Only the globe: neither the herds nor the frame of what the screen shows. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Small planet")

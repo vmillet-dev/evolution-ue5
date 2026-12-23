@@ -28,7 +28,18 @@ void UEvoPageWidget::Open()
 	if (const AEvoPlayerController* Controller = GetEvoController(); BackText && Controller && Controller->GetHUDWidget()) { SetText(BackText, Controller->GetHUDWidget()->GetBackName()); }
 	RefreshNow();
 	Appear(true);
+	if (IsInMenu()) { SetIsFocusable(true); SetKeyboardFocus(); }
 	if (bFirst) { OnChanged.Broadcast(); }
+}
+
+FReply UEvoPageWidget::NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
+{
+	if (bOpen && IsInMenu() && Event.GetKey() == EKeys::Escape)
+	{
+		if (!GoBack()) { Close(); }
+		return FReply::Handled();
+	}
+	return Super::NativeOnKeyDown(Geometry, Event);
 }
 
 void UEvoPageWidget::Close()

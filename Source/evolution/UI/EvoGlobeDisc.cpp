@@ -46,6 +46,15 @@ void UEvoGlobeDisc::SetDiameter(float InDiameter)
 	Dress();
 }
 
+void UEvoGlobeDisc::SetRing(float Width, float InGap, const FLinearColor& Colour)
+{
+	if (RingWidth == Width && Gap == InGap && RingColour == Colour) { return; }
+	RingWidth = Width;
+	Gap = InGap;
+	RingColour = Colour;
+	Dress();
+}
+
 void UEvoGlobeDisc::SetView(float InLongitude, float InLatitude)
 {
 	Longitude = InLongitude;

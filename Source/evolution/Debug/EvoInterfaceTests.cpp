@@ -64,6 +64,7 @@
 #include "UI/EvoResearchViewWidget.h"
 #include "UI/EvoMainMenuWidget.h"
 #include "UI/EvoPauseMenuWidget.h"
+#include "Components/PanelWidget.h"
 #include "Components/BackgroundBlur.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
@@ -231,13 +232,29 @@ namespace EvoInterfaceTests
 	/** A widget on screen by its name, in any user widget or in one class (the menus stand outside the HUD). */
 	static UWidget* FindOnScreen(const UWorld* World, const FString& Name, const UClass* In = UUserWidget::StaticClass())
 	{
+		// Several pieces may bear the same name: the one that can be seen, then any that was made.
+		auto IsShown = [](const UWidget* Widget)
+		{
+			for (const UWidget* At = Widget; At;)
+			{
+				if (At->GetVisibility() == ESlateVisibility::Collapsed || At->GetVisibility() == ESlateVisibility::Hidden) { return false; }
+				if (const UPanelWidget* Up = At->GetParent()) { At = Up; continue; }
+				const UUserWidget* Owner = At->GetTypedOuter<UUserWidget>();
+				if (!Owner) { const UUserWidget* Root = Cast<UUserWidget>(At); return Root && Root->IsInViewport(); }
+				At = Owner;
+			}
+			return false;
+		};
+		UWidget* Any = nullptr;
 		for (TObjectIterator<UUserWidget> It; It; ++It)
 		{
 			if (It->GetWorld() != World || It->IsTemplate() || !It->IsA(In) || !It->GetCachedWidget().IsValid()) { continue; }
 			UWidget* Found = It->GetWidgetFromName(*Name);
-			if (Found && Found->GetCachedWidget().IsValid()) { return Found; }
+			if (!Found || !Found->GetCachedWidget().IsValid()) { continue; }
+			if (IsShown(Found)) { return Found; }
+			if (!Any) { Any = Found; }
 		}
-		return nullptr;
+		return Any;
 	}
 
 	/** The ground under a point of the HUD (its own pixels), as a click there would find it. */

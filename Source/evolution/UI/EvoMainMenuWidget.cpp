@@ -5,6 +5,7 @@
 #include "Objectives/EvoLevelDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "UI/EvoNewGameWidget.h"
+#include "UI/EvoPlanetsPageWidget.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 
@@ -14,6 +15,18 @@ void UEvoMainMenuWidget::NativeConstruct()
 {
 	NewGameButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNewGame);
 	ContinueButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleContinue);
+	PlanetsButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePlanets);
+	PlanetsPage->SetWayBack(LOCTEXT("MenuBack", "Menu"));
+	PlanetsPage->OnChanged.AddUniqueDynamic(this, &ThisClass::HandlePageChanged);
+	PlanetsPage->OnGo = [this](const FEvoWayBack& Way)
+	{
+		UEvoGameInstance* Game = Cast<UEvoGameInstance>(GetGameInstance());
+		TWeakObjectPtr<UEvoMainMenuWidget> Self = this;
+		TFunction<void(const FText&)> Failed = [Self](const FText& Why) { if (Self.IsValid()) { Self->PlanetsPage->Say(Why, true); } };
+		// The planet of the menu is only a picture: there is nothing to keep of it.
+		if (Game && Way.Moment == FEvoWayBack::FirstDay) { Game->TravelToFirstDay(Way.Planet, EEvoMomentKind::Auto, Failed); }
+		else if (Game) { Game->TravelTo(Way.Planet, Way.Moment, EEvoMomentKind::Auto, Failed); }
+	};
 	LanguageButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLanguage);
 	QuitButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleQuit);
 	NewGame->OnClosed.BindWeakLambda(this, [this]() { MenuFrame->SetVisibility(ESlateVisibility::SelfHitTestInvisible); });
@@ -46,11 +59,17 @@ void UEvoMainMenuWidget::HandleNewGame()
 
 void UEvoMainMenuWidget::HandleContinue()
 {
-	if (UEvoGameInstance* GameInstance = Cast<UEvoGameInstance>(GetGameInstance()))
-	{
-		GameInstance->ContinueGame();
-	}
+	UEvoGameInstance* GameInstance = Cast<UEvoGameInstance>(GetGameInstance());
+	const UEvoPlanetSubsystem* Planets = GameInstance ? GameInstance->GetSubsystem<UEvoPlanetSubsystem>() : nullptr;
+	const FEvoPlanetEntry* Last = Planets ? Planets->GetLast() : nullptr;
+	if (!Last) { return; }
+	TWeakObjectPtr<UEvoMainMenuWidget> Self = this;
+	// It cannot be read: its other moments are there, with the reason.
+	GameInstance->TravelTo(Last->Id, Last->GetNewest()->Number, EEvoMomentKind::Auto, [Self](const FText& Why) { if (Self.IsValid()) { Self->HandlePlanets(); Self->PlanetsPage->Say(Why, true); } });
 }
+
+void UEvoMainMenuWidget::HandlePlanets() { PlanetsPage->Open(); }
+void UEvoMainMenuWidget::HandlePageChanged() { MenuFrame->SetVisibility(PlanetsPage->IsOpen() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible); }
 
 void UEvoMainMenuWidget::HandleLanguage()
 {

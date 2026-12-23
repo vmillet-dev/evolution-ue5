@@ -11,5 +11,8 @@ namespace EvoInterfaceTests
 {
 	/** Runs one check by name (first argument). False if the name is not one of them. */
 	bool Run(const TArray<FString>& Args, UEvoHUDWidget& Hud, bool& bPassed);
+
+	/** None of the words of a page is cut, out of the screen, or over other words (EvoUITests.cpp). OutWords: how many it says. */
+	bool CheckWords(const class UUserWidget& Page, const class FSlateRect& Screen, int32& OutWords);
 }
 #endif

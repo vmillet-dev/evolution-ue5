@@ -559,7 +559,7 @@ Pièges :
 - Supprimer une planète demande confirmation et se défait.
 
 - [x] **4.1, à montrer.** Plusieurs planètes et leurs moments, sans nouvel écran : passage de la partie actuelle, essais de panne (disque plein, arrêt au milieu), à-coup mesuré. En petit aussi, l'autre risque du lot : l'aperçu d'une nouvelle planète qui change avec ses curseurs.
-- [ ] 4.2 Mes planètes et le chargement.
+- [x] 4.2 Mes planètes et le chargement.
 - [ ] 4.3 Le menu principal.
 - [ ] 4.4 Les options, ouvertes du menu et de la pause ; chaque réglage s'applique aussitôt.
 - [ ] 4.5 Créer sa planète, et les défis.
@@ -575,6 +575,13 @@ bouge, 4 ms au plus sur le fil du jeu, et la carte fine 0,17 s après que la mai
 d'abord, jamais le dernier, ni le dernier monde « d'avant ». Le premier jour n'a pas de fichier : c'est « Recommencer ». Une planète supprimée reste trente jours. Disque plein : le plus ancien moment automatique laisse sa place, sinon une carte le dit, une seule fois.
 Commencer une partie ne remplace plus jamais l'autre. Un curseur que l'on n'a pas touché ne change rien, au bit près : mêmes records qu'avant. *Version 19 des sauvegardes :* les nombres de la planète aux curseurs, ceux du dernier jour d'un défi, et la capacité et le milieu
 de chaque case, sans lesquels un monde remis en place partait un peu autrement (écart ancien, trouvé ici) : il continue maintenant exactement comme si on ne l'avait pas quitté.
+
+*Fait (4.2) :* `UEvoPlanetsPageWidget` s'ouvre de la pause, du menu et de la collection : un globe par planète (peint d'après ce qu'elle était), son nom que l'on peut changer, ses habitants, et la frise de ses moments. Reprendre, copier, supprimer puis remettre. Chaque moment garde aussi l'allure de
+son monde (`FEvoPlanetFace`) : globe, cinq animaux, quelques phrases, le point de vue, et, quand il est gardé depuis la pause, l'image du monde tel qu'on le quittait. L'écran de chargement (`UEvoLoadingWidget`) montre cette image et une phrase de l'histoire pendant qu'un autre fil lit le
+monde ; on arrive là où l'on regardait. Sans image, le globe et un animal de la planète. « Toutes mes planètes » rejoint la collection : une vitrine par espèce, où qu'elle vive, et les premières fois de toutes les planètes.
+*Règles choisies :* aller ailleurs garde toujours d'abord le monde en cours, sans question, puisque rien ne se perd ; « Dernière sauvegarde » et « Avant la transformation » quittent donc la pause. Un défi porte son nom et dit comment il s'est fini. Un moment abîmé dit pourquoi, et rien ne bouge.
+Disque qui refuse : on peut partir quand même, une fois prévenu (« Partir sans garder »), ce qui manquait. Supprimer demande, et « Supprimées » garde trente jours. La planète que l'on joue ne peut pas être supprimée. *Écart avec la planche :* les globes sont peints, sans nuages ni arbres en volume ;
+une page montre quatre planètes, trois sur un écran étroit. *Contrôles :* `interface_planets` 29, `interface_leave` 22, `interface_collection` 21, dans cinq formes d'écran ; vrai lancement sur des copies depuis le menu. Avec l'allure de la planète, garder le monde de 44,5 Mo prend 0,8 ms sur le fil du jeu (pire image : 9,8 ms, 8,5 sans garde). Balayage : 28 suites sans échec.
 
 ### Lot 5 : les grands moments
 

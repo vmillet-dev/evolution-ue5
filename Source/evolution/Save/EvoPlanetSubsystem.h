@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Save/EvoPlanetFace.h"
 #include "Save/EvoPlanets.h"
 #include "Save/EvoStore.h"
 #include "Subsystems/GameInstanceSubsystem.h"
@@ -16,6 +17,9 @@ class UEvoSimulationSubsystem;
 struct FEvoEvent;
 
 enum class EEvoKeeping : uint8 { Idle, Writing, Kept, Refused };
+enum class EEvoReading : uint8 { Idle, Reading, Ready, Failed };
+/** Who reads a world: the player who goes there, or the pages that need its face. Neither waits for the other. */
+enum class EEvoReader : uint8 { Loading, Face };
 
 /**
  * Saved/SaveGames/Planets holds one folder per planet and one file per moment, plus a list written in two copies. A file is a head, a card (what a list needs), and the
@@ -51,12 +55,14 @@ public:
 	int32 GetCurrentMoment() const { return CurrentMoment; }
 	/** Chosen, or read out of its seed; two planets of the same name are told apart. */
 	FText GetName(const FEvoPlanetEntry& Planet) const;
+	/** Of the planet being played, kept already or not. */
+	FText GetNameOfNow(const UEvoSimulationSubsystem& Simulation) const;
 	/** Files that could not be read (they are left where they are). */
 	const TArray<FString>& GetDamaged() const { return Damaged; }
 
 	// ---- Keeping
-	/** A game starts. bSamePlanet: again from its first day, the moments go on in the same place. */
-	void Begin(const UObject* WorldContextObject, bool bSamePlanet);
+	/** A game starts. bSamePlanet: again from its first day, the moments go on in the same place. Home: the same for a planet that was not on the screen. */
+	void Begin(const UObject* WorldContextObject, bool bSamePlanet, uint32 Home = 0);
 	/** The world of now comes from that moment. */
 	void Resume(const UObject* WorldContextObject, uint32 Planet, int32 Number);
 	/** Copies the world now, writes it elsewhere. False: there is nothing to keep. */
@@ -79,6 +85,26 @@ public:
 	/** Reads and checks a moment without touching the present world. Null: Out says why. */
 	UEvoSaveGame* Open(uint32 Planet, int32 Number, EEvoReadResult& Out);
 	static FText Describe(EEvoReadResult Result);
+
+	/** The same on another thread, while the game goes on. One at a time for each reader: the last one asked for wins. */
+	void Read(uint32 Planet, int32 Number, EEvoReader Who = EEvoReader::Loading);
+	EEvoReading GetReading(EEvoReader Who = EEvoReader::Loading) const { return Readers[int32(Who)].Job ? Readers[int32(Who)].State : EEvoReading::Idle; }
+	/** Share of the world already read, from 0 to 1. */
+	float GetReadingShare(EEvoReader Who = EEvoReader::Loading) const;
+	/** The world that was read, once; null: Out says why. */
+	UEvoSaveGame* TakeRead(EEvoReadResult& Out, EEvoReader Who = EEvoReader::Loading);
+	void DropRead(EEvoReader Who = EEvoReader::Loading);
+
+	// ---- What a planet looks like
+	/** The face of a moment, read by another thread: null as long as it is not there. Ask again at each frame. */
+	TSharedPtr<const FEvoPlanetFace> GetFace(uint32 Planet, int32 Number);
+	/** It was read, and there is none (a save of the former versions): it can be made from its world and given here. */
+	bool LacksFace(uint32 Planet, int32 Number) const;
+	void GiveFace(uint32 Planet, int32 Number, FEvoPlanetFace&& Face);
+	/** What the player sees now, without the interface: it goes with the moments kept at this very step. */
+	void SetPicture(const UObject* WorldContextObject, int32 Width, int32 Height, const TArray<FColor>& Pixels);
+	/** What a face tells of a world, but its globe: its most numerous species, five at most, its story, its firsts. */
+	static void ReadWorld(const UEvoSimulationSubsystem& Simulation, FEvoPlanetFace& Out);
 
 	// ---- Tidying
 	void NamePlanet(uint32 Id, const FString& Name);
@@ -128,6 +154,11 @@ private:
 	uint32 NewId() const;
 	void ClearScriptFolder() const;
 	bool ReadCard(const FString& Path, FEvoMomentCard& Out) const;
+	static TSharedPtr<FEvoPlanetFace> ReadFace(const FString& Path);
+	void MakeFace(const UObject* WorldContextObject, const UEvoSimulationSubsystem& Simulation, FEvoPlanetFace& Out) const;
+	/** Its files are named among those that must leave. */
+	void Retire(uint32 Planet, int32 Number);
+	void FinishReading(EEvoReader Who);
 	void Watch(const UObject* WorldContextObject);
 	UFUNCTION() void HandleEvent(const FEvoEvent& Event);
 
@@ -143,7 +174,20 @@ private:
 	TSharedPtr<FJob> Writing;
 	/** Asked for while another was being written. */
 	TSharedPtr<FJob> Waiting;
-	/** Worlds being written: nothing else holds them. */
+	/** A world on its way back. */
+	struct FReading;
+	struct FReaderSlot { TSharedPtr<FReading> Job; EEvoReading State = EEvoReading::Idle; };
+	FReaderSlot Readers[2];
+
+	/** Faces already read, by planet and number; null: there is none. */
+	TMap<uint64, TSharedPtr<const FEvoPlanetFace>> Faces;
+	TMap<uint64, UE::Tasks::TTask<TSharedPtr<FEvoPlanetFace>>> FacesComing;
+	static uint64 FaceKey(uint32 Planet, int32 Number) { return uint64(Planet) << 32 | uint32(Number); }
+	/** What the player saw, at which step of which game. */
+	struct FView { int64 Step = -1, Game = 0; int32 Width = 0, Height = 0; TSharedPtr<const TArray<FColor>> Pixels; };
+	FView Seen;
+
+	/** Worlds being written or read: nothing else holds them. */
 	UPROPERTY(Transient) TArray<TObjectPtr<UEvoSaveGame>> Held;
 	UPROPERTY(Transient) TObjectPtr<UEvoSaveSubsystem> Saves;
 

@@ -506,8 +506,7 @@ void FEvoContentBuilder::BuildGlass()
 				F::AddV(Stack, Whole);
 			};
 			Entry(TEXT("SaveButton"), LOCTEXT("KeepGame", "Keep the game"));
-			Entry(TEXT("LoadButton"), LOCTEXT("LastSave", "Last save"), TEXT("LoadValue"), nullptr, TEXT("LoadPart"));
-			Entry(TEXT("BeforeButton"), LOCTEXT("BeforeChange", "Before the transformation"), TEXT("BeforeValue"), nullptr, TEXT("BeforePart"));
+			Entry(TEXT("PlanetsButton"), LOCTEXT("MyPlanets", "My planets"), TEXT("PlanetsValue"));
 			Entry(TEXT("RestartButton"), LOCTEXT("StartAgain", "Start again"));
 			Entry(TEXT("ObserveButton"), LOCTEXT("ObserveMenu", "Watch without the interface"), nullptr, W.KeyCap(LOCTEXT("ObserveKey", "P")));
 			Entry(TEXT("TextSizeButton"), LOCTEXT("TextSizeLine", "Size of the text"), TEXT("TextSizeValue"));
@@ -537,6 +536,7 @@ void FEvoContentBuilder::BuildGlass()
 			F::AddV(Asked, Answers, FMargin(0.f), HAlign_Center);
 			F::AddCanvas(Question, W.Pane(nullptr, W.Size(Asked, 680.f, 0.f), FMargin(60.f, 44.f, 60.f, 48.f), true), FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f), true);
 			F::AddCanvas(Canvas, Question, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_PlanetsPage")), TEXT("PlanetsPage")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			Question->SetVisibility(ESlateVisibility::Collapsed);
 			W.SetRoot(Canvas);
 			W.Finish();

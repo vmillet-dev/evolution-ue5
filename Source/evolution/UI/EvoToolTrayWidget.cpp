@@ -384,7 +384,7 @@ bool UEvoToolTrayWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, 
 	{
 		OutAnchor = KeepButton->GetCachedGeometry();
 		OutTip.Title = LOCTEXT("KeepTip", "Keep this world first");
-		OutTip.Body = LOCTEXT("KeepTipBody", "The living world of now is saved apart before the change: pause menu, Before the transformation. It takes the place of the one kept there.");
+		OutTip.Body = LOCTEXT("KeepTipBody", "The living world of now is kept before the change: pause menu, My planets.");
 		return true;
 	}
 	return false;

@@ -833,7 +833,12 @@ TStatId UEvoDevSubsystem::GetStatId() const
 
 void UEvoDevSubsystem::Deinitialize()
 {
-	if (bCarryScript && CarriedLines.IsEmpty()) { for (int32 I = ScriptLine; I < ScriptLines.Num(); ++I) { CarriedLines.Add(ScriptLines[I]); } }
+	if (bCarryScript && CarriedLines.IsEmpty())
+	{
+		// What is left of a wait goes on in the next world: the journey takes its time out of it.
+		if (ScriptWait > 0.f && ScriptLine < ScriptLines.Num()) { CarriedLines.Add(FString::Printf(TEXT("wait %.2f"), ScriptWait)); }
+		for (int32 I = ScriptLine; I < ScriptLines.Num(); ++I) { CarriedLines.Add(ScriptLines[I]); }
+	}
 	Super::Deinitialize();
 }
 

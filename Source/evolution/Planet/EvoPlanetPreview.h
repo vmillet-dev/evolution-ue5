@@ -41,7 +41,7 @@ public:
 	virtual void BeginDestroy() override;
 
 	/** Colour of the trees seen from afar (that of the small planet). */
-	FLinearColor Woods = FLinearColor(0.035f, 0.115f, 0.018f);
+	FLinearColor Woods = FEvoGlobePainter::GetWoods();
 	/** Seconds a slider rests before the fine map is painted. */
 	float Rest = 0.12f;
 

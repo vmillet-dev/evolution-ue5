@@ -13,6 +13,8 @@
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Research/EvoResearchTree.h"
 #include "Save/EvoSaveSubsystem.h"
+#include "Save/EvoPlanetSubsystem.h"
+#include "UI/EvoFaceSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoChronicleTell.h"
@@ -259,6 +261,40 @@ namespace EvoBookTests
 	}
 
 	/** Every species has its case, once, the living first; an empty case holds a hint of what has not come; a hero is the best of the whole planet; reading changes nothing. */
+	/** All the planets at once: the living of this one, those the others were kept with, each under the name of its planet; the firsts of all of them. */
+	static void CheckCollectionOfAll(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	{
+		if (!Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Collection) { Why = TEXT("the collection is not open"); return; }
+		UEvoCollectionViewWidget& View = *Hud.GetBook()->GetCollection();
+		UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(&Hud);
+		UEvoFaceSubsystem* Faces = UEvoFaceSubsystem::Get(&Hud);
+		if (!View.ShowsAll()) { Why = TEXT("it only shows this planet"); return; }
+		int32 Expected = 0, Living = 0;
+		TSet<FName> Known;
+		for (const FEvoSpecies& S : Sim.GetAllSpecies()) { Living += EvoCollectionTell::Alive(&Hud, S) > 0; }
+		for (const FEvoFirstRecord& First : Sim.GetChronicle().Firsts) { Known.Add(First.Id); }
+		for (const FEvoPlanetEntry* Entry : Planets->GetPlanets())
+		{
+			if (Entry == Planets->GetCurrent()) { continue; }
+			Expected += FMath::Min(5, Entry->GetNewest()->Species);
+			if (const TSharedPtr<const FEvoPlanetFace> Face = Faces->GetFace(Entry->Id, Entry->GetNewest()->Number)) { Known.Append(Face->Firsts); }
+		}
+		if (View.GetElsewhere().Num() != Expected || View.GetSpeciesHere().Num() != Living) { Why += FString::Printf(TEXT("%d and %d cases for %d species elsewhere and %d here; "), View.GetElsewhere().Num(), View.GetSpeciesHere().Num(), Expected, Living); }
+		for (int32 I = 0; I < View.GetCases().Num(); ++I)
+		{
+			const auto* Figure = Cast<UEvoFigure>(View.GetWidgetFromName(*FString::Printf(TEXT("CaseFigure%d"), I)));
+			if (View.GetCases()[I].First != INDEX_NONE) { continue; }
+			if (!Figure || !Figure->IsVisible() || !Figure->IsShown()) { Why += FString::Printf(TEXT("case %d without its animal; "), I); }
+			const int32 Far = View.GetCases()[I].Elsewhere;
+			if (Far != INDEX_NONE && !Said(View, FString::Printf(TEXT("CaseLine%d"), I)).Contains(View.GetElsewhere()[Far].Place.ToString())) { Why += FString::Printf(TEXT("case %d does not say where it lives; "), I); }
+		}
+		int32 Seen = 0;
+		for (int32 I = 0; I < View.GetFirsts().Num(); ++I) { Seen += View.HasSeen(I); }
+		if (Seen != Known.Num()) { Why += FString::Printf(TEXT("%d firsts shown, %d known; "), Seen, Known.Num()); }
+		if (View.GetPlanetRows().Num() != Planets->GetPlanets().Num() || Said(View, TEXT("HeroName0")).IsEmpty()) { Why += TEXT("the planets are not all named; "); }
+		UE_LOG(LogEvolution, Display, TEXT("  interface everywhere: %d species here, %d elsewhere, %d planets, %d firsts of %d, \"%s\", \"%s\""), Living, Expected, View.GetPlanetRows().Num(), Seen, View.GetFirsts().Num(), *Said(View, TEXT("CaseLine1")), *View.GetSummary().ToString());
+	}
+
 	static void CheckCollection(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		if (!Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Collection) { Why = TEXT("the collection is not open"); return; }
@@ -466,6 +502,7 @@ namespace EvoBookTests
 		else if (Mode == TEXT("asked")) { CheckAsked(*Sim, Hud, Why); }
 		else if (Mode == TEXT("history")) { CheckChronicle(*Sim, Hud, Why); }
 		else if (Mode == TEXT("collection")) { CheckCollection(*Sim, Hud, Why); }
+		else if (Mode == TEXT("everywhere")) { CheckCollectionOfAll(*Sim, Hud, Why); }
 		else if (Mode == TEXT("planet")) { CheckPlanet(*Sim, Hud, Why); }
 		else if (Mode == TEXT("planetnames")) { CheckNames(Why); }
 		else if (Mode == TEXT("whole")) { CheckWhole(Args.IsValidIndex(1) ? Args[1] : FString(), Hud, Why); }

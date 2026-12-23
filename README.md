@@ -216,9 +216,13 @@ migration, une fièvre ou un nouveau menu se lisent à droite ; le reste passe s
 là où elle a lieu, et un clic y mène. **Pourquoi ?** ouvre sa page dans la chronique.
 
 **Arrêter le temps.** Espace arrête le temps et rien d’autre : on peut regarder, viser et agir, et un fin
-liseré le rappelle. Échap fige tout et ouvre le menu : garder la partie, reprendre la dernière sauvegarde,
-retrouver le monde d’**avant la transformation**, recommencer. Rien ne se perd sans qu’une question le dise.
+liseré le rappelle. Échap fige tout et ouvre le menu : garder la partie, **Mes planètes**, recommencer.
 La taille du texte et la pause aux grands événements s’y règlent aussi. **P** cache l’interface pour observer.
+
+**Mes planètes.** Chaque partie est une planète, avec son nom, son âge et ses habitants ; en commencer une n’en
+efface aucune. Une frise permet de remonter le temps : le premier jour, la naissance d’une espèce, la veille du
+grand froid, le monde d’avant une transformation. Revenir en arrière garde d’abord le monde que l’on quitte.
+Une planète supprimée peut être remise pendant trente jours.
 
 ## Le livre de la planète
 
@@ -281,7 +285,7 @@ s’affichent avant le départ. Consultez **Partie** pour le résultat et les re
 
 ## Autres fonctionnalités
 
-- Sauvegarde, chargement et sauvegarde automatique.
+- Plusieurs planètes gardées, chacune avec ses moments ; sauvegarde automatique, sans à-coup.
 - Menu principal, et pause qui fige vraiment tout.
 - Jeu en français et en anglais.
 - Cycle jour/nuit, nuages, atmosphère, mer translucide.

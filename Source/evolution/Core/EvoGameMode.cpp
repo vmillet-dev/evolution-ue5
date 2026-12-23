@@ -82,7 +82,7 @@ void AEvoGameMode::StartPlay()
 		}
 		StartLevel(Level, Setup, Model);
 		// A planet of its own, written with its first moment: opening this map never replaces another game.
-		if (bAllowLoading && Planets) { Planets->Begin(this, false); }
+		if (bAllowLoading && Planets) { Planets->Begin(this, false, GameInstance->ConsumePendingHome()); }
 	}
 	else if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
 	{

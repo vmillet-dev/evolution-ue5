@@ -61,4 +61,37 @@ wait 0.4
 evo.Press Escape
 wait 0.6
 evo.CheckUI nopage
+# All my planets (step 4.2): the species of the others as they were last kept, and the firsts of all of them.
+evo.StartGame 1000
+evo.Skip 500
+evo.Keep Left
+evo.StartGame 8919
+evo.Skip 900
+evo.Keep Left
+evo.StartGame 64352
+evo.Skip 700
+evo.Keep Left
+evo.Gallery close
+evo.News clear
+evo.Speed 0
+evo.Book collection
+wait 1
+evo.BookAction Where 1
+wait 6
+evo.CheckUI everywhere
+evo.CheckUI geometry
+evo.Shot CollectionPartout
+wait 0.4
+# A species of another planet leads to "My planets", on that planet; and back to the collection.
+evo.BookAction Species 3
+wait 2
+evo.CheckMenu planets 3
+evo.Press Escape
+wait 0.3
+evo.Press Escape
+wait 0.5
+evo.CheckUI book collection
+evo.BookAction Where 0
+wait 1
+evo.CheckUI collection
 evo.Quit

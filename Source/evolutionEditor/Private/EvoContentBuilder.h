@@ -89,6 +89,8 @@ private:
 	void BuildWidgets();
 	/** Widgets of the refreshed interface (EvoGlassBuilder.cpp): the pieces, first part of BuildWidgets, then the HUD made of them. */
 	void BuildGlass();
+	/** Around a game: planets kept, loading, menus (EvoOutsideBuilder.cpp). */
+	void BuildOutside();
 	/** Full pages (EvoPagesBuilder.cpp). */
 	void BuildPages();
 	/** The book of the planet (EvoBookBuilder.cpp). */

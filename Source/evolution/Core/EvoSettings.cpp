@@ -7,6 +7,7 @@
 #include "Misc/CommandLine.h"
 #include "Planet/EvoLensSet.h"
 #include "UI/EvoUIStyle.h"
+#include "UI/EvoLoadingWidget.h"
 
 UEvoProjectSettings::UEvoProjectSettings()
 {
@@ -14,6 +15,7 @@ UEvoProjectSettings::UEvoProjectSettings()
 	SectionName = TEXT("Evolution");
 	UIStyle = TSoftObjectPtr<UEvoUIStyle>(FSoftObjectPath(TEXT("/Game/UI/DA_UIStyle.DA_UIStyle")));
 	Lenses = TSoftObjectPtr<UEvoLensSet>(FSoftObjectPath(TEXT("/Game/UI/DA_Lenses.DA_Lenses")));
+	LoadingClass = TSoftClassPtr<UEvoLoadingWidget>(FSoftObjectPath(TEXT("/Game/UI/Widgets/WBP_Loading.WBP_Loading_C")));
 }
 
 bool UEvoProjectSettings::IsScriptedRun()

@@ -17,7 +17,7 @@ public class evolution : ModuleRules
 			"Engine",
 			"InputCore",
 			"EnhancedInput",
-			"DeveloperSettings",
+			"DeveloperSettings", "ImageCore",
 			"ProceduralMeshComponent",
 			"UMG",
 			"Slate",

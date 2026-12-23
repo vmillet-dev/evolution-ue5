@@ -288,18 +288,25 @@ void FEvoContentBuilder::BuildBook()
 			F::AddH(Pager, W.PressSign(TEXT("BeforeButton"), TEXT("Back"), 24.f), FMargin(0, 0, 16, 0));
 			F::AddH(Pager, W.Say(TEXT("PageText"), FText::GetEmpty(), S.Label, S.Quiet));
 			F::AddH(Pager, W.PressSign(TEXT("AfterButton"), TEXT("Next"), 24.f), FMargin(16, 0, 0, 0));
-			F::AddCanvas(Root, Pager, LeftTop, FVector2D(1.f, 0.f), FMargin(1398.f, 976.f, 0.f, 0.f), true);
+			F::AddCanvas(Root, Pager, LeftTop, FVector2D(1.f, 0.f), FMargin(1398.f, 1014.f, 0.f, 0.f), true);
+			auto* Where = W.Make<UHorizontalBox>();
+			F::AddH(Where, PageTab(W, 0, LOCTEXT("ThisPlanet", "This planet"), 48.f, 20.f, TEXT("Where")));
+			F::AddH(Where, PageTab(W, 1, LOCTEXT("AllPlanets", "All my planets"), 48.f, 20.f, TEXT("Where")));
+			F::AddCanvas(Root, Where, LeftTop, FVector2D(0.f, 0.f), FMargin(22.f, 1014.f, 0.f, 0.f), true);
 
 			// ---- Those the planet remembers
 			UCanvasPanel* Side = W.Make<UCanvasPanel>(TEXT("SidePart"));
 			UBorder* Glass = W.Make<UBorder>();
 			Glass->SetBrush(UEvoUIStyle::MakeBox(S.Night.CopyWithNewOpacity(0.94f), S.GlassRadius, S.Line, 1.f));
 			F::AddCanvas(Side, Glass, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
-			F::AddCanvas(Side, W.Say(nullptr, LOCTEXT("Heroes", "The heroes"), 34.f, S.Ivory), LeftTop, FVector2D(0.f, 0.f), FMargin(32.f, 24.f, 0.f, 0.f), true);
+			F::AddCanvas(Side, W.Say(TEXT("SideTitle"), LOCTEXT("Heroes", "The heroes"), 34.f, S.Ivory), LeftTop, FVector2D(0.f, 0.f), FMargin(32.f, 24.f, 0.f, 0.f), true);
 			for (int32 I = 0; I < UEvoCollectionViewWidget::MaxHeroes; ++I)
 			{
 				auto* Row = W.Make<UHorizontalBox>();
-				F::AddH(Row, W.Portrait(*Numbered(TEXT("HeroPortrait"), I), 56.f), FMargin(8, 0, 16, 0));
+				UOverlay* Either = W.Make<UOverlay>();
+				FEvoGlass::Put(Either, W.Portrait(*Numbered(TEXT("HeroPortrait"), I), 56.f), HAlign_Center, VAlign_Center);
+				FEvoGlass::Put(Either, W.Globe(*Numbered(TEXT("PlanetGlobe"), I), 54.f, 1.f), HAlign_Center, VAlign_Center);
+				F::AddH(Row, Either, FMargin(8, 0, 16, 0));
 				auto* Words = W.Make<UVerticalBox>();
 				F::AddV(Words, W.Say(*Numbered(TEXT("HeroName"), I), FText::GetEmpty(), 21.f, S.Ivory, Weight::Medium));
 				F::AddV(Words, Shrinks(W, nullptr, W.Say(*Numbered(TEXT("HeroLine"), I), FText::GetEmpty(), S.Label, S.Quiet), 300.f), FMargin(0.f), HAlign_Left);

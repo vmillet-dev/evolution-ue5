@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "Engine/GameInstance.h"
 #include "Simulation/EvoGameSetup.h"
+#include "Save/EvoPlanets.h"
+#include "UI/EvoLoadingWidget.h"
 #include "EvoGameInstance.generated.h"
 
 class UEvoLevelDefinition;
@@ -39,6 +41,25 @@ public:
 	bool GoToPrepared();
 	void DropPrepared() { PendingSave = nullptr; }
 	const FText& GetRefusal() const { return Refusal; }
+
+	/** The same behind a screen that tells something of the world to come. Keep: the world on the screen is kept as that kind of moment once the other one is read (Auto: it is not).
+	 *  Failed: nothing has moved, and why. */
+	void TravelTo(uint32 Planet, int32 Moment, EEvoMomentKind Keep, TFunction<void(const FText&)> Failed);
+	/** That planet again from its first day: its moments stay, those of the new game follow. */
+	void TravelToFirstDay(uint32 Planet, EEvoMomentKind Keep, TFunction<void(const FText&)> Failed);
+	/** A planet that was never played, behind the same screen. */
+	void TravelToNew(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot, const FText& Place, const FText& Sentence);
+	bool IsTravelling() const;
+	/** The screen of the journey (null: none). */
+	UEvoLoadingWidget* GetJourneyScreen() const { return Screen; }
+
+	/** For the screen of the journey: takes the world that was read, keeps the present one. False: why. */
+	bool HoldRead(const FEvoJourney& Where, FText& OutWhy);
+	void SetJourney(const FEvoJourney& Where) { Journey = Where; }
+	/** For the controller of a planet: the other side of the screen, until this world is dressed. */
+	void Arrive(APlayerController* Player);
+	/** The planet a new game belongs to (0: one of its own). */
+	uint32 ConsumePendingHome() { const uint32 Out = PendingHome; PendingHome = 0; return Out; }
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	void ReturnToMainMenu();
@@ -82,5 +103,13 @@ private:
 	UPROPERTY(Transient) TObjectPtr<class UEvoSaveGame> PendingSave;
 	uint32 PendingPlanet = 0;
 	int32 PendingMoment = 0;
+	uint32 PendingHome = 0;
+	UEvoLoadingWidget* MakeScreen(APlayerController* Player);
+	FEvoJourney JourneyTo(uint32 Planet, int32 Moment) const;
+	UPROPERTY(Transient) TObjectPtr<UEvoLoadingWidget> Screen;
+	/** Set on this side, read on the other. */
+	TOptional<FEvoJourney> Journey;
+	EEvoMomentKind KeepAs = EEvoMomentKind::Auto;
+	bool bFirstDay = false;
 	FText Refusal;
 };

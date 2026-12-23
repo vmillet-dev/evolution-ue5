@@ -1,0 +1,26 @@
+# A player with former saves opens "My planets" from the main menu, goes to the largest one, comes back (Tools\PlayCopy.ps1 -Map /Game/Maps/L_MainMenu, never RunGame.ps1).
+evo.CarryScript
+wait 5
+evo.Click PlanetsButton
+wait 9
+evo.CheckMenu planets 2
+evo.CheckMenu words
+evo.Shot Player_Planets
+wait 0.5
+evo.MyPlanets ask
+evo.Click GoButton
+wait 9
+evo.CheckMenu there
+evo.Shot Player_There
+wait 0.5
+evo.Press Escape
+wait 0.6
+evo.Click MainMenuButton
+wait 6
+evo.Click PlanetsButton
+wait 4
+evo.CheckMenu planets 2
+evo.CheckMenu words
+evo.Shot Player_Back
+wait 0.5
+evo.Quit
