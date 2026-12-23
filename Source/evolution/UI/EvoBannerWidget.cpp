@@ -1,6 +1,7 @@
 // Evolution — the large announcement.
 
 #include "UI/EvoBannerWidget.h"
+#include "Core/EvoOptions.h"
 #include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoUIStyle.h"
@@ -45,7 +46,7 @@ void UEvoBannerWidget::Tell(const FEvoNews* News, bool bInCompact)
 	// Before the size of the title is chosen: the other words follow the setting of the player by themselves.
 	RefreshTextSize();
 	const UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
-	auto TitleFont = [&Style, Game](float Pixels) { FSlateFontInfo Font = Style.MakeFont(Pixels, EEvoFontWeight::Medium); Font.Size += Game && Game->bLargeText ? 2.f : 0.f; return Font; };
+	auto TitleFont = [&Style, Game](float Pixels) { FSlateFontInfo Font = Style.MakeFont(Pixels, EEvoFontWeight::Medium); Font.Size += UEvoOptions::Values().bLargeText ? 2.f : 0.f; return Font; };
 	SpeciesId = News->SpeciesId;
 	CreatureId = News->CreatureId;
 	const bool bBody = SpeciesId != INDEX_NONE, bFigure = bBody && (!News->bShape || CreatureId != INDEX_NONE);

@@ -1,6 +1,7 @@
 // Evolution — the tree of life.
 
 #include "UI/EvoTreeOfLife.h"
+#include "Core/EvoOptions.h"
 #include "UI/EvoUIStyle.h"
 #include "Core/EvoGameInstance.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -153,8 +154,7 @@ public:
 		L.Build(T.Branches);
 
 		const UEvoUIStyle& Style = UEvoUIStyle::Get();
-		const UEvoGameInstance* Game = T.GetWorld() ? T.GetWorld()->GetGameInstance<UEvoGameInstance>() : nullptr;
-		const float Larger = Game && Game->bLargeText ? 2.f / 0.75f : 0.f;
+		const float Larger = UEvoOptions::Values().bLargeText ? 2.f / 0.75f : 0.f;
 		Kept.TitleFont = Style.MakeFont(20.f + Larger, EEvoFontWeight::Medium);
 		Kept.EndFont = Style.MakeFont(20.f + Larger);
 		Kept.LineFont = Style.MakeFont(Style.Label + Larger);

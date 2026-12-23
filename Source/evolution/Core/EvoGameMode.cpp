@@ -3,6 +3,7 @@
 #include "Core/EvoGameMode.h"
 #include "Core/EvoGameInstance.h"
 #include "Core/EvoSettings.h"
+#include "Core/EvoOptions.h"
 #include "Core/EvoOrbitCameraPawn.h"
 #include "Core/EvoPhotoSubsystem.h"
 #include "Core/EvoPlayerController.h"
@@ -135,7 +136,7 @@ void AEvoGameMode::Tick(float DeltaSeconds)
 	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	if (Planets && Planets->TakeWarning()) { if (UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(this)) { News->Tell(UEvoNewsSubsystem::WriteRefusal(Planets->GetRefusal())); } }
 
-	const float Interval = UEvoProjectSettings::Get().AutoSaveInterval;
+	const float Interval = UEvoOptions::GetKeepSeconds(UEvoProjectSettings::Get().AutoSaveInterval);
 	// A scripted run saves only when its script asks.
 	if (!bAutoSave || Interval <= 0.f || UEvoProjectSettings::IsScriptedRun())
 	{
@@ -222,7 +223,7 @@ void AEvoMenuPlayerController::LookFrom(const FQuat& View)
 {
 	AEvoOrbitCameraPawn* CameraPawn = Cast<AEvoOrbitCameraPawn>(GetPawn());
 	if (!CameraPawn) { return; }
-	CameraPawn->bAutoRotate = true;
+	CameraPawn->bAutoRotate = !UEvoOptions::Values().bCalm;
 	CameraPawn->AutoRotateSpeed = MenuTurn;
 	CameraPawn->FramingOffset = MenuFraming;
 	AEvoOrbitCameraPawn::FPlace Place;

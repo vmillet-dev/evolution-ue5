@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Save/EvoRecords.h"
 
+class UEvoLevelDefinition;
 class UEvoSaveSubsystem;
 class UEvoSimulationSubsystem;
 
@@ -45,6 +46,13 @@ struct FEvoGameLine
 	float Share = 0.f;
 };
 
+/** A few words and their pictogram. */
+struct FEvoFact
+{
+	FName Sign;
+	FText Text;
+};
+
 /** Facts of the game and of its records, put in words: the page of the planet, the list of the planets, the end of a challenge. Observation only. */
 namespace EvoGameTell
 {
@@ -64,6 +72,12 @@ namespace EvoGameTell
 	TArray<FEvoGameLine> Games(const UEvoSimulationSubsystem& Simulation, const UEvoSaveSubsystem& Saves, int32 Most);
 	/** Four short lines. */
 	TArray<FText> Numbers(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation, const FEvoGameLine& Game);
+	/** What a challenge asks and what it takes away, three lines at most, from the numbers of its asset. */
+	TArray<FEvoFact> Facts(const UEvoLevelDefinition& Level);
+	/** All of it: goals, limits, tools and their costs. */
+	FText Rules(const UEvoLevelDefinition& Level);
+	/** The best that was done: "won in 24 min", "39 alive". */
+	FText Record(const FEvoGameRecord& Record);
 	/** The last measured minute, in detail. */
 	FText LastMinute(const UObject* WorldContext);
 }

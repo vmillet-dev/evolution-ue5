@@ -2,6 +2,7 @@
 
 #include "UI/EvoUIStyle.h"
 #include "Core/EvoSettings.h"
+#include "Core/EvoOptions.h"
 #include "Engine/Font.h"
 
 namespace
@@ -57,6 +58,28 @@ FLinearColor UEvoUIStyle::ReadScale(const TArray<FLinearColor>& Scale, float Pla
 }
 
 const UEvoUIStyle& UEvoUIStyle::Get()
+{
+	const UEvoUIStyle& Plain = GetPlain();
+	return UEvoOptions::Values().bContrast ? Plain.GetStrong() : Plain;
+}
+
+const UEvoUIStyle& UEvoUIStyle::GetStrong() const
+{
+	if (!Strong)
+	{
+		Strong = DuplicateObject<UEvoUIStyle>(this, GetTransientPackage());
+		Strong->Quiet = FMath::Lerp(Quiet, Ivory, 0.75f);
+		Strong->Line = WithAlpha(Ivory, 0.62f);
+		Strong->Track = WithAlpha(Ivory, 0.4f);
+		Strong->Veil = WithAlpha(Ivory, 0.2f);
+		Strong->GlassOpacity = Strong->DenseGlassOpacity = 0.98f;
+		Strong->GlassBlur = 0.f;
+		Strong->LineWidth = 2.f * LineWidth;
+	}
+	return *Strong;
+}
+
+const UEvoUIStyle& UEvoUIStyle::GetPlain()
 {
 	const UEvoUIStyle* Style = UEvoProjectSettings::Get().UIStyle.LoadSynchronous();
 	return Style ? *Style : *GetDefault<UEvoUIStyle>();

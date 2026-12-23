@@ -114,6 +114,8 @@ public:
 	FText GetBackName() const;
 	/** A page takes the whole screen: the two edges leave it to it. */
 	bool IsPageOpen() const;
+	/** As the button of the book: what waits in the research, the page seen last, or closed. */
+	void ToggleBook() { if (!bObserving) { ToggleResearch(); } }
 	TArray<UEvoPageWidget*> GetPages() const;
 	/** Its two populations face to face. */
 	void ShowComparison(int32 SpeciesId);

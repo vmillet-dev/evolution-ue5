@@ -13,6 +13,7 @@ class UEvoSpeciesArchetype;
 class UEvoObjective;
 class UEvoPowerDefinition;
 class UEvoSimulationConfig;
+class UTexture2D;
 
 /** A kind of planet proposed when a game is created (data: add an entry to propose another one). */
 USTRUCT(BlueprintType)
@@ -23,6 +24,8 @@ struct EVOLUTION_API FEvoStartWorld
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") FName Id;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") FText Name;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World", meta = (MultiLine = true)) FText Description;
+	/** A few words under its picture: "easy to live in". */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") FText Brief;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") FEvoPlanetGenParams Planet;
 	/** False: nothing emerges, so no animal can be placed at the start. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") bool bHasLand = true;
@@ -43,6 +46,8 @@ struct EVOLUTION_API FEvoChallengeRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge") bool bLineageMustSurvive = false;
 	/** What makes it hard, said before the start (the limits above are announced by themselves). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge", meta = (MultiLine = true)) TArray<FText> Notes;
+	/** What is missing, in a few words, for the poster: "no tool of warmth". */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge") FText Handicap;
 };
 
 /** A group of creatures placed at the start of the level. */
@@ -107,6 +112,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level", meta = (MultiLine = true))
 	FText Description;
 
+	/** One sentence, for its poster (empty: the description). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level", meta = (MultiLine = true))
+	FText Brief;
+
+	/** Its picture on the page of the challenges (none: its planet, painted). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level")
+	TSoftObjectPtr<UTexture2D> Poster;
+
 	/** Random seed: the same seed replays the same game. 0 = random each time. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level")
 	int32 Seed = 1337;
@@ -117,6 +130,10 @@ public:
 	/** Other planets this level can start from (the first one is usually its own planet, named). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet")
 	TArray<FEvoStartWorld> Starts;
+
+	/** Worlds already given to this level by the content builder: one taken out by hand does not come back. */
+	UPROPERTY()
+	int32 StartsVersion = 0;
 
 	const FEvoStartWorld* FindStart(FName Id) const { return Id.IsNone() ? nullptr : Starts.FindByPredicate([Id](const FEvoStartWorld& W) { return W.Id == Id; }); }
 

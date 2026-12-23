@@ -5,6 +5,7 @@
 #if !UE_BUILD_SHIPPING
 #include "Core/EvoGameInstance.h"
 #include "Core/EvoOrbitCameraPawn.h"
+#include "Core/EvoPlayerController.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
 #include "Debug/EvoInterfaceTests.h"
@@ -12,9 +13,12 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoFaceSubsystem.h"
 #include "UI/EvoGlobeDisc.h"
+#include "UI/EvoHUDWidget.h"
 #include "UI/EvoIdButton.h"
+#include "UI/EvoKeys.h"
 #include "UI/EvoLoadingWidget.h"
 #include "UI/EvoMainMenuWidget.h"
+#include "UI/EvoOptionsPageWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
@@ -129,11 +133,63 @@ namespace EvoOutsideTests
 			if (Kind != First) { Fail(FString::Printf(TEXT("%s is chosen"), *Kind)); }
 			if (Card && !TextOf(*Page, TEXT("FactsText")).Contains(FText::AsNumber(Card->Individuals).ToString())) { Fail(TEXT("its inhabitants are not told")); }
 		}
+		else if (Mode == TEXT("chosen"))
+		{
+			// An option as it is kept, and as the page shows it when it is open.
+			const UEvoOptionsPageWidget* Options = Open<UEvoOptionsPageWidget>(World);
+			const int32 Asked2 = Args.IsValidIndex(2) ? FCString::Atoi(*Args[2]) : 0, Now = Options ? Options->GetChoice(FName(*First)) : INDEX_NONE;
+			if (Now != Asked2) { Fail(FString::Printf(TEXT("%s is at %d instead of %d"), *First, Now, Asked2)); }
+		}
+		else if (Mode == TEXT("key"))
+		{
+			// The key of an action, and whether the page is waiting for another one.
+			const UEvoOptionsPageWidget* Options = Open<UEvoOptionsPageWidget>(World);
+			const FKey Wanted = Args.IsValidIndex(2) ? FKey(*Args[2]) : EKeys::Invalid;
+			if (!Options || !Options->IsOpen()) { Fail(TEXT("the options are not open")); }
+			else if (Options->GetListening() != (Args.IsValidIndex(3) ? FName(*First) : NAME_None)) { Fail(FString::Printf(TEXT("waits for \"%s\""), *Options->GetListening().ToString())); }
+			if (EvoKeys::Get(FName(*First)) != Wanted) { Fail(FString::Printf(TEXT("%s has %s"), *First, *EvoKeys::Get(FName(*First)).ToString())); }
+		}
+		else if (Mode == TEXT("world") || Mode == TEXT("observing"))
+		{
+			// The planet and its instruments, or the planet alone.
+			const AEvoPlayerController* Player = Cast<AEvoPlayerController>(World->GetFirstPlayerController());
+			const UEvoHUDWidget* HUD = Player ? Player->GetHUDWidget() : nullptr;
+			if (!HUD || Player->IsPauseMenuOpen() || HUD->IsPageOpen()) { Fail(TEXT("something stands over the planet")); }
+			else if (HUD->IsObserving() != (Mode == TEXT("observing"))) { Fail(HUD->IsObserving() ? TEXT("the interface is hidden") : TEXT("the interface is shown")); }
+		}
+		else if (Mode == TEXT("options"))
+		{
+			// One tab, its choices lit as they are kept, its keys written as they are read by the game.
+			const UEvoOptionsPageWidget* Options = Open<UEvoOptionsPageWidget>(World);
+			if (!Options || !Options->IsOpen()) { Why = TEXT("the options are not open"); return false; }
+			const int32 Tab = First.IsEmpty() ? Options->GetTab() : FCString::Atoi(*First);
+			if (Options->GetTab() != Tab) { Fail(FString::Printf(TEXT("tab %d is open"), Options->GetTab())); }
+			FString Line;
+			for (const FName Name : UEvoOptionsPageWidget::GetOptions(Tab))
+			{
+				const int32 Chosen = Options->GetChoice(Name);
+				if (Chosen < 0 || Chosen >= UEvoOptionsPageWidget::GetNumChoices(Name)) { Fail(FString::Printf(TEXT("%s has no choice"), *Name.ToString())); continue; }
+				const FString Word = TextOf(*Options, *FString::Printf(TEXT("%sText%d"), *Name.ToString(), Chosen));
+				Line += FString::Printf(TEXT("%s %s, "), *Name.ToString(), Word == TEXT("?") ? (Chosen > 0 ? TEXT("on") : TEXT("off")) : *Word);
+			}
+			if (Tab == UEvoOptionsPageWidget::Keys)
+			{
+				for (int32 I = 0; I < EvoKeys::GetAll().Num(); ++I)
+				{
+					const EvoKeys::FAction& Action = EvoKeys::GetAll()[I];
+					if (TextOf(*Options, *FString::Printf(TEXT("KeyText%d"), I)) != EvoKeys::Word(Action.Id).ToString() || TextOf(*Options, *FString::Printf(TEXT("KeyDoes%d"), I)) != Action.Does.ToString()) { Fail(FString::Printf(TEXT("the key of %s is not the one written"), *Action.Id.ToString())); }
+					Line += EvoKeys::Word(Action.Id).ToString() + TEXT(" ");
+				}
+			}
+			if (Tab == UEvoOptionsPageWidget::Image && (!Options->HasPreview() || TextOf(*Options, TEXT("FramesText")).Len() < 12)) { Fail(TEXT("no picture of the world")); }
+			UE_LOG(LogEvolution, Display, TEXT("  options %d: %s\"%s\""), Tab, *Line, *TextOf(*Options, TEXT("SaidText")));
+		}
 		else if (Mode == TEXT("words"))
 		{
 			// Whatever page or menu stands there: every word whole, on the screen, over no other.
 			int32 Words = 0;
 			const UUserWidget* Read = Page;
+			if (const UEvoOptionsPageWidget* Options = Open<UEvoOptionsPageWidget>(World); Options && Options->IsOpen()) { Read = Options; }
 			for (TObjectIterator<UUserWidget> It; It && !Read; ++It) { if (It->GetWorld() == World && It->IsInViewport() && It->IsVisible()) { Read = *It; } }
 			FVector2D Size;
 			World->GetGameViewport()->GetViewportSize(Size);
@@ -197,7 +253,7 @@ namespace EvoOutsideTests
 		return Why.IsEmpty();
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs CheckCommand(TEXT("evo.CheckMenu"), TEXT("evo.CheckMenu menu [first]|planets [n]|moment <kind>|words|question [none]|trash <n>|named <name>|says|loading [picture|globe]|there|stays"),
+	static FAutoConsoleCommandWithWorldAndArgs CheckCommand(TEXT("evo.CheckMenu"), TEXT("evo.CheckMenu menu [first]|planets [n]|moment <kind>|words|question [none]|trash <n>|named <name>|says|options [tab]|chosen <option> <choice>|key <action> <key> [waits]|world|observing|loading [picture|globe]|there|stays"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			FString Why;

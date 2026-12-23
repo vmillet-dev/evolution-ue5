@@ -56,6 +56,8 @@ protected:
 	virtual void NativeConstruct() override;
 	UFUNCTION() void ToggleTextSize();
 	void RefreshTextSize();
+	/** Options, reading: the glass becomes full, the quiet words and the thin lines stronger. */
+	void RefreshContrast();
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 	/** Called every RefreshInterval seconds and once on construction. */
@@ -95,6 +97,7 @@ protected:
 private:
 	float RefreshTimer = 0.f;
 	bool bEnlarged = false;
+	bool bContrasted = false;
 	bool bFollowsParent = false;
 	bool bAppeared = false;
 	bool bFading = false;

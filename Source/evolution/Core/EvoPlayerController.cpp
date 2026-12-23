@@ -4,6 +4,10 @@
 #include "Core/EvoInputConfig.h"
 #include "Core/EvoOrbitCameraPawn.h"
 #include "Core/EvoGameInstance.h"
+#include "Core/EvoOptions.h"
+#include "Simulation/EvoSimulationConfig.h"
+#include "Engine/GameViewportClient.h"
+#include "UnrealClient.h"
 #include "Core/EvoGameMode.h"
 #include "Core/EvoSettings.h"
 #include "Planet/EvoPlanet.h"
@@ -15,6 +19,7 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoKeys.h"
 #include "UI/EvoPauseMenuWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
 #include "Core/EvoPhotoSubsystem.h"
@@ -61,18 +66,8 @@ void AEvoPlayerController::BeginPlay()
 		return;
 	}
 
-	if (const ULocalPlayer* LocalPlayer = GetLocalPlayer())
-	{
-		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(); Subsystem && InputConfig && InputConfig->MappingContext)
-		{
-			Subsystem->AddMappingContext(InputConfig->MappingContext, InputConfig->MappingPriority);
-		}
-	}
-
-	if (const UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>())
-	{
-		bAutoPauseOnMajorEvents = GameInstance->bAutoPauseOnMajorEvents;
-	}
+	ApplyOptions();
+	UEvoOptions::Get().OnChanged.AddUObject(this, &ThisClass::ApplyOptions);
 
 	if (HUDWidgetClass)
 	{
@@ -99,6 +94,42 @@ void AEvoPlayerController::BeginPlay()
 	{
 		Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandleSimulationStarted);
 	}
+}
+
+void AEvoPlayerController::ApplyOptions()
+{
+	const ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer ? LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+	if (Subsystem && InputConfig && InputConfig->MappingContext)
+	{
+		if (OwnContext) { Subsystem->RemoveMappingContext(OwnContext); }
+		OwnContext = EvoKeys::MakeContext(this, *InputConfig);
+		Subsystem->AddMappingContext(OwnContext, InputConfig->MappingPriority);
+	}
+	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this)) { Simulation->SetFrameGoal(UEvoOptions::GetTargetFrames(Simulation->GetConfig() ? Simulation->GetConfig()->TargetFrameRate : 0.f)); }
+}
+
+void AEvoPlayerController::TurnAtEdges(float DeltaTime)
+{
+	const UGameViewportClient* View = GetWorld()->GetGameViewport();
+	AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn();
+	FVector2D Mouse;
+	int32 Width = 0, Height = 0;
+	if (!UEvoOptions::Values().bEdges || !CameraPawn || !View || !View->Viewport || !View->Viewport->HasFocus() || IsPauseMenuOpen() || (HUDWidget && HUDWidget->IsPageOpen()) || !GetMousePosition(Mouse.X, Mouse.Y)) { return; }
+	GetViewportSize(Width, Height);
+	const FVector2D Way(Mouse.X <= 2. ? -1. : Mouse.X >= Width - 3. ? 1. : 0., Mouse.Y <= 2. ? 1. : Mouse.Y >= Height - 3. ? -1. : 0.);
+	if (!Way.IsNearlyZero()) { CameraPawn->OrbitBy(Way, DeltaTime); }
+}
+
+void AEvoPlayerController::HandleFollow(const FInputActionValue& Value)
+{
+	if (GetFollowedCreature() != INDEX_NONE) { StopFollowing(); }
+	else if (SelectedCreature != INDEX_NONE) { FollowCreature(SelectedCreature); }
+}
+
+void AEvoPlayerController::HandleBook(const FInputActionValue& Value)
+{
+	if (HUDWidget) { HUDWidget->ToggleBook(); }
 }
 
 void AEvoPlayerController::HandleSimulationStarted()
@@ -168,6 +199,8 @@ void AEvoPlayerController::SetupInputComponent()
 	{
 		Input->BindAction(InputConfig->NextHerd, ETriggerEvent::Started, this, &ThisClass::HandleNextHerd);
 	}
+	if (InputConfig->Follow) { Input->BindAction(InputConfig->Follow, ETriggerEvent::Started, this, &ThisClass::HandleFollow); }
+	if (InputConfig->Book) { Input->BindAction(InputConfig->Book, ETriggerEvent::Started, this, &ThisClass::HandleBook); }
 	for (int32 Slot = 0; Slot < InputConfig->PowerSlots.Num(); ++Slot)
 	{
 		if (InputConfig->PowerSlots[Slot])
@@ -195,6 +228,7 @@ void AEvoPlayerController::PlayerTick(float DeltaTime)
 		PendingConfirmCell = INDEX_NONE;
 	}
 
+	TurnAtEdges(DeltaTime);
 	UpdateHover();
 	UpdateLens();
 	RefreshStakes();
@@ -456,7 +490,7 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 	else
 	{
 		ShowStatus(bSaveFirst ? LOCTEXT("SeaDoneSaved", "The sea has moved. The living world from before is kept: pause menu, My planets.")
-			: LOCTEXT("SeaDone", "The sea has moved. Ctrl+Z gives back the shores, not the animals lost."), 5.f);
+			: FText::Format(LOCTEXT("SeaDone", "The sea has moved. Ctrl+{0} gives back the shores, not the animals lost."), EvoKeys::Word(TEXT("Undo"))), 5.f);
 	}
 	ClearPower();
 }
@@ -745,8 +779,7 @@ void AEvoPlayerController::HandleJournalEntry(const FEvoJournalEntry& Entry)
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	const bool bBackground = Simulation && Simulation->GetLevel() && Simulation->GetLevel()->bIsBackgroundLevel;
-	const UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
-	const bool bAutoPause = GameInstance ? GameInstance->bAutoPauseOnMajorEvents : bAutoPauseOnMajorEvents;
+	const bool bAutoPause = UEvoOptions::Values().bStopTime;
 	FEvoEvent Event;
 	if (!bBackground && Simulation && Entry.bMajor && Simulation->GetEvent(Entry.EventId, Event) && Event.Type == EEvoEventType::Speciation)
 	{
@@ -754,7 +787,9 @@ void AEvoPlayerController::HandleJournalEntry(const FEvoJournalEntry& Entry)
 		FocusCell(Entry.Cell);
 		SetInspectedSpecies(Entry.SpeciesId);
 		if (HUDWidget) { HUDWidget->ShowLineage(Entry.SpeciesId, true); }
-		UEvoSimulationSubsystem::Get(this)->PresentSplit(bAutoPause);
+		// Fewer moves asked for: time stops or goes on, it does not slow down.
+		if (!UEvoOptions::Values().bCalm) { UEvoSimulationSubsystem::Get(this)->PresentSplit(bAutoPause); }
+		else if (bAutoPause) { UEvoSimulationSubsystem::Get(this)->SetTimeSpeed(EEvoTimeSpeed::Paused); }
 		return;
 	}
 	if (Entry.bMajor && bAutoPause && !bBackground)
@@ -914,6 +949,13 @@ void AEvoPlayerController::OpenPlanets(uint32 Planet)
 {
 	OpenPauseMenu(EEvoPauseQuestion::None);
 	if (PauseMenu) { PauseMenu->ShowPlanets(Planet); }
+}
+
+void AEvoPlayerController::ShowColoursBehindPause(bool bShown)
+{
+	if (!IsPauseMenuOpen()) { return; }
+	if (AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn()) { CameraPawn->SetFrozenLook(!bShown); }
+	if (PlayerCameraManager) { PlayerCameraManager->UpdateCamera(0.f); }
 }
 
 void AEvoPlayerController::ClosePauseMenu()

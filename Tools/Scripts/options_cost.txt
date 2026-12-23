@@ -1,0 +1,62 @@
+# Interface refresh, lot 4 (step 4.4): what each quality is worth, in the same game (seed 8919 on fertile ground at minute 15, 2 000 animals, paused so that only the
+# drawing counts): at mid altitude, then at ground level, where the grass counts too. Alone on the machine, at the size of a 1440p screen.
+#   .\Tools\CaptureUI.ps1 -Checks options_cost -Height 1440
+wait 3
+r.VSync 0
+evo.PlantGrowthScale 8
+evo.NewGame 8919
+evo.BenchRun 15 0
+evo.Gallery close
+evo.News clear
+evo.Camera 0.6 20 40
+evo.Option Quality 2
+wait 2
+evo.FrameCost 3 2000 0
+wait 5.6
+evo.Shot Quality_Mid_Beautiful noui
+wait 0.7
+evo.Option Quality 1
+wait 2
+evo.FrameCost 3 2000 0
+wait 5.6
+evo.Shot Quality_Mid_Balanced noui
+wait 0.7
+evo.Option Quality 0
+wait 2
+evo.FrameCost 3 2000 0
+wait 5.6
+evo.Shot Quality_Mid_Light noui
+wait 0.7
+evo.Option Quality 2
+evo.ViewHerd 0.08
+wait 2.5
+evo.FrameCost 3 2000 0
+wait 5.6
+evo.Shot Quality_Low_Beautiful noui
+wait 0.7
+evo.Option Quality 1
+wait 2
+evo.FrameCost 3 2000 0
+wait 5.6
+evo.Shot Quality_Low_Balanced noui
+wait 0.7
+evo.Option Quality 0
+wait 2
+evo.FrameCost 3 2000 0
+wait 5.6
+evo.Shot Quality_Low_Light noui
+wait 0.7
+evo.Option Quality 2
+evo.Option Grass 0
+wait 2
+evo.FrameCost 3 2000 0
+wait 5.6
+evo.Shot Quality_Low_LittleGrass noui
+wait 0.7
+evo.Option Grass 2
+wait 2
+evo.FrameCost 3 2000 0
+wait 5.6
+evo.Shot Quality_Low_DenseGrass noui
+wait 0.7
+evo.Quit

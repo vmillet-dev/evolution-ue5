@@ -1,6 +1,7 @@
 // Evolution — the news.
 
 #include "UI/EvoNewsSubsystem.h"
+#include "Core/EvoOptions.h"
 #include "UI/EvoNames.h"
 #include "UI/EvoTell.h"
 #include "UI/EvoUIStyle.h"
@@ -378,6 +379,10 @@ void UEvoNewsSubsystem::TellEvent(const FEvoEvent& Event)
 
 void UEvoNewsSubsystem::Tell(FEvoNews&& News)
 {
+	// Options: fewer announcements. What is not told stays in the chronicle; a danger for the saved planet always is.
+	const EEvoTold Wanted = UEvoOptions::Values().Told;
+	const bool bRefusal = News.Sign == TEXT("Lock") && News.bDanger;
+	if (!bRefusal && ((Wanted == EEvoTold::Major && News.Size != EEvoNewsSize::Large) || (Wanted == EEvoTold::Notable && News.Size == EEvoNewsSize::Small))) { return; }
 	const FEvoNewsTiming& Timing = UEvoUIStyle::Get().News;
 	++Told[static_cast<int32>(News.Size)];
 	++Serial;

@@ -236,7 +236,7 @@ namespace EvoSetupTests
 			UEvoLevelDefinition* Level = Soft.LoadSynchronous();
 			R.Check(Level && Level->Challenge.bEnabled && !Level->Objectives.IsEmpty(), FString::Printf(TEXT("%s is not a challenge"), *Soft.ToString()));
 			if (!Level) { continue; }
-			const FString Text = UEvoNewGameWidget::DescribeRules(*Level).ToString();
+			const FString Text = EvoGameTell::Rules(*Level).ToString();
 			R.Check(Text.Contains(FString::FromInt(FMath::RoundToInt(Level->Challenge.MinutesLimit))) && Text.Contains(FString::FromInt(Level->Challenge.MaxResearchChoices)), TEXT("the limits are not announced"));
 			UE_LOG(LogEvolution, Display, TEXT("  %s: %s"), *Level->Title.ToString(), *Text.Replace(TEXT("\n"), TEXT(" | ")));
 			FEvoGameSetup Setup;

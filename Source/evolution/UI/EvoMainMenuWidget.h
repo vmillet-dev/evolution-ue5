@@ -33,7 +33,7 @@ protected:
 	UFUNCTION() void HandleChallenges();
 	UFUNCTION() void HandlePlanets();
 	UFUNCTION() void HandlePageChanged();
-	UFUNCTION() void HandleLanguage();
+	UFUNCTION() void HandleOptions();
 	UFUNCTION() void HandleQuit();
 
 	/** Night over the planet until it is dressed. */
@@ -52,13 +52,11 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> PlanetsPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> PlanetsButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> PlanetsValue;
-	/** Until there is a page for the options (TextSizeButton answers in the base class). */
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> LanguageButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LanguageText;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TextSizeValue;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> OptionsButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> QuitButton;
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoPlanetsPageWidget> PlanetsPage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoOptionsPageWidget> OptionsPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoNewGameWidget> NewGame;
 
 private:

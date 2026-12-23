@@ -520,6 +520,9 @@ Consequences:
   kept, then the map changes). Checks `-Checks interface_planets`, `evo.CheckMenu` (works without a HUD), `evo.MyPlanets`, `evo.HoldJourney 1|0`.
   Main menu: `UEvoMainMenuWidget` (tree in `BuildMenus`); `AEvoMenuGameMode` puts the last planet back behind it (`EEvoReader::Backdrop`), a world marked
   `SetBackdrop`: never kept nor recorded. Checks `-Checks interface_menu`, cost `PlayCopy.ps1 -Script Tools\Scripts\player_menu.txt -Map /Game/Maps/L_MainMenu`.
+  Options: `UEvoOptions` (`Core/EvoOptions.*`, `Values()` read where a value is used, `Change` applies and writes in `GameUserSettings.ini`; a scripted run plays with the values of the first day and writes nothing,
+  settings of the engine included), `EvoKeys` (the only place where a key is read: never write a key in a text), `UEvoOptionsPageWidget` (one table of choices; a new option = a line there and a row in `EvoOutsideBuilder.cpp`). Checks
+  `-Checks interface_options`, `evo.TestOptions values|keys`, `evo.Option <name> <choice>`, `evo.Key <action> <key>`, `evo.Options`; cost of each quality `CaptureUI.ps1 -Checks options_cost -Height 1440` alone on the machine.
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own
   `MutationDistance`. Each species keeps `LineageId` (root species), `LineageDepth`, `FoundedGeneration`,
   a `TypeSpecimen`, `KeyEvents` and `AncestorForms` (bounded by the "Lineage" settings of

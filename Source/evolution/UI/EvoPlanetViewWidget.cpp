@@ -3,7 +3,6 @@
 #include "UI/EvoPlanetViewWidget.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoIdButton.h"
-#include "UI/EvoNewGameWidget.h"
 #include "UI/EvoPageWidget.h"
 #include "UI/EvoPauseMenuWidget.h"
 #include "UI/EvoTell.h"
@@ -191,7 +190,7 @@ void UEvoPlanetViewWidget::ShowGames(const UEvoSimulationSubsystem& Simulation)
 	bRules &= Level && Level->Challenge.bEnabled;
 	SetShown(GamesBox, !bRules);
 	SetShown(RulesBox, bRules);
-	if (bRules) { SetText(RulesText, UEvoNewGameWidget::DescribeRules(*Level)); }
+	if (bRules) { SetText(RulesText, EvoGameTell::Rules(*Level)); }
 	for (int32 I = 0; I < MaxGames; ++I)
 	{
 		SetShown(Named<UWidget>(TEXT("GameBox"), I), Games.IsValidIndex(I));

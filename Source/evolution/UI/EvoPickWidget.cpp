@@ -1,6 +1,7 @@
 // Evolution — one choice among a few.
 
 #include "UI/EvoPickWidget.h"
+#include "Core/EvoOptions.h"
 #include "UI/EvoUIStyle.h"
 #include "Core/EvoGameInstance.h"
 #include "Components/Button.h"
@@ -31,9 +32,8 @@ void UEvoPickWidget::Setup(int32 InIndex, const FText& Word, UTexture2D* Picture
 
 FSlateFontInfo UEvoPickWidget::GetWholeFont() const
 {
-	const auto* Game = Cast<UEvoGameInstance>(GetGameInstance());
 	FSlateFontInfo Font = UEvoUIStyle::Get().MakeFont(TextSize);
-	Font.Size += Game && Game->bLargeText ? 2.f : 0.f;
+	Font.Size += UEvoOptions::Values().bLargeText ? 2.f : 0.f;
 	return Font;
 }
 

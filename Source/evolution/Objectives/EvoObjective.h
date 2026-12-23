@@ -60,6 +60,11 @@ public:
 	UFUNCTION(BlueprintNativeEvent, BlueprintPure, Category = "Evolution|Objectives")
 	FText GetProgressValue(const UEvoSimulationSubsystem* Simulation) const;
 
+	/** What it asks in a few words with its numbers, for a poster: "40 animals alive at the end" (kinds of goals without words of their own: their description). */
+	virtual FText GetBrief() const { return Description; }
+	/** Its pictogram there (Tools/Art/Icons). */
+	virtual FName GetSign() const { return TEXT("Star"); }
+
 	/** Called when it becomes active (records the start time and what the objective compares with). */
 	virtual void Activate(const UEvoSimulationSubsystem* Simulation);
 
@@ -270,6 +275,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
 	int32 MinMembers = 12;
 
+	virtual FText GetBrief() const override;
+	virtual FName GetSign() const override { return TEXT("Research"); }
+
 	int32 Count(const UEvoSimulationSubsystem* Simulation) const;
 
 protected:
@@ -290,6 +298,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))
 	int32 MinAnimals = 10;
+
+	virtual FText GetBrief() const override;
+	virtual FName GetSign() const override { return TEXT("Globe"); }
 
 	int32 Count(const UEvoSimulationSubsystem* Simulation) const;
 
@@ -315,6 +326,9 @@ public:
 	/** Only the descendants of the first species count. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective")
 	bool bFirstLineage = false;
+
+	virtual FText GetBrief() const override;
+	virtual FName GetSign() const override { return bFirstLineage ? TEXT("Heart") : TEXT("FamilyAnimals"); }
 
 protected:
 	virtual float EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const override;

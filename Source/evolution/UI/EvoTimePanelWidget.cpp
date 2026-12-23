@@ -1,6 +1,7 @@
 // Evolution — season and speed.
 
 #include "UI/EvoTimePanelWidget.h"
+#include "UI/EvoKeys.h"
 #include "UI/EvoTell.h"
 #include "UI/EvoUIStyle.h"
 #include "Core/EvoPlayerController.h"
@@ -81,10 +82,10 @@ bool UEvoTimePanelWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip,
 	}
 	struct FSpeed { const UButton* Button; FText Title; FText Key; };
 	const FSpeed Items[] = {
-		{ PauseButton, Simulation->IsPaused() ? LOCTEXT("ResumeTip", "Let time run") : LOCTEXT("PauseTip", "Stop time"), LOCTEXT("KeySpace", "Space") },
+		{ PauseButton, Simulation->IsPaused() ? LOCTEXT("ResumeTip", "Let time run") : LOCTEXT("PauseTip", "Stop time"), EvoKeys::Word(TEXT("TogglePause")) },
 		{ NormalButton, LOCTEXT("NormalTip", "Normal speed"), FText::GetEmpty() },
-		{ FastButton, LOCTEXT("FastTip", "Ten times faster"), FText::AsCultureInvariant(TEXT("+")) },
-		{ VeryFastButton, LOCTEXT("VeryFastTip", "A hundred times faster"), FText::AsCultureInvariant(TEXT("+")) } };
+		{ FastButton, LOCTEXT("FastTip", "Ten times faster"), EvoKeys::Word(TEXT("SpeedUp")) },
+		{ VeryFastButton, LOCTEXT("VeryFastTip", "A hundred times faster"), EvoKeys::Word(TEXT("SpeedUp")) } };
 	for (const FSpeed& Item : Items)
 	{
 		if (!IsUnder(Item.Button, ScreenPoint)) { continue; }

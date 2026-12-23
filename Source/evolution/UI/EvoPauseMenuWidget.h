@@ -35,6 +35,7 @@ public:
 	bool GoBack();
 	EEvoPauseQuestion GetQuestion() const { return Question; }
 	class UEvoPlanetsPageWidget* GetPlanetsPage() const { return PlanetsPage; }
+	class UEvoOptionsPageWidget* GetOptionsPage() const { return OptionsPage; }
 	/** Asked for from elsewhere (the collection): its way back leads there. 0: the one being played. */
 	void ShowPlanets(uint32 Planet);
 
@@ -47,7 +48,7 @@ protected:
 	UFUNCTION() void HandlePlanets();
 	UFUNCTION() void HandleRestart() { Ask(EEvoPauseQuestion::Restart); }
 	UFUNCTION() void HandleObserve();
-	UFUNCTION() void HandleAutoPause();
+	UFUNCTION() void HandleOptions();
 	UFUNCTION() void HandleMainMenu();
 	UFUNCTION() void HandleConfirm();
 	UFUNCTION() void HandleStay();
@@ -67,10 +68,9 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> RestartButton;
 	/** Closes the menu and leaves the world alone on screen. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ObserveButton;
-	/** Until there is a page for the options (TextSizeButton answers in the base class). */
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TextSizeValue;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> AutoPauseButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> AutoPauseValue;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ObserveKey;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> OptionsButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoOptionsPageWidget> OptionsPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> MainMenuButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> StatusText;
 	/** When the world was last kept, and that leaving keeps it. */

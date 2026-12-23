@@ -91,6 +91,8 @@ private:
 	float BuiltRadius = 0.f;
 	int32 LastCell = INDEX_NONE;
 	bool bBuilt = false;
+	/** Options read for what stands now (UEvoOptions::GetSerial). */
+	int32 BuiltOptions = 0;
 	float Timer = 0.f;
 	int32 DrawnItems = 0;
 	float LastUpdateMs = 0.f;

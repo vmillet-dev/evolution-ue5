@@ -508,9 +508,8 @@ void FEvoContentBuilder::BuildGlass()
 			Entry(TEXT("SaveButton"), LOCTEXT("KeepGame", "Keep the game"));
 			Entry(TEXT("PlanetsButton"), LOCTEXT("MyPlanets", "My planets"), TEXT("PlanetsValue"));
 			Entry(TEXT("RestartButton"), LOCTEXT("StartAgain", "Start again"));
-			Entry(TEXT("ObserveButton"), LOCTEXT("ObserveMenu", "Watch without the interface"), nullptr, W.KeyCap(LOCTEXT("ObserveKey", "P")));
-			Entry(TEXT("TextSizeButton"), LOCTEXT("TextSizeLine", "Size of the text"), TEXT("TextSizeValue"));
-			Entry(TEXT("AutoPauseButton"), LOCTEXT("AutoPauseLine", "Stop time on major events"), TEXT("AutoPauseValue"));
+			Entry(TEXT("ObserveButton"), LOCTEXT("ObserveMenu", "Watch without the interface"), nullptr, W.KeyCap(FText::GetEmpty(), nullptr, TEXT("ObserveKey")));
+			Entry(TEXT("OptionsButton"), LOCTEXT("Options", "Options"));
 			Entry(TEXT("MainMenuButton"), LOCTEXT("MainMenu", "Main menu"));
 			F::AddCanvas(Column, Stack, FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FMargin(96.f, 74.f, 0.f, 0.f), true);
 			auto* Foot = W.Make<UVerticalBox>();
@@ -537,6 +536,7 @@ void FEvoContentBuilder::BuildGlass()
 			F::AddCanvas(Question, W.Pane(nullptr, W.Size(Asked, 680.f, 0.f), FMargin(60.f, 44.f, 60.f, 48.f), true), FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f), true);
 			F::AddCanvas(Canvas, Question, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_PlanetsPage")), TEXT("PlanetsPage")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_OptionsPage")), TEXT("OptionsPage")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			Question->SetVisibility(ESlateVisibility::Collapsed);
 			W.SetRoot(Canvas);
 			W.Finish();
@@ -557,7 +557,7 @@ void FEvoContentBuilder::BuildGlass()
 			auto* Words = W.Make<UVerticalBox>();
 			F::AddV(Words, W.Say(TEXT("FamilyText"), FText::GetEmpty(), 23.f, S.Ivory, Weight::Medium), FMargin(0, 0, 0, 4));
 			auto* Key = W.Make<UHorizontalBox>();
-			F::AddH(Key, W.KeyCap(FText::AsCultureInvariant(TEXT("H"))), FMargin(0, 0, 8, 0));
+			F::AddH(Key, W.KeyCap(FText::GetEmpty(), nullptr, TEXT("MapKeyText")), FMargin(0, 0, 8, 0));
 			F::AddH(Key, W.Say(nullptr, LOCTEXT("NextMap", "next map"), S.Caption, S.Quiet));
 			F::AddV(Words, Key);
 			F::AddH(Row, W.Size(Words, 130.f, 0.f));
@@ -1325,15 +1325,15 @@ void FEvoContentBuilder::BuildHud()
 	// ---- What the game says, between the two edges
 	auto Pill = [&](const TCHAR* Name, UWidget* Content) { return W.Pane(Name, Content, FMargin(18.f, 12.f), false, false, S.ButtonRadius); };
 	auto Words = [&](const TCHAR* Name, const FText& Text) { return W.Say(Name, Text, S.Body, S.Ivory, EEvoFontWeight::Regular, ETextJustify::Center, 620.f); };
-	auto WithKey = [&](const FText& Text, const FText& Key)
+	auto WithKey = [&](const FText& Text, const TCHAR* Key)
 	{
 		auto* Row = W.Make<UHorizontalBox>();
 		F::AddH(Row, W.Say(nullptr, Text, S.Body, S.Ivory), FMargin(0, 0, 14, 0));
-		F::AddH(Row, W.KeyCap(Key));
+		F::AddH(Row, W.KeyCap(FText::GetEmpty(), nullptr, Key));
 		return Row;
 	};
-	F::AddCanvas(Canvas, Pill(TEXT("PausedPill"), WithKey(LOCTEXT("PausedWords", "You can look, aim and act"), LOCTEXT("PausedKey", "Space"))), Top, FVector2D(0.5f, 0.f), FMargin(0.f, 142.f, 0.f, 0.f), true);
-	F::AddCanvas(Canvas, Pill(TEXT("ObservePill"), WithKey(LOCTEXT("ObserveWords", "Bring the interface back"), LOCTEXT("ObserveKey", "P"))), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -40.f, 0.f, 0.f), true);
+	F::AddCanvas(Canvas, Pill(TEXT("PausedPill"), WithKey(LOCTEXT("PausedWords", "You can look, aim and act"), TEXT("PausedKeyText"))), Top, FVector2D(0.5f, 0.f), FMargin(0.f, 142.f, 0.f, 0.f), true);
+	F::AddCanvas(Canvas, Pill(TEXT("ObservePill"), WithKey(LOCTEXT("ObserveWords", "Bring the interface back"), TEXT("ObserveKeyText"))), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -40.f, 0.f, 0.f), true);
 	F::AddCanvas(Canvas, Pill(TEXT("HintPill"), Words(TEXT("HintText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
 	F::AddCanvas(Canvas, Pill(TEXT("StatusPill"), Words(TEXT("StatusText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
 

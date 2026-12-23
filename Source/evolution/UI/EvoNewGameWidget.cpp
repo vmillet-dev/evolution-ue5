@@ -1,6 +1,7 @@
 // Evolution — choices made before a game starts.
 
 #include "UI/EvoNewGameWidget.h"
+#include "UI/EvoGameTell.h"
 #include "UI/EvoPageText.h"
 #include "UI/EvoChoiceButtonWidget.h"
 #include "Core/EvoGameInstance.h"
@@ -140,63 +141,6 @@ FEvoGameSetup UEvoNewGameWidget::GetChosenSetup() const
 	return Out;
 }
 
-FText UEvoNewGameWidget::DescribeRecord(const FEvoGameRecord& R)
-{
-	const FText Found = FText::Format(LOCTEXT("RecordFound", "{0} {0}|plural(one=species,other=species) and {1} individuals at best, {2} {2}|plural(one=milestone,other=milestones)"), R.BestSpecies, FText::AsNumber(R.BestIndividuals), R.Milestones);
-	if (R.Outcome == EEvoGameOutcome::Won) { return FText::Format(LOCTEXT("RecordWon", "won in {0} min · {1}"), EvoPageText::Rounded(R.EndMinutes), Found); }
-	if (R.Outcome == EEvoGameOutcome::Lost) { return FText::Format(LOCTEXT("RecordLost", "lost at {0} min · {1}"), EvoPageText::Rounded(R.EndMinutes), Found); }
-	return FText::Format(LOCTEXT("RecordPlayed", "{0} min played · {1}"), FMath::RoundToInt(R.Minutes), Found);
-}
-
-FText UEvoNewGameWidget::DescribeRules(const UEvoLevelDefinition& Level)
-{
-	TArray<FText> Lines;
-	if (!Level.Objectives.IsEmpty())
-	{
-		Lines.Add(Level.Objectives.Num() > 1 ? LOCTEXT("RulesGoalsOrder", "Goals, in this order:") : LOCTEXT("RulesGoal", "Goal:"));
-		int32 Number = 0;
-		for (const UEvoObjective* Goal : Level.Objectives) { if (Goal) { Lines.Add(FText::Format(LOCTEXT("RulesGoalLine", "   {0}. {1}"), ++Number, Goal->Description)); } }
-	}
-	const FEvoChallengeRules& Rules = Level.Challenge;
-	if (Rules.bEnabled)
-	{
-		if (Rules.MinutesLimit > 0.f) { Lines.Add(FText::Format(LOCTEXT("RulesTime", "Time allowed: {0} minutes of the planet, whatever the speed."), FMath::RoundToInt(Rules.MinutesLimit))); }
-		if (Rules.bLineageMustSurvive) { Lines.Add(LOCTEXT("RulesLineage", "Lost if the lineage of the first species dies out.")); }
-		for (const FText& Note : Rules.Notes) { Lines.Add(Note); }
-	}
-	if (Level.ResearchTree)
-	{
-		Lines.Add(Rules.bEnabled && Rules.MaxResearchChoices > 0 ? FText::Format(LOCTEXT("RulesChoices", "Research: {0} choices at most. They cannot be changed afterwards."), Rules.MaxResearchChoices)
-			: LOCTEXT("RulesTree", "Research: one choice for each milestone, and no limit."));
-	}
-	TArray<FText> Free, Paid;
-	auto Sort = [&](const TArray<TObjectPtr<UEvoPowerDefinition>>& Tools)
-	{
-		for (const UEvoPowerDefinition* Tool : Tools)
-		{
-			if (!Tool) { continue; }
-			if (!Level.bUseDivineEnergy || Tool->Cost <= 0.f || (Tool->IsEditingTool() && Level.bFreeEditing)) { Free.Add(Tool->DisplayName); }
-			else { Paid.Add(FText::Format(LOCTEXT("ToolCost", "{0} {1}"), Tool->DisplayName, FMath::RoundToInt(Tool->Cost))); }
-		}
-	};
-	Sort(Level.Powers);
-	Sort(Level.Palette);
-	const FText Comma = FText::FromString(TEXT(", "));
-	const UEvoLevelDefinition* Sandbox = UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous();
-	if (Rules.bEnabled && Sandbox)
-	{
-		TArray<FText> Missing;
-		for (const auto* List : { &Sandbox->Powers, &Sandbox->Palette })
-		{
-			for (const TObjectPtr<UEvoPowerDefinition>& Tool : *List) { if (Tool && !Level.Powers.Contains(Tool) && !Level.Palette.Contains(Tool)) { Missing.Add(Tool->DisplayName); } }
-		}
-		if (!Missing.IsEmpty()) { Lines.Add(FText::Format(LOCTEXT("RulesMissing", "Not available here: {0}."), FText::Join(Comma, Missing))); }
-	}
-	if (!Free.IsEmpty()) { Lines.Add(FText::Format(LOCTEXT("RulesFree", "Free tools: {0}."), FText::Join(Comma, Free))); }
-	if (!Paid.IsEmpty()) { Lines.Add(FText::Format(LOCTEXT("RulesPaid", "Tools that cost divine energy ({0} at the start, {1} at most): {2}."), FMath::RoundToInt(Level.StartingEnergy), FMath::RoundToInt(Level.MaxEnergy), FText::Join(Comma, Paid))); }
-	return FText::Join(FText::FromString(TEXT("\n")), Lines);
-}
-
 FString UEvoNewGameWidget::GetDescription() const { return Description->GetText().ToString(); }
 
 void UEvoNewGameWidget::Refresh()
@@ -227,7 +171,7 @@ void UEvoNewGameWidget::Refresh()
 		SetText(Heading, World ? World->Name : Level->Title);
 		Lines.Add(World ? World->Description : Level->Description);
 	}
-	if (bChallenge) { Lines.Add(DescribeRules(*Level)); }
+	if (bChallenge) { Lines.Add(EvoGameTell::Rules(*Level)); }
 	else if (FreeCheck->IsChecked()) { Lines.Add(LOCTEXT("FreeChosen", "Free evolution: no research tree, every gene and every tool from the start. Its records are kept apart.")); }
 	else { Lines.Add(LOCTEXT("TreeChosen", "No restriction: every editing tool is free, powers cost divine energy, and the research tree opens traits and new things to place.")); }
 
@@ -246,7 +190,7 @@ void UEvoNewGameWidget::Refresh()
 	}
 	const TArray<FEvoGameRecord> Records = Saves->GetRecords(Start);
 	if (Records.IsEmpty()) { Lines.Add(LOCTEXT("NoRecord", "Seed: the same number gives the same planet. You have not played this one yet.")); }
-	else { Lines.Add(FText::Format(LOCTEXT("BestRecord", "Your best game on this very planet: {0}."), DescribeRecord(Records[0]))); }
+	else { Lines.Add(FText::Format(LOCTEXT("BestRecord", "Your best game on this very planet: {0}."), EvoGameTell::Record(Records[0]))); }
 
 	SetText(Description, FText::Join(FText::FromString(TEXT("\n\n")), Lines));
 }

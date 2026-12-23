@@ -1,0 +1,13 @@
+# Interface refresh, lot 4 (step 4.5): what it costs to put another planet on the screen, terrain, trees and grass included, one second apart, then ten times a second.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\world_cost.txt
+wait 3
+r.VSync 0
+evo.Gallery close
+evo.Speed 0
+evo.Camera 2.2 20 40
+wait 2
+evo.WorldCost 6 1
+wait 8
+evo.WorldCost 20 0.1
+wait 4
+evo.Quit

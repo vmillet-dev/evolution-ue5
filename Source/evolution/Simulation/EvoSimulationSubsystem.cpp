@@ -407,7 +407,8 @@ void UEvoSimulationSubsystem::StartGame(UEvoLevelDefinition* InLevel, const FEvo
 
 double UEvoSimulationSubsystem::ComputeFrameBudget()
 {
-	if (Config->TargetFrameRate <= 0.f) { return Config->FrameBudgetMs; }
+	const float Goal = FrameGoal >= 0.f ? FrameGoal : Config->TargetFrameRate;
+	if (Goal <= 0.f) { return Config->FrameBudgetMs; }
 	// The last frame of the game thread without its steps: up at once, down slowly, so a costly frame is not followed by a worse one.
 	const double Rest = FMath::Max(0.0, FPlatformTime::ToMilliseconds(GGameThreadTime) - LastTickMs);
 	RestOfFrameMs = Rest > RestOfFrameMs ? FMath::Lerp(RestOfFrameMs, Rest, 0.5) : FMath::Lerp(RestOfFrameMs, Rest, 0.05);
@@ -415,7 +416,7 @@ double UEvoSimulationSubsystem::ComputeFrameBudget()
 	// frame, not after a single late one (the steps would then make a second late frame).
 	const double Drawing = FMath::Max<double>(FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)));
 	DrawingMs = FMath::Lerp(DrawingMs, Drawing, Drawing > DrawingMs ? 0.05 : 0.5);
-	return FMath::Clamp(FMath::Max(1000.0 / Config->TargetFrameRate, DrawingMs) - RestOfFrameMs, FMath::Min(Config->MinFrameBudgetMs, Config->FrameBudgetMs), Config->FrameBudgetMs);
+	return FMath::Clamp(FMath::Max(1000.0 / Goal, DrawingMs) - RestOfFrameMs, FMath::Min(Config->MinFrameBudgetMs, Config->FrameBudgetMs), Config->FrameBudgetMs);
 }
 
 void UEvoSimulationSubsystem::Tick(float DeltaTime)

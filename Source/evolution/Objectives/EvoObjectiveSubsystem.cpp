@@ -1,6 +1,7 @@
 // Evolution — objective tracking.
 
 #include "Objectives/EvoObjectiveSubsystem.h"
+#include "Core/EvoOptions.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -202,6 +203,12 @@ void UEvoObjectiveSubsystem::Evaluate()
 void UEvoObjectiveSubsystem::UpdateHints(float DeltaTime)
 {
 	TimeInObjective += DeltaTime;
+	if (!UEvoOptions::Values().bHints)
+	{
+		ActiveHintIndex = INDEX_NONE;
+		ActiveHint = FText::GetEmpty();
+		return;
+	}
 
 	if (ActiveHintIndex != INDEX_NONE)
 	{

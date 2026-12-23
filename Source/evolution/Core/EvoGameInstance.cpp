@@ -1,6 +1,7 @@
 // Evolution — game instance.
 
 #include "Core/EvoGameInstance.h"
+#include "Core/EvoOptions.h"
 #include "Core/EvoSettings.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveGame.h"
@@ -19,7 +20,7 @@ void UEvoGameInstance::Init()
 {
 	Super::Init();
 	UIStyle = &UEvoUIStyle::Get();
-	if (FParse::Param(FCommandLine::Get(), TEXT("EvoLargeText"))) { bLargeText = true; }
+	UEvoOptions::Get().Start();
 }
 
 void UEvoGameInstance::OpenPlanetMap()
@@ -195,12 +196,6 @@ void UEvoGameInstance::SetLanguage(const FString& Culture)
 FString UEvoGameInstance::GetLanguage() const
 {
 	return FInternationalization::Get().GetCurrentCulture()->GetTwoLetterISOLanguageName();
-}
-
-void UEvoGameInstance::SetAutoPause(bool bEnabled)
-{
-	bAutoPauseOnMajorEvents = bEnabled;
-	SaveConfig();
 }
 
 UEvoSaveGame* UEvoGameInstance::ConsumePendingSave(uint32& OutPlanet, int32& OutMoment)

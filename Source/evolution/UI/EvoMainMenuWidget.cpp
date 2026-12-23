@@ -7,6 +7,7 @@
 #include "Objectives/EvoLevelDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "UI/EvoNewGameWidget.h"
+#include "UI/EvoOptionsPageWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
@@ -21,7 +22,8 @@ void UEvoMainMenuWidget::NativeConstruct()
 	NewGameButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNewGame);
 	ChallengesButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleChallenges);
 	PlanetsButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePlanets);
-	LanguageButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLanguage);
+	OptionsButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleOptions);
+	OptionsPage->OnChanged.AddUniqueDynamic(this, &ThisClass::HandlePageChanged);
 	QuitButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleQuit);
 	PlanetsPage->SetWayBack(LOCTEXT("MenuBack", "Menu"));
 	PlanetsPage->OnChanged.AddUniqueDynamic(this, &ThisClass::HandlePageChanged);
@@ -69,8 +71,6 @@ void UEvoMainMenuWidget::Refresh()
 	SetText(PlanetsValue, FText::Format(LOCTEXT("PlanetsKept", "{0} kept"), Kept));
 	// With none kept, those taken away can still be put back.
 	SetShown(PlanetsPart, Kept > 0 || (Planets && !Planets->GetPlanets(true).IsEmpty()));
-	SetText(LanguageText, Game && Game->GetLanguage() == TEXT("fr") ? FText::AsCultureInvariant(TEXT("Fran\u00E7ais")) : FText::AsCultureInvariant(TEXT("English")));
-	SetText(TextSizeValue, Game && Game->bLargeText ? LOCTEXT("Large", "large") : LOCTEXT("NormalSize", "normal"));
 }
 
 void UEvoMainMenuWidget::HandleResume()
@@ -98,13 +98,9 @@ void UEvoMainMenuWidget::HandleChallenges()
 }
 
 void UEvoMainMenuWidget::HandlePlanets() { PlanetsPage->Open(); }
-void UEvoMainMenuWidget::HandlePageChanged() { MenuFrame->SetVisibility(PlanetsPage->IsOpen() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible); }
+void UEvoMainMenuWidget::HandlePageChanged() { MenuFrame->SetVisibility(PlanetsPage->IsOpen() || OptionsPage->IsOpen() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible); }
 
-void UEvoMainMenuWidget::HandleLanguage()
-{
-	if (UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>()) { Game->SetLanguage(Game->GetLanguage() == TEXT("fr") ? TEXT("en") : TEXT("fr")); }
-	Refresh();
-}
+void UEvoMainMenuWidget::HandleOptions() { OptionsPage->Open(); }
 
 void UEvoMainMenuWidget::HandleQuit() { if (UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>()) { Game->QuitGame(); } }
 

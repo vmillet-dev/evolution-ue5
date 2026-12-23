@@ -32,6 +32,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
 	void Orbit(FVector2D Delta);
 
+	/** At the pace of the keyboard (-1 to 1, right and up). */
+	void OrbitBy(const FVector2D& Way, float DeltaSeconds);
+
 	/** Positive = zoom in. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
 	void Zoom(float Steps);

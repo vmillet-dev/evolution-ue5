@@ -6,6 +6,7 @@
 #include "UI/EvoLoadingWidget.h"
 #include "UI/EvoMainMenuWidget.h"
 #include "UI/EvoNewGameWidget.h"
+#include "UI/EvoOptionsPageWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
 
 #define LOCTEXT_NAMESPACE "EvoOutside"
@@ -31,6 +32,53 @@ namespace EvoOutsidePieces
 		FEvoGlass::AddV(Asked, Answers, FMargin(0.f), HAlign_Center);
 		FEvoGlass::AddCanvas(Whole, W.Pane(nullptr, W.Size(Asked, 680.f, 0.f), FMargin(60.f, 44.f, 60.f, 48.f), true), FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f), true);
 		FEvoGlass::AddCanvas(Page, Whole, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+	}
+
+	/** Choices side by side in one outline (<Name>0.. and <Name>Text0..); the code fills the one chosen. */
+	static UWidget* Choices(FEvoGlass& W, const TCHAR* Name, const TArray<FText>& Words)
+	{
+		const UEvoUIStyle& S = W.S;
+		auto* Row = W.Make<UHorizontalBox>();
+		for (int32 I = 0; I < Words.Num(); ++I)
+		{
+			if (I > 0) { FEvoGlass::AddH(Row, W.Bar(nullptr, 1.f, 46.f, S.Line)); }
+			UEvoIdButton* One = PressId(W, *Numbered(Name, I), W.Say(*Numbered(*(FString(Name) + TEXT("Text")), I), Words[I], 19.f, S.Quiet, EEvoFontWeight::Regular, ETextJustify::Center), EEvoButtonLook::Quiet, FMargin(20.f, 0.f));
+			FEvoGlass::AddH(Row, W.Size(One, 0.f, 46.f));
+		}
+		UBorder* Outline = W.Make<UBorder>();
+		Outline->SetBrush(UEvoUIStyle::MakeBox(FLinearColor::Transparent, S.ButtonRadius, S.Line, 1.f));
+		Outline->SetPadding(FMargin(1.f));
+		Outline->SetContent(Row);
+		return Outline;
+	}
+
+	/** Yes or no (<Name>0, with its lane and its knob). */
+	static UWidget* Switch(FEvoGlass& W, const TCHAR* Name)
+	{
+		UBorder* Knob = W.Make<UBorder>(*Numbered(*(FString(Name) + TEXT("Knob")), 0));
+		Knob->SetBrush(UEvoUIStyle::MakeBox(W.S.Ivory, 12.f));
+		UBorder* Lane = W.Make<UBorder>(*Numbered(*(FString(Name) + TEXT("Lane")), 0));
+		Lane->SetBrush(UEvoUIStyle::MakeBox(FLinearColor::Transparent, 16.f, UEvoUIStyle::WithAlpha(W.S.Ivory, 0.45f), 1.5f));
+		Lane->SetPadding(FMargin(5.f));
+		Lane->SetVerticalAlignment(VAlign_Center);
+		Lane->SetContent(W.Size(Knob, 22.f, 22.f));
+		return W.Size(PressId(W, *Numbered(Name, 0), W.Size(Lane, 58.f, 32.f)), 58.f, 32.f);
+	}
+
+	/** A line of the options: its word, what it does under it, its control on the right. */
+	static UWidget* Option(FEvoGlass& W, const FText& Label, const FText& Note, UWidget* Control, const TCHAR* NoteName = nullptr, float Width = 900.f)
+	{
+		const UEvoUIStyle& S = W.S;
+		auto* Words = W.Make<UVerticalBox>();
+		FEvoGlass::AddV(Words, W.Say(nullptr, Label, 21.f, S.Ivory));
+		if (NoteName || !Note.IsEmpty()) { FEvoGlass::AddV(Words, W.Say(NoteName, Note, 18.f, S.Quiet)); }
+		auto* Row = W.Make<UHorizontalBox>();
+		FEvoGlass::AddH(Row, Words, FMargin(0.f), true);
+		FEvoGlass::AddH(Row, Control);
+		UOverlay* Whole = W.Make<UOverlay>();
+		FEvoGlass::Put(Whole, W.Bar(nullptr, Width, 1.f, S.Line), HAlign_Fill, VAlign_Top);
+		FEvoGlass::Put(Whole, Row, HAlign_Fill, VAlign_Center);
+		return W.Size(Whole, Width, 89.f);
 	}
 
 	/** Plain night over the whole screen; nothing under it answers. */
@@ -146,6 +194,160 @@ void FEvoContentBuilder::BuildOutside()
 		}
 	}
 
+	// ---------------------------------------------------------------- Options (boards "Options", "OptionsTouches", "OptionsJeu", "OptionsLecture")
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_OptionsPage")), UEvoOptionsPageWidget::StaticClass());
+		if (W.IsNew())
+		{
+			using namespace EvoOutsidePieces;
+			const UEvoUIStyle& S = W.S;
+			using Page = UEvoOptionsPageWidget;
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			Backdrop(W, Root, 0.62f, 8.f);
+			UCanvasPanel* Pane = W.Make<UCanvasPanel>();
+
+			// ---- On the left, the tabs
+			F::AddCanvas(Pane, W.Bar(nullptr, 1.f, 64.f, S.Line), FAnchors(0.f, 0.f, 0.f, 1.f), FVector2D(0.f, 0.f), FMargin(310.f, 0.f, 1.f, 0.f), false);
+			FEvoGlass::At(Pane, W.Say(nullptr, LOCTEXT("Options", "Options"), 44.f, S.Ivory), 41.f, 36.f);
+			const FText Names[] = { LOCTEXT("TabImage", "Image"), LOCTEXT("TabKeys", "Keys"), LOCTEXT("TabGame", "Playing"), LOCTEXT("TabReading", "Reading") };
+			const TCHAR* const Icons[] = { TEXT("Screen"), TEXT("Keyboard"), TEXT("Gamepad"), TEXT("Reading") };
+			for (int32 I = 0; I < Page::NumTabs; ++I)
+			{
+				auto* Row = W.Make<UHorizontalBox>();
+				F::AddH(Row, W.Sign(*Numbered(TEXT("OptionTabSign"), I), Icons[I], 27.f, S.Quiet), FMargin(43, 0, 18, 0));
+				F::AddH(Row, W.Say(*Numbered(TEXT("OptionTabText"), I), Names[I], 21.f, S.Quiet), FMargin(0.f), true);
+				UOverlay* Whole = W.Make<UOverlay>();
+				UEvoIdButton* One = PressId(W, *Numbered(TEXT("OptionTab"), I), Row);
+				if (UButtonSlot* Fill = Cast<UButtonSlot>(Row->Slot)) { Fill->SetHorizontalAlignment(HAlign_Fill); }
+				UOverlay* Lit = W.Make<UOverlay>(*Numbered(TEXT("OptionTabMark"), I));
+				FEvoGlass::Put(Lit, W.Bar(nullptr, 309.f, 66.f, S.Veil), HAlign_Fill, VAlign_Fill);
+				FEvoGlass::Put(Lit, W.Bar(nullptr, 3.f, 66.f, S.Glacier), HAlign_Left, VAlign_Fill);
+				FEvoGlass::Put(Whole, Lit, HAlign_Fill, VAlign_Fill);
+				FEvoGlass::Put(Whole, W.Size(One, 309.f, 66.f), HAlign_Fill, VAlign_Fill);
+				FEvoGlass::At(Pane, Whole, 1.f, 131.f + 66.f * I);
+			}
+			F::AddCanvas(Pane, W.PressText(TEXT("ResetButton"), LOCTEXT("AsAtStart", "As at the start"), EEvoButtonLook::Line, 237.f, 48.f, 19.f), FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FMargin(37.f, -35.f, 0.f, 0.f), true);
+			F::AddCanvas(Pane, W.PressSign(TEXT("CloseButton"), TEXT("Close"), 27.f, EEvoButtonLook::Quiet, 52.f), RightTop, FVector2D(1.f, 0.f), FMargin(-23.f, 21.f, 0.f, 0.f), true);
+			F::AddCanvas(Pane, W.Say(TEXT("SaidText"), FText::GetEmpty(), 18.f, S.Glacier, Weight::Regular, ETextJustify::Left, 880.f), FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FMargin(363.f, -30.f, 0.f, 0.f), true);
+			auto Tab = [&](int32 Index) { auto* Stack = W.Make<UVerticalBox>(*Numbered(TEXT("OptionPage"), Index)); FEvoGlass::At(Pane, Stack, 363.f, 97.f); return Stack; };
+
+			// ---- Image: the world as it is drawn now
+			{
+				UVerticalBox* Rows = Tab(Page::Image);
+				UOverlay* Seen = W.Make<UOverlay>();
+				UImage* Picture = W.Bar(TEXT("Preview"), 900.f, 290.f, UEvoUIStyle::WithAlpha(S.Veil, 0.6f));
+				FEvoGlass::Put(Seen, Picture, HAlign_Fill, VAlign_Fill);
+				UBorder* Chip = W.Make<UBorder>();
+				Chip->SetBrush(UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(S.Night, 0.86f), S.ButtonRadius));
+				Chip->SetPadding(FMargin(18.f, 9.f));
+				Chip->SetContent(W.Say(TEXT("FramesText"), FText::GetEmpty(), 18.f, S.Ivory));
+				FEvoGlass::Put(Seen, Chip, HAlign_Right, VAlign_Bottom, FMargin(0.f, 0.f, 16.f, 16.f));
+				F::AddV(Rows, W.Size(Seen, 900.f, 290.f), FMargin(0, 0, 0, 26));
+				F::AddV(Rows, Option(W, LOCTEXT("Quality", "Quality"), FText::GetEmpty(), Choices(W, TEXT("Quality"), { LOCTEXT("QualityLight", "Simple"), LOCTEXT("QualityBalanced", "Balanced"), LOCTEXT("QualityBeautiful", "Beautiful") }), TEXT("QualityNote")));
+				F::AddV(Rows, Option(W, LOCTEXT("Window", "Display"), FText::GetEmpty(), Choices(W, TEXT("Window"), { LOCTEXT("WindowWindow", "Window"), LOCTEXT("WindowBorderless", "Borderless"), LOCTEXT("WindowFull", "Full screen") })));
+				F::AddV(Rows, Option(W, LOCTEXT("Rate", "Frames per second"), LOCTEXT("RateNote", "At most; fewer leave more time to the simulation"), Choices(W, TEXT("Rate"), { FText::AsCultureInvariant(TEXT("60")), FText::AsCultureInvariant(TEXT("120")), FText::AsCultureInvariant(TEXT("144")), LOCTEXT("RateFree", "Free") })));
+				F::AddV(Rows, Option(W, LOCTEXT("Grass", "Grass on the ground"), LOCTEXT("GrassNote", "Lightens the views close to the ground"), Choices(W, TEXT("Grass"), { LOCTEXT("GrassLittle", "Little"), LOCTEXT("GrassNormal", "Normal"), LOCTEXT("GrassDense", "Dense") })));
+			}
+			// ---- Keys: a click on one, then the new one
+			{
+				UVerticalBox* Rows = Tab(Page::Keys);
+				auto* Columns = W.Make<UHorizontalBox>();
+				UVerticalBox* Sides[2] = { W.Make<UVerticalBox>(), W.Make<UVerticalBox>() };
+				auto Cap = [&](const FText& Word) { UWidget* One = W.KeyCap(Word); One->SetRenderOpacity(0.55f); return One; };
+				auto KeyLine = [&](int32 Side, UWidget* Label, UWidget* Caps)
+				{
+					auto* Row = W.Make<UHorizontalBox>();
+					F::AddH(Row, Label, FMargin(0.f), true);
+					F::AddH(Row, Caps);
+					UOverlay* Whole = W.Make<UOverlay>();
+					FEvoGlass::Put(Whole, W.Bar(nullptr, 422.f, 1.f, S.Line), HAlign_Fill, VAlign_Top);
+					FEvoGlass::Put(Whole, Row, HAlign_Fill, VAlign_Center);
+					F::AddV(Sides[Side], W.Size(Whole, 422.f, 67.f));
+				};
+				auto Fixed = [&](int32 Side, const FText& Label, const FText& First, const FText& Last)
+				{
+					auto* Caps = W.Make<UHorizontalBox>();
+					F::AddH(Caps, Cap(First));
+					if (!Last.IsEmpty()) { F::AddH(Caps, W.Say(nullptr, LOCTEXT("KeyTo", "to"), 18.f, S.Quiet), FMargin(9, 0, 9, 0)); F::AddH(Caps, Cap(Last)); }
+					KeyLine(Side, W.Say(nullptr, Label, 20.f, S.Ivory), Caps);
+				};
+				auto Free = [&](int32 Side, int32 Index, bool bControl = false)
+				{
+					auto* Caps = W.Make<UHorizontalBox>();
+					if (bControl) { F::AddH(Caps, Cap(FText::AsCultureInvariant(TEXT("Ctrl"))), FMargin(0, 0, 8, 0)); }
+					UEvoIdButton* Press = PressId(W, *Numbered(TEXT("KeyButton"), Index), W.Say(*Numbered(TEXT("KeyText"), Index), FText::GetEmpty(), 16.f, S.Ivory, Weight::Medium, ETextJustify::Center), EEvoButtonLook::Line, FMargin(10.f, 0.f));
+					USizeBox* Room = W.Size(Press, 0.f, 32.f);
+					Room->SetMinDesiredWidth(34.f);
+					F::AddH(Caps, Room);
+					KeyLine(Side, W.Say(*Numbered(TEXT("KeyDoes"), Index), FText::GetEmpty(), 20.f, S.Ivory), Caps);
+				};
+				// The order of EvoKeys::GetAll: stop, herd, follow, lens, book, undo, watch, faster, slower.
+				Free(0, 0);
+				Fixed(0, LOCTEXT("KeyFamilies", "Families of tools"), FText::AsCultureInvariant(TEXT("1")), FText::AsCultureInvariant(TEXT("6")));
+				Free(0, 1); Free(0, 3); Free(0, 5, true); Free(0, 7);
+				Fixed(1, LOCTEXT("KeyPause", "Full pause"), LOCTEXT("KeyEscape", "Esc"), FText::GetEmpty());
+				Fixed(1, LOCTEXT("KeyTool", "Tool of the family"), FText::AsCultureInvariant(TEXT("1")), FText::AsCultureInvariant(TEXT("0")));
+				Free(1, 2); Free(1, 4); Free(1, 6); Free(1, 8);
+				F::AddH(Columns, Sides[0], FMargin(0, 0, 56, 0));
+				F::AddH(Columns, Sides[1]);
+				F::AddV(Rows, Columns);
+				auto* Paces = W.Make<UHorizontalBox>();
+				auto Pace = [&](const FText& Label, const TCHAR* Track, const TCHAR* Word, float Right)
+				{
+					auto* Head = W.Make<UHorizontalBox>();
+					F::AddH(Head, W.Say(nullptr, Label, 18.f, S.Ivory), FMargin(0.f), true);
+					F::AddH(Head, W.Say(Word, FText::GetEmpty(), 18.f, S.Quiet));
+					auto* Stack = W.Make<UVerticalBox>();
+					F::AddV(Stack, W.Bar(nullptr, 422.f, 1.f, S.Line), FMargin(0, 0, 0, 22));
+					F::AddV(Stack, Head, FMargin(0, 0, 0, 6));
+					F::AddV(Stack, W.Size(W.Line(Track, 0.5f, true), 422.f, 36.f), FMargin(0, 0, 0, 14));
+					F::AddH(Paces, W.Size(Stack, 422.f, 0.f), FMargin(0, 0, Right, 0));
+				};
+				Pace(LOCTEXT("Turning", "Turning"), TEXT("TurningTrack"), TEXT("TurningWord"), 56.f);
+				Pace(LOCTEXT("Zooming", "Zoom"), TEXT("ZoomingTrack"), TEXT("ZoomingWord"), 0.f);
+				F::AddV(Rows, Paces);
+				F::AddV(Rows, Option(W, LOCTEXT("Edges", "Turn by touching the edges"), LOCTEXT("EdgesNote", "The mouse against an edge of the screen turns the planet"), Switch(W, TEXT("Edges"))));
+			}
+			// ---- Game
+			{
+				UVerticalBox* Rows = Tab(Page::Game);
+				F::AddV(Rows, Option(W, LOCTEXT("Language", "Language"), FText::GetEmpty(), Choices(W, TEXT("Language"), { FText::AsCultureInvariant(TEXT("Fran\u00E7ais")), FText::AsCultureInvariant(TEXT("English")) })));
+				F::AddV(Rows, Option(W, LOCTEXT("StopTime", "Stop time at the great moments"), LOCTEXT("StopTimeNote", "A species is born, another one goes: so as not to miss it"), Switch(W, TEXT("StopTime"))));
+				F::AddV(Rows, Option(W, LOCTEXT("Keep", "Automatic saving"), LOCTEXT("KeepNote", "Three moments take turns, the oldest leaves"), Choices(W, TEXT("Keep"), { LOCTEXT("Keep2", "2 min"), LOCTEXT("Keep5", "5 min"), LOCTEXT("Keep10", "10 min") })));
+				F::AddV(Rows, Option(W, LOCTEXT("Hints", "Advice"), LOCTEXT("HintsNote", "An idea now and then at the beginning of a goal"), Switch(W, TEXT("Hints"))));
+				F::AddV(Rows, Option(W, LOCTEXT("Confirm", "Confirm the dangerous wonders"), LOCTEXT("ConfirmNote", "Volcano and meteorite; the sea and the sky always ask"), Switch(W, TEXT("Confirm"))));
+				F::AddV(Rows, Option(W, LOCTEXT("Told", "Announcements"), LOCTEXT("ToldNote", "What is not told stays in the chronicle"), Choices(W, TEXT("Told"), { LOCTEXT("ToldMajor", "Major"), LOCTEXT("ToldNotable", "Notable"), LOCTEXT("ToldAll", "All") })));
+			}
+			// ---- Reading: an animal, written as in the game
+			{
+				UVerticalBox* Rows = Tab(Page::Reading);
+				auto* Row = W.Make<UHorizontalBox>();
+				F::AddH(Row, W.Portrait(TEXT("SampleDisc"), 92.f), FMargin(0, 0, 28, 0));
+				auto* Words = W.Make<UVerticalBox>();
+				F::AddV(Words, W.Say(TEXT("SampleName"), FText::GetEmpty(), 34.f, S.Ivory, Weight::Medium));
+				F::AddV(Words, W.Say(TEXT("SampleLine"), FText::GetEmpty(), S.Body, S.Quiet, Weight::Regular, ETextJustify::Left, 700.f));
+				F::AddH(Row, Words, FMargin(0.f), true);
+				UBorder* Case = W.Make<UBorder>();
+				Case->SetBrush(UEvoUIStyle::MakeBox(FLinearColor::Transparent, S.GlassRadius, S.Line, 1.f));
+				Case->SetPadding(FMargin(30.f, 0.f));
+				Case->SetVerticalAlignment(VAlign_Center);
+				Case->SetContent(Row);
+				F::AddV(Rows, W.Size(Case, 900.f, 146.f), FMargin(0, 0, 0, 30));
+				F::AddV(Rows, Option(W, LOCTEXT("TextSize", "Size of the text"), FText::GetEmpty(), Choices(W, TEXT("TextSize"), { LOCTEXT("TextNormal", "Normal"), LOCTEXT("TextLarge", "Large") })));
+				F::AddV(Rows, Option(W, LOCTEXT("Scale", "Size of the interface"), LOCTEXT("ScaleNote", "Smaller, it leaves more room to the planet"), Choices(W, TEXT("Scale"), { FText::AsCultureInvariant(TEXT("90 %")), FText::AsCultureInvariant(TEXT("100 %")) })));
+				auto* Colours = W.Make<UHorizontalBox>();
+				for (int32 I = 0; I < Page::NumSwatches; ++I) { F::AddH(Colours, W.Portrait(*Numbered(TEXT("Swatch"), I), 42.f), FMargin(0, 0, 10, 0)); }
+				F::AddH(Colours, W.PressText(TEXT("PaletteButton"), LOCTEXT("PaletteChange", "Change"), EEvoButtonLook::Line, 0.f, 48.f, 19.f), FMargin(8, 0, 0, 0));
+				F::AddV(Rows, Option(W, LOCTEXT("Palette", "Colours of the species"), FText::GetEmpty(), Colours, TEXT("PaletteNote")));
+				F::AddV(Rows, Option(W, LOCTEXT("Calm", "Fewer moves"), LOCTEXT("CalmNote", "The camera goes straight there, nothing turns by itself"), Switch(W, TEXT("Calm"))));
+				F::AddV(Rows, Option(W, LOCTEXT("Contrast", "Stronger contrast"), LOCTEXT("ContrastNote", "The glass becomes full, the lines thicker"), Switch(W, TEXT("Contrast"))));
+			}
+			F::AddCanvas(Root, W.Size(W.Pane(nullptr, Pane, FMargin(0.f), true), 1320.f, 900.f), FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f), true);
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+
 	// ---------------------------------------------------------------- From one world to another (board "Chargement")
 	{
 		FEvoGlass W(PagePath(TEXT("WBP_Loading")), UEvoLoadingWidget::StaticClass());
@@ -232,8 +434,7 @@ void FEvoContentBuilder::BuildMenus()
 			Entry(TEXT("NewPart"), TEXT("NewGameButton"), LOCTEXT("NewPlanet", "New planet"), nullptr);
 			Entry(nullptr, TEXT("ChallengesButton"), LOCTEXT("Challenges", "Challenges"), TEXT("ChallengesValue"));
 			Entry(TEXT("PlanetsPart"), TEXT("PlanetsButton"), LOCTEXT("MyPlanets", "My planets"), TEXT("PlanetsValue"));
-			Entry(nullptr, TEXT("LanguageButton"), LOCTEXT("Language", "Language"), TEXT("LanguageText"));
-			Entry(nullptr, TEXT("TextSizeButton"), LOCTEXT("TextSizeLine", "Size of the text"), TEXT("TextSizeValue"));
+			Entry(nullptr, TEXT("OptionsButton"), LOCTEXT("Options", "Options"), nullptr);
 			F::AddCanvas(Frame, Stack, LeftTop, FVector2D(0.f, 0.f), FMargin(96.f, 89.f, 0.f, 0.f), true);
 			F::AddCanvas(Frame, W.Size(W.Press(TEXT("QuitButton"), W.Say(nullptr, LOCTEXT("Quit", "Quit"), 20.f, S.Quiet), EEvoButtonLook::Quiet, FMargin(14.f, 0.f)), 0.f, 48.f), FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FMargin(82.f, -52.f, 0.f, 0.f), true);
 			F::AddCanvas(Root, Frame, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
@@ -242,6 +443,7 @@ void FEvoContentBuilder::BuildMenus()
 			EvoBuilder::SetObject(Setup, TEXT("EntryClass"), ClassOf(TEXT("WBP_ChoiceButton")));
 			F::AddCanvas(Root, Setup, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f), true);
 			F::AddCanvas(Root, W.Child(ClassOf(TEXT("WBP_PlanetsPage")), TEXT("PlanetsPage")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Root, W.Child(ClassOf(TEXT("WBP_OptionsPage")), TEXT("OptionsPage")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			W.SetRoot(Root);
 			W.Finish();
 		}

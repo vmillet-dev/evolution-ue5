@@ -217,7 +217,10 @@ là où elle a lieu, et un clic y mène. **Pourquoi ?** ouvre sa page dans la ch
 
 **Arrêter le temps.** Espace arrête le temps et rien d’autre : on peut regarder, viser et agir, et un fin
 liseré le rappelle. Échap fige tout et ouvre le menu : garder la partie, **Mes planètes**, recommencer.
-La taille du texte et la pause aux grands événements s’y règlent aussi. **P** cache l’interface pour observer.
+**P** cache l’interface pour observer.
+
+**Options.** Depuis le menu ou la pause : qualité de l’image et images par seconde, touches et vitesse de la souris, langue, sauvegarde automatique,
+annonces, taille du texte, couleurs des espèces pour les daltoniens, mouvements réduits, contraste. Chaque choix se voit aussitôt.
 
 **Mes planètes.** Chaque partie est une planète, avec son nom, son âge et ses habitants ; en commencer une n’en
 efface aucune. Une frise permet de remonter le temps : le premier jour, la naissance d’une espèce, la veille du
@@ -274,7 +277,8 @@ s’affichent avant le départ. Consultez **Partie** pour le résultat et les re
 | Zoomer | molette |
 | Ouvrir une famille d’outils, puis prendre un outil | 1 à 6, puis 1 à 0 |
 | Utiliser l’outil | clic gauche (maintenu pour les pinceaux) |
-| Rencontrer un animal, le suivre | clic, double clic |
+| Rencontrer un animal, le suivre | clic, double clic ou F |
+| Ouvrir le livre de la planète | L |
 | Espèce allumée : troupeau suivant | second clic sur le portrait, ou Tab |
 | Lentille suivante | H |
 | Annuler un trait de relief, le rétablir | Ctrl+Z, Ctrl+Maj+Z |
@@ -283,11 +287,13 @@ s’affichent avant le départ. Consultez **Partie** pour le résultat et les re
 | Observer sans interface | P |
 | Fermer ce qui est ouvert, poser l’outil, puis ouvrir la pause | Échap |
 
+Les touches se changent dans les options, sauf Échap, les chiffres et les flèches.
+
 ## Autres fonctionnalités
 
 - Plusieurs planètes gardées, chacune avec ses moments ; sauvegarde automatique, sans à-coup.
 - Menu principal, et pause qui fige vraiment tout.
-- Jeu en français et en anglais.
+- Jeu en français et en anglais ; options d’image, de touches, de jeu et de lecture.
 - Cycle jour/nuit, nuages, atmosphère, mer translucide.
 
 ## Modifier le jeu sans toucher au code

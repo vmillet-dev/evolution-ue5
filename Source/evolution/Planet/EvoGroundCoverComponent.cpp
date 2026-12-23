@@ -1,6 +1,7 @@
 // Evolution — dense ground cover near the camera.
 
 #include "Planet/EvoGroundCoverComponent.h"
+#include "Core/EvoOptions.h"
 #include "Planet/EvoFloraSet.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoHexGrid.h"
@@ -183,11 +184,12 @@ void UEvoGroundCoverComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 
 	Timer -= DeltaTime;
 	const bool bMoved = (Center - BuiltCenter).Size() * Planet->PlanetRadius > MoveThreshold * Radius || FMath::Abs(Radius - BuiltRadius) > MoveThreshold * Radius;
-	if (bBuilt && !bMoved && Timer > 0.f)
+	if (bBuilt && !bMoved && Timer > 0.f && BuiltOptions == UEvoOptions::Get().GetSerial())
 	{
 		return;
 	}
 	Timer = RefreshInterval;
+	BuiltOptions = UEvoOptions::Get().GetSerial();
 	Rebuild(*Flora, Center, Radius);
 }
 
@@ -248,7 +250,8 @@ void UEvoGroundCoverComponent::Rebuild(const UEvoFloraSet& Flora, const FVector&
 		}
 	}
 	// About half the candidates of the area survive the distance thinning.
-	const float DensityScale = FMath::Min(1.f, Flora.MaxGroundCoverItems / FMath::Max(Expected * 0.5f, 1.f));
+	const float Share = UEvoOptions::GetGrassShare();
+	const float DensityScale = FMath::Min(Share, Flora.MaxGroundCoverItems * FMath::Max(Share, 1.f) / FMath::Max(Expected * 0.5f, 1.f));
 
 	struct FItem
 	{

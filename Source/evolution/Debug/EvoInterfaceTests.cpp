@@ -28,6 +28,7 @@
 #include "UI/EvoTell.h"
 #include "UI/EvoLabCardWidget.h"
 #include "Core/EvoGameInstance.h"
+#include "Core/EvoOptions.h"
 #include "UI/EvoBannerWidget.h"
 #include "UI/EvoLensLegendWidget.h"
 #include "UI/EvoNewsSubsystem.h"
@@ -433,9 +434,9 @@ namespace EvoInterfaceTests
 				if (Asked == 0)
 				{
 					float Low = 0.f;
-					for (const TCHAR* Name : { TEXT("ResumeButton"), TEXT("SaveButton"), TEXT("RestartButton"), TEXT("ObserveButton"), TEXT("TextSizeButton"), TEXT("AutoPauseButton"), TEXT("MainMenuButton") }) { Low = FMath::Max(Low, Whole(Name).Bottom); }
+					for (const TCHAR* Name : { TEXT("ResumeButton"), TEXT("SaveButton"), TEXT("RestartButton"), TEXT("ObserveButton"), TEXT("OptionsButton"), TEXT("MainMenuButton") }) { Low = FMath::Max(Low, Whole(Name).Bottom); }
 					if (Whole(TEXT("KeptText")).Top < Low) { Why += TEXT("the last save is written over the menu; "); }
-					UE_LOG(LogEvolution, Display, TEXT("  interface menu: \"%s\", text %s, major events %s"), *TextOf(Menu->GetWidgetFromName(TEXT("KeptText"))), *TextOf(Menu->GetWidgetFromName(TEXT("TextSizeValue"))), *TextOf(Menu->GetWidgetFromName(TEXT("AutoPauseValue"))));
+					UE_LOG(LogEvolution, Display, TEXT("  interface menu: \"%s\""), *TextOf(Menu->GetWidgetFromName(TEXT("KeptText"))));
 				}
 				else
 				{
@@ -1527,7 +1528,7 @@ namespace EvoInterfaceTests
 	static FAutoConsoleCommandWithWorldAndArgs AutoPauseCommand(TEXT("evo.AutoPause"), TEXT("evo.AutoPause 0|1: whether major events stop the time, for this run only (the setting of the player is not written)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			if (auto* Game = World ? World->GetGameInstance<UEvoGameInstance>() : nullptr; Game && !Args.IsEmpty()) { Game->bAutoPauseOnMajorEvents = FCString::Atoi(*Args[0]) != 0; }
+			if (!Args.IsEmpty()) { UEvoOptions::Get().Change([&Args](FEvoOptionValues& V) { V.bStopTime = FCString::Atoi(*Args[0]) != 0; }); }
 		}));
 
 	static FAutoConsoleCommandWithWorldAndArgs ViewHerdsCommand(TEXT("evo.ViewHerds"), TEXT("evo.ViewHerds <altitude>: over the side of the planet where the species chosen has the most herds"),
@@ -1572,13 +1573,13 @@ namespace EvoInterfaceTests
 		}));
 
 	/** A key sent through the windows of the engine, which keep some of them for themselves (Tab, the arrows). */
-	static FAutoConsoleCommandWithWorldAndArgs TypeCommand(TEXT("evo.Type"), TEXT("evo.Type <key>: the key goes through the windows of the engine first, as from the keyboard"),
+	static FAutoConsoleCommandWithWorldAndArgs TypeCommand(TEXT("evo.Type"), TEXT("evo.Type <key> [here]: the key goes through the windows of the engine first, as from the keyboard (here: to the widget that has the focus)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			const FKey Key = Args.IsEmpty() ? EKeys::Invalid : FKey(*Args[0]);
 			if (!Key.IsValid() || !FSlateApplication::IsInitialized()) { return; }
 			FSlateApplication& App = FSlateApplication::Get();
-			App.SetAllUserFocusToGameViewport();
+			if (!Args.IsValidIndex(1)) { App.SetAllUserFocusToGameViewport(); }
 			const FKeyEvent Event(Key, FModifierKeysState(), App.GetUserIndexForKeyboard(), false, 0, 0);
 			const bool bTaken = App.ProcessKeyDownEvent(Event);
 			App.ProcessKeyUpEvent(Event);

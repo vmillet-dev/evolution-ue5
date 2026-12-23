@@ -34,9 +34,6 @@ public:
 	FString GetDescription() const;
 	UEvoLevelDefinition* GetLevel() const;
 	FEvoGameSetup GetChosenSetup() const;
-	/** In words: goals, limits, tools and costs of a level. */
-	static FText DescribeRules(const UEvoLevelDefinition& Level);
-	static FText DescribeRecord(const FEvoGameRecord& Record);
 
 protected:
 	virtual void NativeConstruct() override;

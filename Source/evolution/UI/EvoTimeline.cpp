@@ -1,6 +1,7 @@
 // Evolution — a line of time.
 
 #include "UI/EvoTimeline.h"
+#include "Core/EvoOptions.h"
 #include "UI/EvoUIStyle.h"
 #include "Core/EvoGameInstance.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -69,8 +70,7 @@ public:
 	{
 		if (Kept.Size.Equals(Size, 0.5f)) { return; }
 		const UEvoUIStyle& Style = UEvoUIStyle::Get();
-		const UEvoGameInstance* Game = T.GetWorld() ? T.GetWorld()->GetGameInstance<UEvoGameInstance>() : nullptr;
-		const float Larger = Game && Game->bLargeText ? 2.f / 0.75f : 0.f;
+		const float Larger = UEvoOptions::Values().bLargeText ? 2.f / 0.75f : 0.f;
 		Kept = FLayout();
 		Kept.Size = Size;
 		Kept.TitleFont = Style.MakeFont(Style.Body + Larger, EEvoFontWeight::Medium);

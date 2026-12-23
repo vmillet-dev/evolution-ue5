@@ -74,18 +74,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Options")
 	FString GetLanguage() const;
 
-	UFUNCTION(BlueprintCallable, Category = "Evolution|Options")
-	void SetAutoPause(bool bEnabled);
-
 	/** Consumed by the game mode when the planet map starts. */
 	class UEvoSaveGame* ConsumePendingSave(uint32& OutPlanet, int32& OutMoment);
 	UEvoLevelDefinition* ConsumePendingLevel(FEvoGameSetup& OutSetup, FEvoPlanetModel& OutModel);
-
-	UPROPERTY(Config, BlueprintReadOnly, Category = "Evolution|Options")
-	bool bAutoPauseOnMajorEvents = true;
-
-	UPROPERTY(Config, BlueprintReadOnly, Category = "Evolution|Options")
-	bool bLargeText = false;
 
 private:
 	void OpenPlanetMap();

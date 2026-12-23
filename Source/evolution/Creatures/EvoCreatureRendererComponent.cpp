@@ -1,6 +1,7 @@
 // Evolution — instanced creature rendering driven by visual sets.
 
 #include "Creatures/EvoCreatureRendererComponent.h"
+#include "Core/EvoOptions.h"
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoCreatureActor.h"
 #include "Creatures/EvoCreatureSkeleton.h"
@@ -933,7 +934,9 @@ FLinearColor UEvoCreatureRendererComponent::ComputeBaseColour(const FVisualRunti
 	const UEvoCreatureVisualSet& Set = *Visual.Set;
 	const float SizeGene = Genome.Get(Visual.SizeGene);
 	const FLinearColor Hsv(Genome.Hue * 360.f, FMath::Lerp(Set.SaturationRange.X, Set.SaturationRange.Y, Genome.Get(Visual.SaturationGene)), FMath::Lerp(Set.ValueRange.X, Set.ValueRange.Y, 1.f - SizeGene * 0.35f));
-	const FLinearColor Base = Hsv.HSVToLinearRGB();
+	FLinearColor Base = Hsv.HSVToLinearRGB();
+	// Another scale for eyes that see fewer colours: only what is shown changes, the hue of the genome stays. Large bodies stay a little darker.
+	if (FLinearColor Seen; UEvoOptions::MapHue(Genome.Hue, Seen)) { Base = (Seen * FMath::Lerp(1.f, 0.72f, SizeGene)).CopyWithNewOpacity(1.f); }
 	return Visual.FurGene == INDEX_NONE ? Base : FMath::Lerp(Base, Set.FurColor, Genome.Get(Visual.FurGene) * Set.FurBlend);
 }
 
@@ -1813,7 +1816,8 @@ void UEvoCreatureRendererComponent::UpdateRoutes()
 		{
 			continue;
 		}
-		const FLinearColor Lineage = FLinearColor(S.MeanHue * 360.f, 0.6f, 0.9f).HSVToLinearRGB();
+		FLinearColor Lineage = FLinearColor(S.MeanHue * 360.f, 0.6f, 0.9f).HSVToLinearRGB();
+		UEvoOptions::MapHue(S.MeanHue, Lineage);
 		const FLinearColor Color = FMath::Lerp(Set->RouteColor, Lineage, 0.35f);
 		const float Fade = 1.f - Age / Set->RouteSeconds;
 		for (int32 I = 0; I + 1 < Route.Cells.Num(); ++I)

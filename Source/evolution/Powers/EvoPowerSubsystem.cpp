@@ -1,6 +1,7 @@
 // Evolution — divine energy and power execution.
 
 #include "Powers/EvoPowerSubsystem.h"
+#include "Core/EvoOptions.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerEffect.h"
 #include "Powers/EvoPowerWords.h"
@@ -249,7 +250,8 @@ FText UEvoPowerSubsystem::DescribeStakesText(const FEvoStakes& Stakes) const
 bool UEvoPowerSubsystem::NeedsConfirmation(const UEvoPowerDefinition* Power, const FEvoStakes& Stakes) const
 {
 	if (!Power) { return false; }
-	if (Power->bRequiresConfirmation || Power->IsGlobalTool()) { return true; }
+	// The sea and the sky always ask: they touch everything.
+	if ((Power->bRequiresConfirmation && UEvoOptions::Values().bConfirm) || Power->IsGlobalTool()) { return true; }
 	return Level && (Stakes.Submerged.Num() >= Level->LargeSubmersionCells || Stakes.Exposed >= Level->LargeSubmersionAnimals);
 }
 

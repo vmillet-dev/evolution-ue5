@@ -399,6 +399,15 @@ FText UEvoObjective_Lands::GetProgressText_Implementation(const UEvoSimulationSu
 
 FText UEvoObjective_Lands::GetProgressValue_Implementation(const UEvoSimulationSubsystem* Simulation) const { return FText::AsNumber(Count(Simulation)); }
 
+FText UEvoObjective_BornSpecies::GetBrief() const { return FText::Format(LOCTEXT("BornBrief", "{0} {0}|plural(one=species,other=species) born here"), RequiredSpecies); }
+
+FText UEvoObjective_Lands::GetBrief() const { return FText::Format(LOCTEXT("LandsBrief", "{0} {0}|plural(one=land,other=lands), {1} animals on each"), RequiredLands, MinAnimals); }
+
+FText UEvoObjective_Endure::GetBrief() const
+{
+	return FText::Format(bFirstLineage ? LOCTEXT("EndureLineageBrief", "{0} descendants at the end") : LOCTEXT("EndureBrief", "{0} animals alive at the end"), MinAnimals);
+}
+
 float UEvoObjective_Endure::EvaluateProgress_Implementation(const UEvoSimulationSubsystem* Simulation) const
 {
 	if (!Simulation) { return 0.f; }

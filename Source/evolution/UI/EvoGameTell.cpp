@@ -5,11 +5,14 @@
 #include "UI/EvoNames.h"
 #include "UI/EvoPageText.h"
 #include "UI/EvoTell.h"
+#include "Core/EvoSettings.h"
 #include "Narrative/EvoDirectorSubsystem.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Narrative/EvoChronicleDefinition.h"
+#include "Research/EvoResearchTree.h"
+#include "Powers/EvoPowerDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -159,6 +162,79 @@ TArray<FEvoGameLine> EvoGameTell::Games(const UEvoSimulationSubsystem& Simulatio
 			: FText::Format(LOCTEXT("Played", "{0} {0}|plural(one=species,other=species), {1} {1}|plural(one=node,other=nodes)"), G.BestSpecies, G.Choices.Num());
 	}
 	return Out;
+}
+
+TArray<FEvoFact> EvoGameTell::Facts(const UEvoLevelDefinition& Level)
+{
+	TArray<FEvoFact> Out;
+	const FEvoChallengeRules& Rules = Level.Challenge;
+	const UEvoObjective_Endure* Last = Level.Objectives.IsEmpty() ? nullptr : Cast<UEvoObjective_Endure>(Level.Objectives.Last());
+	if (Rules.MinutesLimit > 0.f)
+	{
+		// Some are decided on the last minute only, the others as soon as every goal is reached.
+		const bool bHold = Last && Last->Minutes >= Rules.MinutesLimit - 0.01f;
+		Out.Add({ TEXT("Hourglass"), FText::Format(bHold ? LOCTEXT("FactHold", "{0} minutes to hold") : LOCTEXT("FactMost", "{0} minutes at most"), FMath::RoundToInt32(Rules.MinutesLimit)) });
+	}
+	for (const UEvoObjective* Goal : Level.Objectives) { if (Goal && Out.Num() < 3) { Out.Add({ Goal->GetSign(), Goal->GetBrief() }); } }
+	if (Out.Num() < 3 && !Rules.Handicap.IsEmpty()) { Out.Add({ TEXT("Lock"), Rules.Handicap }); }
+	return Out;
+}
+
+FText EvoGameTell::Record(const FEvoGameRecord& R)
+{
+	const FText Found = FText::Format(LOCTEXT("RecordFound", "{0} {0}|plural(one=species,other=species) and {1} individuals at best, {2} {2}|plural(one=milestone,other=milestones)"), R.BestSpecies, FText::AsNumber(R.BestIndividuals), R.Milestones);
+	if (R.Outcome == EEvoGameOutcome::Won) { return FText::Format(LOCTEXT("RecordWon", "won in {0} min · {1}"), EvoPageText::Rounded(R.EndMinutes), Found); }
+	if (R.Outcome == EEvoGameOutcome::Lost) { return FText::Format(LOCTEXT("RecordLost", "lost at {0} min · {1}"), EvoPageText::Rounded(R.EndMinutes), Found); }
+	return FText::Format(LOCTEXT("RecordPlayed", "{0} min played · {1}"), FMath::RoundToInt(R.Minutes), Found);
+}
+
+FText EvoGameTell::Rules(const UEvoLevelDefinition& Level)
+{
+	TArray<FText> Lines;
+	if (!Level.Objectives.IsEmpty())
+	{
+		Lines.Add(Level.Objectives.Num() > 1 ? LOCTEXT("RulesGoalsOrder", "Goals, in this order:") : LOCTEXT("RulesGoal", "Goal:"));
+		int32 Number = 0;
+		for (const UEvoObjective* Goal : Level.Objectives) { if (Goal) { Lines.Add(FText::Format(LOCTEXT("RulesGoalLine", "   {0}. {1}"), ++Number, Goal->Description)); } }
+	}
+	const FEvoChallengeRules& Rules = Level.Challenge;
+	if (Rules.bEnabled)
+	{
+		if (Rules.MinutesLimit > 0.f) { Lines.Add(FText::Format(LOCTEXT("RulesTime", "Time allowed: {0} minutes of the planet, whatever the speed."), FMath::RoundToInt(Rules.MinutesLimit))); }
+		if (Rules.bLineageMustSurvive) { Lines.Add(LOCTEXT("RulesLineage", "Lost if the lineage of the first species dies out.")); }
+		for (const FText& Note : Rules.Notes) { Lines.Add(Note); }
+	}
+	if (Level.ResearchTree)
+	{
+		Lines.Add(Rules.bEnabled && Rules.MaxResearchChoices > 0 ? FText::Format(LOCTEXT("RulesChoices", "Research: {0} choices at most. They cannot be changed afterwards."), Rules.MaxResearchChoices)
+			: LOCTEXT("RulesTree", "Research: one choice for each milestone, and no limit."));
+	}
+	TArray<FText> Free, Paid;
+	auto Sort = [&](const TArray<TObjectPtr<UEvoPowerDefinition>>& Tools)
+	{
+		for (const UEvoPowerDefinition* Tool : Tools)
+		{
+			if (!Tool) { continue; }
+			if (!Level.bUseDivineEnergy || Tool->Cost <= 0.f || (Tool->IsEditingTool() && Level.bFreeEditing)) { Free.Add(Tool->DisplayName); }
+			else { Paid.Add(FText::Format(LOCTEXT("ToolCost", "{0} {1}"), Tool->DisplayName, FMath::RoundToInt(Tool->Cost))); }
+		}
+	};
+	Sort(Level.Powers);
+	Sort(Level.Palette);
+	const FText Comma = FText::FromString(TEXT(", "));
+	const UEvoLevelDefinition* Sandbox = UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous();
+	if (Rules.bEnabled && Sandbox)
+	{
+		TArray<FText> Missing;
+		for (const auto* List : { &Sandbox->Powers, &Sandbox->Palette })
+		{
+			for (const TObjectPtr<UEvoPowerDefinition>& Tool : *List) { if (Tool && !Level.Powers.Contains(Tool) && !Level.Palette.Contains(Tool)) { Missing.Add(Tool->DisplayName); } }
+		}
+		if (!Missing.IsEmpty()) { Lines.Add(FText::Format(LOCTEXT("RulesMissing", "Not available here: {0}."), FText::Join(Comma, Missing))); }
+	}
+	if (!Free.IsEmpty()) { Lines.Add(FText::Format(LOCTEXT("RulesFree", "Free tools: {0}."), FText::Join(Comma, Free))); }
+	if (!Paid.IsEmpty()) { Lines.Add(FText::Format(LOCTEXT("RulesPaid", "Tools that cost divine energy ({0} at the start, {1} at most): {2}."), FMath::RoundToInt(Level.StartingEnergy), FMath::RoundToInt(Level.MaxEnergy), FText::Join(Comma, Paid))); }
+	return FText::Join(FText::FromString(TEXT("\n")), Lines);
 }
 
 TArray<FText> EvoGameTell::Numbers(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation, const FEvoGameLine& Game)

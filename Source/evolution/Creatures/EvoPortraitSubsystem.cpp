@@ -30,6 +30,9 @@ UEvoPortraitSubsystem* UEvoPortraitSubsystem::Get(const UObject* WorldContextObj
 
 void UEvoPortraitSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
+	// Other colours for the species: every picture is taken again.
+	UEvoOptions::Get().OnChanged.AddWeakLambda(this, [this]() { if (Seen != UEvoOptions::Values().Palette) { Seen = UEvoOptions::Values().Palette; Clear(); } });
+	Seen = UEvoOptions::Values().Palette;
 	Super::OnWorldBeginPlay(InWorld);
 	// Another planet: the same numbers name other species.
 	if (auto* Simulation = InWorld.GetSubsystem<UEvoSimulationSubsystem>()) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::Clear); }

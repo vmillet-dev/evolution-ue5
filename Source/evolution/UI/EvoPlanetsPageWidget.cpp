@@ -1,6 +1,7 @@
 // Evolution — "My planets".
 
 #include "UI/EvoPlanetsPageWidget.h"
+#include "Core/EvoOptions.h"
 #include "UI/EvoFaceSubsystem.h"
 #include "UI/EvoGlobeDisc.h"
 #include "UI/EvoIdButton.h"
@@ -71,10 +72,9 @@ void UEvoPlanetTileWidget::Refresh()
 	{
 		bDressed = true;
 		bDressedChosen = bChosen;
-		const UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
 		FSlateFontInfo Font = bChosen ? Style.MakeFont(32.f, EEvoFontWeight::Medium) : Style.MakeFont(26.f, EEvoFontWeight::Regular);
 		// As UEvoUserWidget::RefreshTextSize does for every text.
-		if (Game && Game->bLargeText) { Font.Size += 2; }
+		if (UEvoOptions::Values().bLargeText) { Font.Size += 2; }
 		NameText->SetFont(Font);
 	}
 	SetText(LineText, Entry->IsTrashed() ? FText::Format(LOCTEXT("Leaves", "leaves in {0} {0}|plural(one=day,other=days)"), FMath::Max(1, UEvoPlanetSubsystem::TrashDays - FMath::FloorToInt32((FDateTime::UtcNow() - Entry->TrashedAt).GetTotalDays())))
@@ -313,8 +313,7 @@ void UEvoPlanetsPageWidget::LayLine(float Width)
 	if (Width < 100.f || N == 0) { return; }
 	constexpr float Widest = 174.f;
 	// Too close for a word each: the ends come nearer to the edges, and only the one chosen has its word.
-	const UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
-	const bool bClose = N > 1 && (Width - Widest) / (N - 1) < (Game && Game->bLargeText ? 126.f : 114.f);
+	const bool bClose = N > 1 && (Width - Widest) / (N - 1) < (UEvoOptions::Values().bLargeText ? 126.f : 114.f);
 	const float Side = bClose ? 56.f : Widest, Step = N > 1 ? (Width - Side) / (N - 1) : 0.f, Each = N > 1 ? FMath::Min(Side, Step - 6.f) : Side;
 	SetShown(CloseText, bClose);
 	for (int32 I = 0; I < N; ++I)

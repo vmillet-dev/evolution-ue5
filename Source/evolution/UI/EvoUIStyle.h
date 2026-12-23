@@ -181,6 +181,10 @@ public:
 
 	/** Style of the project (Project Settings > Evolution > Interface), or the defaults below. */
 	static const UEvoUIStyle& Get();
+	/** The asset itself, whatever the player asked for. */
+	static const UEvoUIStyle& GetPlain();
+	/** The same with a stronger contrast (UEvoOptions). */
+	const UEvoUIStyle& GetStrong() const;
 
 	// ---------------------------------------------------------------- Colours
 
@@ -338,4 +342,7 @@ public:
 	static FLinearColor ReadScale(const TArray<FLinearColor>& Scale, float Place);
 
 	static FLinearColor WithAlpha(const FLinearColor& Colour, float Alpha) { return FLinearColor(Colour.R, Colour.G, Colour.B, Colour.A * Alpha); }
+
+private:
+	UPROPERTY(Transient) mutable TObjectPtr<UEvoUIStyle> Strong;
 };

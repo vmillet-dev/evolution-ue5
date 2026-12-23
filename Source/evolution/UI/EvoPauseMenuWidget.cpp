@@ -2,6 +2,8 @@
 
 #include "UI/EvoPauseMenuWidget.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoKeys.h"
+#include "UI/EvoOptionsPageWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
 #include "UI/EvoTell.h"
 #include "UI/EvoUIStyle.h"
@@ -38,7 +40,7 @@ void UEvoPauseMenuWidget::NativeConstruct()
 	};
 	RestartButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRestart);
 	ObserveButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleObserve);
-	AutoPauseButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAutoPause);
+	OptionsButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleOptions);
 	MainMenuButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleMainMenu);
 	StayButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleStay);
 	ConfirmButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleConfirm);
@@ -49,6 +51,7 @@ void UEvoPauseMenuWidget::Open(EEvoPauseQuestion InQuestion)
 {
 	bAlone = InQuestion != EEvoPauseQuestion::None;
 	PlanetsPage->Close();
+	OptionsPage->Close();
 	Say(FText::GetEmpty());
 	Ask(InQuestion);
 	RefreshNow();
@@ -56,7 +59,7 @@ void UEvoPauseMenuWidget::Open(EEvoPauseQuestion InQuestion)
 
 bool UEvoPauseMenuWidget::GoBack()
 {
-	if (PlanetsPage->IsOpen()) { if (!PlanetsPage->GoBack()) { PlanetsPage->Close(); } return true; }
+	for (UEvoPageWidget* Page : TArray<UEvoPageWidget*>{ PlanetsPage, OptionsPage }) { if (Page->IsOpen()) { if (!Page->GoBack()) { Page->Close(); } return true; } }
 	if (Question == EEvoPauseQuestion::None || bAlone) { return false; }
 	Ask(EEvoPauseQuestion::None);
 	return true;
@@ -77,8 +80,7 @@ void UEvoPauseMenuWidget::Refresh()
 	const FEvoMomentCard* Last = LastOf(Planets);
 	const int32 Kept = Planets->GetPlanets().Num();
 	SetText(PlanetsValue, Kept > 0 ? FText::Format(LOCTEXT("PlanetsKept", "{0} kept"), Kept) : FText::GetEmpty());
-	SetText(TextSizeValue, Game->bLargeText ? LOCTEXT("Large", "large") : LOCTEXT("NormalSize", "normal"));
-	SetText(AutoPauseValue, Game->bAutoPauseOnMajorEvents ? LOCTEXT("Yes", "yes") : LOCTEXT("No", "no"));
+	SetText(ObserveKey, EvoKeys::Word(TEXT("Observe")));
 	SetText(KeptText, Last ? FText::Format(LOCTEXT("Kept", "This planet was kept {0}. It will be again when leaving."), EvoTell::AgoFrom(Last->SavedAt)) : LOCTEXT("NotKept", "This planet has not been kept yet. It will be when leaving."));
 }
 
@@ -151,11 +153,7 @@ void UEvoPauseMenuWidget::HandleSave()
 	RefreshNow();
 }
 
-void UEvoPauseMenuWidget::HandleAutoPause()
-{
-	if (UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>()) { Game->SetAutoPause(!Game->bAutoPauseOnMajorEvents); }
-	RefreshNow();
-}
+void UEvoPauseMenuWidget::HandleOptions() { OptionsPage->Open(); }
 
 // Leaving, restarting and going back all keep the world of now first. If it cannot be written, nothing is left and the menu says so.
 void UEvoPauseMenuWidget::HandleMainMenu()

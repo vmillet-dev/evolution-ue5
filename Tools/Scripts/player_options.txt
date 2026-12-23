@@ -1,0 +1,20 @@
+# Interface refresh, lot 4 (step 4.4): the options of a real player, chosen then found again at the next launch (a copy apart, never the player's own folder):
+#   .\Tools\PlayCopy.ps1 -Name options -Script Tools\Scripts\player_options.txt -Map /Game/Maps/L_MainMenu
+#   .\Tools\PlayCopy.ps1 -Name options -Script Tools\Scripts\player_options_again.txt -Map /Game/Maps/L_MainMenu -Keep
+wait 3
+evo.Options
+evo.Option Quality 1
+evo.Option Rate 2
+evo.Option Grass 0
+evo.Option Edges 1
+evo.Option Window 0
+evo.Option Keep 2
+evo.Option Told 1
+evo.Option TextSize 1
+evo.Option Scale 0
+evo.Option Palette 2
+evo.Option Language 1
+evo.Key NextHerd G
+evo.Options
+wait 1
+evo.Quit

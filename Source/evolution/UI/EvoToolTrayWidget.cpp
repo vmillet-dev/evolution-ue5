@@ -1,6 +1,8 @@
 // Evolution — the tray of the tools and of their settings.
 
 #include "UI/EvoToolTrayWidget.h"
+#include "UI/EvoKeys.h"
+#include "Core/EvoOptions.h"
 #include "UI/EvoSettingWidget.h"
 #include "UI/EvoUIStyle.h"
 #include "Core/EvoPlayerController.h"
@@ -71,9 +73,8 @@ void UEvoToolTileWidget::Refresh()
 	bLocked = Powers->IsToolLocked(Definition);
 	const float Cost = Powers->UsesDivineEnergy() ? Powers->GetCost(Definition) : 0.f;
 	// A long word, or a large text, gets smaller rather than leaving its tile.
-	const auto* Game = Cast<UEvoGameInstance>(GetGameInstance());
 	FSlateFontInfo Font = Style.MakeFont(Style.Label);
-	Font.Size += Game && Game->bLargeText ? 2.f : 0.f;
+	Font.Size += UEvoOptions::Values().bLargeText ? 2.f : 0.f;
 	const float Room = Frame->GetWidthOverride() - 6.f, Wide = FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Label->GetText(), Font).X : 0.f;
 	if (Wide > Room && Room > 0.f) { Font.Size = FMath::FloorToFloat(Font.Size * 4.f * Room / Wide) / 4.f; }
 	if (!FMath::IsNearlyEqual(Label->GetFont().Size, Font.Size)) { Label->SetFont(Font); }
@@ -309,10 +310,10 @@ FText UEvoToolTrayWidget::DescribeUse(const UEvoPowerSubsystem& Powers, const UE
 	}
 	else
 	{
-		Help.Add(Tool.bRequiresConfirmation ? LOCTEXT("UseTwice", "Click twice on the zone") : Tool.bContinuous ? LOCTEXT("UseHold", "Hold the left button and move") : LOCTEXT("UseClick", "One click"));
+		Help.Add(Tool.bRequiresConfirmation && (Tool.IsGlobalTool() || UEvoOptions::Values().bConfirm) ? LOCTEXT("UseTwice", "Click twice on the zone") : Tool.bContinuous ? LOCTEXT("UseHold", "Hold the left button and move") : LOCTEXT("UseClick", "One click"));
 	}
 	if (Tool.UsesSharedBrush() && Tool.bUndoable) { Help.Add(LOCTEXT("UsePick", "Alt + click picks an altitude")); }
-	if (Tool.bUndoable) { Help.Add(Powers.HasFreeEditing() ? LOCTEXT("UseUndo", "Ctrl+Z undoes, Ctrl+Shift+Z redoes") : LOCTEXT("UseUndoSoon", "Ctrl+Z within 10 s undoes and refunds")); }
+	if (Tool.bUndoable) { Help.Add(FText::Format(Powers.HasFreeEditing() ? LOCTEXT("UseUndo", "Ctrl+{0} undoes, Ctrl+Shift+{0} redoes") : LOCTEXT("UseUndoSoon", "Ctrl+{0} within 10 s undoes and refunds"), EvoKeys::Word(TEXT("Undo")))); }
 	return FText::Join(LOCTEXT("UseDot", " · "), Help);
 }
 
@@ -374,9 +375,9 @@ bool UEvoToolTrayWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, 
 	{
 		OutAnchor = UndoPart->GetCachedGeometry();
 		OutTip.Title = LOCTEXT("UndoTip", "Undo the last stroke");
-		OutTip.Keys = { LOCTEXT("KeyUndo", "Ctrl+Z") };
+		OutTip.Keys = { FText::Format(LOCTEXT("KeyUndo", "Ctrl+{0}"), EvoKeys::Word(TEXT("Undo"))) };
 		OutTip.Body = !Powers->CanUndo() ? LOCTEXT("UndoNone", "Nothing to undo for now.")
-			: Powers->HasFreeEditing() ? FText::Format(LOCTEXT("UndoSome", "{0} {0}|plural(one=stroke,other=strokes) can be undone. The relief comes back, not the life that was there. Ctrl+Shift+Z does it again."), Powers->GetUndoCount())
+			: Powers->HasFreeEditing() ? FText::Format(LOCTEXT("UndoSome", "{0} {0}|plural(one=stroke,other=strokes) can be undone. The relief comes back, not the life that was there. Ctrl+Shift+{1} does it again."), Powers->GetUndoCount(), EvoKeys::Word(TEXT("Undo")))
 			: FText::Format(LOCTEXT("UndoSeconds", "Refunded for {0} s more."), FMath::CeilToInt(Powers->GetUndoTimeRemaining()));
 		return true;
 	}

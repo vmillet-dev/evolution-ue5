@@ -1,6 +1,7 @@
 // Evolution — orbital camera.
 
 #include "Core/EvoOrbitCameraPawn.h"
+#include "Core/EvoOptions.h"
 #include "Core/EvoInputConfig.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoHexGrid.h"
@@ -52,7 +53,7 @@ void AEvoOrbitCameraPawn::BeginPlay()
 	Super::BeginPlay();
 	FindPlanet();
 	Orientation = FRotator(28.f, 35.f, 0.f).Quaternion();
-	Altitude = IntroAltitude;
+	Altitude = UEvoOptions::Values().bCalm ? StartAltitude : IntroAltitude;
 	TargetAltitude = StartAltitude;
 	UpdateCameraTransform();
 }
@@ -106,11 +107,11 @@ void AEvoOrbitCameraPawn::HandleOrbitDragCompleted(const FInputActionValue& Valu
 
 void AEvoOrbitCameraPawn::HandleKeyboardOrbit(const FInputActionValue& Value)
 {
-	const FVector2D Axis = Value.Get<FVector2D>();
-	const float PixelsPerSecond = KeyboardOrbitSpeed / FMath::Max(OrbitSensitivity, 0.001f);
 	// The camera goes where the arrow points.
-	Orbit(Axis * PixelsPerSecond * GetWorld()->GetDeltaSeconds());
+	OrbitBy(Value.Get<FVector2D>(), GetWorld()->GetDeltaSeconds());
 }
+
+void AEvoOrbitCameraPawn::OrbitBy(const FVector2D& Way, float DeltaSeconds) { Orbit(Way * (KeyboardOrbitSpeed / FMath::Max(OrbitSensitivity, 0.001f)) * DeltaSeconds); }
 
 void AEvoOrbitCameraPawn::HandleZoom(const FInputActionValue& Value)
 {
@@ -130,7 +131,7 @@ void AEvoOrbitCameraPawn::Orbit(FVector2D Delta)
 
 void AEvoOrbitCameraPawn::Zoom(float Steps)
 {
-	TargetAltitude = FMath::Clamp(TargetAltitude * FMath::Pow(1.f - ZoomStep, Steps), MinAltitude, MaxAltitude);
+	TargetAltitude = FMath::Clamp(TargetAltitude * FMath::Pow(1.f - ZoomStep, Steps * UEvoOptions::GetPace(UEvoOptions::Values().Zooming)), MinAltitude, MaxAltitude);
 	bTaken = true;
 }
 
@@ -258,6 +259,7 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 	}
 
 	float FollowRadius = 0.f;
+	const bool bCalm = UEvoOptions::Values().bCalm;
 	// Arrived within two and a half degrees of the place.
 	constexpr double Arrived = 0.99905;
 	bFlying = false;
@@ -267,7 +269,9 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 		if (P->GetCreatureLocation(FollowedCreature, Location))
 		{
 			FollowRadius = FVector::Dist(Location, P->GetPlanetCenter());
-			RotateTowards(Location - P->GetPlanetCenter(), 1.f - FMath::Exp(-FocusSpeed * 2.f * DeltaSeconds));
+			// From far away, there at once; then it goes on following smoothly.
+			const bool bFar = (Orientation.GetAxisX() | (Location - P->GetPlanetCenter()).GetSafeNormal()) < Arrived;
+			RotateTowards(Location - P->GetPlanetCenter(), bCalm && bFar ? 1.f : 1.f - FMath::Exp(-FocusSpeed * 2.f * DeltaSeconds));
 			bFlying = (Orientation.GetAxisX() | (Location - P->GetPlanetCenter()).GetSafeNormal()) < Arrived;
 		}
 		else
@@ -277,7 +281,8 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 	}
 	else if (bHasFocusTarget)
 	{
-		RotateTowards(FocusDirection, 1.f - FMath::Exp(-FocusSpeed * DeltaSeconds));
+		// Fewer moves asked for: there at once.
+		RotateTowards(FocusDirection, bCalm ? 1.f : 1.f - FMath::Exp(-FocusSpeed * DeltaSeconds));
 		bFlying = (Orientation.GetAxisX() | FocusDirection) < Arrived;
 		if ((Orientation.GetAxisX() | FocusDirection) > 0.99995f)
 		{
@@ -286,7 +291,7 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 	}
 
 	// Orbit speed scales with height so the ground never races by.
-	const float DegreesPerPixel = OrbitSensitivity * FMath::Clamp(Altitude, 0.03f, 3.f);
+	const float DegreesPerPixel = OrbitSensitivity * UEvoOptions::GetPace(UEvoOptions::Values().Turning) * FMath::Clamp(Altitude, 0.03f, 3.f);
 	const FVector2D Step = PendingOrbit * FMath::Min(1.f, OrbitSmoothing * DeltaSeconds);
 	PendingOrbit -= Step;
 	const float Yaw = -Step.X * DegreesPerPixel;

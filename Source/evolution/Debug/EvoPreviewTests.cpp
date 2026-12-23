@@ -312,6 +312,49 @@ namespace EvoPreviewTests
 			UE_LOG(LogEvolution, Display, TEXT("evo.TestPreview %s: %s"), *Step, T->bOK ? TEXT("PASSED") : TEXT("FAILED"));
 		}));
 
+	/** The planet on the screen itself, changed again and again: what the frames that follow cost (works in the menu too). */
+	static FAutoConsoleCommandWithWorldAndArgs WorldCostCommand(TEXT("evo.WorldCost"), TEXT("evo.WorldCost <n> [seconds between two]: another planet on the screen n times; milliseconds of the start, then of the frames that follow (scripted runs only)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World);
+			if (!UEvoProjectSettings::IsScriptedRun() || !Sim || !Sim->HasWorld()) { return; }
+			struct FRun { int32 Left = 0, Frame = -1, Seed = 0; float Every = 1.f; double Last = 0., Next = 0.; float Start = 0.f; TArray<float> Frames; };
+			TSharedRef<FRun> Run = MakeShared<FRun>();
+			Run->Left = Args.IsEmpty() ? 5 : FCString::Atoi(*Args[0]);
+			Run->Every = Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 1.f;
+			Run->Seed = Sim->GetSeed();
+			TWeakObjectPtr<UWorld> Weak = World;
+			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Run, Weak](float)
+			{
+				UEvoSimulationSubsystem* Now = Weak.IsValid() ? UEvoSimulationSubsystem::Get(Weak.Get()) : nullptr;
+				if (!Now) { return false; }
+				const double Time = FPlatformTime::Seconds();
+				if (Run->Frame >= 0) { Run->Frames.Add(float((Time - Run->Last) * 1000.)); ++Run->Frame; }
+				Run->Last = Time;
+				if (Time < Run->Next) { return true; }
+				if (Run->Frame >= 0)
+				{
+					FString First;
+					for (int32 I = 0; I < FMath::Min(10, Run->Frames.Num()); ++I) { First += FString::Printf(TEXT("%.1f "), Run->Frames[I]); }
+					TArray<float> Sorted = Run->Frames;
+					Sorted.Sort();
+					UE_LOG(LogEvolution, Display, TEXT("evo.WorldCost: started in %.1f ms; first frames %s... worst %.1f, median %.1f, %d frames"), Run->Start, *First, Sorted.Last(), Sorted[Sorted.Num() / 2], Sorted.Num());
+				}
+				if (Run->Left-- <= 0) { UE_LOG(LogEvolution, Display, TEXT("evo.WorldCost: done")); return false; }
+				FEvoGameSetup Setup = Now->GetSetup();
+				Setup.Seed = Run->Seed = Run->Seed + 1;
+				Setup.bWithLife = false;
+				UEvoLevelDefinition* Level = Now->GetLevel();
+				Now->StartGame(Level, Setup, nullptr);
+				Run->Start = float((FPlatformTime::Seconds() - Time) * 1000.);
+				Run->Last = FPlatformTime::Seconds();
+				Run->Next = Time + Run->Every;
+				Run->Frame = 0;
+				Run->Frames.Reset();
+				return true;
+			}));
+		}));
+
 	static FAutoConsoleCommandWithWorldAndArgs SlidersCommand(TEXT("evo.Sliders"), TEXT("evo.Sliders <water> <warmth> <relief> [seed]: moves those of the page of evo.Components planet (below 0: as it is)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{

@@ -561,7 +561,7 @@ Pièges :
 - [x] **4.1, à montrer.** Plusieurs planètes et leurs moments, sans nouvel écran : passage de la partie actuelle, essais de panne (disque plein, arrêt au milieu), à-coup mesuré. En petit aussi, l'autre risque du lot : l'aperçu d'une nouvelle planète qui change avec ses curseurs.
 - [x] 4.2 Mes planètes et le chargement.
 - [x] 4.3 Le menu principal.
-- [ ] 4.4 Les options, ouvertes du menu et de la pause ; chaque réglage s'applique aussitôt.
+- [x] 4.4 Les options, ouvertes du menu et de la pause ; chaque réglage s'applique aussitôt.
 - [ ] 4.5 Créer sa planète, et les défis.
 - [ ] 4.6 Clore.
 
@@ -586,6 +586,14 @@ une page montre quatre planètes, trois sur un écran étroit. *Contrôles :* `i
 *Fait (4.3) :* une vitre à gauche, un seul bouton plein, « Reprendre », qui dit quelle planète l'attend ; à droite, cette planète elle-même, telle qu'elle a été quittée, qui vit et tourne devant une lumière fixe. Un voile de nuit la cache le temps qu'elle s'habille. La première fois, le bouton plein
 crée une planète et une jeune planète vit derrière. *Règles choisies :* ce monde n'est qu'une image, rien n'en est gardé ni compté dans les records, quel que soit son niveau (`SetBackdrop`) ; le temps y passe, mais « Reprendre » rend le moment gardé. Une planète que l'on ne peut pas relire ouvre
 « Mes planètes » avec la raison. *Mesuré :* avec la sauvegarde de 44,5 Mo (1 328 animaux), la planète apparaît 1,9 s après l'ouverture du menu (1,5 s pour la jeune planète), remise en place en 5 ms, et prend 140 Mo de plus. Langue et taille du texte restent dans le menu jusqu'aux options (4.4). Contrôles : `interface_menu` 8, dans cinq formes d'écran.
+
+*Fait (4.4) :* une fenêtre, la même depuis la pause et le menu, quatre onglets : Image, Touches, Jeu, Lecture. Rien à valider : un choix s'applique et s'enregistre aussitôt, et il se voit. L'aperçu est une photo du vrai monde, refaite après chaque choix (derrière, la pause rend ses couleurs) ; l'exemple de lecture
+est un animal de la planète. « Comme au début » ne remet qu'un onglet. `UEvoOptions` garde tout avec les réglages de l'application, jamais dans une partie, et chacun y lit sa valeur au moment de s'en servir. Les touches se lisent à un seul endroit (`EvoKeys`), pour le jeu comme pour les phrases qui les citent :
+un clic, la nouvelle touche, et si elle servait déjà, les deux s'échangent et c'est dit. Deux touches de plus : F suit l'animal, L ouvre le livre.
+*Règles choisies :* sans rien toucher, tout est comme avant. « Belle » est l'image d'avant ; les deux autres allègent les ombres et les reflets, « Légère » dessine deux fois moins de pixels, et aucune ne change les couleurs (comparées). Moins d'images par seconde laissent plus de temps à la simulation. La mer et
+le ciel demandent toujours confirmation. Une planète qui ne se garde plus est toujours annoncée. Les couleurs des espèces changent à l'écran seulement, jamais dans les gènes. Texte normal ou grand, interface à 90 ou 100 % : plus grands, des panneaux déborderaient. Pas d'onglet Son, pas de couleurs du monde.
+*Trouvé ici :* le moteur réécrit les réglages de l'image à chaque fermeture, donc une partie de contrôle changeait ceux du joueur ; elle n'écrit plus rien. *Mesuré :* avec 2 000 animaux en 2560 × 1440, la carte graphique passe de 4,1 ms en « Belle » à 3,4 en « Équilibrée » et 2,9 en « Légère ». Contrôles : `interface_options` 46, dans cinq formes d'écran ; deux vrais lancements dans un dossier à part, où tout est retrouvé
+(touches, langue et fenêtre comprises) ; banc identique.
 
 ### Lot 5 : les grands moments
 

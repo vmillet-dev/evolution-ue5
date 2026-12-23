@@ -1,6 +1,7 @@
 // Evolution — root of the interface in play.
 
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoKeys.h"
 #include "UI/EvoIdeasPageWidget.h"
 #include "UI/EvoOpenedPageWidget.h"
 #include "UI/EvoPlanetViewWidget.h"
@@ -1297,6 +1298,8 @@ void UEvoHUDWidget::Refresh()
 	ShowAs(HintPill, !Hint.IsEmpty() && Status.IsEmpty() && !bDialog && !bObserving && !Tool && Controller->GetSelectedCreature() == INDEX_NONE, ESlateVisibility::HitTestInvisible);
 	ShowAs(StopFrame, Simulation->IsPaused() && !bObserving, ESlateVisibility::HitTestInvisible);
 	// An announcement takes the place of the reminder.
+	SetText(Named<UTextBlock>(TEXT("PausedKeyText")), EvoKeys::Word(TEXT("TogglePause")));
+	SetText(Named<UTextBlock>(TEXT("ObserveKeyText")), EvoKeys::Word(TEXT("Observe")));
 	ShowAs(PausedPill, Simulation->IsPaused() && !bDialog && !bObserving && !Banner->IsVisible(), ESlateVisibility::HitTestInvisible);
 	Arrange();
 }

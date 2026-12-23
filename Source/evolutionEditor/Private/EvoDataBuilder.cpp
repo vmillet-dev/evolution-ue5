@@ -167,6 +167,8 @@ void FEvoContentBuilder::BuildData()
 	UInputAction* CycleHeatmap = MakeAction(TEXT("IA_CycleHeatmap"), EInputActionValueType::Boolean);
 	UInputAction* Observe = MakeAction(TEXT("IA_Observe"), EInputActionValueType::Boolean);
 	UInputAction* NextHerd = MakeAction(TEXT("IA_NextHerd"), EInputActionValueType::Boolean);
+	UInputAction* Follow = MakeAction(TEXT("IA_Follow"), EInputActionValueType::Boolean);
+	UInputAction* Book = MakeAction(TEXT("IA_Book"), EInputActionValueType::Boolean);
 	TArray<UInputAction*> Slots;
 	for (int32 Slot = 1; Slot <= 10; ++Slot)
 	{
@@ -221,6 +223,8 @@ void FEvoContentBuilder::BuildData()
 	};
 	AddKey(Observe, EKeys::P);
 	AddKey(NextHerd, EKeys::Tab);
+	AddKey(Follow, EKeys::F);
+	AddKey(Book, EKeys::L);
 
 	UEvoInputConfig* InputConfig = NewAsset<UEvoInputConfig>(TEXT("/Game/Data/Input/DA_InputConfig"), bCreated);
 	if (bCreated)
@@ -243,10 +247,12 @@ void FEvoContentBuilder::BuildData()
 		}
 		SaveAsset(InputConfig);
 	}
-	if (!InputConfig->Observe || !InputConfig->NextHerd)
+	if (!InputConfig->Observe || !InputConfig->NextHerd || !InputConfig->Follow || !InputConfig->Book)
 	{
 		InputConfig->Observe = Observe;
 		InputConfig->NextHerd = NextHerd;
+		InputConfig->Follow = Follow;
+		InputConfig->Book = Book;
 		SaveAsset(InputConfig);
 	}
 }

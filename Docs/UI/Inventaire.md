@@ -28,8 +28,9 @@ l’interface d’avant et restent la référence des fonctions à ne pas perdre
 | Lentilles | Bas droite, H | 37 cartes en quatre familles, légende et tolérance des espèces ; lecture du lieu sous la souris | `WBP_LensTray`, `WBP_LensLegend`, `WBP_LensKey`, `WBP_PlaceCard` |
 | Petite planète | Bas droite | Un point par troupeau, cadre de ce que montre l’écran ; un clic y mène | `WBP_MiniPlanet` |
 | Nouvelles | Seules | Grande annonce, fil de vignettes à droite, ligne ; signes dans le monde ; **Aller voir**, **Pourquoi ?** | `WBP_Banner`, `WBP_NewsThread` |
-| Pause | Échap quand rien n’est ouvert | Garder, mes planètes, recommencer, observer, taille du texte, pause aux grands événements, menu principal | `WBP_PauseMenu` |
-| Menu principal | Au lancement | Reprendre la planète quittée, qui vit derrière ; nouvelle planète, défis, mes planètes, langue, taille du texte, quitter | `WBP_MainMenu` |
+| Pause | Échap quand rien n’est ouvert | Garder, mes planètes, recommencer, observer, options, menu principal | `WBP_PauseMenu` |
+| Menu principal | Au lancement | Reprendre la planète quittée, qui vit derrière ; nouvelle planète, défis, mes planètes, options, quitter | `WBP_MainMenu` |
+| Options | Pause, menu principal | Image, touches, jeu, lecture ; chaque choix s’applique aussitôt | `WBP_OptionsPage` |
 | Mes planètes | Pause, menu principal, collection | Les planètes gardées et leurs moments : reprendre, copier, renommer, supprimer, remettre | `WBP_PlanetsPage`, `WBP_PlanetTile` |
 | Chargement | Seul | Le monde tel qu’on l’a quitté, une phrase de son histoire | `WBP_Loading` |
 | Observer | P, ou le menu de pause | Le monde seul, la saison et l’animal choisi ; Échap ou P pour revenir | `WBP_HUD` |

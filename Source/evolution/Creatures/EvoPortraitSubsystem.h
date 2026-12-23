@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Core/EvoOptions.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Genetics/EvoGenome.h"
 #include "Subsystems/WorldSubsystem.h"
@@ -195,6 +196,8 @@ private:
 	/** When the stage was built: its first pictures are taken again a little later. */
 	double StageTime = 0.;
 
+	/** Colours of the species in the pictures. */
+	EEvoPalette Seen = EEvoPalette::Natural;
 	mutable TWeakObjectPtr<const AEvoPlanet> CachedPlanet;
 	int32 PicturesTaken = 0;
 	float LastPictureMs = 0.f;
