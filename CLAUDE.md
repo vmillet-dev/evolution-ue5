@@ -326,12 +326,14 @@ Consequences:
   pieces, organs (`Part:<name>`) and `FEvoGaitCurves` on `DA_Visuals_<name>`: button Import From Blender, category
   `Creatures` (`-Force` rewrites the meshes), also run at the end of the Data step and (meshes only) of the Meshes step.
   Rewriting a mesh in place first finishes its asynchronous compilation (`WriteStaticMesh`).
-- Proposals for the 3D overhaul (`Docs/Art/UNIVERS.md`, French: the owner's choices, the look aimed at; an animal is always assembled from pieces, never a unique model): `Tools/Art/Blender/univers` builds
+- Proposals for the 3D overhaul (`Docs/Art/UNIVERS.md`, French: the owner's choices, the look aimed at, the plan by lots; section 9 to take it over. An animal is one
+  continuous generated skin over bones that holds every component, head, limbs, hands, claws, fins, wings, horns: never shapes put together, never a unique model. Trees keep
+  real leaves with our own levels of detail, no Nanite): `Tools/Art/Blender/univers` builds
   every scene from a seed (`scene_shore.py`, `scene_planet.py`, `scene_biomes.py`, `scene_animals.py`, `scene_elements.py`; `SAVE=` writes the `.blend`
   files kept beside them for the owner: `modeles`, `rive`, `planete`, `biomes`, which a new run overwrites),
   run by `mcp_run.py` in an open Blender (Blender Lab MCP server) or by `headless.py` in the background. `evo_animals.py` reads the body plan formulas of
   `body_plans.py` and dresses any body in one skin; `evo_flora.py` holds the plants with solid leaves.
-  Trial of its trees and mid-altitude meadows (section 8 of the note), made by Unreal alone: `.\Tools\FoliageTrial.ps1` compiles, builds the category
+  Trial of its trees and mid-altitude meadows (section 8 of the note; lot V1 adapts it before it is run), made by Unreal alone: `.\Tools\FoliageTrial.ps1` compiles, builds the category
   `Foliage` (only when named: `EvoFoliageBuilder.cpp`, `/Game/Foliage`, ignored by Git, never read by the game), measures and takes the pictures;
   `evo.FloraSet Leafy|Painted|Nanite|Current` in the console. `EvoFloraGenerator::BuildLevels` gives one model per distance for `M_Foliage` (vertex B = tone of
   a solid leaf); `Build` must keep giving the game's own models bit for bit.

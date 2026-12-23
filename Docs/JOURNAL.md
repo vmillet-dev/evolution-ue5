@@ -758,3 +758,7 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   de près, 900 à 1 500 à mi-distance, un volume peint au loin. Nouvelles plaques d'herbe et de fleurs pour la mi-hauteur, matière `M_Foliage`, trois jeux de flore à comparer (`evo.FloraSet`), le tout hors du jeu
   (`Content/Foliage`, ignoré par Git). Vérifié sans Unreal : les 84 modèles actuels sont identiques au bit près, le code de la matière compile et dessine les vrais modèles, l'étape de fabrication tourne avec des classes de
   remplacement (81 modèles, `DA_Flora` intact), le script du PC a été essayé sur un faux journal. Pas vérifié : la compilation avec le moteur, le coût, l'image en jeu. À lancer : `Tools\FoliageTrial.ps1`.
+- 23/12/2026 — **Univers 3D : plan mis à jour, aucun code changé.** Animaux : une seule peau continue, tous les composants dedans (tableau complet, façon de faire, contrôles, lots A1 à A6). Essai hors d'Unreal : une
+  peau faite pour un corps simple, étirée par 48 os sur cinq corps très différents, s'écarte de 0,1 à 6,3 % du rayon du corps d'une peau faite exprès ; mains, ailes et nageoires repliées pas encore testées. Arbres : vraies
+  feuilles jusqu'à la vue d'orbite avec trois niveaux de feuilles et un volume caché de 130 triangles : 6 % de triangles en moins que l'essai précédent à 65 m, 17 % à 36 m ; vent léger et ombres figées, d'après la
+  documentation 5.9. Consignes pour reprendre : `Docs/Art/UNIVERS.md`, section 9.

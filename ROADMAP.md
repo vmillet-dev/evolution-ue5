@@ -1696,11 +1696,15 @@ Demande : garder le côté jouet, les couleurs vives et l'eau en dégradé ; une
 animaux texturés et détaillés, toujours générés. Choix, maquettes Blender, technique, budget et ordre : [Docs/Art/UNIVERS.md](Docs/Art/UNIVERS.md).
 
 - [x] Choix du propriétaire : feuilles et poils de près, volumes peints au loin ; pigments naturels ; motif de lignée sans effet sur la survie ; arbres environ une
-  fois et demie plus grands ; nuit lumineuse ; arbres et mi-hauteur d'abord. Les animaux restent un assemblage de pièces piloté par les gènes, jamais un modèle unique. Unreal fabrique
+  fois et demie plus grands ; nuit lumineuse ; arbres et mi-hauteur d'abord. Unreal fabrique
   tout : Blender ne donne que la base des formes, sans export à la main.
-- [ ] Essai mesuré : les mêmes arbres avec leurs feuilles, peints, puis avec Nanite, et une prairie visible à mi-hauteur. *(en cours : écrit et vérifié hors
-  d'Unreal ; reste à compiler et à mesurer sur le PC avec `Tools\FoliageTrial.ps1` ; [UNIVERS.md](Docs/Art/UNIVERS.md), section 8)*
-- [ ] Arbres et mi-hauteur, une fois l'essai mesuré ; puis lumière, ciel et eau ; animaux après l'essai de peau ; biomes, saisons et nuit.
+- [x] Précisions du propriétaire (23/12/2026) : un animal est **une seule peau continue avec tous ses composants dedans** (tête, pattes, mains, griffes, nageoires, ailes,
+  cornes…), plus aucun assemblage de formes, jamais un modèle unique ; les arbres gardent **de vraies feuilles**, un vent léger et nos propres niveaux de détail (ni Nanite, ni
+  réduction automatique d'Unreal). Plan, lots et consignes pour reprendre : [UNIVERS.md](Docs/Art/UNIVERS.md), sections 4, 8 et 9.
+- [ ] Lots V : arbres à vraies feuilles, vent léger, prairie visible à mi-hauteur, mesurés puis mis dans le jeu. *(en cours : un premier essai est écrit et vérifié hors
+  d'Unreal ; à adapter au plan (lot V1) avant de le lancer sur le PC)*
+- [ ] Lots A : la peau complète des animaux, de la sonde de coût (A1) à la foule (A6).
+- [ ] Lots M : sol et mi-hauteur ; lumière, ciel et eau ; biomes, saisons, météo et nuit.
 
 ## Refonte de l'interface (chantier transversal, 12/2026)
 
