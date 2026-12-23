@@ -1703,7 +1703,8 @@ animaux texturés et détaillés, toujours générés. Choix, maquettes Blender,
   la réduction automatique d'Unreal, et Nanite essayé à côté ; **la direction et la force du vent des feuilles viennent des variables de l'environnement** (`GetWind`). Plan, lots et consignes pour reprendre : [UNIVERS.md](Docs/Art/UNIVERS.md), sections 4, 8 et 9.
 - [ ] Lots V : arbres à vraies feuilles, vent léger, prairie visible à mi-hauteur, mesurés puis mis dans le jeu. *(en cours : un premier essai est écrit et vérifié hors
   d'Unreal ; à adapter au plan (lot V1) avant de le lancer sur le PC)*
-- [ ] Lots A : la peau complète des animaux, de la sonde de coût (A1) à la foule (A6).
+- [ ] Lots A : la peau complète des animaux, de la sonde de coût (A1) à la foule (A6). *(en cours : une seule peau conçue et essayée hors d'Unreal sur six corps très
+  différents ; rien n'est encore dans le jeu)*
 - [ ] Lots M : sol et mi-hauteur ; lumière, ciel et eau ; biomes, saisons, météo et nuit.
 
 ## Refonte de l'interface (chantier transversal, 12/2026)

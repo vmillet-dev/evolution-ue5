@@ -332,7 +332,8 @@ Consequences:
   every scene from a seed (`scene_shore.py`, `scene_planet.py`, `scene_biomes.py`, `scene_animals.py`, `scene_elements.py`; `SAVE=` writes the `.blend`
   files kept beside them for the owner: `modeles`, `rive`, `planete`, `biomes`, which a new run overwrites),
   run by `mcp_run.py` in an open Blender (Blender Lab MCP server) or by `headless.py` in the background. `evo_animals.py` reads the body plan formulas of
-  `body_plans.py` and dresses any body in one skin; `evo_flora.py` holds the plants with solid leaves.
+  `body_plans.py` and dresses any body in one skin; `evo_flora.py` holds the plants with solid leaves. `evo_skin.py` is the design of the animals' skin (one mesh with every
+  component, made once per number of leg pairs, moved by real bones only): the reference to carry over to Unreal, measured by `headless.py -- scene_skin.py CHECK=1`.
   Trial of its trees and mid-altitude meadows (section 8 of the note; lot V1 adapts it before it is run), made by Unreal alone: `.\Tools\FoliageTrial.ps1` compiles, builds the category
   `Foliage` (only when named: `EvoFoliageBuilder.cpp`, `/Game/Foliage`, ignored by Git, never read by the game), measures and takes the pictures;
   `evo.FloraSet Leafy|Painted|Nanite|Current` in the console. `EvoFloraGenerator::BuildLevels` gives one model per distance for `M_Foliage` (vertex B = tone of

@@ -764,3 +764,7 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   documentation 5.9. Consignes pour reprendre : `Docs/Art/UNIVERS.md`, section 9.
 - 23/12/2026 — **Univers 3D : deux précisions du propriétaire dans le plan, aucun code changé.** Nanite reste dans l'essai des arbres, à côté de nos niveaux de détail, avec le même vent et les mêmes ombres figées (il avait été retiré par
   erreur). La direction et la force du vent des feuilles viennent de la simulation (`GetWind`, un vecteur par case) : chemin par une petite texture et le numéro de case de chaque plante (`Docs/Art/UNIVERS.md`, section 8).
+- 23/12/2026 — **Univers 3D : la peau des animaux conçue ici, essayée hors d'Unreal ; rien dans le jeu.** L'essai d'une peau du tronc (`07083bc`) est retiré de l'autre branche, le propriétaire confie la conception à celle-ci. Une
+  seule peau contient tous les membres, mains, griffes, sabots, ailes, palmes, nageoires, cornes, oreilles, carapace et plaques. Six animaux très différents la portent, avec les limites d'un maillage à os d'Unreal (172 os, huit par
+  sommet, poids fixes). Mesuré par `scene_skin.py CHECK=1` : 4 à 6 % du rayon du corps d'écart moyen avec une peau faite exprès, debout, en marche, ailes battues, pattes déplacées ou presque absentes ; moins de 0,4 % de surface
+  retournée ; 2 à 6 % pour les peaux à zéro, une, trois et quatre paires. Essayés sans effet : os du tronc attachés aux pattes, os d'épaule. Pas essayé : mâchoire, paupières, bec, crocs, antennes, plané, pelage, et tout coût dans Unreal.

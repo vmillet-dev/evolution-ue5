@@ -34,6 +34,7 @@ Chaque appel est à graine : même commande, même image.
 | `scene_shore.py` | La rive : `STYLE=living\|painted\|wild`, `LIGHT=day\|gold\|night\|mist\|winter`, `VIEW=wide\|close` |
 | `scene_planet.py` | La planète : `VIEW=orbit\|mid`, `SEED=n`, `MAPS=1` (planche de 18 géographies) |
 | `scene_biomes.py` | Une case par biome : `BIOME=forest`, `plain`, `desert`, `coast`, `ocean`, `tundra`, `ice`, `mountain` ; `BIOME=all` les réunit dans un fichier |
+| `evo_skin.py`, `scene_skin.py` | La peau unique des animaux et ses os, référence pour Unreal (section 4) : `CHECK=1` la mesure, `OUT=` la dessine |
 | `scene_animals.py` | `BOARD=family\|genes\|steps\|heads\|budget` |
 | `scene_elements.py` | Le catalogue, un modèle par image ; `BOARD=distance` compare un arbre à feuilles et sa version peinte ; `BOARD=all SAVE=fichier.blend` réunit les 30 modèles et 15 animaux dans un seul fichier |
 | `export_web.py` | Un modèle en JSON pour une page web |
@@ -93,7 +94,7 @@ Planches à comparer, même terrain et même caméra : [vivante](Univers/rive_vi
 > 3. Ses gènes le génèrent : jamais un modèle unique, jamais un modèle par espèce.
 > 4. Aucun export à la main. Blender donne la base des formes, Unreal fabrique le reste et doit arriver aux planches.
 
-**État : plan seulement.** Dans le jeu, les animaux sont encore des perles et des pièces posées.
+**La peau se conçoit ici** (décision du propriétaire, 23/12/2026). **État : conçue et essayée hors d'Unreal, pas encore codée.** Dans le jeu, les animaux sont encore des perles et des pièces posées.
 
 ### Le principe
 
@@ -101,61 +102,117 @@ Planches à comparer, même terrain et même caméra : [vivante](Univers/rive_vi
 - **Chaque peau contient tous les composants du tableau.** Un composant absent est replié à sa racine, sous la peau : on ne le voit pas. Le gène qui monte le
   déplie. Un bourgeon de membre est donc une patte presque repliée.
 - **Les gènes ne touchent que les os** : leur place, leur longueur, leur épaisseur. La peau suit. `EvoSkeleton::Build` calcule déjà la pose et les gestes : il placera ces os.
-- **Quatre matières sur la même peau**, lues dans la couleur des sommets : chair, corne, voile, œil.
+- **Quatre matières sur la même peau** : chair, corne et œil, lues dans la couleur des sommets, et le voile, visible des deux côtés.
 
-![Une seule peau pour cinq corps](Univers/une_peau.jpg)
+### L'essai
 
-Essai fait hors d'Unreal le 23/12/2026 : une peau faite une fois, pour un corps simple à deux paires de pattes, puis étirée par 48 os sur cinq corps très différents. Elle
-s'écarte en moyenne de 0,1 à 6,3 % du rayon du corps d'une peau faite exprès pour chacun. Ce qu'il faut pour que cela marche :
+![Une seule peau pour six animaux](Univers/une_peau.jpg)
 
-- étaler le poids de chaque os sur les sommets voisins (24 passes), sinon le dos plisse ;
-- des os qui avancent toujours de la queue vers la tête, à intervalles réguliers ;
-- un os qui s'étire selon sa longueur le long du corps, et selon l'épaisseur en travers.
+Fait hors d'Unreal le 23/12/2026, avec les limites d'un vrai maillage à os : une racine immobile ; pour chaque os, une place, une rotation et trois échelles ; huit os par sommet au plus ; des poids fixes.
+**Les six animaux portent la même peau : mêmes sommets, mêmes triangles, mêmes poids. Seuls leurs os changent.**
 
-Point encore faible : un pli fin entre le cou et la tête du corps le plus long. **Pas testé** : les mains, les ailes, les nageoires et les autres composants repliés.
+| Mesure | Résultat |
+|---|---|
+| Peau à deux paires de membres | 172 os, 34 000 triangles avant allègement |
+| Écart moyen avec une peau faite exprès pour chaque corps | 4 à 6 % du rayon du corps : debout, en marche, ailes battues, pattes déplacées ou presque absentes |
+| Surface visible retournée | Moins de 0,4 % |
+| Doigts absents | Aucun ne dépasse |
+| Peaux à zéro, une, trois et quatre paires, trois corps chacune | 2 à 6 % d'écart moyen, de 60 à 284 os |
+
+**Le code est écrit pour être transposé dans Unreal** : `evo_skin.py` fabrique la peau (`make`) et place ses os (`bones`) ; `scene_skin.py` la mesure (`CHECK=1`) et la dessine (`OUT=`). Les deux sont dans `Tools/Art/Blender/univers`.
+
+Règles à garder en le transposant :
+
+1. **Pose de repos très écartée**, proche de la marche. Rien ne touche rien, sinon deux pieds voisins deviennent un seul.
+2. **Ce qui manque garde ses os, sans taille, à sa racine.** Un doigt devient un petit coussinet sous son articulation. Une patte qui s'efface s'aplatit contre le flanc sans perdre sa largeur : ramenée à un
+   point, elle creuserait un trou.
+3. **Un voile tient à des rayons** : un os par rayon, posé sur le membre ou sur le dos, aussi long que le voile. Longueur nulle, plus de voile.
+4. **Les poids se fondent sur un tiers du rayon du corps**, beaucoup moins sur les petites pièces ; la place le long de la colonne, deux fois plus loin. Sinon le dos plisse, ou les doigts fondent.
+5. **Colonne : toujours 12 os pour la queue, 13 pour le tronc, 7 pour le cou**, réguliers dans chaque partie. Celle du jeu recule un peu à la base de la queue : sauter ces points. Dans un virage serré, chaque os
+   suit la direction moyenne sur une épaisseur de corps.
+6. **La tête ne tient que ce qui est devant la nuque ; les os du cou se partagent le cou visible.** S'il n'en reste presque rien, ils s'épaississent. Sinon, la peau fait une collerette.
+7. **Un os de membre tourne au plus court** depuis un membre qui pend. Calculé sur un axe fixe, un bras se vrille en passant à l'horizontale.
+8. **Une maille de 9 % du rayon du corps suffit au tronc, 6 % pour la tête et les mains.** Les paupières ne viennent pas de la grille : deux calottes lisses par œil, chacune sur son os.
+
+- **Sans effet, inutile d'y revenir** : attacher les os du tronc aux pattes ; ajouter un os d'épaule.
+- **Restent** : un pli doux derrière la tête quand le cou est très court ; une aisselle plus creuse que sur une peau faite exprès quand un bras se lève haut (5 % des sommets du planeur, au-delà d'un
+  quart du rayon), sans trou ni déchirure.
+- **Pas essayés** : mâchoire qui s'ouvre, paupières, lèvres, bec, crocs, antennes, barbillons, toupet, membrane de plané, pelage. Et tout ce qui demande Unreal : coût, allègement, lumière.
 
 ### Tous les composants
 
-| Composant | Ce qui le pilote dans le jeu | Dans la peau |
-|---|---|---|
-| Tronc, poitrail, ventre, bosse | `Size`, `BodyLength`, `ColdTolerance`, `LungCapacity`, `DroughtTolerance` | Chair, os de la colonne |
-| Cou, queue, toupet | `NeckLength`, `TailLength`, module `Tail` | Chair, os de la colonne |
-| Tête : crâne, museau, mâchoire, joues, arcades, lèvres, narines | `Browsing`, `Insectivory`, `Lichenivory`, `Succulence`, régime | Chair ; os du crâne, du museau et de la mâchoire : la bouche s'ouvre |
-| Bec, crocs | `Granivory`, régime | Corne |
-| Yeux, paupières | `Vision`, emplacements de sens du graphe, régime pour la pupille | Œil dans son orbite ; paupières à os, qui clignent |
-| Oreilles | `HeatTolerance`, emplacements de sens | Voile épais, deux os |
-| Antennes, barbillons | module `Sensors`, `Fungivory` | Tiges fines de chair |
-| Cornes | module `Horns` | Corne, base fondue dans le crâne |
-| Épaules, hanches, pattes, bras | module `Legs`, `Proportions`, graphe du corps (`Position`, `Growth`, `Robustness`) | Chair ; deux os et une cheville par membre |
-| Pieds, sabots, coussinets | bout du membre à zéro doigt | Chair et corne |
-| Mains, doigts, pouce | `Digits` (0 à 5), `Opposition`, `Dexterity` | Cinq doigts articulés ; ceux qui manquent sont repliés |
-| Griffes | `Claw` de chaque membre, module `Claws` | Corne au bout de chaque doigt |
-| Ailes | `Vane` de chaque paire, identité `Wing` | Voile du membre au flanc, qui se plie |
-| Membrane de plané | module `Membrane` | Voile entre pattes avant et arrière |
-| Nageoires, palmes | module `Fins`, `Webbing` de chaque membre, identité `Fin` | Voile à rayons : dos, queue, entre les doigts |
-| Carapace | module `Shell` | Corne, bord fondu dans la peau |
-| Plaques du dos | `Defense` | Corne, deux rangées |
-| Poils, écailles, peau humide | `Fur`, nageoires | Deuxième couche de la même peau, pliée par les mêmes os, de près seulement |
-| Pelage hérissé, extrémités rougies | trait `Regulation` | Matière |
+| Composant | Ce qui le pilote dans le jeu | Dans la peau | Essayé |
+|---|---|---|---|
+| Tronc, poitrail, ventre, bosse | `Size`, `BodyLength`, `ColdTolerance`, `LungCapacity`, `DroughtTolerance` | Chair, os de la colonne | Oui |
+| Cou, queue, toupet | `NeckLength`, `TailLength`, module `Tail` | Chair, os de la colonne | Oui, sauf le toupet |
+| Tête : crâne, museau, mâchoire, joues, arcades, lèvres, narines | `Browsing`, `Insectivory`, `Lichenivory`, `Succulence`, régime | Chair ; os du crâne, du museau et de la mâchoire : la bouche s'ouvre | Oui, bouche fermée |
+| Bec, crocs | `Granivory`, régime | Corne | Non |
+| Yeux, paupières | `Vision`, emplacements de sens du graphe, régime pour la pupille | Œil dans son orbite ; paupières à os, qui clignent | Œil oui, paupières non |
+| Oreilles | `HeatTolerance`, emplacements de sens | Voile épais, deux os | Oui |
+| Antennes, barbillons | module `Sensors`, `Fungivory` | Tiges fines de chair | Non |
+| Cornes | module `Horns` | Corne, base fondue dans le crâne | Oui |
+| Épaules, hanches, pattes, bras | module `Legs`, `Proportions`, graphe du corps (`Position`, `Growth`, `Robustness`) | Chair ; deux os et une cheville par membre | Oui |
+| Pieds, sabots, coussinets | bout du membre à zéro doigt | Chair et corne | Oui |
+| Mains, doigts, pouce | `Digits` (0 à 5), `Opposition`, `Dexterity` | Cinq doigts articulés ; ceux qui manquent sont repliés | Oui |
+| Griffes | `Claw` de chaque membre, module `Claws` | Corne au bout de chaque doigt | Oui |
+| Ailes | `Vane` de chaque paire, identité `Wing` | Voile du membre au flanc, qui se plie | Oui |
+| Membrane de plané | module `Membrane` | Voile entre pattes avant et arrière | Non |
+| Nageoires, palmes | module `Fins`, `Webbing` de chaque membre, identité `Fin` | Voile à rayons : dos, queue, entre les doigts | Oui |
+| Carapace | module `Shell` | Corne, bord fondu dans la peau | Oui, bord à fondre |
+| Plaques du dos | `Defense` | Corne, deux rangées | Oui |
+| Poils, écailles, peau humide | `Fur`, nageoires | Deuxième couche de la même peau, pliée par les mêmes os, de près seulement | Non |
+| Pelage hérissé, extrémités rougies | trait `Regulation` | Matière | Non |
 
 - Un composant n'est jamais un maillage à part. Seules exceptions : ce que l'animal porte (nourriture, petit) et les particules.
 - La corne sort d'un bourrelet de chair. Un voile est cousu à la peau sur tout son bord. Aucun jour, rien qui flotte ou s'enfonce.
 - Tout gène visible aujourd'hui le reste. Un nouveau gène du corps ajoute une ligne à ce tableau.
 
-### Comment Unreal le fait
+### Les os
 
-1. **Fabriquer, dans l'éditeur.** Un générateur de peau sur le modèle d'`EvoFloraGenerator.cpp` : champ de distance, marching cubes, simplification, occlusion. Les formules
-   sont dans `evo_animals.py` (`skin`, `head_distance`, `leg_distance`, `foot_parts`, `organs`). Texture : U de la queue au nez, V autour du corps, couture sous le ventre. Réglages
-   dans un Data Asset. Le maillage à os se crée avec `FStaticToSkeletalMeshConverter`. Ce module est rangé parmi les outils de développement d'Unreal, donc sans doute
-   absent du jeu livré : c'est pour cela que les peaux sont faites d'avance.
-2. **Poser, à chaque image.** Une fonction traduit la pose d'`EvoSkeleton::Build` en os. Tous les gestes actuels restent : marche, nage, vol, broutage, prise, lutte.
-3. **Dessiner.** [`UInstancedSkinnedMeshComponent`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UInstancedSkinnedMeshComponent?lang=en-US) dessine
-   une foule de corps à os. Le jeu peut lui donner ses propres os avec
-   [`UAnimRuntimeTransformProviderData`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UAnimRuntimeTransformProviderDat-) : `AllocateTrack` pour un animal,
-   `UpdateTrack` à chaque image, puis `SubmitChanges` ; la pose précédente s'y donne aussi. Couleur et motif passent par les données par instance. **La documentation ne dit
-   rien du coût ni des limites : c'est le premier lot à faire.** En secours : `UPoseableMeshComponent` pour les quelques dizaines d'animaux les plus proches, pièces actuelles au-delà.
-4. **Alléger avec la distance.** Cible : 10 000 à 16 000 triangles de près, puis environ 4 000, 1 000 et 250. Doigts, griffes et antennes partent en premier. L'animal suivi reçoit en
-   plus ses poils ou ses écailles.
+| Partie | Os | Ce qui les place |
+|---|---|---|
+| Racine | 1, immobile. Tous les autres y sont accrochés directement : l'échelle d'un os n'en touche aucun autre | — |
+| Colonne | 32 | Courbe de la colonne, épaisseur, hauteur de la section, bosse |
+| Tête | 23 : crâne, museau, mâchoire, yeux, quatre paupières, deux par oreille, cornes, antennes, barbillons, bec, crocs | Repère de la tête, gènes de la tête |
+| Membre | 28 : cuisse, jambe, paume, deux par doigt, cinq griffes, un sabot, quatre palmes, cinq rayons d'aile | Articulations de la pose, graphe du corps |
+| Nageoires, membrane de plané | 16 : dix rayons de nageoires, trois de membrane de chaque côté | `Fins`, `Membrane` |
+| Dos | 8 : quatre pour la carapace, quatre pour les plaques | `Shell`, `Defense` |
+
+Soit 192 os à deux paires et 304 à quatre, de près. Au loin, doigts, griffes et palmes suivent la paume : une cinquantaine d'os, puis une vingtaine.
+
+D'après [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-rendering-paths-in-unreal-engine), le chemin ordinaire accepte huit os par sommet et 256 os par section du maillage ; au-delà, la
+section est découpée. D'où **deux sections** : chair, corne et œil (216 os au plus), puis les voiles (88 au plus).
+
+### Du gène à l'écran
+
+| Étape | À créer | Rôle |
+|---|---|---|
+| Recette | `DA_CreatureSkin` | Pose de repos, douceur des raccords, finesse par zone, triangles par niveau : tout se règle sans code |
+| Fabrication, dans l'éditeur | `EvoCreatureSkinGenerator`, catégorie `Skin` du générateur de contenu | Transpose `make` d'`evo_skin.py`, avec le champ de distance, les marching cubes, la simplification et l'occlusion d'`EvoFloraGenerator.cpp`. Cinq maillages à os |
+| Os, à chaque image | `EvoSkinPose`, sans rendu | Transpose `bones` : traduit la pose d'`EvoSkeleton::Build` et le phénotype en os. Tous les gestes restent : marche, nage, vol, broutage, prise, lutte. Vérifiable sans affichage |
+| Dessin | `UEvoSkinCrowdComponent` | Toute la foule, un composant d'Unreal par peau |
+| Matière | `M_CreatureHide`, et sa variante à deux faces pour les voiles | Chair, corne, œil, voile ; U de la queue au nez, V autour du corps, couture sous le ventre |
+| Comparaison | `evo.WholeSkin 0\|1` | Les pièces ou la peau dans la même partie, éteinte par défaut |
+
+- **Dessiner la foule.** [`UInstancedSkinnedMeshComponent`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UInstancedSkinnedMeshComponent?lang=en-US) dessine beaucoup de corps à os d'un coup. Le jeu
+  lui donne ses propres os avec [`UAnimRuntimeTransformProviderData`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UAnimRuntimeTransformProviderDat-) : `AllocateTrack` pour un animal,
+  `UpdateTrack` à chaque image, puis `SubmitChanges` ; la pose précédente s'y donne aussi. Couleur et motif passent par les données par instance. **La documentation ne dit rien du coût ni des limites : c'est le
+  premier lot à faire.** En secours : `UPoseableMeshComponent` pour les quelques dizaines d'animaux les plus proches, pièces actuelles au-delà.
+- **Les peaux sont faites d'avance**, dans l'éditeur : `FStaticToSkeletalMeshConverter`, qui crée un maillage à os, est rangé parmi les outils de développement d'Unreal, donc sans doute absent du jeu livré.
+- **Alléger avec la distance.** Cible : 10 000 à 16 000 triangles de près, puis environ 4 000, 1 000 et 250. L'animal suivi reçoit en plus ses poils ou ses écailles.
+- **Ce que la pose doit donner.** `FEvoSkeletonPose` donne déjà la racine, l'articulation et le bout de chaque membre (`Marks`), et le repère de la tête. Il manque la colonne et les doigts. La branche d'animation
+  (`claude/charming-newton-tbynam`) range ce code en couches, avec la colonne à part : la fusionner avant le lot A2 éviterait un conflit. À décider par le propriétaire.
+
+### L'ancien essai
+
+Une première peau du tronc, faite sur `claude/charming-newton-tbynam`, en a été retirée le 23/12/2026 : `evo.BodySkin`, `EvoSkin` et `M_CreatureSkinOnBones` n'existent plus. Elle reste lisible dans le commit `07083bc`.
+**Elle n'a jamais été compilée avec Unreal** : la lire comme un brouillon.
+
+| À reprendre | À laisser |
+|---|---|
+| `EvoSkin::PoseBones` : os réguliers, points qui reculent sautés, direction moyenne dans les virages (règle 5) | Un simple tube pour le tronc, le cou et la queue |
+| `EvoCreatureSkinBuilder.cpp` : création du maillage à os, racine immobile, trois modules à ajouter (`SkeletalMeshDescription`, `SkeletalMeshUtilitiesCommon`, `AnimationCore`) | Un composant par animal, limité aux plus proches |
+| Un animal garde sa place d'une image à l'autre ; une place rendue reste cachée une image avant de resservir | La tête, les pattes et les organes en pièces séparées |
 
 ### Couleurs, motifs et pelage
 
@@ -178,13 +235,10 @@ Planches : [seize traits sur le même corps](Univers/genes.jpg), [des os à la p
 ### Contrôles
 
 - À écrire, `evo.TestSkin` : pour chaque ligne du tableau, pousser le gène du minimum au maximum. La peau doit changer au bon endroit, sans trou, sans triangle retourné, sans partie
-  détachée.
+  détachée. Repères de l'essai : 4 à 6 % d'écart moyen, moins de 0,4 % de surface retournée.
 - Les seize corps de `evo.TestGaits`, les corps au hasard de `evo.GalleryExtremes`, et `evo.TestCamera` : le rendu ne touche jamais la simulation.
 - Coût à 2 000 animaux (`evo.FrameCost`) : pas plus cher qu'aujourd'hui.
 - À regarder de près : base de la queue, cou et tête, épaules et hanches, corps très longs, queue presque nulle.
-
-**Travail voisin.** La branche `claude/charming-newton-tbynam` (commit `07083bc`) a une première peau pour le tronc, le cou et la queue : 32 os réguliers, maillage à os créé par
-Unreal, éteinte par défaut (`evo.BodySkin 1`), avec les mêmes coordonnées de texture qu'ici. La lire avant d'écrire. Ne pas la modifier, et demander au propriétaire avant de la fusionner.
 
 ## 5. Le monde, élément par élément
 
@@ -336,9 +390,9 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 |---|---|---|---|
 | [ ] | V1 | Adapter l'essai des arbres à la section 8 : quatre niveaux, vent de la simulation, ombres figées, Nanite à côté | Pour compiler |
 | [ ] | V2 | Mesurer, choisir entre nos niveaux et Nanite, régler, montrer les captures au propriétaire, puis en faire la flore du jeu (`beauty.txt`, `render_check.txt`, `frames_quick.txt`) | Oui |
-| [ ] | A1 | Sonde : 2 000 copies d'une peau simple dont le jeu calcule les os. Coût, ombres, niveaux de détail et couleur par animal. Décider de la façon de dessiner | Oui |
-| [ ] | A2 | La peau à deux paires de membres avec **tous** les composants du tableau, mains, ailes et nageoires comprises ; couleurs actuelles, éteinte par défaut ; `evo.TestSkin` | Pour compiler |
-| [ ] | A3 | Les quatre autres peaux : zéro, une, trois et quatre paires | Pour compiler |
+| [ ] | A1 | Sonde : 2 000 copies d'une peau simple dont le jeu place les os, avec les nombres de la section 4 (192, 50 et 20). Coût, ombres, niveaux de détail et couleur par animal. Décider de la façon de dessiner | Oui |
+| [ ] | A2 | Transposer `evo_skin.py` : la peau à deux paires de membres avec **tous** les composants du tableau, y compris ceux qui ne sont pas encore essayés ; couleurs actuelles, éteinte par défaut ; `evo.TestSkin` | Pour compiler |
+| [ ] | A3 | Les quatre autres peaux, par le même code : zéro, une, trois et quatre paires | Pour compiler |
 | [ ] | A4 | Pigments, motif de lignée, corne, voile, œil | Pour voir |
 | [ ] | A5 | Poils et écailles de près | Pour voir |
 | [ ] | A6 | Foule, niveaux de détail, ombres et coût ; puis la peau par défaut et le retrait des anciennes pièces | Oui |
@@ -359,5 +413,6 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 
 ### Notes pour la suite
 
+- 23/12/2026 : la peau des animaux se conçoit sur cette branche ; l'essai de l'autre branche est retiré. Conception, essai et règles en section 4. A2 peut commencer sans Unreal ; A1 demande le PC.
 - 23/12/2026 : plan mis à jour, aucun code changé. Un arbre moyen occupe 0,13 de l'écran à mi-hauteur (36 m) et 0,036 depuis l'orbite : le commentaire de `LevelScreens` dans `EvoFloraRecipes.h` donne des valeurs un
   peu trop fortes.
