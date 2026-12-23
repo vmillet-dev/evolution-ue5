@@ -181,7 +181,8 @@ Règles à garder en le transposant :
 Soit 192 os à deux paires et 304 à quatre, de près. Au loin, doigts, griffes et palmes suivent la paume : une cinquantaine d'os, puis une vingtaine.
 
 D'après [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-rendering-paths-in-unreal-engine), le chemin ordinaire accepte huit os par sommet et 256 os par section du maillage ; au-delà, la
-section est découpée. D'où **deux sections** : chair, corne et œil (216 os au plus), puis les voiles (88 au plus).
+section est découpée, donc dessinée en plusieurs fois. D'où **deux sections** : chair, corne et œil (216 os au plus), puis les voiles (88 au plus). La page ne dit rien des corps dessinés en foule
+(`UInstancedSkinnedMeshComponent`) : vérifier au lot A1 que ces limites y sont les mêmes.
 
 ### Du gène à l'écran
 
