@@ -289,7 +289,7 @@ void FEvoContentBuilder::BuildMoments()
 			// ---- What became of the last one: one line above every frame
 			auto* Kept = W.Make<UHorizontalBox>();
 			F::AddH(Kept, W.Bar(TEXT("KeptPicture"), 100.f, 56.f, FLinearColor::White), FMargin(0, 0, 18, 0), false, VAlign_Center);
-			F::AddH(Kept, W.Say(TEXT("KeptText"), FText::GetEmpty(), 18.f, S.Ivory, Weight::Medium, ETextJustify::Left, 420.f), FMargin(0, 0, 18, 0), false, VAlign_Center);
+			F::AddH(Kept, W.Say(TEXT("KeptText"), FText::GetEmpty(), 18.f, S.Ivory, Weight::Medium, ETextJustify::Left, 480.f), FMargin(0, 0, 18, 0), false, VAlign_Center);
 			F::AddH(Kept, W.PressText(TEXT("AlbumButton"), LOCTEXT("MyPhotographs", "My photographs"), EEvoButtonLook::Line, 0.f, 40.f, 17.f), FMargin(0.f), false, VAlign_Center);
 			F::AddCanvas(All, W.Pane(TEXT("KeptPart"), Kept, FMargin(10.f, 8.f)), FAnchors(0.5f, 0.f), FVector2D(0.5f, 0.f), FMargin(0.f, 14.f, 0.f, 0.f), true);
 

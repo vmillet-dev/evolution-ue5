@@ -1831,5 +1831,18 @@
   "The disk refused the photograph.": "Le disque a refusé la photo.",
   "Square": "Carré",
   "My photographs": "Mes photos",
-  "Back to the game": "Revenir au jeu"
+  "Back to the game": "Revenir au jeu",
+  "No photograph yet": "Aucune photo pour l’instant",
+  "Watch the planet, choose a frame and a light: each picture comes here with the name of the animal, the place and the season.": "Observez la planète, choisissez un cadre et une lumière : chaque image arrive ici avec le nom de l’animal, le lieu et la saison.",
+  "Watch the planet": "Observer la planète",
+  "Open the folder": "Ouvrir le dossier",
+  "Keep it": "La garder",
+  "Yes, take it away": "Oui, la supprimer",
+  "{0} photographs, the album is full": "{0} photos, l’album est plein",
+  "{0} {0}|plural(one=photograph,other=photographs)": "{0} {0}|plural(one=photo,other=photos)",
+  "See {0}": "Voir {0}",
+  "This file could not be removed: is it open somewhere else?": "Ce fichier n’a pas pu être supprimé : est-il ouvert ailleurs ?",
+  "Take it away for good, with its postcard?": "La supprimer pour de bon, avec sa carte postale ?",
+  "A click shows it in large": "Un clic l’ouvre en grand",
+  "Those it leaves": "Ceux qu’il laisse"
 }

@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2026-12-23 12:58\n"
-"PO-Revision-Date: 2026-12-23 12:58\n"
+"POT-Creation-Date: 2026-12-23 13:33\n"
+"PO-Revision-Date: 2026-12-23 13:33\n"
 "Language-Team: \n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
@@ -4487,8 +4487,8 @@ msgid "{0} dry {0}|plural(one=meadow,other=meadows) full of seeds"
 msgstr "{0} {0}|plural(one=prairie sèche pleine,other=prairies sèches pleines) de graines"
 
 #. Key:	Full
-#. SourceLocation:	Source/evolution/Save/EvoAlbum.cpp(162)
-#: Source/evolution/Save/EvoAlbum.cpp(162)
+#. SourceLocation:	Source/evolution/Save/EvoAlbum.cpp(161)
+#: Source/evolution/Save/EvoAlbum.cpp(161)
 msgctxt "EvoAlbum,Full"
 msgid "The album holds {0} photographs: take some away first."
 msgstr "L’album contient {0} photos : supprimez-en d’abord."
@@ -5669,6 +5669,62 @@ msgctxt "EvoFields,GroundSoil"
 msgid "Soil"
 msgstr "Terre"
 
+#. Key:	PageOf
+#. SourceLocation:	Source/evolution/UI/EvoAlbumViewWidget.cpp(188)
+#: Source/evolution/UI/EvoAlbumViewWidget.cpp(188)
+msgctxt "EvoAlbumView,PageOf"
+msgid "{0} of {1}"
+msgstr "{0} sur {1}"
+
+#. Key:	FullAlbum
+#. SourceLocation:	Source/evolution/UI/EvoAlbumViewWidget.cpp(189)
+#: Source/evolution/UI/EvoAlbumViewWidget.cpp(189)
+msgctxt "EvoAlbumView,FullAlbum"
+msgid "{0} photographs, the album is full"
+msgstr "{0} photos, l’album est plein"
+
+#. Key:	SomePhotos
+#. SourceLocation:	Source/evolution/UI/EvoAlbumViewWidget.cpp(189)
+#: Source/evolution/UI/EvoAlbumViewWidget.cpp(189)
+msgctxt "EvoAlbumView,SomePhotos"
+msgid "{0} {0}|plural(one=photograph,other=photographs)"
+msgstr "{0} {0}|plural(one=photo,other=photos)"
+
+#. Key:	PlanetAndWhen
+#. SourceLocation:	Source/evolution/UI/EvoAlbumViewWidget.cpp(294)
+#: Source/evolution/UI/EvoAlbumViewWidget.cpp(294)
+msgctxt "EvoAlbumView,PlanetAndWhen"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+#. Key:	SeeWho
+#. SourceLocation:	Source/evolution/UI/EvoAlbumViewWidget.cpp(297)
+#: Source/evolution/UI/EvoAlbumViewWidget.cpp(297)
+msgctxt "EvoAlbumView,SeeWho"
+msgid "See {0}"
+msgstr "Voir {0}"
+
+#. Key:	NotErased
+#. SourceLocation:	Source/evolution/UI/EvoAlbumViewWidget.cpp(300)
+#: Source/evolution/UI/EvoAlbumViewWidget.cpp(300)
+msgctxt "EvoAlbumView,NotErased"
+msgid "This file could not be removed: is it open somewhere else?"
+msgstr "Ce fichier n’a pas pu être supprimé : est-il ouvert ailleurs ?"
+
+#. Key:	Sure
+#. SourceLocation:	Source/evolution/UI/EvoAlbumViewWidget.cpp(300)
+#: Source/evolution/UI/EvoAlbumViewWidget.cpp(300)
+msgctxt "EvoAlbumView,Sure"
+msgid "Take it away for good, with its postcard?"
+msgstr "La supprimer pour de bon, avec sa carte postale ?"
+
+#. Key:	OpensLarge
+#. SourceLocation:	Source/evolution/UI/EvoAlbumViewWidget.cpp(315)
+#: Source/evolution/UI/EvoAlbumViewWidget.cpp(315)
+msgctxt "EvoAlbumView,OpensLarge"
+msgid "A click shows it in large"
+msgstr "Un clic l’ouvre en grand"
+
 #. Key:	Follow
 #. SourceLocation:	Source/evolution/UI/EvoAnimalCardWidget.cpp(64)
 #: Source/evolution/UI/EvoAnimalCardWidget.cpp(64)
@@ -5684,785 +5740,806 @@ msgid "Stop following"
 msgstr "Ne plus suivre"
 
 #. Key:	GoneKind
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(178)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(178)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(182)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(182)
 msgctxt "EvoAnimal,GoneKind"
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
 
 #. Key:	NoLonger
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(178)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(178)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(182)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(182)
 msgctxt "EvoAnimal,NoLonger"
 msgid "no longer lives"
 msgstr "ne vit plus"
 
 #. Key:	Rank
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(181)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(181)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(185)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(185)
 msgctxt "EvoAnimal,Rank"
 msgid "{0} {0}|plural(one=generation,other=generations) after the first"
 msgstr "{0} {0}|plural(one=génération,other=générations) après le premier"
 
 #. Key:	RankFirst
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(181)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(181)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(185)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(185)
 msgctxt "EvoAnimal,RankFirst"
 msgid "One of the very first"
 msgstr "L’un des tout premiers"
 
 #. Key:	RankNumber
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(182)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(182)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(186)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(186)
 msgctxt "EvoAnimal,RankNumber"
 msgid "{0} · no. {1}"
 msgstr "{0} · n° {1}"
 
 #. Key:	Follow
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(184)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(184)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(188)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(188)
 msgctxt "EvoAnimal,Follow"
 msgid "Follow"
 msgstr "Suivre"
 
 #. Key:	Unfollow
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(184)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(184)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(188)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(188)
 msgctxt "EvoAnimal,Unfollow"
 msgid "Stop following"
 msgstr "Ne plus suivre"
 
 #. Key:	PlaceAndWhy
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(216)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(216)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(220)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(220)
 msgctxt "EvoAnimal,PlaceAndWhy"
 msgid "{0}. {1}"
 msgstr "{0}. {1}"
 
 #. Key:	AlsoFelt
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(227)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(227)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(231)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(231)
 msgctxt "EvoAnimal,AlsoFelt"
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
 #. Key:	WordAndShare
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(238)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(238)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(242)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(242)
 msgctxt "EvoAnimal,WordAndShare"
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
 
 #. Key:	AlsoText
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(244)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(244)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(248)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(248)
 msgctxt "EvoAnimal,AlsoText"
 msgid "Also: {0}"
 msgstr "Aussi : {0}"
 
 #. Key:	Energy
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(245)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(245)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(249)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(249)
 msgctxt "EvoAnimal,Energy"
 msgid "energy {0}"
 msgstr "énergie {0}"
 
 #. Key:	Health
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(245)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(245)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(249)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(249)
 msgctxt "EvoAnimal,Health"
 msgid "health {0}"
 msgstr "santé {0}"
 
 #. Key:	AgeOf
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(246)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(246)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(250)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(250)
 msgctxt "EvoAnimal,AgeOf"
 msgid "{0} s old, may live {1} s"
 msgstr "{0} s d’âge, {1} s de vie possible"
 
 #. Key:	Fever
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(247)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(247)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(251)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(251)
 msgctxt "EvoAnimal,Fever"
 msgid "fever for {0} s more"
 msgstr "fièvre encore {0} s"
 
 #. Key:	Immune
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(247)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(247)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(251)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(251)
 msgctxt "EvoAnimal,Immune"
 msgid "immune for now"
 msgstr "immunisé pour l’instant"
 
 #. Key:	NotIll
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(247)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(247)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(251)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(251)
 msgctxt "EvoAnimal,NotIll"
 msgid "not ill"
 msgstr "pas malade"
 
 #. Key:	GoneTitle
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(252)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(252)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(256)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(256)
 msgctxt "EvoAnimal,GoneTitle"
 msgid "{0} has lived"
 msgstr "{0} a vécu"
 
 #. Key:	GoneWhen
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(253)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(253)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(257)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(257)
 msgctxt "EvoAnimal,GoneWhen"
 msgid "{0}, in {1}."
 msgstr "{0}, en l’{1}."
 
 #. Key:	Lived
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(254)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(254)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(258)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(258)
 msgctxt "EvoAnimal,Lived"
 msgid "lived {0} s"
 msgstr "a vécu {0} s"
 
+#. Key:	ShotWhen
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(273)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(273)
+msgctxt "EvoAnimal,ShotWhen"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+#. Key:	AroundIt
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(281)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(281)
+msgctxt "EvoAnimal,AroundIt"
+msgid "Close to it now"
+msgstr "Tout près de lui"
+
+#. Key:	LeftBehind
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(281)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(281)
+msgctxt "EvoAnimal,LeftBehind"
+msgid "Those it leaves"
+msgstr "Ceux qu’il laisse"
+
 #. Key:	ItsFather
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(271)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(271)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(293)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(293)
 msgctxt "EvoAnimal,ItsFather"
 msgid "its father"
 msgstr "son père"
 
 #. Key:	ItsMother
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(271)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(271)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(293)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(293)
 msgctxt "EvoAnimal,ItsMother"
 msgid "its mother"
 msgstr "sa mère"
 
 #. Key:	ItsSibling
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(271)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(271)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(293)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(293)
 msgctxt "EvoAnimal,ItsSibling"
 msgid "its sibling"
 msgstr "frère ou sœur"
 
 #. Key:	ItsYoung
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(271)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(271)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(293)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(293)
 msgctxt "EvoAnimal,ItsYoung"
 msgid "its young"
 msgstr "son petit"
 
 #. Key:	Birth
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(279)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(279)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(301)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(301)
 msgctxt "EvoAnimal,Birth"
 msgid "Birth"
 msgstr "Naissance"
 
 #. Key:	Grown
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(283)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(283)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(305)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(305)
 msgctxt "EvoAnimal,Grown"
 msgid "Adult"
 msgstr "Adulte"
 
 #. Key:	GrownAt
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(283)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(283)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(305)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(305)
 msgctxt "EvoAnimal,GrownAt"
 msgid "at {0} of its life"
 msgstr "à {0} de sa vie"
 
 #. Key:	GrownSoon
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(283)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(283)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(305)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(305)
 msgctxt "EvoAnimal,GrownSoon"
 msgid "soon"
 msgstr "bientôt"
 
 #. Key:	Litter
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(292)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(292)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(314)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(314)
 msgctxt "EvoAnimal,Litter"
 msgid "{0} young"
 msgstr "{0} {0}|plural(one=petit,other=petits)"
 
 #. Key:	Today
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(297)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(297)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(319)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(319)
 msgctxt "EvoAnimal,Today"
 msgid "Today"
 msgstr "Aujourd’hui"
 
 #. Key:	TodayNone
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(297)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(297)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(319)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(319)
 msgctxt "EvoAnimal,TodayNone"
 msgid "no young yet"
 msgstr "pas encore de petit"
 
 #. Key:	TodayYoung
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(297)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(297)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(319)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(319)
 msgctxt "EvoAnimal,TodayYoung"
 msgid "{0} young so far"
 msgstr "{0} {0}|plural(one=petit,other=petits) jusqu’ici"
 
 #. Key:	LeftHalf
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(298)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(298)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(320)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(320)
 msgctxt "EvoAnimal,LeftHalf"
 msgid "Half a life"
 msgstr "Une demi-vie"
 
 #. Key:	LeftIf
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(298)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(298)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(320)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(320)
 msgctxt "EvoAnimal,LeftIf"
 msgid "if nothing happens to it"
 msgstr "s’il ne lui arrive rien"
 
 #. Key:	LeftLong
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(298)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(298)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(320)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(320)
 msgctxt "EvoAnimal,LeftLong"
 msgid "A whole life"
 msgstr "Toute une vie"
 
 #. Key:	LeftNone
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(298)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(298)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(320)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(320)
 msgctxt "EvoAnimal,LeftNone"
 msgid "Its last moments"
 msgstr "Ses derniers instants"
 
 #. Key:	LeftShort
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(298)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(298)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(320)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(320)
 msgctxt "EvoAnimal,LeftShort"
 msgid "A little longer"
 msgstr "Encore un peu"
 
 #. Key:	End
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(300)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(300)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(322)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(322)
 msgctxt "EvoAnimal,End"
 msgid "The end"
 msgstr "La fin"
 
 #. Key:	Against
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(317)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(317)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(339)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(339)
 msgctxt "EvoAnimal,Against"
 msgid "Beside the other {0}"
 msgstr "Face aux autres {0}"
 
 #. Key:	SkillClimb
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(335)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(335)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(357)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(357)
 msgctxt "EvoAnimal,SkillClimb"
 msgid "Climb"
 msgstr "Grimper"
 
 #. Key:	SkillSwim
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(335)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(335)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(357)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(357)
 msgctxt "EvoAnimal,SkillSwim"
 msgid "Swim"
 msgstr "Nager"
 
 #. Key:	SkillRun
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(336)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(336)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(358)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(358)
 msgctxt "EvoAnimal,SkillRun"
 msgid "Run"
 msgstr "Courir"
 
 #. Key:	SkillSee
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(337)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(337)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(359)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(359)
 msgctxt "EvoAnimal,SkillSee"
 msgid "See far"
 msgstr "Voir loin"
 
 #. Key:	SkillDefend
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(338)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(338)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(360)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(360)
 msgctxt "EvoAnimal,SkillDefend"
 msgid "Defend itself"
 msgstr "Se défendre"
 
 #. Key:	SkillCold
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(340)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(340)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(362)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(362)
 msgctxt "EvoAnimal,SkillCold"
 msgid "Stand the cold"
 msgstr "Tenir au froid"
 
 #. Key:	SkillBest
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(378)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(378)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(400)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(400)
 msgctxt "EvoAnimal,SkillBest"
 msgid "the best of all"
 msgstr "le meilleur du groupe"
 
 #. Key:	SkillMore
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(378)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(378)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(400)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(400)
 msgctxt "EvoAnimal,SkillMore"
 msgid "a little better"
 msgstr "un peu mieux"
 
 #. Key:	SkillMuch
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(378)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(378)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(400)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(400)
 msgctxt "EvoAnimal,SkillMuch"
 msgid "much better"
 msgstr "bien mieux"
 
 #. Key:	SkillNone
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(378)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(378)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(400)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(400)
 msgctxt "EvoAnimal,SkillNone"
 msgid "none of them do"
 msgstr "aucun d’eux ne le fait"
 
 #. Key:	SkillLess
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(379)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(379)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(401)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(401)
 msgctxt "EvoAnimal,SkillLess"
 msgid "a little worse"
 msgstr "un peu moins bien"
 
 #. Key:	SkillPoor
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(379)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(379)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(401)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(401)
 msgctxt "EvoAnimal,SkillPoor"
 msgid "much worse"
 msgstr "bien moins bien"
 
 #. Key:	SkillSame
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(379)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(379)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(401)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(401)
 msgctxt "EvoAnimal,SkillSame"
 msgid "like the others"
 msgstr "comme les autres"
 
 #. Key:	OriginFounder
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(411)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(411)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(433)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(433)
 msgctxt "EvoAnimal,OriginFounder"
 msgid "Nobody: it was placed on the planet, without parents."
 msgstr "De personne : il a été posé sur la planète, sans parents."
 
 #. Key:	OriginUnknown
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(411)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(411)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(433)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(433)
 msgctxt "EvoAnimal,OriginUnknown"
 msgid "Nobody kept the origin of its genes."
 msgstr "Personne n’a noté l’origine de ses gènes."
 
 #. Key:	OriginCount
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(412)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(412)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(434)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(434)
 msgctxt "EvoAnimal,OriginCount"
 msgid "{0} genes"
 msgstr "{0} gènes"
 
 #. Key:	FromFather
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(414)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(414)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(436)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(436)
 msgctxt "EvoAnimal,FromFather"
 msgid "{0} from its father, {1}"
 msgstr "{0} de son père, {1}"
 
 #. Key:	FromMother
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(414)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(414)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(436)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(436)
 msgctxt "EvoAnimal,FromMother"
 msgid "{0} from its mother, {1}"
 msgstr "{0} de sa mère, {1}"
 
 #. Key:	FromItself
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(415)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(415)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(437)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(437)
 msgctxt "EvoAnimal,FromItself"
 msgid "{0} new"
 msgstr "{0} {0}|plural(one=nouveau,other=nouveaux)"
 
 #. Key:	FromNothing
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(415)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(415)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(437)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(437)
 msgctxt "EvoAnimal,FromNothing"
 msgid "none new"
 msgstr "aucun nouveau"
 
 #. Key:	Burn
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(434)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(434)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(456)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(456)
 msgctxt "EvoAnimal,Burn"
 msgid "burns {0} per s at rest"
 msgstr "dépense {0} par s au repos"
 
 #. Key:	Mass
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(434)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(434)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(456)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(456)
 msgctxt "EvoAnimal,Mass"
 msgid "mass {0}"
 msgstr "masse {0}"
 
 #. Key:	SpeedOf
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(434)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(434)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(456)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(456)
 msgctxt "EvoAnimal,SpeedOf"
 msgid "speed {0} cells/s"
 msgstr "vitesse {0} cases/s"
 
 #. Key:	LitterOf
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(435)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(435)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(457)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(457)
 msgctxt "EvoAnimal,LitterOf"
 msgid "{0} young per birth"
 msgstr "{0} petits par portée"
 
 #. Key:	Reserve
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(435)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(435)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(457)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(457)
 msgctxt "EvoAnimal,Reserve"
 msgid "reserve {0}"
 msgstr "réserve {0}"
 
 #. Key:	SeesFar
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(435)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(435)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(457)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(457)
 msgctxt "EvoAnimal,SeesFar"
 msgid "sees {0} cells away"
 msgstr "voit à {0} cases"
 
 #. Key:	AdultAt
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(436)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(436)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(458)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(458)
 msgctxt "EvoAnimal,AdultAt"
 msgid "adult at {0} s"
 msgstr "adulte à {0} s"
 
 #. Key:	Defence
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(436)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(436)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(458)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(458)
 msgctxt "EvoAnimal,Defence"
 msgid "defence {0}"
 msgstr "défense {0}"
 
 #. Key:	Resistance
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(436)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(436)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(458)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(458)
 msgctxt "EvoAnimal,Resistance"
 msgid "resistance to illness {0}"
 msgstr "résistance aux maladies {0}"
 
 #. Key:	OfFather
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(447)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(447)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(469)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(469)
 msgctxt "EvoAnimal,OfFather"
 msgid "father"
 msgstr "père"
 
 #. Key:	OfItself
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(447)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(447)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(469)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(469)
 msgctxt "EvoAnimal,OfItself"
 msgid "its own"
 msgstr "le sien"
 
 #. Key:	OfMother
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(447)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(447)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(469)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(469)
 msgctxt "EvoAnimal,OfMother"
 msgid "mother"
 msgstr "mère"
 
 #. Key:	ValueHidden
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(452)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(452)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(474)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(474)
 msgctxt "EvoAnimal,ValueHidden"
 msgid "{0}  (hidden copy {1})"
 msgstr "{0}  (copie cachée {1})"
 
 #. Key:	Level
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(459)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(459)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(481)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(481)
 msgctxt "EvoAnimal,Level"
 msgid "level {0}"
 msgstr "niveau {0}"
 
 #. Key:	ItsGrandmother
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(486)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(486)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(508)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(508)
 msgctxt "EvoAnimal,ItsGrandmother"
 msgid "grandparent"
 msgstr "grand-parent"
 
 #. Key:	ItsGrandfather
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(487)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(487)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(509)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(509)
 msgctxt "EvoAnimal,ItsGrandfather"
 msgid "grandparent"
 msgstr "grand-parent"
 
 #. Key:	ItsHalf
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(499)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(499)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(521)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(521)
 msgctxt "EvoAnimal,ItsHalf"
 msgid "its half sibling"
 msgstr "demi-frère ou sœur"
 
 #. Key:	SeeOthers
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(504)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(504)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(526)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(526)
 msgctxt "EvoAnimal,SeeOthers"
 msgid "See the {0} {0}|plural(one=other,other=others)"
 msgstr "Voir {0}|plural(one=l’autre,other=les autres) ({0})"
 
 #. Key:	RoleOther
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(521)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(521)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(543)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(543)
 msgctxt "EvoAnimal,RoleOther"
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
 
 #. Key:	StillAlive
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(523)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(523)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(545)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(545)
 msgctxt "EvoAnimal,StillAlive"
 msgid "still alive"
 msgstr "toujours en vie"
 
 #. Key:	RoleGone
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(525)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(525)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(547)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(547)
 msgctxt "EvoAnimal,RoleGone"
 msgid "{0} †"
 msgstr "{0} †"
 
 #. Key:	CountSiblings
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(574)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(574)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(596)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(596)
 msgctxt "EvoAnimal,CountSiblings"
 msgid "{0} {0}|plural(one=sibling,other=siblings)"
 msgstr "{0} {0}|plural(one=frère ou sœur,other=frères et sœurs)"
 
 #. Key:	CountHalf
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(575)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(575)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(597)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(597)
 msgctxt "EvoAnimal,CountHalf"
 msgid "{0} half {0}|plural(one=sibling,other=siblings)"
 msgstr "{0} {0}|plural(one=demi-frère ou sœur,other=demi-frères ou sœurs)"
 
 #. Key:	CountYoung
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(576)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(576)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(598)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(598)
 msgctxt "EvoAnimal,CountYoung"
 msgid "{0} young"
 msgstr "{0} {0}|plural(one=petit,other=petits)"
 
 #. Key:	CountGrand
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(577)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(577)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(599)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(599)
 msgctxt "EvoAnimal,CountGrand"
 msgid "{0} grandchildren"
 msgstr "{0} {0}|plural(one=petit-enfant,other=petits-enfants)"
 
 #. Key:	CountAlive
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(578)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(578)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(600)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(600)
 msgctxt "EvoAnimal,CountAlive"
 msgid "{0} {0}|plural(one=descendant,other=descendants) alive"
 msgstr "{0} {0}|plural(one=descendant,other=descendants) en vie"
 
 #. Key:	FamilyFounder
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(580)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(580)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(602)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(602)
 msgctxt "EvoAnimal,FamilyFounder"
 msgid "Placed on the planet, without parents, and no young yet."
 msgstr "Posé sur la planète, sans parents, et pas encore de petit."
 
 #. Key:	FamilyFounderAnd
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(580)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(580)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(602)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(602)
 msgctxt "EvoAnimal,FamilyFounderAnd"
 msgid "Placed on the planet, without parents. {0}."
 msgstr "Posé sur la planète, sans parents. {0}."
 
 #. Key:	FamilyAll
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(581)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(581)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(603)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(603)
 msgctxt "EvoAnimal,FamilyAll"
 msgid "{0}."
 msgstr "{0}."
 
 #. Key:	FamilyAlone
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(581)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(581)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(603)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(603)
 msgctxt "EvoAnimal,FamilyAlone"
 msgid "Neither sibling nor young."
 msgstr "Ni frère, ni sœur, ni petit."
 
 #. Key:	RangeBoth
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(605)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(605)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(627)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(627)
 msgctxt "EvoAnimal,RangeBoth"
 msgid "{0} to {1}"
 msgstr "{0} à {1}"
 
 #. Key:	RangeHigh
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(605)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(605)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(627)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(627)
 msgctxt "EvoAnimal,RangeHigh"
 msgid "below {0}"
 msgstr "sous {0}"
 
 #. Key:	RangeLow
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(605)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(605)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(627)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(627)
 msgctxt "EvoAnimal,RangeLow"
 msgid "above {0}"
 msgstr "au-dessus de {0}"
 
 #. Key:	FitCosts
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(614)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(614)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(636)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(636)
 msgctxt "EvoAnimal,FitCosts"
 msgid "costs it energy"
 msgstr "lui coûte de l’énergie"
 
 #. Key:	FitGood
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(614)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(614)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(636)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(636)
 msgctxt "EvoAnimal,FitGood"
 msgid "suits it"
 msgstr "lui convient"
 
 #. Key:	FitHarm
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(614)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(614)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(636)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(636)
 msgctxt "EvoAnimal,FitHarm"
 msgid "harms it"
 msgstr "lui nuit"
 
 #. Key:	FitNumbers
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(615)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(615)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(637)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(637)
 msgctxt "EvoAnimal,FitNumbers"
 msgid "{0} · {1} energy/s"
 msgstr "{0} · {1} d’énergie/s"
 
 #. Key:	LandGood
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(655)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(655)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(677)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(677)
 msgctxt "EvoAnimal,LandGood"
 msgid "fine"
 msgstr "bien"
 
 #. Key:	LandGreat
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(655)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(655)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(677)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(677)
 msgctxt "EvoAnimal,LandGreat"
 msgid "at ease"
 msgstr "à l’aise"
 
 #. Key:	LandHard
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(655)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(655)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(677)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(677)
 msgctxt "EvoAnimal,LandHard"
 msgid "hard"
 msgstr "difficile"
 
 #. Key:	LandNone
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(655)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(655)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(677)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(677)
 msgctxt "EvoAnimal,LandNone"
 msgid "no"
 msgstr "non"
 
 #. Key:	LandSome
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(655)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(655)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(677)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(677)
 msgctxt "EvoAnimal,LandSome"
 msgid "possible"
 msgstr "possible"
 
 #. Key:	LandVery
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(655)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(655)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(677)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(677)
 msgctxt "EvoAnimal,LandVery"
 msgid "very hard"
 msgstr "très dur"
 
 #. Key:	LandHome
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(656)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(656)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(678)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(678)
 msgctxt "EvoAnimal,LandHome"
 msgid "lives there"
 msgstr "il y vit"
 
 #. Key:	LandNumbers
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(656)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(656)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(678)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(678)
 msgctxt "EvoAnimal,LandNumbers"
 msgid "{0}, {1}/s"
 msgstr "{0}, {1}/s"
 
 #. Key:	LandCounting
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(660)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(660)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(682)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(682)
 msgctxt "EvoAnimal,LandCounting"
 msgid "Looking around the planet…"
 msgstr "Tour de la planète en cours…"
 
 #. Key:	LandHelp
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(660)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(660)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(682)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(682)
 msgctxt "EvoAnimal,LandHelp"
 msgid "Where grazing alone would keep it alive"
 msgstr "Là où brouter suffirait à le faire vivre"
 
 #. Key:	FoodRest
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(669)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(669)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(691)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(691)
 msgctxt "EvoAnimal,FoodRest"
 msgid "{0} ×{1}"
 msgstr "{0} ×{1}"
 
 #. Key:	FoodMore
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(670)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(670)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(692)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(692)
 msgctxt "EvoAnimal,FoodMore"
 msgid "And less well: {0}"
 msgstr "Et moins bien : {0}"
 
 #. Key:	FoodEnough
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(679)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(679)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(701)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(701)
 msgctxt "EvoAnimal,FoodEnough"
 msgid "is enough"
 msgstr "lui suffit"
 
 #. Key:	FoodGreat
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(679)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(679)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(701)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(701)
 msgctxt "EvoAnimal,FoodGreat"
 msgid "fills it up"
 msgstr "le rassasie"
 
 #. Key:	FoodLittle
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(679)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(679)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(701)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(701)
 msgctxt "EvoAnimal,FoodLittle"
 msgid "barely enough"
 msgstr "à peine assez"
 
 #. Key:	FoodNumbers
-#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(679)
-#: Source/evolution/UI/EvoAnimalPageWidget.cpp(679)
+#. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(701)
+#: Source/evolution/UI/EvoAnimalPageWidget.cpp(701)
 msgctxt "EvoAnimal,FoodNumbers"
 msgid "×{0}"
 msgstr "×{0}"
@@ -7343,113 +7420,113 @@ msgid "The last of the {0}"
 msgstr "Le dernier des {0}"
 
 #. Key:	Summary
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(115)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(115)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(129)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(129)
 msgctxt "EvoCollection,Summary"
 msgid "{0} {0}|plural(one=species,other=species), {1} of {2} firsts"
 msgstr "{0} {0}|plural(one=espèce,other=espèces), {1} {1}|plural(one=première fois,other=premières fois) sur {2}"
 
 #. Key:	Heroes
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(134)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(134)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(152)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(152)
 msgctxt "EvoCollection,Heroes"
 msgid "The heroes"
 msgstr "Les héros"
 
 #. Key:	MyPlanets
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(134)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(134)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(152)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(152)
 msgctxt "EvoCollection,MyPlanets"
 msgid "My planets"
 msgstr "Mes planètes"
 
 #. Key:	AliveThere
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(219)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(219)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(237)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(237)
 msgctxt "EvoCollection,AliveThere"
 msgid "{0} on {1}"
 msgstr "{0} sur {1}"
 
 #. Key:	PageOf
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(224)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(224)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(242)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(242)
 msgctxt "EvoCollection,PageOf"
 msgid "{0} of {1}"
 msgstr "{0} sur {1}"
 
 #. Key:	NextIdea
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(281)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(281)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(299)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(299)
 msgctxt "EvoCollection,NextIdea"
 msgid "Next idea: {0}."
 msgstr "Prochaine idée : {0}."
 
 #. Key:	AllCome
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(282)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(282)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(300)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(300)
 msgctxt "EvoCollection,AllCome"
 msgid "All of them have come to this planet."
 msgstr "Toutes ont eu lieu sur cette planète."
 
 #. Key:	ElsewhereTip
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(300)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(300)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(319)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(319)
 msgctxt "EvoCollection,ElsewhereTip"
 msgid "Another of your planets, as it was last kept."
 msgstr "Une autre de vos planètes, telle qu’elle a été gardée."
 
 #. Key:	OpensPlanets
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(301)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(301)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(320)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(320)
 msgctxt "EvoCollection,OpensPlanets"
 msgid "A click opens “My planets”"
 msgstr "Un clic ouvre « Mes planètes »"
 
 #. Key:	OpensPage
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(308)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(308)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(327)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(327)
 msgctxt "EvoCollection,OpensPage"
 msgid "A click opens its page"
 msgstr "Un clic ouvre sa page"
 
 #. Key:	StillAlive
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(317)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(317)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(336)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(336)
 msgctxt "EvoCollection,StillAlive"
 msgid "still alive"
 msgstr "toujours en vie"
 
 #. Key:	HeroEnd
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(320)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(320)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(339)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(339)
 msgctxt "EvoCollection,HeroEnd"
 msgid ", {0}"
 msgstr ", {0}"
 
 #. Key:	HeroTip
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(320)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(320)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(339)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(339)
 msgctxt "EvoCollection,HeroTip"
 msgid "{0}, generation {1}{2}"
 msgstr "{0}, génération {1}{2}"
 
 #. Key:	SeenOn
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(340)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(340)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(359)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(359)
 msgctxt "EvoCollection,SeenOn"
 msgid "Seen on {0}"
 msgstr "Vu sur {0}"
 
 #. Key:	NotYet
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(345)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(345)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(364)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(364)
 msgctxt "EvoCollection,NotYet"
 msgid "Not yet"
 msgstr "Pas encore"
 
 #. Key:	SoMuchTheBetter
-#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(346)
-#: Source/evolution/UI/EvoCollectionViewWidget.cpp(346)
+#. SourceLocation:	Source/evolution/UI/EvoCollectionViewWidget.cpp(365)
+#: Source/evolution/UI/EvoCollectionViewWidget.cpp(365)
 msgctxt "EvoCollection,SoMuchTheBetter"
 msgid "And so much the better."
 msgstr "Et c’est tant mieux."
@@ -9128,113 +9205,113 @@ msgid "Started without life."
 msgstr "Commencée sans vie."
 
 #. Key:	AnimalDied
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1115)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1115)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1124)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1124)
 msgctxt "EvoUI,AnimalDied"
 msgid "{0} has just died."
 msgstr "{0} vient de mourir."
 
 #. Key:	AnimalDiedOf
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1115)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1115)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1124)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1124)
 msgctxt "EvoUI,AnimalDiedOf"
 msgid "{0} has just died. Cause: {1}."
 msgstr "{0} vient de mourir. Cause : {1}."
 
 #. Key:	BookLabel
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1332)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1332)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1341)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1341)
 msgctxt "EvoUI,BookLabel"
 msgid "Book of the planet"
 msgstr "Livre de la planète"
 
 #. Key:	Research
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1332)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1332)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1341)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1341)
 msgctxt "EvoUI,Research"
 msgid "Research"
 msgstr "Recherche"
 
 #. Key:	BookTip
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1432)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1432)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1441)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1441)
 msgctxt "EvoUI,BookTip"
 msgid "Chronicle, species, life of an animal, records. Every gene is possible here."
 msgstr "Chronique, espèces, vie d’un animal, records. Ici, tous les gènes sont possibles."
 
 #. Key:	ResearchWaits
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1434)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1434)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1443)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1443)
 msgctxt "EvoUI,ResearchWaits"
 msgid "{0} {0}|plural(one=choice waits,other=choices wait) for you in the tree."
 msgstr "{0} {0}|plural(one=choix est à faire,other=choix sont à faire) dans l’arbre."
 
 #. Key:	MilestonesDone
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1448)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1448)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1457)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1457)
 msgctxt "EvoUI,MilestonesDone"
 msgid "Every milestone reached · the records go on"
 msgstr "Tous les paliers atteints · les records continuent"
 
 #. Key:	MilestoneHeld
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1450)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1450)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1459)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1459)
 msgctxt "EvoUI,MilestoneHeld"
 msgid "held {0} of {1} s"
 msgstr "tenu {0} s sur {1}"
 
 #. Key:	MilestoneSpecies
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1451)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1451)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1460)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1460)
 msgctxt "EvoUI,MilestoneSpecies"
 msgid "species {0}/{1}"
 msgstr "espèces {0}/{1}"
 
 #. Key:	MilestoneBorn
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1452)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1452)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1461)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1461)
 msgctxt "EvoUI,MilestoneBorn"
 msgid "born here {0}/{1}"
 msgstr "nées ici {0}/{1}"
 
 #. Key:	MilestoneCount
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1453)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1453)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1462)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1462)
 msgctxt "EvoUI,MilestoneCount"
 msgid "individuals {0}/{1}"
 msgstr "individus {0}/{1}"
 
 #. Key:	MilestoneNatives
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1454)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1454)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1463)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1463)
 msgctxt "EvoUI,MilestoneNatives"
 msgid "more animals must be born here"
 msgstr "davantage d’animaux doivent naître ici"
 
 #. Key:	NextMilestone
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1455)
-#: Source/evolution/UI/EvoHUDWidget.cpp(1455)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(1464)
+#: Source/evolution/UI/EvoHUDWidget.cpp(1464)
 msgctxt "EvoUI,NextMilestone"
 msgid "Next milestone · {0}\n{1}"
 msgstr "Prochain palier · {0}\n{1}"
 
 #. Key:	AnimalTip
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(741)
-#: Source/evolution/UI/EvoHUDWidget.cpp(741)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(750)
+#: Source/evolution/UI/EvoHUDWidget.cpp(750)
 msgctxt "EvoUI,AnimalTip"
 msgid "{0} · {1}"
 msgstr "{0} · {1}"
 
 #. Key:	MenuTip
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(767)
-#: Source/evolution/UI/EvoHUDWidget.cpp(767)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(776)
+#: Source/evolution/UI/EvoHUDWidget.cpp(776)
 msgctxt "EvoUI,MenuTip"
 msgid "Menu"
 msgstr "Menu"
 
 #. Key:	KeyEscape
-#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(768)
-#: Source/evolution/UI/EvoHUDWidget.cpp(768)
+#. SourceLocation:	Source/evolution/UI/EvoHUDWidget.cpp(777)
+#: Source/evolution/UI/EvoHUDWidget.cpp(777)
 msgctxt "EvoUI,KeyEscape"
 msgid "Esc"
 msgstr "Échap"
@@ -10297,148 +10374,148 @@ msgid "Bonus: {0} ({1})"
 msgstr "Bonus : {0} ({1})"
 
 #. Key:	AtNight
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(168)
-#: Source/evolution/UI/EvoObserveWidget.cpp(168)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(166)
+#: Source/evolution/UI/EvoObserveWidget.cpp(166)
 msgctxt "EvoObserve,AtNight"
 msgid "at night"
 msgstr "la nuit"
 
 #. Key:	Night
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(168)
-#: Source/evolution/UI/EvoObserveWidget.cpp(168)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(166)
+#: Source/evolution/UI/EvoObserveWidget.cpp(166)
 msgctxt "EvoObserve,Night"
 msgid "night"
 msgstr "nuit"
 
 #. Key:	AtDawn
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(169)
-#: Source/evolution/UI/EvoObserveWidget.cpp(169)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(167)
+#: Source/evolution/UI/EvoObserveWidget.cpp(167)
 msgctxt "EvoObserve,AtDawn"
 msgid "at dawn"
 msgstr "à l’aube"
 
 #. Key:	Dawn
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(169)
-#: Source/evolution/UI/EvoObserveWidget.cpp(169)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(167)
+#: Source/evolution/UI/EvoObserveWidget.cpp(167)
 msgctxt "EvoObserve,Dawn"
 msgid "dawn"
 msgstr "aube"
 
 #. Key:	EarlyMorning
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(170)
-#: Source/evolution/UI/EvoObserveWidget.cpp(170)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(168)
+#: Source/evolution/UI/EvoObserveWidget.cpp(168)
 msgctxt "EvoObserve,EarlyMorning"
 msgid "early morning"
 msgstr "petit matin"
 
 #. Key:	InEarlyMorning
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(170)
-#: Source/evolution/UI/EvoObserveWidget.cpp(170)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(168)
+#: Source/evolution/UI/EvoObserveWidget.cpp(168)
 msgctxt "EvoObserve,InEarlyMorning"
 msgid "in the early morning"
 msgstr "au petit matin"
 
 #. Key:	InMorning
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(171)
-#: Source/evolution/UI/EvoObserveWidget.cpp(171)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(169)
+#: Source/evolution/UI/EvoObserveWidget.cpp(169)
 msgctxt "EvoObserve,InMorning"
 msgid "in the morning"
 msgstr "le matin"
 
 #. Key:	Morning
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(171)
-#: Source/evolution/UI/EvoObserveWidget.cpp(171)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(169)
+#: Source/evolution/UI/EvoObserveWidget.cpp(169)
 msgctxt "EvoObserve,Morning"
 msgid "morning"
 msgstr "matin"
 
 #. Key:	AtNoon
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(172)
-#: Source/evolution/UI/EvoObserveWidget.cpp(172)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(170)
+#: Source/evolution/UI/EvoObserveWidget.cpp(170)
 msgctxt "EvoObserve,AtNoon"
 msgid "at noon"
 msgstr "à midi"
 
 #. Key:	Noon
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(172)
-#: Source/evolution/UI/EvoObserveWidget.cpp(172)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(170)
+#: Source/evolution/UI/EvoObserveWidget.cpp(170)
 msgctxt "EvoObserve,Noon"
 msgid "noon"
 msgstr "midi"
 
 #. Key:	Afternoon
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(173)
-#: Source/evolution/UI/EvoObserveWidget.cpp(173)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(171)
+#: Source/evolution/UI/EvoObserveWidget.cpp(171)
 msgctxt "EvoObserve,Afternoon"
 msgid "afternoon"
 msgstr "après-midi"
 
 #. Key:	InAfternoon
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(173)
-#: Source/evolution/UI/EvoObserveWidget.cpp(173)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(171)
+#: Source/evolution/UI/EvoObserveWidget.cpp(171)
 msgctxt "EvoObserve,InAfternoon"
 msgid "in the afternoon"
 msgstr "l’après-midi"
 
 #. Key:	Evening
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(174)
-#: Source/evolution/UI/EvoObserveWidget.cpp(174)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(172)
+#: Source/evolution/UI/EvoObserveWidget.cpp(172)
 msgctxt "EvoObserve,Evening"
 msgid "evening"
 msgstr "soir"
 
 #. Key:	InEvening
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(174)
-#: Source/evolution/UI/EvoObserveWidget.cpp(174)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(172)
+#: Source/evolution/UI/EvoObserveWidget.cpp(172)
 msgctxt "EvoObserve,InEvening"
 msgid "in the evening"
 msgstr "le soir"
 
 #. Key:	AtDusk
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(175)
-#: Source/evolution/UI/EvoObserveWidget.cpp(175)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(173)
+#: Source/evolution/UI/EvoObserveWidget.cpp(173)
 msgctxt "EvoObserve,AtDusk"
 msgid "at dusk"
 msgstr "au crépuscule"
 
 #. Key:	Dusk
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(175)
-#: Source/evolution/UI/EvoObserveWidget.cpp(175)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(173)
+#: Source/evolution/UI/EvoObserveWidget.cpp(173)
 msgctxt "EvoObserve,Dusk"
 msgid "dusk"
 msgstr "crépuscule"
 
 #. Key:	Title
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(225)
-#: Source/evolution/UI/EvoObserveWidget.cpp(225)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(223)
+#: Source/evolution/UI/EvoObserveWidget.cpp(223)
 msgctxt "EvoObserve,Title"
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
 
 #. Key:	Line
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(226)
-#: Source/evolution/UI/EvoObserveWidget.cpp(226)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(224)
+#: Source/evolution/UI/EvoObserveWidget.cpp(224)
 msgctxt "EvoObserve,Line"
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
 
 #. Key:	Full
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(349)
-#: Source/evolution/UI/EvoObserveWidget.cpp(349)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(311)
+#: Source/evolution/UI/EvoObserveWidget.cpp(311)
 msgctxt "EvoObserve,Full"
 msgid "The album is full: {0} photographs. Take some away first."
 msgstr "L’album est plein : {0} photos. Supprimez-en d’abord."
 
 #. Key:	Kept
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(398)
-#: Source/evolution/UI/EvoObserveWidget.cpp(398)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(360)
+#: Source/evolution/UI/EvoObserveWidget.cpp(360)
 msgctxt "EvoObserve,Kept"
 msgid "Kept in your photographs"
 msgstr "Gardée dans vos photos"
 
 #. Key:	NoPicture
-#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(403)
-#: Source/evolution/UI/EvoObserveWidget.cpp(403)
+#. SourceLocation:	Source/evolution/UI/EvoObserveWidget.cpp(365)
+#: Source/evolution/UI/EvoObserveWidget.cpp(365)
 msgctxt "EvoObserve,NoPicture"
 msgid "No picture could be taken now."
 msgstr "Aucune image n’a pu être prise maintenant."
@@ -15400,214 +15477,270 @@ msgid "Move a slider, or turn the axis, to prepare another sky."
 msgstr "Déplacez un curseur, ou tournez l’axe, pour préparer un autre ciel."
 
 #. Key:	SeePlace
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(187)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(187)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(188)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(188)
 msgctxt "EvoBookPages,SeePlace"
 msgid "See the place"
 msgstr "Voir l’endroit"
 
 #. Key:	TheirPage
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(188)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(188)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(189)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(189)
 msgctxt "EvoBookPages,TheirPage"
 msgid "Their page"
 msgstr "Leur fiche"
 
 #. Key:	Sure
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(200)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(200)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(201)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(201)
 msgctxt "EvoBookPages,Sure"
 msgid "Sure"
 msgstr "Sûr"
 
 #. Key:	Likely
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(201)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(201)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(202)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(202)
 msgctxt "EvoBookPages,Likely"
 msgid "Likely"
 msgstr "Probable"
 
 #. Key:	ByChance
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(202)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(202)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(203)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(203)
 msgctxt "EvoBookPages,ByChance"
 msgid "By chance?"
 msgstr "Un hasard ?"
 
 #. Key:	ShowAll
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(241)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(241)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
 msgctxt "EvoBookPages,ShowAll"
 msgid "Show everything"
 msgstr "Tout montrer"
 
 #. Key:	ShowGestures
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(241)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(241)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
 msgctxt "EvoBookPages,ShowGestures"
 msgid "Your gestures"
 msgstr "Vos gestes"
 
 #. Key:	ShowHistory
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(241)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(241)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
 msgctxt "EvoBookPages,ShowHistory"
 msgid "Firsts and eras"
 msgstr "Premières et ères"
 
 #. Key:	ShowLife
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(241)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(241)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(242)
 msgctxt "EvoBookPages,ShowLife"
 msgid "Life"
 msgstr "Vie"
 
+#. Key:	NoPhoto
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(297)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(297)
+msgctxt "EvoBookPages,NoPhoto"
+msgid "No photograph yet"
+msgstr "Aucune photo pour l’instant"
+
+#. Key:	NoPhotoHow
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(298)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(298)
+msgctxt "EvoBookPages,NoPhotoHow"
+msgid "Watch the planet, choose a frame and a light: each picture comes here with the name of the animal, the place and the season."
+msgstr "Observez la planète, choisissez un cadre et une lumière : chaque image arrive ici avec le nom de l’animal, le lieu et la saison."
+
+#. Key:	WatchPlanet
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(301)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(301)
+msgctxt "EvoBookPages,WatchPlanet"
+msgid "Watch the planet"
+msgstr "Observer la planète"
+
+#. Key:	OpenFolder
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(331)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(331)
+msgctxt "EvoBookPages,OpenFolder"
+msgid "Open the folder"
+msgstr "Ouvrir le dossier"
+
+#. Key:	TakeAway
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(332)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(332)
+msgctxt "EvoBookPages,TakeAway"
+msgid "Take it away"
+msgstr "La supprimer"
+
+#. Key:	KeepIt
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(336)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(336)
+msgctxt "EvoBookPages,KeepIt"
+msgid "Keep it"
+msgstr "La garder"
+
+#. Key:	EraseIt
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(337)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(337)
+msgctxt "EvoBookPages,EraseIt"
+msgid "Yes, take it away"
+msgstr "Oui, la supprimer"
+
 #. Key:	ThisPlanet
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(293)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(293)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(382)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(382)
 msgctxt "EvoBookPages,ThisPlanet"
 msgid "This planet"
 msgstr "Cette planète"
 
 #. Key:	AllPlanets
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(294)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(294)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(383)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(383)
 msgctxt "EvoBookPages,AllPlanets"
 msgid "All my planets"
 msgstr "Toutes mes planètes"
 
+#. Key:	MyPhotographs
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(384)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(384)
+msgctxt "EvoBookPages,MyPhotographs"
+msgid "My photographs"
+msgstr "Mes photos"
+
 #. Key:	Heroes
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(302)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(302)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(391)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(391)
 msgctxt "EvoBookPages,Heroes"
 msgid "The heroes"
 msgstr "Les héros"
 
 #. Key:	Firsts
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(319)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(319)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(408)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(408)
 msgctxt "EvoBookPages,Firsts"
 msgid "The firsts"
 msgstr "Les premières fois"
 
 #. Key:	YourGoals
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(372)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(372)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(465)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(465)
 msgctxt "EvoGame,YourGoals"
 msgid "Your goals"
 msgstr "Vos buts"
 
 #. Key:	YourGames
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(398)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(398)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(491)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(491)
 msgctxt "EvoGame,YourGames"
 msgid "Your games here"
 msgstr "Vos parties ici"
 
 #. Key:	InNumbers
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(422)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(422)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(515)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(515)
 msgctxt "EvoGame,InNumbers"
 msgid "In numbers"
 msgstr "En chiffres"
 
 #. Key:	TheRules
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(425)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(425)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(518)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(518)
 msgctxt "EvoGame,TheRules"
 msgid "The rules"
 msgstr "Les règles"
 
 #. Key:	KeepModel
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(454)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(454)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(547)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(547)
 msgctxt "EvoGame,KeepModel"
 msgid "Keep this world as a model"
 msgstr "Garder ce monde comme modèle"
 
 #. Key:	StartAgain
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(455)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(455)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(548)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(548)
 msgctxt "EvoGame,StartAgain"
 msgid "Start again here"
 msgstr "Recommencer ici"
 
 #. Key:	ThePlanet
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(486)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(486)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(579)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(579)
 msgctxt "EvoPages,ThePlanet"
 msgid "The planet"
 msgstr "La planète"
 
 #. Key:	OpenIdea
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(552)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(552)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(645)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(645)
 msgctxt "EvoBookPages,OpenIdea"
 msgid "Open"
 msgstr "Ouvrir"
 
 #. Key:	WholeTree
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(569)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(569)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(662)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(662)
 msgctxt "EvoBookPages,WholeTree"
 msgid "See the whole tree"
 msgstr "Voir tout l’arbre"
 
 #. Key:	Later
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(570)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(570)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(663)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(663)
 msgctxt "EvoBookPages,Later"
 msgid "Later"
 msgstr "Plus tard"
 
-#. Key:	BranchGrew
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(604)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(604)
-msgctxt "EvoBookPages,BranchGrew"
-msgid "A branch has grown"
-msgstr "Une branche a poussé"
-
-#. Key:	Again
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(609)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(609)
-msgctxt "EvoBookPages,Again"
-msgid "Another choice waits"
-msgstr "Un autre choix attend"
-
-#. Key:	ToPlanet
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(611)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(611)
-msgctxt "EvoBookPages,ToPlanet"
-msgid "Back to the planet"
-msgstr "Retour à la planète"
-
 #. Key:	LimbExplore
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(66)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(66)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(67)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(67)
 msgctxt "EvoBookPages,LimbExplore"
 msgid "Conquering"
 msgstr "Conquérir"
 
 #. Key:	LimbFeed
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(66)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(66)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(67)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(67)
 msgctxt "EvoBookPages,LimbFeed"
 msgid "Eating"
 msgstr "Se nourrir"
 
 #. Key:	LimbProtect
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(66)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(66)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(67)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(67)
 msgctxt "EvoBookPages,LimbProtect"
 msgid "Staying safe"
 msgstr "Se protéger"
 
 #. Key:	LimbShape
-#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(66)
-#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(66)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(67)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(67)
 msgctxt "EvoBookPages,LimbShape"
 msgid "Changing body"
 msgstr "Changer de corps"
+
+#. Key:	BranchGrew
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(697)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(697)
+msgctxt "EvoBookPages,BranchGrew"
+msgid "A branch has grown"
+msgstr "Une branche a poussé"
+
+#. Key:	Again
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(702)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(702)
+msgctxt "EvoBookPages,Again"
+msgid "Another choice waits"
+msgstr "Un autre choix attend"
+
+#. Key:	ToPlanet
+#. SourceLocation:	Source/evolutionEditor/Private/EvoBookBuilder.cpp(704)
+#: Source/evolutionEditor/Private/EvoBookBuilder.cpp(704)
+msgctxt "EvoBookPages,ToPlanet"
+msgid "Back to the planet"
+msgstr "Retour à la planète"
 
 #. Key:	PartBud
 #. SourceLocation:	Source/evolutionEditor/Private/EvoCharterDefaults.cpp(114)
@@ -20174,15 +20307,15 @@ msgid "Light"
 msgstr "Lumière"
 
 #. Key:	MyPhotographs
-#. SourceLocation:	Source/evolutionEditor/Private/EvoMomentsBuilder.cpp(294)
-#: Source/evolutionEditor/Private/EvoMomentsBuilder.cpp(294)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoMomentsBuilder.cpp(293)
+#: Source/evolutionEditor/Private/EvoMomentsBuilder.cpp(293)
 msgctxt "EvoMoments,MyPhotographs"
 msgid "My photographs"
 msgstr "Mes photos"
 
 #. Key:	BackToGame
-#. SourceLocation:	Source/evolutionEditor/Private/EvoMomentsBuilder.cpp(300)
-#: Source/evolutionEditor/Private/EvoMomentsBuilder.cpp(300)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoMomentsBuilder.cpp(298)
+#: Source/evolutionEditor/Private/EvoMomentsBuilder.cpp(298)
 msgctxt "EvoMoments,BackToGame"
 msgid "Back to the game"
 msgstr "Revenir au jeu"
@@ -20811,263 +20944,207 @@ msgid "Quit"
 msgstr "Quitter"
 
 #. Key:	AroundIt
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(105)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(105)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(125)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(125)
 msgctxt "EvoPages,AroundIt"
 msgid "Close to it now"
 msgstr "Tout près de lui"
 
 #. Key:	NearNone
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(106)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(106)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(126)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(126)
 msgctxt "EvoPages,NearNone"
 msgid "None of its relatives is nearby."
 msgstr "Aucun de ses proches n’est dans les parages."
 
 #. Key:	SoFar
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(120)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(120)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(140)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(140)
 msgctxt "EvoPages,SoFar"
 msgid "Its life so far"
 msgstr "Sa vie jusqu’ici"
 
 #. Key:	MeanOf
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(135)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(135)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(155)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(155)
 msgctxt "EvoPages,MeanOf"
 msgid "the mean of its species"
 msgstr "la moyenne de l’espèce"
 
 #. Key:	NothingFree
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(148)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(148)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(168)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(168)
 msgctxt "EvoPages,NothingFree"
 msgid "Nothing is free"
 msgstr "Rien n’est gratuit"
 
 #. Key:	SinceFirst
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(149)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(149)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(169)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(169)
 msgctxt "EvoPages,SinceFirst"
 msgid "since the first of its lineage"
 msgstr "depuis le premier de sa lignée"
 
 #. Key:	AssetNone
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(150)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(150)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(170)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(170)
 msgctxt "EvoPages,AssetNone"
 msgid "Nothing sets it apart from the first of its lineage yet."
 msgstr "Rien ne le distingue encore du premier de sa lignée."
 
 #. Key:	FromWhom
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(167)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(167)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(187)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(187)
 msgctxt "EvoPages,FromWhom"
 msgid "Whom it takes after"
 msgstr "De qui il tient"
 
 #. Key:	ColumnFrom
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(190)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(190)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(210)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(210)
 msgctxt "EvoPages,ColumnFrom"
 msgid "From"
 msgstr "De qui"
 
 #. Key:	ColumnGene
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(190)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(190)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(210)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(210)
 msgctxt "EvoPages,ColumnGene"
 msgid "Gene"
 msgstr "Gène"
 
 #. Key:	ColumnMean
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(190)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(190)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(210)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(210)
 msgctxt "EvoPages,ColumnMean"
 msgid "Its species"
 msgstr "Son espèce"
 
 #. Key:	ColumnOwn
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(190)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(190)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(210)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(210)
 msgctxt "EvoPages,ColumnOwn"
 msgid "This animal"
 msgstr "Cet animal"
 
 #. Key:	SmallVariations
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(206)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(206)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(226)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(226)
 msgctxt "EvoPages,SmallVariations"
 msgid "Most genes also vary a little at each birth: only clear changes are called its own."
 msgstr "La plupart des gènes varient aussi un peu à chaque naissance : seuls les changements nets sont dits propres."
 
 #. Key:	ThreeGenerations
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(216)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(216)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(236)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(236)
 msgctxt "EvoPages,ThreeGenerations"
 msgid "Three generations"
 msgstr "Trois générations"
 
 #. Key:	ClickRelative
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(218)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(218)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(238)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(238)
 msgctxt "EvoPages,ClickRelative"
 msgid "A click opens the other sheet"
 msgstr "Un clic passe à l’autre fiche"
 
 #. Key:	WhereWell
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(241)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(241)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(261)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(261)
 msgctxt "EvoPages,WhereWell"
 msgid "Where it feels well"
 msgstr "Ce qui lui convient"
 
 #. Key:	PortraitMarks
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(242)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(242)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(262)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(262)
 msgctxt "EvoPages,PortraitMarks"
 msgid "Its portrait marks where it is"
 msgstr "Son portrait marque l’endroit où il est"
 
 #. Key:	WhereLive
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(257)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(257)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(277)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(277)
 msgctxt "EvoPages,WhereLive"
 msgid "Where it could live"
 msgstr "Où il pourrait vivre"
 
 #. Key:	WhatFeeds
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(270)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(270)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(290)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(290)
 msgctxt "EvoPages,WhatFeeds"
 msgid "What feeds it"
 msgstr "Ce qui le nourrit"
 
 #. Key:	FoodNone
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(271)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(271)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(291)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(291)
 msgctxt "EvoPages,FoodNone"
 msgid "None of the foods of the land: it hunts."
 msgstr "Aucune nourriture du sol : il chasse."
 
 #. Key:	LostBody
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(284)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(284)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(304)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(304)
 msgctxt "EvoPages,LostBody"
 msgid "Its body is no longer known: only remarkable animals keep theirs in the records."
 msgstr "Son corps n’est plus connu : les registres ne gardent que celui des animaux remarquables."
 
 #. Key:	FindThem
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(322)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(322)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(342)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(342)
 msgctxt "EvoPages,FindThem"
 msgid "Find them"
 msgstr "Les trouver"
 
 #. Key:	TheirLineage
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(323)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(323)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(343)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(343)
 msgctxt "EvoPages,TheirLineage"
 msgid "Their lineage"
 msgstr "Leur lignée"
 
 #. Key:	Compare
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(324)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(324)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(344)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(344)
 msgctxt "EvoPages,Compare"
 msgid "Compare"
 msgstr "Comparer"
 
 #. Key:	WhatWeighs
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(355)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(355)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(375)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(375)
 msgctxt "EvoPages,WhatWeighs"
 msgid "What weighs on them"
 msgstr "Ce qui pèse sur eux"
 
 #. Key:	WhatTheyEat
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(370)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(370)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(390)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(390)
 msgctxt "EvoPages,WhatTheyEat"
 msgid "What they eat"
 msgstr "Ce qu’ils mangent"
 
 #. Key:	MealNone
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(371)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(371)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(391)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(391)
 msgctxt "EvoPages,MealNone"
 msgid "Known after a first minute of life."
 msgstr "Connu après une première minute de vie."
 
 #. Key:	WhatChanged
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(384)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(384)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(404)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(404)
 msgctxt "EvoPages,WhatChanged"
 msgid "What changed since the first day"
 msgstr "Ce qui a changé depuis le premier jour"
 
 #. Key:	ChangeNone
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(385)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(385)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(405)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(405)
 msgctxt "EvoPages,ChangeNone"
 msgid "Nothing yet: they look like the first of their lineage."
 msgstr "Rien encore : ils ressemblent aux premiers de leur lignée."
-
-#. Key:	FactCan
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-msgctxt "EvoPages,FactCan"
-msgid "What they can do"
-msgstr "Ce qu’ils savent faire"
-
-#. Key:	FactEat
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-msgctxt "EvoPages,FactEat"
-msgid "What they eat"
-msgstr "Ce qu’ils mangent"
-
-#. Key:	FactLife
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-msgctxt "EvoPages,FactLife"
-msgid "How they live and die"
-msgstr "Comment ils vivent et meurent"
-
-#. Key:	FactPlaces
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-msgctxt "EvoPages,FactPlaces"
-msgid "Where they live, their journeys"
-msgstr "Où ils vivent, leurs voyages"
-
-#. Key:	FactStand
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-msgctxt "EvoPages,FactStand"
-msgid "What they stand"
-msgstr "Ce qu’ils supportent"
-
-#. Key:	FactStory
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-msgctxt "EvoPages,FactStory"
-msgid "Their story"
-msgstr "Leur histoire"
-
-#. Key:	FactWeighs
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(402)
-msgctxt "EvoPages,FactWeighs"
-msgid "What weighs on them"
-msgstr "Ce qui pèse sur eux"
-
-#. Key:	Heroes
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(411)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(411)
-msgctxt "EvoPages,Heroes"
-msgid "Those the records remember"
-msgstr "Ceux dont on se souvient"
 
 #. Key:	Follow
 #. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(42)
@@ -21076,33 +21153,54 @@ msgctxt "EvoPages,Follow"
 msgid "Follow"
 msgstr "Suivre"
 
-#. Key:	Genes
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(424)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(424)
-msgctxt "EvoPages,Genes"
-msgid "Their genes"
-msgstr "Leurs gènes"
+#. Key:	FactCan
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+msgctxt "EvoPages,FactCan"
+msgid "What they can do"
+msgstr "Ce qu’ils savent faire"
 
-#. Key:	GeneAtFirst
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(426)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(426)
-msgctxt "EvoPages,GeneAtFirst"
-msgid "The first ones"
-msgstr "Les premiers"
+#. Key:	FactEat
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+msgctxt "EvoPages,FactEat"
+msgid "What they eat"
+msgstr "Ce qu’ils mangent"
 
-#. Key:	GeneSpread
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(426)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(426)
-msgctxt "EvoPages,GeneSpread"
-msgid "Spread"
-msgstr "Écart"
+#. Key:	FactLife
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+msgctxt "EvoPages,FactLife"
+msgid "How they live and die"
+msgstr "Comment ils vivent et meurent"
 
-#. Key:	GeneToday
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(426)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(426)
-msgctxt "EvoPages,GeneToday"
-msgid "Today"
-msgstr "Aujourd’hui"
+#. Key:	FactPlaces
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+msgctxt "EvoPages,FactPlaces"
+msgid "Where they live, their journeys"
+msgstr "Où ils vivent, leurs voyages"
+
+#. Key:	FactStand
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+msgctxt "EvoPages,FactStand"
+msgid "What they stand"
+msgstr "Ce qu’ils supportent"
+
+#. Key:	FactStory
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+msgctxt "EvoPages,FactStory"
+msgid "Their story"
+msgstr "Leur histoire"
+
+#. Key:	FactWeighs
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(422)
+msgctxt "EvoPages,FactWeighs"
+msgid "What weighs on them"
+msgstr "Ce qui pèse sur eux"
 
 #. Key:	ItsSpecies
 #. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(43)
@@ -21111,37 +21209,72 @@ msgctxt "EvoPages,ItsSpecies"
 msgid "Its species"
 msgstr "Son espèce"
 
+#. Key:	Heroes
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(431)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(431)
+msgctxt "EvoPages,Heroes"
+msgid "Those the records remember"
+msgstr "Ceux dont on se souvient"
+
+#. Key:	Genes
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(444)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(444)
+msgctxt "EvoPages,Genes"
+msgid "Their genes"
+msgstr "Leurs gènes"
+
+#. Key:	GeneAtFirst
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(446)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(446)
+msgctxt "EvoPages,GeneAtFirst"
+msgid "The first ones"
+msgstr "Les premiers"
+
+#. Key:	GeneSpread
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(446)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(446)
+msgctxt "EvoPages,GeneSpread"
+msgid "Spread"
+msgstr "Écart"
+
+#. Key:	GeneToday
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(446)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(446)
+msgctxt "EvoPages,GeneToday"
+msgid "Today"
+msgstr "Aujourd’hui"
+
 #. Key:	TreeOfLife
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(457)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(457)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(477)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(477)
 msgctxt "EvoPages,TreeOfLife"
 msgid "The tree of life"
 msgstr "L’arbre de la vie"
 
 #. Key:	FilterAll
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(461)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(461)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(481)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(481)
 msgctxt "EvoPages,FilterAll"
 msgid "All"
 msgstr "Toutes"
 
 #. Key:	FilterGone
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(461)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(461)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(481)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(481)
 msgctxt "EvoPages,FilterGone"
 msgid "Gone"
 msgstr "Disparues"
 
 #. Key:	FilterLiving
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(461)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(461)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(481)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(481)
 msgctxt "EvoPages,FilterLiving"
 msgid "Living"
 msgstr "Vivantes"
 
 #. Key:	Lonely
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(480)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(480)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(500)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(500)
 msgctxt "EvoPages,Lonely"
 msgid "Only one species here so far. A herd splits when a barrier, a climate or a food keeps some of them apart for long."
 msgstr "Une seule espèce pour l’instant. Un troupeau se sépare quand une barrière, un climat ou un aliment en tient une partie longtemps à l’écart."
@@ -21175,29 +21308,29 @@ msgid "Its places"
 msgstr "Son milieu"
 
 #. Key:	TheirPage
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(542)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(542)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(562)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(562)
 msgctxt "EvoPages,TheirPage"
 msgid "Their page"
 msgstr "Leur fiche"
 
 #. Key:	LetterA
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(594)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(594)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(614)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(614)
 msgctxt "EvoPages,LetterA"
 msgid "A"
 msgstr "A"
 
 #. Key:	LetterB
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(594)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(594)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(614)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(614)
 msgctxt "EvoPages,LetterB"
 msgid "B"
 msgstr "B"
 
 #. Key:	Gaps
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(613)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(613)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(633)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(633)
 msgctxt "EvoPages,Gaps"
 msgid "What sets them apart, from the widest gap to the narrowest"
 msgstr "Ce qui les sépare, du plus grand écart au plus petit"
@@ -21210,29 +21343,29 @@ msgid "Show the numbers"
 msgstr "Montrer les chiffres"
 
 #. Key:	SeeA
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(654)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(654)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(674)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(674)
 msgctxt "EvoPages,SeeA"
 msgid "See A"
 msgstr "Voir A"
 
 #. Key:	SeeB
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(655)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(655)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(675)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(675)
 msgctxt "EvoPages,SeeB"
 msgid "See B"
 msgstr "Voir B"
 
 #. Key:	KeepIt
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(656)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(656)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(676)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(676)
 msgctxt "EvoPages,KeepIt"
 msgid "Keep this result"
 msgstr "Garder ce résultat"
 
 #. Key:	Settle
-#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(675)
-#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(675)
+#. SourceLocation:	Source/evolutionEditor/Private/EvoPagesBuilder.cpp(695)
+#: Source/evolutionEditor/Private/EvoPagesBuilder.cpp(695)
 msgctxt "EvoPages,Settle"
 msgid "Settle twin colonies"
 msgstr "Poser des colonies jumelles"

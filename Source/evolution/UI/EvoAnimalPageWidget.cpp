@@ -1,6 +1,9 @@
 // Evolution — sheet of an animal.
 
 #include "UI/EvoAnimalPageWidget.h"
+#include "Save/EvoAlbum.h"
+#include "UI/EvoObserveWidget.h"
+#include "UI/EvoAlbumViewWidget.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
@@ -45,6 +48,7 @@ void UEvoAnimalPageWidget::NativeConstruct()
 	if (UButton* One = Named<UButton>(TEXT("TabButton"), 2)) { One->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab2); }
 	if (UButton* One = Named<UButton>(TEXT("TabButton"), 3)) { One->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab3); }
 	for (int32 I = 0; I < MaxRelatives; ++I) { if (UEvoIdButton* One = Named<UEvoIdButton>(TEXT("Kin"), I)) { One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleKin); } }
+	for (int32 I = 0; I < MaxShots; ++I) { if (UEvoIdButton* One = Named<UEvoIdButton>(TEXT("Shot"), I)) { One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleShot); } }
 	for (int32 I = 0; I < MaxNear; ++I) { if (UEvoIdButton* One = Named<UEvoIdButton>(TEXT("Near"), I)) { One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleKin); } }
 	Super::NativeConstruct();
 	ApplyTab();
@@ -254,11 +258,29 @@ void UEvoAnimalPageWidget::ReadLife(const FSubject& One)
 		SetText(LifeNumbers, bNumbers ? FText::Format(LOCTEXT("Lived", "lived {0} s"), FMath::RoundToInt(FMath::Max(Died - Born, 0.f))) : FText::GetEmpty());
 	}
 
-	// ---- Those around it now: the closest relatives within a few cells
+	// ---- Its photographs, the last ones, in the order of its life
+	Shots = UEvoAlbumViewWidget::FindOf(*this, Creature, MaxShots);
+	SetShown(ShotsPart, !Shots.IsEmpty());
+	UEvoAlbumSubsystem* Album = UEvoAlbumSubsystem::Get(this);
+	for (int32 I = 0; I < MaxShots; ++I)
+	{
+		UEvoIdButton* Button = Named<UEvoIdButton>(TEXT("Shot"), I);
+		const FEvoPhotoCard* Card = Shots.IsValidIndex(I) ? Album->Find(Shots[I]) : nullptr;
+		SetShown(Named<UWidget>(TEXT("ShotBox"), I), Card != nullptr);
+		if (!Button || !Card) { continue; }
+		Button->Id = Shots[I];
+		if (UImage* Picture = Named<UImage>(TEXT("ShotPicture"), I)) { UEvoAlbumViewWidget::Fill(*Picture, Album->GetPicture(Shots[I], false), 314.f / 150.f); }
+		SetText(Named<UTextBlock>(TEXT("ShotText"), I), FText::Format(LOCTEXT("ShotWhen", "{0}, {1}"), EvoTell::Capital(UEvoObserveWidget::SayHour(Card->Hour, false)), EvoTell::When(*Simulation, Card->Seconds, Card->Cell)));
+	}
+
+	// ---- Without any, those around it now: the closest relatives within a few cells. Once it is gone, those it leaves.
 	Near.Reset();
 	if (One.Living) { EvoTell::Kin(*Simulation, *One.Living, Near); }
-	SetShown(NearPart, One.Living && !Near.IsEmpty());
-	SetShown(NearNone, One.Living && Near.IsEmpty());
+	else { for (const int32 Child : Family.Children) { if (Near.Num() < MaxNear && Simulation->FindCreature(Life.Ids[Child])) { Near.Add(Life.Ids[Child]); } } }
+	SetShown(AroundPart, Shots.IsEmpty() && (One.Living || !Near.IsEmpty()));
+	SetText(AroundTitle, One.Living ? LOCTEXT("AroundIt", "Close to it now") : LOCTEXT("LeftBehind", "Those it leaves"));
+	SetShown(NearPart, !Near.IsEmpty());
+	SetShown(NearNone, Near.IsEmpty());
 	for (int32 I = 0; I < MaxNear; ++I)
 	{
 		UWidget* Whole = Named<UWidget>(TEXT("NearBox"), I);
@@ -719,6 +741,12 @@ void UEvoAnimalPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaTi
 			if (auto* Frame = Cast<UCanvasPanelSlot>(Column->Slot)) { Frame->SetPosition(FVector2D(Left, Frame->GetPosition().Y)); }
 		}
 	}
+}
+
+void UEvoAnimalPageWidget::HandleShot(int32 Number)
+{
+	const AEvoPlayerController* Controller = GetEvoController();
+	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowPhotos(Number); }
 }
 
 void UEvoAnimalPageWidget::HandleFollow()

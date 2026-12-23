@@ -58,7 +58,11 @@ public:
 	bool IsObserving() const { return bObserving; }
 	class UEvoObserveWidget* GetObserve() const { return Observe; }
 	/** To the photographs of the player. */
-	UFUNCTION() void ShowPhotos();
+	/** The album (0), or one of its photographs in large. While one watches: the observation is taken up again afterwards. */
+	void ShowPhotos(int32 Number = 0);
+	UFUNCTION() void HandleAlbum();
+	/** The player goes somewhere else: the observation left for a page does not come back. */
+	void ForgetObservation() { bObserveAgain = false; }
 	UFUNCTION() void LeaveObservation() { if (bObserving) { ToggleObservation(); } }
 
 	/** Opens a family of tools or the lenses above the bottom line; the same again closes it. Lets go of a tool of another family. */

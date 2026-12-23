@@ -12,6 +12,7 @@
 #include "UI/EvoResearchTell.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalCardWidget.h"
+#include "UI/EvoCollectionViewWidget.h"
 #include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoSpeciesPageWidget.h"
 #include "UI/EvoBannerWidget.h"
@@ -92,7 +93,7 @@ void UEvoHUDWidget::NativeConstruct()
 	for (UWidget* Piece : { static_cast<UWidget*>(AxisHandle.Get()), AxisPill.Get() }) { ShowAs(Piece, false); }
 	for (UEvoUserWidget* Read : TArray<UEvoUserWidget*>{ ObjectivePanel, Line, Line->GetSpecies() }) { Read->FollowParent(); }
 	Observe->OnLeave.AddUniqueDynamic(this, &ThisClass::LeaveObservation);
-	Observe->OnAlbum.AddUniqueDynamic(this, &ThisClass::ShowPhotos);
+	Observe->OnAlbum.AddUniqueDynamic(this, &ThisClass::HandleAlbum);
 	ApplyShelf();
 	Super::NativeConstruct();
 	for (UEvoPageWidget* Page : GetPages()) { Page->OnChanged.AddUniqueDynamic(this, &ThisClass::ApplyEdges); }
@@ -592,22 +593,30 @@ void UEvoHUDWidget::UpdateSigns(const FEvoProjector& View, TArray<FEvoAimLine>& 
 
 void UEvoHUDWidget::ToggleObservation()
 {
+	const bool bAgain = bObserveAgain;
 	bObserving = !bObserving;
 	if (bObserving)
 	{
+		bObserveAgain = false;
 		ClosePages();
 		CloseShelf();
 		if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
-		Observe->Enter();
+		Observe->Enter(bAgain);
 	}
 	else { Observe->Leave(); }
 	ApplyEdges();
 }
 
-void UEvoHUDWidget::ShowPhotos()
+void UEvoHUDWidget::HandleAlbum() { ShowPhotos(Observe->GetLastPhoto()); }
+
+void UEvoHUDWidget::ShowPhotos(int32 Number)
 {
+	const bool bWatching = bObserving;
 	LeaveObservation();
 	ShowBook(EEvoBookPage::Collection);
+	Book->GetCollection()->ShowPhotos(Number);
+	Book->RefreshNow();
+	bObserveAgain |= bWatching;
 }
 
 // ------------------------------------------------------------------------------------------------ Mouse
@@ -807,7 +816,7 @@ void UEvoHUDWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 	// The great moments wait for the world to be on screen, one after the other.
 	if (!IsPageOpen() && BirthPage->IsPending()) { BirthPage->Settle(); }
 	if (!IsPageOpen() && SilencePage->IsDue()) { ShowSilence(); }
-	if (bObserveAgain && !IsPageOpen() && !BirthPage->IsPending()) { bObserveAgain = false; if (!bObserving) { ToggleObservation(); } }
+	if (bObserveAgain && !IsPageOpen() && !BirthPage->IsPending()) { if (!bObserving) { ToggleObservation(); } bObserveAgain = false; }
 	if (const AEvoPlayerController* Controller = bObserving ? GetEvoController() : nullptr) { Observe->Watch(GetMouse(), Controller->IsInputKeyDown(EKeys::RightMouseButton) || Controller->IsInputKeyDown(EKeys::MiddleMouseButton) || Controller->IsInputKeyDown(EKeys::LeftMouseButton)); }
 	UpdateNews();
 	UpdateWorld(Geometry, InDeltaTime);

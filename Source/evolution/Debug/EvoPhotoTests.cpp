@@ -12,10 +12,16 @@
 #include "Planet/EvoSkyEnvironment.h"
 #include "Save/EvoAlbum.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "UI/EvoAlbumViewWidget.h"
+#include "UI/EvoAnimalPageWidget.h"
+#include "UI/EvoBookWidget.h"
+#include "UI/EvoCollectionViewWidget.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoNames.h"
 #include "UI/EvoObserveWidget.h"
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
+#include "Debug/EvoInterfaceTests.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -38,6 +44,74 @@ namespace EvoPhotoTests
 		double Sum = 0.;
 		for (int64 I = From; I < To; ++I) { Sum += FMath::Abs(A[I].R - B[I].R) + FMath::Abs(A[I].G - B[I].G) + FMath::Abs(A[I].B - B[I].B); }
 		return To > From ? Sum / (3. * (To - From)) : 0.;
+	}
+
+	/** The album inside the collection: whole pictures, words that are neither cut nor lost, sizes, files. */
+	static void CheckAlbum(const UEvoHUDWidget& HUD, const UEvoAlbumSubsystem& Album, const UEvoSimulationSubsystem& Sim, const FString& Mode, const FString& First, const FString& Second, TFunctionRef<void(const FString&)> Fail)
+	{
+		const UEvoCollectionViewWidget* Collection = HUD.GetBook()->GetCollection();
+		const UEvoAlbumViewWidget* View = Collection->GetAlbum();
+		const TArray<FEvoPhotoCard>& All = Album.GetPhotos();
+		if (!HUD.GetBook()->IsOpen() || !Collection->IsVisible() || !Collection->ShowsPhotos() || !View->IsVisible()) { Fail(TEXT("the album is not on the screen")); return; }
+		if (Collection->GetWidgetFromName(TEXT("CasesPart"))->IsVisible()) { Fail(TEXT("the cases are still there")); }
+		auto Is = [View](const TCHAR* Name) { return View->GetWidgetFromName(Name)->IsVisible(); };
+		auto Said = [View](const TCHAR* Name) { return Cast<UTextBlock>(View->GetWidgetFromName(Name))->GetText().ToString(); };
+		const FSlateRect Screen = HUD.GetCachedGeometry().GetRenderBoundingRect();
+		int32 Words = 0;
+		if (!EvoInterfaceTests::CheckWords(*View, Screen, Words) || Words < 2) { Fail(FString::Printf(TEXT("words cut, lost or one over another (%d)"), Words)); }
+		if (Mode == TEXT("empty"))
+		{
+			if (!All.IsEmpty() || !Is(TEXT("EmptyPart")) || Is(TEXT("ListPart")) || Is(TEXT("LargePart")) || !View->GetSummary().IsEmpty()) { Fail(TEXT("an empty album says so")); }
+			return;
+		}
+		if (Mode == TEXT("list"))
+		{
+			const int32 Wanted = FCString::Atoi(*First);
+			if (All.Num() != Wanted || View->GetShown() != 0 || !Is(TEXT("ListPart")) || Is(TEXT("LargePart")) || Is(TEXT("EmptyPart"))) { Fail(FString::Printf(TEXT("%d photographs, %d expected"), All.Num(), Wanted)); return; }
+			if (!View->GetSummary().ToString().Contains(FString::FromInt(Wanted))) { Fail(TEXT("the book counts something else")); }
+			int32 Without = 0;
+			for (int32 I = 0; I < View->GetListed().Num(); ++I)
+			{
+				const auto* Picture = Cast<UImage>(View->GetWidgetFromName(*FString::Printf(TEXT("PhotoPicture%d"), I)));
+				const auto* Texture = Picture->IsVisible() ? Cast<UTexture2D>(Picture->GetBrush().GetResourceObject()) : nullptr;
+				Without += !Texture;
+				const FVector2D Drawn = Picture->GetCachedGeometry().GetLocalSize();
+				if (!Texture) { continue; }
+				// Never stretched: the part that is drawn has the shape of its place.
+				const FBox2f Part = Picture->GetBrush().GetUVRegion();
+				const double Own = double(Texture->GetSizeX()) * Part.GetSize().X / FMath::Max(double(Texture->GetSizeY()) * Part.GetSize().Y, 1.);
+				if (FMath::Abs(Own - Drawn.X / FMath::Max(Drawn.Y, 1.)) > 0.03) { Fail(FString::Printf(TEXT("photograph %d is stretched (%.2f in %.2f)"), I, Own, Drawn.X / FMath::Max(Drawn.Y, 1.))); }
+			}
+			if (Without > 0) { Fail(FString::Printf(TEXT("%d photographs without a picture"), Without)); }
+			if (Is(TEXT("ListPager")) != (View->GetNumPages() > 1) || (Second == TEXT("pages")) != (View->GetNumPages() > 1)) { Fail(FString::Printf(TEXT("%d pages"), View->GetNumPages())); }
+			UE_LOG(LogEvolution, Display, TEXT("  album: %d photographs, %d on this page of %d, \"%s\""), All.Num(), View->GetListed().Num(), View->GetNumPages(), *View->GetSummary().ToString());
+			return;
+		}
+		if (Mode == TEXT("gone"))
+		{
+			// One less than expected so far, and nothing of it left on the disk.
+			--Expected;
+			TArray<FString> Files;
+			IFileManager::Get().FindFiles(Files, *(Album.GetFolder() / TEXT("*.*")), true, false);
+			if (All.Num() != Expected || Files.Num() != 2 * Expected) { Fail(FString::Printf(TEXT("%d photographs and %d files, %d expected"), All.Num(), Files.Num(), Expected)); }
+			return;
+		}
+		const FEvoPhotoCard* Card = Album.Find(View->GetShown());
+		if (!Card || !Is(TEXT("LargePart"))) { Fail(TEXT("no photograph in large")); return; }
+		const auto* Picture = Cast<UImage>(View->GetWidgetFromName(TEXT("LargePicture")));
+		const auto* Texture = Picture->IsVisible() ? Cast<UTexture2D>(Picture->GetBrush().GetResourceObject()) : nullptr;
+		const FGeometry& Frame = View->GetWidgetFromName(TEXT("LargeFrame"))->GetCachedGeometry();
+		const FVector2D Size = Frame.GetLocalSize();
+		if (!Texture || Texture->GetSizeX() != Card->Width || Texture->GetSizeY() != Card->Height) { Fail(FString::Printf(TEXT("the picture is not the whole one (%d for %d)"), Texture ? int32(Texture->GetSizeX()) : 0, Card->Width)); }
+		if (FMath::Abs(Size.X / FMath::Max(Size.Y, 1.) - double(Card->Width) / Card->Height) > 0.02) { Fail(TEXT("the picture is stretched")); }
+		const FSlateRect Place = Frame.GetRenderBoundingRect();
+		if (!FSlateRect::IsRectangleContained(Screen, Place)) { Fail(TEXT("the picture goes out of the screen")); }
+		if (Said(TEXT("LargeTitle")) != Card->Title.ToString() || Said(TEXT("LargeLine")) != Card->Line.ToString()) { Fail(TEXT("the words of another one")); }
+		if (Is(TEXT("QuestionPart")) != (Mode == TEXT("asking")) || Is(TEXT("ActionPart")) == (Mode == TEXT("asking"))) { Fail(TEXT("orders and question together")); }
+		if (Mode == TEXT("large") && First == TEXT("who") && (!Is(TEXT("WhoPart")) || !UEvoAlbumViewWidget::IsKnown(Sim, *Card) || !Said(TEXT("WhoText")).Contains(EvoNames::Of(Card->Creature).ToString()))) { Fail(TEXT("its animal cannot be met")); }
+		if (Mode == TEXT("large") && First == TEXT("far") && (!Is(TEXT("WhoPart")) || UEvoAlbumViewWidget::IsKnown(Sim, *Card) || !Said(TEXT("WhoText")).Contains(Card->PlanetName.ToString()))) { Fail(FString::Printf(TEXT("\"%s\" does not lead to its planet"), *Said(TEXT("WhoText")))); }
+		if (Mode == TEXT("large") && First == TEXT("nobody") && Is(TEXT("WhoPart"))) { Fail(FString::Printf(TEXT("\"%s\" leads somewhere"), *Said(TEXT("WhoText")))); }
+		UE_LOG(LogEvolution, Display, TEXT("  album: photograph %04d in large, %.0f x %.0f, \"%s\", \"%s\""), Card->Number, Size.X, Size.Y, *Said(TEXT("WhereText")), *Said(TEXT("WhoText")));
 	}
 
 	static bool Check(UWorld* World, const TArray<FString>& Args, FString& Why)
@@ -139,11 +213,34 @@ namespace EvoPhotoTests
 			if (Were != Are || Are.IsEmpty()) { Fail(FString::Printf(TEXT("%d photographs instead of %d"), Are.Num(), Were.Num())); }
 			if (!Album->GetFolder().Contains(TEXT("EvoScript"))) { Fail(TEXT("a script writes in the album of the player")); }
 		}
+		else if (Mode == TEXT("empty") || Mode == TEXT("list") || Mode == TEXT("large") || Mode == TEXT("asking") || Mode == TEXT("gone")) { CheckAlbum(*HUD, *Album, *Sim, Mode, First, Args.IsValidIndex(2) ? Args[2] : FString(), Fail); }
+		else if (Mode == TEXT("full"))
+		{
+			// No room left: said on the screen, nothing written, nothing thrown away.
+			if (!Album->IsFull() || Album->GetPhotos().Num() != Expected || Observe->IsShooting() || Observe->GetLastPhoto() != 0 || !Observe->GetSaid().ToString().Contains(FString::FromInt(UEvoAlbumSubsystem::MaxPhotos))) { Fail(FString::Printf(TEXT("%d photographs, \"%s\""), Album->GetPhotos().Num(), *Observe->GetSaid().ToString())); }
+		}
+		else if (Mode == TEXT("sheet"))
+		{
+			// The photographs of the animal on its sheet, in the order of its life, each with its picture.
+			const UEvoAnimalPageWidget* Sheet = HUD->GetAnimalPage();
+			const TArray<int32>& Shots = Sheet->GetShots();
+			if (!Sheet->IsOpen() || Shots.Num() != FCString::Atoi(*First)) { Fail(FString::Printf(TEXT("%d photographs on the sheet, %s expected"), Sheet->IsOpen() ? Shots.Num() : -1, *First)); return false; }
+			for (int32 I = 0; I < Shots.Num(); ++I)
+			{
+				const FEvoPhotoCard* Card = Album->Find(Shots[I]);
+				const auto* Picture = Cast<UImage>(Sheet->GetWidgetFromName(*FString::Printf(TEXT("ShotPicture%d"), I)));
+				if (!Card || Card->Creature != Sheet->GetCreature()) { Fail(TEXT("the photograph of somebody else")); }
+				else if (I > 0 && Album->Find(Shots[I - 1])->Seconds > Card->Seconds) { Fail(TEXT("not in the order of its life")); }
+				if (!Picture || !Picture->IsVisible() || !Cast<UTexture2D>(Picture->GetBrush().GetResourceObject())) { Fail(FString::Printf(TEXT("photograph %d has no picture"), I)); }
+			}
+			const bool bAround = Sheet->GetWidgetFromName(TEXT("AroundPart"))->IsVisible();
+			if (bAround != Shots.IsEmpty()) { Fail(TEXT("photographs and relatives in the same place")); }
+		}
 		else { Fail(TEXT("unknown check")); }
 		return Why.IsEmpty();
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs CheckCommand(TEXT("evo.CheckPhoto"), TEXT("evo.CheckPhoto before|awake [animal]|asleep [animal]|hour <h>|kept [free|wide|square]|left [page]|again"),
+	static FAutoConsoleCommandWithWorldAndArgs CheckCommand(TEXT("evo.CheckPhoto"), TEXT("evo.CheckPhoto before|awake [animal]|asleep [animal]|hour <h>|kept [free|wide|square]|left [page]|again|empty|list <n> [pages]|large [who|far|nobody]|asking|gone|full|sheet <n>"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			FString Why;
@@ -152,7 +249,7 @@ namespace EvoPhotoTests
 			UE_LOG(LogEvolution, Display, TEXT("evo.CheckPhoto %s: %s"), Args.IsEmpty() ? TEXT("") : *Args[0], bOK ? TEXT("PASSED") : TEXT("FAILED"));
 		}));
 
-	static FAutoConsoleCommandWithWorldAndArgs ObserveCommand(TEXT("evo.Observe"), TEXT("evo.Observe on|off|hour <h>|free|wide|square|shoot|wake: the gestures of the observation"),
+	static FAutoConsoleCommandWithWorldAndArgs ObserveCommand(TEXT("evo.Observe"), TEXT("evo.Observe on|off|hour <h>|free|wide|square|shoot|wake|fill <n>: the gestures of the observation"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			const AEvoPlayerController* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
@@ -164,6 +261,33 @@ namespace EvoPhotoTests
 			else if (Args[0] == TEXT("hour")) { Observe->SetHour(Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : -1.f); }
 			else if (Args[0] == TEXT("shoot")) { Observe->Shoot(); }
 			else if (Args[0] == TEXT("wake")) { Observe->Wake(); }
+			else if (Args[0] == TEXT("fill"))
+			{
+				// Plain pictures from another planet, until there are that many: several pages, a full album.
+				UEvoAlbumSubsystem* Album = UEvoAlbumSubsystem::Get(World);
+				if (!Album || !UEvoProjectSettings::IsScriptedRun()) { return; }
+				Album->Settle();
+				const int32 Wanted = Args.IsValidIndex(1) ? FMath::Min(FCString::Atoi(*Args[1]), UEvoAlbumSubsystem::MaxPhotos) : 0;
+				for (int32 I = Album->GetPhotos().Num(); I < Wanted; ++I)
+				{
+					FEvoPhotoCard Card;
+					Card.Title = FText::FromString(FString::Printf(TEXT("Zefirio %d, au petit matin"), I));
+					Card.Line = FText::FromString(TEXT("Une plaine d'ailleurs, plein été, an 12"));
+					Card.PlanetName = FText::FromString(TEXT("Ailleurs"));
+					Card.GameId = 77;
+					Card.Creature = I;
+					Card.Width = I % 3 ? 640 : 360;
+					Card.Height = 360;
+					TArray<FColor> Plain;
+					Plain.SetNumUninitialized(Card.Width * Card.Height);
+					const FColor Tint = FLinearColor::MakeFromHSV8(uint8(I * 37), 120, 150).ToFColor(true);
+					for (int32 K = 0; K < Plain.Num(); ++K) { Plain[K] = (K / Card.Width / 24 + K % Card.Width / 24) % 2 ? Tint : FColor(40, 60, 64); }
+					TArray<FColor> Front = Plain;
+					Album->Add(MoveTemp(Card), MoveTemp(Plain), MoveTemp(Front), [](const FEvoPhotoCard*, const FText&) {});
+				}
+				Album->Settle();
+				Expected = Album->GetPhotos().Num();
+			}
 			else { Observe->SetFraming(Args[0] == TEXT("free") ? EEvoFraming::Free : Args[0] == TEXT("square") ? EEvoFraming::Square : EEvoFraming::Wide); }
 		}));
 }

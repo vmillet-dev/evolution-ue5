@@ -36,7 +36,8 @@ class EVOLUTION_API UEvoObserveWidget : public UEvoUserWidget
 	GENERATED_BODY()
 
 public:
-	void Enter();
+	/** bAgain: after a look at the album, with the same light. */
+	void Enter(bool bAgain = false);
 	void Leave();
 	bool IsOn() const { return bOn; }
 
@@ -69,8 +70,6 @@ public:
 	static FText SayHour(float Hour, bool bShort);
 	/** Pictograms it asks for by name (EvoStyleBuilder). */
 	static TArray<FName> GetSigns() { return { TEXT("Play"), TEXT("Pause") }; }
-	/** The picture with its two lines on it. */
-	static bool Print(const TArray<FColor>& Picture, int32 Width, int32 Height, const FText& Title, const FText& Line, TArray<FColor>& Out);
 
 	/** Number of the last photograph kept, or of none; why it was refused. */
 	int32 GetLastPhoto() const { return LastPhoto; }
@@ -134,6 +133,7 @@ private:
 	EEvoFraming Framing = EEvoFraming::Wide;
 	bool bOn = false, bAsleep = false, bShooting = false;
 	float Hour = -1.f;
+	float HourBefore = -1.f;
 	int32 Subject = INDEX_NONE;
 	FText Title, Line, Said;
 	int32 LastPhoto = 0;

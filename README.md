@@ -223,6 +223,8 @@ liseré le rappelle. Échap fige tout et ouvre le menu : garder la partie, **Mes
 **Observer et photographier.** **P** ne laisse que la planète. Choisissez un cadre, l’heure de la lumière, arrêtez le temps ou non, et
 appuyez sur le déclencheur (ou Entrée) : l’image est gardée sans interface, avec une carte postale au nom de l’animal, prête à envoyer.
 Sans la souris, tout s’efface en trois secondes. L’heure choisie n’éclaire que la photo : la vie de la planète n’en sait rien.
+**Mes photos**, dans la collection, les garde toutes, avec un clic vers l’animal ou vers sa planète ; sa fiche montre les siennes.
+Le dossier `Saved/Photos` contient les cartes postales.
 
 **Options.** Depuis le menu ou la pause : qualité de l’image et images par seconde, touches et vitesse de la souris, langue, sauvegarde automatique,
 annonces, taille du texte, couleurs des espèces pour les daltoniens, mouvements réduits, contraste. Chaque choix se voit aussitôt.

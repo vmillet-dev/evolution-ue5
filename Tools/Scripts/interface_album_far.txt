@@ -1,0 +1,46 @@
+# The album from one planet to another (step 6.2 of Docs/INTERFACE.md): a photograph taken elsewhere leads to its planet, and its numbers never name somebody of this world. Folder of the script only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_album_far
+evo.CarryScript
+wait 3
+evo.StartGame 1000
+evo.Speed 1
+evo.Skip 420
+evo.Gallery close
+evo.Speed 0
+wait 0.8
+evo.CheckPhoto before
+evo.Follow
+wait 2.5
+evo.Press P
+wait 1
+evo.Press Enter
+wait 1.5
+evo.CheckPhoto kept
+evo.Press Escape
+wait 0.8
+evo.Keep Left
+wait 0.5
+# Another planet, where somebody has the same number.
+evo.StartGame 8919
+evo.Skip 600
+evo.Keep Left
+evo.Gallery close
+evo.News clear
+evo.Speed 0
+evo.Book collection
+evo.BookAction Where 2
+wait 1.5
+evo.CheckPhoto list 1
+evo.Click Book.CollectionView.AlbumView.Photo0
+wait 1.2
+evo.CheckPhoto large far
+evo.CheckUI geometry
+evo.Shot PhotoAilleurs
+wait 0.5
+evo.Click Book.CollectionView.AlbumView.WhoButton
+wait 3
+evo.CheckMenu planets 2
+evo.CheckMenu words
+evo.Shot PlaneteDeLaPhoto
+wait 0.5
+evo.Quit

@@ -101,9 +101,29 @@ void FEvoContentBuilder::BuildPages()
 				FEvoGlass::At(Needs, Fine, 0.f, 66.f);
 				FEvoGlass::At(Life, Needs, Edge, 176.f, Inside, 122.f);
 				FEvoGlass::At(Life, W.Say(TEXT("LifeNumbers"), FText::GetEmpty(), S.Label, S.Glacier, Weight::Regular, ETextJustify::Left, Inside), Edge, 300.f);
-				Rule(Life, 346.f);
-				Title(Life, 368.f, LOCTEXT("AroundIt", "Close to it now"));
-				FEvoGlass::At(Life, W.Say(TEXT("NearNone"), LOCTEXT("NearNone", "None of its relatives is nearby."), 20.f, S.Quiet), Edge, 418.f);
+				// ---- Its photographs, when the player has taken some; otherwise those around it
+				UCanvasPanel* Shots = W.Make<UCanvasPanel>(TEXT("ShotsPart"));
+				constexpr float ShotWide = (Inside - 28.f) / 3.f;
+				for (int32 I = 0; I < 3; ++I)
+				{
+					auto* One = W.Make<UVerticalBox>();
+					UOverlay* Plate = W.Make<UOverlay>();
+					UBorder* Frame = W.Make<UBorder>();
+					Frame->SetBrush(UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(S.Ivory, 0.05f), S.GlassRadius));
+					FEvoGlass::Stretch(Plate->AddChildToOverlay(Frame));
+					FEvoGlass::Put(Plate, W.Bar(*Numbered(TEXT("ShotPicture"), I), 10.f, 10.f, FLinearColor::White), HAlign_Fill, VAlign_Fill);
+					F::AddV(One, W.Size(Plate, ShotWide, 150.f));
+					F::AddV(One, Shrinks(W, nullptr, W.Say(*Numbered(TEXT("ShotText"), I), FText::GetEmpty(), S.Label, S.Ivory), ShotWide - 12.f), FMargin(0, 7, 0, 0), HAlign_Left);
+					UEvoIdButton* Shot = PressId(W, *Numbered(TEXT("Shot"), I), One);
+					if (UButtonSlot* Fill = Cast<UButtonSlot>(One->Slot)) { Fill->SetHorizontalAlignment(HAlign_Fill); Fill->SetVerticalAlignment(VAlign_Top); }
+					FEvoGlass::At(Shots, W.Size(Shot, ShotWide, 184.f, *Numbered(TEXT("ShotBox"), I)), Edge + I * (ShotWide + 14.f), 350.f);
+				}
+				F::AddCanvas(Life, Shots, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+				UCanvasPanel* Around = W.Make<UCanvasPanel>(TEXT("AroundPart"));
+				F::AddCanvas(Life, Around, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+				Rule(Around, 346.f);
+				Title(Around, 368.f, LOCTEXT("AroundIt", "Close to it now"), TEXT("AroundTitle"));
+				FEvoGlass::At(Around, W.Say(TEXT("NearNone"), LOCTEXT("NearNone", "None of its relatives is nearby."), 20.f, S.Quiet), Edge, 418.f);
 				auto* Near = W.Make<UHorizontalBox>(TEXT("NearPart"));
 				for (int32 I = 0; I < 5; ++I)
 				{
@@ -115,7 +135,7 @@ void FEvoContentBuilder::BuildPages()
 					F::AddH(One, Words);
 					F::AddH(Near, One, FMargin(0, 0, 26, 0));
 				}
-				FEvoGlass::At(Life, Near, Edge, 416.f);
+				FEvoGlass::At(Around, Near, Edge, 416.f);
 				Rule(Life, 548.f);
 				Title(Life, 572.f, LOCTEXT("SoFar", "Its life so far"));
 				UCanvasPanel* Along = W.Make<UCanvasPanel>();

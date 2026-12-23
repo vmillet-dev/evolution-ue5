@@ -2,6 +2,7 @@
 
 #include "UI/EvoCollectionViewWidget.h"
 #include "UI/EvoAimWidget.h"
+#include "UI/EvoAlbumViewWidget.h"
 #include "UI/EvoChronicleTell.h"
 #include "UI/EvoFaceSubsystem.h"
 #include "UI/EvoFigure.h"
@@ -53,6 +54,7 @@ void UEvoCollectionViewWidget::NativeConstruct()
 	for (int32 I = 0; I < MaxFirsts; ++I) { if (auto* One = Named<UEvoIdButton>(TEXT("First"), I)) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleFirst); } }
 	if (auto* Here = Named<UButton>(TEXT("WhereButton"), 0)) { Here->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleHere); }
 	if (auto* All = Named<UButton>(TEXT("WhereButton"), 1)) { All->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAll); }
+	if (auto* Photos = Named<UButton>(TEXT("WhereButton"), 2)) { Photos->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePhotos); }
 	PlaceCases();
 	Super::NativeConstruct();
 }
@@ -62,6 +64,16 @@ void UEvoCollectionViewWidget::OnEntered()
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
 	if (Simulation && Simulation->GetSetup().GameId != Game) { Game = Simulation->GetSetup().GameId; Turned = 0; bAll = false; }
 }
+
+void UEvoCollectionViewWidget::ShowPhotos(int32 Number)
+{
+	bAll = false;
+	bPhotos = true;
+	AlbumView->Show(Number, true);
+}
+
+bool UEvoCollectionViewWidget::GoBack() { return bPhotos && AlbumView->GoBack(); }
+void UEvoCollectionViewWidget::OnLeft() { AlbumView->OnLeft(); }
 
 void UEvoCollectionViewWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 {
@@ -90,8 +102,9 @@ void UEvoCollectionViewWidget::PlaceCases()
 
 void UEvoCollectionViewWidget::RunAction(FName Command, int32 Value)
 {
+	if (Command == TEXT("Where")) { bAll = Value == 1; bPhotos = Value == 2; Turned = 0; AlbumView->Show(0); RefreshNow(); return; }
+	if (bPhotos) { AlbumView->RunAction(Command, Value); RefreshNow(); return; }
 	if (Command == TEXT("Turn")) { Turned = FMath::Clamp(Turned + Value, 0, GetNumPages() - 1); RefreshNow(); return; }
-	if (Command == TEXT("Where")) { bAll = Value > 0; Turned = 0; RefreshNow(); return; }
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
 	AEvoPlayerController* Controller = GetEvoController();
 	UEvoHUDWidget* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
@@ -110,6 +123,7 @@ void UEvoCollectionViewWidget::RunAction(FName Command, int32 Value)
 
 FText UEvoCollectionViewWidget::GetSummary() const
 {
+	if (bPhotos) { return AlbumView->GetSummary(); }
 	int32 Come = 0;
 	for (int32 I = 0; I < Firsts.Num(); ++I) { Come += HasSeen(I); }
 	return FText::Format(LOCTEXT("Summary", "{0} {0}|plural(one=species,other=species), {1} of {2} firsts"), SpeciesHere.Num() + Elsewhere.Num(), Come, Firsts.Num());
@@ -119,6 +133,16 @@ void UEvoCollectionViewWidget::Refresh()
 {
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld()) { return; }
+	const int32 Chosen = bPhotos ? 2 : bAll ? 1 : 0;
+	for (int32 I = 0; I < 3; ++I)
+	{
+		if (UTextBlock* Word = Named<UTextBlock>(TEXT("WhereText"), I)) { Word->SetColorAndOpacity(FSlateColor(I == Chosen ? UEvoUIStyle::Get().Ivory : UEvoUIStyle::Get().Quiet)); }
+		if (UWidget* Mark = Named<UWidget>(TEXT("WhereMark"), I)) { Mark->SetVisibility(I == Chosen ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
+	}
+	SetShown(CasesPart, !bPhotos);
+	SetShown(AlbumView, bPhotos);
+	SetShown(WherePart, !bPhotos || AlbumView->GetShown() == 0);
+	if (bPhotos) { AlbumView->RefreshNow(); return; }
 	SpeciesHere = EvoCollectionTell::Species(this, *Simulation);
 	Heroes = EvoCollectionTell::Heroes(*Simulation);
 	Firsts = EvoCollectionTell::Firsts(*Simulation);
@@ -126,11 +150,6 @@ void UEvoCollectionViewWidget::Refresh()
 	SeenElsewhere.Reset();
 	PlanetRows.Reset();
 	if (bAll) { ReadElsewhere(); }
-	for (int32 I = 0; I < 2; ++I)
-	{
-		if (UTextBlock* Word = Named<UTextBlock>(TEXT("WhereText"), I)) { Word->SetColorAndOpacity(FSlateColor((I == 1) == bAll ? UEvoUIStyle::Get().Ivory : UEvoUIStyle::Get().Quiet)); }
-		if (UWidget* Mark = Named<UWidget>(TEXT("WhereMark"), I)) { Mark->SetVisibility((I == 1) == bAll ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
-	}
 	SetText(SideTitle, bAll ? LOCTEXT("MyPlanets", "My planets") : LOCTEXT("Heroes", "The heroes"));
 	ShowCases(*Simulation);
 	if (bAll) { ShowPlanets(); } else { ShowHeroes(*Simulation); }
@@ -288,6 +307,7 @@ bool UEvoCollectionViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& Ou
 {
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld()) { return false; }
+	if (bPhotos) { return AlbumView->ReadTip(ScreenPoint, OutTip, OutAnchor); }
 	for (int32 I = 0; I < Cases.Num(); ++I)
 	{
 		const FEvoSpecies* S = Simulation->FindSpecies(Cases[I].Species);

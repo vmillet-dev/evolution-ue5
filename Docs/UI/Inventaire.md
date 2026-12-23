@@ -39,6 +39,7 @@ l’interface d’avant et restent la référence des fonctions à ne pas perdre
 | Mes planètes | Pause, menu principal, collection | Les planètes gardées et leurs moments : reprendre, copier, renommer, supprimer, remettre | `WBP_PlanetsPage`, `WBP_PlanetTile` |
 | Chargement | Seul | Le monde tel qu’on l’a quitté, une phrase de son histoire | `WBP_Loading` |
 | Observer | P, ou le menu de pause | Le monde seul ; un cadre, l’heure de la lumière, le temps et une photo légendée comme une carte postale ; tout s’efface en trois secondes, Échap ou P pour revenir | `WBP_Observe` |
+| Mes photos | Collection, fiche d’un animal, annonce d’une prise | Les photos de toutes les planètes, une en grand, son animal ou sa planète, le dossier, la supprimer | `WBP_AlbumView` |
 
 Ont disparu : le mode Disposition, qui n’enregistrait rien, la page Favoris, remplacée par les deux chiffres d’un outil, le journal permanent et
 l’inspecteur, dont chaque donnée est dans la page de l’espèce.

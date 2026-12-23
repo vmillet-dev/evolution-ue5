@@ -48,6 +48,8 @@ public:
 	bool HasNumbers() const { return bNumbers; }
 	/** Relatives shown by the family tab, in order (checks). */
 	const TArray<int32>& GetRelatives() const { return Relatives; }
+	/** Its photographs on the first tab, by number (checks). */
+	const TArray<int32>& GetShots() const { return Shots; }
 
 	/** The portrait of an animal, living or not: its own body when it is known, the grey one of its species otherwise. */
 	static void ShowPortrait(UEvoPortraitDisc& Disc, const UWidget& Context, int32 CreatureId);
@@ -69,6 +71,7 @@ protected:
 	UFUNCTION() void HandleTab2() { ShowTab(EEvoAnimalTab::Family); }
 	UFUNCTION() void HandleTab3() { ShowTab(EEvoAnimalTab::Place); }
 	UFUNCTION() void HandleKin(int32 CreatureId) { Show(CreatureId); }
+	UFUNCTION() void HandleShot(int32 Number);
 	UFUNCTION() void HandleOthers() { ++KinGroup; RefreshNow(); }
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoFigure> Figure;
@@ -88,6 +91,10 @@ protected:
 	/** "All the rest is fine", with its sign, then what is fine; or what else it feels. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> FineTitle;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> FineText;
+	/** Those close to it now (or those it leaves); in their place, its photographs when the player has taken some (Shot, ShotPicture, ShotText). */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> AroundPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> AroundTitle;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ShotsPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> NearPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NearNone;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoTimeline> LifeLine;
@@ -128,6 +135,7 @@ protected:
 private:
 	static constexpr int32 MaxNeeds = 3;
 	static constexpr int32 MaxNear = 5;
+	static constexpr int32 MaxShots = 3;
 	static constexpr int32 MaxSkills = 5;
 	static constexpr int32 MaxAssets = 3;
 	static constexpr int32 MaxFactors = 3;
@@ -180,6 +188,7 @@ private:
 
 	/** Shown by the family tab, by number of button, and the near ones of the first tab. */
 	TArray<int32> Relatives, Near;
+	TArray<int32> Shots;
 	/** Which of the relatives without a place are shown in the tree now. */
 	int32 KinGroup = 0;
 	float LastWidth = 0.f;

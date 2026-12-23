@@ -5,6 +5,7 @@
 #include "UI/EvoKeys.h"
 #include "UI/EvoNames.h"
 #include "UI/EvoPageWidget.h"
+#include "UI/EvoPostcard.h"
 #include "UI/EvoProjector.h"
 #include "UI/EvoTell.h"
 #include "UI/EvoTrack.h"
@@ -25,26 +26,10 @@
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
-#include "Engine/TextureRenderTarget2D.h"
 #include "EngineUtils.h"
 #include "Rendering/DrawElements.h"
-#include "Slate/WidgetRenderer.h"
-#include "Widgets/Images/SImage.h"
-#include "Widgets/Layout/SBox.h"
-#include "Widgets/SBoxPanel.h"
-#include "Widgets/SOverlay.h"
-#include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "EvoObserve"
-
-namespace
-{
-	/** Under the words of a photograph, and of its postcard: the lower part of it goes into the night. */
-	const FVector2f PostcardFade[] = { { 0.f, 0.f }, { 0.52f, 0.f }, { 1.f, 0.82f } };
-	const FLinearColor PostcardNight = FLinearColor::FromSRGBColor(FColor(6, 16, 19));
-	/** Shares of the height of the picture: left and bottom margins, the two lines. */
-	constexpr float PostcardMargin = 0.052f, PostcardTitle = 0.086f, PostcardLine = 0.031f;
-}
 
 void UEvoObserveWidget::NativeConstruct()
 {
@@ -57,7 +42,7 @@ void UEvoObserveWidget::NativeConstruct()
 	AlbumButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAlbum);
 	LightTrack->OnMoved.AddUniqueDynamic(this, &ThisClass::HandleLight);
 	const FVector2f Stops[] = { { 0.f, 0.f }, { 0.55f, 0.55f }, { 1.f, 0.88f } };
-	if (!ShadeTexture) { ShadeTexture = UEvoPageWidget::MakeFade(PostcardNight, Stops); }
+	if (!ShadeTexture) { ShadeTexture = UEvoPageWidget::MakeFade(EvoPostcard::NightColour(), Stops); }
 	FSlateBrush Dark = Shade->GetBrush();
 	Dark.SetResourceObject(ShadeTexture);
 	Shade->SetBrush(Dark);
@@ -67,10 +52,10 @@ void UEvoObserveWidget::NativeConstruct()
 
 // ------------------------------------------------------------------------------------------------ In and out
 
-void UEvoObserveWidget::Enter()
+void UEvoObserveWidget::Enter(bool bAgain)
 {
 	bOn = true;
-	Hour = -1.f;
+	Hour = bAgain ? HourBefore : -1.f;
 	Said = FText::GetEmpty();
 	SaidAt = -1.e9;
 	LastMouse.Reset();
@@ -98,6 +83,7 @@ void UEvoObserveWidget::Leave()
 	SetWorldBare(false);
 	// The hour of the game comes back.
 	if (AEvoSkyEnvironment* Sky = Hour >= 0.f ? GetSky() : nullptr) { Sky->HoldSun(FVector::ZeroVector, UEvoOptions::Values().bCalm ? 0.f : 0.5f); }
+	HourBefore = Hour;
 	Hour = -1.f;
 	if (AEvoPlayerController* Player = GetEvoController()) { Player->CurrentMouseCursor = EMouseCursor::Default; }
 }
@@ -315,48 +301,6 @@ int32 UEvoObserveWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Ge
 
 // ------------------------------------------------------------------------------------------------ The photograph
 
-bool UEvoObserveWidget::Print(const TArray<FColor>& Picture, int32 Width, int32 Height, const FText& InTitle, const FText& InLine, TArray<FColor>& Out)
-{
-	if (Picture.Num() != Width * Height || Width < 16 || Height < 16) { return false; }
-	UTexture2D* Front = UTexture2D::CreateTransient(Width, Height, PF_B8G8R8A8);
-	if (!Front) { return false; }
-	Front->SRGB = true;
-	Front->NeverStream = true;
-	void* Data = Front->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE);
-	FMemory::Memcpy(Data, Picture.GetData(), Picture.Num() * sizeof(FColor));
-	Front->GetPlatformData()->Mips[0].BulkData.Unlock();
-	Front->UpdateResource();
-	const UEvoUIStyle& Style = UEvoUIStyle::Get();
-	FSlateBrush Whole, Night;
-	Whole.SetResourceObject(Front);
-	Whole.ImageSize = FVector2D(Width, Height);
-	Night.SetResourceObject(UEvoPageWidget::MakeFade(PostcardNight, PostcardFade));
-	// On a square picture, the name keeps to its width.
-	const float Side = PostcardMargin * Height, Room = Width - 2.f * Side;
-	const TSharedRef<SWidget> Card = SNew(SOverlay)
-		+ SOverlay::Slot()[SNew(SImage).Image(&Whole)]
-		+ SOverlay::Slot()[SNew(SImage).Image(&Night)]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(Side, Side)
-		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()[SNew(SBox).MaxDesiredWidth(Room)[SNew(STextBlock).Text(InTitle).Font(Style.MakeFont(PostcardTitle * Height)).ColorAndOpacity(Style.Ivory).AutoWrapText(true).LineHeightPercentage(0.9f)]]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.012f * Height, 0.f, 0.f)[SNew(SBox).MaxDesiredWidth(Room)[SNew(STextBlock).Text(InLine).Font(Style.MakeFont(PostcardLine * Height)).ColorAndOpacity(Style.Ivory).AutoWrapText(true)]]
-		];
-	// Slate writes the colours of a picture itself, as on the screen; the target must not turn them a second time (the one the renderer makes does).
-	UTextureRenderTarget2D* Target = NewObject<UTextureRenderTarget2D>(GetTransientPackage());
-	Target->ClearColor = FLinearColor::Black;
-	Target->InitCustomFormat(Width, Height, PF_B8G8R8A8, true);
-	Target->UpdateResourceImmediate(true);
-	FWidgetRenderer Renderer(true);
-	Renderer.DrawWidget(Target, Card, FVector2D(Width, Height), 0.f, false);
-	FTextureRenderTargetResource* Resource = Target->GameThread_GetRenderTargetResource();
-	FReadSurfaceDataFlags Flags(RCM_UNorm);
-	Flags.SetLinearToGamma(false);
-	if (!Resource || !Resource->ReadPixels(Out, Flags) || Out.Num() != Width * Height) { return false; }
-	for (FColor& One : Out) { One.A = 255; }
-	return true;
-}
-
 void UEvoObserveWidget::Shoot()
 {
 	UEvoPhotoSubsystem* Photos = UEvoPhotoSubsystem::Get(this);
@@ -418,7 +362,7 @@ void UEvoObserveWidget::Shoot()
 			There->Wake();
 			There->RefreshNow();
 		};
-		if (!Kept || !Print(Picture, W, H, Card.Title, Card.Line, Front)) { End(nullptr, LOCTEXT("NoPicture", "No picture could be taken now.")); return; }
+		if (!Kept || !EvoPostcard::Print(Picture, W, H, Card.Title, Card.Line, Front)) { End(nullptr, LOCTEXT("NoPicture", "No picture could be taken now.")); return; }
 		Kept->Add(MoveTemp(Card), MoveTemp(Picture), MoveTemp(Front), End);
 	});
 	if (!bShooting) { LastPhoto = 0; Tell(LOCTEXT("NoPicture", "No picture could be taken now.")); }

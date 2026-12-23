@@ -4,6 +4,7 @@
 
 #include "Components/WrapBox.h"
 #include "UI/EvoAimWidget.h"
+#include "UI/EvoAlbumViewWidget.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoChronicleViewWidget.h"
 #include "UI/EvoCollectionViewWidget.h"
@@ -254,6 +255,93 @@ void FEvoContentBuilder::BuildBook()
 		}
 	}
 
+	// ---------------------------------------------------------------- The photographs of the player, inside the collection
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_AlbumView")), UEvoAlbumViewWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			// ---- All of them: a picture and the two lines of its postcard (the code gives sizes and places)
+			UCanvasPanel* List = W.Make<UCanvasPanel>(TEXT("ListPart"));
+			for (int32 I = 0; I < UEvoAlbumViewWidget::MaxThumbs; ++I)
+			{
+				auto* One = W.Make<UVerticalBox>();
+				UOverlay* Plate = W.Make<UOverlay>();
+				UBorder* Frame = W.Make<UBorder>();
+				Frame->SetBrush(UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(S.Ivory, 0.05f), S.GlassRadius));
+				FEvoGlass::Stretch(Plate->AddChildToOverlay(Frame));
+				FEvoGlass::Put(Plate, W.Bar(*Numbered(TEXT("PhotoPicture"), I), 10.f, 10.f, FLinearColor::White), HAlign_Fill, VAlign_Fill);
+				F::AddV(One, W.Size(Plate, 0.f, 200.f, *Numbered(TEXT("PhotoPlate"), I)));
+				F::AddV(One, Shrinks(W, nullptr, W.Say(*Numbered(TEXT("PhotoTitle"), I), FText::GetEmpty(), 20.f, S.Ivory, Weight::Medium)), FMargin(2, 7, 2, 0), HAlign_Left);
+				F::AddV(One, Shrinks(W, nullptr, W.Say(*Numbered(TEXT("PhotoLine"), I), FText::GetEmpty(), S.Caption, S.Quiet)), FMargin(2, 0, 2, 0), HAlign_Left);
+				UEvoIdButton* Photo = PressId(W, *Numbered(TEXT("Photo"), I), One);
+				if (UButtonSlot* Fill = Cast<UButtonSlot>(One->Slot)) { Fill->SetHorizontalAlignment(HAlign_Fill); Fill->SetVerticalAlignment(VAlign_Top); }
+				FButtonStyle Look = Photo->GetStyle();
+				Look.Normal = UEvoUIStyle::MakeBox(FLinearColor::Transparent, S.GlassRadius);
+				Look.Hovered = Look.Pressed = UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(S.Ivory, 0.07f), S.GlassRadius);
+				Look.NormalPadding = Look.PressedPadding = FMargin(0.f);
+				Photo->SetStyle(Look);
+				F::AddCanvas(List, W.Size(Photo, 356.f, 262.f, *Numbered(TEXT("PhotoBox"), I)), LeftTop, FVector2D(0.f, 0.f), FMargin(40.f + 370.f * (I % 5), 128.f + 282.f * (I / 5), 0.f, 0.f), true);
+			}
+			auto* Pager = W.Make<UHorizontalBox>(TEXT("ListPager"));
+			F::AddH(Pager, W.PressSign(TEXT("ListBefore"), TEXT("Back"), 24.f), FMargin(0, 0, 16, 0));
+			F::AddH(Pager, W.Say(TEXT("ListPage"), FText::GetEmpty(), S.Label, S.Quiet));
+			F::AddH(Pager, W.PressSign(TEXT("ListAfter"), TEXT("Next"), 24.f), FMargin(16, 0, 0, 0));
+			F::AddCanvas(List, Pager, RightTop, FVector2D(1.f, 0.f), FMargin(-40.f, 1014.f, 0.f, 0.f), true);
+			F::AddCanvas(Root, List, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+
+			// ---- Nothing yet: how to take the first one
+			auto* Empty = W.Make<UVerticalBox>(TEXT("EmptyPart"));
+			F::AddV(Empty, W.Sign(nullptr, TEXT("Camera"), 72.f, UEvoUIStyle::WithAlpha(S.Quiet, 0.55f)), FMargin(0.f), HAlign_Center);
+			F::AddV(Empty, W.Say(nullptr, LOCTEXT("NoPhoto", "No photograph yet"), 40.f, S.Ivory, Weight::Regular, ETextJustify::Center), FMargin(0, 18, 0, 0), HAlign_Center);
+			F::AddV(Empty, W.Say(nullptr, LOCTEXT("NoPhotoHow", "Watch the planet, choose a frame and a light: each picture comes here with the name of the animal, the place and the season."), S.Body, S.Quiet, Weight::Regular, ETextJustify::Center, 620.f),
+				FMargin(0, 10, 0, 26), HAlign_Center);
+			auto* Watch = W.Make<UHorizontalBox>();
+			F::AddH(Watch, W.Say(nullptr, LOCTEXT("WatchPlanet", "Watch the planet"), S.Body, S.Ivory, Weight::Medium), FMargin(0, 0, 14, 0));
+			F::AddH(Watch, W.KeyCap(FText::GetEmpty(), nullptr, TEXT("WatchKeyText")));
+			F::AddV(Empty, W.Size(W.Press(TEXT("WatchButton"), Watch, EEvoButtonLook::Line, FMargin(22.f, 0.f)), 0.f, 52.f), FMargin(0.f), HAlign_Center);
+			F::AddCanvas(Root, Empty, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 0.f, 0.f, 0.f), true);
+
+			// ---- One of them, as large as the page allows
+			UCanvasPanel* Large = W.Make<UCanvasPanel>(TEXT("LargePart"));
+			UBorder* Ground = W.Make<UBorder>();
+			Ground->SetBrush(UEvoUIStyle::MakeBox(S.Night.CopyWithNewOpacity(1.f), 0.f));
+			Ground->SetVisibility(ESlateVisibility::Visible);
+			F::AddCanvas(Large, Ground, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f, 93.f, 0.f, 0.f), false);
+			UOverlay* Card = W.Make<UOverlay>(TEXT("LargeFrame"));
+			FEvoGlass::Stretch(Card->AddChildToOverlay(W.Bar(TEXT("LargePicture"), 10.f, 10.f, FLinearColor::White)));
+			FEvoGlass::Stretch(Card->AddChildToOverlay(W.Bar(TEXT("LargeNight"), 10.f, 10.f, FLinearColor::White)));
+			auto* Words = W.Make<UVerticalBox>(TEXT("LargeWords"));
+			UTextBlock* Title = W.Say(TEXT("LargeTitle"), FText::GetEmpty(), 74.f, S.Ivory);
+			Title->SetLineHeightPercentage(0.9f);
+			F::AddV(Words, Title);
+			F::AddV(Words, W.Say(TEXT("LargeLine"), FText::GetEmpty(), 27.f, S.Ivory), FMargin(0, 10, 0, 0));
+			FEvoGlass::Put(Card, Words, HAlign_Left, VAlign_Bottom, FMargin(45.f, 0.f, 0.f, 45.f));
+			F::AddCanvas(Large, Card, CentreTop, FVector2D(0.5f, 0.f), FMargin(0.f, 118.f, 1540.f, 866.f), false);
+			F::AddCanvas(Large, W.PressSign(TEXT("LargeBefore"), TEXT("Back"), 32.f, EEvoButtonLook::Quiet, 64.f), FAnchors(0.f, 0.5f), FVector2D(0.f, 0.5f), FMargin(20.f, 12.f, 0.f, 0.f), true);
+			F::AddCanvas(Large, W.PressSign(TEXT("LargeAfter"), TEXT("Next"), 32.f, EEvoButtonLook::Quiet, 64.f), FAnchors(1.f, 0.5f), FVector2D(1.f, 0.5f), FMargin(-20.f, 12.f, 0.f, 0.f), true);
+			F::AddCanvas(Large, W.PressSign(TEXT("LargeClose"), TEXT("Close"), 28.f, EEvoButtonLook::Quiet, 52.f), RightTop, FVector2D(1.f, 0.f), FMargin(-26.f, 110.f, 0.f, 0.f), true);
+			F::AddCanvas(Large, W.Say(TEXT("WhereText"), FText::GetEmpty(), S.Label, S.Quiet), FAnchors(0.f, 1.f), FVector2D(0.f, 0.5f), FMargin(48.f, -46.f, 0.f, 0.f), true);
+			auto* Orders = W.Make<UHorizontalBox>(TEXT("ActionPart"));
+			UWidget* Who = W.PressText(TEXT("WhoButton"), FText::GetEmpty(), EEvoButtonLook::Solid, 0.f, 48.f, 0.f, TEXT("WhoText"));
+			auto* WhoPart = W.Make<UHorizontalBox>(TEXT("WhoPart"));
+			F::AddH(WhoPart, Who, FMargin(0, 0, 12, 0));
+			F::AddH(Orders, WhoPart);
+			F::AddH(Orders, W.PressText(TEXT("FolderButton"), LOCTEXT("OpenFolder", "Open the folder"), EEvoButtonLook::Line), FMargin(0, 0, 12, 0));
+			F::AddH(Orders, W.PressText(TEXT("DeleteButton"), LOCTEXT("TakeAway", "Take it away"), EEvoButtonLook::Line));
+			F::AddCanvas(Large, Orders, FAnchors(1.f, 1.f), FVector2D(1.f, 0.5f), FMargin(-40.f, -46.f, 0.f, 0.f), true);
+			auto* Question = W.Make<UHorizontalBox>(TEXT("QuestionPart"));
+			F::AddH(Question, W.Say(TEXT("QuestionText"), FText::GetEmpty(), S.Body, S.Ivory), FMargin(0, 0, 24, 0));
+			F::AddH(Question, W.PressText(TEXT("KeepButton"), LOCTEXT("KeepIt", "Keep it"), EEvoButtonLook::Solid), FMargin(0, 0, 12, 0));
+			F::AddH(Question, W.PressText(TEXT("EraseButton"), LOCTEXT("EraseIt", "Yes, take it away"), EEvoButtonLook::Line, 0.f, 48.f, 0.f, nullptr, &S.Ember));
+			F::AddCanvas(Large, Question, FAnchors(1.f, 1.f), FVector2D(1.f, 0.5f), FMargin(-40.f, -46.f, 0.f, 0.f), true);
+			F::AddCanvas(Root, Large, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+
 	// ---------------------------------------------------------------- Collection (board "Collection")
 	{
 		FEvoGlass W(PagePath(TEXT("WBP_CollectionView")), UEvoCollectionViewWidget::StaticClass());
@@ -261,6 +349,7 @@ void FEvoContentBuilder::BuildBook()
 		{
 			const UEvoUIStyle& S = W.S;
 			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			UCanvasPanel* Cases = W.Make<UCanvasPanel>(TEXT("CasesPart"));
 			// ---- A case per species: its animal on the floor, its name, its number
 			constexpr float Middle = 131.f, Floor = 234.f, Wide = 240.f;
 			for (int32 I = 0; I < UEvoCollectionViewWidget::MaxCases; ++I)
@@ -282,17 +371,17 @@ void FEvoContentBuilder::BuildBook()
 				Look.Hovered = Look.Pressed = UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(S.Ivory, 0.05f), S.GlassRadius, UEvoUIStyle::WithAlpha(S.Ivory, 0.5f), 1.f);
 				Look.NormalPadding = Look.PressedPadding = FMargin(0.f);
 				Case->SetStyle(Look);
-				F::AddCanvas(Root, W.Size(Case, 262.f, 400.f, *Numbered(TEXT("CaseBox"), I)), LeftTop, FVector2D(0.f, 0.f), FMargin(40.f + 274.f * (I % 5), 128.f + 424.f * (I / 5), 0.f, 0.f), true);
+				F::AddCanvas(Cases, W.Size(Case, 262.f, 400.f, *Numbered(TEXT("CaseBox"), I)), LeftTop, FVector2D(0.f, 0.f), FMargin(40.f + 274.f * (I % 5), 128.f + 424.f * (I / 5), 0.f, 0.f), true);
 			}
 			auto* Pager = W.Make<UHorizontalBox>(TEXT("Pager"));
 			F::AddH(Pager, W.PressSign(TEXT("BeforeButton"), TEXT("Back"), 24.f), FMargin(0, 0, 16, 0));
 			F::AddH(Pager, W.Say(TEXT("PageText"), FText::GetEmpty(), S.Label, S.Quiet));
 			F::AddH(Pager, W.PressSign(TEXT("AfterButton"), TEXT("Next"), 24.f), FMargin(16, 0, 0, 0));
-			F::AddCanvas(Root, Pager, LeftTop, FVector2D(1.f, 0.f), FMargin(1398.f, 1014.f, 0.f, 0.f), true);
-			auto* Where = W.Make<UHorizontalBox>();
+			F::AddCanvas(Cases, Pager, LeftTop, FVector2D(1.f, 0.f), FMargin(1398.f, 1014.f, 0.f, 0.f), true);
+			auto* Where = W.Make<UHorizontalBox>(TEXT("WherePart"));
 			F::AddH(Where, PageTab(W, 0, LOCTEXT("ThisPlanet", "This planet"), 48.f, 20.f, TEXT("Where")));
 			F::AddH(Where, PageTab(W, 1, LOCTEXT("AllPlanets", "All my planets"), 48.f, 20.f, TEXT("Where")));
-			F::AddCanvas(Root, Where, LeftTop, FVector2D(0.f, 0.f), FMargin(22.f, 1014.f, 0.f, 0.f), true);
+			F::AddH(Where, PageTab(W, 2, LOCTEXT("MyPhotographs", "My photographs"), 48.f, 20.f, TEXT("Where")));
 
 			// ---- Those the planet remembers
 			UCanvasPanel* Side = W.Make<UCanvasPanel>(TEXT("SidePart"));
@@ -336,7 +425,10 @@ void FEvoContentBuilder::BuildBook()
 				F::AddCanvas(Side, W.Size(First, 44.f, 44.f, *Numbered(TEXT("FirstBox"), I)), LeftTop, FVector2D(0.f, 0.f), FMargin(32.f + 54.f * (I % 7), 570.f + 52.f * (I / 7), 0.f, 0.f), true);
 			}
 			F::AddCanvas(Side, W.Say(TEXT("NextText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, 368.f), LeftTop, FVector2D(0.f, 0.f), FMargin(32.f, 738.f, 0.f, 0.f), true);
-			F::AddCanvas(Root, W.Size(Side, 440.f, 912.f), RightTop, FVector2D(1.f, 0.f), FMargin(-40.f, 128.f, 0.f, 0.f), true);
+			F::AddCanvas(Cases, W.Size(Side, 440.f, 912.f), RightTop, FVector2D(1.f, 0.f), FMargin(-40.f, 128.f, 0.f, 0.f), true);
+			F::AddCanvas(Root, Cases, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Root, Where, LeftTop, FVector2D(0.f, 0.f), FMargin(22.f, 1014.f, 0.f, 0.f), true);
+			F::AddCanvas(Root, W.Child(ClassOf(TEXT("WBP_AlbumView")), TEXT("AlbumView")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			W.SetRoot(Root);
 			W.Finish();
 		}

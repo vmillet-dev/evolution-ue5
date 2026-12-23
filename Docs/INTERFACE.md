@@ -668,7 +668,7 @@ Pièges :
 - Les photos vont dans un dossier du joueur, avec une petite fiche. Borner leur nombre ; en supprimer une demande confirmation.
 
 - [x] **6.1, à montrer.** Cadre, lumière, temps arrêté ou non, prise sans interface. *(captures envoyées le 23/12)*
-- [ ] 6.2 L'album : onglet « Mes photos » de la collection, photos sur la fiche de l'animal.
+- [x] 6.2 L'album : onglet « Mes photos » de la collection, photos sur la fiche de l'animal.
 - [ ] 6.3 Clore la refonte.
 
 *Fait (6.1) :* **P** ne laisse que le monde (`UEvoObserveWidget`, `WBP_Observe`) : plus d'énergie, de recensement, de nouvelles ni de fiche. En bas, trois cadres (libre, 16:9, carré), le déclencheur (ou Entrée), l'heure de la lumière et le temps ; dans le cadre, la légende telle qu'elle
@@ -680,3 +680,10 @@ l'interface ne tombe sur une photo. Demander un outil, une lentille ou le livre 
 *Écarts :* l'annonce « Gardée dans vos photos » n'est pas sur la planche ; elle passe au-dessus du cadre, cinq secondes. La photo a la finesse de l'écran : 1368 × 770 en 16:9 sur un écran 1080, l'écran entier en cadre libre.
 *Vérifié :* `-Checks interface_photo` dans cinq formes d'écran (`evo.CheckPhoto` : ce qui reste à l'écran, le soleil à l'heure demandée, les deux fichiers relus et comparés, tout rendu en sortant, l'album relu depuis le disque) ; `camera_photo.txt` et `camera_check.txt` : une partie photographiée sous toutes les
 heures finit avec l'empreinte d'une partie sans image. *Mesuré* (`interface_photo_cost.txt`, 2 000 animaux) : 3,4 ms par image en observant, 3,7 dans le jeu ; une photo coûte une seule image de 21 ms, l'écriture se fait ailleurs.
+
+*Fait (6.2) :* troisième choix au bas de la collection, « Mes photos » (`UEvoAlbumViewWidget`, `WBP_AlbumView`) : celles de toutes les planètes, les dernières d'abord, quinze par page sur un écran 1920. Un clic l'ouvre en grand, telle que sa carte postale. De là : voir l'animal, ouvrir le dossier, la supprimer après une question. Un album
+vide dit comment prendre la première photo et y mène. La fiche d'un animal montre ses trois dernières photos, dans l'ordre de sa vie (planche `FicheAnimal`) ; un clic les ouvre dans l'album.
+*Règles choisies :* sur la fiche, les photos prennent la place de « Tout près de lui », que l'onglet « Sa famille » dit aussi. Une photo prise sur une autre planète mène à cette planète. Un numéro d'animal ne vaut que dans sa partie et à son époque : après un retour en arrière, le même numéro peut être celui d'un autre, et la photo ne le nomme pas
+(`UEvoAlbumViewWidget::IsKnown`). Un pas en arrière ramène d'où l'on vient : la liste, la fiche, ou l'observation avec la même lumière.
+*Corrigé en route :* la fiche d'un animal mort gardait le titre « Tout près de lui » au-dessus du vide ; elle montre ceux qu'il laisse, ou rien.
+*Vérifié :* `-Checks interface_album` dans cinq formes d'écran (album vide, photo en grand, question, fichiers retirés du disque, fiche, plusieurs pages, album plein à 200) et `-Checks interface_album_far` (d'une planète à l'autre) ; seize suites voisines. *Mesuré* (`interface_photo_cost`) : 3,5 ms par image, album ou photo en grand, à 2 000 animaux.

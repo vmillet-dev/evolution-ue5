@@ -9,6 +9,7 @@
 
 class UButton;
 class UEvoAimWidget;
+class UEvoAlbumViewWidget;
 class UTextBlock;
 
 /**
@@ -26,7 +27,13 @@ public:
 	virtual void ShowEntry(int32 Entry) override { Turned = FMath::Max(Entry, 0); }
 	virtual void OnEntered() override;
 	virtual FText GetSummary() const override;
-	/** Species, Hero, First (a case, a row or a disc by its place), Turn (-1, 1), Where (0: this planet, 1: all of them). */
+	/** The album, or one of its photographs in large (its number), asked for from elsewhere. */
+	void ShowPhotos(int32 Number);
+	bool ShowsPhotos() const { return bPhotos; }
+	UEvoAlbumViewWidget* GetAlbum() const { return AlbumView; }
+	virtual bool GoBack() override;
+	virtual void OnLeft() override;
+	/** Species, Hero, First (a case, a row or a disc by its place), Turn (-1, 1), Where (0: this planet, 1: all of them, 2: the photographs; those have orders of their own). */
 	virtual void RunAction(FName Command, int32 Value) override;
 	/** Between the cases and the choice of the planets. */
 	virtual FVector2D GetBannerPlace() const override { return FVector2D(40., 955.); }
@@ -63,7 +70,13 @@ protected:
 	UFUNCTION() void HandleAfter() { RunAction(TEXT("Turn"), 1); }
 	UFUNCTION() void HandleHere() { RunAction(TEXT("Where"), 0); }
 	UFUNCTION() void HandleAll() { RunAction(TEXT("Where"), 1); }
+	UFUNCTION() void HandlePhotos() { RunAction(TEXT("Where"), 2); }
 
+	/** Cases, heroes and firsts; or the photographs. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> CasesPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoAlbumViewWidget> AlbumView;
+	/** The choice between the three: a photograph in large takes its place. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> WherePart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> Pager;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> PageText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> BeforeButton;
@@ -90,6 +103,7 @@ private:
 	/** Planets of the panel. */
 	TArray<uint32> PlanetRows;
 	bool bAll = false;
+	bool bPhotos = false;
 	TArray<FCase> Cases;
 	TArray<FEvoHero> Heroes;
 	TArray<FEvoFirstSeen> Firsts;

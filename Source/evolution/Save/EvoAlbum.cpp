@@ -17,7 +17,7 @@
 namespace EvoPhotoFile
 {
 	/** At the head of a photograph: sizes of what follows (card, small picture, whole picture), and their print. */
-	struct FHead
+	struct FPhotoHead
 	{
 		uint32 Mark = 0x48505645u; // "EVPH"
 		uint32 Format = 1;
@@ -27,15 +27,15 @@ namespace EvoPhotoFile
 		/** Of everything above. */
 		uint32 HeadPrint = 0;
 	};
-	static_assert(sizeof(FHead) == 32, "a head of 32 bytes");
+	static_assert(sizeof(EvoPhotoFile::FPhotoHead) == 32, "a head of 32 bytes");
 
-	static uint32 PrintOf(const FHead& Head) { return EvoStore::Print(TConstArrayView<uint8>(reinterpret_cast<const uint8*>(&Head), sizeof(FHead) - sizeof(uint32))); }
+	static uint32 PrintOf(const FPhotoHead& Head) { return EvoStore::Print(TConstArrayView<uint8>(reinterpret_cast<const uint8*>(&Head), sizeof(EvoPhotoFile::FPhotoHead) - sizeof(uint32))); }
 
-	static bool ReadHead(const TArray<uint8>& Bytes, FHead& Out)
+	static bool ReadHead(const TArray<uint8>& Bytes, FPhotoHead& Out)
 	{
-		if (Bytes.Num() < int32(sizeof(FHead))) { return false; }
-		FMemory::Memcpy(&Out, Bytes.GetData(), sizeof(FHead));
-		return Out.Mark == FHead().Mark && Out.HeadPrint == PrintOf(Out) && Out.CardSize < 65536u && Out.SmallSize < 64u << 20 && Out.WholeSize < 64u << 20;
+		if (Bytes.Num() < int32(sizeof(EvoPhotoFile::FPhotoHead))) { return false; }
+		FMemory::Memcpy(&Out, Bytes.GetData(), sizeof(EvoPhotoFile::FPhotoHead));
+		return Out.Mark == FPhotoHead().Mark && Out.HeadPrint == PrintOf(Out) && Out.CardSize < 65536u && Out.SmallSize < 64u << 20 && Out.WholeSize < 64u << 20;
 	}
 
 	static TArray<uint8> Compress(const TArray<FColor>& Pixels, int32 Width, int32 Height, int32 Quality)
@@ -67,9 +67,9 @@ namespace EvoPhotoFile
 	static bool ReadCard(const FString& Path, FEvoPhotoCard& Out)
 	{
 		TArray<uint8> Bytes;
-		FHead Head;
-		if (!EvoStore::ReadHead(Path, sizeof(FHead), Bytes) || !ReadHead(Bytes, Head) || !EvoStore::ReadHead(Path, sizeof(FHead) + Head.CardSize, Bytes) || Bytes.Num() != int32(sizeof(FHead) + Head.CardSize)) { return false; }
-		return EvoPack::Unpack(TArray<uint8>(Bytes.GetData() + sizeof(FHead), Head.CardSize), Out) && Out.Number > 0;
+		EvoPhotoFile::FPhotoHead Head;
+		if (!EvoStore::ReadHead(Path, sizeof(EvoPhotoFile::FPhotoHead), Bytes) || !ReadHead(Bytes, Head) || !EvoStore::ReadHead(Path, sizeof(EvoPhotoFile::FPhotoHead) + Head.CardSize, Bytes) || Bytes.Num() != int32(sizeof(EvoPhotoFile::FPhotoHead) + Head.CardSize)) { return false; }
+		return EvoPack::Unpack(TArray<uint8>(Bytes.GetData() + sizeof(EvoPhotoFile::FPhotoHead), Head.CardSize), Out) && Out.Number > 0;
 	}
 
 	static FText Say(const EvoStore::FResult& Result)
@@ -78,7 +78,6 @@ namespace EvoPhotoFile
 	}
 }
 
-using EvoPhotoFile::FHead;
 
 UEvoAlbumSubsystem* UEvoAlbumSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -174,7 +173,7 @@ void UEvoAlbumSubsystem::Add(FEvoPhotoCard Card, TArray<FColor>&& Picture, TArra
 		EvoStore::FResult Result;
 		if (!Whole.IsEmpty() && !Small.IsEmpty() && !Front.IsEmpty())
 		{
-			FHead Head;
+			EvoPhotoFile::FPhotoHead Head;
 			Head.CardSize = Sheet.Num();
 			Head.SmallSize = Small.Num();
 			Head.WholeSize = Whole.Num();
@@ -219,9 +218,9 @@ UTexture2D* UEvoAlbumSubsystem::GetPicture(int32 Number, bool bWhole)
 	{
 		TSharedPtr<FPicture> Out = MakeShared<FPicture>();
 		TArray<uint8> Bytes;
-		FHead Head;
-		const bool bRead = EvoStore::ReadHead(Path, sizeof(FHead), Bytes) && EvoPhotoFile::ReadHead(Bytes, Head) && (bWhole ? EvoStore::Read(Path, Bytes) : EvoStore::ReadHead(Path, sizeof(FHead) + Head.CardSize + Head.SmallSize, Bytes));
-		const int64 From = int64(sizeof(FHead)) + Head.CardSize + (bWhole ? Head.SmallSize : 0), Size = bWhole ? Head.WholeSize : Head.SmallSize;
+		EvoPhotoFile::FPhotoHead Head;
+		const bool bRead = EvoStore::ReadHead(Path, sizeof(EvoPhotoFile::FPhotoHead), Bytes) && EvoPhotoFile::ReadHead(Bytes, Head) && (bWhole ? EvoStore::Read(Path, Bytes) : EvoStore::ReadHead(Path, sizeof(EvoPhotoFile::FPhotoHead) + Head.CardSize + Head.SmallSize, Bytes));
+		const int64 From = int64(sizeof(EvoPhotoFile::FPhotoHead)) + Head.CardSize + (bWhole ? Head.SmallSize : 0), Size = bWhole ? Head.WholeSize : Head.SmallSize;
 		FImage Image;
 		if (bRead && Bytes.Num() >= From + Size && FImageUtils::DecompressImage(Bytes.GetData() + From, Size, Image))
 		{
