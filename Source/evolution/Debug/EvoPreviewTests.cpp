@@ -11,6 +11,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoPlanetPreview.h"
 #include "Planet/EvoPlanetSliders.h"
+#include "Planet/EvoPlanetTerrainComponent.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoComponentsWidget.h"
@@ -340,6 +341,7 @@ namespace EvoPreviewTests
 					Sorted.Sort();
 					UE_LOG(LogEvolution, Display, TEXT("evo.WorldCost: started in %.1f ms; first frames %s... worst %.1f, median %.1f, %d frames"), Run->Start, *First, Sorted.Last(), Sorted[Sorted.Num() / 2], Sorted.Num());
 				}
+				if (Run->Frame >= 0) { for (TObjectIterator<UEvoPlanetTerrainComponent> It; It; ++It) { if (It->GetWorld() == Weak.Get()) { UE_LOG(LogEvolution, Display, TEXT("  ground %08x, seed %d"), It->GetGeometryPrint(), Run->Seed); } } }
 				if (Run->Left-- <= 0) { UE_LOG(LogEvolution, Display, TEXT("evo.WorldCost: done")); return false; }
 				FEvoGameSetup Setup = Now->GetSetup();
 				Setup.Seed = Run->Seed = Run->Seed + 1;

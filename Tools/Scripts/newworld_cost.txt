@@ -1,0 +1,18 @@
+# Interface refresh, lot 4 (step 4.5): what a slider costs while it moves, the real planet on the whole screen, then at rest. Alone on the machine, at the size of a 1440p screen.
+#   .\Tools\CaptureUI.ps1 -Checks newworld_cost -Height 1440
+evo.CarryScript
+wait 2
+evo.ToMenu
+wait 6
+r.VSync 0
+evo.Click FirstButton
+wait 3
+evo.NewWorld slide water 0.9 3
+wait 4
+evo.NewWorld slide warmth 0.05 3
+wait 4
+evo.NewWorld slide relief 1 3
+wait 4
+evo.NewWorld slide relief 1 2
+wait 3
+evo.Quit

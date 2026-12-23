@@ -1,0 +1,117 @@
+# One capture per board of the fourth lot (around the game), in the same evening of play (step 4.6 of Docs/INTERFACE.md). Folder of the script only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_boards4
+evo.CarryScript
+wait 3
+# Four planets of their own, then the one that is played: forests, shores, a few species.
+evo.StartGame 1000
+evo.Skip 420
+evo.Gallery close
+evo.ViewHerd 0.12
+wait 2
+evo.Keep Left
+evo.StartGame 2026
+evo.Skip 700
+evo.Gallery close
+evo.ViewHerd 0.12
+wait 2
+evo.Keep Left
+evo.StartGame 8919
+evo.Skip 600
+evo.Keep First Premiers nageurs
+evo.Skip 60
+evo.Keep Left
+evo.StartGame 64352
+evo.Skip 200
+evo.Keep Era Le temps des troupeaux
+evo.Skip 300
+evo.Keep BeforeCold Avant le grand froid
+evo.Skip 100
+evo.Keep First Premiers nageurs
+evo.Skip 100
+evo.Keep BeforeChange
+evo.Skip 220
+evo.Keep Born Les Pimatel
+evo.Skip 60
+evo.Gallery close
+evo.News clear
+evo.Speed 1
+evo.ViewHerd 0.12
+wait 2.5
+evo.Press Escape
+wait 0.6
+evo.Click SaveButton
+wait 0.5
+evo.Click OptionsButton
+wait 2.5
+evo.CheckMenu options 0
+evo.Shot Options
+wait 0.4
+evo.Click OptionTab1
+wait 0.5
+evo.CheckMenu options 1
+evo.Shot OptionsTouches
+wait 0.4
+evo.Click OptionTab2
+wait 0.5
+evo.CheckMenu options 2
+evo.Shot OptionsJeu
+wait 0.4
+evo.Click OptionTab3
+wait 2
+evo.CheckMenu options 3
+evo.Shot OptionsLecture
+wait 0.4
+evo.Press Escape
+wait 0.5
+evo.Click PlanetsButton
+wait 4
+evo.CheckMenu planets 4
+evo.CheckMenu words
+evo.Shot Sauvegardes
+wait 0.4
+# To another planet, seen as it was left.
+evo.HoldJourney 1
+evo.MyPlanets pick 1
+wait 1
+evo.MyPlanets ask
+evo.Click GoButton
+wait 2
+evo.CheckMenu loading
+evo.Shot Chargement
+wait 0.4
+evo.HoldJourney 0
+wait 6
+evo.CheckMenu there
+evo.Press Escape
+wait 0.5
+evo.Click MainMenuButton
+wait 7
+evo.CheckMenu menu
+evo.CheckMenu words
+evo.Shot MenuPrincipal
+wait 0.4
+evo.Click NewGameButton
+wait 3
+evo.CheckMenu newworld
+evo.CheckMenu words
+evo.Shot NouveauMonde
+wait 0.4
+# A challenge already lost once: the record to beat.
+evo.NewGameMenu Glaciation start
+wait 9
+evo.Skip 1830
+evo.Gallery close
+evo.News clear
+wait 1
+evo.Press Escape
+wait 0.6
+evo.Click MainMenuButton
+wait 7
+evo.Click ChallengesButton
+wait 3
+evo.CheckMenu challenges
+evo.CheckMenu card Glaciation again
+evo.CheckMenu words
+evo.Shot Defis
+wait 0.4
+evo.Quit

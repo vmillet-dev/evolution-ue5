@@ -1744,7 +1744,7 @@ Premier lot fusionné dans `main` le 22/12/2026. Lots suivants, d'une traite sur
 - [ ] Lot 4 : plusieurs planètes gardées, menu principal, options, nouvelle planète et défis. *(en cours : plusieurs planètes et leurs moments sont gardés sans jamais toucher à ce qui est bon, sans à-coup ; l'aperçu d'une planète
   suit ses curseurs ; « Mes planètes » depuis la pause, le menu et la collection, et un chargement qui montre le monde tel qu'on l'a quitté ; le menu principal, avec la planète
   quittée qui vit derrière lui ; les options, avec leurs touches et leurs palettes ;
-  une nouvelle planète que l'on façonne sous ses yeux, deux mondes de plus et les affiches des défis.)*
+  une nouvelle planète, la vraie, que l'on façonne sous ses yeux, deux mondes de plus et les affiches des défis.)*
 - [ ] Lot 5 : grands moments (naissance d'une espèce, planète éteinte, fin d'un défi).
 - [ ] Lot 6 : mode Observer et photos.
 

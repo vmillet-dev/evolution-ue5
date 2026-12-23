@@ -31,8 +31,8 @@ struct FEvoWorldChoice
 };
 
 /**
- * The planet is the form: painted from other threads (UEvoPlanetPreview), it changes as the sliders move and turns under the hand; the small ones below are painted too.
- * Nothing is begun before "Give life". The page belongs to the main menu.
+ * The planet is the form: the real one, on the whole screen, still and without anybody, changes as the sliders move and turns under the hand; the small ones below are painted.
+ * Nothing is begun before "Give life". The page belongs to the main menu, whose planet it borrows (AEvoMenuGameMode).
  */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoNewWorldPageWidget : public UEvoPageWidget
@@ -43,9 +43,9 @@ public:
 	/** Planets shown at once below; the others with the arrows. */
 	static constexpr int32 MaxTiles = 7;
 
-	/** The planet in the middle. False: painted, as decided in Docs/INTERFACE.md (lot 4). True: the real one, borrowed from the menu (AEvoMenuGameMode) and begun again at each change. */
+	/** The planet in the middle. True: the real one, begun again at each change (chosen by the owner). False: painted from other threads, plainer, for a machine that cannot follow. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "New planet")
-	bool bRealPlanet = false;
+	bool bRealPlanet = true;
 
 	/** The world described, before its first day: the one that is painted, or the one on the screen (null: none yet). */
 	const UEvoSimulationSubsystem* GetShown() const;

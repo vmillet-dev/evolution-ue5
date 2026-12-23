@@ -1,4 +1,4 @@
-# Interface refresh, lot 4 (step 4.5): a new planet. The painted one follows the sliders, its code gives it back, and the game begins on the very same.
+# Interface refresh, lot 4 (step 4.5): a new planet. The real one, borrowed from the menu, follows the sliders, its code gives it back, and the game begins on the very same.
 #   .\Tools\CaptureUI.ps1 -Checks interface_newworld
 evo.CarryScript
 wait 2
@@ -14,7 +14,7 @@ evo.CheckMenu newworld Generated
 evo.CheckMenu words
 evo.Shot NouveauMonde
 wait 0.5
-# Under the hand, the planet is painted several times a second; put back, a slider gives the world its own numbers again.
+# Under the hand, the planet changes many times a second; put back, a slider gives the world its own numbers again.
 evo.NewWorld slide water 0.85 1
 wait 2.2
 evo.CheckMenu newworld Generated
@@ -93,14 +93,14 @@ evo.CheckMenu menu first
 evo.CheckMenu words
 evo.Click FirstButton
 wait 2
-# The other planet in the middle, the real one (off by default), then the painting again.
-evo.NewWorld real 1
+# The painted planet in the middle (off by default), then the real one again.
+evo.NewWorld real 0
 wait 2
 evo.CheckMenu newworld Generated
 evo.CheckMenu words
-evo.Shot New_Real
+evo.Shot New_Painted
 wait 0.5
-evo.NewWorld real 0
+evo.NewWorld real 1
 wait 2.5
 evo.CheckMenu newworld Generated
 evo.NewWorld code Plain-321-w55h40

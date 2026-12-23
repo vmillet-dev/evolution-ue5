@@ -32,6 +32,9 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	/** Index in UEvoSimulationSubsystem::GetHeatmapLayers() (0 = biomes). */
+	/** Of every vertex and triangle as they were built (checks). */
+	uint32 GetGeometryPrint() const;
+
 	void SetHeatmapLayer(int32 LayerIndex);
 	int32 GetHeatmapLayer() const { return HeatmapLayer; }
 
@@ -173,7 +176,8 @@ private:
 
 	AEvoPlanet* GetPlanet() const;
 	void RebuildSurface(const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes, TArray<int32>* OutDirtyChunks);
-	void BuildChunkGeometry(int32 Chunk, const FEvoHexGrid& Grid);
+	/** Vertices of these chunks: the cells are shared between threads by small groups, whatever the chunk. */
+	void BuildChunks(TConstArrayView<int32> Dirty, const FEvoHexGrid& Grid);
 	void ComputeCellColors();
 	/** Blends the cell colours into the vertices of these chunks and sends the chunks that look different. */
 	void ApplyColors(int32 FirstChunk, int32 LastChunk);
