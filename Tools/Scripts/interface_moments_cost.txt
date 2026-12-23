@@ -1,0 +1,24 @@
+# Cost of the pages of the end of a challenge and of the silence, time stopped: each page, then the world alone from the same height. Under a minute, alone on the machine:
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\interface_moments_cost.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.FreeEvolution 0
+evo.Challenge Glaciation 1810
+wait 5
+evo.FrameCost 3 0 0
+wait 6.5
+evo.Gallery close
+wait 1
+evo.FrameCost 3 0 0
+wait 6.5
+evo.StartGame 8919
+evo.Speed 0
+evo.Skip 60
+evo.Gallery close
+evo.EndBy Catastrophe
+wait 6
+evo.CheckMoment silence
+evo.FrameCost 3 0 0
+wait 6.5
+evo.Quit

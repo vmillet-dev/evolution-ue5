@@ -1,0 +1,50 @@
+# Interface refresh, lot 5: one capture per board, kept in Docs/UI/Lot5: NaissanceMonde, Naissance, PlaneteMorte, DefiGagne, DefiPerdu. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_boards5
+evo.CarryScript
+wait 3
+evo.StartGame 2026
+evo.Speed 1
+evo.UntilSplit Any 25 5
+wait 3
+evo.CheckMoment scene
+evo.CheckUI geometry
+evo.Shot NaissanceMonde
+wait 0.5
+evo.Click MeetButton
+wait 2.5
+evo.CheckMoment meeting
+evo.CheckUI geometry
+evo.Shot Naissance
+wait 0.5
+evo.Press Escape
+wait 0.4
+evo.Gallery close
+evo.StartGame 2026
+evo.Speed 0
+evo.Skip 900
+evo.Gallery close
+evo.Keep Kept
+wait 1
+evo.Winter -14 70
+evo.Skip 500
+evo.Gallery close
+wait 6
+evo.CheckMoment silence
+evo.CheckUI geometry
+evo.Shot PlaneteMorte
+wait 0.5
+evo.Gallery close
+evo.FreeEvolution 0
+evo.Challenge Glaciation 1810
+wait 4
+evo.CheckMoment verdict lost
+evo.CheckUI geometry
+evo.Shot DefiPerdu
+wait 0.5
+evo.Challenge Glaciation 1800 24757 care
+wait 4
+evo.CheckMoment verdict won
+evo.CheckUI geometry
+evo.Shot DefiGagne
+wait 0.5
+evo.Quit

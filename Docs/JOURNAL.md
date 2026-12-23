@@ -819,3 +819,4 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   commandes `evo.Winter`, `evo.EndBy`. Onze suites voisines sans échec.
 - **23/12/2026, interface 5.3, la fin d'un défi.** Une scène, un chiffre, une phrase, et le tournant avec son lien vers la chronique (`EvoEndTell::ReadVerdict`, `UEvoVerdictPageWidget`). Vérifié sur de vraies parties : le long hiver perdu d'un animal (39 sur 40) et gagné (51), le refuge, l'archipel,
   une défaite où il ne reste personne. Scripts `interface_verdict`, `interface_verdict_others`.
+- **23/12/2026, interface 5.4, clôture du lot 5.** Script `interface_boards5.txt` (cinq planches) et `interface_moments_cost.txt`. 43 suites sans échec, `saves.txt`, `planets.txt`, `landmarks.txt`, `setup.txt`, banc identique à I34 ; 3,8 ms par image avec la fin d'un défi. Sauvegardes du propriétaire identiques.

@@ -269,7 +269,11 @@ et les événements de la partie. Il signale les occasions et les dangers sans m
 
 La page **Défis** du menu propose **Le long hiver**, **L’archipel** et **Le dernier refuge**, avec leur record à battre.
 Leurs objectifs, restrictions, coûts et éventuels plafonds de recherche
-s’affichent avant le départ. Consultez **Partie** pour le résultat et les records par graine.
+s’affichent avant le départ. À la fin, un seul chiffre dit s’il est gagné, une phrase ce qui a manqué, et **Revoir le
+tournant** ouvre la chronique au moment où tout s’est joué. Réessayer ou continuer librement est à un clic.
+
+**Quand le dernier animal meurt**, la planète se tait. Le jeu nomme le dernier, montre la chute de sa première cause à la
+fin, et laisse toujours une porte : revenir à un moment gardé avant elle, semer une vie nouvelle, ou recommencer ici.
 
 ## Commandes
 

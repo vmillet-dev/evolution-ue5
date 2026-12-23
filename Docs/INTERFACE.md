@@ -629,7 +629,7 @@ Pièges :
 - [x] **5.1, à montrer.** Une espèce est née : la scène, puis la rencontre.
 - [x] 5.2 La planète s'est tue.
 - [x] 5.3 La fin d'un défi, gagné ou perdu.
-- [ ] 5.4 Clore.
+- [x] 5.4 Clore.
 
 *Fait (5.1) :* `UEvoBirthPageWidget` (`WBP_BirthPage`, arbre dans `EvoMomentsBuilder.cpp`), ouverte par `UEvoHUDWidget::ShowBirth` à chaque naissance majeure. **La scène** : le temps ralentit, la caméra va au premier de la lignée et tourne autour de lui jusqu'à le voir de trois quarts
 (`AEvoOrbitCameraPawn::FollowClose`), les arbres qui le cacheraient s'écartent, trois anneaux se posent au sol. **La rencontre** : l'animal en grand, son nom à choisir (« Un autre » a son propre tirage, `EvoNames::OfSpecies`), sa mère à côté de lui, trois différences en mots. Entrée valide, le temps repart à la vitesse
@@ -653,6 +653,10 @@ la première porte qui existe est la seule lumière.
 *Chaque but dit ce qu'il compte* (`UEvoObjective::Measure`, `GetCounted`, `GetMissing`) : animaux, descendants, terres, espèces. Les mots d'une victoire sont des données du défi (`WonTitle`, `WonLine`).
 *Écarts avec les planches :* « Le printemps est revenu » serait faux, le froid de ce défi ne repart pas : « Le froid n'a pas gagné ». La raison d'une défaite est mesurée (dernière minute, naissances et morts depuis le sommet, nombre qui montait encore), et la piste concrète est l'endroit où les survivants tiennent le mieux. « Continuer librement » s'ajoute en haut à gauche d'une défaite, comme la fiche le demande.
 *Vérifié* sur de vraies parties : `-Checks interface_verdict` (cinq formes d'écran) rejoue le long hiver perdu d'un animal, 39 sur 40, puis gagné ; `interface_verdict_others` les deux autres défis et une défaite où il ne reste personne. Les nombres sont recomptés à part, contre les courbes des espèces. Treize suites voisines passent, comme `setup.txt` et `edition`.
+
+*Fait (5.4) :* les cinq planches du lot se refont d'un coup par `-Checks interface_boards5` ; elles sont dans [Docs/UI/Lot5](UI/Lot5), et les paires planche et jeu dans `Saved/UI/lot-5`. Contrôles : 43 suites sans échec, dont les planches du lot dans cinq formes d'écran ; anciennes sauvegardes, pannes de disque et repères ; `setup`, `edition`,
+`camera_check` ; banc identique à `I34`. *Mesuré* (`interface_moments_cost`) : 3,8 ms par image avec la fin d'un défi, 3,7 au même endroit une fois fermée, 3,2 avec la planète silencieuse.
+*Reste au propriétaire :* dire si la scène d'une naissance lui convient à ×100, où elles se suivent : elle s'arrête sur chacune quand l'option « Arrêter le temps » est active, et passe seule sinon.
 
 ### Lot 6 : Observer et les photos
 

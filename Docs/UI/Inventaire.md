@@ -56,6 +56,8 @@ Troisième lot, le livre : [recherche](Lot3/Recherche.jpg) · [un palier atteint
 Quatrième lot, hors partie : [mes planètes](Lot4/Sauvegardes.jpg) · [chargement](Lot4/Chargement.jpg) · [menu principal](Lot4/MenuPrincipal.jpg) · options : [image](Lot4/Options.jpg), [touches](Lot4/OptionsTouches.jpg),
 [jeu](Lot4/OptionsJeu.jpg), [lecture](Lot4/OptionsLecture.jpg) · [nouvelle planète](Lot4/NouveauMonde.jpg) · [défis](Lot4/Defis.jpg).
 
+Cinquième lot, les grands moments : une espèce est née, [la scène](Lot5/NaissanceMonde.jpg) puis [la rencontre](Lot5/Naissance.jpg) · [la planète s’est tue](Lot5/PlaneteMorte.jpg) · fin d’un défi, [gagné](Lot5/DefiGagne.jpg) ou [perdu](Lot5/DefiPerdu.jpg).
+
 Contrôles et captures : `.\Tools\CaptureUI.ps1 -Checks interface_hud` (et `interface_tools`, `interface_find`, `interface_animal`, `interface_lenses`, `interface_news`, `interface_leave`,
 `interface`, `interface_species`, `interface_locked`, `interface_portraits`, `interface_sheet`, `interface_kind`, `interface_tree`, `interface_compare`, `interface_research`, `interface_ideas`,
 `interface_chronicle`, `interface_collection`, `interface_planet`, `interface_planets`, `interface_menu`, `interface_options`, `interface_newworld`, `interface_challenges`, `interface_birth`, `interface_silence`, `interface_silence_again`, `interface_verdict`, `interface_verdict_others`), avec `-Large`, `-Width 1440` ou `-Culture en -Height 720`.
