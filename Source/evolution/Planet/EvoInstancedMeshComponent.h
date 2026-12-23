@@ -35,9 +35,13 @@ public:
 	/** Applies evo.IndirectLighting (comparisons), or the setting the mesh was made with. */
 	void ApplyIndirectLighting();
 
-	/** Rewrites the instances: the count, then consecutive blocks, then the end. Only what is shown, or was, is uploaded. */
-	void BeginWrite(int32 Count, int32 NumCustomFloats);
-	void Write(TArrayView<FInstancedStaticMeshInstanceData> Instances, TConstArrayView<float> CustomData);
+	/**
+	 * Rewrites the instances: the count, then consecutive blocks, then the end. Only what is shown, or was, is uploaded. bMotion: each block also says
+	 * where its instances were last frame (same order). Without it the engine takes instances that move for the still ground behind them, and the
+	 * temporal anti-aliasing smears them.
+	 */
+	void BeginWrite(int32 Count, int32 NumCustomFloats, bool bMotion = false);
+	void Write(TArrayView<FInstancedStaticMeshInstanceData> Instances, TConstArrayView<float> CustomData, TConstArrayView<FMatrix> Previous = TConstArrayView<FMatrix>());
 	void EndWrite();
 	/** The same in one block, from transforms. */
 	void WriteAll(const TArray<FTransform>& Transforms, TConstArrayView<float> CustomData, int32 NumCustomFloats);
@@ -51,6 +55,8 @@ private:
 	/** Instances shown by the last write (the others are collapsed), and where the current write has got to. */
 	int32 NumShown = 0;
 	int32 Cursor = 0;
+	/** The instances have a previous transform each (PerInstancePrevTransform). */
+	bool bTracksMotion = false;
 	EEvoInstanceFamily Family = EEvoInstanceFamily::Creatures;
 	bool bWantsIndirectLighting = false;
 };

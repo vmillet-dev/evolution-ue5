@@ -2,6 +2,7 @@
 // the skeleton built as the renderer builds it, and its contacts measured (slip, penetration, joint limits, jerk).
 
 #include "Core/EvoTypes.h"
+#include "Creatures/EvoCreatureMotion.h"
 #include "Creatures/EvoCreatureSkeleton.h"
 #include "Creatures/EvoLayerMoves.h"
 #include "Creatures/EvoCreatureVisualSet.h"
@@ -38,6 +39,9 @@ namespace EvoGaitTests
 
 	/** Thresholds of the instruction (7C, C3): slip and penetration in limb lengths. */
 	static constexpr float MaxSlipP95 = 0.03f, MaxDepthP95 = 0.02f, MaxDepth = 0.05f, MinKnee = 15.f, BoundKnee = 177.f, MaxBoundShare = 0.01f;
+	/** Largest change of motion in one frame at 60 fps: head and tail in girths (a body whose gestures start at once does more than 1), feet in limb
+	 *  lengths (0.1 touching down, twice that in a quick step on short legs). */
+	static constexpr float MaxJolt = 0.15f, MaxFootJolt = 0.25f;
 
 	static float Percentile(TArray<float>& Values, float P)
 	{
@@ -421,6 +425,122 @@ namespace EvoGaitTests
 		return R;
 	}
 
+	/** The motion of a part of the body: carried by the body, carried without turning with it, and in the world. */
+	struct FTrace
+	{
+		FVector Last[3], Step[3];
+		int32 Seen = 0;
+
+		/** How much its motion changed since the last frame, in the frame where it changed least: a part that follows the body or stays on the ground is
+		 *  steady; one that jumps is not, however short the jump. */
+		float Jolt(const FVector& Local, const FTransform& BodyToWorld)
+		{
+			const FVector World = BodyToWorld.TransformPosition(Local);
+			const FVector Now[3] = { Local, World - BodyToWorld.GetLocation(), World };
+			float Out = UE_BIG_NUMBER;
+			for (int32 I = 0; I < 3; ++I)
+			{
+				const FVector Move = Now[I] - Last[I];
+				Out = FMath::Min(Out, static_cast<float>(FVector::Dist(Move, Step[I])));
+				Last[I] = Now[I];
+				Step[I] = Move;
+			}
+			return ++Seen > 2 ? Out : 0.f;
+		}
+	};
+
+	/** Largest changes of motion from one frame to the next: head and tip of the tail in girths, feet in limb lengths. */
+	struct FPassing
+	{
+		float Head = 0.f, Tail = 0.f, Foot = 0.f;
+		TArray<float> Slip, Depth;
+		int32 NaN = 0, Limits = 0, InTheAir = 0;
+	};
+
+	/**
+	 * An animal that sets off, turns to the next cell, stops, eats, looks up at an alarm and sets off again, near the camera: what the renderer
+	 * does with it, with the springs of EvoMotion or (bEased off) with every thing it does starting and stopping at once.
+	 */
+	static FPassing Pass(const UEvoCreatureVisualSet& Set, const UEvoGenomeConfig& Config, const FBody& Body, const FEvoPhenotype& P, float Fps, bool bEased)
+	{
+		FPassing R;
+		const FEvoSkeletonLook& Look = Set.Skeleton;
+		const float Dt = 1.f / Fps, G = Look.GirthScale, Cycle = EvoSkeleton::CycleLength(Look, P.Body, 1.f);
+		FEvoMotionState Motion;
+		FEvoFootAnchors Contacts;
+		FEvoSkeletonPose Pose;
+		TMap<int32, FVector> Planted;
+		TMap<int32, FTrace> Feet;
+		FTrace Head, Tail;
+		FVector Position = FVector::ZeroVector, Forward = FVector::ForwardVector;
+		float Cycles = 0.f, TurnPerCycle = 0.f, TurnRate = 0.f;
+		for (int32 Frame = 0; Frame * Dt <= 6.5f; ++Frame)
+		{
+			const float T = Frame * Dt;
+			const bool bWalks = (T >= 0.5f && T < 2.77f) || T >= 5.5f;
+			FEvoMotionInput Now;
+			Now.Now.Walk = bWalks ? 1.f : 0.f;
+			Now.Now.Eat = T >= 3.5f && T < 4.7f ? 1.f : 0.f;
+			Now.Now.Alert = T >= 4.7f ? FMath::Clamp(1.f - (T - 4.7f) / 1.5f, 0.f, 1.f) : 0.f;
+			// The heading the simulation asks for changes at once with the next cell; the body turns towards it.
+			const float Aim = T < 1.4f ? 0.f : UE_PI / 3.f;
+			const FVector Wanted(FMath::Cos(Aim), FMath::Sin(Aim), 0.f), Before = Forward;
+			auto Angle = [](const FVector& From, const FVector& To) { return static_cast<float>(FMath::Atan2((From ^ To).Z, From | To)); };
+			if (bEased) { Now.Turned = EvoMotion::Turn(Forward, Wanted, FVector::UpVector, 1.f / 8.f, Look.Motion.MaxTurnRate, Dt, TurnRate, Now.ToTurn); }
+			else
+			{
+				Forward = FMath::Lerp(Forward, Wanted, 1.f - FMath::Exp(-8.f * Dt)).GetSafeNormal();
+				Now.Turned = Angle(Before, Forward);
+			}
+			Now.DeltaTime = Dt;
+			if (bWalks)
+			{
+				// One step cycle per second, along the way it faces.
+				Position += Forward * (Cycle * Dt);
+				Cycles += Dt;
+				TurnPerCycle = FMath::Lerp(TurnPerCycle, FMath::Clamp(Now.Turned / Dt, -2.f, 2.f), 0.2f);
+			}
+			Now.TurnPerCycle = TurnPerCycle;
+
+			FEvoSkeletonInput In = EvoProbe::MakeInput(Set, Config, Body.Genome, P, EvoProbe::EAction::Rest, Cycles, true);
+			FEvoPoseAmounts Amounts = Now.Now;
+			if (bEased)
+			{
+				EvoMotion::Advance(Look.Motion, Now, Motion, Amounts, In.Sway);
+				In.DeltaTime = Dt;
+			}
+			In.WalkAmount = Amounts.Walk;
+			In.EatAmount = Amounts.Eat;
+			In.AlertAmount = Amounts.Alert;
+			In.Time = T;
+			In.TurnPerCycle = TurnPerCycle;
+			In.Anchors = &Contacts;
+			In.BodyToWorld = FTransform(FQuat(FVector::UpVector, Angle(FVector::ForwardVector, Forward)), Position);
+			EvoSkeleton::Build(Look, In, Pose);
+			if (Pose.Head.Origin.ContainsNaN() || Pose.Tail.Origin.ContainsNaN()) { ++R.NaN; continue; }
+
+			R.Head = FMath::Max(R.Head, Head.Jolt(Pose.Head.Origin, In.BodyToWorld) / G);
+			R.Tail = FMath::Max(R.Tail, Tail.Jolt(Pose.Tail.Origin + Pose.Tail.Rotation.GetAxisX() * (2.f * Pose.Tail.Extent.X), In.BodyToWorld) / G);
+			for (const FEvoLimbMark& M : Pose.Marks)
+			{
+				if (M.Tip.ContainsNaN()) { ++R.NaN; continue; }
+				if (M.bStub) { continue; }
+				const int32 Key = M.Index * 2 + (M.Side > 0.f ? 1 : 0);
+				const float L = FMath::Max(M.Length, 1e-3f);
+				const FVector World = In.BodyToWorld.TransformPosition(M.Tip);
+				R.Foot = FMath::Max(R.Foot, Feet.FindOrAdd(Key).Jolt(M.Tip, In.BodyToWorld) / L);
+				const FVector A = (M.Root - M.Joint).GetSafeNormal(), B = (M.Tip - M.Joint).GetSafeNormal();
+				R.Limits += FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(A | B, -1.f, 1.f))) < MinKnee;
+				R.Depth.Add(FMath::Max(0.f, static_cast<float>(-M.Tip.Z)) / L);
+				if (M.bPlanted) { R.Slip.Add(static_cast<float>(FVector::Dist2D(World, Planted.FindOrAdd(Key, World))) / L); }
+				else { Planted.Remove(Key); }
+				// Standing for a while, every foot is on the ground.
+				if (T > 4.f && T < 5.4f && M.Tip.Z > 0.02f * L) { ++R.InTheAir; }
+			}
+		}
+		return R;
+	}
+
 	static void Run(const TArray<FString>& Args, UWorld* World)
 	{
 		const auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
@@ -460,6 +580,61 @@ namespace EvoGaitTests
 						Path >= EPath::Climb ? *FString::Printf(TEXT("slip %d depth %d belly %d (max %.3f at %.2f; bead %.2f %.2f %.2f)"), R.SlipStage, R.DepthStage, R.BellyStage, R.WorstBelly, R.WorstBellyProgress, R.WorstBellyAt.X, R.WorstBellyAt.Y, R.WorstBellyAt.Z) : TEXT(""));
 				}
 			}
+		}
+		// From one thing to the next: nothing jolts, and the feet still hold the ground.
+		for (const FBody& Body : MakeBodies(*Config))
+		{
+			const FEvoPhenotype P = Sim->ComputePhenotype(Body.Genome, 0);
+			FPassing Before = Pass(Set, *Config, Body, P, 60.f, false), After = Pass(Set, *Config, Body, P, 60.f, true);
+			const float Slip = Percentile(After.Slip, 0.95f), Depth = Percentile(After.Depth, 0.95f);
+			const bool bPass = After.Head <= MaxJolt && After.Tail <= MaxJolt && After.Foot <= MaxFootJolt && Slip <= MaxSlipP95 && Depth <= MaxDepthP95 && After.NaN == 0 && After.Limits == 0 && After.InTheAir == 0;
+			Failed += !bPass;
+			++Rows;
+			UE_LOG(LogEvolution, Display, TEXT("  passing: %s: largest jolt at 60 fps, head %.3f girths (at once %.3f), tail %.3f (%.3f), feet %.3f limb lengths (%.3f); slip p95 %.3f, depth p95 %.3f, feet left in the air %d (at once %d) (%s)"), *Body.Name,
+				After.Head, Before.Head, After.Tail, Before.Tail, After.Foot, Before.Foot, Slip, Depth, After.InTheAir, Before.InTheAir, bPass ? TEXT("pass") : TEXT("fail"));
+		}
+		// A gesture made of curves plays while the animal does what it waits for, and leaves the body alone the rest of the time.
+		{
+			FEvoSkeletonLook Look = Set.Skeleton;
+			FEvoGesture& Gesture = Look.AddedGestures.AddDefaulted_GetRef();
+			Gesture.Cue = EEvoGestureCue::Idle;
+			for (FRuntimeFloatCurve* Keys : { &Gesture.NeckYaw, &Gesture.TailYaw })
+			{
+				Keys->GetRichCurve()->AddKey(0.f, 0.f);
+				Keys->GetRichCurve()->AddKey(0.5f, 40.f);
+				Keys->GetRichCurve()->AddKey(1.f, 0.f);
+			}
+			float Played = 1.f, Else = 0.f;
+			for (const int32 Pairs : { 0, 1, 2 })
+			{
+				FEvoGenome Genome = Config->MakeDefaultGenome();
+				Genome.SetModule(Config->FindModule(Config->LegsModule), Pairs);
+				const FEvoPhenotype P = Sim->ComputePhenotype(Genome, 0);
+				float Head[2] = {}, Tail[2] = {};
+				for (int32 Frame = 0; Frame < 60; ++Frame)
+				{
+					for (const bool bWalks : { false, true })
+					{
+						FEvoSkeletonInput In = EvoProbe::MakeInput(Set, *Config, Genome, P, bWalks ? EvoProbe::EAction::Walk : EvoProbe::EAction::Rest, Frame / 60.f, true);
+						In.Time = Frame / 60.f;
+						FEvoSkeletonPose With, Without;
+						EvoSkeleton::Build(Look, In, With);
+						EvoSkeleton::Build(Set.Skeleton, In, Without);
+						Head[bWalks] = FMath::Max(Head[bWalks], static_cast<float>(FVector::Dist(With.Head.Origin, Without.Head.Origin)) / Look.GirthScale);
+						// The bead at the tip of the tail comes first in the spine: the first segment that is no haunch.
+						const auto IsSpine = [](const FEvoSkeletonBead& Bead) { return Bead.Piece == EEvoSkeletonPiece::Segment && Bead.Tube != 0.4f; };
+						const FEvoSkeletonBead* A = With.Beads.FindByPredicate(IsSpine);
+						const FEvoSkeletonBead* B = Without.Beads.FindByPredicate(IsSpine);
+						if (A && B) { Tail[bWalks] = FMath::Max(Tail[bWalks], static_cast<float>(FVector::Dist(A->Center, B->Center)) / Look.GirthScale); }
+					}
+				}
+				Played = FMath::Min(Played, FMath::Min(Head[0], Tail[0]));
+				Else = FMath::Max(Else, FMath::Max(Head[1], Tail[1]));
+			}
+			const bool bAdded = Played > 0.2f && Else == 0.f;
+			Failed += !bAdded;
+			++Rows;
+			UE_LOG(LogEvolution, Display, TEXT("  gestures: one made of curves moves the head and the tail by %.2f girths at least while the animal stands, %.2f while it walks (%s)"), Played, Else, bAdded ? TEXT("pass") : TEXT("fail"));
 		}
 		// Gestures of the hands and wings (phase 7D), measured on the posed limbs that do not bear: a hand reaches the mouth
 		// while eating and goes back down, hands climb above the shoulders on a trunk, wings spread and beat in flight.

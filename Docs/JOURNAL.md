@@ -747,3 +747,10 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   note du chantier décrivent le nouvel écran ; une capture par planche dans `Docs/UI/Lot1` (`interface_boards`). `ui.txt` passe en français et en anglais, à 720, 1080 et 1440, en texte normal et grand (252
   contrôles), avec le livre, le menu et le labo ; les onze suites `interface_*` passent (315 contrôles). Coût, seul sur la machine : 3,73 à 3,85 ms par image contre 3,95 à 4,05 avant le lot. `camera_check` réussi, banc identique à
   `7E2` sur 30 graines, sauvegardes du joueur inchangées. Reste au propriétaire : jouer dix minutes à la main et confirmer les choix par défaut.
+- **23/12/2026, animation des corps : rien ne commence d'un coup.** `EvoSkeleton::Build` (une fonction de 580 lignes) est découpé en couches, un fichier chacune : posture, pas, gestes, pièces. Les chiffres des
+  gestes passent dans l'apparence (`FEvoGestureLook`), et un geste nouveau s'y dessine en courbes, sans code (`FEvoGesture`). Chaque animal garde des ressorts d'une image à l'autre (`EvoMotion`) : il part,
+  s'arrête, mange et s'alarme en douceur, la tête tourne avant le corps, la queue après lui. Chaque pièce dit où elle était à l'image d'avant, pour l'anti-crénelage. Écrit sans Unreal sous la main : code du
+  corps, des pas et du rendu recompilé à part avec des types de remplacement, banc qui retrouve la référence 7C (230 lignes sur 252 au chiffre près, dernière décimale ailleurs). Découpage identique à
+  l'original sur 124 000 poses tirées au hasard, corrections volontaires mises à part. `evo.TestGaits` 363/363. À-coup le plus fort quand l'animal passe d'une chose à l'autre : tête 1,2 → 0,03 à 0,08 épaisseur de
+  corps, pieds 0,8 à 1,3 → 0,09 à 0,2 longueur de patte. Trouvé en chemin : un pied hors de portée sautait en avant pendant une image ; le balancement de la queue multipliait l'heure du jeu par l'allure (elle
+  aurait vibré à chaque arrêt). À faire sur le PC : compiler, `gaits.txt`, `motion_views.txt`, `frames_motion.txt`, et refaire la référence `7C/gaits.csv` (les pas de rattrapage ont changé).

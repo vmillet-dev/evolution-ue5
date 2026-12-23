@@ -164,6 +164,12 @@ comme le rendu les tient près de la caméra.
 
 Les saccades (troisième différence dans le repère du corps) et les pas rapides forcés sont publiés sans être jugés.
 
+**Les passages** (lignes « passing ») : chaque corps part, tourne de 60°, s'arrête, mange, s'alarme et repart, avec les ressorts du
+rendu (`EvoMotion`) puis sans eux. La mesure est l'à-coup : le changement de mouvement d'une image à l'autre, dans le repère où il est
+le plus petit (porté par le corps, ou posé dans le monde). Seuils à 60 images par seconde : tête et bout de la queue ≤ 0,15 épaisseur de
+corps, pieds ≤ 0,25 longueur de membre ; pieds posés sans glisser, aucun laissé en l'air à l'arrêt. Une ligne « gestures » vérifie
+qu'un geste en courbes se joue quand il faut et laisse le corps tranquille le reste du temps.
+
 **Les sorties** : `Saved/Gaits/gaits.csv` (une ligne par corps, trajet et fréquence d'image). `evo.Podium <corps> [altitude]`
 donne un corps du podium à un adulte en terrain dégagé et le suit. `podium.txt` en capture trois images par corps
 (`podium_*.png`). `evo.Podium <corps> [altitude] [forest|shore]` choisit l'adulte en forêt ou au bord de la mer ;
@@ -171,4 +177,6 @@ donne un corps du podium à un adulte en terrain dégagé et le suit. `podium.tx
 en cours est abandonné). `podium_moves.txt` filme les passages, une image par huitième de seconde (`moves_*.png`).
 `cost_scene.txt` (dans une copie du projet d'avant la 7B) écrit la scène `CostScene` ; `cost_compare.txt` la charge et mesure
 `evo.Visuals` sur scène figée puis en partie : même scène, même cadrage, mêmes membres dans les deux versions. `evo.FootAnchors 0|1`
-coupe ou remet les ancres ; `visuals_anchors.txt` mesure leur coût sur une même scène.
+coupe ou remet les ancres ; `visuals_anchors.txt` mesure leur coût sur une même scène. `evo.EasedPoses 0|1` coupe ou remet les
+ressorts, `evo.PieceMotion 0|1` le mouvement des pièces donné à l'anti-crénelage ; `frames_motion.txt` mesure leur coût à 2 000
+animaux, `motion_views.txt` en montre l'effet (flèches de mouvement du moteur comprises).

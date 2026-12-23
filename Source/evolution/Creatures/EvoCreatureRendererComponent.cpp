@@ -27,6 +27,10 @@ namespace EvoRendererCVars
 	static TAutoConsoleVariable<int32> FootAnchors(TEXT("evo.FootAnchors"), 1, TEXT("1: planted feet stay where they touched the ground (phase 7C); 0: they follow the step cycle only"));
 	/** Signature of the regulation of heat on the bodies (phase 7E-3). 0: every body drawn as before it (cost comparison). */
 	static TAutoConsoleVariable<int32> RegulationLook(TEXT("evo.RegulationLook"), 1, TEXT("1: coat, bare skin, raised coat and flushed extremities from the thermal response (phase 7E-3); 0: off"));
+	/** Springs of the bodies (EvoMotion). 0: every thing an animal does starts and stops at once, as before them (comparison). */
+	static TAutoConsoleVariable<int32> EasedPoses(TEXT("evo.EasedPoses"), 1, TEXT("1: animals ease from one thing to the next, head first and tail last in a turn; 0: at once, as before"));
+	/** Motion of the pieces for the temporal anti-aliasing. 0: the engine takes them for still (comparison of the image and of the cost). */
+	static TAutoConsoleVariable<int32> PieceMotion(TEXT("evo.PieceMotion"), 1, TEXT("1: each piece of the animals says where it was last frame, for the anti-aliasing (seen with: show VisualizeMotionBlur); 0: off, as before"));
 }
 
 namespace EvoCreaturePrivate
@@ -117,6 +121,7 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 	Visuals.Reset();
 	Visuals.SetNum(Simulation->GetNumArchetypes());
 	NumBuffers = 0;
+	LastChunks.Reset();
 
 	for (int32 ArchetypeIndex = 0; ArchetypeIndex < Simulation->GetNumArchetypes(); ++ArchetypeIndex)
 	{
@@ -523,6 +528,9 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	Frame.FollowedId = FollowedId;
 	Frame.bRegulation = EvoRendererCVars::RegulationLook.GetValueOnGameThread() != 0;
 	Frame.bFootAnchors = EvoRendererCVars::FootAnchors.GetValueOnGameThread() != 0;
+	Frame.bEased = EvoRendererCVars::EasedPoses.GetValueOnGameThread() != 0;
+	Frame.EaseDt = DeltaTime * FMath::Max(Frame.AnimScale, 0.25f);
+	Frame.bPieceMotion = EvoRendererCVars::PieceMotion.GetValueOnGameThread() != 0;
 	EffectTimeScale = Frame.AnimScale;
 	// Creatures beyond the horizon of the planet are not drawn (a little margin for tall bodies and the limb).
 	const float CameraDistance = CameraLocal.Size();
@@ -577,6 +585,9 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 		if (const FRenderState* State = States.Find(Record.CreatureId))
 		{
 			Ghost.Forward = State->Forward;
+			Ghost.Motion = State->Motion;
+			Ghost.WalkPhase = State->WalkPhase;
+			Ghost.Pieces = State->Pieces;
 		}
 		if (Visual->bSkeleton && Simulation->GetGenomeConfig()) { Ghost.Body = Simulation->GetGenomeConfig()->ComputeBodyPlan(Record.Genome); }
 	}
@@ -595,7 +606,9 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	const int32 Total = Items.Num() + Ghosts.Num();
 	const int32 DrawChunks = FMath::Clamp(Total / 32, 1, EvoCreaturePrivate::MaxDrawChunks);
 	UsedChunks = DrawChunks + (HeldItems.IsEmpty() ? 0 : 1);
+	Swap(Chunks, LastChunks);
 	if (Chunks.Num() < UsedChunks) { Chunks.SetNum(UsedChunks); }
+	for (int32 Chunk = 0; Chunk < UsedChunks; ++Chunk) { Chunks[Chunk].Index = Chunk; }
 	ParallelFor(DrawChunks, [this, DrawChunks, Total](int32 Chunk)
 	{
 		FDrawChunk& Out = Chunks[Chunk];
@@ -664,8 +677,11 @@ void UEvoCreatureRendererComponent::FDrawChunk::Reset(int32 NumBuffers)
 	for (FInstanceBuffer& Buffer : Buffers)
 	{
 		Buffer.Instances.Reset();
+		Buffer.Previous.Reset();
 		Buffer.Data.Reset();
 	}
+	Ranges.Reset();
+	Stands.Reset();
 	Drawn = Detailed = Beads = 0;
 	BuildCycles = 0;
 	bLastHeld = false;
@@ -694,12 +710,20 @@ void UEvoCreatureRendererComponent::PoseCreature(FDrawItem& Item, FPose& Pose) c
 	{
 		State.Forward = TargetForward;
 	}
-	FVector Smoothed = State.Forward - Pose.Up * (State.Forward | Pose.Up);
-	Smoothed = FMath::Lerp(Smoothed.GetSafeNormal(), TargetForward, F.TurnAlpha).GetSafeNormal();
-	const FVector PreviousForward = State.Forward;
-	State.Forward = Smoothed.IsNearlyZero() ? TargetForward : Smoothed;
-	// Signed turn this frame around the local up (+ to the left), for feet that land ahead on the arc.
-	const float TurnThisFrame = FMath::Atan2((PreviousForward ^ State.Forward) | Pose.Up, PreviousForward | State.Forward);
+	// Signed turn this frame around the local up (+ to the right), for feet that land ahead on the arc; and what is left of it, for the head.
+	float TurnThisFrame = 0.f, ToTurn = 0.f;
+	if (F.bEased)
+	{
+		TurnThisFrame = EvoMotion::Turn(State.Forward, TargetForward, Pose.Up, 1.f / FMath::Max(TurnSpeed, 0.1f), Visual->Set->Skeleton.Motion.MaxTurnRate, F.EaseDt, State.TurnRate, ToTurn);
+	}
+	else
+	{
+		FVector Smoothed = State.Forward - Pose.Up * (State.Forward | Pose.Up);
+		Smoothed = FMath::Lerp(Smoothed.GetSafeNormal(), TargetForward, F.TurnAlpha).GetSafeNormal();
+		const FVector PreviousForward = State.Forward;
+		State.Forward = Smoothed.IsNearlyZero() ? TargetForward : Smoothed;
+		TurnThisFrame = FMath::Atan2((PreviousForward ^ State.Forward) | Pose.Up, PreviousForward | State.Forward);
+	}
 	if (bWalking && !Visual->bSkeleton)
 	{
 		State.WalkPhase += 2.f * PI * Visual->Set->StridesPerCell * C.Phenotype.Speed * F.AnimScale * F.DeltaTime;
@@ -815,6 +839,8 @@ void UEvoCreatureRendererComponent::PoseCreature(FDrawItem& Item, FPose& Pose) c
 			State.Forward = Pose.Forward;
 		}
 	}
+	// Somewhere else since the last frame (a teleport, a reload, time skipped): nothing of its motion goes on.
+	const bool bJumped = State.bHasLastGround && FVector::DistSquared(Pose.Ground, State.LastGround) > FMath::Square(2.f * CachedSpacing);
 	if (Visual->bSkeleton)
 	{
 		// Step cycles advance with the distance really covered: planted feet do not slip.
@@ -841,8 +867,6 @@ void UEvoCreatureRendererComponent::PoseCreature(FDrawItem& Item, FPose& Pose) c
 			State.TurnPerCycle = FMath::Lerp(State.TurnPerCycle, Turn, 0.2f);
 			State.WalkPhase = FMath::Fmod(State.WalkPhase, 1024.f);
 		}
-		State.LastGround = Pose.Ground;
-		State.bHasLastGround = true;
 		// Far away, in the air, the water or a leap the feet follow the cycle: anchors are dropped, set again on a support.
 		if (!Pose.bDetail || (!Pose.bOnGround && !Pose.Support.IsSet()))
 		{
@@ -854,8 +878,43 @@ void UEvoCreatureRendererComponent::PoseCreature(FDrawItem& Item, FPose& Pose) c
 			State.bAnchors = true;
 		}
 		Pose.TurnPerCycle = State.TurnPerCycle;
+		Pose.DeltaTime = F.bEased ? F.DeltaTime * F.AnimScale : 0.f;
 	}
+	State.LastGround = Pose.Ground;
+	State.bHasLastGround = true;
 	Pose.WalkPhase = State.WalkPhase;
+	if (F.bEased)
+	{
+		// What the animal does now is where its springs go; its pose shows where they are.
+		FEvoMotionInput Motion;
+		Motion.Now.Walk = Pose.WalkAmount;
+		Motion.Now.Eat = Pose.EatAmount;
+		Motion.Now.Swim = Pose.SwimAmount;
+		Motion.Now.Alert = Pose.AlertAmount;
+		Motion.Now.Reach = Pose.ReachAmount;
+		Motion.Now.Hold = Pose.HoldAmount;
+		Motion.Now.Wrestle = Pose.WrestleAmount;
+		Motion.DeltaTime = F.EaseDt;
+		// On a path between layers, or in the arms of another, the way it goes and faces is not its own.
+		Motion.bOnPath = bLayerMove || C.CarrierId != INDEX_NONE;
+		if (Motion.bOnPath) { State.TurnRate = 0.f; }
+		else
+		{
+			Motion.Turned = TurnThisFrame;
+			Motion.ToTurn = ToTurn;
+			Motion.TurnPerCycle = State.TurnPerCycle;
+		}
+		Motion.bSnap = bJumped || !Item.bVisible;
+		FEvoPoseAmounts Shown;
+		EvoMotion::Advance(Visual->Set->Skeleton.Motion, Motion, State.Motion, Shown, Pose.Sway);
+		Pose.WalkAmount = Shown.Walk;
+		Pose.EatAmount = Shown.Eat;
+		Pose.SwimAmount = Shown.Swim;
+		Pose.AlertAmount = Shown.Alert;
+		Pose.ReachAmount = Shown.Reach;
+		Pose.HoldAmount = Shown.Hold;
+		Pose.WrestleAmount = Shown.Wrestle;
+	}
 
 	Item.bNear = C.Id == F.FollowedId || FVector::DistSquared(Pose.Ground, CameraLocal) < FMath::Square(Visual->Set->BehaviourDistance);
 	if (Item.bVisible && F.bRegulation)
@@ -892,7 +951,7 @@ void UEvoCreatureRendererComponent::FinishPose(FDrawItem& Item, FPose& Pose)
 void UEvoCreatureRendererComponent::DrawItem(const FDrawItem& Item, const FPose& Pose, FDrawChunk& Out) const
 {
 	const FEvoCreature& C = *Item.Creature;
-	AppendCreature(*Item.Visual, C.Genome, C.Phenotype.Body, Pose, Out);
+	AppendTraced(*Item.Visual, C.Genome, C.Phenotype.Body, Pose, Item.State->Pieces, Out);
 	// Where its hand holds a young this frame (the young is drawn after every other animal).
 	if (Out.bLastHeld && C.Action.Kind == EEvoActionKind::Young)
 	{
@@ -901,7 +960,7 @@ void UEvoCreatureRendererComponent::DrawItem(const FDrawItem& Item, const FPose&
 	}
 }
 
-void UEvoCreatureRendererComponent::DrawGhost(const FGhost& Ghost, FDrawChunk& Out) const
+void UEvoCreatureRendererComponent::DrawGhost(FGhost& Ghost, FDrawChunk& Out) const
 {
 	const FVisualRuntime& Visual = Visuals[Ghost.Record.Archetype];
 	const float T = Ghost.Age / FMath::Max(DeathFadeDuration, 0.05f);
@@ -917,7 +976,60 @@ void UEvoCreatureRendererComponent::DrawGhost(const FGhost& Ghost, FDrawChunk& O
 	Pose.Fade = 1.f - T;
 	Pose.Id = Ghost.Record.CreatureId;
 	Pose.Cell = Ghost.Record.Cell;
-	AppendCreature(Visual, Ghost.Record.Genome, Ghost.Body, Pose, Out);
+	if (Frame.bEased)
+	{
+		// It leaves what it was doing as it fades, drawn as closely as the frame before.
+		Pose.WalkPhase = Ghost.WalkPhase;
+		Pose.WalkAmount = Ghost.Motion.Walk.Value * (1.f - T);
+		Pose.EatAmount = Ghost.Motion.Eat.Value * (1.f - T);
+		Pose.AlertAmount = Ghost.Motion.Alert.Value * (1.f - T);
+		Pose.SwimAmount = Ghost.Motion.Swim.Value;
+		Pose.Sway.Head = Ghost.Motion.Head.Value * (1.f - T);
+		Pose.bDetail = FVector::DistSquared(Pose.Ground, CameraLocal) < FMath::Square(Visual.Set->Skeleton.DetailDistance * CachedSpacing);
+		Pose.bOnGround = Ghost.Record.Layer == static_cast<uint8>(EEvoHabitatLayer::Ground) || Ghost.Record.Layer == static_cast<uint8>(EEvoHabitatLayer::Seabed);
+	}
+	AppendTraced(Visual, Ghost.Record.Genome, Ghost.Body, Pose, Ghost.Pieces, Out);
+}
+
+void UEvoCreatureRendererComponent::AppendTraced(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FPose& Pose, FPieceTrace& Trace, FDrawChunk& Out) const
+{
+	if (!Frame.bPieceMotion)
+	{
+		AppendCreature(Visual, Genome, Body, Pose, Out);
+		return;
+	}
+	const int32 NumMeshes = FVisualRuntime::NumPieces + Visual.Parts.Num();
+	const int32 First = Out.Ranges.Num();
+	for (int32 Mesh = 0; Mesh < NumMeshes; ++Mesh) { Out.Ranges.Add(Out.Buffers[Visual.FirstBuffer + Mesh].Instances.Num()); }
+	AppendCreature(Visual, Genome, Body, Pose, Out);
+
+	const FMatrix Stand = FTransform(FRotationMatrix::MakeFromXZ(Pose.Forward, Pose.Up).ToQuat(), Pose.Ground).ToMatrixWithScale();
+	// Drawn last frame, and not on the other side of the planet since.
+	const FDrawChunk* Last = Trace.Frame + 1 == FrameCounter && LastChunks.IsValidIndex(Trace.Chunk) ? &LastChunks[Trace.Chunk] : nullptr;
+	if (Last && FVector::DistSquared(Last->Stands[Trace.Stand].GetOrigin(), Pose.Ground) > FMath::Square(2.f * CachedSpacing)) { Last = nullptr; }
+	const FMatrix Carried = Last ? Stand.Inverse() * Last->Stands[Trace.Stand] : FMatrix::Identity;
+	for (int32 Mesh = 0; Mesh < NumMeshes; ++Mesh)
+	{
+		FInstanceBuffer& Buffer = Out.Buffers[Visual.FirstBuffer + Mesh];
+		const int32 Start = Out.Ranges[First + Mesh], Count = Buffer.Instances.Num() - Start;
+		Out.Ranges.Add(Count);
+		if (Last && Last->Ranges[Trace.FirstRange + NumMeshes + Mesh] == Count)
+		{
+			// The same pieces in the same order: each one where it was.
+			const FInstanceBuffer& Before = Last->Buffers[Visual.FirstBuffer + Mesh];
+			const int32 From = Last->Ranges[Trace.FirstRange + Mesh];
+			for (int32 Index = 0; Index < Count; ++Index) { Buffer.Previous.Add(Before.Instances[From + Index].Transform); }
+		}
+		else
+		{
+			// One more bead along the spine, a hand that has just taken something: carried by the body. An animal just met has not moved.
+			for (int32 Index = 0; Index < Count; ++Index) { Buffer.Previous.Add(Last ? Buffer.Instances[Start + Index].Transform * Carried : Buffer.Instances[Start + Index].Transform); }
+		}
+	}
+	Trace.Chunk = Out.Index;
+	Trace.FirstRange = First;
+	Trace.Stand = Out.Stands.Add(Stand);
+	Trace.Frame = FrameCounter;
 }
 
 float UEvoCreatureRendererComponent::ComputeCreatureScale(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose) const
@@ -1050,7 +1162,9 @@ void UEvoCreatureRendererComponent::AppendCreature(const FVisualRuntime& Visual,
 			In.Anchors = Frame.bFootAnchors ? Pose.Anchors : nullptr;
 			In.BodyToWorld = FTransform(Rotation, Origin);
 			In.TurnPerCycle = Pose.TurnPerCycle;
+			In.DeltaTime = Pose.DeltaTime;
 		}
+		In.Sway = Pose.Sway;
 		// Its lists keep their memory from one animal to the next; the rest starts afresh.
 		FEvoSkeletonPose& Skeleton = Out.Skeleton;
 		Skeleton.Trunk = Skeleton.Head = Skeleton.Tail = FEvoSkeletonFrame();
@@ -1387,11 +1501,11 @@ void UEvoCreatureRendererComponent::WriteInstances(UInstancedStaticMeshComponent
 	}
 	int32 Count = 0;
 	for (int32 Chunk = 0; Chunk < UsedChunks; ++Chunk) { Count += Chunks[Chunk].Buffers[Buffer].Instances.Num(); }
-	Mesh->BeginWrite(Count, NumCustomFloats);
+	Mesh->BeginWrite(Count, NumCustomFloats, Frame.bPieceMotion);
 	for (int32 Chunk = 0; Chunk < UsedChunks; ++Chunk)
 	{
 		FInstanceBuffer& Source = Chunks[Chunk].Buffers[Buffer];
-		Mesh->Write(Source.Instances, Source.Data);
+		Mesh->Write(Source.Instances, Source.Data, Source.Previous);
 	}
 	Mesh->EndWrite();
 }
