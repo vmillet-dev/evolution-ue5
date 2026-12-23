@@ -1,0 +1,53 @@
+# Prototype of the skin on bones (evo.BodySkin): a serpent, a quadruped, a biped and a long neck followed at x1, their spine as a row of beads, then as one
+# skin. Look at the joints (neck, root of the tail, bends of the serpent) and at the outline. evo.Visuals says how many animals wear it.
+# Made once beforehand: .\Tools\BuildContent.ps1 "-Only=Skin". Saved\Screenshots\WindowsEditor\Evolution\skin_*.png. Disposable world.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\skin_views.txt
+wait 3
+evo.NewGame 8919
+evo.Skip 300
+evo.Speed 1
+evo.Gallery close
+evo.Podium 0 0.02
+wait 2
+evo.BodySkin 0
+wait 1
+evo.Shot skin_00_beads noui
+wait 1
+evo.BodySkin 1
+wait 1
+evo.Shot skin_00_skin noui
+wait 1
+evo.Visuals
+evo.Podium 3 0.02
+wait 2
+evo.BodySkin 0
+wait 1
+evo.Shot skin_03_beads noui
+wait 1
+evo.BodySkin 1
+wait 1
+evo.Shot skin_03_skin noui
+wait 1
+evo.Podium 4 0.02
+wait 2
+evo.BodySkin 0
+wait 1
+evo.Shot skin_04_beads noui
+wait 1
+evo.BodySkin 1
+wait 1
+evo.Shot skin_04_skin noui
+wait 1
+evo.Podium 9 0.02
+wait 2
+evo.BodySkin 0
+wait 1
+evo.Shot skin_09_beads noui
+wait 1
+evo.BodySkin 1
+wait 1
+evo.Shot skin_09_skin noui
+wait 1
+evo.Visuals
+evo.BodySkin 0
+evo.Quit

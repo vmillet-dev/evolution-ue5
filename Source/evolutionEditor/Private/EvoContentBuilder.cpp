@@ -184,6 +184,8 @@ int32 FEvoContentBuilder::Run()
 	if (ShouldBuild(TEXT("Data")))			{ BuildData(); }
 	if (ShouldBuild(TEXT("Charters")))		{ BuildCharters(); }
 	if (ShouldBuild(TEXT("Creatures")))		{ BuildCreatureArt(bForce); }
+	// A prototype: never part of a full build, only when asked for by name.
+	if (Only.Contains(TEXT("Skin")))		{ BuildCreatureSkin(); }
 	if (ShouldBuild(TEXT("Widgets")))		{ BuildWidgets(); }
 	if (ShouldBuild(TEXT("Blueprints")))	{ BuildBlueprints(); }
 	if (ShouldBuild(TEXT("Maps")))			{ BuildMaps(); }

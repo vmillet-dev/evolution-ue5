@@ -9,16 +9,6 @@
 
 namespace EvoSkeletonLayers
 {
-	/** A point of the spine, from the tip of the tail to the head. */
-	struct FSpinePoint
-	{
-		FVector Position;
-		float Radius;
-		/** Section height over width. */
-		float Depth;
-		float Shade;
-	};
-
 	/** Where a limb that does not bear grows from (buds, auxiliary and vestigial legs): root, towards the head, up, girth. */
 	struct FStubRoot
 	{
@@ -71,7 +61,7 @@ namespace EvoSkeletonLayers
 		FGestureOffsets Gesture;
 
 		// --- Placed by the posture ---
-		TArray<FSpinePoint, TInlineAllocator<48>> Spine;
+		TArray<FEvoSpinePoint, TInlineAllocator<48>> Spine;
 		TArray<FStubRoot, TInlineAllocator<FEvoBodyPlan::MaxStubs>> Stubs;
 		FVector Center = FVector::ZeroVector, Axis = FVector::ForwardVector, TrunkUp = FVector::UpVector, TrunkSide = FVector::RightVector;
 		FVector Hips = FVector::ZeroVector;
@@ -116,6 +106,32 @@ namespace EvoSkeletonLayers
 	void AddSheet(FEvoSkeletonPose& Out, const FVector& A, const FVector& B, const FVector& Back, float Chord, float Thickness, float Shade);
 	/** Two-bone limb from Hip towards Target, kept between MinReach and MaxReach of its length, the joint bending towards the pole. Returns the pole used. */
 	FVector SolveTwoBone(const FVector& Hip, const FVector& Target, float Upper, float Lower, const FVector& PoleHint, float MinReach, float MaxReach, FVector& Joint, FVector& End);
+
+	/** The smooth curve through the points of a spine (Catmull-Rom), read by the distance along it: one continuous tube without kinks where the neck or
+	 *  the tail leave the trunk. Radius, section and shade follow the same way. */
+	struct FSpineCurve
+	{
+		explicit FSpineCurve(TConstArrayView<FEvoSpinePoint> InPoints);
+
+		struct FSample
+		{
+			FVector Center = FVector::ZeroVector;
+			/** The way it goes there (not of unit length). */
+			FVector Way = FVector::ForwardVector;
+			float Radius = 0.f, Depth = 1.f, Shade = 1.f;
+			/** Change of radius per unit of length. */
+			float Slope = 0.f;
+		};
+		/** At a distance from the first point (cheapest when asked from one end to the other). */
+		FSample At(float Distance);
+
+		float Length = 0.f;
+
+	private:
+		TConstArrayView<FEvoSpinePoint> Points;
+		TArray<float, TInlineAllocator<48>> Lengths;
+		int32 Segment = 0;
+	};
 
 	/** Fraction of a cycle. */
 	inline float Frac(float X) { return X - FMath::FloorToFloat(X); }

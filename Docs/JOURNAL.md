@@ -754,3 +754,8 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   l'original sur 124 000 poses tirées au hasard, corrections volontaires mises à part. `evo.TestGaits` 363/363. À-coup le plus fort quand l'animal passe d'une chose à l'autre : tête 1,2 → 0,03 à 0,08 épaisseur de
   corps, pieds 0,8 à 1,3 → 0,09 à 0,2 longueur de patte. Trouvé en chemin : un pied hors de portée sautait en avant pendant une image ; le balancement de la queue multipliait l'heure du jeu par l'allure (elle
   aurait vibré à chaque arrêt). À faire sur le PC : compiler, `gaits.txt`, `motion_views.txt`, `frames_motion.txt`, et refaire la référence `7C/gaits.csv` (les pas de rattrapage ont changé).
+- **23/12/2026, essai d'une peau sur des os, éteint par défaut (`evo.BodySkin 1`).** Près de la caméra, queue, tronc et cou deviennent un seul maillage à os d'Unreal (32 os le long de la colonne, 4 080 triangles) à
+  la place de 70 à 100 perles ; la tête, les pattes et les organes restent des pièces. Le même maillage sert à tous les corps : le jeu place, étire et gonfle chaque os (`EvoSkin`). Écrit et vu hors
+  d'Unreal, sur un serpent, un quadrupède, un bipède et un long cou : plus d'anneaux ni de coupure à la base du cou et de la queue. Triangles par animal divisés par 2,4 à 4,9, calcul des poses 26 à 30 % plus court. Marche
+  simulée de 90 animaux : 33 234 peaux posées, aucune ne change de porteur, 0,3 % des sections se croisent, à l'intérieur des virages. Perles inchangées quand l'essai est éteint (124 000 poses identiques). Pas
+  mesuré : le vrai coût d'un composant par animal. À faire sur le PC : compiler, `BuildContent.ps1 "-Only=Skin"`, `skin_views.txt`, `frames_skin.txt`, puis décider.

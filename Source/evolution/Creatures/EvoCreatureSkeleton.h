@@ -128,6 +128,8 @@ struct FEvoSkeletonInput
 	/** Seconds of animation since the last frame (0: a still, a probe, a paused game): a foot in the air when the body stops is put down in that time. */
 	float DeltaTime = 0.f;
 	FEvoBodySway Sway;
+	/** A skin on bones is drawn along the spine (EvoSkin): no beads there, the spine is given in the pose. */
+	bool bSkin = false;
 };
 
 /**
@@ -151,10 +153,22 @@ struct FEvoLimbMark
 	float Length = 0.f;
 };
 
+/** A point of the spine, from the tip of the tail to the head. */
+struct FEvoSpinePoint
+{
+	FVector Position;
+	float Radius;
+	/** Section height over width. */
+	float Depth;
+	float Shade;
+};
+
 struct FEvoSkeletonPose
 {
 	TArray<FEvoSkeletonBead, TInlineAllocator<64>> Beads;
 	TArray<FEvoLimbMark, TInlineAllocator<16>> Marks;
+	/** The spine itself, only when a skin is to be drawn on it (FEvoSkeletonInput::bSkin): its beads are then left out. */
+	TArray<FEvoSpinePoint, TInlineAllocator<48>> Spine;
 	FEvoSkeletonFrame Trunk;
 	FEvoSkeletonFrame Head;
 	FEvoSkeletonFrame Tail;

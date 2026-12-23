@@ -4,6 +4,7 @@
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoCreatureActor.h"
 #include "Creatures/EvoCreatureSkeleton.h"
+#include "Creatures/EvoSkinComponent.h"
 #include "Creatures/EvoSpeciesArchetype.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoVegetationComponent.h"
@@ -17,6 +18,7 @@
 #include "Core/EvoOrbitCameraPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Async/ParallelFor.h"
@@ -31,6 +33,8 @@ namespace EvoRendererCVars
 	static TAutoConsoleVariable<int32> EasedPoses(TEXT("evo.EasedPoses"), 1, TEXT("1: animals ease from one thing to the next, head first and tail last in a turn; 0: at once, as before"));
 	/** Motion of the pieces for the temporal anti-aliasing. 0: the engine takes them for still (comparison of the image and of the cost). */
 	static TAutoConsoleVariable<int32> PieceMotion(TEXT("evo.PieceMotion"), 1, TEXT("1: each piece of the animals says where it was last frame, for the anti-aliasing (seen with: show VisualizeMotionBlur); 0: off, as before"));
+	/** Prototype: near the camera, the spine of the animals as one skin on bones (EvoSkin) instead of a row of beads. */
+	static TAutoConsoleVariable<int32> BodySkin(TEXT("evo.BodySkin"), 0, TEXT("Prototype. 1: near the camera, tail, trunk and neck are one skin on bones (made once by BuildContent -Only=Skin); 0: beads"));
 }
 
 namespace EvoCreaturePrivate
@@ -91,6 +95,7 @@ void UEvoCreatureRendererComponent::OnUnregister()
 		}
 	}
 	PartMeshes.Reset();
+	DestroySkins();
 	Visuals.Reset();
 	if (PerceptionRing) { PerceptionRing->DestroyComponent(); PerceptionRing = nullptr; }
 	if (RouteMeshes) { RouteMeshes->DestroyComponent(); RouteMeshes = nullptr; }
@@ -118,6 +123,7 @@ void UEvoCreatureRendererComponent::BuildVisuals()
 		}
 	}
 	PartMeshes.Reset();
+	DestroySkins();
 	Visuals.Reset();
 	Visuals.SetNum(Simulation->GetNumArchetypes());
 	NumBuffers = 0;
@@ -498,7 +504,7 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	}
 	for (FVisualRuntime& Visual : Visuals)
 	{
-		Visual.CloseUpUsed = 0;
+		Visual.CloseUpUsed = Visual.SkinsUsed = 0;
 	}
 	DrawnCreatures = DetailedCreatures = SkeletonBeads = 0;
 	const double UpdateStart = FPlatformTime::Seconds();
@@ -531,6 +537,12 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	Frame.bEased = EvoRendererCVars::EasedPoses.GetValueOnGameThread() != 0;
 	Frame.EaseDt = DeltaTime * FMath::Max(Frame.AnimScale, 0.25f);
 	Frame.bPieceMotion = EvoRendererCVars::PieceMotion.GetValueOnGameThread() != 0;
+	const bool bSkins = EvoRendererCVars::BodySkin.GetValueOnGameThread() != 0;
+	if (bSkins && !Frame.bSkins && !Visuals.ContainsByPredicate([](const FVisualRuntime& Visual) { return Visual.Set.IsValid() && Visual.Set->Skeleton.SkinMesh != nullptr; }))
+	{
+		UE_LOG(LogEvolution, Warning, TEXT("evo.BodySkin: no visual set has a skin yet, the animals keep their beads. Make it once: .\\Tools\\BuildContent.ps1 \"-Only=Skin\""));
+	}
+	Frame.bSkins = bSkins;
 	EffectTimeScale = Frame.AnimScale;
 	// Creatures beyond the horizon of the planet are not drawn (a little margin for tall bodies and the limb).
 	const float CameraDistance = CameraLocal.Size();
@@ -588,6 +600,7 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 			Ghost.Motion = State->Motion;
 			Ghost.WalkPhase = State->WalkPhase;
 			Ghost.Pieces = State->Pieces;
+			Ghost.bSkin = State->bSkin;
 		}
 		if (Visual->bSkeleton && Simulation->GetGenomeConfig()) { Ghost.Body = Simulation->GetGenomeConfig()->ComputeBodyPlan(Record.Genome); }
 	}
@@ -682,6 +695,7 @@ void UEvoCreatureRendererComponent::FDrawChunk::Reset(int32 NumBuffers)
 	}
 	Ranges.Reset();
 	Stands.Reset();
+	Skins.Reset();
 	Drawn = Detailed = Beads = 0;
 	BuildCycles = 0;
 	bLastHeld = false;
@@ -946,6 +960,11 @@ void UEvoCreatureRendererComponent::FinishPose(FDrawItem& Item, FPose& Pose)
 		EmitContinuousCues(*Item.Visual, C, Emitter, Frame.DeltaTime);
 	}
 	Item.bDraw = Item.bVisible && !TryCloseUp(*Item.Visual, C, Pose, Frame.DeltaTime);
+	// A skin for the first of those near the camera (the oldest, so that they keep it), and always for the one that is followed.
+	const FEvoSkeletonLook& Look = Item.Visual->Set->Skeleton;
+	Pose.bSkin = Frame.bSkins && Item.bDraw && Pose.bDetail && Item.Visual->bSkeleton && Look.SkinMesh && (Item.Visual->SkinsUsed < Look.MaxSkins || C.Id == Frame.FollowedId);
+	Item.Visual->SkinsUsed += Pose.bSkin ? 1 : 0;
+	Item.State->bSkin = Pose.bSkin;
 }
 
 void UEvoCreatureRendererComponent::DrawItem(const FDrawItem& Item, const FPose& Pose, FDrawChunk& Out) const
@@ -988,6 +1007,7 @@ void UEvoCreatureRendererComponent::DrawGhost(FGhost& Ghost, FDrawChunk& Out) co
 		Pose.bDetail = FVector::DistSquared(Pose.Ground, CameraLocal) < FMath::Square(Visual.Set->Skeleton.DetailDistance * CachedSpacing);
 		Pose.bOnGround = Ghost.Record.Layer == static_cast<uint8>(EEvoHabitatLayer::Ground) || Ghost.Record.Layer == static_cast<uint8>(EEvoHabitatLayer::Seabed);
 	}
+	Pose.bSkin = Frame.bSkins && Ghost.bSkin && Visual.Set->Skeleton.SkinMesh;
 	AppendTraced(Visual, Ghost.Record.Genome, Ghost.Body, Pose, Ghost.Pieces, Out);
 }
 
@@ -1123,6 +1143,7 @@ void UEvoCreatureRendererComponent::AppendCreature(const FVisualRuntime& Visual,
 		In.Breath = Breath;
 		In.SwimSink = Set.SwimSink;
 		In.bDetail = Pose.bDetail;
+		In.bSkin = Pose.bSkin;
 		for (int32 D = 0; D < Visual.TrunkDrivers.Num() && D < Look.TrunkScale.Num(); ++D)
 		{
 			In.TrunkScale *= FMath::Lerp(Look.TrunkScale[D].ScaleAtZero, Look.TrunkScale[D].ScaleAtOne, Genome.Get(Visual.TrunkDrivers[D]));
@@ -1184,6 +1205,15 @@ void UEvoCreatureRendererComponent::AppendCreature(const FVisualRuntime& Visual,
 			Buffer.Data.Append({ Color.R, Color.G, Color.B, Pose.Fade, Bead.Tube, Bead.Slope });
 		}
 		Out.Beads += Skeleton.Beads.Num();
+		if (Pose.bSkin && Skeleton.Spine.Num() > 1)
+		{
+			FSkinDraw& Skin = Out.Skins.AddDefaulted_GetRef();
+			Skin.Id = Pose.Id;
+			Skin.Set = &Set;
+			Skin.Stand = FTransform(Rotation, Origin);
+			Skin.Color = Base * Look.TrunkShade;
+			EvoSkin::PoseBones(Skeleton.Spine, MakeArrayView(Skin.Bones, EvoSkin::NumBones));
+		}
 		if (Skeleton.bHeld)
 		{
 			Out.bLastHeld = true;
@@ -1523,6 +1553,68 @@ void UEvoCreatureRendererComponent::Flush()
 			WriteInstances(Visual.Parts[PartIndex].Ism.Get(), Visual.FirstBuffer + FVisualRuntime::NumPieces + PartIndex, Visual.Parts[PartIndex].NumCustomFloats);
 		}
 	}
+	FlushSkins();
+}
+
+// ------------------------------------------------------------------------------------------------
+// Skins on bones (prototype)
+
+void UEvoCreatureRendererComponent::FlushSkins()
+{
+	SkinsTouched.Reset();
+	for (int32 Chunk = 0; Chunk < UsedChunks; ++Chunk)
+	{
+		for (const FSkinDraw& Draw : Chunks[Chunk].Skins)
+		{
+			// An animal keeps its own from one frame to the next: the engine compares the bones of a component with those it had.
+			UEvoSkinComponent* Skin = ActiveSkins.FindRef(Draw.Id);
+			if (!Skin)
+			{
+				USkeletalMesh* Mesh = Draw.Set->Skeleton.SkinMesh;
+				UMaterialInterface* Material = Draw.Set->Skeleton.SkinMaterial;
+				if (FreeSkins.IsEmpty())
+				{
+					Skin = UEvoSkinComponent::Make(GetPlanet(), Mesh, Material, bAffectIndirectLighting);
+				}
+				else
+				{
+					Skin = FreeSkins.Pop();
+					Skin->Dress(Mesh, Material);
+				}
+				ActiveSkins.Add(Draw.Id, Skin);
+				Skin->SetPose(Draw.Stand, MakeArrayView(Draw.Bones, EvoSkin::NumBones), Draw.Color);
+				Skin->SetVisibility(true);
+			}
+			else
+			{
+				Skin->SetPose(Draw.Stand, MakeArrayView(Draw.Bones, EvoSkin::NumBones), Draw.Color);
+			}
+			SkinsTouched.Add(Draw.Id);
+		}
+	}
+	DrawnSkins = SkinsTouched.Num();
+	// Put away after the others were served: a skin goes a frame unseen before another animal wears it, and leaves the motion of the first behind.
+	for (auto It = ActiveSkins.CreateIterator(); It; ++It)
+	{
+		if (!SkinsTouched.Contains(It->Key))
+		{
+			It->Value->SetVisibility(false);
+			FreeSkins.Add(It->Value);
+			It.RemoveCurrent();
+		}
+	}
+}
+
+void UEvoCreatureRendererComponent::DestroySkins()
+{
+	for (const TPair<int32, TObjectPtr<UEvoSkinComponent>>& Worn : ActiveSkins) { FreeSkins.Add(Worn.Value); }
+	for (UEvoSkinComponent* Skin : FreeSkins)
+	{
+		if (Skin) { Skin->DestroyComponent(); }
+	}
+	ActiveSkins.Reset();
+	FreeSkins.Reset();
+	DrawnSkins = 0;
 }
 
 // ------------------------------------------------------------------------------------------------

@@ -20,6 +20,7 @@ dessine en courbes dans l'éditeur, sans code (§7).
 | `Content/Meshes/Creatures/SM_*` | Les pièces importées. |
 | `Content/Data/Creatures/DA_Visuals_*` | Les apparences qui les utilisent : section *Skeleton* (pièces, proportions, allure) et liste *Parts* (organes). |
 | `Content/Materials/M_CreatureSkin` | Le matériau de la peau. |
+| `Content/Meshes/Creatures/SK_CreatureSkin`, `Content/Materials/M_CreatureSkinOnBones` | Essai : la peau d'un seul tenant sur des os (§8). Absents tant qu'on ne les a pas demandés. |
 
 ## 1. Le squelette du jeu et ses noms d'os
 
@@ -217,7 +218,25 @@ Exemple, une queue qui chasse les mouches : `Cue` = `Eat`, `Seconds` = 0,8, `Eve
 (0 ; 0), (0,25 ; 45), (0,6 ; -45), (1 ; 0). Chaque animal la joue à son propre moment. Les gestes ajoutés se jouent près de la
 caméra seulement ; les corps sans pattes ignorent les courbes du tronc et `TailPitch`.
 
-## 8. Repartir des pièces par défaut
+## 8. Essai : une peau sur des os
+
+La colonne est une rangée d'une centaine de perles qui se recouvrent. De près, on devine les anneaux là où le corps se plie : base du
+cou, racine de la queue, virages d'un serpent. L'essai les remplace par **une seule peau** (queue, tronc et cou), un maillage à os d'Unreal
+que la carte graphique plie. La tête, les pattes, les pieds et les organes ne changent pas. Éteint par défaut.
+
+1. Fabriquer la peau, une seule fois : `.\Tools\BuildContent.ps1 "-Only=Skin"`. Cela crée `SK_CreatureSkin`, son squelette et
+   `M_CreatureSkinOnBones`, puis les place dans chaque apparence (*Skeleton > Skin*). Un choix déjà fait à la main est gardé.
+2. Dans la console, `evo.BodySkin 1` (0 : les perles).
+3. Comparer : `skin_views.txt` (quatre corps, avec et sans) et `frames_skin.txt` (coût).
+
+- La même peau sert à tous les corps : au repos, un tube droit avec un os tous les 25 cm ; le jeu place, étire et gonfle chaque os le long de
+  la colonne de l'animal. Changer un gène change le corps sans nouveau maillage.
+- Seuls les animaux proches de la caméra la portent (`DetailDistance`), `MaxSkins` à la fois par apparence. Les autres gardent leurs perles.
+- Pour refaire le maillage après un changement de `EvoCreatureSkin.cpp` : supprimer `SK_CreatureSkin` et son squelette dans l'éditeur, puis
+  relancer l'étape 1.
+- Pour revenir en arrière, il n'y a rien à faire : sans `evo.BodySkin 1`, rien de tout cela n'est utilisé.
+
+## 9. Repartir des pièces par défaut
 
 ```powershell
 & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python Tools\Art\Blender\creature_pieces.py
@@ -229,7 +248,7 @@ pour les têtes, les pieds et la carapace, tubes pour les membres, les cornes, l
 de départ, pas une contrainte. Par le module MCP de Blender, le même script construit la scène `Creatures` à côté des
 scènes ouvertes.
 
-## 9. Vérifier
+## 10. Vérifier
 
 - `gaits.txt` : `evo.TestGaits`, dont les lignes « passing » (rien ne sursaute quand l'animal part, tourne, s'arrête, mange, s'alarme) et
   « gestures ».
@@ -239,7 +258,7 @@ scènes ouvertes.
   d'affichage (`evo.Visuals`, ligne « creatures » : animaux dessinés, en détail, perles, temps de mise à jour).
 - `render_check.txt` : `evo.TestCamera` doit rester PASSED (le rendu ne touche jamais la simulation).
 
-## 10. Dépannage
+## 11. Dépannage
 
 | Symptôme | Cause probable |
 |---|---|
@@ -248,4 +267,5 @@ scènes ouvertes.
 | « has no part » | L'organe n'existe pas dans *Parts* de l'apparence : l'ajouter d'abord (§4). |
 | Pièce trop grosse, décalée ou tordue | Elle dépasse sa boîte, ou sa rotation propre n'est pas nulle dans Blender. |
 | Les pieds glissent | `stance` du rig ne correspond pas aux clés de `FootLift` (message de l'export). |
+| `evo.BodySkin 1` ne change rien | La peau n'a pas été fabriquée (§8, étape 1 ; un avertissement le dit dans le journal), ou la caméra est trop loin. |
 | Faces invisibles ou à l'envers | Normales retournées dans Blender (*Mesh > Normals > Recalculate Outside*). |

@@ -145,6 +145,8 @@ apparence.
 - Passages : rien ne commence ni ne s'arrête d'un coup. Chaque animal garde quelques ressorts d'une image à l'autre
   (`EvoCreatureMotion.*`, ressorts du moteur) : il part et s'arrête en douceur, le cou descend et remonte, la tête tourne avant le
   corps et la queue après lui, un pied resté en l'air à l'arrêt est reposé.
+- Essai, éteint par défaut (`evo.BodySkin 1`) : près de la caméra, la rangée de perles laisse la place à une seule peau sur des os
+  (`EvoCreatureSkin.*`, `UEvoSkinComponent`), voir [Art/CREATURES.md](Art/CREATURES.md), section 8.
 - Netteté : chaque pièce dit aussi où elle était à l'image d'avant. Sans cela l'anti-crénelage (TSR) la croit immobile comme le sol
   derrière elle, et l'étale.
 

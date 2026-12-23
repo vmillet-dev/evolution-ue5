@@ -8,6 +8,7 @@
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoCreatureMotion.h"
 #include "Creatures/EvoCreatureSkeleton.h"
+#include "Creatures/EvoCreatureSkin.h"
 #include "Creatures/EvoLayerMoves.h"
 #include "Planet/EvoInstancedMeshComponent.h"
 #include "EvoCreatureRendererComponent.generated.h"
@@ -16,6 +17,7 @@ class AEvoPlanet;
 class AEvoCreatureActor;
 class UEvoCreatureVisualSet;
 class UEvoSimulationSubsystem;
+class UEvoSkinComponent;
 class UInstancedStaticMeshComponent;
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
@@ -28,6 +30,7 @@ class UMaterialInstanceDynamic;
  * Poses and bodies are computed on worker threads, a chunk of the animals each, then written in the order of the chunks.
  * Nothing in a pose starts or stops at once: each animal keeps the springs of EvoMotion between frames. Every piece also says where it was the
  * frame before, which the temporal anti-aliasing needs of anything that moves.
+ * Prototype (evo.BodySkin 1): near the camera the spine is one skin on bones (EvoSkin, UEvoSkinComponent) instead of a row of beads.
  *
  * Behaviours are shown by small particle effects of the visual set (wake, bubbles, clods, bites in
  * the colour of the food, births, hunts, watches, sickness, seeds...), by poses (swimmers float,
@@ -113,6 +116,8 @@ public:
 	int32 GetDrawnCreatures() const { return DrawnCreatures; }
 	int32 GetDetailedCreatures() const { return DetailedCreatures; }
 	int32 GetSkeletonBeads() const { return SkeletonBeads; }
+	/** Animals whose spine is a skin on bones (evo.BodySkin). */
+	int32 GetDrawnSkins() const { return DrawnSkins; }
 	/** CPU time of the last creature update (poses, skeletons, instance buffers), in milliseconds. */
 	float GetLastUpdateMs() const { return LastUpdateMs; }
 	/** Parts of it: assembling the drawn creatures, writing the instance buffers; and the time of the skeletons summed over the threads. */
@@ -151,6 +156,8 @@ private:
 		int32 Cell = INDEX_NONE;
 		/** Near the camera: close beads, knees, feet and spine set on the relief. */
 		bool bDetail = false;
+		/** Its spine is a skin on bones instead of beads (evo.BodySkin). */
+		bool bSkin = false;
 		/** Contacts of this animal kept between frames (its render state), used near the camera on the ground. */
 		FEvoFootAnchors* Anchors = nullptr;
 		float TurnPerCycle = 0.f;
@@ -194,6 +201,7 @@ private:
 		FEvoMotionState Motion;
 		float WalkPhase = 0.f;
 		FPieceTrace Pieces;
+		bool bSkin = false;
 	};
 
 	struct FRenderState
@@ -203,6 +211,8 @@ private:
 		float TurnRate = 0.f;
 		FEvoMotionState Motion;
 		FPieceTrace Pieces;
+		/** Wears a skin on bones (last frame drawn). */
+		bool bSkin = false;
 		float WalkPhase = 0.f;
 		/** Where the body was drawn last frame: step cycles follow the distance really shown (phase 7C). */
 		FVector LastGround = FVector::ZeroVector;
@@ -305,6 +315,8 @@ private:
 		TArray<int32, TInlineAllocator<4>> HeadDrivers;
 		TSubclassOf<AEvoCreatureActor> CloseUpClass;
 		int32 CloseUpUsed = 0;
+		/** Skins on bones given this frame. */
+		int32 SkinsUsed = 0;
 		/** One runtime per behaviour effect of the set, and the effects of each cue. */
 		TArray<FEffectRuntime> Effects;
 		TArray<int32, TInlineAllocator<2>> CueEffects[static_cast<int32>(EEvoBehaviourCue::Seeds) + 1];
@@ -319,10 +331,21 @@ private:
 		TArray<float> Data;
 	};
 
+	/** The skin of one animal (evo.BodySkin): where the body stands on the planet and its bones, given to its component by the game thread. */
+	struct FSkinDraw
+	{
+		int32 Id = 0;
+		const UEvoCreatureVisualSet* Set = nullptr;
+		FTransform Stand;
+		FLinearColor Color = FLinearColor::White;
+		FTransform Bones[EvoSkin::NumBones];
+	};
+
 	/** What a worker thread builds: instances per mesh (FVisualRuntime::FirstBuffer), scratch memory and counters. */
 	struct FDrawChunk
 	{
 		TArray<FInstanceBuffer> Buffers;
+		TArray<FSkinDraw> Skins;
 		/** Its place among the chunks of the frame. */
 		int32 Index = 0;
 		/** Per animal drawn: for each mesh of its look, its first instance here, then for each mesh how many; and where the animal stood. */
@@ -376,6 +399,8 @@ private:
 		float EaseDt = 0.f;
 		/** Each piece says where it was last frame (evo.PieceMotion). */
 		bool bPieceMotion = true;
+		/** Skins on bones near the camera (evo.BodySkin). */
+		bool bSkins = false;
 
 		bool IsAboveHorizon(const FVector& Ground) const { return (Ground.GetSafeNormal() | CameraDir) >= HorizonCos; }
 	};
@@ -403,6 +428,9 @@ private:
 	bool TryCloseUp(FVisualRuntime& Visual, const FEvoCreature& Creature, const FPose& Pose, float DeltaTime);
 	void ReleaseUnusedActors();
 	void Flush();
+	/** Gives the skins of the frame to their components, and puts away those nobody wears any more. */
+	void FlushSkins();
+	void DestroySkins();
 	void EmitCue(FVisualRuntime& Visual, EEvoBehaviourCue Cue, const FEmitter& Emitter, float Amount, const FLinearColor* Tint, int32 FollowId);
 	void EmitContinuousCues(FVisualRuntime& Visual, const FEvoCreature& C, const FEmitter& Emitter, float DeltaTime);
 	void EmitActionCues(const TArray<FEvoActionRecord>& Records);
@@ -436,6 +464,15 @@ private:
 	TArray<TObjectPtr<AEvoCreatureActor>> FreeActors;
 
 	TSet<int32> ActorsTouched;
+
+	/** Skins on bones (evo.BodySkin): worn (by creature id) and put away. */
+	UPROPERTY(Transient)
+	TMap<int32, TObjectPtr<UEvoSkinComponent>> ActiveSkins;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UEvoSkinComponent>> FreeSkins;
+
+	TSet<int32> SkinsTouched;
 	TArray<FGhost> Ghosts;
 	TMap<int32, FRenderState> States;
 	/** Feet kept planted, only for the animals drawn in detail near the camera (a few dozen): kept apart from States, whose
@@ -456,6 +493,7 @@ private:
 	int32 DrawnCreatures = 0;
 	int32 DetailedCreatures = 0;
 	int32 SkeletonBeads = 0;
+	int32 DrawnSkins = 0;
 	float LastUpdateMs = 0.f;
 	float LastAppendMs = 0.f, LastBuildMs = 0.f, LastFlushMs = 0.f;
 
