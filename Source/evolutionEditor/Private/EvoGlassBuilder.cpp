@@ -1163,6 +1163,24 @@ void FEvoContentBuilder::BuildGlass()
 			for (int32 I = 0; I < 6; ++I) { FEvoGlass::At(Bodies, W.Figure(*FString::Printf(TEXT("Body%d"), I), 620.f, EEvoPicture::Form), 20.f + 630.f * (I % 3), 50.f + 510.f * (I / 3)); }
 			F::AddCanvas(Root, Bodies, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 0.f, 1920.f, 1080.f), false);
 
+			// ---- A new planet: three sliders, a globe that follows them
+			UCanvasPanel* Maker = W.Make<UCanvasPanel>(TEXT("Maker"));
+			FEvoGlass::At(Maker, W.Bar(nullptr, 1920.f, 1080.f, S.Night.CopyWithNewOpacity(1.f)), 0.f, 0.f, 1920.f, 1080.f);
+			FEvoGlass::At(Maker, W.Globe(TEXT("MakerGlobe"), 860.f), 80.f, 110.f);
+			FEvoGlass::At(Maker, W.Say(TEXT("MakerName"), FText::GetEmpty(), 58.f, S.Ivory), 1080.f, 150.f);
+			struct FSlider { const TCHAR* Name; const TCHAR* Word; const TCHAR* Label; };
+			const FSlider Sliders[] = { { TEXT("MakerWater"), TEXT("MakerWaterWord"), TEXT("Eau") }, { TEXT("MakerWarmth"), TEXT("MakerWarmthWord"), TEXT("Chaleur") }, { TEXT("MakerRelief"), TEXT("MakerReliefWord"), TEXT("Relief") } };
+			for (int32 I = 0; I < 3; ++I)
+			{
+				const float Y = 290.f + 130.f * I;
+				FEvoGlass::At(Maker, W.Say(nullptr, Raw(Sliders[I].Label), 22.f, S.Ivory), 1080.f, Y);
+				FEvoGlass::At(Maker, W.Say(Sliders[I].Word, FText::GetEmpty(), S.Label, S.Glacier), 1300.f, Y + 4.f);
+				FEvoGlass::At(Maker, W.Line(Sliders[I].Name, 0.5f, true), 1080.f, Y + 44.f, 560.f, 36.f);
+			}
+			FEvoGlass::At(Maker, W.PressText(TEXT("MakerRandom"), Raw(TEXT("Au hasard")), EEvoButtonLook::Line, 334.f), 1080.f, 700.f);
+			FEvoGlass::At(Maker, W.Say(TEXT("MakerNote"), FText::GetEmpty(), S.Label, S.Quiet), 1080.f, 790.f);
+			F::AddCanvas(Root, Maker, FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false);
+
 			// ---- Three forms of a lineage on one floor, at one scale (board "FicheLignee")
 			UCanvasPanel* Forms = W.Make<UCanvasPanel>(TEXT("Forms"));
 			FEvoGlass::At(Forms, W.Bar(nullptr, 1920.f, 1080.f, S.Night), 0.f, 0.f, 1920.f, 1080.f);

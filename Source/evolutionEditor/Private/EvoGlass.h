@@ -5,6 +5,7 @@
 #include "EvoBuilderUtils.h"
 #include "EvoWidgetFactory.h"
 #include "UI/EvoFigure.h"
+#include "UI/EvoGlobeDisc.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
@@ -166,6 +167,18 @@ public:
 		Brush.SetResourceObject(Disc->DiscMaterial);
 		Brush.ImageSize = FVector2D(Diameter, Diameter);
 		Disc->SetBrush(Brush);
+		Disc->SetVisibility(ESlateVisibility::HitTestInvisible);
+		return Disc;
+	}
+
+	/** A planet painted on a globe (its map comes from the code). */
+	UEvoGlobeDisc* Globe(const TCHAR* Name, float Diameter, float RingWidth = 0.f)
+	{
+		UEvoGlobeDisc* Disc = Make<UEvoGlobeDisc>(Name);
+		Disc->GlobeMaterial = FEvoContentBuilder::LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_UIGlobe"));
+		Disc->Diameter = Diameter;
+		Disc->RingWidth = RingWidth;
+		Disc->RingColour = S.Line;
 		Disc->SetVisibility(ESlateVisibility::HitTestInvisible);
 		return Disc;
 	}

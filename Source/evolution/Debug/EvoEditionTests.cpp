@@ -13,6 +13,8 @@
 #include "EngineUtils.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
+#include "Save/EvoPlanetSubsystem.h"
+#include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -238,7 +240,12 @@ namespace EvoEditionTests
 		Check(R.Powers->RedoTerraform() && R.Sim->GetSeaLevel() == 0.12f, TEXT("redo of the sea level"));
 		// The world kept before the transformation gives back the life too.
 		UEvoSaveSubsystem* Saves = R.World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>();
-		Check(Saves->HasSaveBeforeChange() && Saves->LoadWorldFromSlot(R.World, Saves->BeforeChangeSlot), TEXT("no world kept before the transformation"));
+		UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(R.World);
+		const FEvoPlanetEntry* Planet = Planets->GetCurrent();
+		const FEvoMomentCard* Before = Planet ? Planet->GetBefore() : nullptr;
+		EEvoReadResult Read = EEvoReadResult::Missing;
+		const UEvoSaveGame* Kept = Before ? Planets->Open(Planet->Id, Before->Number, Read) : nullptr;
+		Check(Kept && Saves->Restore(R.World, *Kept), TEXT("no world kept before the transformation"));
 		Check(R.Sim->GetTotalPopulation() == Animals && R.Sim->GetAltitudes() == Start, TEXT("the world kept before differs"));
 		return Check.bOK;
 	}

@@ -16,6 +16,12 @@ evo.Skip 120
 evo.Lineage
 evo.Events 2
 evo.Stats
+# Version 18 before the planets chosen with sliders and the numbers of the last day of a challenge (interface, lot 4)
+evo.Load EvoV18
+evo.Checksum
+evo.Skip 120
+evo.Checksum
+evo.Stats
 # Version 17 before the levers of the world (phase 7E-3): the config's sky and calendar, nothing sheltered nor painted
 evo.Load EvoV17
 evo.Checksum

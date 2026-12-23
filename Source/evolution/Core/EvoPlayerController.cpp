@@ -21,7 +21,7 @@
 #include "InputActionValue.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
-#include "Save/EvoSaveSubsystem.h"
+#include "Save/EvoPlanetSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "EvoController"
 
@@ -429,8 +429,8 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 	if (!Powers || !Power || !Power->IsGlobalTool()) { return; }
 	if (bSaveFirst)
 	{
-		UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-		if (!Saves || !Saves->SaveBefore(this))
+		UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+		if (!Planets || !Planets->KeepNow(this, EEvoMomentKind::BeforeChange))
 		{
 			ShowStatus(LOCTEXT("SaveBeforeFailed", "The world could not be saved: nothing was changed."));
 			return;
@@ -905,8 +905,8 @@ void AEvoPlayerController::ClosePauseMenu()
 bool AEvoPlayerController::LeaveToMainMenu()
 {
 	UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
-	UEvoSaveSubsystem* Saves = GameInstance ? GameInstance->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-	if (!Saves || !Saves->SaveWorld(this))
+	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+	if (!GameInstance || !Planets || !Planets->KeepNow(this, EEvoMomentKind::Left))
 	{
 		return false;
 	}
@@ -917,13 +917,12 @@ bool AEvoPlayerController::LeaveToMainMenu()
 
 bool AEvoPlayerController::RestartPlanet()
 {
-	UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	AEvoGameMode* GameMode = GetWorld()->GetAuthGameMode<AEvoGameMode>();
-	if (!GameMode || !Saves || !Saves->SaveBefore(this))
+	if (!GameMode || !Planets || !Planets->KeepNow(this, EEvoMomentKind::BeforeRestart))
 	{
 		return false;
 	}
-	Saves->RecordGame(this);
 	ClosePauseMenu();
 	GameMode->RestartLevel();
 	return true;
@@ -932,13 +931,14 @@ bool AEvoPlayerController::RestartPlanet()
 bool AEvoPlayerController::ReturnToWorldBefore()
 {
 	UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
-	UEvoSaveSubsystem* Saves = GameInstance ? GameInstance->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-	if (!Saves || !Saves->HasSaveBeforeChange() || !Saves->SaveWorld(this) || !Saves->StartSwap(this))
-	{
-		return false;
-	}
+	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+	const FEvoPlanetEntry* Planet = Planets ? Planets->GetCurrent() : nullptr;
+	const FEvoMomentCard* Before = Planet ? Planet->GetBefore() : nullptr;
+	// The world of before is read first: whatever leaves to make room, it is already there. Then the world of now is kept, and becomes the one of before.
+	if (!Before || !GameInstance || !GameInstance->Prepare(Planet->Id, Before->Number)) { return false; }
+	if (!Planets->KeepNow(this, EEvoMomentKind::BeforeReturn)) { GameInstance->DropPrepared(); return false; }
 	ClosePauseMenu();
-	return GameInstance->ContinueFrom(Saves->BeforeChangeSlot);
+	return GameInstance->GoToPrepared();
 }
 
 #undef LOCTEXT_NAMESPACE

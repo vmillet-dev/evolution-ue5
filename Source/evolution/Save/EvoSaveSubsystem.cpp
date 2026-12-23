@@ -1,7 +1,10 @@
 // Evolution — save / load.
 
 #include "Save/EvoSaveSubsystem.h"
+#include "Save/EvoPack.h"
+#include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveGame.h"
+#include "Save/EvoStore.h"
 #include "Core/EvoSettings.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"
@@ -9,27 +12,25 @@
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "HAL/PlatformFileManager.h"
+#include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Crc.h"
-#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 
 void UEvoSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	SandboxSlot = UEvoProjectSettings::Get().SaveSlotName;
+	const FString Saves = FPaths::ProjectSavedDir() / TEXT("SaveGames");
+	Folder = Saves / TEXT("Planets");
 	if (UEvoProjectSettings::IsScriptedRun())
 	{
-		// Scripts leave, restart, keep models and break records like a player: on slots of their own, one set per launch (several run at the
+		// Scripts leave, restart, keep models and break records like a player: in a folder and on slots of their own, one set per launch (several run at the
 		// same time, sometimes the same script on several shapes of screen), the same from one launch to the next.
 		const FString Own = FString::Printf(TEXT("EvoScript%08x"), FCrc::StrCrc32(FCommandLine::Get()));
-		SandboxSlot = Own + TEXT("Save");
-		BeforeChangeSlot = Own + TEXT("Before");
+		Folder = Saves / Own + TEXT("Planets");
 		ModelPrefix = Own + TEXT("Model");
-		RecordsSlot = Own + TEXT("Records");
-		// Every scripted run starts from nothing, whatever the previous one left (evo.LockSaves included).
+		// Every scripted run starts from nothing, whatever the previous one left.
 		ClearScriptSlots();
 	}
 }
@@ -43,42 +44,92 @@ void UEvoSaveSubsystem::Deinitialize()
 void UEvoSaveSubsystem::ClearScriptSlots() const
 {
 	// Never those of the player.
-	if (!UEvoProjectSettings::IsScriptedRun() || !SandboxSlot.StartsWith(TEXT("EvoScript"))) { return; }
-	TArray<FString> Slots = { SandboxSlot, SandboxSlot + TEXT("Challenge"), BeforeChangeSlot, GetSwapSlot(), RecordsSlot };
-	for (int32 I = 1; I <= MaxModels; ++I) { Slots.Add(FString::Printf(TEXT("%s%d"), *ModelPrefix, I)); }
-	for (const FString& Slot : Slots)
+	if (!UEvoProjectSettings::IsScriptedRun() || !ModelPrefix.StartsWith(TEXT("EvoScript"))) { return; }
+	for (int32 I = 1; I <= MaxModels; ++I) { UGameplayStatics::DeleteGameInSlot(FString::Printf(TEXT("%s%d"), *ModelPrefix, I), 0); }
+}
+
+TArray<FString> UEvoSaveSubsystem::GetFormerSlots() const
+{
+	const FString Sandbox = UEvoProjectSettings::Get().SaveSlotName, Challenge = Sandbox + TEXT("Challenge");
+	TArray<FString> Out = { TEXT("EvolutionBeforeSwap"), TEXT("EvolutionBefore") };
+	// The later of the two games is the one the player would have resumed.
+	auto Date = [](const FString& Slot) { return IFileManager::Get().GetTimeStamp(*(FPaths::ProjectSavedDir() / TEXT("SaveGames") / Slot + TEXT(".sav"))); };
+	if (Date(Challenge) > Date(Sandbox)) { Out.Append({ Sandbox, Challenge }); } else { Out.Append({ Challenge, Sandbox }); }
+	return Out;
+}
+
+// ------------------------------------------------------------------------------------------------
+// The world
+
+UEvoSaveGame* UEvoSaveSubsystem::Capture(const UObject* WorldContextObject) const
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
+	if (!Simulation || !Simulation->IsRunning() || !Simulation->GetLevel() || Simulation->GetLevel()->bIsBackgroundLevel) { return nullptr; }
+	UEvoSaveGame* Save = Cast<UEvoSaveGame>(UGameplayStatics::CreateSaveGameObject(UEvoSaveGame::StaticClass()));
+	Save->FormatVersion = UEvoSaveGame::CurrentFormatVersion;
+	Save->LevelAsset = FSoftObjectPath(Simulation->GetLevel());
+	Simulation->CaptureSnapshot(Save->Simulation);
+	if (const UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(WorldContextObject))
 	{
-		if (!Slot.StartsWith(TEXT("EvoScript"))) { continue; }
-		FPlatformFileManager::Get().GetPlatformFile().SetReadOnly(*(FPaths::ProjectSavedDir() / TEXT("SaveGames") / Slot + TEXT(".sav")), false);
-		UGameplayStatics::DeleteGameInSlot(Slot, 0);
+		Save->DivineEnergy = Powers->GetEnergy();
+		Save->UndoStack = Powers->GetUndoStack();
+		Save->RedoStack = Powers->GetRedoStack();
 	}
+	if (const UEvoObjectiveSubsystem* Objectives = UEvoObjectiveSubsystem::Get(WorldContextObject))
+	{
+		Save->ObjectiveIndex = Objectives->GetCurrentObjectiveIndex();
+		if (const auto* Current = Objectives->GetCurrentObjective()) { Save->ObjectiveStartTime = Current->StartTime; }
+	}
+	if (const UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(WorldContextObject)) { Save->Journal = Journal->GetEntries(); }
+	if (auto* Director = UEvoDirectorSubsystem::Get(WorldContextObject)) { Save->Director = Director->GetState(); }
+	Save->SavedAt = FDateTime::Now();
+	return Save;
 }
 
-FString UEvoSaveSubsystem::GetSlotFor(const UEvoLevelDefinition* Level) const
+bool UEvoSaveSubsystem::Check(const UEvoSaveGame* Save, EEvoReadResult& Out) const
 {
-	return Level && Level->Challenge.bEnabled ? GetSlotName() + TEXT("Challenge") : GetSlotName();
+	Out = EEvoReadResult::Damaged;
+	if (!Save) { return false; }
+	const FEvoSimulationSnapshot& World = Save->Simulation;
+	if (Save->FormatVersion > UEvoSaveGame::CurrentFormatVersion || World.Version > FEvoSimulationSnapshot::CurrentVersion) { Out = EEvoReadResult::TooNew; return false; }
+	if (!Cast<UEvoLevelDefinition>(Save->LevelAsset.TryLoad())) { Out = EEvoReadResult::NoLevel; return false; }
+	// A grid of n subdivisions has 10 n² + 2 cells.
+	const int32 N = World.GridSubdivisions;
+	if (N < 1 || N > 256 || World.Altitude.Num() != 10 * N * N + 2) { return false; }
+	Out = EEvoReadResult::Read;
+	return true;
 }
 
-bool UEvoSaveSubsystem::HasSlot(const FString& Slot) const { return UGameplayStatics::DoesSaveGameExist(Slot, 0); }
-
-FString UEvoSaveSubsystem::GetLastSlot() const
+bool UEvoSaveSubsystem::Restore(const UObject* WorldContextObject, const UEvoSaveGame& Save)
 {
-	const FString Sandbox = GetSlotName(), Challenge = GetSlotName() + TEXT("Challenge");
-	const bool bSandbox = UGameplayStatics::DoesSaveGameExist(Sandbox, 0), bChallenge = UGameplayStatics::DoesSaveGameExist(Challenge, 0);
-	if (!bSandbox || !bChallenge) { return bChallenge ? Challenge : Sandbox; }
-	const FEvoSaveSummary* A = GetSummary(Sandbox);
-	const FEvoSaveSummary* B = GetSummary(Challenge);
-	return B && (!A || B->SavedAt > A->SavedAt) ? Challenge : Sandbox;
+	UEvoLevelDefinition* Level = Cast<UEvoLevelDefinition>(Save.LevelAsset.TryLoad());
+	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
+	if (!Level || !Simulation || !Simulation->RestoreSnapshot(Level, Save.Simulation)) { return false; }
+	if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(WorldContextObject)) { Journal->SetEntries(Save.Journal); }
+	if (auto* Director = UEvoDirectorSubsystem::Get(WorldContextObject)) { Director->Reset(Save.Simulation.Version >= 11 ? &Save.Director : nullptr); }
+	if (UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(WorldContextObject))
+	{
+		Powers->InitializeForLevel(Level, Save.DivineEnergy);
+		Powers->RestoreHistory(Save.UndoStack, Save.RedoStack);
+	}
+	if (UEvoObjectiveSubsystem* Objectives = UEvoObjectiveSubsystem::Get(WorldContextObject)) { Objectives->StartLevel(Level, Save.ObjectiveIndex, Save.ObjectiveStartTime); }
+	return true;
 }
 
-bool UEvoSaveSubsystem::HasSave() const
+bool UEvoSaveSubsystem::SaveWorldToSlot(const UObject* WorldContextObject, const FString& SlotName) const
 {
-	return UGameplayStatics::DoesSaveGameExist(GetLastSlot(), 0);
+	UEvoSaveGame* Save = Capture(WorldContextObject);
+	if (!Save) { return false; }
+	const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, SlotName, 0);
+	UE_LOG(LogEvolution, Log, TEXT("Save %s to slot %s (version %d, %d creatures)"), bSaved ? TEXT("written") : TEXT("FAILED"), *SlotName, Save->Simulation.Version, Save->Simulation.Creatures.Num());
+	return bSaved;
 }
 
-const FEvoSaveSummary* UEvoSaveSubsystem::GetSummary(const FString& Slot) const
+bool UEvoSaveSubsystem::LoadWorldFromSlot(const UObject* WorldContextObject, const FString& SlotName)
 {
-	return Records()->Saves.FindByPredicate([&Slot](const FEvoSaveSummary& S) { return S.Slot == Slot; });
+	const UEvoSaveGame* Save = Cast<UEvoSaveGame>(UGameplayStatics::LoadGameFromSlot(SlotName, 0));
+	EEvoReadResult Result;
+	return Check(Save, Result) && Restore(WorldContextObject, *Save);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -117,7 +168,12 @@ bool UEvoSaveSubsystem::SaveModel(const UObject* WorldContextObject, const FStri
 	for (const float Altitude : Saved->Planet.Altitude) { Saved->LandCells += Altitude >= 0.f; }
 	Saved->Lands = Simulation->GetLandCount();
 	if (OutSlot) { *OutSlot = Slot; }
-	return UGameplayStatics::SaveGameToSlot(Saved, Slot, 0);
+	// Written apart, then named: a full disk leaves no model cut in the middle.
+	TArray<uint8> Bytes;
+	if (!UGameplayStatics::SaveGameToMemory(Saved, Bytes)) { return false; }
+	const FString Saves = FPaths::ProjectSavedDir() / TEXT("SaveGames");
+	const TConstArrayView<uint8> Blocks[] = { TConstArrayView<uint8>(Bytes) };
+	return bool(EvoStore::WriteNew(Saves, Saves / Slot + TEXT(".sav"), Blocks));
 }
 
 bool UEvoSaveSubsystem::LoadModel(const FString& Slot, FEvoPlanetModel& Out, FString* OutName) const
@@ -137,15 +193,32 @@ void UEvoSaveSubsystem::DeleteModel(const FString& Slot)
 // ------------------------------------------------------------------------------------------------
 // Records
 
-UEvoRecordsSave* UEvoSaveSubsystem::Records() const
+FEvoRecordBook& UEvoSaveSubsystem::Book() const
 {
-	if (!LoadedRecords || LoadedRecordsSlot != RecordsSlot)
+	if (LoadedName != RecordsName)
 	{
-		LoadedRecords = UGameplayStatics::DoesSaveGameExist(RecordsSlot, 0) ? Cast<UEvoRecordsSave>(UGameplayStatics::LoadGameFromSlot(RecordsSlot, 0)) : nullptr;
-		if (!LoadedRecords) { LoadedRecords = NewObject<UEvoRecordsSave>(const_cast<UEvoSaveSubsystem*>(this)); }
-		LoadedRecordsSlot = RecordsSlot;
+		// What is still being written first.
+		if (auto* Planets = GetGameInstance()->GetSubsystem<UEvoPlanetSubsystem>()) { Planets->Settle(); }
+		Loaded = FEvoRecordBook();
+		LoadedName = RecordsName;
+		uint32 Serial = 0;
+		TArray<uint8> Bytes;
+		if (EvoStore::ReadTwin(Folder / RecordsName, Serial, Bytes)) { if (!EvoPack::Unpack(Bytes, Loaded)) { Loaded = FEvoRecordBook(); } }
+		// Those of the former versions, read once: their file is left as it is.
+		else if (!UEvoProjectSettings::IsScriptedRun() && UGameplayStatics::DoesSaveGameExist(TEXT("EvolutionRecords"), 0))
+		{
+			if (const auto* Old = Cast<UEvoRecordsSave>(UGameplayStatics::LoadGameFromSlot(TEXT("EvolutionRecords"), 0))) { Loaded.Games = Old->Games; }
+		}
 	}
-	return LoadedRecords;
+	return Loaded;
+}
+
+void UEvoSaveSubsystem::ForgetRecords()
+{
+	if (!UEvoProjectSettings::IsScriptedRun()) { return; }
+	if (auto* Planets = GetGameInstance()->GetSubsystem<UEvoPlanetSubsystem>()) { Planets->Settle(); }
+	for (const TCHAR* Copy : { TEXT("_a.evo"), TEXT("_b.evo") }) { EvoStore::Remove(Folder, Folder / RecordsName + Copy); }
+	LoadedName.Reset();
 }
 
 FEvoGameRecord UEvoSaveSubsystem::Describe(const UEvoSimulationSubsystem& Simulation)
@@ -155,7 +228,7 @@ FEvoGameRecord UEvoSaveSubsystem::Describe(const UEvoSimulationSubsystem& Simula
 	Out.GameId = Setup.GameId;
 	Out.Level = Simulation.GetLevel() ? Simulation.GetLevel()->GetFName() : NAME_None;
 	Out.World = Setup.World;
-	Out.ModelPrint = Setup.ModelPrint;
+	Out.ModelPrint = Setup.GetPrint();
 	Out.Seed = Simulation.GetSeed();
 	Out.bFreeEvolution = Setup.bFreeEvolution;
 	Out.bWithLife = Setup.bWithLife;
@@ -167,8 +240,10 @@ FEvoGameRecord UEvoSaveSubsystem::Describe(const UEvoSimulationSubsystem& Simula
 	Out.BestSpecies = FMath::Max(Simulation.GetResearch().BestSpecies, Simulation.GetLivingSpeciesCount(1));
 	Out.BestIndividuals = FMath::Max(Simulation.GetResearch().BestIndividuals, Simulation.GetTotalPopulation());
 	Out.KnownSpecies = Simulation.GetAllSpecies().Num();
-	Out.LivingSpecies = Simulation.GetLivingSpeciesCount(1);
-	Out.LivingIndividuals = Simulation.GetTotalPopulation();
+	// A game decided keeps the numbers of its last day, whatever the planet became afterwards.
+	const bool bEnd = Setup.Outcome != EEvoGameOutcome::Running && Setup.EndIndividuals >= 0;
+	Out.LivingSpecies = bEnd ? Setup.EndSpecies : Simulation.GetLivingSpeciesCount(1);
+	Out.LivingIndividuals = bEnd ? Setup.EndIndividuals : Simulation.GetTotalPopulation();
 	Out.Milestones = Simulation.GetResearch().Milestones.Num();
 	Out.Choices = Simulation.GetResearch().Nodes;
 	Out.Gestures = Simulation.GetChronicle().Interventions.Num();
@@ -180,23 +255,23 @@ void UEvoSaveSubsystem::RecordGame(const UObject* WorldContextObject)
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
 	if (!Simulation || !Simulation->HasWorld() || !Simulation->GetLevel() || Simulation->GetLevel()->bIsBackgroundLevel || Simulation->GetSetup().GameId == 0) { return; }
-	UEvoRecordsSave* Save = Records();
+	TArray<FEvoGameRecord>& Games = Book().Games;
 	const FEvoGameRecord Now = Describe(*Simulation);
-	FEvoGameRecord* Known = Save->Games.FindByPredicate([&Now](const FEvoGameRecord& G) { return G.GameId == Now.GameId; });
+	FEvoGameRecord* Known = Games.FindByPredicate([&Now](const FEvoGameRecord& G) { return G.GameId == Now.GameId; });
 	// Reloading an earlier save must not erase what this game already reached.
 	if (Known && (Known->Minutes > Now.Minutes || (Known->Outcome != EEvoGameOutcome::Running && Now.Outcome == EEvoGameOutcome::Running))) { return; }
 	if (Known) { *Known = Now; }
-	else { Save->Games.Add(Now); }
+	else { Games.Add(Now); }
 	// Eight games per planet, the most recent ones kept; the list stays small whatever happens.
 	int32 Same = 0;
-	for (int32 I = Save->Games.Num() - 1; I >= 0; --I) { if (Save->Games[I].SameStart(Now) && ++Same > 8) { Save->Games.RemoveAt(I); } }
-	while (Save->Games.Num() > 400) { Save->Games.RemoveAt(0); }
-	UGameplayStatics::SaveGameToSlot(Save, RecordsSlot, 0);
+	for (int32 I = Games.Num() - 1; I >= 0; --I) { if (Games[I].SameStart(Now) && ++Same > 8) { Games.RemoveAt(I); } }
+	while (Games.Num() > 400) { Games.RemoveAt(0); }
+	if (auto* Planets = GetGameInstance()->GetSubsystem<UEvoPlanetSubsystem>()) { Planets->WriteAside(RecordsName, EvoPack::Pack(Book())); }
 }
 
 TArray<FEvoGameRecord> UEvoSaveSubsystem::GetRecords(const FEvoGameRecord& SameStart) const
 {
-	TArray<FEvoGameRecord> Out = Records()->Games.FilterByPredicate([&SameStart](const FEvoGameRecord& G) { return G.SameStart(SameStart); });
+	TArray<FEvoGameRecord> Out = Book().Games.FilterByPredicate([&SameStart](const FEvoGameRecord& G) { return G.SameStart(SameStart); });
 	Out.StableSort([](const FEvoGameRecord& A, const FEvoGameRecord& B)
 	{
 		const bool bA = A.Outcome == EEvoGameOutcome::Won, bB = B.Outcome == EEvoGameOutcome::Won;
@@ -205,138 +280,4 @@ TArray<FEvoGameRecord> UEvoSaveSubsystem::GetRecords(const FEvoGameRecord& SameS
 		return A.BestSpecies != B.BestSpecies ? A.BestSpecies > B.BestSpecies : A.BestIndividuals > B.BestIndividuals;
 	});
 	return Out;
-}
-
-bool UEvoSaveSubsystem::HasSaveBeforeChange() const
-{
-	return UGameplayStatics::DoesSaveGameExist(BeforeChangeSlot, 0);
-}
-
-void UEvoSaveSubsystem::DeleteSave()
-{
-	UGameplayStatics::DeleteGameInSlot(GetSlotName(), 0);
-}
-
-bool UEvoSaveSubsystem::CanGoBefore(const UEvoLevelDefinition* Level) const
-{
-	if (!HasSaveBeforeChange()) { return false; }
-	const FEvoSaveSummary* Before = GetSummary(BeforeChangeSlot);
-	const auto* Other = Before ? Cast<UEvoLevelDefinition>(Before->Level.TryLoad()) : nullptr;
-	return !Other || GetSlotFor(Other) == GetSlotFor(Level);
-}
-
-bool UEvoSaveSubsystem::SaveWorld(const UObject* WorldContextObject)
-{
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
-	if (!Simulation || !Keep(WorldContextObject, GetSlotFor(Simulation->GetLevel()))) { return false; }
-	RecordGame(WorldContextObject);
-	return true;
-}
-
-bool UEvoSaveSubsystem::SaveBefore(const UObject* WorldContextObject) { return Keep(WorldContextObject, BeforeChangeSlot); }
-bool UEvoSaveSubsystem::StartSwap(const UObject* WorldContextObject) { return Keep(WorldContextObject, GetSwapSlot()); }
-
-void UEvoSaveSubsystem::FinishSwap()
-{
-	const FString Swap = GetSwapSlot();
-	USaveGame* Left = HasSlot(Swap) ? UGameplayStatics::LoadGameFromSlot(Swap, 0) : nullptr;
-	if (!Left || !UGameplayStatics::SaveGameToSlot(Left, BeforeChangeSlot, 0)) { return; }
-	UGameplayStatics::DeleteGameInSlot(Swap, 0);
-	UEvoRecordsSave* Save = Records();
-	Save->Saves.RemoveAll([this](const FEvoSaveSummary& S) { return S.Slot == BeforeChangeSlot; });
-	if (FEvoSaveSummary* Summary = Save->Saves.FindByPredicate([&Swap](const FEvoSaveSummary& S) { return S.Slot == Swap; })) { Summary->Slot = BeforeChangeSlot; }
-	UGameplayStatics::SaveGameToSlot(Save, RecordsSlot, 0);
-}
-
-bool UEvoSaveSubsystem::Keep(const UObject* WorldContextObject, const FString& Slot)
-{
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
-	if (!Simulation || !SaveWorldToSlot(WorldContextObject, Slot)) { return false; }
-	FEvoSaveSummary Summary;
-	Summary.Slot = Slot;
-	Summary.Level = FSoftObjectPath(Simulation->GetLevel());
-	Summary.SavedAt = FDateTime::Now();
-	Summary.Minutes = Simulation->GetSimTime() / 60.f;
-	Summary.Species = Simulation->GetLivingSpeciesCount(1);
-	Summary.Individuals = Simulation->GetTotalPopulation();
-	UEvoRecordsSave* Save = Records();
-	Save->Saves.RemoveAll([&Slot](const FEvoSaveSummary& S) { return S.Slot == Slot; });
-	Save->Saves.Add(Summary);
-	UGameplayStatics::SaveGameToSlot(Save, RecordsSlot, 0);
-	return true;
-}
-
-bool UEvoSaveSubsystem::LoadWorld(const UObject* WorldContextObject)
-{
-	return LoadWorldFromSlot(WorldContextObject, GetLastSlot());
-}
-
-bool UEvoSaveSubsystem::SaveWorldToSlot(const UObject* WorldContextObject, const FString& SlotName)
-{
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
-	if (!Simulation || !Simulation->IsRunning() || !Simulation->GetLevel() || Simulation->GetLevel()->bIsBackgroundLevel)
-	{
-		return false;
-	}
-
-	UEvoSaveGame* Save = Cast<UEvoSaveGame>(UGameplayStatics::CreateSaveGameObject(UEvoSaveGame::StaticClass()));
-	Save->FormatVersion = UEvoSaveGame::CurrentFormatVersion;
-	Save->LevelAsset = FSoftObjectPath(Simulation->GetLevel());
-	Simulation->CaptureSnapshot(Save->Simulation);
-	if (const UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(WorldContextObject))
-	{
-		Save->DivineEnergy = Powers->GetEnergy();
-		Save->UndoStack = Powers->GetUndoStack();
-		Save->RedoStack = Powers->GetRedoStack();
-	}
-	if (const UEvoObjectiveSubsystem* Objectives = UEvoObjectiveSubsystem::Get(WorldContextObject))
-	{
-		Save->ObjectiveIndex = Objectives->GetCurrentObjectiveIndex();
-		if (const auto* Current = Objectives->GetCurrentObjective()) { Save->ObjectiveStartTime = Current->StartTime; }
-	}
-	if (const UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(WorldContextObject))
-	{
-		Save->Journal = Journal->GetEntries();
-	}
-	if (auto* Director = UEvoDirectorSubsystem::Get(WorldContextObject)) { Save->Director = Director->GetState(); }
-	Save->SavedAt = FDateTime::Now();
-
-	const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, SlotName, 0);
-	UE_LOG(LogEvolution, Log, TEXT("Save %s to slot %s (version %d, %d creatures)"), bSaved ? TEXT("written") : TEXT("FAILED"), *SlotName, Save->Simulation.Version, Save->Simulation.Creatures.Num());
-	return bSaved;
-}
-
-bool UEvoSaveSubsystem::LoadWorldFromSlot(const UObject* WorldContextObject, const FString& SlotName)
-{
-	UEvoSaveGame* Save = Cast<UEvoSaveGame>(UGameplayStatics::LoadGameFromSlot(SlotName, 0));
-	if (!Save || Save->FormatVersion > UEvoSaveGame::CurrentFormatVersion)
-	{
-		return false;
-	}
-
-	UEvoLevelDefinition* Level = Cast<UEvoLevelDefinition>(Save->LevelAsset.TryLoad());
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
-	if (!Level || !Simulation || !Simulation->RestoreSnapshot(Level, Save->Simulation))
-	{
-		return false;
-	}
-
-	if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(WorldContextObject))
-	{
-		Journal->SetEntries(Save->Journal);
-	}
-	if (auto* Director = UEvoDirectorSubsystem::Get(WorldContextObject))
-	{
-		Director->Reset(Save->Simulation.Version >= 11 ? &Save->Director : nullptr);
-	}
-	if (UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(WorldContextObject))
-	{
-		Powers->InitializeForLevel(Level, Save->DivineEnergy);
-		Powers->RestoreHistory(Save->UndoStack, Save->RedoStack);
-	}
-	if (UEvoObjectiveSubsystem* Objectives = UEvoObjectiveSubsystem::Get(WorldContextObject))
-	{
-		Objectives->StartLevel(Level, Save->ObjectiveIndex, Save->ObjectiveStartTime);
-	}
-	return true;
 }

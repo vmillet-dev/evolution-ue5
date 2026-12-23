@@ -1741,7 +1741,8 @@ Premier lot fusionné dans `main` le 22/12/2026. Lots suivants, d'une traite sur
   deux langues, trois hauteurs, deux tailles de texte ; 3,71 à 3,84 ms par image avec 2 000 animaux ; banc identique à `7E2`)*
 - [x] Lot 3 : livre (recherche, chronique, collection, partie). *(l'arbre de recherche entier sur un écran, avec une raison mesurée pour chaque piste ; trois idées photographiées à chaque palier ; la chronique en collines,
   avec les suites d'un geste et leur certitude ; une vitrine par espèce, les héros et les premières fois ; votre planète, avec son nom, vue de loin derrière la page. 6 captures dans `Docs/UI/Lot3` ; banc identique à `I34`)*
-- [ ] Lot 4 : plusieurs planètes gardées, menu principal, options, nouvelle planète et défis.
+- [ ] Lot 4 : plusieurs planètes gardées, menu principal, options, nouvelle planète et défis. *(en cours : plusieurs planètes et leurs moments sont gardés sans jamais toucher à ce qui est bon, sans à-coup ; l'aperçu d'une planète
+  suit ses curseurs.)*
 - [ ] Lot 5 : grands moments (naissance d'une espèce, planète éteinte, fin d'un défi).
 - [ ] Lot 6 : mode Observer et photos.
 

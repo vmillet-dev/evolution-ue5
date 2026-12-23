@@ -70,7 +70,7 @@ void UEvoNewsSubsystem::Clear()
 
 TArray<FName> UEvoNewsSubsystem::GetSigns()
 {
-	return { TEXT("Star"), TEXT("Check"), TEXT("Thermometer"), TEXT("Carcass"), TEXT("Research"), TEXT("Steady"), TEXT("Room"), TEXT("Life"), TEXT("Genes") };
+	return { TEXT("Star"), TEXT("Check"), TEXT("Thermometer"), TEXT("Carcass"), TEXT("Research"), TEXT("Steady"), TEXT("Room"), TEXT("Life"), TEXT("Genes"), TEXT("Lock") };
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -337,6 +337,17 @@ FEvoNews UEvoNewsSubsystem::WriteEntry(const FEvoJournalEntry& Entry)
 	Out.Sign = !Entry.Sign.IsNone() ? Entry.Sign : Entry.Category == EEvoJournalCategory::Objective ? FName(TEXT("Check")) : FName(TEXT("Star"));
 	// How few are left and how fast they fall are the same news.
 	Out.Topic = Entry.SpeciesId != INDEX_NONE && Out.bDanger ? (int64(EEvoEventType::PopulationCrash) + 1) << 32 | int64(uint32(Entry.SpeciesId)) : EntryTopics | int64(GetTypeHash(Title.ToString()));
+	return Out;
+}
+
+FEvoNews UEvoNewsSubsystem::WriteRefusal(const FText& Why)
+{
+	FEvoNews Out;
+	Out.Title = LOCTEXT("NotKept", "Your planet is no longer being saved");
+	Out.Line = FText::Format(LOCTEXT("NotKeptWhy", "{0} The game will go on trying."), Why);
+	Out.Sign = TEXT("Lock");
+	Out.bDanger = true;
+	Out.Topic = EntryTopics | int64(GetTypeHash(FString(TEXT("Refusal"))));
 	return Out;
 }
 

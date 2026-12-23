@@ -3,7 +3,7 @@
 #include "UI/EvoMainMenuWidget.h"
 #include "Core/EvoGameInstance.h"
 #include "Objectives/EvoLevelDefinition.h"
-#include "Save/EvoSaveSubsystem.h"
+#include "Save/EvoPlanetSubsystem.h"
 #include "UI/EvoNewGameWidget.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
@@ -23,14 +23,13 @@ void UEvoMainMenuWidget::NativeConstruct()
 void UEvoMainMenuWidget::Refresh()
 {
 	const UGameInstance* GameInstance = GetGameInstance();
-	const UEvoSaveSubsystem* SaveSubsystem = GameInstance ? GameInstance->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-	ContinueButton->SetIsEnabled(SaveSubsystem && SaveSubsystem->HasSave());
-
-	const FEvoSaveSummary* Last = SaveSubsystem && SaveSubsystem->HasSave() ? SaveSubsystem->GetSummary(SaveSubsystem->GetLastSlot()) : nullptr;
+	const UEvoPlanetSubsystem* Planets = GameInstance ? GameInstance->GetSubsystem<UEvoPlanetSubsystem>() : nullptr;
+	const FEvoPlanetEntry* Planet = Planets ? Planets->GetLast() : nullptr;
+	const FEvoMomentCard* Last = Planet ? Planet->GetNewest() : nullptr;
+	ContinueButton->SetIsEnabled(Last != nullptr);
 	if (Last)
 	{
-		const auto* Level = Cast<UEvoLevelDefinition>(Last->Level.TryLoad());
-		SetText(ContinueInfo, FText::Format(LOCTEXT("ContinueInfo", "{0} · {1} min · {2} {2}|plural(one=species,other=species), {3} animals"), Level ? Level->Title : FText::GetEmpty(), FMath::RoundToInt(Last->Minutes), Last->Species, FText::AsNumber(Last->Individuals)));
+		SetText(ContinueInfo, FText::Format(LOCTEXT("ContinueInfo", "{0} · {1} min · {2} {2}|plural(one=species,other=species), {3} animals"), Planets->GetName(*Planet), FMath::RoundToInt(Last->Seconds / 60.f), Last->Species, FText::AsNumber(Last->Individuals)));
 	}
 	ContinueInfo->SetVisibility(Last ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 

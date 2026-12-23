@@ -24,6 +24,7 @@ public:
 
 	virtual void StartPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 	/** Starts the current level again from scratch. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
@@ -49,6 +50,8 @@ protected:
 
 private:
 	float AutoSaveTimer = 0.f;
+	/** The world asked for could not be put back: this one is only there until the menu returns. */
+	bool bAbandoned = false;
 };
 
 /** Main menu: a living planet in the background, no objectives, no save. */

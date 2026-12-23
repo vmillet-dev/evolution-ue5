@@ -34,7 +34,7 @@ void UEvoMiniPlanetWidget::NativeConstruct()
 	}
 	if (!Map)
 	{
-		Map = UTexture2D::CreateTransient(FEvoGlobePainter::Width, FEvoGlobePainter::Height, PF_B8G8R8A8);
+		Map = UTexture2D::CreateTransient(Painter.GetWidth(), Painter.GetHeight(), PF_B8G8R8A8);
 		Map->SRGB = true;
 		Map->Filter = TF_Bilinear;
 		Map->AddressX = TA_Wrap;
@@ -139,10 +139,10 @@ void UEvoMiniPlanetWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 	if (Painter.Collect(Pixels) && Map)
 	{
 		// The copy sent to the graphics card frees itself once read.
-		auto* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, FEvoGlobePainter::Width, FEvoGlobePainter::Height);
+		auto* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, Painter.GetWidth(), Painter.GetHeight());
 		uint8* Data = static_cast<uint8*>(FMemory::Malloc(Pixels.Num() * sizeof(FColor)));
 		FMemory::Memcpy(Data, Pixels.GetData(), Pixels.Num() * sizeof(FColor));
-		Map->UpdateTextureRegions(0, 1, Region, FEvoGlobePainter::Width * sizeof(FColor), sizeof(FColor), Data, [](uint8* SourceData, const FUpdateTextureRegion2D* Regions) { FMemory::Free(SourceData); delete Regions; });
+		Map->UpdateTextureRegions(0, 1, Region, Painter.GetWidth() * sizeof(FColor), sizeof(FColor), Data, [](uint8* SourceData, const FUpdateTextureRegion2D* Regions) { FMemory::Free(SourceData); delete Regions; });
 		if (!bPainted) { Skin->SetScalarParameterValue(TEXT("Ready"), 1.f); }
 		bPainted = true;
 	}

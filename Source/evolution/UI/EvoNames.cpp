@@ -68,7 +68,7 @@ FText EvoNames::Of(int32 CreatureId)
 	return FText::AsCultureInvariant(Name);
 }
 
-FText EvoNames::OfPlanet(int32 Seed, FName World, uint32 ModelPrint)
+FText EvoNames::OfPlanet(int32 Seed, FName World, uint32 Print)
 {
 	// "Au" and "Hau" twice: as many planets begin with them as with any two others.
 	static const TCHAR* Starts[] = { TEXT("Or"), TEXT("El"), TEXT("Is"), TEXT("Al"), TEXT("Ar"), TEXT("Il"), TEXT("Om"), TEXT("Ur"), TEXT("Cor"), TEXT("Mar"), TEXT("Val"), TEXT("Sel"), TEXT("Cal"), TEXT("Gal"), TEXT("Nor"), TEXT("Lan"), TEXT("Sar"),
@@ -78,7 +78,7 @@ FText EvoNames::OfPlanet(int32 Seed, FName World, uint32 ModelPrint)
 	static const TCHAR* Ends[] = { TEXT("aine"), TEXT("ance"), TEXT("ande"), TEXT("onde"), TEXT("une"), TEXT("ile"), TEXT("ore"), TEXT("ère"), TEXT("ise"), TEXT("oire"), TEXT("elle"), TEXT("ine"), TEXT("ante"), TEXT("ombre"), TEXT("iane"), TEXT("ule"),
 		TEXT("ède"), TEXT("orne"), TEXT("ielle"), TEXT("ume") };
 	// Never the number of an FName: it changes from one session to the next.
-	const uint32 Extra = (World.IsNone() ? 0U : FCrc::StrCrc32(*World.ToString().ToLower())) + ModelPrint;
+	const uint32 Extra = (World.IsNone() ? 0U : FCrc::StrCrc32(*World.ToString().ToLower())) + Print;
 	FString Name;
 	for (uint32 Try = 0; Try < 16; ++Try)
 	{

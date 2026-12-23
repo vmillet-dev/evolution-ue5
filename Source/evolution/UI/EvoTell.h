@@ -43,6 +43,8 @@ namespace EvoTell
 
 	/** "just now", "2 min ago", "3 h ago", or a date: when something was kept on the disk. */
 	FText Ago(const FDateTime& Then);
+	/** The same for a universal time (the moments of the planets). */
+	inline FText AgoFrom(const FDateTime& Universal) { return Ago(Universal + (FDateTime::Now() - FDateTime::UtcNow())); }
 
 	/** First letter small or capital, to use the same words inside a sentence and at its head. */
 	FText Small(const FText& Text);

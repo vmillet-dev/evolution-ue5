@@ -1,0 +1,14 @@
+# Several planets and their moments (step 4.1 of Docs/INTERFACE.md): the game stopped at each step of a keeping, a full disk, former saves, damaged files, rotation, trash,
+# threads. In a folder of the script's own, erased at the end: never in that of the player.
+#   .\Tools\ChecksParallel.ps1 -Lanes "planets"     or     .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\planets.txt
+wait 2
+evo.TestPlanets stops
+evo.TestPlanets full
+evo.TestPlanets import
+evo.TestPlanets damaged
+evo.TestPlanets turning
+evo.TestPlanets trash
+evo.TestPlanets threads
+evo.TestPlanets told
+evo.Planets
+evo.Quit

@@ -70,6 +70,8 @@ public:
 	static bool Write(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event, FEvoNews& Out);
 	/** Words of a message without an event (goals, the director). */
 	static FEvoNews WriteEntry(const FEvoJournalEntry& Entry);
+	/** The planet can no longer be kept: a card, never a page of its history. */
+	static FEvoNews WriteRefusal(const FText& Why);
 	/** Every pictogram the news can ask for: the content builder puts them in the style. */
 	static TArray<FName> GetSigns();
 

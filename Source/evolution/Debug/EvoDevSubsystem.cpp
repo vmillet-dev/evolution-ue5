@@ -851,7 +851,11 @@ void UEvoDevSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 
 	FString ScriptPath;
-	if (!bScriptLoaded && FParse::Value(FCommandLine::Get(), TEXT("EvoScript="), ScriptPath))
+	// -EvoPlay=: the same commands in the game of a player (former saves copied, moments kept by themselves and when it closes), but only in a folder of its own
+	// (-UserDir=, Tools/PlayCopy.ps1): never on the saves of the real one.
+	FString Apart;
+	const bool bPlay = FParse::Value(FCommandLine::Get(), TEXT("EvoPlay="), ScriptPath) && FParse::Value(FCommandLine::Get(), TEXT("UserDir="), Apart) && !Apart.IsEmpty();
+	if (!bScriptLoaded && (bPlay || FParse::Value(FCommandLine::Get(), TEXT("EvoScript="), ScriptPath)))
 	{
 		bScriptLoaded = true;
 		FString Content;

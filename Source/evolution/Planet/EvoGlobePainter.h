@@ -6,6 +6,7 @@
 #include "Async/Future.h"
 
 class AEvoPlanet;
+class UEvoSimulationSubsystem;
 struct FEvoHexGrid;
 
 /**
@@ -18,14 +19,17 @@ struct FEvoHexGrid;
 class EVOLUTION_API FEvoGlobePainter
 {
 public:
-	static constexpr int32 Width = 512;
-	static constexpr int32 Height = 256;
-
+	/** Texels across; half as many down. 512 for the small planet, more for a globe that fills the screen (its rows are then shared between threads). */
+	explicit FEvoGlobePainter(int32 InWidth = 512) : Width(InWidth), Height(InWidth / 2) {}
 	~FEvoGlobePainter() { Wait(); }
+	int32 GetWidth() const { return Width; }
+	int32 GetHeight() const { return Height; }
 
 	bool IsBusy() const { return Work.IsValid(); }
 	/** Copies what it reads and starts painting. Woods: colour of the trees, which hide the ground as they close up. */
 	void Start(const AEvoPlanet& Planet, const FLinearColor& Woods);
+	/** The same for a world that is not on the screen: with the sizes and the colours of a planet that is. Its relief is made on the worker thread. */
+	void StartFrom(const UEvoSimulationSubsystem& World, const AEvoPlanet& Like, const FLinearColor& Woods);
 	/** Hands over the painting once, when it is done. */
 	bool Collect(TArray<FColor>& Out);
 	/** Nothing paints any more after this (the grid of the simulation is about to go). */
@@ -36,6 +40,10 @@ public:
 	float GetStartMs() const { return StartMs; }
 
 private:
+	void Paint(const UEvoSimulationSubsystem& World, const AEvoPlanet& Like, const FLinearColor& Woods, bool bOwnRelief);
+
+	int32 Width;
+	int32 Height;
 	/** Kept from one painting to the next: what only depends on the grid, and the heights of the relief last painted. */
 	struct FShared
 	{

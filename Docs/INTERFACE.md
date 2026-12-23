@@ -558,12 +558,23 @@ Pièges :
 - La couleur d'une espèce vient de son génome : une palette pour daltoniens change l'affichage, jamais la valeur.
 - Supprimer une planète demande confirmation et se défait.
 
-- [ ] **4.1, à montrer.** Plusieurs planètes et leurs moments, sans nouvel écran : passage de la partie actuelle, essais de panne (disque plein, arrêt au milieu), à-coup mesuré. En petit aussi, l'autre risque du lot : l'aperçu d'une nouvelle planète qui change avec ses curseurs.
+- [x] **4.1, à montrer.** Plusieurs planètes et leurs moments, sans nouvel écran : passage de la partie actuelle, essais de panne (disque plein, arrêt au milieu), à-coup mesuré. En petit aussi, l'autre risque du lot : l'aperçu d'une nouvelle planète qui change avec ses curseurs.
 - [ ] 4.2 Mes planètes et le chargement.
 - [ ] 4.3 Le menu principal.
 - [ ] 4.4 Les options, ouvertes du menu et de la pause ; chaque réglage s'applique aussitôt.
 - [ ] 4.5 Créer sa planète, et les défis.
 - [ ] 4.6 Clore.
+
+*Fait (4.1) :* chaque planète a son dossier (`Saved/SaveGames/Planets`) et chaque moment son fichier : écrit à côté, relu, puis renommé. Rien de bon n'est jamais réécrit, et la liste, en deux exemplaires, se refait toute seule si elle manque. Un fichier porte une fiche
+(ce qu'une liste affiche sans ouvrir le monde), puis le monde exactement comme avant, compressé : 44,5 Mo deviennent 1,8. Le monde est copié sur le fil du jeu en moins d'une milliseconde, tout le reste part sur un autre : avec la sauvegarde de 44,5 Mo,
+la pire image passe de 8,5 à 9,5 ms à ×1 et de 15,5 à 22,4 à ×100, au lieu d'une demi-seconde d'arrêt. Essais de panne (`evo.TestPlanets`) : le jeu coupé à chacune des sept étapes, le disque plein au début, au milieu et à la fin, un fichier abîmé ou tronqué, la liste perdue ;
+le dernier bon moment revient toujours, au bit près. Les anciennes parties sont copiées au premier lancement, relues octet par octet, jamais touchées ; vérifié par un vrai lancement dans un dossier à part (`Tools/PlayCopy.ps1`), puis un second qui ne copie rien deux fois.
+L'aperçu (`UEvoPlanetPreview`, trois curseurs dans `evo.Components planet`) façonne la planète par une simulation cachée, celle du jeu et aucune autre règle : la carte peinte est identique texel par texel à celle de la vraie planète, 64 fois par seconde pendant qu'un curseur
+bouge, 4 ms au plus sur le fil du jeu, et la carte fine 0,17 s après que la main s'arrête.
+*Règles choisies :* huit moments au plus par planète, dont trois qui tournent (toutes les deux minutes, au départ) ; se gardent aussi tout seuls, une fois par minute au plus, une naissance d'espèce, une première, une ère et la veille du grand froid ; les plus légers partent
+d'abord, jamais le dernier, ni le dernier monde « d'avant ». Le premier jour n'a pas de fichier : c'est « Recommencer ». Une planète supprimée reste trente jours. Disque plein : le plus ancien moment automatique laisse sa place, sinon une carte le dit, une seule fois.
+Commencer une partie ne remplace plus jamais l'autre. Un curseur que l'on n'a pas touché ne change rien, au bit près : mêmes records qu'avant. *Version 19 des sauvegardes :* les nombres de la planète aux curseurs, ceux du dernier jour d'un défi, et la capacité et le milieu
+de chaque case, sans lesquels un monde remis en place partait un peu autrement (écart ancien, trouvé ici) : il continue maintenant exactement comme si on ne l'avait pas quitté.
 
 ### Lot 5 : les grands moments
 

@@ -7,12 +7,20 @@
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Async/Async.h"
+#include "Async/ParallelFor.h"
 
 void FEvoGlobePainter::Start(const AEvoPlanet& Planet, const FLinearColor& Woods)
 {
-	const UEvoSimulationSubsystem* Simulation = Planet.GetSimulation();
+	if (const UEvoSimulationSubsystem* Simulation = Planet.GetSimulation()) { Paint(*Simulation, Planet, Woods, false); }
+}
+
+void FEvoGlobePainter::StartFrom(const UEvoSimulationSubsystem& World, const AEvoPlanet& Like, const FLinearColor& Woods) { Paint(World, Like, Woods, true); }
+
+void FEvoGlobePainter::Paint(const UEvoSimulationSubsystem& World, const AEvoPlanet& Planet, const FLinearColor& Woods, bool bOwnRelief)
+{
+	const UEvoSimulationSubsystem* Simulation = &World;
 	const UEvoPlanetTerrainComponent* Terrain = Planet.GetTerrain();
-	if (IsBusy() || !Simulation || !Simulation->HasWorld() || !Terrain || !Terrain->GetSurface().IsValid()) { return; }
+	if (IsBusy() || !Simulation->HasWorld() || !Terrain || (!bOwnRelief && !Terrain->GetSurface().IsValid())) { return; }
 	const TSharedPtr<const FEvoHexGrid> Grid = Simulation->ShareGrid();
 	const double Begin = FPlatformTime::Seconds();
 
@@ -36,18 +44,28 @@ void FEvoGlobePainter::Start(const AEvoPlanet& Planet, const FLinearColor& Woods
 		PaintedGrid = Grid;
 	}
 
-	Work = Async(EAsyncExecution::ThreadPool, [Shared = Shared, Grid, Ground = MoveTemp(Ground), Surface = Terrain->GetSurface(), Water = Planet.GetWaterRadius()]()
+	TArray<float> Radii;
+	if (bOwnRelief)
+	{
+		Radii.SetNumUninitialized(N);
+		for (int32 Cell = 0; Cell < N; ++Cell) { Radii[Cell] = Planet.AltitudeToRadius(Altitudes[Cell]); }
+	}
+
+	Work = Async(EAsyncExecution::ThreadPool, [Shared = Shared, Grid, Ground = MoveTemp(Ground), Surface = bOwnRelief ? FEvoTerrainSurface() : Terrain->GetSurface(), Water = Planet.GetWaterRadius(), Radii = MoveTemp(Radii),
+		Settings = Terrain->GetSurfaceSettings(), Around = Planet.PlanetRadius, Shore = Planet.AltitudeToRadius(0.f), Relief = Planet.PlanetRadius * Planet.ReliefHeight, Width = Width, Height = Height]() mutable
 	{
 		const double Begin = FPlatformTime::Seconds();
 		FShared& S = *Shared;
-		const bool bCells = S.Cells.IsEmpty(), bRelief = S.Relief != Surface.GetVersion() || S.Heights.Num() != Width * Height;
+		const bool bOwn = !Radii.IsEmpty();
+		if (bOwn) { Surface.Build(*Grid, Radii, Around, Shore, Relief, Water, Settings); }
+		const bool bCells = S.Cells.IsEmpty(), bRelief = bOwn || S.Relief != Surface.GetVersion() || S.Heights.Num() != Width * Height;
 		if (bCells) { S.Cells.SetNumUninitialized(Width * Height); S.Weights.SetNumUninitialized(Width * Height); }
 		S.Heights.SetNumUninitialized(Width * Height);
 		TArray<FColor> Out;
 		Out.SetNumUninitialized(Width * Height);
-		int32 Cell = 0;
-		for (int32 Y = 0; Y < Height; ++Y)
+		ParallelFor(Height, [&](int32 Y)
 		{
+			int32 Cell = 0;
 			float SinLat, CosLat;
 			FMath::SinCos(&SinLat, &CosLat, (Y + 0.5f) / Height * UE_PI);
 			for (int32 X = 0; X < Width; ++X)
@@ -70,8 +88,8 @@ void FEvoGlobePainter::Start(const AEvoPlanet& Planet, const FLinearColor& Woods
 				Texel.A = S.Heights[T];
 				Out[T] = Texel;
 			}
-		}
-		S.Relief = Surface.GetVersion();
+		}, Width < 1024 ? EParallelForFlags::ForceSingleThread : EParallelForFlags::None);
+		S.Relief = bOwn ? INDEX_NONE : Surface.GetVersion();
 		S.PaintMs = float((FPlatformTime::Seconds() - Begin) * 1000.);
 		return Out;
 	});

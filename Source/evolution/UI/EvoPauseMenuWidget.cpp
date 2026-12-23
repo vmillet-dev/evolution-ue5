@@ -6,7 +6,7 @@
 #include "UI/EvoUIStyle.h"
 #include "Core/EvoGameInstance.h"
 #include "Core/EvoPlayerController.h"
-#include "Save/EvoSaveSubsystem.h"
+#include "Save/EvoPlanetSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
@@ -15,11 +15,18 @@
 
 namespace
 {
-	/** "3 species, 45 animals", or nothing for a world kept before this was written. */
-	FText Living(const FEvoSaveSummary* Summary)
+	/** "3 species, 45 animals". */
+	FText Living(const FEvoMomentCard& Moment) { return FText::Format(LOCTEXT("Living", "{0} species, {1} {1}|plural(one=animal,other=animals)"), Moment.Species, Moment.Individuals); }
+
+	/** The moment the world of now comes from; without it (it left to make room), the last one of its planet. */
+	const FEvoMomentCard* LastOf(const UEvoPlanetSubsystem* Planets)
 	{
-		return Summary ? FText::Format(LOCTEXT("Living", "{0} species, {1} {1}|plural(one=animal,other=animals)"), Summary->Species, Summary->Individuals) : FText::GetEmpty();
+		const FEvoPlanetEntry* Planet = Planets ? Planets->GetCurrent() : nullptr;
+		const FEvoMomentCard* Own = Planet ? Planet->FindMoment(Planets->GetCurrentMoment()) : nullptr;
+		return Own ? Own : Planet ? Planet->GetNewest() : nullptr;
 	}
+
+	const FEvoMomentCard* BeforeOf(const UEvoPlanetSubsystem* Planets) { const FEvoPlanetEntry* Planet = Planets ? Planets->GetCurrent() : nullptr; return Planet ? Planet->GetBefore() : nullptr; }
 }
 
 void UEvoPauseMenuWidget::NativeConstruct()
@@ -61,20 +68,19 @@ void UEvoPauseMenuWidget::Say(const FText& Text, bool bFailed)
 void UEvoPauseMenuWidget::Refresh()
 {
 	const UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
-	const UEvoSaveSubsystem* Saves = Game ? Game->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
-	if (!Saves || !Simulation || !Simulation->GetLevel()) { return; }
+	if (!Game || !Planets || !Simulation || !Simulation->GetLevel()) { return; }
 	auto SetPart = [](UWidget* Part, bool bShown) { Part->SetVisibility(bShown ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed); };
-	const FString Current = Saves->GetSlotFor(Simulation->GetLevel());
-	const FEvoSaveSummary* Last = Saves->GetSummary(Current);
-	const FEvoSaveSummary* Before = Saves->GetSummary(Saves->BeforeChangeSlot);
-	SetPart(LoadPart, Saves->HasSlot(Current));
-	SetText(LoadValue, Last ? EvoTell::Ago(Last->SavedAt) : FText::GetEmpty());
-	SetPart(BeforePart, Saves->CanGoBefore(Simulation->GetLevel()));
-	SetText(BeforeValue, Before ? EvoTell::Ago(Before->SavedAt) : FText::GetEmpty());
+	const FEvoMomentCard* Last = LastOf(Planets);
+	const FEvoMomentCard* Before = BeforeOf(Planets);
+	SetPart(LoadPart, Last != nullptr);
+	SetText(LoadValue, Last ? EvoTell::AgoFrom(Last->SavedAt) : FText::GetEmpty());
+	SetPart(BeforePart, Before != nullptr);
+	SetText(BeforeValue, Before ? EvoTell::AgoFrom(Before->SavedAt) : FText::GetEmpty());
 	SetText(TextSizeValue, Game->bLargeText ? LOCTEXT("Large", "large") : LOCTEXT("NormalSize", "normal"));
 	SetText(AutoPauseValue, Game->bAutoPauseOnMajorEvents ? LOCTEXT("Yes", "yes") : LOCTEXT("No", "no"));
-	SetText(KeptText, Last ? FText::Format(LOCTEXT("Kept", "This planet was kept {0}. It will be again when leaving."), EvoTell::Ago(Last->SavedAt)) : LOCTEXT("NotKept", "This planet has not been kept yet. It will be when leaving."));
+	SetText(KeptText, Last ? FText::Format(LOCTEXT("Kept", "This planet was kept {0}. It will be again when leaving."), EvoTell::AgoFrom(Last->SavedAt)) : LOCTEXT("NotKept", "This planet has not been kept yet. It will be when leaving."));
 }
 
 void UEvoPauseMenuWidget::Ask(EEvoPauseQuestion InQuestion)
@@ -83,16 +89,16 @@ void UEvoPauseMenuWidget::Ask(EEvoPauseQuestion InQuestion)
 	const bool bAsked = Question != EEvoPauseQuestion::None;
 	Column->SetVisibility(bAsked ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 	QuestionPart->SetVisibility(bAsked ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
-	const UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
-	if (!bAsked || !Saves || !Simulation || !Simulation->GetLevel()) { return; }
-	const FEvoSaveSummary* Before = Saves->GetSummary(Saves->BeforeChangeSlot);
+	if (!bAsked || !Planets || !Simulation || !Simulation->GetLevel()) { return; }
+	const FEvoMomentCard* Before = BeforeOf(Planets);
 	switch (Question)
 	{
 	case EEvoPauseQuestion::Restart:
 	{
 		const int32 Species = Simulation->GetLivingSpeciesCount(1);
-		const FText Where = Saves->HasSaveBeforeChange() ? LOCTEXT("InItsPlace", "This world, with {0} species in year {1}, stays in “Before the transformation”, in place of the one kept there.") : LOCTEXT("KeptThere", "This world, with {0} species in year {1}, stays in “Before the transformation”.");
+		const FText Where = LOCTEXT("StaysAround", "This world, with {0} species in year {1}, is kept: “Before the transformation”, in this menu, leads back to it.");
 		SetText(QuestionTitle, LOCTEXT("RestartTitle", "Back to the first day?"));
 		SetText(QuestionText, FText::Format(LOCTEXT("RestartText", "Same planet, same first herd, another story. {0}"), FText::Format(Where, Species, Simulation->GetYear())));
 		SetText(ConfirmText, LOCTEXT("RestartConfirm", "Keep it and start again"));
@@ -100,15 +106,15 @@ void UEvoPauseMenuWidget::Ask(EEvoPauseQuestion InQuestion)
 	}
 	case EEvoPauseQuestion::LastSave:
 	{
-		const FEvoSaveSummary* Last = Saves->GetSummary(Saves->GetSlotFor(Simulation->GetLevel()));
+		const FEvoMomentCard* Last = LastOf(Planets);
 		SetText(QuestionTitle, LOCTEXT("LoadTitle", "Back to the last save?"));
-		SetText(QuestionText, Last ? FText::Format(LOCTEXT("LoadText", "This planet was kept {0}. What has happened since then will be lost."), EvoTell::Ago(Last->SavedAt)) : LOCTEXT("LoadTextOld", "What has happened since it was kept will be lost."));
+		SetText(QuestionText, Last ? FText::Format(LOCTEXT("LoadText", "This planet was kept {0}. What has happened since then will be lost."), EvoTell::AgoFrom(Last->SavedAt)) : LOCTEXT("LoadTextOld", "What has happened since it was kept will be lost."));
 		SetText(ConfirmText, LOCTEXT("LoadConfirm", "Go back to it"));
 		break;
 	}
 	default:
 		SetText(QuestionTitle, LOCTEXT("BeforeTitle", "Find the world of before?"));
-		SetText(QuestionText, Before ? FText::Format(LOCTEXT("BeforeText", "It was kept {0}: {1}. This world takes its place, so the way back stays open."), EvoTell::Ago(Before->SavedAt), Living(Before)) : LOCTEXT("BeforeTextOld", "This world takes its place, so the way back stays open."));
+		SetText(QuestionText, Before ? FText::Format(LOCTEXT("BeforeText", "It was kept {0}: {1}. This world takes its place, so the way back stays open."), EvoTell::AgoFrom(Before->SavedAt), Living(*Before)) : LOCTEXT("BeforeTextOld", "This world takes its place, so the way back stays open."));
 		SetText(ConfirmText, LOCTEXT("BeforeConfirm", "Find it"));
 		break;
 	}
@@ -136,9 +142,9 @@ void UEvoPauseMenuWidget::HandleObserve()
 
 void UEvoPauseMenuWidget::HandleSave()
 {
-	UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-	const bool bSaved = Saves && Saves->SaveWorld(this);
-	Say(bSaved ? LOCTEXT("Saved", "The game is kept.") : LOCTEXT("SaveFailed", "The game could not be kept."), !bSaved);
+	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+	const bool bSaved = Planets && Planets->KeepNow(this, EEvoMomentKind::Kept);
+	Say(bSaved ? LOCTEXT("Saved", "The game is kept.") : FText::Format(LOCTEXT("SaveRefused", "{0} The game could not be kept; its last moment is safe."), Planets ? Planets->GetRefusal() : FText::GetEmpty()), !bSaved);
 	RefreshNow();
 }
 
@@ -152,7 +158,11 @@ void UEvoPauseMenuWidget::HandleAutoPause()
 void UEvoPauseMenuWidget::HandleMainMenu()
 {
 	AEvoPlayerController* Controller = GetEvoController();
-	if (Controller && !Controller->LeaveToMainMenu()) { Say(LOCTEXT("LeaveNotSaved", "The game could not be saved, so it stays open."), true); }
+	if (Controller && !Controller->LeaveToMainMenu())
+	{
+		const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+		Say(FText::Format(LOCTEXT("LeaveRefused", "{0} The game could not be kept, so it stays open."), Planets ? Planets->GetRefusal() : FText::GetEmpty()), true);
+	}
 }
 
 void UEvoPauseMenuWidget::HandleConfirm()
@@ -171,9 +181,9 @@ void UEvoPauseMenuWidget::HandleConfirm()
 		Refused = LOCTEXT("RestartNotKept", "This world could not be kept: nothing was restarted.");
 		break;
 	case EEvoPauseQuestion::LastSave:
-		// The save of this kind of game: a challenge does not resume the sandbox.
-		bDone = Game->ContinueFrom(Game->GetSubsystem<UEvoSaveSubsystem>()->GetSlotFor(Simulation->GetLevel()));
-		Refused = LOCTEXT("LoadRefused", "This save could not be read.");
+		// The moment this very world comes from, on its own planet.
+		if (const FEvoMomentCard* Last = LastOf(UEvoPlanetSubsystem::Get(this))) { bDone = Game->ContinueFrom(Last->Planet, Last->Number); }
+		Refused = Game->GetRefusal();
 		break;
 	default:
 		bDone = Controller->ReturnToWorldBefore();

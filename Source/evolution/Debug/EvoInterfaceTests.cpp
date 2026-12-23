@@ -53,7 +53,7 @@
 #include "UI/EvoTipWidget.h"
 #include "UI/EvoTrack.h"
 #include "Research/EvoResearchTree.h"
-#include "Save/EvoSaveSubsystem.h"
+#include "Save/EvoPlanetSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoHUDWidget.h"
@@ -860,11 +860,13 @@ namespace EvoInterfaceTests
 		{
 			// At rest every point between the two edges belongs to the planet, veils included; the edges do not. An announcement answers a click for the time it is there.
 			int32 Closed = 0, Points = 0;
+			// The goal, on the left, takes a line or two more with a large text.
+			const FSlateRect Goal = Hud.GetWidgetFromName(TEXT("ObjectivePanel"))->GetCachedGeometry().GetRenderBoundingRect();
 			for (int32 X = 40; X < 1920; X += 40)
 			{
-				// The goal, on the left, takes one line more with a large text.
 				for (int32 Y = X < 400 ? 220 : 140; Y < 820; Y += 40)
 				{
+					if (Y < 300 && Goal.ContainsPoint(OnScreen(Hud, X, Y))) { continue; }
 					// The news keep to the right edge; a click on one leads to it.
 					if (Hud.GetNews()->CoversPoint(OnScreen(Hud, X, Y))) { continue; }
 					if (Hud.GetBanner()->IsVisible() && Hud.GetBanner()->CoversPoint(OnScreen(Hud, X, Y))) { continue; }
@@ -1324,7 +1326,7 @@ namespace EvoInterfaceTests
 			if (Player && Player->GetHoveredCell() != INDEX_NONE) { const int32 Cell = Player->GetHoveredCell(); Player->TestStroke({ Cell }); Player->SetTestCell(Cell); }
 		}));
 
-	static FAutoConsoleCommandWithWorldAndArgs HoverCommand(TEXT("evo.Hover"), TEXT("evo.Hover <x> <y>: the mouse of the checks rests there, on a screen of 1920 x 1080; evo.Hover animal|ground|mark: on the animal closest to the middle, on bare ground, on the mark of a herd; evo.Hover sign: on a news planted in the world; evo.Hover off: nowhere"),
+	static FAutoConsoleCommandWithWorldAndArgs HoverCommand(TEXT("evo.Hover"), TEXT("evo.Hover <x> <y>: the mouse of the checks rests there, on a screen of 1920 x 1080; evo.Hover on <Widget>: on a piece of the interface; evo.Hover animal|ground|mark: on the animal closest to the middle, on bare ground, on the mark of a herd; evo.Hover sign: on a news planted in the world; evo.Hover off: nowhere"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* Player = PlayerOf(World);
@@ -1333,6 +1335,15 @@ namespace EvoInterfaceTests
 			const FString Kind = Args.IsEmpty() ? FString() : Args[0];
 			const FGeometry& Whole = Hud->GetCachedGeometry();
 			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			if (Kind == TEXT("on"))
+			{
+				// The middle of a piece of the interface, wherever the shape of the screen puts it.
+				const UWidget* Piece = Args.IsValidIndex(1) ? FindOnScreen(World, Args[1]) : nullptr;
+				if (!Piece) { UE_LOG(LogEvolution, Warning, TEXT("evo.Hover: no %s on the screen"), Args.IsValidIndex(1) ? *Args[1] : TEXT("name")); return; }
+				const FGeometry& Place = Piece->GetCachedGeometry();
+				Hud->SetTestMouse(FVector2D(Place.LocalToAbsolute(Place.GetLocalSize() * 0.5f)));
+				return;
+			}
 			if (Kind == TEXT("animal") || Kind == TEXT("ground"))
 			{
 				// The animal closest to the middle of the screen, or a point of the planet with no animal around.
@@ -1389,7 +1400,7 @@ namespace EvoInterfaceTests
 		}));
 
 	/** Pieces of the interface side by side with their board, every sign, or panes over the world. */
-	static FAutoConsoleCommandWithWorldAndArgs ComponentsCommand(TEXT("evo.Components"), TEXT("evo.Components board|signs|portraits|animal|bodies|forms|place|panes|none|close [noblur]: page of the common pieces of the interface (WBP_Components); place: over the game without its HUD; none: no interface at all"),
+	static FAutoConsoleCommandWithWorldAndArgs ComponentsCommand(TEXT("evo.Components"), TEXT("evo.Components board|signs|portraits|animal|bodies|forms|planet|place|panes|none|close [noblur]: page of the common pieces of the interface (WBP_Components); place: over the game without its HUD; none: no interface at all"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			static TWeakObjectPtr<UUserWidget> Shown;
@@ -1401,7 +1412,7 @@ namespace EvoInterfaceTests
 			Shown = CreateWidget<UUserWidget>(Player, Class);
 			for (const TPair<FString, FName>& Page : { TPair<FString, FName>(TEXT("board"), TEXT("Board")), TPair<FString, FName>(TEXT("signs"), TEXT("Signs")), TPair<FString, FName>(TEXT("panes"), TEXT("Panes")),
 				TPair<FString, FName>(TEXT("portraits"), TEXT("Portraits")), TPair<FString, FName>(TEXT("place"), TEXT("Place")),
-				TPair<FString, FName>(TEXT("animal"), TEXT("Animal")), TPair<FString, FName>(TEXT("bodies"), TEXT("Bodies")), TPair<FString, FName>(TEXT("forms"), TEXT("Forms")) })
+				TPair<FString, FName>(TEXT("animal"), TEXT("Animal")), TPair<FString, FName>(TEXT("bodies"), TEXT("Bodies")), TPair<FString, FName>(TEXT("forms"), TEXT("Forms")), TPair<FString, FName>(TEXT("planet"), TEXT("Maker")) })
 			{
 				if (UWidget* Part = Shown->GetWidgetFromName(Page.Value)) { Part->SetVisibility(Page.Key == Args[0] ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed); }
 			}
@@ -1454,16 +1465,12 @@ namespace EvoInterfaceTests
 	static FAutoConsoleCommandWithWorldAndArgs LockCommand(TEXT("evo.LockSaves"), TEXT("evo.LockSaves 1|0: the saved games of the script can no longer be written, or can again"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			auto* Saves = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(World);
 			const bool bLock = Args.IsEmpty() || Args[0] != TEXT("0");
-			if (!Saves || !Sim) { return; }
-			if (bLock) { Saves->SaveWorld(World); Saves->SaveWorldToSlot(World, Saves->BeforeChangeSlot); }
-			for (const FString& Slot : { Saves->GetSlotFor(Sim->GetLevel()), Saves->BeforeChangeSlot })
-			{
-				// Only the slots of scripts.
-				if (Slot.StartsWith(TEXT("EvoScript"))) { FPlatformFileManager::Get().GetPlatformFile().SetReadOnly(*(FPaths::ProjectSavedDir() / TEXT("SaveGames") / Slot + TEXT(".sav")), bLock); }
-			}
+			if (!Planets) { return; }
+			// Something to come back to first: a moment, and a world of before. Then the disk says no (scripted runs only).
+			if (bLock) { Planets->KeepNow(World, EEvoMomentKind::BeforeChange); Planets->KeepNow(World, EEvoMomentKind::Kept); }
+			EvoStore::Fault = bLock ? TFunction<EEvoDiskFault(EEvoDiskStep, const FString&, int64)>([](EEvoDiskStep, const FString&, int64) { return EEvoDiskFault::Refuse; }) : nullptr;
 		}));
 
 	static FAutoConsoleCommandWithWorldAndArgs AnnounceCommand(TEXT("evo.Announce"), TEXT("evo.Announce: a major message in the journal, as a lost challenge writes one"),

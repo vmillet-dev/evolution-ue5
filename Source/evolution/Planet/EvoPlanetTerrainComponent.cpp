@@ -237,6 +237,16 @@ void UEvoPlanetTerrainComponent::TickComponent(float DeltaTime, ELevelTick TickT
 	}
 }
 
+FEvoTerrainSurfaceSettings UEvoPlanetTerrainComponent::GetSurfaceSettings() const
+{
+	FEvoTerrainSurfaceSettings Settings;
+	Settings.SmoothRadius = SmoothRadius;
+	Settings.DetailAmplitude = DetailAmplitude;
+	Settings.DetailFrequency = DetailFrequency;
+	Settings.MountainDetail = MountainDetail;
+	return Settings;
+}
+
 void UEvoPlanetTerrainComponent::RebuildSurface(const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes, TArray<int32>* OutDirtyChunks)
 {
 	const AEvoPlanet* Planet = GetPlanet();
@@ -246,12 +256,7 @@ void UEvoPlanetTerrainComponent::RebuildSurface(const FEvoHexGrid& Grid, TConstA
 	{
 		CellRadius[Cell] = Planet->AltitudeToRadius(Altitudes[Cell]);
 	}
-	FEvoTerrainSurfaceSettings Settings;
-	Settings.SmoothRadius = SmoothRadius;
-	Settings.DetailAmplitude = DetailAmplitude;
-	Settings.DetailFrequency = DetailFrequency;
-	Settings.MountainDetail = MountainDetail;
-	Surface.Build(Grid, CellRadius, Planet->PlanetRadius, Planet->AltitudeToRadius(0.f), Planet->PlanetRadius * Planet->ReliefHeight, Planet->GetWaterRadius(), Settings);
+	Surface.Build(Grid, CellRadius, Planet->PlanetRadius, Planet->AltitudeToRadius(0.f), Planet->PlanetRadius * Planet->ReliefHeight, Planet->GetWaterRadius(), GetSurfaceSettings());
 
 	if (OutDirtyChunks)
 	{

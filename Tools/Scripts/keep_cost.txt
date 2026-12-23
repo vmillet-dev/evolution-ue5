@@ -1,0 +1,15 @@
+# What keeping a large world costs (step 4.1 of Docs/INTERFACE.md): on the game thread, on the others, and the longest frame around it. Alone on the machine, with a copy of
+# a large save named EvoCostBig in Saved/SaveGames:
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\keep_cost.txt
+wait 3
+r.VSync 0
+t.MaxFPS 144
+evo.Load EvoCostBig
+evo.Speed 1
+wait 2
+evo.KeepCost 4
+wait 12
+evo.Speed 100
+evo.KeepCost 4
+wait 12
+evo.Quit

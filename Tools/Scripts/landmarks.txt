@@ -1,0 +1,6 @@
+# The moments that keep themselves (step 4.1 of Docs/INTERFACE.md): a birth, a first, an era, the eve of a great cold; in a folder of the script's own.
+#   .\Tools\ChecksParallel.ps1 -Lanes "landmarks"     or     .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\landmarks.txt
+wait 2
+evo.TestPlanets landmarks
+evo.Planets
+evo.Quit

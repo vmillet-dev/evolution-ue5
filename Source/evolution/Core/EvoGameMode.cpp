@@ -10,8 +10,11 @@
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Narrative/EvoJournalSubsystem.h"
+#include "Save/EvoPlanetSubsystem.h"
+#include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "UI/EvoMainMenuWidget.h"
+#include "UI/EvoNewsSubsystem.h"
 
 AEvoGameMode::AEvoGameMode()
 {
@@ -53,16 +56,18 @@ void AEvoGameMode::StartPlay()
 	}
 
 	UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
-	bool bLoaded = false;
-	if (bAllowLoading && GameInstance && GameInstance->ConsumePendingLoad())
+	UEvoPlanetSubsystem* Planets = GameInstance ? GameInstance->GetSubsystem<UEvoPlanetSubsystem>() : nullptr;
+	uint32 Planet = 0;
+	int32 Moment = 0;
+	// Read and checked before the other world was left.
+	const UEvoSaveGame* Save = bAllowLoading && GameInstance ? GameInstance->ConsumePendingSave(Planet, Moment) : nullptr;
+	const bool bLoaded = Save && GameInstance->GetSubsystem<UEvoSaveSubsystem>()->Restore(this, *Save);
+	if (bLoaded) { Planets->Resume(this, Planet, Moment); }
+	else if (Save)
 	{
-		if (UEvoSaveSubsystem* SaveSubsystem = GameInstance->GetSubsystem<UEvoSaveSubsystem>())
-		{
-			const FString Slot = GameInstance->GetPendingSlot();
-			bLoaded = Slot.IsEmpty() ? SaveSubsystem->LoadWorld(this) : SaveSubsystem->LoadWorldFromSlot(this, Slot);
-			// The world left for the one of before takes its place.
-			if (bLoaded && Slot == SaveSubsystem->BeforeChangeSlot) { SaveSubsystem->FinishSwap(); }
-		}
+		// Never a new game in place of the one asked for: this world is there for the actors only, nothing of it is kept, and the menu comes back.
+		bAbandoned = true;
+		UE_LOG(LogEvolution, Error, TEXT("The moment %06d of %08x could not be put back"), Moment, Planet);
 	}
 
 	UEvoLevelDefinition* Level = nullptr;
@@ -76,6 +81,8 @@ void AEvoGameMode::StartPlay()
 			Level = ChooseLevel();
 		}
 		StartLevel(Level, Setup, Model);
+		// A planet of its own, written with its first moment: opening this map never replaces another game.
+		if (bAllowLoading && Planets) { Planets->Begin(this, false); }
 	}
 	else if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
 	{
@@ -99,11 +106,33 @@ void AEvoGameMode::RestartLevel()
 	const FEvoGameSetup Setup = Simulation ? Simulation->GetSetup() : FEvoGameSetup();
 	const FEvoPlanetModel Model = Simulation ? Simulation->GetStartModel() : FEvoPlanetModel();
 	StartLevel(Level, Setup, Model);
+	// Another story of the same planet: its moments follow those of the first one.
+	if (UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this)) { Planets->Begin(this, true); }
+}
+
+void AEvoGameMode::EndPlay(const EEndPlayReason::Type Reason)
+{
+	// The window is closed, or the editor stops the game: what was played since the last keeping is kept, unless it was only a glance at a new planet.
+	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+	if (Planets && bAutoSave && !bAbandoned && !UEvoProjectSettings::IsScriptedRun() && (Reason == EEndPlayReason::Quit || Reason == EEndPlayReason::EndPlayInEditor))
+	{
+		if (Planets->GetSinceKept() > (Planets->GetCurrent() ? 5. : 60.)) { Planets->KeepNow(this, EEvoMomentKind::Left); }
+	}
+	Super::EndPlay(Reason);
 }
 
 void AEvoGameMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (bAbandoned)
+	{
+		if (UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>()) { GameInstance->ReturnToMainMenu(); }
+		return;
+	}
+
+	// The disk no longer takes what keeps itself: nobody asked, so it must be said.
+	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+	if (Planets && Planets->TakeWarning()) { if (UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(this)) { News->Tell(UEvoNewsSubsystem::WriteRefusal(Planets->GetRefusal())); } }
 
 	const float Interval = UEvoProjectSettings::Get().AutoSaveInterval;
 	// A scripted run saves only when its script asks.
@@ -115,10 +144,7 @@ void AEvoGameMode::Tick(float DeltaSeconds)
 	if (AutoSaveTimer <= 0.f)
 	{
 		AutoSaveTimer = Interval;
-		if (UEvoSaveSubsystem* SaveSubsystem = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr)
-		{
-			SaveSubsystem->SaveWorld(this);
-		}
+		if (Planets) { Planets->Keep(this, EEvoMomentKind::Auto); }
 	}
 }
 

@@ -36,6 +36,7 @@
  *   evo.Quit                                     exit
  *
  * -EvoScript=<file> runs a text file of commands at startup ("wait <seconds>" pauses).
+ * -EvoPlay=<file> does the same in the game of a player, in a folder apart (Tools/PlayCopy.ps1).
  */
 UCLASS()
 class EVOLUTION_API UEvoDevSubsystem : public UTickableWorldSubsystem

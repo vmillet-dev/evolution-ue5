@@ -16,7 +16,7 @@
 
 FText EvoGameTell::PlanetName(const UEvoSimulationSubsystem& Simulation)
 {
-	return EvoNames::OfPlanet(Simulation.GetSeed(), Simulation.GetSetup().World, Simulation.GetSetup().ModelPrint);
+	return EvoNames::OfPlanet(Simulation.GetSeed(), Simulation.GetSetup().World, Simulation.GetSetup().GetPrint());
 }
 
 FText EvoGameTell::Origin(const UEvoSimulationSubsystem& Simulation)

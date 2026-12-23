@@ -56,6 +56,8 @@ public:
 
 	/** Shape of the rendered relief (copied by the painter of the small planet). */
 	const FEvoTerrainSurface& GetSurface() const { return Surface; }
+	/** How this relief is made out of the altitudes, for a globe painted apart. */
+	FEvoTerrainSurfaceSettings GetSurfaceSettings() const;
 
 	/** Natural colour of a land cell, whatever map is shown, and its snow cover (0..1). */
 	FLinearColor GetNaturalGround(const UEvoSimulationSubsystem& Simulation, int32 Cell, float& OutSnow) const;

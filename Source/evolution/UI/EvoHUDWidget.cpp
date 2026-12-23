@@ -1344,6 +1344,12 @@ void UEvoHUDWidget::Arrange()
 		Lane->SetPosition(FVector2D(FMath::Min(0.f, (Open ? (*Open)->GetBannerLeft() : 24.f) - Spread), Lane->GetPosition().Y));
 	}
 	else { Lane->SetPosition(FVector2D(Legend->HasAppeared() ? FMath::Clamp(40.f + float(Legend->GetDesiredSize().X) + 16.f - Spread, 0.f, FMath::Max(0.f, Spread - 24.f)) : 0.f, Lane->GetPosition().Y)); }
+	// Under the goal when a long one, in a large text on a narrow screen, reaches as low as the announcement and as far as its edge.
+	if (!Open && !IsBusy() && Banner->IsVisible() && ObjectivePanel->IsVisible())
+	{
+		const FBox2D Goal = RectOf(ObjectivePanel);
+		if (Goal.bIsValid && Goal.Max.X > Spread + Lane->GetPosition().X && Goal.Max.Y > 150. - 8.) { Place(Banner, float(Goal.Max.Y) + 12.f); }
+	}
 	// On a narrow screen the trays give way to the small planet.
 	for (const UWidget* One : TArray<const UWidget*>{ Tray, FindTray, LensTray })
 	{

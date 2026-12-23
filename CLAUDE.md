@@ -246,8 +246,9 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   `.\Tools\CaptureParallel.ps1 "interface_hud","interface_sheet -Large","-Book"` runs several at once, four games at a time; a material that does not compile fails the run) and `-Checks interface_leave` (leaving, restarting, a disk that refuses). `evo.Press <key> [held key]`
   presses like the player, `evo.Click <button>` / `evo.BookAction <command>` click, `evo.UIState` then `evo.CheckUI frozen|answers <what>|...`
   compare. `.\Tools\CompareImages.ps1 <a> <b> [-Tolerance n] [-Out diff.png]` compares two captures. The pause menu is the pause of the engine
-  (only `IA_Cancel` triggers while paused); Space only stops the simulation. A game driven by `-EvoScript=` saves in slots of its own
-  (`EvoScript<crc of the command line>...`), never in the player's. `BuildContent.ps1 "-Inspect"` writes every widget tree as text (`Saved/Logs/Tools/widgets.txt`):
+  (only `IA_Cancel` triggers while paused); Space only stops the simulation. A game driven by `-EvoScript=` saves in a folder and slots of its own
+  (`EvoScript<crc of the command line>...`), never in the player's. `.\Tools\PlayCopy.ps1 -Name <n> -Script <s> [-Saves <copies>] [-Keep]` launches the game of a real player (former saves copied, moments kept by themselves and when it closes) in
+  a folder apart (`-UserDir=`, `-EvoPlay=`) and checks that the player's own saves did not move: never launch an unscripted game otherwise. `BuildContent.ps1 "-Inspect"` writes every widget tree as text (`Saved/Logs/Tools/widgets.txt`):
   two dumps compared show whether widgets were edited by hand before a `-Force -Only=Widgets`.
   Style: `UEvoUIStyle` (`Content/UI/DA_UIStyle`, never rewritten by the builder) holds colours, sizes, radii and the Jost font; new widgets take
   every value from it, through `FEvoGlass` in the builder (`EvoGlass.h`, trees in `EvoGlassBuilder.cpp`) and `UEvoUIStyle::Get()` in C++.
@@ -503,9 +504,15 @@ Consequences:
   timers and glides per species; v8 latent alleles; v9 food stocks by Id; v10 statistics, history and
   speciation schedules; v11 temporary zones, blessings, paired colonies, birth and maturity temperatures
   and known foods; v13 body graph, provenance of pairs and changes of structure in the life registry, body gap of splits;
-  v14 tips of the limbs; v15 wing membranes and webbing; v16 actions of the free limbs and milestones of body forms)
-  in `UEvoSaveGame`,
-  `UEvoSaveSubsystem` (autosave).
+  v14 tips of the limbs; v15 wing membranes and webbing; v16 actions of the free limbs and milestones of body forms; v17 fields of the
+  world; v18 levers; v19 planet of one's own (`FEvoGameSetup::Planet`, sliders), last day of a challenge, capacity and biome of each cell: a
+  world put back goes on bit for bit as if it had never been left) in `UEvoSaveGame` (`UEvoSaveSubsystem::Capture` / `Restore`).
+  Planets and moments (`Save/EvoPlanetSubsystem`, `Saved/SaveGames/Planets/<id>/<number>.evo`: head, card, world as the engine writes it,
+  compressed; list in two copies): `Keep` copies on the game thread and does the rest on a pipe, `EvoStore` writes a file whole or not at
+  all and never over another, landmarks keep themselves, 8 moments per planet, former slots copied once and never written. A new game never
+  replaces another. Checks: `planets.txt` (`evo.TestPlanets`: breakdowns of the disk), `landmarks.txt`, `evo.KeepCost`, `evo.CheckMoments`.
+  Preview of a planet before its first day: `UEvoPlanetPreview` (a hidden simulation that never ticks, `FEvoGlobePainter::StartFrom`),
+  `FEvoPlanetSliders` (water, warmth, relief: untouched, they change nothing), `UEvoGlobeDisc`; `preview.txt`, `evo.Components planet`.
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own
   `MutationDistance`. Each species keeps `LineageId` (root species), `LineageDepth`, `FoundedGeneration`,
   a `TypeSpecimen`, `KeyEvents` and `AncestorForms` (bounded by the "Lineage" settings of

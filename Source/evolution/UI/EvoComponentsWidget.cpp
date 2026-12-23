@@ -2,10 +2,94 @@
 
 #include "UI/EvoComponentsWidget.h"
 #include "UI/EvoFigure.h"
+#include "UI/EvoGlobeDisc.h"
+#include "UI/EvoNames.h"
 #include "UI/EvoPortraitDisc.h"
+#include "UI/EvoTrack.h"
 #include "Blueprint/WidgetTree.h"
+#include "Components/Button.h"
 #include "Components/TextBlock.h"
+#include "Core/EvoPlayerController.h"
+#include "Core/EvoSettings.h"
+#include "Objectives/EvoLevelDefinition.h"
+#include "Planet/EvoPlanet.h"
+#include "Planet/EvoPlanetPreview.h"
+#include "Planet/EvoPlanetSliders.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+
+// ------------------------------------------------------------------------------------------------ A new planet and its sliders (step 4.1: the risk of the preview, in small)
+
+void UEvoComponentsWidget::NativeConstruct()
+{
+	for (const TCHAR* Name : { TEXT("MakerWater"), TEXT("MakerWarmth"), TEXT("MakerRelief") }) { if (UEvoTrack* Track = Named<UEvoTrack>(Name)) { Track->OnMoved.AddUniqueDynamic(this, &ThisClass::HandleSlider); } }
+	if (UButton* Random = Named<UButton>(TEXT("MakerRandom"))) { Random->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRandom); }
+	if (const UEvoLevelDefinition* Level = UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous())
+	{
+		const FEvoPlanetSliders At = FEvoPlanetSliders::Read(Level->Planet);
+		if (UEvoTrack* Track = Named<UEvoTrack>(TEXT("MakerWater"))) { Track->SetValue(At.Water); }
+		if (UEvoTrack* Track = Named<UEvoTrack>(TEXT("MakerWarmth"))) { Track->SetValue(At.Warmth); }
+		if (UEvoTrack* Track = Named<UEvoTrack>(TEXT("MakerRelief"))) { Track->SetValue(At.Relief); }
+	}
+	Super::NativeConstruct();
+}
+
+bool UEvoComponentsWidget::IsPlanetPage() const { const UWidget* Page = Named<UWidget>(TEXT("Maker")); return Page && Page->IsVisible(); }
+
+FEvoGameSetup UEvoComponentsWidget::GetAskedSetup() const
+{
+	FEvoGameSetup Setup;
+	Setup.Seed = Seed;
+	const UEvoLevelDefinition* Level = UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous();
+	const UEvoTrack *Water = Named<UEvoTrack>(TEXT("MakerWater")), *Warmth = Named<UEvoTrack>(TEXT("MakerWarmth")), *Relief = Named<UEvoTrack>(TEXT("MakerRelief"));
+	if (!Level || !Water || !Warmth || !Relief) { return Setup; }
+	const FEvoPlanetSliders Sliders = { Water->GetValue(), Warmth->GetValue(), Relief->GetValue() };
+	Setup.bOwnPlanet = Sliders.Apply(Level->Planet, Setup.Planet);
+	if (!Setup.bOwnPlanet) { Setup.Planet = FEvoPlanetGenParams(); }
+	return Setup;
+}
+
+void UEvoComponentsWidget::AskPlanet()
+{
+	if (!Preview) { Preview = NewObject<UEvoPlanetPreview>(this); }
+	const FEvoGameSetup Setup = GetAskedSetup();
+	Preview->Ask(UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous(), Setup);
+	SetText(Named<UTextBlock>(TEXT("MakerWaterWord")), FEvoPlanetSliders::GetWaterWord(Named<UEvoTrack>(TEXT("MakerWater"))->GetValue()));
+	SetText(Named<UTextBlock>(TEXT("MakerWarmthWord")), FEvoPlanetSliders::GetWarmthWord(Named<UEvoTrack>(TEXT("MakerWarmth"))->GetValue()));
+	SetText(Named<UTextBlock>(TEXT("MakerReliefWord")), FEvoPlanetSliders::GetReliefWord(Named<UEvoTrack>(TEXT("MakerRelief"))->GetValue()));
+	SetText(Named<UTextBlock>(TEXT("MakerName")), EvoNames::OfPlanet(Seed, NAME_None, Setup.GetPrint()));
+}
+
+void UEvoComponentsWidget::HandleRandom()
+{
+	// Out of the clock: a number to share, never the random stream of the simulation.
+	Seed = 1 + int32(GetTypeHash(FPlatformTime::Cycles64()) % 99999u);
+	AskPlanet();
+}
+
+void UEvoComponentsWidget::MoveSliders(float Water, float Warmth, float Relief, int32 InSeed)
+{
+	if (Water >= 0.f) { Named<UEvoTrack>(TEXT("MakerWater"))->SetValue(Water); }
+	if (Warmth >= 0.f) { Named<UEvoTrack>(TEXT("MakerWarmth"))->SetValue(Warmth); }
+	if (Relief >= 0.f) { Named<UEvoTrack>(TEXT("MakerRelief"))->SetValue(Relief); }
+	if (InSeed > 0) { Seed = InSeed; }
+	AskPlanet();
+}
+
+void UEvoComponentsWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
+{
+	Super::NativeTick(Geometry, InDeltaTime);
+	UEvoGlobeDisc* Globe = Named<UEvoGlobeDisc>(TEXT("MakerGlobe"));
+	if (!Globe || !IsPlanetPage()) { return; }
+	if (!Preview) { AskPlanet(); }
+	const AEvoPlayerController* Controller = GetEvoController();
+	if (Preview->Update(Controller ? Controller->GetPlanet() : nullptr))
+	{
+		Globe->SetMap(Preview->GetMap());
+		SetText(Named<UTextBlock>(TEXT("MakerNote")), FText::AsCultureInvariant(FString::Printf(TEXT("shaped in %.1f ms, painted in %.0f then %.0f ms on other threads"), Preview->GetShapeMs(), Preview->GetQuickMs(), Preview->GetFineMs())));
+	}
+	Longitude += 5.f * InDeltaTime;
+	Globe->SetView(Longitude, 18.f);
+}
 
 bool UEvoComponentsWidget::ReadLineage(TArray<FEvoForm>& Out) const
 {

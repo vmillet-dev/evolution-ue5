@@ -247,10 +247,7 @@ void UEvoNewGameWidget::Refresh()
 	const TArray<FEvoGameRecord> Records = Saves->GetRecords(Start);
 	if (Records.IsEmpty()) { Lines.Add(LOCTEXT("NoRecord", "Seed: the same number gives the same planet. You have not played this one yet.")); }
 	else { Lines.Add(FText::Format(LOCTEXT("BestRecord", "Your best game on this very planet: {0}."), DescribeRecord(Records[0]))); }
-	if (const FEvoSaveSummary* Old = Saves->GetSummary(Saves->GetSlotFor(Level)))
-	{
-		Lines.Add(FText::Format(bChallenge ? LOCTEXT("ReplacesChallenge", "The saved challenge ({0} min) will be replaced at the first save. Your sandbox keeps its own save.") : LOCTEXT("ReplacesSandbox", "The saved sandbox ({0} min) will be replaced at the first save."), FMath::RoundToInt(Old->Minutes)));
-	}
+
 	SetText(Description, FText::Join(FText::FromString(TEXT("\n\n")), Lines));
 }
 

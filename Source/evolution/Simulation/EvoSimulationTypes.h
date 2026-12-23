@@ -1667,8 +1667,10 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 *     sources, weather, substrate, felt temperature, pending calls); older saves: no scent nor call, the rest computed at loading.
 	 * 18: levers of the world (phase 7E-3): sky and calendar set by the player, lasting wind, weather and painted ground per cell,
 	 *     emissions of the experiment zones; older saves: the config's sky, nothing painted.
+	 * 19: setup of the game (interface, lot 4): the numbers of a planet made with sliders, the species and animals of the day a challenge was
+	 *     decided; capacity of the plants and biome of each cell; older saves: the planet of their world, numbers not known, cells worked out again.
 	 */
-	static constexpr int32 CurrentVersion = 18;
+	static constexpr int32 CurrentVersion = 19;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -1703,6 +1705,10 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	UPROPERTY() TArray<float> HumidityOffset;
 	UPROPERTY() TArray<float> Fertility;
 	UPROPERTY() TArray<float> Biomass;
+	/** Version 19: what each cell can hold and its biome, as the systems last left them (they are worked out again every few steps, not at each one). A world put back
+	 *  goes on exactly as it would have. Older saves: worked out again at loading. */
+	UPROPERTY() TArray<float> PlantCapacity;
+	UPROPERTY() TArray<uint8> Biome;
 	UPROPERTY() TArray<float> MutationBoost;
 	UPROPERTY() TArray<FEvoFactorLayerSave> FactorOffsets;
 	/** Version 6 (older saves: trees at their capacity, fruit full). */

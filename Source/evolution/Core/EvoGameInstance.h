@@ -28,13 +28,17 @@ public:
 	/** Same with the choices of the player. ModelSlot: shaped planet to start from (empty: none). */
 	void StartGame(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot = FString());
 
-	/** Opens the planet map and loads the saved game. */
+	/** The planet played last, at its last moment. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	bool ContinueGame();
 
-	/** Same with another slot (the world kept before a transformation of the planet). */
-	bool ContinueFrom(const FString& SlotName);
-	const FString& GetPendingSlot() const { return PendingSlot; }
+	/** That moment of that planet. It is read and checked before the present world is left: false, nothing has moved (GetRefusal says why). */
+	bool ContinueFrom(uint32 Planet, int32 Moment) { return Prepare(Planet, Moment) && GoToPrepared(); }
+	/** The same in two steps: read and held in memory; then gone to. */
+	bool Prepare(uint32 Planet, int32 Moment);
+	bool GoToPrepared();
+	void DropPrepared() { PendingSave = nullptr; }
+	const FText& GetRefusal() const { return Refusal; }
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	void ReturnToMainMenu();
@@ -53,7 +57,7 @@ public:
 	void SetAutoPause(bool bEnabled);
 
 	/** Consumed by the game mode when the planet map starts. */
-	bool ConsumePendingLoad();
+	class UEvoSaveGame* ConsumePendingSave(uint32& OutPlanet, int32& OutMoment);
 	UEvoLevelDefinition* ConsumePendingLevel(FEvoGameSetup& OutSetup, FEvoPlanetModel& OutModel);
 
 	UPROPERTY(Config, BlueprintReadOnly, Category = "Evolution|Options")
@@ -72,9 +76,11 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoLevelDefinition> PendingLevel;
 
-	bool bPendingLoad = false;
 	UPROPERTY(Transient) FEvoGameSetup PendingSetup;
 	UPROPERTY(Transient) FEvoPlanetModel PendingModel;
-	/** Slot to load (empty: the player's save). */
-	FString PendingSlot;
+	/** A world already read, on its way to the planet map, and where it comes from. */
+	UPROPERTY(Transient) TObjectPtr<class UEvoSaveGame> PendingSave;
+	uint32 PendingPlanet = 0;
+	int32 PendingMoment = 0;
+	FText Refusal;
 };

@@ -1458,5 +1458,18 @@
   "Your games here": "Vos parties ici",
   "In numbers": "En chiffres",
   "Keep this world as a model": "Garder ce monde comme modèle",
-  "Start again here": "Recommencer ici"
+  "Start again here": "Recommencer ici",
+  "This world, with {0} species in year {1}, is kept: “Before the transformation”, in this menu, leads back to it.": "Ce monde, avec {0} {0}|plural(one=espèce,other=espèces) en l’an {1}, est gardé : « Avant la transformation », dans ce menu, y ramène.",
+  "{0} The game could not be kept; its last moment is safe.": "{0} La partie n’a pas pu être gardée ; son dernier moment est intact.",
+  "{0} The game could not be kept, so it stays open.": "{0} La partie n’a pas pu être gardée : elle reste ouverte.",
+  "Before the great cold": "Avant le grand froid",
+  "The disk is full ({0} MB left).": "Le disque est plein (encore {0} Mo).",
+  "The disk refuses to write.": "Le disque refuse d’écrire.",
+  "This moment is no longer on the disk.": "Ce moment n’est plus sur le disque.",
+  "This moment was kept by a later version of the game.": "Ce moment a été gardé par une version plus récente du jeu.",
+  "The world this planet was made from no longer exists.": "Le monde dont vient cette planète n’existe plus.",
+  "This moment is damaged: it cannot be read.": "Ce moment est abîmé : il ne peut pas être relu.",
+  "{0}, copy": "{0}, copie",
+  "Your planet is no longer being saved": "Votre planète n’est plus enregistrée",
+  "{0} The game will go on trying.": "{0} Le jeu continue d’essayer."
 }

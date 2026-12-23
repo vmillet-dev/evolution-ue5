@@ -150,6 +150,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Simulation")
 	void StartNewGame(UEvoLevelDefinition* InLevel, int32 SeedOverride = 0);
 
+	/** A world shaped apart, only to be looked at (UEvoPlanetPreview): it never ticks. */
+	void SetPreview() { bPreview = true; }
 	/** Same with the choices of the player: world, life, free evolution, and a shaped planet to start from. */
 	void StartGame(UEvoLevelDefinition* InLevel, const FEvoGameSetup& InSetup, const FEvoPlanetModel* Model = nullptr);
 	const FEvoGameSetup& GetSetup() const { return Setup; }
@@ -967,6 +969,7 @@ private:
 	void ClassifyBiomes(int32 First, int32 Last);
 	void SettleClimate(int32 Iterations);
 
+	bool bPreview = false;
 	FEvoGameSetup Setup;
 	FEvoPlanetModel StartModel;
 	FEvoPlanetGenParams PlanetParams;

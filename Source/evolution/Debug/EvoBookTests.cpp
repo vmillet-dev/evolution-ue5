@@ -360,7 +360,7 @@ namespace EvoBookTests
 		if (UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(&Hud)) { Census->Recount(); }
 		Hud.GetBook()->RefreshNow();
 		const FString Name = Said(View, TEXT("NameText"));
-		if (Name.IsEmpty() || Name != EvoNames::OfPlanet(Sim.GetSeed(), Sim.GetSetup().World, Sim.GetSetup().ModelPrint).ToString()) { Why += FString::Printf(TEXT("the planet is called \"%s\"; "), *Name); }
+		if (Name.IsEmpty() || Name != EvoNames::OfPlanet(Sim.GetSeed(), Sim.GetSetup().World, Sim.GetSetup().GetPrint()).ToString()) { Why += FString::Printf(TEXT("the planet is called \"%s\"; "), *Name); }
 		if (Said(View, TEXT("Count1")) != FText::AsNumber(Sim.GetLivingSpeciesCount(1)).ToString() || Said(View, TEXT("Count2")) != FText::AsNumber(Sim.GetTotalPopulation()).ToString())
 		{
 			Why += FString::Printf(TEXT("%s species and %s animals instead of %d and %d; "), *Said(View, TEXT("Count1")), *Said(View, TEXT("Count2")), Sim.GetLivingSpeciesCount(1), Sim.GetTotalPopulation());

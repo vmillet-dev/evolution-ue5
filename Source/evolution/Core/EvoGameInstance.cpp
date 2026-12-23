@@ -2,6 +2,8 @@
 
 #include "Core/EvoGameInstance.h"
 #include "Core/EvoSettings.h"
+#include "Save/EvoPlanetSubsystem.h"
+#include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Kismet/GameplayStatics.h"
@@ -40,30 +42,32 @@ void UEvoGameInstance::StartGame(UEvoLevelDefinition* Level, const FEvoGameSetup
 	PendingSetup = Setup;
 	PendingModel = FEvoPlanetModel();
 	if (!ModelSlot.IsEmpty()) { GetSubsystem<UEvoSaveSubsystem>()->LoadModel(ModelSlot, PendingModel, &PendingSetup.ModelName); }
-	bPendingLoad = false;
+	PendingSave = nullptr;
 	OpenPlanetMap();
 }
 
 bool UEvoGameInstance::ContinueGame()
 {
-	const UEvoSaveSubsystem* SaveSubsystem = GetSubsystem<UEvoSaveSubsystem>();
-	if (!SaveSubsystem || !SaveSubsystem->HasSave())
-	{
-		return false;
-	}
-	PendingLevel = nullptr;
-	PendingSlot.Reset();
-	bPendingLoad = true;
-	OpenPlanetMap();
-	return true;
+	UEvoPlanetSubsystem* Planets = GetSubsystem<UEvoPlanetSubsystem>();
+	const FEvoPlanetEntry* Last = Planets ? Planets->GetLast() : nullptr;
+	return Last && ContinueFrom(Last->Id, Last->GetNewest()->Number);
 }
 
-bool UEvoGameInstance::ContinueFrom(const FString& SlotName)
+bool UEvoGameInstance::Prepare(uint32 Planet, int32 Moment)
 {
-	if (!UGameplayStatics::DoesSaveGameExist(SlotName, 0)) { return false; }
+	UEvoPlanetSubsystem* Planets = GetSubsystem<UEvoPlanetSubsystem>();
+	EEvoReadResult Result = EEvoReadResult::Missing;
+	PendingSave = Planets ? Planets->Open(Planet, Moment, Result) : nullptr;
+	Refusal = UEvoPlanetSubsystem::Describe(Result);
+	PendingPlanet = Planet;
+	PendingMoment = Moment;
+	return PendingSave != nullptr;
+}
+
+bool UEvoGameInstance::GoToPrepared()
+{
+	if (!PendingSave) { return false; }
 	PendingLevel = nullptr;
-	PendingSlot = SlotName;
-	bPendingLoad = true;
 	OpenPlanetMap();
 	return true;
 }
@@ -99,11 +103,13 @@ void UEvoGameInstance::SetAutoPause(bool bEnabled)
 	SaveConfig();
 }
 
-bool UEvoGameInstance::ConsumePendingLoad()
+UEvoSaveGame* UEvoGameInstance::ConsumePendingSave(uint32& OutPlanet, int32& OutMoment)
 {
-	const bool bResult = bPendingLoad;
-	bPendingLoad = false;
-	return bResult;
+	UEvoSaveGame* Result = PendingSave;
+	PendingSave = nullptr;
+	OutPlanet = PendingPlanet;
+	OutMoment = PendingMoment;
+	return Result;
 }
 
 UEvoLevelDefinition* UEvoGameInstance::ConsumePendingLevel(FEvoGameSetup& OutSetup, FEvoPlanetModel& OutModel)

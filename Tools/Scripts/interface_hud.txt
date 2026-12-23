@@ -99,7 +99,7 @@ wait 0.4
 evo.Hover 78 1010
 wait 1.3
 evo.CheckUI tip
-evo.Hover 642 1020
+evo.Hover on EnergyPart
 wait 1.3
 evo.CheckUI tip
 evo.Hover 1864 50

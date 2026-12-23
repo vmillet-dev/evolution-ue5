@@ -12,6 +12,7 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Research/EvoResearchTree.h"
+#include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
@@ -62,6 +63,8 @@ namespace EvoSetupTests
 			Sim->StartGame(Level, Setup, Model);
 			Powers->InitializeForLevel(Level);
 			Goals->StartLevel(Level);
+			// A planet of its own, as the game mode does.
+			if (UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(World)) { Planets->Begin(World, false); }
 			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		}
 		bool Use(const FString& Asset, int32 Cell, float Radius = 2.f, float Strength = 1.f)
@@ -255,7 +258,12 @@ namespace EvoSetupTests
 		R.Start(R.Sandbox, Setup);
 		R.Check(R.Powers->HasFreeEditing() && R.Sim->GetResearch().MaxChoices == 0 && !R.Goals->IsChallenge() && R.Powers->GetAvailablePowers().Num() == R.Sandbox->Powers.Num() + R.Sandbox->Palette.Num()
 			&& R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running, TEXT("the sandbox inherited something from the challenge"));
-		R.Check(R.Saves->GetSlotFor(R.Sandbox) != R.Saves->GetSlotFor(UEvoProjectSettings::Get().Challenges[0].LoadSynchronous()), TEXT("a challenge would replace the sandbox save"));
+		// A game and a challenge never stand in each other's place.
+		UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(R.World);
+		R.Check(Planets->KeepNow(R.World, EEvoMomentKind::Kept), TEXT("the sandbox is not kept"));
+		const uint32 Own = Planets->GetCurrent() ? Planets->GetCurrent()->Id : 0;
+		R.Start(UEvoProjectSettings::Get().Challenges[0].LoadSynchronous(), Setup);
+		R.Check(Planets->KeepNow(R.World, EEvoMomentKind::Kept) && Planets->GetCurrent() && Planets->GetCurrent()->Id != Own && Planets->Find(Own) && Planets->Find(Own)->Moments.Num() == 1, TEXT("a challenge took the place of the sandbox"));
 	}
 
 	/** Records compare only games that started the same, best first, and never go backwards. */
@@ -269,6 +277,14 @@ namespace EvoSetupTests
 		R.Saves->RecordGame(R.World);
 		const FEvoGameRecord First = UEvoSaveSubsystem::Describe(*R.Sim);
 		R.Sim->SetOutcome(EEvoGameOutcome::Won, EEvoLossReason::None);
+		// The planet goes on living: the record keeps the numbers of the day it was decided, and a save keeps them too.
+		const int32 Day = R.Sim->GetTotalPopulation(), Kinds = R.Sim->GetLivingSpeciesCount(1);
+		R.Sim->RunHeadless(240.f);
+		R.Check(R.Saves->SaveWorldToSlot(R.World, TEXT("EvoEditTest")) && R.Saves->LoadWorldFromSlot(R.World, TEXT("EvoEditTest")), TEXT("save or load"));
+		R.Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		const FEvoGameRecord Then = UEvoSaveSubsystem::Describe(*R.Sim);
+		R.Check(Then.LivingIndividuals == Day && Then.LivingSpecies == Kinds, FString::Printf(TEXT("the last day had %d animals, the record says %d (%d now)"), Day, Then.LivingIndividuals, R.Sim->GetTotalPopulation()));
+		R.Check(R.Sim->GetTotalPopulation() != Day, TEXT("nothing moved in four minutes: this check proves nothing"));
 		R.Saves->RecordGame(R.World);
 		R.Check(R.Saves->GetRecords(First).Num() == 1 && R.Saves->GetRecords(First)[0].Outcome == EEvoGameOutcome::Won, TEXT("the same game is recorded twice"));
 		R.Start(Level, Setup);
@@ -295,19 +311,19 @@ namespace EvoSetupTests
 			if (R.Find(World))
 			{
 				// Never the player's models nor records.
-				const FString Models = R.Saves->ModelPrefix, Records_ = R.Saves->RecordsSlot;
+				const FString Models = R.Saves->ModelPrefix, Records_ = R.Saves->RecordsName;
 				R.Saves->ModelPrefix = TEXT("EvoTestModel");
-				R.Saves->RecordsSlot = TEXT("EvoTestRecords");
+				R.Saves->RecordsName = TEXT("EvoTestRecords");
 				for (const FEvoModelInfo& Old : R.Saves->ListModels()) { R.Saves->DeleteModel(Old.Slot); }
-				UGameplayStatics::DeleteGameInSlot(R.Saves->RecordsSlot, 0);
+				R.Saves->ForgetRecords();
 				if (Step == TEXT("worlds")) { Worlds(R); }
 				else if (Step == TEXT("model")) { Model(R); }
 				else if (Step == TEXT("rules")) { Rules(R); }
 				else if (Step == TEXT("records")) { Records(R); }
 				else { R.bOK = false; }
-				UGameplayStatics::DeleteGameInSlot(R.Saves->RecordsSlot, 0);
+				R.Saves->ForgetRecords();
 				R.Saves->ModelPrefix = Models;
-				R.Saves->RecordsSlot = Records_;
+				R.Saves->RecordsName = Records_;
 			}
 			else { R.bOK = false; }
 			UE_LOG(LogEvolution, Display, TEXT("evo.TestSetup %s: %s"), *Step, R.bOK ? TEXT("PASSED") : TEXT("FAILED"));
@@ -324,8 +340,8 @@ namespace EvoSetupTests
 		UEvoLevelDefinition* Level = nullptr;
 		for (const auto& Soft : UEvoProjectSettings::Get().Challenges) { if (Soft.ToString().Contains(Args[0])) { Level = Soft.LoadSynchronous(); } }
 		if (!Level) { return; }
-		const FString Records_ = R.Saves->RecordsSlot;
-		R.Saves->RecordsSlot = TEXT("EvoTestRecords");
+		const FString Records_ = R.Saves->RecordsName;
+		R.Saves->RecordsName = TEXT("EvoTestRecords");
 		const int32 Seeds = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 5;
 		for (int32 Care = 0; Care < 2; ++Care)
 		{
@@ -379,8 +395,8 @@ namespace EvoSetupTests
 			}
 			UE_LOG(LogEvolution, Display, TEXT("Challenge %s, %s: %d / %d won | %s"), *Level->GetName(), Care ? TEXT("simple player") : TEXT("nobody"), Won, Seeds, *Detail);
 		}
-		UGameplayStatics::DeleteGameInSlot(R.Saves->RecordsSlot, 0);
-		R.Saves->RecordsSlot = Records_;
+		R.Saves->ForgetRecords();
+		R.Saves->RecordsName = Records_;
 	}
 	static FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("evo.BenchChallenge"), TEXT("evo.BenchChallenge Archipelago|Glaciation|Refuge [seeds]: won without a player, then with a simple one"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Bench));
@@ -411,14 +427,14 @@ namespace EvoSetupTests
 			for (const auto& Soft : UEvoProjectSettings::Get().Challenges)
 			{
 				if (!Soft.ToString().Contains(Args[0])) { continue; }
-				const FString Records_ = R.Saves->RecordsSlot;
-				R.Saves->RecordsSlot = TEXT("EvoTestRecords");
+				const FString Records_ = R.Saves->RecordsName;
+				R.Saves->RecordsName = TEXT("EvoTestRecords");
 				UEvoLevelDefinition* Level = Soft.LoadSynchronous();
 				FEvoGameSetup Setup;
 				Setup.Seed = Level->Seed;
 				R.Start(Level, Setup);
 				R.Sim->RunHeadless(Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 60.f);
-				R.Saves->RecordsSlot = Records_;
+				R.Saves->RecordsName = Records_;
 			}
 		}));
 

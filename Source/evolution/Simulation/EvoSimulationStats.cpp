@@ -1143,6 +1143,8 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.HumidityOffset = HumidityOffset;
 	Out.Fertility = Fertility;
 	Out.Biomass = Biomass;
+	Out.PlantCapacity = BiomassCapacity;
+	Out.Biome = Biome;
 	Out.MutationBoost = MutationBoost;
 	Out.TreeCover = TreeCover;
 	Out.HuntRemains = HuntRemains;
@@ -1345,6 +1347,9 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	{
 		BiomassCapacity[Cell] = ComputePlantCapacity(Cell);
 	}
+	// Version 19: as the climate last left them, a few steps before the save.
+	CopyLayer(BiomassCapacity, Snapshot.PlantCapacity);
+	if (Snapshot.Biome.Num() == N) { Biome = Snapshot.Biome; }
 	FillProducedFoods(&RestoredFoods);
 	UpdateFactors(0.f);
 
