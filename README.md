@@ -114,8 +114,9 @@ Une population devient une **espèce fille** quand trois conditions sont réunie
 divergé, elle ne se reproduit plus avec le reste de son espèce et son corps, son climat ou sa niche
 l'en distinguent. Le jeu dit comment elle est née : une montagne, une île, deux climats, une vie dans
 les arbres plutôt qu'au sol, ou des préférences de reproduction qui ont divergé. À sa naissance, le temps ralentit et
-la caméra rejoint la population. La galerie compare alors la nouvelle espèce à son espèce mère et
-propose un nom, que vous pouvez changer dans la page de l'espèce.
+la caméra rejoint le premier de la lignée. **Faire connaissance** le montre en grand, à côté de sa mère, avec ce qui les
+sépare en trois idées. C'est là que vous choisissez son nom : le jeu en propose un, **Un autre** en tire un nouveau, Entrée
+valide et le temps repart. Vous pourrez toujours le changer dans la page de l'espèce.
 
 **La galerie des ancêtres** s'ouvre depuis la page de l'espèce, dans le Codex, et se ferme avec Échap. Elle montre l'arbre des espèces, où une croix marque les espèces éteintes. Trois
 portraits y figurent : l'ancêtre originel ou une espèce fixée comme référence, une forme

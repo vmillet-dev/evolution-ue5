@@ -1,0 +1,25 @@
+# Cost of the scene of a birth and of the meeting with 2 000 animals: the same place followed from close, then the scene, then the meeting. Under a minute, alone on the machine:
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\interface_birth_cost.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.PlantGrowthScale 8
+evo.FreeEvolution 1
+evo.NewGame 8919
+evo.Menagerie 9 460 5
+evo.Skip 70
+evo.Gallery close
+evo.News clear
+evo.ViewHerd 0.06
+wait 1
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Birth again 0
+wait 2.5
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Click MeetButton
+wait 1
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Quit

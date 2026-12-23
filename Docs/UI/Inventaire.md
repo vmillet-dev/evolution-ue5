@@ -15,7 +15,8 @@ l’interface d’avant et restent la référence des fonctions à ne pas perdre
 | Animal | Clic sur un animal ; double clic pour le suivre | Nom, âge de la vie, lieu, ce qu’il veut, besoins, proches ; **En savoir plus** ouvre sa fiche | `WBP_AnimalCard` |
 | Fiche d’un animal | **En savoir plus**, un clic sur un proche ou sur un animal remarquable | Sa vie, son corps, sa famille, son milieu ; **Montrer les chiffres** : numéro, énergie, masse, tous les gènes et leur copie cachée | `WBP_AnimalPage` |
 | Page d’une espèce | **Fiche** à côté des repères, **Son espèce**, collection | Effectif au fil des ans et ses grands moments, ce qui pèse, ce qu’ils mangent, ce qui a changé, renommer ; les chiffres : tout l’ancien inspecteur | `WBP_SpeciesPage` |
-| Arbre de la vie | **Leur lignée**, une naissance d’espèce | Une branche par espèce, ce qui les a séparées, trois formes à la même échelle, comparer à une autre espèce | `WBP_LineagePage` |
+| Une espèce est née | Seule, à chaque naissance d’espèce | La scène dans le monde, puis la rencontre : son nom à choisir, sa mère, trois différences ; **Leur lignée** | `WBP_BirthPage` |
+| Arbre de la vie | **Leur lignée**, la rencontre d’une nouvelle espèce | Une branche par espèce, ce qui les a séparées, trois formes à la même échelle, comparer à une autre espèce | `WBP_LineagePage` |
 | Comparaison | **Comparer** sur la page d’une espèce, carte du labo | Deux lieux photographiés, qui gagne, les lignes par écart, **Voir A**, **Voir B**, **Garder ce résultat** ; vide : poser des colonies jumelles | `WBP_ComparisonPage` |
 | Recherche | Bouton **Recherche**, onglet du livre | Toutes les pistes sur un écran, sur quatre branches ; ce qu’une piste apporte, pourquoi elle servirait ici, son prix ; les deux paliers les plus proches | `WBP_Book`, `WBP_ResearchView` |
 | Un palier atteint | **Recherche** quand un choix attend | Trois idées photographiées, **Plus tard**, tout l’arbre ; puis ce que la piste ouverte rend possible, **Me prévenir à la première naissance** | `WBP_IdeasPage`, `WBP_OpenedPage` |
@@ -55,7 +56,7 @@ Quatrième lot, hors partie : [mes planètes](Lot4/Sauvegardes.jpg) · [chargeme
 
 Contrôles et captures : `.\Tools\CaptureUI.ps1 -Checks interface_hud` (et `interface_tools`, `interface_find`, `interface_animal`, `interface_lenses`, `interface_news`, `interface_leave`,
 `interface`, `interface_species`, `interface_locked`, `interface_portraits`, `interface_sheet`, `interface_kind`, `interface_tree`, `interface_compare`, `interface_research`, `interface_ideas`,
-`interface_chronicle`, `interface_collection`, `interface_planet`, `interface_planets`, `interface_menu`, `interface_options`, `interface_newworld`, `interface_challenges`), avec `-Large`, `-Width 1440` ou `-Culture en -Height 720`.
+`interface_chronicle`, `interface_collection`, `interface_planet`, `interface_planets`, `interface_menu`, `interface_options`, `interface_newworld`, `interface_challenges`, `interface_birth`), avec `-Large`, `-Width 1440` ou `-Culture en -Height 720`.
 
 # De la 5D à la phase 6
 

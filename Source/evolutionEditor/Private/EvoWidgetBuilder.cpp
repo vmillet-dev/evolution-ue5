@@ -73,6 +73,7 @@ void FEvoContentBuilder::BuildWidgets()
 	BuildGlass();
 	BuildPages();
 	BuildBook();
+	BuildMoments();
 	BuildHud();
 	BuildMenus();
 }

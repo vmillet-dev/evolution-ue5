@@ -1,6 +1,7 @@
 // Evolution — root of the interface in play.
 
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoBirthPageWidget.h"
 #include "UI/EvoKeys.h"
 #include "UI/EvoIdeasPageWidget.h"
 #include "UI/EvoOpenedPageWidget.h"
@@ -104,6 +105,7 @@ void UEvoHUDWidget::NativeDestruct()
 void UEvoHUDWidget::HandleNewWorld()
 {
 	// What was open spoke of another planet.
+	BirthPage->Forget();
 	ClosePages();
 	CloseShelf();
 	PutOff = INDEX_NONE;
@@ -232,7 +234,7 @@ void UEvoHUDWidget::ApplyShelf()
 
 // ------------------------------------------------------------------------------------------------ Dialogs
 
-TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage, LineagePage, ComparisonPage, Book, IdeasPage, OpenedPage }; }
+TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage, LineagePage, ComparisonPage, Book, IdeasPage, OpenedPage, BirthPage }; }
 
 bool UEvoHUDWidget::IsPageOpen() const { return GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen(); }); }
 
@@ -242,6 +244,8 @@ void UEvoHUDWidget::MakeRoom()
 	CloseShelf();
 	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
 }
+
+bool UEvoHUDWidget::IsSilent() const { return GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen() && Page->HoldsNews(); }); }
 
 void UEvoHUDWidget::ApplyEdges()
 {
@@ -295,6 +299,14 @@ void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bBirth)
 	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
 	OpenPage(*LineagePage, SpeciesId);
 	if (bBirth) { LineagePage->Show(SpeciesId, true); }
+}
+
+void UEvoHUDWidget::ShowBirth(int32 SpeciesId, int32 Cell)
+{
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
+	if (BirthPage->Shows(SpeciesId) && !BirthPage->IsOpen()) { MakeRoom(); }
+	BirthPage->Present(SpeciesId, Cell);
 }
 
 void UEvoHUDWidget::ShowReport()
@@ -447,7 +459,7 @@ void UEvoHUDWidget::UpdateNews()
 	// A tool that holds the whole planet speaks at the same place: the cards wait, and come back as they were.
 	const bool bThread = !bDialog && !bObserving && !(Tool && Tool->IsGlobalTool());
 	const TOptional<FVector2D> Mouse = GetMouse();
-	const bool bSilent = GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen() && Page->HoldsNews(); });
+	const bool bSilent = IsSilent();
 	const bool bHeld = bSilent || Mouse.IsSet() && ((News->HasAppeared() && News->CoversPoint(*Mouse)) || (Banner->HasAppeared() && Banner->CoversPoint(*Mouse)));
 	All->Advance(Seconds, bHeld, bThread);
 	Banner->Tell(bSilent ? nullptr : All->GetLarge(), IsBusy());
@@ -765,6 +777,7 @@ void UEvoHUDWidget::UpdateTip(const FGeometry& Geometry)
 void UEvoHUDWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 {
 	Super::NativeTick(Geometry, InDeltaTime);
+	if (!IsPageOpen() && BirthPage->IsPending()) { BirthPage->Settle(); }
 	UpdateNews();
 	UpdateWorld(Geometry, InDeltaTime);
 	UpdateTip(Geometry);
@@ -1296,7 +1309,7 @@ void UEvoHUDWidget::Refresh()
 	SetText(HintText, Hint);
 	ShowAs(StatusPill, !Status.IsEmpty() && !bDialog, ESlateVisibility::HitTestInvisible);
 	ShowAs(HintPill, !Hint.IsEmpty() && Status.IsEmpty() && !bDialog && !bObserving && !Tool && Controller->GetSelectedCreature() == INDEX_NONE, ESlateVisibility::HitTestInvisible);
-	ShowAs(StopFrame, Simulation->IsPaused() && !bObserving, ESlateVisibility::HitTestInvisible);
+	ShowAs(StopFrame, Simulation->IsPaused() && !bObserving && !IsSilent(), ESlateVisibility::HitTestInvisible);
 	// An announcement takes the place of the reminder.
 	SetText(Named<UTextBlock>(TEXT("PausedKeyText")), EvoKeys::Word(TEXT("TogglePause")));
 	SetText(Named<UTextBlock>(TEXT("ObserveKeyText")), EvoKeys::Word(TEXT("Observe")));

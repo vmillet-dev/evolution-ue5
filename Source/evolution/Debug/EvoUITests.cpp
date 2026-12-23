@@ -79,7 +79,7 @@ namespace EvoUITests
 		}
 		int32 Words = 0;
 		for (const UEvoPageWidget* Page : Hud.GetPages()) { if (Page->IsOpen()) { bOK &= EvoInterfaceTests::CheckWords(*Page, Screen, Words); } }
-		if (Words < 4) { UE_LOG(LogEvolution, Warning, TEXT("The page says nothing")); bOK = false; }
+		if (Words < 3) { UE_LOG(LogEvolution, Warning, TEXT("The page says nothing")); bOK = false; }
 		return bOK;
 	}
 

@@ -576,18 +576,20 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 
 FText UEvoSimulationSubsystem::GenerateSpeciesName(int32 ArchetypeIndex)
 {
+	return FText::AsCultureInvariant(ComposeSpeciesName(GetArchetype(ArchetypeIndex), [this](int32 Count) { return Rng.RandRange(0, Count - 1); }));
+}
+
+FString UEvoSimulationSubsystem::ComposeSpeciesName(const UEvoSpeciesArchetype* Archetype, TFunctionRef<int32(int32)> Draw)
+{
 	static const TCHAR* DefaultStarts[] = { TEXT("Vel"), TEXT("Mor"), TEXT("Tal"), TEXT("Quen"), TEXT("Bri"), TEXT("Lum"), TEXT("Ost"), TEXT("Fen"), TEXT("Kar"), TEXT("Ny"), TEXT("Sol"), TEXT("Pim") };
 	static const TCHAR* Middles[] = { TEXT("a"), TEXT("u"), TEXT("i"), TEXT("o"), TEXT("ae"), TEXT("ou"), TEXT("e") };
 	static const TCHAR* DefaultEnds[] = { TEXT("pi"), TEXT("nok"), TEXT("lis"), TEXT("ran"), TEXT("bu"), TEXT("tel"), TEXT("mi"), TEXT("dor"), TEXT("ssa"), TEXT("ko") };
 
-	const UEvoSpeciesArchetype* Archetype = GetArchetype(ArchetypeIndex);
-	const FString Start = (Archetype && Archetype->NameStarts.Num() > 0)
-		? Archetype->NameStarts[Rng.RandRange(0, Archetype->NameStarts.Num() - 1)]
-		: FString(DefaultStarts[Rng.RandRange(0, UE_ARRAY_COUNT(DefaultStarts) - 1)]);
-	const FString End = (Archetype && Archetype->NameEnds.Num() > 0)
-		? Archetype->NameEnds[Rng.RandRange(0, Archetype->NameEnds.Num() - 1)]
-		: FString(DefaultEnds[Rng.RandRange(0, UE_ARRAY_COUNT(DefaultEnds) - 1)]);
-	return FText::AsCultureInvariant(Start + Middles[Rng.RandRange(0, UE_ARRAY_COUNT(Middles) - 1)] + End);
+	// The order of the draws is part of every game already played.
+	const FString Start = Archetype && Archetype->NameStarts.Num() > 0 ? Archetype->NameStarts[Draw(Archetype->NameStarts.Num())] : FString(DefaultStarts[Draw(UE_ARRAY_COUNT(DefaultStarts))]);
+	const FString End = Archetype && Archetype->NameEnds.Num() > 0 ? Archetype->NameEnds[Draw(Archetype->NameEnds.Num())] : FString(DefaultEnds[Draw(UE_ARRAY_COUNT(DefaultEnds))]);
+	const FString Middle = Middles[Draw(UE_ARRAY_COUNT(Middles))];
+	return Start + Middle + End;
 }
 
 void UEvoSimulationSubsystem::ResetSelectionTally(FEvoSpecies& S) const

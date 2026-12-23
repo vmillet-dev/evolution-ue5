@@ -38,6 +38,17 @@ void UEvoPhotoSubsystem::HoldSun(bool bHold) const
 	}
 }
 
+void UEvoPhotoSubsystem::LightUp(const FVector& Up, const FVector& Away, float Seconds) const
+{
+	for (TActorIterator<AEvoSkyEnvironment> It(GetWorld()); It; ++It)
+	{
+		if ((It->GetSunDirection() | Up) < 0.4) { It->HoldSun((Up - 0.45 * Away - 0.6 * FVector::CrossProduct(Up, Away)).GetSafeNormal(), Seconds); }
+		return;
+	}
+}
+
+void UEvoPhotoSubsystem::EndLight(float Seconds) const { for (TActorIterator<AEvoSkyEnvironment> It(GetWorld()); It; ++It) { It->HoldSun(FVector::ZeroVector, Seconds); return; } }
+
 void UEvoPhotoSubsystem::Frame(AEvoOrbitCameraPawn& Camera)
 {
 	const FShot& Shot = Queue[0];

@@ -626,10 +626,19 @@ Pièges :
 - Le tournant se mesure (plus haut, plus bas, événement fort le plus proche). Dire ce qui s'est passé alors ; n'écrire « à cause de » que si la chronique l'a établi.
 - « Revenir à l'automne » mène à un moment gardé (lot 4). S'il n'y en a pas, ne pas proposer cette suite.
 
-- [ ] **5.1, à montrer.** Une espèce est née : la scène, puis la rencontre.
+- [x] **5.1, à montrer.** Une espèce est née : la scène, puis la rencontre.
 - [ ] 5.2 La planète s'est tue.
 - [ ] 5.3 La fin d'un défi, gagné ou perdu.
 - [ ] 5.4 Clore.
+
+*Fait (5.1) :* `UEvoBirthPageWidget` (`WBP_BirthPage`, arbre dans `EvoMomentsBuilder.cpp`), ouverte par `UEvoHUDWidget::ShowBirth` à chaque naissance majeure. **La scène** : le temps ralentit, la caméra va au premier de la lignée et tourne autour de lui jusqu'à le voir de trois quarts
+(`AEvoOrbitCameraPawn::FollowClose`), les arbres qui le cacheraient s'écartent, trois anneaux se posent au sol. **La rencontre** : l'animal en grand, son nom à choisir (« Un autre » a son propre tirage, `EvoNames::OfSpecies`), sa mère à côté de lui, trois différences en mots. Entrée valide, le temps repart à la vitesse
+d'avant ; la caméra remonte, ou retrouve l'animal qu'elle suivait. « Leur lignée » ouvre l'arbre.
+*Règles choisies :* une naissance qui survient pendant la lecture d'une page attend qu'elle se ferme, et le temps s'arrête aussitôt ; trois au plus attendent, les autres ont leur annonce ; Échap garde le nom de naissance ; le joueur qui ne veut pas que le temps s'arrête n'a rien à faire : la scène dure huit secondes, et ne revient
+pas avant vingt-cinq ; la nuit, un peu de jour pour cet animal seul ; il est vu du côté où aucun autre ne le cache. La carte « Naissance des… » ne redit pas ce que la scène a montré. Le cadre du temps arrêté se retire devant les grands moments.
+*Écarts avec les planches :* la raison dite est celle que la simulation a mesurée (barrière, mer, climat, façon de vivre, choix des partenaires), jamais une histoire inventée ; les anneaux suivent le vrai relief, leur forme change donc avec la pente.
+*Vérifié :* `-Checks interface_birth` dans cinq formes d'écran, `birth_views` (quatre autres lieux et heures), les suites des pages voisines, `edition` et `camera_check` ; banc identique à `I34`, alors que les noms des espèces passent par une fonction partagée. *Mesuré* à 2 000 animaux, au même endroit (`interface_birth_cost`) :
+4,2 ms par image avant, 3,8 pendant la scène, 3,7 pendant la rencontre ; quatre images isolées de 21 à 37 ms côté rendu au début de la scène.
 
 ### Lot 6 : Observer et les photos
 

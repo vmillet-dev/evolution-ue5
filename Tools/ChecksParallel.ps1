@@ -7,7 +7,8 @@ $work = Join-Path $EvoLogs "checks"
 New-Item -ItemType Directory -Force $work | Out-Null
 $start = Get-Date
 $waiting = [System.Collections.Queue]::new()
-foreach ($lane in $Lanes) { $waiting.Enqueue([System.Collections.Queue]::new([string[]]$lane.Split("+"))) }
+# Called from another shell, the lanes come as one text.
+foreach ($lane in ($Lanes -split ",")) { $waiting.Enqueue([System.Collections.Queue]::new([string[]]$lane.Split("+"))) }
 $running = @(); $failed = 0
 function Start-Check($lane) {
 	$name = $lane.Dequeue(); $log = Join-Path $work "$name.log"

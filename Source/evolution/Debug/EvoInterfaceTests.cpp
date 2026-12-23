@@ -316,9 +316,9 @@ namespace EvoInterfaceTests
 		}
 		else if (Mode == TEXT("sametime"))
 		{
-			// After leaving then coming back: the same minute, a few seconds later at most.
+			// After leaving then coming back: the same minute, a few seconds later at most. Both times are read some seconds after a journey: the length of a frame tells them apart.
 			const float Gap = Sim->GetSimTime() - Recorded.SimTime;
-			Why = Gap >= -0.2f && Gap < 20.f ? FString() : FString::Printf(TEXT("%.1f s instead of %.1f s"), Sim->GetSimTime(), Recorded.SimTime);
+			Why = Gap >= -1.f && Gap < 20.f ? FString() : FString::Printf(TEXT("%.1f s instead of %.1f s"), Sim->GetSimTime(), Recorded.SimTime);
 		}
 		else if (Mode == TEXT("portraits"))
 		{

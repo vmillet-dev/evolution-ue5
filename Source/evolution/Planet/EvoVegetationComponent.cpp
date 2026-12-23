@@ -392,19 +392,29 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 	const APlayerController* Controller = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 	const AEvoOrbitCameraPawn* Pawn = Controller ? Cast<AEvoOrbitCameraPawn>(Controller->GetPawn()) : nullptr;
 	FVector Followed;
-	if (Pawn && Pawn->IsFollowing() && Controller->PlayerCameraManager && Planet->GetCreatureLocation(Pawn->GetFollowedCreature(), Followed))
+	int32 Subject = INDEX_NONE;
+	float Wide = 0.f;
+	// A close-up shows it whole: more of them do, those beside it too, unless it stands in one.
+	const bool bCloseUp = Pawn && Pawn->GetCloseUp(Subject, Wide);
+	if (Pawn && (bCloseUp || Pawn->IsFollowing()) && Controller->PlayerCameraManager && Planet->GetCreatureLocation(bCloseUp ? Subject : Pawn->GetFollowedCreature(), Followed))
 	{
 		bClearView = ClearViewRadius > 0.f;
 		ClearFrom = Planet->GetActorTransform().InverseTransformPosition(Controller->PlayerCameraManager->GetCameraLocation());
 		ClearTo = Planet->GetActorTransform().InverseTransformPosition(Followed);
+		if (bCloseUp) { ClearTo += ClearTo.GetSafeNormal() * (0.6f * Wide); }
 	}
-	const float ClearRadius = ClearViewRadius * Spacing;
+	const FEvoCreature* SubjectCreature = bCloseUp ? Simulation->FindCreature(Subject) : nullptr;
+	const bool bInTree = SubjectCreature && SubjectCreature->Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy);
+	const float ClearRadius = ClearViewRadius * Spacing + (bCloseUp ? Wide : 0.f), Beside = bCloseUp && !bInTree ? 0.f : 0.22f * Spacing;
+	// What touches it hides it too, wherever it stands around it.
+	const float Touching = bCloseUp && !bInTree ? 0.9f * Wide + 0.5f * ClearViewRadius * Spacing : 0.f;
 	auto BlocksView = [&](const FVector& Point)
 	{
+		if (FVector::DistSquared(Point, ClearTo) < FMath::Square(Touching)) { return true; }
 		const FVector Segment = ClearTo - ClearFrom;
 		const float T = FMath::Clamp(((Point - ClearFrom) | Segment) / FMath::Max(Segment.SizeSquared(), 1.f), 0.f, 1.f);
 		return T < 0.98f && FVector::DistSquared(Point, ClearFrom + Segment * T) < FMath::Square(ClearRadius)
-			&& FVector::DistSquared(Point, ClearTo) > FMath::Square(0.22f * Spacing);
+			&& FVector::DistSquared(Point, ClearTo) >= FMath::Square(Beside);
 	};
 
 	const float Step = GrowthSpeed * DeltaTime;

@@ -1,6 +1,9 @@
 // Evolution — the news.
 
 #include "UI/EvoNewsSubsystem.h"
+#include "UI/EvoBirthPageWidget.h"
+#include "UI/EvoHUDWidget.h"
+#include "Core/EvoPlayerController.h"
 #include "Core/EvoOptions.h"
 #include "UI/EvoNames.h"
 #include "UI/EvoTell.h"
@@ -368,6 +371,9 @@ void UEvoNewsSubsystem::TellEvent(const FEvoEvent& Event)
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	FEvoNews News;
 	if (!Simulation || !Write(*Simulation, Event, News)) { return; }
+	// It has its own scene (UEvoBirthPageWidget): a card would say it twice.
+	const auto* Player = Cast<AEvoPlayerController>(GetWorld()->GetFirstPlayerController());
+	if (Event.Type == EEvoEventType::Speciation && Event.Importance == EEvoEventImportance::Major && Player && Player->GetHUDWidget() && Player->GetHUDWidget()->GetBirthPage()->Shows(News.SpeciesId)) { return; }
 	const bool bFirst = (Event.Type == EEvoEventType::TraitSpread && Event.Consequence.Count <= 1) || (Event.Type == EEvoEventType::BodyMilestone && Event.Consequence.Count == 0);
 	if (bFirst && Watched.Remove(Event.Consequence.Trait) > 0)
 	{

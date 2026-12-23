@@ -87,6 +87,13 @@ public:
 	/** The tree of life, on a species. bBirth: it has just been born. */
 	void ShowLineage(int32 SpeciesId, bool bBirth = false);
 	UEvoLineagePageWidget* GetLineagePage() const { return LineagePage; }
+	/** A species is born: the scene, then the meeting. Another one under way, or a page open: it waits its turn. */
+	void ShowBirth(int32 SpeciesId, int32 Cell);
+	/** A great moment has the screen: announcements wait, and nothing of the HUD is drawn over it. */
+	bool IsSilent() const;
+	/** What must be done before a dialog takes the screen: what is open gives way. */
+	void MakeRoom();
+	class UEvoBirthPageWidget* GetBirthPage() const { return BirthPage; }
 	/** Opens the book of the planet on a page (the other dialogs close). */
 	void ShowBook(EEvoBookPage Page, int32 Subject = INDEX_NONE);
 	/** The ideas for a choice that waits. False: none waits, or it was put off (until the next milestone, unless asked anyway). */
@@ -155,8 +162,6 @@ protected:
 	UFUNCTION() void HandleNewsClosed(int32 NewsId);
 
 	void ApplyShelf();
-	/** What must be done before a dialog takes the screen. */
-	void MakeRoom();
 	/** Puts a page on the screen; the one that led to it is kept on the way back. */
 	void OpenPage(UEvoPageWidget& Page, int32 Subject);
 	/** The pages that led to the one open, the first one first. */
@@ -282,6 +287,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBookWidget> Book;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoIdeasPageWidget> IdeasPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoOpenedPageWidget> OpenedPage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoBirthPageWidget> BirthPage;
 
 	/** Seconds the mouse rests on a piece before it is explained. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interface", meta = (ClampMin = "0"))

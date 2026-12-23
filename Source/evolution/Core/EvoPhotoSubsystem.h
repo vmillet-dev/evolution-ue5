@@ -54,6 +54,10 @@ public:
 
 	/** The light comes from behind the camera, whatever the hour of that side of the planet; released, the sun is where it was. */
 	void HoldSun(bool bHold) const;
+	/** The light on someone who stands there (Up), seen by a camera that looks that way along the ground: from behind it, raised and shifted to the left. Left as it is when the sun is high enough there. */
+	void LightUp(const FVector& Up, const FVector& Away, float Seconds) const;
+	/** The light goes back to its course. */
+	void EndLight(float Seconds) const;
 
 private:
 	AEvoOrbitCameraPawn* GetCamera() const;

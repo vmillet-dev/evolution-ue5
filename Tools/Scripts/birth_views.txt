@@ -1,0 +1,42 @@
+# Interface refresh, lot 5: the scene of a birth in other places and at other hours (captures to look at): a forest, the night, the water, the snow. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks birth_views
+wait 3
+evo.StartGame 64352
+evo.Speed 0
+evo.BenchRun 20
+evo.Gallery close
+evo.Birth again
+wait 2.6
+evo.CheckMoment scene
+evo.Shot View_1
+wait 0.5
+evo.Press Escape
+wait 0.3
+evo.Skip 60
+evo.Gallery close
+evo.Birth again
+wait 2.6
+evo.CheckMoment scene
+evo.Shot View_2
+wait 0.5
+evo.Press Escape
+wait 0.3
+evo.StartGame 8919
+evo.Speed 0
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Birth again
+wait 2.6
+evo.CheckMoment scene
+evo.Shot View_3
+wait 0.5
+evo.Press Escape
+wait 0.3
+evo.Skip 45
+evo.Gallery close
+evo.Birth again
+wait 2.6
+evo.CheckMoment scene
+evo.Shot View_4
+wait 0.5
+evo.Quit

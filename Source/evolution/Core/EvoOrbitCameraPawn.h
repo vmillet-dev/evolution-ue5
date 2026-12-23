@@ -50,6 +50,27 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
 	void FollowCreature(int32 CreatureId);
 
+	/** Close to an animal, for a scene. */
+	struct FCloseUp
+	{
+		/** From the camera to it (world units). */
+		float Distance = 0.f;
+		/** How far the camera moves aside (right, up), in shares of that distance. */
+		FVector2D Aside = FVector2D::ZeroVector;
+		/** The way the camera looks along the ground: it turns around the animal until then (zero: it keeps its own). */
+		FVector Away = FVector::ZeroVector;
+		/** From straight above (0) to level with the ground (90 degrees). */
+		float Tilt = 67.f;
+		/** Half of what must be seen of it: trees step aside that far, and further (world units). */
+		float Clear = 0.f;
+	};
+	void FollowClose(int32 CreatureId, const FCloseUp& View);
+	/** From there the camera rises again to the height it is given. */
+	void EndClose() { bClose = false; }
+	/** The animal seen from close, until the camera has left it, and half of what must be seen of it. */
+	bool GetCloseUp(int32& OutCreature, float& OutClear) const { OutCreature = CloseCreature; OutClear = Close.Clear; return Closeness > 0.3f && CloseCreature != INDEX_NONE; }
+	void SetHeight(float InAltitude) { TargetAltitude = FMath::Clamp(InAltitude, MinAltitude, MaxAltitude); }
+
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
 	void StopFollowing();
 
@@ -205,6 +226,12 @@ private:
 	/** The player took the camera while the whole planet was shown. */
 	bool bTaken = false;
 	float Lift = 0.f;
+	/** The close-up under way, how much of it there is (0 to 1), and how far from the centre of the planet the animal stood last. */
+	FCloseUp Close;
+	int32 CloseCreature = INDEX_NONE;
+	bool bClose = false;
+	float Closeness = 0.f;
+	float CloseRadius = 0.f;
 	FVector ReturnDirection = FVector::ForwardVector;
 	float ReturnAltitude = 1.f;
 	int32 ReturnFollowed = INDEX_NONE;

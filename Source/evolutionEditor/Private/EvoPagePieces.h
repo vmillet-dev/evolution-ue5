@@ -110,6 +110,7 @@ namespace EvoPagePieces
 		Style.BackgroundImageReadOnly = Style.BackgroundImageNormal;
 		Style.TextStyle.SetFont(W.S.MakeFont(Pixels));
 		Style.TextStyle.SetColorAndOpacity(FSlateColor(W.S.Ivory));
+		Style.TextStyle.SetSelectedBackgroundColor(FSlateColor(UEvoUIStyle::WithAlpha(W.S.Glacier, 0.28f)));
 		Style.ForegroundColor = Style.FocusedForegroundColor = FSlateColor(W.S.Ivory);
 		Style.Padding = FMargin(14.f, 2.f);
 		Out->SetWidgetStyle(Style);

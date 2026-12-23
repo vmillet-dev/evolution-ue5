@@ -454,6 +454,20 @@ bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVecto
 	return true;
 }
 
+bool UEvoCreatureRendererComponent::GetCreatureHeading(int32 CreatureId, FVector& OutAhead) const
+{
+	const AEvoPlanet* Planet = GetPlanet();
+	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const FEvoCreature* C = Simulation && Simulation->HasWorld() ? Simulation->FindCreature(CreatureId) : nullptr;
+	if (!C) { return false; }
+	FVector Ground, Forward, Up;
+	ComputeGroundAndForward(C->Cell, C->Layer, C->TargetCell, C->TargetLayer, C->State == EEvoCreatureState::Gliding, C->FacingCell, C->TargetCell != INDEX_NONE ? C->MoveProgress : 0.f, C->Id, Ground, Forward, Up);
+	// Drawn, it turns little by little.
+	if (const FRenderState* State = States.Find(CreatureId)) { Forward = State->Forward; }
+	OutAhead = Planet->GetActorTransform().TransformVectorNoScale(FVector::VectorPlaneProject(Forward, Up)).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+	return true;
+}
+
 bool UEvoCreatureRendererComponent::GetCreatureSize(int32 CreatureId, float& OutHalfLength, float& OutMiddle) const
 {
 	const AEvoPlanet* Planet = GetPlanet();
@@ -471,6 +485,21 @@ bool UEvoCreatureRendererComponent::GetCreatureSize(int32 CreatureId, float& Out
 	// As EvoSkeleton::Build stands the trunk on its legs, or lays it on the ground.
 	const float Trunk = 0.5f * FMath::Max(0.2f, Body.Girth) * G;
 	OutMiddle = Body.LegPairs > 0 ? 0.9f * Body.LegLength * Visual->Set->Skeleton.LegScale * G + 0.45f * Trunk : Trunk;
+	return true;
+}
+
+bool UEvoCreatureRendererComponent::GetCreatureReach(int32 CreatureId, float& OutAhead, float& OutBehind, float& OutTop) const
+{
+	float Half = 0.f, Middle = 0.f;
+	if (!GetCreatureSize(CreatureId, Half, Middle)) { return false; }
+	const FEvoCreature* C = GetPlanet()->GetSimulation()->FindCreature(CreatureId);
+	if (!Visuals[C->Archetype].bSkeleton) { OutAhead = OutBehind = Half; OutTop = 2.2f * Middle; return true; }
+	// From the half length measured above: the same girth for every piece.
+	const FEvoBodyPlan& Body = C->Phenotype.Body;
+	const float Trunk = FMath::Max(0.3f, Body.TrunkLength), G = Half / (0.5f * Trunk + 0.5f * Body.NeckLength + 0.25f * Body.TailLength), Head = 0.7f * FMath::Max(0.2f, Body.Girth);
+	OutAhead = G * (0.5f * Trunk + 0.8f * Body.NeckLength + Head);
+	OutBehind = G * (0.5f * Trunk + 0.9f * Body.TailLength);
+	OutTop = Middle + G * (0.4f * Body.Girth + 0.85f * Body.NeckLength + Head);
 	return true;
 }
 
@@ -1742,7 +1771,9 @@ void UEvoCreatureRendererComponent::UpdatePerceptionRing()
 	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
 	const AEvoOrbitCameraPawn* Pawn = Controller ? Cast<AEvoOrbitCameraPawn>(Controller->GetPawn()) : nullptr;
-	const int32 Followed = Pawn ? Pawn->GetFollowedCreature() : INDEX_NONE;
+	int32 Subject = INDEX_NONE;
+	float Wide = 0.f;
+	const int32 Followed = Pawn && !Pawn->GetCloseUp(Subject, Wide) ? Pawn->GetFollowedCreature() : INDEX_NONE;
 	const FEvoCreature* C = Simulation && Followed != INDEX_NONE ? Simulation->FindCreature(Followed) : nullptr;
 	const FEmitter* Emitter = C ? Emitters.Find(Followed) : nullptr;
 	const FVisualRuntime* Visual = C ? GetVisual(C->Archetype) : nullptr;

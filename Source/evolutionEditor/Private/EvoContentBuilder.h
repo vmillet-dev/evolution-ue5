@@ -97,6 +97,8 @@ private:
 	void BuildPages();
 	/** The book of the planet (EvoBookBuilder.cpp). */
 	void BuildBook();
+	/** The great moments (EvoMomentsBuilder.cpp). */
+	void BuildMoments();
 	void BuildHud();
 	void BuildBlueprints();
 	void BuildMaps();

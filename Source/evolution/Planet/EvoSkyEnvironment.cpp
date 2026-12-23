@@ -134,26 +134,31 @@ void AEvoSkyEnvironment::PointSunAt(const FVector& Direction)
 	ApplySunAngle();
 }
 
-void AEvoSkyEnvironment::HoldSun(const FVector& Direction)
+void AEvoSkyEnvironment::HoldSun(const FVector& Direction, float Seconds)
 {
-	if (!Direction.IsNearlyZero())
+	const bool bHold = !Direction.IsNearlyZero();
+	if (!bHold && !bHeld) { return; }
+	const float Shown = SunAngle + Turn * (1.f - FMath::SmoothStep(0.f, 1.f, TurnDone));
+	TurnDone = 1.f;
+	if (bHold)
 	{
 		if (!bHeld) { AngleBefore = SunAngle; bPreviewBefore = bPreviewSun; }
 		bHeld = true;
 		PointSunAt(Direction);
 	}
-	else if (bHeld)
+	else
 	{
 		bHeld = false;
 		bPreviewSun = bPreviewBefore;
 		SunAngle = AngleBefore;
-		ApplySunAngle();
 	}
+	if (Seconds > 0.f) { Turn = FMath::FindDeltaAngleDegrees(SunAngle, Shown); TurnSeconds = Seconds; TurnDone = 0.f; }
+	ApplySunAngle();
 }
 
 void AEvoSkyEnvironment::ApplySunAngle()
 {
-	SunPivot->SetRelativeRotation(FRotator(0.f, 0.f, OrbitTilt).Quaternion() * FRotator(-SunDeclination, SunAngle, 0.f).Quaternion());
+	SunPivot->SetRelativeRotation(FRotator(0.f, 0.f, OrbitTilt).Quaternion() * FRotator(-SunDeclination, SunAngle + Turn * (1.f - FMath::SmoothStep(0.f, 1.f, TurnDone)), 0.f).Quaternion());
 	SunDisk->SetRelativeLocation(FVector(-SunDiskDistance, 0.f, 0.f));
 	SunDisk->SetRelativeScale3D(FVector(SunDiskScale));
 
@@ -175,6 +180,7 @@ void AEvoSkyEnvironment::Tick(float DeltaSeconds)
 		SunDeclination = Simulation->GetSunDeclination();
 	}
 	else if (!bHeld) { SunAngle = FMath::Fmod(SunAngle + 360.f * DeltaSeconds / DayLength, 360.f); }
+	if (TurnDone < 1.f) { TurnDone = FMath::Min(1.f, TurnDone + DeltaSeconds / FMath::Max(TurnSeconds, 0.01f)); }
 	ApplySunAngle();
 
 	if (SkyRecaptureInterval > 0.f)

@@ -46,8 +46,14 @@ public:
 	/** World position of a rendered creature (follow camera). */
 	bool GetCreatureLocation(int32 CreatureId, FVector& OutLocation) const;
 
+	/** Which way it faces, along the ground (world space). */
+	bool GetCreatureHeading(int32 CreatureId, FVector& OutAhead) const;
+
 	/** Half of its length, and how high the middle of its body stands, as they are drawn (world units): for what the interface draws around it. */
 	bool GetCreatureSize(int32 CreatureId, float& OutHalfLength, float& OutMiddle) const;
+
+	/** How far it reaches from the place where it stands, neck and tail stretched: ahead, behind, and up with its head raised (world units). */
+	bool GetCreatureReach(int32 CreatureId, float& OutAhead, float& OutBehind, float& OutTop) const;
 
 	/**
 	 * One animal standing still in a space of its own (X ahead, Z up, feet at the origin), as instances of the meshes the planet shows: same

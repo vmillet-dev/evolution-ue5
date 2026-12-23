@@ -15,6 +15,7 @@
 #include "Core/EvoOrbitCameraPawn.h"
 #include "Core/EvoPlayerController.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoBirthPageWidget.h"
 #include "Planet/EvoSkyEnvironment.h"
 #include "Planet/EvoVegetationComponent.h"
 #include "Planet/EvoGroundCoverComponent.h"
@@ -239,7 +240,8 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoGalleryCommand(TEXT("evo.Gallery"
 		if (!Simulation || !Controller || !Controller->GetHUDWidget()) { return; }
 		if (Args.IsValidIndex(0) && Args[0].Equals(TEXT("close"), ESearchCase::IgnoreCase))
 		{
-			// Whatever led to it: the world again.
+			// Whatever led to it: the world again, and nobody waits any more.
+			Controller->GetHUDWidget()->GetBirthPage()->Forget();
 			if (Controller->GetHUDWidget()->IsPageOpen()) { Controller->GetHUDWidget()->ClosePages(); }
 			else { Controller->GetHUDWidget()->CloseDialog(); }
 			return;
@@ -516,8 +518,9 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoUntilSplitCommand(TEXT("evo.Until
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
-		const int64 Kind = Args.IsEmpty() ? INDEX_NONE : StaticEnum<EEvoSplitKind>()->GetValueByNameString(Args[0]);
-		if (!Sim || Kind == INDEX_NONE) { UE_LOG(LogEvolution, Warning, TEXT("evo.UntilSplit: unknown kind")); return; }
+		const bool bAny = !Args.IsEmpty() && Args[0] == TEXT("Any");
+		const int64 Kind = Args.IsEmpty() || bAny ? INDEX_NONE : StaticEnum<EEvoSplitKind>()->GetValueByNameString(Args[0]);
+		if (!Sim || (Kind == INDEX_NONE && !bAny)) { UE_LOG(LogEvolution, Warning, TEXT("evo.UntilSplit: unknown kind")); return; }
 		const int32 Minutes = FMath::CeilToInt(ArgFloat(Args, 1, 90.f));
 		const int32 PredatorMinute = FMath::RoundToInt(ArgFloat(Args, 2, 0.f));
 		const int32 Known = Sim->GetAllSpecies().Num();
@@ -537,7 +540,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoUntilSplitCommand(TEXT("evo.Until
 				for (int32 Id = Known; Id < Sim->GetAllSpecies().Num(); ++Id)
 				{
 					const FEvoSpecies& S = Sim->GetAllSpecies()[Id];
-					if (static_cast<int64>(S.SplitKind) != Kind) { continue; }
+					if (bAny ? S.ParentSpeciesId == INDEX_NONE : static_cast<int64>(S.SplitKind) != Kind) { continue; }
 					const FEvoSpecies* Parent = Sim->FindSpecies(S.ParentSpeciesId);
 					UE_LOG(LogEvolution, Display, TEXT("evo.UntilSplit: %s (id %d) from %s at %.1fs"), *S.Name.ToString(), S.Id,
 						Parent ? *Parent->Name.ToString() : TEXT("-"), Sim->GetSimTime());

@@ -1,6 +1,8 @@
 // Evolution — names of the animals and of the planets.
 
 #include "UI/EvoNames.h"
+#include "Creatures/EvoSpeciesArchetype.h"
+#include "Simulation/EvoSimulationSubsystem.h"
 
 namespace
 {
@@ -42,6 +44,12 @@ namespace
 		}
 		return false;
 	}
+}
+
+FText EvoNames::OfSpecies(const UEvoSpeciesArchetype* Archetype, uint32 Seed)
+{
+	uint32 Now = Mix(Seed * 2654435761U + 0x9E3779B9U);
+	return FText::AsCultureInvariant(UEvoSimulationSubsystem::ComposeSpeciesName(Archetype, [&Now](int32 Count) { Now = Mix(Now + 0x51ED27U); return int32(Now % uint32(FMath::Max(Count, 1))); }));
 }
 
 FText EvoNames::Of(int32 CreatureId)

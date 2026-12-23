@@ -783,13 +783,9 @@ void AEvoPlayerController::HandleJournalEntry(const FEvoJournalEntry& Entry)
 	FEvoEvent Event;
 	if (!bBackground && Simulation && Entry.bMajor && Simulation->GetEvent(Entry.EventId, Event) && Event.Type == EEvoEventType::Speciation)
 	{
-		StopFollowing();
-		FocusCell(Entry.Cell);
+		// The scene, then the meeting: the page takes the camera there, slows time down and stops it if it must.
 		SetInspectedSpecies(Entry.SpeciesId);
-		if (HUDWidget) { HUDWidget->ShowLineage(Entry.SpeciesId, true); }
-		// Fewer moves asked for: time stops or goes on, it does not slow down.
-		if (!UEvoOptions::Values().bCalm) { UEvoSimulationSubsystem::Get(this)->PresentSplit(bAutoPause); }
-		else if (bAutoPause) { UEvoSimulationSubsystem::Get(this)->SetTimeSpeed(EEvoTimeSpeed::Paused); }
+		if (HUDWidget) { HUDWidget->ShowBirth(Entry.SpeciesId, Entry.Cell); }
 		return;
 	}
 	if (Entry.bMajor && bAutoPause && !bBackground)

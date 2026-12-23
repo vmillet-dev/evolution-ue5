@@ -1157,6 +1157,12 @@ private:
 	void UpdateSpeciation();
 	FText GenerateSpeciesName(int32 ArchetypeIndex);
 
+public:
+	/** Syllables of the names of species. Draw: a number from 0 to the one given, excluded; asked for three times, always in the same order. */
+	static FString ComposeSpeciesName(const UEvoSpeciesArchetype* Archetype, TFunctionRef<int32(int32)> Draw);
+
+private:
+
 	// Selection reports (EvoSimulationStats.cpp)
 	/** Turns every species' running totals into its selection report and starts a new window. */
 	void UpdateSelectionReports();
