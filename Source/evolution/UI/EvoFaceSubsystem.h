@@ -47,9 +47,6 @@ public:
 	bool IsReady(uint32 Planet, int32 Number);
 	TSharedPtr<const FEvoPlanetFace> GetFace(uint32 Planet, int32 Number) { return Ask(Planet, Number).Face; }
 
-	/** Faces made from a whole world since the start (checks). */
-	int32 GetNumMade() const { return Made; }
-	float GetMadeMs() const { return MadeMs; }
 
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
@@ -85,6 +82,4 @@ private:
 	UE::Tasks::TTask<FUnpacked> Unpacking;
 	uint64 UnpackingFor = 0;
 	uint64 MakingFor = 0;
-	int32 Made = 0;
-	float MadeMs = 0.f;
 };

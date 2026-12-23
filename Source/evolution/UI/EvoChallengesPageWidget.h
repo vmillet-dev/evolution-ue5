@@ -79,8 +79,6 @@ public:
 	bool Choose(const FString& Key);
 	UEvoChallengeCardWidget* GetCard(int32 Index) const;
 	int32 GetNumShown() const;
-	/** The others are on the left or on the right. */
-	int32 GetFirst() const { return First; }
 	/** Why nothing happened. */
 	void Say(const FText& Text) { Said = Text; RefreshNow(); }
 	/** Their planets are painted. */

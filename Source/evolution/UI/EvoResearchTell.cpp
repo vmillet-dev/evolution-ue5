@@ -182,18 +182,6 @@ EEvoResearchLimb EvoResearchTell::GetLimb(const FEvoResearchNode& Node)
 	}
 }
 
-FText EvoResearchTell::GetLimbName(EEvoResearchLimb Limb)
-{
-	switch (Limb)
-	{
-	case EEvoResearchLimb::Protect:	return LOCTEXT("LimbProtect", "Staying safe");
-	case EEvoResearchLimb::Explore:	return LOCTEXT("LimbExplore", "Conquering");
-	case EEvoResearchLimb::Shape:	return LOCTEXT("LimbShape", "Changing body");
-	case EEvoResearchLimb::Horizon:	return LOCTEXT("LimbHorizon", "What the planet offers");
-	default:						return LOCTEXT("LimbFeed", "Eating");
-	}
-}
-
 const FText& EvoResearchTell::GetName(const FEvoResearchNode& Node) { return Node.ShortName.IsEmpty() ? Node.DisplayName : Node.ShortName; }
 const FText& EvoResearchTell::GetBrief(const FEvoResearchNode& Node) { return Node.Brief.IsEmpty() ? Node.Description : Node.Brief; }
 

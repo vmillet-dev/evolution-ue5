@@ -40,8 +40,6 @@ public:
 	const TArray<TObjectPtr<UEvoResearchNodeWidget>>& GetNodes() const { return Nodes; }
 	const UEvoGrove* GetGrove() const { return Grove; }
 	bool HasCard() const { return bCard; }
-	/** What the card says of the node chosen (checks). */
-	const TArray<FEvoReasonReading>& GetReasons() const { return Why; }
 
 protected:
 	virtual void NativeConstruct() override;

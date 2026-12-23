@@ -99,7 +99,6 @@ public:
 	/** Titles of the bands that had no room (checks and explanations). */
 	bool IsBandNamed(int32 Band) const;
 	const TArray<FEvoTimeBand>& GetBands() const { return Bands; }
-	const TArray<FEvoTimeCurve>& GetCurves() const { return Curves; }
 
 	/** Moments planted as discs, from edge to edge. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Timeline") bool bDiscs = false;

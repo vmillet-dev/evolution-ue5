@@ -65,7 +65,6 @@ namespace EvoResearchTell
 	/** What is missing: "first: Canopy", "8 of 12 animals...". Empty: nothing. */
 	FText GetMissing(const UEvoSimulationSubsystem& Simulation, const FEvoResearchNode& Node);
 	EEvoResearchLimb GetLimb(const FEvoResearchNode& Node);
-	FText GetLimbName(EEvoResearchLimb Limb);
 
 	const FText& GetName(const FEvoResearchNode& Node);
 	const FText& GetBrief(const FEvoResearchNode& Node);

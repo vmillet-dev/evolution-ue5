@@ -1,0 +1,25 @@
+# A player watches and photographs, in a folder apart: the files go in Saved/Photos of that player, never in the project; the second launch finds them again.
+#   .\Tools\PlayCopy.ps1 -Name photo -Script Tools\Scripts\player_photo.txt
+#   .\Tools\PlayCopy.ps1 -Name photo -Script Tools\Scripts\player_photo.txt -Keep
+wait 4
+evo.Skip 90
+evo.Gallery close
+evo.Follow
+wait 3
+evo.Press P
+wait 1.5
+evo.Press Enter
+wait 2
+evo.Observe square
+wait 0.5
+evo.Press Enter
+wait 2
+evo.Press Escape
+wait 1
+evo.Book collection
+evo.BookAction Where 2
+wait 2
+evo.UIState
+evo.Shot PlayerAlbum
+wait 1
+evo.Quit

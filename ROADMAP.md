@@ -1745,7 +1745,8 @@ Premier lot fusionné dans `main` le 22/12/2026. Lots suivants, d'une traite sur
   le menu, avec la planète quittée qui vit derrière lui ; les options, avec leurs touches et leurs palettes ; une nouvelle planète, la vraie, que l'on façonne sous ses yeux ; deux mondes de plus et les affiches des défis. 9 captures dans `Docs/UI/Lot4` ; banc identique à `I34`)*
 - [x] Lot 5 : grands moments (naissance d'une espèce, planète silencieuse, fin d'un défi). *(une espèce naît dans le monde, puis on la rencontre et on la nomme ; la planète qui se tait raconte sa chute et laisse toujours une porte ;
   un défi finit sur un chiffre, une phrase et le moment où tout a tourné. 5 captures dans `Docs/UI/Lot5` ; banc identique à `I34`)*
-- [ ] Lot 6 *(en cours : le mode photo et l'album sont faits, reste à clore)* : mode Observer et photos.
+- [x] Lot 6 : mode Observer et photos. *(P ne laisse que le monde, un cadre et une lumière ; chaque photo devient une carte postale, rejoint « Mes photos » et la fiche de l'animal. L'ancien style est retiré.
+  Planches dans `Docs/UI/Lot6` ; banc identique à `I34`, 3,8 ms par image avec l'interface à 2 000 animaux. Lots 2 à 6 sur `interface/suite`, à fusionner quand le propriétaire aura joué)*
 
 ## Formes du vivant et animation procédurale (chantier transversal, demandé le 20/12/2026)
 

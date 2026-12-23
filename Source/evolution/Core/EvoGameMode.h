@@ -75,7 +75,6 @@ public:
 	float ShowMade(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FEvoPlanetModel& Model);
 	/** Gives it back: the planet left behind the menu, under the night until it is dressed. */
 	void ShowLeft();
-	bool IsMaking() const { return bMaking; }
 
 	/** Real seconds a planet takes to dress before it is shown. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Evolution")

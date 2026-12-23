@@ -35,7 +35,6 @@ public:
 	bool GoBack();
 	EEvoPauseQuestion GetQuestion() const { return Question; }
 	class UEvoPlanetsPageWidget* GetPlanetsPage() const { return PlanetsPage; }
-	class UEvoOptionsPageWidget* GetOptionsPage() const { return OptionsPage; }
 	/** Asked for from elsewhere (the collection): its way back leads there. 0: the one being played. */
 	void ShowPlanets(uint32 Planet);
 

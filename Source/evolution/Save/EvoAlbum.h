@@ -68,7 +68,6 @@ public:
 	const TArray<FEvoPhotoCard>& GetPhotos() const { return Photos; }
 	const FEvoPhotoCard* Find(int32 Number) const { return Photos.FindByPredicate([Number](const FEvoPhotoCard& P) { return P.Number == Number; }); }
 	bool IsFull() const { return Photos.Num() + Writing >= MaxPhotos; }
-	bool IsWriting() const { return Writing > 0; }
 	/** Of one animal of this game, the last taken first. */
 	TArray<int32> FindOf(int64 GameId, int32 Creature) const;
 
@@ -79,8 +78,6 @@ public:
 
 	/** Its picture, small or whole; null as long as it is not there: ask again at each refresh. */
 	UTexture2D* GetPicture(int32 Number, bool bWhole);
-	/** Counts what was asked and drawn (checks). */
-	int32 GetNumLoaded() const { return Loaded.Num(); }
 
 	const FString& GetFolder() const { return Folder; }
 	void OpenFolder() const;

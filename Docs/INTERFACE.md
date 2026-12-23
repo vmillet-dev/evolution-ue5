@@ -3,7 +3,7 @@
 Note de passation, écrite le 22/12/2026 (code `3ab27e0`). À lire en premier, avant les deux artefacts.
 Elle dit quoi construire, dans quel ordre, et ce qu'il ne faut pas prendre au pied de la lettre dans les maquettes.
 
-**État au 22/12/2026 :** le premier lot est terminé et fusionné dans `main` (sections 3 à 7 : ce qui a été fait, et pourquoi). La suite est à la section 12.
+**État au 23/12/2026 :** les six lots sont terminés. Le premier est fusionné dans `main` (sections 3 à 7 : ce qui a été fait, et pourquoi). Les lots 2 à 6 (section 12) sont sur la branche `interface/suite` : rien n'est fusionné avant que le propriétaire ait joué.
 
 **But du premier lot :** remplacer le HUD actuel par le HUD « Horizon » dans le style « Verre », faire une vraie pause,
 corriger les bugs listés plus bas. Les autres écrans (livre, fiches, menus, grands moments) viennent ensuite.
@@ -669,7 +669,7 @@ Pièges :
 
 - [x] **6.1, à montrer.** Cadre, lumière, temps arrêté ou non, prise sans interface. *(captures envoyées le 23/12)*
 - [x] 6.2 L'album : onglet « Mes photos » de la collection, photos sur la fiche de l'animal.
-- [ ] 6.3 Clore la refonte.
+- [x] 6.3 Clore la refonte.
 
 *Fait (6.1) :* **P** ne laisse que le monde (`UEvoObserveWidget`, `WBP_Observe`) : plus d'énergie, de recensement, de nouvelles ni de fiche. En bas, trois cadres (libre, 16:9, carré), le déclencheur (ou Entrée), l'heure de la lumière et le temps ; dans le cadre, la légende telle qu'elle
 sera sur la carte postale. Tout s'efface après trois secondes sans la souris, pointeur compris, et revient dès qu'elle bouge ; tourner la planète ne ramène rien. Échap rend le jeu d'un seul geste, à tout moment.
@@ -687,3 +687,10 @@ vide dit comment prendre la première photo et y mène. La fiche d'un animal mon
 (`UEvoAlbumViewWidget::IsKnown`). Un pas en arrière ramène d'où l'on vient : la liste, la fiche, ou l'observation avec la même lumière.
 *Corrigé en route :* la fiche d'un animal mort gardait le titre « Tout près de lui » au-dessus du vide ; elle montre ceux qu'il laisse, ou rien.
 *Vérifié :* `-Checks interface_album` dans cinq formes d'écran (album vide, photo en grand, question, fichiers retirés du disque, fiche, plusieurs pages, album plein à 200) et `-Checks interface_album_far` (d'une planète à l'autre) ; seize suites voisines. *Mesuré* (`interface_photo_cost`) : 3,5 ms par image, album ou photo en grand, à 2 000 animaux.
+
+*Fait (6.3) :* l'ancien style est sorti du générateur (`EvoStyle`), avec douze fonctions que rien n'appelait, un pictogramme et 588 phrases françaises de l'ancienne interface ; la traduction du jeu n'a pas changé d'un mot. Les planches du lot se refont par `-Checks interface_boards6` ; elles sont dans [Docs/UI/Lot6](UI/Lot6), et les paires planche
+et jeu de chaque lot dans `Saved/UI/lot-2` à `lot-6`. Chaque ligne de la planche « Où est passé quoi » a son écran dans le jeu. Un arbre de widgets à qui il manque une pièce fait maintenant échouer la génération, au lieu d'arrêter le jeu à l'ouverture.
+*Vérifié :* dernier passage arrêté à 22 suites sans échec, le propriétaire devant partir ; toutes les suites que le lot 6 touche ont passé, les autres à la clôture du lot 5 (43 passages) ou depuis ; banc identique à `I34` sur 30 graines ; anciennes sauvegardes (10 contrôles), pannes de disque (8), repères, règles des défis, `actions`, `fields`, `edition`, `research`, `chronicle`, `life`, `camera_check`, `camera_photo` ; une vraie partie lancée à part (`PlayCopy`), ses photos retrouvées au lancement suivant ;
+sauvegardes du propriétaire identiques à leur copie d'avant le chantier.
+*Mesuré*, seul sur la machine, à 2 000 animaux : `frames_ui` 3,8 à 3,9 ms par image (3,95 à 4,05 avant la refonte) ; `frames_quick` 4,3 / 4,0 / 3,7 ms en orbite, à mi-hauteur et au sol (4,1 / 4,1 / 3,8 avant) et 6,3 à 6,5 ms à ×100 (6,3 à 6,4 avant).
+*Reste au propriétaire :* jouer, à la souris, avec le livre, les fiches, les grands moments et les photos ; essayer le plein écran, les images par seconde et « Ouvrir le dossier » sur son écran ; puis dire si `interface/suite` peut rejoindre `main`.

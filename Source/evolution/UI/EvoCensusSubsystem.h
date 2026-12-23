@@ -52,8 +52,6 @@ public:
 	void Recount();
 
 	FEvoPlanetMinute GetLastMinute();
-	/** Most animals seen at once on this planet. */
-	int32 GetBestIndividuals() const;
 
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
@@ -83,5 +81,4 @@ private:
 	TArray<int32> Counts;
 	TArray<FSample> Samples;
 	double CountedAt = -1.;
-	int32 BestIndividuals = 0;
 };

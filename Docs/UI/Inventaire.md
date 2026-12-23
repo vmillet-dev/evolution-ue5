@@ -1,6 +1,6 @@
 # Inventaire de l’interface
 
-## Depuis la refonte (premier lot, 12/2026)
+## Depuis la refonte (six lots, 12/2026)
 
 Ce que le joueur voit et fait aujourd’hui, écran par écran. Le chantier et ses règles : [INTERFACE.md](../INTERFACE.md). Les parties suivantes de ce document décrivent
 l’interface d’avant et restent la référence des fonctions à ne pas perdre.
@@ -59,9 +59,11 @@ Quatrième lot, hors partie : [mes planètes](Lot4/Sauvegardes.jpg) · [chargeme
 
 Cinquième lot, les grands moments : une espèce est née, [la scène](Lot5/NaissanceMonde.jpg) puis [la rencontre](Lot5/Naissance.jpg) · [la planète s’est tue](Lot5/PlaneteMorte.jpg) · fin d’un défi, [gagné](Lot5/DefiGagne.jpg) ou [perdu](Lot5/DefiPerdu.jpg).
 
+Sixième lot, observer : [le mode photo](Lot6/Photo.jpg) et [sa carte postale](Lot6/CartePostale.jpg) · [mes photos](Lot6/MesPhotos.jpg), [une en grand](Lot6/PhotoGrande.jpg) · [la fiche d’un animal photographié](Lot6/FichePhotos.jpg).
+
 Contrôles et captures : `.\Tools\CaptureUI.ps1 -Checks interface_hud` (et `interface_tools`, `interface_find`, `interface_animal`, `interface_lenses`, `interface_news`, `interface_leave`,
 `interface`, `interface_species`, `interface_locked`, `interface_portraits`, `interface_sheet`, `interface_kind`, `interface_tree`, `interface_compare`, `interface_research`, `interface_ideas`,
-`interface_chronicle`, `interface_collection`, `interface_planet`, `interface_planets`, `interface_menu`, `interface_options`, `interface_newworld`, `interface_challenges`, `interface_birth`, `interface_silence`, `interface_silence_again`, `interface_verdict`, `interface_verdict_others`), avec `-Large`, `-Width 1440` ou `-Culture en -Height 720`.
+`interface_chronicle`, `interface_collection`, `interface_planet`, `interface_planets`, `interface_menu`, `interface_options`, `interface_newworld`, `interface_challenges`, `interface_birth`, `interface_silence`, `interface_silence_again`, `interface_verdict`, `interface_verdict_others`, `interface_photo`, `interface_album`, `interface_album_far`), avec `-Large`, `-Width 1440` ou `-Culture en -Height 720`.
 
 # De la 5D à la phase 6
 

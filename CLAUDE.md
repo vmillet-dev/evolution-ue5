@@ -252,7 +252,7 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   two dumps compared show whether widgets were edited by hand before a `-Force -Only=Widgets`.
   Style: `UEvoUIStyle` (`Content/UI/DA_UIStyle`, never rewritten by the builder) holds colours, sizes, radii and the Jost font; new widgets take
   every value from it, through `FEvoGlass` in the builder (`EvoGlass.h`, trees in `EvoGlassBuilder.cpp`) and `UEvoUIStyle::Get()` in C++.
-  `EvoStyle` (`EvoWidgetFactory.h`) is the former look of the screens not refreshed yet. Pictograms: one `Tools/Art/Icons/<Name>.svg` each,
+  Pictograms: one `Tools/Art/Icons/<Name>.svg` each,
   drawn into `T_Icon_<Name>` (category Textures). `UEvoTrack`: gauge and slider in one widget. `evo.Components board|signs|portraits|animal|bodies|forms|place|panes`.
   Animals of the interface: `UEvoPortraitSubsystem` (one real animal photographed in a `FPreviewScene`, asked for by `UEvoPortraitDisc` at each
   refresh), never a living view. Small planet: `UEvoMiniPlanetWidget` over `FEvoGlobePainter` (flat map painted on a worker thread) and
@@ -297,7 +297,7 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Pages open one another through `UEvoHUDWidget::OpenPage`: Escape or `BackButton` goes back one step (`GetBackName`), `CloseButton` returns to the world. `evo.CheckUI geometry` reads an open page word by word (cut, out of the screen, over other words).
   Pause: `UEvoPauseMenuWidget` (`AEvoPlayerController::OpenPauseMenu`, questions `EEvoPauseQuestion`), HUD hidden and world without colours behind it. `UEvoSaveSubsystem::SaveBefore` keeps the world before a transformation or a
   restart, `StartSwap` / `FinishSwap` exchange it with the world of now. Checks `-Checks interface_leave`.
-  One capture per board of a lot, in the same world: `-Checks interface_boards`, `interface_boards2`... `interface_boards5` (kept in `Docs/UI/Lot1`... `Lot5`). After a change of the HUD: every `interface_*` suite and `ui.txt`, also with
+  One capture per board of a lot, in the same world: `-Checks interface_boards`, `interface_boards2`... `interface_boards6` (kept in `Docs/UI/Lot1`... `Lot6`). After a change of the HUD: every `interface_*` suite and `ui.txt`, also with
   `-Large`, `-Width 1440`, `-Culture en -Height 720` and `-Height 1440` (each shape has found something the others had not).
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 
@@ -307,7 +307,9 @@ Almost every asset under `Content/` is produced by the editor commandlet `EvoBui
 (`Source/evolutionEditor/Private/`): meshes and SDF icons (`EvoMeshTextureBuilder.cpp`), materials built
 node by node with Custom HLSL (`EvoMaterialBuilder.cpp`), input / FX / gameplay BPs / maps / project
 settings (`EvoDataBuilder.cpp`), genes / environment factors / archetypes / creature visual sets / flora /
-powers / levels (`EvoGameplayDataBuilder.cpp`), Widget Blueprint designer trees (`EvoWidgetBuilder.cpp`).
+powers / levels (`EvoGameplayDataBuilder.cpp`), Widget Blueprint designer trees (order in
+`EvoWidgetBuilder.cpp`; HUD `EvoGlassBuilder.cpp`, sheets `EvoPagesBuilder.cpp`, book and album `EvoBookBuilder.cpp`, great moments and observation `EvoMomentsBuilder.cpp`, menus
+`EvoOutsideBuilder.cpp`).
 Consequences:
 
 - Changing a default in a builder does nothing until that category is regenerated with `-Force -Only=...`.
@@ -315,8 +317,8 @@ Consequences:
   BPs/WBPs/DataAssets by hand. Regenerate only the categories you changed; never `-Force` everything casually.
 - Data assets only store values that differ from the C++ defaults: changing a C++ default updates every
   asset that never overrode it; values set explicitly by a builder need their category regenerated.
-- Widget C++ classes use `BindWidget` names; the WBP trees in `EvoGlassBuilder.cpp` (refreshed screens) and `EvoWidgetBuilder.cpp`
-  (book, menus) must create widgets with exactly those names. HUD child widget instances need their
+- Widget C++ classes use `BindWidget` names; the WBP trees of the builders
+  must create widgets with exactly those names (the commandlet fails otherwise). HUD child widget instances need their
   class refs (TileClass, SettingClass, EntryClass, ...) set explicitly on the instance; CDO defaults are lost on regeneration.
 - Flora, food plant, cloud and spray models are generated in the editor module, no external tool: `UEvoFloraRecipes`
   (`Content/Art/DA_FloraRecipes`, editor only, never deleted by `-Force`, created with `FillDefaults` when missing) lists

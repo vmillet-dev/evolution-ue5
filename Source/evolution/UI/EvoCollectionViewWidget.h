@@ -36,7 +36,7 @@ public:
 	/** Species, Hero, First (a case, a row or a disc by its place), Turn (-1, 1), Where (0: this planet, 1: all of them, 2: the photographs; those have orders of their own). */
 	virtual void RunAction(FName Command, int32 Value) override;
 	/** Between the cases and the choice of the planets. */
-	virtual FVector2D GetBannerPlace() const override { return FVector2D(40., 955.); }
+	virtual FVector2D GetBannerPlace() const override { return FVector2D(40., 944.); }
 	virtual bool ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const override;
 
 	/** A species, a first still to come, or a species of another planet. */

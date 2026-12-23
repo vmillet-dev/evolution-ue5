@@ -43,12 +43,10 @@ public:
 
 	UFUNCTION() void Shoot();
 	void SetFraming(EEvoFraming InFraming);
-	EEvoFraming GetFraming() const { return Framing; }
 	/** Of the place in the middle of the screen, 0 to 24. Below 0: the hour it really is. */
 	void SetHour(float InHour);
 	/** The one shown, chosen or not. */
 	float GetHour() const;
-	bool IsHourChosen() const { return Hour >= 0.f; }
 
 	/** What the picture takes of the screen, in its own pixels. */
 	FBox2D GetFrameBox(const FVector2D& Size) const;

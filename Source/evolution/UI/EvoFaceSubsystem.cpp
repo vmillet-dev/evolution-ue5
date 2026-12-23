@@ -121,9 +121,7 @@ void UEvoFaceSubsystem::MakeFace(UEvoPlanetSubsystem& Planets, FEntry& Entry, co
 	UEvoPlanetSubsystem::ReadWorld(*Apart, Face);
 	Planets.GiveFace(Entry.Planet, Entry.Number, MoveTemp(Face));
 	Apart->MarkAsGarbage();
-	MadeMs = float(1000. * (FPlatformTime::Seconds() - Start));
-	++Made;
-	UE_LOG(LogEvolution, Log, TEXT("Planets: face of %08x/%06d made from its world (%.0f ms)"), Entry.Planet, Entry.Number, MadeMs);
+	UE_LOG(LogEvolution, Log, TEXT("Planets: face of %08x/%06d made from its world (%.0f ms)"), Entry.Planet, Entry.Number, 1000. * (FPlatformTime::Seconds() - Start));
 }
 
 void UEvoFaceSubsystem::Tick(float DeltaTime)
