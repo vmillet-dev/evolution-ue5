@@ -97,7 +97,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Wing membranes and webbing (`Vane`, `Webbing` per pair, `FEvoBodyPlan::Lift` / `Paddle` in levels of the Membrane / Fins
   modules, rules `MinLift` / `MinPaddle`) and the biped's balance from its centre of mass (`BalanceLever`) are checked by
   `evo.TestHands` too; `evo.TestGaits` adds two bodies (14 winged biped, 15 webbed quadruped) and three "gestures" lines
-  (hand to mouth, hand over hand, wings folded / open / beating); `podium_gestures.txt` films them. Bench reference since
+  (hand to mouth, hand over hand, wings folded / open / beating) and, since the springs of the bodies, sixteen "passing" lines (jolt of head,
+  tail and feet when an animal sets off, turns, stops, eats, with the springs and at once); `podium_gestures.txt` films them. Bench reference since
   then: `Tools/Fixtures/Witness/7D1b` (`7D` holds the 7D-1 numbers).
   Phase 7D-2 (`Simulation/EvoSimulationActions.cpp`, `Docs/PHASE_7_CORPS.md`): one action of the free limbs per animal
   (`FEvoAction`: food or a young; approach, grasp, transport, eat from the hand; saved v16), `FEvoCarryLedger` (balance of the
@@ -386,6 +387,14 @@ Consequences:
   (`Creatures/EvoCreatureSkeleton.*`, settings `FEvoSkeletonLook` in each visual set): beads along the spine, two-bone legs
   with feet on the rendered ground near the camera, gaits whose cycle advances with the distance covered, undulation,
   biped balance; parts whose Parent is `Body` / `Head` / `Tail` ride on those bones, `ReplacedParts` are not drawn.
+  The pose is built in layers, one file each, sharing an `FPoseContext` (`EvoSkeletonLayers.h`): posture (`EvoSkeletonPosture.cpp`), steps
+  and contacts (`EvoSkeletonSteps.cpp`), free limbs and gestures (`EvoSkeletonGestures.cpp`), pieces (`EvoCreatureSkeleton.cpp`): put a change in
+  its layer. Numbers of a gesture go in `FEvoGestureLook`, never in the code; a new gesture of the neck, trunk or tail is an `FEvoGesture` of
+  the visual set (curves, no code). `Build` stays a pure function of its input. What passes from one frame to the next is kept by the renderer:
+  `EvoMotion` (`EvoCreatureMotion.*`, settings `FEvoMotionLook`; springs of every thing an animal does, head first and tail last in a turn;
+  `evo.EasedPoses 0`: at once) and the foot contacts. An amount that eases must never multiply the time of an oscillation (its phase would
+  spin): blend two oscillations. Each piece also gives its previous transform to `UEvoInstancedMeshComponent` (`AppendTraced`; `evo.PieceMotion`),
+  which temporal anti-aliasing needs (seen with `show VisualizeMotionBlur`). `frames_motion.txt` (cost), `motion_views.txt` (captures).
   Four pieces (`EEvoSkeletonPiece`: Segment = `BeadMesh`, Limb, Head, Foot; one instanced mesh each, made in Blender) fill
   boxes of `MeshExtent` half size; the spine is a Catmull-Rom curve swept with thin beads that overlap a lot near the camera,
   shaded as a continuous tube by `M_CreatureSkin` (custom data 4 = tube weight, 5 = radius slope; parts' ISMs without those

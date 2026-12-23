@@ -6,6 +6,7 @@
 #include "Components/ActorComponent.h"
 #include "Simulation/EvoSimulationTypes.h"
 #include "Creatures/EvoCreatureVisualSet.h"
+#include "Creatures/EvoCreatureMotion.h"
 #include "Creatures/EvoCreatureSkeleton.h"
 #include "Creatures/EvoLayerMoves.h"
 #include "Planet/EvoInstancedMeshComponent.h"
@@ -25,6 +26,8 @@ class UMaterialInstanceDynamic;
  * rewritten every frame from the genome and a procedural pose (walk, graze, blink, breathe).
  * Creatures near the camera can use a pooled Blueprint actor instead (CloseUpActorClass).
  * Poses and bodies are computed on worker threads, a chunk of the animals each, then written in the order of the chunks.
+ * Nothing in a pose starts or stops at once: each animal keeps the springs of EvoMotion between frames. Every piece also says where it was the
+ * frame before, which the temporal anti-aliasing needs of anything that moves.
  *
  * Behaviours are shown by small particle effects of the visual set (wake, bubbles, clods, bites in
  * the colour of the food, births, hunts, watches, sickness, seeds...), by poses (swimmers float,
@@ -151,6 +154,9 @@ private:
 		/** Contacts of this animal kept between frames (its render state), used near the camera on the ground. */
 		FEvoFootAnchors* Anchors = nullptr;
 		float TurnPerCycle = 0.f;
+		/** What the body keeps of its motion, and the seconds of animation since the last frame (0: paused, a still). */
+		FEvoBodySway Sway;
+		float DeltaTime = 0.f;
 		/** Standing on the rendered ground (ground or seabed layer): feet follow its height. */
 		bool bOnGround = false;
 		/** Free limbs (phase 7D-2): reaching for a stock (up in the crowns or down to the ground), closing on it, holding a
@@ -168,6 +174,15 @@ private:
 		float Heat = 0.f;
 	};
 
+	/** Where the pieces of an animal are in the buffers of a frame (FDrawChunk::Ranges, Stands), to find where each of them was. */
+	struct FPieceTrace
+	{
+		int32 Chunk = INDEX_NONE;
+		int32 FirstRange = 0;
+		int32 Stand = 0;
+		uint32 Frame = 0;
+	};
+
 	struct FGhost
 	{
 		FEvoDeathRecord Record;
@@ -175,11 +190,19 @@ private:
 		FVector Forward = FVector::ForwardVector;
 		/** Its body plan, computed once: it no longer changes. */
 		FEvoBodyPlan Body;
+		/** What it was doing when it died, which it leaves as it fades, and where its pieces were. */
+		FEvoMotionState Motion;
+		float WalkPhase = 0.f;
+		FPieceTrace Pieces;
 	};
 
 	struct FRenderState
 	{
 		FVector Forward = FVector::ForwardVector;
+		/** Speed of its turn (radians per second), and the springs of its body. */
+		float TurnRate = 0.f;
+		FEvoMotionState Motion;
+		FPieceTrace Pieces;
 		float WalkPhase = 0.f;
 		/** Where the body was drawn last frame: step cycles follow the distance really shown (phase 7C). */
 		FVector LastGround = FVector::ZeroVector;
@@ -291,6 +314,8 @@ private:
 	struct FInstanceBuffer
 	{
 		TArray<FInstancedStaticMeshInstanceData> Instances;
+		/** Where each of them was last frame (evo.PieceMotion). */
+		TArray<FMatrix> Previous;
 		TArray<float> Data;
 	};
 
@@ -298,6 +323,11 @@ private:
 	struct FDrawChunk
 	{
 		TArray<FInstanceBuffer> Buffers;
+		/** Its place among the chunks of the frame. */
+		int32 Index = 0;
+		/** Per animal drawn: for each mesh of its look, its first instance here, then for each mesh how many; and where the animal stood. */
+		TArray<int32> Ranges;
+		TArray<FMatrix> Stands;
 		TArray<TArray<FPartFrame, TInlineAllocator<6>>> Frames;
 		FEvoSkeletonPose Skeleton;
 		int32 Drawn = 0;
@@ -341,6 +371,11 @@ private:
 		int32 FollowedId = INDEX_NONE;
 		bool bRegulation = true;
 		bool bFootAnchors = true;
+		/** Springs between what the animals do (evo.EasedPoses), and the seconds they advance by: a paused game lets them come to rest. */
+		bool bEased = true;
+		float EaseDt = 0.f;
+		/** Each piece says where it was last frame (evo.PieceMotion). */
+		bool bPieceMotion = true;
 
 		bool IsAboveHorizon(const FVector& Ground) const { return (Ground.GetSafeNormal() | CameraDir) >= HorizonCos; }
 	};
@@ -360,7 +395,9 @@ private:
 	/** What must stay on the game thread: planted feet, behaviour particles, close-up actors. */
 	void FinishPose(FDrawItem& Item, FPose& Pose);
 	void DrawItem(const FDrawItem& Item, const FPose& Pose, FDrawChunk& Out) const;
-	void DrawGhost(const FGhost& Ghost, FDrawChunk& Out) const;
+	void DrawGhost(FGhost& Ghost, FDrawChunk& Out) const;
+	/** Adds the instances of one animal to a chunk, and where each of them was last frame (any thread; Trace: of this animal, updated). */
+	void AppendTraced(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FPose& Pose, FPieceTrace& Trace, FDrawChunk& Out) const;
 	/** Adds the instances of one animal to a chunk (any thread). */
 	void AppendCreature(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FPose& Pose, FDrawChunk& Out) const;
 	bool TryCloseUp(FVisualRuntime& Visual, const FEvoCreature& Creature, const FPose& Pose, float DeltaTime);
@@ -383,7 +420,8 @@ private:
 	TArray<FDrawItem> Items;
 	TArray<FPose> Poses;
 	TArray<int32> HeldItems;
-	TArray<FDrawChunk> Chunks;
+	/** Of this frame and of the one before, exchanged every frame: where the pieces were. */
+	TArray<FDrawChunk> Chunks, LastChunks;
 	int32 UsedChunks = 0;
 	int32 BuiltWorldGeneration = INDEX_NONE;
 

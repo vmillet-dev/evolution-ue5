@@ -1,0 +1,49 @@
+# Motion of the bodies as the game draws them: a quadruped, a biped and a serpent followed at x1, with and without the motion of their pieces for the
+# anti-aliasing (the outline of a moving animal: sharp, then smeared), then what the engine knows of that motion (arrows over the animals with
+# evo.PieceMotion 1, none with 0). Saved\Screenshots\WindowsEditor\Evolution\motion_*.png. Disposable world.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\motion_views.txt
+wait 3
+evo.NewGame 8919
+evo.Skip 300
+evo.Speed 1
+evo.Gallery close
+evo.Podium 3 0.02
+wait 3
+evo.PieceMotion 1
+wait 1
+evo.Shot motion_03_on noui
+wait 1
+evo.PieceMotion 0
+wait 1
+evo.Shot motion_03_off noui
+wait 1
+ShowFlag.VisualizeMotionBlur 1
+evo.PieceMotion 1
+wait 1
+evo.Shot motion_03_arrows_on noui
+wait 1
+evo.PieceMotion 0
+wait 1
+evo.Shot motion_03_arrows_off noui
+wait 1
+ShowFlag.VisualizeMotionBlur 0
+evo.PieceMotion 1
+evo.Podium 4 0.02
+wait 3
+evo.Shot motion_04_on noui
+wait 1
+evo.PieceMotion 0
+wait 1
+evo.Shot motion_04_off noui
+wait 1
+evo.PieceMotion 1
+evo.Podium 0 0.02
+wait 3
+evo.Shot motion_00_on noui
+wait 1
+evo.PieceMotion 0
+wait 1
+evo.Shot motion_00_off noui
+wait 1
+evo.PieceMotion 1
+evo.Quit

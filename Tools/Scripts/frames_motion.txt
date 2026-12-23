@@ -1,0 +1,55 @@
+# Cost of the motion of the bodies, in the same game (seed 8919 at minute 30, 2 000 animals): from orbit, at mid altitude and near the ground,
+# at x1 so that the animals move. With everything, without the motion of the pieces (evo.PieceMotion 0), without the springs either
+# (evo.EasedPoses 0), then with everything again. Alone on the machine; compare frame, game thread and GPU times.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\frames_motion.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.NewGame 8919
+evo.BenchRun 30 5
+evo.Gallery close
+evo.Camera 2.2 20 40
+wait 3
+evo.PieceMotion 1
+evo.EasedPoses 1
+evo.FrameCost 12 2000 1
+wait 17
+evo.PieceMotion 0
+evo.FrameCost 12 2000 1
+wait 17
+evo.EasedPoses 0
+evo.FrameCost 12 2000 1
+wait 17
+evo.PieceMotion 1
+evo.EasedPoses 1
+evo.FrameCost 12 2000 1
+wait 17
+evo.ViewHerd 0.3
+wait 3
+evo.FrameCost 12 2000 1
+wait 17
+evo.PieceMotion 0
+evo.FrameCost 12 2000 1
+wait 17
+evo.EasedPoses 0
+evo.FrameCost 12 2000 1
+wait 17
+evo.PieceMotion 1
+evo.EasedPoses 1
+evo.FrameCost 12 2000 1
+wait 17
+evo.ViewHerd 0.06
+wait 3
+evo.FrameCost 12 2000 1
+wait 17
+evo.PieceMotion 0
+evo.FrameCost 12 2000 1
+wait 17
+evo.EasedPoses 0
+evo.FrameCost 12 2000 1
+wait 17
+evo.PieceMotion 1
+evo.EasedPoses 1
+evo.FrameCost 12 2000 1
+wait 17
+evo.Quit

@@ -764,6 +764,14 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   documentation 5.9. Consignes pour reprendre : `Docs/Art/UNIVERS.md`, section 9.
 - 23/12/2026 — **Univers 3D : deux précisions du propriétaire dans le plan, aucun code changé.** Nanite reste dans l'essai des arbres, à côté de nos niveaux de détail, avec le même vent et les mêmes ombres figées (il avait été retiré par
   erreur). La direction et la force du vent des feuilles viennent de la simulation (`GetWind`, un vecteur par case) : chemin par une petite texture et le numéro de case de chaque plante (`Docs/Art/UNIVERS.md`, section 8).
+- **23/12/2026, animation des corps : rien ne commence d'un coup.** `EvoSkeleton::Build` (une fonction de 580 lignes) est découpé en couches, un fichier chacune : posture, pas, gestes, pièces. Les chiffres des
+  gestes passent dans l'apparence (`FEvoGestureLook`), et un geste nouveau s'y dessine en courbes, sans code (`FEvoGesture`). Chaque animal garde des ressorts d'une image à l'autre (`EvoMotion`) : il part,
+  s'arrête, mange et s'alarme en douceur, la tête tourne avant le corps, la queue après lui. Chaque pièce dit où elle était à l'image d'avant, pour l'anti-crénelage. Écrit sans Unreal sous la main : code du
+  corps, des pas et du rendu recompilé à part avec des types de remplacement, banc qui retrouve la référence 7C (230 lignes sur 252 au chiffre près, dernière décimale ailleurs). Découpage identique à
+  l'original sur 124 000 poses tirées au hasard, corrections volontaires mises à part. `evo.TestGaits` 363/363. À-coup le plus fort quand l'animal passe d'une chose à l'autre : tête 1,2 → 0,03 à 0,08 épaisseur de
+  corps, pieds 0,8 à 1,3 → 0,09 à 0,2 longueur de patte. Trouvé en chemin : un pied hors de portée sautait en avant pendant une image ; le balancement de la queue multipliait l'heure du jeu par l'allure (elle
+  aurait vibré à chaque arrêt). À faire sur le PC : compiler, `gaits.txt`, `motion_views.txt`, `frames_motion.txt`, et refaire la référence `7C/gaits.csv` (les pas de rattrapage ont changé).
+- **23/12/2026, essai de la peau sur des os retiré.** Choix du propriétaire : la peau des animaux sera traitée dans la refonte de leurs modèles 3D. Les animations restent. L'essai se retrouve dans le commit `07083bc`.
 - 23/12/2026 — **Univers 3D : la peau des animaux conçue ici, essayée hors d'Unreal ; rien dans le jeu.** L'essai d'une peau du tronc (`07083bc`) est retiré de l'autre branche, le propriétaire confie la conception à celle-ci. Une
   seule peau contient tous les membres, mains, griffes, sabots, ailes, palmes, nageoires, cornes, oreilles, carapace et plaques. Six animaux très différents la portent, avec les limites d'un maillage à os d'Unreal (172 os, huit par
   sommet, poids fixes). Mesuré par `scene_skin.py CHECK=1` : 4 à 6 % du rayon du corps d'écart moyen avec une peau faite exprès, debout, en marche, ailes battues, pattes déplacées ou presque absentes ; moins de 0,4 % de surface

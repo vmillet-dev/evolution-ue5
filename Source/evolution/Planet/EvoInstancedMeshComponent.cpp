@@ -44,7 +44,7 @@ void UEvoInstancedMeshComponent::ApplyIndirectLighting()
 	SetAffectDistanceFieldLighting(bTakesPart);
 }
 
-void UEvoInstancedMeshComponent::BeginWrite(int32 Count, int32 NumCustomFloats)
+void UEvoInstancedMeshComponent::BeginWrite(int32 Count, int32 NumCustomFloats, bool bMotion)
 {
 	if (NumCustomDataFloats != NumCustomFloats) { SetNumCustomDataFloats(NumCustomFloats); }
 	int32 Current = GetInstanceCount();
@@ -61,14 +61,29 @@ void UEvoInstancedMeshComponent::BeginWrite(int32 Count, int32 NumCustomFloats)
 		Extra.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), Count - Current + 32 + Count / 8);
 		AddInstances(Extra, false, false, false);
 	}
+	// Once there are instances: as many previous transforms as instances, or the engine drops the motion of the whole mesh without a word. Adding
+	// instances in a block does not add theirs.
+	if (bMotion != bTracksMotion && (!bMotion || GetInstanceCount() > 0))
+	{
+		SetHasPerInstancePrevTransforms(bMotion);
+		bTracksMotion = bMotion;
+	}
+	if (bTracksMotion && PerInstancePrevTransform.Num() != PerInstanceSMData.Num())
+	{
+		PerInstancePrevTransform.SetNumUninitialized(PerInstanceSMData.Num());
+		for (int32 Index = 0; Index < PerInstanceSMData.Num(); ++Index) { PerInstancePrevTransform[Index] = PerInstanceSMData[Index].Transform; }
+	}
 	Cursor = 0;
 }
 
-void UEvoInstancedMeshComponent::Write(TArrayView<FInstancedStaticMeshInstanceData> Instances, TConstArrayView<float> CustomData)
+void UEvoInstancedMeshComponent::Write(TArrayView<FInstancedStaticMeshInstanceData> Instances, TConstArrayView<float> CustomData, TConstArrayView<FMatrix> Previous)
 {
 	if (Instances.IsEmpty()) { return; }
+	// An instance that has just stopped is sent once more: the GPU still holds it as moving.
+	const bool bMoved = bTracksMotion && Previous.Num() == Instances.Num() && FMemory::Memcmp(&PerInstancePrevTransform[Cursor], Previous.GetData(), Previous.Num() * sizeof(FMatrix)) != 0;
+	if (bMoved) { FMemory::Memcpy(&PerInstancePrevTransform[Cursor], Previous.GetData(), Previous.Num() * sizeof(FMatrix)); }
 	// A block already shown as it is stays on the GPU: nothing to upload, and the shadows cached for it remain valid.
-	if (FMemory::Memcmp(&PerInstanceSMData[Cursor], Instances.GetData(), Instances.Num() * sizeof(FInstancedStaticMeshInstanceData)) != 0)
+	if (bMoved || FMemory::Memcmp(&PerInstanceSMData[Cursor], Instances.GetData(), Instances.Num() * sizeof(FInstancedStaticMeshInstanceData)) != 0)
 	{
 		BatchUpdateInstancesData(Cursor, Instances.Num(), Instances.GetData(), false, true);
 	}
@@ -85,6 +100,7 @@ void UEvoInstancedMeshComponent::EndWrite()
 	{
 		TArray<FInstancedStaticMeshInstanceData> Hidden;
 		Hidden.Init(FInstancedStaticMeshInstanceData(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector).ToMatrixWithScale()), NumShown - Cursor);
+		for (int32 Index = Cursor; bTracksMotion && Index < NumShown; ++Index) { PerInstancePrevTransform[Index] = Hidden[0].Transform; }
 		BatchUpdateInstancesData(Cursor, Hidden.Num(), Hidden.GetData(), false, true);
 	}
 	NumShown = Cursor;

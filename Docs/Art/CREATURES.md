@@ -5,7 +5,8 @@ Le jeu assemble chaque animal à partir de son plan du corps (`EvoSkeleton::Buil
 terminées par un pied, et les organes accrochés à ces os (cornes, oreilles, carapace, nageoires...). Les longueurs
 viennent des gènes, donc chaque animal a les siennes : on ne modélise pas une espèce, on modélise des **pièces** que le
 jeu étire et pose. Blender sert à faire ces pièces et la marche ; tout le reste (pieds posés sur le relief, ondulation,
-équilibre, broutage, nage, plané) reste calculé par le jeu.
+équilibre, broutage, nage, plané) reste calculé par le jeu, avec ses réglages dans l'apparence (§6). Un geste nouveau se
+dessine en courbes dans l'éditeur, sans code (§7).
 
 ![Les 13 pièces fournies, rendues dans Blender](Creatures/08_pieces_blender.png)
 
@@ -167,13 +168,56 @@ Section *Skeleton* de `DA_Visuals_*` (`FEvoSkeletonLook`) :
 - *Gait* : `StanceRatio`, `StrideScale`, `StepHeight`, `FootRoll` (orteils qui piquent en avançant),
   `HeadStabilisation` (tête qui reste droite quand le tronc suit une pente), `UndulationAmplitude`,
   `UndulationWavelength`, `BipedPitch`, `BipedSway`, `TailSwing`, `Gait` (courbes de Blender) ;
+- *Motion* : comment l'animal passe d'une chose à l'autre et ce que son corps garde de son mouvement (0 seconde : d'un coup) ;
+  - *Passing* : temps pour partir et s'arrêter (`WalkSeconds`), baisser et relever le cou (`EatSeconds`), lever la tête à une
+    alerte (`AlertSeconds`), se mettre à flotter (`SwimSeconds`), bouger un bras (`LimbSeconds`), reposer un pied resté en
+    l'air à l'arrêt (`SettleSeconds`) ;
+  - *Weight* : museau qui se lève au départ et plonge à l'arrêt (`StartPitch`), dos penché dans le virage (`TurnLean`), vitesse
+    maximale d'un demi-tour (`MaxTurnRate`), tête qui tourne avant le corps (`HeadLead`), queue qui tourne après lui
+    (`TailDrag`, `TailRate`, `TailDamping`), pliure la plus forte (`MaxBend`) ;
+- *Gestures* : les gestes que tous les corps ont, en chiffres : regard qui se promène, cou au repos, broutage (profondeur,
+  grignotage, rythme), pente de la queue, endroits où va la main (au sol, au bout des branches, contre la poitrine, contre un
+  rival), aile pliée et ouverte, palmes ;
+- *Added Gestures* : vos gestes, en courbes (§7) ;
 - *Color* : nuances du tronc, de la tête, des pattes, de la queue.
 
 `M_CreatureSkin` : `KeratinColor`, `KeratinTint`, `BellyLight`, `BackShade`, `Occlusion`, `RimStrength`, `Roughness`,
 `Specular`. Les perles de la colonne y sont ombrées comme un tube continu (donnée d'instance 4) avec la pente de leur
 rayon (donnée 5) : c'est ce qui efface les anneaux là où elles se chevauchent.
 
-## 7. Repartir des pièces par défaut
+## 7. Ajouter un geste sans code
+
+Un geste est un petit jeu de courbes joué par-dessus la posture tant que l'animal fait quelque chose : secouer la tête, chasser
+les mouches avec la queue, s'étirer. Rien à compiler.
+
+1. Ouvrir `DA_Visuals_Herbivore` (ou une autre apparence), section *Skeleton > Gestures > Added Gestures*, ajouter une ligne et
+   lui donner un nom.
+2. Choisir quand il se joue (*Cue*) :
+
+   | `Cue` | L'animal… |
+   |---|---|
+   | `Idle` | est debout, sans rien à faire |
+   | `Walk`, `Eat`, `Swim`, `Glide` | marche, mange, nage, plane ou vole |
+   | `Alert` | lève la tête après une attaque sur son groupe |
+   | `Wrestle` | lutte avec un rival |
+   | `Always` | fait n'importe quoi |
+
+3. Donner sa durée (*Seconds*) et, s'il ne doit pas tourner en boucle, le temps entre deux départs (*Every*).
+4. Dessiner seulement les courbes utiles, de 0 (début) à 1 (fin). Une courbe vide ne bouge rien. Hors boucle, commencer et finir à 0.
+
+   | Courbe | Ce qu'elle bouge | Unité |
+   |---|---|---|
+   | `NeckPitch`, `NeckYaw` | le cou, vers le haut et vers la droite | degrés |
+   | `HeadPitch` | la tête, museau vers le haut | degrés |
+   | `TrunkPitch`, `TrunkRoll` | le tronc, museau vers le haut et dos vers la droite (les pieds restent posés) | degrés |
+   | `TrunkLift` | la hauteur du tronc (négatif : il s'accroupit) | longueurs de patte |
+   | `TailPitch`, `TailYaw` | le bout de la queue, vers le haut et vers la droite | degrés |
+
+Exemple, une queue qui chasse les mouches : `Cue` = `Eat`, `Seconds` = 0,8, `Every` = 4, et une courbe `TailYaw` avec les clés
+(0 ; 0), (0,25 ; 45), (0,6 ; -45), (1 ; 0). Chaque animal la joue à son propre moment. Les gestes ajoutés se jouent près de la
+caméra seulement ; les corps sans pattes ignorent les courbes du tronc et `TailPitch`.
+
+## 8. Repartir des pièces par défaut
 
 ```powershell
 & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --python Tools\Art\Blender\creature_pieces.py
@@ -185,13 +229,17 @@ pour les têtes, les pieds et la carapace, tubes pour les membres, les cornes, l
 de départ, pas une contrainte. Par le module MCP de Blender, le même script construit la scène `Creatures` à côté des
 scènes ouvertes.
 
-## 8. Vérifier
+## 9. Vérifier
 
+- `gaits.txt` : `evo.TestGaits`, dont les lignes « passing » (rien ne sursaute quand l'animal part, tourne, s'arrête, mange, s'alarme) et
+  « gestures ».
+- `motion_views.txt` : un quadrupède, un bipède et un serpent suivis, avec et sans le mouvement des pièces donné à l'anti-crénelage.
+  Dans la console, `evo.EasedPoses 0` montre les animaux sans leurs ressorts, `evo.PieceMotion 0` sans ce mouvement.
 - `skeleton.txt` : chaque forme de corps au sol, le plus long cou, un animal des cimes, la galerie, puis le coût
   d'affichage (`evo.Visuals`, ligne « creatures » : animaux dessinés, en détail, perles, temps de mise à jour).
 - `render_check.txt` : `evo.TestCamera` doit rester PASSED (le rendu ne touche jamais la simulation).
 
-## 9. Dépannage
+## 10. Dépannage
 
 | Symptôme | Cause probable |
 |---|---|

@@ -139,6 +139,14 @@ apparence.
 - Le cou descend brouter autant que sa longueur le permet (un échassier sans cou garde la tête haute), se redresse en
   alerte ; la queue balance ; pattes écartées en plané ; pagaie à la nage ; corps dressé contre le tronc en montant.
 - Galerie des ancêtres : les trois profils dessinés suivent aussi le plan du corps.
+- Couches : la pose se construit dans l'ordre, un fichier par couche, chacune lisant ce que les précédentes ont placé
+  (`EvoSkeletonLayers.h`) : posture (`EvoSkeletonPosture.cpp` : tronc, queue, cou, tête), pas (`EvoSkeletonSteps.cpp` : allure,
+  appuis, genoux), gestes (`EvoSkeletonGestures.cpp` : membres libres, courbes de l'apparence), puis les pièces.
+- Passages : rien ne commence ni ne s'arrête d'un coup. Chaque animal garde quelques ressorts d'une image à l'autre
+  (`EvoCreatureMotion.*`, ressorts du moteur) : il part et s'arrête en douceur, le cou descend et remonte, la tête tourne avant le
+  corps et la queue après lui, un pied resté en l'air à l'arrêt est reposé.
+- Netteté : chaque pièce dit aussi où elle était à l'image d'avant. Sans cela l'anti-crénelage (TSR) la croit immobile comme le sol
+  derrière elle, et l'étale.
 
 - Marche : la tête reste droite quand le tronc suit une pente et hoche à chaque pas, les orteils piquent quand le pied
   avance, genoux et coudes restent fléchis (les corps à trois paires et plus pendent entre des pattes arquées). Les
@@ -148,7 +156,7 @@ Réglages dans chaque apparence (`DA_Visuals_*` > *Skeleton*) : pièces et maté
 longueur des pattes dessinées, taille de la tête, section du tronc, poitrail, ventre, cuisses, croupe, pieds, gènes qui
 épaississent le tronc ou allongent la tête, espacement des perles près et loin, distance de détail, part d'appui,
 foulée, levée du pied, orteils, tête stabilisée, écartement, ondulation, inclinaison et chaloupe du bipède, balancement
-de la queue, courbes d'allure, nuances. Le détail de chaque réglage et la pipeline Blender sont dans
+de la queue, courbes d'allure, passages et poids du corps (*Motion*), gestes en chiffres et en courbes (*Gestures*), nuances. Le détail de chaque réglage et la pipeline Blender sont dans
 [Art/CREATURES.md](Art/CREATURES.md).
 
 ## 10. Vérifier

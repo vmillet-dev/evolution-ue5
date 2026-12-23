@@ -1799,8 +1799,11 @@ un coût mesurés (`evo.TestTradeoffs`, `evo.TestAdvantage` avec témoins).
   son équilibre (penché et chaloupé s'il manque de queue), cou qui descend brouter autant que sa longueur
   le permet, queue qui balance, pattes écartées en plané, pagaie à la nage, corps dressé contre le tronc
   en montant, tête stabilisée sur les pentes et hochée à chaque pas, orteils qui piquent en avançant, genoux fléchis,
-  courbes du pas importables depuis Blender ; reste : la montée le long du tronc n'a pas encore été vue à l'image,
-  les animations ne sont vérifiées que sur des images fixes)*
+  courbes du pas importables depuis Blender ; depuis le 23/12/2026, passages adoucis par des ressorts (partir, s'arrêter, manger,
+  s'alarmer, tourner), tête qui tourne avant le corps et queue après lui, pied reposé à l'arrêt, mouvement des pièces donné à
+  l'anti-crénelage, gestes en chiffres et en courbes dans l'apparence, écrits et mesurés hors d'Unreal ; reste : compiler et voir ces
+  passages en jeu, mesurer leur coût (`gaits.txt`, `motion_views.txt`, `frames_motion.txt`), une allure qui change avec la vitesse, la
+  montée le long du tronc, pas encore vue à l'image)*
 - [x] Pipeline Blender : modèles et animations exportés avec un squelette et des noms d'os
   conventionnels, qui remplacent par Data Asset (`UEvoCreatureVisualSet`) une pièce ou un mouvement
   procédural ; documenté pour le propriétaire comme `Docs/Art/FLORE.md`. *(`Tools/Art/Blender/creatures.blend` : 13
