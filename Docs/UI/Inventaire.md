@@ -12,7 +12,11 @@ l’interface d’avant et restent la référence des fonctions à ne pas perdre
 | Recherche ou livre, menu | Haut droite | Un point quand un choix attend ; le survol donne le prochain palier | `WBP_HUD` |
 | Espèces | Bas gauche | Portrait 3D, effectif, tendance sur une minute, danger en braise ; « + 4 » mène au Codex | `WBP_SpeciesStrip` |
 | Trouver | Clic sur un portrait, Tab | Repère par troupeau, troupeau suivant, **Fiche**, recherches Affamés, Jeunes, Chasseurs, Au hasard ; carte au bord pour ceux qu’on ne voit pas | `WBP_FindTray`, `WBP_EdgeCard` |
-| Animal | Clic sur un animal ; double clic pour le suivre | Âge de la vie, lieu, ce qu’il veut, besoins, proches ; **En savoir plus** ouvre sa fiche de vie | `WBP_AnimalCard` |
+| Animal | Clic sur un animal ; double clic pour le suivre | Nom, âge de la vie, lieu, ce qu’il veut, besoins, proches ; **En savoir plus** ouvre sa fiche | `WBP_AnimalCard` |
+| Fiche d’un animal | **En savoir plus**, un clic sur un proche ou sur un animal remarquable | Sa vie, son corps, sa famille, son milieu ; **Montrer les chiffres** : numéro, énergie, masse, tous les gènes et leur copie cachée | `WBP_AnimalPage` |
+| Page d’une espèce | **Fiche** à côté des repères, **Son espèce**, codex | Effectif au fil des ans et ses grands moments, ce qui pèse, ce qu’ils mangent, ce qui a changé, renommer ; les chiffres : tout l’ancien inspecteur | `WBP_SpeciesPage` |
+| Arbre de la vie | **Leur lignée**, une naissance d’espèce | Une branche par espèce, ce qui les a séparées, trois formes à la même échelle, comparer à une autre espèce | `WBP_LineagePage` |
+| Comparaison | **Comparer** sur la page d’une espèce, carte du labo | Deux lieux photographiés, qui gagne, les lignes par écart, **Voir A**, **Voir B**, **Garder ce résultat** ; vide : poser des colonies jumelles | `WBP_ComparisonPage` |
 | Outils | Six familles en bas, 1 à 6 puis 1 à 0 | Réglages à la place de la liste, prix, verrous de la recherche ; ce qui est en jeu près de la zone | `WBP_ToolTray`, `WBP_StakesCard` |
 | Niveau marin, ciel et saisons | Terre, Climat | Préparer, appliquer, garder d’abord ce monde ; axe saisi à la souris, année qui vient | `WBP_ToolTray`, `WBP_YearCard` |
 | Zone d’essai | Labo | Poser la zone, choisir une question ou régler, lancer | `WBP_LabCard` |
@@ -22,16 +26,18 @@ l’interface d’avant et restent la référence des fonctions à ne pas perdre
 | Pause | Échap quand rien n’est ouvert | Garder, dernière sauvegarde, avant la transformation, recommencer, observer, taille du texte, pause aux grands événements, menu principal | `WBP_PauseMenu` |
 | Observer | P, ou le menu de pause | Le monde seul, la saison et l’animal choisi ; Échap ou P pour revenir | `WBP_HUD` |
 
-Le livre (recherche, chronique, codex, fiche de vie, partie), la galerie des ancêtres, la comparaison de deux populations, le menu principal et la nouvelle partie gardent leur apparence
-d’avant : ce sont les lots suivants. Ont disparu : le mode Disposition, qui n’enregistrait rien, la page Favoris, remplacée par les deux chiffres d’un outil, le journal permanent et
+Le livre (recherche, chronique, codex, partie), le menu principal et la nouvelle partie gardent leur apparence d’avant : ce sont les lots suivants. Ont disparu : le mode Disposition, qui n’enregistrait rien, la page Favoris, remplacée par les deux chiffres d’un outil, le journal permanent et
 l’inspecteur, dont chaque donnée est dans la page de l’espèce.
 
 Captures du lot, une par planche, français 1920 × 1080 : [au repos](Lot1/Main.jpg) · [une famille d’outils](Lot1/Outils.jpg) · [un outil en main](Lot1/OutilEnMain.jpg) · [ciel et saisons](Lot1/CielSaisons.jpg) ·
 [vents](Lot1/Vents.jpg) · [sols](Lot1/Reglages.jpg) · [zone d’essai](Lot1/ZoneEssai.jpg) · [trouver](Lot1/Trouver.jpg) · [un animal](Lot1/Animal.jpg) · [lentilles](Lot1/Lentilles.jpg) · [nouvelles](Lot1/Nouvelles.jpg) ·
 [pause](Lot1/Pause.jpg) · [confirmer](Lot1/Confirmer.jpg) · [temps arrêté](Lot1/TempsArrete.jpg).
 
+Deuxième lot : [sa vie](Lot2/FicheAnimal.jpg) · [son corps](Lot2/FicheAnimalCorps.jpg) · [sa famille](Lot2/FicheAnimalFamille.jpg) · [son milieu](Lot2/FicheAnimalMilieu.jpg) · [une espèce](Lot2/FicheEspece.jpg) ·
+[l’arbre de la vie](Lot2/FicheLignee.jpg) · [comparer](Lot2/Comparer.jpg).
+
 Contrôles et captures : `.\Tools\CaptureUI.ps1 -Checks interface_hud` (et `interface_tools`, `interface_find`, `interface_animal`, `interface_lenses`, `interface_news`, `interface_leave`,
-`interface`, `interface_species`, `interface_locked`, `interface_portraits`), avec `-Large`, `-Width 1440` ou `-Culture en -Height 720`.
+`interface`, `interface_species`, `interface_locked`, `interface_portraits`, `interface_sheet`, `interface_kind`, `interface_tree`, `interface_compare`), avec `-Large`, `-Width 1440` ou `-Culture en -Height 720`.
 
 # De la 5D à la phase 6
 

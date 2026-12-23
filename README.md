@@ -201,7 +201,7 @@ change leur nom ; **Les trouver** mène au troupeau.
 selon leur nombre, coupée là où le dernier est mort. En dessous, trois animaux à la même échelle disent comment ils
 ont changé.
 
-**Comparer.** **Comparer** met face à face deux populations d’une espèce : colonies jumelles du laboratoire, deux terres,
+**Comparer deux populations.** **Comparer** met face à face deux populations d’une espèce : colonies jumelles du laboratoire, deux terres,
 ou une zone d’essai et ses environs. Une phrase dit qui gagne, puis les lignes vont du plus grand écart au plus petit.
 S’il n’y a qu’une population, la page propose de poser des colonies jumelles.
 

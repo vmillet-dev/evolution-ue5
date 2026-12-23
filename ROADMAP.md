@@ -1736,9 +1736,9 @@ Premier lot, sur la branche `interface/lot-1`, une étape par commit :
 
 Premier lot fusionné dans `main` le 22/12/2026. Lots suivants, d'une traite sur la branche `interface/suite` (planches, décisions, pièges et étapes : section 12 de la note) :
 
-- [ ] Lot 2 : fiches de l'animal et de l'espèce, arbre de la vie, comparaison. *(en cours : l'animal en grand, avec une peau continue, et la fiche de l'animal en quatre onglets, avec
-  son nom, la page de l'espèce avec sa courbe datée, l'arbre de la vie couché dans le temps et la comparaison
-  de deux populations sont faits ; reste à clore)*
+- [x] Lot 2 : fiches de l'animal et de l'espèce, arbre de la vie, comparaison. *(l'animal en grand, avec une peau continue ; un nom pour chacun ; sa vie, son corps, sa famille, son milieu ; la courbe
+  datée d'une espèce ; l'arbre couché dans le temps, sans croisement ; deux lieux photographiés face à face ; tout l'ancien inspecteur derrière « Montrer les chiffres ». 7 captures dans `Docs/UI/Lot2` ;
+  deux langues, trois hauteurs, deux tailles de texte ; 3,71 à 3,84 ms par image avec 2 000 animaux ; banc identique à `7E2`)*
 - [ ] Lot 3 : livre (recherche, chronique, collection, partie).
 - [ ] Lot 4 : plusieurs planètes gardées, menu principal, options, nouvelle planète et défis.
 - [ ] Lot 5 : grands moments (naissance d'une espèce, planète éteinte, fin d'un défi).

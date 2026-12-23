@@ -406,7 +406,7 @@ Pièges :
 - [x] 2.3 La frise du temps et la fiche de l'espèce.
 - [x] 2.4 L'arbre de la vie.
 - [x] 2.5 La comparaison ; vide, elle propose de poser les colonies jumelles.
-- [ ] 2.6 Clore.
+- [x] 2.6 Clore.
 
 *Fait (2.1) :* dans le monde, un corps est un collier de perles, de hanches et d'os emboîtés ; en grand, cela se voyait. Pour une photo, `EvoStillBody` fond les mêmes volumes en une seule peau (le monde ne
 change pas) : la colonne est une somme lisse de ses sections, les membres ne se fondent que là où ils font un creux, l'ombre des creux est calculée au passage. La peau se fait sur les autres fils, trois photos
@@ -455,6 +455,11 @@ Les photos viennent d'un nouveau service, `UEvoPhotoSubsystem` : la caméra du j
 Contrôles : `-Checks interface_compare`, `evo.Twins <minutes> [lieu A] [lieu B] [second]`, `evo.Compare most|lands|<id>|same [fold|unfold]`, `evo.CheckUI judge|compare|spot|result|twins`.
 *Règles choisies :* seules des colonies posées ensemble ont un gagnant ; deux terres disent seulement à quel point leurs gènes s'écartent. Avant 40 s, ou avec moins de six naissances et morts, il est « trop tôt pour les départager ». Les morts se comptent
 sur tous ceux qui ont vécu là (« 16 sur 21 ») : en brut, la colonie qui réussit en a souvent davantage. Deux faits côte à côte, jamais « parce que ». Le soleil des photos vient d'en haut à gauche, quelle que soit l'heure ; le reste du monde est tel quel.
+
+*Fait (2.6) :* plus rien de l'ancien style hors du livre et des menus. Les sept planches du lot se refont d'un coup, dans le même monde, par `-Checks interface_boards2` ; elles sont dans [Docs/UI/Lot2](UI/Lot2), et les paires planche et jeu
+dans `Saved/UI/lot-2`. Français et anglais, 720, 1080, 1440 et 4:3, texte normal et grand : 11 passages de 12 contrôles sans échec, puis toutes les suites `interface_*`, le livre, le menu et le labo. `TestSaves.ps1` relit les sauvegardes des
+versions 2 à 17, `camera_check.txt` confirme que le dessin ne change pas la simulation, le banc est identique à `7E2` sur 30 graines. Coût, seul sur la machine, avec 2 000 animaux : de 3,71 à 3,84 ms par image, page ouverte ou non.
+*Reste au propriétaire :* jouer avec les fiches (un animal, son espèce, sa lignée, une comparaison), et dire si le nom d'un animal, qu'on ne peut pas changer, lui va.
 
 ### Lot 3 : le livre
 
