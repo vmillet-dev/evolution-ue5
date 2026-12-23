@@ -74,6 +74,9 @@ public:
 	static TArray<FName> GetSigns();
 
 	void TellEvent(const FEvoEvent& Event);
+	/** The first animal to carry this trait (or this form of body) takes the top of the screen: the player asked. Forgotten with the planet. */
+	void Watch(FName Trait) { Watched.Add(Trait); }
+	bool IsWatched(FName Trait) const { return Watched.Contains(Trait); }
 	void Tell(FEvoNews&& News);
 
 	/**
@@ -106,6 +109,7 @@ private:
 
 	FEvoNews Large;
 	TArray<FEvoNews> Waiting, Thread, Arriving, Lines;
+	TSet<FName> Watched;
 	int32 LastId = 0;
 	int32 Serial = 0;
 	int32 Told[3] = { 0, 0, 0 };

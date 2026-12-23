@@ -89,6 +89,14 @@ public:
 	UEvoLineagePageWidget* GetLineagePage() const { return LineagePage; }
 	/** Opens the book of the planet on a page (the other dialogs close). */
 	void ShowBook(EEvoBookPage Page, int32 Subject = INDEX_NONE);
+	/** The ideas for a choice that waits. False: none waits, or it was put off (until the next milestone, unless asked anyway). */
+	bool ShowIdeas(bool bAnyway = false);
+	/** "Later": the button of the research leads to the tree again. */
+	void PutIdeasOff();
+	/** A node has just been chosen: what it changes. */
+	void ShowOpened(int32 Node);
+	class UEvoIdeasPageWidget* GetIdeasPage() const { return IdeasPage; }
+	class UEvoOpenedPageWidget* GetOpenedPage() const { return OpenedPage; }
 	/** Back to the world with a tool of the palette in hand (index in the available powers). */
 	void TakeTool(int32 PowerIndex);
 	/** A challenge has just been decided: pause, record, and the report. */
@@ -270,6 +278,8 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLineagePageWidget> LineagePage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoComparisonPageWidget> ComparisonPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBookWidget> Book;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoIdeasPageWidget> IdeasPage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoOpenedPageWidget> OpenedPage;
 
 	/** Seconds the mouse rests on a piece before it is explained. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interface", meta = (ClampMin = "0"))
@@ -280,6 +290,8 @@ protected:
 	int32 MaxMarks = 14;
 
 private:
+	/** Milestones reached when the ideas were put off. */
+	int32 PutOff = INDEX_NONE;
 	EEvoShelf Shelf = EEvoShelf::None;
 	int32 Chosen = INDEX_NONE;
 	/** Tool in hand at the last refresh: one taken with a key opens its family. */

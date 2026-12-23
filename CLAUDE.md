@@ -538,7 +538,8 @@ Consequences:
   observe. Data: `DA_ResearchTree`, `DA_Chronicle`, `DA_Tool_*` (level `Palette`), `UEvoLevelDefinition::Starts` and `Challenge`
   (challenges are levels listed in the project settings). The book shows it all: `UEvoBookWidget` is a page with four tabs, one `UEvoBookViewWidget` each (trees in `EvoBookBuilder.cpp`, shared pieces
   `EvoPagePieces.h`). Research: `UEvoResearchViewWidget` over `UEvoGrove`; a node says its limb, place, sign, price and reasons itself (`FEvoResearchNode` > Display, filled by `UEvoResearchTree::Dress`), counts and words in
-  `EvoResearchTell`; checks `-Checks interface_research`, `evo.CheckUI tree [path]`, `evo.Research <choices> [spent]`, cost `interface_book_cost.txt`. Models of planets and
+  `EvoResearchTell`; checks `-Checks interface_research`, `evo.CheckUI tree [path]`, `evo.Research <choices> [spent]`, cost `interface_book_cost.txt`.
+  A choice that waits: `UEvoIdeasPageWidget` (`UEvoHUDWidget::ShowIdeas`, `PutIdeasOff`), then `UEvoOpenedPageWidget`; `UEvoNewsSubsystem::Watch` makes a first carrier a large announcement; checks `-Checks interface_ideas`. Models of planets and
   records per seed have their own slots (`Save/EvoRecords.h`); a challenge never replaces the sandbox save.
 
 ## Conventions and pitfalls

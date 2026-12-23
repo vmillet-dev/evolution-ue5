@@ -224,7 +224,8 @@ La taille du texte et la pause aux grands événements s’y règlent aussi. **P
 
 - **Recherche** montre toutes les pistes à la fois : quatre branches autour d’un tronc, et sur l’horizon ce
   que la planète offre d’elle-même. Un clic sur une piste dit ce qu’elle apporte, pourquoi elle servirait ici
-  aujourd’hui, et ce qu’elle coûte. Chaque palier de population ou de diversité accorde un choix. Une piste
+  aujourd’hui, et ce qu’elle coûte. Chaque palier de population ou de diversité accorde un choix : trois idées
+  pour cette planète, l’arbre entier à un clic, et **Plus tard** si vous préférez attendre. Une piste
   augmente la capacité d’accueil, peut ouvrir un outil, ou rend un gène possible pour les prochaines naissances :
   son apparition dépend du hasard, et le portrait du premier qui l’a prend alors la place du signe.
 - **Chronique** retrouve les interventions, leurs suites observées, les premières historiques

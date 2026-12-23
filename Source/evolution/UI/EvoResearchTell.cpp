@@ -17,34 +17,46 @@
 
 namespace EvoReasonCounts
 {
-	/** Groups of neighbouring cells, three at least: a place, as someone looking at the planet would count them. */
-	static int32 Places(const UEvoSimulationSubsystem& Sim, TFunctionRef<bool(int32)> Is)
+	/** Groups of neighbouring cells, three at least: a place, as someone looking at the planet would count them. OutMiddle: the middle of the largest. */
+	static int32 Places(const UEvoSimulationSubsystem& Sim, int32& OutMiddle, TFunctionRef<bool(int32)> Is)
 	{
 		const int32 Num = Sim.GetNumCells();
 		TBitArray<> Left(false, Num);
 		for (int32 Cell = 0; Cell < Num; ++Cell) { Left[Cell] = Is(Cell); }
 		int32 Groups = 0;
-		TArray<int32> Stack;
+		TArray<int32> Stack, Members, Largest;
 		for (int32 Cell = 0; Cell < Num; ++Cell)
 		{
 			if (!Left[Cell]) { continue; }
-			int32 Size = 0;
+			Members.Reset();
 			Stack = { Cell };
 			Left[Cell] = false;
 			while (!Stack.IsEmpty())
 			{
 				const int32 At = Stack.Pop(EAllowShrinking::No);
-				++Size;
+				Members.Add(At);
 				for (const int32 Next : Sim.GetGrid().GetNeighbors(At)) { if (Left[Next]) { Left[Next] = false; Stack.Add(Next); } }
 			}
-			Groups += Size >= 3;
+			Groups += Members.Num() >= 3;
+			if (Members.Num() >= 3 && Members.Num() > Largest.Num()) { Largest = Members; }
 		}
+		FVector3f Sum = FVector3f::ZeroVector;
+		for (const int32 Cell : Largest) { Sum += Sim.GetGrid().GetCellCenter(Cell); }
+		float Best = -2.f;
+		OutMiddle = INDEX_NONE;
+		for (const int32 Cell : Largest) { if (const float Near = Sim.GetGrid().GetCellCenter(Cell) | Sum.GetSafeNormal(); Near > Best) { Best = Near; OutMiddle = Cell; } }
 		return Groups;
 	}
-	static int32 Animals(const UEvoSimulationSubsystem& Sim, TFunctionRef<bool(const FEvoCreature&)> Is)
+	static int32 Animals(const UEvoSimulationSubsystem& Sim, int32& OutOne, TFunctionRef<bool(const FEvoCreature&)> Is)
 	{
 		int32 Number = 0;
-		for (const FEvoCreature& C : Sim.GetCreatures()) { Number += C.bAlive && Is(C); }
+		OutOne = INDEX_NONE;
+		for (const FEvoCreature& C : Sim.GetCreatures())
+		{
+			if (!C.bAlive || !Is(C)) { continue; }
+			++Number;
+			if (OutOne == INDEX_NONE || (C.Age >= C.Phenotype.MaturityAge && Number < 6)) { OutOne = C.Id; }
+		}
 		return Number;
 	}
 	static int32 Reported(const UEvoSimulationSubsystem& Sim, bool bCaught)
@@ -55,16 +67,17 @@ namespace EvoReasonCounts
 	}
 }
 
-int32 FEvoReasonReader::Count(const UEvoSimulationSubsystem& Sim, EEvoReasonMeasure Measure, FName Subject)
+const FEvoReasonReader::FCounted& FEvoReasonReader::Look(const UEvoSimulationSubsystem& Sim, EEvoReasonMeasure Measure, FName Subject)
 {
 	using namespace EvoReasonCounts;
-	if (!Sim.HasWorld()) { return 0; }
+	static const FCounted Nothing;
+	if (!Sim.HasWorld()) { return Nothing; }
 	// Another planet: what was counted spoke of the one before.
 	const uint32 Now = GetTypeHash(Sim.GetSetup().GameId);
 	if (Now != World) { World = Now; Counted.Reset(); }
 	FCounted& Known = Counted.FindOrAdd({ static_cast<uint8>(Measure), Subject });
 	const double Clock = FPlatformTime::Seconds();
-	if (Clock - Known.When < 2.) { return Known.Value; }
+	if (Clock - Known.When < 2.) { return Known; }
 	Known.When = Clock;
 	switch (Measure)
 	{
@@ -72,29 +85,29 @@ int32 FEvoReasonReader::Count(const UEvoSimulationSubsystem& Sim, EEvoReasonMeas
 	{
 		const int32 Food = Sim.FindFood(Subject);
 		const float Half = 0.5f * Sim.GetFoodDisplayMax(Food);
-		Known.Value = Food == INDEX_NONE ? 0 : Places(Sim, [&](int32 Cell) { return Sim.GetFoodAmount(Food, Cell) >= Half; });
+		Known.Value = Food == INDEX_NONE ? 0 : Places(Sim, Known.Cell, [&](int32 Cell) { return Sim.GetFoodAmount(Food, Cell) >= Half; });
 		break;
 	}
 	case EEvoReasonMeasure::PlantPlaces:
 	{
 		const FEvoPlanting* Planting = Sim.FindPlanting(Subject);
-		Known.Value = Planting ? Places(Sim, [&](int32 Cell) { return Sim.GetPlantingSuitability(*Planting, Cell) >= 0.5f; }) : 0;
+		Known.Value = Planting ? Places(Sim, Known.Cell, [&](int32 Cell) { return Sim.GetPlantingSuitability(*Planting, Cell) >= 0.5f; }) : 0;
 		break;
 	}
 	case EEvoReasonMeasure::SteepPlaces:
 	{
 		const TArray<float>& Slope = Sim.GetWorldFields().Slope;
-		Known.Value = Places(Sim, [&](int32 Cell) { return Slope.IsValidIndex(Cell) && Slope[Cell] >= 0.3f && Sim.GetAltitudes()[Cell] >= 0.f; });
+		Known.Value = Places(Sim, Known.Cell, [&](int32 Cell) { return Slope.IsValidIndex(Cell) && Slope[Cell] >= 0.3f && Sim.GetAltitudes()[Cell] >= 0.f; });
 		break;
 	}
-	case EEvoReasonMeasure::BurrowPlaces: Known.Value = Places(Sim, [&](int32 Cell) { return Sim.IsCellLayerOpen(Cell, static_cast<uint8>(EEvoHabitatLayer::Burrow)); }); break;
-	case EEvoReasonMeasure::Hunters: Known.Value = Animals(Sim, [](const FEvoCreature& C) { return C.Diet == EEvoDiet::Carnivore && C.Layer == static_cast<uint8>(EEvoHabitatLayer::Ground); }); break;
-	case EEvoReasonMeasure::NightHunters: Known.Value = Animals(Sim, [&](const FEvoCreature& C) { return C.Diet == EEvoDiet::Carnivore && Sim.IsCellNight(C.Cell); }); break;
-	case EEvoReasonMeasure::Sick: Known.Value = Animals(Sim, [](const FEvoCreature& C) { return C.Ecology.Fever > 0.f; }); break;
-	case EEvoReasonMeasure::Frozen: Known.Value = Animals(Sim, [&](const FEvoCreature& C) { return Sim.GetTemperatures()[C.Cell] < 0.f; }); break;
-	case EEvoReasonMeasure::InTrees: Known.Value = Animals(Sim, [](const FEvoCreature& C) { return C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy); }); break;
-	case EEvoReasonMeasure::OnShores: Known.Value = Animals(Sim, [&](const FEvoCreature& C) { return Sim.GetBiomes()[C.Cell] == static_cast<uint8>(EEvoBiome::Coast); }); break;
-	case EEvoReasonMeasure::Legless: Known.Value = Animals(Sim, [](const FEvoCreature& C) { return C.Phenotype.Body.LegPairs == 0; }); break;
+	case EEvoReasonMeasure::BurrowPlaces: Known.Value = Places(Sim, Known.Cell, [&](int32 Cell) { return Sim.IsCellLayerOpen(Cell, static_cast<uint8>(EEvoHabitatLayer::Burrow)); }); break;
+	case EEvoReasonMeasure::Hunters: Known.Value = Animals(Sim, Known.Creature, [](const FEvoCreature& C) { return C.Diet == EEvoDiet::Carnivore && C.Layer == static_cast<uint8>(EEvoHabitatLayer::Ground); }); break;
+	case EEvoReasonMeasure::NightHunters: Known.Value = Animals(Sim, Known.Creature, [&](const FEvoCreature& C) { return C.Diet == EEvoDiet::Carnivore && Sim.IsCellNight(C.Cell); }); break;
+	case EEvoReasonMeasure::Sick: Known.Value = Animals(Sim, Known.Creature, [](const FEvoCreature& C) { return C.Ecology.Fever > 0.f; }); break;
+	case EEvoReasonMeasure::Frozen: Known.Value = Animals(Sim, Known.Creature, [&](const FEvoCreature& C) { return Sim.GetTemperatures()[C.Cell] < 0.f; }); break;
+	case EEvoReasonMeasure::InTrees: Known.Value = Animals(Sim, Known.Creature, [](const FEvoCreature& C) { return C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy); }); break;
+	case EEvoReasonMeasure::OnShores: Known.Value = Animals(Sim, Known.Creature, [&](const FEvoCreature& C) { return Sim.GetBiomes()[C.Cell] == static_cast<uint8>(EEvoBiome::Coast); }); break;
+	case EEvoReasonMeasure::Legless: Known.Value = Animals(Sim, Known.Creature, [](const FEvoCreature& C) { return C.Phenotype.Body.LegPairs == 0; }); break;
 	case EEvoReasonMeasure::Deaths:
 	{
 		UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(&Sim);
@@ -104,7 +117,7 @@ int32 FEvoReasonReader::Count(const UEvoSimulationSubsystem& Sim, EEvoReasonMeas
 	case EEvoReasonMeasure::Attacks: Known.Value = Reported(Sim, false); break;
 	case EEvoReasonMeasure::Caught: Known.Value = Reported(Sim, true); break;
 	}
-	return Known.Value;
+	return Known;
 }
 
 TArray<FEvoReasonReading> FEvoReasonReader::Read(const UEvoSimulationSubsystem& Sim, const FEvoResearchNode& Node)
@@ -112,12 +125,15 @@ TArray<FEvoReasonReading> FEvoReasonReader::Read(const UEvoSimulationSubsystem& 
 	TArray<FEvoReasonReading> Out;
 	for (const FEvoResearchReason& Reason : Node.Reasons)
 	{
-		const int32 Number = Count(Sim, Reason.Measure, Reason.Subject);
+		const FCounted Seen = Look(Sim, Reason.Measure, Reason.Subject);
+		const int32 Number = Seen.Value;
 		if (Number < Reason.Minimum || Reason.Sentence.IsEmpty()) { continue; }
 		FEvoReasonReading& One = Out.AddDefaulted_GetRef();
 		One.Text = FText::Format(Reason.Sentence, Number);
 		One.Sign = Reason.Sign;
 		One.Count = Number;
+		One.Cell = Seen.Cell;
+		One.Creature = Seen.Creature;
 		One.Weight = float(Number) / FMath::Max(Reason.Minimum, 1);
 	}
 	Out.StableSort([](const FEvoReasonReading& A, const FEvoReasonReading& B) { return A.Weight > B.Weight; });
@@ -259,6 +275,19 @@ int32 EvoResearchTell::FindTool(const UObject* WorldContext, const FEvoResearchN
 }
 
 // ------------------------------------------------------------------------------------------------ What comes next
+
+const FEvoResearchMilestone* EvoResearchTell::GetWaiting(const UEvoSimulationSubsystem& Sim)
+{
+	const UEvoResearchTree* Tree = Sim.GetResearchTree();
+	const FEvoResearchState& State = Sim.GetResearch();
+	const FEvoResearchMilestone* Oldest = nullptr;
+	int32 Left = State.Choices;
+	for (int32 I = State.Milestones.Num() - 1; I >= 0 && Left > 0 && Tree; --I)
+	{
+		if (const FEvoResearchMilestone* M = Tree->FindMilestone(State.Milestones[I])) { Oldest = M; Left -= M->Choices; }
+	}
+	return Oldest;
+}
 
 TArray<FEvoNextMilestone> EvoResearchTell::GetNext(const UEvoSimulationSubsystem& Sim, int32 Most)
 {

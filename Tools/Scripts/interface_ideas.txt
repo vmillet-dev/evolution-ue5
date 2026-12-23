@@ -1,0 +1,63 @@
+# A milestone reached (step 3.2 of Docs/INTERFACE.md): three ideas with their pictures, one chosen, the first one announced, a choice put off. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_ideas
+wait 2
+evo.FreeEvolution 0
+evo.NewGame 8919
+evo.GrowTree 900 1
+evo.Speed 0
+evo.Gallery close
+evo.News clear
+evo.Research 2
+wait 3
+evo.CheckUI spot keep
+evo.Click ResearchButton
+wait 3.4
+evo.CheckUI ideas
+evo.CheckUI geometry
+evo.CheckUI spot same
+evo.Shot ChoixPiste
+wait 0.4
+evo.Click IdeasPage.OpenButton1
+wait 1
+evo.CheckUI opened
+evo.CheckUI geometry
+evo.Shot PisteOuverte
+wait 0.4
+evo.Click OpenedPage.AgainButton
+wait 3.4
+evo.CheckUI ideas
+evo.CheckUI geometry
+evo.Shot ChoixSuivant
+wait 0.4
+# The whole tree is one click away, and leads back to the ideas.
+evo.Click IdeasPage.TreeButton
+wait 0.8
+evo.CheckUI book research
+evo.CheckUI back page
+evo.Press Escape
+wait 0.6
+evo.CheckUI ideas
+# Later: the button of the research goes to the tree until the next milestone.
+evo.Click IdeasPage.LaterButton
+wait 0.4
+evo.CheckUI nopage
+evo.Click ResearchButton
+wait 0.6
+evo.CheckUI book research
+evo.Click Book.BackButton
+wait 0.4
+# To be told of the first one.
+evo.Research 1
+evo.Ideas
+wait 3
+evo.Click IdeasPage.OpenButton1
+wait 0.6
+evo.Click OpenedPage.WatchButton
+wait 0.3
+evo.CheckUI opened
+evo.CheckUI asked
+evo.Speed 0
+wait 1.2
+evo.Shot Annonce
+wait 0.4
+evo.Quit

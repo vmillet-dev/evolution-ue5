@@ -33,6 +33,8 @@ public:
 	/** Where an announcement may pass over the page: beside its way back. */
 	virtual float GetBannerLeft() const { return BackButton ? 236.f : 24.f; }
 	virtual float GetBannerTop() const { return 24.f; }
+	/** Announcements wait until it is closed: it is one itself. */
+	virtual bool HoldsNews() const { return false; }
 
 	/** A colour whose strength changes from top to bottom (X: place from 0 to 1, Y: strength), to stretch over a picture. */
 	static class UTexture2D* MakeFade(const FLinearColor& Colour, TConstArrayView<FVector2f> Stops);

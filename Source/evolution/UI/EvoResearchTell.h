@@ -25,6 +25,9 @@ struct FEvoReasonReading
 	int32 Count = 0;
 	/** How far above the number from which it is told (1: just enough). */
 	float Weight = 0.f;
+	/** Where to see it: the middle of the largest place, or one of the animals counted (INDEX_NONE: nowhere in particular). */
+	int32 Cell = INDEX_NONE;
+	int32 Creature = INDEX_NONE;
 };
 
 /** A milestone within reach, by the one condition furthest from being met. */
@@ -46,10 +49,11 @@ class EVOLUTION_API FEvoReasonReader
 public:
 	/** Those that hold, the strongest first. */
 	TArray<FEvoReasonReading> Read(const UEvoSimulationSubsystem& Simulation, const FEvoResearchNode& Node);
-	int32 Count(const UEvoSimulationSubsystem& Simulation, EEvoReasonMeasure Measure, FName Subject);
+	int32 Count(const UEvoSimulationSubsystem& Simulation, EEvoReasonMeasure Measure, FName Subject) { return Look(Simulation, Measure, Subject).Value; }
 
 private:
-	struct FCounted { double When = -10.; int32 Value = 0; };
+	struct FCounted { double When = -10.; int32 Value = 0; int32 Cell = INDEX_NONE; int32 Creature = INDEX_NONE; };
+	const FCounted& Look(const UEvoSimulationSubsystem& Simulation, EEvoReasonMeasure Measure, FName Subject);
 	TMap<TPair<uint8, FName>, FCounted> Counted;
 	uint32 World = 0;
 };
@@ -74,6 +78,9 @@ namespace EvoResearchTell
 	int32 FindCarrier(const UEvoSimulationSubsystem& Simulation, const FEvoResearchNode& Node, int32 Known = INDEX_NONE);
 	/** Animals whose hands hold something: no gene of the research follows them. */
 	int32 CountHands(const UEvoSimulationSubsystem& Simulation);
+
+	/** The milestone whose choice waits, the oldest one first (null: none, or a choice given otherwise). */
+	const FEvoResearchMilestone* GetWaiting(const UEvoSimulationSubsystem& Simulation);
 
 	/** The milestones closest to being reached, one of each kind. */
 	TArray<FEvoNextMilestone> GetNext(const UEvoSimulationSubsystem& Simulation, int32 Most = 2);

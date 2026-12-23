@@ -7,6 +7,8 @@
 #include "UI/EvoBookTextWidget.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoGrove.h"
+#include "UI/EvoIdeasPageWidget.h"
+#include "UI/EvoOpenedPageWidget.h"
 #include "UI/EvoResearchNodeWidget.h"
 #include "UI/EvoResearchViewWidget.h"
 
@@ -216,6 +218,128 @@ void FEvoContentBuilder::BuildBook()
 			for (int32 I = 0; I < 4; ++I) { F::AddH(Tabs, PageTab(W, I, Names[I], 93.f, S.Heading), FMargin(I ? 12.f : 0.f, 0.f, 0.f, 0.f)); }
 			F::AddCanvas(Root, Tabs, CentreTop, FVector2D(0.5f, 0.f), FMargin(0.f, 0.f, 0.f, 0.f), true);
 			F::AddCanvas(Root, W.Say(TEXT("SummaryText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Right), RightTop, FVector2D(1.f, 0.5f), FMargin(-48.f, 46.f, 0.f, 0.f), true);
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+
+	// ---------------------------------------------------------------- A milestone is reached (board "ChoixPiste")
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_IdeasPage")), UEvoIdeasPageWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			Backdrop(W, Root, 0.5f, 7.f);
+			// Night, while the camera of the world takes the pictures.
+			UBorder* Cover = W.Make<UBorder>(TEXT("Cover"));
+			Cover->SetBrush(UEvoUIStyle::MakeBox(S.Night.CopyWithNewOpacity(1.f), 0.f));
+			Cover->SetVisibility(ESlateVisibility::HitTestInvisible);
+			F::AddCanvas(Root, Cover, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Root, Shrinks(W, nullptr, W.Say(TEXT("TitleText"), FText::GetEmpty(), 58.f, S.Ivory), 1360.f), CentreTop, FVector2D(0.5f, 0.f), FMargin(0.f, 62.f, 0.f, 0.f), true);
+			F::AddCanvas(Root, W.Say(TEXT("SubtitleText"), FText::GetEmpty(), 23.f, S.Quiet, Weight::Regular, ETextJustify::Center), CentreTop, FVector2D(0.5f, 0.f), FMargin(0.f, 152.f, 0.f, 0.f), true);
+			constexpr float Inner = 368.f;
+			auto* Cards = W.Make<UHorizontalBox>();
+			for (int32 I = 0; I < 3; ++I)
+			{
+				const bool bBest = I == 1;
+				auto* Stack = W.Make<UVerticalBox>();
+				UOverlay* Picture = W.Make<UOverlay>();
+				UBorder* Ground = W.Make<UBorder>();
+				Ground->SetBrush(UEvoUIStyle::MakeBox(S.PortraitDark, 0.f));
+				FEvoGlass::Stretch(Picture->AddChildToOverlay(Ground));
+				FEvoGlass::Stretch(Picture->AddChildToOverlay(W.Bar(*Numbered(TEXT("CardLight"), I), 10.f, 10.f, FLinearColor::White)));
+				FEvoGlass::Stretch(Picture->AddChildToOverlay(W.Bar(*Numbered(TEXT("CardPicture"), I), 438.f, 270.f, FLinearColor(0.94f, 0.94f, 0.94f))));
+				FEvoGlass::Put(Picture, W.Sign(*Numbered(TEXT("CardSign"), I), nullptr, 104.f, S.Ivory), HAlign_Center, VAlign_Center);
+				USizeBox* Frame = W.Size(Picture, 0.f, 270.f, *Numbered(TEXT("PictureFrame"), I));
+				Frame->SetClipping(EWidgetClipping::ClipToBounds);
+				F::AddV(Stack, Frame);
+				auto* Words = W.Make<UVerticalBox>();
+				auto* Above = W.Make<UVerticalBox>(*Numbered(TEXT("CardWords"), I));
+				F::AddV(Above, Shrinks(W, nullptr, W.Say(*Numbered(TEXT("CardName"), I), FText::GetEmpty(), 40.f, S.Ivory), Inner), FMargin(0, 18, 0, 4), HAlign_Left);
+				F::AddV(Above, W.Say(*Numbered(TEXT("CardBrief"), I), FText::GetEmpty(), S.Body, S.Ivory, Weight::Regular, ETextJustify::Left, Inner));
+				F::AddV(Above, W.Bar(nullptr, 10.f, 1.f, S.Line), FMargin(0, 16, 0, 14));
+				auto* Why = W.Make<UHorizontalBox>();
+				USizeBox* Holder = W.Make<USizeBox>(*Numbered(TEXT("WhyFrame"), I));
+				Holder->SetWidthOverride(48.f);
+				UOverlay* Sign = W.Make<UOverlay>();
+				FEvoGlass::Put(Sign, W.Sign(*Numbered(TEXT("WhySign"), I), nullptr, 34.f, S.Ivory), HAlign_Left, VAlign_Center);
+				Holder->AddChild(Sign);
+				F::AddH(Why, Holder);
+				UTextBlock* Reason = W.Say(*Numbered(TEXT("WhyText"), I), FText::GetEmpty(), S.Body, S.Ivory);
+				Reason->SetAutoWrapText(true);
+				F::AddH(Why, Reason, FMargin(0.f), true);
+				F::AddV(Above, Why);
+				auto* Price = W.Make<UHorizontalBox>(*Numbered(TEXT("PriceRow"), I));
+				F::AddH(Price, W.Sign(nullptr, TEXT("Steady"), 21.f, S.Ember), FMargin(4, 2, 14, 0), false, VAlign_Top);
+				UTextBlock* Cost = W.Say(*Numbered(TEXT("PriceText"), I), FText::GetEmpty(), S.Label, S.Ember);
+				Cost->SetAutoWrapText(true);
+				F::AddH(Price, Cost, FMargin(0.f), true);
+				F::AddV(Above, Price, FMargin(0, 12, 0, 0));
+				F::AddV(Above, W.Size(W.Make<UOverlay>(), 10.f, 54.f + 32.f + 22.f));
+				UOverlay* Lower = W.Make<UOverlay>();
+				FEvoGlass::Put(Lower, Above, HAlign_Fill, VAlign_Top);
+				UEvoIdButton* Open = PressId(W, *Numbered(TEXT("OpenButton"), I), W.Say(nullptr, LOCTEXT("OpenIdea", "Open"), 20.f, S.GetLabelColour(bBest ? EEvoButtonLook::Solid : EEvoButtonLook::Line), Weight::Medium, ETextJustify::Center), bBest ? EEvoButtonLook::Solid : EEvoButtonLook::Line);
+				FEvoGlass::Put(Lower, W.Size(Open, 0.f, 54.f), HAlign_Fill, VAlign_Bottom, FMargin(0, 0, 0, 32));
+				F::AddV(Words, Lower, FMargin(0.f), HAlign_Fill, true);
+				F::AddV(Stack, Words, FMargin(32.f, 0.f), HAlign_Fill, true);
+				UOverlay* Whole = W.Make<UOverlay>();
+				FEvoGlass::Stretch(Whole->AddChildToOverlay(W.Pane(nullptr, Stack, FMargin(1.f), true)));
+				if (bBest)
+				{
+					UBorder* Rim = W.Make<UBorder>();
+					Rim->SetBrush(UEvoUIStyle::MakeBox(FLinearColor::Transparent, S.GlassRadius, S.Ivory, 2.f));
+					Rim->SetVisibility(ESlateVisibility::HitTestInvisible);
+					FEvoGlass::Stretch(Whole->AddChildToOverlay(Rim));
+				}
+				F::AddH(Cards, W.Size(Whole, 440.f, 682.f, *Numbered(TEXT("Card"), I)), FMargin(20, 0));
+			}
+			F::AddCanvas(Root, Cards, CentreTop, FVector2D(0.5f, 0.f), FMargin(0.f, 250.f, 0.f, 0.f), true);
+			auto* Foot = W.Make<UHorizontalBox>();
+			F::AddH(Foot, W.PressText(TEXT("TreeButton"), LOCTEXT("WholeTree", "See the whole tree"), EEvoButtonLook::Line), FMargin(0, 0, 12, 0));
+			F::AddH(Foot, W.PressText(TEXT("LaterButton"), LOCTEXT("Later", "Later"), EEvoButtonLook::Quiet));
+			F::AddCanvas(Root, Foot, CentreTop, FVector2D(0.5f, 0.f), FMargin(0.f, 970.f, 0.f, 0.f), true);
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+
+	// ---------------------------------------------------------------- A branch has grown (board "PisteOuverte")
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_OpenedPage")), UEvoOpenedPageWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			UBorder* Stops = W.Make<UBorder>();
+			Stops->SetBrush(UEvoUIStyle::MakeBox(FLinearColor::Transparent, 0.f));
+			Stops->SetVisibility(ESlateVisibility::Visible);
+			F::AddCanvas(Root, Stops, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			const FAnchors Low(0.f, 1.f, 1.f, 1.f), LeftBottom(0.f, 1.f), RightBottom(1.f, 1.f);
+			F::AddCanvas(Root, W.Bar(TEXT("Shade"), 10.f, 10.f, FLinearColor::White), Low, FVector2D(0.f, 1.f), FMargin(0.f, 0.f, 0.f, 620.f), false);
+			UOverlay* Disc = W.Make<UOverlay>();
+			auto Ring = [&](float Side, const FLinearColor& Fill, const FLinearColor& Line, float Width)
+			{
+				UBorder* One = W.Make<UBorder>();
+				One->SetBrush(UEvoUIStyle::MakeBox(Fill, 0.5f * Side, Line, Width));
+				FEvoGlass::Put(Disc, W.Size(One, Side, Side), HAlign_Center, VAlign_Center);
+			};
+			Ring(236.f, UEvoUIStyle::WithAlpha(S.Glacier, 0.07f), FLinearColor::Transparent, 0.f);
+			Ring(204.f, UEvoUIStyle::WithAlpha(S.Glacier, 0.12f), FLinearColor::Transparent, 0.f);
+			Ring(184.f, S.PortraitDark, S.Ivory, 1.5f);
+			FEvoGlass::Put(Disc, W.Sign(TEXT("NodeSign"), nullptr, 92.f, S.Ivory), HAlign_Center, VAlign_Center);
+			FEvoGlass::Put(Disc, W.Portrait(TEXT("Portrait"), 184.f), HAlign_Center, VAlign_Center);
+			F::AddCanvas(Root, W.Size(Disc, 236.f, 236.f), LeftBottom, FVector2D(0.5f, 0.5f), FMargin(202.f, -260.f, 0.f, 0.f), true);
+			auto* Said = W.Make<UVerticalBox>();
+			F::AddV(Said, W.Say(nullptr, LOCTEXT("BranchGrew", "A branch has grown"), S.Heading, S.Glacier));
+			F::AddV(Said, Shrinks(W, TEXT("TitleFrame"), W.Say(TEXT("TitleText"), FText::GetEmpty(), 82.f, S.Ivory), 1440.f), FMargin(0, -4, 0, 0), HAlign_Left);
+			F::AddV(Said, W.Say(TEXT("StoryText"), FText::GetEmpty(), S.Heading, S.Ivory, Weight::Regular, ETextJustify::Left, 1000.f), FMargin(0, 2, 0, 0));
+			F::AddCanvas(Root, Said, LeftBottom, FVector2D(0.f, 0.5f), FMargin(340.f, -260.f, 0.f, 0.f), true);
+			auto* Foot = W.Make<UHorizontalBox>();
+			F::AddH(Foot, W.PressText(TEXT("AgainButton"), LOCTEXT("Again", "Another choice waits"), EEvoButtonLook::Quiet), FMargin(0, 0, 12, 0));
+			F::AddH(Foot, W.PressText(TEXT("WatchButton"), FText::GetEmpty(), EEvoButtonLook::Line, 0.f, 48.f, 0.f, TEXT("WatchText")), FMargin(0, 0, 12, 0));
+			F::AddH(Foot, W.PressText(TEXT("CloseButton"), LOCTEXT("ToPlanet", "Back to the planet"), EEvoButtonLook::Solid));
+			F::AddCanvas(Root, Foot, RightBottom, FVector2D(1.f, 1.f), FMargin(-110.f, -60.f, 0.f, 0.f), true);
 			W.SetRoot(Root);
 			W.Finish();
 		}

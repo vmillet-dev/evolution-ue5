@@ -1,6 +1,9 @@
 // Evolution — root of the interface in play.
 
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoIdeasPageWidget.h"
+#include "UI/EvoOpenedPageWidget.h"
+#include "UI/EvoResearchTell.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalCardWidget.h"
 #include "UI/EvoAnimalPageWidget.h"
@@ -101,6 +104,7 @@ void UEvoHUDWidget::HandleNewWorld()
 	// What was open spoke of another planet.
 	ClosePages();
 	CloseShelf();
+	PutOff = INDEX_NONE;
 }
 
 // ------------------------------------------------------------------------------------------------ What stands above the bottom line
@@ -226,7 +230,7 @@ void UEvoHUDWidget::ApplyShelf()
 
 // ------------------------------------------------------------------------------------------------ Dialogs
 
-TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage, LineagePage, ComparisonPage, Book }; }
+TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage, LineagePage, ComparisonPage, Book, IdeasPage, OpenedPage }; }
 
 bool UEvoHUDWidget::IsPageOpen() const { return GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen(); }); }
 
@@ -304,6 +308,32 @@ void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
 	if (Subject != INDEX_NONE) { Book->Show(Page, Subject); }
 }
 
+bool UEvoHUDWidget::ShowIdeas(bool bAnyway)
+{
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (!Simulation || !Simulation->IsResearchActive() || Simulation->GetResearch().Choices <= 0) { return false; }
+	const int32 Reached = Simulation->GetResearch().Milestones.Num();
+	if (!bAnyway && PutOff == Reached) { return false; }
+	FEvoReasonReader Reader;
+	if (EvoResearchTell::GetIdeas(*Simulation, Reader, 1).IsEmpty()) { return false; }
+	OpenPage(*IdeasPage, INDEX_NONE);
+	return true;
+}
+
+void UEvoHUDWidget::PutIdeasOff()
+{
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	PutOff = Simulation ? Simulation->GetResearch().Milestones.Num() : INDEX_NONE;
+	ClosePages();
+}
+
+void UEvoHUDWidget::ShowOpened(int32 Node)
+{
+	// The way back does not go through a choice already made.
+	ClosePages();
+	OpenPage(*OpenedPage, Node);
+}
+
 void UEvoHUDWidget::TakeTool(int32 PowerIndex)
 {
 	AEvoPlayerController* Controller = GetEvoController();
@@ -340,8 +370,10 @@ bool UEvoHUDWidget::CloseDialog(bool bWholePage)
 
 void UEvoHUDWidget::ToggleResearch()
 {
-	// The same button gives access to the whole book. In free evolution there is no tree to look at: the chronicle comes first.
+	// A choice waits, and has not been put off: the ideas first. The same button gives access to the whole book.
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (Simulation && !Book->IsOpen() && ShowIdeas()) { return; }
+	// In free evolution there is nothing to choose: the chronicle comes first.
 	const EEvoBookPage Page = Simulation && Simulation->IsResearchActive() ? EEvoBookPage::Research : EEvoBookPage::Chronicle;
 	if (Book->IsOpen()) { ClosePages(); }
 	else { ShowBook(Page); }
@@ -367,7 +399,7 @@ void UEvoHUDWidget::HandleNews(int32 NewsId)
 	const FEvoNews Told = *Found;
 	if (All->GetLarge() == Found) { All->DismissLarge(); }
 	const FEvoSpecies* Species = Simulation->FindSpecies(Told.SpeciesId);
-	if (Told.bResearch) { ShowBook(EEvoBookPage::Research); }
+	if (Told.bResearch) { if (!ShowIdeas()) { ShowBook(EEvoBookPage::Research); } }
 	else if (const FEvoCreature* One = Simulation->FindCreature(Told.CreatureId); One && One->bAlive)
 	{
 		// The very animal it speaks of.
@@ -413,9 +445,10 @@ void UEvoHUDWidget::UpdateNews()
 	// A tool that holds the whole planet speaks at the same place: the cards wait, and come back as they were.
 	const bool bThread = !bDialog && !bObserving && !(Tool && Tool->IsGlobalTool());
 	const TOptional<FVector2D> Mouse = GetMouse();
-	const bool bHeld = Mouse.IsSet() && ((News->HasAppeared() && News->CoversPoint(*Mouse)) || (Banner->HasAppeared() && Banner->CoversPoint(*Mouse)));
+	const bool bSilent = GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen() && Page->HoldsNews(); });
+	const bool bHeld = bSilent || Mouse.IsSet() && ((News->HasAppeared() && News->CoversPoint(*Mouse)) || (Banner->HasAppeared() && Banner->CoversPoint(*Mouse)));
 	All->Advance(Seconds, bHeld, bThread);
-	Banner->Tell(All->GetLarge(), IsBusy());
+	Banner->Tell(bSilent ? nullptr : All->GetLarge(), IsBusy());
 	// The card of a tool or of an animal needs the place more than what happens elsewhere.
 	// On a narrow screen, so does the reading of a place under a map.
 	const bool bFolded = Tool || Controller->GetSelectedCreature() != INDEX_NONE || (ReadsGround() && GetCachedGeometry().GetLocalSize().X < 1760.);

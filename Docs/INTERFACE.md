@@ -484,7 +484,7 @@ Pièges :
 - Reste du premier lot (section 6) : le bilan d'un défi affiche 40 et 39 animaux. Le nombre juste est celui de la fin.
 
 - [x] **3.1, à montrer.** Le cadre du livre (quatre onglets) et l'arbre de recherche : toutes les pistes sur un écran, en 720 grand texte aussi. *(captures envoyées le 23/12/2026)*
-- [ ] 3.2 Un palier atteint : trois idées, puis la branche qui pousse. Un choix se reporte, l'arbre entier reste à un clic.
+- [x] 3.2 Un palier atteint : trois idées, puis la branche qui pousse. Un choix se reporte, l'arbre entier reste à un clic.
 - [ ] 3.3 La chronique.
 - [ ] 3.4 La collection.
 - [ ] 3.5 Ta planète, avec son nom.
@@ -499,6 +499,13 @@ Tout vient de l'asset : `FEvoResearchNode > Display` porte la branche, la place,
 `evo.Research <choix> [dépensés]` ; coût `interface_book_cost.txt`, 3,82 ms par image avec 2 000 animaux contre 3,94 sans page.
 *Règles choisies :* les carapaces, antennes et mains de la planche montraient des animaux qui n'existent pas encore : un signe les remplace jusqu'à la première naissance. Deux liens de la planche étaient faux : Mains part de Canopée, et Pattes de Corps
 longs. La carte dit « Utile face à » quand rien ne le demande aujourd'hui, jamais « inutile ». En évolution libre l'arbre reste, tout ouvert.
+
+*Fait (3.2) :* quand un choix attend, le bouton Recherche ouvre trois idées (`UEvoIdeasPageWidget`) : les pistes qui serviraient le plus ici, maintenant, de branches différentes tant que c'est possible, la plus forte au milieu. Chacune montre un vrai lieu ou un vrai
+animal derrière sa raison (« 22 forêts pleines de fruits » : l'une d'elles, photographiée), son prix, et un bouton. « Voir tout l'arbre » y mène et en revient ; « Plus tard » laisse le bouton aller droit à l'arbre jusqu'au palier suivant, le point reste.
+Une piste ouverte donne « Une branche a poussé » (`UEvoOpenedPageWidget`) : ce qu'elle rend possible, rien de donné à personne. « Me prévenir à la première naissance » fait de la première naissance porteuse une grande annonce, avec ce nouveau-né ; une piste
+qui n'ouvre qu'un outil propose de le prendre. Contrôles : `-Checks interface_ideas` (`evo.CheckUI ideas|opened|asked|book`), `evo.Ideas`.
+*Règles choisies :* jamais ouverte toute seule (à ×100 les paliers se suivent). Aucun hasard dans les idées : la même planète donne les mêmes, et elles ne changent pas tant que ce palier attend. La vignette d'un premier porteur montrait l'adulte habituel de
+l'espèce, qui n'a pas le trait : elle montre maintenant le nouveau-né lui-même.
 
 ### Lot 4 : hors partie
 

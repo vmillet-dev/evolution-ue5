@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/EvoPageText.h"
 #include "Narrative/EvoJournalSubsystem.h"
 
 namespace EvoBookText
@@ -11,10 +12,5 @@ namespace EvoBookText
 	inline FText Joined(const TArray<FText>& Parts) { return FText::Join(FText::FromString(TEXT(" · ")), Parts); }
 	/** Identifiers: no thousands separator. */
 	inline FText Id(int32 Value) { return FText::AsNumber(Value, &FNumberFormattingOptions::DefaultNoGrouping()); }
-	inline FText Rounded(float Value, int32 Decimals = 1)
-	{
-		FNumberFormattingOptions Options;
-		Options.MaximumFractionalDigits = Decimals;
-		return FText::AsNumber(Value, &Options);
-	}
+	using EvoPageText::Rounded;
 }

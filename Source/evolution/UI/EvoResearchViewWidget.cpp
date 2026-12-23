@@ -598,7 +598,7 @@ bool UEvoResearchViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutT
 		OutTip.Title = Node->DisplayName;
 		OutTip.Body = EvoResearchTell::GetBrief(*Node);
 		const FText Missing = EvoResearchTell::GetMissing(*Simulation, *Node);
-		OutTip.Note = One->GetState() == EEvoNodeState::Open ? LOCTEXT("TipOpen", "Open") : One->GetState() == EEvoNodeState::Possible ? LOCTEXT("TipPossible", "Can be chosen at a milestone") : Missing;
+		OutTip.Note = One->GetState() == EEvoNodeState::Open ? LOCTEXT("TipOpen", "Already open") : One->GetState() == EEvoNodeState::Possible ? LOCTEXT("TipPossible", "Can be chosen at a milestone") : Missing;
 		return true;
 	}
 	return false;

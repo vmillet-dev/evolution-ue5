@@ -1320,7 +1320,7 @@ void FEvoContentBuilder::BuildHud()
 	F::AddCanvas(Canvas, Pill(TEXT("StatusPill"), Words(TEXT("StatusText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
 
 	// ---- Pages: the whole screen
-	for (const TCHAR* Page : { TEXT("AnimalPage"), TEXT("SpeciesPage"), TEXT("LineagePage"), TEXT("ComparisonPage"), TEXT("Book") }) { F::AddCanvas(Canvas, W.Child(ClassOf(*(FString(TEXT("WBP_")) + Page)), Page), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(5); }
+	for (const TCHAR* Page : { TEXT("AnimalPage"), TEXT("SpeciesPage"), TEXT("LineagePage"), TEXT("ComparisonPage"), TEXT("Book"), TEXT("IdeasPage"), TEXT("OpenedPage") }) { F::AddCanvas(Canvas, W.Child(ClassOf(*(FString(TEXT("WBP_")) + Page)), Page), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(5); }
 
 	// ---- Time is stopped: a line around the whole screen, over the two edges
 	UBorder* Frame = W.Make<UBorder>(TEXT("StopFrame"));

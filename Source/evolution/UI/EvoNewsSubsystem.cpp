@@ -64,6 +64,7 @@ void UEvoNewsSubsystem::Clear()
 	Large = FEvoNews();
 	for (TArray<FEvoNews>* List : { &Waiting, &Thread, &Arriving, &Lines }) { List->Reset(); }
 	for (int32& Count : Told) { Count = 0; }
+	Watched.Reset();
 	++Serial;
 }
 
@@ -260,6 +261,14 @@ bool UEvoNewsSubsystem::Write(const UEvoSimulationSubsystem& Simulation, const F
 		Out.Sign = TEXT("Research");
 		return true;
 	case EEvoEventType::TraitSpread:
+		if (Result.Count <= 1)
+		{
+			// The very newborn that has it: the usual animal of its species would deny it.
+			const FEvoTraitSpread* Spread = Simulation.GetResearch().Traits.FindByPredicate([&Result](const FEvoTraitSpread& T) { return T.Trait == Result.Trait; });
+			const FEvoCreature* One = Spread ? Simulation.FindCreature(Spread->FirstCreature) : nullptr;
+			Out.bShape = true;
+			if (One && One->bAlive) { Out.CreatureId = One->Id; }
+		}
 		Out.Title = FText::Format(Result.Count <= 1 ? LOCTEXT("FirstCarrier", "{0}: a first carrier") : LOCTEXT("MoreCarriers", "{0}: more and more carriers"), TraitName(Simulation, Result.Trait));
 		Out.Line = Result.Count <= 1 ? FText::Format(LOCTEXT("ByChance", "Among the {0}, by chance"), Who) : FText::Format(LOCTEXT("Carriers", "{0} carriers, {1} of the living"), FText::AsNumber(Result.Count), FText::AsPercent(Result.After));
 		return true;
@@ -346,7 +355,14 @@ void UEvoNewsSubsystem::TellEvent(const FEvoEvent& Event)
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	FEvoNews News;
-	if (Simulation && Write(*Simulation, Event, News)) { Tell(MoveTemp(News)); }
+	if (!Simulation || !Write(*Simulation, Event, News)) { return; }
+	const bool bFirst = (Event.Type == EEvoEventType::TraitSpread && Event.Consequence.Count <= 1) || (Event.Type == EEvoEventType::BodyMilestone && Event.Consequence.Count == 0);
+	if (bFirst && Watched.Remove(Event.Consequence.Trait) > 0)
+	{
+		News.Size = EEvoNewsSize::Large;
+		News.Kicker = LOCTEXT("YouAsked", "You asked to be told");
+	}
+	Tell(MoveTemp(News));
 }
 
 void UEvoNewsSubsystem::Tell(FEvoNews&& News)
