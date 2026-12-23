@@ -26,7 +26,7 @@ class UEvoHandle;
 class UEvoLabCardWidget;
 class UEvoLensLegendWidget;
 class UEvoLensTrayWidget;
-class UEvoLineageWidget;
+class UEvoLineagePageWidget;
 class UEvoMarksWidget;
 class UEvoMiniPlanetWidget;
 class UEvoObjectivePanelWidget;
@@ -84,7 +84,9 @@ public:
 	const UEvoNewsThreadWidget* GetNews() const { return News; }
 	const UEvoBannerWidget* GetBanner() const { return Banner; }
 
-	void ShowLineage(int32 SpeciesId, bool bDiscovery = false);
+	/** The tree of life, on a species. bBirth: it has just been born. */
+	void ShowLineage(int32 SpeciesId, bool bBirth = false);
+	UEvoLineagePageWidget* GetLineagePage() const { return LineagePage; }
 	/** Opens the book of the planet on a page (the other dialogs close). */
 	void ShowBook(EEvoBookPage Page, int32 Subject = INDEX_NONE);
 	/** A challenge has just been decided: pause, record, and the report. */
@@ -265,7 +267,7 @@ protected:
 	/** Pages: the whole screen (UEvoPageWidget). */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoAnimalPageWidget> AnimalPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoSpeciesPageWidget> SpeciesPage;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLineageWidget> Lineage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLineagePageWidget> LineagePage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBookWidget> Book;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ComparisonPanel;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ComparisonClose;

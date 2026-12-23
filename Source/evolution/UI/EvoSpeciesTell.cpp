@@ -1,7 +1,9 @@
 // Evolution — words about a species.
 
 #include "UI/EvoSpeciesTell.h"
+#include "UI/EvoPageText.h"
 #include "UI/EvoTell.h"
+#include "UI/EvoTraitWords.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Genetics/EvoInnovationDefinition.h"
@@ -15,12 +17,6 @@
 namespace
 {
 	FText Percent(float Value) { return FText::AsPercent(FMath::Clamp(Value, 0.f, 9.99f)); }
-	FText Decimals(float Value, int32 Digits)
-	{
-		FNumberFormattingOptions Options;
-		Options.MaximumFractionalDigits = Digits;
-		return FText::AsNumber(Value, &Options);
-	}
 
 	/** Hunters within two cells of one of them: how many, and of which species most are. */
 	int32 CountHunters(const UEvoSimulationSubsystem& Simulation, int32 SpeciesId, int32& OutSpecies)
@@ -138,7 +134,7 @@ TArray<FEvoWeight> EvoSpeciesTell::Weights(const UEvoSimulationSubsystem& Simula
 			break;
 		case EEvoSelectionPressure::Reproduction:
 			W.Name = LOCTEXT("Births", "too few births");
-			W.Line = FText::Format(LOCTEXT("PerLife", "{0} young in a whole life"), Decimals(P.LifetimeOffspring, 1));
+			W.Line = FText::Format(LOCTEXT("PerLife", "{0} young in a whole life"), EvoPageText::Rounded(P.LifetimeOffspring, 1));
 			break;
 		case EEvoSelectionPressure::Disease:
 			W.Name = LOCTEXT("Illness", "illness");
@@ -154,7 +150,7 @@ TArray<FEvoWeight> EvoSpeciesTell::Weights(const UEvoSimulationSubsystem& Simula
 			break;
 		}
 		W.Name = EvoTell::Capital(W.Name);
-		W.Numbers = FText::Format(LOCTEXT("WeightNumbers", "{0} {0}|plural(one=death,other=deaths) · weight {1}"), P.Deaths, Decimals(P.Severity, 2));
+		W.Numbers = FText::Format(LOCTEXT("WeightNumbers", "{0} {0}|plural(one=death,other=deaths) · weight {1}"), P.Deaths, EvoPageText::Rounded(P.Severity, 2));
 		Out.Add(MoveTemp(W));
 	}
 	Out.StableSort([](const FEvoWeight& A, const FEvoWeight& B) { return A.Severity > B.Severity; });
@@ -204,7 +200,13 @@ TArray<FVector2f> EvoSpeciesTell::Curve(const UEvoSimulationSubsystem& Simulatio
 	return Out;
 }
 
-TArray<FEvoTimeTick> EvoSpeciesTell::Years(const UEvoSimulationSubsystem& Simulation, float From, float To, int32 Most)
+namespace
+{
+	/** 0 spring, 1 summer, 2 autumn, 3 winter: a season is centred on its peak, and the two sides of the planet are half a year apart. */
+	int32 SeasonAt(const UEvoSimulationSubsystem& Simulation, float Time, bool bSouth) { return FMath::Clamp(FMath::FloorToInt32(FMath::Frac(Simulation.GetYearPhase(Simulation.GetStepAt(Time)) + (bSouth ? 0.625f : 0.125f)) * 4.f), 0, 3); }
+}
+
+TArray<FEvoTimeTick> EvoSpeciesTell::Years(const UEvoSimulationSubsystem& Simulation, float From, float To, int32 Most, int32 SeasonCell)
 {
 	TArray<FEvoTimeTick> All;
 	auto YearAt = [&Simulation](float Time) { return Simulation.GetYearAt(Simulation.GetStepAt(Time)); };
@@ -232,7 +234,124 @@ TArray<FEvoTimeTick> EvoSpeciesTell::Years(const UEvoSimulationSubsystem& Simula
 		for (int32 I = 0; I < All.Num(); I += Each) { Kept.Add(All[I]); }
 		return Kept;
 	}
+	if (All.Num() < 3 && Simulation.GetGrid().IsValidCell(SeasonCell) && !Simulation.DescribeSeason(SeasonCell).IsEmpty())
+	{
+		static const FText Names[] = { LOCTEXT("Spring", "spring"), LOCTEXT("Summer", "summer"), LOCTEXT("Autumn", "autumn"), LOCTEXT("Winter", "winter") };
+		const bool bSouth = Simulation.GetGrid().GetCellCenter(SeasonCell).Z < 0.f;
+		int32 Was = SeasonAt(Simulation, From, bSouth);
+		const TArray<FEvoTimeTick> Kept = All;
+		for (int32 I = 1; I <= Looks; ++I)
+		{
+			const float Time = FMath::Lerp(From, To, float(I) / Looks);
+			const int32 Season = SeasonAt(Simulation, Time, bSouth);
+			if (Season != Was && !Kept.ContainsByPredicate([&](const FEvoTimeTick& Tick) { return FMath::Abs(Tick.Time - Time) < 0.02f * (To - From); })) { All.Add({ Time, Names[Season], true }); }
+			Was = Season;
+		}
+		All.StableSort([](const FEvoTimeTick& A, const FEvoTimeTick& B) { return A.Time < B.Time; });
+	}
 	return All;
+}
+
+FText EvoSpeciesTell::LongAgo(const UEvoSimulationSubsystem& Simulation, float Time)
+{
+	const float Years = FMath::Max(0.f, Simulation.GetSimTime() - Time) / FMath::Max(Simulation.GetYearSeconds(), 1.f);
+	if (Years >= 0.875f && Years < 1.5f) { return LOCTEXT("YearAgo", "A year ago"); }
+	if (Years >= 0.875f) { return FText::Format(LOCTEXT("YearsAgo", "{0} {0}|plural(one=year,other=years) ago"), FMath::Max(1, FMath::RoundToInt(Years))); }
+	return Years >= 0.125f && Years < 0.375f ? LOCTEXT("SeasonAgo", "A season ago") : Years >= 0.375f ? FText::Format(LOCTEXT("SeasonsAgo", "{0} {0}|plural(one=season,other=seasons) ago"), FMath::Max(1, FMath::RoundToInt(4.f * Years))) : LOCTEXT("NotLongAgo", "Not long ago");
+}
+
+// ------------------------------------------------------------------------------------------------ Its place in the tree
+
+void EvoSpeciesTell::Split(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& S, FText& Title, FText& Line)
+{
+	Title = Line = FText::GetEmpty();
+	const FEvoEvent* Birth = Simulation.GetEvents().FindByPredicate([&S](const FEvoEvent& Event) { return Event.Type == EEvoEventType::Speciation && Event.GetSpecies(EEvoEventRole::Subject) == S.Id; });
+	const FName Trait = Birth ? Birth->Consequence.Trait : NAME_None;
+	FEvoAsset Gene;
+	const bool bGene = !Trait.IsNone() && EvoTraitWords::Find(Simulation, Trait, Birth->Consequence.After > Birth->Consequence.Before, Gene);
+	const FText Apart = bGene ? FText::Format(LOCTEXT("OneSide", "{0} on one side"), EvoTell::Small(Gene.Name)) : FText::GetEmpty();
+	const bool bDiet = EvoTraitWords::IsDiet(Trait);
+	switch (S.SplitKind)
+	{
+	case EEvoSplitKind::Geographic: Title = LOCTEXT("SplitBarrier", "A barrier"); Line = LOCTEXT("SplitBarrierLine", "split the herd"); break;
+	case EEvoSplitKind::Island: Title = LOCTEXT("SplitIsland", "An island"); Line = LOCTEXT("SplitIslandLine", "kept some of them apart"); break;
+	case EEvoSplitKind::Climatic:
+		if (Trait == TEXT("ColdTolerance") || Trait == TEXT("Fur")) { Title = LOCTEXT("SplitCold", "The cold"); Line = LOCTEXT("SplitColdLine", "sorted the coats"); }
+		else { Title = LOCTEXT("SplitClimates", "Two climates"); Line = Apart; }
+		break;
+	case EEvoSplitKind::Ecological:
+		if (bDiet) { Title = LOCTEXT("SplitMenus", "Two menus"); Line = Apart; }
+		else if (Trait == TEXT("Climbing")) { Title = LOCTEXT("SplitTrees", "The trees"); Line = LOCTEXT("SplitTreesLine", "some climbed, others stayed below"); }
+		else { Title = LOCTEXT("SplitLives", "Two ways of life"); Line = bGene ? Apart : LOCTEXT("SplitLivesLine", "in the same place"); }
+		break;
+	case EEvoSplitKind::Behavioural: Title = LOCTEXT("SplitTastes", "Two tastes"); Line = bGene ? Apart : LOCTEXT("SplitTastesLine", "they no longer choose each other"); break;
+	default: break;
+	}
+}
+
+FText EvoSpeciesTell::End(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& S)
+{
+	if (!S.bExtinct) { return FText::GetEmpty(); }
+	// What killed the most of them besides old age, unless the end itself was recorded with its cause.
+	int32 Worst = INDEX_NONE;
+	for (int32 Cause = 0; Cause < S.DeathsByCause.Num(); ++Cause)
+	{
+		if (Cause != EvoDeath::Fixed(EEvoDeathCause::OldAge) && Cause != EvoDeath::Development() && S.DeathsByCause[Cause] > (Worst == INDEX_NONE ? 0 : S.DeathsByCause[Worst])) { Worst = Cause; }
+	}
+	const FEvoEvent* Last = Simulation.GetEvents().FindByPredicate([&S](const FEvoEvent& Event) { return Event.Type == EEvoEventType::Extinction && Event.GetSpecies(EEvoEventRole::Subject) == S.Id; });
+	if (Last && Last->Cause.Kind == EEvoEventCauseKind::Pressure)
+	{
+		switch (Last->Cause.Pressure)
+		{
+		case EEvoSelectionPressure::Food: return LOCTEXT("EndHunger", "starved");
+		case EEvoSelectionPressure::Predation: return LOCTEXT("EndHunt", "caught to the last");
+		case EEvoSelectionPressure::Reproduction: return LOCTEXT("EndBirths", "too few young");
+		case EEvoSelectionPressure::Disease: return LOCTEXT("EndFever", "carried off by a fever");
+		case EEvoSelectionPressure::Catastrophe: return LOCTEXT("EndWonder", "caught in a catastrophe");
+		default: break;
+		}
+	}
+	if (Worst == EvoDeath::Fixed(EEvoDeathCause::Starvation)) { return LOCTEXT("EndHunger", "starved"); }
+	if (Worst == EvoDeath::Fixed(EEvoDeathCause::Predation)) { return LOCTEXT("EndHunt", "caught to the last"); }
+	if (Worst == EvoDeath::Fixed(EEvoDeathCause::Disease)) { return LOCTEXT("EndFever", "carried off by a fever"); }
+	if (Worst == EvoDeath::Fixed(EEvoDeathCause::Catastrophe)) { return LOCTEXT("EndWonder", "caught in a catastrophe"); }
+	const FText Name = Worst != INDEX_NONE ? Simulation.GetDeathCauseName(Worst) : FText::GetEmpty();
+	return Name.IsEmpty() ? LOCTEXT("EndUnknown", "died out") : FText::Format(LOCTEXT("EndBy", "ended by {0}"), Name);
+}
+
+FText EvoSpeciesTell::Story(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& S, bool bChanged)
+{
+	const FEvoSpecies* Mother = Simulation.FindSpecies(S.ParentSpeciesId);
+	const FEvoSpecies& Root = *First(Simulation, S);
+	auto How = [&S](const FText& Sentence) { return FText::Format(Sentence, S.Name); };
+	if (S.Glides > 0 && (!Mother || Mother->Glides == 0)) { return How(LOCTEXT("StoryGlide", "How the {0} learned to glide")); }
+	for (const FEvoBodyMilestone& M : Simulation.GetLifeRegistry().Milestones)
+	{
+		if (M.SpeciesId != S.Id) { continue; }
+		if (M.Id == TEXT("Upright")) { return How(LOCTEXT("StoryUpright", "How the {0} stood up")); }
+		if (M.Id == TEXT("RegainedLegs")) { return How(LOCTEXT("StoryLegs", "How the {0} got their legs back")); }
+		if (M.Id == TEXT("PrehensileHands")) { return How(LOCTEXT("StoryHands", "How the {0} got hands")); }
+	}
+	auto Knows = [&](EEvoAdaptation Ability) { const int32 Bit = 1 << static_cast<int32>(Ability); return &Root != &S && (S.Ecology.Discoveries & Bit) != 0 && (Root.Ecology.Discoveries & Bit) == 0; };
+	if (Knows(EEvoAdaptation::Flight)) { return How(LOCTEXT("StoryFly", "How the {0} took to the air")); }
+	if (Knows(EEvoAdaptation::Swimming)) { return How(LOCTEXT("StorySwim", "How the {0} learned to swim")); }
+	if (Knows(EEvoAdaptation::Digging)) { return How(LOCTEXT("StoryDig", "How the {0} learned to dig")); }
+	if (Knows(EEvoAdaptation::Shell)) { return How(LOCTEXT("StoryShell", "How the {0} grew a shell")); }
+	if (Knows(EEvoAdaptation::NightVision)) { return How(LOCTEXT("StoryNight", "How the {0} learned to see at night")); }
+	if (S.ColonizedLayers & (1 << static_cast<int32>(EEvoHabitatLayer::Canopy))) { return How(LOCTEXT("StoryTrees", "How the {0} reached the trees")); }
+	return bChanged ? How(LOCTEXT("StoryChanged", "How the {0} have changed")) : How(LOCTEXT("StorySame", "The {0} have hardly changed"));
+}
+
+TArray<FText> EvoSpeciesTell::Steps(const UEvoSimulationSubsystem& Simulation, int32 Archetype, const FEvoGenome& Before, const FEvoGenome& After)
+{
+	TArray<FText> Out;
+	for (const FEvoAsset& One : EvoTraitWords::Compare(Simulation, After, Before, 2)) { Out.Add(EvoTell::Small(One.Name)); }
+	const float Ratio = Simulation.ComputePhenotype(After, Archetype).BodyMass / FMath::Max(Simulation.ComputePhenotype(Before, Archetype).BodyMass, 0.01f);
+	const FText Weight = Ratio <= 0.55f ? LOCTEXT("HalfWeight", "half the weight") : Ratio <= 0.72f ? LOCTEXT("ThirdLighter", "a third lighter") : Ratio <= 0.87f ? LOCTEXT("LittleLighter", "a little lighter")
+		: Ratio >= 1.8f ? LOCTEXT("TwiceHeavy", "twice as heavy") : Ratio >= 1.4f ? LOCTEXT("HalfHeavier", "half as heavy again") : Ratio >= 1.15f ? LOCTEXT("LittleHeavier", "a little heavier") : FText::GetEmpty();
+	if (!Weight.IsEmpty()) { if (Out.Num() > 1) { Out.SetNum(1); } Out.Add(Weight); }
+	if (Out.IsEmpty()) { Out.Add(LOCTEXT("AlmostSame", "almost the same")); }
+	return Out;
 }
 
 TArray<FEvoMoment> EvoSpeciesTell::Moments(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& S, float From, float To)
@@ -314,8 +433,8 @@ FText EvoSpeciesTell::HeroRecord(const FEvoSpecimenRecord& Hero)
 	switch (Hero.Kind)
 	{
 	case EEvoSpecimenKind::Oldest: return FText::Format(LOCTEXT("RecordAge", "{0} s"), FMath::RoundToInt(Hero.Value));
-	case EEvoSpecimenKind::Largest: return FText::Format(LOCTEXT("RecordMass", "mass {0}"), Decimals(Hero.Value, 2));
-	case EEvoSpecimenKind::Fastest: return FText::Format(LOCTEXT("RecordSpeed", "{0} cells/s"), Decimals(Hero.Value, 2));
+	case EEvoSpecimenKind::Largest: return FText::Format(LOCTEXT("RecordMass", "mass {0}"), EvoPageText::Rounded(Hero.Value, 2));
+	case EEvoSpecimenKind::Fastest: return FText::Format(LOCTEXT("RecordSpeed", "{0} cells/s"), EvoPageText::Rounded(Hero.Value, 2));
 	case EEvoSpecimenKind::Prolific: return FText::Format(LOCTEXT("RecordYoung", "{0} young"), FMath::RoundToInt(Hero.Value));
 	default: return FText::Format(LOCTEXT("RecordGeneration", "generation {0}"), Hero.Generation);
 	}

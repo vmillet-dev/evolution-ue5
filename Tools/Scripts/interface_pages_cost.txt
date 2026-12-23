@@ -12,22 +12,23 @@ evo.News clear
 evo.Camera 0.6 20 40
 wait 1
 evo.FrameCost 3 2000 1
-wait 5.5
+wait 6.5
 evo.Sheet young life words
 wait 1
 evo.FrameCost 3 2000 1
-wait 5.5
-evo.Sheet same body
-evo.FrameCost 3 2000 1
-wait 5.5
+wait 6.5
 evo.Sheet same place
 evo.FrameCost 3 2000 1
-wait 5.5
+wait 6.5
 evo.Kind most words
 wait 1
 evo.FrameCost 3 2000 1
-wait 5.5
+wait 6.5
 evo.Kind same numbers
 evo.FrameCost 3 2000 1
-wait 5.5
+wait 6.5
+evo.Tree most words
+wait 1
+evo.FrameCost 3 2000 1
+wait 6.5
 evo.Quit

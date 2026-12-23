@@ -176,15 +176,15 @@ public:
 			{
 				const TArray<FVector2f>& Points = Kept.Lines[C];
 				if (Points.Num() < 2) { continue; }
-				if (T->Curves[C].Fill > 0.f) { Fill(Elements, Layer + 1, Geometry, Points, Kept.Bottom, UEvoUIStyle::WithAlpha(T->Curves[C].Colour, T->Curves[C].Fill) * Tint); }
+				if (T->Curves[C].Fill > 0.f) { Fill(Elements, Layer + 1, Geometry, Points, Kept.Bottom, UEvoUIStyle::WithAlpha(T->Curves[C].Ground, T->Curves[C].Fill) * Tint); }
 				Line(Points, T->Curves[C].Colour, T->Curves[C].Thickness, Layer + 2);
 			}
 			Box(FVector2f(0.f, Kept.Bottom), FVector2f(Size.X, 1.f), Plain, Look.Line, Layer + 2);
 			for (const FEvoTimeTick& Tick : T->Ticks)
 			{
 				const float X = ToX(*T, Tick.Time);
-				if (Tick.Time > T->Start) { Box(FVector2f(X, Kept.Bottom), FVector2f(1.f, 7.f), Plain, UEvoUIStyle::WithAlpha(Look.Ivory, 0.4f), Layer + 2); }
-				Text(FVector2f(Tick.Time > T->Start ? X + 6.f : X, Kept.Bottom + 9.f), Tick.Text, Kept.TickFont, Look.Quiet, Layer + 3);
+				if (Tick.Time > T->Start) { Box(FVector2f(X, Kept.Bottom), FVector2f(1.f, Tick.bLight ? 5.f : 7.f), Plain, UEvoUIStyle::WithAlpha(Look.Ivory, Tick.bLight ? 0.25f : 0.4f), Layer + 2); }
+				Text(FVector2f(Tick.Time > T->Start ? X + 6.f : X, Kept.Bottom + 9.f), Tick.Text, Kept.TickFont, Tick.bLight ? UEvoUIStyle::WithAlpha(Look.Quiet, 0.7f) : Look.Quiet, Layer + 3);
 			}
 		}
 		else
@@ -231,11 +231,12 @@ public:
 
 	static void Fill(FSlateWindowElementList& Elements, int32 Layer, const FGeometry& Geometry, const TArray<FVector2f>& Points, float Bottom, const FLinearColor& Colour)
 	{
-		const FSlateResourceHandle Handle = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush"));
+		const FSlateResourceHandle Handle = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("GenericWhiteBox"));
 		if (!Handle.IsValid()) { return; }
 		TArray<FSlateVertex> Vertices;
 		TArray<SlateIndex> Indices;
-		const FColor Of = Colour.ToFColor(false);
+		// The renderer reads the colours of vertices as those of a picture.
+		const FColor Of = Colour.ToFColor(true);
 		const FSlateRenderTransform& To = Geometry.GetAccumulatedRenderTransform();
 		for (const FVector2f& P : Points)
 		{

@@ -16,7 +16,7 @@
 #include "UI/EvoLabCardWidget.h"
 #include "UI/EvoLensLegendWidget.h"
 #include "UI/EvoLensTrayWidget.h"
-#include "UI/EvoLineageWidget.h"
+#include "UI/EvoLineagePageWidget.h"
 #include "UI/EvoMarksWidget.h"
 #include "UI/EvoMiniPlanetWidget.h"
 #include "UI/EvoNames.h"
@@ -87,7 +87,6 @@ void UEvoHUDWidget::NativeConstruct()
 	SetShown(ObservePill, false);
 	ApplyShelf();
 	Super::NativeConstruct();
-	Lineage->CloseGallery();
 	for (UEvoPageWidget* Page : GetPages()) { Page->OnChanged.AddUniqueDynamic(this, &ThisClass::ApplyEdges); }
 	if (UEvoSimulationSubsystem* Simulation = GetSimulation()) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandleNewWorld); }
 	if (UEvoObjectiveSubsystem* Goals = GetObjectives()) { Goals->OnChallengeEnded.AddUniqueDynamic(this, &ThisClass::ShowReport); }
@@ -230,9 +229,9 @@ void UEvoHUDWidget::ApplyShelf()
 
 // ------------------------------------------------------------------------------------------------ Dialogs
 
-bool UEvoHUDWidget::IsDialogOpen() const { return Lineage->IsVisible() || ComparisonPanel->IsVisible() || Book->IsOpen() || IsPageOpen(); }
+bool UEvoHUDWidget::IsDialogOpen() const { return ComparisonPanel->IsVisible() || Book->IsOpen() || IsPageOpen(); }
 
-TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage }; }
+TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage, LineagePage }; }
 
 bool UEvoHUDWidget::IsPageOpen() const { return GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen(); }); }
 
@@ -271,7 +270,6 @@ void UEvoHUDWidget::OpenPage(UEvoPageWidget& Page, int32 Subject)
 	MakeRoom();
 	CloseComparison();
 	Book->Close();
-	Lineage->CloseGallery();
 	if (!Behind) { Trail.Reset(); }
 	else if (*Behind != &Page)
 	{
@@ -297,15 +295,14 @@ void UEvoHUDWidget::CloseDialogs()
 	ClosePages();
 	CloseComparison();
 	Book->Close();
-	Lineage->CloseGallery();
 }
 
-void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bDiscovery)
+void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bBirth)
 {
-	if (bObserving) { ToggleObservation(); }
-	CloseDialogs();
-	CloseShelf();
-	Lineage->Show(SpeciesId, bDiscovery);
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
+	OpenPage(*LineagePage, SpeciesId);
+	if (bBirth) { LineagePage->Show(SpeciesId, true); }
 }
 
 void UEvoHUDWidget::ShowReport()
@@ -319,7 +316,6 @@ void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
 {
 	MakeRoom();
 	CloseComparison();
-	Lineage->CloseGallery();
 	ClosePages();
 	Book->Show(Page, Subject);
 }
@@ -350,9 +346,7 @@ bool UEvoHUDWidget::CloseDialog()
 	if (ComparedSpecies != INDEX_NONE) { CloseComparison(); return true; }
 	if (Book->IsOpen()) { Book->Close(); return true; }
 	if (bObserving) { ToggleObservation(); return true; }
-	if (Lineage->GetVisibility() == ESlateVisibility::Collapsed) { return false; }
-	Lineage->CloseGallery();
-	return true;
+	return false;
 }
 
 void UEvoHUDWidget::ToggleResearch()
@@ -1324,7 +1318,7 @@ void UEvoHUDWidget::Arrange()
 	}
 	else { Lane->SetPosition(FVector2D(Legend->HasAppeared() ? FMath::Clamp(40.f + float(Legend->GetDesiredSize().X) + 16.f - Spread, 0.f, FMath::Max(0.f, Spread - 24.f)) : 0.f, Lane->GetPosition().Y)); }
 	// On a narrow screen the trays and the dialogs give way to the small planet.
-	for (const UWidget* One : TArray<const UWidget*>{ Tray, FindTray, LensTray, Book, Lineage, ComparisonPanel })
+	for (const UWidget* One : TArray<const UWidget*>{ Tray, FindTray, LensTray, Book, ComparisonPanel })
 	{
 		auto* Frame = CastChecked<UCanvasPanelSlot>(One->Slot);
 		const float Wide = Frame->GetAutoSize() ? float(One->GetDesiredSize().X) : float(Frame->GetSize().X);

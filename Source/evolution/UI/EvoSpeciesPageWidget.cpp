@@ -7,6 +7,7 @@
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoIdButton.h"
 #include "UI/EvoNames.h"
+#include "UI/EvoPageText.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTell.h"
 #include "UI/EvoTrack.h"
@@ -35,18 +36,9 @@
 
 bool UEvoSpeciesPageWidget::bNumbers = false;
 
-namespace
-{
-	FText Rounded(float Value, int32 Digits = 1)
-	{
-		FNumberFormattingOptions Options;
-		Options.MaximumFractionalDigits = Digits;
-		return FText::AsNumber(Value, &Options);
-	}
-	FText Lines(const TArray<FText>& Parts) { return FText::Join(FText::FromString(TEXT("\n")), Parts); }
-	FText Commas(const TArray<FText>& Parts) { return FText::Join(LOCTEXT("Comma", ", "), Parts); }
-	FText Pair(const FText& Label, const FText& Value) { return FText::Format(LOCTEXT("Pair", "{0}: {1}"), Label, Value); }
-}
+using namespace EvoPageText;
+
+static FText Pair(const FText& Label, const FText& Value) { return FText::Format(LOCTEXT("Pair", "{0}: {1}"), Label, Value); }
 
 void UEvoSpeciesPageWidget::NativeConstruct()
 {
@@ -165,6 +157,7 @@ void UEvoSpeciesPageWidget::ReadHistory(const FEvoSpecies& S)
 	FEvoTimeCurve& Number = Curves.AddDefaulted_GetRef();
 	Number.Points = EvoSpeciesTell::Curve(*Simulation, S);
 	Number.Colour = Style.Ivory;
+	Number.Ground = Style.Glacier;
 	float Most = 1.f;
 	for (const FVector2f& Point : Number.Points) { Most = FMath::Max(Most, Point.Y); }
 	History->Ceiling = Most * 1.14f;

@@ -50,8 +50,19 @@ namespace EvoSpeciesTell
 	TArray<FVector2f> Curve(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& Species, int32 Gene = INDEX_NONE);
 	/** Strong moments of its history, for a line of time: a click gives the event back. */
 	TArray<FEvoMoment> Moments(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& Species, float From, float To);
-	/** The first day of each year under a line of time: every year, or every second, fifth, tenth... */
-	TArray<FEvoTimeTick> Years(const UEvoSimulationSubsystem& Simulation, float From, float To, int32 Most = 8);
+	/** The first day of each year under a line of time: every year, or every second, fifth, tenth... SeasonCell: with few years, the seasons of that place too. */
+	TArray<FEvoTimeTick> Years(const UEvoSimulationSubsystem& Simulation, float From, float To, int32 Most = 8, int32 SeasonCell = INDEX_NONE);
+
+	/** What set it apart from its mother, in two short lines: "The cold", "sorted the coats". A gene that differs is a fact told, never called the cause. Empty: nobody knows. */
+	void Split(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& Species, FText& OutTitle, FText& OutLine);
+	/** How a species that is gone ended: "starved", "caught to the last". */
+	FText End(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& Species);
+	/** The one thing its lineage is remembered for: "How the Quenobu learned to glide". bChanged: its body has moved at all. */
+	FText Story(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& Species, bool bChanged);
+	/** "A year ago", "2 seasons ago", "Not long ago". */
+	FText LongAgo(const UEvoSimulationSubsystem& Simulation, float Time);
+	/** What sets a body apart from an older one, in two short lines at most: "a fold of skin", "a third lighter". */
+	TArray<FText> Steps(const UEvoSimulationSubsystem& Simulation, int32 Archetype, const FEvoGenome& Before, const FEvoGenome& After);
 
 	/** "Longest life", "92 s": why an animal is remembered. */
 	FText HeroTitle(EEvoSpecimenKind Kind);

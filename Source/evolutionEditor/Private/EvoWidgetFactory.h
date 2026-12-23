@@ -171,9 +171,9 @@ public:
 		return NewBar;
 	}
 
-	USizeBox* Size(UWidget* Content, float Width, float Height)
+	USizeBox* Size(UWidget* Content, float Width, float Height, const TCHAR* Name = nullptr)
 	{
-		USizeBox* Box = Make<USizeBox>();
+		USizeBox* Box = Make<USizeBox>(Name);
 		if (Width > 0.f) { Box->SetWidthOverride(Width); }
 		if (Height > 0.f) { Box->SetHeightOverride(Height); }
 		if (Content) { Box->AddChild(Content); }

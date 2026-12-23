@@ -39,6 +39,8 @@ struct FEvoTimeCurve
 {
 	TArray<FVector2f> Points;	// time, value
 	FLinearColor Colour = FLinearColor::White;
+	/** Of the ground under it, and how much it shows. */
+	FLinearColor Ground = FLinearColor::White;
 	float Fill = 0.12f;
 	float Thickness = 2.f;
 };
@@ -48,6 +50,8 @@ struct FEvoTimeTick
 {
 	float Time = 0.f;
 	FText Text;
+	/** A season, not a year. */
+	bool bLight = false;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoMomentPicked, int32, Id);

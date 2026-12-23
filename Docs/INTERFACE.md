@@ -404,7 +404,7 @@ Pièges :
       propriétaire donné le 22/12/2026)*
 - [x] 2.2 Les noms, puis la fiche de l'animal et ses quatre onglets.
 - [x] 2.3 La frise du temps et la fiche de l'espèce.
-- [ ] 2.4 L'arbre de la vie.
+- [x] 2.4 L'arbre de la vie.
 - [ ] 2.5 La comparaison ; vide, elle propose de poser les colonies jumelles.
 - [ ] 2.6 Clore.
 
@@ -438,6 +438,15 @@ pression, morts par cause, confort, santé et parasites, terres et couches, trav
 (`OpenPage`, `GetBackName`), la croix rend le monde. Contrôles : `-Checks interface_kind`, `evo.Kind most|root|daughter|parent|extinct|hunter|<id>|same [numbers|words] [middle|end]`.
 *Règles choisies :* une phrase dit ce qui est mesuré (« Herbe : il en reste peu », « 9 Rakoumi rôdent autour d'eux »), jamais une cause supposée. Neuf moments au plus sur une courbe, les plus forts, un seul de chaque sorte par période. Le mot à côté
 d'un trait dit le chemin parcouru (« un peu », « nettement », « beaucoup »), car son nom dit déjà l'état d'aujourd'hui. Une espèce disparue est grise, avec le corps du dernier que les registres ont gardé.
+
+*Fait (2.4) :* l'arbre d'une lignée, couché dans le temps (`UEvoTreeOfLife`, page `WBP_LineagePage`) : une branche par espèce, épaisse selon leur nombre, coupée par une croix là où le dernier est mort, avec les années (et les saisons
+quand il y a peu d'années), ce qui a séparé une fille de sa mère, et le nom des vivantes au bout. À chaque instant les vivantes se partagent la hauteur à parts égales, dans un ordre fixé pour toujours : aucune branche n'en croise une autre
+(200 arbres au hasard, 4 231 espèces, 0 croisement ; 0,06 ms), donc ni défilement ni regroupement. Un clic éclaire le chemin d'une espèce, un second ouvre sa fiche ; un portrait par lignée en haut, trois filtres à droite. En dessous, trois formes
+photographiées à la même échelle : la première de la lignée, celle qui en dit le plus entre les deux (‹ › parcourent toutes celles que les registres ont gardées), aujourd'hui ; entre elles, ce qui a changé. « Comparer à une autre espèce » en met une
+autre à gauche. « Montrer les chiffres » : générations, distances et tous les gènes des trois formes. Une naissance d'espèce ouvre cette page, avec la mère à gauche, en attendant la scène du lot 5. L'ancienne galerie et ses profils en 2D n'existent plus.
+Contrôles : `-Checks interface_tree` (`evo.CheckUI treelayout|lifetree|reference`), `evo.Tree most|daughter|extinct|<id>|same [all|living|gone] [numbers|words]`.
+*Règles choisies :* « Une montagne a coupé le troupeau » devient « Une barrière », car le jeu ne sait pas si c'est un relief ou la mer. Le gène qui diffère le plus entre deux espèces est dit comme un fait (« grandes oreilles d'un côté »), jamais comme
+la cause. Le journal disait « un groupe vit dans les arbres, l'autre au sol » pour toute séparation écologique : corrigé.
 
 ### Lot 3 : le livre
 

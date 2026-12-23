@@ -10,6 +10,7 @@
 #include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoLineagePageWidget.h"
 #include "UI/EvoNames.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoPortraitDisc.h"
@@ -200,6 +201,112 @@ namespace EvoPageTests
 		if (S->Name.ToString() != Real.ToString()) { Why += TEXT("its name is lost; "); }
 	}
 
+	/** Two hundred trees at random, one to sixty species: every living species has its place, and no branch ever crosses another. */
+	static void CheckTreeLayout(FString& Why)
+	{
+		FRandomStream Draw(20261223);
+		int32 Crossings = 0, Species = 0;
+		double Slowest = 0.;
+		for (int32 Case = 0; Case < 200; ++Case)
+		{
+			const int32 Num = 1 + Draw.RandHelper(60);
+			TArray<FEvoBranch> All;
+			for (int32 I = 0; I < Num; ++I)
+			{
+				// A daughter is born of someone who lives then, and at most eighteen live together.
+				const float Born = I == 0 ? 0.f : 3000.f * I / Num + Draw.FRandRange(0.f, 20.f);
+				TArray<int32> Living;
+				for (int32 K = 0; K < All.Num(); ++K) { if (All[K].End < 0.f || All[K].End > Born) { Living.Add(K); } }
+				if (I > 0 && (Living.IsEmpty() || Living.Num() >= 18)) { continue; }
+				FEvoBranch& One = All.AddDefaulted_GetRef();
+				One.SpeciesId = I;
+				One.Parent = I == 0 ? INDEX_NONE : Living[Draw.RandHelper(Living.Num())];
+				One.Born = Born;
+				One.End = Draw.FRand() < 0.45f ? Born + Draw.FRandRange(30.f, 1500.f) : -1.f;
+				if (One.End > 3100.f) { One.End = -1.f; }
+			}
+			FEvoTreeLayout Layout;
+			Layout.From = 0.f;
+			Layout.Now = 3200.f;
+			const double Before = FPlatformTime::Seconds();
+			Layout.Build(All);
+			Slowest = FMath::Max(Slowest, FPlatformTime::Seconds() - Before);
+			Species += All.Num();
+			if (Layout.Order.Num() != All.Num()) { Why += FString::Printf(TEXT("tree %d forgets a species; "), Case); }
+			for (float X = Layout.X0; X <= Layout.GetRight(); X += 7.f)
+			{
+				const float Time = Layout.ToTime(X);
+				float Last = -1.e6f;
+				for (const int32 I : Layout.Order)
+				{
+					if (All[I].Born > Time || (All[I].End >= 0.f && All[I].End < Time)) { continue; }
+					const float Y = Layout.GetY(I, X);
+					Crossings += Y < Last - 0.01f;
+					if (Y < Layout.Top - 0.5f || Y > Layout.Top + Layout.Height + 0.5f) { Why += FString::Printf(TEXT("tree %d leaves its frame; "), Case); X = 1.e6f; break; }
+					Last = Y;
+				}
+			}
+		}
+		if (Crossings > 0) { Why += FString::Printf(TEXT("%d crossings; "), Crossings); }
+		UE_LOG(LogEvolution, Display, TEXT("  tree: 200 trees, %d species, %d crossings, %.2f ms at most"), Species, Crossings, 1000. * Slowest);
+	}
+
+	/** The tree of life on the screen: every species of the lineage once, its dates, a name for each of the living, forms at one scale, words on nothing else. */
+	static void CheckTree(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	{
+		UEvoLineagePageWidget& Page = *Hud.GetLineagePage();
+		const FEvoSpecies* S = Sim.FindSpecies(Page.GetSpecies());
+		if (!Page.IsOpen() || !S) { Why = TEXT("no tree on screen"); return; }
+		const uint32 Before = Sim.ComputeStateChecksum();
+		Page.RefreshNow();
+		if (Before != Sim.ComputeStateChecksum()) { Why += TEXT("reading changed the world; "); }
+		const TArray<FEvoBranch>& Branches = Page.GetTree()->GetBranches();
+		int32 Expected = 0, Living = 0, Named = 0;
+		for (const FEvoSpecies& One : Sim.GetAllSpecies())
+		{
+			if (One.LineageId != S->LineageId) { continue; }
+			++Expected;
+			const FEvoBranch* B = Branches.FindByPredicate([&One](const FEvoBranch& Other) { return Other.SpeciesId == One.Id; });
+			if (!B) { continue; }
+			Living += !One.bExtinct;
+			if (FMath::Abs(B->Born - One.FoundedTime) > 0.1f || (B->End < 0.f) == One.bExtinct || (One.bExtinct && FMath::Abs(B->End - One.ExtinctTime) > 0.2f)) { Why += FString::Printf(TEXT("%s has other dates; "), *One.Name.ToString()); }
+		}
+		if (Branches.Num() != Expected) { Why += FString::Printf(TEXT("%d branches for %d species; "), Branches.Num(), Expected); }
+		for (int32 I = 0; I < 18; ++I)
+		{
+			if (!IsShown(Page.GetWidgetFromName(*FString::Printf(TEXT("RowBox%d"), I)))) { continue; }
+			++Named;
+			if (Said(Page, FString::Printf(TEXT("RowName%d"), I)).IsEmpty()) { Why += TEXT("a branch without a name; "); }
+		}
+		if (Named != FMath::Min(Living, 18)) { Why += FString::Printf(TEXT("%d names for %d living species; "), Named, Living); }
+		if (Page.GetNumForms() < 1 || Page.GetNumForms() > 3) { Why += TEXT("no form of the lineage; "); }
+		int32 Shown = 0;
+		for (int32 I = 0; I < 3; ++I)
+		{
+			const auto* Form = Cast<UEvoFigure>(Page.GetWidgetFromName(*FString::Printf(TEXT("Form%d"), I)));
+			if (!IsShown(Form)) { continue; }
+			++Shown;
+			if (!Form->IsShown()) { Why += FString::Printf(TEXT("form %d is not there; "), I); }
+			if (Said(Page, FString::Printf(TEXT("FormDate%d"), I)).IsEmpty()) { Why += TEXT("a form without a date; "); }
+		}
+		if (!Page.HasNumbers() && Shown != Page.GetNumForms()) { Why += FString::Printf(TEXT("%d forms shown of %d; "), Shown, Page.GetNumForms()); }
+		if (Page.HasNumbers())
+		{
+			int32 Rows = 0;
+			for (int32 Block = 0; Block < 3; ++Block) { TArray<FString> Side; Said(Page, FString::Printf(TEXT("TraitNames%d"), Block)).ParseIntoArray(Side, TEXT("\n"), false); Rows += Side.Num(); }
+			if (Rows != Sim.GetGenomeConfig()->NumGenes() + Sim.GetGenomeConfig()->NumModules() + 1) { Why += FString::Printf(TEXT("%d lines of numbers; "), Rows); }
+		}
+		if (Page.GetTree()->GetNumTriangles() < 20 * Branches.Num()) { Why += FString::Printf(TEXT("the branches are not drawn (%d triangles); "), Page.GetTree()->GetNumTriangles()); }
+		const TArray<FSlateRect> Words = Page.GetTree()->GetWords();
+		for (int32 I = 0; I < Words.Num(); ++I) { for (int32 K = 0; K < I; ++K) { if (FSlateRect::DoRectanglesIntersect(Words[I], Words[K])) { Why += TEXT("words over words on the tree; "); } } }
+		if (Said(Page, TEXT("StoryText")).IsEmpty() || Said(Page, TEXT("HeadingText")).IsEmpty()) { Why += TEXT("nothing is told; "); }
+		if ((Branches.Num() == 1) != IsShown(Page.GetWidgetFromName(TEXT("LonelyText")))) { Why += TEXT("a lonely species is not told; "); }
+		FString Told;
+		for (const FEvoBranch& B : Branches) { Told += FString::Printf(TEXT("%s %.0f-%.0f s (%s / %s%s%s), "), *B.Name.ToString(), B.Born, B.End < 0.f ? Sim.GetSimTime() : B.End, *B.SplitTitle.ToString(), *B.SplitLine.ToString(), B.EndLine.IsEmpty() ? TEXT("") : TEXT(" †"), *B.EndLine.ToString()); }
+		UE_LOG(LogEvolution, Display, TEXT("  tree: %d species, %d alive, %d words written, %d forms: %s"), Branches.Num(), Living, Words.Num(), Page.GetNumForms(), *Page.Read().Replace(TEXT("\n"), TEXT(" | ")).Left(700));
+		UE_LOG(LogEvolution, Display, TEXT("  tree, branches: %s"), *Told);
+	}
+
 	bool Run(const TArray<FString>& Args, UEvoHUDWidget& Hud, FString& Why)
 	{
 		const FString Mode = Args.IsEmpty() ? FString() : Args[0];
@@ -208,6 +315,28 @@ namespace EvoPageTests
 		if (Mode == TEXT("sheet")) { CheckSheet(*Sim, Hud, Why); }
 		else if (Mode == TEXT("kind")) { CheckKind(*Sim, Hud, Why); }
 		else if (Mode == TEXT("naming")) { CheckNaming(*Sim, Hud, Why); }
+		else if (Mode == TEXT("lifetree")) { CheckTree(*Sim, Hud, Why); }
+		else if (Mode == TEXT("treelayout")) { CheckTreeLayout(Why); }
+		else if (Mode == TEXT("reference"))
+		{
+			// Another species on the left: picked in the tree, and given back.
+			UEvoLineagePageWidget& Page = *Hud.GetLineagePage();
+			const TArray<FEvoBranch>& Branches = Page.GetTree()->GetBranches();
+			if (!Page.IsOpen() || Branches.Num() < 2) { Why = TEXT("needs a tree of two species at least"); }
+			else
+			{
+				const int32 Other = Branches[0].SpeciesId == Page.GetSpecies() ? Branches[1].SpeciesId : Branches[0].SpeciesId, Kept = Page.GetSpecies();
+				auto Pick = [&Page](int32 Id) { const_cast<UEvoTreeOfLife*>(Page.GetTree())->OnPicked.Broadcast(Id); };
+				Page.HandleOther();
+				if (!Page.GoBack()) { Why += TEXT("Escape does not give up; "); }
+				Page.HandleOther();
+				Pick(Other);
+				if (Page.GetReference() != Other || Page.GetSpecies() != Kept) { Why += TEXT("the species picked is not on the left; "); }
+				if (!Said(Page, TEXT("StoryText")).Contains(Sim->FindSpecies(Other)->Name.ToString())) { Why += TEXT("it is not named; "); }
+				Page.HandleOther();
+				if (Page.GetReference() != INDEX_NONE) { Why += TEXT("the first ones do not come back; "); }
+			}
+		}
 		else if (Mode == TEXT("back"))
 		{
 			// Where the way back leads: "back planet", or the name of the page before.
@@ -243,6 +372,30 @@ namespace EvoPageTests
 		else { return false; }
 		return true;
 	}
+
+	/** Opens the tree of life (captures). */
+	static FAutoConsoleCommandWithWorldAndArgs TreeCommand(TEXT("evo.Tree"), TEXT("evo.Tree most|daughter|extinct|root|<id>|same [all|living|gone] [numbers|words]: tree of life on a species"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			auto* Player = PlayerOf(World);
+			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
+			if (!Hud || !Sim || !Sim->HasWorld() || Args.IsEmpty()) { return; }
+			int32 Subject = Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : Args[0] == TEXT("same") ? Hud->GetLineagePage()->GetSpecies() : INDEX_NONE;
+			float Best = -1.f;
+			for (const FEvoSpecies& S : Sim->GetAllSpecies())
+			{
+				const float Score = Args[0] == TEXT("most") && !S.bExtinct ? S.Population : Args[0] == TEXT("daughter") && !S.bExtinct ? 1000.f * S.LineageDepth + S.Population : Args[0] == TEXT("extinct") && S.bExtinct ? S.PeakPopulation : Args[0] == TEXT("root") && S.ParentSpeciesId == INDEX_NONE ? 1.f : -1.f;
+				if (Score > Best) { Best = Score; Subject = S.Id; }
+			}
+			if (!Sim->FindSpecies(Subject)) { UE_LOG(LogEvolution, Error, TEXT("evo.Tree: no species like that")); return; }
+			if (Args[0] != TEXT("same")) { Hud->ShowLineage(Subject); }
+			for (int32 I = 1; I < Args.Num(); ++I)
+			{
+				if (Args[I] == TEXT("numbers") || Args[I] == TEXT("words")) { Hud->GetLineagePage()->SetNumbers(Args[I] == TEXT("numbers")); }
+				else { Hud->GetLineagePage()->SetFilter(Args[I] == TEXT("living") ? EEvoTreeFilter::Living : Args[I] == TEXT("gone") ? EEvoTreeFilter::Gone : EEvoTreeFilter::All); }
+			}
+		}));
 
 	/** Opens the page of a species (captures). */
 	static FAutoConsoleCommandWithWorldAndArgs KindCommand(TEXT("evo.Kind"), TEXT("evo.Kind most|root|daughter|parent|extinct|hunter|<id>|same [numbers|words] [middle|end]: page of a species; root: the first one of the planet; daughter: the living one with the longest lineage; parent: the one with the most daughters"),

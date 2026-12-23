@@ -29,6 +29,9 @@ struct FEvoAsset
  */
 namespace EvoTraitWords
 {
+	/** A gene that decides what a body eats. */
+	bool IsDiet(FName Id);
+
 	/** False when this gene, at this end of its range, has no name of its own. */
 	bool Find(const UEvoSimulationSubsystem& Simulation, FName Id, bool bHigh, FEvoAsset& Out);
 

@@ -6,6 +6,7 @@
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoIdButton.h"
 #include "UI/EvoNames.h"
+#include "UI/EvoPageText.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTell.h"
 #include "UI/EvoTimeline.h"
@@ -31,18 +32,7 @@
 
 bool UEvoAnimalPageWidget::bNumbers = false;
 
-namespace
-{
-	FText Rounded(float Value, int32 Digits = 1)
-	{
-		FNumberFormattingOptions Options;
-		Options.MinimumFractionalDigits = Options.MaximumFractionalDigits = Digits;
-		return FText::AsNumber(Value, &Options);
-	}
-	FText Lines(const TArray<FText>& Parts) { return FText::Join(FText::FromString(TEXT("\n")), Parts); }
-	FText Dots(const TArray<FText>& Parts) { return FText::Join(FText::FromString(TEXT(" · ")), Parts); }
-	FText Commas(const TArray<FText>& Parts) { return FText::Join(LOCTEXT("Comma", ", "), Parts); }
-}
+using namespace EvoPageText;
 
 void UEvoAnimalPageWidget::NativeConstruct()
 {

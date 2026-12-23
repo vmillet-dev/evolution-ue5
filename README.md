@@ -197,6 +197,10 @@ proche passe à l’autre fiche. **Montrer les chiffres** donne le détail, jusq
 grands moments de leur histoire, ce qui pèse sur eux, ce qu’ils mangent, ce qui a changé depuis le premier jour. Le crayon
 change leur nom ; **Les trouver** mène au troupeau.
 
+**L’arbre de la vie.** **Leur lignée** montre toute la famille couchée dans le temps : une branche par espèce, épaisse
+selon leur nombre, coupée là où le dernier est mort. En dessous, trois animaux à la même échelle disent comment ils
+ont changé.
+
 **Les lentilles.** 37 cartes en quatre familles colorent la planète : terrain, à manger, animaux, air.
 La légende donne les bornes de l’échelle et, pour la température ou l’humidité, ce que chaque espèce
 supporte. Survolez un lieu : une phrase, trois jauges, ce qu’on y mange et qui pourrait y vivre. **H** passe à la

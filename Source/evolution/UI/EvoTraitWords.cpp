@@ -64,12 +64,13 @@ namespace
 	{
 		return Id == TEXT("Fur") || Id == TEXT("ColdTolerance") ? FName(TEXT("Coat")) : Id == TEXT("TailLength") ? FName(TEXT("Tail")) : Id;
 	}
-	/** Below 15 % the genes of the diets change nothing. */
-	bool IsDiet(FName Id)
-	{
-		static const TSet<FName> Diets = { TEXT("FruitDiet"), TEXT("Scavenging"), TEXT("Browsing"), TEXT("Insectivory"), TEXT("Granivory"), TEXT("Lichenivory"), TEXT("Fungivory"), TEXT("Succulence"), TEXT("Algivory") };
-		return Diets.Contains(Id);
-	}
+}
+
+/** Below 15 % these genes change nothing. */
+bool EvoTraitWords::IsDiet(FName Id)
+{
+	static const TSet<FName> Diets = { TEXT("FruitDiet"), TEXT("Scavenging"), TEXT("Browsing"), TEXT("Insectivory"), TEXT("Granivory"), TEXT("Lichenivory"), TEXT("Fungivory"), TEXT("Succulence"), TEXT("Algivory") };
+	return Diets.Contains(Id);
 }
 
 bool EvoTraitWords::Find(const UEvoSimulationSubsystem& Simulation, FName Id, bool bHigh, FEvoAsset& Out)

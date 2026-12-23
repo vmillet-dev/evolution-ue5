@@ -11,6 +11,7 @@
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoIdButton.h"
+#include "UI/EvoLineagePageWidget.h"
 #include "UI/EvoSpeciesPageWidget.h"
 #include "UI/EvoTimeline.h"
 
@@ -76,13 +77,14 @@ namespace
 	}
 
 	/** One line that shrinks when its room is too narrow, never cut. */
-	USizeBox* Shrinks(FEvoGlass& W, const TCHAR* Name, UWidget* Content)
+	USizeBox* Shrinks(FEvoGlass& W, const TCHAR* Name, UWidget* Content, float Most = 0.f)
 	{
 		UScaleBox* Scale = W.Make<UScaleBox>();
 		Scale->SetStretch(EStretch::ScaleToFit);
 		Scale->SetStretchDirection(EStretchDirection::DownOnly);
 		if (UScaleBoxSlot* Inside = Cast<UScaleBoxSlot>(Scale->AddChild(Content))) { Inside->SetHorizontalAlignment(HAlign_Left); Inside->SetVerticalAlignment(VAlign_Center); }
 		USizeBox* Box = W.Make<USizeBox>(Name);
+		if (Most > 0.f) { Box->SetMaxDesiredWidth(Most); }
 		Box->AddChild(Scale);
 		return Box;
 	}
@@ -544,6 +546,111 @@ void FEvoContentBuilder::BuildPages()
 			F::AddV(All, Table, FMargin(0, 0, 0, 20));
 			Scroll->AddChild(All);
 			FEvoGlass::At(Told, Scroll, Edge, 394.f, Inside + 14.f, Body - 394.f);
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+
+	// ---------------------------------------------------------------- Tree of life (board "FicheLignee")
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_LineagePage")), UEvoLineagePageWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			Backdrop(W, Root, 0.93f, 9.f);
+
+			// ---- Its name, the lineages of the planet, what is shown
+			auto* Head = W.Make<UHorizontalBox>();
+			F::AddH(Head, W.PressSign(TEXT("BackButton"), TEXT("Back"), 28.f, EEvoButtonLook::Quiet, 52.f), FMargin(0, 0, 14, 0));
+			F::AddH(Head, Shrinks(W, nullptr, W.Say(TEXT("HeadingText"), LOCTEXT("TreeOfLife", "The tree of life"), 46.f, S.Ivory), 940.f), FMargin(0, 0, 40, 0));
+			for (int32 I = 0; I < 8; ++I) { F::AddH(Head, W.Size(PressId(W, *Numbered(TEXT("Root"), I), W.Portrait(*Numbered(TEXT("RootDisc"), I), 52.f)), 52.f, 52.f, *Numbered(TEXT("RootBox"), I)), FMargin(0, 0, 8, 0)); }
+			F::AddCanvas(Root, W.Size(Head, 0.f, 70.f), LeftTop, FVector2D(0.f, 0.f), FMargin(50.f, 35.f, 0.f, 0.f), true);
+			auto* Filters = W.Make<UHorizontalBox>();
+			const FText Kinds[] = { LOCTEXT("FilterAll", "All"), LOCTEXT("FilterLiving", "Living"), LOCTEXT("FilterGone", "Gone") };
+			for (int32 I = 0; I < 3; ++I) { F::AddH(Filters, PageTab(W, I, Kinds[I], 46.f, 20.f, TEXT("Filter"))); }
+			F::AddCanvas(Root, Filters, RightTop, FVector2D(1.f, 0.f), FMargin(-38.f, 47.f, 0.f, 0.f), true);
+
+			// ---- The tree, the portrait of its root, and the names of the living at the end of their branch
+			F::AddCanvas(Root, W.Make<UEvoTreeOfLife>(TEXT("Tree")), FAnchors(0.f, 0.f, 1.f, 0.f), FVector2D(0.f, 0.f), FMargin(0.f, 140.f, 0.f, 530.f), false);
+			F::AddCanvas(Root, W.Portrait(TEXT("RootPortrait"), 76.f), LeftTop, FVector2D(0.5f, 0.5f), FMargin(114.f, 400.f, 0.f, 0.f), true);
+			for (int32 I = 0; I < 18; ++I)
+			{
+				auto* Row = W.Make<UHorizontalBox>();
+				F::AddH(Row, W.Size(W.Portrait(*Numbered(TEXT("RowDisc"), I), 70.f), 70.f, 70.f, *Numbered(TEXT("RowSize"), I)), FMargin(0, 0, 18, 0));
+				auto* Words = W.Make<UVerticalBox>();
+				F::AddV(Words, Shrinks(W, nullptr, W.Say(*Numbered(TEXT("RowName"), I), FText::GetEmpty(), 24.f, S.Ivory, Weight::Medium), 300.f), FMargin(0.f), HAlign_Left);
+				F::AddV(Words, W.Say(*Numbered(TEXT("RowCount"), I), FText::GetEmpty(), S.Label, S.Quiet), FMargin(0, -2, 0, 0), HAlign_Left);
+				F::AddH(Row, Words);
+				USizeBox* Box = W.Make<USizeBox>(*Numbered(TEXT("RowBox"), I));
+				Box->AddChild(PressId(W, *Numbered(TEXT("Row"), I), Row, EEvoButtonLook::Quiet, FMargin(6.f, 0.f, 12.f, 0.f)));
+				F::AddCanvas(Root, Box, LeftTop, FVector2D(0.f, 0.5f), FMargin(1494.f, 200.f, 0.f, 0.f), true);
+			}
+			UTextBlock* Lonely = W.Say(TEXT("LonelyText"), LOCTEXT("Lonely", "Only one species here so far. A herd splits when a barrier, a climate or a food keeps some of them apart for long."), 20.f, S.Quiet, Weight::Regular, ETextJustify::Left, 620.f);
+			F::AddCanvas(Root, Lonely, LeftTop, FVector2D(0.f, 0.f), FMargin(200.f, 470.f, 0.f, 0.f), true);
+
+			// ---- Below: how it became what it is
+			UCanvasPanel* Strip = W.Make<UCanvasPanel>();
+			F::AddCanvas(Root, Strip, FAnchors(0.f, 1.f, 1.f, 1.f), FVector2D(0.f, 1.f), FMargin(0.f, 0.f, 0.f, 391.f), false);
+			UBorder* Ground = W.Make<UBorder>();
+			Ground->SetBrush(UEvoUIStyle::MakeBox(FLinearColor::FromSRGBColor(FColor(0x1A, 0x30, 0x35)), 0.f));
+			F::AddCanvas(Strip, Ground, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Strip, W.Bar(nullptr, 10.f, 1.f, S.Line), FAnchors(0.f, 0.f, 1.f, 0.f), FVector2D(0.f, 0.f), FMargin(0.f, 0.f, 0.f, 1.f), false);
+			UCanvasPanel* Stage = W.Make<UCanvasPanel>(TEXT("FormPart"));
+			F::AddCanvas(Strip, Stage, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Stage, W.Bar(nullptr, 10.f, 1.f, S.Line), FAnchors(0.f, 1.f, 1.f, 1.f), FVector2D(0.f, 1.f), FMargin(0.f, -62.f, 0.f, 1.f), false);
+			const FAnchors LeftBottom(0.f, 1.f);
+			const float Centres[] = { 285.f, 925.f, 1585.f };
+			for (int32 I = 0; I < 3; ++I) { F::AddCanvas(Stage, W.Figure(*Numbered(TEXT("Form"), I), 430.f, EEvoPicture::Form), LeftBottom, FVector2D(0.5f, 1.f), FMargin(Centres[I], -32.f, 0.f, 0.f), true); }
+			for (int32 I = 0; I < 3; ++I)
+			{
+				auto* Date = W.Make<UHorizontalBox>();
+				if (I == 1) { F::AddH(Date, W.PressSign(TEXT("OlderButton"), TEXT("Back"), 20.f, EEvoButtonLook::Quiet, 36.f)); }
+				F::AddH(Date, W.Say(*Numbered(TEXT("FormDate"), I), FText::GetEmpty(), 20.f, S.Ivory), FMargin(8, 0));
+				if (I == 1) { F::AddH(Date, W.PressSign(TEXT("NewerButton"), TEXT("Next"), 20.f, EEvoButtonLook::Quiet, 36.f)); }
+				F::AddCanvas(Stage, W.Size(Date, 0.f, 40.f, *Numbered(TEXT("DateBox"), I)), LeftBottom, FVector2D(0.5f, 1.f), FMargin(Centres[I], -10.f, 0.f, 0.f), true);
+			}
+			for (int32 I = 0; I < 2; ++I)
+			{
+				auto* Change = W.Make<UVerticalBox>();
+				F::AddV(Change, W.Say(*Numbered(TEXT("ChangeText"), I), FText::GetEmpty(), 20.f, S.Ivory, Weight::Regular, ETextJustify::Center, 250.f), FMargin(0, 0, 0, 8), HAlign_Center);
+				UOverlay* Arrow = W.Make<UOverlay>();
+				FEvoGlass::Put(Arrow, W.Bar(nullptr, 10.f, 2.f, S.Glacier), HAlign_Fill, VAlign_Center, FMargin(0, 0, 7, 0));
+				FEvoGlass::Put(Arrow, W.Sign(nullptr, TEXT("Next"), 24.f, S.Glacier), HAlign_Right, VAlign_Center);
+				F::AddV(Change, W.Size(Arrow, 218.f, 24.f), FMargin(0.f), HAlign_Center);
+				USizeBox* Box = W.Make<USizeBox>(*Numbered(TEXT("ChangeBox"), I));
+				Box->AddChild(Change);
+				F::AddCanvas(Stage, Box, LeftBottom, FVector2D(0.5f, 1.f), FMargin(I ? 1254.f : 609.f, -150.f, 0.f, 0.f), true);
+			}
+			// Or every gene of the three.
+			UScrollBox* Numbers = W.Make<UScrollBox>(TEXT("NumberPart"));
+			auto* Blocks = W.Make<UHorizontalBox>();
+			for (int32 Block = 0; Block < 3; ++Block)
+			{
+				auto* One = W.Make<UHorizontalBox>();
+				auto Column = [&](const TCHAR* BoxName, const TCHAR* HeadName, const TCHAR* Name, float Wide, const FLinearColor& Colour)
+				{
+					auto* Stack = W.Make<UVerticalBox>();
+					F::AddV(Stack, W.Size(W.Say(HeadName, FText::GetEmpty(), 16.f, S.Glacier, Weight::Regular, HeadName ? ETextJustify::Right : ETextJustify::Left), 0.f, 26.f), FMargin(0, 0, 0, 2));
+					UTextBlock* List = W.Say(Name, FText::GetEmpty(), 16.f, Colour, Weight::Regular, HeadName ? ETextJustify::Right : ETextJustify::Left);
+					List->SetLineHeightPercentage(0.86f);
+					F::AddV(Stack, List);
+					F::AddH(One, Wide > 0.f ? static_cast<UWidget*>(W.Size(Stack, Wide, 0.f, BoxName)) : Stack, FMargin(0.f), Wide <= 0.f, VAlign_Top);
+				};
+				Column(nullptr, nullptr, *Numbered(TEXT("TraitNames"), Block), 0.f, S.Ivory);
+				for (int32 Form = 0; Form < 3; ++Form) { Column(*FString::Printf(TEXT("TraitColumn%d_%d"), Block, Form), *FString::Printf(TEXT("TraitHead%d_%d"), Block, Form), *FString::Printf(TEXT("TraitValues%d_%d"), Block, Form), 114.f, Form == 2 ? S.Ivory : S.Quiet); }
+				F::AddH(Blocks, One, FMargin(Block ? 48 : 0, 0, 0, 0), true, VAlign_Top);
+			}
+			Numbers->AddChild(Blocks);
+			F::AddCanvas(Strip, Numbers, Everywhere, FVector2D(0.f, 0.f), FMargin(76.f, 62.f, 64.f, 4.f), false);
+			auto* Bar = W.Make<UHorizontalBox>();
+			F::AddH(Bar, Shrinks(W, TEXT("StoryFrame"), W.Say(TEXT("StoryText"), FText::GetEmpty(), 28.f, S.Ivory, Weight::Medium)), FMargin(0, 0, 24, 0));
+			F::AddH(Bar, W.Say(TEXT("StoryNote"), FText::GetEmpty(), S.Label, S.Quiet), FMargin(0, 5, 0, 0));
+			F::AddH(Bar, W.Make<USizeBox>(), FMargin(0.f), true);
+			F::AddH(Bar, W.PressText(TEXT("OtherButton"), FText::GetEmpty(), EEvoButtonLook::Quiet, 0.f, 44.f, 0.f, TEXT("OtherText")), FMargin(0, 0, 4, 0));
+			F::AddH(Bar, W.PressText(TEXT("PageButton"), LOCTEXT("TheirPage", "Their page"), EEvoButtonLook::Line, 0.f, 44.f), FMargin(0, 0, 12, 0));
+			F::AddH(Bar, NumbersBox(W, LOCTEXT("ShowNumbers", "Show the numbers")));
+			F::AddCanvas(Strip, Bar, FAnchors(0.f, 0.f, 1.f, 0.f), FVector2D(0.f, 0.f), FMargin(76.f, 10.f, 44.f, 48.f), false);
 			W.SetRoot(Root);
 			W.Finish();
 		}

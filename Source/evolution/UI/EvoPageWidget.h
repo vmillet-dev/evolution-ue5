@@ -31,7 +31,7 @@ public:
 	virtual FText GetPageName() const { return FText::GetEmpty(); }
 
 	/** Where an announcement may pass over the page: beside its way back. */
-	float GetBannerLeft() const { return BackButton ? 236.f : 24.f; }
+	virtual float GetBannerLeft() const { return BackButton ? 236.f : 24.f; }
 
 	/** Escape, before the page itself closes: true when something in it was closed instead. */
 	virtual bool GoBack() { return false; }

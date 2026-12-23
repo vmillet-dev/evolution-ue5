@@ -5,7 +5,6 @@
 #include "EvoWidgetFactory.h"
 
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoLineageWidget.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoNewGameWidget.h"
 #include "Components/Spacer.h"
@@ -80,55 +79,6 @@ void FEvoContentBuilder::BuildWidgets()
 		if (W.IsNew())
 		{
 			W.SetRoot(W.TextButton(TEXT("Button"), LOCTEXT("ChoiceSample", "Map"), 11, EvoStyle::ButtonBackground, TEXT("Label")));
-			W.Finish();
-		}
-	}
-
-	{
-		F W(PathOf(TEXT("WBP_Lineage")), UEvoLineageWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UBorder* Panel = W.Panel(TEXT("Frame"), FMargin(20.f), FLinearColor(0.009f, 0.032f, 0.035f, 0.985f));
-			auto* Box = W.Make<UVerticalBox>();
-			auto* Header = W.Make<UHorizontalBox>();
-			F::AddH(Header, W.Text(TEXT("Heading"), FText::GetEmpty(), 19, Accent, true, ETextJustify::Left, 740), FMargin(0.f), true);
-			F::AddH(Header, W.TextButton(TEXT("CloseButton"), LOCTEXT("CloseGallery", "Close"), 12));
-			F::AddV(Box, Header);
-			F::AddV(Box, W.Text(TEXT("Reason"), FText::GetEmpty(), 13, TextMain, false, ETextJustify::Left, 730.f), FMargin(0, 7, 0, 14));
-
-			auto* Row = W.Make<UHorizontalBox>();
-			auto* Tree = W.Make<UVerticalBox>();
-			F::AddV(Tree, W.Text(nullptr, LOCTEXT("Tree", "SPECIES TREE"), 11, Gold, true));
-			F::AddV(Tree, W.Size(W.Make<UScrollBox>(TEXT("TreeList")), 224.f, 126.f), FMargin(0, 4));
-			F::AddH(Row, W.Size(Tree, 232.f, 0.f));
-			auto* Gallery = W.Make<UVerticalBox>();
-			auto* Labels = W.Make<UHorizontalBox>();
-			for (const TCHAR* Name : { TEXT("LeftLabel"), TEXT("MiddleLabel"), TEXT("RightLabel") })
-			{
-				F::AddH(Labels, W.Text(Name, FText::GetEmpty(), 11, TextMain, true, ETextJustify::Center, 213.f), FMargin(0), true);
-			}
-			F::AddV(Gallery, Labels);
-			F::AddV(Gallery, W.Size(W.Panel(TEXT("Portraits"), FMargin(0), FLinearColor(0.04f, 0.075f, 0.1f)), 0.f, 122.f), FMargin(0, 6));
-			F::AddH(Row, Gallery, FMargin(0.f), true);
-			F::AddV(Box, Row);
-			auto* Controls = W.Make<UHorizontalBox>();
-			F::AddH(Controls, W.TextButton(TEXT("PinButton"), LOCTEXT("Pin", "Pin as reference"), 11), FMargin(3), true);
-			F::AddH(Controls, W.TextButton(TEXT("OriginButton"), LOCTEXT("Origin", "First ancestor"), 11), FMargin(3), true);
-			F::AddH(Controls, W.TextButton(TEXT("OlderButton"), LOCTEXT("Older", "< Older form"), 11), FMargin(3), true);
-			F::AddH(Controls, W.TextButton(TEXT("NewerButton"), LOCTEXT("Newer", "Newer form >"), 11), FMargin(3), true);
-			F::AddV(Box, Controls, FMargin(0, 4, 0, 10));
-
-			auto* Table = W.Make<UHorizontalBox>();
-			F::AddH(Table, W.Size(W.Text(TEXT("Traits"), FText::GetEmpty(), 12, TextDim), 232.f, 0.f));
-			for (const TCHAR* Name : { TEXT("LeftValues"), TEXT("MiddleValues"), TEXT("RightValues") })
-			{
-				F::AddH(Table, W.Text(Name, FText::GetEmpty(), 12, Accent, false, ETextJustify::Center), FMargin(0), true);
-			}
-			auto* Scroll = W.Make<UScrollBox>();
-			Scroll->AddChild(Table);
-			F::AddV(Box, W.Size(Scroll, 0, 158));
-			Panel->SetContent(Box);
-			W.SetRoot(W.Size(Panel, 940.f, 0.f));
 			W.Finish();
 		}
 	}
