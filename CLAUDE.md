@@ -280,7 +280,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Pages: `UEvoPageWidget` (the whole screen over the world out of focus, edges of the HUD hidden, time goes on; `UEvoHUDWidget::GetPages`), trees in `EvoPagesBuilder.cpp`, numbered widgets read by `Named<T>("Need", 0)`.
   Sheet of an animal: `UEvoAnimalPageWidget` (four tabs, "Show the numbers" for everything the experts want), opened by `UEvoHUDWidget::ShowAnimal`. Names of the animals: `EvoNames::Of` (from the number, never saved). What a gene
   brings and costs, in words: `EvoTraitWords` (a new gene or module needs an entry). What it does, how it died: `EvoTell::Doing` / `Death`. `UEvoTimeline`: the line of time of every page. Checks `-Checks interface_sheet`, `evo.Sheet`;
-  cost `interface_sheet_cost.txt`. `evo.CheckUI geometry` reads an open page word by word (cut, out of the screen, over other words).
+  cost of every page `interface_pages_cost.txt`. Page of a species: `UEvoSpeciesPageWidget` (`ShowSpecies`), its words (origin, weights, meals, moments on a curve, years) in `EvoSpeciesTell`, checks `-Checks interface_kind`, `evo.Kind`.
+  Pages open one another through `UEvoHUDWidget::OpenPage`: Escape or `BackButton` goes back one step (`GetBackName`), `CloseButton` returns to the world. `evo.CheckUI geometry` reads an open page word by word (cut, out of the screen, over other words).
   Pause: `UEvoPauseMenuWidget` (`AEvoPlayerController::OpenPauseMenu`, questions `EEvoPauseQuestion`), HUD hidden and world without colours behind it. `UEvoSaveSubsystem::SaveBefore` keeps the world before a transformation or a
   restart, `StartSwap` / `FinishSwap` exchange it with the world of now. Checks `-Checks interface_leave`.
   One capture per board of the first lot, in the same world: `-Checks interface_boards` (kept in `Docs/UI/Lot1`). After a change of the HUD: every `interface_*` suite and `ui.txt`, also with
@@ -433,7 +434,7 @@ Consequences:
   `FEvoFoodDriver` responses to cell quantities (tree cover, grass, temperature, humidity...; `ComputeFoodCapacity`),
   saved by Id like carcasses (missing in a save: filled to capacity). Hunting stays an archetype mechanism. Flora types
   with `FoodResource` show a stock (bones). Trait terms can have a `Threshold` (only the gene above it counts): the
-  grass penalties of the diet genes start at 0.15, so drift alone costs nothing. The page of the species in the book
+  grass penalties of the diet genes start at 0.15, so drift alone costs nothing. The page of the species
   shows the diet (energy share per food), the lineage profiles the diet organs (long head, snout, beak).
 - **Environment** (`Environment/`): `UEvoEnvironmentFactor` instanced objects listed in
   `UEvoSimulationConfig::EnvironmentFactors` (temperature, humidity, altitude, custom; max 8). Each fills a
@@ -489,7 +490,7 @@ Consequences:
   controller (Enhanced Input via `UEvoInputConfig`), `UEvoProjectSettings` (Project Settings > Game >
   Evolution: default data assets).
 - **UI**: `UEvoUserWidget` base + one C++ class per widget, layout entirely in `WBP_*`; lists built from
-  data use small widgets (`WBP_GeneBar`, `WBP_ChoiceButton`, `WBP_ToolTile`, `WBP_Pick`). `WBP_Lineage`
+  data use small widgets (`WBP_ChoiceButton`, `WBP_ToolTile`, `WBP_Pick`). `WBP_Lineage`
   (`UEvoLineageWidget`, child of the HUD, nodes from its `NodeClass`) shows the species tree, three side profiles
   painted in `NativePaint` from mean genomes (reference, ancestral form, current species) and the genes sorted by
   difference; the page of a species opens it, Escape closes it, and a major speciation opens it with the parent pinned.

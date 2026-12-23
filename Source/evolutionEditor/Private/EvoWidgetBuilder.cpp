@@ -10,8 +10,6 @@
 #include "UI/EvoNewGameWidget.h"
 #include "Components/Spacer.h"
 #include "Engine/Texture2D.h"
-#include "UI/EvoGeneBarWidget.h"
-#include "UI/EvoGraphWidget.h"
 #include "UI/EvoMainMenuWidget.h"
 
 #include "WidgetBlueprint.h"
@@ -75,34 +73,6 @@ void FEvoContentBuilder::BuildWidgets()
 	// The widgets read the style asset and its font; the pieces of the refreshed interface come first, the HUD is made of them.
 	BuildStyle();
 	BuildGlass();
-
-	// ---------------------------------------------------------------- Gene bar
-	{
-		F W(PathOf(TEXT("WBP_GeneBar")), UEvoGeneBarWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UVerticalBox* Box = W.Make<UVerticalBox>(TEXT("Root"));
-			UHorizontalBox* Header = W.Make<UHorizontalBox>(TEXT("Header"));
-			F::AddH(Header, W.Text(TEXT("NameText"), LOCTEXT("GeneSample", "Gene"), 11, TextMain, false, ETextJustify::Left, 108), FMargin(0.f), true);
-			F::AddH(Header, W.Text(TEXT("ValueText"), FText::AsCultureInvariant(TEXT("50%")), 12, TextDim, true));
-			F::AddV(Box, Header);
-			F::AddV(Box, W.Size(W.Bar(TEXT("Bar"), Accent), 0.f, 8.f), FMargin(0.f, 2.f, 0.f, 0.f));
-			// Fixed width: the inspector lays the bars out in two columns.
-			W.SetRoot(W.Size(Box, 158.f, 0.f));
-			W.Finish();
-		}
-	}
-
-	// ---------------------------------------------------------------- Graph
-	{
-		F W(PathOf(TEXT("WBP_Graph")), UEvoGraphWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UBorder* Background = W.Panel(TEXT("Background"), FMargin(0.f), FLinearColor(0.f, 0.f, 0.f, 0.35f), 8.f, FLinearColor(1.f, 1.f, 1.f, 0.06f));
-			W.SetRoot(W.Size(Background, 0.f, 110.f));
-			W.Finish();
-		}
-	}
 
 	// ---------------------------------------------------------------- Choice button (heatmap list)
 	{
@@ -192,30 +162,8 @@ void FEvoContentBuilder::BuildWidgets()
 			ListFrame->AddChild(W.Make<UScrollBox>(TEXT("EntryList")));
 			F::AddH(Columns, ListFrame, FMargin(0, 0, 14, 0), false, VAlign_Top);
 			auto* Side = W.Make<UVerticalBox>();
-			auto* NameRow = W.Make<UHorizontalBox>(TEXT("NameFrame"));
-			F::AddH(NameRow, W.Text(nullptr, LOCTEXT("SpeciesNameLabel", "Name of the species"), 12, TextDim), FMargin(0, 0, 10, 0));
-			UEditableTextBox* NameBox = W.Make<UEditableTextBox>(TEXT("NameBox"));
-			StyleField(NameBox, 14);
-			NameBox->SetToolTipText(LOCTEXT("RenameTip", "Click to rename the species"));
-			F::AddH(NameRow, NameBox, FMargin(0.f), true);
-			F::AddV(Side, NameRow, FMargin(0, 0, 0, 8));
-			USizeBox* PortraitFrame = W.Make<USizeBox>(TEXT("PortraitFrame"));
-			PortraitFrame->SetHeightOverride(128.f);
-			PortraitFrame->AddChild(W.Panel(TEXT("PortraitBack"), FMargin(0), FLinearColor(0.04f, 0.075f, 0.1f), 10.f));
-			F::AddV(Side, PortraitFrame, FMargin(0, 0, 0, 8));
 			auto* Details = W.Make<UScrollBox>(TEXT("DetailScroll"));
 			Details->AddChild(W.Make<UVerticalBox>(TEXT("DetailBox")));
-			auto* Genes = W.Make<UVerticalBox>(TEXT("GenePart"));
-			F::AddV(Genes, W.Text(nullptr, LOCTEXT("GeneHistory", "Genes & history"), 13, Accent, true), FMargin(0, 12, 0, 4));
-			auto* CurveHead = W.Make<UHorizontalBox>();
-			F::AddH(CurveHead, W.Text(TEXT("GeneLegend"), LOCTEXT("GraphLegendSample", "Population"), 12, TextDim, false, ETextJustify::Left, 480.f), FMargin(0.f), true);
-			F::AddH(CurveHead, W.TextButton(TEXT("GeneButton"), LOCTEXT("GraphGene", "Gene >"), 11));
-			F::AddV(Genes, CurveHead, FMargin(0, 0, 0, 4));
-			F::AddV(Genes, W.Child(ClassOf(TEXT("WBP_Graph")), TEXT("Graph")));
-			UWrapBox* GeneBox = W.Make<UWrapBox>(TEXT("GeneBox"));
-			GeneBox->SetInnerSlotPadding(FVector2D(12.f, 6.f));
-			F::AddV(Genes, GeneBox, FMargin(0, 10, 0, 6));
-			Details->AddChild(Genes);
 			F::AddV(Side, Details, FMargin(0.f), HAlign_Fill, true);
 			F::AddV(Side, W.Make<UWrapBox>(TEXT("ActionBox")), FMargin(0, 6, 0, 0));
 			F::AddH(Columns, W.Size(Side, 0.f, 560.f), FMargin(0.f), true, VAlign_Top);
@@ -228,8 +176,7 @@ void FEvoContentBuilder::BuildWidgets()
 			F::AddV(Box, SampleTitle);
 			Panel->SetContent(Box);
 			W.SetRoot(W.Size(Panel, 1040.f, 0.f));
-			UClass* GeneBarClass = ClassOf(TEXT("WBP_GeneBar"));
-			W.Finish([GeneBarClass](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("GeneBarClass"), GeneBarClass); });
+			W.Finish();
 		}
 	}
 

@@ -16,6 +16,11 @@ struct FEvoAsset
 	FText Price;
 	/** How far it stands from the first of the lineage (1: a lot). */
 	float Weight = 0.f;
+	/** Where it was and where it is, from 0 to 1, and the same as the genome writes it ("34 %", "level 1"). */
+	float Before = 0.f;
+	float Now = 0.f;
+	FText BeforeText;
+	FText NowText;
 };
 
 /**

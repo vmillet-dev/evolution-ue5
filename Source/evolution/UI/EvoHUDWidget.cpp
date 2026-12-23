@@ -4,6 +4,7 @@
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalCardWidget.h"
 #include "UI/EvoAnimalPageWidget.h"
+#include "UI/EvoSpeciesPageWidget.h"
 #include "UI/EvoBannerWidget.h"
 #include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoNewsThreadWidget.h"
@@ -231,7 +232,7 @@ void UEvoHUDWidget::ApplyShelf()
 
 bool UEvoHUDWidget::IsDialogOpen() const { return Lineage->IsVisible() || ComparisonPanel->IsVisible() || Book->IsOpen() || IsPageOpen(); }
 
-TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage }; }
+TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage }; }
 
 bool UEvoHUDWidget::IsPageOpen() const { return GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen(); }); }
 
@@ -253,19 +254,47 @@ void UEvoHUDWidget::ApplyEdges()
 
 void UEvoHUDWidget::ShowAnimal(int32 CreatureId)
 {
-	if (CreatureId == INDEX_NONE) { return; }
+	if (CreatureId != INDEX_NONE) { OpenPage(*AnimalPage, CreatureId); }
+}
+
+void UEvoHUDWidget::ShowSpecies(int32 SpeciesId)
+{
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (Simulation && Simulation->FindSpecies(SpeciesId)) { OpenPage(*SpeciesPage, SpeciesId); }
+}
+
+void UEvoHUDWidget::OpenPage(UEvoPageWidget& Page, int32 Subject)
+{
+	UEvoPageWidget* const* Behind = nullptr;
+	const TArray<UEvoPageWidget*> Pages = GetPages();
+	Behind = Pages.FindByPredicate([](const UEvoPageWidget* One) { return One->IsOpen(); });
 	MakeRoom();
 	CloseComparison();
 	Book->Close();
 	Lineage->CloseGallery();
-	AnimalPage->Show(CreatureId);
+	if (!Behind) { Trail.Reset(); }
+	else if (*Behind != &Page)
+	{
+		// A page already on the way back: the way made since then is forgotten, never a loop.
+		const int32 Known = Trail.IndexOfByPredicate([&Page](const FPageStep& Step) { return Step.Page == &Page; });
+		if (Known != INDEX_NONE) { Trail.SetNum(Known); }
+		else { Trail.Add({ *Behind, (*Behind)->GetSubject() }); }
+		(*Behind)->Close();
+	}
+	Page.ShowSubject(Subject);
 }
 
-void UEvoHUDWidget::ShowSpecies(int32 SpeciesId) { ShowBook(EEvoBookPage::Codex, SpeciesId); }
+FText UEvoHUDWidget::GetBackName() const { return Trail.IsEmpty() || !Trail.Last().Page.IsValid() ? LOCTEXT("BackPlanet", "The planet") : Trail.Last().Page->GetPageName(); }
+
+void UEvoHUDWidget::ClosePages()
+{
+	Trail.Reset();
+	for (UEvoPageWidget* Page : GetPages()) { Page->Close(); }
+}
 
 void UEvoHUDWidget::CloseDialogs()
 {
-	for (UEvoPageWidget* Page : GetPages()) { Page->Close(); }
+	ClosePages();
 	CloseComparison();
 	Book->Close();
 	Lineage->CloseGallery();
@@ -291,7 +320,7 @@ void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
 	MakeRoom();
 	CloseComparison();
 	Lineage->CloseGallery();
-	for (UEvoPageWidget* Open : GetPages()) { Open->Close(); }
+	ClosePages();
 	Book->Show(Page, Subject);
 }
 
@@ -310,7 +339,13 @@ bool UEvoHUDWidget::CloseDialog()
 {
 	for (UEvoPageWidget* Page : GetPages())
 	{
-		if (Page->IsOpen()) { if (!Page->GoBack()) { Page->Close(); } return true; }
+		if (!Page->IsOpen()) { continue; }
+		if (Page->GoBack()) { return true; }
+		// One step back: the page that led here, or the world.
+		const FPageStep Step = Trail.IsEmpty() ? FPageStep() : Trail.Pop();
+		Page->Close();
+		if (Step.Page.IsValid()) { Step.Page->ShowSubject(Step.Subject); }
+		return true;
 	}
 	if (ComparedSpecies != INDEX_NONE) { CloseComparison(); return true; }
 	if (Book->IsOpen()) { Book->Close(); return true; }
@@ -802,7 +837,7 @@ void UEvoHUDWidget::PlaceBeside(UEvoUserWidget* Card, const FBox2D& Zone, const 
 	TArray<FBox2D> Kept;
 	if (const FBox2D Goal = RectOf(ObjectivePanel); Goal.bIsValid) { Kept.Add(Goal.ExpandBy(12.)); }
 	for (const UEvoUserWidget* Other : TArray<const UEvoUserWidget*>{ Legend, LensKey, EdgeCard }) { if (Other->HasAppeared()) { Kept.Add(RectOf(Other).ExpandBy(12.)); } }
-	for (const UWidget* Told : TArray<const UWidget*>{ Banner, News }) { if (const FBox2D Rect = RectOf(Told); Rect.bIsValid && Rect.GetSize().Y > 1.) { Kept.Add(Rect.ExpandBy(12.)); } }
+	for (const UWidget* Told : TArray<const UWidget*>{ Banner, News, PausedPill }) { if (const FBox2D Rect = RectOf(Told); Rect.bIsValid && Rect.GetSize().Y > 1.) { Kept.Add(Rect.ExpandBy(12.)); } }
 	auto Hits = [&](const FVector2D& At) { return Kept.ContainsByPredicate([&](const FBox2D& Other) { return Other.Intersect(FBox2D(At, At + Size)); }); };
 	auto Spot = [&](bool bLeftSide)
 	{
@@ -1281,7 +1316,12 @@ void UEvoHUDWidget::Arrange()
 	auto* Lane = CastChecked<UCanvasPanelSlot>(Banner->Slot);
 	const float Spread = (Width - float(Banner->GetDesiredSize().X)) * 0.5f;
 	// Over a page: above the animal, on the left.
-	if (bPage) { Lane->SetPosition(FVector2D(FMath::Min(0.f, 24.f - Spread), Lane->GetPosition().Y)); }
+	if (bPage)
+	{
+		const TArray<UEvoPageWidget*> Pages = GetPages();
+		UEvoPageWidget* const* Open = Pages.FindByPredicate([](const UEvoPageWidget* One) { return One->IsOpen(); });
+		Lane->SetPosition(FVector2D(FMath::Min(0.f, (Open ? (*Open)->GetBannerLeft() : 24.f) - Spread), Lane->GetPosition().Y));
+	}
 	else { Lane->SetPosition(FVector2D(Legend->HasAppeared() ? FMath::Clamp(40.f + float(Legend->GetDesiredSize().X) + 16.f - Spread, 0.f, FMath::Max(0.f, Spread - 24.f)) : 0.f, Lane->GetPosition().Y)); }
 	// On a narrow screen the trays and the dialogs give way to the small planet.
 	for (const UWidget* One : TArray<const UWidget*>{ Tray, FindTray, LensTray, Book, Lineage, ComparisonPanel })

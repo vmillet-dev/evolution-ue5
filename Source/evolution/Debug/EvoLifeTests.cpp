@@ -11,6 +11,7 @@
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoNames.h"
+#include "UI/EvoSpeciesPageWidget.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -141,18 +142,25 @@ namespace EvoLifeTests
 		R.Check(Gone != nullptr, TEXT("no extinct species on these seeds"));
 		if (!Gone) { return; }
 		const int32 Id = Gone->Id;
-		FString Text = R.Read(EEvoBookPage::Codex, Id);
+		UEvoHUDWidget* Hud = R.Player->GetHUDWidget();
+		if (!Hud) { return; }
+		Hud->ShowSpecies(Id);
+		Hud->GetSpeciesPage()->SetNumbers(true);
+		const FString Text = Hud->GetSpeciesPage()->Read();
 		const FEvoSpecies* Parent = R.Sim->FindSpecies(Gone->ParentSpeciesId);
 		R.Check(Text.Contains(Gone->Name.ToString()) && (!Parent || Text.Contains(Parent->Name.ToString())), TEXT("the page does not tell the lineage"));
 		const int32 Index = Gone->Specimens.IndexOfByPredicate([](const FEvoSpecimenRecord& X) { return X.Kind == EEvoSpecimenKind::Last; });
-		if (UEvoHUDWidget* Hud = R.Player->GetHUDWidget(); Hud && Index != INDEX_NONE)
+		if (Index != INDEX_NONE)
 		{
-			Hud->GetBook()->RunAction(TEXT("Specimen"), Index);
-			Hud->GetBook()->HandleAction(-1);
-			Hud->ShowBook(EEvoBookPage::Codex);
-			Text = Hud->GetBook()->GetDetailText();
-			R.Check(Text.Contains(FString::FromInt(Gone->Specimens[Index].CreatureId)), TEXT("the last specimen is not shown"));
+			// Its last one is on the page, and its sheet shows the body the records kept.
+			const int32 Last = Gone->Specimens[Index].CreatureId;
+			R.Check(Hud->GetSpeciesPage()->GetHeroes().Contains(Last), TEXT("the last specimen is not shown"));
+			Hud->ShowAnimal(Last);
+			Hud->GetAnimalPage()->ShowTab(EEvoAnimalTab::Body);
+			R.Check(Hud->GetAnimalPage()->Read().Contains(EvoNames::Of(Last).ToString()) && !Hud->GetAnimalPage()->GetWidgetFromName(TEXT("LostText"))->IsVisible(), TEXT("its sheet has no body"));
 		}
+		Hud->GetSpeciesPage()->SetNumbers(false);
+		Hud->ClosePages();
 		UE_LOG(LogEvolution, Display, TEXT("  page: %s"), *Text.Replace(TEXT("\n"), TEXT(" | ")));
 	}
 
@@ -174,8 +182,8 @@ namespace EvoLifeTests
 			UE_LOG(LogEvolution, Display, TEXT("evo.TestLife %s: %s"), *Step, R.bOK ? TEXT("PASSED") : TEXT("FAILED"));
 		}));
 
-	/** Opens a page of the book (captures): evo.Book research|chronicle|codex|game|close [subject | last | extinct] [specimen n]. */
-	static FAutoConsoleCommandWithWorldAndArgs Open(TEXT("evo.Book"), TEXT("evo.Book research|chronicle|codex|game|close [subject|last|extinct] [specimen 0..5]"),
+	/** Opens a page of the book (captures): evo.Book research|chronicle|codex|game|close [subject | last | extinct]. */
+	static FAutoConsoleCommandWithWorldAndArgs Open(TEXT("evo.Book"), TEXT("evo.Book research|chronicle|codex|game|close [subject|last|extinct]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			const auto* Sim = UEvoSimulationSubsystem::Get(World);
@@ -190,8 +198,8 @@ namespace EvoLifeTests
 				for (const FEvoSpecies& S : Sim->GetAllSpecies()) { if (S.bExtinct) { Subject = S.Id; } }
 			}
 			else if (Args.IsValidIndex(1) && Args[1] == TEXT("last") && !Sim->GetChronicle().Interventions.IsEmpty()) { Subject = Sim->GetChronicle().Interventions.Last().EventId; }
-			Hud->ShowBook(Page, Subject);
-			if (Args.IsValidIndex(2)) { Hud->GetBook()->RunAction(TEXT("Specimen"), FCString::Atoi(*Args[2])); Hud->ShowBook(Page); }
+			if (Page == EEvoBookPage::Codex && Sim->FindSpecies(Subject)) { Hud->ShowSpecies(Subject); }
+			else { Hud->ShowBook(Page, Subject); }
 		}));
 }
 #endif

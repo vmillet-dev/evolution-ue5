@@ -105,7 +105,7 @@ void UEvoFindTrayWidget::HandleNext() { ChooseHerd(Herd + 1); RefreshNow(); }
 void UEvoFindTrayWidget::HandleSheet()
 {
 	const AEvoPlayerController* Controller = GetEvoController();
-	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowBook(EEvoBookPage::Codex, Species); }
+	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowSpecies(Species); }
 }
 
 void UEvoFindTrayWidget::Refresh()

@@ -24,7 +24,7 @@ public:
 	{
 		const UEvoTrack* Track = Owner.Get();
 		// A slider keeps a comfortable height for the mouse around its thin line.
-		return FVector2D(80., !Track ? 0. : Track->bSlider ? Track->HandleSize + 8. : Track->bPointer ? Track->Thickness + 16. : Track->Thickness);
+		return FVector2D(80., !Track ? 0. : Track->bChange ? 16. : Track->bSlider ? Track->HandleSize + 8. : Track->bPointer ? Track->Thickness + 16. : Track->Thickness);
 	}
 
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Elements, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override
@@ -41,6 +41,16 @@ public:
 			FSlateDrawElement::MakeBox(Elements, ++Layer, Geometry.ToPaintGeometry(FVector2f(To - From, Height), FSlateLayoutTransform(FVector2f(Margin + From, Y))), White, ESlateDrawEffect::None, Colour * Tint);
 		};
 		const double At = Width * FMath::Clamp(Track->Value, 0.f, 1.f), Start = Width * FMath::Clamp(Track->Origin, 0.f, 1.f);
+		if (Track->bChange)
+		{
+			const double Middle = Size.Y * 0.5, Was = Width * FMath::Clamp(Track->Before < 0.f ? Track->Value : Track->Before, 0.f, 1.f);
+			auto Circle = [&](double X, float D, const FLinearColor& Colour) { FSlateDrawElement::MakeBox(Elements, ++Layer, Geometry.ToPaintGeometry(FVector2f(D, D), FSlateLayoutTransform(FVector2f(float(Margin + X) - D * 0.5f, float(Middle) - D * 0.5f))), &Round, ESlateDrawEffect::None, Colour * Tint); };
+			Bar(0., Width, Track->Empty, Middle - 1., 2.);
+			Bar(FMath::Min(At, Was), FMath::Max(At, Was), Track->Fill, Middle - 2., 4.);
+			if (Track->Before >= 0.f) { Circle(Was, 12.f, Track->MarkColour); Circle(Was, 8.f, UEvoUIStyle::Get().Night); }
+			Circle(At, 14.f, Track->Handle);
+			return Layer;
+		}
 		if (Track->Scale.Num() > 1 && Track->bScaleInRange)
 		{
 			Bar(0., Width, Track->Empty, Top + Track->Thickness * 0.5 - 1., 2.);

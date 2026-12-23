@@ -193,6 +193,10 @@ lui manque, qui l’entoure. **Suivre** ou un double clic attache la caméra à 
 siens et le prix de chaque atout, sa famille sur trois générations, les terres où il pourrait vivre. Un clic sur un
 proche passe à l’autre fiche. **Montrer les chiffres** donne le détail, jusqu’au dernier gène.
 
+**La page d’une espèce.** **Fiche**, à côté des repères d’une espèce, ouvre sa page : leur nombre au fil des ans et les
+grands moments de leur histoire, ce qui pèse sur eux, ce qu’ils mangent, ce qui a changé depuis le premier jour. Le crayon
+change leur nom ; **Les trouver** mène au troupeau.
+
 **Les lentilles.** 37 cartes en quatre familles colorent la planète : terrain, à manger, animaux, air.
 La légende donne les bornes de l’échelle et, pour la température ou l’humidité, ce que chaque espèce
 supporte. Survolez un lieu : une phrase, trois jauges, ce qu’on y mange et qui pourrait y vivre. **H** passe à la
@@ -216,8 +220,7 @@ La taille du texte et la pause aux grands événements s’y règlent aussi. **P
   possible pour les prochaines naissances. Son apparition dépend des mutations.
 - **Chronique** retrouve les interventions, leurs suites observées, les premières historiques
   et les ères. Les entrées situées permettent de revenir sur la planète au lieu de l’événement.
-- **Codex** rassemble les espèces vivantes et éteintes, leur histoire et leurs spécimens
-  remarquables. **Fiche**, à côté des repères d’une espèce, ouvre sa page.
+- **Codex** rassemble les espèces vivantes et éteintes ; chacune ouvre sa page.
 - **Partie** réunit le bilan du monde, le suivi du défi en cours et les records associés à la
   graine et au mode de jeu.
 

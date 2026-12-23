@@ -112,6 +112,8 @@ bool UEvoAnimalPageWidget::ReadSubject(FSubject& Out) const
 	return true;
 }
 
+FText UEvoAnimalPageWidget::GetPageName() const { return EvoNames::Of(Creature); }
+
 void UEvoAnimalPageWidget::Show(int32 CreatureId)
 {
 	if (CreatureId != Creature)
@@ -717,12 +719,8 @@ void UEvoAnimalPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaTi
 	if (Width > 1.f && Width != LastWidth)
 	{
 		LastWidth = Width;
-		const FIntPoint Shape = UEvoUIStyle::Get().Portrait.LargeResolution;
-		const float Room = FMath::Clamp(Width - 1060.f - 60.f - 20.f, 260.f, 800.f), Wide = Room * 1.02f;
-		const float Tall = Wide * Shape.Y / FMath::Max(Shape.X, 1);
-		Figure->SetDesiredSizeOverride(FVector2D(Wide, Tall));
-		// It stands on the same ground whatever its size, just above its name.
-		if (auto* Frame = Cast<UCanvasPanelSlot>(Figure->Slot)) { Frame->SetPosition(FVector2D(Room * 0.5f, FMath::Max(92.f, 728.f - Tall))); }
+		const float Room = FMath::Min(GetRoom(Geometry, 1060.f, 80.f), 800.f);
+		PlaceFigure(*Figure, Room, 800.f, 728.f, 92.f);
 		// Its name in the same column.
 		const float Left = Room > 600.f ? 80.f : 32.f;
 		if (USizeBox* Column = Named<USizeBox>(TEXT("LeftColumn")))

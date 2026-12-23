@@ -403,7 +403,7 @@ Pièges :
 - [x] **2.1, à montrer.** L'animal en grand : anneaux du cou et facettes de l'œil corrigés, génome gardé photographié, trois formes à la même échelle, coût mesuré. *(captures envoyées et accord du
       propriétaire donné le 22/12/2026)*
 - [x] 2.2 Les noms, puis la fiche de l'animal et ses quatre onglets.
-- [ ] 2.3 La frise du temps et la fiche de l'espèce.
+- [x] 2.3 La frise du temps et la fiche de l'espèce.
 - [ ] 2.4 L'arbre de la vie.
 - [ ] 2.5 La comparaison ; vide, elle propose de poser les colonies jumelles.
 - [ ] 2.6 Clore.
@@ -425,10 +425,19 @@ fiche à l'autre, et ceux qui n'ont pas de place dans l'arbre viennent à tour d
 images), ce qui le nourrit. « Montrer les chiffres » garde tout ce que disait la fiche du livre au niveau Expert : numéro, énergie, âge, masse, tous les gènes et leur copie cachée, coûts et parts.
 Le nom (`EvoNames`) se calcule à partir du numéro : le même sur la carte, au survol, dans les nouvelles et les fiches. La fiche de vie quitte le livre avec ses trois niveaux. Contrôles : `-Checks interface_sheet`,
 `evo.Sheet young|founder|gone|kept|<id>|same [life|body|family|place] [numbers|words]` ; `evo.CheckUI geometry` lit maintenant une page mot à mot (rien de coupé, rien de superposé). Coût :
-`interface_sheet_cost.txt`, 3,52 à 3,62 ms par image avec 2 000 animaux, page ouverte ou non.
+`interface_pages_cost.txt`, 3,52 à 3,62 ms par image avec 2 000 animaux, page ouverte ou non.
 *Règles choisies :* ni crayon (le joueur renomme les espèces, pas les animaux), ni « Voir comme lui », ni photos (elles viendront de l'album, au lot 6) : leur place revient aux proches qui l'entourent. Une vie dure
 moins qu'une saison : la frise compte en parts de vie, jamais en saisons. La simulation n'a pas de sexe : « frère ou sœur », « son petit ». Un mort est gris ; son corps n'est montré que si les registres l'ont
 gardé, sinon c'est celui de son espèce, et la fiche le dit.
+
+*Fait (2.3) :* la page de l'espèce (`WBP_SpeciesPage`, `UEvoHUDWidget::ShowSpecies`) remplace celle du codex, qui n'est plus qu'une liste en attendant le lot 3. À gauche : le chemin du retour, le nom (le crayon le change, Échap rend l'ancien),
+d'où elle vient, ses titres, un vrai animal en grand ; « Les trouver » allume l'espèce et mène à son plus grand troupeau. À droite : combien ils sont et combien de plus qu'il y a un an, la courbe avec ses grands moments plantés dessus (un
+clic ouvre la chronique), ce qui pèse sur eux en trois degrés, ce qu'ils mangent, ce qui a changé depuis le premier jour de leur lignée. « Montrer les chiffres » donne, dans la même vitre, **tout** ce que l'ancienne page mesurait : poids de chaque
+pression, morts par cause, confort, santé et parasites, terres et couches, traversées et routes, dons et planage avec ses conditions, histoire, animaux remarquables (un clic ouvre leur fiche), tous les gènes au début et maintenant avec leur
+écart et l'animal suivi, et la courbe d'un gène au choix. Les mots d'une espèce sont dans `EvoSpeciesTell` (l'arbre, la planète morte et le bilan de défi s'en serviront). Les pages s'enchaînent : Échap ou la flèche reviennent d'un pas
+(`OpenPage`, `GetBackName`), la croix rend le monde. Contrôles : `-Checks interface_kind`, `evo.Kind most|root|daughter|parent|extinct|hunter|<id>|same [numbers|words] [middle|end]`.
+*Règles choisies :* une phrase dit ce qui est mesuré (« Herbe : il en reste peu », « 9 Rakoumi rôdent autour d'eux »), jamais une cause supposée. Neuf moments au plus sur une courbe, les plus forts, un seul de chaque sorte par période. Le mot à côté
+d'un trait dit le chemin parcouru (« un peu », « nettement », « beaucoup »), car son nom dit déjà l'état d'aujourd'hui. Une espèce disparue est grise, avec le corps du dernier que les registres ont gardé.
 
 ### Lot 3 : le livre
 

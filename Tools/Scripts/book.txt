@@ -38,10 +38,6 @@ wait 0.85
 evo.CheckUI geometry
 evo.Shot BookCodex
 wait 0.35
-evo.Book codex -1 0
-wait 0.85
-evo.Shot BookSpecimen
-wait 0.35
 evo.Book game
 wait 0.85
 evo.CheckUI geometry

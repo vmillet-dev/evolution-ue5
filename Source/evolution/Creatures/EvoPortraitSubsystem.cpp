@@ -219,6 +219,8 @@ struct FEvoStillFrame
 	/** Seen from far away. */
 	FBox2D Head = FBox2D(ForceInit), Whole = FBox2D(ForceInit);
 	double Near = 0., Far = 0.;
+	/** The floor under it: at its soles, or lower when the body rests on its belly and lets limbs that carry nothing hang below. */
+	FVector2D Sole = FVector2D::ZeroVector;
 
 	FEvoStillFrame(const UEvoCreatureRendererComponent::FStill& Still, const FRotationMatrix& View)
 	{
@@ -255,6 +257,9 @@ struct FEvoStillFrame
 			Near = FMath::Max(Near, P.At.Z);
 			Far = FMath::Min(Far, P.At.Z);
 		}
+		double Low = 0.;
+		for (const FPiece& P : Pieces) { Low = FMath::Min(Low, P.At.Y * Up.Z + P.At.Z * Back.Z - P.Half.Y); }
+		if (Whole.bIsValid && Low < -0.07 * Whole.GetSize().Y) { Sole = FVector2D(Low * Up.Z, Low * Back.Z); }
 	}
 
 	/** Depth the camera aims at: the middle of the body. */
@@ -285,14 +290,14 @@ struct FEvoStillFrame
 		{
 			const FBox2D Seen = See(Middle, Radius * Lens);
 			// The point between the soles, at its own depth.
-			const double Sole = Middle.Y - Middle.Y * (Radius * Lens) / FMath::Max(Radius * Lens + GetDepth(), 1.);
+			const double Ground = Middle.Y - (Middle.Y - Sole.X) * (Radius * Lens) / FMath::Max(Radius * Lens + GetDepth() - Sole.Y, 1.);
 			if (Fixed <= 0.)
 			{
-				Radius = bFloor ? FMath::Max3(Seen.GetExtent().X / Share, (Seen.Max.Y - Sole) * Shape / (2. * (1. - Floor) * Share), FMath::Max((Sole - Seen.Min.Y) * Shape / (2. * Floor * Share), 1.))
+				Radius = bFloor ? FMath::Max3(Seen.GetExtent().X / Share, (Seen.Max.Y - Ground) * Shape / (2. * (1. - Floor) * Share), FMath::Max((Ground - Seen.Min.Y) * Shape / (2. * Floor * Share), 1.))
 					: FMath::Max3(Seen.GetExtent().X / Share, Seen.GetExtent().Y * Shape / Share, 1.);
 			}
 			Middle.X += Seen.GetCenter().X - Middle.X;
-			Middle.Y += bFloor ? Sole + (0.5 - Floor) * 2. * Radius / Shape - Middle.Y : Seen.GetCenter().Y - Middle.Y;
+			Middle.Y += bFloor ? Ground + (0.5 - Floor) * 2. * Radius / Shape - Middle.Y : Seen.GetCenter().Y - Middle.Y;
 		}
 	}
 };
@@ -325,7 +330,8 @@ void UEvoPortraitSubsystem::Tick(float DeltaTime)
 	{
 		const TUniquePtr<FShoot> Done = MoveTemp(Shoots[Ready]);
 		Shoots.RemoveAt(Ready);
-		if (FPortrait* Portrait = Portraits.Find(Done->Key)) { Finish(*Done, *Portrait); }
+		// Its world is gone: whoever still asks for this picture gets it from the new one.
+		if (FPortrait* Portrait = Done->Still.IsLive() ? Portraits.Find(Done->Key) : nullptr) { Finish(*Done, *Portrait); }
 		return;
 	}
 	if (Shoots.Num() >= MaxShoots) { return; }

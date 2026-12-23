@@ -11,10 +11,16 @@
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoNames.h"
+#include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoPortraitDisc.h"
+#include "UI/EvoSpeciesPageWidget.h"
+#include "UI/EvoSpeciesTell.h"
 #include "UI/EvoTell.h"
 #include "UI/EvoTimeline.h"
+#include "Components/Button.h"
+#include "Components/EditableTextBox.h"
 #include "Components/PanelWidget.h"
+#include "Components/ScrollBox.h"
 #include "Components/TextBlock.h"
 #include "HAL/IConsoleManager.h"
 
@@ -118,12 +124,99 @@ namespace EvoPageTests
 		UE_LOG(LogEvolution, Display, TEXT("  sheet: %s"), *Page.Read().Replace(TEXT("\n"), TEXT(" | ")).Left(700));
 	}
 
+	/** The page of a species: its number is that of the line of the species, its curve ends today, every row says something, the numbers list every gene. */
+	static void CheckKind(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	{
+		UEvoSpeciesPageWidget& Page = *Hud.GetSpeciesPage();
+		const FEvoSpecies* S = Sim.FindSpecies(Page.GetSpecies());
+		if (!Page.IsOpen() || !S) { Why = TEXT("no page of a species on screen"); return; }
+		const uint32 Before = Sim.ComputeStateChecksum();
+		Page.RefreshNow();
+		if (Before != Sim.ComputeStateChecksum()) { Why += TEXT("reading changed the world; "); }
+		auto Must = [&](const FString& Name) { if (!IsShown(Page.GetWidgetFromName(*Name)) || Said(Page, Name).IsEmpty()) { Why += FString::Printf(TEXT("%s says nothing; "), *Name); } };
+		if (Said(Page, TEXT("NameText")) != S->Name.ToString()) { Why += TEXT("another name; "); }
+		const FEvoSpeciesReading* Now = UEvoCensusSubsystem::Get(&Hud)->Find(S->Id);
+		if (Said(Page, TEXT("AliveText")) != FText::AsNumber(Now ? Now->Count : 0).ToString()) { Why += TEXT("another number than the line of the species; "); }
+		for (const TCHAR* Name : { TEXT("OriginText"), TEXT("AliveWord"), TEXT("DeltaText"), TEXT("BackText") }) { Must(Name); }
+		if (!Cast<UEvoFigure>(Page.GetWidgetFromName(TEXT("Figure")))->IsShown()) { Why += TEXT("the animal is not there; "); }
+		const auto* History = Cast<UEvoTimeline>(Page.GetWidgetFromName(TEXT("History")));
+		const TArray<FVector2f> Curve = EvoSpeciesTell::Curve(Sim, *S);
+		const float To = S->bExtinct ? S->ExtinctTime : Sim.GetSimTime();
+		// A species of a few seconds has no curve yet.
+		if (To - S->FoundedTime > 5.f && (Curve.Num() < 2 || FMath::Abs(Curve[0].X - S->FoundedTime) > 0.1f || FMath::Abs(Curve.Last().X - To) > 0.1f)) { Why += TEXT("the curve does not go from the first day to the last; "); }
+		if (EvoSpeciesTell::Years(Sim, S->FoundedTime, To).IsEmpty()) { Why += TEXT("no year under the curve; "); }
+		for (const FEvoMoment& M : History->GetMoments()) { if (M.Time < S->FoundedTime - 0.1f || M.Time > FMath::Max(To, S->FoundedTime + 1.f) + 0.1f) { Why += TEXT("a moment out of its time; "); } }
+		if (Page.HasNumbers())
+		{
+			const int32 All = Sim.GetGenomeConfig()->NumGenes() + Sim.GetGenomeConfig()->NumModules();
+			for (const TCHAR* Column : { TEXT("GeneNames"), TEXT("GeneBefore"), TEXT("GeneNow"), TEXT("GeneSpread") }) { TArray<FString> Side; Said(Page, Column).ParseIntoArray(Side, TEXT("\n"), false); if (Side.Num() != All) { Why += FString::Printf(TEXT("%s has %d lines of %d; "), Column, Side.Num(), All); } }
+			int32 Kept = 0;
+			for (const FEvoSpecimenRecord& One : S->Specimens) { Kept += One.CreatureId != INDEX_NONE; }
+			if (Page.GetHeroes().Num() != FMath::Min(Kept, 6)) { Why += TEXT("a remarkable animal is missing; "); }
+			for (const TCHAR* Name : { TEXT("FactText2"), TEXT("FactText3"), TEXT("FactText4"), TEXT("GeneText") }) { Must(Name); }
+		}
+		else
+		{
+			const TArray<FEvoWeight> Weights = EvoSpeciesTell::Weights(Sim, *S);
+			const TArray<FEvoMealShare> Meals = EvoSpeciesTell::Meals(Sim, *S);
+			float Eaten = 0.f;
+			for (const FEvoMealShare& Meal : Meals) { Eaten += Meal.Share; }
+			if (Eaten > 1.001f || (!Meals.IsEmpty() && Eaten < 0.9f)) { Why += FString::Printf(TEXT("they eat %.0f %% of what they eat; "), 100.f * Eaten); }
+			for (int32 I = 0; I < 3; ++I)
+			{
+				if (IsShown(Page.GetWidgetFromName(*FString::Printf(TEXT("Weight%d"), I))) != Weights.IsValidIndex(I) || IsShown(Page.GetWidgetFromName(*FString::Printf(TEXT("Meal%d"), I))) != Meals.IsValidIndex(I)) { Why += TEXT("a row too many or too few; "); }
+				if (Weights.IsValidIndex(I)) { Must(FString::Printf(TEXT("WeightName%d"), I)); Must(FString::Printf(TEXT("WeightLine%d"), I)); }
+				if (Meals.IsValidIndex(I)) { Must(FString::Printf(TEXT("MealName%d"), I)); Must(FString::Printf(TEXT("MealShare%d"), I)); }
+				if (IsShown(Page.GetWidgetFromName(*FString::Printf(TEXT("Change%d"), I)))) { Must(FString::Printf(TEXT("ChangeName%d"), I)); Must(FString::Printf(TEXT("ChangeWord%d"), I)); }
+			}
+		}
+		FString Moments;
+		for (const FEvoMoment& M : History->GetMoments()) { if (!M.Title.IsEmpty()) { Moments += FString::Printf(TEXT("%s (%.0f s), "), *M.Title.ToString(), M.Time); } }
+		UE_LOG(LogEvolution, Display, TEXT("  species: %s"), *Page.Read().Replace(TEXT("\n"), TEXT(" | ")).Left(1400));
+		UE_LOG(LogEvolution, Display, TEXT("  species, moments: %s"), *Moments);
+	}
+
+	/** A name typed, kept, given back by Escape, and never empty. */
+	static void CheckNaming(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	{
+		UEvoSpeciesPageWidget& Page = *Hud.GetSpeciesPage();
+		auto* Box = Cast<UEditableTextBox>(Page.GetWidgetFromName(TEXT("NameBox")));
+		const FEvoSpecies* S = Sim.FindSpecies(Page.GetSpecies());
+		if (!Page.IsOpen() || !S || !Box) { Why = TEXT("no page of a species on screen"); return; }
+		const FText Real = S->Name;
+		auto Press = [&Page]() { Cast<UButton>(Page.GetWidgetFromName(TEXT("RenameButton")))->OnClicked.Broadcast(); };
+		Press();
+		if (!IsShown(Box) || Box->GetText().ToString() != Real.ToString()) { Why += TEXT("the name does not open with what it is; "); }
+		Box->OnTextCommitted.Broadcast(FText::AsCultureInvariant(TEXT("Zoubi")), ETextCommit::OnEnter);
+		if (S->Name.ToString() != TEXT("Zoubi") || Said(Page, TEXT("NameText")) != TEXT("Zoubi") || IsShown(Box)) { Why += TEXT("the new name is not kept; "); }
+		Press();
+		Box->SetText(FText::AsCultureInvariant(TEXT("Nobody")));
+		if (!Page.GoBack() || IsShown(Box) || S->Name.ToString() != TEXT("Zoubi")) { Why += TEXT("Escape does not give the name back; "); }
+		Press();
+		Box->OnTextCommitted.Broadcast(FText::GetEmpty(), ETextCommit::OnEnter);
+		if (S->Name.ToString() != TEXT("Zoubi")) { Why += TEXT("a species without a name; "); }
+		Press();
+		Box->OnTextCommitted.Broadcast(Real, ETextCommit::OnEnter);
+		if (S->Name.ToString() != Real.ToString()) { Why += TEXT("its name is lost; "); }
+	}
+
 	bool Run(const TArray<FString>& Args, UEvoHUDWidget& Hud, FString& Why)
 	{
 		const FString Mode = Args.IsEmpty() ? FString() : Args[0];
-		const UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(&Hud);
+		UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(&Hud);
 		if (!Sim || !Sim->HasWorld()) { return false; }
 		if (Mode == TEXT("sheet")) { CheckSheet(*Sim, Hud, Why); }
+		else if (Mode == TEXT("kind")) { CheckKind(*Sim, Hud, Why); }
+		else if (Mode == TEXT("naming")) { CheckNaming(*Sim, Hud, Why); }
+		else if (Mode == TEXT("back"))
+		{
+			// Where the way back leads: "back planet", or the name of the page before.
+			const FString Leads = Hud.GetBackName().ToString();
+			UE_LOG(LogEvolution, Display, TEXT("  back to: %s"), *Leads);
+			const bool bPlanet = Args.IsValidIndex(1) && Args[1] == TEXT("planet");
+			if (!Hud.IsPageOpen()) { Why = TEXT("no page is open"); }
+			else if (bPlanet != (Leads == NSLOCTEXT("EvoUI", "BackPlanet", "The planet").ToString())) { Why = FString::Printf(TEXT("it leads to %s"), *Leads); }
+		}
 		else if (Mode == TEXT("nopage")) { if (Hud.IsPageOpen()) { Why = TEXT("a page is still open"); } }
 		else if (Mode == TEXT("names"))
 		{
@@ -150,6 +243,33 @@ namespace EvoPageTests
 		else { return false; }
 		return true;
 	}
+
+	/** Opens the page of a species (captures). */
+	static FAutoConsoleCommandWithWorldAndArgs KindCommand(TEXT("evo.Kind"), TEXT("evo.Kind most|root|daughter|parent|extinct|hunter|<id>|same [numbers|words] [middle|end]: page of a species; root: the first one of the planet; daughter: the living one with the longest lineage; parent: the one with the most daughters"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			auto* Player = PlayerOf(World);
+			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
+			if (!Hud || !Sim || !Sim->HasWorld() || Args.IsEmpty()) { return; }
+			int32 Subject = Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : Args[0] == TEXT("same") ? Hud->GetSpeciesPage()->GetSpecies() : INDEX_NONE;
+			float Best = -1.f;
+			for (const FEvoSpecies& S : Sim->GetAllSpecies())
+			{
+				const float Score = Args[0] == TEXT("most") && !S.bExtinct ? S.Population : Args[0] == TEXT("root") && S.ParentSpeciesId == INDEX_NONE ? 1e6f - S.FoundedTime : Args[0] == TEXT("daughter") && !S.bExtinct && S.ParentSpeciesId != INDEX_NONE ? 1000.f * S.LineageDepth + S.Population
+					: Args[0] == TEXT("parent") && !Sim->GetDaughterSpecies(S.Id).IsEmpty() ? 1000.f * Sim->GetDaughterSpecies(S.Id).Num() + S.Population : Args[0] == TEXT("extinct") && S.bExtinct ? S.PeakPopulation : Args[0] == TEXT("hunter") && !S.bExtinct && S.Diet == EEvoDiet::Carnivore ? S.Population : -1.f;
+				if (Score > Best) { Best = Score; Subject = S.Id; }
+			}
+			if (!Sim->FindSpecies(Subject)) { UE_LOG(LogEvolution, Error, TEXT("evo.Kind: no species like that")); return; }
+			Hud->ShowSpecies(Subject);
+			for (int32 I = 1; I < Args.Num(); ++I)
+			{
+				auto* Scroll = Cast<UScrollBox>(Hud->GetSpeciesPage()->GetWidgetFromName(TEXT("NumberPart")));
+				if (Args[I] == TEXT("middle")) { Scroll->SetScrollOffset(0.42f * Scroll->GetScrollOffsetOfEnd()); }
+				else if (Args[I] == TEXT("end")) { Scroll->ScrollToEnd(); }
+				else { Hud->GetSpeciesPage()->SetNumbers(Args[I] == TEXT("numbers")); }
+			}
+		}));
 
 	/** Opens the sheet of an animal (captures). */
 	static FAutoConsoleCommandWithWorldAndArgs SheetCommand(TEXT("evo.Sheet"), TEXT("evo.Sheet young|founder|gone|kept|<id>|same [life|body|family|place] [numbers|words]: sheet of an animal; young: the living one with the most relatives; gone: a dead parent; kept: a dead one whose body was kept"),

@@ -68,6 +68,8 @@ public:
 		/** Trunk, neck, tail, haunches and limbs, to be melted into one skin (EvoStillBody), with the mesh they are like and their colour. */
 		FEvoStillShape Shape;
 		TWeakObjectPtr<UInstancedStaticMeshComponent> SkinLike;
+		/** The meshes it was read from are those of the world: a new game replaces them all, even while its skin is being made. */
+		bool IsLive() const { return !SkinLike.IsStale() && !Meshes.ContainsByPredicate([](const FMesh& One) { return !One.Like.IsValid(); }); }
 		FLinearColor SkinColour = FLinearColor::White;
 		FVector Head = FVector::ZeroVector;
 		FVector HeadExtent = FVector::OneVector;

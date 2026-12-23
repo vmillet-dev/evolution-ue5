@@ -1,0 +1,69 @@
+# Page of a species (step 2.3 of Docs/INTERFACE.md): in words then with the numbers, a daughter, one that is gone, the way back between pages, its name. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_kind
+wait 2
+evo.NewGame 8919
+evo.BenchRun 70 5
+evo.Gallery close
+evo.Speed 0
+wait 1
+evo.News clear
+evo.Kind parent words
+wait 1.8
+evo.CheckUI kind
+evo.CheckUI geometry
+evo.CheckUI back planet
+evo.Shot Espece
+wait 0.4
+evo.Kind same numbers
+wait 1.2
+evo.CheckUI kind
+evo.CheckUI geometry
+evo.Shot EspeceChiffres
+wait 0.4
+evo.Kind same middle
+wait 0.4
+evo.Shot EspeceMilieu
+wait 0.4
+evo.Kind same end
+wait 0.4
+evo.Shot EspeceGenes
+wait 0.4
+evo.CheckUI naming
+evo.Kind daughter words
+wait 1.8
+evo.CheckUI kind
+evo.CheckUI geometry
+evo.Shot Fille
+wait 0.4
+evo.Kind extinct
+wait 1.8
+evo.CheckUI kind
+evo.CheckUI geometry
+evo.Shot Disparue
+wait 0.4
+# From an animal to its species and back, then the world again.
+evo.Press Escape
+wait 0.5
+evo.CheckUI nopage
+evo.Sheet young life
+wait 0.8
+evo.Click AnimalPage.SpeciesButton
+wait 1
+evo.CheckUI kind
+evo.CheckUI back page
+evo.Press Escape
+wait 0.8
+evo.CheckUI sheet
+evo.Click AnimalPage.CloseButton
+wait 0.5
+evo.CheckUI nopage
+evo.CheckUI geometry
+# "Find them": the species is lit in the world.
+evo.Kind most
+wait 0.8
+evo.Click SpeciesPage.FindButton
+wait 1.5
+evo.CheckUI nopage
+evo.CheckUI shelf species
+evo.CheckUI geometry
+evo.Quit

@@ -140,27 +140,6 @@ namespace EvoUITests
 		return Sim && Sim->IsPaused() && Sim->GetAllSpecies().Num() == 1 && Cell && Cell->GetSpecies() == 0 && Cell->GetNumber() == FText::AsNumber(Sim->GetTotalPopulation()).ToString();
 	}
 
-	/** Page of a species, scrolled to its genes: a bar for each, its curve, and a name that can be changed. */
-	static bool CheckGenes(UEvoHUDWidget& Hud)
-	{
-		auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
-		UEvoBookWidget* Book = Hud.GetBook();
-		auto* Scroll = Cast<UScrollBox>(Book->GetWidgetFromName(TEXT("DetailScroll")));
-		auto* Genes = Book->GetWidgetFromName(TEXT("GenePart"));
-		auto* Bars = Cast<UWrapBox>(Book->GetWidgetFromName(TEXT("GeneBox")));
-		auto* Name = Cast<UEditableTextBox>(Book->GetWidgetFromName(TEXT("NameBox")));
-		const int32 Id = Book->GetSubject();
-		if (!Sim || !Book->IsOpen() || Book->GetPage() != EEvoBookPage::Codex || !Scroll || !Genes || !Bars || !Name || !Sim->FindSpecies(Id)) { return false; }
-		const auto View = Scroll->GetCachedGeometry().GetRenderBoundingRect(), Part = Genes->GetCachedGeometry().GetRenderBoundingRect();
-		bool bOK = Scroll->GetScrollOffset() > 0.f && Genes->IsVisible() && Part.Top >= View.Top - 1 && Part.Top < View.Bottom && Bars->GetChildrenCount() == Sim->GetGenomeConfig()->NumGenes();
-		bOK &= Name->GetText().EqualTo(Sim->FindSpecies(Id)->Name);
-		const FText Before = Sim->FindSpecies(Id)->Name;
-		Name->OnTextCommitted.Broadcast(FText::AsCultureInvariant(TEXT("Zoubi")), ETextCommit::OnEnter);
-		bOK &= Sim->FindSpecies(Id)->Name.ToString() == TEXT("Zoubi");
-		Name->OnTextCommitted.Broadcast(Before, ETextCommit::OnEnter);
-		return bOK;
-	}
-
 	/**
 	 * Every map of the world has one place on the tray of the lenses: four families of ten at most, all inside the tray, each with its word, its sentence,
 	 * its pictogram and colours that tell the least from the most. Browsing changes nothing on the planet, a tile does, and H goes through all of them.
@@ -321,7 +300,7 @@ namespace EvoUITests
 		return bOK;
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|observe|genes|census|maps|tools, or one of those of EvoInterfaceTests.cpp (test worlds only)"),
+	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|observe|census|maps|tools, or one of those of EvoInterfaceTests.cpp (test worlds only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* PC = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
@@ -330,7 +309,6 @@ namespace EvoUITests
 			bool bInterface = false;
 			const bool bPassed = Hud && EvoInterfaceTests::Run(Args, *Hud, bInterface) ? bInterface : Hud && (Mode == TEXT("geometry") ? CheckGeometry(*Hud)
 				: Mode == TEXT("observe") ? CheckGeometry(*Hud, true)
-				: Mode == TEXT("genes") ? CheckGenes(*Hud)
 				: Mode == TEXT("maps") ? CheckMaps(*Hud)
 				: Mode == TEXT("census") ? CheckCensus(*Hud) : Mode == TEXT("tools") && CheckTools(*Hud));
 			UE_LOG(LogEvolution, Display, TEXT("evo.CheckUI %s: %s"), *Mode, bPassed ? TEXT("PASSED") : TEXT("FAILED"));

@@ -2,14 +2,12 @@
 
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoChoiceButtonWidget.h"
-#include "UI/EvoPortrait.h"
 #include "Core/EvoPlayerController.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Research/EvoResearchTree.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
-#include "Components/EditableTextBox.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/ScrollBox.h"
@@ -25,8 +23,6 @@
 void UEvoBookWidget::NativeConstruct()
 {
 	CloseButton->OnClicked.AddUniqueDynamic(this, &ThisClass::Close);
-	GeneButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNextGene);
-	NameBox->OnTextCommitted.AddUniqueDynamic(this, &ThisClass::HandleNameCommitted);
 	Tabs->ClearChildren();
 	const FText Labels[] = { LOCTEXT("TabResearch", "Research"), LOCTEXT("TabChronicle", "Chronicle"), LOCTEXT("TabCodex", "Codex"), LOCTEXT("TabGame", "Game") };
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Labels) && EntryClass; ++I)
@@ -47,7 +43,7 @@ void UEvoBookWidget::Show(EEvoBookPage InPage, int32 Subject)
 	const bool bTurned = Page != InPage || !IsOpen() || (Subject != INDEX_NONE && Subject != Subjects[static_cast<int32>(InPage)]);
 	Page = InPage;
 	GameNote = FText::GetEmpty();
-	if (Subject != INDEX_NONE) { Subjects[static_cast<int32>(Page)] = Subject; SpecimenShown = INDEX_NONE; }
+	if (Subject != INDEX_NONE) { Subjects[static_cast<int32>(Page)] = Subject; }
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	Refresh();
 	if (Page == EEvoBookPage::Research && Subject != INDEX_NONE) { RevealNode(Subject); }
@@ -60,10 +56,10 @@ void UEvoBookWidget::HandleTab(int32 Index) { Show(static_cast<EEvoBookPage>(Ind
 
 void UEvoBookWidget::HandleEntry(int32 Id)
 {
+	if (Page == EEvoBookPage::Codex) { RunAction(TEXT("Codex"), Id); return; }
 	// In the tree, a second click on the selected node goes back to the milestones.
 	int32& Current = Subjects[static_cast<int32>(Page)];
 	Current = Current == Id && Page == EEvoBookPage::Research ? INDEX_NONE : Id;
-	SpecimenShown = INDEX_NONE;
 	Refresh();
 	if (Page == EEvoBookPage::Research) { RevealNode(Current); }
 	DetailScroll->ScrollToStart();
@@ -85,7 +81,6 @@ void UEvoBookWidget::Refresh()
 	Lines.Reset();
 	Entries.Reset();
 	Actions.Reset();
-	Portraits.Reset();
 	HeadingText = SummaryText = FText::GetEmpty();
 	switch (Page)
 	{
@@ -99,11 +94,9 @@ void UEvoBookWidget::Refresh()
 	const bool bTree = Page == EEvoBookPage::Research && Sim->IsResearchActive();
 	TreeFrame->SetVisibility(bTree ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	ListFrame->SetVisibility(bTree || Entries.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
-	PortraitFrame->SetVisibility(Portraits.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	if (bTree) { ShowTree(); }
 	ShowEntries();
 	ShowLines();
-	ShowSheet();
 	ShowActions();
 }
 
@@ -220,24 +213,9 @@ int32 UEvoBookWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Geome
 	int32 Z = Super::NativePaint(Args, Geometry, Cull, Elements, Layer, Style, bEnabled);
 	const UEvoSimulationSubsystem* Sim = GetSimulation();
 	if (!IsOpen() || !Sim || !Sim->GetGenomeConfig()) { return Z; }
-	const FPaintGeometry Paint = Geometry.ToPaintGeometry();
-	auto Local = [this](const FGeometry& Frame, const FVector2D& Point) { return GetCachedGeometry().AbsoluteToLocal(Frame.LocalToAbsolute(Point)); };
 	if (Page == EEvoBookPage::Research && Sim->IsResearchActive() && NodeButtons.Num() == Sim->GetResearchTree()->Nodes.Num())
 	{
 		PaintTree(Geometry, Elements, Z);
-	}
-	if (!Portraits.IsEmpty() && PortraitFrame->IsVisible())
-	{
-		const FGeometry& Frame = PortraitFrame->GetCachedGeometry();
-		const FVector2D Size = Frame.GetLocalSize();
-		if (Size.Y > 0.)
-		{
-			const UEvoGenomeConfig& Config = *Sim->GetGenomeConfig();
-			const double Width = Size.X / Portraits.Num();
-			float U = 60.f;
-			for (const FEvoGenome& Form : Portraits) { U = FMath::Min(U, EvoPortrait::FitGirth(Config, Form, Width - 20., Size.Y - 26.)); }
-			for (int32 I = 0; I < Portraits.Num(); ++I) { EvoPortrait::Draw(Elements, Paint, Z, Config, Portraits[I], Local(Frame, FVector2D((I + 0.5) * Width, Size.Y - 12.)), U); }
-		}
 	}
 	return Z;
 }

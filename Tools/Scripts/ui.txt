@@ -64,14 +64,14 @@ evo.Shot Observe
 wait 0.35
 evo.Press P
 wait 0.3
-evo.Book codex
-wait 0.4
-evo.BookAction Genes
+evo.Kind most numbers
 wait 0.85
-evo.CheckUI genes
+evo.CheckUI kind
 evo.Shot Genes
 wait 0.35
-evo.Book close
+evo.Kind same words
+evo.Press Escape
+wait 0.3
 evo.TestUI long
 evo.Shelf species 0
 wait 0.6

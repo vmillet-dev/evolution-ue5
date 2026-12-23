@@ -108,6 +108,10 @@ TArray<FEvoAsset> EvoTraitWords::Compare(const UEvoSimulationSubsystem& Simulati
 		if (Id == TEXT("TailLength") && Body.GetModule(Genome->FindModule(TEXT("Tail"))) == 0) { continue; }
 		FEvoAsset Asset;
 		Asset.Weight = FMath::Abs(Gap) / 0.45f;
+		Asset.Before = Then;
+		Asset.Now = Now;
+		Asset.BeforeText = FText::AsPercent(Then);
+		Asset.NowText = FText::AsPercent(Now);
 		if (Find(Simulation, Id, Gap > 0.f, Asset)) { All.Add(MoveTemp(Asset)); }
 	}
 	for (int32 M = 0; M < Genome->NumModules(); ++M)
@@ -115,6 +119,11 @@ TArray<FEvoAsset> EvoTraitWords::Compare(const UEvoSimulationSubsystem& Simulati
 		const int32 Gap = Body.GetModule(M) - From.GetModule(M);
 		FEvoAsset Asset;
 		Asset.Weight = 0.55f + 0.3f * FMath::Abs(Gap);
+		const float Top = FMath::Max(1, Genome->Modules[M].MaxLevel);
+		Asset.Before = From.GetModule(M) / Top;
+		Asset.Now = Body.GetModule(M) / Top;
+		Asset.BeforeText = FText::AsNumber(From.GetModule(M));
+		Asset.NowText = FText::AsNumber(Body.GetModule(M));
 		if (Gap != 0 && Find(Simulation, Genome->Modules[M].Id, Gap > 0, Asset)) { All.Add(MoveTemp(Asset)); }
 	}
 	All.StableSort([](const FEvoAsset& A, const FEvoAsset& B) { return A.Weight > B.Weight; });

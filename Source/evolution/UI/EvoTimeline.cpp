@@ -219,6 +219,7 @@ public:
 					if (M.Look == EEvoMoment::Open) { Box(W.Point - FVector2f(R - 2.f), FVector2f((R - 2.f) * 2.f), &Round, Look.Night, On + 2); }
 				}
 				if (!W.bShown && !bHot) { continue; }
+				if (bCurve && W.bShown) { Box(FVector2f(W.Box.Left - 5.f, W.Box.Top - 1.f), FVector2f(W.Box.Right - W.Box.Left + 10.f, W.Box.Bottom - W.Box.Top + 2.f), &Pane, UEvoUIStyle::WithAlpha(Look.Night, 0.62f), On + 2); }
 				if (bHot && !W.bShown) { Box(FVector2f(W.Box.Left - 10.f, W.Box.Top - 6.f), FVector2f(W.Box.Right - W.Box.Left + 20.f, W.Box.Bottom - W.Box.Top + 12.f), &Pane, UEvoUIStyle::WithAlpha(Look.Night, 0.95f), On + 2); }
 				const float Middle = 0.5f * (W.Box.Left + W.Box.Right);
 				Text(FVector2f(Middle - W.TitleWidth * 0.5f, W.Box.Top), M.Title, Kept.TitleFont, bEmber ? Look.Ember : M.Look == EEvoMoment::Open && !bCurve ? Look.Quiet : Look.Ivory, On + 3);

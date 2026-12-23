@@ -38,14 +38,12 @@ void UEvoBookWidget::RunAction(FName Command, int32 Value)
 	else if (Command == TEXT("Milestones")) { Subjects[0] = INDEX_NONE; }
 	else if (Command == TEXT("Filter")) { Filter = Value; Subjects[static_cast<int32>(EEvoBookPage::Chronicle)] = INDEX_NONE; }
 	else if (Command == TEXT("Event")) { Filter = 0; Show(EEvoBookPage::Chronicle, Value); }
-	else if (Command == TEXT("Codex")) { Show(EEvoBookPage::Codex, Value); }
 	else if (Command == TEXT("Restart") || Command == TEXT("Model")) { RunGameAction(Command); }
-	else if (Command == TEXT("Specimen")) { SpecimenShown = SpecimenShown == Value ? INDEX_NONE : Value; }
-	else if (Command == TEXT("Genes")) { ShowGenes(); }
 	else if (AEvoPlayerController* Controller = GetEvoController())
 	{
 		if (Command == TEXT("Place")) { Close(); Controller->FocusCell(Value); }
 		else if (Command == TEXT("Follow")) { Close(); Controller->FollowCreature(Value); }
+		else if (Command == TEXT("Codex") && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowSpecies(Value); }
 		else if (Command == TEXT("Life") && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowAnimal(Value); }
 		else if (Command == TEXT("Ancestors") && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowLineage(Value); }
 		else if (Command == TEXT("Compare") && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowComparison(Value); }

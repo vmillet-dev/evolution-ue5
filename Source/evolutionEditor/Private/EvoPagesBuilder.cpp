@@ -5,10 +5,13 @@
 
 #include "Components/ScaleBox.h"
 #include "Components/ScaleBoxSlot.h"
+#include "Components/EditableTextBox.h"
 #include "Components/ScrollBox.h"
+#include "Components/WrapBox.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoIdButton.h"
+#include "UI/EvoSpeciesPageWidget.h"
 #include "UI/EvoTimeline.h"
 
 #define LOCTEXT_NAMESPACE "EvoPages"
@@ -82,6 +85,34 @@ namespace
 		USizeBox* Box = W.Make<USizeBox>(Name);
 		Box->AddChild(Scale);
 		return Box;
+	}
+
+	/** Where the player types: dark, with a line under it while it listens. */
+	UEditableTextBox* Field(FEvoGlass& W, const TCHAR* Name, float Pixels)
+	{
+		UEditableTextBox* Out = W.Make<UEditableTextBox>(Name);
+		FEditableTextBoxStyle Style = Out->GetWidgetStyle();
+		Style.BackgroundImageNormal = UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(W.S.Night, 0.6f), W.S.ButtonRadius, W.S.Line, 1.f);
+		Style.BackgroundImageHovered = UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(W.S.Night, 0.7f), W.S.ButtonRadius, UEvoUIStyle::WithAlpha(W.S.Ivory, 0.4f), 1.f);
+		Style.BackgroundImageFocused = UEvoUIStyle::MakeBox(UEvoUIStyle::WithAlpha(W.S.Night, 0.8f), W.S.ButtonRadius, W.S.Glacier, 1.f);
+		Style.BackgroundImageReadOnly = Style.BackgroundImageNormal;
+		Style.TextStyle.SetFont(W.S.MakeFont(Pixels));
+		Style.TextStyle.SetColorAndOpacity(FSlateColor(W.S.Ivory));
+		Style.ForegroundColor = Style.FocusedForegroundColor = FSlateColor(W.S.Ivory);
+		Style.Padding = FMargin(14.f, 2.f);
+		Out->SetWidgetStyle(Style);
+		EvoBuilder::SetValue(Out, TEXT("SelectAllTextWhenFocused"), true);
+		EvoBuilder::SetValue(Out, TEXT("ClearKeyboardFocusOnCommit"), true);
+		return Out;
+	}
+
+	/** One step back, at the top left of a page: an arrow and where it leads (BackButton, BackText). */
+	void BackWay(FEvoGlass& W, UCanvasPanel* Page)
+	{
+		auto* Row = W.Make<UHorizontalBox>();
+		FEvoGlass::AddH(Row, W.Sign(nullptr, TEXT("Back"), 24.f, W.S.Ivory), FMargin(0, 0, 12, 0));
+		FEvoGlass::AddH(Row, W.Say(TEXT("BackText"), LOCTEXT("ThePlanet", "The planet"), 20.f, W.S.Ivory));
+		FEvoGlass::AddCanvas(Page, W.Size(W.Press(TEXT("BackButton"), Row, EEvoButtonLook::Quiet, FMargin(12.f, 0.f)), 0.f, 48.f), LeftTop, FVector2D(0.f, 0.f), FMargin(44.f, 44.f, 0.f, 0.f), true);
 	}
 
 	UCanvasPanelSlot* Centred(UCanvasPanel* Canvas, UWidget* Widget, float X, float Y)
@@ -359,6 +390,160 @@ void FEvoContentBuilder::BuildPages()
 			}
 			UTextBlock* Lost = W.Say(TEXT("LostText"), LOCTEXT("LostBody", "Its body is no longer known: only remarkable animals keep theirs in the records."), 22.f, S.Quiet, Weight::Regular, ETextJustify::Left, Inside);
 			FEvoGlass::Put(Tabs, Lost, HAlign_Left, VAlign_Top, FMargin(Edge, 40.f, Edge, 0.f));
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+
+	// ---------------------------------------------------------------- Page of a species (board "FicheEspece")
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_SpeciesPage")), UEvoSpeciesPageWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			Backdrop(W, Root, 0.5f, 7.f);
+
+			// ---- On the left: who they are
+			F::AddCanvas(Root, W.Figure(TEXT("Figure"), 930.f), LeftTop, FVector2D(0.5f, 0.f), FMargin(465.f, 240.f, 0.f, 0.f), true);
+			BackWay(W, Root);
+			auto* Names = W.Make<UVerticalBox>();
+			auto* NameRow = W.Make<UHorizontalBox>(TEXT("NameRow"));
+			F::AddH(NameRow, Shrinks(W, TEXT("NameFrame"), W.Say(TEXT("NameText"), FText::GetEmpty(), 104.f, S.Ivory)), FMargin(0, 0, 14, 0));
+			F::AddH(NameRow, W.PressSign(TEXT("RenameButton"), TEXT("Edit"), 27.f, EEvoButtonLook::Quiet, 48.f), FMargin(0, 14, 0, 0));
+			F::AddV(Names, W.Size(NameRow, 0.f, 150.f), FMargin(0, 0, 0, -8), HAlign_Left);
+			UEditableTextBox* NameBox = Field(W, TEXT("NameBox"), 72.f);
+			F::AddV(Names, W.Size(NameBox, 640.f, 0.f), FMargin(0, 8, 0, 14), HAlign_Left);
+			UTextBlock* From = W.Say(TEXT("OriginText"), FText::GetEmpty(), 23.f, S.Ivory);
+			From->SetAutoWrapText(true);
+			F::AddV(Names, From);
+			UTextBlock* Titles = W.Say(TEXT("TitleText"), FText::GetEmpty(), S.Body, S.Glacier);
+			Titles->SetAutoWrapText(true);
+			F::AddV(Names, Titles, FMargin(0, 6, 0, 0));
+			USizeBox* Column = W.Make<USizeBox>(TEXT("LeftColumn"));
+			Column->SetWidthOverride(840.f);
+			Column->AddChild(Names);
+			F::AddCanvas(Root, Column, LeftTop, FVector2D(0.f, 0.f), FMargin(76.f, 90.f, 0.f, 0.f), true);
+			auto* Orders = W.Make<UWrapBox>();
+			Orders->SetInnerSlotPadding(FVector2D(12.f, 12.f));
+			Orders->AddChildToWrapBox(W.PressText(TEXT("FindButton"), LOCTEXT("FindThem", "Find them"), EEvoButtonLook::Solid, 0.f, 54.f, 20.f));
+			Orders->AddChildToWrapBox(W.PressText(TEXT("LineageButton"), LOCTEXT("TheirLineage", "Their lineage"), EEvoButtonLook::Line, 0.f, 54.f, 20.f));
+			Orders->AddChildToWrapBox(W.PressText(TEXT("CompareButton"), LOCTEXT("Compare", "Compare"), EEvoButtonLook::Line, 0.f, 54.f, 20.f));
+			USizeBox* OrderColumn = W.Make<USizeBox>(TEXT("OrderColumn"));
+			OrderColumn->SetWidthOverride(840.f);
+			OrderColumn->AddChild(Orders);
+			F::AddCanvas(Root, OrderColumn, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FMargin(76.f, -72.f, 0.f, 0.f), true);
+
+			// ---- On the right: how they are doing
+			constexpr float Wide = 900.f, Edge = 38.f, Inside = Wide - 2.f * Edge, Body = 910.f;
+			auto* Sheet = W.Make<UVerticalBox>();
+			UCanvasPanel* Told = W.Make<UCanvasPanel>();
+			F::AddV(Sheet, W.Size(Told, Wide, Body));
+			F::AddV(Sheet, W.Bar(nullptr, Wide, 1.f, S.Line));
+			auto* Foot = W.Make<UHorizontalBox>();
+			F::AddH(Foot, W.PressText(TEXT("GeneButton"), FText::GetEmpty(), EEvoButtonLook::Quiet, 0.f, 40.f, 0.f, TEXT("GeneText")), FMargin(-14, 0, 0, 0));
+			F::AddH(Foot, W.Make<USizeBox>(), FMargin(0.f), true);
+			F::AddH(Foot, NumbersBox(W, LOCTEXT("ShowNumbers", "Show the numbers")));
+			F::AddV(Sheet, W.Size(Foot, 0.f, 63.f), FMargin(Edge, 0.f, Edge - 12.f, 0.f));
+			F::AddCanvas(Root, W.Pane(TEXT("SheetPane"), Sheet, FMargin(0.f)), RightTop, FVector2D(1.f, 0.f), FMargin(-56.f, 52.f, Wide, 974.f), false);
+
+			auto* Count = W.Make<UHorizontalBox>();
+			F::AddH(Count, W.Say(TEXT("AliveText"), FText::GetEmpty(), 64.f, S.Ivory, Weight::Medium), FMargin(0, 0, 14, 0));
+			F::AddH(Count, W.Say(TEXT("AliveWord"), FText::GetEmpty(), 21.f, S.Quiet), FMargin(0, 0, 0, 13), false, VAlign_Bottom);
+			FEvoGlass::At(Told, Count, Edge, 14.f);
+			F::AddCanvas(Told, W.Say(TEXT("DeltaText"), FText::GetEmpty(), 20.f, S.Glacier, Weight::Regular, ETextJustify::Right), RightTop, FVector2D(1.f, 0.f), FMargin(-Edge, 60.f, 0.f, 0.f), true);
+			FEvoGlass::At(Told, W.Make<UEvoTimeline>(TEXT("History")), Edge, 112.f, Inside, 240.f);
+			FEvoGlass::At(Told, W.Bar(nullptr, Inside, 1.f, S.Line), Edge, 376.f, Inside, 1.f);
+
+			UCanvasPanel* Words = W.Make<UCanvasPanel>(TEXT("WordPart"));
+			FEvoGlass::At(Told, Words, 0.f, 376.f, Wide, Body - 376.f);
+			auto Title = [&](float X, float Y, const FText& Text) { FEvoGlass::At(Words, W.Say(nullptr, Text, 24.f, S.Ivory, Weight::Medium), X, Y); };
+			constexpr float Half = 384.f, Second = Edge + Half + 56.f;
+			Title(Edge, 20.f, LOCTEXT("WhatWeighs", "What weighs on them"));
+			UTextBlock* NoWeight = W.Say(TEXT("WeightNone"), FText::GetEmpty(), 20.f, S.Quiet, Weight::Regular, ETextJustify::Left, Half);
+			FEvoGlass::At(Words, NoWeight, Edge, 68.f);
+			for (int32 I = 0; I < 3; ++I)
+			{
+				auto* Row = W.Make<UHorizontalBox>(*Numbered(TEXT("Weight"), I));
+				auto* Said = W.Make<UVerticalBox>();
+				F::AddV(Said, W.Say(*Numbered(TEXT("WeightName"), I), FText::GetEmpty(), 20.f, S.Ivory, Weight::Medium));
+				F::AddV(Said, W.Say(*Numbered(TEXT("WeightLine"), I), FText::GetEmpty(), S.Caption, S.Quiet, Weight::Regular, ETextJustify::Left, 296.f), FMargin(0, -1, 0, 0));
+				F::AddH(Row, Said, FMargin(0.f), true, VAlign_Center);
+				auto* Bars = W.Make<UHorizontalBox>();
+				for (int32 Step = 0; Step < 3; ++Step) { F::AddH(Bars, W.Bar(*FString::Printf(TEXT("WeightBar%d_%d"), I, Step), 20.67f, 4.f, FLinearColor::White), FMargin(Step ? 5 : 0, 0, 0, 0)); }
+				F::AddH(Row, Bars);
+				FEvoGlass::At(Words, W.Size(Row, Half, 74.f), Edge, 54.f + 76.f * I);
+			}
+			Title(Second, 20.f, LOCTEXT("WhatTheyEat", "What they eat"));
+			FEvoGlass::At(Words, W.Say(TEXT("MealNone"), LOCTEXT("MealNone", "Known after a first minute of life."), 20.f, S.Quiet, Weight::Regular, ETextJustify::Left, Half), Second, 68.f);
+			for (int32 I = 0; I < 3; ++I)
+			{
+				auto* Row = W.Make<UHorizontalBox>(*Numbered(TEXT("Meal"), I));
+				F::AddH(Row, W.Sign(*Numbered(TEXT("MealSign"), I), TEXT("Grass"), 30.f, S.Ivory), FMargin(0, 0, 16, 0));
+				F::AddH(Row, W.Size(W.Say(*Numbered(TEXT("MealName"), I), FText::GetEmpty(), S.Body, S.Ivory), 128.f, 0.f));
+				UEvoTrack* Track = W.Line(*Numbered(TEXT("MealGauge"), I), 0.5f);
+				Track->Thickness = 4.f;
+				F::AddH(Row, Track, FMargin(0.f), true);
+				F::AddH(Row, W.Size(W.Say(*Numbered(TEXT("MealShare"), I), FText::GetEmpty(), S.Body, S.Quiet, Weight::Regular, ETextJustify::Right), 72.f, 0.f));
+				FEvoGlass::At(Words, W.Size(Row, Half, 74.f), Second, 54.f + 76.f * I);
+			}
+			FEvoGlass::At(Words, W.Bar(nullptr, Inside, 1.f, S.Line), Edge, 290.f, Inside, 1.f);
+			Title(Edge, 312.f, LOCTEXT("WhatChanged", "What changed since the first day"));
+			FEvoGlass::At(Words, W.Say(TEXT("ChangeNone"), LOCTEXT("ChangeNone", "Nothing yet: they look like the first of their lineage."), 20.f, S.Quiet, Weight::Regular, ETextJustify::Left, Inside), Edge, 366.f);
+			for (int32 I = 0; I < 3; ++I)
+			{
+				auto* Row = W.Make<UHorizontalBox>(*Numbered(TEXT("Change"), I));
+				F::AddH(Row, W.Size(W.Say(*Numbered(TEXT("ChangeName"), I), FText::GetEmpty(), S.Body, S.Ivory), 214.f, 0.f));
+				UEvoTrack* Track = W.Line(*Numbered(TEXT("ChangeTrack"), I), 0.5f);
+				Track->bChange = true;
+				Track->Fill = S.Glacier;
+				Track->MarkColour = S.Quiet;
+				F::AddH(Row, Track, FMargin(0.f), true);
+				F::AddH(Row, W.Size(W.Say(*Numbered(TEXT("ChangeWord"), I), FText::GetEmpty(), S.Body, S.Quiet, Weight::Regular, ETextJustify::Right), 118.f, 0.f));
+				FEvoGlass::At(Words, W.Size(Row, Inside, 40.f), Edge, 362.f + 48.f * I);
+			}
+
+			// ---- In its place, everything that is measured
+			UScrollBox* Scroll = W.Make<UScrollBox>(TEXT("NumberPart"));
+			auto* All = W.Make<UVerticalBox>();
+			const FText Heads[] = { LOCTEXT("FactWeighs", "What weighs on them"), LOCTEXT("FactEat", "What they eat"), LOCTEXT("FactStand", "What they stand"), LOCTEXT("FactLife", "How they live and die"), LOCTEXT("FactPlaces", "Where they live, their journeys"), LOCTEXT("FactCan", "What they can do"), LOCTEXT("FactStory", "Their story") };
+			for (int32 I = 0; I < UE_ARRAY_COUNT(Heads); ++I)
+			{
+				auto* One = W.Make<UVerticalBox>(*Numbered(TEXT("Fact"), I));
+				F::AddV(One, W.Say(nullptr, Heads[I], 21.f, S.Ivory, Weight::Medium), FMargin(0, 0, 0, 4));
+				F::AddV(One, W.Say(*Numbered(TEXT("FactText"), I), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, Inside - 24.f));
+				F::AddV(All, One, FMargin(0, 0, 0, 20));
+			}
+			auto* Remembered = W.Make<UVerticalBox>(TEXT("HeroPart"));
+			F::AddV(Remembered, W.Say(nullptr, LOCTEXT("Heroes", "Those the records remember"), 21.f, S.Ivory, Weight::Medium), FMargin(0, 0, 0, 10));
+			auto* Row = W.Make<UHorizontalBox>();
+			for (int32 I = 0; I < 6; ++I)
+			{
+				auto* One = W.Make<UVerticalBox>(*Numbered(TEXT("HeroBox"), I));
+				F::AddV(One, W.Size(PressId(W, *Numbered(TEXT("Hero"), I), W.Portrait(*Numbered(TEXT("HeroPortrait"), I), 66.f)), 66.f, 66.f), FMargin(0, 0, 0, 6), HAlign_Center);
+				F::AddV(One, W.Say(*Numbered(TEXT("HeroName"), I), FText::GetEmpty(), S.Label, S.Ivory, Weight::Medium, ETextJustify::Center), FMargin(0.f), HAlign_Center);
+				F::AddV(One, W.Say(*Numbered(TEXT("HeroRole"), I), FText::GetEmpty(), 16.f, S.Quiet, Weight::Regular, ETextJustify::Center, 126.f), FMargin(0.f), HAlign_Center);
+				F::AddV(One, W.Say(*Numbered(TEXT("HeroRecord"), I), FText::GetEmpty(), 16.f, S.Quiet, Weight::Regular, ETextJustify::Center, 126.f), FMargin(0.f), HAlign_Center);
+				F::AddH(Row, W.Size(One, 130.f, 0.f), FMargin(0.f), false, VAlign_Top);
+			}
+			F::AddV(Remembered, Row);
+			F::AddV(All, Remembered, FMargin(0, 0, 0, 22));
+			F::AddV(All, W.Say(nullptr, LOCTEXT("Genes", "Their genes"), 21.f, S.Ivory, Weight::Medium), FMargin(0, 0, 0, 6));
+			const float Columns[] = { 290.f, 150.f, 120.f, 110.f, 120.f };
+			const FText Tops[] = { FText::GetEmpty(), LOCTEXT("GeneAtFirst", "The first ones"), LOCTEXT("GeneToday", "Today"), LOCTEXT("GeneSpread", "Spread"), FText::GetEmpty() };
+			const TCHAR* Lists[] = { TEXT("GeneNames"), TEXT("GeneBefore"), TEXT("GeneNow"), TEXT("GeneSpread"), TEXT("GeneFollowed") };
+			auto *Top = W.Make<UHorizontalBox>(), *Table = W.Make<UHorizontalBox>();
+			for (int32 I = 0; I < 5; ++I)
+			{
+				F::AddH(Top, W.Size(W.Say(I == 4 ? TEXT("FollowedHead") : nullptr, Tops[I], S.Label, S.Quiet), Columns[I], 0.f));
+				UTextBlock* List = W.Say(Lists[I], FText::GetEmpty(), S.Label, I == 0 || I == 2 ? S.Ivory : S.Quiet);
+				List->SetLineHeightPercentage(1.12f);
+				F::AddH(Table, W.Size(List, Columns[I], 0.f), FMargin(0.f), false, VAlign_Top);
+			}
+			F::AddV(All, Top, FMargin(0, 0, 0, 8));
+			F::AddV(All, Table, FMargin(0, 0, 0, 20));
+			Scroll->AddChild(All);
+			FEvoGlass::At(Told, Scroll, Edge, 394.f, Inside + 14.f, Body - 394.f);
 			W.SetRoot(Root);
 			W.Finish();
 		}

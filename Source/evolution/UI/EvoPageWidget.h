@@ -24,6 +24,15 @@ public:
 	UFUNCTION() void Close();
 	bool IsOpen() const { return bOpen; }
 
+	/** Who the page is about, and the page about someone (the HUD goes back from a page to the one before). */
+	virtual int32 GetSubject() const { return INDEX_NONE; }
+	virtual void ShowSubject(int32 Subject) { Open(); }
+	/** Its name on the way back of the page it leads to. */
+	virtual FText GetPageName() const { return FText::GetEmpty(); }
+
+	/** Where an announcement may pass over the page: beside its way back. */
+	float GetBannerLeft() const { return BackButton ? 236.f : 24.f; }
+
 	/** Escape, before the page itself closes: true when something in it was closed instead. */
 	virtual bool GoBack() { return false; }
 
@@ -44,8 +53,19 @@ protected:
 	template <typename T> T* Named(const TCHAR* Name) const { return Cast<T>(GetWidgetFromName(Name)); }
 	static void SetShown(UWidget* Widget, bool bShown);
 
+	/** Closes everything: back to the world. */
 	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UButton> CloseButton;
+	/** One step back: the page before, or the planet. */
+	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UButton> BackButton;
+	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<class UTextBlock> BackText;
+
+	/** What a panel anchored on the right leaves to the rest, in pixels of the page. */
+	static float GetRoom(const FGeometry& Geometry, float Panel, float Margin) { return FMath::Max(260.f, float(Geometry.GetLocalSize().X) - Panel - Margin); }
+	/** Stands an animal in the middle of that room, its feet at the same height whatever its size. */
+	static void PlaceFigure(class UEvoFigure& Figure, float Room, float MaxRoom, float Ground, float Top);
 
 private:
+	UFUNCTION() void HandleClose();
+	UFUNCTION() void HandleBack();
 	bool bOpen = false;
 };

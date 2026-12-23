@@ -71,6 +71,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track")
 	bool bPointer = false;
 
+	/** What a value has become: an open circle where it was (Before), a full one where it is, and the way between them. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track")
+	bool bChange = false;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track", meta = (ClampMin = "1"))
 	float Thickness = 3.f;
 

@@ -77,10 +77,11 @@ evo.CheckUI shelf none
 evo.CheckUI geometry
 evo.Shot Codex
 wait 0.4
-evo.BookAction Genes
-wait 0.4
-evo.CheckUI genes
-evo.Shot Genes
+evo.Kind most
+wait 0.6
+evo.CheckUI kind
+evo.CheckUI geometry
+evo.Shot Espece
 wait 0.4
 evo.Book game
 wait 0.4

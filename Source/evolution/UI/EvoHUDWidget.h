@@ -15,6 +15,8 @@ class UTextBlock;
 class UEvoAimWidget;
 class UEvoAnimalCardWidget;
 class UEvoAnimalPageWidget;
+class UEvoPageWidget;
+class UEvoSpeciesPageWidget;
 class UEvoBannerWidget;
 class UEvoNewsThreadWidget;
 class UEvoBottomLineWidget;
@@ -91,11 +93,16 @@ public:
 	/** Sheet of an animal, living or not (the other dialogs close). */
 	void ShowAnimal(int32 CreatureId);
 	UEvoAnimalPageWidget* GetAnimalPage() const { return AnimalPage; }
-	/** Page of a species. */
+	/** Page of a species, living or not. */
 	void ShowSpecies(int32 SpeciesId);
+	UEvoSpeciesPageWidget* GetSpeciesPage() const { return SpeciesPage; }
+	/** Closes the pages and forgets the way back: the world again. */
+	void ClosePages();
+	/** Where the way back of the page open leads: the name of the page before, or the planet. */
+	FText GetBackName() const;
 	/** A page takes the whole screen: the two edges leave it to it. */
 	bool IsPageOpen() const;
-	TArray<class UEvoPageWidget*> GetPages() const;
+	TArray<UEvoPageWidget*> GetPages() const;
 	void ShowComparison(int32 SpeciesId);
 	/** Closes the dialog in front, or leaves the observation. False: there was none. */
 	bool CloseDialog();
@@ -136,6 +143,11 @@ protected:
 	void CloseDialogs();
 	/** What must be done before a dialog takes the screen. */
 	void MakeRoom();
+	/** Puts a page on the screen; the one that led to it is kept on the way back. */
+	void OpenPage(UEvoPageWidget& Page, int32 Subject);
+	/** The pages that led to the one open, the first one first. */
+	struct FPageStep { TWeakObjectPtr<UEvoPageWidget> Page; int32 Subject = INDEX_NONE; };
+	TArray<FPageStep> Trail;
 	/** The two edges go for a page or for the observation, and come back after. */
 	UFUNCTION() void ApplyEdges();
 	bool IsDialogOpen() const;
@@ -252,6 +264,7 @@ protected:
 
 	/** Pages: the whole screen (UEvoPageWidget). */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoAnimalPageWidget> AnimalPage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoSpeciesPageWidget> SpeciesPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLineageWidget> Lineage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBookWidget> Book;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ComparisonPanel;

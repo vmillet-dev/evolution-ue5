@@ -40,6 +40,9 @@ public:
 	void Show(int32 CreatureId);
 	int32 GetCreature() const { return Creature; }
 	void ShowTab(EEvoAnimalTab InTab);
+	virtual int32 GetSubject() const override { return Creature; }
+	virtual void ShowSubject(int32 Subject) override { Show(Subject); }
+	virtual FText GetPageName() const override;
 	EEvoAnimalTab GetTab() const { return Tab; }
 	void SetNumbers(bool bShown);
 	bool HasNumbers() const { return bNumbers; }

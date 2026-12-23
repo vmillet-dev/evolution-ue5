@@ -10,10 +10,7 @@
 
 class UButton;
 class UCanvasPanel;
-class UEditableTextBox;
 class UEvoChoiceButtonWidget;
-class UEvoGeneBarWidget;
-class UEvoGraphWidget;
 class UHorizontalBox;
 class UScrollBox;
 class USizeBox;
@@ -35,7 +32,7 @@ enum class EEvoBookPage : uint8
  * One panel whose pages that share their layout: a tree or a list on the left, the details of the selected entry on
  * the right, actions below. Everything is read from the simulation; the only orders it gives are the choices of research.
  * EvoBookWidget.cpp holds the layout, EvoBookResearch.cpp and the other EvoBook*.cpp what each page reads.
- * The page of a species also has its name, to change, and its genes with their curve.
+ * The codex only lists the species: each has a page of its own (UEvoSpeciesPageWidget).
  */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoBookWidget : public UEvoUserWidget
@@ -60,9 +57,6 @@ public:
 	void RevealNode(int32 Node);
 	bool IsNodeInFrame(int32 Node) const;
 
-	/** Page of a species: scrolls to its genes. */
-	void ShowGenes();
-
 protected:
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
@@ -85,20 +79,9 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UCanvasPanel> TreeCanvas;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ListFrame;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UScrollBox> EntryList;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> PortraitFrame;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UScrollBox> DetailScroll;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UVerticalBox> DetailBox;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWrapBox> ActionBox;
-	/** Page of a species: its name, that the player can change. */
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> NameFrame;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEditableTextBox> NameBox;
-	/** Page of a species, under its text: curve of its number with that of a gene, then a bar for each gene. */
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> GenePart;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> GeneLegend;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> GeneButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoGraphWidget> Graph;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWrapBox> GeneBox;
-	UPROPERTY(EditAnywhere, Category = "Book") TSubclassOf<UEvoGeneBarWidget> GeneBarClass;
 	/** Hidden: their fonts are those of the lines written by the code (they follow the text size of the player). */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Sample;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SampleTitle;
@@ -134,12 +117,6 @@ private:
 	void ReadEvent(const struct FEvoEvent& Event);
 	void ReadGesture(const struct FEvoIntervention& Gesture);
 	void ReadCodex();
-	void ReadSpecies(const struct FEvoSpecies& S);
-	/** Needs, health, ecology of a species as its last minute showed them (EvoBookSpecies.cpp). */
-	void ReadBiology(const struct FEvoSpecies& S);
-	void ShowSheet();
-	UFUNCTION() void HandleNextGene();
-	UFUNCTION() void HandleNameCommitted(const FText& Text, ETextCommit::Type Method);
 	void ReadGame();
 	void RunGameAction(FName Command);
 	void ShowLines();
@@ -160,18 +137,11 @@ private:
 	FText GameNote;
 	/** Chronicle: everything, gestures, firsts and eras, life. */
 	int32 Filter = 0;
-	/** Codex: specimen on display (INDEX_NONE: the species itself). */
-	int32 SpecimenShown = INDEX_NONE;
 	TArray<FLine> Lines, ShownLines;
 	TArray<FEntry> Entries, ShownEntries;
 	TArray<FAction> Actions, ShownActions;
 	FText HeadingText, SummaryText;
-	/** Forms painted in the portrait frame (empty: hidden). */
-	TArray<FEvoGenome> Portraits;
 	int32 ShownFont = 0;
-	UPROPERTY(Transient) TArray<TObjectPtr<UEvoGeneBarWidget>> GeneBars;
-	/** Gene drawn over the curve of the species. */
-	int32 CurveGene = 3;
 	UPROPERTY(Transient) TArray<TObjectPtr<UEvoChoiceButtonWidget>> NodeButtons;
 	/** Whole tree, its corner shown in the frame, and the drag in progress. */
 	FVector2D TreeSize = FVector2D::ZeroVector, TreeOffset = FVector2D::ZeroVector, DragPoint = FVector2D::ZeroVector, DragOffset = FVector2D::ZeroVector;
