@@ -77,7 +77,7 @@ void UEvoLoadingWidget::Dress()
 	SetText(PlaceText, Journey.Place);
 	SetText(SentenceText, Journey.Sentence);
 	const bool bMaybe = Faces && Journey.Planet != 0 && Faces->HasPicture(Journey.Planet, Journey.Moment);
-	UTexture2D* Seen = bMaybe ? Faces->GetPicture(Journey.Planet, Journey.Moment) : nullptr;
+	UTexture2D* Seen = Journey.Picture.IsValid() ? Journey.Picture.Get() : bMaybe ? Faces->GetPicture(Journey.Planet, Journey.Moment) : nullptr;
 	bPictured = Seen != nullptr;
 	PicturePart->SetVisibility(Seen ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	// While the picture is on its way, the night alone: never the globe for a blink.
@@ -92,6 +92,7 @@ void UEvoLoadingWidget::Dress()
 			Picture->SetBrush(Brush);
 		}
 	}
+	else if (Journey.Globe.IsValid()) { Globe->SetMap(Journey.Globe.Get()); Figure->ShowNothing(); }
 	else if (Faces && Face)
 	{
 		Globe->SetMap(Faces->GetGlobe(Journey.Planet, Journey.Moment));

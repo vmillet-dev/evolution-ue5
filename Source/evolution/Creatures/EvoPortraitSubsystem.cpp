@@ -35,7 +35,7 @@ void UEvoPortraitSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Seen = UEvoOptions::Values().Palette;
 	Super::OnWorldBeginPlay(InWorld);
 	// Another planet: the same numbers name other species.
-	if (auto* Simulation = InWorld.GetSubsystem<UEvoSimulationSubsystem>()) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::Clear); }
+	if (auto* Simulation = InWorld.GetSubsystem<UEvoSimulationSubsystem>()) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandleNewWorld); }
 }
 
 void UEvoPortraitSubsystem::Deinitialize()
@@ -49,12 +49,22 @@ void UEvoPortraitSubsystem::Deinitialize()
 	Super::Deinitialize();
 }
 
-void UEvoPortraitSubsystem::Clear()
+void UEvoPortraitSubsystem::Clear() { Drop(false); }
+
+// The same numbers name other species, but a body is a body: the forms stay (a planet being made changes many times a second behind its first inhabitants).
+void UEvoPortraitSubsystem::HandleNewWorld() { Drop(true); }
+
+void UEvoPortraitSubsystem::Drop(bool bKeepForms)
 {
+	auto Stays = [bKeepForms](int64 Key) { return bKeepForms && Key % KindKeys >= FormKeys; };
 	// A picture on its way is of the world before.
-	for (const TUniquePtr<FShoot>& Shoot : Shoots) { Shoot->Key = INDEX_NONE; }
-	for (const TPair<int64, FPortrait>& Item : Portraits) { if (Item.Value.Texture.IsValid()) { FreeTextures[KindOf(Item.Key)].Add(Item.Value.Texture); } }
-	Portraits.Reset();
+	for (const TUniquePtr<FShoot>& Shoot : Shoots) { if (Shoot->Key != INDEX_NONE && !Stays(Shoot->Key)) { Shoot->Key = INDEX_NONE; } }
+	for (auto It = Portraits.CreateIterator(); It; ++It)
+	{
+		if (Stays(It->Key)) { continue; }
+		if (It->Value.Texture.IsValid()) { FreeTextures[KindOf(It->Key)].Add(It->Value.Texture); }
+		It.RemoveCurrent();
+	}
 }
 
 const AEvoPlanet* UEvoPortraitSubsystem::GetPlanet() const

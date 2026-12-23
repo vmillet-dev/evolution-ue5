@@ -4,13 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "UI/EvoUserWidget.h"
+#include "Engine/Texture2D.h"
+#include "UObject/StrongObjectPtr.h"
 #include "EvoLoadingWidget.generated.h"
 
 class UEvoFigure;
 class UEvoGlobeDisc;
 class UImage;
 class UTextBlock;
-class UTexture2D;
 struct FEvoFaceForm;
 
 /** What the screen says on the way: the same on both sides of the journey. */
@@ -23,6 +24,10 @@ struct FEvoJourney
 	/** Where the camera stood when it was left (altitude 0: not known). */
 	FQuat View = FQuat::Identity;
 	float ViewAltitude = 0.f;
+	/** The screen as it is left, when it is already the place where one goes (a planet just made). */
+	TStrongObjectPtr<UTexture2D> Picture;
+	/** Or its planet, painted, when nobody has ever been there. */
+	TStrongObjectPtr<UTexture2D> Globe;
 };
 
 /**

@@ -81,7 +81,7 @@ public:
 	static constexpr int32 MaxMarks = 10;
 
 	/** Its way back: "Menu", "Pause". */
-	void SetWayBack(const FText& Name) { WayBack = Name; }
+	virtual void SetWayBack(const FText& Name) override { WayBack = Name; }
 	TFunction<void(const FEvoWayBack&)> OnGo;
 	/** The menu that holds it could not go there: said at the bottom, in ember. */
 	void Say(const FText& Text, bool bFailed);

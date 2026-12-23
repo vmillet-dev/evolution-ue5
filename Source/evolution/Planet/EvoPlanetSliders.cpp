@@ -61,12 +61,12 @@ FText FEvoPlanetSliders::GetWaterWord(float P)
 
 FText FEvoPlanetSliders::GetWarmthWord(float P)
 {
-	return P < 0.12f ? LOCTEXT("Warmth0", "frozen") : P < 0.3f ? LOCTEXT("Warmth1", "cold") : P < 0.45f ? LOCTEXT("Warmth2", "cool") : P < 0.58f ? LOCTEXT("Warmth3", "mild") : P < 0.82f ? LOCTEXT("Warmth4", "warm") : LOCTEXT("Warmth5", "burning");
+	return P < 0.12f ? LOCTEXT("Warmth0", "frozen") : P < 0.3f ? LOCTEXT("Warmth1", "wintry") : P < 0.45f ? LOCTEXT("Warmth2", "fresh") : P < 0.58f ? LOCTEXT("Warmth3", "gentle") : P < 0.82f ? LOCTEXT("Warmth4", "warm") : LOCTEXT("Warmth5", "burning");
 }
 
 FText FEvoPlanetSliders::GetReliefWord(float P)
 {
-	return P < 0.06f ? LOCTEXT("Relief0", "flat everywhere") : P < 0.3f ? LOCTEXT("Relief1", "plains") : P < 0.62f ? LOCTEXT("Relief2", "hills") : P < 0.88f ? LOCTEXT("Relief3", "mountains") : LOCTEXT("Relief4", "peaks everywhere");
+	return P < 0.06f ? LOCTEXT("Relief0", "flat everywhere") : P < 0.3f ? LOCTEXT("Relief1", "plains") : P < 0.62f ? LOCTEXT("Relief2", "rolling hills") : P < 0.88f ? LOCTEXT("Relief3", "mountains") : LOCTEXT("Relief4", "peaks everywhere");
 }
 
 #undef LOCTEXT_NAMESPACE

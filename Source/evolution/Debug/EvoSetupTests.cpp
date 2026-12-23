@@ -18,7 +18,9 @@
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoGameTell.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoNewGameWidget.h"
+#include "UI/EvoChallengesPageWidget.h"
+#include "UI/EvoMainMenuWidget.h"
+#include "UI/EvoNewWorldPageWidget.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/Button.h"
 #include "Engine/GameInstance.h"
@@ -401,20 +403,76 @@ namespace EvoSetupTests
 	static FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("evo.BenchChallenge"), TEXT("evo.BenchChallenge Archipelago|Glaciation|Refuge [seeds]: won without a player, then with a simple one"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Bench));
 
-	/** Main menu (captures): opens New game and chooses a row. */
+	/** As the button of the page of the planet (a scripted run keeps its models in slots of its own). */
+	static FAutoConsoleCommandWithWorldAndArgs ModelCommand(TEXT("evo.KeepModel"), TEXT("evo.KeepModel [name]: the relief of this planet, without its life, among the planets to start from (scripted runs only)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UEvoSaveSubsystem* Saves = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+			FString Slot;
+			const bool bKept = Saves && UEvoProjectSettings::IsScriptedRun() && Saves->SaveModel(World, Args.IsEmpty() ? FString(TEXT("Selthoire, minute 1")) : FString::Join(Args, TEXT(" ")), &Slot);
+			UE_LOG(LogEvolution, Display, TEXT("evo.KeepModel: %s %s"), bKept ? TEXT("kept") : TEXT("FAILED"), *Slot);
+		}));
+
+	/** Do the first animals live on each starting world? Several seeds, nobody plays. */
+	static FAutoConsoleCommandWithWorldAndArgs WorldsCommand(TEXT("evo.BenchWorlds"), TEXT("evo.BenchWorlds [seeds] [minutes] [world]: each starting world of the sandbox with its first animals, without a player: games still alive, animals, species"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			FRig R;
+			if (!R.Find(World)) { return; }
+			const int32 Seeds = Args.IsEmpty() ? 5 : FCString::Atoi(*Args[0]);
+			const float Minutes = Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 15.f;
+			const FString Records_ = R.Saves->RecordsName;
+			R.Saves->RecordsName = TEXT("EvoTestRecords");
+			for (const FEvoStartWorld& W : R.Sandbox->Starts)
+			{
+				if (!W.bHasLand || (Args.IsValidIndex(2) && !W.Id.ToString().Contains(Args[2]))) { continue; }
+				int32 Alive = 0, Species = 0;
+				FString Detail;
+				for (int32 I = 0; I < Seeds; ++I)
+				{
+					FEvoGameSetup Setup;
+					Setup.World = W.Id;
+					Setup.Seed = I == 0 ? R.Sandbox->Seed : 1000 + I;
+					R.Start(R.Sandbox, Setup);
+					R.Sim->RunHeadless(60.f * Minutes);
+					const int32 Living = R.Sim->GetTotalPopulation();
+					Alive += Living >= 10;
+					Species += R.Sim->GetLivingSpeciesCount(1);
+					Detail += FString::Printf(TEXT("%d "), Living);
+				}
+				UE_LOG(LogEvolution, Display, TEXT("evo.BenchWorlds %s: %d of %d alive after %.0f min, %.1f species | animals %s"), *W.Id.ToString(), Alive, Seeds, Minutes, float(Species) / Seeds, *Detail);
+			}
+			R.Saves->ForgetRecords();
+			R.Saves->RecordsName = Records_;
+		}));
+
+	/** Main menu: opens the page of a new planet, or that of the challenges, chooses one, and starts it if asked. */
 	static FAutoConsoleCommandWithWorldAndArgs MenuCommand(TEXT("evo.NewGameMenu"), TEXT("evo.NewGameMenu <world Id | model slot | challenge> [start]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			for (TObjectIterator<UEvoNewGameWidget> It; It; ++It)
+			for (TObjectIterator<UEvoMainMenuWidget> It; It; ++It)
 			{
 				if (It->GetWorld() != World || It->IsTemplate() || !It->GetCachedWidget().IsValid()) { continue; }
-				// Through the button of the menu, which folds behind the panel.
-				auto* Menu = It->GetTypedOuter<UUserWidget>();
-				if (auto* Button = Menu && !It->IsVisible() ? Cast<UButton>(Menu->GetWidgetFromName(TEXT("NewGameButton"))) : nullptr) { Button->OnClicked.Broadcast(); }
-				const bool bFound = Args.IsEmpty() || It->Choose(Args[0]);
-				UE_LOG(LogEvolution, Display, TEXT("evo.NewGameMenu %s: %s | %s"), Args.IsEmpty() ? TEXT("") : *Args[0], bFound ? TEXT("shown") : TEXT("NOT FOUND"), *It->GetDescription().Replace(TEXT("\n"), TEXT(" | ")));
-				auto* Go = Args.IsValidIndex(1) ? Cast<UButton>(It->GetWidgetFromName(TEXT("StartButton"))) : nullptr;
-				if (Go) { Go->OnClicked.Broadcast(); return; }
+				const FString Key = Args.IsEmpty() ? FString() : Args[0];
+				UEvoNewWorldPageWidget* Worlds = It->GetNewWorldPage();
+				UEvoChallengesPageWidget* Challenges = It->GetChallengesPage();
+				bool bChallenge = false;
+				for (const auto& One : UEvoProjectSettings::Get().Challenges) { bChallenge |= !Key.IsEmpty() && One.GetAssetName().Contains(Key); }
+				UEvoPageWidget *Page = bChallenge ? static_cast<UEvoPageWidget*>(Challenges) : Worlds, *Other = bChallenge ? static_cast<UEvoPageWidget*>(Worlds) : Challenges;
+				if (Other->IsOpen()) { Other->Close(); }
+				if (!Page->IsOpen()) { Page->Open(); }
+				const bool bFound = Key.IsEmpty() || (bChallenge ? Challenges->Choose(Key) : Worlds->Choose(Key));
+				UE_LOG(LogEvolution, Display, TEXT("evo.NewGameMenu %s: %s"), *Key, bFound ? TEXT("shown") : TEXT("NOT FOUND"));
+				if (!bFound || !Args.IsValidIndex(1)) { return; }
+				UButton* Go = nullptr;
+				if (!bChallenge) { Go = Cast<UButton>(Worlds->GetWidgetFromName(TEXT("StartButton"))); }
+				for (int32 I = 0; I < UEvoChallengesPageWidget::MaxCards && bChallenge; ++I)
+				{
+					const UEvoChallengeCardWidget* Card = Challenges->GetCard(I);
+					if (Card && Card->IsVisible() && Card->GetLevel() && Card->GetLevel()->GetName().Contains(Key)) { Go = Cast<UButton>(Card->GetWidgetFromName(TEXT("GoButton"))); }
+				}
+				if (Go) { Go->OnClicked.Broadcast(); }
+				return;
 			}
 		}));
 

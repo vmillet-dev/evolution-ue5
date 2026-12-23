@@ -9,14 +9,15 @@ se séparent en nouvelles espèces, chassent ou se font chasser.
 
 ## Commencer une partie
 
-Dans **Nouvelle partie**, choisissez une planète générée, une plaine ou un océan. La graine
-permet de retrouver le même terrain. Vous pouvez commencer avec des herbivores si le monde
-offre des terres, ou partir d’un monde sans vie et introduire vous-même les premières espèces.
-L’option **Évolution libre** donne accès aux gènes et aux outils dès le départ.
+Dans **Nouvelle planète**, choisissez un monde de départ (mer intérieure, grandes plaines, archipel, calotte ou océan),
+puis changez son eau, sa chaleur et son relief : la planète se transforme sous vos yeux et se tourne à la souris.
+**Au hasard** en donne une autre. **Partager ce monde** donne un code court qui rend exactement la même planète.
+On peut commencer avec les premiers herbivores, ou sans personne, et choisir l'**Évolution libre**, où tout est ouvert
+dès le départ.
 
 Dans le livre, page **Votre planète**, **Garder cette planète comme modèle** conserve le relief, le niveau de la
-mer, le climat et le sol. Retrouvez ce modèle dans **Nouvelle partie** avec **Repartir de ce monde**
-pour essayer un nouveau peuplement. **Reprendre**, dans le menu principal, rend la planète quittée, qui vit derrière lui.
+mer, le climat et le sol. Ce modèle rejoint ensuite les mondes de départ de **Nouvelle planète**.
+**Reprendre**, dans le menu principal, rend la planète quittée, qui vit derrière lui.
 
 ## Le principe
 
@@ -265,7 +266,7 @@ Une planète supprimée peut être remise pendant trente jours.
 Le directeur d'évolution propose aussi des défis facultatifs selon les habitats, les espèces
 et les événements de la partie. Il signale les occasions et les dangers sans modifier les gènes.
 
-Le menu **Nouvelle partie** propose aussi **L’archipel**, **Le long hiver** et **Le dernier refuge**.
+La page **Défis** du menu propose **Le long hiver**, **L’archipel** et **Le dernier refuge**, avec leur record à battre.
 Leurs objectifs, restrictions, coûts et éventuels plafonds de recherche
 s’affichent avant le départ. Consultez **Partie** pour le résultat et les records par graine.
 

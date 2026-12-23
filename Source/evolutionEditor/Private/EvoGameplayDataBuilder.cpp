@@ -2274,6 +2274,68 @@ void FEvoContentBuilder::BuildGameplayData()
 		SaveAsset(Background);
 	}
 
+	// The pages of a new planet and of the challenges (interface 4.5): two more worlds, a few words for each, the sentence and the picture of each challenge.
+	// What the owner has written or taken out stays as it is.
+	if (Prototype && Prototype->StartsVersion < 1)
+	{
+		auto Tell = [Prototype](const TCHAR* Id, const TCHAR* Before, const FText& Name, const FText& Brief)
+		{
+			FEvoStartWorld* World = Prototype->Starts.FindByPredicate([Id](const FEvoStartWorld& W) { return W.Id == Id; });
+			if (!World) { return; }
+			const FString* Source = FTextInspector::GetSourceString(World->Name);
+			if (Source && *Source == Before) { World->Name = Name; }
+			if (World->Brief.IsEmpty()) { World->Brief = Brief; }
+		};
+		Tell(TEXT("Generated"), TEXT("Generated planet"), LOCTEXT("WorldInland", "Inland sea"), LOCTEXT("BriefInland", "dry lands"));
+		Tell(TEXT("Plain"), TEXT("Plain"), LOCTEXT("WorldPlains", "Great plains"), LOCTEXT("BriefPlains", "grass everywhere"));
+		Tell(TEXT("Ocean"), TEXT("Ocean"), LOCTEXT("WorldOcean", "Ocean"), LOCTEXT("BriefOcean", "every land to raise"));
+		auto Add = [Prototype](const TCHAR* Id, const FText& Name, const FText& Brief, const FText& Description) -> FEvoStartWorld&
+		{
+			// Before the ocean, the last of them.
+			const int32 Ocean = Prototype->Starts.IndexOfByPredicate([](const FEvoStartWorld& W) { return W.Id == TEXT("Ocean"); });
+			FEvoStartWorld World;
+			World.Id = Id;
+			World.Name = Name;
+			World.Brief = Brief;
+			World.Description = Description;
+			World.Planet = Prototype->Planet;
+			return Prototype->Starts[Prototype->Starts.Insert(World, Ocean == INDEX_NONE ? Prototype->Starts.Num() : Ocean)];
+		};
+		if (!Prototype->FindStart(TEXT("Archipelago")))
+		{
+			FEvoStartWorld& Isles = Add(TEXT("Archipelago"), LOCTEXT("WorldIsles", "Archipelago"), LOCTEXT("BriefIsles", "islands far apart"), LOCTEXT("WorldIslesText", "Islands scattered over a wide sea, and one herd on one of them. The others wait for those who will cross."));
+			Isles.Planet.OceanCoverage = 0.66f;
+			Isles.Planet.NoiseFrequency = 2.1f;
+			Isles.Planet.HumidityScale = 1.f;
+		}
+		if (!Prototype->FindStart(TEXT("IceCap")))
+		{
+			FEvoStartWorld& Cap = Add(TEXT("IceCap"), LOCTEXT("WorldCap", "Ice cap"), LOCTEXT("BriefCap", "the cold rules"), LOCTEXT("WorldCapText", "Ice comes down from the poles onto the plains. Life keeps to the middle of the planet, and will owe much to the cold."));
+			Cap.Planet.GlobalTemperatureOffset = -10.f;
+		}
+		Prototype->StartsVersion = 1;
+		SaveAsset(Prototype);
+	}
+	{
+		struct FPoster { const TCHAR* Name; FText Brief; FText Handicap; };
+		const FPoster Posters[] = {
+			{ TEXT("Glaciation"), LOCTEXT("GlaciationBrief", "Almost a degree lost each minute, and nothing to warm the planet again."), LOCTEXT("GlaciationHandicap", "no tool of warmth") },
+			{ TEXT("Archipelago"), LOCTEXT("ArchipelagoBrief", "Scattered islands, a single herd. Carry life from shore to shore, distance will do the rest."), LOCTEXT("ArchipelagoHandicap", "the sea cannot be moved") },
+			{ TEXT("Refuge"), LOCTEXT("RefugeBrief", "Sixteen animals, the last of their lineage, on a burning planet. Two hunters are after them."), LOCTEXT("RefugeHandicap", "no herd to release") } };
+		for (const FPoster& One : Posters)
+		{
+			const FString Path = FString::Printf(TEXT("/Game/Data/Levels/DA_Challenge_%s"), One.Name);
+			UEvoLevelDefinition* Level = AssetExists(*Path) ? LoadAsset<UEvoLevelDefinition>(*Path) : nullptr;
+			if (!Level) { continue; }
+			bool bChanged = false;
+			if (Level->Brief.IsEmpty()) { Level->Brief = One.Brief; bChanged = true; }
+			if (Level->Challenge.Handicap.IsEmpty()) { Level->Challenge.Handicap = One.Handicap; bChanged = true; }
+			const FString Picture = FString::Printf(TEXT("/Game/UI/Posters/T_Poster_%s"), One.Name);
+			if (Level->Poster.IsNull() && AssetExists(*Picture)) { Level->Poster = LoadAsset<UTexture2D>(*Picture); bChanged = true; }
+			if (bChanged) { SaveAsset(Level); }
+		}
+	}
+
 	// Levers of the world (phase 7E-3) in the palettes of levels made before them: the sandbox and the challenges, minus what a
 	// challenge forbids (no heat source in the long winter, where no tool warms the planet). Tools already there are kept.
 	{

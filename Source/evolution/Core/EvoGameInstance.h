@@ -48,7 +48,7 @@ public:
 	/** That planet again from its first day: its moments stay, those of the new game follow. */
 	void TravelToFirstDay(uint32 Planet, EEvoMomentKind Keep, TFunction<void(const FText&)> Failed);
 	/** A planet that was never played, behind the same screen. */
-	void TravelToNew(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot, const FText& Place, const FText& Sentence);
+	void TravelToNew(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot, const FEvoJourney& Where);
 	bool IsTravelling() const;
 	/** The screen of the journey (null: none). */
 	UEvoLoadingWidget* GetJourneyScreen() const { return Screen; }

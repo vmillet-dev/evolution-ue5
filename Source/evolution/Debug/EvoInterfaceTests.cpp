@@ -1580,10 +1580,11 @@ namespace EvoInterfaceTests
 			if (!Key.IsValid() || !FSlateApplication::IsInitialized()) { return; }
 			FSlateApplication& App = FSlateApplication::Get();
 			if (!Args.IsValidIndex(1)) { App.SetAllUserFocusToGameViewport(); }
+			const TSharedPtr<SWidget> To = App.GetKeyboardFocusedWidget();
 			const FKeyEvent Event(Key, FModifierKeysState(), App.GetUserIndexForKeyboard(), false, 0, 0);
 			const bool bTaken = App.ProcessKeyDownEvent(Event);
 			App.ProcessKeyUpEvent(Event);
-			UE_LOG(LogEvolution, Display, TEXT("evo.Type %s: %s"), *Key.ToString(), bTaken ? TEXT("taken") : TEXT("left"));
+			UE_LOG(LogEvolution, Display, TEXT("evo.Type %s: %s (keyboard: %s)"), *Key.ToString(), bTaken ? TEXT("taken") : TEXT("left"), To.IsValid() ? *To->ToString() : TEXT("nobody"));
 		}));
 
 	static FAutoConsoleCommandWithWorldAndArgs ExtinctCommand(TEXT("evo.Extinct"), TEXT("evo.Extinct: every animal dies (test worlds only)"),

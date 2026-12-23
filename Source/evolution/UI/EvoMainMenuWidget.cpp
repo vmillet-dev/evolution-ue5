@@ -6,7 +6,8 @@
 #include "Core/EvoSettings.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
-#include "UI/EvoNewGameWidget.h"
+#include "UI/EvoChallengesPageWidget.h"
+#include "UI/EvoNewWorldPageWidget.h"
 #include "UI/EvoOptionsPageWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
 #include "Components/Button.h"
@@ -36,14 +37,20 @@ void UEvoMainMenuWidget::NativeConstruct()
 		if (Game && Way.Moment == FEvoWayBack::FirstDay) { Game->TravelToFirstDay(Way.Planet, EEvoMomentKind::Auto, Failed); }
 		else if (Game) { Game->TravelTo(Way.Planet, Way.Moment, EEvoMomentKind::Auto, Failed); }
 	};
-	NewGame->OnClosed.BindWeakLambda(this, [this]() { MenuFrame->SetVisibility(ESlateVisibility::SelfHitTestInvisible); });
+	NewWorldPage->OnChanged.AddUniqueDynamic(this, &ThisClass::HandlePageChanged);
+	ChallengesPage->OnChanged.AddUniqueDynamic(this, &ThisClass::HandlePageChanged);
+	for (UEvoPageWidget* Page : TArray<UEvoPageWidget*>{ NewWorldPage, ChallengesPage }) { Page->SetWayBack(LOCTEXT("MenuBack", "Menu")); }
 	Super::NativeConstruct();
 }
 
 void UEvoMainMenuWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 {
 	Super::NativeTick(Geometry, InDeltaTime);
+	// A click beside everything gives the keyboard to the planet, which does nothing with it: Escape would be lost.
+	if (UEvoPageWidget* Page = GetPage(); Page && !HasKeyboardFocus() && !HasFocusedDescendants() && !Page->HasKeyboardFocus() && !Page->HasFocusedDescendants()) { Page->SetKeyboardFocus(); }
 	const AEvoMenuGameMode* Mode = GetWorld()->GetAuthGameMode<AEvoMenuGameMode>();
+	// The planet left comes back after another one was made: the night again, until it is dressed.
+	if (VeilLeft <= 0.f && Mode && !Mode->IsDressed()) { VeilLeft = 1.f; Veil->SetRenderOpacity(1.f); Veil->SetVisibility(ESlateVisibility::HitTestInvisible); }
 	if (VeilLeft <= 0.f || (Mode && !Mode->IsDressed())) { return; }
 	VeilLeft = FMath::Max(0.f, VeilLeft - FMath::Min(InDeltaTime, 0.05f) / 0.9f);
 	Veil->SetRenderOpacity(FMath::SmoothStep(0.f, 1.f, VeilLeft));
@@ -84,21 +91,20 @@ void UEvoMainMenuWidget::HandleResume()
 	Game->TravelTo(Last->Id, Last->GetNewest()->Number, EEvoMomentKind::Auto, [Self](const FText& Why) { if (Self.IsValid()) { Self->HandlePlanets(); Self->PlanetsPage->Say(Why, true); } });
 }
 
-void UEvoMainMenuWidget::HandleNewGame()
-{
-	MenuFrame->SetVisibility(ESlateVisibility::Collapsed);
-	NewGame->Open();
-}
-
-void UEvoMainMenuWidget::HandleChallenges()
-{
-	HandleNewGame();
-	const TArray<TSoftObjectPtr<UEvoLevelDefinition>>& All = UEvoProjectSettings::Get().Challenges;
-	if (!All.IsEmpty()) { NewGame->Choose(All[0].GetAssetName()); }
-}
+void UEvoMainMenuWidget::HandleNewGame() { NewWorldPage->Open(); }
+void UEvoMainMenuWidget::HandleChallenges() { ChallengesPage->Open(); }
 
 void UEvoMainMenuWidget::HandlePlanets() { PlanetsPage->Open(); }
-void UEvoMainMenuWidget::HandlePageChanged() { MenuFrame->SetVisibility(PlanetsPage->IsOpen() || OptionsPage->IsOpen() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible); }
+UEvoPageWidget* UEvoMainMenuWidget::GetPage() const
+{
+	for (UEvoPageWidget* Page : TArray<UEvoPageWidget*>{ PlanetsPage, OptionsPage, NewWorldPage, ChallengesPage }) { if (Page->IsOpen()) { return Page; } }
+	return nullptr;
+}
+
+void UEvoMainMenuWidget::HandlePageChanged()
+{
+	MenuFrame->SetVisibility(GetPage() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
+}
 
 void UEvoMainMenuWidget::HandleOptions() { OptionsPage->Open(); }
 

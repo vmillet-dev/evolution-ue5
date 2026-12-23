@@ -309,7 +309,7 @@ Consequences:
 - Data assets only store values that differ from the C++ defaults: changing a C++ default updates every
   asset that never overrode it; values set explicitly by a builder need their category regenerated.
 - Widget C++ classes use `BindWidget` names; the WBP trees in `EvoGlassBuilder.cpp` (refreshed screens) and `EvoWidgetBuilder.cpp`
-  (book, main menu, new game) must create widgets with exactly those names. HUD child widget instances need their
+  (book, menus) must create widgets with exactly those names. HUD child widget instances need their
   class refs (TileClass, SettingClass, EntryClass, ...) set explicitly on the instance; CDO defaults are lost on regeneration.
 - Flora, food plant, cloud and spray models are generated in the editor module, no external tool: `UEvoFloraRecipes`
   (`Content/Art/DA_FloraRecipes`, editor only, never deleted by `-Force`, created with `FillDefaults` when missing) lists
@@ -496,7 +496,7 @@ Consequences:
   controller (Enhanced Input via `UEvoInputConfig`), `UEvoProjectSettings` (Project Settings > Game >
   Evolution: default data assets).
 - **UI**: `UEvoUserWidget` base + one C++ class per widget, layout entirely in `WBP_*`; lists built from
-  data use small widgets (`WBP_ChoiceButton`, `WBP_ToolTile`, `WBP_Pick`).
+  data use small widgets (`WBP_PlanetTile`, `WBP_ToolTile`, `WBP_Pick`).
 - **Save**: versioned `FEvoSimulationSnapshot` (v2: factor offsets, mutation layer, archetype ids; v3:
   creature parents, lineage records; v4: gene / module layouts, modules; v5: event history, event detection
   state of the species; older saves get events rebuilt from the lineage records; v6: tree cover, fruit,
@@ -523,6 +523,10 @@ Consequences:
   Options: `UEvoOptions` (`Core/EvoOptions.*`, `Values()` read where a value is used, `Change` applies and writes in `GameUserSettings.ini`; a scripted run plays with the values of the first day and writes nothing,
   settings of the engine included), `EvoKeys` (the only place where a key is read: never write a key in a text), `UEvoOptionsPageWidget` (one table of choices; a new option = a line there and a row in `EvoOutsideBuilder.cpp`). Checks
   `-Checks interface_options`, `evo.TestOptions values|keys`, `evo.Option <name> <choice>`, `evo.Key <action> <key>`, `evo.Options`; cost of each quality `CaptureUI.ps1 -Checks options_cost -Height 1440` alone on the machine.
+  New planet: `UEvoNewWorldPageWidget` (`WBP_NewWorld`) shows a painted planet (`UEvoPlanetPreview`, another one with `SetSmall` for the row below); its `bRealPlanet`, off as the note asks for the painting, borrows the planet of the menu instead
+  (`AEvoMenuGameMode::ShowMade` / `ShowLeft`: a real world started again at each change, `evo.WorldCost` gives its price). Starting worlds: `UEvoLevelDefinition::Starts` (a line of data; `Brief` under its picture). Challenges: `UEvoChallengesPageWidget` / `UEvoChallengeCardWidget` over `EvoGameTell::Facts` / `Rules` (numbers of the
+  asset, `UEvoObjective::GetBrief` and `GetSign` for a new kind of goal), `Poster` from `Tools/Art/Posters/<Name>.jpg`. Checks `-Checks interface_newworld`, `-Checks interface_challenges`, `evo.NewWorld`, `evo.NewGameMenu <key> [start]`,
+  `evo.KeepModel`, survival of the first animals `evo.BenchWorlds [seeds] [minutes] [world]`. A page that needs the keyboard in a menu gets it back by itself (`evo.Type <key> here`).
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own
   `MutationDistance`. Each species keeps `LineageId` (root species), `LineageDepth`, `FoundedGeneration`,
   a `TypeSpecimen`, `KeyEvents` and `AncestorForms` (bounded by the "Lineage" settings of

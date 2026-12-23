@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/EvoChoiceButtonWidget.h"
+#include "UI/EvoUserWidget.h"
 #include "EvoSpeciesStripWidget.generated.h"
 
 class UButton;
@@ -13,6 +13,8 @@ class UImage;
 class UTextBlock;
 class UTexture2D;
 struct FEvoSpeciesReading;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoChoiceEvent, int32, Index);
 
 /** One species: portrait, number and trend, in ember when it is in danger. The last place can say how many others live instead. */
 UCLASS(Abstract)

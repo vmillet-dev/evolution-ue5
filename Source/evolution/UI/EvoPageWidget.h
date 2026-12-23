@@ -24,6 +24,9 @@ public:
 	UFUNCTION() void Close();
 	bool IsOpen() const { return bOpen; }
 
+	/** In a menu, nobody else knows it: "Menu", "Pause". */
+	virtual void SetWayBack(const FText& Name);
+
 	/** Who the page is about, and the page about someone (the HUD goes back from a page to the one before). */
 	virtual int32 GetSubject() const { return INDEX_NONE; }
 	virtual void ShowSubject(int32 Subject) { Open(); }

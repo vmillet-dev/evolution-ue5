@@ -1,0 +1,118 @@
+# Interface refresh, lot 4 (step 4.5): a new planet. The painted one follows the sliders, its code gives it back, and the game begins on the very same.
+#   .\Tools\CaptureUI.ps1 -Checks interface_newworld
+evo.CarryScript
+wait 2
+# A relief the player kept is one of the planets to start from.
+evo.StartGame 8919
+evo.Skip 60
+evo.KeepModel
+evo.ToMenu
+wait 6
+evo.Click FirstButton
+wait 2.5
+evo.CheckMenu newworld Generated
+evo.CheckMenu words
+evo.Shot NouveauMonde
+wait 0.5
+# Under the hand, the planet is painted several times a second; put back, a slider gives the world its own numbers again.
+evo.NewWorld slide water 0.85 1
+wait 2.2
+evo.CheckMenu newworld Generated
+evo.Shot New_Water
+wait 0.5
+evo.NewWorld move 0.58 0.9 0.95
+wait 1.5
+evo.CheckMenu newworld Generated
+evo.CheckMenu words
+evo.Shot New_Hot
+wait 0.5
+evo.NewWorld move -1 0.05 0
+wait 1.5
+evo.CheckMenu newworld Generated
+evo.Shot New_Cold
+wait 0.5
+evo.Click RandomButton
+wait 1.5
+evo.CheckMenu newworld Generated
+evo.Click ShareButton
+wait 0.4
+evo.CheckMenu words
+evo.Shot New_Share
+wait 0.5
+evo.NewWorld code Plain-8919-w40r70
+wait 1.5
+evo.CheckMenu newworld Plain
+evo.NewWorld code Archipelago-4242
+wait 1.5
+evo.CheckMenu newworld Archipelago
+evo.CheckMenu words
+evo.Shot New_Isles
+wait 0.5
+evo.Type Escape here
+wait 0.4
+evo.CheckMenu newworld Archipelago
+evo.NewGameMenu IceCap
+wait 1.5
+evo.CheckMenu newworld IceCap
+evo.Shot New_Cap
+wait 0.5
+# From one world to another, nothing of what was done is lost.
+evo.NewWorld move -1 -1 0.9
+wait 1
+evo.Click Tile2
+wait 1
+evo.CheckMenu made Archipelago-4242
+evo.NewGameMenu IceCap
+wait 1
+evo.CheckMenu made IceCap-64352-r90
+# Nothing but water: nobody can start there, and the button says so.
+evo.NewGameMenu Ocean
+wait 1.5
+evo.CheckMenu newworld Ocean
+evo.CheckMenu words
+evo.Shot New_Ocean
+wait 0.5
+evo.NewGameMenu Model
+wait 1.5
+evo.CheckMenu newworld Model
+evo.CheckMenu words
+evo.Shot New_Model
+wait 0.5
+evo.Click DeleteButton
+wait 0.4
+evo.CheckMenu words
+evo.Shot New_Delete
+wait 0.5
+evo.Click DeleteButton
+wait 1.5
+evo.CheckMenu newworld Ocean
+# Back to the menu: the planet that was behind it, under the night until it is dressed.
+evo.Type Escape here
+wait 3
+evo.CheckMenu menu first
+evo.CheckMenu words
+evo.Click FirstButton
+wait 2
+# The other planet in the middle, the real one (off by default), then the painting again.
+evo.NewWorld real 1
+wait 2
+evo.CheckMenu newworld Generated
+evo.CheckMenu words
+evo.Shot New_Real
+wait 0.5
+evo.NewWorld real 0
+wait 2.5
+evo.CheckMenu newworld Generated
+evo.NewWorld code Plain-321-w55h40
+evo.Click FreeButton
+wait 1.5
+evo.CheckMenu newworld Plain
+evo.Shot New_Free
+wait 0.5
+evo.Click StartButton
+wait 9
+evo.CheckMenu begun
+evo.CheckMenu world
+evo.Shot New_Begun
+wait 0.5
+evo.Quit

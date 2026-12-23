@@ -164,14 +164,46 @@ void AEvoMenuGameMode::StartPlay()
 	// The young planet first: it stays if there is nothing else, or if the other one cannot be read.
 	Super::StartPlay();
 	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this)) { Simulation->SetBackdrop(true); }
+	AskLeft();
+}
+
+void AEvoMenuGameMode::AskLeft()
+{
 	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	const FEvoPlanetEntry* Last = Planets ? Planets->GetLast() : nullptr;
+	Asked = Shown = 0;
+	Frames = 0;
+	bDressed = false;
 	if (Last)
 	{
 		Asked = Last->Id;
 		Planets->Read(Last->Id, Last->GetNewest()->Number, EEvoReader::Backdrop);
 	}
 	Since = Opened = FPlatformTime::Seconds();
+}
+
+float AEvoMenuGameMode::ShowMade(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FEvoPlanetModel& Model)
+{
+	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (!Simulation || !Level) { return 0.f; }
+	const double Start = FPlatformTime::Seconds();
+	if (!bMaking) { if (AEvoMenuPlayerController* Player = Cast<AEvoMenuPlayerController>(GetWorld()->GetFirstPlayerController())) { Player->SetMaking(true); } }
+	bMaking = bDressed = true;
+	FEvoGameSetup Empty = Setup;
+	Empty.bWithLife = false;
+	Simulation->StartGame(Level, Empty, &Model);
+	Simulation->SetTimeSpeed(EEvoTimeSpeed::Paused);
+	return float(1000. * (FPlatformTime::Seconds() - Start));
+}
+
+void AEvoMenuGameMode::ShowLeft()
+{
+	if (!bMaking) { return; }
+	bMaking = false;
+	if (AEvoMenuPlayerController* Player = Cast<AEvoMenuPlayerController>(GetWorld()->GetFirstPlayerController())) { Player->SetMaking(false); }
+	// The young planet stands there until the other one is read, or if there is none.
+	StartLevel(ChooseLevel(), FEvoGameSetup(), FEvoPlanetModel());
+	AskLeft();
 }
 
 void AEvoMenuGameMode::Tick(float DeltaSeconds)
@@ -185,7 +217,8 @@ void AEvoMenuGameMode::Tick(float DeltaSeconds)
 		const UEvoSaveGame* Save = Planets->TakeRead(Result, EEvoReader::Backdrop);
 		UEvoLevelDefinition* Level = Save ? Cast<UEvoLevelDefinition>(Save->LevelAsset.TryLoad()) : nullptr;
 		const double Start = FPlatformTime::Seconds();
-		if (Level && Simulation->RestoreSnapshot(Level, Save->Simulation))
+		// Read too late: a new planet is being made there.
+		if (!bMaking && Level && Simulation->RestoreSnapshot(Level, Save->Simulation))
 		{
 			RestoreMs = float(1000. * (FPlatformTime::Seconds() - Start));
 			Shown = Asked;
@@ -234,9 +267,26 @@ void AEvoMenuPlayerController::LookFrom(const FQuat& View)
 	CameraPawn->SetPlace(Place);
 }
 
+void AEvoMenuPlayerController::SetMaking(bool bInMaking, bool bInLeaving)
+{
+	bMaking = bInMaking;
+	bLeaving = bInMaking && bInLeaving;
+	AEvoOrbitCameraPawn* CameraPawn = Cast<AEvoOrbitCameraPawn>(GetPawn());
+	if (!CameraPawn) { return; }
+	AEvoOrbitCameraPawn::FPlace Place = CameraPawn->GetPlace();
+	Place.TargetAltitude = bMaking ? MakingAltitude : MenuAltitude;
+	CameraPawn->SetPlace(Place);
+	if (bLeaving) { CameraPawn->bAutoRotate = false; } else { CameraPawn->bAutoRotate = !UEvoOptions::Values().bCalm; }
+}
+
 void AEvoMenuPlayerController::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (AEvoOrbitCameraPawn* CameraPawn = Cast<AEvoOrbitCameraPawn>(GetPawn()))
+	{
+		const FVector2D To = !bMaking ? MenuFraming : bLeaving ? FVector2D::ZeroVector : MakingFraming;
+		CameraPawn->FramingOffset = UEvoOptions::Values().bCalm ? To : FMath::Vector2DInterpTo(CameraPawn->FramingOffset, To, FMath::Min(DeltaSeconds, 0.05f), bLeaving ? 12.f : 5.f);
+	}
 	// It turns in front of a light that does not move: the side that is seen is never the night. The life of the planet keeps its own sun.
 	if (const UEvoPhotoSubsystem* Photos = UEvoPhotoSubsystem::Get(this)) { Photos->HoldSun(true); }
 }

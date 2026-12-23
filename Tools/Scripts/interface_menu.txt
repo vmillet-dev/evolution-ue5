@@ -28,7 +28,10 @@ evo.CheckMenu menu
 evo.Click PlanetsButton
 wait 2
 evo.CheckMenu planets 1
-evo.Type Escape
+# A click beside everything takes the keyboard away; the menu gives it back, and Escape still answers.
+evo.Type F5
+wait 0.4
+evo.Type Escape here
 wait 0.6
 evo.CheckMenu menu
 evo.Click ResumeButton

@@ -1,6 +1,9 @@
 // Evolution — pictograms (one SVG file per sign, Tools/Art/Icons), font (Tools/Art/Fonts) and style asset of the interface.
 
 #include "EvoContentBuilder.h"
+#include "ImageCore.h"
+#include "ImageUtils.h"
+#include "Misc/PackageName.h"
 #include "Planet/EvoLensSet.h"
 #include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoOptionsPageWidget.h"
@@ -65,6 +68,29 @@ void FEvoContentBuilder::BuildTextures()
 		}, true);
 	}
 	nsvgDeleteRasterizer(Rasterizer);
+
+	// Posters of the challenges: pictures of the game itself, one per level (Tools/Art/Posters/<Name>.jpg for DA_Challenge_<Name>). Replace the texture, or the picture the
+	// level points to, to change one.
+	const FString Pictures = FPaths::ProjectDir() / TEXT("Tools/Art/Posters");
+	TArray<FString> Posters;
+	IFileManager::Get().FindFiles(Posters, *(Pictures / TEXT("*.jpg")), true, false);
+	for (const FString& File : Posters)
+	{
+		const FString Path = TEXT("/Game/UI/Posters/T_Poster_") + FPaths::GetBaseFilename(File);
+		if (AssetExists(Path)) { continue; }
+		FImage Picture;
+		if (!FImageUtils::LoadImage(*(Pictures / File), Picture)) { UE_LOG(LogEvoStyle, Error, TEXT("%s: cannot be read"), *File); ++Errors; continue; }
+		Picture.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB);
+		UTexture2D* Texture = NewObject<UTexture2D>(CreatePackage(*Path), *FPackageName::GetLongPackageAssetName(Path), RF_Public | RF_Standalone);
+		Texture->Source.Init(Picture.SizeX, Picture.SizeY, 1, 1, TSF_BGRA8, Picture.RawData.GetData());
+		Texture->CompressionSettings = TC_BC7;
+		Texture->LODGroup = TEXTUREGROUP_UI;
+		Texture->MipGenSettings = TMGS_NoMipmaps;
+		Texture->NeverStream = true;
+		Texture->SRGB = true;
+		Texture->PostEditChange();
+		SaveAsset(Texture);
+	}
 	UE_LOG(LogEvoStyle, Display, TEXT("Pictograms: %d files in %s"), Files.Num(), *Folder);
 
 	// Soft shadow around a panel, stretched as nine pieces (one texel per pixel at 1080p). The panel itself is left out (50 pixels from the

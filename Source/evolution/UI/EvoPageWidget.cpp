@@ -32,6 +32,8 @@ void UEvoPageWidget::Open()
 	if (bFirst) { OnChanged.Broadcast(); }
 }
 
+void UEvoPageWidget::SetWayBack(const FText& Name) { if (BackText) { SetText(BackText, Name); } }
+
 FReply UEvoPageWidget::NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
 	if (bOpen && IsInMenu() && Event.GetKey() == EKeys::Escape)

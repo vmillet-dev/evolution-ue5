@@ -1,17 +1,17 @@
-# Main menu and New game panel. Run with Tools/CaptureUI.ps1 -Menu.
+# Main menu, new planet and challenges. Run with Tools/CaptureUI.ps1 -Menu.
 wait 10
 evo.Shot menu
 wait 1
 evo.NewGameMenu Generated
-wait 1
+wait 2.5
 evo.Shot NewWorld
 wait 1
 evo.NewGameMenu Ocean
-wait 1
+wait 2.5
 evo.Shot NewOcean
 wait 1
 evo.NewGameMenu Archipelago
-wait 1
+wait 2.5
 evo.Shot NewChallenge
 wait 1
 evo.Quit

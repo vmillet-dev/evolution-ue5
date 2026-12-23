@@ -117,6 +117,7 @@ public:
 	/** Forgets every picture (tests, a style changed in play). */
 	UFUNCTION()
 	void Clear();
+	UFUNCTION() void HandleNewWorld();
 
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Deinitialize() override;
@@ -178,6 +179,7 @@ private:
 	void LetGo();
 
 	TMap<int64, FPortrait> Portraits;
+	void Drop(bool bKeepForms);
 	/** Skins are made a few at a time; one picture at most is taken per frame. */
 	static constexpr int32 MaxShoots = 3;
 	TArray<TUniquePtr<FShoot>> Shoots;

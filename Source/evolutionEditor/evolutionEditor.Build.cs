@@ -21,6 +21,7 @@ public class evolutionEditor : ModuleRules
 			"MaterialEditor",
 			"MeshDescription",
 			"StaticMeshDescription",
+			"ImageCore",
 			"UMG",
 			"UMGEditor",
 			"Slate",

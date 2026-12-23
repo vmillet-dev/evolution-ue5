@@ -71,6 +71,12 @@ public:
 	/** The one behind the menu (0: the young planet of the settings). */
 	uint32 GetShown() const { return Shown; }
 
+	/** The page of a new planet borrows it: the planet on the screen becomes this one at once, still, without anybody. Milliseconds it took. */
+	float ShowMade(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FEvoPlanetModel& Model);
+	/** Gives it back: the planet left behind the menu, under the night until it is dressed. */
+	void ShowLeft();
+	bool IsMaking() const { return bMaking; }
+
 	/** Real seconds a planet takes to dress before it is shown. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Evolution")
 	float Dressing = 0.6f;
@@ -84,7 +90,8 @@ private:
 	/** What the planet behind the menu costs (log): milliseconds of the game thread to put it back. */
 	float RestoreMs = 0.f;
 	int32 Frames = 0;
-	bool bDressed = false;
+	bool bDressed = false, bMaking = false;
+	void AskLeft();
 };
 
 /** Shows the main menu widget over the slowly rotating planet. */
@@ -100,6 +107,8 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	/** The whole planet beside the menu, turning slowly from that side. */
 	void LookFrom(const FQuat& View);
+	/** The planet comes to the middle of the screen, or goes back beside the menu. Leaving: exactly to the middle, still, as the game will show it. */
+	void SetMaking(bool bMaking, bool bLeaving = false);
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
@@ -116,6 +125,16 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
 	float MenuTurn = 1.8f;
 
+	/** The same while a new planet is being made: in the middle, whole, a little above the row of small ones. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
+	FVector2D MakingFraming = FVector2D(0.f, -0.114f);
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
+	float MakingAltitude = 2.34f;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoMainMenuWidget> MainMenu;
+
+private:
+	bool bMaking = false, bLeaving = false;
 };

@@ -31,11 +31,13 @@ l’interface d’avant et restent la référence des fonctions à ne pas perdre
 | Pause | Échap quand rien n’est ouvert | Garder, mes planètes, recommencer, observer, options, menu principal | `WBP_PauseMenu` |
 | Menu principal | Au lancement | Reprendre la planète quittée, qui vit derrière ; nouvelle planète, défis, mes planètes, options, quitter | `WBP_MainMenu` |
 | Options | Pause, menu principal | Image, touches, jeu, lecture ; chaque choix s’applique aussitôt | `WBP_OptionsPage` |
+| Nouvelle planète | Menu principal | Le monde de départ, trois curseurs, les premiers habitants, un code à partager ; modèles du joueur | `WBP_NewWorld` |
+| Défis | Menu principal | Une affiche chacun, ce qu’il demande, le record ; relever, reprendre, toutes les règles | `WBP_ChallengesPage`, `WBP_ChallengeCard` |
 | Mes planètes | Pause, menu principal, collection | Les planètes gardées et leurs moments : reprendre, copier, renommer, supprimer, remettre | `WBP_PlanetsPage`, `WBP_PlanetTile` |
 | Chargement | Seul | Le monde tel qu’on l’a quitté, une phrase de son histoire | `WBP_Loading` |
 | Observer | P, ou le menu de pause | Le monde seul, la saison et l’animal choisi ; Échap ou P pour revenir | `WBP_HUD` |
 
-La nouvelle partie garde son apparence d’avant : c’est la suite du lot 4. Ont disparu : le mode Disposition, qui n’enregistrait rien, la page Favoris, remplacée par les deux chiffres d’un outil, le journal permanent et
+Ont disparu : le mode Disposition, qui n’enregistrait rien, la page Favoris, remplacée par les deux chiffres d’un outil, le journal permanent et
 l’inspecteur, dont chaque donnée est dans la page de l’espèce.
 
 Captures du lot, une par planche, français 1920 × 1080 : [au repos](Lot1/Main.jpg) · [une famille d’outils](Lot1/Outils.jpg) · [un outil en main](Lot1/OutilEnMain.jpg) · [ciel et saisons](Lot1/CielSaisons.jpg) ·
@@ -58,8 +60,8 @@ Contrôles et captures : `.\Tools\CaptureUI.ps1 -Checks interface_hud` (et `inte
 
 | Écran ou panneau | Accès | Données et commandes |
 |---|---|---|
-| Nouvelle partie | Menu principal | Planète générée, plaine, océan, modèles et défis. Graine, vie de départ, Évolution libre, règles, outils autorisés, coûts et records selon le départ |
-| Sauvegarde et modèle | Échap, menu de pause | Garder la partie ou **Garder comme modèle**. **Mes planètes** reprend n’importe quel moment. **Repartir de ce monde** relance le terrain, le niveau de la mer, le climat et le sol depuis Nouvelle partie |
+| Nouvelle planète, défis | Menu principal | Cinq mondes et les modèles. Curseurs, graine, vie de départ, Évolution libre ; règles, outils autorisés, coûts et records selon le départ |
+| Sauvegarde et modèle | Échap, menu de pause | Garder la partie ou **Garder comme modèle**. **Mes planètes** reprend n’importe quel moment. Un modèle relance le terrain, le niveau de la mer, le climat et le sol depuis **Nouvelle planète** |
 | Édition | Barre du bas | Outils groupés par famille, taille du pinceau en cases, force, douceur et aperçu sur le terrain. Le survol indique le geste, les bénéfices, les risques et les conditions de déblocage |
 | Relief et niveau marin | Édition, Terrain | **Creuser**, **Élever**, **Lisser**, **Aplanir**. Alt+clic prélève une altitude en mètres. Le niveau marin propose un aperçu, l’application, la conservation du monde avant application ou l’abandon |
 | Annulation et favoris | Barre du bas | Ctrl+Z ou **Annuler** pour le relief. Ctrl+Maj+Z pour rétablir les traits en édition libre. En édition payante, délai de dix secondes réelles et remboursement du dernier trait. **Épingler** ajoute l’outil aux **Favoris** |

@@ -562,7 +562,7 @@ Pièges :
 - [x] 4.2 Mes planètes et le chargement.
 - [x] 4.3 Le menu principal.
 - [x] 4.4 Les options, ouvertes du menu et de la pause ; chaque réglage s'applique aussitôt.
-- [ ] 4.5 Créer sa planète, et les défis.
+- [x] 4.5 Créer sa planète, et les défis.
 - [ ] 4.6 Clore.
 
 *Fait (4.1) :* chaque planète a son dossier (`Saved/SaveGames/Planets`) et chaque moment son fichier : écrit à côté, relu, puis renommé. Rien de bon n'est jamais réécrit, et la liste, en deux exemplaires, se refait toute seule si elle manque. Un fichier porte une fiche
@@ -594,6 +594,15 @@ un clic, la nouvelle touche, et si elle servait déjà, les deux s'échangent et
 le ciel demandent toujours confirmation. Une planète qui ne se garde plus est toujours annoncée. Les couleurs des espèces changent à l'écran seulement, jamais dans les gènes. Texte normal ou grand, interface à 90 ou 100 % : plus grands, des panneaux déborderaient. Pas d'onglet Son, pas de couleurs du monde.
 *Trouvé ici :* le moteur réécrit les réglages de l'image à chaque fermeture, donc une partie de contrôle changeait ceux du joueur ; elle n'écrit plus rien. *Mesuré :* avec 2 000 animaux en 2560 × 1440, la carte graphique passe de 4,1 ms en « Belle » à 3,4 en « Équilibrée » et 2,9 en « Légère ». Contrôles : `interface_options` 46, dans cinq formes d'écran ; deux vrais lancements dans un dossier à part, où tout est retrouvé
 (touches, langue et fenêtre comprises) ; banc identique.
+
+*Fait (4.5) :* la planète est le formulaire. Au milieu de l'écran, la carte peinte de l'étape 4.1 (`UEvoPlanetPreview`) se transforme sous les trois curseurs, une trentaine de fois par seconde, et tourne sous la main. En bas, les mondes de départ et les modèles du joueur, chacun peint tel qu'il commencerait ; passer de l'un
+à l'autre ne perd rien de ce que l'on y a changé. À droite, les premiers habitants, ou personne, avec ce qu'ils mangent, ce qu'ils craignent et la part des terres où ils seraient à l'aise, comptée sur cette planète. « Partager ce monde » donne un code court (`Plain-8919-w57r40`) qui rend exactement la même planète. La partie
+s'ouvre du côté que l'on regardait. Les défis ont leur affiche (les images de la planche, `Tools/Art/Posters`), leur phrase, ce qu'ils demandent d'après les nombres de leur fichier, et le record à battre ; « Toutes les règles » prend la place de l'affiche. Un défi en cours se reprend de là. Deux mondes de plus, Archipel et
+Calotte. L'ancienne page et son petit bouton ont disparu.
+*Règles choisies :* « Au hasard » ne tire qu'une autre graine. Un curseur remis où il était rend au monde ses propres nombres, donc ses records. Un modèle garde son relief : pas de curseurs, mais sa suppression, demandée deux fois. *Réglage éteint :* `bRealPlanet` (`WBP_NewWorld`) met la vraie planète du menu à la place de
+la carte, comme sur la planche ; plus belle, mais un curseur qui glisse demande alors une cinquantaine de millisecondes par image. *Écart avec la planche :* la mer intérieure n'y est pas « facile à vivre » mais « des terres sèches » : sans joueur, le troupeau y survit vingt minutes 4 fois sur 10, contre 10 sur 10 dans les
+grandes plaines, 9 dans l'archipel et 9 sur la calotte (`evo.BenchWorlds`).
+*Mesuré :* pendant qu'un curseur glisse, 4 ms par image, 9 au pire. Contrôles : `interface_newworld` 29 et `interface_challenges` 18, dans cinq formes d'écran ; `setup.txt`, `start.txt` ; banc identique.
 
 ### Lot 5 : les grands moments
 

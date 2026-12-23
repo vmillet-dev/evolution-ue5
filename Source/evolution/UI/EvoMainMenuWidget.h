@@ -20,6 +20,10 @@ class EVOLUTION_API UEvoMainMenuWidget : public UEvoUserWidget
 
 public:
 	class UEvoPlanetsPageWidget* GetPlanetsPage() const { return PlanetsPage; }
+	class UEvoNewWorldPageWidget* GetNewWorldPage() const { return NewWorldPage; }
+	class UEvoChallengesPageWidget* GetChallengesPage() const { return ChallengesPage; }
+	/** The one that stands over the menu (null: the menu itself). */
+	class UEvoPageWidget* GetPage() const;
 	/** How much of the planet is still hidden, from 0 to 1. */
 	float GetVeil() const { return VeilLeft; }
 
@@ -57,7 +61,8 @@ protected:
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoPlanetsPageWidget> PlanetsPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoOptionsPageWidget> OptionsPage;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoNewGameWidget> NewGame;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoNewWorldPageWidget> NewWorldPage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoChallengesPageWidget> ChallengesPage;
 
 private:
 	float VeilLeft = 1.f;

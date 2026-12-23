@@ -23,13 +23,13 @@ bool UEvoPlanetPreview::Update(const AEvoPlanet* Like)
 	bool bNew = false;
 	TArray<FColor> Pixels;
 	// A map finished after another planet was asked for is still that planet, a moment ago: shown while sliding, but never over a later one.
-	if (Quick.Collect(Pixels) && QuickSerial >= FineSerial) { Show(Pixels, Quick.GetWidth(), Quick.GetHeight()); bNew = true; }
+	if (Fast().Collect(Pixels) && QuickSerial >= FineSerial) { Show(Pixels, Fast().GetWidth(), Fast().GetHeight()); bNew = true; }
 	if (Fine.Collect(Pixels))
 	{
 		if (FineSerial == Serial && !bAsked) { Show(Pixels, Fine.GetWidth(), Fine.GetHeight()); bNew = true; }
 	}
 	if (!Like || !FApp::CanEverRender()) { return bNew; }
-	if (bAsked && !Quick.IsBusy())
+	if (bAsked && !Fast().IsBusy())
 	{
 		const double Start = FPlatformTime::Seconds();
 		if (!World)
@@ -40,9 +40,10 @@ bool UEvoPlanetPreview::Update(const AEvoPlanet* Like)
 		World->StartGame(AskedLevel, AskedSetup, &AskedModel);
 		ShapeMs = float((FPlatformTime::Seconds() - Start) * 1000.);
 		bAsked = false;
-		bShaped = bFineWanted = true;
+		bShaped = true;
+		bFineWanted = !bSmall;
 		QuickSerial = ++Serial;
-		Quick.StartFrom(*World, *Like, Woods);
+		Fast().StartFrom(*World, *Like, Woods);
 	}
 	else if (bFineWanted && !bAsked && !Fine.IsBusy() && FPlatformTime::Seconds() - AskedAt > Rest)
 	{
@@ -69,6 +70,7 @@ void UEvoPlanetPreview::Show(const TArray<FColor>& Pixels, int32 Width, int32 He
 void UEvoPlanetPreview::BeginDestroy()
 {
 	Quick.Wait();
+	Small.Wait();
 	Fine.Wait();
 	Super::BeginDestroy();
 }

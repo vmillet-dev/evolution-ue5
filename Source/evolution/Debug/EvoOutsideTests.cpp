@@ -9,15 +9,19 @@
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
 #include "Debug/EvoInterfaceTests.h"
+#include "Objectives/EvoLevelDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "UI/EvoChallengesPageWidget.h"
 #include "UI/EvoFaceSubsystem.h"
+#include "UI/EvoGameTell.h"
 #include "UI/EvoGlobeDisc.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoIdButton.h"
 #include "UI/EvoKeys.h"
 #include "UI/EvoLoadingWidget.h"
 #include "UI/EvoMainMenuWidget.h"
+#include "UI/EvoNewWorldPageWidget.h"
 #include "UI/EvoOptionsPageWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
 #include "UI/EvoPortraitDisc.h"
@@ -26,6 +30,7 @@
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"
 #include "Components/TextBlock.h"
+#include "Containers/Ticker.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -37,6 +42,10 @@ namespace EvoOutsideTests
 	/** What was asked for, from one map to the next. */
 	struct FAsked { uint32 Planet = 0; int32 Moment = 0; float Seconds = 0.f; int32 Seed = 0; FString Name; };
 	static FAsked Asked;
+	/** The planet seen before it was begun. */
+	struct FMade { uint32 Relief = 0, Print = 0; int32 Seed = 0; bool bLife = false, bFree = false; };
+	static FMade Made;
+	static uint32 ReliefOf(const UEvoSimulationSubsystem& Sim) { const TConstArrayView<float> All = Sim.GetAltitudes(); return FCrc::MemCrc32(All.GetData(), All.Num() * sizeof(float)); }
 
 	template <typename T> static T* Open(const UWorld* World)
 	{
@@ -109,6 +118,7 @@ namespace EvoOutsideTests
 			auto IsThere = [Menu](const TCHAR* Name) { const UWidget* Part = Menu->GetWidgetFromName(Name); return Part && Part->IsVisible(); };
 			if ((First == TEXT("first")) != (Last == nullptr)) { Fail(FString::Printf(TEXT("%d planets kept"), Planets->GetPlanets().Num())); }
 			if (IsThere(TEXT("ResumePart")) != (Last != nullptr) || IsThere(TEXT("FirstPart")) != (Last == nullptr) || IsThere(TEXT("NewPart")) != (Last != nullptr)) { Fail(TEXT("not one filled button")); }
+			if (Menu->GetPage()) { Fail(Menu->GetPage()->GetName() + TEXT(" stands over it")); }
 			if (Menu->GetVeil() > 0.f) { Fail(TEXT("the planet is still hidden")); }
 			if (!Sim->IsBackdrop() || Planets->CanKeep(World)) { Fail(TEXT("the world of the menu could be kept")); }
 			const int32 Before = Last ? Last->Moments.Num() : 0;
@@ -132,6 +142,94 @@ namespace EvoOutsideTests
 			const FString Kind = Page->GetMoment() == FEvoWayBack::Now ? TEXT("Now") : Page->GetMoment() == FEvoWayBack::FirstDay ? TEXT("FirstDay") : Card ? StaticEnum<EEvoMomentKind>()->GetNameStringByValue(int64(Card->Kind)) : TEXT("nothing");
 			if (Kind != First) { Fail(FString::Printf(TEXT("%s is chosen"), *Kind)); }
 			if (Card && !TextOf(*Page, TEXT("FactsText")).Contains(FText::AsNumber(Card->Individuals).ToString())) { Fail(TEXT("its inhabitants are not told")); }
+		}
+		else if (Mode == TEXT("newworld"))
+		{
+			// The planet in the middle is the one described, empty and still, and its code gives it back.
+			const UEvoMainMenuWidget* Menu = Open<UEvoMainMenuWidget>(World);
+			UEvoNewWorldPageWidget* Maker = Menu ? Menu->GetNewWorldPage() : nullptr;
+			const FEvoWorldChoice* One = Maker && Maker->IsOpen() ? Maker->GetChosen() : nullptr;
+			if (!One || !Sim) { Why = TEXT("the page is not open"); return false; }
+			if (!First.IsEmpty() && !One->GetKey().Contains(First)) { Fail(FString::Printf(TEXT("%s is chosen"), *One->GetKey())); }
+			if (!Maker->IsSettled()) { Fail(TEXT("still being painted")); }
+			const FEvoGameSetup Setup = Maker->GetSetup();
+			const uint32 Print = One->IsModel() ? One->Model.Print : Setup.GetPrint();
+			const UEvoSimulationSubsystem* Shown = Maker->GetShown();
+			if (!Shown) { Why = TEXT("no planet"); return false; }
+			if (Shown->GetSeed() != Maker->GetSeed() || Shown->GetSetup().GetPrint() != Print || Shown->GetSetup().World != Setup.World) { Fail(TEXT("another planet is shown")); }
+			if (!Shown->GetCreatures().IsEmpty() || !Sim->IsBackdrop() || Planets->CanKeep(World) || (Maker->bRealPlanet && !Sim->IsPaused())) { Fail(TEXT("it is not only a planet to look at")); }
+			const UEvoGlobeDisc* Middle = Cast<UEvoGlobeDisc>(Maker->GetWidgetFromName(TEXT("Globe")));
+			if (!Maker->bRealPlanet && (!Middle || !Middle->IsVisible() || !Middle->HasMap())) { Fail(TEXT("the planet is not painted")); }
+			if (!One->IsModel())
+			{
+				const FString Code = Maker->GetCode();
+				if (!Maker->ReadCode(Code) || Maker->GetCode() != Code || Maker->GetSetup().GetPrint() != Print || Maker->GetSetup().Seed != Setup.Seed) { Fail(FString::Printf(TEXT("the code %s gives another planet"), *Code)); }
+				if (Maker->ReadCode(TEXT("Nowhere-12")) || Maker->ReadCode(TEXT("")) || Maker->ReadCode(TEXT("Plain-0")) || Maker->ReadCode(TEXT("Plain-5-w200")) || Maker->GetCode() != Code) { Fail(TEXT("a wrong code is taken")); }
+				if (TextOf(*Maker, TEXT("WaterWord")) != FEvoPlanetSliders::GetWaterWord(Maker->GetSliders().Water).ToString() || TextOf(*Maker, TEXT("WarmthWord")) != FEvoPlanetSliders::GetWarmthWord(Maker->GetSliders().Warmth).ToString()
+					|| TextOf(*Maker, TEXT("ReliefWord")) != FEvoPlanetSliders::GetReliefWord(Maker->GetSliders().Relief).ToString()) { Fail(TEXT("the words are not those of the sliders")); }
+			}
+			int32 Tiles = 0;
+			for (int32 I = 0; I < UEvoNewWorldPageWidget::MaxTiles; ++I)
+			{
+				const UWidget* Box = Maker->GetWidgetFromName(*FString::Printf(TEXT("TileBox%d"), I));
+				if (!Box || !Box->IsVisible()) { continue; }
+				++Tiles;
+				const UEvoGlobeDisc* Globe = Cast<UEvoGlobeDisc>(Maker->GetWidgetFromName(*FString::Printf(TEXT("TileGlobe%d"), I)));
+				if (!Globe || !Globe->HasMap() || TextOf(*Maker, *FString::Printf(TEXT("TileName%d"), I)).IsEmpty()) { Fail(FString::Printf(TEXT("tile %d is empty"), I)); }
+			}
+			Made = { ReliefOf(*Shown), Print, Maker->GetSeed(), Setup.bWithLife, Setup.bFreeEvolution };
+			UE_LOG(LogEvolution, Display, TEXT("  new world: %s, %s / %s / %s; %s, %s | %s, %s | %s; \"%s\" %s; %d of %d tiles, changed %d times, %.1f ms the last"), *Maker->GetCode(), *TextOf(*Maker, TEXT("WaterWord")), *TextOf(*Maker, TEXT("WarmthWord")), *TextOf(*Maker, TEXT("ReliefWord")),
+				*TextOf(*Maker, TEXT("LifeName")), *TextOf(*Maker, TEXT("LifeCount")), *TextOf(*Maker, TEXT("LikesText")), *TextOf(*Maker, TEXT("FearsText")), *TextOf(*Maker, TEXT("LifePlace")), *TextOf(*Maker, TEXT("StartText")), *TextOf(*Maker, TEXT("RecordText")),
+				Tiles, Maker->GetChoices().Num(), Maker->GetNumShaped(), Maker->GetShapeMs());
+		}
+		else if (Mode == TEXT("made"))
+		{
+			const UEvoMainMenuWidget* Menu = Open<UEvoMainMenuWidget>(World);
+			const UEvoNewWorldPageWidget* Maker = Menu ? Menu->GetNewWorldPage() : nullptr;
+			if (!Maker || Maker->GetCode() != First) { Fail(FString::Printf(TEXT("%s instead"), Maker ? *Maker->GetCode() : TEXT("nothing"))); }
+		}
+		else if (Mode == TEXT("begun"))
+		{
+			// The game started on the very planet that was looked at, with the choices made there, and it is kept as a planet of its own.
+			if (Game->IsTravelling()) { Fail(TEXT("the screen of the journey is still there")); }
+			if (!Sim || !Sim->HasWorld() || Sim->GetSeed() != Made.Seed || Sim->GetSetup().GetPrint() != Made.Print || ReliefOf(*Sim) != Made.Relief) { Fail(TEXT("another planet")); }
+			else if (Sim->GetCreatures().IsEmpty() == Made.bLife || Sim->GetSetup().bFreeEvolution != Made.bFree || Sim->IsBackdrop()) { Fail(TEXT("not what was chosen")); }
+			else { UE_LOG(LogEvolution, Display, TEXT("  begun: seed %d, print %08x, %d animals, free %d, second %.0f"), Sim->GetSeed(), Made.Print, Sim->GetTotalPopulation(), Made.bFree, Sim->GetSimTime()); }
+		}
+		else if (Mode == TEXT("challenges"))
+		{
+			// Each poster says what its asset asks, what was done and whether it is under way.
+			const UEvoMainMenuWidget* Menu = Open<UEvoMainMenuWidget>(World);
+			const UEvoChallengesPageWidget* All = Menu ? Menu->GetChallengesPage() : nullptr;
+			if (!All || !All->IsOpen()) { Why = TEXT("the page is not open"); return false; }
+			if (!All->IsSettled()) { Fail(TEXT("still being painted")); }
+			int32 Shown = 0;
+			for (int32 I = 0; I < UEvoChallengesPageWidget::MaxCards; ++I)
+			{
+				const UEvoChallengeCardWidget* Card = All->GetCard(I);
+				if (!Card || !Card->IsVisible()) { continue; }
+				++Shown;
+				const UEvoLevelDefinition* Level = Card->GetLevel();
+				const TArray<FEvoFact> Facts = Level ? EvoGameTell::Facts(*Level) : TArray<FEvoFact>();
+				if (!Level || TextOf(*Card, TEXT("TitleText")) != Level->Title.ToString() || Facts.IsEmpty()) { Fail(FString::Printf(TEXT("card %d says nothing"), I)); continue; }
+				for (int32 F = 0; F < Facts.Num(); ++F) { if (TextOf(*Card, *FString::Printf(TEXT("FactText%d"), F)) != Facts[F].Text.ToString()) { Fail(FString::Printf(TEXT("card %d: another fact"), I)); } }
+				UE_LOG(LogEvolution, Display, TEXT("  challenge: %s | %s | %s | \"%s\" %s | poster %d"), *TextOf(*Card, TEXT("TitleText")), *TextOf(*Card, TEXT("BriefText")), *FString::JoinBy(Facts, TEXT(", "), [](const FEvoFact& F) { return F.Text.ToString(); }),
+					*TextOf(*Card, TEXT("GoText")), *TextOf(*Card, TEXT("RecordText")), !Level->Poster.IsNull());
+			}
+			if (Shown != FMath::Min(All->GetNumShown(), UEvoProjectSettings::Get().Challenges.Num())) { Fail(FString::Printf(TEXT("%d cards"), Shown)); }
+		}
+		else if (Mode == TEXT("card"))
+		{
+			// evo.CheckMenu card <challenge> <new|again|running>: the word on its button.
+			const UEvoMainMenuWidget* Menu = Open<UEvoMainMenuWidget>(World);
+			const UEvoChallengesPageWidget* All = Menu ? Menu->GetChallengesPage() : nullptr;
+			const UEvoChallengeCardWidget* Found = nullptr;
+			for (int32 I = 0; All && I < UEvoChallengesPageWidget::MaxCards; ++I) { const UEvoChallengeCardWidget* Card = All->GetCard(I); if (Card && Card->IsVisible() && Card->GetLevel() && Card->GetLevel()->GetName().Contains(First)) { Found = Card; } }
+			const FString State = Args.IsValidIndex(2) ? Args[2] : FString();
+			if (!Found) { Why = TEXT("it is not on the screen"); return false; }
+			const FString Word = TextOf(*Found, TEXT("GoText"));
+			const FText Wanted = State == TEXT("running") ? NSLOCTEXT("EvoChallenges", "Resume", "Resume") : State == TEXT("again") ? NSLOCTEXT("EvoChallenges", "TryAgain", "Try again") : NSLOCTEXT("EvoChallenges", "TakeUp", "Take it up");
+			if (Word != Wanted.ToString() || (Found->GetPlanet() != 0) != (State == TEXT("running"))) { Fail(FString::Printf(TEXT("\"%s\", \"%s\""), *Word, *TextOf(*Found, TEXT("RecordText")))); }
 		}
 		else if (Mode == TEXT("chosen"))
 		{
@@ -190,6 +288,7 @@ namespace EvoOutsideTests
 			int32 Words = 0;
 			const UUserWidget* Read = Page;
 			if (const UEvoOptionsPageWidget* Options = Open<UEvoOptionsPageWidget>(World); Options && Options->IsOpen()) { Read = Options; }
+			if (const UEvoMainMenuWidget* Menu = Open<UEvoMainMenuWidget>(World); Menu && Menu->GetPage()) { Read = Menu->GetPage(); }
 			for (TObjectIterator<UUserWidget> It; It && !Read; ++It) { if (It->GetWorld() == World && It->IsInViewport() && It->IsVisible()) { Read = *It; } }
 			FVector2D Size;
 			World->GetGameViewport()->GetViewportSize(Size);
@@ -253,7 +352,7 @@ namespace EvoOutsideTests
 		return Why.IsEmpty();
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs CheckCommand(TEXT("evo.CheckMenu"), TEXT("evo.CheckMenu menu [first]|planets [n]|moment <kind>|words|question [none]|trash <n>|named <name>|says|options [tab]|chosen <option> <choice>|key <action> <key> [waits]|world|observing|loading [picture|globe]|there|stays"),
+	static FAutoConsoleCommandWithWorldAndArgs CheckCommand(TEXT("evo.CheckMenu"), TEXT("evo.CheckMenu menu [first]|planets [n]|moment <kind>|words|question [none]|trash <n>|named <name>|says|options [tab]|chosen <option> <choice>|key <action> <key> [waits]|world|observing|newworld [key]|made <code>|begun|challenges|card <challenge> new|again|running|loading [picture|globe]|there|stays"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			FString Why;
@@ -266,6 +365,42 @@ namespace EvoOutsideTests
 		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args) { UEvoLoadingWidget::bHold = Args.IsEmpty() || Args[0] != TEXT("0"); }));
 
 	/** One byte of the file of the moment chosen, or its end: in the folder of a script only. */
+	/** The gestures of the page of a new planet. */
+	static FAutoConsoleCommandWithWorldAndArgs NewWorldCommand(TEXT("evo.NewWorld"), TEXT("evo.NewWorld move <water> <warmth> <relief> (below 0: as it is)|slide <water|warmth|relief> <to> <seconds>|seed <n>|code <text>|life 0|1|free 0|1|real 0|1"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			const UEvoMainMenuWidget* Menu = World ? Open<UEvoMainMenuWidget>(World) : nullptr;
+			UEvoNewWorldPageWidget* Page = Menu ? Menu->GetNewWorldPage() : nullptr;
+			if (!Page || !Page->IsOpen() || Args.Num() < 2) { UE_LOG(LogEvolution, Error, TEXT("evo.NewWorld: the page is not open")); return; }
+			if (Args[0] == TEXT("move") && Args.Num() > 3) { Page->Move(FCString::Atof(*Args[1]), FCString::Atof(*Args[2]), FCString::Atof(*Args[3])); }
+			else if (Args[0] == TEXT("slide") && Args.Num() > 3)
+			{
+				// As a hand does: a little further at each frame. What it cost is written at the end.
+				struct FSlide { TWeakObjectPtr<UEvoNewWorldPageWidget> Page; int32 Which = 0; float From = 0.f, To = 0.f, Seconds = 1.f; double Start = 0., Last = 0.; TArray<float> Frames; int32 Before = 0; };
+				TSharedRef<FSlide> Slide = MakeShared<FSlide>();
+				const FEvoPlanetSliders Now = Page->GetSliders();
+				*Slide = { Page, Args[1] == TEXT("water") ? 0 : Args[1] == TEXT("warmth") ? 1 : 2, Args[1] == TEXT("water") ? Now.Water : Args[1] == TEXT("warmth") ? Now.Warmth : Now.Relief, FCString::Atof(*Args[2]), FMath::Max(FCString::Atof(*Args[3]), 0.1f), FPlatformTime::Seconds(), FPlatformTime::Seconds(), {}, Page->GetNumShaped() };
+				FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Slide](float)
+				{
+					if (!Slide->Page.IsValid()) { return false; }
+					const double Time = FPlatformTime::Seconds();
+					Slide->Frames.Add(float(1000. * (Time - Slide->Last)));
+					Slide->Last = Time;
+					const float T = FMath::Clamp(float(Time - Slide->Start) / Slide->Seconds, 0.f, 1.f), At = FMath::Lerp(Slide->From, Slide->To, T);
+					Slide->Page->Move(Slide->Which == 0 ? At : -1.f, Slide->Which == 1 ? At : -1.f, Slide->Which == 2 ? At : -1.f);
+					if (T < 1.f) { return true; }
+					Slide->Frames.Sort();
+					UE_LOG(LogEvolution, Display, TEXT("evo.NewWorld slide: %d planets in %.1f s; frames %.1f ms p50, %.1f p95, %.1f worst"), Slide->Page->GetNumShaped() - Slide->Before, Slide->Seconds, Slide->Frames[Slide->Frames.Num() / 2], Slide->Frames[Slide->Frames.Num() * 95 / 100], Slide->Frames.Last());
+					return false;
+				}));
+			}
+			else if (Args[0] == TEXT("seed")) { Page->SetSeed(FCString::Atoi(*Args[1])); }
+			else if (Args[0] == TEXT("code")) { UE_LOG(LogEvolution, Display, TEXT("evo.NewWorld code %s: %s"), *Args[1], Page->ReadCode(Args[1]) ? TEXT("read") : TEXT("refused")); }
+			else if (Args[0] == TEXT("life")) { Page->SetLife(Args[1] != TEXT("0")); }
+			else if (Args[0] == TEXT("free")) { Page->SetFree(Args[1] != TEXT("0")); }
+			else if (Args[0] == TEXT("real")) { Page->SetReal(Args[1] != TEXT("0")); }
+		}));
+
 	static FAutoConsoleCommandWithWorldAndArgs DamageCommand(TEXT("evo.DamageMoment"), TEXT("evo.DamageMoment [cut]: the file of the moment chosen on the page is changed, or cut (scripted runs only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{

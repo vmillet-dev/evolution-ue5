@@ -90,8 +90,8 @@ void UEvoPlanetViewWidget::RunAction(FName Command, int32 Value)
 	else if (Command == TEXT("Model"))
 	{
 		const FString Name = FText::Format(LOCTEXT("ModelName", "{0}, minute {1}"), EvoGameTell::PlanetName(*Simulation), FMath::FloorToInt(Simulation->GetSimTime() / 60.f)).ToString();
-		Answer = Saves->SaveModel(this, Name) ? FText::Format(LOCTEXT("ModelKept", "Kept as “{0}”: relief, sea and settings, without the life. Choose it in New game."), FText::FromString(Name))
-			: LOCTEXT("ModelFull", "Could not keep it: delete a model first in New game.");
+		Answer = Saves->SaveModel(this, Name) ? FText::Format(LOCTEXT("ModelKept", "Kept as “{0}”: relief, sea and settings, without the life. It waits for you in New planet."), FText::FromString(Name))
+			: LOCTEXT("ModelFull", "Could not keep it: delete a model first in New planet.");
 	}
 	else if (Command == TEXT("Game")) { Chosen = Value; bRules = false; }
 	else if (Command == TEXT("Rules")) { bRules = Value != 0; }

@@ -20,7 +20,6 @@
 #include "Components/CanvasPanel.h"
 #include "Components/WrapBox.h"
 #include "Components/ScrollBox.h"
-#include "UI/EvoChoiceButtonWidget.h"
 #include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
 #include "Powers/EvoPowerSubsystem.h"

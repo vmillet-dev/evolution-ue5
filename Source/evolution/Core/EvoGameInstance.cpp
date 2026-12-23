@@ -124,12 +124,9 @@ void UEvoGameInstance::TravelToFirstDay(uint32 Planet, EEvoMomentKind Keep, TFun
 	bFirstDay = true;
 }
 
-void UEvoGameInstance::TravelToNew(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot, const FText& Place, const FText& Sentence)
+void UEvoGameInstance::TravelToNew(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot, const FEvoJourney& Where)
 {
 	if (IsTravelling()) { return; }
-	FEvoJourney Where;
-	Where.Place = Place;
-	Where.Sentence = Sentence;
 	TWeakObjectPtr<UEvoLevelDefinition> Kept = Level;
 	if (UEvoLoadingWidget* Way = MakeScreen(GetFirstLocalPlayerController())) { Way->LeaveFor(Where, [this, Kept, Setup, ModelSlot]() { StartGame(Kept.Get(), Setup, ModelSlot); }); return; }
 	StartGame(Level, Setup, ModelSlot);

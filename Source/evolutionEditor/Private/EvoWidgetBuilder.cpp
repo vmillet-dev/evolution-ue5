@@ -6,7 +6,6 @@
 
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoBookWidget.h"
-#include "UI/EvoNewGameWidget.h"
 #include "Components/Spacer.h"
 #include "Engine/Texture2D.h"
 #include "UI/EvoMainMenuWidget.h"
@@ -37,7 +36,6 @@
 #include "Components/CheckBox.h"
 #include "Components/WrapBox.h"
 #include "Components/WrapBoxSlot.h"
-#include "UI/EvoChoiceButtonWidget.h"
 #include "Engine/Font.h"
 #include "UObject/Package.h"
 
@@ -73,70 +71,10 @@ void FEvoContentBuilder::BuildWidgets()
 	BuildStyle();
 	BuildOutside();
 	BuildGlass();
-
-	// ---------------------------------------------------------------- Choice button (heatmap list)
-	{
-		F W(PathOf(TEXT("WBP_ChoiceButton")), UEvoChoiceButtonWidget::StaticClass());
-		if (W.IsNew())
-		{
-			W.SetRoot(W.TextButton(TEXT("Button"), LOCTEXT("ChoiceSample", "Map"), 11, EvoStyle::ButtonBackground, TEXT("Label")));
-			W.Finish();
-		}
-	}
-
 	BuildPages();
 	BuildBook();
 	BuildHud();
-
-	// ---------------------------------------------------------------- New game: planet, life, seed, model or challenge
-	{
-		F W(PathOf(TEXT("WBP_NewGame")), UEvoNewGameWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UBorder* Panel = W.Panel(TEXT("Panel"), FMargin(26.f, 20.f), FLinearColor(0.009f, 0.032f, 0.035f, 0.985f), 18.f);
-			auto* Box = W.Make<UVerticalBox>();
-			F::AddV(Box, W.Text(nullptr, LOCTEXT("NewGameTitle", "New game"), 24, TextMain, true), FMargin(0, 0, 0, 10));
-			auto* Columns = W.Make<UHorizontalBox>();
-			F::AddH(Columns, W.Size(W.Make<UScrollBox>(TEXT("ChoiceList")), 310.f, 430.f), FMargin(0, 0, 18, 0), false, VAlign_Top);
-			auto* Side = W.Make<UVerticalBox>();
-			F::AddV(Side, W.Text(TEXT("Heading"), FText::GetEmpty(), 19, Accent, true, ETextJustify::Left, 600.f), FMargin(0, 0, 0, 6));
-			auto* Scroll = W.Make<UScrollBox>(TEXT("DescriptionScroll"));
-			Scroll->AddChild(W.Text(TEXT("Description"), FText::GetEmpty(), 13, TextMain, false, ETextJustify::Left, 590.f));
-			F::AddV(Side, Scroll, FMargin(0.f), HAlign_Fill, true);
-			auto* Options = W.Make<UVerticalBox>(TEXT("Options"));
-			auto Check = [&W, Options](const TCHAR* Name, const TCHAR* TextName, const FText& Label)
-			{
-				auto* Row = W.Make<UHorizontalBox>();
-				F::AddH(Row, W.Make<UCheckBox>(Name), FMargin(0, 0, 8, 0));
-				F::AddH(Row, W.Text(TextName, Label, 13, TextMain, false, ETextJustify::Left, 560.f), FMargin(0.f), true);
-				F::AddV(Options, Row, FMargin(0, 3));
-			};
-			Check(TEXT("LifeCheck"), TEXT("LifeText"), LOCTEXT("WithLifeLabel", "With the first herbivores"));
-			Check(TEXT("FreeCheck"), nullptr, LOCTEXT("FreeLabel", "Free evolution: no research tree, everything open"));
-			auto* SeedRow = W.Make<UHorizontalBox>();
-			F::AddH(SeedRow, W.Text(nullptr, LOCTEXT("SeedLabel", "Seed of the planet"), 13, TextMain), FMargin(0, 0, 8, 0));
-			UEditableTextBox* SeedBox = W.Make<UEditableTextBox>(TEXT("SeedBox"));
-			StyleField(SeedBox, 14);
-			F::AddH(SeedRow, W.Size(SeedBox, 130.f, 30.f), FMargin(0, 0, 8, 0));
-			F::AddH(SeedRow, W.TextButton(TEXT("RandomButton"), LOCTEXT("RandomSeed", "Another planet"), 12));
-			F::AddV(Options, SeedRow, FMargin(0, 5));
-			F::AddV(Side, Options, FMargin(0, 8, 0, 0));
-			F::AddH(Columns, W.Size(Side, 620.f, 430.f), FMargin(0.f), true, VAlign_Top);
-			F::AddV(Box, Columns);
-			auto* Bottom = W.Make<UHorizontalBox>();
-			F::AddH(Bottom, W.Size(W.TextButton(TEXT("BackButton"), LOCTEXT("BackToMenu", "Back"), 15), 130.f, 44.f), FMargin(0, 0, 10, 0));
-			F::AddH(Bottom, W.Size(W.TextButton(TEXT("DeleteButton"), LOCTEXT("DeleteModelLabel", "Delete this model"), 13, ButtonBackground, TEXT("DeleteText")), 240.f, 44.f), FMargin(0.f));
-			F::AddH(Bottom, W.Make<USpacer>(), FMargin(0.f), true);
-			F::AddH(Bottom, W.Size(W.TextButton(TEXT("StartButton"), LOCTEXT("StartLabel", "Start"), 16, ButtonAccent, TEXT("StartText")), 330.f, 44.f));
-			F::AddV(Box, Bottom, FMargin(0, 14, 0, 0));
-			Panel->SetContent(Box);
-			W.SetRoot(W.Size(Panel, 1030.f, 0.f));
-			W.Finish();
-		}
-	}
-
 	BuildMenus();
-
 }
 
 #undef LOCTEXT_NAMESPACE
