@@ -91,6 +91,8 @@ private:
 	void BuildGlass();
 	/** Around a game: planets kept, loading, menus (EvoOutsideBuilder.cpp). */
 	void BuildOutside();
+	/** Main menu, once everything it holds is there. */
+	void BuildMenus();
 	/** Full pages (EvoPagesBuilder.cpp). */
 	void BuildPages();
 	/** The book of the planet (EvoBookBuilder.cpp). */

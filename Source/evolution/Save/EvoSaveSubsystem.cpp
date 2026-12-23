@@ -254,7 +254,7 @@ FEvoGameRecord UEvoSaveSubsystem::Describe(const UEvoSimulationSubsystem& Simula
 void UEvoSaveSubsystem::RecordGame(const UObject* WorldContextObject)
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
-	if (!Simulation || !Simulation->HasWorld() || !Simulation->GetLevel() || Simulation->GetLevel()->bIsBackgroundLevel || Simulation->GetSetup().GameId == 0) { return; }
+	if (!Simulation || !Simulation->HasWorld() || !Simulation->GetLevel() || Simulation->GetLevel()->bIsBackgroundLevel || Simulation->IsBackdrop() || Simulation->GetSetup().GameId == 0) { return; }
 	TArray<FEvoGameRecord>& Games = Book().Games;
 	const FEvoGameRecord Now = Describe(*Simulation);
 	FEvoGameRecord* Known = Games.FindByPredicate([&Now](const FEvoGameRecord& G) { return G.GameId == Now.GameId; });

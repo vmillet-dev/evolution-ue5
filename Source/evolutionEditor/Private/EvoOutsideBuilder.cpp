@@ -4,6 +4,8 @@
 
 #include "Components/ButtonSlot.h"
 #include "UI/EvoLoadingWidget.h"
+#include "UI/EvoMainMenuWidget.h"
+#include "UI/EvoNewGameWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
 
 #define LOCTEXT_NAMESPACE "EvoOutside"
@@ -170,6 +172,76 @@ void FEvoContentBuilder::BuildOutside()
 			F::AddCanvas(Root, Words, FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FMargin(108.f, -152.f, 0.f, 0.f), true);
 			UEvoTrack* Line = W.Line(TEXT("Line"), 0.f);
 			F::AddCanvas(Root, Line, FAnchors(0.f, 1.f, 1.f, 1.f), FVector2D(0.f, 0.5f), FMargin(110.f, -76.f, 110.f, 12.f), false);
+			W.SetRoot(Root);
+			W.Finish();
+		}
+	}
+}
+
+void FEvoContentBuilder::BuildMenus()
+{
+	using F = FEvoWidgetFactory;
+	using Weight = EEvoFontWeight;
+	auto ClassOf = [this](const TCHAR* Name) { return LoadBlueprintClass(PagePath(Name)); };
+
+	// ---------------------------------------------------------------- Main menu (board "MenuPrincipal")
+	{
+		FEvoGlass W(PagePath(TEXT("WBP_MainMenu")), UEvoMainMenuWidget::StaticClass());
+		if (W.IsNew())
+		{
+			const UEvoUIStyle& S = W.S;
+			constexpr float Wide = 640.f, Inside = 471.f, High = 68.f;
+			const FAnchors LeftEdge(0.f, 0.f, 0.f, 1.f);
+			UCanvasPanel* Root = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
+			UImage* Veil = W.Bar(TEXT("Veil"), 64.f, 64.f, S.Night.CopyWithNewOpacity(1.f));
+			F::AddCanvas(Root, Veil, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+
+			UCanvasPanel* Frame = W.Make<UCanvasPanel>(TEXT("MenuFrame"));
+			UBackgroundBlur* Frost = W.Make<UBackgroundBlur>();
+			Frost->SetBlurStrength(S.GlassBlur);
+			F::AddCanvas(Frame, Frost, LeftEdge, FVector2D(0.f, 0.f), FMargin(0.f, 0.f, Wide, 0.f), false);
+			F::AddCanvas(Frame, W.Bar(nullptr, 64.f, 64.f, UEvoUIStyle::WithAlpha(S.Night, S.GlassOpacity)), LeftEdge, FVector2D(0.f, 0.f), FMargin(0.f, 0.f, Wide, 0.f), false);
+			F::AddCanvas(Frame, W.Bar(nullptr, 1.f, 64.f, S.Line), LeftEdge, FVector2D(0.f, 0.f), FMargin(Wide - 1.f, 0.f, 1.f, 0.f), false);
+
+			auto* Stack = W.Make<UVerticalBox>();
+			F::AddV(Stack, W.Say(nullptr, FText::AsCultureInvariant(TEXT("Evolution")), 104.f, S.Ivory), FMargin(-4, 0, 0, 60));
+			// The filled button: the planet left, or the first one to make.
+			auto Filled = [&](const TCHAR* Part, const TCHAR* Name, const FText& Label, const TCHAR* Value, const FText& Text)
+			{
+				auto* Row = W.Make<UHorizontalBox>();
+				auto* Words = W.Make<UVerticalBox>();
+				F::AddV(Words, W.Say(nullptr, Label, 28.f, S.Night, Weight::Medium));
+				F::AddV(Words, Shrinks(W, nullptr, W.Say(Value, Text, 18.f, S.Night), Inside - 100.f), FMargin(0, -2, 0, 0), HAlign_Left);
+				F::AddH(Row, Words, FMargin(29, 0, 0, 0), true);
+				F::AddH(Row, W.Sign(nullptr, TEXT("Go"), 28.f, S.Night), FMargin(0, 0, 29, 0));
+				USizeBox* Whole = W.Size(W.Press(Name, W.Size(Row, Inside, 0.f), EEvoButtonLook::Solid), Inside, 104.f, Part);
+				F::AddV(Stack, Whole, FMargin(0, 0, 0, 26));
+			};
+			Filled(TEXT("ResumePart"), TEXT("ResumeButton"), LOCTEXT("MenuResume", "Resume"), TEXT("ResumeLine"), FText::GetEmpty());
+			Filled(TEXT("FirstPart"), TEXT("FirstButton"), LOCTEXT("NewPlanet", "New planet"), nullptr, LOCTEXT("FirstWords", "A world to shape, a first herd to watch"));
+			auto Entry = [&](const TCHAR* Part, const TCHAR* Name, const FText& Label, const TCHAR* Value)
+			{
+				auto* Row = W.Make<UHorizontalBox>();
+				F::AddH(Row, W.Say(nullptr, Label, 25.f, S.Ivory), FMargin(0.f), true);
+				if (Value) { F::AddH(Row, W.Say(Value, FText::GetEmpty(), 18.f, S.Quiet), FMargin(14, 0, 0, 0)); }
+				UOverlay* Whole = W.Make<UOverlay>(Part);
+				FEvoGlass::Put(Whole, W.Size(W.Press(Name, W.Size(Row, Inside, 0.f), EEvoButtonLook::Quiet), Inside, High), HAlign_Fill, VAlign_Fill);
+				FEvoGlass::Put(Whole, W.Bar(nullptr, Inside, 1.f, S.Line), HAlign_Fill, VAlign_Bottom);
+				F::AddV(Stack, Whole);
+			};
+			Entry(TEXT("NewPart"), TEXT("NewGameButton"), LOCTEXT("NewPlanet", "New planet"), nullptr);
+			Entry(nullptr, TEXT("ChallengesButton"), LOCTEXT("Challenges", "Challenges"), TEXT("ChallengesValue"));
+			Entry(TEXT("PlanetsPart"), TEXT("PlanetsButton"), LOCTEXT("MyPlanets", "My planets"), TEXT("PlanetsValue"));
+			Entry(nullptr, TEXT("LanguageButton"), LOCTEXT("Language", "Language"), TEXT("LanguageText"));
+			Entry(nullptr, TEXT("TextSizeButton"), LOCTEXT("TextSizeLine", "Size of the text"), TEXT("TextSizeValue"));
+			F::AddCanvas(Frame, Stack, LeftTop, FVector2D(0.f, 0.f), FMargin(96.f, 89.f, 0.f, 0.f), true);
+			F::AddCanvas(Frame, W.Size(W.Press(TEXT("QuitButton"), W.Say(nullptr, LOCTEXT("Quit", "Quit"), 20.f, S.Quiet), EEvoButtonLook::Quiet, FMargin(14.f, 0.f)), 0.f, 48.f), FAnchors(0.f, 1.f), FVector2D(0.f, 1.f), FMargin(82.f, -52.f, 0.f, 0.f), true);
+			F::AddCanvas(Root, Frame, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+
+			UUserWidget* Setup = W.Child(ClassOf(TEXT("WBP_NewGame")), TEXT("NewGame"));
+			EvoBuilder::SetObject(Setup, TEXT("EntryClass"), ClassOf(TEXT("WBP_ChoiceButton")));
+			F::AddCanvas(Root, Setup, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f), true);
+			F::AddCanvas(Root, W.Child(ClassOf(TEXT("WBP_PlanetsPage")), TEXT("PlanetsPage")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			W.SetRoot(Root);
 			W.Finish();
 		}

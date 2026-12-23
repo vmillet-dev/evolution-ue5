@@ -22,7 +22,7 @@ TStatId UEvoPhotoSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(
 
 AEvoOrbitCameraPawn* UEvoPhotoSubsystem::GetCamera() const
 {
-	const auto* Player = GetWorld() ? Cast<AEvoPlayerController>(GetWorld()->GetFirstPlayerController()) : nullptr;
+	const APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 	return Player ? Cast<AEvoOrbitCameraPawn>(Player->GetPawn()) : nullptr;
 }
 

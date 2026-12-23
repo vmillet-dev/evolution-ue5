@@ -152,6 +152,9 @@ public:
 
 	/** A world shaped apart, only to be looked at (UEvoPlanetPreview): it never ticks. */
 	void SetPreview() { bPreview = true; }
+	/** A planet behind a menu: it lives, but nothing of it is ever kept nor written in the records, whatever level it comes from. */
+	void SetBackdrop(bool bInBackdrop) { bBackdrop = bInBackdrop; }
+	bool IsBackdrop() const { return bBackdrop; }
 	/** Same with the choices of the player: world, life, free evolution, and a shaped planet to start from. */
 	void StartGame(UEvoLevelDefinition* InLevel, const FEvoGameSetup& InSetup, const FEvoPlanetModel* Model = nullptr);
 	const FEvoGameSetup& GetSetup() const { return Setup; }
@@ -970,6 +973,7 @@ private:
 	void SettleClimate(int32 Iterations);
 
 	bool bPreview = false;
+	bool bBackdrop = false;
 	FEvoGameSetup Setup;
 	FEvoPlanetModel StartModel;
 	FEvoPlanetGenParams PlanetParams;

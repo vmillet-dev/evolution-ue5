@@ -14,6 +14,7 @@
 #include "UI/EvoGlobeDisc.h"
 #include "UI/EvoIdButton.h"
 #include "UI/EvoLoadingWidget.h"
+#include "UI/EvoMainMenuWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
@@ -95,6 +96,30 @@ namespace EvoOutsideTests
 			if (TextOf(*Page, TEXT("FactsText")).IsEmpty()) { Fail(TEXT("nothing is said of the moment chosen")); }
 			UE_LOG(LogEvolution, Display, TEXT("  planets: %s \"%s\""), *Line, *TextOf(*Page, TEXT("FactsText")));
 		}
+		else if (Mode == TEXT("menu"))
+		{
+			// One filled button: the planet left, or the first one to make. Behind it lives that very planet, of which nothing is ever kept.
+			const UEvoMainMenuWidget* Menu = Open<UEvoMainMenuWidget>(World);
+			const FEvoPlanetEntry* Last = Planets->GetLast();
+			if (!Menu || !Sim) { Why = TEXT("no menu"); return false; }
+			auto IsThere = [Menu](const TCHAR* Name) { const UWidget* Part = Menu->GetWidgetFromName(Name); return Part && Part->IsVisible(); };
+			if ((First == TEXT("first")) != (Last == nullptr)) { Fail(FString::Printf(TEXT("%d planets kept"), Planets->GetPlanets().Num())); }
+			if (IsThere(TEXT("ResumePart")) != (Last != nullptr) || IsThere(TEXT("FirstPart")) != (Last == nullptr) || IsThere(TEXT("NewPart")) != (Last != nullptr)) { Fail(TEXT("not one filled button")); }
+			if (Menu->GetVeil() > 0.f) { Fail(TEXT("the planet is still hidden")); }
+			if (!Sim->IsBackdrop() || Planets->CanKeep(World)) { Fail(TEXT("the world of the menu could be kept")); }
+			const int32 Before = Last ? Last->Moments.Num() : 0;
+			if (Planets->KeepNow(World, EEvoMomentKind::Kept) || (Last && Planets->GetLast()->Moments.Num() != Before)) { Fail(TEXT("the world of the menu was kept")); }
+			if (Last)
+			{
+				Last = Planets->GetLast();
+				const FEvoMomentCard& Card = *Last->GetNewest();
+				if (Sim->GetSeed() != Last->Seed || Sim->GetSimTime() < Card.Seconds - 0.05f) { Fail(TEXT("another planet behind the menu")); }
+				const FString Line = TextOf(*Menu, TEXT("ResumeLine"));
+				if (!Line.Contains(UEvoPlanetsPageWidget::NameOf(*Planets, *Last).ToString())) { Fail(TEXT("the button does not say which planet")); }
+				Asked = { Last->Id, Card.Number, Card.Seconds, Last->Seed, UEvoPlanetsPageWidget::NameOf(*Planets, *Last).ToString() };
+				UE_LOG(LogEvolution, Display, TEXT("  menu: \"%s\", %s, %s; %.0f s behind it, kept at %.0f"), *Line, *TextOf(*Menu, TEXT("ChallengesValue")), *TextOf(*Menu, TEXT("PlanetsValue")), Sim->GetSimTime(), Card.Seconds);
+			}
+		}
 		else if (Mode == TEXT("moment"))
 		{
 			if (!Page) { Why = TEXT("the page is not open"); return false; }
@@ -172,7 +197,7 @@ namespace EvoOutsideTests
 		return Why.IsEmpty();
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs CheckCommand(TEXT("evo.CheckMenu"), TEXT("evo.CheckMenu planets [n]|moment <kind>|words|question [none]|trash <n>|named <name>|says|loading [picture|globe]|there|stays"),
+	static FAutoConsoleCommandWithWorldAndArgs CheckCommand(TEXT("evo.CheckMenu"), TEXT("evo.CheckMenu menu [first]|planets [n]|moment <kind>|words|question [none]|trash <n>|named <name>|says|loading [picture|globe]|there|stays"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			FString Why;

@@ -410,7 +410,7 @@ namespace EvoSetupTests
 				if (It->GetWorld() != World || It->IsTemplate() || !It->GetCachedWidget().IsValid()) { continue; }
 				// Through the button of the menu, which folds behind the panel.
 				auto* Menu = It->GetTypedOuter<UUserWidget>();
-				if (auto* Button = Menu ? Cast<UButton>(Menu->GetWidgetFromName(TEXT("NewGameButton"))) : nullptr) { Button->OnClicked.Broadcast(); }
+				if (auto* Button = Menu && !It->IsVisible() ? Cast<UButton>(Menu->GetWidgetFromName(TEXT("NewGameButton"))) : nullptr) { Button->OnClicked.Broadcast(); }
 				const bool bFound = Args.IsEmpty() || It->Choose(Args[0]);
 				UE_LOG(LogEvolution, Display, TEXT("evo.NewGameMenu %s: %s | %s"), Args.IsEmpty() ? TEXT("") : *Args[0], bFound ? TEXT("shown") : TEXT("NOT FOUND"), *It->GetDescription().Replace(TEXT("\n"), TEXT(" | ")));
 				auto* Go = Args.IsValidIndex(1) ? Cast<UButton>(It->GetWidgetFromName(TEXT("StartButton"))) : nullptr;

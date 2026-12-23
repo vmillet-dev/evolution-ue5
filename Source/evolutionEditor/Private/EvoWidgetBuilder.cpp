@@ -135,40 +135,7 @@ void FEvoContentBuilder::BuildWidgets()
 		}
 	}
 
-	// ---------------------------------------------------------------- Main menu
-	{
-		F W(PathOf(TEXT("WBP_MainMenu")), UEvoMainMenuWidget::StaticClass());
-		if (W.IsNew())
-		{
-			UCanvasPanel* Canvas = W.Make<UCanvasPanel>(TEXT("RootCanvas"));
-			UVerticalBox* Column = W.Make<UVerticalBox>(TEXT("Column"));
-			F::AddV(Column, W.Text(TEXT("TitleText"), FText::AsCultureInvariant(TEXT("EVOLUTION")), 58, TextMain, true));
-			F::AddV(Column, W.Text(TEXT("SubtitleText"), LOCTEXT("Subtitle", "A gardener god on a living planet"), 18, Accent, false, ETextJustify::Left, 420), FMargin(0.f, 2.f, 0.f, 32.f));
-
-			auto MenuButton = [&W, Column](const TCHAR* Name, const FText& Label, const FLinearColor& Background, const TCHAR* TextName = nullptr)
-			{
-				UButton* Button = W.TextButton(Name, Label, 20, Background, TextName);
-				F::AddV(Column, W.Size(Button, 420.f, 60.f), FMargin(0.f, 0.f, 0.f, 12.f), HAlign_Left);
-			};
-			MenuButton(TEXT("NewGameButton"), LOCTEXT("NewGame", "New game"), ButtonAccent);
-			MenuButton(TEXT("ContinueButton"), LOCTEXT("ResumeGame", "Resume the game"), ButtonBackground);
-			F::AddV(Column, W.Text(TEXT("ContinueInfo"), FText::GetEmpty(), 13, TextDim, false, ETextJustify::Left, 416), FMargin(4.f, -6.f, 0.f, 12.f));
-			MenuButton(TEXT("PlanetsButton"), LOCTEXT("MyPlanets", "My planets"), ButtonBackground);
-			MenuButton(TEXT("LanguageButton"), LOCTEXT("Language", "Language"), ButtonBackground, TEXT("LanguageText"));
-			MenuButton(TEXT("TextSizeButton"), LOCTEXT("TextSize", "Text ±"), ButtonBackground);
-			MenuButton(TEXT("QuitButton"), LOCTEXT("Quit", "Quit"), ButtonBackground);
-			F::AddV(Column, W.Text(TEXT("FooterText"), LOCTEXT("Footer6", "Right-drag to rotate the planet in game"), 13, TextDim, false, ETextJustify::Left, 416), FMargin(0,14,0,0));
-			auto* Menu = W.Panel(TEXT("MenuFrame"), FMargin(38,34), PanelBackground, 24);
-			Menu->SetContent(Column);
-			F::AddCanvas(Canvas, Menu, FAnchors(0.f, 0.5f), FVector2D(0.f, 0.5f), FMargin(112.f, 0.f, 0.f, 0.f), true);
-			auto* Setup = W.Child(ClassOf(TEXT("WBP_NewGame")), TEXT("NewGame"));
-			EvoBuilder::SetObject(Setup, TEXT("EntryClass"), ClassOf(TEXT("WBP_ChoiceButton")));
-			F::AddCanvas(Canvas, Setup, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f), true);
-			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_PlanetsPage")), TEXT("PlanetsPage")), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false);
-			W.SetRoot(Canvas);
-			W.Finish();
-		}
-	}
+	BuildMenus();
 
 }
 

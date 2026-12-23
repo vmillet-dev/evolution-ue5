@@ -518,6 +518,8 @@ Consequences:
   tree in `EvoOutsideBuilder.cpp`) is held by the pause and by the main menu, which say where its button leads (`OnGo`); every way to another world
   goes through `UEvoGameInstance::TravelTo` / `TravelToFirstDay` (`UEvoLoadingWidget` on both sides: read by another thread, then the present world is
   kept, then the map changes). Checks `-Checks interface_planets`, `evo.CheckMenu` (works without a HUD), `evo.MyPlanets`, `evo.HoldJourney 1|0`.
+  Main menu: `UEvoMainMenuWidget` (tree in `BuildMenus`); `AEvoMenuGameMode` puts the last planet back behind it (`EEvoReader::Backdrop`), a world marked
+  `SetBackdrop`: never kept nor recorded. Checks `-Checks interface_menu`, cost `PlayCopy.ps1 -Script Tools\Scripts\player_menu.txt -Map /Game/Maps/L_MainMenu`.
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own
   `MutationDistance`. Each species keeps `LineageId` (root species), `LineageDepth`, `FoundedGeneration`,
   a `TypeSpecimen`, `KeyEvents` and `AncestorForms` (bounded by the "Lineage" settings of

@@ -16,7 +16,7 @@ L’option **Évolution libre** donne accès aux gènes et aux outils dès le d�
 
 Dans le livre, page **Votre planète**, **Garder cette planète comme modèle** conserve le relief, le niveau de la
 mer, le climat et le sol. Retrouvez ce modèle dans **Nouvelle partie** avec **Repartir de ce monde**
-pour essayer un nouveau peuplement. **Continuer** reprend la partie sauvegardée.
+pour essayer un nouveau peuplement. **Reprendre**, dans le menu principal, rend la planète quittée, qui vit derrière lui.
 
 ## Le principe
 

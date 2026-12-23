@@ -4,6 +4,7 @@
 #include "Core/EvoGameInstance.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoOrbitCameraPawn.h"
+#include "Core/EvoPhotoSubsystem.h"
 #include "Core/EvoPlayerController.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"
@@ -157,6 +158,54 @@ AEvoMenuGameMode::AEvoMenuGameMode()
 	PlayerControllerClass = AEvoMenuPlayerController::StaticClass();
 }
 
+void AEvoMenuGameMode::StartPlay()
+{
+	// The young planet first: it stays if there is nothing else, or if the other one cannot be read.
+	Super::StartPlay();
+	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this)) { Simulation->SetBackdrop(true); }
+	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+	const FEvoPlanetEntry* Last = Planets ? Planets->GetLast() : nullptr;
+	if (Last)
+	{
+		Asked = Last->Id;
+		Planets->Read(Last->Id, Last->GetNewest()->Number, EEvoReader::Backdrop);
+	}
+	Since = Opened = FPlatformTime::Seconds();
+}
+
+void AEvoMenuGameMode::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	if (Asked != 0 && Planets && Simulation && Planets->GetReading(EEvoReader::Backdrop) != EEvoReading::Reading)
+	{
+		EEvoReadResult Result = EEvoReadResult::Missing;
+		const UEvoSaveGame* Save = Planets->TakeRead(Result, EEvoReader::Backdrop);
+		UEvoLevelDefinition* Level = Save ? Cast<UEvoLevelDefinition>(Save->LevelAsset.TryLoad()) : nullptr;
+		const double Start = FPlatformTime::Seconds();
+		if (Level && Simulation->RestoreSnapshot(Level, Save->Simulation))
+		{
+			RestoreMs = float(1000. * (FPlatformTime::Seconds() - Start));
+			Shown = Asked;
+			Simulation->SetTimeSpeed(EEvoTimeSpeed::Normal);
+			// Seen from the side it was left at.
+			const FEvoPlanetEntry* Entry = Planets->Find(Shown);
+			const TSharedPtr<const FEvoPlanetFace> Face = Entry ? Planets->GetFace(Shown, Entry->GetNewest()->Number) : nullptr;
+			AEvoMenuPlayerController* Player = Cast<AEvoMenuPlayerController>(GetWorld()->GetFirstPlayerController());
+			if (Player && Face && Face->ViewAltitude > 0.f) { Player->LookFrom(Face->View); }
+		}
+		Asked = 0;
+		Since = FPlatformTime::Seconds();
+		Frames = 0;
+	}
+	++Frames;
+	if (bDressed || Asked != 0 || Frames <= 8 || FPlatformTime::Seconds() - Since <= Dressing) { return; }
+	bDressed = true;
+	UE_LOG(LogEvolution, Display, TEXT("Menu: %s with %d animals behind it after %.1f s (put back in %.0f ms), %.0f MB used"), Shown != 0 ? TEXT("the planet left") : TEXT("a young planet"),
+		Simulation ? Simulation->GetTotalPopulation() : 0, FPlatformTime::Seconds() - Opened, RestoreMs, FPlatformMemory::GetStats().UsedPhysical / 1048576.);
+}
+
 UEvoLevelDefinition* AEvoMenuGameMode::ChooseLevel() const
 {
 	return LevelOverride ? LevelOverride.Get() : UEvoProjectSettings::Get().MenuBackgroundLevel.LoadSynchronous();
@@ -169,6 +218,28 @@ AEvoMenuPlayerController::AEvoMenuPlayerController()
 	bShowMouseCursor = true;
 }
 
+void AEvoMenuPlayerController::LookFrom(const FQuat& View)
+{
+	AEvoOrbitCameraPawn* CameraPawn = Cast<AEvoOrbitCameraPawn>(GetPawn());
+	if (!CameraPawn) { return; }
+	CameraPawn->bAutoRotate = true;
+	CameraPawn->AutoRotateSpeed = MenuTurn;
+	CameraPawn->FramingOffset = MenuFraming;
+	AEvoOrbitCameraPawn::FPlace Place;
+	// The poles stay at the top and at the bottom: the planet turns under the eyes.
+	const FVector Side = View.GetAxisX();
+	Place.Orientation = FRotationMatrix::MakeFromXZ(FVector(Side.X, Side.Y, FMath::Clamp(Side.Z, -0.35, 0.35)).GetSafeNormal(), FVector::UpVector).ToQuat();
+	Place.Altitude = Place.TargetAltitude = MenuAltitude;
+	CameraPawn->SetPlace(Place);
+}
+
+void AEvoMenuPlayerController::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	// It turns in front of a light that does not move: the side that is seen is never the night. The life of the planet keeps its own sun.
+	if (const UEvoPhotoSubsystem* Photos = UEvoPhotoSubsystem::Get(this)) { Photos->HoldSun(true); }
+}
+
 void AEvoMenuPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
@@ -177,12 +248,7 @@ void AEvoMenuPlayerController::BeginPlay()
 		return;
 	}
 
-	if (AEvoOrbitCameraPawn* CameraPawn = Cast<AEvoOrbitCameraPawn>(GetPawn()))
-	{
-		CameraPawn->bAutoRotate = true;
-		CameraPawn->FramingOffset = MenuFramingOffset;
-		CameraPawn->Zoom(-2.f);
-	}
+	LookFrom(FQuat::Identity);
 
 	if (MainMenuClass)
 	{

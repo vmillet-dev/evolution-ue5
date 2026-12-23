@@ -288,8 +288,7 @@ void UEvoPlanetSubsystem::Deinitialize()
 {
 	bReady = false;
 	Settle();
-	DropRead(EEvoReader::Loading);
-	DropRead(EEvoReader::Face);
+	for (const EEvoReader Who : { EEvoReader::Loading, EEvoReader::Face, EEvoReader::Backdrop }) { DropRead(Who); }
 	FacesComing.Reset();
 	ClearScriptFolder();
 	Disk.Reset();
@@ -407,7 +406,7 @@ void UEvoPlanetSubsystem::Tick(float DeltaTime)
 		else if (Waiting) { const TSharedPtr<FJob> Next = MoveTemp(Waiting); Waiting.Reset(); Launch(Next); }
 	}
 
-	for (const EEvoReader Who : { EEvoReader::Loading, EEvoReader::Face }) { if (GetReading(Who) == EEvoReading::Reading && Readers[int32(Who)].Job->Work.IsCompleted()) { FinishReading(Who); } }
+	for (const EEvoReader Who : { EEvoReader::Loading, EEvoReader::Face, EEvoReader::Backdrop }) { if (GetReading(Who) == EEvoReading::Reading && Readers[int32(Who)].Job->Work.IsCompleted()) { FinishReading(Who); } }
 	for (auto It = FacesComing.CreateIterator(); It; ++It)
 	{
 		if (It.Value().IsCompleted()) { Faces.Add(It.Key(), It.Value().GetResult()); It.RemoveCurrent(); }
@@ -508,7 +507,7 @@ FEvoPlanetEntry& UEvoPlanetSubsystem::EntryOf(const FEvoMomentCard& Card)
 bool UEvoPlanetSubsystem::CanKeep(const UObject* WorldContextObject) const
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
-	return bReady && Simulation && Simulation->HasWorld() && Simulation->IsRunning() && Simulation->GetLevel() && !Simulation->GetLevel()->bIsBackgroundLevel;
+	return bReady && Simulation && Simulation->HasWorld() && Simulation->IsRunning() && Simulation->GetLevel() && !Simulation->GetLevel()->bIsBackgroundLevel && !Simulation->IsBackdrop();
 }
 
 double UEvoPlanetSubsystem::GetSinceKept() const { return FPlatformTime::Seconds() - KeptAt; }

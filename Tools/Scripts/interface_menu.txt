@@ -1,0 +1,37 @@
+# Interface refresh, lot 4 (step 4.3): the main menu, the first time and later, with the planet left behind it (folder of the script only).
+#   .\Tools\CaptureUI.ps1 -Checks interface_menu
+evo.CarryScript
+wait 2
+# The first time there is nothing to come back to: the filled button makes a planet, a young one lives behind.
+evo.ToMenu
+wait 6
+evo.CheckMenu menu first
+evo.CheckMenu words
+evo.Shot MenuPremier
+wait 0.5
+evo.NewGameMenu Generated start
+wait 8
+evo.Skip 1200
+evo.Gallery close
+evo.News clear
+wait 0.5
+evo.Press Escape
+wait 0.6
+evo.Click MainMenuButton
+wait 7
+evo.CheckMenu menu
+evo.CheckMenu words
+evo.Shot MenuPrincipal
+wait 4
+# Time goes on behind the menu, and nothing of it is kept.
+evo.CheckMenu menu
+evo.Click PlanetsButton
+wait 2
+evo.CheckMenu planets 1
+evo.Type Escape
+wait 0.6
+evo.CheckMenu menu
+evo.Click ResumeButton
+wait 8
+evo.CheckMenu there
+evo.Quit

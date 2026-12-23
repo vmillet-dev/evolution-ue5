@@ -18,8 +18,8 @@ struct FEvoEvent;
 
 enum class EEvoKeeping : uint8 { Idle, Writing, Kept, Refused };
 enum class EEvoReading : uint8 { Idle, Reading, Ready, Failed };
-/** Who reads a world: the player who goes there, or the pages that need its face. Neither waits for the other. */
-enum class EEvoReader : uint8 { Loading, Face };
+/** Who reads a world: the player who goes there, the pages that need its face, the menu that shows it. None waits for another. */
+enum class EEvoReader : uint8 { Loading, Face, Backdrop, Count };
 
 /**
  * Saved/SaveGames/Planets holds one folder per planet and one file per moment, plus a list written in two copies. A file is a head, a card (what a list needs), and the
@@ -177,7 +177,7 @@ private:
 	/** A world on its way back. */
 	struct FReading;
 	struct FReaderSlot { TSharedPtr<FReading> Job; EEvoReading State = EEvoReading::Idle; };
-	FReaderSlot Readers[2];
+	FReaderSlot Readers[int32(EEvoReader::Count)];
 
 	/** Faces already read, by planet and number; null: there is none. */
 	TMap<uint64, TSharedPtr<const FEvoPlanetFace>> Faces;

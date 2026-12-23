@@ -1533,5 +1533,10 @@
   "{0} on {1}": "{0} sur {1}",
   "Another of your planets, as it was last kept.": "Une autre de vos planètes, telle qu’elle a été gardée.",
   "A click opens “My planets”": "Un clic ouvre « Mes planètes »",
-  "Seen on {0}": "Vu sur {0}"
+  "Seen on {0}": "Vu sur {0}",
+  "{0}, year {1}, {2} {2}|plural(one=species,other=species)": "{0}, an {1}, {2} {2}|plural(one=espèce,other=espèces)",
+  "{0} {0}|plural(one=world,other=worlds)": "{0} {0}|plural(one=monde,other=mondes)",
+  "New planet": "Nouvelle planète",
+  "A world to shape, a first herd to watch": "Un monde à façonner, un premier troupeau à suivre",
+  "Challenges": "Défis"
 }

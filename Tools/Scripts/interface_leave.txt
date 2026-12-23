@@ -43,7 +43,7 @@ evo.Press Escape
 wait 0.4
 evo.Click MainMenuButton
 wait 4
-evo.Click ContinueButton
+evo.Click ResumeButton
 wait 6
 evo.CheckUI sametime
 evo.CheckUI running

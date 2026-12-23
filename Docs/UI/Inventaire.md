@@ -29,11 +29,12 @@ l’interface d’avant et restent la référence des fonctions à ne pas perdre
 | Petite planète | Bas droite | Un point par troupeau, cadre de ce que montre l’écran ; un clic y mène | `WBP_MiniPlanet` |
 | Nouvelles | Seules | Grande annonce, fil de vignettes à droite, ligne ; signes dans le monde ; **Aller voir**, **Pourquoi ?** | `WBP_Banner`, `WBP_NewsThread` |
 | Pause | Échap quand rien n’est ouvert | Garder, mes planètes, recommencer, observer, taille du texte, pause aux grands événements, menu principal | `WBP_PauseMenu` |
+| Menu principal | Au lancement | Reprendre la planète quittée, qui vit derrière ; nouvelle planète, défis, mes planètes, langue, taille du texte, quitter | `WBP_MainMenu` |
 | Mes planètes | Pause, menu principal, collection | Les planètes gardées et leurs moments : reprendre, copier, renommer, supprimer, remettre | `WBP_PlanetsPage`, `WBP_PlanetTile` |
 | Chargement | Seul | Le monde tel qu’on l’a quitté, une phrase de son histoire | `WBP_Loading` |
 | Observer | P, ou le menu de pause | Le monde seul, la saison et l’animal choisi ; Échap ou P pour revenir | `WBP_HUD` |
 
-Le menu principal et la nouvelle partie gardent leur apparence d’avant : ce sont les lots suivants. Ont disparu : le mode Disposition, qui n’enregistrait rien, la page Favoris, remplacée par les deux chiffres d’un outil, le journal permanent et
+La nouvelle partie garde son apparence d’avant : c’est la suite du lot 4. Ont disparu : le mode Disposition, qui n’enregistrait rien, la page Favoris, remplacée par les deux chiffres d’un outil, le journal permanent et
 l’inspecteur, dont chaque donnée est dans la page de l’espèce.
 
 Captures du lot, une par planche, français 1920 × 1080 : [au repos](Lot1/Main.jpg) · [une famille d’outils](Lot1/Outils.jpg) · [un outil en main](Lot1/OutilEnMain.jpg) · [ciel et saisons](Lot1/CielSaisons.jpg) ·

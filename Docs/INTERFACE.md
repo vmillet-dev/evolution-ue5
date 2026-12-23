@@ -560,7 +560,7 @@ Pièges :
 
 - [x] **4.1, à montrer.** Plusieurs planètes et leurs moments, sans nouvel écran : passage de la partie actuelle, essais de panne (disque plein, arrêt au milieu), à-coup mesuré. En petit aussi, l'autre risque du lot : l'aperçu d'une nouvelle planète qui change avec ses curseurs.
 - [x] 4.2 Mes planètes et le chargement.
-- [ ] 4.3 Le menu principal.
+- [x] 4.3 Le menu principal.
 - [ ] 4.4 Les options, ouvertes du menu et de la pause ; chaque réglage s'applique aussitôt.
 - [ ] 4.5 Créer sa planète, et les défis.
 - [ ] 4.6 Clore.
@@ -582,6 +582,10 @@ monde ; on arrive là où l'on regardait. Sans image, le globe et un animal de l
 *Règles choisies :* aller ailleurs garde toujours d'abord le monde en cours, sans question, puisque rien ne se perd ; « Dernière sauvegarde » et « Avant la transformation » quittent donc la pause. Un défi porte son nom et dit comment il s'est fini. Un moment abîmé dit pourquoi, et rien ne bouge.
 Disque qui refuse : on peut partir quand même, une fois prévenu (« Partir sans garder »), ce qui manquait. Supprimer demande, et « Supprimées » garde trente jours. La planète que l'on joue ne peut pas être supprimée. *Écart avec la planche :* les globes sont peints, sans nuages ni arbres en volume ;
 une page montre quatre planètes, trois sur un écran étroit. *Contrôles :* `interface_planets` 29, `interface_leave` 22, `interface_collection` 21, dans cinq formes d'écran ; vrai lancement sur des copies depuis le menu. Avec l'allure de la planète, garder le monde de 44,5 Mo prend 0,8 ms sur le fil du jeu (pire image : 9,8 ms, 8,5 sans garde). Balayage : 28 suites sans échec.
+
+*Fait (4.3) :* une vitre à gauche, un seul bouton plein, « Reprendre », qui dit quelle planète l'attend ; à droite, cette planète elle-même, telle qu'elle a été quittée, qui vit et tourne devant une lumière fixe. Un voile de nuit la cache le temps qu'elle s'habille. La première fois, le bouton plein
+crée une planète et une jeune planète vit derrière. *Règles choisies :* ce monde n'est qu'une image, rien n'en est gardé ni compté dans les records, quel que soit son niveau (`SetBackdrop`) ; le temps y passe, mais « Reprendre » rend le moment gardé. Une planète que l'on ne peut pas relire ouvre
+« Mes planètes » avec la raison. *Mesuré :* avec la sauvegarde de 44,5 Mo (1 328 animaux), la planète apparaît 1,9 s après l'ouverture du menu (1,5 s pour la jeune planète), remise en place en 5 ms, et prend 140 Mo de plus. Langue et taille du texte restent dans le menu jusqu'aux options (4.4). Contrôles : `interface_menu` 8, dans cinq formes d'écran.
 
 ### Lot 5 : les grands moments
 
