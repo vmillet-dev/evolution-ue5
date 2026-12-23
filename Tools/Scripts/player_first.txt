@@ -1,0 +1,9 @@
+# First launch of a player who has former saves (Tools\PlayCopy.ps1, never RunGame.ps1): they are copied as planets, the new game keeps itself, and again when it closes.
+wait 4
+evo.Planets
+wait 36
+evo.Speed 0
+wait 1
+evo.Checksum
+evo.Planets
+evo.Quit

@@ -89,6 +89,21 @@ namespace EvoFrameBench
 			Percentile(Game, 0.5), Percentile(Game, 0.95), SimSum / Count, Percentile(SimMs, 0.95), Steps > 0 ? SimSum / Steps : 0.0, Percentile(Render, 0.5), Percentile(Render, 0.95), Percentile(Gpu, 0.5), Percentile(Gpu, 0.95));
 		UE_LOG(LogEvolution, Display, TEXT("  without the simulation the game thread needs %.2f ms p50, %.2f p95: what the frame leaves to the simulation at 144 fps is %.2f ms"),
 			Percentile(Game, 0.5) - Percentile(SimMs, 0.5), Percentile(Game, 0.95) - Percentile(SimMs, 0.95), 1000.0 / 144.0 - (Percentile(Game, 0.95) - Percentile(SimMs, 0.95)));
+		// When the slowest ones came: alone, all together, or at regular intervals.
+		TArray<int32> Order;
+		for (int32 I = 0; I < Count; ++I) { if (Run.Samples[I].Frame > 9.f) { Order.Add(I); } }
+		Order.Sort([&Run](int32 A, int32 B) { return Run.Samples[A].Frame > Run.Samples[B].Frame; });
+		Order.SetNum(FMath::Min(Order.Num(), 12));
+		Order.Sort();
+		FString Slowest;
+		double At = 0.0;
+		for (int32 I = 0; I < Count; ++I)
+		{
+			const FSample& S = Run.Samples[I];
+			At += S.Frame / 1000.0;
+			if (Order.Contains(I)) { Slowest += FString::Printf(TEXT(" %.1f ms at %.2f s (game %.1f, render %.1f, GPU %.1f);"), S.Frame, At, S.Game, S.Render, S.Gpu); }
+		}
+		if (!Slowest.IsEmpty()) { UE_LOG(LogEvolution, Display, TEXT("  slowest frames:%s"), *Slowest); }
 	}
 
 	static bool Tick(float DeltaTime)

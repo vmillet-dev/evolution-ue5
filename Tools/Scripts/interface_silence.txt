@@ -1,0 +1,61 @@
+# Interface refresh, lot 5 (step 5.2): the last animal dies. The three images of the fall, then the doors: back to a moment kept before, a new life, the first day again. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_silence
+evo.CarryScript
+wait 3
+evo.StartGame 2026
+evo.Speed 0
+evo.Skip 900
+evo.Gallery close
+evo.Keep Kept
+wait 1
+evo.Winter -14 70
+evo.Skip 500
+evo.Gallery close
+wait 6
+evo.CheckMoment silence
+evo.CheckMoment doors Back,Sow,Restart
+evo.CheckUI geometry
+evo.Shot PlaneteMorte
+wait 0.5
+# The world is looked at, then the page comes back from the bottom line.
+evo.Press Escape
+wait 2.5
+evo.CheckMoment stopped
+evo.CheckUI geometry
+evo.Shot Silence_World
+wait 0.5
+evo.Click EmptyButton
+wait 4
+evo.CheckMoment silence
+# A new life on the same land.
+evo.Click Door1
+wait 1
+evo.CheckMoment sowing
+evo.TestUI aim
+wait 0.3
+evo.UseTool
+wait 0.6
+evo.CheckMoment alive
+# It dies too: told again. Then the way back.
+evo.Skip 400
+wait 6
+evo.CheckMoment silence
+evo.Click Door0
+wait 6
+evo.CheckMoment alive
+# Nothing was kept of this game: two doors.
+evo.StartGame 8919
+evo.Speed 0
+evo.Winter -40 70
+evo.Skip 900
+evo.Gallery close
+wait 6
+evo.CheckMoment silence
+evo.CheckMoment doors Sow,Restart
+evo.CheckUI geometry
+evo.Shot Silence_TwoDoors
+wait 0.5
+evo.Click Door1
+wait 3
+evo.CheckMoment alive
+evo.Quit

@@ -72,6 +72,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gameplay")
 	TObjectPtr<UInputAction> NextHerd;
 
+	/** F: follow the animal chosen, or let it go. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gameplay")
+	TObjectPtr<UInputAction> Follow;
+
+	/** L: the book of the planet. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gameplay")
+	TObjectPtr<UInputAction> Book;
+
 	/** Hotkeys 1 to 9, then 0: a family of tools, then a tool of it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gameplay")
 	TArray<TObjectPtr<UInputAction>> PowerSlots;

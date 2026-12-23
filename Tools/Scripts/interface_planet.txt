@@ -1,0 +1,77 @@
+# The planet itself (step 3.5 of Docs/INTERFACE.md): its name, the camera that steps back, the goals, the games played here, a model, a lost challenge. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_planet
+wait 2
+evo.CheckUI planetnames
+# The first day, in free evolution; the camera follows an animal, and finds it again.
+evo.StartGame 64352 free
+evo.Speed 0
+evo.Follow
+wait 2
+evo.CheckUI whole keep
+evo.Book planet
+wait 4
+evo.CheckUI planet
+evo.CheckUI whole far
+evo.CheckUI geometry
+evo.Shot PlaneteDebut
+wait 0.4
+evo.Press Escape
+wait 3
+evo.CheckUI nopage
+evo.CheckUI whole back
+# Three games on the same planet, with a path in the tree.
+evo.FreeEvolution 0
+evo.StartGame 8919
+evo.GrowTree 420
+evo.KeepGame
+evo.StartGame 8919
+evo.GrowTree 900
+evo.KeepGame
+evo.StartGame 8919
+evo.GrowTree 1500
+evo.Gallery close
+evo.News clear
+evo.Speed 0
+evo.Book planet
+wait 4
+evo.CheckUI planet
+evo.CheckUI geometry
+evo.Shot Planete
+wait 0.4
+evo.Click Book.PlanetView.Game1
+wait 0.6
+evo.CheckUI planet
+evo.CheckUI geometry
+evo.Shot PlaneteAutrePartie
+wait 0.4
+evo.Click Book.PlanetView.ModelButton
+wait 0.6
+evo.CheckUI answered
+evo.CheckUI geometry
+evo.Press Escape
+wait 1
+evo.CheckUI nopage
+# A challenge that runs out of time: the page keeps the number of its last day.
+evo.Challenge Glaciation 600
+evo.Book planet
+wait 3.5
+evo.CheckUI planet
+evo.CheckUI geometry
+evo.Shot PlaneteDefi
+wait 0.4
+evo.Click Book.PlanetView.RulesButton
+wait 0.6
+evo.CheckUI geometry
+evo.Shot PlaneteRegles
+wait 0.4
+evo.Book close
+evo.Challenge Glaciation 1810
+wait 1
+evo.Gallery close
+evo.Book planet
+wait 3.5
+evo.CheckUI planet
+evo.CheckUI geometry
+evo.Shot PlanetePerdue
+wait 0.4
+evo.Quit

@@ -153,7 +153,7 @@ présent seulement dans l'éditeur, donc absent d'un jeu livré. Non corrigé.
 .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\frames_quick.txt
 .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\step_cost.txt
 .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\step_samples.txt
-.\Tools\BenchParallel.ps1 -Name essai -Reference Tools\Fixtures\Witness\7E2
+.\Tools\BenchParallel.ps1 -Name essai -Reference Tools\Fixtures\Witness\I34
 .\Tools\ChecksParallel.ps1 -Lanes "actions","fields","hands","gaits","field_effects","coherence"
 ```
 

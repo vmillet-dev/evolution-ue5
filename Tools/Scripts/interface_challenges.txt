@@ -1,0 +1,75 @@
+# Interface refresh, lot 4 (step 4.5): the challenges. A poster each; taken up, left on the way, taken up again, lost, and the record to beat.
+#   .\Tools\CaptureUI.ps1 -Checks interface_challenges
+evo.CarryScript
+wait 2
+evo.ToMenu
+wait 6
+evo.Click ChallengesButton
+wait 3
+evo.CheckMenu challenges
+evo.CheckMenu words
+evo.CheckMenu card Glaciation new
+evo.CheckMenu card Archipelago new
+evo.Shot Defis
+wait 0.5
+# On a narrow screen the third one is an arrow away.
+evo.NewGameMenu Refuge
+wait 0.3
+evo.CheckMenu challenges
+evo.CheckMenu card Refuge new
+evo.NewGameMenu Glaciation
+wait 0.5
+# All the rules, in the place of the poster; Escape closes them first, then the page.
+evo.Click RulesButton
+wait 0.5
+evo.CheckMenu words
+evo.Shot Defis_Rules
+wait 0.5
+evo.Type Escape here
+wait 0.4
+evo.CheckMenu challenges
+evo.NewGameMenu Glaciation start
+wait 9
+evo.CheckMenu world
+evo.Skip 420
+evo.Gallery close
+evo.News clear
+evo.Shot Defis_Playing
+wait 0.5
+# Left on the way: its poster brings back there.
+evo.Press Escape
+wait 0.6
+evo.Click MainMenuButton
+wait 8
+evo.Click ChallengesButton
+wait 3
+evo.CheckMenu challenges
+evo.CheckMenu card Glaciation running
+evo.CheckMenu card Archipelago new
+evo.CheckMenu words
+evo.Shot Defis_Running
+wait 0.5
+evo.NewGameMenu Glaciation start
+wait 9
+evo.CheckMenu world
+evo.UIState
+# Nobody helps: it ends at the thirtieth minute, and the poster says what is to be beaten.
+evo.Skip 1500
+evo.Gallery close
+evo.News clear
+wait 1
+evo.Press Escape
+wait 0.6
+evo.Click MainMenuButton
+wait 8
+evo.Click ChallengesButton
+wait 3
+evo.CheckMenu challenges
+evo.CheckMenu card Glaciation again
+evo.CheckMenu words
+evo.Shot Defis_Record
+wait 0.5
+evo.Type Escape here
+wait 0.6
+evo.CheckMenu menu
+evo.Quit

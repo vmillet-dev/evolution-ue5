@@ -1,0 +1,154 @@
+# The album (step 6.2 of Docs/INTERFACE.md): the third choice of the collection, a photograph in large, one taken away after a question, the photographs on the sheet of their animal, several pages, a full album. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_album
+evo.CarryScript
+wait 3
+evo.StartGame 8919
+evo.Speed 1
+evo.Skip 600
+evo.Gallery close
+evo.Speed 0
+evo.News clear
+wait 0.8
+evo.CheckPhoto before
+# Nothing yet: the album says how to take the first one, and its button does it.
+evo.Book collection
+evo.BookAction Where 2
+wait 1
+evo.CheckPhoto empty
+evo.CheckUI geometry
+evo.Shot AlbumVide
+wait 0.5
+evo.Click Book.CollectionView.AlbumView.WatchButton
+wait 0.8
+evo.CheckPhoto awake
+evo.Press Escape
+wait 0.8
+# Three photographs of an animal, in three lights.
+evo.Follow
+wait 2.5
+evo.Press P
+wait 1
+evo.Observe hour 8
+wait 0.5
+evo.Press Enter
+wait 1.5
+evo.CheckPhoto kept wide
+evo.Observe square
+evo.Observe hour 13
+wait 0.5
+evo.Press Enter
+wait 1.5
+evo.CheckPhoto kept square
+evo.Observe free
+evo.Observe hour 18
+wait 0.5
+evo.Press Enter
+wait 1.5
+evo.CheckPhoto kept free
+# The one just taken, in large; one step back leads to the observation again, with the same light.
+evo.Click AlbumButton
+wait 1.5
+evo.CheckPhoto large who
+evo.CheckUI geometry
+evo.Shot PhotoGrande
+wait 0.5
+evo.Press Escape
+wait 1
+evo.CheckPhoto awake animal
+evo.CheckPhoto hour 18
+evo.Press Escape
+wait 1
+evo.CheckPhoto left
+# The album: three pictures, then the first one, the next, the question and its two answers.
+evo.Book collection
+evo.BookAction Where 2
+wait 1.5
+evo.CheckPhoto list 3
+evo.CheckUI geometry
+evo.Shot Album
+wait 0.5
+evo.Click Book.CollectionView.AlbumView.Photo1
+wait 1.2
+evo.CheckPhoto large who
+evo.Shot PhotoCarree
+wait 0.5
+evo.Click Book.CollectionView.AlbumView.LargeAfter
+wait 1.2
+evo.CheckPhoto large who
+# Its animal, whose sheet shows the three of them; one of them leads back here.
+evo.Click Book.CollectionView.AlbumView.WhoButton
+wait 2
+evo.CheckPhoto sheet 3
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot FichePhotos
+wait 0.5
+evo.Press Escape
+wait 1
+evo.CheckPhoto large who
+evo.Click Book.CollectionView.AlbumView.WhoButton
+wait 1.5
+evo.Click AnimalPage.Shot0
+wait 1.5
+evo.CheckPhoto large who
+evo.Press Escape
+wait 1
+evo.CheckPhoto left
+evo.Book collection
+wait 1.5
+evo.CheckPhoto list 3
+evo.Click Book.CollectionView.AlbumView.Photo0
+wait 1.2
+evo.Click Book.CollectionView.AlbumView.DeleteButton
+wait 0.3
+evo.CheckPhoto asking
+evo.Shot PhotoQuestion
+wait 0.5
+evo.Press Escape
+wait 0.3
+evo.CheckPhoto large who
+evo.Click Book.CollectionView.AlbumView.DeleteButton
+wait 0.3
+evo.Click Book.CollectionView.AlbumView.EraseButton
+wait 1.2
+evo.CheckPhoto gone
+evo.CheckPhoto large who
+evo.Press Escape
+wait 0.6
+evo.CheckPhoto list 2
+evo.Press Escape
+wait 0.8
+evo.CheckPhoto left
+# Several pages, from another planet that is not kept: nothing to go to.
+evo.Observe fill 40
+evo.Book collection
+wait 2.5
+evo.CheckPhoto list 40 pages
+evo.CheckUI geometry
+evo.Shot AlbumPlein
+wait 0.5
+evo.Click Book.CollectionView.AlbumView.ListAfter
+wait 2.5
+evo.CheckPhoto list 40 pages
+evo.Click Book.CollectionView.AlbumView.Photo2
+wait 1.2
+evo.CheckPhoto large nobody
+evo.Press Escape
+wait 0.5
+evo.Press Escape
+wait 0.8
+# Full: the game says so and keeps what it has.
+evo.Observe fill 200
+evo.Press P
+wait 1
+evo.Press Enter
+wait 0.6
+evo.CheckPhoto full
+evo.CheckUI observe
+evo.Shot AlbumSansPlace
+wait 0.5
+evo.Press Escape
+wait 0.8
+evo.CheckPhoto left
+evo.CheckPhoto again
+evo.Quit

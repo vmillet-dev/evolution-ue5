@@ -1,0 +1,32 @@
+# Cost of the large pictures with ten species and 2 000 animals: no interface, the page of one animal, three forms, then every picture taken again
+# during the measure (the worst case). About a minute, alone on the machine:
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\interface_large_cost.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.PlantGrowthScale 8
+evo.NewGame 8919
+evo.Menagerie 9 460 5
+evo.Gallery close
+evo.Camera 0.6 20 40
+evo.Components none
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Components animal
+wait 2.5
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Portraits
+evo.Components forms
+wait 2.5
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Components animal
+evo.Portraits clear
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Portraits
+evo.Components none
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Quit

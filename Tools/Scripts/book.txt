@@ -38,23 +38,6 @@ wait 0.85
 evo.CheckUI geometry
 evo.Shot BookCodex
 wait 0.35
-evo.Book codex -1 0
-wait 0.85
-evo.Shot BookSpecimen
-wait 0.35
-evo.Book life young 0
-wait 0.85
-evo.CheckUI geometry
-evo.Shot BookLife
-wait 0.35
-evo.Book life -1 1
-wait 0.85
-evo.Shot BookLifeDetails
-wait 0.35
-evo.Book life -1 2
-wait 0.85
-evo.Shot BookLifeExpert
-wait 0.35
 evo.Book game
 wait 0.85
 evo.CheckUI geometry

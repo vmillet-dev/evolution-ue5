@@ -1,0 +1,34 @@
+# Cost of the book with 2 000 animals, time running: the HUD alone, then each tab. Under a minute, alone on the machine:
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\interface_book_cost.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.PlantGrowthScale 8
+evo.FreeEvolution 0
+evo.NewGame 8919
+evo.Menagerie 9 460 5
+evo.Skip 70
+evo.Gallery close
+evo.Research 12 10
+evo.News clear
+evo.Camera 0.6 20 40
+wait 1
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Book research
+wait 1
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Book chronicle
+wait 2
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Book collection
+wait 3
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Book planet
+wait 4
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Quit

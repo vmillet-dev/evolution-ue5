@@ -76,7 +76,7 @@ evo.Shelf species 0
 wait 0.4
 evo.News clear
 evo.Click RandomButton
-wait 2.6
+wait 4
 evo.CheckUI card
 evo.Shot Animal
 wait 0.4

@@ -167,6 +167,8 @@ void FEvoContentBuilder::BuildData()
 	UInputAction* CycleHeatmap = MakeAction(TEXT("IA_CycleHeatmap"), EInputActionValueType::Boolean);
 	UInputAction* Observe = MakeAction(TEXT("IA_Observe"), EInputActionValueType::Boolean);
 	UInputAction* NextHerd = MakeAction(TEXT("IA_NextHerd"), EInputActionValueType::Boolean);
+	UInputAction* Follow = MakeAction(TEXT("IA_Follow"), EInputActionValueType::Boolean);
+	UInputAction* Book = MakeAction(TEXT("IA_Book"), EInputActionValueType::Boolean);
 	TArray<UInputAction*> Slots;
 	for (int32 Slot = 1; Slot <= 10; ++Slot)
 	{
@@ -221,6 +223,8 @@ void FEvoContentBuilder::BuildData()
 	};
 	AddKey(Observe, EKeys::P);
 	AddKey(NextHerd, EKeys::Tab);
+	AddKey(Follow, EKeys::F);
+	AddKey(Book, EKeys::L);
 
 	UEvoInputConfig* InputConfig = NewAsset<UEvoInputConfig>(TEXT("/Game/Data/Input/DA_InputConfig"), bCreated);
 	if (bCreated)
@@ -243,10 +247,12 @@ void FEvoContentBuilder::BuildData()
 		}
 		SaveAsset(InputConfig);
 	}
-	if (!InputConfig->Observe || !InputConfig->NextHerd)
+	if (!InputConfig->Observe || !InputConfig->NextHerd || !InputConfig->Follow || !InputConfig->Book)
 	{
 		InputConfig->Observe = Observe;
 		InputConfig->NextHerd = NextHerd;
+		InputConfig->Follow = Follow;
+		InputConfig->Book = Book;
 		SaveAsset(InputConfig);
 	}
 }
@@ -440,7 +446,7 @@ void FEvoContentBuilder::BuildSettings()
 	Settings->BiomeSet = TSoftObjectPtr<UEvoBiomeSet>(FSoftObjectPath(TEXT("/Game/Data/DA_Biomes.DA_Biomes")));
 	Settings->DefaultLevel = TSoftObjectPtr<UEvoLevelDefinition>(FSoftObjectPath(TEXT("/Game/Data/Levels/DA_Level_Prototype.DA_Level_Prototype")));
 	Settings->Challenges.Reset();
-	for (const TCHAR* Name : { TEXT("Archipelago"), TEXT("Glaciation"), TEXT("Refuge") })
+	for (const TCHAR* Name : { TEXT("Glaciation"), TEXT("Archipelago"), TEXT("Refuge") })
 	{
 		Settings->Challenges.Add(TSoftObjectPtr<UEvoLevelDefinition>(FSoftObjectPath(FString::Printf(TEXT("/Game/Data/Levels/DA_Challenge_%s.DA_Challenge_%s"), Name, Name))));
 	}

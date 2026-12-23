@@ -1,0 +1,5 @@
+# Second launch of player_options.txt: what was chosen is there, then everything goes back to the first day.
+wait 3
+evo.Options
+evo.Option Language 0
+evo.Quit

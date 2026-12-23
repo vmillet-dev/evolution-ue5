@@ -42,7 +42,6 @@ void UEvoCensusSubsystem::Forget()
 	Endangered.Reset();
 	Samples.Reset();
 	Models.Reset();
-	BestIndividuals = 0;
 	Recount();
 	Sample();
 }
@@ -87,7 +86,6 @@ void UEvoCensusSubsystem::Recount()
 	{
 		if (C.bAlive && Counts.IsValidIndex(C.SpeciesId)) { ++Counts[C.SpeciesId]; }
 	}
-	int32 Total = 0;
 	for (int32 Id = 0; Id < Species.Num(); ++Id)
 	{
 		if (Counts[Id] == 0) { Endangered.Remove(Id); continue; }
@@ -95,7 +93,6 @@ void UEvoCensusSubsystem::Recount()
 		FEvoSpeciesReading& Out = Living.AddDefaulted_GetRef();
 		Out.SpeciesId = Id;
 		Out.Count = Counts[Id];
-		Total += Out.Count;
 		// The curve kept with the species reaches back over a load. A species just released has none yet.
 		const int32 Back = FMath::RoundToInt(Window / FMath::Max(S.HistorySampleInterval, 0.1f));
 		const int32 Before = S.PopulationHistory.IsEmpty() ? Out.Count : FMath::RoundToInt(S.PopulationHistory[FMath::Max(0, S.PopulationHistory.Num() - 1 - Back)]);
@@ -112,7 +109,6 @@ void UEvoCensusSubsystem::Recount()
 		else { Endangered.Remove(Id); }
 	}
 	Living.StableSort([](const FEvoSpeciesReading& A, const FEvoSpeciesReading& B) { return A.Count > B.Count; });
-	BestIndividuals = FMath::Max(BestIndividuals, Total);
 }
 
 void UEvoCensusSubsystem::Sample()
@@ -131,7 +127,6 @@ void UEvoCensusSubsystem::Sample()
 	// The births of a species include its founders; those of the biomes only count the young of a parent.
 	for (const int32 Births : Simulation->GetHabitatMeasures().BiomeBirths) { Now.Births += Births; }
 	for (const float Stock : Simulation->GetBiomass()) { Now.Grass += Stock; }
-	BestIndividuals = FMath::Max(BestIndividuals, Now.Individuals);
 
 	// The first reading, then one per second of the planet at most, over the last minute.
 	if (!Samples.IsEmpty() && Now.Time < Samples[0].Time) { Samples.Reset(); }
@@ -154,10 +149,4 @@ FEvoPlanetMinute UEvoCensusSubsystem::GetLastMinute()
 	Out.GrassBefore = float(Was.Grass);
 	Out.GrassNow = float(Now.Grass);
 	return Out;
-}
-
-int32 UEvoCensusSubsystem::GetBestIndividuals() const
-{
-	const auto* Simulation = UEvoSimulationSubsystem::Get(this);
-	return FMath::Max(BestIndividuals, Simulation ? Simulation->GetResearch().BestIndividuals : 0);
 }

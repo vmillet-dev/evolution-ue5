@@ -193,7 +193,7 @@ int32 FEvoContentBuilder::Run()
 	if (Only.Contains(TEXT("Foliage")))		{ BuildFoliage(); }
 
 	UE_LOG(LogEvoBuilder, Display, TEXT("Evolution content builder finished with %d error(s)"), Errors);
-	return Errors == 0 ? 0 : 1;
+	return Errors == 0 && Missing == 0 ? 0 : 1;
 }
 
 void FEvoContentBuilder::BuildCreatureArt(bool bRewriteMeshes)

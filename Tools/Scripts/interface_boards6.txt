@@ -1,0 +1,93 @@
+# Interface refresh, lot 6: one capture per board, kept in Docs/UI/Lot6: Photo, CartePostale (the picture written on the disk), MesPhotos, PhotoGrande, FichePhotos. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_boards6
+evo.CarryScript
+wait 3
+evo.StartGame 8919
+evo.Speed 1
+evo.BenchRun 40 5
+evo.Gallery close
+evo.News clear
+evo.Speed 0
+wait 1
+evo.CheckPhoto before
+# The same animal three times, in three lights.
+evo.ViewHerd 0.05 1
+evo.Follow
+wait 2.5
+evo.Observe on
+evo.Observe wide
+evo.Observe hour 9.5
+wait 0.8
+evo.CheckPhoto awake animal
+evo.CheckUI observe
+evo.Shot Photo
+wait 0.5
+evo.Observe shoot
+wait 1
+evo.CheckPhoto kept wide CartePostale
+evo.Observe hour 6.6
+wait 0.6
+evo.Observe shoot
+wait 1
+evo.CheckPhoto kept wide
+evo.Observe free
+evo.Observe hour 14.5
+wait 0.6
+evo.Observe shoot
+wait 1
+evo.CheckPhoto kept free
+evo.Observe wide
+# Others, elsewhere: legless ones at sea, a herd under the trees, a coast, the planet from higher up.
+evo.ViewHerd 0.05 legs 0
+evo.Observe hour 10
+wait 2.5
+evo.Observe shoot
+wait 1
+evo.CheckPhoto kept wide Mer
+evo.ViewHerd 0.05 legs 2 ground
+evo.Observe hour 9
+wait 2.5
+evo.Observe shoot
+wait 1
+evo.CheckPhoto kept wide Palmiers
+evo.ViewShore 0.12 3
+evo.Observe hour 17.5
+wait 2.5
+evo.Observe shoot
+wait 1
+evo.CheckPhoto kept wide Rive
+evo.ViewHerd 0.35 2
+evo.Observe hour 11
+wait 2.5
+evo.Observe shoot
+wait 1
+evo.CheckPhoto kept wide Haut
+evo.Observe off
+wait 0.3
+evo.News clear
+wait 0.8
+evo.Book collection
+evo.BookAction Where 2
+wait 2
+evo.CheckPhoto list 7
+evo.CheckUI geometry
+evo.Shot MesPhotos
+wait 0.5
+evo.BookAction Photo 3
+wait 1.2
+evo.CheckPhoto large who
+evo.CheckUI geometry
+evo.Shot PhotoGrande
+wait 0.5
+evo.Press Escape
+wait 0.4
+evo.BookAction Photo 6
+wait 1
+evo.BookAction Who
+wait 2.4
+evo.CheckPhoto sheet 3
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot FichePhotos
+wait 0.5
+evo.Quit

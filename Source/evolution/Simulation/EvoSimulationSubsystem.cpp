@@ -196,6 +196,13 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 	AllocateFields();
 }
 
+uint32 FEvoPlanetGenParams::Print() const
+{
+	const float Numbers[] = { float(GridSubdivisions), OceanCoverage, LandHeight, NoiseFrequency, float(NoiseOctaves), NoisePersistence, RidgeStrength, LandExponent, InitialPlantFraction, BaseFertility,
+		GlobalTemperatureOffset, TemperatureDriftPerMinute, MaxTemperatureDrift, HumidityScale };
+	return FMath::Max(1u, FCrc::MemCrc32(Numbers, sizeof(Numbers)));
+}
+
 uint32 FEvoPlanetModel::Print() const
 {
 	uint32 Hash = FCrc::MemCrc32(Altitude.GetData(), Altitude.Num() * sizeof(float));
@@ -221,6 +228,8 @@ void UEvoSimulationSubsystem::CapturePlanet(FEvoPlanetModel& Out) const
 	if (!Grid.IsValid()) { return; }
 	Out.GridSubdivisions = Grid->GetSubdivisions();
 	Out.World = Setup.World;
+	Out.bOwnPlanet = Setup.bOwnPlanet;
+	Out.Planet = Setup.Planet;
 	Out.SeaLevel = SeaLevel;
 	Out.Altitude = Altitude;
 	Out.Ground = Ground;
@@ -245,8 +254,9 @@ void UEvoSimulationSubsystem::CapturePlanet(FEvoPlanetModel& Out) const
 
 void UEvoSimulationSubsystem::ChoosePlanet(FName World)
 {
+	// Its own numbers first: they act on the climate as long as the game lasts, not only on its first day.
 	const FEvoStartWorld* Start = Level ? Level->FindStart(World) : nullptr;
-	PlanetParams = Start ? Start->Planet : Level ? Level->Planet : FEvoPlanetGenParams();
+	PlanetParams = Setup.bOwnPlanet ? Setup.Planet : Start ? Start->Planet : Level ? Level->Planet : FEvoPlanetGenParams();
 }
 
 void UEvoSimulationSubsystem::SetOutcome(EEvoGameOutcome Outcome, EEvoLossReason Reason)
@@ -254,6 +264,8 @@ void UEvoSimulationSubsystem::SetOutcome(EEvoGameOutcome Outcome, EEvoLossReason
 	Setup.Outcome = Outcome;
 	Setup.Reason = Reason;
 	Setup.EndTime = GetSimTime();
+	Setup.EndSpecies = GetLivingSpeciesCount(1);
+	Setup.EndIndividuals = GetTotalPopulation();
 }
 
 int32 UEvoSimulationSubsystem::CountFirstLineage() const
@@ -282,7 +294,13 @@ void UEvoSimulationSubsystem::StartGame(UEvoLevelDefinition* InLevel, const FEvo
 	Setup.Outcome = EEvoGameOutcome::Running;
 	Setup.Reason = EEvoLossReason::None;
 	Setup.EndTime = 0.f;
-	if (Shape.IsSet()) { Setup.World = Shape.World; }
+	Setup.EndSpecies = Setup.EndIndividuals = -1;
+	if (Shape.IsSet())
+	{
+		Setup.World = Shape.World;
+		Setup.bOwnPlanet = Shape.bOwnPlanet;
+		Setup.Planet = Shape.Planet;
+	}
 	Seed = Setup.Seed != 0 ? Setup.Seed : ((InLevel && InLevel->Seed != 0) ? InLevel->Seed : FMath::RandRange(1, MAX_int32 - 1));
 	Setup.Seed = Seed;
 	Rng.Initialize(Seed);
@@ -380,7 +398,7 @@ void UEvoSimulationSubsystem::StartGame(UEvoLevelDefinition* InLevel, const FEvo
 	SpeedBeforePause = EEvoTimeSpeed::Normal;
 	UpdateStatistics(true);
 
-	UE_LOG(LogEvolution, Log, TEXT("Simulation started: seed %d, %d cells, %d creatures"), Seed, Grid->Num(), Creatures.Num());
+	if (!bPreview) { UE_LOG(LogEvolution, Log, TEXT("Simulation started: seed %d, %d cells, %d creatures"), Seed, Grid->Num(), Creatures.Num()); }
 	OnSimulationStarted.Broadcast();
 }
 
@@ -389,7 +407,8 @@ void UEvoSimulationSubsystem::StartGame(UEvoLevelDefinition* InLevel, const FEvo
 
 double UEvoSimulationSubsystem::ComputeFrameBudget()
 {
-	if (Config->TargetFrameRate <= 0.f) { return Config->FrameBudgetMs; }
+	const float Goal = FrameGoal >= 0.f ? FrameGoal : Config->TargetFrameRate;
+	if (Goal <= 0.f) { return Config->FrameBudgetMs; }
 	// The last frame of the game thread without its steps: up at once, down slowly, so a costly frame is not followed by a worse one.
 	const double Rest = FMath::Max(0.0, FPlatformTime::ToMilliseconds(GGameThreadTime) - LastTickMs);
 	RestOfFrameMs = Rest > RestOfFrameMs ? FMath::Lerp(RestOfFrameMs, Rest, 0.5) : FMath::Lerp(RestOfFrameMs, Rest, 0.05);
@@ -397,7 +416,7 @@ double UEvoSimulationSubsystem::ComputeFrameBudget()
 	// frame, not after a single late one (the steps would then make a second late frame).
 	const double Drawing = FMath::Max<double>(FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)));
 	DrawingMs = FMath::Lerp(DrawingMs, Drawing, Drawing > DrawingMs ? 0.05 : 0.5);
-	return FMath::Clamp(FMath::Max(1000.0 / Config->TargetFrameRate, DrawingMs) - RestOfFrameMs, FMath::Min(Config->MinFrameBudgetMs, Config->FrameBudgetMs), Config->FrameBudgetMs);
+	return FMath::Clamp(FMath::Max(1000.0 / Goal, DrawingMs) - RestOfFrameMs, FMath::Min(Config->MinFrameBudgetMs, Config->FrameBudgetMs), Config->FrameBudgetMs);
 }
 
 void UEvoSimulationSubsystem::Tick(float DeltaTime)

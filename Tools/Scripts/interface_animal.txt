@@ -31,12 +31,13 @@ evo.Shot Suivi
 wait 0.4
 evo.Press P
 wait 0.6
+# Nothing of the interface while one watches, the card included; it comes back.
 evo.CheckUI observe
-evo.CheckUI card followed
 evo.Shot Observer
 wait 0.4
 evo.Press P
 wait 0.5
+evo.CheckUI card followed
 evo.Speed 0
 # Its page in the book, and back to it.
 evo.Click MoreButton

@@ -1,0 +1,73 @@
+# One capture per board of the third lot (the book), in the same world (step 3.6 of Docs/INTERFACE.md). Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_boards3
+wait 2
+evo.AutoPause 0
+evo.FreeEvolution 0
+# Two shorter games on the same planet, for the page that compares them.
+evo.StartGame 2026
+evo.GrowTree 420
+evo.KeepGame
+evo.StartGame 2026
+evo.GrowTree 900
+evo.KeepGame
+# The game of the captures: twelve nodes open, an hour, gestures.
+evo.StartGame 2026
+evo.Research 14 12
+evo.BenchRun 45 5
+evo.Gallery close
+evo.Speed 0
+evo.Power 7 herd 3
+evo.Skip 200
+evo.Power 16 herd 1
+evo.Skip 260
+evo.Power 6 herd 2
+evo.Skip 200
+evo.Gallery close
+evo.News clear
+# A few of the choices earned meanwhile are spent; one waits.
+evo.Research 0 4
+evo.Research =1
+evo.Book research
+wait 2
+evo.CheckUI tree
+evo.CheckUI geometry
+evo.Shot Recherche
+wait 0.4
+evo.Book close
+evo.Ideas
+wait 3.6
+evo.CheckUI ideas
+evo.CheckUI geometry
+evo.Shot ChoixPiste
+wait 0.4
+evo.Click IdeasPage.OpenButton1
+wait 1.2
+evo.CheckUI opened
+evo.CheckUI geometry
+evo.Shot PisteOuverte
+wait 0.4
+evo.Press Escape
+wait 0.4
+evo.News clear
+evo.Chronicle gesture
+wait 2
+evo.CheckUI history
+evo.CheckUI geometry
+evo.Shot Chronique
+wait 0.4
+evo.Book collection
+wait 4
+evo.CheckUI collection
+evo.CheckUI geometry
+evo.Shot Collection
+wait 0.4
+evo.Book planet
+wait 4
+evo.CheckUI planet
+evo.CheckUI geometry
+evo.Shot Partie
+wait 0.4
+evo.Press Escape
+wait 0.6
+evo.CheckUI nopage
+evo.Quit

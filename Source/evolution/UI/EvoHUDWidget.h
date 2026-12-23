@@ -14,6 +14,9 @@ class UButton;
 class UTextBlock;
 class UEvoAimWidget;
 class UEvoAnimalCardWidget;
+class UEvoAnimalPageWidget;
+class UEvoPageWidget;
+class UEvoSpeciesPageWidget;
 class UEvoBannerWidget;
 class UEvoNewsThreadWidget;
 class UEvoBottomLineWidget;
@@ -23,7 +26,7 @@ class UEvoHandle;
 class UEvoLabCardWidget;
 class UEvoLensLegendWidget;
 class UEvoLensTrayWidget;
-class UEvoLineageWidget;
+class UEvoLineagePageWidget;
 class UEvoMarksWidget;
 class UEvoMiniPlanetWidget;
 class UEvoObjectivePanelWidget;
@@ -53,6 +56,14 @@ public:
 	/** Everything goes but the season, the speeds and the animal followed (P). */
 	void ToggleObservation();
 	bool IsObserving() const { return bObserving; }
+	class UEvoObserveWidget* GetObserve() const { return Observe; }
+	/** To the photographs of the player. */
+	/** The album (0), or one of its photographs in large. While one watches: the observation is taken up again afterwards. */
+	void ShowPhotos(int32 Number = 0);
+	UFUNCTION() void HandleAlbum();
+	/** The player goes somewhere else: the observation left for a page does not come back. */
+	void ForgetObservation() { bObserveAgain = false; }
+	UFUNCTION() void LeaveObservation() { if (bObserving) { ToggleObservation(); } }
 
 	/** Opens a family of tools or the lenses above the bottom line; the same again closes it. Lets go of a tool of another family. */
 	UFUNCTION() void OpenShelf(EEvoShelf InShelf);
@@ -81,15 +92,57 @@ public:
 	const UEvoNewsThreadWidget* GetNews() const { return News; }
 	const UEvoBannerWidget* GetBanner() const { return Banner; }
 
-	void ShowLineage(int32 SpeciesId, bool bDiscovery = false);
+	/** The tree of life, on a species. bBirth: it has just been born. */
+	void ShowLineage(int32 SpeciesId, bool bBirth = false);
+	UEvoLineagePageWidget* GetLineagePage() const { return LineagePage; }
+	/** A species is born: the scene, then the meeting. Another one under way, or a page open: it waits its turn. */
+	void ShowBirth(int32 SpeciesId, int32 Cell);
+	/** A great moment has the screen: announcements wait, and nothing of the HUD is drawn over it. */
+	bool IsSilent() const;
+	/** What must be done before a dialog takes the screen: what is open gives way. */
+	void MakeRoom();
+	class UEvoBirthPageWidget* GetBirthPage() const { return BirthPage; }
+	/** Nothing lives any more: how it happened, and what can follow. By itself once, then from the bottom line. */
+	UFUNCTION() void ShowSilence();
+	class UEvoSilencePageWidget* GetSilencePage() const { return SilencePage; }
+	class UEvoVerdictPageWidget* GetVerdictPage() const { return VerdictPage; }
 	/** Opens the book of the planet on a page (the other dialogs close). */
 	void ShowBook(EEvoBookPage Page, int32 Subject = INDEX_NONE);
+	/** The ideas for a choice that waits. False: none waits, or it was put off (until the next milestone, unless asked anyway). */
+	bool ShowIdeas(bool bAnyway = false);
+	/** "Later": the button of the research leads to the tree again. */
+	void PutIdeasOff();
+	/** A node has just been chosen: what it changes. */
+	void ShowOpened(int32 Node);
+	class UEvoIdeasPageWidget* GetIdeasPage() const { return IdeasPage; }
+	class UEvoOpenedPageWidget* GetOpenedPage() const { return OpenedPage; }
+	/** Back to the world with a tool of the palette in hand (index in the available powers). */
+	void TakeTool(int32 PowerIndex);
 	/** A challenge has just been decided: pause, record, and the report. */
 	UFUNCTION() void ShowReport();
 	UEvoBookWidget* GetBook() const { return Book; }
+	/** Sheet of an animal, living or not (the other dialogs close). */
+	void ShowAnimal(int32 CreatureId);
+	UEvoAnimalPageWidget* GetAnimalPage() const { return AnimalPage; }
+	/** Page of a species, living or not. */
+	void ShowSpecies(int32 SpeciesId);
+	UEvoSpeciesPageWidget* GetSpeciesPage() const { return SpeciesPage; }
+	/** Closes the pages and forgets the way back: the world again. */
+	void ClosePages();
+	/** Where the way back of the page open leads: the name of the page before, or the planet. */
+	FText GetBackName() const;
+	/** A page takes the whole screen: the two edges leave it to it. */
+	bool IsPageOpen() const;
+	/** As the button of the book: what waits in the research, the page seen last, or closed. */
+	void ToggleBook() { ToggleResearch(); }
+	TArray<UEvoPageWidget*> GetPages() const;
+	/** Its two populations face to face. */
 	void ShowComparison(int32 SpeciesId);
-	/** Closes the dialog in front, or leaves the observation. False: there was none. */
-	bool CloseDialog();
+	class UEvoComparisonPageWidget* GetComparisonPage() const { return ComparisonPage; }
+	/** A page led to the one open. */
+	bool HasWayBack() const { return !Trail.IsEmpty(); }
+	/** Closes the dialog in front, or leaves the observation. False: there was none. Whole page: even if something in it could close first (its arrow, not Escape). */
+	bool CloseDialog(bool bWholePage = false);
 
 	UEvoBottomLineWidget* GetLine() const { return Line; }
 	/** What the mouse finds in the world, for the checks. */
@@ -110,9 +163,6 @@ protected:
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
 
-	UFUNCTION() void CloseComparison();
-	UFUNCTION() void FocusA();
-	UFUNCTION() void FocusB();
 	UFUNCTION() void ToggleResearch();
 	UFUNCTION() void OpenMenu();
 	UFUNCTION() void HandleSpecies(int32 SpeciesId);
@@ -124,9 +174,13 @@ protected:
 	UFUNCTION() void HandleNewsClosed(int32 NewsId);
 
 	void ApplyShelf();
-	void CloseDialogs();
-	bool IsDialogOpen() const;
-	void RefreshComparison();
+	/** Puts a page on the screen; the one that led to it is kept on the way back. */
+	void OpenPage(UEvoPageWidget& Page, int32 Subject);
+	/** The pages that led to the one open, the first one first. */
+	struct FPageStep { TWeakObjectPtr<UEvoPageWidget> Page; int32 Subject = INDEX_NONE; };
+	TArray<FPageStep> Trail;
+	/** The two edges go for a page or for the observation, and come back after. */
+	UFUNCTION() void ApplyEdges();
 	/** Legends of the map shown: beside the tray of the lenses, or the small one above the small planet. */
 	void RefreshLegends();
 	void Arrange();
@@ -197,7 +251,8 @@ protected:
 	/** Time is stopped, the rest still answers: a line all around the screen, and what can be done meanwhile. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> StopFrame;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> PausedPill;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ObservePill;
+	/** Watching without the interface: the only piece left then. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoObserveWidget> Observe;
 	/** Advice of the level for a beginner. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> HintPill;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HintText;
@@ -237,16 +292,17 @@ protected:
 
 	// ---------------------------------------------------------------- Dialogs
 
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLineageWidget> Lineage;
+	/** Pages: the whole screen (UEvoPageWidget). */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoAnimalPageWidget> AnimalPage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoSpeciesPageWidget> SpeciesPage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLineagePageWidget> LineagePage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoComparisonPageWidget> ComparisonPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoBookWidget> Book;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ComparisonPanel;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ComparisonClose;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> GoA;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> GoB;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ComparisonTitle;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ComparisonA;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ComparisonB;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ComparisonNotes;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoIdeasPageWidget> IdeasPage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoOpenedPageWidget> OpenedPage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoBirthPageWidget> BirthPage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoSilencePageWidget> SilencePage;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoVerdictPageWidget> VerdictPage;
 
 	/** Seconds the mouse rests on a piece before it is explained. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interface", meta = (ClampMin = "0"))
@@ -257,13 +313,15 @@ protected:
 	int32 MaxMarks = 14;
 
 private:
+	/** Milestones reached when the ideas were put off. */
+	int32 PutOff = INDEX_NONE;
 	EEvoShelf Shelf = EEvoShelf::None;
 	int32 Chosen = INDEX_NONE;
 	/** Tool in hand at the last refresh: one taken with a key opens its family. */
 	int32 LastTool = INDEX_NONE;
 	bool bObserving = false;
-	int32 ComparedSpecies = INDEX_NONE;
-	int32 SiteA = INDEX_NONE, SiteB = INDEX_NONE;
+	/** A great moment came while watching: one goes on watching after it. */
+	bool bObserveAgain = false;
 	/** Stakes told by the card (AEvoPlayerController::GetStakesSerial). */
 	int32 ToldStakes = INDEX_NONE;
 	/** Rings on the ground, worked out when the zone changes: only their place on the screen follows the camera. */

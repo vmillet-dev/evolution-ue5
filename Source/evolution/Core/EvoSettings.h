@@ -62,6 +62,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Interface")
 	TSoftObjectPtr<UEvoLensSet> Lenses;
 
+	/** Covers the screen from one world to another. */
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Interface")
+	TSoftClassPtr<class UEvoLoadingWidget> LoadingClass;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Save")
 	FString SaveSlotName = TEXT("EvolutionSave");
 

@@ -240,6 +240,18 @@ struct FEvoColony
 	UPROPERTY() double HumiditySeconds = 0.0;
 };
 
+/** What sets apart the two populations of a comparison. */
+UENUM(BlueprintType)
+enum class EEvoComparedBy : uint8
+{
+	/** Twin colonies the player settled, followed since. */
+	Colonies,
+	/** Two lands. */
+	Lands,
+	/** Inside and outside an experiment zone. */
+	Zone
+};
+
 /** One population of a species in the comparison screen (vision 13.3): where it lives and what it became. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoPopulationGroup
@@ -261,8 +273,11 @@ struct EVOLUTION_API FEvoPopulationGroup
 	FEvoGeneVector Genes;
 	int32 SurvivingFounders = 0;
 	FEvoColony History;
-	/** Cells where it lives (camera, overlays). */
+	/** Where it was settled; otherwise where most of it stands. */
 	int32 HomeCell = INDEX_NONE;
+	/** The cell where most of it stands now, and one of those there (INDEX_NONE: nobody left). */
+	int32 CrowdCell = INDEX_NONE;
+	int32 Someone = INDEX_NONE;
 };
 
 /** Two populations of a species side by side (two lands, or inside and outside an experiment zone). */
@@ -273,6 +288,7 @@ struct EVOLUTION_API FEvoPopulationComparison
 
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FEvoPopulationGroup A;
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") FEvoPopulationGroup B;
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution") EEvoComparedBy By = EEvoComparedBy::Lands;
 	/** Genetic distance between the mean genomes of the two groups (the speciation threshold uses the same measure). */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Divergence = 0.f;
 	/** Genes that differ most, largest first. */
@@ -1651,8 +1667,10 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 *     sources, weather, substrate, felt temperature, pending calls); older saves: no scent nor call, the rest computed at loading.
 	 * 18: levers of the world (phase 7E-3): sky and calendar set by the player, lasting wind, weather and painted ground per cell,
 	 *     emissions of the experiment zones; older saves: the config's sky, nothing painted.
+	 * 19: setup of the game (interface, lot 4): the numbers of a planet made with sliders, the species and animals of the day a challenge was
+	 *     decided; capacity of the plants and biome of each cell; older saves: the planet of their world, numbers not known, cells worked out again.
 	 */
-	static constexpr int32 CurrentVersion = 18;
+	static constexpr int32 CurrentVersion = 19;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -1687,6 +1705,10 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	UPROPERTY() TArray<float> HumidityOffset;
 	UPROPERTY() TArray<float> Fertility;
 	UPROPERTY() TArray<float> Biomass;
+	/** Version 19: what each cell can hold and its biome, as the systems last left them (they are worked out again every few steps, not at each one). A world put back
+	 *  goes on exactly as it would have. Older saves: worked out again at loading. */
+	UPROPERTY() TArray<float> PlantCapacity;
+	UPROPERTY() TArray<uint8> Biome;
 	UPROPERTY() TArray<float> MutationBoost;
 	UPROPERTY() TArray<FEvoFactorLayerSave> FactorOffsets;
 	/** Version 6 (older saves: trees at their capacity, fruit full). */

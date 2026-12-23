@@ -74,7 +74,7 @@ struct EVOLUTION_API FEvoGameRecord
 	}
 };
 
-/** What the menu says of a saved game without loading it. */
+/** What the menu of the former versions said of a saved game (read only). */
 USTRUCT()
 struct EVOLUTION_API FEvoSaveSummary
 {
@@ -88,6 +88,17 @@ struct EVOLUTION_API FEvoSaveSummary
 	UPROPERTY() int32 Individuals = 0;
 };
 
+/** The records, in a list written in two copies (UEvoSaveSubsystem). */
+USTRUCT()
+struct EVOLUTION_API FEvoRecordBook
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Version = 1;
+	UPROPERTY() TArray<FEvoGameRecord> Games;
+};
+
+/** Former file of the records: read once. */
 UCLASS()
 class EVOLUTION_API UEvoRecordsSave : public USaveGame
 {

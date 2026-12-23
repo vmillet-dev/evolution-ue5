@@ -32,6 +32,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
 	void Orbit(FVector2D Delta);
 
+	/** At the pace of the keyboard (-1 to 1, right and up). */
+	void OrbitBy(const FVector2D& Way, float DeltaSeconds);
+
 	/** Positive = zoom in. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
 	void Zoom(float Steps);
@@ -47,6 +50,27 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
 	void FollowCreature(int32 CreatureId);
 
+	/** Close to an animal, for a scene. */
+	struct FCloseUp
+	{
+		/** From the camera to it (world units). */
+		float Distance = 0.f;
+		/** How far the camera moves aside (right, up), in shares of that distance. */
+		FVector2D Aside = FVector2D::ZeroVector;
+		/** The way the camera looks along the ground: it turns around the animal until then (zero: it keeps its own). */
+		FVector Away = FVector::ZeroVector;
+		/** From straight above (0) to level with the ground (90 degrees). */
+		float Tilt = 67.f;
+		/** Half of what must be seen of it: trees step aside that far, and further (world units). */
+		float Clear = 0.f;
+	};
+	void FollowClose(int32 CreatureId, const FCloseUp& View);
+	/** From there the camera rises again to the height it is given. */
+	void EndClose() { bClose = false; }
+	/** The animal seen from close, until the camera has left it, and half of what must be seen of it. */
+	bool GetCloseUp(int32& OutCreature, float& OutClear) const { OutCreature = CloseCreature; OutClear = Close.Clear; return Closeness > 0.3f && CloseCreature != INDEX_NONE; }
+	void SetHeight(float InAltitude) { TargetAltitude = FMath::Clamp(InAltitude, MinAltitude, MaxAltitude); }
+
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
 	void StopFollowing();
 
@@ -59,6 +83,25 @@ public:
 	/** On its way to a place or to an animal, and still far from it. */
 	bool IsFlying() const { return bFlying; }
 
+	/** Where the camera is, to come back exactly there after a picture taken elsewhere (UEvoPhotoSubsystem). */
+	struct FPlace
+	{
+		FQuat Orientation = FQuat::Identity;
+		float Altitude = 1.f;
+		float TargetAltitude = 1.f;
+		int32 Followed = INDEX_NONE;
+		bool bFocus = false;
+		FVector Focus = FVector::ForwardVector;
+	};
+	FPlace GetPlace() const { return { Orientation, Altitude, TargetAltitude, FollowedCreature, bHasFocusTarget, FocusDirection }; }
+	/** Sent to a place or to an animal since it left, it goes there from here. */
+	void SetPlace(const FPlace& Place);
+
+	/** Turns around the planet at once, so that what stands on the screen moves by that part of its height (right, down). */
+	void Slide(const FVector2D& Part);
+	/** Looks at something that stands that far from the centre of the planet, in a tree or in flight (0: the ground). */
+	void LookAtRadius(float Radius) { FocusRadius = Radius; }
+
 	/** Direction, from the centre of the planet, of the ground in the middle of the screen (close to the ground the camera stands back from it). */
 	FVector GetFocusDirection() const { return Orientation.GetAxisX(); }
 	/** Direction of the top of the screen along the ground. */
@@ -68,12 +111,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Camera")
 	float GetAltitudeRatio() const;
 
-	/** Steps back until the whole planet stands above the tools, seen from its side (tool "Sky and seasons"); then goes back where it was,
-	 *  unless the player has moved meanwhile. */
-	void SetWholeView(bool bWhole);
+	/** Steps back until the whole planet is seen, from its side: above the tools (tool "Sky and seasons", the default height), or behind a page that names it (another
+	 *  height, another lift). Then goes back where it was, to the animal it followed, unless the player has moved meanwhile. */
+	void SetWholeView(bool bWhole, float InAltitude = 0.f, float InLift = -1.f);
 
-	/** Behind the pause menu the world loses its colours, like a photograph. */
-	void SetFrozenLook(bool bFrozen);
+	/** Behind the pause menu the world loses its colours, like a photograph. Seconds: little by little, when nothing lives any more. Part: not all of them (0 to 1). */
+	void SetFrozenLook(bool bFrozen, float Seconds = 0.f, float Part = 1.f);
+	/** How much of its colours the world has lost, from 0 to 1. */
+	float GetFrozen() const { return Frozen; }
 
 	/** What is left of the colours then (0: none, 1: all). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Pause", meta = (ClampMin = "0", ClampMax = "1"))
@@ -178,10 +223,22 @@ private:
 	bool bFlying = false;
 	FVector FocusDirection = FVector::ForwardVector;
 
+	float FocusRadius = 0.f;
 	bool bWholeView = false;
 	/** The player took the camera while the whole planet was shown. */
 	bool bTaken = false;
 	float Lift = 0.f;
+	float Frozen = 0.f, FrozenWanted = 0.f, FrozenPace = 0.f;
+	void ApplyFrozen();
+	/** The close-up under way, how much of it there is (0 to 1), and how far from the centre of the planet the animal stood last. */
+	FCloseUp Close;
+	int32 CloseCreature = INDEX_NONE;
+	bool bClose = false;
+	float Closeness = 0.f;
+	float CloseRadius = 0.f;
 	FVector ReturnDirection = FVector::ForwardVector;
 	float ReturnAltitude = 1.f;
+	int32 ReturnFollowed = INDEX_NONE;
+	/** Of the whole view under way. */
+	float ViewLift = 0.f;
 };

@@ -1,4 +1,4 @@
-// Evolution — save / load of the whole world.
+// Evolution — what a save holds, the models of planets, the records per seed.
 
 #pragma once
 
@@ -7,11 +7,13 @@
 #include "Save/EvoRecords.h"
 #include "EvoSaveSubsystem.generated.h"
 
+class UEvoSaveGame;
 class UEvoSimulationSubsystem;
+enum class EEvoReadResult : uint8;
 
 /**
- * Writes and reads the save slot. Reads the state from the simulation, powers, objectives and
- * journal subsystems, and restores it into them.
+ * Takes the state of a world out of the simulation, the powers, the goals and the journal, and gives it back to them. The planets of the player and their files are
+ * the business of UEvoPlanetSubsystem.
  */
 UCLASS()
 class EVOLUTION_API UEvoSaveSubsystem : public UGameInstanceSubsystem
@@ -20,40 +22,18 @@ class EVOLUTION_API UEvoSaveSubsystem : public UGameInstanceSubsystem
 
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
 
-	/** Slot of the world kept just before a transformation of the whole planet or a restart (relief, life and time). */
-	FString BeforeChangeSlot = TEXT("EvolutionBefore");
+	/** Folder of the planets and of the records: Saved/SaveGames/Planets, or that of a script. */
+	const FString& GetFolder() const { return Folder; }
+	/** Slots of the versions that knew one planet; the one "Resume" would have opened comes last. They are only read. */
+	TArray<FString> GetFormerSlots() const;
 
-	UFUNCTION(BlueprintPure, Category = "Evolution|Save")
-	bool HasSaveBeforeChange() const;
-	/** Is it a world of this kind of game? A challenge never leads into the sandbox. */
-	bool CanGoBefore(const class UEvoLevelDefinition* Level) const;
-	/** Keeps the world of now in that slot, with what the menu says of it. */
-	bool SaveBefore(const UObject* WorldContextObject);
-
-	/**
-	 * The world of now and the one kept before change places. StartSwap writes the first one apart; FinishSwap, once the other is on the screen, puts it where
-	 * the other was. A game that stops in between has lost nothing.
-	 */
-	bool StartSwap(const UObject* WorldContextObject);
-	void FinishSwap();
-
-	UFUNCTION(BlueprintCallable, Category = "Evolution|Save", meta = (WorldContext = "WorldContextObject"))
-	bool SaveWorld(const UObject* WorldContextObject);
-
-	UFUNCTION(BlueprintCallable, Category = "Evolution|Save", meta = (WorldContext = "WorldContextObject"))
-	bool LoadWorld(const UObject* WorldContextObject);
-
-	/** Is there a game to resume (sandbox or challenge)? */
-	UFUNCTION(BlueprintPure, Category = "Evolution|Save")
-	bool HasSave() const;
-
-	/** Slot of the last game saved by the player, and the slot of a kind of level (a challenge never replaces the sandbox). */
-	FString GetLastSlot() const;
-	bool HasSlot(const FString& Slot) const;
-	FString GetSlotFor(const class UEvoLevelDefinition* Level) const;
-	/** What the menu says of a saved game (null: saved by an older version). */
-	const FEvoSaveSummary* GetSummary(const FString& Slot) const;
+	/** The world of now, as a save that nobody else holds. Null: no world, or that of a menu. */
+	UEvoSaveGame* Capture(const UObject* WorldContextObject) const;
+	/** Can this world be put back? Read before anything of the present one is lost. */
+	bool Check(const UEvoSaveGame* Save, EEvoReadResult& Out) const;
+	bool Restore(const UObject* WorldContextObject, const UEvoSaveGame& Save);
 
 	// Models of planets: relief, sea and lasting settings, without life.
 	TArray<FEvoModelInfo> ListModels() const;
@@ -67,26 +47,23 @@ public:
 	/** The current game, as it would be recorded now. */
 	static FEvoGameRecord Describe(const UEvoSimulationSubsystem& Simulation);
 
-	/** Prefix of the slots of models and slot of the records (tests use their own). */
+	/** Prefix of the slots of models, and name of the records in the folder (tests use their own). */
 	FString ModelPrefix = TEXT("EvolutionModel");
-	FString RecordsSlot = TEXT("EvolutionRecords");
+	FString RecordsName = TEXT("records");
+	/** Records of a test, forgotten (scripted runs only). */
+	void ForgetRecords();
 	static constexpr int32 MaxModels = 24;
 
-	UFUNCTION(BlueprintCallable, Category = "Evolution|Save")
-	void DeleteSave();
-
-	/** Same as SaveWorld / LoadWorld on another slot (development tools, tests). */
-	bool SaveWorldToSlot(const UObject* WorldContextObject, const FString& SlotName);
+	/** One world in one slot of the engine (development tools, tests, saves of former versions). */
+	bool SaveWorldToSlot(const UObject* WorldContextObject, const FString& SlotName) const;
 	bool LoadWorldFromSlot(const UObject* WorldContextObject, const FString& SlotName);
 
 private:
-	/** Writes a world and its line in the menu. */
-	bool Keep(const UObject* WorldContextObject, const FString& Slot);
-	FString GetSwapSlot() const { return BeforeChangeSlot + TEXT("Swap"); }
-	FString GetSlotName() const { return SandboxSlot; }
-	/** Slot of the sandbox (UEvoProjectSettings::SaveSlotName); the challenges add their suffix. */
-	FString SandboxSlot;
-	UEvoRecordsSave* Records() const;
-	UPROPERTY(Transient) mutable TObjectPtr<UEvoRecordsSave> LoadedRecords;
-	mutable FString LoadedRecordsSlot;
+	/** Slots of a scripted run, at its start and at its end. Those of the player are never touched. */
+	void ClearScriptSlots() const;
+	FEvoRecordBook& Book() const;
+
+	FString Folder;
+	mutable FEvoRecordBook Loaded;
+	mutable FString LoadedName;
 };

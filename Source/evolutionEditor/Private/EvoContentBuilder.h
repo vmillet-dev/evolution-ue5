@@ -92,6 +92,19 @@ private:
 	void BuildWidgets();
 	/** Widgets of the refreshed interface (EvoGlassBuilder.cpp): the pieces, first part of BuildWidgets, then the HUD made of them. */
 	void BuildGlass();
+	/** Around a game: planets kept, loading, menus (EvoOutsideBuilder.cpp). */
+	void BuildOutside();
+	/** Main menu, once everything it holds is there. */
+	void BuildMenus();
+	/** Full pages (EvoPagesBuilder.cpp). */
+	void BuildPages();
+	/** The book of the planet (EvoBookBuilder.cpp). */
+	void BuildBook();
+	/** Pieces that widget classes ask for and their trees do not have: the commandlet fails. */
+	static inline int32 Missing = 0;
+
+	/** The great moments (EvoMomentsBuilder.cpp). */
+	void BuildMoments();
 	void BuildHud();
 	void BuildBlueprints();
 	void BuildMaps();

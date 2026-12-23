@@ -4,6 +4,10 @@
 #include "Core/EvoInputConfig.h"
 #include "Core/EvoOrbitCameraPawn.h"
 #include "Core/EvoGameInstance.h"
+#include "Core/EvoOptions.h"
+#include "Simulation/EvoSimulationConfig.h"
+#include "Engine/GameViewportClient.h"
+#include "UnrealClient.h"
 #include "Core/EvoGameMode.h"
 #include "Core/EvoSettings.h"
 #include "Planet/EvoPlanet.h"
@@ -15,13 +19,17 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoObserveWidget.h"
+#include "UI/EvoKeys.h"
 #include "UI/EvoPauseMenuWidget.h"
+#include "UI/EvoPlanetsPageWidget.h"
+#include "Core/EvoPhotoSubsystem.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
-#include "Save/EvoSaveSubsystem.h"
+#include "Save/EvoPlanetSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "EvoController"
 
@@ -59,18 +67,8 @@ void AEvoPlayerController::BeginPlay()
 		return;
 	}
 
-	if (const ULocalPlayer* LocalPlayer = GetLocalPlayer())
-	{
-		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(); Subsystem && InputConfig && InputConfig->MappingContext)
-		{
-			Subsystem->AddMappingContext(InputConfig->MappingContext, InputConfig->MappingPriority);
-		}
-	}
-
-	if (const UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>())
-	{
-		bAutoPauseOnMajorEvents = GameInstance->bAutoPauseOnMajorEvents;
-	}
+	ApplyOptions();
+	UEvoOptions::Get().OnChanged.AddUObject(this, &ThisClass::ApplyOptions);
 
 	if (HUDWidgetClass)
 	{
@@ -80,6 +78,9 @@ void AEvoPlayerController::BeginPlay()
 			HUDWidget->AddToViewport(0);
 		}
 	}
+
+	// Coming from another world: its screen stays until this one is dressed.
+	if (UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>()) { Game->Arrive(this); }
 
 	FInputModeGameAndUI InputMode;
 	InputMode.SetHideCursorDuringCapture(false);
@@ -94,6 +95,42 @@ void AEvoPlayerController::BeginPlay()
 	{
 		Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandleSimulationStarted);
 	}
+}
+
+void AEvoPlayerController::ApplyOptions()
+{
+	const ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer ? LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+	if (Subsystem && InputConfig && InputConfig->MappingContext)
+	{
+		if (OwnContext) { Subsystem->RemoveMappingContext(OwnContext); }
+		OwnContext = EvoKeys::MakeContext(this, *InputConfig);
+		Subsystem->AddMappingContext(OwnContext, InputConfig->MappingPriority);
+	}
+	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this)) { Simulation->SetFrameGoal(UEvoOptions::GetTargetFrames(Simulation->GetConfig() ? Simulation->GetConfig()->TargetFrameRate : 0.f)); }
+}
+
+void AEvoPlayerController::TurnAtEdges(float DeltaTime)
+{
+	const UGameViewportClient* View = GetWorld()->GetGameViewport();
+	AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn();
+	FVector2D Mouse;
+	int32 Width = 0, Height = 0;
+	if (!UEvoOptions::Values().bEdges || !CameraPawn || !View || !View->Viewport || !View->Viewport->HasFocus() || IsPauseMenuOpen() || (HUDWidget && HUDWidget->IsPageOpen()) || !GetMousePosition(Mouse.X, Mouse.Y)) { return; }
+	GetViewportSize(Width, Height);
+	const FVector2D Way(Mouse.X <= 2. ? -1. : Mouse.X >= Width - 3. ? 1. : 0., Mouse.Y <= 2. ? 1. : Mouse.Y >= Height - 3. ? -1. : 0.);
+	if (!Way.IsNearlyZero()) { CameraPawn->OrbitBy(Way, DeltaTime); }
+}
+
+void AEvoPlayerController::HandleFollow(const FInputActionValue& Value)
+{
+	if (GetFollowedCreature() != INDEX_NONE) { StopFollowing(); }
+	else if (SelectedCreature != INDEX_NONE) { FollowCreature(SelectedCreature); }
+}
+
+void AEvoPlayerController::HandleBook(const FInputActionValue& Value)
+{
+	if (HUDWidget) { HUDWidget->ToggleBook(); }
 }
 
 void AEvoPlayerController::HandleSimulationStarted()
@@ -163,6 +200,10 @@ void AEvoPlayerController::SetupInputComponent()
 	{
 		Input->BindAction(InputConfig->NextHerd, ETriggerEvent::Started, this, &ThisClass::HandleNextHerd);
 	}
+	if (InputConfig->Follow) { Input->BindAction(InputConfig->Follow, ETriggerEvent::Started, this, &ThisClass::HandleFollow); }
+	if (InputConfig->Book) { Input->BindAction(InputConfig->Book, ETriggerEvent::Started, this, &ThisClass::HandleBook); }
+	// Return is nobody's key in the game (EvoKeys::IsFree): while watching, it takes the picture.
+	static_cast<UInputComponent*>(Input)->BindKey(EKeys::Enter, IE_Pressed, this, &ThisClass::HandleShutter);
 	for (int32 Slot = 0; Slot < InputConfig->PowerSlots.Num(); ++Slot)
 	{
 		if (InputConfig->PowerSlots[Slot])
@@ -190,6 +231,7 @@ void AEvoPlayerController::PlayerTick(float DeltaTime)
 		PendingConfirmCell = INDEX_NONE;
 	}
 
+	TurnAtEdges(DeltaTime);
 	UpdateHover();
 	UpdateLens();
 	RefreshStakes();
@@ -429,8 +471,8 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 	if (!Powers || !Power || !Power->IsGlobalTool()) { return; }
 	if (bSaveFirst)
 	{
-		UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-		if (!Saves || !Saves->SaveBefore(this))
+		UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+		if (!Planets || !Planets->KeepNow(this, EEvoMomentKind::BeforeChange))
 		{
 			ShowStatus(LOCTEXT("SaveBeforeFailed", "The world could not be saved: nothing was changed."));
 			return;
@@ -445,13 +487,13 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 	if (!Power->FindAction<UEvoAction_SeaLevel>())
 	{
 		// Sky and seasons (phase 7E-3): no undo, the world before is kept only when asked.
-		ShowStatus(bSaveFirst ? LOCTEXT("SkyDoneSaved", "The sky has changed. The world from before is kept: pause menu, Before the transformation.")
+		ShowStatus(bSaveFirst ? LOCTEXT("SkyDoneSaved", "The sky has changed. The world from before is kept: pause menu, My planets.")
 			: LOCTEXT("SkyDone", "The sky has changed for the whole planet."), 5.f);
 	}
 	else
 	{
-		ShowStatus(bSaveFirst ? LOCTEXT("SeaDoneSaved", "The sea has moved. The living world from before is kept: pause menu, Before the transformation.")
-			: LOCTEXT("SeaDone", "The sea has moved. Ctrl+Z gives back the shores, not the animals lost."), 5.f);
+		ShowStatus(bSaveFirst ? LOCTEXT("SeaDoneSaved", "The sea has moved. The living world from before is kept: pause menu, My planets.")
+			: FText::Format(LOCTEXT("SeaDone", "The sea has moved. Ctrl+{0} gives back the shores, not the animals lost."), EvoKeys::Word(TEXT("Undo"))), 5.f);
 	}
 	ClearPower();
 }
@@ -616,6 +658,8 @@ void AEvoPlayerController::HandleUsePowerCompleted(const FInputActionValue& Valu
 
 void AEvoPlayerController::HandleCancel(const FInputActionValue& Value)
 {
+	// On the way to another world: there is nothing to close any more.
+	if (const UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>(); Game && Game->IsTravelling() && Game->GetJourneyScreen()->IsCovering()) { return; }
 	if (IsPauseMenuOpen())
 	{
 		if (!PauseMenu->GoBack()) { ClosePauseMenu(); }
@@ -716,6 +760,8 @@ void AEvoPlayerController::UndoTerraform()
 
 void AEvoPlayerController::HandleCycleHeatmap(const FInputActionValue& Value)
 {
+	// Asked for while one watches: the interface comes back with it.
+	if (HUDWidget) { HUDWidget->LeaveObservation(); }
 	CycleHeatmap();
 }
 
@@ -723,6 +769,8 @@ void AEvoPlayerController::HandleObserve(const FInputActionValue& Value)
 {
 	if (HUDWidget) { HUDWidget->ToggleObservation(); }
 }
+
+void AEvoPlayerController::HandleShutter() { if (HUDWidget && HUDWidget->IsObserving()) { HUDWidget->GetObserve()->Shoot(); } }
 
 void AEvoPlayerController::HandleNextHerd(const FInputActionValue& Value)
 {
@@ -738,16 +786,13 @@ void AEvoPlayerController::HandleJournalEntry(const FEvoJournalEntry& Entry)
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	const bool bBackground = Simulation && Simulation->GetLevel() && Simulation->GetLevel()->bIsBackgroundLevel;
-	const UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
-	const bool bAutoPause = GameInstance ? GameInstance->bAutoPauseOnMajorEvents : bAutoPauseOnMajorEvents;
+	const bool bAutoPause = UEvoOptions::Values().bStopTime;
 	FEvoEvent Event;
 	if (!bBackground && Simulation && Entry.bMajor && Simulation->GetEvent(Entry.EventId, Event) && Event.Type == EEvoEventType::Speciation)
 	{
-		StopFollowing();
-		FocusCell(Entry.Cell);
+		// The scene, then the meeting: the page takes the camera there, slows time down and stops it if it must.
 		SetInspectedSpecies(Entry.SpeciesId);
-		if (HUDWidget) { HUDWidget->ShowLineage(Entry.SpeciesId, true); }
-		UEvoSimulationSubsystem::Get(this)->PresentSplit(bAutoPause);
+		if (HUDWidget) { HUDWidget->ShowBirth(Entry.SpeciesId, Entry.Cell); }
 		return;
 	}
 	if (Entry.bMajor && bAutoPause && !bBackground)
@@ -885,10 +930,35 @@ void AEvoPlayerController::OpenPauseMenu(EEvoPauseQuestion Question)
 	if (!PauseMenu->IsInViewport()) { PauseMenu->AddToViewport(10); }
 	PauseMenu->Open(Question);
 	if (HUDWidget) { HUDWidget->SetVisibility(ESlateVisibility::Hidden); }
-	if (AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn()) { CameraPawn->SetFrozenLook(true); }
-	// The camera is no longer read once the engine is paused: once more, for its colours.
-	if (PlayerCameraManager) { PlayerCameraManager->UpdateCamera(0.f); }
 	UGameplayStatics::SetGamePaused(this, true);
+	auto Freeze = [this]()
+	{
+		if (AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn(); CameraPawn && IsPauseMenuOpen()) { CameraPawn->SetFrozenLook(true); }
+		// The camera is no longer read once the engine is paused: once more, for its colours.
+		if (PlayerCameraManager) { PlayerCameraManager->UpdateCamera(0.f); }
+	};
+	// The world as it is seen now, before it loses its colours: whoever comes back to this moment finds it again on the way.
+	UEvoPhotoSubsystem* Photos = UEvoPhotoSubsystem::Get(this);
+	TWeakObjectPtr<AEvoPlayerController> Self = this;
+	if (!Photos || !Photos->TakeNow([Self, Freeze](int32 Width, int32 Height, const TArray<FColor>& Pixels)
+	{
+		if (!Self.IsValid()) { return; }
+		if (UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(Self.Get())) { Planets->SetPicture(Self.Get(), Width, Height, Pixels); }
+		Freeze();
+	})) { Freeze(); }
+}
+
+void AEvoPlayerController::OpenPlanets(uint32 Planet)
+{
+	OpenPauseMenu(EEvoPauseQuestion::None);
+	if (PauseMenu) { PauseMenu->ShowPlanets(Planet); }
+}
+
+void AEvoPlayerController::ShowColoursBehindPause(bool bShown)
+{
+	if (!IsPauseMenuOpen()) { return; }
+	if (AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn()) { CameraPawn->SetFrozenLook(!bShown); }
+	if (PlayerCameraManager) { PlayerCameraManager->UpdateCamera(0.f); }
 }
 
 void AEvoPlayerController::ClosePauseMenu()
@@ -905,8 +975,8 @@ void AEvoPlayerController::ClosePauseMenu()
 bool AEvoPlayerController::LeaveToMainMenu()
 {
 	UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
-	UEvoSaveSubsystem* Saves = GameInstance ? GameInstance->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-	if (!Saves || !Saves->SaveWorld(this))
+	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+	if (!GameInstance || !Planets || !Planets->KeepNow(this, EEvoMomentKind::Left))
 	{
 		return false;
 	}
@@ -917,28 +987,28 @@ bool AEvoPlayerController::LeaveToMainMenu()
 
 bool AEvoPlayerController::RestartPlanet()
 {
-	UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	AEvoGameMode* GameMode = GetWorld()->GetAuthGameMode<AEvoGameMode>();
-	if (!GameMode || !Saves || !Saves->SaveBefore(this))
+	if (!GameMode || !Planets || !Planets->KeepNow(this, EEvoMomentKind::BeforeRestart))
 	{
 		return false;
 	}
-	Saves->RecordGame(this);
 	ClosePauseMenu();
 	GameMode->RestartLevel();
 	return true;
 }
 
-bool AEvoPlayerController::ReturnToWorldBefore()
+void AEvoPlayerController::GoTo(const FEvoWayBack& Way, TFunction<void(const FText&)> Failed)
 {
-	UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
-	UEvoSaveSubsystem* Saves = GameInstance ? GameInstance->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
-	if (!Saves || !Saves->HasSaveBeforeChange() || !Saves->SaveWorld(this) || !Saves->StartSwap(this))
-	{
-		return false;
-	}
-	ClosePauseMenu();
-	return GameInstance->ContinueFrom(Saves->BeforeChangeSlot);
+	UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
+	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+	if (!Game || !Planets) { return; }
+	if (Way.Moment == FEvoWayBack::Now) { ClosePauseMenu(); return; }
+	const bool bHere = Planets->GetCurrent() && Planets->GetCurrent()->Id == Way.Planet;
+	if (Way.Moment == FEvoWayBack::FirstDay && bHere) { if (!RestartPlanet()) { Failed(Planets->GetRefusal()); } return; }
+	const EEvoMomentKind Keep = bHere ? EEvoMomentKind::BeforeReturn : EEvoMomentKind::Left;
+	if (Way.Moment == FEvoWayBack::FirstDay) { Game->TravelToFirstDay(Way.Planet, Keep, MoveTemp(Failed)); }
+	else { Game->TravelTo(Way.Planet, Way.Moment, Keep, MoveTemp(Failed)); }
 }
 
 #undef LOCTEXT_NAMESPACE

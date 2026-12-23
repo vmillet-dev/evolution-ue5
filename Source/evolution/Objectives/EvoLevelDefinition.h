@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "Genetics/EvoGenome.h"
+#include "Planet/EvoPlanetGenParams.h"
 #include "EvoLevelDefinition.generated.h"
 
 class UEvoSpeciesArchetype;
@@ -12,65 +13,7 @@ class UEvoSpeciesArchetype;
 class UEvoObjective;
 class UEvoPowerDefinition;
 class UEvoSimulationConfig;
-
-/** Procedural planet parameters. */
-USTRUCT(BlueprintType)
-struct EVOLUTION_API FEvoPlanetGenParams
-{
-	GENERATED_BODY()
-
-	/** Icosahedron subdivisions: 16 = 2 562 cells (prototype), 32 = 10 242 cells. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grid", meta = (ClampMin = "4", ClampMax = "64"))
-	int32 GridSubdivisions = 16;
-
-	/** Fraction of cells below sea level. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0", ClampMax = "1"))
-	float OceanCoverage = 0.35f;
-
-	/** Multiplies the altitude of the land (below 1: plains; the sea floor does not change). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0.02", ClampMax = "1"))
-	float LandHeight = 1.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0.1"))
-	float NoiseFrequency = 1.4f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "1", ClampMax = "8"))
-	int32 NoiseOctaves = 5;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0", ClampMax = "1"))
-	float NoisePersistence = 0.5f;
-
-	/** Amount of ridged noise (mountain chains). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0", ClampMax = "1"))
-	float RidgeStrength = 0.35f;
-
-	/** Land altitude curve exponent (> 1 = flatter lowlands, sharper peaks). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Relief", meta = (ClampMin = "0.3", ClampMax = "4"))
-	float LandExponent = 1.6f;
-
-	/** Starting vegetation as a fraction of each cell's capacity. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life", meta = (ClampMin = "0", ClampMax = "1"))
-	float InitialPlantFraction = 0.5f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life", meta = (ClampMin = "0", ClampMax = "1"))
-	float BaseFertility = 0.5f;
-
-	/** Added to every cell's temperature (deg C). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate")
-	float GlobalTemperatureOffset = 0.f;
-
-	/** Slow global climate change (deg C per simulated minute), e.g. "the great cold". */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate")
-	float TemperatureDriftPerMinute = 0.f;
-
-	/** Global drift stops at this total offset. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate")
-	float MaxTemperatureDrift = 15.f;
-
-	/** Multiplier on the global humidity (arid planets < 1). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "0", ClampMax = "2"))
-	float HumidityScale = 1.f;
-};
+class UTexture2D;
 
 /** A kind of planet proposed when a game is created (data: add an entry to propose another one). */
 USTRUCT(BlueprintType)
@@ -81,6 +24,8 @@ struct EVOLUTION_API FEvoStartWorld
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") FName Id;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") FText Name;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World", meta = (MultiLine = true)) FText Description;
+	/** A few words under its picture: "easy to live in". */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") FText Brief;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") FEvoPlanetGenParams Planet;
 	/** False: nothing emerges, so no animal can be placed at the start. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World") bool bHasLand = true;
@@ -101,6 +46,11 @@ struct EVOLUTION_API FEvoChallengeRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge") bool bLineageMustSurvive = false;
 	/** What makes it hard, said before the start (the limits above are announced by themselves). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge", meta = (MultiLine = true)) TArray<FText> Notes;
+	/** What is missing, in a few words, for the poster: "no tool of warmth". */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge") FText Handicap;
+	/** Said when it is won, large; then after the number that decided it: "animals came through the long winter." (empty: words of the goal). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge") FText WonTitle;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge") FText WonLine;
 };
 
 /** A group of creatures placed at the start of the level. */
@@ -165,6 +115,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level", meta = (MultiLine = true))
 	FText Description;
 
+	/** One sentence, for its poster (empty: the description). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level", meta = (MultiLine = true))
+	FText Brief;
+
+	/** Its picture on the page of the challenges (none: its planet, painted). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level")
+	TSoftObjectPtr<UTexture2D> Poster;
+
 	/** Random seed: the same seed replays the same game. 0 = random each time. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level")
 	int32 Seed = 1337;
@@ -175,6 +133,10 @@ public:
 	/** Other planets this level can start from (the first one is usually its own planet, named). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet")
 	TArray<FEvoStartWorld> Starts;
+
+	/** Worlds already given to this level by the content builder: one taken out by hand does not come back. */
+	UPROPERTY()
+	int32 StartsVersion = 0;
 
 	const FEvoStartWorld* FindStart(FName Id) const { return Id.IsNone() ? nullptr : Starts.FindByPredicate([Id](const FEvoStartWorld& W) { return W.Id == Id; }); }
 

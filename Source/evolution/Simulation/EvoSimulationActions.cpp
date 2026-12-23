@@ -367,11 +367,11 @@ bool UEvoSimulationSubsystem::DevFlee(int32 CreatureId)
 	return true;
 }
 
-bool UEvoSimulationSubsystem::DevKill(int32 CreatureId)
+bool UEvoSimulationSubsystem::DevKill(int32 CreatureId, EEvoDeathCause Cause)
 {
 	const int32 Index = FindCreatureIndex(CreatureId);
 	if (Index == INDEX_NONE || !Creatures[Index].bAlive) { return false; }
-	KillCreature(Creatures[Index], EEvoDeathCause::Catastrophe);
+	KillCreature(Creatures[Index], Cause);
 	return true;
 }
 

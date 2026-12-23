@@ -61,6 +61,19 @@ void UEvoPortraitDisc::ShowCreature(int32 CreatureId)
 	Show(Portraits ? Portraits->GetCreaturePortrait(CreatureId) : nullptr);
 }
 
+void UEvoPortraitDisc::ShowForm(const FEvoForm& Form)
+{
+	UEvoPortraitSubsystem* Portraits = UEvoPortraitSubsystem::Get(this);
+	Show(Portraits ? Portraits->GetFormPicture(EEvoPicture::Head, Form) : nullptr);
+}
+
+void UEvoPortraitDisc::SetGone(bool bInGone)
+{
+	if (bGone == bInGone || !Disc) { return; }
+	bGone = bInGone;
+	Disc->SetScalarParameterValue(TEXT("Gone"), bGone ? 1.f : 0.f);
+}
+
 void UEvoPortraitDisc::Show(UTexture* Picture)
 {
 	if (Picture == Shown || !Disc) { return; }

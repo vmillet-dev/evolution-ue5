@@ -1751,13 +1751,19 @@ Premier lot, sur la branche `interface/lot-1`, une étape par commit :
   CLAUDE.md réécrits ; 14 captures dans `Docs/UI/Lot1` ; deux langues, trois hauteurs, deux tailles de texte ; 3,73 à 3,85 ms par image contre 3,95 à 4,05 avant le lot ; banc identique à `7E2`.
   Reste au propriétaire : une partie à la main, et les choix par défaut de la section 11 de la note)*
 
-Premier lot fusionné dans `main` le 22/12/2026. Lots suivants, une branche chacun (planches, décisions, pièges et étapes : section 12 de la note) :
+Premier lot fusionné dans `main` le 22/12/2026. Lots suivants, d'une traite sur la branche `interface/suite` (planches, décisions, pièges et étapes : section 12 de la note) :
 
-- [ ] Lot 2 : fiches de l'animal et de l'espèce, arbre de la vie, comparaison.
-- [ ] Lot 3 : livre (recherche, chronique, collection, partie).
-- [ ] Lot 4 : plusieurs planètes gardées, menu principal, options, nouvelle planète et défis.
-- [ ] Lot 5 : grands moments (naissance d'une espèce, planète éteinte, fin d'un défi).
-- [ ] Lot 6 : mode Observer et photos.
+- [x] Lot 2 : fiches de l'animal et de l'espèce, arbre de la vie, comparaison. *(l'animal en grand, avec une peau continue ; un nom pour chacun ; sa vie, son corps, sa famille, son milieu ; la courbe
+  datée d'une espèce ; l'arbre couché dans le temps, sans croisement ; deux lieux photographiés face à face ; tout l'ancien inspecteur derrière « Montrer les chiffres ». 7 captures dans `Docs/UI/Lot2` ;
+  deux langues, trois hauteurs, deux tailles de texte ; 3,71 à 3,84 ms par image avec 2 000 animaux ; banc identique à `7E2`)*
+- [x] Lot 3 : livre (recherche, chronique, collection, partie). *(l'arbre de recherche entier sur un écran, avec une raison mesurée pour chaque piste ; trois idées photographiées à chaque palier ; la chronique en collines,
+  avec les suites d'un geste et leur certitude ; une vitrine par espèce, les héros et les premières fois ; votre planète, avec son nom, vue de loin derrière la page. 6 captures dans `Docs/UI/Lot3` ; banc identique à `I34`)*
+- [x] Lot 4 : plusieurs planètes gardées, menu principal, options, nouvelle planète et défis. *(plusieurs planètes et leurs moments, gardés sans jamais toucher à ce qui est bon et sans à-coup ; « Mes planètes », et un chargement qui montre le monde tel qu'on l'a quitté ;
+  le menu, avec la planète quittée qui vit derrière lui ; les options, avec leurs touches et leurs palettes ; une nouvelle planète, la vraie, que l'on façonne sous ses yeux ; deux mondes de plus et les affiches des défis. 9 captures dans `Docs/UI/Lot4` ; banc identique à `I34`)*
+- [x] Lot 5 : grands moments (naissance d'une espèce, planète silencieuse, fin d'un défi). *(une espèce naît dans le monde, puis on la rencontre et on la nomme ; la planète qui se tait raconte sa chute et laisse toujours une porte ;
+  un défi finit sur un chiffre, une phrase et le moment où tout a tourné. 5 captures dans `Docs/UI/Lot5` ; banc identique à `I34`)*
+- [x] Lot 6 : mode Observer et photos. *(P ne laisse que le monde, un cadre et une lumière ; chaque photo devient une carte postale, rejoint « Mes photos » et la fiche de l'animal. L'ancien style est retiré.
+  Planches dans `Docs/UI/Lot6` ; banc identique à `I34`, 3,8 ms par image avec l'interface à 2 000 animaux. Lots 2 à 6 sur `interface/suite`, à fusionner quand le propriétaire aura joué)*
 
 ## Formes du vivant et animation procédurale (chantier transversal, demandé le 20/12/2026)
 

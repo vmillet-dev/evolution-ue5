@@ -1,12 +1,25 @@
 // Evolution — root of the interface in play.
 
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoSilencePageWidget.h"
+#include "UI/EvoObserveWidget.h"
+#include "UI/EvoVerdictPageWidget.h"
+#include "UI/EvoBirthPageWidget.h"
+#include "UI/EvoKeys.h"
+#include "UI/EvoIdeasPageWidget.h"
+#include "UI/EvoOpenedPageWidget.h"
+#include "UI/EvoPlanetViewWidget.h"
+#include "UI/EvoResearchTell.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalCardWidget.h"
+#include "UI/EvoCollectionViewWidget.h"
+#include "UI/EvoAnimalPageWidget.h"
+#include "UI/EvoSpeciesPageWidget.h"
 #include "UI/EvoBannerWidget.h"
 #include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoNewsThreadWidget.h"
 #include "UI/EvoBottomLineWidget.h"
+#include "UI/EvoComparisonPageWidget.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoEdgeCardWidget.h"
 #include "UI/EvoFindTrayWidget.h"
@@ -14,9 +27,10 @@
 #include "UI/EvoLabCardWidget.h"
 #include "UI/EvoLensLegendWidget.h"
 #include "UI/EvoLensTrayWidget.h"
-#include "UI/EvoLineageWidget.h"
+#include "UI/EvoLineagePageWidget.h"
 #include "UI/EvoMarksWidget.h"
 #include "UI/EvoMiniPlanetWidget.h"
+#include "UI/EvoNames.h"
 #include "UI/EvoObjectivePanelWidget.h"
 #include "UI/EvoPlaceCardWidget.h"
 #include "UI/EvoProjector.h"
@@ -57,7 +71,7 @@
 
 namespace
 {
-	void SetShown(UWidget* Widget, bool bShown, ESlateVisibility How = ESlateVisibility::SelfHitTestInvisible)
+	void ShowAs(UWidget* Widget, bool bShown, ESlateVisibility How = ESlateVisibility::SelfHitTestInvisible)
 	{
 		Widget->SetVisibility(bShown ? How : ESlateVisibility::Collapsed);
 	}
@@ -69,22 +83,20 @@ void UEvoHUDWidget::NativeConstruct()
 	MenuButton->OnClicked.AddUniqueDynamic(this, &ThisClass::OpenMenu);
 	Line->OnPressed.AddUniqueDynamic(this, &ThisClass::OpenShelf);
 	Line->GetSpecies()->OnChosen.AddUniqueDynamic(this, &ThisClass::HandleSpecies);
-	ComparisonClose->OnClicked.AddUniqueDynamic(this, &ThisClass::CloseComparison);
-	GoA->OnClicked.AddUniqueDynamic(this, &ThisClass::FocusA);
-	GoB->OnClicked.AddUniqueDynamic(this, &ThisClass::FocusB);
+	Line->GetSpecies()->OnAsked.AddUniqueDynamic(this, &ThisClass::ShowSilence);
 	AxisHandle->OnDragged.AddUniqueDynamic(this, &ThisClass::HandleAxis);
 	EdgeCard->OnPressed.AddUniqueDynamic(this, &ThisClass::HandleEdge);
 	News->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleNews);
 	Banner->OnGo.AddUniqueDynamic(this, &ThisClass::HandleNews);
 	Banner->OnWhy.AddUniqueDynamic(this, &ThisClass::HandleWhy);
 	Banner->OnClosed.AddUniqueDynamic(this, &ThisClass::HandleNewsClosed);
-	for (UWidget* Piece : { static_cast<UWidget*>(AxisHandle.Get()), AxisPill.Get() }) { SetShown(Piece, false); }
+	for (UWidget* Piece : { static_cast<UWidget*>(AxisHandle.Get()), AxisPill.Get() }) { ShowAs(Piece, false); }
 	for (UEvoUserWidget* Read : TArray<UEvoUserWidget*>{ ObjectivePanel, Line, Line->GetSpecies() }) { Read->FollowParent(); }
-	CloseComparison();
-	SetShown(ObservePill, false);
+	Observe->OnLeave.AddUniqueDynamic(this, &ThisClass::LeaveObservation);
+	Observe->OnAlbum.AddUniqueDynamic(this, &ThisClass::HandleAlbum);
 	ApplyShelf();
 	Super::NativeConstruct();
-	Lineage->CloseGallery();
+	for (UEvoPageWidget* Page : GetPages()) { Page->OnChanged.AddUniqueDynamic(this, &ThisClass::ApplyEdges); }
 	if (UEvoSimulationSubsystem* Simulation = GetSimulation()) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandleNewWorld); }
 	if (UEvoObjectiveSubsystem* Goals = GetObjectives()) { Goals->OnChallengeEnded.AddUniqueDynamic(this, &ThisClass::ShowReport); }
 }
@@ -99,8 +111,13 @@ void UEvoHUDWidget::NativeDestruct()
 void UEvoHUDWidget::HandleNewWorld()
 {
 	// What was open spoke of another planet.
-	CloseDialogs();
+	BirthPage->Forget();
+	SilencePage->Forget();
+	bObserveAgain = false;
+	LeaveObservation();
+	ClosePages();
 	CloseShelf();
+	PutOff = INDEX_NONE;
 }
 
 // ------------------------------------------------------------------------------------------------ What stands above the bottom line
@@ -112,7 +129,7 @@ void UEvoHUDWidget::OpenShelf(EEvoShelf InShelf)
 	if (InShelf != EEvoShelf::None)
 	{
 		if (bObserving) { ToggleObservation(); }
-		CloseDialogs();
+		ClosePages();
 	}
 	const UEvoPowerDefinition* Tool = Controller ? Controller->GetSelectedPower() : nullptr;
 	if (Tool && Tool->GetShelf() != InShelf) { Controller->ClearPower(); }
@@ -132,7 +149,7 @@ void UEvoHUDWidget::PressDigit(int32 Digit)
 {
 	AEvoPlayerController* Controller = GetEvoController();
 	const UEvoPowerSubsystem* Powers = GetPowers();
-	if (!Controller || !Powers || IsDialogOpen()) { return; }
+	if (!Controller || !Powers || IsPageOpen()) { return; }
 	const bool bHeld = Controller->GetSelectedPower() != nullptr;
 	if (EvoShelf::IsFamily(Shelf) && !bHeld)
 	{
@@ -176,7 +193,7 @@ void UEvoHUDWidget::NextHerd()
 	AEvoPlayerController* Controller = GetEvoController();
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
 	UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(this);
-	if (!Controller || !Simulation || !Census || IsDialogOpen()) { return; }
+	if (!Controller || !Simulation || !Census || IsPageOpen()) { return; }
 	if (Shelf != EEvoShelf::Species)
 	{
 		// Beside an animal: the herds of its species, from the one it lives in.
@@ -203,7 +220,7 @@ void UEvoHUDWidget::HandleEdge() { FindTray->GoTo(EdgeHerd); }
 void UEvoHUDWidget::HandleSpecies(int32 SpeciesId)
 {
 	// "+ 4": every species is in the codex.
-	if (SpeciesId == INDEX_NONE) { ShowBook(EEvoBookPage::Codex); }
+	if (SpeciesId == INDEX_NONE) { ShowBook(EEvoBookPage::Collection); }
 	else { ChooseSpecies(SpeciesId); }
 }
 
@@ -226,67 +243,173 @@ void UEvoHUDWidget::ApplyShelf()
 
 // ------------------------------------------------------------------------------------------------ Dialogs
 
-bool UEvoHUDWidget::IsDialogOpen() const { return Lineage->IsVisible() || ComparisonPanel->IsVisible() || Book->IsOpen(); }
+TArray<UEvoPageWidget*> UEvoHUDWidget::GetPages() const { return { AnimalPage, SpeciesPage, LineagePage, ComparisonPage, Book, IdeasPage, OpenedPage, BirthPage, SilencePage, VerdictPage }; }
 
-void UEvoHUDWidget::CloseDialogs()
-{
-	CloseComparison();
-	Book->Close();
-	Lineage->CloseGallery();
-}
+bool UEvoHUDWidget::IsPageOpen() const { return GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen(); }); }
 
-void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bDiscovery)
+void UEvoHUDWidget::MakeRoom()
 {
 	if (bObserving) { ToggleObservation(); }
-	CloseDialogs();
 	CloseShelf();
-	Lineage->Show(SpeciesId, bDiscovery);
+	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
+}
+
+bool UEvoHUDWidget::IsSilent() const { return bObserving || GetPages().ContainsByPredicate([](const UEvoPageWidget* Page) { return Page->IsOpen() && Page->HoldsNews(); }); }
+
+void UEvoHUDWidget::ApplyEdges()
+{
+	const bool bPage = IsPageOpen();
+	for (UWidget* Piece : TArray<UWidget*>{ ObjectivePanel, TopRight, Line, MiniPlanet }) { ShowAs(Piece, !bObserving && !bPage); }
+	ShowAs(TimePanel, !bObserving && !bPage);
+	// Watching: nothing of the game stays on the screen.
+	for (const TCHAR* Piece : { TEXT("TopVeil"), TEXT("Aim"), TEXT("Marks"), TEXT("Signs") }) { ShowAs(GetWidgetFromName(Piece), !bObserving, ESlateVisibility::HitTestInvisible); }
+	Refresh();
+}
+
+void UEvoHUDWidget::ShowAnimal(int32 CreatureId)
+{
+	if (CreatureId != INDEX_NONE) { OpenPage(*AnimalPage, CreatureId); }
+}
+
+void UEvoHUDWidget::ShowSpecies(int32 SpeciesId)
+{
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (Simulation && Simulation->FindSpecies(SpeciesId)) { OpenPage(*SpeciesPage, SpeciesId); }
+}
+
+void UEvoHUDWidget::OpenPage(UEvoPageWidget& Page, int32 Subject)
+{
+	UEvoPageWidget* const* Behind = nullptr;
+	const TArray<UEvoPageWidget*> Pages = GetPages();
+	Behind = Pages.FindByPredicate([](const UEvoPageWidget* One) { return One->IsOpen(); });
+	MakeRoom();
+	if (!Behind) { Trail.Reset(); }
+	else if (*Behind != &Page)
+	{
+		// A page already on the way back: the way made since then is forgotten, never a loop.
+		const int32 Known = Trail.IndexOfByPredicate([&Page](const FPageStep& Step) { return Step.Page == &Page; });
+		if (Known != INDEX_NONE) { Trail.SetNum(Known); }
+		else { Trail.Add({ *Behind, (*Behind)->GetSubject() }); }
+		(*Behind)->Close();
+	}
+	Page.ShowSubject(Subject);
+}
+
+FText UEvoHUDWidget::GetBackName() const { return Trail.IsEmpty() || !Trail.Last().Page.IsValid() ? LOCTEXT("BackPlanet", "The planet") : Trail.Last().Page->GetPageName(); }
+
+void UEvoHUDWidget::ClosePages()
+{
+	Trail.Reset();
+	for (UEvoPageWidget* Page : GetPages()) { Page->Close(); }
+}
+
+void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bBirth)
+{
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
+	OpenPage(*LineagePage, SpeciesId);
+	if (bBirth) { LineagePage->Show(SpeciesId, true); }
+}
+
+void UEvoHUDWidget::ShowBirth(int32 SpeciesId, int32 Cell)
+{
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
+	if (BirthPage->Shows(SpeciesId) && !BirthPage->IsOpen()) { bObserveAgain |= bObserving; MakeRoom(); }
+	BirthPage->Present(SpeciesId, Cell);
+}
+
+void UEvoHUDWidget::ShowSilence()
+{
+	MakeRoom();
+	ClosePages();
+	SilencePage->Present();
 }
 
 void UEvoHUDWidget::ShowReport()
 {
 	if (UEvoSimulationSubsystem* Simulation = GetSimulation()) { Simulation->SetTimeSpeed(EEvoTimeSpeed::Paused); }
 	if (const UGameInstance* Instance = GetGameInstance()) { Instance->GetSubsystem<UEvoSaveSubsystem>()->RecordGame(this); }
-	ShowBook(EEvoBookPage::Game, 0);
+	// Whatever was being read, a challenge ends only once.
+	MakeRoom();
+	ClosePages();
+	VerdictPage->Present();
 }
 
 void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
 {
-	if (bObserving) { ToggleObservation(); }
-	CloseComparison();
-	Lineage->CloseGallery();
-	CloseShelf();
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
-	Book->Show(Page, Subject);
+	OpenPage(*Book, static_cast<int32>(Page));
+	if (Subject != INDEX_NONE) { Book->Show(Page, Subject); }
+}
+
+bool UEvoHUDWidget::ShowIdeas(bool bAnyway)
+{
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (!Simulation || !Simulation->IsResearchActive() || Simulation->GetResearch().Choices <= 0) { return false; }
+	const int32 Reached = Simulation->GetResearch().Milestones.Num();
+	if (!bAnyway && PutOff == Reached) { return false; }
+	FEvoReasonReader Reader;
+	if (EvoResearchTell::GetIdeas(*Simulation, Reader, 1).IsEmpty()) { return false; }
+	OpenPage(*IdeasPage, INDEX_NONE);
+	return true;
+}
+
+void UEvoHUDWidget::PutIdeasOff()
+{
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	PutOff = Simulation ? Simulation->GetResearch().Milestones.Num() : INDEX_NONE;
+	ClosePages();
+}
+
+void UEvoHUDWidget::ShowOpened(int32 Node)
+{
+	// The way back does not go through a choice already made.
+	ClosePages();
+	OpenPage(*OpenedPage, Node);
+}
+
+void UEvoHUDWidget::TakeTool(int32 PowerIndex)
+{
+	AEvoPlayerController* Controller = GetEvoController();
+	const UEvoPowerSubsystem* Powers = GetPowers();
+	const UEvoPowerDefinition* Tool = Powers && Powers->GetAvailablePowers().IsValidIndex(PowerIndex) ? Powers->GetAvailablePowers()[PowerIndex] : nullptr;
+	if (!Controller || !Tool) { return; }
+	ClosePages();
+	// The same family asked for again would close it, the same tool would put it down.
+	if (GetShelf() != Tool->GetShelf()) { OpenShelf(Tool->GetShelf()); }
+	if (Controller->GetSelectedPowerIndex() != PowerIndex) { Controller->SelectPower(PowerIndex); }
 }
 
 void UEvoHUDWidget::ShowComparison(int32 SpeciesId)
 {
-	if (SpeciesId == INDEX_NONE) { return; }
-	if (bObserving) { ToggleObservation(); }
-	CloseDialogs();
-	CloseShelf();
-	ComparedSpecies = SpeciesId;
-	ComparisonPanel->SetVisibility(ESlateVisibility::Visible);
-	RefreshComparison();
+	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (Simulation && Simulation->FindSpecies(SpeciesId)) { OpenPage(*ComparisonPage, SpeciesId); }
 }
 
-bool UEvoHUDWidget::CloseDialog()
+bool UEvoHUDWidget::CloseDialog(bool bWholePage)
 {
-	if (ComparedSpecies != INDEX_NONE) { CloseComparison(); return true; }
-	if (Book->IsOpen()) { Book->Close(); return true; }
+	for (UEvoPageWidget* Page : GetPages())
+	{
+		if (!Page->IsOpen()) { continue; }
+		if (!bWholePage && Page->GoBack()) { return true; }
+		// One step back: the page that led here, or the world.
+		const FPageStep Step = Trail.IsEmpty() ? FPageStep() : Trail.Pop();
+		Page->Close();
+		if (Step.Page.IsValid()) { Step.Page->ShowSubject(Step.Subject); }
+		return true;
+	}
 	if (bObserving) { ToggleObservation(); return true; }
-	if (Lineage->GetVisibility() == ESlateVisibility::Collapsed) { return false; }
-	Lineage->CloseGallery();
-	return true;
+	return false;
 }
 
 void UEvoHUDWidget::ToggleResearch()
 {
-	// The same button gives access to the whole book. In free evolution there is no tree to look at: the chronicle comes first.
+	// A choice waits, and has not been put off: the ideas first. The same button gives access to the whole book.
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	if (Simulation && !Book->IsOpen() && ShowIdeas()) { return; }
+	// In free evolution there is nothing to choose: the chronicle comes first.
 	const EEvoBookPage Page = Simulation && Simulation->IsResearchActive() ? EEvoBookPage::Research : EEvoBookPage::Chronicle;
-	if (Book->IsOpen()) { Book->Close(); }
+	if (Book->IsOpen()) { ClosePages(); }
 	else { ShowBook(Page); }
 }
 
@@ -303,23 +426,23 @@ void UEvoHUDWidget::HandleNews(int32 NewsId)
 	AEvoPlayerController* Controller = GetEvoController();
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
 	if (!All || !Controller || !Simulation) { return; }
-	if (NewsId == UEvoNewsThreadWidget::Births) { ShowBook(EEvoBookPage::Game); return; }
+	if (NewsId == UEvoNewsThreadWidget::Births) { ShowBook(EEvoBookPage::Planet); return; }
 	if (NewsId == UEvoNewsThreadWidget::Folded) { ShowBook(EEvoBookPage::Chronicle); return; }
 	const FEvoNews* Found = All->Find(NewsId);
 	if (!Found) { return; }
 	const FEvoNews Told = *Found;
 	if (All->GetLarge() == Found) { All->DismissLarge(); }
 	const FEvoSpecies* Species = Simulation->FindSpecies(Told.SpeciesId);
-	if (Told.bResearch) { ShowBook(EEvoBookPage::Research); }
+	if (Told.bResearch) { if (!ShowIdeas()) { ShowBook(EEvoBookPage::Research); } }
 	else if (const FEvoCreature* One = Simulation->FindCreature(Told.CreatureId); One && One->bAlive)
 	{
 		// The very animal it speaks of.
-		CloseDialogs();
+		ClosePages();
 		Controller->VisitCreature(One->Id);
 	}
 	else if (Told.Cell != INDEX_NONE)
 	{
-		CloseDialogs();
+		ClosePages();
 		Controller->FocusCell(Told.Cell);
 	}
 	else if (Species && !Species->bExtinct) { ChooseSpecies(Told.SpeciesId); }
@@ -351,14 +474,15 @@ void UEvoHUDWidget::UpdateNews()
 	NewsClock = Now;
 	// Behind the pause menu nothing moves, announcements included.
 	if (GetWorld()->IsPaused()) { return; }
-	const bool bDialog = IsDialogOpen();
+	const bool bDialog = IsPageOpen();
 	const UEvoPowerDefinition* Tool = Controller->GetSelectedPower();
 	// A tool that holds the whole planet speaks at the same place: the cards wait, and come back as they were.
 	const bool bThread = !bDialog && !bObserving && !(Tool && Tool->IsGlobalTool());
 	const TOptional<FVector2D> Mouse = GetMouse();
-	const bool bHeld = Mouse.IsSet() && ((News->HasAppeared() && News->CoversPoint(*Mouse)) || (Banner->HasAppeared() && Banner->CoversPoint(*Mouse)));
+	const bool bSilent = IsSilent();
+	const bool bHeld = bSilent || Mouse.IsSet() && ((News->HasAppeared() && News->CoversPoint(*Mouse)) || (Banner->HasAppeared() && Banner->CoversPoint(*Mouse)));
 	All->Advance(Seconds, bHeld, bThread);
-	Banner->Tell(All->GetLarge(), IsBusy());
+	Banner->Tell(bSilent ? nullptr : All->GetLarge(), IsBusy());
 	// The card of a tool or of an animal needs the place more than what happens elsewhere.
 	// On a narrow screen, so does the reading of a place under a map.
 	const bool bFolded = Tool || Controller->GetSelectedCreature() != INDEX_NONE || (ReadsGround() && GetCachedGeometry().GetLocalSize().X < 1760.);
@@ -373,7 +497,7 @@ float UEvoHUDWidget::GetNewsFloor() const
 bool UEvoHUDWidget::IsBusy() const
 {
 	const AEvoPlayerController* Controller = GetEvoController();
-	return bObserving || IsDialogOpen() || (Controller && (Controller->GetSelectedPower() || Controller->GetSelectedCreature() != INDEX_NONE || Controller->GetHeatmap() != 0));
+	return bObserving || IsPageOpen() || (Controller && (Controller->GetSelectedPower() || Controller->GetSelectedCreature() != INDEX_NONE || Controller->GetHeatmap() != 0));
 }
 
 TArray<FBox2D> UEvoHUDWidget::GetEdges() const
@@ -469,16 +593,30 @@ void UEvoHUDWidget::UpdateSigns(const FEvoProjector& View, TArray<FEvoAimLine>& 
 
 void UEvoHUDWidget::ToggleObservation()
 {
+	const bool bAgain = bObserveAgain;
 	bObserving = !bObserving;
 	if (bObserving)
 	{
-		CloseDialogs();
+		bObserveAgain = false;
+		ClosePages();
 		CloseShelf();
 		if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
+		Observe->Enter(bAgain);
 	}
-	for (UWidget* Piece : TArray<UWidget*>{ ObjectivePanel, TopRight, Line, MiniPlanet }) { SetShown(Piece, !bObserving); }
-	SetShown(ObservePill, bObserving, ESlateVisibility::HitTestInvisible);
-	Refresh();
+	else { Observe->Leave(); }
+	ApplyEdges();
+}
+
+void UEvoHUDWidget::HandleAlbum() { ShowPhotos(Observe->GetLastPhoto()); }
+
+void UEvoHUDWidget::ShowPhotos(int32 Number)
+{
+	const bool bWatching = bObserving;
+	LeaveObservation();
+	ShowBook(EEvoBookPage::Collection);
+	Book->GetCollection()->ShowPhotos(Number);
+	Book->RefreshNow();
+	bObserveAgain |= bWatching;
 }
 
 // ------------------------------------------------------------------------------------------------ Mouse
@@ -575,7 +713,7 @@ bool UEvoHUDWidget::ReadWorld(const FGeometry& Geometry, const FVector2D& Mouse,
 {
 	AEvoPlayerController* Controller = GetEvoController();
 	const UEvoSimulationSubsystem* Simulation = GetSimulation();
-	const bool bFree = Simulation && !Controller->GetSelectedPower() && !IsDialogOpen() && !BlocksPlanetAt(Mouse);
+	const bool bFree = Simulation && !Controller->GetSelectedPower() && !IsPageOpen() && !BlocksPlanetAt(Mouse);
 	HotHerd = bFree ? Marks->GetHerdAt(Mouse) : INDEX_NONE;
 	HotNews = bFree && HotHerd == INDEX_NONE ? Signs->GetHerdAt(Mouse) : INDEX_NONE;
 	if (!bFree || HotHerd != INDEX_NONE || HotNews != INDEX_NONE) { HotAnimal = INDEX_NONE; }
@@ -609,7 +747,7 @@ bool UEvoHUDWidget::ReadWorld(const FGeometry& Geometry, const FVector2D& Mouse,
 	FVector2D Body;
 	float Reach = 0.f;
 	if (!C || HotAnimal == Controller->GetSelectedCreature() || !LocateAnimal(FEvoProjector(*Controller, Geometry), HotAnimal, Body, Reach)) { return false; }
-	OutTip.Title = EvoTell::Who(*Simulation, *C);
+	OutTip.Title = FText::Format(LOCTEXT("AnimalTip", "{0} · {1}"), EvoNames::Of(HotAnimal), EvoTell::Who(*Simulation, *C));
 	const FVector2D Around(FMath::Max(Reach, 14.f), FMath::Max(Reach * 0.9f, 14.f));
 	Anchor(FBox2D(Body - Around, Body + Around));
 	return true;
@@ -675,6 +813,11 @@ void UEvoHUDWidget::UpdateTip(const FGeometry& Geometry)
 void UEvoHUDWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 {
 	Super::NativeTick(Geometry, InDeltaTime);
+	// The great moments wait for the world to be on screen, one after the other.
+	if (!IsPageOpen() && BirthPage->IsPending()) { BirthPage->Settle(); }
+	if (!IsPageOpen() && SilencePage->IsDue()) { ShowSilence(); }
+	if (bObserveAgain && !IsPageOpen() && !BirthPage->IsPending()) { if (!bObserving) { ToggleObservation(); } bObserveAgain = false; }
+	if (const AEvoPlayerController* Controller = bObserving ? GetEvoController() : nullptr) { Observe->Watch(GetMouse(), Controller->IsInputKeyDown(EKeys::RightMouseButton) || Controller->IsInputKeyDown(EKeys::MiddleMouseButton) || Controller->IsInputKeyDown(EKeys::LeftMouseButton)); }
 	UpdateNews();
 	UpdateWorld(Geometry, InDeltaTime);
 	UpdateTip(Geometry);
@@ -765,7 +908,7 @@ void UEvoHUDWidget::PlaceBeside(UEvoUserWidget* Card, const FBox2D& Zone, const 
 	TArray<FBox2D> Kept;
 	if (const FBox2D Goal = RectOf(ObjectivePanel); Goal.bIsValid) { Kept.Add(Goal.ExpandBy(12.)); }
 	for (const UEvoUserWidget* Other : TArray<const UEvoUserWidget*>{ Legend, LensKey, EdgeCard }) { if (Other->HasAppeared()) { Kept.Add(RectOf(Other).ExpandBy(12.)); } }
-	for (const UWidget* Told : TArray<const UWidget*>{ Banner, News }) { if (const FBox2D Rect = RectOf(Told); Rect.bIsValid && Rect.GetSize().Y > 1.) { Kept.Add(Rect.ExpandBy(12.)); } }
+	for (const UWidget* Told : TArray<const UWidget*>{ Banner, News, PausedPill }) { if (const FBox2D Rect = RectOf(Told); Rect.bIsValid && Rect.GetSize().Y > 1.) { Kept.Add(Rect.ExpandBy(12.)); } }
 	auto Hits = [&](const FVector2D& At) { return Kept.ContainsByPredicate([&](const FBox2D& Other) { return Other.Intersect(FBox2D(At, At + Size)); }); };
 	auto Spot = [&](bool bLeftSide)
 	{
@@ -874,8 +1017,8 @@ void UEvoHUDWidget::DrawAxis(const FEvoProjector& View, TArray<FEvoAimLine>& Lin
 
 	const FVector2D End = AxisMiddle + Way * Size * 1.06, Screen = View.GetSize();
 	const bool bReach = End.X > 40. && End.X < Screen.X - 40. && End.Y > 40. && End.Y < Screen.Y - 300.;
-	SetShown(AxisHandle, bReach, ESlateVisibility::Visible);
-	SetShown(AxisPill, bReach, ESlateVisibility::HitTestInvisible);
+	ShowAs(AxisHandle, bReach, ESlateVisibility::Visible);
+	ShowAs(AxisPill, bReach, ESlateVisibility::HitTestInvisible);
 	CastChecked<UCanvasPanelSlot>(AxisHandle->Slot)->SetPosition(End);
 	SetText(AxisText, EvoPowerWords::Degrees(Tilt));
 	// On the side where there is room before the year ahead.
@@ -901,7 +1044,7 @@ void UEvoHUDWidget::UpdateAim(const FEvoProjector& View, float InDeltaTime, TArr
 {
 	const AEvoPlayerController* Controller = GetEvoController();
 	const UEvoPowerSubsystem* Powers = GetPowers();
-	const UEvoPowerDefinition* Tool = Powers && !IsDialogOpen() && !Controller->IsPauseMenuOpen() ? Controller->GetSelectedPower() : nullptr;
+	const UEvoPowerDefinition* Tool = Powers && !IsPageOpen() && !Controller->IsPauseMenuOpen() ? Controller->GetSelectedPower() : nullptr;
 	const bool bGlobal = Tool && Tool->IsGlobalTool(), bSky = Tool && Tool->FindAction<UEvoAction_SetSky>();
 	const bool bPlaced = Tool && Controller->GetPlacedCell() != INDEX_NONE;
 	const int32 Cell = Tool && !bGlobal && Controller->HasStakes() ? Controller->GetAimCell() : INDEX_NONE;
@@ -911,7 +1054,13 @@ void UEvoHUDWidget::UpdateAim(const FEvoProjector& View, float InDeltaTime, TArr
 	LabCard->Appear(bPlaced);
 	YearCard->Appear(bSky);
 	bool bInView = true;
-	if (AEvoOrbitCameraPawn* Camera = Controller->GetCameraPawn()) { Camera->SetWholeView(bSky); }
+	if (AEvoOrbitCameraPawn* Camera = Controller->GetCameraPawn())
+	{
+		// Behind the page that names the planet, and above the tool that moves its sky.
+		const UEvoPlanetViewWidget* Whole = Book->ShowsPlanet() ? Book->GetPlanetView() : nullptr;
+		const bool bSilence = SilencePage->IsOpen() || (VerdictPage->IsOpen() && VerdictPage->ShowsPlanet());
+		Camera->SetWholeView(bSky || Whole || bSilence, bSilence ? SilencePage->WholeAltitude : Whole ? Whole->WholeAltitude : 0.f, bSilence ? SilencePage->WholeLift : Whole ? Whole->WholeLift : -1.f);
+	}
 	if (bTells && ToldStakes != Controller->GetStakesSerial())
 	{
 		ToldStakes = Controller->GetStakesSerial();
@@ -946,8 +1095,8 @@ void UEvoHUDWidget::UpdateAim(const FEvoProjector& View, float InDeltaTime, TArr
 	StakesCard->Appear(bTells && bInView);
 	if (!bSky)
 	{
-		SetShown(AxisHandle, false);
-		SetShown(AxisPill, false);
+		ShowAs(AxisHandle, false);
+		ShowAs(AxisPill, false);
 	}
 	if (bGlobal && bTells)
 	{
@@ -972,7 +1121,7 @@ void UEvoHUDWidget::UpdateAnimal(const FEvoProjector& View, float InDeltaTime, T
 		const int32 Entry = Life.Find(Selected);
 		const FText Cause = Entry != INDEX_NONE ? Simulation->GetDeathCauseName(Life.Causes[Entry]) : FText::GetEmpty();
 		const FText Who = AnimalCard->GetCreature() == Selected ? AnimalCard->GetWho() : FText::GetEmpty();
-		if (!Who.IsEmpty()) { Controller->ShowStatus(Cause.IsEmpty() ? FText::Format(LOCTEXT("AnimalDied", "{0}: this animal has just died."), Who) : FText::Format(LOCTEXT("AnimalDiedOf", "{0}: this animal has just died. Cause: {1}."), Who, Cause), 6.f); }
+		if (!Who.IsEmpty()) { Controller->ShowStatus(Cause.IsEmpty() ? FText::Format(LOCTEXT("AnimalDied", "{0} has just died."), Who) : FText::Format(LOCTEXT("AnimalDiedOf", "{0} has just died. Cause: {1}."), Who, Cause), 6.f); }
 		Controller->SelectCreature(INDEX_NONE);
 	}
 	if (const int32 Id = Animal ? Selected : INDEX_NONE; Id != INDEX_NONE && Id != Met.Id)
@@ -1009,12 +1158,12 @@ void UEvoHUDWidget::UpdateAnimal(const FEvoProjector& View, float InDeltaTime, T
 	// It has walked out of the frame: the card stays a moment at the edge, on its side. Behind the planet, it closes.
 	const float Patience = !Met.bSeen ? 8.f : bFront ? 5.f : 1.2f;
 	if (Animal && Met.Unseen > Patience && Controller->GetFollowedCreature() != Met.Id) { Controller->SelectCreature(INDEX_NONE); }
-	AnimalCard->Show(Animal && bFront && Met.bSeen && !IsDialogOpen() && !Controller->GetSelectedPower() ? Met.Id : INDEX_NONE);
+	AnimalCard->Show(Animal && bFront && Met.bSeen && !bObserving && !IsPageOpen() && !Controller->GetSelectedPower() ? Met.Id : INDEX_NONE);
 	if (!bFront) { return; }
 
 	// ---- A ring at its feet, a dot on its body, a thread to its card
 	const float Fade = AnimalCard->IsVisible() ? AnimalCard->GetRenderOpacity() : 0.f;
-	const FLinearColor Ink = UEvoUIStyle::WithAlpha(UEvoUIStyle::Get().Ivory, Animal && !IsDialogOpen() ? 1.f : Fade), Thin = UEvoUIStyle::WithAlpha(Ink, Fade);
+	const FLinearColor Ink = UEvoUIStyle::WithAlpha(UEvoUIStyle::Get().Ivory, Animal && !IsPageOpen() ? 1.f : Fade), Thin = UEvoUIStyle::WithAlpha(Ink, Fade);
 	FVector Side, Ahead;
 	Up.FindBestAxisVectors(Side, Ahead);
 	const FVector Across = FRotationMatrix(Controller->PlayerCameraManager->GetCameraRotation()).GetUnitAxis(EAxis::Y);
@@ -1190,21 +1339,21 @@ void UEvoHUDWidget::Refresh()
 	ObjectivePanel->RefreshNow();
 	const FEvoResearchState& Research = Simulation->GetResearch();
 	SetText(ResearchLabel, Simulation->IsResearchActive() ? LOCTEXT("Research", "Research") : LOCTEXT("BookLabel", "Book of the planet"));
-	SetShown(ResearchDot, Simulation->IsResearchActive() && Research.Choices > 0, ESlateVisibility::HitTestInvisible);
-	if (ComparedSpecies != INDEX_NONE) { RefreshComparison(); }
+	ShowAs(ResearchDot, Simulation->IsResearchActive() && Research.Choices > 0, ESlateVisibility::HitTestInvisible);
 	RefreshLegends();
 
-	const bool bDialog = IsDialogOpen() || Controller->IsPauseMenuOpen();
+	const bool bDialog = IsPageOpen() || Controller->IsPauseMenuOpen();
 	const FText Status = Controller->GetStatusMessage();
 	const UEvoObjectiveSubsystem* Objectives = GetObjectives();
 	const FText Hint = Objectives ? Objectives->GetActiveHint() : FText::GetEmpty();
 	SetText(StatusText, Status);
 	SetText(HintText, Hint);
-	SetShown(StatusPill, !Status.IsEmpty() && !bDialog, ESlateVisibility::HitTestInvisible);
-	SetShown(HintPill, !Hint.IsEmpty() && Status.IsEmpty() && !bDialog && !bObserving && !Tool && Controller->GetSelectedCreature() == INDEX_NONE, ESlateVisibility::HitTestInvisible);
-	SetShown(StopFrame, Simulation->IsPaused() && !bObserving, ESlateVisibility::HitTestInvisible);
+	ShowAs(StatusPill, !Status.IsEmpty() && !bDialog && !bObserving, ESlateVisibility::HitTestInvisible);
+	ShowAs(HintPill, !Hint.IsEmpty() && Status.IsEmpty() && !bDialog && !bObserving && !Tool && Controller->GetSelectedCreature() == INDEX_NONE, ESlateVisibility::HitTestInvisible);
+	ShowAs(StopFrame, Simulation->IsPaused() && !bObserving && !IsSilent(), ESlateVisibility::HitTestInvisible);
 	// An announcement takes the place of the reminder.
-	SetShown(PausedPill, Simulation->IsPaused() && !bDialog && !bObserving && !Banner->IsVisible(), ESlateVisibility::HitTestInvisible);
+	SetText(Named<UTextBlock>(TEXT("PausedKeyText")), EvoKeys::Word(TEXT("TogglePause")));
+	ShowAs(PausedPill, Simulation->IsPaused() && !bDialog && !bObserving && !Banner->IsVisible(), ESlateVisibility::HitTestInvisible);
 	Arrange();
 }
 
@@ -1212,14 +1361,14 @@ bool UEvoHUDWidget::ReadsGround() const
 {
 	// With a tool in hand, the card of the stakes speaks; beside an animal, its own.
 	const AEvoPlayerController* Controller = GetEvoController();
-	return Controller && !bObserving && !IsDialogOpen() && !Controller->GetSelectedPower() && Controller->GetSelectedCreature() == INDEX_NONE
+	return Controller && !bObserving && !IsPageOpen() && !Controller->GetSelectedPower() && Controller->GetSelectedCreature() == INDEX_NONE
 		&& (Shelf == EEvoShelf::Lenses || (Shelf == EEvoShelf::None && Controller->GetHeatmap() != 0));
 }
 
 void UEvoHUDWidget::RefreshLegends()
 {
 	const AEvoPlayerController* Controller = GetEvoController();
-	const bool bMap = Controller && Controller->GetHeatmap() != 0 && !bObserving && !IsDialogOpen();
+	const bool bMap = Controller && Controller->GetHeatmap() != 0 && !bObserving && !IsPageOpen();
 	Legend->SetSpecies(Line->GetSpecies()->GetShown());
 	Legend->Show(bMap && Shelf == EEvoShelf::Lenses);
 	LensKey->Show(bMap && Shelf != EEvoShelf::Lenses);
@@ -1234,17 +1383,31 @@ void UEvoHUDWidget::Arrange()
 	};
 	// Announcements: under the season, or at the very top when a dialog fills the middle.
 	const AEvoPlayerController* Controller = GetEvoController();
-	const bool bDialog = IsDialogOpen() || (Controller && Controller->IsPauseMenuOpen());
-	Place(Banner, IsBusy() ? 108.f : 150.f);
+	const bool bDialog = IsPageOpen() || (Controller && Controller->IsPauseMenuOpen());
+	const bool bPage = IsPageOpen();
+	const TArray<UEvoPageWidget*> Pages = GetPages();
+	UEvoPageWidget* const* Open = Pages.FindByPredicate([](const UEvoPageWidget* One) { return One->IsOpen(); });
+	Place(Banner, Open ? (*Open)->GetBannerTop() : IsBusy() ? 108.f : 150.f);
 	// Advice and answers: above the line, or above the tools.
 	const float Above = -140.f - (Shelf != EEvoShelf::None ? 114.f : 0.f);
 	const float Width = GetCachedGeometry().GetLocalSize().X;
 	// Beside the legend of a map when the screen is too narrow for both.
 	auto* Lane = CastChecked<UCanvasPanelSlot>(Banner->Slot);
 	const float Spread = (Width - float(Banner->GetDesiredSize().X)) * 0.5f;
-	Lane->SetPosition(FVector2D(Legend->HasAppeared() ? FMath::Clamp(40.f + float(Legend->GetDesiredSize().X) + 16.f - Spread, 0.f, FMath::Max(0.f, Spread - 24.f)) : 0.f, Lane->GetPosition().Y));
-	// On a narrow screen the trays and the dialogs give way to the small planet.
-	for (const UWidget* One : TArray<const UWidget*>{ Tray, FindTray, LensTray, Book, Lineage, ComparisonPanel })
+	// Over a page: above the animal, on the left.
+	if (bPage)
+	{
+		Lane->SetPosition(FVector2D(FMath::Min(0.f, (Open ? (*Open)->GetBannerLeft() : 24.f) - Spread), Lane->GetPosition().Y));
+	}
+	else { Lane->SetPosition(FVector2D(Legend->HasAppeared() ? FMath::Clamp(40.f + float(Legend->GetDesiredSize().X) + 16.f - Spread, 0.f, FMath::Max(0.f, Spread - 24.f)) : 0.f, Lane->GetPosition().Y)); }
+	// Under the goal when a long one, in a large text on a narrow screen, reaches as low as the announcement and as far as its edge.
+	if (!Open && !IsBusy() && Banner->IsVisible() && ObjectivePanel->IsVisible())
+	{
+		const FBox2D Goal = RectOf(ObjectivePanel);
+		if (Goal.bIsValid && Goal.Max.X > Spread + Lane->GetPosition().X && Goal.Max.Y > 150. - 8.) { Place(Banner, float(Goal.Max.Y) + 12.f); }
+	}
+	// On a narrow screen the trays give way to the small planet.
+	for (const UWidget* One : TArray<const UWidget*>{ Tray, FindTray, LensTray })
 	{
 		auto* Frame = CastChecked<UCanvasPanelSlot>(One->Slot);
 		const float Wide = Frame->GetAutoSize() ? float(One->GetDesiredSize().X) : float(Frame->GetSize().X);
@@ -1267,7 +1430,6 @@ void UEvoHUDWidget::Arrange()
 	NewsTop = bUnder ? FMath::Max(430.f, float(At.Y + Said.Y) + 12.f) : 430.f;
 	// Folded, at the lowest: the cards of the tools and of the animals have the whole height above it.
 	Place(News, News->IsFolded() ? GetNewsFloor() - float(News->GetDesiredSize().Y) : NewsTop);
-	Place(ObservePill, -40.f);
 	// Under the goal, however many lines it takes.
 	Place(Legend, FMath::Max(190.f, 33.f + float(ObjectivePanel->GetDesiredSize().Y)));
 }
@@ -1300,95 +1462,6 @@ FText UEvoHUDWidget::DescribeNextMilestone() const
 		: Life.Individuals < Best->Individuals ? FText::Format(LOCTEXT("MilestoneCount", "individuals {0}/{1}"), FText::AsNumber(Life.Individuals), FText::AsNumber(Best->Individuals))
 		: LOCTEXT("MilestoneNatives", "more animals must be born here");
 	return FText::Format(LOCTEXT("NextMilestone", "Next milestone · {0}\n{1}"), Best->DisplayName, Progress);
-}
-
-// ------------------------------------------------------------------------------------------------ Comparison of two populations
-
-void UEvoHUDWidget::CloseComparison()
-{
-	ComparedSpecies = INDEX_NONE;
-	ComparisonPanel->SetVisibility(ESlateVisibility::Collapsed);
-}
-
-void UEvoHUDWidget::FocusA() { if (GetEvoController()) { GetEvoController()->FocusCell(SiteA); } CloseComparison(); }
-void UEvoHUDWidget::FocusB() { if (GetEvoController()) { GetEvoController()->FocusCell(SiteB); } CloseComparison(); }
-
-void UEvoHUDWidget::RefreshComparison()
-{
-	const auto* Sim = GetSimulation();
-	const auto* Species = Sim ? Sim->FindSpecies(ComparedSpecies) : nullptr;
-	if (!Species) { CloseComparison(); return; }
-	FEvoPopulationComparison Pair;
-	const bool bReady = Sim->ComparePopulations(ComparedSpecies, Pair);
-	GoA->SetVisibility(bReady ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-	GoB->SetVisibility(GoA->GetVisibility());
-	SetText(ComparisonTitle, FText::Format(LOCTEXT("CompareSpecies", "Populations of {0}"), Species->Name));
-	if (!bReady)
-	{
-		SetText(ComparisonA, FText::GetEmpty());
-		SetText(ComparisonB, FText::GetEmpty());
-		SetText(ComparisonNotes, LOCTEXT("CompareHelp", "Select Twin colonies in the Lab and click two shores. Or find three members of this species on each of two lands, or inside and outside an experimental zone."));
-		return;
-	}
-	SiteA = Pair.A.HomeCell;
-	SiteB = Pair.B.HomeCell;
-	const float Minutes = (Sim->GetSimTime() - Pair.A.History.Start) / 60.f;
-	auto Describe = [&](const FEvoPopulationGroup& G)
-	{
-		const auto& H = G.History;
-		TArray<FText> Lines;
-		Lines.Add(FText::Format(LOCTEXT("Colony", "{0}  ·  {1} alive"), G.Place, FText::AsNumber(G.Count)));
-		if (G.Count)
-		{
-			Lines.Add(FText::Format(LOCTEXT("LocalClimate", "{0} · {1} °C · moisture {2}"), Sim->GetBiomeSet()->GetBiomeName(G.Biome),
-				FText::AsNumber(FMath::RoundToInt(G.Temperature)), FText::AsPercent(G.Humidity)));
-			Lines.Add(FText::Format(LOCTEXT("Condition", "Mean age {0} s · energy {1} · sick {2}"), FText::AsNumber(FMath::RoundToInt(G.MeanAge)), FText::AsPercent(G.EnergyRatio), FText::AsPercent(G.SickShare)));
-			Lines.Add(FText::Format(LOCTEXT("Demographics", "Generation {0} · {1} young per adult"), FText::AsNumber(FMath::RoundToInt(G.MeanGeneration)), FText::AsNumber(FMath::RoundToFloat(10.f * G.YoungPerAdult) / 10.f)));
-		}
-		if (H.Founders > 0)
-		{
-			if (H.Lived > 0.0)
-			{
-				Lines.Add(FText::Format(LOCTEXT("Experienced", "Mean exposure {0} °C · moisture {1}"),
-					FText::AsNumber(FMath::RoundToInt(H.TemperatureSeconds / H.Lived)), FText::AsPercent(H.HumiditySeconds / H.Lived)));
-			}
-			Lines.Add(FText::Format(LOCTEXT("Survival", "Founders alive {0}/{1} · deaths {2}"), FText::AsNumber(G.SurvivingFounders), FText::AsNumber(H.Founders), FText::AsNumber(H.Deaths)));
-			int32 Cause = INDEX_NONE, Peak = 0;
-			for (const auto& Item : H.DeathsByCause)
-			{
-				if (Item.Value > Peak) { Peak = Item.Value; Cause = Item.Key; }
-			}
-			if (Peak > 0)
-			{
-				Lines.Add(FText::Format(LOCTEXT("LocalMortality", "Main cause · {0} ({1})"), Sim->GetDeathCauseName(Cause), FText::AsNumber(Peak)));
-			}
-			Lines.Add(FText::Format(LOCTEXT("LocalBirths", "Births {0} · {1} per minute"), FText::AsNumber(H.Births), FText::AsNumber(FMath::RoundToFloat(10.f * H.Births / FMath::Max(Minutes, 0.001f)) / 10.f)));
-			float Sum = 0.f;
-			for (const auto& Meal : H.Meals) { Sum += Meal.Value; }
-			TArray<FText> Foods;
-			for (const auto& Meal : H.Meals)
-			{
-				if (Sum <= 0.f || Meal.Value < 0.05f * Sum) { continue; }
-				const auto* Food = Sim->GetFood(Sim->FindFood(Meal.Key));
-				Foods.Add(FText::Format(LOCTEXT("FoodShare", "{0} {1}"), Food ? Food->DisplayName : LOCTEXT("FoodHunting", "Hunting"), FText::AsPercent(Meal.Value / Sum)));
-			}
-			Lines.Add(Foods.IsEmpty() ? LOCTEXT("NoMeals", "No meals recorded yet") : FText::Join(FText::FromString(TEXT(" · ")), Foods));
-		}
-		const auto* Genome = Sim->GetGenomeConfig();
-		for (FName Id : Pair.TopGenes)
-		{
-			const int32 Gene = Genome->FindGene(Id);
-			Lines.Add(FText::Format(LOCTEXT("CompareGene", "{0}  {1}"), Genome->Genes[Gene].DisplayName, FText::AsPercent(G.Genes.Values[Gene])));
-		}
-		return FText::Join(FText::FromString(TEXT("\n")), Lines);
-	};
-	SetText(ComparisonA, Describe(Pair.A));
-	SetText(ComparisonB, Describe(Pair.B));
-	const FText Distance = Pair.A.Count && Pair.B.Count ? FText::Format(LOCTEXT("GeneDistance", "Genetic distance {0} · largest differences shown."), FText::AsNumber(Pair.Divergence))
-		: LOCTEXT("LostColony", "One or both colonies have died out.");
-	const FText Source = Pair.A.History.Founders > 0 ? FText::Format(LOCTEXT("PairNotes", "Since release ({0}) · Energy shares ≥ 5%. Offspring follow the parent giving birth, even after dispersal."), UEvoJournalSubsystem::FormatSimTime(Minutes * 60.f))
-		: LOCTEXT("LocalNotes", "Current residents. Use Twin colonies to track survival, births and diet over time.");
-	SetText(ComparisonNotes, FText::Join(FText::FromString(TEXT("\n")), TArray<FText>{ Distance, Source }));
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -1,0 +1,58 @@
+# The tree of life (step 2.4 of Docs/INTERFACE.md): one lineage in time, its filters, three forms at one scale, their numbers, a birth, a lonely species. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_tree
+wait 2
+evo.CheckUI treelayout
+# A single species.
+evo.NewGame 1000
+evo.Skip 60
+evo.Tree most words
+wait 1.8
+evo.CheckUI lifetree
+evo.CheckUI geometry
+evo.Shot ArbreSeul
+wait 0.4
+# A long game, with those who are gone.
+evo.NewGame 8919
+evo.BenchRun 70 5
+evo.Gallery close
+evo.Speed 0
+wait 1
+evo.News clear
+evo.Tree daughter
+wait 2.2
+evo.CheckUI lifetree
+evo.CheckUI geometry
+evo.CheckUI back planet
+evo.Shot Arbre
+wait 0.4
+evo.Tree same numbers
+wait 0.8
+evo.CheckUI lifetree
+evo.CheckUI geometry
+evo.Shot ArbreChiffres
+wait 0.4
+evo.CheckUI reference
+evo.Tree same words gone
+wait 2
+evo.CheckUI lifetree
+evo.Shot ArbreDisparues
+wait 0.4
+evo.Tree extinct all
+wait 2
+evo.CheckUI lifetree
+evo.CheckUI geometry
+evo.Shot ArbreDisparue
+wait 0.4
+# Its page, and back to the tree.
+evo.Click LineagePage.PageButton
+wait 1
+evo.CheckUI kind
+evo.CheckUI back page
+evo.Press Escape
+wait 0.8
+evo.CheckUI lifetree
+evo.Press Escape
+wait 0.6
+evo.CheckUI nopage
+evo.CheckUI geometry
+evo.Quit

@@ -15,6 +15,8 @@
 #include "Core/EvoOrbitCameraPawn.h"
 #include "Core/EvoPlayerController.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoBirthPageWidget.h"
+#include "UI/EvoObserveWidget.h"
 #include "Planet/EvoSkyEnvironment.h"
 #include "Planet/EvoVegetationComponent.h"
 #include "Planet/EvoGroundCoverComponent.h"
@@ -239,7 +241,10 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoGalleryCommand(TEXT("evo.Gallery"
 		if (!Simulation || !Controller || !Controller->GetHUDWidget()) { return; }
 		if (Args.IsValidIndex(0) && Args[0].Equals(TEXT("close"), ESearchCase::IgnoreCase))
 		{
-			Controller->GetHUDWidget()->CloseDialog();
+			// Whatever led to it: the world again, and nobody waits any more.
+			Controller->GetHUDWidget()->GetBirthPage()->Forget();
+			if (Controller->GetHUDWidget()->IsPageOpen()) { Controller->GetHUDWidget()->ClosePages(); }
+			else { Controller->GetHUDWidget()->CloseDialog(); }
 			return;
 		}
 		int32 SpeciesId = Args.IsValidIndex(0) && Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : INDEX_NONE;
@@ -514,8 +519,9 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoUntilSplitCommand(TEXT("evo.Until
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
-		const int64 Kind = Args.IsEmpty() ? INDEX_NONE : StaticEnum<EEvoSplitKind>()->GetValueByNameString(Args[0]);
-		if (!Sim || Kind == INDEX_NONE) { UE_LOG(LogEvolution, Warning, TEXT("evo.UntilSplit: unknown kind")); return; }
+		const bool bAny = !Args.IsEmpty() && Args[0] == TEXT("Any");
+		const int64 Kind = Args.IsEmpty() || bAny ? INDEX_NONE : StaticEnum<EEvoSplitKind>()->GetValueByNameString(Args[0]);
+		if (!Sim || (Kind == INDEX_NONE && !bAny)) { UE_LOG(LogEvolution, Warning, TEXT("evo.UntilSplit: unknown kind")); return; }
 		const int32 Minutes = FMath::CeilToInt(ArgFloat(Args, 1, 90.f));
 		const int32 PredatorMinute = FMath::RoundToInt(ArgFloat(Args, 2, 0.f));
 		const int32 Known = Sim->GetAllSpecies().Num();
@@ -535,7 +541,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoUntilSplitCommand(TEXT("evo.Until
 				for (int32 Id = Known; Id < Sim->GetAllSpecies().Num(); ++Id)
 				{
 					const FEvoSpecies& S = Sim->GetAllSpecies()[Id];
-					if (static_cast<int64>(S.SplitKind) != Kind) { continue; }
+					if (bAny ? S.ParentSpeciesId == INDEX_NONE : static_cast<int64>(S.SplitKind) != Kind) { continue; }
 					const FEvoSpecies* Parent = Sim->FindSpecies(S.ParentSpeciesId);
 					UE_LOG(LogEvolution, Display, TEXT("evo.UntilSplit: %s (id %d) from %s at %.1fs"), *S.Name.ToString(), S.Id,
 						Parent ? *Parent->Name.ToString() : TEXT("-"), Sim->GetSimTime());
@@ -831,7 +837,12 @@ TStatId UEvoDevSubsystem::GetStatId() const
 
 void UEvoDevSubsystem::Deinitialize()
 {
-	if (bCarryScript && CarriedLines.IsEmpty()) { for (int32 I = ScriptLine; I < ScriptLines.Num(); ++I) { CarriedLines.Add(ScriptLines[I]); } }
+	if (bCarryScript && CarriedLines.IsEmpty())
+	{
+		// What is left of a wait goes on in the next world: the journey takes its time out of it.
+		if (ScriptWait > 0.f && ScriptLine < ScriptLines.Num()) { CarriedLines.Add(FString::Printf(TEXT("wait %.2f"), ScriptWait)); }
+		for (int32 I = ScriptLine; I < ScriptLines.Num(); ++I) { CarriedLines.Add(ScriptLines[I]); }
+	}
 	Super::Deinitialize();
 }
 
@@ -849,7 +860,11 @@ void UEvoDevSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 
 	FString ScriptPath;
-	if (!bScriptLoaded && FParse::Value(FCommandLine::Get(), TEXT("EvoScript="), ScriptPath))
+	// -EvoPlay=: the same commands in the game of a player (former saves copied, moments kept by themselves and when it closes), but only in a folder of its own
+	// (-UserDir=, Tools/PlayCopy.ps1): never on the saves of the real one.
+	FString Apart;
+	const bool bPlay = FParse::Value(FCommandLine::Get(), TEXT("EvoPlay="), ScriptPath) && FParse::Value(FCommandLine::Get(), TEXT("UserDir="), Apart) && !Apart.IsEmpty();
+	if (!bScriptLoaded && (bPlay || FParse::Value(FCommandLine::Get(), TEXT("EvoScript="), ScriptPath)))
 	{
 		bScriptLoaded = true;
 		FString Content;
@@ -942,18 +957,19 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoCellInfoCommand(TEXT("evo.CellInf
 		UE_LOG(LogEvolution, Display, TEXT("evo.CellInfo %d: %s"), Cell, *EvoPlace::Describe(*Simulation, Cell).ToString());
 	}));
 
-static FAutoConsoleCommandWithWorldAndArgs GEvoTestCameraCommand(TEXT("evo.TestCamera"), TEXT("evo.TestCamera [seconds]: simulate rendered while the camera tours the planet (far, close, follow, heatmaps), then compare with a headless replay of the same steps"),
+static FAutoConsoleCommandWithWorldAndArgs GEvoTestCameraCommand(TEXT("evo.TestCamera"), TEXT("evo.TestCamera [seconds] [photo]: simulate rendered while the camera tours the planet (far, close, follow, heatmaps), then compare with a headless replay of the same steps"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		if (UEvoDevSubsystem* Dev = World ? World->GetSubsystem<UEvoDevSubsystem>() : nullptr)
 		{
-			Dev->StartCameraTest(EvoDevPrivate::ArgFloat(Args, 0, 60.f));
+			Dev->StartCameraTest(EvoDevPrivate::ArgFloat(Args, 0, 60.f), Args.Contains(TEXT("photo")));
 		}
 	}));
 #endif
 
-void UEvoDevSubsystem::StartCameraTest(float Seconds)
+void UEvoDevSubsystem::StartCameraTest(float Seconds, bool bPhoto)
 {
+	bCameraPhoto = bPhoto;
 	UEvoSimulationSubsystem* Sim = GetWorld()->GetSubsystem<UEvoSimulationSubsystem>();
 	if (!Sim || !Sim->HasWorld() || !Sim->GetLevel())
 	{
@@ -1018,6 +1034,14 @@ void UEvoDevSubsystem::TickCameraTest(float DeltaTime)
 	if (!Camera || !Planet || Sim->GetCreatures().IsEmpty())
 	{
 		return;
+	}
+	// Watching without the interface: another hour of the light at each move, and a photograph now and then.
+	const AEvoPlayerController* Player = bCameraPhoto ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
+	if (UEvoHUDWidget* HUD = Player ? Player->GetHUDWidget() : nullptr)
+	{
+		if (!HUD->IsObserving() && !HUD->IsPageOpen()) { HUD->ToggleObservation(); }
+		HUD->GetObserve()->SetHour(float((CameraTestMoves * 5) % 24));
+		if (CameraTestMoves % 3 == 1) { HUD->GetObserve()->Shoot(); }
 	}
 	// Far orbit, close-up on a creature, following one, heatmaps: every view the player can take.
 	const TArray<FEvoCreature>& Creatures = Sim->GetCreatures();

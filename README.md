@@ -9,14 +9,15 @@ se séparent en nouvelles espèces, chassent ou se font chasser.
 
 ## Commencer une partie
 
-Dans **Nouvelle partie**, choisissez une planète générée, une plaine ou un océan. La graine
-permet de retrouver le même terrain. Vous pouvez commencer avec des herbivores si le monde
-offre des terres, ou partir d’un monde sans vie et introduire vous-même les premières espèces.
-L’option **Évolution libre** donne accès aux gènes et aux outils dès le départ.
+Dans **Nouvelle planète**, choisissez un monde de départ (mer intérieure, grandes plaines, archipel, calotte ou océan),
+puis changez son eau, sa chaleur et son relief : la planète se transforme sous vos yeux et se tourne à la souris.
+**Au hasard** en donne une autre. **Partager ce monde** donne un code court qui rend exactement la même planète.
+On peut commencer avec les premiers herbivores, ou sans personne, et choisir l'**Évolution libre**, où tout est ouvert
+dès le départ.
 
-Dans le livre, page **Partie**, **Garder cette planète comme modèle** conserve le relief, le niveau de la
-mer, le climat et le sol. Retrouvez ce modèle dans **Nouvelle partie** avec **Repartir de ce monde**
-pour essayer un nouveau peuplement. **Continuer** reprend la partie sauvegardée.
+Dans le livre, page **Votre planète**, **Garder cette planète comme modèle** conserve le relief, le niveau de la
+mer, le climat et le sol. Ce modèle rejoint ensuite les mondes de départ de **Nouvelle planète**.
+**Reprendre**, dans le menu principal, rend la planète quittée, qui vit derrière lui.
 
 ## Le principe
 
@@ -113,8 +114,9 @@ Une population devient une **espèce fille** quand trois conditions sont réunie
 divergé, elle ne se reproduit plus avec le reste de son espèce et son corps, son climat ou sa niche
 l'en distinguent. Le jeu dit comment elle est née : une montagne, une île, deux climats, une vie dans
 les arbres plutôt qu'au sol, ou des préférences de reproduction qui ont divergé. À sa naissance, le temps ralentit et
-la caméra rejoint la population. La galerie compare alors la nouvelle espèce à son espèce mère et
-propose un nom, que vous pouvez changer dans la page de l'espèce.
+la caméra rejoint le premier de la lignée. **Faire connaissance** le montre en grand, à côté de sa mère, avec ce qui les
+sépare en trois idées. C'est là que vous choisissez son nom : le jeu en propose un, **Un autre** en tire un nouveau, Entrée
+valide et le temps repart. Vous pourrez toujours le changer dans la page de l'espèce.
 
 **La galerie des ancêtres** s'ouvre depuis la page de l'espèce, dans le Codex, et se ferme avec Échap. Elle montre l'arbre des espèces, où une croix marque les espèces éteintes. Trois
 portraits y figurent : l'ancêtre originel ou une espèce fixée comme référence, une forme
@@ -157,9 +159,9 @@ réelles.
    questions toutes prêtes (« Survivent-ils au froid ? », « Et sans chasseurs ? »), ou vos propres réglages.
    Laissez la seconde rive intacte. Les animaux restent libres de partir. Les durées suivent le temps de
    la planète.
-4. Reprenez à ×1 ou ×10. Observez la végétation, puis ouvrez la page de l’espèce dans le **Codex** et
-   **Comparer deux populations**. **Voir A** et **Voir B** ramènent la caméra aux sites de départ. Comparez
-   les repas, les décès, les naissances et les gènes. Une différence entre les groupes peut aussi venir
+4. Reprenez à ×1 ou ×10. Observez la végétation, puis ouvrez la fiche de l’espèce et **Comparer** : une phrase
+   dit qui gagne, et les lignes vont du plus grand écart au plus petit. **Voir A** et **Voir B** mènent à ceux
+   qui vivent là. **Garder ce résultat** l’écrit dans la chronique. Une différence entre les groupes peut aussi venir
    du hasard. Un nouveau lâcher remplace le suivi précédent et laisse les animaux sur la planète.
 
 La lentille **Potentiels** montre où la vie trouverait de la place. Survolez un lieu pour lire ce que vaut
@@ -187,8 +189,23 @@ une carte au bord de l’écran compte ceux qui sont hors de vue. Un second clic
 tous les troupeaux : un clic y conduit la caméra. Un portrait cerclé de braise signale une espèce en danger.
 
 **Rencontrer un animal.** Un clic sur un animal ouvre sa carte, reliée à lui par un fil : ce qu’il veut, ce qui
-lui manque, qui l’entoure. **En savoir plus** mène à sa fiche de vie, **Suivre** ou un double clic attache la
-caméra à ses pas.
+lui manque, qui l’entoure. **Suivre** ou un double clic attache la caméra à ses pas.
+
+**Sa fiche.** Chaque animal a un nom. **En savoir plus** ouvre sa fiche : sa vie jusqu’ici, son corps comparé aux
+siens et le prix de chaque atout, sa famille sur trois générations, les terres où il pourrait vivre. Un clic sur un
+proche passe à l’autre fiche. **Montrer les chiffres** donne le détail, jusqu’au dernier gène.
+
+**La page d’une espèce.** **Fiche**, à côté des repères d’une espèce, ouvre sa page : leur nombre au fil des ans et les
+grands moments de leur histoire, ce qui pèse sur eux, ce qu’ils mangent, ce qui a changé depuis le premier jour. Le crayon
+change leur nom ; **Les trouver** mène au troupeau.
+
+**L’arbre de la vie.** **Leur lignée** montre toute la famille couchée dans le temps : une branche par espèce, épaisse
+selon leur nombre, coupée là où le dernier est mort. En dessous, trois animaux à la même échelle disent comment ils
+ont changé.
+
+**Comparer deux populations.** **Comparer** met face à face deux populations d’une espèce : colonies jumelles du laboratoire, deux terres,
+ou une zone d’essai et ses environs. Une phrase dit qui gagne, puis les lignes vont du plus grand écart au plus petit.
+S’il n’y a qu’une population, la page propose de poser des colonies jumelles.
 
 **Les lentilles.** 37 cartes en quatre familles colorent la planète : terrain, à manger, animaux, air.
 La légende donne les bornes de l’échelle et, pour la température ou l’humidité, ce que chaque espèce
@@ -201,24 +218,38 @@ migration, une fièvre ou un nouveau menu se lisent à droite ; le reste passe s
 là où elle a lieu, et un clic y mène. **Pourquoi ?** ouvre sa page dans la chronique.
 
 **Arrêter le temps.** Espace arrête le temps et rien d’autre : on peut regarder, viser et agir, et un fin
-liseré le rappelle. Échap fige tout et ouvre le menu : garder la partie, reprendre la dernière sauvegarde,
-retrouver le monde d’**avant la transformation**, recommencer. Rien ne se perd sans qu’une question le dise.
-La taille du texte et la pause aux grands événements s’y règlent aussi. **P** cache l’interface pour observer.
+liseré le rappelle. Échap fige tout et ouvre le menu : garder la partie, **Mes planètes**, recommencer.
+
+**Observer et photographier.** **P** ne laisse que la planète. Choisissez un cadre, l’heure de la lumière, arrêtez le temps ou non, et
+appuyez sur le déclencheur (ou Entrée) : l’image est gardée sans interface, avec une carte postale au nom de l’animal, prête à envoyer.
+Sans la souris, tout s’efface en trois secondes. L’heure choisie n’éclaire que la photo : la vie de la planète n’en sait rien.
+**Mes photos**, dans la collection, les garde toutes, avec un clic vers l’animal ou vers sa planète ; sa fiche montre les siennes.
+Le dossier `Saved/Photos` contient les cartes postales.
+
+**Options.** Depuis le menu ou la pause : qualité de l’image et images par seconde, touches et vitesse de la souris, langue, sauvegarde automatique,
+annonces, taille du texte, couleurs des espèces pour les daltoniens, mouvements réduits, contraste. Chaque choix se voit aussitôt.
+
+**Mes planètes.** Chaque partie est une planète, avec son nom, son âge et ses habitants ; en commencer une n’en
+efface aucune. Une frise permet de remonter le temps : le premier jour, la naissance d’une espèce, la veille du
+grand froid, le monde d’avant une transformation. Revenir en arrière garde d’abord le monde que l’on quitte.
+Une planète supprimée peut être remise pendant trente jours.
 
 ## Le livre de la planète
 
-- **Recherche** montre l’arbre entier, les prérequis et les paliers de population et de diversité.
-  Chaque palier accorde un choix. Les autres branches restent accessibles aux paliers suivants.
-  Un nœud augmente la capacité d’accueil et peut ouvrir un outil d’édition ou rendre un gène
-  possible pour les prochaines naissances. Son apparition dépend des mutations.
-- **Chronique** retrouve les interventions, leurs suites observées, les premières historiques
-  et les ères. Les entrées situées permettent de revenir sur la planète au lieu de l’événement.
-- **Codex** rassemble les espèces vivantes et éteintes, leur histoire et leurs spécimens
-  remarquables. **Fiche**, à côté des repères d’une espèce, ouvre sa page.
-- **Fiche de vie** suit un individu, ses besoins, son activité, sa famille et l’origine de ses
-  gènes quand elle est connue. Choisissez **Résumé**, **Détail** ou **Expert**.
-- **Partie** réunit le bilan du monde, le suivi du défi en cours et les records associés à la
-  graine et au mode de jeu.
+- **Recherche** montre toutes les pistes à la fois : quatre branches autour d’un tronc, et sur l’horizon ce
+  que la planète offre d’elle-même. Un clic sur une piste dit ce qu’elle apporte, pourquoi elle servirait ici
+  aujourd’hui, et ce qu’elle coûte. Chaque palier de population ou de diversité accorde un choix : trois idées
+  pour cette planète, l’arbre entier à un clic, et **Plus tard** si vous préférez attendre. Une piste
+  augmente la capacité d’accueil, peut ouvrir un outil, ou rend un gène possible pour les prochaines naissances :
+  son apparition dépend du hasard, et le portrait du premier qui l’a prend alors la place du signe.
+- **Chronique** raconte toute l’histoire d’un regard : une colline par espèce, les ères, et les moments qui ont
+  compté. Un clic sur l’un de vos gestes dit ce qu’il a fait aussitôt, ce qui a suivi, et si le lien est sûr,
+  probable, ou peut-être un hasard. **Voir l’endroit** y mène.
+- **Collection** donne une vitrine à chaque espèce, vivante ou disparue ; chacune ouvre sa page. Les vitrines vides
+  portent l’indice de ce qui n’est pas encore arrivé ici. À côté, les héros de la planète et ses premières fois.
+- **Votre planète** la montre de loin, avec son nom (le même pour tous ceux qui jouent cette graine), vos buts, et
+  les parties déjà jouées ici : leur chemin de recherche, leurs chiffres. On peut y garder ce monde comme modèle,
+  ou recommencer depuis le premier jour.
 
 ## Ce que vous pouvez observer
 
@@ -241,9 +272,13 @@ La taille du texte et la pause aux grands événements s’y règlent aussi. **P
 Le directeur d'évolution propose aussi des défis facultatifs selon les habitats, les espèces
 et les événements de la partie. Il signale les occasions et les dangers sans modifier les gènes.
 
-Le menu **Nouvelle partie** propose aussi **L’archipel**, **Le long hiver** et **Le dernier refuge**.
+La page **Défis** du menu propose **Le long hiver**, **L’archipel** et **Le dernier refuge**, avec leur record à battre.
 Leurs objectifs, restrictions, coûts et éventuels plafonds de recherche
-s’affichent avant le départ. Consultez **Partie** pour le résultat et les records par graine.
+s’affichent avant le départ. À la fin, un seul chiffre dit s’il est gagné, une phrase ce qui a manqué, et **Revoir le
+tournant** ouvre la chronique au moment où tout s’est joué. Réessayer ou continuer librement est à un clic.
+
+**Quand le dernier animal meurt**, la planète se tait. Le jeu nomme le dernier, montre la chute de sa première cause à la
+fin, et laisse toujours une porte : revenir à un moment gardé avant elle, semer une vie nouvelle, ou recommencer ici.
 
 ## Commandes
 
@@ -253,20 +288,24 @@ s’affichent avant le départ. Consultez **Partie** pour le résultat et les re
 | Zoomer | molette |
 | Ouvrir une famille d’outils, puis prendre un outil | 1 à 6, puis 1 à 0 |
 | Utiliser l’outil | clic gauche (maintenu pour les pinceaux) |
-| Rencontrer un animal, le suivre | clic, double clic |
+| Rencontrer un animal, le suivre | clic, double clic ou F |
+| Ouvrir le livre de la planète | L |
 | Espèce allumée : troupeau suivant | second clic sur le portrait, ou Tab |
 | Lentille suivante | H |
 | Annuler un trait de relief, le rétablir | Ctrl+Z, Ctrl+Maj+Z |
 | Prélever une altitude (Aplanir) | Alt+clic |
 | Arrêter le temps, changer de vitesse | Espace, + / - |
 | Observer sans interface | P |
+| Prendre une photo, en observant | Entrée |
 | Fermer ce qui est ouvert, poser l’outil, puis ouvrir la pause | Échap |
+
+Les touches se changent dans les options, sauf Échap, les chiffres et les flèches.
 
 ## Autres fonctionnalités
 
-- Sauvegarde, chargement et sauvegarde automatique.
+- Plusieurs planètes gardées, chacune avec ses moments ; sauvegarde automatique, sans à-coup.
 - Menu principal, et pause qui fige vraiment tout.
-- Jeu en français et en anglais.
+- Jeu en français et en anglais ; options d’image, de touches, de jeu et de lecture.
 - Cycle jour/nuit, nuages, atmosphère, mer translucide.
 
 ## Modifier le jeu sans toucher au code

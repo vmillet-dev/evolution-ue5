@@ -183,12 +183,16 @@ void UEvoPlanetTerrainComponent::TickComponent(float DeltaTime, ELevelTick TickT
 
 	if (BuiltWorldGeneration != Simulation->GetWorldGeneration())
 	{
-		ClearAllMeshSections();
-		Chunks.Reset();
-		Chunks.SetNum(FEvoHexGrid::NumChunks);
+		// Another planet of as many cells: the sections stay, their vertices move.
+		if (Chunks.Num() != FEvoHexGrid::NumChunks || CellFirstVertex.Num() != Grid.Num())
+		{
+			ClearAllMeshSections();
+			Chunks.Reset();
+			Chunks.SetNum(FEvoHexGrid::NumChunks);
+			CellFirstVertex.Reset();
+		}
 		BuiltChunkVersions.Init(INDEX_NONE, FEvoHexGrid::NumChunks);
 		PreviousCellRadius.Reset();
-		CellFirstVertex.Reset();
 		BuiltWorldGeneration = Simulation->GetWorldGeneration();
 	}
 
@@ -210,7 +214,7 @@ void UEvoPlanetTerrainComponent::TickComponent(float DeltaTime, ELevelTick TickT
 		{
 			CellFirstVertex.Init(INDEX_NONE, Grid.Num());
 		}
-		ParallelFor(DirtyChunks.Num(), [&](int32 Index) { BuildChunkGeometry(DirtyChunks[Index], Grid); });
+		BuildChunks(DirtyChunks, Grid);
 		bColorsDirty = true;
 	}
 
@@ -237,6 +241,16 @@ void UEvoPlanetTerrainComponent::TickComponent(float DeltaTime, ELevelTick TickT
 	}
 }
 
+FEvoTerrainSurfaceSettings UEvoPlanetTerrainComponent::GetSurfaceSettings() const
+{
+	FEvoTerrainSurfaceSettings Settings;
+	Settings.SmoothRadius = SmoothRadius;
+	Settings.DetailAmplitude = DetailAmplitude;
+	Settings.DetailFrequency = DetailFrequency;
+	Settings.MountainDetail = MountainDetail;
+	return Settings;
+}
+
 void UEvoPlanetTerrainComponent::RebuildSurface(const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes, TArray<int32>* OutDirtyChunks)
 {
 	const AEvoPlanet* Planet = GetPlanet();
@@ -246,12 +260,7 @@ void UEvoPlanetTerrainComponent::RebuildSurface(const FEvoHexGrid& Grid, TConstA
 	{
 		CellRadius[Cell] = Planet->AltitudeToRadius(Altitudes[Cell]);
 	}
-	FEvoTerrainSurfaceSettings Settings;
-	Settings.SmoothRadius = SmoothRadius;
-	Settings.DetailAmplitude = DetailAmplitude;
-	Settings.DetailFrequency = DetailFrequency;
-	Settings.MountainDetail = MountainDetail;
-	Surface.Build(Grid, CellRadius, Planet->PlanetRadius, Planet->AltitudeToRadius(0.f), Planet->PlanetRadius * Planet->ReliefHeight, Planet->GetWaterRadius(), Settings);
+	Surface.Build(Grid, CellRadius, Planet->PlanetRadius, Planet->AltitudeToRadius(0.f), Planet->PlanetRadius * Planet->ReliefHeight, Planet->GetWaterRadius(), GetSurfaceSettings());
 
 	if (OutDirtyChunks)
 	{
@@ -288,83 +297,105 @@ void UEvoPlanetTerrainComponent::RebuildSurface(const FEvoHexGrid& Grid, TConstA
 	}
 }
 
-void UEvoPlanetTerrainComponent::BuildChunkGeometry(int32 Chunk, const FEvoHexGrid& Grid)
+void UEvoPlanetTerrainComponent::BuildChunks(TConstArrayView<int32> Dirty, const FEvoHexGrid& Grid)
 {
-	FChunkMesh& Mesh = Chunks[Chunk];
-	Mesh.Positions.Reset();
-	Mesh.Normals.Reset();
-	Mesh.UVs.Reset();
-	Mesh.Triangles.Reset();
-	Mesh.VertexCells.Reset();
-	Mesh.VertexWeights.Reset();
-
-	const int32 N = FMath::Clamp(CellSubdivisions, 1, 8);
-	Mesh.Subdivisions = N;
+	const int32 N = FMath::Clamp(CellSubdivisions, 1, 8), PerFan = (N + 1) * (N + 2) / 2;
 	const float NormalStep = Grid.GetMeanCellAngle() * 0.5f / N * 0.5f;
-	const int32 PerFan = (N + 1) * (N + 2) / 2;
-	TArray<int32, TInlineAllocator<64>> Row;	// first vertex index of each row
+	constexpr int32 GroupSize = 16;
+	struct FGroup { int32 Chunk, From, To, Vertex, Index; };
+	TArray<FGroup> Groups;
 
-	for (const int32 Cell : Grid.GetChunkCells(Chunk))
+	// Where each cell writes: its fans follow those of the cells before it.
+	for (const int32 Chunk : Dirty)
 	{
-		const FVector3f DirC = Grid.GetCellCenter(Cell);
-		const TConstArrayView<int32> Corners = Grid.GetCellCorners(Cell);
-		const int32 Count = Corners.Num();
-		Mesh.Positions.Reserve(Mesh.Positions.Num() + Count * PerFan);
-		if (CellFirstVertex.IsValidIndex(Cell))
+		FChunkMesh& Mesh = Chunks[Chunk];
+		Mesh.Subdivisions = N;
+		const TConstArrayView<int32> Cells = Grid.GetChunkCells(Chunk);
+		int32 Vertices = 0, Indices = 0;
+		for (int32 I = 0; I < Cells.Num(); ++I)
 		{
-			CellFirstVertex[Cell] = Mesh.Positions.Num();	// each chunk writes only its own cells
+			if (I % GroupSize == 0) { Groups.Add({ Chunk, I, FMath::Min(I + GroupSize, Cells.Num()), Vertices, Indices }); }
+			if (CellFirstVertex.IsValidIndex(Cells[I])) { CellFirstVertex[Cells[I]] = Vertices; }
+			const int32 Count = Grid.GetCellCorners(Cells[I]).Num();
+			Vertices += Count * PerFan;
+			Indices += Count * N * N * 3;
 		}
+		Mesh.Positions.SetNumUninitialized(Vertices);
+		Mesh.Normals.SetNumUninitialized(Vertices);
+		Mesh.UVs.SetNumUninitialized(Vertices);
+		Mesh.VertexCells.SetNumUninitialized(Vertices);
+		Mesh.VertexWeights.SetNumUninitialized(Vertices);
+		Mesh.Triangles.SetNumUninitialized(Indices);
+		Mesh.Colors.SetNumZeroed(Vertices);
+		Mesh.bGeometryChanged = true;
+	}
 
-		for (int32 K = 0; K < Count; ++K)
+	ParallelFor(Groups.Num(), [&](int32 G)
+	{
+		const FGroup& Group = Groups[G];
+		FChunkMesh& Mesh = Chunks[Group.Chunk];
+		const TConstArrayView<int32> ChunkCells = Grid.GetChunkCells(Group.Chunk);
+		int32 Vertex = Group.Vertex, Index = Group.Index;
+		TArray<int32, TInlineAllocator<16>> Row;	// first vertex of each row
+		for (int32 I = Group.From; I < Group.To; ++I)
 		{
-			const FVector3f DirA = Grid.GetCorner(Corners[K]);
-			const FVector3f DirB = Grid.GetCorner(Corners[(K + 1) % Count]);
-			// Unreal front faces: the geometric cross product points away from the viewer.
-			const bool bFlip = FVector3f::DotProduct(FVector3f::CrossProduct(DirA - DirC, DirB - DirC), DirC) > 0.f;
+			const int32 Cell = ChunkCells[I];
+			const FVector3f DirC = Grid.GetCellCenter(Cell);
+			const TConstArrayView<int32> Corners = Grid.GetCellCorners(Cell);
+			const int32 Count = Corners.Num();
+			for (int32 K = 0; K < Count; ++K)
+			{
+				const FVector3f DirA = Grid.GetCorner(Corners[K]);
+				const FVector3f DirB = Grid.GetCorner(Corners[(K + 1) % Count]);
+				// Unreal front faces: the geometric cross product points away from the viewer.
+				const bool bFlip = FVector3f::DotProduct(FVector3f::CrossProduct(DirA - DirC, DirB - DirC), DirC) > 0.f;
 
-			// Rows from the centre (a = 0) to the cell edge (a = N); b walks from corner A to corner B.
-			Row.Reset();
-			for (int32 A = 0; A <= N; ++A)
-			{
-				Row.Add(Mesh.Positions.Num());
-				for (int32 B = 0; B <= A; ++B)
+				// Rows from the centre (a = 0) to the cell edge (a = N); b walks from corner A to corner B.
+				Row.Reset();
+				for (int32 A = 0; A <= N; ++A)
 				{
-					const float WC = float(N - A) / N;
-					const float WA = float(A - B) / N;
-					const float WB = float(B) / N;
-					const FVector3f Dir = (DirC * WC + DirA * WA + DirB * WB).GetSafeNormal();
-					const float Radius = Surface.Evaluate(Dir, Cell);
-					Mesh.Positions.Add(FVector(Dir * Radius));
-					Mesh.Normals.Add(FVector(Surface.EvaluateNormal(Dir, Cell, Radius, NormalStep)));
-					Mesh.UVs.Add(FVector2D(1.f - WC, 0.f));
-					FIntVector Cells;
-					FVector3f Weights;
-					Surface.TopWeights(Dir, Cell, Cells, Weights);
-					Mesh.VertexCells.Add(Cells);
-					Mesh.VertexWeights.Add(Weights);
-				}
-			}
-			auto AddTriangle = [&Mesh, bFlip](int32 I0, int32 I1, int32 I2)
-			{
-				Mesh.Triangles.Add(I0);
-				Mesh.Triangles.Add(bFlip ? I2 : I1);
-				Mesh.Triangles.Add(bFlip ? I1 : I2);
-			};
-			for (int32 A = 0; A < N; ++A)
-			{
-				for (int32 B = 0; B <= A; ++B)
-				{
-					AddTriangle(Row[A] + B, Row[A + 1] + B, Row[A + 1] + B + 1);
-					if (B < A)
+					Row.Add(Vertex);
+					for (int32 B = 0; B <= A; ++B, ++Vertex)
 					{
-						AddTriangle(Row[A] + B, Row[A + 1] + B + 1, Row[A] + B + 1);
+						const float WC = float(N - A) / N;
+						const float WA = float(A - B) / N;
+						const float WB = float(B) / N;
+						const FVector3f Dir = (DirC * WC + DirA * WA + DirB * WB).GetSafeNormal();
+						const float Radius = Surface.Evaluate(Dir, Cell);
+						Mesh.Positions[Vertex] = FVector(Dir * Radius);
+						Mesh.Normals[Vertex] = FVector(Surface.EvaluateNormal(Dir, Cell, Radius, NormalStep));
+						Mesh.UVs[Vertex] = FVector2D(1.f - WC, 0.f);
+						Surface.TopWeights(Dir, Cell, Mesh.VertexCells[Vertex], Mesh.VertexWeights[Vertex]);
+					}
+				}
+				auto AddTriangle = [&Mesh, &Index, bFlip](int32 I0, int32 I1, int32 I2)
+				{
+					Mesh.Triangles[Index++] = I0;
+					Mesh.Triangles[Index++] = bFlip ? I2 : I1;
+					Mesh.Triangles[Index++] = bFlip ? I1 : I2;
+				};
+				for (int32 A = 0; A < N; ++A)
+				{
+					for (int32 B = 0; B <= A; ++B)
+					{
+						AddTriangle(Row[A] + B, Row[A + 1] + B, Row[A + 1] + B + 1);
+						if (B < A)
+						{
+							AddTriangle(Row[A] + B, Row[A + 1] + B + 1, Row[A] + B + 1);
+						}
 					}
 				}
 			}
 		}
-	}
-	Mesh.Colors.SetNumZeroed(Mesh.Positions.Num());
-	Mesh.bGeometryChanged = true;
+	});
+}
+
+uint32 UEvoPlanetTerrainComponent::GetGeometryPrint() const
+{
+	uint32 Out = 0;
+	auto Add = [&Out](const auto& Values) { Out = FCrc::MemCrc32(Values.GetData(), Values.Num() * Values.GetTypeSize(), Out); };
+	for (const FChunkMesh& Mesh : Chunks) { Add(Mesh.Positions); Add(Mesh.Normals); Add(Mesh.UVs); Add(Mesh.Triangles); Add(Mesh.VertexCells); Add(Mesh.VertexWeights); }
+	return Out;
 }
 
 FLinearColor UEvoPlanetTerrainComponent::GetNaturalGround(const UEvoSimulationSubsystem& Simulation, int32 Cell, float& OutSnow) const
@@ -644,7 +675,9 @@ void UEvoPlanetTerrainComponent::BuildPreview(const FEvoHexGrid& Grid, TConstArr
 
 	RebuildSurface(Grid, Altitudes, nullptr);
 	CellFirstVertex.Init(INDEX_NONE, Grid.Num());
-	ParallelFor(FEvoHexGrid::NumChunks, [&](int32 Chunk) { BuildChunkGeometry(Chunk, Grid); });
+	TArray<int32> All;
+	for (int32 Chunk = 0; Chunk < FEvoHexGrid::NumChunks; ++Chunk) { All.Add(Chunk); }
+	BuildChunks(All, Grid);
 
 	// Simple altitude / latitude colouring: enough to judge the relief in the editor.
 	const UEvoBiomeSet* BiomeSet = GetDefault<UEvoBiomeSet>();

@@ -1,0 +1,6 @@
+# What the planet behind the main menu costs, as a player (Tools\PlayCopy.ps1 -Map /Game/Maps/L_MainMenu).
+wait 9
+evo.CheckMenu menu
+evo.Shot Player_Menu
+wait 1
+evo.Quit

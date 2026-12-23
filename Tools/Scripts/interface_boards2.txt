@@ -1,0 +1,62 @@
+# One capture per board of the second lot (sheets, tree of life, comparison), in the same world (step 2.6 of Docs/INTERFACE.md). Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_boards2
+wait 2
+evo.AutoPause 0
+evo.NewGame 8919
+evo.BenchRun 70 5
+evo.Gallery close
+evo.Speed 0
+wait 0.8
+evo.News clear
+evo.Sheet young life words
+wait 2.2
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot FicheAnimal
+wait 0.4
+evo.Sheet same body
+wait 0.8
+evo.CheckUI geometry
+evo.Shot FicheAnimalCorps
+wait 0.4
+evo.Sheet same family
+wait 1.6
+evo.CheckUI geometry
+evo.Shot FicheAnimalFamille
+wait 0.4
+evo.Sheet same place
+wait 1.6
+evo.CheckUI geometry
+evo.Shot FicheAnimalMilieu
+wait 0.4
+evo.Kind daughter words
+wait 2.2
+evo.CheckUI kind
+evo.CheckUI geometry
+evo.Shot FicheEspece
+wait 0.4
+evo.Kind same numbers
+wait 0.8
+evo.CheckUI geometry
+evo.Shot FicheEspeceChiffres
+wait 0.4
+evo.Kind same words
+evo.Tree daughter words
+wait 2.4
+evo.CheckUI lifetree
+evo.CheckUI geometry
+evo.Shot FicheLignee
+wait 0.4
+evo.Press Escape
+evo.Press Escape
+evo.Press Escape
+wait 0.4
+evo.Twins 2 Coast Tundra
+evo.News clear
+evo.Compare most
+wait 3.4
+evo.CheckUI compare ready
+evo.CheckUI geometry
+evo.Shot Comparer
+wait 0.4
+evo.Quit

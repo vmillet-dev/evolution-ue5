@@ -34,6 +34,60 @@ enum class EEvoResearchNature : uint8
 	Power		UMETA(DisplayName = "Intervention")
 };
 
+/** Limb of the drawn tree a node grows on. Display only: the simulation reads Branch and Nature. */
+UENUM(BlueprintType)
+enum class EEvoResearchLimb : uint8
+{
+	/** Found from its nature; discoveries stand on the horizon. */
+	Auto		UMETA(DisplayName = "Automatic"),
+	Feed		UMETA(DisplayName = "Eating"),
+	Protect		UMETA(DisplayName = "Staying safe"),
+	Explore		UMETA(DisplayName = "Conquering"),
+	Shape		UMETA(DisplayName = "Changing body"),
+	Horizon		UMETA(DisplayName = "Horizon (discoveries)")
+};
+
+/** What is counted on the planet to tell that a node would serve here, today. It counts what is there and foresees nothing. */
+UENUM(BlueprintType)
+enum class EEvoReasonMeasure : uint8
+{
+	/** Places (three neighbouring cells at least) where the food of Subject is at half of its usual most. */
+	FoodPlaces		UMETA(DisplayName = "Places full of a food"),
+	/** Places where the planting of Subject would hold. */
+	PlantPlaces		UMETA(DisplayName = "Places fit for a planting"),
+	SteepPlaces		UMETA(DisplayName = "Steep places"),
+	BurrowPlaces	UMETA(DisplayName = "Places soft enough to burrow"),
+	/** Living animals: hunters on the ground, hunters in the dark, with a fever, in the frost, in the trees, on the coast, without legs. */
+	Hunters			UMETA(DisplayName = "Hunters on the ground"),
+	NightHunters	UMETA(DisplayName = "Hunters in the night"),
+	Sick			UMETA(DisplayName = "Sick animals"),
+	Frozen			UMETA(DisplayName = "Animals in the frost"),
+	InTrees			UMETA(DisplayName = "Animals in the trees"),
+	OnShores		UMETA(DisplayName = "Animals on the shores"),
+	Legless			UMETA(DisplayName = "Animals without legs"),
+	/** Over the last minute. */
+	Deaths			UMETA(DisplayName = "Deaths (last minute)"),
+	Attacks			UMETA(DisplayName = "Attacks (last minute)"),
+	Caught			UMETA(DisplayName = "Animals caught (last minute)")
+};
+
+/** "14 forests full of fruit": why a node would serve here, today. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoResearchReason
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reason") EEvoReasonMeasure Measure = EEvoReasonMeasure::FoodPlaces;
+	/** Food or planting, by Id (places full of a food, places fit for a planting). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reason") FName Subject;
+	/** Told from this number on. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reason", meta = (ClampMin = "1")) int32 Minimum = 3;
+	/** With {0}, the number. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reason") FText Sentence;
+	/** Pictogram (UEvoUIStyle > Signs). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reason") FName Sign;
+};
+
 /** A state of the living world, held for a while, that earns a choice in the tree. Reached once and for all. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoResearchMilestone
@@ -95,8 +149,22 @@ struct EVOLUTION_API FEvoResearchNode
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Node", meta = (MultiLine = true)) FText Description;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Node") EEvoResearchBranch Branch = EEvoResearchBranch::Biological;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Node") EEvoResearchNature Nature = EEvoResearchNature::Gene;
-	/** Place in the drawing of the tree (column = depth, row = branch). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Node") FIntPoint Position = FIntPoint::ZeroValue;
+
+	/** Drawn tree: the limb it grows on, and its place there (steps from the trunk, row of the limb; -1: the first one free). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display") EEvoResearchLimb Limb = EEvoResearchLimb::Auto;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display") FIntPoint Place = FIntPoint(-1, -1);
+	/** Pictogram (UEvoUIStyle > Signs). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display") FName Sign;
+	/** Under its disc, when the whole name is too long. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display") FText ShortName;
+	/** On its card, when the description is too long. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display", meta = (MultiLine = true)) FText Brief;
+	/** What it changes, once chosen: "Hands are possible". */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display") FText Opened;
+	/** What it costs, when no gene of the node says it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display") FText Price;
+	/** Why it would serve here, today: the first ones that hold are told. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display", meta = (TitleProperty = "Measure")) TArray<FEvoResearchReason> Reasons;
 
 	/** Nodes to acquire first (all of them). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Conditions") TArray<FName> Requires;
@@ -146,9 +214,11 @@ public:
 
 	/** Nodes and milestones added by later versions of the game (Upgrade): an asset made before them gets them on load. */
 	UPROPERTY() int32 DefaultsVersion = 0;
-	static constexpr int32 CurrentDefaultsVersion = 3;
+	static constexpr int32 CurrentDefaultsVersion = 4;
 	/** Appends what newer versions add (an Id already there is never touched): owner edits are kept. */
 	void Upgrade();
+	/** Version 4: places, names, prices and reasons of the drawn tree, wherever they are still empty. */
+	void Dress();
 	virtual void PostLoad() override;
 
 	const FEvoResearchNode* FindNode(FName Id) const { return Nodes.FindByPredicate([Id](const FEvoResearchNode& N) { return N.Id == Id; }); }

@@ -30,7 +30,7 @@ evo.Speed 100
 wait 2
 evo.CheckUI species
 evo.Speed 0
-wait 0.5
+wait 1.2
 evo.CheckUI species
 evo.CheckUI season
 wait 0.5

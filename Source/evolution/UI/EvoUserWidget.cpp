@@ -7,11 +7,15 @@
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Core/EvoPlayerController.h"
+#include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
+#include "Components/BackgroundBlur.h"
+#include "Components/Border.h"
+#include "Components/Image.h"
 #include "Components/EditableTextBox.h"
 #include "Blueprint/WidgetTree.h"
-#include "Core/EvoGameInstance.h"
+#include "Core/EvoOptions.h"
 
 void UEvoUserWidget::NativeConstruct()
 {
@@ -28,19 +32,16 @@ void UEvoUserWidget::NativeConstruct()
 
 void UEvoUserWidget::ToggleTextSize()
 {
-	if (auto* Game = Cast<UEvoGameInstance>(GetGameInstance()))
-	{
-		Game->bLargeText = !Game->bLargeText;
-		Game->SaveConfig();
-		RefreshTextSize();
-	}
+	UEvoOptions::Get().Change([](FEvoOptionValues& V) { V.bLargeText = !V.bLargeText; });
+	RefreshTextSize();
 }
 
 void UEvoUserWidget::RefreshTextSize()
 {
-	const auto* Game = Cast<UEvoGameInstance>(GetGameInstance());
-	if (!Game || bEnlarged == Game->bLargeText || !WidgetTree) { return; }
-	bEnlarged = Game->bLargeText;
+	if (!WidgetTree) { return; }
+	RefreshContrast();
+	if (bEnlarged == UEvoOptions::Values().bLargeText) { return; }
+	bEnlarged = UEvoOptions::Values().bLargeText;
 	// Each WBP owns its own tree, including dynamically added journal and map entries.
 	const int32 Delta = bEnlarged ? 2 : -2;
 	WidgetTree->ForEachWidget([Delta](UWidget* Widget)
@@ -56,6 +57,45 @@ void UEvoUserWidget::RefreshTextSize()
 			auto Style = Field->GetWidgetStyle();
 			Style.TextStyle.Font.Size += Delta;
 			Field->SetWidgetStyle(Style);
+		}
+	});
+}
+
+void UEvoUserWidget::RefreshContrast()
+{
+	const bool bStrong = UEvoOptions::Values().bContrast;
+	if (bStrong == bContrasted) { return; }
+	bContrasted = bStrong;
+	// The code reads the strong style by itself (UEvoUIStyle::Get). What was written in the tree when it was made is changed here, and given back.
+	const UEvoUIStyle &Plain = UEvoUIStyle::GetPlain(), &Strong = Plain.GetStrong();
+	auto Same = [](const FLinearColor& A, const FLinearColor& B) { return A.Equals(B, 0.004f); };
+	auto Turn = [&](const FLinearColor& Colour)
+	{
+		const TPair<FLinearColor, FLinearColor> Pairs[] = { { Plain.Quiet, Strong.Quiet }, { Plain.Line, Strong.Line }, { Plain.Track, Strong.Track }, { Plain.Veil, Strong.Veil } };
+		for (const TPair<FLinearColor, FLinearColor>& One : Pairs) { if (Same(Colour, bStrong ? One.Key : One.Value)) { return bStrong ? One.Value : One.Key; } }
+		// Night seen through: the glass, full once it is asked for.
+		const FLinearColor Solid = Colour.CopyWithNewOpacity(1.f);
+		if (bStrong && Same(Solid, Plain.Night.CopyWithNewOpacity(1.f)) && Colour.A >= 0.5f && Colour.A < 1.f) { return Strong.Night.CopyWithNewOpacity(0.985f - 0.0001f * FMath::RoundToFloat(100.f * Colour.A)); }
+		if (!bStrong && Same(Solid, Strong.Night.CopyWithNewOpacity(1.f)) && Colour.A > 0.97f && Colour.A < 0.985f) { return Plain.Night.CopyWithNewOpacity((0.985f - Colour.A) * 100.f); }
+		return Colour;
+	};
+	auto TurnBrush = [&](FSlateBrush& Brush)
+	{
+		Brush.TintColor = FSlateColor(Turn(Brush.TintColor.GetSpecifiedColor()));
+		const FLinearColor Outline = Brush.OutlineSettings.Color.GetSpecifiedColor(), New = Turn(Outline);
+		if (!Same(Outline, New)) { Brush.OutlineSettings.Color = FSlateColor(New); Brush.OutlineSettings.Width *= bStrong ? 2.f : 0.5f; }
+	};
+	WidgetTree->ForEachWidget([&](UWidget* Widget)
+	{
+		if (UTextBlock* Text = Cast<UTextBlock>(Widget)) { Text->SetColorAndOpacity(FSlateColor(Turn(Text->GetColorAndOpacity().GetSpecifiedColor()))); }
+		else if (UBackgroundBlur* Blur = Cast<UBackgroundBlur>(Widget)) { Blur->SetRenderOpacity(bStrong ? 0.f : 1.f); }
+		else if (UBorder* Border = Cast<UBorder>(Widget)) { FSlateBrush Brush = Border->Background; TurnBrush(Brush); Border->SetBrush(Brush); }
+		else if (UImage* Image = Cast<UImage>(Widget)) { Image->SetColorAndOpacity(Turn(Image->GetColorAndOpacity())); }
+		else if (UButton* Button = Cast<UButton>(Widget))
+		{
+			FButtonStyle Style = Button->GetStyle();
+			for (FSlateBrush* Brush : { &Style.Normal, &Style.Hovered, &Style.Pressed, &Style.Disabled }) { TurnBrush(*Brush); }
+			Button->SetStyle(Style);
 		}
 	});
 }
@@ -133,6 +173,11 @@ UEvoJournalSubsystem* UEvoUserWidget::GetJournal() const
 AEvoPlayerController* UEvoUserWidget::GetEvoController() const
 {
 	return Cast<AEvoPlayerController>(GetOwningPlayer());
+}
+
+void UEvoUserWidget::SetShown(UWidget* Widget, bool bShown)
+{
+	if (Widget) { Widget->SetVisibility(!bShown ? ESlateVisibility::Collapsed : Widget->IsA<UButton>() ? ESlateVisibility::Visible : Widget->IsA<UPanelWidget>() || Widget->IsA<UUserWidget>() ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::HitTestInvisible); }
 }
 
 void UEvoUserWidget::SetText(UTextBlock* Block, const FText& Text)

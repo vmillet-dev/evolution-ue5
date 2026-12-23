@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Planet/EvoPlanetGenParams.h"
 #include "EvoGameSetup.generated.h"
 
 UENUM()
@@ -48,6 +49,19 @@ struct EVOLUTION_API FEvoGameSetup
 	UPROPERTY() EEvoLossReason Reason = EEvoLossReason::None;
 	/** Simulated seconds when the challenge was decided. */
 	UPROPERTY() float EndTime = 0.f;
+	/** Living species and animals that day (below 0: not known, before version 19). The planet goes on living afterwards. */
+	UPROPERTY() int32 EndSpecies = -1;
+	UPROPERTY() int32 EndIndividuals = -1;
+
+	/**
+	 * Version 19: a planet made with the sliders of a new game. All its parameters, not only those of the sliders: the world it was made from can change later without
+	 * changing a game already begun. False: the planet of the world chosen, as before.
+	 */
+	UPROPERTY() bool bOwnPlanet = false;
+	UPROPERTY() FEvoPlanetGenParams Planet;
+
+	/** What tells its planet from the others of the same seed and world: a relief shaped by the player, sliders (0: neither). */
+	uint32 GetPrint() const { return ModelPrint + (bOwnPlanet ? Planet.Print() : 0u); }
 };
 
 USTRUCT()
@@ -73,8 +87,10 @@ struct EVOLUTION_API FEvoPlanetModel
 	UPROPERTY() TArray<float> HumiditySetting;
 	UPROPERTY() TArray<float> Fertility;
 	UPROPERTY() TArray<FEvoModelLayer> Factors;
-	/** World of the level it was shaped from (its climate rules). */
+	/** World of the level it was shaped from (its climate rules), or the sliders it was made with (version 19). */
 	UPROPERTY() FName World;
+	UPROPERTY() bool bOwnPlanet = false;
+	UPROPERTY() FEvoPlanetGenParams Planet;
 	/**
 	 * Levers of the world (phase 7E-3): sky and calendar (0 or below: the config's) and the lasting layers per cell "Wind",
 	 * "Weather" and "Ground.<kind>" (absent: untouched). Neutral levers leave the print as it was before them.

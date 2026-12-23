@@ -1,7 +1,7 @@
 # Witness benches in parallel: the runs of bench_witness.txt (same seeds, every one replayed), split between processes without
 # rendering, then gathered in Saved\Witness\<Name>\bench_witness for Tools\CompareBench.ps1. About a third of the time of
 # Witness.ps1; the costs per step it writes are not comparable (the processes share the machine): use evo.StepCost alone.
-#   .\Tools\BenchParallel.ps1 -Name essai -Reference Tools\Fixtures\Witness\7E2
+#   .\Tools\BenchParallel.ps1 -Name essai -Reference Tools\Fixtures\Witness\I34
 param([Parameter(Mandatory)][string]$Name, [string]$Reference = "", [int]$Timeout = 600)
 . "$PSScriptRoot\EvoEnv.ps1"
 $bench = Join-Path $EvoRoot "Saved\Bench"

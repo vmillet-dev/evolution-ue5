@@ -1,6 +1,6 @@
 # Inventaire de l’interface
 
-## Depuis la refonte (premier lot, 12/2026)
+## Depuis la refonte (six lots, 12/2026)
 
 Ce que le joueur voit et fait aujourd’hui, écran par écran. Le chantier et ses règles : [INTERFACE.md](../INTERFACE.md). Les parties suivantes de ce document décrivent
 l’interface d’avant et restent la référence des fonctions à ne pas perdre.
@@ -10,28 +10,60 @@ l’interface d’avant et restent la référence des fonctions à ne pas perdre
 | Objectif | Haut gauche, toujours | Objectif et sa jauge, buts facultatifs en cours ; le survol en dit plus | `WBP_ObjectivePanel` |
 | Saison et vitesses | Haut centre, toujours | Saison du lieu regardé et année ; pause, ×1, ×10, ×100 (Espace, + et −). Arrêté : « Le temps est arrêté » et un liseré autour de l’écran | `WBP_TimePanel` |
 | Recherche ou livre, menu | Haut droite | Un point quand un choix attend ; le survol donne le prochain palier | `WBP_HUD` |
-| Espèces | Bas gauche | Portrait 3D, effectif, tendance sur une minute, danger en braise ; « + 4 » mène au Codex | `WBP_SpeciesStrip` |
+| Espèces | Bas gauche | Portrait 3D, effectif, tendance sur une minute, danger en braise ; « + 4 » mène à la collection | `WBP_SpeciesStrip` |
 | Trouver | Clic sur un portrait, Tab | Repère par troupeau, troupeau suivant, **Fiche**, recherches Affamés, Jeunes, Chasseurs, Au hasard ; carte au bord pour ceux qu’on ne voit pas | `WBP_FindTray`, `WBP_EdgeCard` |
-| Animal | Clic sur un animal ; double clic pour le suivre | Âge de la vie, lieu, ce qu’il veut, besoins, proches ; **En savoir plus** ouvre sa fiche de vie | `WBP_AnimalCard` |
+| Animal | Clic sur un animal ; double clic pour le suivre | Nom, âge de la vie, lieu, ce qu’il veut, besoins, proches ; **En savoir plus** ouvre sa fiche | `WBP_AnimalCard` |
+| Fiche d’un animal | **En savoir plus**, un clic sur un proche ou sur un animal remarquable | Sa vie, son corps, sa famille, son milieu ; **Montrer les chiffres** : numéro, énergie, masse, tous les gènes et leur copie cachée | `WBP_AnimalPage` |
+| Page d’une espèce | **Fiche** à côté des repères, **Son espèce**, collection | Effectif au fil des ans et ses grands moments, ce qui pèse, ce qu’ils mangent, ce qui a changé, renommer ; les chiffres : tout l’ancien inspecteur | `WBP_SpeciesPage` |
+| Une espèce est née | Seule, à chaque naissance d’espèce | La scène dans le monde, puis la rencontre : son nom à choisir, sa mère, trois différences ; **Leur lignée** | `WBP_BirthPage` |
+| La planète s’est tue | Seule, quand le dernier animal meurt ; puis en bas à gauche | Le dernier et son nom, trois images de la chute ; revenir à un moment gardé, semer une vie nouvelle, recommencer ici | `WBP_SilencePage` |
+| Fin d’un défi | Seule, quand un défi est gagné ou perdu | Le chiffre qui a décidé, ce qui s’est passé, le tournant à revoir ; réessayer, continuer librement, un autre défi | `WBP_VerdictPage` |
+| Arbre de la vie | **Leur lignée**, la rencontre d’une nouvelle espèce | Une branche par espèce, ce qui les a séparées, trois formes à la même échelle, comparer à une autre espèce | `WBP_LineagePage` |
+| Comparaison | **Comparer** sur la page d’une espèce, carte du labo | Deux lieux photographiés, qui gagne, les lignes par écart, **Voir A**, **Voir B**, **Garder ce résultat** ; vide : poser des colonies jumelles | `WBP_ComparisonPage` |
+| Recherche | Bouton **Recherche**, onglet du livre | Toutes les pistes sur un écran, sur quatre branches ; ce qu’une piste apporte, pourquoi elle servirait ici, son prix ; les deux paliers les plus proches | `WBP_Book`, `WBP_ResearchView` |
+| Un palier atteint | **Recherche** quand un choix attend | Trois idées photographiées, **Plus tard**, tout l’arbre ; puis ce que la piste ouverte rend possible, **Me prévenir à la première naissance** | `WBP_IdeasPage`, `WBP_OpenedPage` |
+| Chronique | Onglet du livre, **Pourquoi ?** d’une nouvelle | Une colline par espèce, les ères, les moments ; ce qui a suivi un geste, sûr, probable ou par hasard ; filtre, agrandir une ère, **Voir l’endroit** | `WBP_ChronicleView` |
+| Collection | Onglet du livre, « + 4 » des espèces | Une vitrine par espèce, vivante ou disparue ; l’indice de ce qui manque ; les héros et les premières fois | `WBP_CollectionView` |
+| Votre planète | Onglet du livre, un clic sur l’objectif | Son nom, ses buts, les parties jouées ici et leur chemin, les règles d’un défi ; garder comme modèle, recommencer | `WBP_PlanetView` |
 | Outils | Six familles en bas, 1 à 6 puis 1 à 0 | Réglages à la place de la liste, prix, verrous de la recherche ; ce qui est en jeu près de la zone | `WBP_ToolTray`, `WBP_StakesCard` |
 | Niveau marin, ciel et saisons | Terre, Climat | Préparer, appliquer, garder d’abord ce monde ; axe saisi à la souris, année qui vient | `WBP_ToolTray`, `WBP_YearCard` |
 | Zone d’essai | Labo | Poser la zone, choisir une question ou régler, lancer | `WBP_LabCard` |
 | Lentilles | Bas droite, H | 37 cartes en quatre familles, légende et tolérance des espèces ; lecture du lieu sous la souris | `WBP_LensTray`, `WBP_LensLegend`, `WBP_LensKey`, `WBP_PlaceCard` |
 | Petite planète | Bas droite | Un point par troupeau, cadre de ce que montre l’écran ; un clic y mène | `WBP_MiniPlanet` |
 | Nouvelles | Seules | Grande annonce, fil de vignettes à droite, ligne ; signes dans le monde ; **Aller voir**, **Pourquoi ?** | `WBP_Banner`, `WBP_NewsThread` |
-| Pause | Échap quand rien n’est ouvert | Garder, dernière sauvegarde, avant la transformation, recommencer, observer, taille du texte, pause aux grands événements, menu principal | `WBP_PauseMenu` |
-| Observer | P, ou le menu de pause | Le monde seul, la saison et l’animal choisi ; Échap ou P pour revenir | `WBP_HUD` |
+| Pause | Échap quand rien n’est ouvert | Garder, mes planètes, recommencer, observer, options, menu principal | `WBP_PauseMenu` |
+| Menu principal | Au lancement | Reprendre la planète quittée, qui vit derrière ; nouvelle planète, défis, mes planètes, options, quitter | `WBP_MainMenu` |
+| Options | Pause, menu principal | Image, touches, jeu, lecture ; chaque choix s’applique aussitôt | `WBP_OptionsPage` |
+| Nouvelle planète | Menu principal | Le monde de départ, trois curseurs, les premiers habitants, un code à partager ; modèles du joueur | `WBP_NewWorld` |
+| Défis | Menu principal | Une affiche chacun, ce qu’il demande, le record ; relever, reprendre, toutes les règles | `WBP_ChallengesPage`, `WBP_ChallengeCard` |
+| Mes planètes | Pause, menu principal, collection | Les planètes gardées et leurs moments : reprendre, copier, renommer, supprimer, remettre | `WBP_PlanetsPage`, `WBP_PlanetTile` |
+| Chargement | Seul | Le monde tel qu’on l’a quitté, une phrase de son histoire | `WBP_Loading` |
+| Observer | P, ou le menu de pause | Le monde seul ; un cadre, l’heure de la lumière, le temps et une photo légendée comme une carte postale ; tout s’efface en trois secondes, Échap ou P pour revenir | `WBP_Observe` |
+| Mes photos | Collection, fiche d’un animal, annonce d’une prise | Les photos de toutes les planètes, une en grand, son animal ou sa planète, le dossier, la supprimer | `WBP_AlbumView` |
 
-Le livre (recherche, chronique, codex, fiche de vie, partie), la galerie des ancêtres, la comparaison de deux populations, le menu principal et la nouvelle partie gardent leur apparence
-d’avant : ce sont les lots suivants. Ont disparu : le mode Disposition, qui n’enregistrait rien, la page Favoris, remplacée par les deux chiffres d’un outil, le journal permanent et
+Ont disparu : le mode Disposition, qui n’enregistrait rien, la page Favoris, remplacée par les deux chiffres d’un outil, le journal permanent et
 l’inspecteur, dont chaque donnée est dans la page de l’espèce.
 
 Captures du lot, une par planche, français 1920 × 1080 : [au repos](Lot1/Main.jpg) · [une famille d’outils](Lot1/Outils.jpg) · [un outil en main](Lot1/OutilEnMain.jpg) · [ciel et saisons](Lot1/CielSaisons.jpg) ·
 [vents](Lot1/Vents.jpg) · [sols](Lot1/Reglages.jpg) · [zone d’essai](Lot1/ZoneEssai.jpg) · [trouver](Lot1/Trouver.jpg) · [un animal](Lot1/Animal.jpg) · [lentilles](Lot1/Lentilles.jpg) · [nouvelles](Lot1/Nouvelles.jpg) ·
 [pause](Lot1/Pause.jpg) · [confirmer](Lot1/Confirmer.jpg) · [temps arrêté](Lot1/TempsArrete.jpg).
 
+Deuxième lot : [sa vie](Lot2/FicheAnimal.jpg) · [son corps](Lot2/FicheAnimalCorps.jpg) · [sa famille](Lot2/FicheAnimalFamille.jpg) · [son milieu](Lot2/FicheAnimalMilieu.jpg) · [une espèce](Lot2/FicheEspece.jpg) ·
+[l’arbre de la vie](Lot2/FicheLignee.jpg) · [comparer](Lot2/Comparer.jpg).
+
+Troisième lot, le livre : [recherche](Lot3/Recherche.jpg) · [un palier atteint](Lot3/ChoixPiste.jpg) · [une piste ouverte](Lot3/PisteOuverte.jpg) · [chronique](Lot3/Chronique.jpg) ·
+[collection](Lot3/Collection.jpg) · [votre planète](Lot3/Partie.jpg).
+
+Quatrième lot, hors partie : [mes planètes](Lot4/Sauvegardes.jpg) · [chargement](Lot4/Chargement.jpg) · [menu principal](Lot4/MenuPrincipal.jpg) · options : [image](Lot4/Options.jpg), [touches](Lot4/OptionsTouches.jpg),
+[jeu](Lot4/OptionsJeu.jpg), [lecture](Lot4/OptionsLecture.jpg) · [nouvelle planète](Lot4/NouveauMonde.jpg) · [défis](Lot4/Defis.jpg).
+
+Cinquième lot, les grands moments : une espèce est née, [la scène](Lot5/NaissanceMonde.jpg) puis [la rencontre](Lot5/Naissance.jpg) · [la planète s’est tue](Lot5/PlaneteMorte.jpg) · fin d’un défi, [gagné](Lot5/DefiGagne.jpg) ou [perdu](Lot5/DefiPerdu.jpg).
+
+Sixième lot, observer : [le mode photo](Lot6/Photo.jpg) et [sa carte postale](Lot6/CartePostale.jpg) · [mes photos](Lot6/MesPhotos.jpg), [une en grand](Lot6/PhotoGrande.jpg) · [la fiche d’un animal photographié](Lot6/FichePhotos.jpg).
+
 Contrôles et captures : `.\Tools\CaptureUI.ps1 -Checks interface_hud` (et `interface_tools`, `interface_find`, `interface_animal`, `interface_lenses`, `interface_news`, `interface_leave`,
-`interface`, `interface_species`, `interface_locked`, `interface_portraits`), avec `-Large`, `-Width 1440` ou `-Culture en -Height 720`.
+`interface`, `interface_species`, `interface_locked`, `interface_portraits`, `interface_sheet`, `interface_kind`, `interface_tree`, `interface_compare`, `interface_research`, `interface_ideas`,
+`interface_chronicle`, `interface_collection`, `interface_planet`, `interface_planets`, `interface_menu`, `interface_options`, `interface_newworld`, `interface_challenges`, `interface_birth`, `interface_silence`, `interface_silence_again`, `interface_verdict`, `interface_verdict_others`, `interface_photo`, `interface_album`, `interface_album_far`), avec `-Large`, `-Width 1440` ou `-Culture en -Height 720`.
 
 # De la 5D à la phase 6
 
@@ -39,8 +71,8 @@ Contrôles et captures : `.\Tools\CaptureUI.ps1 -Checks interface_hud` (et `inte
 
 | Écran ou panneau | Accès | Données et commandes |
 |---|---|---|
-| Nouvelle partie | Menu principal | Planète générée, plaine, océan, modèles et défis. Graine, vie de départ, Évolution libre, règles, outils autorisés, coûts et records selon le départ |
-| Sauvegarde et modèle | Échap, menu de pause | Sauvegarder la partie ou **Garder comme modèle**. **Continuer** reprend une sauvegarde. **Repartir de ce monde** relance le terrain, le niveau de la mer, le climat et le sol depuis Nouvelle partie |
+| Nouvelle planète, défis | Menu principal | Cinq mondes et les modèles. Curseurs, graine, vie de départ, Évolution libre ; règles, outils autorisés, coûts et records selon le départ |
+| Sauvegarde et modèle | Échap, menu de pause | Garder la partie ou **Garder comme modèle**. **Mes planètes** reprend n’importe quel moment. Un modèle relance le terrain, le niveau de la mer, le climat et le sol depuis **Nouvelle planète** |
 | Édition | Barre du bas | Outils groupés par famille, taille du pinceau en cases, force, douceur et aperçu sur le terrain. Le survol indique le geste, les bénéfices, les risques et les conditions de déblocage |
 | Relief et niveau marin | Édition, Terrain | **Creuser**, **Élever**, **Lisser**, **Aplanir**. Alt+clic prélève une altitude en mètres. Le niveau marin propose un aperçu, l’application, la conservation du monde avant application ou l’abandon |
 | Annulation et favoris | Barre du bas | Ctrl+Z ou **Annuler** pour le relief. Ctrl+Maj+Z pour rétablir les traits en édition libre. En édition payante, délai de dix secondes réelles et remboursement du dernier trait. **Épingler** ajoute l’outil aux **Favoris** |

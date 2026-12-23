@@ -262,8 +262,9 @@ void UEvoSimulationSubsystem::UpdateResearch(float Seconds)
 	// The records of the planet count in free evolution too.
 	Research.BestSpecies = FMath::Max(Research.BestSpecies, GetLivingSpeciesCount(1));
 	Research.BestIndividuals = FMath::Max(Research.BestIndividuals, Creatures.Num());
-	if (!Research.bActive || !Tree) { return; }
+	// Without research too: the chronicle waits for a third species, and the pages say how many were born here.
 	ResearchCensus = CountLife();
+	if (!Research.bActive || !Tree) { return; }
 
 	for (const FEvoResearchMilestone& Milestone : Tree->Milestones)
 	{

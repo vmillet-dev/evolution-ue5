@@ -1,0 +1,82 @@
+# Sheet of an animal (step 2.2 of Docs/INTERFACE.md): four tabs, in words then with the numbers, for the living, the dead and the first ones. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_sheet
+wait 2
+evo.CheckUI names
+evo.NewGame 8919
+evo.BenchRun 15 5
+evo.Gallery close
+evo.Speed 0
+evo.News clear
+evo.Sheet young life words
+wait 1.6
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot Vie
+wait 0.4
+evo.Sheet same body
+wait 1.2
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot Corps
+wait 0.4
+evo.Sheet same family
+wait 1.6
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot Famille
+wait 0.4
+evo.Sheet same place
+wait 1.4
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot Milieu
+wait 0.4
+# With the numbers.
+evo.Sheet same life numbers
+wait 0.6
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot VieChiffres
+wait 0.4
+evo.Sheet same body
+wait 0.6
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot CorpsChiffres
+wait 0.4
+evo.Sheet same place
+wait 0.6
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot MilieuChiffres
+wait 0.4
+# A relative, by a click on its portrait; then one that no longer lives, and one whose body was kept.
+evo.Sheet same family words
+wait 0.5
+evo.Click AnimalPage.Kin4
+wait 1.2
+evo.CheckUI sheet
+evo.Sheet gone life
+wait 1.6
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot Disparu
+wait 0.4
+evo.Sheet same family
+wait 1.4
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot DisparuFamille
+wait 0.4
+evo.Sheet kept body
+wait 1.6
+evo.CheckUI sheet
+evo.CheckUI geometry
+evo.Shot Garde
+wait 0.4
+# Escape closes it, the edges come back.
+evo.Press Escape
+wait 0.6
+evo.CheckUI nopage
+evo.CheckUI geometry
+evo.Quit

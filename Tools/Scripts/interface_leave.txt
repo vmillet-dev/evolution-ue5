@@ -1,4 +1,4 @@
-# Interface refresh: leaving, restarting and coming back never lose the world (slots of scripts only).
+# Interface refresh: leaving, restarting and coming back never lose the world (folder of the script only).
 evo.CarryScript
 wait 2
 evo.NewGame 1000
@@ -9,11 +9,15 @@ wait 0.3
 # The disk refuses: nothing is left, and the menu says so.
 evo.LockSaves 1
 evo.Press Escape
-wait 0.3
+wait 0.4
 evo.UIState
 evo.Click MainMenuButton
 wait 0.5
-evo.CheckUI refused
+evo.CheckUI question LeaveAnyway
+evo.Shot Partir
+wait 0.5
+evo.Click StayButton
+wait 0.3
 evo.Click RestartButton
 wait 0.3
 evo.Click ConfirmButton
@@ -21,25 +25,29 @@ wait 0.5
 evo.CheckUI refused
 evo.Shot Refused
 wait 0.5
-evo.Click BeforeButton
-wait 0.3
-evo.Click ConfirmButton
-wait 0.5
-evo.CheckUI refused
+evo.Click PlanetsButton
+wait 1
+evo.MyPlanets moment BeforeChange
+evo.Click GoButton
+wait 2
+evo.CheckMenu stays
+evo.Press Escape
+wait 0.4
+evo.CheckUI menu
 evo.LockSaves 0
 evo.Press Escape
 wait 0.5
 # To the main menu, then Continue: the same minute.
 evo.UIState
 evo.Press Escape
-wait 0.3
+wait 0.4
 evo.Click MainMenuButton
 wait 4
-evo.Click ContinueButton
-wait 5
+evo.Click ResumeButton
+wait 6
 evo.CheckUI sametime
 evo.CheckUI running
-# From the first day: asked first, Escape goes back to the menu; the world left is kept in "Before the transformation".
+# From the first day: asked first, Escape goes back to the menu; the world left is kept among its moments.
 evo.Speed 1
 evo.UIState
 evo.Press Escape
@@ -55,59 +63,79 @@ wait 0.4
 evo.Press Escape
 wait 0.3
 evo.CheckUI menu
-evo.Click LoadButton
-wait 0.3
-evo.CheckUI question LastSave
-evo.Click StayButton
-wait 0.3
-evo.CheckUI menu
 evo.Click RestartButton
 wait 0.3
 evo.Click ConfirmButton
 wait 1
 evo.CheckUI restarted
 evo.CheckUI running
+# The world of before, among the moments of this planet; the one just left takes its place there.
 evo.Press Escape
-wait 0.3
-evo.Click BeforeButton
-wait 0.3
-evo.CheckUI question WorldBefore
+wait 0.4
+evo.Click PlanetsButton
+wait 1.5
+evo.MyPlanets moment BeforeRestart
+wait 0.4
+evo.CheckMenu moment BeforeRestart
 evo.Shot Retrouver
 wait 0.4
-evo.Click ConfirmButton
-wait 5
+evo.Click GoButton
+wait 6
 evo.CheckUI sametime
 evo.CheckUI running
-# The two worlds have changed places: the one just left is there now.
 evo.UIState
 evo.Press Escape
-wait 0.3
-evo.Click BeforeButton
-wait 0.3
-evo.Click ConfirmButton
-wait 5
+wait 0.4
+evo.Click PlanetsButton
+wait 1
+evo.MyPlanets moment BeforeReturn
+evo.Click GoButton
+wait 6
 evo.CheckUI restarted
 evo.CheckUI running
 evo.Press Escape
-wait 0.3
-evo.Click BeforeButton
-wait 0.3
-evo.Click ConfirmButton
-wait 5
+wait 0.4
+evo.Click PlanetsButton
+wait 1
+evo.MyPlanets moment BeforeRestart
+evo.Click GoButton
+wait 6
 evo.CheckUI sametime
 # Same rule for the button of the book.
 evo.UIState
 evo.Book game
 wait 0.3
 evo.BookAction Restart
-wait 0.4
+wait 0.5
 evo.CheckUI question Restart
 evo.Click StayButton
 wait 0.4
 evo.CheckUI running
 evo.BookAction Restart
-wait 0.4
+wait 0.5
 evo.Click ConfirmButton
 wait 1
 evo.CheckUI restarted
+# The disk refuses for good: one can still go, once warned; the last good moment is there on the way back.
+evo.LockSaves 1
+evo.Press Escape
+wait 0.4
+evo.Click PlanetsButton
+wait 1
+evo.MyPlanets moment BeforeRestart
+evo.MyPlanets ask
+evo.Press Escape
+wait 0.3
+evo.Click MainMenuButton
+wait 0.4
+evo.CheckUI question LeaveAnyway
+evo.Click ConfirmButton
+wait 4
+evo.LockSaves 0
+evo.Click PlanetsButton
+wait 1.5
+evo.MyPlanets moment BeforeRestart
+evo.Click GoButton
+wait 6
+evo.CheckMenu there
 evo.Quit

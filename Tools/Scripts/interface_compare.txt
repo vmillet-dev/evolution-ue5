@@ -1,0 +1,82 @@
+# The comparison (step 2.5 of Docs/INTERFACE.md): a single population offers the experiment, twin colonies too young, then judged, their result kept, two lands. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_compare
+wait 2
+evo.CheckUI judge
+# A single population: the experiment is offered, and the button puts the tool in hand.
+evo.NewGame 64352
+evo.Compare most
+wait 1.2
+evo.CheckUI compare empty
+evo.CheckUI geometry
+evo.CheckUI back planet
+evo.Shot ComparerVide
+wait 0.4
+evo.Click ComparisonPage.SettleButton
+wait 0.5
+evo.CheckUI twins
+evo.CheckUI geometry
+evo.Press Escape
+evo.Press Escape
+wait 0.4
+# Settled a moment ago: nobody wins yet. The camera of the player has not moved.
+evo.Twins 0.1 Coast Tundra
+evo.CheckUI spot keep
+evo.Compare most
+wait 3
+evo.CheckUI compare ready
+evo.CheckUI geometry
+evo.CheckUI spot same
+evo.Press Escape
+wait 0.4
+evo.CheckUI nopage
+# Two minutes later.
+evo.Twins 2 Coast Tundra
+evo.Compare most
+wait 3
+evo.CheckUI compare ready
+evo.CheckUI geometry
+evo.Shot Comparer
+wait 0.4
+evo.Compare same unfold
+wait 0.5
+evo.CheckUI compare ready
+evo.CheckUI geometry
+evo.Shot ComparerTout
+wait 0.4
+evo.Compare same fold
+evo.CheckUI result
+wait 0.3
+evo.Shot ComparerGarde
+wait 0.4
+evo.Press Escape
+wait 0.4
+# From the page of the species, and back to it.
+evo.Kind most words
+wait 0.8
+evo.Click SpeciesPage.CompareButton
+wait 0.6
+evo.CheckUI back page
+evo.Press Escape
+wait 0.5
+evo.CheckUI kind
+evo.CheckUI spot same
+evo.Click SpeciesPage.CompareButton
+wait 2.6
+evo.Click ComparisonPage.SeeBButton
+wait 1
+evo.CheckUI nopage
+# Two lands: the pair followed is now another one, only what the genes have become is told.
+evo.NewGame 8919
+evo.BenchRun 20 5
+evo.Gallery close
+evo.Speed 0
+evo.Twins 1.5
+evo.Twins 0.5 any any second
+evo.News clear
+evo.Compare lands
+wait 3
+evo.CheckUI compare ready
+evo.CheckUI geometry
+evo.Shot ComparerTerres
+wait 0.4
+evo.Quit

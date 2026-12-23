@@ -1,0 +1,17 @@
+# Interface refresh, lot 4: a real player makes a planet from the menu, plays a little and leaves; at the next launch it is the one to come back to (a copy apart, never the player's own folder):
+#   .\Tools\PlayCopy.ps1 -Name newworld -Script Tools\Scripts\player_newworld.txt -Map /Game/Maps/L_MainMenu
+#   .\Tools\PlayCopy.ps1 -Name newworld -Script Tools\Scripts\player_menu.txt -Map /Game/Maps/L_MainMenu -Keep
+evo.CarryScript
+wait 5
+evo.NewGameMenu Plain
+wait 1.5
+evo.NewWorld move 0.6 -1 0.3
+wait 1.5
+evo.CheckMenu newworld Plain
+evo.NewGameMenu Plain start
+wait 9
+evo.CheckMenu begun
+evo.Setup
+evo.Skip 70
+wait 2
+evo.Quit

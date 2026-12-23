@@ -12,6 +12,7 @@
 
 class UTexture2D;
 class UFont;
+class UStaticMesh;
 
 UENUM(BlueprintType)
 enum class EEvoFontWeight : uint8
@@ -97,6 +98,50 @@ struct EVOLUTION_API FEvoPortraitLook
 	/** Pictures of whole bodies kept (3 MB each). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body", meta = (ClampMin = "1"))
 	int32 MaxFigures = 2;
+
+	/** The animal of a page: twice the pixels it takes at 1080p. 25 MB each, given back once the page is closed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body")
+	FIntPoint LargeResolution = FIntPoint(1760, 1360);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body", meta = (ClampMin = "1"))
+	int32 MaxLarge = 2;
+
+	/** Forms of a lineage side by side, at the same scale (6 MB each). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body")
+	FIntPoint FormResolution = FIntPoint(900, 660);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body", meta = (ClampMin = "3"))
+	int32 MaxForms = 6;
+
+	/** One among many, twice the pixels it takes at 1080p (1.8 MB each), and how many: at least those of one page of the collection. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body")
+	FIntPoint CaseResolution = FIntPoint(480, 352);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body", meta = (ClampMin = "14"))
+	int32 MaxCases = 16;
+
+	/** Large pictures and forms: height of the floor in the picture (0: at the bottom). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body", meta = (ClampMin = "0", ClampMax = "0.4"))
+	float Floor = 0.1f;
+
+	/** Whole bodies are caught in the middle of a step: 0 stands still, 1 walks. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body", meta = (ClampMin = "0", ClampMax = "1"))
+	float Step = 0.45f;
+
+	/** Seconds before a large picture nobody looks at gives its memory back. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Upkeep", meta = (ClampMin = "1"))
+	float KeepSeconds = 20.f;
+
+	/** Steps of the skin along the longest side of a body (EvoStillBody): for a whole one, for a head. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body", meta = (ClampMin = "32", ClampMax = "400"))
+	int32 BodyDetail = 170;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Portrait", meta = (ClampMin = "32", ClampMax = "400"))
+	int32 HeadDetail = 100;
+
+	/** Simple shapes of the world (eyes, lips, beaks) and what stands for them in a picture, where their facets would show. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Whole body")
+	TMap<TObjectPtr<UStaticMesh>, TObjectPtr<UStaticMesh>> FineMeshes;
 };
 
 /** How long the news stay on the screen, in real seconds, and how many at once (UEvoNewsSubsystem). */
@@ -136,6 +181,10 @@ public:
 
 	/** Style of the project (Project Settings > Evolution > Interface), or the defaults below. */
 	static const UEvoUIStyle& Get();
+	/** The asset itself, whatever the player asked for. */
+	static const UEvoUIStyle& GetPlain();
+	/** The same with a stronger contrast (UEvoOptions). */
+	const UEvoUIStyle& GetStrong() const;
 
 	// ---------------------------------------------------------------- Colours
 
@@ -293,4 +342,7 @@ public:
 	static FLinearColor ReadScale(const TArray<FLinearColor>& Scale, float Place);
 
 	static FLinearColor WithAlpha(const FLinearColor& Colour, float Alpha) { return FLinearColor(Colour.R, Colour.G, Colour.B, Colour.A * Alpha); }
+
+private:
+	UPROPERTY(Transient) mutable TObjectPtr<UEvoUIStyle> Strong;
 };

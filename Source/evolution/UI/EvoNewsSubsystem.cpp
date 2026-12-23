@@ -1,6 +1,11 @@
 // Evolution — the news.
 
 #include "UI/EvoNewsSubsystem.h"
+#include "UI/EvoBirthPageWidget.h"
+#include "UI/EvoHUDWidget.h"
+#include "Core/EvoPlayerController.h"
+#include "Core/EvoOptions.h"
+#include "UI/EvoNames.h"
 #include "UI/EvoTell.h"
 #include "UI/EvoUIStyle.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -63,12 +68,13 @@ void UEvoNewsSubsystem::Clear()
 	Large = FEvoNews();
 	for (TArray<FEvoNews>* List : { &Waiting, &Thread, &Arriving, &Lines }) { List->Reset(); }
 	for (int32& Count : Told) { Count = 0; }
+	Watched.Reset();
 	++Serial;
 }
 
 TArray<FName> UEvoNewsSubsystem::GetSigns()
 {
-	return { TEXT("Star"), TEXT("Check"), TEXT("Thermometer"), TEXT("Carcass"), TEXT("Research"), TEXT("Steady"), TEXT("Room"), TEXT("Life"), TEXT("Genes") };
+	return { TEXT("Star"), TEXT("Check"), TEXT("Thermometer"), TEXT("Carcass"), TEXT("Research"), TEXT("Steady"), TEXT("Room"), TEXT("Life"), TEXT("Genes"), TEXT("Lock") };
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -136,11 +142,12 @@ bool UEvoNewsSubsystem::Write(const UEvoSimulationSubsystem& Simulation, const F
 		{
 			if (C.bAlive && C.SpeciesId == Subject && Module != INDEX_NONE && C.Genome.GetModule(Module) == FMath::RoundToInt(Result.After) && C.Id > Out.CreatureId) { Out.CreatureId = C.Id; }
 		}
+		if (Out.CreatureId != INDEX_NONE) { Out.Line = FText::Format(LOCTEXT("BeforeOthers", "{0}, before all the others"), EvoNames::Of(Out.CreatureId)); }
 		return true;
 	}
 	case EEvoEventType::BodyMilestone:
 		Out.Title = FText::Format(Result.Count == 0 ? LOCTEXT("FirstAmong", "{0}: a first among the {1}") : Result.Count == 1 ? LOCTEXT("UsedAmong", "{0}: first use among the {1}") : LOCTEXT("HandedAmong", "{0}: handed down among the {1}"), FormName(Result.Trait), Who);
-		if (Result.Count == 0) { Out.Line = Place; }
+		if (const int32 Id = FMath::RoundToInt(Cause.Value); Id > 0) { Out.Line = FText::Format(Result.Count == 0 ? LOCTEXT("BeforeOthers", "{0}, before all the others") : Result.Count == 1 ? LOCTEXT("UsedBy", "By {0}") : LOCTEXT("HandedBy", "Thanks to {0}"), EvoNames::Of(Id)); }
 		Out.Topic += int64(Result.Count + 1) << 44;
 		Out.bShape = true;
 		if (const FEvoCreature* One = Simulation.FindCreature(FMath::RoundToInt(Cause.Value)); One && One->bAlive) { Out.CreatureId = One->Id; }
@@ -258,6 +265,14 @@ bool UEvoNewsSubsystem::Write(const UEvoSimulationSubsystem& Simulation, const F
 		Out.Sign = TEXT("Research");
 		return true;
 	case EEvoEventType::TraitSpread:
+		if (Result.Count <= 1)
+		{
+			// The very newborn that has it: the usual animal of its species would deny it.
+			const FEvoTraitSpread* Spread = Simulation.GetResearch().Traits.FindByPredicate([&Result](const FEvoTraitSpread& T) { return T.Trait == Result.Trait; });
+			const FEvoCreature* One = Spread ? Simulation.FindCreature(Spread->FirstCreature) : nullptr;
+			Out.bShape = true;
+			if (One && One->bAlive) { Out.CreatureId = One->Id; }
+		}
 		Out.Title = FText::Format(Result.Count <= 1 ? LOCTEXT("FirstCarrier", "{0}: a first carrier") : LOCTEXT("MoreCarriers", "{0}: more and more carriers"), TraitName(Simulation, Result.Trait));
 		Out.Line = Result.Count <= 1 ? FText::Format(LOCTEXT("ByChance", "Among the {0}, by chance"), Who) : FText::Format(LOCTEXT("Carriers", "{0} carriers, {1} of the living"), FText::AsNumber(Result.Count), FText::AsPercent(Result.After));
 		return true;
@@ -305,6 +320,8 @@ bool UEvoNewsSubsystem::Write(const UEvoSimulationSubsystem& Simulation, const F
 	case EEvoEventType::Intervention:
 		return false;
 	default:
+		// The player has just written it.
+		if (Cause.Source == TEXT("Comparison")) { return false; }
 		Out.Title = Event.Text.IsEmpty() ? Out.Kicker : Event.Text;
 		return !Out.Title.IsEmpty();
 	}
@@ -327,6 +344,17 @@ FEvoNews UEvoNewsSubsystem::WriteEntry(const FEvoJournalEntry& Entry)
 	return Out;
 }
 
+FEvoNews UEvoNewsSubsystem::WriteRefusal(const FText& Why)
+{
+	FEvoNews Out;
+	Out.Title = LOCTEXT("NotKept", "Your planet is no longer being saved");
+	Out.Line = FText::Format(LOCTEXT("NotKeptWhy", "{0} The game will go on trying."), Why);
+	Out.Sign = TEXT("Lock");
+	Out.bDanger = true;
+	Out.Topic = EntryTopics | int64(GetTypeHash(FString(TEXT("Refusal"))));
+	return Out;
+}
+
 // ------------------------------------------------------------------------------------------------
 // The screen
 
@@ -342,11 +370,27 @@ void UEvoNewsSubsystem::TellEvent(const FEvoEvent& Event)
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	FEvoNews News;
-	if (Simulation && Write(*Simulation, Event, News)) { Tell(MoveTemp(News)); }
+	if (!Simulation || !Write(*Simulation, Event, News)) { return; }
+	// It has its own scene (UEvoBirthPageWidget): a card would say it twice.
+	const auto* Player = Cast<AEvoPlayerController>(GetWorld()->GetFirstPlayerController());
+	if (Event.Type == EEvoEventType::Speciation && Event.Importance == EEvoEventImportance::Major && Player && Player->GetHUDWidget() && Player->GetHUDWidget()->GetBirthPage()->Shows(News.SpeciesId)) { return; }
+	// So does the silence of a whole planet (UEvoSilencePageWidget, or the end of a challenge), unless a page is being read.
+	if (Event.Type == EEvoEventType::Extinction && Simulation->GetTotalPopulation() == 0 && !Simulation->IsBackdrop() && Player && Player->GetHUDWidget() && !Player->GetHUDWidget()->IsPageOpen()) { return; }
+	const bool bFirst = (Event.Type == EEvoEventType::TraitSpread && Event.Consequence.Count <= 1) || (Event.Type == EEvoEventType::BodyMilestone && Event.Consequence.Count == 0);
+	if (bFirst && Watched.Remove(Event.Consequence.Trait) > 0)
+	{
+		News.Size = EEvoNewsSize::Large;
+		News.Kicker = LOCTEXT("YouAsked", "You asked to be told");
+	}
+	Tell(MoveTemp(News));
 }
 
 void UEvoNewsSubsystem::Tell(FEvoNews&& News)
 {
+	// Options: fewer announcements. What is not told stays in the chronicle; a danger for the saved planet always is.
+	const EEvoTold Wanted = UEvoOptions::Values().Told;
+	const bool bRefusal = News.Sign == TEXT("Lock") && News.bDanger;
+	if (!bRefusal && ((Wanted == EEvoTold::Major && News.Size != EEvoNewsSize::Large) || (Wanted == EEvoTold::Notable && News.Size == EEvoNewsSize::Small))) { return; }
 	const FEvoNewsTiming& Timing = UEvoUIStyle::Get().News;
 	++Told[static_cast<int32>(News.Size)];
 	++Serial;

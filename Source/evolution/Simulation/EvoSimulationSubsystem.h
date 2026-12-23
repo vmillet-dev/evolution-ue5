@@ -150,6 +150,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Simulation")
 	void StartNewGame(UEvoLevelDefinition* InLevel, int32 SeedOverride = 0);
 
+	/** A world shaped apart, only to be looked at (UEvoPlanetPreview): it never ticks. */
+	void SetPreview() { bPreview = true; }
+	/** A planet behind a menu: it lives, but nothing of it is ever kept nor written in the records, whatever level it comes from. */
+	void SetBackdrop(bool bInBackdrop) { bBackdrop = bInBackdrop; }
+	/** Frames per second to leave room for (below 0: those of the config). Pace only: the steps are the same. */
+	void SetFrameGoal(float Frames) { FrameGoal = Frames; }
+	bool IsBackdrop() const { return bBackdrop; }
 	/** Same with the choices of the player: world, life, free evolution, and a shaped planet to start from. */
 	void StartGame(UEvoLevelDefinition* InLevel, const FEvoGameSetup& InSetup, const FEvoPlanetModel* Model = nullptr);
 	const FEvoGameSetup& GetSetup() const { return Setup; }
@@ -264,7 +271,7 @@ public:
 	bool DevTakeYoung(int32 CarrierId, int32 YoungId);
 	/** Experiments (dev tools only): the animal flees an attack from its own cell, or dies (a load is dropped on the spot). */
 	bool DevFlee(int32 CreatureId);
-	bool DevKill(int32 CreatureId);
+	bool DevKill(int32 CreatureId, EEvoDeathCause Cause = EEvoDeathCause::Catastrophe);
 	/** Experiments (dev tools only): sets the energy of a living animal (0..1 of its maximum). */
 	bool DevSetEnergy(int32 CreatureId, float Fraction);
 	/** Experiments (dev tools only): runs the creatures alone for some steps (no climate, plants or decay). */
@@ -571,6 +578,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Research")
 	bool ChooseNode(FName NodeId);
 	int32 CountTraitCarriers(FName Trait, float Minimum) const;
+	/** A gene away from its usual value, a structure at another level, a bud: what the research calls carrying a trait. */
+	bool CarriesTrait(const FEvoGenome& Genome, FName Trait) const;
 	/** An objective of the level was completed (opens divine nodes). */
 	void CompleteResearchObjective();
 	/** Individuals the planet can carry: breeding gets harder for everyone as it fills. */
@@ -692,10 +701,17 @@ public:
 	/** Share of the year at a step (0..1), with the length and the shift the levers set. */
 	float GetYearPhase(int64 Step) const;
 	/** Year the planet is in (1: the first), without a jump when the levers change its length. */
-	int32 GetYear() const { return 1 + FMath::Max(0, FMath::FloorToInt32(GetYears(StepCount))); }
+	int32 GetYear() const { return GetYearAt(StepCount); }
+	int32 GetYearAt(int64 Step) const { return 1 + FMath::Max(0, FMath::FloorToInt32(GetYears(Step))); }
+	/** Step nearest to a time of the simulation, in seconds. */
+	int64 GetStepAt(float Time) const;
+	/** Month of its year where a place stands: 0 early spring, 1 mid spring... 11 late winter (INDEX_NONE: no season there). */
+	int32 GetSeason(int32 Cell, float YearPhase) const;
 	/** Season of a place in words ("late summer"), its longest day in the heart of the summer. Empty without tilt, and close to the
 	 *  equator of the sun where the year hardly shows. */
-	FText DescribeSeason(int32 Cell) const;
+	FText DescribeSeason(int32 Cell) const { return DescribeSeason(Cell, WorldFields.YearPhase); }
+	/** The same at another moment of the year (GetYearPhase). */
+	FText DescribeSeason(int32 Cell, float YearPhase) const;
 	const FEvoSkyLevers& GetSkyLevers() const { return SkyLevers; }
 	/** Sets the sky and the calendar (a value at 0 or below: the config's). The sun and the year stay where they are (the shifts
 	 *  absorb the change of length); sun, light and wind are computed again at their own step. */
@@ -739,6 +755,8 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Experiments")
 	const TArray<FEvoExperimentZone>& GetExperimentZones() const { return Zones; }
+	/** The twin colonies the player settled last (none, or two). */
+	const TArray<FEvoColony>& GetColonies() const { return Colonies; }
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Experiments")
 	const TArray<FEvoBlessing>& GetBlessings() const { return Blessings; }
@@ -958,6 +976,9 @@ private:
 	void ClassifyBiomes(int32 First, int32 Last);
 	void SettleClimate(int32 Iterations);
 
+	bool bPreview = false;
+	bool bBackdrop = false;
+	float FrameGoal = -1.f;
 	FEvoGameSetup Setup;
 	FEvoPlanetModel StartModel;
 	FEvoPlanetGenParams PlanetParams;
@@ -986,7 +1007,6 @@ private:
 	void UpdateCapacityFactor();
 	void UpdateResearch(float Seconds);
 	void AcquireNode(const FEvoResearchNode& Node);
-	bool CarriesTrait(const FEvoGenome& Genome, FName Trait) const;
 	/** Genetic distance over the genes that can vary on this planet. */
 	float GenomeDistance(const float* A, const float* B) const;
 	float GenomeDistance(const FEvoGenome& A, const FEvoGenome& B) const { return GenomeDistance(A.Genes, B.Genes); }
@@ -1138,6 +1158,12 @@ private:
 	void UpdateStatistics(bool bRecordHistory);
 	void UpdateSpeciation();
 	FText GenerateSpeciesName(int32 ArchetypeIndex);
+
+public:
+	/** Syllables of the names of species. Draw: a number from 0 to the one given, excluded; asked for three times, always in the same order. */
+	static FString ComposeSpeciesName(const UEvoSpeciesArchetype* Archetype, TFunctionRef<int32(int32)> Draw);
+
+private:
 
 	// Selection reports (EvoSimulationStats.cpp)
 	/** Turns every species' running totals into its selection report and starts a new window. */

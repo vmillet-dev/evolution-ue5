@@ -76,7 +76,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Sky")
 	void PointSunAt(const FVector& Direction);
 
+	/** The sun lights that side while a place is photographed, then goes back to its course (zero). Only the light of the picture changes. Seconds: it gets there little by little. */
+	void HoldSun(const FVector& Direction, float Seconds = 0.f);
+	bool IsHeld() const { return bHeld; }
+	/** Hour (0 to 24, noon when the sun is the highest) of a place under the light shown now. Up: from the centre of the planet, in the world. */
+	float GetHourAt(const FVector& Up) const;
+	/** The light of another hour there. Only the picture changes: the living read the sun of the simulation. HoldSun(zero) gives it back. */
+	void HoldHour(const FVector& Up, float Hour);
+
 protected:
+	/** Angle of the sun when it is noon there. */
+	float GetNoonAngle(const FVector& Up) const;
 	void ApplySunAngle();
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
@@ -106,5 +116,10 @@ protected:
 private:
 	float SunAngle = 0.f;
 	bool bPreviewSun = false;
+	bool bHeld = false;
+	bool bPreviewBefore = false;
+	float AngleBefore = 0.f;
+	/** What is left of the way to the angle wanted (degrees), and how much of the time is gone (0 to 1). */
+	float Turn = 0.f, TurnSeconds = 0.f, TurnDone = 1.f;
 	float RecaptureTimer = 0.f;
 };

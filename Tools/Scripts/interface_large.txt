@@ -1,0 +1,39 @@
+# Animals large, on their feet, and bodies kept by the records at one scale (step 2.1 of Docs/INTERFACE.md). Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_large
+wait 2
+# A game that was played: a lineage with its forms.
+evo.NewGame 1000
+evo.BenchRun 20 5
+evo.Gallery close
+evo.Speed 0
+evo.ViewHerd 0.03
+wait 0.6
+evo.Components animal
+wait 1.8
+evo.CheckUI figures
+evo.Shot Animal
+wait 0.4
+evo.Components forms
+wait 1.8
+evo.CheckUI figures
+evo.Shot Forms
+wait 0.4
+evo.Portraits
+# Bodies far apart in colour and in shape.
+evo.NewGame 8919
+evo.Speed 0
+evo.Menagerie 9 60 5
+evo.Components bodies
+wait 2
+evo.CheckUI figures
+evo.CheckUI portraits
+evo.Shot Bodies
+wait 0.4
+evo.Components portraits
+wait 1.5
+evo.CheckUI portraits
+evo.Shot Heads
+wait 0.4
+evo.Portraits
+evo.Components close
+evo.Quit

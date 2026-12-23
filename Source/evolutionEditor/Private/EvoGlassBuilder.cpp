@@ -142,7 +142,7 @@ void FEvoContentBuilder::BuildGlass()
 		{
 			UOverlay* Whole = W.Make<UOverlay>();
 			FEvoGlass::Put(Whole, W.Make<UHorizontalBox>(TEXT("CellBox")), HAlign_Left, VAlign_Center);
-			FEvoGlass::Put(Whole, W.Say(TEXT("EmptyText"), FText::GetEmpty(), W.S.Heading, W.S.Quiet), HAlign_Left, VAlign_Center, FMargin(6, 0, 0, 0));
+			FEvoGlass::Put(Whole, W.Press(TEXT("EmptyButton"), W.Say(TEXT("EmptyText"), FText::GetEmpty(), W.S.Heading, W.S.Quiet), EEvoButtonLook::Quiet, FMargin(6.f, 10.f)), HAlign_Left, VAlign_Center);
 			W.SetRoot(W.Size(Whole, 0.f, 124.f));
 			UClass* CellClass = ClassOf(TEXT("WBP_SpeciesCell"));
 			W.Finish([CellClass](UObject* Defaults) { EvoBuilder::SetObject(Defaults, TEXT("CellClass"), CellClass); });
@@ -279,8 +279,9 @@ void FEvoContentBuilder::BuildGlass()
 			auto* Head = W.Make<UHorizontalBox>();
 			F::AddH(Head, W.Portrait(TEXT("Portrait"), 76.f, false), FMargin(0, 0, 18, 0));
 			auto* Names = W.Make<UVerticalBox>();
-			F::AddV(Names, W.Say(TEXT("WhoText"), FText::GetEmpty(), 26.f, S.Ivory, Weight::Medium, ETextJustify::Left, 282.f));
-			F::AddV(Names, W.Say(TEXT("PlaceText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, 282.f), FMargin(0, 2, 0, 0));
+			F::AddV(Names, W.Say(TEXT("NameText"), FText::GetEmpty(), 28.f, S.Ivory, Weight::Medium, ETextJustify::Left, 282.f));
+			F::AddV(Names, W.Say(TEXT("WhoText"), FText::GetEmpty(), S.Body, S.Ivory, Weight::Regular, ETextJustify::Left, 282.f), FMargin(0, 1, 0, 0));
+			F::AddV(Names, W.Say(TEXT("PlaceText"), FText::GetEmpty(), S.Label, S.Quiet, Weight::Regular, ETextJustify::Left, 282.f), FMargin(0, 1, 0, 0));
 			F::AddH(Head, Names);
 			F::AddV(Stack, Head);
 			F::AddV(Stack, W.Say(TEXT("WantText"), FText::GetEmpty(), 21.f, S.Ivory, Weight::Regular, ETextJustify::Left, Inside), FMargin(0, 20, 0, 18));
@@ -505,12 +506,10 @@ void FEvoContentBuilder::BuildGlass()
 				F::AddV(Stack, Whole);
 			};
 			Entry(TEXT("SaveButton"), LOCTEXT("KeepGame", "Keep the game"));
-			Entry(TEXT("LoadButton"), LOCTEXT("LastSave", "Last save"), TEXT("LoadValue"), nullptr, TEXT("LoadPart"));
-			Entry(TEXT("BeforeButton"), LOCTEXT("BeforeChange", "Before the transformation"), TEXT("BeforeValue"), nullptr, TEXT("BeforePart"));
+			Entry(TEXT("PlanetsButton"), LOCTEXT("MyPlanets", "My planets"), TEXT("PlanetsValue"));
 			Entry(TEXT("RestartButton"), LOCTEXT("StartAgain", "Start again"));
-			Entry(TEXT("ObserveButton"), LOCTEXT("ObserveMenu", "Watch without the interface"), nullptr, W.KeyCap(LOCTEXT("ObserveKey", "P")));
-			Entry(TEXT("TextSizeButton"), LOCTEXT("TextSizeLine", "Size of the text"), TEXT("TextSizeValue"));
-			Entry(TEXT("AutoPauseButton"), LOCTEXT("AutoPauseLine", "Stop time on major events"), TEXT("AutoPauseValue"));
+			Entry(TEXT("ObserveButton"), LOCTEXT("ObserveMenu", "Watch without the interface"), nullptr, W.KeyCap(FText::GetEmpty(), nullptr, TEXT("ObserveKey")));
+			Entry(TEXT("OptionsButton"), LOCTEXT("Options", "Options"));
 			Entry(TEXT("MainMenuButton"), LOCTEXT("MainMenu", "Main menu"));
 			F::AddCanvas(Column, Stack, FAnchors(0.f, 0.f), FVector2D(0.f, 0.f), FMargin(96.f, 74.f, 0.f, 0.f), true);
 			auto* Foot = W.Make<UVerticalBox>();
@@ -536,6 +535,8 @@ void FEvoContentBuilder::BuildGlass()
 			F::AddV(Asked, Answers, FMargin(0.f), HAlign_Center);
 			F::AddCanvas(Question, W.Pane(nullptr, W.Size(Asked, 680.f, 0.f), FMargin(60.f, 44.f, 60.f, 48.f), true), FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f), true);
 			F::AddCanvas(Canvas, Question, Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_PlanetsPage")), TEXT("PlanetsPage")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
+			F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_OptionsPage")), TEXT("OptionsPage")), Everywhere, FVector2D(0.f, 0.f), FMargin(0.f), false);
 			Question->SetVisibility(ESlateVisibility::Collapsed);
 			W.SetRoot(Canvas);
 			W.Finish();
@@ -556,7 +557,7 @@ void FEvoContentBuilder::BuildGlass()
 			auto* Words = W.Make<UVerticalBox>();
 			F::AddV(Words, W.Say(TEXT("FamilyText"), FText::GetEmpty(), 23.f, S.Ivory, Weight::Medium), FMargin(0, 0, 0, 4));
 			auto* Key = W.Make<UHorizontalBox>();
-			F::AddH(Key, W.KeyCap(FText::AsCultureInvariant(TEXT("H"))), FMargin(0, 0, 8, 0));
+			F::AddH(Key, W.KeyCap(FText::GetEmpty(), nullptr, TEXT("MapKeyText")), FMargin(0, 0, 8, 0));
 			F::AddH(Key, W.Say(nullptr, LOCTEXT("NextMap", "next map"), S.Caption, S.Quiet));
 			F::AddV(Words, Key);
 			F::AddH(Row, W.Size(Words, 130.f, 0.f));
@@ -1140,6 +1141,59 @@ void FEvoContentBuilder::BuildGlass()
 			}
 			F::AddCanvas(Root, Large, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 0.f, 1920.f, 1080.f), false);
 
+			// ---- One animal large on the left of a page, over the world out of focus (board "FicheAnimal")
+			auto Backdrop = [&](UCanvasPanel* Page)
+			{
+				UBackgroundBlur* Blur = W.Make<UBackgroundBlur>();
+				Blur->SetBlurStrength(9.f);
+				F::AddCanvas(Page, Blur, FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false);
+				F::AddCanvas(Page, W.Bar(nullptr, 64.f, 64.f, S.Night.CopyWithNewOpacity(0.62f)), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false);
+			};
+			UCanvasPanel* Animal = W.Make<UCanvasPanel>(TEXT("Animal"));
+			Backdrop(Animal);
+			UCanvasPanel* Sheet = W.Make<UCanvasPanel>();
+			FEvoGlass::At(Sheet, W.Figure(TEXT("Big0"), 880.f), 0.f, 60.f);
+			for (int32 I = 0; I < 4; ++I) { FEvoGlass::At(Sheet, W.Portrait(*FString::Printf(TEXT("Near%d"), I), 420.f), 960.f + 460.f * (I % 2), 100.f + 460.f * (I / 2)); }
+			F::AddCanvas(Animal, Sheet, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 0.f, 1920.f, 1080.f), false);
+			F::AddCanvas(Root, Animal, FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false);
+
+			// ---- Six bodies, each as large as it can be: legs, tails, organs, joints
+			UCanvasPanel* Bodies = W.Make<UCanvasPanel>(TEXT("Bodies"));
+			FEvoGlass::At(Bodies, W.Bar(nullptr, 1920.f, 1080.f, S.Night), 0.f, 0.f, 1920.f, 1080.f);
+			for (int32 I = 0; I < 6; ++I) { FEvoGlass::At(Bodies, W.Figure(*FString::Printf(TEXT("Body%d"), I), 620.f, EEvoPicture::Form), 20.f + 630.f * (I % 3), 50.f + 510.f * (I / 3)); }
+			F::AddCanvas(Root, Bodies, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 0.f, 1920.f, 1080.f), false);
+
+			// ---- A new planet: three sliders, a globe that follows them
+			UCanvasPanel* Maker = W.Make<UCanvasPanel>(TEXT("Maker"));
+			FEvoGlass::At(Maker, W.Bar(nullptr, 1920.f, 1080.f, S.Night.CopyWithNewOpacity(1.f)), 0.f, 0.f, 1920.f, 1080.f);
+			FEvoGlass::At(Maker, W.Globe(TEXT("MakerGlobe"), 860.f), 80.f, 110.f);
+			FEvoGlass::At(Maker, W.Say(TEXT("MakerName"), FText::GetEmpty(), 58.f, S.Ivory), 1080.f, 150.f);
+			struct FSlider { const TCHAR* Name; const TCHAR* Word; const TCHAR* Label; };
+			const FSlider Sliders[] = { { TEXT("MakerWater"), TEXT("MakerWaterWord"), TEXT("Eau") }, { TEXT("MakerWarmth"), TEXT("MakerWarmthWord"), TEXT("Chaleur") }, { TEXT("MakerRelief"), TEXT("MakerReliefWord"), TEXT("Relief") } };
+			for (int32 I = 0; I < 3; ++I)
+			{
+				const float Y = 290.f + 130.f * I;
+				FEvoGlass::At(Maker, W.Say(nullptr, Raw(Sliders[I].Label), 22.f, S.Ivory), 1080.f, Y);
+				FEvoGlass::At(Maker, W.Say(Sliders[I].Word, FText::GetEmpty(), S.Label, S.Glacier), 1300.f, Y + 4.f);
+				FEvoGlass::At(Maker, W.Line(Sliders[I].Name, 0.5f, true), 1080.f, Y + 44.f, 560.f, 36.f);
+			}
+			FEvoGlass::At(Maker, W.PressText(TEXT("MakerRandom"), Raw(TEXT("Au hasard")), EEvoButtonLook::Line, 334.f), 1080.f, 700.f);
+			FEvoGlass::At(Maker, W.Say(TEXT("MakerNote"), FText::GetEmpty(), S.Label, S.Quiet), 1080.f, 790.f);
+			F::AddCanvas(Root, Maker, FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false);
+
+			// ---- Three forms of a lineage on one floor, at one scale (board "FicheLignee")
+			UCanvasPanel* Forms = W.Make<UCanvasPanel>(TEXT("Forms"));
+			FEvoGlass::At(Forms, W.Bar(nullptr, 1920.f, 1080.f, S.Night), 0.f, 0.f, 1920.f, 1080.f);
+			FEvoGlass::At(Forms, W.Say(nullptr, Raw(TEXT("Trois formes, \u00E0 la m\u00EAme \u00E9chelle")), 26.f, S.Ivory, Weight::SemiBold), 76.f, 250.f);
+			const TCHAR* When[] = { TEXT("Au premier jour"), TEXT("En chemin"), TEXT("Aujourd\u2019hui") };
+			for (int32 I = 0; I < 3; ++I)
+			{
+				FEvoGlass::At(Forms, W.Figure(*FString::Printf(TEXT("Form%d"), I), 600.f, EEvoPicture::Form), 40.f + 620.f * I, 330.f);
+				FEvoGlass::At(Forms, W.Size(W.Say(nullptr, Raw(When[I]), 21.f, S.Ivory, Weight::Regular, ETextJustify::Center), 600.f, 0.f), 40.f + 620.f * I, 800.f);
+			}
+			FEvoGlass::At(Forms, W.Bar(nullptr, 1920.f, 1.f, S.Line), 0.f, 330.f + 440.f * (1.f - S.Portrait.Floor), 1920.f, 1.f);
+			F::AddCanvas(Root, Forms, FAnchors(0.5f, 0.5f), FVector2D(0.5f, 0.5f), FMargin(0.f, 0.f, 1920.f, 1080.f), false);
+
 			// ---- In place, over the world: species at the left of the bottom line, small planet at its right end
 			UCanvasPanel* Place = W.Make<UCanvasPanel>(TEXT("Place"));
 			F::AddCanvas(Place, W.Pane(nullptr, nullptr, FMargin(0.f), false, false, 0.f), FAnchors(0.f, 1.f, 1.f, 1.f), FVector2D(0.f, 1.f), FMargin(0.f, 0.f, 0.f, 124.f), false);
@@ -1271,45 +1325,22 @@ void FEvoContentBuilder::BuildHud()
 	// ---- What the game says, between the two edges
 	auto Pill = [&](const TCHAR* Name, UWidget* Content) { return W.Pane(Name, Content, FMargin(18.f, 12.f), false, false, S.ButtonRadius); };
 	auto Words = [&](const TCHAR* Name, const FText& Text) { return W.Say(Name, Text, S.Body, S.Ivory, EEvoFontWeight::Regular, ETextJustify::Center, 620.f); };
-	auto WithKey = [&](const FText& Text, const FText& Key)
+	auto WithKey = [&](const FText& Text, const TCHAR* Key)
 	{
 		auto* Row = W.Make<UHorizontalBox>();
 		F::AddH(Row, W.Say(nullptr, Text, S.Body, S.Ivory), FMargin(0, 0, 14, 0));
-		F::AddH(Row, W.KeyCap(Key));
+		F::AddH(Row, W.KeyCap(FText::GetEmpty(), nullptr, Key));
 		return Row;
 	};
-	F::AddCanvas(Canvas, Pill(TEXT("PausedPill"), WithKey(LOCTEXT("PausedWords", "You can look, aim and act"), LOCTEXT("PausedKey", "Space"))), Top, FVector2D(0.5f, 0.f), FMargin(0.f, 142.f, 0.f, 0.f), true);
-	F::AddCanvas(Canvas, Pill(TEXT("ObservePill"), WithKey(LOCTEXT("ObserveWords", "Bring the interface back"), LOCTEXT("ObserveKey", "P"))), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -40.f, 0.f, 0.f), true);
+	F::AddCanvas(Canvas, Pill(TEXT("PausedPill"), WithKey(LOCTEXT("PausedWords", "You can look, aim and act"), TEXT("PausedKeyText"))), Top, FVector2D(0.5f, 0.f), FMargin(0.f, 142.f, 0.f, 0.f), true);
 	F::AddCanvas(Canvas, Pill(TEXT("HintPill"), Words(TEXT("HintText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
 	F::AddCanvas(Canvas, Pill(TEXT("StatusPill"), Words(TEXT("StatusText"), FText::GetEmpty())), Bottom, FVector2D(0.5f, 1.f), FMargin(0.f, -140.f, 0.f, 0.f), true);
 
-	// ---- Dialogs: in the middle of the room left between the two edges
-	auto* Comparison = W.Panel(TEXT("ComparisonPanel"), FMargin(22.f), FLinearColor(0.009f, 0.032f, 0.035f, 0.985f));
-	auto* Results = W.Make<UVerticalBox>();
-	auto* Head = W.Make<UHorizontalBox>();
-	F::AddH(Head, W.Text(TEXT("ComparisonTitle"), FText::GetEmpty(), 18, EvoStyle::TextMain, true, ETextJustify::Left, 490.f), FMargin(0.f), true);
-	F::AddH(Head, W.TextButton(TEXT("ComparisonClose"), LOCTEXT("CloseResults", "Close"), 12));
-	F::AddV(Results, Head);
-	auto* Columns = W.Make<UHorizontalBox>();
-	for (int32 I = 0; I < 2; ++I)
-	{
-		auto* Stack = W.Make<UVerticalBox>();
-		F::AddV(Stack, W.TextButton(I ? TEXT("GoB") : TEXT("GoA"), I ? LOCTEXT("SiteB", "Go to B") : LOCTEXT("SiteA", "Go to A"), 12, I ? FLinearColor(0.37f, 0.22f, 0.06f) : FLinearColor(0.04f, 0.26f, 0.25f)));
-		F::AddV(Stack, W.Text(I ? TEXT("ComparisonB") : TEXT("ComparisonA"), FText::GetEmpty(), 13, EvoStyle::TextMain, false, ETextJustify::Left, 440.f), FMargin(0, 8));
-		F::AddH(Columns, W.Size(Stack, 444.f, 0.f), FMargin(6, 0), false, VAlign_Top);
-	}
-	F::AddV(Results, Columns, FMargin(0, 14, 0, 6));
-	F::AddV(Results, W.Text(TEXT("ComparisonNotes"), FText::GetEmpty(), 12, EvoStyle::Accent, false, ETextJustify::Left, 886.f));
-	Comparison->SetContent(Results);
-	F::AddCanvas(Canvas, Comparison, Middle, FVector2D(0.5f, 0.5f), FMargin(0.f, -8.f, 0.f, 0.f), true);
-	UUserWidget* Lineage = W.Child(ClassOf(TEXT("WBP_Lineage")), TEXT("Lineage"));
-	EvoBuilder::SetObject(Lineage, TEXT("NodeClass"), ClassOf(TEXT("WBP_ChoiceButton")));
-	F::AddCanvas(Canvas, Lineage, Middle, FVector2D(0.5f, 0.5f), FMargin(0.f, -8.f, 0.f, 0.f), true);
-	UUserWidget* Book = W.Child(ClassOf(TEXT("WBP_Book")), TEXT("Book"));
-	EvoBuilder::SetObject(Book, TEXT("EntryClass"), ClassOf(TEXT("WBP_ChoiceButton")));
-	EvoBuilder::SetObject(Book, TEXT("NeedClass"), ClassOf(TEXT("WBP_Need")));
-	EvoBuilder::SetObject(Book, TEXT("GeneBarClass"), ClassOf(TEXT("WBP_GeneBar")));
-	F::AddCanvas(Canvas, Book, Middle, FVector2D(0.5f, 0.5f), FMargin(0.f, -8.f, 0.f, 0.f), true);
+	// ---- Watching without the interface: under the pages, over everything else
+	F::AddCanvas(Canvas, W.Child(ClassOf(TEXT("WBP_Observe")), TEXT("Observe")), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(4);
+
+	// ---- Pages: the whole screen
+	for (const TCHAR* Page : { TEXT("AnimalPage"), TEXT("SpeciesPage"), TEXT("LineagePage"), TEXT("ComparisonPage"), TEXT("Book"), TEXT("IdeasPage"), TEXT("OpenedPage"), TEXT("BirthPage"), TEXT("SilencePage"), TEXT("VerdictPage") }) { F::AddCanvas(Canvas, W.Child(ClassOf(*(FString(TEXT("WBP_")) + Page)), Page), FAnchors(0.f, 0.f, 1.f, 1.f), FVector2D(0.f, 0.f), FMargin(0.f), false)->SetZOrder(5); }
 
 	// ---- Time is stopped: a line around the whole screen, over the two edges
 	UBorder* Frame = W.Make<UBorder>(TEXT("StopFrame"));

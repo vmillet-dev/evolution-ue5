@@ -101,6 +101,7 @@ public:
 	void VisitCreature(int32 CreatureId);
 
 	AEvoPlanet* GetPlanet() const;
+	const UEvoInputConfig* GetInputConfig() const { return InputConfig; }
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|View")
 	int32 GetHoveredCell() const { return HoveredCell; }
@@ -124,6 +125,10 @@ public:
 	void OpenPauseMenu(EEvoPauseQuestion Question);
 	/** The world goes on at the speed it had. */
 	void ClosePauseMenu();
+	/** The pause, straight on "My planets", with that one chosen. */
+	void OpenPlanets(uint32 Planet);
+	/** The world behind the pause with its colours, or grey as a photograph. */
+	void ShowColoursBehindPause(bool bShown);
 	bool IsPauseMenuOpen() const;
 
 	/** Back to the main menu. The game is saved first: false, and nothing is left, if it could not be. */
@@ -131,8 +136,8 @@ public:
 	/** The same planet from its first day. The new game saves itself over the old one, so the world of now is kept apart first
 	 *  (UEvoSaveSubsystem::BeforeChangeSlot): false, and nothing starts, if it could not be. */
 	bool RestartPlanet();
-	/** Back to the world kept before a transformation or a restart. The world of now is saved first, like when leaving. */
-	bool ReturnToWorldBefore();
+	/** To another moment, of this planet or of another one: the world on the screen is kept first. Failed: why nothing has moved. */
+	void GoTo(const struct FEvoWayBack& Way, TFunction<void(const FText&)> Failed);
 	void UndoTerraform();
 	void RedoTerraform();
 	/** What the active tool would touch under the cursor (refreshed when the cell, the tool or its settings change). */
@@ -173,7 +178,13 @@ protected:
 	void HandleUndo(const FInputActionValue& Value);
 	void HandleCycleHeatmap(const FInputActionValue& Value);
 	void HandleObserve(const FInputActionValue& Value);
+	void HandleShutter();
 	void HandleNextHerd(const FInputActionValue& Value);
+	void HandleFollow(const FInputActionValue& Value);
+	void HandleBook(const FInputActionValue& Value);
+	/** The keys of the player, the pace of the simulation: read again when the options change. */
+	void ApplyOptions();
+	void TurnAtEdges(float DeltaTime);
 	void HandlePowerSlot(int32 Slot);
 
 	UFUNCTION()
@@ -202,9 +213,8 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
 	TSubclassOf<UEvoPauseMenuWidget> PauseMenuClass;
 
-	/** Pause automatically on major events (new objective, extinction, endangered species). */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay")
-	bool bAutoPauseOnMajorEvents = true;
+	/** The mapping of the project with the keys of the player. */
+	UPROPERTY(Transient) TObjectPtr<class UInputMappingContext> OwnContext;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay")
 	float DoubleClickTime = 0.32f;

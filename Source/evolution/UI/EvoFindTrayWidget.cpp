@@ -1,6 +1,8 @@
 // Evolution — the tray that finds animals.
 
 #include "UI/EvoFindTrayWidget.h"
+#include "UI/EvoKeys.h"
+#include "Core/EvoOptions.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoHerdSubsystem.h"
 #include "UI/EvoHUDWidget.h"
@@ -105,7 +107,7 @@ void UEvoFindTrayWidget::HandleNext() { ChooseHerd(Herd + 1); RefreshNow(); }
 void UEvoFindTrayWidget::HandleSheet()
 {
 	const AEvoPlayerController* Controller = GetEvoController();
-	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowBook(EEvoBookPage::Codex, Species); }
+	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowSpecies(Species); }
 }
 
 void UEvoFindTrayWidget::Refresh()
@@ -133,10 +135,9 @@ void UEvoFindTrayWidget::Refresh()
 	for (UButton* Step : { PreviousButton.Get(), NextButton.Get() }) { Step->SetVisibility(Herds.Num() > 1 ? ESlateVisibility::Visible : ESlateVisibility::Hidden); }
 	GoButton->SetIsEnabled(!Herds.IsEmpty());
 	// With a large text the pictograms of the searches give their room to the words.
-	const auto* Game = Cast<UEvoGameInstance>(GetGameInstance());
 	for (const TCHAR* Name : { TEXT("HungrySign"), TEXT("YoungSign"), TEXT("HuntersSign"), TEXT("RandomSign") })
 	{
-		if (UWidget* Sign = GetWidgetFromName(Name)) { Sign->SetVisibility(Game && Game->bLargeText ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible); }
+		if (UWidget* Sign = GetWidgetFromName(Name)) { Sign->SetVisibility(UEvoOptions::Values().bLargeText ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible); }
 	}
 	UButton* const Buttons[] = { HungryButton, YoungButton, HuntersButton, RandomButton };
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Buttons); ++I)
@@ -200,7 +201,7 @@ bool UEvoFindTrayWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, 
 	{
 		OutAnchor = NextButton->GetCachedGeometry();
 		OutTip.Title = LOCTEXT("NextTip", "Next herd");
-		OutTip.Keys = { LOCTEXT("KeyTab", "Tab") };
+		OutTip.Keys = { EvoKeys::Word(TEXT("NextHerd")) };
 		return true;
 	}
 	return false;

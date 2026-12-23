@@ -42,7 +42,15 @@ public:
 	/** A part of the line between two values, without any mark: what a species stands. */
 	void SetRange(float Low, float High);
 
-	/** Mark of the value as it was (below 0: none). */
+	/** The scale of colours is only seen between Origin and Value: a range on an empty line. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track")
+	bool bScaleInRange = false;
+
+	/** Colour of the mark set by SetBefore. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track")
+	FLinearColor MarkColour;
+
+	/** Mark of the value as it was, or of the mean (below 0: none). */
 	void SetBefore(float InBefore);
 
 	/** The player moved the handle. */
@@ -62,6 +70,10 @@ public:
 	/** A mark across the line instead of a filled part: where a value stands on its scale, and where it stood (Before). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track")
 	bool bPointer = false;
+
+	/** What a value has become: an open circle where it was (Before), a full one where it is, and the way between them. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track")
+	bool bChange = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track", meta = (ClampMin = "1"))
 	float Thickness = 3.f;

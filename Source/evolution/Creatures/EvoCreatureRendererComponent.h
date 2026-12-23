@@ -9,6 +9,7 @@
 #include "Creatures/EvoCreatureMotion.h"
 #include "Creatures/EvoCreatureSkeleton.h"
 #include "Creatures/EvoLayerMoves.h"
+#include "Creatures/EvoStillBody.h"
 #include "Planet/EvoInstancedMeshComponent.h"
 #include "EvoCreatureRendererComponent.generated.h"
 
@@ -48,8 +49,17 @@ public:
 	/** World position of a rendered creature (follow camera). */
 	bool GetCreatureLocation(int32 CreatureId, FVector& OutLocation) const;
 
+	/** Which way it faces, along the ground (world space). */
+	bool GetCreatureHeading(int32 CreatureId, FVector& OutAhead) const;
+
 	/** Half of its length, and how high the middle of its body stands, as they are drawn (world units): for what the interface draws around it. */
 	bool GetCreatureSize(int32 CreatureId, float& OutHalfLength, float& OutMiddle) const;
+	/** The living alone: no ring of perception, no path of a migration (the player watches, or takes a photograph). */
+	void SetBare(bool bInBare) { bBare = bInBare; }
+	bool IsBare() const { return bBare; }
+
+	/** How far it reaches from the place where it stands, neck and tail stretched: ahead, behind, and up with its head raised (world units). */
+	bool GetCreatureReach(int32 CreatureId, float& OutAhead, float& OutBehind, float& OutTop) const;
 
 	/**
 	 * One animal standing still in a space of its own (X ahead, Z up, feet at the origin), as instances of the meshes the planet shows: same
@@ -67,10 +77,17 @@ public:
 			bool bHead = false;
 		};
 		TArray<FMesh> Meshes;
+		/** Trunk, neck, tail, haunches and limbs, to be melted into one skin (EvoStillBody), with the mesh they are like and their colour. */
+		FEvoStillShape Shape;
+		TWeakObjectPtr<UInstancedStaticMeshComponent> SkinLike;
+		/** The meshes it was read from are those of the world: a new game replaces them all, even while its skin is being made. */
+		bool IsLive() const { return !SkinLike.IsStale() && !Meshes.ContainsByPredicate([](const FMesh& One) { return !One.Like.IsValid(); }); }
+		FLinearColor SkinColour = FLinearColor::White;
 		FVector Head = FVector::ZeroVector;
 		FVector HeadExtent = FVector::OneVector;
 	};
-	bool MakeStill(int32 Archetype, const FEvoGenome& Genome, const FEvoBodyPlan& Body, float Regulation, FStill& Out) const;
+	/** Step: 0 stands still, 1 walks (whole bodies are caught in the middle of a small step). The soles stand at the origin, the animal looks along X. */
+	bool MakeStill(int32 Archetype, const FEvoGenome& Genome, const FEvoBodyPlan& Body, float Regulation, float Step, FStill& Out) const;
 
 	/** Colour of a body: lineage hue, saturation, coat. For the marks of the interface that stand for animals. */
 	FLinearColor GetBodyColour(int32 Archetype, const FEvoGenome& Genome) const;
@@ -408,6 +425,7 @@ private:
 	void EmitActionCues(const TArray<FEvoActionRecord>& Records);
 	void UpdateBehaviourEffects(float DeltaTime);
 	void UpdatePerceptionRing();
+	bool bBare = false;
 	void UpdateRoutes();
 	void WriteInstances(UInstancedStaticMeshComponent* Ism, int32 Buffer, int32 NumCustomFloats);
 

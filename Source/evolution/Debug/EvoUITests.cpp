@@ -1,6 +1,8 @@
 // Evolution — scripted checks on the live UMG tree, without moving the system cursor.
 #include "UI/EvoHUDWidget.h"
 #include "Debug/EvoInterfaceTests.h"
+#include "UI/EvoPageWidget.h"
+#include "UI/EvoObserveWidget.h"
 #include "UI/EvoSettingWidget.h"
 #include "UI/EvoToolTrayWidget.h"
 #include "UI/EvoBottomLineWidget.h"
@@ -13,12 +15,12 @@
 #include "Components/EditableTextBox.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Core/EvoPlayerController.h"
+#include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "Components/CanvasPanel.h"
 #include "Components/WrapBox.h"
 #include "Components/ScrollBox.h"
-#include "UI/EvoChoiceButtonWidget.h"
 #include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
 #include "Powers/EvoPowerSubsystem.h"
@@ -26,8 +28,62 @@
 #include "Widgets/SWidget.h"
 
 #if !UE_BUILD_SHIPPING
+bool EvoInterfaceTests::CheckWords(const UUserWidget& Start, const FSlateRect& Screen, int32& OutWords)
+{
+	bool bOK = true;
+	struct FWords { FString Name, Text; FSlateRect Rect; };
+	TArray<FWords> All;
+	auto IsShown = [](UWidget* Widget) { for (UWidget* Up = Widget; Up; Up = Up->GetParent()) { if (Up->GetVisibility() == ESlateVisibility::Collapsed || Up->GetVisibility() == ESlateVisibility::Hidden) { return false; } } return true; };
+	auto Scrolls = [](UWidget* Widget) { for (UWidget* Up = Widget; Up; Up = Up->GetParent()) { if (Up->IsA<UScrollBox>()) { return true; } } return false; };
+	TFunction<void(const UUserWidget&)> Walk = [&](const UUserWidget& Page)
+	{
+		if (!Page.WidgetTree) { return; }
+		Page.WidgetTree->ForEachWidget([&](UWidget* Widget)
+		{
+			if (!IsShown(Widget)) { return; }
+			// What scrolls may leave the screen.
+			if (Scrolls(Widget)) { return; }
+			if (const UUserWidget* Inside = Cast<UUserWidget>(Widget)) { Walk(*Inside); return; }
+			const UTextBlock* Text = Cast<UTextBlock>(Widget);
+			if (!Text || Text->GetText().IsEmpty()) { return; }
+			const FGeometry& Place = Text->GetCachedGeometry();
+			const FSlateRect Rect = Place.GetRenderBoundingRect();
+			const FVector2D Wanted = Text->GetDesiredSize();
+			const FString Said = Text->GetText().ToString().Left(40);
+			if (Wanted.X > Place.GetLocalSize().X + 2. || Wanted.Y > Place.GetLocalSize().Y + 2.) { UE_LOG(LogEvolution, Warning, TEXT("Cut: %s \"%s\" wants %.0f x %.0f, has %.0f x %.0f"), *Text->GetName(), *Said, Wanted.X, Wanted.Y, Place.GetLocalSize().X, Place.GetLocalSize().Y); bOK = false; }
+			if (Rect.Left < Screen.Left - 1 || Rect.Top < Screen.Top - 1 || Rect.Right > Screen.Right + 1 || Rect.Bottom > Screen.Bottom + 1) { UE_LOG(LogEvolution, Warning, TEXT("Out of the screen: %s \"%s\""), *Text->GetName(), *Said); bOK = false; }
+			for (const FWords& Other : All)
+			{
+				const float W = FMath::Min(Rect.Right, Other.Rect.Right) - FMath::Max(Rect.Left, Other.Rect.Left), H = FMath::Min(Rect.Bottom, Other.Rect.Bottom) - FMath::Max(Rect.Top, Other.Rect.Top);
+				// The line of a font is taller than its letters, the more so the larger they are: that much of it may touch.
+				const float Air = 5.f * Place.Scale + 0.06f * FMath::Max(Rect.Bottom - Rect.Top, Other.Rect.Bottom - Other.Rect.Top);
+				if (W > 3.f && H > Air) { UE_LOG(LogEvolution, Warning, TEXT("Words over words: %s \"%s\" + %s \"%s\" (%.0f x %.0f)"), *Text->GetName(), *Said, *Other.Name, *Other.Text, W, H); bOK = false; }
+			}
+			All.Add({ Text->GetName(), Said, Rect });
+		});
+	};
+	Walk(Start);
+	OutWords += All.Num();
+	return bOK;
+}
+
 namespace EvoUITests
 {
+	/** A page: the edges gave it the screen, and none of its words is cut, out of the screen, or over other words. */
+	static bool CheckPage(UEvoHUDWidget& Hud)
+	{
+		bool bOK = true;
+		const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect();
+		for (const TCHAR* Name : { TEXT("TimePanel"), TEXT("ObjectivePanel"), TEXT("TopRight"), TEXT("Line"), TEXT("MiniPlanet") })
+		{
+			if (Hud.GetWidgetFromName(Name)->IsVisible()) { UE_LOG(LogEvolution, Warning, TEXT("%s is still there behind the page"), Name); bOK = false; }
+		}
+		int32 Words = 0;
+		for (const UEvoPageWidget* Page : Hud.GetPages()) { if (Page->IsOpen()) { bOK &= EvoInterfaceTests::CheckWords(*Page, Screen, Words); } }
+		if (Words < 3) { UE_LOG(LogEvolution, Warning, TEXT("The page says nothing")); bOK = false; }
+		return bOK;
+	}
+
 	/** Nothing out of the screen, nothing over anything else, and the two edges in place. Observation: the season, the way back, the animal. */
 	static bool CheckGeometry(UEvoHUDWidget& Hud, bool bObservation = false)
 	{
@@ -40,8 +96,9 @@ namespace EvoUITests
 		bool bOK = true;
 		auto Named = [&Hud](const TCHAR* Name) { return Hud.GetWidgetFromName(Name); };
 		const UWidget *Veil = Named(TEXT("TopVeil")), *Line = Named(TEXT("Line")), *Planet = Named(TEXT("MiniPlanet")), *Banner = Named(TEXT("Banner")), *Tip = Named(TEXT("Tip")), *Aim = Named(TEXT("Aim")), *Marks = Named(TEXT("Marks")), *Signs = Named(TEXT("Signs")), *Frame = Named(TEXT("StopFrame"));
+		if (Hud.IsPageOpen()) { return CheckPage(Hud); }
 		bool bDialog = false;
-		for (const TCHAR* Name : { TEXT("Lineage"), TEXT("ComparisonPanel"), TEXT("Book") }) { bDialog |= Named(Name) && Named(Name)->IsVisible(); }
+		for (const TCHAR* Name : { TEXT("Book") }) { bDialog |= Named(Name) && Named(Name)->IsVisible(); }
 		// Made to stand over something: the veil under the words, the small planet on the end of the line, an announcement in front of a dialog, an explanation,
 		// the lines and the marks drawn over the world.
 		auto MayCover = [&](const UWidget* A, const UWidget* B)
@@ -73,14 +130,17 @@ namespace EvoUITests
 		}
 		for (const TCHAR* Name : { TEXT("TopVeil"), TEXT("TimePanel"), TEXT("ObjectivePanel"), TEXT("TopRight"), TEXT("Line"), TEXT("MiniPlanet") })
 		{
-			const bool bStays = !bObservation || FCString::Stricmp(Name, TEXT("TopVeil")) == 0 || FCString::Stricmp(Name, TEXT("TimePanel")) == 0;
+			const bool bStays = !bObservation;
 			if (Visible.Contains(Named(Name)) != bStays) { UE_LOG(LogEvolution, Warning, TEXT("%s is %s"), Name, bStays ? TEXT("missing") : TEXT("still there")); bOK = false; }
 		}
 		if (bObservation)
 		{
-			// What is drawn over the world and an announcement stay; no other piece does.
-			const int32 Pieces = Visible.FilterByPredicate([&](const UWidget* One) { return One != Aim && One != Marks && One != Signs && One != Banner; }).Num();
-			return bOK && Visible.Contains(Named(TEXT("AnimalCard"))) && Visible.Contains(Named(TEXT("ObservePill"))) && Pieces <= 5;
+			// Nothing of the game stays: the controls of the photograph are the only piece.
+			for (const UWidget* One : Visible) { if (One != Named(TEXT("Observe"))) { UE_LOG(LogEvolution, Warning, TEXT("%s is still there"), *One->GetName()); bOK = false; } }
+			// None of its words is cut, out of the screen, or over other words.
+			int32 Words = 0;
+			bOK &= Hud.GetObserve() && EvoInterfaceTests::CheckWords(*Hud.GetObserve(), Screen, Words) && Words >= 6;
+			return bOK && Visible.Contains(Named(TEXT("Observe")));
 		}
 		return bOK;
 	}
@@ -91,27 +151,6 @@ namespace EvoUITests
 		const auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
 		const auto* Cell = Hud.GetLine()->GetSpecies()->GetCell(0);
 		return Sim && Sim->IsPaused() && Sim->GetAllSpecies().Num() == 1 && Cell && Cell->GetSpecies() == 0 && Cell->GetNumber() == FText::AsNumber(Sim->GetTotalPopulation()).ToString();
-	}
-
-	/** Page of a species, scrolled to its genes: a bar for each, its curve, and a name that can be changed. */
-	static bool CheckGenes(UEvoHUDWidget& Hud)
-	{
-		auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
-		UEvoBookWidget* Book = Hud.GetBook();
-		auto* Scroll = Cast<UScrollBox>(Book->GetWidgetFromName(TEXT("DetailScroll")));
-		auto* Genes = Book->GetWidgetFromName(TEXT("GenePart"));
-		auto* Bars = Cast<UWrapBox>(Book->GetWidgetFromName(TEXT("GeneBox")));
-		auto* Name = Cast<UEditableTextBox>(Book->GetWidgetFromName(TEXT("NameBox")));
-		const int32 Id = Book->GetSubject();
-		if (!Sim || !Book->IsOpen() || Book->GetPage() != EEvoBookPage::Codex || !Scroll || !Genes || !Bars || !Name || !Sim->FindSpecies(Id)) { return false; }
-		const auto View = Scroll->GetCachedGeometry().GetRenderBoundingRect(), Part = Genes->GetCachedGeometry().GetRenderBoundingRect();
-		bool bOK = Scroll->GetScrollOffset() > 0.f && Genes->IsVisible() && Part.Top >= View.Top - 1 && Part.Top < View.Bottom && Bars->GetChildrenCount() == Sim->GetGenomeConfig()->NumGenes();
-		bOK &= Name->GetText().EqualTo(Sim->FindSpecies(Id)->Name);
-		const FText Before = Sim->FindSpecies(Id)->Name;
-		Name->OnTextCommitted.Broadcast(FText::AsCultureInvariant(TEXT("Zoubi")), ETextCommit::OnEnter);
-		bOK &= Sim->FindSpecies(Id)->Name.ToString() == TEXT("Zoubi");
-		Name->OnTextCommitted.Broadcast(Before, ETextCommit::OnEnter);
-		return bOK;
 	}
 
 	/**
@@ -274,7 +313,7 @@ namespace EvoUITests
 		return bOK;
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|observe|genes|census|maps|tools, or one of those of EvoInterfaceTests.cpp (test worlds only)"),
+	static FAutoConsoleCommandWithWorldAndArgs Command(TEXT("evo.CheckUI"), TEXT("evo.CheckUI geometry|observe|census|maps|tools, or one of those of EvoInterfaceTests.cpp (test worlds only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* PC = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
@@ -283,7 +322,6 @@ namespace EvoUITests
 			bool bInterface = false;
 			const bool bPassed = Hud && EvoInterfaceTests::Run(Args, *Hud, bInterface) ? bInterface : Hud && (Mode == TEXT("geometry") ? CheckGeometry(*Hud)
 				: Mode == TEXT("observe") ? CheckGeometry(*Hud, true)
-				: Mode == TEXT("genes") ? CheckGenes(*Hud)
 				: Mode == TEXT("maps") ? CheckMaps(*Hud)
 				: Mode == TEXT("census") ? CheckCensus(*Hud) : Mode == TEXT("tools") && CheckTools(*Hud));
 			UE_LOG(LogEvolution, Display, TEXT("evo.CheckUI %s: %s"), *Mode, bPassed ? TEXT("PASSED") : TEXT("FAILED"));

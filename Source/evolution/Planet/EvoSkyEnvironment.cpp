@@ -119,25 +119,65 @@ void AEvoSkyEnvironment::PointSunAt(const FVector& Direction)
 	const FVector Target = Direction.GetSafeNormal();
 	float BestAngle = SunAngle;
 	float BestDot = -2.f;
-	for (int32 Step = 0; Step < 360; ++Step)
+	auto Try = [&](float Angle)
 	{
-		SunAngle = float(Step);
+		SunAngle = FMath::Fmod(Angle + 360.f, 360.f);
 		ApplySunAngle();
-		const float Dot = GetSunDirection() | Target;
-		if (Dot > BestDot)
-		{
-			BestDot = Dot;
-			BestAngle = SunAngle;
-		}
-	}
+		if (const float Dot = GetSunDirection() | Target; Dot > BestDot) { BestDot = Dot; BestAngle = SunAngle; }
+	};
+	// Around the clock, then degree by degree around the best hour.
+	for (int32 Hour = 0; Hour < 24; ++Hour) { Try(15.f * Hour); }
+	const float Near = BestAngle;
+	for (int32 Degree = -14; Degree <= 14; ++Degree) { Try(Near + Degree); }
 	SunAngle = BestAngle;
 	bPreviewSun = true;
 	ApplySunAngle();
 }
 
+void AEvoSkyEnvironment::HoldSun(const FVector& Direction, float Seconds)
+{
+	const bool bHold = !Direction.IsNearlyZero();
+	if (!bHold && !bHeld) { return; }
+	const float Shown = SunAngle + Turn * (1.f - FMath::SmoothStep(0.f, 1.f, TurnDone));
+	TurnDone = 1.f;
+	if (bHold)
+	{
+		if (!bHeld) { AngleBefore = SunAngle; bPreviewBefore = bPreviewSun; }
+		bHeld = true;
+		PointSunAt(Direction);
+	}
+	else
+	{
+		bHeld = false;
+		bPreviewSun = bPreviewBefore;
+		SunAngle = AngleBefore;
+	}
+	if (Seconds > 0.f) { Turn = FMath::FindDeltaAngleDegrees(SunAngle, Shown); TurnSeconds = Seconds; TurnDone = 0.f; }
+	ApplySunAngle();
+}
+
+float AEvoSkyEnvironment::GetNoonAngle(const FVector& Up) const
+{
+	// In the frame of the orbit the sun goes round the axis: it stands over the meridian of the place at noon.
+	const FVector Local = FRotator(0.f, 0.f, OrbitTilt).Quaternion().UnrotateVector(GetActorTransform().InverseTransformVectorNoScale(Up));
+	return FMath::Fmod(FMath::RadiansToDegrees(FMath::Atan2(Local.Y, Local.X)) + 540.f, 360.f);
+}
+
+float AEvoSkyEnvironment::GetHourAt(const FVector& Up) const { return FMath::Fmod(12.f + FMath::FindDeltaAngleDegrees(GetNoonAngle(Up), SunAngle) / 15.f + 24.f, 24.f); }
+
+void AEvoSkyEnvironment::HoldHour(const FVector& Up, float Hour)
+{
+	if (!bHeld) { AngleBefore = SunAngle; bPreviewBefore = bPreviewSun; }
+	bHeld = true;
+	bPreviewSun = true;
+	TurnDone = 1.f;
+	SunAngle = FMath::Fmod(GetNoonAngle(Up) + (Hour - 12.f) * 15.f + 720.f, 360.f);
+	ApplySunAngle();
+}
+
 void AEvoSkyEnvironment::ApplySunAngle()
 {
-	SunPivot->SetRelativeRotation(FRotator(0.f, 0.f, OrbitTilt).Quaternion() * FRotator(-SunDeclination, SunAngle, 0.f).Quaternion());
+	SunPivot->SetRelativeRotation(FRotator(0.f, 0.f, OrbitTilt).Quaternion() * FRotator(-SunDeclination, SunAngle + Turn * (1.f - FMath::SmoothStep(0.f, 1.f, TurnDone)), 0.f).Quaternion());
 	SunDisk->SetRelativeLocation(FVector(-SunDiskDistance, 0.f, 0.f));
 	SunDisk->SetRelativeScale3D(FVector(SunDiskScale));
 
@@ -153,12 +193,13 @@ void AEvoSkyEnvironment::Tick(float DeltaSeconds)
 
 	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this); Simulation && Simulation->IsRunning())
 	{
-		if (!Simulation->IsPaused()) { bPreviewSun = false; }
+		if (!Simulation->IsPaused() && !bHeld) { bPreviewSun = false; }
 		if (!bPreviewSun) { SunAngle = Simulation->GetSunAngle(true); }
 		// The declination of the season (phase 7E-2): the sky follows the sun of the simulation.
 		SunDeclination = Simulation->GetSunDeclination();
 	}
-	else { SunAngle = FMath::Fmod(SunAngle + 360.f * DeltaSeconds / DayLength, 360.f); }
+	else if (!bHeld) { SunAngle = FMath::Fmod(SunAngle + 360.f * DeltaSeconds / DayLength, 360.f); }
+	if (TurnDone < 1.f) { TurnDone = FMath::Min(1.f, TurnDone + DeltaSeconds / FMath::Max(TurnSeconds, 0.01f)); }
 	ApplySunAngle();
 
 	if (SkyRecaptureInterval > 0.f)

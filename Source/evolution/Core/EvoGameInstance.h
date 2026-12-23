@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "Engine/GameInstance.h"
 #include "Simulation/EvoGameSetup.h"
+#include "Save/EvoPlanets.h"
+#include "UI/EvoLoadingWidget.h"
 #include "EvoGameInstance.generated.h"
 
 class UEvoLevelDefinition;
@@ -28,16 +30,43 @@ public:
 	/** Same with the choices of the player. ModelSlot: shaped planet to start from (empty: none). */
 	void StartGame(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot = FString());
 
-	/** Opens the planet map and loads the saved game. */
+	/** The planet played last, at its last moment. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	bool ContinueGame();
 
-	/** Same with another slot (the world kept before a transformation of the planet). */
-	bool ContinueFrom(const FString& SlotName);
-	const FString& GetPendingSlot() const { return PendingSlot; }
+	/** That moment of that planet. It is read and checked before the present world is left: false, nothing has moved (GetRefusal says why). */
+	bool ContinueFrom(uint32 Planet, int32 Moment) { return Prepare(Planet, Moment) && GoToPrepared(); }
+	/** The same in two steps: read and held in memory; then gone to. */
+	bool Prepare(uint32 Planet, int32 Moment);
+	bool GoToPrepared();
+	void DropPrepared() { PendingSave = nullptr; }
+	const FText& GetRefusal() const { return Refusal; }
+
+	/** The same behind a screen that tells something of the world to come. Keep: the world on the screen is kept as that kind of moment once the other one is read (Auto: it is not).
+	 *  Failed: nothing has moved, and why. */
+	void TravelTo(uint32 Planet, int32 Moment, EEvoMomentKind Keep, TFunction<void(const FText&)> Failed);
+	/** That planet again from its first day: its moments stay, those of the new game follow. */
+	void TravelToFirstDay(uint32 Planet, EEvoMomentKind Keep, TFunction<void(const FText&)> Failed);
+	/** A planet that was never played, behind the same screen. */
+	void TravelToNew(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot, const FEvoJourney& Where);
+	bool IsTravelling() const;
+	/** The screen of the journey (null: none). */
+	UEvoLoadingWidget* GetJourneyScreen() const { return Screen; }
+
+	/** For the screen of the journey: takes the world that was read, keeps the present one. False: why. */
+	bool HoldRead(const FEvoJourney& Where, FText& OutWhy);
+	void SetJourney(const FEvoJourney& Where) { Journey = Where; }
+	/** For the controller of a planet: the other side of the screen, until this world is dressed. */
+	void Arrive(APlayerController* Player);
+	/** The planet a new game belongs to (0: one of its own). */
+	uint32 ConsumePendingHome() { const uint32 Out = PendingHome; PendingHome = 0; return Out; }
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	void ReturnToMainMenu();
+	/** The same, with the challenges open. */
+	void ReturnToChallenges() { bPosters = true; ReturnToMainMenu(); }
+	/** Asked once by the menu. */
+	bool TakePosters() { const bool bOut = bPosters; bPosters = false; return bOut; }
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	void QuitGame();
@@ -49,18 +78,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Options")
 	FString GetLanguage() const;
 
-	UFUNCTION(BlueprintCallable, Category = "Evolution|Options")
-	void SetAutoPause(bool bEnabled);
-
 	/** Consumed by the game mode when the planet map starts. */
-	bool ConsumePendingLoad();
+	class UEvoSaveGame* ConsumePendingSave(uint32& OutPlanet, int32& OutMoment);
 	UEvoLevelDefinition* ConsumePendingLevel(FEvoGameSetup& OutSetup, FEvoPlanetModel& OutModel);
-
-	UPROPERTY(Config, BlueprintReadOnly, Category = "Evolution|Options")
-	bool bAutoPauseOnMajorEvents = true;
-
-	UPROPERTY(Config, BlueprintReadOnly, Category = "Evolution|Options")
-	bool bLargeText = false;
 
 private:
 	void OpenPlanetMap();
@@ -72,9 +92,20 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoLevelDefinition> PendingLevel;
 
-	bool bPendingLoad = false;
 	UPROPERTY(Transient) FEvoGameSetup PendingSetup;
 	UPROPERTY(Transient) FEvoPlanetModel PendingModel;
-	/** Slot to load (empty: the player's save). */
-	FString PendingSlot;
+	/** A world already read, on its way to the planet map, and where it comes from. */
+	UPROPERTY(Transient) TObjectPtr<class UEvoSaveGame> PendingSave;
+	uint32 PendingPlanet = 0;
+	int32 PendingMoment = 0;
+	uint32 PendingHome = 0;
+	UEvoLoadingWidget* MakeScreen(APlayerController* Player);
+	FEvoJourney JourneyTo(uint32 Planet, int32 Moment) const;
+	UPROPERTY(Transient) TObjectPtr<UEvoLoadingWidget> Screen;
+	/** Set on this side, read on the other. */
+	TOptional<FEvoJourney> Journey;
+	EEvoMomentKind KeepAs = EEvoMomentKind::Auto;
+	bool bFirstDay = false;
+	FText Refusal;
+	bool bPosters = false;
 };

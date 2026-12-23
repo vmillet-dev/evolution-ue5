@@ -1,0 +1,40 @@
+# Cost of watching, of a photograph and of the album at 2 000 animals, time running: the game, the observation, five photographs, a page of the album, one in large. Alone on the machine:
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\interface_photo_cost.txt
+wait 3
+r.VSync 0
+t.MaxFPS 0
+evo.StartGame 8919 free
+evo.Skip 60
+evo.Gallery close
+evo.Follow
+wait 2
+evo.FrameCost 3 2000 1
+wait 6.5
+evo.Press P
+wait 1
+evo.FrameCost 3 0 1
+wait 6.5
+evo.FrameCost 5 0 1
+wait 1.5
+evo.Observe shoot
+wait 1
+evo.Observe shoot
+wait 1
+evo.Observe shoot
+wait 1
+evo.Observe shoot
+wait 1
+evo.Observe shoot
+wait 3
+evo.Press Escape
+evo.Observe fill 40
+evo.Book collection
+evo.BookAction Where 2
+wait 2
+evo.FrameCost 3 0 1
+wait 6.5
+evo.BookAction Photo 14
+wait 1
+evo.FrameCost 3 0 1
+wait 6.5
+evo.Quit

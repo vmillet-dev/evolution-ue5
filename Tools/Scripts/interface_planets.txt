@@ -1,0 +1,166 @@
+# Interface refresh, lot 4 (step 4.2): "My planets" and the loading, from the pause and from the main menu (folder of the script only).
+#   .\Tools\CaptureUI.ps1 -Checks interface_planets
+evo.CarryScript
+wait 3
+# Six planets, a challenge among them, one copied from a save of the former versions (it has no picture of its own: it is made from its world).
+evo.ImportSave Tools/Fixtures/Saves/EvoV12.sav
+evo.StartGame 1000
+evo.Skip 420
+evo.Keep Left
+evo.Challenge Archipelago
+evo.Skip 500
+evo.Keep Left
+evo.StartGame 5
+evo.Skip 300
+evo.Keep Left
+evo.StartGame 8919
+evo.Skip 600
+evo.Keep First premiers nageurs
+evo.Skip 60
+evo.Keep Auto
+evo.StartGame 64352
+evo.Skip 200
+evo.Keep Era Le temps des troupeaux
+evo.Skip 200
+evo.Keep BeforeCold Avant le grand froid
+evo.Skip 100
+evo.Keep First Premiers nageurs
+evo.Skip 100
+evo.Keep BeforeChange
+evo.Skip 100
+evo.Keep BeforeRestart
+evo.Skip 120
+evo.Keep Born Les Pimatel
+evo.Skip 1
+evo.Keep Auto
+evo.Gallery close
+evo.News clear
+evo.Speed 1
+evo.ViewHerd 0.12
+wait 2.5
+evo.Press Escape
+wait 0.6
+evo.Click SaveButton
+wait 0.5
+evo.Click PlanetsButton
+wait 5
+evo.CheckMenu planets 6
+evo.CheckMenu moment Now
+evo.CheckMenu words
+evo.Shot Sauvegardes
+wait 0.5
+# More planets than places.
+evo.Click LaterButton
+wait 2.5
+evo.CheckMenu planets 6
+evo.CheckMenu words
+evo.Click EarlierButton
+wait 0.5
+# A name of its own, a copy, a planet taken away and put back.
+evo.MyPlanets pick 1
+wait 1
+evo.MyPlanets name Petite Aubaine
+wait 0.3
+evo.CheckMenu named Petite Aubaine
+evo.Click CopyButton
+wait 1.5
+evo.CheckMenu says
+evo.CheckMenu planets 7
+evo.Click DeleteButton
+wait 0.5
+evo.CheckMenu question
+evo.Shot Supprimer
+wait 0.4
+evo.Press Escape
+wait 0.3
+evo.CheckMenu question none
+evo.CheckMenu trash 0
+evo.Click DeleteButton
+wait 0.3
+evo.Click TakeButton
+wait 1
+evo.CheckMenu trash 1
+evo.CheckMenu planets 6
+evo.CheckMenu words
+evo.Shot Supprimee
+wait 0.4
+evo.Click UndoButton
+wait 0.5
+evo.CheckMenu trash 0
+evo.Click DeleteButton
+wait 0.3
+evo.Click TakeButton
+wait 0.5
+evo.Click TrashButton
+wait 2
+evo.CheckMenu planets 1
+evo.CheckMenu words
+evo.Shot Corbeille
+wait 0.4
+evo.Click PutBackButton
+wait 0.5
+evo.CheckMenu trash 0
+evo.CheckMenu planets 7
+# A file that was changed: the reason, and nothing has moved.
+evo.UIState
+evo.MyPlanets pick 1
+wait 0.5
+evo.DamageMoment
+evo.Click GoButton
+wait 3
+evo.CheckMenu stays
+evo.CheckMenu words
+evo.Shot Abime
+wait 0.4
+# To another planet: its globe, one of its animals, a sentence; the world left is kept, with what was seen of it.
+evo.HoldJourney 1
+evo.MyPlanets pick 2
+wait 1
+evo.MyPlanets ask
+evo.Click GoButton
+wait 2
+evo.CheckMenu loading globe
+evo.Shot ChargementGlobe
+wait 0.5
+evo.HoldJourney 0
+wait 6
+evo.CheckMenu there
+# And back to the one just left, as it was seen.
+evo.Press Escape
+wait 0.5
+evo.Click PlanetsButton
+wait 2
+evo.HoldJourney 1
+evo.MyPlanets pick 1
+wait 1
+evo.MyPlanets ask
+evo.Click GoButton
+wait 2
+evo.CheckMenu loading picture
+evo.Shot Chargement
+wait 0.5
+evo.HoldJourney 0
+wait 6
+evo.CheckMenu there
+evo.Shot Arrivee
+wait 0.5
+# The same page from the main menu: Escape closes it; a planet again from its first day.
+evo.Press Escape
+wait 0.5
+evo.Click MainMenuButton
+wait 5
+evo.Click PlanetsButton
+wait 3
+evo.CheckMenu planets 7
+evo.CheckMenu words
+evo.Shot DepuisLeMenu
+wait 0.4
+evo.MyPlanets pick 2
+wait 1
+evo.MyPlanets moment FirstDay
+evo.MyPlanets ask
+evo.CheckMenu moment FirstDay
+evo.Click GoButton
+wait 7
+evo.CheckMenu there
+evo.Quit

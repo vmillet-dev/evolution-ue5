@@ -1,0 +1,5 @@
+# The same player comes back (Tools\PlayCopy.ps1 -Keep): nothing is copied twice, and every moment opens, the one of the closing with the checksum it was left with.
+wait 4
+evo.Planets
+evo.CheckMoments
+evo.Quit

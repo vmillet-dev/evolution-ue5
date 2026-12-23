@@ -1,0 +1,100 @@
+# Interface refresh, lot 5 (step 5.1): a species is born. The scene in the world, then the meeting; its name; the next one waits its turn, or the end of a page. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_birth
+wait 3
+evo.StartGame 2026
+evo.Speed 1
+evo.Camera 0.6 20 30
+wait 1
+evo.CheckMoment before
+evo.UntilSplit Any 25 5
+wait 3
+evo.CheckMoment scene
+evo.CheckUI geometry
+evo.Shot NaissanceMonde
+wait 0.5
+evo.Click MeetButton
+wait 2.5
+evo.CheckMoment meeting
+evo.CheckMoment stopped
+evo.CheckMoment mark
+evo.CheckUI geometry
+evo.Shot Naissance
+wait 0.5
+# Another name, twice: the world does not move, the names are new.
+evo.Click AnotherButton
+wait 0.3
+evo.Click AnotherButton
+wait 0.3
+evo.CheckMoment meeting
+evo.CheckMoment same
+evo.Birth type Brioumi
+evo.Click AcceptButton
+wait 0.3
+evo.CheckMoment named Brioumi
+evo.CheckMoment after
+evo.Shot Birth_After
+wait 0.5
+# Escape: the name it was born with, and time goes on. Return: the meeting, then the name.
+evo.Birth again
+wait 2
+evo.Press Escape
+wait 0.4
+evo.CheckMoment named Brioumi
+evo.CheckMoment after
+evo.Birth again
+wait 1.6
+evo.Type Enter here
+wait 0.6
+evo.CheckMoment meeting
+evo.Birth type Valou
+evo.Type Enter here
+wait 0.4
+evo.CheckMoment named Valou
+evo.CheckMoment after
+# Several at once: one after the other.
+evo.Birth all
+wait 1.5
+evo.CheckMoment scene
+evo.CheckMoment waiting 1
+evo.Press Escape
+wait 1.8
+evo.CheckMoment scene
+evo.CheckMoment waiting 0
+evo.Press Escape
+wait 0.4
+evo.CheckMoment after
+# A page is read: time stops, the scene waits until it is closed.
+evo.Kind most
+wait 0.5
+evo.Birth again
+wait 0.3
+evo.CheckMoment closed
+evo.CheckMoment waiting 1
+evo.CheckMoment stopped
+evo.Press Escape
+wait 1.8
+evo.CheckMoment scene
+evo.Click MeetButton
+wait 0.6
+# The tree, then the world again: time goes on by itself.
+evo.Click TreeButton
+wait 1
+evo.CheckMoment closed
+evo.CheckMoment stopped
+evo.Gallery
+evo.Press Escape
+wait 0.6
+evo.Press Escape
+wait 0.6
+evo.CheckMoment after
+# Time does not stop for this player: the scene passes by itself.
+evo.AutoPause 0
+evo.Gallery close
+wait 1
+evo.CheckMoment before
+evo.Birth again
+wait 2
+evo.CheckMoment scene
+wait 7
+evo.CheckMoment after
+evo.Quit

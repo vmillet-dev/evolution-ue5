@@ -248,6 +248,7 @@ FText UEvoJournalSubsystem::GetEventTitle(const UEvoSimulationSubsystem& Simulat
 		return Species && Species->Diet == EEvoDiet::Carnivore ? LOCTEXT("TitleHunters", "Hunters arrive") : LOCTEXT("TitleArrival", "New arrivals");
 	}
 	case EEvoEventType::Speciation:				return LOCTEXT("TitleSpeciation", "A species is born");
+	case EEvoEventType::Custom:					return Event.Cause.SourceName.IsEmpty() ? LOCTEXT("TitleNews", "Something new") : Event.Cause.SourceName;
 	case EEvoEventType::Innovation:
 	case EEvoEventType::NewTrait:
 	case EEvoEventType::BodyMilestone:
@@ -326,7 +327,7 @@ FText FEvoSpecies::DescribeSplit() const
 	case EEvoSplitKind::Geographic: return LOCTEXT("SplitGeographic", "Geographic · A barrier separated the breeding grounds.");
 	case EEvoSplitKind::Island: return LOCTEXT("SplitIsland", "Island · A small island isolated one group.");
 	case EEvoSplitKind::Climatic: return LOCTEXT("SplitClimatic", "Climatic · Thermal tolerances diverged across climates.");
-	case EEvoSplitKind::Ecological: return LOCTEXT("SplitEcological", "Ecological · One group lives in the trees, the other on the ground.");
+	case EEvoSplitKind::Ecological: return LOCTEXT("SplitEcological", "Ecological · The two groups live or feed in different ways.");
 	case EEvoSplitKind::Behavioural: return LOCTEXT("SplitBehavioural", "Behavioural · Mating preferences diverged.");
 	default: return FText::GetEmpty();
 	}

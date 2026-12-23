@@ -148,7 +148,8 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   144 fps. Timings alone on the machine: `frames_quick.txt` (fertile world that feeds 2 000 animals, x1 then x100),
   `frames_gpu.txt`, `frames_profile.txt` (thread by thread), `step_cost.txt` (`evo.StepCost <minutes> [pop] [parts]`), `step_samples.txt`
   (`evo.StepSamples`: functions and lines where the step spends its time); `evo.FrameCost <s> [pop] [speed] [hold]`. Results in
-  parallel: `.\Tools\BenchParallel.ps1 -Name <n> -Reference Tools\Fixtures\Witness\7E2` (witness bench in under a minute) and
+  parallel: `.\Tools\BenchParallel.ps1 -Name <n> -Reference Tools\Fixtures\Witness\I34` (witness bench in under a minute; `I34` = `7E2` with the living species
+  counted in free evolution too: same life, other checksums at 30 minutes) and
   `.\Tools\ChecksParallel.ps1 -Lanes "actions","fields","edition+life"` ("+": same lane, for scripts sharing a test slot);
   `camera_check.txt` (drawing never changes the simulation), `lighting_views.txt` (`evo.IndirectLighting 15|0`). Rules: a system
   may use `EvoParallel::Cells` only when each cell or animal writes its own values and draws nothing; never copy
@@ -242,17 +243,18 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
 - Phase 6 checks, on test worlds and test slots: `edition.txt`, `research.txt`, `chronicle.txt`, `life.txt`, `setup.txt`; benches
   `bench_research.txt`, `bench_planted.txt`, `bench_challenge.txt`; captures `CaptureUI.ps1 [-Book|-Menu|-Laboratory]`. Scripts play in
   free evolution unless `evo.FreeEvolution 0`; `evo.LockGenes <ids>` makes a control run.
-- Interface refresh (`Docs/INTERFACE.md`, French: read it first): `.\Tools\CaptureUI.ps1 -Checks interface` (any script of checks; several
-  captures may run at the same time) and `-Checks interface_leave` (leaving, restarting, a disk that refuses). `evo.Press <key> [held key]`
+- Interface refresh (`Docs/INTERFACE.md`, French: read it first): `.\Tools\CaptureUI.ps1 -Checks interface` (any script of checks;
+  `.\Tools\CaptureParallel.ps1 "interface_hud","interface_sheet -Large","-Book"` runs several at once, four games at a time; a material that does not compile fails the run) and `-Checks interface_leave` (leaving, restarting, a disk that refuses). `evo.Press <key> [held key]`
   presses like the player, `evo.Click <button>` / `evo.BookAction <command>` click, `evo.UIState` then `evo.CheckUI frozen|answers <what>|...`
   compare. `.\Tools\CompareImages.ps1 <a> <b> [-Tolerance n] [-Out diff.png]` compares two captures. The pause menu is the pause of the engine
-  (only `IA_Cancel` triggers while paused); Space only stops the simulation. A game driven by `-EvoScript=` saves in slots of its own
-  (`EvoScript<crc>...`), never in the player's. `BuildContent.ps1 "-Inspect"` writes every widget tree as text (`Saved/Logs/Tools/widgets.txt`):
+  (only `IA_Cancel` triggers while paused); Space only stops the simulation. A game driven by `-EvoScript=` saves in a folder and slots of its own
+  (`EvoScript<crc of the command line>...`), never in the player's. `.\Tools\PlayCopy.ps1 -Name <n> -Script <s> [-Saves <copies>] [-Keep]` launches the game of a real player (former saves copied, moments kept by themselves and when it closes) in
+  a folder apart (`-UserDir=`, `-EvoPlay=`) and checks that the player's own saves did not move: never launch an unscripted game otherwise. `BuildContent.ps1 "-Inspect"` writes every widget tree as text (`Saved/Logs/Tools/widgets.txt`):
   two dumps compared show whether widgets were edited by hand before a `-Force -Only=Widgets`.
   Style: `UEvoUIStyle` (`Content/UI/DA_UIStyle`, never rewritten by the builder) holds colours, sizes, radii and the Jost font; new widgets take
   every value from it, through `FEvoGlass` in the builder (`EvoGlass.h`, trees in `EvoGlassBuilder.cpp`) and `UEvoUIStyle::Get()` in C++.
-  `EvoStyle` (`EvoWidgetFactory.h`) is the former look of the screens not refreshed yet. Pictograms: one `Tools/Art/Icons/<Name>.svg` each,
-  drawn into `T_Icon_<Name>` (category Textures). `UEvoTrack`: gauge and slider in one widget. `evo.Components board|signs|portraits|place|panes`.
+  Pictograms: one `Tools/Art/Icons/<Name>.svg` each,
+  drawn into `T_Icon_<Name>` (category Textures). `UEvoTrack`: gauge and slider in one widget. `evo.Components board|signs|portraits|animal|bodies|forms|place|panes`.
   Animals of the interface: `UEvoPortraitSubsystem` (one real animal photographed in a `FPreviewScene`, asked for by `UEvoPortraitDisc` at each
   refresh), never a living view. Small planet: `UEvoMiniPlanetWidget` over `FEvoGlobePainter` (flat map painted on a worker thread) and
   `UEvoHerdSubsystem` (herds, one species per frame). Checks `-Checks interface_portraits`, cost `interface_cost.txt` alone on the machine.
@@ -275,11 +277,28 @@ node Tools/Localization/apply_po.js Content/Localization/Game/fr/Game.po Tools/L
   Lenses: `UEvoLensSet` (`DA_Lenses`: family, word, sentence, bounds, colours, pictogram of every map; a new map finds its place without code), `UEvoLensTrayWidget`, `UEvoLensLegendWidget` (large and
   small), `UEvoPlaceCardWidget` over `EvoPlace::Read` (one sentence, three gauges, foods, who could live there; `Describe` is the long text for logs). Checks `-Checks interface_lenses`, `evo.Lens <Id>`.
   News: `UEvoNewsSubsystem` listens to the journal and writes `FEvoNews` (title, line, size, place, animal; a new event type needs a case in `Write`), `UEvoBannerWidget` (one large announcement), `UEvoNewsThreadWidget`
-  (cards), `Signs` (a second `UEvoMarksWidget`). A message without an event gives its card through `FEvoJournalEntry::Title` / `Brief` / `Sign`. Timing in `DA_UIStyle > News`. Whole bodies: `UEvoPortraitSubsystem::GetSpeciesFigure` /
+  (cards), `Signs` (a second `UEvoMarksWidget`). A message without an event gives its card through `FEvoJournalEntry::Title` / `Brief` / `Sign`. Timing in `DA_UIStyle > News`. Whole bodies (widget `UEvoFigure`, framings `EEvoPicture`, bodies kept by the records `FEvoForm`; the skin of every picture is melted by
+  `EvoStillBody` on worker threads, the world keeps its beads; checks `-Checks interface_large`, cost `interface_large_cost.txt`): `UEvoPortraitSubsystem::GetSpeciesFigure` /
   `GetCreatureFigure` with `M_UIAnimal`. Checks `-Checks interface_news` (`evo.News <type> [major]`, `evo.CheckUI words`); cost `interface_news_cost.txt`. Never show a number of cell to the player: `EvoTell::Place`.
+  Pages: `UEvoPageWidget` (the whole screen over the world out of focus, edges of the HUD hidden, time goes on; `UEvoHUDWidget::GetPages`), trees in `EvoPagesBuilder.cpp`, numbered widgets read by `Named<T>("Need", 0)`.
+  Sheet of an animal: `UEvoAnimalPageWidget` (four tabs, "Show the numbers" for everything the experts want), opened by `UEvoHUDWidget::ShowAnimal`. Names of the animals: `EvoNames::Of` (from the number, never saved). What a gene
+  brings and costs, in words: `EvoTraitWords` (a new gene or module needs an entry). What it does, how it died: `EvoTell::Doing` / `Death`. `UEvoTimeline`: the line of time of every page. Checks `-Checks interface_sheet`, `evo.Sheet`;
+  cost of every page `interface_pages_cost.txt`. Page of a species: `UEvoSpeciesPageWidget` (`ShowSpecies`), its words (origin, weights, meals, moments on a curve, years) in `EvoSpeciesTell`, checks `-Checks interface_kind`, `evo.Kind`.
+  A species is born: `UEvoBirthPageWidget` (`ShowBirth`; a queue, births wait behind an open page, `Settle` gives time and the camera back), trees of the great moments in `EvoMomentsBuilder.cpp`; `AEvoOrbitCameraPawn::FollowClose` / `EndClose` (close-up: trees step aside,
+  no ring of perception), `UEvoPhotoSubsystem::LightUp` / `EndLight` (daylight at night), `EvoNames::OfSpecies` (another name, never the simulation's stream). `UEvoPageWidget::HoldsNews` = a great moment: announcements and the frame of the stopped time wait. Checks `-Checks interface_birth`,
+  `evo.CheckMoment`, `evo.Birth again|all|type`, `evo.UntilSplit Any`, captures `birth_views`, cost `interface_birth_cost.txt`.
+  Nothing lives any more: `UEvoSilencePageWidget` over `EvoEndTell` (`Read`: the last fall, from the event chain and the registry of lives; `Steps`, `FindBefore`), `ShowSilence`, `SetFrozenLook(bool, seconds)`. Pictograms asked for by name must be in a `GetSigns()` read by `EvoStyleBuilder` (category Style).
+  Checks `-Checks interface_silence`, `interface_silence_again`, `evo.Winter`, `evo.EndBy <cause>`.
+  End of a challenge: `UEvoVerdictPageWidget` over `EvoEndTell::ReadVerdict` (`ShowReport` opens it); a new kind of goal overrides `Measure` / `GetCounted` / `GetMissing`, a new challenge gives `WonTitle` / `WonLine`. `FEvoScene` frames an animal for any scene. Checks `-Checks interface_verdict`,
+  `interface_verdict_others`, `evo.Challenge <name> [seconds] [seed] [care]` (care: the simple player of the bench).
+  Tree of life: `UEvoTreeOfLife` (one Slate widget, places by `FEvoTreeLayout`: no branch ever crosses another) in `UEvoLineagePageWidget` (`ShowLineage`; three forms at the scale of `MeasureForm`), checks `-Checks interface_tree`, `evo.Tree`.
+  Comparison: `UEvoComparisonPageWidget` (`ShowComparison`) over `EvoCompareTell::Read` (who wins, lines sorted by gap), checks `-Checks interface_compare`, `evo.Twins`, `evo.Compare`. Pictures of the world itself: `UEvoPhotoSubsystem::Take`
+  (the camera of the player leaves behind a page that hides the world, frames an animal, comes back exactly where it was; `Cancel` when the page closes).
+  Pictures (`ShowSpecies`, `ShowForm`...) are asked for at every refresh: once is not enough. Custom vertices need a brush with a picture (`GenericWhiteBox`, never `WhiteBrush`: nothing is drawn) and `ToFColor(true)`.
+  Pages open one another through `UEvoHUDWidget::OpenPage`: Escape or `BackButton` goes back one step (`GetBackName`), `CloseButton` returns to the world. `evo.CheckUI geometry` reads an open page word by word (cut, out of the screen, over other words).
   Pause: `UEvoPauseMenuWidget` (`AEvoPlayerController::OpenPauseMenu`, questions `EEvoPauseQuestion`), HUD hidden and world without colours behind it. `UEvoSaveSubsystem::SaveBefore` keeps the world before a transformation or a
   restart, `StartSwap` / `FinishSwap` exchange it with the world of now. Checks `-Checks interface_leave`.
-  One capture per board of the first lot, in the same world: `-Checks interface_boards` (kept in `Docs/UI/Lot1`). After a change of the HUD: every `interface_*` suite and `ui.txt`, also with
+  One capture per board of a lot, in the same world: `-Checks interface_boards`, `interface_boards2`... `interface_boards6` (kept in `Docs/UI/Lot1`... `Lot6`). After a change of the HUD: every `interface_*` suite and `ui.txt`, also with
   `-Large`, `-Width 1440`, `-Culture en -Height 720` and `-Height 1440` (each shape has found something the others had not).
 - Git Bash mangles `/Game/...` arguments: launch the game/commandlets from PowerShell.
 
@@ -289,7 +308,9 @@ Almost every asset under `Content/` is produced by the editor commandlet `EvoBui
 (`Source/evolutionEditor/Private/`): meshes and SDF icons (`EvoMeshTextureBuilder.cpp`), materials built
 node by node with Custom HLSL (`EvoMaterialBuilder.cpp`), input / FX / gameplay BPs / maps / project
 settings (`EvoDataBuilder.cpp`), genes / environment factors / archetypes / creature visual sets / flora /
-powers / levels (`EvoGameplayDataBuilder.cpp`), Widget Blueprint designer trees (`EvoWidgetBuilder.cpp`).
+powers / levels (`EvoGameplayDataBuilder.cpp`), Widget Blueprint designer trees (order in
+`EvoWidgetBuilder.cpp`; HUD `EvoGlassBuilder.cpp`, sheets `EvoPagesBuilder.cpp`, book and album `EvoBookBuilder.cpp`, great moments and observation `EvoMomentsBuilder.cpp`, menus
+`EvoOutsideBuilder.cpp`).
 Consequences:
 
 - Changing a default in a builder does nothing until that category is regenerated with `-Force -Only=...`.
@@ -297,8 +318,8 @@ Consequences:
   BPs/WBPs/DataAssets by hand. Regenerate only the categories you changed; never `-Force` everything casually.
 - Data assets only store values that differ from the C++ defaults: changing a C++ default updates every
   asset that never overrode it; values set explicitly by a builder need their category regenerated.
-- Widget C++ classes use `BindWidget` names; the WBP trees in `EvoGlassBuilder.cpp` (refreshed screens) and `EvoWidgetBuilder.cpp`
-  (book, lineage, main menu, new game) must create widgets with exactly those names. HUD child widget instances need their
+- Widget C++ classes use `BindWidget` names; the WBP trees of the builders
+  must create widgets with exactly those names (the commandlet fails otherwise). HUD child widget instances need their
   class refs (TileClass, SettingClass, EntryClass, ...) set explicitly on the instance; CDO defaults are lost on regeneration.
 - Flora, food plant, cloud and spray models are generated in the editor module, no external tool: `UEvoFloraRecipes`
   (`Content/Art/DA_FloraRecipes`, editor only, never deleted by `-Force`, created with `FillDefaults` when missing) lists
@@ -449,8 +470,8 @@ Consequences:
   `FEvoFoodDriver` responses to cell quantities (tree cover, grass, temperature, humidity...; `ComputeFoodCapacity`),
   saved by Id like carcasses (missing in a save: filled to capacity). Hunting stays an archetype mechanism. Flora types
   with `FoodResource` show a stock (bones). Trait terms can have a `Threshold` (only the gene above it counts): the
-  grass penalties of the diet genes start at 0.15, so drift alone costs nothing. The page of the species in the book
-  shows the diet (energy share per food), the lineage profiles the diet organs (long head, snout, beak).
+  grass penalties of the diet genes start at 0.15, so drift alone costs nothing. The page of the species
+  shows the diet (energy share per food).
 - **Environment** (`Environment/`): `UEvoEnvironmentFactor` instanced objects listed in
   `UEvoSimulationConfig::EnvironmentFactors` (temperature, humidity, altitude, custom; max 8). Each fills a
   cell layer (`ComputeLayer`, Blueprint-overridable `ComputeCellValue`), defines a gene-driven comfort
@@ -505,10 +526,7 @@ Consequences:
   controller (Enhanced Input via `UEvoInputConfig`), `UEvoProjectSettings` (Project Settings > Game >
   Evolution: default data assets).
 - **UI**: `UEvoUserWidget` base + one C++ class per widget, layout entirely in `WBP_*`; lists built from
-  data use small widgets (`WBP_GeneBar`, `WBP_ChoiceButton`, `WBP_ToolTile`, `WBP_Pick`). `WBP_Lineage`
-  (`UEvoLineageWidget`, child of the HUD, nodes from its `NodeClass`) shows the species tree, three side profiles
-  painted in `NativePaint` from mean genomes (reference, ancestral form, current species) and the genes sorted by
-  difference; the page of a species opens it, Escape closes it, and a major speciation opens it with the parent pinned.
+  data use small widgets (`WBP_PlanetTile`, `WBP_ToolTile`, `WBP_Pick`).
 - **Save**: versioned `FEvoSimulationSnapshot` (v2: factor offsets, mutation layer, archetype ids; v3:
   creature parents, lineage records; v4: gene / module layouts, modules; v5: event history, event detection
   state of the species; older saves get events rebuilt from the lineage records; v6: tree cover, fruit,
@@ -516,9 +534,33 @@ Consequences:
   timers and glides per species; v8 latent alleles; v9 food stocks by Id; v10 statistics, history and
   speciation schedules; v11 temporary zones, blessings, paired colonies, birth and maturity temperatures
   and known foods; v13 body graph, provenance of pairs and changes of structure in the life registry, body gap of splits;
-  v14 tips of the limbs; v15 wing membranes and webbing; v16 actions of the free limbs and milestones of body forms)
-  in `UEvoSaveGame`,
-  `UEvoSaveSubsystem` (autosave).
+  v14 tips of the limbs; v15 wing membranes and webbing; v16 actions of the free limbs and milestones of body forms; v17 fields of the
+  world; v18 levers; v19 planet of one's own (`FEvoGameSetup::Planet`, sliders), last day of a challenge, capacity and biome of each cell: a
+  world put back goes on bit for bit as if it had never been left) in `UEvoSaveGame` (`UEvoSaveSubsystem::Capture` / `Restore`).
+  Planets and moments (`Save/EvoPlanetSubsystem`, `Saved/SaveGames/Planets/<id>/<number>.evo`: head, card, world as the engine writes it,
+  compressed; list in two copies): `Keep` copies on the game thread and does the rest on a pipe, `EvoStore` writes a file whole or not at
+  all and never over another, landmarks keep themselves, 8 moments per planet, former slots copied once and never written. A new game never
+  replaces another. Checks: `planets.txt` (`evo.TestPlanets`: breakdowns of the disk), `landmarks.txt`, `evo.KeepCost`, `evo.CheckMoments`.
+  Preview of a planet before its first day: `UEvoPlanetPreview` (a hidden simulation that never ticks, `FEvoGlobePainter::StartFrom`),
+  `FEvoPlanetSliders` (water, warmth, relief: untouched, they change nothing), `UEvoGlobeDisc`; `preview.txt`, `evo.Components planet`.
+  Each moment also keeps its face (`FEvoPlanetFace`: globe, animals, sentences of `EvoGameTell::Story`, firsts, view, picture taken when the pause
+  opens); `UEvoFaceSubsystem` gives the globes, bodies and pictures of planets that are not on the screen. "My planets" (`UEvoPlanetsPageWidget`,
+  tree in `EvoOutsideBuilder.cpp`) is held by the pause and by the main menu, which say where its button leads (`OnGo`); every way to another world
+  goes through `UEvoGameInstance::TravelTo` / `TravelToFirstDay` (`UEvoLoadingWidget` on both sides: read by another thread, then the present world is
+  kept, then the map changes). Checks `-Checks interface_planets`, `evo.CheckMenu` (works without a HUD), `evo.MyPlanets`, `evo.HoldJourney 1|0`.
+  Main menu: `UEvoMainMenuWidget` (tree in `BuildMenus`); `AEvoMenuGameMode` puts the last planet back behind it (`EEvoReader::Backdrop`), a world marked
+  `SetBackdrop`: never kept nor recorded. Checks `-Checks interface_menu`, cost `PlayCopy.ps1 -Script Tools\Scripts\player_menu.txt -Map /Game/Maps/L_MainMenu`.
+  Watching: `UEvoObserveWidget` (`WBP_Observe`, tree in `EvoMomentsBuilder.cpp`; P: only this piece of the HUD may be visible, `evo.CheckUI observe`; the world is bare: no lens, ring of perception nor path, `UEvoCreatureRendererComponent::SetBare`), the hour chosen turns the sun that is shown and
+  nothing else (`AEvoSkyEnvironment::HoldHour`). Photographs: `UEvoPhotoSubsystem::TakeNow`, postcard drawn by `EvoPostcard::Print`, kept by `UEvoAlbumSubsystem` (`Save/EvoAlbum.*`, `Saved/Photos/<number>.evo` = card, small and whole picture, plus `<number> <title>.jpg`; a script has a folder of its own).
+  Album: `UEvoAlbumViewWidget` inside the collection (`UEvoHUDWidget::ShowPhotos(number)` from anywhere; its orders go through `evo.BookAction`), `EvoPostcard` draws the postcard, `IsKnown` says whether the number of an animal is still that animal here. Checks `-Checks interface_album`, `interface_album_far`.
+  Checks `-Checks interface_photo` (`evo.CheckPhoto`, `evo.Observe`), `camera_photo.txt` (never changes the simulation), cost `interface_photo_cost.txt`. The commandlet fails when a tree lacks a piece its class asks for.
+  Options: `UEvoOptions` (`Core/EvoOptions.*`, `Values()` read where a value is used, `Change` applies and writes in `GameUserSettings.ini`; a scripted run plays with the values of the first day and writes nothing,
+  settings of the engine included), `EvoKeys` (the only place where a key is read: never write a key in a text), `UEvoOptionsPageWidget` (one table of choices; a new option = a line there and a row in `EvoOutsideBuilder.cpp`). Checks
+  `-Checks interface_options`, `evo.TestOptions values|keys`, `evo.Option <name> <choice>`, `evo.Key <action> <key>`, `evo.Options`; cost of each quality `CaptureUI.ps1 -Checks options_cost -Height 1440` alone on the machine.
+  New planet: `UEvoNewWorldPageWidget` (`WBP_NewWorld`) borrows the planet of the menu (`AEvoMenuGameMode::ShowMade` / `ShowLeft`: a real world started again at each change, `evo.WorldCost` gives its price and the print of its ground);
+  `bRealPlanet` off shows a painted one instead (`UEvoPlanetPreview`, which also paints the row below with `SetSmall`). Starting worlds: `UEvoLevelDefinition::Starts` (a line of data; `Brief` under its picture). Challenges: `UEvoChallengesPageWidget` / `UEvoChallengeCardWidget` over `EvoGameTell::Facts` / `Rules` (numbers of the
+  asset, `UEvoObjective::GetBrief` and `GetSign` for a new kind of goal), `Poster` from `Tools/Art/Posters/<Name>.jpg`. Checks `-Checks interface_newworld`, `-Checks interface_challenges`, `evo.NewWorld`, `evo.NewGameMenu <key> [start]`,
+  `evo.KeepModel`, survival of the first animals `evo.BenchWorlds [seeds] [minutes] [world]`. A page that needs the keyboard in a menu gets it back by itself (`evo.Type <key> here`).
 - **Lineages**: each creature has a unique `Id`, `ParentId` / `OtherParentId`, `Generation` and its own
   `MutationDistance`. Each species keeps `LineageId` (root species), `LineageDepth`, `FoundedGeneration`,
   a `TypeSpecimen`, `KeyEvents` and `AncestorForms` (bounded by the "Lineage" settings of
@@ -550,7 +592,16 @@ Consequences:
 - **Phase 6** (snapshot v12): `EvoSimulationTerrain/Edition/Research/Chronicle/Life.cpp` hold terrain strokes and sea level, lasting
   settings and plantings, the research tree (gene locks still consume their draws), the chronicle and the family records; the last two only
   observe. Data: `DA_ResearchTree`, `DA_Chronicle`, `DA_Tool_*` (level `Palette`), `UEvoLevelDefinition::Starts` and `Challenge`
-  (challenges are levels listed in the project settings). `WBP_Book` shows it all (`EvoBook*.cpp`, one file per page). Models of planets and
+  (challenges are levels listed in the project settings). The book shows it all: `UEvoBookWidget` is a page with four tabs, one `UEvoBookViewWidget` each (trees in `EvoBookBuilder.cpp`, shared pieces
+  `EvoPagePieces.h`). Research: `UEvoResearchViewWidget` over `UEvoGrove`; a node says its limb, place, sign, price and reasons itself (`FEvoResearchNode` > Display, filled by `UEvoResearchTree::Dress`), counts and words in
+  `EvoResearchTell`; checks `-Checks interface_research`, `evo.CheckUI tree [path]`, `evo.Research <choices> [spent]`, cost `interface_book_cost.txt`.
+  A choice that waits: `UEvoIdeasPageWidget` (`UEvoHUDWidget::ShowIdeas`, `PutIdeasOff`), then `UEvoOpenedPageWidget`; `UEvoNewsSubsystem::Watch` makes a first carrier a large announcement; checks `-Checks interface_ideas`.
+  Chronicle: `UEvoChronicleViewWidget` over `UEvoTimeline` (hills, eras, discs planted by weight) and `EvoChronicleTell` (moments, the story of one, its cards with the certainty of the simulation; `BirthOf` / `EndOf` give a moment to a
+  species whose event left the history). A follow-up is compared with the moment after the gesture: word a recovery as such. Checks `-Checks interface_chronicle`, `evo.CheckUI history`, `evo.Chronicle gesture|first|birth|end|life|<event id>`.
+  Collection: `UEvoCollectionViewWidget` over `EvoCollectionTell` (species, heroes = the best specimen of the whole planet, firsts; an empty case shows the `Sign` and `Hint` of a missing first, never a silhouette), pictures `EEvoPicture::Case`; checks
+  `-Checks interface_collection`. `Named<T>` and `SetShown` belong to `UEvoUserWidget`.
+  Your planet: `UEvoPlanetViewWidget` over `EvoGameTell` (name of the planet `EvoNames::OfPlanet`, goals, outcome, games of the same start), without a backdrop: `AEvoOrbitCameraPawn::SetWholeView` (altitude, lift) shows the world itself, `UEvoPhotoSubsystem::HoldSun`
+  lights the side that is seen. Checks `-Checks interface_planet`; `evo.StartGame <seed> [free]` starts a real game (number, research), `evo.KeepGame` writes its record. Scripts save in slots of their own, one set per launch, cleared at the end. Models of planets and
   records per seed have their own slots (`Save/EvoRecords.h`); a challenge never replaces the sandbox save.
 
 ## Conventions and pitfalls

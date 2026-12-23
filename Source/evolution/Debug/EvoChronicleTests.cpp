@@ -67,7 +67,7 @@ namespace EvoChronicleTests
 			if (!Hud) { return FString(); }
 			Hud->ShowBook(EEvoBookPage::Chronicle, EventId);
 			const FString Text = Hud->GetBook()->GetDetailText();
-			Hud->GetBook()->Close();
+			Hud->ClosePages();
 			return Text;
 		}
 	};

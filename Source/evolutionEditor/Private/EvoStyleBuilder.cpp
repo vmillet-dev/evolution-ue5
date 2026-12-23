@@ -1,12 +1,20 @@
 // Evolution — pictograms (one SVG file per sign, Tools/Art/Icons), font (Tools/Art/Fonts) and style asset of the interface.
 
 #include "EvoContentBuilder.h"
+#include "ImageCore.h"
+#include "ImageUtils.h"
+#include "Misc/PackageName.h"
 #include "Planet/EvoLensSet.h"
 #include "UI/EvoNewsSubsystem.h"
+#include "UI/EvoEndTell.h"
+#include "UI/EvoObserveWidget.h"
+#include "UI/EvoOptionsPageWidget.h"
+#include "UI/EvoPlanetsPageWidget.h"
 #include "UI/EvoUIStyle.h"
 
 #include "Engine/Font.h"
 #include "Engine/FontFace.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -62,6 +70,29 @@ void FEvoContentBuilder::BuildTextures()
 		}, true);
 	}
 	nsvgDeleteRasterizer(Rasterizer);
+
+	// Posters of the challenges: pictures of the game itself, one per level (Tools/Art/Posters/<Name>.jpg for DA_Challenge_<Name>). Replace the texture, or the picture the
+	// level points to, to change one.
+	const FString Pictures = FPaths::ProjectDir() / TEXT("Tools/Art/Posters");
+	TArray<FString> Posters;
+	IFileManager::Get().FindFiles(Posters, *(Pictures / TEXT("*.jpg")), true, false);
+	for (const FString& File : Posters)
+	{
+		const FString Path = TEXT("/Game/UI/Posters/T_Poster_") + FPaths::GetBaseFilename(File);
+		if (AssetExists(Path)) { continue; }
+		FImage Picture;
+		if (!FImageUtils::LoadImage(*(Pictures / File), Picture)) { UE_LOG(LogEvoStyle, Error, TEXT("%s: cannot be read"), *File); ++Errors; continue; }
+		Picture.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB);
+		UTexture2D* Texture = NewObject<UTexture2D>(CreatePackage(*Path), *FPackageName::GetLongPackageAssetName(Path), RF_Public | RF_Standalone);
+		Texture->Source.Init(Picture.SizeX, Picture.SizeY, 1, 1, TSF_BGRA8, Picture.RawData.GetData());
+		Texture->CompressionSettings = TC_BC7;
+		Texture->LODGroup = TEXTUREGROUP_UI;
+		Texture->MipGenSettings = TMGS_NoMipmaps;
+		Texture->NeverStream = true;
+		Texture->SRGB = true;
+		Texture->PostEditChange();
+		SaveAsset(Texture);
+	}
 	UE_LOG(LogEvoStyle, Display, TEXT("Pictograms: %d files in %s"), Files.Num(), *Folder);
 
 	// Soft shadow around a panel, stretched as nine pieces (one texel per pixel at 1080p). The panel itself is left out (50 pixels from the
@@ -133,10 +164,27 @@ void FEvoContentBuilder::BuildStyle()
 	if (Style)
 	{
 		bool bSigned = false;
-		for (const FName Name : UEvoNewsSubsystem::GetSigns())
+		TArray<FName> Named = UEvoNewsSubsystem::GetSigns();
+		for (const FName Name : UEvoPlanetsPageWidget::GetSigns()) { Named.AddUnique(Name); }
+		for (const FName Name : UEvoOptionsPageWidget::GetSigns()) { Named.AddUnique(Name); }
+		for (const FName Name : EvoEndTell::GetSigns()) { Named.AddUnique(Name); }
+		for (const FName Name : UEvoObserveWidget::GetSigns()) { Named.AddUnique(Name); }
+		for (const TCHAR* Name : { TEXT("Leaves"), TEXT("Mushroom"), TEXT("Grains"), TEXT("Cactus"), TEXT("Lichen"), TEXT("Insect"), TEXT("Thicket"), TEXT("Horns"), TEXT("Shell"), TEXT("Herbs"), TEXT("Willow"), TEXT("Antennae"),
+			TEXT("Forest"), TEXT("Wings"), TEXT("Hand"), TEXT("Fish"), TEXT("Burrow"), TEXT("LongBody"), TEXT("LongNeck"), TEXT("Legs"), TEXT("LimbBud"), TEXT("Oasis"), TEXT("Spring"), TEXT("Reef"), TEXT("Wind"), TEXT("Weather"),
+			TEXT("Ground"), TEXT("Sky"), TEXT("Noise"), TEXT("HeatSource"), TEXT("Plenty"), TEXT("Manna"), TEXT("Fruit"), TEXT("Kelp"), TEXT("Tuber"), TEXT("Dunes"), TEXT("Snow"), TEXT("Relief"), TEXT("Predator"), TEXT("Epidemic"),
+			TEXT("Night"), TEXT("Sea"), TEXT("Crawl"), TEXT("Flight"), TEXT("Steps"), TEXT("Upright"), TEXT("Trio"), TEXT("Route"), TEXT("Dark"), TEXT("Meteor"),
+			TEXT("Grass"), TEXT("Drop"), TEXT("Soil"), TEXT("FamilyLand"), TEXT("FamilyAnimals"), TEXT("Lock"), TEXT("Hungry"), TEXT("Crowd"), TEXT("Heart"), TEXT("Down"), TEXT("Up") }) { Named.AddUnique(Name); }
+		for (const FName Name : Named)
 		{
 			TObjectPtr<UTexture2D>& Picture = Style->Signs.FindOrAdd(Name);
 			if (!Picture) { Picture = Sign(Name.ToString()); bSigned = true; }
+		}
+		// Shapes with facets in the world, smooth in a picture.
+		for (const TPair<const TCHAR*, const TCHAR*>& Fine : { TPair<const TCHAR*, const TCHAR*>(TEXT("SM_LowPolySphere"), TEXT("SM_FineSphere")), TPair<const TCHAR*, const TCHAR*>(TEXT("SM_Cone"), TEXT("SM_FineCone")) })
+		{
+			UStaticMesh* From = LoadAsset<UStaticMesh>(FString(TEXT("/Game/Meshes/")) + Fine.Key);
+			UStaticMesh* To = LoadAsset<UStaticMesh>(FString(TEXT("/Game/Meshes/")) + Fine.Value);
+			if (From && To && !Style->Portrait.FineMeshes.Contains(From)) { Style->Portrait.FineMeshes.Add(From, To); bSigned = true; }
 		}
 		if (bSigned) { SaveAsset(Style); }
 	}

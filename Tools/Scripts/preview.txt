@@ -1,0 +1,8 @@
+# The planet seen before its first day (step 4.1 of Docs/INTERFACE.md): sliders without a jump, the same planet as the game gives, texel by texel, planets of one's own in the saves.
+#   .\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\preview.txt
+wait 2
+evo.TestPreview sliders
+evo.TestPreview saves
+evo.TestPreview same
+wait 25
+evo.Quit

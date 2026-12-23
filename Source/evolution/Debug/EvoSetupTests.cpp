@@ -12,11 +12,16 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Research/EvoResearchTree.h"
+#include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
+#include "UI/EvoGameTell.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoNewGameWidget.h"
+#include "UI/EvoChallengesPageWidget.h"
+#include "UI/EvoVerdictPageWidget.h"
+#include "UI/EvoMainMenuWidget.h"
+#include "UI/EvoNewWorldPageWidget.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/Button.h"
 #include "Engine/GameInstance.h"
@@ -61,6 +66,8 @@ namespace EvoSetupTests
 			Sim->StartGame(Level, Setup, Model);
 			Powers->InitializeForLevel(Level);
 			Goals->StartLevel(Level);
+			// A planet of its own, as the game mode does.
+			if (UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(World)) { Planets->Begin(World, false); }
 			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		}
 		bool Use(const FString& Asset, int32 Cell, float Radius = 2.f, float Strength = 1.f)
@@ -218,13 +225,21 @@ namespace EvoSetupTests
 			R.Check(R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running, TEXT("won before it begins"));
 			R.Sim->RunHeadless(40.f);
 			R.Check(R.Sim->GetSetup().Outcome == EEvoGameOutcome::Won, TEXT("the second game is not judged"));
+			// Lost before its time, then loaded again when the goal would be met: it stays lost, and nothing is given.
+			Easy->Challenge.MinutesLimit = 0.2f;
+			R.Start(Easy, Again);
+			R.Sim->RunHeadless(60.f);
+			R.Check(R.Sim->GetSetup().Outcome == EEvoGameOutcome::Lost, TEXT("a challenge without time is not lost"));
+			const float Energy = R.Powers->GetEnergy();
+			R.Goals->StartLevel(Easy, 0, 0.f);
+			R.Check(R.Goals->GetCurrentObjectiveIndex() == 0 && !R.Goals->IsLevelComplete() && R.Powers->GetEnergy() == Energy, TEXT("a lost challenge reaches its goal once loaded again"));
 		}
 		for (const auto& Soft : UEvoProjectSettings::Get().Challenges)
 		{
 			UEvoLevelDefinition* Level = Soft.LoadSynchronous();
 			R.Check(Level && Level->Challenge.bEnabled && !Level->Objectives.IsEmpty(), FString::Printf(TEXT("%s is not a challenge"), *Soft.ToString()));
 			if (!Level) { continue; }
-			const FString Text = UEvoNewGameWidget::DescribeRules(*Level).ToString();
+			const FString Text = EvoGameTell::Rules(*Level).ToString();
 			R.Check(Text.Contains(FString::FromInt(FMath::RoundToInt(Level->Challenge.MinutesLimit))) && Text.Contains(FString::FromInt(Level->Challenge.MaxResearchChoices)), TEXT("the limits are not announced"));
 			UE_LOG(LogEvolution, Display, TEXT("  %s: %s"), *Level->Title.ToString(), *Text.Replace(TEXT("\n"), TEXT(" | ")));
 			FEvoGameSetup Setup;
@@ -235,8 +250,10 @@ namespace EvoSetupTests
 			R.Sim->RunHeadless(60.f * Level->Challenge.MinutesLimit + 20.f);
 			const FEvoGameSetup End = R.Sim->GetSetup();
 			R.Check(End.Outcome != EEvoGameOutcome::Running && End.EndTime <= 60.f * Level->Challenge.MinutesLimit + 5.f, TEXT("the challenge never ends"));
-			const FString Report = R.Player && R.Player->GetHUDWidget() ? R.Player->GetHUDWidget()->GetBook()->GetDetailText() : FString();
-			R.Check(Report.Contains(Level->Objectives[0]->Description.ToString()), TEXT("the report does not open"));
+			// The page of the verdict opens by itself: which challenge, and out of how many.
+			const UEvoVerdictPageWidget* Verdict = R.Player && R.Player->GetHUDWidget() ? R.Player->GetHUDWidget()->GetVerdictPage() : nullptr;
+			const FString Report = Verdict && Verdict->IsOpen() ? Verdict->Read().Replace(TEXT("\n"), TEXT(" | ")) : FString();
+			R.Check(Report.Contains(Level->Title.ToString()) && Report.Contains(FString::FromInt(Verdict->GetVerdict().Need)), TEXT("the report does not open"));
 			UE_LOG(LogEvolution, Display, TEXT("    without a player: %s (%d) at %.1f min, %d alive | %s"), End.Outcome == EEvoGameOutcome::Won ? TEXT("won") : TEXT("lost"), int32(End.Reason), End.EndTime / 60.f, R.Sim->GetTotalPopulation(), *Report.Replace(TEXT("\n"), TEXT(" | ")).Left(420));
 			R.Check(R.Saves->SaveWorldToSlot(R.World, TEXT("EvoEditTest")) && R.Saves->LoadWorldFromSlot(R.World, TEXT("EvoEditTest")), TEXT("save or load"));
 			R.Check(R.Sim->GetSetup().Outcome == End.Outcome && R.Sim->GetSetup().EndTime == End.EndTime, TEXT("the outcome is lost by the save"));
@@ -246,7 +263,12 @@ namespace EvoSetupTests
 		R.Start(R.Sandbox, Setup);
 		R.Check(R.Powers->HasFreeEditing() && R.Sim->GetResearch().MaxChoices == 0 && !R.Goals->IsChallenge() && R.Powers->GetAvailablePowers().Num() == R.Sandbox->Powers.Num() + R.Sandbox->Palette.Num()
 			&& R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running, TEXT("the sandbox inherited something from the challenge"));
-		R.Check(R.Saves->GetSlotFor(R.Sandbox) != R.Saves->GetSlotFor(UEvoProjectSettings::Get().Challenges[0].LoadSynchronous()), TEXT("a challenge would replace the sandbox save"));
+		// A game and a challenge never stand in each other's place.
+		UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(R.World);
+		R.Check(Planets->KeepNow(R.World, EEvoMomentKind::Kept), TEXT("the sandbox is not kept"));
+		const uint32 Own = Planets->GetCurrent() ? Planets->GetCurrent()->Id : 0;
+		R.Start(UEvoProjectSettings::Get().Challenges[0].LoadSynchronous(), Setup);
+		R.Check(Planets->KeepNow(R.World, EEvoMomentKind::Kept) && Planets->GetCurrent() && Planets->GetCurrent()->Id != Own && Planets->Find(Own) && Planets->Find(Own)->Moments.Num() == 1, TEXT("a challenge took the place of the sandbox"));
 	}
 
 	/** Records compare only games that started the same, best first, and never go backwards. */
@@ -260,6 +282,14 @@ namespace EvoSetupTests
 		R.Saves->RecordGame(R.World);
 		const FEvoGameRecord First = UEvoSaveSubsystem::Describe(*R.Sim);
 		R.Sim->SetOutcome(EEvoGameOutcome::Won, EEvoLossReason::None);
+		// The planet goes on living: the record keeps the numbers of the day it was decided, and a save keeps them too.
+		const int32 Day = R.Sim->GetTotalPopulation(), Kinds = R.Sim->GetLivingSpeciesCount(1);
+		R.Sim->RunHeadless(240.f);
+		R.Check(R.Saves->SaveWorldToSlot(R.World, TEXT("EvoEditTest")) && R.Saves->LoadWorldFromSlot(R.World, TEXT("EvoEditTest")), TEXT("save or load"));
+		R.Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		const FEvoGameRecord Then = UEvoSaveSubsystem::Describe(*R.Sim);
+		R.Check(Then.LivingIndividuals == Day && Then.LivingSpecies == Kinds, FString::Printf(TEXT("the last day had %d animals, the record says %d (%d now)"), Day, Then.LivingIndividuals, R.Sim->GetTotalPopulation()));
+		R.Check(R.Sim->GetTotalPopulation() != Day, TEXT("nothing moved in four minutes: this check proves nothing"));
 		R.Saves->RecordGame(R.World);
 		R.Check(R.Saves->GetRecords(First).Num() == 1 && R.Saves->GetRecords(First)[0].Outcome == EEvoGameOutcome::Won, TEXT("the same game is recorded twice"));
 		R.Start(Level, Setup);
@@ -267,8 +297,9 @@ namespace EvoSetupTests
 		R.Saves->RecordGame(R.World);
 		TArray<FEvoGameRecord> Found = R.Saves->GetRecords(First);
 		R.Check(Found.Num() == 2 && Found[0].Outcome == EEvoGameOutcome::Won, TEXT("the best game does not come first"));
-		const FString Page = R.Player && R.Player->GetHUDWidget() ? (R.Player->GetHUDWidget()->ShowBook(EEvoBookPage::Game, 0), R.Player->GetHUDWidget()->GetBook()->GetDetailText()) : FString();
-		R.Check(Page.Contains(UEvoNewGameWidget::DescribeRecord(Found[0]).ToString()), TEXT("the page does not compare with the best game"));
+		const FString Page = R.Player && R.Player->GetHUDWidget() ? (R.Player->GetHUDWidget()->ShowBook(EEvoBookPage::Planet, 0), R.Player->GetHUDWidget()->GetBook()->GetDetailText()) : FString();
+		const TArray<FEvoGameLine> Lines = EvoGameTell::Games(*R.Sim, *R.Saves, 5);
+		R.Check(Lines.Num() == 2 && Lines[0].bNow && Lines[1].Record.Outcome == EEvoGameOutcome::Won && Page.Contains(Lines[1].Line.ToString()), TEXT("the page does not compare with the best game"));
 		Setup.Seed = 6;
 		R.Start(Level, Setup);
 		R.Saves->RecordGame(R.World);
@@ -285,23 +316,70 @@ namespace EvoSetupTests
 			if (R.Find(World))
 			{
 				// Never the player's models nor records.
-				const FString Models = R.Saves->ModelPrefix, Records_ = R.Saves->RecordsSlot;
+				const FString Models = R.Saves->ModelPrefix, Records_ = R.Saves->RecordsName;
 				R.Saves->ModelPrefix = TEXT("EvoTestModel");
-				R.Saves->RecordsSlot = TEXT("EvoTestRecords");
+				R.Saves->RecordsName = TEXT("EvoTestRecords");
 				for (const FEvoModelInfo& Old : R.Saves->ListModels()) { R.Saves->DeleteModel(Old.Slot); }
-				UGameplayStatics::DeleteGameInSlot(R.Saves->RecordsSlot, 0);
+				R.Saves->ForgetRecords();
 				if (Step == TEXT("worlds")) { Worlds(R); }
 				else if (Step == TEXT("model")) { Model(R); }
 				else if (Step == TEXT("rules")) { Rules(R); }
 				else if (Step == TEXT("records")) { Records(R); }
 				else { R.bOK = false; }
-				UGameplayStatics::DeleteGameInSlot(R.Saves->RecordsSlot, 0);
+				R.Saves->ForgetRecords();
 				R.Saves->ModelPrefix = Models;
-				R.Saves->RecordsSlot = Records_;
+				R.Saves->RecordsName = Records_;
 			}
 			else { R.bOK = false; }
 			UE_LOG(LogEvolution, Display, TEXT("evo.TestSetup %s: %s"), *Step, R.bOK ? TEXT("PASSED") : TEXT("FAILED"));
 		}));
+
+	/** One step at a time: a game stops on the very step that decides it. */
+	static void RunUntilDecided(FRig& R, float Seconds)
+	{
+		const float Step = R.Sim->GetStepDuration();
+		for (int32 Left = FMath::RoundToInt(Seconds / Step); Left > 0 && R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running; --Left) { R.Sim->RunHeadless(Step); }
+	}
+
+	/** That many minutes of a challenge: with bCare, a simple player who reads the maps, sows, waters, carries herds and chooses nodes within the energy allowed. Gives the number of gestures. */
+	static int32 PlayThrough(FRig& R, UEvoLevelDefinition& Level, bool bCare, int32 Minutes)
+	{
+		int32 Gestures = 0;
+		for (int32 Minute = 0; Minute < Minutes && R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running; ++Minute)
+		{
+			R.Powers->RestoreEnergy(0.f);
+			if (bCare)
+			{
+				const TArray<uint16>& Counts = R.Sim->GetCreatureCounts();
+				int32 Herd = 0;
+				for (int32 Cell = 0; Cell < Counts.Num(); ++Cell) { if (Counts[Cell] > Counts[Herd]) { Herd = Cell; } }
+				const auto* Lands = Cast<UEvoObjective_Lands>(R.Goals->GetCurrentObjective());
+				if (Lands && Minute > 2)
+				{
+					// Carries life to the greenest land that has none.
+					TMap<int32, int32> Animals;
+					for (const FEvoCreature& C : R.Sim->GetCreatures()) { ++Animals.FindOrAdd(R.Sim->GetLandId(C.Cell)); }
+					int32 Best = INDEX_NONE;
+					for (int32 Cell = 0; Cell < Counts.Num(); ++Cell)
+					{
+						if (R.Sim->IsCellLayerOpen(Cell, 0) && R.Sim->GetLandSize(Cell) > 25 && Animals.FindRef(R.Sim->GetLandId(Cell)) < 4 && (Best == INDEX_NONE || R.Sim->GetBiomass()[Cell] > R.Sim->GetBiomass()[Best])) { Best = Cell; }
+					}
+					Gestures += Best != INDEX_NONE && R.Use(TEXT("DA_Power_Life"), Best);
+				}
+				if (Level.Challenge.bLineageMustSurvive && Minute % 4 == 0) { Gestures += R.Use(TEXT("DA_Power_Sanctuary"), Herd, 3.f); }
+				Gestures += R.Use(TEXT("DA_Power_Rain"), Herd, 3.f);
+				Gestures += R.Use(TEXT("DA_Power_Seed"), Herd, 3.f);
+				while (R.Sim->GetResearch().Choices > 0)
+				{
+					const FEvoResearchNode* Pick = nullptr;
+					for (const FEvoResearchNode& Node : Level.ResearchTree->Nodes) { if (R.Sim->CanChooseNode(Node.Id)) { Pick = &Node; break; } }
+					if (!Pick || !R.Sim->ChooseNode(Pick->Id)) { break; }
+				}
+			}
+			RunUntilDecided(R, 60.f);
+		}
+		return Gestures;
+	}
 
 	/**
 	 * Is a challenge neither won by itself nor lost whatever one does? Plays it on several seeds without a player, then with a
@@ -314,8 +392,8 @@ namespace EvoSetupTests
 		UEvoLevelDefinition* Level = nullptr;
 		for (const auto& Soft : UEvoProjectSettings::Get().Challenges) { if (Soft.ToString().Contains(Args[0])) { Level = Soft.LoadSynchronous(); } }
 		if (!Level) { return; }
-		const FString Records_ = R.Saves->RecordsSlot;
-		R.Saves->RecordsSlot = TEXT("EvoTestRecords");
+		const FString Records_ = R.Saves->RecordsName;
+		R.Saves->RecordsName = TEXT("EvoTestRecords");
 		const int32 Seeds = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 5;
 		for (int32 Care = 0; Care < 2; ++Care)
 		{
@@ -326,41 +404,7 @@ namespace EvoSetupTests
 				FEvoGameSetup Setup;
 				Setup.Seed = Index == 0 ? Level->Seed : 1000 + Index * 7919;
 				R.Start(Level, Setup);
-				const int32 Minutes = FMath::CeilToInt(Level->Challenge.MinutesLimit);
-				int32 Gestures = 0;
-				for (int32 Minute = 0; Minute < Minutes && R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running; ++Minute)
-				{
-					R.Powers->RestoreEnergy(0.f);
-					if (Care)
-					{
-						const TArray<uint16>& Counts = R.Sim->GetCreatureCounts();
-						int32 Herd = 0;
-						for (int32 Cell = 0; Cell < Counts.Num(); ++Cell) { if (Counts[Cell] > Counts[Herd]) { Herd = Cell; } }
-						const auto* Lands = Cast<UEvoObjective_Lands>(R.Goals->GetCurrentObjective());
-						if (Lands && Minute > 2)
-						{
-							// Carries life to the greenest land that has none.
-							TMap<int32, int32> Animals;
-							for (const FEvoCreature& C : R.Sim->GetCreatures()) { ++Animals.FindOrAdd(R.Sim->GetLandId(C.Cell)); }
-							int32 Best = INDEX_NONE;
-							for (int32 Cell = 0; Cell < Counts.Num(); ++Cell)
-							{
-								if (R.Sim->IsCellLayerOpen(Cell, 0) && R.Sim->GetLandSize(Cell) > 25 && Animals.FindRef(R.Sim->GetLandId(Cell)) < 4 && (Best == INDEX_NONE || R.Sim->GetBiomass()[Cell] > R.Sim->GetBiomass()[Best])) { Best = Cell; }
-							}
-							Gestures += Best != INDEX_NONE && R.Use(TEXT("DA_Power_Life"), Best);
-						}
-						if (Level->Challenge.bLineageMustSurvive && Minute % 4 == 0) { Gestures += R.Use(TEXT("DA_Power_Sanctuary"), Herd, 3.f); }
-						Gestures += R.Use(TEXT("DA_Power_Rain"), Herd, 3.f);
-						Gestures += R.Use(TEXT("DA_Power_Seed"), Herd, 3.f);
-						while (R.Sim->GetResearch().Choices > 0)
-						{
-							const FEvoResearchNode* Pick = nullptr;
-							for (const FEvoResearchNode& Node : Level->ResearchTree->Nodes) { if (R.Sim->CanChooseNode(Node.Id)) { Pick = &Node; break; } }
-							if (!Pick || !R.Sim->ChooseNode(Pick->Id)) { break; }
-						}
-					}
-					R.Sim->RunHeadless(60.f);
-				}
+				const int32 Gestures = PlayThrough(R, *Level, Care != 0, FMath::CeilToInt(Level->Challenge.MinutesLimit));
 				R.Sim->RunHeadless(5.f);
 				const FEvoGameSetup& End = R.Sim->GetSetup();
 				Won += End.Outcome == EEvoGameOutcome::Won;
@@ -369,31 +413,87 @@ namespace EvoSetupTests
 			}
 			UE_LOG(LogEvolution, Display, TEXT("Challenge %s, %s: %d / %d won | %s"), *Level->GetName(), Care ? TEXT("simple player") : TEXT("nobody"), Won, Seeds, *Detail);
 		}
-		UGameplayStatics::DeleteGameInSlot(R.Saves->RecordsSlot, 0);
-		R.Saves->RecordsSlot = Records_;
+		R.Saves->ForgetRecords();
+		R.Saves->RecordsName = Records_;
 	}
 	static FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("evo.BenchChallenge"), TEXT("evo.BenchChallenge Archipelago|Glaciation|Refuge [seeds]: won without a player, then with a simple one"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Bench));
 
-	/** Main menu (captures): opens New game and chooses a row. */
+	/** As the button of the page of the planet (a scripted run keeps its models in slots of its own). */
+	static FAutoConsoleCommandWithWorldAndArgs ModelCommand(TEXT("evo.KeepModel"), TEXT("evo.KeepModel [name]: the relief of this planet, without its life, among the planets to start from (scripted runs only)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UEvoSaveSubsystem* Saves = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
+			FString Slot;
+			const bool bKept = Saves && UEvoProjectSettings::IsScriptedRun() && Saves->SaveModel(World, Args.IsEmpty() ? FString(TEXT("Selthoire, minute 1")) : FString::Join(Args, TEXT(" ")), &Slot);
+			UE_LOG(LogEvolution, Display, TEXT("evo.KeepModel: %s %s"), bKept ? TEXT("kept") : TEXT("FAILED"), *Slot);
+		}));
+
+	/** Do the first animals live on each starting world? Several seeds, nobody plays. */
+	static FAutoConsoleCommandWithWorldAndArgs WorldsCommand(TEXT("evo.BenchWorlds"), TEXT("evo.BenchWorlds [seeds] [minutes] [world]: each starting world of the sandbox with its first animals, without a player: games still alive, animals, species"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			FRig R;
+			if (!R.Find(World)) { return; }
+			const int32 Seeds = Args.IsEmpty() ? 5 : FCString::Atoi(*Args[0]);
+			const float Minutes = Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 15.f;
+			const FString Records_ = R.Saves->RecordsName;
+			R.Saves->RecordsName = TEXT("EvoTestRecords");
+			for (const FEvoStartWorld& W : R.Sandbox->Starts)
+			{
+				if (!W.bHasLand || (Args.IsValidIndex(2) && !W.Id.ToString().Contains(Args[2]))) { continue; }
+				int32 Alive = 0, Species = 0;
+				FString Detail;
+				for (int32 I = 0; I < Seeds; ++I)
+				{
+					FEvoGameSetup Setup;
+					Setup.World = W.Id;
+					Setup.Seed = I == 0 ? R.Sandbox->Seed : 1000 + I;
+					R.Start(R.Sandbox, Setup);
+					R.Sim->RunHeadless(60.f * Minutes);
+					const int32 Living = R.Sim->GetTotalPopulation();
+					Alive += Living >= 10;
+					Species += R.Sim->GetLivingSpeciesCount(1);
+					Detail += FString::Printf(TEXT("%d "), Living);
+				}
+				UE_LOG(LogEvolution, Display, TEXT("evo.BenchWorlds %s: %d of %d alive after %.0f min, %.1f species | animals %s"), *W.Id.ToString(), Alive, Seeds, Minutes, float(Species) / Seeds, *Detail);
+			}
+			R.Saves->ForgetRecords();
+			R.Saves->RecordsName = Records_;
+		}));
+
+	/** Main menu: opens the page of a new planet, or that of the challenges, chooses one, and starts it if asked. */
 	static FAutoConsoleCommandWithWorldAndArgs MenuCommand(TEXT("evo.NewGameMenu"), TEXT("evo.NewGameMenu <world Id | model slot | challenge> [start]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			for (TObjectIterator<UEvoNewGameWidget> It; It; ++It)
+			for (TObjectIterator<UEvoMainMenuWidget> It; It; ++It)
 			{
 				if (It->GetWorld() != World || It->IsTemplate() || !It->GetCachedWidget().IsValid()) { continue; }
-				// Through the button of the menu, which folds behind the panel.
-				auto* Menu = It->GetTypedOuter<UUserWidget>();
-				if (auto* Button = Menu ? Cast<UButton>(Menu->GetWidgetFromName(TEXT("NewGameButton"))) : nullptr) { Button->OnClicked.Broadcast(); }
-				const bool bFound = Args.IsEmpty() || It->Choose(Args[0]);
-				UE_LOG(LogEvolution, Display, TEXT("evo.NewGameMenu %s: %s | %s"), Args.IsEmpty() ? TEXT("") : *Args[0], bFound ? TEXT("shown") : TEXT("NOT FOUND"), *It->GetDescription().Replace(TEXT("\n"), TEXT(" | ")));
-				auto* Go = Args.IsValidIndex(1) ? Cast<UButton>(It->GetWidgetFromName(TEXT("StartButton"))) : nullptr;
-				if (Go) { Go->OnClicked.Broadcast(); return; }
+				const FString Key = Args.IsEmpty() ? FString() : Args[0];
+				UEvoNewWorldPageWidget* Worlds = It->GetNewWorldPage();
+				UEvoChallengesPageWidget* Challenges = It->GetChallengesPage();
+				bool bChallenge = false;
+				for (const auto& One : UEvoProjectSettings::Get().Challenges) { bChallenge |= !Key.IsEmpty() && One.GetAssetName().Contains(Key); }
+				UEvoPageWidget *Page = bChallenge ? static_cast<UEvoPageWidget*>(Challenges) : Worlds, *Other = bChallenge ? static_cast<UEvoPageWidget*>(Worlds) : Challenges;
+				if (Other->IsOpen()) { Other->Close(); }
+				if (!Page->IsOpen()) { Page->Open(); }
+				const bool bFound = Key.IsEmpty() || (bChallenge ? Challenges->Choose(Key) : Worlds->Choose(Key));
+				UE_LOG(LogEvolution, Display, TEXT("evo.NewGameMenu %s: %s"), *Key, bFound ? TEXT("shown") : TEXT("NOT FOUND"));
+				if (!bFound || !Args.IsValidIndex(1)) { return; }
+				UButton* Go = nullptr;
+				if (!bChallenge) { Go = Cast<UButton>(Worlds->GetWidgetFromName(TEXT("StartButton"))); }
+				for (int32 I = 0; I < UEvoChallengesPageWidget::MaxCards && bChallenge; ++I)
+				{
+					const UEvoChallengeCardWidget* Card = Challenges->GetCard(I);
+					if (Card && Card->IsVisible() && Card->GetLevel() && Card->GetLevel()->GetName().Contains(Key)) { Go = Cast<UButton>(Card->GetWidgetFromName(TEXT("GoButton"))); }
+				}
+				if (Go) { Go->OnClicked.Broadcast(); }
+				return;
 			}
 		}));
 
 	/** Plays a challenge without a player for a while, on a disposable game (captures of its panel and of its report). */
-	static FAutoConsoleCommandWithWorldAndArgs PlayCommand(TEXT("evo.Challenge"), TEXT("evo.Challenge Archipelago|Glaciation|Refuge [seconds]"),
+	static FAutoConsoleCommandWithWorldAndArgs PlayCommand(TEXT("evo.Challenge"), TEXT("evo.Challenge Archipelago|Glaciation|Refuge [seconds] [seed] [care]: care plays it with the simple player of evo.BenchChallenge"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			FRig R;
@@ -401,15 +501,29 @@ namespace EvoSetupTests
 			for (const auto& Soft : UEvoProjectSettings::Get().Challenges)
 			{
 				if (!Soft.ToString().Contains(Args[0])) { continue; }
-				const FString Records_ = R.Saves->RecordsSlot;
-				R.Saves->RecordsSlot = TEXT("EvoTestRecords");
+				const FString Records_ = R.Saves->RecordsName;
+				R.Saves->RecordsName = TEXT("EvoTestRecords");
 				UEvoLevelDefinition* Level = Soft.LoadSynchronous();
 				FEvoGameSetup Setup;
-				Setup.Seed = Level->Seed;
+				Setup.Seed = Args.IsValidIndex(2) ? FCString::Atoi(*Args[2]) : Level->Seed;
+				const float Seconds = Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 60.f;
 				R.Start(Level, Setup);
-				R.Sim->RunHeadless(Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 60.f);
-				R.Saves->RecordsSlot = Records_;
+				if (Args.Contains(TEXT("care"))) { PlayThrough(R, *Level, true, FMath::CeilToInt(Seconds / 60.f)); RunUntilDecided(R, 5.f); }
+				// Until it is decided, not a step further: the game stops there too.
+				else { RunUntilDecided(R, Seconds); }
+				R.Saves->RecordsName = Records_;
 			}
+		}));
+
+	static FAutoConsoleCommandWithWorldAndArgs StartCommand(TEXT("evo.StartGame"), TEXT("evo.StartGame <seed> [free]: a game of the sandbox as the menu starts it, with its number and its research (evo.NewGame only draws the world again)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			FRig R;
+			if (!R.Find(World) || Args.IsEmpty()) { return; }
+			FEvoGameSetup Setup;
+			Setup.Seed = FCString::Atoi(*Args[0]);
+			Setup.bFreeEvolution = Args.IsValidIndex(1) && Args[1] == TEXT("free");
+			R.Start(R.Sandbox, Setup);
 		}));
 
 	static FAutoConsoleCommandWithWorld MenuMapCommand(TEXT("evo.ToMenu"), TEXT("evo.ToMenu: back to the main menu, like the pause menu"),

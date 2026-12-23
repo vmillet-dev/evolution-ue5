@@ -192,7 +192,9 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 		StepLegs(C);
 	}
 	MoveFreeLimbs(C);
+	Out.SpineFirst = Out.Beads.Num();
 	Sweep(Out, C.Spine, (In.bDetail ? Look.BeadSpacing : Look.FarBeadSpacing) * C.G, In.bDetail ? 2.f : 1.25f);
+	Out.SpineNum = Out.Beads.Num() - Out.SpineFirst;
 
 	// Head at the tip of the neck.
 	Out.Head.Rotation = AlongX(C.HeadDir, FVector::UpVector);

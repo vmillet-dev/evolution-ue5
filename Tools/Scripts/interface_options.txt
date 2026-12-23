@@ -1,0 +1,164 @@
+# Interface refresh, lot 4 (step 4.4): the options, from the pause and from the menu; each choice applied at once, none touching the world.
+#   .\Tools\CaptureUI.ps1 -Checks interface_options
+evo.CarryScript
+wait 3
+evo.StartGame 8919
+evo.Skip 1200
+evo.Gallery close
+evo.News clear
+evo.TestOptions values
+wait 0.5
+evo.TestOptions keys
+wait 0.5
+evo.ViewHerd 0.08
+wait 3
+evo.Press Escape
+wait 0.6
+evo.Click OptionsButton
+wait 3
+evo.CheckMenu options 0
+evo.CheckMenu words
+evo.Shot Options
+wait 0.5
+# A choice is seen at once, and "as at the start" gives the first one back.
+evo.Click Quality0
+wait 0.3
+evo.CheckMenu chosen Quality 0
+evo.Click Grass0
+evo.CheckMenu chosen Grass 0
+evo.Click ResetButton
+wait 0.3
+evo.CheckMenu chosen Quality 2
+evo.CheckMenu chosen Grass 1
+# A key: it waits, Escape leaves it as it was and does not close the page; then a new one, then one that was taken.
+evo.Click OptionTab1
+wait 0.6
+evo.CheckMenu options 1
+evo.CheckMenu words
+evo.Shot OptionsTouches
+wait 0.5
+evo.Click KeyButton1
+wait 0.5
+evo.CheckMenu key NextHerd Tab waits
+evo.Shot Opt_KeyWait
+wait 0.5
+evo.Type Escape here
+wait 0.4
+evo.CheckMenu key NextHerd Tab
+evo.Click KeyButton1
+wait 0.4
+evo.Type G here
+wait 0.4
+evo.CheckMenu key NextHerd G
+evo.Click KeyButton1
+wait 0.4
+evo.Type P here
+wait 0.4
+evo.CheckMenu key NextHerd P
+evo.CheckMenu key Observe G
+evo.CheckMenu options 1
+evo.CheckMenu words
+evo.Shot Opt_KeysChanged
+wait 0.5
+evo.Click Edges0
+evo.CheckMenu chosen Edges 1
+evo.Click Edges0
+evo.CheckMenu chosen Edges 0
+evo.Click OptionTab2
+wait 0.6
+evo.CheckMenu options 2
+evo.CheckMenu words
+evo.Shot OptionsJeu
+wait 0.5
+# The other language, there and then.
+evo.Click Language1
+wait 0.6
+evo.CheckMenu options 2
+evo.CheckMenu words
+evo.Shot Opt_English
+wait 0.5
+evo.Click Language0
+wait 0.6
+evo.CheckMenu options 2
+evo.CheckMenu words
+evo.Click OptionTab3
+wait 2.5
+evo.CheckMenu options 3
+evo.CheckMenu words
+evo.Shot OptionsLecture
+wait 0.5
+evo.Click TextSize1
+wait 0.6
+evo.CheckMenu options 3
+evo.CheckMenu words
+evo.Shot Opt_Large
+wait 0.5
+evo.Click TextSize0
+evo.Click Scale0
+wait 0.6
+evo.CheckMenu options 3
+evo.CheckMenu words
+evo.Shot Opt_Small
+wait 0.5
+evo.Click Scale1
+wait 0.4
+evo.Click PaletteButton
+wait 2
+evo.CheckMenu chosen Palette 1
+evo.Click Contrast0
+wait 0.8
+evo.CheckMenu words
+evo.Shot Opt_Contrast
+wait 0.5
+# One step back at a time: the page, the pause, the world, with what was chosen.
+evo.Press Escape
+wait 0.6
+evo.CheckMenu words
+evo.Press Escape
+wait 1
+evo.CheckMenu world
+evo.Shot Opt_World
+wait 0.5
+# The key that was changed is the one that answers.
+evo.Press G
+wait 0.6
+evo.CheckMenu observing
+evo.Press G
+wait 0.6
+evo.CheckMenu world
+evo.Press Escape
+wait 0.6
+evo.Click OptionsButton
+wait 0.6
+evo.Click OptionTab3
+wait 0.5
+evo.Click ResetButton
+wait 0.4
+evo.CheckMenu chosen Palette 0
+evo.CheckMenu chosen Contrast 0
+evo.Click OptionTab1
+wait 0.4
+evo.Click ResetButton
+wait 0.4
+evo.CheckMenu key NextHerd Tab
+evo.CheckMenu key Observe P
+evo.Click CloseButton
+wait 0.4
+evo.CheckMenu words
+evo.Click MainMenuButton
+wait 7
+# The same page from the main menu, over the planet left behind it.
+evo.Click OptionsButton
+wait 3
+evo.CheckMenu options
+evo.CheckMenu words
+evo.Shot Opt_Menu
+wait 0.5
+# A click beside everything takes the keyboard away; the menu gives it back, and Escape still answers.
+evo.Type F5
+wait 0.4
+evo.Type Escape here
+wait 0.6
+evo.CheckMenu menu
+evo.CheckMenu words
+evo.Quit

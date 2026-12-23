@@ -1,6 +1,7 @@
 // Evolution — objective tracking.
 
 #include "Objectives/EvoObjectiveSubsystem.h"
+#include "Core/EvoOptions.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoLevelDefinition.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -141,7 +142,8 @@ void UEvoObjectiveSubsystem::Evaluate()
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	UEvoObjective* Objective = GetCurrentObjective();
-	if (bLevelComplete || !Objective || !Simulation || !Simulation->IsRunning())
+	// A challenge already decided keeps what it was decided on: loaded again, with more animals than on its last day, it does not reach its goal afterwards.
+	if (bLevelComplete || !Objective || !Simulation || !Simulation->IsRunning() || Simulation->GetSetup().Outcome != EEvoGameOutcome::Running)
 	{
 		return;
 	}
@@ -201,6 +203,12 @@ void UEvoObjectiveSubsystem::Evaluate()
 void UEvoObjectiveSubsystem::UpdateHints(float DeltaTime)
 {
 	TimeInObjective += DeltaTime;
+	if (!UEvoOptions::Values().bHints)
+	{
+		ActiveHintIndex = INDEX_NONE;
+		ActiveHint = FText::GetEmpty();
+		return;
+	}
 
 	if (ActiveHintIndex != INDEX_NONE)
 	{

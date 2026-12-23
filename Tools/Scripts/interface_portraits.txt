@@ -53,4 +53,23 @@ wait 7
 evo.CheckUI retaken
 evo.CheckUI portraits
 evo.Components close
+# Four new worlds, each while the pictures of the one before are being made: none may outlive its world.
+evo.Components none
+evo.Sheet young life
+evo.NewGame 1001
+wait 0.1
+evo.Portraits clear
+evo.NewGame 1002
+wait 0.1
+evo.Kind most
+evo.Portraits clear
+wait 0.05
+evo.NewGame 1003
+wait 0.1
+evo.Portraits clear
+evo.NewGame 1000
+wait 2
+evo.Kind most
+wait 1.5
+evo.CheckUI kind
 evo.Quit

@@ -1,0 +1,67 @@
+# The research tree (step 3.1 of Docs/INTERFACE.md): every node on one screen, the card of a node, a node opened, free evolution. Test worlds only.
+#   .\Tools\CaptureUI.ps1 -Checks interface_research
+wait 2
+evo.FreeEvolution 0
+evo.NewGame 1000
+evo.Speed 0
+evo.Book research
+wait 1.6
+evo.CheckUI tree
+evo.CheckUI geometry
+evo.CheckUI back planet
+evo.Shot RechercheDebut
+wait 0.4
+evo.Book close
+# A living world, with some nodes open: a choice waits.
+evo.BenchRun 20 5
+evo.Gallery close
+evo.Speed 0
+evo.News clear
+evo.Research 10 9
+evo.Book research
+wait 1.8
+evo.CheckUI tree
+evo.CheckUI geometry
+evo.Shot Recherche
+wait 0.4
+# One after the other, as far as Limbs regained.
+evo.CheckUI tree path
+wait 1.6
+evo.CheckUI geometry
+evo.Shot RechercheChemin
+wait 0.4
+evo.Click Book.BackButton
+wait 0.4
+evo.CheckUI nopage
+# A game grown with the tree: what was opened lives, its animals stand in the discs.
+evo.NewGame 8919
+evo.GrowTree 1200 1
+evo.Speed 0
+evo.Gallery close
+evo.News clear
+evo.Book research
+wait 2.6
+evo.CheckUI tree
+evo.CheckUI geometry
+evo.Shot RechercheVivante
+wait 0.4
+evo.News Innovation major
+wait 0.8
+evo.CheckUI banner
+evo.CheckUI geometry
+evo.Shot RechercheAnnonce
+wait 0.4
+evo.News clear
+evo.Click Book.BackButton
+wait 0.4
+# Everything is open in free evolution.
+evo.FreeEvolution 1
+evo.NewGame 1000
+evo.Speed 0
+evo.Book research
+wait 1.4
+evo.CheckUI tree
+evo.CheckUI geometry
+evo.Shot RechercheLibre
+wait 0.4
+evo.Quit

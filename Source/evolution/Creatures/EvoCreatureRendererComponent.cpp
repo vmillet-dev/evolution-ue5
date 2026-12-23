@@ -1,6 +1,7 @@
 // Evolution — instanced creature rendering driven by visual sets.
 
 #include "Creatures/EvoCreatureRendererComponent.h"
+#include "Core/EvoOptions.h"
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoCreatureActor.h"
 #include "Creatures/EvoCreatureSkeleton.h"
@@ -458,6 +459,20 @@ bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVecto
 	return true;
 }
 
+bool UEvoCreatureRendererComponent::GetCreatureHeading(int32 CreatureId, FVector& OutAhead) const
+{
+	const AEvoPlanet* Planet = GetPlanet();
+	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const FEvoCreature* C = Simulation && Simulation->HasWorld() ? Simulation->FindCreature(CreatureId) : nullptr;
+	if (!C) { return false; }
+	FVector Ground, Forward, Up;
+	ComputeGroundAndForward(C->Cell, C->Layer, C->TargetCell, C->TargetLayer, C->State == EEvoCreatureState::Gliding, C->FacingCell, C->TargetCell != INDEX_NONE ? C->MoveProgress : 0.f, C->Id, Ground, Forward, Up);
+	// Drawn, it turns little by little.
+	if (const FRenderState* State = States.Find(CreatureId)) { Forward = State->Forward; }
+	OutAhead = Planet->GetActorTransform().TransformVectorNoScale(FVector::VectorPlaneProject(Forward, Up)).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+	return true;
+}
+
 bool UEvoCreatureRendererComponent::GetCreatureSize(int32 CreatureId, float& OutHalfLength, float& OutMiddle) const
 {
 	const AEvoPlanet* Planet = GetPlanet();
@@ -475,6 +490,21 @@ bool UEvoCreatureRendererComponent::GetCreatureSize(int32 CreatureId, float& Out
 	// As EvoSkeleton::Build stands the trunk on its legs, or lays it on the ground.
 	const float Trunk = 0.5f * FMath::Max(0.2f, Body.Girth) * G;
 	OutMiddle = Body.LegPairs > 0 ? 0.9f * Body.LegLength * Visual->Set->Skeleton.LegScale * G + 0.45f * Trunk : Trunk;
+	return true;
+}
+
+bool UEvoCreatureRendererComponent::GetCreatureReach(int32 CreatureId, float& OutAhead, float& OutBehind, float& OutTop) const
+{
+	float Half = 0.f, Middle = 0.f;
+	if (!GetCreatureSize(CreatureId, Half, Middle)) { return false; }
+	const FEvoCreature* C = GetPlanet()->GetSimulation()->FindCreature(CreatureId);
+	if (!Visuals[C->Archetype].bSkeleton) { OutAhead = OutBehind = Half; OutTop = 2.2f * Middle; return true; }
+	// From the half length measured above: the same girth for every piece.
+	const FEvoBodyPlan& Body = C->Phenotype.Body;
+	const float Trunk = FMath::Max(0.3f, Body.TrunkLength), G = Half / (0.5f * Trunk + 0.5f * Body.NeckLength + 0.25f * Body.TailLength), Head = 0.7f * FMath::Max(0.2f, Body.Girth);
+	OutAhead = G * (0.5f * Trunk + 0.8f * Body.NeckLength + Head);
+	OutBehind = G * (0.5f * Trunk + 0.9f * Body.TailLength);
+	OutTop = Middle + G * (0.4f * Body.Girth + 0.85f * Body.NeckLength + Head);
 	return true;
 }
 
@@ -1045,7 +1075,9 @@ FLinearColor UEvoCreatureRendererComponent::ComputeBaseColour(const FVisualRunti
 	const UEvoCreatureVisualSet& Set = *Visual.Set;
 	const float SizeGene = Genome.Get(Visual.SizeGene);
 	const FLinearColor Hsv(Genome.Hue * 360.f, FMath::Lerp(Set.SaturationRange.X, Set.SaturationRange.Y, Genome.Get(Visual.SaturationGene)), FMath::Lerp(Set.ValueRange.X, Set.ValueRange.Y, 1.f - SizeGene * 0.35f));
-	const FLinearColor Base = Hsv.HSVToLinearRGB();
+	FLinearColor Base = Hsv.HSVToLinearRGB();
+	// Another scale for eyes that see fewer colours: only what is shown changes, the hue of the genome stays. Large bodies stay a little darker.
+	if (FLinearColor Seen; UEvoOptions::MapHue(Genome.Hue, Seen)) { Base = (Seen * FMath::Lerp(1.f, 0.72f, SizeGene)).CopyWithNewOpacity(1.f); }
 	return Visual.FurGene == INDEX_NONE ? Base : FMath::Lerp(Base, Set.FurColor, Genome.Get(Visual.FurGene) * Set.FurBlend);
 }
 
@@ -1353,15 +1385,18 @@ void UEvoCreatureRendererComponent::AppendCreature(const FVisualRuntime& Visual,
 // ------------------------------------------------------------------------------------------------
 // Pictures of the interface
 
-bool UEvoCreatureRendererComponent::MakeStill(int32 Archetype, const FEvoGenome& Genome, const FEvoBodyPlan& Body, float Regulation, FStill& Out) const
+bool UEvoCreatureRendererComponent::MakeStill(int32 Archetype, const FEvoGenome& Genome, const FEvoBodyPlan& Body, float Regulation, float Step, FStill& Out) const
 {
 	Out.Meshes.Reset();
+	Out.Shape.Reset();
 	const FVisualRuntime* Visual = Visuals.IsValidIndex(Archetype) && Visuals[Archetype].Set.IsValid() ? &Visuals[Archetype] : nullptr;
 	if (!Visual) { return false; }
 	FPose Pose;
 	// Eyes open, breath at rest, head a little raised: an animal that looks up.
 	Pose.Time = 1.f;
 	Pose.AlertAmount = 0.35f;
+	Pose.WalkAmount = Step;
+	Pose.WalkPhase = 0.12f;
 	Pose.bDetail = true;
 	Pose.bThermal = EvoRendererCVars::RegulationLook.GetValueOnGameThread() != 0;
 	Pose.Regulation = Regulation;
@@ -1370,6 +1405,83 @@ bool UEvoCreatureRendererComponent::MakeStill(int32 Archetype, const FEvoGenome&
 	AppendCreature(*Visual, Genome, Body, Pose, Chunk);
 	Out.Head = Chunk.Skeleton.Head.Origin;
 	Out.HeadExtent = Chunk.Skeleton.Head.Extent;
+
+	// Beads, haunches and limbs leave their pieces: they become the volumes of one skin. Membranes, hands, feet and head stay as they are.
+	const FEvoSkeletonPose& Skeleton = Chunk.Skeleton;
+	if (Visual->bSkeleton && Skeleton.SpineNum > 2)
+	{
+		FInstanceBuffer& Segments = Chunk.Buffers[Visual->FirstBuffer + static_cast<int32>(EEvoSkeletonPiece::Segment)];
+		FInstanceBuffer& Limbs = Chunk.Buffers[Visual->FirstBuffer + static_cast<int32>(EEvoSkeletonPiece::Limb)];
+		const int32 Floats = Segments.Data.Num() / FMath::Max(Segments.Instances.Num(), 1);
+		float Lightest = UE_KINDA_SMALL_NUMBER;
+		int32 Seen = 0;
+		FInstanceBuffer Kept;
+		for (int32 I = 0; I < Skeleton.Beads.Num(); ++I)
+		{
+			const FEvoSkeletonBead& Bead = Skeleton.Beads[I];
+			const FVector3f Centre(Bead.Center), Extent(Bead.Extent);
+			const FQuat4f Rotation(Bead.Rotation);
+			if (Bead.Piece == EEvoSkeletonPiece::Limb)
+			{
+				// The piece made in Blender: round ends, thick at the upper joint, six tenths of that at the other.
+				FEvoStillLimb& Limb = Out.Shape.Limbs.AddDefaulted_GetRef();
+				const FVector3f Along = Rotation.GetAxisX();
+				Limb.RadiusA = 0.97f * Extent.Z;
+				Limb.RadiusB = 0.6f * Extent.Z;
+				Limb.A = Centre - Along * FMath::Max(Extent.X - Limb.RadiusA, 0.f);
+				Limb.B = Centre + Along * FMath::Max(Extent.X - Limb.RadiusB, 0.f);
+				Limb.ShadeA = Limb.ShadeB = Bead.Shade;
+			}
+			if (Bead.Piece != EEvoSkeletonPiece::Segment) { continue; }
+			const int32 Instance = Seen++;
+			const float* Data = &Segments.Data[Instance * Floats];
+			if (I >= Skeleton.SpineFirst && I < Skeleton.SpineFirst + Skeleton.SpineNum)
+			{
+				Out.Shape.Spine.Add({ Centre, Rotation.GetAxisY(), Rotation.GetAxisZ(), Extent.Y, Extent.Z, Bead.Shade });
+				if (Bead.Shade > Lightest) { Lightest = Bead.Shade; Out.SkinColour = FLinearColor(Data[0], Data[1], Data[2]); }
+			}
+			else if (Bead.Tube > 0.f) { Out.Shape.Masses.Add({ Centre, Rotation, Extent, Bead.Shade }); }
+			else
+			{
+				Kept.Instances.Add(Segments.Instances[Instance]);
+				Kept.Data.Append(Data, Floats);
+			}
+		}
+		for (FEvoSpineRing& Ring : Out.Shape.Spine) { Ring.Shade /= Lightest; }
+		for (FEvoStillMass& Mass : Out.Shape.Masses) { Mass.Shade /= Lightest; }
+		for (int32 I = 0; I < Out.Shape.Limbs.Num(); ++I)
+		{
+			FEvoStillLimb& Limb = Out.Shape.Limbs[I];
+			Limb.ShadeA /= Lightest;
+			Limb.ShadeB /= Lightest;
+			// The first bone of a limb leaves the flank with the shade of the body.
+			const bool bNext = I > 0 && FVector3f::Dist(Out.Shape.Limbs[I - 1].B, Limb.A) < 2.f * Limb.RadiusA;
+			if (!bNext) { Limb.ShadeA = 1.f; }
+		}
+		// The collar at the top of a foot goes under the skin: the leg comes down into it, an ankle joins them. Not a palm, wider than long.
+		const int32 Bones = Out.Shape.Limbs.Num();
+		for (const FEvoSkeletonBead& Bead : Skeleton.Beads)
+		{
+			if (Bead.Piece != EEvoSkeletonPiece::Foot || Bead.Extent.X < Bead.Extent.Y) { continue; }
+			FEvoStillLimb Ankle;
+			Ankle.A = FVector3f(Bead.Center + Bead.Rotation.RotateVector(FVector(-0.36, 0., 0.6) * Bead.Extent));
+			Ankle.B = FVector3f(Bead.Center + Bead.Rotation.RotateVector(FVector(-0.02, 0., -0.15) * Bead.Extent));
+			Ankle.RadiusA = 0.72f * Bead.Extent.Y;
+			Ankle.RadiusB = 0.58f * Bead.Extent.Y;
+			for (int32 I = 0; I < Bones; ++I)
+			{
+				FEvoStillLimb& Shin = Out.Shape.Limbs[I];
+				if (FVector3f::Dist(Shin.B, FVector3f(Bead.Center)) < 1.3f * Bead.Extent.X) { Shin.B = Ankle.A; Shin.RadiusB = 0.6f * Bead.Extent.Y; }
+			}
+			FEvoStillLimb& Added = Out.Shape.Limbs.Add_GetRef(Ankle);
+			Added.ShadeA = Added.ShadeB = Bead.Shade / Lightest;
+		}
+		Out.SkinLike = Visual->SkeletonIsm[static_cast<int32>(EEvoSkeletonPiece::Segment)];
+		Segments.Instances = MoveTemp(Kept.Instances);
+		Segments.Data = MoveTemp(Kept.Data);
+		Limbs.Instances.Reset();
+		Limbs.Data.Reset();
+	}
 
 	auto Take = [&](int32 Buffer, UInstancedStaticMeshComponent* Like, bool bHead)
 	{
@@ -1773,7 +1885,9 @@ void UEvoCreatureRendererComponent::UpdatePerceptionRing()
 	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
 	const AEvoOrbitCameraPawn* Pawn = Controller ? Cast<AEvoOrbitCameraPawn>(Controller->GetPawn()) : nullptr;
-	const int32 Followed = Pawn ? Pawn->GetFollowedCreature() : INDEX_NONE;
+	int32 Subject = INDEX_NONE;
+	float Wide = 0.f;
+	const int32 Followed = Pawn && !bBare && !Pawn->GetCloseUp(Subject, Wide) ? Pawn->GetFollowedCreature() : INDEX_NONE;
 	const FEvoCreature* C = Simulation && Followed != INDEX_NONE ? Simulation->FindCreature(Followed) : nullptr;
 	const FEmitter* Emitter = C ? Emitters.Find(Followed) : nullptr;
 	const FVisualRuntime* Visual = C ? GetVisual(C->Archetype) : nullptr;
@@ -1837,7 +1951,7 @@ void UEvoCreatureRendererComponent::UpdateRoutes()
 	{
 		const FVisualRuntime* Visual = GetVisual(S.Archetype);
 		const UEvoCreatureVisualSet* Set = Visual ? Visual->Set.Get() : nullptr;
-		if (S.bExtinct || !Set || S.Ecology.Routes.IsEmpty())
+		if (bBare || S.bExtinct || !Set || S.Ecology.Routes.IsEmpty())
 		{
 			continue;
 		}
@@ -1847,7 +1961,8 @@ void UEvoCreatureRendererComponent::UpdateRoutes()
 		{
 			continue;
 		}
-		const FLinearColor Lineage = FLinearColor(S.MeanHue * 360.f, 0.6f, 0.9f).HSVToLinearRGB();
+		FLinearColor Lineage = FLinearColor(S.MeanHue * 360.f, 0.6f, 0.9f).HSVToLinearRGB();
+		UEvoOptions::MapHue(S.MeanHue, Lineage);
 		const FLinearColor Color = FMath::Lerp(Set->RouteColor, Lineage, 0.35f);
 		const float Fade = 1.f - Age / Set->RouteSeconds;
 		for (int32 I = 0; I + 1 < Route.Cells.Num(); ++I)

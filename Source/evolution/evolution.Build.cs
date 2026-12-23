@@ -17,7 +17,7 @@ public class evolution : ModuleRules
 			"Engine",
 			"InputCore",
 			"EnhancedInput",
-			"DeveloperSettings",
+			"DeveloperSettings", "ImageCore",
 			"ProceduralMeshComponent",
 			"UMG",
 			"Slate",
@@ -25,6 +25,6 @@ public class evolution : ModuleRules
 		});
 
 		// Frame costs of the development tools (evo.FrameCost): game and render thread times, GPU time.
-		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI", "ApplicationCore" });
 	}
 }
