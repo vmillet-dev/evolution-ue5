@@ -416,7 +416,8 @@ def skin(S, step=0.03):
     """One closed surface around the bones."""
     S["head_shape"] = head_shape(S)
     P, R = S["points"], S["radii"]
-    parts = [P - R[:, None] * 1.4, P + R[:, None] * 1.4, [from_head(S, [x, y, z]) for x in (-1, 1.7) for y in (-1.1, 1.1) for z in (-1.1, 1.2)]]
+    far = S.get("far", 1.0)  # how far a strange head reaches, against an ordinary one (evo_heads.py)
+    parts = [P - R[:, None] * 1.4, P + R[:, None] * 1.4, [from_head(S, np.array([x, y, z]) * far) for x in (-1, 1.7) for y in (-1.1, 1.1) for z in (-1.1, 1.2)]]
     for L in S["legs"]:
         parts.append(
             [L["knee"] - L["thigh"] * 1.5, L["knee"] + L["thigh"] * 1.5, L["foot"] - S["foot"] * L["ankle"] * 1.8, L["foot"] + S["foot"] * L["ankle"] * 1.8]
@@ -434,7 +435,7 @@ def skin(S, step=0.03):
                 for c, r in foot_parts(S, L)[0]:
                     e = smin(e, egg(q, c, r), L["ankle"] * 0.35)
                 d[near] = smin(d[near], e, S["radius"] * 0.3)
-        near = np.linalg.norm(p - S["skull"], axis=1) < S["head"].max() * 2.6
+        near = np.linalg.norm(p - S["skull"], axis=1) < S["head"].max() * 2.6 * far
         if near.any():
             q = p[near]
             d[near] = smin(d[near], head_distance(S, q), S["radius"] * 0.32)
@@ -760,7 +761,7 @@ def organs(S, colors):
         size = S["head"][2] * (0.62 + 1.5 * heat)
         if g.get("coat", "fur") in ("fur", "short") or heat > 0.25:
             ear(parts, base, out, np.array([0.8, 0.45 * sgn, 0.05]) @ axes, size, size * (0.33 if hunter else 0.36), coat_c * 0.92, droop=0.25 * heat)
-        else:
+        elif not g.get("face"):
             iv, it = K.ico(2)
             drum = from_head(S, np.array([-0.42, 0.8, 0.16]) * [1, sgn, 1])
             parts.add(drum + iv * S["head"][2] * 0.13, it, iv, slot=2, paint=dark * 0.6)

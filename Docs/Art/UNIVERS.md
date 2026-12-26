@@ -39,6 +39,7 @@ Chaque appel est à graine : même commande, même image.
 | `scene_biomes.py` | Une case par biome : `BIOME=forest`, `plain`, `desert`, `coast`, `ocean`, `tundra`, `ice`, `mountain` ; `BIOME=all` les réunit dans un fichier |
 | `evo_pieces.py`, `scene_pieces.py` | Les pièces d'animaux à raccords communs et leur assemblage (section 4) : `CHECK=100` contrôle, `OUT=` dessine, `BY=piece` en couleurs de pièces, `BOARD=growth` une patte qui pousse |
 | `evo_skin.py`, `scene_skin.py` | Les os des animaux, et la peau d'un seul tenant essayée avant les pièces (section 4) : `CHECK=1` la mesure, `OUT=` la dessine |
+| `evo_heads.py`, `scene_beasts.py` | Les têtes plus mignonnes et le pelage fin des animaux réalistes (section 4) : `WHO=` un nom de `LIST=1`, `VIEW=face` de près, `OLD=1` avec l'ancienne tête |
 | `scene_animals.py` | `BOARD=family\|genes\|steps\|heads\|budget` |
 | `scene_elements.py` | Le catalogue, un modèle par image ; `BOARD=distance` compare un arbre à feuilles et sa version peinte ; `BOARD=all SAVE=fichier.blend` réunit les 30 modèles et 15 animaux dans un seul fichier |
 | `export_web.py` | Un modèle en JSON pour une page web |
@@ -98,31 +99,39 @@ Planches à comparer, même terrain et même caméra : [vivante](Univers/rive_vi
 > 3. Ses gènes le génèrent : jamais un modèle unique, jamais un modèle par espèce.
 > 4. Les modèles 3D sont faits dans Blender. Unreal s'en sert pour assembler l'animal selon ses gènes. Aucun export ni import à la main.
 > 5. **Le nombre de pièces n'est pas limité**, et la peau recouvre bien l'animal, quelles que soient ses pièces.
-> 6. **Les animaux ont une vraie identité : soit mignons, soit « wtf ».** Jamais des animaux ordinaires.
+> 6. **Les animaux restent réalistes, avec des têtes plus mignonnes.** Une seule direction pour tous, pas de dessin animé.
 
 **État : le principe marche dans Blender, avec 25 pièces provisoires et de vrais os. Rien n'est encore dans le jeu, et le coût n'est pas mesuré.** Dans le jeu, les animaux sont encore des perles et des pièces posées.
 
-### Une vraie identité : mignons ou « wtf »
+### Une seule direction : des animaux réalistes, avec des têtes mignonnes
 
-Demande du propriétaire (26/12/2026) : les animaux n'ont pas assez d'identité pour le jeu. À prendre en compte dans tous les modèles à venir. Les planches et les essais ne sont pas refaits, mais **leurs visages sont provisoires : ce
-n'est pas un style à suivre**.
+Décision du propriétaire (26/12/2026) : l'aspect réaliste reste, avec une vraie anatomie, un vrai pelage, de vraies écailles. **Les têtes deviennent plus mignonnes**, chez tous les animaux et tout au long de la partie. Pas de
+dessin animé : ce n'est pas un jeu pour enfants.
 
-| | Mignon | « Wtf » |
-|---|---|---|
-| Silhouette | Grosse tête, corps rond et court, petits pieds | Une disproportion franche : corps minuscule sur de longues pattes, cou interminable, mains énormes |
-| Visage | Grands yeux bas et écartés, museau court | Des yeux où on ne les attend pas, une trompe, un bec démesuré, une bouche trop large |
-| Gestes | Cligne des yeux, penche la tête, dresse les oreilles | Démarche et réactions inattendues |
+![Six animaux réalistes, avec leurs nouvelles têtes](Univers/mignons.jpg)
 
-**Le choix se fait sur images, au lot A2** : trois ébauches du même animal, une mignonne, une « wtf » et un mélange. Proposition pour le mélange : **mignon au départ, de plus en plus « wtf » en évoluant**. C'est la promesse du jeu, des
-formes de vie que le joueur n'avait pas imaginées, mais dont il comprend l'origine (vision, section 21). Un même regard, grand et expressif, garde un air de famille à tous.
+[La même bête avec son ancienne tête et la nouvelle](Univers/tete_douce.jpg). **Ces têtes attendent son avis.** Le modèle à suivre est un vrai jeune animal : faon, girafon, chouette, triton, jeune reptile.
 
-Dans tous les cas :
+| Sur la tête | À éviter |
+|---|---|
+| Front rond, museau court, joues pleines | Tête énorme, corps de peluche |
+| Yeux tournés vers l'avant, sombres et humides, pupille large, qui regardent vraiment quelque chose | Yeux géants, reflets dessinés, contours maquillés, joues roses, longs cils |
+| Paupières douces, aucun sourcil froncé | Regard méchant, vide ou écarquillé |
+| Poil court et fin sur la face, plus long aux joues et au cou | Grosses touffes en éclats |
+| Petite truffe humide, coins des lèvres un peu relevés | Sourire dessiné |
 
-- **L'étrangeté vient des gènes**, jamais d'un tirage à l'affichage : le joueur doit pouvoir dire d'où elle vient.
-- **C'est du visuel seulement** : ni la masse, ni la vitesse, ni les portées de la simulation ne changent.
-- **Chaque gène reste lisible.** Si tous les yeux sont grands, `Vision` doit encore les faire varier.
-- Les pigments naturels et le côté jouet restent.
-- **Le test** : en ombre noire, à la distance de jeu, on reconnaît l'animal.
+- **C'est du visuel seulement** : la simulation ne change pas.
+- **Chaque gène de la tête reste lisible** : bec, crocs, museau allongé, cornes, taille des yeux (`Vision`). Chasseur, mangeur de graines ou nageur, tous suivent les mêmes règles.
+- Pigments naturels.
+- Une tête tient en une vingtaine de nombres (`FACES` dans `evo_heads.py`) : de quoi régler vite une allure avant de modeler les pièces.
+
+**La série « wtf »**, faite à sa demande pour voir ce que cela donne, avec le même rendu et les mêmes regards :
+
+![Six animaux étranges, dans la même lumière](Univers/wtf.jpg)
+
+Rien n'est décidé pour elle. Six ou huit pattes, un cou plus long, de grands pieds : les gènes du jeu y mènent déjà en partie. Yeux sur tiges, trompe géante et seconde tête n'existent pas dans ses gènes.
+
+Ces images sont une intention. Le pelage y compte jusqu'à 190 000 mèches par animal, bien trop pour le jeu : la version de près sera allégée et mesurée (lot A5), et au loin le pelage est dans la matière.
 
 ### Des pièces libres, des raccords communs
 
@@ -280,7 +289,7 @@ Une première peau du tronc, faite sur la branche d'animation, en a été retir�
 | Teinte de la lignée | Une famille de pigments naturels (dix familles autour du cercle) au lieu d'une couleur brute |
 | `Pigment` | Du pâle au sombre |
 | `Fur` | Longueur et densité des touffes, plus longues au cou. Proche de 0 : écailles, ou peau lisse et humide avec des nageoires. Sans nouveau gène |
-| Régime | Pupille fendue du chasseur, horizontale du brouteur |
+| Régime | Museau, bec, crocs. Pupille large et ronde chez tous, pour un regard doux |
 | **Nouveau** : motif de lignée | Taches, rosettes, rayures, plaques, selle : un marqueur neutre, hérité et muté comme la teinte. Aucun effet sur la survie |
 
 Un motif est une planche commune en niveaux de gris, lue en U et V. Données à passer par animal : pelage, motif, ventre, genre et échelle du motif, contraste, longueur du
@@ -356,7 +365,7 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`evo.TestC
 | Vent | **Direction et force issues des variables de l'environnement**, jamais un effet à part. Léger dans les feuilles (section 8) |
 | Animaux | **Une seule peau continue, tous les composants dedans** : aucune couture visible, aucune forme posée sur une autre, jamais un modèle unique (section 4) |
 | Modèles 3D | **Faits dans Blender.** Unreal assemble les animaux selon leurs gènes et sème les arbres. Aucun export ni import à la main. Décision du 26/12/2026, à la place de « Unreal fabrique tout » (sections 4 et 8) |
-| Identité des animaux | **Forte : soit mignons, soit « wtf »**, jamais des animaux ordinaires. À choisir sur images au lot A2 (26/12/2026, section 4) |
+| Allure des animaux | **Réalistes, avec des têtes plus mignonnes**, chez tous et tout au long de la partie. Pas de dessin animé : ce n'est pas un jeu pour enfants. Une série « wtf » est dessinée à côté, pour comparer (26/12/2026, section 4) |
 | Pièces d'animaux | **Pas de limite de nombre**, et la peau recouvre bien l'animal. D'où les raccords communs (26/12/2026, section 4) |
 | Arbres dans Blender | **Des arbres entiers**, plusieurs par essence, et non des morceaux à assembler (26/12/2026, section 8) |
 | Ordre | **Mesurer avec des formes provisoires, puis modeler** (26/12/2026, section 9) |
@@ -481,7 +490,7 @@ Une session par lot, dans l'ordre de chaque série. Après B1, les séries V et 
 | [ ] | V2 | **Modeler les arbres dans Blender**, dans ce budget. D'abord un seul arbre fini, montré au propriétaire. Puis 4 à 6 par essence, buissons, touffes, fleurs | Non |
 | [ ] | V3 | **Les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu (`beauty.txt`, `render_check.txt`, `frames_quick.txt`) | Oui |
 | [ ] | A1 | **Mesurer les animaux** avec les pièces provisoires : 2 000 animaux, les trois vues, 25 puis 100 puis 200 pièces différentes ; pièces côte à côte contre peau soudée ; os, niveaux de détail, ombres, couleur par animal. Vérifier de près qu'aucune ligne n'apparaît aux raccords. Fixer le budget d'une pièce | Oui |
-| [ ] | A2 | **Dans Blender** : le gabarit, avec ses raccords verrouillés à chaque niveau. Trois ébauches du même animal, mignonne, « wtf » et mélange, pour que le propriétaire choisisse. Puis une seule tête finie dans ce style, montrée avant de continuer | Non |
+| [ ] | A2 | **Dans Blender** : le gabarit, avec ses raccords verrouillés à chaque niveau. Puis une seule tête finie, réaliste et mignonne comme les exemples de la section 4, montrée au propriétaire avant de continuer | Non |
 | [ ] | A3 | **Modeler les pièces dans Blender**, une famille par session et par fichier, sans limite de nombre. Contrôle des raccords, assemblage d'au moins six animaux différents, images à l'appui | Non |
 | [ ] | A4 | **Dans Unreal** : les gènes choisissent les pièces, de zéro à quatre paires ; gestes, proportions, membres qui poussent ; éteint par défaut ; `evo.TestSkin` | Oui |
 | [ ] | A5 | Pigments, motif de lignée, corne, voile, œil ; puis poils et écailles de près | Oui |
@@ -524,7 +533,8 @@ Déjà vérifié hors d'Unreal : une pose ne diffère de celle de `main` que pen
 - Les modèles se font dans Blender, jamais par du code d'Unreal ; seules les formes provisoires des mesures font exception. Le fichier `.blend` est la source : aucun script ne réécrit un modèle qui existe.
 - Regarder d'abord ce qu'Unreal fournit, et n'écrire du C++ que si cela ne suffit pas. Dire en une phrase pourquoi.
 - Travailler et pousser sur `claude/dreamy-rubin-0thzgd`. Lire les autres branches si besoin, ne pas les modifier ni les fusionner sans accord.
-- Tout reste éteint par défaut tant que le propriétaire n'a pas vu le résultat et choisi.
+- Tout reste éteint par défaut tant que le propriétaire n'a pas vu le résultat et choisi. Lui envoyer des images.
+- Si Blender manque sur la machine, l'installer.
 - Sans Unreal : vérifier ce qui peut l'être (formes, calculs, code de la matière), dire ce qui ne l'est pas, et laisser une seule commande à lancer sur le PC.
 - Ne pas revenir sur la section 7. Un obstacle qui l'oblige se signale au propriétaire avant de coder autre chose.
 
@@ -532,6 +542,8 @@ Déjà vérifié hors d'Unreal : une pose ne diffère de celle de `main` que pen
 
 ### Notes pour la suite
 
+- 26/12/2026, décision : des animaux réalistes avec des têtes plus mignonnes, une seule direction. Elle remplace « mignons ou wtf » de la note suivante. Un premier exemple, trop jouet (yeux géants, joues roses), a été refusé net.
+  Deux séries réalistes de six animaux ont suivi, une mignonne et une « wtf » pour comparer ; elles attendent l'avis du propriétaire.
 - 26/12/2026, plus tard : le propriétaire trouve que les animaux manquent d'identité et les veut soit mignons, soit « wtf ». Inscrit en section 4 et au lot A2. Les mesures (P1, B1, V1, A1) n'en dépendent pas ; aucune image refaite.
 - 26/12/2026, le soir : trois décisions du propriétaire, des arbres entiers, mesurer avant de modeler, aucune limite au nombre de pièces d'animaux. Pour la troisième, des raccords communs, essayés dans Blender avec 25 pièces
   provisoires (`evo_pieces.py`). Lots V et A refaits et renumérotés. Aucun code du jeu changé.

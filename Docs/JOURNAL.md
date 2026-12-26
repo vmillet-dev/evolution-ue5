@@ -869,3 +869,6 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   quand un animal à cou court broutait : corrigé, ses mesures n'ont pas changé. Plan refait (`Docs/Art/UNIVERS.md`, sections 4, 5, 7, 8 et 9). Coût dans Unreal non mesuré : lots V1 et A1, qui demandent le PC.
 - 26/12/2026 — **Univers 3D : une vraie identité pour les animaux, mignons ou « wtf » ; plan seulement.** Demande du propriétaire, qui les trouve trop ordinaires. Règles, proposition (mignon au départ, de plus en plus « wtf » en
   évoluant) et choix sur trois ébauches au lot A2 : `Docs/Art/UNIVERS.md`, sections 4, 7 et 9. Aucune image refaite, aucun code changé.
+- 26/12/2026 — **Univers 3D : des animaux réalistes avec des têtes plus mignonnes ; aucun code du jeu changé.** Décision du propriétaire, qui a refusé un premier exemple trop jouet : l'aspect réaliste reste, seules les têtes
+  s'adoucissent, ce n'est pas un jeu pour enfants. Dans Blender, `evo_heads.py` donne à chaque animal une tête réglée par une vingtaine de nombres et un pelage plus fin ; `scene_beasts.py` dessine six animaux mignons et, à sa
+  demande, six « wtf » dans la même lumière. Planches et règles : `Docs/Art/UNIVERS.md`, section 4. À valider par le propriétaire ; pelage à alléger et à mesurer dans Unreal.

@@ -353,7 +353,8 @@ Consequences:
   the models over, nothing by hand, and no script overwrites a model that exists in a `.blend`. An animal is one
   continuous skin over bones that holds every component, head, limbs, hands, claws, fins, wings, horns: no visible seam, no shape laid on another, never a unique model. Its pieces all end with the same locked
   collars (same vertices, normals, weights) and stand side by side on the same bones, not welded: a piece more is a model more, never a combination.
-  Animals need a strong identity, either cute or "wtf", chosen by the owner on three drafts at lot A2 (rules in section 4): the faces of the trials are not a style to follow. Trees keep
+  Animals keep a realistic look (anatomy, coat, scales) with cuter heads, like real young animals, the same direction for all: no cartoon, it is not a game for children (rules in section 4; examples `evo_heads.py`,
+  `scene_beasts.py`, with a strange series the owner asked to see). Trees keep
   real leaves with our own levels of detail, Nanite measured beside them; the wind in the leaves reads the simulation's own wind, `GetWind`): `Tools/Art/Blender/univers` builds
   every scene from a seed (`scene_shore.py`, `scene_planet.py`, `scene_biomes.py`, `scene_animals.py`, `scene_elements.py`; `SAVE=` writes the `.blend`
   files kept beside them for the owner: `modeles`, `rive`, `planete`, `biomes`, which a new run overwrites),
