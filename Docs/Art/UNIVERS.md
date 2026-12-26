@@ -98,8 +98,31 @@ Planches à comparer, même terrain et même caméra : [vivante](Univers/rive_vi
 > 3. Ses gènes le génèrent : jamais un modèle unique, jamais un modèle par espèce.
 > 4. Les modèles 3D sont faits dans Blender. Unreal s'en sert pour assembler l'animal selon ses gènes. Aucun export ni import à la main.
 > 5. **Le nombre de pièces n'est pas limité**, et la peau recouvre bien l'animal, quelles que soient ses pièces.
+> 6. **Les animaux ont une vraie identité : soit mignons, soit « wtf ».** Jamais des animaux ordinaires.
 
 **État : le principe marche dans Blender, avec 25 pièces provisoires et de vrais os. Rien n'est encore dans le jeu, et le coût n'est pas mesuré.** Dans le jeu, les animaux sont encore des perles et des pièces posées.
+
+### Une vraie identité : mignons ou « wtf »
+
+Demande du propriétaire (26/12/2026) : les animaux n'ont pas assez d'identité pour le jeu. À prendre en compte dans tous les modèles à venir. Les planches et les essais ne sont pas refaits, mais **leurs visages sont provisoires : ce
+n'est pas un style à suivre**.
+
+| | Mignon | « Wtf » |
+|---|---|---|
+| Silhouette | Grosse tête, corps rond et court, petits pieds | Une disproportion franche : corps minuscule sur de longues pattes, cou interminable, mains énormes |
+| Visage | Grands yeux bas et écartés, museau court | Des yeux où on ne les attend pas, une trompe, un bec démesuré, une bouche trop large |
+| Gestes | Cligne des yeux, penche la tête, dresse les oreilles | Démarche et réactions inattendues |
+
+**Le choix se fait sur images, au lot A2** : trois ébauches du même animal, une mignonne, une « wtf » et un mélange. Proposition pour le mélange : **mignon au départ, de plus en plus « wtf » en évoluant**. C'est la promesse du jeu, des
+formes de vie que le joueur n'avait pas imaginées, mais dont il comprend l'origine (vision, section 21). Un même regard, grand et expressif, garde un air de famille à tous.
+
+Dans tous les cas :
+
+- **L'étrangeté vient des gènes**, jamais d'un tirage à l'affichage : le joueur doit pouvoir dire d'où elle vient.
+- **C'est du visuel seulement** : ni la masse, ni la vitesse, ni les portées de la simulation ne changent.
+- **Chaque gène reste lisible.** Si tous les yeux sont grands, `Vision` doit encore les faire varier.
+- Les pigments naturels et le côté jouet restent.
+- **Le test** : en ombre noire, à la distance de jeu, on reconnaît l'animal.
 
 ### Des pièces libres, des raccords communs
 
@@ -333,6 +356,7 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`evo.TestC
 | Vent | **Direction et force issues des variables de l'environnement**, jamais un effet à part. Léger dans les feuilles (section 8) |
 | Animaux | **Une seule peau continue, tous les composants dedans** : aucune couture visible, aucune forme posée sur une autre, jamais un modèle unique (section 4) |
 | Modèles 3D | **Faits dans Blender.** Unreal assemble les animaux selon leurs gènes et sème les arbres. Aucun export ni import à la main. Décision du 26/12/2026, à la place de « Unreal fabrique tout » (sections 4 et 8) |
+| Identité des animaux | **Forte : soit mignons, soit « wtf »**, jamais des animaux ordinaires. À choisir sur images au lot A2 (26/12/2026, section 4) |
 | Pièces d'animaux | **Pas de limite de nombre**, et la peau recouvre bien l'animal. D'où les raccords communs (26/12/2026, section 4) |
 | Arbres dans Blender | **Des arbres entiers**, plusieurs par essence, et non des morceaux à assembler (26/12/2026, section 8) |
 | Ordre | **Mesurer avec des formes provisoires, puis modeler** (26/12/2026, section 9) |
@@ -457,7 +481,7 @@ Une session par lot, dans l'ordre de chaque série. Après B1, les séries V et 
 | [ ] | V2 | **Modeler les arbres dans Blender**, dans ce budget. D'abord un seul arbre fini, montré au propriétaire. Puis 4 à 6 par essence, buissons, touffes, fleurs | Non |
 | [ ] | V3 | **Les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu (`beauty.txt`, `render_check.txt`, `frames_quick.txt`) | Oui |
 | [ ] | A1 | **Mesurer les animaux** avec les pièces provisoires : 2 000 animaux, les trois vues, 25 puis 100 puis 200 pièces différentes ; pièces côte à côte contre peau soudée ; os, niveaux de détail, ombres, couleur par animal. Vérifier de près qu'aucune ligne n'apparaît aux raccords. Fixer le budget d'une pièce | Oui |
-| [ ] | A2 | **Dans Blender** : le gabarit, avec ses raccords verrouillés à chaque niveau, puis une seule tête finie, montrée au propriétaire avant de continuer | Non |
+| [ ] | A2 | **Dans Blender** : le gabarit, avec ses raccords verrouillés à chaque niveau. Trois ébauches du même animal, mignonne, « wtf » et mélange, pour que le propriétaire choisisse. Puis une seule tête finie dans ce style, montrée avant de continuer | Non |
 | [ ] | A3 | **Modeler les pièces dans Blender**, une famille par session et par fichier, sans limite de nombre. Contrôle des raccords, assemblage d'au moins six animaux différents, images à l'appui | Non |
 | [ ] | A4 | **Dans Unreal** : les gènes choisissent les pièces, de zéro à quatre paires ; gestes, proportions, membres qui poussent ; éteint par défaut ; `evo.TestSkin` | Oui |
 | [ ] | A5 | Pigments, motif de lignée, corne, voile, œil ; puis poils et écailles de près | Oui |
@@ -508,6 +532,7 @@ Déjà vérifié hors d'Unreal : une pose ne diffère de celle de `main` que pen
 
 ### Notes pour la suite
 
+- 26/12/2026, plus tard : le propriétaire trouve que les animaux manquent d'identité et les veut soit mignons, soit « wtf ». Inscrit en section 4 et au lot A2. Les mesures (P1, B1, V1, A1) n'en dépendent pas ; aucune image refaite.
 - 26/12/2026, le soir : trois décisions du propriétaire, des arbres entiers, mesurer avant de modeler, aucune limite au nombre de pièces d'animaux. Pour la troisième, des raccords communs, essayés dans Blender avec 25 pièces
   provisoires (`evo_pieces.py`). Lots V et A refaits et renumérotés. Aucun code du jeu changé.
 - 26/12/2026 : décision du propriétaire, Blender produit les modèles 3D et Unreal les assemble, animaux et arbres. Lots V et A refaits et renumérotés, lot B1 ajouté. Aucun code changé. La peau complète essayée le 23/12

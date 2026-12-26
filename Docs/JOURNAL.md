@@ -867,3 +867,5 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   (`evo_pieces.py`, `scene_pieces.py`) : 25 pièces provisoires, 400 animaux tirés au hasard de zéro à quatre paires de pattes et dans toutes les postures, aucun bord ouvert, aucun écart aux raccords, 2 à 8 % d'écart moyen avec
   une peau faite exprès pour chaque corps, pièces abîmées refusées. L'image a montré un cratère sous un membre naissant que le contrôle ne voyait pas : corrigé, et mesuré depuis. Au passage, `evo_skin.py` perdait des os du cou
   quand un animal à cou court broutait : corrigé, ses mesures n'ont pas changé. Plan refait (`Docs/Art/UNIVERS.md`, sections 4, 5, 7, 8 et 9). Coût dans Unreal non mesuré : lots V1 et A1, qui demandent le PC.
+- 26/12/2026 — **Univers 3D : une vraie identité pour les animaux, mignons ou « wtf » ; plan seulement.** Demande du propriétaire, qui les trouve trop ordinaires. Règles, proposition (mignon au départ, de plus en plus « wtf » en
+  évoluant) et choix sur trois ébauches au lot A2 : `Docs/Art/UNIVERS.md`, sections 4, 7 et 9. Aucune image refaite, aucun code changé.
