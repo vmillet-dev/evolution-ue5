@@ -1704,13 +1704,15 @@ animaux texturés et détaillés, toujours générés. Choix, maquettes Blender,
   la réduction automatique d'Unreal, et Nanite essayé à côté ; **la direction et la force du vent des feuilles viennent des variables de l'environnement** (`GetWind`). Plan, lots et consignes pour reprendre : [UNIVERS.md](Docs/Art/UNIVERS.md), sections 4, 8 et 9.
 - [x] Décision du propriétaire (26/12/2026) sur l'allure des animaux : **réalistes, avec des têtes mignonnes**, une seule direction pour tous ; pas de dessin animé, ce n'est pas un jeu pour enfants. **L'étrange vient de
   l'évolution**, jamais d'un modèle fait exprès. Planche de référence validée et règles : [UNIVERS.md](Docs/Art/UNIVERS.md), section 4.
+- [x] Décisions du propriétaire (26/12/2026) : **la refonte ne retire aucune variante**, de zéro à huit paires de membres, pattes, bras, ailes ou nageoires, avec ou sans griffes, doigts et pouce ; **le C++ garde le cœur et la
+  logique**, les outils fournis par Unreal font le reste, pour rester facile à maintenir. Liste des variantes à contrôler : [UNIVERS.md](Docs/Art/UNIVERS.md), section 4.
 - [ ] Lot P1, premier passage sur le PC : compiler la branche où sont fusionnées l'interface terminée et les animations, puis vérifier ces animations en jeu (ressorts, départs, virages, arrêts, coût). *(en cours : fusion
   contrôlée hors d'Unreal, portraits identiques au bit près, poses identiques hors des passages ; commandes et résultats attendus : [UNIVERS.md](Docs/Art/UNIVERS.md), section 9)*
 - [ ] Lot B1 : le passage de Blender à Unreal en une seule commande.
 - [ ] Lots V, les arbres : mesurer avec des formes provisoires (V1), modeler des arbres entiers dans Blender (V2), les semer dans le jeu (V3), avec de vraies feuilles, un vent léger et une prairie visible à mi-hauteur.
   *(en cours : l'essai qui servira à mesurer est écrit et vérifié hors d'Unreal ; à adapter au lot V1 avant de le lancer sur le PC)*
-- [ ] Lots A, les animaux : mesurer avec des pièces provisoires (A1), gabarit et première tête (A2), pièces dans Blender (A3), assemblage selon les gènes (A4), couleurs (A5), foule (A6). *(en cours : 25 pièces provisoires à
-  raccords communs essayées dans Blender, 400 animaux au hasard sans une ouverture, de zéro à quatre paires de pattes ; rien n'est encore dans le jeu, coût non mesuré)*
+- [ ] Lots A, les animaux : mesurer avec des pièces provisoires (A1), gabarit et première tête (A2), pièces dans Blender (A3), assemblage selon les gènes (A4), couleurs (A5), foule (A6). *(en cours : 29 pièces provisoires à
+  raccords communs essayées dans Blender, 180 animaux au hasard sans une ouverture, de zéro à huit paires de membres ; rien n'est encore dans le jeu, coût non mesuré)*
 - [ ] Lots M : sol et mi-hauteur ; lumière, ciel et eau ; biomes, saisons, météo et nuit.
 
 ## Refonte de l'interface (chantier transversal, 12/2026)

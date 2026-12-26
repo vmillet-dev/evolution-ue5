@@ -873,5 +873,12 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   s'adoucissent, ce n'est pas un jeu pour enfants. Dans Blender, `evo_heads.py` donne à chaque animal une tête réglée par une vingtaine de nombres et un pelage plus fin ; `scene_beasts.py` dessine six animaux mignons et, à sa
   demande, six « wtf » dans la même lumière. Planches et règles : `Docs/Art/UNIVERS.md`, section 4. À valider par le propriétaire ; pelage à alléger et à mesurer dans Unreal.
 - 26/12/2026 — **Univers 3D : têtes réalistes et mignonnes validées, l'étrange laissé à l'évolution ; plan seulement.** Le propriétaire a validé la planche `mignons.jpg`, référence de toutes les têtes. Aucun modèle ne sera fait
-  exprès pour être bizarre : les pièces doivent tenir aux extrêmes des gènes (lot A4). Relevé dans le code : quatre paires de pattes au plus, un cou de 2,6 largeurs de corps (la moitié de celui de la planche étrange), des pattes de
+  exprès pour être bizarre : les pièces doivent tenir aux extrêmes des gènes (lot A4). Relevé dans le code : quatre paires de pattes au plus (faux : c'est huit, voir la ligne suivante), un cou de 2,6 largeurs de corps (la moitié de celui de la planche étrange), des pattes de
   2,2 (moins de la moitié) ; élargir ces bornes serait un choix de jeu, à part.
+- 26/12/2026 — **Univers 3D : la refonte ne retire aucune variante, de zéro à huit paires de membres ; aucun code du jeu changé.** Demande du propriétaire. Le plan disait « quatre paires de pattes au plus » : une erreur, lue dans
+  l'ancien module `Legs`. Le graphe du corps en permet huit (`EvoCapAppendagePairs`), chacune libre : patte, bras, aile ou nageoire, avec sa place, sa croissance, ses griffes, ses doigts, son pouce et ses palmes. L'essai de pièces
+  (`evo_pieces.py`, `scene_pieces.py`), qui s'arrêtait lui aussi à quatre, est refait avec huit places par côté et les têtes validées : 29 pièces, 180 animaux tirés au hasard, 20 pour chaque nombre de paires, aucun bord ouvert,
+  aucun écart aux raccords, pièces abîmées refusées. Les six animaux de la planche validée sortent identiques, au pixel près. L'image a montré des bandes sans poils sur le dos : le pelage, planté d'après la direction que donnent
+  les os, passait sous la peau étirée ; corrigé dans l'essai, et noté pour le jeu (la lumière lit la même direction). Relevé aussi : le dessin d'aujourd'hui montre au plus quatre des paires qui ne portent pas
+  (`FEvoBodyPlan::MaxStubs`), à passer à huit au lot A4. Tableau des variantes : `Docs/Art/UNIVERS.md`, section 4. Autre précision du propriétaire : le C++ garde le cœur et la logique, les outils d'Unreal font le reste.
+  Non vérifié : le jeu lui-même et le coût, qui demandent le PC.

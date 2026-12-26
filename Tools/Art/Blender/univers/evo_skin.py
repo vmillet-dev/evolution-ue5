@@ -82,10 +82,11 @@ def hand(S, L, o):
     digits = []
     for k in range(DIGITS):
         a = (k - 2) * o.get("spread", 0.42) * L["side"]
-        thumb = o.get("thumb", 0) and k == 0
-        d = unit(F[1] * -L["side"] * 0.9 + F[0] * 0.35 - F[2] * 0.4) if thumb else F[0] * math.cos(a) + F[1] * math.sin(a)
+        thumb = o.get("thumb", 0) * (k == 0)  # 0..1: how far this digit closes against the others
+        d = (F[0] * math.cos(a) + F[1] * math.sin(a)) * (1 - thumb) + unit(F[1] * -L["side"] * 0.9 + F[0] * 0.35 - F[2] * 0.4) * thumb
+        d = d if thumb in (0, 1) else unit(d)
         knuckle = palm + F[0] * 0.42 * r * math.cos(a) + F[1] * 0.52 * r * math.sin(a) - F[2] * 0.06 * r
-        length, radius = o.get("length", 1.6) * r * (0.75 if thumb else 1 - 0.13 * abs(k - 2)), o.get("thick", 0.3) * r
+        length, radius = o.get("length", 1.6) * r * (0.75 * thumb + (1 - 0.13 * abs(k - 2)) * (1 - thumb)), o.get("thick", 0.3) * r
         if k not in there:
             knuckle, length, radius = palm + (knuckle - palm) * 0.72, 0.03 * r, 0.2 * r
         bend = turn(np.cross(F[2], d), o.get("curl", 0.0))
@@ -94,10 +95,10 @@ def hand(S, L, o):
     return dict(palm=palm, axes=F, size=r, digits=digits, parts=o)
 
 
-def body(genes, parts, pose=None, move=None, flank=FLANK):
+def body(genes, parts, pose=None, move=None, flank=FLANK, look=None):
     """Bones at rest or in motion, from the genes (evo_animals) and the ends of the limbs. parts: front, rear (see hand), vane, horns, ears,
     fins, shell, plates (0..1). move: a last word on the limbs."""
-    S = A.skeleton(genes, pose)
+    S = A.skeleton(genes, pose, look)
     if move:
         move(S)
     for L in S["legs"]:
@@ -261,7 +262,7 @@ def bones(S):
             z = unit(F[2] - x * (F[2] @ x))
             add(f"web_{n}_{k}", root, [x, np.cross(z, x), z], [max(web, NONE) * np.linalg.norm(end_ - root), wide if web else NONE * r, r])
         # A veil is held by rays: each stands on the limb and is as long as the veil there.
-        vane = g.get("vane", 0) if L["pair"] == 0 and not L.get("rear") else 0
+        vane = L.get("vane", g.get("vane", 0) if L["pair"] == 0 and not L.get("rear") else 0)  # any pair may be a wing
         tip = E["digits"][2][2]
         flank = L["hip"] + np.array([-S["trunk"] * 0.62, 0, S["radius"] * 0.1])
         for k, root in enumerate((L["hip"], (L["hip"] + L["knee"]) * 0.5, L["knee"], (L["knee"] + L["foot"]) * 0.5, E["palm"])):

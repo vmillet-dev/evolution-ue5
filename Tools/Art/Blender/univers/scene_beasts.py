@@ -8,18 +8,16 @@ import os
 import sys
 
 sys.path.insert(0, globals().get("HERE") or os.path.dirname(os.path.abspath(__file__)))
-import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix
 
 import evo_kit as K
 import evo_animals as A
-import evo_flora as F
 import evo_heads as H
 
-for module in (K, A, F, H):
+for module in (K, A, H):
     importlib.reload(module)
-from evo_kit import smooth, unit
+from evo_kit import unit
 
 G = globals()
 UP = np.array([0.0, 0.0, 1.0])
@@ -114,7 +112,6 @@ ANIMALS = dict(CUTE, **WTF)
 if G.get("LIST"):
     print("ANIMALS", " ".join(ANIMALS))
 WHO, CLOSE = G.get("WHO", "soloudor"), G.get("VIEW") == "face"
-rng = np.random.default_rng(5)
 K.wipe()
 a = dict(ANIMALS[WHO])
 both, pose = a.pop("both", 0), dict(yaw=G.get("YAW", -0.45), alert=0.25)
@@ -133,70 +130,7 @@ else:
             o.matrix_world = about @ o.matrix_world
         objects += other
 
-# ------------------------------------------------------------------ the place, the same for all
-bpy.context.view_layer.update()
-points = []
-for o in objects:
-    v = np.empty(len(o.data.vertices) * 3, np.float32)
-    o.data.vertices.foreach_get("co", v)
-    m = np.array(o.matrix_world)
-    used = np.empty(len(o.data.loops), np.int32)
-    o.data.loops.foreach_get("vertex_index", used)
-    points.append(v.reshape(-1, 3)[np.unique(used[::7])] @ m[:3, :3].T + m[:3, 3])
-points = np.concatenate(points)
-across = np.cross(UP, way)
-side, high = points @ across, points[:, 2]
-width, tall_ = np.ptp(side), np.ptp(high)
-head = S["skull"]
-if CLOSE:
-    target, fit, far = head + UP * 0.12, S["head"][2] * 5.2, 5.0
-else:
-    centre = points.mean(0)
-    target = centre - across * (centre @ across - (side.min() + side.max()) / 2)
-    target[2] = (high.min() + high.max()) / 2
-    fit, far = max(tall_ * 1.13, width * 1.1), 9.0
-eye = target + way * far + UP * (0.5 if not CLOSE else 0.05)
-light = bpy.data.lights.new("Catch", "AREA")
-light.size, light.energy, light.color = 0.8, 95, (1.0, 0.97, 0.92)
-o = K.add_object("Catch", light)
-o.location = head + way * 2.4 + np.array([-0.9, -0.6, 1.6])
-o.rotation_euler = (Vector(head) - o.location).to_track_quat("-Z", "Y").to_euler()
-g = np.linspace(-30, 30, 60)
-gx, gy = np.meshgrid(g, g, indexing="ij")
-rise = 0.9 * smooth(6, 26, np.hypot(gx, gy).ravel()) * K.fbm(np.stack([gx.ravel(), gy.ravel()], 1), 0.16, 3, 5)
-ground = np.stack([gx.ravel(), gy.ravel(), rise], 1)
-i, j = np.meshgrid(np.arange(59), np.arange(59), indexing="ij")
-c = (i * 60 + j).ravel()
-tint = lambda p: np.array(K.col("#6d8248")) + (np.array(K.col("#9ea661")) - np.array(K.col("#6d8248"))) * K.fbm(p, 0.5, 3, 2)[:, None]
-soil = K.Shader("EVO_BeastGround")
-soil = soil.finish(soil.surface(soil.attr("paint"), rough=0.9), haze=False)
-K.add_object("ground", K.make_mesh("ground", ground, quads=np.stack([c, c + 60, c + 61, c + 1], 1), attrs=dict(paint=tint(ground)), material=soil))
-blades = F.grass_material("EVO_BeastGrass", tip="#c3cf74")
-source = K.library("tuft", [bpy.data.objects.new("m", F.grass_clump(k + 1, 15, h, 0.1, 0.018, [blades], 0.45)) for k, h in enumerate((0.13, 0.17, 0.1, 0.21))])
-count = 26000
-p = np.stack([rng.uniform(-14, 6, count), rng.uniform(-6, 14, count)], 1)
-p = np.c_[p, 0 * p[:, 0]]
-turn = rng.uniform(0, 2 * math.pi, count)
-turns = np.stack([np.cos(turn / 2), 0 * turn, 0 * turn, np.sin(turn / 2)], 1)
-K.scatter("grass", source, p, turns, rng.uniform(0.7, 1.3, count), rng.integers(0, 4, count), ground=tint(p))
-K.sky("#8fbfe8", "#f4e9d6", "#8d9a68", 0.75, camera_zenith="#9cc6e6", camera_horizon="#dfe9e2")
-K.sun((0.55, -0.65, 0.62), "#ffe2b8", 3.4, 2.5)
-K.sun((-0.85, 0.5, 0.45), "#ffcf9a", 1.5, 6.0, "Rim")
-wide, tall = G.get("WIDTH", 700), G.get("HEIGHT", 700)
-lens = 36 * far / fit
-if not CLOSE:  # what is near looks larger: centre and fill the picture with what the camera really sees
-    for _ in range(3):
-        f = unit(target - eye)
-        r = unit(np.cross(f, UP))
-        u = np.cross(r, f)
-        q = points - eye
-        depth = q @ f
-        x, y = (q @ r) / depth, (q @ u) / depth
-        move = r * (x.min() + x.max()) / 2 + u * (y.min() + y.max()) / 2
-        eye, target = eye + move * far, target + move * far
-        lens = min(lens, 36 / (np.ptp(x) * 1.1), 36 / (np.ptp(y) * 1.12)) if _ == 0 else min(36 / (np.ptp(x) * 1.1), 36 / (np.ptp(y) * 1.12))
-K.camera(eye, target, lens, focus=float(np.linalg.norm(eye - head)), fstop=G.get("FSTOP", 1.4))
-K.setup(wide, tall, G.get("SAMPLES", 24), look="AgX - Medium High Contrast", exposure=G.get("EXPOSURE", 0.1))
+H.stage(objects, S, close=CLOSE, wide=G.get("WIDTH", 700), tall=G.get("HEIGHT", 700), samples=G.get("SAMPLES", 24))
 if G.get("SAVE"):
     K.save(G["SAVE"])
 if G.get("OUT"):

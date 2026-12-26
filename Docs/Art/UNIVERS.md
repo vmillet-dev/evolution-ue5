@@ -37,7 +37,7 @@ Chaque appel est à graine : même commande, même image.
 | `scene_shore.py` | La rive : `STYLE=living\|painted\|wild`, `LIGHT=day\|gold\|night\|mist\|winter`, `VIEW=wide\|close` |
 | `scene_planet.py` | La planète : `VIEW=orbit\|mid`, `SEED=n`, `MAPS=1` (planche de 18 géographies) |
 | `scene_biomes.py` | Une case par biome : `BIOME=forest`, `plain`, `desert`, `coast`, `ocean`, `tundra`, `ice`, `mountain` ; `BIOME=all` les réunit dans un fichier |
-| `evo_pieces.py`, `scene_pieces.py` | Les pièces d'animaux à raccords communs et leur assemblage (section 4) : `CHECK=100` contrôle, `OUT=` dessine, `BY=piece` en couleurs de pièces, `BOARD=growth` une patte qui pousse |
+| `evo_pieces.py`, `scene_pieces.py` | Les pièces d'animaux à raccords communs et leur assemblage, de zéro à huit paires de membres (section 4) : `CHECK=45` contrôle ; `WHO=` un nom de `LIST=1` avec `OUT=` dessine, `BY=piece` en couleurs de pièces ; `WHO=any PAIRS=8 SEED=3` dessine un corps au hasard |
 | `evo_skin.py`, `scene_skin.py` | Les os des animaux, et la peau d'un seul tenant essayée avant les pièces (section 4) : `CHECK=1` la mesure, `OUT=` la dessine |
 | `evo_heads.py`, `scene_beasts.py` | Les têtes plus mignonnes et le pelage fin des animaux réalistes (section 4) : `WHO=` un nom de `LIST=1`, `VIEW=face` de près, `OLD=1` avec l'ancienne tête |
 | `scene_animals.py` | `BOARD=family\|genes\|steps\|heads\|budget` |
@@ -100,8 +100,9 @@ Planches à comparer, même terrain et même caméra : [vivante](Univers/rive_vi
 > 4. Les modèles 3D sont faits dans Blender. Unreal s'en sert pour assembler l'animal selon ses gènes. Aucun export ni import à la main.
 > 5. **Le nombre de pièces n'est pas limité**, et la peau recouvre bien l'animal, quelles que soient ses pièces.
 > 6. **Les animaux sont réalistes, avec des têtes mignonnes.** Une seule direction pour tous, pas de dessin animé. **L'étrange vient de l'évolution**, jamais d'un modèle fait exprès.
+> 7. **La refonte ne retire aucune variante.** Tout ce que les gènes savent faire doit se voir : de zéro à huit paires de membres, chacune patte, bras, aile ou nageoire, avec ou sans griffes, doigts et pouce.
 
-**État : le principe marche dans Blender, avec 25 pièces provisoires et de vrais os. Rien n'est encore dans le jeu, et le coût n'est pas mesuré.** Dans le jeu, les animaux sont encore des perles et des pièces posées.
+**État : le principe marche dans Blender, avec 29 pièces provisoires et de vrais os, de zéro à huit paires de membres. Rien n'est encore dans le jeu, et le coût n'est pas mesuré.** Dans le jeu, les animaux sont encore des perles et des pièces posées.
 
 ### Une seule direction : des animaux réalistes, avec des têtes mignonnes
 
@@ -130,16 +131,39 @@ multiplient le reste. Cette planche, dessinée avant ce choix, donne une idée d
 
 ![Six animaux étranges, dans la même lumière](Univers/wtf.jpg)
 
-- **Ce que cela demande aux pièces** : rester belles et fermées aux extrêmes des gènes, de zéro à quatre paires de pattes, avec le cou, le tronc, la queue et les pattes les plus courts comme les plus longs (`evo.TestSkin`, lot A4).
-- **Jusqu'où vont les gènes aujourd'hui** : quatre paires ; un cou de 2,6 largeurs de corps, la moitié de celui de la planche ; des pattes de 2,2, moins de la moitié. Aller plus loin, c'est élargir ces bornes (`BodyPlan` dans
-  `UEvoGenomeConfig`) : un choix de jeu, avec ses avantages et ses coûts à mesurer, à part de cette refonte.
+- **Ce que cela demande aux pièces** : rester belles et fermées aux extrêmes des gènes, de zéro à huit paires de membres, avec le cou, le tronc, la queue et les pattes les plus courts comme les plus longs (`evo.TestSkin`, lot A4).
+- **Jusqu'où vont les gènes aujourd'hui** : huit paires de membres ; un cou de 2,6 largeurs de corps, la moitié de celui de la planche ; des pattes de 2,2, moins de la moitié. Aller plus loin, c'est élargir ces bornes (`BodyPlan`
+  dans `UEvoGenomeConfig`) : un choix de jeu, avec ses avantages et ses coûts à mesurer, à part de cette refonte.
 - **Pas prévus** : yeux sur tiges, trompe géante, seconde tête. Aucun gène n'y mène.
 
 Ces images sont une intention. Le pelage y compte jusqu'à 190 000 mèches par animal, bien trop pour le jeu : la version de près sera allégée et mesurée (lot A5), et au loin le pelage est dans la matière.
 
+### Toutes les variantes du jeu restent possibles
+
+Règle du propriétaire (26/12/2026) : la refonte change l'allure des animaux, **jamais le nombre de formes que l'évolution peut atteindre**. Ce que les gènes permettent aujourd'hui, relevé dans le code :
+
+| Variante | Ce que le jeu permet | Comment les pièces la montrent |
+|---|---|---|
+| Paires de membres | De 0 à 8 | Huit places de chaque côté du tronc |
+| Rôle de chaque paire | Patte, bras, aile ou nageoire, chacune à part | N'importe quelle pièce de membre, à n'importe quelle place |
+| Place | Presque partout le long du tronc ; deux paires peuvent pousser au même endroit | Les os du tronc suivent les membres ; deux paires au même endroit se rangent côte à côte |
+| Croissance et épaisseur | Du bourgeon au membre entier, du fin au massif | Os du membre |
+| Griffes | De rien à très longues, sur n'importe quel membre | Un os par griffe : aucune pièce de plus |
+| Doigts, pouce, palmes | 0 à 5 doigts ; pouce et palmes par degrés | Une pièce par nombre de doigts ; pouce et palmes par les os |
+| Voile d'aile | Par degrés, sur n'importe quelle paire | Voile à rayons, du membre au flanc |
+| Tronc, cou, queue, pattes | 1 à 5 ; 0,15 à 2,6 ; 0,3 à 3,2 ; 0,35 à 2,2 largeurs de corps | Os de la colonne et des membres |
+| Cornes, carapace, plaques, bosse, nageoires, antennes, membrane de plané | Modules et gènes du tableau des composants, plus bas | Une famille de pièces chacun |
+| Yeux, oreilles, museaux, antennes | 8 emplacements sur la tête, pas encore dessinés ; la phase 7 doit en faire varier le nombre et la place | Des places sur la tête, comme sur le tronc : à prévoir dans le gabarit (lot A2), **pas encore essayé** |
+
+- **Où lire ces limites** : `EvoCapAppendagePairs`, `EvoCapDigits` et `EvoCapSenseSlots` dans `EvoTypes.h`, `FEvoAppendageGene` dans `EvoBodyGraph.h`. Le module `Legs`, lui, s'arrête à 4 :
+  il ne décrit que les corps dont la structure n'a jamais muté. Dès la première mutation de structure, c'est le graphe du corps qui compte.
+- **Une limite d'aujourd'hui à ne pas recopier** : le dessin actuel montre au plus quatre des paires qui ne portent pas, bras, ailes ou bourgeons (`FEvoBodyPlan::MaxStubs`). La peau les montre toutes : passer cette limite à 8 au lot A4.
+- **Griffe et doigt sont deux choses.** Une griffe pousse sur n'importe quel bout de membre ; une main, c'est trois doigts au moins et un pouce. Au lot 7D-1, aucune main n'était apparue en 30 minutes dans les parties ordinaires :
+  soigner d'abord les pattes et leurs griffes, puis les mains.
+
 ### Des pièces libres, des raccords communs
 
-![Six animaux faits avec les mêmes pièces, et une paire de pattes qui pousse](Univers/pieces.jpg)
+![Six animaux faits avec les mêmes pièces, de zéro à huit paires de membres](Univers/pieces.jpg)
 
 C'est le principe des briques de construction : la forme est libre, le tenon est toujours le même.
 
@@ -147,8 +171,10 @@ C'est le principe des briques de construction : la forme est libre, le tenon est
 - **Quatre raccords, donnés et verrouillés** : croupe (tronc et queue), nuque (tronc et tête), flanc (tronc et membre), cheville (membre et main ou pied). Un raccord est un anneau de sommets. Toute pièce qui s'y
   termine en reprend les places, les normales et les poids.
 - **Une pièce va donc avec toutes les autres sans les connaître.** Une tête de plus, c'est un modèle de plus, et rien d'autre à refaire.
-- **Huit places pour les membres sur chaque tronc**, quatre de chaque côté. La même patte va à toutes les places ; la droite est le miroir de la gauche. Une place vide reçoit un bouchon. Un même tronc sert de zéro à
-  quatre paires.
+- **Huit places pour les membres de chaque côté du tronc**, autant que les gènes permettent de paires. Le même membre va à toutes les places ; la droite est le miroir de la gauche. Une place vide reçoit un bouchon.
+  Un même tronc sert donc de zéro à huit paires.
+- **Ces places ne doivent rien coûter aux animaux ordinaires.** Un quadrupède en a douze de vides : 23 morceaux de chair à dessiner avec ses bouchons, 11 sans. La commande peut fermer d'avance celles des dispositions les plus
+  courantes, sans rien modeler de plus. À choisir après la mesure (lot A1).
 - **Rien à souder.** Les deux bords d'un raccord suivent les mêmes os avec les mêmes poids : ils arrivent au même point dans toutes les postures. Unreal dessine les pièces côte à côte, et on ne voit qu'une peau.
 - **Couleur et motif se calculent d'après la place sur le corps, jamais d'après la pièce** : ils traversent les raccords sans coupure.
 - **Un membre qui pousse naît tout petit sur le flanc**, à l'intérieur de son raccord, puis ses os le font grandir.
@@ -160,15 +186,15 @@ Fait hors d'Unreal le 26/12/2026, avec les limites d'un vrai maillage à os : hu
 
 | Mesure | Résultat |
 |---|---|
-| Pièces | 25 : 5 troncs, 5 queues, 5 têtes, 4 membres, 5 mains et pieds, 1 bouchon. 6 à 20 os chacune |
-| Assemblages possibles à quatre membres | 50 000, sans compter les cornes ni les proportions |
-| 400 animaux tirés au hasard, de zéro à quatre paires, dans toutes les postures | Aucun bord ouvert, aucun écart aux raccords. La peau y plie moins qu'ailleurs : 3 degrés d'un triangle à l'autre, contre 4 à 8 |
-| Écart moyen avec une peau faite exprès pour chaque corps | 2 à 8 % du rayon du corps ; moins de 0,5 % de surface retournée |
-| Paire de pattes à 4, 15, 35 et 60 % de sa taille | 3 à 4 % d'écart moyen, sans trou |
+| Pièces | 29 : 5 troncs, 5 queues, 6 têtes de la planche validée, 4 membres, 8 mains et pieds, 1 bouchon. 5 à 24 os chacune |
+| Assemblages possibles | 150 000 à deux paires de membres, 160 000 milliards à huit, sans compter les proportions, les griffes, les pouces, les palmes ni la place des membres |
+| 180 animaux tirés au hasard, 20 pour chaque nombre de paires de 0 à 8, dans toutes les postures | Aucun bord ouvert, aucun écart aux raccords. La peau y plie moins qu'ailleurs : 3 degrés d'un triangle à l'autre, contre 3 à 9 |
+| Écart moyen avec une peau faite exprès pour chaque corps | 2 à 10 % du rayon du corps jusqu'à trois paires, 6 à 13 % au-delà ; environ 1 % de surface retournée au plus |
+| Paire de pattes à 4, 15, 35 et 60 % de sa taille | 5 % d'écart moyen, sans trou |
 | Pièces abîmées exprès : un sommet déplacé, un trou, une queue trop courte | Refusées toutes les trois, avec la raison |
 
 **Dans `Tools/Art/Blender/univers`** : `evo_pieces.py` fait le mannequin, les raccords et les pièces, refuse celles qui ne vont pas (`lock`), donne leur place aux membres (`sit`) et assemble (`assemble`). Une ligne de plus dans
-ses listes donne une pièce de plus. `scene_pieces.py` contrôle (`CHECK=100`) et dessine (`OUT=`, `BY=piece`, `BOARD=growth`).
+ses listes donne une pièce de plus. `scene_pieces.py` contrôle (`CHECK=45`, une minute) et dessine (`OUT=`, `BY=piece`).
 
 **Avant cela, une peau d'un seul tenant** (`evo_skin.py`, 23/12/2026) : les six corps [de cette image](Univers/une_peau.jpg) portent exactement les mêmes sommets. Elle a donné les os et la plupart des règles ci-dessous. Mais chaque nouvelle
 forme y alourdit tous les animaux : elle ne sert plus que de point de départ, et peut-être de version lointaine.
@@ -179,15 +205,18 @@ Règles à garder pour les pièces et leurs os :
 2. **Le mannequin a une grosse tête et de grosses mains** : le modèle y gagne du détail, et les os les ramènent à leur taille.
 3. **Ses membres sont à mi-chemin entre pendants et levés**, pour servir autant à marcher qu'à grimper ou à voler.
 4. **Les os du tronc suivent les membres** : une place occupée est là où son membre commence, aussi large que lui ; les places vides se partagent le reste.
-5. **Colonne : toujours 12 os pour la queue, 13 pour le tronc, 7 pour le cou.** Trois os voisins se partagent chaque point. Celle du jeu recule un peu à la base de la queue : sauter ces points.
+5. **Colonne : toujours 12 os pour la queue, 17 pour le tronc (deux par place de membre), 7 pour le cou.** Trois os voisins se partagent chaque point. Celle du jeu recule un peu à la base de la queue : sauter ces points.
    Dans un virage serré, chaque os suit la direction moyenne sur une épaisseur de corps.
 6. **La tête ne tient que ce qui est devant la nuque ; les os du cou se partagent le cou visible.** S'il n'en reste presque rien, ils s'épaississent. Sinon, la peau fait une collerette.
 7. **Un os de membre tourne au plus court** depuis un membre qui pend. Calculé sur un axe fixe, un bras se vrille en passant à l'horizontale.
 8. **Un voile tient à des rayons** : un os par rayon, posé sur le membre ou sur le dos, aussi long que le voile. Longueur nulle, plus de voile.
 9. **Aucun bord ouvert ne veut pas dire aucun trou** : un membre naissant avait creusé un cratère que ce contrôle ne voyait pas. Mesurer aussi la surface retournée, et regarder l'image.
+10. **Le pelage se fait avec sa pièce et suit les mêmes os.** Dans l'essai, des poils plantés après coup sur la peau étirée passaient dessous : des bandes nues traversaient le dos.
 
-- **À surveiller**, vu sur la peau d'un seul tenant : un pli doux derrière la tête quand le cou est très court ; une aisselle un peu creuse quand un bras se lève haut.
-- **Pas essayés** : mâchoire qui s'ouvre, paupières, lèvres, bec en corne, crocs, antennes, barbillons, toupet, membrane de plané, pelage. Et tout ce qui demande Unreal : coût, allègement, lumière.
+- **À surveiller** : un pli doux derrière la tête quand le cou est très court ; une aisselle un peu creuse quand un bras se lève haut ; entre deux paires très serrées, les cuisses se touchent au lieu de se fondre l'une dans l'autre.
+- **La lumière sur une peau très étirée**, à regarder au lot A1 : les os étirent les pièces, et la direction de la surface qu'ils donnent s'écarte alors de la vraie, de 9 degrés en moyenne sur le tronc de l'essai, 12 si l'étirement
+  n'est pas compensé. D'après [le support d'Epic](https://forums.unrealengine.com/t/pose-asset-does-not-seem-to-affect-world-normals/2659398), Unreal ne la recalcule pas par défaut, et la recalculer pièce par pièce ferait une ligne aux raccords.
+- **Pas essayés** : mâchoire qui s'ouvre, paupières, lèvres, antennes, barbillons, toupet, membrane de plané, pelage modelé avec les pièces, places pour les sens sur la tête. Et tout ce qui demande Unreal : coût, allègement, lumière.
 
 ### Tous les composants
 
@@ -196,15 +225,15 @@ Règles à garder pour les pièces et leurs os :
 | Tronc, poitrail, ventre, bosse | `Size`, `BodyLength`, `ColdTolerance`, `LungCapacity`, `DroughtTolerance` | Chair, os de la colonne | Oui |
 | Cou, queue, toupet | `NeckLength`, `TailLength`, module `Tail` | Chair, os de la colonne | Oui, sauf le toupet |
 | Tête : crâne, museau, mâchoire, joues, arcades, lèvres, narines | `Browsing`, `Insectivory`, `Lichenivory`, `Succulence`, régime | Chair ; os du crâne, du museau et de la mâchoire : la bouche s'ouvre | Oui, bouche fermée |
-| Bec, crocs | `Granivory`, régime | Corne | Non |
+| Bec, crocs | `Granivory`, régime | Corne | Oui, plantés |
 | Yeux, paupières | `Vision`, emplacements de sens du graphe, régime pour la pupille | Œil dans son orbite ; paupières à os, qui clignent | Œil oui, paupières non |
 | Oreilles | `HeatTolerance`, emplacements de sens | Voile épais, deux os | Oui, raccord à faire |
 | Antennes, barbillons | module `Sensors`, `Fungivory` | Tiges fines de chair | Non |
 | Cornes | module `Horns` | Corne, base fondue dans le crâne | Oui |
-| Épaules, hanches, pattes, bras | module `Legs`, `Proportions`, graphe du corps (`Position`, `Growth`, `Robustness`) | Chair ; deux os et une cheville par membre | Oui |
+| Épaules, hanches, pattes, bras | graphe du corps, jusqu'à huit paires (`Position`, `Growth`, `Robustness`), `Proportions` ; module `Legs` tant que la structure n'a pas muté | Chair ; deux os et une cheville par membre | Oui |
 | Pieds, sabots, coussinets | bout du membre à zéro doigt | Chair et corne | Oui |
-| Mains, doigts, pouce | `Digits` (0 à 5), `Opposition`, `Dexterity` | Une pièce par nombre de doigts et par forme ; doigts articulés | Oui |
-| Griffes | `Claw` de chaque membre, module `Claws` | Corne au bout de chaque doigt | Oui |
+| Mains, doigts, pouce | `Digits` (0 à 5), `Opposition`, `Dexterity` | Une pièce par nombre de doigts et par forme ; doigts articulés, le pouce se tourne par degrés | Oui |
+| Griffes | `Claw` de chaque membre, module `Claws` | Corne au bout de chaque doigt, de rien à très longue, sur toutes les mains et tous les pieds | Oui |
 | Ailes | `Vane` de chaque paire, identité `Wing` | Voile du membre au flanc, qui se plie | Oui, raccord à faire |
 | Membrane de plané | module `Membrane` | Voile entre pattes avant et arrière | Non |
 | Nageoires, palmes | module `Fins`, `Webbing` de chaque membre, identité `Fin` | Voile à rayons : dos, queue, entre les doigts | Oui, raccord à faire |
@@ -222,7 +251,7 @@ Règles à garder pour les pièces et leurs os :
 
 | Pièce | Ses os | Ce qui les place |
 |---|---|---|
-| Tronc | 13, et les plus proches du cou et de la queue | Courbe de la colonne, épaisseur, hauteur de la section, bosse, place des membres |
+| Tronc | 17, et les plus proches du cou et de la queue | Courbe de la colonne, épaisseur, hauteur de la section, bosse, place des membres |
 | Queue | 12 | Courbe de la colonne |
 | Cou et tête | 7 pour le cou ; crâne, museau, mâchoire, yeux, quatre paupières, deux par oreille, antennes, barbillons | Repère de la tête, gènes de la tête |
 | Membre | Cuisse, jambe, et les os du tronc autour de sa place | Articulations de la pose, graphe du corps |
@@ -230,7 +259,7 @@ Règles à garder pour les pièces et leurs os :
 | Aile, nageoires, membrane de plané | Un par rayon | `Vane`, `Fins`, `Membrane` |
 | Carapace, plaques | Quatre chacune, sur le dos | `Shell`, `Defense` |
 
-- **Chaque pièce n'emporte que ses os.** Le nombre total d'os d'un animal n'est donc plus une limite, même à quatre paires. D'après [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-rendering-paths-in-unreal-engine),
+- **Chaque pièce n'emporte que ses os.** Le nombre total d'os d'un animal n'est donc plus une limite, même à huit paires. D'après [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-rendering-paths-in-unreal-engine),
   le chemin ordinaire accepte 256 os par section et huit os par sommet.
 - **Un os présent dans deux pièces y reçoit la même valeur** : c'est ce qui tient les raccords fermés.
 - Tous les os sont accrochés à une racine immobile : l'échelle de l'un n'en touche aucun autre.
@@ -254,7 +283,7 @@ Règles à garder pour les pièces et leurs os :
 
 | Façon | Ce qui se passe quand on ajoute des pièces |
 |---|---|
-| **Côte à côte** (retenue) | Un modèle de plus, partagé par tous les animaux qui le portent. Rien à préparer à la naissance. En échange, une vingtaine de morceaux à dessiner par animal ; aujourd'hui, la colonne seule en demande déjà une trentaine de près |
+| **Côte à côte** (retenue) | Un modèle de plus, partagé par tous les animaux qui le portent. Rien à préparer à la naissance. En échange, une vingtaine de morceaux de chair à dessiner par animal, 35 à huit paires ; aujourd'hui, la colonne seule en demande déjà une trentaine de près |
 | Soudées en une peau par combinaison : [Mutable](https://dev.epicgames.com/documentation/unreal-engine/mutable-skeletal-mesh-generation-in-unreal-engine) ou [*Skeletal Mesh Merge*](https://dev.epicgames.com/documentation/en-us/unreal-engine/working-with-modular-characters-in-unreal-engine) | Avec beaucoup de pièces, presque chaque animal devient une combinaison à lui seul : autant de modèles que d'animaux, et plus rien n'est partagé. À garder en secours pour les quelques animaux les plus proches |
 | Une peau unique, pièces repliées | Chaque pièce alourdit tous les animaux |
 
@@ -307,9 +336,9 @@ Planches d'avant les nouvelles têtes, à regarder pour le pelage, les couleurs 
 ### Contrôles
 
 - Dans Blender, au début de chaque passage : chaque pièce finit exactement par ses raccords, sans autre bord ouvert, avec huit os par sommet au plus ; sinon elle est refusée. Puis cent animaux au hasard, assemblés avec toutes
-  les pièces : aucun bord ouvert, aucun écart, moins de 0,5 % de surface retournée.
+  les pièces, de zéro à huit paires : aucun bord ouvert, aucun écart, 1 % de surface retournée au plus.
 - À écrire, `evo.TestSkin` : pour chaque ligne du tableau, pousser le gène du minimum au maximum. La peau doit changer au bon endroit, sans trou, sans triangle retourné, sans partie
-  détachée. Repères de l'essai : 2 à 8 % d'écart moyen, moins de 0,5 % de surface retournée.
+  détachée. Même chose pour chaque ligne du tableau des variantes. Repères de l'essai : 2 à 13 % d'écart moyen, 1 % de surface retournée au plus.
 - Les seize corps de `evo.TestGaits`, les corps au hasard de `evo.GalleryExtremes`, et `evo.TestCamera` : le rendu ne touche jamais la simulation.
 - Coût à 2 000 animaux (`evo.FrameCost`) : pas plus cher qu'aujourd'hui.
 - À regarder de près dans Unreal : les quatre raccords, sous une lumière rasante ; base de la queue, cou et tête, épaules et hanches ; corps très longs, queue presque nulle, membre qui pousse.
@@ -372,8 +401,10 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`evo.TestC
 | Allure des animaux | **Réalistes, avec des têtes plus mignonnes**, chez tous et tout au long de la partie. Pas de dessin animé : ce n'est pas un jeu pour enfants. Référence validée : `Univers/mignons.jpg` (26/12/2026, section 4) |
 | Animaux étranges | **L'évolution s'en charge** : aucun modèle fait exprès pour être « wtf » (26/12/2026, section 4) |
 | Pièces d'animaux | **Pas de limite de nombre**, et la peau recouvre bien l'animal. D'où les raccords communs (26/12/2026, section 4) |
+| Variantes des animaux | **La refonte n'en retire aucune** : de zéro à huit paires de membres, pattes, bras, ailes ou nageoires, avec ou sans griffes, doigts et pouce (26/12/2026, section 4) |
 | Arbres dans Blender | **Des arbres entiers**, plusieurs par essence, et non des morceaux à assembler (26/12/2026, section 8) |
 | Ordre | **Mesurer avec des formes provisoires, puis modeler** (26/12/2026, section 9) |
+| C++ et outils d'Unreal | **Le C++ garde le cœur et la logique. Pour le reste, les outils fournis par Unreal**, plus faciles à maintenir (26/12/2026, section 9) |
 
 ## 8. Les arbres : vraies feuilles et vent léger
 
@@ -490,14 +521,14 @@ Une session par lot, dans l'ordre de chaque série. Après B1, les séries V et 
 | Fait | Lot | Contenu | Unreal nécessaire |
 |---|---|---|---|
 | [ ] | P1 | Compiler la branche fusionnée, puis vérifier les animations et les portraits (« Premier passage sur le PC », plus bas). À faire avant toute mesure | Oui |
-| [ ] | B1 | Le passage de Blender à Unreal en une seule commande, essayé avec un arbre d'`evo_flora.py` et les 25 pièces provisoires d'`evo_pieces.py`. Un modèle retouché dans Blender arrive dans le jeu avec cette seule commande, rien n'écrase la retouche, et une pièce dont le raccord a bougé est refusée | Oui |
+| [ ] | B1 | Le passage de Blender à Unreal en une seule commande, essayé avec un arbre d'`evo_flora.py` et les 29 pièces provisoires d'`evo_pieces.py`. Un modèle retouché dans Blender arrive dans le jeu avec cette seule commande, rien n'écrase la retouche, et une pièce dont le raccord a bougé est refusée | Oui |
 | [ ] | V1 | **Mesurer les arbres** avec des formes provisoires : adapter l'essai existant à la section 8 (quatre niveaux, vent de la simulation, ombres figées, Nanite à côté), le lancer, choisir entre nos niveaux et Nanite, fixer le budget de triangles | Oui |
 | [ ] | V2 | **Modeler les arbres dans Blender**, dans ce budget. D'abord un seul arbre fini, montré au propriétaire. Puis 4 à 6 par essence, buissons, touffes, fleurs | Non |
 | [ ] | V3 | **Les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu (`beauty.txt`, `render_check.txt`, `frames_quick.txt`) | Oui |
-| [ ] | A1 | **Mesurer les animaux** avec les pièces provisoires : 2 000 animaux, les trois vues, 25 puis 100 puis 200 pièces différentes ; pièces côte à côte contre peau soudée ; os, niveaux de détail, ombres, couleur par animal. Vérifier de près qu'aucune ligne n'apparaît aux raccords. Fixer le budget d'une pièce | Oui |
-| [ ] | A2 | **Dans Blender** : le gabarit, avec ses raccords verrouillés à chaque niveau. Puis une seule tête finie, réaliste et mignonne comme la planche validée de la section 4 : partir de `FACES` (`evo_heads.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |
-| [ ] | A3 | **Modeler les pièces dans Blender**, une famille par session et par fichier, sans limite de nombre. Contrôle des raccords, assemblage d'au moins six animaux différents, images à l'appui | Non |
-| [ ] | A4 | **Dans Unreal** : les gènes choisissent les pièces, de zéro à quatre paires ; gestes, proportions, membres qui poussent ; éteint par défaut ; `evo.TestSkin` pousse chaque gène à ses deux extrêmes, puisque l'étrange vient de là | Oui |
+| [ ] | A1 | **Mesurer les animaux** avec les pièces provisoires : 2 000 animaux, les trois vues, 25 puis 100 puis 200 pièces différentes ; une foule ordinaire, puis une foule à huit paires ; places vides bouchées ou fermées d'avance ; pièces côte à côte contre peau soudée ; os, niveaux de détail, ombres, couleur par animal. Vérifier de près qu'aucune ligne n'apparaît aux raccords, ni ombre fausse sur une peau très étirée. Fixer le budget d'une pièce | Oui |
+| [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés à chaque niveau. Puis une seule tête finie, réaliste et mignonne comme la planche validée de la section 4 : partir de `FACES` (`evo_heads.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |
+| [ ] | A3 | **Modeler les pièces dans Blender**, une famille par session et par fichier, sans limite de nombre. Pattes et griffes d'abord, les plus courantes. Contrôle des raccords, assemblage d'au moins six animaux différents, images à l'appui | Non |
+| [ ] | A4 | **Dans Unreal** : les gènes choisissent les pièces, de zéro à huit paires, et **chaque ligne du tableau des variantes (section 4) se voit** ; `MaxStubs` porté à 8 ; gestes, proportions, membres qui poussent ; éteint par défaut ; `evo.TestSkin` pousse chaque gène à ses deux extrêmes, puisque l'étrange vient de là | Oui |
 | [ ] | A5 | Pigments, motif de lignée, corne, voile, œil ; puis poils et écailles de près | Oui |
 | [ ] | A6 | Foule, niveaux de détail, ombres et coût ; puis la peau par défaut et le retrait des anciennes pièces ; les portraits de l'interface prennent la même peau | Oui |
 | [ ] | M1 | Sol : textures, sentiers, tapis de mi-hauteur ; rochers et plantes basses faits dans Blender | Oui |
@@ -536,7 +567,8 @@ Déjà vérifié hors d'Unreal : une pose ne diffère de celle de `main` que pen
 **Pendant.**
 
 - Les modèles se font dans Blender, jamais par du code d'Unreal ; seules les formes provisoires des mesures font exception. Le fichier `.blend` est la source : aucun script ne réécrit un modèle qui existe.
-- Regarder d'abord ce qu'Unreal fournit, et n'écrire du C++ que si cela ne suffit pas. Dire en une phrase pourquoi.
+- **Le C++ garde le cœur et la logique** : simulation, gènes, règles, choix des pièces d'après les gènes. **Pour le reste, prendre les outils fournis par Unreal** plutôt que d'écrire les nôtres : import, matières, dessin des
+  foules, os, vent, passage d'un niveau de détail à l'autre (avec nos propres modèles), réglages dans des assets. C'est plus facile à maintenir (propriétaire, 26/12/2026). Si l'un d'eux ne suffit pas, dire pourquoi en une phrase.
 - Travailler et pousser sur `claude/dreamy-rubin-0thzgd`. Lire les autres branches si besoin, ne pas les modifier ni les fusionner sans accord.
 - Tout reste éteint par défaut tant que le propriétaire n'a pas vu le résultat et choisi. Lui envoyer des images.
 - Si Blender manque sur la machine, l'installer.
@@ -547,6 +579,8 @@ Déjà vérifié hors d'Unreal : une pose ne diffère de celle de `main` que pen
 
 ### Notes pour la suite
 
+- 26/12/2026, décision : **la refonte ne retire aucune variante**. Le plan parlait de quatre paires de pattes au plus : une erreur, lue dans l'ancien module `Legs` ; les gènes en permettent huit, chacune libre. L'essai de pièces s'y
+  arrêtait aussi. Il est refait de zéro à huit paires, avec les têtes validées, des griffes sur n'importe quel membre et des ailes sur n'importe quelle paire. Le tableau des variantes (section 4) sert de liste de contrôle au lot A4.
 - 26/12/2026, décision : des animaux réalistes avec des têtes plus mignonnes, une seule direction. Elle remplace « mignons ou wtf » de la note suivante. Un premier exemple, trop jouet (yeux géants, joues roses), a été refusé net.
   Deux séries réalistes de six animaux ont suivi. **La mignonne est validée. Pour le « wtf », l'évolution fera le travail** : rien à modeler exprès.
 - 26/12/2026, plus tard : le propriétaire trouve que les animaux manquent d'identité et les veut soit mignons, soit « wtf ». Inscrit en section 4 et au lot A2. Les mesures (P1, B1, V1, A1) n'en dépendent pas ; aucune image refaite.

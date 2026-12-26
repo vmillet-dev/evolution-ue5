@@ -8,10 +8,12 @@ The strange faces (stalks, trunk) follow the same rules. scene_beasts.py draws.
 
 import math
 
+import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 import evo_animals as A
+import evo_flora as F
 import evo_kit as K
 from evo_kit import smin, smooth, unit
 
@@ -438,6 +440,28 @@ def details(S, rng):
     return parts
 
 
+def gaze(name, S, watch=None):
+    """The nose and the eyes. watch: the point they look at."""
+    X, objects = face(S), []
+    if X["nose"]:
+        b = K.Shader("EVO_Nose_" + name)
+        grain = b.smooth(0.3, 0.05, b.cells(b.local(), 95.0))
+        wet = b.surface(K.col("#241615"), rough=0.45, spec=0.4, coat=0.25, coat_rough=0.3, normal=b.bump(grain, 0.35, 0.004))
+        a, c = leather(S, *X["nose"])
+        objects.append(K.add_object(name + "_nose", K.make_mesh(name + "_nose", a, c, normals=K.vertex_normals(a, c), material=b.finish(wet, haze=False))))
+    iv, it = K.ico(5)
+    glass = eye_material("EVO_GentleEye_" + name, *X["iris"], X.get("slit", 0.0))
+    for k, (e, r, look_, up, sgn) in enumerate(A.eyes(S)):
+        if watch is not None:  # the lids stay where the bones put them, the iris turns to what the animal watches
+            look_ = unit(look_ * 0.5 + unit(np.asarray(watch) - e) * 0.5)
+            up = unit(up - look_ * (up @ look_))
+        o = K.add_object(f"{name}_eye{k}", K.make_mesh("eye", iv, it, normals=iv, material=glass))
+        side = np.cross(up, look_)
+        o.matrix_world = Matrix([[look_[i] * r, side[i] * r, up[i] * r, e[i]] for i in range(3)] + [[0, 0, 0, 1]])
+        objects.append(o)
+    return objects
+
+
 # ------------------------------------------------------------------ an animal
 def beast(name, genes, pose=None, look=None, watch=None, shape=None, step=0.024, half=None, seed=5):
     """A realistic animal with one of these faces. watch: the point it looks at. shape(S): a last word on its bones. half: keeps what is ahead of
@@ -469,20 +493,75 @@ def beast(name, genes, pose=None, look=None, watch=None, shape=None, step=0.024,
         if parts.count:
             m = parts.mesh(name + "_" + key, [mats["short" if key == "organs" else "fur"], mats["horn"], mats["wet"]])
             objects.append(K.add_object(name + "_" + key, m))
-    if X["nose"]:
-        b = K.Shader("EVO_Nose_" + name)
-        grain = b.smooth(0.3, 0.05, b.cells(b.local(), 95.0))
-        wet = b.surface(K.col("#241615"), rough=0.45, spec=0.4, coat=0.25, coat_rough=0.3, normal=b.bump(grain, 0.35, 0.004))
-        a, c = leather(S, *X["nose"])
-        add("nose", a, c, normals=K.vertex_normals(a, c), material=b.finish(wet, haze=False))
-    iv, it = K.ico(5)
-    glass = eye_material("EVO_GentleEye_" + name, *X["iris"], X.get("slit", 0.0))
-    for k, (e, r, look_, up, sgn) in enumerate(A.eyes(S)):
-        if watch is not None:  # the lids stay where the bones put them, the iris turns to what the animal watches
-            look_ = unit(look_ * 0.5 + unit(np.asarray(watch) - e) * 0.5)
-            up = unit(up - look_ * (up @ look_))
-        o = K.add_object(f"{name}_eye{k}", K.make_mesh("eye", iv, it, normals=iv, material=glass))
-        side = np.cross(up, look_)
-        o.matrix_world = Matrix([[look_[i] * r, side[i] * r, up[i] * r, e[i]] for i in range(3)] + [[0, 0, 0, 1]])
-        objects.append(o)
+    objects += gaze(name, S, watch)
     return objects, S, (v.min(0), v.max(0))
+
+
+# ------------------------------------------------------------------ the place, the same for all
+def stage(objects, S, close=False, wide=700, tall=700, samples=24):
+    """A meadow, its light, and a camera that frames these objects in three quarters. S: bones of the animal the light and the focus are for."""
+    way, rng = unit(np.array([5.6, -5.4, 0.0])), np.random.default_rng(5)  # from the animal to us
+    bpy.context.view_layer.update()
+    points = []
+    for o in objects:
+        v = np.empty(len(o.data.vertices) * 3, np.float32)
+        o.data.vertices.foreach_get("co", v)
+        m = np.array(o.matrix_world)
+        used = np.empty(len(o.data.loops), np.int32)
+        o.data.loops.foreach_get("vertex_index", used)
+        points.append(v.reshape(-1, 3)[np.unique(used[::7])] @ m[:3, :3].T + m[:3, 3])
+    points = np.concatenate(points)
+    across = np.cross(UP, way)
+    side, high = points @ across, points[:, 2]
+    width, tall_ = np.ptp(side), np.ptp(high)
+    head = S["skull"]
+    if close:
+        target, fit, far = head + UP * 0.12, S["head"][2] * 5.2, 5.0
+    else:
+        centre = points.mean(0)
+        target = centre - across * (centre @ across - (side.min() + side.max()) / 2)
+        target[2] = (high.min() + high.max()) / 2
+        fit, far = max(tall_ * 1.13, width * 1.1), 9.0
+    eye = target + way * far + UP * (0.5 if not close else 0.05)
+    light = bpy.data.lights.new("Catch", "AREA")
+    light.size, light.energy, light.color = 0.8, 95, (1.0, 0.97, 0.92)
+    o = K.add_object("Catch", light)
+    o.location = head + way * 2.4 + np.array([-0.9, -0.6, 1.6])
+    o.rotation_euler = (Vector(head) - o.location).to_track_quat("-Z", "Y").to_euler()
+    g = np.linspace(-30, 30, 60)
+    gx, gy = np.meshgrid(g, g, indexing="ij")
+    rise = 0.9 * smooth(6, 26, np.hypot(gx, gy).ravel()) * K.fbm(np.stack([gx.ravel(), gy.ravel()], 1), 0.16, 3, 5)
+    ground = np.stack([gx.ravel(), gy.ravel(), rise], 1)
+    i, j = np.meshgrid(np.arange(59), np.arange(59), indexing="ij")
+    c = (i * 60 + j).ravel()
+    tint = lambda p: np.array(K.col("#6d8248")) + (np.array(K.col("#9ea661")) - np.array(K.col("#6d8248"))) * K.fbm(p, 0.5, 3, 2)[:, None]
+    soil = K.Shader("EVO_BeastGround")
+    soil = soil.finish(soil.surface(soil.attr("paint"), rough=0.9), haze=False)
+    K.add_object("ground", K.make_mesh("ground", ground, quads=np.stack([c, c + 60, c + 61, c + 1], 1), attrs=dict(paint=tint(ground)), material=soil))
+    blades = F.grass_material("EVO_BeastGrass", tip="#c3cf74")
+    source = K.library(
+        "tuft", [bpy.data.objects.new("m", F.grass_clump(k + 1, 15, h, 0.1, 0.018, [blades], 0.45)) for k, h in enumerate((0.13, 0.17, 0.1, 0.21))]
+    )
+    count = 26000
+    p = np.stack([rng.uniform(-14, 6, count), rng.uniform(-6, 14, count)], 1)
+    p = np.c_[p, 0 * p[:, 0]]
+    turn = rng.uniform(0, 2 * math.pi, count)
+    turns = np.stack([np.cos(turn / 2), 0 * turn, 0 * turn, np.sin(turn / 2)], 1)
+    K.scatter("grass", source, p, turns, rng.uniform(0.7, 1.3, count), rng.integers(0, 4, count), ground=tint(p))
+    K.sky("#8fbfe8", "#f4e9d6", "#8d9a68", 0.75, camera_zenith="#9cc6e6", camera_horizon="#dfe9e2")
+    K.sun((0.55, -0.65, 0.62), "#ffe2b8", 3.4, 2.5)
+    K.sun((-0.85, 0.5, 0.45), "#ffcf9a", 1.5, 6.0, "Rim")
+    lens = 36 * far / fit
+    if not close:  # what is near looks larger: centre and fill the picture with what the camera really sees
+        for _ in range(3):
+            f = unit(target - eye)
+            r = unit(np.cross(f, UP))
+            u = np.cross(r, f)
+            q = points - eye
+            depth = q @ f
+            x, y = (q @ r) / depth, (q @ u) / depth
+            move = r * (x.min() + x.max()) / 2 + u * (y.min() + y.max()) / 2
+            eye, target = eye + move * far, target + move * far
+            lens = min(lens, 36 / (np.ptp(x) * 1.1), 36 / (np.ptp(y) * 1.12)) if _ == 0 else min(36 / (np.ptp(x) * 1.1), 36 / (np.ptp(y) * 1.12))
+    K.camera(eye, target, lens, focus=float(np.linalg.norm(eye - head)), fstop=1.4)
+    K.setup(wide, tall, samples, look="AgX - Medium High Contrast", exposure=0.1)

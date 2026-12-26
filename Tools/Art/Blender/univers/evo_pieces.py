@@ -3,6 +3,8 @@
 The pieces are free, the joints are standard. A piece is modelled once, on the same straight dummy as all the others, and ends with the collar
 of its joint: same vertices, normals and weights in every piece that ends there, like the stud of a building brick. It fits every other one
 without knowing it: n pieces are n models, never n x n. A limb goes to any place of any trunk, on both sides; a place without a limb gets a cap.
+There are as many places as the genome has pairs (EvoCapAppendagePairs), and each pair is its own: leg, arm, wing or fin, anywhere along the
+trunk, from a bud to a full limb, with its digits, claws, thumb, membrane and webbing. The overhaul takes no form away from evolution.
 Moved by the same bones, both sides of a collar land on the same points: nothing opens, and nothing has to be welded.
 
 Here the pieces come from formulas; in the game they are modelled in Blender around collars that are given and locked. Their bones are those of
@@ -14,21 +16,25 @@ import itertools
 import numpy as np
 
 import evo_animals as A
+import evo_heads as H
 import evo_kit as K
 import evo_skin as X
 from evo_kit import smin, smooth, unit
 
 # ------------------------------------------------------------------ the library: one word more is one piece more, and nothing else changes
-HEADS = dict(grazer=dict(browsing=0.7), hunter=dict(hunter=1), digger=dict(insects=0.9), seed=dict(seeds=1), round=dict())
+HEADS = ("fawn", "kid", "lamb", "gecko", "newt", "chick")  # the faces the owner approved (evo_heads.py)
 TRUNKS = ("plain", "ridge", "hump", "folds", "knobs")
 TAILS = ("plain", "whip", "stout", "paddle", "club")
 LIMBS = ("plain", "slender", "stout", "spur")
-ENDS = dict(
+ENDS = dict(  # by number of separate digits; claw, thumb and webbing are set by bones on any of them
     hoof=dict(hoof=1),
-    paw=dict(digits=4, length=0.75, thick=0.36, spread=0.38, claw=0.35),
-    talon=dict(digits=3, length=1.1, thick=0.32, spread=0.42, claw=1.0),
-    hand=dict(digits=5, length=1.9, thick=0.24, spread=0.34, thumb=1),
-    fin=dict(digits=5, length=2.3, thick=0.2, spread=0.32, web=0.9),
+    paw=dict(digits=4, length=0.62, thick=0.38, spread=0.36),  # none: a paw, its digits fused
+    one=dict(digits=1, length=1.0, thick=0.42, spread=0.4),
+    two=dict(digits=2, length=0.9, thick=0.38, spread=0.44),
+    three=dict(digits=3, length=1.1, thick=0.32, spread=0.42),
+    four=dict(digits=4, length=1.3, thick=0.28, spread=0.38),
+    five=dict(digits=5, length=1.9, thick=0.24, spread=0.34),
+    fin=dict(digits=5, length=2.3, thick=0.2, spread=0.32),
 )
 HORNS = tuple(X.HORNS)
 FAMILIES = dict(trunk=TRUNKS, cap=("plain",), tail=TAILS, head=tuple(HEADS), limb=LIMBS, end=tuple(ENDS))
@@ -36,8 +42,11 @@ FAMILIES = dict(trunk=TRUNKS, cap=("plain",), tail=TAILS, head=tuple(HEADS), lim
 # ------------------------------------------------------------------ the dummy: straight and even, with a big head and big hands. Bones give the real sizes
 STEP = 0.036  # the grid shared by all the pieces: the same field gives the same vertices
 R, DEPTH = 0.5, 1.08  # its section
-PLACES, PITCH = 4, 3  # places for a limb on each side, from the rear, and bones of the trunk from one to the next
-GAP = 11 * STEP  # between two bones of the trunk: a whole number of steps, so that all the places are alike
+PLACES, PITCH = 8, 2  # places for a limb on each side, from the rear: the pairs a genome may hold; bones of the trunk from one to the next
+GAP = 16 * STEP  # between two bones of the trunk: a whole number of steps, so that all the places are alike
+X.TRUNK, X.SPINE = PITCH * PLACES + 1, X.TAIL + PITCH * PLACES + 1 + X.NECK  # a trunk for that many places
+X.FIN_RAYS = dict(X.FIN_RAYS, back=tuple(X.TAIL + f * (X.TRUNK - 1) for f in (0.04, 0.33, 0.67, 1.06)))
+centre = lambda k: PITCH * (k + 0.5)  # bone of the trunk in the middle of a place
 TRUNK, TAIL, NECK = (X.TRUNK - 1) * GAP, 3.0, 1.2
 HEAD = np.array([0.57, 0.47, 0.48]) * 1.5
 TIP = TRUNK + NECK + 0.48 * HEAD[0]
@@ -59,11 +68,11 @@ def tube(p, tail="plain", trunk="plain"):
         r = r * (1 + free * dict(whip=-0.45, stout=0.7, paddle=-0.2, club=2.2 * np.exp(-(((u - 0.9) / 0.1) ** 2)))[tail])
         depth = depth * (1 + free * (2.2 if tail == "paddle" else 0))
     if trunk != "plain":
-        s, side = x / GAP, np.abs(y)
-        wave = 0.5 + 0.5 * np.cos(2 * np.pi * s / (3 if trunk == "knobs" else 1.5))
+        s, side = x / TRUNK, np.abs(y)
+        wave = 0.5 + 0.5 * np.cos(2 * np.pi * s * (4 if trunk == "knobs" else 8))
         up = dict(
             ridge=0.2 * np.exp(-((side / 0.075) ** 2)),
-            hump=0.42 * np.exp(-(((s - 7) / 2.4) ** 2) - (side / 0.3) ** 2),
+            hump=0.42 * np.exp(-(((s - 0.58) / 0.2) ** 2) - (side / 0.3) ** 2),
             folds=0.085 * wave - 0.02,
             knobs=0.2 * wave**2 * np.exp(-(((side - 0.17) / 0.07) ** 2)),
         )[trunk]
@@ -72,22 +81,23 @@ def tube(p, tail="plain", trunk="plain"):
 
 
 def hole(p, k=0, side=1):
-    """A point of the flank inside the collar of a limb: 1 in the middle, 0 on the collar."""
+    """A point of the flank inside the collar of a limb: 1 in the middle, 0 on the collar (a hair off, so that no square of the grid is cut in the middle)."""
     angle = np.arctan2(p[:, 2] / DEPTH, p[:, 1] * side) - LOW
-    return 1 - np.hypot((p[:, 0] - (1.5 + PITCH * k) * GAP) / WIDE, angle * R / TALL)
+    return 0.9993 - np.hypot((p[:, 0] - centre(k) * GAP) / WIDE, angle * R / TALL)
 
 
 def dress(S, head, horn, ends, **parts):
     """Gives a body the bones of its pieces: shape of the head, digits of each pair of limbs. Its proportions stay those of its genes."""
-    S["head_shape"] = A.head_shape(dict(S, genes=dict(S["genes"], hunter=0, browsing=0, insects=0, seeds=0) | HEADS[head]))
+    S["genes"] = dict(S["genes"], face=head)
+    S["head_shape"] = A.head_shape(S)
     S["parts"] = dict(parts, horn=horn)
     S["ends"] = [X.hand(S, L, ends[L["pair"]] if isinstance(ends[L["pair"]], dict) else ENDS[ends[L["pair"]]]) for L in S["legs"]]
     return S
 
 
-def dummy(head="round", end="paw", horn="lyre", **parts):
+def dummy(head="fawn", end="paw", horn="lyre", **parts):
     x = np.concatenate([np.linspace(-TAIL, 0, 15)[:-1], np.linspace(0, TRUNK, 13), np.linspace(TRUNK, TIP, 8)[1:]])
-    hip = np.array([1.5 * GAP, 0.6 * R, -0.28 * R])
+    hip = np.array([centre(0) * GAP, 0.6 * R, -0.28 * R])
     knee = hip + unit([0, 0.8, -0.6]) * 0.75
     S = dict(
         points=np.stack([x, 0 * x, 0 * x], 1),
@@ -189,7 +199,7 @@ def trim(S, v, t, n, W, material, keep=None):
 
 def make(family, label):
     """One piece of flesh, cut at its collars. The other pieces play no part in it."""
-    S = dummy(label if family == "head" else "round", label if family == "end" else "paw")
+    S = dummy(label if family == "head" else "fawn", label if family == "end" else "paw")
     L, E = S["legs"][0], S["ends"][0]
     ring = L["knee"] + (L["foot"] - L["knee"]) * ANKLE
     if family == "trunk":
@@ -198,7 +208,7 @@ def make(family, label):
         for k, side in itertools.product(range(PLACES), (1, -1)):
             keep &= hole(c, k, side) < 0
     elif family == "cap":
-        v, t, c = surface(tube, (1.5 * GAP - 0.8, -0.2, -0.8), (1.5 * GAP + 0.8, 0.8, 0.8))
+        v, t, c = surface(tube, (centre(0) * GAP - 0.8, -0.2, -0.8), (centre(0) * GAP + 0.8, 0.8, 0.8))
         keep = (hole(c) > 0) & (np.abs(tube(c)) < 0.02)
     elif family == "tail":
         v, t, c = surface(lambda p: tube(p, tail=label), (-TAIL - 0.5, -0.8, -1.2), (RUMP + 0.3, 0.8, 1.2))
@@ -210,7 +220,7 @@ def make(family, label):
         keep = c[:, 0] > NAPE
     elif family == "limb":
         body = lambda p: smin(tube(p), shaft(S, p, label)[0], 0.3 * R)
-        v, t, c = surface(body, (1.5 * GAP - 0.8, -0.2, -1.6), (1.5 * GAP + 0.8, 1.7, 0.8))
+        v, t, c = surface(body, (centre(0) * GAP - 0.8, -0.2, -1.6), (centre(0) * GAP + 0.8, 1.7, 0.8))
         out = tube(c)
         keep = ((hole(c) > 0) & (out > -0.02) | (out > 0.05)) & (shaft(S, c, label)[1] < ANKLE)
     else:
@@ -316,8 +326,8 @@ def library(families=FAMILIES):
                 label, (label,)
             )
             S = dummy(
-                label if family == "head" else "round",
-                label if family == "end" else "paw",
+                label if family == "head" else "fawn",
+                dict(ENDS[label], claw=1, web=1) if family == "end" else "paw",  # every end can have them: an animal without any hides them
                 label if family == "horn" else "lyre",
                 horns=1,
                 ears=1,
@@ -326,10 +336,23 @@ def library(families=FAMILIES):
                 plates=1,
                 vane=1,
             )
-            size = dict(zip(X.bones(S)["names"], X.bones(S)["size"]))
-            for v, t, material, W, bone in X.organs(S, X.bones(S)):
+            B = X.bones(S)
+            size = dict(zip(B["names"], B["size"]))
+            own = pieces.setdefault((family + " organs", label), [])
+            for v, t, material, W, bone in X.organs(S, B):
                 if bone.split("_")[0] in wanted and size[bone][0] > 0.02:
-                    pieces.setdefault((family + " organs", label), []).append(dict(trim(S, v, t, K.vertex_normals(v, t), W, material), rim={}))
+                    own.append(dict(trim(S, v, t, K.vertex_normals(v, t), W, material), rim={}))
+            if family == "head":  # nose, beak and gills of the approved faces
+                held = lambda v, bone: np.tile(np.eye(len(size))[B["names"].index(bone)], (len(v), 1))
+                if H.face(S)["nose"]:
+                    v, t = H.leather(S, *H.face(S)["nose"])
+                    own.append(dict(trim(S, v, t, K.vertex_normals(v, t), held(v, "muzzle"), X.EYE), rim={}))
+                more = H.details(dict(S, genes=dict(S["genes"], coat="bare")), np.random.default_rng(1))
+                if more.count:
+                    (v, t, n, _), slot = more.arrays(), np.concatenate(more.m)
+                    for k, material, bone in ((1, X.HORN, "muzzle"), (2, X.VEIL, "skull")):
+                        if (slot == k).any():
+                            own.append(dict(trim(S, v, t[slot == k], n, held(v, bone), material), rim={}))
     return pieces, refused
 
 
@@ -361,22 +384,69 @@ def wear(p, B, k=0, side=1, n=0):
     return out, unit(turned)
 
 
+def pairs_of(S, plan):
+    """Gives a body the pairs of its genome (FEvoAppendageGene), each on its own. plan: one dict a pair, with `at` (along the trunk from its middle,
+    -0.45..0.45), `growth` (0..1), `thick` (1 = the usual section) and `free` (elbow then hand of a limb that does not walk, in lengths of a leg).
+    The body itself was made with as many leg pairs as there are pairs that walk."""
+    P, r = S["points"][S["kind"] == 1], S["radius"]
+    arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
+    walk = sorted((i for i, p in enumerate(plan) if not p.get("free")), key=lambda i: -plan[i]["at"])
+    old, S["legs"] = S["legs"], []
+    leg, thigh = max(S["plan"]["leg"] * A.LOOK["leg_scale"], 0.45), 0.155 * A.LOOK["thigh"] * 1.05
+
+    def spot(at):
+        x = (0.5 + at) * arc[-1]
+        p = np.array([np.interp(x, arc, P[:, k]) for k in range(3)])
+        way = unit(np.array([np.interp(x + 0.05, arc, P[:, k]) - np.interp(x - 0.05, arc, P[:, k]) for k in range(3)]))
+        side = unit(np.cross(A.UP, way))
+        return p, np.array([way, side, np.cross(way, side)])
+
+    for i, p in enumerate(plan):
+        c, F = spot(p["at"])
+        for sgn in (1, -1):
+            if p.get("free"):
+                hip = c + (np.array([0, 0.6 * sgn, -0.35]) * r) @ F
+                knee = hip + (np.array(p["free"][0]) * [1, sgn, 1] * leg) @ F
+                L = dict(hip=hip, knee=knee, foot=knee + (np.array(p["free"][1]) * [1, sgn, 1] * leg) @ F, thigh=thigh * 0.8, shin=0.14, ankle=0.105)
+            else:
+                L = next(L for L in old if L["pair"] == walk.index(i) and L["side"] == sgn)
+                shift = (c - spot(((L["hip"] - P[0]) @ unit(P[-1] - P[0])) / np.linalg.norm(P[-1] - P[0]) - 0.5)[0]) * [1, 1, 0]
+                L = dict(L, **{k: L[k] + shift for k in ("hip", "knee", "foot")})
+            for k in ("thigh", "shin", "ankle"):
+                L[k] = L[k] * p.get("thick", 1)
+            g = p.get("growth", 1)
+            if g < 1:
+                L["growth"] = g
+                for k in ("knee", "foot"):
+                    L[k] = L["hip"] + (L[k] - L["hip"]) * g
+                for k in ("thigh", "shin", "ankle"):
+                    L[k] = L[k] * g
+            S["legs"].append(dict(L, side=sgn, pair=i, at=0.5 + p["at"], vane=p.get("vane", 0)))
+    S["pairs"] = len(plan)
+
+
 def sit(S):
     """Gives each pair of limbs of a body its place on the trunk, and moves the bones of the trunk: every place in use stands where its limb starts,
-    with room for its collar, and those left empty share the rest."""
+    with room for its collar, and those left empty share the rest. Pairs that grow at the same spot stand side by side."""
     P = S["points"][S["kind"] == 1]
-    way, long = unit(P[-1] - P[0]), np.linalg.norm(P[-1] - P[0])
+    way, long = unit(P[-1] - P[0]), np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
     first = {L["pair"]: L for L in S["legs"]}
-    at = sorted((float(np.clip((L["hip"] - P[0]) @ way / long, 0.1, 0.9)), pair) for pair, L in first.items())
-    middle = lambda k: 1.5 + PITCH * k
-    miss = lambda c: sum((f - middle(k) / (X.TRUNK - 1)) ** 2 for (f, _), k in zip(at, c))
-    places = min(itertools.combinations(range(PLACES), len(at)), key=miss)
-    old, new, edges = [0.0], [0.0], [0.0, *[f for f, _ in at], 1.0]
-    for i, ((f, pair), k) in enumerate(zip(at, places)):
-        room = min((f - edges[i]) * (0.5 if i else 1), (edges[i + 2] - f) * (0.5 if i + 1 < len(at) else 1)) * 0.92
-        half = min(WIDE * max(1, first[pair]["thigh"] / 0.2) / long, room)
-        old += [middle(k) - WIDE / GAP, middle(k) + WIDE / GAP]
-        new += [f - half, f + half]
+    at = sorted((float(L.get("at", (L["hip"] - P[0]) @ way / long)), pair) for pair, L in first.items())
+    f = np.clip([x for x, _ in at], 0.06, 0.94)
+    least = min(0.24 / long, 0.86 / max(len(f), 1))  # between two of them
+    for _ in range(60):
+        for i in range(len(f) - 1):
+            lack = max(0.0, least - (f[i + 1] - f[i])) / 2
+            f[i], f[i + 1] = f[i] - lack, f[i + 1] + lack
+        f = np.clip(f, 0.06, 0.94)
+    miss = lambda c: sum((x - centre(k) / (X.TRUNK - 1)) ** 2 for x, k in zip(f, c))
+    places = min(itertools.combinations(range(PLACES), len(f)), key=miss)
+    old, new, edges = [0.0], [0.0], [0.0, *f, 1.0]
+    for i, k in enumerate(places):
+        room = min((f[i] - edges[i]) * (0.5 if i else 1), (edges[i + 2] - f[i]) * (0.5 if i + 1 < len(f) else 1)) * 0.92
+        half = min(WIDE * max(1, first[at[i][1]]["thigh"] / 0.2) / long, room)
+        old += [centre(k) - WIDE / GAP, centre(k) + WIDE / GAP]
+        new += [f[i] - half, f[i] + half]
     S["share"] = np.interp(np.arange(X.TRUNK), [*old, X.TRUNK - 1], [*new, 1.0])
     return {pair: k for (_, pair), k in zip(at, places)}
 
@@ -386,9 +456,11 @@ def assemble(pieces, S, trunk, tail, limbs):
     places = sit(S)
     B, out, head = X.bones(S), [], S["wears"]["head"]
 
-    def put(family, label, k=0, side=1, n=0):
+    def put(family, label, k=0, side=1, n=0, without=()):
         found = pieces[family, label]
         for p in found if isinstance(found, list) else [found]:
+            if p["bones"][0].split("_")[0] in without:
+                continue
             v, normal = wear(p, B, k, side, n)
             rims = {i: (c, a, b, j) if family in ("trunk", "tail", "head") else (c, k, side, j) for i, (c, a, b, j) in p["rim"].items()}
             rest = moved(p["v"], k, side)
@@ -399,9 +471,8 @@ def assemble(pieces, S, trunk, tail, limbs):
         spot = places[L["pair"]], L["side"], n
         end = S["wears"]["ends"][L["pair"]]
         put("limb", limbs[L["pair"]], *spot), put("end", end, *spot)
-        if ("end organs", end) in pieces:
-            put("end organs", end, *spot)
-        if S["parts"].get("vane") and L["pair"] == 0:
+        put("end organs", end, *spot, without=[o for o in ("claw", "web") if S["ends"][n]["parts"].get(o, 0) < 0.02])
+        if L.get("vane", S["parts"].get("vane", 0) if L["pair"] == 0 else 0) > 0:
             put("more organs", "wing", *spot)
     for k, side in itertools.product(range(PLACES), (1, -1)):
         if k not in places.values():
@@ -454,11 +525,18 @@ def joints(worn):
     )
 
 
-def animal(pieces, genes, head="round", trunk="plain", tail="plain", limbs="plain", ends="paw", horn="lyre", pose=None, move=None, hold=None, **parts):
-    """A body with these genes, wearing these pieces. limbs, ends: one label, or one for each pair. hold: how each pair holds its hands (see hand)."""
-    each = lambda x: [x] * 4 if isinstance(x, str) else list(x)
+def animal(
+    pieces, genes, head="fawn", trunk="plain", tail="plain", limbs="plain", ends="paw", horn="lyre", pose=None, move=None, hold=None, pairs=None, **parts
+):
+    """A body with these genes, wearing these pieces. limbs, ends: one label, or one for each pair. hold: how each pair holds its hands (see hand).
+    pairs: the pairs of its genome one by one (see pairs_of), each with its own limb, end and hand."""
+    if pairs is not None:
+        genes, move = dict(genes, legs=sum(not p.get("free") for p in pairs)), lambda S: pairs_of(S, pairs)
+        limbs, ends = [p.get("limb", "plain") for p in pairs], [p.get("end", "paw") for p in pairs]
+        hold = {i: {k: p[k] for k in ("claw", "thumb", "web", "curl", "axes") if k in p} for i, p in enumerate(pairs)}
+    each = lambda x: [x] * PLACES if isinstance(x, str) else list(x)
     limbs, ends, hold = each(limbs), each(ends), hold or {}
-    S = X.body(genes, dict(front={}, rear={}), pose, move, flank=1.0)
+    S = X.body(genes, dict(front={}, rear={}), pose, move, flank=1.0, look=dict(head=(0.57, 0.545, 0.55)))
     for L in S["legs"]:
         L.pop("growth", None)  # a limb that grows is born tiny on the flank, inside its collar: no need to lay it flat as in evo_skin.py
     dress(S, head, horn, [ENDS[e] | hold.get(pair, {}) for pair, e in enumerate(ends)], **parts)

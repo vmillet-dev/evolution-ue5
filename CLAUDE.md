@@ -13,6 +13,7 @@ Ground rules from the owner:
 - **All logic lives in C++, every class is wrapped by a Blueprint / Widget Blueprint / DataAsset** so
   tuning, meshes, materials and layouts can be changed in the editor without touching C++. Expose
   tunables as `EditAnywhere` UPROPERTYs on data assets or BP-wrapped classes, visuals as swappable assets.
+- C++ is for the core and the logic; for everything else, use what Unreal already provides rather than code of our own: it is easier to maintain (owner, 2026-12-26).
 - Favour modularity: new genes, environment factors, species kinds, powers and flora must be addable as
   data (or a small Blueprint), not by editing simulation code.
 - Gameplay should stay playful but coherent with evolution (trade-offs, selection pressures).
@@ -354,13 +355,14 @@ Consequences:
   continuous skin over bones that holds every component, head, limbs, hands, claws, fins, wings, horns: no visible seam, no shape laid on another, never a unique model. Its pieces all end with the same locked
   collars (same vertices, normals, weights) and stand side by side on the same bones, not welded: a piece more is a model more, never a combination.
   Animals keep a realistic look (anatomy, coat, scales) with cute heads, like real young animals, the same direction for all: no cartoon, it is not a game for children (rules in section 4; reference approved by the
-  owner `Docs/Art/Univers/mignons.jpg`, made by `evo_heads.py` and `scene_beasts.py`). Strange animals come from evolution alone, never from a model made on purpose. Trees keep
+  owner `Docs/Art/Univers/mignons.jpg`, made by `evo_heads.py` and `scene_beasts.py`). Strange animals come from evolution alone, never from a model made on purpose. The overhaul takes
+  away none of the forms the genes allow (0 to 8 pairs of limbs, table in section 4). Trees keep
   real leaves with our own levels of detail, Nanite measured beside them; the wind in the leaves reads the simulation's own wind, `GetWind`): `Tools/Art/Blender/univers` builds
   every scene from a seed (`scene_shore.py`, `scene_planet.py`, `scene_biomes.py`, `scene_animals.py`, `scene_elements.py`; `SAVE=` writes the `.blend`
   files kept beside them for the owner: `modeles`, `rive`, `planete`, `biomes`, which a new run overwrites),
   run by `mcp_run.py` in an open Blender (Blender Lab MCP server) or by `headless.py` in the background. `evo_animals.py` reads the body plan formulas of
   `body_plans.py` and dresses any body in one skin; `evo_flora.py` holds the plants with solid leaves. `evo_pieces.py` is the trial of the animals' pieces and their
-  collars (`headless.py -- scene_pieces.py CHECK=100`: random animals without an opening, spoilt pieces refused; `OUT=image.png BY=piece` draws), `evo_skin.py` their bones, placed from a body, and the skin in one mesh tried before
+  collars (`headless.py -- scene_pieces.py CHECK=45`: random animals of 0 to 8 pairs without an opening, spoilt pieces refused; `WHO=centaure OUT=image.png BY=piece` draws), `evo_skin.py` their bones, placed from a body, and the skin in one mesh tried before
   (`scene_skin.py CHECK=1`).
   Trial of its trees and mid-altitude meadows (section 8 of the note; its shapes are computed by Unreal: rough ones to measure with, to adapt at lot V1 before it is run, replaced by the trees of Blender at lot V3): `.\Tools\FoliageTrial.ps1` compiles, builds the category
   `Foliage` (only when named: `EvoFoliageBuilder.cpp`, `/Game/Foliage`, ignored by Git, never read by the game), measures and takes the pictures;
@@ -582,7 +584,8 @@ Consequences:
   pause if auto-pause is on; `SpeciationSlowMotion*` in the config's *Events*).
 
 - **Body graph** (phase 7B, `Genetics/EvoBodyGraph.*`, `Docs/PHASE_7_CORPS.md`): `FEvoGenome::BodyGraph` (segments, pairs of
-  appendages with stable keys, growth, robustness, dormant identity, head sense slots; fixed arrays). Absent (version 0) until a
+  appendages with stable keys, growth, robustness, dormant identity, head sense slots; fixed arrays: 16 segments, 8 pairs, each a leg, arm,
+  wing or fin on its own, 5 digits, 8 senses, `EvoCap*` in `EvoTypes.h`; the `Legs` module stops at 4: never read the limits of a body there). Absent (version 0) until a
   change of structure touches a lineage: `ConvertBodyGenome` rebuilds it from the Legs / Tail / Sensors modules without any draw.
   Present, it is the only authority on appendages and the Legs module is its projection (`SyncBodyProjection`). `DevelopBody`
   fills `FEvoPhenotype::Developed` (volumes, centre of mass, contact, force against load, bearing share, traction, upkeep); the
