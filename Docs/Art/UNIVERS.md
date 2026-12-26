@@ -16,7 +16,7 @@ rendu final.
 
 | Fichier | Contenu |
 |---|---|
-| `modeles.blend` | Les 30 modèles rangés par taille et 15 animaux, chacun avec son nom |
+| `modeles.blend` | Les 30 modèles rangés par taille et 15 animaux, chacun avec son nom. Les animaux y ont encore leurs anciennes têtes |
 | `rive.blend` | La rive de référence, direction « vivante », de jour |
 | `planete.blend` | La planète vue de l'orbite (sol quatre fois plus léger que sur la planche) |
 | `biomes.blend` | Les huit biomes, une scène chacun : la liste des scènes est en haut à droite de la fenêtre |
@@ -99,7 +99,7 @@ Planches à comparer, même terrain et même caméra : [vivante](Univers/rive_vi
 > 3. Ses gènes le génèrent : jamais un modèle unique, jamais un modèle par espèce.
 > 4. Les modèles 3D sont faits dans Blender. Unreal s'en sert pour assembler l'animal selon ses gènes. Aucun export ni import à la main.
 > 5. **Le nombre de pièces n'est pas limité**, et la peau recouvre bien l'animal, quelles que soient ses pièces.
-> 6. **Les animaux restent réalistes, avec des têtes plus mignonnes.** Une seule direction pour tous, pas de dessin animé.
+> 6. **Les animaux sont réalistes, avec des têtes mignonnes.** Une seule direction pour tous, pas de dessin animé. **L'étrange vient de l'évolution**, jamais d'un modèle fait exprès.
 
 **État : le principe marche dans Blender, avec 25 pièces provisoires et de vrais os. Rien n'est encore dans le jeu, et le coût n'est pas mesuré.** Dans le jeu, les animaux sont encore des perles et des pièces posées.
 
@@ -110,7 +110,7 @@ dessin animé : ce n'est pas un jeu pour enfants.
 
 ![Six animaux réalistes, avec leurs nouvelles têtes](Univers/mignons.jpg)
 
-[La même bête avec son ancienne tête et la nouvelle](Univers/tete_douce.jpg). **Ces têtes attendent son avis.** Le modèle à suivre est un vrai jeune animal : faon, girafon, chouette, triton, jeune reptile.
+**Planche validée par le propriétaire : c'est la référence pour toutes les têtes.** [La même bête avec son ancienne tête et la nouvelle](Univers/tete_douce.jpg). Le modèle à suivre est un vrai jeune animal : faon, girafon, chouette, triton, jeune reptile.
 
 | Sur la tête | À éviter |
 |---|---|
@@ -125,11 +125,15 @@ dessin animé : ce n'est pas un jeu pour enfants.
 - Pigments naturels.
 - Une tête tient en une vingtaine de nombres (`FACES` dans `evo_heads.py`) : de quoi régler vite une allure avant de modeler les pièces.
 
-**La série « wtf »**, faite à sa demande pour voir ce que cela donne, avec le même rendu et les mêmes regards :
+**L'étrange, c'est l'évolution qui l'apporte** (décision du propriétaire, 26/12/2026). Aucun modèle n'est fait exprès pour être bizarre : les têtes restent mignonnes partout, et ce sont les gènes qui étirent, raccourcissent ou
+multiplient le reste. Cette planche, dessinée avant ce choix, donne une idée d'où cela peut mener :
 
 ![Six animaux étranges, dans la même lumière](Univers/wtf.jpg)
 
-Rien n'est décidé pour elle. Six ou huit pattes, un cou plus long, de grands pieds : les gènes du jeu y mènent déjà en partie. Yeux sur tiges, trompe géante et seconde tête n'existent pas dans ses gènes.
+- **Ce que cela demande aux pièces** : rester belles et fermées aux extrêmes des gènes, de zéro à quatre paires de pattes, avec le cou, le tronc, la queue et les pattes les plus courts comme les plus longs (`evo.TestSkin`, lot A4).
+- **Jusqu'où vont les gènes aujourd'hui** : quatre paires ; un cou de 2,6 largeurs de corps, la moitié de celui de la planche ; des pattes de 2,2, moins de la moitié. Aller plus loin, c'est élargir ces bornes (`BodyPlan` dans
+  `UEvoGenomeConfig`) : un choix de jeu, avec ses avantages et ses coûts à mesurer, à part de cette refonte.
+- **Pas prévus** : yeux sur tiges, trompe géante, seconde tête. Aucun gène n'y mène.
 
 Ces images sont une intention. Le pelage y compte jusqu'à 190 000 mèches par animal, bien trop pour le jeu : la version de près sera allégée et mesurée (lot A5), et au loin le pelage est dans la matière.
 
@@ -295,7 +299,7 @@ Une première peau du tronc, faite sur la branche d'animation, en a été retir�
 Un motif est une planche commune en niveaux de gris, lue en U et V. Données à passer par animal : pelage, motif, ventre, genre et échelle du motif, contraste, longueur du
 poil, écailles, humidité, graine. Un motif qui camoufle vraiment serait un autre gène, avec un avantage et un coût mesurés (`evo.TestTradeoffs`) : à décider plus tard.
 
-Planches : [seize traits sur le même corps](Univers/genes.jpg), [des os à la peau](Univers/os_a_la_peau.jpg), [six têtes](Univers/tetes.jpg),
+Planches d'avant les nouvelles têtes, à regarder pour le pelage, les couleurs et les corps seulement : [seize traits sur le même corps](Univers/genes.jpg), [des os à la peau](Univers/os_a_la_peau.jpg), [six têtes](Univers/tetes.jpg),
 [complet et allégé](Univers/animal_allege.jpg).
 
 ![Un seul générateur, douze corps](Univers/famille.jpg)
@@ -365,7 +369,8 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`evo.TestC
 | Vent | **Direction et force issues des variables de l'environnement**, jamais un effet à part. Léger dans les feuilles (section 8) |
 | Animaux | **Une seule peau continue, tous les composants dedans** : aucune couture visible, aucune forme posée sur une autre, jamais un modèle unique (section 4) |
 | Modèles 3D | **Faits dans Blender.** Unreal assemble les animaux selon leurs gènes et sème les arbres. Aucun export ni import à la main. Décision du 26/12/2026, à la place de « Unreal fabrique tout » (sections 4 et 8) |
-| Allure des animaux | **Réalistes, avec des têtes plus mignonnes**, chez tous et tout au long de la partie. Pas de dessin animé : ce n'est pas un jeu pour enfants. Une série « wtf » est dessinée à côté, pour comparer (26/12/2026, section 4) |
+| Allure des animaux | **Réalistes, avec des têtes plus mignonnes**, chez tous et tout au long de la partie. Pas de dessin animé : ce n'est pas un jeu pour enfants. Référence validée : `Univers/mignons.jpg` (26/12/2026, section 4) |
+| Animaux étranges | **L'évolution s'en charge** : aucun modèle fait exprès pour être « wtf » (26/12/2026, section 4) |
 | Pièces d'animaux | **Pas de limite de nombre**, et la peau recouvre bien l'animal. D'où les raccords communs (26/12/2026, section 4) |
 | Arbres dans Blender | **Des arbres entiers**, plusieurs par essence, et non des morceaux à assembler (26/12/2026, section 8) |
 | Ordre | **Mesurer avec des formes provisoires, puis modeler** (26/12/2026, section 9) |
@@ -490,9 +495,9 @@ Une session par lot, dans l'ordre de chaque série. Après B1, les séries V et 
 | [ ] | V2 | **Modeler les arbres dans Blender**, dans ce budget. D'abord un seul arbre fini, montré au propriétaire. Puis 4 à 6 par essence, buissons, touffes, fleurs | Non |
 | [ ] | V3 | **Les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu (`beauty.txt`, `render_check.txt`, `frames_quick.txt`) | Oui |
 | [ ] | A1 | **Mesurer les animaux** avec les pièces provisoires : 2 000 animaux, les trois vues, 25 puis 100 puis 200 pièces différentes ; pièces côte à côte contre peau soudée ; os, niveaux de détail, ombres, couleur par animal. Vérifier de près qu'aucune ligne n'apparaît aux raccords. Fixer le budget d'une pièce | Oui |
-| [ ] | A2 | **Dans Blender** : le gabarit, avec ses raccords verrouillés à chaque niveau. Puis une seule tête finie, réaliste et mignonne comme les exemples de la section 4, montrée au propriétaire avant de continuer | Non |
+| [ ] | A2 | **Dans Blender** : le gabarit, avec ses raccords verrouillés à chaque niveau. Puis une seule tête finie, réaliste et mignonne comme la planche validée de la section 4 : partir de `FACES` (`evo_heads.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |
 | [ ] | A3 | **Modeler les pièces dans Blender**, une famille par session et par fichier, sans limite de nombre. Contrôle des raccords, assemblage d'au moins six animaux différents, images à l'appui | Non |
-| [ ] | A4 | **Dans Unreal** : les gènes choisissent les pièces, de zéro à quatre paires ; gestes, proportions, membres qui poussent ; éteint par défaut ; `evo.TestSkin` | Oui |
+| [ ] | A4 | **Dans Unreal** : les gènes choisissent les pièces, de zéro à quatre paires ; gestes, proportions, membres qui poussent ; éteint par défaut ; `evo.TestSkin` pousse chaque gène à ses deux extrêmes, puisque l'étrange vient de là | Oui |
 | [ ] | A5 | Pigments, motif de lignée, corne, voile, œil ; puis poils et écailles de près | Oui |
 | [ ] | A6 | Foule, niveaux de détail, ombres et coût ; puis la peau par défaut et le retrait des anciennes pièces ; les portraits de l'interface prennent la même peau | Oui |
 | [ ] | M1 | Sol : textures, sentiers, tapis de mi-hauteur ; rochers et plantes basses faits dans Blender | Oui |
@@ -543,7 +548,7 @@ Déjà vérifié hors d'Unreal : une pose ne diffère de celle de `main` que pen
 ### Notes pour la suite
 
 - 26/12/2026, décision : des animaux réalistes avec des têtes plus mignonnes, une seule direction. Elle remplace « mignons ou wtf » de la note suivante. Un premier exemple, trop jouet (yeux géants, joues roses), a été refusé net.
-  Deux séries réalistes de six animaux ont suivi, une mignonne et une « wtf » pour comparer ; elles attendent l'avis du propriétaire.
+  Deux séries réalistes de six animaux ont suivi. **La mignonne est validée. Pour le « wtf », l'évolution fera le travail** : rien à modeler exprès.
 - 26/12/2026, plus tard : le propriétaire trouve que les animaux manquent d'identité et les veut soit mignons, soit « wtf ». Inscrit en section 4 et au lot A2. Les mesures (P1, B1, V1, A1) n'en dépendent pas ; aucune image refaite.
 - 26/12/2026, le soir : trois décisions du propriétaire, des arbres entiers, mesurer avant de modeler, aucune limite au nombre de pièces d'animaux. Pour la troisième, des raccords communs, essayés dans Blender avec 25 pièces
   provisoires (`evo_pieces.py`). Lots V et A refaits et renumérotés. Aucun code du jeu changé.

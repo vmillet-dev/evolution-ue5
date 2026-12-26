@@ -872,3 +872,6 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
 - 26/12/2026 — **Univers 3D : des animaux réalistes avec des têtes plus mignonnes ; aucun code du jeu changé.** Décision du propriétaire, qui a refusé un premier exemple trop jouet : l'aspect réaliste reste, seules les têtes
   s'adoucissent, ce n'est pas un jeu pour enfants. Dans Blender, `evo_heads.py` donne à chaque animal une tête réglée par une vingtaine de nombres et un pelage plus fin ; `scene_beasts.py` dessine six animaux mignons et, à sa
   demande, six « wtf » dans la même lumière. Planches et règles : `Docs/Art/UNIVERS.md`, section 4. À valider par le propriétaire ; pelage à alléger et à mesurer dans Unreal.
+- 26/12/2026 — **Univers 3D : têtes réalistes et mignonnes validées, l'étrange laissé à l'évolution ; plan seulement.** Le propriétaire a validé la planche `mignons.jpg`, référence de toutes les têtes. Aucun modèle ne sera fait
+  exprès pour être bizarre : les pièces doivent tenir aux extrêmes des gènes (lot A4). Relevé dans le code : quatre paires de pattes au plus, un cou de 2,6 largeurs de corps (la moitié de celui de la planche étrange), des pattes de
+  2,2 (moins de la moitié) ; élargir ces bornes serait un choix de jeu, à part.
