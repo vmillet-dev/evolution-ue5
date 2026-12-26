@@ -22,19 +22,6 @@ G = globals()
 OUT, STEP, PICK, CHECK = G.get("OUT"), G.get("STEP", 0.045), G.get("PICK", range(6)), G.get("CHECK", 0)
 
 
-def raised(elbow, wrist):
-    """The front limbs off the ground: elbow from the shoulder, wrist from the elbow, in lengths of the leg."""
-
-    def move(S):
-        for L in S["legs"]:
-            if L["pair"] == 0:
-                leg = np.linalg.norm(L["hip"] - L["knee"]) + np.linalg.norm(L["knee"] - L["foot"])
-                L["knee"] = L["hip"] + np.array(elbow) * [1, L["side"], 1] * leg
-                L["foot"] = L["knee"] + np.array(wrist) * [1, L["side"], 1] * leg
-
-    return move
-
-
 genome = lambda **g: A.genome(**dict(dict(vision=0.4, heat=0.0, hunter=0), **g))
 ANIMALS = [
     (
@@ -64,7 +51,7 @@ ANIMALS = [
             rear=dict(digits=4, length=1.0, thick=0.3, spread=0.34, claw=0.2),
             ears=0.45,
         ),
-        raised((0.34, 0.1, -0.22), (0.46, 0.05, 0.22)),
+        X.raised((0.34, 0.1, -0.22), (0.46, 0.05, 0.22)),
         "#bd7358",
     ),
     (
@@ -76,7 +63,7 @@ ANIMALS = [
             vane=1,
             ears=0.5,
         ),
-        raised((-0.05, 0.42, 0.5), (-0.12, 0.55, 0.72)),
+        X.raised((-0.05, 0.42, 0.5), (-0.12, 0.55, 0.72)),
         "#7f96b4",
     ),
     (
@@ -135,7 +122,7 @@ if CHECK:
             report("marche, 8 instants : " + label.split(" :")[0], [X.body(genes, parts, dict(step=k / 8)) for k in range(8)], step=5)
 
     label, genes, parts, _, _ = ANIMALS[3]
-    flap = lambda a: raised((-0.05, 0.6 * math.cos(a), 0.6 * math.sin(a)), (-0.1, 0.7 * math.cos(a * 1.2), 0.7 * math.sin(a * 1.2)))
+    flap = lambda a: X.raised((-0.05, 0.6 * math.cos(a), 0.6 * math.sin(a)), (-0.1, 0.7 * math.cos(a * 1.2), 0.7 * math.sin(a * 1.2)))
     report("ailes battues, 5 instants", [X.body(genes, parts, move=flap(a)) for a in np.radians([-50, -25, 0, 25, 50])])
 
     def elsewhere(front, rear):
@@ -150,20 +137,8 @@ if CHECK:
     for front, rear in ((-0.2, 0), (0, 0.25), (-0.15, 0.2)):
         report(f"pattes déplacées de {front:+.2f} et {rear:+.2f}", [X.body(genes, parts, move=elsewhere(front, rear))])
 
-    def bud(growth):
-        def move(S):
-            for L in S["legs"]:
-                if L["pair"] == 0:
-                    L["growth"] = growth
-                    for key in ("knee", "foot"):
-                        L[key] = L["hip"] + (L[key] - L["hip"]) * growth
-                    for key in ("thigh", "shin", "ankle"):
-                        L[key] *= growth
-
-        return move
-
     for growth in (0.5, 0.2, 0.05):
-        report(f"pattes avant à {growth * 100:.0f} % de leur taille", [X.body(genes, dict(parts, front={}), move=bud(growth))])
+        report(f"pattes avant à {growth * 100:.0f} % de leur taille", [X.body(genes, dict(parts, front={}), move=X.bud(growth))])
     for pairs in (0, 1, 3, 4):
         other = X.make(X.rest(pairs), STEP)
         feet = dict(front=dict(digits=3, length=0.8, thick=0.3), rear=dict(digits=3, length=0.8, thick=0.3))

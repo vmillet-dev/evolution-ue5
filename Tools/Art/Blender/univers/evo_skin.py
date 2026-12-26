@@ -1,7 +1,7 @@
-"""Evolution, 3D universe proposals: one skin that holds every component of an animal, moved by bones only.
+"""Evolution, 3D universe proposals: the bones of an animal, and one skin that holds every component, moved by them only.
 
-Reference of section 4 of Docs/Art/UNIVERS.md, to carry over to Unreal: `make` becomes the generator of the skins (editor) and
-`bones` the pose given to them at each frame. One skin per number of leg pairs, made once; an animal is only a list of bones.
+`bones` is the reference of section 4 of Docs/Art/UNIVERS.md, to carry over to Unreal: the pose given to the skin at each frame. `make` is the skin in
+one mesh that was tried first, one per number of leg pairs; the game takes the pieces of evo_pieces.py, moved by the same bones.
 The rules are those of a skeletal mesh of Unreal: every bone hangs from a still root and has one place, one rotation and three
 scales; a vertex follows eight bones at most, with weights that never change; nothing else moves it.
 
@@ -23,6 +23,11 @@ FIN_RAYS = dict(back=(12.5, 16, 20, 25), over=(0.5, 5, 9), under=(0.5, 5, 9))  #
 INFLUENCES = 8
 SPREAD, SLIDE = 0.35, 0.7  # how far weights, and places along the spine, melt into those of the neighbours, in body radii
 FLESH, HORN, VEIL, EYE = range(4)
+HORNS = dict(
+    lyre=((0, 0, 0), (0, 0.2, 0.55), (-0.18, 0.62, 1.0), (0.1, 0.8, 1.5)),
+    spike=((0, 0, 0), (0.02, 0.06, 0.5), (0.0, 0.14, 1.0), (-0.1, 0.22, 1.4)),
+    ram=((0, 0, 0), (-0.2, 0.25, 0.35), (-0.6, 0.45, 0.3), (-0.75, 0.6, -0.15), (-0.45, 0.72, -0.5), (-0.05, 0.8, -0.35)),
+)
 NONE = 1e-3  # size of what is missing
 NAPE = 0.9  # length of the neck that shows under which it fills up, in body radii
 FLANK = 0.95  # where a limb that fades goes flat, in body radii
@@ -89,7 +94,7 @@ def hand(S, L, o):
     return dict(palm=palm, axes=F, size=r, digits=digits, parts=o)
 
 
-def body(genes, parts, pose=None, move=None):
+def body(genes, parts, pose=None, move=None, flank=FLANK):
     """Bones at rest or in motion, from the genes (evo_animals) and the ends of the limbs. parts: front, rear (see hand), vane, horns, ears,
     fins, shell, plates (0..1). move: a last word on the limbs."""
     S = A.skeleton(genes, pose)
@@ -101,12 +106,40 @@ def body(genes, parts, pose=None, move=None):
             i = np.argmin(np.linalg.norm(P - L["hip"], axis=1))
             out = (L["hip"] - P[i]) * [0, 1, 1]
             L["out"] = unit(out)
-            shift = L["out"] * max(FLANK * S["radii"][S["kind"] == 1][i] - np.linalg.norm(out), 0) * float(smooth(0.6, 0.0, L["growth"]))
+            shift = L["out"] * max(flank * S["radii"][S["kind"] == 1][i] - np.linalg.norm(out), 0) * float(smooth(0.6, 0.0, L["growth"]))
             for key in ("hip", "knee", "foot"):
                 L[key] = L[key] + shift
     S["head_shape"], S["parts"] = A.head_shape(S), parts
     S["ends"] = [hand(S, L, parts["front" if L["pair"] == 0 and not L.get("rear", S["pairs"] == 1) else "rear"]) for L in S["legs"]]
     return S
+
+
+def raised(elbow, wrist):
+    """The front limbs off the ground: elbow from the shoulder, wrist from the elbow, in lengths of the leg."""
+
+    def move(S):
+        for L in S["legs"]:
+            if L["pair"] == 0:
+                leg = np.linalg.norm(L["hip"] - L["knee"]) + np.linalg.norm(L["knee"] - L["foot"])
+                L["knee"] = L["hip"] + np.array(elbow) * [1, L["side"], 1] * leg
+                L["foot"] = L["knee"] + np.array(wrist) * [1, L["side"], 1] * leg
+
+    return move
+
+
+def bud(growth, pair=0):
+    """A pair of limbs that is still growing: 1 = its full size."""
+
+    def move(S):
+        for L in S["legs"]:
+            if L["pair"] == pair:
+                L["growth"] = growth
+                for key in ("knee", "foot"):
+                    L[key] = L["hip"] + (L[key] - L["hip"]) * growth
+                for key in ("thigh", "shin", "ankle"):
+                    L[key] *= growth
+
+    return move
 
 
 def digit_bones(E):
@@ -139,7 +172,7 @@ def line(S):
     """The spine as a curve that never steps back (it does at the root of the tail): places, radii, depths, kinds, length so far."""
     P, keep = S["points"], [0]
     for i in range(1, len(P)):
-        if len(keep) < 2 or (P[i] - P[keep[-1]]) @ (P[keep[-1]] - P[keep[-2]]) > 0:
+        if len(keep) < 2 or S["kind"][i] == 2 or (P[i] - P[keep[-1]]) @ (P[keep[-1]] - P[keep[-2]]) > 0:  # a neck may turn sharply: grazing
             keep.append(i)
     P = P[keep]
     return P, S["radii"][keep], S["depth"][keep], S["kind"][keep], np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
@@ -151,7 +184,8 @@ def spine(S):
     P, R, D, kind, arc = line(S)
     a, b = arc[kind == 1][0], arc[kind == 1][-1]
     shown = max(arc[-1] - b - 0.48 * S["head"][0], 0.12 * S["radius"])
-    at = np.concatenate([a * np.arange(TAIL) / TAIL, np.linspace(a, b, TRUNK), b + shown * np.arange(1, NECK) / (NECK - 1), arc[-1:]])
+    share = S.get("share", np.linspace(0, 1, TRUNK))  # where the bones of the trunk stand along it (evo_pieces.py places them by limb)
+    at = np.concatenate([a * np.arange(TAIL) / TAIL, a + (b - a) * share, b + shown * np.arange(1, NECK) / (NECK - 1), arc[-1:]])
     on = lambda x, y: np.stack([np.interp(x, arc, y[:, k]) for k in range(3)], 1) if y.ndim > 1 else np.interp(x, arc, y)
     radius, depth = on(at, R), on(at, D)
     # When next to nothing shows of the neck it fills up between the shoulders and the head, or it would be a groove.
@@ -337,17 +371,10 @@ def flesh(S, B, v, t):
     return W
 
 
-def make(S, step=0.045):
-    """The skin of a number of leg pairs: vertices, triangles, material of each, bones and weights of the vertices. S: body with every component."""
-    B = bones(S)
-    name = {n: k for k, n in enumerate(B["names"])}
-    pts = [S["points"] - S["radii"][:, None] * 1.5, S["points"] + S["radii"][:, None] * 1.5, [S["skull"] - 0.95, S["skull"] + 0.95]]
-    for L, E in zip(S["legs"], S["ends"]):
-        ends = np.array([L["hip"], L["knee"], L["foot"], *[d[2] for d in E["digits"]]])
-        pts += [ends - E["size"] * 1.3 - 0.05, ends + E["size"] * 1.3 + 0.05]
-    pts = np.concatenate(pts)
-    v, t = K.mesh_field(field(S), pts.min(0) - 0.05, pts.max(0) + 0.05, step)
-    parts = [(v, t, FLESH, flesh(S, B, v, t))]
+def organs(S, B):
+    """What stands on the flesh: eyes, horns, ears, claws, hooves, webs, wings, fins, shell and plates. Vertices, triangles, material, weights, and the
+    bone each one belongs to."""
+    name, parts = {n: k for k, n in enumerate(B["names"])}, []
     of = lambda bone: (B["place"][name[bone]], B["axes"][name[bone]], B["size"][name[bone]])
 
     def on(bone, p):
@@ -356,13 +383,13 @@ def make(S, step=0.045):
         return c + (np.asarray(p, float) * size) @ F
 
     def add(v, t, material, at, which):
-        parts.append((v, t, material, held(B, np.asarray(at, float), [name[w] for w in which])))
+        parts.append((v, t, material, held(B, np.asarray(at, float), [name[w] for w in which]), which[0]))
 
     ball, ball_t = K.ico(2)
     for s in (1, -1):
         add(on(f"eye_{s}", ball), ball_t, EYE, np.zeros(len(ball)), [f"eye_{s}"])
-        path = [np.array([x, y * s, z]) for x, y, z in ((0, 0, 0), (0, 0.2, 0.55), (-0.18, 0.62, 1.0), (0.1, 0.8, 1.5))]
-        h, ht = cone(path, (0.137, 0.116, 0.074, 0.01))
+        path = [np.array([x, y * s, z]) for x, y, z in HORNS[S["parts"].get("horn", "lyre")]]
+        h, ht = cone(path, np.interp(np.linspace(0, 1, len(path)), [0, 0.33, 0.67, 1], [0.137, 0.116, 0.074, 0.01]))
         add(on(f"horn_{s}", h), ht, HORN, np.zeros(len(h)), [f"horn_{s}"])
         us, xs = np.linspace(0, 1, 9), np.linspace(-1, 1, 7)
         wide = lambda u: 0.36 * math.sin(math.pi * min(1, 0.12 + 0.88 * u) ** 0.8)
@@ -413,6 +440,19 @@ def make(S, step=0.045):
             y = unit(np.cross(up, x))
             c = root + (c * S["radius"] * (0.62 + 0.3 * math.sin(math.pi * a / 3))) @ np.array([np.cross(y, up), y, up])
             add(c, ct, HORN, np.full(len(c), a), [f"plates_{k}" for k in range(4)])
+    return parts
+
+
+def make(S, step=0.045):
+    """The skin of a number of leg pairs: vertices, triangles, material of each, bones and weights of the vertices. S: body with every component."""
+    B = bones(S)
+    pts = [S["points"] - S["radii"][:, None] * 1.5, S["points"] + S["radii"][:, None] * 1.5, [S["skull"] - 0.95, S["skull"] + 0.95]]
+    for L, E in zip(S["legs"], S["ends"]):
+        ends = np.array([L["hip"], L["knee"], L["foot"], *[d[2] for d in E["digits"]]])
+        pts += [ends - E["size"] * 1.3 - 0.05, ends + E["size"] * 1.3 + 0.05]
+    pts = np.concatenate(pts)
+    v, t = K.mesh_field(field(S), pts.min(0) - 0.05, pts.max(0) + 0.05, step)
+    parts = [(v, t, FLESH, flesh(S, B, v, t)), *[o[:4] for o in organs(S, B)]]
     base = np.cumsum([0] + [len(p[0]) for p in parts])
     W = np.concatenate([p[3] for p in parts])
     most = int((W > 0.01).sum(1).max())
