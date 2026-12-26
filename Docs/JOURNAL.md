@@ -859,3 +859,6 @@ Une ligne par étape terminée : date, ce qui est fait, comment c'est vérifié,
   journal, et le squelette, où le repère de la colonne demandé par les portraits est remis dans la version en couches. Contrôlé hors d'Unreal, les deux versions du squelette compilées côte à côte : portraits identiques au bit près sur 16 000
   corps au hasard ; 8 000 poses quelconques identiques à celles de `main` sauf pendant un départ, un arrêt ou une entrée dans l'eau, ce que les ressorts devaient changer ; 84 modèles de flore identiques au bit près ; aucun nom ni aucune
   commande disparus encore utilisés. À faire sur le PC avant tout le reste : lot P1 de `Docs/Art/UNIVERS.md`, section 9.
+- 26/12/2026 — **Univers 3D : Blender produit les modèles, Unreal les assemble ; aucun code changé.** Décision du propriétaire, à la place de « Unreal fabrique tout » : pièces d'animaux et d'arbres faites dans Blender, animaux assemblés
+  selon leurs gènes en une seule peau sans couture visible, arbres assemblés avec une graine, passage en une seule commande sans rien faire à la main. Plan refait (`Docs/Art/UNIVERS.md`, sections 4, 5, 7, 8 et 9) : lot B1 ajouté, lots V et A
+  commencent dans Blender. Lu dans la documentation d'Epic : Mutable, qui compose des personnages, est sorti de bêta en 5.9 ; sa page ne dit pas s'il soude nos raccords, à vérifier au lot A2.

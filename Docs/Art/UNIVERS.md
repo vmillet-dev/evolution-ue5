@@ -1,6 +1,7 @@
 # Refonte de l'univers 3D
 
-Écrit le 23/12/2026. **Statut : choix faits par le propriétaire (section 7), plan à jour, lots à faire en section 9.** Demande : garder le côté jouet, les couleurs vives et l'eau en dégradé ; une nature plus détaillée, texturée et
+Écrit le 23/12/2026. **Statut : choix faits par le propriétaire (section 7), plan à jour, lots à faire en section 9.
+Depuis le 26/12/2026 : Blender produit les modèles 3D, Unreal les assemble.** Demande : garder le côté jouet, les couleurs vives et l'eau en dégradé ; une nature plus détaillée, texturée et
 luxuriante ; de belles lumières ; des animaux texturés, détaillés, cohérents avec le monde, toujours générés.
 
 ![La rive de référence, direction « vivante »](Univers/rive_vivante.jpg)
@@ -22,7 +23,8 @@ rendu final.
 Dans les scènes, l'herbe, les fleurs et les arbres sont des copies semées. Pour en retoucher un, cocher la collection « Modèles semés » dans la liste à droite : les originaux
 sont alignés derrière la caméra, et toute retouche change toutes leurs copies. Aucune image externe : toutes les matières sont calculées.
 
-**Ces fichiers sont fabriqués par les scripts.** Relancer un script avec `SAVE=` sur le même nom écrase les retouches faites à la main : enregistrer sa version sous un autre nom.
+**Ces quatre fichiers sont des maquettes, fabriquées par les scripts.** Relancer un script avec `SAVE=` sur le même nom écrase les retouches faites à la main : enregistrer sa version sous un autre nom.
+Les pièces du jeu auront leurs propres fichiers, `pieces_animaux.blend` et `pieces_arbres.blend` (sections 4 et 8), qu'aucun script n'écrase.
 Chaque appel est à graine : même commande, même image.
 
 | Fichier | Rôle |
@@ -34,7 +36,7 @@ Chaque appel est à graine : même commande, même image.
 | `scene_shore.py` | La rive : `STYLE=living\|painted\|wild`, `LIGHT=day\|gold\|night\|mist\|winter`, `VIEW=wide\|close` |
 | `scene_planet.py` | La planète : `VIEW=orbit\|mid`, `SEED=n`, `MAPS=1` (planche de 18 géographies) |
 | `scene_biomes.py` | Une case par biome : `BIOME=forest`, `plain`, `desert`, `coast`, `ocean`, `tundra`, `ice`, `mountain` ; `BIOME=all` les réunit dans un fichier |
-| `evo_skin.py`, `scene_skin.py` | La peau unique des animaux et ses os, référence pour Unreal (section 4) : `CHECK=1` la mesure, `OUT=` la dessine |
+| `evo_skin.py`, `scene_skin.py` | La peau des animaux avec tous ses composants et ses os, point de départ des pièces (section 4) : `CHECK=1` la mesure, `OUT=` la dessine |
 | `scene_animals.py` | `BOARD=family\|genes\|steps\|heads\|budget` |
 | `scene_elements.py` | Le catalogue, un modèle par image ; `BOARD=distance` compare un arbre à feuilles et sa version peinte ; `BOARD=all SAVE=fichier.blend` réunit les 30 modèles et 15 animaux dans un seul fichier |
 | `export_web.py` | Un modèle en JSON pour une page web |
@@ -92,16 +94,19 @@ Planches à comparer, même terrain et même caméra : [vivante](Univers/rive_vi
 > 1. Un animal a une peau continue. On ne voit plus aucune forme posée sur une autre.
 > 2. Tous ses composants en font partie : tête, pattes, mains, griffes, nageoires, ailes, cornes, carapace.
 > 3. Ses gènes le génèrent : jamais un modèle unique, jamais un modèle par espèce.
-> 4. Aucun export à la main. Blender donne la base des formes, Unreal fabrique le reste et doit arriver aux planches.
+> 4. **Les modèles 3D sont faits dans Blender. Unreal s'en sert pour assembler l'animal selon ses gènes** (26/12/2026, à la place de « Unreal fabrique tout »). Aucun export ni import à la main.
 
-**La peau se conçoit ici** (décision du propriétaire, 23/12/2026). **État : conçue et essayée hors d'Unreal, pas encore codée.** Dans le jeu, les animaux sont encore des perles et des pièces posées.
+**État : une peau complète est essayée dans Blender, avec de vrais os. Aucune pièce n'est encore prête pour le jeu, et rien n'est codé.** Dans le jeu, les animaux sont encore des perles et des pièces posées.
 
 ### Le principe
 
-- **Cinq peaux en tout**, une par nombre de paires de pattes, de zéro à quatre. Le générateur de contenu d'Unreal les fabrique une fois, comme la flore.
-- **Chaque peau contient tous les composants du tableau.** Un composant absent est replié à sa racine, sous la peau : on ne le voit pas. Le gène qui monte le
-  déplie. Un bourgeon de membre est donc une patte presque repliée.
-- **Les gènes ne touchent que les os** : leur place, leur longueur, leur épaisseur. La peau suit. `EvoSkeleton::Build` calcule déjà la pose et les gestes : il placera ces os.
+- **Dans Blender, les pièces.** Chaque composant du tableau plus bas y est modelé : troncs, cous, queues, têtes, pattes, mains, griffes, sabots, ailes, nageoires, cornes, carapaces. Avec sa peau, ses os, ses poids et ses
+  couleurs. Un composant peut avoir plusieurs modèles : tête de brouteur, tête de chasseur, bec…
+- **Dans Unreal, l'assemblage.** Les gènes choisissent les pièces, Unreal les soude en une seule peau, puis règle leurs proportions par les os : place, longueur, épaisseur. `EvoSkeleton::Build` calcule déjà la pose et les
+  gestes.
+- **Aucune couture visible.** Deux pièces qui se touchent finissent par le même anneau de sommets : mêmes places, mêmes normales, mêmes poids. Une fois soudées, on ne voit pas où l'une s'arrête.
+- **Ce qui pousse se déplie.** Un bourgeon de membre est une patte presque repliée ; un doigt absent est rentré sous la peau.
+- **Le fichier `.blend` est la source.** Un script peut faire la première version d'une pièce. Il ne réécrit jamais une pièce qui existe, car le propriétaire a pu la retoucher.
 - **Quatre matières sur la même peau** : chair, corne et œil, lues dans la couleur des sommets, et le voile, visible des deux côtés.
 
 ### L'essai
@@ -119,9 +124,10 @@ Fait hors d'Unreal le 23/12/2026, avec les limites d'un vrai maillage à os : un
 | Doigts absents | Aucun ne dépasse |
 | Peaux à zéro, une, trois et quatre paires, trois corps chacune | 2 à 6 % d'écart moyen, de 60 à 284 os |
 
-**Le code est écrit pour être transposé dans Unreal** : `evo_skin.py` fabrique la peau (`make`) et place ses os (`bones`) ; `scene_skin.py` la mesure (`CHECK=1`) et la dessine (`OUT=`). Les deux sont dans `Tools/Art/Blender/univers`.
+**Ce qui en sort** (`Tools/Art/Blender/univers`) : `evo_skin.py` donne la première version des pièces (`make`, à découper aux raccords) et le calcul qui place les os à partir du corps (`bones`, à transposer dans Unreal).
+`scene_skin.py` mesure (`CHECK=1`) et dessine (`OUT=`).
 
-Règles à garder en le transposant :
+Règles à garder pour les pièces et leurs os :
 
 1. **Pose de repos très écartée**, proche de la marche. Rien ne touche rien, sinon deux pieds voisins deviennent un seul.
 2. **Ce qui manque garde ses os, sans taille, à sa racine.** Un doigt devient un petit coussinet sous son articulation. Une patte qui s'efface s'aplatit contre le flanc sans perdre sa largeur : ramenée à un
@@ -163,9 +169,10 @@ Règles à garder en le transposant :
 | Poils, écailles, peau humide | `Fur`, nageoires | Deuxième couche de la même peau, pliée par les mêmes os, de près seulement | Non |
 | Pelage hérissé, extrémités rougies | trait `Regulation` | Matière | Non |
 
-- Un composant n'est jamais un maillage à part. Seules exceptions : ce que l'animal porte (nourriture, petit) et les particules.
+- Chaque ligne est une famille de pièces à faire dans Blender.
+- Une fois l'animal assemblé, un composant n'est plus un maillage à part. Seules exceptions : ce que l'animal porte (nourriture, petit) et les particules.
 - La corne sort d'un bourrelet de chair. Un voile est cousu à la peau sur tout son bord. Aucun jour, rien qui flotte ou s'enfonce.
-- Tout gène visible aujourd'hui le reste. Un nouveau gène du corps ajoute une ligne à ce tableau.
+- Tout gène visible aujourd'hui le reste. Un nouveau gène du corps ajoute une ligne à ce tableau, et ses pièces.
 
 ### Les os
 
@@ -182,31 +189,41 @@ Soit 192 os à deux paires et 304 à quatre, de près. Au loin, doigts, griffes 
 
 D'après [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-rendering-paths-in-unreal-engine), le chemin ordinaire accepte huit os par sommet et 256 os par section du maillage ; au-delà, la
 section est découpée, donc dessinée en plusieurs fois. D'où **deux sections** : chair, corne et œil (216 os au plus), puis les voiles (88 au plus). La page ne dit rien des corps dessinés en foule
-(`UInstancedSkinnedMeshComponent`) : vérifier au lot A1 que ces limites y sont les mêmes.
+(`UInstancedSkinnedMeshComponent`) : vérifier au lot A2 que ces limites y sont les mêmes.
 
-### Du gène à l'écran
+### De Blender à l'écran
 
-| Étape | À créer | Rôle |
+| Étape | Où | Rôle |
 |---|---|---|
-| Recette | `DA_CreatureSkin` | Pose de repos, douceur des raccords, finesse par zone, triangles par niveau : tout se règle sans code |
-| Fabrication, dans l'éditeur | `EvoCreatureSkinGenerator`, catégorie `Skin` du générateur de contenu | Transpose `make` d'`evo_skin.py`, avec le champ de distance, les marching cubes, la simplification et l'occlusion d'`EvoFloraGenerator.cpp`. Cinq maillages à os |
+| Modèles | Blender : `Tools/Art/Blender/pieces_animaux.blend`, à créer | Les pièces, leurs raccords, leurs os, leurs poids et leurs couleurs. Première version tirée d'`evo_skin.py` et d'`evo_animals.py`, puis retouchable à la main |
+| Passage | Une seule commande | Exporte depuis Blender et importe dans Unreal, sans rien faire à la main. Même chemin que les pièces d'aujourd'hui (`creature_export.py`, `UEvoCreatureArt`), avec un format qui garde les os et les poids : FBX ou glTF |
+| Choix des pièces | `DA_CreatureParts`, à créer | Quelle pièce pour quel gène, quel niveau, quel régime. Ajouter une tête : une pièce dans Blender et une ligne ici, sans code |
+| Assemblage | Unreal | Soude les pièces choisies en une seule peau : une fois par combinaison de pièces, partagée par tous les animaux qui l'ont |
 | Os, à chaque image | `EvoSkinPose`, sans rendu | Transpose `bones` : traduit la pose d'`EvoSkeleton::Build` et le phénotype en os. Tous les gestes restent : marche, nage, vol, broutage, prise, lutte. Vérifiable sans affichage |
-| Dessin | `UEvoSkinCrowdComponent` | Toute la foule, un composant d'Unreal par peau |
-| Matière | `M_CreatureHide`, et sa variante à deux faces pour les voiles | Chair, corne, œil, voile ; U de la queue au nez, V autour du corps, couture sous le ventre |
-| Comparaison | `evo.WholeSkin 0\|1` | Les pièces ou la peau dans la même partie, éteinte par défaut |
+| Dessin | `UEvoSkinCrowdComponent` | Toute la foule, un composant d'Unreal par peau assemblée |
+| Matière | `M_CreatureHide`, et sa variante à deux faces pour les voiles | Chair, corne, œil, voile ; U de la queue au nez, V autour du corps, bord de la texture sous le ventre |
+| Comparaison | `evo.WholeSkin 0\|1` | Les anciennes pièces ou la peau dans la même partie, éteinte par défaut |
+
+**Avec quoi assembler ?** À départager au lot A2, avec les mêmes pièces et 2 000 animaux :
+
+| Outil | Pour | Contre |
+|---|---|---|
+| [Mutable](https://dev.epicgames.com/documentation/unreal-engine/mutable-skeletal-mesh-generation-in-unreal-engine) | L'outil d'Epic pour composer des personnages, animaux compris, dans l'éditeur ou en jeu. Sorti de bêta en 5.9 | À vérifier, la page n'en parle pas : la soudure de nos raccords, et une même peau partagée par une foule |
+| [Fusion de maillages à os](https://dev.epicgames.com/documentation/en-us/unreal-engine/working-with-modular-characters-in-unreal-engine) (*Skeletal Mesh Merge*) | Coût de rendu faible d'après Epic | Préparation plus longue, et pas de *morph targets* sur le résultat |
+| Une peau complète, pièces repliées | Déjà essayée ci-dessus | Peu de modèles par composant : chacun alourdit tous les animaux |
+
+**Mutable d'abord**, puisqu'il est fait pour cela ; les deux autres sont les solutions de repli. Compter aussi les combinaisons de pièces vivantes dans une vraie partie : c'est ce nombre qui décide du coût.
 
 - **Dessiner la foule.** [`UInstancedSkinnedMeshComponent`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UInstancedSkinnedMeshComponent?lang=en-US) dessine beaucoup de corps à os d'un coup. Le jeu
   lui donne ses propres os avec [`UAnimRuntimeTransformProviderData`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UAnimRuntimeTransformProviderDat-) : `AllocateTrack` pour un animal,
-  `UpdateTrack` à chaque image, puis `SubmitChanges` ; la pose précédente s'y donne aussi. Couleur et motif passent par les données par instance. **La documentation ne dit rien du coût ni des limites : c'est le
-  premier lot à faire.** En secours : `UPoseableMeshComponent` pour les quelques dizaines d'animaux les plus proches, pièces actuelles au-delà.
-- **Les peaux sont faites d'avance**, dans l'éditeur : `FStaticToSkeletalMeshConverter`, qui crée un maillage à os, est rangé parmi les outils de développement d'Unreal, donc sans doute absent du jeu livré.
-- **Alléger avec la distance.** Cible : 10 000 à 16 000 triangles de près, puis environ 4 000, 1 000 et 250. L'animal suivi reçoit en plus ses poils ou ses écailles.
+  `UpdateTrack` à chaque image, puis `SubmitChanges` ; la pose précédente s'y donne aussi. Couleur et motif passent par les données par instance. **La documentation ne dit rien du coût ni des limites : à
+  mesurer au lot A2.** En secours : `UPoseableMeshComponent` pour les quelques dizaines d'animaux les plus proches, pièces actuelles au-delà.
+- **Assembler sans à-coup.** Une peau se prépare à la naissance d'une espèce ou au chargement, jamais au milieu d'une image.
+- **Alléger avec la distance.** Cible pour l'animal assemblé : 10 000 à 16 000 triangles de près, puis environ 4 000, 1 000 et 250. Les raccords doivent coïncider à chaque niveau, sinon une fente s'ouvre. L'animal suivi reçoit en plus ses poils ou ses écailles.
 - **Ce que la pose donne.** `FEvoSkeletonPose` contient la colonne (`SpineFirst`, `SpineNum` : place, épaisseur et hauteur de chaque section), la racine, l'articulation et le bout de chaque membre (`Marks`), et le
   repère de la tête. Il manque les doigts. Les animations, fusionnées ici le 23/12/2026, posent le corps en couches (`EvoSkeletonLayers.h`) : la peau lit la pose finie, donc les ressorts, les pas et les gestes la
   suivent sans rien de plus.
-- **Une peau continue existe déjà, pour les portraits de l'interface** : `EvoStillBody` fond la colonne, les hanches et les membres d'un corps immobile, en 0,05 s sur les autres fils, et elle a tourné sur le PC. À
-  reprendre pour fabriquer nos peaux : son champ lisse le long de la colonne, et sa règle « deux volumes ne se fondent que là où ils font un creux », pour que rien ne gonfle et que deux pattes voisines ne se collent
-  pas. Elle ne convient pas telle quelle au monde : un maillage refait par animal et par pose, tête, pieds et voiles à part.
+- **Une peau continue existe déjà, pour les portraits de l'interface** : `EvoStillBody` fond les volumes d'un corps immobile. Elle reste en place en attendant, mais ne sert pas de base : les modèles viennent de Blender.
 - **La même peau partout.** Une fois la nouvelle peau choisie, les portraits la prennent aussi (`MakeStill`). Sinon l'animal de la fiche ne ressemblerait plus à celui du monde.
 
 ### L'ancien essai
@@ -217,8 +234,9 @@ Une première peau du tronc, faite sur la branche d'animation, en a été retir�
 | À reprendre | À laisser |
 |---|---|
 | `EvoSkin::PoseBones` : os réguliers, points qui reculent sautés, direction moyenne dans les virages (règle 5) | Un simple tube pour le tronc, le cou et la queue |
-| `EvoCreatureSkinBuilder.cpp` : création du maillage à os, racine immobile, trois modules à ajouter (`SkeletalMeshDescription`, `SkeletalMeshUtilitiesCommon`, `AnimationCore`) | Un composant par animal, limité aux plus proches |
-| Un animal garde sa place d'une image à l'autre ; une place rendue reste cachée une image avant de resservir | La tête, les pattes et les organes en pièces séparées |
+| Une racine immobile, tous les os accrochés dessous | `EvoCreatureSkinBuilder.cpp` : un maillage à os fabriqué par du code. L'import d'Unreal le fait |
+| | Un composant par animal, limité aux plus proches |
+| Un animal garde sa place d'une image à l'autre ; une place rendue reste cachée une image avant de resservir | La tête, les pattes et les organes dessinés à part, posés sur le corps |
 
 ### Couleurs, motifs et pelage
 
@@ -240,6 +258,7 @@ Planches : [seize traits sur le même corps](Univers/genes.jpg), [des os à la p
 
 ### Contrôles
 
+- Dans Blender, avant chaque export : raccords identiques entre toutes les pièces qui peuvent se toucher, huit os par sommet au plus, aucune face retournée, et un assemblage d'essai d'au moins six animaux.
 - À écrire, `evo.TestSkin` : pour chaque ligne du tableau, pousser le gène du minimum au maximum. La peau doit changer au bon endroit, sans trou, sans triangle retourné, sans partie
   détachée. Repères de l'essai : 4 à 6 % d'écart moyen, moins de 0,4 % de surface retournée.
 - Les seize corps de `evo.TestGaits`, les corps au hasard de `evo.GalleryExtremes`, et `evo.TestCamera` : le rendu ne touche jamais la simulation.
@@ -250,7 +269,7 @@ Planches : [seize traits sur le même corps](Univers/genes.jpg), [des os à la p
 
 | Élément | Dans Unreal | Où intervenir |
 |---|---|---|
-| Arbres, buissons | Vraies feuilles jusqu'à la vue d'orbite, avec nos propres niveaux de détail (section 8) | `EvoFloraGenerator.cpp`, `DA_FoliageRecipes`, puis `DA_FloraRecipes` |
+| Arbres, buissons | Pièces faites dans Blender, assemblées par Unreal ; vraies feuilles jusqu'à la vue d'orbite, avec nos propres niveaux de détail (section 8) | `pieces_arbres.blend`, `EvoFloraGenerator.cpp`, `DA_FoliageRecipes`, puis `DA_FloraRecipes` |
 | Vent | Direction et force lues dans la simulation, case par case ; léger, dans l'arbre et dans chaque feuille, seulement où on le voit (section 8) | `M_Foliage`, `M_Vegetation`, `M_Grass`, `UEvoVegetationComponent` |
 | Mi-hauteur | Un étage de plus par case : plaques d'herbe, de fleurs et de cailloux, visibles jusqu'à 60 m environ (un rayon) | `UEvoVegetationComponent`, `DA_Flora` |
 | Sol | Textures d'herbe, de terre, de sable, de roche et de neige à la place d'une partie du bruit calculé ; sentiers là où passent les troupeaux | `M_Terrain` |
@@ -258,7 +277,7 @@ Planches : [seize traits sur le même corps](Univers/genes.jpg), [des os à la p
 | Lumière | Soleil, ciel et brume de couleurs opposées, feuilles qui laissent passer la lumière. Pas de rebond (décision du 22/12/2026) | `AEvoSkyEnvironment`, matériaux |
 | Nuages | Plus petits et doux, pour ne plus cacher le sol | `M_Cloud`, `UEvoCloudLayerComponent` |
 | Neige, glace, brume | La simulation a déjà le froid, les saisons et la météo : les montrer sur les feuilles, l'eau et l'air | Champs de la phase 7E |
-| Biomes | Modèles propres : grès et cactus, séracs, saules nains, récif, palmiers | Nouvelles recettes |
+| Biomes | Modèles propres : grès et cactus, séracs, saules nains, récif, palmiers | Nouvelles pièces dans Blender, puis nouvelles recettes |
 
 ![Les huit biomes](Univers/biomes.jpg)
 
@@ -270,11 +289,12 @@ D'après la documentation d'Epic, lue le 23/12/2026 :
 |---|---|---|
 | [Virtual Shadow Maps](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine?lang=en-US) (déjà actives) | Sans Nanite, la géométrie y coûte bien plus cher ; Nanite est conseillé même pour les petits maillages. Des niveaux de détail y sont alors indispensables. Un matériau qui déplace les sommets fait recalculer les ombres à chaque image ; une distance d'arrêt existe, et un réglage qui fige les ombres | Nos propres niveaux de détail, Nanite mesuré à côté, vent coupé au loin, ombres figées (section 8) |
 | [Nanite Foliage](https://dev.epicgames.com/documentation/unreal-engine/nanite-foliage?lang=en-US) | Expérimental. Feuilles à transparence déconseillées. Ses voxels écrasent l'alpha des couleurs de sommets | Pas les voxels, trop récents. Nanite ordinaire est mesuré dans l'essai (section 8). Des feuilles pleines dans tous les cas |
-| [Procedural Vegetation Editor](https://dev.epicgames.com/documentation/unreal-engine/procedural-vegetation-editor-in-unreal-engine?lang=en-US) | Expérimental, avec de gros changements possibles d'une version à l'autre : les plantes faites en 5.7 ne s'ouvrent pas en 5.8 | Non. Le générateur du projet fait déjà ce travail |
+| [Procedural Vegetation Editor](https://dev.epicgames.com/documentation/unreal-engine/procedural-vegetation-editor-in-unreal-engine?lang=en-US) | Expérimental, avec de gros changements possibles d'une version à l'autre : les plantes faites en 5.7 ne s'ouvrent pas en 5.8 | Non, trop changeant. Le projet garde son propre assemblage |
 | [Local Fog Volumes](https://dev.epicgames.com/documentation/unreal-engine/local-fog-volumes-in-unreal-engine?lang=en-US) | Sphères de brume, 32 par vue au départ, coût proche de celui d'une lumière dynamique, sans ombre. Sur un matériau transparent, calcul par sommet seulement | Oui, posées par le champ de brume de la simulation. Vérifier le raccord avec l'eau |
 | [Single Layer Water](https://dev.epicgames.com/documentation/unreal-engine/single-layer-water-shading-model-in-unreal-engine?lang=en-US) | Diffusion, absorption, reflets, réfraction et ombres ; pas les filets de lumière | Un essai face à `M_Water` |
-| [Instanced Skinned Mesh](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UInstancedSkinnedMeshComponent?lang=en-US) | Données par instance ; le jeu peut fournir ses propres os. Rien sur le coût | Oui, pour tous les animaux, si le lot A1 le confirme |
-| [Mutable](https://www.unrealengine.com/news/mutable-sample-for-runtime-character-customization-now-updated-for-ue-5-8) | Prêt pour la production depuis la 5.8 (annonce d'Epic, lue par une recherche seulement). Compose des personnages à partir de pièces et de textures | En réserve, si cinq peaux ne suffisent pas |
+| [Instanced Skinned Mesh](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UInstancedSkinnedMeshComponent?lang=en-US) | Données par instance ; le jeu peut fournir ses propres os. Rien sur le coût | Oui, pour tous les animaux, si le lot A2 le confirme |
+| [Mutable](https://dev.epicgames.com/documentation/unreal-engine/mutable-skeletal-mesh-generation-in-unreal-engine) | Compose des personnages, animaux compris, dans l'éditeur ou en jeu. Sorti de bêta en 5.9 ([notes de version](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes?lang=en-US)) | Premier candidat pour assembler les animaux (section 4) |
+| [Nanite Assemblies](https://dev.epicgames.com/documentation/unreal-engine/nanite-assemblies?lang=en-US) | Un feuillage composé de pièces. Les outils qui aident à en créer sont expérimentaux | À essayer à côté pour les arbres (section 8) |
 | [MegaLights](https://dev.epicgames.com/documentation/unreal-engine/megalights-in-unreal-engine?lang=en-US) | Demande le lancer de rayons matériel, éteint dans ce projet | Non |
 
 ## 6. Budget et ordre
@@ -286,7 +306,7 @@ L'ordre des lots est en section 9.
 
 Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`evo.TestCamera`), tout reste réglable dans des Data Assets, chaque gène reste visible.
 
-## 7. Décisions du propriétaire (23/12/2026)
+## 7. Décisions du propriétaire (23 et 26/12/2026)
 
 | Question | Choix |
 |---|---|
@@ -298,8 +318,8 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`evo.TestC
 | Première étape après l'essai | **Arbres et mi-hauteur** |
 | Arbres | **Vraies feuilles**, avec nos propres niveaux de détail plutôt que la réduction automatique d'Unreal. **Nanite est essayé à côté** (section 8) |
 | Vent | **Direction et force issues des variables de l'environnement**, jamais un effet à part. Léger dans les feuilles (section 8) |
-| Animaux | **Une seule peau continue, tous les composants dedans**, plus aucun assemblage de formes, jamais un modèle unique (section 4) |
-| Fabrication | Par Unreal, sans export à la main depuis Blender (section 4) |
+| Animaux | **Une seule peau continue, tous les composants dedans** : aucune couture visible, aucune forme posée sur une autre, jamais un modèle unique (section 4) |
+| Modèles 3D | **Faits dans Blender. Unreal les assemble** : les animaux selon leurs gènes, les arbres avec une graine. Aucun export ni import à la main. Décision du 26/12/2026, à la place de « Unreal fabrique tout » (sections 4 et 8) |
 
 ## 8. Les arbres : vraies feuilles et vent léger
 
@@ -308,7 +328,18 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`evo.TestC
 Dessiné hors d'Unreal, avec le vrai générateur et le vrai code de la matière. À droite, l'arbre garde ses feuilles partout, avec 6 % de triangles en moins dans cette vue et 17 % en moins à
 mi-hauteur (36 m). Le gain vient du volume caché sous les feuilles : on peut l'alléger beaucoup, car on ne le voit plus.
 
-### Quatre niveaux, faits par notre générateur
+### Les pièces viennent de Blender
+
+Même principe que pour les animaux (décision du 26/12/2026).
+
+- **Dans Blender** (`Tools/Art/Blender/pieces_arbres.blend`, à créer) : troncs, branches, bouquets de feuilles, buissons, touffes, fleurs, rochers. Deux ou trois modèles de chaque par essence. Première version tirée
+  d'`evo_flora.py`, puis retouchable à la main.
+- **Dans Unreal** : chaque arbre est assemblé à partir de ces pièces avec une graine : quel tronc, où partent les branches, combien de bouquets, de quelle taille. On obtient plusieurs arbres différents par essence. Une
+  essence nouvelle s'ajoute sans code : ses pièces, et une ligne dans `DA_FoliageRecipes`.
+- **Passage de l'un à l'autre** : la même commande que pour les animaux.
+- **À essayer à côté** : les [Nanite Assemblies](https://dev.epicgames.com/documentation/unreal-engine/nanite-assemblies?lang=en-US), l'outil d'Epic qui compose un feuillage à partir de pièces.
+
+### Quatre niveaux de détail, faits à l'assemblage
 
 | Niveau | Distance | Feuilles | Triangles : feuillus | Conifères | Vent |
 |---|---|---|---|---|---|
@@ -317,7 +348,8 @@ mi-hauteur (36 m). Le gain vient du volume caché sous les feuilles : on peut l'
 | 2 | 50 à 130 m | 17 %, 2,25 fois plus grandes | 440 à 640 | 460 à 510 | Aucun |
 | 3 | Vue d'orbite | Volume peint, réduit de moitié | 160 à 240 | 230 à 420 | Aucun |
 
-Les distances valent pour un arbre moyen de 2,3 m ; ce sont des tailles à l'écran dans les réglages (`LevelScreens`). Depuis l'orbite, une feuille mesure 2 à 3 pixels.
+Les triangles sont ceux de l'essai actuel, dont les feuilles sont calculées par Unreal : ils servent de budget aux pièces de Blender. Les distances valent pour un arbre moyen de 2,3 m ; ce sont des tailles à l'écran
+dans les réglages (`LevelScreens`). Depuis l'orbite, une feuille mesure 2 à 3 pixels.
 
 ### Les bonnes pratiques retenues
 
@@ -360,7 +392,7 @@ D'après [Nanite Foliage](https://dev.epicgames.com/documentation/unreal-engine/
 | Ombres | Son point fort : les ombres virtuelles sont conçues pour lui, et bien plus chères sans lui | Il faut des niveaux légers et des ombres figées |
 | Vent | Son point faible : d'après Epic, les sommets déplacés lui conviennent mal. Même remède que pour nous : vent coupé à 50 m, ombres figées | Une matière sans vent pour les niveaux lointains |
 | Feuilles séparées | D'après Epic, des feuillages faits de triangles se simplifient mal au loin ; ses voxels y répondent, mais ils sont expérimentaux | Moins de feuilles, plus grandes : la couronne reste pleine |
-| Travail | Un seul modèle par arbre, aucun changement de niveau à cacher | Quatre niveaux, faits par le générateur |
+| Travail | Un seul modèle par arbre, aucun changement de niveau à cacher | Quatre niveaux, faits à l'assemblage |
 
 Ce n'est donc pas une mauvaise idée, c'est une question de mesure. **Nos niveaux restent le choix de départ ; Nanite les remplace s'il est plus rapide à image égale** dans les trois vues. Mêmes arbres,
 même vent, mêmes ombres figées des deux côtés, sinon la comparaison ne vaut rien.
@@ -370,8 +402,9 @@ même vent, mêmes ombres figées des deux côtés, sinon la comparaison ne vaut
 Le code est sur cette branche, mais il date d'avant ces décisions : inutile de lancer `Tools\FoliageTrial.ps1` tout de suite. Il compile le projet, fabrique les modèles, mesure cinq fois trois vues
 à 2 000 animaux, prend vingt captures et affiche un tableau. Le jeu n'en dépend pas : tout est dans `Content/Foliage`, que Git ignore, et se montre avec `evo.FloraSet`.
 
-À changer (lot V1) :
+À changer (lot V2) :
 
+- **Les formes.** Troncs, branches et feuilles y sont calculés par du code : les remplacer par les pièces de Blender. L'assemblage à la graine, les niveaux, la matière, le vent et les scripts de mesure restent.
 - `EvoFloraGenerator::BuildLevels` : les quatre niveaux du tableau, le volume caché léger. `DA_FoliageRecipes` : mêmes seuils à l'écran, 0,24, 0,095 et 0,036.
 - Deux matières par modèle : `M_Foliage` avec vent, puis la même sans déplacement. `UEvoVegetationComponent` ne pose aujourd'hui que la première.
 - Le vent lu dans la simulation, comme décrit plus haut.
@@ -390,22 +423,24 @@ remplacement. **Pas vérifié** : la compilation avec le moteur, le coût, l'ima
 
 ## 9. Reprendre ce travail
 
-Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent des fichiers différents : deux sessions peuvent avancer en même temps.
+Une session par lot, dans l'ordre de chaque série. Après B1, les séries V et A touchent des fichiers différents : deux sessions peuvent avancer en même temps. Sans Unreal, prendre le premier lot qui n'en a pas besoin.
 
 | Fait | Lot | Contenu | Unreal nécessaire |
 |---|---|---|---|
 | [ ] | P1 | Compiler la branche fusionnée, puis vérifier les animations et les portraits (« Premier passage sur le PC », plus bas). À faire avant toute mesure | Oui |
-| [ ] | V1 | Adapter l'essai des arbres à la section 8 : quatre niveaux, vent de la simulation, ombres figées, Nanite à côté | Pour compiler |
-| [ ] | V2 | Mesurer, choisir entre nos niveaux et Nanite, régler, montrer les captures au propriétaire, puis en faire la flore du jeu (`beauty.txt`, `render_check.txt`, `frames_quick.txt`) | Oui |
-| [ ] | A1 | Sonde : 2 000 copies d'une peau simple dont le jeu place les os, avec les nombres de la section 4 (192, 50 et 20). Coût, ombres, niveaux de détail et couleur par animal. Décider de la façon de dessiner | Oui |
-| [ ] | A2 | Transposer `evo_skin.py` : la peau à deux paires de membres avec **tous** les composants du tableau, y compris ceux qui ne sont pas encore essayés ; couleurs actuelles, éteinte par défaut ; `evo.TestSkin` | Pour compiler |
-| [ ] | A3 | Les quatre autres peaux, par le même code : zéro, une, trois et quatre paires | Pour compiler |
-| [ ] | A4 | Pigments, motif de lignée, corne, voile, œil | Pour voir |
-| [ ] | A5 | Poils et écailles de près | Pour voir |
+| [ ] | B1 | Le passage de Blender à Unreal en une seule commande, essayé avec une pièce d'arbre et une pièce d'animal à os. Une pièce retouchée dans Blender arrive dans le jeu avec cette seule commande, et rien n'écrase la retouche | Oui |
+| [ ] | V1 | **Dans Blender** : les pièces des essences déjà dans le jeu, troncs, branches, bouquets de feuilles, buissons, touffes, fleurs. Deux ou trois modèles de chaque, dans le budget de la section 8. Assemblage d'essai, images à l'appui | Non |
+| [ ] | V2 | **Dans Unreal** : assembler les arbres à partir de ces pièces. Adapter l'essai existant à la section 8 : quatre niveaux, vent de la simulation, ombres figées, Nanite à côté | Pour compiler |
+| [ ] | V3 | Mesurer, choisir entre nos niveaux et Nanite, régler, montrer les captures au propriétaire, puis en faire la flore du jeu (`beauty.txt`, `render_check.txt`, `frames_quick.txt`) | Oui |
+| [ ] | A1 | **Dans Blender** : un premier jeu de pièces pour les corps à deux paires de membres, tronc, cou, queue, deux têtes, pattes, mains, sabots, griffes. Raccords communs, os, poids, niveaux de détail. Assemblage d'essai : au moins six animaux différents, sans couture visible, images à l'appui | Non |
+| [ ] | A2 | **Dans Unreal** : assembler ces pièces selon les gènes. Départager Mutable, la fusion et la peau complète avec 2 000 animaux, aux nombres d'os de la section 4 (192, 50 et 20) : coût, ombres, niveaux de détail, couleur par animal, combinaisons vivantes | Oui |
+| [ ] | A3 | Les autres pièces du tableau, y compris celles qui ne sont pas encore essayées ; gestes et proportions dans le jeu, éteint par défaut ; `evo.TestSkin` | Pour compiler |
+| [ ] | A4 | Les corps à zéro, une, trois et quatre paires, avec les mêmes pièces | Pour compiler |
+| [ ] | A5 | Pigments, motif de lignée, corne, voile, œil ; puis poils et écailles de près | Pour voir |
 | [ ] | A6 | Foule, niveaux de détail, ombres et coût ; puis la peau par défaut et le retrait des anciennes pièces ; les portraits de l'interface prennent la même peau | Oui |
-| [ ] | M1 | Sol : textures, sentiers, tapis de mi-hauteur | Oui |
+| [ ] | M1 | Sol : textures, sentiers, tapis de mi-hauteur ; rochers et plantes basses faits dans Blender | Oui |
 | [ ] | M2 | Lumière, ciel, eau | Oui |
-| [ ] | M3 | Biomes un par un, puis saisons, météo et nuit | Oui |
+| [ ] | M3 | Biomes un par un, avec leurs pièces faites dans Blender, puis saisons, météo et nuit | Oui |
 
 ### Premier passage sur le PC (lot P1)
 
@@ -432,10 +467,12 @@ Les résultats sont dans `Saved\Logs\Tools`, les images dans `Saved\Screenshots\
 
 Déjà vérifié hors d'Unreal : une pose ne diffère de celle de `main` que pendant un départ, un arrêt ou une entrée dans l'eau.
 
-**Au début.** Lire `CLAUDE.md`, cette section, puis seulement la section du lot : 8 pour V, 4 pour A, 5 pour M.
+**Au début.** Lire `CLAUDE.md`, cette section, puis seulement la section du lot : 4 pour B1 et A, 8 pour V, 5 pour M.
 
 **Pendant.**
 
+- Les modèles se font dans Blender, jamais par du code d'Unreal. Le fichier `.blend` est la source : aucun script ne réécrit une pièce qui existe.
+- Regarder d'abord ce qu'Unreal fournit, et n'écrire du C++ que si cela ne suffit pas. Dire en une phrase pourquoi.
 - Travailler et pousser sur `claude/dreamy-rubin-0thzgd`. Lire les autres branches si besoin, ne pas les modifier ni les fusionner sans accord.
 - Tout reste éteint par défaut tant que le propriétaire n'a pas vu le résultat et choisi.
 - Sans Unreal : vérifier ce qui peut l'être (formes, calculs, code de la matière), dire ce qui ne l'est pas, et laisser une seule commande à lancer sur le PC.
@@ -445,7 +482,8 @@ Déjà vérifié hors d'Unreal : une pose ne diffère de celle de `main` que pen
 
 ### Notes pour la suite
 
-- 23/12/2026 : la branche d'animation et `main` (interface terminée) sont fusionnées ici. L'animation reste à vérifier sur le PC : lot P1. `main` a aussi une peau continue pour les portraits (`EvoStillBody`), à réutiliser au lot A2.
-- 23/12/2026 : la peau des animaux se conçoit sur cette branche ; l'essai de l'autre branche est retiré. Conception, essai et règles en section 4. A2 peut commencer sans Unreal ; A1 demande le PC.
+- 26/12/2026 : décision du propriétaire, Blender produit les modèles 3D et Unreal les assemble, animaux et arbres. Lots V et A refaits et renumérotés, lot B1 ajouté. Aucun code changé. La peau complète essayée le 23/12
+  devient la solution de repli, et son code le point de départ des pièces.
+- 23/12/2026 : la branche d'animation et `main` (interface terminée) sont fusionnées ici. L'animation reste à vérifier sur le PC : lot P1.
 - 23/12/2026 : plan mis à jour, aucun code changé. Un arbre moyen occupe 0,13 de l'écran à mi-hauteur (36 m) et 0,036 depuis l'orbite : le commentaire de `LevelScreens` dans `EvoFloraRecipes.h` donne des valeurs un
   peu trop fortes.

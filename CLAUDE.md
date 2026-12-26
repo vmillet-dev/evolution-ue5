@@ -348,15 +348,16 @@ Consequences:
   pieces, organs (`Part:<name>`) and `FEvoGaitCurves` on `DA_Visuals_<name>`: button Import From Blender, category
   `Creatures` (`-Force` rewrites the meshes), also run at the end of the Data step and (meshes only) of the Meshes step.
   Rewriting a mesh in place first finishes its asynchronous compilation (`WriteStaticMesh`).
-- Proposals for the 3D overhaul (`Docs/Art/UNIVERS.md`, French: the owner's choices, the look aimed at, the plan by lots; section 9 to take it over. An animal is one
-  continuous generated skin over bones that holds every component, head, limbs, hands, claws, fins, wings, horns: never shapes put together, never a unique model. Trees keep
+- Proposals for the 3D overhaul (`Docs/Art/UNIVERS.md`, French: the owner's choices, the look aimed at, the plan by lots; section 9 to take it over. Owner, 2026-12-26: Blender makes the
+  3D models, Unreal assembles them, animals from their genes and trees from a seed; one command carries them over, nothing by hand, and no script overwrites a piece that exists in a `.blend`. An animal is one
+  continuous skin over bones that holds every component, head, limbs, hands, claws, fins, wings, horns: no visible seam, no shape laid on another, never a unique model. Trees keep
   real leaves with our own levels of detail, Nanite measured beside them; the wind in the leaves reads the simulation's own wind, `GetWind`): `Tools/Art/Blender/univers` builds
   every scene from a seed (`scene_shore.py`, `scene_planet.py`, `scene_biomes.py`, `scene_animals.py`, `scene_elements.py`; `SAVE=` writes the `.blend`
   files kept beside them for the owner: `modeles`, `rive`, `planete`, `biomes`, which a new run overwrites),
   run by `mcp_run.py` in an open Blender (Blender Lab MCP server) or by `headless.py` in the background. `evo_animals.py` reads the body plan formulas of
-  `body_plans.py` and dresses any body in one skin; `evo_flora.py` holds the plants with solid leaves. `evo_skin.py` is the design of the animals' skin (one mesh with every
-  component, made once per number of leg pairs, moved by real bones only): the reference to carry over to Unreal, measured by `headless.py -- scene_skin.py CHECK=1`.
-  Trial of its trees and mid-altitude meadows (section 8 of the note; lot V1 adapts it before it is run), made by Unreal alone: `.\Tools\FoliageTrial.ps1` compiles, builds the category
+  `body_plans.py` and dresses any body in one skin; `evo_flora.py` holds the plants with solid leaves. `evo_skin.py` is the trial of the animals' skin (one mesh with every
+  component, moved by real bones only): where the pieces start from, and how bones are placed from a body; measured by `headless.py -- scene_skin.py CHECK=1`.
+  Trial of its trees and mid-altitude meadows (section 8 of the note; its shapes are computed by Unreal, lot V2 replaces them with the pieces of Blender before it is run): `.\Tools\FoliageTrial.ps1` compiles, builds the category
   `Foliage` (only when named: `EvoFoliageBuilder.cpp`, `/Game/Foliage`, ignored by Git, never read by the game), measures and takes the pictures;
   `evo.FloraSet Leafy|Painted|Nanite|Current` in the console. `EvoFloraGenerator::BuildLevels` gives one model per distance for `M_Foliage` (vertex B = tone of
   a solid leaf); `Build` must keep giving the game's own models bit for bit.

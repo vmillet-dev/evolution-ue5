@@ -1696,17 +1696,19 @@ Demande : garder le côté jouet, les couleurs vives et l'eau en dégradé ; une
 animaux texturés et détaillés, toujours générés. Choix, maquettes Blender, technique, budget et ordre : [Docs/Art/UNIVERS.md](Docs/Art/UNIVERS.md).
 
 - [x] Choix du propriétaire : feuilles et poils de près, volumes peints au loin ; pigments naturels ; motif de lignée sans effet sur la survie ; arbres environ une
-  fois et demie plus grands ; nuit lumineuse ; arbres et mi-hauteur d'abord. Unreal fabrique
-  tout : Blender ne donne que la base des formes, sans export à la main.
+  fois et demie plus grands ; nuit lumineuse ; arbres et mi-hauteur d'abord.
+- [x] Décision du propriétaire (26/12/2026), à la place de « Unreal fabrique tout » : **Blender produit les modèles 3D, Unreal les assemble**, les animaux selon leurs gènes et les arbres avec une
+  graine. Aucun export ni import à la main. Plan et lots refaits en conséquence.
 - [x] Précisions du propriétaire (23/12/2026) : un animal est **une seule peau continue avec tous ses composants dedans** (tête, pattes, mains, griffes, nageoires, ailes,
-  cornes…), plus aucun assemblage de formes, jamais un modèle unique ; les arbres gardent **de vraies feuilles**, avec nos propres niveaux de détail plutôt que
+  cornes…), sans couture visible ni forme posée sur une autre, jamais un modèle unique ; les arbres gardent **de vraies feuilles**, avec nos propres niveaux de détail plutôt que
   la réduction automatique d'Unreal, et Nanite essayé à côté ; **la direction et la force du vent des feuilles viennent des variables de l'environnement** (`GetWind`). Plan, lots et consignes pour reprendre : [UNIVERS.md](Docs/Art/UNIVERS.md), sections 4, 8 et 9.
 - [ ] Lot P1, premier passage sur le PC : compiler la branche où sont fusionnées l'interface terminée et les animations, puis vérifier ces animations en jeu (ressorts, départs, virages, arrêts, coût). *(en cours : fusion
   contrôlée hors d'Unreal, portraits identiques au bit près, poses identiques hors des passages ; commandes et résultats attendus : [UNIVERS.md](Docs/Art/UNIVERS.md), section 9)*
-- [ ] Lots V : arbres à vraies feuilles, vent léger, prairie visible à mi-hauteur, mesurés puis mis dans le jeu. *(en cours : un premier essai est écrit et vérifié hors
-  d'Unreal ; à adapter au plan (lot V1) avant de le lancer sur le PC)*
-- [ ] Lots A : la peau complète des animaux, de la sonde de coût (A1) à la foule (A6). *(en cours : une seule peau conçue et essayée hors d'Unreal sur six corps très
-  différents ; rien n'est encore dans le jeu)*
+- [ ] Lot B1 : le passage de Blender à Unreal en une seule commande.
+- [ ] Lots V : pièces d'arbres dans Blender, assemblage dans Unreal, vraies feuilles, vent léger, prairie visible à mi-hauteur, mesurés puis mis dans le jeu. *(en cours : un premier essai
+  d'assemblage est écrit et vérifié hors d'Unreal, avec des formes calculées ; à adapter aux pièces de Blender (lot V2) avant de le lancer sur le PC)*
+- [ ] Lots A : pièces d'animaux dans Blender, assemblage selon les gènes en une seule peau, jusqu'à la foule (A6). *(en cours : une peau complète essayée dans Blender sur six corps très
+  différents, point de départ des pièces ; rien n'est encore dans le jeu)*
 - [ ] Lots M : sol et mi-hauteur ; lumière, ciel et eau ; biomes, saisons, météo et nuit.
 
 ## Refonte de l'interface (chantier transversal, 12/2026)
