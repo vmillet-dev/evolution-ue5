@@ -4,6 +4,10 @@ Relais d'une session à la suivante : une session neuve par lot, dans l'ordre. C
 
 ## Prochain lot
 
+**D'abord la 7I-1, rythme de vie**, dès que le propriétaire a validé [VIES_ET_APPRENTISSAGE.md](VIES_ET_APPRENTISSAGE.md) (huit décisions,
+section 1) : donner une horloge à chaque paramètre de temps, sans rien changer (`LifePace` 1, banc identique). Lire ses sections 4 à 7
+et 10. Sans validation, passer à la 7F-1 ci-dessous.
+
 **7F-1 — F1 et F2 : organes et lecture des percepts.** La 7E est faite (22/12/2026) : champs, effets, régulation thermique,
 flèches du vent, signature de la régulation sur le corps et leviers du monde (outils, nœuds planétaires, modèle de planète,
 sauvegarde v18). Lire les sections F1 et F2 de l'instruction technique et [PHASE_7_MONDE.md](PHASE_7_MONDE.md) (les champs que
@@ -42,8 +46,12 @@ Le découpage de 7D à 7H est indicatif : l'ajuster après la 7A.
 | [x] | 7E-1 | E1 et E2 : champs, cadence, sauvegarde |
 | [x] | 7E-2 | E3 et E4 : effets, thermorégulation, lecture des cartes |
 | [x] | 7E-3 | E4 : flèches du vent, signature de la régulation, leviers (voie thermique : voir les notes) |
+| [ ] | 7I-1 | Horloges du temps, sans changer une partie ([document](VIES_ET_APPRENTISSAGE.md)) |
+| [ ] | 7I-2 | Vies cinq fois plus longues, rééquilibrage |
+| [ ] | 7I-3 | Ce que voit le joueur : vitesses, famille suivie, âges, défis |
 | [ ] | 7F-1 | F1 et F2 : organes et lecture des percepts |
 | [ ] | 7F-2 | F3 : plus de connaissance directe |
+| [ ] | 7J-1 à 7J-3 | Apprentissage : la règle, le gène, la lecture |
 | [ ] | 7G-1 | G1 et G2 : décisions et « voir comme lui » |
 | [ ] | 7G-2 | G3 : livre et archives individuelles |
 | [ ] | 7H | H1 et H2 : musée commun |

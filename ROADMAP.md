@@ -22,7 +22,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Niveaux de détail de simulation (§16.3) | Aucun tant que les mesures ne l'exigent pas : la simulation ne dépend jamais de la caméra |
 | Architecture C++ (§16.1) | Des dossiers dans le module `evolution`, pas 12 modules |
 | Bénédictions (§7.3) | Sélection artificielle temporaire, coûteuse et affichée ; jamais de mutation choisie |
-| Intelligence et civilisation | En réserve (§17) |
+| Intelligence et civilisation | En réserve (§17), sauf l'apprentissage individuel, qui devient la 7J (27/12/2026) |
 | Diversité génétique (§15.2) | Jamais maintenue artificiellement |
 | Fréquences de mise à jour par système (§16.4) | Pas de système général : la simulation coûte 0,05 à 0,06 ms par pas pour un budget de 9 ms par image. Un système passe à sa propre fréquence (pas fixe, donc déterministe) quand une mesure le montre ; premier cas : les arbres, une fois par seconde |
 | Isolement reproductif (§6) | Sur terrain continu, une seule paire compatible des deux groupes dans la même couche (cases voisines), ou un seul hybride vivant, empêche la séparation. Juger sur les hybrides réels (`MaxHybridShare`) reste une option désactivée : à 2 %, elle triple les spéciations comportementales en 90 min |
@@ -45,6 +45,7 @@ comprendre l'origine. Le joueur agit sur les pressions, jamais sur les résultat
 | Champs du monde (7E-1, 21/12/2026) | Un champ n'est pas un facteur : il ne prend ni place de tolérance ni cause de mort. Les cadences de l'instruction sont des hypothèses : le vent passe à 10 pas et les odeurs à 4 après mesure. Les saisons tournent dès la 7E-1 (ceintures de vent), mais l'inclinaison du soleil (`SeasonTilt`) reste nulle jusqu'à ce que la 7E-2 branche la pousse et la reproduction saisonnières, avec une nouvelle référence de banc |
 | Performance (20/12/2026, après la 7A) | Les optimisations sont reportées à plus tard : les tranches suivantes avancent sans attendre les 144 images/s. L'objectif de la décision 11 (144 images/s, 2 000 individus, ×100) reste la cible de clôture de la phase 7. Chaque tranche mesure son coût (`evo.StepCost`, `frames.txt`) et ne doit pas aggraver les chiffres de la 7A sans le consigner ; `FrameBudgetMs` reste à 9 ms d'ici là |
 | Performance (22/12/2026) | La fluidité passe avant la vitesse : à ×10 et ×100, le jeu vise 144 images/s et la simulation prend le temps qui reste (`TargetFrameRate`). Les plantes et les créatures n'éclairent plus leur entourage par rebond. L'interface reste redessinée à chaque image. Faire tourner la simulation à côté de l'affichage, pour un vrai ×100, est reporté (`Docs/PLAN_FIL_SIMULATION.md`) |
+| Durée de vie et apprentissage (27/12/2026, [Docs/VIES_ET_APPRENTISSAGE.md](Docs/VIES_ET_APPRENTISSAGE.md), **à valider**) | Un herbivore vit 70 s, un quart de journée : même ×1 est le temps de l'espèce. Proposé : un seul réglage, `LifePace` 5 (3 en repli), pour que ×1 soit le temps de l'animal, ×10 celui de sa famille, ×100 celui de l'espèce. Chaque paramètre de temps appartient à une horloge et une seule (corps, gestes, ciel, histoire). La durée de vie se règle avant l'apprentissage, qui en dépend |
 | Interface (22/12/2026, [Docs/INTERFACE.md](Docs/INTERFACE.md)) | Charte « Verre » et HUD « Horizon ». Plus aucun aperçu 2D d'un animal. Échap fige tout ; Espace arrête seulement le temps. Avant un geste, l'interface montre toujours ce qui est en jeu, jamais le résultat. Pas de nom d'animal ni de sauvegardes multiples dans le premier lot. L'image du jeu (« planète-jouet colorée ») ne change pas |
 
 ## Acquis (prototype actuel)
@@ -1631,11 +1632,36 @@ proie.
 **Validation** — Depuis une deuxième partie, retrouver une espèce éteinte de la première, son dernier
 spécimen, sa lignée et les événements de sa planète.
 
+### 7I — Rythme de vie (à faire avant la 7F)
+
+Des vies cinq fois plus longues, pour s'attarder sur un animal à ×1 et sur son espèce à ×100. Conception, inventaire de tous les
+paramètres de temps et rééquilibrage : [Docs/VIES_ET_APPRENTISSAGE.md](Docs/VIES_ET_APPRENTISSAGE.md), sections 2 à 10.
+
+- [ ] Faire valider le document par le propriétaire (huit décisions, section 1).
+- [ ] 7I-1 : une horloge pour chaque paramètre de temps, vérifiée par le validateur, durées en dur passées en données, `LifePace` 1.
+- [ ] 7I-2 : `LifePace` 5 et ses cinq réglages (prix d'un pas, goût du voyage, promenades, rythme et réussite des chasses).
+- [ ] 7I-3 : ce que voit le joueur (vitesses, caméra qui passe au petit, âges, phrases, défis, pouvoirs).
+
+**Validation** — À `LifePace` 1, banc identique bit à bit. À 5, génération par génération sur 60 graines : effectif à ±15 %, aucune
+cause de mort deux fois plus fréquente ni deux fois plus rare, chasseurs vivants au moins aussi souvent, spéciations du même ordre.
+
+### 7J — Apprentissage (entre la 7F et la 7G)
+
+Ce que vit un animal change sa manière d'être, par une seule règle et sans cas particulier. Sections 11 à 17 du même document.
+
+- [ ] 7J-1 : signaux en données, leçon, souvenirs de lieux, sauvegarde ; gène à 0 partout.
+- [ ] 7J-2 : gène `Learning`, son prix, son signe visible, bancs avec témoins.
+- [ ] 7J-3 : ce que la vie lui a appris, sur la fiche et dans le monde.
+
+**Validation** — `evo.TestAdvantage Learning` négatif en monde calme, positif en monde changeant, sur des graines réservées. Aucune
+culture n'est promise : un tabou ne survit pas à ceux qui l'ont vécu.
+
 ### Ordre, dépendances et risques
 
 La chaîne de forme (7A, 7B, 7C, 7D) et la chaîne de monde et de sens (7E, 7F) sont presque
 indépendantes : la 7F n'a besoin de la 7B que pour les emplacements d'organes de la tête. Ordre
-conseillé : 7A, 7B, 7C, 7D, 7E, 7F, 7G, 7H. Inverser les deux chaînes reste possible.
+conseillé : 7A, 7B, 7C, 7D, 7E, 7I, 7F, 7J, 7G, 7H. Inverser les deux chaînes reste possible. Le rythme de vie passe avant les sens :
+les distances de détection et les chasses se règlent une seule fois.
 
 - **Attracteur dominant** : un bipède à mains ne doit pas devenir strictement meilleur partout. Coûts
   réels et rendements décroissants, comme pour la coévolution.
@@ -1825,7 +1851,7 @@ mute de 1 % par naissance) : un témoin reste à faire avant de l'affirmer.
 
 ## Réserve (§17, hors périmètre)
 
-Intelligence et culture, civilisation, réseaux de cavernes, écosystèmes nocturnes complexes,
+Intelligence et culture (hors apprentissage individuel, 7J), civilisation, réseaux de cavernes, écosystèmes nocturnes complexes,
 constructions animales, hibernation, métamorphose.
 
 Issus de la phase 7, hors périmètre : outils et culture (suite possible des mains et de la posture),
