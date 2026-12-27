@@ -26,6 +26,18 @@ namespace EvoFloraGenerator
 {
 	FEvoMeshData Build(const FEvoFloraRecipe& Recipe, const FEvoFloraVariant& Variant);
 
+	/**
+	 * The same model from close up to far away, for M_Foliage: its crown under solid leaves (Recipe.Leaves), under fewer and larger ones, then its bare
+	 * volume, on which the material paints dabs. A recipe without leaves gives the volume alone. On leaves, vertex B holds the tone of each leaf.
+	 */
+	TArray<FEvoMeshData> BuildLevels(const FEvoFloraRecipe& Recipe, const FEvoFloraVariant& Variant);
+
+	/**
+	 * The one texture of M_Foliage, painted by code: it wraps around and covers 40 units of a model (see BuildLevels). R tone of each dab, G inside of the dabs (0 on
+	 * their outline), B grain of the bark (upright), A strokes of the brush.
+	 */
+	void PaintTexture(int32 Size, TArray<FColor>& OutPixels);
+
 	/** Writes a model as an OBJ file with vertex colours (opens in Blender: the archive of the generated models). */
 	bool WriteObj(const FEvoMeshData& Mesh, const FString& Name, const FString& FilePath);
 }

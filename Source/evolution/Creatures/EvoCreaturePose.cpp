@@ -29,15 +29,21 @@ namespace EvoPosesPrivate
 		const bool bGliding;
 		const float MoveRate;
 		const float Progress;
-		/** Turn of this frame around the local up (+ to the left). */
+		/** Turn of this frame around the local up (+ to the right), and what is left of it. */
 		float Turned = 0.f;
+		float ToTurn = 0.f;
 		bool bLayerMove = false;
+		/** In the arms of another. */
+		const bool bCarried;
+		/** Somewhere else since the last frame. */
+		bool bJumped = false;
 
 		FPoser(const FEvoPoseFrame& InFrame, const FEvoCreature& InCreature, const FEvoCreatureLook& InLook, FEvoCreatureMemory& InMemory, FEvoCreaturePose& OutPose, FEvoPoseNeeds& OutNeeds)
 			: Frame(InFrame), Creature(InCreature), Look(InLook), Set(*InLook.Set), Memory(InMemory), Pose(OutPose), Needs(OutNeeds)
 			, bWalking(InCreature.TargetCell != INDEX_NONE), bGliding(InCreature.State == EEvoCreatureState::Gliding)
 			, MoveRate(bWalking ? InFrame.Simulation->GetCreatureMoveRate(InCreature) : 0.f)
 			, Progress(bWalking ? FMath::Min(1.f, InCreature.MoveProgress + MoveRate * InFrame.StepDt * InFrame.Alpha) : 0.f)
+			, bCarried(InCreature.CarrierId != INDEX_NONE)
 		{
 		}
 
@@ -56,7 +62,9 @@ namespace EvoPosesPrivate
 		void ReachAndHold();
 		void ChangeLayer();
 		void LieInArms(const FEvoCreatureMemory& Carrier);
+		void Follow();
 		void Step();
+		void Ease();
 		void ShowHeat();
 	};
 
@@ -65,16 +73,25 @@ namespace EvoPosesPrivate
 		const FEvoStance Stance = Frame.Placement.FindStance(FEvoCreatureWay::Of(Creature, Progress));
 		Pose.Ground = Stance.Ground;
 		Pose.Up = Stance.Up;
+		const FVector Wanted = Stance.Forward;
 		if (Memory.Frame == 0)
 		{
-			Memory.Forward = Stance.Forward;
+			Memory.Forward = Wanted;
 		}
 		// It turns little by little.
-		FVector Smoothed = Memory.Forward - Pose.Up * (Memory.Forward | Pose.Up);
-		Smoothed = FMath::Lerp(Smoothed.GetSafeNormal(), Stance.Forward, Frame.TurnAlpha).GetSafeNormal();
-		const FVector Previous = Memory.Forward;
-		Memory.Forward = Smoothed.IsNearlyZero() ? Stance.Forward : Smoothed;
-		Turned = FMath::Atan2((Previous ^ Memory.Forward) | Pose.Up, Previous | Memory.Forward);
+		if (Frame.bEased)
+		{
+			const FEvoMotionLook& Motion = Set.Skeleton.Motion;
+			Turned = EvoMotion::Turn(Memory.Forward, Wanted, Pose.Up, Frame.TurnSeconds, Motion.MaxTurnRate, Frame.EaseDt, Memory.TurnRate, ToTurn);
+		}
+		else
+		{
+			FVector Smoothed = Memory.Forward - Pose.Up * (Memory.Forward | Pose.Up);
+			Smoothed = FMath::Lerp(Smoothed.GetSafeNormal(), Wanted, Frame.TurnAlpha).GetSafeNormal();
+			const FVector Previous = Memory.Forward;
+			Memory.Forward = Smoothed.IsNearlyZero() ? Wanted : Smoothed;
+			Turned = FMath::Atan2((Previous ^ Memory.Forward) | Pose.Up, Previous | Memory.Forward);
+		}
 		if (bWalking && !Look.bSkeleton)
 		{
 			Memory.WalkPhase += 2.f * PI * Set.StridesPerCell * Creature.Phenotype.Speed * Frame.AnimScale * Frame.DeltaTime;
@@ -192,6 +209,12 @@ namespace EvoPosesPrivate
 		Memory.Forward = Pose.Forward;
 	}
 
+	/** Somewhere else since the last frame (a teleport, a reload, time skipped): nothing of its motion goes on. */
+	void FPoser::Follow()
+	{
+		bJumped = Memory.bHasLastGround && FVector::DistSquared(Pose.Ground, Memory.LastGround) > FMath::Square(2.f * Frame.Placement.Spacing);
+	}
+
 	/** Step cycles advance with the distance really covered: planted feet do not slip. */
 	void FPoser::Step()
 	{
@@ -224,8 +247,6 @@ namespace EvoPosesPrivate
 			Memory.TurnPerCycle = FMath::Lerp(Memory.TurnPerCycle, Turn, 0.2f);
 			Memory.WalkPhase = FMath::Fmod(Memory.WalkPhase, 1024.f);
 		}
-		Memory.LastGround = Pose.Ground;
-		Memory.bHasLastGround = true;
 		// Far away, in the air, the water or a leap the feet follow the cycle: anchors are dropped, set again on a support.
 		if (Pose.bDetail && (Pose.bOnGround || Pose.Support.IsSet()))
 		{
@@ -237,6 +258,43 @@ namespace EvoPosesPrivate
 			DropAnchors();
 		}
 		Pose.TurnPerCycle = Memory.TurnPerCycle;
+		Pose.DeltaTime = Frame.bEased ? Frame.DeltaTime * Frame.AnimScale : 0.f;
+	}
+
+	/** What the animal does now is where its springs go; its pose shows where they are. */
+	void FPoser::Ease()
+	{
+		FEvoMotionInput Motion;
+		Motion.Now.Walk = Pose.WalkAmount;
+		Motion.Now.Eat = Pose.EatAmount;
+		Motion.Now.Swim = Pose.SwimAmount;
+		Motion.Now.Alert = Pose.AlertAmount;
+		Motion.Now.Reach = Pose.ReachAmount;
+		Motion.Now.Hold = Pose.HoldAmount;
+		Motion.Now.Wrestle = Pose.WrestleAmount;
+		Motion.DeltaTime = Frame.EaseDt;
+		// On a path between layers, or in the arms of another, the way it goes and faces is not its own.
+		Motion.bOnPath = bLayerMove || bCarried;
+		if (Motion.bOnPath)
+		{
+			Memory.TurnRate = 0.f;
+		}
+		else
+		{
+			Motion.Turned = Turned;
+			Motion.ToTurn = ToTurn;
+			Motion.TurnPerCycle = Memory.TurnPerCycle;
+		}
+		Motion.bSnap = bJumped || !Needs.bVisible;
+		FEvoPoseAmounts Shown;
+		EvoMotion::Advance(Set.Skeleton.Motion, Motion, Memory.Motion, Shown, Pose.Sway);
+		Pose.WalkAmount = Shown.Walk;
+		Pose.EatAmount = Shown.Eat;
+		Pose.SwimAmount = Shown.Swim;
+		Pose.AlertAmount = Shown.Alert;
+		Pose.ReachAmount = Shown.Reach;
+		Pose.HoldAmount = Shown.Hold;
+		Pose.WrestleAmount = Shown.Wrestle;
 	}
 
 	/** What its regulation of heat does in this cell: the same response the metabolism applies. */
@@ -281,11 +339,18 @@ void EvoPoses::Make(const FEvoPoseFrame& Frame, const FEvoCreature& Creature, co
 	{
 		Poser.LieInArms(*Carrier);
 	}
+	Poser.Follow();
 	if (Look.bSkeleton)
 	{
 		Poser.Step();
 	}
+	Memory.LastGround = Out.Ground;
+	Memory.bHasLastGround = true;
 	Out.WalkPhase = Memory.WalkPhase;
+	if (Frame.bEased)
+	{
+		Poser.Ease();
+	}
 	OutNeeds.bNear = Creature.Id == Frame.FollowedId || FVector::DistSquared(Out.Ground, Frame.Camera) < FMath::Square(Look.Set->BehaviourDistance);
 	if (OutNeeds.bVisible && Frame.bRegulation)
 	{
@@ -293,17 +358,31 @@ void EvoPoses::Make(const FEvoPoseFrame& Frame, const FEvoCreature& Creature, co
 	}
 }
 
-void EvoPoses::MakeGhost(const FEvoPoseFrame& Frame, const FEvoDeathRecord& Record, const FEvoCreatureLook& Look, const FVector& Heading, float Gone, FEvoCreaturePose& Out)
+void EvoPoses::MakeGhost(const FEvoPoseFrame& Frame, const FEvoDeathRecord& Record, const FEvoCreatureLook& Look, float Gone, const FEvoCreatureMemory& Memory, FEvoCreaturePose& Out)
 {
 	const FEvoStance Stance = Frame.Placement.FindStance(FEvoCreatureWay::Of(Record));
 	Out = FEvoCreaturePose();
 	Out.Ground = Stance.Ground;
 	Out.Up = Stance.Up;
-	Out.Forward = Heading.IsNearlyZero() ? Stance.Forward : (Heading - Stance.Up * (Heading | Stance.Up)).GetSafeNormal();
 	Out.GlideAmount = Record.bGliding ? 1.f - Gone : 0.f;
+	Out.Forward = Memory.Forward.IsNearlyZero() ? Stance.Forward : (Memory.Forward - Out.Up * (Memory.Forward | Out.Up)).GetSafeNormal();
 	Out.Time = Frame.RealTime;
 	Out.Growth = FMath::Lerp(Look.Set->NewbornScale, 1.f, Record.GrowthRatio);
 	Out.Fade = 1.f - Gone;
 	Out.Id = Record.CreatureId;
 	Out.Cell = Record.Cell;
+	if (Frame.bEased)
+	{
+		// It leaves what it was doing as it fades, drawn as closely as the frame before.
+		const FEvoMotionState& Last = Memory.Motion;
+		const EEvoHabitatLayer Layer = static_cast<EEvoHabitatLayer>(Record.Layer);
+		Out.WalkPhase = Memory.WalkPhase;
+		Out.WalkAmount = Last.Walk.Value * (1.f - Gone);
+		Out.EatAmount = Last.Eat.Value * (1.f - Gone);
+		Out.AlertAmount = Last.Alert.Value * (1.f - Gone);
+		Out.SwimAmount = Last.Swim.Value;
+		Out.Sway.Head = Last.Head.Value * (1.f - Gone);
+		Out.bDetail = FVector::DistSquared(Out.Ground, Frame.Camera) < FMath::Square(Look.Set->Skeleton.DetailDistance * Frame.Placement.Spacing);
+		Out.bOnGround = Layer == EEvoHabitatLayer::Ground || Layer == EEvoHabitatLayer::Seabed;
+	}
 }

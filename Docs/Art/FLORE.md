@@ -70,6 +70,7 @@ Les maillages réécrits restent à enregistrer, comme toute modification dans l
 | Kelp | — (tiges ondulées, lanières, flotteurs) | Kelp ×3 |
 | Coral | Default (corne de cerf), Brain (dôme à sillons), Wide (table) | Coral ×3 |
 | Spray | — (bouffées d'écume, animées par `M_Spray`) | SprayPuff ×3 |
+| MeadowPatch, FlowerPatch | — (plaques d'herbe et de fleurs pour la mi-hauteur) | Seulement dans l'essai des [arbres à feuilles](#essai) |
 
 Les plantes à nourriture montrent un stock de la simulation : la partie mangée (R = 1) prend la couleur du type,
 pâlit et rapetisse quand le stock baisse. Elles restent sous 700 triangles environ, car elles sont nombreuses.
@@ -180,8 +181,30 @@ Un seul modèle suffit, Unreal se charge du reste :
 - **Nanite** : il remplacerait les LOD pour les modèles pleins. Unreal 5.9 propose aussi un mode « Voxelize » qui
   garde le volume du feuillage au loin. Il n'est pas activé ici : nos modèles comptent 300 à 900 triangles, et le
   gain doit d'abord être mesuré (`evo.Visuals`, `stat unit`).
+- **Arbres à feuilles** : pas de réduction automatique (décision du 23/12/2026). Le générateur fait lui-même un modèle par distance, avec de vraies
+  feuilles et un vent léger qui suivra celui de la simulation. Nanite est mesuré à côté.
 
-## 6. Vérifier
+<a id="essai"></a>
+
+## 6. L'essai des arbres à feuilles
+
+Il prépare la [refonte de l'univers 3D](UNIVERS.md), section 8, qui dit ce qu'il doit devenir et comment le lire. La flore du jeu n'en dépend pas.
+
+| Où | Rôle |
+|---|---|
+| `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons et les mêmes graines que `DA_FloraRecipes`. **Painted** y est coché : chaque modèle sort en trois versions |
+| `Content/Foliage/SM_*` | De près, des feuilles pleines ; plus loin, moins de feuilles, plus grandes ; très loin, un volume peint. `_Painted` : le volume peint seul. `_Nanite` : toutes les feuilles, allégées par Nanite |
+| `Content/Foliage/DA_FloraLeafy`, `DA_FloraPainted`, `DA_FloraNanite` | Trois copies de `DA_Flora`, une par version, avec des arbres une fois et demie plus grands et deux fois moins nombreux, et des plaques d'herbe et de fleurs |
+| `Content/Foliage/M_Foliage`, `T_FoliagePaint` | Leur matière et sa seule texture, peinte par le code |
+
+Une recette y a quelques réglages de plus : **Leaves** (nombre de feuilles), **Leaf Size**, **Leaf Width**, **Sharp Leaves** (aiguilles à deux triangles), et pour
+toute la série **Level Screens** (taille à l'écran où chaque niveau prend le relais) et **Painted Reduction**. Un type de flore a deux réglages de plus, à zéro dans
+le jeu d'aujourd'hui : **Align To Ground** (couché sur la pente) et **Wind Distance** (immobile au-delà).
+
+- `evo.FloraSet Leafy|Painted|Nanite` montre une version dans la partie en cours, `evo.FloraSet` seul rend la flore du jeu.
+- `Evolution.Performances.Arbres` mesure les quatre dans la même partie ([mesurer](../PERFORMANCES.md#mesurer)).
+
+## 7. Vérifier
 
 - **À l'œil.** Lancer une partie, arrêter le temps, puis passer en mode photo (P) : l'interface disparaît. `evo.Camera <altitude> [latitude
   longitude]` pose la caméra, de l'orbite (2) au ras du sol (0,06), et `evo.Sun` met le soleil derrière elle. Regarder une forêt, une

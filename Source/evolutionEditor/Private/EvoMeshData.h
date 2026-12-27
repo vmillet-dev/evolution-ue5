@@ -23,4 +23,9 @@ struct FEvoMeshData
 	 * thin leaves would vanish). Like any other change in the editor, it is left to be saved.
 	 */
 	UStaticMesh* WriteAsset(const FString& PackagePath, bool bLODs) const;
+	/**
+	 * The same from a model for each distance, nearest first, then the last one reduced to each of these shares of its triangles. Screens: size on screen
+	 * under which each of them but the first one shows. bNanite: Nanite thins out the first model by itself.
+	 */
+	static UStaticMesh* WriteAsset(const FString& PackagePath, TConstArrayView<FEvoMeshData> Levels, TConstArrayView<float> Screens, TConstArrayView<float> Reduced, bool bNanite = false);
 };

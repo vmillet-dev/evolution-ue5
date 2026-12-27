@@ -100,8 +100,8 @@ Chaque travail a son fichier dans `Creatures`, et se lit seul :
 |---|---|
 | Un ensemble visuel lu pour le génome du jeu, ses maillages, la taille et la couleur d’un corps | `FEvoCreatureLook` |
 | Où un animal se tient : relief, arbre, eau, chemin d’une case à l’autre | `FEvoCreaturePlacement` |
-| Sa pose, d’après ce que la simulation dit qu’il fait | `EvoPoses` |
-| La pose en instances, la même pour la planète et pour un portrait | `EvoAssembly`, `EvoSkeleton::Build` ; un portrait ajoute `FEvoCreatureStill` et `EvoStillBody` |
+| Sa pose, d’après ce que la simulation dit qu’il fait, et les passages d’une chose à l’autre | `EvoPoses`, `EvoMotion` |
+| La pose en instances, la même pour la planète et pour un portrait ; où était chaque pièce à l’image d’avant | `EvoAssembly`, `EvoSkeleton::Build` en [couches](PLANS_DU_CORPS.md#pose-et-animation), `FEvoDrawChunks` ; un portrait ajoute `FEvoCreatureStill` et `EvoStillBody` |
 | Ce qui l’entoure : acteurs Blueprint, particules, repères | `FEvoCreatureCloseUps`, `FEvoCreatureEffects`, `FEvoCreatureSigns` |
 
 `FEvoSkeletonLook` décrit les mouvements et `M_CreatureSkin` adoucit les raccords. Créer les instances via `UEvoInstancedMeshComponent::Make`.

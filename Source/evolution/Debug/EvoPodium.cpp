@@ -71,7 +71,7 @@ TArray<EvoPodium::FBody> EvoPodium::MakeBodies(const UEvoGenomeConfig& Config)
 	FBody Swimmer = Make(TEXT("Nageur"), 0, { { TEXT("BodyLength"), 0.6f }, { TEXT("TailLength"), 0.8f } }, { { TEXT("Fins"), 1 } });
 	Swimmer.Paths.Append({ EPath::Swim, EPath::Dive, EPath::Surface, EPath::ShoreIn, EPath::ShoreOut });
 	Out.Add(Swimmer);
-	// Phase 7D: a biped balanced by its tail whose forelimbs no longer walk and end in hands (digits, a thumb, a claw).
+	// A biped balanced by its tail whose forelimbs no longer walk and end in hands (digits, a thumb, a claw).
 	FBody Hands = Make(TEXT("Bipède à mains"), 1, { { TEXT("TailLength"), 0.85f }, { TEXT("Proportions"), 0.7f }, { TEXT("Climbing"), 0.6f } });
 	Config.MaterializeBodyGraph(Hands.Genome);
 	{
@@ -92,7 +92,7 @@ TArray<EvoPodium::FBody> EvoPodium::MakeBodies(const UEvoGenomeConfig& Config)
 	Config.Sanitize(Hands.Genome);
 	Hands.Paths.Append({ EPath::Climb, EPath::Descend });
 	Out.Add(Hands);
-	// Phase 7D: a light biped whose free forelimbs carry a wing membrane (flies), and a quadruped with webbed feet (swims).
+	// A light biped whose free forelimbs carry a wing membrane (flies), and a quadruped with webbed feet (swims).
 	FBody Winged = Make(TEXT("Bipède ailé"), 1, { { TEXT("TailLength"), 0.85f }, { TEXT("Proportions"), 0.6f }, { TEXT("Size"), 0.2f } });
 	Config.MaterializeBodyGraph(Winged.Genome);
 	{

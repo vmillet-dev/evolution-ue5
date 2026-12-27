@@ -39,7 +39,9 @@ enum class EEvoFloraGenerator : uint8
 	Sapling			UMETA(ToolTip = "Seedling: broadleaf sprout (Style Needles: a tiny pine)."),
 	Kelp			UMETA(ToolTip = "Wavy kelp stalks with ribbon blades and bladders."),
 	Coral			UMETA(ToolTip = "Coral taking the flower colour (Style Default staghorn, Brain, Wide table)."),
-	Spray			UMETA(ToolTip = "Spray of a breaker: puffs fanning up from the water line (animated by M_Spray).")
+	Spray			UMETA(ToolTip = "Spray of a breaker: puffs fanning up from the water line (animated by M_Spray)."),
+	MeadowPatch		UMETA(ToolTip = "Patch of meadow for mid altitude: clumps of broad blades over a disc (radius 100 units)."),
+	FlowerPatch		UMETA(ToolTip = "Drift of flowers for mid altitude: open heads taking the flower colour (radius 90 units).")
 };
 
 /** Variation of a generator; each generator reads the styles that concern it (see the generator tooltips). */
@@ -66,7 +68,7 @@ struct FEvoFloraVariant
 	EEvoFloraStyle Style = EEvoFloraStyle::Default;
 };
 
-/** A species of model: generated as /Game/Meshes/SM_<Name>, its other variants as SM_<Name>_1, SM_<Name>_2... */
+/** A species of model: generated as SM_<Name> in the folder of its recipes, its other variants as SM_<Name>_1, SM_<Name>_2... */
 USTRUCT()
 struct FEvoFloraRecipe
 {
@@ -78,7 +80,7 @@ struct FEvoFloraRecipe
 	UPROPERTY(EditAnywhere, Category = "Recipe")
 	EEvoFloraGenerator Generator = EEvoFloraGenerator::RoundTree;
 
-	/** One mesh per entry. DA_Flora lists the variants of a flora type (the content builder fills it with every SM_<Name>_k it finds). */
+	/** One mesh per entry. DA_Flora lists the variants of a flora type: a new one is added there. */
 	UPROPERTY(EditAnywhere, Category = "Recipe")
 	TArray<FEvoFloraVariant> Variants;
 
@@ -93,6 +95,22 @@ struct FEvoFloraRecipe
 	/** Two reduced LODs for solid models (leave off for thin blades and fronds: reduction would make them vanish). */
 	UPROPERTY(EditAnywhere, Category = "Recipe")
 	bool bLODs = false;
+
+	/** Solid folded leaves laid on the leafy parts, seen close to the camera only: farther away the bare volume shows, painted (0: no leaves). */
+	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (ClampMin = "0", ClampMax = "3000"))
+	int32 Leaves = 0;
+
+	/** Length of a leaf in units of the model (a tree is about 100 units high). */
+	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (ClampMin = "1", ClampMax = "30", EditCondition = "Leaves > 0"))
+	float LeafSize = 7.5f;
+
+	/** Width of a leaf relative to its length (sprays of needles: about 0.3). */
+	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (ClampMin = "0.1", ClampMax = "1.5", EditCondition = "Leaves > 0"))
+	float LeafWidth = 0.74f;
+
+	/** Two triangles a leaf instead of six: needles, or small leaves in great number. */
+	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (EditCondition = "Leaves > 0"))
+	bool bSharpLeaves = false;
 
 	UPROPERTY(EditAnywhere, Category = "Grass tuft", meta = (EditCondition = "Generator == EEvoFloraGenerator::GrassTuft", EditConditionHides, ClampMin = "1", ClampMax = "80"))
 	int32 Blades = 20;
@@ -111,12 +129,25 @@ struct FEvoFloraRecipe
 	int32 SeedHeads = 0;
 };
 
+/** How the models made for M_Foliage change with distance: one mesh of each model and one flora set (DA_Flora<version>) per version, to compare them in the game. */
+enum class EEvoFoliageVersion : uint8
+{
+	/** Leaves close up, then fewer and larger ones, then the bare volume under painted dabs, then that volume reduced. */
+	Leafy,
+	/** The painted volume at every distance. */
+	Painted,
+	/** Every leaf, thinned out by Nanite. */
+	Nanite,
+	Count
+};
+
 /**
  * The procedural flora models (DA_FloraRecipes, in /Game/Art): edit a recipe, add a
  * variant (a seed) or a species, then press Generate Meshes.
  * Existing meshes are updated in place, so DA_Flora keeps its references; add new variants to DA_Flora. The assets changed are left to be saved.
  * Every generated model is also written as an OBJ with vertex colours to Saved/FloraModels (Blender archive: flora.blend).
  * Editor only: nothing here is cooked into the game, which only reads the meshes through DA_Flora.
+ * DA_FoliageRecipes is a second set, for the trees with leaves of the 3D overhaul (Docs/Art/UNIVERS.md): bPainted.
  */
 UCLASS()
 class UEvoFloraRecipes : public UDataAsset
@@ -127,6 +158,22 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Flora", meta = (TitleProperty = "Name"))
 	TArray<FEvoFloraRecipe> Recipes;
 
+	/** Where the meshes are written. */
+	UPROPERTY(EditAnywhere, Category = "Flora")
+	FString Folder = TEXT("/Game/Meshes");
+
+	/** Models made for M_Foliage (leaves close to the camera, painted volumes farther away), in every version of EEvoFoliageVersion. */
+	UPROPERTY(EditAnywhere, Category = "Flora")
+	bool bPainted = false;
+
+	/** Painted models: size on screen (diameter of the model, share of the view) under which the leaves give way to fewer ones, then to the painted
+	 *  volume, then to that volume reduced to PaintedReduction of its triangles. A tree of the game fills 0.13 at mid altitude, 0.036 from orbit. */
+	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted"))
+	FVector LevelScreens = FVector(0.24, 0.095, 0.035);
+
+	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted", ClampMin = "0.05", ClampMax = "1"))
+	float PaintedReduction = 0.5f;
+
 	/** Regenerates every mesh of the recipes (updates the existing assets) and writes the OBJ archive. */
 	UFUNCTION(CallInEditor, Category = "Flora")
 	void GenerateMeshes();
@@ -134,5 +181,7 @@ public:
 	virtual bool IsEditorOnly() const override { return true; }
 
 private:
-	static FString MeshPath(const FEvoFloraRecipe& Recipe, int32 Variant);
+	FString MeshPath(const FEvoFloraRecipe& Recipe, int32 Variant, EEvoFoliageVersion Version = EEvoFoliageVersion::Leafy) const;
+	/** The versions of one painted model. Returns how many meshes were written. */
+	int32 GeneratePainted(const FEvoFloraRecipe& Recipe, int32 Variant, const FString& ArchiveDir) const;
 };

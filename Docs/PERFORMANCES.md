@@ -29,6 +29,8 @@ La consolidation de fin décembre coûte un peu : 0,013 ms par pas (1,9 %, dans 
 fixes au lieu de l’être à chaque image, et la moitié la décision d’un animal, séparée en perception, jugement et action. Les calculs en flottants
 exacts ne coûtent rien au pas, et 0,06 ms par image près du sol.
 
+La vue de mi-hauteur regarde la mer de cette planète : au-dessus d’une forêt, une image coûte autant que depuis l’orbite (`Arbres`).
+
 | Mesure à 2 000 animaux | Valeur |
 |---|---|
 | Un pas de simulation | 0,70 ms en moyenne (paquet) |
@@ -45,14 +47,16 @@ exacts ne coûtent rien au pas, et 0,06 ms par image près du sol.
 
 1. Fermer les autres programmes et l’éditeur. Mesurer l’ancienne version et la nouvelle **en alternance**, trois fois chacune : une mesure isolée
    varie de 20 % avec l’état de la machine. `git worktree add <dossier> <commit>` pose l’ancienne version à côté du projet, à compiler puis à retirer.
-2. Lancer les tests `Evolution.Performances` ([comment](TESTS.md#lancer)). `Pas`, `Naissance`, `Planete` et `Pages` se jouent dans l’éditeur, `Images` dans
-   le jeu ([commande](TESTS.md#ligne)). Ils posent eux-mêmes la graine, les animaux, les caméras et la vitesse. `Images` compte les animaux à chaque
-   image et refuse un relevé qui s’écarte de 2 000. Les chiffres s’ajoutent à `Saved/Automation/Telemetry/Performances.csv`.
+2. Lancer les tests `Evolution.Performances` ([comment](TESTS.md#lancer)). `Pas`, `Naissance`, `Planete` et `Pages` se jouent dans l’éditeur, `Images`,
+   `Arbres` et `Mouvement` dans le jeu ([commande](TESTS.md#ligne)). Ils posent eux-mêmes la graine, les animaux, les caméras et la vitesse. Ces trois-là comptent les animaux à chaque
+   image et refusent un relevé qui s’écarte de 2 000. Les chiffres s’ajoutent à `Saved/Automation/Telemetry/Performances.csv`.
 3. Pour savoir d’où vient un écart, ouvrir une trace dans **Unreal Insights** : lancer le jeu avec `-trace=cpu,gpu,frame,bookmark` et filtrer les
    minuteurs sur `Evo_`. Chaque système y a son nom, le pas (`Evo_StepTotal`, `Evo_StepCreatures`), l’affichage (`Evo_DrawCreatures`,
    `Evo_ColourTerrain`, `Evo_HUD`) et les sauvegardes (`Evo_WriteMoment`). Le canal `stacksampling` dit quelle fonction coûte dans un système.
 4. Regarder la moyenne, la valeur sous laquelle passent 95 % des images et les pires. Une moyenne juste cache un à-coup.
-5. Vérifier ensuite que la vie n’a pas changé : `Evolution.Regression` ([témoins](TESTS.md#format)).
+5. Pour deux rendus d’une même version, préférer une mesure qui les alterne dans la même partie : `Arbres` compare la flore du jeu à celles de l’[essai](Art/FLORE.md#essai),
+   `Mouvement` les animaux avec et sans leurs ressorts. Le premier cas y revient à la fin : l’écart entre ses deux passages est le bruit.
+6. Vérifier ensuite que la vie n’a pas changé : `Evolution.Regression` ([témoins](TESTS.md#format)).
 
 Ces mesures passent par l’éditeur, qui ajoute ses contrôles et, de loin en loin, une image de 17 ms : le ramasse-miettes, dont 7 ms de Python absentes
 d’un jeu livré. Comparer deux versions reste juste. Pour un chiffre absolu, mesurer un paquet Development, qui contient les tests (Shipping n’en a aucun) :
@@ -81,6 +85,8 @@ Ce qui a compté, et qu’il ne faut pas défaire sans mesurer :
   deux images de 10 à 15 ms de suite. Ses 20 morceaux partent maintenant sur 0,2 s (`ColorRefreshSpread`), et seulement s’ils ont changé.
   Un geste du joueur et un changement de carte s’affichent toujours d’un coup.
 - **Les repas d’un corps sont gardés** (`GetMeals`), et un animal tient dans 1 464 octets : tous passent par les caches du processeur à chaque pas.
+- **Les ressorts des corps et la netteté de leurs pièces** ([d’une chose à l’autre](PLANS_DU_CORPS.md#mouvement)) coûtent au plus 0,15 ms par image : ceux d’un animal
+  au repos ne calculent rien.
 - **Les pages naissent à leur première ouverture.** Le HUD fait 1 074 pièces en 19 à 35 ms, au lieu de 4 929 en 62 à 66 ms.
 
 <a id="decisions"></a>

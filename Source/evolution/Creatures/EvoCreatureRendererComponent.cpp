@@ -20,6 +20,10 @@ namespace EvoCreatureRendererPrivate
 	static TAutoConsoleVariable<int32> FootAnchors(TEXT("evo.FootAnchors"), 1, TEXT("1: planted feet stay where they touched the ground; 0: they follow the step cycle only"));
 	/** Signature of the regulation of heat on the bodies. 0: every body drawn as before it (cost comparison). */
 	static TAutoConsoleVariable<int32> RegulationLook(TEXT("evo.RegulationLook"), 1, TEXT("1: coat, bare skin, raised coat and flushed extremities from the thermal response; 0: off"));
+	/** Springs of the bodies (EvoMotion). 0: every thing an animal does starts and stops at once (comparison). */
+	static TAutoConsoleVariable<int32> EasedPoses(TEXT("evo.EasedPoses"), 1, TEXT("1: animals ease from one thing to the next, head first and tail last in a turn; 0: at once"));
+	/** Motion of the pieces for the temporal anti-aliasing. 0: the engine takes them for still (comparison of the image and of the cost). */
+	static TAutoConsoleVariable<int32> PieceMotion(TEXT("evo.PieceMotion"), 1, TEXT("1: each piece of the animals says where it was last frame, for the anti-aliasing (seen with: show VisualizeMotionBlur); 0: off"));
 
 	/** Shares of the animals handed to the worker threads, more than there are threads so that none waits for the last one. */
 	constexpr int32 MaxChunks = 24;
@@ -82,6 +86,7 @@ void UEvoCreatureRendererComponent::ClearMeshes()
 	}
 	BodyMeshes.Reset();
 	Looks.Reset();
+	Chunks.Forget();
 	Effects.Clear();
 }
 
@@ -313,7 +318,10 @@ void UEvoCreatureRendererComponent::BeginFrame(const AEvoPlanet& Planet, const U
 	Frame.AnimScale = FMath::Min(Clock->GetTimeScale(), 4.f);
 	Frame.RealTime = GetWorld()->GetTimeSeconds();
 	Frame.TurnAlpha = 1.f - FMath::Exp(-TurnSpeed * DeltaTime * FMath::Max(Frame.AnimScale, 0.25f));
+	Frame.TurnSeconds = 1.f / FMath::Max(TurnSpeed, 0.1f);
 	Frame.bRegulation = RegulationLook.GetValueOnGameThread() != 0;
+	Frame.bEased = EasedPoses.GetValueOnGameThread() != 0;
+	Frame.EaseDt = DeltaTime * FMath::Max(Frame.AnimScale, 0.25f);
 }
 
 void UEvoCreatureRendererComponent::GatherLiving()
@@ -417,7 +425,7 @@ void UEvoCreatureRendererComponent::GatherDead(UEvoSimulation& Simulation)
 		Ghost.Record = Record;
 		if (const FEvoCreatureMemory* Memory = Memories.Find(Record.CreatureId))
 		{
-			Ghost.Forward = Memory->Forward;
+			Ghost.Memory = *Memory;
 		}
 		if (Look->bSkeleton && Simulation.GetGenomeConfig())
 		{
@@ -441,7 +449,7 @@ void UEvoCreatureRendererComponent::DrawBodies()
 	const double Start = FPlatformTime::Seconds();
 	// The living then the dead, each chunk in its own buffers.
 	const int32 Total = Items.Num() + Ghosts.Num(), NumChunks = CountChunks(Total);
-	Chunks.Begin(NumChunks + (HeldItems.IsEmpty() ? 0 : 1));
+	Chunks.Begin(NumChunks + (HeldItems.IsEmpty() ? 0 : 1), Frame.Number, PieceMotion.GetValueOnGameThread() != 0);
 	for (FEvoDrawChunk& Chunk : Chunks.Get())
 	{
 		Chunk.Reset(NumBuffers);
@@ -484,7 +492,7 @@ void UEvoCreatureRendererComponent::DrawItem(int32 Index, FEvoDrawChunk& Out) co
 {
 	const FDrawItem& Item = Items[Index];
 	const FEvoCreature& Creature = *Item.Creature;
-	EvoAssembly::Append(*Item.Look, Creature.Genome, Creature.Phenotype.Body, Poses[Index], Frame.Placement, Out);
+	Chunks.Append(*Item.Look, Creature.Genome, Creature.Phenotype.Body, Poses[Index], Frame.Placement, Item.Memory->Pieces, Out);
 	// Where its hand holds a young this frame (the young is drawn after every other animal).
 	if (Out.bLastHeld && Creature.Action.Kind == EEvoActionKind::Young)
 	{
@@ -493,15 +501,16 @@ void UEvoCreatureRendererComponent::DrawItem(int32 Index, FEvoDrawChunk& Out) co
 	}
 }
 
-void UEvoCreatureRendererComponent::DrawGhost(const FGhost& Ghost, FEvoDrawChunk& Out) const
+void UEvoCreatureRendererComponent::DrawGhost(FGhost& Ghost, FEvoDrawChunk& Out) const
 {
 	const FEvoCreatureLook& Look = Looks[Ghost.Record.Archetype];
 	FEvoCreaturePose Pose;
-	EvoPoses::MakeGhost(Frame, Ghost.Record, Look, Ghost.Forward, Ghost.Age / FMath::Max(DeathFadeDuration, 0.05f), Pose);
-	if (Frame.IsAboveHorizon(Pose.Ground))
+	EvoPoses::MakeGhost(Frame, Ghost.Record, Look, Ghost.Age / FMath::Max(DeathFadeDuration, 0.05f), Ghost.Memory, Pose);
+	if (!Frame.IsAboveHorizon(Pose.Ground))
 	{
-		EvoAssembly::Append(Look, Ghost.Record.Genome, Ghost.Body, Pose, Frame.Placement, Out);
+		return;
 	}
+	Chunks.Append(Look, Ghost.Record.Genome, Ghost.Body, Pose, Frame.Placement, Ghost.Memory.Pieces, Out);
 }
 
 void UEvoCreatureRendererComponent::ShowActions(UEvoSimulation& Simulation)

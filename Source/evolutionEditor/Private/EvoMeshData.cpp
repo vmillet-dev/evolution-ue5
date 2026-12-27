@@ -38,25 +38,10 @@ void FEvoMeshData::AddTriangle(const FVector3f& A, const FVector3f& B, const FVe
 	Colors.Append({ Color, Color, Color });
 }
 
-UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, bool bLODs) const
+/** Triangles one after the other to the engine's editable mesh, all in one material slot. */
+static void DescribeMesh(const FEvoMeshData& Data, FMeshDescription& Description)
 {
-	const FString Name = FPackageName::GetShortName(PackagePath);
-	UStaticMesh* Mesh = FPackageName::DoesPackageExist(PackagePath) ? LoadObject<UStaticMesh>(nullptr, *(PackagePath + TEXT(".") + Name)) : nullptr;
-	if (Mesh)
-	{
-		// A mesh just loaded may still be compiling in the background: that is finished first.
-		FStaticMeshCompilingManager::Get().FinishCompilation({ Mesh });
-		Mesh->Modify();
-		Mesh->SetNumSourceModels(0);
-		Mesh->GetStaticMaterials().Reset();
-	}
-	else
-	{
-		Mesh = NewObject<UStaticMesh>(CreatePackage(*PackagePath), *Name, RF_Public | RF_Standalone);
-		FAssetRegistryModule::AssetCreated(Mesh);
-	}
-
-	FMeshDescription Description;
+	const auto& [Positions, Normals, UVs, Colors] = Data;
 	FStaticMeshAttributes Attributes(Description);
 	Attributes.Register();
 
@@ -103,36 +88,71 @@ UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, bool bLODs) co
 		const FVertexInstanceID Triangle[3] = { Instances[Index], Instances[Index + 1], Instances[Index + 2] };
 		Description.CreateTriangle(Group, MakeArrayView(Triangle, 3));
 	}
+}
+
+UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, bool bLODs) const
+{
+	// Detailed models (trees, rocks...) get two lighter LODs, reduced automatically, for the many small instances far away.
+	const float Screens[] = { 0.1f, 0.035f }, Reduced[] = { 0.45f, 0.2f };
+	const int32 Lighter = bLODs && Positions.Num() / 3 >= 240 ? 2 : 0;
+	return WriteAsset(PackagePath, MakeArrayView(this, 1), MakeArrayView(Screens, Lighter), MakeArrayView(Reduced, Lighter));
+}
+
+UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, TConstArrayView<FEvoMeshData> Levels, TConstArrayView<float> Screens, TConstArrayView<float> Reduced, bool bNanite)
+{
+	const FString Name = FPackageName::GetShortName(PackagePath);
+	UStaticMesh* Mesh = FPackageName::DoesPackageExist(PackagePath) ? LoadObject<UStaticMesh>(nullptr, *(PackagePath + TEXT(".") + Name)) : nullptr;
+	if (Mesh)
+	{
+		// A mesh just loaded may still be compiling in the background: that is finished first.
+		FStaticMeshCompilingManager::Get().FinishCompilation({ Mesh });
+		Mesh->Modify();
+		Mesh->SetNumSourceModels(0);
+		Mesh->GetStaticMaterials().Reset();
+	}
+	else
+	{
+		Mesh = NewObject<UStaticMesh>(CreatePackage(*PackagePath), *Name, RF_Public | RF_Standalone);
+		FAssetRegistryModule::AssetCreated(Mesh);
+	}
 
 	Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr, TEXT("Default"), TEXT("Default")));
-	FStaticMeshSourceModel& SourceModel = Mesh->AddSourceModel();
-	SourceModel.BuildSettings.bRecomputeNormals = false;
-	SourceModel.BuildSettings.bRecomputeTangents = true;
-	SourceModel.BuildSettings.bUseMikkTSpace = true;
-	SourceModel.BuildSettings.bGenerateLightmapUVs = false;
-	SourceModel.BuildSettings.bRemoveDegenerates = false;
-	SourceModel.BuildSettings.bUseFullPrecisionUVs = false;
-
-	const FMeshBuildSettings BuildSettings = SourceModel.BuildSettings;
-	FMeshDescription* ModelDescription = Mesh->CreateMeshDescription(0);
-	*ModelDescription = MoveTemp(Description);
-	Mesh->CommitMeshDescription(0);
-
-	// Detailed models (trees, rocks...) get two lighter LODs, reduced automatically, for the many small instances far away.
-	if (bLODs && VertexCount / 3 >= 240)
+	FMeshBuildSettings BuildSettings;
+	for (int32 Level = 0; Level < Levels.Num(); ++Level)
 	{
-		const float Percent[] = { 0.45f, 0.2f };
-		const float Screen[] = { 0.1f, 0.035f };
-		for (int32 Lod = 0; Lod < 2; ++Lod)
-		{
-			FStaticMeshSourceModel& Model = Mesh->AddSourceModel();
-			Model.BuildSettings = BuildSettings;
-			Model.ReductionSettings.PercentTriangles = Percent[Lod];
-			Model.ReductionSettings.PercentVertices = Percent[Lod];
-			Model.ScreenSize.Default = Screen[Lod];
-		}
+		FStaticMeshSourceModel& SourceModel = Mesh->AddSourceModel();
+		SourceModel.BuildSettings.bRecomputeNormals = false;
+		SourceModel.BuildSettings.bRecomputeTangents = true;
+		SourceModel.BuildSettings.bUseMikkTSpace = true;
+		SourceModel.BuildSettings.bGenerateLightmapUVs = false;
+		SourceModel.BuildSettings.bRemoveDegenerates = false;
+		SourceModel.BuildSettings.bUseFullPrecisionUVs = false;
+		BuildSettings = SourceModel.BuildSettings;
+		FMeshDescription Description;
+		DescribeMesh(Levels[Level], Description);
+		FMeshDescription* ModelDescription = Mesh->CreateMeshDescription(Level);
+		*ModelDescription = MoveTemp(Description);
+		Mesh->CommitMeshDescription(Level);
+	}
+	for (const float Share : Reduced)
+	{
+		FStaticMeshSourceModel& Model = Mesh->AddSourceModel();
+		Model.BuildSettings = BuildSettings;
+		Model.ReductionSettings.PercentTriangles = Share;
+		Model.ReductionSettings.PercentVertices = Share;
+		Model.ReductionSettings.BaseLODModel = Levels.Num() - 1;
+	}
+	if (Mesh->GetNumSourceModels() > 1)
+	{
 		Mesh->SetAutoComputeLODScreenSize(false);
 		Mesh->GetSourceModel(0).ScreenSize.Default = 1.f;
+		for (int32 Lod = 1; Lod < Mesh->GetNumSourceModels(); ++Lod) { Mesh->GetSourceModel(Lod).ScreenSize.Default = Screens[Lod - 1]; }
+	}
+	if (bNanite)
+	{
+		// Leaves keep covering as much of the crown when Nanite removes some of them.
+		Mesh->GetNaniteSettings().bEnabled = true;
+		Mesh->GetNaniteSettings().ShapePreservation = ENaniteShapePreservation::PreserveArea;
 	}
 	Mesh->SetLightMapCoordinateIndex(0);
 	Mesh->Build(false);

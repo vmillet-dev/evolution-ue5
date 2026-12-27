@@ -33,7 +33,7 @@ qu’un test y a touché.
 | `Evolution.Rapide` | Calculs, mots, données du jeu, chartes, dépendances au moteur | secondes |
 | `Evolution.Genetique` | Hérédité, corps, membres, ce que chaque caractère apporte et coûte | secondes |
 | `Evolution.Environnement` | Champs, chaleur, effets du milieu | secondes |
-| `Evolution.Creatures` | Gestes, poses, démarches | secondes |
+| `Evolution.Creatures` | Gestes, poses, démarches, passages d’une chose à l’autre sans à-coup | secondes |
 | `Evolution.Simulation` | Milieux, mémoire du monde, membres libres | 20 s |
 | `Evolution.Sauvegardes` | Reprise à l’identique, anciennes versions, planètes gardées, disque plein ou fichier abîmé | 20 s |
 | `Evolution.Gameplay` | Outils, prodiges, objectifs, recherche, annonces, défis, fins de partie | 35 s |
@@ -169,7 +169,8 @@ chiffres dans le résultat du test et dans `Saved/Automation/Telemetry`.
 
 `Evolution.Performances` chronomètre le pas de simulation, une naissance, l’ouverture d’une planète et des pages. Un test n’y échoue que pour
 un dépassement franc : un pas deux fois plus cher, une image sous 144 par seconde. Pour un vrai verdict, comparer deux versions sur la même
-machine en suivant [le guide des performances](PERFORMANCES.md#mesurer).
+machine en suivant [le guide des performances](PERFORMANCES.md#mesurer). `Arbres` et `Mouvement` comparent des rendus dans une même partie : ils n’ont
+pas de seuil et ne servent qu’à choisir.
 
 Les chiffres partent dans `Saved/Automation/Telemetry/<nom>.csv`. Le moteur y écrit de l’ASCII séparé par des virgules : ni accent ni
 virgule dans les noms des mesures.
@@ -189,8 +190,8 @@ $espace = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("evolution-e
 `Saved/Automation/Rapport/index.html` se lit dans un navigateur. Avec `-nullrhi`, les tests à l’écran sont laissés de côté. Pour les jouer,
 remplacer cette option par `-RenderOffscreen` : aucune fenêtre ne s’ouvre, et ils ne voient ni votre souris ni votre clavier. Pour les tests longs, écrire `Automation SetFilter All;RunTests Evolution.Regression;Quit`.
 
-`Evolution.Performances.Images` mesure le jeu, pas l’éditeur, et y joue une vraie partie. Sans `-UserDir`, ou si le dossier contient déjà
-une partie, le test échoue avant de jouer :
+`Evolution.Performances.Images`, `Arbres` et `Mouvement` mesurent le jeu, pas l’éditeur, et y jouent une vraie partie. Sans `-UserDir`, ou si le
+dossier contient déjà une partie, le test échoue avant de jouer :
 
 ```powershell
 $espace = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("evolution-mesure-" + [guid]::NewGuid()))).FullName

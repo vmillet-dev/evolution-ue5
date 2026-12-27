@@ -1,4 +1,4 @@
-// Evolution — places the camera and the sun for a picture, and tells what the living world draws and what it costs.
+// Evolution — places the camera and the sun for a picture, shows another flora, and tells what the living world draws and what it costs.
 
 #include "Core/EvoTypes.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
@@ -16,6 +16,9 @@
 #include "Planet/EvoVegetationComponent.h"
 #include "UI/EvoHerdSubsystem.h"
 #include "UI/EvoPortraitSubsystem.h"
+#if WITH_EDITOR
+#include "AssetCompilingManager.h"
+#endif
 
 #if !UE_BUILD_SHIPPING
 namespace EvoViewCommands
@@ -81,6 +84,28 @@ namespace EvoViewCommands
 		}
 	}
 
+	static void ShowFlora(const TArray<FString>& Args, UWorld* World)
+	{
+		const TActorIterator<AEvoPlanet> Planet(World);
+		UEvoVegetationComponent* Plants = Planet ? Planet->GetVegetation() : nullptr;
+		if (!Plants) { return; }
+		const FString Name = Args.IsEmpty() ? FString() : Args[0];
+		// Without a name: the one of the planet's Blueprint.
+		UEvoFloraSet* Flora = Name.IsEmpty() ? CastChecked<UEvoVegetationComponent>(Plants->GetArchetype())->Flora.Get()
+			: LoadObject<UEvoFloraSet>(nullptr, *FString::Printf(TEXT("/Game/Foliage/DA_Flora%s.DA_Flora%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!Flora)
+		{
+			UE_LOG(LogEvolution, Warning, TEXT("evo.FloraSet: no flora of that name in /Game/Foliage: %s"), *Name);
+			return;
+		}
+		Plants->SetFlora(Flora);
+#if WITH_EDITOR
+		// Its models and materials are ready before the first picture.
+		FAssetCompilingManager::Get().FinishAllCompilation();
+#endif
+		UE_LOG(LogEvolution, Display, TEXT("evo.FloraSet: %s, %d types of plants"), *Flora->GetPathName(), Flora->Types.Num());
+	}
+
 	static void ClearPortraits(UWorld* World)
 	{
 		if (auto* Portraits = World ? World->GetSubsystem<UEvoPortraitSubsystem>() : nullptr) { Portraits->Clear(); }
@@ -90,6 +115,8 @@ namespace EvoViewCommands
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&PlaceCamera));
 	static FAutoConsoleCommandWithWorldAndArgs SunCommand(TEXT("evo.Sun"), TEXT("evo.Sun [latitude longitude]: turns the sun towards that point; without one, behind the camera. While the time is stopped: it goes on with the time"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&PlaceSun));
+	static FAutoConsoleCommandWithWorldAndArgs FloraCommand(TEXT("evo.FloraSet"), TEXT("evo.FloraSet [Leafy|Painted|Nanite]: shows another flora on this planet, to compare it with that of the game (sets of /Game/Foliage, Docs/Art/UNIVERS.md); without a name, that of the game. Changes the look only"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&ShowFlora));
 	static FAutoConsoleCommandWithWorld VisualsCommand(TEXT("evo.Visuals"), TEXT("evo.Visuals: plants, ground cover, particles, animals, herds and portraits drawn now, and the time each took"), FConsoleCommandWithWorldDelegate::CreateStatic(&Visuals));
 	static FAutoConsoleCommandWithWorld PortraitsCommand(TEXT("evo.ClearPortraits"), TEXT("evo.ClearPortraits: takes every picture of an animal again, after a change in the style or in the bodies"), FConsoleCommandWithWorldDelegate::CreateStatic(&ClearPortraits));
 }

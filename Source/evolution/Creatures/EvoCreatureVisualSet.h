@@ -383,6 +383,242 @@ struct EVOLUTION_API FEvoLayerMoveLook
 };
 
 /**
+ * How a body passes from one thing to the next, and what it keeps of its own motion: in a pose nothing starts or stops at once. The springs are
+ * the engine's (FMath::CriticallyDampedSmoothing, FMath::SpringDamper); the renderer keeps their state for every animal (EvoMotion).
+ * Times in seconds, 0: at once. Rendering only; evo.EasedPoses 0 shows the animals without any of it.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoMotionLook
+{
+	GENERATED_BODY()
+
+	// --- From one thing to the next ---
+	/** Setting off and stopping. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Passing", meta = (ClampMin = "0"))
+	float WalkSeconds = 0.2f;
+
+	/** The neck going down to eat and back up. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Passing", meta = (ClampMin = "0"))
+	float EatSeconds = 0.35f;
+
+	/** The head going up at an alarm. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Passing", meta = (ClampMin = "0"))
+	float AlertSeconds = 0.12f;
+
+	/** Starting to float and standing up again, away from the paths between layers (they have their own). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Passing", meta = (ClampMin = "0"))
+	float SwimSeconds = 0.3f;
+
+	/** Free limbs reaching, holding, letting go, pushing. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Passing", meta = (ClampMin = "0"))
+	float LimbSeconds = 0.1f;
+
+	/** A foot in the air when the animal stops is put down in this time. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Passing", meta = (ClampMin = "0.05"))
+	float SettleSeconds = 0.25f;
+
+	// --- Weight ---
+	/** Degrees the nose rises while the animal sets off, and dips while it stops. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight")
+	float StartPitch = 4.f;
+
+	/** Degrees the back leans into a turn of one radian per step cycle. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight")
+	float TurnLean = 5.f;
+
+	/** Fastest the body turns, in radians per second (0: as fast as the turn is long): a half-turn is not done in the time of a step aside. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0"))
+	float MaxTurnRate = 7.f;
+
+	/** The head turns before the body: share of the turn still to come it already looks along, and how fast it gets there. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0", ClampMax = "1"))
+	float HeadLead = 0.5f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0"))
+	float HeadSeconds = 0.15f;
+
+	/** The tail turns after the body: share of a turn it leaves behind, how many times a second it would swing on its own, how soon that dies out (1: no swing back). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0", ClampMax = "1"))
+	float TailDrag = 0.8f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0"))
+	float TailRate = 1.2f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0", ClampMax = "2"))
+	float TailDamping = 0.4f;
+
+	/** Most the head and the tail bend this way (radians). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0", ClampMax = "1.5"))
+	float MaxBend = 0.8f;
+};
+
+/**
+ * The gestures every body has, in numbers: what the neck, the tail and the free limbs do while the animal looks around, eats,
+ * watches, takes, holds, climbs or flies. Angles in radians, rates in radians per second of real time. Hands and wings: points
+ * in limb lengths from the shoulder, X ahead, Y away from the body, Z up (the other hand mirrors them). Gestures of your own:
+ * FEvoSkeletonLook::AddedGestures.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoGestureLook
+{
+	GENERATED_BODY()
+
+	// --- Neck and head ---
+	/** Looking around while it stands: how far the neck turns each way, and how fast. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Neck and head")
+	float LookAround = 0.3f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Neck and head")
+	float LookAroundRate = 0.6f;
+
+	/** Neck above the line of the trunk when nothing happens, and what a long neck adds to it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Neck and head")
+	float NeckRaise = 0.62f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Neck and head")
+	float LongNeckRaise = 0.25f;
+
+	/** Tilt of the head when nothing happens (negative: nose down). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Neck and head")
+	float HeadTilt = -0.15f;
+
+	/** Alarmed: how much higher the neck and the nose go. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Neck and head")
+	float AlertRaise = 0.35f;
+
+	/** Eating from the ground: how far down the neck stays (0 raised, 1 at the ground), how much it nibbles around it, and how fast. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Neck and head", meta = (ClampMin = "0", ClampMax = "1"))
+	float GrazeDepth = 0.75f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Neck and head", meta = (ClampMin = "0", ClampMax = "1"))
+	float GrazeNibble = 0.25f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Neck and head", meta = (ClampMin = "0"))
+	float GrazeRate = 6.5f;
+	/** Nose turned down while the neck is at the ground. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Neck and head")
+	float GrazeHeadDip = 0.75f;
+
+	/** Front of a crawling body held off the ground, in girths: always, and more when alarmed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Neck and head", meta = (ClampMin = "0"))
+	float CrawlRaise = 0.35f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Neck and head", meta = (ClampMin = "0"))
+	float CrawlAlertRaise = 0.3f;
+
+	// --- Tail ---
+	/** Slope of the tail at its root (X) and how much it comes back up towards its tip (Y); then the same for a biped, which holds it out as a counterweight. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tail")
+	FVector2D TailSlope = FVector2D(-0.45f, 0.6f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tail")
+	FVector2D BipedTailSlope = FVector2D(-0.12f, 0.1f);
+	/** Swings per second of a tail while the animal stands (walking, it swings with the steps). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tail", meta = (ClampMin = "0"))
+	float TailIdleRate = 0.127f;
+
+	// --- Hands ---
+	/** A hand at rest hangs this way. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands")
+	FVector HandRest = FVector(0.45f, 0.35f, -0.75f);
+	/** Where a hand goes: to a stock on the ground, to one at the tips of the branches, with a load against the chest, pushing in a wrestle. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands")
+	FVector GraspLow = FVector(0.75f, 0.1f, -0.6f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands")
+	FVector GraspHigh = FVector(0.6f, 0.15f, 0.7f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands")
+	FVector HoldAt = FVector(0.5f, 0.12f, -0.05f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands")
+	FVector PushAt = FVector(0.95f, 0.35f, 0.15f);
+	/** Eating by hand: where it picks (then it rises to the mouth, one hand after the other), and how fast. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands")
+	FVector PickAt = FVector(0.6f, 0.25f, -0.6f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
+	float FeedRate = 2.4f;
+	/** How far the second hand goes with the first: reaching (X), holding (Y). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands")
+	FVector2D HelpingHand = FVector2D(0.5f, 0.6f);
+	/** Hand over hand up a trunk: from the nearest hold (X), how much further the next one is (Y). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands")
+	FVector2D ClimbReach = FVector2D(0.35f, 0.5f);
+
+	// --- Wings and fins ---
+	/** A wing folded along the flank, open in the air, and how far it beats up and down in powered flight (rate: WingBeatRate). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins")
+	FVector WingFolded = FVector(-0.9f, 0.35f, -0.25f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins")
+	FVector WingOpen = FVector(-0.15f, 1.f, 0.f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins")
+	float WingBeat = 0.55f;
+	/** Webbed limbs rowing: how far back and forth, and how fast. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins")
+	float RowStroke = 0.6f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0"))
+	float RowRate = 3.2f;
+};
+
+/** What the animal is doing while an added gesture plays. */
+UENUM(BlueprintType)
+enum class EEvoGestureCue : uint8
+{
+	/** Standing with nothing to do. */
+	Idle,
+	Walk,
+	Eat,
+	/** Head up after an attack on the group. */
+	Alert,
+	Swim,
+	Glide,
+	/** Arms locked with a rival. */
+	Wrestle,
+	Always
+};
+
+/**
+ * A gesture made of curves, added to the posture while the animal does something: a shake of the head, a tail that chases flies,
+ * a stretch. Nothing to compile: add one to a visual set, choose when it plays, draw the curves it needs. Curves run from 0 to 1
+ * over the gesture; one without keys moves nothing; start and end them at 0 when the gesture is not a loop. Near the camera only.
+ */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoGesture
+{
+	GENERATED_BODY()
+
+	/** For whoever reads the list. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gesture")
+	FName Name;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gesture")
+	bool bEnabled = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gesture")
+	EEvoGestureCue Cue = EEvoGestureCue::Idle;
+
+	/** How long it lasts, in seconds, and how long from the start of one to the start of the next (shorter than it lasts: in a loop). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gesture", meta = (ClampMin = "0.05"))
+	float Seconds = 1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gesture", meta = (ClampMin = "0"))
+	float Every = 0.f;
+
+	/** How much of it is played (1: as drawn). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gesture")
+	float Weight = 1.f;
+
+	/** Neck and head, in degrees: up, and to the right. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Curves")
+	FRuntimeFloatCurve NeckPitch;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Curves")
+	FRuntimeFloatCurve NeckYaw;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Curves")
+	FRuntimeFloatCurve HeadPitch;
+
+	/** Trunk: nose up and back leaning to the right, in degrees; raised, in leg lengths (the feet stay where they are). Bodies on legs only. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Curves")
+	FRuntimeFloatCurve TrunkPitch;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Curves")
+	FRuntimeFloatCurve TrunkRoll;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Curves")
+	FRuntimeFloatCurve TrunkLift;
+
+	/** Tail, in degrees at its tip: up (bodies on legs), and to the right. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Curves")
+	FRuntimeFloatCurve TailPitch;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Curves")
+	FRuntimeFloatCurve TailYaw;
+};
+
+/**
  * Body assembled from the phenotype's body plan (FEvoBodyPlan) instead of fixed parts: a continuous spine of
  * overlapping beads (tail, trunk, neck), a head, legs of two segments whose feet are set on the rendered ground
  * (two-bone IK), procedural gaits (diagonal pairs, tripods, waves of legs), whole-body undulation of long bodies,
@@ -550,6 +786,19 @@ struct EVOLUTION_API FEvoSkeletonLook
 	/** Paths of the moves between habitat layers (climb, leap, burrow, flight, dive, shore). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
 	FEvoLayerMoveLook LayerMoves;
+
+	/** How the body passes from one thing to the next (setting off, eating, watching), and what it keeps of its motion (head, tail, lean). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Motion")
+	FEvoMotionLook Motion;
+
+	// --- Gestures ---
+	/** What the neck, the tail and the free limbs do while the animal looks around, eats, watches, takes, holds, climbs or flies. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gestures")
+	FEvoGestureLook Gestures;
+
+	/** Gestures made of curves, added to the ones above. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gestures", meta = (TitleProperty = "Name"))
+	TArray<FEvoGesture> AddedGestures;
 
 	// --- Shades (times the lineage colour) ---
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")

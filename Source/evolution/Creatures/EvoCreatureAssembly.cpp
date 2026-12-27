@@ -116,10 +116,11 @@ namespace EvoAssemblyPrivate
 		In.HeadScale = Look.GetHeadScale(Genome);
 		// Insulation of the coat, raised in the cold: the girth of the trunk, never its length.
 		In.TrunkScale = Look.GetTrunkScale(Genome) * FVector(1.f, Girth, Girth);
+		In.Sway = Pose.Sway;
 		return In;
 	}
 
-	/** Near the camera, its feet and its spine follow what it stands on, and stay planted where they touched it. */
+	/** Near the camera, its feet and its spine follow what it stands on. */
 	void SetOnGround(FEvoSkeletonInput& In, const FEvoCreaturePose& Pose, const FTransform& BodyToPlanet, float Ceiling, const AEvoPlanet& Planet)
 	{
 		if (Pose.Support.IsSet())
@@ -141,9 +142,6 @@ namespace EvoAssemblyPrivate
 				return Rotation.UnrotateVector(Dir * Radius - Origin).Z;
 			};
 		}
-		In.Anchors = Pose.Anchors;
-		In.BodyToWorld = BodyToPlanet;
-		In.TurnPerCycle = Pose.TurnPerCycle;
 	}
 
 	/** The body plan assembled and posed; its trunk, head and tail are the frames parts ride on. */
@@ -388,6 +386,11 @@ void EvoAssembly::Append(const FEvoCreatureLook& Look, const FEvoGenome& Genome,
 		{
 			++Out.Detailed;
 			SetOnGround(In, Pose, BodyToPlanet, Motion.LegLength + Motion.Scale, *Planet);
+			// Feet planted where they touched the relief, in the frame of the planet.
+			In.Anchors = Pose.Anchors;
+			In.BodyToWorld = BodyToPlanet;
+			In.TurnPerCycle = Pose.TurnPerCycle;
+			In.DeltaTime = Pose.DeltaTime;
 		}
 		AppendSkeleton(Look, Pose, Coat, In, BodyToPlanet, Out, Bones);
 	}
@@ -402,20 +405,73 @@ void FEvoDrawChunk::Reset(int32 NumBuffers)
 	for (FEvoInstanceBuffer& Buffer : Buffers)
 	{
 		Buffer.Instances.Reset();
+		Buffer.Previous.Reset();
 		Buffer.Data.Reset();
 	}
+	Ranges.Reset();
+	Stands.Reset();
 	Drawn = Detailed = Beads = 0;
 	BuildCycles = 0;
 	bLastHeld = false;
 }
 
-void FEvoDrawChunks::Begin(int32 Count)
+void FEvoDrawChunks::Begin(int32 Count, uint32 InFrame, bool bInMotion)
 {
+	Swap(Chunks, Before);
 	Used = Count;
+	Frame = InFrame;
+	bMotion = bInMotion;
 	if (Chunks.Num() < Used)
 	{
 		Chunks.SetNum(Used);
 	}
+	for (int32 Index = 0; Index < Used; ++Index)
+	{
+		Chunks[Index].Index = Index;
+	}
+}
+
+void FEvoDrawChunks::Append(const FEvoCreatureLook& Look, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FEvoCreaturePose& Pose, const FEvoCreaturePlacement& Placement, FEvoPieceTrace& Trace, FEvoDrawChunk& Out) const
+{
+	if (!bMotion)
+	{
+		EvoAssembly::Append(Look, Genome, Body, Pose, Placement, Out);
+		return;
+	}
+	const int32 NumMeshes = Look.CountBuffers(), First = Out.Ranges.Num();
+	for (int32 Mesh = 0; Mesh < NumMeshes; ++Mesh)
+	{
+		Out.Ranges.Add(Out.Buffers[Look.FirstBuffer + Mesh].Instances.Num());
+	}
+	EvoAssembly::Append(Look, Genome, Body, Pose, Placement, Out);
+
+	const FMatrix Stand = FTransform(FRotationMatrix::MakeFromXZ(Pose.Forward, Pose.Up).ToQuat(), Pose.Ground).ToMatrixWithScale();
+	// Drawn last frame, and not on the other side of the planet since.
+	const FEvoDrawChunk* Last = Trace.Frame + 1 == Frame && Before.IsValidIndex(Trace.Chunk) ? &Before[Trace.Chunk] : nullptr;
+	if (Last && FVector::DistSquared(Last->Stands[Trace.Stand].GetOrigin(), Pose.Ground) > FMath::Square(2.f * Placement.Spacing))
+	{
+		Last = nullptr;
+	}
+	const FMatrix Carried = Last ? Stand.Inverse() * Last->Stands[Trace.Stand] : FMatrix::Identity;
+	for (int32 Mesh = 0; Mesh < NumMeshes; ++Mesh)
+	{
+		FEvoInstanceBuffer& Buffer = Out.Buffers[Look.FirstBuffer + Mesh];
+		const int32 Start = Out.Ranges[First + Mesh], Count = Buffer.Instances.Num() - Start;
+		Out.Ranges.Add(Count);
+		// The same pieces in the same order: each one where it was.
+		const bool bSame = Last && Last->Ranges[Trace.FirstRange + NumMeshes + Mesh] == Count;
+		const int32 From = bSame ? Last->Ranges[Trace.FirstRange + Mesh] : 0;
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			// One more bead along the spine, a hand that has just taken something: carried by the body. An animal just met has not moved.
+			const FMatrix& Now = Buffer.Instances[Start + Index].Transform;
+			Buffer.Previous.Add(bSame ? Last->Buffers[Look.FirstBuffer + Mesh].Instances[From + Index].Transform : Last ? Now * Carried : Now);
+		}
+	}
+	Trace.Chunk = Out.Index;
+	Trace.FirstRange = First;
+	Trace.Stand = Out.Stands.Add(Stand);
+	Trace.Frame = Frame;
 }
 
 void FEvoDrawChunks::Write(const FEvoCreatureLook& Look)
@@ -442,10 +498,10 @@ void FEvoDrawChunks::Write(UInstancedStaticMeshComponent* Mesh, int32 Buffer, in
 	{
 		Count += Chunk.Buffers[Buffer].Instances.Num();
 	}
-	To->BeginWrite(Count, NumCustomFloats);
+	To->BeginWrite(Count, NumCustomFloats, bMotion);
 	for (FEvoDrawChunk& Chunk : Get())
 	{
-		To->Write(Chunk.Buffers[Buffer].Instances, Chunk.Buffers[Buffer].Data);
+		To->Write(Chunk.Buffers[Buffer].Instances, Chunk.Buffers[Buffer].Data, Chunk.Buffers[Buffer].Previous);
 	}
 	To->EndWrite();
 }

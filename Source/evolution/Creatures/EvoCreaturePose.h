@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Creatures/EvoCreatureMotion.h"
 #include "Creatures/EvoCreaturePlacement.h"
 #include "Creatures/EvoCreatureSkeleton.h"
 #include "Creatures/EvoLayerMoves.h"
@@ -43,9 +44,12 @@ struct FEvoCreaturePose
 	int32 Cell = INDEX_NONE;
 	/** Near the camera: close beads, knees, feet and spine set on the relief. */
 	bool bDetail = false;
-	/** Feet of this animal kept planted between frames, near the camera on the ground (null: they follow the step cycle only). */
+	/** Contacts of this animal kept between frames, near the camera (null: its feet follow the step cycle only). */
 	FEvoFootAnchors* Anchors = nullptr;
 	float TurnPerCycle = 0.f;
+	/** What the body keeps of its motion, and the seconds of animation since the last frame (0: paused, a still). */
+	FEvoBodySway Sway;
+	float DeltaTime = 0.f;
 	/** Standing on the rendered ground (ground or seabed layer): feet follow its height. */
 	bool bOnGround = false;
 	/** Free limbs: reaching for a stock (up in the crowns or down to the ground), closing on it, holding a load (its size relative to the body, 0 for a young drawn by
@@ -63,10 +67,23 @@ struct FEvoCreaturePose
 	float Heat = 0.f;
 };
 
+/** Where the pieces of an animal are in the chunk of a frame (FEvoDrawChunk::Ranges, Stands), to find where each of them was (FEvoDrawChunks::Append). */
+struct FEvoPieceTrace
+{
+	int32 Chunk = INDEX_NONE;
+	int32 FirstRange = 0;
+	int32 Stand = 0;
+	uint32 Frame = 0;
+};
+
 /** What is remembered of an animal from one frame to the next, so that it is drawn without a jump. */
 struct FEvoCreatureMemory
 {
 	FVector Forward = FVector::ForwardVector;
+	/** Speed of its turn (radians per second), and the springs of its body. */
+	float TurnRate = 0.f;
+	FEvoMotionState Motion;
+	FEvoPieceTrace Pieces;
 	float WalkPhase = 0.f;
 	/** Where the body was drawn last frame: step cycles follow the distance really shown. */
 	FVector LastGround = FVector::ZeroVector;
@@ -105,12 +122,17 @@ struct FEvoPoseFrame
 	float RealTime = 0.f;
 	/** Share of a turn made this frame. */
 	float TurnAlpha = 1.f;
+	/** Seconds a turn takes, with springs. */
+	float TurnSeconds = 0.25f;
 	/** Camera in the space of the planet; what stands beyond its horizon is not drawn. */
 	FVector Camera = FVector::ZeroVector;
 	FVector CameraDir = FVector::UpVector;
 	float HorizonCos = -2.f;
 	int32 FollowedId = INDEX_NONE;
 	bool bRegulation = true;
+	/** Springs between what the animals do (evo.EasedPoses), and the seconds they advance by: a paused game lets them come to rest. */
+	bool bEased = true;
+	float EaseDt = 0.f;
 
 	bool IsAboveHorizon(const FVector& Ground) const { return (Ground.GetSafeNormal() | CameraDir) >= HorizonCos; }
 };
@@ -121,7 +143,7 @@ struct FEvoPoseNeeds
 	bool bVisible = false;
 	/** Near the camera, or followed: behaviour particles. */
 	bool bNear = false;
-	/** Planted feet to forget, to keep. */
+	/** Contacts to forget, to keep. */
 	bool bDropAnchors = false;
 	bool bWantAnchors = false;
 };
@@ -135,6 +157,6 @@ namespace EvoPoses
 	void Make(const FEvoPoseFrame& Frame, const FEvoCreature& Creature, const FEvoCreatureLook& Look, const FEvoCreatureMemory* Carrier, FEvoCreatureMemory& Memory,
 		FEvoCreaturePose& Out, FEvoPoseNeeds& OutNeeds);
 
-	/** One that has just died: it shrinks and sinks where it stood. Gone: from 0 to 1. */
-	void MakeGhost(const FEvoPoseFrame& Frame, const FEvoDeathRecord& Record, const FEvoCreatureLook& Look, const FVector& Heading, float Gone, FEvoCreaturePose& Out);
+	/** One that has just died: it leaves what it was doing as it fades, shrinks and sinks. Gone: from 0 to 1. Memory: how it was last drawn. */
+	void MakeGhost(const FEvoPoseFrame& Frame, const FEvoDeathRecord& Record, const FEvoCreatureLook& Look, float Gone, const FEvoCreatureMemory& Memory, FEvoCreaturePose& Out);
 }

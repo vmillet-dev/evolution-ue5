@@ -44,7 +44,8 @@ Il doit pouvoir comprendre comment une forme de vie imprévue est apparue.
 
 - Aucune mutation orientée par son utilité, aucune diversité entretenue artificiellement. Chaque adaptation a un coût,
   chaque innovation est visible. Les pouvoirs changent les pressions de sélection. Une extinction peut être un résultat valable.
-- Logique du jeu en C++. Exposer réglages, apparence et mise en page via Blueprint, Widget Blueprint et Data Asset
+- Cœur et logique du jeu en C++. Pour le reste, prendre ce qu’Unreal fournit déjà plutôt que d’écrire notre code : c’est plus
+  facile à maintenir. Exposer réglages, apparence et mise en page via Blueprint, Widget Blueprint et Data Asset
   (`EditAnywhere`). Ajouter gènes, facteurs, espèces, pouvoirs et flore par données ou petit Blueprint.
 - Simulation à pas fixe, indépendante de la caméra et du rendu, sans acteur par animal. À graine égale, mêmes résultats.
   Utiliser le flux aléatoire du sous-système, jamais `FMath::Rand`. Mesurer avant d’optimiser ou d’ajouter des niveaux de détail.
@@ -60,6 +61,17 @@ Il doit pouvoir comprendre comment une forme de vie imprévue est apparue.
   Lire les [règles de contenu](Docs/CONTENU.md) et, pour un écran, [INTERFACE.md](Docs/INTERFACE.md). Une nouvelle règle de cohérence
   s’ajoute à [leur contrôle](Docs/CONTENU.md#controler).
 - Textes visibles via `LOCTEXT` ou `NSLOCTEXT` en anglais, avec leur traduction française.
+
+## Refonte de l’univers 3D
+
+Direction, règles du propriétaire et lots sont dans [UNIVERS.md](Docs/Art/UNIVERS.md). Le lire avant de toucher à l’allure des animaux,
+des plantes, du sol ou de la lumière. À ne jamais perdre de vue :
+
+- Blender fait les modèles, une seule commande les passe dans Unreal, et aucun script ne réécrit un modèle gardé dans un `.blend`.
+  Mesurer avec des formes provisoires avant de modeler. Rien ne remplace le rendu du jeu avant l’accord du propriétaire.
+- Un animal est une seule peau continue, assemblée selon ses gènes, dans une seule direction, « grandes mèches » : adulte, regard doux,
+  pupilles rondes. Ni modèle unique, ni couture visible, ni dessin animé. L’étrange vient de l’évolution.
+- La refonte ne retire aucune forme que les gènes permettent, ni aucune plante de `DA_Flora`. Un aliment montre toujours ce qu’il en reste.
 
 ## Environnement
 

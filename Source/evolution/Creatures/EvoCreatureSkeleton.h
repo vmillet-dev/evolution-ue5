@@ -44,6 +44,11 @@ struct FEvoFootAnchors
 		bool bValid = false;
 		/** 0: none; 0..1: a quick step out of a stance gone out of reach (the foot lifts instead of sliding). */
 		float Rescue = 0.f;
+		/** That step only puts down a foot left in the air by a body that stopped. */
+		bool bSettling = false;
+		/** How far into its swing the foot left the ground (late when the animal sets off in the middle of a step), and where its sole was last frame. */
+		float LiftU = 0.f;
+		FVector Drawn = FVector::ZeroVector;
 	};
 	FFoot Feet[16];
 	/** Legs drawn when the anchors were set: another count resets them. */
@@ -55,6 +60,17 @@ struct FEvoFootAnchors
 	bool bHasCycle = false;
 	/** Feet are only written once Legs is set: anchors never used (far bodies) cost nothing to reset every frame. */
 	void Reset() { if (Legs < 0) { return; } for (FFoot& F : Feet) { F = FFoot(); } Legs = -1; }
+};
+
+/** What a body keeps of its own motion (EvoMotion), added to its posture: radians. Nothing for a still, a probe or the far crowd. */
+struct FEvoBodySway
+{
+	/** Trunk: nose up as it sets off and down as it stops, back leaning into a turn (+ to the right). */
+	float Pitch = 0.f;
+	float Roll = 0.f;
+	/** The head turns before the body, the tail after it (yaw at their tip, + to the right). */
+	float Head = 0.f;
+	float Tail = 0.f;
 };
 
 /** What drives the pose this frame. */
@@ -107,8 +123,11 @@ struct FEvoSkeletonInput
 	/** Optional: a local point of the given radius pushed out of the support along its real normal (the tail lying on the
 	 *  ground below a body standing on a trunk). Without it the tail only rises above GroundHeight. */
 	TFunction<FVector(const FVector&, float)> PushOut;
-	/** Heading change per step cycle (radians, + to the left): feet land ahead on the arc of the turn. */
+	/** Heading change per step cycle (radians, + to the right): feet land ahead on the arc of the turn. */
 	float TurnPerCycle = 0.f;
+	/** Seconds of animation since the last frame (0: a still, a probe, a paused game): a foot in the air when the body stops is put down in that time. */
+	float DeltaTime = 0.f;
+	FEvoBodySway Sway;
 };
 
 /**

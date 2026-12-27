@@ -28,6 +28,7 @@ struct FEvoSpecies;
  *  - EvoAssembly: that pose as instances, the same for the portraits (FEvoCreatureStill);
  *  - FEvoCreatureCloseUps, FEvoCreatureEffects, FEvoCreatureSigns: Blueprint actors, particles, marks around the animals.
  * Poses and bodies are computed on worker threads, a chunk of the animals each, then written in the order of the chunks. Only reads the simulation.
+ * Nothing in a pose starts or stops at once: each animal keeps the springs of EvoMotion between frames.
  */
 UCLASS(ClassGroup = (Evolution), meta = (BlueprintSpawnableComponent))
 class EVOLUTION_API UEvoCreatureRendererComponent : public UActorComponent
@@ -127,9 +128,10 @@ private:
 	{
 		FEvoDeathRecord Record;
 		float Age = 0.f;
-		FVector Forward = FVector::ForwardVector;
 		/** Its body plan, computed once: it no longer changes. */
 		FEvoBodyPlan Body;
+		/** What it was doing when it died, which it leaves as it fades, and where its pieces were. */
+		FEvoCreatureMemory Memory;
 	};
 
 	struct FCost
@@ -167,10 +169,10 @@ private:
 
 	/** Only writes its own item, pose and memory (any thread). */
 	void PoseItem(int32 Index);
-	/** What must stay on the game thread: planted feet, behaviour particles, close-up actors. */
+	/** What must stay on the game thread: contacts kept, behaviour particles, close-up actors. */
 	void FinishItem(int32 Index);
 	void DrawItem(int32 Index, FEvoDrawChunk& Out) const;
-	void DrawGhost(const FGhost& Ghost, FEvoDrawChunk& Out) const;
+	void DrawGhost(FGhost& Ghost, FEvoDrawChunk& Out) const;
 
 	/** One entry per simulation archetype. */
 	TArray<FEvoCreatureLook> Looks;
@@ -201,7 +203,7 @@ private:
 
 	TArray<FGhost> Ghosts;
 	TMap<int32, FEvoCreatureMemory> Memories;
-	/** Feet kept planted, only for the animals drawn in detail near the camera (a few dozen): kept apart from Memories, whose
+	/** Contacts kept, only for the animals drawn in detail near the camera (a few dozen): kept apart from Memories, whose
 	 *  entries every animal reads each frame, so these stay small (anchors in every memory cost 0.15 ms at 800 animals). */
 	TMap<int32, FEvoFootAnchors> NearAnchors;
 	bool bFootAnchors = true;

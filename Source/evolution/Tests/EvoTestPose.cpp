@@ -147,7 +147,7 @@ void EvoProbe::CheckPose(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& 
 		}
 	}
 
-	// Feet meant to be planted: what separates the sole from the ground. Measured here, limited by the podium of phase 7C.
+	// Feet meant to be planted: what separates the sole from the ground. Measured here, limited by the tests of the gaits.
 	if (In.bDetail && In.Body.LegPairs > 0 && (Action == EAction::Rest || Action == EAction::Walk || Action == EAction::Slope))
 	{
 		const float Leg = FMath::Max(0.05f, In.Body.LegLength) * Girth * Look.LegScale;

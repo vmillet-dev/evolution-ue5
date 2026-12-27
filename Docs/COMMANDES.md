@@ -2,7 +2,7 @@
 
 [Vérifier avec les tests](TESTS.md) · [Mesurer](PERFORMANCES.md#mesurer)
 
-Les 21 commandes aident à comprendre une partie en cours : que mange cet animal, pourquoi cette espèce recule, quel temps
+Les 22 commandes aident à comprendre une partie en cours : que mange cet animal, pourquoi cette espèce recule, quel temps
 fait-il sur cette case. Elles ne vérifient rien. Pour savoir si un comportement est juste, lancer les [tests](TESTS.md).
 
 Dans l’éditeur comme dans un jeu de développement, ouvrir la console avec **²** (ou la touche de **Project Settings → Input →
@@ -49,6 +49,7 @@ Les autres ne font que lire ou montrer.
 | `evo.Sun [latitude longitude]` | Tourner le soleil vers un point, ou derrière la caméra. À faire temps arrêté. |
 | `evo.Podium <corps> [altitude] [forest\|shore]` | Donner un corps de référence à un adulte vivant et le suivre. Sans numéro : la liste des corps. |
 | `evo.PodiumMove <couche>` | Envoyer cet animal dans une autre couche, pour voir ses gestes. |
+| `evo.FloraSet [Leafy\|Painted\|Nanite]` | Montrer une autre flore sur cette planète, pour la comparer à celle du jeu : les [arbres à feuilles](Art/FLORE.md#essai) de l’essai. Sans nom, la flore du jeu. |
 | `evo.Visuals` | Plantes, couverture du sol, particules, animaux et portraits dessinés, avec leur coût. |
 | `evo.ClearPortraits` | Refaire tous les portraits après un changement de style ou de corps. |
 
@@ -73,6 +74,8 @@ Elles changent un réglage pour la durée du processus. `evo.Nom` seul affiche l
 | `evo.PlantGrowthScale` | 1 | Multiplie la croissance des plantes. |
 | `evo.MetabolismScale` | 1 | Multiplie la dépense d’énergie des animaux. |
 | `evo.FootAnchors` | 1 | 0 : les pieds suivent le seul cycle du pas, sans rester plantés. |
+| `evo.EasedPoses` | 1 | 0 : les animaux commencent et s’arrêtent d’un coup, sans [leurs ressorts](PLANS_DU_CORPS.md#mouvement). |
+| `evo.PieceMotion` | 1 | 0 : leurs pièces ne disent plus où elles étaient à l’image d’avant ; l’anti-crénelage les étale. `show VisualizeMotionBlur` montre ce mouvement. |
 | `evo.RegulationLook` | 1 | 0 : ni pelage dressé ni peau rougie par la chaleur ou le froid. |
 | `evo.IndirectLighting` | −1 | Familles d’objets éclairées par rebond : 1 animaux, 2 flore, 4 couverture du sol, 8 particules, à additionner. −1 : réglage des composants. |
 

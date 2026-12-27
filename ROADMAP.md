@@ -4,7 +4,9 @@
 trancher le compromis thermique décrit ci-dessous. Le monde calcule déjà les champs. Les animaux ne les
 utilisent pas encore tous pour décider.
 
-[Travail prévu](#travail) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
+**En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Finir le lot P1, puis B1.
+
+[Travail prévu](#travail) · [Univers 3D](#univers) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
 
 <a id="travail"></a>
 
@@ -51,6 +53,25 @@ utilisent pas encore tous pour décider.
 - [ ] Vérifier la lecture des perceptions, du ressenti et de l’hérédité. Recontrôler le développement,
   les mouvements, les reprises et les [performances](Docs/PERFORMANCES.md).
 
+<a id="univers"></a>
+
+## Refonte de l’univers 3D
+
+Demande du propriétaire (23/12/2026) : garder le côté jouet, les couleurs vives et l’eau en dégradé, avec une nature plus détaillée, texturée et
+luxuriante, de belles lumières et des animaux texturés et détaillés, toujours générés. Planches, règles, technique et consignes pour reprendre :
+[UNIVERS.md](Docs/Art/UNIVERS.md). Les animations des corps sont dans le jeu, le reste n’y est pas encore.
+
+- [ ] **P1 · Animations des corps.** Ressorts, tête avant le corps et queue après lui, pied reposé à l’arrêt, contours nets, gestes réglables sans code. *En cours : compilées,
+  contrôlées et mesurées le 30/12/2026. Reste à les regarder bouger en jeu.*
+- [ ] **B1 · De Blender à Unreal** en une seule commande, sans export ni import à la main.
+- [ ] **V1 à V5 · Végétation.** Mesurer avec des formes provisoires (V1), modeler des arbres entiers dans Blender (V2), les semer dans le jeu (V3) avec de vraies
+  feuilles, un vent léger et une prairie visible à mi-hauteur ; petites plantes, pierres et fonds marins (V4) ; plantes à manger, pleines et mangées, et
+  plantes du joueur (V5). *En cours : l’essai qui servira à mesurer est dans `Content/Foliage`, à adapter au lot V1 avant de conclure.*
+- [ ] **A1 à A6 · Animaux.** Mesurer avec des pièces provisoires (A1), gabarit et première tête (A2), pièces dans Blender (A3), assemblage selon les gènes (A4),
+  couleurs (A5), foule (A6). *En cours : 35 pièces provisoires à raccords communs, avec leurs mèches, essayées dans Blender ; 180 animaux au hasard sans une
+  ouverture, de zéro à huit paires de membres. Rien dans le jeu, coût non mesuré.*
+- [ ] **M1 à M3 · Monde.** Sol et mi-hauteur ; lumière, ciel et eau ; les huit biomes un par un, comparés à leur image de référence, puis saisons, météo et nuit.
+
 <a id="ouverts"></a>
 
 ## Autres sujets ouverts
@@ -59,7 +80,7 @@ utilisent pas encore tous pour décider.
 |---|---|
 | Deux rives | Observer des joueurs sans les guider. Une conséquence visible en deux minutes, une nouvelle hypothèse en cinq minutes. L’essai automatisé ne répond pas à cette question. |
 | Organisation du HUD | Vérifier les gestes avec des joueurs, les repères de temps, d’énergie, d’objectif et d’effectifs, la place du monde et les clics bloqués. L’ancien mode Disposition a été retiré. Confirmer le besoin de déplacer, redimensionner, épingler et réinitialiser les panneaux avant de le réintroduire. |
-| Animaux et animation | Poursuivre les modèles d’après les [planches](Docs/Art/CREATURES.md). Examiner en mouvement la montée le long du tronc, les passages entre branches, la marche, la reptation, le plané et la nage. Les images fixes ne suffisent pas. |
+| Animaux et animation | Les modèles relèvent de la [refonte 3D](#univers). Examiner en mouvement la montée le long du tronc, les passages entre branches, la marche, la reptation, le plané et la nage. Les images fixes ne suffisent pas. Il manque une allure qui change avec la vitesse. |
 | Préhension et sélection | Isoler l’apport du transport, du repas et de la lutte dans `FreeHands`. Revoir la griffe et le pouce sur les graines réservées. Expliquer la hausse des spéciations observée avec les extrémités, qui ne comptent pas dans la distance génétique. |
 | Vitesse | Cible de 144 images/s à 2 000 individus avec ×100 effectif. L’affichage la tient, la planète avance entre ×49 et ×74. Le [calcul sur un autre fil](Docs/PERFORMANCES.md#parallele) reste reporté sur décision du propriétaire. |
 | Même graine, même planète | Entre l’éditeur et le jeu livré, le relief d’une graine diffère d’un arrondi : le bruit d’Unreal est compilé avec le moteur. Un bruit écrit chez nous les rendrait identiques, mais changerait toutes les planètes, défis compris. |
@@ -92,7 +113,12 @@ restent dans le guide du sujet concerné.
   Toute innovation a un effet, un coût et un signe visible. Préserver les capacités initiales des anciens corps.
 - **Présentation.** Planète-jouet colorée, animaux en 3D et [interface Verre](Docs/INTERFACE.md).
   Avant un geste, montrer les enjeux sans prédire le résultat. Échap suspend le jeu, Espace arrête le temps.
-- **Technique.** Deux modules, `evolution` et `evolutionEditor`, organisés par dossiers.
+- **Univers 3D** (23 au 27/12/2026). Des feuilles et des mèches pleines de près, des volumes peints de très loin. Animaux en « grandes mèches » : pelage sculpté
+  comme les feuilles, corps adulte, regard doux, pupilles rondes, pigments naturels, motif de lignée sans effet sur la survie. L’étrange vient de l’évolution.
+  Blender produit les modèles : des arbres entiers qu’Unreal sème, des pièces sans limite de nombre qu’il assemble en une seule peau. Aucune forme permise par les
+  gènes n’est retirée. La nature s’enrichit autant que les animaux, dans chacun des huit biomes. Arbres environ une fois et demie plus grands, nuit lumineuse.
+  Aucun budget de triangles fixé d’avance : on mesure avant de modeler, et la règle est 144 images/s avec 2 000 animaux. [Détail](Docs/Art/UNIVERS.md).
+- **Technique.** Deux modules, `evolution` et `evolutionEditor`, organisés par dossiers. Le C++ garde le cœur et la logique, les outils d’Unreal font le reste.
   La simulation est indépendante de la caméra. Garder les cadences par système. Mesurer avant d’introduire
   des niveaux de détail. Préserver les [choix de fluidité et de rendu](Docs/PERFORMANCES.md).
 - **Tests.** Uniquement ceux d’Unreal, lancés depuis l’éditeur. Pas d’outil de test maison sans justification écrite ici.

@@ -1,9 +1,11 @@
-// Evolution — how the bodies move: sixteen reference bodies along imposed paths, drawn as the game draws them near the camera, their contacts measured.
+// Evolution — how the bodies move: sixteen reference bodies along imposed paths and from one thing to the next, drawn as the game draws them near the
+// camera, their contacts and their jolts measured.
 
 #include "Tests/EvoTestGame.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Creatures/EvoCreatureMotion.h"
 #include "Creatures/EvoCreatureSkeleton.h"
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoLayerMoves.h"
@@ -21,6 +23,9 @@ namespace EvoGaits
 
 	/** Slip and penetration in limb lengths, angles of the knee in degrees. */
 	static constexpr float MaxSlipP95 = 0.03f, MaxDepthP95 = 0.02f, MaxDepth = 0.05f, MinKnee = 15.f;
+	/** Largest change of motion from one frame to the next at 60 a second: head and tail in girths, feet in limb lengths (0.1 touching down, twice that in a
+	 *  quick step on short legs). */
+	static constexpr float MaxJolt = 0.15f, MaxFootJolt = 0.25f;
 
 	static float Percentile(TArray<float>& Values, float P)
 	{
@@ -114,7 +119,7 @@ namespace EvoGaits
 			In.WalkAmount = Move.Walk;
 			In.SwimAmount = Move.Swim;
 			In.GlideAmount = Move.Glide;
-			// Taking off and landing: the wings of the body graph beat as they open (phase 7D).
+			// Taking off and landing: the wings of the body graph beat as they open.
 			In.FlyAmount = M.Kind == EEvoLayerMove::Flight ? Move.Glide : 0.f;
 			In.LeapAmount = Move.Leap;
 			In.Grip = Move.Grip;
@@ -274,8 +279,152 @@ namespace EvoGaits
 		return R;
 	}
 
-	/** The drawing settings of the first founder, which every body of the podium wears. */
-	static const UEvoCreatureVisualSet* FindLook(const UEvoSimulation& Sim) { return Sim.GetArchetype(0) ? Sim.GetArchetype(0)->Visuals.Get() : nullptr; }
+	/** The motion of a part of the body: carried by the body, carried without turning with it, and in the world. */
+	struct FTrace
+	{
+		FVector Last[3], Step[3];
+		int32 Seen = 0;
+
+		/** How much its motion changed since the last frame, in the frame of reference where it changed least: a part that follows the body or stays on the
+		 *  ground is steady; one that jumps is not, however short the jump. */
+		float Jolt(const FVector& Local, const FTransform& BodyToWorld)
+		{
+			const FVector World = BodyToWorld.TransformPosition(Local);
+			const FVector Now[3] = { Local, World - BodyToWorld.GetLocation(), World };
+			float Out = UE_BIG_NUMBER;
+			for (int32 I = 0; I < 3; ++I)
+			{
+				const FVector Move = Now[I] - Last[I];
+				Out = FMath::Min(Out, static_cast<float>(FVector::Dist(Move, Step[I])));
+				Last[I] = Now[I];
+				Step[I] = Move;
+			}
+			return ++Seen > 2 ? Out : 0.f;
+		}
+	};
+
+	struct FPassing
+	{
+		/** The largest jolts. */
+		float Head = 0.f, Tail = 0.f, Foot = 0.f;
+		TArray<float> Slip, Depth;
+		int32 NaN = 0, Limits = 0, InTheAir = 0;
+	};
+
+	/**
+	 * An animal that sets off, turns to the next cell, stops, eats, looks up at an alarm and sets off again, near the camera: what the renderer
+	 * does with it, with the springs of EvoMotion or (bEased off) with every thing it does starting and stopping at once.
+	 */
+	static FPassing Pass(const UEvoCreatureVisualSet& Set, const UEvoGenomeConfig& Config, const EvoPodium::FBody& Body, const FEvoPhenotype& P, bool bEased)
+	{
+		FPassing R;
+		const FEvoSkeletonLook& Look = Set.Skeleton;
+		const float Dt = 1.f / 60.f, G = Look.GirthScale, Cycle = EvoSkeleton::CycleLength(Look, P.Body, 1.f);
+		FEvoMotionState Motion;
+		FEvoFootAnchors Contacts;
+		FEvoSkeletonPose Pose;
+		TMap<int32, FVector> Planted;
+		TMap<int32, FTrace> Feet;
+		FTrace Head, Tail;
+		FVector Position = FVector::ZeroVector, Forward = FVector::ForwardVector;
+		float Cycles = 0.f, TurnPerCycle = 0.f, TurnRate = 0.f;
+		auto Angle = [](const FVector& From, const FVector& To) { return static_cast<float>(FMath::Atan2((From ^ To).Z, From | To)); };
+		for (int32 Frame = 0; Frame * Dt <= 6.5f; ++Frame)
+		{
+			const float T = Frame * Dt;
+			const bool bWalks = (T >= 0.5f && T < 2.77f) || T >= 5.5f;
+			FEvoMotionInput Now;
+			Now.Now.Walk = bWalks ? 1.f : 0.f;
+			Now.Now.Eat = T >= 3.5f && T < 4.7f ? 1.f : 0.f;
+			Now.Now.Alert = T >= 4.7f ? FMath::Clamp(1.f - (T - 4.7f) / 1.5f, 0.f, 1.f) : 0.f;
+			// The heading the simulation asks for changes at once with the next cell; the body turns towards it.
+			const float Aim = T < 1.4f ? 0.f : UE_PI / 3.f;
+			const FVector Wanted(FMath::Cos(Aim), FMath::Sin(Aim), 0.f), Before = Forward;
+			if (bEased) { Now.Turned = EvoMotion::Turn(Forward, Wanted, FVector::UpVector, 1.f / 8.f, Look.Motion.MaxTurnRate, Dt, TurnRate, Now.ToTurn); }
+			else
+			{
+				Forward = FMath::Lerp(Forward, Wanted, 1.f - FMath::Exp(-8.f * Dt)).GetSafeNormal();
+				Now.Turned = Angle(Before, Forward);
+			}
+			Now.DeltaTime = Dt;
+			if (bWalks)
+			{
+				// One step cycle per second, along the way it faces.
+				Position += Forward * (Cycle * Dt);
+				Cycles += Dt;
+				TurnPerCycle = FMath::Lerp(TurnPerCycle, FMath::Clamp(Now.Turned / Dt, -2.f, 2.f), 0.2f);
+			}
+			Now.TurnPerCycle = TurnPerCycle;
+
+			FEvoSkeletonInput In = EvoProbe::MakeInput(Set, Config, Body.Genome, P, EvoProbe::EAction::Rest, Cycles, true);
+			FEvoPoseAmounts Amounts = Now.Now;
+			if (bEased)
+			{
+				EvoMotion::Advance(Look.Motion, Now, Motion, Amounts, In.Sway);
+				In.DeltaTime = Dt;
+			}
+			In.WalkAmount = Amounts.Walk;
+			In.EatAmount = Amounts.Eat;
+			In.AlertAmount = Amounts.Alert;
+			In.Time = T;
+			In.TurnPerCycle = TurnPerCycle;
+			In.Anchors = &Contacts;
+			In.BodyToWorld = FTransform(FQuat(FVector::UpVector, Angle(FVector::ForwardVector, Forward)), Position);
+			EvoSkeleton::Build(Look, In, Pose);
+			// The spine starts at the tip of the tail.
+			const FVector TailTip = Pose.Beads[Pose.SpineFirst].Center;
+			if (Pose.Head.Origin.ContainsNaN() || TailTip.ContainsNaN()) { ++R.NaN; continue; }
+
+			R.Head = FMath::Max(R.Head, Head.Jolt(Pose.Head.Origin, In.BodyToWorld) / G);
+			R.Tail = FMath::Max(R.Tail, Tail.Jolt(TailTip, In.BodyToWorld) / G);
+			for (const FEvoLimbMark& M : Pose.Marks)
+			{
+				if (M.Tip.ContainsNaN()) { ++R.NaN; continue; }
+				if (M.bStub) { continue; }
+				const int32 Key = M.Index * 2 + (M.Side > 0.f ? 1 : 0);
+				const float L = FMath::Max(M.Length, 1e-3f);
+				const FVector World = In.BodyToWorld.TransformPosition(M.Tip);
+				R.Foot = FMath::Max(R.Foot, Feet.FindOrAdd(Key).Jolt(M.Tip, In.BodyToWorld) / L);
+				const FVector A = (M.Root - M.Joint).GetSafeNormal(), B = (M.Tip - M.Joint).GetSafeNormal();
+				R.Limits += FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(A | B, -1.f, 1.f))) < MinKnee;
+				R.Depth.Add(FMath::Max(0.f, static_cast<float>(-M.Tip.Z)) / L);
+				if (M.bPlanted) { R.Slip.Add(static_cast<float>(FVector::Dist2D(World, Planted.FindOrAdd(Key, World))) / L); }
+				else { Planted.Remove(Key); }
+				// Standing for a while, every foot is on the ground.
+				if (T > 4.f && T < 5.4f && M.Tip.Z > 0.02f * L) { ++R.InTheAir; }
+			}
+		}
+		return R;
+	}
+
+	/** A body of the podium on a planet of its own, with the drawing settings of the first founder, which they all wear. */
+	struct FSubject
+	{
+		FEvoTestProfile Profile;
+		FEvoTestGame Game;
+		const UEvoGenomeConfig* Genes = nullptr;
+		const UEvoCreatureVisualSet* Look = nullptr;
+		EvoPodium::FBody Body;
+		FEvoPhenotype Phenotype;
+
+		FSubject()
+		{
+			Game.Start();
+			const UEvoSimulation& Sim = Game.Simulation();
+			Genes = Sim.GetGenomeConfig();
+			Look = Sim.GetArchetype(0) ? Sim.GetArchetype(0)->Visuals.Get() : nullptr;
+		}
+
+		bool Take(FAutomationTestBase& Test, const FString& Name)
+		{
+			const TArray<EvoPodium::FBody> Bodies = EvoPodium::MakeBodies(*Genes);
+			const EvoPodium::FBody* Found = Bodies.FindByPredicate([&Name](const EvoPodium::FBody& One) { return One.Name == Name; });
+			if (!Test.TestNotNull(FString::Printf(TEXT("Le corps « %s » du podium"), *Name), Found) || !Test.TestNotNull(TEXT("L'apparence de la première espèce"), Look)) { return false; }
+			Body = *Found;
+			Phenotype = Game.Simulation().ComputePhenotype(Body.Genome, 0);
+			return true;
+		}
+	};
 }
 
 IMPLEMENT_COMPLEX_AUTOMATION_TEST(FEvoGaitTest, "Evolution.Creatures.Demarches", EvoTest::Quick)
@@ -289,20 +438,13 @@ void FEvoGaitTest::GetTests(TArray<FString>& OutNames, TArray<FString>& OutComma
 bool FEvoGaitTest::RunTest(const FString& Name)
 {
 	using namespace EvoGaits;
-	FEvoTestProfile Profile;
-	FEvoTestGame Game;
-	Game.Start();
-	const UEvoSimulation& Sim = Game.Simulation();
-	const UEvoCreatureVisualSet* Look = FindLook(Sim);
-	const TArray<EvoPodium::FBody> Bodies = EvoPodium::MakeBodies(*Sim.GetGenomeConfig());
-	const EvoPodium::FBody* Body = Bodies.FindByPredicate([&Name](const EvoPodium::FBody& One) { return One.Name == Name; });
-	if (!TestTrue(TEXT("Le corps et son apparence existent"), Body && Look)) { return false; }
-	const FEvoPhenotype P = Sim.ComputePhenotype(Body->Genome, 0);
-	for (const EPath Path : Body->Paths)
+	FSubject Subject;
+	if (!Subject.Take(*this, Name)) { return false; }
+	for (const EPath Path : Subject.Body.Paths)
 	{
 		for (const float Fps : { 30.f, 60.f, 120.f, 144.f })
 		{
-			FResult R = Path >= EPath::Climb ? Transit(*Look, *Sim.GetGenomeConfig(), *Body, P, Path, Fps) : Walk(*Look, *Sim.GetGenomeConfig(), *Body, P, Path, Fps);
+			FResult R = (Path >= EPath::Climb ? &Transit : &Walk)(*Subject.Look, *Subject.Genes, Subject.Body, Subject.Phenotype, Path, Fps);
 			auto Says = [&](const TCHAR* What, int32 Stage) { return FString::Printf(TEXT("%s, %s à %.0f images/s%s"), What, PathNames[int32(Path)], Fps, Path >= EPath::Climb ? *FString::Printf(TEXT(", étape %d"), Stage) : TEXT("")); };
 			TestLessEqual(Says(TEXT("Glissement de 95 % des appuis, en longueurs de patte"), R.SlipStage), Percentile(R.Slip, 0.95f), MaxSlipP95, 0.f);
 			TestLessEqual(Says(TEXT("Enfoncement de 95 % des pieds"), R.DepthStage), Percentile(R.Depth, 0.95f), MaxDepthP95, 0.f);
@@ -316,27 +458,45 @@ bool FEvoGaitTest::RunTest(const FString& Name)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_COMPLEX_AUTOMATION_TEST(FEvoPassingTest, "Evolution.Creatures.Passages", EvoTest::Quick)
+
+void FEvoPassingTest::GetTests(TArray<FString>& OutNames, TArray<FString>& OutCommands) const
+{
+	for (const TCHAR* Name : EvoPodium::Names) { OutNames.Add(Name); OutCommands.Add(Name); }
+}
+
+/** An animal sets off, turns, stops, eats and is alarmed without a jolt: nothing in its pose starts or stops at once, and its feet still hold the ground. */
+bool FEvoPassingTest::RunTest(const FString& Name)
+{
+	using namespace EvoGaits;
+	FSubject Subject;
+	if (!Subject.Take(*this, Name)) { return false; }
+	FPassing R = Pass(*Subject.Look, *Subject.Genes, Subject.Body, Subject.Phenotype, true);
+	const FPassing AtOnce = Pass(*Subject.Look, *Subject.Genes, Subject.Body, Subject.Phenotype, false);
+	AddInfo(FString::Printf(TEXT("Plus fort à-coup à 60 images/s, avec les ressorts puis sans : tête %.3f et %.3f épaisseur de corps, queue %.3f et %.3f, pieds %.3f et %.3f longueur de patte"), R.Head, AtOnce.Head, R.Tail, AtOnce.Tail, R.Foot, AtOnce.Foot));
+	TestLessEqual(TEXT("À-coup de la tête, en épaisseurs de corps"), R.Head, MaxJolt, 0.f);
+	TestLessEqual(TEXT("À-coup du bout de la queue, en épaisseurs de corps"), R.Tail, MaxJolt, 0.f);
+	TestLessEqual(TEXT("À-coup des pieds, en longueurs de patte"), R.Foot, MaxFootJolt, 0.f);
+	TestGreaterThan(TEXT("Un animal sans ressorts est vu sursauter, tête"), AtOnce.Head, MaxJolt, 0.f);
+	TestLessEqual(TEXT("Glissement de 95 % des appuis, en longueurs de patte"), Percentile(R.Slip, 0.95f), MaxSlipP95, 0.f);
+	TestLessEqual(TEXT("Enfoncement de 95 % des pieds"), Percentile(R.Depth, 0.95f), MaxDepthP95, 0.f);
+	TestEqual(TEXT("Pieds laissés en l'air à l'arrêt"), R.InTheAir, 0);
+	TestEqual(TEXT("Genoux trop pliés"), R.Limits, 0);
+	TestEqual(TEXT("Nombres non finis"), R.NaN, 0);
+	return !HasAnyErrors();
+}
+
 BEGIN_DEFINE_SPEC(FEvoGestureSpec, "Evolution.Creatures.Gestes", EvoTest::Quick)
-	TUniquePtr<FEvoTestProfile> Profile;
-	TUniquePtr<FEvoTestGame> Game;
-	const UEvoCreatureVisualSet* Look = nullptr;
-	FEvoGenome Genome;
-	FEvoPhenotype Phenotype;
+	TUniquePtr<EvoGaits::FSubject> Subject;
 	FEvoSkeletonPose Pose;
 
-	void Take(const TCHAR* Name)
-	{
-		const UEvoSimulation& Sim = Game->Simulation();
-		const TArray<EvoPodium::FBody> Bodies = EvoPodium::MakeBodies(*Sim.GetGenomeConfig());
-		const EvoPodium::FBody* Body = Bodies.FindByPredicate([Name](const EvoPodium::FBody& One) { return One.Name == Name; });
-		if (TestNotNull(FString::Printf(TEXT("Le corps « %s » du podium"), Name), Body)) { Genome = Body->Genome; Phenotype = Sim.ComputePhenotype(Genome, 0); }
-	}
+	void Take(const TCHAR* Name) { Subject->Take(*this, Name); }
 	/** The pose of an action, with what the test adds to it. */
 	void Build(EvoProbe::EAction Action, float Cycle, TFunctionRef<void(FEvoSkeletonInput&)> Set)
 	{
-		FEvoSkeletonInput In = EvoProbe::MakeInput(*Look, *Game->Simulation().GetGenomeConfig(), Genome, Phenotype, Action, Cycle, true);
+		FEvoSkeletonInput In = EvoProbe::MakeInput(*Subject->Look, *Subject->Genes, Subject->Body.Genome, Subject->Phenotype, Action, Cycle, true);
 		Set(In);
-		EvoSkeleton::Build(Look->Skeleton, In, Pose);
+		EvoSkeleton::Build(Subject->Look->Skeleton, In, Pose);
 	}
 	/** Limbs that do not bear, arms and wings, with their length. */
 	void EachFree(TFunctionRef<void(const FEvoLimbMark&, float)> Visit) const { for (const FEvoLimbMark& M : Pose.Marks) { if (M.bStub) { Visit(M, FMath::Max(M.Length, 1e-3f)); } } }
@@ -348,14 +508,7 @@ void FEvoGestureSpec::Define()
 {
 	using EAction = EvoProbe::EAction;
 
-	BeforeEach([this]()
-	{
-		Profile = MakeUnique<FEvoTestProfile>();
-		Game = MakeUnique<FEvoTestGame>();
-		Game->Start();
-		Look = EvoGaits::FindLook(Game->Simulation());
-		TestNotNull(TEXT("L'apparence de la première espèce"), Look);
-	});
+	BeforeEach([this]() { Subject = MakeUnique<EvoGaits::FSubject>(); });
 
 	It(TEXT("Une main monte à la bouche en mangeant, puis redescend"), [this]()
 	{
@@ -446,11 +599,45 @@ void FEvoGestureSpec::Define()
 		TestGreaterThan(TEXT("Hauteur du battement"), High - Low, 0.4f);
 	});
 
-	AfterEach([this]()
+	It(TEXT("Un geste dessiné en courbes se joue quand l'animal fait ce qu'il attend, et laisse le corps tranquille le reste du temps"), [this]()
 	{
-		Game.Reset();
-		Profile.Reset();
+		const TCHAR* Names[] = { TEXT("Serpent"), TEXT("Bipède à longue queue"), TEXT("Quadrupède") };
+		for (const TCHAR* Name : Names)
+		{
+			Take(Name);
+			FEvoSkeletonLook Look = Subject->Look->Skeleton;
+			FEvoGesture& Gesture = Look.AddedGestures.AddDefaulted_GetRef();
+			Gesture.Cue = EEvoGestureCue::Idle;
+			for (FRuntimeFloatCurve* Keys : { &Gesture.NeckYaw, &Gesture.TailYaw })
+			{
+				Keys->GetRichCurve()->AddKey(0.f, 0.f);
+				Keys->GetRichCurve()->AddKey(0.5f, 40.f);
+				Keys->GetRichCurve()->AddKey(1.f, 0.f);
+			}
+			// How far the gesture takes the head and the tip of the tail from where they would be, in girths.
+			auto Measure = [&](EAction Action)
+			{
+				FVector2f Away = FVector2f::ZeroVector;
+				for (int32 Frame = 0; Frame < 60; ++Frame)
+				{
+					FEvoSkeletonInput In = EvoProbe::MakeInput(*Subject->Look, *Subject->Genes, Subject->Body.Genome, Subject->Phenotype, Action, Frame / 60.f, true);
+					In.Time = Frame / 60.f;
+					Build(Action, In.Cycle, [&In](FEvoSkeletonInput& Same) { Same = In; });
+					FEvoSkeletonPose With;
+					EvoSkeleton::Build(Look, In, With);
+					Away.X = FMath::Max(Away.X, float(FVector::Dist(With.Head.Origin, Pose.Head.Origin)) / Look.GirthScale);
+					Away.Y = FMath::Max(Away.Y, float(FVector::Dist(With.Beads[With.SpineFirst].Center, Pose.Beads[Pose.SpineFirst].Center)) / Look.GirthScale);
+				}
+				return Away;
+			};
+			const FVector2f Standing = Measure(EAction::Rest), Walking = Measure(EAction::Walk);
+			TestGreaterThan(FString::Printf(TEXT("%s debout : chemin de la tête, en épaisseurs de corps"), Name), Standing.X, 0.2f);
+			TestGreaterThan(FString::Printf(TEXT("%s debout : chemin de la queue"), Name), Standing.Y, 0.2f);
+			TestEqual(FString::Printf(TEXT("%s en marche : chemin de la tête et de la queue"), Name), Walking.X + Walking.Y, 0.f, 0.f);
+		}
 	});
+
+	AfterEach([this]() { Subject.Reset(); });
 }
 
 #endif

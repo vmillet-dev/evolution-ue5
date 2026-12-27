@@ -6,17 +6,20 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Algo/MaxElement.h"
+#include "AssetCompilingManager.h"
 #include "ChartCreation.h"
 #include "Core/EvoOptions.h"
 #include "Engine/Engine.h"
 #include "Game/EvoGameInstance.h"
-#include "Planet/EvoSelectionComponent.h"
-#include "UI/EvoJourneySubsystem.h"
-#include "UI/EvoScreensComponent.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
+#include "Planet/EvoFloraSet.h"
 #include "Planet/EvoOrbitCameraPawn.h"
+#include "Planet/EvoPlanet.h"
+#include "Planet/EvoSelectionComponent.h"
+#include "Planet/EvoVegetationComponent.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoLevelDefinition.h"
@@ -25,6 +28,9 @@
 #include "Simulation/EvoSimulationDiagnostics.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Tests/AutomationCommon.h"
+#include "UI/EvoJourneySubsystem.h"
+#include "UI/EvoScreensComponent.h"
+#include "UObject/StrongObjectPtr.h"
 
 namespace
 {
@@ -197,9 +203,32 @@ namespace
 		{ TEXT("Orbite x1"), 2.2f, 20.f, 40.f, EEvoTimeSpeed::Normal }, { TEXT("Mi-hauteur x1"), 0.6f, 20.f, 40.f, EEvoTimeSpeed::Normal }, { TEXT("Sol x1"), 0.06f, 10.f, -150.f, EEvoTimeSpeed::Normal },
 		{ TEXT("Orbite x100"), 2.2f, 20.f, 40.f, EEvoTimeSpeed::VeryFast }, { TEXT("Mi-hauteur x100"), 0.6f, 20.f, 40.f, EEvoTimeSpeed::VeryFast }, { TEXT("Sol x100"), 0.06f, 10.f, -150.f, EEvoTimeSpeed::VeryFast } };
 
+	/** Where a shot looks: the place of its view, the cell that holds the most animals, or the heart of the thickest wood. */
+	enum class EEvoSubject : uint8 { Place, Herd, Wood };
+
+	/** A view, and what is changed in the drawing before it is measured. */
+	struct FEvoShot
+	{
+		FString Name;
+		FEvoView View;
+		TFunction<void(const AEvoPlanet&)> Prepare;
+		EEvoSubject Subject = EEvoSubject::Place;
+	};
+
+	int32 FindSubject(const UEvoSimulation& Sim, EEvoSubject Subject)
+	{
+		TArray<float> Weights;
+		for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell)
+		{
+			float& Weight = Weights.Add_GetRef(Subject == EEvoSubject::Herd ? Sim.GetCreatureCounts()[Cell] : Sim.GetTreeCover()[Cell]);
+			if (Subject == EEvoSubject::Wood) { for (const int32 Near : Sim.GetGrid().GetNeighbors(Cell)) { Weight += Sim.GetTreeCover()[Near]; } }
+		}
+		return int32(Algo::MaxElement(Weights) - Weights.GetData());
+	}
+
 	/**
-	 * One planet of two thousand animals, looked at from each view in turn. Asked at each frame until it says it is over. It plays as the player of a space
-	 * that belongs to nobody (EvoTest::FindExposedData): the game is already open, a test profile would come too late.
+	 * One planet of two thousand animals, each shot in turn. Asked at each frame until it says it is over. It plays as the player of a space that belongs to
+	 * nobody (EvoTest::FindExposedData): the game is already open, a test profile would come too late.
 	 */
 	struct FEvoShooting
 	{
@@ -207,12 +236,15 @@ namespace
 
 		FAutomationTestBase& Test;
 		UEvoGameInstance& Game;
+		const TArray<FEvoShot> Shots;
+		/** What is measured is the game as it is played, held to its goal; or a trial, told and compared only. */
+		const bool bGoal;
 		const FEvoApplicationState StateBefore;
 		const bool bLandmarksBefore = Game.GetSubsystem<UEvoPlanetSubsystem>()->bLandmarks;
 		TSharedRef<FEvoFrames> Frames = MakeShared<FEvoFrames>();
 		const double Opened = FPlatformTime::Seconds();
 		bool bReady = false, bCounting = false;
-		int32 View = 0, Steps = 0;
+		int32 Shot = 0, Steps = 0;
 		float Clock = 0.f, NextFill = 0.f;
 		double Simulated = 0., Worked = 0.;
 		/** Frames of the list spent adding animals: not those of a game. */
@@ -220,7 +252,7 @@ namespace
 		/** Animals alive at each of the other frames: a view with fewer of them would look faster. */
 		TArray<int32> Living;
 
-		FEvoShooting(FAutomationTestBase& InTest, UEvoGameInstance& InGame) : Test(InTest), Game(InGame)
+		FEvoShooting(FAutomationTestBase& InTest, UEvoGameInstance& InGame, TArray<FEvoShot> InShots, bool bInGoal) : Test(InTest), Game(InGame), Shots(MoveTemp(InShots)), bGoal(bInGoal)
 		{
 			// The options of the first day, whoever played before in this process, and as many images as the machine can draw.
 			MakeGroundFertile();
@@ -261,16 +293,23 @@ namespace
 				bReady = true;
 				Time.SetTimeSpeed(EEvoTimeSpeed::Paused);
 				Sim->RunFor(60.f * MeasuredMinutes);
-				Point(*Camera, Time, *Sim);
+				Point(*Camera, *Eyes->GetPlanet(), Time, *Sim);
 				return false;
 			}
 			// A frame that prepared the world is no part of the warm-up.
 			Clock += FMath::Min(float(FApp::GetDeltaTime()), 0.1f);
-			const float Every = MeasuredViews[View].Speed == EEvoTimeSpeed::VeryFast ? 0.1f : 1.f;
+			const float Every = Shots[Shot].View.Speed == EEvoTimeSpeed::VeryFast ? 0.1f : 1.f;
 			const bool bFilled = Clock >= NextFill && Fill(*Sim) > 0;
 			if (Clock >= NextFill) { NextFill = Clock + Every; }
 			if (!bCounting && Clock >= WarmUp)
 			{
+				// A look seen for the first time asks for its shaders and its models: they are ready before anything is counted.
+				if (FAssetCompilingManager::Get().GetNumRemainingAssets() > 0)
+				{
+					FAssetCompilingManager::Get().FinishAllCompilation();
+					Clock = NextFill = 0.f;
+					return false;
+				}
 				bCounting = true;
 				Skipped.Reset();
 				Living.Reset();
@@ -294,19 +333,25 @@ namespace
 			if (Clock < WarmUp + Length) { return false; }
 			Tell(*Sim);
 			GEngine->RemovePerformanceDataConsumer(Frames);
-			if (++View == UE_ARRAY_COUNT(MeasuredViews)) { return true; }
-			Point(*Camera, Time, *Sim);
+			if (++Shot == Shots.Num()) { return true; }
+			Point(*Camera, *Eyes->GetPlanet(), Time, *Sim);
 			return false;
 		}
 
 	private:
-		void Point(AEvoOrbitCameraPawn& Camera, UEvoSimulationSubsystem& Time, UEvoSimulation& Sim)
+		void Point(AEvoOrbitCameraPawn& Camera, const AEvoPlanet& Planet, UEvoSimulationSubsystem& Time, UEvoSimulation& Sim)
 		{
-			const FEvoView& One = MeasuredViews[View];
-			const float Lat = FMath::DegreesToRadians(One.Latitude), Lon = FMath::DegreesToRadians(One.Longitude);
-			Camera.JumpTo(FVector(FMath::Cos(Lat) * FMath::Cos(Lon), FMath::Cos(Lat) * FMath::Sin(Lon), FMath::Sin(Lat)), One.Altitude);
-			Time.SetTimeSpeed(One.Speed);
+			const FEvoView& One = Shots[Shot].View;
+			if (Shots[Shot].Prepare)
+			{
+				Shots[Shot].Prepare(Planet);
+			}
 			Fill(Sim);
+			const float Lat = FMath::DegreesToRadians(One.Latitude), Lon = FMath::DegreesToRadians(One.Longitude);
+			FVector Place(FMath::Cos(Lat) * FMath::Cos(Lon), FMath::Cos(Lat) * FMath::Sin(Lon), FMath::Sin(Lat));
+			if (Shots[Shot].Subject != EEvoSubject::Place) { Place = FVector(Sim.GetGrid().GetCellCenter(FindSubject(Sim, Shots[Shot].Subject))); }
+			Camera.JumpTo(Place, One.Altitude);
+			Time.SetTimeSpeed(One.Speed);
 			Clock = NextFill = 0.f;
 			bCounting = false;
 		}
@@ -322,7 +367,7 @@ namespace
 				Drawing.Add(1000. * One.RenderThreadTimeSeconds);
 				Card.Add(1000. * One.GPUTimeSeconds);
 			}
-			const FString Name = MeasuredViews[View].Name;
+			const FString& Name = Shots[Shot].Name;
 			if (!Test.TestGreaterThan(Name + TEXT(" : images comptées"), Whole.Num(), 60)) { return; }
 			// A measure made with another number of animals is no measure: it is refused, and not written down with the others.
 			const double Animals = GetSum(Living) / Living.Num(), Fewest = GetShare(Living, 0.);
@@ -337,9 +382,28 @@ namespace
 			Test.AddInfo(FString::Printf(TEXT("%s : %.0f images par seconde (%.2f ms), 95 %% sous %.2f ms, 99 %% sous %.2f ms, temps x%.0f, un pas %.2f ms, %.0f animaux en moyenne, %.0f au moins"), *Name, 1000. / Mean, Mean, GetShare(Whole, 0.95), GetShare(Whole, 0.99), Reached,
 				Steps ? Worked / Steps : 0., Animals, Fewest));
 			// The goal of the game, on the machine of reference: 144 images a second on average.
-			Test.TestLessThan(Name + TEXT(" : image moyenne (ms)"), Mean, 1000. / 144.);
+			if (bGoal) { Test.TestLessThan(Name + TEXT(" : image moyenne (ms)"), Mean, 1000. / 144.); }
 		}
 	};
+
+	/** Opens the planet of the measures in the game that runs, and takes these shots one after the other. Nothing starts where something of a player could be lost. */
+	bool Shoot(FAutomationTestBase& Test, TArray<FEvoShot> Shots, bool bGoal)
+	{
+		UWorld* World = AutomationCommon::GetAnyGameWorld();
+		UEvoGameInstance* Game = World ? World->GetGameInstance<UEvoGameInstance>() : nullptr;
+		if (!Test.TestNotNull(TEXT("La partie ouverte"), Game)) { return false; }
+		// Before anything is played, changed or written.
+		const FString Exposed = EvoTest::FindExposedData(*Game);
+		if (!Exposed.IsEmpty())
+		{
+			Test.AddError(FString::Printf(TEXT("La mesure ne commence pas : %s"), *Exposed));
+			return false;
+		}
+		Test.SetTelemetryStorage(TEXT("Performances"));
+		const TSharedRef<FEvoShooting> Shooting = MakeShared<FEvoShooting>(Test, *Game, MoveTemp(Shots), bGoal);
+		Test.AddCommand(new FFunctionLatentCommand([Shooting]() { return Shooting->Advance(); }));
+		return true;
+	}
 }
 
 /** Needs the game and its window, on a space of its own: "-game -UserDir=<empty folder>" on the command line (Docs/TESTS.md#ligne). Anywhere else it refuses to start. */
@@ -347,20 +411,61 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoFrameTest, "Evolution.Performances.Images",
 
 bool FEvoFrameTest::RunTest(const FString&)
 {
-	UWorld* World = AutomationCommon::GetAnyGameWorld();
-	UEvoGameInstance* Game = World ? World->GetGameInstance<UEvoGameInstance>() : nullptr;
-	if (!TestNotNull(TEXT("La partie ouverte"), Game)) { return false; }
-	// Before anything is played, changed or written.
-	const FString Exposed = EvoTest::FindExposedData(*Game);
-	if (!Exposed.IsEmpty())
+	TArray<FEvoShot> Shots;
+	for (const FEvoView& View : MeasuredViews) { Shots.Add({ View.Name, View, nullptr }); }
+	return Shoot(*this, MoveTemp(Shots), true);
+}
+
+/** The trees of the 3D overhaul beside those of the game, in the same world (Docs/Art/UNIVERS.md). The flora of the game comes first and last: the gap
+ *  between the two is the noise of the measure. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoFoliageCostTest, "Evolution.Performances.Arbres", MeasureFlags | EAutomationTestFlags::NonNullRHI)
+
+bool FEvoFoliageCostTest::RunTest(const FString&)
+{
+	const TCHAR* Names[] = { TEXT("Jeu"), TEXT("Leafy"), TEXT("Painted"), TEXT("Nanite"), TEXT("Jeu encore") };
+	// The planet, then a wood from mid altitude and among its trees.
+	const FEvoView Views[] = { MeasuredViews[0], { TEXT("Foret a mi-hauteur x1"), 0.6f, 0.f, 0.f, EEvoTimeSpeed::Normal }, { TEXT("Foret de pres x1"), 0.06f, 0.f, 0.f, EEvoTimeSpeed::Normal } };
+	TArray<FEvoShot> Shots;
+	for (int32 I = 0; I < UE_ARRAY_COUNT(Names); ++I)
 	{
-		AddError(FString::Printf(TEXT("La mesure ne commence pas : %s"), *Exposed));
-		return false;
+		const bool bTrial = I > 0 && I + 1 < UE_ARRAY_COUNT(Names);
+		const TStrongObjectPtr<UEvoFloraSet> Flora(bTrial ? LoadObject<UEvoFloraSet>(nullptr, *FString::Printf(TEXT("/Game/Foliage/DA_Flora%s.DA_Flora%s"), Names[I], Names[I])) : nullptr);
+		if (bTrial && !TestNotNull(FString::Printf(TEXT("La flore %s"), Names[I]), Flora.Get())) { return false; }
+		for (int32 View = 0; View < UE_ARRAY_COUNT(Views); ++View)
+		{
+			Shots.Add({ FString::Printf(TEXT("%s - %s"), Names[I], Views[View].Name), Views[View], [Flora](const AEvoPlanet& Planet)
+			{
+				UEvoVegetationComponent& Plants = *Planet.GetVegetation();
+				Plants.SetFlora(Flora ? Flora.Get() : CastChecked<UEvoVegetationComponent>(Plants.GetArchetype())->Flora.Get());
+			}, View > 0 ? EEvoSubject::Wood : EEvoSubject::Place });
+		}
 	}
-	SetTelemetryStorage(TEXT("Performances"));
-	const TSharedRef<FEvoShooting> Shooting = MakeShared<FEvoShooting>(*this, *Game);
-	AddCommand(new FFunctionLatentCommand([Shooting]() { return Shooting->Advance(); }));
-	return true;
+	return Shoot(*this, MoveTemp(Shots), false);
+}
+
+/** What the motion of the bodies costs, in the same world: with everything, without the motion of the pieces given to the anti-aliasing, without the
+ *  springs either, then with everything again. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoMotionCostTest, "Evolution.Performances.Mouvement", MeasureFlags | EAutomationTestFlags::NonNullRHI)
+
+bool FEvoMotionCostTest::RunTest(const FString&)
+{
+	struct FMode { const TCHAR* Name; bool bPieces, bSprings; };
+	const FMode Modes[] = { { TEXT("Tout"), true, true }, { TEXT("Sans le mouvement des pieces"), false, true }, { TEXT("Ni les ressorts"), false, false }, { TEXT("Tout encore"), true, true } };
+	// The planet, then a herd from above and among its animals.
+	const FEvoView Views[] = { MeasuredViews[0], { TEXT("Troupeau de haut x1"), 0.3f, 0.f, 0.f, EEvoTimeSpeed::Normal }, { TEXT("Troupeau de pres x1"), 0.06f, 0.f, 0.f, EEvoTimeSpeed::Normal } };
+	TArray<FEvoShot> Shots;
+	for (int32 View = 0; View < UE_ARRAY_COUNT(Views); ++View)
+	{
+		for (const FMode& Mode : Modes)
+		{
+			Shots.Add({ FString::Printf(TEXT("%s - %s"), Mode.Name, Views[View].Name), Views[View], [Mode](const AEvoPlanet&)
+			{
+				IConsoleManager::Get().FindConsoleVariable(TEXT("evo.PieceMotion"))->Set(int32(Mode.bPieces), ECVF_SetByCode);
+				IConsoleManager::Get().FindConsoleVariable(TEXT("evo.EasedPoses"))->Set(int32(Mode.bSprings), ECVF_SetByCode);
+			}, View > 0 ? EEvoSubject::Herd : EEvoSubject::Place });
+		}
+	}
+	return Shoot(*this, MoveTemp(Shots), false);
 }
 
 #endif
