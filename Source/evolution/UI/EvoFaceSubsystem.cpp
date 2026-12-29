@@ -32,11 +32,17 @@ UEvoFaceSubsystem::FEntry& UEvoFaceSubsystem::Ask(uint32 Planet, int32 Number)
 {
 	const double Now = FPlatformTime::Seconds();
 	for (const TUniquePtr<FEntry>& One : Entries) { if (One->Planet == Planet && One->Number == Number) { One->AskedAt = Now; return *One; } }
-	// The one nobody has looked at for the longest time leaves its place.
-	if (Entries.Num() >= 24)
+	// Those nobody has looked at for a while leave their place, the oldest first. What the page on the screen asks for stays, however many planets it shows: turned out
+	// by the next ones at each refresh, none of them would ever be there.
+	while (Entries.Num() >= 24)
 	{
-		int32 Oldest = 0;
-		for (int32 I = 1; I < Entries.Num(); ++I) { if (Entries[I]->AskedAt < Entries[Oldest]->AskedAt) { Oldest = I; } }
+		int32 Oldest = INDEX_NONE;
+		for (int32 I = 0; I < Entries.Num(); ++I)
+		{
+			const bool bMaking = MakingFor == (uint64(Entries[I]->Planet) << 32 | uint32(Entries[I]->Number));
+			if (!bMaking && Now - Entries[I]->AskedAt > 3. && (Oldest == INDEX_NONE || Entries[I]->AskedAt < Entries[Oldest]->AskedAt)) { Oldest = I; }
+		}
+		if (Oldest == INDEX_NONE) { break; }
 		Textures.Remove(Entries[Oldest]->Globe);
 		Textures.Remove(Entries[Oldest]->Picture);
 		Entries.RemoveAt(Oldest);
@@ -48,7 +54,13 @@ UEvoFaceSubsystem::FEntry& UEvoFaceSubsystem::Ask(uint32 Planet, int32 Number)
 	return New;
 }
 
-UTexture2D* UEvoFaceSubsystem::GetGlobe(uint32 Planet, int32 Number) { return Ask(Planet, Number).Globe; }
+UTexture2D* UEvoFaceSubsystem::GetGlobe(uint32 Planet, int32 Number)
+{
+	FEntry& Entry = Ask(Planet, Number);
+	Entry.bWantsGlobe = true;
+	return Entry.Globe;
+}
+
 const TArray<FEvoFaceForm>& UEvoFaceSubsystem::GetAnimals(uint32 Planet, int32 Number) { return Ask(Planet, Number).Animals; }
 
 UTexture2D* UEvoFaceSubsystem::GetPicture(uint32 Planet, int32 Number)
@@ -66,7 +78,8 @@ bool UEvoFaceSubsystem::HasPicture(uint32 Planet, int32 Number)
 
 bool UEvoFaceSubsystem::IsReady(uint32 Planet, int32 Number)
 {
-	const FEntry& Entry = Ask(Planet, Number);
+	FEntry& Entry = Ask(Planet, Number);
+	Entry.bWantsGlobe = true;
 	return Entry.bHopeless || (Entry.Face && (Entry.Globe || Entry.bNoGlobe) && (!Entry.bWantsPicture || Entry.Picture || Entry.bNoPicture));
 }
 
@@ -161,7 +174,7 @@ void UEvoFaceSubsystem::Tick(float DeltaTime)
 			else if (Planets->LacksFace(Entry.Planet, Entry.Number)) { MakeFace(*Planets, Entry, **Like); }
 			continue;
 		}
-		if (!Entry.Globe && !Entry.bNoGlobe && !Painter.IsBusy())
+		if (Entry.bWantsGlobe && !Entry.Globe && !Entry.bNoGlobe && !Painter.IsBusy())
 		{
 			FEvoGlobeSource Source;
 			if (Entry.Face->GetGlobe(Source, Simulation->ShareGrid())) { Painter.StartFrom(MoveTemp(Source), **Like); Painting = KeyOf(Entry); }

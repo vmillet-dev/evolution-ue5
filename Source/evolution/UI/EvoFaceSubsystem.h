@@ -63,7 +63,7 @@ private:
 		TArray<FEvoFaceForm> Animals;
 		UTexture2D* Globe = nullptr;
 		UTexture2D* Picture = nullptr;
-		bool bWantsPicture = false, bNoPicture = false, bNoGlobe = false;
+		bool bWantsGlobe = false, bWantsPicture = false, bNoPicture = false, bNoGlobe = false;
 		/** Nothing can be made of it: it is not asked for again. */
 		bool bHopeless = false;
 		double AskedAt = 0.;
