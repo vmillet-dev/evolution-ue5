@@ -237,7 +237,7 @@ widget), la carte au bord (`UEvoEdgeCardWidget`) et la carte de l'animal (`UEvoA
 *Règles choisies :* un troupeau, ce sont les animaux à moins de 3 cases et demie d'un même lieu (5 et demie pour une espèce de mille), et son repère reste
 parmi eux ; un animal seul n'en est pas un, sauf dans une espèce de 15 au plus. Affamé : moins de 35 % de sa réserve. La carte dit toujours la faim et la peur, puis le
 besoin le plus fort des autres. Proches : mère, père, petits, frères et sœurs à moins de trois cases. Un animal qui sort du cadre garde sa carte au
-bord 5 secondes. Ordre d'Échap : fenêtre, confirmation, zone posée, outil, carte de l'animal, plateau, menu.
+bord 5 secondes. La caméra envoyée vers un animal le vise là où il est, jusqu'à la rencontre ; s'il meurt en chemin, le jeu le dit. Ordre d'Échap : fenêtre, confirmation, zone posée, outil, carte de l'animal, plateau, menu.
 *Écarts avec les planches :* « Fiche » a rejoint « Y aller », car la page de l'espèce n'avait plus d'entrée ; les repères s'effacent pendant qu'une carte est ouverte.
 La case sous la souris n'est plus peinte quand la main est vide, sauf sous une lentille.
 

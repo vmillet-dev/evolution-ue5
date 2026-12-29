@@ -152,11 +152,21 @@ void AEvoOrbitCameraPawn::FocusOnLocation(const FVector& WorldLocation, float In
 	}
 	FocusDirection = (WorldLocation - P->GetPlanetCenter()).GetSafeNormal();
 	bHasFocusTarget = bTaken = bFlying = true;
-	FollowedCreature = INDEX_NONE;
+	FollowedCreature = VisitedCreature = INDEX_NONE;
 	if (InAltitude >= 0.f)
 	{
 		TargetAltitude = FMath::Clamp(InAltitude, MinAltitude, MaxAltitude);
 	}
+}
+
+void AEvoOrbitCameraPawn::VisitCreature(int32 CreatureId, float InAltitude)
+{
+	FVector Location;
+	const AEvoPlanet* P = FindPlanet();
+	if (!P || !P->GetCreatureLocation(CreatureId, Location)) { return; }
+	FocusOnLocation(Location, InAltitude);
+	VisitedCreature = CreatureId;
+	VisitTime = 0.f;
 }
 
 void AEvoOrbitCameraPawn::JumpTo(const FVector& Direction, float InAltitude)
@@ -167,7 +177,7 @@ void AEvoOrbitCameraPawn::JumpTo(const FVector& Direction, float InAltitude)
 	Altitude = TargetAltitude = FMath::Clamp(InAltitude, MinAltitude, MaxAltitude);
 	bHasFocusTarget = false;
 	bTaken = true;
-	FollowedCreature = INDEX_NONE;
+	FollowedCreature = VisitedCreature = INDEX_NONE;
 	PendingOrbit = FVector2D::ZeroVector;
 	UpdateCameraTransform();
 	const AEvoPlanet* P = Planet.Get();
@@ -185,6 +195,7 @@ void AEvoOrbitCameraPawn::SetPlace(const FPlace& Place)
 		FollowedCreature = Place.Followed;
 		bHasFocusTarget = Place.bFocus;
 		FocusDirection = Place.Focus;
+		VisitedCreature = Place.Visited;
 	}
 	PendingOrbit = FVector2D::ZeroVector;
 	UpdateCameraTransform();
@@ -208,6 +219,7 @@ void AEvoOrbitCameraPawn::SetWholeView(bool bWhole, float InAltitude, float InLi
 	}
 	if (bWhole == bWholeView) { return; }
 	bWholeView = bWhole;
+	VisitedCreature = INDEX_NONE;
 	if (bWhole)
 	{
 		ReturnDirection = Orientation.GetAxisX();
@@ -235,6 +247,7 @@ void AEvoOrbitCameraPawn::FollowCreature(int32 CreatureId)
 {
 	bTaken = bFlying = true;
 	FollowedCreature = CreatureId;
+	VisitedCreature = INDEX_NONE;
 	bHasFocusTarget = false;
 	TargetAltitude = FMath::Clamp(FollowAltitude, MinAltitude, MaxAltitude);
 }
@@ -250,7 +263,7 @@ void AEvoOrbitCameraPawn::FollowClose(int32 CreatureId, const FCloseUp& View)
 
 void AEvoOrbitCameraPawn::StopFollowing()
 {
-	FollowedCreature = INDEX_NONE;
+	FollowedCreature = VisitedCreature = INDEX_NONE;
 }
 
 float AEvoOrbitCameraPawn::GetAltitudeRatio() const
@@ -300,9 +313,20 @@ void AEvoOrbitCameraPawn::Tick(float DeltaSeconds)
 	}
 	else if (bHasFocusTarget)
 	{
+		// The animal visited walks meanwhile. After a second the chase tightens: one that runs while time goes fast is met too. Dead on the way: the place where it was seen last.
+		FVector Location;
+		float Pace = FocusSpeed;
+		if (VisitedCreature != INDEX_NONE && P->GetCreatureLocation(VisitedCreature, Location))
+		{
+			FocusDirection = (Location - P->GetPlanetCenter()).GetSafeNormal();
+			VisitTime += DeltaSeconds;
+			Pace *= FMath::Square(FMath::Max(1.f, VisitTime));
+		}
 		// Fewer moves asked for: there at once.
-		RotateTowards(FocusDirection, bCalm ? 1.f : 1.f - FMath::Exp(-FocusSpeed * DeltaSeconds));
+		RotateTowards(FocusDirection, bCalm ? 1.f : 1.f - FMath::Exp(-Pace * DeltaSeconds));
 		bFlying = (Orientation.GetAxisX() | FocusDirection) < Arrived;
+		// They have met once it stands in the middle of the picture (one degree): closer to the edge it would walk out before its card comes.
+		if ((Orientation.GetAxisX() | FocusDirection) > 0.99985) { VisitedCreature = INDEX_NONE; }
 		if ((Orientation.GetAxisX() | FocusDirection) > 0.99995f)
 		{
 			bHasFocusTarget = false;

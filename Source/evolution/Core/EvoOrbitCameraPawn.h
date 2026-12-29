@@ -43,6 +43,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
 	void FocusOnLocation(const FVector& WorldLocation, float Altitude = -1.f);
 
+	/** Flies to an animal, where it is now and not where it was: it walks meanwhile. Once they have met, the camera stays there and the animal goes its way. */
+	void VisitCreature(int32 CreatureId, float InAltitude);
+
 	/** Places the camera instantly above Direction (from the planet centre) at an altitude (fraction of radius). */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
 	void JumpTo(const FVector& Direction, float InAltitude);
@@ -92,8 +95,9 @@ public:
 		int32 Followed = INDEX_NONE;
 		bool bFocus = false;
 		FVector Focus = FVector::ForwardVector;
+		int32 Visited = INDEX_NONE;
 	};
-	FPlace GetPlace() const { return { Orientation, Altitude, TargetAltitude, FollowedCreature, bHasFocusTarget, FocusDirection }; }
+	FPlace GetPlace() const { return { Orientation, Altitude, TargetAltitude, FollowedCreature, bHasFocusTarget, FocusDirection, VisitedCreature }; }
 	/** Sent to a place or to an animal since it left, it goes there from here. */
 	void SetPlace(const FPlace& Place);
 
@@ -219,6 +223,9 @@ private:
 	bool bDragging = false;
 
 	int32 FollowedCreature = INDEX_NONE;
+	/** The one it is flying to, until they meet, and for how long (seconds). */
+	int32 VisitedCreature = INDEX_NONE;
+	float VisitTime = 0.f;
 	bool bHasFocusTarget = false;
 	bool bFlying = false;
 	FVector FocusDirection = FVector::ForwardVector;

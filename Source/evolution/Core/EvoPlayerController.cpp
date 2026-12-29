@@ -860,7 +860,7 @@ void AEvoPlayerController::SelectCreature(int32 CreatureId)
 	const FEvoCreature* Creature = Simulation ? Simulation->FindCreature(CreatureId) : nullptr;
 	SelectedCreature = Creature ? CreatureId : INDEX_NONE;
 	// The camera never stays tied to an animal whose card is closed.
-	if (GetFollowedCreature() != SelectedCreature) { StopFollowing(); }
+	if (GetFollowedCreature() != SelectedCreature || !Creature) { StopFollowing(); }
 	if (Creature) { SetInspectedSpecies(Creature->SpeciesId); }
 }
 
@@ -869,9 +869,9 @@ void AEvoPlayerController::VisitCreature(int32 CreatureId)
 	FVector Location;
 	const AEvoPlanet* Planet = GetPlanet();
 	if (!Planet || !Planet->GetCreatureLocation(CreatureId, Location)) { return; }
-	StopFollowing();
-	if (AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn()) { CameraPawn->FocusOnLocation(Location, 0.14f); }
+	// The card first: opening it lets go of the animal of before.
 	SelectCreature(CreatureId);
+	if (AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn()) { CameraPawn->VisitCreature(CreatureId, 0.14f); }
 }
 
 void AEvoPlayerController::StopFollowing()

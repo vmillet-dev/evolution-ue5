@@ -1121,8 +1121,9 @@ void UEvoHUDWidget::UpdateAnimal(const FEvoProjector& View, float InDeltaTime, T
 		const FEvoLifeRegistry& Life = Simulation->GetLifeRegistry();
 		const int32 Entry = Life.Find(Selected);
 		const FText Cause = Entry != INDEX_NONE ? Simulation->GetDeathCauseName(Life.Causes[Entry]) : FText::GetEmpty();
-		const FText Who = AnimalCard->GetCreature() == Selected ? AnimalCard->GetWho() : FText::GetEmpty();
-		if (!Who.IsEmpty()) { Controller->ShowStatus(Cause.IsEmpty() ? FText::Format(LOCTEXT("AnimalDied", "{0} has just died."), Who) : FText::Format(LOCTEXT("AnimalDiedOf", "{0} has just died. Cause: {1}."), Who, Cause), 6.f); }
+		// Also when the camera was still on its way: an empty meadow says nothing by itself.
+		const FText Who = EvoNames::Of(Selected);
+		Controller->ShowStatus(Cause.IsEmpty() ? FText::Format(LOCTEXT("AnimalDied", "{0} has just died."), Who) : FText::Format(LOCTEXT("AnimalDiedOf", "{0} has just died. Cause: {1}."), Who, Cause), 6.f);
 		Controller->SelectCreature(INDEX_NONE);
 	}
 	if (const int32 Id = Animal ? Selected : INDEX_NONE; Id != INDEX_NONE && Id != Met.Id)

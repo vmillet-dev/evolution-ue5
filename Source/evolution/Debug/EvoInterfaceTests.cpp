@@ -996,7 +996,18 @@ namespace EvoInterfaceTests
 			FVector2D Body;
 			float Reach = 0.f;
 			const FEvoProjector View(*Player, Hud.GetCachedGeometry());
-			if (!Animal || !Card->HasAppeared() || Card->GetRenderOpacity() < 0.9f) { Why = TEXT("no card on screen"); }
+			if (!Animal || !Card->HasAppeared() || Card->GetRenderOpacity() < 0.9f)
+			{
+				Why = TEXT("no card on screen");
+				FVector Where;
+				const AEvoOrbitCameraPawn* Camera = Player->GetCameraPawn();
+				const AEvoPlanet* Planet = Player->GetPlanet();
+				if (Animal && Camera && Planet && Planet->GetCreatureLocation(Animal->Id, Where))
+				{
+					const double Gap = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Camera->GetFocusDirection() | (Where - Planet->GetPlanetCenter()).GetSafeNormal(), -1., 1.)));
+					Why += FString::Printf(TEXT(": the camera %s, %.1f degrees from the animal"), Camera->IsFlying() ? TEXT("is still flying") : TEXT("has stopped"), Gap);
+				}
+			}
 			else if (Card->GetCreature() != Animal->Id || (Args.IsValidIndex(1) && Args[1] == TEXT("followed") && Player->GetFollowedCreature() != Animal->Id)) { Why = TEXT("the card speaks of another animal"); }
 			else if (!Hud.LocateAnimal(View, Animal->Id, Body, Reach)) { Why = TEXT("the animal is out of sight"); }
 			else

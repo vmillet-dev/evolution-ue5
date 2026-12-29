@@ -71,11 +71,11 @@ wait 0.4
 evo.Select 0
 evo.Press Escape
 wait 2
-# One animal met, then a map.
+# One animal met (a young one: it will not die of old age on the way), then a map.
 evo.Shelf species 0
 wait 0.4
 evo.News clear
-evo.Click RandomButton
+evo.Click YoungButton
 wait 4
 evo.CheckUI card
 evo.Shot Animal
