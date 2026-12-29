@@ -132,7 +132,8 @@ TArray<FEvoModelInfo> UEvoSaveSubsystem::ListModels() const
 		const FString Slot = FString::Printf(TEXT("%s%d"), *ModelPrefix, I);
 		const auto* Saved = UGameplayStatics::DoesSaveGameExist(Slot, 0) ? Cast<UEvoPlanetModelSave>(UGameplayStatics::LoadGameFromSlot(Slot, 0)) : nullptr;
 		if (!Saved || !Saved->Planet.IsSet()) { continue; }
-		Out.Add({ Slot, Saved->Name, Saved->SavedAt, Saved->Seed, float(Saved->LandCells) / Saved->Planet.Altitude.Num(), Saved->Lands, Saved->Planet.World, Saved->Planet.Print() });
+		Out.Add({ Slot, Saved->Name, Saved->SavedAt, Saved->Seed, float(Saved->LandCells) / Saved->Planet.Altitude.Num(), Saved->Lands, Saved->Planet.World,
+			FEvoGameSetup::MakePrint(Saved->Planet.Print(), Saved->Planet.bOwnPlanet, Saved->Planet.Planet) });
 	}
 	Out.StableSort([](const FEvoModelInfo& A, const FEvoModelInfo& B) { return A.SavedAt > B.SavedAt; });
 	return Out;

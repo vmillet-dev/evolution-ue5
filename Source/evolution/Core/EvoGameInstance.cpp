@@ -38,14 +38,28 @@ void UEvoGameInstance::StartNewGame(UEvoLevelDefinition* Level)
 	StartGame(Level, FEvoGameSetup());
 }
 
-void UEvoGameInstance::StartGame(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot)
+bool UEvoGameInstance::PrepareNew(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot)
 {
+	FEvoGameSetup Chosen = Setup;
+	FEvoPlanetModel Model;
+	if (!ModelSlot.IsEmpty() && !GetSubsystem<UEvoSaveSubsystem>()->LoadModel(ModelSlot, Model, &Chosen.ModelName))
+	{
+		// Never another planet in place of the one asked for.
+		Refusal = NSLOCTEXT("EvoLoading", "ModelLost", "This model of planet can no longer be read.");
+		return false;
+	}
 	PendingLevel = Level;
-	PendingSetup = Setup;
-	PendingModel = FEvoPlanetModel();
-	if (!ModelSlot.IsEmpty()) { GetSubsystem<UEvoSaveSubsystem>()->LoadModel(ModelSlot, PendingModel, &PendingSetup.ModelName); }
+	PendingSetup = MoveTemp(Chosen);
+	PendingModel = MoveTemp(Model);
 	PendingSave = nullptr;
+	return true;
+}
+
+bool UEvoGameInstance::StartGame(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot)
+{
+	if (!PrepareNew(Level, Setup, ModelSlot)) { return false; }
 	OpenPlanetMap();
+	return true;
 }
 
 bool UEvoGameInstance::ContinueGame()
@@ -102,15 +116,22 @@ FEvoJourney UEvoGameInstance::JourneyTo(uint32 Planet, int32 Moment) const
 
 void UEvoGameInstance::TravelTo(uint32 Planet, int32 Moment, EEvoMomentKind Keep, TFunction<void(const FText&)> Failed)
 {
+	Travel(Planet, Moment, Keep, false, MoveTemp(Failed));
+}
+
+void UEvoGameInstance::Travel(uint32 Planet, int32 Moment, EEvoMomentKind Keep, bool bToFirstDay, TFunction<void(const FText&)> Failed)
+{
 	if (IsTravelling()) { return; }
+	// Known before anything starts: whoever holds the world that was read asks for it.
 	KeepAs = Keep;
-	bFirstDay = false;
-	if (UEvoLoadingWidget* Way = MakeScreen(GetFirstLocalPlayerController())) { Way->Leave(JourneyTo(Planet, Moment), MoveTemp(Failed)); return; }
-	// Nothing to draw on.
-	UEvoPlanetSubsystem* Planets = GetSubsystem<UEvoPlanetSubsystem>();
-	if (!Prepare(Planet, Moment)) { Failed(Refusal); return; }
-	if (KeepAs != EEvoMomentKind::Auto && !Planets->KeepNow(GetWorld(), KeepAs)) { DropPrepared(); Failed(Planets->GetRefusal()); return; }
-	GoToPrepared();
+	bFirstDay = bToFirstDay;
+	const FEvoJourney Where = JourneyTo(Planet, Moment);
+	if (UEvoLoadingWidget* Way = MakeScreen(GetFirstLocalPlayerController())) { Way->Leave(Where, MoveTemp(Failed)); return; }
+	// Nothing to draw on: the same steps, at once.
+	EEvoReadResult Result = EEvoReadResult::Missing;
+	UEvoSaveGame* Read = GetSubsystem<UEvoPlanetSubsystem>()->Open(Planet, Moment, Result);
+	FText Why;
+	if (Hold(Read, Result, Where, Why)) { GoToPrepared(); } else { Failed(Why); }
 }
 
 void UEvoGameInstance::TravelToFirstDay(uint32 Planet, EEvoMomentKind Keep, TFunction<void(const FText&)> Failed)
@@ -119,24 +140,28 @@ void UEvoGameInstance::TravelToFirstDay(uint32 Planet, EEvoMomentKind Keep, TFun
 	const FEvoPlanetEntry* Entry = Planets ? Planets->Find(Planet) : nullptr;
 	if (!Entry || !Entry->GetNewest() || IsTravelling()) { return; }
 	// Its last moment knows the relief it was shaped from.
-	TravelTo(Planet, Entry->GetNewest()->Number, Keep, MoveTemp(Failed));
-	bFirstDay = true;
+	Travel(Planet, Entry->GetNewest()->Number, Keep, true, MoveTemp(Failed));
 }
 
-void UEvoGameInstance::TravelToNew(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot, const FEvoJourney& Where)
+void UEvoGameInstance::TravelToNew(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot, const FEvoJourney& Where, TFunction<void(const FText&)> Failed)
 {
 	if (IsTravelling()) { return; }
-	TWeakObjectPtr<UEvoLevelDefinition> Kept = Level;
-	if (UEvoLoadingWidget* Way = MakeScreen(GetFirstLocalPlayerController())) { Way->LeaveFor(Where, [this, Kept, Setup, ModelSlot]() { StartGame(Kept.Get(), Setup, ModelSlot); }); return; }
-	StartGame(Level, Setup, ModelSlot);
+	if (!PrepareNew(Level, Setup, ModelSlot)) { Failed(Refusal); return; }
+	if (UEvoLoadingWidget* Way = MakeScreen(GetFirstLocalPlayerController())) { Way->LeaveFor(Where, [this]() { OpenPlanetMap(); }); return; }
+	OpenPlanetMap();
 }
 
 bool UEvoGameInstance::HoldRead(const FEvoJourney& Where, FText& OutWhy)
 {
-	UEvoPlanetSubsystem* Planets = GetSubsystem<UEvoPlanetSubsystem>();
 	EEvoReadResult Result = EEvoReadResult::Missing;
+	UEvoSaveGame* Read = GetSubsystem<UEvoPlanetSubsystem>()->TakeRead(Result);
+	return Hold(Read, Result, Where, OutWhy);
+}
+
+bool UEvoGameInstance::Hold(UEvoSaveGame* Read, EEvoReadResult Result, const FEvoJourney& Where, FText& OutWhy)
+{
+	UEvoPlanetSubsystem* Planets = GetSubsystem<UEvoPlanetSubsystem>();
 	const FEvoPlanetEntry* Entry = Planets->Find(Where.Planet);
-	UEvoSaveGame* Read = Planets->TakeRead(Result);
 	PendingSave = Read;
 	OutWhy = UEvoPlanetSubsystem::Describe(Result);
 	UEvoLevelDefinition* Level = Entry && bFirstDay ? Cast<UEvoLevelDefinition>(Entry->Level.TryLoad()) : nullptr;

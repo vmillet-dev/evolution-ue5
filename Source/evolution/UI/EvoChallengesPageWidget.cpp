@@ -205,7 +205,7 @@ void UEvoChallengesPageWidget::Go(UEvoChallengeCardWidget& Card, bool bResume)
 	Where.Sentence = Level->Brief.IsEmpty() ? Level->Description : Level->Brief;
 	const int32 Index = Levels.IndexOfByKey(Level);
 	if (Globes.IsValidIndex(Index)) { Where.Globe = TStrongObjectPtr<UTexture2D>(Globes[Index]); }
-	Game->TravelToNew(Level, Setup, FString(), Where);
+	Game->TravelToNew(Level, Setup, FString(), Where, [Self](const FText& Why) { if (Self.IsValid()) { Self->Say(Why); } });
 }
 
 #undef LOCTEXT_NAMESPACE

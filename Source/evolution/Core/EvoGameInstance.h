@@ -27,8 +27,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	void StartNewGame(UEvoLevelDefinition* Level = nullptr);
 
-	/** Same with the choices of the player. ModelSlot: shaped planet to start from (empty: none). */
-	void StartGame(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot = FString());
+	/** Same with the choices of the player. ModelSlot: shaped planet to start from (empty: none). False: that model cannot be read, nothing has moved (GetRefusal says why). */
+	bool StartGame(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot = FString());
 
 	/** The planet played last, at its last moment. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
@@ -47,8 +47,8 @@ public:
 	void TravelTo(uint32 Planet, int32 Moment, EEvoMomentKind Keep, TFunction<void(const FText&)> Failed);
 	/** That planet again from its first day: its moments stay, those of the new game follow. */
 	void TravelToFirstDay(uint32 Planet, EEvoMomentKind Keep, TFunction<void(const FText&)> Failed);
-	/** A planet that was never played, behind the same screen. */
-	void TravelToNew(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot, const FEvoJourney& Where);
+	/** A planet that was never played, behind the same screen. Failed: its model cannot be read, nothing has moved. */
+	void TravelToNew(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot, const FEvoJourney& Where, TFunction<void(const FText&)> Failed);
 	bool IsTravelling() const;
 	/** The screen of the journey (null: none). */
 	UEvoLoadingWidget* GetJourneyScreen() const { return Screen; }
@@ -84,6 +84,11 @@ public:
 
 private:
 	void OpenPlanetMap();
+	/** What the next map starts from, model included. False: Refusal says why. */
+	bool PrepareNew(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FString& ModelSlot);
+	void Travel(uint32 Planet, int32 Moment, EEvoMomentKind Keep, bool bToFirstDay, TFunction<void(const FText&)> Failed);
+	/** Takes a world that was read and keeps the present one: the same steps whether a screen covers the journey or not. */
+	bool Hold(class UEvoSaveGame* Read, EEvoReadResult Result, const FEvoJourney& Where, FText& OutWhy);
 
 	/** Default assets of the project settings (style, lenses, rules, levels), held for the whole session. */
 	UPROPERTY(Transient)

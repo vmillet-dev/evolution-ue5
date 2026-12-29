@@ -35,6 +35,7 @@ struct FEvoModelInfo
 	float LandShare = 0.f;
 	int32 Lands = 0;
 	FName World;
+	/** Of a game started from it (FEvoGameSetup::GetPrint): its name and its records. */
 	uint32 Print = 0;
 };
 

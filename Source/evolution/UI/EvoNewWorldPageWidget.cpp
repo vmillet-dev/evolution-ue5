@@ -103,7 +103,7 @@ void UEvoNewWorldPageWidget::OnOpened()
 	bLeaving = bShare = bAskDelete = bTurning = bBegin = false;
 	bLife = true;
 	bFree = false;
-	Said = FText::GetEmpty();
+	Said = Refusal = FText::GetEmpty();
 	FirstTile = 0;
 	Longitude = 0.f;
 	Latitude = 14.f;
@@ -140,7 +140,7 @@ void UEvoNewWorldPageWidget::Pick(int32 Index)
 	Seed = Was ? Was->Seed : One.IsModel() ? One.Model.Seed : Level->Seed;
 	Sliders = Was ? Was->Sliders : FEvoPlanetSliders::Read(GetParams());
 	bAskDelete = false;
-	Said = FText::GetEmpty();
+	Said = Refusal = FText::GetEmpty();
 	const int32 Shown = GetNumShown();
 	FirstTile = FMath::Clamp(FirstTile, FMath::Max(0, Index - Shown + 1), Index);
 	Touch();
@@ -455,6 +455,15 @@ void UEvoNewWorldPageWidget::HandleDelete()
 	Pick(FMath::Clamp(Was, 0, FMath::Max(0, Choices.Num() - 1)));
 }
 
+void UEvoNewWorldPageWidget::StayHere(const FText& Why)
+{
+	bLeaving = false;
+	Refusal = Why;
+	SetRenderOpacity(1.f);
+	if (AEvoMenuPlayerController* Player = GetWorld()->GetFirstPlayerController<AEvoMenuPlayerController>()) { Player->SetMaking(true); }
+	RefreshNow();
+}
+
 void UEvoNewWorldPageWidget::HandleStart()
 {
 	UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
@@ -470,18 +479,18 @@ void UEvoNewWorldPageWidget::HandleStart()
 	Where.Place = EvoNames::OfPlanet(Setup.Seed, Setup.World, One->IsModel() ? One->Model.Print : Setup.GetPrint());
 	Where.Sentence = One->IsModel() ? FText::Format(LOCTEXT("ModelSentence", "The relief of “{0}”, and another life."), One->Brief) : World ? World->Description : Level->Description;
 	const FString From = One->IsModel() ? One->Model.Slot : FString();
+	TWeakObjectPtr<UEvoNewWorldPageWidget> Self = this;
 	if (!bRealPlanet)
 	{
 		// Its painting shows the way, and the game opens on the side that was looked at.
 		if (Preview) { Where.Globe = TStrongObjectPtr<UTexture2D>(Preview->GetMap()); }
 		Where.View = FRotationMatrix::MakeFromXZ(FRotator(Latitude, Longitude, 0.f).Vector(), FVector::UpVector).ToQuat();
 		Where.ViewAltitude = GetDefault<AEvoOrbitCameraPawn>()->StartAltitude;
-		Game->TravelToNew(Level, Setup, From, Where);
+		Game->TravelToNew(Level, Setup, From, Where, [Self](const FText& Why) { if (Self.IsValid()) { Self->StayHere(Why); } });
 		return;
 	}
 	AEvoMenuPlayerController* Player = GetWorld()->GetFirstPlayerController<AEvoMenuPlayerController>();
 	if (Player) { Player->SetMaking(true, true); }
-	TWeakObjectPtr<UEvoNewWorldPageWidget> Self = this;
 	auto Go = [Self, Where, Setup, From](UTexture2D* Picture) mutable
 	{
 		UEvoGameInstance* Instance = Self.IsValid() ? Self->GetGameInstance<UEvoGameInstance>() : nullptr;
@@ -490,7 +499,7 @@ void UEvoNewWorldPageWidget::HandleStart()
 		const APlayerController* Controller = Self->GetWorld()->GetFirstPlayerController();
 		if (const AEvoOrbitCameraPawn* Camera = Controller ? Cast<AEvoOrbitCameraPawn>(Controller->GetPawn()) : nullptr) { Where.View = Camera->GetPlace().Orientation; Where.ViewAltitude = Camera->GetPlace().Altitude; }
 		Where.Picture = TStrongObjectPtr<UTexture2D>(Picture);
-		Instance->TravelToNew(Self->Level, Setup, From, Where);
+		Instance->TravelToNew(Self->Level, Setup, From, Where, [Self](const FText& Why) { if (Self.IsValid()) { Self->StayHere(Why); } });
 	};
 	FTimerHandle Timer;
 	GetWorld()->GetTimerManager().SetTimer(Timer, FTimerDelegate::CreateWeakLambda(this, [this, Go]() mutable
@@ -641,7 +650,8 @@ void UEvoNewWorldPageWidget::Refresh()
 	Same.bFreeEvolution = bFree;
 	Same.bWithLife = Setup.bWithLife;
 	const TArray<FEvoGameRecord> Records = GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>()->GetRecords(Same);
-	SetText(RecordText, Records.IsEmpty() ? FText::GetEmpty() : FText::Format(LOCTEXT("Best", "Your best here: {0} {0}|plural(one=species,other=species), {1} animals"), Records[0].BestSpecies, FText::AsNumber(Records[0].BestIndividuals)));
+	RecordText->SetColorAndOpacity(FSlateColor(Refusal.IsEmpty() ? Style.Quiet : Style.Ember));
+	SetText(RecordText, !Refusal.IsEmpty() ? Refusal : Records.IsEmpty() ? FText::GetEmpty() : FText::Format(LOCTEXT("Best", "Your best here: {0} {0}|plural(one=species,other=species), {1} animals"), Records[0].BestSpecies, FText::AsNumber(Records[0].BestIndividuals)));
 }
 
 #undef LOCTEXT_NAMESPACE

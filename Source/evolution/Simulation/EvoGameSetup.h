@@ -61,7 +61,9 @@ struct EVOLUTION_API FEvoGameSetup
 	UPROPERTY() FEvoPlanetGenParams Planet;
 
 	/** What tells its planet from the others of the same seed and world: a relief shaped by the player, sliders (0: neither). */
-	uint32 GetPrint() const { return ModelPrint + (bOwnPlanet ? Planet.Print() : 0u); }
+	uint32 GetPrint() const { return MakePrint(ModelPrint, bOwnPlanet, Planet); }
+	/** The one way to work it out: records are written and found again under it. */
+	static uint32 MakePrint(uint32 ModelPrint, bool bOwnPlanet, const FEvoPlanetGenParams& Planet) { return ModelPrint + (bOwnPlanet ? Planet.Print() : 0u); }
 };
 
 USTRUCT()

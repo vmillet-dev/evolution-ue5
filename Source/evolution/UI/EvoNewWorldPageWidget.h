@@ -100,6 +100,8 @@ protected:
 	UFUNCTION() void HandleFree();
 	UFUNCTION() void HandleDelete();
 	UFUNCTION() void HandleStart();
+	/** The journey did not begin: the page comes back and says why. */
+	void StayHere(const FText& Why);
 
 	/** Night, a light, and the painted planet; with the real one, none of it. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> SkyPart;
@@ -177,6 +179,8 @@ private:
 	TSet<FString> Changed;
 	bool bLife = true, bFree = false, bShare = false, bAskDelete = false;
 	FText Said;
+	/** Why the last start did not happen (empty: it was not asked for, or it did). */
+	FText Refusal;
 
 	/** Changed since it was shown; when, and when it was last shown. */
 	bool bDirty = false, bLeaving = false;
