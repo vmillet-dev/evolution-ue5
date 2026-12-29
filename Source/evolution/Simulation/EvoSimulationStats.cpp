@@ -1619,6 +1619,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	bRunning = true;
 	SplitSeconds = 0.f;
 	SpeciationDiagnostics = FEvoSpeciationDiagnostics();
+	ConceptionDiagnostics = FEvoConceptionDiagnostics();
 	TimeSpeed = EEvoTimeSpeed::Normal;
 	SpeedBeforePause = EEvoTimeSpeed::Normal;
 	// The last sample may be slightly behind the current population. Sampling here would

@@ -1144,7 +1144,7 @@ namespace EvoInterfaceTests
 			// Where the animals are, most of the time their own species could live: the reading and the simulation agree.
 			for (const FEvoCreature* Model : Models)
 			{
-				for (const FEvoCreature& C : Sim->GetCreatures()) { if (C.SpeciesId == Model->SpeciesId) { ++Lived; Livable += EvoPlace::CouldLive(*Sim, *Model, C.Cell); } }
+				for (const FEvoCreature& C : Sim->GetCreatures()) { if (C.SpeciesId == Model->SpeciesId) { ++Lived; Livable += Sim->CouldLive(*Model, C.Cell); } }
 			}
 			FString List;
 			for (const TPair<FString, int32>& Item : Titles) { List += FString::Printf(TEXT(" \"%s\" %d,"), *Item.Key, Item.Value); }

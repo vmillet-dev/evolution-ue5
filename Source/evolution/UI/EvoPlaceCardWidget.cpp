@@ -92,7 +92,7 @@ void UEvoPlaceCardWidget::Refresh()
 	for (const FEvoSpeciesReading& One : Census->GetLiving())
 	{
 		const FEvoCreature* Model = Species.Num() < MaxSpecies ? Census->FindModel(One.SpeciesId) : nullptr;
-		if (Model && EvoPlace::CouldLive(*Simulation, *Model, Cell)) { Species.Add(One.SpeciesId); }
+		if (Model && Simulation->CouldLive(*Model, Cell)) { Species.Add(One.SpeciesId); }
 	}
 	for (int32 I = 0; I < MaxSpecies; ++I)
 	{

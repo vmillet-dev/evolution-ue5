@@ -241,7 +241,9 @@ FORCEINLINE void UEvoSimulationSubsystem::EvaluateFactor(const FEvoPhenotype& P,
 {
 	const UEvoEnvironmentFactor* Factor = Factors[F];
 	const FEvoToleranceWindow& Range = P.Tolerance[F];
-	const float Value = FactorValues[F][Cell];
+	float Value = FactorValues[F][Cell];
+	// A source of heat (or cold) of the player warms the body it is felt by: its health too, not only its activity.
+	if (F == TemperatureFactor && !ZoneHeat.IsEmpty()) { Value += ZoneHeat[Cell]; }
 	Stress = Factor->ComputeStress(Range, Value, bAbove) * Shelter;
 	// Regulation of the body's heat (phase 7E-2): eases the cold, weighs in the heat (1 for the founders' regulation).
 	if (F == TemperatureFactor && RegulationTrait != INDEX_NONE && Stress > 0.f)
@@ -304,7 +306,7 @@ void UEvoSimulationSubsystem::EvaluateEnvironment(const FEvoPhenotype& P, int32 
 	}
 }
 
-FEvoHabitatPerformance UEvoSimulationSubsystem::EvaluatePerformance(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 Cell) const
+FEvoHabitatPerformance UEvoSimulationSubsystem::EvaluatePerformance(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 Cell, uint8 Layer) const
 {
 	FEvoHabitatPerformance Out;
 	if (!Grid.IsValid() || !Grid->IsValidCell(Cell))
@@ -314,40 +316,62 @@ FEvoHabitatPerformance UEvoSimulationSubsystem::EvaluatePerformance(const FEvoPh
 	FEvoPerformance Environment;
 	EvaluateEnvironment(P, Cell, Environment);
 
-	// Same terms as UpdateCreatures: intake of the best food on the ground, basal and environmental burn (metabolism scale included).
+	// Same terms as a step of an animal alone and at rest: the meal it would choose in that layer, at the pace its heat allows, then its basal burn there, the burn
+	// of the place and the upkeep of its heat (metabolism scale included).
 	const FEvoCreatureTuning& T = GetTuning(ArchetypeIndex);
+	const FEvoThermalResponse Heat = EvaluateThermal(P, Cell, Layer);
 	const UEvoSpeciesArchetype* Archetype = GetArchetype(ArchetypeIndex);
 	const bool bEatsPlants = !Archetype || Archetype->Diet != EEvoDiet::Carnivore;
 	Out.Cell = Cell;
 	Out.Biome = static_cast<EEvoBiome>(Biome[Cell]);
 	Out.bWalkable = IsWalkable(Cell);
-	for (const int32 Food : GetLayerFoods(EvoCreaturesPrivate::GroundLayer))
+	float Worth = 0.f;
+	auto Consider = [&](int32 Food)
 	{
-		if (GetFoodStock(Food)[Cell] > T.MinGrazeBiomass * Foods[Food]->MinAmountScale)
-		{
-			Out.FoodIntake = FMath::Max(Out.FoodIntake, P.EatRate * GetFoodValue(P, ArchetypeIndex, Food));
-		}
-	}
-	// Foods pulled out of the soil from the ground (phase 7D), at the rate the limbs allow.
-	for (const int32 Food : GetExtractFoods(EvoCreaturesPrivate::GroundLayer))
-	{
-		FEvoFoodAccess Access;
-		if (EvaluateFoodAccess(P, ArchetypeIndex, Food, Cell, EvoCreaturesPrivate::GroundLayer, Access) && GetFoodStock(Food)[Cell] > Access.Floor)
-		{
-			Out.FoodIntake = FMath::Max(Out.FoodIntake, P.EatRate * Access.RateScale * Access.Value);
-		}
-	}
-	// The upkeep of the regulation on the ground of the cell (phase 7E-2), as the metabolism applies it.
-	Out.EnergyBurn = (P.BaseBurn + Environment.EnvironmentBurn + EvaluateThermal(P, Cell, EvoCreaturesPrivate::GroundLayer).Upkeep) * EvoCVars::MetabolismScale.GetValueOnGameThread();
+		const FEvoMeal Meal = EvaluateMeal(P, ArchetypeIndex, Food, Cell, Layer);
+		if (!Meal.bEaten || !(GetFoodStock(Food)[Cell] > Meal.Floor) || Meal.Worth <= Worth) { return; }
+		Worth = Meal.Worth;
+		const float Value = T.PlantEnergyValue * Meal.DietScale * Foods[Food]->EnergyValue * Meal.Digestion;
+		Out.FoodIntake = P.EatRate * Meal.RateScale * Heat.Activity * Value - Meal.Handling * P.BaseBurn * EvoCVars::MetabolismScale.GetValueOnGameThread();
+	};
+	for (const int32 Food : GetLayerFoods(Layer)) { Consider(Food); }
+	for (const int32 Food : GetExtractFoods(Layer)) { Consider(Food); }
+	const FEvoHabitat* Home = Habitat(Layer);
+	Out.EnergyBurn = (P.BaseBurn * (Home ? Home->BurnScale : 1.f) + Environment.EnvironmentBurn + Heat.Upkeep) * EvoCVars::MetabolismScale.GetValueOnGameThread();
 	Out.EnergyBalance = Out.FoodIntake - Out.EnergyBurn;
 	Out.HealthDamage = Environment.Damage;
 	Out.WorstCause = Environment.WorstCause;
-	Out.bViable = Out.bWalkable && Environment.Damage <= 0.f && (!bEatsPlants || Out.EnergyBalance > 0.f);
+	Out.bViable = (Layer == EvoCreaturesPrivate::GroundLayer ? Out.bWalkable : IsLayerOpen(Cell, Layer)) && Environment.Damage <= 0.f && (!bEatsPlants || Out.EnergyBalance > 0.f);
 	const int32 NumFactors = FMath::Min(Factors.Num(), EvoMaxFactors);
 	Out.FactorStress.Append(Environment.FactorStress, NumFactors);
 	Out.FactorBurn.Append(Environment.FactorBurn, NumFactors);
 	Out.FactorDamage.Append(Environment.FactorDamage, NumFactors);
 	return Out;
+}
+
+FEvoCreature UEvoSimulationSubsystem::MakeSample(const FEvoGenome& Genome, int32 ArchetypeIndex) const
+{
+	FEvoCreature Out;
+	const UEvoSpeciesArchetype* Archetype = GetArchetype(ArchetypeIndex);
+	Out.Archetype = static_cast<uint8>(ArchetypeIndex);
+	Out.Diet = Archetype ? Archetype->Diet : EEvoDiet::Herbivore;
+	Out.Genome = Genome;
+	Out.Phenotype = ComputePhenotype(Genome, ArchetypeIndex);
+	Out.Abilities = AbilitiesOf(Out);
+	return Out;
+}
+
+bool UEvoSimulationSubsystem::CouldLive(const FEvoCreature& Animal, int32 Cell) const
+{
+	const bool bHunts = Animal.Diet != EEvoDiet::Herbivore;
+	for (uint8 L = 0; L < EvoLayerCount; ++L)
+	{
+		if (!CanOccupy(Animal, Cell, L)) { continue; }
+		const FEvoHabitatPerformance There = EvaluatePerformance(Animal.Phenotype, Animal.Archetype, Cell, L);
+		if (There.HealthDamage > 0.f) { continue; }
+		if (There.EnergyBalance > 0.f || (bHunts && HuntingOpportunity(Cell) >= 0.3f)) { return true; }
+	}
+	return false;
 }
 
 FEvoHabitatPerformance UEvoSimulationSubsystem::EvaluateCreaturePerformance(int32 CreatureId, int32 Cell) const
@@ -1535,7 +1559,10 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 		const float Budget = T.EnergyPerMass * FMath::Sqrt(MeanMass) * T.BirthEnergyFraction * (1.f + 0.35f * (Litter - 1));
 		ChildEnergy = Budget / Litter;
 		TotalCost = Budget / FMath::Max(T.ReproEfficiency, 0.1f);
-		if (Parent.Energy - TotalCost >= Parent.Phenotype.MaxEnergy * 0.15f)
+		const bool bPaid = Parent.Energy - TotalCost >= Parent.Phenotype.MaxEnergy * 0.15f;
+		(bPaid ? ConceptionDiagnostics.Conceived : ConceptionDiagnostics.SetAside) += Litter;
+		for (const FEvoGenome& Child : Children) { (bPaid ? ConceptionDiagnostics.SizeConceived : ConceptionDiagnostics.SizeSetAside) += GenomeConfig->GetBodySize(Child); }
+		if (bPaid)
 		{
 			break;
 		}
@@ -1545,6 +1572,7 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	{
 		return;
 	}
+	if (DevOnConception) { DevOnConception(Parent.Genome, Mate ? &Mate->Genome : nullptr, Children); }
 
 	// Traits opened by research: did a parent already carry them (handed down), or do they appear now?
 	TBitArray<> ParentCarries(false, Research.Traits.Num());
@@ -1579,13 +1607,19 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	// Parent reference is invalid after AddCreature (array growth).
 	int32 Inserted = 0;
 	if (Species.IsValidIndex(SpeciesId)) { Species[SpeciesId].SelectionTally.Conceptions += Children.Num(); }
-	for (int32 K = 0; K < Children.Num() && Creatures.Num() < Config->MaxCreatures; ++K)
+	for (int32 K = 0; K < Children.Num(); ++K)
 	{
+		if (Creatures.Num() >= Config->MaxCreatures)
+		{
+			ConceptionDiagnostics.OverCeiling += Children.Num() - K;
+			break;
+		}
 		// Development first, whatever the room: a body that cannot live is not born. The parent has paid already; no
 		// carcass, no occupant, the failure counts under its own cause (decision 3 of phase 7).
 		const FEvoPhenotype ChildPhenotype = ComputePhenotype(Children[K], ArchetypeIndex);
 		if (!GenomeConfig->IsViable(ChildPhenotype))
 		{
+			++ConceptionDiagnostics.NotViable;
 			if (Species.IsValidIndex(SpeciesId))
 			{
 				FEvoSpecies& S = Species[SpeciesId];
@@ -1601,6 +1635,7 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 			const int32 Candidate = Neighbors[Rng.RandRange(0, Neighbors.Num() - 1)];
 			if (!IsLayerOpen(Candidate, BirthLayer) || GetLayerCount(Candidate, BirthLayer) >= T.MaxCreaturesPerCell)
 			{
+				++ConceptionDiagnostics.NoRoom;
 				continue;
 			}
 			Cell = Candidate;
@@ -1636,6 +1671,7 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 			}
 		}
 	}
+	ConceptionDiagnostics.Born += Inserted;
 	Creatures[ParentIndex].Offspring += Inserted;
 	if (Creatures.IsValidIndex(MateIndex)) { Creatures[MateIndex].Offspring += Inserted; }
 	if (bIslandMating && Species.IsValidIndex(SpeciesId)) { Species[SpeciesId].Ecology.IslandOffspring += Inserted; }

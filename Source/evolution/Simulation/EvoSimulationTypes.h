@@ -510,7 +510,7 @@ struct EVOLUTION_API FEvoHabitatPerformance
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	bool bWalkable = false;
 
-	/** Energy gained per second while grazing there (plant eaters only: prey are not counted). */
+	/** Energy gained per second while eating there alone, the effort of the meal deducted (plant eaters only: prey are not counted). */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float FoodIntake = 0.f;
 

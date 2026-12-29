@@ -269,26 +269,6 @@ FEvoPlaceReading EvoPlace::Read(const UEvoSimulationSubsystem& Simulation, int32
 	return Out;
 }
 
-bool EvoPlace::CouldLive(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& Animal, int32 Cell)
-{
-	const FEvoHabitatPerformance Ground = Simulation.EvaluatePerformance(Animal.Phenotype, Animal.Archetype, Cell);
-	if (Ground.HealthDamage > 0.f) { return false; }
-	const bool bHunts = Animal.Diet != EEvoDiet::Herbivore;
-	for (uint8 L = 0; L < EvoLayerCount; ++L)
-	{
-		if (!Simulation.CanOccupy(Animal, Cell, L) || (L == static_cast<uint8>(EEvoHabitatLayer::Ground) && !Ground.bWalkable)) { continue; }
-		if (bHunts && Simulation.HuntingOpportunity(Cell) >= 0.3f) { return true; }
-		float Intake = L == static_cast<uint8>(EEvoHabitatLayer::Ground) ? Ground.FoodIntake : 0.f;
-		for (const int32 Food : Simulation.GetLayerFoods(L))
-		{
-			if (Simulation.GetFoodAmount(Food, Cell) >= 0.08f * Simulation.GetFoodDisplayMax(Food)) { Intake = FMath::Max(Intake, Animal.Phenotype.EatRate * Simulation.GetFoodValue(Animal.Phenotype, Animal.Archetype, Food)); }
-		}
-		const FEvoHabitat* Habitat = Simulation.Habitat(L);
-		if (Intake > Ground.EnergyBurn * (Habitat ? FMath::Max(Habitat->BurnScale, 0.1f) : 1.f)) { return true; }
-	}
-	return false;
-}
-
 FText EvoPlace::Describe(const UEvoSimulationSubsystem& Simulation, int32 Cell)
 {
 	const FEvoPlaceReading Reading = Read(Simulation, Cell);

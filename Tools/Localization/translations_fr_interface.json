@@ -1647,7 +1647,7 @@
   "Could not keep it: delete a model first in New planet.": "Impossible de le garder : supprimez d’abord un modèle dans Nouvelle planète.",
   "dry lands": "des terres sèches",
   "almost nowhere to live here": "presque nulle part où vivre ici",
-  "at ease on {0} of the land": "à l’aise sur {0} des terres",
+  "at ease on about {0} of the land": "à l’aise sur environ {0} des terres",
   "The birth": "La naissance",
   "Its kin grew up apart, behind a barrier.": "Les siens ont grandi à l’écart, derrière une barrière.",
   "Its kin grew up on another land.": "Les siens ont grandi sur une autre terre.",
@@ -1790,5 +1790,10 @@
   "This file could not be removed: is it open somewhere else?": "Ce fichier n’a pas pu être supprimé : est-il ouvert ailleurs ?",
   "Take it away for good, with its postcard?": "La supprimer pour de bon, avec sa carte postale ?",
   "A click shows it in large": "Un clic l’ouvre en grand",
-  "Those it leaves": "Ceux qu’il laisse"
+  "Those it leaves": "Ceux qu’il laisse",
+  "{0} Nothing was deleted.": "{0} Rien n’a été supprimé.",
+  "{0} The planet is still among the deleted ones.": "{0} La planète reste parmi les supprimées.",
+  "{0} The name has not changed.": "{0} Le nom n’a pas changé.",
+  "This model of planet can no longer be read.": "Ce modèle de planète n’est plus lisible.",
+  "{0}\n{1}": "{0}\n{1}"
 }

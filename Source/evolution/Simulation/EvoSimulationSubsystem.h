@@ -72,6 +72,21 @@ struct FEvoSpeciationDiagnostics
 };
 
 /**
+ * What becomes of the genomes drawn for a litter before a young lives: a litter too heavy for its parent is drawn again, smaller; a body may not develop, find
+ * no place, or meet the ceiling of the planet (dev diagnostics: transient, observation only, no draw of its own).
+ */
+struct FEvoConceptionDiagnostics
+{
+	/** Genomes drawn, then set aside with a litter their parent could not pay, and those of the litters paid for. */
+	int32 SetAside = 0, Conceived = 0;
+	/** Conceived, but: the body does not develop, no room around, ceiling of the planet reached. */
+	int32 NotViable = 0, NoRoom = 0, OverCeiling = 0;
+	int32 Born = 0;
+	/** Sums of the body size trait (0 to 1) of both lots: a filter that favours a size shows here. */
+	double SizeSetAside = 0.0, SizeConceived = 0.0;
+};
+
+/**
  * What each habitat layer and each biome gives and costs, for the bench (vision: measure access, consumption and
  * offspring before changing global yields). Observation only: reset with each world, never read by the model.
  */
@@ -202,6 +217,7 @@ public:
 	void SetTimeSpeed(EEvoTimeSpeed NewSpeed);
 	void PresentSplit(bool bPauseAfter);
 	const FEvoSpeciationDiagnostics& GetSpeciationDiagnostics() const { return SpeciationDiagnostics; }
+	const FEvoConceptionDiagnostics& GetConceptionDiagnostics() const { return ConceptionDiagnostics; }
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Time")
 	EEvoTimeSpeed GetTimeSpeed() const { return TimeSpeed; }
@@ -299,6 +315,8 @@ public:
 
 	/** Experiments (dev tools only): restart the random stream from the seed and a salt, for replicates of an experiment. */
 	void DevReseed(int32 Salt) { Rng.Initialize(Seed * 7919 + Salt * 104729 + 17); }
+	/** Experiments (dev tools only): told of each litter paid for: its mother, her mate (null: alone), the young. Must not touch the world. */
+	TFunction<void(const FEvoGenome&, const FEvoGenome*, TConstArrayView<FEvoGenome>)> DevOnConception;
 	/** Tests (dev tools only): choices given without a milestone; every animal counted as born on the planet. */
 	void DevGrantChoices(int32 Count) { Research.Choices += Count; }
 	void DevMakeNatives() { for (FEvoCreature& C : Creatures) { C.ParentId = C.ParentId == INDEX_NONE ? 0 : C.ParentId; } }
@@ -376,7 +394,15 @@ public:
 	FEvoHabitatPerformance EvaluateCreaturePerformance(int32 CreatureId, int32 Cell) const;
 
 	/** Same for any phenotype of an archetype (species average, ancestor forms...). */
-	FEvoHabitatPerformance EvaluatePerformance(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 Cell) const;
+	FEvoHabitatPerformance EvaluatePerformance(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 Cell, uint8 Layer = 0) const;
+
+	/** An animal as a birth would make it, outside of the world: to ask what it could do somewhere. */
+	FEvoCreature MakeSample(const FEvoGenome& Genome, int32 ArchetypeIndex) const;
+	/**
+	 * Could it live in this cell, in one of the layers it has access to? An estimate for the player: alone, at rest, with what is there to eat now. Crowds,
+	 * hunters, illness, seasons and the food that will grow back are not counted.
+	 */
+	bool CouldLive(const FEvoCreature& Animal, int32 Cell) const;
 
 	/** Phenotype a genome produces for an archetype. */
 	FEvoPhenotype ComputePhenotype(const FEvoGenome& Genome, int32 ArchetypeIndex) const;
@@ -1294,6 +1320,7 @@ private:
 	bool bPauseAfterSplit = false;
 	double NextSpeciationTime = 0.0;
 	FEvoSpeciationDiagnostics SpeciationDiagnostics;
+	FEvoConceptionDiagnostics ConceptionDiagnostics;
 	double NextSelectionReportTime = 0.0;
 	/** Sum, over the time of the planet, of the number of established species: what they were worth, whoever reads it and whenever. */
 	double EstablishedSpeciesSeconds = 0.0;

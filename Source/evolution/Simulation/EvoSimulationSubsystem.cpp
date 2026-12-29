@@ -397,6 +397,7 @@ void UEvoSimulationSubsystem::StartGame(UEvoLevelDefinition* InLevel, const FEvo
 	bRunning = true;
 	SplitSeconds = 0.f;
 	SpeciationDiagnostics = FEvoSpeciationDiagnostics();
+	ConceptionDiagnostics = FEvoConceptionDiagnostics();
 	TimeSpeed = EEvoTimeSpeed::Normal;
 	SpeedBeforePause = EEvoTimeSpeed::Normal;
 	UpdateStatistics(true);
@@ -1520,6 +1521,7 @@ void UEvoSimulationSubsystem::RebuildZoneLayers()
 	const bool bNoise = Zones.ContainsByPredicate([](const FEvoExperimentZone& Z) { return Z.NoiseEmission != 0.f; });
 	const bool bHeat = Zones.ContainsByPredicate([](const FEvoExperimentZone& Z) { return Z.HeatEmission != 0.f; });
 	if (bNoise) { ZoneNoise.Init(0.f, N); } else { ZoneNoise.Reset(); }
+	const bool bHadHeat = !ZoneHeat.IsEmpty();
 	if (bHeat) { ZoneHeat.Init(0.f, N); } else { ZoneHeat.Reset(); }
 	ZoneScents.Reset();
 	TArray<int32> Cells;
@@ -1557,6 +1559,8 @@ void UEvoSimulationSubsystem::RebuildZoneLayers()
 	}
 	// The ambient noise is derived from the wind, the weather and these emissions: drawn again now (nothing advances).
 	if (WorldFields.IsReady() && WorldFields.NoiseAmbient.Num() == N && NextToWater.Num() == N) { ComputeAmbientNoise(); }
+	// So is the felt temperature: a source of heat is felt at the next decision, and read on the map even while time is stopped.
+	if ((bHeat || bHadHeat) && WorldFields.IsReady() && WorldFields.FeltTemperature.Num() == N) { ComputeFeltTemperature(); }
 }
 
 void UEvoSimulationSubsystem::UpdateExperiments(float Dt)

@@ -335,11 +335,7 @@ void UEvoNewWorldPageWidget::ReadLife()
 	Likes = Fears = FText::GetEmpty();
 	if (!World || !Level || Level->InitialSpecies.IsEmpty() || LandCells <= 0) { return; }
 	const FEvoSpeciesSpawn& First = Level->InitialSpecies[0];
-	FEvoCreature One;
-	One.Archetype = uint8(FMath::Max(0, World->FindArchetype(First.Archetype)));
-	One.Genome = First.Genome;
-	One.Phenotype = World->ComputePhenotype(First.Genome, One.Archetype);
-	One.Diet = First.Archetype ? First.Archetype->Diet : EEvoDiet::Herbivore;
+	const FEvoCreature One = World->MakeSample(First.Genome, FMath::Max(0, World->FindArchetype(First.Archetype)));
 	// What feeds them here: what is within their reach, and what they get out of it. Where they would find what they need, and on which side the others fail.
 	TArray<float> Values, Meals;
 	for (int32 F = 0; F < World->GetNumFoods(); ++F) { Values.Add(World->GetFoodValue(One.Phenotype, One.Archetype, F)); }
@@ -350,7 +346,7 @@ void UEvoNewWorldPageWidget::ReadLife()
 	for (int32 Cell = 0; Cell < Altitudes.Num(); ++Cell)
 	{
 		if (Altitudes[Cell] <= 0.f) { continue; }
-		Good += EvoPlace::CouldLive(*World, One, Cell);
+		Good += World->CouldLive(One, Cell);
 		for (int32 F = 0; F < Meals.Num(); ++F)
 		{
 			const UEvoFoodResource* Food = World->GetFood(F);
@@ -632,7 +628,7 @@ void UEvoNewWorldPageWidget::Refresh()
 	LifeFacts->SetVisibility(!bAlive ? ESlateVisibility::Collapsed : Likes.IsEmpty() ? ESlateVisibility::Hidden : ESlateVisibility::HitTestInvisible);
 	SetText(LikesText, Likes);
 	SetText(FearsText, Fears);
-	SetText(LifePlace, bHard ? LOCTEXT("PlaceNone", "almost nowhere to live here") : FText::Format(LOCTEXT("PlaceShare", "at ease on {0} of the land"), FText::AsPercent(FMath::RoundToFloat(FMath::Max(GoodShare, 0.f) * 20.f) / 20.f)));
+	SetText(LifePlace, bHard ? LOCTEXT("PlaceNone", "almost nowhere to live here") : FText::Format(LOCTEXT("PlaceShare", "at ease on about {0} of the land"), FText::AsPercent(FMath::RoundToFloat(FMath::Max(GoodShare, 0.f) * 20.f) / 20.f)));
 	LifePlace->SetColorAndOpacity(FSlateColor(bHard ? Style.Ember : Style.Ivory));
 	SetShown(LifeNote, !bAlive);
 	SetText(LifeNote, LOCTEXT("LifeLater", "Animals can be released at any time."));

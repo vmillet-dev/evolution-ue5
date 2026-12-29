@@ -48,9 +48,6 @@ namespace EvoPlace
 	/** Map: the one shown. */
 	FEvoPlaceReading Read(const UEvoSimulationSubsystem& Simulation, int32 Cell, const FEvoHeatmapLayer* Map = nullptr);
 
-	/** Could an animal live there as it is: a layer open to its body, no harm, and more to eat than it burns (prey, for a hunter). */
-	bool CouldLive(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& Animal, int32 Cell);
-
 	/** Every figure of a cell, in lines: development commands and checks. */
 	FText Describe(const UEvoSimulationSubsystem& Simulation, int32 Cell);
 
