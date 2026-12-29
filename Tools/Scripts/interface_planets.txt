@@ -56,6 +56,16 @@ evo.CheckMenu planets 6
 evo.CheckMenu words
 evo.Click EarlierButton
 wait 0.5
+# The arrow leads back to the pause, and Escape from there to the world.
+evo.Click BackButton
+wait 0.6
+evo.Press Escape
+wait 0.6
+evo.CheckMenu world
+evo.Press Escape
+wait 0.6
+evo.Click PlanetsButton
+wait 1
 # A name of its own, a copy, a planet taken away and put back.
 evo.MyPlanets pick 1
 wait 1

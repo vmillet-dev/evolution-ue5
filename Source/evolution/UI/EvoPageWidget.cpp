@@ -64,8 +64,10 @@ void UEvoPageWidget::HandleClose()
 void UEvoPageWidget::HandleBack()
 {
 	const AEvoPlayerController* Controller = GetEvoController();
-	if (!Controller || !Controller->GetHUDWidget()) { Close(); return; }
-	Controller->GetHUDWidget()->CloseDialog(true);
+	UEvoHUDWidget* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
+	// A page of the pause is not one of the HUD's, which would look for it among its own and close nothing, or the book behind.
+	if (!Hud || !Hud->GetPages().Contains(this)) { Close(); return; }
+	Hud->CloseDialog(true);
 }
 
 void UEvoPageWidget::PlaceFigure(UEvoFigure& Figure, float Room, float MaxRoom, float Ground, float Top)
