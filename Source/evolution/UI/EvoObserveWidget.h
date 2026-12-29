@@ -137,7 +137,6 @@ private:
 	int32 LastPhoto = 0;
 	double Moved = 0., Lit = -1.e9, SaidAt = -1.e9;
 	TOptional<FVector2D> LastMouse;
-	UPROPERTY(Transient) TObjectPtr<UTexture2D> ShadeTexture;
 	/** The lens that was lit, put aside while one watches. */
 	int32 LensBefore = 0;
 	void SetWorldBare(bool bBare);

@@ -54,10 +54,8 @@ public:
 
 protected:
 	virtual void NativeConstruct() override;
-	UFUNCTION() void ToggleTextSize();
-	void RefreshTextSize();
-	/** Options, reading: the glass becomes full, the quiet words and the thin lines stronger. */
-	void RefreshContrast();
+	/** The player wants larger letters or a stronger contrast, or no longer does: every piece of the tree asks the style again (UI/Kit). */
+	void Restyle();
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 	/** Called every RefreshInterval seconds and once on construction. */
@@ -98,8 +96,8 @@ protected:
 
 private:
 	float RefreshTimer = 0.f;
-	bool bEnlarged = false;
-	bool bContrasted = false;
+	/** Reading options its pieces were last dressed for. */
+	uint8 DressedFor = 0;
 	bool bFollowsParent = false;
 	bool bAppeared = false;
 	bool bFading = false;

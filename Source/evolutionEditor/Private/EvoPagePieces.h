@@ -9,7 +9,7 @@
 #include "Components/ScaleBox.h"
 #include "Components/ScaleBoxSlot.h"
 #include "Components/ScrollBox.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 
 namespace EvoPagePieces
 {

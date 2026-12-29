@@ -26,7 +26,7 @@ void UEvoNewsCardWidget::Tell(const FEvoNews* News)
 	Appear(News != nullptr);
 	NewsId = News ? News->Id : INDEX_NONE;
 	if (!News) { return; }
-	RefreshTextSize();
+	Restyle();
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	const bool bSpecies = News->SpeciesId != INDEX_NONE;
 	Portrait->SetVisibility(bSpecies ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);

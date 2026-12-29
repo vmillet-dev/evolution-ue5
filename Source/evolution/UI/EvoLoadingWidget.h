@@ -82,7 +82,6 @@ private:
 	FEvoJourney Journey;
 	TFunction<void(const FText&)> OnFailed;
 	TFunction<void()> OnCovered;
-	UPROPERTY(Transient) TObjectPtr<UTexture2D> ShadeTexture;
 	double Since = 0.;
 	int32 Frames = 0;
 	float Share = 0.f;

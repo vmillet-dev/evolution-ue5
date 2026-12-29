@@ -3,14 +3,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Components/Button.h"
+#include "UI/Kit/EvoButton.h"
 #include "EvoIdButton.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoIdPicked, int32, Id);
 
 /** For lists of portraits, of moments, of tiles: one handler for all of them. The owner sets Id at each refresh. */
-UCLASS()
-class EVOLUTION_API UEvoIdButton : public UButton
+UCLASS(meta = (DisplayName = "Evo Id Button"))
+class EVOLUTION_API UEvoIdButton : public UEvoButton
 {
 	GENERATED_BODY()
 

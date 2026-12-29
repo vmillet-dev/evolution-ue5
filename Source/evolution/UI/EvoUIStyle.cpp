@@ -33,6 +33,7 @@ UEvoUIStyle::UEvoUIStyle()
 	MoistureScale = { Hex(TEXT("C08A4C")), Hex(TEXT("E0C79A")), Hex(TEXT("EEF3F2")), Hex(TEXT("8FBFD6")), Hex(TEXT("3E6E9E")) };
 	// The shore is in the middle.
 	ReliefScale = { Hex(TEXT("1F4A68")), Hex(TEXT("4F93AE")), Hex(TEXT("D9CFA6")), Hex(TEXT("8FA06E")), Hex(TEXT("A89684")), Hex(TEXT("EEF3F2")) };
+	PostcardNightColour = FLinearColor::FromSRGBColor(FColor(6, 16, 19));
 	GrowthScale = { Hex(TEXT("3C6796")), Hex(TEXT("7FA3BE")), Hex(TEXT("DCE3D4")), Hex(TEXT("A5C267")), Hex(TEXT("5F9A3A")) };
 }
 
@@ -75,6 +76,7 @@ const UEvoUIStyle& UEvoUIStyle::GetStrong() const
 		Strong->GlassOpacity = Strong->DenseGlassOpacity = 0.98f;
 		Strong->GlassBlur = 0.f;
 		Strong->LineWidth = 2.f * LineWidth;
+		Strong->bStrong = true;
 	}
 	return *Strong;
 }
@@ -94,6 +96,66 @@ FSlateFontInfo UEvoUIStyle::MakeFont(float Pixels, EEvoFontWeight Weight) const
 	return Out;
 }
 
+FSlateFontInfo UEvoUIStyle::MakeReadingFont(float Pixels, EEvoFontWeight Weight) const
+{
+	FSlateFontInfo Out = MakeFont(Pixels, Weight);
+	Out.Size += UEvoOptions::Values().bLargeText ? 2.f : 0.f;
+	return Out;
+}
+
+float UEvoUIStyle::GetPixels(EEvoTextSize Size, float Own) const
+{
+	switch (Size)
+	{
+	case EEvoTextSize::Caption: return Caption;
+	case EEvoTextSize::Label: return Label;
+	case EEvoTextSize::Body: return Body;
+	case EEvoTextSize::Heading: return Heading;
+	case EEvoTextSize::Title: return Title;
+	case EEvoTextSize::Display: return Display;
+	default: return Own;
+	}
+}
+
+FLinearColor UEvoUIStyle::GetTone(EEvoTone Tone, float Opacity, const FLinearColor& Own) const
+{
+	auto Of = [&]() -> const FLinearColor&
+	{
+		switch (Tone)
+		{
+		case EEvoTone::Ivory: return Ivory;
+		case EEvoTone::Quiet: return Quiet;
+		case EEvoTone::Glacier: return Glacier;
+		case EEvoTone::Ember: return Ember;
+		case EEvoTone::Night: return Night;
+		case EEvoTone::Line: return Line;
+		case EEvoTone::Veil: return Veil;
+		case EEvoTone::Track: return Track;
+		case EEvoTone::PortraitLight: return PortraitLight;
+		case EEvoTone::PortraitDark: return PortraitDark;
+		case EEvoTone::PortraitRing: return PortraitRing;
+		case EEvoTone::White: return FLinearColor::White;
+		default: return Own;
+		}
+	};
+	return WithAlpha(Of(), bStrong && Tone == EEvoTone::Night && Opacity >= 0.5f && Opacity < 1.f ? 0.98f : Opacity);
+}
+
+FSlateBrush UEvoUIStyle::MakeShape(const FEvoShape& Shape) const
+{
+	return MakeBox(GetTone(Shape.Fill, Shape.FillOpacity, Shape.OwnFill), Shape.Radius, Shape.OutlineWidth > 0.f ? GetTone(Shape.Outline, Shape.OutlineOpacity) : FLinearColor::Transparent,
+		Shape.OutlineWidth * (bStrong && Shape.Outline == EEvoTone::Line ? 2.f : 1.f));
+}
+
+#if WITH_EDITOR
+void UEvoUIStyle::PostEditChangeProperty(FPropertyChangedEvent& Event)
+{
+	Super::PostEditChangeProperty(Event);
+	// Made again from the new values.
+	Strong = nullptr;
+}
+#endif
+
 FSlateBrush UEvoUIStyle::MakeBox(const FLinearColor& Fill, float Corner, const FLinearColor& Outline, float OutlineWidth)
 {
 	FSlateBrush Brush;
@@ -106,35 +168,78 @@ FSlateBrush UEvoUIStyle::MakeBox(const FLinearColor& Fill, float Corner, const F
 	return Brush;
 }
 
-FSlateBrush UEvoUIStyle::MakeGlass(bool bDense) const
+FSlateBrush UEvoUIStyle::MakeGlass(bool bDense, float Corner) const
 {
-	return MakeBox(WithAlpha(Night, bDense ? DenseGlassOpacity : GlassOpacity), GlassRadius, Line, LineWidth);
+	return MakeBox(WithAlpha(Night, bDense ? DenseGlassOpacity : GlassOpacity), Corner >= 0.f ? Corner : GlassRadius, Line, LineWidth);
 }
 
-FButtonStyle UEvoUIStyle::MakeButton(EEvoButtonLook Look, const FMargin& Padding) const
+FButtonStyle UEvoUIStyle::MakeButton(EEvoButtonLook Look, const FMargin& Padding, float Corner) const
 {
 	const FLinearColor None = FLinearColor::Transparent;
 	FButtonStyle Style;
+	auto Set = [&Style](const FSlateBrush& Normal, const FSlateBrush& Hovered, const FSlateBrush& Pressed, const FSlateBrush& Disabled)
+	{
+		Style.Normal = Normal;
+		Style.Hovered = Hovered;
+		Style.Pressed = Pressed;
+		Style.Disabled = Disabled;
+	};
+	auto Round = [Corner](float Usual) { return Corner >= 0.f ? Corner : Usual; };
+	const FLinearColor Faint = WithAlpha(Line, 0.5f);
 	switch (Look)
 	{
 	case EEvoButtonLook::Solid:
-		Style.Normal = MakeBox(Ivory, ButtonRadius);
-		Style.Hovered = MakeBox(FLinearColor::White, ButtonRadius);
-		Style.Pressed = MakeBox(Quiet, ButtonRadius);
-		Style.Disabled = MakeBox(WithAlpha(Ivory, 0.35f), ButtonRadius);
+	{
+		const float R = Round(ButtonRadius);
+		Set(MakeBox(Ivory, R), MakeBox(FLinearColor::White, R), MakeBox(Quiet, R), MakeBox(WithAlpha(Ivory, 0.35f), R));
 		break;
+	}
 	case EEvoButtonLook::Line:
-		Style.Normal = MakeBox(None, ButtonRadius, Line, LineWidth);
-		Style.Hovered = MakeBox(Veil, ButtonRadius, WithAlpha(Ivory, 0.45f), LineWidth);
-		Style.Pressed = MakeBox(WithAlpha(Veil, 1.6f), ButtonRadius, WithAlpha(Ivory, 0.45f), LineWidth);
-		Style.Disabled = MakeBox(None, ButtonRadius, WithAlpha(Line, 0.5f), LineWidth);
+	{
+		const float R = Round(ButtonRadius);
+		const FLinearColor Lit = WithAlpha(Ivory, 0.45f);
+		Set(MakeBox(None, R, Line, LineWidth), MakeBox(Veil, R, Lit, LineWidth), MakeBox(WithAlpha(Veil, 1.6f), R, Lit, LineWidth), MakeBox(None, R, Faint, LineWidth));
 		break;
+	}
+	case EEvoButtonLook::Disc:
+	{
+		const float R = Round(22.f);
+		Set(MakeBox(None, R), MakeBox(Veil, R), MakeBox(Veil, R), MakeBox(None, R));
+		break;
+	}
+	case EEvoButtonLook::Tile:
+	{
+		const float R = Round(GlassRadius);
+		const FSlateBrush Lit = MakeBox(WithAlpha(Ivory, 0.07f), R);
+		Set(MakeBox(None, R), Lit, Lit, MakeBox(None, R));
+		break;
+	}
+	case EEvoButtonLook::Frame:
+	{
+		const float R = Round(GlassRadius);
+		const FSlateBrush Lit = MakeBox(WithAlpha(Ivory, 0.05f), R, WithAlpha(Ivory, 0.5f), LineWidth);
+		Set(MakeBox(None, R, Line, LineWidth), Lit, Lit, MakeBox(None, R, Faint, LineWidth));
+		break;
+	}
+	case EEvoButtonLook::Card:
+	{
+		const float R = Round(GlassRadius);
+		const FSlateBrush Lit = MakeBox(WithAlpha(Ivory, 0.1f), R, WithAlpha(Ivory, 0.45f), LineWidth);
+		Set(MakeBox(WithAlpha(Ivory, 0.05f), R, WithAlpha(Ivory, 0.2f), LineWidth), Lit, Lit, MakeBox(None, R, Faint, LineWidth));
+		break;
+	}
+	case EEvoButtonLook::Bare:
+	{
+		const FSlateBrush Nothing = MakeBox(None, Round(0.f));
+		Set(Nothing, Nothing, Nothing, Nothing);
+		break;
+	}
 	default:
-		Style.Normal = MakeBox(None, ButtonRadius);
-		Style.Hovered = MakeBox(Veil, ButtonRadius);
-		Style.Pressed = MakeBox(WithAlpha(Veil, 1.6f), ButtonRadius);
-		Style.Disabled = MakeBox(None, ButtonRadius);
+	{
+		const float R = Round(ButtonRadius);
+		Set(MakeBox(None, R), MakeBox(Veil, R), MakeBox(WithAlpha(Veil, 1.6f), R), MakeBox(None, R));
 		break;
+	}
 	}
 	// Nothing moves under the mouse: the same padding in every state.
 	Style.NormalPadding = Style.PressedPadding = Padding;

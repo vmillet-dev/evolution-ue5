@@ -12,6 +12,7 @@
 
 class UTexture2D;
 class UFont;
+class UMaterialInterface;
 class UStaticMesh;
 
 UENUM(BlueprintType)
@@ -20,6 +21,70 @@ enum class EEvoFontWeight : uint8
 	Regular,
 	Medium,
 	SemiBold
+};
+
+/** Colours of the style, by what they are for. */
+UENUM(BlueprintType)
+enum class EEvoTone : uint8
+{
+	/** Text, choice. */
+	Ivory,
+	/** Second reading. */
+	Quiet,
+	/** What progresses, prices, the active tab. */
+	Glacier,
+	/** Danger, and nothing else. */
+	Ember,
+	/** The glass, and what is written on ivory. */
+	Night,
+	/** Outlines and separators. */
+	Line,
+	/** Under the mouse. */
+	Veil,
+	/** Empty part of a gauge. */
+	Track,
+	PortraitLight,
+	PortraitDark,
+	PortraitRing,
+	/** A picture as it is. */
+	White,
+	/** The colour written on the piece itself. */
+	Own
+};
+
+/** Sizes of text named by the style. */
+UENUM(BlueprintType)
+enum class EEvoTextSize : uint8
+{
+	Caption,
+	Label,
+	Body,
+	Heading,
+	Title,
+	Display,
+	/** The pixels written on the piece itself. */
+	Own
+};
+
+/** A surface told by the roles of its colours. */
+USTRUCT(BlueprintType)
+struct EVOLUTION_API FEvoShape
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape") EEvoTone Fill = EEvoTone::Ivory;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape", meta = (ClampMin = "0", ClampMax = "1")) float FillOpacity = 1.f;
+	/** Colour of the fill when its role is Own. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape", meta = (EditCondition = "Fill == EEvoTone::Own", EditConditionHides)) FLinearColor OwnFill = FLinearColor::White;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape") EEvoTone Outline = EEvoTone::Line;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape", meta = (ClampMin = "0", ClampMax = "1")) float OutlineOpacity = 1.f;
+	/** 0: no outline. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape", meta = (ClampMin = "0")) float OutlineWidth = 0.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape", meta = (ClampMin = "0")) float Radius = 0.f;
+
+	FEvoShape() = default;
+	FEvoShape(EEvoTone InFill, float InFillOpacity, float InRadius, EEvoTone InOutline = EEvoTone::Line, float InOutlineOpacity = 1.f, float InOutlineWidth = 0.f)
+		: Fill(InFill), FillOpacity(InFillOpacity), Outline(InOutline), OutlineOpacity(InOutlineOpacity), OutlineWidth(InOutlineWidth), Radius(InRadius) {}
 };
 
 /** What a button is for. One Solid button per screen at most: the main choice. */
@@ -31,7 +96,17 @@ enum class EEvoButtonLook : uint8
 	/** A thin outline. */
 	Line,
 	/** Nothing at rest, a light veil under the mouse: icons, tiles, tabs, rows. */
-	Quiet
+	Quiet,
+	/** A round pictogram, lit under the mouse. */
+	Disc,
+	/** A picture with its words: hardly lit under the mouse. */
+	Tile,
+	/** The same in a frame. */
+	Frame,
+	/** A card laid on the page. */
+	Card,
+	/** Nothing at all: what it holds shows the mouse by itself. */
+	Bare
 };
 
 /** How the animals are photographed for the interface (UEvoPortraitSubsystem). Read when a picture is taken. */
@@ -168,8 +243,8 @@ struct EVOLUTION_API FEvoNewsTiming
 };
 
 /**
- * Colours, sizes, shapes and font shared by every widget of the refreshed interface. Read by the widget builder when it makes the
- * Widget Blueprints and by the C++ widgets for what changes in play. Sizes are those of the boards: pixels at 1920 x 1080.
+ * Colours, sizes, shapes and font of the interface, in one place. The pieces of the Widget Blueprints (UI/Kit) only say their role: a change here is seen
+ * everywhere, in the designer and in the game. Sizes are those of the boards: pixels at 1920 x 1080.
  */
 UCLASS(BlueprintType)
 class EVOLUTION_API UEvoUIStyle : public UDataAsset
@@ -185,6 +260,7 @@ public:
 	static const UEvoUIStyle& GetPlain();
 	/** The same with a stronger contrast (UEvoOptions). */
 	const UEvoUIStyle& GetStrong() const;
+	bool IsStrong() const { return bStrong; }
 
 	// ---------------------------------------------------------------- Colours
 
@@ -240,7 +316,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Glass", meta = (ClampMin = "0", ClampMax = "1"))
 	float DenseGlassOpacity = 0.9f;
 
-	/** Blur of the world behind the glass (0: none, a little cheaper). Read when the widgets are generated. */
+	/** Blur of the world behind the glass (0: none, a little cheaper). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Glass", meta = (ClampMin = "0", ClampMax = "60"))
 	float GlassBlur = 18.f;
 
@@ -269,7 +345,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News")
 	FEvoNewsTiming News;
 
-	/** Pictograms the code chooses in play, by name (T_Icon_<name>). The content builder adds the missing ones. */
+	// ---------------------------------------------------------------- Postcards
+
+	/** What comes over the foot of a photograph kept as a postcard, under its words (a gradient of M_UIFade), and its colour. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Postcard")
+	TObjectPtr<UMaterialInterface> PostcardNight;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Postcard")
+	FLinearColor PostcardNightColour;
+
+	/** Pictograms the code chooses in play, by name (T_Icon_<name>). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News")
 	TMap<FName, TObjectPtr<UTexture2D>> Signs;
 
@@ -326,14 +411,21 @@ public:
 
 	/** Pixels: height of the letters as on the boards (Slate counts in points, 0.75 of a pixel). */
 	FSlateFontInfo MakeFont(float Pixels, EEvoFontWeight Weight = EEvoFontWeight::Regular) const;
+	/** The same, larger when the player asks for large letters. */
+	FSlateFontInfo MakeReadingFont(float Pixels, EEvoFontWeight Weight = EEvoFontWeight::Regular) const;
+	float GetPixels(EEvoTextSize Size, float Own = 0.f) const;
+
+	/** Colour of a role. Night seen through becomes full when the contrast is strong. */
+	FLinearColor GetTone(EEvoTone Tone, float Opacity = 1.f, const FLinearColor& Own = FLinearColor::White) const;
+	FSlateBrush MakeShape(const FEvoShape& Shape) const;
 
 	static FSlateBrush MakeBox(const FLinearColor& Fill, float Radius, const FLinearColor& Outline = FLinearColor::Transparent, float OutlineWidth = 0.f);
 
-	/** Pane of glass (put it over the blur). */
-	FSlateBrush MakeGlass(bool bDense = false) const;
+	/** Pane of glass (put it over the blur). Corner below 0: the radius of the style. */
+	FSlateBrush MakeGlass(bool bDense = false, float Corner = -1.f) const;
 
 	/** Backgrounds of a button. The colour of its label is given by GetLabelColour. */
-	FButtonStyle MakeButton(EEvoButtonLook Look, const FMargin& Padding = FMargin(22.f, 0.f)) const;
+	FButtonStyle MakeButton(EEvoButtonLook Look, const FMargin& Padding = FMargin(22.f, 0.f), float Corner = -1.f) const;
 	FLinearColor GetLabelColour(EEvoButtonLook Look) const { return Look == EEvoButtonLook::Solid ? Night : Ivory; }
 
 	/** Empty for a value without a scale. */
@@ -345,4 +437,8 @@ public:
 
 private:
 	UPROPERTY(Transient) mutable TObjectPtr<UEvoUIStyle> Strong;
+	bool bStrong = false;
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& Event) override;
+#endif
 };

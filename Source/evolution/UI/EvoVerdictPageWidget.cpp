@@ -2,7 +2,7 @@
 
 #include "UI/EvoVerdictPageWidget.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoGameInstance.h"
@@ -27,11 +27,6 @@ void UEvoVerdictPageWidget::NativeConstruct()
 	OtherButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleOther);
 	FreeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::GoOn);
 	for (int32 I = 0; I < MaxPoints; ++I) { if (UEvoIdButton* Press = Named<UEvoIdButton>(TEXT("Point"), I)) { Press->Id = I; Press->OnPicked.AddUniqueDynamic(this, &ThisClass::HandlePoint); } }
-	const FVector2f Stops[] = { { 0.f, 0.94f }, { 0.28f, 0.86f }, { 0.62f, 0.f }, { 1.f, 0.f } };
-	if (!ShadeTexture) { ShadeTexture = MakeFade(FLinearColor::FromSRGBColor(FColor(6, 16, 19)), Stops, true); }
-	FSlateBrush Brush = Shade->GetBrush();
-	Brush.SetResourceObject(ShadeTexture);
-	Shade->SetBrush(Brush);
 	Super::NativeConstruct();
 }
 

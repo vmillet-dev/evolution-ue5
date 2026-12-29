@@ -89,5 +89,4 @@ private:
 	FEvoScene Scene;
 	int32 Witness = INDEX_NONE;
 	double Since = 0.;
-	UPROPERTY(Transient) TObjectPtr<UTexture2D> ShadeTexture;
 };

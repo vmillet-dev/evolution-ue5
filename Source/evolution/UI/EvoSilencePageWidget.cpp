@@ -2,7 +2,7 @@
 
 #include "UI/EvoSilencePageWidget.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoPlanetsPageWidget.h"
 #include "UI/EvoPortraitDisc.h"
 #include "Narrative/EvoTell.h"
@@ -28,11 +28,6 @@
 
 void UEvoSilencePageWidget::NativeConstruct()
 {
-	const FVector2f Stops[] = { { 0.f, 0.f }, { 0.55f, 0.96f }, { 1.f, 0.96f } };
-	if (!ShadeTexture) { ShadeTexture = MakeFade(FLinearColor::FromSRGBColor(FColor(6, 16, 19)), Stops); }
-	FSlateBrush Brush = Shade->GetBrush();
-	Brush.SetResourceObject(ShadeTexture);
-	Shade->SetBrush(Brush);
 	for (int32 I = 0; I < MaxDoors; ++I) { if (UEvoIdButton* Door = Named<UEvoIdButton>(TEXT("Door"), I)) { Door->Id = I; Door->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleDoor); } }
 	Super::NativeConstruct();
 }

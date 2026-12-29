@@ -18,7 +18,7 @@
 #include "UI/EvoGameTell.h"
 #include "UI/EvoGlobeDisc.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoKeys.h"
 #include "UI/EvoLoadingWidget.h"
 #include "UI/EvoMainMenuWidget.h"

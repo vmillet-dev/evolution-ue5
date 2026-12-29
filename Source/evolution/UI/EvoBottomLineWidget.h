@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Powers/EvoShelf.h"
 #include "UI/EvoUserWidget.h"
+#include "UI/Kit/EvoButton.h"
 #include "EvoBottomLineWidget.generated.h"
 
 class UButton;
@@ -39,7 +40,7 @@ protected:
 	UFUNCTION() void HandleClicked() { OnPressed.Broadcast(Shelf); }
 	void Paint();
 
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> Button;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoButton> Button;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> Sign;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Label;
 

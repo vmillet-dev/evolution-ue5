@@ -4,7 +4,7 @@
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoPageText.h"
 #include "UI/EvoPageWidget.h"
 #include "UI/EvoPortraitDisc.h"
@@ -47,10 +47,6 @@ void UEvoChronicleViewWidget::NativeConstruct()
 	SpeciesButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleSpecies);
 	for (int32 I = 0; I < MaxCards; ++I) { if (auto* Card = Cast<UEvoIdButton>(GetWidgetFromName(*Numbered(TEXT("Card"), I)))) { Card->Id = I; Card->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleCard); } }
 	for (int32 I = 0; I < 4; ++I) { if (auto* One = Cast<UEvoIdButton>(GetWidgetFromName(*Numbered(TEXT("FilterPick"), I)))) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleFilterPicked); } }
-	const FVector2f Stops[] = { { 0.f, 0.f }, { 1.f, 1.f } };
-	FSlateBrush Brush;
-	Brush.SetResourceObject(UEvoPageWidget::MakeFade(FLinearColor::FromSRGBColor(FColor(0x24, 0x45, 0x4B)), Stops));
-	Sky->SetBrush(Brush);
 	FilterList->SetVisibility(ESlateVisibility::Collapsed);
 	Super::NativeConstruct();
 }

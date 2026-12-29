@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Save/EvoRecords.h"
 #include "UI/EvoPageWidget.h"
+#include "UI/Kit/EvoButton.h"
 #include "EvoChallengesPageWidget.generated.h"
 
 class UButton;
@@ -48,7 +49,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoGlobeDisc> PosterGlobe;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TitleText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> BriefText;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> GoButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoButton> GoButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> GoText;
 	/** Beside "Resume": the same from its first day. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> AgainButton;

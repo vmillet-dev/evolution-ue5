@@ -17,11 +17,6 @@
 
 void UEvoLoadingWidget::NativeConstruct()
 {
-	const FVector2f Stops[] = { FVector2f(0.f, 0.f), FVector2f(0.35f, 0.32f), FVector2f(0.72f, 0.82f), FVector2f(1.f, 0.94f) };
-	if (!ShadeTexture) { ShadeTexture = UEvoPageWidget::MakeFade(FLinearColor::FromSRGBColor(FColor(6, 16, 19)), Stops); }
-	FSlateBrush Brush = Shade->GetBrush();
-	Brush.SetResourceObject(ShadeTexture);
-	Shade->SetBrush(Brush);
 	Super::NativeConstruct();
 }
 

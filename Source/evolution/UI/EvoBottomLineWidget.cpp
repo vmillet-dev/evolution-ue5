@@ -41,13 +41,8 @@ void UEvoShelfButtonWidget::Paint()
 	const FLinearColor Ink = bOpen ? Style.Night : Style.Ivory;
 	if (Sign) { Sign->SetColorAndOpacity(Ink); }
 	if (Label) { Label->SetColorAndOpacity(FSlateColor(Ink)); }
-	if (Button)
-	{
-		// Square: open, it stands on the whole height of the line.
-		FButtonStyle Look = Style.MakeButton(bOpen ? EEvoButtonLook::Solid : EEvoButtonLook::Quiet, FMargin(0.f));
-		for (FSlateBrush* Brush : { &Look.Normal, &Look.Hovered, &Look.Pressed, &Look.Disabled }) { Brush->OutlineSettings.CornerRadii = FVector4(0., 0., 0., 0.); }
-		Button->SetStyle(Look);
-	}
+	// Square (its radius is 0): open, it stands on the whole height of the line.
+	if (Button) { Button->SetLook(bOpen ? EEvoButtonLook::Solid : EEvoButtonLook::Quiet); }
 }
 
 // ------------------------------------------------------------------------------------------------

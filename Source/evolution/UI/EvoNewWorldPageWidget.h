@@ -195,7 +195,6 @@ private:
 	/** Side of the painted planet that is seen, in degrees, and when the hand left it. */
 	float Longitude = 0.f, Latitude = 14.f;
 	double TurnedAt = 0.;
-	UPROPERTY(Transient) TObjectPtr<UTexture2D> GlowTexture;
 
 	/** Small planets: one painter for all, one after the other. */
 	UPROPERTY(Transient) TObjectPtr<UEvoPlanetPreview> Painter;
@@ -211,5 +210,4 @@ private:
 
 	bool bTurning = false;
 	FVector2D TurnFrom = FVector2D::ZeroVector;
-	UPROPERTY(Transient) TObjectPtr<UTexture2D> ShadeTexture;
 };

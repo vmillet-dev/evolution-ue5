@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "UI/EvoUserWidget.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoResearchTell.h"
 #include "EvoResearchNodeWidget.generated.h"
 

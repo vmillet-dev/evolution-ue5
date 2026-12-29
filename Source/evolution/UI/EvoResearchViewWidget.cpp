@@ -44,14 +44,6 @@ void UEvoResearchViewWidget::NativeConstruct()
 	FollowParent();
 	ChooseButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleChoose);
 	CloseCard->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleCloseCard);
-	if (auto* Light = Cast<UImage>(GetWidgetFromName(TEXT("CardLight"))))
-	{
-		// The same light as behind a portrait: from above.
-		const FVector2f Stops[] = { { 0.f, 0.9f }, { 0.75f, 0.25f }, { 1.f, 0.f } };
-		FSlateBrush Brush;
-		Brush.SetResourceObject(UEvoPageWidget::MakeFade(UEvoUIStyle::Get().PortraitLight, Stops));
-		Light->SetBrush(Brush);
-	}
 	Super::NativeConstruct();
 }
 

@@ -61,7 +61,7 @@
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoGrove.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoResearchNodeWidget.h"
 #include "UI/EvoResearchTell.h"
 #include "UI/EvoResearchViewWidget.h"

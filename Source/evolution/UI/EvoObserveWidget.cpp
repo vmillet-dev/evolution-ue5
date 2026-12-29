@@ -42,11 +42,6 @@ void UEvoObserveWidget::NativeConstruct()
 	LeaveButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLeave);
 	AlbumButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAlbum);
 	LightTrack->OnMoved.AddUniqueDynamic(this, &ThisClass::HandleLight);
-	const FVector2f Stops[] = { { 0.f, 0.f }, { 0.55f, 0.55f }, { 1.f, 0.88f } };
-	if (!ShadeTexture) { ShadeTexture = UEvoPageWidget::MakeFade(EvoPostcard::NightColour(), Stops); }
-	FSlateBrush Dark = Shade->GetBrush();
-	Dark.SetResourceObject(ShadeTexture);
-	Shade->SetBrush(Dark);
 	SetVisibility(ESlateVisibility::Collapsed);
 	Super::NativeConstruct();
 }

@@ -21,10 +21,6 @@ void UEvoOpenedPageWidget::NativeConstruct()
 {
 	WatchButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleWatch);
 	AgainButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAgain);
-	const FVector2f Stops[] = { { 0.f, 0.f }, { 0.5f, 0.6f }, { 1.f, 0.92f } };
-	FSlateBrush Brush;
-	Brush.SetResourceObject(MakeFade(UEvoUIStyle::Get().Night, Stops));
-	Shade->SetBrush(Brush);
 	Super::NativeConstruct();
 }
 

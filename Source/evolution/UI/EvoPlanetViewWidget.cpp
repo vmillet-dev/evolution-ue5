@@ -2,7 +2,7 @@
 
 #include "UI/EvoPlanetViewWidget.h"
 #include "UI/EvoCensusSubsystem.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoPageWidget.h"
 #include "UI/EvoPauseMenuWidget.h"
 #include "Narrative/EvoTell.h"
@@ -30,10 +30,6 @@ void UEvoPlanetViewWidget::NativeConstruct()
 	RestartButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRestart);
 	RulesButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRules);
 	for (int32 I = 0; I < MaxGames; ++I) { if (auto* One = Named<UEvoIdButton>(TEXT("Game"), I)) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleGame); } }
-	const FVector2f Stops[] = { { 0.f, 0.f }, { 0.45f, 0.6f }, { 1.f, 0.94f } };
-	FSlateBrush Brush;
-	Brush.SetResourceObject(UEvoPageWidget::MakeFade(UEvoUIStyle::Get().Night, Stops));
-	Ground->SetBrush(Brush);
 	Super::NativeConstruct();
 }
 
@@ -73,9 +69,7 @@ void UEvoPlanetViewWidget::NativeTick(const FGeometry& Geometry, float InDeltaTi
 	if (Size.X <= 1. || Size.Y <= 1. || float(Size.X) == LastWidth) { return; }
 	LastWidth = float(Size.X);
 	// Round on the screen, whatever its shape: clear as far as the edge of the planet, night beyond.
-	FSlateBrush Brush;
-	Brush.SetResourceObject(UEvoPageWidget::MakeVeil(UEvoUIStyle::Get().Night, FVector2f(0.5f, 0.475f), FVector2f(0.57f * float(Size.Y / Size.X), 0.485f), 0.94f));
-	Veil->SetBrush(Brush);
+	if (UMaterialInstanceDynamic* Hole = Veil->GetDynamicMaterial()) { Hole->SetVectorParameterValue(TEXT("Hole"), FLinearColor(0.5f, 0.475f, 0.57f * float(Size.Y / Size.X), 0.485f)); }
 	const float Room = LastWidth - 2.f * 490.f;
 	NameFrame->SetMaxDesiredWidth(Room);
 	CountFrame->SetMaxDesiredWidth(Room);

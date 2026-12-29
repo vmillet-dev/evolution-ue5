@@ -2,7 +2,7 @@
 
 #include "UI/EvoIdeasPageWidget.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoPhotoSubsystem.h"
 #include "Game/EvoPlayerController.h"
@@ -23,11 +23,6 @@ void UEvoIdeasPageWidget::NativeConstruct()
 	for (int32 I = 0; I < 3; ++I) { if (auto* Open_ = Named<UEvoIdButton>(TEXT("OpenButton"), I)) { Open_->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleOpen); } }
 	TreeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTree);
 	LaterButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLater);
-	const FVector2f Stops[] = { { 0.f, 0.9f }, { 0.75f, 0.25f }, { 1.f, 0.f } };
-	for (int32 I = 0; I < 3; ++I)
-	{
-		if (auto* Light = Named<UImage>(TEXT("CardLight"), I)) { FSlateBrush Brush; Brush.SetResourceObject(MakeFade(UEvoUIStyle::Get().PortraitLight, Stops)); Light->SetBrush(Brush); }
-	}
 	Super::NativeConstruct();
 }
 

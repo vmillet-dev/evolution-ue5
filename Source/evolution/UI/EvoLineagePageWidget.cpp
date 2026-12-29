@@ -4,7 +4,7 @@
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoPageText.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoSpeciesTell.h"

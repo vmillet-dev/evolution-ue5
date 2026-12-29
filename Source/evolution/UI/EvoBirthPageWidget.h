@@ -133,6 +133,4 @@ private:
 	FEvoScene Scene;
 	int32 Draws = 0;
 	FString Typed;
-	UPROPERTY(Transient) TObjectPtr<UTexture2D> ShadeTexture;
-	UPROPERTY(Transient) TObjectPtr<UTexture2D> LightTexture;
 };

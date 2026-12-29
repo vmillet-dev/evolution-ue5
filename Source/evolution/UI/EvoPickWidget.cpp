@@ -15,6 +15,7 @@
 void UEvoPickWidget::NativeConstruct()
 {
 	Button->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleClicked);
+	if (bSolid) { Button->Inside = FMargin(18.f, 0.f); Button->Look = EEvoButtonLook::Line; Button->ApplyStyle(); }
 	Paint();
 	Super::NativeConstruct();
 }
@@ -74,5 +75,5 @@ void UEvoPickWidget::Paint()
 	Label->SetColorAndOpacity(FSlateColor(Ink));
 	if (Sign) { Sign->SetColorAndOpacity(Ink); }
 	if (ChosenPart) { ChosenPart->SetVisibility(bChosen ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
-	if (bSolid) { Button->SetStyle(Style.MakeButton(bChosen ? EEvoButtonLook::Solid : EEvoButtonLook::Line, FMargin(18.f, 0.f))); }
+	if (bSolid) { Button->SetLook(bChosen ? EEvoButtonLook::Solid : EEvoButtonLook::Line); }
 }

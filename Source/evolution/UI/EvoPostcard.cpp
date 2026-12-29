@@ -1,7 +1,6 @@
 // Evolution — the postcard made of a photograph.
 
 #include "UI/EvoPostcard.h"
-#include "UI/EvoPageWidget.h"
 #include "UI/EvoUIStyle.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -11,14 +10,6 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
-
-FLinearColor EvoPostcard::NightColour() { return FLinearColor::FromSRGBColor(FColor(6, 16, 19)); }
-
-UTexture2D* EvoPostcard::MakeNight()
-{
-	const FVector2f Stops[] = { { 0.f, 0.f }, { 0.52f, 0.f }, { 1.f, 0.82f } };
-	return UEvoPageWidget::MakeFade(NightColour(), Stops);
-}
 
 bool EvoPostcard::Print(const TArray<FColor>& Picture, int32 Width, int32 Height, const FText& InTitle, const FText& InLine, TArray<FColor>& Out)
 {
@@ -35,7 +26,8 @@ bool EvoPostcard::Print(const TArray<FColor>& Picture, int32 Width, int32 Height
 	FSlateBrush Whole, Night;
 	Whole.SetResourceObject(Front);
 	Whole.ImageSize = FVector2D(Width, Height);
-	Night.SetResourceObject(MakeNight());
+	Night.SetResourceObject(Style.PostcardNight);
+	Night.TintColor = FSlateColor(Style.PostcardNightColour);
 	// On a square picture, the name keeps to its width.
 	const float Side = Margin * Height, Room = Width - 2.f * Side;
 	const TSharedRef<SWidget> Card = SNew(SOverlay)

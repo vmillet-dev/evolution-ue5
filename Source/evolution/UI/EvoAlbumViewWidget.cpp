@@ -2,7 +2,7 @@
 
 #include "UI/EvoAlbumViewWidget.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoKeys.h"
 #include "Narrative/EvoNames.h"
 #include "UI/EvoPostcard.h"
@@ -45,10 +45,6 @@ void UEvoAlbumViewWidget::NativeConstruct()
 	KeepButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleKeep);
 	EraseButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleErase);
 	WatchButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleWatch);
-	if (!Night) { Night = EvoPostcard::MakeNight(); }
-	FSlateBrush Dark = LargeNight->GetBrush();
-	Dark.SetResourceObject(Night);
-	LargeNight->SetBrush(Dark);
 	Super::NativeConstruct();
 }
 

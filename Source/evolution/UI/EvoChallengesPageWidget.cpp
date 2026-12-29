@@ -88,7 +88,7 @@ void UEvoChallengeCardWidget::Refresh()
 	const FEvoGameRecord* Best = Records.FindByPredicate([](const FEvoGameRecord& R) { return R.Outcome != EEvoGameOutcome::Running; });
 	SetText(GoText, Running ? LOCTEXT("Resume", "Resume") : Best ? LOCTEXT("TryAgain", "Try again") : LOCTEXT("TakeUp", "Take it up"));
 	const bool bSolid = Running || Best;
-	GoButton->SetStyle(Style.MakeButton(bSolid ? EEvoButtonLook::Solid : EEvoButtonLook::Line, FMargin(33.f, 0.f)));
+	GoButton->SetLook(bSolid ? EEvoButtonLook::Solid : EEvoButtonLook::Line);
 	GoText->SetColorAndOpacity(FSlateColor(bSolid ? Style.Night : Style.Ivory));
 	SetShown(AgainButton, Running != nullptr);
 	SetText(RecordText, Running ? FText::Format(LOCTEXT("Under", "minute {0}"), FMath::FloorToInt32(Running->GetNewest()->Seconds / 60.f)) : !Best ? LOCTEXT("Never", "Not tried yet")

@@ -4,7 +4,7 @@
 #include "Core/EvoOptions.h"
 #include "UI/EvoFaceSubsystem.h"
 #include "UI/EvoGlobeDisc.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoPortraitDisc.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
@@ -72,10 +72,7 @@ void UEvoPlanetTileWidget::Refresh()
 	{
 		bDressed = true;
 		bDressedChosen = bChosen;
-		FSlateFontInfo Font = bChosen ? Style.MakeFont(32.f, EEvoFontWeight::Medium) : Style.MakeFont(26.f, EEvoFontWeight::Regular);
-		// As UEvoUserWidget::RefreshTextSize does for every text.
-		if (UEvoOptions::Values().bLargeText) { Font.Size += 2; }
-		NameText->SetFont(Font);
+		NameText->SetFont(bChosen ? Style.MakeReadingFont(32.f, EEvoFontWeight::Medium) : Style.MakeReadingFont(26.f));
 	}
 	SetText(LineText, Entry->IsTrashed() ? FText::Format(LOCTEXT("Leaves", "leaves in {0} {0}|plural(one=day,other=days)"), FMath::Max(1, UEvoPlanetSubsystem::TrashDays - FMath::FloorToInt32((FDateTime::UtcNow() - Entry->TrashedAt).GetTotalDays())))
 		: UEvoPlanetsPageWidget::AgeOf(*Entry));

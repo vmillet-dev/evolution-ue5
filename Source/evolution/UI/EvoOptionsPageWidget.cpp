@@ -1,7 +1,7 @@
 // Evolution — the options.
 
 #include "UI/EvoOptionsPageWidget.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoKeys.h"
 #include "Narrative/EvoNames.h"
 #include "UI/EvoPortraitDisc.h"

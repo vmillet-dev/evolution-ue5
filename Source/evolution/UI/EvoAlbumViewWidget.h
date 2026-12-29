@@ -123,5 +123,4 @@ private:
 	int32 Columns = 5;
 	int32 Rows = 3;
 	FVector2D Room = FVector2D::ZeroVector;
-	UPROPERTY(Transient) TObjectPtr<class UTexture2D> Night;
 };

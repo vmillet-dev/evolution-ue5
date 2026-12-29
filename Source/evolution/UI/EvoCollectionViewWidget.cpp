@@ -9,7 +9,7 @@
 #include "UI/EvoGameTell.h"
 #include "UI/EvoGlobeDisc.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoPageWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
 #include "UI/EvoPortraitDisc.h"
@@ -43,12 +43,9 @@ void UEvoCollectionViewWidget::NativeConstruct()
 	FollowParent();
 	BeforeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleBefore);
 	AfterButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAfter);
-	FSlateBrush Light;
-	Light.SetResourceObject(UEvoPageWidget::MakeGlow(UEvoUIStyle::Get().Glacier, 0.22f, 0.02f));
 	for (int32 I = 0; I < MaxCases; ++I)
 	{
 		if (auto* One = Named<UEvoIdButton>(TEXT("Case"), I)) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleCase); }
-		if (auto* Glow = Named<UImage>(TEXT("CaseLight"), I)) { Glow->SetBrush(Light); }
 	}
 	for (int32 I = 0; I < MaxHeroes; ++I) { if (auto* One = Named<UEvoIdButton>(TEXT("Hero"), I)) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleHero); } }
 	for (int32 I = 0; I < MaxFirsts; ++I) { if (auto* One = Named<UEvoIdButton>(TEXT("First"), I)) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleFirst); } }

@@ -36,15 +36,6 @@ void UEvoBirthPageWidget::NativeConstruct()
 	AcceptButton->OnClicked.AddUniqueDynamic(this, &ThisClass::Accept);
 	TreeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ShowTree);
 	NameBox->OnTextCommitted.AddUniqueDynamic(this, &ThisClass::HandleName);
-	const FVector2f Stops[] = { FVector2f(0.f, 0.f), FVector2f(0.5f, 0.7f), FVector2f(0.74f, 1.f), FVector2f(1.f, 1.f) };
-	if (!ShadeTexture) { ShadeTexture = MakeFade(FLinearColor::FromSRGBColor(FColor(6, 13, 15)), Stops); }
-	if (!LightTexture) { LightTexture = MakeGlow(UEvoUIStyle::Get().Glacier, 0.24f, 0.f); }
-	for (const TPair<UImage*, UTexture2D*>& One : { TPair<UImage*, UTexture2D*>(Shade, ShadeTexture), TPair<UImage*, UTexture2D*>(Light, LightTexture) })
-	{
-		FSlateBrush Brush = One.Key->GetBrush();
-		Brush.SetResourceObject(One.Value);
-		One.Key->SetBrush(Brush);
-	}
 	Super::NativeConstruct();
 }
 

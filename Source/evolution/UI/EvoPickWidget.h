@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "UI/EvoUserWidget.h"
+#include "UI/Kit/EvoButton.h"
 #include "EvoPickWidget.generated.h"
 
 class UButton;
@@ -50,7 +51,7 @@ protected:
 	UFUNCTION() void HandleClicked() { OnPicked.Broadcast(Index); }
 	void Paint();
 
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> Button;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoButton> Button;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> Label;
 	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UImage> Sign;
 	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<USizeBox> Frame;

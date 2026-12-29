@@ -4,7 +4,7 @@
 #include "UI/EvoFigure.h"
 #include "UI/EvoGameTell.h"
 #include "UI/EvoGlobeDisc.h"
-#include "UI/EvoIdButton.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "Narrative/EvoNames.h"
 #include "UI/EvoPlaceReading.h"
 #include "Narrative/EvoTell.h"
@@ -64,15 +64,6 @@ void UEvoNewWorldPageWidget::NativeConstruct()
 	FreeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleFree);
 	DeleteButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleDelete);
 	StartButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleStart);
-	const FVector2f Stops[] = { FVector2f(0.f, 0.82f), FVector2f(0.45f, 0.5f), FVector2f(1.f, 0.f) };
-	if (!ShadeTexture) { ShadeTexture = MakeFade(UEvoUIStyle::Get().Night, Stops); }
-	FSlateBrush Brush = Shade->GetBrush();
-	Brush.SetResourceObject(ShadeTexture);
-	Shade->SetBrush(Brush);
-	if (!GlowTexture) { GlowTexture = MakeGlow(UEvoUIStyle::Get().Glacier, 0.95f, 0.f); }
-	Brush = Glow->GetBrush();
-	Brush.SetResourceObject(GlowTexture);
-	Glow->SetBrush(Brush);
 	Super::NativeConstruct();
 }
 

@@ -31,10 +31,6 @@ void UEvoComparisonPageWidget::NativeConstruct()
 	SettleButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleSettle);
 	SeeAButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleSeeA);
 	SeeBButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleSeeB);
-	const FVector2f Stops[] = { { 0.f, 0.72f }, { 0.42f, 0.1f }, { 1.f, 0.55f } };
-	FSlateBrush Brush;
-	Brush.SetResourceObject(MakeFade(UEvoUIStyle::Get().Night, Stops));
-	Shade->SetBrush(Brush);
 	for (UWidget* Picture : { PictureA.Get(), PictureB.Get() }) { Picture->SetRenderOpacity(0.f); }
 	Super::NativeConstruct();
 }

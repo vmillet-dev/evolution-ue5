@@ -75,5 +75,4 @@ private:
 	int32 Moment = INDEX_NONE;
 	bool bTold = false;
 	double Since = -1.;
-	UPROPERTY(Transient) TObjectPtr<UTexture2D> ShadeTexture;
 };

@@ -39,13 +39,6 @@ public:
 	/** Announcements wait until it is closed: it is one itself. */
 	virtual bool HoldsNews() const { return false; }
 
-	/** A colour whose strength changes from top to bottom (X: place from 0 to 1, Y: strength), to stretch over a picture. bAcross: from left to right. */
-	static class UTexture2D* MakeFade(const FLinearColor& Colour, TConstArrayView<FVector2f> Stops, bool bAcross = false);
-	/** A soft light: this strength in the middle, that one at the edge of the disc and beyond. */
-	static class UTexture2D* MakeGlow(const FLinearColor& Colour, float Middle, float Edge);
-	/** The opposite, over the whole screen: nothing in the middle of an ellipse, this strength at its edge and beyond (centre and half axes in shares of the screen). */
-	static class UTexture2D* MakeVeil(const FLinearColor& Colour, const FVector2f& Centre, const FVector2f& Half, float Strength);
-
 	/** Escape, before the page itself closes: true when something in it was closed instead. */
 	virtual bool GoBack() { return false; }
 

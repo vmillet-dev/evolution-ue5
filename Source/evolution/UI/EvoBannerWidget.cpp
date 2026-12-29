@@ -44,7 +44,7 @@ void UEvoBannerWidget::Tell(const FEvoNews* News, bool bInCompact)
 
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	// Before the size of the title is chosen: the other words follow the setting of the player by themselves.
-	RefreshTextSize();
+	Restyle();
 	const UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
 	auto TitleFont = [&Style, Game](float Pixels) { FSlateFontInfo Font = Style.MakeFont(Pixels, EEvoFontWeight::Medium); Font.Size += UEvoOptions::Values().bLargeText ? 2.f : 0.f; return Font; };
 	SpeciesId = News->SpeciesId;
