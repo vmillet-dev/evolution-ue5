@@ -1680,8 +1680,8 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 *     emissions of the experiment zones; older saves: the config's sky, nothing painted.
 	 * 19: setup of the game (interface, lot 4): the numbers of a planet made with sliders, the species and animals of the day a challenge was
 	 *     decided; capacity of the plants and biome of each cell; older saves: the planet of their world, numbers not known, cells worked out again.
-	 * 20: running totals of the selection reports and their next date, time lived by the established species (it pays divine energy); older saves:
-	 *     a fresh window, counted from the loading. Outside of the simulation (UEvoSaveGame): impacts on their way, time left to undo a relief.
+	 * 20: running totals of the selection reports and their next date, time lived by the established species (it pays divine energy), genes of the dead
+	 *     whose young live (a hybrid bars a split as long as it lives); older saves: a fresh window, counted from the loading, no dead parent known. Outside of the simulation (UEvoSaveGame): impacts on their way, time left to undo a relief.
 	 */
 	static constexpr int32 CurrentVersion = 20;
 
@@ -1761,6 +1761,8 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	UPROPERTY() FEvoChronicleState Chronicle;
 	/** Version 12: who was born of whom (older saves: the animals alive at loading). */
 	UPROPERTY() FEvoLifeRegistry Life;
+	/** Version 20 (older saves: a dead parent is not known, its young bar no split). */
+	UPROPERTY() FEvoLostParents LostParents;
 	/** Version 12: how the game was started, and the model of planet it started from (to start again). */
 	UPROPERTY() FEvoGameSetup Setup;
 	UPROPERTY() FEvoPlanetModel StartModel;

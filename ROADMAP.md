@@ -72,6 +72,7 @@ Ces arbitrages priment en cas d’écart avec la [vision du jeu](Docs/VISION.md)
 restent dans le guide du sujet concerné.
 
 - **Évolution.** Départ terrestre, huit biomes. La sélection agit sur des mutations sans orientation cachée.
+  Une portée est décidée sur ses parents, puis tirée une seule fois : jamais retirée parce qu’elle serait trop lourde.
   Une bénédiction est une pression temporaire, coûteuse et affichée. La diversité n’est jamais maintenue artificiellement.
 - **Écologie.** Le couvert arboré définit la forêt. L’ombre limite l’herbe et favorise la canopée.
   La chasse relève d’un archétype. Les traits de digestion autorisent un changement de régime sans devenir chasseur.
@@ -79,8 +80,10 @@ restent dans le guide du sujet concerné.
   d’un seuil de 0,15 : la dérive seule ne coûte presque rien, la spécialisation coûte cher.
   Un apport du joueur suit les mêmes règles de stock, de croissance et de repousse que les autres ressources.
 - **Espèces.** Sur terrain continu, une paire compatible de groupes voisins dans la même couche ou un hybride vivant
-  suffit à empêcher la séparation. Le seuil `MaxHybridShare` reste facultatif et désactivé.
+  suffit à empêcher la séparation, même si l’un de ses parents est mort. Le seuil `MaxHybridShare` reste facultatif et désactivé.
   Mesurer la divergence morphologique avant de renforcer son rôle dans la compatibilité.
+- **Défis.** Chacun a sa planète. Elle se perd sans joueur et se gagne avec un joueur simple : le vérifier après tout changement
+  de biologie. Un défi rééquilibré change de planète ou de but, jamais les règles du vivant.
 - **Progression.** L’arbre complet reste visible. Le choix sauvegardé détermine l’ordre des déblocages.
   Les autres pistes restent disponibles. Les paliers utilisent les espèces et individus vivants, la durée simulée
   et les descendants nés sur place. Les phénomènes naturels existent dès le départ. La recherche donne le contrôle au joueur.

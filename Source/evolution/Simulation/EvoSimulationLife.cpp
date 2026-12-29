@@ -94,6 +94,21 @@ void FEvoLifeRegistry::Prune(int32 Keep)
 	PairsFather.SetNumZeroed(Out);
 }
 
+void FEvoLostParents::KeepOnly(const TSet<int32>& Wanted)
+{
+	const int32 Stride = GetStride();
+	int32 Kept = 0;
+	for (int32 I = 0; I < Ids.Num(); ++I)
+	{
+		if (!Wanted.Contains(Ids[I])) { continue; }
+		Ids[Kept] = Ids[I];
+		FMemory::Memmove(Genes.GetData() + Kept * Stride, Genes.GetData() + I * Stride, Stride * sizeof(float));
+		++Kept;
+	}
+	Ids.SetNum(Kept);
+	Genes.SetNum(Kept * Stride);
+}
+
 FEvoFamily UEvoSimulationSubsystem::GetFamily(int32 CreatureId) const
 {
 	FEvoFamily Out;
@@ -338,6 +353,7 @@ void UEvoSimulationSubsystem::RememberDeath(const FEvoCreature& C)
 		Life.Died[Index] = GetSimTime();
 		Life.Causes[Index] = C.DeathCause;
 	}
+	if (C.Offspring > 0) { LostParents.Add(C.Id, MakeArrayView(C.Genome.Genes, GenomeConfig->NumGenes())); }
 	if (!Species.IsValidIndex(C.SpeciesId)) { return; }
 	FEvoSpecies& S = Species[C.SpeciesId];
 	OfferSpecimen(S, C, EEvoSpecimenKind::Oldest, C.Age, false);

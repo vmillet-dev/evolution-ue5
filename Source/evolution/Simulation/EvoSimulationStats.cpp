@@ -244,17 +244,22 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 		}
 	};
 
-	// Members of each species.
+	// Members of each species. The dead without a living young have nothing left to tell.
 	TArray<TArray<int32>> Members;
 	Members.SetNum(NumSpecies);
+	TSet<int32> Parents;
 	for (int32 Index = 0; Index < Creatures.Num(); ++Index)
 	{
 		const FEvoCreature& C = Creatures[Index];
-		if (C.bAlive && Members.IsValidIndex(C.SpeciesId))
+		if (!C.bAlive) { continue; }
+		Parents.Add(C.ParentId);
+		Parents.Add(C.OtherParentId);
+		if (Members.IsValidIndex(C.SpeciesId))
 		{
 			Members[C.SpeciesId].Add(Index);
 		}
 	}
+	LostParents.KeepOnly(Parents);
 
 	for (int32 SpeciesId = 0; SpeciesId < NumSpecies; ++SpeciesId)
 	{
@@ -482,12 +487,30 @@ void UEvoSimulationSubsystem::UpdateSpeciation()
 				bExchange = Families < Config->MinHybridFamilies || Hybrids > Config->MaxHybridShare * Families;
 				Diagnostics.HybridVeto += bExchange;
 			}
+			// The group of a parent: its own while it lives here, that of its genes once it is dead (INDEX_NONE: not known, or gone with another species).
+			TMap<int32, int32> LostSides;
+			for (const int32 Id : LostParents.Ids)
+			{
+				const float* Genes = LostParents.Find(Id);
+				LostSides.Add(Id, GenomeDistance(Genes, CenterB) < GenomeDistance(Genes, CenterA) ? 1 : 0);
+			}
+			auto SideOf = [&ById, &LostSides](int32 ParentId)
+			{
+				const uint8* Living = ById.Find(ParentId);
+				const int32* Lost = Living ? nullptr : LostSides.Find(ParentId);
+				return Living ? static_cast<int32>(*Living) : Lost ? *Lost : INDEX_NONE;
+			};
 			for (int32 K = 0; K < Group.Num() && !bExchange && Config->MaxHybridShare < 0.f; ++K)
 			{
 				const FEvoCreature& C = Creatures[Group[K]];
-				const uint8* First = ById.Find(C.ParentId);
-				const uint8* Second = ById.Find(C.OtherParentId);
-				if (First && Second && *First != *Second) { bExchange = true; ++Diagnostics.ParentBridge; break; }
+				const int32 First = SideOf(C.ParentId), Second = SideOf(C.OtherParentId);
+				if (First != INDEX_NONE && Second != INDEX_NONE && First != Second)
+				{
+					bExchange = true;
+					++Diagnostics.ParentBridge;
+					Diagnostics.LostParentBridge += !ById.Contains(C.ParentId) || !ById.Contains(C.OtherParentId);
+					break;
+				}
 				if (InB[K]) { continue; }
 				const auto Adjacent = Grid->GetNeighbors(C.Cell);
 				for (int32 J = 0; J < Group.Num(); ++J)
@@ -981,6 +1004,15 @@ void UEvoSimulationSubsystem::RemapSnapshot(FEvoSimulationSnapshot& Snapshot, co
 	// The witnesses of the registry of lives keep a whole genome too.
 	for (FEvoBodyChange& Change : Snapshot.Life.BodyChanges) { Remap.Apply(Change.Genome); }
 	for (FEvoBodyMilestone& Milestone : Snapshot.Life.Milestones) { Remap.Apply(Milestone.Genome); }
+	FEvoLostParents Lost;
+	for (const int32 Id : Snapshot.LostParents.Ids)
+	{
+		FEvoGeneVector Values;
+		FMemory::Memcpy(Values.Values, Snapshot.LostParents.Find(Id), sizeof(float) * FMath::Min<int32>(Snapshot.LostParents.GetStride(), EvoMaxGenes));
+		Remap.Apply(Values, false);
+		Lost.Add(Id, MakeArrayView(Values.Values, Remap.GeneSource.Num()));
+	}
+	Snapshot.LostParents = MoveTemp(Lost);
 	for (FEvoCreatureSave& Save : Snapshot.Creatures)
 	{
 		Remap.Apply(Save.Genome);
@@ -1184,6 +1216,7 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.Research = Research;
 	Out.Chronicle = Chronicle;
 	Out.Life = Life;
+	Out.LostParents = LostParents;
 	Out.Setup = Setup;
 	Out.StartModel = StartModel;
 	SaveFields(Out.Fields);
@@ -1548,6 +1581,7 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	Life = MoveTemp(Upgraded.Life);
 	for (FEvoBodyChange& Change : Life.BodyChanges) { GenomeConfig->Sanitize(Change.Genome); }
 	for (FEvoBodyMilestone& Milestone : Life.Milestones) { GenomeConfig->Sanitize(Milestone.Genome); }
+	LostParents = MoveTemp(Upgraded.LostParents);
 	RebuildMilestoneSeen();
 	CarryLedger = FEvoCarryLedger();
 	if (Life.Num() == 0)

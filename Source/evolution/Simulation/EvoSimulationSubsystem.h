@@ -46,8 +46,8 @@ struct FEvoSpeciationDiagnostics
 	int32 Close = 0;
 	/** Far enough apart, but no morphological, climatic or canopy difference. */
 	int32 NoCriterion = 0;
-	/** A living individual has one parent in each group. */
-	int32 ParentBridge = 0;
+	/** A living individual has one parent in each group, and those of them where a parent was already dead. */
+	int32 ParentBridge = 0, LostParentBridge = 0;
 	/** A compatible pair of the two groups shares a layer in the same or neighbouring cells (ground, canopy). */
 	int32 GroundBridge = 0;
 	int32 CanopyBridge = 0;
@@ -72,18 +72,14 @@ struct FEvoSpeciationDiagnostics
 };
 
 /**
- * What becomes of the genomes drawn for a litter before a young lives: a litter too heavy for its parent is drawn again, smaller; a body may not develop, find
- * no place, or meet the ceiling of the planet (dev diagnostics: transient, observation only, no draw of its own).
+ * What becomes of the young conceived before they live: a body may not develop, find no place, or meet the ceiling of the planet (dev diagnostics: transient,
+ * observation only, no draw of its own).
  */
 struct FEvoConceptionDiagnostics
 {
-	/** Genomes drawn, then set aside with a litter their parent could not pay, and those of the litters paid for. */
-	int32 SetAside = 0, Conceived = 0;
-	/** Conceived, but: the body does not develop, no room around, ceiling of the planet reached. */
+	int32 Conceived = 0;
 	int32 NotViable = 0, NoRoom = 0, OverCeiling = 0;
 	int32 Born = 0;
-	/** Sums of the body size trait (0 to 1) of both lots: a filter that favours a size shows here. */
-	double SizeSetAside = 0.0, SizeConceived = 0.0;
 };
 
 /**
@@ -1319,6 +1315,7 @@ private:
 	float SplitSeconds = 0.f;
 	bool bPauseAfterSplit = false;
 	double NextSpeciationTime = 0.0;
+	FEvoLostParents LostParents;
 	FEvoSpeciationDiagnostics SpeciationDiagnostics;
 	FEvoConceptionDiagnostics ConceptionDiagnostics;
 	double NextSelectionReportTime = 0.0;

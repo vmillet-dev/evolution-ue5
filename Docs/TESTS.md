@@ -47,7 +47,7 @@ Les tests de panne, de suppression, d’options ou d’import nécessitent des c
 
 | Modification | Contrôle à conserver |
 |---|---|
-| Simulation | Rejouer les mêmes graines au même pas. Comparer aux [bancs I34](../Tools/Fixtures/Witness/I34/LISEZMOI.md). Vérifier chaque rejeu et chaque colonne utile. |
+| Simulation | Rejouer les mêmes graines au même pas. Comparer aux [bancs V20](../Tools/Fixtures/Witness/V20/LISEZMOI.md). Vérifier chaque rejeu et chaque colonne utile. |
 | Corps et articulations | Comparer les poses et les corps fixes aux [témoins 7E2](../Tools/Fixtures/Witness/7E2). |
 | Format de sauvegarde | Préserver un témoin avant le changement. Pour chaque [témoin de V2 à V18](../Tools/Fixtures/Saves), ouvrir une copie, avancer, écrire en V19 et relire. Vérifier aussi les dispositions inversées. Signaler les étapes que le scénario actuel ne couvre pas. |
 | HUD | Vérifier les interactions, le grand texte, les formats étroit et haut, le français et l’anglais. Voir les [parcours](INTERFACE.md#verification). |
@@ -57,7 +57,7 @@ Les tests de panne, de suppression, d’options ou d’import nécessitent des c
 
 ## Comparer des simulations
 
-- **Rejeu.** Comparer à révision, données, commandes et pas identiques. Les séries I34 comptent dix graines chacune,
+- **Rejeu.** Comparer à révision, données, commandes et pas identiques. Les séries V20 comptent dix graines chacune,
   sur 10 minutes sans prédateurs, 12 minutes avec introduction possible à la troisième et 30 minutes à partir de la cinquième.
   Contrôler chaque valeur `deterministic` et chaque empreinte. Examiner séparément le coût, la biologie, les champs et le récit.
 - **Reprise.** Rejouer deux fois depuis le même état, puis comparer avec une partie ininterrompue. Inclure une action en cours,

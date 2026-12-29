@@ -1533,45 +1533,38 @@ void UEvoSimulationSubsystem::TryReproduce(int32 ParentIndex)
 	TArray<float, TInlineAllocator<4>> MutationDistances;
 	const float MutationScale = EvoCVars::MutationScale.GetValueOnGameThread() * (1.f + (MutationBoost.IsValidIndex(Parent.Cell) ? MutationBoost[Parent.Cell] : 0.f));
 
-	// Litter: more offspring share a slightly bigger budget, each starts weaker (r / K trade-off).
+	// Litter: more offspring share a slightly bigger budget, each starts weaker (r / K trade-off). Birth cost grows slower than body mass: small species do
+	// not get offspring for free.
+	auto MassOf = [&](const FEvoGenome& Genome) { return FMath::Lerp(T.MinBodyMass, T.MaxBodyMass, GenomeConfig->GetBodySize(Genome)); };
+	auto BudgetOf = [&T](float MeanMass, int32 Count) { return T.EnergyPerMass * FMath::Sqrt(MeanMass) * T.BirthEnergyFraction * (1.f + 0.35f * (Count - 1)); };
+	const float Efficiency = FMath::Max(T.ReproEfficiency, 0.1f);
+	// How many it can afford is judged on what such parents give birth to, before anything is drawn. A litter drawn, found too heavy and drawn again until it is
+	// light enough would choose the mutations before they are born.
+	const float ExpectedMass = 0.5f * (MassOf(Parent.Genome) + MassOf(Mate ? Mate->Genome : Parent.Genome));
 	int32 Litter = Parent.Phenotype.LitterSize;
-	TArray<FEvoGenome, TInlineAllocator<4>> Children;
-	TArray<FEvoGeneOrigins, TInlineAllocator<4>> ChildOrigins;
-	float ChildEnergy = 0.f;
-	float TotalCost = 0.f;
-	while (Litter > 0)
-	{
-		Children.Reset();
-		ChildOrigins.Reset();
-		MutationDistances.Reset();
-		float MeanMass = 0.f;
-		for (int32 K = 0; K < Litter; ++K)
-		{
-			FEvoGeneOrigins& Origins = ChildOrigins.AddDefaulted_GetRef();
-			Origins.bKnown = true;
-			const FEvoGenome Inherited = Mate ? GenomeConfig->Recombine(Parent.Genome, Mate->Genome, Rng, &Origins) : Parent.Genome;
-			Children.Add(GenomeConfig->Mutate(Inherited, Rng, MutationScale, GeneLocks, ModuleLocks, BodyLocks));
-			GenomeConfig->MarkMutations(Inherited, Children.Last(), Origins);
-			MutationDistances.Add(GenomeDistance(Children.Last(), Inherited));
-			MeanMass += FMath::Lerp(T.MinBodyMass, T.MaxBodyMass, GenomeConfig->GetBodySize(Children.Last())) / Litter;
-		}
-		// Birth cost grows slower than body mass: small species do not get offspring for free.
-		const float Budget = T.EnergyPerMass * FMath::Sqrt(MeanMass) * T.BirthEnergyFraction * (1.f + 0.35f * (Litter - 1));
-		ChildEnergy = Budget / Litter;
-		TotalCost = Budget / FMath::Max(T.ReproEfficiency, 0.1f);
-		const bool bPaid = Parent.Energy - TotalCost >= Parent.Phenotype.MaxEnergy * 0.15f;
-		(bPaid ? ConceptionDiagnostics.Conceived : ConceptionDiagnostics.SetAside) += Litter;
-		for (const FEvoGenome& Child : Children) { (bPaid ? ConceptionDiagnostics.SizeConceived : ConceptionDiagnostics.SizeSetAside) += GenomeConfig->GetBodySize(Child); }
-		if (bPaid)
-		{
-			break;
-		}
-		--Litter;
-	}
+	while (Litter > 0 && Parent.Energy - BudgetOf(ExpectedMass, Litter) / Efficiency < Parent.Phenotype.MaxEnergy * 0.15f) { --Litter; }
 	if (Litter <= 0)
 	{
 		return;
 	}
+	TArray<FEvoGenome, TInlineAllocator<4>> Children;
+	TArray<FEvoGeneOrigins, TInlineAllocator<4>> ChildOrigins;
+	float MeanMass = 0.f;
+	for (int32 K = 0; K < Litter; ++K)
+	{
+		FEvoGeneOrigins& Origins = ChildOrigins.AddDefaulted_GetRef();
+		Origins.bKnown = true;
+		const FEvoGenome Inherited = Mate ? GenomeConfig->Recombine(Parent.Genome, Mate->Genome, Rng, &Origins) : Parent.Genome;
+		Children.Add(GenomeConfig->Mutate(Inherited, Rng, MutationScale, GeneLocks, ModuleLocks, BodyLocks));
+		GenomeConfig->MarkMutations(Inherited, Children.Last(), Origins);
+		MutationDistances.Add(GenomeDistance(Children.Last(), Inherited));
+		MeanMass += MassOf(Children.Last()) / Litter;
+	}
+	// The young as they are: heavier than expected, they take more of the reserve that was left to their parent.
+	const float Budget = BudgetOf(MeanMass, Litter);
+	const float ChildEnergy = Budget / Litter;
+	const float TotalCost = FMath::Min(Budget / Efficiency, Parent.Energy);
+	ConceptionDiagnostics.Conceived += Litter;
 	if (DevOnConception) { DevOnConception(Parent.Genome, Mate ? &Mate->Genome : nullptr, Children); }
 
 	// Traits opened by research: did a parent already carry them (handed down), or do they appear now?

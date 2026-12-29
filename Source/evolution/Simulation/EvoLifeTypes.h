@@ -159,6 +159,35 @@ struct EVOLUTION_API FEvoLifeRegistry
 	void Prune(int32 Keep);
 };
 
+/**
+ * Genes of the dead whose young may still live. A hybrid stays one after the death of a parent, and on continuous land a species only splits once none is
+ * alive: the group its parent belonged to must still be told, exactly. Forgotten with their last living young. Saved.
+ */
+USTRUCT()
+struct EVOLUTION_API FEvoLostParents
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TArray<int32> Ids;
+	/** The same number of values for each of them, one per gene of the genome config. */
+	UPROPERTY() TArray<float> Genes;
+
+	int32 GetStride() const { return Ids.IsEmpty() ? 0 : Genes.Num() / Ids.Num(); }
+	void Add(int32 Id, TConstArrayView<float> Values)
+	{
+		Ids.Add(Id);
+		Genes.Append(Values.GetData(), Values.Num());
+	}
+	/** Forgets those who are not in Wanted. */
+	void KeepOnly(const TSet<int32>& Wanted);
+	/** Null: not known. */
+	const float* Find(int32 Id) const
+	{
+		const int32 Index = Ids.IndexOfByKey(Id);
+		return Index == INDEX_NONE ? nullptr : Genes.GetData() + Index * GetStride();
+	}
+};
+
 /** The family of an individual, as indices in the registry. */
 struct EVOLUTION_API FEvoFamily
 {

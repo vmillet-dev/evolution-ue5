@@ -184,6 +184,7 @@ void UEvoSimulationSubsystem::InitializeLayers(int32 Subdivisions)
 
 	Creatures.Reset();
 	Life = FEvoLifeRegistry();
+	LostParents = FEvoLostParents();
 	MilestoneSeen = 0;
 	CarryLedger = FEvoCarryLedger();
 	PendingDeaths.Reset();

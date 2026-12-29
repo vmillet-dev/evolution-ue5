@@ -2182,7 +2182,7 @@ void FEvoContentBuilder::BuildGameplayData()
 	MakeChallenge(TEXT("Archipelago"), LOCTEXT("ArchipelagoTitle", "The archipelago"), LOCTEXT("ArchipelagoText", "Scattered islands, one herd on one of them. Carry life from shore to shore, then let distance do its work until species are born."),
 		[&](UEvoLevelDefinition* Level, FEvoSpeciesSpawn&)
 		{
-			Level->Seed = 4242;
+			Level->Seed = 48514;
 			Level->Planet = Prototype->Planet;
 			Level->Planet.OceanCoverage = 0.66f;
 			Level->Planet.NoiseFrequency = 2.1f;
@@ -2225,7 +2225,7 @@ void FEvoContentBuilder::BuildGameplayData()
 	MakeChallenge(TEXT("Refuge"), LOCTEXT("RefugeTitle", "The last refuge"), LOCTEXT("RefugeText", "A hot, dry planet and sixteen animals, the last of their lineage, with hunters on their trail. No other herd will be released."),
 		[&](UEvoLevelDefinition* Level, FEvoSpeciesSpawn& Founders)
 		{
-			Level->Seed = 8919;
+			Level->Seed = 56433;
 			Level->Planet = Prototype->Planet;
 			Level->Planet.HumidityScale = 0.7f;
 			Level->Planet.GlobalTemperatureOffset = 4.f;
