@@ -167,10 +167,13 @@ void UEvoBirthPageWidget::Settle()
 	{
 		bAway = false;
 		AEvoOrbitCameraPawn* Camera = Player->GetCameraPawn();
-		FVector There;
+		FVector Her, There;
+		const bool bLives = Player->GetPlanet()->GetCreatureLocation(Animal, Her);
+		// Sent elsewhere by the page that has just closed (a herd to find, an animal to follow): it goes there.
+		if (Player->GetSelectedCreature() != INDEX_NONE || (bLives && Player->GetFollowedCreature() != Animal)) { Camera = nullptr; }
 		// The animal the camera was following is found again; otherwise it rises above her, as high as it was.
 		if (Camera && Before.Followed != INDEX_NONE && Player->GetPlanet()->GetCreatureLocation(Before.Followed, There)) { Player->FollowCreature(Before.Followed); Camera->SetHeight(Before.TargetAltitude); }
-		else if (Camera && Player->GetPlanet()->GetCreatureLocation(Animal, There)) { Camera->FocusOnLocation(There, Before.TargetAltitude); }
+		else if (Camera && bLives) { Camera->FocusOnLocation(Her, Before.TargetAltitude); }
 		else if (Camera) { Camera->SetHeight(Before.TargetAltitude); }
 	}
 	if (bHolds)
