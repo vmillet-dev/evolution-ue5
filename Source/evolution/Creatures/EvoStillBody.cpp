@@ -383,7 +383,9 @@ UStaticMesh* EvoStillBody::MakeMesh(const FEvoStillSkin& Skin, UMaterialInterfac
 	UStaticMesh* Mesh = NewObject<UStaticMesh>(Outer, NAME_None, RF_Transient);
 	Mesh->NeverStream = true;
 	Mesh->bSupportRayTracing = false;
-	Mesh->GetStaticMaterials().Add(FStaticMaterial(Material, TEXT("Default"), TEXT("Default")));
+	FStaticMaterial& Look = Mesh->GetStaticMaterials().Add_GetRef(FStaticMaterial(Material, TEXT("Default")));
+	// No texture to stream. The editor works this out by itself, a delivered game expects it.
+	Look.UVChannelData = FMeshUVChannelInfo(1.f);
 	TUniquePtr<FStaticMeshRenderData> Data = MakeUnique<FStaticMeshRenderData>();
 	Data->AllocateLODResources(1);
 	FStaticMeshLODResources& Lod = Data->LODResources[0];
