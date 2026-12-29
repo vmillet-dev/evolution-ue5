@@ -8,6 +8,7 @@ evo.Speed 0
 evo.Follow
 wait 2
 evo.CheckUI whole keep
+evo.CheckPhoto before
 evo.Book planet
 wait 4
 evo.CheckUI planet
@@ -19,6 +20,8 @@ evo.Press Escape
 wait 3
 evo.CheckUI nopage
 evo.CheckUI whole back
+# The sun is back where the simulation has it.
+evo.CheckPhoto left
 # Three games on the same planet, with a path in the tree.
 evo.FreeEvolution 0
 evo.StartGame 8919

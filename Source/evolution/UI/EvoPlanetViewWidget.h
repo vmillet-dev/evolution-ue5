@@ -89,6 +89,8 @@ private:
 	TArray<FEvoGameLine> Games;
 	int32 Chosen = 0;
 	bool bRules = false;
+	/** On the screen, until it is left: a page that fades out still ticks. */
+	bool bHere = false;
 	bool bLight = false;
 	/** What the last order did. */
 	FText Answer;

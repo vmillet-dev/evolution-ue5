@@ -41,9 +41,14 @@ void UEvoPlanetViewWidget::OnEntered()
 {
 	Answer = FText::GetEmpty();
 	bRules = false;
+	bHere = true;
 }
 
-void UEvoPlanetViewWidget::OnLeft() { HoldLight(false); }
+void UEvoPlanetViewWidget::OnLeft()
+{
+	bHere = false;
+	HoldLight(false);
+}
 
 bool UEvoPlanetViewWidget::GoBack()
 {
@@ -63,7 +68,7 @@ void UEvoPlanetViewWidget::NativeTick(const FGeometry& Geometry, float InDeltaTi
 {
 	Super::NativeTick(Geometry, InDeltaTime);
 	// The side that faces the player is in the light, whatever the hour there: the sun goes back to its own place with the page.
-	HoldLight(true);
+	if (bHere) { HoldLight(true); }
 	const FVector2D Size = Geometry.GetLocalSize();
 	if (Size.X <= 1. || Size.Y <= 1. || float(Size.X) == LastWidth) { return; }
 	LastWidth = float(Size.X);
