@@ -1,6 +1,6 @@
 // Evolution — shaping the relief during a game (phase 6B1): sculpting, sea level, stakes before a gesture.
 
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Simulation/EvoHexGrid.h"
@@ -15,7 +15,7 @@ namespace
 	}
 }
 
-float UEvoSimulationSubsystem::GetMetersPerAltitude() const
+float UEvoSimulation::GetMetersPerAltitude() const
 {
 	for (const UEvoEnvironmentFactor* Factor : Factors)
 	{
@@ -24,7 +24,7 @@ float UEvoSimulationSubsystem::GetMetersPerAltitude() const
 	return 6000.f;
 }
 
-void UEvoSimulationSubsystem::ComputeSculpt(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, EEvoSculptMode Mode, float Amount, float Reference, TArray<float>& OutAltitudes) const
+void UEvoSimulation::ComputeSculpt(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, EEvoSculptMode Mode, float Amount, float Reference, TArray<float>& OutAltitudes) const
 {
 	OutAltitudes.Reset(Cells.Num());
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
@@ -55,14 +55,14 @@ void UEvoSimulationSubsystem::ComputeSculpt(TConstArrayView<int32> Cells, TConst
 	}
 }
 
-int32 UEvoSimulationSubsystem::ApplyAltitudes(TConstArrayView<int32> Cells, TConstArrayView<float> Altitudes)
+int32 UEvoSimulation::ApplyAltitudes(TConstArrayView<int32> Cells, TConstArrayView<float> Altitudes)
 {
 	if (!Grid.IsValid() || Cells.Num() != Altitudes.Num()) { return 0; }
 	SetAltitudes(Cells, Altitudes);
 	return ResolveFlooded(Cells);
 }
 
-void UEvoSimulationSubsystem::ComputeSeaLevel(float NewLevel, TArray<float>& OutAltitudes) const
+void UEvoSimulation::ComputeSeaLevel(float NewLevel, TArray<float>& OutAltitudes) const
 {
 	const int32 N = Altitude.Num();
 	OutAltitudes.SetNumUninitialized(N);
@@ -74,7 +74,7 @@ void UEvoSimulationSubsystem::ComputeSeaLevel(float NewLevel, TArray<float>& Out
 	}
 }
 
-int32 UEvoSimulationSubsystem::SetSeaLevel(float NewLevel)
+int32 UEvoSimulation::SetSeaLevel(float NewLevel)
 {
 	NewLevel = FMath::Clamp(NewLevel, -Config->MaxSeaLevelChange, Config->MaxSeaLevelChange);
 	if (!Grid.IsValid() || NewLevel == SeaLevel) { return 0; }
@@ -94,7 +94,7 @@ int32 UEvoSimulationSubsystem::SetSeaLevel(float NewLevel)
 	return ResolveFlooded(All);
 }
 
-int32 UEvoSimulationSubsystem::ResolveFlooded(TConstArrayView<int32> Cells)
+int32 UEvoSimulation::ResolveFlooded(TConstArrayView<int32> Cells)
 {
 	TSet<int32> Drowned;
 	for (const int32 Cell : Cells)
@@ -141,7 +141,7 @@ int32 UEvoSimulationSubsystem::ResolveFlooded(TConstArrayView<int32> Cells)
 	return Victims;
 }
 
-int32 UEvoSimulationSubsystem::CountLands(const TArray<float>& Altitudes) const
+int32 UEvoSimulation::CountLands(const TArray<float>& Altitudes) const
 {
 	// A land is what an animal can walk across without swimming: the same rule as RefreshLands.
 	TBitArray<> Seen(false, Altitudes.Num());
@@ -164,7 +164,7 @@ int32 UEvoSimulationSubsystem::CountLands(const TArray<float>& Altitudes) const
 	return Lands;
 }
 
-void UEvoSimulationSubsystem::DescribeRelief(TConstArrayView<int32> Cells, TConstArrayView<float> NewAltitudes, FEvoStakes& Stakes) const
+void UEvoSimulation::DescribeRelief(TConstArrayView<int32> Cells, TConstArrayView<float> NewAltitudes, FEvoStakes& Stakes) const
 {
 	TArray<float> After = Altitude;
 	bool bShoreMoves = false;
@@ -194,7 +194,7 @@ void UEvoSimulationSubsystem::DescribeRelief(TConstArrayView<int32> Cells, TCons
 	Stakes.LandsAfter = bShoreMoves ? CountLands(After) : Stakes.LandsBefore;
 }
 
-void UEvoSimulationSubsystem::DescribeResidents(FEvoStakes& Stakes) const
+void UEvoSimulation::DescribeResidents(FEvoStakes& Stakes) const
 {
 	const TSet<int32> Zone(Stakes.Cells);
 	const TSet<int32> Drowned(Stakes.Submerged);

@@ -14,6 +14,7 @@
 #include "Research/EvoResearchTree.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoGameTell.h"
@@ -36,7 +37,7 @@ namespace EvoSetupTests
 	struct FRig
 	{
 		UWorld* World = nullptr;
-		UEvoSimulationSubsystem* Sim = nullptr;
+		UEvoSimulation* Sim = nullptr;
 		UEvoPowerSubsystem* Powers = nullptr;
 		UEvoObjectiveSubsystem* Goals = nullptr;
 		UEvoSaveSubsystem* Saves = nullptr;
@@ -47,7 +48,7 @@ namespace EvoSetupTests
 		bool Find(UWorld* InWorld)
 		{
 			World = InWorld;
-			Sim = UEvoSimulationSubsystem::Get(World);
+			Sim = UEvoSimulation::Get(World);
 			Powers = UEvoPowerSubsystem::Get(World);
 			Goals = UEvoObjectiveSubsystem::Get(World);
 			Saves = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
@@ -68,7 +69,7 @@ namespace EvoSetupTests
 			Goals->StartLevel(Level);
 			// A planet of its own, as the game mode does.
 			if (UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(World)) { Planets->Begin(World, false); }
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		}
 		bool Use(const FString& Asset, int32 Cell, float Radius = 2.f, float Strength = 1.f)
 		{
@@ -107,20 +108,20 @@ namespace EvoSetupTests
 			for (const float A : R.Sim->GetAltitudes()) { Highest = FMath::Max(Highest, A); }
 			R.Check((Land > 0) == W.bHasLand, FString::Printf(TEXT("%s: %d cells of land"), *W.Id.ToString(), Land));
 			R.Check((Living > 0) == W.bHasLand, FString::Printf(TEXT("%s: %d animals"), *W.Id.ToString(), Living));
-			R.Sim->RunHeadless(90.f);
+			R.Sim->RunFor(90.f);
 			const uint32 Sum = R.Sim->ComputeStateChecksum();
 			R.Start(R.Sandbox, Setup);
-			R.Sim->RunHeadless(90.f);
+			R.Sim->RunFor(90.f);
 			R.Check(R.Sim->ComputeStateChecksum() == Sum, FString::Printf(TEXT("%s does not replay"), *W.Id.ToString()));
 			const FEvoPlanetGenParams& P = R.Sim->GetPlanetParams();
 			R.Check(P.HumidityScale == W.Planet.HumidityScale, TEXT("the climate rules are not those of the world"));
 			// Saved and loaded, the same world goes on with its own rules.
 			R.Check(R.Saves->SaveWorldToSlot(R.World, TEXT("EvoEditTest")) && R.Saves->LoadWorldFromSlot(R.World, TEXT("EvoEditTest")), TEXT("save or load"));
-			R.Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(R.Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 			R.Check(R.Sim->ComputeStateChecksum() == Sum && R.Sim->GetSetup().World == W.Id && R.Sim->GetPlanetParams().HumidityScale == W.Planet.HumidityScale, FString::Printf(TEXT("%s changed after loading"), *W.Id.ToString()));
 			Setup.bWithLife = false;
 			R.Start(R.Sandbox, Setup);
-			R.Sim->RunHeadless(30.f);
+			R.Sim->RunFor(30.f);
 			R.Check(R.Sim->GetTotalPopulation() == 0 && R.Sim->GetAllSpecies().IsEmpty(), FString::Printf(TEXT("%s is not empty"), *W.Id.ToString()));
 			UE_LOG(LogEvolution, Display, TEXT("  %s: %d cells of land in %d lands, highest %.2f, %d animals at the start"), *W.Id.ToString(), Land, R.Sim->GetLandCount(), Highest, Living);
 			if (W.bHasLand)
@@ -161,16 +162,16 @@ namespace EvoSetupTests
 		R.Check(R.Powers->UndoLastTerraform(), TEXT("second undo"));
 		// Twin colonies, one on each island, compared before and after a reload. The pass is cut: nobody can walk across.
 		FEvoPopulationComparison Pair, After;
-		R.Sim->RunHeadless(240.f);
+		R.Sim->RunFor(240.f);
 		R.Check(R.Use(TEXT("DA_Power_Life"), West) && !R.Sim->GetAllSpecies().IsEmpty(), TEXT("no life on the new island"));
 		const bool bRelease = R.Sim->CanReleasePair(0, West, East, 10);
 		if (bRelease) { R.Sim->ReleasePair(0, West, East, 10); }
 		R.Check(bRelease && R.Sim->ComparePopulations(0, Pair) && Pair.A.Count == 10 && Pair.B.Count == 10, TEXT("the twin colonies are not compared"));
-		R.Sim->RunHeadless(20.f);
+		R.Sim->RunFor(20.f);
 		R.Check(R.Sim->ComparePopulations(0, Pair), TEXT("the colonies are lost"));
 		const int32 Crossings = R.Sim->GetAllSpecies()[0].Ecology.Crossings;
 		R.Check(R.Saves->SaveWorldToSlot(R.World, TEXT("EvoEditTest")) && R.Saves->LoadWorldFromSlot(R.World, TEXT("EvoEditTest")), TEXT("save or load"));
-		R.Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(R.Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		R.Check(R.Sim->ComparePopulations(0, After) && After.A.Count == Pair.A.Count && After.B.Count == Pair.B.Count && R.Sim->GetLandId(West) != R.Sim->GetLandId(East), TEXT("the comparison changed after loading"));
 		UE_LOG(LogEvolution, Display, TEXT("  twins: %d on the west island, %d on the east one, %d crossings"), After.A.Count, After.B.Count, Crossings);
 		const TArray<float> Relief = R.Sim->GetAltitudes();
@@ -190,13 +191,13 @@ namespace EvoSetupTests
 			R.Check(R.Sim->GetAltitudes() == Relief, TEXT("the relief of the model changed"));
 			UE_LOG(LogEvolution, Display, TEXT("  model: %d animals, %d species, %d gestures, %.1f s, walkable west %d"), R.Sim->GetTotalPopulation(), R.Sim->GetAllSpecies().Num(), R.Sim->GetChronicle().Interventions.Num(), R.Sim->GetSimTime(), R.Sim->IsCellLayerOpen(West, 0) ? 1 : 0);
 			R.Check(R.Sim->GetTotalPopulation() > 0 && R.Sim->GetSimTime() == 0.f && R.Sim->GetChronicle().Interventions.IsEmpty() && R.Sim->GetAllSpecies().Num() == 1, TEXT("the model brought its past with it"));
-			R.Sim->RunHeadless(60.f);
+			R.Sim->RunFor(60.f);
 			Sums[Life] = R.Sim->ComputeStateChecksum();
 			// Starting this planet again needs the model only through the game itself.
 			const FEvoGameSetup Own = R.Sim->GetSetup();
 			const FEvoPlanetModel Kept = R.Sim->GetStartModel();
 			R.Start(R.Sandbox, Own, &Kept);
-			R.Sim->RunHeadless(60.f);
+			R.Sim->RunFor(60.f);
 			R.Check(R.Sim->ComputeStateChecksum() == Sums[Life], TEXT("the model does not replay"));
 		}
 		R.Check(Sums[0] != Sums[1], TEXT("two seeds give the same life"));
@@ -219,16 +220,16 @@ namespace EvoSetupTests
 			Goal->MinAnimals = 1;
 			Easy->Objectives = { Goal };
 			R.Start(Easy, Again);
-			R.Sim->RunHeadless(40.f);
+			R.Sim->RunFor(40.f);
 			R.Check(R.Sim->GetSetup().Outcome == EEvoGameOutcome::Won && R.Sim->GetSetup().EndTime < 35.f, TEXT("an easy goal is not won"));
 			R.Start(Easy, Again);
 			R.Check(R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running, TEXT("won before it begins"));
-			R.Sim->RunHeadless(40.f);
+			R.Sim->RunFor(40.f);
 			R.Check(R.Sim->GetSetup().Outcome == EEvoGameOutcome::Won, TEXT("the second game is not judged"));
 			// Lost before its time, then loaded again when the goal would be met: it stays lost, and nothing is given.
 			Easy->Challenge.MinutesLimit = 0.2f;
 			R.Start(Easy, Again);
-			R.Sim->RunHeadless(60.f);
+			R.Sim->RunFor(60.f);
 			R.Check(R.Sim->GetSetup().Outcome == EEvoGameOutcome::Lost, TEXT("a challenge without time is not lost"));
 			const float Energy = R.Powers->GetEnergy();
 			R.Goals->StartLevel(Easy, 0, 0.f);
@@ -247,7 +248,7 @@ namespace EvoSetupTests
 			R.Start(Level, Setup);
 			R.Check(!R.Powers->HasFreeEditing() && R.Sim->GetResearch().MaxChoices == Level->Challenge.MaxResearchChoices, TEXT("the rules are not applied"));
 			// Nobody plays: it ends within the time allowed, and judging it twice changes nothing.
-			R.Sim->RunHeadless(60.f * Level->Challenge.MinutesLimit + 20.f);
+			R.Sim->RunFor(60.f * Level->Challenge.MinutesLimit + 20.f);
 			const FEvoGameSetup End = R.Sim->GetSetup();
 			R.Check(End.Outcome != EEvoGameOutcome::Running && End.EndTime <= 60.f * Level->Challenge.MinutesLimit + 5.f, TEXT("the challenge never ends"));
 			// The page of the verdict opens by itself: which challenge, and out of how many.
@@ -278,22 +279,22 @@ namespace EvoSetupTests
 		FEvoGameSetup Setup;
 		Setup.Seed = 5;
 		R.Start(Level, Setup);
-		R.Sim->RunHeadless(120.f);
+		R.Sim->RunFor(120.f);
 		R.Saves->RecordGame(R.World);
 		const FEvoGameRecord First = UEvoSaveSubsystem::Describe(*R.Sim);
 		R.Sim->SetOutcome(EEvoGameOutcome::Won, EEvoLossReason::None);
 		// The planet goes on living: the record keeps the numbers of the day it was decided, and a save keeps them too.
 		const int32 Day = R.Sim->GetTotalPopulation(), Kinds = R.Sim->GetLivingSpeciesCount(1);
-		R.Sim->RunHeadless(240.f);
+		R.Sim->RunFor(240.f);
 		R.Check(R.Saves->SaveWorldToSlot(R.World, TEXT("EvoEditTest")) && R.Saves->LoadWorldFromSlot(R.World, TEXT("EvoEditTest")), TEXT("save or load"));
-		R.Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(R.Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		const FEvoGameRecord Then = UEvoSaveSubsystem::Describe(*R.Sim);
 		R.Check(Then.LivingIndividuals == Day && Then.LivingSpecies == Kinds, FString::Printf(TEXT("the last day had %d animals, the record says %d (%d now)"), Day, Then.LivingIndividuals, R.Sim->GetTotalPopulation()));
 		R.Check(R.Sim->GetTotalPopulation() != Day, TEXT("nothing moved in four minutes: this check proves nothing"));
 		R.Saves->RecordGame(R.World);
 		R.Check(R.Saves->GetRecords(First).Num() == 1 && R.Saves->GetRecords(First)[0].Outcome == EEvoGameOutcome::Won, TEXT("the same game is recorded twice"));
 		R.Start(Level, Setup);
-		R.Sim->RunHeadless(60.f);
+		R.Sim->RunFor(60.f);
 		R.Saves->RecordGame(R.World);
 		TArray<FEvoGameRecord> Found = R.Saves->GetRecords(First);
 		R.Check(Found.Num() == 2 && Found[0].Outcome == EEvoGameOutcome::Won, TEXT("the best game does not come first"));
@@ -338,7 +339,7 @@ namespace EvoSetupTests
 	static void RunUntilDecided(FRig& R, float Seconds)
 	{
 		const float Step = R.Sim->GetStepDuration();
-		for (int32 Left = FMath::RoundToInt(Seconds / Step); Left > 0 && R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running; --Left) { R.Sim->RunHeadless(Step); }
+		for (int32 Left = FMath::RoundToInt(Seconds / Step); Left > 0 && R.Sim->GetSetup().Outcome == EEvoGameOutcome::Running; --Left) { R.Sim->RunFor(Step); }
 	}
 
 	/** That many minutes of a challenge: with bCare, a simple player who reads the maps, sows, waters, carries herds and chooses nodes within the energy allowed. Gives the number of gestures. */
@@ -405,7 +406,7 @@ namespace EvoSetupTests
 				Setup.Seed = Index == 0 ? Level->Seed : 1000 + Index * 7919;
 				R.Start(Level, Setup);
 				const int32 Gestures = PlayThrough(R, *Level, Care != 0, FMath::CeilToInt(Level->Challenge.MinutesLimit));
-				R.Sim->RunHeadless(5.f);
+				R.Sim->RunFor(5.f);
 				const FEvoGameSetup& End = R.Sim->GetSetup();
 				Won += End.Outcome == EEvoGameOutcome::Won;
 				Detail += FString::Printf(TEXT("%d %s%s %.0f min %d alive %d species, %d nodes, %d gestures | "), Setup.Seed, End.Outcome == EEvoGameOutcome::Won ? TEXT("WON") : TEXT("lost"), End.Reason == EEvoLossReason::Lineage ? TEXT(" lineage") : End.Reason == EEvoLossReason::Extinction ? TEXT(" extinct") : TEXT(""),
@@ -450,7 +451,7 @@ namespace EvoSetupTests
 					Setup.World = W.Id;
 					Setup.Seed = I == 0 ? R.Sandbox->Seed : 1000 + I;
 					R.Start(R.Sandbox, Setup);
-					R.Sim->RunHeadless(60.f * Minutes);
+					R.Sim->RunFor(60.f * Minutes);
 					const int32 Living = R.Sim->GetTotalPopulation();
 					Alive += Living >= 10;
 					Species += R.Sim->GetLivingSpeciesCount(1);

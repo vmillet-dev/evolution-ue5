@@ -6,6 +6,7 @@
 #include "Research/EvoResearchTree.h"
 #include "Powers/EvoPowerEffect.h"
 #include "Powers/EvoPowerWords.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
@@ -75,7 +76,7 @@ void UEvoPowerSubsystem::InitializeForLevel(UEvoLevelDefinition* InLevel, float 
 	bInStroke = bStrokeOpen = bStrokeReference = bGestureOpen = false;
 	SharedBrush.Reset();
 	PickedAltitude.Reset();
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	SeaTarget = Simulation ? Simulation->GetSeaLevel() : 0.f;
 	LastEnergyTime = Simulation ? Simulation->GetSimTime() : 0.f;
 	LastSpeciesSeconds = Simulation ? Simulation->GetEstablishedSpeciesSeconds() : 0.0;
@@ -138,7 +139,7 @@ float UEvoPowerSubsystem::GetCost(const UEvoPowerDefinition* Power) const
 
 bool UEvoPowerSubsystem::IsToolLocked(const UEvoPowerDefinition* Power, FText* OutNode) const
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const UEvoResearchTree* Tree = Simulation && Simulation->IsResearchActive() ? Simulation->GetResearchTree() : nullptr;
 	const int32 Index = AvailablePowers.IndexOfByKey(Power);
 	if (!Tree || Index == INDEX_NONE) { return false; }
@@ -177,7 +178,7 @@ void UEvoPowerSubsystem::SetBrush(const FEvoBrush& NewBrush)
 
 void UEvoPowerSubsystem::PickAltitude(int32 Cell)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (Simulation && Simulation->GetAltitudes().IsValidIndex(Cell))
 	{
 		PickedAltitude = Simulation->GetAltitudes()[Cell];
@@ -187,7 +188,7 @@ void UEvoPowerSubsystem::PickAltitude(int32 Cell)
 
 void UEvoPowerSubsystem::SetSeaTarget(float Target)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const float Limit = Simulation && Simulation->GetConfig() ? Simulation->GetConfig()->MaxSeaLevelChange : 0.5f;
 	SeaTarget = FMath::Clamp(Target, -Limit, Limit);
 	++SettingsVersion;
@@ -239,7 +240,7 @@ TArray<FText> UEvoPowerSubsystem::DescribeShores(const FEvoStakes& Stakes)
 
 FText UEvoPowerSubsystem::DescribeGroup(const FEvoStakesGroup& Group, const FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const FEvoSpecies* Species = Simulation ? Simulation->FindSpecies(Group.SpeciesId) : nullptr;
 	if (!Species) { return FText::GetEmpty(); }
 	if (Group.Strained >= Group.Count) { return FText::Format(LOCTEXT("GroupStrained", "{0} {1}: {2}"), Group.Count, Species->Name, Group.Strain); }
@@ -250,7 +251,7 @@ FText UEvoPowerSubsystem::DescribeGroup(const FEvoStakesGroup& Group, const FEvo
 
 FText UEvoPowerSubsystem::DescribeStakesText(const FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Simulation->HasWorld()) { return FText::GetEmpty(); }
 	const FText Dot = LOCTEXT("FactSeparator", " · ");
 	TArray<FText> Facts, Lines;
@@ -313,7 +314,7 @@ AEvoPlanet* UEvoPowerSubsystem::FindPlanet() const
 
 void UEvoPowerSubsystem::RestoreEnergy(float Seconds)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !UsesDivineEnergy()) { return; }
 	double SpeciesSeconds = 0.0;
 	if (Level->bEnergyFollowsPlanetTime)
@@ -332,14 +333,14 @@ void UEvoPowerSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Simulation->IsRunning())
 	{
 		return;
 	}
 
 	// Slow constant regeneration so the player is never stuck, plus a biodiversity reward.
-	if (UsesDivineEnergy() && (!Simulation->IsPaused() || Level->bEnergyFollowsPlanetTime)) { RestoreEnergy(DeltaTime); }
+	if (UsesDivineEnergy() && (!UEvoSimulationSubsystem::Get(this)->IsPaused() || Level->bEnergyFollowsPlanetTime)) { RestoreEnergy(DeltaTime); }
 
 	// Delayed impacts (meteor falling) run in real time so they stay in sync with their effect.
 	for (int32 Index = PendingImpacts.Num() - 1; Index >= 0; --Index)
@@ -364,7 +365,7 @@ void UEvoPowerSubsystem::Tick(float DeltaTime)
 
 bool UEvoPowerSubsystem::ExecutePower(UEvoPowerDefinition* Power, int32 Cell, FText& OutFailReason)
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Power || !Simulation || !Simulation->HasWorld() || !Simulation->GetGrid().IsValidCell(Cell))
 	{
 		OutFailReason = LOCTEXT("NoTarget", "No valid target.");
@@ -436,7 +437,7 @@ bool UEvoPowerSubsystem::ExecutePower(UEvoPowerDefinition* Power, int32 Cell, FT
 
 bool UEvoPowerSubsystem::BuildContext(const UEvoPowerDefinition* Power, int32 Cell, FEvoPowerContext& OutContext)
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Simulation->HasWorld())
 	{
 		return false;
@@ -491,7 +492,7 @@ void UEvoPowerSubsystem::ApplyActions(const UEvoPowerDefinition* Power, int32 Ce
 
 void UEvoPowerSubsystem::OpenGesture(const FText& Label, int32 Cell, TConstArrayView<int32> Cells)
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!bGestureOpen)
 	{
 		Gesture = FEvoIntervention();
@@ -518,7 +519,7 @@ void UEvoPowerSubsystem::OpenGesture(const FText& Label, int32 Cell, TConstArray
 
 void UEvoPowerSubsystem::CloseGesture(int32 EventId)
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!bGestureOpen || !Simulation) { return; }
 	bGestureOpen = false;
 	Gesture.LandsAfter = Simulation->GetLandCount();
@@ -537,7 +538,7 @@ FEvoTerrainStroke& UEvoPowerSubsystem::OpenStroke(const UEvoPowerDefinition* Pow
 		if (UndoStack.Num() >= Limit) { UndoStack.RemoveAt(0, UndoStack.Num() - Limit + 1); }
 		FEvoTerrainStroke& Stroke = UndoStack.AddDefaulted_GetRef();
 		Stroke.Label = Power ? Power->DisplayName : FText::GetEmpty();
-		const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+		const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 		Stroke.SeaBefore = Stroke.SeaAfter = Simulation ? Simulation->GetSeaLevel() : 0.f;
 		bStrokeOpen = bInStroke;
 	}
@@ -546,7 +547,7 @@ FEvoTerrainStroke& UEvoPowerSubsystem::OpenStroke(const UEvoPowerDefinition* Pow
 
 void UEvoPowerSubsystem::RecordTerraformUndo(TConstArrayView<int32> Cells, TConstArrayView<float> PreviousAltitudes)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (UndoStack.IsEmpty() || !Simulation)
 	{
 		return;
@@ -624,7 +625,7 @@ float UEvoPowerSubsystem::GetUndoTimeRemaining() const
 
 bool UEvoPowerSubsystem::ApplyStroke(const FEvoTerrainStroke& Stroke, bool bForward)
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Simulation->HasWorld()) { return false; }
 	// Victims of the water (an island taken back under the herd living on it) belong to this gesture.
 	Simulation->BeginEventCause(EEvoEventCauseKind::DivinePower, TEXT("TerrainHistory"),

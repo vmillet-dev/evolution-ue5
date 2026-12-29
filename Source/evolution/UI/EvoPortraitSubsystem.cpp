@@ -4,7 +4,7 @@
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Planet/EvoPlanet.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "UI/EvoUIStyle.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -35,7 +35,7 @@ void UEvoPortraitSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Seen = UEvoOptions::Values().Palette;
 	Super::OnWorldBeginPlay(InWorld);
 	// Another planet: the same numbers name other species.
-	if (auto* Simulation = InWorld.GetSubsystem<UEvoSimulationSubsystem>()) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandleNewWorld); }
+	if (auto* Simulation = UEvoSimulation::Get(&InWorld)) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandleNewWorld); }
 }
 
 void UEvoPortraitSubsystem::Deinitialize()
@@ -172,7 +172,7 @@ const FEvoCreature* UEvoPortraitSubsystem::ChooseModel(const FEvoSpecies& Specie
 
 bool UEvoPortraitSubsystem::MakeForm(int32 SpeciesId, FEvoForm& Out) const
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const FEvoSpecies* Species = Simulation ? Simulation->FindSpecies(SpeciesId) : nullptr;
 	if (!Species) { return false; }
 	const FEvoCreature* Model = ChooseModel(*Species);
@@ -182,7 +182,7 @@ bool UEvoPortraitSubsystem::MakeForm(int32 SpeciesId, FEvoForm& Out) const
 
 bool UEvoPortraitSubsystem::MakeFormStill(const FEvoForm& Form, float Step, UEvoCreatureRendererComponent::FStill& Out) const
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const AEvoPlanet* Planet = GetPlanet();
 	if (!Simulation || !Simulation->HasWorld() || !Planet || !Planet->GetCreatureRenderer()) { return false; }
 	const FEvoPhenotype Phenotype = Simulation->ComputePhenotype(Form.Genome, Form.Archetype);
@@ -307,7 +307,7 @@ float UEvoPortraitSubsystem::MeasureForm(const FEvoForm& Form) const
 void UEvoPortraitSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	LetGo();
 	if (Portraits.IsEmpty() || !FApp::CanEverRender() || !Simulation || !Simulation->HasWorld() || !GetPlanet() || !GetPlanet()->GetCreatureRenderer()) { return; }
 	const FEvoPortraitLook& Look = UEvoUIStyle::Get().Portrait;
@@ -462,7 +462,7 @@ void UEvoPortraitSubsystem::BuildStage()
 bool UEvoPortraitSubsystem::Begin(int64 Key, FPortrait& Portrait)
 {
 	const double Start = FPlatformTime::Seconds();
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const FEvoPortraitLook& Look = UEvoUIStyle::Get().Portrait;
 	const int32 Kind = KindOf(Key);
 	const int64 Subject = SubjectOf(Key);

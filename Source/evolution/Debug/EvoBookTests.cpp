@@ -15,7 +15,8 @@
 #include "Save/EvoSaveSubsystem.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "UI/EvoFaceSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoChronicleTell.h"
 #include "UI/EvoChronicleViewWidget.h"
@@ -43,11 +44,11 @@ namespace EvoBookTests
 	static FAutoConsoleCommandWithWorldAndArgs ResearchCommand(TEXT("evo.Research"), TEXT("evo.Research <choices> [spent]: gives choices of research, spends some on the ideas that would serve the most; evo.Research =<n>: that many wait, no more"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			auto* Sim = UEvoSimulationSubsystem::Get(World);
+			auto* Sim = UEvoSimulation::Get(World);
 			if (!Sim || !Sim->HasWorld() || !Sim->IsResearchActive()) { UE_LOG(LogEvolution, Error, TEXT("evo.Research: this game has no tree")); return; }
 			const bool bExactly = !Args.IsEmpty() && Args[0].StartsWith(TEXT("="));
 			const int32 Given = Args.IsEmpty() ? 1 : bExactly ? FCString::Atoi(*Args[0].RightChop(1)) - Sim->GetResearch().Choices : FCString::Atoi(*Args[0]), Spent = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 0;
-			Sim->DevGrantChoices(Given);
+			FEvoSimulationLab(*Sim).GrantChoices(Given);
 			FEvoReasonReader Reader;
 			FString Told;
 			for (int32 I = 0; I < Spent; ++I)
@@ -75,7 +76,7 @@ namespace EvoBookTests
 	}
 
 	/** Three ideas at most, each can be chosen, from as many limbs as possible, the strongest in the middle; a reason points at something that is there; asked twice, the same ones. */
-	static void CheckIdeas(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	static void CheckIdeas(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		UEvoIdeasPageWidget& Page = *Hud.GetIdeasPage();
 		if (!Page.IsOpen()) { Why = TEXT("no idea on screen"); return; }
@@ -117,7 +118,7 @@ namespace EvoBookTests
 		UE_LOG(LogEvolution, Display, TEXT("  ideas for \"%s\": %s"), *Said(Page, TEXT("TitleText")), *Said_);
 	}
 
-	static void CheckOpened(const UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	static void CheckOpened(const UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		UEvoOpenedPageWidget& Page = *Hud.GetOpenedPage();
 		const TArray<FEvoResearchNode>& Nodes = Sim.GetResearchTree()->Nodes;
@@ -129,7 +130,7 @@ namespace EvoBookTests
 	}
 
 	/** The first carrier of a trait the player asked about takes the top of the screen, and it is that very newborn. */
-	static void CheckAsked(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	static void CheckAsked(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(&Hud);
 		const FName Trait = Hud.GetOpenedPage()->GetWatched();
@@ -137,7 +138,7 @@ namespace EvoBookTests
 		Hud.ClosePages();
 		News->DismissLarge();
 		const auto Spread = [&] { return Sim.GetResearch().Traits.FindByPredicate([Trait](const FEvoTraitSpread& T) { return T.Trait == Trait; }); };
-		for (int32 I = 0; I < 180 && (!Spread() || Spread()->AppearedTime < 0.f); ++I) { Sim.RunHeadless(10.f); }
+		for (int32 I = 0; I < 180 && (!Spread() || Spread()->AppearedTime < 0.f); ++I) { Sim.RunFor(10.f); }
 		if (!Spread() || Spread()->AppearedTime < 0.f) { Why = Trait.ToString() + TEXT(": nobody in thirty minutes"); return; }
 		News->Advance(0.1f, false, false);
 		const FEvoNews* Large = News->GetLarge();
@@ -153,7 +154,7 @@ namespace EvoBookTests
 	static FAutoConsoleCommandWithWorldAndArgs ChronicleCommand(TEXT("evo.Chronicle"), TEXT("evo.Chronicle gesture|first|birth|end|life|<event id> [all|gestures|history|life]: the chronicle, on the last moment of a kind; a gesture: the one with the most to tell"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const auto* Sim = UEvoSimulation::Get(World);
 			auto* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || !Sim->HasWorld() || Args.IsEmpty()) { return; }
@@ -172,7 +173,7 @@ namespace EvoBookTests
 		}));
 
 	/** The hills are the populations, the moments are in the order of time and each can be told, a card is as sure as the simulation says; reading changes nothing. */
-	static void CheckChronicle(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	static void CheckChronicle(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		if (!Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Chronicle) { Why = TEXT("the chronicle is not open"); return; }
 		const UEvoChronicleViewWidget& View = *Hud.GetBook()->GetChronicle();
@@ -262,7 +263,7 @@ namespace EvoBookTests
 
 	/** Every species has its case, once, the living first; an empty case holds a hint of what has not come; a hero is the best of the whole planet; reading changes nothing. */
 	/** All the planets at once: the living of this one, those the others were kept with, each under the name of its planet; the firsts of all of them. */
-	static void CheckCollectionOfAll(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	static void CheckCollectionOfAll(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		if (!Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Collection) { Why = TEXT("the collection is not open"); return; }
 		UEvoCollectionViewWidget& View = *Hud.GetBook()->GetCollection();
@@ -295,7 +296,7 @@ namespace EvoBookTests
 		UE_LOG(LogEvolution, Display, TEXT("  interface everywhere: %d species here, %d elsewhere, %d planets, %d firsts of %d, \"%s\", \"%s\""), Living, Expected, View.GetPlanetRows().Num(), Seen, View.GetFirsts().Num(), *Said(View, TEXT("CaseLine1")), *View.GetSummary().ToString());
 	}
 
-	static void CheckCollection(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	static void CheckCollection(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		if (!Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Collection) { Why = TEXT("the collection is not open"); return; }
 		UEvoCollectionViewWidget& View = *Hud.GetBook()->GetCollection();
@@ -388,7 +389,7 @@ namespace EvoBookTests
 		}));
 
 	/** The page names the planet as everyone else would, says the numbers of the simulation, compares games of this very planet; reading changes nothing. */
-	static void CheckPlanet(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	static void CheckPlanet(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		if (!Hud.GetBook()->ShowsPlanet()) { Why = TEXT("the page of the planet is not open"); return; }
 		const UEvoPlanetViewWidget& View = *Hud.GetBook()->GetPlanetView();
@@ -495,7 +496,7 @@ namespace EvoBookTests
 	static bool Run(const TArray<FString>& Args, UEvoHUDWidget& Hud, FString& Why)
 	{
 		const FString Mode = Args.IsEmpty() ? FString() : Args[0];
-		UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(&Hud);
+		UEvoSimulation* Sim = UEvoSimulation::Get(&Hud);
 		if (!Sim || !Sim->HasWorld() || !Sim->GetResearchTree()) { return false; }
 		if (Mode == TEXT("ideas")) { CheckIdeas(*Sim, Hud, Why); }
 		else if (Mode == TEXT("opened")) { CheckOpened(*Sim, Hud, Why); }

@@ -5,7 +5,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Simulation/EvoBiomeSet.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Async/Async.h"
 #include "Async/ParallelFor.h"
 #include "Engine/Texture2D.h"
@@ -14,11 +14,11 @@ void FEvoGlobePainter::Start(const AEvoPlanet& Planet, const FLinearColor& Woods
 {
 	const double Begin = FPlatformTime::Seconds();
 	FEvoGlobeSource Source;
-	const UEvoSimulationSubsystem* Simulation = Planet.GetSimulation();
+	const UEvoSimulation* Simulation = Planet.GetSimulation();
 	if (!IsBusy() && Simulation && Planet.GetTerrain() && Planet.GetTerrain()->GetSurface().IsValid() && Read(*Simulation, Planet, Woods, Source)) { Paint(MoveTemp(Source), Planet, false, Begin); }
 }
 
-void FEvoGlobePainter::StartFrom(const UEvoSimulationSubsystem& World, const AEvoPlanet& Like, const FLinearColor& Woods)
+void FEvoGlobePainter::StartFrom(const UEvoSimulation& World, const AEvoPlanet& Like, const FLinearColor& Woods)
 {
 	const double Begin = FPlatformTime::Seconds();
 	FEvoGlobeSource Source;
@@ -30,7 +30,7 @@ void FEvoGlobePainter::StartFrom(FEvoGlobeSource&& Source, const AEvoPlanet& Lik
 	if (!IsBusy() && Source.IsSet() && Like.GetTerrain()) { Paint(MoveTemp(Source), Like, true, FPlatformTime::Seconds()); }
 }
 
-bool FEvoGlobePainter::Read(const UEvoSimulationSubsystem& World, const AEvoPlanet& Like, const FLinearColor& Woods, FEvoGlobeSource& Out)
+bool FEvoGlobePainter::Read(const UEvoSimulation& World, const AEvoPlanet& Like, const FLinearColor& Woods, FEvoGlobeSource& Out)
 {
 	const UEvoPlanetTerrainComponent* Terrain = Like.GetTerrain();
 	if (!World.HasWorld() || !Terrain) { return false; }

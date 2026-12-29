@@ -7,6 +7,8 @@
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Game/EvoPlayerController.h"
 #include "Core/EvoTypes.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBirthPageWidget.h"
 #include "UI/EvoFigure.h"
@@ -44,14 +46,14 @@ namespace EvoMomentTests
 		const FString Mode = Args.IsEmpty() ? FString() : Args[0], First = Args.IsValidIndex(1) ? Args[1] : FString();
 		AEvoPlayerController* Player = Cast<AEvoPlayerController>(World->GetFirstPlayerController());
 		UEvoHUDWidget* HUD = Player ? Player->GetHUDWidget() : nullptr;
-		UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World);
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!HUD || !Sim) { Why = TEXT("no game"); return false; }
 		auto Fail = [&Why](const FString& What) { Why += What + TEXT("; "); };
 		const UEvoBirthPageWidget* Birth = HUD->GetBirthPage();
 		const FEvoSpecies* Born = Sim->FindSpecies(Birth->GetSubject());
 		const FEvoSpecies* Mother = Born ? Sim->FindSpecies(Born->ParentSpeciesId) : nullptr;
 		if (Mode == TEXT("mark")) { Marked = Sim->ComputeStateChecksum(); }
-		else if (Mode == TEXT("before")) { Speed = Sim->GetTimeSpeed(); Height = Player->GetCameraPawn()->GetPlace().TargetAltitude; Followed = Player->GetFollowedCreature(); }
+		else if (Mode == TEXT("before")) { Speed = UEvoSimulationSubsystem::Get(Sim)->GetTimeSpeed(); Height = Player->GetCameraPawn()->GetPlace().TargetAltitude; Followed = Player->GetFollowedCreature(); }
 		else if (Mode == TEXT("same")) { if (Sim->ComputeStateChecksum() != Marked) { Fail(TEXT("the world has changed")); } }
 		else if (Mode == TEXT("scene"))
 		{
@@ -62,7 +64,7 @@ namespace EvoMomentTests
 			const FString Title = TextOf(*Birth, TEXT("SceneTitle"));
 			if (Mother && !Title.Contains(Mother->Name.ToString())) { Fail(TEXT("the mother is not named")); }
 			if (TextOf(*Birth, TEXT("SceneLine")).IsEmpty()) { Fail(TEXT("no reason")); }
-			if (Sim->GetTimeScale() > 0.5f && UEvoOptions::Values().bStopTime) { Fail(FString::Printf(TEXT("time runs at %.2f"), Sim->GetTimeScale())); }
+			if (UEvoSimulationSubsystem::Get(Sim)->GetTimeScale() > 0.5f && UEvoOptions::Values().bStopTime) { Fail(FString::Printf(TEXT("time runs at %.2f"), UEvoSimulationSubsystem::Get(Sim)->GetTimeScale())); }
 			// She stands on the screen, whole and near.
 			const AEvoPlanet* Planet = Player->GetPlanet();
 			FVector Feet;
@@ -78,7 +80,7 @@ namespace EvoMomentTests
 			// Told once: here.
 			const UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(World);
 			for (const FEvoNews& One : News->GetThread()) { if (One.SpeciesId == Born->Id && One.Sign == TEXT("Genes")) { Fail(TEXT("a card says it too")); } }
-			UE_LOG(LogEvolution, Display, TEXT("  scene: \"%s\" \"%s\"; %d waiting, time %.2f; at %.2f, %.2f of the screen, %.0f long, %.0f high, camera at %.0f"), *Title, *TextOf(*Birth, TEXT("SceneLine")), Birth->GetNumWaiting(), Sim->GetTimeScale(),
+			UE_LOG(LogEvolution, Display, TEXT("  scene: \"%s\" \"%s\"; %d waiting, time %.2f; at %.2f, %.2f of the screen, %.0f long, %.0f high, camera at %.0f"), *Title, *TextOf(*Birth, TEXT("SceneLine")), Birth->GetNumWaiting(), UEvoSimulationSubsystem::Get(Sim)->GetTimeScale(),
 				On.X / FMath::Max(Width, 1), On.Y / FMath::Max(Tall, 1), 2.f * Half, 2.f * Middle, FVector::Dist(Feet, Player->GetCameraPawn()->GetActorLocation()));
 		}
 		else if (Mode == TEXT("meeting"))
@@ -100,7 +102,7 @@ namespace EvoMomentTests
 				if (Name.Contains(TEXT("%")) || Line.Contains(TEXT("%"))) { Fail(TEXT("figures where words are wanted")); }
 			}
 			if (Mother && Count == 0) { Fail(TEXT("nothing sets her apart")); }
-			UE_LOG(LogEvolution, Display, TEXT("  meeting: %s | %s | \"%s\" | %s| paused %d"), *Birth->GetTyped(), *TextOf(*Birth, TEXT("WhenText")), *TextOf(*Birth, TEXT("StoryText")), *Gaps, Sim->IsPaused());
+			UE_LOG(LogEvolution, Display, TEXT("  meeting: %s | %s | \"%s\" | %s| paused %d"), *Birth->GetTyped(), *TextOf(*Birth, TEXT("WhenText")), *TextOf(*Birth, TEXT("StoryText")), *Gaps, UEvoSimulationSubsystem::Get(Sim)->IsPaused());
 		}
 		else if (Mode == TEXT("named"))
 		{
@@ -112,13 +114,13 @@ namespace EvoMomentTests
 		{
 			// Time and the camera do what they did.
 			if (Birth->IsOpen()) { Fail(TEXT("the page is still open")); }
-			if (Sim->GetTimeSpeed() != Speed) { Fail(TEXT("time does not go on as before")); }
+			if (UEvoSimulationSubsystem::Get(Sim)->GetTimeSpeed() != Speed) { Fail(TEXT("time does not go on as before")); }
 			if (!FMath::IsNearlyEqual(Player->GetCameraPawn()->GetPlace().TargetAltitude, Height, 0.01f)) { Fail(FString::Printf(TEXT("the camera goes to %.2f, not to %.2f"), Player->GetCameraPawn()->GetPlace().TargetAltitude, Height)); }
 			if (Followed != INDEX_NONE && Player->GetFollowedCreature() != Followed) { Fail(TEXT("the animal it followed is lost")); }
 			if (Birth->IsPending()) { Fail(TEXT("a birth still waits")); }
 		}
 		else if (Mode == TEXT("closed")) { if (Birth->IsOpen()) { Fail(TEXT("the page is open")); } }
-		else if (Mode == TEXT("stopped")) { if (!Sim->IsPaused()) { Fail(TEXT("time goes on")); } }
+		else if (Mode == TEXT("stopped")) { if (!UEvoSimulationSubsystem::Get(Sim)->IsPaused()) { Fail(TEXT("time goes on")); } }
 		else if (Mode == TEXT("waiting")) { if (Birth->GetNumWaiting() != FCString::Atoi(*First)) { Fail(FString::Printf(TEXT("%d waiting"), Birth->GetNumWaiting())); } }
 		else if (Mode == TEXT("silence"))
 		{
@@ -146,7 +148,7 @@ namespace EvoMomentTests
 			}
 			// The right word: a lineage in danger is another matter.
 			if (Page->Read().Contains(TEXT("danger"))) { Fail(TEXT("it speaks of danger")); }
-			if (!Sim->IsPaused()) { Fail(TEXT("time goes on")); }
+			if (!UEvoSimulationSubsystem::Get(Sim)->IsPaused()) { Fail(TEXT("time goes on")); }
 			if (Camera->GetFrozen() < 0.99f || Camera->GetPlace().TargetAltitude < 1.f) { Fail(TEXT("the planet keeps its colours, or is too close")); }
 			for (const FEvoNews& One : UEvoNewsSubsystem::Get(World)->GetThread()) { if (One.Title.ToString().Contains(TEXT("planète")) || One.Title.ToString().Contains(TEXT("planet"))) { Fail(TEXT("a card says it too")); } }
 			UE_LOG(LogEvolution, Display, TEXT("  silence: \"%s\" | %s| from %.0f s (%d animals) to %.0f s, %d deaths, %d births, origin %d at %.0f s"), *Farewell, *Images, Fall.Start, Fall.High, Fall.End, Fall.Deaths, Fall.Births, Fall.Cause, Fall.CauseTime);
@@ -211,7 +213,7 @@ namespace EvoMomentTests
 			// Where it turned can be read again.
 			FEvoStory Story;
 			if (V.Turning == INDEX_NONE || !EvoChronicleTell::Read(World, *Sim, V.Turning, Story)) { Fail(TEXT("the turning point leads nowhere")); }
-			if (!Sim->IsPaused()) { Fail(TEXT("time goes on")); }
+			if (!UEvoSimulationSubsystem::Get(Sim)->IsPaused()) { Fail(TEXT("time goes on")); }
 			// The scene: one of them, in daylight; in the evening, hardly any colour left.
 			const AEvoOrbitCameraPawn* Camera = Player->GetCameraPawn();
 			if (Alive > 0 && (Page->ShowsPlanet() || Player->GetFollowedCreature() != Page->GetWitness())) { Fail(TEXT("nobody in the scene")); }
@@ -245,21 +247,21 @@ namespace EvoMomentTests
 	static FAutoConsoleCommandWithWorldAndArgs WinterCommand(TEXT("evo.Winter"), TEXT("evo.Winter <degrees per minute> <most>: the climate of the whole planet changes (test worlds only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			if (UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World); Sim && Args.Num() > 1) { Sim->SetClimateDrift(FCString::Atof(*Args[0]), FCString::Atof(*Args[1])); }
+			if (UEvoSimulation* Sim = UEvoSimulation::Get(World); Sim && Args.Num() > 1) { Sim->SetClimateDrift(FCString::Atof(*Args[0]), FCString::Atof(*Args[1])); }
 		}));
 
 	/** One after the other, of one cause: what the page of the silence says of ends that take too long to wait for. */
 	static FAutoConsoleCommandWithWorldAndArgs EndCommand(TEXT("evo.EndBy"), TEXT("evo.EndBy Starvation|OldAge|Predation|Catastrophe|Disease: every animal dies of it, one after the other (test worlds only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World);
+			UEvoSimulation* Sim = UEvoSimulation::Get(World);
 			const int64 Cause = Args.IsEmpty() ? INDEX_NONE : StaticEnum<EEvoDeathCause>()->GetValueByNameString(Args[0]);
 			if (!Sim || Cause == INDEX_NONE) { UE_LOG(LogEvolution, Error, TEXT("evo.EndBy: no such cause")); return; }
 			for (int32 Guard = 0; Guard < 4000 && Sim->GetTotalPopulation() > 0; ++Guard)
 			{
 				const FEvoCreature* One = Sim->GetCreatures().FindByPredicate([](const FEvoCreature& C) { return C.bAlive; });
-				if (One) { Sim->DevKill(One->Id, static_cast<EEvoDeathCause>(Cause)); }
-				Sim->RunHeadless(4.f * Sim->GetStepDuration());
+				if (One) { FEvoSimulationLab(*Sim).Kill(One->Id, static_cast<EEvoDeathCause>(Cause)); }
+				Sim->RunFor(4.f * Sim->GetStepDuration());
 			}
 			UE_LOG(LogEvolution, Display, TEXT("evo.EndBy %s: %d animals left at %.0f s"), *Args[0], Sim->GetTotalPopulation(), Sim->GetSimTime());
 		}));
@@ -270,7 +272,7 @@ namespace EvoMomentTests
 		{
 			const AEvoPlayerController* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			UEvoHUDWidget* HUD = Player ? Player->GetHUDWidget() : nullptr;
-			const UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World);
+			const UEvoSimulation* Sim = UEvoSimulation::Get(World);
 			if (!HUD || !Sim || Args.IsEmpty()) { return; }
 			if (Args[0] == TEXT("type")) { HUD->GetBirthPage()->Type(FString::JoinBy(TArrayView<const FString>(Args).RightChop(1), TEXT(" "), [](const FString& S) { return S; })); return; }
 			// The last species born, the one asked for, or every one that lives.

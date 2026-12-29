@@ -48,7 +48,7 @@ public:
 	bool bRealPlanet = true;
 
 	/** The world described, before its first day: the one that is painted, or the one on the screen (null: none yet). */
-	const UEvoSimulationSubsystem* GetShown() const;
+	const UEvoSimulation* GetShown() const;
 	/** World Id or slot of a model. */
 	bool Choose(const FString& Key);
 	const TArray<FEvoWorldChoice>& GetChoices() const { return Choices; }

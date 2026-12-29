@@ -89,11 +89,11 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoAimWidget> Rims;
 
 private:
-	void ShowCases(const UEvoSimulationSubsystem& Simulation);
-	void ShowHeroes(const UEvoSimulationSubsystem& Simulation);
+	void ShowCases(const UEvoSimulation& Simulation);
+	void ShowHeroes(const UEvoSimulation& Simulation);
 	void ShowPlanets();
 	void ReadElsewhere();
-	void ShowFirsts(const UEvoSimulationSubsystem& Simulation);
+	void ShowFirsts(const UEvoSimulation& Simulation);
 	void PlaceCases();
 
 	TArray<int32> SpeciesHere;

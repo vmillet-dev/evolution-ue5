@@ -6,7 +6,7 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Powers/EvoPowerWords.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Ecology/EvoLandFeature.h"
@@ -22,7 +22,7 @@ namespace
 	using namespace EvoPowerWords;
 
 	/** The animals of the footprint are compared with the value each of their cells is brought to. */
-	void Aim(const UEvoSimulationSubsystem& Sim, FEvoStakes& Stakes, FName Factor, TConstArrayView<int32> Cells, TFunctionRef<float(int32)> After)
+	void Aim(const UEvoSimulation& Sim, FEvoStakes& Stakes, FName Factor, TConstArrayView<int32> Cells, TFunctionRef<float(int32)> After)
 	{
 		const int32 Index = Sim.FindFactor(Factor);
 		if (Index == INDEX_NONE) { return; }
@@ -48,7 +48,7 @@ void UEvoPowerAction::ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, i
 
 void UEvoAction_SeaLevel::GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& Out) const
 {
-	const auto* Sim = UEvoSimulationSubsystem::Get(Powers);
+	const auto* Sim = UEvoSimulation::Get(Powers);
 	if (!Sim || !Sim->GetConfig()) { return; }
 	const float Meters = Sim->GetMetersPerAltitude();
 	const float Limit = Sim->GetConfig()->MaxSeaLevelChange * Meters;
@@ -60,7 +60,7 @@ void UEvoAction_SeaLevel::GetSettings_Implementation(UEvoPowerSubsystem* Powers,
 
 void UEvoAction_SeaLevel::ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value)
 {
-	if (const auto* Sim = UEvoSimulationSubsystem::Get(Powers)) { Powers->SetSeaTarget(Value / Sim->GetMetersPerAltitude()); }
+	if (const auto* Sim = UEvoSimulation::Get(Powers)) { Powers->SetSeaTarget(Value / Sim->GetMetersPerAltitude()); }
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -86,7 +86,7 @@ void UEvoAction_SetClimate::Apply_Implementation(const FEvoPowerContext& Context
 
 void UEvoAction_SetClimate::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	const FEvoCellInfo Info = Sim->GetCellInfo(Context.CenterCell);
 	if (bTemperature)
 	{
@@ -159,7 +159,7 @@ void UEvoAction_Plant::Apply_Implementation(const FEvoPowerContext& Context) con
 
 void UEvoAction_Plant::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	const FEvoPlanting* P = Sim->FindPlanting(Planting);
 	if (!P) { return; }
 	const float Cover = Mean(Context.Cells, [&](int32 Cell) { return Sim->GetPlantingCover(Planting, Cell); });
@@ -198,7 +198,7 @@ void UEvoAction_Plant::DescribeStakes_Implementation(const FEvoPowerContext& Con
 
 void UEvoAction_ModifyTemperature::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	TArray<int32> Cells;
 	TArray<float> Weights;
 	GetZone(Context, Cells, Weights);
@@ -218,7 +218,7 @@ void UEvoAction_ModifyTemperature::DescribeStakes_Implementation(const FEvoPower
 
 void UEvoAction_ModifyHumidity::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	TArray<int32> Cells;
 	TArray<float> Weights;
 	GetZone(Context, Cells, Weights);
@@ -232,7 +232,7 @@ void UEvoAction_ModifyHumidity::DescribeStakes_Implementation(const FEvoPowerCon
 
 void UEvoAction_ModifyFertility::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	const float Now = Mean(Context.Cells, [Sim](int32 Cell) { return Sim->GetFertility()[Cell]; });
 	const float After = FMath::Clamp(Now + Delta * Context.Strength, 0.f, 1.f);
 	// Sowing leaves a little compost: said only when the soil is what the tool is for.
@@ -247,7 +247,7 @@ void UEvoAction_ModifyFertility::DescribeStakes_Implementation(const FEvoPowerCo
 
 void UEvoAction_AddPlants::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	const float MaxGrass = FMath::Max(Sim->GetMaxBiomass(), 1.f);
 	const float Now = Mean(Context.Cells, [&](int32 Cell) { return Sim->GetBiomass()[Cell] / MaxGrass; });
 	const float Allowed = Mean(Context.Cells, [&](int32 Cell) { return Sim->GetBiomassCapacity()[Cell] / MaxGrass; });
@@ -284,7 +284,7 @@ void UEvoAction_AddPlants::ChangeSetting_Implementation(UEvoPowerSubsystem* Powe
 
 void UEvoAction_GrowTrees::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	const float Now = Mean(Context.Cells, [Sim](int32 Cell) { return Sim->GetTreeCover()[Cell]; });
 	const float Allowed = Mean(Context.Cells, [Sim](int32 Cell) { return Sim->GetTreeCapacity(Cell); });
 	Stakes.Changes.Add(Change(LOCTEXT("TreesName", "Trees"), Percent(Now), Percent(FMath::Max(Now, FMath::Min(Now + Amount * Context.Strength, Density)))));
@@ -304,7 +304,7 @@ void UEvoAction_GrowTrees::ChangeSetting_Implementation(UEvoPowerSubsystem* Powe
 
 void UEvoAction_MutationBoost::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	const float Now = 1.f + Sim->GetMutationBoost()[Context.CenterCell];
 	Stakes.Changes.Add(Change(LOCTEXT("MutationsName", "Mutations"), Times(FMath::RoundToFloat(Now * 10.f) / 10.f), Times(FMath::RoundToFloat((Now + Boost) * 10.f) / 10.f)));
 	Stakes.Facts.Add(HalfLife(Sim->GetConfig()->MutationBoostHalfLife));
@@ -335,7 +335,7 @@ void UEvoAction_Feed::DescribeStakes_Implementation(const FEvoPowerContext& Cont
 
 void UEvoAction_IntroduceSpecies::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	const UEvoSpeciesArchetype* Kind = Archetype.Get() ? Archetype.Get() : Sim->GetArchetype(0);
 	const bool bHunter = Kind && Kind->Diet != EEvoDiet::Herbivore;
 	Stakes.Title = FText::Format(bHunter ? LOCTEXT("ReleaseHunters", "{0} hunters") : LOCTEXT("ReleaseGrazers", "{0} grazers"), Count);
@@ -351,7 +351,7 @@ void UEvoAction_IntroduceSpecies::DescribeStakes_Implementation(const FEvoPowerC
 
 void UEvoAction_PairedRelease::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	const bool bSecond = Context.Powers && Context.Powers->FirstSite != INDEX_NONE;
 	Stakes.Title = bSecond ? LOCTEXT("PairSecond", "The second colony") : LOCTEXT("PairFirst", "The first colony");
 	Stakes.Facts.Add(FText::Format(LOCTEXT("PairStakes", "{0} animals here and {0} on the other site, with the same genomes"), GroupSize));
@@ -368,7 +368,7 @@ void UEvoAction_PairedRelease::DescribeStakes_Implementation(const FEvoPowerCont
 
 void UEvoAction_Impact::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	TArray<int32> Cells;
 	TArray<float> Heights, Reach;
 	// The crater the impact will really dig, with its rim and what burns around it.
@@ -387,8 +387,8 @@ void UEvoAction_Impact::DescribeStakes_Implementation(const FEvoPowerContext& Co
 		if (Reach[I] < 1.f) { Danger.Cells.Add(Cells[I]); }
 		Stakes.Weights.Add(Reach[I] < 1.f ? 1.f : 0.35f);
 	}
-	Aim(*Sim, Stakes, TEXT("Temperature"), Cells, [&](int32 I) { return Sim->GetTemperatures()[Cells[I]] + UEvoSimulationSubsystem::ImpactHeat * FMath::Max(0.f, 1.f - Reach[I] / UEvoSimulationSubsystem::ImpactSpread); });
-	Stakes.Facts.Add(FText::Format(LOCTEXT("ImpactFire", "Plants burn all around, up to {0} for a while"), Degrees(UEvoSimulationSubsystem::ImpactHeat, true)));
+	Aim(*Sim, Stakes, TEXT("Temperature"), Cells, [&](int32 I) { return Sim->GetTemperatures()[Cells[I]] + UEvoSimulation::ImpactHeat * FMath::Max(0.f, 1.f - Reach[I] / UEvoSimulation::ImpactSpread); });
+	Stakes.Facts.Add(FText::Format(LOCTEXT("ImpactFire", "Plants burn all around, up to {0} for a while"), Degrees(UEvoSimulation::ImpactHeat, true)));
 	Stakes.Possible.Add(LOCTEXT("ImpactPossible", "A lake if the bottom lies under the sea, ashes that enrich the ground, and room for other forms of life."));
 }
 
@@ -397,7 +397,7 @@ void UEvoAction_Impact::DescribeStakes_Implementation(const FEvoPowerContext& Co
 
 void UEvoAction_ExperimentZone::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	const int32 Cell = Context.CenterCell;
 	Stakes.Title = For(Duration);
 	if (TemperatureOffset != 0.f)
@@ -484,7 +484,7 @@ void UEvoAction_Blessing::DescribeStakes_Implementation(const FEvoPowerContext& 
 
 void UEvoAction_Blessing::GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& Out) const
 {
-	const auto* Sim = UEvoSimulationSubsystem::Get(Powers);
+	const auto* Sim = UEvoSimulation::Get(Powers);
 	const auto* Genome = Sim ? Sim->GetGenomeConfig() : nullptr;
 	const int32 Index = Genome ? Genome->FindGene(Gene) : INDEX_NONE;
 	if (Index != INDEX_NONE)
@@ -495,7 +495,7 @@ void UEvoAction_Blessing::GetSettings_Implementation(UEvoPowerSubsystem* Powers,
 
 void UEvoAction_Blessing::ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value)
 {
-	const auto* Sim = UEvoSimulationSubsystem::Get(Powers);
+	const auto* Sim = UEvoSimulation::Get(Powers);
 	const auto* Genome = Sim ? Sim->GetGenomeConfig() : nullptr;
 	if (Genome && Genome->NumGenes() > 0) { Gene = Genome->Genes[FMath::Clamp(FMath::RoundToInt(Value), 0, Genome->NumGenes() - 1)].Id; }
 }

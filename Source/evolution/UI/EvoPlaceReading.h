@@ -6,7 +6,7 @@
 #include "Core/EvoTypes.h"
 #include "Simulation/EvoWorldEditTypes.h"
 
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 struct FEvoCreature;
 
 /** Reading of a cell for the interface. Observation only. */
@@ -46,11 +46,11 @@ struct FEvoPlaceReading
 namespace EvoPlace
 {
 	/** Map: the one shown. */
-	FEvoPlaceReading Read(const UEvoSimulationSubsystem& Simulation, int32 Cell, const FEvoHeatmapLayer* Map = nullptr);
+	FEvoPlaceReading Read(const UEvoSimulation& Simulation, int32 Cell, const FEvoHeatmapLayer* Map = nullptr);
 
 	/** Every figure of a cell, in lines: development commands and checks. */
-	FText Describe(const UEvoSimulationSubsystem& Simulation, int32 Cell);
+	FText Describe(const UEvoSimulation& Simulation, int32 Cell);
 
 	/** Lasting settings, passing effects and experiments of a cell, kept apart. */
-	FText DescribeEffects(const UEvoSimulationSubsystem& Simulation, int32 Cell);
+	FText DescribeEffects(const UEvoSimulation& Simulation, int32 Cell);
 }

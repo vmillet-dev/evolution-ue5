@@ -9,7 +9,7 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Powers/EvoPowerWords.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
@@ -160,7 +160,7 @@ void UEvoToolTrayWidget::RebuildTiles()
 void UEvoToolTrayWidget::Refresh()
 {
 	const AEvoPlayerController* Controller = GetEvoController();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Controller || !Simulation || !EvoShelf::IsFamily(Family)) { return; }
 	if (BuiltFamily != Family || BuiltWorld != Simulation->GetWorldGeneration())
 	{
@@ -221,7 +221,7 @@ TArray<UEvoToolTrayWidget::FControl> UEvoToolTrayWidget::MakeControls(UEvoPowerD
 void UEvoToolTrayWidget::RefreshSettings(UEvoPowerDefinition& Tool)
 {
 	const UEvoPowerSubsystem* Powers = GetPowers();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	SetText(ToolName, Tool.GetShortName());
 	if (Tool.Icon && ToolSign->GetBrush().GetResourceObject() != Tool.Icon) { ToolSign->SetBrushResourceObject(Tool.Icon); }
@@ -304,7 +304,7 @@ FText UEvoToolTrayWidget::DescribeUse(const UEvoPowerSubsystem& Powers, const UE
 	else if (Tool.FindAction<UEvoAction_PairedRelease>())
 	{
 		Help.Add(Powers.FirstSite == INDEX_NONE ? LOCTEXT("PairA", "Click the first land, then the second") : LOCTEXT("PairB", "Now click the second land"));
-		if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(&Powers))
+		if (const UEvoSimulation* Simulation = UEvoSimulation::Get(&Powers))
 		{
 			// The species comes from the portraits of the bottom line.
 			const auto* Controller = Cast<AEvoPlayerController>(Powers.GetWorld()->GetFirstPlayerController());

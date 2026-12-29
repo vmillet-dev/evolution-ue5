@@ -3,7 +3,7 @@
 #include "Planet/EvoAmbientLifeComponent.h"
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Planet/EvoInstancedMeshComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -141,7 +141,7 @@ void UEvoAmbientLifeComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	if (!Simulation || !Simulation->HasWorld())
 	{
 		return;

@@ -5,7 +5,7 @@
 #include "UI/EvoPortraitDisc.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
 #include "Components/Image.h"
@@ -60,7 +60,7 @@ bool UEvoSpeciesCellWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTi
 {
 	if (!IsUnder(this, ScreenPoint)) { return false; }
 	OutAnchor = GetCachedGeometry();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (Species == INDEX_NONE) { OutTip.Title = LOCTEXT("OthersTip", "The other species"); return true; }
 	const FEvoSpecies* Shown = Simulation ? Simulation->FindSpecies(Species) : nullptr;
 	if (!Shown) { return false; }
@@ -133,7 +133,7 @@ int32 UEvoSpeciesStripWidget::GetPlaces(int32 Living) const
 void UEvoSpeciesStripWidget::Refresh()
 {
 	UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(this);
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Census || !Simulation) { return; }
 	const TArray<FEvoSpeciesReading>& Living = Census->GetLiving();
 	if (ShownWorld != Simulation->GetWorldGeneration())

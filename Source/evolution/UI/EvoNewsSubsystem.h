@@ -6,7 +6,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "EvoNewsSubsystem.generated.h"
 
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 struct FEvoEvent;
 struct FEvoJournalEntry;
 
@@ -67,7 +67,7 @@ public:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 	/** Words of an event, never a number of cell. False: it is told elsewhere, or not worth a word. */
-	static bool Write(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event, FEvoNews& Out);
+	static bool Write(const UEvoSimulation& Simulation, const FEvoEvent& Event, FEvoNews& Out);
 	/** Words of a message without an event (goals, the director). */
 	static FEvoNews WriteEntry(const FEvoJournalEntry& Entry);
 	/** The planet can no longer be kept: a card, never a page of its history. */

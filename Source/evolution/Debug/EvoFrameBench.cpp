@@ -4,6 +4,7 @@
 #include "Core/EvoTypes.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Containers/Ticker.h"
@@ -43,7 +44,7 @@ namespace EvoFrameBench
 	static TUniquePtr<FRun> Current;
 
 	/** Brings the population up to Target with copies of the founders of the first species, spread over the land (disposable world). */
-	int32 TopUp(UEvoSimulationSubsystem& Sim, int32 Target)
+	int32 TopUp(UEvoSimulation& Sim, int32 Target)
 	{
 		const int32 Missing = FMath::Min(Target, Sim.GetConfig()->MaxCreatures) - Sim.GetTotalPopulation();
 		if (Missing <= 0 || Sim.GetAllSpecies().IsEmpty()) { return 0; }
@@ -64,7 +65,7 @@ namespace EvoFrameBench
 		return Values[FMath::Clamp(FMath::CeilToInt(Share * Values.Num()) - 1, 0, Values.Num() - 1)];
 	}
 
-	static void Report(FRun& Run, UEvoSimulationSubsystem& Sim)
+	static void Report(FRun& Run, UEvoSimulation& Sim)
 	{
 		const int32 Count = Run.Samples.Num();
 		if (Count == 0) { return; }
@@ -82,7 +83,7 @@ namespace EvoFrameBench
 		const double Speed = (Run.SimLast - Run.SimStart) / FMath::Max(RealSeconds, 1e-3);
 		const double MeanFrame = FrameSum / Count;
 		UE_LOG(LogEvolution, Display, TEXT("evo.FrameCost: %d frames over %.1f s, %.0f animals on average, asked x%.0f, reached x%.1f (%.2f steps per frame, %.0f simulated seconds given up, game resumed %d times)"),
-			Count, RealSeconds, Population / Count, Sim.GetTimeScale(), Speed, Steps / Count, Run.Dropped, Run.Resumed);
+			Count, RealSeconds, Population / Count, UEvoSimulationSubsystem::Get(&Sim)->GetTimeScale(), Speed, Steps / Count, Run.Dropped, Run.Resumed);
 		UE_LOG(LogEvolution, Display, TEXT("  frame %.2f ms mean (%.0f fps), p95 %.2f, p99 %.2f, max %.2f; %.1f %% of frames slower than 144 fps (6.94 ms), %.1f %% over 9 ms"),
 			MeanFrame, 1000.0 / MeanFrame, Percentile(Frame, 0.95), Percentile(Frame, 0.99), Percentile(Frame, 1.0), 100.0 * Slow / Count, 100.0 * Late / Count);
 		UE_LOG(LogEvolution, Display, TEXT("  game thread %.2f ms p50, %.2f p95 (simulation %.2f ms mean, %.2f p95, %.3f ms per step); render thread %.2f p50, %.2f p95; GPU %.2f p50, %.2f p95"),
@@ -110,13 +111,13 @@ namespace EvoFrameBench
 	{
 		FRun& Run = *Current;
 		UWorld* World = Run.World.Get();
-		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!Sim) { Current.Reset(); return false; }
 		// A frame that prepared a world (evo.BenchRun) is no part of the warm-up.
 		Run.Elapsed += FMath::Min(DeltaTime, 0.1f);
-		if (Sim->GetTimeSpeed() != Run.Speed)
+		if (UEvoSimulationSubsystem::Get(Sim)->GetTimeSpeed() != Run.Speed)
 		{
-			Sim->SetTimeSpeed(Run.Speed);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(Run.Speed);
 			++Run.Resumed;
 			Run.bTopUp = true;
 		}
@@ -125,7 +126,7 @@ namespace EvoFrameBench
 		if (Run.Elapsed < Run.Warmup)
 		{
 			Run.SimStart = Run.SimLast = Sim->GetSimTime();
-			Run.Dropped = Sim->GetDroppedSeconds();
+			Run.Dropped = UEvoSimulationSubsystem::Get(Sim)->GetDroppedSeconds();
 			return true;
 		}
 		if (!bAdded && !Run.bTopUp)
@@ -135,8 +136,8 @@ namespace EvoFrameBench
 			S.Game = FPlatformTime::ToMilliseconds(GGameThreadTime);
 			S.Render = FPlatformTime::ToMilliseconds(GRenderThreadTime);
 			S.Gpu = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0));
-			S.Sim = static_cast<float>(Sim->GetLastTickMs());
-			S.Steps = Sim->GetLastTickSteps();
+			S.Sim = static_cast<float>(UEvoSimulationSubsystem::Get(Sim)->GetLastTickMs());
+			S.Steps = UEvoSimulationSubsystem::Get(Sim)->GetLastTickSteps();
 			S.Population = Sim->GetTotalPopulation();
 			Run.SimLast = Sim->GetSimTime();
 		}
@@ -148,7 +149,7 @@ namespace EvoFrameBench
 		}
 		Run.bTopUp = bAdded;
 		if (Run.Elapsed < Run.Warmup + Run.Seconds) { return true; }
-		Run.Dropped = Sim->GetDroppedSeconds() - Run.Dropped;
+		Run.Dropped = UEvoSimulationSubsystem::Get(Sim)->GetDroppedSeconds() - Run.Dropped;
 		Report(Run, *Sim);
 		Current.Reset();
 		return false;
@@ -157,7 +158,7 @@ namespace EvoFrameBench
 	/** evo.FrameCost <seconds> [population] [speed] [hold]: needs a rendered game; the camera stays where it is. */
 	static void Start(const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->IsRunning() || Current) { return; }
 		Current = MakeUnique<FRun>();
 		Current->World = World;
@@ -166,7 +167,7 @@ namespace EvoFrameBench
 		const int32 Speed = Args.Num() > 2 ? FCString::Atoi(*Args[2]) : 100;
 		Current->Hold = FMath::Max(0.02f, Args.Num() > 3 ? FCString::Atof(*Args[3]) : 1.f);
 		Current->Speed = Speed >= 100 ? EEvoTimeSpeed::VeryFast : Speed >= 10 ? EEvoTimeSpeed::Fast : Speed > 0 ? EEvoTimeSpeed::Normal : EEvoTimeSpeed::Paused;
-		Sim->SetTimeSpeed(Current->Speed);
+		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(Current->Speed);
 		TopUp(*Sim, Current->Target);
 		UE_LOG(LogEvolution, Display, TEXT("evo.FrameCost: %d animals, x%d, frame budget of the simulation %.1f ms at most (aiming at %.0f fps), %d steps per frame at most"), Sim->GetTotalPopulation(), Speed, Sim->GetConfig()->FrameBudgetMs, Sim->GetConfig()->TargetFrameRate, Sim->GetConfig()->MaxStepsPerFrame);
 		Current->Handle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick));

@@ -8,6 +8,8 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -22,7 +24,7 @@
 #include "HAL/RunnableThread.h"
 #include <atomic>
 
-namespace EvoFrameBench { int32 TopUp(UEvoSimulationSubsystem& Sim, int32 Target); }
+namespace EvoFrameBench { int32 TopUp(UEvoSimulation& Sim, int32 Target); }
 
 namespace EvoWitness
 {
@@ -34,7 +36,7 @@ namespace EvoWitness
 
 	/** Fixed bodies: default and real founders, every level of every structure, limits of the four lengths for each number
 	 *  of legs. Same list, same order as long as the genome config lists the same structures. */
-	static TArray<FCase> MakeCases(const UEvoSimulationSubsystem& Sim, int32 ArchetypeIndex)
+	static TArray<FCase> MakeCases(const UEvoSimulation& Sim, int32 ArchetypeIndex)
 	{
 		const UEvoGenomeConfig& Config = *Sim.GetGenomeConfig();
 		const UEvoSpeciesArchetype& Archetype = *Sim.GetArchetype(ArchetypeIndex);
@@ -85,7 +87,7 @@ namespace EvoWitness
 
 	static void Bodies(const TArray<FString>& Args, UWorld* World)
 	{
-		const auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const auto* Sim = UEvoSimulation::Get(World);
 		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
 		if (!Config) { return; }
 		const FString Folder = FPaths::ProjectSavedDir() / TEXT("Witness") / (Args.Num() ? Args[0] : TEXT("bodies"));
@@ -155,7 +157,7 @@ namespace EvoWitness
 
 	static void Memory(const TArray<FString>& Args, UWorld* World)
 	{
-		const auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const auto* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->HasWorld()) { return; }
 		const int32 Max = Sim->GetConfig()->MaxCreatures;
 		UE_LOG(LogEvolution, Display, TEXT("evo.Memory sizes (bytes): genome=%d body plan=%d phenotype=%d creature=%d creature save=%d species=%d event=%d bead=%d pose=%d"),
@@ -184,30 +186,30 @@ namespace EvoWitness
 
 	static void StepCost(const TArray<FString>& Args, UWorld* World)
 	{
-		auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		auto* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->IsRunning()) { return; }
 		const float Minutes = Args.Num() ? FCString::Atof(*Args[0]) : 1.f;
 		const int32 Target = Args.Num() > 1 ? FCString::Atoi(*Args[1]) : 0;
-		const EEvoTimeSpeed Speed = Sim->GetTimeSpeed();
+		const EEvoTimeSpeed Speed = UEvoSimulationSubsystem::Get(Sim)->GetTimeSpeed();
 		FEvoStepProfile Profile;
 		Profile.bParts = Args.Num() > 2 && FCString::Atoi(*Args[2]) != 0;
-		Sim->DevResetFieldProfile();
+		FEvoSimulationLab(*Sim).ResetFieldProfile();
 		Sim->SetStepProfile(&Profile);
 		const uint64 CyclesBefore = __rdtsc();
 		const double SecondsBefore = FPlatformTime::Seconds();
-		if (Target <= 0) { Sim->RunHeadless(Minutes * 60.f); }
+		if (Target <= 0) { Sim->RunFor(Minutes * 60.f); }
 		else
 		{
 			// Kept at the population asked for: topped up every simulated second (a disposable world).
 			for (int32 Second = 0; Second < FMath::CeilToInt(Minutes * 60.f); ++Second)
 			{
 				EvoFrameBench::TopUp(*Sim, Target);
-				Sim->RunHeadless(1.f);
+				Sim->RunFor(1.f);
 			}
 		}
 		const double CyclesPerMs = (__rdtsc() - CyclesBefore) / FMath::Max(1.0e-6, (FPlatformTime::Seconds() - SecondsBefore) * 1000.0);
 		Sim->SetStepProfile(nullptr);
-		Sim->SetTimeSpeed(Speed);
+		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(Speed);
 		const int32 Steps = FMath::Max(1, Profile.Population.Num());
 		double Population = 0.0;
 		for (const int32 P : Profile.Population) { Population += P; }
@@ -321,12 +323,12 @@ namespace EvoWitness
 
 	static void StepSamples(const TArray<FString>& Args, UWorld* World)
 	{
-		auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		auto* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->IsRunning()) { return; }
 		const float Minutes = Args.Num() ? FCString::Atof(*Args[0]) : 10.f;
-		const EEvoTimeSpeed Speed = Sim->GetTimeSpeed();
-		SampleGameThread([Sim, Minutes] { Sim->RunHeadless(Minutes * 60.f); }, Args.Num() > 1 ? FCString::Atoi(*Args[1]) : 45);
-		Sim->SetTimeSpeed(Speed);
+		const EEvoTimeSpeed Speed = UEvoSimulationSubsystem::Get(Sim)->GetTimeSpeed();
+		SampleGameThread([Sim, Minutes] { Sim->RunFor(Minutes * 60.f); }, Args.Num() > 1 ? FCString::Atoi(*Args[1]) : 45);
+		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(Speed);
 	}
 
 #endif
@@ -334,7 +336,7 @@ namespace EvoWitness
 	/** Time to turn a genome into a body: paid once per birth. Random genomes from their own stream. */
 	static void PhenotypeCost(const TArray<FString>& Args, UWorld* World)
 	{
-		const auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const auto* Sim = UEvoSimulation::Get(World);
 		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
 		if (!Config) { return; }
 		const int32 Count = FMath::Max(1, Args.Num() ? FCString::Atoi(*Args[0]) : 20000);

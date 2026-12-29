@@ -13,6 +13,7 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoHUDWidget.h"
 
@@ -21,7 +22,7 @@ namespace EvoLabTests
 {
 	static void Run(const TArray<FString>& Args, UWorld* World)
 	{
-		auto* Sim = UEvoSimulationSubsystem::Get(World);
+		auto* Sim = UEvoSimulation::Get(World);
 		auto* Powers = UEvoPowerSubsystem::Get(World);
 		auto* Director = UEvoDirectorSubsystem::Get(World);
 		auto* Objectives = UEvoObjectiveSubsystem::Get(World);
@@ -40,7 +41,7 @@ namespace EvoLabTests
 			auto* Controller = Cast<AEvoPlayerController>(World->GetFirstPlayerController());
 			UEvoBookWidget* Book = Controller && Controller->GetHUDWidget() ? Controller->GetHUDWidget()->GetBook() : nullptr;
 			const auto* Meal = Sim->GetEvents().FindByPredicate([](const FEvoEvent& Event) { return Event.Type == EEvoEventType::NewFood; });
-			Check(Sim->GetTimeSpeed() == EEvoTimeSpeed::VeryFast, TEXT("no forced pause at x100"));
+			Check(UEvoSimulationSubsystem::Get(Sim)->GetTimeSpeed() == EEvoTimeSpeed::VeryFast, TEXT("no forced pause at x100"));
 			// A new food is told in the chronicle, and its place can be seen from there.
 			bool bFound = false;
 			if (Meal && Book)
@@ -58,7 +59,7 @@ namespace EvoLabTests
 		{
 			// Same two sites and founders, once as a control, then with moisture as the only intervention.
 			Sim->StartNewGame(Level, 64352);
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 			Objectives->StartLevel(Level);
 			Powers->InitializeForLevel(Level);
 			const int32 A = Sim->GetCreatures()[0].Cell;
@@ -80,13 +81,13 @@ namespace EvoLabTests
 			for (int32 Trial = 0; Trial < 2; ++Trial)
 			{
 				Sim->RestoreSnapshot(Level, Start);
-				Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+				UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 				if (Trial)
 				{
 					FText Error;
 					Check(Powers->ExecutePower(Powers->GetAvailablePowers()[17], A, Error), TEXT("water one shore"));
 				}
-				Sim->RunHeadless(120.f);
+				Sim->RunFor(120.f);
 				Check(Sim->ComparePopulations(0, Pair), TEXT("shore comparison"));
 				const float Moisture = Sim->GetHumidities()[A];
 				if (!Trial) { Baseline = Moisture; }
@@ -105,7 +106,7 @@ namespace EvoLabTests
 		{
 			// Controlled cases on a test world. Adult introductions and warm maturation do not count.
 			Sim->StartNewGame(Level, 64352);
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 			FEvoSimulationSnapshot Data;
 			Sim->CaptureSnapshot(Data);
 			Data.SimTime = 120.f;
@@ -134,7 +135,7 @@ namespace EvoLabTests
 		else if (Stage == TEXT("start"))
 		{
 			Sim->StartNewGame(Level, 64352);
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 			Powers->InitializeForLevel(Level);
 			Objectives->StartLevel(Level);
 			const auto& Available = Powers->GetAvailablePowers();
@@ -193,7 +194,7 @@ namespace EvoLabTests
 			Use(19, A);
 			Check(Sim->GetBlessingsGranted() == 1 && Genomes() == Unblessed, TEXT("no genome edits"));
 			Check(Sim->GetCreatures().ContainsByPredicate([Sim](const FEvoCreature& C) { return Sim->GetBlessingFactor(C) < 1.f; }), TEXT("selection on existing variation"));
-			Sim->RunHeadless(65.f);
+			Sim->RunFor(65.f);
 			const uint32 BeforeReading = Sim->ComputeStateChecksum();
 			Director->Analyse();
 			Check(!Director->GetActiveChallenges().IsEmpty() && Director->GetSignalCount() > 0, TEXT("contextual challenges"));
@@ -237,7 +238,7 @@ namespace EvoLabTests
 		{
 			auto* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			auto* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
-			auto* Sim = UEvoSimulationSubsystem::Get(World);
+			auto* Sim = UEvoSimulation::Get(World);
 			if (!Hud || !Sim || Args.IsEmpty()) { return; }
 			if (Args[0] == TEXT("long"))
 			{

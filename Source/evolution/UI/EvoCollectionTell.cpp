@@ -5,7 +5,7 @@
 #include "Narrative/EvoNames.h"
 #include "UI/EvoPageText.h"
 #include "Simulation/EvoChronicleDefinition.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 
 #define LOCTEXT_NAMESPACE "EvoCollection"
 
@@ -16,7 +16,7 @@ int32 EvoCollectionTell::Alive(const UObject* WorldContext, const FEvoSpecies& S
 	return Reading ? Reading->Count : 0;
 }
 
-TArray<int32> EvoCollectionTell::Species(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation)
+TArray<int32> EvoCollectionTell::Species(const UObject* WorldContext, const UEvoSimulation& Simulation)
 {
 	// A species whose last animal has just died is gone, even before the simulation writes it down.
 	struct FOne { int32 Id = INDEX_NONE; int32 Alive = 0; float End = 0.f; };
@@ -31,13 +31,13 @@ TArray<int32> EvoCollectionTell::Species(const UObject* WorldContext, const UEvo
 FText EvoCollectionTell::Life(const UObject* WorldContext, const FEvoSpecies& Species)
 {
 	if (const int32 Number = Alive(WorldContext, Species); Number > 0) { return FText::Format(LOCTEXT("Alive", "{0} alive"), Number); }
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContext);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(WorldContext);
 	const float End = Species.bExtinct || !Simulation ? Species.ExtinctTime : Simulation->GetSimTime();
 	const int32 From = FMath::FloorToInt(Species.FoundedTime / 60.f), To = FMath::FloorToInt(End / 60.f);
 	return From == To ? FText::Format(LOCTEXT("OneMinute", "minute {0}"), To) : FText::Format(LOCTEXT("Minutes", "minutes {0} to {1}"), From, To);
 }
 
-TArray<FEvoHero> EvoCollectionTell::Heroes(const UEvoSimulationSubsystem& Simulation)
+TArray<FEvoHero> EvoCollectionTell::Heroes(const UEvoSimulation& Simulation)
 {
 	constexpr int32 Kinds = int32(EEvoSpecimenKind::Prolific) + 1;
 	struct FBest { const FEvoSpecies* Species = nullptr; const FEvoSpecimenRecord* Record = nullptr; const FEvoCreature* Living = nullptr; float Value = 0.f; };
@@ -98,7 +98,7 @@ TArray<FEvoHero> EvoCollectionTell::Heroes(const UEvoSimulationSubsystem& Simula
 	return Out;
 }
 
-TArray<FEvoFirstSeen> EvoCollectionTell::Firsts(const UEvoSimulationSubsystem& Simulation)
+TArray<FEvoFirstSeen> EvoCollectionTell::Firsts(const UEvoSimulation& Simulation)
 {
 	TArray<FEvoFirstSeen> Out;
 	const UEvoChronicleDefinition* Definition = Simulation.GetChronicleDefinition();

@@ -16,7 +16,7 @@
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoChronicleDefinition.h"
 #include "Planet/EvoPlanet.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/Image.h"
@@ -57,7 +57,7 @@ void UEvoChronicleViewWidget::NativeConstruct()
 
 void UEvoChronicleViewWidget::ShowEntry(int32 Entry)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld()) { return; }
 	Asked = Entry;
 	Chosen = EvoChronicleTell::FindMoment(*Simulation, Entry);
@@ -67,7 +67,7 @@ void UEvoChronicleViewWidget::ShowEntry(int32 Entry)
 
 void UEvoChronicleViewWidget::OnEntered()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	StoryClock = HistoryClock = 0.;
 	Zoomed = INDEX_NONE;
 	FilterList->SetVisibility(ESlateVisibility::Collapsed);
@@ -165,7 +165,7 @@ int32 UEvoChronicleViewWidget::FindFirst() const
 
 void UEvoChronicleViewWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld()) { return; }
 	const double Now = FPlatformTime::Seconds();
 	if (Now - HistoryClock > 2.) { HistoryClock = Now; ReadHistory(); }
@@ -181,7 +181,7 @@ void UEvoChronicleViewWidget::Refresh()
 
 void UEvoChronicleViewWidget::Span(float& OutFrom, float& OutTo) const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	OutFrom = 0.f;
 	OutTo = FMath::Max(Simulation->GetSimTime(), 1.f);
 	const TArray<FEvoEraRecord>& Eras = Simulation->GetChronicle().Eras;
@@ -195,7 +195,7 @@ void UEvoChronicleViewWidget::Span(float& OutFrom, float& OutTo) const
 
 void UEvoChronicleViewWidget::ReadHistory()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	const AEvoPlayerController* Controller = GetEvoController();
 	const AEvoPlanet* Planet = Controller ? Controller->GetPlanet() : nullptr;
@@ -269,7 +269,7 @@ void UEvoChronicleViewWidget::ReadHistory()
 
 void UEvoChronicleViewWidget::ReadStory()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!EvoChronicleTell::Read(this, *Simulation, Chosen, Story)) { Story = FEvoStory(); }
 	auto Show = [](UWidget* Widget, bool bShown) { Widget->SetVisibility(!bShown ? ESlateVisibility::Collapsed : Widget->IsA<UButton>() ? ESlateVisibility::Visible : ESlateVisibility::SelfHitTestInvisible); };
 	const bool bTold = Story.IsValid();
@@ -420,7 +420,7 @@ void UEvoChronicleViewWidget::NativeTick(const FGeometry& Geometry, float InDelt
 
 bool UEvoChronicleViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld() || FilterList->IsVisible()) { return false; }
 	for (int32 S = 0; S < Seats.Num(); ++S)
 	{

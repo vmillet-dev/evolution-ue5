@@ -35,7 +35,7 @@ public:
 	void SetSpecies(const TArray<int32>& InSpecies) { Species = InSpecies; }
 
 	/** Mean range of the living animals of each species for a factor. */
-	static TArray<FEvoStandingRange> MeasureRanges(const class UEvoSimulationSubsystem& Simulation, int32 Factor, const TArray<int32>& Species);
+	static TArray<FEvoStandingRange> MeasureRanges(const class UEvoSimulation& Simulation, int32 Factor, const TArray<int32>& Species);
 	int32 GetRows() const { return Rows; }
 
 protected:

@@ -3,11 +3,11 @@
 #include "Narrative/EvoStory.h"
 #include "Narrative/EvoTell.h"
 #include "Simulation/EvoChronicleDefinition.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 
 #define LOCTEXT_NAMESPACE "EvoGame"
 
-TArray<FText> EvoStory::Tell(const UEvoSimulationSubsystem& Simulation)
+TArray<FText> EvoStory::Tell(const UEvoSimulation& Simulation)
 {
 	TArray<FText> Out;
 	auto NameOf = [&Simulation](int32 Id) { const FEvoSpecies* S = Simulation.FindSpecies(Id); return S ? S->Name : FText::GetEmpty(); };

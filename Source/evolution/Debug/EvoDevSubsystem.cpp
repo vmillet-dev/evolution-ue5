@@ -1,6 +1,7 @@
 // Evolution — development tools.
 
 #include "Debug/EvoDevSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoBiomeSet.h"
@@ -73,8 +74,8 @@ namespace EvoDevPrivate
 	}
 
 	// Defined with the bench helpers below.
-	static FString FormatLayers(const UEvoSimulationSubsystem& Simulation, const FEvoHabitatMeasures& M);
-	static FString FormatBiomes(const UEvoSimulationSubsystem& Simulation, const FEvoHabitatMeasures& M);
+	static FString FormatLayers(const UEvoSimulation& Simulation, const FEvoHabitatMeasures& M);
+	static FString FormatBiomes(const UEvoSimulation& Simulation, const FEvoHabitatMeasures& M);
 }
 
 #if !UE_BUILD_SHIPPING
@@ -93,7 +94,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoCameraCommand(TEXT("evo.Camera"),
 static FAutoConsoleCommandWithWorldAndArgs GEvoViewShoreCommand(TEXT("evo.ViewShore"), TEXT("evo.ViewShore <altitude> [index]"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 		AEvoPlanet* Planet = FindPlanet(World);
 		if (!Simulation || !Simulation->HasWorld() || !Planet)
 		{
@@ -145,10 +146,10 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoViewShoreCommand(TEXT("evo.ViewSh
 static FAutoConsoleCommandWithWorldAndArgs GEvoSpeedCommand(TEXT("evo.Speed"), TEXT("evo.Speed <0|1|10|100>"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		if (UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr)
+		if (UEvoSimulation* Simulation = UEvoSimulation::Get(World))
 		{
 			const int32 Speed = FMath::RoundToInt(ArgFloat(Args, 0, 1.f));
-			Simulation->SetTimeSpeed(Speed <= 0 ? EEvoTimeSpeed::Paused : Speed < 10 ? EEvoTimeSpeed::Normal : Speed < 100 ? EEvoTimeSpeed::Fast : EEvoTimeSpeed::VeryFast);
+			UEvoSimulationSubsystem::Get(Simulation)->SetTimeSpeed(Speed <= 0 ? EEvoTimeSpeed::Paused : Speed < 10 ? EEvoTimeSpeed::Normal : Speed < 100 ? EEvoTimeSpeed::Fast : EEvoTimeSpeed::VeryFast);
 		}
 	}));
 
@@ -156,7 +157,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoPowerCommand(TEXT("evo.Power"), T
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		UEvoPowerSubsystem* Powers = World ? World->GetSubsystem<UEvoPowerSubsystem>() : nullptr;
-		UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 		if (!Powers || !Simulation || !Simulation->HasWorld())
 		{
 			return;
@@ -209,7 +210,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoHeatmapCommand(TEXT("evo.Heatmap"
 static FAutoConsoleCommandWithWorldAndArgs GEvoFollowCommand(TEXT("evo.Follow"), TEXT("evo.Follow: follow a creature"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 		AEvoPlayerController* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 		if (Simulation && Controller && Simulation->GetCreatures().Num() > 0)
 		{
@@ -221,9 +222,9 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoFollowCommand(TEXT("evo.Follow"),
 static FAutoConsoleCommandWithWorldAndArgs GEvoSkipCommand(TEXT("evo.Skip"), TEXT("evo.Skip <seconds>: simulate instantly"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		if (UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr)
+		if (UEvoSimulation* Simulation = UEvoSimulation::Get(World))
 		{
-			Simulation->RunHeadless(ArgFloat(Args, 0, 60.f));
+			Simulation->RunFor(ArgFloat(Args, 0, 60.f));
 		}
 	}));
 
@@ -236,7 +237,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoLineageCommand(TEXT("evo.Lineage"
 static FAutoConsoleCommandWithWorldAndArgs GEvoGalleryCommand(TEXT("evo.Gallery"), TEXT("evo.Gallery [speciesId|close]: open the species tree and the gallery of ancestors (default: the deepest living lineage), or close it"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 		AEvoPlayerController* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 		if (!Simulation || !Controller || !Controller->GetHUDWidget()) { return; }
 		if (Args.IsValidIndex(0) && Args[0].Equals(TEXT("close"), ESearchCase::IgnoreCase))
@@ -290,7 +291,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoSelectionCommand(TEXT("evo.Select
 static FAutoConsoleCommandWithWorldAndArgs GEvoConfigCommand(TEXT("evo.Config"), TEXT("evo.Config <property> [value]: read or set a number of the simulation config for this session (tests, control runs); Food.<Id>.<property> for a food resource"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 		UObject* Container = Simulation ? Simulation->GetConfig() : nullptr;
 		FString Name = Args.IsValidIndex(0) ? Args[0] : FString();
 		FString Prefix, Rest, FoodId;
@@ -344,7 +345,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoEventsCommand(TEXT("evo.Events"),
 static FAutoConsoleCommandWithWorldAndArgs GEvoChecksumCommand(TEXT("evo.Checksum"), TEXT("evo.Checksum: log the hash of the simulation state"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		if (const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr)
+		if (const UEvoSimulation* Simulation = UEvoSimulation::Get(World))
 		{
 			UE_LOG(LogEvolution, Display, TEXT("evo.Checksum: t=%.1fs %d creatures checksum=%08x fields=%08x"), Simulation->GetSimTime(), Simulation->GetTotalPopulation(), Simulation->ComputeStateChecksum(), Simulation->ComputeFieldChecksum());
 		}
@@ -372,7 +373,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoSaveRemappedCommand(TEXT("evo.Sav
 		FEvoGenomeRemap Remap = FEvoGenomeRemap::Make(Snapshot.GeneLayout, Snapshot.ModuleLayout, Genes, Modules);
 		Remap.GeneFill[0] = 0.123f;
 		Remap.ModuleFill[0] = 1;
-		UEvoSimulationSubsystem::RemapSnapshot(Snapshot, Remap);
+		UEvoSimulation::RemapSnapshot(Snapshot, Remap);
 		Snapshot.GeneLayout = Genes;
 		Snapshot.ModuleLayout = Modules;
 		const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, Slot, 0);
@@ -400,7 +401,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoLoadCommand(TEXT("evo.Load"), TEX
 static FAutoConsoleCommandWithWorldAndArgs GEvoCoolHerdCommand(TEXT("evo.CoolHerd"), TEXT("evo.CoolHerd <degrees> <radius>: cool the area around the main herd"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 		if (!Simulation || Simulation->GetCreatures().Num() == 0)
 		{
 			return;
@@ -415,7 +416,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoCoolHerdCommand(TEXT("evo.CoolHer
 static FAutoConsoleCommandWithWorldAndArgs GEvoDriftCommand(TEXT("evo.Drift"), TEXT("evo.Drift <degrees per minute> <max>: global climate change"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		if (UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr)
+		if (UEvoSimulation* Simulation = UEvoSimulation::Get(World))
 		{
 			Simulation->SetClimateDrift(ArgFloat(Args, 0, -2.f), ArgFloat(Args, 1, 15.f));
 		}
@@ -424,7 +425,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoDriftCommand(TEXT("evo.Drift"), T
 static FAutoConsoleCommandWithWorldAndArgs GEvoGlidingCommand(TEXT("evo.Gliding"), TEXT("evo.Gliding: report realized glides and individual prerequisites"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		const UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->GetConfig() || !Sim->GetConfig()->Gliding)
 		{
 			return;
@@ -447,7 +448,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoGlidingCommand(TEXT("evo.Gliding"
 static FAutoConsoleCommandWithWorldAndArgs GEvoTestGlidingCommand(TEXT("evo.TestGliding"), TEXT("evo.TestGliding: test an airborne animal and controls on copies, after evo.FindGlide"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		const UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		const UEvoGenomeConfig* Genome = Sim ? Sim->GetGenomeConfig() : nullptr;
 		const UEvoInnovationDefinition* Def = Sim && Sim->GetConfig() ? Sim->GetConfig()->Gliding.Get() : nullptr;
 		const FEvoCreature* Flyer = Sim ? Sim->GetCreatures().FindByPredicate([](const FEvoCreature& C) { return C.State == EEvoCreatureState::Gliding; }) : nullptr;
@@ -484,17 +485,17 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoTestGlidingCommand(TEXT("evo.Test
 static FAutoConsoleCommandWithWorldAndArgs GEvoNewGameCommand(TEXT("evo.NewGame"), TEXT("evo.NewGame <seed>: restart the level with this seed, paused"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->GetLevel() || Args.IsEmpty()) { return; }
 		Sim->StartNewGame(Sim->GetLevel(), FCString::Atoi(*Args[0]));
-		Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		UE_LOG(LogEvolution, Display, TEXT("evo.NewGame: seed %d"), Sim->GetSeed());
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs GEvoBenchRunCommand(TEXT("evo.BenchRun"), TEXT("evo.BenchRun <minutes> [predatorMinute]: simulate until that minute with the predator rule of evo.Bench (watch a bench game at any moment)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->HasWorld()) { return; }
 		const int32 Minutes = FMath::CeilToInt(ArgFloat(Args, 0, 10.f));
 		const int32 PredatorMinute = FMath::RoundToInt(ArgFloat(Args, 1, 0.f));
@@ -509,7 +510,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoBenchRunCommand(TEXT("evo.BenchRu
 			}
 			for (int32 Step = 0; Step < StepsPerMinute; ++Step)
 			{
-				Sim->RunHeadless(Sim->GetStepDuration());
+				Sim->RunFor(Sim->GetStepDuration());
 			}
 		}
 		UE_LOG(LogEvolution, Display, TEXT("evo.BenchRun: t=%.0fs, %d creatures, predators introduced %d"), Sim->GetSimTime(), Sim->GetTotalPopulation(), bPredators ? 1 : 0);
@@ -518,7 +519,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoBenchRunCommand(TEXT("evo.BenchRu
 static FAutoConsoleCommandWithWorldAndArgs GEvoUntilSplitCommand(TEXT("evo.UntilSplit"), TEXT("evo.UntilSplit <kind> [minutes] [predatorMinute]: simulate until a speciation of that kind (Geographic, Island, Climatic, Ecological, Behavioural); predators as in evo.Bench"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		const bool bAny = !Args.IsEmpty() && Args[0] == TEXT("Any");
 		const int64 Kind = Args.IsEmpty() || bAny ? INDEX_NONE : StaticEnum<EEvoSplitKind>()->GetValueByNameString(Args[0]);
 		if (!Sim || (Kind == INDEX_NONE && !bAny)) { UE_LOG(LogEvolution, Warning, TEXT("evo.UntilSplit: unknown kind")); return; }
@@ -537,7 +538,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoUntilSplitCommand(TEXT("evo.Until
 			}
 			for (int32 Step = 0; Step < StepsPerMinute; ++Step)
 			{
-				Sim->RunHeadless(Sim->GetStepDuration());
+				Sim->RunFor(Sim->GetStepDuration());
 				for (int32 Id = Known; Id < Sim->GetAllSpecies().Num(); ++Id)
 				{
 					const FEvoSpecies& S = Sim->GetAllSpecies()[Id];
@@ -555,17 +556,17 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoUntilSplitCommand(TEXT("evo.Until
 static FAutoConsoleCommandWithWorldAndArgs GEvoFindGlideCommand(TEXT("evo.FindGlide"), TEXT("evo.FindGlide <seed> [minutes]: restart and pause during the first natural glide"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->GetLevel() || Args.IsEmpty())
 		{
 			return;
 		}
 		Sim->StartNewGame(Sim->GetLevel(), FCString::Atoi(*Args[0]));
-		Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		const int32 Steps = FMath::CeilToInt(ArgFloat(Args, 1, 30.f) * 60.f / Sim->GetStepDuration());
 		for (int32 Step = 0; Step < Steps; ++Step)
 		{
-			Sim->RunHeadless(Sim->GetStepDuration());
+			Sim->RunFor(Sim->GetStepDuration());
 			for (const FEvoCreature& C : Sim->GetCreatures())
 			{
 				if (C.State == EEvoCreatureState::Gliding && C.MoveProgress >= 0.4f)
@@ -585,7 +586,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoFindGlideCommand(TEXT("evo.FindGl
 static FAutoConsoleCommandWithWorldAndArgs GEvoViewHerdCommand(TEXT("evo.ViewHerd"), TEXT("evo.ViewHerd <altitude> [index|canopy|glide|route|carcass|<food Id>|depleted <food Id>|seeding|fire|mutation|gene <gene Id>|legs <pairs> [ground]]: light and look at a creature (legs: follow the first animal with that many leg pairs, 0 = legless, ground: standing on the ground; carcass or a food Id: the cell holding the most of that food; depleted: the most eaten cell among those that grow it best; seeding / fire / mutation: the cell with the latest seeds, the hottest fire, the strongest rays; gene: follow the creature with the highest value of that gene)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 		AEvoPlanet* Planet = FindPlanet(World);
 		// Cells chosen by what the visuals show (seedlings, fires, rays, eaten food), for screenshots.
 		if (Simulation && Planet && Args.IsValidIndex(1))
@@ -931,7 +932,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoVisualsCommand(TEXT("evo.Visuals"
 static FAutoConsoleCommandWithWorldAndArgs GEvoHabitatsCommand(TEXT("evo.Habitats"), TEXT("evo.Habitats: access, meals, costs and births per habitat layer and biome since the world was created or loaded"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 		if (!Simulation || !Simulation->HasWorld()) { return; }
 		UE_LOG(LogEvolution, Display, TEXT("evo.Habitats layers:%s"), *EvoDevPrivate::FormatLayers(*Simulation, Simulation->GetHabitatMeasures()));
 		UE_LOG(LogEvolution, Display, TEXT("evo.Habitats biomes:%s"), *EvoDevPrivate::FormatBiomes(*Simulation, Simulation->GetHabitatMeasures()));
@@ -940,7 +941,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoHabitatsCommand(TEXT("evo.Habitat
 static FAutoConsoleCommandWithWorldAndArgs GEvoCellInfoCommand(TEXT("evo.CellInfo"), TEXT("evo.CellInfo [cell]: log the text the hover panel shows for a cell (default: the most crowded cell)"),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
-		const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 		if (!Simulation || !Simulation->HasWorld())
 		{
 			return;
@@ -970,7 +971,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoTestCameraCommand(TEXT("evo.TestC
 void UEvoDevSubsystem::StartCameraTest(float Seconds, bool bPhoto)
 {
 	bCameraPhoto = bPhoto;
-	UEvoSimulationSubsystem* Sim = GetWorld()->GetSubsystem<UEvoSimulationSubsystem>();
+	UEvoSimulation* Sim = UEvoSimulation::Get(GetWorld());
 	if (!Sim || !Sim->HasWorld() || !Sim->GetLevel())
 	{
 		UE_LOG(LogEvolution, Display, TEXT("evo.TestCamera: FAILED (no world)"));
@@ -981,7 +982,7 @@ void UEvoDevSubsystem::StartCameraTest(float Seconds, bool bPhoto)
 	Sim->CaptureSnapshot(Start);
 	Sim->RestoreSnapshot(Sim->GetLevel(), Start);
 	const int64 StartStep = Sim->GetStepCount();
-	Sim->RunHeadless(Seconds);
+	Sim->RunFor(Seconds);
 	CameraTestReference = Sim->ComputeStateChecksum();
 	CameraTestTarget = Sim->GetStepCount();
 	Sim->RestoreSnapshot(Sim->GetLevel(), Start);
@@ -990,8 +991,8 @@ void UEvoDevSubsystem::StartCameraTest(float Seconds, bool bPhoto)
 		UE_LOG(LogEvolution, Display, TEXT("evo.TestCamera: FAILED (restored step %lld instead of %lld)"), Sim->GetStepCount(), StartStep);
 		return;
 	}
-	Sim->PauseAtStep(CameraTestTarget);
-	Sim->SetTimeSpeed(EEvoTimeSpeed::Fast);
+	UEvoSimulationSubsystem::Get(Sim)->PauseAtStep(CameraTestTarget);
+	UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Fast);
 	bCameraTest = true;
 	CameraTestTimer = 0.f;
 	CameraTestMoves = 0;
@@ -1002,7 +1003,7 @@ void UEvoDevSubsystem::TickCameraTest(float DeltaTime)
 {
 	using namespace EvoDevPrivate;
 	UWorld* World = GetWorld();
-	UEvoSimulationSubsystem* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
+	UEvoSimulation* Sim = UEvoSimulation::Get(World);
 	if (!Sim)
 	{
 		bCameraTest = false;
@@ -1018,10 +1019,10 @@ void UEvoDevSubsystem::TickCameraTest(float DeltaTime)
 		return;
 	}
 	// A major event may pause the game: the test goes on.
-	if (Sim->IsPaused())
+	if (UEvoSimulationSubsystem::Get(Sim)->IsPaused())
 	{
-		Sim->PauseAtStep(CameraTestTarget);
-		Sim->SetTimeSpeed(EEvoTimeSpeed::Fast);
+		UEvoSimulationSubsystem::Get(Sim)->PauseAtStep(CameraTestTarget);
+		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Fast);
 	}
 	CameraTestTimer -= DeltaTime;
 	if (CameraTestTimer > 0.f)
@@ -1088,7 +1089,7 @@ void UEvoDevSubsystem::Tick(float DeltaTime)
 
 void UEvoDevSubsystem::LogCreature(UWorld* World, int32 Index)
 {
-	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 	const UEvoGenomeConfig* GenomeConfig = Simulation ? Simulation->GetGenomeConfig() : nullptr;
 	if (!Simulation || !GenomeConfig || !Simulation->GetCreatures().IsValidIndex(Index))
 	{
@@ -1228,7 +1229,7 @@ void UEvoDevSubsystem::LogCreature(UWorld* World, int32 Index)
 
 void UEvoDevSubsystem::TestTraits(UWorld* World)
 {
-	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 	const UEvoGenomeConfig* GenomeConfig = Simulation ? Simulation->GetGenomeConfig() : nullptr;
 	if (!Simulation || !GenomeConfig || Simulation->GetCreatures().Num() == 0)
 	{
@@ -1298,7 +1299,7 @@ void UEvoDevSubsystem::TestTraits(UWorld* World)
 
 void UEvoDevSubsystem::LogSelection(UWorld* World, int32 OnlySpeciesId)
 {
-	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 	if (!Simulation)
 	{
 		return;
@@ -1354,7 +1355,7 @@ void UEvoDevSubsystem::LogSelection(UWorld* World, int32 OnlySpeciesId)
 
 void UEvoDevSubsystem::LogEvents(UWorld* World, int32 Count, int32 OnlySpeciesId)
 {
-	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 	if (!Simulation)
 	{
 		return;
@@ -1456,7 +1457,7 @@ void UEvoDevSubsystem::LogEvents(UWorld* World, int32 Count, int32 OnlySpeciesId
 
 void UEvoDevSubsystem::LogLineage(UWorld* World, int32 OnlySpeciesId)
 {
-	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 	const UEvoGenomeConfig* GenomeConfig = Simulation ? Simulation->GetGenomeConfig() : nullptr;
 	if (!Simulation || !GenomeConfig)
 	{
@@ -1542,7 +1543,7 @@ void UEvoDevSubsystem::LogLineage(UWorld* World, int32 OnlySpeciesId)
 
 void UEvoDevSubsystem::LogStatistics(UWorld* World)
 {
-	const UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 	const UEvoGenomeConfig* GenomeConfig = Simulation ? Simulation->GetGenomeConfig() : nullptr;
 	if (!Simulation || !GenomeConfig)
 	{
@@ -1594,7 +1595,7 @@ void UEvoDevSubsystem::LogStatistics(UWorld* World)
 
 void UEvoDevSubsystem::IntroducePredators(UWorld* World, int32 Count)
 {
-	UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 	if (!Simulation || !Simulation->HasWorld())
 	{
 		return;
@@ -1693,7 +1694,7 @@ namespace EvoDevPrivate
 		FString Curve;
 	};
 
-	static void MeasureGenetics(const UEvoSimulationSubsystem& Simulation, FEvoBenchRun& Run)
+	static void MeasureGenetics(const UEvoSimulation& Simulation, FEvoBenchRun& Run)
 	{
 		const UEvoGenomeConfig* GenomeConfig = Simulation.GetGenomeConfig();
 		const TArray<FEvoSpecies>& AllSpecies = Simulation.GetAllSpecies();
@@ -1755,7 +1756,7 @@ namespace EvoDevPrivate
 	}
 
 	/** What the living species ate over their last selection report window (energy per second, all individuals). */
-	static void MeasureFoodWeb(const UEvoSimulationSubsystem& Simulation, FEvoBenchRun& Run)
+	static void MeasureFoodWeb(const UEvoSimulation& Simulation, FEvoBenchRun& Run)
 	{
 		const int32 NumFoods = FMath::Min(Simulation.GetNumFoods(), EvoMaxFoods);
 		const int32 Carcass = Simulation.GetCarcassFood();
@@ -1830,7 +1831,7 @@ namespace EvoDevPrivate
 	}
 
 	/** Per layer: share of the life spent there, energy per second while eating, balance per second lived there (meals minus every cost). */
-	static FString FormatLayers(const UEvoSimulationSubsystem& Simulation, const FEvoHabitatMeasures& M)
+	static FString FormatLayers(const UEvoSimulation& Simulation, const FEvoHabitatMeasures& M)
 	{
 		double Total = 0.0;
 		for (int32 L = 0; L < EvoLayerCount; ++L) { Total += M.LayerSeconds[L]; }
@@ -1847,7 +1848,7 @@ namespace EvoDevPrivate
 	}
 
 	/** Per biome: share of the life spent there, energy eaten per second lived there, births per 100 creature-minutes. */
-	static FString FormatBiomes(const UEvoSimulationSubsystem& Simulation, const FEvoHabitatMeasures& M)
+	static FString FormatBiomes(const UEvoSimulation& Simulation, const FEvoHabitatMeasures& M)
 	{
 		double Total = 0.0;
 		for (int32 B = 0; B < EvoBiomeCount; ++B) { Total += M.BiomeSeconds[B]; }
@@ -1863,7 +1864,7 @@ namespace EvoDevPrivate
 		return Out;
 	}
 
-	static FString FormatFoodShares(const UEvoSimulationSubsystem& Simulation, const float* Shares)
+	static FString FormatFoodShares(const UEvoSimulation& Simulation, const float* Shares)
 	{
 		FString Text;
 		const int32 NumFoods = FMath::Min(Simulation.GetNumFoods(), EvoMaxFoods);
@@ -1876,7 +1877,7 @@ namespace EvoDevPrivate
 	}
 
 	/** "Grass 2 Fruit 0 ... hunting 1": a count per food resource, then hunting. */
-	static FString FormatFoodCounts(const UEvoSimulationSubsystem& Simulation, const int32* Counts)
+	static FString FormatFoodCounts(const UEvoSimulation& Simulation, const int32* Counts)
 	{
 		FString Text;
 		const int32 NumFoods = FMath::Min(Simulation.GetNumFoods(), EvoMaxFoods);
@@ -1890,7 +1891,7 @@ namespace EvoDevPrivate
 
 	/** Plays one seed headless and measures it. */
 	// Consecutive minute samples for the SAME pair and biome. Diet is the measured energy budget.
-	static void MeasureCoexistence(const UEvoSimulationSubsystem& Simulation, FEvoBenchRun& Run, TMap<FIntVector, int32>& Streaks)
+	static void MeasureCoexistence(const UEvoSimulation& Simulation, FEvoBenchRun& Run, TMap<FIntVector, int32>& Streaks)
 	{
 		const auto& Species = Simulation.GetAllSpecies();
 		TArray<int32> Counts;
@@ -1937,7 +1938,7 @@ namespace EvoDevPrivate
 		Streaks = MoveTemp(Next);
 	}
 
-	static FEvoBenchRun PlayBenchSeed(UWorld* World, UEvoSimulationSubsystem& Simulation, UEvoLevelDefinition* Level, int32 Seed, float Minutes, int32 PredatorMinute, int32 PowerSlot = 0, int32 PowerMinute = 10)
+	static FEvoBenchRun PlayBenchSeed(UWorld* World, UEvoSimulation& Simulation, UEvoLevelDefinition* Level, int32 Seed, float Minutes, int32 PredatorMinute, int32 PowerSlot = 0, int32 PowerMinute = 10)
 	{
 		FEvoBenchRun Run;
 		Run.Seed = Seed;
@@ -1971,7 +1972,7 @@ namespace EvoDevPrivate
 			}
 			const int64 StepsBefore = Simulation.GetStepCount();
 			const double Start = FPlatformTime::Seconds();
-			Simulation.RunHeadless(60.f);
+			Simulation.RunFor(60.f);
 			const double Elapsed = FPlatformTime::Seconds() - Start;
 			MeasureCoexistence(Simulation, Run, Streaks);
 			const int64 Steps = FMath::Max<int64>(1, Simulation.GetStepCount() - StepsBefore);
@@ -2146,7 +2147,7 @@ namespace EvoDevPrivate
 void UEvoDevSubsystem::RunBench(UWorld* World, int32 Seeds, float Minutes, int32 PredatorMinute, bool bCheckDeterminism, int32 SeedStart, int32 PowerSlot, int32 PowerMinute)
 {
 	using namespace EvoDevPrivate;
-	UEvoSimulationSubsystem* Simulation = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+	UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 	if (!Simulation || !Simulation->GetLevel() || !Simulation->GetGenomeConfig())
 	{
 		return;

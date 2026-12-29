@@ -8,7 +8,7 @@
 #include "Simulation/EvoSimulationTypes.h"
 #include "EvoJournalSubsystem.generated.h"
 
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoJournalEntry
@@ -37,7 +37,7 @@ struct EVOLUTION_API FEvoJournalEntry
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	bool bMajor = false;
 
-	/** Structured event told by this entry (UEvoSimulationSubsystem::GetEvent), INDEX_NONE for other messages. */
+	/** Structured event told by this entry (UEvoSimulation::GetEvent), INDEX_NONE for other messages. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	int32 EventId = INDEX_NONE;
 
@@ -57,11 +57,11 @@ struct EVOLUTION_API FEvoJournalEntry
 /** Names of what an event speaks of, as the journal writes them. */
 namespace EvoJournalWords
 {
-	FText SpeciesName(const UEvoSimulationSubsystem& Simulation, int32 SpeciesId);
+	FText SpeciesName(const UEvoSimulation& Simulation, int32 SpeciesId);
 	/** A gene, a module or a factor of the environment, by its Id. */
-	FText TraitName(const UEvoSimulationSubsystem& Simulation, FName Id);
-	FText FoodName(const UEvoSimulationSubsystem& Simulation, FName Id);
-	FText PressureName(const UEvoSimulationSubsystem& Simulation, const FEvoEventCause& Cause);
+	FText TraitName(const UEvoSimulation& Simulation, FName Id);
+	FText FoodName(const UEvoSimulation& Simulation, FName Id);
+	FText PressureName(const UEvoSimulation& Simulation, const FEvoEventCause& Cause);
 	/** A body form with a milestone of its own (RegainedLegs, Upright, PrehensileHands). */
 	FText FormName(FName Id);
 }
@@ -111,7 +111,7 @@ public:
 	FText DescribeEvent(const FEvoEvent& Event) const;
 
 	/** Same, for callers without a journal (dev commands). */
-	static FText DescribeSimulationEvent(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event);
+	static FText DescribeSimulationEvent(const UEvoSimulation& Simulation, const FEvoEvent& Event);
 
 	/** Title announcing an entry: its own, otherwise that of its category. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Journal")
@@ -119,10 +119,10 @@ public:
 
 	/** Title announcing an event, from what happened (its category only gives the colour). Reads the world at that moment: the last
 	 *  extinction does not say the same as another. */
-	static FText GetEventTitle(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event);
+	static FText GetEventTitle(const UEvoSimulation& Simulation, const FEvoEvent& Event);
 
 	/** Journal category (colour) of an event. */
-	static EEvoJournalCategory GetEventJournalCategory(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event);
+	static EEvoJournalCategory GetEventJournalCategory(const UEvoSimulation& Simulation, const FEvoEvent& Event);
 
 	/** Formats a simulated time as "mm:ss" (or "h:mm:ss"). */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Journal")

@@ -1,6 +1,6 @@
 // Evolution — editing the living world during a game (phase 6B2): lasting climate settings, plantings, land features.
 
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Ecology/EvoLandFeature.h"
@@ -10,24 +10,24 @@
 // ------------------------------------------------------------------------------------------------
 // Climate settings: what the place tends to once temporary effects are over
 
-float UEvoSimulationSubsystem::GetSettledTemperature(int32 Cell) const
+float UEvoSimulation::GetSettledTemperature(int32 Cell) const
 {
 	return GetTargetTemperature(Cell) - TransientTemperature[Cell] - ZoneTemperature[Cell];
 }
 
-float UEvoSimulationSubsystem::ComputeNaturalHumidity(int32 Cell) const
+float UEvoSimulation::ComputeNaturalHumidity(int32 Cell) const
 {
 	if (Altitude[Cell] < 0.f) { return 1.f; }
 	const float Scale = PlanetParams.HumidityScale;
 	return (0.06f + 0.9f * WaterInfluence[Cell]) * Scale * FMath::Clamp(1.f - FMath::Max(0.f, Temperature[Cell] - 26.f) * 0.025f, 0.35f, 1.f);
 }
 
-float UEvoSimulationSubsystem::GetSettledHumidity(int32 Cell) const
+float UEvoSimulation::GetSettledHumidity(int32 Cell) const
 {
 	return Altitude[Cell] < 0.f ? 1.f : FMath::Clamp(ComputeNaturalHumidity(Cell) + (HumiditySetting.IsValidIndex(Cell) ? HumiditySetting[Cell] : 0.f), 0.f, 1.f);
 }
 
-void UEvoSimulationSubsystem::SetClimateTowards(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, const float* TargetTemperature, const float* TargetHumidity, float Share)
+void UEvoSimulation::SetClimateTowards(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, const float* TargetTemperature, const float* TargetHumidity, float Share)
 {
 	if (TargetHumidity && HumiditySetting.IsEmpty()) { HumiditySetting.Init(0.f, Grid->Num()); }
 	for (int32 Index = 0; Index < Cells.Num(); ++Index)
@@ -45,7 +45,7 @@ void UEvoSimulationSubsystem::SetClimateTowards(TConstArrayView<int32> Cells, TC
 	}
 }
 
-FEvoCellSettings UEvoSimulationSubsystem::GetCellSettings(int32 Cell) const
+FEvoCellSettings UEvoSimulation::GetCellSettings(int32 Cell) const
 {
 	FEvoCellSettings Out;
 	if (!TemperatureOffset.IsValidIndex(Cell)) { return Out; }
@@ -61,7 +61,7 @@ FEvoCellSettings UEvoSimulationSubsystem::GetCellSettings(int32 Cell) const
 // ------------------------------------------------------------------------------------------------
 // Plantings
 
-void UEvoSimulationSubsystem::LoadPlantings()
+void UEvoSimulation::LoadPlantings()
 {
 	Plantings.Reset();
 	Features.Reset();
@@ -85,23 +85,23 @@ void UEvoSimulationSubsystem::LoadPlantings()
 	}
 }
 
-const FEvoPlanting* UEvoSimulationSubsystem::FindPlanting(FName Id) const
+const FEvoPlanting* UEvoSimulation::FindPlanting(FName Id) const
 {
 	return Plantings.FindByPredicate([Id](const FEvoPlanting& P) { return P.Id == Id; });
 }
 
-float UEvoSimulationSubsystem::GetPlantingCover(FName Id, int32 Cell) const
+float UEvoSimulation::GetPlantingCover(FName Id, int32 Cell) const
 {
 	const FEvoPlanting* P = FindPlanting(Id);
 	return P && P->Cover.IsValidIndex(Cell) ? P->Cover[Cell] : 0.f;
 }
 
-FText UEvoSimulationSubsystem::GetPlantingName(const FEvoPlanting& P) const
+FText UEvoSimulation::GetPlantingName(const FEvoPlanting& P) const
 {
 	return Foods.IsValidIndex(P.Food) ? Foods[P.Food]->DisplayName : Features.IsValidIndex(P.Feature) ? Features[P.Feature]->DisplayName : FText::FromName(P.Id);
 }
 
-float UEvoSimulationSubsystem::ReadCellQuantity(EEvoCellQuantity Quantity, int32 Cell) const
+float UEvoSimulation::ReadCellQuantity(EEvoCellQuantity Quantity, int32 Cell) const
 {
 	switch (Quantity)
 	{
@@ -120,7 +120,7 @@ float UEvoSimulationSubsystem::ReadCellQuantity(EEvoCellQuantity Quantity, int32
 	return 0.f;
 }
 
-float UEvoSimulationSubsystem::EvaluateDrivers(const TArray<FEvoFoodDriver>& Drivers, int32 Cell) const
+float UEvoSimulation::EvaluateDrivers(const TArray<FEvoFoodDriver>& Drivers, int32 Cell) const
 {
 	float Result = 1.f;
 	for (const FEvoFoodDriver& Driver : Drivers)
@@ -131,7 +131,7 @@ float UEvoSimulationSubsystem::EvaluateDrivers(const TArray<FEvoFoodDriver>& Dri
 	return Result;
 }
 
-float UEvoSimulationSubsystem::GetPlantingSuitability(const FEvoPlanting& P, int32 Cell) const
+float UEvoSimulation::GetPlantingSuitability(const FEvoPlanting& P, int32 Cell) const
 {
 	const bool bSea = Altitude[Cell] < 0.f;
 	if (Foods.IsValidIndex(P.Food))
@@ -143,7 +143,7 @@ float UEvoSimulationSubsystem::GetPlantingSuitability(const FEvoPlanting& P, int
 	return Features.IsValidIndex(P.Feature) && Features[P.Feature]->bAquatic == bSea ? EvaluateDrivers(Features[P.Feature]->Drivers, Cell) : 0.f;
 }
 
-void UEvoSimulationSubsystem::Plant(FName Id, TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Amount)
+void UEvoSimulation::Plant(FName Id, TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Amount)
 {
 	FEvoPlanting* P = const_cast<FEvoPlanting*>(FindPlanting(Id));
 	if (!P || !Grid.IsValid()) { return; }
@@ -165,7 +165,7 @@ void UEvoSimulationSubsystem::Plant(FName Id, TConstArrayView<int32> Cells, TCon
 	RefreshFeatureLayers();
 }
 
-void UEvoSimulationSubsystem::UpdatePlantings(float Dt)
+void UEvoSimulation::UpdatePlantings(float Dt)
 {
 	bool bFeatures = false;
 	for (FEvoPlanting& P : Plantings)
@@ -201,7 +201,7 @@ void UEvoSimulationSubsystem::UpdatePlantings(float Dt)
 	if (bFeatures) { RefreshFeatureLayers(); }
 }
 
-void UEvoSimulationSubsystem::RefreshFeatureLayers()
+void UEvoSimulation::RefreshFeatureLayers()
 {
 	const bool bAny = Plantings.ContainsByPredicate([](const FEvoPlanting& P) { return P.Feature != INDEX_NONE && !P.Cover.IsEmpty(); });
 	if (!bAny)
@@ -227,7 +227,7 @@ void UEvoSimulationSubsystem::RefreshFeatureLayers()
 	}
 }
 
-bool UEvoSimulationSubsystem::HasConsumer(int32 FoodIndex) const
+bool UEvoSimulation::HasConsumer(int32 FoodIndex) const
 {
 	if (!Foods.IsValidIndex(FoodIndex)) { return false; }
 	// Judged on living bodies, refreshed with the statistics: a new diet shows up as soon as one animal can digest the food.

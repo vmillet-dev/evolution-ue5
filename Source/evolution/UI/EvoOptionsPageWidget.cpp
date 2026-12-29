@@ -14,7 +14,7 @@
 #include "Game/EvoPlayerController.h"
 #include "UI/EvoPortraitSubsystem.h"
 #include "Planet/EvoGlobePainter.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
@@ -307,7 +307,7 @@ void UEvoOptionsPageWidget::Refresh()
 	else if (Tab == Reading)
 	{
 		// An animal of the world behind the page; the species it belongs to, in four colours.
-		const UEvoSimulationSubsystem* Simulation = GetSimulation();
+		const UEvoSimulation* Simulation = GetSimulation();
 		const FEvoCreature* One = Simulation && Simulation->HasWorld() ? Simulation->GetCreatures().FindByPredicate([](const FEvoCreature& C) { return C.bAlive; }) : nullptr;
 		SetShown(SampleDisc, One != nullptr);
 		if (One) { SampleDisc->ShowCreature(One->Id); }

@@ -8,7 +8,8 @@
 #include "Genetics/EvoBodyGraph.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoChronicleDefinition.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Simulation/EvoHexGrid.h"
@@ -23,7 +24,7 @@ namespace EvoActionTests
 
 	static void Run(const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		UEvoGenomeConfig* GenomeConfig = Sim ? Sim->GetGenomeConfig() : nullptr;
 		UEvoSimulationConfig* Config = Sim ? Sim->GetConfig() : nullptr;
 		if (!GenomeConfig || !Config || !Sim->HasWorld()) { UE_LOG(LogEvolution, Display, TEXT("evo.TestActions: FAILED (no world)")); return; }
@@ -101,8 +102,8 @@ namespace EvoActionTests
 		{
 			if (Sim->SpawnCreatures(SpeciesId, Genome, Cell, 1, 1.f) != 1) { return INDEX_NONE; }
 			const int32 Id = Sim->GetCreatures().Last().Id;
-			Sim->DevSetGenome(Id, Genome);
-			Sim->DevPlace(Id, Cell, Ground);
+			FEvoSimulationLab(*Sim).SetGenome(Id, Genome);
+			FEvoSimulationLab(*Sim).Place(Id, Cell, Ground);
 			return Id;
 		};
 		auto StockSum = [&](int32 Food)
@@ -129,12 +130,12 @@ namespace EvoActionTests
 			const FEvoCarryLedger L0 = Sim->GetCarryLedger();
 			const int32 A = Spawn(Hands, Meadow), B = Spawn(Hands, Meadow);
 			Check(A != INDEX_NONE && B != INDEX_NONE, TEXT("could not place the two rivals"));
-			Sim->DevSetEnergy(A, 0.5f);
-			Sim->DevSetEnergy(B, 0.5f);
+			FEvoSimulationLab(*Sim).SetEnergy(A, 0.5f);
+			FEvoSimulationLab(*Sim).SetEnergy(B, 0.5f);
 			const float CellBefore = Sim->GetFoodAmount(GrassFood, Meadow);
-			Check(Sim->DevTakeFood(A, GrassFood) && Sim->DevTakeFood(B, GrassFood), TEXT("free hands do not reach for the grass"));
-			Check(!Sim->DevTakeFood(Spawn(Quadruped, Meadow), GrassFood), TEXT("a quadruped takes food away"));
-			Sim->DevStepCreatures(Reach);
+			Check(FEvoSimulationLab(*Sim).TakeFood(A, GrassFood) && FEvoSimulationLab(*Sim).TakeFood(B, GrassFood), TEXT("free hands do not reach for the grass"));
+			Check(!FEvoSimulationLab(*Sim).TakeFood(Spawn(Quadruped, Meadow), GrassFood), TEXT("a quadruped takes food away"));
+			FEvoSimulationLab(*Sim).StepCreatures(Reach);
 			const FEvoCreature* CA = Get(A);
 			const FEvoCreature* CB = Get(B);
 			// Held (and, hungry, already being eaten from the hand).
@@ -150,22 +151,22 @@ namespace EvoActionTests
 			}
 			// Eaten from the hand: energy credited at ingestion only.
 			const float EnergyHeld = CA ? CA->Energy : 0.f;
-			Sim->DevStepCreatures(3);
+			FEvoSimulationLab(*Sim).StepCreatures(3);
 			CA = Get(A);
 			Check(CA && CA->Energy > EnergyHeld && Sim->GetCarryLedger().HandEaten[GrassFood] > L0.HandEaten[GrassFood], TEXT("nothing eaten from the hand"));
 			// B flees: what it holds falls back to the stock (up to its room), the rest is lost.
 			const double Deposited0 = Sim->GetCarryLedger().Deposited[GrassFood] + Sim->GetCarryLedger().Lost[GrassFood];
-			Sim->DevFlee(B);
+			FEvoSimulationLab(*Sim).Flee(B);
 			CB = Get(B);
 			Check(CB && !CB->Action.IsBusy() && Sim->GetCarryLedger().Deposited[GrassFood] + Sim->GetCarryLedger().Lost[GrassFood] > Deposited0, TEXT("food held is not dropped in a flight"));
 			// A takes again and dies holding it.
-			Sim->DevStepCreatures(40);
-			if (Get(A) && !Get(A)->Action.IsBusy()) { Sim->DevSetEnergy(A, 0.5f); Sim->DevTakeFood(A, GrassFood); Sim->DevStepCreatures(Reach); }
+			FEvoSimulationLab(*Sim).StepCreatures(40);
+			if (Get(A) && !Get(A)->Action.IsBusy()) { FEvoSimulationLab(*Sim).SetEnergy(A, 0.5f); FEvoSimulationLab(*Sim).TakeFood(A, GrassFood); FEvoSimulationLab(*Sim).StepCreatures(Reach); }
 			const int32 Drops = Sim->GetCarryLedger().Drops;
 			const bool bAHolds = Get(A) && Get(A)->Action.IsHolding();
-			Sim->DevKill(A);
+			FEvoSimulationLab(*Sim).Kill(A);
 			Check(!bAHolds || Sim->GetCarryLedger().Drops == Drops + 1, TEXT("food held is not dropped at death"));
-			Sim->DevStepCreatures(20);
+			FEvoSimulationLab(*Sim).StepCreatures(20);
 			const FEvoCarryLedger& L1 = Sim->GetCarryLedger();
 			const double Stock1 = StockSum(GrassFood), Held1 = Held(GrassFood);
 			const double Eaten = (L1.StockEaten[GrassFood] - L0.StockEaten[GrassFood]) + (L1.HandEaten[GrassFood] - L0.HandEaten[GrassFood]);
@@ -181,23 +182,23 @@ namespace EvoActionTests
 		// ends like the uninterrupted one.
 		{
 			const int32 C = Spawn(Hands, Meadow);
-			Sim->DevSetEnergy(C, 0.99f);
-			Sim->DevTakeFood(C, GrassFood);
-			Sim->DevStepCreatures(Reach);
+			FEvoSimulationLab(*Sim).SetEnergy(C, 0.99f);
+			FEvoSimulationLab(*Sim).TakeFood(C, GrassFood);
+			FEvoSimulationLab(*Sim).StepCreatures(Reach);
 			const FEvoCreature* Before = Get(C);
 			const FEvoAction Saved = Before ? Before->Action : FEvoAction();
 			Check(Saved.IsHolding(), TEXT("no grasp to save"));
 			FEvoSimulationSnapshot Middle;
 			Sim->CaptureSnapshot(Middle);
 			const uint32 AtSave = Sim->ComputeStateChecksum();
-			Sim->DevStepCreatures(30);
+			FEvoSimulationLab(*Sim).StepCreatures(30);
 			const uint32 Straight = Sim->ComputeStateChecksum();
 			Sim->RestoreSnapshot(Sim->GetLevel(), Middle);
 			const FEvoCreature* After = Get(C);
 			Check(After && After->Action.Kind == Saved.Kind && After->Action.Phase == Saved.Phase && After->Action.Food == Saved.Food && After->Action.Amount == Saved.Amount && After->Action.Origin == Saved.Origin,
 				TEXT("the grasp is not the same after loading"));
 			Check(Sim->ComputeStateChecksum() == AtSave, FString::Printf(TEXT("the world reads back differently in the middle of a grasp (%08x, %08x)"), AtSave, Sim->ComputeStateChecksum()));
-			Sim->DevStepCreatures(30);
+			FEvoSimulationLab(*Sim).StepCreatures(30);
 			Check(Sim->ComputeStateChecksum() == Straight, FString::Printf(TEXT("a run reloaded in the middle of a grasp ends differently (%08x, %08x)"), Straight, Sim->ComputeStateChecksum()));
 		}
 
@@ -206,18 +207,18 @@ namespace EvoActionTests
 		{
 			const int32 Cell = Forest != INDEX_NONE ? Forest : Meadow;
 			const int32 Parent = Spawn(Hands, Cell), Other = Spawn(Hands, Cell), Young = Spawn(PlainBiped, Cell);
-			Sim->DevMakeYoung(Young, Parent, 0.05f);
+			FEvoSimulationLab(*Sim).MakeYoung(Young, Parent, 0.05f);
 			const FEvoCreature* Y = Get(Young);
 			const FEvoCreature* P = Get(Parent);
 			if (Y && P) { UE_LOG(LogEvolution, Display, TEXT("  actions: young of mass %.3f (x%.2f grown), carrier mass %.3f carry grasp %.3f"), Y->Phenotype.BodyMass, 0.35f, P->Phenotype.BodyMass, P->Phenotype.Body.CarryGrasp); }
-			Check(Sim->DevTakeYoung(Parent, Young), TEXT("a parent with free hands does not take its young"));
-			Check(!Sim->DevTakeYoung(Other, Young), TEXT("a stranger takes the young"));
-			Sim->DevStepCreatures(Reach);
+			Check(FEvoSimulationLab(*Sim).TakeYoung(Parent, Young), TEXT("a parent with free hands does not take its young"));
+			Check(!FEvoSimulationLab(*Sim).TakeYoung(Other, Young), TEXT("a stranger takes the young"));
+			FEvoSimulationLab(*Sim).StepCreatures(Reach);
 			Y = Get(Young);
 			P = Get(Parent);
 			Check(Y && P && Y->CarrierId == Parent && P->Action.Kind == EEvoActionKind::Young && P->Action.Phase == EEvoActionPhase::Transport, TEXT("the young is not held"));
 			Check(Y && !Y->IsInHuntingReach(Y->Layer), TEXT("a young held is within a hunter's reach"));
-			Check(!Sim->DevTakeYoung(Other, Young) && !Sim->DevTakeYoung(Young, Parent), TEXT("a second carrier, or a cycle"));
+			Check(!FEvoSimulationLab(*Sim).TakeYoung(Other, Young) && !FEvoSimulationLab(*Sim).TakeYoung(Young, Parent), TEXT("a second carrier, or a cycle"));
 			int32 Alive = 0, Counted = 0;
 			auto Census = [&]()
 			{
@@ -228,8 +229,8 @@ namespace EvoActionTests
 			// The carrier walks to a neighbour (and climbs, in a forest): the young comes along, counted once.
 			const int32 Next = Grid.GetNeighbors(Cell)[0];
 			const uint8 NextLayer = Sim->GetAltitudes()[Next] >= 0.f ? Ground : Ground;
-			Sim->DevStartMove(Parent, Next, NextLayer);
-			for (int32 Step = 0; Step < 200 && Get(Parent) && Get(Parent)->TargetCell != INDEX_NONE; ++Step) { Sim->DevStepCreatures(1); }
+			FEvoSimulationLab(*Sim).StartMove(Parent, Next, NextLayer);
+			for (int32 Step = 0; Step < 200 && Get(Parent) && Get(Parent)->TargetCell != INDEX_NONE; ++Step) { FEvoSimulationLab(*Sim).StepCreatures(1); }
 			Y = Get(Young);
 			P = Get(Parent);
 			Census();
@@ -238,8 +239,8 @@ namespace EvoActionTests
 			Check(Alive == Counted, FString::Printf(TEXT("animals counted %d times for %d alive"), Counted, Alive));
 			if (P && Sim->HasCanopy(P->Cell) && P->Phenotype.Climbing >= Config->MinClimbAbility)
 			{
-				Sim->DevStartMove(Parent, P->Cell, Canopy);
-				for (int32 Step = 0; Step < 300 && Get(Parent) && Get(Parent)->TargetCell != INDEX_NONE; ++Step) { Sim->DevStepCreatures(1); }
+				FEvoSimulationLab(*Sim).StartMove(Parent, P->Cell, Canopy);
+				for (int32 Step = 0; Step < 300 && Get(Parent) && Get(Parent)->TargetCell != INDEX_NONE; ++Step) { FEvoSimulationLab(*Sim).StepCreatures(1); }
 				Y = Get(Young);
 				Check(Y && Get(Parent) && Y->Layer == Get(Parent)->Layer, TEXT("the young did not go up the tree with its carrier"));
 				UE_LOG(LogEvolution, Display, TEXT("  actions: carried up the tree: young in layer %d"), Y ? Y->Layer : -1);
@@ -252,21 +253,21 @@ namespace EvoActionTests
 			P = Get(Parent);
 			Check(Y && P && Y->CarrierId == Parent && P->Action.Target == Young && Y->Cell == P->Cell, TEXT("the young and its carrier are no longer linked after loading"));
 			// The carrier dies: the young is put down alive, then stands in a layer it can live in.
-			Sim->DevKill(Parent);
+			FEvoSimulationLab(*Sim).Kill(Parent);
 			Y = Get(Young);
 			Check(Y && Y->CarrierId == INDEX_NONE, TEXT("the young is still held by a dead carrier"));
-			Sim->DevStepCreatures(2);
+			FEvoSimulationLab(*Sim).StepCreatures(2);
 			Y = Get(Young);
 			Check(!Y || Sim->CanOccupy(*Y, Y->Cell, Y->Layer), TEXT("the young was put down where it cannot stand"));
 			Census();
 			Check(Alive == Counted, FString::Printf(TEXT("after the release: animals counted %d times for %d alive"), Counted, Alive));
 			// Let go of at its age.
 			const int32 Second = Spawn(Hands, Cell), Small = Spawn(PlainBiped, Cell);
-			Sim->DevMakeYoung(Small, Second, 0.05f);
-			Sim->DevTakeYoung(Second, Small);
-			Sim->DevStepCreatures(Reach);
-			Sim->DevMakeYoung(Small, Second, Config->CarryYoungAge + 0.05f);
-			Sim->DevStepCreatures(1);
+			FEvoSimulationLab(*Sim).MakeYoung(Small, Second, 0.05f);
+			FEvoSimulationLab(*Sim).TakeYoung(Second, Small);
+			FEvoSimulationLab(*Sim).StepCreatures(Reach);
+			FEvoSimulationLab(*Sim).MakeYoung(Small, Second, Config->CarryYoungAge + 0.05f);
+			FEvoSimulationLab(*Sim).StepCreatures(1);
 			Check(Get(Small) && Get(Small)->CarrierId == INDEX_NONE && Get(Second) && !Get(Second)->Action.IsBusy(), TEXT("a grown young is still carried"));
 			UE_LOG(LogEvolution, Display, TEXT("  actions: young taken %d, released %d"), Sim->GetCarryLedger().YoungTaken, Sim->GetCarryLedger().YoungReleased);
 		}
@@ -285,11 +286,11 @@ namespace EvoActionTests
 				const int32 Hunters = Sim->CreateSpecies(FText::GetEmpty(), Founder, Carnivores);
 				const int32 Hunter = Spawn(Founder, Meadow, Hunters);
 				const int32 Prey = Spawn(Hands, Meadow);
-				Sim->DevSetEnergy(Hunter, 0.2f);
-				for (int32 Step = 0; Step < 100 && Sim->GetCarryLedger().Wrestles == Wrestles && Get(Hunter); ++Step) { Sim->DevStepCreatures(1); }
+				FEvoSimulationLab(*Sim).SetEnergy(Hunter, 0.2f);
+				for (int32 Step = 0; Step < 100 && Sim->GetCarryLedger().Wrestles == Wrestles && Get(Hunter); ++Step) { FEvoSimulationLab(*Sim).StepCreatures(1); }
 				Check(Sim->GetCarryLedger().Wrestles > Wrestles, TEXT("a hunt against free hands is not a wrestle"));
 				UE_LOG(LogEvolution, Display, TEXT("  actions: wrestles %d (prey %s)"), Sim->GetCarryLedger().Wrestles - Wrestles, Get(Prey) ? TEXT("alive") : TEXT("caught"));
-				Sim->DevKill(Hunter);
+				FEvoSimulationLab(*Sim).Kill(Hunter);
 			}
 		}
 
@@ -319,8 +320,8 @@ namespace EvoActionTests
 			// least one young of this parent (an animal spawned by an earlier part may have handed its hands down already).
 			for (int32 Try = 0; Try < 40 && Get(Parent) && (Get(Parent)->Offspring <= Births0 || !Sim->GetLifeRegistry().FindMilestone(TEXT("PrehensileHands"), EEvoMilestoneStage::Transmission)); ++Try)
 			{
-				Sim->DevReadyToBreed(Parent);
-				Sim->DevStepCreatures(1);
+				FEvoSimulationLab(*Sim).ReadyToBreed(Parent);
+				FEvoSimulationLab(*Sim).StepCreatures(1);
 			}
 			Check(Get(Parent) && Get(Parent)->Offspring > Births0, TEXT("the parent with hands had no young"));
 			// The grasps of part 1 came before any newborn with hands: no use was counted then. One now.
@@ -334,10 +335,10 @@ namespace EvoActionTests
 				{
 					if (Sim->GetAltitudes()[Cell] >= 0.f && !Sim->HasCanopy(Cell) && Sim->GetBiomass()[Cell] > Sim->GetBiomass()[Grassy]) { Grassy = Cell; }
 				}
-				Sim->DevPlace(Parent, Grassy, Ground);
-				Sim->DevSetEnergy(Parent, 0.5f);
-				Sim->DevTakeFood(Parent, GrassFood);
-				Sim->DevStepCreatures(Reach);
+				FEvoSimulationLab(*Sim).Place(Parent, Grassy, Ground);
+				FEvoSimulationLab(*Sim).SetEnergy(Parent, 0.5f);
+				FEvoSimulationLab(*Sim).TakeFood(Parent, GrassFood);
+				FEvoSimulationLab(*Sim).StepCreatures(Reach);
 			}
 			const FEvoLifeRegistry& Life = Sim->GetLifeRegistry();
 			// Copies: the registry grows while the world runs on.
@@ -379,7 +380,7 @@ namespace EvoActionTests
 				}
 				Check(!Appearance || !Sim->FindEvent(Appearance->EventId), TEXT("the event did not leave the history"));
 				Config->MaxEvents = MaxEvents;
-				Sim->RunHeadless(1.f);
+				Sim->RunFor(1.f);
 				const FEvoFirstRecord* First = Sim->GetChronicle().Firsts.FindByPredicate([](const FEvoFirstRecord& R) { return R.Id == TEXT("PrehensileHands"); });
 				const FEvoEvent* Announce = First ? Sim->FindEvent(First->EventId) : nullptr;
 				Check(First && Appearance && FMath::IsNearlyEqual(First->Time, Appearance->Time), TEXT("the first is not written once the event left the history"));
@@ -392,13 +393,13 @@ namespace EvoActionTests
 			Sim->RestoreSnapshot(Sim->GetLevel(), Reloaded);
 			Check(Sim->GetLifeRegistry().Milestones.Num() == Records, TEXT("milestones lost or added at loading"));
 			const int32 Again = Spawn(Hands, Meadow);
-			for (int32 Try = 0; Try < 10; ++Try) { Sim->DevReadyToBreed(Again); Sim->DevStepCreatures(1); }
+			for (int32 Try = 0; Try < 10; ++Try) { FEvoSimulationLab(*Sim).ReadyToBreed(Again); FEvoSimulationLab(*Sim).StepCreatures(1); }
 			int32 Appearances = 0;
 			for (const FEvoBodyMilestone& R : Sim->GetLifeRegistry().Milestones) { Appearances += R.Id == TEXT("PrehensileHands") && R.Stage == EEvoMilestoneStage::Appearance; }
 			Check(Appearances == 1, FString::Printf(TEXT("%d appearances of hands recorded"), Appearances));
 			// Upright: births from a balanced biped.
 			const int32 Standing = Spawn(PlainBiped, Meadow);
-			for (int32 Try = 0; Try < 20 && !Sim->GetLifeRegistry().FindMilestone(TEXT("Upright"), EEvoMilestoneStage::Transmission); ++Try) { Sim->DevReadyToBreed(Standing); Sim->DevStepCreatures(1); }
+			for (int32 Try = 0; Try < 20 && !Sim->GetLifeRegistry().FindMilestone(TEXT("Upright"), EEvoMilestoneStage::Transmission); ++Try) { FEvoSimulationLab(*Sim).ReadyToBreed(Standing); FEvoSimulationLab(*Sim).StepCreatures(1); }
 			Check(Sim->GetLifeRegistry().FindMilestone(TEXT("Upright"), EEvoMilestoneStage::Appearance) != nullptr, TEXT("no upright form recorded from a balanced biped"));
 		}
 
@@ -413,7 +414,7 @@ namespace EvoActionTests
 	/** The milestones of body forms of this world, with their proofs (life registry), and what the free limbs did so far. */
 	static void ListMilestones(const TArray<FString>& Args, UWorld* World)
 	{
-		const UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!Sim) { return; }
 		const FEvoLifeRegistry& Life = Sim->GetLifeRegistry();
 		static const TCHAR* Stages[3] = { TEXT("appearance"), TEXT("first use"), TEXT("transmission") };

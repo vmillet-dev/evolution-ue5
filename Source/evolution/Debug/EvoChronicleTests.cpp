@@ -9,6 +9,7 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Save/EvoSaveSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoHUDWidget.h"
@@ -22,7 +23,7 @@ namespace EvoChronicleTests
 	struct FRig
 	{
 		UWorld* World = nullptr;
-		UEvoSimulationSubsystem* Sim = nullptr;
+		UEvoSimulation* Sim = nullptr;
 		UEvoPowerSubsystem* Powers = nullptr;
 		AEvoPlayerController* Player = nullptr;
 		const TCHAR* Step = TEXT("");
@@ -41,7 +42,7 @@ namespace EvoChronicleTests
 			UEvoLevelDefinition* Level = Sim->GetLevel();
 			Sim->StartNewGame(Level, Seed);
 			Powers->InitializeForLevel(Level);
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		}
 		bool Use(const TCHAR* Asset, int32 Cell, float Radius, float Strength, int32 Passes)
 		{
@@ -80,7 +81,7 @@ namespace EvoChronicleTests
 	static void Strait(FRig& R)
 	{
 		R.Start(1000);
-		R.Sim->RunHeadless(60.f);
+		R.Sim->RunFor(60.f);
 		// The narrowest place: a land cell between two seas whose flooding adds a land.
 		const FEvoHexGrid& Grid = R.Sim->GetGrid();
 		int32 Cell = INDEX_NONE;
@@ -99,7 +100,7 @@ namespace EvoChronicleTests
 		R.Check(R.Use(TEXT("DA_Power_Water"), Cell, 1.f, 3.f, 3), TEXT("the strait was refused"));
 		R.Check(R.Sim->GetChronicle().Interventions.Num() == 1, FString::Printf(TEXT("%d gestures for one stroke"), R.Sim->GetChronicle().Interventions.Num()));
 		if (!R.bOK) { return; }
-		R.Sim->RunHeadless(430.f);
+		R.Sim->RunFor(430.f);
 		const FEvoIntervention& G = R.Sim->GetChronicle().Interventions[0];
 		const FEvoFollowUp* Water = Find(G, EEvoTracked::Water, false);
 		const FEvoFollowUp* Lands = Find(G, EEvoTracked::Lands, false);
@@ -114,7 +115,7 @@ namespace EvoChronicleTests
 	static void Forest(FRig& R)
 	{
 		R.Start(8919);
-		R.Sim->RunHeadless(900.f);
+		R.Sim->RunFor(900.f);
 		const FEvoHexGrid& Grid = R.Sim->GetGrid();
 		// Open grassland with a herd, in a climate that keeps trees.
 		int32 Best = INDEX_NONE;
@@ -132,7 +133,7 @@ namespace EvoChronicleTests
 		}
 		if (Best == INDEX_NONE) { R.Check(false, TEXT("no herd on open grassland")); return; }
 		R.Check(R.Use(TEXT("DA_Power_Forest"), Best, 3.f, 1.f, 2), TEXT("the forest was refused"));
-		R.Sim->RunHeadless(430.f);
+		R.Sim->RunFor(430.f);
 		const FEvoIntervention& G = R.Sim->GetChronicle().Interventions.Last();
 		const FEvoFollowUp* Trees = Find(G, EEvoTracked::Trees, false);
 		const FEvoFollowUp* Grass = Find(G, EEvoTracked::Grass, true);
@@ -147,16 +148,16 @@ namespace EvoChronicleTests
 	static void Firsts(FRig& R)
 	{
 		R.Start(8919);
-		R.Sim->RunHeadless(1500.f);
+		R.Sim->RunFor(1500.f);
 		const TArray<FEvoFirstRecord> Before = R.Sim->GetChronicle().Firsts;
 		const int32 Eras = R.Sim->GetChronicle().Eras.Num();
 		R.Check(Before.Num() >= 2 && Eras >= 2, FString::Printf(TEXT("%d firsts and %d eras in twenty-five minutes"), Before.Num(), Eras));
 		UEvoSaveSubsystem* Saves = R.World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>();
 		const uint32 Sum = R.Sim->ComputeStateChecksum();
 		R.Check(Saves->SaveWorldToSlot(R.World, TEXT("EvoEditTest")) && Saves->LoadWorldFromSlot(R.World, TEXT("EvoEditTest")), TEXT("save or load"));
-		R.Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(R.Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		R.Check(R.Sim->ComputeStateChecksum() == Sum && R.Sim->GetChronicle().Firsts.Num() == Before.Num() && R.Sim->GetChronicle().Eras.Num() == Eras, TEXT("the chronicle changed after loading"));
-		R.Sim->RunHeadless(300.f);
+		R.Sim->RunFor(300.f);
 		TSet<FName> Unique;
 		for (const FEvoFirstRecord& F : R.Sim->GetChronicle().Firsts) { bool bKnown = false; Unique.Add(F.Id, &bKnown); R.Check(!bKnown, FString::Printf(TEXT("%s written twice"), *F.Id.ToString())); }
 		for (const FEvoFirstRecord& F : Before) { R.Check(Unique.Contains(F.Id), FString::Printf(TEXT("%s lost"), *F.Id.ToString())); }
@@ -178,7 +179,7 @@ namespace EvoChronicleTests
 		{
 			FRig R;
 			R.World = World;
-			R.Sim = UEvoSimulationSubsystem::Get(World);
+			R.Sim = UEvoSimulation::Get(World);
 			R.Powers = UEvoPowerSubsystem::Get(World);
 			R.Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			const FString Step = Args.IsEmpty() ? TEXT("strait") : Args[0];

@@ -15,7 +15,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoPlanetPreview.h"
 #include "Planet/EvoPlanetSliders.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 
 // ------------------------------------------------------------------------------------------------ A new planet and its sliders (step 4.1: the risk of the preview, in small)
 
@@ -93,7 +93,7 @@ void UEvoComponentsWidget::NativeTick(const FGeometry& Geometry, float InDeltaTi
 
 bool UEvoComponentsWidget::ReadLineage(TArray<FEvoForm>& Out) const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoPortraitSubsystem* Portraits = UEvoPortraitSubsystem::Get(this);
 	const FEvoSpecies* Deepest = nullptr;
 	for (const FEvoSpecies& S : Simulation->GetAllSpecies())
@@ -120,7 +120,7 @@ bool UEvoComponentsWidget::ReadLineage(TArray<FEvoForm>& Out) const
 
 void UEvoComponentsWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld() || !WidgetTree) { return; }
 	TArray<const FEvoSpecies*> Species;
 	TMap<int32, int32> Living;

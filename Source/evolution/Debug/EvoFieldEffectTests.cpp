@@ -10,7 +10,8 @@
 // PASSED / FAILED in the log.
 
 #include "Core/EvoTypes.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoWorldFields.h"
 #include "Simulation/EvoWorldEditTypes.h"
@@ -38,7 +39,7 @@ namespace EvoFieldEffectTests
 
 	static void Run(UWorld* World)
 	{
-		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->HasWorld() || !Sim->GetWorldFields().IsReady()) { UE_LOG(LogEvolution, Display, TEXT("evo.TestFieldEffects: FAILED (no world)")); return; }
 		int32 Failures = 0, Checks = 0;
 		auto Check = [&](bool bCondition, const FString& What)
@@ -68,7 +69,7 @@ namespace EvoFieldEffectTests
 		Sim->CaptureSnapshot(Original);
 		const bool bWasExperiment = Sim->IsExperiment();
 		Sim->SetExperiment(true);
-		FEvoWorldFields& W = Sim->DevFields();
+		FEvoWorldFields& W = FEvoSimulationLab(*Sim).Fields();
 		const FEvoWorldFields Kept = W;
 
 		// A plain at mid latitude whose neighbours are all on land.
@@ -118,11 +119,11 @@ namespace EvoFieldEffectTests
 				Glider.TargetCell = To;
 				const FVector3f Dir = W.EdgeDirections[W.EdgeOffsets[From] + Side];
 				W.Wind[From] = Dir * 0.3f;
-				const bool bBehind = Sim->DevCanLandGlide(Glider, To, Ground);
+				const bool bBehind = FEvoSimulationLab(*Sim).CanLandGlide(Glider, To, Ground);
 				W.Wind[From] = FVector3f::ZeroVector;
-				const bool bCalm = Sim->DevCanLandGlide(Glider, To, Ground);
+				const bool bCalm = FEvoSimulationLab(*Sim).CanLandGlide(Glider, To, Ground);
 				W.Wind[From] = Dir * -0.3f;
-				const bool bAgainst = Sim->DevCanLandGlide(Glider, To, Ground);
+				const bool bAgainst = FEvoSimulationLab(*Sim).CanLandGlide(Glider, To, Ground);
 				Check(bBehind && !bCalm && !bAgainst, FString::Printf(TEXT("landing %.3f higher: behind %d, calm %d, against %d (expected 1 0 0)"), Alt[To] - Alt[From], bBehind, bCalm, bAgainst));
 				UE_LOG(LogEvolution, Display, TEXT("  effects: a landing %.3f higher than the start (glide height %.2f) is reached only with the wind behind"), Alt[To] - Alt[From], Needed);
 			}
@@ -213,7 +214,7 @@ namespace EvoFieldEffectTests
 			float Summer = 0.f, Winter = 0.f, Deepest = 0.f, Equator = 0.f;
 			for (int32 K = 0; K < Samples; ++K)
 			{
-				Sim->DevCalendar(Year * K / Samples);
+				FEvoSimulationLab(*Sim).SetCalendar(Year * K / Samples);
 				const float Season = Sim->GetSeason(High);
 				Growth += FMath::Max(0.05f, 1.f + Calendar.GrowthSwing * Season);
 				Fruit += FMath::Max(0.05f, 1.f + Calendar.FruitSwing * Season);
@@ -234,10 +235,10 @@ namespace EvoFieldEffectTests
 			// No tilt: no season, the sun of before phase 7E.
 			const float Tilt = Calendar.SeasonTilt;
 			Config->Fields.Calendar.SeasonTilt = 0.f;
-			Sim->DevCalendar(Year / 4);
+			FEvoSimulationLab(*Sim).SetCalendar(Year / 4);
 			Check(Sim->GetSeason(High) == 0.f && W.Declination == Calendar.BaseDeclination, FString::Printf(TEXT("no tilt: season %.3f, declination %.2f"), Sim->GetSeason(High), W.Declination));
 			Config->Fields.Calendar.SeasonTilt = Tilt;
-			Sim->DevCalendar(Sim->GetStepCount());
+			FEvoSimulationLab(*Sim).SetCalendar(Sim->GetStepCount());
 		}
 
 		// --- Ground: the same walk on every kind of ground.
@@ -253,7 +254,7 @@ namespace EvoFieldEffectTests
 			auto Pure = [&](int32 Kind)
 			{
 				for (int32 K = 0; K < Kinds; ++K) { W.Substrate[K][Plain] = K == Kind ? 1.f : 0.f; }
-				Sim->DevRemixGround();
+				FEvoSimulationLab(*Sim).RemixGround();
 			};
 			Pure(Kinds - 1);
 			const float Firm = Sim->GetCreatureMoveRate(Walker);
@@ -293,7 +294,7 @@ namespace EvoFieldEffectTests
 			}
 			UE_LOG(LogEvolution, Display, TEXT("  effects: the same walk on each ground:%s"), *Line);
 			for (int32 K = 0; K < Kinds; ++K) { W.Substrate[K] = Kept.Substrate[K]; }
-			Sim->DevRemixGround();
+			FEvoSimulationLab(*Sim).RemixGround();
 		}
 
 		// --- Regulation of the body's heat: ectotherm (0), founders (0.5), endotherm (1).
@@ -346,10 +347,10 @@ namespace EvoFieldEffectTests
 					RichColdN, RichColdE, PoorColdN, PoorColdE, PoorWarmN, PoorWarmE);
 				// Day and night: the felt temperature of the cell, the sun up then down.
 				W.Daylight[Plain] = 1.f;
-				Sim->DevRefreshHeat();
+				FEvoSimulationLab(*Sim).RefreshHeat();
 				const float Day = W.FeltTemperature[Plain];
 				W.Daylight[Plain] = 0.f;
-				Sim->DevRefreshHeat();
+				FEvoSimulationLab(*Sim).RefreshHeat();
 				const float Night = W.FeltTemperature[Plain];
 				Check(FMath::IsNearlyEqual(Day - Night, S.Heat.SunWarmth, 1.e-3f), FString::Printf(TEXT("day and night: felt %.2f by day, %.2f by night (expected %.1f apart)"), Day, Night, S.Heat.SunWarmth));
 				W.Daylight = Kept.Daylight;
@@ -444,7 +445,7 @@ namespace EvoFieldEffectTests
 		}
 
 		W = Kept;
-		Sim->DevCalendar(Sim->GetStepCount());
+		FEvoSimulationLab(*Sim).SetCalendar(Sim->GetStepCount());
 		Sim->RestoreSnapshot(Sim->GetLevel(), Original);
 		Sim->SetExperiment(bWasExperiment);
 		UE_LOG(LogEvolution, Display, TEXT("evo.TestFieldEffects: %s (%d checks, %d failed)"), Failures == 0 ? TEXT("PASSED") : TEXT("FAILED"), Checks, Failures);
@@ -457,7 +458,7 @@ namespace EvoFieldEffectTests
 	 *  the signature of the regulation as the game draws it (levers_views.txt). */
 	static void Regulation(const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		const UEvoGenomeConfig* Genomes = Sim ? Sim->GetGenomeConfig() : nullptr;
 		const APlayerController* Player = World ? World->GetFirstPlayerController() : nullptr;
 		const AEvoPlayerController* Controller = Cast<AEvoPlayerController>(Player);
@@ -467,7 +468,7 @@ namespace EvoFieldEffectTests
 		FEvoGenome Genome = C->Genome;
 		Genome.Genes[Gene] = FMath::Clamp(FCString::Atof(*Args[0]), 0.f, 1.f);
 		const int32 Id = C->Id, Cell = C->Cell;
-		Sim->DevSetGenome(Id, Genome);
+		FEvoSimulationLab(*Sim).SetGenome(Id, Genome);
 		if (Args.Num() >= 3 && Args[1] == TEXT("heat"))
 		{
 			FEvoExperimentZone Zone;
@@ -477,7 +478,7 @@ namespace EvoFieldEffectTests
 			Zone.HeatEmission = FCString::Atof(*Args[2]);
 			Zone.Label = NSLOCTEXT("EvoFields", "DevHeat", "Heat source");
 			Sim->AddExperimentZone(Zone);
-			Sim->DevRefreshHeat();
+			FEvoSimulationLab(*Sim).RefreshHeat();
 		}
 		C = Sim->FindCreature(Id);
 		const FEvoThermalResponse R = C ? Sim->EvaluateThermal(C->Phenotype, C->Cell, C->Layer) : FEvoThermalResponse();

@@ -9,7 +9,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Simulation/EvoSimulationConfig.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/Image.h"
@@ -48,7 +48,7 @@ void UEvoLensLegendWidget::HandleClose()
 	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->SetHeatmap(0); }
 }
 
-TArray<FEvoStandingRange> UEvoLensLegendWidget::MeasureRanges(const UEvoSimulationSubsystem& Simulation, int32 Factor, const TArray<int32>& Species)
+TArray<FEvoStandingRange> UEvoLensLegendWidget::MeasureRanges(const UEvoSimulation& Simulation, int32 Factor, const TArray<int32>& Species)
 {
 	TArray<FEvoStandingRange> Out;
 	const UEvoEnvironmentFactor* Read = Simulation.GetFactor(Factor);
@@ -75,7 +75,7 @@ TArray<FEvoStandingRange> UEvoLensLegendWidget::MeasureRanges(const UEvoSimulati
 
 void UEvoLensLegendWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	const AEvoPlanet* Planet = Controller ? Controller->GetPlanet() : nullptr;
 	if (!Simulation || !Simulation->HasWorld() || !Planet) { return; }

@@ -14,6 +14,7 @@
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Containers/Ticker.h"
 #include "Engine/World.h"
@@ -29,7 +30,7 @@ namespace EvoPlanetTests
 	struct FRig
 	{
 		UWorld* World = nullptr;
-		UEvoSimulationSubsystem* Sim = nullptr;
+		UEvoSimulation* Sim = nullptr;
 		UEvoPlanetSubsystem* Planets = nullptr;
 		UEvoSaveSubsystem* Saves = nullptr;
 		bool bOK = true;
@@ -47,7 +48,7 @@ namespace EvoPlanetTests
 			UEvoPowerSubsystem::Get(World)->InitializeForLevel(Level);
 			UEvoObjectiveSubsystem::Get(World)->StartLevel(Level);
 			Planets->Begin(World, false);
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		}
 
 		/** The world of a moment, put on the planet: its checksum (0: it could not be read). */
@@ -95,17 +96,17 @@ namespace EvoPlanetTests
 	static void Stops(FRig& R)
 	{
 		R.Start(1000);
-		R.Sim->RunHeadless(20.f);
+		R.Sim->RunFor(20.f);
 		R.Check(R.Planets->KeepNow(R.World, EEvoMomentKind::Kept), TEXT("the first moment is not kept"));
 		const uint32 Id = R.Planets->GetCurrent() ? R.Planets->GetCurrent()->Id : 0;
 		// Enough of them for one to leave at the next keeping: the step "remove" is met too.
-		for (int32 I = 0; I < 3; ++I) { R.Sim->RunHeadless(1.f); R.Planets->KeepNow(R.World, EEvoMomentKind::Auto); }
+		for (int32 I = 0; I < 3; ++I) { R.Sim->RunFor(1.f); R.Planets->KeepNow(R.World, EEvoMomentKind::Auto); }
 		for (int32 Step = 0; Step < UE_ARRAY_COUNT(StepNames); ++Step)
 		{
 			const FString Name = FString::Printf(TEXT("stop at %s"), StepNames[Step]);
 			const uint32 Good = R.Sim->ComputeStateChecksum();
 			const int32 Last = R.Planets->Find(Id)->GetNewest()->Number;
-			R.Sim->RunHeadless(3.f);
+			R.Sim->RunFor(3.f);
 			const uint32 Next = R.Sim->ComputeStateChecksum();
 			Break(static_cast<EEvoDiskStep>(Step), EEvoDiskFault::Stop);
 			R.Planets->Keep(R.World, EEvoMomentKind::Auto);
@@ -130,13 +131,13 @@ namespace EvoPlanetTests
 	static void Full(FRig& R)
 	{
 		R.Start(1000);
-		R.Sim->RunHeadless(20.f);
+		R.Sim->RunFor(20.f);
 		R.Check(R.Planets->KeepNow(R.World, EEvoMomentKind::Kept), TEXT("the first moment is not kept"));
 		const FEvoPlanetEntry* Planet = R.Planets->GetCurrent();
 		const uint32 Id = Planet->Id, Good = R.Sim->ComputeStateChecksum();
 		const int32 Number = Planet->GetNewest()->Number;
 		const int64 Size = Planet->GetNewest()->Bytes;
-		R.Sim->RunHeadless(5.f);
+		R.Sim->RunFor(5.f);
 		for (const float Part : { 0.f, 0.5f, 0.95f })
 		{
 			Break(EEvoDiskStep::Write, EEvoDiskFault::Full, int64(Part * Size));
@@ -158,7 +159,7 @@ namespace EvoPlanetTests
 		R.Check(R.Load(Id, Number) == Good, TEXT("the first moment has changed"));
 		// The oldest kept by itself gives its place when there is no room for a new one.
 		R.Planets->Resume(R.World, Id, Number);
-		for (int32 I = 0; I < 2; ++I) { R.Sim->RunHeadless(1.f); R.Planets->KeepNow(R.World, EEvoMomentKind::Auto); }
+		for (int32 I = 0; I < 2; ++I) { R.Sim->RunFor(1.f); R.Planets->KeepNow(R.World, EEvoMomentKind::Auto); }
 		const int32 Before = R.Planets->Find(Id)->Moments.Num();
 		int32 Tries = 0;
 		EvoStore::Fault = [&Tries](EEvoDiskStep At, const FString&, int64) { return At == EEvoDiskStep::Open && ++Tries == 1 ? EEvoDiskFault::Full : EEvoDiskFault::None; };
@@ -224,14 +225,14 @@ namespace EvoPlanetTests
 	static void Damaged(FRig& R)
 	{
 		R.Start(1000);
-		R.Sim->RunHeadless(10.f);
+		R.Sim->RunFor(10.f);
 		R.Planets->KeepNow(R.World, EEvoMomentKind::Kept);
 		const uint32 First = R.Planets->GetCurrent()->Id, Good = R.Sim->ComputeStateChecksum();
-		R.Sim->RunHeadless(5.f);
+		R.Sim->RunFor(5.f);
 		R.Planets->KeepNow(R.World, EEvoMomentKind::Kept);
 		R.Planets->NamePlanet(First, TEXT("Test world"));
 		R.Start(2026);
-		R.Sim->RunHeadless(5.f);
+		R.Sim->RunFor(5.f);
 		R.Planets->KeepNow(R.World, EEvoMomentKind::Kept);
 		R.Planets->Settle();
 		const int32 Planets = R.Planets->GetPlanets().Num();
@@ -282,7 +283,7 @@ namespace EvoPlanetTests
 		int32 LastBefore = 0;
 		for (int32 I = 0; I < 40; ++I)
 		{
-			R.Sim->RunHeadless(0.5f);
+			R.Sim->RunFor(0.5f);
 			const EEvoMomentKind Kind = Kinds[I % UE_ARRAY_COUNT(Kinds)];
 			R.Check(R.Planets->KeepNow(R.World, Kind), TEXT("a moment is not kept"));
 			const FEvoPlanetEntry* Planet = R.Planets->GetCurrent();
@@ -309,7 +310,7 @@ namespace EvoPlanetTests
 	static void Trash(FRig& R)
 	{
 		R.Start(1000);
-		R.Sim->RunHeadless(5.f);
+		R.Sim->RunFor(5.f);
 		R.Planets->KeepNow(R.World, EEvoMomentKind::Kept);
 		const uint32 Id = R.Planets->GetCurrent()->Id, Good = R.Sim->ComputeStateChecksum();
 		const int32 Number = R.Planets->GetCurrent()->GetNewest()->Number, Count = R.Planets->GetPlanets().Num();
@@ -335,7 +336,7 @@ namespace EvoPlanetTests
 	static void Threads(FRig& R)
 	{
 		R.Start(8919);
-		R.Sim->RunHeadless(120.f);
+		R.Sim->RunFor(120.f);
 		for (int32 I = 0; I < 12; ++I)
 		{
 			TArray<uint8> Here;
@@ -348,7 +349,7 @@ namespace EvoPlanetTests
 			}
 			R.Planets->Keep(R.World, EEvoMomentKind::Auto);
 			CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
-			R.Sim->RunHeadless(5.f);
+			R.Sim->RunFor(5.f);
 			R.Planets->Settle();
 			EEvoReadResult Result;
 			UEvoSaveGame* There = R.Planets->Open(R.Planets->GetCurrent()->Id, R.Planets->GetCurrentMoment(), Result);
@@ -383,7 +384,7 @@ namespace EvoPlanetTests
 		for (const int32 Seed : { 64352, 8919 })
 		{
 			R.Start(Seed);
-			for (int32 I = 0; I < 120; ++I) { R.Sim->RunHeadless(10.f); Look(FString::Printf(TEXT("seed %d, %.0f s"), Seed, R.Sim->GetSimTime())); }
+			for (int32 I = 0; I < 120; ++I) { R.Sim->RunFor(10.f); Look(FString::Printf(TEXT("seed %d, %.0f s"), Seed, R.Sim->GetSimTime())); }
 		}
 		// A birth: rare in twenty minutes, so the event is written as the simulation writes it.
 		FEvoEvent Birth;
@@ -409,7 +410,7 @@ namespace EvoPlanetTests
 		R.Planets->LandmarkEvery = 60.;
 		R.Start(64352);
 		int32 Kept = 0;
-		for (int32 I = 0; I < 120; ++I) { R.Sim->RunHeadless(10.f); const int32 Before = Count(); R.Planets->Tick(0.f); R.Planets->Settle(); Kept += Count() > Before; }
+		for (int32 I = 0; I < 120; ++I) { R.Sim->RunFor(10.f); const int32 Before = Count(); R.Planets->Tick(0.f); R.Planets->Settle(); Kept += Count() > Before; }
 		R.Check(Kept == 1, FString::Printf(TEXT("%d landmarks in a few seconds"), Kept));
 	}
 
@@ -417,7 +418,7 @@ namespace EvoPlanetTests
 	static void Told(FRig& R)
 	{
 		R.Start(1000);
-		R.Sim->RunHeadless(5.f);
+		R.Sim->RunFor(5.f);
 		auto Keep = [&R](EEvoMomentKind Kind) { R.Planets->Keep(R.World, Kind); R.Planets->Settle(); return R.Planets->TakeWarning(); };
 		R.Check(!Keep(EEvoMomentKind::Auto), TEXT("a warning without a reason"));
 		Break(EEvoDiskStep::Open, EEvoDiskFault::Refuse);
@@ -436,7 +437,7 @@ namespace EvoPlanetTests
 			const FString Step = Args.IsEmpty() ? TEXT("stops") : Args[0];
 			FRig R;
 			R.World = World;
-			R.Sim = UEvoSimulationSubsystem::Get(World);
+			R.Sim = UEvoSimulation::Get(World);
 			R.Planets = UEvoPlanetSubsystem::Get(World);
 			R.Saves = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
 			const double Start = FPlatformTime::Seconds();
@@ -482,7 +483,7 @@ namespace EvoPlanetTests
 		{
 			FRig R;
 			R.World = World;
-			R.Sim = UEvoSimulationSubsystem::Get(World);
+			R.Sim = UEvoSimulation::Get(World);
 			R.Planets = UEvoPlanetSubsystem::Get(World);
 			R.Saves = World && World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
 			if (!R.Sim || !R.Planets || !R.Saves) { return; }
@@ -495,7 +496,7 @@ namespace EvoPlanetTests
 						*StaticEnum<EEvoMomentKind>()->GetNameStringByValue(int64(M.Kind)), M.Version, M.Seconds, M.Individuals, Sum);
 				}
 			}
-			R.Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(R.Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 			UE_LOG(LogEvolution, Display, TEXT("evo.CheckMoments: %d planets, %d files that cannot be read, last %s"), R.Planets->GetPlanets().Num(), R.Planets->GetDamaged().Num(), R.Planets->GetLast() ? *R.Planets->GetName(*R.Planets->GetLast()).ToString() : TEXT("none"));
 		}));
 

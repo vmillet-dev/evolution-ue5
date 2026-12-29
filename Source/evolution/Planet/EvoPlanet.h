@@ -8,7 +8,7 @@
 #include "EvoPlanet.generated.h"
 
 struct FEvoHexGrid;
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 class UEvoLevelDefinition;
 class UEvoPlanetTerrainComponent;
 class UEvoSphereMeshComponent;
@@ -111,7 +111,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Planet")
 	bool TraceCell(const FVector& Origin, const FVector& Direction, int32& OutCell, FVector& OutLocation) const;
 
-	/** Shows a heatmap: index in UEvoSimulationSubsystem::GetHeatmapLayers() (0 = biomes). */
+	/** Shows a heatmap: index in UEvoSimulation::GetHeatmapLayers() (0 = biomes). */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Planet")
 	void SetHeatmapLayer(int32 LayerIndex);
 
@@ -137,7 +137,7 @@ public:
 	/** Altitude layer matching GetGrid(). */
 	TConstArrayView<float> GetAltitudes() const;
 
-	UEvoSimulationSubsystem* GetSimulation() const;
+	UEvoSimulation* GetSimulation() const;
 
 	UEvoPlanetTerrainComponent* GetTerrain() const { return Terrain; }
 	UEvoVegetationComponent* GetVegetation() const { return Vegetation; }
@@ -203,5 +203,5 @@ protected:
 private:
 	TSharedPtr<FEvoHexGrid> PreviewGrid;
 	TArray<float> PreviewAltitudes;
-	mutable TWeakObjectPtr<UEvoSimulationSubsystem> CachedSimulation;
+	mutable TWeakObjectPtr<UEvoSimulation> CachedSimulation;
 };

@@ -16,6 +16,7 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Save/EvoPlanetSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Image.h"
 #include "Components/SizeBox.h"
@@ -40,7 +41,7 @@ FText UEvoSilencePageWidget::GetPageName() const { return LOCTEXT("PageName", "T
 
 bool UEvoSilencePageWidget::IsDue()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !EvoEndTell::IsSilent(*Simulation)) { Forget(); return false; }
 	// A challenge says first how it ended.
 	const UEvoObjectiveSubsystem* Goals = GetObjectives();
@@ -63,7 +64,7 @@ int32 UEvoSilencePageWidget::FindLife() const
 
 void UEvoSilencePageWidget::Present()
 {
-	UEvoSimulationSubsystem* Simulation = GetSimulation();
+	UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Player = GetEvoController();
 	if (!Simulation || !Player || !EvoEndTell::IsSilent(*Simulation)) { return; }
 	bTold = true;
@@ -77,7 +78,7 @@ void UEvoSilencePageWidget::Present()
 	if (FindLife() != INDEX_NONE) { Doors.Add(EDoor::Sow); }
 	Doors.Add(EDoor::Restart);
 	SetText(RefusalText, FText::GetEmpty());
-	Simulation->SetTimeSpeed(EEvoTimeSpeed::Paused);
+	GetClock()->SetTimeSpeed(EEvoTimeSpeed::Paused);
 	if (AEvoOrbitCameraPawn* Camera = Player->GetCameraPawn()) { Camera->SetFrozenLook(true, UEvoOptions::Values().bCalm ? 0.f : FadeSeconds); }
 	Open();
 }
@@ -126,7 +127,7 @@ void UEvoSilencePageWidget::HandleDoor(int32 Id)
 
 void UEvoSilencePageWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!IsOpen() || !Simulation || !Fall.IsValid()) { return; }
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	SetText(FarewellText, EvoEndTell::Farewell(*Simulation, Fall));

@@ -11,7 +11,7 @@
 #include "Game/EvoPlayerController.h"
 #include "Save/EvoAlbum.h"
 #include "Save/EvoPlanetSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/Image.h"
@@ -83,7 +83,7 @@ void UEvoAlbumViewWidget::OnLeft()
 UEvoAlbumViewWidget::ELead UEvoAlbumViewWidget::FindLead(const FEvoPhotoCard& Card, uint32& OutPlanet) const
 {
 	OutPlanet = 0;
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	if (!Simulation || !Simulation->HasWorld()) { return ELead::None; }
 	if (Card.GameId == Simulation->GetSetup().GameId)
@@ -146,7 +146,7 @@ void UEvoAlbumViewWidget::RunAction(FName Command, int32 Value)
 
 // ------------------------------------------------------------------------------------------------ Whose they are
 
-bool UEvoAlbumViewWidget::IsKnown(const UEvoSimulationSubsystem& Simulation, const FEvoPhotoCard& Card)
+bool UEvoAlbumViewWidget::IsKnown(const UEvoSimulation& Simulation, const FEvoPhotoCard& Card)
 {
 	if (Card.Creature == INDEX_NONE || Card.GameId != Simulation.GetSetup().GameId) { return false; }
 	const FEvoLifeRegistry& Life = Simulation.GetLifeRegistry();
@@ -159,7 +159,7 @@ TArray<int32> UEvoAlbumViewWidget::FindOf(const UWidget& Context, int32 Creature
 {
 	TArray<int32> Out;
 	const UEvoAlbumSubsystem* Album = UEvoAlbumSubsystem::Get(&Context);
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(&Context);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(&Context);
 	if (!Album || !Simulation || !Simulation->HasWorld()) { return Out; }
 	for (const FEvoPhotoCard& Card : Album->GetPhotos())
 	{

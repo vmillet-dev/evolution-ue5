@@ -81,8 +81,8 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> PathNote;
 
 private:
-	void ShowGoals(const UEvoSimulationSubsystem& Simulation);
-	void ShowGames(const UEvoSimulationSubsystem& Simulation);
+	void ShowGoals(const UEvoSimulation& Simulation);
+	void ShowGames(const UEvoSimulation& Simulation);
 	void HoldLight(bool bHold);
 
 	TArray<FEvoGoalLine> Goals;

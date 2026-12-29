@@ -2,7 +2,7 @@
 
 #include "UI/EvoTraitWords.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 
 #define LOCTEXT_NAMESPACE "EvoTraits"
 
@@ -74,7 +74,7 @@ bool EvoTraitWords::IsDiet(FName Id)
 	return Diets.Contains(Id);
 }
 
-bool EvoTraitWords::Find(const UEvoSimulationSubsystem& Simulation, FName Id, bool bHigh, FEvoAsset& Out)
+bool EvoTraitWords::Find(const UEvoSimulation& Simulation, FName Id, bool bHigh, FEvoAsset& Out)
 {
 	const FBoth* Both = GetTable().Find(Id);
 	const FWords* Words = Both ? (bHigh ? &Both->Up : &Both->Down) : nullptr;
@@ -96,7 +96,7 @@ bool EvoTraitWords::Find(const UEvoSimulationSubsystem& Simulation, FName Id, bo
 	return true;
 }
 
-TArray<FEvoAsset> EvoTraitWords::Compare(const UEvoSimulationSubsystem& Simulation, const FEvoGenome& Body, const FEvoGenome& From, int32 Most)
+TArray<FEvoAsset> EvoTraitWords::Compare(const UEvoSimulation& Simulation, const FEvoGenome& Body, const FEvoGenome& From, int32 Most)
 {
 	TArray<FEvoAsset> All;
 	const UEvoGenomeConfig* Genome = Simulation.GetGenomeConfig();

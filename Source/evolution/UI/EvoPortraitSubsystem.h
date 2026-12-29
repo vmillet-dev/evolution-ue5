@@ -12,7 +12,7 @@
 
 class AEvoPlanet;
 class FPreviewScene;
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 class UInstancedStaticMeshComponent;
 class USceneCaptureComponent2D;
 class UTexture;

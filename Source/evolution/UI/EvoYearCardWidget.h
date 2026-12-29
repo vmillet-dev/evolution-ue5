@@ -41,7 +41,7 @@ class EVOLUTION_API UEvoYearCardWidget : public UEvoUserWidget
 
 public:
 	/** Growth of the grass in a month (0 to 11, from the depth of winter), at a distance from the equator, under a tilt. Checks read it too. */
-	static float GetGrowth(const class UEvoSimulationSubsystem& Simulation, int32 Month, float Side, float Tilt);
+	static float GetGrowth(const class UEvoSimulation& Simulation, int32 Month, float Side, float Tilt);
 
 protected:
 	virtual void NativeConstruct() override;

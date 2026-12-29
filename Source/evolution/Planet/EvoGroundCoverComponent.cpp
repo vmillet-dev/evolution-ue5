@@ -7,7 +7,7 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Planet/EvoVegetationComponent.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Planet/EvoInstancedMeshComponent.h"
 #include "Materials/MaterialInterface.h"
@@ -134,7 +134,7 @@ void UEvoGroundCoverComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	const UEvoVegetationComponent* Vegetation = Planet ? Planet->GetVegetation() : nullptr;
 	const UEvoFloraSet* Flora = Vegetation ? Vegetation->Flora.Get() : nullptr;
 	const UEvoPlanetTerrainComponent* Terrain = Planet ? Planet->GetTerrain() : nullptr;
@@ -198,7 +198,7 @@ void UEvoGroundCoverComponent::Rebuild(const UEvoFloraSet& Flora, const FVector&
 	using namespace EvoGroundCoverPrivate;
 	const double StartSeconds = FPlatformTime::Seconds();
 	AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet->GetSimulation();
+	const UEvoSimulation* Simulation = Planet->GetSimulation();
 	const UEvoPlanetTerrainComponent* Terrain = Planet->GetTerrain();
 	const FEvoHexGrid& Grid = Simulation->GetGrid();
 	const TArray<float>& Altitudes = Simulation->GetAltitudes();

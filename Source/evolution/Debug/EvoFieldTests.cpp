@@ -5,7 +5,7 @@
 // fields of the relief at their own step. PASSED / FAILED in the log. Puts the world back at the end.
 
 #include "Core/EvoTypes.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoWorldFields.h"
 #include "Simulation/EvoHexGrid.h"
@@ -32,7 +32,7 @@ namespace EvoFieldTests
 
 	static void Report(UWorld* World)
 	{
-		const UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->HasWorld()) { return; }
 		const FEvoWorldFields& W = Sim->GetWorldFields();
 		const FEvoWorldFieldSettings& S = Sim->GetConfig()->Fields;
@@ -97,7 +97,7 @@ namespace EvoFieldTests
 
 	static void Run(UWorld* World)
 	{
-		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->HasWorld() || !Sim->GetWorldFields().IsReady()) { UE_LOG(LogEvolution, Display, TEXT("evo.TestFields: FAILED (no world)")); return; }
 		int32 Failures = 0, Checks = 0;
 		auto Check = [&](bool bCondition, const FString& What)
@@ -234,11 +234,11 @@ namespace EvoFieldTests
 		const float Dt = Sim->GetStepDuration();
 		auto StepTo = [&](int32 Remainder, int32 Period, int32 MaxSteps)
 		{
-			for (int32 I = 0; I < MaxSteps && Sim->GetStepCount() % Period != Remainder; ++I) { Sim->RunHeadless(Dt * 0.5f); }
+			for (int32 I = 0; I < MaxSteps && Sim->GetStepCount() % Period != Remainder; ++I) { Sim->RunFor(Dt * 0.5f); }
 		};
 		auto Rainy = [&]() { int32 Cells = 0; for (const float V : Sim->GetWorldFields().Rain) { Cells += V > 0.2f; } return Cells; };
 		// In the rain if the weather brings some within ten minutes (rain is not guaranteed on every planet).
-		for (int32 I = 0; I < 600 && Rainy() == 0; ++I) { Sim->RunHeadless(1.f); }
+		for (int32 I = 0; I < 600 && Rainy() == 0; ++I) { Sim->RunFor(1.f); }
 		const int32 WeatherPeriod = S.GetInterval(EEvoWorldField::Weather);
 		for (const int32 Remainder : { WeatherPeriod - 1, 1 })
 		{
@@ -249,7 +249,7 @@ namespace EvoFieldTests
 			const FEvoWorldFields Before = Sim->GetWorldFields();
 			double Trails = 0.0;
 			for (const TArray<float>& Channel : Before.Scent) { Trails += Total(Channel); }
-			Sim->RunHeadless(Dt * 25.f - Dt * 0.5f);
+			Sim->RunFor(Dt * 25.f - Dt * 0.5f);
 			const uint32 Fields1 = Sim->ComputeFieldChecksum(), State1 = Sim->ComputeStateChecksum();
 			Sim->RestoreSnapshot(Sim->GetLevel(), Saved);
 			// Pure fields come back without advancing time: the same light, wind, weather, trails, ground, felt heat and calls.
@@ -260,7 +260,7 @@ namespace EvoFieldTests
 			for (int32 L = 0; L < EvoLayerCount; ++L) { bSame &= After.NoisePending[L] == Before.NoisePending[L]; }
 			for (int32 F = 0; F < EvoWorldFieldCount; ++F) { bSame &= After.LastStep[F] == Before.LastStep[F]; }
 			Check(bSame, FString::Printf(TEXT("step %lld: the fields read back from the save differ from the ones saved"), At));
-			Sim->RunHeadless(Dt * 25.f - Dt * 0.5f);
+			Sim->RunFor(Dt * 25.f - Dt * 0.5f);
 			const uint32 Fields2 = Sim->ComputeFieldChecksum(), State2 = Sim->ComputeStateChecksum();
 			Check(Fields1 == Fields2 && State1 == State2, FString::Printf(TEXT("step %lld (weather every %d): replay after loading %08x/%08x against %08x/%08x"), At, WeatherPeriod, Fields2, State2, Fields1, State1));
 			UE_LOG(LogEvolution, Display, TEXT("  fields: save at step %lld (%d raining cells, trails %.0f): 25 steps replayed after loading, fields %08x, biology %08x"),
@@ -280,7 +280,7 @@ namespace EvoFieldTests
 			bool bFinite = true;
 			for (int32 Cell = 0; Cell < N; ++Cell) { bFinite &= FMath::IsFinite(W.FeltTemperature[Cell]) && FMath::IsFinite(W.Rain[Cell]) && FMath::IsFinite(W.Daylight[Cell]); }
 			Check(Scents == 0.0 && bFinite && W.LastStep[static_cast<int32>(EEvoWorldField::Weather)] == Sim->GetStepCount(), FString::Printf(TEXT("older save: scents %.1f, finite %d"), Scents, bFinite));
-			Sim->RunHeadless(2.f);
+			Sim->RunFor(2.f);
 			Scents = 0.0;
 			for (const TArray<float>& Channel : Sim->GetWorldFields().Scent) { Scents += Total(Channel); }
 			Check(Sim->GetTotalPopulation() == 0 || Scents > 0.0, TEXT("older save: the living lay no scent after loading"));

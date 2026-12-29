@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "Simulation/EvoSimulationTypes.h"
 
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 
 /** One line of the comparison: two values, and the side its bar leans to. */
 struct FEvoGapLine
@@ -50,7 +50,7 @@ namespace EvoCompareTell
 	constexpr float Same = 0.1f;
 
 	/** False when the species has a single population to show. */
-	bool Read(const UEvoSimulationSubsystem& Simulation, int32 SpeciesId, FEvoGapReading& Out);
+	bool Read(const UEvoSimulation& Simulation, int32 SpeciesId, FEvoGapReading& Out);
 
 	/** Twin colonies: which one wins, from its living and from what happened since (INDEX_NONE: nobody). OutTimes: how many times as many, rounded down (0: the other is gone). */
 	int32 Judge(int32 AliveA, int32 AliveB, int32 Events, float Seconds, float& OutTimes);

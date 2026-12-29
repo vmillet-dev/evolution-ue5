@@ -7,7 +7,7 @@
 #include "Powers/EvoPowerWords.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulationConfig.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "UI/EvoPageText.h"
 #include "Narrative/EvoTell.h"
 
@@ -23,8 +23,8 @@ namespace
 
 	bool IsAquatic(const UEvoFoodResource& Food) { return Food.Layer == EEvoHabitatLayer::Water || Food.Layer == EEvoHabitatLayer::Seabed; }
 
-	/** The conclusion: what grows here, or what keeps it from growing (the same terms as UEvoSimulationSubsystem::ComputePlantCapacity). */
-	FText Conclude(const UEvoSimulationSubsystem& Simulation, int32 Cell)
+	/** The conclusion: what grows here, or what keeps it from growing (the same terms as UEvoSimulation::ComputePlantCapacity). */
+	FText Conclude(const UEvoSimulation& Simulation, int32 Cell)
 	{
 		const UEvoSimulationConfig* Config = Simulation.GetConfig();
 		const float Altitude = Simulation.GetAltitudes()[Cell], Temperature = Simulation.GetTemperatures()[Cell];
@@ -61,8 +61,8 @@ namespace
 		return Capacity > 0.5f ? LOCTEXT("Pasture", "Grass in plenty") : LOCTEXT("Sparse", "Thin grass");
 	}
 
-	/** A field of the world in a few plain words (the whole reading with every number, for the checks: UEvoSimulationSubsystem::DescribeFieldMap). */
-	FText ReadField(const UEvoSimulationSubsystem& Simulation, int32 Cell, int32 MapCode)
+	/** A field of the world in a few plain words (the whole reading with every number, for the checks: UEvoSimulation::DescribeFieldMap). */
+	FText ReadField(const UEvoSimulation& Simulation, int32 Cell, int32 MapCode)
 	{
 		const FEvoWorldFields& W = Simulation.GetWorldFields();
 		if (!W.Daylight.IsValidIndex(Cell)) { return FText::GetEmpty(); }
@@ -153,7 +153,7 @@ namespace
 	}
 
 	/** The map shown, in one or two lines. */
-	FText ReadLens(const UEvoSimulationSubsystem& Simulation, int32 Cell, const FEvoHeatmapLayer& Map)
+	FText ReadLens(const UEvoSimulation& Simulation, int32 Cell, const FEvoHeatmapLayer& Map)
 	{
 		const FEvoCellInfo Info = Simulation.GetCellInfo(Cell);
 		switch (Map.Source)
@@ -203,7 +203,7 @@ namespace
 	}
 }
 
-FEvoPlaceReading EvoPlace::Read(const UEvoSimulationSubsystem& Simulation, int32 Cell, const FEvoHeatmapLayer* Map)
+FEvoPlaceReading EvoPlace::Read(const UEvoSimulation& Simulation, int32 Cell, const FEvoHeatmapLayer* Map)
 {
 	FEvoPlaceReading Out;
 	if (!Simulation.HasWorld() || !Simulation.GetGrid().IsValidCell(Cell)) { return Out; }
@@ -269,7 +269,7 @@ FEvoPlaceReading EvoPlace::Read(const UEvoSimulationSubsystem& Simulation, int32
 	return Out;
 }
 
-FText EvoPlace::Describe(const UEvoSimulationSubsystem& Simulation, int32 Cell)
+FText EvoPlace::Describe(const UEvoSimulation& Simulation, int32 Cell)
 {
 	const FEvoPlaceReading Reading = Read(Simulation, Cell);
 	if (Reading.Title.IsEmpty()) { return FText::GetEmpty(); }
@@ -314,7 +314,7 @@ FText EvoPlace::Describe(const UEvoSimulationSubsystem& Simulation, int32 Cell)
 	return EvoPageText::Lines(Out);
 }
 
-FText EvoPlace::DescribeEffects(const UEvoSimulationSubsystem& Simulation, int32 Cell)
+FText EvoPlace::DescribeEffects(const UEvoSimulation& Simulation, int32 Cell)
 {
 	// Three readings kept apart: what the player set for good, what will fade by itself, what the Lab is testing.
 	const FEvoCellSettings S = Simulation.GetCellSettings(Cell);

@@ -8,7 +8,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveGame.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Texture2D.h"
 #include "EngineUtils.h"
@@ -86,7 +86,7 @@ bool UEvoFaceSubsystem::IsReady(uint32 Planet, int32 Number)
 void UEvoFaceSubsystem::ReadForms(FEntry& Entry) const
 {
 	const UWorld* World = GetGameInstance()->GetWorld();
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(World);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 	const UEvoGenomeConfig* Config = Simulation ? Simulation->GetGenomeConfig() : nullptr;
 	if (!Config) { return; }
 	// Genes added or moved since then: found again by their names, as in a save.
@@ -125,8 +125,7 @@ void UEvoFaceSubsystem::MakeFace(UEvoPlanetSubsystem& Planets, FEntry& Entry, co
 	const UEvoSaveGame* Save = Planets.TakeRead(Result, EEvoReader::Face);
 	UEvoLevelDefinition* Level = Save ? Cast<UEvoLevelDefinition>(Save->LevelAsset.TryLoad()) : nullptr;
 	const double Start = FPlatformTime::Seconds();
-	UEvoSimulationSubsystem* Apart = Level ? NewObject<UEvoSimulationSubsystem>(GetTransientPackage(), NAME_None, RF_Transient) : nullptr;
-	if (Apart) { Apart->SetPreview(); }
+	UEvoSimulation* Apart = Level ? NewObject<UEvoSimulation>(GetTransientPackage(), NAME_None, RF_Transient) : nullptr;
 	if (!Apart || !Apart->RestoreSnapshot(Level, Save->Simulation)) { Entry.bHopeless = true; return; }
 	FEvoPlanetFace Face;
 	FEvoGlobeSource Source;
@@ -159,7 +158,7 @@ void UEvoFaceSubsystem::Tick(float DeltaTime)
 	}
 	UWorld* World = GetGameInstance()->GetWorld();
 	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(World);
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(World);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
 	const TActorIterator<AEvoPlanet> Like(World);
 	if (!Planets || !Simulation || !Simulation->HasWorld() || !Like) { return; }
 	for (const TUniquePtr<FEntry>& One : Entries)

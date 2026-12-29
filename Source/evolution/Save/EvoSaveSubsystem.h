@@ -8,7 +8,7 @@
 #include "EvoSaveSubsystem.generated.h"
 
 class UEvoSaveGame;
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 enum class EEvoReadResult : uint8;
 
 /**
@@ -45,7 +45,7 @@ public:
 	void RecordGame(const UObject* WorldContextObject);
 	TArray<FEvoGameRecord> GetRecords(const FEvoGameRecord& SameStart) const;
 	/** The current game, as it would be recorded now. */
-	static FEvoGameRecord Describe(const UEvoSimulationSubsystem& Simulation);
+	static FEvoGameRecord Describe(const UEvoSimulation& Simulation);
 
 	/** Prefix of the slots of models, and name of the records in the folder (tests use their own). */
 	FString ModelPrefix = TEXT("EvolutionModel");

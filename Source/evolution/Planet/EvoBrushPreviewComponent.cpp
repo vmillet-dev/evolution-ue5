@@ -3,7 +3,7 @@
 #include "Planet/EvoBrushPreviewComponent.h"
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 
 UEvoBrushPreviewComponent::UEvoBrushPreviewComponent(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -29,7 +29,7 @@ void UEvoBrushPreviewComponent::ShowCells(TConstArrayView<int32> Cells, TConstAr
 {
 	const AEvoPlanet* Planet = Cast<AEvoPlanet>(GetOwner());
 	const FEvoHexGrid* Grid = Planet ? Planet->GetGrid() : nullptr;
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	if (!Grid || Cells.Num() == 0)
 	{
 		Hide();

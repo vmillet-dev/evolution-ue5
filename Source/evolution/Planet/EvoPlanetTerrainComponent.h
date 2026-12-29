@@ -10,7 +10,7 @@
 
 struct FEvoHexGrid;
 class AEvoPlanet;
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 class UMaterialInstanceDynamic;
 
 /**
@@ -31,7 +31,7 @@ public:
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	/** Index in UEvoSimulationSubsystem::GetHeatmapLayers() (0 = biomes). */
+	/** Index in UEvoSimulation::GetHeatmapLayers() (0 = biomes). */
 	/** Of every vertex and triangle as they were built (checks). */
 	uint32 GetGeometryPrint() const;
 
@@ -63,7 +63,7 @@ public:
 	FEvoTerrainSurfaceSettings GetSurfaceSettings() const;
 
 	/** Natural colour of a land cell, whatever map is shown, and its snow cover (0..1). */
-	FLinearColor GetNaturalGround(const UEvoSimulationSubsystem& Simulation, int32 Cell, float& OutSnow) const;
+	FLinearColor GetNaturalGround(const UEvoSimulation& Simulation, int32 Cell, float& OutSnow) const;
 
 	/** The map shown (its source and key), read by the wind arrows. */
 	const FEvoHeatmapLayer& GetActiveLayer() const { return ActiveLayer; }

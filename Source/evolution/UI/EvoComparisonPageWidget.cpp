@@ -13,7 +13,7 @@
 #include "Powers/EvoPowerAction.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
@@ -49,7 +49,7 @@ float UEvoComparisonPageWidget::GetBannerTop() const
 
 void UEvoComparisonPageWidget::Show(int32 SpeciesId)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
 	Species = SpeciesId;
 	bUnfolded = false;
@@ -84,7 +84,7 @@ void UEvoComparisonPageWidget::HandleFold()
 
 void UEvoComparisonPageWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const FEvoSpecies* S = Simulation && Simulation->HasWorld() ? Simulation->FindSpecies(Species) : nullptr;
 	if (!IsOpen() || !S) { return; }
 	// Every animal is read again: once a second is enough.
@@ -163,7 +163,7 @@ void UEvoComparisonPageWidget::ReadPair()
 
 void UEvoComparisonPageWidget::TakePictures()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	const AEvoPlanet* Planet = Controller ? Controller->GetPlanet() : nullptr;
 	UEvoPhotoSubsystem* Photos = UEvoPhotoSubsystem::Get(this);
@@ -253,7 +253,7 @@ void UEvoComparisonPageWidget::See(int32 Side)
 
 void UEvoComparisonPageWidget::HandleKeep()
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const FString Said = Reading.Headline.ToString();
 	if (!bReady || !Simulation || Kept == Said) { return; }
 	FEvoEvent Event;
@@ -280,7 +280,7 @@ int32 UEvoComparisonPageWidget::FindTool() const
 
 void UEvoComparisonPageWidget::ReadOffer()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
 	const FEvoSpecies* S = Simulation->FindSpecies(Species);
 	const int32 Index = FindTool();

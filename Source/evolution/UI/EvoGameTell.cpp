@@ -15,17 +15,17 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 
 #define LOCTEXT_NAMESPACE "EvoGame"
 
-FText EvoGameTell::PlanetName(const UEvoSimulationSubsystem& Simulation)
+FText EvoGameTell::PlanetName(const UEvoSimulation& Simulation)
 {
 	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(&Simulation);
 	return Planets ? Planets->GetNameOfNow(Simulation) : EvoNames::OfPlanet(Simulation.GetSeed(), Simulation.GetSetup().World, Simulation.GetSetup().GetPrint());
 }
 
-FText EvoGameTell::Origin(const UEvoSimulationSubsystem& Simulation)
+FText EvoGameTell::Origin(const UEvoSimulation& Simulation)
 {
 	const UEvoLevelDefinition* Level = Simulation.GetLevel();
 	const FEvoGameSetup& Setup = Simulation.GetSetup();
@@ -36,7 +36,7 @@ FText EvoGameTell::Origin(const UEvoSimulationSubsystem& Simulation)
 	return World ? World->Name : FText::GetEmpty();
 }
 
-FText EvoGameTell::Seed(const UEvoSimulationSubsystem& Simulation)
+FText EvoGameTell::Seed(const UEvoSimulation& Simulation)
 {
 	const FEvoGameSetup& Setup = Simulation.GetSetup();
 	const FEvoStartWorld* World = Simulation.GetLevel() ? Simulation.GetLevel()->FindStart(Setup.World) : nullptr;
@@ -50,7 +50,7 @@ FText EvoGameTell::Seed(const UEvoSimulationSubsystem& Simulation)
 	return EvoPageText::Lines(Said);
 }
 
-TArray<FEvoGoalLine> EvoGameTell::Goals(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation)
+TArray<FEvoGoalLine> EvoGameTell::Goals(const UObject* WorldContext, const UEvoSimulation& Simulation)
 {
 	TArray<FEvoGoalLine> Out;
 	const UEvoObjectiveSubsystem* Goals = UEvoObjectiveSubsystem::Get(WorldContext);
@@ -97,7 +97,7 @@ bool EvoGameTell::Outcome(const FEvoGameRecord& Game, FText& OutTitle, FText& Ou
 	return true;
 }
 
-TArray<FEvoGameLine> EvoGameTell::Games(const UEvoSimulationSubsystem& Simulation, const UEvoSaveSubsystem& Saves, int32 Most)
+TArray<FEvoGameLine> EvoGameTell::Games(const UEvoSimulation& Simulation, const UEvoSaveSubsystem& Saves, int32 Most)
 {
 	TArray<FEvoGameLine> Out;
 	const FEvoGameRecord Now = UEvoSaveSubsystem::Describe(Simulation);
@@ -191,7 +191,7 @@ FText EvoGameTell::Rules(const UEvoLevelDefinition& Level)
 	return FText::Join(FText::FromString(TEXT("\n")), Lines);
 }
 
-TArray<FText> EvoGameTell::Numbers(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation, const FEvoGameLine& Game)
+TArray<FText> EvoGameTell::Numbers(const UObject* WorldContext, const UEvoSimulation& Simulation, const FEvoGameLine& Game)
 {
 	const FEvoGameRecord& G = Game.Record;
 	TArray<FText> Out;

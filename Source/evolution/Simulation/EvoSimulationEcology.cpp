@@ -1,6 +1,6 @@
 // Evolution — food web: food resources, digestion, carcasses and the matter loop (vision 4.2, 8.4).
 
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoParallel.h"
 #include "Ecology/EvoFoodResource.h"
@@ -8,7 +8,7 @@
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Simulation/EvoHexGrid.h"
 
-void UEvoSimulationSubsystem::LoadFoods()
+void UEvoSimulation::LoadFoods()
 {
 	Foods.Reset();
 	for (UEvoFoodResource* Food : Config->FoodResources)
@@ -70,19 +70,19 @@ void UEvoSimulationSubsystem::LoadFoods()
 	}
 }
 
-TArray<FName> UEvoSimulationSubsystem::MakeFoodLayout() const
+TArray<FName> UEvoSimulation::MakeFoodLayout() const
 {
 	TArray<FName> Out;
 	for (const UEvoFoodResource* Food : Foods) { Out.Add(Food ? Food->Id : NAME_None); }
 	return Out;
 }
 
-int32 UEvoSimulationSubsystem::FindFood(FName FoodId) const
+int32 UEvoSimulation::FindFood(FName FoodId) const
 {
 	return Foods.IndexOfByPredicate([FoodId](const UEvoFoodResource* Food) { return Food && Food->Id == FoodId; });
 }
 
-TArray<float>& UEvoSimulationSubsystem::GetFoodLayer(int32 FoodIndex)
+TArray<float>& UEvoSimulation::GetFoodLayer(int32 FoodIndex)
 {
 	switch (RawFoods[FoodIndex]->Source)
 	{
@@ -92,12 +92,12 @@ TArray<float>& UEvoSimulationSubsystem::GetFoodLayer(int32 FoodIndex)
 	}
 }
 
-const TArray<float>& UEvoSimulationSubsystem::GetFoodStock(int32 FoodIndex) const
+const TArray<float>& UEvoSimulation::GetFoodStock(int32 FoodIndex) const
 {
-	return const_cast<UEvoSimulationSubsystem*>(this)->GetFoodLayer(FoodIndex);
+	return const_cast<UEvoSimulation*>(this)->GetFoodLayer(FoodIndex);
 }
 
-float UEvoSimulationSubsystem::GetFoodAmount(int32 FoodIndex, int32 Cell) const
+float UEvoSimulation::GetFoodAmount(int32 FoodIndex, int32 Cell) const
 {
 	if (!Foods.IsValidIndex(FoodIndex))
 	{
@@ -107,7 +107,7 @@ float UEvoSimulationSubsystem::GetFoodAmount(int32 FoodIndex, int32 Cell) const
 	return Stock.IsValidIndex(Cell) ? Stock[Cell] : 0.f;
 }
 
-bool UEvoSimulationSubsystem::GetFoodDigestion(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, float& OutDietScale, float& OutDigestion, float ExtraDigestion) const
+bool UEvoSimulation::GetFoodDigestion(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, float& OutDietScale, float& OutDigestion, float ExtraDigestion) const
 {
 	const UEvoFoodResource* Food = RawFoods[FoodIndex];
 	OutDietScale = 1.f;
@@ -143,7 +143,7 @@ bool UEvoSimulationSubsystem::GetFoodDigestion(const FEvoPhenotype& P, int32 Arc
 	return Intake >= P.BaseBurn * RawConfig->MinFoodIntake;
 }
 
-float UEvoSimulationSubsystem::GetFoodValue(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex) const
+float UEvoSimulation::GetFoodValue(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex) const
 {
 	FEvoFoodAccess Access;
 	if (!Foods.IsValidIndex(FoodIndex) || !EvaluateFoodAccess(P, ArchetypeIndex, FoodIndex, INDEX_NONE, static_cast<uint8>(Foods[FoodIndex]->Layer), Access))
@@ -153,7 +153,7 @@ float UEvoSimulationSubsystem::GetFoodValue(const FEvoPhenotype& P, int32 Archet
 	return Access.Value;
 }
 
-uint32 UEvoSimulationSubsystem::ComputeMealRules() const
+uint32 UEvoSimulation::ComputeMealRules() const
 {
 	TArray<float, TInlineAllocator<256>> Rules;
 	Rules.Add(Config->MinFoodIntake);
@@ -173,7 +173,7 @@ uint32 UEvoSimulationSubsystem::ComputeMealRules() const
 	return FMath::Max(1u, FCrc::MemCrc32(Rules.GetData(), Rules.Num() * sizeof(float)));
 }
 
-FEvoMeal UEvoSimulationSubsystem::EvaluateMeal(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, int32 Cell, uint8 Layer) const
+FEvoMeal UEvoSimulation::EvaluateMeal(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, int32 Cell, uint8 Layer) const
 {
 	FEvoFoodAccess Access;
 	FEvoMeal Meal;
@@ -187,7 +187,7 @@ FEvoMeal UEvoSimulationSubsystem::EvaluateMeal(const FEvoPhenotype& P, int32 Arc
 	return Meal;
 }
 
-const FEvoMeal* UEvoSimulationSubsystem::GetMeals(FEvoCreature& C) const
+const FEvoMeal* UEvoSimulation::GetMeals(FEvoCreature& C) const
 {
 	FEvoPhenotype& P = C.Phenotype;
 	if (P.MealRules != MealRules)
@@ -201,7 +201,7 @@ const FEvoMeal* UEvoSimulationSubsystem::GetMeals(FEvoCreature& C) const
 	return P.Meals;
 }
 
-bool UEvoSimulationSubsystem::EvaluateFoodAccess(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, int32 Cell, uint8 Layer, FEvoFoodAccess& Out) const
+bool UEvoSimulation::EvaluateFoodAccess(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, int32 Cell, uint8 Layer, FEvoFoodAccess& Out) const
 {
 	Out = FEvoFoodAccess();
 	Out.Food = FoodIndex;
@@ -286,7 +286,7 @@ bool UEvoSimulationSubsystem::EvaluateFoodAccess(const FEvoPhenotype& P, int32 A
 	return true;
 }
 
-float UEvoSimulationSubsystem::ComputeFoodCapacity(int32 FoodIndex, int32 Cell) const
+float UEvoSimulation::ComputeFoodCapacity(int32 FoodIndex, int32 Cell) const
 {
 	if (!Foods.IsValidIndex(FoodIndex) || !Altitude.IsValidIndex(Cell))
 	{
@@ -314,7 +314,7 @@ float UEvoSimulationSubsystem::ComputeFoodCapacity(int32 FoodIndex, int32 Cell) 
 	return Capacity;
 }
 
-void UEvoSimulationSubsystem::ComputeFoodCapacities(int32 FoodIndex, const TArray<float>* Cover, int32 First, int32 Last, float* Out) const
+void UEvoSimulation::ComputeFoodCapacities(int32 FoodIndex, const TArray<float>* Cover, int32 First, int32 Last, float* Out) const
 {
 	// ComputeFoodCapacity over a range of cells, one driver after the other: the same products in the same order.
 	const UEvoFoodResource* Food = Foods[FoodIndex];
@@ -337,7 +337,7 @@ void UEvoSimulationSubsystem::ComputeFoodCapacities(int32 FoodIndex, const TArra
 	}
 }
 
-float UEvoSimulationSubsystem::GetFoodDisplayMax(int32 FoodIndex) const
+float UEvoSimulation::GetFoodDisplayMax(int32 FoodIndex) const
 {
 	const UEvoFoodResource* Food = GetFood(FoodIndex);
 	if (!Food)
@@ -358,7 +358,7 @@ float UEvoSimulationSubsystem::GetFoodDisplayMax(int32 FoodIndex) const
 	}
 }
 
-float UEvoSimulationSubsystem::GetFoodPotential(int32 FoodIndex, int32 Cell) const
+float UEvoSimulation::GetFoodPotential(int32 FoodIndex, int32 Cell) const
 {
 	const UEvoFoodResource* Food = GetFood(FoodIndex);
 	if (!Food)
@@ -368,7 +368,7 @@ float UEvoSimulationSubsystem::GetFoodPotential(int32 FoodIndex, int32 Cell) con
 	return Food->Source == EEvoFoodSource::Produced ? ComputeFoodCapacity(FoodIndex, Cell) : GetFoodDisplayMax(FoodIndex);
 }
 
-void UEvoSimulationSubsystem::FillProducedFoods(const TArray<bool>* Restored)
+void UEvoSimulation::FillProducedFoods(const TArray<bool>* Restored)
 {
 	const int32 N = Grid->Num();
 	for (int32 F = 0; F < Foods.Num(); ++F)
@@ -383,7 +383,7 @@ void UEvoSimulationSubsystem::FillProducedFoods(const TArray<bool>* Restored)
 	}
 }
 
-void UEvoSimulationSubsystem::UpdateFoods(float Dt)
+void UEvoSimulation::UpdateFoods(float Dt)
 {
 	const int32 N = Grid->Num();
 	// Produced foods that follow each other in the list grow together, over ranges of cells: they only write their own stock.
@@ -455,7 +455,7 @@ void UEvoSimulationSubsystem::UpdateFoods(float Dt)
 	Grow();
 }
 
-void UEvoSimulationSubsystem::DepositCarcass(const FEvoCreature& C, float Fraction)
+void UEvoSimulation::DepositCarcass(const FEvoCreature& C, float Fraction)
 {
 	if (CarcassFood == INDEX_NONE || Fraction <= 0.f || !FoodStocks[CarcassFood].IsValidIndex(C.Cell))
 	{

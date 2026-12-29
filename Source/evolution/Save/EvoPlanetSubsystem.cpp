@@ -18,6 +18,7 @@
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Planet/EvoGlobePainter.h"
 #include "Planet/EvoPlanet.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Narrative/EvoStory.h"
 #include "Narrative/EvoNames.h"
@@ -408,7 +409,7 @@ void UEvoPlanetSubsystem::Tick(float DeltaTime)
 	}
 
 	// ---- Landmarks: outside of a step of the simulation, one a minute at most
-	const UEvoSimulationSubsystem* Simulation = Watched.Get();
+	const UEvoSimulation* Simulation = Watched.Get();
 	if (!Simulation || (!FEvoProfile::IsPlayer() && !bLandmarksInTests)) { return; }
 	const UEvoObjectiveSubsystem* Goals = UEvoObjectiveSubsystem::Get(Simulation);
 	const UEvoObjective* Goal = Goals ? Goals->GetCurrentObjective() : nullptr;
@@ -456,7 +457,7 @@ FText UEvoPlanetSubsystem::GetName(const FEvoPlanetEntry& Planet) const
 	return Rank > 1 ? FText::Format(LOCTEXT("NameAgain", "{0} {1}"), Name, Rank) : Name;
 }
 
-FText UEvoPlanetSubsystem::GetNameOfNow(const UEvoSimulationSubsystem& Simulation) const
+FText UEvoPlanetSubsystem::GetNameOfNow(const UEvoSimulation& Simulation) const
 {
 	const FEvoPlanetEntry* Entry = Watched.Get() == &Simulation ? GetCurrent() : nullptr;
 	if (Entry) { return GetName(*Entry); }
@@ -501,8 +502,8 @@ FEvoPlanetEntry& UEvoPlanetSubsystem::EntryOf(const FEvoMomentCard& Card)
 
 bool UEvoPlanetSubsystem::CanKeep(const UObject* WorldContextObject) const
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
-	return bReady && Simulation && Simulation->HasWorld() && Simulation->IsRunning() && Simulation->GetLevel() && !Simulation->GetLevel()->bIsBackgroundLevel && !Simulation->IsBackdrop();
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(WorldContextObject);
+	return bReady && Simulation && Simulation->HasWorld() && Simulation->IsRunning() && Simulation->GetLevel() && !Simulation->GetLevel()->bIsBackgroundLevel && !UEvoSimulationSubsystem::Get(WorldContextObject)->IsBackdrop();
 }
 
 double UEvoPlanetSubsystem::GetSinceKept() const { return FPlatformTime::Seconds() - KeptAt; }
@@ -529,7 +530,7 @@ void UEvoPlanetSubsystem::Resume(const UObject* WorldContextObject, uint32 Plane
 
 void UEvoPlanetSubsystem::Watch(const UObject* WorldContextObject)
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(WorldContextObject);
 	if (Watched.Get() != Simulation && Watched.IsValid()) { Watched->OnEventRecorded.RemoveDynamic(this, &ThisClass::HandleEvent); }
 	Watched = Simulation;
 	if (Simulation) { Simulation->OnEventRecorded.AddUniqueDynamic(this, &ThisClass::HandleEvent); }
@@ -541,7 +542,7 @@ void UEvoPlanetSubsystem::Watch(const UObject* WorldContextObject)
 void UEvoPlanetSubsystem::HandleEvent(const FEvoEvent& Event)
 {
 	// In the middle of a step: only written down, kept once the step is over.
-	const UEvoSimulationSubsystem* Simulation = Watched.Get();
+	const UEvoSimulation* Simulation = Watched.Get();
 	if (!Simulation || Event.Importance == EEvoEventImportance::Minor) { return; }
 	FMark New;
 	if (Event.Type == EEvoEventType::Speciation)
@@ -563,7 +564,7 @@ void UEvoPlanetSubsystem::HandleEvent(const FEvoEvent& Event)
 
 TSharedPtr<UEvoPlanetSubsystem::FJob> UEvoPlanetSubsystem::MakeJob(const UObject* WorldContextObject, EEvoMomentKind Kind, const FText& Word, FName Sign)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(WorldContextObject);
 	const double Start = FPlatformTime::Seconds();
 	TSharedPtr<FJob> Job = MakeShared<FJob>();
 	Job->Save = Saves->Capture(WorldContextObject);
@@ -896,7 +897,7 @@ void UEvoPlanetSubsystem::Retire(uint32 Planet, int32 Number)
 
 void UEvoPlanetSubsystem::SetPicture(const UObject* WorldContextObject, int32 Width, int32 Height, const TArray<FColor>& Pixels)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(WorldContextObject);
 	Seen = FView();
 	if (!CanKeep(WorldContextObject) || Pixels.Num() != Width * Height) { return; }
 	Seen.Step = Simulation->GetStepCount();
@@ -906,7 +907,7 @@ void UEvoPlanetSubsystem::SetPicture(const UObject* WorldContextObject, int32 Wi
 	Seen.Pixels = MakeShared<const TArray<FColor>>(Pixels);
 }
 
-void UEvoPlanetSubsystem::ReadWorld(const UEvoSimulationSubsystem& Simulation, const UEvoCreatureRendererComponent* Renderer, FEvoPlanetFace& Out)
+void UEvoPlanetSubsystem::ReadWorld(const UEvoSimulation& Simulation, const UEvoCreatureRendererComponent* Renderer, FEvoPlanetFace& Out)
 {
 	Out.Lines = EvoStory::Tell(Simulation);
 	for (const FEvoFirstRecord& First : Simulation.GetChronicle().Firsts) { Out.Firsts.Add(First.Id); }
@@ -931,7 +932,7 @@ void UEvoPlanetSubsystem::ReadWorld(const UEvoSimulationSubsystem& Simulation, c
 	}
 }
 
-void UEvoPlanetSubsystem::MakeFace(const UObject* WorldContextObject, const UEvoSimulationSubsystem& Simulation, FEvoPlanetFace& Out) const
+void UEvoPlanetSubsystem::MakeFace(const UObject* WorldContextObject, const UEvoSimulation& Simulation, FEvoPlanetFace& Out) const
 {
 	UWorld* World = WorldContextObject->GetWorld();
 	const TActorIterator<AEvoPlanet> Planet(World);

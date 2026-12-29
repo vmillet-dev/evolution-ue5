@@ -4,7 +4,7 @@
 #include "UI/EvoSpeciesStripWidget.h"
 #include "UI/EvoUIStyle.h"
 #include "Powers/EvoPowerSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
@@ -98,7 +98,7 @@ bool UEvoBottomLineWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip
 {
 	if (Species->ReadTip(ScreenPoint, OutTip, OutAnchor)) { return true; }
 	const UEvoPowerSubsystem* Powers = GetPowers();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (Powers && Simulation && IsUnder(EnergyPart, ScreenPoint))
 	{
 		OutAnchor = EnergyPart->GetCachedGeometry();

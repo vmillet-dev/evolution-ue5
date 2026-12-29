@@ -2,7 +2,7 @@
 
 #include "Narrative/EvoDirectorSubsystem.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Simulation/EvoLevelDefinition.h"
@@ -32,7 +32,7 @@ TStatId UEvoDirectorSubsystem::GetStatId() const
 void UEvoDirectorSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Simulation->IsRunning() || !Simulation->GetLevel() || Simulation->GetLevel()->bIsBackgroundLevel)
 	{
 		return;
@@ -52,7 +52,7 @@ void UEvoDirectorSubsystem::Tick(float DeltaTime)
 
 void UEvoDirectorSubsystem::Reset(const FEvoDirectorState* Saved)
 {
-	const auto* Sim = UEvoSimulationSubsystem::Get(this);
+	const auto* Sim = UEvoSimulation::Get(this);
 	if (!Sim || !Sim->GetLevel()) { return; }
 	ObservedWorld = Sim->GetWorldGeneration();
 	Signals = 0;
@@ -83,7 +83,7 @@ void UEvoDirectorSubsystem::Reset(const FEvoDirectorState* Saved)
 
 void UEvoDirectorSubsystem::Signal(FName Key, float Cooldown, FName Sign, const FText& Title, const FText& Brief, const FText& Message, int32 Cell, int32 SpeciesId)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const float Now = Simulation ? Simulation->GetSimTime() : 0.f;
 	if (const float* Last = State.LastSignal.Find(Key); Last && Now - *Last < Cooldown)
 	{
@@ -108,7 +108,7 @@ void UEvoDirectorSubsystem::Signal(FName Key, float Cooldown, FName Sign, const 
 
 void UEvoDirectorSubsystem::Analyse()
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Simulation->HasWorld())
 	{
 		return;
@@ -236,7 +236,7 @@ void UEvoDirectorSubsystem::Analyse()
 
 void UEvoDirectorSubsystem::UpdateChallenges()
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	for (auto It = State.Started.CreateIterator(); It; ++It)
 	{
 		const int32 Index = It.Key();
@@ -269,7 +269,7 @@ void UEvoDirectorSubsystem::UpdateChallenges()
 TArray<FEvoChallengeView> UEvoDirectorSubsystem::GetActiveChallenges() const
 {
 	TArray<FEvoChallengeView> Views;
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	for (const auto& Pair : State.Started)
 	{
 		if (const UEvoObjective* Objective = Challenges.IsValidIndex(Pair.Key) ? Challenges[Pair.Key].Get() : nullptr)

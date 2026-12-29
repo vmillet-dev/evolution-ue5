@@ -13,7 +13,7 @@
 #include "Simulation/EvoLevelDefinition.h"
 #include "Research/EvoResearchTree.h"
 #include "Save/EvoSaveSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
 #include "Components/SizeBox.h"
@@ -84,7 +84,7 @@ void UEvoPlanetViewWidget::NativeTick(const FGeometry& Geometry, float InDeltaTi
 void UEvoPlanetViewWidget::RunAction(FName Command, int32 Value)
 {
 	AEvoPlayerController* Controller = GetEvoController();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
 	if (!Simulation || !Saves) { return; }
 	if (Command == TEXT("Restart"))
@@ -104,7 +104,7 @@ void UEvoPlanetViewWidget::RunAction(FName Command, int32 Value)
 
 void UEvoPlanetViewWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
 	if (!Simulation || !Simulation->HasWorld() || !Saves) { return; }
 	Goals = EvoGameTell::Goals(this, *Simulation);
@@ -133,7 +133,7 @@ void UEvoPlanetViewWidget::Refresh()
 	ShowGames(*Simulation);
 }
 
-void UEvoPlanetViewWidget::ShowGoals(const UEvoSimulationSubsystem& Simulation)
+void UEvoPlanetViewWidget::ShowGoals(const UEvoSimulation& Simulation)
 {
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	const UEvoLevelDefinition* Level = Simulation.GetLevel();
@@ -188,7 +188,7 @@ void UEvoPlanetViewWidget::ShowGoals(const UEvoSimulationSubsystem& Simulation)
 	}
 }
 
-void UEvoPlanetViewWidget::ShowGames(const UEvoSimulationSubsystem& Simulation)
+void UEvoPlanetViewWidget::ShowGames(const UEvoSimulation& Simulation)
 {
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	const UEvoLevelDefinition* Level = Simulation.GetLevel();
@@ -234,7 +234,7 @@ void UEvoPlanetViewWidget::ShowGames(const UEvoSimulationSubsystem& Simulation)
 
 bool UEvoPlanetViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld() || !Games.IsValidIndex(Chosen)) { return false; }
 	auto Under = [&](const UWidget* Widget) { if (!Widget || !Widget->IsVisible() || !IsUnder(Widget, ScreenPoint)) { return false; } OutAnchor = Widget->GetCachedGeometry(); return true; };
 	if (Under(ModelButton))

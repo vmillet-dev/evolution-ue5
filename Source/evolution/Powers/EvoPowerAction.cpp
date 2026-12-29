@@ -5,7 +5,7 @@
 #include "Powers/EvoPowerWords.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Powers/EvoPowerDefinition.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Simulation/EvoSpeciesArchetype.h"
 
@@ -214,7 +214,7 @@ void UEvoAction_SeaLevel::Apply_Implementation(const FEvoPowerContext& Context) 
 void UEvoAction_SeaLevel::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
 	if (!Context.Powers) { return; }
-	const UEvoSimulationSubsystem* Sim = Context.Simulation;
+	const UEvoSimulation* Sim = Context.Simulation;
 	TArray<float> Heights;
 	Sim->ComputeSeaLevel(Context.Powers->GetSeaTarget(), Heights);
 	TArray<int32> All;
@@ -339,7 +339,7 @@ bool UEvoAction_IntroduceSpecies::CanApply_Implementation(const FEvoPowerContext
 
 void UEvoAction_IntroduceSpecies::Apply_Implementation(const FEvoPowerContext& Context) const
 {
-	UEvoSimulationSubsystem* Simulation = Context.Simulation;
+	UEvoSimulation* Simulation = Context.Simulation;
 	const int32 ArchetypeIndex = FMath::Max(0, Simulation->FindArchetype(Archetype));
 	FEvoGenome Founder = bUseArchetypeFounder ? Simulation->MakeFounderGenome(ArchetypeIndex) : FounderGenome;
 	if (!bUseArchetypeFounder)

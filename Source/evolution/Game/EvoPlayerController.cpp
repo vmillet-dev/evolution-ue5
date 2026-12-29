@@ -15,6 +15,7 @@
 #include "Planet/EvoLensSet.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Simulation/EvoLevelDefinition.h"
@@ -91,7 +92,7 @@ void AEvoPlayerController::BeginPlay()
 	{
 		Journal->OnEntryAdded.AddDynamic(this, &ThisClass::HandleJournalEntry);
 	}
-	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
+	if (UEvoSimulation* Simulation = UEvoSimulation::Get(this))
 	{
 		Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandleSimulationStarted);
 	}
@@ -107,7 +108,11 @@ void AEvoPlayerController::ApplyOptions()
 		OwnContext = EvoKeys::MakeContext(this, *InputConfig);
 		Subsystem->AddMappingContext(OwnContext, InputConfig->MappingPriority);
 	}
-	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this)) { Simulation->SetFrameGoal(UEvoOptions::GetTargetFrames(Simulation->GetConfig() ? Simulation->GetConfig()->TargetFrameRate : 0.f)); }
+	if (UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this))
+	{
+		const UEvoSimulationConfig* Config = Clock->GetSimulation()->GetConfig();
+		Clock->SetFrameGoal(UEvoOptions::GetTargetFrames(Config ? Config->TargetFrameRate : 0.f));
+	}
 }
 
 void AEvoPlayerController::TurnAtEdges(float DeltaTime)
@@ -143,7 +148,7 @@ void AEvoPlayerController::HandleSimulationStarted()
 	PendingConfirmCell = PlacedCell = HoveredCell = LastClickCell = LastStrokeCell = INDEX_NONE;
 	StatusMessage = FText::GetEmpty();
 	int32 Shown = 0, Most = 0;
-	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
+	if (const UEvoSimulation* Simulation = UEvoSimulation::Get(this))
 	{
 		for (const FEvoSpecies& S : Simulation->GetAllSpecies())
 		{
@@ -345,7 +350,7 @@ void AEvoPlayerController::SelectPower(int32 Index)
 void AEvoPlayerController::UpdateLens()
 {
 	const UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Powers || !Simulation || !Simulation->HasWorld() || (LensTool == SelectedPowerIndex && LensSettings == Powers->GetSettingsVersion())) { return; }
 	const bool bOtherTool = LensTool != SelectedPowerIndex;
 	LensTool = SelectedPowerIndex;
@@ -403,7 +408,7 @@ void AEvoPlayerController::ApplySelectedPower()
 
 void AEvoPlayerController::ContinueStroke()
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const UEvoPowerDefinition* Power = GetSelectedPower();
 	if (!Power || !Power->UsesSharedBrush() || HoveredCell == INDEX_NONE || HoveredCell == LastStrokeCell || LastStrokeCell == INDEX_NONE || !Simulation)
 	{
@@ -436,7 +441,7 @@ void AEvoPlayerController::ContinueStroke()
 void AEvoPlayerController::RefreshStakes()
 {
 	UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const UEvoPowerDefinition* Power = GetSelectedPower();
 	int32 Cell = GetAimCell();
 	const bool bGlobal = Power && Power->IsGlobalTool();
@@ -530,7 +535,7 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 		if (!GetSelectedPower() && HUDWidget && !HUDWidget->BlocksPlanetInput()) { Leave(); }
 		return;
 	}
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(this);
 	if (!Simulation || !Simulation->HasWorld() || !Powers)
 	{
@@ -699,25 +704,25 @@ void AEvoPlayerController::HandleCancel(const FInputActionValue& Value)
 
 void AEvoPlayerController::HandleTogglePause(const FInputActionValue& Value)
 {
-	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
+	if (UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this))
 	{
-		Simulation->TogglePause();
+		Clock->TogglePause();
 	}
 }
 
 void AEvoPlayerController::HandleSpeedUp(const FInputActionValue& Value)
 {
-	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
+	if (UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this))
 	{
-		Simulation->IncreaseSpeed();
+		Clock->IncreaseSpeed();
 	}
 }
 
 void AEvoPlayerController::HandleSpeedDown(const FInputActionValue& Value)
 {
-	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
+	if (UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this))
 	{
-		Simulation->DecreaseSpeed();
+		Clock->DecreaseSpeed();
 	}
 }
 
@@ -784,7 +789,7 @@ void AEvoPlayerController::HandlePowerSlot(int32 Slot)
 
 void AEvoPlayerController::HandleJournalEntry(const FEvoJournalEntry& Entry)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const bool bBackground = Simulation && Simulation->GetLevel() && Simulation->GetLevel()->bIsBackgroundLevel;
 	const bool bAutoPause = UEvoOptions::Values().bStopTime;
 	FEvoEvent Event;
@@ -797,10 +802,7 @@ void AEvoPlayerController::HandleJournalEntry(const FEvoJournalEntry& Entry)
 	}
 	if (Entry.bMajor && bAutoPause && !bBackground)
 	{
-		if (UEvoSimulationSubsystem* MutableSimulation = UEvoSimulationSubsystem::Get(this))
-		{
-			MutableSimulation->SetTimeSpeed(EEvoTimeSpeed::Paused);
-		}
+		if (UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this)) { Clock->SetTimeSpeed(EEvoTimeSpeed::Paused); }
 	}
 }
 
@@ -815,7 +817,7 @@ void AEvoPlayerController::SetHeatmap(int32 LayerIndex)
 void AEvoPlayerController::CycleHeatmap()
 {
 	// In the order of the tray of the lenses.
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (Simulation && Simulation->HasWorld()) { SetHeatmap(UEvoLensSet::Get().GetNext(Simulation->GetHeatmapLayers(), GetHeatmap())); }
 }
 
@@ -856,7 +858,7 @@ void AEvoPlayerController::FollowCreature(int32 CreatureId)
 
 void AEvoPlayerController::SelectCreature(int32 CreatureId)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const FEvoCreature* Creature = Simulation ? Simulation->FindCreature(CreatureId) : nullptr;
 	SelectedCreature = Creature ? CreatureId : INDEX_NONE;
 	// The camera never stays tied to an animal whose card is closed.

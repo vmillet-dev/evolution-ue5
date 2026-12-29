@@ -12,7 +12,7 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "UI/EvoPortraitSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 
 #define LOCTEXT_NAMESPACE "EvoSpecies"
 
@@ -21,7 +21,7 @@ namespace
 	FText Percent(float Value) { return FText::AsPercent(FMath::Clamp(Value, 0.f, 9.99f)); }
 
 	/** Hunters within two cells of one of them: how many, and of which species most are. */
-	int32 CountHunters(const UEvoSimulationSubsystem& Simulation, int32 SpeciesId, int32& OutSpecies)
+	int32 CountHunters(const UEvoSimulation& Simulation, int32 SpeciesId, int32& OutSpecies)
 	{
 		const FEvoHexGrid& Grid = Simulation.GetGrid();
 		TArray<bool> Around;
@@ -48,14 +48,14 @@ namespace
 	}
 }
 
-const FEvoSpecies* EvoSpeciesTell::First(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& Species)
+const FEvoSpecies* EvoSpeciesTell::First(const UEvoSimulation& Simulation, const FEvoSpecies& Species)
 {
 	const TArray<int32> Line = Simulation.GetSpeciesAncestry(Species.Id);
 	const FEvoSpecies* Root = Line.IsEmpty() ? nullptr : Simulation.FindSpecies(Line.Last());
 	return Root ? Root : &Species;
 }
 
-FText EvoSpeciesTell::Origin(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& S)
+FText EvoSpeciesTell::Origin(const UEvoSimulation& Simulation, const FEvoSpecies& S)
 {
 	const FEvoSpecies* Parent = Simulation.FindSpecies(S.ParentSpeciesId);
 	// Where: the event of its birth, when the history still has it.
@@ -70,7 +70,7 @@ FText EvoSpeciesTell::Origin(const UEvoSimulationSubsystem& Simulation, const FE
 	return FText::Format(LOCTEXT("OriginGone", "{0} The last one died in {1}."), Came, EvoTell::When(Simulation, S.ExtinctTime, INDEX_NONE));
 }
 
-TArray<FEvoWeight> EvoSpeciesTell::Weights(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& S)
+TArray<FEvoWeight> EvoSpeciesTell::Weights(const UEvoSimulation& Simulation, const FEvoSpecies& S)
 {
 	TArray<FEvoWeight> Out;
 	const FEvoSelectionReport& Report = S.SelectionReport;
@@ -159,7 +159,7 @@ TArray<FEvoWeight> EvoSpeciesTell::Weights(const UEvoSimulationSubsystem& Simula
 	return Out;
 }
 
-TArray<FEvoMealShare> EvoSpeciesTell::Meals(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& S)
+TArray<FEvoMealShare> EvoSpeciesTell::Meals(const UEvoSimulation& Simulation, const FEvoSpecies& S)
 {
 	TArray<FEvoMealShare> Out;
 	const FEvoSelectionReport& Report = S.SelectionReport;
@@ -192,7 +192,7 @@ FEvoGenome EvoSpeciesTell::MeanBody(const FEvoSpecies& S)
 
 // ------------------------------------------------------------------------------------------------ Along time
 
-TArray<FVector2f> EvoSpeciesTell::Curve(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& S, int32 Gene)
+TArray<FVector2f> EvoSpeciesTell::Curve(const UEvoSimulation& Simulation, const FEvoSpecies& S, int32 Gene)
 {
 	// Every species keeps its curve from its first day on, at a step that doubles when it grows long: its ends say where each point is.
 	TArray<FVector2f> Out;
@@ -211,10 +211,10 @@ TArray<FVector2f> EvoSpeciesTell::Curve(const UEvoSimulationSubsystem& Simulatio
 namespace
 {
 	/** 0 spring, 1 summer, 2 autumn, 3 winter: a season is centred on its peak, and the two sides of the planet are half a year apart. */
-	int32 SeasonAt(const UEvoSimulationSubsystem& Simulation, float Time, bool bSouth) { return FMath::Clamp(FMath::FloorToInt32(FMath::Frac(Simulation.GetYearPhase(Simulation.GetStepAt(Time)) + (bSouth ? 0.625f : 0.125f)) * 4.f), 0, 3); }
+	int32 SeasonAt(const UEvoSimulation& Simulation, float Time, bool bSouth) { return FMath::Clamp(FMath::FloorToInt32(FMath::Frac(Simulation.GetYearPhase(Simulation.GetStepAt(Time)) + (bSouth ? 0.625f : 0.125f)) * 4.f), 0, 3); }
 }
 
-TArray<FEvoTimeTick> EvoSpeciesTell::Years(const UEvoSimulationSubsystem& Simulation, float From, float To, int32 Most, int32 SeasonCell)
+TArray<FEvoTimeTick> EvoSpeciesTell::Years(const UEvoSimulation& Simulation, float From, float To, int32 Most, int32 SeasonCell)
 {
 	TArray<FEvoTimeTick> All;
 	auto YearAt = [&Simulation](float Time) { return Simulation.GetYearAt(Simulation.GetStepAt(Time)); };
@@ -260,7 +260,7 @@ TArray<FEvoTimeTick> EvoSpeciesTell::Years(const UEvoSimulationSubsystem& Simula
 	return All;
 }
 
-FText EvoSpeciesTell::LongAgo(const UEvoSimulationSubsystem& Simulation, float Time)
+FText EvoSpeciesTell::LongAgo(const UEvoSimulation& Simulation, float Time)
 {
 	const float Years = FMath::Max(0.f, Simulation.GetSimTime() - Time) / FMath::Max(Simulation.GetYearSeconds(), 1.f);
 	if (Years >= 0.875f && Years < 1.5f) { return LOCTEXT("YearAgo", "A year ago"); }
@@ -270,7 +270,7 @@ FText EvoSpeciesTell::LongAgo(const UEvoSimulationSubsystem& Simulation, float T
 
 // ------------------------------------------------------------------------------------------------ Its place in the tree
 
-void EvoSpeciesTell::Split(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& S, FText& Title, FText& Line)
+void EvoSpeciesTell::Split(const UEvoSimulation& Simulation, const FEvoSpecies& S, FText& Title, FText& Line)
 {
 	Title = Line = FText::GetEmpty();
 	const FEvoEvent* Birth = Simulation.GetEvents().FindByPredicate([&S](const FEvoEvent& Event) { return Event.Type == EEvoEventType::Speciation && Event.GetSpecies(EEvoEventRole::Subject) == S.Id; });
@@ -297,7 +297,7 @@ void EvoSpeciesTell::Split(const UEvoSimulationSubsystem& Simulation, const FEvo
 	}
 }
 
-FText EvoSpeciesTell::End(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& S)
+FText EvoSpeciesTell::End(const UEvoSimulation& Simulation, const FEvoSpecies& S)
 {
 	if (!S.bExtinct) { return FText::GetEmpty(); }
 	// What killed the most of them besides old age, unless the end itself was recorded with its cause.
@@ -327,7 +327,7 @@ FText EvoSpeciesTell::End(const UEvoSimulationSubsystem& Simulation, const FEvoS
 	return Name.IsEmpty() ? LOCTEXT("EndUnknown", "died out") : FText::Format(LOCTEXT("EndBy", "ended by {0}"), Name);
 }
 
-FText EvoSpeciesTell::Story(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& S, bool bChanged)
+FText EvoSpeciesTell::Story(const UEvoSimulation& Simulation, const FEvoSpecies& S, bool bChanged)
 {
 	const FEvoSpecies* Mother = Simulation.FindSpecies(S.ParentSpeciesId);
 	const FEvoSpecies& Root = *First(Simulation, S);
@@ -350,7 +350,7 @@ FText EvoSpeciesTell::Story(const UEvoSimulationSubsystem& Simulation, const FEv
 	return bChanged ? How(LOCTEXT("StoryChanged", "How the {0} have changed")) : How(LOCTEXT("StorySame", "The {0} have hardly changed"));
 }
 
-TArray<FText> EvoSpeciesTell::Steps(const UEvoSimulationSubsystem& Simulation, int32 Archetype, const FEvoGenome& Before, const FEvoGenome& After)
+TArray<FText> EvoSpeciesTell::Steps(const UEvoSimulation& Simulation, int32 Archetype, const FEvoGenome& Before, const FEvoGenome& After)
 {
 	TArray<FText> Out;
 	for (const FEvoAsset& One : EvoTraitWords::Compare(Simulation, After, Before, 2)) { Out.Add(EvoTell::Small(One.Name)); }
@@ -362,7 +362,7 @@ TArray<FText> EvoSpeciesTell::Steps(const UEvoSimulationSubsystem& Simulation, i
 	return Out;
 }
 
-TArray<FEvoMoment> EvoSpeciesTell::Moments(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& S, float From, float To)
+TArray<FEvoMoment> EvoSpeciesTell::Moments(const UEvoSimulation& Simulation, const FEvoSpecies& S, float From, float To)
 {
 	using namespace EvoJournalWords;
 	struct FFound { FEvoMoment Moment; int32 Kind; };
@@ -448,7 +448,7 @@ FText EvoSpeciesTell::HeroRecord(const FEvoSpecimenRecord& Hero)
 	}
 }
 
-FText EvoSpeciesTell::State(const UEvoSimulationSubsystem& Simulation, const FEvoSpeciesReading& Reading)
+FText EvoSpeciesTell::State(const UEvoSimulation& Simulation, const FEvoSpeciesReading& Reading)
 {
 	const FEvoSpecies* Species = Simulation.FindSpecies(Reading.SpeciesId);
 	if (!Species) { return FText::GetEmpty(); }

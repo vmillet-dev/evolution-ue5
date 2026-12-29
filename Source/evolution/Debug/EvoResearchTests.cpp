@@ -10,6 +10,8 @@
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationCVars.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -21,7 +23,7 @@ namespace EvoResearchTests
 	struct FRig
 	{
 		UWorld* World = nullptr;
-		UEvoSimulationSubsystem* Sim = nullptr;
+		UEvoSimulation* Sim = nullptr;
 		UEvoPowerSubsystem* Powers = nullptr;
 		UEvoLevelDefinition* Level = nullptr;
 		const UEvoResearchTree* Tree = nullptr;
@@ -43,7 +45,7 @@ namespace EvoResearchTests
 			EvoCVars::FreeEvolution->Set(0, ECVF_SetByConsole);
 			Sim->StartNewGame(Level, Seed);
 			Powers->InitializeForLevel(Level);
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 			EvoCVars::FreeEvolution->Set(Previous, ECVF_SetByConsole);
 		}
 		/** Nodes the player could choose with one more choice. */
@@ -61,7 +63,7 @@ namespace EvoResearchTests
 		const UEvoGenomeConfig* Genome = R.Sim->GetGenomeConfig();
 		R.Check(R.Sim->IsResearchActive(), TEXT("no research in this game"));
 		const FEvoGenome Founder = R.Sim->GetAllSpecies()[0].FounderGenome;
-		R.Sim->RunHeadless(420.f);
+		R.Sim->RunFor(420.f);
 		int32 Moved = 0, Locked = 0;
 		for (int32 G = 0; G < Genome->NumGenes(); ++G)
 		{
@@ -99,9 +101,9 @@ namespace EvoResearchTests
 		for (const FEvoCreature& C : R.Sim->GetCreatures()) { Before.Add(C.Genome); }
 		const int32 Room = R.Sim->GetCapacity();
 		// Milestones the herd reached meanwhile (forty inhabitants...) earned choices: spent first, so that none is left.
-		R.Sim->DevGrantChoices(-R.Sim->GetResearch().Choices);
+		FEvoSimulationLab(*R.Sim).GrantChoices(-R.Sim->GetResearch().Choices);
 		R.Check(!R.Sim->ChooseNode(TEXT("Seeds")), TEXT("a node was chosen without a choice"));
-		R.Sim->DevGrantChoices(2);
+		FEvoSimulationLab(*R.Sim).GrantChoices(2);
 		R.Check(!R.Sim->ChooseNode(TEXT("Cactus")), TEXT("a node was chosen before the one it needs"));
 		R.Check(R.Sim->ChooseNode(TEXT("Seeds")) && R.Sim->ChooseNode(TEXT("Cactus")), TEXT("a ready node was refused"));
 		bool bSame = Before.Num() == R.Sim->GetCreatures().Num();
@@ -121,7 +123,7 @@ namespace EvoResearchTests
 			if (I < 20) { R.Check(!bLocked, TEXT("a tool of the first twenty is locked")); }
 		}
 		R.Check(Waiting > 3, TEXT("nothing left to open"));
-		R.Sim->RunHeadless(420.f);
+		R.Sim->RunFor(420.f);
 		for (const FEvoTraitSpread& T : R.Sim->GetResearch().Traits)
 		{
 			R.Check(T.Births >= T.Inherited && (T.AppearedTime < 0.f || (T.AppearedTime >= T.UnlockedTime && T.Births > 0)), FString::Printf(TEXT("%s: inconsistent diffusion"), *T.Trait.ToString()));
@@ -145,7 +147,7 @@ namespace EvoResearchTests
 			const int32 Id = S == 0 ? 0 : R.Sim->CreateSpecies(FText::GetEmpty(), Founder);
 			for (int32 Left = Members; Left > 0; Left -= 10) { R.Sim->SpawnCreatures(Id, Founder, Places[(S * 97 + Left * 7) % Places.Num()], FMath::Min(10, Left), 2.f); }
 		}
-		if (bNatives) { R.Sim->DevMakeNatives(); }
+		if (bNatives) { FEvoSimulationLab(*R.Sim).MakeNatives(); }
 	}
 
 	static void Planets(FRig& R)
@@ -162,7 +164,7 @@ namespace EvoResearchTests
 		};
 		// A release alone, however large, reaches nothing.
 		Populate(R, 4, 80, false);
-		R.Sim->RunHeadless(62.f);
+		R.Sim->RunFor(62.f);
 		R.Check(R.Sim->GetResearch().Milestones.IsEmpty(), FString::Printf(TEXT("a release reached %d milestones"), R.Sim->GetResearch().Milestones.Num()));
 		// One crowded species, several small ones, then both.
 		int32 Found[3][3] = {};
@@ -170,7 +172,7 @@ namespace EvoResearchTests
 		for (int32 I = 0; I < 3; ++I)
 		{
 			Populate(R, Cases[I].X, Cases[I].Y, true);
-			R.Sim->RunHeadless(62.f);
+			R.Sim->RunFor(62.f);
 			for (int32 Kind = 0; Kind < 3; ++Kind) { Found[I][Kind] = Reached(Kind); }
 			UE_LOG(LogEvolution, Display, TEXT("  %d species of %d: %d individual, %d species, %d combined milestones (%d alive)"), Cases[I].X, Cases[I].Y, Found[I][0], Found[I][1], Found[I][2], R.Sim->GetTotalPopulation());
 		}
@@ -185,13 +187,13 @@ namespace EvoResearchTests
 		UEvoSaveSubsystem* Saves = R.World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>();
 		const uint32 Sum = R.Sim->ComputeStateChecksum();
 		R.Check(Saves->SaveWorldToSlot(R.World, TEXT("EvoEditTest")) && Saves->LoadWorldFromSlot(R.World, TEXT("EvoEditTest")), TEXT("save or load"));
-		R.Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(R.Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		R.Check(R.Sim->GetResearch().Nodes == Order && R.Sim->GetResearch().Choices == Choices - 2 && R.Sim->ComputeStateChecksum() == Sum, TEXT("the research changed after loading"));
 		TArray<int32> All;
 		TArray<float> Weights;
 		for (int32 Cell = 0; Cell < R.Sim->GetNumCells(); ++Cell) { All.Add(Cell); Weights.Add(1.f); }
 		R.Sim->KillCreaturesInArea(All, Weights, 0.97f, EEvoDeathCause::Catastrophe);
-		R.Sim->RunHeadless(5.f);
+		R.Sim->RunFor(5.f);
 		// The deaths may open a node of their own (manna): those already acquired must all still be there, in order.
 		TArray<FName> Kept = R.Sim->GetResearch().Nodes;
 		Kept.SetNum(FMath::Min(Kept.Num(), Order.Num()));
@@ -210,8 +212,8 @@ namespace EvoResearchTests
 			const bool bReverse = Play == 1;
 			for (int32 Turn = 0; Turn < 6; ++Turn)
 			{
-				R.Sim->RunHeadless(60.f);
-				R.Sim->DevGrantChoices(1);
+				R.Sim->RunFor(60.f);
+				FEvoSimulationLab(*R.Sim).GrantChoices(1);
 				const TArray<const FEvoResearchNode*> Open = R.Open();
 				if (Open.IsEmpty()) { continue; }
 				TSet<EEvoResearchNature> Natures;
@@ -219,7 +221,7 @@ namespace EvoResearchTests
 				R.Check(Natures.Num() >= 2, FString::Printf(TEXT("choice %d offers a single nature"), Turn));
 				R.Sim->ChooseNode((bReverse ? Open.Last() : Open[0])->Id);
 			}
-			R.Sim->RunHeadless(120.f);
+			R.Sim->RunFor(120.f);
 			Sums[Play] = R.Sim->ComputeStateChecksum();
 			FString Path;
 			for (const FName Id : R.Sim->GetResearch().Nodes) { Path += Id.ToString() + TEXT(" "); }
@@ -231,7 +233,7 @@ namespace EvoResearchTests
 		R.Start(1000);
 		for (int32 Turn = 0; Turn < R.Tree->Nodes.Num(); ++Turn)
 		{
-			R.Sim->DevGrantChoices(1);
+			FEvoSimulationLab(*R.Sim).GrantChoices(1);
 			const TArray<const FEvoResearchNode*> Open = R.Open();
 			if (Open.IsEmpty()) { break; }
 			R.Sim->ChooseNode(Open[0]->Id);
@@ -265,7 +267,7 @@ namespace EvoResearchTests
 		{
 			FRig R;
 			R.World = World;
-			R.Sim = UEvoSimulationSubsystem::Get(World);
+			R.Sim = UEvoSimulation::Get(World);
 			R.Powers = UEvoPowerSubsystem::Get(World);
 			R.Level = R.Sim ? R.Sim->GetLevel() : nullptr;
 			R.Tree = R.Level ? R.Level->ResearchTree.Get() : nullptr;
@@ -287,14 +289,14 @@ namespace EvoResearchTests
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			FRig R;
-			R.Sim = UEvoSimulationSubsystem::Get(World);
+			R.Sim = UEvoSimulation::Get(World);
 			R.Level = R.Sim ? R.Sim->GetLevel() : nullptr;
 			R.Tree = R.Level ? R.Level->ResearchTree.Get() : nullptr;
 			if (!R.Tree || !R.Sim->IsResearchActive()) { return; }
 			const int32 Keep = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 0;
 			for (float Left = Args.IsEmpty() ? 600.f : FCString::Atof(*Args[0]); Left > 0.f; Left -= 30.f)
 			{
-				R.Sim->RunHeadless(30.f);
+				R.Sim->RunFor(30.f);
 				while (R.Sim->GetResearch().Choices > Keep)
 				{
 					const TArray<const FEvoResearchNode*> Open = R.Open();
@@ -313,7 +315,7 @@ namespace EvoResearchTests
 	{
 		FRig R;
 		R.World = World;
-		R.Sim = UEvoSimulationSubsystem::Get(World);
+		R.Sim = UEvoSimulation::Get(World);
 		R.Powers = UEvoPowerSubsystem::Get(World);
 		R.Level = R.Sim ? R.Sim->GetLevel() : nullptr;
 		R.Tree = R.Level ? R.Level->ResearchTree.Get() : nullptr;
@@ -382,7 +384,7 @@ namespace EvoResearchTests
 						for (int32 I = 0; I < 5; ++I) { Use(Tool->GetName(), Best[I * 7]); Use(Tool->GetName(), Best[I * 7]); }
 					}
 				}
-				R.Sim->RunHeadless(60.f);
+				R.Sim->RunFor(60.f);
 				if (Minute % 5 == 4) { Curve += FString::Printf(TEXT("%d/%d "), R.Sim->GetTotalPopulation(), R.Sim->GetCensus().CountedSpecies); }
 			}
 			const FEvoResearchState& State = R.Sim->GetResearch();

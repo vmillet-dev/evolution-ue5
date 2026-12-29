@@ -2,7 +2,7 @@
 // a weather tendency and a painted ground. The player changes the milieu the living read, never a lineage. Untouched levers
 // leave a game exactly as before them (checksum, bench, print of the models of planets).
 
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoHexGrid.h"
 
@@ -36,41 +36,41 @@ namespace EvoLeversPrivate
 
 // ------------------------------------------------------------------------------------------------ Sky and calendar
 
-float UEvoSimulationSubsystem::GetSeasonTilt() const
+float UEvoSimulation::GetSeasonTilt() const
 {
 	return SkyLevers.SeasonTilt >= 0.f ? SkyLevers.SeasonTilt : (Config ? Config->Fields.Calendar.SeasonTilt : 0.f);
 }
 
-float UEvoSimulationSubsystem::GetDaySeconds() const
+float UEvoSimulation::GetDaySeconds() const
 {
 	return SkyLevers.DaySeconds > 0.f ? SkyLevers.DaySeconds : (Config ? Config->DaySeconds : 300.f);
 }
 
-float UEvoSimulationSubsystem::GetYearSeconds() const
+float UEvoSimulation::GetYearSeconds() const
 {
 	return SkyLevers.YearSeconds > 0.f ? SkyLevers.YearSeconds : (Config ? Config->Fields.Calendar.YearSeconds : 1800.f);
 }
 
-int64 UEvoSimulationSubsystem::GetStepAt(float Time) const { return Config ? FMath::RoundToInt64(double(FMath::Max(Time, 0.f)) / Config->GetStepDuration()) : 0; }
+int64 UEvoSimulation::GetStepAt(float Time) const { return Config ? FMath::RoundToInt64(double(FMath::Max(Time, 0.f)) / Config->GetStepDuration()) : 0; }
 
-double UEvoSimulationSubsystem::GetYears(int64 Step) const
+double UEvoSimulation::GetYears(int64 Step) const
 {
 	return GetFieldTime(Step) / FMath::Max(60.f, GetYearSeconds()) + SkyLevers.YearShift;
 }
 
-float UEvoSimulationSubsystem::GetYearPhase(int64 Step) const
+float UEvoSimulation::GetYearPhase(int64 Step) const
 {
 	return static_cast<float>(FMath::Frac(GetYears(Step)));
 }
 
-float UEvoSimulationSubsystem::GetSeasonGrowth(float Side, float YearPhase, float Tilt) const
+float UEvoSimulation::GetSeasonGrowth(float Side, float YearPhase, float Tilt) const
 {
 	if (!Config) { return 1.f; }
 	const FEvoCalendarSettings& Calendar = Config->Fields.Calendar;
 	return FMath::Max(0.05f, 1.f + Calendar.GrowthSwing * Side * FMath::Sin(2.f * UE_PI * YearPhase) * Tilt / FMath::Max(1.f, Calendar.ReferenceTilt));
 }
 
-void UEvoSimulationSubsystem::SetSky(float SeasonTilt, float DaySeconds, float YearSeconds)
+void UEvoSimulation::SetSky(float SeasonTilt, float DaySeconds, float YearSeconds)
 {
 	if (!Config) { return; }
 	// The sun and the year stay where they are: angle = 35 + 360 t / day + shift, phase = t / year + shift, the same just
@@ -103,7 +103,7 @@ void UEvoSimulationSubsystem::SetSky(float SeasonTilt, float DaySeconds, float Y
 
 // ------------------------------------------------------------------------------------------------ Brushes
 
-void UEvoSimulationSubsystem::SetWindTowards(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Target, float Share)
+void UEvoSimulation::SetWindTowards(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Target, float Share)
 {
 	using namespace EvoLeversPrivate;
 	if (!Grid.IsValid()) { return; }
@@ -118,7 +118,7 @@ void UEvoSimulationSubsystem::SetWindTowards(TConstArrayView<int32> Cells, TCons
 	ComputeAmbientNoise();
 }
 
-void UEvoSimulationSubsystem::SetWeatherTowards(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Target, float Share)
+void UEvoSimulation::SetWeatherTowards(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Target, float Share)
 {
 	using namespace EvoLeversPrivate;
 	if (!Grid.IsValid()) { return; }
@@ -132,14 +132,14 @@ void UEvoSimulationSubsystem::SetWeatherTowards(TConstArrayView<int32> Cells, TC
 	ComputeAmbientNoise();
 }
 
-int32 UEvoSimulationSubsystem::FindSubstrateKind(FName Id) const
+int32 UEvoSimulation::FindSubstrateKind(FName Id) const
 {
 	if (!Config || Id.IsNone()) { return INDEX_NONE; }
 	const int32 Kind = Config->Fields.Substrate.Kinds.IndexOfByPredicate([Id](const FEvoSubstrateKind& K) { return K.Id == Id; });
 	return Kind != INDEX_NONE && Kind < FMath::Min(Config->Fields.Substrate.Kinds.Num(), FEvoWorldFields::MaxSubstrates) ? Kind : INDEX_NONE;
 }
 
-void UEvoSimulationSubsystem::PaintGround(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, int32 Kind, float Amount, float Share)
+void UEvoSimulation::PaintGround(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, int32 Kind, float Amount, float Share)
 {
 	using namespace EvoLeversPrivate;
 	const int32 K = WorldFields.Substrate.Num();
@@ -188,7 +188,7 @@ void UEvoSimulationSubsystem::PaintGround(TConstArrayView<int32> Cells, TConstAr
 
 // ------------------------------------------------------------------------------------------------ Saves and models
 
-void UEvoSimulationSubsystem::CaptureCellLevers(TArray<FEvoModelLayer>& Out) const
+void UEvoSimulation::CaptureCellLevers(TArray<FEvoModelLayer>& Out) const
 {
 	using namespace EvoLeversPrivate;
 	Out.Reset();
@@ -206,7 +206,7 @@ void UEvoSimulationSubsystem::CaptureCellLevers(TArray<FEvoModelLayer>& Out) con
 	for (int32 K = 0; K < FMath::Min(GroundPaint.Num(), Kinds.Num()); ++K) { Add(FName(*(GroundPrefix + Kinds[K].Id.ToString())), GroundPaint[K]); }
 }
 
-void UEvoSimulationSubsystem::RestoreCellLevers(const TArray<FEvoModelLayer>& In)
+void UEvoSimulation::RestoreCellLevers(const TArray<FEvoModelLayer>& In)
 {
 	using namespace EvoLeversPrivate;
 	WindSetting.Reset();

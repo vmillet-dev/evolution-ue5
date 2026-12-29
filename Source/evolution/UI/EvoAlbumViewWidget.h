@@ -40,7 +40,7 @@ public:
 	int32 GetNumPages() const;
 
 	/** Is that animal still the one of this number here? A world taken back to an earlier day gives the same numbers to others. */
-	static bool IsKnown(const UEvoSimulationSubsystem& Simulation, const FEvoPhotoCard& Card);
+	static bool IsKnown(const UEvoSimulation& Simulation, const FEvoPhotoCard& Card);
 	/** The last photographs of an animal of this world, in the order of its life. */
 	static TArray<int32> FindOf(const UWidget& Context, int32 Creature, int32 Most);
 	/** Fills a rectangle of that shape (width over height) with a picture: what is too much is left out, on both sides. */

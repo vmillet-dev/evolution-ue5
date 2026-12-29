@@ -2,7 +2,7 @@
 
 #include "UI/EvoHerdSubsystem.h"
 #include "Simulation/EvoHexGrid.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Engine/World.h"
 
 UEvoHerdSubsystem* UEvoHerdSubsystem::Get(const UObject* WorldContextObject)
@@ -14,7 +14,7 @@ UEvoHerdSubsystem* UEvoHerdSubsystem::Get(const UObject* WorldContextObject)
 void UEvoHerdSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
-	if (auto* Simulation = InWorld.GetSubsystem<UEvoSimulationSubsystem>()) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::Clear); }
+	if (auto* Simulation = UEvoSimulation::Get(&InWorld)) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::Clear); }
 }
 
 TConstArrayView<FEvoHerd> UEvoHerdSubsystem::GetHerds(int32 SpeciesId) const
@@ -26,7 +26,7 @@ TConstArrayView<FEvoHerd> UEvoHerdSubsystem::GetHerds(int32 SpeciesId) const
 void UEvoHerdSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Simulation->HasWorld()) { return; }
 	const TArray<FEvoSpecies>& Species = Simulation->GetAllSpecies();
 	// The next living species after the one of the previous frame; those that died out are forgotten on the way.
@@ -41,7 +41,7 @@ void UEvoHerdSubsystem::Tick(float DeltaTime)
 void UEvoHerdSubsystem::Group(int32 SpeciesId)
 {
 	const double Start = FPlatformTime::Seconds();
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const FEvoHexGrid& Grid = Simulation->GetGrid();
 	CellCounts.SetNumZeroed(Grid.Num());
 	Occupied.Reset();

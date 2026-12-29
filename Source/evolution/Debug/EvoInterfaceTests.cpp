@@ -55,6 +55,8 @@
 #include "UI/EvoTrack.h"
 #include "Research/EvoResearchTree.h"
 #include "Save/EvoPlanetSubsystem.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoHUDWidget.h"
@@ -107,7 +109,7 @@ namespace EvoInterfaceTests
 	static int32 Destination = INDEX_NONE;
 
 	/** An event as the simulation writes them, about its most numerous species: for the checks of the news. Nothing is recorded in the history. */
-	static FEvoEvent MakeEvent(const UEvoSimulationSubsystem& Sim, EEvoEventType Type, EEvoEventImportance Importance)
+	static FEvoEvent MakeEvent(const UEvoSimulation& Sim, EEvoEventType Type, EEvoEventImportance Importance)
 	{
 		FEvoEvent Out;
 		Out.Type = Type;
@@ -184,11 +186,11 @@ namespace EvoInterfaceTests
 	static FState Read(const AEvoPlayerController& Player)
 	{
 		FState Out;
-		if (const auto* Sim = UEvoSimulationSubsystem::Get(&Player))
+		if (const auto* Sim = UEvoSimulation::Get(&Player))
 		{
 			Out.Step = Sim->GetStepCount();
 			Out.SimTime = Sim->GetSimTime();
-			Out.Speed = Sim->GetTimeSpeed();
+			Out.Speed = UEvoSimulationSubsystem::Get(Sim)->GetTimeSpeed();
 		}
 		if (const auto* Portraits = UEvoPortraitSubsystem::Get(&Player)) { Out.Pictures = Portraits->GetPicturesTaken(); }
 		if (const auto* Powers = UEvoPowerSubsystem::Get(&Player)) { Out.Undo = Powers->GetUndoCount(); }
@@ -290,7 +292,7 @@ namespace EvoInterfaceTests
 	{
 		const FString Mode = Args.IsEmpty() ? FString() : Args[0];
 		auto* Player = Cast<AEvoPlayerController>(Hud.GetOwningPlayer());
-		auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
+		auto* Sim = UEvoSimulation::Get(&Hud);
 		if (!Player || !Sim) { return false; }
 		FString Why;
 		if (Mode == TEXT("frozen"))
@@ -312,7 +314,7 @@ namespace EvoInterfaceTests
 		}
 		else if (Mode == TEXT("speed"))
 		{
-			Why = Sim->GetTimeSpeed() == Recorded.Speed ? TEXT("") : TEXT("another speed after the menu");
+			Why = UEvoSimulationSubsystem::Get(Sim)->GetTimeSpeed() == Recorded.Speed ? TEXT("") : TEXT("another speed after the menu");
 		}
 		else if (Mode == TEXT("sametime"))
 		{
@@ -449,7 +451,7 @@ namespace EvoInterfaceTests
 		else if (Mode == TEXT("stopped"))
 		{
 			// Time stopped with Space: said in place of the season and by the line around the screen; everything else answers. Running: neither.
-			const bool bStopped = Sim->IsPaused();
+			const bool bStopped = UEvoSimulationSubsystem::Get(Sim)->IsPaused();
 			const UWidget* Frame = Hud.GetWidgetFromName(TEXT("StopFrame"));
 			if (Frame->IsVisible() != bStopped) { Why += bStopped ? TEXT("no line around the screen; ") : TEXT("the line is still there; "); }
 			const bool bSaid = TextOf(FindIn(Hud, TEXT("TimePanel"), TEXT("SeasonText"))) == NSLOCTEXT("EvoTime", "Stopped", "Time is stopped").ToString();
@@ -641,7 +643,7 @@ namespace EvoInterfaceTests
 				// The nodes it needs first, each one chosen as the player does: a click on the node, then on its button.
 				TArray<FName> Path = { TEXT("Limbs") };
 				for (int32 I = 0; I < Path.Num(); ++I) { for (const FName Needed : Tree->FindNode(Path[I])->Requires) { Path.AddUnique(Needed); } }
-				Sim->DevGrantChoices(Path.Num());
+				FEvoSimulationLab(*Sim).GrantChoices(Path.Num());
 				// Some nodes wait for animals that carry a trait.
 				for (const FName Id : Path)
 				{
@@ -652,7 +654,7 @@ namespace EvoInterfaceTests
 						{
 							FEvoGenome Genome = Sim->GetCreatures()[I].Genome;
 							Genome.Genes[Gene] = FMath::Max(Genome.Genes[Gene], Need.Minimum + 0.05f);
-							Sim->DevSetGenome(Sim->GetCreatures()[I].Id, Genome);
+							FEvoSimulationLab(*Sim).SetGenome(Sim->GetCreatures()[I].Id, Genome);
 						}
 					}
 				}
@@ -703,9 +705,9 @@ namespace EvoInterfaceTests
 				const UEvoSpeciesCellWidget* Cell = Row->GetCell(I);
 				if (!Reading || !Cell || Cell->GetSpecies() != Shown[I]) { Why += FString::Printf(TEXT("place %d is wrong; "), I); continue; }
 				DangerShown += Reading->bDanger;
-				if (Sim->IsPaused() && Cell->GetNumber() != FText::AsNumber(Reading->Count).ToString()) { Why += FString::Printf(TEXT("species %d says %s for %d animals; "), Shown[I], *Cell->GetNumber(), Reading->Count); }
-				if (Sim->IsPaused() && Cell->IsInDanger() != Reading->bDanger) { Why += FString::Printf(TEXT("species %d has the wrong colour; "), Shown[I]); }
-				if (I > 0 && Sim->IsPaused() && Reading->Count > Living.FindByPredicate([&](const FEvoSpeciesReading& One) { return One.SpeciesId == Shown[I - 1]; })->Count * 1.2f + 1.f) { Why += TEXT("the order is wrong; "); }
+				if (UEvoSimulationSubsystem::Get(Sim)->IsPaused() && Cell->GetNumber() != FText::AsNumber(Reading->Count).ToString()) { Why += FString::Printf(TEXT("species %d says %s for %d animals; "), Shown[I], *Cell->GetNumber(), Reading->Count); }
+				if (UEvoSimulationSubsystem::Get(Sim)->IsPaused() && Cell->IsInDanger() != Reading->bDanger) { Why += FString::Printf(TEXT("species %d has the wrong colour; "), Shown[I]); }
+				if (I > 0 && UEvoSimulationSubsystem::Get(Sim)->IsPaused() && Reading->Count > Living.FindByPredicate([&](const FEvoSpeciesReading& One) { return One.SpeciesId == Shown[I - 1]; })->Count * 1.2f + 1.f) { Why += TEXT("the order is wrong; "); }
 			}
 			if (Shown.Num() != Row->GetPlaces(Living.Num()) || Shown.Num() < FMath::Min(Living.Num(), 2)) { Why += FString::Printf(TEXT("%d species shown out of %d; "), Shown.Num(), Living.Num()); }
 			if (Living.Num() > Shown.Num() && DangerShown < FMath::Min(Danger, Shown.Num() * 2 / 5)) { Why += TEXT("species in danger are left out; "); }
@@ -934,9 +936,9 @@ namespace EvoInterfaceTests
 			for (const FEvoHerd& Herd : Herds)
 			{
 				const int32 Close = Algo::CountIf(Sim->GetCreatures(), [&](const FEvoCreature& C) { return C.SpeciesId == Herd.SpeciesId && (Grid.GetCellCenter(C.Cell) | Herd.Middle) >= FMath::Cos(2.2f * Grid.GetMeanCellAngle()); });
-				if (Sim->IsPaused() && Close == 0) { Why += FString::Printf(TEXT("nobody around the middle of a herd of %d; "), Herd.Count); }
+				if (UEvoSimulationSubsystem::Get(Sim)->IsPaused() && Close == 0) { Why += FString::Printf(TEXT("nobody around the middle of a herd of %d; "), Herd.Count); }
 			}
-			if (Sim->IsPaused() && (All > Living || All < 0.7f * Living)) { Why += FString::Printf(TEXT("%d animals in herds out of %d; "), All, Living); }
+			if (UEvoSimulationSubsystem::Get(Sim)->IsPaused() && (All > Living || All < 0.7f * Living)) { Why += FString::Printf(TEXT("%d animals in herds out of %d; "), All, Living); }
 			for (int32 I = 0; I < Marks.Num(); ++I)
 			{
 				const FEvoHerdMark& Mark = Marks[I];
@@ -944,21 +946,21 @@ namespace EvoInterfaceTests
 				Told += Herds[Mark.Herd].Count;
 				Chosen += Mark.bChosen;
 				// While time runs, the herds have been counted again since the marks were drawn.
-				if (Sim->IsPaused() && Mark.Number.ToString() != FText::AsNumber(Herds[Mark.Herd].Count).ToString()) { Why += FString::Printf(TEXT("a mark says %s for %d; "), *Mark.Number.ToString(), Herds[Mark.Herd].Count); }
+				if (UEvoSimulationSubsystem::Get(Sim)->IsPaused() && Mark.Number.ToString() != FText::AsNumber(Herds[Mark.Herd].Count).ToString()) { Why += FString::Printf(TEXT("a mark says %s for %d; "), *Mark.Number.ToString(), Herds[Mark.Herd].Count); }
 				const int32 Under = GroundAt(*Player, Hud, Mark.Foot);
 				double Away = 99.;
 				for (int32 J = 0; J < Herds.Num() && Under != INDEX_NONE; ++J)
 				{
-					if (J == Mark.Herd || !Sim->IsPaused()) { Away = FMath::Min(Away, FMath::Acos(FMath::Clamp(double(Grid.GetCellCenter(Under) | Herds[J].Middle), -1., 1.)) / Grid.GetMeanCellAngle()); }
+					if (J == Mark.Herd || !UEvoSimulationSubsystem::Get(Sim)->IsPaused()) { Away = FMath::Min(Away, FMath::Acos(FMath::Clamp(double(Grid.GetCellCenter(Under) | Herds[J].Middle), -1., 1.)) / Grid.GetMeanCellAngle()); }
 				}
-				if (Away > (Sim->IsPaused() ? 1.6 : 3.)) { Why += FString::Printf(TEXT("a mark stands %.1f cells away from its herd; "), Away); }
+				if (Away > (UEvoSimulationSubsystem::Get(Sim)->IsPaused() ? 1.6 : 3.)) { Why += FString::Printf(TEXT("a mark stands %.1f cells away from its herd; "), Away); }
 				if (Mark.Pill.Min.X < 0. || Mark.Pill.Max.X > Screen.X || Mark.Pill.Min.Y < 0. || Mark.Pill.Max.Y > Mark.Foot.Y) { Why += TEXT("a pill is cut; "); }
 				for (int32 J = 0; J < I; ++J) { if (Marks[J].Pill.Intersect(Mark.Pill)) { Why += FString::Printf(TEXT("the pills of %s and %s overlap; "), *Mark.Number.ToString(), *Marks[J].Number.ToString()); } }
 			}
 			const auto* Edge = Cast<UEvoUserWidget>(Hud.GetWidgetFromName(TEXT("EdgeCard")));
 			const int32 Hidden = Edge->HasAppeared() ? FCString::Atoi(*TextOf(FindIn(Hud, TEXT("EdgeCard"), TEXT("CountText"))).Replace(TEXT("\u202F"), TEXT("")).Replace(TEXT("\u00A0"), TEXT("")).Replace(TEXT(","), TEXT(""))) : 0;
 			if (Herds.IsEmpty()) { Why += TEXT("no herd; "); }
-			if (Sim->IsPaused() && Told + Hidden != All) { Why += FString::Printf(TEXT("%d on marks and %d at the edge out of %d; "), Told, Hidden, All); }
+			if (UEvoSimulationSubsystem::Get(Sim)->IsPaused() && Told + Hidden != All) { Why += FString::Printf(TEXT("%d on marks and %d at the edge out of %d; "), Told, Hidden, All); }
 			if (Chosen > 1 || (Marks.Num() == Herds.Num() && Chosen != 1)) { Why += FString::Printf(TEXT("%d marks chosen; "), Chosen); }
 			UE_LOG(LogEvolution, Display, TEXT("  interface marks: %d herds (largest %d), %d marks, %d animals out of sight of %d in herds, %d living (%s)"), Herds.Num(), Herds.IsEmpty() ? 0 : Herds[0].Count, Marks.Num(), Hidden, All, Living, *TextOf(FindIn(Hud, TEXT("EdgeCard"), TEXT("WhereText"))));
 		}
@@ -1212,7 +1214,7 @@ namespace EvoInterfaceTests
 			if (Sim->GetYear() != YearBefore || Sim->DescribeSeason(North).ToString() != SeasonBefore) { Why += FString::Printf(TEXT("a new length of the year jumps from year %d to %d; "), YearBefore, Sim->GetYear()); }
 			for (int32 I = 0; I < 24; ++I)
 			{
-				Sim->RunHeadless(5.f);
+				Sim->RunFor(5.f);
 				Names.Add(Sim->DescribeSeason(North).ToString());
 				if (I >= 6 && Sim->DescribeSeason(South).ToString() != Names[I - 6]) { Why += FString::Printf(TEXT("the south reads \"%s\" half a year after \"%s\"; "), *Sim->DescribeSeason(South).ToString(), *Names[I - 6]); }
 			}
@@ -1263,7 +1265,7 @@ namespace EvoInterfaceTests
 			if (const auto* Player = PlayerOf(World)) { Recorded = Read(*Player); }
 			// The picture of an animal takes a few frames: asked for now, looked at by evo.CheckUI animal.
 			auto* Portraits = UEvoPortraitSubsystem::Get(World);
-			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const auto* Sim = UEvoSimulation::Get(World);
 			if (Portraits && Sim && !Sim->GetCreatures().IsEmpty()) { Portraits->GetCreaturePortrait(Sim->GetCreatures()[0].Id); }
 		}));
 
@@ -1338,7 +1340,7 @@ namespace EvoInterfaceTests
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* Player = PlayerOf(World);
-			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const auto* Sim = UEvoSimulation::Get(World);
 			if (!Player || !Sim || !Sim->HasWorld()) { return; }
 			const TArray<FEvoHeatmapLayer> Maps = Sim->GetHeatmapLayers();
 			if (Args.IsEmpty()) { for (const FEvoLens& Lens : UEvoLensSet::Get().Arrange(Maps)) { UE_LOG(LogEvolution, Display, TEXT("  %s / %s / %s"), *UEvoLensSet::GetFamilyName(Lens.Family).ToString(), *Maps[Lens.Map].Id.ToString(), *Lens.Word.ToString()); } return; }
@@ -1363,7 +1365,7 @@ namespace EvoInterfaceTests
 			if (!Hud) { return; }
 			const FString Kind = Args.IsEmpty() ? FString() : Args[0];
 			const FGeometry& Whole = Hud->GetCachedGeometry();
-			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const auto* Sim = UEvoSimulation::Get(World);
 			if (Kind == TEXT("on"))
 			{
 				// The middle of a piece of the interface, wherever the shape of the screen puts it.
@@ -1456,7 +1458,7 @@ namespace EvoInterfaceTests
 	static FAutoConsoleCommandWithWorldAndArgs MenagerieCommand(TEXT("evo.Menagerie"), TEXT("evo.Menagerie <species> [animals of the first one] [seed]: releases species with random bodies on dry land, each less numerous than the one before (test worlds only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			auto* Sim = UEvoSimulationSubsystem::Get(World);
+			auto* Sim = UEvoSimulation::Get(World);
 			const UEvoGenomeConfig* Config = Sim && Sim->HasWorld() ? Sim->GetGenomeConfig() : nullptr;
 			if (!Config) { return; }
 			const int32 Count = Args.IsEmpty() ? 10 : FCString::Atoi(*Args[0]), First = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 60;
@@ -1479,15 +1481,15 @@ namespace EvoInterfaceTests
 	static FAutoConsoleCommandWithWorldAndArgs ShiftCommand(TEXT("evo.ShiftLooks"), TEXT("evo.ShiftLooks <gene> <delta>: moves a gene of the most numerous species in all its members, then measures the species again (test worlds only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			auto* Sim = UEvoSimulationSubsystem::Get(World);
+			auto* Sim = UEvoSimulation::Get(World);
 			const int32 Gene = Sim && Sim->HasWorld() && Args.Num() > 1 ? Sim->GetGenomeConfig()->FindGene(*Args[0]) : INDEX_NONE;
 			if (Gene == INDEX_NONE) { UE_LOG(LogEvolution, Error, TEXT("evo.ShiftLooks: no such gene")); return; }
 			TMap<int32, int32> Living;
 			for (const FEvoCreature& C : Sim->GetCreatures()) { ++Living.FindOrAdd(C.SpeciesId); }
 			Living.ValueSort(TGreater<int32>());
 			if (Living.IsEmpty()) { return; }
-			Sim->DevShiftGene(Living.CreateConstIterator().Key(), Gene, FCString::Atof(*Args[1]));
-			Sim->RunHeadless(2.f);
+			FEvoSimulationLab(*Sim).ShiftGene(Living.CreateConstIterator().Key(), Gene, FCString::Atof(*Args[1]));
+			Sim->RunFor(2.f);
 		}));
 
 	/** A full or protected disk, for the checks that nothing is left without a save. */
@@ -1511,7 +1513,7 @@ namespace EvoInterfaceTests
 	static FAutoConsoleCommandWithWorldAndArgs NewsCommand(TEXT("evo.News"), TEXT("evo.News <kind of event> [major]: tells an event made up about the most numerous species, not recorded in the history; evo.News goal | calm: a message without an event; evo.News clear: forgets the news"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const auto* Sim = UEvoSimulation::Get(World);
 			auto* News = UEvoNewsSubsystem::Get(World);
 			auto* Journal = UEvoJournalSubsystem::Get(World);
 			if (!Sim || !Sim->HasWorld() || !News || !Journal || Args.IsEmpty()) { return; }
@@ -1578,9 +1580,9 @@ namespace EvoInterfaceTests
 	static FAutoConsoleCommandWithWorldAndArgs KillCommand(TEXT("evo.KillSelected"), TEXT("evo.KillSelected: the animal whose card is open dies (test worlds only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			auto* Sim = UEvoSimulationSubsystem::Get(World);
+			auto* Sim = UEvoSimulation::Get(World);
 			const auto* Player = PlayerOf(World);
-			if (Sim && Player && Player->GetSelectedCreature() != INDEX_NONE) { Sim->DevKill(Player->GetSelectedCreature()); Sim->RunHeadless(Sim->GetStepDuration()); }
+			if (Sim && Player && Player->GetSelectedCreature() != INDEX_NONE) { FEvoSimulationLab(*Sim).Kill(Player->GetSelectedCreature()); Sim->RunFor(Sim->GetStepDuration()); }
 		}));
 
 	/** A key sent through the windows of the engine, which keep some of them for themselves (Tab, the arrows). */
@@ -1601,12 +1603,12 @@ namespace EvoInterfaceTests
 	static FAutoConsoleCommandWithWorldAndArgs ExtinctCommand(TEXT("evo.Extinct"), TEXT("evo.Extinct: every animal dies (test worlds only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			auto* Sim = UEvoSimulationSubsystem::Get(World);
+			auto* Sim = UEvoSimulation::Get(World);
 			if (!Sim) { return; }
 			TArray<int32> Ids;
 			for (const FEvoCreature& C : Sim->GetCreatures()) { Ids.Add(C.Id); }
-			for (const int32 Id : Ids) { Sim->DevKill(Id); }
-			Sim->RunHeadless(2.f);
+			for (const int32 Id : Ids) { FEvoSimulationLab(*Sim).Kill(Id); }
+			Sim->RunFor(2.f);
 		}));
 }
 #endif

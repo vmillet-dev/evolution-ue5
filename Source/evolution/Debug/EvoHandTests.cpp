@@ -5,7 +5,7 @@
 #include "Ecology/EvoFoodResource.h"
 #include "Genetics/EvoBodyGraph.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Simulation/EvoHexGrid.h"
@@ -37,7 +37,7 @@ namespace EvoHandTests
 
 	static void Run(const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		const UEvoGenomeConfig* ConfigPtr = Sim ? Sim->GetGenomeConfig() : nullptr;
 		if (!ConfigPtr) { UE_LOG(LogEvolution, Display, TEXT("evo.TestHands: FAILED (no genome config)")); return; }
 		const UEvoGenomeConfig& Config = *ConfigPtr;
@@ -347,7 +347,7 @@ namespace EvoHandTests
 	/** Control runs: the chances of the tip mutations for this session (the asset is not saved). */
 	static void TipChance(const TArray<FString>& Args, UWorld* World)
 	{
-		UEvoSimulationSubsystem* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
 		if (!Config) { return; }
 		if (Args.Num() >= 1) { Config->BodyGraph.TipChance = FMath::Clamp(FCString::Atof(*Args[0]), 0.f, 1.f); }

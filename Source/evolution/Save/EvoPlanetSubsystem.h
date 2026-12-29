@@ -13,7 +13,7 @@
 
 class UEvoSaveGame;
 class UEvoSaveSubsystem;
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 struct FEvoEvent;
 
 enum class EEvoKeeping : uint8 { Idle, Writing, Kept, Refused };
@@ -56,7 +56,7 @@ public:
 	/** Chosen, or read out of its seed; two planets of the same name are told apart. */
 	FText GetName(const FEvoPlanetEntry& Planet) const;
 	/** Of the planet being played, kept already or not. */
-	FText GetNameOfNow(const UEvoSimulationSubsystem& Simulation) const;
+	FText GetNameOfNow(const UEvoSimulation& Simulation) const;
 	/** Files that could not be read (they are left where they are). */
 	const TArray<FString>& GetDamaged() const { return Damaged; }
 
@@ -104,7 +104,7 @@ public:
 	/** What the player sees now, without the interface: it goes with the moments kept at this very step. */
 	void SetPicture(const UObject* WorldContextObject, int32 Width, int32 Height, const TArray<FColor>& Pixels);
 	/** What a face tells of a world, but its globe: its most numerous species, five at most, its story, its firsts. */
-	static void ReadWorld(const UEvoSimulationSubsystem& Simulation, const class UEvoCreatureRendererComponent* Renderer, FEvoPlanetFace& Out);
+	static void ReadWorld(const UEvoSimulation& Simulation, const class UEvoCreatureRendererComponent* Renderer, FEvoPlanetFace& Out);
 
 	// ---- Tidying: true once the list that says so is on the disk; false: the planet is as it was, and GetRefusal says why
 	bool NamePlanet(uint32 Id, const FString& Name);
@@ -160,7 +160,7 @@ private:
 	uint32 NewId() const;
 	bool ReadCard(const FString& Path, FEvoMomentCard& Out) const;
 	static TSharedPtr<FEvoPlanetFace> ReadFace(const FString& Path);
-	void MakeFace(const UObject* WorldContextObject, const UEvoSimulationSubsystem& Simulation, FEvoPlanetFace& Out) const;
+	void MakeFace(const UObject* WorldContextObject, const UEvoSimulation& Simulation, FEvoPlanetFace& Out) const;
 	/** Its files are named among those that must leave. */
 	void Retire(uint32 Planet, int32 Number);
 	void FinishReading(EEvoReader Who);
@@ -216,6 +216,6 @@ private:
 	struct FMark { EEvoMomentKind Kind = EEvoMomentKind::Auto; FText Word; FName Sign; };
 	TOptional<FMark> Mark;
 	double MarkedAt = -1000.;
-	TWeakObjectPtr<UEvoSimulationSubsystem> Watched;
+	TWeakObjectPtr<UEvoSimulation> Watched;
 	bool bColdAhead = false;
 };

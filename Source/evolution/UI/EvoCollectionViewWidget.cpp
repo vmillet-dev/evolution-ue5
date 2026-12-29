@@ -19,7 +19,7 @@
 #include "Game/EvoPlayerController.h"
 #include "Simulation/EvoChronicleDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/Image.h"
@@ -61,7 +61,7 @@ void UEvoCollectionViewWidget::NativeConstruct()
 
 void UEvoCollectionViewWidget::OnEntered()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (Simulation && Simulation->GetSetup().GameId != Game) { Game = Simulation->GetSetup().GameId; Turned = 0; bAll = false; }
 }
 
@@ -105,7 +105,7 @@ void UEvoCollectionViewWidget::RunAction(FName Command, int32 Value)
 	if (Command == TEXT("Where")) { bAll = Value == 1; bPhotos = Value == 2; Turned = 0; AlbumView->Show(0); RefreshNow(); return; }
 	if (bPhotos) { AlbumView->RunAction(Command, Value); RefreshNow(); return; }
 	if (Command == TEXT("Turn")) { Turned = FMath::Clamp(Turned + Value, 0, GetNumPages() - 1); RefreshNow(); return; }
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	AEvoPlayerController* Controller = GetEvoController();
 	UEvoHUDWidget* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
 	if (!Hud || !Simulation) { return; }
@@ -131,7 +131,7 @@ FText UEvoCollectionViewWidget::GetSummary() const
 
 void UEvoCollectionViewWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld()) { return; }
 	const int32 Chosen = bPhotos ? 2 : bAll ? 1 : 0;
 	for (int32 I = 0; I < 3; ++I)
@@ -167,7 +167,7 @@ void UEvoCollectionViewWidget::ReadElsewhere()
 	UEvoFaceSubsystem* Faces = UEvoFaceSubsystem::Get(this);
 	if (!Planets || !Faces) { return; }
 	// Here, the living alone: those who are gone have their case in the collection of this planet.
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	SpeciesHere.RemoveAll([this, Simulation](int32 Id) { const FEvoSpecies* S = Simulation->FindSpecies(Id); return !S || EvoCollectionTell::Alive(this, *S) == 0; });
 	for (const FEvoPlanetEntry* Entry : Planets->GetPlanets())
 	{
@@ -198,7 +198,7 @@ void UEvoCollectionViewWidget::ShowPlanets()
 	}
 }
 
-void UEvoCollectionViewWidget::ShowCases(const UEvoSimulationSubsystem& Simulation)
+void UEvoCollectionViewWidget::ShowCases(const UEvoSimulation& Simulation)
 {
 	const int32 PerPage = 2 * Columns, Pages = GetNumPages();
 	Turned = FMath::Clamp(Turned, 0, Pages - 1);
@@ -245,7 +245,7 @@ void UEvoCollectionViewWidget::ShowCases(const UEvoSimulationSubsystem& Simulati
 	AfterButton->SetIsEnabled(Turned < Pages - 1);
 }
 
-void UEvoCollectionViewWidget::ShowHeroes(const UEvoSimulationSubsystem& Simulation)
+void UEvoCollectionViewWidget::ShowHeroes(const UEvoSimulation& Simulation)
 {
 	for (int32 I = 0; I < MaxHeroes; ++I)
 	{
@@ -262,7 +262,7 @@ void UEvoCollectionViewWidget::ShowHeroes(const UEvoSimulationSubsystem& Simulat
 	}
 }
 
-void UEvoCollectionViewWidget::ShowFirsts(const UEvoSimulationSubsystem& Simulation)
+void UEvoCollectionViewWidget::ShowFirsts(const UEvoSimulation& Simulation)
 {
 	using namespace EvoCollectionLayout;
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
@@ -305,7 +305,7 @@ void UEvoCollectionViewWidget::ShowFirsts(const UEvoSimulationSubsystem& Simulat
 
 bool UEvoCollectionViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld()) { return false; }
 	if (bPhotos) { return AlbumView->ReadTip(ScreenPoint, OutTip, OutAnchor); }
 	for (int32 I = 0; I < Cases.Num(); ++I)

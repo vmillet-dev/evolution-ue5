@@ -15,6 +15,8 @@
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoSkyEnvironment.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -103,7 +105,7 @@ namespace EvoGalleryTools
 	static TArray<FShow> Shows;
 
 	/** A refusal by biology is a valid result, documented: no place of this world feeds or suits the body. */
-	static void Judge(const UEvoSimulationSubsystem& Sim, FEntry& E)
+	static void Judge(const UEvoSimulation& Sim, FEntry& E)
 	{
 		int32 Dry = 0, Homes = 0, Safe = 0;
 		E.BestBalance = -UE_BIG_NUMBER;
@@ -179,7 +181,7 @@ namespace EvoGalleryTools
 	}
 
 	/** The pose checks themselves: a sound pose passes, poses damaged on purpose are refused. */
-	static bool TestChecks(const UEvoSimulationSubsystem& Sim, const UEvoGenomeConfig& Config, const UEvoCreatureVisualSet& Set)
+	static bool TestChecks(const UEvoSimulation& Sim, const UEvoGenomeConfig& Config, const UEvoCreatureVisualSet& Set)
 	{
 		using namespace EvoProbe;
 		const FEvoGenome Genome = Config.MakeDefaultGenome();
@@ -224,7 +226,7 @@ namespace EvoGalleryTools
 
 	static void Extremes(const TArray<FString>& Args, UWorld* World)
 	{
-		const auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const auto* Sim = UEvoSimulation::Get(World);
 		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
 		const UEvoFormCatalog* Catalog = Config ? Config->FormCatalog.LoadSynchronous() : nullptr;
 		const UEvoSpeciesArchetype* First = Sim ? Sim->GetArchetype(0) : nullptr;
@@ -343,7 +345,7 @@ namespace EvoGalleryTools
 	/** Puts an extreme body on a living adult and looks at it (disposable world). */
 	static void Stage(const TArray<FString>& Args, UWorld* World)
 	{
-		auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		auto* Sim = UEvoSimulation::Get(World);
 		const int32 Wanted = Args.Num() ? FCString::Atoi(*Args[0]) : 0;
 		if (!Sim || !Shows.IsValidIndex(Wanted)) { return; }
 		const FEvoCreature* Model = nullptr;
@@ -363,7 +365,7 @@ namespace EvoGalleryTools
 		for (TActorIterator<AEvoPlanet> It(World); It; ++It) { Planet = *It; }
 		if (!Model || !Planet) { return; }
 		const int32 Id = Model->Id, Cell = Model->Cell;
-		Sim->DevSetGenome(Id, Shows[Wanted].Genome);
+		FEvoSimulationLab(*Sim).SetGenome(Id, Shows[Wanted].Genome);
 		const FVector Direction = Planet->GetCellNormal(Cell);
 		for (TActorIterator<AEvoSkyEnvironment> It(World); It; ++It) { It->PointSunAt((Direction + FVector(0.f, 0.f, 0.35f)).GetSafeNormal()); }
 		if (AEvoPlayerController* Controller = Cast<AEvoPlayerController>(World->GetFirstPlayerController()))
@@ -377,7 +379,7 @@ namespace EvoGalleryTools
 	/** Names read the body and nothing else: same world with and without them, and a history where one is needed. */
 	static void TestForms(const TArray<FString>& Args, UWorld* World)
 	{
-		auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		auto* Sim = UEvoSimulation::Get(World);
 		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
 		const UEvoFormCatalog* Catalog = Config ? Config->FormCatalog.LoadSynchronous() : nullptr;
 		if (!Catalog || !Sim->GetLevel()) { UE_LOG(LogEvolution, Display, TEXT("evo.TestForms: FAILED (no form catalogue)")); return; }
@@ -404,10 +406,10 @@ namespace EvoGalleryTools
 		auto Play = [&](bool bName)
 		{
 			Sim->StartNewGame(Sim->GetLevel(), 8919);
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 			for (int32 I = 0; I < 30; ++I)
 			{
-				Sim->RunHeadless(10.f);
+				Sim->RunFor(10.f);
 				if (!bName) { continue; }
 				for (const FEvoCreature& Creature : Sim->GetCreatures()) { Named += EvoForms::Classify(*Catalog, *Config, { &Creature.Genome, &Creature.Phenotype }).Num(); }
 			}

@@ -4,7 +4,7 @@
 #include "Core/EvoOptions.h"
 #include "Objectives/EvoObjective.h"
 #include "Simulation/EvoLevelDefinition.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Engine/World.h"
@@ -41,7 +41,7 @@ void UEvoObjectiveSubsystem::StartLevel(UEvoLevelDefinition* InLevel, int32 Star
 	ActivateCurrent();
 	if (ActiveObjective && StartTime >= 0.f) { ActiveObjective->StartTime = StartTime; }
 	ApplyClimateEvent();
-	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
+	if (UEvoSimulation* Simulation = UEvoSimulation::Get(this))
 	{
 		JudgedWorld = Simulation->GetWorldGeneration();
 		Simulation->OnStatisticsUpdated.AddUniqueDynamic(this, &ThisClass::HandleStatistics);
@@ -53,7 +53,7 @@ bool UEvoObjectiveSubsystem::IsChallenge() const { return Level && Level->Challe
 
 void UEvoObjectiveSubsystem::HandleStatistics()
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Level || Level->bIsBackgroundLevel || !Simulation || Simulation->GetLevel() != Level || Simulation->GetWorldGeneration() != JudgedWorld
 		|| Simulation->GetSetup().Outcome != EEvoGameOutcome::Running)
 	{
@@ -65,7 +65,7 @@ void UEvoObjectiveSubsystem::HandleStatistics()
 
 void UEvoObjectiveSubsystem::JudgeChallenge()
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const FEvoChallengeRules& Rules = Level->Challenge;
 	EEvoGameOutcome Outcome = EEvoGameOutcome::Running;
 	EEvoLossReason Reason = EEvoLossReason::None;
@@ -91,7 +91,7 @@ void UEvoObjectiveSubsystem::JudgeChallenge()
 
 void UEvoObjectiveSubsystem::ApplyClimateEvent()
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Level)
 	{
 		return;
@@ -115,7 +115,7 @@ UEvoObjective* UEvoObjectiveSubsystem::GetCurrentObjective() const
 void UEvoObjectiveSubsystem::ActivateCurrent()
 {
 	ActiveObjective = !bLevelComplete && Level->Objectives[CurrentIndex] ? DuplicateObject<UEvoObjective>(Level->Objectives[CurrentIndex].Get(), this) : nullptr;
-	if (ActiveObjective) { ActiveObjective->Activate(UEvoSimulationSubsystem::Get(this)); }
+	if (ActiveObjective) { ActiveObjective->Activate(UEvoSimulation::Get(this)); }
 }
 
 int32 UEvoObjectiveSubsystem::GetObjectiveCount() const
@@ -144,7 +144,7 @@ void UEvoObjectiveSubsystem::Tick(float DeltaTime)
 
 void UEvoObjectiveSubsystem::Measure()
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const UEvoObjective* Objective = GetCurrentObjective();
 	// A challenge already decided keeps what it was decided on: loaded again, with more animals than on its last day, it does not reach its goal afterwards.
 	if (bLevelComplete || !Objective || !Simulation || !Simulation->IsRunning() || Simulation->GetSetup().Outcome != EEvoGameOutcome::Running)
@@ -158,7 +158,7 @@ void UEvoObjectiveSubsystem::Measure()
 void UEvoObjectiveSubsystem::Judge()
 {
 	Measure();
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const UEvoObjective* Objective = GetCurrentObjective();
 	if (bLevelComplete || !Objective || CurrentProgress < 1.f || Simulation->GetSimTime() - Objective->StartTime < Objective->MinActiveSeconds)
 	{
@@ -186,7 +186,7 @@ void UEvoObjectiveSubsystem::Judge()
 	bLevelComplete = CurrentIndex >= GetObjectiveCount();
 	ActivateCurrent();
 	ApplyClimateEvent();
-	UEvoSimulationSubsystem::Get(this)->CompleteResearchObjective();
+	UEvoSimulation::Get(this)->CompleteResearchObjective();
 	OnObjectiveCompleted.Broadcast(CompletedIndex);
 
 	if (bLevelComplete)

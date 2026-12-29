@@ -8,7 +8,7 @@
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Camera/PlayerCameraManager.h"
 
 namespace
@@ -16,7 +16,7 @@ namespace
 	/** How many others stand between it and a camera that looks that way. */
 	int32 CountBefore(const AEvoPlanet& Planet, const FEvoCreature& Subject, const FVector& Feet, const FVector& Away, float Distance, float Half)
 	{
-		const UEvoSimulationSubsystem* Simulation = Planet.GetSimulation();
+		const UEvoSimulation* Simulation = Planet.GetSimulation();
 		const FEvoHexGrid& Grid = Simulation->GetGrid();
 		const float Near = FMath::Cos(3.f * Grid.GetMeanCellAngle());
 		int32 Count = 0;
@@ -36,7 +36,7 @@ bool FEvoScene::Look(const AEvoPlayerController& Player, int32 Creature, bool bF
 {
 	const AEvoPlanet* Planet = Player.GetPlanet();
 	AEvoOrbitCameraPawn* Camera = Player.GetCameraPawn();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	const FEvoCreature* Subject = Simulation ? Simulation->FindCreature(Creature) : nullptr;
 	FVector Feet, Heading;
 	float Ahead = 0.f, Behind = 0.f, Top = 0.f;

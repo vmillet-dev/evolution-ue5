@@ -15,6 +15,7 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoKeys.h"
 #include "UI/EvoNewsSubsystem.h"
@@ -36,12 +37,12 @@ namespace EvoOptionTests
 
 	static void Values(UWorld* World)
 	{
-		UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World);
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		AEvoPlayerController* Player = Cast<AEvoPlayerController>(World->GetFirstPlayerController());
 		UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(World);
 		UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(World);
 		if (!Sim || !Player || !Powers || !News || Sim->GetCreatures().IsEmpty()) { Check(false, TEXT("no game")); return; }
-		Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		const uint32 Before = Sim->ComputeStateChecksum();
 		auto Set = [World](const TCHAR* Name, int32 Index) { Check(UEvoOptionsPageWidget::Set(World, Name, Index), FString::Printf(TEXT("%s %d is refused"), Name, Index)); };
 

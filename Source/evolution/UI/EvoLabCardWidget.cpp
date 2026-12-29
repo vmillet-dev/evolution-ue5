@@ -8,7 +8,7 @@
 #include "Game/EvoPlayerController.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "Components/WrapBox.h"
@@ -45,7 +45,7 @@ void UEvoLabCardWidget::Refresh()
 	UEvoAction_ExperimentZone* Zone = GetZone();
 	UEvoPowerSubsystem* Powers = GetPowers();
 	const AEvoPlayerController* Controller = GetEvoController();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Zone || !Powers || !Simulation || !HasAppeared()) { return; }
 	const FEvoStakes& Stakes = Controller->GetStakes();
 	SetText(InsideText, FText::Format(LOCTEXT("LabInside", "{0} {0}|plural(one=cell,other=cells), {1} {1}|plural(one=animal,other=animals) inside"), Stakes.Cells.Num(), Stakes.Animals));

@@ -2,7 +2,7 @@
 // the milestones of body forms (legs regained, upright posture, prehensile hands). Nothing here touches a body without free
 // limbs: its carry grasp is 0, so it never takes anything, and no random draw is made for anyone.
 
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Genetics/EvoBodyGraph.h"
@@ -23,7 +23,7 @@ namespace EvoActionsPrivate
 
 // ------------------------------------------------------------------------------------------------ Queries
 
-int32 UEvoSimulationSubsystem::FindCreatureIndex(int32 CreatureId) const
+int32 UEvoSimulation::FindCreatureIndex(int32 CreatureId) const
 {
 	if (CreatureId == INDEX_NONE) { return INDEX_NONE; }
 	// Ids only grow and removals keep the order: the array is sorted by Id.
@@ -31,7 +31,7 @@ int32 UEvoSimulationSubsystem::FindCreatureIndex(int32 CreatureId) const
 	return Creatures.IsValidIndex(Index) && Creatures[Index].Id == CreatureId ? Index : INDEX_NONE;
 }
 
-double UEvoSimulationSubsystem::GetHeldFood() const
+double UEvoSimulation::GetHeldFood() const
 {
 	double Held = 0.0;
 	for (const FEvoCreature& C : Creatures)
@@ -41,14 +41,14 @@ double UEvoSimulationSubsystem::GetHeldFood() const
 	return Held;
 }
 
-float UEvoSimulationSubsystem::GetCarryCapacity(const FEvoCreature& C) const
+float UEvoSimulation::GetCarryCapacity(const FEvoCreature& C) const
 {
 	const float Grasp = C.Phenotype.Body.CarryGrasp;
 	if (!Config || Grasp < Config->MinCarryGrasp) { return 0.f; }
 	return Config->CarrySeconds * C.Phenotype.EatRate * FMath::Min(1.f, Grasp / FMath::Max(Config->CarryGraspFull, 0.01f));
 }
 
-float UEvoSimulationSubsystem::GetLoadShare(const FEvoCreature& C) const
+float UEvoSimulation::GetLoadShare(const FEvoCreature& C) const
 {
 	if (!C.Action.IsHolding()) { return 0.f; }
 	if (C.Action.Kind == EEvoActionKind::Young) { return FMath::Clamp(C.Action.Amount, 0.f, 1.f); }
@@ -56,7 +56,7 @@ float UEvoSimulationSubsystem::GetLoadShare(const FEvoCreature& C) const
 	return Capacity > 0.f ? FMath::Clamp(C.Action.Amount / Capacity, 0.f, 1.f) : 1.f;
 }
 
-float UEvoSimulationSubsystem::GetFoodRoom(int32 FoodIndex, int32 Cell) const
+float UEvoSimulation::GetFoodRoom(int32 FoodIndex, int32 Cell) const
 {
 	if (!Foods.IsValidIndex(FoodIndex) || !Altitude.IsValidIndex(Cell)) { return 0.f; }
 	const UEvoFoodResource* Food = Foods[FoodIndex];
@@ -72,7 +72,7 @@ float UEvoSimulationSubsystem::GetFoodRoom(int32 FoodIndex, int32 Cell) const
 	return FMath::Max(0.f, Capacity - Stock);
 }
 
-uint8 UEvoSimulationSubsystem::GetHoldingPair(const FEvoCreature& C) const
+uint8 UEvoSimulation::GetHoldingPair(const FEvoCreature& C) const
 {
 	const FEvoDevelopedBody& D = C.Phenotype.Developed;
 	uint8 Key = 0;
@@ -86,7 +86,7 @@ uint8 UEvoSimulationSubsystem::GetHoldingPair(const FEvoCreature& C) const
 	return Key;
 }
 
-bool UEvoSimulationSubsystem::CanTakeYoung(const FEvoCreature& Carrier, const FEvoCreature& Young) const
+bool UEvoSimulation::CanTakeYoung(const FEvoCreature& Carrier, const FEvoCreature& Young) const
 {
 	if (!Young.bAlive || Young.Id == Carrier.Id || Young.CarrierId != INDEX_NONE || Young.Action.IsBusy() || Young.TargetCell != INDEX_NONE
 		|| Young.Cell != Carrier.Cell || Young.Layer != Carrier.Layer || (Young.ParentId != Carrier.Id && Young.OtherParentId != Carrier.Id))
@@ -101,7 +101,7 @@ bool UEvoSimulationSubsystem::CanTakeYoung(const FEvoCreature& Carrier, const FE
 
 // ------------------------------------------------------------------------------------------------ Moving with a load
 
-void UEvoSimulationSubsystem::RelocateCreature(FEvoCreature& C, int32 NewCell, uint8 Layer)
+void UEvoSimulation::RelocateCreature(FEvoCreature& C, int32 NewCell, uint8 Layer)
 {
 	// A young held goes with its carrier; one that cannot stand where the carrier goes (water, a burrow) is put down first,
 	// where they are (up a tree a parent may carry it: the young comes down by itself once let go).
@@ -145,7 +145,7 @@ void UEvoSimulationSubsystem::RelocateCreature(FEvoCreature& C, int32 NewCell, u
 
 // ------------------------------------------------------------------------------------------------ Taking
 
-void UEvoSimulationSubsystem::ConsiderTaking(FEvoCreature& C, int32 MealFood)
+void UEvoSimulation::ConsiderTaking(FEvoCreature& C, int32 MealFood)
 {
 	// Only a body with free limbs, an adult on its own feet, that just decided to go somewhere else.
 	if (C.Phenotype.Body.CarryGrasp < Config->MinCarryGrasp || C.Action.IsBusy() || C.CarrierId != INDEX_NONE
@@ -170,7 +170,7 @@ void UEvoSimulationSubsystem::ConsiderTaking(FEvoCreature& C, int32 MealFood)
 	else if (MealFood >= 0) { StartTakeFood(C, MealFood); }
 }
 
-bool UEvoSimulationSubsystem::StartTakeFood(FEvoCreature& C, int32 FoodIndex)
+bool UEvoSimulation::StartTakeFood(FEvoCreature& C, int32 FoodIndex)
 {
 	if (!Foods.IsValidIndex(FoodIndex) || C.Action.IsBusy() || GetCarryCapacity(C) <= 0.f) { return false; }
 	C.Action = FEvoAction();
@@ -182,7 +182,7 @@ bool UEvoSimulationSubsystem::StartTakeFood(FEvoCreature& C, int32 FoodIndex)
 	return true;
 }
 
-bool UEvoSimulationSubsystem::StartTakeYoung(FEvoCreature& C, int32 YoungIndex)
+bool UEvoSimulation::StartTakeYoung(FEvoCreature& C, int32 YoungIndex)
 {
 	if (!Creatures.IsValidIndex(YoungIndex) || C.Action.IsBusy() || !CanTakeYoung(C, Creatures[YoungIndex])) { return false; }
 	C.Action = FEvoAction();
@@ -197,7 +197,7 @@ bool UEvoSimulationSubsystem::StartTakeYoung(FEvoCreature& C, int32 YoungIndex)
 	return true;
 }
 
-void UEvoSimulationSubsystem::UpdateAction(FEvoCreature& C, float Dt)
+void UEvoSimulation::UpdateAction(FEvoCreature& C, float Dt)
 {
 	FEvoAction& A = C.Action;
 	if (A.Kind == EEvoActionKind::Young)
@@ -259,7 +259,7 @@ void UEvoSimulationSubsystem::UpdateAction(FEvoCreature& C, float Dt)
 	if (A.Timer > Config->MaxHoldSeconds) { DropLoad(C); }
 }
 
-bool UEvoSimulationSubsystem::EatFromHand(FEvoCreature& C, float Dt)
+bool UEvoSimulation::EatFromHand(FEvoCreature& C, float Dt)
 {
 	FEvoAction& A = C.Action;
 	if (A.Kind != EEvoActionKind::Food || !A.IsHolding() || C.Energy >= C.Phenotype.MaxEnergy * 0.98f) { return false; }
@@ -306,7 +306,7 @@ bool UEvoSimulationSubsystem::EatFromHand(FEvoCreature& C, float Dt)
 
 // ------------------------------------------------------------------------------------------------ Letting go
 
-void UEvoSimulationSubsystem::ReleaseYoung(FEvoCreature& Carrier)
+void UEvoSimulation::ReleaseYoung(FEvoCreature& Carrier)
 {
 	if (Carrier.Action.Kind != EEvoActionKind::Young) { return; }
 	const int32 YoungIndex = FindCreatureIndex(Carrier.Action.Target);
@@ -321,7 +321,7 @@ void UEvoSimulationSubsystem::ReleaseYoung(FEvoCreature& Carrier)
 	Carrier.Action = FEvoAction();
 }
 
-void UEvoSimulationSubsystem::DropLoad(FEvoCreature& C)
+void UEvoSimulation::DropLoad(FEvoCreature& C)
 {
 	FEvoAction& A = C.Action;
 	if (A.Kind == EEvoActionKind::Young)
@@ -344,101 +344,9 @@ void UEvoSimulationSubsystem::DropLoad(FEvoCreature& C)
 	A = FEvoAction();
 }
 
-// ------------------------------------------------------------------------------------------------ Dev hooks
-
-bool UEvoSimulationSubsystem::DevTakeFood(int32 CreatureId, int32 FoodIndex)
-{
-	const int32 Index = FindCreatureIndex(CreatureId);
-	return Index != INDEX_NONE && Creatures[Index].bAlive && StartTakeFood(Creatures[Index], FoodIndex);
-}
-
-bool UEvoSimulationSubsystem::DevTakeYoung(int32 CarrierId, int32 YoungId)
-{
-	const int32 Index = FindCreatureIndex(CarrierId);
-	const int32 YoungIndex = FindCreatureIndex(YoungId);
-	return Index != INDEX_NONE && Creatures[Index].bAlive && StartTakeYoung(Creatures[Index], YoungIndex);
-}
-
-bool UEvoSimulationSubsystem::DevFlee(int32 CreatureId)
-{
-	const int32 Index = FindCreatureIndex(CreatureId);
-	if (Index == INDEX_NONE || !Creatures[Index].bAlive) { return false; }
-	Flee(Creatures[Index], Creatures[Index].Cell);
-	return true;
-}
-
-bool UEvoSimulationSubsystem::DevKill(int32 CreatureId, EEvoDeathCause Cause)
-{
-	const int32 Index = FindCreatureIndex(CreatureId);
-	if (Index == INDEX_NONE || !Creatures[Index].bAlive) { return false; }
-	KillCreature(Creatures[Index], Cause);
-	return true;
-}
-
-void UEvoSimulationSubsystem::DevStepCreatures(int32 Steps)
-{
-	// The creatures alone, as StepSimulation runs them: no climate, no plants, no decay, so that the stocks change only by
-	// what the animals eat, take and drop (the balance of the free limbs is then exact).
-	const float Dt = GetStepDuration();
-	for (int32 Step = 0; Step < Steps; ++Step)
-	{
-		SimTime += Dt;
-		++StepCount;
-		UpdateFieldsBeforeDecisions(Dt);
-		UpdateCreatures(Dt);
-		RemoveDeadCreatures();
-	}
-}
-
-bool UEvoSimulationSubsystem::DevPlace(int32 CreatureId, int32 Cell, uint8 Layer)
-{
-	const int32 Index = FindCreatureIndex(CreatureId);
-	if (Index == INDEX_NONE || !Creatures[Index].bAlive || !Grid->IsValidCell(Cell) || Layer >= EvoLayerCount) { return false; }
-	FEvoCreature& C = Creatures[Index];
-	C.TargetCell = INDEX_NONE;
-	C.MoveProgress = 0.f;
-	C.State = EEvoCreatureState::Idle;
-	RelocateCreature(C, Cell, Layer);
-	return true;
-}
-
-bool UEvoSimulationSubsystem::DevMakeYoung(int32 CreatureId, int32 ParentId, float AgeShare)
-{
-	const int32 Index = FindCreatureIndex(CreatureId);
-	if (Index == INDEX_NONE || !Creatures[Index].bAlive) { return false; }
-	FEvoCreature& C = Creatures[Index];
-	C.ParentId = ParentId;
-	C.Age = FMath::Max(0.f, AgeShare) * C.Phenotype.MaturityAge;
-	return true;
-}
-
-bool UEvoSimulationSubsystem::DevReadyToBreed(int32 CreatureId)
-{
-	const int32 Index = FindCreatureIndex(CreatureId);
-	if (Index == INDEX_NONE || !Creatures[Index].bAlive) { return false; }
-	FEvoCreature& C = Creatures[Index];
-	C.Age = FMath::Max(C.Age, C.Phenotype.MaturityAge);
-	C.TargetCell = INDEX_NONE;
-	C.TargetLayer = C.Layer;
-	C.MoveProgress = 0.f;
-	C.State = EEvoCreatureState::Idle;
-	C.ReproCooldown = 0.f;
-	C.FeedTimer = 0.f;
-	C.Energy = C.Phenotype.MaxEnergy;
-	return true;
-}
-
-bool UEvoSimulationSubsystem::DevSetEnergy(int32 CreatureId, float Fraction)
-{
-	const int32 Index = FindCreatureIndex(CreatureId);
-	if (Index == INDEX_NONE || !Creatures[Index].bAlive) { return false; }
-	Creatures[Index].Energy = FMath::Clamp(Fraction, 0.f, 1.f) * Creatures[Index].Phenotype.MaxEnergy;
-	return true;
-}
-
 // ------------------------------------------------------------------------------------------------ Milestones of body forms
 
-uint8 UEvoSimulationSubsystem::EvaluateMilestones(const FEvoGenome& Genome, const FEvoPhenotype& P, FEvoMilestoneMeasure Out[EvoMilestones::Count]) const
+uint8 UEvoSimulation::EvaluateMilestones(const FEvoGenome& Genome, const FEvoPhenotype& P, FEvoMilestoneMeasure Out[EvoMilestones::Count]) const
 {
 	for (int32 I = 0; I < EvoMilestones::Count; ++I) { Out[I] = FEvoMilestoneMeasure(); }
 	// Only lineages whose body a change of structure touched: a body built from the legacy modules shows what it always had.
@@ -479,7 +387,7 @@ uint8 UEvoSimulationSubsystem::EvaluateMilestones(const FEvoGenome& Genome, cons
 	return Bits;
 }
 
-void UEvoSimulationSubsystem::RebuildMilestoneSeen()
+void UEvoSimulation::RebuildMilestoneSeen()
 {
 	MilestoneSeen = 0;
 	for (const FEvoBodyMilestone& M : Life.Milestones)
@@ -489,7 +397,7 @@ void UEvoSimulationSubsystem::RebuildMilestoneSeen()
 	}
 }
 
-void UEvoSimulationSubsystem::ObserveBirthMilestones(const FEvoCreature& Child, uint8 ParentForms)
+void UEvoSimulation::ObserveBirthMilestones(const FEvoCreature& Child, uint8 ParentForms)
 {
 	if (!Child.Milestones || bExperiment) { return; }
 	FEvoMilestoneMeasure Measures[EvoMilestones::Count];
@@ -508,7 +416,7 @@ void UEvoSimulationSubsystem::ObserveBirthMilestones(const FEvoCreature& Child, 
 	}
 }
 
-void UEvoSimulationSubsystem::ObserveMilestoneUse(const FEvoCreature& C, uint8 Forms)
+void UEvoSimulation::ObserveMilestoneUse(const FEvoCreature& C, uint8 Forms)
 {
 	const uint8 Shown = C.Milestones & Forms;
 	if (!Shown || bExperiment) { return; }
@@ -524,7 +432,7 @@ void UEvoSimulationSubsystem::ObserveMilestoneUse(const FEvoCreature& C, uint8 F
 	}
 }
 
-void UEvoSimulationSubsystem::RecordMilestone(const FEvoCreature& C, int32 Form, EEvoMilestoneStage Stage, const FEvoMilestoneMeasure& Measure)
+void UEvoSimulation::RecordMilestone(const FEvoCreature& C, int32 Form, EEvoMilestoneStage Stage, const FEvoMilestoneMeasure& Measure)
 {
 	FEvoBodyMilestone& R = Life.Milestones.AddDefaulted_GetRef();
 	R.Id = EvoMilestones::Id(Form);

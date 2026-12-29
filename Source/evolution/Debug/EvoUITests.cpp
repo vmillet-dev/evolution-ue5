@@ -24,6 +24,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
 #include "Powers/EvoPowerSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Widgets/SWidget.h"
 
@@ -148,9 +149,9 @@ namespace EvoUITests
 	// The island fixture pauses just after the first birth, before the next statistics tick.
 	static bool CheckCensus(UEvoHUDWidget& Hud)
 	{
-		const auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
+		const auto* Sim = UEvoSimulation::Get(&Hud);
 		const auto* Cell = Hud.GetLine()->GetSpecies()->GetCell(0);
-		return Sim && Sim->IsPaused() && Sim->GetAllSpecies().Num() == 1 && Cell && Cell->GetSpecies() == 0 && Cell->GetNumber() == FText::AsNumber(Sim->GetTotalPopulation()).ToString();
+		return Sim && UEvoSimulationSubsystem::Get(Sim)->IsPaused() && Sim->GetAllSpecies().Num() == 1 && Cell && Cell->GetSpecies() == 0 && Cell->GetNumber() == FText::AsNumber(Sim->GetTotalPopulation()).ToString();
 	}
 
 	/**
@@ -159,7 +160,7 @@ namespace EvoUITests
 	 */
 	static bool CheckMaps(UEvoHUDWidget& Hud)
 	{
-		auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
+		auto* Sim = UEvoSimulation::Get(&Hud);
 		auto* PC = Cast<AEvoPlayerController>(Hud.GetOwningPlayer());
 		UEvoLensTrayWidget* Tray = Hud.GetLensTray();
 		if (!Sim || !PC || !Tray || !PC->GetPlanet()) { return false; }
@@ -223,7 +224,7 @@ namespace EvoUITests
 	 */
 	static bool CheckTools(UEvoHUDWidget& Hud)
 	{
-		auto* Sim = UEvoSimulationSubsystem::Get(&Hud);
+		auto* Sim = UEvoSimulation::Get(&Hud);
 		auto* Powers = UEvoPowerSubsystem::Get(&Hud);
 		auto* PC = Cast<AEvoPlayerController>(Hud.GetOwningPlayer());
 		UEvoToolTrayWidget* Tray = Hud.GetTray();

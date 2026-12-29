@@ -6,7 +6,7 @@
 #include "Game/EvoPlayerController.h"
 #include "Core/EvoTypes.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
@@ -43,7 +43,7 @@ namespace EvoPageTests
 	}
 
 	/** The sheet open tells the truth about its animal: name, kind, dates, relatives, genes; nothing that is shown is empty, and reading changes nothing. */
-	static void CheckSheet(const UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	static void CheckSheet(const UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		UEvoAnimalPageWidget& Page = *Hud.GetAnimalPage();
 		if (!Page.IsOpen()) { Why = TEXT("no sheet on screen"); return; }
@@ -126,7 +126,7 @@ namespace EvoPageTests
 	}
 
 	/** The page of a species: its number is that of the line of the species, its curve ends today, every row says something, the numbers list every gene. */
-	static void CheckKind(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	static void CheckKind(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		UEvoSpeciesPageWidget& Page = *Hud.GetSpeciesPage();
 		const FEvoSpecies* S = Sim.FindSpecies(Page.GetSpecies());
@@ -178,7 +178,7 @@ namespace EvoPageTests
 	}
 
 	/** A name typed, kept, given back by Escape, and never empty. */
-	static void CheckNaming(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	static void CheckNaming(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		UEvoSpeciesPageWidget& Page = *Hud.GetSpeciesPage();
 		auto* Box = Cast<UEditableTextBox>(Page.GetWidgetFromName(TEXT("NameBox")));
@@ -252,7 +252,7 @@ namespace EvoPageTests
 	}
 
 	/** The tree of life on the screen: every species of the lineage once, its dates, a name for each of the living, forms at one scale, words on nothing else. */
-	static void CheckTree(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, FString& Why)
+	static void CheckTree(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		UEvoLineagePageWidget& Page = *Hud.GetLineagePage();
 		const FEvoSpecies* S = Sim.FindSpecies(Page.GetSpecies());
@@ -310,7 +310,7 @@ namespace EvoPageTests
 	bool Run(const TArray<FString>& Args, UEvoHUDWidget& Hud, FString& Why)
 	{
 		const FString Mode = Args.IsEmpty() ? FString() : Args[0];
-		UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(&Hud);
+		UEvoSimulation* Sim = UEvoSimulation::Get(&Hud);
 		if (!Sim || !Sim->HasWorld()) { return false; }
 		if (Mode == TEXT("sheet")) { CheckSheet(*Sim, Hud, Why); }
 		else if (Mode == TEXT("kind")) { CheckKind(*Sim, Hud, Why); }
@@ -377,7 +377,7 @@ namespace EvoPageTests
 	static FAutoConsoleCommandWithWorldAndArgs TreeCommand(TEXT("evo.Tree"), TEXT("evo.Tree most|daughter|extinct|root|<id>|same [all|living|gone] [numbers|words]: tree of life on a species"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const auto* Sim = UEvoSimulation::Get(World);
 			auto* Player = PlayerOf(World);
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || !Sim->HasWorld() || Args.IsEmpty()) { return; }
@@ -401,7 +401,7 @@ namespace EvoPageTests
 	static FAutoConsoleCommandWithWorldAndArgs KindCommand(TEXT("evo.Kind"), TEXT("evo.Kind most|root|daughter|parent|extinct|hunter|<id>|same [numbers|words] [middle|end]: page of a species; root: the first one of the planet; daughter: the living one with the longest lineage; parent: the one with the most daughters"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const auto* Sim = UEvoSimulation::Get(World);
 			auto* Player = PlayerOf(World);
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || !Sim->HasWorld() || Args.IsEmpty()) { return; }
@@ -428,7 +428,7 @@ namespace EvoPageTests
 	static FAutoConsoleCommandWithWorldAndArgs SheetCommand(TEXT("evo.Sheet"), TEXT("evo.Sheet young|founder|gone|kept|<id>|same [life|body|family|place] [numbers|words]: sheet of an animal; young: the living one with the most relatives; gone: a dead parent; kept: a dead one whose body was kept"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const auto* Sim = UEvoSimulation::Get(World);
 			auto* Player = PlayerOf(World);
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || !Sim->HasWorld() || Args.IsEmpty()) { return; }

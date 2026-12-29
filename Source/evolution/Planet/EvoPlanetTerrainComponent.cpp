@@ -5,7 +5,7 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoLensSet.h"
 #include "Planet/EvoSphereMeshComponent.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
@@ -155,7 +155,7 @@ bool UEvoPlanetTerrainComponent::SampleCell(int32 Cell, float Sector, float A, f
 void UEvoPlanetTerrainComponent::SetHeatmapLayer(int32 LayerIndex)
 {
 	const AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	const TArray<FEvoHeatmapLayer> Layers = Simulation ? Simulation->GetHeatmapLayers() : TArray<FEvoHeatmapLayer>();
 	HeatmapLayer = Layers.IsValidIndex(LayerIndex) ? LayerIndex : 0;
 	ActiveLayer = Layers.IsValidIndex(HeatmapLayer) ? Layers[HeatmapLayer] : FEvoHeatmapLayer();
@@ -172,7 +172,7 @@ void UEvoPlanetTerrainComponent::TickComponent(float DeltaTime, ELevelTick TickT
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	AEvoPlanet* Planet = GetPlanet();
-	UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	if (!Simulation || !Simulation->HasWorld())
 	{
 		return;
@@ -398,7 +398,7 @@ uint32 UEvoPlanetTerrainComponent::GetGeometryPrint() const
 	return Out;
 }
 
-FLinearColor UEvoPlanetTerrainComponent::GetNaturalGround(const UEvoSimulationSubsystem& Simulation, int32 Cell, float& OutSnow) const
+FLinearColor UEvoPlanetTerrainComponent::GetNaturalGround(const UEvoSimulation& Simulation, int32 Cell, float& OutSnow) const
 {
 	const FEvoBiomeDefinition& Def = Simulation.GetBiomeSet()->Get(static_cast<EEvoBiome>(Simulation.GetBiomes()[Cell]));
 	const float Food = FMath::Clamp(Simulation.GetBiomass()[Cell] / (Simulation.GetMaxBiomass() * 0.8f), 0.f, 1.f);
@@ -416,7 +416,7 @@ FLinearColor UEvoPlanetTerrainComponent::GetNaturalGround(const UEvoSimulationSu
 bool UEvoPlanetTerrainComponent::GetRamp(const FEvoHeatmapLayer& Layer, FEvoColorRamp& OutRamp, bool& bOutOverRelief) const
 {
 	const AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	if (!Simulation || !Simulation->HasWorld()) { return false; }
 	OutRamp = FEvoColorRamp();
 	bOutOverRelief = false;
@@ -454,7 +454,7 @@ bool UEvoPlanetTerrainComponent::GetRamp(const FEvoHeatmapLayer& Layer, FEvoColo
 void UEvoPlanetTerrainComponent::ComputeCellColors()
 {
 	const AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	if (!Simulation || !Simulation->HasWorld())
 	{
 		return;

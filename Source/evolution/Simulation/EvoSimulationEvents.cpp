@@ -2,7 +2,7 @@
 // a context, a consequence, the species involved and an importance. Detection only observes the
 // simulation: no random draw and no change of state, so a seed plays the same game with or without it.
 
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -64,7 +64,7 @@ namespace EvoEventsPrivate
 // ------------------------------------------------------------------------------------------------
 // History
 
-int32 UEvoSimulationSubsystem::AddEvent(FEvoEvent& Event)
+int32 UEvoSimulation::AddEvent(FEvoEvent& Event)
 {
 	Event.Id = NextEventId++;
 	Event.Time = static_cast<float>(SimTime);
@@ -85,14 +85,14 @@ int32 UEvoSimulationSubsystem::AddEvent(FEvoEvent& Event)
 	return Event.Id;
 }
 
-const FEvoEvent* UEvoSimulationSubsystem::FindEvent(int32 EventId) const
+const FEvoEvent* UEvoSimulation::FindEvent(int32 EventId) const
 {
 	// Ids grow with time and removals keep the order.
 	const int32 Index = Algo::BinarySearchBy(Events, EventId, &FEvoEvent::Id);
 	return Index != INDEX_NONE ? &Events[Index] : nullptr;
 }
 
-bool UEvoSimulationSubsystem::GetEvent(int32 EventId, FEvoEvent& OutEvent) const
+bool UEvoSimulation::GetEvent(int32 EventId, FEvoEvent& OutEvent) const
 {
 	if (const FEvoEvent* Event = FindEvent(EventId))
 	{
@@ -102,12 +102,12 @@ bool UEvoSimulationSubsystem::GetEvent(int32 EventId, FEvoEvent& OutEvent) const
 	return false;
 }
 
-TArray<FEvoEvent> UEvoSimulationSubsystem::GetSpeciesEvents(int32 SpeciesId) const
+TArray<FEvoEvent> UEvoSimulation::GetSpeciesEvents(int32 SpeciesId) const
 {
 	return Events.FilterByPredicate([SpeciesId](const FEvoEvent& E) { return E.Involves(SpeciesId); });
 }
 
-int32 UEvoSimulationSubsystem::RecordEvent(FEvoEvent Event)
+int32 UEvoSimulation::RecordEvent(FEvoEvent Event)
 {
 	if (Event.Context.TotalPopulation == 0 && Event.Context.LivingSpecies == 0)
 	{
@@ -116,7 +116,7 @@ int32 UEvoSimulationSubsystem::RecordEvent(FEvoEvent Event)
 	return AddEvent(Event);
 }
 
-int32 UEvoSimulationSubsystem::FindLatestEvent(float SinceTime, TFunctionRef<bool(const FEvoEvent&)> Predicate) const
+int32 UEvoSimulation::FindLatestEvent(float SinceTime, TFunctionRef<bool(const FEvoEvent&)> Predicate) const
 {
 	for (int32 Index = Events.Num() - 1; Index >= 0 && Events[Index].Time >= SinceTime; --Index)
 	{
@@ -128,7 +128,7 @@ int32 UEvoSimulationSubsystem::FindLatestEvent(float SinceTime, TFunctionRef<boo
 	return INDEX_NONE;
 }
 
-FEvoEventContext UEvoSimulationSubsystem::MakeEventContext(int32 SubjectSpeciesId, int32 Cell) const
+FEvoEventContext UEvoSimulation::MakeEventContext(int32 SubjectSpeciesId, int32 Cell) const
 {
 	FEvoEventContext Context;
 	Context.Cell = Cell;
@@ -160,7 +160,7 @@ FEvoEventContext UEvoSimulationSubsystem::MakeEventContext(int32 SubjectSpeciesI
 	return Context;
 }
 
-int32 UEvoSimulationSubsystem::FindSpeciesHomeCell(int32 SpeciesId, int32 BiomeFilter) const
+int32 UEvoSimulation::FindSpeciesHomeCell(int32 SpeciesId, int32 BiomeFilter) const
 {
 	TMap<int32, int32> Counts;
 	int32 Best = INDEX_NONE;
@@ -188,7 +188,7 @@ int32 UEvoSimulationSubsystem::FindSpeciesHomeCell(int32 SpeciesId, int32 BiomeF
 // ------------------------------------------------------------------------------------------------
 // Causes
 
-bool UEvoSimulationSubsystem::GetDeathCausePressure(int32 Cause, FEvoEventCause& OutCause) const
+bool UEvoSimulation::GetDeathCausePressure(int32 Cause, FEvoEventCause& OutCause) const
 {
 	OutCause.Kind = EEvoEventCauseKind::Pressure;
 	OutCause.SourceName = GetDeathCauseName(Cause);
@@ -217,7 +217,7 @@ bool UEvoSimulationSubsystem::GetDeathCausePressure(int32 Cause, FEvoEventCause&
 	return true;
 }
 
-int32 UEvoSimulationSubsystem::FindMainDeathCause(const FEvoSpecies& S, int32& OutDeaths) const
+int32 UEvoSimulation::FindMainDeathCause(const FEvoSpecies& S, int32& OutDeaths) const
 {
 	int32 Best = INDEX_NONE;
 	OutDeaths = 0;
@@ -237,7 +237,7 @@ int32 UEvoSimulationSubsystem::FindMainDeathCause(const FEvoSpecies& S, int32& O
 	return Best;
 }
 
-int32 UEvoSimulationSubsystem::FindMainPredator(const FEvoSpecies& S, int32& OutKills) const
+int32 UEvoSimulation::FindMainPredator(const FEvoSpecies& S, int32& OutKills) const
 {
 	int32 Best = INDEX_NONE;
 	OutKills = 0;
@@ -253,7 +253,7 @@ int32 UEvoSimulationSubsystem::FindMainPredator(const FEvoSpecies& S, int32& Out
 	return Best;
 }
 
-int32 UEvoSimulationSubsystem::FindCauseEvent(const FEvoSpecies& S, const FEvoEventCause& Cause, float SinceTime, int32 PredatorId) const
+int32 UEvoSimulation::FindCauseEvent(const FEvoSpecies& S, const FEvoEventCause& Cause, float SinceTime, int32 PredatorId) const
 {
 	using namespace EvoEventsPrivate;
 	if (Cause.Kind != EEvoEventCauseKind::Pressure)
@@ -300,7 +300,7 @@ int32 UEvoSimulationSubsystem::FindCauseEvent(const FEvoSpecies& S, const FEvoEv
 	}
 }
 
-void UEvoSimulationSubsystem::BeginEventCause(EEvoEventCauseKind Kind, FName Source, const FText& SourceName, int32 Cell)
+void UEvoSimulation::BeginEventCause(EEvoEventCauseKind Kind, FName Source, const FText& SourceName, int32 Cell)
 {
 	EventCause = FEventCauseScope();
 	EventCause.bActive = true;
@@ -310,7 +310,7 @@ void UEvoSimulationSubsystem::BeginEventCause(EEvoEventCauseKind Kind, FName Sou
 	EventCause.Cell = Cell;
 }
 
-void UEvoSimulationSubsystem::SetEventCauseText(const FText& Text, bool bMajor)
+void UEvoSimulation::SetEventCauseText(const FText& Text, bool bMajor)
 {
 	if (EventCause.bActive)
 	{
@@ -319,13 +319,13 @@ void UEvoSimulationSubsystem::SetEventCauseText(const FText& Text, bool bMajor)
 	}
 }
 
-void UEvoSimulationSubsystem::TakeEventCause(TArray<int32>& OutVictims)
+void UEvoSimulation::TakeEventCause(TArray<int32>& OutVictims)
 {
 	OutVictims = MoveTemp(EventCause.Victims);
 	EventCause = FEventCauseScope();
 }
 
-int32 UEvoSimulationSubsystem::EndEventCause()
+int32 UEvoSimulation::EndEventCause()
 {
 	using namespace EvoEventsPrivate;
 	if (!EventCause.bActive)
@@ -371,7 +371,7 @@ int32 UEvoSimulationSubsystem::EndEventCause()
 // ------------------------------------------------------------------------------------------------
 // Detection
 
-void UEvoSimulationSubsystem::InitializeEventWatch(FEvoSpecies& S)
+void UEvoSimulation::InitializeEventWatch(FEvoSpecies& S)
 {
 	if (S.AdaptationReferenceTime < 0.f)
 	{
@@ -395,7 +395,7 @@ void UEvoSimulationSubsystem::InitializeEventWatch(FEvoSpecies& S)
 	}
 }
 
-void UEvoSimulationSubsystem::RecordMilestoneEvent(const FEvoSpecies& S, EEvoEventType Type, int32 Value)
+void UEvoSimulation::RecordMilestoneEvent(const FEvoSpecies& S, EEvoEventType Type, int32 Value)
 {
 	FEvoEvent Event = EvoEventsPrivate::MakeEvent(Type, EEvoEventImportance::Minor);
 	Event.Species.Add({ S.Id, EEvoEventRole::Subject, S.Population });
@@ -404,7 +404,7 @@ void UEvoSimulationSubsystem::RecordMilestoneEvent(const FEvoSpecies& S, EEvoEve
 	AddEvent(Event);
 }
 
-void UEvoSimulationSubsystem::DetectMilestoneEvents(FEvoSpecies& S)
+void UEvoSimulation::DetectMilestoneEvents(FEvoSpecies& S)
 {
 	if (S.GenerationMilestonesReached == INDEX_NONE)
 	{
@@ -419,7 +419,7 @@ void UEvoSimulationSubsystem::DetectMilestoneEvents(FEvoSpecies& S)
 	}
 }
 
-void UEvoSimulationSubsystem::DetectReportEvents(FEvoSpecies& S, const FEvoSelectionReport& Previous, const TArray<int32>& BiomeCounts)
+void UEvoSimulation::DetectReportEvents(FEvoSpecies& S, const FEvoSelectionReport& Previous, const TArray<int32>& BiomeCounts)
 {
 	using namespace EvoEventsPrivate;
 	if (S.bExtinct || S.Population <= 0)
@@ -735,7 +735,7 @@ void UEvoSimulationSubsystem::DetectReportEvents(FEvoSpecies& S, const FEvoSelec
 	}
 }
 
-void UEvoSimulationSubsystem::DetectClimateEvent()
+void UEvoSimulation::DetectClimateEvent()
 {
 	const float Step = FMath::Max(0.5f, Config->ClimateEventStep);
 	if (FMath::Abs(GlobalTemperatureDrift - ClimateEventDrift) < Step)
@@ -758,7 +758,7 @@ void UEvoSimulationSubsystem::DetectClimateEvent()
 	AddEvent(Event);
 }
 
-void UEvoSimulationSubsystem::RecordExtinctionEvent(FEvoSpecies& S)
+void UEvoSimulation::RecordExtinctionEvent(FEvoSpecies& S)
 {
 	using namespace EvoEventsPrivate;
 	FEvoEvent Event = MakeEvent(EEvoEventType::Extinction, EEvoEventImportance::Major);
@@ -815,7 +815,7 @@ void UEvoSimulationSubsystem::RecordExtinctionEvent(FEvoSpecies& S)
 	AddEvent(Event);
 }
 
-void UEvoSimulationSubsystem::RecordSpeciationEvent(int32 DaughterId, int32 ParentId, int32 ParentPopulation, float Distance, const float* ParentCenter, const float* DaughterCenter)
+void UEvoSimulation::RecordSpeciationEvent(int32 DaughterId, int32 ParentId, int32 ParentPopulation, float Distance, const float* ParentCenter, const float* DaughterCenter)
 {
 	if (!Species.IsValidIndex(DaughterId) || !Species.IsValidIndex(ParentId))
 	{
@@ -852,7 +852,7 @@ void UEvoSimulationSubsystem::RecordSpeciationEvent(int32 DaughterId, int32 Pare
 	AddEvent(Event);
 }
 
-void UEvoSimulationSubsystem::RecordGlide(const FEvoCreature& C, int32 LaunchCell)
+void UEvoSimulation::RecordGlide(const FEvoCreature& C, int32 LaunchCell)
 {
 	const UEvoInnovationDefinition* Def = Config->Gliding;
 	if (!Def || !Species.IsValidIndex(C.SpeciesId))
@@ -879,7 +879,7 @@ void UEvoSimulationSubsystem::RecordGlide(const FEvoCreature& C, int32 LaunchCel
 	AddEvent(Event);
 }
 
-void UEvoSimulationSubsystem::RecordNewTraitEvent(const FEvoSpecies& S, int32 Module, int32 ParentLevel, int32 NewLevel, int32 Cell)
+void UEvoSimulation::RecordNewTraitEvent(const FEvoSpecies& S, int32 Module, int32 ParentLevel, int32 NewLevel, int32 Cell)
 {
 	FEvoEvent Event = EvoEventsPrivate::MakeEvent(EEvoEventType::NewTrait, EEvoEventImportance::Minor);
 	Event.Species.Add({ S.Id, EEvoEventRole::Subject, 1 });
@@ -894,7 +894,7 @@ void UEvoSimulationSubsystem::RecordNewTraitEvent(const FEvoSpecies& S, int32 Mo
 	AddEvent(Event);
 }
 
-void UEvoSimulationSubsystem::RecordIntroductionEvent(const FEvoSpecies& S, int32 Cell, int32 Count)
+void UEvoSimulation::RecordIntroductionEvent(const FEvoSpecies& S, int32 Cell, int32 Count)
 {
 	FEvoEvent Event = EvoEventsPrivate::MakeEvent(EEvoEventType::SpeciesIntroduced, EEvoEventImportance::Notable);
 	Event.Species.Add({ S.Id, EEvoEventRole::Subject, Count });
@@ -914,7 +914,7 @@ void UEvoSimulationSubsystem::RecordIntroductionEvent(const FEvoSpecies& S, int3
 // ------------------------------------------------------------------------------------------------
 // Older saves
 
-void UEvoSimulationSubsystem::UpgradeEventRecords()
+void UEvoSimulation::UpgradeEventRecords()
 {
 	using namespace EvoEventsPrivate;
 	// Only the lineage records are known: dates, species and values, without places or measured causes.

@@ -23,7 +23,7 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulationConfig.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/EditableTextBox.h"
@@ -84,7 +84,7 @@ void UEvoSpeciesPageWidget::SetNumbers(bool bShown)
 
 void UEvoSpeciesPageWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const FEvoSpecies* S = Simulation && Simulation->HasWorld() ? Simulation->FindSpecies(Species) : nullptr;
 	if (!IsOpen() || !S) { return; }
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
@@ -148,7 +148,7 @@ void UEvoSpeciesPageWidget::Refresh()
 
 void UEvoSpeciesPageWidget::ReadHistory(const FEvoSpecies& S)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	const UEvoGenomeConfig* Genome = Simulation->GetGenomeConfig();
 	const float From = S.FoundedTime, To = FMath::Max(S.bExtinct ? S.ExtinctTime : Simulation->GetSimTime(), From + 1.f);
@@ -182,7 +182,7 @@ void UEvoSpeciesPageWidget::ReadHistory(const FEvoSpecies& S)
 
 void UEvoSpeciesPageWidget::ReadWords(const FEvoSpecies& S)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 
 	// ---- What weighs on them
@@ -242,7 +242,7 @@ void UEvoSpeciesPageWidget::SetFact(int32 Index, const TArray<FText>& Said)
 /** Everything the old page of the book measured, sorted by what it is about. */
 void UEvoSpeciesPageWidget::ReadNumbers(const FEvoSpecies& S)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoSimulationConfig* Config = Simulation->GetConfig();
 	const UEvoGenomeConfig* Genome = Simulation->GetGenomeConfig();
 	const FEvoSelectionReport& Report = S.SelectionReport;
@@ -486,7 +486,7 @@ void UEvoSpeciesPageWidget::HandleNamed(const FText& Text, ETextCommit::Type Met
 {
 	if (!bNaming) { return; }
 	// Escape gives the name back (GoBack); anything else keeps what was typed, unless there is nothing.
-	if (UEvoSimulationSubsystem* Simulation = GetSimulation(); Simulation && Method != ETextCommit::OnCleared && !Text.IsEmptyOrWhitespace()) { Simulation->RenameSpecies(Species, Text); }
+	if (UEvoSimulation* Simulation = GetSimulation(); Simulation && Method != ETextCommit::OnCleared && !Text.IsEmptyOrWhitespace()) { Simulation->RenameSpecies(Species, Text); }
 	StopNaming();
 	RefreshNow();
 }

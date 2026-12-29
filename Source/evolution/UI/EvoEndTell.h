@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 class UTexture2D;
 struct FEvoMomentCard;
 
@@ -83,26 +83,26 @@ struct FEvoVerdict
 namespace EvoEndTell
 {
 	/** Read on the day it is decided. */
-	FEvoVerdict ReadVerdict(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation);
+	FEvoVerdict ReadVerdict(const UObject* WorldContext, const UEvoSimulation& Simulation);
 	/** Somebody of the main species, grown up, in its largest herd: who the end of a challenge is told with (INDEX_NONE: nobody lives). */
-	int32 FindWitness(const UEvoSimulationSubsystem& Simulation);
+	int32 FindWitness(const UEvoSimulation& Simulation);
 	/** Every change of the number of the living until then: when, and how many afterwards (bLineage: the descendants of the first species only). */
-	TArray<FVector2f> CountAlong(const UEvoSimulationSubsystem& Simulation, bool bLineage, float Until);
+	TArray<FVector2f> CountAlong(const UEvoSimulation& Simulation, bool bLineage, float Until);
 
 	/** Nothing lives on this planet any more, and something did. */
-	bool IsSilent(const UEvoSimulationSubsystem& Simulation);
-	FEvoFall Read(const UEvoSimulationSubsystem& Simulation);
+	bool IsSilent(const UEvoSimulation& Simulation);
+	FEvoFall Read(const UEvoSimulation& Simulation);
 
 	/** "The last Solaebu was called Mira. Their story lasted 4 years." */
-	FText Farewell(const UEvoSimulationSubsystem& Simulation, const FEvoFall& Fall);
+	FText Farewell(const UEvoSimulation& Simulation, const FEvoFall& Fall);
 	/** The first cause, what it did, the last ones. */
-	TArray<FEvoFallStep> Steps(const UEvoSimulationSubsystem& Simulation, const FEvoFall& Fall);
+	TArray<FEvoFallStep> Steps(const UEvoSimulation& Simulation, const FEvoFall& Fall);
 	/** The last moment kept in this very game before it all began (null: none). */
-	const FEvoMomentCard* FindBefore(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation, const FEvoFall& Fall);
+	const FEvoMomentCard* FindBefore(const UObject* WorldContext, const UEvoSimulation& Simulation, const FEvoFall& Fall);
 	/** "Back to the autumn", in the seasons of a place. */
-	FText BackTo(const UEvoSimulationSubsystem& Simulation, float Time, int32 Cell);
+	FText BackTo(const UEvoSimulation& Simulation, float Time, int32 Cell);
 	/** Every pictogram these words may ask for: the style keeps them (EvoStyleBuilder). */
 	EVOLUTION_API TArray<FName> GetSigns();
 	/** "4 years", "3 seasons", "6 minutes". */
-	FText Duration(const UEvoSimulationSubsystem& Simulation, float Seconds);
+	FText Duration(const UEvoSimulation& Simulation, float Seconds);
 }

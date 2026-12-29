@@ -11,6 +11,7 @@
 #include "Debug/EvoInterfaceTests.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoChallengesPageWidget.h"
 #include "UI/EvoFaceSubsystem.h"
@@ -45,7 +46,7 @@ namespace EvoOutsideTests
 	/** The planet seen before it was begun. */
 	struct FMade { uint32 Relief = 0, Print = 0; int32 Seed = 0; bool bLife = false, bFree = false; };
 	static FMade Made;
-	static uint32 ReliefOf(const UEvoSimulationSubsystem& Sim) { const TConstArrayView<float> All = Sim.GetAltitudes(); return FCrc::MemCrc32(All.GetData(), All.Num() * sizeof(float)); }
+	static uint32 ReliefOf(const UEvoSimulation& Sim) { const TConstArrayView<float> All = Sim.GetAltitudes(); return FCrc::MemCrc32(All.GetData(), All.Num() * sizeof(float)); }
 
 	template <typename T> static T* Open(const UWorld* World)
 	{
@@ -61,7 +62,7 @@ namespace EvoOutsideTests
 		UEvoGameInstance* Game = World->GetGameInstance<UEvoGameInstance>();
 		UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(World);
 		UEvoFaceSubsystem* Faces = UEvoFaceSubsystem::Get(World);
-		const UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World);
+		const UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!Game || !Planets || !Faces) { Why = TEXT("no game"); return false; }
 		auto Fail = [&Why](const FString& What) { Why += What + TEXT("; "); };
 		const UEvoPlanetsPageWidget* Page = Open<UEvoPlanetsPageWidget>(World);
@@ -120,7 +121,7 @@ namespace EvoOutsideTests
 			if (IsThere(TEXT("ResumePart")) != (Last != nullptr) || IsThere(TEXT("FirstPart")) != (Last == nullptr) || IsThere(TEXT("NewPart")) != (Last != nullptr)) { Fail(TEXT("not one filled button")); }
 			if (Menu->GetPage()) { Fail(Menu->GetPage()->GetName() + TEXT(" stands over it")); }
 			if (Menu->GetVeil() > 0.f) { Fail(TEXT("the planet is still hidden")); }
-			if (!Sim->IsBackdrop() || Planets->CanKeep(World)) { Fail(TEXT("the world of the menu could be kept")); }
+			if (!UEvoSimulationSubsystem::Get(Sim)->IsBackdrop() || Planets->CanKeep(World)) { Fail(TEXT("the world of the menu could be kept")); }
 			const int32 Before = Last ? Last->Moments.Num() : 0;
 			if (Planets->KeepNow(World, EEvoMomentKind::Kept) || (Last && Planets->GetLast()->Moments.Num() != Before)) { Fail(TEXT("the world of the menu was kept")); }
 			if (Last)
@@ -154,10 +155,10 @@ namespace EvoOutsideTests
 			if (!Maker->IsSettled()) { Fail(TEXT("still being painted")); }
 			const FEvoGameSetup Setup = Maker->GetSetup();
 			const uint32 Print = One->IsModel() ? One->Model.Print : Setup.GetPrint();
-			const UEvoSimulationSubsystem* Shown = Maker->GetShown();
+			const UEvoSimulation* Shown = Maker->GetShown();
 			if (!Shown) { Why = TEXT("no planet"); return false; }
 			if (Shown->GetSeed() != Maker->GetSeed() || Shown->GetSetup().GetPrint() != Print || Shown->GetSetup().World != Setup.World) { Fail(TEXT("another planet is shown")); }
-			if (!Shown->GetCreatures().IsEmpty() || !Sim->IsBackdrop() || Planets->CanKeep(World) || (Maker->bRealPlanet && !Sim->IsPaused())) { Fail(TEXT("it is not only a planet to look at")); }
+			if (!Shown->GetCreatures().IsEmpty() || !UEvoSimulationSubsystem::Get(Sim)->IsBackdrop() || Planets->CanKeep(World) || (Maker->bRealPlanet && !UEvoSimulationSubsystem::Get(Sim)->IsPaused())) { Fail(TEXT("it is not only a planet to look at")); }
 			const UEvoGlobeDisc* Middle = Cast<UEvoGlobeDisc>(Maker->GetWidgetFromName(TEXT("Globe")));
 			if (!Maker->bRealPlanet && (!Middle || !Middle->IsVisible() || !Middle->HasMap())) { Fail(TEXT("the planet is not painted")); }
 			if (!One->IsModel())
@@ -193,7 +194,7 @@ namespace EvoOutsideTests
 			// The game started on the very planet that was looked at, with the choices made there, and it is kept as a planet of its own.
 			if (Game->IsTravelling()) { Fail(TEXT("the screen of the journey is still there")); }
 			if (!Sim || !Sim->HasWorld() || Sim->GetSeed() != Made.Seed || Sim->GetSetup().GetPrint() != Made.Print || ReliefOf(*Sim) != Made.Relief) { Fail(TEXT("another planet")); }
-			else if (Sim->GetCreatures().IsEmpty() == Made.bLife || Sim->GetSetup().bFreeEvolution != Made.bFree || Sim->IsBackdrop()) { Fail(TEXT("not what was chosen")); }
+			else if (Sim->GetCreatures().IsEmpty() == Made.bLife || Sim->GetSetup().bFreeEvolution != Made.bFree || UEvoSimulationSubsystem::Get(Sim)->IsBackdrop()) { Fail(TEXT("not what was chosen")); }
 			else { UE_LOG(LogEvolution, Display, TEXT("  begun: seed %d, print %08x, %d animals, free %d, second %.0f"), Sim->GetSeed(), Made.Print, Sim->GetTotalPopulation(), Made.bFree, Sim->GetSimTime()); }
 		}
 		else if (Mode == TEXT("challenges"))

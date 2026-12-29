@@ -10,6 +10,8 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -108,7 +110,7 @@ namespace EvoPathBench
 	struct FBench
 	{
 		UWorld* World = nullptr;
-		UEvoSimulationSubsystem* Sim = nullptr;
+		UEvoSimulation* Sim = nullptr;
 		const UEvoGenomeConfig* Genome = nullptr;
 		const FEvoPathStep* Step = nullptr;
 		FString PathId;
@@ -163,8 +165,8 @@ namespace EvoPathBench
 			}
 			// Trees start at their capacity from the climate of the snapshot, then everything settles for two minutes.
 			if (!Sim->RestoreSnapshot(Sim->GetLevel(), Planet)) { return false; }
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
-			Sim->RunHeadless(120.f);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			Sim->RunFor(120.f);
 			Sim->CaptureSnapshot(Out);
 			Out.Species = Start.Species;
 			Out.Events = Start.Events;
@@ -319,9 +321,9 @@ namespace EvoPathBench
 			T.Cost = static_cast<float>(CostSum / FMath::Max(1, Arm.Creatures.Num()));
 			T.Effect = static_cast<float>(EffectSum / FMath::Max(1, Arm.Creatures.Num()));
 			Sim->RestoreSnapshot(Sim->GetLevel(), Arm);
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 			// Same draws in A and B unless the step asks for separate ones (noise of the bench).
-			Sim->DevReseed(Seed + 1000 * Replicate + (Step->bSeparateDraws && bB ? 500 : 0));
+			FEvoSimulationLab(*Sim).Reseed(Seed + 1000 * Replicate + (Step->bSeparateDraws && bB ? 500 : 0));
 			for (const FEvoCreature& C : Sim->GetCreatures())
 			{
 				// Nobody may start in a layer it cannot live in.
@@ -331,7 +333,7 @@ namespace EvoPathBench
 			const int32 Lineage = Sim->GetAllSpecies().IsValidIndex(0) ? Sim->GetAllSpecies()[0].LineageId : 0;
 			const int64 StepsBefore = Sim->GetStepCount();
 			const double Start = FPlatformTime::Seconds();
-			Sim->RunHeadless(Step->Minutes * 60.f);
+			Sim->RunFor(Step->Minutes * 60.f);
 			T.Ms = (FPlatformTime::Seconds() - Start) * 1000.0;
 			T.Steps = Sim->GetStepCount() - StepsBefore;
 			for (const FEvoCreature& C : Sim->GetCreatures())
@@ -345,7 +347,7 @@ namespace EvoPathBench
 			for (const FEvoSpecies& S : Sim->GetAllSpecies()) { if (S.LineageId == Lineage) { T.Births += S.TotalBirths; } }
 			T.Deaths = T.Founders + T.Births - T.Alive;
 			T.Checksum = Sim->ComputeStateChecksum();
-			T.bSaturated = T.Alive >= Sim->GetPaths()->Saturation * Sim->GetCapacity();
+			T.bSaturated = T.Alive >= Sim->GetConfig()->PathCatalog.LoadSynchronous()->Saturation * Sim->GetCapacity();
 			return T;
 		}
 	};
@@ -366,7 +368,7 @@ namespace EvoPathBench
 
 	static bool RunStep(UWorld* World, const UEvoPathCatalog& Catalog, const FEvoPath& Path, const FEvoPathStep& Step, int32 FirstSeed, int32 Seeds, int32 Replicates, FString& Summary)
 	{
-		auto* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
+		auto* Sim = UEvoSimulation::Get(World);
 		if (!Step.Waiting.IsEmpty())
 		{
 			UE_LOG(LogEvolution, Display, TEXT("evo.TestPath %s/%s: waiting (%s)"), *Path.Id.ToString(), *Step.Id.ToString(), *Step.Waiting);
@@ -437,8 +439,8 @@ namespace EvoPathBench
 	/** evo.TestPath <path|all> <step|all> [seed] [replicates] [seeds] */
 	static void TestPath(const TArray<FString>& Args, UWorld* World)
 	{
-		auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
-		const UEvoPathCatalog* Catalog = Sim ? Sim->GetPaths() : nullptr;
+		auto* Sim = UEvoSimulation::Get(World);
+		const UEvoPathCatalog* Catalog = Sim && Sim->GetConfig() ? Sim->GetConfig()->PathCatalog.LoadSynchronous() : nullptr;
 		if (!Catalog || !Sim->GetLevel() || Args.Num() < 2) { UE_LOG(LogEvolution, Display, TEXT("evo.TestPath <path|all> <step|all> [first seed] [replicates] [seeds]: FAILED (no path catalogue or arguments)")); return; }
 		const int32 FirstSeed = Args.IsValidIndex(2) ? FCString::Atoi(*Args[2]) : 1000;
 		const int32 Replicates = Args.IsValidIndex(3) ? FMath::Max(1, FCString::Atoi(*Args[3])) : 3;
@@ -448,7 +450,7 @@ namespace EvoPathBench
 		FEvoSimulationSnapshot Before;
 		Sim->CaptureSnapshot(Before);
 		const uint32 BeforeSum = Sim->ComputeStateChecksum();
-		const EEvoTimeSpeed Speed = Sim->GetTimeSpeed();
+		const EEvoTimeSpeed Speed = UEvoSimulationSubsystem::Get(Sim)->GetTimeSpeed();
 		UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(World);
 		const TArray<FEvoJournalEntry> Entries = Journal ? Journal->GetEntries() : TArray<FEvoJournalEntry>();
 		Sim->SetExperiment(true);
@@ -469,7 +471,7 @@ namespace EvoPathBench
 		}
 		Sim->RestoreSnapshot(Sim->GetLevel(), Before);
 		Sim->SetExperiment(false);
-		Sim->SetTimeSpeed(Speed);
+		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(Speed);
 		if (Journal) { Journal->SetEntries(Entries); }
 		const bool bRestored = Sim->ComputeStateChecksum() == BeforeSum;
 		FFileHelper::SaveStringToFile(Summary, *(FPaths::ProjectSavedDir() / TEXT("Paths") / FString::Printf(TEXT("summary_%s_%s_%d_s%d_r%d.csv"), *Args[0], *Args[1], FirstSeed, Seeds, Replicates)), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);

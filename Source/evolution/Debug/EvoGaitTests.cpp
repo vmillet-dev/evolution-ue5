@@ -9,7 +9,8 @@
 #include "Debug/EvoBodyProbe.h"
 #include "Genetics/EvoBodyGraph.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Game/EvoPlayerController.h"
 #include "Simulation/EvoHexGrid.h"
@@ -423,7 +424,7 @@ namespace EvoGaitTests
 
 	static void Run(const TArray<FString>& Args, UWorld* World)
 	{
-		const auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const auto* Sim = UEvoSimulation::Get(World);
 		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
 		const UEvoSpeciesArchetype* Archetype = Sim ? Sim->GetArchetype(0) : nullptr;
 		if (!Config || !Archetype || !Archetype->Visuals) { UE_LOG(LogEvolution, Display, TEXT("evo.TestGaits: FAILED (no genome config or visual set)")); return; }
@@ -593,7 +594,7 @@ namespace EvoGaitTests
 	/** Gives a podium body to a living adult in the open and follows it (disposable world): its gait as the game draws it. */
 	static void Podium(const TArray<FString>& Args, UWorld* World)
 	{
-		auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		auto* Sim = UEvoSimulation::Get(World);
 		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
 		if (!Config) { return; }
 		const TArray<FBody> Bodies = MakeBodies(*Config);
@@ -625,7 +626,7 @@ namespace EvoGaitTests
 		for (TActorIterator<AEvoPlanet> It(World); It; ++It) { Planet = *It; }
 		if (!Model || !Planet) { return; }
 		const int32 Id = Model->Id, Cell = Model->Cell;
-		Sim->DevSetGenome(Id, Bodies[Wanted].Genome);
+		FEvoSimulationLab(*Sim).SetGenome(Id, Bodies[Wanted].Genome);
 		const FVector Direction = Planet->GetCellNormal(Cell);
 		for (TActorIterator<AEvoSkyEnvironment> It(World); It; ++It) { It->PointSunAt((Direction + FVector(0.f, 0.f, 0.35f)).GetSafeNormal()); }
 		if (AEvoPlayerController* Controller = Cast<AEvoPlayerController>(World->GetFirstPlayerController()))
@@ -643,7 +644,7 @@ namespace EvoGaitTests
 	static void PodiumMove(const TArray<FString>& Args, UWorld* World)
 	{
 		using L = EEvoHabitatLayer;
-		auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		auto* Sim = UEvoSimulation::Get(World);
 		const AEvoPlayerController* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 		const FEvoCreature* C = Sim && Controller ? Sim->FindCreature(Controller->GetFollowedCreature()) : nullptr;
 		if (!C || Args.IsEmpty()) { UE_LOG(LogEvolution, Display, TEXT("evo.PodiumMove: follow an animal first (evo.Podium), then canopy|ground|branch|burrow|air|water|seabed")); return; }
@@ -665,7 +666,7 @@ namespace EvoGaitTests
 				if (Layer == L::Water ? Sim->GetAltitudes()[Near] < 0.f : Sim->HasCanopy(Near)) { Cell = Near; break; }
 			}
 		}
-		const bool bStarted = Cell != INDEX_NONE && Sim->DevStartMove(C->Id, Cell, static_cast<uint8>(Layer));
+		const bool bStarted = Cell != INDEX_NONE && FEvoSimulationLab(*Sim).StartMove(C->Id, Cell, static_cast<uint8>(Layer));
 		UE_LOG(LogEvolution, Display, TEXT("evo.PodiumMove %s: creature %d from cell %d layer %d to cell %d layer %d %s"), *What, C->Id, C->Cell, C->Layer, Cell,
 			static_cast<int32>(Layer), bStarted ? TEXT("started") : TEXT("refused (moving, or no such neighbour)"));
 	}

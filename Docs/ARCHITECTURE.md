@@ -25,7 +25,10 @@ et les pouvoirs écrivent dans le journal.
 
 | Besoin | Point d’entrée | Invariant |
 |---|---|---|
-| Avancer la planète | [`UEvoSimulationSubsystem`](../Source/evolution/Simulation/EvoSimulationSubsystem.h), `StepSimulation`, `UEvoSimulationConfig` | Le monde possède le service. Conserver le pas fixe, l’ordre des systèmes et le flux `FRandomStream`. Une cadence plus lente s’exprime en nombre de pas. |
+| Avancer la planète | [`UEvoSimulation`](../Source/evolution/Simulation/EvoSimulation.h), `Step`, `UEvoSimulationConfig` | La planète et son vivant, sans monde ni rendu. Conserver le pas fixe, l’ordre des systèmes et le flux `FRandomStream`. Une cadence plus lente s’exprime en nombre de pas. |
+| Faire passer le temps | [`UEvoSimulationSubsystem`](../Source/evolution/Simulation/EvoSimulationSubsystem.h), `SetTimeSpeed`, `Tick` | Le service possède la simulation jouée, règle la vitesse et le budget par image. Il ne change jamais un résultat. |
+| Simuler à part | `NewObject<UEvoSimulation>` dans le paquet temporaire | Aperçus, visages des planètes, expériences. Hors d’un monde, aucun service ne les écoute ni ne les sauvegarde. |
+| Expérimenter | [`FEvoSimulationLab`](../Source/evolution/Simulation/EvoSimulationLab.h) | Actes que le jeu ne fait jamais, réservés aux essais. Absent de Shipping. |
 | Changer une règle animale | `EvoSimulationCreatures.cpp`, `UpdateCreatures`, `FLivingStep` | Placer la règle dans l’étape concernée, de `AgeCreature` à `SettleStep`. Les étapes suivantes voient déjà son effet. |
 | Déplacer un animal | `RelocateCreature`, `SetCreatureLayer`, `StartMove` | Maintenir les effectifs par case et couche. Ne jamais écrire directement dans `Layer`. |
 | Nourrir un animal | `Ecology/EvoFoodResource.h`, `EvaluateFoodAccess` | `GetMeals` mémorise les résultats. Tout nouveau réglage lu par le calcul d’accès doit compter dans `ComputeMealRules`. |
@@ -64,7 +67,7 @@ et n’envoyer que les changements. Les effets visuels lisent les actions de la 
 
 ## Parties, planètes et voyages
 
-- `UEvoSaveSubsystem` capture et restaure `FEvoSimulationSnapshot`. La version écrite vaut 19 à la révision examinée.
+- `UEvoSaveSubsystem` capture et restaure `FEvoSimulationSnapshot`. La version écrite est `FEvoSimulationSnapshot::CurrentVersion`.
   Les références de gènes, modules, aliments et archétypes doivent survivre à un changement d’ordre. Examiner aussi les génomes archivés.
 - `UEvoPlanetSubsystem::Keep` prend une copie sur le fil du jeu. `EvoStore` écrit un fichier distinct par moment.
   La liste existe en deux exemplaires. Conserver le dernier état valide en cas de panne. Les anciens emplacements servent à l’import.

@@ -4,10 +4,10 @@
 
 #include "CoreMinimal.h"
 
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 
 namespace EvoStory
 {
 	/** What was lived there, a sentence each, the last great moments first; never empty. */
-	TArray<FText> Tell(const UEvoSimulationSubsystem& Simulation);
+	TArray<FText> Tell(const UEvoSimulation& Simulation);
 }

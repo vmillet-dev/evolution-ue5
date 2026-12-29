@@ -7,7 +7,7 @@
 #include "Ecology/EvoFoodResource.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoSimulationConfig.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 
 #define LOCTEXT_NAMESPACE "EvoCompare"
 
@@ -47,7 +47,7 @@ namespace EvoCompareWords
 	}
 
 	/** "In the snow, 7 Brioumi starved." */
-	static FText Died(const UEvoSimulationSubsystem& Simulation, const FText& Where, const FText& Species, int32 Cause, int32 Number)
+	static FText Died(const UEvoSimulation& Simulation, const FText& Where, const FText& Species, int32 Cause, int32 Number)
 	{
 		const FText Pattern = Cause == EvoDeath::Fixed(EEvoDeathCause::Starvation) ? LOCTEXT("Starved", "{0}, {1} {2} {1}|plural(one=starved,other=starved).")
 			: Cause == EvoDeath::Fixed(EEvoDeathCause::Predation) ? LOCTEXT("Hunted", "{0}, {1} {2} {1}|plural(one=was,other=were) caught by hunters.")
@@ -73,7 +73,7 @@ int32 EvoCompareTell::Judge(int32 AliveA, int32 AliveB, int32 Events, float Seco
 	return Ahead;
 }
 
-bool EvoCompareTell::Read(const UEvoSimulationSubsystem& Simulation, int32 SpeciesId, FEvoGapReading& Out)
+bool EvoCompareTell::Read(const UEvoSimulation& Simulation, int32 SpeciesId, FEvoGapReading& Out)
 {
 	using namespace EvoCompareWords;
 	Out = FEvoGapReading();

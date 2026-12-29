@@ -10,6 +10,7 @@
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Game/EvoPlayerController.h"
 #include "Save/EvoPlanetSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
@@ -38,7 +39,7 @@ FText UEvoVerdictPageWidget::GetPageName() const { return LOCTEXT("VerdictName",
 
 void UEvoVerdictPageWidget::Present()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation) { return; }
 	Verdict = EvoEndTell::ReadVerdict(this, *Simulation);
 	if (!Verdict.bValid) { return; }
@@ -50,10 +51,10 @@ void UEvoVerdictPageWidget::Present()
 void UEvoVerdictPageWidget::Stage()
 {
 	const AEvoPlayerController* Player = GetEvoController();
-	UEvoSimulationSubsystem* Simulation = GetSimulation();
+	UEvoSimulation* Simulation = GetSimulation();
 	AEvoOrbitCameraPawn* Camera = Player ? Player->GetCameraPawn() : nullptr;
 	if (!Verdict.bValid || !Camera || !Simulation) { return; }
-	Simulation->SetTimeSpeed(EEvoTimeSpeed::Paused);
+	GetClock()->SetTimeSpeed(EEvoTimeSpeed::Paused);
 	Since = FPlatformTime::Seconds();
 	Scene.Width = 0.35f;
 	Scene.Height = 0.48f;
@@ -79,13 +80,13 @@ void UEvoVerdictPageWidget::OnClosed()
 void UEvoVerdictPageWidget::GoOn()
 {
 	AEvoPlayerController* Player = GetEvoController();
-	UEvoSimulationSubsystem* Simulation = GetSimulation();
+	UEvoSimulation* Simulation = GetSimulation();
 	if (!Player || !Simulation) { return; }
 	Player->GetHUDWidget()->ClosePages();
 	// The camera rises above the one it was looking at.
 	if (AEvoOrbitCameraPawn* Camera = Player->GetCameraPawn()) { Camera->SetHeight(0.45f); }
 	Player->StopFollowing();
-	if (Simulation->IsPaused() && Simulation->GetTotalPopulation() > 0) { Simulation->TogglePause(); }
+	if (GetClock()->IsPaused() && Simulation->GetTotalPopulation() > 0) { GetClock()->TogglePause(); }
 }
 
 void UEvoVerdictPageWidget::SeeTurning()

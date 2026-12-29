@@ -8,7 +8,7 @@
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoPlayerController.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 
@@ -51,7 +51,7 @@ FText UEvoAnimalCardWidget::GetWho() const { return NameText->GetText(); }
 
 void UEvoAnimalCardWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	const FEvoCreature* C = Simulation && Creature != INDEX_NONE ? Simulation->FindCreature(Creature) : nullptr;
 	if (!C || !Controller) { return; }

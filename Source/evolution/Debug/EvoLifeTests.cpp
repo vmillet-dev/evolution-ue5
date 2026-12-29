@@ -6,6 +6,7 @@
 #include "Simulation/EvoLevelDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Save/EvoSaveSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoBookWidget.h"
@@ -22,7 +23,7 @@ namespace EvoLifeTests
 	struct FRig
 	{
 		UWorld* World = nullptr;
-		UEvoSimulationSubsystem* Sim = nullptr;
+		UEvoSimulation* Sim = nullptr;
 		AEvoPlayerController* Player = nullptr;
 		bool bOK = true;
 
@@ -35,8 +36,8 @@ namespace EvoLifeTests
 			UEvoLevelDefinition* Level = Sim->GetLevel();
 			Sim->StartNewGame(Level, Seed);
 			UEvoPowerSubsystem::Get(World)->InitializeForLevel(Level);
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
-			Sim->RunHeadless(Seconds);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			Sim->RunFor(Seconds);
 		}
 		FString Read(EEvoBookPage Page, int32 Subject)
 		{
@@ -111,7 +112,7 @@ namespace EvoLifeTests
 		const FEvoGeneOrigins Origins = C->Origins;
 		UEvoSaveSubsystem* Saves = R.World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>();
 		R.Check(Saves->SaveWorldToSlot(R.World, TEXT("EvoEditTest")) && Saves->LoadWorldFromSlot(R.World, TEXT("EvoEditTest")), TEXT("save or load"));
-		R.Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(R.Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		const FEvoCreature* Again = R.Sim->FindCreature(Subject);
 		R.Check(Again && Again->Origins.bKnown && Again->Origins.Father == Origins.Father && Again->Origins.Mutated == Origins.Mutated && R.Sim->GetLifeRegistry().Num() == Records, TEXT("the reload forgot the family"));
 	}
@@ -169,7 +170,7 @@ namespace EvoLifeTests
 		{
 			FRig R;
 			R.World = World;
-			R.Sim = UEvoSimulationSubsystem::Get(World);
+			R.Sim = UEvoSimulation::Get(World);
 			R.Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			const FString Step = Args.IsEmpty() ? TEXT("family") : Args[0];
 			R.Check(R.Sim && R.Player, TEXT("no game"));
@@ -186,7 +187,7 @@ namespace EvoLifeTests
 	static FAutoConsoleCommandWithWorldAndArgs Open(TEXT("evo.Book"), TEXT("evo.Book research|chronicle|codex|game|close [subject|last|extinct]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const auto* Sim = UEvoSimulation::Get(World);
 			auto* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || Args.IsEmpty()) { return; }

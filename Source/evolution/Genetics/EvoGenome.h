@@ -374,7 +374,7 @@ struct FEvoPhenotypeNear
 	/** Shape of the body and what it changes (mass, gaits, stature, grip...). */
 	FEvoBodyPlan Body;
 	/** Meals of this body per food, worked out once and kept by the simulation as long as the rules of the foods stay the same
-	 *  (UEvoSimulationSubsystem::GetMeals). Digestion of each food is the trait it names (UEvoFoodResource::DigestionTrait). */
+	 *  (UEvoSimulation::GetMeals). Digestion of each food is the trait it names (UEvoFoodResource::DigestionTrait). */
 	FEvoMeal Meals[EvoMaxFoods];
 	uint32 MealRules = 0;
 };

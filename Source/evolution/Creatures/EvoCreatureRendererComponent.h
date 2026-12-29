@@ -15,7 +15,7 @@
 class AEvoPlanet;
 class AEvoCreatureActor;
 class UEvoCreatureVisualSet;
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 class UInstancedStaticMeshComponent;
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
@@ -348,7 +348,7 @@ private:
 	/** What every pose of the frame reads. */
 	struct FFrameContext
 	{
-		const UEvoSimulationSubsystem* Simulation = nullptr;
+		const UEvoSimulation* Simulation = nullptr;
 		float DeltaTime = 0.f;
 		float Alpha = 0.f;
 		float StepDt = 0.f;

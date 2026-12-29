@@ -101,6 +101,8 @@ enum class EEvoHabitatLayer : uint8
 	Count UMETA(Hidden)
 };
 static constexpr int32 EvoLayerCount = static_cast<int32>(EEvoHabitatLayer::Count);
+static constexpr uint8 EvoGroundLayer = static_cast<uint8>(EEvoHabitatLayer::Ground);
+static constexpr uint8 EvoCanopyLayer = static_cast<uint8>(EEvoHabitatLayer::Canopy);
 
 UENUM(BlueprintType)
 enum class EEvoAdaptation : uint8
@@ -121,7 +123,7 @@ enum class EEvoTimeSpeed : uint8
 
 /**
  * Fixed causes of death. Environmental causes come after them, two per environment factor
- * (below / above the comfort range): see UEvoSimulationSubsystem::GetDeathCauseName.
+ * (below / above the comfort range): see UEvoSimulation::GetDeathCauseName.
  */
 UENUM(BlueprintType)
 enum class EEvoDeathCause : uint8

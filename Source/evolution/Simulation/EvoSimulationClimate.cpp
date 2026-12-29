@@ -1,6 +1,6 @@
 // Evolution — climate (temperature, humidity), plants and biomes.
 
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoParallel.h"
 #include "Simulation/EvoSimulationCVars.h"
@@ -9,7 +9,7 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Environment/EvoEnvironmentFactor.h"
 
-void UEvoSimulationSubsystem::RecomputeWaterInfluence()
+void UEvoSimulation::RecomputeWaterInfluence()
 {
 	const int32 N = Grid->Num();
 	constexpr int32 MaxDistance = 10;
@@ -54,7 +54,7 @@ void UEvoSimulationSubsystem::RecomputeWaterInfluence()
 	}
 }
 
-float UEvoSimulationSubsystem::ComputeBaseTemperature(int32 Cell) const
+float UEvoSimulation::ComputeBaseTemperature(int32 Cell) const
 {
 	// Latitude gives the base temperature: cold poles, warm equator.
 	const float LatitudeRatio = FMath::Abs(Grid->GetLatitude(Cell)) / 90.f;
@@ -69,7 +69,7 @@ float UEvoSimulationSubsystem::ComputeBaseTemperature(int32 Cell) const
 	return Temp;
 }
 
-float UEvoSimulationSubsystem::ComputePlantCapacity(int32 Cell) const
+float UEvoSimulation::ComputePlantCapacity(int32 Cell) const
 {
 	if (Altitude[Cell] < 0.f)
 	{
@@ -86,7 +86,7 @@ float UEvoSimulationSubsystem::ComputePlantCapacity(int32 Cell) const
 	return Config->MaxBiomass * TempFactor * HumidityFactor * FertilityFactor * BiomeFactor * ShadeFactor * Room;
 }
 
-float UEvoSimulationSubsystem::ComputeTreeCapacity(int32 Cell) const
+float UEvoSimulation::ComputeTreeCapacity(int32 Cell) const
 {
 	// Trees need dry land below the mountains, moist air and no long frost (they do not depend on the biome:
 	// the forest biome is where they stand).
@@ -101,7 +101,7 @@ float UEvoSimulationSubsystem::ComputeTreeCapacity(int32 Cell) const
 	return FMath::Clamp(HumidityFactor * ColdFactor * HeatFactor * (0.6f + 0.4f * Fertility[Cell]), 0.f, 1.f);
 }
 
-void UEvoSimulationSubsystem::InitializeTrees()
+void UEvoSimulation::InitializeTrees()
 {
 	for (int32 Cell = 0; Cell < Grid->Num(); ++Cell)
 	{
@@ -110,12 +110,12 @@ void UEvoSimulationSubsystem::InitializeTrees()
 	}
 }
 
-void UEvoSimulationSubsystem::ClassifyBiomes()
+void UEvoSimulation::ClassifyBiomes()
 {
 	ClassifyBiomes(0, Grid->Num());
 }
 
-void UEvoSimulationSubsystem::ClassifyBiomes(int32 First, int32 Last)
+void UEvoSimulation::ClassifyBiomes(int32 First, int32 Last)
 {
 	for (int32 Cell = First; Cell < Last; ++Cell)
 	{
@@ -123,7 +123,7 @@ void UEvoSimulationSubsystem::ClassifyBiomes(int32 First, int32 Last)
 	}
 }
 
-void UEvoSimulationSubsystem::SettleClimate(int32 Iterations)
+void UEvoSimulation::SettleClimate(int32 Iterations)
 {
 	// Start the world at equilibrium so the first minutes are not spent converging.
 	const int32 N = Grid->Num();
@@ -143,7 +143,7 @@ void UEvoSimulationSubsystem::SettleClimate(int32 Iterations)
 	UpdateFactors(0.f);
 }
 
-void UEvoSimulationSubsystem::UpdateClimate(float Dt)
+void UEvoSimulation::UpdateClimate(float Dt)
 {
 	const int32 N = Grid->Num();
 
@@ -223,7 +223,7 @@ void UEvoSimulationSubsystem::UpdateClimate(float Dt)
 	UpdateFactors(Dt);
 }
 
-void UEvoSimulationSubsystem::UpdateFactors(float Dt)
+void UEvoSimulation::UpdateFactors(float Dt)
 {
 	const int32 N = Grid->Num();
 
@@ -260,7 +260,7 @@ void UEvoSimulationSubsystem::UpdateFactors(float Dt)
 	}
 }
 
-void UEvoSimulationSubsystem::UpdatePlants(float Dt)
+void UEvoSimulation::UpdatePlants(float Dt)
 {
 	const int32 N = Grid->Num();
 	const float GrowthScale = EvoCVars::PlantGrowthScale.GetValueOnGameThread();
@@ -321,7 +321,7 @@ void UEvoSimulationSubsystem::UpdatePlants(float Dt)
 	Swap(Biomass, ScratchLayer);
 }
 
-void UEvoSimulationSubsystem::UpdateTrees(float Dt)
+void UEvoSimulation::UpdateTrees(float Dt)
 {
 	// Trees grow slowly towards what the climate allows and die back faster; their fruit grows back.
 	const float GrowthScale = EvoCVars::PlantGrowthScale.GetValueOnGameThread();

@@ -19,7 +19,7 @@ enum class EEvoLensFamily : uint8
 	Air
 };
 
-/** How a map of UEvoSimulationSubsystem::GetHeatmapLayers is told and painted. */
+/** How a map of UEvoSimulation::GetHeatmapLayers is told and painted. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoLensDefinition
 {

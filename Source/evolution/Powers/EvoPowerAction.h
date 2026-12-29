@@ -9,7 +9,7 @@
 #include "Simulation/EvoWorldEditTypes.h"
 #include "EvoPowerAction.generated.h"
 
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 class UEvoPowerSubsystem;
 class UEvoPowerDefinition;
 class UEvoSpeciesArchetype;
@@ -21,7 +21,7 @@ struct EVOLUTION_API FEvoPowerContext
 	GENERATED_BODY()
 
 	UPROPERTY(BlueprintReadOnly, Category = "Power")
-	TObjectPtr<UEvoSimulationSubsystem> Simulation;
+	TObjectPtr<UEvoSimulation> Simulation;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Power")
 	TObjectPtr<UEvoPowerSubsystem> Powers;
@@ -220,7 +220,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") FVector2f YearRange = FVector2f(10.f, 60.f);
 
 	/** What a gesture would set: the prepared values, or those the world holds. */
-	void GetTargets(const UEvoSimulationSubsystem& Simulation, float& OutTilt, float& OutDaySeconds, float& OutYearSeconds) const;
+	void GetTargets(const UEvoSimulation& Simulation, float& OutTilt, float& OutDaySeconds, float& OutYearSeconds) const;
 
 	virtual bool CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const override;
 	virtual void Apply_Implementation(const FEvoPowerContext& Context) const override;

@@ -4,7 +4,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanetTerrainComponent.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Materials/MaterialInterface.h"
 
 UEvoFieldArrowsComponent::UEvoFieldArrowsComponent(const FObjectInitializer& ObjectInitializer)
@@ -32,7 +32,7 @@ void UEvoFieldArrowsComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 void UEvoFieldArrowsComponent::Refresh(bool bForce)
 {
 	const AEvoPlanet* Planet = Cast<AEvoPlanet>(GetOwner());
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	const UEvoPlanetTerrainComponent* Terrain = Planet ? Planet->GetTerrain() : nullptr;
 	const bool bWindMap = Simulation && Simulation->HasWorld() && Terrain && Terrain->GetActiveLayer().Source == EEvoHeatmapSource::WorldField
 		&& Terrain->GetActiveLayer().FactorIndex / 16 == static_cast<int32>(EEvoFieldMap::Wind);
@@ -66,7 +66,7 @@ void UEvoFieldArrowsComponent::Hide()
 void UEvoFieldArrowsComponent::Build()
 {
 	const AEvoPlanet* Planet = Cast<AEvoPlanet>(GetOwner());
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	const FEvoHexGrid* Grid = Planet ? Planet->GetGrid() : nullptr;
 	if (!Grid || !Simulation) { Hide(); return; }
 	const FEvoWorldFields& W = Simulation->GetWorldFields();

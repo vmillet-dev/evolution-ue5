@@ -1,6 +1,6 @@
 // Evolution — research of the planet (phase 6C): milestones, choices, genes made possible, capacity, diffusion of traits.
 
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Core/EvoSettings.h"
 #include "Simulation/EvoSimulationCVars.h"
 #include "Simulation/EvoSimulationConfig.h"
@@ -9,19 +9,19 @@
 #include "Research/EvoResearchTree.h"
 #include "Misc/CommandLine.h"
 
-bool UEvoSimulationSubsystem::IsAbout(const FEvoEvent& Event, FName Subject)
+bool UEvoSimulation::IsAbout(const FEvoEvent& Event, FName Subject)
 {
 	// Abilities are stored with the name of their enumeration ("EEvoAdaptation::Swimming").
 	const FString Suffix = TEXT("::") + Subject.ToString();
 	return Event.Consequence.Trait == Subject || Event.Cause.Source == Subject || Event.Consequence.Trait.ToString().EndsWith(Suffix);
 }
 
-const UEvoResearchTree* UEvoSimulationSubsystem::GetResearchTree() const
+const UEvoResearchTree* UEvoSimulation::GetResearchTree() const
 {
 	return Level ? Level->ResearchTree.Get() : nullptr;
 }
 
-void UEvoSimulationSubsystem::StartResearch(bool bFreeEvolution, int32 MaxChoices)
+void UEvoSimulation::StartResearch(bool bFreeEvolution, int32 MaxChoices)
 {
 	// Scripts and benches measure the whole genome: no research unless they ask for it (evo.FreeEvolution 0).
 	const bool bScripted = UEvoProjectSettings::IsScriptedRun();
@@ -33,7 +33,7 @@ void UEvoSimulationSubsystem::StartResearch(bool bFreeEvolution, int32 MaxChoice
 	RefreshResearch();
 }
 
-void UEvoSimulationSubsystem::RefreshResearch()
+void UEvoSimulation::RefreshResearch()
 {
 	GeneLocks = 0;
 	ModuleLocks = 0;
@@ -76,7 +76,7 @@ void UEvoSimulationSubsystem::RefreshResearch()
 	UpdateCapacityFactor();
 }
 
-void UEvoSimulationSubsystem::UpdateCapacityFactor()
+void UEvoSimulation::UpdateCapacityFactor()
 {
 	const UEvoResearchTree* Tree = Research.bActive ? GetResearchTree() : nullptr;
 	if (!Tree) { CapacityFactor = 1.f; return; }
@@ -85,13 +85,13 @@ void UEvoSimulationSubsystem::UpdateCapacityFactor()
 	CapacityFactor = FMath::Lerp(1.f, Tree->CrowdingFactor, FMath::Clamp((Fullness - Tree->CrowdingFrom) / FMath::Max(0.01f, 1.f - Tree->CrowdingFrom), 0.f, 1.5f));
 }
 
-float UEvoSimulationSubsystem::GenomeDistance(const float* A, const float* B) const
+float UEvoSimulation::GenomeDistance(const float* A, const float* B) const
 {
 	// Research may open a gene during a step: the scales gathered at its start then no longer hold.
 	return GeneScales.IsSet() && GeneScales->Ignored == GeneLocks ? GeneScales->Distance(A, B) : GenomeConfig->GeneticDistance(A, B, GeneLocks);
 }
 
-FEvoLifeCensus UEvoSimulationSubsystem::CountLife() const
+FEvoLifeCensus UEvoSimulation::CountLife() const
 {
 	FEvoLifeCensus Out;
 	const UEvoResearchTree* Tree = GetResearchTree();
@@ -117,14 +117,14 @@ FEvoLifeCensus UEvoSimulationSubsystem::CountLife() const
 	return Out;
 }
 
-bool UEvoSimulationSubsystem::MeetsMilestone(const FEvoResearchMilestone& Milestone, const FEvoLifeCensus& Census) const
+bool UEvoSimulation::MeetsMilestone(const FEvoResearchMilestone& Milestone, const FEvoLifeCensus& Census) const
 {
 	const UEvoResearchTree* Tree = GetResearchTree();
 	const bool bNative = Census.Individuals > 0 && Census.Natives >= Tree->MinNativeShare * Census.Individuals;
 	return Census.Individuals >= Milestone.Individuals && Census.CountedSpecies >= Milestone.Species && Census.CountedEvolved >= Milestone.EvolvedSpecies && bNative;
 }
 
-bool UEvoSimulationSubsystem::CanChooseNode(FName NodeId, FText* OutReason) const
+bool UEvoSimulation::CanChooseNode(FName NodeId, FText* OutReason) const
 {
 	const UEvoResearchTree* Tree = GetResearchTree();
 	const FEvoResearchNode* Node = Tree ? Tree->FindNode(NodeId) : nullptr;
@@ -152,7 +152,7 @@ bool UEvoSimulationSubsystem::CanChooseNode(FName NodeId, FText* OutReason) cons
 	return true;
 }
 
-int32 UEvoSimulationSubsystem::CountTraitCarriers(FName Trait, float Minimum) const
+int32 UEvoSimulation::CountTraitCarriers(FName Trait, float Minimum) const
 {
 	const int32 Gene = GenomeConfig->FindGene(Trait), Module = GenomeConfig->FindModule(Trait);
 	int32 Count = 0;
@@ -168,7 +168,7 @@ int32 UEvoSimulationSubsystem::CountTraitCarriers(FName Trait, float Minimum) co
 	return Count;
 }
 
-bool UEvoSimulationSubsystem::ChooseNode(FName NodeId)
+bool UEvoSimulation::ChooseNode(FName NodeId)
 {
 	if (!CanChooseNode(NodeId)) { return false; }
 	--Research.Choices;
@@ -177,7 +177,7 @@ bool UEvoSimulationSubsystem::ChooseNode(FName NodeId)
 	return true;
 }
 
-void UEvoSimulationSubsystem::AcquireNode(const FEvoResearchNode& Node)
+void UEvoSimulation::AcquireNode(const FEvoResearchNode& Node)
 {
 	Research.Nodes.Add(Node.Id);
 	Research.NodeTimes.Add(GetSimTime());
@@ -205,12 +205,12 @@ void UEvoSimulationSubsystem::AcquireNode(const FEvoResearchNode& Node)
 	AddEvent(Event);
 }
 
-void UEvoSimulationSubsystem::CompleteResearchObjective()
+void UEvoSimulation::CompleteResearchObjective()
 {
 	++Research.ObjectivesDone;
 }
 
-bool UEvoSimulationSubsystem::CarriesTrait(const FEvoGenome& Genome, FName Trait) const
+bool UEvoSimulation::CarriesTrait(const FEvoGenome& Genome, FName Trait) const
 {
 	const UEvoResearchTree* Tree = GetResearchTree();
 	if (const int32 Gene = GenomeConfig->FindGene(Trait); Gene != INDEX_NONE)
@@ -223,7 +223,7 @@ bool UEvoSimulationSubsystem::CarriesTrait(const FEvoGenome& Genome, FName Trait
 	return Module != INDEX_NONE && Genome.GetModule(Module) != GenomeConfig->Modules[Module].DefaultLevel;
 }
 
-void UEvoSimulationSubsystem::TrackBirth(const FEvoCreature& Child, const TBitArray<>& ParentCarries)
+void UEvoSimulation::TrackBirth(const FEvoCreature& Child, const TBitArray<>& ParentCarries)
 {
 	for (int32 Index = 0; Index < Research.Traits.Num(); ++Index)
 	{
@@ -239,7 +239,7 @@ void UEvoSimulationSubsystem::TrackBirth(const FEvoCreature& Child, const TBitAr
 	}
 }
 
-void UEvoSimulationSubsystem::RecordTraitEvent(const FEvoTraitSpread& Spread, int32 Cell, int32 Count)
+void UEvoSimulation::RecordTraitEvent(const FEvoTraitSpread& Spread, int32 Cell, int32 Count)
 {
 	FEvoEvent Event;
 	Event.Type = EEvoEventType::TraitSpread;
@@ -255,7 +255,7 @@ void UEvoSimulationSubsystem::RecordTraitEvent(const FEvoTraitSpread& Spread, in
 	AddEvent(Event);
 }
 
-void UEvoSimulationSubsystem::UpdateResearch(float Seconds)
+void UEvoSimulation::UpdateResearch(float Seconds)
 {
 	const UEvoResearchTree* Tree = GetResearchTree();
 	// The records of the planet count in free evolution too.

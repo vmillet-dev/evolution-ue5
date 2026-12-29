@@ -6,7 +6,7 @@
 #include "Async/Future.h"
 
 class AEvoPlanet;
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 class UTexture2D;
 struct FEvoHexGrid;
 
@@ -40,10 +40,10 @@ public:
 	/** Copies what it reads and starts painting. Woods: colour of the trees, which hide the ground as they close up. */
 	void Start(const AEvoPlanet& Planet, const FLinearColor& Woods);
 	/** The same for a world that is not on the screen: with the sizes and the colours of a planet that is. Its relief is made on the worker thread. */
-	void StartFrom(const UEvoSimulationSubsystem& World, const AEvoPlanet& Like, const FLinearColor& Woods);
+	void StartFrom(const UEvoSimulation& World, const AEvoPlanet& Like, const FLinearColor& Woods);
 	void StartFrom(FEvoGlobeSource&& Source, const AEvoPlanet& Like);
 	/** Copies what a globe needs from a world. Like: a planet on the screen, for the colours of the grounds. False: there is no world. */
-	static bool Read(const UEvoSimulationSubsystem& World, const AEvoPlanet& Like, const FLinearColor& Woods, FEvoGlobeSource& Out);
+	static bool Read(const UEvoSimulation& World, const AEvoPlanet& Like, const FLinearColor& Woods, FEvoGlobeSource& Out);
 	/** The painting as a texture: longitude goes round. */
 	static UTexture2D* MakeMap(const TArray<FColor>& Pixels, int32 Width, int32 Height);
 	/** Colour of the trees seen from afar. */

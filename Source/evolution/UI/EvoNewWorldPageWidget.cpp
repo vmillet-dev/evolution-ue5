@@ -24,7 +24,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoPlanetPreview.h"
 #include "Save/EvoSaveSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"
@@ -275,12 +275,12 @@ void UEvoNewWorldPageWidget::ShowPlanet()
 	ToPaint.Insert(One->GetKey(), 0);
 }
 
-const UEvoSimulationSubsystem* UEvoNewWorldPageWidget::GetShown() const { return bRealPlanet ? GetSimulation() : Preview ? Preview->GetShown() : nullptr; }
+const UEvoSimulation* UEvoNewWorldPageWidget::GetShown() const { return bRealPlanet ? GetSimulation() : Preview ? Preview->GetShown() : nullptr; }
 
 void UEvoNewWorldPageWidget::CountLand()
 {
 	LandCells = 0;
-	if (const UEvoSimulationSubsystem* World = GetShown()) { for (const float Altitude : World->GetAltitudes()) { LandCells += Altitude > 0.f; } }
+	if (const UEvoSimulation* World = GetShown()) { for (const float Altitude : World->GetAltitudes()) { LandCells += Altitude > 0.f; } }
 	RefreshNow();
 }
 
@@ -295,7 +295,7 @@ void UEvoNewWorldPageWidget::SetReal(bool bReal)
 
 void UEvoNewWorldPageWidget::PaintTiles()
 {
-	const UEvoSimulationSubsystem* World = GetSimulation();
+	const UEvoSimulation* World = GetSimulation();
 	TActorIterator<AEvoPlanet> Planet(GetWorld());
 	if (!World || !Planet) { return; }
 	if (!Painter) { Painter = NewObject<UEvoPlanetPreview>(this); Painter->SetSmall(); }
@@ -329,7 +329,7 @@ void UEvoNewWorldPageWidget::PaintTiles()
 
 void UEvoNewWorldPageWidget::ReadLife()
 {
-	const UEvoSimulationSubsystem* World = GetShown();
+	const UEvoSimulation* World = GetShown();
 	bLifeRead = true;
 	GoodShare = -1.f;
 	Likes = Fears = FText::GetEmpty();
@@ -556,7 +556,7 @@ bool UEvoNewWorldPageWidget::HasLife() const { return bLife && HasLand() && Leve
 
 void UEvoNewWorldPageWidget::ShowFigure()
 {
-	const UEvoSimulationSubsystem* World = GetSimulation();
+	const UEvoSimulation* World = GetSimulation();
 	if (!World || !HasLife()) { LifeFigure->ShowNothing(); return; }
 	const FEvoSpeciesSpawn& First = Level->InitialSpecies[0];
 	LifeFigure->ShowForm(FEvoForm(uint8(FMath::Max(0, World->FindArchetype(First.Archetype))), First.Genome));

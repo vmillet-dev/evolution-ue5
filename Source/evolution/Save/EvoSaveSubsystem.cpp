@@ -7,6 +7,7 @@
 #include "Save/EvoStore.h"
 #include "Core/EvoProfile.h"
 #include "Core/EvoSettings.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
@@ -57,7 +58,7 @@ TArray<FString> UEvoSaveSubsystem::GetFormerSlots() const
 
 UEvoSaveGame* UEvoSaveSubsystem::Capture(const UObject* WorldContextObject) const
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(WorldContextObject);
 	if (!Simulation || !Simulation->IsRunning() || !Simulation->GetLevel() || Simulation->GetLevel()->bIsBackgroundLevel) { return nullptr; }
 	UEvoSaveGame* Save = Cast<UEvoSaveGame>(UGameplayStatics::CreateSaveGameObject(UEvoSaveGame::StaticClass()));
 	Save->FormatVersion = UEvoSaveGame::CurrentFormatVersion;
@@ -92,7 +93,7 @@ bool UEvoSaveSubsystem::Check(const UEvoSaveGame* Save, EEvoReadResult& Out) con
 bool UEvoSaveSubsystem::Restore(const UObject* WorldContextObject, const UEvoSaveGame& Save)
 {
 	UEvoLevelDefinition* Level = Cast<UEvoLevelDefinition>(Save.LevelAsset.TryLoad());
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(WorldContextObject);
 	if (!Level || !Simulation || !Simulation->RestoreSnapshot(Level, Save.Simulation)) { return false; }
 	if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(WorldContextObject)) { Journal->SetEntries(Save.Journal); }
 	if (auto* Director = UEvoDirectorSubsystem::Get(WorldContextObject)) { Director->Reset(Save.Simulation.Version >= 11 ? &Save.Director : nullptr); }
@@ -141,7 +142,7 @@ TArray<FEvoModelInfo> UEvoSaveSubsystem::ListModels() const
 
 bool UEvoSaveSubsystem::SaveModel(const UObject* WorldContextObject, const FString& Name, FString* OutSlot)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(WorldContextObject);
 	if (!Simulation || !Simulation->HasWorld()) { return false; }
 	FString Slot;
 	for (int32 I = 1; I <= MaxModels && Slot.IsEmpty(); ++I)
@@ -211,7 +212,7 @@ void UEvoSaveSubsystem::ForgetRecords()
 	LoadedName.Reset();
 }
 
-FEvoGameRecord UEvoSaveSubsystem::Describe(const UEvoSimulationSubsystem& Simulation)
+FEvoGameRecord UEvoSaveSubsystem::Describe(const UEvoSimulation& Simulation)
 {
 	const FEvoGameSetup& Setup = Simulation.GetSetup();
 	FEvoGameRecord Out;
@@ -243,8 +244,8 @@ FEvoGameRecord UEvoSaveSubsystem::Describe(const UEvoSimulationSubsystem& Simula
 
 void UEvoSaveSubsystem::RecordGame(const UObject* WorldContextObject)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(WorldContextObject);
-	if (!Simulation || !Simulation->HasWorld() || !Simulation->GetLevel() || Simulation->GetLevel()->bIsBackgroundLevel || Simulation->IsBackdrop() || Simulation->GetSetup().GameId == 0) { return; }
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(WorldContextObject);
+	if (!Simulation || !Simulation->HasWorld() || !Simulation->GetLevel() || Simulation->GetLevel()->bIsBackgroundLevel || UEvoSimulationSubsystem::Get(WorldContextObject)->IsBackdrop() || Simulation->GetSetup().GameId == 0) { return; }
 	TArray<FEvoGameRecord>& Games = Book().Games;
 	const FEvoGameRecord Now = Describe(*Simulation);
 	FEvoGameRecord* Known = Games.FindByPredicate([&Now](const FEvoGameRecord& G) { return G.GameId == Now.GameId; });

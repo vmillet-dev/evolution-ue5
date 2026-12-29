@@ -5,7 +5,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoCellParticlesComponent.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Planet/EvoInstancedMeshComponent.h"
@@ -59,7 +59,7 @@ void UEvoVegetationComponent::TickComponent(float DeltaTime, ELevelTick TickType
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	const AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	if (!Simulation || !Simulation->HasWorld() || !Flora)
 	{
 		return;
@@ -353,7 +353,7 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 {
 	const float DeltaTime = PassDelta;
 	const AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet->GetSimulation();
+	const UEvoSimulation* Simulation = Planet->GetSimulation();
 	const FEvoHexGrid& Grid = Simulation->GetGrid();
 	const TArray<float>& Altitudes = Simulation->GetAltitudes();
 	const TArray<float>& Temperatures = Simulation->GetTemperatures();

@@ -17,6 +17,7 @@
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"
@@ -49,7 +50,7 @@ void UEvoBirthPageWidget::NativeConstruct()
 
 FText UEvoBirthPageWidget::GetPageName() const { return LOCTEXT("PageName", "The birth"); }
 
-const FEvoSpecies* UEvoBirthPageWidget::FindBorn() const { const UEvoSimulationSubsystem* Simulation = GetSimulation(); return Simulation ? Simulation->FindSpecies(Species) : nullptr; }
+const FEvoSpecies* UEvoBirthPageWidget::FindBorn() const { const UEvoSimulation* Simulation = GetSimulation(); return Simulation ? Simulation->FindSpecies(Species) : nullptr; }
 
 // ------------------------------------------------------------------------------------------------ One after the other
 
@@ -77,10 +78,10 @@ void UEvoBirthPageWidget::Present(int32 SpeciesId, int32 Cell)
 
 void UEvoBirthPageWidget::Hold()
 {
-	UEvoSimulationSubsystem* Simulation = GetSimulation();
-	if (!Simulation || Simulation->IsPaused()) { return; }
+	UEvoSimulationSubsystem* Clock = GetClock();
+	if (!Clock || Clock->IsPaused()) { return; }
 	bHolds = true;
-	Simulation->SetTimeSpeed(EEvoTimeSpeed::Paused);
+	Clock->SetTimeSpeed(EEvoTimeSpeed::Paused);
 }
 
 void UEvoBirthPageWidget::Forget()
@@ -92,7 +93,7 @@ void UEvoBirthPageWidget::Forget()
 
 int32 UEvoBirthPageWidget::FindAnimal() const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const FEvoSpecies* Born = FindBorn();
 	if (!Simulation || !Born) { return INDEX_NONE; }
 	auto IsHidden = [](const FEvoCreature& C) { return C.Layer == static_cast<uint8>(EEvoHabitatLayer::Burrow); };
@@ -123,7 +124,7 @@ void UEvoBirthPageWidget::Begin(const FBirth& Birth)
 	for (TArray<FVector>& Ring : Rings) { Ring.Reset(); }
 	const FEvoSpecies* Born = FindBorn();
 	AEvoPlayerController* Player = GetEvoController();
-	UEvoSimulationSubsystem* Simulation = GetSimulation();
+	UEvoSimulation* Simulation = GetSimulation();
 	AEvoOrbitCameraPawn* Camera = Player ? Player->GetCameraPawn() : nullptr;
 	if (!Born || !Simulation || !Camera || !Player->GetPlanet()) { return; }
 	Typed = Born->Name.ToString();
@@ -136,11 +137,11 @@ void UEvoBirthPageWidget::Begin(const FBirth& Birth)
 	if (Animal != INDEX_NONE) { Scene.Look(*Player, Animal, true); }
 	else if (Place != INDEX_NONE) { Camera->FocusOnLocation(Player->GetPlanet()->GetCellWorldPosition(Place), 0.2f); }
 	bWaits = UEvoOptions::Values().bStopTime;
-	if (!Simulation->IsPaused())
+	if (!GetClock()->IsPaused())
 	{
 		// Fewer moves asked for: time stops or goes on, it does not slow down.
 		if (UEvoOptions::Values().bCalm) { if (bWaits) { Hold(); } }
-		else { bHolds |= bWaits; Simulation->PresentSplit(bWaits); }
+		else { bHolds |= bWaits; GetClock()->PresentSplit(bWaits); }
 	}
 	Open();
 	RefreshNow();
@@ -152,7 +153,7 @@ void UEvoBirthPageWidget::Begin(const FBirth& Birth)
 void UEvoBirthPageWidget::Settle()
 {
 	if (IsOpen()) { return; }
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	AEvoPlayerController* Player = GetEvoController();
 	if (!Simulation || !Player) { return; }
 	while (!Waiting.IsEmpty())
@@ -179,10 +180,10 @@ void UEvoBirthPageWidget::Settle()
 	if (bHolds)
 	{
 		bHolds = false;
-		UEvoSimulationSubsystem* Mutable = GetSimulation();
-		if (Mutable->IsPaused()) { Mutable->TogglePause(); }
+		UEvoSimulationSubsystem* Clock = GetClock();
+		if (Clock->IsPaused()) { Clock->TogglePause(); }
 		// Named before the end of the slow motion: it will not stop.
-		else { Mutable->SetTimeSpeed(Mutable->GetTimeSpeed()); }
+		else { Clock->SetTimeSpeed(Clock->GetTimeSpeed()); }
 	}
 }
 
@@ -214,7 +215,7 @@ void UEvoBirthPageWidget::Type(const FString& Name) { NameBox->SetText(FText::As
 
 void UEvoBirthPageWidget::Suggest()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const FEvoSpecies* Born = FindBorn();
 	if (!Simulation || !Born) { return; }
 	auto IsTaken = [&](const FString& Name)
@@ -234,7 +235,7 @@ void UEvoBirthPageWidget::Suggest()
 
 void UEvoBirthPageWidget::Keep()
 {
-	UEvoSimulationSubsystem* Simulation = GetSimulation();
+	UEvoSimulation* Simulation = GetSimulation();
 	const FEvoSpecies* Born = FindBorn();
 	const FString Name = GetTyped();
 	if (Simulation && Born && !Name.IsEmpty() && Name != Born->Name.ToString()) { Simulation->RenameSpecies(Species, FText::AsCultureInvariant(Name)); }
@@ -304,7 +305,7 @@ namespace EvoBirth
 
 void UEvoBirthPageWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const FEvoSpecies* Born = FindBorn();
 	if (!IsOpen() || !Simulation || !Born) { return; }
 	const FEvoSpecies* Mother = Simulation->FindSpecies(Born->ParentSpeciesId);

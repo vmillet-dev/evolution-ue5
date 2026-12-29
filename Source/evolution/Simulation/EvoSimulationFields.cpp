@@ -1,7 +1,7 @@
 // Evolution — fields of the world (phase 7E, Docs/MONDE.md): when each field is computed, what feeds it, how it is
 // saved and restored, and what the living read of them (phase 7E-2: seasons, wind, weather, ground, regulation of the heat).
 
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoParallel.h"
 #include "Ecology/EvoFoodResource.h"
@@ -19,20 +19,20 @@ namespace EvoFieldsPrivate
 
 // ------------------------------------------------------------------------------------------------ Lifecycle
 
-double UEvoSimulationSubsystem::GetFieldTime(int64 Step) const
+double UEvoSimulation::GetFieldTime(int64 Step) const
 {
 	// From the step count, never from the summed time: the same step always gives the same moment.
 	return static_cast<double>(Step) / FMath::Max(1, Config->StepsPerSecond);
 }
 
-void UEvoSimulationSubsystem::AllocateFields()
+void UEvoSimulation::AllocateFields()
 {
 	WorldFields = FEvoWorldFields();
 	if (Grid.IsValid() && Config) { WorldFields.Allocate(*Grid, Config->Fields); }
 	bAmbientDirty = false;
 }
 
-void UEvoSimulationSubsystem::StartFields()
+void UEvoSimulation::StartFields()
 {
 	if (!WorldFields.IsReady()) { return; }
 	RefreshSlope();
@@ -46,7 +46,7 @@ void UEvoSimulationSubsystem::StartFields()
 	for (int64& Step : WorldFields.LastStep) { Step = StepCount; }
 }
 
-void UEvoSimulationSubsystem::SaveFields(TArray<FEvoFieldSave>& Out) const
+void UEvoSimulation::SaveFields(TArray<FEvoFieldSave>& Out) const
 {
 	using namespace EvoFieldsPrivate;
 	Out.Reset();
@@ -92,7 +92,7 @@ void UEvoSimulationSubsystem::SaveFields(TArray<FEvoFieldSave>& Out) const
 	Channel(Heat, Felt, W.FeltTemperature);
 }
 
-void UEvoSimulationSubsystem::RestoreFields(const TArray<FEvoFieldSave>& Saved)
+void UEvoSimulation::RestoreFields(const TArray<FEvoFieldSave>& Saved)
 {
 	using namespace EvoFieldsPrivate;
 	if (!WorldFields.IsReady()) { return; }
@@ -162,7 +162,7 @@ void UEvoSimulationSubsystem::RestoreFields(const TArray<FEvoFieldSave>& Saved)
 	ComputeAmbientNoise();
 }
 
-void UEvoSimulationSubsystem::InvalidateTerrainFields()
+void UEvoSimulation::InvalidateTerrainFields()
 {
 	if (!WorldFields.IsReady()) { return; }
 	// At their own step: a gesture while paused redraws them without advancing anything.
@@ -173,7 +173,7 @@ void UEvoSimulationSubsystem::InvalidateTerrainFields()
 	ComputeAmbientNoise();
 }
 
-uint32 UEvoSimulationSubsystem::ComputeFieldChecksum() const
+uint32 UEvoSimulation::ComputeFieldChecksum() const
 {
 	return WorldFields.Checksum();
 }
@@ -192,7 +192,7 @@ namespace EvoFieldsPrivate
 	};
 }
 
-void UEvoSimulationSubsystem::UpdateFieldsBeforeClimate()
+void UEvoSimulation::UpdateFieldsBeforeClimate()
 {
 	using namespace EvoFieldsPrivate;
 	if (!WorldFields.IsReady()) { return; }
@@ -211,7 +211,7 @@ void UEvoSimulationSubsystem::UpdateFieldsBeforeClimate()
 	}
 }
 
-void UEvoSimulationSubsystem::UpdateFieldsAfterClimate()
+void UEvoSimulation::UpdateFieldsAfterClimate()
 {
 	using namespace EvoFieldsPrivate;
 	if (!WorldFields.IsReady()) { return; }
@@ -222,7 +222,7 @@ void UEvoSimulationSubsystem::UpdateFieldsAfterClimate()
 	if (bAmbientDirty) { const FPartTimer Timer(bProfile, WorldFields, 7); ComputeAmbientNoise(); }
 }
 
-void UEvoSimulationSubsystem::UpdateFieldsBeforeDecisions(float Dt)
+void UEvoSimulation::UpdateFieldsBeforeDecisions(float Dt)
 {
 	if (!WorldFields.IsReady())
 	{
@@ -314,7 +314,7 @@ void UEvoSimulationSubsystem::UpdateFieldsBeforeDecisions(float Dt)
 	}
 }
 
-void UEvoSimulationSubsystem::PrepareCreatures()
+void UEvoSimulation::PrepareCreatures()
 {
 	// What the world does to each animal where it stands: read from the layers of the step, written on the animal alone.
 	Prepared.SetNumUninitialized(Creatures.Num(), EAllowShrinking::No);
@@ -353,7 +353,7 @@ void UEvoSimulationSubsystem::PrepareCreatures()
 	});
 }
 
-void UEvoSimulationSubsystem::DepositCall(const FEvoCreature& C, EEvoCreatureAction Action)
+void UEvoSimulation::DepositCall(const FEvoCreature& C, EEvoCreatureAction Action)
 {
 	if (!WorldFields.IsReady() || !WorldFields.Daylight.IsValidIndex(C.Cell) || C.Layer >= EvoLayerCount) { return; }
 	const FEvoCallLoudness& Calls = Config->Fields.Noise.Calls;
@@ -379,7 +379,7 @@ void UEvoSimulationSubsystem::DepositCall(const FEvoCreature& C, EEvoCreatureAct
 
 // ------------------------------------------------------------------------------------------------ Fields
 
-void UEvoSimulationSubsystem::UpdateSun(int64 Step)
+void UEvoSimulation::UpdateSun(int64 Step)
 {
 	// The calendar of the step, then the sun of the last completed step (never the interpolated sky of the display).
 	const FEvoCalendarSettings& Calendar = Config->Fields.Calendar;
@@ -396,7 +396,7 @@ void UEvoSimulationSubsystem::UpdateSun(int64 Step)
 	SunDirection = FVector3f(-(Tilt * FRotator(-WorldFields.Declination, GetSunAngle(), 0.f).Quaternion()).GetForwardVector());
 }
 
-void UEvoSimulationSubsystem::RefreshSlope()
+void UEvoSimulation::RefreshSlope()
 {
 	if (!WorldFields.IsReady()) { return; }
 	for (int32 Cell = 0; Cell < WorldFields.NumCells; ++Cell)
@@ -407,7 +407,7 @@ void UEvoSimulationSubsystem::RefreshSlope()
 	}
 }
 
-void UEvoSimulationSubsystem::ComputeWindField(int64 Step)
+void UEvoSimulation::ComputeWindField(int64 Step)
 {
 	const FEvoWorldFieldSettings& S = Config->Fields;
 	const double Time = GetFieldTime(Step);
@@ -428,7 +428,7 @@ void UEvoSimulationSubsystem::ComputeWindField(int64 Step)
 	WorldFields.LastStep[static_cast<int32>(EEvoWorldField::Wind)] = Step;
 }
 
-void UEvoSimulationSubsystem::ComputeWeatherField()
+void UEvoSimulation::ComputeWeatherField()
 {
 	const FEvoWeatherSettings& S = Config->Fields.Weather;
 	TArray<FEvoFront> Fronts;
@@ -461,7 +461,7 @@ void UEvoSimulationSubsystem::ComputeWeatherField()
 	W.LastStep[static_cast<int32>(EEvoWorldField::Weather)] = StepCount;
 }
 
-void UEvoSimulationSubsystem::ComputeDaylight()
+void UEvoSimulation::ComputeDaylight()
 {
 	const FEvoLightSettings& S = Config->Fields.Light;
 	FEvoWorldFields& W = WorldFields;
@@ -474,7 +474,7 @@ void UEvoSimulationSubsystem::ComputeDaylight()
 	W.LastStep[static_cast<int32>(EEvoWorldField::Light)] = StepCount;
 }
 
-void UEvoSimulationSubsystem::ComputeSubstrate()
+void UEvoSimulation::ComputeSubstrate()
 {
 	FEvoWorldFields& W = WorldFields;
 	const TArray<FEvoSubstrateKind>& Kinds = Config->Fields.Substrate.Kinds;
@@ -513,7 +513,7 @@ void UEvoSimulationSubsystem::ComputeSubstrate()
 	MixSubstrateEffects();
 }
 
-void UEvoSimulationSubsystem::MixSubstrateEffects()
+void UEvoSimulation::MixSubstrateEffects()
 {
 	// The effects of the ground of each cell, mixed by the shares of its kinds (derived from the shares: never saved).
 	FEvoWorldFields& W = WorldFields;
@@ -541,7 +541,7 @@ void UEvoSimulationSubsystem::MixSubstrateEffects()
 	}
 }
 
-void UEvoSimulationSubsystem::ComputeFeltTemperature()
+void UEvoSimulation::ComputeFeltTemperature()
 {
 	const FEvoHeatSettings& S = Config->Fields.Heat;
 	FEvoWorldFields& W = WorldFields;
@@ -557,7 +557,7 @@ void UEvoSimulationSubsystem::ComputeFeltTemperature()
 	W.LastStep[static_cast<int32>(EEvoWorldField::Heat)] = StepCount;
 }
 
-void UEvoSimulationSubsystem::ComputeAmbientNoise()
+void UEvoSimulation::ComputeAmbientNoise()
 {
 	const FEvoNoiseSettings& S = Config->Fields.Noise;
 	FEvoWorldFields& W = WorldFields;
@@ -576,7 +576,7 @@ void UEvoSimulationSubsystem::ComputeAmbientNoise()
 
 // ------------------------------------------------------------------------------------------------ Queries
 
-float UEvoSimulationSubsystem::GetWindAlong(int32 Cell, int32 Target) const
+float UEvoSimulation::GetWindAlong(int32 Cell, int32 Target) const
 {
 	const FEvoWorldFields& W = WorldFields;
 	if (!W.Wind.IsValidIndex(Cell) || !W.EdgeOffsets.IsValidIndex(Cell + 1)) { return 0.f; }
@@ -588,7 +588,7 @@ float UEvoSimulationSubsystem::GetWindAlong(int32 Cell, int32 Target) const
 	return 0.f;
 }
 
-FEvoThermalResponse UEvoSimulationSubsystem::EvaluateThermal(const FEvoPhenotype& P, int32 Cell, uint8 Layer) const
+FEvoThermalResponse UEvoSimulation::EvaluateThermal(const FEvoPhenotype& P, int32 Cell, uint8 Layer) const
 {
 	if (!Grid.IsValid() || !Grid->IsValidCell(Cell) || TemperatureFactor == INDEX_NONE || !WorldFields.FeltTemperature.IsValidIndex(Cell))
 	{
@@ -603,12 +603,12 @@ FEvoThermalResponse UEvoSimulationSubsystem::EvaluateThermal(const FEvoPhenotype
 	return EvaluateThermalAt(P, Felt, FeatureStress.IsValidIndex(Cell) ? FeatureStress[Cell] : 1.f);
 }
 
-float UEvoSimulationSubsystem::ComputeHeatMass(float BodyMass)
+float UEvoSimulation::ComputeHeatMass(float BodyMass)
 {
 	return FMath::Pow(FMath::Max(BodyMass, 0.f), 0.75f);
 }
 
-FEvoThermalResponse UEvoSimulationSubsystem::EvaluateThermalAt(const FEvoPhenotype& P, float Felt, float Shelter) const
+FEvoThermalResponse UEvoSimulation::EvaluateThermalAt(const FEvoPhenotype& P, float Felt, float Shelter) const
 {
 	FEvoThermalResponse Out;
 	const FEvoThermalSettings& S = Config->Thermal;
@@ -628,7 +628,7 @@ FEvoThermalResponse UEvoSimulationSubsystem::EvaluateThermalAt(const FEvoPhenoty
 	return Out;
 }
 
-void UEvoSimulationSubsystem::ComputeFireZone(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, TArray<int32>& OutCells, TArray<float>& OutWeights) const
+void UEvoSimulation::ComputeFireZone(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, TArray<int32>& OutCells, TArray<float>& OutWeights) const
 {
 	// The brush burns at its strength; each ring, every burning cell sets alight the neighbours its wind blows towards
 	// (FireWind x wind along the edge, share of its own strength). The gesture and its preview read the same zone.
@@ -671,7 +671,7 @@ void UEvoSimulationSubsystem::ComputeFireZone(TConstArrayView<int32> Cells, TCon
 	}
 }
 
-float UEvoSimulationSubsystem::GetLight(int32 Cell, uint8 Layer) const
+float UEvoSimulation::GetLight(int32 Cell, uint8 Layer) const
 {
 	if (!WorldFields.Daylight.IsValidIndex(Cell)) { return 0.f; }
 	const FEvoLightSettings& S = Config->Fields.Light;
@@ -688,7 +688,7 @@ float UEvoSimulationSubsystem::GetLight(int32 Cell, uint8 Layer) const
 	}
 }
 
-float UEvoSimulationSubsystem::GetPhotoperiod(int32 Cell) const
+float UEvoSimulation::GetPhotoperiod(int32 Cell) const
 {
 	if (!Grid.IsValid() || !Grid->IsValidCell(Cell)) { return 0.f; }
 	// Latitude about the axis the sun turns around, declination of the step.
@@ -697,7 +697,7 @@ float UEvoSimulationSubsystem::GetPhotoperiod(int32 Cell) const
 	return FMath::Acos(FMath::Clamp(X, -1.f, 1.f)) / UE_PI;
 }
 
-float UEvoSimulationSubsystem::GetFieldMapValue(int32 MapCode, int32 Cell) const
+float UEvoSimulation::GetFieldMapValue(int32 MapCode, int32 Cell) const
 {
 	const FEvoWorldFields& W = WorldFields;
 	if (!W.Daylight.IsValidIndex(Cell)) { return 0.f; }
@@ -731,7 +731,7 @@ float UEvoSimulationSubsystem::GetFieldMapValue(int32 MapCode, int32 Cell) const
 
 #define LOCTEXT_NAMESPACE "EvoFields"
 
-int32 UEvoSimulationSubsystem::GetSeason(int32 Cell, float YearPhase) const
+int32 UEvoSimulation::GetSeason(int32 Cell, float YearPhase) const
 {
 	const float Side = WorldFields.SeasonLatitude.IsValidIndex(Cell) ? WorldFields.SeasonLatitude[Cell] : 0.f;
 	if (GetSeasonTilt() <= 0.f || FMath::Abs(Side) < 0.1f) { return INDEX_NONE; }
@@ -740,7 +740,7 @@ int32 UEvoSimulationSubsystem::GetSeason(int32 Cell, float YearPhase) const
 	return FMath::Clamp(FMath::FloorToInt32(Year * 12.f), 0, 11);
 }
 
-FText UEvoSimulationSubsystem::DescribeSeason(int32 Cell, float YearPhase) const
+FText UEvoSimulation::DescribeSeason(int32 Cell, float YearPhase) const
 {
 	const int32 Season = GetSeason(Cell, YearPhase);
 	if (Season == INDEX_NONE) { return FText::GetEmpty(); }
@@ -751,7 +751,7 @@ FText UEvoSimulationSubsystem::DescribeSeason(int32 Cell, float YearPhase) const
 	return Names[Season];
 }
 
-FText UEvoSimulationSubsystem::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCreature* Subject) const
+FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCreature* Subject) const
 {
 	const FEvoWorldFields& W = WorldFields;
 	if (!W.Daylight.IsValidIndex(Cell)) { return FText::GetEmpty(); }

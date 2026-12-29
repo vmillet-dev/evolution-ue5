@@ -22,7 +22,7 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulationConfig.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
@@ -67,7 +67,7 @@ bool UEvoAnimalPageWidget::FindKeptBody(const FEvoSpecies& Species, int32 Creatu
 
 void UEvoAnimalPageWidget::ShowPortrait(UEvoPortraitDisc& Disc, const UWidget& Context, int32 CreatureId)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(&Context);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(&Context);
 	if (!Simulation) { return; }
 	const FEvoLifeRegistry& Life = Simulation->GetLifeRegistry();
 	const int32 Record = Life.Find(CreatureId);
@@ -82,7 +82,7 @@ void UEvoAnimalPageWidget::ShowPortrait(UEvoPortraitDisc& Disc, const UWidget& C
 
 bool UEvoAnimalPageWidget::ReadSubject(FSubject& Out) const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld() || Creature == INDEX_NONE) { return false; }
 	const FEvoLifeRegistry& Life = Simulation->GetLifeRegistry();
 	Out.Living = Simulation->FindCreature(Creature);
@@ -161,7 +161,7 @@ void UEvoAnimalPageWidget::ApplyTab()
 
 void UEvoAnimalPageWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	FSubject One;
 	if (!IsOpen() || !Controller || !ReadSubject(One)) { return; }
@@ -204,7 +204,7 @@ void UEvoAnimalPageWidget::Refresh()
 
 void UEvoAnimalPageWidget::ReadLife(const FSubject& One)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	const FEvoLifeRegistry& Life = Simulation->GetLifeRegistry();
 	const float Now = Simulation->GetSimTime();
@@ -333,7 +333,7 @@ void UEvoAnimalPageWidget::ReadLife(const FSubject& One)
 
 void UEvoAnimalPageWidget::ReadBody(const FSubject& One)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	const FEvoSpecies* Species = Simulation->FindSpecies(One.SpeciesId);
 	SetText(CompareTitle, FText::Format(LOCTEXT("Against", "Beside the other {0}"), Species ? Species->Name : FText::GetEmpty()));
@@ -448,7 +448,7 @@ void UEvoAnimalPageWidget::ReadBody(const FSubject& One)
 
 void UEvoAnimalPageWidget::ReadGenes(const FSubject& One)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoGenomeConfig* Genome = Simulation->GetGenomeConfig();
 	const FEvoSpecies* Species = Simulation->FindSpecies(One.SpeciesId);
 	const FEvoGeneOrigins* O = One.Living && One.Living->Origins.bKnown ? &One.Living->Origins : nullptr;
@@ -490,7 +490,7 @@ void UEvoAnimalPageWidget::ReadGenes(const FSubject& One)
 
 void UEvoAnimalPageWidget::ReadFamily(const FSubject& One)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	const FEvoLifeRegistry& Life = Simulation->GetLifeRegistry();
 	const FEvoFamily Family = Simulation->GetFamily(Creature);
@@ -605,7 +605,7 @@ void UEvoAnimalPageWidget::ReadFamily(const FSubject& One)
 
 void UEvoAnimalPageWidget::ReadPlaces(const FSubject& One)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 
 	// ---- What it stands, on the scale of each factor, and where it is now
@@ -707,7 +707,7 @@ void UEvoAnimalPageWidget::ReadPlaces(const FSubject& One)
 
 void UEvoAnimalPageWidget::CountLands()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld()) { return; }
 	// A third of the planet, a few cells at a time: the sheet opens at once.
 	for (int32 Done = 0; Done < 48 && NextCell < Simulation->GetNumCells(); ++Done, NextCell += 3)

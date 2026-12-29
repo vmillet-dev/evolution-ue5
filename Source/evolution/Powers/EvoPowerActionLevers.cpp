@@ -6,7 +6,7 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Powers/EvoPowerWords.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 
 #define LOCTEXT_NAMESPACE "EvoPowers"
@@ -16,19 +16,19 @@ namespace EvoLeverActions
 	using namespace EvoPowerWords;
 
 	/** Every cell of the planet, weight 1: the zone of a global gesture. */
-	static void WholePlanet(const UEvoSimulationSubsystem& Sim, FEvoStakes& Stakes)
+	static void WholePlanet(const UEvoSimulation& Sim, FEvoStakes& Stakes)
 	{
 		Stakes.Cells.Reset();
 		Stakes.Weights.Reset();
 		for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell) { Stakes.Cells.Add(Cell); Stakes.Weights.Add(1.f); }
 	}
 
-	static const TArray<FEvoSubstrateKind>* GetKinds(const UEvoSimulationSubsystem* Sim)
+	static const TArray<FEvoSubstrateKind>* GetKinds(const UEvoSimulation* Sim)
 	{
 		return Sim && Sim->GetConfig() ? &Sim->GetConfig()->Fields.Substrate.Kinds : nullptr;
 	}
 
-	static const TArray<FEvoScentChannel>* GetChannels(const UEvoSimulationSubsystem* Sim)
+	static const TArray<FEvoScentChannel>* GetChannels(const UEvoSimulation* Sim)
 	{
 		return Sim && Sim->GetConfig() ? &Sim->GetConfig()->Fields.Scent.Channels : nullptr;
 	}
@@ -38,12 +38,12 @@ namespace EvoLeverActions
 
 void UEvoAction_SeaLevel::CancelSettings(UEvoPowerSubsystem* Powers)
 {
-	if (const UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(Powers)) { Powers->SetSeaTarget(Sim->GetSeaLevel()); }
+	if (const UEvoSimulation* Sim = UEvoSimulation::Get(Powers)) { Powers->SetSeaTarget(Sim->GetSeaLevel()); }
 }
 
 // ------------------------------------------------------------------------------------------------ Sky and seasons
 
-void UEvoAction_SetSky::GetTargets(const UEvoSimulationSubsystem& Simulation, float& OutTilt, float& OutDaySeconds, float& OutYearSeconds) const
+void UEvoAction_SetSky::GetTargets(const UEvoSimulation& Simulation, float& OutTilt, float& OutDaySeconds, float& OutYearSeconds) const
 {
 	OutTilt = SeasonTilt >= 0.f ? SeasonTilt : Simulation.GetSeasonTilt();
 	OutDaySeconds = DayMinutes > 0.f ? DayMinutes * 60.f : Simulation.GetDaySeconds();
@@ -73,7 +73,7 @@ void UEvoAction_SetSky::Apply_Implementation(const FEvoPowerContext& Context) co
 void UEvoAction_SetSky::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
 	using namespace EvoLeverActions;
-	const UEvoSimulationSubsystem& Sim = *Context.Simulation;
+	const UEvoSimulation& Sim = *Context.Simulation;
 	float Tilt, Day, Year;
 	GetTargets(Sim, Tilt, Day, Year);
 	WholePlanet(Sim, Stakes);
@@ -108,7 +108,7 @@ void UEvoAction_SetSky::DescribeStakes_Implementation(const FEvoPowerContext& Co
 void UEvoAction_SetSky::GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& Out) const
 {
 	using namespace EvoLeverActions;
-	const UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(Powers);
+	const UEvoSimulation* Sim = UEvoSimulation::Get(Powers);
 	if (!Sim || !Sim->GetConfig()) { return; }
 	float Tilt, Day, Year;
 	GetTargets(*Sim, Tilt, Day, Year);
@@ -143,7 +143,7 @@ void UEvoAction_SetWind::Apply_Implementation(const FEvoPowerContext& Context) c
 void UEvoAction_SetWind::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
 	using namespace EvoLeverActions;
-	const UEvoSimulationSubsystem& Sim = *Context.Simulation;
+	const UEvoSimulation& Sim = *Context.Simulation;
 	const int32 Cell = Context.CenterCell;
 	const float Setting = Sim.GetWindSetting(Cell);
 	const float Speed = Sim.GetWind(Cell).Size();
@@ -189,7 +189,7 @@ void UEvoAction_SetWeather::Apply_Implementation(const FEvoPowerContext& Context
 void UEvoAction_SetWeather::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
 	using namespace EvoLeverActions;
-	const UEvoSimulationSubsystem& Sim = *Context.Simulation;
+	const UEvoSimulation& Sim = *Context.Simulation;
 	const int32 Cell = Context.CenterCell;
 	const FEvoWorldFields& W = Sim.GetWorldFields();
 	if (W.Fog.IsValidIndex(Cell))
@@ -244,7 +244,7 @@ void UEvoAction_PaintGround::Apply_Implementation(const FEvoPowerContext& Contex
 void UEvoAction_PaintGround::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
 	using namespace EvoLeverActions;
-	const UEvoSimulationSubsystem& Sim = *Context.Simulation;
+	const UEvoSimulation& Sim = *Context.Simulation;
 	const TArray<FEvoSubstrateKind>* Kinds = GetKinds(&Sim);
 	const FEvoWorldFields& W = Sim.GetWorldFields();
 	const int32 Cell = Context.CenterCell;
@@ -276,7 +276,7 @@ void UEvoAction_PaintGround::DescribeStakes_Implementation(const FEvoPowerContex
 void UEvoAction_PaintGround::GetSettings_Implementation(UEvoPowerSubsystem* Powers, TArray<FEvoToolSetting>& Out) const
 {
 	using namespace EvoLeverActions;
-	const UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(Powers);
+	const UEvoSimulation* Sim = UEvoSimulation::Get(Powers);
 	const TArray<FEvoSubstrateKind>* Kinds = GetKinds(Sim);
 	if (!Kinds || Kinds->IsEmpty()) { return; }
 	const int32 Count = FMath::Min(Kinds->Num(), FEvoWorldFields::MaxSubstrates);
@@ -293,7 +293,7 @@ void UEvoAction_PaintGround::ChangeSetting_Implementation(UEvoPowerSubsystem* Po
 {
 	using namespace EvoLeverActions;
 	if (Index == 1) { Amount = FMath::Clamp(Value, 0.f, 1.f); return; }
-	const TArray<FEvoSubstrateKind>* Kinds = GetKinds(UEvoSimulationSubsystem::Get(Powers));
+	const TArray<FEvoSubstrateKind>* Kinds = GetKinds(UEvoSimulation::Get(Powers));
 	const int32 Pick = FMath::RoundToInt(Value);
 	Kind = Kinds && Kinds->IsValidIndex(Pick) && Pick < FEvoWorldFields::MaxSubstrates ? (*Kinds)[Pick].Id : NAME_None;
 }
@@ -337,7 +337,7 @@ void UEvoAction_FieldEmission::Apply_Implementation(const FEvoPowerContext& Cont
 void UEvoAction_FieldEmission::DescribeStakes_Implementation(const FEvoPowerContext& Context, FEvoStakes& Stakes) const
 {
 	using namespace EvoLeverActions;
-	const UEvoSimulationSubsystem& Sim = *Context.Simulation;
+	const UEvoSimulation& Sim = *Context.Simulation;
 	const FEvoWorldFields& W = Sim.GetWorldFields();
 	const int32 Cell = Context.CenterCell;
 	Stakes.Title = For(Duration);
@@ -379,7 +379,7 @@ void UEvoAction_FieldEmission::GetSettings_Implementation(UEvoPowerSubsystem* Po
 		Kind == EEvoFieldEmission::Heat ? 380.f : Kind == EEvoFieldEmission::Scent ? 150.f : 320.f);
 	if (Kind == EEvoFieldEmission::Heat) { Force.Neutral = 0.f; }
 	Out.Emplace(LOCTEXT("DurationName", "Duration"), Minutes(Duration), Duration, 30.f, 300.f, 30.f, Kind == EEvoFieldEmission::Noise ? 280.f : Kind == EEvoFieldEmission::Scent ? 180.f : 230.f);
-	const TArray<FEvoScentChannel>* Channels = GetChannels(UEvoSimulationSubsystem::Get(Powers));
+	const TArray<FEvoScentChannel>* Channels = GetChannels(UEvoSimulation::Get(Powers));
 	if (Kind == EEvoFieldEmission::Scent && Channels && !Channels->IsEmpty())
 	{
 		const int32 Index = FMath::Max(0, Channels->IndexOfByPredicate([this](const FEvoScentChannel& C) { return C.Id == ScentChannel; }));
@@ -393,7 +393,7 @@ void UEvoAction_FieldEmission::ChangeSetting_Implementation(UEvoPowerSubsystem* 
 	using namespace EvoLeverActions;
 	if (Index == 0) { Amount = FMath::Clamp(Value, AmountRange.X, AmountRange.Y); return; }
 	if (Index == 1) { Duration = FMath::Clamp(Value, 10.f, 600.f); return; }
-	const TArray<FEvoScentChannel>* Channels = GetChannels(UEvoSimulationSubsystem::Get(Powers));
+	const TArray<FEvoScentChannel>* Channels = GetChannels(UEvoSimulation::Get(Powers));
 	const int32 Pick = FMath::RoundToInt(Value);
 	if (Channels && Channels->IsValidIndex(Pick)) { ScentChannel = (*Channels)[Pick].Id; }
 }

@@ -6,7 +6,7 @@
 #include "UI/EvoPlanetViewWidget.h"
 #include "UI/EvoResearchViewWidget.h"
 #include "UI/EvoUIStyle.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 
@@ -77,7 +77,7 @@ void UEvoBookWidget::RunAction(FName Command, int32 Value)
 
 void UEvoBookWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!IsOpen() || !Simulation || !Simulation->HasWorld()) { return; }
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	for (int32 I = 0; I < 4; ++I)

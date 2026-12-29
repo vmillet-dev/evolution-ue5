@@ -9,7 +9,7 @@
 #include "Game/EvoPlayerController.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoLensSet.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
@@ -47,7 +47,7 @@ void UEvoPlaceCardWidget::Tell(int32 InCell)
 
 void UEvoPlaceCardWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(this);
 	if (!Simulation || !Simulation->HasWorld() || !Controller || !Census || !Simulation->GetGrid().IsValidCell(Cell)) { return; }

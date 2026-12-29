@@ -1,6 +1,7 @@
 // Evolution — lighting and sky.
 
 #include "Planet/EvoSkyEnvironment.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -191,10 +192,11 @@ void AEvoSkyEnvironment::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this); Simulation && Simulation->IsRunning())
+	if (const UEvoSimulation* Simulation = UEvoSimulation::Get(this); Simulation && Simulation->IsRunning())
 	{
-		if (!Simulation->IsPaused() && !bHeld) { bPreviewSun = false; }
-		if (!bPreviewSun) { SunAngle = Simulation->GetSunAngle(true); }
+		const UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this);
+		if (!Clock->IsPaused() && !bHeld) { bPreviewSun = false; }
+		if (!bPreviewSun) { SunAngle = Simulation->GetSunAngle(Clock->GetInterpolationAlpha() * Simulation->GetStepDuration()); }
 		// The declination of the season (phase 7E-2): the sky follows the sun of the simulation.
 		SunDeclination = Simulation->GetSunDeclination();
 	}

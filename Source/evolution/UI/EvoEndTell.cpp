@@ -16,6 +16,7 @@
 #include "Powers/EvoPowerWords.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "EvoEnd"
@@ -25,12 +26,13 @@ TArray<FName> EvoEndTell::GetSigns()
 	return { TEXT("Hourglass"), TEXT("Sun"), TEXT("Young"), TEXT("Hungry"), TEXT("Predator"), TEXT("Epidemic"), TEXT("Fire"), TEXT("Cold"), TEXT("Heat"), TEXT("Drought"), TEXT("Rain"), TEXT("Altitude"), TEXT("Climate"), TEXT("Life"), TEXT("Globe"), TEXT("Play"), TEXT("Night"), TEXT("FamilyAnimals"), TEXT("Star") };
 }
 
-bool EvoEndTell::IsSilent(const UEvoSimulationSubsystem& Simulation)
+bool EvoEndTell::IsSilent(const UEvoSimulation& Simulation)
 {
-	return Simulation.HasWorld() && !Simulation.IsBackdrop() && Simulation.GetTotalPopulation() == 0 && !Simulation.GetAllSpecies().IsEmpty();
+	const UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(&Simulation);
+	return Simulation.HasWorld() && !(Clock && Clock->IsBackdrop()) && Simulation.GetTotalPopulation() == 0 && !Simulation.GetAllSpecies().IsEmpty();
 }
 
-FEvoFall EvoEndTell::Read(const UEvoSimulationSubsystem& Simulation)
+FEvoFall EvoEndTell::Read(const UEvoSimulation& Simulation)
 {
 	FEvoFall Out;
 	const FEvoLifeRegistry& Life = Simulation.GetLifeRegistry();
@@ -123,7 +125,7 @@ FEvoFall EvoEndTell::Read(const UEvoSimulationSubsystem& Simulation)
 	return Out;
 }
 
-FText EvoEndTell::Duration(const UEvoSimulationSubsystem& Simulation, float Seconds)
+FText EvoEndTell::Duration(const UEvoSimulation& Simulation, float Seconds)
 {
 	const float Years = Seconds / FMath::Max(Simulation.GetYearSeconds(), 1.f);
 	if (Years >= 1.5f) { return FText::Format(LOCTEXT("Years", "{0} years"), FMath::RoundToInt(Years)); }
@@ -132,7 +134,7 @@ FText EvoEndTell::Duration(const UEvoSimulationSubsystem& Simulation, float Seco
 	return FText::Format(LOCTEXT("Minutes", "{0} {0}|plural(one=minute,other=minutes)"), FMath::Max(1, FMath::RoundToInt(Seconds / 60.f)));
 }
 
-FText EvoEndTell::Farewell(const UEvoSimulationSubsystem& Simulation, const FEvoFall& Fall)
+FText EvoEndTell::Farewell(const UEvoSimulation& Simulation, const FEvoFall& Fall)
 {
 	const FEvoSpecies* S = Simulation.FindSpecies(Fall.SpeciesId);
 	if (!S) { return FText::GetEmpty(); }
@@ -141,7 +143,7 @@ FText EvoEndTell::Farewell(const UEvoSimulationSubsystem& Simulation, const FEvo
 	return Fall.Animal == INDEX_NONE ? Lasted : FText::Format(LOCTEXT("LastNamed", "The last {0} was called {1}. {2}"), S->Name, EvoNames::Of(Fall.Animal), Lasted);
 }
 
-TArray<FEvoFallStep> EvoEndTell::Steps(const UEvoSimulationSubsystem& Simulation, const FEvoFall& Fall)
+TArray<FEvoFallStep> EvoEndTell::Steps(const UEvoSimulation& Simulation, const FEvoFall& Fall)
 {
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	const FEvoSpecies* S = Simulation.FindSpecies(Fall.SpeciesId);
@@ -219,7 +221,7 @@ TArray<FEvoFallStep> EvoEndTell::Steps(const UEvoSimulationSubsystem& Simulation
 	return Out;
 }
 
-const FEvoMomentCard* EvoEndTell::FindBefore(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation, const FEvoFall& Fall)
+const FEvoMomentCard* EvoEndTell::FindBefore(const UObject* WorldContext, const UEvoSimulation& Simulation, const FEvoFall& Fall)
 {
 	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(WorldContext);
 	const FEvoPlanetEntry* Here = Planets ? Planets->GetCurrent() : nullptr;
@@ -241,7 +243,7 @@ const FEvoMomentCard* EvoEndTell::FindBefore(const UObject* WorldContext, const 
 	return Late;
 }
 
-FText EvoEndTell::BackTo(const UEvoSimulationSubsystem& Simulation, float Time, int32 Cell)
+FText EvoEndTell::BackTo(const UEvoSimulation& Simulation, float Time, int32 Cell)
 {
 	switch (Simulation.GetSeason(Cell, Simulation.GetYearPhase(Simulation.GetStepAt(Time))) / 3)
 	{
@@ -255,7 +257,7 @@ FText EvoEndTell::BackTo(const UEvoSimulationSubsystem& Simulation, float Time, 
 
 // ------------------------------------------------------------------------------------------------ The end of a challenge
 
-int32 EvoEndTell::FindWitness(const UEvoSimulationSubsystem& Simulation)
+int32 EvoEndTell::FindWitness(const UEvoSimulation& Simulation)
 {
 	const FEvoSpecies* Main = nullptr;
 	for (const FEvoSpecies& S : Simulation.GetAllSpecies()) { if (!S.bExtinct && S.Population > 0 && S.LineageId == Simulation.GetAllSpecies()[0].LineageId && (!Main || S.Population > Main->Population)) { Main = &S; } }
@@ -275,7 +277,7 @@ int32 EvoEndTell::FindWitness(const UEvoSimulationSubsystem& Simulation)
 	return Best;
 }
 
-TArray<FVector2f> EvoEndTell::CountAlong(const UEvoSimulationSubsystem& Simulation, bool bLineage, float Until)
+TArray<FVector2f> EvoEndTell::CountAlong(const UEvoSimulation& Simulation, bool bLineage, float Until)
 {
 	const FEvoLifeRegistry& Life = Simulation.GetLifeRegistry();
 	const TArray<FEvoSpecies>& Species = Simulation.GetAllSpecies();
@@ -309,7 +311,7 @@ TArray<FVector2f> EvoEndTell::CountAlong(const UEvoSimulationSubsystem& Simulati
 	return Out;
 }
 
-FEvoVerdict EvoEndTell::ReadVerdict(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation)
+FEvoVerdict EvoEndTell::ReadVerdict(const UObject* WorldContext, const UEvoSimulation& Simulation)
 {
 	FEvoVerdict Out;
 	const UEvoLevelDefinition* Level = Simulation.GetLevel();

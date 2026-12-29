@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "Simulation/EvoChronicleTypes.h"
 
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 class UTexture2D;
 
 enum class EEvoStoryFilter : uint8 { All, Gestures, History, Life };
@@ -86,15 +86,15 @@ namespace EvoChronicleTell
 	inline int32 EndOf(int32 SpeciesId) { return -11 - 2 * SpeciesId; }
 
 	/** "minute 17", "year 2, minute 34". */
-	FText When(const UEvoSimulationSubsystem& Simulation, float Time);
+	FText When(const UEvoSimulation& Simulation, float Time);
 
 	/** In the order of time. */
-	TArray<FEvoStoryMoment> GetMoments(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation, EEvoStoryFilter Filter);
+	TArray<FEvoStoryMoment> GetMoments(const UObject* WorldContext, const UEvoSimulation& Simulation, EEvoStoryFilter Filter);
 	/** What a moment tells. Id: a moment, or any event the history still holds, however small. False: nobody remembers it. */
-	bool Read(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation, int32 Id, FEvoStory& Out);
+	bool Read(const UObject* WorldContext, const UEvoSimulation& Simulation, int32 Id, FEvoStory& Out);
 	/** The moment that stands for an event: itself, or the birth or the end it speaks of. */
-	int32 FindMoment(const UEvoSimulationSubsystem& Simulation, int32 EventId);
+	int32 FindMoment(const UEvoSimulation& Simulation, int32 EventId);
 
 	/** Numbers of each species along time, the oldest first; the Most largest by name, the others together at the end. */
-	TArray<FEvoHill> GetHills(const UEvoSimulationSubsystem& Simulation, float From, float To, int32 Steps, int32 Most = 6);
+	TArray<FEvoHill> GetHills(const UEvoSimulation& Simulation, float From, float To, int32 Steps, int32 Most = 6);
 }

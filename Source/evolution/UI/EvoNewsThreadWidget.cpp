@@ -98,7 +98,7 @@ void UEvoNewsThreadWidget::NativeTick(const FGeometry& Geometry, float InDeltaTi
 void UEvoNewsThreadWidget::Refresh()
 {
 	const UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(this);
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!News || !Simulation) { return; }
 	Serial = News->GetSerial();
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();

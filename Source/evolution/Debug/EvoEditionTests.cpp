@@ -17,6 +17,8 @@
 #include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoPlaceReading.h"
 #include "UI/EvoToolTrayWidget.h"
@@ -45,7 +47,7 @@ namespace EvoEditionTests
 	struct FRig
 	{
 		UWorld* World = nullptr;
-		UEvoSimulationSubsystem* Sim = nullptr;
+		UEvoSimulation* Sim = nullptr;
 		UEvoPowerSubsystem* Powers = nullptr;
 		AEvoPlayerController* Player = nullptr;
 
@@ -78,7 +80,7 @@ namespace EvoEditionTests
 	}
 
 	/** Every derived layer agrees with the relief: lands, sea biome, sizes of the lands. */
-	static void CheckLayers(FCheck& Check, const UEvoSimulationSubsystem& Sim, const TCHAR* When)
+	static void CheckLayers(FCheck& Check, const UEvoSimulation& Sim, const TCHAR* When)
 	{
 		const TArray<float>& Altitudes = Sim.GetAltitudes();
 		int32 Wrong = 0, Land = 0, Counted = 0;
@@ -99,7 +101,7 @@ namespace EvoEditionTests
 	}
 
 	/** A bare ocean (relief flattened under the sea), without animals on the way. */
-	static void MakeOcean(UEvoSimulationSubsystem& Sim)
+	static void MakeOcean(UEvoSimulation& Sim)
 	{
 		TArray<int32> Cells;
 		TArray<float> Deep;
@@ -231,7 +233,7 @@ namespace EvoEditionTests
 		for (int32 I = 0; I < Start.Num(); ++I) { Drowned += Start[I] >= 0.f && R.Sim->GetAltitudes()[I] < 0.f; }
 		Check(Drowned == Stakes.Submerged.Num() && R.Sim->GetSeaLevel() == 0.12f, FString::Printf(TEXT("%d cells drowned, %d announced"), Drowned, Stakes.Submerged.Num()));
 		CheckLayers(Check, *R.Sim, TEXT("high sea"));
-		R.Sim->RunHeadless(5.f);
+		R.Sim->RunFor(5.f);
 		for (const FEvoCreature& C : R.Sim->GetCreatures())
 		{
 			if (!R.Sim->CanOccupy(C, C.Cell, C.Layer) && C.State != EEvoCreatureState::Gliding) { Check(false, TEXT("an animal stays where it cannot live")); break; }
@@ -273,7 +275,7 @@ namespace EvoEditionTests
 		// Only the size of the brush counts for a tool that aims at a value: a held gesture gets there, whatever the strength of the others.
 		R.Stroke(TEXT("DA_Tool_Climate"), { Cell }, 14);
 		Check(FMath::IsNearlyEqual(R.Sim->GetSettledTemperature(Cell), 5.f, 0.5f), FString::Printf(TEXT("settled temperature %.1f"), R.Sim->GetSettledTemperature(Cell)));
-		R.Sim->RunHeadless(300.f);
+		R.Sim->RunFor(300.f);
 		Check(FMath::Abs(R.Sim->GetTemperatures()[Cell] - 5.f) < 5.f, FString::Printf(TEXT("after 5 min %.1f deg C"), R.Sim->GetTemperatures()[Cell]));
 		Check(R.Sim->GetCellSettings(Cell).Humidity > 0.05f && FMath::Abs(R.Sim->GetSettledHumidity(Cell) - 0.8f) < 0.15f, FString::Printf(TEXT("settled moisture %.2f"), R.Sim->GetSettledHumidity(Cell)));
 		// Rain is passing, the setting is lasting: the readout keeps them apart.
@@ -281,7 +283,7 @@ namespace EvoEditionTests
 		const FString Text = EvoPlace::Describe(*R.Sim, Cell).ToString();
 		UE_LOG(LogEvolution, Display, TEXT("  readout: %s"), *Text.Replace(TEXT("\n"), TEXT(" | ")));
 		const float Rain = R.Sim->GetCellSettings(Cell).Rain;
-		R.Sim->RunHeadless(90.f);
+		R.Sim->RunFor(90.f);
 		Check(Rain > 0.1f && FMath::IsNearlyEqual(R.Sim->GetCellSettings(Cell).Rain, Rain * 0.5f, Rain * 0.1f), TEXT("rain does not fade by half in 90 s"));
 		return Check.bOK;
 	}
@@ -323,7 +325,7 @@ namespace EvoEditionTests
 					for (const FEvoCreature& C : R.Sim->GetCreatures())
 					{
 						float Scale = 0.f, Digestion = 0.f;
-						if (C.bAlive && R.Sim->DevFoodDigestion(C, P.Food, Scale, Digestion))
+						if (C.bAlive && FEvoSimulationLab(*R.Sim).GetFoodDigestion(C, P.Food, Scale, Digestion))
 						{
 							UE_LOG(LogEvolution, Display, TEXT("  palette: %s digested by creature %d (species %d, generation %d, archetype %d): %.3f at t=%.0f s"),
 								*P.Id.ToString(), C.Id, C.SpeciesId, C.Generation, C.Archetype, Digestion, R.Sim->GetSimTime());
@@ -340,7 +342,7 @@ namespace EvoEditionTests
 			{
 				const float Capacity = R.Sim->GetFoodPotential(P.Food, Best), Young = R.Sim->GetFoodAmount(P.Food, Best);
 				Check(Young < 0.25f * Capacity, FString::Printf(TEXT("%s: %.1f of %.1f at once"), *P.Id.ToString(), Young, Capacity));
-				R.Sim->RunHeadless(120.f);
+				R.Sim->RunFor(120.f);
 				const float Grown = R.Sim->GetFoodAmount(P.Food, Best), Limit = R.Sim->GetFood(P.Food)->Capacity;
 				Check(Grown > Young && Grown <= Limit * 1.001f, FString::Printf(TEXT("%s: %.1f then %.1f, limit %.1f"), *P.Id.ToString(), Young, Grown, Limit));
 				const FString Text = EvoPlace::Describe(*R.Sim, Best).ToString();
@@ -354,7 +356,7 @@ namespace EvoEditionTests
 	static bool Living(FRig& R)
 	{
 		FCheck Check{ TEXT("living") };
-		R.Sim->RunHeadless(120.f);
+		R.Sim->RunFor(120.f);
 		const int32 Herd = R.Sim->GetCreatures()[0].Cell;
 		R.Player->SetInspectedSpecies(R.Sim->GetCreatures()[0].SpeciesId);
 		const int32 Species = R.Player->GetInspectedSpecies();
@@ -362,7 +364,7 @@ namespace EvoEditionTests
 		R.Player->FollowCreature(Followed);
 		for (const EEvoTimeSpeed Speed : { EEvoTimeSpeed::Fast, EEvoTimeSpeed::Paused })
 		{
-			R.Sim->SetTimeSpeed(Speed);
+			UEvoSimulationSubsystem::Get(R.Sim)->SetTimeSpeed(Speed);
 			const int32 Map = R.Player->GetHeatmap();
 			const FEvoHexGrid& Grid = R.Sim->GetGrid();
 			const FVector3f Centre = Grid.GetCellCenter(Herd);
@@ -378,7 +380,7 @@ namespace EvoEditionTests
 			R.Stroke(TEXT("DA_Power_Water"), { Near }, 4);
 			Check(R.Sim->GetAltitudes()[Near] < 0.f, TEXT("no lake dug"));
 			R.Player->ClearPower();
-			Check(R.Sim->GetTimeSpeed() == Speed, TEXT("editing changed the speed"));
+			Check(UEvoSimulationSubsystem::Get(R.Sim)->GetTimeSpeed() == Speed, TEXT("editing changed the speed"));
 			Check(R.Player->GetHeatmap() == Map && R.Player->GetInspectedSpecies() == Species, TEXT("editing lost the map or the species"));
 			Check(R.Player->GetFollowedCreature() == Followed, TEXT("editing stopped the follow"));
 			CheckLayers(Check, *R.Sim, TEXT("lake"));
@@ -400,7 +402,7 @@ namespace EvoEditionTests
 	static bool Front(FRig& R)
 	{
 		FCheck Check{ TEXT("front") };
-		R.Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(R.Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		int32 Cell = 0;
 		for (int32 I = 0; I < R.Sim->GetNumCells(); ++I) { if (R.Sim->GetLandSize(I) > R.Sim->GetLandSize(Cell)) { Cell = I; } }
 		R.Powers->AddEnergy(100.f);
@@ -410,12 +412,12 @@ namespace EvoEditionTests
 		if (!Check.bOK) { return false; }
 		const int32 Start = R.Sim->GetExperimentZones().Last().Cells.Num();
 		const TSet<int32> First = R.Sim->GetExperimentZones().Last().Cells;
-		R.Sim->RunHeadless(180.f);
+		R.Sim->RunFor(180.f);
 		const int32 Peak = R.Sim->GetExperimentZones().Last().Cells.Num();
-		R.Sim->RunHeadless(150.f);
+		R.Sim->RunFor(150.f);
 		const int32 Late = R.Sim->GetExperimentZones().IsEmpty() ? 0 : R.Sim->GetExperimentZones().Last().Cells.Num();
 		const TSet<int32> Covered = R.Sim->GetExperimentZones().IsEmpty() ? TSet<int32>() : R.Sim->GetExperimentZones().Last().Cells;
-		R.Sim->RunHeadless(40.f);
+		R.Sim->RunFor(40.f);
 		Check(Peak > Start * 2 && Late < Peak && R.Sim->GetExperimentZones().IsEmpty(), FString::Printf(TEXT("front %d -> %d -> %d cells"), Start, Peak, Late));
 		float Soil = 0.f;
 		for (const int32 C : First) { Soil += R.Sim->GetCellSettings(C).Soil / First.Num(); }
@@ -434,11 +436,11 @@ namespace EvoEditionTests
 		{
 			R.Sim->StartNewGame(Level, 4242);
 			R.Powers->InitializeForLevel(Level);
-			R.Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(R.Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 			const FEvoHexGrid& Grid = R.Sim->GetGrid();
-			R.Sim->RunHeadless(30.f);
+			R.Sim->RunFor(30.f);
 			R.Stroke(TEXT("DA_Power_Raise"), { CellAt(Grid, 5.f, 10.f), CellAt(Grid, 5.f, 40.f) }, 2);
-			R.Sim->RunHeadless(30.f);
+			R.Sim->RunFor(30.f);
 			R.Stroke(TEXT("DA_Power_Forest"), { CellAt(Grid, 15.f, 60.f) });
 			R.Stroke(TEXT("DA_Tool_Climate"), { CellAt(Grid, -15.f, 60.f) }, 2);
 			R.Powers->UndoLastTerraform();
@@ -446,7 +448,7 @@ namespace EvoEditionTests
 			R.Select(TEXT("DA_Tool_SeaLevel"));
 			R.Powers->SetSeaTarget(0.05f);
 			R.Player->ApplyGlobalTool(false);
-			R.Sim->RunHeadless(240.f);
+			R.Sim->RunFor(240.f);
 			Sum = R.Sim->ComputeStateChecksum();
 		}
 		Check(Sums[0] == Sums[1], TEXT("two identical games differ"));
@@ -455,7 +457,7 @@ namespace EvoEditionTests
 	}
 
 	/** Index of the "World" wind map in the heatmaps, INDEX_NONE without it. */
-	static int32 WindMap(const UEvoSimulationSubsystem& Sim)
+	static int32 WindMap(const UEvoSimulation& Sim)
 	{
 		const TArray<FEvoHeatmapLayer> Layers = Sim.GetHeatmapLayers();
 		return Layers.IndexOfByPredicate([](const FEvoHeatmapLayer& L) { return L.Source == EEvoHeatmapSource::WorldField && L.FactorIndex / 16 == static_cast<int32>(EEvoFieldMap::Wind); });
@@ -470,7 +472,7 @@ namespace EvoEditionTests
 	static bool Levers(FRig& R)
 	{
 		FCheck Check{ TEXT("levers") };
-		UEvoSimulationSubsystem& Sim = *R.Sim;
+		UEvoSimulation& Sim = *R.Sim;
 		const FEvoHexGrid& Grid = Sim.GetGrid();
 		const int32 N = Grid.Num();
 		static const TCHAR* Tools[] = { TEXT("DA_Tool_Sky"), TEXT("DA_Tool_Wind"), TEXT("DA_Tool_Weather"), TEXT("DA_Tool_Ground"), TEXT("DA_Tool_Noise"), TEXT("DA_Tool_Scent"), TEXT("DA_Tool_Heat") };
@@ -490,7 +492,7 @@ namespace EvoEditionTests
 		FText Error;
 
 		// ---- Sky and seasons: the sun and the year go on from where they are.
-		Sim.RunHeadless(37.f);
+		Sim.RunFor(37.f);
 		UEvoPowerDefinition* SkyTool = R.Tool(Tools[0]);
 		auto* Sky = SkyTool->FindAction<UEvoAction_SetSky>();
 		const float Angle0 = Sim.GetSunAngle();
@@ -510,7 +512,7 @@ namespace EvoEditionTests
 			FString::Printf(TEXT("the sun jumped %.3f deg, the year %.5f"), FMath::FindDeltaAngleDegrees(Angle0, Angle1), Phase1 - Phase0));
 		const float Expected = Sim.GetConfig()->Fields.Calendar.BaseDeclination + 35.f * FMath::Sin(2.f * UE_PI * Phase1);
 		Check(FMath::IsNearlyEqual(Sim.GetSunDeclination(), Expected, 1e-3f), FString::Printf(TEXT("declination %.3f instead of %.3f"), Sim.GetSunDeclination(), Expected));
-		Sim.RunHeadless(90.f);
+		Sim.RunFor(90.f);
 		const float Turned = FMath::Fmod(Sim.GetSunAngle() - Angle1 + 720.f, 360.f);
 		Check(FMath::Abs(Turned - 180.f) < 1.f, FString::Printf(TEXT("a day of 3 min turned the sun %.1f deg in 90 s"), Turned));
 		UE_LOG(LogEvolution, Display, TEXT("  sky: sun %.2f -> %.2f deg at the change, +%.1f deg in 90 s; year %.4f -> %.4f"), Angle0, Angle1, Turned, Phase0, Phase1);
@@ -610,19 +612,19 @@ namespace EvoEditionTests
 
 		// ---- Emissions: heat felt at once by the bodies, a rumble covering the place, a lure carried by the wind.
 		const int32 Warm = Field;
-		Sim.DevRefreshHeat();
+		FEvoSimulationLab(Sim).RefreshHeat();
 		const float Felt0 = W.FeltTemperature[Warm];
 		const float Ambient0 = W.NoiseAmbient[Warm];
 		R.Powers->ResetBrush();
 		Check(R.Powers->ExecutePower(R.Tool(Tools[6]), Warm, Error), FString::Printf(TEXT("heat source refused: %s"), *Error.ToString()));
-		Sim.DevRefreshHeat();
+		FEvoSimulationLab(Sim).RefreshHeat();
 		Check(FMath::IsNearlyEqual(W.FeltTemperature[Warm] - Felt0, 12.f, 0.01f), FString::Printf(TEXT("the heat source adds %.2f deg felt instead of 12"), W.FeltTemperature[Warm] - Felt0));
 		Check(R.Powers->ExecutePower(R.Tool(Tools[4]), Warm, Error), FString::Printf(TEXT("rumble refused: %s"), *Error.ToString()));
 		Check(FMath::IsNearlyEqual(W.NoiseAmbient[Warm] - Ambient0, 3.f, 0.01f), FString::Printf(TEXT("the rumble adds %.2f to the ambient noise instead of 3"), W.NoiseAmbient[Warm] - Ambient0));
 		const int32 Prey = Sim.GetConfig()->Fields.Scent.Channels.IndexOfByPredicate([](const FEvoScentChannel& C) { return C.Id == TEXT("Prey"); });
 		const float Scent0 = Prey != INDEX_NONE ? W.Scent[Prey][Coast] : 0.f;
 		Check(R.Powers->ExecutePower(R.Tool(Tools[5]), Coast, Error), FString::Printf(TEXT("lure refused: %s"), *Error.ToString()));
-		Sim.RunHeadless(4.f);
+		Sim.RunFor(4.f);
 		Check(Prey != INDEX_NONE && W.Scent[Prey][Coast] > Scent0 + 10.f, FString::Printf(TEXT("the lure laid %.1f of scent"), Prey != INDEX_NONE ? W.Scent[Prey][Coast] - Scent0 : 0.f));
 		Check(Sim.GetChronicle().Interventions.Num() >= Gestures0 + 7, FString::Printf(TEXT("%d gestures in the chronicle for 7 levers"), Sim.GetChronicle().Interventions.Num() - Gestures0));
 
@@ -631,14 +633,14 @@ namespace EvoEditionTests
 		UEvoSaveSubsystem* Saves = R.World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>();
 		const float ValleySetting = Sim.GetWindSetting(Valley);
 		Check(Saves->SaveWorldToSlot(R.World, TEXT("EvoEditTest")), TEXT("save"));
-		Sim.RunHeadless(30.f);
+		Sim.RunFor(30.f);
 		const uint32 Sum = Sim.ComputeStateChecksum(), Fields = Sim.ComputeFieldChecksum();
 		Check(Saves->LoadWorldFromSlot(R.World, TEXT("EvoEditTest")), TEXT("load"));
-		Sim.SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(&Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		Check(Sim.GetSeasonTilt() == 35.f && Sim.GetDaySeconds() == 180.f && Sim.GetWindSetting(Valley) == ValleySetting && Sim.GetZoneHeat(Warm) == 12.f, TEXT("a lever did not come back"));
-		Sim.RunHeadless(30.f);
+		Sim.RunFor(30.f);
 		Check(Sim.ComputeStateChecksum() == Sum && Sim.ComputeFieldChecksum() == Fields, FString::Printf(TEXT("a game reloaded in the middle ends differently (%08x %08x, %08x %08x)"), Sum, Fields, Sim.ComputeStateChecksum(), Sim.ComputeFieldChecksum()));
-		Sim.RunHeadless(120.f);
+		Sim.RunFor(120.f);
 		Check(Sim.GetZoneHeat(Warm) == 0.f && Sim.GetZoneNoise(Warm) == 0.f, TEXT("the emissions outlasted their time"));
 
 		// ---- Model of planet: the lasting levers go with it, never the weather of the moment; a neutral model prints as before.
@@ -659,7 +661,7 @@ namespace EvoEditionTests
 		Setup.Seed = 1000;
 		Sim.StartGame(Level, Setup, &Model);
 		R.Powers->InitializeForLevel(Level);
-		Sim.SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(&Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		Check(Sim.GetSeasonTilt() == 35.f && Sim.GetYearSeconds() == 900.f && Sim.GetWindSetting(Valley) == ValleySetting && Sim.GetSkyLevers().DayShift == 0.0
 			&& Sim.GetExperimentZones().IsEmpty() && Sim.GetWeatherSetting(Coast) < -0.95f, TEXT("a game started from the model lost a lever or kept the weather of the moment"));
 
@@ -673,7 +675,7 @@ namespace EvoEditionTests
 		EvoCVars::FreeEvolution->Set(0, ECVF_SetByConsole);
 		Sim.StartNewGame(Level, 1000);
 		R.Powers->InitializeForLevel(Level);
-		Sim.SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(&Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		EvoCVars::FreeEvolution->Set(Previous, ECVF_SetByConsole);
 		int32 Locked = 0;
 		for (const TCHAR* Asset : Tools) { Locked += R.Tool(Asset) && R.Powers->IsToolLocked(R.Tool(Asset)); }
@@ -684,11 +686,11 @@ namespace EvoEditionTests
 		Mountains.Context.Biome = static_cast<int32>(EEvoBiome::Mountain);
 		Mountains.Context.LivingSpecies = 1;
 		Sim.RecordEvent(Mountains);
-		Sim.RunHeadless(1.f);
+		Sim.RunFor(1.f);
 		Check(!R.Powers->IsToolLocked(R.Tool(Tools[2])) && R.Powers->IsToolLocked(R.Tool(Tools[1])), TEXT("mountains settled: the weather opens, the winds wait"));
 		Sim.CompleteResearchObjective();
 		Sim.CompleteResearchObjective();
-		Sim.RunHeadless(1.f);
+		Sim.RunFor(1.f);
 		Locked = 0;
 		for (const TCHAR* Asset : Tools) { Locked += R.Tool(Asset) && R.Powers->IsToolLocked(R.Tool(Asset)); }
 		Check(Locked == 0, FString::Printf(TEXT("%d levers still locked after two objectives"), Locked));
@@ -700,7 +702,7 @@ namespace EvoEditionTests
 		{
 			FRig R;
 			R.World = World;
-			R.Sim = UEvoSimulationSubsystem::Get(World);
+			R.Sim = UEvoSimulation::Get(World);
 			R.Powers = UEvoPowerSubsystem::Get(World);
 			R.Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			const FString Step = Args.IsEmpty() ? TEXT("strait") : Args[0];
@@ -710,7 +712,7 @@ namespace EvoEditionTests
 				UEvoLevelDefinition* Level = R.Sim->GetLevel();
 				R.Sim->StartNewGame(Level, 1000);
 				R.Powers->InitializeForLevel(Level);
-				R.Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+				UEvoSimulationSubsystem::Get(R.Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 				bPassed = Step == TEXT("strait") ? Strait(R) : Step == TEXT("brush") ? Brushes(R) : Step == TEXT("sea") ? Sea(R) : Step == TEXT("climate") ? Climate(R)
 					: Step == TEXT("palette") ? Palette(R) : Step == TEXT("living") ? Living(R) : Step == TEXT("front") ? Front(R) : Step == TEXT("levers") ? Levers(R) : Step == TEXT("replay") && Replay(R);
 				R.Player->ClearPower();

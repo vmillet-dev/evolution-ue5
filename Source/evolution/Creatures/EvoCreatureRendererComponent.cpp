@@ -9,6 +9,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoVegetationComponent.h"
 #include "Simulation/EvoHexGrid.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Planet/EvoInstancedMeshComponent.h"
@@ -100,7 +101,7 @@ void UEvoCreatureRendererComponent::OnUnregister()
 void UEvoCreatureRendererComponent::BuildVisuals()
 {
 	AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	const UEvoGenomeConfig* GenomeConfig = Simulation ? Simulation->GetGenomeConfig() : nullptr;
 	if (!Simulation || !GenomeConfig)
 	{
@@ -428,7 +429,7 @@ bool UEvoCreatureRendererComponent::SolveLayerMove(const FEvoCreature& C, float 
 bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVector& OutLocation) const
 {
 	const AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	if (!Simulation || !Simulation->HasWorld())
 	{
 		return false;
@@ -438,7 +439,7 @@ bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVecto
 	{
 		return false;
 	}
-	const float Alpha = Simulation->GetInterpolationAlpha();
+	const float Alpha = UEvoSimulationSubsystem::Get(this)->GetInterpolationAlpha();
 	const float Progress = C->TargetCell != INDEX_NONE ? FMath::Min(1.f, C->MoveProgress + Simulation->GetCreatureMoveRate(*C) * Simulation->GetStepDuration() * Alpha) : 0.f;
 	FVector Ground, Forward, Up;
 	ComputeGroundAndForward(C->Cell, C->Layer, C->TargetCell, C->TargetLayer, C->State == EEvoCreatureState::Gliding,
@@ -457,7 +458,7 @@ bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVecto
 bool UEvoCreatureRendererComponent::GetCreatureHeading(int32 CreatureId, FVector& OutAhead) const
 {
 	const AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	const FEvoCreature* C = Simulation && Simulation->HasWorld() ? Simulation->FindCreature(CreatureId) : nullptr;
 	if (!C) { return false; }
 	FVector Ground, Forward, Up;
@@ -471,7 +472,7 @@ bool UEvoCreatureRendererComponent::GetCreatureHeading(int32 CreatureId, FVector
 bool UEvoCreatureRendererComponent::GetCreatureSize(int32 CreatureId, float& OutHalfLength, float& OutMiddle) const
 {
 	const AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	const FEvoCreature* C = Simulation ? Simulation->FindCreature(CreatureId) : nullptr;
 	const FVisualRuntime* Visual = C && Visuals.IsValidIndex(C->Archetype) ? &Visuals[C->Archetype] : nullptr;
 	if (!Visual || !Visual->Set.IsValid()) { return false; }
@@ -511,7 +512,7 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	AEvoPlanet* Planet = GetPlanet();
-	UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	if (!Simulation || !Simulation->HasWorld())
 	{
 		return;
@@ -545,9 +546,10 @@ void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick Ti
 
 	Frame.Simulation = Simulation;
 	Frame.DeltaTime = DeltaTime;
-	Frame.Alpha = Simulation->GetInterpolationAlpha();
+	const UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this);
+	Frame.Alpha = Clock->GetInterpolationAlpha();
 	Frame.StepDt = Simulation->GetStepDuration();
-	Frame.AnimScale = FMath::Min(Simulation->GetTimeScale(), 4.f);
+	Frame.AnimScale = FMath::Min(Clock->GetTimeScale(), 4.f);
 	Frame.RealTime = GetWorld()->GetTimeSeconds();
 	Frame.TurnAlpha = 1.f - FMath::Exp(-TurnSpeed * DeltaTime * FMath::Max(Frame.AnimScale, 0.25f));
 	Frame.FollowedId = FollowedId;
@@ -704,7 +706,7 @@ void UEvoCreatureRendererComponent::FDrawChunk::Reset(int32 NumBuffers)
 void UEvoCreatureRendererComponent::PoseCreature(FDrawItem& Item, FPose& Pose) const
 {
 	const FFrameContext& F = Frame;
-	const UEvoSimulationSubsystem* Simulation = F.Simulation;
+	const UEvoSimulation* Simulation = F.Simulation;
 	const FEvoCreature& C = *Item.Creature;
 	const FVisualRuntime* Visual = Item.Visual;
 	FRenderState& State = *Item.State;
@@ -1412,7 +1414,7 @@ void UEvoCreatureRendererComponent::GetVisibleGenes(int32 Archetype, TArray<int3
 
 const FEvoCreature* UEvoCreatureRendererComponent::ChooseModel(const FEvoSpecies& Species) const
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const AEvoPlanet* Planet = GetPlanet();
 	TArray<int32> Genes;
 	if (Planet && Planet->GetCreatureRenderer()) { Planet->GetCreatureRenderer()->GetVisibleGenes(Species.Archetype, Genes); }
@@ -1476,7 +1478,7 @@ bool UEvoCreatureRendererComponent::TryCloseUp(FVisualRuntime& Visual, const FEv
 		ActiveActors.Add(Creature.Id, Actor);
 		Actor->SetActorHiddenInGame(false);
 		FEvoCreatureView View;
-		if (const UEvoSimulationSubsystem* Simulation = Planet->GetSimulation())
+		if (const UEvoSimulation* Simulation = Planet->GetSimulation())
 		{
 			Simulation->GetCreatureView(Creature.Id, View);
 		}
@@ -1611,7 +1613,7 @@ void UEvoCreatureRendererComponent::EmitContinuousCues(FVisualRuntime& Visual, c
 	if (bEating && C.MealFood != -1)
 	{
 		// Bites in the colour of what is eaten: grass, fruit, seeds, algae... or prey.
-		const UEvoSimulationSubsystem* Simulation = GetPlanet()->GetSimulation();
+		const UEvoSimulation* Simulation = GetPlanet()->GetSimulation();
 		const UEvoFoodResource* Food = C.MealFood >= 0 && Simulation ? Simulation->GetFood(C.MealFood) : nullptr;
 		const FLinearColor Tint = Food ? Food->DisplayColor : Visual.Set->MeatColor;
 		EmitCue(Visual, EEvoBehaviourCue::Bite, Emitter, Dt, &Tint, C.Id);
@@ -1624,7 +1626,7 @@ void UEvoCreatureRendererComponent::EmitContinuousCues(FVisualRuntime& Visual, c
 void UEvoCreatureRendererComponent::EmitActionCues(const TArray<FEvoActionRecord>& Records)
 {
 	const AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	if (!Simulation || Records.IsEmpty())
 	{
 		return;
@@ -1790,7 +1792,7 @@ void UEvoCreatureRendererComponent::UpdateBehaviourEffects(float DeltaTime)
 void UEvoCreatureRendererComponent::UpdatePerceptionRing()
 {
 	AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
 	const AEvoOrbitCameraPawn* Pawn = Controller ? Cast<AEvoOrbitCameraPawn>(Controller->GetPawn()) : nullptr;
 	int32 Subject = INDEX_NONE;
@@ -1820,7 +1822,7 @@ void UEvoCreatureRendererComponent::UpdatePerceptionRing()
 		PerceptionMaterial = Set->PerceptionRingMaterial ? UMaterialInstanceDynamic::Create(Set->PerceptionRingMaterial, this) : nullptr;
 		if (PerceptionMaterial) { PerceptionRing->SetMaterial(0, PerceptionMaterial); }
 	}
-	const int32 Rings = FMath::Max(1, C->Phenotype.VisionRings - (UEvoSimulationSubsystem::HasAbility(*C, EEvoAdaptation::NightVision) ? 0 : 1));
+	const int32 Rings = FMath::Max(1, C->Phenotype.VisionRings - (UEvoSimulation::HasAbility(*C, EEvoAdaptation::NightVision) ? 0 : 1));
 	const float Radius = Rings * CachedSpacing * 0.92f;
 	const float Scale = Radius / FMath::Max(Set->PerceptionRingMeshRadius, 1.f);
 	const float Pulse = 0.75f + 0.25f * FMath::Sin(GetWorld()->GetTimeSeconds() * 2.5f);
@@ -1838,7 +1840,7 @@ void UEvoCreatureRendererComponent::UpdateRoutes()
 	const int32 MarkersBefore = RouteMarkers;
 	RouteMarkers = 0;
 	AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	if (!RouteMeshes || !Simulation)
 	{
 		return;

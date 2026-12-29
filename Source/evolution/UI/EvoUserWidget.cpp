@@ -2,6 +2,7 @@
 
 #include "UI/EvoUserWidget.h"
 #include "UI/EvoUIStyle.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
@@ -150,9 +151,14 @@ void UEvoUserWidget::RefreshNow()
 	OnRefreshed();
 }
 
-UEvoSimulationSubsystem* UEvoUserWidget::GetSimulation() const
+UEvoSimulationSubsystem* UEvoUserWidget::GetClock() const
 {
 	return UEvoSimulationSubsystem::Get(this);
+}
+
+UEvoSimulation* UEvoUserWidget::GetSimulation() const
+{
+	return UEvoSimulation::Get(this);
 }
 
 UEvoPowerSubsystem* UEvoUserWidget::GetPowers() const

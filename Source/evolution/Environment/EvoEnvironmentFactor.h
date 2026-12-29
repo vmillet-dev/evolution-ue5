@@ -8,7 +8,7 @@
 #include "Genetics/EvoGenome.h"
 #include "EvoEnvironmentFactor.generated.h"
 
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 class UEvoGenomeConfig;
 
 /** Contribution of a gene to one bound of a comfort range: Bound += Amount * gene value. */
@@ -150,14 +150,14 @@ public:
 	// ---------------------------------------------------------------- API
 
 	/** Fills Out (one value per cell). Called every climate update. */
-	virtual void ComputeLayer(const UEvoSimulationSubsystem& Simulation, TArrayView<float> Out) const;
+	virtual void ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const;
 
 	/** True if the simulation adds a decaying offset layer (driven by powers) on top of ComputeLayer. */
 	virtual bool UsesOffsetLayer() const { return true; }
 
 	/** Value of one cell; the default ComputeLayer calls it for every cell. Override in Blueprint. */
 	UFUNCTION(BlueprintNativeEvent, BlueprintPure, Category = "Evolution|Environment")
-	float ComputeCellValue(const UEvoSimulationSubsystem* Simulation, int32 Cell) const;
+	float ComputeCellValue(const UEvoSimulation* Simulation, int32 Cell) const;
 
 	/** Comfort range of a genome. */
 	FEvoToleranceWindow ComputeComfortRange(const FEvoGenome& Genome, const UEvoGenomeConfig& GenomeConfig) const;
@@ -207,7 +207,7 @@ class EVOLUTION_API UEvoTemperatureFactor : public UEvoEnvironmentFactor
 
 public:
 	UEvoTemperatureFactor();
-	virtual void ComputeLayer(const UEvoSimulationSubsystem& Simulation, TArrayView<float> Out) const override;
+	virtual void ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const override;
 	virtual bool UsesOffsetLayer() const override { return false; }
 };
 
@@ -219,7 +219,7 @@ class EVOLUTION_API UEvoHumidityFactor : public UEvoEnvironmentFactor
 
 public:
 	UEvoHumidityFactor();
-	virtual void ComputeLayer(const UEvoSimulationSubsystem& Simulation, TArrayView<float> Out) const override;
+	virtual void ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const override;
 	virtual bool UsesOffsetLayer() const override { return false; }
 };
 
@@ -231,7 +231,7 @@ class EVOLUTION_API UEvoAltitudeFactor : public UEvoEnvironmentFactor
 
 public:
 	UEvoAltitudeFactor();
-	virtual void ComputeLayer(const UEvoSimulationSubsystem& Simulation, TArrayView<float> Out) const override;
+	virtual void ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const override;
 	virtual bool UsesOffsetLayer() const override { return false; }
 
 	/** Metres represented by the highest altitude (1). */
@@ -252,5 +252,5 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Factor")
 	float BaseValue = 0.f;
 
-	virtual float ComputeCellValue_Implementation(const UEvoSimulationSubsystem* Simulation, int32 Cell) const override { return BaseValue; }
+	virtual float ComputeCellValue_Implementation(const UEvoSimulation* Simulation, int32 Cell) const override { return BaseValue; }
 };

@@ -3,7 +3,7 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Simulation/EvoChronicleDefinition.h"
 #include "Simulation/EvoSimulationConfig.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
@@ -15,19 +15,19 @@
 
 namespace EvoJournalWords
 {
-	FText SpeciesName(const UEvoSimulationSubsystem& Simulation, int32 SpeciesId)
+	FText SpeciesName(const UEvoSimulation& Simulation, int32 SpeciesId)
 	{
 		const FEvoSpecies* Species = Simulation.FindSpecies(SpeciesId);
 		return Species ? Species->Name : FText::FromString(TEXT("?"));
 	}
 
-	FText FoodName(const UEvoSimulationSubsystem& Simulation, FName Id)
+	FText FoodName(const UEvoSimulation& Simulation, FName Id)
 	{
 		const UEvoFoodResource* Food = Simulation.GetFood(Simulation.FindFood(Id));
 		return Food ? Food->DisplayName : FText::FromName(Id);
 	}
 
-	FText TraitName(const UEvoSimulationSubsystem& Simulation, FName Id)
+	FText TraitName(const UEvoSimulation& Simulation, FName Id)
 	{
 		if (const UEvoGenomeConfig* Genome = Simulation.GetGenomeConfig())
 		{
@@ -49,14 +49,14 @@ namespace EvoJournalWords
 		return FText::FromName(Id);
 	}
 
-	static FText BiomeName(const UEvoSimulationSubsystem& Simulation, int32 Biome)
+	static FText BiomeName(const UEvoSimulation& Simulation, int32 Biome)
 	{
 		const UEvoBiomeSet* Biomes = Simulation.GetBiomeSet();
 		return Biomes && Biome >= 0 && Biome < EvoBiomeCount ? Biomes->GetBiomeName(static_cast<EEvoBiome>(Biome)) : FText::AsNumber(Biome);
 	}
 
 	/** Same names as the selection report. */
-	FText PressureName(const UEvoSimulationSubsystem& Simulation, const FEvoEventCause& Cause)
+	FText PressureName(const UEvoSimulation& Simulation, const FEvoEventCause& Cause)
 	{
 		switch (Cause.Pressure)
 		{
@@ -90,7 +90,7 @@ namespace EvoJournalWords
 	}
 
 	/** Why individuals died (collapses, extinctions). */
-	static FText DescribeDeathCause(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event)
+	static FText DescribeDeathCause(const UEvoSimulation& Simulation, const FEvoEvent& Event)
 	{
 		const FEvoEventCause& Cause = Event.Cause;
 		if (Cause.Kind != EEvoEventCauseKind::Pressure)
@@ -124,7 +124,7 @@ bool UEvoJournalSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType
 void UEvoJournalSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
-	if (UEvoSimulationSubsystem* Simulation = InWorld.GetSubsystem<UEvoSimulationSubsystem>(); Simulation && !bBound)
+	if (UEvoSimulation* Simulation = UEvoSimulation::Get(&InWorld); Simulation && !bBound)
 	{
 		Simulation->OnEventRecorded.AddDynamic(this, &ThisClass::HandleEventRecorded);
 		bBound = true;
@@ -155,7 +155,7 @@ void UEvoJournalSubsystem::AddTitledEntry(const FText& Title, const FText& Messa
 
 void UEvoJournalSubsystem::AddWritten(FEvoJournalEntry Entry)
 {
-	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
+	if (const UEvoSimulation* Simulation = UEvoSimulation::Get(this))
 	{
 		Entry.SimTime = Simulation->GetSimTime();
 	}
@@ -165,7 +165,7 @@ void UEvoJournalSubsystem::AddWritten(FEvoJournalEntry Entry)
 void UEvoJournalSubsystem::PushEntry(const FEvoJournalEntry& Entry)
 {
 	// A test playing with copies of the world leaves no trace in the journal of the game.
-	if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this); Simulation && Simulation->IsExperiment()) { return; }
+	if (const UEvoSimulation* Simulation = UEvoSimulation::Get(this); Simulation && Simulation->IsExperiment()) { return; }
 	Entries.Add(Entry);
 	constexpr int32 MaxEntries = 200;
 	if (Entries.Num() > MaxEntries)
@@ -177,7 +177,7 @@ void UEvoJournalSubsystem::PushEntry(const FEvoJournalEntry& Entry)
 
 void UEvoJournalSubsystem::HandleEventRecorded(const FEvoEvent& Event)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	// Gestures of the player are told by the chronicle, with what followed: the journal keeps to the living world.
 	if (!Simulation || Event.Type == EEvoEventType::Intervention)
 	{
@@ -238,7 +238,7 @@ FText UEvoJournalSubsystem::GetEntryTitle(const FEvoJournalEntry& Entry)
 	}
 }
 
-FText UEvoJournalSubsystem::GetEventTitle(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event)
+FText UEvoJournalSubsystem::GetEventTitle(const UEvoSimulation& Simulation, const FEvoEvent& Event)
 {
 	switch (Event.Type)
 	{
@@ -278,7 +278,7 @@ FText UEvoJournalSubsystem::GetEventTitle(const UEvoSimulationSubsystem& Simulat
 	}
 }
 
-EEvoJournalCategory UEvoJournalSubsystem::GetEventJournalCategory(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event)
+EEvoJournalCategory UEvoJournalSubsystem::GetEventJournalCategory(const UEvoSimulation& Simulation, const FEvoEvent& Event)
 {
 	switch (Event.Type)
 	{
@@ -335,11 +335,11 @@ FText FEvoSpecies::DescribeSplit() const
 
 FText UEvoJournalSubsystem::DescribeEvent(const FEvoEvent& Event) const
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	return Simulation ? DescribeSimulationEvent(*Simulation, Event) : Event.Text;
 }
 
-FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event)
+FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulation& Simulation, const FEvoEvent& Event)
 {
 	using namespace EvoJournalWords;
 	if (!Event.Text.IsEmpty())

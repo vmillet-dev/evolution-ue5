@@ -6,7 +6,7 @@
 #include "Genetics/EvoGenome.h"
 #include "Simulation/EvoLifeTypes.h"
 
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 struct FEvoFirstDefinition;
 struct FEvoSpecies;
 
@@ -43,11 +43,11 @@ namespace EvoCollectionTell
 	/** How many live now: the same count as the portraits of the bottom line. */
 	int32 Alive(const UObject* WorldContext, const FEvoSpecies& Species);
 	/** Everyone ever known here: the living, the most numerous ahead, then those who are gone, the last to go ahead. */
-	TArray<int32> Species(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation);
+	TArray<int32> Species(const UObject* WorldContext, const UEvoSimulation& Simulation);
 	/** "164 alive", "minutes 12 to 31". */
 	FText Life(const UObject* WorldContext, const FEvoSpecies& Species);
 	/** One animal per kind of record. A life is only written down when it ends: the living are compared too. */
-	TArray<FEvoHero> Heroes(const UEvoSimulationSubsystem& Simulation);
+	TArray<FEvoHero> Heroes(const UEvoSimulation& Simulation);
 	/** Those the chronicle watches for, in the order of its asset: each keeps its place, come or not. */
-	TArray<FEvoFirstSeen> Firsts(const UEvoSimulationSubsystem& Simulation);
+	TArray<FEvoFirstSeen> Firsts(const UEvoSimulation& Simulation);
 }

@@ -8,7 +8,7 @@
 #include "Game/EvoPlayerController.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Planet/EvoPlanet.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
@@ -35,7 +35,7 @@ FText UEvoIdeasPageWidget::GetPageName() const { return LOCTEXT("IdeasName", "Th
 
 void UEvoIdeasPageWidget::ShowSubject(int32 Subject)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld() || !Simulation->GetResearchTree()) { return; }
 	const FEvoResearchMilestone* Milestone = EvoResearchTell::GetWaiting(*Simulation);
 	const FName Id = Milestone ? Milestone->Id : NAME_None;
@@ -82,7 +82,7 @@ void UEvoIdeasPageWidget::OnClosed()
 
 void UEvoIdeasPageWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!IsOpen() || !Simulation || !Simulation->HasWorld() || !Simulation->GetResearchTree() || Shown.Num() < 3 || Why.Num() < 3) { return; }
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	const TArray<FEvoResearchNode>& Nodes = Simulation->GetResearchTree()->Nodes;
@@ -186,7 +186,7 @@ void UEvoIdeasPageWidget::ReceivePicture(int32 Card, int32 Ticket, UTexture2D* P
 
 void UEvoIdeasPageWidget::HandleOpen(int32 Node)
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const AEvoPlayerController* Controller = GetEvoController();
 	const UEvoResearchTree* Tree = Simulation ? Simulation->GetResearchTree() : nullptr;
 	if (!Tree || !Tree->Nodes.IsValidIndex(Node) || !Controller || !Controller->GetHUDWidget()) { return; }

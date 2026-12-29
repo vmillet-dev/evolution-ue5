@@ -14,7 +14,7 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -57,7 +57,7 @@ void UEvoResearchViewWidget::NativeConstruct()
 
 const FEvoResearchNode* UEvoResearchViewWidget::Find(int32 Index) const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoResearchTree* Tree = Simulation && Simulation->HasWorld() ? Simulation->GetResearchTree() : nullptr;
 	return Tree && Tree->Nodes.IsValidIndex(Index) ? &Tree->Nodes[Index] : nullptr;
 }
@@ -77,7 +77,7 @@ void UEvoResearchViewWidget::OnEntered()
 	Woven = 0;
 	bCard = false;
 	// The page opens on what was looked at before; when a choice waits, on the idea that would serve the most here.
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (Simulation && Simulation->GetSetup().GameId != Game) { Game = Simulation->GetSetup().GameId; Chosen = INDEX_NONE; Carriers.Reset(); }
 	const FEvoResearchNode* Before = Find(Chosen);
 	if (!Before || (Simulation->GetResearch().Choices > 0 && Simulation->GetResearch().Nodes.Contains(Before->Id))) { if (const int32 Best = FindBest(); Best != INDEX_NONE) { Chosen = Best; } }
@@ -85,7 +85,7 @@ void UEvoResearchViewWidget::OnEntered()
 
 int32 UEvoResearchViewWidget::FindBest() const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoResearchTree* Tree = Simulation && Simulation->HasWorld() ? Simulation->GetResearchTree() : nullptr;
 	if (!Tree) { return INDEX_NONE; }
 	FEvoReasonReader& Counts = const_cast<FEvoReasonReader&>(Reader);
@@ -128,7 +128,7 @@ void UEvoResearchViewWidget::HandleNode(int32 Node)
 
 void UEvoResearchViewWidget::HandleChoose()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const FEvoResearchNode* Node = Find(Chosen);
 	if (!Node || !Simulation) { return; }
 	if (EvoResearchTell::GetState(*Simulation, *Node) == EEvoNodeState::Open) { RunAction(TEXT("Take"), Chosen); }
@@ -137,7 +137,7 @@ void UEvoResearchViewWidget::HandleChoose()
 
 void UEvoResearchViewWidget::RunAction(FName Command, int32 Value)
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const FEvoResearchNode* Node = Find(Value);
 	if (!Simulation || !Node) { return; }
 	if (Command == TEXT("Choose") && Simulation->ChooseNode(Node->Id))
@@ -158,7 +158,7 @@ void UEvoResearchViewWidget::RunAction(FName Command, int32 Value)
 
 FText UEvoResearchViewWidget::GetSummary() const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld() || !Simulation->GetResearchTree()) { return FText::GetEmpty(); }
 	const FEvoResearchState& State = Simulation->GetResearch();
 	if (!State.bActive) { return LOCTEXT("SummaryFree", "Free evolution: everything is possible"); }
@@ -172,7 +172,7 @@ FText UEvoResearchViewWidget::GetSummary() const
 
 void UEvoResearchViewWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld() || !Simulation->GetResearchTree()) { return; }
 	if (Nodes.Num() != Simulation->GetResearchTree()->Nodes.Num()) { MakeNodes(); }
 	ReadNodes();
@@ -230,7 +230,7 @@ void UEvoResearchViewWidget::MakeNodes()
 
 void UEvoResearchViewWidget::ReadNodes()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoResearchTree* Tree = Simulation->GetResearchTree();
 	const double Now = FPlatformTime::Seconds();
 	const bool bCount = Now - Clock > 1.;
@@ -274,7 +274,7 @@ void UEvoResearchViewWidget::ReadNodes()
 
 void UEvoResearchViewWidget::ReadCard()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const FEvoResearchNode* Node = Find(Chosen);
 	const bool bShown = Node && (!IsNarrow() || bCard);
 	CardBox->SetVisibility(bShown ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
@@ -385,7 +385,7 @@ void UEvoResearchViewWidget::ReadCard()
 
 void UEvoResearchViewWidget::ReadNext()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const FEvoResearchState& State = Simulation->GetResearch();
 	const bool bCovered = IsNarrow() && bCard && Spots.IsValidIndex(Chosen) && Spots[Chosen].Centre.X <= 0.5f * LastWidth;
 	NextBox->SetVisibility(State.bActive && !bCovered ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
@@ -497,7 +497,7 @@ void UEvoResearchViewWidget::Place(float Width)
 void UEvoResearchViewWidget::WeaveFibres()
 {
 	using namespace EvoResearchLayout;
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoResearchTree* Tree = Simulation ? Simulation->GetResearchTree() : nullptr;
 	if (!Tree || LastWidth <= 0.f || Spots.Num() != Tree->Nodes.Num()) { return; }
 	// Narrow: what stands under the card is not read any more.
@@ -579,7 +579,7 @@ void UEvoResearchViewWidget::WeaveFibres()
 
 bool UEvoResearchViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld()) { return false; }
 	if (IsUnder(NextBox, ScreenPoint) && Simulation->GetResearchTree())
 	{

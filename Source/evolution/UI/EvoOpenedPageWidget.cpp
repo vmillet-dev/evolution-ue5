@@ -9,7 +9,7 @@
 #include "Game/EvoPlayerController.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
@@ -37,7 +37,7 @@ void UEvoOpenedPageWidget::ShowSubject(int32 Subject)
 
 FName UEvoOpenedPageWidget::GetWatched() const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoResearchTree* Tree = Simulation ? Simulation->GetResearchTree() : nullptr;
 	if (!Tree || !Tree->Nodes.IsValidIndex(Node)) { return NAME_None; }
 	const TArray<FName> Traits = EvoResearchTell::GetTraits(Tree->Nodes[Node]);
@@ -52,7 +52,7 @@ FName UEvoOpenedPageWidget::GetWatched() const
 
 void UEvoOpenedPageWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoResearchTree* Tree = Simulation && Simulation->HasWorld() ? Simulation->GetResearchTree() : nullptr;
 	if (!IsOpen() || !Tree || !Tree->Nodes.IsValidIndex(Node)) { return; }
 	const FEvoResearchNode& One = Tree->Nodes[Node];
@@ -94,7 +94,7 @@ void UEvoOpenedPageWidget::Refresh()
 
 void UEvoOpenedPageWidget::HandleWatch()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	const FName Watched = GetWatched();
 	if (UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(this); News && !Watched.IsNone()) { News->Watch(Watched); RefreshNow(); return; }

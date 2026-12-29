@@ -2,7 +2,7 @@
 
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoPortraitSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 
@@ -30,7 +30,7 @@ bool UEvoCensusSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType)
 void UEvoCensusSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
-	if (auto* Simulation = InWorld.GetSubsystem<UEvoSimulationSubsystem>())
+	if (auto* Simulation = UEvoSimulation::Get(&InWorld))
 	{
 		Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::Forget);
 		Simulation->OnStatisticsUpdated.AddUniqueDynamic(this, &ThisClass::Sample);
@@ -59,7 +59,7 @@ const FEvoSpeciesReading* UEvoCensusSubsystem::Find(int32 SpeciesId)
 
 const FEvoCreature* UEvoCensusSubsystem::FindModel(int32 SpeciesId)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const UEvoPortraitSubsystem* Portraits = UEvoPortraitSubsystem::Get(this);
 	if (!Simulation || !Portraits) { return nullptr; }
 	FModel& Model = Models.FindOrAdd(SpeciesId);
@@ -78,7 +78,7 @@ void UEvoCensusSubsystem::Recount()
 {
 	CountedAt = FPlatformTime::Seconds();
 	Living.Reset();
-	const auto* Simulation = UEvoSimulationSubsystem::Get(this);
+	const auto* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Simulation->HasWorld()) { return; }
 	const TArray<FEvoSpecies>& Species = Simulation->GetAllSpecies();
 	Counts.Init(0, Species.Num());
@@ -113,7 +113,7 @@ void UEvoCensusSubsystem::Recount()
 
 void UEvoCensusSubsystem::Sample()
 {
-	const auto* Simulation = UEvoSimulationSubsystem::Get(this);
+	const auto* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Simulation->HasWorld()) { return; }
 	FSample Now;
 	Now.Time = Simulation->GetSimTime();

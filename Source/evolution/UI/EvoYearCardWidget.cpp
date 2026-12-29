@@ -6,7 +6,7 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Powers/EvoPowerWords.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/TextBlock.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
@@ -85,7 +85,7 @@ void UEvoYearCardWidget::NativeConstruct()
 	Super::NativeConstruct();
 }
 
-float UEvoYearCardWidget::GetGrowth(const UEvoSimulationSubsystem& Simulation, int32 Month, float Side, float Tilt)
+float UEvoYearCardWidget::GetGrowth(const UEvoSimulation& Simulation, int32 Month, float Side, float Tilt)
 {
 	// The year begins in spring: its lowest point is three quarters later.
 	return Simulation.GetSeasonGrowth(Side, 0.75f + (Month + 0.5f) / 12.f, Tilt);
@@ -93,7 +93,7 @@ float UEvoYearCardWidget::GetGrowth(const UEvoSimulationSubsystem& Simulation, i
 
 void UEvoYearCardWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	const UEvoPowerDefinition* Tool = Controller ? Controller->GetSelectedPower() : nullptr;
 	const auto* Sky = Tool ? Tool->FindAction<UEvoAction_SetSky>() : nullptr;

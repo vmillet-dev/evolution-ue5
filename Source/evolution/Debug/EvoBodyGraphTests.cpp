@@ -5,6 +5,8 @@
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Genetics/EvoBodyGraph.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoLifeTypes.h"
@@ -68,7 +70,7 @@ namespace EvoBodyGraphTests
 
 	static void Run(const TArray<FString>& Args, UWorld* World)
 	{
-		const auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const auto* Sim = UEvoSimulation::Get(World);
 		const UEvoGenomeConfig* ConfigPtr = Sim ? Sim->GetGenomeConfig() : nullptr;
 		if (!ConfigPtr) { UE_LOG(LogEvolution, Display, TEXT("evo.TestBodyGraph: FAILED (no genome config)")); return; }
 		const UEvoGenomeConfig& Config = *ConfigPtr;
@@ -404,17 +406,17 @@ namespace EvoBodyGraphTests
 
 		// 12. In a game: conceptions that do not develop are paid by the parent, leave no carcass, never count as births or deaths of the living.
 		{
-			auto* MutableSim = const_cast<UEvoSimulationSubsystem*>(Sim);
+			auto* MutableSim = const_cast<UEvoSimulation*>(Sim);
 			UEvoGenomeConfig& Live = const_cast<UEvoGenomeConfig&>(Config);
 			const int32 Seed = Sim->GetSeed();
 			const float Threshold = Live.BodyGraph.MinReserveSeconds;
 			MutableSim->StartNewGame(Sim->GetLevel(), 8919);
-			MutableSim->SetTimeSpeed(EEvoTimeSpeed::Paused);
-			MutableSim->RunHeadless(60.f);
+			UEvoSimulationSubsystem::Get(MutableSim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			MutableSim->RunFor(60.f);
 			int32 Before = 0, BirthsBefore = 0;
 			for (const FEvoSpecies& S : Sim->GetAllSpecies()) { Before += S.Population; BirthsBefore += S.TotalBirths; }
 			Live.BodyGraph.MinReserveSeconds = 1.0e6f;
-			MutableSim->RunHeadless(60.f);
+			MutableSim->RunFor(60.f);
 			Live.BodyGraph.MinReserveSeconds = Threshold;
 			int32 Failed = 0, After = 0, BirthsAfter = 0, Conceptions = 0;
 			for (const FEvoSpecies& S : Sim->GetAllSpecies())
@@ -433,14 +435,14 @@ namespace EvoBodyGraphTests
 
 		// 13. Filiation and save v13: where a bud started, the line it came down, and a world with graphs saved and read back.
 		{
-			auto* MutableSim = const_cast<UEvoSimulationSubsystem*>(Sim);
+			auto* MutableSim = const_cast<UEvoSimulation*>(Sim);
 			UEvoGenomeConfig& Live = const_cast<UEvoGenomeConfig&>(Config);
 			const int32 Seed = Sim->GetSeed();
 			const float BudChance = Live.BodyGraph.BudChance;
 			MutableSim->StartNewGame(Sim->GetLevel(), 8919);
-			MutableSim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(MutableSim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 			Live.BodyGraph.BudChance = 0.3f;
-			MutableSim->RunHeadless(240.f);
+			MutableSim->RunFor(240.f);
 			Live.BodyGraph.BudChance = BudChance;
 			const FEvoLifeRegistry& Life = Sim->GetLifeRegistry();
 			int32 BudRecords = 0;
@@ -473,7 +475,7 @@ namespace EvoBodyGraphTests
 			Wide.BodyGraph.Pairs[3].Identity = EEvoAppendageIdentity::None;
 			Live.Sanitize(Wide);
 			const int32 WideId = Sim->GetCreatures()[0].Id;
-			MutableSim->DevSetGenome(WideId, Wide);
+			FEvoSimulationLab(*MutableSim).SetGenome(WideId, Wide);
 			UEvoSaveSubsystem* Saves = World->GetGameInstance() ? World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
 			const uint32 Before = Sim->ComputeStateChecksum();
 			const int32 Changes = Life.BodyChanges.Num();
@@ -513,7 +515,7 @@ namespace EvoBodyGraphTests
 	/** Where the changes of structure started, and the line a pair of a living animal came down. */
 	static void Changes(const TArray<FString>& Args, UWorld* World)
 	{
-		const auto* Sim = World ? World->GetSubsystem<UEvoSimulationSubsystem>() : nullptr;
+		const auto* Sim = UEvoSimulation::Get(World);
 		if (!Sim) { return; }
 		const FEvoLifeRegistry& Life = Sim->GetLifeRegistry();
 		for (const FEvoBodyChange& C : Life.BodyChanges)

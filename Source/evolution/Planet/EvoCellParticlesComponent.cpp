@@ -4,7 +4,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoVegetationComponent.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Planet/EvoInstancedMeshComponent.h"
@@ -47,7 +47,7 @@ const UEvoFloraSet* UEvoCellParticlesComponent::GetFlora() const
 	return Vegetation ? Vegetation->Flora.Get() : nullptr;
 }
 
-float UEvoCellParticlesComponent::ReadSignal(const UEvoSimulationSubsystem& Simulation, EEvoCellSignal Signal, int32 Food, int32 Cell)
+float UEvoCellParticlesComponent::ReadSignal(const UEvoSimulation& Simulation, EEvoCellSignal Signal, int32 Food, int32 Cell)
 {
 	const UEvoSimulationConfig* Config = Simulation.GetConfig();
 	switch (Signal)
@@ -108,7 +108,7 @@ void UEvoCellParticlesComponent::Build()
 	{
 		return;
 	}
-	const UEvoSimulationSubsystem* Simulation = Planet->GetSimulation();
+	const UEvoSimulation* Simulation = Planet->GetSimulation();
 	Effects.SetNum(Set->Particles.Num());
 	for (int32 Index = 0; Index < Set->Particles.Num(); ++Index)
 	{
@@ -167,7 +167,7 @@ float UEvoCellParticlesComponent::GetZoomBlend(const FVector& CameraLocal) const
 	return FMath::Clamp((Altitude - Set->NearAltitude) / FMath::Max(Set->FarAltitude - Set->NearAltitude, 0.01f), 0.f, 1.f);
 }
 
-void UEvoCellParticlesComponent::Select(const UEvoSimulationSubsystem& Simulation, const FVector& CameraLocal)
+void UEvoCellParticlesComponent::Select(const UEvoSimulation& Simulation, const FVector& CameraLocal)
 {
 	const UEvoFloraSet* Set = GetFlora();
 	const FEvoHexGrid& Grid = Simulation.GetGrid();
@@ -249,7 +249,7 @@ void UEvoCellParticlesComponent::TickComponent(float DeltaTime, ELevelTick TickT
 	using namespace EvoCellParticlesPrivate;
 
 	AEvoPlanet* Planet = GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = Planet ? Planet->GetSimulation() : nullptr;
+	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	if (!Simulation || !Simulation->HasWorld())
 	{
 		return;

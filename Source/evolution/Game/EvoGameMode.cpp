@@ -7,6 +7,7 @@
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Game/EvoPhotoSubsystem.h"
 #include "Game/EvoPlayerController.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
@@ -32,7 +33,7 @@ UEvoLevelDefinition* AEvoGameMode::ChooseLevel() const
 
 void AEvoGameMode::StartLevel(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FEvoPlanetModel& Model)
 {
-	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
+	if (UEvoSimulation* Simulation = UEvoSimulation::Get(this))
 	{
 		// A new game in the records, whatever planet it starts from.
 		FEvoGameSetup Chosen = Setup;
@@ -86,7 +87,7 @@ void AEvoGameMode::StartPlay()
 		// A planet of its own, written with its first moment: opening this map never replaces another game.
 		if (bAllowLoading && Planets) { Planets->Begin(this, false, GameInstance->ConsumePendingHome()); }
 	}
-	else if (const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
+	else if (const UEvoSimulation* Simulation = UEvoSimulation::Get(this))
 	{
 		Level = Simulation->GetLevel();
 	}
@@ -98,7 +99,7 @@ void AEvoGameMode::StartPlay()
 
 void AEvoGameMode::RestartLevel()
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	UEvoLevelDefinition* Level = Simulation ? Simulation->GetLevel() : ChooseLevel();
 	if (UEvoJournalSubsystem* Journal = UEvoJournalSubsystem::Get(this))
 	{
@@ -119,7 +120,7 @@ void AEvoGameMode::EndPlay(const EEndPlayReason::Type Reason)
 	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	if (Planets && bAutoSave && !bAbandoned && !UEvoProjectSettings::IsScriptedRun() && (Reason == EEndPlayReason::Quit || Reason == EEndPlayReason::EndPlayInEditor))
 	{
-		const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+		const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 		const bool bLived = Planets->GetCurrent() || Planets->GetSinceKept() > 60. || (Simulation && Simulation->GetSimTime() > 60.f);
 		if (bLived && Planets->GetSinceKept() > 5.) { Planets->KeepNow(this, EEvoMomentKind::Left); }
 	}
@@ -166,7 +167,7 @@ void AEvoMenuGameMode::StartPlay()
 {
 	// The young planet first: it stays if there is nothing else, or if the other one cannot be read.
 	Super::StartPlay();
-	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this)) { Simulation->SetBackdrop(true); }
+	if (UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this)) { Clock->SetBackdrop(true); }
 	AskLeft();
 }
 
@@ -187,7 +188,7 @@ void AEvoMenuGameMode::AskLeft()
 
 float AEvoMenuGameMode::ShowMade(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FEvoPlanetModel& Model)
 {
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Level) { return 0.f; }
 	const double Start = FPlatformTime::Seconds();
 	if (!bMaking) { if (AEvoMenuPlayerController* Player = Cast<AEvoMenuPlayerController>(GetWorld()->GetFirstPlayerController())) { Player->SetMaking(true); } }
@@ -195,7 +196,7 @@ float AEvoMenuGameMode::ShowMade(UEvoLevelDefinition* Level, const FEvoGameSetup
 	FEvoGameSetup Empty = Setup;
 	Empty.bWithLife = false;
 	Simulation->StartGame(Level, Empty, &Model);
-	Simulation->SetTimeSpeed(EEvoTimeSpeed::Paused);
+	UEvoSimulationSubsystem::Get(this)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 	return float(1000. * (FPlatformTime::Seconds() - Start));
 }
 
@@ -213,7 +214,7 @@ void AEvoMenuGameMode::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
-	UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (Asked != 0 && Planets && Simulation && Planets->GetReading(EEvoReader::Backdrop) != EEvoReading::Reading)
 	{
 		EEvoReadResult Result = EEvoReadResult::Missing;
@@ -225,7 +226,6 @@ void AEvoMenuGameMode::Tick(float DeltaSeconds)
 		{
 			RestoreMs = float(1000. * (FPlatformTime::Seconds() - Start));
 			Shown = Asked;
-			Simulation->SetTimeSpeed(EEvoTimeSpeed::Normal);
 			// Seen from the side it was left at.
 			const FEvoPlanetEntry* Entry = Planets->Find(Shown);
 			const TSharedPtr<const FEvoPlanetFace> Face = Entry ? Planets->GetFace(Shown, Entry->GetNewest()->Number) : nullptr;

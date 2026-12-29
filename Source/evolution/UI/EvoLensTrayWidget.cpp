@@ -4,7 +4,7 @@
 #include "UI/EvoKeys.h"
 #include "UI/EvoPickWidget.h"
 #include "Game/EvoPlayerController.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
@@ -49,7 +49,7 @@ void UEvoLensTrayWidget::HandlePicked(int32 Map)
 void UEvoLensTrayWidget::Refresh()
 {
 	SetText(Named<UTextBlock>(TEXT("MapKeyText")), EvoKeys::Word(TEXT("CycleHeatmap")));
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	if (!Simulation || !Simulation->HasWorld() || !Controller || !TileClass) { return; }
 	const int32 Shown = Controller->GetHeatmap();
@@ -86,7 +86,7 @@ void UEvoLensTrayWidget::Refresh()
 
 bool UEvoLensTrayWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !IsUnder(this, ScreenPoint)) { return false; }
 	const TArray<FEvoHeatmapLayer> Maps = Simulation->GetHeatmapLayers();
 	for (const UEvoPickWidget* Tile : Tiles)

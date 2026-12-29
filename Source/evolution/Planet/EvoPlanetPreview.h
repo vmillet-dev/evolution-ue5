@@ -9,7 +9,7 @@
 
 class AEvoPlanet;
 class UEvoLevelDefinition;
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 class UTexture2D;
 
 /**
@@ -33,7 +33,7 @@ public:
 
 	UTexture2D* GetMap() const { return Map; }
 	/** The world of the last map (null: none yet): what lives in the words of the page. */
-	const UEvoSimulationSubsystem* GetShown() const { return bShaped ? World : nullptr; }
+	const UEvoSimulation* GetShown() const { return bShaped ? World : nullptr; }
 	/** The last planet asked for is shaped: GetShown is that one. */
 	bool IsShaped() const { return bShaped && !bAsked; }
 	/** Nothing is being shaped nor painted, and the fine map is there. */
@@ -55,7 +55,7 @@ public:
 private:
 	void Show(const TArray<FColor>& Pixels, int32 Width, int32 Height);
 
-	UPROPERTY(Transient) TObjectPtr<UEvoSimulationSubsystem> World;
+	UPROPERTY(Transient) TObjectPtr<UEvoSimulation> World;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Map;
 	UPROPERTY(Transient) TObjectPtr<UEvoLevelDefinition> AskedLevel;
 	FEvoGameSetup AskedSetup;

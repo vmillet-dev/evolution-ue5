@@ -12,7 +12,7 @@
 #include "Game/EvoPlayerController.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"

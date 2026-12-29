@@ -9,7 +9,7 @@
 #include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 
@@ -32,7 +32,7 @@ bool UEvoObjectivePanelWidget::CoversPoint(const FVector2D& ScreenPoint) const {
 void UEvoObjectivePanelWidget::Refresh()
 {
 	const UEvoObjectiveSubsystem* Objectives = GetObjectives();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Objectives || !Simulation) { return; }
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	auto Say = [](UTextBlock* Block, const FText& Text)

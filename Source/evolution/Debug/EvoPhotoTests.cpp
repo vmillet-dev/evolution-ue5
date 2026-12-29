@@ -11,7 +11,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoSkyEnvironment.h"
 #include "Save/EvoAlbum.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "UI/EvoAlbumViewWidget.h"
 #include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoBookWidget.h"
@@ -47,7 +47,7 @@ namespace EvoPhotoTests
 	}
 
 	/** The album inside the collection: whole pictures, words that are neither cut nor lost, sizes, files. */
-	static void CheckAlbum(const UEvoHUDWidget& HUD, const UEvoAlbumSubsystem& Album, const UEvoSimulationSubsystem& Sim, const FString& Mode, const FString& First, const FString& Second, TFunctionRef<void(const FString&)> Fail)
+	static void CheckAlbum(const UEvoHUDWidget& HUD, const UEvoAlbumSubsystem& Album, const UEvoSimulation& Sim, const FString& Mode, const FString& First, const FString& Second, TFunctionRef<void(const FString&)> Fail)
 	{
 		const UEvoCollectionViewWidget* Collection = HUD.GetBook()->GetCollection();
 		const UEvoAlbumViewWidget* View = Collection->GetAlbum();
@@ -119,7 +119,7 @@ namespace EvoPhotoTests
 		const FString Mode = Args.IsEmpty() ? FString() : Args[0], First = Args.IsValidIndex(1) ? Args[1] : FString();
 		AEvoPlayerController* Player = Cast<AEvoPlayerController>(World->GetFirstPlayerController());
 		UEvoHUDWidget* HUD = Player ? Player->GetHUDWidget() : nullptr;
-		UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World);
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		UEvoAlbumSubsystem* Album = UEvoAlbumSubsystem::Get(World);
 		AEvoSkyEnvironment* Sky = SkyOf(World);
 		if (!HUD || !Sim || !Album || !Sky) { Why = TEXT("no game"); return false; }

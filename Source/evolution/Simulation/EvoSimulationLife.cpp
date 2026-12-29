@@ -1,7 +1,7 @@
 // Evolution — life of the individuals (phase 6E): family, needs, fit to the place, remarkable specimens.
 // Observation only: no random draw, nothing here is read by the model.
 
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Ecology/EvoFoodResource.h"
@@ -109,7 +109,7 @@ void FEvoLostParents::KeepOnly(const TSet<int32>& Wanted)
 	Genes.SetNum(Kept * Stride);
 }
 
-FEvoFamily UEvoSimulationSubsystem::GetFamily(int32 CreatureId) const
+FEvoFamily UEvoSimulation::GetFamily(int32 CreatureId) const
 {
 	FEvoFamily Out;
 	Out.Self = Life.Find(CreatureId);
@@ -149,7 +149,7 @@ FEvoFamily UEvoSimulationSubsystem::GetFamily(int32 CreatureId) const
 // ------------------------------------------------------------------------------------------------
 // Needs and fit
 
-TArray<FEvoFactorFit> UEvoSimulationSubsystem::GetFactorFit(const FEvoPhenotype& Phenotype, int32 Cell) const
+TArray<FEvoFactorFit> UEvoSimulation::GetFactorFit(const FEvoPhenotype& Phenotype, int32 Cell) const
 {
 	TArray<FEvoFactorFit> Out;
 	FEvoPerformance Here;
@@ -171,7 +171,7 @@ TArray<FEvoFactorFit> UEvoSimulationSubsystem::GetFactorFit(const FEvoPhenotype&
 	return Out;
 }
 
-TArray<FEvoNeed> UEvoSimulationSubsystem::GetNeeds(int32 CreatureId) const
+TArray<FEvoNeed> UEvoSimulation::GetNeeds(int32 CreatureId) const
 {
 	TArray<FEvoNeed> Out;
 	const FEvoCreature* C = FindCreature(CreatureId);
@@ -214,7 +214,7 @@ TArray<FEvoNeed> UEvoSimulationSubsystem::GetNeeds(int32 CreatureId) const
 	return Out;
 }
 
-FText UEvoSimulationSubsystem::DescribeIntention(const FEvoCreature& C) const
+FText UEvoSimulation::DescribeIntention(const FEvoCreature& C) const
 {
 	if (C.State == EEvoCreatureState::Gliding) { return LOCTEXT("DoesGlide", "Glides to another place"); }
 	if (C.MealFood >= 0 && Foods.IsValidIndex(C.MealFood)) { return FText::Format(LOCTEXT("DoesEat", "Eats: {0}"), Foods[C.MealFood]->DisplayName); }
@@ -237,7 +237,7 @@ FText UEvoSimulationSubsystem::DescribeIntention(const FEvoCreature& C) const
 // ------------------------------------------------------------------------------------------------
 // Specimens
 
-FEvoSpecimenRecord UEvoSimulationSubsystem::MakeSpecimenRecord(const FEvoCreature& C, EEvoSpecimenKind Kind, float Value) const
+FEvoSpecimenRecord UEvoSimulation::MakeSpecimenRecord(const FEvoCreature& C, EEvoSpecimenKind Kind, float Value) const
 {
 	FEvoSpecimenRecord Out;
 	Out.Kind = Kind;
@@ -260,7 +260,7 @@ FEvoSpecimenRecord UEvoSimulationSubsystem::MakeSpecimenRecord(const FEvoCreatur
 	return Out;
 }
 
-void UEvoSimulationSubsystem::OfferSpecimen(FEvoSpecies& S, const FEvoCreature& C, EEvoSpecimenKind Kind, float Value, bool bAlways)
+void UEvoSimulation::OfferSpecimen(FEvoSpecies& S, const FEvoCreature& C, EEvoSpecimenKind Kind, float Value, bool bAlways)
 {
 	FEvoSpecimenRecord* Known = S.Specimens.FindByPredicate([Kind](const FEvoSpecimenRecord& R) { return R.Kind == Kind; });
 	if (Known && !bAlways && Value <= Known->Value) { return; }
@@ -269,7 +269,7 @@ void UEvoSimulationSubsystem::OfferSpecimen(FEvoSpecies& S, const FEvoCreature& 
 	else { S.Specimens.Add(Record); }
 }
 
-void UEvoSimulationSubsystem::RememberBirth(const FEvoCreature& C)
+void UEvoSimulation::RememberBirth(const FEvoCreature& C)
 {
 	Life.Add(C.Id, C.ParentId, C.OtherParentId, C.SpeciesId, C.Generation, GetSimTime() - C.Age);
 	Life.PairsFather.Last() = C.Origins.PairsFather;
@@ -282,7 +282,7 @@ void UEvoSimulationSubsystem::RememberBirth(const FEvoCreature& C)
 	OfferSpecimen(S, C, EEvoSpecimenKind::Fastest, C.Phenotype.Speed, false);
 }
 
-void UEvoSimulationSubsystem::RecordBodyChanges(const FEvoCreature& C)
+void UEvoSimulation::RecordBodyChanges(const FEvoCreature& C)
 {
 	// Only changes of this birth (the pairs whose carrier it is): observation, no draw, no effect on the living.
 	const FEvoBodyGenome& Body = C.Genome.BodyGraph;
@@ -310,7 +310,7 @@ void UEvoSimulationSubsystem::RecordBodyChanges(const FEvoCreature& C)
 	}
 }
 
-bool UEvoSimulationSubsystem::TraceBodyPair(int32 CreatureId, uint8 Key, TArray<int32>& OutPath) const
+bool UEvoSimulation::TraceBodyPair(int32 CreatureId, uint8 Key, TArray<int32>& OutPath) const
 {
 	OutPath.Reset();
 	// The pair knows where it started: its carrier. The path is the line of parents from the carrier down to this one.
@@ -346,7 +346,7 @@ bool UEvoSimulationSubsystem::TraceBodyPair(int32 CreatureId, uint8 Key, TArray<
 	return true;
 }
 
-void UEvoSimulationSubsystem::RememberDeath(const FEvoCreature& C)
+void UEvoSimulation::RememberDeath(const FEvoCreature& C)
 {
 	if (const int32 Index = Life.Find(C.Id); Index != INDEX_NONE)
 	{

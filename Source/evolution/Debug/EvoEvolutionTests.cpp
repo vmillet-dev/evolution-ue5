@@ -1,5 +1,7 @@
 // Evolution — deterministic heredity and barrier experiments.
 #include "Debug/EvoDevSubsystem.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -20,7 +22,7 @@ namespace EvoExperiments
 	 */
 	static void Tradeoffs(const TArray<FString>& Args, UWorld* World)
 	{
-		auto* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
+		auto* Sim = UEvoSimulation::Get(World);
 		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
 		if (!Sim || !Config || !Sim->GetConfig()) { return; }
 		// Behaviour genes act through decisions, not body numbers: their trade-off is in the decision rules.
@@ -88,7 +90,7 @@ namespace EvoExperiments
 			}
 			for (int32 A = 0; A <= static_cast<int32>(EEvoAdaptation::Shell); ++A)
 			{
-				Add(StaticEnum<EEvoAdaptation>()->GetNameStringByValue(A), UEvoSimulationSubsystem::HasAbility(C, static_cast<EEvoAdaptation>(A)) ? 1.f : 0.f, true);
+				Add(StaticEnum<EEvoAdaptation>()->GetNameStringByValue(A), UEvoSimulation::HasAbility(C, static_cast<EEvoAdaptation>(A)) ? 1.f : 0.f, true);
 			}
 			return Out;
 		};
@@ -144,7 +146,7 @@ namespace EvoExperiments
 
 	static void Heredity(const TArray<FString>& Args, UWorld* World)
 	{
-		auto* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
+		auto* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->GetGenomeConfig()) { return; }
 		const UEvoGenomeConfig& Config = *Sim->GetGenomeConfig();
 		const int32 Pigment = Config.FindGene(TEXT("Pigment"));
@@ -176,7 +178,7 @@ namespace EvoExperiments
 	{
 		const TCHAR* Name = bSea ? TEXT("Island") : TEXT("Mountain");
 		const EEvoSplitKind Expected = bSea ? EEvoSplitKind::Island : EEvoSplitKind::Geographic;
-		auto* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
+		auto* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->GetLevel()) { return; }
 		const int32 Seed = Args.Num() ? FCString::Atoi(*Args[0]) : 1000;
 		Sim->StartNewGame(Sim->GetLevel(), Seed);
@@ -229,10 +231,10 @@ namespace EvoExperiments
 			Setup.Creatures[I].Cell = Side[(I / 2) % Side.Num()];
 		}
 		Sim->RestoreSnapshot(Sim->GetLevel(), Setup);
-		Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		for (int32 Minute = 0; Minute < 60 && Sim->GetAllSpecies().Num() == 1; ++Minute)
 		{
-			Sim->RunHeadless(60.f);
+			Sim->RunFor(60.f);
 			int32 Counts[2] = {};
 			for (const auto& C : Sim->GetCreatures()) { ++Counts[Sim->GetGrid().GetCellCenter(C.Cell).Y > 0]; }
 			UE_LOG(LogEvolution, Display, TEXT("Valleys t=%d min: %d / %d"), Minute + 1, Counts[0], Counts[1]);
@@ -261,7 +263,7 @@ namespace EvoExperiments
 		const int32 Steps = FMath::CeilToInt(180.f / Sim->GetStepDuration());
 		for (int32 Step = 0; Step < Steps; ++Step)
 		{
-			Sim->RunHeadless(Sim->GetStepDuration());
+			Sim->RunFor(Sim->GetStepDuration());
 			TMap<int32, int32> Present;
 			for (const auto& C : Sim->GetCreatures())
 			{
@@ -284,7 +286,7 @@ namespace EvoExperiments
 	// End-to-end evidence from untouched founders. Accumulate across seeds, never edit a genome.
 	static void Ecology(const TArray<FString>& Args, UWorld* World)
 	{
-		auto* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
+		auto* Sim = UEvoSimulation::Get(World);
 		if (!Sim || !Sim->GetLevel()) { return; }
 		int32 Layers = 0, Abilities = 0, Routes = 0, Outbreaks = 0, Deposits = 0, Cases = 0;
 		int32 Transmitted = 0, Recoveries = 0, Carriers = 0, Herds = 0, Packs = 0, Watches = 0;
@@ -295,7 +297,7 @@ namespace EvoExperiments
 		for (int32 Seed : {1000, 8919, 16838, 32676, 64352})
 		{
 			Sim->StartNewGame(Sim->GetLevel(), Seed);
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 			bool bIntroduced = false;
 			for (int32 Minute = 0; Minute < 30; ++Minute)
 			{
@@ -304,7 +306,7 @@ namespace EvoExperiments
 					UEvoDevSubsystem::IntroducePredators(World, 8);
 					bIntroduced = true;
 				}
-				Sim->RunHeadless(60.f);
+				Sim->RunFor(60.f);
 				TArray<int32> Counts;
 				Counts.Init(0, Sim->GetNumCells());
 				for (const FEvoCreature& C : Sim->GetCreatures())
@@ -366,7 +368,7 @@ namespace EvoExperiments
 	 */
 	static void Advantage(const TArray<FString>& Args, UWorld* World)
 	{
-		auto* Sim = World->GetSubsystem<UEvoSimulationSubsystem>();
+		auto* Sim = UEvoSimulation::Get(World);
 		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
 		if (!Sim || !Config || !Sim->HasWorld() || !Sim->GetLevel() || Args.Num() < 2) { UE_LOG(LogEvolution, Display, TEXT("evo.TestAdvantage <gene> <delta> [minutes] [replicates] [species]")); return; }
 		const int32 Gene = Config->FindGene(FName(*Args[0]));
@@ -386,11 +388,11 @@ namespace EvoExperiments
 		auto Run = [&](int32 Replicate, bool bTreated)
 		{
 			Sim->RestoreSnapshot(Sim->GetLevel(), Start);
-			Sim->DevReseed(Replicate);
+			FEvoSimulationLab(*Sim).Reseed(Replicate);
 			int32 BirthsBefore = 0;
 			for (const FEvoSpecies& S : Sim->GetAllSpecies()) { if (S.LineageId == Lineage) { BirthsBefore += S.TotalBirths; } }
-			if (bTreated) { Sim->DevShiftGene(SpeciesId, Gene, Delta); }
-			Sim->RunHeadless(Minutes * 60.f);
+			if (bTreated) { FEvoSimulationLab(*Sim).ShiftGene(SpeciesId, Gene, Delta); }
+			Sim->RunFor(Minutes * 60.f);
 			FOutcome Out;
 			double GeneSum = 0.0;
 			TMap<int32, int32> SpeciesOf;

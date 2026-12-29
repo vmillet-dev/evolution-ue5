@@ -57,6 +57,7 @@
 #include "Research/EvoResearchTree.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/Button.h"
@@ -97,13 +98,13 @@ void UEvoHUDWidget::NativeConstruct()
 	ApplyShelf();
 	Super::NativeConstruct();
 	for (UEvoPageWidget* Page : GetPages()) { Page->OnChanged.AddUniqueDynamic(this, &ThisClass::ApplyEdges); }
-	if (UEvoSimulationSubsystem* Simulation = GetSimulation()) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandleNewWorld); }
+	if (UEvoSimulation* Simulation = GetSimulation()) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandleNewWorld); }
 	if (UEvoObjectiveSubsystem* Goals = GetObjectives()) { Goals->OnChallengeEnded.AddUniqueDynamic(this, &ThisClass::ShowReport); }
 }
 
 void UEvoHUDWidget::NativeDestruct()
 {
-	if (UEvoSimulationSubsystem* Simulation = GetSimulation()) { Simulation->OnSimulationStarted.RemoveDynamic(this, &ThisClass::HandleNewWorld); }
+	if (UEvoSimulation* Simulation = GetSimulation()) { Simulation->OnSimulationStarted.RemoveDynamic(this, &ThisClass::HandleNewWorld); }
 	if (UEvoObjectiveSubsystem* Goals = GetObjectives()) { Goals->OnChallengeEnded.RemoveDynamic(this, &ThisClass::ShowReport); }
 	Super::NativeDestruct();
 }
@@ -192,7 +193,7 @@ void UEvoHUDWidget::LightSpecies(int32 SpeciesId)
 void UEvoHUDWidget::NextHerd()
 {
 	AEvoPlayerController* Controller = GetEvoController();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(this);
 	if (!Controller || !Simulation || !Census || IsPageOpen()) { return; }
 	if (Shelf != EEvoShelf::Species)
@@ -230,7 +231,7 @@ void UEvoHUDWidget::ApplyShelf()
 	const AEvoPlayerController* Controller = GetEvoController();
 	Line->SetOpen(Shelf, Controller && Controller->GetHeatmap() != 0);
 	// The portrait of the animal met is lit too.
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const FEvoCreature* Animal = Simulation && Controller ? Simulation->FindCreature(Controller->GetSelectedCreature()) : nullptr;
 	Line->GetSpecies()->SetChosen(Chosen != INDEX_NONE ? Chosen : Animal ? Animal->SpeciesId : INDEX_NONE);
 	FindTray->Show(Shelf == EEvoShelf::Species ? Chosen : INDEX_NONE);
@@ -274,7 +275,7 @@ void UEvoHUDWidget::ShowAnimal(int32 CreatureId)
 
 void UEvoHUDWidget::ShowSpecies(int32 SpeciesId)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (Simulation && Simulation->FindSpecies(SpeciesId)) { OpenPage(*SpeciesPage, SpeciesId); }
 }
 
@@ -306,7 +307,7 @@ void UEvoHUDWidget::ClosePages()
 
 void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bBirth)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
 	OpenPage(*LineagePage, SpeciesId);
 	if (bBirth) { LineagePage->Show(SpeciesId, true); }
@@ -314,7 +315,7 @@ void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bBirth)
 
 void UEvoHUDWidget::ShowBirth(int32 SpeciesId, int32 Cell)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
 	if (BirthPage->Shows(SpeciesId) && !BirthPage->IsOpen()) { bObserveAgain |= bObserving; MakeRoom(); }
 	BirthPage->Present(SpeciesId, Cell);
@@ -329,7 +330,7 @@ void UEvoHUDWidget::ShowSilence()
 
 void UEvoHUDWidget::ShowReport()
 {
-	if (UEvoSimulationSubsystem* Simulation = GetSimulation()) { Simulation->SetTimeSpeed(EEvoTimeSpeed::Paused); }
+	if (UEvoSimulationSubsystem* Clock = GetClock()) { Clock->SetTimeSpeed(EEvoTimeSpeed::Paused); }
 	if (const UGameInstance* Instance = GetGameInstance()) { Instance->GetSubsystem<UEvoSaveSubsystem>()->RecordGame(this); }
 	// Whatever was being read, a challenge ends only once.
 	MakeRoom();
@@ -345,7 +346,7 @@ void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
 
 bool UEvoHUDWidget::ShowIdeas(bool bAnyway)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->IsResearchActive() || Simulation->GetResearch().Choices <= 0) { return false; }
 	const int32 Reached = Simulation->GetResearch().Milestones.Num();
 	if (!bAnyway && PutOff == Reached) { return false; }
@@ -357,7 +358,7 @@ bool UEvoHUDWidget::ShowIdeas(bool bAnyway)
 
 void UEvoHUDWidget::PutIdeasOff()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	PutOff = Simulation ? Simulation->GetResearch().Milestones.Num() : INDEX_NONE;
 	ClosePages();
 }
@@ -383,7 +384,7 @@ void UEvoHUDWidget::TakeTool(int32 PowerIndex)
 
 void UEvoHUDWidget::ShowComparison(int32 SpeciesId)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (Simulation && Simulation->FindSpecies(SpeciesId)) { OpenPage(*ComparisonPage, SpeciesId); }
 }
 
@@ -406,7 +407,7 @@ bool UEvoHUDWidget::CloseDialog(bool bWholePage)
 void UEvoHUDWidget::ToggleResearch()
 {
 	// A choice waits, and has not been put off: the ideas first. The same button gives access to the whole book.
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (Simulation && !Book->IsOpen() && ShowIdeas()) { return; }
 	// In free evolution there is nothing to choose: the chronicle comes first.
 	const EEvoBookPage Page = Simulation && Simulation->IsResearchActive() ? EEvoBookPage::Research : EEvoBookPage::Chronicle;
@@ -425,7 +426,7 @@ void UEvoHUDWidget::HandleNews(int32 NewsId)
 {
 	UEvoNewsSubsystem* All = UEvoNewsSubsystem::Get(this);
 	AEvoPlayerController* Controller = GetEvoController();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!All || !Controller || !Simulation) { return; }
 	if (NewsId == UEvoNewsThreadWidget::Births) { ShowBook(EEvoBookPage::Planet); return; }
 	if (NewsId == UEvoNewsThreadWidget::Folded) { ShowBook(EEvoBookPage::Chronicle); return; }
@@ -680,7 +681,7 @@ int32 UEvoHUDWidget::FindAnimal(int32 Cell) const
 {
 	const TOptional<FVector2D> Mouse = GetMouse();
 	const AEvoPlayerController* Controller = GetEvoController();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Mouse.IsSet() || !Controller || !Simulation || !Simulation->HasWorld() || !Simulation->GetGrid().IsValidCell(Cell)) { return INDEX_NONE; }
 	const FEvoProjector View(*Controller, GetCachedGeometry());
 	const FVector2D Point = GetCachedGeometry().AbsoluteToLocal(*Mouse);
@@ -713,7 +714,7 @@ FString UEvoHUDWidget::DescribeHover() const
 bool UEvoHUDWidget::ReadWorld(const FGeometry& Geometry, const FVector2D& Mouse, FEvoTip& OutTip, FGeometry& OutAnchor)
 {
 	AEvoPlayerController* Controller = GetEvoController();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const bool bFree = Simulation && !Controller->GetSelectedPower() && !IsPageOpen() && !BlocksPlanetAt(Mouse);
 	HotHerd = bFree ? Marks->GetHerdAt(Mouse) : INDEX_NONE;
 	HotNews = bFree && HotHerd == INDEX_NONE ? Signs->GetHerdAt(Mouse) : INDEX_NONE;
@@ -827,7 +828,7 @@ void UEvoHUDWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 void UEvoHUDWidget::UpdateWorld(const FGeometry& Geometry, float InDeltaTime)
 {
 	const AEvoPlayerController* Controller = GetEvoController();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	TArray<FEvoAimLine> Lines;
 	if (Controller && Controller->GetPlanet() && Controller->GetPlanet()->GetGrid() && Simulation && Simulation->HasWorld())
 	{
@@ -970,7 +971,7 @@ void UEvoHUDWidget::DrawAxis(const FEvoProjector& View, TArray<FEvoAimLine>& Lin
 {
 	const AEvoPlayerController* Controller = GetEvoController();
 	const AEvoPlanet* Planet = Controller->GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const auto* Sky = Controller->GetSelectedPower()->FindAction<UEvoAction_SetSky>();
 	const FVector Middle = Planet->GetPlanetCenter(), Towards = View.GetCamera() - Middle;
 	const double Distance = Towards.Size(), Radius = Planet->PlanetRadius;
@@ -1112,7 +1113,7 @@ void UEvoHUDWidget::UpdateAnimal(const FEvoProjector& View, float InDeltaTime, T
 {
 	AEvoPlayerController* Controller = GetEvoController();
 	const AEvoPlanet* Planet = Controller->GetPlanet();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const int32 Selected = Controller->GetSelectedCreature();
 	const FEvoCreature* Animal = Simulation->FindCreature(Selected);
 	if (Selected != INDEX_NONE && !Animal)
@@ -1321,7 +1322,7 @@ void UEvoHUDWidget::UpdateMarks(const FEvoProjector& View, float InDeltaTime)
 void UEvoHUDWidget::Refresh()
 {
 	const AEvoPlayerController* Controller = GetEvoController();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Controller || !Simulation) { return; }
 	// A tool taken with a key opens its family.
 	const UEvoPowerDefinition* Tool = Controller->GetSelectedPower();
@@ -1352,10 +1353,11 @@ void UEvoHUDWidget::Refresh()
 	SetText(HintText, Hint);
 	ShowAs(StatusPill, !Status.IsEmpty() && !bDialog && !bObserving, ESlateVisibility::HitTestInvisible);
 	ShowAs(HintPill, !Hint.IsEmpty() && Status.IsEmpty() && !bDialog && !bObserving && !Tool && Controller->GetSelectedCreature() == INDEX_NONE, ESlateVisibility::HitTestInvisible);
-	ShowAs(StopFrame, Simulation->IsPaused() && !bObserving && !IsSilent(), ESlateVisibility::HitTestInvisible);
+	const bool bStopped = GetClock()->IsPaused();
+	ShowAs(StopFrame, bStopped && !bObserving && !IsSilent(), ESlateVisibility::HitTestInvisible);
 	// An announcement takes the place of the reminder.
 	SetText(Named<UTextBlock>(TEXT("PausedKeyText")), EvoKeys::Word(TEXT("TogglePause")));
-	ShowAs(PausedPill, Simulation->IsPaused() && !bDialog && !bObserving && !Banner->IsVisible(), ESlateVisibility::HitTestInvisible);
+	ShowAs(PausedPill, bStopped && !bDialog && !bObserving && !Banner->IsVisible(), ESlateVisibility::HitTestInvisible);
 	Arrange();
 }
 
@@ -1438,7 +1440,7 @@ void UEvoHUDWidget::Arrange()
 
 FText UEvoHUDWidget::DescribeNextMilestone() const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoResearchTree* Tree = Simulation ? Simulation->GetResearchTree() : nullptr;
 	if (!Tree || !Simulation->IsResearchActive()) { return LOCTEXT("BookTip", "Chronicle, species, life of an animal, records. Every gene is possible here."); }
 	const FEvoResearchState& State = Simulation->GetResearch();

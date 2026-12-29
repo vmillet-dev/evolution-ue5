@@ -7,7 +7,7 @@
 
 class UEvoLevelDefinition;
 class UEvoSaveSubsystem;
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 
 enum class EEvoGoalState : uint8
 {
@@ -57,19 +57,19 @@ struct FEvoFact
 namespace EvoGameTell
 {
 	/** Chosen by the player, or read out of its seed. */
-	FText PlanetName(const UEvoSimulationSubsystem& Simulation);
+	FText PlanetName(const UEvoSimulation& Simulation);
 	/** What it started from: "Challenge: The long winter", "Your model “Selthoire, minute 30”", the starting world. Empty: the planet of the level itself. */
-	FText Origin(const UEvoSimulationSubsystem& Simulation);
+	FText Origin(const UEvoSimulation& Simulation);
 	/** Its seed and what else must be chosen to play the same planet. */
-	FText Seed(const UEvoSimulationSubsystem& Simulation);
+	FText Seed(const UEvoSimulation& Simulation);
 	/** Reached, under way, proposed by the planet, then those to come. */
-	TArray<FEvoGoalLine> Goals(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation);
+	TArray<FEvoGoalLine> Goals(const UObject* WorldContext, const UEvoSimulation& Simulation);
 	/** False: not decided, or not a challenge. */
 	bool Outcome(const FEvoGameRecord& Game, FText& OutTitle, FText& OutLine);
 	/** This game, then the best of the others on the same planet: the same relief, the same first animals. */
-	TArray<FEvoGameLine> Games(const UEvoSimulationSubsystem& Simulation, const UEvoSaveSubsystem& Saves, int32 Most);
+	TArray<FEvoGameLine> Games(const UEvoSimulation& Simulation, const UEvoSaveSubsystem& Saves, int32 Most);
 	/** Four short lines. */
-	TArray<FText> Numbers(const UObject* WorldContext, const UEvoSimulationSubsystem& Simulation, const FEvoGameLine& Game);
+	TArray<FText> Numbers(const UObject* WorldContext, const UEvoSimulation& Simulation, const FEvoGameLine& Game);
 	/** What a challenge asks and what it takes away, three lines at most, from the numbers of its asset. */
 	TArray<FEvoFact> Facts(const UEvoLevelDefinition& Level);
 	/** All of it: goals, limits, tools and their costs. */

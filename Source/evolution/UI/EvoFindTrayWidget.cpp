@@ -12,7 +12,7 @@
 #include "Game/EvoGameInstance.h"
 #include "Game/EvoPlayerController.h"
 #include "Simulation/EvoHexGrid.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 
@@ -68,7 +68,7 @@ void UEvoFindTrayWidget::ChooseHerd(int32 Index)
 
 void UEvoFindTrayWidget::StandAt(int32 Cell)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const TConstArrayView<FEvoHerd> Herds = GetHerds();
 	if (!Simulation || !Simulation->HasWorld() || Herds.IsEmpty() || !Simulation->GetGrid().IsValidCell(Cell)) { return; }
 	const FVector3f Here = Simulation->GetGrid().GetCellCenter(Cell);
@@ -113,7 +113,7 @@ void UEvoFindTrayWidget::HandleSheet()
 
 void UEvoFindTrayWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(this);
 	const FEvoSpecies* Shown = Simulation ? Simulation->FindSpecies(Species) : nullptr;
 	if (!Shown || !Census) { return; }
@@ -148,7 +148,7 @@ void UEvoFindTrayWidget::Refresh()
 	}
 }
 
-TArray<int32> UEvoFindTrayWidget::Find(const UEvoSimulationSubsystem& Simulation, EEvoSearch Search)
+TArray<int32> UEvoFindTrayWidget::Find(const UEvoSimulation& Simulation, EEvoSearch Search)
 {
 	TArray<const FEvoCreature*> All;
 	auto Reserve = [](const FEvoCreature& C) { return C.Energy / FMath::Max(C.Phenotype.MaxEnergy, 1.f); };
@@ -167,7 +167,7 @@ TArray<int32> UEvoFindTrayWidget::Find(const UEvoSimulationSubsystem& Simulation
 
 bool UEvoFindTrayWidget::Visit(EEvoSearch Search)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	AEvoPlayerController* Controller = GetEvoController();
 	const TArray<int32> Ids = Simulation ? Find(*Simulation, Search) : TArray<int32>();
 	if (Ids.IsEmpty() || !Controller) { return false; }

@@ -1,14 +1,14 @@
 // Evolution — the chronicle (phase 6D): gestures of the player and what followed, historic firsts, eras, titles.
 // Observation only: no random draw, no change of the living world.
 
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoChronicleDefinition.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Simulation/EvoHexGrid.h"
 
-const UEvoChronicleDefinition* UEvoSimulationSubsystem::GetChronicleDefinition() const
+const UEvoChronicleDefinition* UEvoSimulation::GetChronicleDefinition() const
 {
 	return Level && !Level->bIsBackgroundLevel ? Level->Chronicle.Get() : nullptr;
 }
@@ -16,7 +16,7 @@ const UEvoChronicleDefinition* UEvoSimulationSubsystem::GetChronicleDefinition()
 // ------------------------------------------------------------------------------------------------
 // Gestures
 
-FEvoZoneSample UEvoSimulationSubsystem::SampleZone(TConstArrayView<int32> Cells) const
+FEvoZoneSample UEvoSimulation::SampleZone(TConstArrayView<int32> Cells) const
 {
 	FEvoZoneSample Out;
 	const TSet<int32> Zone(Cells);
@@ -54,7 +54,7 @@ FEvoZoneSample UEvoSimulationSubsystem::SampleZone(TConstArrayView<int32> Cells)
 	return Out;
 }
 
-int32 UEvoSimulationSubsystem::RecordIntervention(FEvoIntervention Gesture)
+int32 UEvoSimulation::RecordIntervention(FEvoIntervention Gesture)
 {
 	const UEvoChronicleDefinition* Definition = GetChronicleDefinition();
 	if (!Definition || Gesture.Cells.IsEmpty()) { return INDEX_NONE; }
@@ -111,7 +111,7 @@ int32 UEvoSimulationSubsystem::RecordIntervention(FEvoIntervention Gesture)
 	return Added.EventId;
 }
 
-void UEvoSimulationSubsystem::DescribeDirectEffects(FEvoIntervention& Gesture) const
+void UEvoSimulation::DescribeDirectEffects(FEvoIntervention& Gesture) const
 {
 	const UEvoChronicleDefinition* Definition = GetChronicleDefinition();
 	const FEvoZoneSample &B = Gesture.Before, &A = Gesture.After;
@@ -133,7 +133,7 @@ void UEvoSimulationSubsystem::DescribeDirectEffects(FEvoIntervention& Gesture) c
 	if (FMath::Abs(A.Fertility - B.Fertility) * Inverse >= Definition->ShareThreshold) { Add(EEvoTracked::Fertility, B.Fertility * Inverse, A.Fertility * Inverse); }
 }
 
-void UEvoSimulationSubsystem::LookBack(FEvoIntervention& Gesture)
+void UEvoSimulation::LookBack(FEvoIntervention& Gesture)
 {
 	const UEvoChronicleDefinition* Definition = GetChronicleDefinition();
 	const FEvoZoneSample Now = SampleZone(Gesture.Cells);
@@ -211,7 +211,7 @@ void UEvoSimulationSubsystem::LookBack(FEvoIntervention& Gesture)
 // ------------------------------------------------------------------------------------------------
 // Firsts and eras
 
-float UEvoSimulationSubsystem::MeasureWorld(EEvoWorldMeasure Measure) const
+float UEvoSimulation::MeasureWorld(EEvoWorldMeasure Measure) const
 {
 	const int32 Total = Creatures.Num();
 	auto LayerShare = [this, Total](std::initializer_list<EEvoHabitatLayer> Wanted)
@@ -269,7 +269,7 @@ float UEvoSimulationSubsystem::MeasureWorld(EEvoWorldMeasure Measure) const
 	}
 }
 
-const FEvoEvent* UEvoSimulationSubsystem::FindRuleEvent(const FEvoWorldRule& Rule, int32 SinceEventId) const
+const FEvoEvent* UEvoSimulation::FindRuleEvent(const FEvoWorldRule& Rule, int32 SinceEventId) const
 {
 	return Rule.bEvent ? Events.FindByPredicate([&](const FEvoEvent& E)
 	{
@@ -278,7 +278,7 @@ const FEvoEvent* UEvoSimulationSubsystem::FindRuleEvent(const FEvoWorldRule& Rul
 	}) : nullptr;
 }
 
-bool UEvoSimulationSubsystem::MeetsWorldRule(const FEvoWorldRule& Rule, int32 SinceEventId, int32& OutEventId, float& OutValue) const
+bool UEvoSimulation::MeetsWorldRule(const FEvoWorldRule& Rule, int32 SinceEventId, int32& OutEventId, float& OutValue) const
 {
 	OutEventId = INDEX_NONE;
 	OutValue = 0.f;
@@ -310,7 +310,7 @@ bool UEvoSimulationSubsystem::MeetsWorldRule(const FEvoWorldRule& Rule, int32 Si
 	return false;
 }
 
-void UEvoSimulationSubsystem::UpdateChronicle()
+void UEvoSimulation::UpdateChronicle()
 {
 	const UEvoChronicleDefinition* Definition = GetChronicleDefinition();
 	if (!Definition) { return; }
@@ -399,7 +399,7 @@ void UEvoSimulationSubsystem::UpdateChronicle()
 // ------------------------------------------------------------------------------------------------
 // Titles
 
-float UEvoSimulationSubsystem::MeasureSpecies(const FEvoSpecies& S, EEvoSpeciesMeasure Measure) const
+float UEvoSimulation::MeasureSpecies(const FEvoSpecies& S, EEvoSpeciesMeasure Measure) const
 {
 	switch (Measure)
 	{
@@ -418,7 +418,7 @@ float UEvoSimulationSubsystem::MeasureSpecies(const FEvoSpecies& S, EEvoSpeciesM
 	}
 }
 
-TArray<TPair<int32, float>> UEvoSimulationSubsystem::GetSpeciesTitles(int32 SpeciesId) const
+TArray<TPair<int32, float>> UEvoSimulation::GetSpeciesTitles(int32 SpeciesId) const
 {
 	TArray<TPair<int32, float>> Out;
 	const UEvoChronicleDefinition* Definition = GetChronicleDefinition();

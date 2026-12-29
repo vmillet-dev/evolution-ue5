@@ -1,7 +1,7 @@
 // Evolution — close-up creature actor.
 
 #include "Creatures/EvoCreatureActor.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Genetics/EvoGenomeConfig.h"
 
 AEvoCreatureActor::AEvoCreatureActor()
@@ -25,7 +25,7 @@ void AEvoCreatureActor::OnCreatureReleased_Implementation()
 
 float AEvoCreatureActor::GetGeneValue(FName GeneId) const
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const UEvoGenomeConfig* GenomeConfig = Simulation ? Simulation->GetGenomeConfig() : nullptr;
 	return GenomeConfig ? GenomeConfig->GetGeneValue(Creature.Genome, GeneId) : 0.5f;
 }

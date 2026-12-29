@@ -13,6 +13,7 @@
 #include "Planet/EvoPlanetSliders.h"
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Save/EvoSaveSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoComponentsWidget.h"
 #include "Narrative/EvoNames.h"
@@ -111,7 +112,7 @@ namespace EvoPreviewTests
 	{
 		UWorld* World = T->World.Get();
 		AEvoPlanet* Planet = PlanetOf(World);
-		UEvoSimulationSubsystem* Sim = World ? UEvoSimulationSubsystem::Get(World) : nullptr;
+		UEvoSimulation* Sim = World ? UEvoSimulation::Get(World) : nullptr;
 		if (!Planet || !Sim) { return false; }
 		if (!T->Setups.IsValidIndex(T->At))
 		{
@@ -127,12 +128,12 @@ namespace EvoPreviewTests
 			FEvoGameSetup Empty = Setup;
 			Empty.bWithLife = false;
 			Sim->StartGame(Sandbox(), Empty, Model);
-			Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+			UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		}
 		T->Preview->Update(Planet);
 		// The planet on the screen takes a few frames to be made again.
 		if (++T->Frame < 12 || !T->Preview->IsSettled()) { return T->Frame < 900; }
-		const UEvoSimulationSubsystem* Shown = T->Preview->GetShown();
+		const UEvoSimulation* Shown = T->Preview->GetShown();
 		T->Check(Shown && Shown->ComputeStateChecksum() == Sim->ComputeStateChecksum() && Shown->ComputeFieldChecksum() == Sim->ComputeFieldChecksum(), Name + TEXT(": another world than that of the game"));
 		TArray<FColor> Before, After;
 		if (Shown)
@@ -193,18 +194,18 @@ namespace EvoPreviewTests
 	static void Saves(FTest& T)
 	{
 		UWorld* World = T.World.Get();
-		UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World);
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		UEvoSaveSubsystem* Saves = World->GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>();
 		const FEvoGameSetup Setup = Made({ 0.86f, 0.2f, 0.95f }, 8919);
 		T.Check(Setup.bOwnPlanet, TEXT("nothing moved"));
 		Sim->StartGame(Sandbox(), Setup);
-		Sim->RunHeadless(60.f);
+		Sim->RunFor(60.f);
 		const float Offset = Sim->GetPlanetParams().GlobalTemperatureOffset;
 		const uint32 Kept = Sim->ComputeStateChecksum(), Print = Sim->GetSetup().GetPrint();
 		T.Check(FMath::IsNearlyEqual(Offset, Setup.Planet.GlobalTemperatureOffset) && Saves->SaveWorldToSlot(World, TEXT("EvoPreviewTest")), TEXT("it is not kept"));
 		FEvoPlanetModel Model;
 		Sim->CapturePlanet(Model);
-		Sim->RunHeadless(120.f);
+		Sim->RunFor(120.f);
 		const uint32 Later = Sim->ComputeStateChecksum();
 		// Another planet in between: nothing of the first must be left in memory.
 		FEvoGameSetup Plain;
@@ -212,7 +213,7 @@ namespace EvoPreviewTests
 		Sim->StartGame(Sandbox(), Plain);
 		T.Check(!Sim->GetSetup().bOwnPlanet && Sim->GetPlanetParams().GlobalTemperatureOffset == Sandbox()->Planet.GlobalTemperatureOffset, TEXT("the next game inherits the sliders"));
 		T.Check(Saves->LoadWorldFromSlot(World, TEXT("EvoPreviewTest")) && Sim->ComputeStateChecksum() == Kept && Sim->GetSetup().GetPrint() == Print && Sim->GetPlanetParams().GlobalTemperatureOffset == Offset, TEXT("it comes back different"));
-		Sim->RunHeadless(120.f);
+		Sim->RunFor(120.f);
 		T.Check(Sim->ComputeStateChecksum() == Later, TEXT("it does not go on the same after a save"));
 		// A moment put back goes on exactly as the game that was never left, on a populated world too; if not, what leaves first.
 		for (const TPair<const TCHAR*, float>& Case : { TPair<const TCHAR*, float>(TEXT("own planet"), 60.f), TPair<const TCHAR*, float>(TEXT("populated"), 720.f) })
@@ -221,14 +222,14 @@ namespace EvoPreviewTests
 			Crowd.Seed = 64352;
 			Crowd.bFreeEvolution = true;
 			Sim->StartGame(Sandbox(), Case.Value > 100.f ? Crowd : Setup);
-			Sim->RunHeadless(Case.Value);
+			Sim->RunFor(Case.Value);
 			FEvoSimulationSnapshot Then, One, Two;
 			Sim->CaptureSnapshot(Then);
-			Sim->RunHeadless(120.f);
+			Sim->RunFor(120.f);
 			Sim->CaptureSnapshot(One);
 			const uint32 Straight = Sim->ComputeStateChecksum(), Fields = Sim->ComputeFieldChecksum();
 			Sim->RestoreSnapshot(Sandbox(), Then);
-			Sim->RunHeadless(120.f);
+			Sim->RunFor(120.f);
 			Sim->CaptureSnapshot(Two);
 			const bool bSame = Sim->ComputeStateChecksum() == Straight && Sim->ComputeFieldChecksum() == Fields;
 			T.Check(bSame, FString::Printf(TEXT("%s: 120 s after the moment, another world:%s"), Case.Key, bSame ? TEXT("") : *Gap(One, Two).Left(900)));
@@ -238,7 +239,7 @@ namespace EvoPreviewTests
 		Again.Seed = 77;
 		Sim->StartGame(Sandbox(), Again, &Model);
 		T.Check(Sim->GetSetup().bOwnPlanet && Sim->GetPlanetParams().GlobalTemperatureOffset == Offset && Sim->GetSetup().ModelPrint != 0, TEXT("a model loses the sliders of its planet"));
-		Sim->SetTimeSpeed(EEvoTimeSpeed::Paused);
+		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 	}
 
 	/** One slider moved at every frame, then left alone. Alone on the machine. */
@@ -277,7 +278,7 @@ namespace EvoPreviewTests
 	static FAutoConsoleCommandWithWorldAndArgs TestCommand(TEXT("evo.TestPreview"), TEXT("evo.TestPreview sliders|same|saves|cost: planets before their first day (scripted runs only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World);
+			UEvoSimulation* Sim = UEvoSimulation::Get(World);
 			if (!Sim || !UEvoProjectSettings::IsScriptedRun()) { return; }
 			const FString Step = Args.IsEmpty() ? TEXT("sliders") : Args[0];
 			TSharedRef<FTest> T = MakeShared<FTest>();
@@ -317,7 +318,7 @@ namespace EvoPreviewTests
 	static FAutoConsoleCommandWithWorldAndArgs WorldCostCommand(TEXT("evo.WorldCost"), TEXT("evo.WorldCost <n> [seconds between two]: another planet on the screen n times; milliseconds of the start, then of the frames that follow (scripted runs only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(World);
+			UEvoSimulation* Sim = UEvoSimulation::Get(World);
 			if (!UEvoProjectSettings::IsScriptedRun() || !Sim || !Sim->HasWorld()) { return; }
 			struct FRun { int32 Left = 0, Frame = -1, Seed = 0; float Every = 1.f; double Last = 0., Next = 0.; float Start = 0.f; TArray<float> Frames; };
 			TSharedRef<FRun> Run = MakeShared<FRun>();
@@ -327,7 +328,7 @@ namespace EvoPreviewTests
 			TWeakObjectPtr<UWorld> Weak = World;
 			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Run, Weak](float)
 			{
-				UEvoSimulationSubsystem* Now = Weak.IsValid() ? UEvoSimulationSubsystem::Get(Weak.Get()) : nullptr;
+				UEvoSimulation* Now = Weak.IsValid() ? UEvoSimulation::Get(Weak.Get()) : nullptr;
 				if (!Now) { return false; }
 				const double Time = FPlatformTime::Seconds();
 				if (Run->Frame >= 0) { Run->Frames.Add(float((Time - Run->Last) * 1000.)); ++Run->Frame; }

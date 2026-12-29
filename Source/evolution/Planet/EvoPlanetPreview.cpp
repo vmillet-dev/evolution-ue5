@@ -3,7 +3,7 @@
 #include "Planet/EvoPlanetPreview.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Planet/EvoPlanet.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Engine/Texture2D.h"
 #include "Misc/App.h"
 
@@ -32,11 +32,7 @@ bool UEvoPlanetPreview::Update(const AEvoPlanet* Like)
 	if (bAsked && !Fast().IsBusy())
 	{
 		const double Start = FPlatformTime::Seconds();
-		if (!World)
-		{
-			World = NewObject<UEvoSimulationSubsystem>(GetTransientPackage(), NAME_None, RF_Transient);
-			World->SetPreview();
-		}
+		if (!World) { World = NewObject<UEvoSimulation>(GetTransientPackage(), NAME_None, RF_Transient); }
 		World->StartGame(AskedLevel, AskedSetup, &AskedModel);
 		ShapeMs = float((FPlatformTime::Seconds() - Start) * 1000.);
 		bAsked = false;

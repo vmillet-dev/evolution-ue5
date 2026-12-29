@@ -12,7 +12,7 @@
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoPlayerController.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/Image.h"
@@ -52,7 +52,7 @@ FText UEvoLineagePageWidget::GetPageName() const { return LOCTEXT("TreeName", "T
 
 void UEvoLineagePageWidget::Show(int32 SpeciesId, bool bInBirth)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const FEvoSpecies* S = Simulation ? Simulation->FindSpecies(SpeciesId) : nullptr;
 	if (!S) { return; }
 	Species = SpeciesId;
@@ -75,7 +75,7 @@ bool UEvoLineagePageWidget::GoBack()
 
 void UEvoLineagePageWidget::HandlePicked(int32 SpeciesId)
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
 	if (bPicking)
 	{
@@ -97,7 +97,7 @@ void UEvoLineagePageWidget::HandlePicked(int32 SpeciesId)
 void UEvoLineagePageWidget::HandleRoot(int32 RootId)
 {
 	// The most numerous of that lineage, otherwise the last of those who are gone.
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation) { return; }
 	int32 Best = RootId;
 	float Most = -1.f;
@@ -148,7 +148,7 @@ void UEvoLineagePageWidget::SetNumbers(bool bShown)
 
 void UEvoLineagePageWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const FEvoSpecies* S = Simulation && Simulation->HasWorld() ? Simulation->FindSpecies(Species) : nullptr;
 	if (!IsOpen() || !S) { return; }
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
@@ -180,7 +180,7 @@ void UEvoLineagePageWidget::Refresh()
 
 void UEvoLineagePageWidget::ReadTree()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const TArray<FEvoSpecies>& All = Simulation->GetAllSpecies();
 	const FEvoSpecies& S = *Simulation->FindSpecies(Species);
 	const int32 Lineage = S.LineageId;
@@ -244,7 +244,7 @@ void UEvoLineagePageWidget::ReadTree()
 
 void UEvoLineagePageWidget::ShowPictures()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const TArray<FEvoBranch>& Branches = Tree->GetBranches();
 	auto Founder = [](const FEvoSpecies& One) { return FEvoForm(One.Archetype, One.TypeSpecimen.CreatureId != INDEX_NONE ? One.TypeSpecimen.Genome : One.FounderGenome); };
 	if (const FEvoSpecies* Root = Branches.IsEmpty() ? nullptr : Simulation->FindSpecies(Branches[0].SpeciesId)) { RootPortrait->ShowForm(Founder(*Root)); }
@@ -265,7 +265,7 @@ void UEvoLineagePageWidget::ShowPictures()
 
 void UEvoLineagePageWidget::PlaceNames()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const TArray<FEvoBranch>& Branches = Tree->GetBranches();
 	const auto* Frame = Cast<UCanvasPanelSlot>(Tree->Slot);
 	if (!Frame || Branches.IsEmpty() || Tree->GetPlace(INDEX_NONE) < 0.f) { LastWidth = 0.f; return; }
@@ -304,7 +304,7 @@ void UEvoLineagePageWidget::PlaceNames()
 
 TArray<const FEvoAncestorForm*> UEvoLineagePageWidget::ReadHistory(const FEvoSpecies& S) const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	TArray<const FEvoAncestorForm*> Out;
 	const TArray<int32> Way = Simulation->GetSpeciesAncestry(S.Id);
 	for (int32 I = Way.Num() - 1; I >= 0; --I)
@@ -318,7 +318,7 @@ TArray<const FEvoAncestorForm*> UEvoLineagePageWidget::ReadHistory(const FEvoSpe
 
 void UEvoLineagePageWidget::ReadForms()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoGenomeConfig* Genome = Simulation->GetGenomeConfig();
 	const FEvoSpecies& S = *Simulation->FindSpecies(Species);
 	const FEvoSpecies& Root = *EvoSpeciesTell::First(*Simulation, S);
@@ -476,7 +476,7 @@ void UEvoLineagePageWidget::NativeTick(const FGeometry& Geometry, float InDeltaT
 
 bool UEvoLineagePageWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	FVector2D Place;
 	const FEvoSpecies* S = IsOpen() && Simulation ? Simulation->FindSpecies(Tree->GetHot(Place)) : nullptr;
 	if (!S) { return false; }

@@ -42,7 +42,7 @@ public:
 	void GoTo(int32 Index);
 
 	/** Animals of the whole planet that answer a search, in the order they are visited. */
-	static TArray<int32> Find(const class UEvoSimulationSubsystem& Simulation, EEvoSearch Search);
+	static TArray<int32> Find(const class UEvoSimulation& Simulation, EEvoSearch Search);
 	/** Flies to the next animal of a search and opens its card. False: there is none. */
 	bool Visit(EEvoSearch Search);
 

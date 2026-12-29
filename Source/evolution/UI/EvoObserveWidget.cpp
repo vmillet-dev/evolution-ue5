@@ -20,6 +20,7 @@
 #include "Planet/EvoSkyEnvironment.h"
 #include "Save/EvoAlbum.h"
 #include "Save/EvoPlanetSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
@@ -155,7 +156,7 @@ float UEvoObserveWidget::GetHour() const { const AEvoSkyEnvironment* Sky = GetSk
 
 void UEvoObserveWidget::HandleTime()
 {
-	if (UEvoSimulationSubsystem* Simulation = GetSimulation()) { Simulation->TogglePause(); }
+	if (UEvoSimulationSubsystem* Clock = GetClock()) { Clock->TogglePause(); }
 	Wake();
 	RefreshNow();
 }
@@ -179,7 +180,7 @@ void UEvoObserveWidget::FindSubject()
 {
 	const AEvoPlayerController* Player = GetEvoController();
 	const AEvoPlanet* Planet = Player ? Player->GetPlanet() : nullptr;
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	Subject = INDEX_NONE;
 	if (!Planet || !Simulation || !Simulation->HasWorld()) { return; }
 	const FVector2D Size = GetCachedGeometry().GetLocalSize();
@@ -209,7 +210,7 @@ void UEvoObserveWidget::FindSubject()
 
 void UEvoObserveWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Player = GetEvoController();
 	const AEvoPlanet* Planet = Player ? Player->GetPlanet() : nullptr;
 	if (!bOn || !Simulation || !Simulation->HasWorld() || !Planet) { return; }
@@ -226,7 +227,7 @@ void UEvoObserveWidget::Refresh()
 	SetText(LineText, Line);
 	SetText(LightText, SayHour(Now, true));
 	if (!LightTrack->HasMouseCapture()) { LightTrack->SetValue(Now / 24.f); }
-	TimeSign->SetBrushFromTexture(Style.FindSign(Simulation->IsPaused() ? TEXT("Play") : TEXT("Pause")));
+	TimeSign->SetBrushFromTexture(Style.FindSign(GetClock()->IsPaused() ? TEXT("Play") : TEXT("Pause")));
 	TimeSign->SetDesiredSizeOverride(FVector2D(30.));
 	SetText(LeaveKeyText, EvoKeys::Name(EKeys::Escape));
 	for (const TPair<EEvoFraming, const TCHAR*>& One : { TPair<EEvoFraming, const TCHAR*>(EEvoFraming::Free, TEXT("Free")), TPair<EEvoFraming, const TCHAR*>(EEvoFraming::Wide, TEXT("Wide")), TPair<EEvoFraming, const TCHAR*>(EEvoFraming::Square, TEXT("Square")) })
@@ -305,7 +306,7 @@ void UEvoObserveWidget::Shoot()
 {
 	UEvoPhotoSubsystem* Photos = UEvoPhotoSubsystem::Get(this);
 	UEvoAlbumSubsystem* Album = UEvoAlbumSubsystem::Get(this);
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!bOn || bShooting || !Photos || !Album || !Simulation || !Simulation->HasWorld()) { return; }
 	auto Tell = [this](const FText& What) { Said = What; SaidAt = FPlatformTime::Seconds(); Wake(); RefreshNow(); };
 	if (Album->IsFull()) { LastPhoto = 0; Tell(FText::Format(LOCTEXT("Full", "The album is full: {0} photographs. Take some away first."), UEvoAlbumSubsystem::MaxPhotos)); return; }

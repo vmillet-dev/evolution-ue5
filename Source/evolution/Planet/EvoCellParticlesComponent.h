@@ -9,7 +9,7 @@
 
 class AEvoPlanet;
 class UEvoFloraSet;
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 class UInstancedStaticMeshComponent;
 
 /**
@@ -30,7 +30,7 @@ public:
 	virtual void OnUnregister() override;
 
 	/** Value of a cell signal brought to 0..1 (shared with the vegetation). Food: resource index for FoodStock. */
-	static float ReadSignal(const UEvoSimulationSubsystem& Simulation, EEvoCellSignal Signal, int32 Food, int32 Cell);
+	static float ReadSignal(const UEvoSimulation& Simulation, EEvoCellSignal Signal, int32 Food, int32 Cell);
 
 	/** Optional: another flora set than the vegetation's. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Particles")
@@ -76,7 +76,7 @@ private:
 	AEvoPlanet* GetPlanet() const;
 	const UEvoFloraSet* GetFlora() const;
 	void Build();
-	void Select(const UEvoSimulationSubsystem& Simulation, const FVector& CameraLocal);
+	void Select(const UEvoSimulation& Simulation, const FVector& CameraLocal);
 	float GetZoomBlend(const FVector& CameraLocal) const;
 
 	UPROPERTY(Transient)

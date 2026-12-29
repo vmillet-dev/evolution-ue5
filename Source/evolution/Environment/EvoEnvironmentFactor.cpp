@@ -2,11 +2,11 @@
 
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 
 #define LOCTEXT_NAMESPACE "EvoEnvironment"
 
-void UEvoEnvironmentFactor::ComputeLayer(const UEvoSimulationSubsystem& Simulation, TArrayView<float> Out) const
+void UEvoEnvironmentFactor::ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const
 {
 	for (int32 Cell = 0; Cell < Out.Num(); ++Cell)
 	{
@@ -14,7 +14,7 @@ void UEvoEnvironmentFactor::ComputeLayer(const UEvoSimulationSubsystem& Simulati
 	}
 }
 
-float UEvoEnvironmentFactor::ComputeCellValue_Implementation(const UEvoSimulationSubsystem* Simulation, int32 Cell) const
+float UEvoEnvironmentFactor::ComputeCellValue_Implementation(const UEvoSimulation* Simulation, int32 Cell) const
 {
 	return 0.f;
 }
@@ -82,7 +82,7 @@ UEvoTemperatureFactor::UEvoTemperatureFactor()
 	OffsetHalfLife = 0.f;
 }
 
-void UEvoTemperatureFactor::ComputeLayer(const UEvoSimulationSubsystem& Simulation, TArrayView<float> Out) const
+void UEvoTemperatureFactor::ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const
 {
 	const TArray<float>& Temperatures = Simulation.GetTemperatures();
 	FMemory::Memcpy(Out.GetData(), Temperatures.GetData(), FMath::Min(Out.Num(), Temperatures.Num()) * sizeof(float));
@@ -103,7 +103,7 @@ UEvoHumidityFactor::UEvoHumidityFactor()
 	OffsetHalfLife = 0.f;
 }
 
-void UEvoHumidityFactor::ComputeLayer(const UEvoSimulationSubsystem& Simulation, TArrayView<float> Out) const
+void UEvoHumidityFactor::ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const
 {
 	const TArray<float>& Humidities = Simulation.GetHumidities();
 	FMemory::Memcpy(Out.GetData(), Humidities.GetData(), FMath::Min(Out.Num(), Humidities.Num()) * sizeof(float));
@@ -124,7 +124,7 @@ UEvoAltitudeFactor::UEvoAltitudeFactor()
 	OffsetHalfLife = 0.f;
 }
 
-void UEvoAltitudeFactor::ComputeLayer(const UEvoSimulationSubsystem& Simulation, TArrayView<float> Out) const
+void UEvoAltitudeFactor::ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const
 {
 	const TArray<float>& Altitudes = Simulation.GetAltitudes();
 	for (int32 Cell = 0; Cell < Out.Num() && Cell < Altitudes.Num(); ++Cell)

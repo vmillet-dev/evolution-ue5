@@ -5,7 +5,7 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoLensSet.h"
 #include "Simulation/EvoBiomeSet.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 
 #define LOCTEXT_NAMESPACE "EvoTell"
 
@@ -29,7 +29,7 @@ FText EvoTell::Ago(const FDateTime& Then)
 		: Minutes < 24 * 60 ? FText::Format(LOCTEXT("HoursAgo", "{0} h ago"), Minutes / 60) : FText::Format(LOCTEXT("OnDate", "on {0}"), FText::AsDate(Then, EDateTimeStyle::Long));
 }
 
-FText EvoTell::Place(const UEvoSimulationSubsystem& Simulation, int32 Cell)
+FText EvoTell::Place(const UEvoSimulation& Simulation, int32 Cell)
 {
 	const UEvoBiomeSet* Biomes = Simulation.GetBiomeSet();
 	if (!Biomes || !Simulation.HasWorld() || !Simulation.GetGrid().IsValidCell(Cell)) { return FText::GetEmpty(); }
@@ -48,7 +48,7 @@ FText EvoTell::Stage(const FEvoCreature& C)
 		: Through < 0.75f ? LOCTEXT("StageAdult", "adult") : LOCTEXT("StageOld", "old");
 }
 
-FText EvoTell::Who(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& C)
+FText EvoTell::Who(const UEvoSimulation& Simulation, const FEvoCreature& C)
 {
 	const FEvoSpecies* Species = Simulation.FindSpecies(C.SpeciesId);
 	return FText::Format(LOCTEXT("Who", "{0}, {1}"), Species ? Species->Name : FText::GetEmpty(), Stage(C));
@@ -59,14 +59,14 @@ FText EvoTell::Urgency(float Value)
 	return Value < 0.05f ? NSLOCTEXT("EvoBook", "NeedNone", "none") : Value < 0.45f ? NSLOCTEXT("EvoBook", "NeedSlight", "slight") : Value < 0.8f ? NSLOCTEXT("EvoBook", "NeedStrong", "strong") : NSLOCTEXT("EvoBook", "NeedUrgent", "urgent");
 }
 
-FText EvoTell::Want(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& C)
+FText EvoTell::Want(const UEvoSimulation& Simulation, const FEvoCreature& C)
 {
 	FText Why;
 	const FText Does = FText::Format(LOCTEXT("Sentence", "{0}."), WantAndWhy(Simulation, C, Why));
 	return Why.IsEmpty() ? Does : FText::Format(LOCTEXT("TwoSentences", "{0} {1}"), Does, Why);
 }
 
-FText EvoTell::When(const UEvoSimulationSubsystem& Simulation, float Time, int32 Cell)
+FText EvoTell::When(const UEvoSimulation& Simulation, float Time, int32 Cell)
 {
 	const int64 Step = Simulation.GetStepAt(Time);
 	const FText Season = Simulation.HasWorld() && Simulation.GetGrid().IsValidCell(Cell) ? Simulation.DescribeSeason(Cell, Simulation.GetYearPhase(Step)) : FText::GetEmpty();
@@ -90,7 +90,7 @@ FText EvoTell::Some(const UEvoFoodResource& Food)
 	return Known ? *Known : Small(Food.DisplayName);
 }
 
-FText EvoTell::Doing(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& C)
+FText EvoTell::Doing(const UEvoSimulation& Simulation, const FEvoCreature& C)
 {
 	if (C.State == EEvoCreatureState::Gliding) { return Simulation.DescribeIntention(C); }
 	if (const UEvoFoodResource* Meal = C.MealFood >= 0 ? Simulation.GetFood(C.MealFood) : nullptr) { return FText::Format(LOCTEXT("DoesEat", "Eats {0}"), Some(*Meal)); }
@@ -114,7 +114,7 @@ FText EvoTell::Doing(const UEvoSimulationSubsystem& Simulation, const FEvoCreatu
 	return FText::Format(Where, Some(*Best));
 }
 
-FText EvoTell::Death(const UEvoSimulationSubsystem& Simulation, int32 Cause)
+FText EvoTell::Death(const UEvoSimulation& Simulation, int32 Cause)
 {
 	if (Cause == EvoDeath::Fixed(EEvoDeathCause::Starvation)) { return LOCTEXT("DiedHunger", "died of hunger"); }
 	if (Cause == EvoDeath::Fixed(EEvoDeathCause::OldAge)) { return LOCTEXT("DiedOld", "died of old age"); }
@@ -125,7 +125,7 @@ FText EvoTell::Death(const UEvoSimulationSubsystem& Simulation, int32 Cause)
 	return Name.IsEmpty() ? Name : FText::Format(LOCTEXT("DiedBy", "killed by {0}"), Name);
 }
 
-FText EvoTell::WantAndWhy(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& C, FText& Why)
+FText EvoTell::WantAndWhy(const UEvoSimulation& Simulation, const FEvoCreature& C, FText& Why)
 {
 	const FText Does = Doing(Simulation, C);
 	Why = FText::GetEmpty();
@@ -158,7 +158,7 @@ FText EvoTell::WantAndWhy(const UEvoSimulationSubsystem& Simulation, const FEvoC
 	return Does;
 }
 
-FText EvoTell::Kin(const UEvoSimulationSubsystem& Simulation, const FEvoCreature& C, TArray<int32>& OutIds)
+FText EvoTell::Kin(const UEvoSimulation& Simulation, const FEvoCreature& C, TArray<int32>& OutIds)
 {
 	OutIds.Reset();
 	const FEvoLifeRegistry& Life = Simulation.GetLifeRegistry();

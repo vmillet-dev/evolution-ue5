@@ -15,6 +15,7 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Powers/EvoPowerWords.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -33,7 +34,7 @@ namespace
 	}
 
 	/** Why they died, in three words. */
-	FText ShortCause(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event)
+	FText ShortCause(const UEvoSimulation& Simulation, const FEvoEvent& Event)
 	{
 		if (Event.Cause.Kind != EEvoEventCauseKind::Pressure) { return FText::GetEmpty(); }
 		const int32 Hunter = Event.GetSpecies(EEvoEventRole::Cause);
@@ -60,7 +61,7 @@ void UEvoNewsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Super::OnWorldBeginPlay(InWorld);
 	if (auto* Journal = InWorld.GetSubsystem<UEvoJournalSubsystem>()) { Journal->OnEntryAdded.AddUniqueDynamic(this, &ThisClass::HandleEntry); }
 	// The news of a planet do not follow into the next one.
-	if (auto* Simulation = InWorld.GetSubsystem<UEvoSimulationSubsystem>()) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::Clear); }
+	if (auto* Simulation = UEvoSimulation::Get(&InWorld)) { Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::Clear); }
 }
 
 void UEvoNewsSubsystem::Clear()
@@ -80,7 +81,7 @@ TArray<FName> UEvoNewsSubsystem::GetSigns()
 // ------------------------------------------------------------------------------------------------
 // Words
 
-bool UEvoNewsSubsystem::Write(const UEvoSimulationSubsystem& Simulation, const FEvoEvent& Event, FEvoNews& Out)
+bool UEvoNewsSubsystem::Write(const UEvoSimulation& Simulation, const FEvoEvent& Event, FEvoNews& Out)
 {
 	using namespace EvoJournalWords;
 	const FEvoEventCause& Cause = Event.Cause;
@@ -360,7 +361,7 @@ FEvoNews UEvoNewsSubsystem::WriteRefusal(const FText& Why)
 
 void UEvoNewsSubsystem::HandleEntry(const FEvoJournalEntry& Entry)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	FEvoEvent Event;
 	if (Simulation && Entry.EventId != INDEX_NONE && Simulation->GetEvent(Entry.EventId, Event)) { TellEvent(Event); }
 	else { Tell(WriteEntry(Entry)); }
@@ -368,14 +369,14 @@ void UEvoNewsSubsystem::HandleEntry(const FEvoJournalEntry& Entry)
 
 void UEvoNewsSubsystem::TellEvent(const FEvoEvent& Event)
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	FEvoNews News;
 	if (!Simulation || !Write(*Simulation, Event, News)) { return; }
 	// It has its own scene (UEvoBirthPageWidget): a card would say it twice.
 	const auto* Player = Cast<AEvoPlayerController>(GetWorld()->GetFirstPlayerController());
 	if (Event.Type == EEvoEventType::Speciation && Event.Importance == EEvoEventImportance::Major && Player && Player->GetHUDWidget() && Player->GetHUDWidget()->GetBirthPage()->Shows(News.SpeciesId)) { return; }
 	// So does the silence of a whole planet (UEvoSilencePageWidget, or the end of a challenge), unless a page is being read.
-	if (Event.Type == EEvoEventType::Extinction && Simulation->GetTotalPopulation() == 0 && !Simulation->IsBackdrop() && Player && Player->GetHUDWidget() && !Player->GetHUDWidget()->IsPageOpen()) { return; }
+	if (Event.Type == EEvoEventType::Extinction && Simulation->GetTotalPopulation() == 0 && !UEvoSimulationSubsystem::Get(this)->IsBackdrop() && Player && Player->GetHUDWidget() && !Player->GetHUDWidget()->IsPageOpen()) { return; }
 	const bool bFirst = (Event.Type == EEvoEventType::TraitSpread && Event.Consequence.Count <= 1) || (Event.Type == EEvoEventType::BodyMilestone && Event.Consequence.Count == 0);
 	if (bFirst && Watched.Remove(Event.Consequence.Trait) > 0)
 	{
@@ -481,8 +482,8 @@ void UEvoNewsSubsystem::Settle()
 void UEvoNewsSubsystem::Advance(float Seconds, bool bHeld, bool bThread)
 {
 	const FEvoNewsTiming& Timing = UEvoUIStyle::Get().News;
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
-	const bool bStopped = Simulation && Simulation->IsPaused();
+	const UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this);
+	const bool bStopped = Clock && Clock->IsPaused();
 	if (bHeld) { return; }
 	if (Large.Id != INDEX_NONE)
 	{

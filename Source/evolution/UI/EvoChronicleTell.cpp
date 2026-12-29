@@ -10,7 +10,7 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Engine/Texture2D.h"
 
 #define LOCTEXT_NAMESPACE "EvoChronicleWords"
@@ -42,7 +42,7 @@ namespace EvoStoryWords
 	}
 
 	/** An event in a few words, as the news would say it. */
-	static bool Say(const UEvoSimulationSubsystem& Sim, const FEvoEvent& Event, FEvoNews& Out)
+	static bool Say(const UEvoSimulation& Sim, const FEvoEvent& Event, FEvoNews& Out)
 	{
 		if (UEvoNewsSubsystem::Write(Sim, Event, Out) && !Out.Title.IsEmpty()) { return true; }
 		Out.Title = UEvoJournalSubsystem::GetEventTitle(Sim, Event);
@@ -125,7 +125,7 @@ namespace EvoStoryWords
 	}
 
 	/** The rest of a sentence already begun: no capital, unless it is a name. */
-	static FText Rest(const UEvoSimulationSubsystem& Sim, const FText& Line)
+	static FText Rest(const UEvoSimulation& Sim, const FText& Line)
 	{
 		const FString Text = Line.ToString();
 		for (const FEvoSpecies& S : Sim.GetAllSpecies()) { if (Text.StartsWith(S.Name.ToString())) { return Line; } }
@@ -137,13 +137,13 @@ namespace EvoStoryWords
 
 using namespace EvoStoryWords;
 
-FText EvoChronicleTell::When(const UEvoSimulationSubsystem& Sim, float Time)
+FText EvoChronicleTell::When(const UEvoSimulation& Sim, float Time)
 {
 	const int32 Minute = FMath::FloorToInt(Time / 60.f), Year = Sim.GetYearAt(Sim.GetStepAt(Time));
 	return Year > 1 ? FText::Format(LOCTEXT("YearMinute", "year {0}, minute {1}"), Year, Minute) : FText::Format(LOCTEXT("Minute", "minute {0}"), Minute);
 }
 
-int32 EvoChronicleTell::FindMoment(const UEvoSimulationSubsystem& Sim, int32 EventId)
+int32 EvoChronicleTell::FindMoment(const UEvoSimulation& Sim, int32 EventId)
 {
 	const FEvoEvent* Event = EventId >= 0 ? Sim.FindEvent(EventId) : nullptr;
 	if (!Event) { return EventId; }
@@ -151,7 +151,7 @@ int32 EvoChronicleTell::FindMoment(const UEvoSimulationSubsystem& Sim, int32 Eve
 	return Event->Type == EEvoEventType::Speciation && Sim.FindSpecies(Subject) ? BirthOf(Subject) : Event->Type == EEvoEventType::Extinction && Sim.FindSpecies(Subject) ? EndOf(Subject) : EventId;
 }
 
-TArray<FEvoStoryMoment> EvoChronicleTell::GetMoments(const UObject* WorldContext, const UEvoSimulationSubsystem& Sim, EEvoStoryFilter Filter)
+TArray<FEvoStoryMoment> EvoChronicleTell::GetMoments(const UObject* WorldContext, const UEvoSimulation& Sim, EEvoStoryFilter Filter)
 {
 	TArray<FEvoStoryMoment> Out;
 	const FEvoChronicleState& State = Sim.GetChronicle();
@@ -249,7 +249,7 @@ TArray<FEvoStoryMoment> EvoChronicleTell::GetMoments(const UObject* WorldContext
 	return Out;
 }
 
-bool EvoChronicleTell::Read(const UObject* WorldContext, const UEvoSimulationSubsystem& Sim, int32 Id, FEvoStory& Out)
+bool EvoChronicleTell::Read(const UObject* WorldContext, const UEvoSimulation& Sim, int32 Id, FEvoStory& Out)
 {
 	Out = FEvoStory();
 	const FEvoChronicleState& State = Sim.GetChronicle();
@@ -290,7 +290,7 @@ bool EvoChronicleTell::Read(const UObject* WorldContext, const UEvoSimulationSub
 			++Number;
 		}
 	};
-	auto EventOf = [](const FEvoStoryCard& Card, const UEvoSimulationSubsystem& S) -> int32
+	auto EventOf = [](const FEvoStoryCard& Card, const UEvoSimulation& S) -> int32
 	{
 		if (Card.Moment >= 0) { return Card.Moment; }
 		// A birth or an end: its event, if the history still holds it.
@@ -482,7 +482,7 @@ bool EvoChronicleTell::Read(const UObject* WorldContext, const UEvoSimulationSub
 	return true;
 }
 
-TArray<FEvoHill> EvoChronicleTell::GetHills(const UEvoSimulationSubsystem& Sim, float From, float To, int32 Steps, int32 Most)
+TArray<FEvoHill> EvoChronicleTell::GetHills(const UEvoSimulation& Sim, float From, float To, int32 Steps, int32 Most)
 {
 	TArray<FEvoHill> All;
 	const float Step = (To - From) / FMath::Max(Steps - 1, 1);

@@ -10,7 +10,7 @@
 #include "Game/EvoGameInstance.h"
 #include "Game/EvoPlayerController.h"
 #include "Save/EvoPlanetSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 
@@ -75,7 +75,7 @@ void UEvoPauseMenuWidget::Refresh()
 {
 	const UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
 	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Game || !Planets || !Simulation || !Simulation->GetLevel()) { return; }
 	const FEvoMomentCard* Last = LastOf(Planets);
 	const int32 Kept = Planets->GetPlanets().Num();
@@ -91,7 +91,7 @@ void UEvoPauseMenuWidget::Ask(EEvoPauseQuestion InQuestion)
 	Column->SetVisibility(bAsked ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 	QuestionPart->SetVisibility(bAsked ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!bAsked || !Planets || !Simulation || !Simulation->GetLevel()) { return; }
 	switch (Question)
 	{
@@ -166,7 +166,7 @@ void UEvoPauseMenuWidget::HandleConfirm()
 {
 	AEvoPlayerController* Controller = GetEvoController();
 	UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Controller || !Game || !Simulation) { return; }
 	const EEvoPauseQuestion Asked = Question;
 	bool bDone = false;

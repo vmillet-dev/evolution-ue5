@@ -1,17 +1,17 @@
 // Evolution — access, local daylight, dispersal, infections and observed group movements.
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Ecology/EvoFoodResource.h"
 
-const FEvoHabitat* UEvoSimulationSubsystem::Habitat(uint8 Layer) const
+const FEvoHabitat* UEvoSimulation::Habitat(uint8 Layer) const
 {
 	return Layer < EvoLayerCount && RawConfig->Habitats.IsValidIndex(HabitatIndex[Layer])
 		? &RawConfig->Habitats[HabitatIndex[Layer]] : nullptr;
 }
 
-bool UEvoSimulationSubsystem::MeetsRule(const FEvoCreature& C, const FEvoAdaptationRule& Rule) const
+bool UEvoSimulation::MeetsRule(const FEvoCreature& C, const FEvoAdaptationRule& Rule) const
 {
 	return C.Phenotype.BodyMass <= Rule.MaxMass && GenomeConfig->GetModuleLevel(C.Genome, Rule.Module) >= Rule.Level
 		&& C.Phenotype.GetTrait(GenomeConfig->FindTrait(Rule.Trait)) >= Rule.Minimum
@@ -21,7 +21,7 @@ bool UEvoSimulationSubsystem::MeetsRule(const FEvoCreature& C, const FEvoAdaptat
 		&& C.Phenotype.Body.Paddle >= Rule.MinPaddle;
 }
 
-int32 UEvoSimulationSubsystem::AbilitiesOf(const FEvoCreature& C) const
+int32 UEvoSimulation::AbilitiesOf(const FEvoCreature& C) const
 {
 	int32 Mask = 0;
 	for (const FEvoAdaptationRule& Rule : Config->Adaptations)
@@ -34,7 +34,7 @@ int32 UEvoSimulationSubsystem::AbilitiesOf(const FEvoCreature& C) const
 	return Mask;
 }
 
-bool UEvoSimulationSubsystem::IsLayerOpen(int32 Cell, uint8 Layer) const
+bool UEvoSimulation::IsLayerOpen(int32 Cell, uint8 Layer) const
 {
 	if (!Altitude.IsValidIndex(Cell)) { return false; }
 	using L = EEvoHabitatLayer;
@@ -50,7 +50,7 @@ bool UEvoSimulationSubsystem::IsLayerOpen(int32 Cell, uint8 Layer) const
 	}
 }
 
-bool UEvoSimulationSubsystem::CanOccupy(const FEvoCreature& C, int32 Cell, uint8 Layer) const
+bool UEvoSimulation::CanOccupy(const FEvoCreature& C, int32 Cell, uint8 Layer) const
 {
 	const FEvoHabitat* H = Habitat(Layer);
 	return (!H || (HasAbility(C, H->Requires) && C.Phenotype.BodyMass <= H->MaxMass))
@@ -58,24 +58,22 @@ bool UEvoSimulationSubsystem::CanOccupy(const FEvoCreature& C, int32 Cell, uint8
 		&& IsLayerOpen(Cell, Layer);
 }
 
-float UEvoSimulationSubsystem::GetSunAngle(bool bInterpolateForDisplay) const
+float UEvoSimulation::GetSunAngle(float Ahead) const
 {
-	// Biological rules still read the angle at the last completed simulation step.
-	const float Substep = bInterpolateForDisplay ? GetInterpolationAlpha() * GetStepDuration() : 0.f;
 	// The length of the day of the levers (phase 7E-3); the shift keeps the sun where it was when the length changed.
 	if (SkyLevers.DayShift != 0.0)
 	{
-		return static_cast<float>(FMath::Fmod(35.0 + 360.0 * (GetSimTime() + Substep) / FMath::Max(10.f, GetDaySeconds()) + SkyLevers.DayShift, 360.0));
+		return static_cast<float>(FMath::Fmod(35.0 + 360.0 * (GetSimTime() + Ahead) / FMath::Max(10.f, GetDaySeconds()) + SkyLevers.DayShift, 360.0));
 	}
-	return FMath::Fmod(35.f + 360.f * (GetSimTime() + Substep) / FMath::Max(10.f, GetDaySeconds()), 360.f);
+	return FMath::Fmod(35.f + 360.f * (GetSimTime() + Ahead) / FMath::Max(10.f, GetDaySeconds()), 360.f);
 }
 
-bool UEvoSimulationSubsystem::IsNight(int32 Cell) const
+bool UEvoSimulation::IsNight(int32 Cell) const
 {
 	return (SunDirection | Grid->GetCellCenter(Cell)) < 0.f || (ZoneDark.IsValidIndex(Cell) && ZoneDark[Cell]);
 }
 
-void UEvoSimulationSubsystem::ObserveAbility(const FEvoCreature& C, EEvoAdaptation Ability)
+void UEvoSimulation::ObserveAbility(const FEvoCreature& C, EEvoAdaptation Ability)
 {
 	if (Ability == EEvoAdaptation::None || !HasAbility(C, Ability)) { return; }
 	FEvoSpecies& S = Species[C.SpeciesId];
@@ -105,7 +103,7 @@ void UEvoSimulationSubsystem::ObserveAbility(const FEvoCreature& C, EEvoAdaptati
 	}
 }
 
-void UEvoSimulationSubsystem::TrackMove(FEvoCreature& C, int32 Destination)
+void UEvoSimulation::TrackMove(FEvoCreature& C, int32 Destination)
 {
 	if (C.Cell == Destination) { return; }
 	FEvoEcologyState& E = C.Ecology;
@@ -140,7 +138,7 @@ void UEvoSimulationSubsystem::TrackMove(FEvoCreature& C, int32 Destination)
 	}
 }
 
-void UEvoSimulationSubsystem::DetectMigrations()
+void UEvoSimulation::DetectMigrations()
 {
 	// Require actual travellers from the same neighbourhood reaching the same new area.
 	// Keep the largest cohort per species per window, with a representative's exact path.
@@ -200,7 +198,7 @@ void UEvoSimulationSubsystem::DetectMigrations()
 	for (FEvoCreature& C : Creatures) { C.Ecology.Trail.Reset(); }
 }
 
-void UEvoSimulationSubsystem::Infect(FEvoCreature& C, bool bContact)
+void UEvoSimulation::Infect(FEvoCreature& C, bool bContact)
 {
 	FEvoEcologyState& E = C.Ecology;
 	if (E.Fever > 0.f || E.Immunity > 0.f || Config->Health.Duration <= 0.f) { return; }
@@ -211,7 +209,7 @@ void UEvoSimulationSubsystem::Infect(FEvoCreature& C, bool bContact)
 	RecordAction(C, EEvoCreatureAction::Sick);
 }
 
-void UEvoSimulationSubsystem::UpdateEcology(float Dt)
+void UEvoSimulation::UpdateEcology(float Dt)
 {
 	// Abstract game statuses. Sample contacts before applying new cases, once per simulation second.
 	const FEvoAffliction& H = Config->Health;
@@ -284,7 +282,7 @@ void UEvoSimulationSubsystem::UpdateEcology(float Dt)
 	}
 }
 
-float UEvoSimulationSubsystem::LayerPotential(int32 Cell, uint8 Layer) const
+float UEvoSimulation::LayerPotential(int32 Cell, uint8 Layer) const
 {
 	if (Layer >= EvoLayerCount || !IsLayerOpen(Cell, Layer)) { return 0.f; }
 	const FEvoHabitat* H = Habitat(Layer);
@@ -299,7 +297,7 @@ float UEvoSimulationSubsystem::LayerPotential(int32 Cell, uint8 Layer) const
 	return FMath::Clamp(FMath::Max(Foraging, Hunting) / (80.f * Cost), 0.f, 1.f);
 }
 
-float UEvoSimulationSubsystem::HuntingOpportunity(int32 Cell) const
+float UEvoSimulation::HuntingOpportunity(int32 Cell) const
 {
 	if (!IsLayerOpen(Cell, 0)) { return 0.f; }
 	auto Available = [this](int32 At)
@@ -311,7 +309,7 @@ float UEvoSimulationSubsystem::HuntingOpportunity(int32 Cell) const
 	return FMath::Clamp(Prey / (8.f + GetLayerPredators(Cell, 0)), 0.f, 1.f);
 }
 
-TArray<float> UEvoSimulationSubsystem::GetEcologyMap(EEvoHeatmapSource Source) const
+TArray<float> UEvoSimulation::GetEcologyMap(EEvoHeatmapSource Source) const
 {
 	TArray<float> Values;
 	const int32 N = Grid->Num();
@@ -378,14 +376,14 @@ TArray<float> UEvoSimulationSubsystem::GetEcologyMap(EEvoHeatmapSource Source) c
 	return Values;
 }
 
-bool UEvoSimulationSubsystem::CanReleasePair(int32 SpeciesId, int32 A, int32 B, int32 Size) const
+bool UEvoSimulation::CanReleasePair(int32 SpeciesId, int32 A, int32 B, int32 Size) const
 {
 	return Species.IsValidIndex(SpeciesId) && Size > 0 && Size <= (Config->MaxCreatures - Creatures.Num()) / 2
 		&& A != B && IsLayerOpen(A, 0) && IsLayerOpen(B, 0)
 		&& Creatures.ContainsByPredicate([SpeciesId](const FEvoCreature& C) { return C.bAlive && C.SpeciesId == SpeciesId; });
 }
 
-void UEvoSimulationSubsystem::ReleasePair(int32 SpeciesId, int32 A, int32 B, int32 Size)
+void UEvoSimulation::ReleasePair(int32 SpeciesId, int32 A, int32 B, int32 Size)
 {
 	if (!CanReleasePair(SpeciesId, A, B, Size)) { return; }
 	TArray<int32> Donors;
@@ -420,7 +418,7 @@ void UEvoSimulationSubsystem::ReleasePair(int32 SpeciesId, int32 A, int32 B, int
 	}
 }
 
-bool UEvoSimulationSubsystem::ComparePopulations(int32 SpeciesId, FEvoPopulationComparison& Out) const
+bool UEvoSimulation::ComparePopulations(int32 SpeciesId, FEvoPopulationComparison& Out) const
 {
 	if (!Species.IsValidIndex(SpeciesId) || !GenomeConfig)
 	{

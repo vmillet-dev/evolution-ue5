@@ -11,6 +11,7 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Powers/EvoPowerAction.h"
 #include "Powers/EvoPowerDefinition.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoComparisonPageWidget.h"
 #include "UI/EvoHUDWidget.h"
@@ -44,7 +45,7 @@ namespace EvoCompareTests
 	}
 
 	/** The page says what the simulation measured: its two numbers, every line of the former panel, sorted, one bar on the side it favours; reading changes nothing. */
-	static void CheckPage(UEvoSimulationSubsystem& Sim, UEvoHUDWidget& Hud, const FString& Wanted, FString& Why)
+	static void CheckPage(UEvoSimulation& Sim, UEvoHUDWidget& Hud, const FString& Wanted, FString& Why)
 	{
 		UEvoComparisonPageWidget& Page = *Hud.GetComparisonPage();
 		if (!Page.IsOpen()) { Why = TEXT("no comparison on screen"); return; }
@@ -63,7 +64,7 @@ namespace EvoCompareTests
 		const FEvoGapReading& R = Page.GetReading();
 		FEvoPopulationComparison Now;
 		Sim.ComparePopulations(Page.GetSpecies(), Now);
-		if (Sim.IsPaused() && (Now.A.Count != R.Pair.A.Count || Now.B.Count != R.Pair.B.Count)) { Why += TEXT("other numbers than the simulation; "); }
+		if (UEvoSimulationSubsystem::Get(&Sim)->IsPaused() && (Now.A.Count != R.Pair.A.Count || Now.B.Count != R.Pair.B.Count)) { Why += TEXT("other numbers than the simulation; "); }
 		const int32 Counts[2] = { R.Pair.A.Count, R.Pair.B.Count };
 		if (R.Winner != INDEX_NONE && Counts[R.Winner] <= Counts[1 - R.Winner]) { Why += TEXT("the smaller one wins; "); }
 		if (R.Winner != INDEX_NONE && !R.Headline.ToString().Contains(R.Names[R.Winner].ToString())) { Why += TEXT("the winner is not named; "); }
@@ -108,7 +109,7 @@ namespace EvoCompareTests
 	static bool Run(const TArray<FString>& Args, UEvoHUDWidget& Hud, FString& Why)
 	{
 		const FString Mode = Args.IsEmpty() ? FString() : Args[0], What = Args.IsValidIndex(1) ? Args[1] : FString();
-		UEvoSimulationSubsystem* Sim = UEvoSimulationSubsystem::Get(&Hud);
+		UEvoSimulation* Sim = UEvoSimulation::Get(&Hud);
 		AEvoPlayerController* Player = Cast<AEvoPlayerController>(Hud.GetOwningPlayer());
 		AEvoOrbitCameraPawn* Camera = Player ? Player->GetCameraPawn() : nullptr;
 		if (!Sim || !Player || !Camera) { return false; }
@@ -150,7 +151,7 @@ namespace EvoCompareTests
 	static FAutoConsoleCommandWithWorldAndArgs TwinsCommand(TEXT("evo.Twins"), TEXT("evo.Twins <minutes> [biome A|any] [biome B|any] [second]: settles twin colonies of the most numerous species (or of the second one) on two lands far apart, then simulates"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			auto* Sim = UEvoSimulationSubsystem::Get(World);
+			auto* Sim = UEvoSimulation::Get(World);
 			if (!Sim || !Sim->HasWorld()) { return; }
 			TArray<const FEvoSpecies*> Living;
 			for (const FEvoSpecies& S : Sim->GetAllSpecies()) { if (!S.bExtinct) { Living.Add(&S); } }
@@ -175,14 +176,14 @@ namespace EvoCompareTests
 			if (!Most) { UE_LOG(LogEvolution, Error, TEXT("evo.Twins: nobody is alive")); return; }
 			Sim->ReleasePair(Most->Id, Sites[0], Sites[1], 10);
 			const float Minutes = Args.IsEmpty() ? 2.f : FCString::Atof(*Args[0]);
-			if (Minutes > 0.f) { Sim->RunHeadless(60.f * Minutes); }
+			if (Minutes > 0.f) { Sim->RunFor(60.f * Minutes); }
 			UE_LOG(LogEvolution, Display, TEXT("evo.Twins: %s at cells %d and %d, %.1f minutes"), *Most->Name.ToString(), Sites[0], Sites[1], Minutes);
 		}));
 
 	static FAutoConsoleCommandWithWorldAndArgs CompareCommand(TEXT("evo.Compare"), TEXT("evo.Compare most|root|lands|<id>|same [fold|unfold]: the comparison of a species; lands: one that lives on two lands"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			const auto* Sim = UEvoSimulationSubsystem::Get(World);
+			const auto* Sim = UEvoSimulation::Get(World);
 			auto* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || !Sim->HasWorld() || Args.IsEmpty()) { return; }

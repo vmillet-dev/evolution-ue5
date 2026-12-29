@@ -13,7 +13,7 @@
 #include "Planet/EvoAmbientLifeComponent.h"
 #include "Planet/EvoCellParticlesComponent.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/World.h"
@@ -127,18 +127,18 @@ void AEvoPlanet::SetBrushPreviewHidden(bool bHide)
 	}
 }
 
-UEvoSimulationSubsystem* AEvoPlanet::GetSimulation() const
+UEvoSimulation* AEvoPlanet::GetSimulation() const
 {
 	if (!CachedSimulation.IsValid())
 	{
-		CachedSimulation = UEvoSimulationSubsystem::Get(this);
+		CachedSimulation = UEvoSimulation::Get(this);
 	}
 	return CachedSimulation.Get();
 }
 
 const FEvoHexGrid* AEvoPlanet::GetGrid() const
 {
-	if (const UEvoSimulationSubsystem* Simulation = GetSimulation(); Simulation && Simulation->HasWorld())
+	if (const UEvoSimulation* Simulation = GetSimulation(); Simulation && Simulation->HasWorld())
 	{
 		return &Simulation->GetGrid();
 	}
@@ -147,7 +147,7 @@ const FEvoHexGrid* AEvoPlanet::GetGrid() const
 
 TConstArrayView<float> AEvoPlanet::GetAltitudes() const
 {
-	if (const UEvoSimulationSubsystem* Simulation = GetSimulation(); Simulation && Simulation->HasWorld())
+	if (const UEvoSimulation* Simulation = GetSimulation(); Simulation && Simulation->HasWorld())
 	{
 		return Simulation->GetAltitudes();
 	}

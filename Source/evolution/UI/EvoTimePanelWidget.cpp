@@ -6,6 +6,7 @@
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoPlayerController.h"
 #include "Narrative/EvoJournalSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
@@ -24,9 +25,9 @@ void UEvoTimePanelWidget::NativeConstruct()
 
 void UEvoTimePanelWidget::SetSpeed(EEvoTimeSpeed Speed)
 {
-	if (UEvoSimulationSubsystem* Simulation = GetSimulation())
+	if (UEvoSimulationSubsystem* Clock = GetClock())
 	{
-		Simulation->SetTimeSpeed(Speed);
+		Clock->SetTimeSpeed(Speed);
 		Refresh();
 	}
 }
@@ -35,13 +36,13 @@ bool UEvoTimePanelWidget::CoversPoint(const FVector2D& ScreenPoint) const { retu
 
 void UEvoTimePanelWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	if (!Simulation || !Simulation->HasWorld() || !Controller) { return; }
-	SetText(SeasonText, Simulation->IsPaused() ? LOCTEXT("Stopped", "Time is stopped") : DescribeNow());
+	SetText(SeasonText, GetClock()->IsPaused() ? LOCTEXT("Stopped", "Time is stopped") : DescribeNow());
 
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
-	const EEvoTimeSpeed Speed = Simulation->GetTimeSpeed();
+	const EEvoTimeSpeed Speed = GetClock()->GetTimeSpeed();
 	auto Mark = [&Style, Speed](EEvoTimeSpeed Value, UWidget* Line, UImage* Sign, UTextBlock* Text)
 	{
 		const bool bActive = Speed == Value;
@@ -59,14 +60,14 @@ void UEvoTimePanelWidget::Refresh()
 FText UEvoTimePanelWidget::DescribeNow() const
 {
 	// Seasons are opposite on the two sides of the planet: that of the ground in the middle of the screen. Without any, only the year.
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const FText Season = Simulation->DescribeSeason(GetEvoController()->GetFocusCell());
 	return Season.IsEmpty() ? FText::Format(LOCTEXT("YearOnly", "Year {0}"), Simulation->GetYear()) : FText::Format(LOCTEXT("SeasonYear", "{0}, year {1}"), EvoTell::Capital(Season), Simulation->GetYear());
 }
 
 bool UEvoTimePanelWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld()) { return false; }
 	if (IsUnder(SeasonText, ScreenPoint))
 	{
@@ -75,14 +76,14 @@ bool UEvoTimePanelWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip,
 		int32 Generation = 0;
 		for (const FEvoSpecies& S : Simulation->GetAllSpecies()) { Generation = FMath::Max(Generation, S.MaxGeneration); }
 		// While time is stopped, the season is told here.
-		OutTip.Title = Simulation->IsPaused() && GetEvoController() ? DescribeNow() : Simulation->GetSeasonTilt() > 0.f ? LOCTEXT("SeasonTip", "The season here") : LOCTEXT("NoSeasonTip", "A planet without seasons");
+		OutTip.Title = GetClock()->IsPaused() && GetEvoController() ? DescribeNow() : Simulation->GetSeasonTilt() > 0.f ? LOCTEXT("SeasonTip", "The season here") : LOCTEXT("NoSeasonTip", "A planet without seasons");
 		OutTip.Body = FText::Format(LOCTEXT("SeasonTipBody", "Life began {0} ago and has reached generation {1}. A day lasts {2}, a year {3}."), UEvoJournalSubsystem::FormatDuration(Simulation->GetSimTime()), Generation,
 			UEvoJournalSubsystem::FormatDuration(Simulation->GetDaySeconds()), UEvoJournalSubsystem::FormatDuration(Simulation->GetYearSeconds()));
 		return true;
 	}
 	struct FSpeed { const UButton* Button; FText Title; FText Key; };
 	const FSpeed Items[] = {
-		{ PauseButton, Simulation->IsPaused() ? LOCTEXT("ResumeTip", "Let time run") : LOCTEXT("PauseTip", "Stop time"), EvoKeys::Word(TEXT("TogglePause")) },
+		{ PauseButton, GetClock()->IsPaused() ? LOCTEXT("ResumeTip", "Let time run") : LOCTEXT("PauseTip", "Stop time"), EvoKeys::Word(TEXT("TogglePause")) },
 		{ NormalButton, LOCTEXT("NormalTip", "Normal speed"), FText::GetEmpty() },
 		{ FastButton, LOCTEXT("FastTip", "Ten times faster"), EvoKeys::Word(TEXT("SpeedUp")) },
 		{ VeryFastButton, LOCTEXT("VeryFastTip", "A hundred times faster"), EvoKeys::Word(TEXT("SpeedUp")) } };

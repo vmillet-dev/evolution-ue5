@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 struct FEvoGenome;
 
 /** "Grasping feet": what they give, what they cost. */
@@ -33,8 +33,8 @@ namespace EvoTraitWords
 	bool IsDiet(FName Id);
 
 	/** False when this gene, at this end of its range, has no name of its own. */
-	bool Find(const UEvoSimulationSubsystem& Simulation, FName Id, bool bHigh, FEvoAsset& Out);
+	bool Find(const UEvoSimulation& Simulation, FName Id, bool bHigh, FEvoAsset& Out);
 
 	/** What sets a body apart from another one (the first of its lineage, its mother species), the clearest first. */
-	TArray<FEvoAsset> Compare(const UEvoSimulationSubsystem& Simulation, const FEvoGenome& Body, const FEvoGenome& From, int32 Most);
+	TArray<FEvoAsset> Compare(const UEvoSimulation& Simulation, const FEvoGenome& Body, const FEvoGenome& From, int32 Most);
 }

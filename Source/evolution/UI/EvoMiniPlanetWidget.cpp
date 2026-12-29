@@ -8,7 +8,7 @@
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/Image.h"
@@ -59,7 +59,7 @@ const AEvoPlanet* UEvoMiniPlanetWidget::GetPlanet() const
 
 void UEvoMiniPlanetWidget::Refresh()
 {
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlanet* Planet = GetPlanet();
 	const UEvoHerdSubsystem* Herds = UEvoHerdSubsystem::Get(this);
 	Dots.Reset();
@@ -181,7 +181,7 @@ int32 UEvoMiniPlanetWidget::GetCellAt(const FVector2D& Point) const
 	const int32 Dot = FindDot(Point);
 	if (Dot != INDEX_NONE) { return Dots[Dot].Cell; }
 	FVector3f Direction;
-	const UEvoSimulationSubsystem* Simulation = GetSimulation();
+	const UEvoSimulation* Simulation = GetSimulation();
 	return Simulation && Simulation->HasWorld() && Unproject(Point, Direction) ? Simulation->GetGrid().FindNearestCell(Direction) : INDEX_NONE;
 }
 

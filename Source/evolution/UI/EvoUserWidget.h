@@ -6,7 +6,7 @@
 #include "Blueprint/UserWidget.h"
 #include "EvoUserWidget.generated.h"
 
-class UEvoSimulationSubsystem;
+class UEvoSimulation;
 class UEvoPowerSubsystem;
 class UEvoObjectiveSubsystem;
 class UEvoJournalSubsystem;
@@ -68,7 +68,9 @@ protected:
 	void OnRefreshed();
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|UI")
-	UEvoSimulationSubsystem* GetSimulation() const;
+	UEvoSimulation* GetSimulation() const;
+	/** What makes its time go by: speed and pause (there whenever the simulation is). */
+	class UEvoSimulationSubsystem* GetClock() const;
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|UI")
 	UEvoPowerSubsystem* GetPowers() const;

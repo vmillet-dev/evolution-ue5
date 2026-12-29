@@ -9,7 +9,7 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
-#include "Simulation/EvoSimulationSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 
 #define LOCTEXT_NAMESPACE "EvoResearchWords"
 
@@ -18,7 +18,7 @@
 namespace EvoReasonCounts
 {
 	/** Groups of neighbouring cells, three at least: a place, as someone looking at the planet would count them. OutMiddle: the middle of the largest. */
-	static int32 Places(const UEvoSimulationSubsystem& Sim, int32& OutMiddle, TFunctionRef<bool(int32)> Is)
+	static int32 Places(const UEvoSimulation& Sim, int32& OutMiddle, TFunctionRef<bool(int32)> Is)
 	{
 		const int32 Num = Sim.GetNumCells();
 		TBitArray<> Left(false, Num);
@@ -47,7 +47,7 @@ namespace EvoReasonCounts
 		for (const int32 Cell : Largest) { if (const float Near = Sim.GetGrid().GetCellCenter(Cell) | Sum.GetSafeNormal(); Near > Best) { Best = Near; OutMiddle = Cell; } }
 		return Groups;
 	}
-	static int32 Animals(const UEvoSimulationSubsystem& Sim, int32& OutOne, TFunctionRef<bool(const FEvoCreature&)> Is)
+	static int32 Animals(const UEvoSimulation& Sim, int32& OutOne, TFunctionRef<bool(const FEvoCreature&)> Is)
 	{
 		int32 Number = 0;
 		OutOne = INDEX_NONE;
@@ -59,7 +59,7 @@ namespace EvoReasonCounts
 		}
 		return Number;
 	}
-	static int32 Reported(const UEvoSimulationSubsystem& Sim, bool bCaught)
+	static int32 Reported(const UEvoSimulation& Sim, bool bCaught)
 	{
 		int32 Number = 0;
 		for (const FEvoSpecies& S : Sim.GetAllSpecies()) { if (!S.bExtinct) { Number += S.SelectionReport.AttacksSuffered - (bCaught ? S.SelectionReport.Escapes : 0); } }
@@ -67,7 +67,7 @@ namespace EvoReasonCounts
 	}
 }
 
-const FEvoReasonReader::FCounted& FEvoReasonReader::Look(const UEvoSimulationSubsystem& Sim, EEvoReasonMeasure Measure, FName Subject)
+const FEvoReasonReader::FCounted& FEvoReasonReader::Look(const UEvoSimulation& Sim, EEvoReasonMeasure Measure, FName Subject)
 {
 	using namespace EvoReasonCounts;
 	static const FCounted Nothing;
@@ -120,7 +120,7 @@ const FEvoReasonReader::FCounted& FEvoReasonReader::Look(const UEvoSimulationSub
 	return Known;
 }
 
-TArray<FEvoReasonReading> FEvoReasonReader::Read(const UEvoSimulationSubsystem& Sim, const FEvoResearchNode& Node)
+TArray<FEvoReasonReading> FEvoReasonReader::Read(const UEvoSimulation& Sim, const FEvoResearchNode& Node)
 {
 	TArray<FEvoReasonReading> Out;
 	for (const FEvoResearchReason& Reason : Node.Reasons)
@@ -142,7 +142,7 @@ TArray<FEvoReasonReading> FEvoReasonReader::Read(const UEvoSimulationSubsystem& 
 
 // ------------------------------------------------------------------------------------------------ Nodes
 
-FText EvoResearchTell::GetMissing(const UEvoSimulationSubsystem& Sim, const FEvoResearchNode& Node)
+FText EvoResearchTell::GetMissing(const UEvoSimulation& Sim, const FEvoResearchNode& Node)
 {
 	const UEvoResearchTree* Tree = Sim.GetResearchTree();
 	const FEvoResearchState& State = Sim.GetResearch();
@@ -162,7 +162,7 @@ FText EvoResearchTell::GetMissing(const UEvoSimulationSubsystem& Sim, const FEvo
 	return FText::Join(FText::FromString(TEXT("\n")), Missing);
 }
 
-EEvoNodeState EvoResearchTell::GetState(const UEvoSimulationSubsystem& Sim, const FEvoResearchNode& Node)
+EEvoNodeState EvoResearchTell::GetState(const UEvoSimulation& Sim, const FEvoResearchNode& Node)
 {
 	const FEvoResearchState& State = Sim.GetResearch();
 	if (!State.bActive || State.Nodes.Contains(Node.Id)) { return EEvoNodeState::Open; }
@@ -185,7 +185,7 @@ EEvoResearchLimb EvoResearchTell::GetLimb(const FEvoResearchNode& Node)
 const FText& EvoResearchTell::GetName(const FEvoResearchNode& Node) { return Node.ShortName.IsEmpty() ? Node.DisplayName : Node.ShortName; }
 const FText& EvoResearchTell::GetBrief(const FEvoResearchNode& Node) { return Node.Brief.IsEmpty() ? Node.Description : Node.Brief; }
 
-FText EvoResearchTell::GetPrice(const UEvoSimulationSubsystem& Sim, const FEvoResearchNode& Node)
+FText EvoResearchTell::GetPrice(const UEvoSimulation& Sim, const FEvoResearchNode& Node)
 {
 	if (!Node.Price.IsEmpty()) { return Node.Price; }
 	TArray<FName> Traits = Node.Modules;
@@ -206,7 +206,7 @@ TArray<FName> EvoResearchTell::GetTraits(const FEvoResearchNode& Node)
 	return Out;
 }
 
-int32 EvoResearchTell::FindCarrier(const UEvoSimulationSubsystem& Sim, const FEvoResearchNode& Node, int32 Known)
+int32 EvoResearchTell::FindCarrier(const UEvoSimulation& Sim, const FEvoResearchNode& Node, int32 Known)
 {
 	const bool bHands = Node.BodyOperations.Contains(EEvoBodyOperation::Terminal);
 	TArray<FName> Traits;
@@ -229,14 +229,14 @@ int32 EvoResearchTell::FindCarrier(const UEvoSimulationSubsystem& Sim, const FEv
 	return Young;
 }
 
-int32 EvoResearchTell::CountHands(const UEvoSimulationSubsystem& Sim)
+int32 EvoResearchTell::CountHands(const UEvoSimulation& Sim)
 {
 	int32 Number = 0;
 	for (const FEvoCreature& C : Sim.GetCreatures()) { Number += C.bAlive && C.Phenotype.Body.Grasp >= 0.05f; }
 	return Number;
 }
 
-void EvoResearchTell::CountOpen(const UEvoSimulationSubsystem& Sim, int32& OutNodes, int32& OutAllNodes, int32& OutFound, int32& OutAllFound)
+void EvoResearchTell::CountOpen(const UEvoSimulation& Sim, int32& OutNodes, int32& OutAllNodes, int32& OutFound, int32& OutAllFound)
 {
 	OutNodes = OutAllNodes = OutFound = OutAllFound = 0;
 	const UEvoResearchTree* Tree = Sim.GetResearchTree();
@@ -264,7 +264,7 @@ int32 EvoResearchTell::FindTool(const UObject* WorldContext, const FEvoResearchN
 
 // ------------------------------------------------------------------------------------------------ What comes next
 
-const FEvoResearchMilestone* EvoResearchTell::GetWaiting(const UEvoSimulationSubsystem& Sim)
+const FEvoResearchMilestone* EvoResearchTell::GetWaiting(const UEvoSimulation& Sim)
 {
 	const UEvoResearchTree* Tree = Sim.GetResearchTree();
 	const FEvoResearchState& State = Sim.GetResearch();
@@ -277,7 +277,7 @@ const FEvoResearchMilestone* EvoResearchTell::GetWaiting(const UEvoSimulationSub
 	return Oldest;
 }
 
-TArray<FEvoNextMilestone> EvoResearchTell::GetNext(const UEvoSimulationSubsystem& Sim, int32 Most)
+TArray<FEvoNextMilestone> EvoResearchTell::GetNext(const UEvoSimulation& Sim, int32 Most)
 {
 	TArray<FEvoNextMilestone> Out;
 	const UEvoResearchTree* Tree = Sim.GetResearchTree();
@@ -321,7 +321,7 @@ TArray<FEvoNextMilestone> EvoResearchTell::GetNext(const UEvoSimulationSubsystem
 	return Out;
 }
 
-TArray<int32> EvoResearchTell::GetIdeas(const UEvoSimulationSubsystem& Sim, FEvoReasonReader& Reader, int32 Most)
+TArray<int32> EvoResearchTell::GetIdeas(const UEvoSimulation& Sim, FEvoReasonReader& Reader, int32 Most)
 {
 	TArray<int32> Out;
 	const UEvoResearchTree* Tree = Sim.GetResearchTree();
