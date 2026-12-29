@@ -1,4 +1,4 @@
-// Evolution — levers of the world (phase 7E-3, Docs/PHASE_7_MONDE.md): the sky and the calendar, and per cell a lasting wind,
+// Evolution — levers of the world (phase 7E-3, Docs/MONDE.md): the sky and the calendar, and per cell a lasting wind,
 // a weather tendency and a painted ground. The player changes the milieu the living read, never a lineage. Untouched levers
 // leave a game exactly as before them (checksum, bench, print of the models of planets).
 

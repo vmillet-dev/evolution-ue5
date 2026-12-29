@@ -1,4 +1,4 @@
-// Evolution — what the living read of the fields of the world (phase 7E-2, Docs/PHASE_7_MONDE.md). evo.TestFieldEffects runs
+// Evolution — what the living read of the fields of the world (phase 7E-2, Docs/MONDE.md). evo.TestFieldEffects runs
 // one controlled experiment per effect, on a copy of a living animal and on fields set by hand, then puts the world back:
 // - a glide of one cell with the wind behind, against and calm (speed, crossing time, landing a little uphill);
 // - a fire spread downwind, turned back with the wind, and the preview of the gesture against what it really burns;

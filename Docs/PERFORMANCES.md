@@ -1,7 +1,8 @@
 # Performances : état avant et après (22/12/2026)
 
 Objectif : 2 000 individus à 144 images par seconde (6,94 ms par image), sans perdre de fonction ni de facteur évolutif.
-Branche `perf/2000-individus`, un commit par étape (Perf 1 à Perf 6), rien n'est poussé.
+Ces mesures ont été faites le 22 décembre 2026. Pour choisir les références actuelles, voir le [guide des tests](TESTS.md).
+Le [calcul sur un autre fil](#parallele) est une piste reportée.
 
 ## Résultat
 
@@ -69,11 +70,7 @@ Ce n'était pas d'abord la simulation, mais l'affichage. À ×1, un pas ne coût
 
 ## Complexité du code
 
-Environ 56 500 lignes. L'annexe [PERFORMANCES_METHODES.csv](PERFORMANCES_METHODES.csv) donne 1 143 méthodes et 127 classes
-ou espaces de noms, avec leur taille et la complexité de leurs boucles. Elle est **calculée automatiquement**
-(`node Tools/MethodInventory.js`) : les appels ne sont pas suivis, et les fonctions écrites dans les en-têtes ou dans des espaces de
-noms internes n'y sont pas. 721 méthodes n'ont aucune boucle, 180 seulement des boucles courtes. Le tableau suivant vient de la lecture
-du code et des mesures.
+Le tableau suivant vient de la lecture du code et des mesures du 22 décembre 2026.
 
 N animaux (2 000), C cellules (2 562), S espèces, F nourritures, G gènes, A animaux dans la cellule et ses voisines, V cellules en vue.
 
@@ -110,7 +107,7 @@ donc 3,2 ms : 4 pas à 0,7 ms. Le coût du pas est maintenant réparti sur des d
 (`evo.StepSamples`) ; aucune correction isolée ne le divisera encore par deux.
 
 La piste sérieuse est de faire tourner la simulation à côté de l'affichage, pendant que personne ne la lit :
-[PLAN_FIL_SIMULATION.md](PLAN_FIL_SIMULATION.md) (étapes, risques, gain attendu ×85 à ×95). Rien n'est encore codé.
+[simulation sur un autre fil](#parallele) (étapes, risques, gain attendu ×85 à ×95). Rien n'est encore codé.
 
 ## Images isolées de 10 à 15 ms : cause et correction (22/12/2026)
 
@@ -145,16 +142,33 @@ présent seulement dans l'éditeur, donc absent d'un jeu livré. Non corrigé.
 2. **Pas d'éclairage par rebond** pour les plantes et les créatures : accepté. `evo.IndirectLighting 15` montre l'ancien rendu.
 3. **Interface redessinée à chaque image** : conservé. L'option d'Unreal qui ne redessine que les changements (0,65 ms de moins) reste
    éteinte.
-4. **Simulation à côté de l'affichage** ([plan](PLAN_FIL_SIMULATION.md)) : reporté.
+4. **Simulation à côté de l'affichage** ([plan](#parallele)) : reporté.
 
 ## Refaire les mesures
 
-```powershell
-.\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\frames_quick.txt
-.\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\step_cost.txt
-.\Tools\RunGame.ps1 -Offscreen -Script Tools\Scripts\step_samples.txt
-.\Tools\BenchParallel.ps1 -Name essai -Reference Tools\Fixtures\Witness\I34
-.\Tools\ChecksParallel.ps1 -Lanes "actions","fields","hands","gaits","field_effects","coherence"
-```
+Reprendre la même graine, le même pas, la même population, la même caméra et la même résolution.
+Isoler l’essai des autres charges. Distinguer éditeur et jeu empaqueté. Avec Unreal Insights, relever le temps du fil de jeu,
+du rendu et du GPU, les pas par image, la vitesse effective, la moyenne, le 95ᵉ percentile et les pointes.
+Les conditions de `frames_quick.txt` et `step_cost.txt` servent de repères. Vérifier le comportement séparément
+avec les [témoins de simulation](TESTS.md#experiences).
 
-Les temps se mesurent seuls, sans autre programme lourd ; les deux derniers scripts vérifient les résultats, pas les temps.
+<a id="parallele"></a>
+
+## Simulation sur un autre fil · décision reportée
+
+**Ne pas démarrer sans nouvelle décision du propriétaire.** Le gain attendu de ×85 à ×95 est une estimation.
+La priorité reste la fluidité. Un fil permanent copiant l’intégralité du monde à chaque image a été écarté.
+
+La piste étudiée consiste à démarrer le calcul en fin de tick du monde, pendant que l’interface et le moteur travaillent.
+Le prochain lecteur attendrait la fin du pas en cours. Aucun accès concurrent à l’état mutable n’est permis.
+
+1. Isoler le calcul d’un pas. Lire les réglages en amont et différer les notifications dans leur ordre d’émission.
+   Une règle Blueprint active doit permettre le retour au fil principal. Un objectif atteint doit être jugé avant le pas suivant.
+2. Centraliser les accès via `UEvoSimulationSubsystem::Get` et `AEvoPlanet::GetSimulation`. Découper l’en-tête du service
+   lors de cette séparation. Identifier les lectures directes avant de déplacer le calcul.
+3. Attendre la fin du travail avant sauvegarde, changement de monde, collecte mémoire et fermeture. Garder le suivi
+   de caméra indépendant du travail en cours. Ajuster ensuite le budget de calcul par image.
+4. Comparer les mêmes graines et gestes avec et sans exécution parallèle. Vérifier les interruptions, la pause,
+   les pouvoirs, les objectifs, les changements de niveau et les reprises. Contrôler aussi les images lentes.
+   Un premier résultat supérieur à ×80 réels à 144 images/s de moyenne constituerait un jalon mesuré.
+   La cible finale reste ×100 effectif. Évaluer une copie légère des créatures uniquement si les mesures le justifient.

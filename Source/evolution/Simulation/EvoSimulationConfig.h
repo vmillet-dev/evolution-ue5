@@ -763,7 +763,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life manipulation", meta = (ClampMin = "1"))
 	float MutationBoostHalfLife = 60.f;
 
-	// --- Fields of the world (phase 7E, Docs/PHASE_7_MONDE.md) ---
+	// --- Fields of the world (phase 7E, Docs/MONDE.md) ---
 	/** Light, wind, weather, noise, scents, substrate and heat: one value per cell, each at its own whole number of steps. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World fields")
 	FEvoWorldFieldSettings Fields;

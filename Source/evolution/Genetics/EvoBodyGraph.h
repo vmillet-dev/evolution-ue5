@@ -1,6 +1,6 @@
 // Evolution — the body as a heritable graph (phase 7B): what is inherited (FEvoBodyGenome), what develops from it
 // (FEvoDevelopedBody) and the settings of that development (FEvoBodyGraphTuning). Pure types and functions: no world, no
-// random stream, no rendering. Design: Docs/PHASE_7_CORPS.md.
+// random stream, no rendering. Design: Docs/PLANS_DU_CORPS.md.
 
 #pragma once
 
@@ -305,7 +305,7 @@ static_assert(UE_ARRAY_COUNT(((FEvoBodyGenome*)nullptr)->Senses) == EvoCapSenseS
  * How a body graph develops (UEvoGenomeConfig::BodyGraph). Units: girths for lengths, relative force (an adult pair of the
  * default section at the default muscle power = Power), relative load (the default body = 1). Every effect is a correction
  * that is exactly zero for a body the legacy modules describe (adult pairs at the legacy places): such bodies keep the
- * numbers of the legacy formulas (Docs/PHASE_7_CORPS.md).
+ * numbers of the legacy formulas (Docs/PLANS_DU_CORPS.md).
  */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoBodyGraphTuning

@@ -1,4 +1,4 @@
-// Evolution — look of the interface: the "Verre" charter (Docs/INTERFACE.md, section 8) in one asset.
+// Evolution — look of the interface: the "Verre" charter (Docs/INTERFACE.md) in one asset.
 
 #pragma once
 

@@ -1,0 +1,100 @@
+# Se repérer dans le code
+
+Le module [evolution](../Source/evolution) fait tourner le jeu. Ses dépendances sont dans
+[evolution.Build.cs](../Source/evolution/evolution.Build.cs). Le module [evolutionEditor](../Source/evolutionEditor)
+construit le [contenu](CONTENU.md). Les répertoires ci-dessous sont relatifs à `Source/evolution`.
+
+## Simulation
+
+| Besoin | Point d’entrée | Invariant |
+|---|---|---|
+| Avancer la planète | [`UEvoSimulationSubsystem`](../Source/evolution/Simulation/EvoSimulationSubsystem.h), `StepSimulation`, `UEvoSimulationConfig` | Le monde possède le service. Conserver le pas fixe, l’ordre des systèmes et le flux `FRandomStream`. Une cadence plus lente s’exprime en nombre de pas. |
+| Changer une règle animale | `EvoSimulationCreatures.cpp`, `UpdateCreatures`, `FLivingStep` | Placer la règle dans l’étape concernée, de `AgeCreature` à `SettleStep`. Les étapes suivantes voient déjà son effet. |
+| Déplacer un animal | `RelocateCreature`, `SetCreatureLayer`, `StartMove` | Maintenir les effectifs par case et couche. Ne jamais écrire directement dans `Layer`. |
+| Nourrir un animal | `Ecology/EvoFoodResource.h`, `EvaluateFoodAccess` | `GetMeals` mémorise les résultats. Tout nouveau réglage lu par le calcul d’accès doit compter dans `ComputeMealRules`. |
+| Agir sur le milieu | `Environment`, `EvoSimulationClimate.cpp`, `EvoSimulationFields.cpp`, `EvoSimulationLevers.cpp` | Distinguer état du monde, réglage persistant et perception. Un levier neutre doit laisser la trajectoire intacte. |
+| Relater un événement | `EvoSimulationEvents.cpp`, `FEvoLifeRegistry`, `Narrative` | Les observations, statistiques et rapports de sélection ne consomment aucun tirage de la simulation. Les copies d’expérience sont signalées par `SetExperiment`. |
+
+**Parallélisme.** Réserver `EvoParallel::Cells` aux calculs sans tirage aléatoire où chaque case ou animal écrit uniquement ses propres valeurs.
+Ne jamais copier `FEvoCreature` ou `FEvoPhenotype` avec `memcpy`. Le génome, les origines et le corps développé contiennent des références.
+Pour les limites de budget et les mesures, lire [PERFORMANCES.md](PERFORMANCES.md).
+
+## Génétique et corps
+
+- Les noms de `UEvoGenomeConfig` déterminent les emplacements. Passer par `FindGene`, `FindModule` et `Sanitize` pour les données importées.
+  Les distances passent par `FEvoGeneScales`. Conserver les tirages prévus même lorsqu’un verrou de recherche empêche une modification.
+  Les sauvegardes réordonnent les valeurs par identifiant avec `FEvoGenomeRemap`. Contrôler aussi les génomes des niveaux et des pouvoirs,
+  dont les valeurs sont définies par position dans les assets.
+- `ComputePhenotype` transforme le génome en caractères et en plan du corps. Les formules physiologiques passent par les caractères.
+  `EvaluateEnvironment` calcule les effets d’une case. `EvaluatePerformance` ajoute l’alimentation et le bilan énergétique.
+  `EvoBodyGraph` porte la structure.
+  `IsViable` distingue un échec du développement d’un décès dans la population. Vérifier la cohérence des coûts, avantages et descriptions.
+- Les mises à niveau passent par `UEvoSimulationConfig::UpgradeRules`, `UEvoResearchTree::Upgrade` et `EvoCharterDefaults`.
+  Préserver la provenance des paires et l’historique des lignées. Le calcul des niches tient compte des couches accessibles.
+- Voir [le corps et le mouvement](PLANS_DU_CORPS.md), [le milieu et la perception](MONDE.md)
+  et [le protocole de comparaison](TESTS.md#experiences).
+
+## Affichage
+
+`FEvoHexGrid` fournit la grille. Pour poser un objet, échantillonner le relief rendu avec
+`AEvoPlanet::GetSurfaceRadius` ou `GetGroundOrWaterRadius`. L’altitude de la case seule ne suffit pas. `AEvoSkyEnvironment` pilote le jour, le ciel et `MPC_Planet`.
+Les cartes suivent l’ordre de `GetHeatmapLayers`. Préserver les indices déjà utilisés.
+
+`UEvoCreatureRendererComponent` lit les ensembles visuels des archétypes. `EvoSkeleton::Build` place les pièces,
+`FEvoSkeletonLook` décrit les mouvements et `M_CreatureSkin` adoucit les raccords.
+Créer les instances via `UEvoInstancedMeshComponent::Make`. Répartir les envois périodiques au GPU sur plusieurs images
+et n’envoyer que les changements. Les effets visuels lisent les actions de la simulation sans modifier la partie.
+
+## Parties, planètes et voyages
+
+- `UEvoSaveSubsystem` capture et restaure `FEvoSimulationSnapshot`. La version écrite vaut 19 à la révision examinée.
+  Les références de gènes, modules, aliments et archétypes doivent survivre à un changement d’ordre. Examiner aussi les génomes archivés.
+- `UEvoPlanetSubsystem::Keep` prend une copie sur le fil du jeu. `EvoStore` écrit un fichier distinct par moment.
+  La liste existe en deux exemplaires. Conserver le dernier état valide en cas de panne. Les anciens emplacements servent à l’import.
+- Une planète garde au plus huit moments, dont trois automatiques qui tournent. Les plus légers partent d’abord, jamais le dernier
+  ni le monde « d’avant » une transformation. Tant que le temps est arrêté ou que plus rien ne vit, le monde gardé de nouveau remplace
+  le précédent, jamais un jour plus ancien. Disque plein : les plus anciens moments automatiques laissent leur place si cela suffit,
+  sinon aucun ne part et une carte le dit. Une planète supprimée reste trente jours dans la corbeille.
+- `UEvoPlanetPreview` produit les aperçus. `AEvoMenuGameMode` pilote le décor du menu.
+  Un décor ne doit ni progresser, ni écrire des records, ni remplacer une sauvegarde. Séparer les records de défis des parties libres.
+- `UEvoSaveSubsystem::SaveBefore` garde l’état précédent. `StartSwap` et `FinishSwap` encadrent l’échange.
+  Pour vérifier une reprise, voir [les règles d’isolation](TESTS.md).
+
+<a id="musee"></a>
+
+### Musée entre parties — conception prévue
+
+Cette extension relève de la [feuille de route](../ROADMAP.md#travail). La restauration d’une partie et la conservation
+des découvertes ont des durées de vie différentes. Une suppression de planète doit laisser ses découvertes accessibles.
+
+| Objet | Identité et données à conserver |
+|---|---|
+| Monde | `Setup.GameId`, niveau, graine, mode, modèle, empreinte et grille. Deux parties de même graine sont distinctes. |
+| Espèce | Monde, identifiant local, fondation et branche, parenté, dates et noms. |
+| Spécimen | Espèce, individu, parents, génération, date, case, cause, génome et phénotype figés, graine d’apparence et version du format. |
+| Événement | Monde, branche, occurrence, pas, type, sujet, lieu, espèces et mesures utiles. |
+
+- Capturer l’événement avant élagage des registres. Pour le dernier représentant, vérifier les décès groupés.
+  `RememberDeath` lit un effectif actualisé périodiquement. Vérifier le cas d’une extinction entre deux mises à jour.
+  Conserver les liens de naissance et de décès, les génomes des vivants, des spécimens
+  et des ancêtres d’une innovation. Borner le journal ordinaire en préservant les faits majeurs.
+- Importer deux fois le même lot doit donner les mêmes clés et les mêmes effectifs. Un retour en arrière réemploie le
+  préfixe commun. Si la suite diverge, distinguer les branches, même si les identifiants locaux sont réutilisés.
+- Prévoir deux emplacements alternés avec numéro de génération, contrôle de lecture et reprise des lots non confirmés.
+  Préserver la dernière copie valide et les données trop récentes. L’échec d’archivage doit laisser la partie jouable.
+- Le codex doit retrouver un fossile sans interroger le monde actif. Afficher son corps figé ou un substitut 3D
+  si une définition manque. Vérifier la réouverture, les doublons, les dispositions inversées et l’écriture interrompue.
+
+## Interface et commandes du joueur
+
+| Sujet | Responsabilité |
+|---|---|
+| HUD et panneaux | `UEvoHUDWidget` gère le panneau actif, `OpenPage`, le retour et le placement de certaines pièces. `BlocksPlanetAt` protège les clics. `ReadTip` alimente les explications. |
+| Pages | `UEvoPageWidget` et les arbres `WBP_*`. Échap ou `BackButton` revient d’un niveau. `CloseButton` retourne au monde. Les boutons numérotés passent encore par `Named<T>`. |
+| Saisie | `EvoKeys` fournit les libellés de touches. Éviter les touches écrites dans les textes. `UEvoOptions` gère les réglages. La vraie pause laisse passer `IA_Cancel`. Espace arrête uniquement la simulation. |
+| Outils | `UEvoToolTrayWidget` lit `Shelf` et `Order`. `UEvoPowerAction::GetSettings` expose les réglages. `DescribeStakes` explique les conséquences. `UEvoAimWidget` projette via `FEvoProjector`. |
+| Animaux et lieux | `UEvoCensusSubsystem` fournit les nombres. `EvoTell` décrit les lieux sans montrer de numéro de case. `EvoTraitWords` traduit chaque nouveau caractère. `EvoNames` ne doit pas consommer le hasard de la simulation. |
+| Portraits et cartes | `UEvoPortraitSubsystem` photographie dans une scène d’aperçu. Renouveler les demandes d’image à chaque actualisation. `FEvoGlobePainter` peint la carte de `UEvoMiniPlanetWidget`. Pour les sommets Slate, utiliser `GenericWhiteBox` et `ToFColor(true)`. |
+| Livre et nouvelles | `UEvoNewsSubsystem::Write` formule les nouveaux événements. `UEvoBookWidget` réunit recherche, chronique, collection et planète. `UEvoTimeline` trace les événements. |
+
+Pour retrouver un écran et son widget, voir [le guide de l’interface](INTERFACE.md).

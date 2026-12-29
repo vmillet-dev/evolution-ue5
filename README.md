@@ -7,6 +7,8 @@ se séparent en nouvelles espèces, chassent ou se font chasser.
 
 > Prototype réalisé avec Unreal Engine 5.9.
 
+[Installer et lancer](#lancer) · [Commandes du joueur](#commandes) · [Documentation du projet](#documentation) · [Travail en cours](ROADMAP.md)
+
 ## Commencer une partie
 
 Dans **Nouvelle planète**, choisissez un monde de départ (mer intérieure, grandes plaines, archipel, calotte ou océan),
@@ -332,6 +334,8 @@ Tout se règle dans l'éditeur, dans `Content/` :
 - **Flore** : `Data/DA_Flora` (maillages, biomes, densités) ; **faune décorative** : composant
   *Ambient Life* de `Blueprints/BP_Planet`.
 
+<a id="lancer"></a>
+
 ## Lancer le jeu
 
 Ouvrez `evolution.uproject` avec Unreal Engine 5.9 puis cliquez sur *Play* (la carte du jeu est
@@ -345,6 +349,26 @@ Depuis la racine du projet, en PowerShell et avec l’éditeur fermé :
 .\Tools\RunGame.ps1 -Map /Game/Maps/L_MainMenu
 ```
 
-Les panneaux et le parcours de vérification sont détaillés dans l’[inventaire de l’interface](Docs/UI/Inventaire.md).
-
 Les créatures, plantes et effets sont des modèles provisoires, faits pour être remplacés.
+
+<a id="documentation"></a>
+
+## Documentation du projet
+
+Pour reprendre le développement, commencer par **[la feuille de route](ROADMAP.md)**.
+Elle indique le travail en cours, les questions ouvertes et les décisions qui précisent la [vision du jeu](Docs/VISION.md).
+
+| Je veux… | Point de départ |
+|---|---|
+| Trouver le code d’un système ou comprendre une sauvegarde | [Architecture](Docs/ARCHITECTURE.md) |
+| Comprendre l’hérédité, la forme ou les gestes d’un animal | [Du génome au mouvement](Docs/PLANS_DU_CORPS.md) |
+| Comprendre le climat, la chaleur ou les sens | [Milieu et perception](Docs/MONDE.md) |
+| Retrouver un écran, son widget ou une capture | [Interface](Docs/INTERFACE.md) |
+| Modifier une ressource ou traduire un texte | [Contenu](Docs/CONTENU.md) · [Animaux dans Blender](Docs/Art/CREATURES.md) · [Flore](Docs/Art/FLORE.md) |
+| Vérifier une modification ou mesurer son coût | [Tests](Docs/TESTS.md) · [Performances](Docs/PERFORMANCES.md) |
+| Retrouver une commande de développement | [Répertoire des commandes internes](Docs/COMMANDES.md) |
+| Examiner un risque ou une recommandation | [Audit de code](Docs/AUDIT.md#index) |
+| Configurer le travail d’un agent | [Consignes du dépôt](CLAUDE.md) |
+
+Mettre à jour le guide du sujet quand une règle change. Les commits et les rapports de vérification conservent
+l’historique. Une session, une phase ou une livraison ne justifie pas à elle seule un nouveau document.

@@ -1,4 +1,4 @@
-// Evolution — Widget Blueprints of the full pages of the interface: sheets, book, menus, great moments (Docs/INTERFACE.md, section 12).
+// Evolution — Widget Blueprints of the full pages of the interface: sheets, book, menus, great moments (Docs/INTERFACE.md).
 
 #include "EvoPagePieces.h"
 

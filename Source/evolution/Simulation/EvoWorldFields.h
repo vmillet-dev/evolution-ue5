@@ -1,4 +1,4 @@
-// Evolution — fields of the world (phase 7E, Docs/PHASE_7_MONDE.md): light, wind, weather, noise, scents, substrate and heat,
+// Evolution — fields of the world (phase 7E, Docs/MONDE.md): light, wind, weather, noise, scents, substrate and heat,
 // one value per cell (or per cell and habitat layer), each at its own whole number of steps. Settings, saved state, and the
 // pure kernels (wind, fronts, transport) that the simulation subsystem calls from EvoSimulationFields.cpp.
 
@@ -468,7 +468,7 @@ struct EVOLUTION_API FEvoHeatSettings
 };
 
 /**
- * Inherited regulation of the body's heat (phase 7E-2, Docs/PHASE_7_MONDE.md): r = the Regulation trait, 0 (ectotherm) to 1
+ * Inherited regulation of the body's heat (phase 7E-2, Docs/MONDE.md): r = the Regulation trait, 0 (ectotherm) to 1
  * (endotherm). f = cold felt below the comfort range of the Temperature factor, h = heat felt above it, both 0..1 over their span,
  * after the shelter of the cell. One response per body and cell, shared by the metabolism, the moves, the meals, the factor
  * stress (EvaluateEnvironment, GetFactorFit) and the heat the body gives off:

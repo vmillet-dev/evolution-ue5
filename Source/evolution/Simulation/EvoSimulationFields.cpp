@@ -1,4 +1,4 @@
-// Evolution — fields of the world (phase 7E, Docs/PHASE_7_MONDE.md): when each field is computed, what feeds it, how it is
+// Evolution — fields of the world (phase 7E, Docs/MONDE.md): when each field is computed, what feeds it, how it is
 // saved and restored, and what the living read of them (phase 7E-2: seasons, wind, weather, ground, regulation of the heat).
 
 #include "Simulation/EvoSimulationSubsystem.h"

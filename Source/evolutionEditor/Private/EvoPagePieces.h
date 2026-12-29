@@ -1,4 +1,4 @@
-// Evolution — pieces shared by the full pages of the interface: backdrop, tabs, way back, texts that shrink (Docs/INTERFACE.md, section 12).
+// Evolution — pieces shared by the full pages of the interface: backdrop, tabs, way back, texts that shrink (Docs/INTERFACE.md).
 
 #pragma once
 
