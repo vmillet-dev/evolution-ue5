@@ -147,7 +147,8 @@ private:
 	void WriteIndex();
 	void Repair();
 	void Thin(FEvoPlanetEntry& Planet);
-	bool MakeRoom();
+	/** Moments kept by themselves leave for that one, the oldest first. False: they would not be enough, and all of them stay. */
+	bool MakeRoom(const FJob& Job);
 	FEvoPlanetEntry& EntryOf(const FEvoMomentCard& Card);
 	FEvoPlanetEntry* FindMutable(uint32 Id) { return Index.Planets.FindByPredicate([Id](const FEvoPlanetEntry& P) { return P.Id == Id; }); }
 	int32 NextNumber(uint32 Planet);

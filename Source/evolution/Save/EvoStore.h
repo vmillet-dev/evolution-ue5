@@ -61,6 +61,9 @@ namespace EvoStore
 	/** False: neither copy is good (or none exists). */
 	EVOLUTION_API bool ReadTwin(const FString& Stem, uint32& Serial, TArray<uint8>& Out);
 
+	/** Room for that many bytes, and what is left to the rest of the computer. Below zero: what is about to be removed gives back more than what is written. */
+	EVOLUTION_API bool HasRoom(const FString& Path, int64 Bytes);
+
 	EVOLUTION_API bool IsInside(const FString& Root, const FString& Path);
 	EVOLUTION_API uint32 Print(TConstArrayView<uint8> Bytes, uint32 From = 0);
 

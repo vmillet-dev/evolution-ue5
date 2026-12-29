@@ -649,7 +649,7 @@ void UEvoPlanetSubsystem::Finish(FJob& Job)
 	if (!Job.Result)
 	{
 		// No room left: what was kept by itself gives its place, once.
-		if (Job.Result.bFull && !Job.bAgain && MakeRoom()) { Job.bAgain = true; Keeping = EEvoKeeping::Writing; return; }
+		if (Job.Result.bFull && !Job.bAgain && MakeRoom(Job)) { Job.bAgain = true; Keeping = EEvoKeeping::Writing; return; }
 		Held.Remove(Job.Save);
 		Keeping = EEvoKeeping::Refused;
 		// Whoever asks for a moment is told on the spot; those that keep themselves are told once.
@@ -686,8 +686,11 @@ void UEvoPlanetSubsystem::WriteIndex()
 	Disk->Launch(TEXT("EvoIndex"), [Bytes = EvoPack::Pack(Index), Leaving = Index.ToRemove, Folder = Root, Last = Serial]()
 	{
 		// The list first, the files after: a game that stops in between still knows what must leave.
-		if (!EvoStore::WriteTwin(Folder, Folder / TEXT("index"), *Last, Bytes)) { return; }
+		const EvoStore::FResult Listed = EvoStore::WriteTwin(Folder, Folder / TEXT("index"), *Last, Bytes);
+		if (!Listed && !Listed.bFull) { return; }
 		for (const FString& One : Leaving) { EvoStore::Remove(Folder, Folder / One); }
+		// No room even for the list: what has just left makes some. Until it is written, the former one names files that are gone, and Repair forgets them.
+		if (!Listed) { EvoStore::WriteTwin(Folder, Folder / TEXT("index"), *Last, Bytes); }
 	}, UE::Tasks::ETaskPriority::BackgroundNormal);
 }
 
@@ -733,18 +736,27 @@ void UEvoPlanetSubsystem::Thin(FEvoPlanetEntry& Planet)
 	}
 }
 
-bool UEvoPlanetSubsystem::MakeRoom()
+bool UEvoPlanetSubsystem::MakeRoom(const FJob& Job)
 {
-	// The oldest moment kept by itself, of any planet, as long as another one remains there.
-	FEvoPlanetEntry* From = nullptr;
-	int32 Which = INDEX_NONE;
-	for (FEvoPlanetEntry& P : Index.Planets)
+	// The oldest moments kept by themselves, of any planet, as long as another one remains there: as many as it takes, or none. Nothing is lost for a moment that would be refused all the same.
+	struct FOld { uint32 Planet; int32 Number; int64 Bytes; FDateTime SavedAt; };
+	TArray<FOld> Old;
+	for (const FEvoPlanetEntry& P : Index.Planets)
 	{
-		for (int32 I = 0; I < P.Moments.Num() - 1; ++I) { if (P.Moments[I].Weight <= 1 && (!From || P.Moments[I].SavedAt < From->Moments[Which].SavedAt)) { From = &P; Which = I; } }
+		for (int32 I = 0; I < P.Moments.Num() - 1; ++I) { if (const FEvoMomentCard& M = P.Moments[I]; M.Weight <= 1) { Old.Add({ P.Id, M.Number, M.Bytes, M.SavedAt }); } }
 	}
-	if (!From) { return false; }
-	Retire(From->Id, From->Moments[Which].Number);
-	From->Moments.RemoveAt(Which);
+	Old.StableSort([](const FOld& A, const FOld& B) { return A.SavedAt < B.SavedAt; });
+	int32 Num = 0;
+	for (int64 Needed = Job.Card.Bytes; Num == 0 || !EvoStore::HasRoom(Job.Path, Needed); ++Num)
+	{
+		if (Num == Old.Num()) { return false; }
+		Needed -= Old[Num].Bytes;
+	}
+	for (int32 I = 0; I < Num; ++I)
+	{
+		Retire(Old[I].Planet, Old[I].Number);
+		FindMutable(Old[I].Planet)->Moments.RemoveAll([&](const FEvoMomentCard& M) { return M.Number == Old[I].Number; });
+	}
 	WriteIndex();
 	return true;
 }

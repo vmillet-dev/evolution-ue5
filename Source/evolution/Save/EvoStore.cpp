@@ -34,13 +34,6 @@ namespace EvoStoreInside
 		if (What == EEvoDiskFault::Full) { Out.bFull = true; }
 		return What != EEvoDiskFault::None;
 	}
-
-	static bool HasRoom(const FString& Path, int64 Bytes)
-	{
-		uint64 Total = 0, Free = 0;
-		// Unknown: let the writing itself say it.
-		return !FPlatformMisc::GetDiskTotalAndFreeSpace(FPaths::ConvertRelativePathToFull(FPaths::GetPath(Path)), Total, Free) || Total == 0 || Free > uint64(Bytes) + Spare;
-	}
 }
 
 using namespace EvoStoreInside;
@@ -49,6 +42,13 @@ bool EvoStore::IsDead() { return bDead; }
 void EvoStore::Revive() { bDead = false; }
 
 uint32 EvoStore::Print(TConstArrayView<uint8> Bytes, uint32 From) { return FCrc::MemCrc32(Bytes.GetData(), Bytes.Num(), From); }
+
+bool EvoStore::HasRoom(const FString& Path, int64 Bytes)
+{
+	uint64 Total = 0, Free = 0;
+	// Unknown: let the writing itself say it.
+	return !FPlatformMisc::GetDiskTotalAndFreeSpace(FPaths::ConvertRelativePathToFull(FPaths::GetPath(Path)), Total, Free) || Total == 0 || int64(Free) > Bytes + int64(Spare);
+}
 
 bool EvoStore::IsInside(const FString& Root, const FString& Path)
 {
