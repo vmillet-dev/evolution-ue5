@@ -23,10 +23,14 @@
 
 #define LOCTEXT_NAMESPACE "EvoTray"
 
-namespace
+/** Settings held by the tray itself. Under a name of their own: files compiled together see what stands at the top of one another, and a parameter called Radius would stop everything. */
+namespace EvoTraySettings
 {
 	const FName Radius(TEXT("Radius")), Force(TEXT("Force")), Edge(TEXT("Edge")), ZoneRadius(TEXT("ZoneRadius"));
+}
 
+namespace
+{
 	ESlateVisibility Shows(bool bShown, ESlateVisibility How = ESlateVisibility::SelfHitTestInvisible) { return bShown ? How : ESlateVisibility::Collapsed; }
 
 	FText Cells(float Value)
@@ -183,7 +187,7 @@ TArray<UEvoToolTrayWidget::FControl> UEvoToolTrayWidget::MakeControls(UEvoPowerD
 	auto Add = [&Out](const FEvoToolSetting& Setting, FName Command) { FControl& Control = Out.AddDefaulted_GetRef(); Control.Setting = Setting; Control.Command = Command; };
 	if (GetLabZone(Tool))
 	{
-		Add({ LOCTEXT("SizeName", "Size"), Cells(Tool.RadiusCells), Tool.RadiusCells, 1.f, 6.f, 1.f, 240.f }, ZoneRadius);
+		Add({ LOCTEXT("SizeName", "Size"), Cells(Tool.RadiusCells), Tool.RadiusCells, 1.f, 6.f, 1.f, 240.f }, EvoTraySettings::ZoneRadius);
 		return Out;
 	}
 	for (UEvoPowerAction* Action : Tool.Actions)
@@ -202,13 +206,13 @@ TArray<UEvoToolTrayWidget::FControl> UEvoToolTrayWidget::MakeControls(UEvoPowerD
 	if (Tool.UsesSharedBrush())
 	{
 		const FEvoBrush Brush = Powers->GetBrush(&Tool);
-		Add({ LOCTEXT("SizeName", "Size"), Cells(Brush.Radius), Brush.Radius, 0.f, 12.f, 1.f, 200.f }, Radius);
+		Add({ LOCTEXT("SizeName", "Size"), Cells(Brush.Radius), Brush.Radius, 0.f, 12.f, 1.f, 200.f }, EvoTraySettings::Radius);
 		if (Tool.HasBrushForce())
 		{
 			Add({ LOCTEXT("ForceName", "Strength"), Brush.Strength < 0.7f ? LOCTEXT("ForceLight", "light") : Brush.Strength < 1.4f ? LOCTEXT("ForceNormal", "normal")
-				: Brush.Strength < 2.2f ? LOCTEXT("ForceStrong", "marked") : LOCTEXT("ForceVery", "very strong"), Brush.Strength, 0.25f, 3.f, 0.25f, 200.f }, Force);
+				: Brush.Strength < 2.2f ? LOCTEXT("ForceStrong", "marked") : LOCTEXT("ForceVery", "very strong"), Brush.Strength, 0.25f, 3.f, 0.25f, 200.f }, EvoTraySettings::Force);
 			Add({ LOCTEXT("EdgeName", "Edge"), Brush.Softness < 0.25f ? LOCTEXT("EdgeSharp", "sharp") : Brush.Softness < 0.75f ? LOCTEXT("EdgeSoft", "soft") : LOCTEXT("EdgeVery", "very soft"),
-				Brush.Softness, 0.f, 1.f, 0.1f, 170.f }, Edge);
+				Brush.Softness, 0.f, 1.f, 0.1f, 170.f }, EvoTraySettings::Edge);
 		}
 	}
 	return Out;
@@ -417,7 +421,7 @@ void UEvoToolTrayWidget::HandleChanged(int32 Index, float Value)
 		Control.Action->ChangeSetting(Powers, Control.Local, Value);
 		Powers->TouchSettings();
 	}
-	else if (Control.Command == ZoneRadius)
+	else if (Control.Command == EvoTraySettings::ZoneRadius)
 	{
 		// The world's own copy of the tool, never the asset.
 		Tool->RadiusCells = Value;
@@ -426,9 +430,9 @@ void UEvoToolTrayWidget::HandleChanged(int32 Index, float Value)
 	else
 	{
 		FEvoBrush Brush = Powers->GetSharedBrush(Tool);
-		if (Control.Command == Radius) { Brush.Radius = Value; }
-		else if (Control.Command == Force) { Brush.Strength = Value; }
-		else if (Control.Command == Edge) { Brush.Softness = Value; }
+		if (Control.Command == EvoTraySettings::Radius) { Brush.Radius = Value; }
+		else if (Control.Command == EvoTraySettings::Force) { Brush.Strength = Value; }
+		else if (Control.Command == EvoTraySettings::Edge) { Brush.Softness = Value; }
 		Powers->SetBrush(Brush);
 	}
 	RefreshNow();
