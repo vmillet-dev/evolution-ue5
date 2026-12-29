@@ -13,13 +13,12 @@
 #include "Internationalization/Internationalization.h"
 #include "Internationalization/Culture.h"
 #include "UI/EvoPlanetsPageWidget.h"
-#include "UI/EvoUIStyle.h"
 #include "Misc/App.h"
 
 void UEvoGameInstance::Init()
 {
 	Super::Init();
-	UIStyle = &UEvoUIStyle::Get();
+	for (UObject* Asset : UEvoProjectSettings::Get().LoadDefaults()) { DefaultAssets.Add(Asset); }
 	UEvoOptions::Get().Start();
 }
 

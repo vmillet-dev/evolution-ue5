@@ -85,9 +85,9 @@ public:
 private:
 	void OpenPlanetMap();
 
-	/** Loaded once: every widget reads it. */
+	/** Default assets of the project settings (style, lenses, rules, levels), held for the whole session. */
 	UPROPERTY(Transient)
-	TObjectPtr<const class UEvoUIStyle> UIStyle;
+	TArray<TObjectPtr<UObject>> DefaultAssets;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoLevelDefinition> PendingLevel;

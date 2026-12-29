@@ -78,6 +78,10 @@ public:
 	/** True when a dev script drives the game (-EvoScript=): it plays on its own save slots, never on the player's. */
 	static bool IsScriptedRun();
 
+	/** Loads every default asset named above. The settings only know paths: whoever asks holds them, or they are collected and loaded again in the
+	 *  middle of a game (UEvoGameInstance holds them for the whole session). */
+	TArray<UObject*> LoadDefaults() const;
+
 	UEvoSimulationConfig* LoadSimulationConfig() const;
 	UEvoGenomeConfig* LoadGenomeConfig() const;
 	UEvoBiomeSet* LoadBiomeSet() const;

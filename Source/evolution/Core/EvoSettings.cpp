@@ -4,6 +4,8 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Core/EvoTypes.h"
+#include "Objectives/EvoLevelDefinition.h"
 #include "Misc/CommandLine.h"
 #include "Planet/EvoLensSet.h"
 #include "UI/EvoUIStyle.h"
@@ -22,6 +24,18 @@ bool UEvoProjectSettings::IsScriptedRun()
 {
 	static const bool bScripted = FString(FCommandLine::Get()).Contains(TEXT("EvoScript="));
 	return bScripted;
+}
+
+TArray<UObject*> UEvoProjectSettings::LoadDefaults() const
+{
+	TArray<UObject*> Out = { SimulationConfig.LoadSynchronous(), GenomeConfig.LoadSynchronous(), BiomeSet.LoadSynchronous(), DefaultLevel.LoadSynchronous(),
+		MenuBackgroundLevel.LoadSynchronous(), UIStyle.LoadSynchronous(), Lenses.LoadSynchronous(), LoadingClass.LoadSynchronous() };
+	for (const TSoftObjectPtr<UEvoLevelDefinition>& Challenge : Challenges) { Out.Add(Challenge.LoadSynchronous()); }
+	if (const int32 Lost = Out.RemoveAll([](const UObject* Asset) { return Asset == nullptr; }))
+	{
+		UE_LOG(LogEvolution, Error, TEXT("%d default assets of Project Settings > Game > Evolution cannot be loaded"), Lost);
+	}
+	return Out;
 }
 
 UEvoSimulationConfig* UEvoProjectSettings::LoadSimulationConfig() const
