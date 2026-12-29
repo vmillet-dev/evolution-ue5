@@ -270,7 +270,7 @@ void FEvoContentBuilder::BuildMeshes()
 		Mesh.AddCone(FVector3f::ZeroVector, 100.f, 50.f, 7, White);
 		CreateStaticMesh(TEXT("/Game/Meshes/SM_Cone"), Mesh);
 	}
-	// Flora and clouds: generated from the recipes of DA_FloraRecipes (/Game/Art: never deleted by -Force, created with the
+	// Flora and clouds: generated from the recipes of DA_FloraRecipes (/Game/Art, created with the
 	// project's defaults). Edit a recipe and press its Generate Meshes button, or regenerate this category.
 	{
 		const FString RecipesPath = TEXT("/Game/Art/DA_FloraRecipes");
@@ -363,6 +363,6 @@ void FEvoContentBuilder::BuildMeshes()
 	{
 		const UEvoCreatureArt* Art = UEvoCreatureArt::Get(false);
 		TArray<FString> Log;
-		UEvoCreatureArt::Import(Art ? Art->Folder : FString(TEXT("Tools/Art/Creatures")), bForce, false, Log);
+		UEvoCreatureArt::Import(Art ? Art->Folder : FString(TEXT("Tools/Art/Creatures")), false, false, Log);
 	}
 }

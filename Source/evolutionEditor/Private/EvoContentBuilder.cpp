@@ -32,7 +32,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogEvoBuilder, Log, All);
 // Inspection
 
 /** Every widget of the designer trees with what differs from its class, as text: two dumps compared tell whether a Widget Blueprint was
- *  edited by hand since it was generated, before a "-Force -Only=Widgets" recreates the folder. */
+ *  edited by hand between the two. */
 static void DumpWidgetTrees(const FString& File)
 {
 	FString Out;
@@ -93,7 +93,11 @@ int32 UEvoBuildContentCommandlet::Main(const FString& Params)
 	TMap<FString, FString> ParamsMap;
 	ParseCommandLine(*Params, Tokens, Switches, ParamsMap);
 
-	const bool bForce = Switches.Contains(TEXT("Force")) || Switches.Contains(TEXT("force"));
+	if (Switches.ContainsByPredicate([](const FString& Switch) { return Switch.Equals(TEXT("Force"), ESearchCase::IgnoreCase); }))
+	{
+		UE_LOG(LogEvoBuilder, Error, TEXT("-Force used to delete whole folders of assets and no longer exists. Delete the assets to make again in the Content Browser, then run this command without it."));
+		return 1;
+	}
 	TSet<FString> Only;
 	if (const FString* OnlyValue = ParamsMap.Find(TEXT("Only")))
 	{
@@ -130,16 +134,15 @@ int32 UEvoBuildContentCommandlet::Main(const FString& Params)
 		return FEvoEvolutionValidator::Run();
 	}
 
-	FEvoContentBuilder Builder(bForce, Only);
+	FEvoContentBuilder Builder(Only);
 	return Builder.Run();
 }
 
 // ------------------------------------------------------------------------------------------------
 // Builder core
 
-FEvoContentBuilder::FEvoContentBuilder(bool bInForce, const TSet<FString>& InOnly)
-	: bForce(bInForce)
-	, Only(InOnly)
+FEvoContentBuilder::FEvoContentBuilder(const TSet<FString>& InOnly)
+	: Only(InOnly)
 {
 }
 
@@ -148,33 +151,10 @@ bool FEvoContentBuilder::ShouldBuild(const TCHAR* Category) const
 	return Only.Num() == 0 || Only.Contains(Category);
 }
 
-void FEvoContentBuilder::DeleteGeneratedFolder(const TCHAR* Category, const TCHAR* Folder) const
-{
-	if (!bForce || !ShouldBuild(Category))
-	{
-		return;
-	}
-	const FString Directory = FPaths::ProjectContentDir() / Folder;
-	if (IFileManager::Get().DirectoryExists(*Directory))
-	{
-		UE_LOG(LogEvoBuilder, Display, TEXT("Force: deleting %s"), *Directory);
-		IFileManager::Get().DeleteDirectory(*Directory, false, true);
-	}
-}
-
 int32 FEvoContentBuilder::Run()
 {
-	UE_LOG(LogEvoBuilder, Display, TEXT("Evolution content builder (force=%d)"), bForce ? 1 : 0);
-
-	// Delete before anything is loaded, so regenerated assets never collide with loaded ones.
-	DeleteGeneratedFolder(TEXT("Meshes"), TEXT("Meshes"));
-	DeleteGeneratedFolder(TEXT("Textures"), TEXT("UI/Icons"));
-	DeleteGeneratedFolder(TEXT("Materials"), TEXT("Materials"));
-	DeleteGeneratedFolder(TEXT("Effects"), TEXT("VFX"));
-	DeleteGeneratedFolder(TEXT("Data"), TEXT("Data"));
-	DeleteGeneratedFolder(TEXT("Widgets"), TEXT("UI/Widgets"));
-	DeleteGeneratedFolder(TEXT("Blueprints"), TEXT("Blueprints"));
-	DeleteGeneratedFolder(TEXT("Maps"), TEXT("Maps"));
+	UE_LOG(LogEvoBuilder, Display, TEXT("Evolution content builder: missing assets only"));
+	Errors = Missing = 0;
 
 	if (ShouldBuild(TEXT("Meshes")))		{ BuildMeshes(); }
 	if (ShouldBuild(TEXT("Textures")))		{ BuildTextures(); }
@@ -183,17 +163,17 @@ int32 FEvoContentBuilder::Run()
 	if (ShouldBuild(TEXT("Effects")))		{ BuildEffects(); }
 	if (ShouldBuild(TEXT("Data")))			{ BuildData(); }
 	if (ShouldBuild(TEXT("Charters")))		{ BuildCharters(); }
-	if (ShouldBuild(TEXT("Creatures")))		{ BuildCreatureArt(bForce); }
+	if (ShouldBuild(TEXT("Creatures")))		{ BuildCreatureArt(); }
 	if (ShouldBuild(TEXT("Widgets")))		{ BuildWidgets(); }
 	if (ShouldBuild(TEXT("Blueprints")))	{ BuildBlueprints(); }
 	if (ShouldBuild(TEXT("Maps")))			{ BuildMaps(); }
 	if (ShouldBuild(TEXT("Settings")))		{ BuildSettings(); }
 
-	UE_LOG(LogEvoBuilder, Display, TEXT("Evolution content builder finished with %d error(s)"), Errors);
+	UE_LOG(LogEvoBuilder, Display, TEXT("Evolution content builder finished with %d error(s) and %d missing piece(s)"), Errors, Missing);
 	return Errors == 0 && Missing == 0 ? 0 : 1;
 }
 
-void FEvoContentBuilder::BuildCreatureArt(bool bRewriteMeshes)
+void FEvoContentBuilder::BuildCreatureArt()
 {
 	UEvoCreatureArt* Art = UEvoCreatureArt::Get(true);
 	if (!Art)
@@ -202,7 +182,7 @@ void FEvoContentBuilder::BuildCreatureArt(bool bRewriteMeshes)
 		return;
 	}
 	Art->LastImport.Reset();
-	if (!UEvoCreatureArt::Import(Art->Folder, bRewriteMeshes, Art->bAssignToVisualSets, Art->LastImport))
+	if (!UEvoCreatureArt::Import(Art->Folder, false, Art->bAssignToVisualSets, Art->LastImport))
 	{
 		UE_LOG(LogEvoBuilder, Warning, TEXT("Creature art: no manifest in %s (creature pieces stay procedural)"), *Art->Folder);
 	}
@@ -216,7 +196,7 @@ FString FEvoContentBuilder::AssetName(const FString& PackagePath)
 
 bool FEvoContentBuilder::AssetExists(const FString& PackagePath)
 {
-	// Check the disk directly: the package cache may still list files deleted by -Force.
+	// The disk itself: the package cache may still list a file that has just been deleted.
 	return FPaths::FileExists(FPackageName::LongPackageNameToFilename(PackagePath, FPackageName::GetAssetPackageExtension()))
 		|| FPaths::FileExists(FPackageName::LongPackageNameToFilename(PackagePath, FPackageName::GetMapPackageExtension()));
 }
@@ -232,11 +212,13 @@ UClass* FEvoContentBuilder::LoadBlueprintClass(const FString& PackagePath)
 	return Class;
 }
 
-void FEvoContentBuilder::SaveAsset(UObject* Asset)
+bool FEvoContentBuilder::SaveAsset(UObject* Asset)
 {
 	if (!Asset)
 	{
-		return;
+		++Errors;
+		UE_LOG(LogEvoBuilder, Error, TEXT("Nothing to save: an asset could not be made"));
+		return false;
 	}
 	UPackage* Package = Asset->GetPackage();
 	Package->MarkPackageDirty();
@@ -248,8 +230,14 @@ void FEvoContentBuilder::SaveAsset(UObject* Asset)
 	FSavePackageArgs SaveArgs;
 	SaveArgs.TopLevelFlags = RF_Public | RF_Standalone;
 	SaveArgs.SaveFlags = SAVE_NoError;
-	const bool bSaved = UPackage::SavePackage(Package, Asset, *Filename, SaveArgs);
-	UE_LOG(LogEvoBuilder, Display, TEXT("%s %s"), bSaved ? TEXT("Saved") : TEXT("FAILED to save"), *Package->GetName());
+	if (!UPackage::SavePackage(Package, Asset, *Filename, SaveArgs))
+	{
+		++Errors;
+		UE_LOG(LogEvoBuilder, Error, TEXT("%s could not be saved to %s"), *Package->GetName(), *IFileManager::Get().ConvertToAbsolutePathForExternalAppForWrite(*Filename));
+		return false;
+	}
+	UE_LOG(LogEvoBuilder, Display, TEXT("Saved %s"), *Package->GetName());
+	return true;
 }
 
 // ------------------------------------------------------------------------------------------------

@@ -1,7 +1,7 @@
-# Generates the project assets (meshes, icons, materials, data, widgets, blueprints, maps).
-# Existing assets are kept unless -Force is given. Examples:
+# Creates the assets that are missing (meshes, icons, materials, data, widgets, blueprints, maps). An existing asset is never touched:
+# to have one made again, delete it in the Content Browser first. Examples:
 #   .\Tools\BuildContent.ps1
-#   .\Tools\BuildContent.ps1 "-Force -Only=Materials,Widgets"
+#   .\Tools\BuildContent.ps1 "-Only=Materials,Widgets"
 #   .\Tools\BuildContent.ps1 "-Inspect"
 param([string]$Extra = "")
 . "$PSScriptRoot\EvoEnv.ps1"

@@ -7,7 +7,7 @@
 #include "EvoBuildContentCommandlet.generated.h"
 
 /**
- * UnrealEditor-Cmd.exe evolution.uproject -run=EvoBuildContent [-Force] [-Only=Meshes,Materials]
+ * UnrealEditor-Cmd.exe evolution.uproject -run=EvoBuildContent [-Only=Meshes,Materials]
  */
 UCLASS()
 class UEvoBuildContentCommandlet : public UCommandlet

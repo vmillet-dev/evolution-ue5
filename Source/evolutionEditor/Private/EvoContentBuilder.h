@@ -32,24 +32,25 @@ struct FEvoMeshData
 };
 
 /**
- * Builds the prototype's content. By default an existing asset is kept (your edits are safe);
- * -Force deletes and regenerates the selected categories.
+ * Creates the assets that are missing. An existing asset is never deleted nor written over: to have one made again, delete it in the
+ * Content Browser first.
  *
- *   UnrealEditor-Cmd.exe evolution.uproject -run=EvoBuildContent [-Force] [-Only=Meshes,Materials,...]
+ *   UnrealEditor-Cmd.exe evolution.uproject -run=EvoBuildContent [-Only=Meshes,Materials,...]
  *
  * Categories: Meshes, Textures, Style, Materials, Effects, Data, Charters, Creatures, Widgets, Blueprints, Maps, Settings.
  */
 class FEvoContentBuilder
 {
 public:
-	FEvoContentBuilder(bool bInForce, const TSet<FString>& InOnly);
+	explicit FEvoContentBuilder(const TSet<FString>& InOnly);
 
 	int32 Run();
 
 	// Shared helpers (also used by the flora recipes' Generate Meshes button)
 	static FString AssetName(const FString& PackagePath);
 	static bool AssetExists(const FString& PackagePath);
-	static void SaveAsset(UObject* Asset);
+	/** Writes the package of an asset. False: the disk refused; the file is named in the log and the commandlet will fail. */
+	static bool SaveAsset(UObject* Asset);
 	template <typename T>
 	static T* LoadAsset(const FString& PackagePath)
 	{
@@ -71,21 +72,20 @@ public:
 
 private:
 	bool ShouldBuild(const TCHAR* Category) const;
-	void DeleteGeneratedFolder(const TCHAR* Category, const TCHAR* Folder) const;
 
 	// Steps
 	void BuildMeshes();
 	void BuildTextures();
-	/** Font and style asset of the interface (/Game/UI, never deleted by force). Also run before the widgets, which read them. */
+	/** Font and style asset of the interface (/Game/UI). Also run before the widgets, which read them. */
 	void BuildStyle();
 	void BuildMaterials();
 	void BuildEffects();
 	void BuildData();
 	void BuildGameplayData();
-	/** Sheets of the parts, fields and senses, forms and reference paths (/Game/Charters): missing entries only, never by force. */
+	/** Sheets of the parts, fields and senses, forms and reference paths (/Game/Charters): missing entries only. */
 	void BuildCharters();
 	/** Creature pieces and gaits made in Blender (DA_CreatureArt): meshes, then their place in the visual sets. */
-	void BuildCreatureArt(bool bRewriteMeshes);
+	void BuildCreatureArt();
 	void BuildWidgets();
 	/** Widgets of the refreshed interface (EvoGlassBuilder.cpp): the pieces, first part of BuildWidgets, then the HUD made of them. */
 	void BuildGlass();
@@ -97,8 +97,9 @@ private:
 	void BuildPages();
 	/** The book of the planet (EvoBookBuilder.cpp). */
 	void BuildBook();
-	/** Pieces that widget classes ask for and their trees do not have: the commandlet fails. */
+	/** Pieces that widget classes ask for and their trees do not have, and everything else that went wrong: the commandlet fails. */
 	static inline int32 Missing = 0;
+	static inline int32 Errors = 0;
 
 	/** The great moments (EvoMomentsBuilder.cpp). */
 	void BuildMoments();
@@ -111,9 +112,7 @@ private:
 	UTexture2D* CreateTexture(const FString& PackagePath, int32 Size, TFunctionRef<float(float X, float Y)> Coverage, bool bMips = false);
 	UBlueprint* CreateBlueprint(const FString& PackagePath, UClass* ParentClass, bool& bOutCreated);
 
-	bool bForce = false;
 	TSet<FString> Only;
-	int32 Errors = 0;
 
 	friend class FEvoWidgetFactory;
 	friend class FEvoMaterialFactory;

@@ -584,7 +584,7 @@ void FEvoContentBuilder::BuildCharters()
 {
 	auto Build = [this]<typename T>(const TCHAR* Name, T*)
 	{
-		// Outside the generated folders: -Force never deletes what the owner wrote there.
+		// Missing sheets only: what is written in the existing ones stays.
 		const FString Path = FString(TEXT("/Game/Charters/")) + Name;
 		const bool bExists = AssetExists(Path);
 		T* Catalog = bExists ? LoadAsset<T>(Path) : NewObject<T>(CreatePackage(*Path), Name, RF_Public | RF_Standalone);

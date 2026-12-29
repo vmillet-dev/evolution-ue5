@@ -2373,7 +2373,7 @@ void FEvoContentBuilder::BuildGameplayData()
 	// Creature pieces and gaits made in Blender, set again on the visual sets (which may just have been regenerated).
 	if (!ShouldBuild(TEXT("Creatures")))
 	{
-		BuildCreatureArt(false);
+		BuildCreatureArt();
 	}
 }
 

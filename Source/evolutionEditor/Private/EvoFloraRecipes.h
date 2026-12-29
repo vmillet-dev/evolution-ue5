@@ -113,7 +113,7 @@ struct FEvoFloraRecipe
 
 /**
  * The procedural flora models (DA_FloraRecipes, in /Game/Art, never deleted by the content builder): edit a recipe, add a
- * variant (a seed) or a species, then press Generate Meshes, or run .\Tools\BuildContent.ps1 "-Force -Only=Meshes".
+ * variant (a seed) or a species, then press Generate Meshes.
  * Existing meshes are updated in place, so DA_Flora keeps its references; add new variants to DA_Flora (or rebuild it).
  * Every generated model is also written as an OBJ with vertex colours to Saved/FloraModels (Blender archive: flora.blend).
  * Editor only: nothing here is cooked into the game, which only reads the meshes through DA_Flora.

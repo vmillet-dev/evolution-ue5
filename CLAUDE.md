@@ -50,7 +50,7 @@ Il doit pouvoir comprendre comment une forme de vie imprévue est apparue.
   Avant tout changement de format, garder un témoin de la version précédente. Incrémenter la version écrite par
   `CaptureSnapshot`. Prévoir pour les nouveaux champs une valeur par défaut qui signifie « inconnu » dans les anciennes parties.
 - Textes visibles via `LOCTEXT` ou `NSLOCTEXT` en anglais avec traduction française. Lire les [règles de contenu](Docs/CONTENU.md)
-  avant toute génération. **`-Force` supprime des dossiers entiers.** Inspecter et protéger les retouches manuelles.
+  avant toute génération. La génération crée ce qui manque et ne remplace jamais un asset existant.
   Pour l’interface, lire aussi [INTERFACE.md](Docs/INTERFACE.md).
 
 ## Environnement

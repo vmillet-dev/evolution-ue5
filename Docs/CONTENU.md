@@ -11,10 +11,9 @@ Utiliser PowerShell à la racine du dépôt sous Windows. Git Bash peut transfor
 3. Pour les widgets, `.\Tools\BuildContent.ps1 "-Inspect"` écrit les arbres et les références dans `Saved/Logs/Tools/widgets.txt`.
    Comparer à une référence connue. Cette comparaison ne prouve pas l’absence de toute retouche.
 4. `.\Tools\BuildContent.ps1` crée le contenu absent. Des étapes de mise à niveau peuvent aussi compléter des assets existants.
-   Relire `Saved/Logs/Tools/content.log`, rechercher `FAILED to save` et contrôler les fichiers produits même si la commande réussit.
-5. Pour remplacer un contenu généré, confirmer au préalable ce qui peut être écrasé. Limiter `-Force` avec `-Only=` aux catégories
-   concernées. **Certaines catégories sont supprimées en entier**, les maillages peuvent être réécrits sur place.
-   En cas de doute sur une retouche, s’arrêter avant le remplacement. Examiner le diff et rouvrir les assets concernés dans Unreal.
+   La commande échoue et nomme le fichier si un asset ne peut pas être enregistré.
+5. Un asset existant n’est jamais supprimé ni remplacé. Pour en refaire un, le supprimer d’abord dans le Content Browser,
+   ce qui montre qui l’utilise, puis relancer la commande avec `-Only=` et sa catégorie. Examiner le diff et rouvrir l’asset dans Unreal.
 
 Les catégories sont `Meshes`, `Textures`, `Style`, `Materials`, `Effects`, `Data`, `Charters`, `Creatures`,
 `Widgets`, `Blueprints`, `Maps` et `Settings`. Voir les [générateurs](../Source/evolutionEditor/Private).
