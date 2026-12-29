@@ -820,7 +820,7 @@ FORCEINLINE void UEvoSimulationSubsystem::EatInCell(FEvoCreature& C, FLivingStep
 		Tally.FruitEnergy += Resource->Source == EEvoFoodSource::Fruit ? Eaten * FoodValue : 0.0;
 		Tally.FoodSources[Food] += Eaten * FoodValue;
 		Tally.LastMealCell[Food] = C.Cell;
-		Tally.LocalDiet[Biome[C.Cell]][Food] += static_cast<float>(Eaten * FoodValue);
+		Tally.Diet(Biome[C.Cell], Food) += static_cast<float>(Eaten * FoodValue);
 		Tally.CompetitionEnergy += (Eaten - EvenShare) * FoodValue;
 	}
 	C.State = EEvoCreatureState::Eating;
@@ -1148,7 +1148,7 @@ void UEvoSimulationSubsystem::TryHunt(int32 HunterIndex)
 			HunterTally->MeatEnergy += Hunter.Energy - EnergyBefore + Shared;
 			HabitatMeasures.LayerMealEnergy[Hunter.Layer] += Hunter.Energy - EnergyBefore + Shared;
 			HabitatMeasures.BiomeEnergy[Biome[Prey.Cell]] += Hunter.Energy - EnergyBefore + Shared;
-			HunterTally->LocalDiet[Biome[Prey.Cell]][EvoMaxFoods] += Hunter.Energy - EnergyBefore + Shared;
+			HunterTally->Diet(Biome[Prey.Cell], EvoMaxFoods) += Hunter.Energy - EnergyBefore + Shared;
 		}
 		if (PreyTally && Hunter.SpeciesId >= 0)
 		{

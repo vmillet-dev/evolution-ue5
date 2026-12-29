@@ -930,43 +930,53 @@ struct EVOLUTION_API FEvoSelectionReport
 	int32 MainPressure = INDEX_NONE;
 };
 
-/** Running totals of a species for its next selection report (not saved: a report restarts after loading). */
+/** Sources of a meal: every food resource, then the prey. */
+static constexpr int32 EvoMealSources = EvoMaxFoods + 1;
+static constexpr int32 EvoLocalDietSize = EvoBiomeCount * EvoMealSources;
+
+/** Running totals of a species for its next selection report. Saved since version 20: a world put back tells the same story as if it had never been left. */
+USTRUCT()
 struct FEvoSelectionTally
 {
-	double StartTime = 0.0;
+	GENERATED_BODY()
+
+	UPROPERTY() double StartTime = 0.0;
 	/** Sum of the time lived by every individual, and of their lifespans weighted the same way. */
-	double CreatureSeconds = 0.0;
-	double LifespanSeconds = 0.0;
-	double FoodEnergy = 0.0;
+	UPROPERTY() double CreatureSeconds = 0.0;
+	UPROPERTY() double LifespanSeconds = 0.0;
+	UPROPERTY() double FoodEnergy = 0.0;
 	/** Part of FoodEnergy eaten as fruit in the canopy. */
-	double FruitEnergy = 0.0;
-	double MeatEnergy = 0.0;
+	UPROPERTY() double FruitEnergy = 0.0;
+	UPROPERTY() double MeatEnergy = 0.0;
 	/** Part of FoodEnergy drawn from each food resource. */
-	double FoodSources[EvoMaxFoods] = {};
-	int32 LastMealCell[EvoMaxFoods + 1] = {};
-	float LocalDiet[EvoBiomeCount][EvoMaxFoods + 1] = {};
+	UPROPERTY() double FoodSources[EvoMaxFoods] = {};
+	UPROPERTY() int32 LastMealCell[EvoMealSources] = {};
+	/** Energy drawn from each source in each biome (Diet). */
+	UPROPERTY() float LocalDiet[EvoLocalDietSize] = {};
 	/** Food won (+) or lost (-) at shared cells because of body size, compared with an even share. */
-	double CompetitionEnergy = 0.0;
-	double BasalBurn = 0.0;
-	double MoveBurn = 0.0;
-	/** Upkeep of the regulation of the body's heat (phase 7E-2), also counted in the burn of the Temperature factor (one post). */
-	double ThermalBurn = 0.0;
-	double ReproductionCost = 0.0;
-	double FactorBurn[EvoMaxFactors] = {};
-	double FactorDamage[EvoMaxFactors] = {};
-	int32 Births = 0;
+	UPROPERTY() double CompetitionEnergy = 0.0;
+	UPROPERTY() double BasalBurn = 0.0;
+	UPROPERTY() double MoveBurn = 0.0;
+	/** Upkeep of the regulation of the body's heat, also counted in the burn of the Temperature factor (one post). */
+	UPROPERTY() double ThermalBurn = 0.0;
+	UPROPERTY() double ReproductionCost = 0.0;
+	UPROPERTY() double FactorBurn[EvoMaxFactors] = {};
+	UPROPERTY() double FactorDamage[EvoMaxFactors] = {};
+	UPROPERTY() int32 Births = 0;
 	/** Young conceived and paid for (viable or not): Deaths[EvoDeath::Development()] of them did not develop. */
-	int32 Conceptions = 0;
-	int32 Reproductions = 0;
-	int32 BlockedReproductions = 0;
-	int32 AttacksSuffered = 0;
-	int32 Escapes = 0;
-	int32 Hunts = 0;
-	int32 Kills = 0;
+	UPROPERTY() int32 Conceptions = 0;
+	UPROPERTY() int32 Reproductions = 0;
+	UPROPERTY() int32 BlockedReproductions = 0;
+	UPROPERTY() int32 AttacksSuffered = 0;
+	UPROPERTY() int32 Escapes = 0;
+	UPROPERTY() int32 Hunts = 0;
+	UPROPERTY() int32 Kills = 0;
 	/** Deaths per cause (EvoDeath indices). */
-	TArray<int32> Deaths;
+	UPROPERTY() TArray<int32> Deaths;
 	/** Individuals killed by each predator species (indexed by species Id, grown on demand). */
-	TArray<int32> KilledBy;
+	UPROPERTY() TArray<int32> KilledBy;
+
+	float& Diet(int32 InBiome, int32 Source) { return LocalDiet[InBiome * EvoMealSources + Source]; }
 };
 
 /** Family of an event (vision 10.1). */
@@ -1490,6 +1500,7 @@ struct EVOLUTION_API FEvoSpecies
 	FEvoSelectionReport SelectionReport;
 
 	/** Totals of the window in progress. */
+	UPROPERTY()
 	FEvoSelectionTally SelectionTally;
 
 	// Event detection (version 5). The defaults mean "unknown": older saves get them on load, without events.
@@ -1669,8 +1680,10 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 *     emissions of the experiment zones; older saves: the config's sky, nothing painted.
 	 * 19: setup of the game (interface, lot 4): the numbers of a planet made with sliders, the species and animals of the day a challenge was
 	 *     decided; capacity of the plants and biome of each cell; older saves: the planet of their world, numbers not known, cells worked out again.
+	 * 20: running totals of the selection reports and their next date, time lived by the established species (it pays divine energy); older saves:
+	 *     a fresh window, counted from the loading. Outside of the simulation (UEvoSaveGame): impacts on their way, time left to undo a relief.
 	 */
-	static constexpr int32 CurrentVersion = 19;
+	static constexpr int32 CurrentVersion = 20;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -1682,6 +1695,10 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	UPROPERTY() double NextStatsTime = 0.0;
 	UPROPERTY() double NextHistoryTime = 0.0;
 	UPROPERTY() double NextSpeciationTime = 0.0;
+	/** Version 20: with the running totals of the species. */
+	UPROPERTY() double NextSelectionReportTime = 0.0;
+	UPROPERTY() double EstablishedSpeciesSeconds = 0.0;
+	UPROPERTY() TArray<FName> FactorLayout;
 	UPROPERTY() TArray<FName> FoodLayout;
 	UPROPERTY() TArray<float> HuntRemains;
 	UPROPERTY() int32 Version = UnwrittenVersion;

@@ -44,10 +44,9 @@ void UEvoObjectiveSubsystem::StartLevel(UEvoLevelDefinition* InLevel, int32 Star
 	if (UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this))
 	{
 		JudgedWorld = Simulation->GetWorldGeneration();
-		Simulation->OnStatisticsUpdated.RemoveDynamic(this, &ThisClass::HandleStatistics);
-		if (IsChallenge()) { Simulation->OnStatisticsUpdated.AddDynamic(this, &ThisClass::HandleStatistics); }
+		Simulation->OnStatisticsUpdated.AddUniqueDynamic(this, &ThisClass::HandleStatistics);
 	}
-	Evaluate();
+	Measure();
 }
 
 bool UEvoObjectiveSubsystem::IsChallenge() const { return Level && Level->Challenge.bEnabled; }
@@ -55,9 +54,13 @@ bool UEvoObjectiveSubsystem::IsChallenge() const { return Level && Level->Challe
 void UEvoObjectiveSubsystem::HandleStatistics()
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
-	if (!Simulation || Simulation->GetLevel() != Level || Simulation->GetWorldGeneration() != JudgedWorld || Simulation->GetSetup().Outcome != EEvoGameOutcome::Running) { return; }
-	Evaluate();
-	JudgeChallenge();
+	if (!Level || Level->bIsBackgroundLevel || !Simulation || Simulation->GetLevel() != Level || Simulation->GetWorldGeneration() != JudgedWorld
+		|| Simulation->GetSetup().Outcome != EEvoGameOutcome::Running)
+	{
+		return;
+	}
+	Judge();
+	if (IsChallenge()) { JudgeChallenge(); }
 }
 
 void UEvoObjectiveSubsystem::JudgeChallenge()
@@ -130,28 +133,34 @@ void UEvoObjectiveSubsystem::Tick(float DeltaTime)
 
 	UpdateHints(DeltaTime);
 
-	EvaluateTimer -= DeltaTime;
-	if (EvaluateTimer <= 0.f)
+	// A relief changed while time is stopped is read too.
+	MeasureTimer -= DeltaTime;
+	if (MeasureTimer <= 0.f)
 	{
-		EvaluateTimer = 0.25f;
-		if (!IsChallenge()) { Evaluate(); }
+		MeasureTimer = 0.25f;
+		Measure();
 	}
 }
 
-void UEvoObjectiveSubsystem::Evaluate()
+void UEvoObjectiveSubsystem::Measure()
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
-	UEvoObjective* Objective = GetCurrentObjective();
+	const UEvoObjective* Objective = GetCurrentObjective();
 	// A challenge already decided keeps what it was decided on: loaded again, with more animals than on its last day, it does not reach its goal afterwards.
 	if (bLevelComplete || !Objective || !Simulation || !Simulation->IsRunning() || Simulation->GetSetup().Outcome != EEvoGameOutcome::Running)
 	{
 		return;
 	}
-
 	CurrentProgress = FMath::Clamp(Objective->EvaluateProgress(Simulation), 0.f, 1.f);
 	CurrentProgressText = Objective->GetProgressText(Simulation);
+}
 
-	if (CurrentProgress < 1.f || Simulation->GetSimTime() - Objective->StartTime < Objective->MinActiveSeconds)
+void UEvoObjectiveSubsystem::Judge()
+{
+	Measure();
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoObjective* Objective = GetCurrentObjective();
+	if (bLevelComplete || !Objective || CurrentProgress < 1.f || Simulation->GetSimTime() - Objective->StartTime < Objective->MinActiveSeconds)
 	{
 		return;
 	}

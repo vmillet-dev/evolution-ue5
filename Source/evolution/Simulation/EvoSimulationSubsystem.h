@@ -336,6 +336,8 @@ public:
 	/** Species with at least MinPopulation individuals. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
 	int32 GetLivingSpeciesCount(int32 MinPopulation = 1) const;
+	/** Seconds lived by the established species of the planet, added up (UEvoSimulationConfig::EstablishedPopulation). Only grows. */
+	double GetEstablishedSpeciesSeconds() const { return EstablishedSpeciesSeconds; }
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
 	TArray<int32> GetSpeciesIds(bool bIncludeExtinct) const;
@@ -504,6 +506,8 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Environment")
 	int32 FindFactor(FName FactorId) const;
+	/** Ids of the factors, in the order of every value kept by position. */
+	TArray<FName> MakeFactorLayout() const;
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Environment")
 	float GetFactorValue(int32 FactorIndex, int32 Cell) const;
@@ -519,6 +523,7 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Food web")
 	int32 FindFood(FName FoodId) const;
+	TArray<FName> MakeFoodLayout() const;
 
 	/** Stock of a food resource per cell (grass: the plant biomass, fruit: the fruit layer). */
 	const TArray<float>& GetFoodStock(int32 FoodIndex) const;
@@ -1290,6 +1295,8 @@ private:
 	double NextSpeciationTime = 0.0;
 	FEvoSpeciationDiagnostics SpeciationDiagnostics;
 	double NextSelectionReportTime = 0.0;
+	/** Sum, over the time of the planet, of the number of established species: what they were worth, whoever reads it and whenever. */
+	double EstablishedSpeciesSeconds = 0.0;
 	float CurrentHistoryInterval = 2.f;
 	float GlobalTemperatureDrift = 0.f;
 	float ClimateDriftRate = 0.f;

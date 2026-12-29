@@ -12,6 +12,7 @@
 #include "Objectives/EvoLevelDefinition.h"
 #include "Planet/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
+#include "Save/EvoSaveGame.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -76,9 +77,37 @@ void UEvoPowerSubsystem::InitializeForLevel(UEvoLevelDefinition* InLevel, float 
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	SeaTarget = Simulation ? Simulation->GetSeaLevel() : 0.f;
 	LastEnergyTime = Simulation ? Simulation->GetSimTime() : 0.f;
+	LastSpeciesSeconds = Simulation ? Simulation->GetEstablishedSpeciesSeconds() : 0.0;
 	++SettingsVersion;
 	PendingImpacts.Reset();
-	BiodiversityTimer = 0.f;
+}
+
+UEvoPowerDefinition* UEvoPowerSubsystem::FindTool(const FString& Key) const
+{
+	const int32 Index = ToolKeys.IndexOfByKey(Key);
+	return AvailablePowers.IsValidIndex(Index) ? AvailablePowers[Index] : nullptr;
+}
+
+void UEvoPowerSubsystem::Capture(UEvoSaveGame& Out)
+{
+	// Up to the last step: what the planet has already earned is in the balance.
+	if (Level && Level->bEnergyFollowsPlanetTime) { RestoreEnergy(0.f); }
+	Out.DivineEnergy = Energy;
+	Out.UndoStack = UndoStack;
+	Out.RedoStack = RedoStack;
+	if (!Out.UndoStack.IsEmpty()) { Out.UndoStack.Last().UndoLeft = GetUndoTimeRemaining(); }
+	Out.PendingImpacts = PendingImpacts;
+}
+
+void UEvoPowerSubsystem::Restore(const UEvoSaveGame& Save)
+{
+	UndoStack = Save.UndoStack;
+	RedoStack = Save.RedoStack;
+	// The clock of this world is not the one it was saved with.
+	if (!UndoStack.IsEmpty()) { UndoStack.Last().Time = GetWorld()->GetTimeSeconds() - UndoWindow + FMath::Clamp(UndoStack.Last().UndoLeft, 0.f, UndoWindow); }
+	PendingImpacts = Save.PendingImpacts;
+	const int32 Lost = PendingImpacts.RemoveAll([this](const FEvoPendingImpact& Impact) { return !FindTool(Impact.Tool); });
+	if (Lost > 0) { UE_LOG(LogEvolution, Warning, TEXT("%d impacts on their way belong to tools that no longer exist"), Lost); }
 }
 
 bool UEvoPowerSubsystem::UsesDivineEnergy() const
@@ -277,19 +306,17 @@ void UEvoPowerSubsystem::RestoreEnergy(float Seconds)
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	if (!Simulation || !UsesDivineEnergy()) { return; }
+	double SpeciesSeconds = 0.0;
 	if (Level->bEnergyFollowsPlanetTime)
 	{
+		// The planet counts the time its species live at each of its steps: a species is paid from the moment it is established to its fall, whoever looks.
 		Seconds = FMath::Max(0.f, Simulation->GetSimTime() - LastEnergyTime);
-		LastEnergyTime = Simulation->GetSimTime();
+		SpeciesSeconds = FMath::Max(0.0, Simulation->GetEstablishedSpeciesSeconds() - LastSpeciesSeconds);
 	}
-	AddEnergy(Level->EnergyRegenPerSecond * Seconds);
-	BiodiversityTimer += Seconds;
-	if (BiodiversityTimer >= 10.f)
-	{
-		const int32 LivingSpecies = Simulation->GetLivingSpeciesCount(10);
-		AddEnergy(LivingSpecies * Level->EnergyPerSpeciesPerMinute * BiodiversityTimer / 60.f);
-		BiodiversityTimer = 0.f;
-	}
+	else { SpeciesSeconds = Simulation->GetLivingSpeciesCount(Simulation->GetConfig()->EstablishedPopulation) * static_cast<double>(Seconds); }
+	LastEnergyTime = Simulation->GetSimTime();
+	LastSpeciesSeconds = Simulation->GetEstablishedSpeciesSeconds();
+	AddEnergy(Level->EnergyRegenPerSecond * Seconds + static_cast<float>(Level->EnergyPerSpeciesPerMinute * SpeciesSeconds / 60.0));
 }
 
 void UEvoPowerSubsystem::Tick(float DeltaTime)
@@ -308,16 +335,20 @@ void UEvoPowerSubsystem::Tick(float DeltaTime)
 	// Delayed impacts (meteor falling) run in real time so they stay in sync with their effect.
 	for (int32 Index = PendingImpacts.Num() - 1; Index >= 0; --Index)
 	{
-		FPendingImpact& Pending = PendingImpacts[Index];
+		FEvoPendingImpact& Pending = PendingImpacts[Index];
+		const UEvoPowerDefinition* Power = FindTool(Pending.Tool);
+		if (!Pending.bShown && Power)
+		{
+			// Of a world just put back: it goes on falling from where it was.
+			SpawnEffect(Power, Pending.Cell, Pending.Remaining);
+			Pending.bShown = true;
+		}
 		Pending.Remaining -= DeltaTime;
 		if (Pending.Remaining <= 0.f)
 		{
-			const FPendingImpact Done = Pending;
+			const int32 Cell = Pending.Cell;
 			PendingImpacts.RemoveAt(Index);
-			if (const UEvoPowerDefinition* Power = Done.Power.Get())
-			{
-				ApplyActions(Power, Done.Cell);
-			}
+			if (Power) { ApplyActions(Power, Cell); }
 		}
 	}
 }
@@ -366,10 +397,11 @@ bool UEvoPowerSubsystem::ExecutePower(UEvoPowerDefinition* Power, int32 Cell, FT
 
 	if (Power->ImpactDelay > 0.f)
 	{
-		FPendingImpact& Pending = PendingImpacts.AddDefaulted_GetRef();
-		Pending.Power = Power;
+		FEvoPendingImpact& Pending = PendingImpacts.AddDefaulted_GetRef();
+		Pending.Tool = GetToolKey(AvailablePowers.IndexOfByKey(Power));
 		Pending.Cell = Cell;
 		Pending.Remaining = Power->ImpactDelay;
+		Pending.bShown = true;
 	}
 	else
 	{
@@ -381,7 +413,7 @@ bool UEvoPowerSubsystem::ExecutePower(UEvoPowerDefinition* Power, int32 Cell, FT
 		Energy = FMath::Max(0.f, Energy - GetCost(Power));
 	}
 
-	SpawnEffect(Power, Cell);
+	SpawnEffect(Power, Cell, Power->ImpactDelay);
 	if (Power->Sound)
 	{
 		if (const AEvoPlanet* Planet = FindPlanet())
@@ -536,7 +568,7 @@ void UEvoPowerSubsystem::RecordSeaLevel(float Before, float After)
 	++SettingsVersion;
 }
 
-void UEvoPowerSubsystem::SpawnEffect(const UEvoPowerDefinition* Power, int32 Cell) const
+void UEvoPowerSubsystem::SpawnEffect(const UEvoPowerDefinition* Power, int32 Cell, float Delay) const
 {
 	AEvoPlanet* Planet = FindPlanet();
 	if (!Power->EffectClass || !Planet)
@@ -550,7 +582,7 @@ void UEvoPowerSubsystem::SpawnEffect(const UEvoPowerDefinition* Power, int32 Cel
 	if (AEvoPowerEffect* Effect = GetWorld()->SpawnActorDeferred<AEvoPowerEffect>(Power->EffectClass, Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
 	{
 		const float RadiusWorld = FMath::Max(Power->RadiusCells, 0.6f) * Planet->GetCellSpacing();
-		Effect->Setup(Power->Color, RadiusWorld, Power->ImpactDelay);
+		Effect->Setup(Power->Color, RadiusWorld, Delay);
 		Effect->FinishSpawning(Transform);
 	}
 }

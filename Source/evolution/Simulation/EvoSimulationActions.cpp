@@ -292,7 +292,7 @@ bool UEvoSimulationSubsystem::EatFromHand(FEvoCreature& C, float Dt)
 		Tally.FruitEnergy += Resource->Source == EEvoFoodSource::Fruit ? Energy : 0.0;
 		Tally.FoodSources[A.Food] += Energy;
 		Tally.LastMealCell[A.Food] = C.Cell;
-		Tally.LocalDiet[Biome[C.Cell]][A.Food] += static_cast<float>(Energy);
+		Tally.Diet(Biome[C.Cell], A.Food) += static_cast<float>(Energy);
 	}
 	if (Colonies.IsValidIndex(C.Ecology.Colony)) { Colonies[C.Ecology.Colony].Meals.FindOrAdd(Resource->Id) += Energy; }
 	HabitatMeasures.LayerMealSeconds[C.Layer] += Dt;

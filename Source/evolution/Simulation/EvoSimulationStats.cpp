@@ -648,6 +648,7 @@ FEvoSelectionReport UEvoSimulationSubsystem::BuildSelectionReport(const FEvoSpec
 	R.OldAgeRisk = Risk(DeathsOf(EvoDeath::Fixed(EEvoDeathCause::OldAge)));
 
 	R.FoodEnergy = static_cast<float>(T.FoodEnergy / Lived);
+	static_assert(sizeof(R.LocalDiet) == sizeof(T.LocalDiet));
 	FMemory::Memcpy(R.LocalDiet, T.LocalDiet, sizeof(R.LocalDiet));
 	R.FruitEnergy = static_cast<float>(T.FruitEnergy / Lived);
 	R.MeatEnergy = static_cast<float>(T.MeatEnergy / Lived);
@@ -977,6 +978,9 @@ void UEvoSimulationSubsystem::RemapSnapshot(FEvoSimulationSnapshot& Snapshot, co
 		RemapModuleArray(S.SeenModuleLevels);
 		Remap.Apply(S.AdaptationReference, false);
 	}
+	// The witnesses of the registry of lives keep a whole genome too.
+	for (FEvoBodyChange& Change : Snapshot.Life.BodyChanges) { Remap.Apply(Change.Genome); }
+	for (FEvoBodyMilestone& Milestone : Snapshot.Life.Milestones) { Remap.Apply(Milestone.Genome); }
 	for (FEvoCreatureSave& Save : Snapshot.Creatures)
 	{
 		Remap.Apply(Save.Genome);
@@ -1131,7 +1135,10 @@ void UEvoSimulationSubsystem::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.NextStatsTime = NextStatsTime;
 	Out.NextHistoryTime = NextHistoryTime;
 	Out.NextSpeciationTime = NextSpeciationTime;
-	for (const UEvoFoodResource* Food : Foods) { Out.FoodLayout.Add(Food->Id); }
+	Out.NextSelectionReportTime = NextSelectionReportTime;
+	Out.EstablishedSpeciesSeconds = EstablishedSpeciesSeconds;
+	Out.FactorLayout = MakeFactorLayout();
+	Out.FoodLayout = MakeFoodLayout();
 	Out.StepCount = StepCount;
 	Out.NextCreatureId = NextCreatureId;
 	Out.GlobalTemperatureDrift = GlobalTemperatureDrift;
@@ -1290,6 +1297,10 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 		NextHistoryTime = Snapshot.NextHistoryTime;
 		NextSpeciationTime = Snapshot.NextSpeciationTime;
 	}
+	// Totals are kept by position: they only make sense with the foods, the factors and the causes of death they were counted with.
+	const bool bSameWindow = Snapshot.Version >= 20 && Snapshot.FoodLayout == MakeFoodLayout() && Snapshot.FactorLayout == MakeFactorLayout();
+	if (bSameWindow) { NextSelectionReportTime = Snapshot.NextSelectionReportTime; }
+	EstablishedSpeciesSeconds = Snapshot.EstablishedSpeciesSeconds;
 	CurrentHistoryInterval = Snapshot.Species.Num() > 0 ? Snapshot.Species[0].HistorySampleInterval : Config->HistoryInterval;
 
 	CopyLayer(Altitude, Snapshot.Altitude);
@@ -1534,7 +1545,9 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	// Event history (version 5), or the main events rebuilt from the lineage records.
 	ClimateEventDrift = Snapshot.Version >= 5 ? Snapshot.ClimateEventDrift : GlobalTemperatureDrift;
 	Chronicle = Snapshot.Chronicle;
-	Life = Snapshot.Life;
+	Life = MoveTemp(Upgraded.Life);
+	for (FEvoBodyChange& Change : Life.BodyChanges) { GenomeConfig->Sanitize(Change.Genome); }
+	for (FEvoBodyMilestone& Milestone : Life.Milestones) { GenomeConfig->Sanitize(Milestone.Genome); }
 	RebuildMilestoneSeen();
 	CarryLedger = FEvoCarryLedger();
 	if (Life.Num() == 0)
@@ -1582,11 +1595,11 @@ bool UEvoSimulationSubsystem::RestoreSnapshot(UEvoLevelDefinition* InLevel, cons
 	// Fields of the world (version 17): older saves start from the state at loading, without traces.
 	RestoreFields(Snapshot.Version >= 17 ? Snapshot.Fields : TArray<FEvoFieldSave>());
 	// Levels present now count as seen (a module added to the config since the save would otherwise look new).
-	// The last complete report stays visible. Start a fresh measurement window.
+	// The last complete report stays visible; the window being measured goes on, or starts afresh when its totals cannot be read any more.
 	for (FEvoSpecies& S : Species)
 	{
 		MarkSeenModules(S, S.FounderGenome);
-		ResetSelectionTally(S);
+		if (!bSameWindow || S.SelectionTally.Deaths.Num() != EvoDeath::NumCauses()) { ResetSelectionTally(S); }
 	}
 	for (const FEvoCreature& C : Creatures)
 	{

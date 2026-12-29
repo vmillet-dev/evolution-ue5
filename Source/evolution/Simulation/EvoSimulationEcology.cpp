@@ -70,6 +70,13 @@ void UEvoSimulationSubsystem::LoadFoods()
 	}
 }
 
+TArray<FName> UEvoSimulationSubsystem::MakeFoodLayout() const
+{
+	TArray<FName> Out;
+	for (const UEvoFoodResource* Food : Foods) { Out.Add(Food ? Food->Id : NAME_None); }
+	return Out;
+}
+
 int32 UEvoSimulationSubsystem::FindFood(FName FoodId) const
 {
 	return Foods.IndexOfByPredicate([FoodId](const UEvoFoodResource* Food) { return Food && Food->Id == FoodId; });

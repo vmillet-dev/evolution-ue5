@@ -88,10 +88,32 @@ struct EVOLUTION_API FEvoTerrainStroke
 	/** Divine energy to give back (levels where editing costs energy). */
 	UPROPERTY() float Cost = 0.f;
 
-	/** Real time of the last pass (old undo window of the levels without free editing), and index of the cells. */
+	/**
+	 * Seconds left to undo it for free when it was saved (levels without free editing): closing the game stops that clock. Below 0: not known (saves
+	 * before version 20), and too late: undoing gives energy back, a former gesture must not become undoable again.
+	 */
+	UPROPERTY() float UndoLeft = -1.f;
+
+	/** Time of the world at the last pass, and index of the cells. */
 	double Time = 0.0;
 	TMap<int32, int32> Index;
 	bool IsSeaLevel() const { return SeaBefore != SeaAfter; }
+};
+
+/** A power already paid whose effect is on its way (a falling meteor). Saved: it lands once, and is not paid twice. */
+USTRUCT()
+struct EVOLUTION_API FEvoPendingImpact
+{
+	GENERATED_BODY()
+
+	/** Path of the asset of the tool (UEvoPowerSubsystem::GetToolKey). */
+	UPROPERTY() FString Tool;
+	UPROPERTY() int32 Cell = INDEX_NONE;
+	/** Real seconds before it lands. */
+	UPROPERTY() float Remaining = 0.f;
+
+	/** Its effect is on the screen (a world just put back has none yet). */
+	bool bShown = false;
 };
 
 /** One quantity a gesture changes, before and after one pass. */

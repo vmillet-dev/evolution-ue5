@@ -249,10 +249,14 @@ void UEvoSimulationSubsystem::UpdateFactors(float Dt)
 		}
 	}
 
-	const float BoostDecay = FMath::Exp(-Dt * UE_LN2 / FMath::Max(Config->MutationBoostHalfLife, 1.f));
-	for (float& Boost : MutationBoost)
+	// No time, no fading: at loading, what is left of a boost stays as it was.
+	if (Dt > 0.f)
 	{
-		Boost = Boost > 0.01f ? Boost * BoostDecay : 0.f;
+		const float BoostDecay = FMath::Exp(-Dt * UE_LN2 / FMath::Max(Config->MutationBoostHalfLife, 1.f));
+		for (float& Boost : MutationBoost)
+		{
+			Boost = Boost > 0.01f ? Boost * BoostDecay : 0.f;
+		}
 	}
 }
 

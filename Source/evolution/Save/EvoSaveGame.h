@@ -38,6 +38,8 @@ public:
 	/** Terrain strokes that can still be undone or redone (levels with free editing). */
 	UPROPERTY() TArray<FEvoTerrainStroke> UndoStack;
 	UPROPERTY() TArray<FEvoTerrainStroke> RedoStack;
+	/** Powers paid whose effect was on its way (since version 20 of the simulation). */
+	UPROPERTY() TArray<FEvoPendingImpact> PendingImpacts;
 
 	UPROPERTY()
 	int32 ObjectiveIndex = 0;

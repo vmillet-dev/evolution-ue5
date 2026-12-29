@@ -349,11 +349,14 @@ void UEvoSimulationSubsystem::StartGame(UEvoLevelDefinition* InLevel, const FEvo
 	StartResearch((InLevel && InLevel->bIsBackgroundLevel) || Setup.bFreeEvolution, InLevel && InLevel->Challenge.bEnabled ? InLevel->Challenge.MaxResearchChoices : 0);
 	Chronicle = FEvoChronicleState();
 	GlobalTemperatureDrift = 0.f;
-	ClimateDriftRate = Params.TemperatureDriftPerMinute;
-	ClimateDriftMax = Params.MaxTemperatureDrift;
+	EstablishedSpeciesSeconds = 0.0;
 
 	RecomputeWaterInfluence();
+	// The climate settles at the temperature of the first day: a drift only starts with the time of the game.
+	ClimateDriftRate = 0.f;
 	SettleClimate(4);
+	ClimateDriftRate = Params.TemperatureDriftPerMinute;
+	ClimateDriftMax = Params.MaxTemperatureDrift;
 	// Forests stand where the climate allows them (they define the forest biome).
 	InitializeTrees();
 	ClassifyBiomes();
@@ -558,6 +561,7 @@ void UEvoSimulationSubsystem::StepSimulation(float Dt)
 	{
 		const FTimer Timer(StepProfile, EEvoStepSystem::Statistics);
 		const bool bHistory = SimTime >= NextHistoryTime;
+		EstablishedSpeciesSeconds += GetLivingSpeciesCount(Config->EstablishedPopulation) * static_cast<double>(Config->StatsInterval);
 		UpdateStatistics(bHistory);
 		DetectClimateEvent();
 		UpdateResearch(Config->StatsInterval);
@@ -899,6 +903,13 @@ FText UEvoSimulationSubsystem::GetDeathCauseName(int32 CauseIndex) const
 		return ((CauseIndex - EvoFixedDeathCauses) % 2 == 0) ? Factor->LowStressName : Factor->HighStressName;
 	}
 	return FText::GetEmpty();
+}
+
+TArray<FName> UEvoSimulationSubsystem::MakeFactorLayout() const
+{
+	TArray<FName> Out;
+	for (const UEvoEnvironmentFactor* Factor : Factors) { Out.Add(Factor ? Factor->Id : NAME_None); }
+	return Out;
 }
 
 int32 UEvoSimulationSubsystem::FindFactor(FName FactorId) const

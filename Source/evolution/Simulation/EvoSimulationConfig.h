@@ -790,6 +790,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Statistics")
 	float StatsInterval = 0.5f;
 
+	/** Living animals from which a species counts as established: it pays divine energy in the levels that use it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Statistics", meta = (ClampMin = "1"))
+	int32 EstablishedPopulation = 10;
+
 	/** Seconds of simulation between two history samples (population curve). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Statistics")
 	float HistoryInterval = 2.f;

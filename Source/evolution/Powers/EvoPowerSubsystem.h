@@ -108,7 +108,8 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Powers")
 	void AddEnergy(float Amount);
-	/** Regrowth over that many seconds, or since the last call when the level follows the time of the planet. */
+	/** Regrowth and reward of the established species: over that many real seconds, or for the time the planet has lived since the last call when the level
+	 *  follows it. Called often or seldom, the sum is the same. */
 	void RestoreEnergy(float Seconds);
 
 	/** Pending first click, cancelled when leaving the paired release tool. */
@@ -144,9 +145,11 @@ public:
 	bool CanRedo() const { return !RedoStack.IsEmpty(); }
 
 	int32 GetUndoCount() const { return UndoStack.Num(); }
-	const TArray<FEvoTerrainStroke>& GetUndoStack() const { return UndoStack; }
-	const TArray<FEvoTerrainStroke>& GetRedoStack() const { return RedoStack; }
-	void RestoreHistory(const TArray<FEvoTerrainStroke>& Undo, const TArray<FEvoTerrainStroke>& Redo) { UndoStack = Undo; RedoStack = Redo; }
+	/** What a save keeps of the powers: energy up to this step, gestures that can be undone or redone, impacts on their way. */
+	void Capture(class UEvoSaveGame& Out);
+	/** After InitializeForLevel. */
+	void Restore(const UEvoSaveGame& Save);
+	const TArray<FEvoPendingImpact>& GetPendingImpacts() const { return PendingImpacts; }
 
 	/** Actions: remember altitudes before a terraform so the stroke can be undone. */
 	void RecordTerraformUndo(TConstArrayView<int32> Cells, TConstArrayView<float> PreviousAltitudes);
@@ -165,7 +168,9 @@ public:
 	static constexpr float UndoWindow = 10.f;
 
 private:
-	void SpawnEffect(const UEvoPowerDefinition* Power, int32 Cell) const;
+	void SpawnEffect(const UEvoPowerDefinition* Power, int32 Cell, float Delay) const;
+	/** The tool of this level behind a key (null: it is no longer there). */
+	UEvoPowerDefinition* FindTool(const FString& Key) const;
 	void ApplyActions(const UEvoPowerDefinition* Power, int32 Cell);
 	bool BuildContext(const UEvoPowerDefinition* Power, int32 Cell, FEvoPowerContext& OutContext);
 	AEvoPlanet* FindPlanet() const;
@@ -173,13 +178,6 @@ private:
 	/** Adds a stroke ready to receive cells (a held stroke is a single undo step). */
 	FEvoTerrainStroke& OpenStroke(const UEvoPowerDefinition* Power);
 	bool ApplyStroke(const FEvoTerrainStroke& Stroke, bool bForward);
-
-	struct FPendingImpact
-	{
-		TWeakObjectPtr<const UEvoPowerDefinition> Power;
-		int32 Cell = INDEX_NONE;
-		float Remaining = 0.f;
-	};
 
 	UPROPERTY(Transient)
 	TObjectPtr<UEvoLevelDefinition> Level;
@@ -191,8 +189,9 @@ private:
 	TArray<FString> ToolKeys;
 
 	float Energy = 0.f;
-	float BiodiversityTimer = 0.f;
+	/** Up to where the energy has been given: time of the planet, time lived by its established species. */
 	float LastEnergyTime = 0.f;
+	double LastSpeciesSeconds = 0.0;
 	/** Gesture being told to the chronicle: a held stroke, or a single use. */
 	void OpenGesture(const FText& Label, int32 Cell, TConstArrayView<int32> Cells);
 	void CloseGesture(int32 EventId = INDEX_NONE);
@@ -210,6 +209,6 @@ private:
 	TOptional<float> PickedAltitude;
 	float SeaTarget = 0.f;
 	int32 SettingsVersion = 0;
-	TArray<FPendingImpact> PendingImpacts;
+	TArray<FEvoPendingImpact> PendingImpacts;
 	mutable TWeakObjectPtr<AEvoPlanet> CachedPlanet;
 };

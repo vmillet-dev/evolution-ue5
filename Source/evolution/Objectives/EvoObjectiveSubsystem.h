@@ -66,8 +66,12 @@ public:
 	bool IsChallenge() const;
 
 private:
-	void Evaluate();
-	/** Challenges are judged at fixed moments of the simulation, so that two identical games end at the same second. */
+	/** Reads how far the objective is, for the screen. Decides nothing. */
+	void Measure();
+	/** Is it reached? Then its reward, and the next one. */
+	void Judge();
+	/** Objectives and challenges are judged at fixed steps of the simulation (its statistics), never at the pace of the screen: two identical games reach them at
+	 *  the same step, whatever the speed and the machine. */
 	UFUNCTION() void HandleStatistics();
 	void JudgeChallenge();
 	/** World these objectives were started for: a new one begins to count before they are started again. */
@@ -84,7 +88,7 @@ private:
 	float CurrentProgress = 0.f;
 	FText CurrentProgressText;
 	bool bLevelComplete = false;
-	float EvaluateTimer = 0.f;
+	float MeasureTimer = 0.f;
 
 	float TimeInObjective = 0.f;
 	TSet<int32> ShownHints;
