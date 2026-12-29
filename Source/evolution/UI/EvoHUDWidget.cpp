@@ -116,6 +116,7 @@ void UEvoHUDWidget::HandleNewWorld()
 	bObserveAgain = false;
 	LeaveObservation();
 	ClosePages();
+	IdeasPage->Forget();
 	CloseShelf();
 	PutOff = INDEX_NONE;
 }

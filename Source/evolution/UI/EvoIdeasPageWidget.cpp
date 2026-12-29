@@ -66,6 +66,13 @@ void UEvoIdeasPageWidget::ShowSubject(int32 Subject)
 	TakePictures();
 }
 
+void UEvoIdeasPageWidget::Forget()
+{
+	For = NAME_None;
+	Shown.Reset();
+	Pictures.Reset();
+}
+
 void UEvoIdeasPageWidget::OnClosed()
 {
 	++Round;

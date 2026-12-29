@@ -28,6 +28,8 @@ public:
 	/** Nodes shown, from left to right (INDEX_NONE: an empty place). */
 	const TArray<int32>& GetIdeas() const { return Shown; }
 	bool HasPicture(int32 Card) const { return Pictures.IsValidIndex(Card) && Pictures[Card]; }
+	/** Another world: its ideas and their pictures are its own. */
+	void Forget();
 	/** The world still hides behind the night: its camera is taking the pictures. */
 	bool IsTaking() const { return Waiting > 0; }
 
