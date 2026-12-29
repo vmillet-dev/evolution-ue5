@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Core/EvoTypes.h"
-#include "Simulation/EvoSimulationTypes.h"
+#include "Simulation/EvoEventTypes.h"
 #include "EvoJournalSubsystem.generated.h"
 
 class UEvoSimulation;

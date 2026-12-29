@@ -6,13 +6,21 @@
 #include "UObject/Object.h"
 #include "Core/EvoTypes.h"
 #include "Simulation/EvoSimulationDiagnostics.h"
-#include "Simulation/EvoSimulationTypes.h"
+#include "Simulation/EvoChronicleTypes.h"
+#include "Simulation/EvoCreatureTypes.h"
+#include "Simulation/EvoEventTypes.h"
+#include "Simulation/EvoExperimentTypes.h"
+#include "Simulation/EvoGameSetup.h"
+#include "Simulation/EvoLifeTypes.h"
+#include "Simulation/EvoSpeciesTypes.h"
+#include "Research/EvoResearchTypes.h"
 #include "Simulation/EvoWorldEditTypes.h"
 #include "Simulation/EvoWorldFields.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "EvoSimulation.generated.h"
 
 struct FEvoHexGrid;
+struct FEvoSimulationSnapshot;
 struct FEvoSpeciesSpawn;
 struct FEvoCreatureTuning;
 class UEvoLevelDefinition;

@@ -17,7 +17,8 @@
 #include "Ecology/EvoLandFeature.h"
 #include "Research/EvoResearchTree.h"
 #include "Simulation/EvoChronicleDefinition.h"
-#include "Simulation/EvoSimulationTypes.h"
+#include "Simulation/EvoSpeciesTypes.h"
+#include "Simulation/EvoEventTypes.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 

@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Simulation/EvoSimulationTypes.h"
+#include "Simulation/EvoExperimentTypes.h"
 
 class UEvoSimulation;
 

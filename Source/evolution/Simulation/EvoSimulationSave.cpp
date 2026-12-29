@@ -1,6 +1,7 @@
 // Evolution — the state of the planet written down, read back, and its fingerprint.
 
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationSnapshot.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Genetics/EvoGenomeConfig.h"

@@ -9,6 +9,7 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoChronicleDefinition.h"
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationSnapshot.h"
 #include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSpeciesArchetype.h"

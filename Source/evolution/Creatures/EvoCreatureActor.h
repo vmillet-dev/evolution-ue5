@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "Simulation/EvoSimulationTypes.h"
+#include "Simulation/EvoCreatureTypes.h"
 #include "EvoCreatureActor.generated.h"
 
 /**

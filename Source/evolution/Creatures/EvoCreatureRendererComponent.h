@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "Simulation/EvoSimulationTypes.h"
+#include "Simulation/EvoCreatureTypes.h"
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoCreatureSkeleton.h"
 #include "Creatures/EvoLayerMoves.h"
@@ -12,6 +12,7 @@
 #include "Planet/EvoInstancedMeshComponent.h"
 #include "EvoCreatureRendererComponent.generated.h"
 
+struct FEvoSpecies;
 class AEvoPlanet;
 class AEvoCreatureActor;
 class UEvoCreatureVisualSet;

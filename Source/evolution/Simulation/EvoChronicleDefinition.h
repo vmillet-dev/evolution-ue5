@@ -4,7 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
-#include "Simulation/EvoSimulationTypes.h"
+#include "Simulation/EvoEventTypes.h"
+#include "Simulation/EvoSpeciesTypes.h"
 #include "EvoChronicleDefinition.generated.h"
 
 /** Numbers of the living world a rule can wait for. */

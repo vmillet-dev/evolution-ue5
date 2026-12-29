@@ -14,6 +14,7 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationSnapshot.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoHUDWidget.h"
 

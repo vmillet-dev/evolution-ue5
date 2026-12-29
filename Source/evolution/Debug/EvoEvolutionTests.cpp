@@ -1,6 +1,7 @@
 // Evolution — deterministic heredity and barrier experiments.
 #include "Debug/EvoDevSubsystem.h"
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationSnapshot.h"
 #include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"

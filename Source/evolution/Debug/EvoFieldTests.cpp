@@ -6,6 +6,7 @@
 
 #include "Core/EvoTypes.h"
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationSnapshot.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoWorldFields.h"
 #include "Simulation/EvoHexGrid.h"

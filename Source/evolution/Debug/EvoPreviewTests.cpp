@@ -14,6 +14,7 @@
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationSnapshot.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoComponentsWidget.h"
 #include "Narrative/EvoNames.h"

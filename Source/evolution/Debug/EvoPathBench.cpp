@@ -11,6 +11,7 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationSnapshot.h"
 #include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Engine/World.h"

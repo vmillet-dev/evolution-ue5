@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/SaveGame.h"
-#include "Simulation/EvoSimulationTypes.h"
+#include "Simulation/EvoSimulationSnapshot.h"
 #include "Simulation/EvoWorldEditTypes.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Narrative/EvoDirectorSubsystem.h"
