@@ -361,7 +361,7 @@ namespace EvoPlanetTests
 	/** Moments that keep themselves: a birth, a first, an era, the eve of a great cold. With a title, at the very step they speak of, never two in a minute. */
 	static void Landmarks(FRig& R)
 	{
-		TGuardValue<bool> Allow(R.Planets->bLandmarksInScripts, true);
+		TGuardValue<bool> Allow(R.Planets->bLandmarksInTests, true);
 		TGuardValue<double> Every(R.Planets->LandmarkEvery, 0.);
 		auto Count = [&R]() { return R.Planets->GetCurrent() ? R.Planets->GetCurrent()->Moments.Num() : 0; };
 		auto Newest = [&R]() { return R.Planets->GetCurrent()->GetNewest(); };

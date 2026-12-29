@@ -5,6 +5,7 @@
 #include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Core/EvoOrbitCameraPawn.h"
+#include "Core/EvoProfile.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
 #include "Creatures/EvoPortraitSubsystem.h"
@@ -276,31 +277,25 @@ void UEvoPlanetSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Disk = MakeUnique<UE::Tasks::FPipe>(TEXT("EvoPlanets"));
 	// Pictures are written on another thread, where no module can be loaded.
 	FModuleManager::Get().LoadModule(TEXT("ImageWrapper"));
-	Serial = MakeShared<uint32>(0);
-	ClearScriptFolder();
+	ListOnDisk = MakeShared<FListOnDisk>();
+	// A scripted run starts from nothing. Another profile than the player's copies former saves only when it asks for it.
+	if (UEvoProjectSettings::IsScriptedRun()) { FEvoProfile::RemoveFolder(TEXT("Planets")); }
 	Reopen();
 	bReady = true;
-	// A script copies former saves when it asks for it, from slots of its own.
-	if (!UEvoProjectSettings::IsScriptedRun()) { ImportFormerSlots(); }
+	if (FEvoProfile::IsPlayer()) { ImportFormerSlots(); }
 }
 
 void UEvoPlanetSubsystem::Deinitialize()
 {
 	bReady = false;
 	Settle();
+	// The disk refused the last list: a last try, or a change the player saw would be forgotten.
+	if (ListOnDisk->bLate) { WriteIndex().Wait(); }
 	for (const EEvoReader Who : { EEvoReader::Loading, EEvoReader::Face, EEvoReader::Backdrop }) { DropRead(Who); }
 	FacesComing.Reset();
-	ClearScriptFolder();
+	if (UEvoProjectSettings::IsScriptedRun()) { FEvoProfile::RemoveFolder(TEXT("Planets")); }
 	Disk.Reset();
 	Super::Deinitialize();
-}
-
-void UEvoPlanetSubsystem::ClearScriptFolder() const
-{
-	// The only folder ever removed whole: that of a scripted run, by its exact name.
-	const FString Name = FPaths::GetCleanFilename(Root);
-	if (!UEvoProjectSettings::IsScriptedRun() || !Name.StartsWith(TEXT("EvoScript")) || !Name.EndsWith(TEXT("Planets")) || Name.Len() != 9 + 8 + 7 || FPaths::GetCleanFilename(FPaths::GetPath(Root)) != TEXT("SaveGames")) { return; }
-	IFileManager::Get().DeleteDirectory(*Root, false, true);
 }
 
 void UEvoPlanetSubsystem::Reopen()
@@ -312,9 +307,9 @@ void UEvoPlanetSubsystem::Reopen()
 	Index = FEvoPlanetIndex();
 	Greatest.Reset();
 	Damaged.Reset();
-	*Serial = 0;
+	*ListOnDisk = FListOnDisk();
 	TArray<uint8> Bytes;
-	if (EvoStore::ReadTwin(Root / TEXT("index"), *Serial, Bytes) && !EvoPack::Unpack(Bytes, Index)) { Index = FEvoPlanetIndex(); }
+	if (EvoStore::ReadTwin(Root / TEXT("index"), ListOnDisk->Serial, Bytes) && !EvoPack::Unpack(Bytes, Index)) { Index = FEvoPlanetIndex(); }
 	Repair();
 }
 
@@ -414,7 +409,7 @@ void UEvoPlanetSubsystem::Tick(float DeltaTime)
 
 	// ---- Landmarks: outside of a step of the simulation, one a minute at most
 	const UEvoSimulationSubsystem* Simulation = Watched.Get();
-	if (!Simulation || (UEvoProjectSettings::IsScriptedRun() && !bLandmarksInScripts)) { return; }
+	if (!Simulation || (!FEvoProfile::IsPlayer() && !bLandmarksInTests)) { return; }
 	const UEvoObjectiveSubsystem* Goals = UEvoObjectiveSubsystem::Get(Simulation);
 	const UEvoObjective* Goal = Goals ? Goals->GetCurrentObjective() : nullptr;
 	const bool bCold = Goal && Goal->ClimateDriftPerMinute != 0.f;
@@ -654,9 +649,7 @@ void UEvoPlanetSubsystem::Finish(FJob& Job)
 		Keeping = EEvoKeeping::Refused;
 		// Whoever asks for a moment is told on the spot; those that keep themselves are told once.
 		if (Job.bOfNow && !bWarned && Job.Card.Weight <= EvoPlanetFile::WeightOf(EEvoMomentKind::Born) && Job.Card.Kind != EEvoMomentKind::Left) { bWarning = bWarned = true; }
-		uint64 Total = 0, Free = 0;
-		FPlatformMisc::GetDiskTotalAndFreeSpace(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()), Total, Free);
-		Refusal = Job.Result.bFull ? FText::Format(LOCTEXT("DiskFull", "The disk is full ({0} MB left)."), FText::AsNumber(int32(Free >> 20))) : LOCTEXT("DiskRefuses", "The disk refuses to write.");
+		Refusal = DescribeRefusal(Job.Result);
 		UE_LOG(LogEvolution, Display, TEXT("Planets: moment %06d of %08x not kept (step %d%s)"), Job.Card.Number, Job.Card.Planet, int32(Job.Result.Where), Job.Result.bFull ? TEXT(", disk full") : TEXT(""));
 		return;
 	}
@@ -679,19 +672,41 @@ void UEvoPlanetSubsystem::Finish(FJob& Job)
 		Job.Cost.Raw / 1048576., Job.Cost.Written / 1048576., Job.Cost.CopyMs, Job.Cost.SerialMs + Job.Cost.PackMs + Job.Cost.WriteMs, LastCost.EndMs);
 }
 
-void UEvoPlanetSubsystem::WriteIndex()
+FText UEvoPlanetSubsystem::DescribeRefusal(const EvoStore::FResult& Result)
+{
+	if (!Result.bFull) { return LOCTEXT("DiskRefuses", "The disk refuses to write."); }
+	uint64 Total = 0, Free = 0;
+	FPlatformMisc::GetDiskTotalAndFreeSpace(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()), Total, Free);
+	return FText::Format(LOCTEXT("DiskFull", "The disk is full ({0} MB left)."), FText::AsNumber(int32(Free >> 20)));
+}
+
+UE::Tasks::TTask<EvoStore::FResult> UEvoPlanetSubsystem::WriteIndex()
 {
 	// Gone since the last time: no longer named.
 	Index.ToRemove.RemoveAll([this](const FString& One) { return !IFileManager::Get().FileExists(*(Root / One)); });
-	Disk->Launch(TEXT("EvoIndex"), [Bytes = EvoPack::Pack(Index), Leaving = Index.ToRemove, Folder = Root, Last = Serial]()
+	return Disk->Launch(TEXT("EvoIndex"), [Bytes = EvoPack::Pack(Index), Leaving = Index.ToRemove, Folder = Root, List = ListOnDisk]()
 	{
 		// The list first, the files after: a game that stops in between still knows what must leave.
-		const EvoStore::FResult Listed = EvoStore::WriteTwin(Folder, Folder / TEXT("index"), *Last, Bytes);
-		if (!Listed && !Listed.bFull) { return; }
-		for (const FString& One : Leaving) { EvoStore::Remove(Folder, Folder / One); }
+		EvoStore::FResult Listed = EvoStore::WriteTwin(Folder, Folder / TEXT("index"), List->Serial, Bytes);
+		if (Listed || Listed.bFull) { for (const FString& One : Leaving) { EvoStore::Remove(Folder, Folder / One); } }
 		// No room even for the list: what has just left makes some. Until it is written, the former one names files that are gone, and Repair forgets them.
-		if (!Listed) { EvoStore::WriteTwin(Folder, Folder / TEXT("index"), *Last, Bytes); }
+		if (!Listed && Listed.bFull) { Listed = EvoStore::WriteTwin(Folder, Folder / TEXT("index"), List->Serial, Bytes); }
+		List->bLate = !Listed;
+		if (!Listed) { UE_LOG(LogEvolution, Warning, TEXT("Planets: the list could not be written (step %d%s)"), int32(Listed.Where), Listed.bFull ? TEXT(", disk full") : TEXT("")); }
+		return Listed;
 	}, UE::Tasks::ETaskPriority::BackgroundNormal);
+}
+
+bool UEvoPlanetSubsystem::ChangeNow(uint32 Id, TFunctionRef<void(FEvoPlanetEntry&)> Change)
+{
+	FEvoPlanetEntry* Planet = FindMutable(Id);
+	if (!Planet || !Disk) { return false; }
+	const FEvoPlanetEntry Before = *Planet;
+	Change(*Planet);
+	const EvoStore::FResult Written = WriteIndex().GetResult();
+	Refusal = Written ? FText::GetEmpty() : DescribeRefusal(Written);
+	if (!Written) { *FindMutable(Id) = Before; }
+	return bool(Written);
 }
 
 void UEvoPlanetSubsystem::WriteAside(const FString& Name, TArray<uint8>&& Bytes)
@@ -948,27 +963,21 @@ FText UEvoPlanetSubsystem::Describe(EEvoReadResult Result)
 
 // ------------------------------------------------------------------------------------------------ Tidying
 
-void UEvoPlanetSubsystem::NamePlanet(uint32 Id, const FString& Name)
+bool UEvoPlanetSubsystem::NamePlanet(uint32 Id, const FString& Name)
 {
-	if (FEvoPlanetEntry* Planet = FindMutable(Id)) { Planet->Name = Name.TrimStartAndEnd().Left(32); WriteIndex(); }
+	return ChangeNow(Id, [&Name](FEvoPlanetEntry& Planet) { Planet.Name = Name.TrimStartAndEnd().Left(32); });
 }
 
 bool UEvoPlanetSubsystem::Trash(uint32 Id)
 {
-	FEvoPlanetEntry* Planet = FindMutable(Id);
-	if (!Planet || Planet->IsTrashed()) { return false; }
-	Planet->TrashedAt = FDateTime::UtcNow();
-	WriteIndex();
-	return true;
+	const FEvoPlanetEntry* Planet = Find(Id);
+	return Planet && !Planet->IsTrashed() && ChangeNow(Id, [](FEvoPlanetEntry& Entry) { Entry.TrashedAt = FDateTime::UtcNow(); });
 }
 
 bool UEvoPlanetSubsystem::Restore(uint32 Id)
 {
-	FEvoPlanetEntry* Planet = FindMutable(Id);
-	if (!Planet || !Planet->IsTrashed()) { return false; }
-	Planet->TrashedAt = FDateTime();
-	WriteIndex();
-	return true;
+	const FEvoPlanetEntry* Planet = Find(Id);
+	return Planet && Planet->IsTrashed() && ChangeNow(Id, [](FEvoPlanetEntry& Entry) { Entry.TrashedAt = FDateTime(); });
 }
 
 uint32 UEvoPlanetSubsystem::Copy(uint32 Id, int32 Number)

@@ -1,7 +1,7 @@
 // Evolution — options of the application.
 
 #include "Core/EvoOptions.h"
-#include "Core/EvoSettings.h"
+#include "Core/EvoProfile.h"
 #include "Core/EvoTypes.h"
 #include "Engine/Engine.h"
 #include "Engine/UserInterfaceSettings.h"
@@ -13,7 +13,7 @@
 
 void UEvoOptions::Start()
 {
-	if (UEvoProjectSettings::IsScriptedRun())
+	if (!FEvoProfile::IsPlayer())
 	{
 		Kept = FEvoOptionValues();
 		Kept.bLargeText = FParse::Param(FCommandLine::Get(), TEXT("EvoLargeText"));
@@ -29,7 +29,7 @@ void UEvoOptions::Change(TFunctionRef<void(FEvoOptionValues&)> How)
 	How(Kept);
 	++Serial;
 	Apply(&Before);
-	if (!UEvoProjectSettings::IsScriptedRun()) { SaveConfig(); }
+	if (FEvoProfile::IsPlayer()) { SaveConfig(); }
 	OnChanged.Broadcast();
 }
 
@@ -68,7 +68,7 @@ void UEvoOptions::Apply(const FEvoOptionValues* Before)
 	// The window belongs to the engine: Alt+Enter and F11 change it too. Only a choice made here moves it; at the start it is read.
 	const EWindowMode::Type Modes[] = { EWindowMode::Windowed, EWindowMode::WindowedFullscreen, EWindowMode::Fullscreen };
 	if (!Before) { Kept.Window = Engine->GetFullscreenMode() == EWindowMode::Windowed ? EEvoWindow::Window : Engine->GetFullscreenMode() == EWindowMode::Fullscreen ? EEvoWindow::FullScreen : EEvoWindow::Borderless; }
-	else if (Before->Window != Kept.Window && !UEvoProjectSettings::IsScriptedRun())
+	else if (Before->Window != Kept.Window && FEvoProfile::IsPlayer())
 	{
 		const FIntPoint Desktop = Engine->GetDesktopResolution();
 		Engine->SetFullscreenMode(Modes[int32(Kept.Window)]);
@@ -77,7 +77,7 @@ void UEvoOptions::Apply(const FEvoOptionValues* Before)
 		Engine->ApplyResolutionSettings(false);
 		Engine->ConfirmVideoMode();
 	}
-	if (Before && !UEvoProjectSettings::IsScriptedRun()) { Engine->SaveSettings(); }
+	if (Before && FEvoProfile::IsPlayer()) { Engine->SaveSettings(); }
 }
 
 float UEvoOptions::GetGrassShare()

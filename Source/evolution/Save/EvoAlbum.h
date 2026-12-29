@@ -88,7 +88,6 @@ public:
 
 private:
 	FString PathOf(int32 Number) const { return Folder / FString::Printf(TEXT("%04d.evo"), Number); }
-	void ClearScriptFolder() const;
 	static uint32 KeyOf(int32 Number, bool bWhole) { return uint32(Number) * 2u + (bWhole ? 1u : 0u); }
 
 	struct FPicture { int32 Width = 0, Height = 0; TArray<FColor> Pixels; };

@@ -5,6 +5,7 @@
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveGame.h"
 #include "Save/EvoStore.h"
+#include "Core/EvoProfile.h"
 #include "Core/EvoSettings.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"
@@ -14,37 +15,30 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
-#include "Misc/CommandLine.h"
-#include "Misc/Crc.h"
 #include "Misc/Paths.h"
 
 void UEvoSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	const FString Saves = FPaths::ProjectSavedDir() / TEXT("SaveGames");
-	Folder = Saves / TEXT("Planets");
-	if (UEvoProjectSettings::IsScriptedRun())
+	Folder = FEvoProfile::GetFolder(TEXT("Planets"));
+	if (!FEvoProfile::IsPlayer())
 	{
-		// Scripts leave, restart, keep models and break records like a player: in a folder and on slots of their own, one set per launch (several run at the
-		// same time, sometimes the same script on several shapes of screen), the same from one launch to the next.
-		const FString Own = FString::Printf(TEXT("EvoScript%08x"), FCrc::StrCrc32(FCommandLine::Get()));
-		Folder = Saves / Own + TEXT("Planets");
-		ModelPrefix = Own + TEXT("Model");
-		// Every scripted run starts from nothing, whatever the previous one left.
-		ClearScriptSlots();
+		// Another profile leaves, restarts, keeps models and breaks records like a player, on slots of its own. A scripted run starts from nothing.
+		ModelPrefix = FEvoProfile::GetName() + TEXT("Model");
+		ClearProfileSlots();
 	}
 }
 
 void UEvoSaveSubsystem::Deinitialize()
 {
-	ClearScriptSlots();
+	ClearProfileSlots();
 	Super::Deinitialize();
 }
 
-void UEvoSaveSubsystem::ClearScriptSlots() const
+void UEvoSaveSubsystem::ClearProfileSlots() const
 {
 	// Never those of the player.
-	if (!UEvoProjectSettings::IsScriptedRun() || !ModelPrefix.StartsWith(TEXT("EvoScript"))) { return; }
+	if (!UEvoProjectSettings::IsScriptedRun() || FEvoProfile::IsPlayer() || !ModelPrefix.StartsWith(FEvoProfile::GetName())) { return; }
 	for (int32 I = 1; I <= MaxModels; ++I) { UGameplayStatics::DeleteGameInSlot(FString::Printf(TEXT("%s%d"), *ModelPrefix, I), 0); }
 }
 
@@ -205,7 +199,7 @@ FEvoRecordBook& UEvoSaveSubsystem::Book() const
 		TArray<uint8> Bytes;
 		if (EvoStore::ReadTwin(Folder / RecordsName, Serial, Bytes)) { if (!EvoPack::Unpack(Bytes, Loaded)) { Loaded = FEvoRecordBook(); } }
 		// Those of the former versions, read once: their file is left as it is.
-		else if (!UEvoProjectSettings::IsScriptedRun() && UGameplayStatics::DoesSaveGameExist(TEXT("EvolutionRecords"), 0))
+		else if (FEvoProfile::IsPlayer() && UGameplayStatics::DoesSaveGameExist(TEXT("EvolutionRecords"), 0))
 		{
 			if (const auto* Old = Cast<UEvoRecordsSave>(UGameplayStatics::LoadGameFromSlot(TEXT("EvolutionRecords"), 0))) { Loaded.Games = Old->Games; }
 		}
@@ -215,7 +209,7 @@ FEvoRecordBook& UEvoSaveSubsystem::Book() const
 
 void UEvoSaveSubsystem::ForgetRecords()
 {
-	if (!UEvoProjectSettings::IsScriptedRun()) { return; }
+	if (FEvoProfile::IsPlayer()) { return; }
 	if (auto* Planets = GetGameInstance()->GetSubsystem<UEvoPlanetSubsystem>()) { Planets->Settle(); }
 	for (const TCHAR* Copy : { TEXT("_a.evo"), TEXT("_b.evo") }) { EvoStore::Remove(Folder, Folder / RecordsName + Copy); }
 	LoadedName.Reset();

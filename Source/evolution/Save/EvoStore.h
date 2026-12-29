@@ -21,7 +21,7 @@ enum class EEvoDiskStep : uint8
 	Remove
 };
 
-/** Breakdowns asked for by the checks (scripted runs only). */
+/** Breakdowns asked for by the tests. */
 enum class EEvoDiskFault : uint8
 {
 	None,
@@ -67,7 +67,7 @@ namespace EvoStore
 	EVOLUTION_API bool IsInside(const FString& Root, const FString& Path);
 	EVOLUTION_API uint32 Print(TConstArrayView<uint8> Bytes, uint32 From = 0);
 
-	/** Checks only: what happens at each step. Ignored outside of a scripted run. */
+	/** Tests only: what happens at each step. Ignored on the profile of the player. */
 	extern EVOLUTION_API TFunction<EEvoDiskFault(EEvoDiskStep Step, const FString& Path, int64 Bytes)> Fault;
 	/** Did the game "die" (EEvoDiskFault::Stop)? */
 	EVOLUTION_API bool IsDead();

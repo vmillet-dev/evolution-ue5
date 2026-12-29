@@ -24,7 +24,7 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
-	/** Folder of the planets and of the records: Saved/SaveGames/Planets, or that of a script. */
+	/** Folder of the planets and of the records: Saved/SaveGames/Planets, or that of another profile. */
 	const FString& GetFolder() const { return Folder; }
 	/** Slots of the versions that knew one planet; the one "Resume" would have opened comes last. They are only read. */
 	TArray<FString> GetFormerSlots() const;
@@ -50,7 +50,7 @@ public:
 	/** Prefix of the slots of models, and name of the records in the folder (tests use their own). */
 	FString ModelPrefix = TEXT("EvolutionModel");
 	FString RecordsName = TEXT("records");
-	/** Records of a test, forgotten (scripted runs only). */
+	/** Records of a test, forgotten (never those of the player). */
 	void ForgetRecords();
 	static constexpr int32 MaxModels = 24;
 
@@ -59,8 +59,8 @@ public:
 	bool LoadWorldFromSlot(const UObject* WorldContextObject, const FString& SlotName);
 
 private:
-	/** Slots of a scripted run, at its start and at its end. Those of the player are never touched. */
-	void ClearScriptSlots() const;
+	/** Slots of a scripted run, at its start and at its end. */
+	void ClearProfileSlots() const;
 	FEvoRecordBook& Book() const;
 
 	FString Folder;

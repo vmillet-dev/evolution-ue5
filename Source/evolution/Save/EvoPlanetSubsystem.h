@@ -106,8 +106,8 @@ public:
 	/** What a face tells of a world, but its globe: its most numerous species, five at most, its story, its firsts. */
 	static void ReadWorld(const UEvoSimulationSubsystem& Simulation, FEvoPlanetFace& Out);
 
-	// ---- Tidying
-	void NamePlanet(uint32 Id, const FString& Name);
+	// ---- Tidying: true once the list that says so is on the disk; false: the planet is as it was, and GetRefusal says why
+	bool NamePlanet(uint32 Id, const FString& Name);
 	/** Takes a planet away without touching its files: they leave after some weeks (TrashDays). */
 	bool Trash(uint32 Id);
 	bool Restore(uint32 Id);
@@ -127,8 +127,8 @@ public:
 	static constexpr int32 MaxTurning = 3;
 	static constexpr int32 MaxMoments = 8;
 	static constexpr int32 TrashDays = 30;
-	/** Landmarks also in a scripted run (checks). */
-	bool bLandmarksInScripts = false;
+	/** Landmarks also on a profile that is not the player's (tests). */
+	bool bLandmarksInTests = false;
 	/** Seconds of real time between two landmarks. */
 	double LandmarkEvery = 60.;
 
@@ -144,7 +144,12 @@ private:
 	TSharedPtr<FJob> MakeJob(const UObject* WorldContextObject, EEvoMomentKind Kind, const FText& Word, FName Sign);
 	void Launch(const TSharedPtr<FJob>& Job);
 	void Finish(FJob& Job);
-	void WriteIndex();
+	/** Writes the list on the pipe. The task ends with what the disk answered. */
+	UE::Tasks::TTask<EvoStore::FResult> WriteIndex();
+	/** Changes one planet of the list and waits for the disk. Refused: the change is taken back. */
+	bool ChangeNow(uint32 Id, TFunctionRef<void(FEvoPlanetEntry&)> Change);
+	/** Why the disk did not write, for the player. */
+	static FText DescribeRefusal(const EvoStore::FResult& Result);
 	void Repair();
 	void Thin(FEvoPlanetEntry& Planet);
 	/** Moments kept by themselves leave for that one, the oldest first. False: they would not be enough, and all of them stay. */
@@ -153,7 +158,6 @@ private:
 	FEvoPlanetEntry* FindMutable(uint32 Id) { return Index.Planets.FindByPredicate([Id](const FEvoPlanetEntry& P) { return P.Id == Id; }); }
 	int32 NextNumber(uint32 Planet);
 	uint32 NewId() const;
-	void ClearScriptFolder() const;
 	bool ReadCard(const FString& Path, FEvoMomentCard& Out) const;
 	static TSharedPtr<FEvoPlanetFace> ReadFace(const FString& Path);
 	void MakeFace(const UObject* WorldContextObject, const UEvoSimulationSubsystem& Simulation, FEvoPlanetFace& Out) const;
@@ -165,8 +169,15 @@ private:
 
 	/** Everything that touches the disk, one thing after the other. */
 	TUniquePtr<UE::Tasks::FPipe> Disk;
-	/** Number of the last copy of the list written or read; only read and written inside the pipe. */
-	TSharedPtr<uint32> Serial;
+	/** State of the list on the disk; only read and written inside the pipe, or once it is empty. */
+	struct FListOnDisk
+	{
+		/** Number of the last copy written or read. */
+		uint32 Serial = 0;
+		/** The last writing was refused: the disk still holds an older list. */
+		bool bLate = false;
+	};
+	TSharedPtr<FListOnDisk> ListOnDisk;
 
 	FString Root;
 	FEvoPlanetIndex Index;

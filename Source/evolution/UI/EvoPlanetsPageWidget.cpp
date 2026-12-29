@@ -410,6 +410,7 @@ void UEvoPlanetsPageWidget::HandleTake()
 		const TArray<uint32> List = GetList();
 		Choose(List.IsEmpty() ? 0 : List[FMath::Clamp(At, 0, List.Num() - 1)]);
 	}
+	else { Say(FText::Format(LOCTEXT("TakeRefused", "{0} Nothing was deleted."), Planets->GetRefusal()), true); }
 	RefreshNow();
 }
 
@@ -417,7 +418,13 @@ void UEvoPlanetsPageWidget::HandlePutBack()
 {
 	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	const uint32 Who = bTrash ? Chosen : Removed;
-	if (!Planets || !Planets->Restore(Who)) { return; }
+	if (!Planets || !Planets->Find(Who)) { return; }
+	if (!Planets->Restore(Who))
+	{
+		Say(FText::Format(LOCTEXT("RestoreRefused", "{0} The planet is still among the deleted ones."), Planets->GetRefusal()), true);
+		RefreshNow();
+		return;
+	}
 	Removed = 0;
 	bTrash = false;
 	Say(FText::Format(LOCTEXT("Restored", "{0} is back."), NameOf(*Planets, *Planets->Find(Who))), false);
@@ -447,7 +454,10 @@ void UEvoPlanetsPageWidget::HandleNamed(const FText& Text, ETextCommit::Type Met
 	{
 		// Its own name, typed again or left as it was, is not a chosen one: it goes on following the language.
 		const FEvoPlanetEntry* Entry = Planets->Find(Chosen);
-		if (Entry && !Text.ToString().TrimStartAndEnd().Equals(NameOf(*Planets, *Entry).ToString())) { Planets->NamePlanet(Chosen, Text.ToString()); }
+		if (Entry && !Text.ToString().TrimStartAndEnd().Equals(NameOf(*Planets, *Entry).ToString()) && !Planets->NamePlanet(Chosen, Text.ToString()))
+		{
+			Say(FText::Format(LOCTEXT("NameRefused", "{0} The name has not changed."), Planets->GetRefusal()), true);
+		}
 	}
 	EndNaming();
 	RefreshNow();

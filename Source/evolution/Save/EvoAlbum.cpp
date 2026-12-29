@@ -3,6 +3,7 @@
 #include "Save/EvoAlbum.h"
 #include "Save/EvoPack.h"
 #include "Save/EvoSaveSubsystem.h"
+#include "Core/EvoProfile.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
 #include "Engine/Engine.h"
@@ -89,12 +90,12 @@ UEvoAlbumSubsystem* UEvoAlbumSubsystem::Get(const UObject* WorldContextObject)
 void UEvoAlbumSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	const auto* Saves = Collection.InitializeDependency<UEvoSaveSubsystem>();
-	// A scripted run takes its pictures beside its own saves, never among those of the player.
-	Folder = UEvoProjectSettings::IsScriptedRun() ? FPaths::GetPath(Saves->GetFolder()) / FPaths::GetCleanFilename(Saves->GetFolder()).Replace(TEXT("Planets"), TEXT("Photos")) : FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Photos"));
+	Collection.InitializeDependency<UEvoSaveSubsystem>();
+	// Those of another profile stay beside its saves, never among those of the player.
+	Folder = FEvoProfile::IsPlayer() ? FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Photos")) : FEvoProfile::GetFolder(TEXT("Photos"));
 	Disk = MakeUnique<UE::Tasks::FPipe>(TEXT("EvoAlbum"));
 	Finished = MakeShared<TQueue<TFunction<void()>, EQueueMode::Mpsc>>();
-	ClearScriptFolder();
+	if (UEvoProjectSettings::IsScriptedRun()) { FEvoProfile::RemoveFolder(TEXT("Photos")); }
 	Reopen();
 }
 
@@ -102,16 +103,8 @@ void UEvoAlbumSubsystem::Deinitialize()
 {
 	Settle();
 	Disk.Reset();
-	ClearScriptFolder();
+	if (UEvoProjectSettings::IsScriptedRun()) { FEvoProfile::RemoveFolder(TEXT("Photos")); }
 	Super::Deinitialize();
-}
-
-void UEvoAlbumSubsystem::ClearScriptFolder() const
-{
-	// Removed whole only for a scripted run, and by its exact name.
-	const FString Name = FPaths::GetCleanFilename(Folder);
-	if (!UEvoProjectSettings::IsScriptedRun() || !Name.StartsWith(TEXT("EvoScript")) || !Name.EndsWith(TEXT("Photos")) || Name.Len() != 9 + 8 + 6 || FPaths::GetCleanFilename(FPaths::GetPath(Folder)) != TEXT("SaveGames")) { return; }
-	IFileManager::Get().DeleteDirectory(*Folder, false, true);
 }
 
 void UEvoAlbumSubsystem::Settle()
@@ -278,7 +271,7 @@ void UEvoAlbumSubsystem::Tick(float DeltaTime)
 
 void UEvoAlbumSubsystem::OpenFolder() const
 {
-	if (UEvoProjectSettings::IsScriptedRun()) { return; }
+	if (!FEvoProfile::IsPlayer()) { return; }
 	IFileManager::Get().MakeDirectory(*Folder, true);
 	FPlatformProcess::ExploreFolder(*Folder);
 }

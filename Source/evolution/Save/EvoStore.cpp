@@ -1,7 +1,7 @@
 // Evolution — files that are written whole, or not at all.
 
 #include "Save/EvoStore.h"
-#include "Core/EvoSettings.h"
+#include "Core/EvoProfile.h"
 #include "Core/EvoTypes.h"
 #include "HAL/PlatformFileManager.h"
 #include "HAL/PlatformProcess.h"
@@ -28,7 +28,7 @@ namespace EvoStoreInside
 	{
 		Out.Where = Step;
 		if (bDead) { return true; }
-		if (!EvoStore::Fault || !UEvoProjectSettings::IsScriptedRun()) { return false; }
+		if (!EvoStore::Fault || FEvoProfile::IsPlayer()) { return false; }
 		const EEvoDiskFault What = EvoStore::Fault(Step, Path, Bytes);
 		if (What == EEvoDiskFault::Stop) { bDead = true; }
 		if (What == EEvoDiskFault::Full) { Out.bFull = true; }
