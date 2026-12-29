@@ -705,7 +705,16 @@ void UEvoPlanetSubsystem::Thin(FEvoPlanetEntry& Planet)
 	auto Turns = [](const FEvoMomentCard& M) { return M.Weight <= 1; };
 	int32 Turning = 0;
 	for (const FEvoMomentCard& M : Moments) { Turning += Turns(M); }
-	for (; Turning > MaxTurning; --Turning) { Leave(Moments.IndexOfByPredicate(Turns)); }
+	for (; Turning > MaxTurning; --Turning)
+	{
+		// While time is stopped, or once nothing lives any more, the same world is kept again and again: it takes the place of the one before, never that of an earlier day.
+		const FEvoMomentCard& New = Moments.Last();
+		const int32 Same = !Turns(New) ? INDEX_NONE : Moments.IndexOfByPredicate([&](const FEvoMomentCard& M)
+		{
+			return M.Number != New.Number && Turns(M) && M.Setup.GameId == New.Setup.GameId && (M.Seconds == New.Seconds || (M.Individuals == 0 && New.Individuals == 0));
+		});
+		Leave(Same != INDEX_NONE ? Same : Moments.IndexOfByPredicate(Turns));
+	}
 	while (Moments.Num() > MaxMoments)
 	{
 		// Never the last one, nor the last world of before. Then the lightest, the one closest in time to a neighbour, the oldest.

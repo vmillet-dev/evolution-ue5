@@ -6,13 +6,20 @@ evo.StartGame 2026
 evo.Speed 0
 evo.Skip 900
 evo.Gallery close
-evo.Keep Kept
+evo.Keep Auto
 wait 1
 evo.Winter -14 70
 evo.Skip 500
 evo.Gallery close
 wait 6
 evo.CheckMoment silence
+evo.CheckMoment doors Back,Sow,Restart
+# The page left open for a long time: the world of now keeps itself again and again, and the way back is still there.
+evo.Keep Auto
+evo.Keep Auto
+evo.Keep Auto
+evo.Keep Auto
+wait 0.6
 evo.CheckMoment doors Back,Sow,Restart
 evo.CheckUI geometry
 evo.Shot PlaneteMorte
