@@ -1,7 +1,6 @@
 // Evolution — genome configuration, mutation and stat derivation.
 
 #include "Genetics/EvoGenomeConfig.h"
-#include "Simulation/EvoLifeTypes.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Algo/Sort.h"

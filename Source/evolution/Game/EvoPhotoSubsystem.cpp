@@ -1,7 +1,7 @@
 // Evolution — pictures of the world.
 
-#include "Core/EvoPhotoSubsystem.h"
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoPhotoSubsystem.h"
+#include "Game/EvoPlayerController.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoSkyEnvironment.h"
 #include "Camera/PlayerCameraManager.h"

@@ -2,9 +2,9 @@
 
 #include "UI/EvoFaceSubsystem.h"
 #include "Core/EvoTypes.h"
-#include "Creatures/EvoSpeciesArchetype.h"
+#include "Simulation/EvoSpeciesArchetype.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Planet/EvoPlanet.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveGame.h"
@@ -131,7 +131,7 @@ void UEvoFaceSubsystem::MakeFace(UEvoPlanetSubsystem& Planets, FEntry& Entry, co
 	FEvoPlanetFace Face;
 	FEvoGlobeSource Source;
 	if (FEvoGlobePainter::Read(*Apart, Like, FEvoGlobePainter::GetWoods(), Source)) { Face.SetGlobe(Source); }
-	UEvoPlanetSubsystem::ReadWorld(*Apart, Face);
+	UEvoPlanetSubsystem::ReadWorld(*Apart, nullptr, Face);
 	Planets.GiveFace(Entry.Planet, Entry.Number, MoveTemp(Face));
 	Apart->MarkAsGarbage();
 	UE_LOG(LogEvolution, Log, TEXT("Planets: face of %08x/%06d made from its world (%.0f ms)"), Entry.Planet, Entry.Number, 1000. * (FPlatformTime::Seconds() - Start));

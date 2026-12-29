@@ -2,9 +2,9 @@
 
 #include "UI/EvoCollectionTell.h"
 #include "UI/EvoCensusSubsystem.h"
-#include "UI/EvoNames.h"
+#include "Narrative/EvoNames.h"
 #include "UI/EvoPageText.h"
-#include "Narrative/EvoChronicleDefinition.h"
+#include "Simulation/EvoChronicleDefinition.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "EvoCollection"

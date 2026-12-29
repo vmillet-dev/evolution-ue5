@@ -3,7 +3,7 @@
 #include "UI/EvoLensLegendWidget.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoPlayerController.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Planet/EvoLensSet.h"
 #include "Planet/EvoPlanet.h"

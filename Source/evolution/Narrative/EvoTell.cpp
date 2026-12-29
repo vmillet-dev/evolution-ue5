@@ -1,9 +1,8 @@
 // Evolution — words of the interface.
 
-#include "UI/EvoTell.h"
-#include "UI/EvoCensusSubsystem.h"
+#include "Narrative/EvoTell.h"
 #include "Ecology/EvoFoodResource.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoLensSet.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -186,41 +185,6 @@ FText EvoTell::Kin(const UEvoSimulationSubsystem& Simulation, const FEvoCreature
 	Several(Family.Children, LOCTEXT("KinChildren", "{0} young"));
 	Several(Family.Siblings, LOCTEXT("KinSiblings", "{0} {0}|plural(one=sibling,other=siblings)"));
 	return Parts.IsEmpty() ? LOCTEXT("KinNone", "No close relative nearby") : FText::Format(LOCTEXT("KinNear", "Close by: {0}"), FText::Join(LOCTEXT("KinComma", ", "), Parts));
-}
-
-FText EvoTell::State(const UEvoSimulationSubsystem& Simulation, const FEvoSpeciesReading& Reading)
-{
-	const FEvoSpecies* Species = Simulation.FindSpecies(Reading.SpeciesId);
-	if (!Species) { return FText::GetEmpty(); }
-	// The main pressure of the last report, when it shows in the number of the species or weighs a lot.
-	const FEvoSelectionReport& Report = Species->SelectionReport;
-	const FEvoSelectionPressure* Main = Report.Pressures.IsValidIndex(Report.MainPressure) ? &Report.Pressures[Report.MainPressure] : nullptr;
-	const bool bWeighs = Main && (Main->Impact == EEvoPressureImpact::VeryUnfavorable || (Main->Impact == EEvoPressureImpact::Unfavorable && (Reading.bDanger || Reading.Trend < 0)));
-	if (bWeighs && Reading.Trend <= 0)
-	{
-		switch (Main->Kind)
-		{
-		case EEvoSelectionPressure::Food: return Species->Diet == EEvoDiet::Herbivore ? LOCTEXT("StateFood", "short of food") : LOCTEXT("StatePrey", "short of prey");
-		case EEvoSelectionPressure::Predation: return LOCTEXT("StatePredation", "hunted too much");
-		case EEvoSelectionPressure::Competition: return LOCTEXT("StateCrowded", "too many for the room they have");
-		case EEvoSelectionPressure::Reproduction: return LOCTEXT("StateBirths", "too few births");
-		case EEvoSelectionPressure::Disease: return LOCTEXT("StateDisease", "an illness is spreading");
-		case EEvoSelectionPressure::Catastrophe: return LOCTEXT("StateCatastrophe", "struck by a catastrophe");
-		case EEvoSelectionPressure::Environment:
-		{
-			// Too cold or too hot: the side that killed the most.
-			const int32 Low = EvoDeath::Environment(Main->FactorIndex, false), High = EvoDeath::Environment(Main->FactorIndex, true);
-			auto Deaths = [Species](int32 Cause) { return Species->DeathsByCause.IsValidIndex(Cause) ? Species->DeathsByCause[Cause] : 0; };
-			const FText Name = Simulation.GetDeathCauseName(Deaths(High) > Deaths(Low) ? High : Low);
-			if (!Name.IsEmpty()) { return FText::Format(LOCTEXT("StateClimate", "held back by {0}"), Name); }
-			break;
-		}
-		default: break;
-		}
-	}
-	const int32 Before = Reading.Count - Reading.Change;
-	return Reading.Trend > 0 ? (Reading.Change >= 0.2f * FMath::Max(Before, 1) ? LOCTEXT("StateFast", "growing fast") : LOCTEXT("StateGrowing", "growing"))
-		: Reading.Trend < 0 ? LOCTEXT("StateFalling", "fewer and fewer") : LOCTEXT("StateStable", "steady");
 }
 
 #undef LOCTEXT_NAMESPACE

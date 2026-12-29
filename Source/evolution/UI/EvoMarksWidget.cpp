@@ -2,7 +2,7 @@
 
 #include "UI/EvoMarksWidget.h"
 #include "UI/EvoUIStyle.h"
-#include "Creatures/EvoPortraitSubsystem.h"
+#include "UI/EvoPortraitSubsystem.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Engine/Texture2D.h"
 #include "Fonts/FontMeasure.h"

@@ -3,12 +3,12 @@
 #include "Debug/EvoPageTests.h"
 
 #if !UE_BUILD_SHIPPING
-#include "Core/EvoOrbitCameraPawn.h"
-#include "Core/EvoPhotoSubsystem.h"
-#include "Core/EvoPlayerController.h"
+#include "Planet/EvoOrbitCameraPawn.h"
+#include "Game/EvoPhotoSubsystem.h"
+#include "Game/EvoPlayerController.h"
 #include "Core/EvoTypes.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Powers/EvoPowerAction.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Simulation/EvoSimulationSubsystem.h"

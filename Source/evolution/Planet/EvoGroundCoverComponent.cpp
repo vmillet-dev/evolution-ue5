@@ -4,7 +4,7 @@
 #include "Core/EvoOptions.h"
 #include "Planet/EvoFloraSet.h"
 #include "Planet/EvoPlanet.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Planet/EvoVegetationComponent.h"
 #include "Simulation/EvoSimulationSubsystem.h"

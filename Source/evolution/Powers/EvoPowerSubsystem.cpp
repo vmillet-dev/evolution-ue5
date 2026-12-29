@@ -3,14 +3,15 @@
 #include "Powers/EvoPowerSubsystem.h"
 #include "Core/EvoOptions.h"
 #include "Powers/EvoPowerDefinition.h"
+#include "Research/EvoResearchTree.h"
 #include "Powers/EvoPowerEffect.h"
 #include "Powers/EvoPowerWords.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Objectives/EvoLevelDefinition.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoLevelDefinition.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
 #include "Save/EvoSaveGame.h"
 #include "Kismet/GameplayStatics.h"
@@ -138,8 +139,16 @@ float UEvoPowerSubsystem::GetCost(const UEvoPowerDefinition* Power) const
 bool UEvoPowerSubsystem::IsToolLocked(const UEvoPowerDefinition* Power, FText* OutNode) const
 {
 	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const UEvoResearchTree* Tree = Simulation && Simulation->IsResearchActive() ? Simulation->GetResearchTree() : nullptr;
 	const int32 Index = AvailablePowers.IndexOfByKey(Power);
-	return Simulation && Index != INDEX_NONE && Simulation->IsToolLocked(GetToolKey(Index), OutNode);
+	if (!Tree || Index == INDEX_NONE) { return false; }
+	const FString Key = GetToolKey(Index);
+	const FEvoResearchNode* Closed = Tree->Nodes.FindByPredicate([&](const FEvoResearchNode& Node)
+	{
+		return !Simulation->GetResearch().Nodes.Contains(Node.Id) && Node.Tools.ContainsByPredicate([&Key](const UEvoPowerDefinition* Tool) { return Tool && Tool->GetPathName() == Key; });
+	});
+	if (Closed && OutNode) { *OutNode = Closed->DisplayName; }
+	return Closed != nullptr;
 }
 
 // ------------------------------------------------------------------------------------------------

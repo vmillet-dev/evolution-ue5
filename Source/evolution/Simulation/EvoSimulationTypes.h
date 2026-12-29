@@ -6,7 +6,7 @@
 #include "Core/EvoTypes.h"
 #include "Genetics/EvoGenome.h"
 #include "Research/EvoResearchTypes.h"
-#include "Narrative/EvoChronicleTypes.h"
+#include "Simulation/EvoChronicleTypes.h"
 #include "Simulation/EvoLifeTypes.h"
 #include "Simulation/EvoGameSetup.h"
 #include "Simulation/EvoWorldFields.h"

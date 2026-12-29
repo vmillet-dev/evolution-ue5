@@ -7,7 +7,7 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Creatures/EvoSpeciesArchetype.h"
+#include "Simulation/EvoSpeciesArchetype.h"
 
 #define LOCTEXT_NAMESPACE "EvoPowers"
 

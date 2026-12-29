@@ -1,7 +1,7 @@
 // Evolution — the count of the interface.
 
 #include "UI/EvoCensusSubsystem.h"
-#include "Creatures/EvoPortraitSubsystem.h"
+#include "UI/EvoPortraitSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"

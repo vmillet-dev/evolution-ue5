@@ -2,7 +2,7 @@
 // roles of the limbs, supports, keys, budgets, inheritance without new draws.
 
 #include "Core/EvoTypes.h"
-#include "Creatures/EvoSpeciesArchetype.h"
+#include "Simulation/EvoSpeciesArchetype.h"
 #include "Genetics/EvoBodyGraph.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"

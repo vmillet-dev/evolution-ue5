@@ -3,10 +3,10 @@
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoPlayerController.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Planet/EvoGlobePainter.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoPlanetPreview.h"
@@ -15,7 +15,7 @@
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoComponentsWidget.h"
-#include "UI/EvoNames.h"
+#include "Narrative/EvoNames.h"
 #include "Containers/Ticker.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"

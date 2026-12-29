@@ -1,10 +1,10 @@
 // Evolution — main menu.
 
 #include "UI/EvoMainMenuWidget.h"
-#include "Core/EvoGameInstance.h"
-#include "Core/EvoGameMode.h"
+#include "Game/EvoGameInstance.h"
+#include "Game/EvoGameMode.h"
 #include "Core/EvoSettings.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "UI/EvoChallengesPageWidget.h"
 #include "UI/EvoNewWorldPageWidget.h"

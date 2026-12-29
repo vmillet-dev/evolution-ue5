@@ -1,6 +1,6 @@
 // Evolution — chronicle defaults added to assets made before them.
 
-#include "Narrative/EvoChronicleDefinition.h"
+#include "Simulation/EvoChronicleDefinition.h"
 
 #define LOCTEXT_NAMESPACE "EvoChronicle"
 

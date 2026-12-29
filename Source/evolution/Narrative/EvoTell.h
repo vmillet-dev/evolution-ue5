@@ -8,15 +8,11 @@ class UEvoFoodResource;
 class UEvoSimulationSubsystem;
 class UTexture2D;
 struct FEvoCreature;
-struct FEvoSpeciesReading;
 
 namespace EvoTell
 {
 	/** "Forest in the north": biome and side of the planet, never a number of cell. */
 	FText Place(const UEvoSimulationSubsystem& Simulation, int32 Cell);
-
-	/** "growing fast", "short of food": what weighed on the species over its last measured minute, otherwise where its number goes. */
-	FText State(const UEvoSimulationSubsystem& Simulation, const FEvoSpeciesReading& Reading);
 
 	/** "young adult": where an animal stands in its life. */
 	FText Stage(const FEvoCreature& Creature);

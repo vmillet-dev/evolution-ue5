@@ -1,7 +1,7 @@
 // Evolution — fields of the world (phase 7E): default settings and the pure kernels (wind, fronts, transport).
 
 #include "Simulation/EvoWorldFields.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Async/ParallelFor.h"
 
 #define LOCTEXT_NAMESPACE "EvoFields"

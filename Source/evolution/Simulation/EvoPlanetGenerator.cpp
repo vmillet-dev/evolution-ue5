@@ -1,8 +1,8 @@
 // Evolution — procedural relief generation.
 
-#include "Planet/EvoPlanetGenerator.h"
-#include "Planet/EvoHexGrid.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoPlanetGenerator.h"
+#include "Simulation/EvoHexGrid.h"
+#include "Simulation/EvoLevelDefinition.h"
 
 namespace EvoPlanetGenerator
 {

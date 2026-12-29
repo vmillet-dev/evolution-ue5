@@ -7,8 +7,8 @@
 #include "Genetics/EvoInnovationDefinition.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Ecology/EvoFoodResource.h"
-#include "Creatures/EvoSpeciesArchetype.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoSpeciesArchetype.h"
+#include "Simulation/EvoHexGrid.h"
 
 const FEvoCreatureTuning& UEvoSimulationSubsystem::GetTuning(int32 ArchetypeIndex) const
 {

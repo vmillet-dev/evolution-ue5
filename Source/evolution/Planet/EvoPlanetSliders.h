@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Planet/EvoPlanetGenParams.h"
+#include "Simulation/EvoPlanetGenParams.h"
 
 /**
  * Three positions from 0 to 1 over the parameters of a planet. A slider the player has not touched changes nothing: the world chosen keeps its own numbers, to the last

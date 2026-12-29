@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
-#include "Core/EvoOrbitCameraPawn.h"
+#include "Planet/EvoOrbitCameraPawn.h"
 #include "EvoPhotoSubsystem.generated.h"
 
 class UTexture2D;

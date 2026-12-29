@@ -2,7 +2,7 @@
 
 #include "Save/EvoPlanetFace.h"
 #include "Planet/EvoGlobePainter.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 
 void FEvoPlanetFace::SetGlobe(const FEvoGlobeSource& Source)
 {

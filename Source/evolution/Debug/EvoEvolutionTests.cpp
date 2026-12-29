@@ -6,7 +6,7 @@
 #include "Ecology/EvoFoodResource.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Genetics/EvoInnovationDefinition.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 

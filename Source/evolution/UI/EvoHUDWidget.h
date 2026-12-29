@@ -7,7 +7,7 @@
 #include "UI/EvoUserWidget.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "UI/EvoBookWidget.h"
-#include "UI/EvoShelf.h"
+#include "Powers/EvoShelf.h"
 #include "EvoHUDWidget.generated.h"
 
 class UButton;

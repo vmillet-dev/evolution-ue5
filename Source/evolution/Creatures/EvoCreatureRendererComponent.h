@@ -91,6 +91,8 @@ public:
 
 	/** Genes that change what an animal of this archetype looks like (size, colour, coat, parts). */
 	void GetVisibleGenes(int32 Archetype, TArray<int32>& Out) const;
+	/** The living adult closest to the average of its species, in what shows of its body: the one that stands for it (null: none lives). */
+	const FEvoCreature* ChooseModel(const FEvoSpecies& Species) const;
 
 	/** Used for archetypes whose visual set is missing. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")

@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Creatures/EvoPortraitSubsystem.h"
+#include "UI/EvoPortraitSubsystem.h"
 #include "Planet/EvoGlobePainter.h"
 #include "Save/EvoPlanetFace.h"
 #include "Subsystems/GameInstanceSubsystem.h"

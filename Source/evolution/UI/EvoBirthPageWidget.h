@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "UI/EvoPageWidget.h"
 #include "UI/EvoScene.h"
-#include "Core/EvoOrbitCameraPawn.h"
+#include "Planet/EvoOrbitCameraPawn.h"
 #include "EvoBirthPageWidget.generated.h"
 
 class UButton;

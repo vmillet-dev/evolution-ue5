@@ -3,10 +3,10 @@
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
-#include "Core/EvoGameInstance.h"
+#include "Game/EvoGameInstance.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"

@@ -2,7 +2,7 @@
 
 #include "Planet/EvoBrushPreviewComponent.h"
 #include "Planet/EvoPlanet.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 
 UEvoBrushPreviewComponent::UEvoBrushPreviewComponent(const FObjectInitializer& ObjectInitializer)

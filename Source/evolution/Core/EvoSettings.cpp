@@ -5,11 +5,9 @@
 #include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Core/EvoTypes.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Misc/CommandLine.h"
 #include "Planet/EvoLensSet.h"
-#include "UI/EvoUIStyle.h"
-#include "UI/EvoLoadingWidget.h"
 
 UEvoProjectSettings::UEvoProjectSettings()
 {
@@ -29,7 +27,7 @@ bool UEvoProjectSettings::IsScriptedRun()
 TArray<UObject*> UEvoProjectSettings::LoadDefaults() const
 {
 	TArray<UObject*> Out = { SimulationConfig.LoadSynchronous(), GenomeConfig.LoadSynchronous(), BiomeSet.LoadSynchronous(), DefaultLevel.LoadSynchronous(),
-		MenuBackgroundLevel.LoadSynchronous(), UIStyle.LoadSynchronous(), Lenses.LoadSynchronous(), LoadingClass.LoadSynchronous() };
+		MenuBackgroundLevel.LoadSynchronous(), UIStyle.ToSoftObjectPath().TryLoad(), Lenses.LoadSynchronous(), LoadingClass.ToSoftObjectPath().TryLoad() };
 	for (const TSoftObjectPtr<UEvoLevelDefinition>& Challenge : Challenges) { Out.Add(Challenge.LoadSynchronous()); }
 	if (const int32 Lost = Out.RemoveAll([](const UObject* Asset) { return Asset == nullptr; }))
 	{

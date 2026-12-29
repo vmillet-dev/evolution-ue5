@@ -1,11 +1,11 @@
 // Evolution — checks of the chronicle (phase 6D). Test worlds only.
 
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoPlayerController.h"
 #include "Core/EvoTypes.h"
-#include "Narrative/EvoChronicleDefinition.h"
+#include "Simulation/EvoChronicleDefinition.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Objectives/EvoLevelDefinition.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoLevelDefinition.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Save/EvoSaveSubsystem.h"

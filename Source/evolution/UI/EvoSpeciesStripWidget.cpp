@@ -3,7 +3,7 @@
 #include "UI/EvoSpeciesStripWidget.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoPortraitDisc.h"
-#include "UI/EvoTell.h"
+#include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"

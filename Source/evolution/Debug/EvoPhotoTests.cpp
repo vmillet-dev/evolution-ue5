@@ -3,8 +3,8 @@
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
-#include "Core/EvoOrbitCameraPawn.h"
-#include "Core/EvoPlayerController.h"
+#include "Planet/EvoOrbitCameraPawn.h"
+#include "Game/EvoPlayerController.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
@@ -17,7 +17,7 @@
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoCollectionViewWidget.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoNames.h"
+#include "Narrative/EvoNames.h"
 #include "UI/EvoObserveWidget.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"

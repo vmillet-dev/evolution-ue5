@@ -5,8 +5,8 @@
 #if !UE_BUILD_SHIPPING
 #include "Core/EvoInputConfig.h"
 #include "Core/EvoOptions.h"
-#include "Core/EvoOrbitCameraPawn.h"
-#include "Core/EvoPlayerController.h"
+#include "Planet/EvoOrbitCameraPawn.h"
+#include "Game/EvoPlayerController.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
 #include "Creatures/EvoCreatureRendererComponent.h"

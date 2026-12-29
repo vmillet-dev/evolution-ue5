@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "Core/EvoOptions.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
-#include "Genetics/EvoGenome.h"
+#include "Creatures/EvoForm.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tasks/Task.h"
 #include "EvoPortraitSubsystem.generated.h"
@@ -34,18 +34,6 @@ enum class EEvoPicture : uint8
 	Form,
 	/** The whole body on its floor, small: one among many (the collection). */
 	Case
-};
-
-/** A body kept by the records: the first of a species, an ancestral form, a remarkable animal. It can be photographed like the living. */
-struct EVOLUTION_API FEvoForm
-{
-	int32 Archetype = 0;
-	FEvoGenome Genome;
-
-	FEvoForm() = default;
-	FEvoForm(int32 InArchetype, const FEvoGenome& InGenome) : Archetype(InArchetype), Genome(InGenome) {}
-	/** The same number for the same body. */
-	uint32 GetKey() const;
 };
 
 /** Where the animal stands in its picture, in shares of the picture (X to the right, Y down): its shadow is laid there. */

@@ -1,14 +1,14 @@
 // Evolution — event journal: the structured events of the simulation told as short sentences.
 
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Narrative/EvoChronicleDefinition.h"
+#include "Simulation/EvoChronicleDefinition.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Ecology/EvoFoodResource.h"
-#include "UI/EvoTell.h"
+#include "Narrative/EvoTell.h"
 #include "Engine/World.h"
 
 #define LOCTEXT_NAMESPACE "EvoJournal"

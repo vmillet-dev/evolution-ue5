@@ -3,11 +3,11 @@
 
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
-#include "Creatures/EvoSpeciesArchetype.h"
+#include "Simulation/EvoSpeciesArchetype.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Algo/BinarySearch.h"
 
 #define LOCTEXT_NAMESPACE "EvoLife"

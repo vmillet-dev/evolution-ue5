@@ -6,7 +6,7 @@
 #include "Powers/EvoPowerSubsystem.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoPlayerController.h"
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"

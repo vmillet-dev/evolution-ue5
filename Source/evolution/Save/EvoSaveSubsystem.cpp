@@ -11,7 +11,7 @@
 #include "Powers/EvoPowerSubsystem.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Objectives/EvoObjective.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"

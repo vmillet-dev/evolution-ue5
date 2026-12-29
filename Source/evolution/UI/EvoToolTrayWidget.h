@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Powers/EvoPowerAction.h"
-#include "UI/EvoShelf.h"
+#include "Powers/EvoShelf.h"
 #include "UI/EvoUserWidget.h"
 #include "EvoToolTrayWidget.generated.h"
 

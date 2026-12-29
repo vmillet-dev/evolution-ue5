@@ -1,6 +1,6 @@
 // Evolution — geodesic hexagonal grid.
 
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Core/EvoTypes.h"
 
 namespace EvoHexGridPrivate

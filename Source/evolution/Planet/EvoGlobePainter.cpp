@@ -1,7 +1,7 @@
 // Evolution — the planet painted flat.
 
 #include "Planet/EvoGlobePainter.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Simulation/EvoBiomeSet.h"

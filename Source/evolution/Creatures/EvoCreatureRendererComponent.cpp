@@ -5,17 +5,17 @@
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoCreatureActor.h"
 #include "Creatures/EvoCreatureSkeleton.h"
-#include "Creatures/EvoSpeciesArchetype.h"
+#include "Simulation/EvoSpeciesArchetype.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoVegetationComponent.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Planet/EvoInstancedMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Ecology/EvoFoodResource.h"
-#include "Core/EvoOrbitCameraPawn.h"
+#include "Planet/EvoOrbitCameraPawn.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
@@ -1408,6 +1408,28 @@ void UEvoCreatureRendererComponent::GetVisibleGenes(int32 Archetype, TArray<int3
 		Add(Part.OffsetGene);
 		for (const int32 Gene : Part.DriverGenes) { Add(Gene); }
 	}
+}
+
+const FEvoCreature* UEvoCreatureRendererComponent::ChooseModel(const FEvoSpecies& Species) const
+{
+	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
+	const AEvoPlanet* Planet = GetPlanet();
+	TArray<int32> Genes;
+	if (Planet && Planet->GetCreatureRenderer()) { Planet->GetCreatureRenderer()->GetVisibleGenes(Species.Archetype, Genes); }
+	const FEvoCreature* Best = nullptr;
+	float BestGap = MAX_flt;
+	for (const FEvoCreature& C : Simulation->GetCreatures())
+	{
+		if (C.SpeciesId != Species.Id || !C.bAlive) { continue; }
+		// A young one only if there is nobody else.
+		float Gap = C.Age < C.Phenotype.MaturityAge ? 1000.f : 0.f;
+		for (const int32 Gene : Genes) { Gap += FMath::Abs(C.Genome.Genes[Gene] - Species.GeneMean.Values[Gene]); }
+		const float Hue = FMath::Abs(FMath::Frac(C.Genome.Hue - Species.MeanHue + 0.5f) - 0.5f);
+		Gap += 4.f * Hue;
+		for (int32 Module = 0; Module < Species.ModuleMean.Num(); ++Module) { Gap += 0.5f * FMath::Abs(C.Genome.GetModule(Module) - Species.ModuleMean[Module]); }
+		if (Gap < BestGap) { BestGap = Gap; Best = &C; }
+	}
+	return Best;
 }
 
 // ------------------------------------------------------------------------------------------------

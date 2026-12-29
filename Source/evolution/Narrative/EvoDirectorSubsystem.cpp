@@ -5,10 +5,10 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 #include "Powers/EvoPowerSubsystem.h"
-#include "UI/EvoTell.h"
+#include "Narrative/EvoTell.h"
 #include "Engine/World.h"
 
 #define LOCTEXT_NAMESPACE "EvoDirector"

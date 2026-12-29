@@ -7,8 +7,8 @@
 #include "Ecology/EvoFoodResource.h"
 #include "Genetics/EvoBodyGraph.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Creatures/EvoSpeciesArchetype.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoSpeciesArchetype.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Algo/BinarySearch.h"
 
 namespace EvoActionsPrivate

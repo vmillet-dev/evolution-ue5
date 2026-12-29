@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/Image.h"
-#include "Creatures/EvoPortraitSubsystem.h"
+#include "UI/EvoPortraitSubsystem.h"
 #include "EvoFigure.generated.h"
 
 class UMaterialInstanceDynamic;

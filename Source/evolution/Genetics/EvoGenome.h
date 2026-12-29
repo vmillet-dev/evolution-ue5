@@ -404,3 +404,29 @@ public:
 	/** The body graph as developed: segments, pairs and their roles, head anchors (details behind Body). */
 	FEvoDevelopedBody& Developed;
 };
+
+/** Where each gene of an individual comes from: one bit per slot (neither bit: the parent that bore it). */
+USTRUCT()
+struct EVOLUTION_API FEvoGeneOrigins
+{
+	GENERATED_BODY()
+
+	/** False for founders and animals of older saves: nothing is known. */
+	UPROPERTY() bool bKnown = false;
+	/** Handed down by the other parent. */
+	UPROPERTY() int64 Father = 0;
+	/** Changed at its birth: in neither parent. */
+	UPROPERTY() int64 Mutated = 0;
+	UPROPERTY() int32 ModulesFather = 0;
+	UPROPERTY() int32 ModulesMutated = 0;
+	/** Body graph (phase 7B), one bit per pair of the newborn's graph (array order): handed down by the other parent,
+	 *  changed at its birth (a bud, a growth, a loss), expressed again at its birth after lying dormant (atavism). */
+	UPROPERTY() uint8 PairsFather = 0;
+	UPROPERTY() uint8 PairsMutated = 0;
+	UPROPERTY() uint8 PairsReexpressed = 0;
+
+	bool IsFather(int32 Gene) const { return (static_cast<uint64>(Father) >> Gene) & 1; }
+	bool IsMutated(int32 Gene) const { return (static_cast<uint64>(Mutated) >> Gene) & 1; }
+	bool IsModuleFather(int32 Module) const { return (static_cast<uint32>(ModulesFather) >> Module) & 1; }
+	bool IsModuleMutated(int32 Module) const { return (static_cast<uint32>(ModulesMutated) >> Module) & 1; }
+};

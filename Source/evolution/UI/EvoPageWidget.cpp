@@ -4,7 +4,7 @@
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoUIStyle.h"
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoPlayerController.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"

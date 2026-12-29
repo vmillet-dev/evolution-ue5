@@ -8,7 +8,7 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoWorldFields.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 

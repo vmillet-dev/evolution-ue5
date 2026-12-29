@@ -2,7 +2,7 @@
 
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoUIStyle.h"
-#include "Creatures/EvoPortraitSubsystem.h"
+#include "UI/EvoPortraitSubsystem.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
 void UEvoPortraitDisc::SynchronizeProperties()

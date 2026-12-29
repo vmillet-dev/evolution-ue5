@@ -5,8 +5,8 @@
 #include "Simulation/EvoParallel.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Creatures/EvoSpeciesArchetype.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoSpeciesArchetype.h"
+#include "Simulation/EvoHexGrid.h"
 
 void UEvoSimulationSubsystem::LoadFoods()
 {

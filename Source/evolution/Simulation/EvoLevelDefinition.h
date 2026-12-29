@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "Genetics/EvoGenome.h"
-#include "Planet/EvoPlanetGenParams.h"
+#include "Simulation/EvoPlanetGenParams.h"
 #include "EvoLevelDefinition.generated.h"
 
 class UEvoSpeciesArchetype;

@@ -5,8 +5,7 @@
 #include "Simulation/EvoSimulationCVars.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Objectives/EvoLevelDefinition.h"
-#include "Powers/EvoPowerDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Research/EvoResearchTree.h"
 #include "Misc/CommandLine.h"
 
@@ -331,23 +330,4 @@ void UEvoSimulationSubsystem::UpdateResearch(float Seconds)
 			RecordTraitEvent(Told, Cell, Living);
 		}
 	}
-}
-
-bool UEvoSimulationSubsystem::IsToolLocked(const FString& ToolPath, FText* OutNode) const
-{
-	const UEvoResearchTree* Tree = Research.bActive ? GetResearchTree() : nullptr;
-	if (!Tree) { return false; }
-	for (const FEvoResearchNode& Node : Tree->Nodes)
-	{
-		if (Research.Nodes.Contains(Node.Id)) { continue; }
-		for (const UEvoPowerDefinition* Tool : Node.Tools)
-		{
-			if (Tool && Tool->GetPathName() == ToolPath)
-			{
-				if (OutNode) { *OutNode = Node.DisplayName; }
-				return true;
-			}
-		}
-	}
-	return false;
 }

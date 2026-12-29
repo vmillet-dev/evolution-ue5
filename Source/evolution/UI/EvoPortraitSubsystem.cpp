@@ -1,6 +1,6 @@
 // Evolution — portraits of the animals.
 
-#include "Creatures/EvoPortraitSubsystem.h"
+#include "UI/EvoPortraitSubsystem.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Planet/EvoPlanet.h"
@@ -74,17 +74,6 @@ const AEvoPlanet* UEvoPortraitSubsystem::GetPlanet() const
 		for (TActorIterator<AEvoPlanet> It(GetWorld()); It; ++It) { CachedPlanet = *It; break; }
 	}
 	return CachedPlanet.Get();
-}
-
-uint32 FEvoForm::GetKey() const
-{
-	TArray<uint8> Bytes;
-	FMemoryWriter Writer(Bytes);
-	FObjectAndNameAsStringProxyArchive Archive(Writer, false);
-	int32 Kind = Archetype;
-	Archive << Kind;
-	FEvoGenome::StaticStruct()->SerializeItem(Archive, const_cast<FEvoGenome*>(&Genome), nullptr);
-	return FCrc::MemCrc32(Bytes.GetData(), Bytes.Num());
 }
 
 UTexture* UEvoPortraitSubsystem::GetSpeciesPortrait(int32 SpeciesId) { return GetPicture(EEvoPicture::Head, SpeciesId); }
@@ -177,24 +166,8 @@ void UEvoPortraitSubsystem::ReadLooks(const FEvoSpecies& Species, TArray<float>&
 
 const FEvoCreature* UEvoPortraitSubsystem::ChooseModel(const FEvoSpecies& Species) const
 {
-	const UEvoSimulationSubsystem* Simulation = UEvoSimulationSubsystem::Get(this);
 	const AEvoPlanet* Planet = GetPlanet();
-	TArray<int32> Genes;
-	if (Planet && Planet->GetCreatureRenderer()) { Planet->GetCreatureRenderer()->GetVisibleGenes(Species.Archetype, Genes); }
-	const FEvoCreature* Best = nullptr;
-	float BestGap = MAX_flt;
-	for (const FEvoCreature& C : Simulation->GetCreatures())
-	{
-		if (C.SpeciesId != Species.Id || !C.bAlive) { continue; }
-		// A young one only if there is nobody else.
-		float Gap = C.Age < C.Phenotype.MaturityAge ? 1000.f : 0.f;
-		for (const int32 Gene : Genes) { Gap += FMath::Abs(C.Genome.Genes[Gene] - Species.GeneMean.Values[Gene]); }
-		const float Hue = FMath::Abs(FMath::Frac(C.Genome.Hue - Species.MeanHue + 0.5f) - 0.5f);
-		Gap += 4.f * Hue;
-		for (int32 Module = 0; Module < Species.ModuleMean.Num(); ++Module) { Gap += 0.5f * FMath::Abs(C.Genome.GetModule(Module) - Species.ModuleMean[Module]); }
-		if (Gap < BestGap) { BestGap = Gap; Best = &C; }
-	}
-	return Best;
+	return Planet && Planet->GetCreatureRenderer() ? Planet->GetCreatureRenderer()->ChooseModel(Species) : nullptr;
 }
 
 bool UEvoPortraitSubsystem::MakeForm(int32 SpeciesId, FEvoForm& Out) const

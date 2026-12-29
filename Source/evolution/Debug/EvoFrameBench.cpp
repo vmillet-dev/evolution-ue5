@@ -2,10 +2,10 @@
 // and the speed really reached (decision 11: 144 frames per second at least, 2 000 animals, x100).
 
 #include "Core/EvoTypes.h"
-#include "Core/EvoOrbitCameraPawn.h"
+#include "Planet/EvoOrbitCameraPawn.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Containers/Ticker.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"

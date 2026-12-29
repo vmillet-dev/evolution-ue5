@@ -8,6 +8,7 @@
 
 class UEvoSimulationSubsystem;
 struct FEvoForm;
+struct FEvoSpeciesReading;
 
 /** Something that weighs on a species: "Hunger", "Grass: hardly any left where they live", two bars out of three. */
 struct FEvoWeight
@@ -36,6 +37,8 @@ struct FEvoMealShare
  */
 namespace EvoSpeciesTell
 {
+	/** "growing fast", "short of food": what weighed on the species over its last measured minute, otherwise where its number goes. */
+	FText State(const UEvoSimulationSubsystem& Simulation, const FEvoSpeciesReading& Reading);
 	/** Root of its lineage: the species placed on the planet it descends from (itself for a founder). */
 	const FEvoSpecies* First(const UEvoSimulationSubsystem& Simulation, const FEvoSpecies& Species);
 	/** "They were there on the first day.", "Born of the Solaebu, midsummer, year 2." */

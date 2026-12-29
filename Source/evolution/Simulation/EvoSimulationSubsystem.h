@@ -8,7 +8,7 @@
 #include "Simulation/EvoSimulationTypes.h"
 #include "Simulation/EvoWorldEditTypes.h"
 #include "Simulation/EvoWorldFields.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "EvoSimulationSubsystem.generated.h"
 
 struct FEvoHexGrid;
@@ -614,8 +614,6 @@ public:
 	int32 GetCapacity() const { return PlanetCapacity; }
 	/** True if an event concerns this gene, module, food, ability or source. */
 	static bool IsAbout(const FEvoEvent& Event, FName Subject);
-	/** Tool of the palette still waiting for a node (asset path); OutNode: its name. */
-	bool IsToolLocked(const FString& ToolPath, FText* OutNode = nullptr) const;
 	bool IsGeneLocked(int32 Gene) const { return Gene >= 0 && Gene < 64 && (GeneLocks >> Gene) & 1; }
 	bool IsModuleLocked(int32 Module) const { return Module >= 0 && Module < 32 && (ModuleLocks >> Module) & 1; }
 

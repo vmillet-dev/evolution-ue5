@@ -6,7 +6,7 @@
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoResearchTell.h"
 #include "UI/EvoUIStyle.h"
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoPlayerController.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"

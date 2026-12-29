@@ -3,7 +3,7 @@
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Core/EvoOptions.h"
 #include "Objectives/EvoObjective.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Narrative/EvoJournalSubsystem.h"

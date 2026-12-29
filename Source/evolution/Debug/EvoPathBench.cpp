@@ -8,7 +8,7 @@
 #include "Debug/EvoDevSubsystem.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Engine/World.h"

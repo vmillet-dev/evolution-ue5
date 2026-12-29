@@ -2,7 +2,7 @@
 
 #include "UI/EvoCompareTell.h"
 #include "UI/EvoPageText.h"
-#include "UI/EvoTell.h"
+#include "Narrative/EvoTell.h"
 #include "UI/EvoTraitWords.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Genetics/EvoGenomeConfig.h"

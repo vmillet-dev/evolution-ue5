@@ -1,7 +1,7 @@
 // Evolution — smooth terrain surface.
 
 #include "Planet/EvoTerrainSurface.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 
 namespace EvoSurfacePrivate
 {

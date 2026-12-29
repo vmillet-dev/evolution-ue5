@@ -1,8 +1,8 @@
 // Evolution — planet actor.
 
 #include "Planet/EvoPlanet.h"
-#include "Planet/EvoHexGrid.h"
-#include "Planet/EvoPlanetGenerator.h"
+#include "Simulation/EvoHexGrid.h"
+#include "Simulation/EvoPlanetGenerator.h"
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Planet/EvoSphereMeshComponent.h"
 #include "Planet/EvoVegetationComponent.h"
@@ -14,7 +14,7 @@
 #include "Planet/EvoCellParticlesComponent.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoSimulationSubsystem.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/World.h"
 

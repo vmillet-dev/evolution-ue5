@@ -3,13 +3,13 @@
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
-#include "Core/EvoGameInstance.h"
-#include "Core/EvoOrbitCameraPawn.h"
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoGameInstance.h"
+#include "Planet/EvoOrbitCameraPawn.h"
+#include "Game/EvoPlayerController.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
 #include "Debug/EvoInterfaceTests.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoChallengesPageWidget.h"

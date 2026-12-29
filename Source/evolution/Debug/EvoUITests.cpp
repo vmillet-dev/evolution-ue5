@@ -14,7 +14,7 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Components/EditableTextBox.h"
 #include "Powers/EvoPowerDefinition.h"
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoPlayerController.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"

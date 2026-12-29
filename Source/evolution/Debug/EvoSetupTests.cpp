@@ -1,13 +1,13 @@
 // Evolution — checks of the starts, the models of planets (phase 6B3), the challenges and the records (phase 6F). Test worlds and test slots only.
 
-#include "Core/EvoGameInstance.h"
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoGameInstance.h"
+#include "Game/EvoPlayerController.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Powers/EvoPowerAction.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"

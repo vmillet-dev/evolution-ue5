@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "UI/EvoPageWidget.h"
 #include "UI/EvoTreeOfLife.h"
-#include "Creatures/EvoPortraitSubsystem.h"
+#include "UI/EvoPortraitSubsystem.h"
 #include "EvoLineagePageWidget.generated.h"
 
 class UEvoFigure;

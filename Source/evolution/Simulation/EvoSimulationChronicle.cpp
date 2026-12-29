@@ -4,9 +4,9 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Narrative/EvoChronicleDefinition.h"
-#include "Objectives/EvoLevelDefinition.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoChronicleDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
+#include "Simulation/EvoHexGrid.h"
 
 const UEvoChronicleDefinition* UEvoSimulationSubsystem::GetChronicleDefinition() const
 {

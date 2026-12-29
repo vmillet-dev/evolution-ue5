@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "Powers/EvoPowerAction.h"
-#include "UI/EvoShelf.h"
+#include "Powers/EvoShelf.h"
 #include "EvoPowerDefinition.generated.h"
 
 class AEvoPowerEffect;

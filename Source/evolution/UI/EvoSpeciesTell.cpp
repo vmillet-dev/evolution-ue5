@@ -1,16 +1,17 @@
 // Evolution — words about a species.
 
 #include "UI/EvoSpeciesTell.h"
+#include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoPageText.h"
-#include "UI/EvoTell.h"
+#include "Narrative/EvoTell.h"
 #include "UI/EvoTraitWords.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Genetics/EvoInnovationDefinition.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulationConfig.h"
-#include "Creatures/EvoPortraitSubsystem.h"
+#include "UI/EvoPortraitSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "EvoSpecies"
@@ -445,6 +446,41 @@ FText EvoSpeciesTell::HeroRecord(const FEvoSpecimenRecord& Hero)
 	case EEvoSpecimenKind::Prolific: return FText::Format(LOCTEXT("RecordYoung", "{0} young"), FMath::RoundToInt(Hero.Value));
 	default: return FText::Format(LOCTEXT("RecordGeneration", "generation {0}"), Hero.Generation);
 	}
+}
+
+FText EvoSpeciesTell::State(const UEvoSimulationSubsystem& Simulation, const FEvoSpeciesReading& Reading)
+{
+	const FEvoSpecies* Species = Simulation.FindSpecies(Reading.SpeciesId);
+	if (!Species) { return FText::GetEmpty(); }
+	// The main pressure of the last report, when it shows in the number of the species or weighs a lot.
+	const FEvoSelectionReport& Report = Species->SelectionReport;
+	const FEvoSelectionPressure* Main = Report.Pressures.IsValidIndex(Report.MainPressure) ? &Report.Pressures[Report.MainPressure] : nullptr;
+	const bool bWeighs = Main && (Main->Impact == EEvoPressureImpact::VeryUnfavorable || (Main->Impact == EEvoPressureImpact::Unfavorable && (Reading.bDanger || Reading.Trend < 0)));
+	if (bWeighs && Reading.Trend <= 0)
+	{
+		switch (Main->Kind)
+		{
+		case EEvoSelectionPressure::Food: return Species->Diet == EEvoDiet::Herbivore ? NSLOCTEXT("EvoTell", "StateFood", "short of food") : NSLOCTEXT("EvoTell", "StatePrey", "short of prey");
+		case EEvoSelectionPressure::Predation: return NSLOCTEXT("EvoTell", "StatePredation", "hunted too much");
+		case EEvoSelectionPressure::Competition: return NSLOCTEXT("EvoTell", "StateCrowded", "too many for the room they have");
+		case EEvoSelectionPressure::Reproduction: return NSLOCTEXT("EvoTell", "StateBirths", "too few births");
+		case EEvoSelectionPressure::Disease: return NSLOCTEXT("EvoTell", "StateDisease", "an illness is spreading");
+		case EEvoSelectionPressure::Catastrophe: return NSLOCTEXT("EvoTell", "StateCatastrophe", "struck by a catastrophe");
+		case EEvoSelectionPressure::Environment:
+		{
+			// Too cold or too hot: the side that killed the most.
+			const int32 Low = EvoDeath::Environment(Main->FactorIndex, false), High = EvoDeath::Environment(Main->FactorIndex, true);
+			auto Deaths = [Species](int32 Cause) { return Species->DeathsByCause.IsValidIndex(Cause) ? Species->DeathsByCause[Cause] : 0; };
+			const FText Name = Simulation.GetDeathCauseName(Deaths(High) > Deaths(Low) ? High : Low);
+			if (!Name.IsEmpty()) { return FText::Format(NSLOCTEXT("EvoTell", "StateClimate", "held back by {0}"), Name); }
+			break;
+		}
+		default: break;
+		}
+	}
+	const int32 Before = Reading.Count - Reading.Change;
+	return Reading.Trend > 0 ? (Reading.Change >= 0.2f * FMath::Max(Before, 1) ? NSLOCTEXT("EvoTell", "StateFast", "growing fast") : NSLOCTEXT("EvoTell", "StateGrowing", "growing"))
+		: Reading.Trend < 0 ? NSLOCTEXT("EvoTell", "StateFalling", "fewer and fewer") : NSLOCTEXT("EvoTell", "StateStable", "steady");
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -2,8 +2,8 @@
 
 #include "Core/EvoTypes.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Objectives/EvoLevelDefinition.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoLevelDefinition.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Research/EvoResearchTree.h"

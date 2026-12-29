@@ -5,8 +5,8 @@
 #include "Simulation/EvoParallel.h"
 #include "Simulation/EvoSimulationCVars.h"
 #include "Simulation/EvoBiomeSet.h"
-#include "Objectives/EvoLevelDefinition.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoLevelDefinition.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Environment/EvoEnvironmentFactor.h"
 
 void UEvoSimulationSubsystem::RecomputeWaterInfluence()

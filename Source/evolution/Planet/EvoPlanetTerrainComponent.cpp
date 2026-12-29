@@ -2,7 +2,7 @@
 
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Planet/EvoPlanet.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoLensSet.h"
 #include "Planet/EvoSphereMeshComponent.h"
 #include "Simulation/EvoSimulationSubsystem.h"

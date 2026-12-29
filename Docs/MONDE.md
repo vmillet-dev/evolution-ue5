@@ -87,7 +87,7 @@ Conserver une correspondance pour les anciens corps. Examiner `Vision`, `Eye`, `
 
 1. Agréger les signaux en ordre stable par case, couche et, si nécessaire, espèce. Exclure sa propre contribution.
    Un petit porté ou un repas emporté ne doit pas apparaître une seconde fois comme cible indépendante.
-2. Appeler [`GatherRings`](../Source/evolution/Planet/EvoHexGrid.cpp) une seule fois jusqu’à la portée maximale active.
+2. Appeler [`GatherRings`](../Source/evolution/Simulation/EvoHexGrid.cpp) une seule fois jusqu’à la portée maximale active.
    Réutiliser les tableaux temporaires sans appel imbriqué. Filtrer par sens, angle et couche. Sur la case centrale,
    la distance est nulle. Un organe absent ne reçoit aucune portée minimale.
 3. Conserver une direction biologique tangentielle avec repli stable au repos. `FacingCell` peut désigner la case

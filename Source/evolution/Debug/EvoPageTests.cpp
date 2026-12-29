@@ -3,7 +3,7 @@
 #include "Debug/EvoPageTests.h"
 
 #if !UE_BUILD_SHIPPING
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoPlayerController.h"
 #include "Core/EvoTypes.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -11,12 +11,12 @@
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoLineagePageWidget.h"
-#include "UI/EvoNames.h"
+#include "Narrative/EvoNames.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoSpeciesPageWidget.h"
 #include "UI/EvoSpeciesTell.h"
-#include "UI/EvoTell.h"
+#include "Narrative/EvoTell.h"
 #include "UI/EvoTimeline.h"
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"

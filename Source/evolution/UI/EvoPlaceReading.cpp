@@ -3,13 +3,13 @@
 #include "UI/EvoPlaceReading.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Environment/EvoEnvironmentFactor.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Powers/EvoPowerWords.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoPageText.h"
-#include "UI/EvoTell.h"
+#include "Narrative/EvoTell.h"
 
 #define LOCTEXT_NAMESPACE "EvoPlace"
 

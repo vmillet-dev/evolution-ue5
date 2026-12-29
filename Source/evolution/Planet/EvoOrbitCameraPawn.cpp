@@ -1,10 +1,10 @@
 // Evolution — orbital camera.
 
-#include "Core/EvoOrbitCameraPawn.h"
+#include "Planet/EvoOrbitCameraPawn.h"
 #include "Core/EvoOptions.h"
 #include "Core/EvoInputConfig.h"
 #include "Planet/EvoPlanet.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Camera/CameraComponent.h"
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"

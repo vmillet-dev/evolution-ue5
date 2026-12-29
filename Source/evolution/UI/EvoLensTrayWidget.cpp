@@ -3,7 +3,7 @@
 #include "UI/EvoLensTrayWidget.h"
 #include "UI/EvoKeys.h"
 #include "UI/EvoPickWidget.h"
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoPlayerController.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"

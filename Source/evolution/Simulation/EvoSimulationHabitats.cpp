@@ -2,7 +2,7 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Ecology/EvoFoodResource.h"
 
 const FEvoHabitat* UEvoSimulationSubsystem::Habitat(uint8 Layer) const

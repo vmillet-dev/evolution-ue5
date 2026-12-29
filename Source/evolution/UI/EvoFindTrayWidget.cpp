@@ -6,11 +6,12 @@
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoHerdSubsystem.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoTell.h"
+#include "UI/EvoSpeciesTell.h"
+#include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
-#include "Core/EvoGameInstance.h"
-#include "Core/EvoPlayerController.h"
-#include "Planet/EvoHexGrid.h"
+#include "Game/EvoGameInstance.h"
+#include "Game/EvoPlayerController.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
@@ -130,7 +131,7 @@ void UEvoFindTrayWidget::Refresh()
 	const FEvoSpeciesReading* Reading = Census->Find(Species);
 	SetText(NameText, Herds.Num() > 1 ? FText::Format(LOCTEXT("FindHerd", "{0}, {1} of {2}"), Shown->Name, Herd + 1, Herds.Num()) : Shown->Name);
 	SetText(PlaceText, Herds.IsValidIndex(Herd) ? FText::Format(LOCTEXT("FindPlace", "{0}, {1}"), FText::AsNumber(Herds[Herd].Count), EvoTell::Small(EvoTell::Place(*Simulation, Herds[Herd].Cell))) : LOCTEXT("SpeciesGone", "None is left"));
-	SetText(StateText, Reading ? EvoTell::Capital(EvoTell::State(*Simulation, *Reading)) : FText::GetEmpty());
+	SetText(StateText, Reading ? EvoTell::Capital(EvoSpeciesTell::State(*Simulation, *Reading)) : FText::GetEmpty());
 	StateText->SetColorAndOpacity(FSlateColor(Reading && Reading->bDanger ? Style.Ember : Style.Quiet));
 	for (UButton* Step : { PreviousButton.Get(), NextButton.Get() }) { Step->SetVisibility(Herds.Num() > 1 ? ESlateVisibility::Visible : ESlateVisibility::Hidden); }
 	GoButton->SetIsEnabled(!Herds.IsEmpty());

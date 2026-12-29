@@ -4,23 +4,23 @@
 #include "Save/EvoPack.h"
 #include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
-#include "Core/EvoOrbitCameraPawn.h"
+#include "Planet/EvoOrbitCameraPawn.h"
 #include "Core/EvoProfile.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
-#include "Creatures/EvoPortraitSubsystem.h"
-#include "Creatures/EvoSpeciesArchetype.h"
+#include "Creatures/EvoCreatureRendererComponent.h"
+#include "Simulation/EvoSpeciesArchetype.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Narrative/EvoChronicleDefinition.h"
+#include "Simulation/EvoChronicleDefinition.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Planet/EvoGlobePainter.h"
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoSimulationSubsystem.h"
-#include "UI/EvoGameTell.h"
-#include "UI/EvoNames.h"
+#include "Narrative/EvoStory.h"
+#include "Narrative/EvoNames.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
@@ -906,9 +906,9 @@ void UEvoPlanetSubsystem::SetPicture(const UObject* WorldContextObject, int32 Wi
 	Seen.Pixels = MakeShared<const TArray<FColor>>(Pixels);
 }
 
-void UEvoPlanetSubsystem::ReadWorld(const UEvoSimulationSubsystem& Simulation, FEvoPlanetFace& Out)
+void UEvoPlanetSubsystem::ReadWorld(const UEvoSimulationSubsystem& Simulation, const UEvoCreatureRendererComponent* Renderer, FEvoPlanetFace& Out)
 {
-	Out.Lines = EvoGameTell::Story(Simulation);
+	Out.Lines = EvoStory::Tell(Simulation);
 	for (const FEvoFirstRecord& First : Simulation.GetChronicle().Firsts) { Out.Firsts.Add(First.Id); }
 	const UEvoGenomeConfig* Config = Simulation.GetGenomeConfig();
 	if (!Config) { return; }
@@ -917,7 +917,6 @@ void UEvoPlanetSubsystem::ReadWorld(const UEvoSimulationSubsystem& Simulation, F
 	TMap<int32, int32> Living;
 	for (const FEvoCreature& C : Simulation.GetCreatures()) { if (C.bAlive) { ++Living.FindOrAdd(C.SpeciesId); } }
 	Living.ValueStableSort([](int32 A, int32 B) { return A > B; });
-	const UEvoPortraitSubsystem* Portraits = UEvoPortraitSubsystem::Get(&Simulation);
 	for (const TPair<int32, int32>& One : Living)
 	{
 		const FEvoSpecies* S = Simulation.FindSpecies(One.Key);
@@ -926,10 +925,9 @@ void UEvoPlanetSubsystem::ReadWorld(const UEvoSimulationSubsystem& Simulation, F
 		Animal.Species = S->Name;
 		Animal.Archetype = S->ArchetypeId;
 		Animal.Living = One.Value;
-		// The one its portrait shows; without portraits (a world nobody sees), the first of its living.
-		FEvoForm Form;
-		const FEvoCreature* Any = Simulation.GetCreatures().FindByPredicate([S](const FEvoCreature& C) { return C.bAlive && C.SpeciesId == S->Id; });
-		Animal.Genome = Portraits && Portraits->MakeForm(S->Id, Form) ? Form.Genome : Any ? Any->Genome : S->TypeSpecimen.Genome;
+		// The one its portrait shows; in a world nobody sees, the first of its living.
+		const FEvoCreature* Model = Renderer ? Renderer->ChooseModel(*S) : Simulation.GetCreatures().FindByPredicate([S](const FEvoCreature& C) { return C.bAlive && C.SpeciesId == S->Id; });
+		Animal.Genome = Model ? Model->Genome : S->TypeSpecimen.Genome;
 	}
 }
 
@@ -939,7 +937,7 @@ void UEvoPlanetSubsystem::MakeFace(const UObject* WorldContextObject, const UEvo
 	const TActorIterator<AEvoPlanet> Planet(World);
 	FEvoGlobeSource Source;
 	if (Planet && FEvoGlobePainter::Read(Simulation, **Planet, FEvoGlobePainter::GetWoods(), Source)) { Out.SetGlobe(Source); }
-	ReadWorld(Simulation, Out);
+	ReadWorld(Simulation, Planet ? Planet->GetCreatureRenderer() : nullptr, Out);
 	const APlayerController* Player = World->GetFirstPlayerController();
 	if (const AEvoOrbitCameraPawn* Camera = Player ? Cast<AEvoOrbitCameraPawn>(Player->GetPawn()) : nullptr)
 	{

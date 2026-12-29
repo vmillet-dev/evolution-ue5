@@ -58,8 +58,6 @@ namespace EvoGameTell
 {
 	/** Chosen by the player, or read out of its seed. */
 	FText PlanetName(const UEvoSimulationSubsystem& Simulation);
-	/** What was lived there, a sentence each, the last great moments first; never empty. */
-	TArray<FText> Story(const UEvoSimulationSubsystem& Simulation);
 	/** What it started from: "Challenge: The long winter", "Your model “Selthoire, minute 30”", the starting world. Empty: the planet of the level itself. */
 	FText Origin(const UEvoSimulationSubsystem& Simulation);
 	/** Its seed and what else must be chosen to play the same planet. */

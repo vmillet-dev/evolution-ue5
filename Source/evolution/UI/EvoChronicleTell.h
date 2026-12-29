@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Narrative/EvoChronicleTypes.h"
+#include "Simulation/EvoChronicleTypes.h"
 
 class UEvoSimulationSubsystem;
 class UTexture2D;

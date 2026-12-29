@@ -2,9 +2,9 @@
 
 #include "UI/EvoTimePanelWidget.h"
 #include "UI/EvoKeys.h"
-#include "UI/EvoTell.h"
+#include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoPlayerController.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"

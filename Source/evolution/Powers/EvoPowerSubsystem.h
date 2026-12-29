@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Powers/EvoPowerAction.h"
-#include "Narrative/EvoChronicleTypes.h"
+#include "Simulation/EvoChronicleTypes.h"
 #include "EvoPowerSubsystem.generated.h"
 
 class UEvoLevelDefinition;

@@ -1,7 +1,7 @@
 // Evolution — names of the animals and of the planets.
 
-#include "UI/EvoNames.h"
-#include "Creatures/EvoSpeciesArchetype.h"
+#include "Narrative/EvoNames.h"
+#include "Simulation/EvoSpeciesArchetype.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 
 namespace

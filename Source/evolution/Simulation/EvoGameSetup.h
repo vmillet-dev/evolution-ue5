@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Planet/EvoPlanetGenParams.h"
+#include "Simulation/EvoPlanetGenParams.h"
 #include "EvoGameSetup.generated.h"
 
 UENUM()

@@ -1,12 +1,12 @@
 // Evolution — game instance.
 
-#include "Core/EvoGameInstance.h"
+#include "Game/EvoGameInstance.h"
 #include "Core/EvoOptions.h"
 #include "Core/EvoSettings.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoLevelDefinition.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kismet/KismetInternationalizationLibrary.h"

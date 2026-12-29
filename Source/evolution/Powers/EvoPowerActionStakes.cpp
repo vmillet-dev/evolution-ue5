@@ -12,8 +12,8 @@
 #include "Ecology/EvoLandFeature.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Genetics/EvoGenomeConfig.h"
-#include "Creatures/EvoSpeciesArchetype.h"
-#include "Objectives/EvoLevelDefinition.h"
+#include "Simulation/EvoSpeciesArchetype.h"
+#include "Simulation/EvoLevelDefinition.h"
 
 #define LOCTEXT_NAMESPACE "EvoPowers"
 

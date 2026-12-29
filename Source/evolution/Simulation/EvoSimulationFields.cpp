@@ -5,7 +5,7 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoParallel.h"
 #include "Ecology/EvoFoodResource.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 
 namespace EvoFieldsPrivate
 {

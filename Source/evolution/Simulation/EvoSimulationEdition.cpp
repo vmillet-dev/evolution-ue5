@@ -4,8 +4,8 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Ecology/EvoLandFeature.h"
-#include "Objectives/EvoLevelDefinition.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoLevelDefinition.h"
+#include "Simulation/EvoHexGrid.h"
 
 // ------------------------------------------------------------------------------------------------
 // Climate settings: what the place tends to once temporary effects are over

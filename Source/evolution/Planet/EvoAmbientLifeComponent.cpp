@@ -2,7 +2,7 @@
 
 #include "Planet/EvoAmbientLifeComponent.h"
 #include "Planet/EvoPlanet.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Planet/EvoInstancedMeshComponent.h"
 #include "Camera/PlayerCameraManager.h"

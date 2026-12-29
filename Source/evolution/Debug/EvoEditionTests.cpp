@@ -1,11 +1,11 @@
 // Evolution — scripted checks of the editor (phase 6B): strokes, sea level, climate, plantings, replay. Test worlds only.
 
-#include "Core/EvoPlayerController.h"
+#include "Game/EvoPlayerController.h"
 #include "Core/EvoTypes.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Ecology/EvoLandFeature.h"
-#include "Objectives/EvoLevelDefinition.h"
-#include "Planet/EvoHexGrid.h"
+#include "Simulation/EvoLevelDefinition.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoFieldArrowsComponent.h"
 #include "Powers/EvoPowerAction.h"
