@@ -402,7 +402,7 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulation& Simula
 			Subject, TraitName(Simulation, Result.Trait), Count(Result.After), Count(Result.Before));
 	case EEvoEventType::BodyMilestone:
 	{
-		// Milestones of body forms (phase 7D-2): appearance, first use, first transmission, each with what was measured.
+		// Milestones of body forms: appearance, first use, first transmission, each with what was measured.
 		const bool bLegs = Result.Trait == TEXT("RegainedLegs"), bUpright = Result.Trait == TEXT("Upright");
 		const FText Form = FormName(Result.Trait);
 		FNumberFormattingOptions Two;

@@ -21,7 +21,7 @@ enum class EEvoFoodSource : uint8
 	Produced	UMETA(DisplayName = "Produced by the cell")
 };
 
-/** How a body reaches a food (EvaluateFoodAccess, phase 7D). */
+/** How a body reaches a food (EvaluateFoodAccess). */
 UENUM(BlueprintType)
 enum class EEvoFoodAccessKind : uint8
 {
@@ -51,7 +51,7 @@ enum class EEvoFoodRefusal : uint8
 	Depleted	UMETA(DisplayName = "Depleted")
 };
 
-/** One evaluation shared by the meal, the choice of destination, the value of a food and the explanations (phase 7D). */
+/** One evaluation shared by the meal, the choice of destination, the value of a food and the explanations. */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoFoodAccess
 {
@@ -115,13 +115,13 @@ enum class EEvoCellQuantity : uint8
 	Fertility		UMETA(DisplayName = "Soil fertility (0-1)"),
 	/** Altitude (0 = sea level). */
 	Altitude		UMETA(DisplayName = "Altitude"),
-	/** Largest altitude step to a neighbour (phase 7E: substrate). */
+	/** Largest altitude step to a neighbour (substrate). */
 	Slope			UMETA(DisplayName = "Slope (largest altitude step to a neighbour)"),
 	/** Nearness of water: 1 at the shore, fading inland (and 1 at sea). */
 	Shore			UMETA(DisplayName = "Water nearby (1 at the shore)"),
-	/** Phase 7E-2: season of the cell, -1 deep winter to 1 high summer (0 without seasons). */
+	/** Season of the cell, -1 deep winter to 1 high summer (0 without seasons). */
 	Season			UMETA(DisplayName = "Season (-1 winter .. 1 summer)"),
-	/** Phase 7E-2: felt temperature (wind, rain, sun), deg C. */
+	/** Felt temperature (wind, rain, sun), deg C. */
 	FeltTemperature	UMETA(DisplayName = "Felt temperature (deg C)")
 };
 
@@ -231,7 +231,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Reach", meta = (ClampMin = "0"))
 	float HighReach = 0.f;
 
-	// ---------------------------------------------------------------- Hands (phase 7D)
+	// ---------------------------------------------------------------- Hands
 
 	/** Grasp of the body (FEvoBodyPlan::Grasp) at which grasping reaches this food fully. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating|Hands", meta = (ClampMin = "0.01"))

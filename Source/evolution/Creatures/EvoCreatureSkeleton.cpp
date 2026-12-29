@@ -41,7 +41,7 @@ namespace EvoSkeletonPrivate
 	}
 
 	/**
-	 * Tip of a limb that does not bear (phase 7D): separate digits fanning out from its end, a thumb closing against them,
+	 * Tip of a limb that does not bear: separate digits fanning out from its end, a thumb closing against them,
 	 * a claw. Nothing for a paw with fused digits, so legacy bodies keep their beads.
 	 */
 	static void AddTip(FEvoSkeletonPose& Out, const FVector& End, const FVector& Dir, const FVector& Side, const FVector& Front, float Radius,
@@ -84,7 +84,7 @@ namespace EvoSkeletonPrivate
 	}
 
 	/**
-	 * A surface stretched behind a limb (phase 7D): a wing membrane from the limb back to the flank, or webbing spread into a
+	 * A surface stretched behind a limb: a wing membrane from the limb back to the flank, or webbing spread into a
 	 * paddle at its end. A flat piece, mirrored on both sides like the limb.
 	 */
 	static void AddSheet(FEvoSkeletonPose& Out, const FVector& A, const FVector& B, const FVector& Back, float Chord, float Thickness, float Shade)
@@ -263,7 +263,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 	if (bLegless)
 	{
 		// Lying on the belly from the neck (front) to the tail tip, following the relief near the camera: the underside rests
-		// on the ground (phase 7C: it used to sink 15 % of its height into it).
+		// on the ground (it used to sink 15 % of its height into it).
 		CenterHeight = TrunkRadius * 0.98f * Depth;
 		const float Total = Neck + Trunk + Tail;
 		const float Compress = 1.f / FMath::Sqrt(1.f + 0.5f * FMath::Square(Amplitude * Wave));
@@ -495,7 +495,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 				}
 				if (In.GlideAmount > 0.f)
 				{
-					// Legs that carry a wing membrane beat with it in powered flight (phase 7D).
+					// Legs that carry a wing membrane beat with it in powered flight.
 					const float LegBeat = B.bLegPlaces ? FMath::Clamp(B.LegVane[Pair], 0.f, 1.f) * In.FlyAmount * FMath::Sin(In.Time * Look.WingBeatRate + In.IdHash * 6.f) : 0.f;
 					const FVector Spread = Hip + TrunkSide * (Side * Leg * 0.85f) - Axis * (0.1f * Leg) - FVector::UpVector * (0.05f * Leg) + FVector::UpVector * (0.5f * Leg * LegBeat);
 					Foot = FMath::Lerp(Foot, Spread, In.GlideAmount);
@@ -606,7 +606,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 				FootBead.Extent = FootHalf;
 				FootBead.Shade = Look.LegShade;
 				FootBead.Piece = EEvoSkeletonPiece::Foot;
-				// Surfaces of a bearing leg (phase 7D): webbed feet spread wide; a membrane runs from the leg back to the flank.
+				// Surfaces of a bearing leg: webbed feet spread wide; a membrane runs from the leg back to the flank.
 				if (B.bLegPlaces)
 				{
 					const float LegWebbing = FMath::Clamp(B.LegWebbing[Pair], 0.f, 1.f);
@@ -624,7 +624,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 
 	// Limbs that do not bear, on both flanks, after the legs: a bud is a stump, an auxiliary leg reaches down and paddles
 	// with the steps without carrying anything. Two bones near the camera, one far away, like the legs.
-	// The first limb that can hold (digits or a claw) does the work of the free limbs (phase 7D-2).
+	// The first limb that can hold (digits or a claw) does the work of the free limbs.
 	bool bHolderTaken = false;
 	for (int32 K = 0; K < Stubs.Num(); ++K)
 	{
@@ -638,7 +638,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 		const bool bHand = B.StubDigits[K] > 0;
 		const float Vane = FMath::Clamp(B.StubVane[K], 0.f, 1.f);
 		const float Webbing = FMath::Clamp(B.StubWebbing[K], 0.f, 1.f);
-		// Gestures (phase 7D), from the state the simulation already gives: wings spread in the air and beat in powered
+		// Gestures, from the state the simulation already gives: wings spread in the air and beat in powered
 		// flight; webbed limbs stroke in the water; hands climb one over the other on a trunk, and carry food to the mouth.
 		const float Spread = Vane > 0.f ? FMath::Max(In.GlideAmount, In.FlyAmount) : 0.f;
 		const float Beat = In.FlyAmount * FMath::Sin(In.Time * Look.WingBeatRate + In.IdHash * 6.f);
@@ -646,7 +646,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 		const float Climb = bHand && In.Grip > 0.f ? 1.f : 0.f;
 		const float Feed = bHand && Climb <= 0.f ? In.EatAmount * (1.f - Move) : 0.f;
 		const FVector Mouth = NeckTip + HeadDir * (1.1f * HeadHalf.X) - FVector::UpVector * (0.4f * HeadHalf.Z);
-		// Free limbs at work (phase 7D-2): reach for the stock and close on it, hold the load in front of the chest, push in a
+		// Free limbs at work: reach for the stock and close on it, hold the load in front of the chest, push in a
 		// wrestle. The right limb holds, the left one helps.
 		const bool bHolder = !bHolderTaken && Climb <= 0.f && (bHand || B.StubClaw[K] >= 0.2f);
 		bHolderTaken |= bHolder;

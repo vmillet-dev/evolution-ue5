@@ -25,7 +25,7 @@ static constexpr int32 EvoMaxFactors = 8;
 /** Capacity of the food web: food resources are data (UEvoSimulationConfig::FoodResources). */
 static constexpr int32 EvoMaxFoods = 16;
 
-/** Compiled capacities of the body graph (FEvoBodyGenome): the data may ask for less, never for more (phase 7, decision 1). */
+/** Compiled capacities of the body graph (FEvoBodyGenome): the data may ask for less, never for more (decision 1). */
 static constexpr int32 EvoCapAxialSegments = 16;
 static constexpr int32 EvoCapAppendagePairs = 8;
 static constexpr int32 EvoCapLimbBones = 2;
@@ -81,7 +81,7 @@ enum class EEvoHeatmapSource : uint8
 	Refuges,
 	/** For hunters: little prey within reach (preview before releasing predators). */
 	Famine,
-	/** A field of the world (phase 7E): FEvoHeatmapLayer::FactorIndex is EEvoFieldMap * 16 + channel. */
+	/** A field of the world: FEvoHeatmapLayer::FactorIndex is EEvoFieldMap * 16 + channel. */
 	WorldField
 };
 
@@ -143,7 +143,7 @@ namespace EvoDeath
 	FORCEINLINE int32 Fixed(EEvoDeathCause Cause) { return static_cast<int32>(Cause); }
 	FORCEINLINE int32 Environment(int32 FactorIndex, bool bAboveRange) { return EvoFixedDeathCauses + FactorIndex * 2 + (bAboveRange ? 1 : 0); }
 	/**
-	 * Conceptions whose body did not develop (phase 7B): a stable code after the 16 environmental causes, so the causes of
+	 * Conceptions whose body did not develop: a stable code after the 16 environmental causes, so the causes of
 	 * older saves keep their meaning. Not a death of someone born: it never enters the population balance.
 	 */
 	FORCEINLINE int32 Development() { return EvoFixedDeathCauses + EvoMaxFactors * 2; }

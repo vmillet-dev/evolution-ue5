@@ -169,7 +169,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UEvoBrushPreviewComponent> BrushPreview;
 
-	/** Arrows of the wind, drawn while the wind map is shown (phase 7E-3). */
+	/** Arrows of the wind, drawn while the wind map is shown. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UEvoFieldArrowsComponent> FieldArrows;
 

@@ -108,7 +108,7 @@ bool EvoCharterDefaults::Upgrade(UEvoPartCatalog& Catalog)
 		Legs.Cost.Unit = TEXT("µs par naissance (phénotype entier)");
 		Legs.Cost.Last = Measured(1.f, TEXT("flux local 7"), TEXT("50 000 phénotypes de 256 génomes tirés au hasard, un seul fil"), TEXT("Tools/Scripts/witness_bodies.txt, evo.PhenotypeCost 50000"));
 
-		// A sheet still being written: what phase 7B has to fill in.
+		// A sheet still being written: what the catalogue still has to fill in.
 		FEvoPartSpec& Bud = Newer.AddDefaulted_GetRef();
 		Bud.Id = TEXT("ForelimbBud");
 		Bud.DisplayName = LOCTEXT("PartBud", "Forelimb bud");
@@ -166,7 +166,7 @@ bool EvoCharterDefaults::Upgrade(UEvoFieldSenseCatalog& Catalog)
 	}
 	if (Catalog.DefaultsVersion < 2)
 	{
-		// Phase 7E-1: the fields of the world are computed, saved and mapped, but nothing biological reads them yet. They stay
+		// The fields of the world are computed, saved and mapped, but nothing biological reads them yet. They stay
 		// drafts until their readers exist (7E-2 for wind, seasons, substrate and heat; 7F for the senses).
 		auto Add = [&Newer](const TCHAR* Id, const FText& Name, const FText& Map, EEvoFieldDomain Domain, const TCHAR* Unit, FVector2D Range, std::initializer_list<FName> Sources,
 			int32 Interval, EEvoFieldSpread Spread, float Rate, const TCHAR* Effect, const TCHAR* Notes) -> FEvoFieldSenseSpec&
@@ -252,11 +252,11 @@ bool EvoCharterDefaults::Upgrade(UEvoFormCatalog& Catalog)
 		Add(TEXT("Digger"), LOCTEXT("FormDigger", "Digger"), LOCTEXT("FormDiggerDesc", "Strong claws open the ground."), nullptr, { Is(TEXT("Module.Claws"), 1.f) });
 		Add(TEXT("LegsRegained"), LOCTEXT("FormLegsRegained", "Legs regained"), LOCTEXT("FormLegsRegainedDesc", "Its ancestors had legs, lost them, and found them again."), TEXT("Legged"), { Is(TEXT("LegPairs"), 1.f) })
 			.LostThrough = { Is(TEXT("LegPairs"), 0.f, 0.f) };
-		// Needs the hands of phase 7D: the quantity does not exist yet.
+		// Needs hands: the quantity does not exist yet.
 		Add(TEXT("Prehensile"), LOCTEXT("FormPrehensile", "Prehensile"), LOCTEXT("FormPrehensileDesc", "Its forelimbs grasp and hold."), nullptr, { Is(TEXT("Grasp"), 0.5f) }).bDraft = true;
 	}
 	AddMissing(Catalog.Rules, Newer);
-	// Version 2 (phase 7D-1): the quantity exists. A hand (digits and a thumb) that holds; the draft as delivered is replaced.
+	// Version 2: the quantity exists. A hand (digits and a thumb) that holds; the draft as delivered is replaced.
 	if (Catalog.DefaultsVersion < 2)
 	{
 		FEvoFormRule* Rule = Catalog.Rules.FindByPredicate([](const FEvoFormRule& R) { return R.Id == TEXT("Prehensile"); });
@@ -404,7 +404,7 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 	}
 	AddMissing(Catalog.Paths, Newer);
 
-	// Version 2 (phase 7B-1): the bud and the auxiliary leg can be run. A step still waiting as it was delivered becomes its
+	// Version 2: the bud and the auxiliary leg can be run. A step still waiting as it was delivered becomes its
 	// runnable version; a step the owner already changed (no longer waiting) is kept as it is.
 	if (Catalog.DefaultsVersion < 2)
 	{
@@ -432,7 +432,7 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 			}
 		}
 	}
-	// Version 3 (phase 7B-2): a lighter long body (mass about 1.3) can reach the burrows its limbs open, the auxiliary leg is
+	// Version 3: a lighter long body (mass about 1.3) can reach the burrows its limbs open, the auxiliary leg is
 	// tried where burrows exist (soft fertile soil) against a soil too poor for them. Steps the owner retitled are kept.
 	if (Catalog.DefaultsVersion < 3)
 	{
@@ -463,7 +463,7 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 			}
 		}
 	}
-	// Version 4 (phase 7D-1): the tips of the limbs. A biped balanced by its tail, whose forelimbs no longer walk (free arms),
+	// Version 4: the tips of the limbs. A biped balanced by its tail, whose forelimbs no longer walk (free arms),
 	// climbs for the fruit: a grasping claw, then digits, then a thumb. Control: the same forest without fruit up high
 	// (the thumb: a plain without tubers either). Steps the owner already changed (no longer waiting) are kept.
 	if (Catalog.DefaultsVersion < 4)
@@ -506,7 +506,7 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 			}
 		}
 	}
-	// Version 5 (phase 7D-2): the forelimbs of an upright biped leave the ground. The same pair with the same grasping tips walks
+	// Version 5: the forelimbs of an upright biped leave the ground. The same pair with the same grasping tips walks
 	// on its knuckles (A: it touches the ground, pushes, holds nothing on the move) or is free (B: it carries food away and holds
 	// a young out of the hunters' reach). Target: tall grass with one hunter (with more, the island collapses and nothing is decided);
 	// control: a bare plain without hunters, where neither a young nor a meal needs carrying. Steps the owner changed are kept.
@@ -544,7 +544,7 @@ bool EvoCharterDefaults::Upgrade(UEvoPathCatalog& Catalog)
 			}
 		}
 	}
-	// Version 6 (phase 7E-3): the regulation of heat exists since 7E-2 (gene Thermoregulation, trait Regulation). The steps of the
+	// Version 6: the regulation of heat exists since 7E-2 (gene Thermoregulation, trait Regulation). The steps of the
 	// warmth path can be run: more regulation against less in a cold land with plenty of food (target) and in a mild, poor one
 	// (control), then the way back to sobriety the other way round. The regulation only acts below the comfort range: the founders
 	// of the archetype are at ease down to about -11 degrees (coat and cold tolerance), so the path is run on bare bodies (comfort

@@ -201,7 +201,7 @@ public:
 };
 
 /**
- * Sky and seasons (phase 7E-3): tilt of the seasons, length of the day and of the year, for the whole planet. Prepared in the
+ * Sky and seasons: tilt of the seasons, length of the day and of the year, for the whole planet. Prepared in the
  * tray, applied from it (always confirmed); the sun and the year go on from where they are. A milieu, never a lineage.
  */
 UCLASS(meta = (DisplayName = "Sky and seasons"))
@@ -231,7 +231,7 @@ public:
 	virtual void CancelSettings(UEvoPowerSubsystem* Powers) override;
 };
 
-/** Lasting wind (phase 7E-3): brings the wind of a zone towards a factor of what the belts blow there (0: a sheltered calm). */
+/** Lasting wind: brings the wind of a zone towards a factor of what the belts blow there (0: a sheltered calm). */
 UCLASS(meta = (DisplayName = "Set wind"))
 class EVOLUTION_API UEvoAction_SetWind : public UEvoPowerAction
 {
@@ -249,7 +249,7 @@ public:
 	virtual bool AimsAtValue() const override { return true; }
 };
 
-/** Lasting weather (phase 7E-3): clearer (-1) or wetter (+1) skies over a zone; the fronts keep passing. */
+/** Lasting weather: clearer (-1) or wetter (+1) skies over a zone; the fronts keep passing. */
 UCLASS(meta = (DisplayName = "Set weather"))
 class EVOLUTION_API UEvoAction_SetWeather : public UEvoPowerAction
 {
@@ -266,7 +266,7 @@ public:
 	virtual bool AimsAtValue() const override { return true; }
 };
 
-/** Painted ground (phase 7E-3): a kind of substrate (sand, rock, mud, snow...) takes a share of a zone; None gives it back to nature. */
+/** Painted ground: a kind of substrate (sand, rock, mud, snow...) takes a share of a zone; None gives it back to nature. */
 UCLASS(meta = (DisplayName = "Paint ground"))
 class EVOLUTION_API UEvoAction_PaintGround : public UEvoPowerAction
 {
@@ -300,7 +300,7 @@ enum class EEvoFieldEmission : uint8
 };
 
 /**
- * Temporary emission (phase 7E-3): a rumble, a lure scent, or a source of heat (or cold) over a zone for a while, through an
+ * Temporary emission: a rumble, a lure scent, or a source of heat (or cold) over a zone for a while, through an
  * experiment zone (saved with the game, never in a model of planet). Heat acts at once on the regulation of the bodies.
  */
 UCLASS(meta = (DisplayName = "Field emission"))
@@ -327,7 +327,7 @@ public:
 	virtual void ChangeSetting_Implementation(UEvoPowerSubsystem* Powers, int32 Index, float Value) override;
 };
 
-/** Local climate (phase 6B2): brings the lasting temperature and humidity of a zone to the values of two sliders. */
+/** Local climate: brings the lasting temperature and humidity of a zone to the values of two sliders. */
 UCLASS(meta = (DisplayName = "Set local climate"))
 class EVOLUTION_API UEvoAction_SetClimate : public UEvoPowerAction
 {

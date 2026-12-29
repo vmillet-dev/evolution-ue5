@@ -245,6 +245,7 @@ void UEvoCellParticlesComponent::Select(const UEvoSimulation& Simulation, const 
 
 void UEvoCellParticlesComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_DrawCellParticles);
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	using namespace EvoCellParticlesPrivate;
 

@@ -1,4 +1,4 @@
-// Evolution — how a game was started (phase 6B3) and how it ended (phase 6F), and the shaped planet it may start from.
+// Evolution — how a game was started and how it ended, and the shaped planet it may start from.
 
 #pragma once
 
@@ -94,7 +94,7 @@ struct EVOLUTION_API FEvoPlanetModel
 	UPROPERTY() bool bOwnPlanet = false;
 	UPROPERTY() FEvoPlanetGenParams Planet;
 	/**
-	 * Levers of the world (phase 7E-3): sky and calendar (0 or below: the config's) and the lasting layers per cell "Wind",
+	 * Levers of the world: sky and calendar (0 or below: the config's) and the lasting layers per cell "Wind",
 	 * "Weather" and "Ground.<kind>" (absent: untouched). Neutral levers leave the print as it was before them.
 	 */
 	UPROPERTY() float SeasonTilt = -1.f;

@@ -1,4 +1,4 @@
-// Evolution — moves between habitat layers as they are drawn (phase 7C): up a trunk and into the crown, from branch to
+// Evolution — moves between habitat layers as they are drawn: up a trunk and into the crown, from branch to
 // branch, into a burrow, into the air, under water, into the sea. Rendering only: the simulation decides the move and its
 // progress, this only says where the body is along the way, which way it faces and what its feet rest on.
 

@@ -1,4 +1,4 @@
-// Evolution — free limbs (phase 7D-2): taking food away and eating it from the hand, carrying a young, dropping a load, and
+// Evolution — free limbs: taking food away and eating it from the hand, carrying a young, dropping a load, and
 // the milestones of body forms (legs regained, upright posture, prehensile hands). Nothing here touches a body without free
 // limbs: its carry grasp is 0, so it never takes anything, and no random draw is made for anyone.
 

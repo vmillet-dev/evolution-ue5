@@ -1,4 +1,4 @@
-// Evolution — arrows of the wind over the wind map (phase 7E-3).
+// Evolution — arrows of the wind over the wind map.
 
 #include "Planet/EvoFieldArrowsComponent.h"
 #include "Planet/EvoPlanet.h"
@@ -24,6 +24,7 @@ UEvoFieldArrowsComponent::UEvoFieldArrowsComponent(const FObjectInitializer& Obj
 
 void UEvoFieldArrowsComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_DrawFieldArrows);
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	SinceBuild += DeltaTime;
 	Refresh(false);

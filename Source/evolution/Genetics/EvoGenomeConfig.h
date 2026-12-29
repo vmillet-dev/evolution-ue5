@@ -428,7 +428,7 @@ public:
 	UPROPERTY()
 	bool bTraitsInitialized = false;
 
-	/** Version of the built-in genes and traits this config holds (0: made before phase 7E-2). Older configs get the newer
+	/** Version of the built-in genes and traits this config holds (0: the first ones). Older configs get the newer
 	 *  ones on load, appended when their Id is missing (the owner's edits are kept): 1 = Thermoregulation gene, Regulation trait. */
 	UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "Genes")
 	int32 DefaultsVersion = 0;
@@ -509,7 +509,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body plan")
 	FEvoBodyPlanTuning BodyPlan;
 
-	/** Body graph (phase 7B): how inherited segments and pairs develop, bear the body and push; corrections to BodyPlan, zero for legacy bodies. */
+	/** Body graph: how inherited segments and pairs develop, bear the body and push; corrections to BodyPlan, zero for legacy bodies. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body plan")
 	FEvoBodyGraphTuning BodyGraph;
 
@@ -517,7 +517,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core modules")
 	FName AntennaeModule = TEXT("Sensors");
 
-	// --- Charters (phase 7): read by the tools only (validator, gallery, benches), never by the simulation ---
+	// --- Charters: read by the tools only (validator, gallery, benches), never by the simulation ---
 	/** Sheets of the body parts. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
 	TSoftObjectPtr<UEvoPartCatalog> PartCatalog = TSoftObjectPtr<UEvoPartCatalog>(FSoftObjectPath(TEXT("/Game/Charters/DA_PartCharter.DA_PartCharter")));
@@ -530,7 +530,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
 	TSoftObjectPtr<UEvoFormCatalog> FormCatalog = TSoftObjectPtr<UEvoFormCatalog>(FSoftObjectPath(TEXT("/Game/Charters/DA_FormCatalog.DA_FormCatalog")));
 
-	/** Limits of the body graph and upkeep of its complexity (measured in phase 7A, applied with the graph). */
+	/** Limits of the body graph and upkeep of its complexity (applied with the graph). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
 	FEvoComplexityBudget Complexity;
 
@@ -680,7 +680,7 @@ public:
 	FEvoBodyPlan ComputeBodyPlan(const FEvoGenome& Genome, const float* TraitValues, const FEvoDevelopedBody& Developed) const;
 
 	/**
-	 * The legacy body plan (phase 6 formulas, leg pairs read from the Legs module), relative to the default genome: the oracle
+	 * The legacy body plan (leg pairs read from the Legs module), relative to the default genome: the oracle
 	 * the body graph must reproduce for every legacy body. Tests only.
 	 */
 	FEvoBodyPlan ComputeOracleBodyPlan(const FEvoGenome& Genome) const;

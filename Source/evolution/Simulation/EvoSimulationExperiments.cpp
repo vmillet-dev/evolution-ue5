@@ -81,7 +81,7 @@ void UEvoSimulation::RebuildZoneLayers()
 	ZoneCompetition.Init(1.f, N);
 	ZoneDark.Init(0, N);
 	ZoneOfCell.Init(INDEX_NONE, N);
-	// Emissions of the fields (phase 7E-3): only allocated while a zone emits, so a game without them reads nothing new.
+	// Emissions of the fields: only allocated while a zone emits, so a game without them reads nothing new.
 	const bool bNoise = Zones.ContainsByPredicate([](const FEvoExperimentZone& Z) { return Z.NoiseEmission != 0.f; });
 	const bool bHeat = Zones.ContainsByPredicate([](const FEvoExperimentZone& Z) { return Z.HeatEmission != 0.f; });
 	if (bNoise) { ZoneNoise.Init(0.f, N); } else { ZoneNoise.Reset(); }

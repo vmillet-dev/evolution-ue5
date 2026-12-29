@@ -105,7 +105,7 @@ enum class EEvoCreatureAction : uint8
 	Sick,
 	/** Dropped the seeds it carried (a tree may grow there). */
 	Seeds,
-	/** Closed its hand on a piece of food to take it away (phase 7D-2). */
+	/** Closed its hand on a piece of food to take it away. */
 	Grasp,
 	/** Let go of what it carried (fled, died, or could not keep it). */
 	Drop,
@@ -116,7 +116,7 @@ enum class EEvoCreatureAction : uint8
 };
 
 /**
- * What an animal does with its free limbs (phase 7D-2): one load at a time. Saved (FEvoCreatureSave, v16): an animal reloaded
+ * What an animal does with its free limbs: one load at a time. Saved (FEvoCreatureSave, v16): an animal reloaded
  * in the middle of a grasp keeps what it holds. Food: the stock is debited when the hand closes, the energy credited only when
  * it is eaten. Young: the young (Target, by Id) follows its carrier's cell and layer and makes no move of its own.
  */
@@ -194,7 +194,7 @@ struct FEvoMilestoneMeasure
 	int32 OriginCarrier = INDEX_NONE;
 };
 
-/** Body forms whose first appearance, use and transmission the life registry keeps (phase 7D-2, bits of FEvoCreature::Milestones). */
+/** Body forms whose first appearance, use and transmission the life registry keeps (bits of FEvoCreature::Milestones). */
 namespace EvoMilestones
 {
 	enum : uint8
@@ -331,7 +331,7 @@ struct EVOLUTION_API FEvoExperimentZone
 	/** Fertility left in the ground the front uncovers (moraines): a lasting trace. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float Moraine = 0.f;
 	/**
-	 * Emissions of the fields while the zone lasts (phase 7E-3, at full falloff weight; older saves: none): ambient noise added,
+	 * Emissions of the fields while the zone lasts (at full falloff weight; older saves: none): ambient noise added,
 	 * scent laid per second on a channel of the scent field (by Id), degrees added to the felt temperature.
 	 */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution") float NoiseEmission = 0.f;
@@ -417,7 +417,7 @@ struct FEvoCreatureNear
 	bool bAlive = true;
 	/** Observation for the renderer (never read by the simulation, not saved): food index eaten this step, -2 meat, -1 nothing. */
 	int8 MealFood = -1;
-	/** Thermal response of the step (phase 7E-2): set for every animal before the first decision of each step, from the felt
+	/** Thermal response of the step: set for every animal before the first decision of each step, from the felt
 	 *  temperature and the Regulation trait (EvaluateThermal), so never saved. Activity scales speed, meals and the energy of
 	 *  the moves; ThermalUpkeep is energy per second added to the burn. */
 	float Activity = 1.f;
@@ -427,7 +427,7 @@ struct FEvoCreatureNear
 	{
 		return bAlive && Layer == HunterLayer && State != EEvoCreatureState::Gliding && CarrierId == INDEX_NONE;
 	}
-	/** Free limbs (phase 7D-2): what it holds, and the parent holding it (INDEX_NONE: on its own feet). Saved. */
+	/** Free limbs: what it holds, and the parent holding it (INDEX_NONE: on its own feet). Saved. */
 	FEvoAction Action;
 	int32 CarrierId = INDEX_NONE;
 	/** Body forms it shows (EvoMilestones bits), from its developed body at birth or load. Not saved. */
@@ -721,7 +721,7 @@ struct EVOLUTION_API FEvoAncestorForm
 
 	/**
 	 * Mean genes, rounded mean module levels and mean hue: can be rendered like a creature. Its body graph is the one of a
-	 * real member near the centre (phase 7B): a mean of shapes could make a body that never lived.
+	 * real member near the centre: a mean of shapes could make a body that never lived.
 	 */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	FEvoGenome MeanGenome;
@@ -773,7 +773,7 @@ enum class EEvoSelectionPressure : uint8
 	Disease			UMETA(DisplayName = "Disease"),
 	/** Catastrophes and divine powers. */
 	Catastrophe		UMETA(DisplayName = "Catastrophe"),
-	/** Conceptions whose body did not develop (phase 7B): paid by the parent, nobody born. */
+	/** Conceptions whose body did not develop: paid by the parent, nobody born. */
 	Development		UMETA(DisplayName = "Development")
 };
 
@@ -1057,7 +1057,7 @@ enum class EEvoEventType : uint8
 	/** A biological era begins (Cause.Source = its Id). */
 	Era					UMETA(DisplayName = "Era"),
 	/**
-	 * A body form first seen, used or handed down (phase 7D-2): Trait = its Id (RegainedLegs, Upright, PrehensileHands),
+	 * A body form first seen, used or handed down: Trait = its Id (RegainedLegs, Upright, PrehensileHands),
 	 * Count = stage (0 appearance in a viable newborn, 1 first use, 2 first transmission), Before / After = its two measures.
 	 * The proof stays in the life registry (FEvoBodyMilestone) after the event leaves the history.
 	 */
@@ -1335,9 +1335,9 @@ struct EVOLUTION_API FEvoSpecies
 	float SplitMorphology = 0.f;
 
 	/**
-	 * Gap between the bodies of the two groups at the split (phase 7B, save v13): the largest of the differences of mean
+	 * Gap between the bodies of the two groups at the split (save v13): the largest of the differences of mean
 	 * bearing pairs (per 4), traction, uprightness and expressed pairs (per 8). Measured only: it does not decide a split
-	 * yet (instruction 7B, B4.4). 0 in older saves.
+	 * yet (ROADMAP.md, Espèces). 0 in older saves.
 	 */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float SplitBodyGap = 0.f;
@@ -1667,16 +1667,16 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 * 10: health, habitats, carried seeds, route history, hunting scraps and the last complete report.
 	 * 11: experiment zones and blessings in progress.
 	 * 12: planet shaped by the player (sea level, ground height).
-	 * 13: body graph (phase 7B): genomes carry it once a change of structure touched their lineage (absent: built from
+	 * 13: body graph: genomes carry it once a change of structure touched their lineage (absent: built from
 	 *     the modules, older saves need no conversion); provenance of pairs and changes of structure in the life
 	 *     registry; body gap of splits; representative of ancestor forms; development failures as cause 21.
-	 * 14: tips of the limbs in the body graph (phase 7D: digits, claw, opposition, dexterity); older graphs read plain paws.
-	 * 15: surfaces of the limbs in the body graph (phase 7D: wing membrane, webbing); older graphs read bare limbs.
-	 * 16: what the free limbs hold (phase 7D-2: food or a young, phase of the grasp) and the milestones of body forms in the
+	 * 14: tips of the limbs in the body graph (digits, claw, opposition, dexterity); older graphs read plain paws.
+	 * 15: surfaces of the limbs in the body graph (wing membrane, webbing); older graphs read bare limbs.
+	 * 16: what the free limbs hold (food or a young, phase of the grasp) and the milestones of body forms in the
 	 *     life registry; older saves: empty hands, no milestone yet.
-	 * 17: fields of the world (phase 7E): last step of each field and the channels that cannot be rebuilt (scents and their
+	 * 17: fields of the world: last step of each field and the channels that cannot be rebuilt (scents and their
 	 *     sources, weather, substrate, felt temperature, pending calls); older saves: no scent nor call, the rest computed at loading.
-	 * 18: levers of the world (phase 7E-3): sky and calendar set by the player, lasting wind, weather and painted ground per cell,
+	 * 18: levers of the world: sky and calendar set by the player, lasting wind, weather and painted ground per cell,
 	 *     emissions of the experiment zones; older saves: the config's sky, nothing painted.
 	 * 19: setup of the game (interface, lot 4): the numbers of a planet made with sliders, the species and animals of the day a challenge was
 	 *     decided; capacity of the plants and biome of each cell; older saves: the planet of their world, numbers not known, cells worked out again.

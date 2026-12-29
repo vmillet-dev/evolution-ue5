@@ -25,7 +25,7 @@ void UEvoChronicleDefinition::Upgrade()
 		F.Sentence = Sentence;
 		F.Rule.Milestone = Id;
 	};
-	// Version 1 (phase 7D-2): milestones of body forms, proved in the life registry (the old Crawl / Biped firsts stay: a pair
+	// Version 1: milestones of body forms, proved in the life registry (the old Crawl / Biped firsts stay: a pair
 	// lost or kept proves neither a posture nor a return).
 	if (DefaultsVersion < 1)
 	{

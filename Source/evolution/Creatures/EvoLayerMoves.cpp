@@ -1,4 +1,4 @@
-// Evolution — moves between habitat layers as they are drawn (phase 7C).
+// Evolution — moves between habitat layers as they are drawn.
 
 #include "Creatures/EvoLayerMoves.h"
 #include "Core/EvoTypes.h"

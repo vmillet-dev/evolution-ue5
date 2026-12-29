@@ -138,6 +138,7 @@ void UEvoAmbientLifeComponent::Build()
 
 void UEvoAmbientLifeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_DrawAmbientLife);
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	AEvoPlanet* Planet = GetPlanet();

@@ -382,7 +382,7 @@ namespace EvoValidatorPrivate
 			C.Needs(Field.Sources.Num() > 0, TEXT("Sources"), TEXT(""), TEXT("what feeds it"));
 			C.Must(Field.IntervalSteps >= 1, TEXT("IntervalSteps"), FString::FromInt(Field.IntervalSteps), TEXT("a whole number of steps, 1 or more"));
 			if (Factor) { C.Must(Field.IntervalSteps == Set.Simulation->ClimateUpdateInterval, TEXT("IntervalSteps"), FString::FromInt(Field.IntervalSteps), FString::Printf(TEXT("%d, the interval the climate really uses"), Set.Simulation->ClimateUpdateInterval)); }
-			// A field of the world (phase 7E): the interval the simulation really uses.
+			// A field of the world: the interval the simulation really uses.
 			for (int32 F = 0; F < EvoWorldFieldCount; ++F)
 			{
 				const EEvoWorldField Kind = static_cast<EEvoWorldField>(F);

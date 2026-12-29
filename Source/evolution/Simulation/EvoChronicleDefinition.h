@@ -1,4 +1,4 @@
-// Evolution — what the chronicle looks for (phase 6D): historic firsts, biological eras, titles. All in data.
+// Evolution — what the chronicle looks for: historic firsts, biological eras, titles. All in data.
 
 #pragma once
 
@@ -56,7 +56,7 @@ struct EVOLUTION_API FEvoWorldRule
 
 	/**
 	 * Milestone of a body form kept by the life registry (RegainedLegs, Upright, PrehensileHands...): met once its first viable
-	 * newborn was recorded. The proof is persistent, so the rule is met even when the event left the history (phase 7D-2).
+	 * newborn was recorded. The proof is persistent, so the rule is met even when the event left the history.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule") FName Milestone;
 };
@@ -156,7 +156,7 @@ public:
 	/** Version of the defaults this asset holds: newer ones add their firsts on load (by Id, the owner's edits kept). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chronicle") int32 DefaultsVersion = 0;
 	static constexpr int32 CurrentDefaultsVersion = 2;
-	/** Adds the firsts of the newer defaults that are missing (version 1, phase 7D-2: legs regained, upright, hands), then their pictograms and hints (version 2). */
+	/** Adds the firsts of the newer defaults that are missing (version 1: legs regained, upright, hands), then their pictograms and hints (version 2). */
 	void Upgrade();
 	virtual void PostLoad() override;
 };

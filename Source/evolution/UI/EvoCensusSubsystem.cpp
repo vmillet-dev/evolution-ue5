@@ -121,7 +121,7 @@ void UEvoCensusSubsystem::Sample()
 	for (const FEvoSpecies& S : Simulation->GetAllSpecies())
 	{
 		Now.Extinctions += S.bExtinct;
-		// Conceptions that did not develop are not deaths of the living (phase 7B).
+		// Conceptions that did not develop are not deaths of the living.
 		for (int32 Cause = 0; Cause < S.DeathsByCause.Num(); ++Cause) { Now.Deaths += Cause == EvoDeath::Development() ? 0 : S.DeathsByCause[Cause]; }
 	}
 	// The births of a species include its founders; those of the biomes only count the young of a parent.

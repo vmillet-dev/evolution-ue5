@@ -415,7 +415,7 @@ void EvoBodyGraph::Develop(const FEvoBodyGenome& Body, const FEvoBodyDevelopment
 	for (int32 I = 0; I < Out.NumSegments && !TrunkFallback; ++I) { if (Out.Segments[I].Region == EEvoAxialRegion::Trunk) { TrunkFallback = &Out.Segments[I]; } }
 	const float Reach = FMath::Max(0.01f, Tuning.ContactReach * In.Girth);
 	float Prebearing[EvoCapAppendagePairs] = {};
-	// Uses of each limb (phase 7D): shares of running, grasping and digging, and what a free limb of that tip can hold.
+	// Uses of each limb: shares of running, grasping and digging, and what a free limb of that tip can hold.
 	bool bPlainTip[EvoCapAppendagePairs] = {};
 	float GraspShare[EvoCapAppendagePairs] = {};
 	float DigShare[EvoCapAppendagePairs] = {};
@@ -533,7 +533,7 @@ void EvoBodyGraph::Develop(const FEvoBodyGenome& Body, const FEvoBodyDevelopment
 			P.Dig = FreeDig[I] * Seated;
 			Out.Grasp += P.Grasp;
 			Out.Dig += P.Dig;
-			// What can be held on the move (phase 7D-2): a limb that walks, even without bearing (it touches the ground), holds nothing.
+			// What can be held on the move: a limb that walks, even without bearing (it touches the ground), holds nothing.
 			Out.CarryGrasp += FreeGrasp[I] * (1.f - FMath::Max(P.Bearing, P.Contact));
 			Out.ClimbGrasp += FreeGrasp[I];
 			StrideSpent += P.Bearing * (1.f - P.StrideShare);

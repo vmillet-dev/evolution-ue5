@@ -145,7 +145,7 @@ private:
 		float WalkPhase = 0.f;
 		float WalkAmount = 0.f;
 		float GlideAmount = 0.f;
-		/** Powered flight (0..1): wings of the body graph beat (phase 7D). */
+		/** Powered flight (0..1): wings of the body graph beat. */
 		float FlyAmount = 0.f;
 		float EatAmount = 0.f;
 		/** Head raised by a sentinel after an attack (0..1). */
@@ -155,7 +155,7 @@ private:
 		/** Legs stretched in a leap between crowns (0..1), half width of the feet on a trunk. */
 		float LeapAmount = 0.f;
 		float Grip = 0.f;
-		/** Ground at the foot of a tree and its trunk, under a body changing layer (phase 7C); unset elsewhere. */
+		/** Ground at the foot of a tree and its trunk, under a body changing layer; unset elsewhere. */
 		FEvoLayerSupport Support;
 		/** Wading or settling on the sea floor: the relief is the bottom, not the water surface. */
 		bool bUnderWater = false;
@@ -172,7 +172,7 @@ private:
 		float TurnPerCycle = 0.f;
 		/** Standing on the rendered ground (ground or seabed layer): feet follow its height. */
 		bool bOnGround = false;
-		/** Free limbs (phase 7D-2): reaching for a stock (up in the crowns or down to the ground), closing on it, holding a
+		/** Free limbs: reaching for a stock (up in the crowns or down to the ground), closing on it, holding a
 		 *  load (its size relative to the body, 0 for a young drawn by itself), arms locked in a wrestle. */
 		float ReachAmount = 0.f;
 		float ReachHigh = 0.f;
@@ -180,7 +180,7 @@ private:
 		float HoldAmount = 0.f;
 		float HeldSize = 0.f;
 		float WrestleAmount = 0.f;
-		/** Thermal response of the step (phase 7E-3, FEvoRegulationLook): regulation, cold and heat felt; unset for the dead. */
+		/** Thermal response of the step (FEvoRegulationLook): regulation, cold and heat felt; unset for the dead. */
 		bool bThermal = false;
 		float Regulation = 0.5f;
 		float Cold = 0.f;
@@ -200,7 +200,7 @@ private:
 	{
 		FVector Forward = FVector::ForwardVector;
 		float WalkPhase = 0.f;
-		/** Where the body was drawn last frame: step cycles follow the distance really shown (phase 7C). */
+		/** Where the body was drawn last frame: step cycles follow the distance really shown. */
 		FVector LastGround = FVector::ZeroVector;
 		bool bHasLastGround = false;
 		/** Has feet kept planted in NearAnchors (drawn in detail on a support). */
@@ -213,7 +213,7 @@ private:
 		/** Length, height and front reach of the body (world units) for the path between layers. */
 		FVector MoveBody = FVector(1.f, 0.5f, 0.5f);
 		float AlertTime = -1000.f;
-		/** Last wrestle (phase 7D-2), and where its holding hand was drawn this frame (a young held is drawn there). */
+		/** Last wrestle, and where its holding hand was drawn this frame (a young held is drawn there). */
 		float WrestleTime = -1000.f;
 		FVector Held = FVector::ZeroVector;
 		uint32 HeldFrame = 0;
@@ -323,7 +323,7 @@ private:
 		int32 Detailed = 0;
 		int32 Beads = 0;
 		uint64 BuildCycles = 0;
-		/** Where the last creature appended held something with a hand (planet space), if it did (phase 7D-2). */
+		/** Where the last creature appended held something with a hand (planet space), if it did. */
 		FVector LastHeld = FVector::ZeroVector;
 		bool bLastHeld = false;
 

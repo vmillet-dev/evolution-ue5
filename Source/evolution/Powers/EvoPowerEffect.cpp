@@ -83,6 +83,7 @@ void AEvoPowerEffect::BeginPlay()
 
 void AEvoPowerEffect::Tick(float DeltaSeconds)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_DrawPowerEffect);
 	Super::Tick(DeltaSeconds);
 	Age += DeltaSeconds;
 	const float T = (Age - Delay) / FMath::Max(Duration, 0.01f);

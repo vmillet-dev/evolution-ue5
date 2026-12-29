@@ -491,7 +491,7 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 	if (!bDone) { ShowStatus(Reason, 5.f); return; }
 	if (!Power->FindAction<UEvoAction_SeaLevel>())
 	{
-		// Sky and seasons (phase 7E-3): no undo, the world before is kept only when asked.
+		// Sky and seasons: no undo, the world before is kept only when asked.
 		ShowStatus(bSaveFirst ? LOCTEXT("SkyDoneSaved", "The sky has changed. The world from before is kept: pause menu, My planets.")
 			: LOCTEXT("SkyDone", "The sky has changed for the whole planet."), 5.f);
 	}

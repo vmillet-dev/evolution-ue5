@@ -1,4 +1,4 @@
-// Evolution — life of the individuals (phase 6E): family, needs, fit to the place, remarkable specimens.
+// Evolution — life of the individuals: family, needs, fit to the place, remarkable specimens.
 // Observation only: no random draw, nothing here is read by the model.
 
 #include "Simulation/EvoSimulation.h"

@@ -41,7 +41,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sky|Day cycle")
 	float OrbitTilt = 23.f;
 
-	/** Declination of the sun in degrees (12 before phase 7E; read from the simulation's season while a game runs). */
+	/** Declination of the sun in degrees (read from the season of the simulation while a game runs). */
 	UPROPERTY(VisibleInstanceOnly, Transient, Category = "Sun")
 	float SunDeclination = 12.f;
 

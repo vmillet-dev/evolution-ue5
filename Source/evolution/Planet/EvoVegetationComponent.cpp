@@ -56,6 +56,7 @@ int32 UEvoVegetationComponent::GetDrawnInstances(int32 TypeIndex) const
 
 void UEvoVegetationComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_DrawVegetation);
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	const AEvoPlanet* Planet = GetPlanet();

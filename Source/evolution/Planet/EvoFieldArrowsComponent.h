@@ -1,4 +1,4 @@
-// Evolution — arrows of the wind over the "World" wind map (phase 7E-3): where the air goes and how hard, as the simulation
+// Evolution — arrows of the wind over the "World" wind map: where the air goes and how hard, as the simulation
 // last computed it (the map never computes anything).
 
 #pragma once

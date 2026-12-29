@@ -1,4 +1,4 @@
-// Evolution — fields of the world (phase 7E): default settings and the pure kernels (wind, fronts, transport).
+// Evolution — fields of the world: default settings and the pure kernels (wind, fronts, transport).
 
 #include "Simulation/EvoWorldFields.h"
 #include "Simulation/EvoHexGrid.h"
@@ -62,7 +62,7 @@ FEvoSubstrateSettings::FEvoSubstrateSettings()
 {
 	using namespace EvoWorldFieldsPrivate;
 	using Q = EEvoCellQuantity;
-	// Effects (phase 7E-2): walk speed, walk energy, ease of digging, keeping of the trails.
+	// Effects: walk speed, walk energy, ease of digging, keeping of the trails.
 	auto Add = [this](const TCHAR* Id, const FText& Name, const FLinearColor& Color, std::initializer_list<FEvoFoodDriver> Conditions, FVector4f Effects)
 	{
 		FEvoSubstrateKind& Kind = Kinds.AddDefaulted_GetRef();
@@ -356,7 +356,7 @@ void FEvoWorldFields::AdvanceScent(const FEvoHexGrid& Grid, const FEvoScentSetti
 		const float Fade = FMath::Pow(0.5f, Span / FMath::Max(0.5f, Channel.HalfLife));
 		if (Channel.bTrail && TrackInverse.Num() == N)
 		{
-			// Trails last as long as the ground keeps them (phase 7E-2): half-life x TrackKeep of the cell's substrate.
+			// Trails last as long as the ground keeps them: half-life x TrackKeep of the cell's substrate.
 			const float Halvings = Span / FMath::Max(0.5f, Channel.HalfLife);
 			for (int32 Cell = 0; Cell < N; ++Cell)
 			{

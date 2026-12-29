@@ -1,4 +1,4 @@
-// Evolution — the chronicle (phase 6D): gestures of the player and what followed, historic firsts, eras, titles.
+// Evolution — the chronicle: gestures of the player and what followed, historic firsts, eras, titles.
 // Observation only: no random draw, no change of the living world.
 
 #include "Simulation/EvoSimulation.h"

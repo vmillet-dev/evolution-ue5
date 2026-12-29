@@ -8,7 +8,7 @@
 
 float UEvoSimulation::GetHuntSight(const FEvoCreature& Animal) const
 {
-	// Fog and rain veil the hunt (phase 7E-2), as the night does.
+	// Fog and rain veil the hunt, as the night does.
 	const FEvoWeatherSettings& Weather = Config->Fields.Weather;
 	const float Veil = WorldFields.Fog.IsValidIndex(Animal.Cell)
 		? FMath::Max(Weather.MinSight, 1.f - Weather.FogSight * WorldFields.Fog[Animal.Cell] - Weather.RainSight * WorldFields.Rain[Animal.Cell]) : 1.f;
@@ -104,7 +104,7 @@ void UEvoSimulation::TryHunt(int32 HunterIndex)
 	};
 	const float Visibility = (1.f - Config->Concealment * Hidden(Prey)) * (1.f + Config->Ambush * Hidden(Hunter))
 		* (1.f + Config->Exposure * FMath::Clamp(Prey.Phenotype.Body.Stature - 1.f, 0.f, 1.5f));
-	// Wrestling (phase 7D-2): free limbs on either side hold on or push off, weighed by the body behind them, against defense
+	// Wrestling: free limbs on either side hold on or push off, weighed by the body behind them, against defense
 	// and mass already counted below. Both pay for it, won or lost; the gain is capped. Nothing between bodies without them.
 	float Wrestle = 1.f;
 	const float HunterHold = Hunter.Phenotype.Body.CarryGrasp >= Config->MinCarryGrasp ? Hunter.Phenotype.Body.CarryGrasp : 0.f;
@@ -124,7 +124,7 @@ void UEvoSimulation::TryHunt(int32 HunterIndex)
 		RecordAction(Prey, EEvoCreatureAction::Wrestle, Hunter.Id);
 	}
 	const float Chance = Wrestle * Archetype->HuntSuccess
-		// A body slowed by the cold runs slower too (phase 7E-2: Activity is 1 for both outside the cold).
+		// A body slowed by the cold runs slower too (Activity is 1 for both outside the cold).
 		* (1.f + Advantage(Hunter.Phenotype.Speed * Hunter.Activity, Prey.Phenotype.Speed * Prey.Activity))
 		* (1.f + 0.65f * Advantage(Hunter.Phenotype.BodyMass, Prey.Phenotype.BodyMass))
 		* (1.f + 0.5f * Advantage(GetHuntSight(Hunter), GetHuntSight(Prey)))
@@ -204,7 +204,7 @@ void UEvoSimulation::TryHunt(int32 HunterIndex)
 void UEvoSimulation::Flee(FEvoCreature& Prey, int32 FromCell)
 {
 	Prey.Intention = EEvoIntention::Flee;
-	// Food in the hand is dropped to run (a young held is kept); a grasp under way is given up (phase 7D-2).
+	// Food in the hand is dropped to run (a young held is kept); a grasp under way is given up.
 	if (Prey.Action.Kind == EEvoActionKind::Food || Prey.Action.IsReaching()) { DropLoad(Prey); }
 	if (Prey.TargetCell != INDEX_NONE)
 	{

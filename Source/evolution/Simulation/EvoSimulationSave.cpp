@@ -10,6 +10,7 @@
 
 void UEvoSimulation::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_CaptureSnapshot);
 	Out = FEvoSimulationSnapshot();
 	Out.Version = FEvoSimulationSnapshot::CurrentVersion;
 	if (!Grid.IsValid())
@@ -147,6 +148,7 @@ void UEvoSimulation::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 
 bool UEvoSimulation::RestoreSnapshot(UEvoLevelDefinition* InLevel, const FEvoSimulationSnapshot& Snapshot)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_RestoreSnapshot);
 	if (Snapshot.Version > FEvoSimulationSnapshot::CurrentVersion)
 	{
 		UE_LOG(LogEvolution, Warning, TEXT("Save version %d is newer than supported %d"), Snapshot.Version, FEvoSimulationSnapshot::CurrentVersion);
@@ -270,6 +272,14 @@ bool UEvoSimulation::RestoreSnapshot(UEvoLevelDefinition* InLevel, const FEvoSim
 	{
 		UE_LOG(LogEvolution, Log, TEXT("Save genomes remapped: %d genes / %d modules saved, %d / %d in the genome config"),
 			SavedGenes.Num(), SavedModules.Num(), GenomeConfig->NumGenes(), GenomeConfig->NumModules());
+		// What the config no longer knows is lost for good at the next save.
+		auto TellLost = [](TArray<FName> Saved, const TArray<FName>& Known, const TCHAR* What)
+		{
+			Saved.RemoveAll([&Known](FName Id) { return Known.Contains(Id); });
+			UE_CLOG(!Saved.IsEmpty(), LogEvolution, Warning, TEXT("Save: %s unknown to the genome config, their values are dropped: %s"), What, *FString::JoinBy(Saved, TEXT(", "), [](FName Id) { return Id.ToString(); }));
+		};
+		TellLost(SavedGenes, GenomeConfig->MakeGeneLayout(), TEXT("genes"));
+		TellLost(SavedModules, GenomeConfig->MakeModuleLayout(), TEXT("modules"));
 	}
 
 	Species = MoveTemp(Upgraded.Species);
@@ -609,7 +619,7 @@ uint32 UEvoSimulation::ComputeStateChecksum() const
 	MixFloats(Fruit);
 	if (SeaLevel != 0.f) { MixFloats(Ground); }
 	MixFloats(HumiditySetting);
-	// Levers of the world (phase 7E-3): only once touched, so that a game without them keeps its checksum.
+	// Levers of the world: only once touched, so that a game without them keeps its checksum.
 	if (SkyLevers.IsSet())
 	{
 		Hash = HashCombine(Hash, GetTypeHash(SkyLevers.SeasonTilt));
@@ -652,7 +662,7 @@ uint32 UEvoSimulation::ComputeStateChecksum() const
 		Hash = HashCombine(Hash, GetTypeHash(static_cast<uint8>(C.State)));
 		Hash = FCrc::MemCrc32(C.Genome.Genes, sizeof(C.Genome.Genes), Hash);
 		Hash = FCrc::MemCrc32(C.Genome.Modules, sizeof(C.Genome.Modules), Hash);
-		// Free limbs (phase 7D-2), only when busy: empty hands hash as before.
+		// Free limbs, only when busy: empty hands hash as before.
 		if (C.Action.IsBusy() || C.CarrierId != INDEX_NONE)
 		{
 			const FEvoAction& A = C.Action;
@@ -676,7 +686,7 @@ uint32 UEvoSimulation::ComputeStateChecksum() const
 				for (uint8 Value : { P.Key, P.Anchor, static_cast<uint8>(P.Identity), static_cast<uint8>(P.Ancestral), static_cast<uint8>(P.Origin) }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
 				for (float Value : { P.Position, P.Growth, P.Robustness }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
 				Hash = HashCombine(Hash, GetTypeHash(P.OriginCarrier));
-				// Tips of the limbs (phase 7D), only when set: plain paws hash as before.
+				// Tips of the limbs, only when set: plain paws hash as before.
 				if (!P.HasPlainTip())
 				{
 					Hash = HashCombine(Hash, GetTypeHash(P.Digits));

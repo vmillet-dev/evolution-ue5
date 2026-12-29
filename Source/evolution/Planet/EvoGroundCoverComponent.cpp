@@ -131,6 +131,7 @@ void UEvoGroundCoverComponent::Clear()
 
 void UEvoGroundCoverComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_DrawGroundCover);
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	AEvoPlanet* Planet = GetPlanet();

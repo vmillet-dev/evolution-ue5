@@ -24,41 +24,32 @@ bool UEvoProjectSettings::IsScriptedRun()
 	return bScripted;
 }
 
+namespace EvoSettingsPrivate
+{
+	/** An asset the game cannot do without: built-in values stand for it, and the log names the one that is missing. */
+	template <typename T>
+	static T* LoadRequired(const TSoftObjectPtr<T>& Asset)
+	{
+		if (T* Loaded = Asset.LoadSynchronous()) { return Loaded; }
+		UE_LOG(LogEvolution, Error, TEXT("Project Settings > Game > Evolution: '%s' cannot be loaded, built-in values stand for it"), *Asset.ToString());
+		return GetMutableDefault<T>();
+	}
+}
+
 TArray<UObject*> UEvoProjectSettings::LoadDefaults() const
 {
-	TArray<UObject*> Out = { SimulationConfig.LoadSynchronous(), GenomeConfig.LoadSynchronous(), BiomeSet.LoadSynchronous(), DefaultLevel.LoadSynchronous(),
-		MenuBackgroundLevel.LoadSynchronous(), UIStyle.ToSoftObjectPath().TryLoad(), Lenses.LoadSynchronous(), LoadingClass.ToSoftObjectPath().TryLoad() };
-	for (const TSoftObjectPtr<UEvoLevelDefinition>& Challenge : Challenges) { Out.Add(Challenge.LoadSynchronous()); }
-	if (const int32 Lost = Out.RemoveAll([](const UObject* Asset) { return Asset == nullptr; }))
+	TArray<FSoftObjectPath> Paths = { SimulationConfig.ToSoftObjectPath(), GenomeConfig.ToSoftObjectPath(), BiomeSet.ToSoftObjectPath(), DefaultLevel.ToSoftObjectPath(),
+		MenuBackgroundLevel.ToSoftObjectPath(), UIStyle.ToSoftObjectPath(), Lenses.ToSoftObjectPath(), LoadingClass.ToSoftObjectPath() };
+	for (const TSoftObjectPtr<UEvoLevelDefinition>& Challenge : Challenges) { Paths.Add(Challenge.ToSoftObjectPath()); }
+	TArray<UObject*> Out;
+	for (const FSoftObjectPath& Path : Paths)
 	{
-		UE_LOG(LogEvolution, Error, TEXT("%d default assets of Project Settings > Game > Evolution cannot be loaded"), Lost);
+		if (UObject* Asset = Path.TryLoad()) { Out.Add(Asset); }
+		else { UE_LOG(LogEvolution, Error, TEXT("Project Settings > Game > Evolution: '%s' cannot be loaded"), *Path.ToString()); }
 	}
 	return Out;
 }
 
-UEvoSimulationConfig* UEvoProjectSettings::LoadSimulationConfig() const
-{
-	if (UEvoSimulationConfig* Config = SimulationConfig.LoadSynchronous())
-	{
-		return Config;
-	}
-	return GetMutableDefault<UEvoSimulationConfig>();
-}
-
-UEvoGenomeConfig* UEvoProjectSettings::LoadGenomeConfig() const
-{
-	if (UEvoGenomeConfig* Config = GenomeConfig.LoadSynchronous())
-	{
-		return Config;
-	}
-	return GetMutableDefault<UEvoGenomeConfig>();
-}
-
-UEvoBiomeSet* UEvoProjectSettings::LoadBiomeSet() const
-{
-	if (UEvoBiomeSet* Set = BiomeSet.LoadSynchronous())
-	{
-		return Set;
-	}
-	return GetMutableDefault<UEvoBiomeSet>();
-}
+UEvoSimulationConfig* UEvoProjectSettings::LoadSimulationConfig() const { return EvoSettingsPrivate::LoadRequired(SimulationConfig); }
+UEvoGenomeConfig* UEvoProjectSettings::LoadGenomeConfig() const { return EvoSettingsPrivate::LoadRequired(GenomeConfig); }
+UEvoBiomeSet* UEvoProjectSettings::LoadBiomeSet() const { return EvoSettingsPrivate::LoadRequired(BiomeSet); }

@@ -12,7 +12,7 @@ class AEvoPowerEffect;
 class UTexture2D;
 class USoundBase;
 
-/** Where a tool lives in the interface, by what the player wants to do (phase 6B). */
+/** Where a tool lives in the interface, by what the player wants to do. */
 UENUM(BlueprintType)
 enum class EEvoToolFamily : uint8
 {

@@ -1,4 +1,4 @@
-// Evolution — saved state of the chronicle (phase 6D): gestures of the player and what followed, firsts, eras.
+// Evolution — saved state of the chronicle: gestures of the player and what followed, firsts, eras.
 
 #pragma once
 

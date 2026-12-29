@@ -1,4 +1,4 @@
-// Evolution — research of the planet (phase 6C): milestones, choices, genes made possible, capacity, diffusion of traits.
+// Evolution — research of the planet: milestones, choices, genes made possible, capacity, diffusion of traits.
 
 #include "Simulation/EvoSimulation.h"
 #include "Core/EvoSettings.h"

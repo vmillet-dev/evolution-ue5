@@ -25,10 +25,10 @@
 
 namespace EvoRendererCVars
 {
-	/** Feet kept planted between frames near the camera (phase 7C). 0: feet follow the step cycle only (cost comparison). */
-	static TAutoConsoleVariable<int32> FootAnchors(TEXT("evo.FootAnchors"), 1, TEXT("1: planted feet stay where they touched the ground (phase 7C); 0: they follow the step cycle only"));
-	/** Signature of the regulation of heat on the bodies (phase 7E-3). 0: every body drawn as before it (cost comparison). */
-	static TAutoConsoleVariable<int32> RegulationLook(TEXT("evo.RegulationLook"), 1, TEXT("1: coat, bare skin, raised coat and flushed extremities from the thermal response (phase 7E-3); 0: off"));
+	/** Feet kept planted between frames near the camera. 0: feet follow the step cycle only (cost comparison). */
+	static TAutoConsoleVariable<int32> FootAnchors(TEXT("evo.FootAnchors"), 1, TEXT("1: planted feet stay where they touched the ground; 0: they follow the step cycle only"));
+	/** Signature of the regulation of heat on the bodies. 0: every body drawn as before it (cost comparison). */
+	static TAutoConsoleVariable<int32> RegulationLook(TEXT("evo.RegulationLook"), 1, TEXT("1: coat, bare skin, raised coat and flushed extremities from the thermal response; 0: off"));
 }
 
 namespace EvoCreaturePrivate
@@ -509,6 +509,7 @@ bool UEvoCreatureRendererComponent::GetCreatureReach(int32 CreatureId, float& Ou
 
 void UEvoCreatureRendererComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_DrawCreatures);
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	AEvoPlanet* Planet = GetPlanet();
@@ -749,7 +750,7 @@ void UEvoCreatureRendererComponent::PoseCreature(FDrawItem& Item, FPose& Pose) c
 		Pose.FlyAmount = 1.f;
 	}
 	Pose.EatAmount = C.State == EEvoCreatureState::Eating ? 1.f : 0.f;
-	// Free limbs (phase 7D-2), from the action the simulation keeps: reach out, close the digits, hold in front of the chest.
+	// Free limbs, from the action the simulation keeps: reach out, close the digits, hold in front of the chest.
 	if (C.Action.IsBusy())
 	{
 		const UEvoSimulationConfig* SimConfig = Simulation->GetConfig();
@@ -782,7 +783,7 @@ void UEvoCreatureRendererComponent::PoseCreature(FDrawItem& Item, FPose& Pose) c
 	Pose.bDetail = FVector::DistSquared(Pose.Ground, CameraLocal) < FMath::Square(Visual->Set->Skeleton.DetailDistance * CachedSpacing);
 	Pose.bOnGround = C.Layer == static_cast<uint8>(EEvoHabitatLayer::Ground) || C.Layer == static_cast<uint8>(EEvoHabitatLayer::Seabed);
 	// A move between layers follows its own path (to the trunk and up the bark, into a burrow, the air or the sea), with the
-	// heading it began with (phase 7C).
+	// heading it began with.
 	bool bLayerMove = false;
 	// Only a change of layer or a leap between crowns takes this path: most animals walk the ground (0.1 ms at 800 animals).
 	if (bWalking && !bGliding && (C.TargetLayer != C.Layer || (C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy) && C.TargetCell != C.Cell)))
@@ -829,7 +830,7 @@ void UEvoCreatureRendererComponent::PoseCreature(FDrawItem& Item, FPose& Pose) c
 	{
 		State.MoveKey = 0;
 	}
-	// A young held (phase 7D-2) is drawn in its carrier's arms, across its chest: the carrier, earlier in the array (an older
+	// A young held is drawn in its carrier's arms, across its chest: the carrier, earlier in the array (an older
 	// Id), has already been drawn this frame and left where its hand was.
 	if (C.CarrierId != INDEX_NONE)
 	{
@@ -892,7 +893,7 @@ void UEvoCreatureRendererComponent::PoseCreature(FDrawItem& Item, FPose& Pose) c
 	Item.bNear = C.Id == F.FollowedId || FVector::DistSquared(Pose.Ground, CameraLocal) < FMath::Square(Visual->Set->BehaviourDistance);
 	if (Item.bVisible && F.bRegulation)
 	{
-		// What its regulation of heat does in this cell (phase 7E-3): the same response the metabolism applies.
+		// What its regulation of heat does in this cell: the same response the metabolism applies.
 		const FEvoThermalResponse Thermal = Simulation->EvaluateThermal(C.Phenotype, C.Cell, C.Layer < EvoLayerCount ? C.Layer : 0);
 		Pose.bThermal = true;
 		Pose.Regulation = Thermal.Regulation;
@@ -997,7 +998,7 @@ void UEvoCreatureRendererComponent::AppendCreature(const FVisualRuntime& Visual,
 	const float Wag = FMath::Sin(Pose.Time * 9.f + IdHash * 6.f) * (0.15f + 0.35f * Pose.WalkAmount);
 
 	FLinearColor Base = ComputeBaseColour(Visual, Genome);
-	// Signature of the regulation of heat (phase 7E-3): coat or bare skin, raised in the cold, extremities flushed in the heat.
+	// Signature of the regulation of heat: coat or bare skin, raised in the cold, extremities flushed in the heat.
 	FLinearColor Extremities = Base;
 	float Girth = 1.f;
 	if (Pose.bThermal)
@@ -1053,7 +1054,7 @@ void UEvoCreatureRendererComponent::AppendCreature(const FVisualRuntime& Visual,
 		{
 			In.HeadScale *= FMath::Lerp(Look.HeadScale[D].ScaleAtZero, Look.HeadScale[D].ScaleAtOne, Genome.Get(Visual.HeadDrivers[D]));
 		}
-		// Insulation of the coat, raised in the cold (phase 7E-3): the girth of the trunk, never its length.
+		// Insulation of the coat, raised in the cold: the girth of the trunk, never its length.
 		In.TrunkScale *= FVector(1.f, Girth, Girth);
 		const AEvoPlanet* Planet = GetPlanet();
 		const bool bSupport = Pose.Support.IsSet();
@@ -1080,7 +1081,7 @@ void UEvoCreatureRendererComponent::AppendCreature(const FVisualRuntime& Visual,
 					return Rotation.UnrotateVector(Dir * Radius - Origin).Z;
 				};
 			}
-			// Feet planted where they touched the relief, in the frame of the planet (phase 7C).
+			// Feet planted where they touched the relief, in the frame of the planet.
 			In.Anchors = Frame.bFootAnchors ? Pose.Anchors : nullptr;
 			In.BodyToWorld = FTransform(Rotation, Origin);
 			In.TurnPerCycle = Pose.TurnPerCycle;
@@ -1678,7 +1679,7 @@ void UEvoCreatureRendererComponent::EmitActionCues(const TArray<FEvoActionRecord
 		case EEvoCreatureAction::Defend: Cue = EEvoBehaviourCue::Defend; break;
 		case EEvoCreatureAction::Sick: Cue = EEvoBehaviourCue::Fever; break;
 		case EEvoCreatureAction::Seeds: Cue = EEvoBehaviourCue::Seeds; break;
-		// Free limbs (phase 7D-2): gestures of the skeleton, no particle.
+		// Free limbs: gestures of the skeleton, no particle.
 		case EEvoCreatureAction::Wrestle:
 			if (FRenderState* State = States.Find(Record.CreatureId)) { State->WrestleTime = GetWorld()->GetTimeSeconds(); }
 			continue;

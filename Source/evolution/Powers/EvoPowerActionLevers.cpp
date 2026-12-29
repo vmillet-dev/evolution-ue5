@@ -1,4 +1,4 @@
-// Evolution — levers of the world (phase 7E-3): sky and seasons for the whole planet, brushes of lasting wind, weather and ground,
+// Evolution — levers of the world: sky and seasons for the whole planet, brushes of lasting wind, weather and ground,
 // temporary emissions of noise, scent and heat. Each tool changes the milieu the living read (never a lineage), shows before the
 // gesture what the cells hold now and what it aims at, and leaves the rest to the systems.
 

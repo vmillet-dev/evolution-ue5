@@ -176,6 +176,7 @@ namespace EvoStillPrivate
 
 bool EvoStillBody::BuildSkin(const FEvoStillShape& Shape, int32 Detail, FEvoStillSkin& Out)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_BuildSkin);
 	using namespace EvoStillPrivate;
 	Out = FEvoStillSkin();
 	if (Shape.IsEmpty()) { return false; }
@@ -379,7 +380,8 @@ UStaticMesh* EvoStillBody::MakeMesh(const FEvoStillSkin& Skin, UMaterialInterfac
 {
 	const int32 Num = Skin.Positions.Num();
 	if (Num == 0 || Skin.Indices.IsEmpty()) { return nullptr; }
-	// Straight into the buffers of the card: the builders of the engine take ten times longer.
+	// Straight into the buffers of the card: for 25 000 vertices, 0.6 ms of the game thread against 6 ms with BuildFromMeshDescriptions, after 40 ms to
+	// describe the mesh (Unreal 5.9). To measure again at each version of the engine (Docs/PERFORMANCES.md).
 	UStaticMesh* Mesh = NewObject<UStaticMesh>(Outer, NAME_None, RF_Transient);
 	Mesh->NeverStream = true;
 	Mesh->bSupportRayTracing = false;

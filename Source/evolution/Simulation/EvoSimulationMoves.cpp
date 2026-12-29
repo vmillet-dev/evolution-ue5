@@ -26,7 +26,7 @@ bool UEvoSimulation::CanLaunchGlide(const FEvoCreature& C, FEvoGlidingPotential*
 		return false;
 	}
 	const int32 ModuleLevel = C.Genome.GetModule(GetGlideModule(Def->RequiredModule));
-	// The module, or wings of the body graph worth as many levels (phase 7D).
+	// The module, or wings of the body graph worth as many levels.
 	const bool bStructure = ModuleLevel >= FMath::Max(1, Def->MinLevel) || (Def->MinLift > 0.f && C.Phenotype.Body.Lift >= Def->MinLift);
 	const int32 Trait = GenomeConfig->FindTrait(Def->RequiredTrait);
 	const bool bAbility = Trait != INDEX_NONE && C.Phenotype.GetTrait(Trait) >= Def->MinTrait && CanClimb(C.Phenotype);
@@ -59,7 +59,7 @@ FEvoGlidingPotential UEvoSimulation::GetGlidingPotential(int32 SpeciesId) const
 bool UEvoSimulation::CanLandGlide(const FEvoCreature& C, int32 Target, uint8 TargetLayer) const
 {
 	// No powered flight. Landing in another crown requires level or downhill terrain.
-	// The wind behind a glide carries it a little uphill, against it the landing must be lower (phase 7E-2).
+	// The wind behind a glide carries it a little uphill, against it the landing must be lower.
 	const float Height = (TargetLayer == EvoGroundLayer ? Config->GlideHeight : 0.f) + Config->Fields.Wind.GlideWindHeight * GetWindAlong(C.Cell, Target);
 	return Target != C.Cell && IsLayerOpen(Target, TargetLayer) && Altitude[Target] <= Altitude[C.Cell] + Height;
 }
@@ -71,7 +71,7 @@ int32 UEvoSimulation::GetGlideModule(FName Module) const
 
 float UEvoSimulation::GetCreatureMoveRate(const FEvoCreature& C) const
 {
-	// A body slowed by the cold (phase 7E-2) moves at its activity; a glide is carried by the air alone.
+	// A body slowed by the cold moves at its activity; a glide is carried by the air alone.
 	const float Rate = GetBodyMoveRate(C);
 	return C.State == EEvoCreatureState::Gliding ? Rate : Rate * C.Activity;
 }
@@ -82,11 +82,11 @@ float UEvoSimulation::GetBodyMoveRate(const FEvoCreature& C) const
 	float MembraneBonus = 1.f;
 	if (const UEvoInnovationDefinition* Glide = Config->Gliding.Get())
 	{
-		// Wings of the body graph count in levels of the module (phase 7D): the wider of the two surfaces.
+		// Wings of the body graph count in levels of the module: the wider of the two surfaces.
 		const float Surface = FMath::Max(static_cast<float>(C.Genome.GetModule(GetGlideModule(Glide->RequiredModule))), C.Phenotype.Body.Lift);
 		MembraneBonus += Config->MembraneSpeedBonus * FMath::Max(0.f, Surface - static_cast<float>(Glide->MinLevel));
 	}
-	// Wind along the path helps or hinders glides and flights (phase 7E-2).
+	// Wind along the path helps or hinders glides and flights.
 	auto WithWind = [this, &C](float Speed)
 	{
 		if (C.TargetCell == INDEX_NONE || C.TargetCell == C.Cell) { return Speed; }
@@ -137,7 +137,7 @@ float UEvoSimulation::GetBodyMoveRate(const FEvoCreature& C) const
 		const float Steepness = FMath::Clamp((FMath::Abs(Altitude[C.TargetCell] - Altitude[C.Cell]) - G.SlopeFrom) / FMath::Max(0.001f, G.SlopeReference - G.SlopeFrom), 0.f, 1.f);
 		Slope = 1.f + G.TractionSlope * C.Phenotype.Body.Traction * Steepness;
 	}
-	// Soft ground (phase 7E-2): sand, dunes, mud and snow slow a walk; limbs that touch the ground without bearing win part back.
+	// Soft ground: sand, dunes, mud and snow slow a walk; limbs that touch the ground without bearing win part back.
 	float Footing = GetWalkSpeed(C.Cell);
 	if (Footing < 1.f && C.Phenotype.Body.Traction > 0.f)
 	{
@@ -148,7 +148,7 @@ float UEvoSimulation::GetBodyMoveRate(const FEvoCreature& C) const
 
 int32 UEvoSimulation::GetViewRings(const FEvoCreature& C) const
 {
-	// The night shortens the view by a ring, thick fog by another one (phase 7E-2).
+	// The night shortens the view by a ring, thick fog by another one.
 	const int32 Penalty = (IsNight(C.Cell) && !HasAbility(C, EEvoAdaptation::NightVision) ? 1 : 0)
 		+ (WorldFields.Fog.IsValidIndex(C.Cell) && WorldFields.Fog[C.Cell] >= Config->Fields.Weather.FogBlind ? 1 : 0);
 	return FMath::Max(1, C.Phenotype.VisionRings - Penalty);
@@ -156,7 +156,7 @@ int32 UEvoSimulation::GetViewRings(const FEvoCreature& C) const
 
 void UEvoSimulation::StartMove(FEvoCreature& C, int32 Target, uint8 TargetLayer)
 {
-	// No glide with a young in the arms (phase 7D-2).
+	// No glide with a young in the arms.
 	if (C.Layer == EvoCanopyLayer && TargetLayer <= EvoCanopyLayer && Target != C.Cell && C.Action.Kind != EEvoActionKind::Young && CanLaunchGlide(C) && CanLandGlide(C, Target, TargetLayer))
 	{
 		C.State = EEvoCreatureState::Gliding;

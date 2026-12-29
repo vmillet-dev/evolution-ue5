@@ -83,18 +83,10 @@ struct FEvoHabitatMeasures
 /** Systems timed by a step profile (UEvoSimulation::SetStepProfile). */
 enum class EEvoStepSystem : uint8 { Climate, Plants, Foods, Trees, Creatures, Experiments, Statistics, Speciation, Reports, Fields, Total, Count };
 
-/** Parts of the creature system told apart by a profile (the rest is the loop itself: metabolism, moves, meals, tallies). */
-enum class EEvoCreaturePart : uint8 { Lists, Ecology, Moves, Meals, Hunting, Breeding, Thinking, Tallies, Removal, Count };
-
 /** Milliseconds of every step and system while a profile runs: one array per system, one entry per step that ran it. */
 struct FEvoStepProfile
 {
 	TArray<float> Samples[static_cast<int32>(EEvoStepSystem::Count)];
-	/** Times the parts of the creature system too: the clock is read several times per animal, which costs as much as some parts. */
-	bool bParts = false;
-	/** Processor cycles and runs of the parts of the creature system, over the whole profile. */
-	uint64 PartCycles[static_cast<int32>(EEvoCreaturePart::Count)] = {};
-	int64 PartRuns[static_cast<int32>(EEvoCreaturePart::Count)] = {};
 	/** Living creatures at each step. */
 	TArray<int32> Population;
 };

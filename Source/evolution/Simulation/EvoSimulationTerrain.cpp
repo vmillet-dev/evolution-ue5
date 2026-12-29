@@ -1,4 +1,4 @@
-// Evolution — shaping the relief during a game (phase 6B1): sculpting, sea level, stakes before a gesture.
+// Evolution — shaping the relief during a game: sculpting, sea level, stakes before a gesture.
 
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
@@ -108,7 +108,7 @@ int32 UEvoSimulation::ResolveFlooded(TConstArrayView<int32> Cells)
 	for (FEvoCreature& C : Creatures)
 	{
 		if (!C.bAlive || !Drowned.Contains(C.Cell) || CanOccupy(C, C.Cell, C.Layer)) { continue; }
-		// The flood breaks every hold (phase 7D-2): food falls, a young is let go of and runs on its own.
+		// The flood breaks every hold: food falls, a young is let go of and runs on its own.
 		if (C.Action.IsBusy()) { DropLoad(C); }
 		C.CarrierId = INDEX_NONE;
 		C.TargetCell = INDEX_NONE;

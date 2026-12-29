@@ -814,6 +814,7 @@ void UEvoHUDWidget::UpdateTip(const FGeometry& Geometry)
 
 void UEvoHUDWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_HUD);
 	Super::NativeTick(Geometry, InDeltaTime);
 	// The great moments wait for the world to be on screen, one after the other.
 	if (!IsPageOpen() && BirthPage->IsPending()) { BirthPage->Settle(); }

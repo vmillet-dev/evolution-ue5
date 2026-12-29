@@ -6,7 +6,7 @@
 
 namespace
 {
-	uint32 Mix(uint32 X)
+	uint32 Scramble(uint32 X)
 	{
 		X ^= X >> 16; X *= 0x7feb352dU; X ^= X >> 15; X *= 0x846ca68bU; X ^= X >> 16;
 		return X;
@@ -48,8 +48,8 @@ namespace
 
 FText EvoNames::OfSpecies(const UEvoSpeciesArchetype* Archetype, uint32 Seed)
 {
-	uint32 Now = Mix(Seed * 2654435761U + 0x9E3779B9U);
-	return FText::AsCultureInvariant(UEvoSimulation::ComposeSpeciesName(Archetype, [&Now](int32 Count) { Now = Mix(Now + 0x51ED27U); return int32(Now % uint32(FMath::Max(Count, 1))); }));
+	uint32 Now = Scramble(Seed * 2654435761U + 0x9E3779B9U);
+	return FText::AsCultureInvariant(UEvoSimulation::ComposeSpeciesName(Archetype, [&Now](int32 Count) { Now = Scramble(Now + 0x51ED27U); return int32(Now % uint32(FMath::Max(Count, 1))); }));
 }
 
 FText EvoNames::Of(int32 CreatureId)
@@ -62,11 +62,11 @@ FText EvoNames::Of(int32 CreatureId)
 	FString Name;
 	for (uint32 Try = 0; Try < 16; ++Try)
 	{
-		uint32 Seed = Mix(uint32(CreatureId) * 2654435761U + 0x9E3779B9U * (Try + 1));
-		auto Pick = [&Seed](auto& From) { const uint32 Count = UE_ARRAY_COUNT(From), At = Seed % Count; Seed = Mix(Seed + 0x51ED27U); return FString(From[At]); };
+		uint32 Seed = Scramble(uint32(CreatureId) * 2654435761U + 0x9E3779B9U * (Try + 1));
+		auto Pick = [&Seed](auto& From) { const uint32 Count = UE_ARRAY_COUNT(From), At = Seed % Count; Seed = Scramble(Seed + 0x51ED27U); return FString(From[At]); };
 		// Some begin with a vowel, most have two syllables, a few three.
 		const uint32 Shape = Seed % 10;
-		Seed = Mix(Seed);
+		Seed = Scramble(Seed);
 		Name = Shape < 2 ? Pick(Vowels).ToUpper() : Pick(Starts) + Pick(Vowels);
 		Name += Pick(Middles);
 		if (Shape == 9 || Shape == 1) { Name += Pick(Vowels) + Pick(Middles).Left(1); }
@@ -90,8 +90,8 @@ FText EvoNames::OfPlanet(int32 Seed, FName World, uint32 Print)
 	FString Name;
 	for (uint32 Try = 0; Try < 16; ++Try)
 	{
-		uint32 Draw = Mix(uint32(Seed) * 2654435761U + Extra + 0x9E3779B9U * (Try + 1));
-		auto Pick = [&Draw](auto& From) { const uint32 Count = UE_ARRAY_COUNT(From), At = Draw % Count; Draw = Mix(Draw + 0x51ED27U); return FString(From[At]); };
+		uint32 Draw = Scramble(uint32(Seed) * 2654435761U + Extra + 0x9E3779B9U * (Try + 1));
+		auto Pick = [&Draw](auto& From) { const uint32 Count = UE_ARRAY_COUNT(From), At = Draw % Count; Draw = Scramble(Draw + 0x51ED27U); return FString(From[At]); };
 		const FString Start = Pick(Starts);
 		Name = Start + (Start.EndsWith(TEXT("u")) ? Pick(AfterVowel) : Pick(AfterConsonant));
 		Name += Pick(Ends);

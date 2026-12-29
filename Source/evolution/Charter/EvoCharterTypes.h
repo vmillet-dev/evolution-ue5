@@ -7,7 +7,7 @@
 #include "Core/EvoTypes.h"
 #include "EvoCharterTypes.generated.h"
 
-/** The six mechanisms every body part acts through (roadmap, phase 7): open shapes, closed effects. */
+/** The six mechanisms every body part acts through (roadmap): open shapes, closed effects. */
 UENUM(BlueprintType)
 enum class EEvoBodyMechanism : uint8
 {
@@ -364,8 +364,8 @@ struct EVOLUTION_API FEvoFieldSenseSpec
 // ------------------------------------------------------------------------------------------------ Complexity budget
 
 /**
- * Hard limits of the body graph and upkeep of its complexity (roadmap, phase 7, decision 1). The limits of the data must
- * stay within the compiled capacities below. Phase 7A only measures: nothing here changes a living body yet.
+ * Hard limits of the body graph and upkeep of its complexity (Docs/PLANS_DU_CORPS.md). The limits of the data must
+ * stay within the compiled capacities below.
  */
 USTRUCT(BlueprintType)
 struct EVOLUTION_API FEvoComplexityBudget

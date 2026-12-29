@@ -47,7 +47,7 @@ struct EVOLUTION_API FEvoGenome
 	float Hue = 0.33f;
 
 	/**
-	 * Body graph (phase 7B): segments, pairs of appendages, sense slots. Absent (version 0) while no change of structure
+	 * Body graph: segments, pairs of appendages, sense slots. Absent (version 0) while no change of structure
 	 * has touched the lineage: the body is then the one the Legs and Tail modules describe (UEvoGenomeConfig::ResolveBodyGenome).
 	 * Present, it is the only authority on the appendages and the Legs module follows it as a projection.
 	 */
@@ -202,7 +202,7 @@ struct EVOLUTION_API FEvoBodyPlan
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Effects")
 	float Undulation = 0.f;
 
-	// --- Body graph (phase 7B): LegPairs above is the rounding of PrincipalPairs ---
+	// --- Body graph: LegPairs above is the rounding of PrincipalPairs ---
 	/** Pairs of appendages developed (growth above zero), whatever their role. */
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Graph")
 	int32 ExpressedPairs = 2;
@@ -231,12 +231,12 @@ struct EVOLUTION_API FEvoBodyPlan
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Graph")
 	float Support = 1.f;
 
-	// --- Hands (phase 7D): 0 for a legacy body ---
+	// --- Hands: 0 for a legacy body ---
 	/** Grasp of the limbs while the body stands still: fruit picked at the tips of the branches, tubers pulled out. */
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Hands")
 	float Grasp = 0.f;
 
-	/** Grasp of the limbs that neither bear nor walk: what the body holds on the move (food, a young; phase 7D-2). */
+	/** Grasp of the limbs that neither bear nor walk: what the body holds on the move (food, a young). */
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Hands")
 	float CarryGrasp = 0.f;
 
@@ -252,7 +252,7 @@ struct EVOLUTION_API FEvoBodyPlan
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Hands")
 	int32 Hands = 0;
 
-	// --- Wings and fins (phase 7D): 0 for a legacy body ---
+	// --- Wings and fins: 0 for a legacy body ---
 	/** Lift of the wing membranes on the limbs, in levels of the membrane module (load included): glides and flies like them. */
 	UPROPERTY(BlueprintReadOnly, Category = "Body plan|Wings and fins")
 	float Lift = 0.f;
@@ -279,15 +279,15 @@ struct EVOLUTION_API FEvoBodyPlan
 	float StubSection[MaxStubs] = {};
 	/** 0..1: how much it pushes (moves with the steps) rather than hanging. */
 	float StubPush[MaxStubs] = {};
-	/** Tip of each stub (phase 7D): separate digits, thumb and claw, drawn at its end. */
+	/** Tip of each stub: separate digits, thumb and claw, drawn at its end. */
 	uint8 StubDigits[MaxStubs] = {};
 	float StubOpposition[MaxStubs] = {};
 	float StubClaw[MaxStubs] = {};
-	/** Surfaces of each stub (phase 7D): wing membrane and webbing. */
+	/** Surfaces of each stub: wing membrane and webbing. */
 	float StubVane[MaxStubs] = {};
 	float StubWebbing[MaxStubs] = {};
 
-	// --- Drawn, not reflected: the bearing legs where the graph puts them (phase 7C), front to back ---
+	// --- Drawn, not reflected: the bearing legs where the graph puts them, front to back ---
 	/** Set when the body has its own graph: legs stand at LegPlace with their own length. Legacy bodies keep the legacy layout. */
 	bool bLegPlaces = false;
 	int32 NumLegs = 0;
@@ -419,7 +419,7 @@ struct EVOLUTION_API FEvoGeneOrigins
 	UPROPERTY() int64 Mutated = 0;
 	UPROPERTY() int32 ModulesFather = 0;
 	UPROPERTY() int32 ModulesMutated = 0;
-	/** Body graph (phase 7B), one bit per pair of the newborn's graph (array order): handed down by the other parent,
+	/** Body graph, one bit per pair of the newborn's graph (array order): handed down by the other parent,
 	 *  changed at its birth (a bud, a growth, a loss), expressed again at its birth after lying dormant (atavism). */
 	UPROPERTY() uint8 PairsFather = 0;
 	UPROPERTY() uint8 PairsMutated = 0;

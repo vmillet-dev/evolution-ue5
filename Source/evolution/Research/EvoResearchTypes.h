@@ -1,4 +1,4 @@
-// Evolution — saved state of the research of one planet (phase 6C).
+// Evolution — saved state of the research of one planet.
 
 #pragma once
 

@@ -357,7 +357,7 @@ FEvoSelectionReport UEvoSimulation::BuildSelectionReport(const FEvoSpecies& S) c
 	Catastrophe.Severity = Catastrophe.LifetimeRisk;
 	Classify(Catastrophe, false);
 
-	// Development: young paid for whose body did not develop (phase 7B). Only shown once it has happened.
+	// Development: young paid for whose body did not develop. Only shown once it has happened.
 	if (DeathsOf(EvoDeath::Development()) > 0)
 	{
 		FEvoSelectionPressure& Development = Add(EEvoSelectionPressure::Development, NSLOCTEXT("EvoSelection", "Development", "Development"));

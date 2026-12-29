@@ -319,7 +319,7 @@ struct EVOLUTION_API FEvoGaitCurves
 };
 
 /**
- * How a body is drawn while it changes habitat layer (phase 7C, Creatures/EvoLayerMoves.h): up a trunk and over into the
+ * How a body is drawn while it changes habitat layer (Creatures/EvoLayerMoves.h): up a trunk and over into the
  * crown, from crown to crown, into a burrow, into the air, to the sea floor, into the sea. The simulation decides the move
  * and its progress; these only shape the path. Lengths in body lengths (or heights), shares of the move's progress.
  */
@@ -535,7 +535,7 @@ struct EVOLUTION_API FEvoSkeletonLook
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait")
 	float FootRoll = 0.45f;
 
-	/** Wing beats of the limbs of the body graph in powered flight (radians per second of real time, phase 7D). */
+	/** Wing beats of the limbs of the body graph in powered flight (radians per second of real time). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gait", meta = (ClampMin = "0"))
 	float WingBeatRate = 11.f;
 
@@ -566,7 +566,7 @@ struct EVOLUTION_API FEvoSkeletonLook
 };
 
 /**
- * What the regulation of heat shows on the body (phase 7E-3), from the thermal response the simulation computes (FEvoThermalResponse:
+ * What the regulation of heat shows on the body, from the thermal response the simulation computes (FEvoThermalResponse:
  * regulation r, cold and heat felt). Above the founders' regulation (Neutral) a coat thickens and pales; below it, bare dark skin
  * that warms in the sun. A regulating body fluffs up in the cold (girth x cold x r) and flushes its extremities in the heat
  * (limbs, feet and head blend into FlushColor x heat x r). The founders at rest look as before. Rendering only.
@@ -680,7 +680,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
 	float FurBlend = 0.6f;
 
-	/** Signature of the regulation of heat (phase 7E-3): coat or bare skin, raised in the cold, flushed in the heat. */
+	/** Signature of the regulation of heat: coat or bare skin, raised in the cold, flushed in the heat. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
 	FEvoRegulationLook Regulation;
 

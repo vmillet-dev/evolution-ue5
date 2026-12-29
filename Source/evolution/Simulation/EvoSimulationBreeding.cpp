@@ -164,7 +164,7 @@ void UEvoSimulation::TryReproduce(int32 ParentIndex)
 			break;
 		}
 		// Development first, whatever the room: a body that cannot live is not born. The parent has paid already; no
-		// carcass, no occupant, the failure counts under its own cause (decision 3 of phase 7).
+		// carcass, no occupant, the failure counts under its own cause (Docs/PLANS_DU_CORPS.md).
 		const FEvoPhenotype ChildPhenotype = ComputePhenotype(Children[K], ArchetypeIndex);
 		if (!GenomeConfig->IsViable(ChildPhenotype))
 		{

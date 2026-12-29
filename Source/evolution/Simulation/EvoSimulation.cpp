@@ -184,7 +184,7 @@ void UEvoSimulation::CapturePlanet(FEvoPlanetModel& Out) const
 			Layer.Values = FactorOffsets[F];
 		}
 	}
-	// Levers of the world (phase 7E-3): lasting, so part of the model; the weather of the moment and the trails are not.
+	// Levers of the world: lasting, so part of the model; the weather of the moment and the trails are not.
 	Out.SeasonTilt = SkyLevers.SeasonTilt;
 	Out.DaySeconds = SkyLevers.DaySeconds;
 	Out.YearSeconds = SkyLevers.YearSeconds;
@@ -224,6 +224,7 @@ void UEvoSimulation::StartNewGame(UEvoLevelDefinition* InLevel, int32 SeedOverri
 
 void UEvoSimulation::StartGame(UEvoLevelDefinition* InLevel, const FEvoGameSetup& InSetup, const FEvoPlanetModel* Model)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_StartGame);
 	LoadConfigs(InLevel);
 
 	// Copies first: starting again passes this game's own setup and model.
@@ -268,7 +269,7 @@ void UEvoSimulation::StartGame(UEvoLevelDefinition* InLevel, const FEvoGameSetup
 			const int32 F = FindFactor(Layer.Id);
 			if (F != INDEX_NONE) { Take(FactorOffsets[F], Layer.Values); }
 		}
-		// Its levers too (phase 7E-3): the sky and calendar it was shaped with, its sheltered valleys, wet coasts and painted grounds.
+		// Its levers too: the sky and calendar it was shaped with, its sheltered valleys, wet coasts and painted grounds.
 		SkyLevers.SeasonTilt = Shape.SeasonTilt;
 		SkyLevers.DaySeconds = Shape.DaySeconds;
 		SkyLevers.YearSeconds = Shape.YearSeconds;
@@ -307,7 +308,7 @@ void UEvoSimulation::StartGame(UEvoLevelDefinition* InLevel, const FEvoGameSetup
 	ClassifyBiomes();
 	// Leaves, insects and seeds start at what the cells hold.
 	FillProducedFoods();
-	// Fields of the world at step 0: no scent nor call yet (phase 7E).
+	// Fields of the world at step 0: no scent nor call yet.
 	StartFields();
 
 	bool bLand = false;
@@ -354,10 +355,9 @@ void UEvoSimulation::Close()
 	Grid.Reset();
 }
 
-void UEvoSimulation::Step()
+namespace EvoStepPrivate
 {
-	const float Dt = GetStepDuration();
-	// A profile only reads the clock around each system.
+	/** Adds the time of one system to the profile, when one runs (evo.StepCost). */
 	struct FTimer
 	{
 		FEvoStepProfile* Profile;
@@ -366,7 +366,17 @@ void UEvoSimulation::Step()
 		FTimer(FEvoStepProfile* InProfile, EEvoStepSystem InSystem) : Profile(InProfile), System(InSystem), Start(InProfile ? FPlatformTime::Seconds() : 0.0) {}
 		~FTimer() { if (Profile) { Profile->Samples[static_cast<int32>(System)].Add(static_cast<float>((FPlatformTime::Seconds() - Start) * 1000.0)); } }
 	};
-	const FTimer Total(StepProfile, EEvoStepSystem::Total);
+}
+
+/** One system of a step: an event in Unreal Insights, and a sample of the profile when one runs. */
+#define EVO_STEP_SYSTEM(System) \
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_Step##System); \
+	const EvoStepPrivate::FTimer Timer##System(StepProfile, EEvoStepSystem::System)
+
+void UEvoSimulation::Step()
+{
+	const float Dt = GetStepDuration();
+	EVO_STEP_SYSTEM(Total);
 	if (StepProfile) { StepProfile->Population.Add(Creatures.Num()); }
 
 	SimTime += Dt;
@@ -375,10 +385,11 @@ void UEvoSimulation::Step()
 	GeneScales = GenomeConfig->MakeGeneScales(GeneLocks);
 	ON_SCOPE_EXIT { GeneScales.Reset(); };
 
-	// Fields of the world (phase 7E): timed apart, one sample per step.
+	// Fields of the world: timed apart, one sample per step.
 	double FieldMs = 0.0;
 	auto TimeFields = [this, &FieldMs](auto&& Update)
 	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(Evo_Fields);
 		const double Start = StepProfile ? FPlatformTime::Seconds() : 0.0;
 		Update();
 		if (StepProfile) { FieldMs += (FPlatformTime::Seconds() - Start) * 1000.0; }
@@ -388,24 +399,24 @@ void UEvoSimulation::Step()
 	const int32 ClimateInterval = FMath::Max(1, Config->ClimateUpdateInterval);
 	if (StepCount % ClimateInterval == 0)
 	{
-		const FTimer Timer(StepProfile, EEvoStepSystem::Climate);
+		EVO_STEP_SYSTEM(Climate);
 		UpdateClimate(Dt * ClimateInterval);
 	}
 	if (StepCount % 2 == 0)
 	{
-		const FTimer Timer(StepProfile, EEvoStepSystem::Plants);
+		EVO_STEP_SYSTEM(Plants);
 		UpdatePlants(Dt * 2.f);
 	}
 	if (StepCount % 2 == 0)
 	{
-		const FTimer Timer(StepProfile, EEvoStepSystem::Foods);
+		EVO_STEP_SYSTEM(Foods);
 		UpdateFoods(Dt * 2.f);
 	}
 	// Trees change slowly: their own, slower update (fixed steps, so still deterministic).
 	const int32 TreeInterval = FMath::Max(1, Config->TreeUpdateInterval);
 	if (StepCount % TreeInterval == 0)
 	{
-		const FTimer Timer(StepProfile, EEvoStepSystem::Trees);
+		EVO_STEP_SYSTEM(Trees);
 		UpdateTrees(Dt * TreeInterval);
 	}
 
@@ -415,18 +426,18 @@ void UEvoSimulation::Step()
 	TimeFields([this, Dt] { UpdateFieldsBeforeDecisions(Dt); });
 	if (StepProfile) { StepProfile->Samples[static_cast<int32>(EEvoStepSystem::Fields)].Add(static_cast<float>(FieldMs)); }
 	{
-		const FTimer Timer(StepProfile, EEvoStepSystem::Creatures);
+		EVO_STEP_SYSTEM(Creatures);
 		UpdateCreatures(Dt);
 		RemoveDeadCreatures();
 	}
 	{
-		const FTimer Timer(StepProfile, EEvoStepSystem::Experiments);
+		EVO_STEP_SYSTEM(Experiments);
 		UpdateExperiments(Dt);
 	}
 
 	if (SimTime >= NextStatsTime)
 	{
-		const FTimer Timer(StepProfile, EEvoStepSystem::Statistics);
+		EVO_STEP_SYSTEM(Statistics);
 		const bool bHistory = SimTime >= NextHistoryTime;
 		EstablishedSpeciesSeconds += GetLivingSpeciesCount(Config->EstablishedPopulation) * static_cast<double>(Config->StatsInterval);
 		UpdateStatistics(bHistory);
@@ -437,17 +448,19 @@ void UEvoSimulation::Step()
 	}
 	if (SimTime >= NextSpeciationTime)
 	{
-		const FTimer Timer(StepProfile, EEvoStepSystem::Speciation);
+		EVO_STEP_SYSTEM(Speciation);
 		UpdateSpeciation();
 		NextSpeciationTime = SimTime + Config->SpeciationInterval;
 	}
 	if (SimTime >= NextSelectionReportTime)
 	{
-		const FTimer Timer(StepProfile, EEvoStepSystem::Reports);
+		EVO_STEP_SYSTEM(Reports);
 		UpdateSelectionReports();
 		NextSelectionReportTime = SimTime + Config->SelectionReportInterval;
 	}
 }
+
+#undef EVO_STEP_SYSTEM
 
 float UEvoSimulation::GetStepDuration() const
 {
@@ -474,7 +487,7 @@ void UEvoSimulation::RecordAction(const FEvoCreature& C, EEvoCreatureAction Acti
 	Record.Cell = C.Cell;
 	Record.Layer = C.Layer;
 	Record.Action = Action;
-	// The call is heard at the next step (noise field, phase 7E): observation of the acts, never a draw.
+	// The call is heard at the next step (noise field): observation of the acts, never a draw.
 	DepositCall(C, Action);
 	if (PendingActions.Num() > 2048)
 	{

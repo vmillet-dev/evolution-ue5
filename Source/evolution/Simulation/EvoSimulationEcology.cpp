@@ -123,7 +123,7 @@ bool UEvoSimulation::GetFoodDigestion(const FEvoPhenotype& P, int32 ArchetypeInd
 		OutDietScale = Archetype ? Archetype->PlantEfficiency : 1.f;
 	}
 	OutDigestion = P.GetTrait(FoodTraits[FoodIndex], Food->DefaultDigestion);
-	// Limbs that pull the food out of the ground (phase 7D): a term of their own, nothing for a body without them.
+	// Limbs that pull the food out of the ground: a term of their own, nothing for a body without them.
 	if (ExtraDigestion > 0.f) { OutDigestion += ExtraDigestion; }
 	// Reach of the body plan: grazing needs the mouth on the ground, browsing a head up high.
 	if (OutDigestion > 0.f && Food->GroundReach > 0.f)
@@ -255,7 +255,7 @@ bool UEvoSimulation::EvaluateFoodAccess(const FEvoPhenotype& P, int32 ArchetypeI
 	if (!bHere)
 	{
 		Out.Kind = EEvoFoodAccessKind::Extraction;
-		// The ground decides how easily it gives way (phase 7E-2): sand and mud dig well, rock hardly.
+		// The ground decides how easily it gives way: sand and mud dig well, rock hardly.
 		Out.RateScale = Food->ExtractRate * Extraction * GetDigEase(Cell);
 		Out.Handling = Food->HandlingBurn * Extraction;
 		// Pulled out slowly: still worth the time spent?

@@ -30,7 +30,7 @@ struct FEvoSkeletonBead
 };
 
 /**
- * Contacts of one animal kept from frame to frame (phase 7C): the sole of a planted foot stays where it touched the support, in planet
+ * Contacts of one animal kept from frame to frame: the sole of a planted foot stays where it touched the support, in planet
  * coordinates, until it lifts (the ankle turns over it as the body tilts); the swing starts from where the foot really was. Kept by the renderer per creature Id, reset
  * on a jump, a reload, a change of detail or of the number of legs. Without it (probes, far bodies) feet follow the cycle.
  */
@@ -71,14 +71,14 @@ struct FEvoSkeletonInput
 	/** Floating (0..1): feet blend from the ground to paddling as the water deepens. */
 	float SwimAmount = 0.f;
 	float GlideAmount = 0.f;
-	/** Powered flight (0..1): wings of the body graph beat instead of holding still (phase 7D). */
+	/** Powered flight (0..1): wings of the body graph beat instead of holding still. */
 	float FlyAmount = 0.f;
 	/** Legs stretched fore and aft in a leap between crowns (0..1). */
 	float LeapAmount = 0.f;
 	/** Half width the feet may spread on a narrow support (a trunk); 0: free. */
 	float Grip = 0.f;
 	/**
-	 * Free limbs at work (phase 7D-2), 0..1: the hand reaches out to a stock (ReachHigh +1 up to the tips of the branches, -1
+	 * Free limbs at work, 0..1: the hand reaches out to a stock (ReachHigh +1 up to the tips of the branches, -1
 	 * down to the ground), the digits close on it, the load is held in front of the chest (HeldSize: its radius in body radii,
 	 * 0 for a young drawn by itself), or both arms push forward in a wrestle.
 	 */
@@ -112,7 +112,7 @@ struct FEvoSkeletonInput
 };
 
 /**
- * Where one limb stands this frame (phase 7C), in the local frame of the body: the landmarks later parts attach to (claws,
+ * Where one limb stands this frame, in the local frame of the body: the landmarks later parts attach to (claws,
  * digits, membranes) and the contacts the podium measures. Legs first (front to back), then the limbs that do not bear.
  */
 struct FEvoLimbMark
@@ -142,7 +142,7 @@ struct FEvoSkeletonPose
 	FEvoSkeletonFrame Trunk;
 	FEvoSkeletonFrame Head;
 	FEvoSkeletonFrame Tail;
-	/** Where the holding hand closes (phase 7D-2): a young carried is drawn there. Only when bHeld. */
+	/** Where the holding hand closes: a young carried is drawn there. Only when bHeld. */
 	FVector HeldPoint = FVector::ZeroVector;
 	bool bHeld = false;
 	/** Where the reaching hand aims this frame (the podium measures how close the tip gets). Only when bReach. */

@@ -1,4 +1,4 @@
-// Evolution — shaping the planet during a game (phase 6B): brush, sculpting, stakes shown before a gesture, undo.
+// Evolution — shaping the planet during a game: brush, sculpting, stakes shown before a gesture, undo.
 
 #pragma once
 
@@ -160,7 +160,7 @@ struct FEvoStakesDanger
 };
 
 /**
- * What a gesture is about to touch (phase 6B): the real footprint, the altitudes before and after one pass, the cells
+ * What a gesture is about to touch: the real footprint, the altitudes before and after one pass, the cells
  * that change medium, who lives there and which resources are concerned. Facts of the moment, never a forecast.
  */
 USTRUCT(BlueprintType)

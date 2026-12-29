@@ -175,10 +175,14 @@ struct UEvoPlanetSubsystem::FJob
 	/** On another thread: nothing of the subsystem is read here. */
 	void Write(const FString& Root)
 	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(Evo_WriteMoment);
 		double Clock = FPlatformTime::Seconds();
 		auto Lap = [&Clock]() { const double Now = FPlatformTime::Seconds(), Ms = 1000. * (Now - Clock); Clock = Now; return Ms; };
 		if (Raw.IsEmpty() && Save)
 		{
+			// Off the game thread, where the engine writes its own saves: 15 ms there would be a late frame. The object is made for this job and held by
+			// the subsystem, nobody else reads it, and nothing is collected while it is written.
+			const FGCScopeGuard Hold;
 			UGameplayStatics::SaveGameToMemory(Save, Raw);
 			// Its genomes are given back here: on the game thread, the collector would take as long as a frame.
 			Save->Simulation = FEvoSimulationSnapshot();
@@ -239,6 +243,7 @@ struct UEvoPlanetSubsystem::FReading
 	/** On another thread; the object was made by the game thread, which holds it. */
 	void Read()
 	{
+		TRACE_CPUPROFILER_EVENT_SCOPE(Evo_ReadMoment);
 		TArray<uint8> All, World;
 		if (!EvoStore::Read(Path, All)) { return; }
 		Result = EEvoReadResult::Damaged;

@@ -16,7 +16,7 @@ void UEvoResearchTree::Upgrade()
 	}
 	if (DefaultsVersion < 1 && !FindNode(TEXT("Limbs")))
 	{
-		// Phase 7B: the body graph. After the numbers of legs, the way back: buds on a legless trunk, lost limbs that wake up.
+		// The body graph. After the numbers of legs, the way back: buds on a legless trunk, lost limbs that wake up.
 		// One more choice to reach, so that every biological node can still be chosen.
 		FEvoResearchNode& N = Nodes.AddDefaulted_GetRef();
 		N.Id = TEXT("Limbs");
@@ -41,7 +41,7 @@ void UEvoResearchTree::Upgrade()
 	}
 	if (DefaultsVersion < 2 && !FindNode(TEXT("Hands")))
 	{
-		// Phase 7D: the tips of the limbs. After the canopy: fingers that separate, a thumb that closes, fine control.
+		// The tips of the limbs. After the canopy: fingers that separate, a thumb that closes, fine control.
 		FEvoResearchNode& N = Nodes.AddDefaulted_GetRef();
 		N.Id = TEXT("Hands");
 		N.DisplayName = NSLOCTEXT("EvoData", "NodeHands", "Hands");
@@ -65,7 +65,7 @@ void UEvoResearchTree::Upgrade()
 	}
 	if (DefaultsVersion < 3)
 	{
-		// Phase 7D: wings and fins of the body graph. The gliding node also opens a membrane along the limbs, open water
+		// Wings and fins of the body graph. The gliding node also opens a membrane along the limbs, open water
 		// webbing between the digits. Nodes the owner removed stay removed.
 		auto Open = [this](FName Id, EEvoBodyOperation Op)
 		{

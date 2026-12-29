@@ -863,7 +863,7 @@ void FEvoContentBuilder::BuildMaterials()
 		}
 	}
 
-	// ---- Arrows of the wind map (phase 7E-3): translucent, a light that runs from the tail to the tip of each arrow.
+	// ---- Arrows of the wind map: translucent, a light that runs from the tail to the tip of each arrow.
 	{
 		FEvoMaterialFactory F(TEXT("/Game/Materials/M_FieldArrows"));
 		if (F.IsNew())

@@ -155,7 +155,7 @@ void UEvoSimulation::UpdateSpeciation()
 		{
 			float Modules[EvoMaxModules] = {};
 			float Canopy = 0.f, Climbers = 0.f, Climate = 0.f, Comfort = 0.f, Temperament = 0.f;
-			/** Developed body (phase 7B): bearing pairs, traction, uprightness, expressed pairs. */
+			/** Developed body: bearing pairs, traction, uprightness, expressed pairs. */
 			float Bearing = 0.f, Traction = 0.f, Upright = 0.f, Expressed = 0.f;
 			/** Share of the members with access to each layer where they stand, and their diet on the foods within reach. */
 			float Access[EvoLayerCount] = {};
@@ -220,7 +220,7 @@ void UEvoSimulation::UpdateSpeciation()
 			const FEvoModuleDefinition& Def = GenomeConfig->Modules[M];
 			Shape = FMath::Max(Shape, FMath::Abs(A.Modules[M] - B.Modules[M]) / FMath::Max(1, Def.MaxLevel - Def.MinLevel));
 		}
-		// Divergence of the developed bodies, measured apart (it does not decide a split yet: instruction 7B, B4.4).
+		// Divergence of the developed bodies, measured apart (it does not decide a split yet: ROADMAP.md, Espèces).
 		const float BodyGap = FMath::Max(FMath::Max(FMath::Abs(A.Bearing - B.Bearing) / 4.f, FMath::Abs(A.Traction - B.Traction)),
 			FMath::Max(FMath::Abs(A.Upright - B.Upright), FMath::Abs(A.Expressed - B.Expressed) / 8.f));
 		const bool bClimate = FMath::Abs(A.Climate - B.Climate) >= Config->ThermalGap

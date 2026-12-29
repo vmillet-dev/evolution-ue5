@@ -261,7 +261,7 @@ void UEvoAction_AddPlants::DescribeStakes_Implementation(const FEvoPowerContext&
 	else
 	{
 		Stakes.Facts.Add(FText::Format(LOCTEXT("BurnStakes", "Up to {0} of the grass and trees lost"), Percent(FMath::Min(1.f, BurnFraction * Context.Strength))));
-		// The footprint is the zone the fire really takes, spread downwind (phase 7E-2), the same Apply burns.
+		// The footprint is the zone the fire really takes, spread downwind, the same Apply burns.
 		TArray<int32> Cells, Fire;
 		TArray<float> Weights, Strengths;
 		GetZone(Context, Cells, Weights);

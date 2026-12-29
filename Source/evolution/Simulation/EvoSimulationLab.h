@@ -62,7 +62,6 @@ public:
 	void RemixGround() { S.MixSubstrateEffects(); }
 	void RefreshHeat() { S.ComputeFeltTemperature(); }
 	void SetCalendar(int64 Step) { S.UpdateSun(Step); }
-	void ResetFieldProfile() { for (double& Ms : S.WorldFields.ProfileMs) { Ms = 0.0; } }
 
 	// ---- Rules asked directly
 

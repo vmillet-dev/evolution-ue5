@@ -1,4 +1,4 @@
-// Evolution — the research tree (phase 6C): milestones of the living world, nodes that make genes and elements possible.
+// Evolution — the research tree: milestones of the living world, nodes that make genes and elements possible.
 
 #pragma once
 
@@ -174,7 +174,7 @@ struct EVOLUTION_API FEvoResearchNode
 	/** Genes and modules that become possible in the next births (until then they never mutate). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects") TArray<FName> Genes;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects") TArray<FName> Modules;
-	/** Structural changes of the body graph that become possible (phase 7B: buds, re-expression...). */
+	/** Structural changes of the body graph that become possible (buds, re-expression...). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects") TArray<EEvoBodyOperation> BodyOperations;
 	/** Tools added to the palette of the editor. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects") TArray<TObjectPtr<UEvoPowerDefinition>> Tools;

@@ -316,7 +316,7 @@ TArray<FEvoHeatmapLayer> UEvoSimulation::GetHeatmapLayers() const
 			Add(Foods[F]->DisplayName, Foods[F]->HeatmapLegend, EEvoHeatmapSource::FoodResource, F);
 		}
 	}
-	// Fields of the world (phase 7E), after every other map: the numbers used by the scripts do not move.
+	// Fields of the world, after every other map: the numbers used by the scripts do not move.
 	auto AddField = [&Add](const FText& Name, const FText& Legend, EEvoFieldMap Map, int32 Channel = 0)
 	{
 		Add(Name, Legend, EEvoHeatmapSource::WorldField, static_cast<int32>(Map) * 16 + Channel);

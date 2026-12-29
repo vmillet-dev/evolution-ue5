@@ -76,7 +76,7 @@ N animaux (2 000), C cellules (2 562), S espèces, F nourritures, G gènes, A an
 
 | Classe et méthode | Complexité | Fréquence | Remarque |
 |---|---|---|---|
-| **`UEvoSimulationSubsystem`** | | | 355 méthodes, 9 500 lignes : presque toute la simulation |
+| **`UEvoSimulation`** | | | Toute la simulation, un fichier par sujet |
 | `UpdateCreatures` et ses parties (`AgeCreature`… `SettleStep`) | O(N) + décisions | chaque pas | Le poste principal, reste sur un seul fil |
 | `ChooseDestination` | O(V · (F + A)) | par animal qui décide (~37 par pas) | 1,7 µs l'appel |
 | `TryHunt`, `FindMate` | O(A), × G pour la parenté | par chasse, par essai de naissance | Devient O(N²) si tous se massent |
@@ -103,8 +103,8 @@ N animaux (2 000), C cellules (2 562), S espèces, F nourritures, G gènes, A an
 ## Ce qui bloque encore à ×100
 
 ×100 demande 1 000 pas par seconde, soit 6,94 pas par image à 144 images/s. L'affichage occupe environ 3,7 ms du fil principal, il reste
-donc 3,2 ms : 4 pas à 0,7 ms. Le coût du pas est maintenant réparti sur des dizaines de petites fonctions
-(`evo.StepSamples`) ; aucune correction isolée ne le divisera encore par deux.
+donc 3,2 ms : 4 pas à 0,7 ms. Le coût du pas est maintenant réparti sur des dizaines de petites fonctions ;
+aucune correction isolée ne le divisera encore par deux.
 
 La piste sérieuse est de faire tourner la simulation à côté de l'affichage, pendant que personne ne la lit :
 [simulation sur un autre fil](#parallele) (étapes, risques, gain attendu ×85 à ×95). Rien n'est encore codé.
@@ -144,7 +144,30 @@ présent seulement dans l'éditeur, donc absent d'un jeu livré. Non corrigé.
    éteinte.
 4. **Simulation à côté de l'affichage** ([plan](#parallele)) : reporté.
 
+<a id="moteur"></a>
+
+## Optimisations qui s’écartent du moteur
+
+Chacune a été comparée à la solution d’Unreal 5.9 le 29 décembre 2026. À chaque nouvelle version du moteur, lancer
+`Evolution.Rapide.Moteur` et refaire la mesure avant de garder ou de remplacer.
+
+| Sujet | Choix | Mesure |
+|---|---|---|
+| Relief et couleurs du terrain | `UProceduralMeshComponent`, 20 morceaux | 230 700 sommets. Création : 3,9 ms contre 54,6 ms avec `UDynamicMeshComponent`. Couleurs, fil du jeu puis rendu : 2,8 + 14,4 ms contre 9,0 + 1,8 ms, étalées sur 0,2 s. |
+| Ombres du terrain | `SendRenderTransform_Concurrent` ne part pas pour de simples couleurs | Image la plus lente sur cent : 11,5 → 5,8 ms (voir plus haut). |
+| Corps des portraits | Tampons du maillage remplis directement | 25 000 sommets : 0,6 ms du fil de jeu, contre 6,0 ms avec `BuildFromMeshDescriptions` après 40 ms de description. |
+| Écriture d’une planète | `SaveGameToMemory` hors du fil de jeu, ramasse-miettes retenu | 15 ms qui coûteraient une image. L’objet est créé pour l’écriture et n’a aucun autre lecteur. |
+| Particules des cases, faune d’ambiance, effets des pouvoirs | Instances déplacées par le processeur | 0,19 ms par image sur 4,2 ms à 2 000 animaux. Niagara n’y gagnerait rien de visible. |
+
+Un nouvel effet se crée dans Niagara et se branche sur `OnEffectStarted` du Blueprint de l’effet. Activer alors le plugin
+dans `evolution.uproject`.
+
 ## Refaire les mesures
+
+Chaque système du jeu pose un événement `Evo_…` dans Unreal Insights : le pas (`Evo_StepTotal`, `Evo_StepCreatures`, `Evo_StepClimate`…),
+l’affichage (`Evo_DrawCreatures`, `Evo_ColourTerrain`, `Evo_HUD`…) et les sauvegardes (`Evo_WriteMoment`). Lancer le jeu avec
+`-trace=cpu,frame,bookmark`, ouvrir la trace dans Unreal Insights et filtrer les minuteurs sur `Evo_`.
+Pour savoir quelle fonction coûte dans un système, ajouter le canal `stacksampling`.
 
 Reprendre la même graine, le même pas, la même population, la même caméra et la même résolution.
 Isoler l’essai des autres charges. Distinguer éditeur et jeu empaqueté. Avec Unreal Insights, relever le temps du fil de jeu,
@@ -164,8 +187,8 @@ Le prochain lecteur attendrait la fin du pas en cours. Aucun accès concurrent �
 
 1. Isoler le calcul d’un pas. Lire les réglages en amont et différer les notifications dans leur ordre d’émission.
    Une règle Blueprint active doit permettre le retour au fil principal. Un objectif atteint doit être jugé avant le pas suivant.
-2. Centraliser les accès via `UEvoSimulationSubsystem::Get` et `AEvoPlanet::GetSimulation`. Découper l’en-tête du service
-   lors de cette séparation. Identifier les lectures directes avant de déplacer le calcul.
+2. Les lecteurs passent par `UEvoSimulation::Get` et `AEvoPlanet::GetSimulation`. Seul `UEvoSimulationSubsystem` fait avancer
+   la planète jouée. Identifier les lectures directes avant de déplacer le calcul.
 3. Attendre la fin du travail avant sauvegarde, changement de monde, collecte mémoire et fermeture. Garder le suivi
    de caméra indépendant du travail en cours. Ajuster ensuite le budget de calcul par image.
 4. Comparer les mêmes graines et gestes avec et sans exécution parallèle. Vérifier les interruptions, la pause,

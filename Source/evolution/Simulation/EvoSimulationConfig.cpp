@@ -17,7 +17,7 @@ void UEvoSimulationConfig::UpgradeRules()
 	}
 	if (RulesVersion < 1)
 	{
-		// Phase 7B-2: limbs that push without bearing dig burrows (forelimb diggers), even when they stiffen the crawling
+		// Limbs that push without bearing dig burrows (forelimb diggers), even when they stiffen the crawling
 		// wave below what burrowing by undulation needs. Bodies without such limbs have no traction: nothing changes for them.
 		const bool bPresent = Adaptations.ContainsByPredicate([](const FEvoAdaptationRule& R) { return R.Ability == EEvoAdaptation::Digging && R.MinTraction > 0.f; });
 		if (!bPresent)
@@ -32,7 +32,7 @@ void UEvoSimulationConfig::UpgradeRules()
 	}
 	if (RulesVersion < 2)
 	{
-		// Phase 7D: hands. Fruit picked faster and to the last pieces, tubers pulled out of soft soil from the ground. Bodies
+		// Hands. Fruit picked faster and to the last pieces, tubers pulled out of soft soil from the ground. Bodies
 		// without grasping or digging limbs eat exactly as before.
 		for (UEvoFoodResource* Food : FoodResources)
 		{
@@ -41,7 +41,7 @@ void UEvoSimulationConfig::UpgradeRules()
 	}
 	if (RulesVersion < 3)
 	{
-		// Phase 7D: wings and fins of the body graph. Webbed limbs swim, winged limbs fly, with the same muscles and mass as
+		// Wings and fins of the body graph. Webbed limbs swim, winged limbs fly, with the same muscles and mass as
 		// the module rules they stand beside (their trait, minimum and mass are copied). Bodies without them: nothing changes.
 		auto AddLike = [this](EEvoAdaptation Ability, FText Name, float FEvoAdaptationRule::* Field, float Minimum)
 		{

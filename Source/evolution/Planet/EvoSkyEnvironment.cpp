@@ -197,7 +197,7 @@ void AEvoSkyEnvironment::Tick(float DeltaSeconds)
 		const UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this);
 		if (!Clock->IsPaused() && !bHeld) { bPreviewSun = false; }
 		if (!bPreviewSun) { SunAngle = Simulation->GetSunAngle(Clock->GetInterpolationAlpha() * Simulation->GetStepDuration()); }
-		// The declination of the season (phase 7E-2): the sky follows the sun of the simulation.
+		// The declination of the season: the sky follows the sun of the simulation.
 		SunDeclination = Simulation->GetSunDeclination();
 	}
 	else if (!bHeld) { SunAngle = FMath::Fmod(SunAngle + 360.f * DeltaSeconds / DayLength, 360.f); }

@@ -60,7 +60,7 @@ bool UEvoSimulation::CanOccupy(const FEvoCreature& C, int32 Cell, uint8 Layer) c
 
 float UEvoSimulation::GetSunAngle(float Ahead) const
 {
-	// The length of the day of the levers (phase 7E-3); the shift keeps the sun where it was when the length changed.
+	// The length of the day of the levers; the shift keeps the sun where it was when the length changed.
 	if (SkyLevers.DayShift != 0.0)
 	{
 		return static_cast<float>(FMath::Fmod(35.0 + 360.0 * (GetSimTime() + Ahead) / FMath::Max(10.f, GetDaySeconds()) + SkyLevers.DayShift, 360.0));

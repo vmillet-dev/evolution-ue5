@@ -26,7 +26,7 @@ void UEvoGenomeConfig::UpgradeDefaults()
 	}
 	if (DefaultsVersion < 1)
 	{
-		// Phase 7E-2: regulation of the body's heat, from ectotherm (0) to endotherm (1). Its upkeep is the thermal response's
+		// Regulation of the body's heat, from ectotherm (0) to endotherm (1). Its upkeep is the thermal response's
 		// (FEvoThermalSettings), not a gene cost: the founders' 0.5 burns exactly what bodies burnt before.
 		if (FindGene(TEXT("Thermoregulation")) == INDEX_NONE && Genes.Num() < EvoMaxGenes)
 		{
@@ -412,7 +412,7 @@ UEvoGenomeConfig::FAxialLengths UEvoGenomeConfig::ComputeAxialLengths(const FEvo
 
 FEvoBodyPlan UEvoGenomeConfig::ComputeLegacyBodyPlan(const FEvoGenome& G, const float* TraitValues, const FCoreIndices& C, int32 InPairs, float LegScale) const
 {
-	// The phase 6 formulas, unchanged (Docs/PLANS_DU_CORPS.md): the oracle every legacy body must still match.
+	// The formulas used before the body graph, unchanged (Docs/PLANS_DU_CORPS.md): the oracle every legacy body must still match.
 	const FEvoBodyPlanTuning& T = BodyPlan;
 	const FAxialLengths L = ComputeAxialLengths(G, TraitValues, C);
 	FEvoBodyPlan B;
@@ -587,7 +587,7 @@ FEvoBodyPlan UEvoGenomeConfig::ComputeRawBodyPlan(const FEvoGenome& G, const flo
 			B.MoveCost *= 1.f + GT.DragMoveCost * D.Drag;
 			B.Undulation = FMath::Clamp(B.Undulation - GT.DragUndulation * D.Drag, 0.f, 1.f);
 		}
-		// Hands (phase 7D): bearing limbs that also grasp or dig run with a shorter stride; tips hold on trunks.
+		// Hands: bearing limbs that also grasp or dig run with a shorter stride; tips hold on trunks.
 		if (D.StrideSpent > 0.f) { B.GroundGait *= FMath::Max(0.05f, 1.f - GT.StrideLoss * D.StrideSpent); }
 		if (D.GraspGrip > 0.f) { B.Grip += D.GraspGrip; }
 		// Webbed limbs paddle (wings act through the gliding and flight rules, FEvoBodyPlan::Lift).
@@ -909,8 +909,8 @@ void UEvoGenomeConfig::MutateBody(FEvoGenome& Child, FRandomStream& Rng, float S
 	};
 	const int32 MaxPairs = FMath::Clamp(Complexity.MaxAppendagePairs, 0, EvoCapAppendagePairs);
 	const int32 MaxSegments = FMath::Clamp(Complexity.MaxAxialSegments, 1, EvoCapAxialSegments);
-	// Tips of the limbs (phase 7D) draw from their own stream, derived from the state of the reproduction stream without
-	// advancing it: the draws of every other mutation stay those of phase 7B.
+	// Tips of the limbs draw from their own stream, derived from the state of the reproduction stream without
+	// advancing it: the draws of every other mutation stay the same.
 	FRandomStream Tips(static_cast<int32>(HashCombineFast(static_cast<uint32>(Rng.GetCurrentSeed()), 0x7D1u)));
 	auto TipRoll = [&Tips, Scale](float Chance) { return Tips.FRand() < Chance * Scale; };
 	auto TipNormal = [&Tips]()
@@ -921,7 +921,7 @@ void UEvoGenomeConfig::MutateBody(FEvoGenome& Child, FRandomStream& Rng, float S
 	};
 	const int32 MaxDigits = FMath::Clamp(Complexity.MaxDigits, 0, EvoCapDigits);
 	const bool bTipLocked = Locked(EEvoBodyOperation::Terminal);
-	// Wing membranes and webbing (phase 7D) draw from a stream of their own too: the tips keep the draws of phase 7D-1.
+	// Wing membranes and webbing draw from a stream of their own too: the tips keep theirs.
 	FRandomStream Surfaces(static_cast<int32>(HashCombineFast(static_cast<uint32>(Rng.GetCurrentSeed()), 0x7D1Bu)));
 	const bool bVaneLocked = Locked(EEvoBodyOperation::Vane);
 	const bool bWebbingLocked = Locked(EEvoBodyOperation::Webbing);
@@ -1076,7 +1076,7 @@ FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng
 		Child.Genes[Index] = FMath::Clamp(Child.Genes[Index], Def.MinValue, Def.MaxValue);
 	}
 
-	// Structural mutations: a module gains or loses one level (rare). Not the Legs module: since phase 7B-2 the pairs of
+	// Structural mutations: a module gains or loses one level (rare). Not the Legs module: the pairs of
 	// appendages change through the body graph (buds, growth, loss, re-expression) and the module only projects it.
 	const int32 LegsModuleIndex = GetCore().Legs;
 	for (int32 Index = 0; Index < NumModules(); ++Index)

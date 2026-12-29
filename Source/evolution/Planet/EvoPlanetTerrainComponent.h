@@ -141,7 +141,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FEvoColorRamp TreeRamp;
 
-	/** Fields of the world (phase 7E): light, wind, noise, scents, body heat, 0..1. Weather and ground have their own colours. */
+	/** Fields of the world: light, wind, noise, scents, body heat, 0..1. Weather and ground have their own colours. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Terrain|Heatmaps")
 	FEvoColorRamp FieldRamp;
 

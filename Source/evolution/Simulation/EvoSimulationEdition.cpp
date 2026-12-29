@@ -1,4 +1,4 @@
-// Evolution — editing the living world during a game (phase 6B2): lasting climate settings, plantings, land features.
+// Evolution — editing the living world during a game: lasting climate settings, plantings, land features.
 
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"

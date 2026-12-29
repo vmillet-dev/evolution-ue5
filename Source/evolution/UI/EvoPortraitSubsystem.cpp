@@ -497,6 +497,7 @@ bool UEvoPortraitSubsystem::Begin(int64 Key, FPortrait& Portrait)
 
 void UEvoPortraitSubsystem::Finish(const FShoot& Done, FPortrait& Portrait)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_TakePortrait);
 	const double Start = FPlatformTime::Seconds();
 	const FEvoPortraitLook& Look = UEvoUIStyle::Get().Portrait;
 	const int32 Kind = KindOf(Done.Key);

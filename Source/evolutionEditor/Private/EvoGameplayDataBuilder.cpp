@@ -95,17 +95,17 @@ void FEvoContentBuilder::BuildGameplayData()
 		Define(TEXT("LungCapacity"), LOCTEXT("GeneLungs", "Lung capacity"), LOCTEXT("GeneLungsDesc", "A broad chest breathes the thin air of high mountains."), FLinearColor(0.55f, 0.85f, 0.80f), 0.15f, 0.07f, 0.12f);
 		Define(TEXT("Fertility"), LOCTEXT("GeneFertility", "Fertility"), LOCTEXT("GeneFertilityDesc", "More young per birth, but each one starts weaker: many fragile offspring or a few robust ones."), FLinearColor(1.00f, 0.62f, 0.80f), 0.25f, 0.06f, 0.05f);
 		Define(TEXT("Defense"), LOCTEXT("GeneToughness", "Toughness"), LOCTEXT("GeneToughnessDesc", "Thick skin and bony plates on the back repel predators and wound them, but weigh and slow the creature down (horns are a separate structure)."), FLinearColor(0.85f, 0.80f, 0.65f), 0.1f, 0.06f, 0.18f);
-		// Canopy (phase 2): climbers reach the fruit and the safety of dense forests.
+		// Canopy: climbers reach the fruit and the safety of dense forests.
 		Define(TEXT("Climbing"), LOCTEXT("GeneClimbing", "Climbing"), LOCTEXT("GeneClimbingDesc", "Grasping feet and claws to climb trees: fruit and safety in the canopy of dense forests, but heavy bodies climb badly and the walk is slower."), FLinearColor(0.55f, 0.75f, 0.40f), 0.05f, 0.06f, 0.25f);
 		Define(TEXT("FruitDiet"), LOCTEXT("GeneFruitDiet", "Fruit diet"), LOCTEXT("GeneFruitDietDesc", "A gut made for fruit, the rich food of the canopy; grass becomes harder to digest."), FLinearColor(0.95f, 0.45f, 0.55f), 0.15f, 0.06f, 0.04f);
-		// Food web (phase 4): carcasses feed the stomachs that tolerate rotting meat.
+		// Food web: carcasses feed the stomachs that tolerate rotting meat.
 		Define(TEXT("Scavenging"), LOCTEXT("GeneScavenging", "Scavenging"), LOCTEXT("GeneScavengingDesc", "A stomach that tolerates rotting meat: carcasses become food, but grass is digested worse."), FLinearColor(0.72f, 0.58f, 0.50f), 0.f, 0.06f, 0.06f);
 		// Leaves, insects and seeds: each diet has its body (big guts ferment leaves, small agile bodies catch insects and pick seeds).
 		Define(TEXT("Browsing"), LOCTEXT("GeneBrowsing", "Browsing"), LOCTEXT("GeneBrowsingSpecDesc", "A long head and a fermenting gut for the leaves of woods and bushes, digested better by big bodies; beyond 15 % grass is digested a little worse."), FLinearColor(0.36f, 0.62f, 0.30f), 0.f, 0.06f, 0.05f);
 		Define(TEXT("Insectivory"), LOCTEXT("GeneInsectivory", "Insect eating"), LOCTEXT("GeneInsectivorySpecDesc", "A thin snout and a sticky tongue catch insects, rich food of warm and moist lands, easier for small bodies; beyond 15 % grass is digested worse."), FLinearColor(0.85f, 0.62f, 0.20f), 0.f, 0.06f, 0.05f);
 		Define(TEXT("Granivory"), LOCTEXT("GeneGranivory", "Seed eating"), LOCTEXT("GeneGranivorySpecDesc", "A hard beak cracks seeds, rich and slow to grow back in dry grasslands, picked better by small bodies; beyond 15 % grass is digested worse (tubers depend on claws, not on the beak)."), FLinearColor(0.80f, 0.70f, 0.38f), 0.f, 0.06f, 0.05f);
 
-		// Foods that only grow where the player plants them (phase 6B2): nobody digests them at first.
+		// Foods that only grow where the player plants them: nobody digests them at first.
 		Define(TEXT("Lichenivory"), LOCTEXT("GeneLichen", "Lichen scraping"), LOCTEXT("GeneLichenDesc", "A broad scraping jaw takes the lichens of cold rocks, food of the lands where little else grows; beyond 15 % grass is digested worse."), FLinearColor(0.72f, 0.82f, 0.62f), 0.f, 0.06f, 0.05f);
 		Define(TEXT("Fungivory"), LOCTEXT("GeneFungi", "Mushroom eating"), LOCTEXT("GeneFungiDesc", "Barbels find mushrooms in the shade and the liver stands their toxins; beyond 15 % grass is digested worse."), FLinearColor(0.80f, 0.42f, 0.36f), 0.f, 0.06f, 0.06f);
 		Define(TEXT("Succulence"), LOCTEXT("GeneSucculence", "Cactus eating"), LOCTEXT("GeneSucculenceDesc", "Leathery lips chew thorny, juicy plants of the deserts; beyond 15 % grass is digested worse."), FLinearColor(0.40f, 0.72f, 0.42f), 0.f, 0.06f, 0.05f);
@@ -303,7 +303,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Develop(Genome->PerceptionTrait, TEXT("Sensors"), 0.22f);
 		Develop(Genome->ClimbingTrait, TEXT("Tail"), 0.035f);
 		Genome->bTraitsInitialized = true;
-		// Genes and traits added by version (phase 7E-2 and later), the same an older asset gets on load.
+		// Genes and traits added by version, the same an older asset gets on load.
 		Genome->UpgradeDefaults();
 		SaveAsset(Genome);
 	}
@@ -866,7 +866,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		Swarm->GrowthRate = 0.015f;
 		Swarm->Drivers = {Warm, CellDriver(EEvoCellQuantity::Humidity, 0.35f, 0.75f)};
 
-		// Foods of the palette: absent until planted, then they live by the same rules as the others (phase 6B2).
+		// Foods of the palette: absent until planted, then they live by the same rules as the others.
 		UEvoFoodResource* Lichen = Food(TEXT("Lichen"), LOCTEXT("Lichen", "Lichens"), LOCTEXT("LichenDesc", "Slow crust of cold lands and peaks, where grass gives up."),
 			EEvoFoodSource::Produced, L::Ground, 1.7f, TEXT("LichenDigestion"), 0.f, 0.4f);
 		Produced(Lichen, 24.f, 0.01f, { CellDriver(EEvoCellQuantity::Temperature, -38.f, -24.f, 3.f, 11.f) },
@@ -915,7 +915,7 @@ void FEvoContentBuilder::BuildGameplayData()
 			if (Resource->Id == TEXT("Leaves")) { Resource->HighReach = 0.6f; }
 			else if (Resource->Id == TEXT("Seeds")) { Resource->GroundReach = 0.7f; }
 			else if (Resource->Id == TEXT("Insects")) { Resource->GroundReach = 0.4f; }
-			// Hands (phase 7D): the same values the upgrade gives assets made before them.
+			// Hands: the same values the upgrade gives assets made before them.
 			UEvoSimulationConfig::UpgradeFood(*Resource);
 		}
 
@@ -1440,7 +1440,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		{ TEXT("DA_Tool_Manna"), LOCTEXT("ToolManna", "Manna"), LOCTEXT("ToolMannaDesc", "Feeds every animal of the zone at once."),
 			TEXT("T_Icon_Manna"), TEXT("BP_FX_Life"), FLinearColor(1.f, 0.95f, 0.6f), 3.f, 25.f, false, 0.3f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_Feed>(P))->EnergyFraction = 0.6f; } },
-		// ---- Levers of the world (phase 7E-3): the milieu, never a lineage. Opened by planetary nodes of the research tree.
+		// ---- Levers of the world: the milieu, never a lineage. Opened by planetary nodes of the research tree.
 		{ TEXT("DA_Tool_Sky"), LOCTEXT("ToolSky", "Sky and seasons"), LOCTEXT("ToolSkyDesc", "Sets the tilt of the seasons and the length of the day and of the year, for the whole planet. The sun and the year go on from where they are."),
 			TEXT("T_Icon_Sky"), TEXT("BP_FX_Heat"), FLinearColor(1.f, 0.86f, 0.5f), 0.f, 12.f, false, 0.2f, false, false, 0.f,
 			[Act](UEvoPowerDefinition* P) { Act(P, NewObject<UEvoAction_SetSky>(P)); } },
@@ -1832,7 +1832,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		SaveAsset(Tree);
 	}
 
-	// Levers of the world (phase 7E-3): planetary nodes that open their tools, appended to trees made before them (an Id already
+	// Levers of the world: planetary nodes that open their tools, appended to trees made before them (an Id already
 	// there is never touched: owner edits are kept). Each opens on a discovery possible without its tool, or after two objectives.
 	// No room added: they give tools, the capacity of the planet stays that of the other nodes.
 	{
@@ -1925,7 +1925,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		First(TEXT("MassDeath"), LOCTEXT("FirstMassDeath", "first mass extinction"), LOCTEXT("FirstMassDeathText", "Three species vanish within five minutes.")).Rule = When(EEvoWorldMeasure::RecentExtinctions, 3.f);
 		First(TEXT("Trio"), LOCTEXT("FirstTrio", "first trio of species"), LOCTEXT("FirstTrioText", "Three species share the planet.")).Rule = When(EEvoWorldMeasure::LivingSpecies, 3.f);
 		First(TEXT("Hundred"), LOCTEXT("FirstHundred", "first hundred generations"), LOCTEXT("FirstHundredText", "A hundred births in a straight line separate the first animal from the last.")).Rule = When(EEvoWorldMeasure::Generation, 100.f);
-		// Milestones of body forms (phase 7D-2): the versioned defaults of the asset add them (old assets get them on load).
+		// Milestones of body forms: the versioned defaults of the asset add them (old assets get them on load).
 		Chronicle->Upgrade();
 		{
 			FEvoEraDefinition& Era = Chronicle->Eras.AddDefaulted_GetRef();
@@ -2032,7 +2032,7 @@ void FEvoContentBuilder::BuildGameplayData()
 	{
 		Prototype->Title = LOCTEXT("ProtoTitle", "First breath");
 		Prototype->Description = LOCTEXT("ProtoDesc", "An arid planet with a single sea and one herbivore species. Make life thrive, then help it face the cold.");
-		Prototype->Seed = 64352; // Phase 4 reference coast, viable with or without the predator introduction.
+		Prototype->Seed = 64352; // Reference coast, viable with or without predators.
 		Prototype->Planet.GridSubdivisions = 16;
 		Prototype->Planet.OceanCoverage = 0.3f;
 		Prototype->Planet.NoiseFrequency = 1.25f;
@@ -2341,7 +2341,7 @@ void FEvoContentBuilder::BuildGameplayData()
 		}
 	}
 
-	// Levers of the world (phase 7E-3) in the palettes of levels made before them: the sandbox and the challenges, minus what a
+	// Levers of the world in the palettes of levels made before them: the sandbox and the challenges, minus what a
 	// challenge forbids (no heat source in the long winter, where no tool warms the planet). Tools already there are kept.
 	{
 		static const TCHAR* Levers[] = { TEXT("DA_Tool_Sky"), TEXT("DA_Tool_Wind"), TEXT("DA_Tool_Weather"), TEXT("DA_Tool_Ground"), TEXT("DA_Tool_Noise"), TEXT("DA_Tool_Scent"), TEXT("DA_Tool_Heat") };

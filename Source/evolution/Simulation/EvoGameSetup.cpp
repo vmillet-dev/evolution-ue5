@@ -14,7 +14,7 @@ uint32 FEvoPlanetModel::Print() const
 	uint32 Hash = FCrc::MemCrc32(Altitude.GetData(), Altitude.Num() * sizeof(float));
 	Hash = FCrc::MemCrc32(TemperatureOffset.GetData(), TemperatureOffset.Num() * sizeof(float), Hash);
 	Hash = FCrc::MemCrc32(HumiditySetting.GetData(), HumiditySetting.Num() * sizeof(float), Hash);
-	// Levers of the world (phase 7E-3) only once touched: the records of models made before them keep their print.
+	// Levers of the world only once touched: the records of models made before them keep their print.
 	if (SeasonTilt >= 0.f || DaySeconds > 0.f || YearSeconds > 0.f)
 	{
 		const float Sky[3] = { SeasonTilt, DaySeconds, YearSeconds };

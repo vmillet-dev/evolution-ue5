@@ -1,4 +1,4 @@
-// Evolution — fields of the world (phase 7E, Docs/MONDE.md): light, wind, weather, noise, scents, substrate and heat,
+// Evolution — fields of the world (Docs/MONDE.md): light, wind, weather, noise, scents, substrate and heat,
 // one value per cell (or per cell and habitat layer), each at its own whole number of steps. Settings, saved state, and the
 // pure kernels (wind, fronts, transport) that the simulation subsystem calls from EvoSimulationFields.cpp.
 
@@ -67,12 +67,12 @@ struct EVOLUTION_API FEvoCalendarSettings
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Calendar", meta = (ClampMin = "60"))
 	float YearSeconds = 1800.f;
 
-	/** Degrees the sun swings north and south of its mean course over a year (phase 7E-2). 0: no seasons, the sun keeps the
-	 *  fixed course it had before phase 7E (control run "fixed season": growth, fruit and breeding as before). */
+	/** Degrees the sun swings north and south of its mean course over a year. 0: no seasons, the sun keeps the
+	 *  fixed course of a sun without seasons (control run "fixed season": growth, fruit and breeding as before). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Calendar", meta = (ClampMin = "0", ClampMax = "40"))
 	float SeasonTilt = 20.f;
 
-	/** Mean declination of the sun, in degrees (the fixed course before phase 7E: 12). */
+	/** Mean declination of the sun, in degrees (12: the fixed course of a sun without seasons). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Calendar", meta = (ClampMin = "-30", ClampMax = "30"))
 	float BaseDeclination = 12.f;
 
@@ -99,7 +99,7 @@ struct EVOLUTION_API FEvoCalendarSettings
 };
 
 /**
- * Sky and calendar set by the player (phase 7E-3, tool "Sky and seasons"): a value at 0 or below keeps the one of the config
+ * Sky and calendar set by the player (tool "Sky and seasons"): a value at 0 or below keeps the one of the config
  * (FEvoCalendarSettings::SeasonTilt and YearSeconds, UEvoSimulationConfig::DaySeconds). Lasting: saved with the game (version 18)
  * and in the models of planets, without the shifts (a new game starts its sun and its year from the beginning).
  */
@@ -154,7 +154,7 @@ struct EVOLUTION_API FEvoWindSettings
 {
 	GENERATED_BODY()
 
-	/** Steps between two updates (whole, so a replay falls on the same steps). 10 since the measure of 7E-1: every 3 steps
+	/** Steps between two updates (whole, so a replay falls on the same steps). Measured: every 3 steps
 	 *  cost 0.028 ms per step for a wind that turns over hundreds of seconds. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wind", meta = (ClampMin = "1"))
 	int32 IntervalSteps = 10;
@@ -186,7 +186,7 @@ struct EVOLUTION_API FEvoWindSettings
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wind", meta = (ClampMin = "0.01"))
 	float HighlandAltitude = 0.5f;
 
-	/** Effects (phase 7E-2). Glides and flights go faster with the wind behind them: speed x (1 + GlideWind x wind along the
+	/** Effects. Glides and flights go faster with the wind behind them: speed x (1 + GlideWind x wind along the
 	 *  path / glide speed), between GlideWindRange.X and .Y. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0"))
 	float GlideWind = 1.f;
@@ -258,7 +258,7 @@ struct EVOLUTION_API FEvoWeatherSettings
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weather")
 	float FogWarmth = 24.f;
 
-	/** Effects (phase 7E-2): share of the sight lost by full fog and full rain when a hunt is spotted (at least MinSight left). */
+	/** Effects: share of the sight lost by full fog and full rain when a hunt is spotted (at least MinSight left). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0", ClampMax = "1"))
 	float FogSight = 0.5f;
 
@@ -272,7 +272,7 @@ struct EVOLUTION_API FEvoWeatherSettings
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0", ClampMax = "1.01"))
 	float FogBlind = 0.6f;
 
-	/** Lever of the player (phase 7E-3): a lasting tendency per cell, -1 (clear skies) to +1 (wet). Wet: a drizzle of this index
+	/** Lever of the player: a lasting tendency per cell, -1 (clear skies) to +1 (wet). Wet: a drizzle of this index
 	 *  x tendency x moisture even without a front; clear: the rain of the fronts x (1 + tendency), none at -1. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Levers", meta = (ClampMin = "0", ClampMax = "1"))
 	float TendencyDrizzle = 0.45f;
@@ -359,7 +359,7 @@ struct EVOLUTION_API FEvoScentSettings
 
 	FEvoScentSettings();
 
-	/** 4 since the measure of 7E-1 (every 2 steps: 0.073 ms per step); a trace moves 0.12 cell per update at 0.3 cell/s. */
+	/** Measured: every 2 steps, 0.073 ms per step; a trace moves 0.12 cell per update at 0.3 cell/s. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scent", meta = (ClampMin = "1"))
 	int32 IntervalSteps = 4;
 
@@ -402,7 +402,7 @@ struct EVOLUTION_API FEvoSubstrateKind
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Substrate")
 	TArray<FEvoFoodDriver> Conditions;
 
-	/** Effects (phase 7E-2), mixed by the shares of the cell. Speed and energy of a walk on the ground, relative to firm soil. */
+	/** Effects, mixed by the shares of the cell. Speed and energy of a walk on the ground, relative to firm soil. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (ClampMin = "0.05"))
 	float WalkSpeed = 1.f;
 
@@ -458,24 +458,24 @@ struct EVOLUTION_API FEvoHeatSettings
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Heat", meta = (ClampMin = "0"))
 	float RainChill = 3.f;
 
-	/** Degrees between the felt temperature in full sun and at night (half above, half below the air). 6 since phase 7E-2. */
+	/** Degrees between the felt temperature in full sun and at night (half above, half below the air). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Heat", meta = (ClampMin = "0"))
 	float SunWarmth = 6.f;
 
-	/** Heat given off per kilogram to the power 0.75 (the signature a heat pit will read, phase 7F). */
+	/** Heat given off per kilogram to the power 0.75 (the signature a heat pit will read). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Heat", meta = (ClampMin = "0"))
 	float BodyHeat = 1.f;
 };
 
 /**
- * Inherited regulation of the body's heat (phase 7E-2, Docs/MONDE.md): r = the Regulation trait, 0 (ectotherm) to 1
+ * Inherited regulation of the body's heat (Docs/MONDE.md): r = the Regulation trait, 0 (ectotherm) to 1
  * (endotherm). f = cold felt below the comfort range of the Temperature factor, h = heat felt above it, both 0..1 over their span,
  * after the shelter of the cell. One response per body and cell, shared by the metabolism, the moves, the meals, the factor
  * stress (EvaluateEnvironment, GetFactorFit) and the heat the body gives off:
  *   activity = clamp(1 - ColdSlowdown x f x (1 - r), MinActivity, 1)  (speed, meals, energy of the moves)
  *   upkeep = BaseBurn x (r - Neutral) x (FixedCost + HeatingCost x f + CoolingCost x h)
  *   cold stress of the factor x (1 - ColdRelief x (r - Neutral)), heat stress x (1 + HeatLoad x (r - Neutral))
- * Neutral is the regulation of the founders: their burn and stress are those of before phase 7E-2, only the cold slows them.
+ * Neutral is the regulation of the founders: their burn and stress are left as they are, only the cold slows them.
  * A body below it is cheaper (more so in the cold, where an ectotherm slows down), one above it pays to stay active.
  */
 USTRUCT(BlueprintType)
@@ -525,7 +525,7 @@ struct EVOLUTION_API FEvoThermalSettings
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0", ClampMax = "2"))
 	float HeatLoad = 0.4f;
 
-	/** Heat given off by a body that does not regulate, as a share of that of a full endotherm (the signature of phase 7F). */
+	/** Heat given off by a body that does not regulate, as a share of that of a full endotherm (what a hunter could sense). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0", ClampMax = "1"))
 	float EctothermHeat = 0.3f;
 
@@ -631,9 +631,6 @@ struct EVOLUTION_API FEvoWorldFields
 	TArray<float> EdgeShares, Keep, Washed;
 	TArray<uint8> Scented;
 	TArray<TArray<float>> ScratchChannels;
-	/** Milliseconds spent per part while a step profile runs (evo.StepCost): light, wind, weather, living, scent, substrate,
-	 *  felt heat, ambient noise. Never in the checksum nor in a save. */
-	double ProfileMs[8] = {};
 	/** Layers holding noise or heat (bits): the others are not cleared every step. */
 	uint32 EmittedLayers = 0, PendingLayers = 0, HeatLayers = 0;
 
@@ -656,12 +653,12 @@ struct EVOLUTION_API FEvoWorldFields
 	TArray<TArray<float>> Scent;
 	TArray<TArray<float>> ScentSources;
 	TArray<float> Scratch;
-	// Substrate: share of each kind per cell, and the main kind. Its effects mixed by the shares (phase 7E-2, derived from the
+	// Substrate: share of each kind per cell, and the main kind. Its effects mixed by the shares (derived from the
 	// shares, never saved): walk speed and energy, ease of digging, 1 / keeping of the trails.
 	TArray<TArray<float>> Substrate;
 	TArray<uint8> MainSubstrate;
 	TArray<float> WalkSpeed, WalkBurn, DigEase, TrackInverse;
-	// Seasons (phase 7E-2): sine of the latitude about the axis of the sun, and the swing of the step (sine of the year x tilt
+	// Seasons: sine of the latitude about the axis of the sun, and the swing of the step (sine of the year x tilt
 	// over the reference tilt): the season of a cell is their product, -1 (deep winter) to 1 (high summer).
 	TArray<float> SeasonLatitude;
 	float SeasonSwing = 0.f;

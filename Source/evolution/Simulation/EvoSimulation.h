@@ -88,7 +88,7 @@ public:
 	/** Hash of the simulated state (time, random stream, layers, creatures, species): equal seeds must give equal values. */
 	uint32 ComputeStateChecksum() const;
 
-	/** Hash of the fields of the world (phase 7E), apart from the biological checksum: fields without a reader leave a game unchanged. */
+	/** Hash of the fields of the world, apart from the biological checksum: fields without a reader leave a game unchanged. */
 	uint32 ComputeFieldChecksum() const;
 
 	/** Moves every genome of a snapshot (creatures, species records and statistics) to another gene / module layout. */
@@ -122,7 +122,7 @@ public:
 	void SetExperiment(bool bOn) { bExperiment = bOn; }
 	bool IsExperiment() const { return bExperiment; }
 
-	// ---------------------------------------------------------------- Free limbs (phase 7D-2, EvoSimulationActions.cpp)
+	// ---------------------------------------------------------------- Free limbs (EvoSimulationActions.cpp)
 	/** Food that went through the hands since the world was created or loaded (observation, tests). */
 	const FEvoCarryLedger& GetCarryLedger() const { return CarryLedger; }
 	/** Food held right now by the living. */
@@ -263,7 +263,7 @@ public:
 	/** True where the sun is below the horizon (local night of the cell). */
 	bool IsCellNight(int32 Cell) const { return IsNight(Cell); }
 
-	// --- Fields of the world (phase 7E, EvoSimulationFields.cpp): read only, nothing biological reads them yet ---
+	// --- Fields of the world (EvoSimulationFields.cpp): read only, nothing biological reads them yet ---
 	const FEvoWorldFields& GetWorldFields() const { return WorldFields; }
 	/** Light reaching a habitat layer of a cell (0..1): daylight under the trees, in the water, none in burrows. */
 	float GetLight(int32 Cell, uint8 Layer) const;
@@ -279,11 +279,11 @@ public:
 	/** Growth of the plants at a moment of the year (0..1, from the first day of spring in the north) for a tilt of the seasons, at a distance
 	 *  from their equator (sine of the latitude). The rule of UpdatePlants, for a sky that is only being prepared. */
 	float GetSeasonGrowth(float Side, float YearPhase, float Tilt) const;
-	/** Effects of the ground of a cell (phase 7E-2), mixed by the shares of its substrates: 1 on firm soil. */
+	/** Effects of the ground of a cell, mixed by the shares of its substrates: 1 on firm soil. */
 	float GetWalkSpeed(int32 Cell) const { return WorldFields.WalkSpeed.IsValidIndex(Cell) ? WorldFields.WalkSpeed[Cell] : 1.f; }
 	float GetWalkBurn(int32 Cell) const { return WorldFields.WalkBurn.IsValidIndex(Cell) ? WorldFields.WalkBurn[Cell] : 1.f; }
 	float GetDigEase(int32 Cell) const { return WorldFields.DigEase.IsValidIndex(Cell) ? WorldFields.DigEase[Cell] : 1.f; }
-	/** Thermal response of a body in a cell and layer (phase 7E-2): one result for the metabolism, moves, meals and stress. */
+	/** Thermal response of a body in a cell and layer: one result for the metabolism, moves, meals and stress. */
 	FEvoThermalResponse EvaluateThermal(const FEvoPhenotype& Phenotype, int32 Cell, uint8 Layer) const;
 	/** The same response for a felt temperature and a shelter (1: none) given by hand (tools, tests, inspector). */
 	FEvoThermalResponse EvaluateThermalAt(const FEvoPhenotype& Phenotype, float Felt, float Shelter = 1.f) const;
@@ -291,7 +291,7 @@ public:
 	void ComputeFireZone(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, TArray<int32>& OutCells, TArray<float>& OutWeights) const;
 	/** Value of a field map (EEvoFieldMap * 16 + channel) in a cell, 0..1 for the colour ramps. */
 	float GetFieldMapValue(int32 MapCode, int32 Cell) const;
-	/** Reading of a field map in a cell for the hover panel (phase 7E-2): values with their units, what they do to the living,
+	/** Reading of a field map in a cell for the hover panel: values with their units, what they do to the living,
 	 *  the age of the reading; the thermal response of a subject (a followed animal) on the heat maps. Reads only. */
 	FText DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCreature* Subject = nullptr) const;
 	/** Steps of the last computation of a field (INDEX_NONE: never since the start or the load). */
@@ -327,11 +327,11 @@ public:
 
 	/** Progress per second of a creature's move in progress (walking, branch to branch, climbing up or down). */
 	float GetCreatureMoveRate(const FEvoCreature& Creature) const;
-	/** Move rate of the body before the cold slows it (phase 7E-2: GetCreatureMoveRate = this x Activity, glides excepted). */
+	/** Move rate of the body before the cold slows it (GetCreatureMoveRate = this x Activity, glides excepted). */
 	float GetBodyMoveRate(const FEvoCreature& Creature) const;
-	/** Sight weighed in a hunt: perception, the night without night vision, fog and rain (phase 7E-2). */
+	/** Sight weighed in a hunt: perception, the night without night vision, fog and rain. */
 	float GetHuntSight(const FEvoCreature& Animal) const;
-	/** Rings an animal looks over when it chooses where to go: fewer at night and in thick fog (phase 7E-2). */
+	/** Rings an animal looks over when it chooses where to go: fewer at night and in thick fog. */
 	int32 GetViewRings(const FEvoCreature& Creature) const;
 
 	// ---------------------------------------------------------------- Environment factors
@@ -373,7 +373,7 @@ public:
 
 	/**
 	 * Whether a body reaches a food from a layer, how (directly, by reach, by extraction from another layer), at which rate,
-	 * down to which stock, at which extra burn, and why not (phase 7D). Cell INDEX_NONE: the body alone (no soil, no stock).
+	 * down to which stock, at which extra burn, and why not. Cell INDEX_NONE: the body alone (no soil, no stock).
 	 * The meal, the choice of destination, the value of a food and the explanations all use it.
 	 */
 	bool EvaluateFoodAccess(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 FoodIndex, int32 Cell, uint8 Layer, FEvoFoodAccess& Out) const;
@@ -533,7 +533,7 @@ public:
 	/** True if at least one living animal can feed on this food (observation, never read by the model). */
 	bool HasConsumer(int32 FoodIndex) const;
 
-	// --- Levers of the world (phase 7E-3, EvoSimulationLevers.cpp): the player changes the milieu, never a lineage ---
+	// --- Levers of the world (EvoSimulationLevers.cpp): the player changes the milieu, never a lineage ---
 	/** Sky and calendar in force: the player's levers, or the config's values. */
 	float GetSeasonTilt() const;
 	float GetDaySeconds() const;
@@ -756,7 +756,7 @@ private:
 	void UpdateTrees(float Dt);
 	void UpdateFactors(float Dt);
 
-	// Fields of the world (EvoSimulationFields.cpp, phase 7E)
+	// Fields of the world (EvoSimulationFields.cpp)
 	void AllocateFields();
 	/** Every field computed at the current step (new game). */
 	void StartFields();
@@ -1138,7 +1138,7 @@ private:
 	TArray<float> HumidityOffset;
 	/** Lasting humidity set by the player (empty until then). */
 	TArray<float> HumiditySetting;
-	/** Levers of the world (phase 7E-3): sky and calendar, lasting wind factor, weather tendency and painted ground per cell (empty
+	/** Levers of the world: sky and calendar, lasting wind factor, weather tendency and painted ground per cell (empty
 	 *  until touched; GroundPaint: one layer per substrate kind). Saved (version 18), part of the models of planets. */
 	FEvoSkyLevers SkyLevers;
 	TArray<float> WindSetting;

@@ -1,4 +1,4 @@
-// Evolution — what outlives a game: models of planets (phase 6B3) and records per seed (phase 6F), each in its own slot.
+// Evolution — what outlives a game: models of planets and records per seed, each in its own slot.
 
 #pragma once
 

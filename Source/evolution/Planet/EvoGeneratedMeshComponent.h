@@ -17,7 +17,5 @@ class EVOLUTION_API UEvoGeneratedMeshComponent : public UProceduralMeshComponent
 	GENERATED_BODY()
 
 public:
-	UEvoGeneratedMeshComponent(const FObjectInitializer& ObjectInitializer);
-
 	virtual void Serialize(FArchive& Ar) override;
 };

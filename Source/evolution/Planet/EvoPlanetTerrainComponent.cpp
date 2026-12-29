@@ -299,6 +299,7 @@ void UEvoPlanetTerrainComponent::RebuildSurface(const FEvoHexGrid& Grid, TConstA
 
 void UEvoPlanetTerrainComponent::BuildChunks(TConstArrayView<int32> Dirty, const FEvoHexGrid& Grid)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_BuildTerrain);
 	const int32 N = FMath::Clamp(CellSubdivisions, 1, 8), PerFan = (N + 1) * (N + 2) / 2;
 	const float NormalStep = Grid.GetMeanCellAngle() * 0.5f / N * 0.5f;
 	constexpr int32 GroupSize = 16;
@@ -453,6 +454,7 @@ bool UEvoPlanetTerrainComponent::GetRamp(const FEvoHeatmapLayer& Layer, FEvoColo
 
 void UEvoPlanetTerrainComponent::ComputeCellColors()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_ColourCells);
 	const AEvoPlanet* Planet = GetPlanet();
 	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	if (!Simulation || !Simulation->HasWorld())
@@ -529,7 +531,7 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 			if (!bWater && Ecology.IsValidIndex(Cell)) { Color = Read(Ecology[Cell]); }
 			break;
 		case EEvoHeatmapSource::WorldField:
-			// Fields of the world (phase 7E): over land and sea alike (the wind and the weather cross the coasts).
+			// Fields of the world: over land and sea alike (the wind and the weather cross the coasts).
 			if (!Fields.Daylight.IsValidIndex(Cell)) { break; }
 			if (FieldMap == EEvoFieldMap::Weather)
 			{
@@ -575,6 +577,7 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 
 void UEvoPlanetTerrainComponent::ApplyColors(int32 FirstChunk, int32 LastChunk)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_ColourTerrain);
 	const AEvoPlanet* Planet = GetPlanet();
 	const FEvoHexGrid* Grid = Planet ? Planet->GetGrid() : nullptr;
 	if (!Grid || CellColors.Num() != Grid->Num())
@@ -651,7 +654,7 @@ void UEvoPlanetTerrainComponent::SubmitChunk(int32 Chunk)
 void UEvoPlanetTerrainComponent::SendRenderTransform_Concurrent()
 {
 	// Updating a section asks for the transform to be sent again, and the renderer then redoes the shadows of the whole planet:
-	// new colours alone move nothing.
+	// new colours alone move nothing. To check again at each version of the engine (Docs/PERFORMANCES.md).
 	const FMatrix Matrix = GetRenderMatrix();
 	if (SceneProxy && SceneProxy == PlacedProxy && Matrix.Equals(PlacedMatrix, 0.0) && Bounds == PlacedBounds && !bReliefSent)
 	{

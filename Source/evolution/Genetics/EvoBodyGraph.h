@@ -1,4 +1,4 @@
-// Evolution — the body as a heritable graph (phase 7B): what is inherited (FEvoBodyGenome), what develops from it
+// Evolution — the body as a heritable graph: what is inherited (FEvoBodyGenome), what develops from it
 // (FEvoDevelopedBody) and the settings of that development (FEvoBodyGraphTuning). Pure types and functions: no world, no
 // random stream, no rendering. Design: Docs/PLANS_DU_CORPS.md.
 
@@ -26,7 +26,7 @@ enum class EEvoAppendageIdentity : uint8
 {
 	None	UMETA(DisplayName = "None"),
 	Leg		UMETA(DisplayName = "Leg"),
-	/** A forelimb that does not walk (phase 7D gives it its uses). */
+	/** A forelimb that does not walk (it carries and grasps: EvoSimulationActions.cpp). */
 	Arm		UMETA(DisplayName = "Arm"),
 	Wing	UMETA(DisplayName = "Wing"),
 	Fin		UMETA(DisplayName = "Fin")
@@ -59,7 +59,7 @@ enum class EEvoSenseSlotKind : uint8
 };
 
 /**
- * Classes of structural mutation of the body graph (phase 7B-2), one bit each in the locks research keeps on them. Every
+ * Classes of structural mutation of the body graph, one bit each in the locks research keeps on them. Every
  * class draws its lot at every birth whether or not a lock or a cap stops it from applying.
  */
 UENUM(BlueprintType)
@@ -82,7 +82,7 @@ enum class EEvoBodyOperation : uint8
 	Deletion	UMETA(DisplayName = "Deletion"),
 	/** A pair changes what it is (leg, arm, fin, wing). Its uses come in later phases: off by default. */
 	Identity	UMETA(DisplayName = "Identity"),
-	/** The tip of a limb (phase 7D): digits one by one, claw, opposition and dexterity by small steps. */
+	/** The tip of a limb: digits one by one, claw, opposition and dexterity by small steps. */
 	Terminal	UMETA(DisplayName = "Limb tip"),
 	/** A skin surface stretched along the limb (a wing), by small steps. */
 	Vane		UMETA(DisplayName = "Wing membrane"),
@@ -188,7 +188,7 @@ struct EVOLUTION_API FEvoAppendageGene
 	UPROPERTY(EditAnywhere, Category = "Body graph")
 	int32 OriginCarrier = INDEX_NONE;
 
-	// --- Tip of the limb (phase 7D). 0 everywhere for a legacy body: a paw with fused digits. ---
+	// --- Tip of the limb. 0 everywhere for a legacy body: a paw with fused digits. ---
 	/** Separate digits, 0..5 (UEvoGenomeConfig::Complexity.MaxDigits): grasping saturates with them. */
 	UPROPERTY(EditAnywhere, Category = "Body graph|Tip", meta = (ClampMin = "0", ClampMax = "5"))
 	uint8 Digits = 0;
@@ -205,7 +205,7 @@ struct EVOLUTION_API FEvoAppendageGene
 	UPROPERTY(EditAnywhere, Category = "Body graph|Tip", meta = (ClampMin = "0", ClampMax = "1"))
 	float Dexterity = 0.f;
 
-	// --- Surfaces of the limb (phase 7D): 0 for a legacy body ---
+	// --- Surfaces of the limb: 0 for a legacy body ---
 	/** 0..1: a skin surface stretched along the limb (a wing): lift in the air, a share of the limb that no longer runs. */
 	UPROPERTY(EditAnywhere, Category = "Body graph|Surface", meta = (ClampMin = "0", ClampMax = "1"))
 	float Vane = 0.f;
@@ -248,9 +248,9 @@ struct EVOLUTION_API FEvoSenseSlotGene
 };
 
 /**
- * The inherited instructions of the body (phase 7B): an ordered axis of segments, pairs of appendages anchored by key and
+ * The inherited instructions of the body: an ordered axis of segments, pairs of appendages anchored by key and
  * the sense slots of the head. Version 0 means absent: the body is then the one the legacy modules describe, built by
- * UEvoGenomeConfig::ConvertBodyGenome without any random draw (every genome before phase 7B, and every genome no change of
+ * UEvoGenomeConfig::ConvertBodyGenome without any random draw (every genome older than the body graph, and every genome no change of
  * structure has touched yet). Fixed capacities, no allocation: copying a genome stays cheap. A saved genome only writes
  * it when present.
  */
@@ -474,11 +474,11 @@ struct EVOLUTION_API FEvoBodyGraphTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
 	float DeletionChance = 0.002f;
 
-	/** Per expressed pair; 0 until arms, wings and fins have their uses (phase 7D). */
+	/** Per expressed pair; 0 until arms, wings and fins have their uses. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "1"))
 	float IdentityChance = 0.f;
 
-	// --- Hands (phase 7D): one limb shared between running, grasping and digging ---
+	// --- Hands: one limb shared between running, grasping and digging ---
 	/** Share of its grasp a bearing pair keeps while the body stands still (a fruit held sitting); none on the move. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
 	float SeatedGrasp = 0.35f;
@@ -516,7 +516,7 @@ struct EVOLUTION_API FEvoBodyGraphTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
 	float GraspGrip = 0.25f;
 
-	/** Coordination of a dextrous limb, in adult legs of upkeep per unit of dexterity times growth (the neural budget of 7F). */
+	/** Coordination of a dextrous limb, in adult legs of upkeep per unit of dexterity times growth. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0"))
 	float NeuralUpkeep = 0.6f;
 
@@ -553,7 +553,7 @@ struct EVOLUTION_API FEvoBodyGraphTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
 	float DigitChance = 0.01f;
 
-	// --- Wings and fins (phase 7D): surfaces that take their share of the limb like grasping and digging ---
+	// --- Wings and fins: surfaces that take their share of the limb like grasping and digging ---
 	/** Demand of a full wing membrane on its limb (running is 1 for a leg): what flies no longer runs. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0"))
 	float FlyDemand = 1.f;
@@ -602,7 +602,7 @@ struct EVOLUTION_API FEvoBodyGraphTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wings and fins", meta = (ClampMin = "0"))
 	float SurfaceSigma = 0.04f;
 
-	// --- Viability (phase 7B-2) ---
+	// --- Viability ---
 	/**
 	 * A newborn whose reserves would not cover this many seconds of its basal burn does not develop: the parent has paid,
 	 * nobody is born, no carcass is left, the failure counts under "development". Independent of the place: legless,
@@ -652,7 +652,7 @@ struct FEvoDevelopedPair
 	float Volume = 0.f;
 	/** Structural cost in pairs of adult legs. */
 	float Upkeep = 0.f;
-	// --- Uses of the limb (phase 7D): shares of its force, 1 = all of it ---
+	// --- Uses of the limb: shares of its force, 1 = all of it ---
 	EEvoLimbTip Tip = EEvoLimbTip::Paw;
 	uint8 Digits = 0;
 	float Opposition = 0.f;
@@ -728,10 +728,10 @@ struct FEvoDevelopedBody
 	int32 FreePairs = 0;
 	/** Dormant pairs kept by the genome (atavism). */
 	int32 DormantPairs = 0;
-	// --- Uses of the limbs (phase 7D), 0 for a legacy body ---
+	// --- Uses of the limbs, 0 for a legacy body ---
 	/** Grasp of all pairs while the body stands still (feeding at a stock). */
 	float Grasp = 0.f;
-	/** Grasp of the limbs that neither bear nor touch the ground: what can be carried on the move (phase 7D-2). */
+	/** Grasp of the limbs that neither bear nor touch the ground: what can be carried on the move. */
 	float CarryGrasp = 0.f;
 	/** Grasp of all limbs on a trunk (climbing), before the load. */
 	float ClimbGrasp = 0.f;
@@ -745,13 +745,13 @@ struct FEvoDevelopedBody
 	int32 Hands = 0;
 	/** Grip the tips add on trunks beyond the push of the same limbs (raw, before the plan makes it relative). */
 	float GraspGrip = 0.f;
-	// --- Balance (phase 7B, read by the pose of 7C) ---
+	// --- Balance (read by the pose) ---
 	/**
 	 * Girths the centre of mass stands further in front of the rearmost bearing pair than in the legacy biped of the same
 	 * lengths (one adult pair at the pelvis). Exactly 0 for a body built from the legacy modules.
 	 */
 	float BalanceLever = 0.f;
-	// --- Wings and fins (phase 7D), 0 for a legacy body ---
+	// --- Wings and fins, 0 for a legacy body ---
 	/** Lift of the wings, in levels of the membrane module (load of the body included). */
 	float Lift = 0.f;
 	/** Push of the paddles in water, in levels of the fins module (load included). */

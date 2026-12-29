@@ -18,7 +18,6 @@
 #include "Serialization/ArchiveCountMem.h"
 
 #if !UE_BUILD_SHIPPING
-#include "HAL/PlatformStackWalk.h"
 #include "Windows/WindowsHWrapper.h"
 #include "HAL/Runnable.h"
 #include "HAL/RunnableThread.h"
@@ -192,11 +191,7 @@ namespace EvoWitness
 		const int32 Target = Args.Num() > 1 ? FCString::Atoi(*Args[1]) : 0;
 		const EEvoTimeSpeed Speed = UEvoSimulationSubsystem::Get(Sim)->GetTimeSpeed();
 		FEvoStepProfile Profile;
-		Profile.bParts = Args.Num() > 2 && FCString::Atoi(*Args[2]) != 0;
-		FEvoSimulationLab(*Sim).ResetFieldProfile();
 		Sim->SetStepProfile(&Profile);
-		const uint64 CyclesBefore = __rdtsc();
-		const double SecondsBefore = FPlatformTime::Seconds();
 		if (Target <= 0) { Sim->RunFor(Minutes * 60.f); }
 		else
 		{
@@ -207,7 +202,6 @@ namespace EvoWitness
 				Sim->RunFor(1.f);
 			}
 		}
-		const double CyclesPerMs = (__rdtsc() - CyclesBefore) / FMath::Max(1.0e-6, (FPlatformTime::Seconds() - SecondsBefore) * 1000.0);
 		Sim->SetStepProfile(nullptr);
 		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(Speed);
 		const int32 Steps = FMath::Max(1, Profile.Population.Num());
@@ -225,113 +219,7 @@ namespace EvoWitness
 			UE_LOG(LogEvolution, Display, TEXT("  %-16s %.4f ms/step  (%.4f ms per run, p95 %.4f, p99 %.4f, max %.4f, %d runs)"), Names[S], Sum / Steps, Sum / Samples.Num(),
 				Percentile(Samples, 0.95), Percentile(Samples, 0.99), Samples.Last(), Samples.Num());
 		}
-		// Parts of the creature system: the rest is the loop itself.
-		static const TCHAR* CreatureParts[] = { TEXT("lists"), TEXT("ecology"), TEXT("moves"), TEXT("meals"), TEXT("hunting"), TEXT("breeding"), TEXT("thinking"), TEXT("tallies"), TEXT("removal") };
-		FString Detail;
-		for (int32 P = 0; P < UE_ARRAY_COUNT(CreatureParts); ++P)
-		{
-			Detail += FString::Printf(TEXT(" %s %.4f (%.1f runs, %.2f us each)"), CreatureParts[P], Profile.PartCycles[P] / CyclesPerMs / Steps, double(Profile.PartRuns[P]) / Steps,
-				Profile.PartCycles[P] / CyclesPerMs * 1000.0 / FMath::Max<int64>(1, Profile.PartRuns[P]));
-		}
-		if (Profile.bParts) { UE_LOG(LogEvolution, Display, TEXT("  creatures by part (ms/step, timers included):%s"), *Detail); }
-		// Fields of the world by part (phase 7E).
-		static const TCHAR* Parts[] = { TEXT("light"), TEXT("wind"), TEXT("weather"), TEXT("living"), TEXT("scent"), TEXT("substrate"), TEXT("felt heat"), TEXT("ambient") };
-		FString Line;
-		for (int32 P = 0; P < UE_ARRAY_COUNT(Parts); ++P) { Line += FString::Printf(TEXT(" %s %.4f"), Parts[P], Sim->GetWorldFields().ProfileMs[P] / Steps); }
-		UE_LOG(LogEvolution, Display, TEXT("  fields by part (ms/step):%s"), *Line);
 	}
-
-#if PLATFORM_WINDOWS
-	/** Reads where the game thread stands about a thousand times per second while Work runs, then logs the lines met most. */
-	static void SampleGameThread(TFunctionRef<void()> Work, int32 Lines)
-	{
-		struct FSampler : FRunnable
-		{
-			std::atomic<bool> bStop{ false };
-			TArray<uint64> Counters;
-			TArray<uint64> Callers;
-			virtual uint32 Run() override
-			{
-				// Only the registers are read while the thread is stopped: it may hold any lock (allocator, symbols), so nothing
-				// is allocated and the stack is not walked before it runs again.
-				Counters.Reserve(1 << 18);
-				Callers.Reserve(1 << 18);
-				HANDLE Thread = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT, 0, GGameThreadId);
-				if (!Thread) { return 0; }
-				while (!bStop && Counters.Num() < (1 << 18))
-				{
-					CONTEXT Context = {};
-					Context.ContextFlags = CONTEXT_CONTROL;
-					uint64 Caller = 0;
-					bool bRead = false;
-					if (SuspendThread(Thread) != static_cast<DWORD>(-1))
-					{
-						bRead = GetThreadContext(Thread, &Context) != 0;
-						// The return address of a leaf function (memory copies) is on top of the stack.
-						if (bRead) { Caller = *reinterpret_cast<const uint64*>(Context.Rsp); }
-						ResumeThread(Thread);
-					}
-					if (bRead) { Counters.Add(Context.Rip); Callers.Add(Caller); }
-					FPlatformProcess::Sleep(0.0005f);
-				}
-				CloseHandle(Thread);
-				return 0;
-			}
-		} Sampler;
-		FPlatformStackWalk::InitStackWalking();
-		FRunnableThread* Thread = FRunnableThread::Create(&Sampler, TEXT("EvoSampler"), 0, TPri_AboveNormal);
-		Work();
-		Sampler.bStop = true;
-		Thread->WaitForCompletion();
-		delete Thread;
-		TMap<FString, int32> Functions, Places;
-		TMap<uint64, FProgramCounterSymbolInfo> Known;
-		auto Resolve = [&Known](uint64 Counter) -> const FProgramCounterSymbolInfo&
-		{
-			FProgramCounterSymbolInfo* Info = Known.Find(Counter);
-			if (!Info)
-			{
-				Info = &Known.Add(Counter);
-				FPlatformStackWalk::ProgramCounterToSymbolInfo(Counter, *Info);
-			}
-			return *Info;
-		};
-		for (int32 I = 0; I < Sampler.Counters.Num(); ++I)
-		{
-			const FProgramCounterSymbolInfo& Info = Resolve(Sampler.Counters[I]);
-			FString Function = ANSI_TO_TCHAR(Info.FunctionName);
-			// Engine and system code (allocator, memory copies) is told with the function that called it.
-			if (!Function.Contains(TEXT("UEvo")) && !Function.Contains(TEXT("FEvo"))) { Function += FString(TEXT(" < ")) + ANSI_TO_TCHAR(Resolve(Sampler.Callers[I]).FunctionName); }
-			++Functions.FindOrAdd(Function);
-			++Places.FindOrAdd(FString::Printf(TEXT("%s:%d"), *FPaths::GetCleanFilename(ANSI_TO_TCHAR(Info.Filename)), Info.LineNumber));
-		}
-		const int32 Total = FMath::Max(1, Sampler.Counters.Num());
-		auto Print = [Total, Lines](TMap<FString, int32>& Table, const TCHAR* Title)
-		{
-			Table.ValueSort(TGreater<int32>());
-			UE_LOG(LogEvolution, Display, TEXT("evo.StepSamples: %d samples by %s"), Total, Title);
-			int32 Left = Lines;
-			for (const TPair<FString, int32>& Entry : Table)
-			{
-				if (--Left < 0) { break; }
-				UE_LOG(LogEvolution, Display, TEXT("  %5.1f %%  %s"), 100.0 * Entry.Value / Total, *Entry.Key);
-			}
-		};
-		Print(Functions, TEXT("function"));
-		Print(Places, TEXT("line"));
-	}
-
-	static void StepSamples(const TArray<FString>& Args, UWorld* World)
-	{
-		auto* Sim = UEvoSimulation::Get(World);
-		if (!Sim || !Sim->IsRunning()) { return; }
-		const float Minutes = Args.Num() ? FCString::Atof(*Args[0]) : 10.f;
-		const EEvoTimeSpeed Speed = UEvoSimulationSubsystem::Get(Sim)->GetTimeSpeed();
-		SampleGameThread([Sim, Minutes] { Sim->RunFor(Minutes * 60.f); }, Args.Num() > 1 ? FCString::Atoi(*Args[1]) : 45);
-		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(Speed);
-	}
-
-#endif
 
 	/** Time to turn a genome into a body: paid once per birth. Random genomes from their own stream. */
 	static void PhenotypeCost(const TArray<FString>& Args, UWorld* World)
@@ -358,9 +246,6 @@ namespace EvoWitness
 	static FAutoConsoleCommandWithWorldAndArgs PhenotypeCommand(TEXT("evo.PhenotypeCost"), TEXT("evo.PhenotypeCost [count]: time to compute a phenotype (once per birth)"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&PhenotypeCost));
 	static FAutoConsoleCommandWithWorldAndArgs BodiesCommand(TEXT("evo.WitnessBodies"), TEXT("evo.WitnessBodies [name]: write fixed bodies (body plan, physiology, abilities, joints at rest) to Saved/Witness/<name>"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Bodies));
 	static FAutoConsoleCommandWithWorldAndArgs MemoryCommand(TEXT("evo.Memory"), TEXT("evo.Memory: size of genomes, phenotypes, creatures, poses and saves, now and at the population cap"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Memory));
-#if PLATFORM_WINDOWS
-	static FAutoConsoleCommandWithWorldAndArgs StepSamplesCommand(TEXT("evo.StepSamples"), TEXT("evo.StepSamples [minutes] [lines]: simulate headless while sampling the game thread, and log the functions and source lines where it was met most"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&StepSamples));
-#endif
-	static FAutoConsoleCommandWithWorldAndArgs StepCostCommand(TEXT("evo.StepCost"), TEXT("evo.StepCost [minutes] [population] [parts]: simulate headless, topped up to that population, and time each system of every step (mean, p95, p99, max)"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&StepCost));
+	static FAutoConsoleCommandWithWorldAndArgs StepCostCommand(TEXT("evo.StepCost"), TEXT("evo.StepCost [minutes] [population]: simulate headless, topped up to that population, and time each system of every step (mean, p95, p99, max)"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&StepCost));
 }
 #endif

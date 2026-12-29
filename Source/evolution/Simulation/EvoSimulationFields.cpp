@@ -1,5 +1,5 @@
-// Evolution — fields of the world (phase 7E, Docs/MONDE.md): when each field is computed, what feeds it, how it is
-// saved and restored, and what the living read of them (phase 7E-2: seasons, wind, weather, ground, regulation of the heat).
+// Evolution — fields of the world (Docs/MONDE.md): when each field is computed, what feeds it, how it is
+// saved and restored, and what the living read of them (seasons, wind, weather, ground, regulation of the heat).
 
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
@@ -180,32 +180,19 @@ uint32 UEvoSimulation::ComputeFieldChecksum() const
 
 // ------------------------------------------------------------------------------------------------ Step
 
-namespace EvoFieldsPrivate
-{
-	/** Adds the time of one part to the profile while evo.StepCost runs (reads the clock only then). */
-	struct FPartTimer
-	{
-		double* Slot;
-		double Start;
-		FPartTimer(bool bProfile, FEvoWorldFields& Fields, int32 Part) : Slot(bProfile ? &Fields.ProfileMs[Part] : nullptr), Start(bProfile ? FPlatformTime::Seconds() : 0.0) {}
-		~FPartTimer() { if (Slot) { *Slot += (FPlatformTime::Seconds() - Start) * 1000.0; } }
-	};
-}
-
 void UEvoSimulation::UpdateFieldsBeforeClimate()
 {
-	using namespace EvoFieldsPrivate;
 	if (!WorldFields.IsReady()) { return; }
 	const FEvoWorldFieldSettings& S = Config->Fields;
 	if (StepCount % S.GetInterval(EEvoWorldField::Wind) == 0)
 	{
-		const FPartTimer Timer(StepProfile != nullptr, WorldFields, 1);
+		TRACE_CPUPROFILER_EVENT_SCOPE(Evo_Wind);
 		ComputeWindField(StepCount);
 		bAmbientDirty = true;
 	}
 	if (StepCount % S.GetInterval(EEvoWorldField::Weather) == 0)
 	{
-		const FPartTimer Timer(StepProfile != nullptr, WorldFields, 2);
+		TRACE_CPUPROFILER_EVENT_SCOPE(Evo_Weather);
 		ComputeWeatherField();
 		bAmbientDirty = true;
 	}
@@ -213,13 +200,11 @@ void UEvoSimulation::UpdateFieldsBeforeClimate()
 
 void UEvoSimulation::UpdateFieldsAfterClimate()
 {
-	using namespace EvoFieldsPrivate;
 	if (!WorldFields.IsReady()) { return; }
 	const FEvoWorldFieldSettings& S = Config->Fields;
-	const bool bProfile = StepProfile != nullptr;
-	if (StepCount % S.GetInterval(EEvoWorldField::Substrate) == 0) { const FPartTimer Timer(bProfile, WorldFields, 5); ComputeSubstrate(); }
-	if (StepCount % S.GetInterval(EEvoWorldField::Heat) == 0) { const FPartTimer Timer(bProfile, WorldFields, 6); ComputeFeltTemperature(); }
-	if (bAmbientDirty) { const FPartTimer Timer(bProfile, WorldFields, 7); ComputeAmbientNoise(); }
+	if (StepCount % S.GetInterval(EEvoWorldField::Substrate) == 0) { TRACE_CPUPROFILER_EVENT_SCOPE(Evo_Substrate); ComputeSubstrate(); }
+	if (StepCount % S.GetInterval(EEvoWorldField::Heat) == 0) { TRACE_CPUPROFILER_EVENT_SCOPE(Evo_FeltTemperature); ComputeFeltTemperature(); }
+	if (bAmbientDirty) { TRACE_CPUPROFILER_EVENT_SCOPE(Evo_AmbientNoise); ComputeAmbientNoise(); }
 }
 
 void UEvoSimulation::UpdateFieldsBeforeDecisions(float Dt)
@@ -229,17 +214,14 @@ void UEvoSimulation::UpdateFieldsBeforeDecisions(float Dt)
 		UpdateSun(StepCount);
 		return;
 	}
-	using namespace EvoFieldsPrivate;
 	FEvoWorldFields& W = WorldFields;
 	const FEvoWorldFieldSettings& S = Config->Fields;
 	const int32 N = W.NumCells;
 	{
-		const FPartTimer Timer(StepProfile != nullptr, W, 0);
+		TRACE_CPUPROFILER_EVENT_SCOPE(Evo_Daylight);
 		UpdateSun(StepCount);
 		ComputeDaylight();
 	}
-	TOptional<FPartTimer> Living;
-	Living.Emplace(StepProfile != nullptr, W, 3);
 
 	// Noise of this step: the calls of the last one, then the steps of the living at the start of this one. Heat of the bodies.
 	// Only the layers that held something are cleared (most animals live on the ground or in the trees).
@@ -296,19 +278,18 @@ void UEvoSimulation::UpdateFieldsBeforeDecisions(float Dt)
 			}
 		}
 	}
-	// Lures of the player (phase 7E-3): scent laid by the zones while they last, carried like any other.
+	// Lures of the player: scent laid by the zones while they last, carried like any other.
 	for (const FZoneScent& Lure : ZoneScents)
 	{
 		if (W.ScentSources.IsValidIndex(Lure.Channel) && W.ScentSources[Lure.Channel].IsValidIndex(Lure.Cell)) { W.ScentSources[Lure.Channel][Lure.Cell] += Lure.Rate * Dt; }
 	}
 	W.LastStep[static_cast<int32>(EEvoWorldField::Noise)] = StepCount;
-	Living.Reset();
 
 	// Scents: what was laid since the last update joins the field, which is then carried, washed and faded.
 	const int32 ScentInterval = S.GetInterval(EEvoWorldField::Scent);
 	if (Channels > 0 && StepCount % ScentInterval == 0)
 	{
-		const FPartTimer Timer(StepProfile != nullptr, W, 4);
+		TRACE_CPUPROFILER_EVENT_SCOPE(Evo_Scent);
 		W.AdvanceScent(*Grid, S.Scent, Dt * ScentInterval);
 		W.LastStep[static_cast<int32>(EEvoWorldField::Scent)] = StepCount;
 	}
@@ -316,6 +297,7 @@ void UEvoSimulation::UpdateFieldsBeforeDecisions(float Dt)
 
 void UEvoSimulation::PrepareCreatures()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(Evo_PrepareCreatures);
 	// What the world does to each animal where it stands: read from the layers of the step, written on the animal alone.
 	Prepared.SetNumUninitialized(Creatures.Num(), EAllowShrinking::No);
 	PreparedStep = StepCount;
@@ -332,7 +314,7 @@ void UEvoSimulation::PrepareCreatures()
 			C.Phenotype.HeatMass = ComputeHeatMass(Mass);
 			C.Phenotype.HeatMassOf = Mass;
 		}
-		// Thermal response of the step (phase 7E-2), for every animal before the first decision: what the others read of it too.
+		// Thermal response of the step, for every animal before the first decision: what the others read of it too.
 		const FEvoThermalResponse Thermal = EvaluateThermal(C.Phenotype, C.Cell, C.Layer);
 		C.Activity = Thermal.Activity;
 		C.ThermalUpkeep = Thermal.Upkeep;
@@ -383,16 +365,16 @@ void UEvoSimulation::UpdateSun(int64 Step)
 {
 	// The calendar of the step, then the sun of the last completed step (never the interpolated sky of the display).
 	const FEvoCalendarSettings& Calendar = Config->Fields.Calendar;
-	// Length and tilt of the levers (phase 7E-3), or the config's.
+	// Length and tilt of the levers, or the config's.
 	WorldFields.YearPhase = GetYearPhase(Step);
 	const float Swing = FMath::Sin(2.f * UE_PI * WorldFields.YearPhase);
 	const float TiltDegrees = GetSeasonTilt();
 	WorldFields.Declination = Calendar.BaseDeclination + TiltDegrees * Swing;
-	// The season of a cell is SeasonLatitude x SeasonSwing (phase 7E-2): exactly 0 without tilt, mean 0 over a year.
+	// The season of a cell is SeasonLatitude x SeasonSwing: exactly 0 without tilt, mean 0 over a year.
 	WorldFields.SeasonSwing = Swing * TiltDegrees / FMath::Max(1.f, Calendar.ReferenceTilt);
 	const FQuat Tilt = FRotator(0.f, 0.f, 23.f).Quaternion();
 	WorldFields.SunAxis = FVector3f(Tilt.RotateVector(FVector::UpVector));
-	// SeasonTilt 0 and BaseDeclination 12: exactly the course of the sun before phase 7E.
+	// SeasonTilt 0 and BaseDeclination 12: the fixed course of a sun without seasons.
 	SunDirection = FVector3f(-(Tilt * FRotator(-WorldFields.Declination, GetSunAngle(), 0.f).Quaternion()).GetForwardVector());
 }
 
@@ -420,7 +402,7 @@ void UEvoSimulation::ComputeWindField(int64 Step)
 	{
 		if (Altitude[Cell] > 0.f) { WorldFields.Wind[Cell] *= 1.f - S.Wind.HighlandDrag * FMath::Clamp(Altitude[Cell] / S.Wind.HighlandAltitude, 0.f, 1.f); }
 	}
-	// Lasting wind of the player (phase 7E-3): sheltered valleys and wind corridors.
+	// Lasting wind of the player: sheltered valleys and wind corridors.
 	if (WindSetting.Num() == WorldFields.NumCells)
 	{
 		for (int32 Cell = 0; Cell < WorldFields.NumCells; ++Cell) { WorldFields.Wind[Cell] *= WindSetting[Cell]; }
@@ -446,7 +428,7 @@ void UEvoSimulation::ComputeWeatherField()
 			Clear *= 1.f - Front.Strength * T * T * (3.f - 2.f * T);
 		}
 		const float Moisture = Altitude[Cell] < 0.f ? 1.f : FMath::SmoothStep(S.DryAir, FMath::Min(1.f, S.DryAir + 0.5f), Humidity[Cell]);
-		// Lasting tendency of the player (phase 7E-3): a drizzle on wet skies, fronts that dissolve under clear ones.
+		// Lasting tendency of the player: a drizzle on wet skies, fronts that dissolve under clear ones.
 		const float Tendency = WeatherSetting.IsValidIndex(Cell) ? WeatherSetting[Cell] : 0.f;
 		float Wet = (1.f - Clear) * Moisture;
 		if (Tendency > 0.f) { Wet += Tendency * S.TendencyDrizzle * Moisture; }
@@ -493,7 +475,7 @@ void UEvoSimulation::ComputeSubstrate()
 			Left -= Share;
 			if (Share > Best) { Best = Share; Main = Kind; }
 		}
-		// Painted ground (phase 7E-3): the painted shares replace as much of the mix the rules give.
+		// Painted ground: the painted shares replace as much of the mix the rules give.
 		float Painted = 0.f;
 		for (int32 Kind = 0; Kind < FMath::Min(K, GroundPaint.Num()); ++Kind) { Painted += GroundPaint[Kind].IsValidIndex(Cell) ? GroundPaint[Kind][Cell] : 0.f; }
 		if (Painted > 0.f)
@@ -549,7 +531,7 @@ void UEvoSimulation::ComputeFeltTemperature()
 	{
 		W.FeltTemperature[Cell] = Temperature[Cell] - S.WindChill * W.Wind[Cell].Size() - S.RainChill * W.Rain[Cell] + S.SunWarmth * (W.Daylight[Cell] - 0.5f);
 	}
-	// Heat (or cold) given off by the zones of the player (phase 7E-3), while they last.
+	// Heat (or cold) given off by the zones of the player, while they last.
 	if (ZoneHeat.Num() == W.NumCells)
 	{
 		for (int32 Cell = 0; Cell < W.NumCells; ++Cell) { W.FeltTemperature[Cell] += ZoneHeat[Cell]; }
@@ -566,7 +548,7 @@ void UEvoSimulation::ComputeAmbientNoise()
 		const float Waves = NextToWater[Cell] ? 1.f : Altitude[Cell] < 0.f ? 0.5f : 0.f;
 		W.NoiseAmbient[Cell] = S.WaveLoudness * Waves * W.Wind[Cell].Size() + S.RainLoudness * W.Rain[Cell] + S.StormLoudness * W.Storm[Cell];
 	}
-	// Noise of the zones of the player (phase 7E-3): it covers the sounds of the place like the waves and the rain.
+	// Noise of the zones of the player: it covers the sounds of the place like the waves and the rain.
 	if (ZoneNoise.Num() == W.NumCells)
 	{
 		for (int32 Cell = 0; Cell < W.NumCells; ++Cell) { W.NoiseAmbient[Cell] += ZoneNoise[Cell]; }

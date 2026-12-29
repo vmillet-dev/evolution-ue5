@@ -30,11 +30,11 @@ struct FEvoAdaptationRule
 	UPROPERTY(EditAnywhere, Category="Conditions") float MaxMass = 10.f;
 	/** Body plan condition: whole-body undulation needed (long legless bodies swim and slip into burrows). 0 = none. */
 	UPROPERTY(EditAnywhere, Category="Conditions", meta=(ClampMin="0", ClampMax="1")) float MinUndulation = 0.f;
-	/** Body graph condition (phase 7B): push of the limbs that touch the ground without bearing (FEvoBodyPlan::Traction). 0 = none. */
+	/** Body graph condition: push of the limbs that touch the ground without bearing (FEvoBodyPlan::Traction). 0 = none. */
 	UPROPERTY(EditAnywhere, Category="Conditions", meta=(ClampMin="0")) float MinTraction = 0.f;
-	/** Body graph condition (phase 7D): lift of the winged limbs, in levels of the membrane module (FEvoBodyPlan::Lift). 0 = none. */
+	/** Body graph condition: lift of the winged limbs, in levels of the membrane module (FEvoBodyPlan::Lift). 0 = none. */
 	UPROPERTY(EditAnywhere, Category="Conditions", meta=(ClampMin="0")) float MinLift = 0.f;
-	/** Body graph condition (phase 7D): push of the webbed limbs in water, in levels of the fins module (FEvoBodyPlan::Paddle). 0 = none. */
+	/** Body graph condition: push of the webbed limbs in water, in levels of the fins module (FEvoBodyPlan::Paddle). 0 = none. */
 	UPROPERTY(EditAnywhere, Category="Conditions", meta=(ClampMin="0")) float MinPaddle = 0.f;
 };
 
@@ -207,7 +207,7 @@ public:
 	static constexpr int32 CurrentRulesVersion = 3;
 	/** Appends the rules of the versions this asset has not seen yet (owner edits kept, a rule already there is not added twice). */
 	void UpgradeRules();
-	/** Phase 7D: what grasping and digging limbs get from the built-in fruit and tubers, when the food never had it set. */
+	/** What grasping and digging limbs get from the built-in fruit and tubers, when the food never had it set. */
 	static void UpgradeFood(class UEvoFoodResource& Food);
 	virtual void PostLoad() override;
 	UPROPERTY(EditAnywhere, Category="Habitats") float DaySeconds = 300.f;
@@ -409,7 +409,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Canopy", meta = (ClampMin = "0"))
 	float LayerChangeRings = 0.5f;
 
-	// --- Shaping the planet (phase 6B) ---
+	// --- Shaping the planet ---
 	/** Furthest the sea can be moved from its level at the start, in altitude units (0.5 = 3 000 m). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Edition", meta = (ClampMin = "0", ClampMax = "1"))
 	float MaxSeaLevelChange = 0.5f;
@@ -548,7 +548,7 @@ public:
 	int32 IslandSize = 100;
 
 	/** Ecological niche over every habitat layer: the canopy gap rule applies to the access of each layer (burrows, water,
-	 *  seabed, air, undergrowth...). False: the canopy only (phase 3 behaviour, for control runs). */
+	 *  seabed, air, undergrowth...). False: the canopy only (for control runs). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Speciation")
 	bool bNicheAllLayers = true;
 
@@ -691,7 +691,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Events")
 	TArray<int32> GenerationMilestones = { 10, 25, 50, 100, 200, 400 };
 
-	// --- Manipulation (phase 7D-2): what free limbs take, carry and hold. Nothing for a body without them. ---
+	// --- Manipulation: what free limbs take, carry and hold. Nothing for a body without them. ---
 	/** Grasp of the limbs that do not walk (FEvoBodyPlan::CarryGrasp) under which nothing is carried. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0"))
 	float MinCarryGrasp = 0.02f;
@@ -742,7 +742,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Manipulation", meta = (ClampMin = "0"))
 	float WrestleBurn = 0.5f;
 
-	// --- Milestones of body forms (phase 7D-2): observation only, never read by a choice ---
+	// --- Milestones of body forms: observation only, never read by a choice ---
 	/** Upright: one bearing pair at least this upright, and at least this balance. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Milestones", meta = (ClampMin = "0", ClampMax = "1"))
 	float UprightMin = 0.75f;
@@ -763,16 +763,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Life manipulation", meta = (ClampMin = "1"))
 	float MutationBoostHalfLife = 60.f;
 
-	// --- Fields of the world (phase 7E, Docs/MONDE.md) ---
+	// --- Fields of the world (Docs/MONDE.md) ---
 	/** Light, wind, weather, noise, scents, substrate and heat: one value per cell, each at its own whole number of steps. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "World fields")
 	FEvoWorldFieldSettings Fields;
 
-	/** Inherited regulation of the body's heat, from ectotherm to endotherm (phase 7E-2): reads the felt temperature. */
+	/** Inherited regulation of the body's heat, from ectotherm to endotherm: reads the felt temperature. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation")
 	FEvoThermalSettings Thermal;
 
-	// --- Charters (phase 7): read by the tools only (validator, benches), never by the simulation ---
+	// --- Charters: read by the tools only (validator, benches), never by the simulation ---
 	/** Sheets of the fields of the world and of the senses. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
 	TSoftObjectPtr<UEvoFieldSenseCatalog> FieldSenseCatalog = TSoftObjectPtr<UEvoFieldSenseCatalog>(FSoftObjectPath(TEXT("/Game/Charters/DA_FieldSenseCharter.DA_FieldSenseCharter")));
