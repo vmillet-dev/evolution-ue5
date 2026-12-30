@@ -644,7 +644,6 @@ void UEvoPlanetTerrainComponent::SubmitChunk(int32 Chunk)
 	else if (Mesh.bGeometryChanged)
 	{
 		UpdateMeshSection(Chunk, Mesh.Positions, Mesh.Normals, Mesh.UVs, Mesh.SentColors, NoTangents);
-		bReliefSent = true;
 	}
 	else if (Mesh.bColorsChanged)
 	{
@@ -652,23 +651,6 @@ void UEvoPlanetTerrainComponent::SubmitChunk(int32 Chunk)
 		UpdateMeshSection(Chunk, Mesh.Positions, TArray<FVector>(), TArray<FVector2D>(), Mesh.SentColors, NoTangents);
 	}
 	Mesh.bGeometryChanged = Mesh.bColorsChanged = false;
-}
-
-void UEvoPlanetTerrainComponent::SendRenderTransform_Concurrent()
-{
-	// Updating a section asks for the transform to be sent again, and the renderer then redoes the shadows of the whole planet:
-	// new colours alone move nothing. To check again at each version of the engine (Docs/PERFORMANCES.md).
-	const FMatrix Matrix = GetRenderMatrix();
-	if (SceneProxy && SceneProxy == PlacedProxy && Matrix.Equals(PlacedMatrix, 0.0) && Bounds == PlacedBounds && !bReliefSent)
-	{
-		UActorComponent::SendRenderTransform_Concurrent();
-		return;
-	}
-	PlacedProxy = SceneProxy;
-	PlacedMatrix = Matrix;
-	PlacedBounds = Bounds;
-	bReliefSent = false;
-	Super::SendRenderTransform_Concurrent();
 }
 
 void UEvoPlanetTerrainComponent::BuildPreview(const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes)

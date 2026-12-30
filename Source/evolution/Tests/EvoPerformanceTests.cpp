@@ -219,6 +219,8 @@ namespace
 		double Simulated = 0., Worked = 0.;
 		/** Frames of the list spent adding animals: not those of a game. */
 		TSet<int32> Skipped;
+		/** Animals alive at each of the other frames: a view with fewer of them would look faster. */
+		TArray<int32> Living;
 
 		FEvoShooting(FAutomationTestBase& InTest, UEvoGameInstance& InGame) : Test(InTest), Game(InGame)
 		{
@@ -275,6 +277,7 @@ namespace
 			{
 				bCounting = true;
 				Skipped.Reset();
+				Living.Reset();
 				Steps = 0;
 				Simulated = Worked = 0.;
 				GEngine->AddPerformanceDataConsumer(Frames);
@@ -282,8 +285,16 @@ namespace
 			}
 			if (!bCounting) { return false; }
 			// This frame is handed out at its end.
-			if (bFilled) { Skipped.Add(Frames->All.Num()); }
-			else { Steps += Time.GetLastTickSteps(); Worked += Time.GetLastTickMs(); }
+			if (bFilled)
+			{
+				Skipped.Add(Frames->All.Num());
+			}
+			else
+			{
+				Steps += Time.GetLastTickSteps();
+				Worked += Time.GetLastTickMs();
+				Living.Add(Sim->GetTotalPopulation());
+			}
 			if (Clock < WarmUp + Length) { return false; }
 			Tell(*Sim);
 			GEngine->RemovePerformanceDataConsumer(Frames);
@@ -317,10 +328,18 @@ namespace
 			}
 			const FString Name = MeasuredViews[View].Name;
 			if (!Test.TestGreaterThan(Name + TEXT(" : images comptées"), Whole.Num(), 60)) { return; }
+			// A measure made with another number of animals is no measure: it is refused, and not written down with the others.
+			const double Animals = GetSum(Living) / Living.Num(), Fewest = GetShare(Living, 0.);
+			if (!Test.TestNearlyEqual(Name + TEXT(" : animaux en moyenne"), Animals, double(MeasuredAnimals), 0.02 * MeasuredAnimals)
+				|| !Test.TestGreaterEqual(Name + TEXT(" : animaux au moins"), Fewest, 0.95 * MeasuredAnimals))
+			{
+				return;
+			}
 			const double Seconds = GetSum(Whole) / 1000., Mean = 1000. * Seconds / Whole.Num(), Reached = Steps * Sim.GetStepDuration() / Seconds;
 			Test.AddTelemetryData({ { TEXT("Image moyenne (ms)"), Mean }, { TEXT("95 % sous (ms)"), GetShare(Whole, 0.95) }, { TEXT("99 % sous (ms)"), GetShare(Whole, 0.99) }, { TEXT("Pire (ms)"), GetShare(Whole, 1.) }, { TEXT("Fil du jeu (ms)"), GetShare(Main, 0.5) },
-				{ TEXT("Fil du rendu (ms)"), GetShare(Drawing, 0.5) }, { TEXT("Carte graphique (ms)"), GetShare(Card, 0.5) }, { TEXT("Un pas (ms)"), Steps ? Worked / Steps : 0. }, { TEXT("Vitesse atteinte"), Reached }, { TEXT("Animaux"), double(Sim.GetTotalPopulation()) } }, Name);
-			Test.AddInfo(FString::Printf(TEXT("%s : %.0f images par seconde, 95 %% sous %.2f ms, temps x%.0f"), *Name, 1000. / Mean, GetShare(Whole, 0.95), Reached));
+				{ TEXT("Fil du rendu (ms)"), GetShare(Drawing, 0.5) }, { TEXT("Carte graphique (ms)"), GetShare(Card, 0.5) }, { TEXT("Un pas (ms)"), Steps ? Worked / Steps : 0. }, { TEXT("Vitesse atteinte"), Reached }, { TEXT("Animaux en moyenne"), Animals }, { TEXT("Animaux au moins"), Fewest } }, Name);
+			Test.AddInfo(FString::Printf(TEXT("%s : %.0f images par seconde (%.2f ms), 95 %% sous %.2f ms, 99 %% sous %.2f ms, temps x%.0f, un pas %.2f ms, %.0f animaux en moyenne, %.0f au moins"), *Name, 1000. / Mean, Mean, GetShare(Whole, 0.95), GetShare(Whole, 0.99), Reached,
+				Steps ? Worked / Steps : 0., Animals, Fewest));
 			// The goal of the game, on the machine of reference: 144 images a second on average.
 			Test.TestLessThan(Name + TEXT(" : image moyenne (ms)"), Mean, 1000. / 144.);
 		}

@@ -44,8 +44,8 @@ Avant le travail de décembre (`ae9083f`), le sol tournait à 19 images/s à ×1
 1. Fermer les autres programmes et l’éditeur. Mesurer l’ancienne version et la nouvelle **en alternance**, trois fois chacune : une mesure isolée
    varie de 20 % avec l’état de la machine. `git worktree add <dossier> <commit>` pose l’ancienne version à côté du projet, à compiler puis à retirer.
 2. Lancer les tests `Evolution.Performances` ([comment](TESTS.md#lancer)). `Pas`, `Naissance`, `Planete` et `Pages` se jouent dans l’éditeur, `Images` dans
-   le jeu ([commande](TESTS.md#ligne)). Ils posent eux-mêmes la graine, les animaux, les caméras et la vitesse. Les chiffres s’ajoutent à
-   `Saved/Automation/Telemetry/Performances.csv`.
+   le jeu ([commande](TESTS.md#ligne)). Ils posent eux-mêmes la graine, les animaux, les caméras et la vitesse. `Images` compte les animaux à chaque
+   image et refuse un relevé qui s’écarte de 2 000. Les chiffres s’ajoutent à `Saved/Automation/Telemetry/Performances.csv`.
 3. Pour savoir d’où vient un écart, ouvrir une trace dans **Unreal Insights** : lancer le jeu avec `-trace=cpu,gpu,frame,bookmark` et filtrer les
    minuteurs sur `Evo_`. Chaque système y a son nom, le pas (`Evo_StepTotal`, `Evo_StepCreatures`), l’affichage (`Evo_DrawCreatures`,
    `Evo_ColourTerrain`, `Evo_HUD`) et les sauvegardes (`Evo_WriteMoment`). Le canal `stacksampling` dit quelle fonction coûte dans un système.
@@ -120,16 +120,18 @@ Au 22 décembre 2026. N animaux (2 000), C cellules (2 562), S espèces, F nourr
 
 ## Optimisations qui s’écartent du moteur
 
-Chacune a été comparée à la solution d’Unreal 5.9 le 29 décembre 2026. À chaque nouvelle version du moteur, lancer
-`Evolution.Rapide.Moteur` et refaire la mesure avant de garder ou de remplacer.
+Comparées à la solution d’Unreal 5.9 le 30 décembre 2026, à charge égale : mêmes sommets, mêmes couleurs, travail du rendu compris. À chaque
+nouvelle version du moteur, lancer `Evolution.Rapide.Moteur` et refaire la mesure avant de garder ou de remplacer.
 
 | Sujet | Choix | Mesure |
 |---|---|---|
-| Relief et couleurs du terrain | `UProceduralMeshComponent`, 20 morceaux | 230 700 sommets. Création : 3,9 ms contre 54,6 ms avec `UDynamicMeshComponent`. Couleurs, fil du jeu puis rendu : 2,8 + 14,4 ms contre 9,0 + 1,8 ms, étalées sur 0,2 s. |
-| Ombres du terrain | `SendRenderTransform_Concurrent` ne part pas pour de simples couleurs | Image la plus lente sur cent : 11,5 → 5,8 ms (voir plus haut). |
-| Corps des portraits | Tampons du maillage remplis directement | 25 000 sommets : 0,6 ms du fil de jeu, contre 6,0 ms avec `BuildFromMeshDescriptions` après 40 ms de description. |
+| Relief et couleurs du terrain | `UProceduralMeshComponent`, 20 morceaux | 230 400 sommets. Création : 20 ms contre 64 ms avec `UDynamicMeshComponent`. Toutes les couleurs, fil du jeu puis rendu : 2,9 + 13,5 ms contre 6,2 + 3,8 ms. Le total nous est défavorable, mais un morceau à la fois ne coûte que 0,1 + 1,1 ms, sur deux fils. |
+| Corps des portraits | Tampons du maillage remplis directement | 26 900 sommets : 0,7 ms du fil de jeu, contre 6,7 ms avec `BuildFromMeshDescriptions` après 45 ms de description. |
 | Écriture d’une planète | `SaveGameToMemory` hors du fil de jeu, ramasse-miettes retenu | 15 ms qui coûteraient une image. L’objet est créé pour l’écriture et n’a aucun autre lecteur. |
-| Particules des cases, faune d’ambiance, effets des pouvoirs | Instances déplacées par le processeur | 0,19 ms par image sur 4,2 ms à 2 000 animaux. Niagara n’y gagnerait rien de visible. |
+| Particules des cases, faune d’ambiance | Instances déplacées par le processeur | Les retirer toutes gagne 0,18 ms par image en orbite, 0,32 à mi-hauteur, 0,44 au sol, sur 4,0 à 4,5. Niagara ne peut pas gagner davantage. |
+
+Une cinquième a été retirée après mesure : ne pas renvoyer la position du terrain quand seules ses couleurs changent. En orbite et au sol, à ×1 et ×100,
+et à l’arrêt en orbite, avec ou sans elle, l’image moyenne et celle de la carte graphique sont les mêmes. L’étalement des couleurs faisait tout le gain.
 
 Un nouvel effet se crée dans Niagara et se branche sur `OnEffectStarted` du Blueprint de l’effet. Activer alors le plugin
 dans `evolution.uproject`.

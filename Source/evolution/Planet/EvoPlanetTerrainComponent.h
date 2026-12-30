@@ -155,7 +155,6 @@ public:
 
 protected:
 	virtual void OnRegister() override;
-	virtual void SendRenderTransform_Concurrent() override;
 
 private:
 	struct FChunkMesh
@@ -202,12 +201,6 @@ private:
 	/** Next chunk of the refresh under way (INDEX_NONE: none), and the fraction of a chunk owed to the next frame. */
 	int32 NextColorChunk = INDEX_NONE;
 	float ColorChunkShare = 0.f;
-	/** What the renderer last heard of the place of the planet. */
-	const FPrimitiveSceneProxy* PlacedProxy = nullptr;
-	FMatrix PlacedMatrix = FMatrix::Identity;
-	FBoxSphereBounds PlacedBounds = FBoxSphereBounds(ForceInit);
-	/** A new relief casts new shadows even inside the same bounds. */
-	bool bReliefSent = false;
 	bool bColorsDirty = true;
 
 	UPROPERTY(Transient)
