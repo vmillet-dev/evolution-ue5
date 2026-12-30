@@ -83,6 +83,9 @@ Choisir la forme la plus simple qui montre la règle.
 - **Une partie sans écran.** `FEvoTestProfile` donne le profil, `FEvoTestGame` la partie : ouvrir une planète, avancer d’une image, jouer
   des minutes, quitter, reprendre. [EvoTestGame.h](../Source/evolution/Tests/EvoTestGame.h) décrit chaque geste. Ouvrir le profil d’abord :
   les services choisissent leurs dossiers au démarrage de la partie. Deux parties dans le même profil sont deux lancements du même joueur.
+- **Deux vies à comparer.** [`FEvoTimeline`](../Source/evolution/Tests/EvoTestTimeline.h) regarde une partie à intervalles réguliers et donne la
+  première divergence entre deux vies : l’intervalle, la part (biologie, règles, récit), l’entité, le champ et les deux valeurs. Un écart qui
+  disparaît avant la fin est donc vu. Le temps y passe image par image, avec le directeur, les objectifs et les pouvoirs.
 - **Une partie à l’écran.** [`FEvoScreen`](../Source/evolutionEditor/Private/Tests/EvoScreen.h) joue dans l’éditeur avec l’Automation
   Driver d’Epic. Un écran se nomme comme dans le Designer : `WBP_PauseMenu/OptionsButton`. Attendre un état avec `Expect`, jamais une durée.
 - **Une carte.** Dupliquer `L_Test_BlueprintPower` et son test. `BP_TestGameMode` ouvre une vraie partie et n’enregistre rien. L’étiquette
@@ -110,6 +113,9 @@ utilisée : la planète vit, et ses images changent avec la carte graphique. Gau
 |---|---|---|
 | [Saves](../Tools/Fixtures/Saves) | Une sauvegarde par format, de V2 à V19 | `Evolution.Sauvegardes.AnciennesVersions`, `.Importation` |
 | [Witness](../Tools/Fixtures/Witness/LISEZMOI.md) | Parties et corps de référence, chiffre par chiffre | `Evolution.Regression` |
+
+Les parties témoins sont **rejouées** depuis leur graine : aucun fichier n’y est relu. La **reprise** d’un fichier est vérifiée ailleurs, par
+`Evolution.Sauvegardes.Continuite` (sur le disque, image par image) et `.Reprise`.
 
 **Avant de changer le format des sauvegardes** : jouer une partie représentative, l’écrire avec `evo.ExportSave Tools/Fixtures/Saves/EvoV<N>.sav`,
 puis seulement changer le format et `FEvoSimulationSnapshot::CurrentVersion`. Le test des anciennes versions réclame le fichier de chaque version.

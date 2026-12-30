@@ -5,6 +5,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Kismet/GameplayStatics.h"
+#include "Misc/AutomationTest.h"
 #include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Tests/EvoTestGame.h"
@@ -107,9 +108,25 @@ FString EvoTest::FindDifference(const UEvoSaveGame& Expected, const UEvoSaveGame
 
 UEvoSaveGame* EvoTest::WriteAndRead(const FEvoTestGame& Game)
 {
-	UEvoSaveGame* Taken = Game.Saves().Capture(Game.GetWorld());
-	TArray<uint8> Bytes;
-	return Taken && UGameplayStatics::SaveGameToMemory(Taken, Bytes) ? Cast<UEvoSaveGame>(UGameplayStatics::LoadGameFromMemory(Bytes)) : nullptr;
+	const TCHAR* Fault = TEXT("la partie n'a rien à garder");
+	if (UEvoSaveGame* Taken = Game.Saves().Capture(Game.GetWorld()))
+	{
+		TArray<uint8> Bytes;
+		Fault = TEXT("le monde ne s'écrit pas");
+		if (UGameplayStatics::SaveGameToMemory(Taken, Bytes))
+		{
+			if (UEvoSaveGame* Read = Cast<UEvoSaveGame>(UGameplayStatics::LoadGameFromMemory(Bytes)))
+			{
+				return Read;
+			}
+			Fault = TEXT("le monde écrit ne se relit pas");
+		}
+	}
+	if (FAutomationTestBase* Test = FAutomationTestFramework::Get().GetCurrentTest())
+	{
+		Test->AddError(FString::Printf(TEXT("Écrire puis relire la partie : %s"), Fault));
+	}
+	return NewObject<UEvoSaveGame>();
 }
 
 #endif

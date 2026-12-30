@@ -244,15 +244,24 @@ void FEvoDiskSpec::Define()
 				{
 					// Nobody holds this one: it is gone once the collector has passed.
 					UEvoSaveGame* Mine = Game->Saves().Capture(Game->GetWorld());
-					UGameplayStatics::SaveGameToMemory(Mine, Here);
 					At = Mine->SavedAt;
+					if (!TestTrue(TEXT("Le monde s'écrit sur le fil du jeu"), UGameplayStatics::SaveGameToMemory(Mine, Here)))
+					{
+						return;
+					}
 				}
 				Planets().Keep(Game->GetWorld(), EEvoMomentKind::Auto);
 				CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
 				Sim().RunFor(5.f);
 				Planets().Settle();
-				EEvoReadResult Result;
-				if (UEvoSaveGame* Written = Planets().Open(Planets().GetCurrent()->Id, Planets().GetCurrentMoment(), Result)) { Written->SavedAt = At; UGameplayStatics::SaveGameToMemory(Written, There); }
+				EEvoReadResult Result = EEvoReadResult::Missing;
+				UEvoSaveGame* Written = Planets().Open(Planets().GetCurrent()->Id, Planets().GetCurrentMoment(), Result);
+				if (!TestNotNull(TEXT("Le moment écrit ailleurs se relit"), Written))
+				{
+					return;
+				}
+				Written->SavedAt = At;
+				TestTrue(TEXT("Il se réécrit"), UGameplayStatics::SaveGameToMemory(Written, There));
 				TestTrue(FString::Printf(TEXT("Moment %d : %d octets écrits ailleurs, %d ici"), I + 1, There.Num(), Here.Num()), There == Here);
 			}
 		});

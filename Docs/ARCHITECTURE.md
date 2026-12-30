@@ -37,7 +37,7 @@ et les pouvoirs écrivent dans le journal.
 | Déplacer un animal | `RelocateCreature`, `SetCreatureLayer`, `StartMove` | Maintenir les effectifs par case et couche. Ne jamais écrire directement dans `Layer`. |
 | Nourrir un animal | `Ecology/EvoFoodResource.h`, `EvaluateFoodAccess` | `GetMeals` mémorise les résultats. Tout nouveau réglage lu par le calcul d’accès doit compter dans `ComputeMealRules`. |
 | Agir sur le milieu | `Environment`, `EvoSimulationClimate.cpp`, `EvoSimulationFields.cpp`, `EvoSimulationLevers.cpp` | Distinguer état du monde, réglage persistant et perception. Un levier neutre doit laisser la trajectoire intacte. |
-| Relater un événement | `EvoSimulationEvents.cpp`, `FEvoLifeRegistry`, `Narrative` | Les observations, statistiques et rapports de sélection ne consomment aucun tirage de la simulation. Une simulation hors d’un monde n’annonce rien au joueur. |
+| Relater un événement | `EvoSimulationEvents.cpp`, `FEvoLifeRegistry`, `Narrative` | Les observations, statistiques et rapports de sélection ne consomment aucun tirage de la simulation. Une simulation hors d’un monde n’annonce rien au joueur. Objectifs et directeur sont appelés par `OnStatisticsUpdated`, à pas fixes : ce qu’une partie raconte et récompense ne dépend ni de la vitesse, ni du nombre d’images. |
 
 **Parallélisme.** Réserver `EvoParallel::Cells` aux calculs sans tirage aléatoire où chaque case ou animal écrit uniquement ses propres valeurs.
 Ne jamais copier `FEvoCreature` ou `FEvoPhenotype` avec `memcpy`. Le génome, les origines et le corps développé contiennent des références.

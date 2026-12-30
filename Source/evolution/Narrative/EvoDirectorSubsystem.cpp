@@ -4,6 +4,7 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"
+#include "Simulation/EvoSimulationSubsystem.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
@@ -24,25 +25,25 @@ bool UEvoDirectorSubsystem::DoesSupportWorldType(const EWorldType::Type WorldTyp
 	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
 }
 
-TStatId UEvoDirectorSubsystem::GetStatId() const
+void UEvoDirectorSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
-	RETURN_QUICK_DECLARE_CYCLE_STAT(UEvoDirectorSubsystem, STATGROUP_Tickables);
+	Super::Initialize(Collection);
+	Collection.InitializeDependency<UEvoSimulationSubsystem>();
+	// From here and not from the first planet: whoever else listens comes after, in a new game as in one taken up again, and the journal keeps the same order.
+	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
+	Simulation->OnSimulationStarted.AddUniqueDynamic(this, &ThisClass::HandlePlanetStarted);
+	Simulation->OnStatisticsUpdated.AddUniqueDynamic(this, &ThisClass::HandleStatistics);
 }
 
-void UEvoDirectorSubsystem::Tick(float DeltaTime)
+void UEvoDirectorSubsystem::HandleStatistics()
 {
-	Super::Tick(DeltaTime);
 	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
-	if (!Simulation || !Simulation->IsRunning() || !Simulation->GetLevel() || Simulation->GetLevel()->bIsBackgroundLevel)
+	// A planet being made or read back counts its animals before it is announced: nothing is told of it yet.
+	if (!Simulation || !Simulation->IsRunning() || !Simulation->GetLevel() || Simulation->GetLevel()->bIsBackgroundLevel || ObservedWorld != Simulation->GetWorldGeneration())
 	{
 		return;
 	}
-	if (ObservedWorld != Simulation->GetWorldGeneration()) { Reset(); }
-	if (!State.Started.IsEmpty() && Simulation->GetStepCount() != LastChallengeStep)
-	{
-		LastChallengeStep = Simulation->GetStepCount();
-		UpdateChallenges();
-	}
+	UpdateChallenges();
 	if (Simulation->GetSimTime() >= State.NextAnalysis)
 	{
 		State.NextAnalysis = Simulation->GetSimTime() + Simulation->GetConfig()->DirectorInterval;
@@ -56,7 +57,6 @@ void UEvoDirectorSubsystem::Reset(const FEvoDirectorState* Saved)
 	if (!Sim || !Sim->GetLevel()) { return; }
 	ObservedWorld = Sim->GetWorldGeneration();
 	Signals = 0;
-	LastChallengeStep = -1;
 	State = Saved ? *Saved : FEvoDirectorState();
 	if (!Saved)
 	{
@@ -113,7 +113,6 @@ void UEvoDirectorSubsystem::Analyse()
 	{
 		return;
 	}
-	if (ObservedWorld != Simulation->GetWorldGeneration()) { Reset(); }
 	const UEvoSimulationConfig* Config = Simulation->GetConfig();
 	const float Now = Simulation->GetSimTime();
 

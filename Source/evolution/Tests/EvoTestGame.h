@@ -48,7 +48,7 @@ public:
 	~FEvoTestGame();
 	UE_NONCOPYABLE(FEvoTestGame);
 
-	/** Opens a new planet, as the game mode does. */
+	/** Opens a new planet, as the game mode does. Two games that must be the same in every value are given the same GameId: it comes from the clock otherwise. */
 	void Start(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FEvoPlanetModel* Model = nullptr);
 	void Start(const TCHAR* Level = EvoTest::Sandbox, int32 Seed = EvoTest::Seed);
 	/** The sandbox with every gene possible from the first day, without the research tree. */

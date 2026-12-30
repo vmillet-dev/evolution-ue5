@@ -83,7 +83,7 @@ void FEvoRulesSpec::Define()
 		}
 	});
 
-	It(TEXT("La biodiversité rapporte la même énergie, lue souvent ou rarement"), [this]()
+	It(TEXT("La biodiversité rapporte la même énergie, que le solde bouge souvent ou rarement"), [this]()
 	{
 		float Reference = -1.f;
 		for (const int32 Every : { 1, 18, 120, 480 })
@@ -101,14 +101,14 @@ void FEvoRulesSpec::Define()
 					Sim.SpawnCreatures(Sim.CreateSpecies(FText::GetEmpty(), Founder), Founder, Game.GetCrowdedCell(), 20, 3.f);
 				}
 				Sim.RunFor(0.5f);
-				if (Half % Every == 0) { Game.Powers().RestoreEnergy(0.f); }
+				// A movement of nothing: the balance is settled, as any gesture or save does.
+				if (Half % Every == 0) { Game.Powers().AddEnergy(0.f); }
 			}
-			Game.Powers().RestoreEnergy(0.f);
 			TestEqual(TEXT("Espèces établies à la fin de l'essai"), Sim.GetLivingSpeciesCount(Sim.GetConfig()->EstablishedPopulation), 2);
 			const float Energy = Game.Powers().GetEnergy();
 			TestTrue(TEXT("L'essai ne touche pas le plafond d'énergie"), Energy > 0.f && Energy < Game.Powers().GetMaxEnergy());
 			if (Reference < 0.f) { Reference = Energy; }
-			TestNearlyEqual(FString::Printf(TEXT("Énergie après quatre minutes, lue toutes les %.1f secondes"), 0.5f * Every), Energy, Reference, 0.01f);
+			TestNearlyEqual(FString::Printf(TEXT("Énergie après quatre minutes, solde arrêté toutes les %.1f secondes"), 0.5f * Every), Energy, Reference, 0.01f);
 		}
 	});
 

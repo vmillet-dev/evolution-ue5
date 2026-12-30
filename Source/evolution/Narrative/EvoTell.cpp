@@ -12,13 +12,14 @@
 FText EvoTell::Small(const FText& Text)
 {
 	const FString Words = Text.ToString();
-	return Words.IsEmpty() ? Text : FText::FromString(FText::FromString(Words.Left(1)).ToLower().ToString() + Words.RightChop(1));
+	// Invariant: a text made here has no translation, and the engine would give any other one a new random key each time a planet is written.
+	return Words.IsEmpty() ? Text : FText::AsCultureInvariant(FText::AsCultureInvariant(Words.Left(1)).ToLower().ToString() + Words.RightChop(1));
 }
 
 FText EvoTell::Capital(const FText& Text)
 {
 	const FString Words = Text.ToString();
-	return Words.IsEmpty() ? Text : FText::FromString(FText::FromString(Words.Left(1)).ToUpper().ToString() + Words.RightChop(1));
+	return Words.IsEmpty() ? Text : FText::AsCultureInvariant(FText::AsCultureInvariant(Words.Left(1)).ToUpper().ToString() + Words.RightChop(1));
 }
 
 FText EvoTell::Ago(const FDateTime& Then)

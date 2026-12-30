@@ -70,7 +70,10 @@ void FEvoTestGame::Start(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup,
 {
 	check(Level);
 	FEvoGameSetup Chosen = Setup;
-	Chosen.GameId = FDateTime::UtcNow().GetTicks();
+	if (Chosen.GameId == 0)
+	{
+		Chosen.GameId = FDateTime::UtcNow().GetTicks();
+	}
 	Simulation().StartGame(Level, Chosen, Model);
 	Powers().InitializeForLevel(Level);
 	Objectives().StartLevel(Level);

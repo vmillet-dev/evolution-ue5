@@ -78,8 +78,8 @@ void UEvoPowerSubsystem::InitializeForLevel(UEvoLevelDefinition* InLevel, float 
 	PickedAltitude.Reset();
 	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	SeaTarget = Simulation ? Simulation->GetSeaLevel() : 0.f;
-	LastEnergyTime = Simulation ? Simulation->GetSimTime() : 0.f;
-	LastSpeciesSeconds = Simulation ? Simulation->GetEstablishedSpeciesSeconds() : 0.0;
+	SettledTime = Simulation ? Simulation->GetSimTime() : 0.f;
+	SettledSpeciesSeconds = Simulation ? Simulation->GetEstablishedSpeciesSeconds() : 0.0;
 	++SettingsVersion;
 	PendingImpacts.Reset();
 }
@@ -92,8 +92,8 @@ UEvoPowerDefinition* UEvoPowerSubsystem::FindTool(const FString& Key) const
 
 void UEvoPowerSubsystem::Capture(UEvoSaveGame& Out)
 {
-	// Up to the last step: what the planet has already earned is in the balance.
-	if (Level && Level->bEnergyFollowsPlanetTime) { RestoreEnergy(0.f); }
+	// The balance written is the one this game goes on with too: both lives start from the same number.
+	SettleEnergy();
 	Out.DivineEnergy = Energy;
 	Out.UndoStack = UndoStack;
 	Out.RedoStack = RedoStack;
@@ -124,7 +124,7 @@ float UEvoPowerSubsystem::GetMaxEnergy() const
 
 bool UEvoPowerSubsystem::CanAfford(const UEvoPowerDefinition* Power) const
 {
-	return Power && (!UsesDivineEnergy() || Energy >= GetCost(Power));
+	return Power && (!UsesDivineEnergy() || GetEnergy() >= GetCost(Power));
 }
 
 bool UEvoPowerSubsystem::HasFreeEditing() const
@@ -259,6 +259,7 @@ bool UEvoPowerSubsystem::NeedsConfirmation(const UEvoPowerDefinition* Power, con
 
 void UEvoPowerSubsystem::AddEnergy(float Amount)
 {
+	SettleEnergy();
 	Energy = FMath::Clamp(Energy + Amount, 0.f, GetMaxEnergy());
 }
 
@@ -275,21 +276,33 @@ AEvoPlanet* UEvoPowerSubsystem::FindPlanet() const
 	return CachedPlanet.Get();
 }
 
-void UEvoPowerSubsystem::RestoreEnergy(float Seconds)
+float UEvoPowerSubsystem::ComputeIncome(double Seconds, double SpeciesSeconds) const
+{
+	return static_cast<float>(Level->EnergyRegenPerSecond * Seconds + Level->EnergyPerSpeciesPerMinute * SpeciesSeconds / 60.0);
+}
+
+float UEvoPowerSubsystem::GetEnergy() const
 {
 	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
-	if (!Simulation || !UsesDivineEnergy()) { return; }
-	double SpeciesSeconds = 0.0;
-	if (Level->bEnergyFollowsPlanetTime)
+	if (!Simulation || !UsesDivineEnergy() || !Level->bEnergyFollowsPlanetTime)
 	{
-		// The planet counts the time its species live at each of its steps: a species is paid from the moment it is established to its fall, whoever looks.
-		Seconds = FMath::Max(0.f, Simulation->GetSimTime() - LastEnergyTime);
-		SpeciesSeconds = FMath::Max(0.0, Simulation->GetEstablishedSpeciesSeconds() - LastSpeciesSeconds);
+		return Energy;
 	}
-	else { SpeciesSeconds = Simulation->GetLivingSpeciesCount(Simulation->GetConfig()->EstablishedPopulation) * static_cast<double>(Seconds); }
-	LastEnergyTime = Simulation->GetSimTime();
-	LastSpeciesSeconds = Simulation->GetEstablishedSpeciesSeconds();
-	AddEnergy(Level->EnergyRegenPerSecond * Seconds + static_cast<float>(Level->EnergyPerSpeciesPerMinute * SpeciesSeconds / 60.0));
+	// Worked out from the last movement of the balance, never added image after image: the same at the same step, however many images led there.
+	// The planet itself counts the time its species live: each is paid from the moment it is established to its fall.
+	const double Seconds = FMath::Max(0.0, static_cast<double>(Simulation->GetSimTime()) - SettledTime);
+	const double SpeciesSeconds = FMath::Max(0.0, Simulation->GetEstablishedSpeciesSeconds() - SettledSpeciesSeconds);
+	return FMath::Clamp(Energy + ComputeIncome(Seconds, SpeciesSeconds), 0.f, GetMaxEnergy());
+}
+
+void UEvoPowerSubsystem::SettleEnergy()
+{
+	Energy = GetEnergy();
+	if (const UEvoSimulation* Simulation = UEvoSimulation::Get(this))
+	{
+		SettledTime = Simulation->GetSimTime();
+		SettledSpeciesSeconds = Simulation->GetEstablishedSpeciesSeconds();
+	}
 }
 
 void UEvoPowerSubsystem::Tick(float DeltaTime)
@@ -302,8 +315,12 @@ void UEvoPowerSubsystem::Tick(float DeltaTime)
 		return;
 	}
 
-	// Slow constant regeneration so the player is never stuck, plus a biodiversity reward.
-	if (UsesDivineEnergy() && (!UEvoSimulationSubsystem::Get(this)->IsPaused() || Level->bEnergyFollowsPlanetTime)) { RestoreEnergy(DeltaTime); }
+	// Slow constant regeneration so the player is never stuck, plus a biodiversity reward: with the clock on the wall, unless the level ties it to the planet (GetEnergy).
+	if (UsesDivineEnergy() && !Level->bEnergyFollowsPlanetTime && !UEvoSimulationSubsystem::Get(this)->IsPaused())
+	{
+		const int32 Established = Simulation->GetLivingSpeciesCount(Simulation->GetConfig()->EstablishedPopulation);
+		AddEnergy(ComputeIncome(DeltaTime, Established * static_cast<double>(DeltaTime)));
+	}
 
 	// Delayed impacts (meteor falling) run in real time so they stay in sync with their effect.
 	for (int32 Index = PendingImpacts.Num() - 1; Index >= 0; --Index)
@@ -383,7 +400,7 @@ bool UEvoPowerSubsystem::ExecutePower(UEvoPowerDefinition* Power, int32 Cell, FT
 
 	if (UsesDivineEnergy())
 	{
-		Energy = FMath::Max(0.f, Energy - GetCost(Power));
+		AddEnergy(-GetCost(Power));
 	}
 
 	SpawnEffect(Power, Cell, Power->ImpactDelay);

@@ -40,6 +40,16 @@ bool FEvoSimulationLab::SetEnergy(int32 CreatureId, float Fraction)
 	return C != nullptr;
 }
 
+bool FEvoSimulationLab::Hurt(int32 CreatureId, float Share)
+{
+	FEvoCreature* C = Find(CreatureId);
+	if (C)
+	{
+		C->Health = FMath::Max(0.01f, C->Health - FMath::Clamp(Share, 0.f, 1.f));
+	}
+	return C != nullptr;
+}
+
 bool FEvoSimulationLab::Place(int32 CreatureId, int32 Cell, uint8 Layer)
 {
 	FEvoCreature* C = Find(CreatureId);

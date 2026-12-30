@@ -18,7 +18,7 @@ namespace EvoJournalWords
 	FText SpeciesName(const UEvoSimulation& Simulation, int32 SpeciesId)
 	{
 		const FEvoSpecies* Species = Simulation.FindSpecies(SpeciesId);
-		return Species ? Species->Name : FText::FromString(TEXT("?"));
+		return Species ? Species->Name : FText::AsCultureInvariant(TEXT("?"));
 	}
 
 	FText FoodName(const UEvoSimulation& Simulation, FName Id)
@@ -205,9 +205,9 @@ FText UEvoJournalSubsystem::FormatSimTime(float Seconds)
 	const int32 Secs = Total % 60;
 	if (Hours > 0)
 	{
-		return FText::FromString(FString::Printf(TEXT("%d:%02d:%02d"), Hours, Minutes, Secs));
+		return FText::AsCultureInvariant(FString::Printf(TEXT("%d:%02d:%02d"), Hours, Minutes, Secs));
 	}
-	return FText::FromString(FString::Printf(TEXT("%02d:%02d"), Minutes, Secs));
+	return FText::AsCultureInvariant(FString::Printf(TEXT("%02d:%02d"), Minutes, Secs));
 }
 
 FText UEvoJournalSubsystem::FormatDuration(float Seconds)

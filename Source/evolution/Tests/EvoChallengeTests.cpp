@@ -66,7 +66,6 @@ namespace
 		int32 Gestures = 0;
 		for (int32 Minute = 0; Minute < FMath::CeilToInt(Level.Challenge.MinutesLimit) && Game.Simulation().GetSetup().Outcome == EEvoGameOutcome::Running; ++Minute)
 		{
-			Game.Powers().RestoreEnergy(0.f);
 			if (bPlayer) { Gestures += PlayMinute(Game, Level, Minute); }
 			RunUntilDecided(Game, 60.f);
 		}

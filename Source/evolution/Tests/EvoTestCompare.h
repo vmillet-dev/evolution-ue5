@@ -28,7 +28,7 @@ namespace EvoTest
 	 */
 	FString FindDifference(const UEvoSaveGame& Expected, const UEvoSaveGame& Actual, EPart Part);
 
-	/** The world of now, written then read again as a file would be. Null: nothing to keep. */
+	/** The world of now, written then read again as a file would be. Never null: a world that cannot be written or read is an error of the test under way, and an empty one stands for it. */
 	UEvoSaveGame* WriteAndRead(const FEvoTestGame& Game);
 }
 

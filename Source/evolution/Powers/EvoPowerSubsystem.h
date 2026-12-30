@@ -45,7 +45,7 @@ public:
 	bool UsesDivineEnergy() const;
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
-	float GetEnergy() const { return Energy; }
+	float GetEnergy() const;
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
 	float GetMaxEnergy() const;
@@ -108,9 +108,6 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Powers")
 	void AddEnergy(float Amount);
-	/** Regrowth and reward of the established species: over that many real seconds, or for the time the planet has lived since the last call when the level
-	 *  follows it. Called often or seldom, the sum is the same. */
-	void RestoreEnergy(float Seconds);
 
 	/** Pending first click, cancelled when leaving the paired release tool. */
 	int32 FirstSite = INDEX_NONE;
@@ -186,10 +183,16 @@ private:
 	TArray<UEvoPowerDefinition*> AvailablePowers;
 	TArray<FString> ToolKeys;
 
+	/** What that much time brings in: the regrowth, and the reward of the established species for the time they lived. */
+	float ComputeIncome(double Seconds, double SpeciesSeconds) const;
+	/** The balance of now becomes the one the next is worked out from. */
+	void SettleEnergy();
+
+	/** Balance after the last movement: read it with GetEnergy. */
 	float Energy = 0.f;
-	/** Up to where the energy has been given: time of the planet, time lived by its established species. */
-	float LastEnergyTime = 0.f;
-	double LastSpeciesSeconds = 0.0;
+	/** When that was: time of the planet, and time lived by its established species. */
+	double SettledTime = 0.0;
+	double SettledSpeciesSeconds = 0.0;
 	/** Gesture being told to the chronicle: a held stroke, or a single use. */
 	void OpenGesture(const FText& Label, int32 Cell, TConstArrayView<int32> Cells);
 	void CloseGesture(int32 EventId = INDEX_NONE);

@@ -23,6 +23,8 @@ public:
 	bool SetGenome(int32 CreatureId, const FEvoGenome& Genome);
 	/** Energy, as a share of what it can hold. */
 	bool SetEnergy(int32 CreatureId, float Fraction);
+	/** Takes away a share of its health: it heals by itself where it lives well. */
+	bool Hurt(int32 CreatureId, float Share);
 	/** Puts it in a cell and a layer with the young it holds; its move is dropped. */
 	bool Place(int32 CreatureId, int32 Cell, uint8 Layer);
 	/** Starts a move to a cell (its own or a neighbour) and a layer, as its decisions would; a move under way is dropped. */
