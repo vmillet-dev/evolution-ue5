@@ -4,7 +4,7 @@
 
 **Objectif.** 2 000 animaux à 144 images par seconde (6,94 ms par image), sans perdre de fonction ni de facteur évolutif.
 Il est tenu en moyenne dans toutes les vues et à toutes les vitesses. La vitesse ×100 n’est pas atteinte : la planète avance alors
-à environ ×65. Lever cette limite demande le [calcul sur un autre fil](#parallele), reporté.
+entre ×45 et ×65. Lever cette limite demande le [calcul sur un autre fil](#parallele), reporté.
 
 <a id="etat"></a>
 
@@ -22,7 +22,9 @@ l’éditeur (`-game`). Les deux colonnes viennent de la même séance, à deux 
 | Mi-hauteur | ×100 | 6,29 ms | 6,56 ms, **152 images/s** | ×50 → ×67 |
 | Sol | ×100 | 6,46 ms | 6,59 ms, **152 images/s** | ×60 → ×68 |
 
-Un écart de 2 % entre deux passages est du bruit. À ×100, l’image vise 144 images/s et tout le temps gagné va à la simulation.
+À ×100, l’image vise 144 images/s et tout le temps gagné va à la simulation. Les images varient de quelques pour cent d’un passage à
+l’autre, la vitesse atteinte de 20 % : le test `Evolution.Performances.Images`, qui maintient 2 000 animaux, a donné le même jour 230 à 261 images/s
+à ×1, 153 à 160 à ×100, et de ×43 à ×59.
 Avant le travail de décembre (`ae9083f`), le sol tournait à 19 images/s à ×1 et 12 à ×100.
 
 | Mesure à 2 000 animaux | Valeur |
@@ -39,8 +41,8 @@ Avant le travail de décembre (`ae9083f`), le sol tournait à 19 images/s à ×1
 
 ## Mesurer
 
-1. Fermer les autres programmes et l’éditeur. Mesurer l’ancienne version puis la nouvelle dans la même séance, deux fois chacune :
-   la même machine varie de 20 % d’un jour à l’autre.
+1. Fermer les autres programmes et l’éditeur. Mesurer l’ancienne version et la nouvelle **en alternance**, trois fois chacune : une mesure isolée
+   varie de 20 % avec l’état de la machine. `git worktree add <dossier> <commit>` pose l’ancienne version à côté du projet, à compiler puis à retirer.
 2. Lancer les tests `Evolution.Performances` ([comment](TESTS.md#lancer)). `Pas`, `Naissance`, `Planete` et `Pages` se jouent dans l’éditeur, `Images` dans
    le jeu ([commande](TESTS.md#ligne)). Ils posent eux-mêmes la graine, les animaux, les caméras et la vitesse. Les chiffres s’ajoutent à
    `Saved/Automation/Telemetry/Performances.csv`.

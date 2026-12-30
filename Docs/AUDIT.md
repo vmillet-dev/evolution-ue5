@@ -16,7 +16,7 @@ L’analyse complète d’origine, avec ses extraits de code et ses calculs, se 
 
 | N° | En cause | Fait | Preuve |
 |---|---|---|---|
-| <a id="c1"></a>1 | Le jeu n’avait jamais été compilé ni empaqueté hors de l’éditeur. | **Corrigé.** Un constructeur réservé à l’éditeur et une densité de texture absente empêchaient le paquet. Cartes, langues, nom et version sont dans les réglages du projet. `eade2e5` | Paquets Development et Shipping, partie reprise au second lancement avec la même empreinte. [Limites](#limites) |
+| <a id="c1"></a>1 | Le jeu n’avait jamais été compilé ni empaqueté hors de l’éditeur. | **Corrigé.** Un constructeur réservé à l’éditeur et une densité de texture absente empêchaient le paquet. Cartes, langues, nom et version sont dans les réglages du projet. `eade2e5` | Deux paquets sans erreur ni avertissement. En Development, même empreinte à la reprise. Shipping joué au clavier : planète créée, fermée, reprise, 220 animaux à l’écran en partant et 220 dans le moment gardé. [Limites](#limites) |
 | <a id="c2"></a>2 | Les cartes du monde (`DA_Lenses`) étaient déchargées puis relues en pleine partie. | **Corrigé.** L’instance de jeu tient tous les assets par défaut et signale ceux qui manquent. `b4b57e1` | Après une collecte mémoire : 0 `DA_Lenses` avant, 1 après. |
 | <a id="c3"></a>3 | Un enregistrement refusé par le disque passait pour un succès. | **Corrigé**, puis le générateur a disparu avec le constat 4. `1fc484b` | Dossier interdit en écriture : échec, fichier nommé. |
 | <a id="c4"></a>4 | Une génération pouvait effacer les retouches faites dans l’éditeur. | **Corrigé.** Les assets sont la référence, 10 000 lignes de générateurs C++ n’existent plus. Le style reste applicable : une pièce porte un rôle, pas une couleur. `ee910a4` `a49d7a6` | 40 parcours d’interface et 276 images comparés avant et après. |
@@ -105,6 +105,7 @@ La [régulation thermique](MONDE.md#thermique) reste à trancher avant les organ
 
 ## Limites
 
-- Tout a été vérifié sur une seule machine (Windows 11, Ryzen 7 9800X3D, RTX 5070 Ti).
+- Tout a été vérifié sur une seule machine (Windows 11, Ryzen 7 9800X3D, RTX 5070 Ti). Les performances du jeu empaqueté n’ont pas été mesurées.
 - La manette a été éprouvée par des touches envoyées au jeu, sans manette en main.
 - Personne n’a encore joué une longue partie avec cette version. Les tests ne disent pas si elle plaît.
+- À chaque reprise, les conseils du début de partie se répètent, comme avant. Les options permettent de les couper.

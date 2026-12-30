@@ -61,7 +61,7 @@ utilisent pas encore tous pour décider.
 | Organisation du HUD | Vérifier les gestes avec des joueurs, les repères de temps, d’énergie, d’objectif et d’effectifs, la place du monde et les clics bloqués. L’ancien mode Disposition a été retiré. Confirmer le besoin de déplacer, redimensionner, épingler et réinitialiser les panneaux avant de le réintroduire. |
 | Animaux et animation | Poursuivre les modèles d’après les [planches](Docs/Art/CREATURES.md). Examiner en mouvement la montée le long du tronc, les passages entre branches, la marche, la reptation, le plané et la nage. Les images fixes ne suffisent pas. |
 | Préhension et sélection | Isoler l’apport du transport, du repas et de la lutte dans `FreeHands`. Revoir la griffe et le pouce sur les graines réservées. Expliquer la hausse des spéciations observée avec les extrémités, qui ne comptent pas dans la distance génétique. |
-| Vitesse | Cible de 144 images/s à 2 000 individus avec ×100 effectif. L’affichage la tient, la planète avance à environ ×65. Le [calcul sur un autre fil](Docs/PERFORMANCES.md#parallele) reste reporté sur décision du propriétaire. |
+| Vitesse | Cible de 144 images/s à 2 000 individus avec ×100 effectif. L’affichage la tient, la planète avance entre ×45 et ×65. Le [calcul sur un autre fil](Docs/PERFORMANCES.md#parallele) reste reporté sur décision du propriétaire. |
 | Manette | Menus et pages se parcourent à la manette, vérifiés par des touches envoyées au jeu. Les essayer manette en main. |
 
 <a id="decisions"></a>

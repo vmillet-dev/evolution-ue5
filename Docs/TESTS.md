@@ -8,7 +8,7 @@ Les tests du jeu sont des tests d’Unreal. Ils se trouvent, se lancent et s’e
 
 ## Lancer
 
-1. Ouvrir `evolution.uproject`, puis **Tools → Test Automation**. L’onglet **Automation** liste les tests.
+1. Ouvrir `evolution.uproject`, puis **Tools → Test Automation** (ou **Tools → Session Frontend**). L’onglet **Automation** liste les tests.
 2. Dans le menu des groupes, choisir **Evolution**. Seuls les tests du projet restent.
 3. Cocher une catégorie ou un test, puis **Start Tests**. Un clic sur une ligne donne son résultat.
 
