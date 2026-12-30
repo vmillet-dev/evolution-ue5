@@ -25,6 +25,22 @@ Un dossier s’appuie sur ceux placés avant lui dans ce tableau, jamais l’inv
 Exceptions limitées aux fichiers `.cpp` : `EvoSettings` charge les assets par défaut, un facteur du milieu lit la simulation
 et les pouvoirs écrivent dans le journal.
 
+<a id="etats"></a>
+
+## Où vit chaque état
+
+| État | Propriétaire | Durée |
+|---|---|---|
+| La planète, son vivant, son horloge, son hasard | `UEvoSimulation` | Une partie. Sauvegardé. |
+| Règles et contenus | Assets de `Content`, lus par `UEvoSimulationConfig` et ses voisins | Jamais modifiés par une partie. |
+| Réglages du joueur | `UEvoOptions` pour les valeurs, [`EvoOptionChoices`](../Source/evolution/Core/EvoOptionChoices.h) pour les réponses permises, `UEvoInputSettings` pour les touches | Toutes les parties. |
+| Où écrire tout cela | `FEvoProfile` : le joueur, ou un essai | Le processus. |
+| Multiplicateurs de la console (`evo.*`) | `FEvoLiveScales` | Lus une fois au début de chaque pas. Aucune règle n’interroge la console. |
+| Façon de lire les pages, en mots ou en chiffres | `UEvoReadingHabits` | Jusqu’à la fermeture du jeu. |
+| Repas d’un corps | `FEvoPhenotype::Meals`, clé `ComputeMealRules` | Tant qu’aucun réglage lu par `EvaluateFoodAccess` ne change. `Evolution.Rapide.Repas` essaie chacun d’eux et nomme celui qui manque à la clé. |
+
+Un état de plus reçoit un propriétaire de cette liste. Une variable statique n’en est pas un : elle passe d’une partie et d’un essai à l’autre.
+
 ## Simulation
 
 | Besoin | Point d’entrée | Invariant |
@@ -35,7 +51,7 @@ et les pouvoirs écrivent dans le journal.
 | Expérimenter | [`FEvoSimulationLab`](../Source/evolution/Simulation/EvoSimulationLab.h) | Actes que le jeu ne fait jamais, réservés aux essais. Absent de Shipping. |
 | Changer une règle animale | `EvoSimulationCreatures.cpp`, `UpdateCreatures`, `FLivingStep` | Placer la règle dans l’étape concernée, de `AgeCreature` à `SettleStep`. Les étapes suivantes voient déjà son effet. |
 | Déplacer un animal | `RelocateCreature`, `SetCreatureLayer`, `StartMove` | Maintenir les effectifs par case et couche. Ne jamais écrire directement dans `Layer`. |
-| Nourrir un animal | `Ecology/EvoFoodResource.h`, `EvaluateFoodAccess` | `GetMeals` mémorise les résultats. Tout nouveau réglage lu par le calcul d’accès doit compter dans `ComputeMealRules`. |
+| Nourrir un animal | `Ecology/EvoFoodResource.h`, `EvaluateFoodAccess` | `GetMeals` mémorise les résultats, voir [les états](#etats). `GetBite` dit ce qu’un corps prend d’un stock ; `EstimateIntake` la suit pas à pas pour l’estimation montrée au joueur. |
 | Agir sur le milieu | `Environment`, `EvoSimulationClimate.cpp`, `EvoSimulationFields.cpp`, `EvoSimulationLevers.cpp` | Distinguer état du monde, réglage persistant et perception. Un levier neutre doit laisser la trajectoire intacte. |
 | Relater un événement | `EvoSimulationEvents.cpp`, `FEvoLifeRegistry`, `Narrative` | Les observations, statistiques et rapports de sélection ne consomment aucun tirage de la simulation. Une simulation hors d’un monde n’annonce rien au joueur. Objectifs et directeur sont appelés par `OnStatisticsUpdated`, à pas fixes : ce qu’une partie raconte et récompense ne dépend ni de la vitesse, ni du nombre d’images. |
 

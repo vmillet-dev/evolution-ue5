@@ -55,7 +55,6 @@ public:
 	virtual FText GetPageName() const override;
 	EEvoAnimalTab GetTab() const { return Tab; }
 	void SetNumbers(bool bShown);
-	bool HasNumbers() const { return bNumbers; }
 	/** Relatives shown by the family tab, in order. */
 	const TArray<int32>& GetRelatives() const { return Relatives; }
 	/** Its photographs on the first tab, by number. */
@@ -177,8 +176,6 @@ private:
 
 	int32 Creature = INDEX_NONE;
 	EEvoAnimalTab Tab = EEvoAnimalTab::Life;
-	/** Kept from one sheet to the next, for the whole session. */
-	static bool bNumbers;
 
 	/** Measured once a second: the skills of its species. */
 	struct FSkill { FText Name; float Own = 0.f, Mean = 0.f, Most = 0.f; int32 Rank = 0; };

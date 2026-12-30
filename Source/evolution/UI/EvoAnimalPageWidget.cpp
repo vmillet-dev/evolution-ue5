@@ -52,8 +52,6 @@ void UEvoAnimalPageWidget::DeclareLayout(FEvoLayoutReader& Layout)
 	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, OriginBars), 3, OriginSlices);
 }
 
-bool UEvoAnimalPageWidget::bNumbers = false;
-
 using namespace EvoPageText;
 
 void UEvoAnimalPageWidget::NativeConstruct()
@@ -159,7 +157,7 @@ void UEvoAnimalPageWidget::ShowTab(EEvoAnimalTab InTab)
 
 void UEvoAnimalPageWidget::SetNumbers(bool bShown)
 {
-	bNumbers = bShown;
+	KeepNumbers(bShown);
 	ApplyTab();
 	RefreshNow();
 }

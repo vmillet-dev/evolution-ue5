@@ -45,7 +45,6 @@ public:
 
 	void SetFilter(EEvoTreeFilter InFilter);
 	void SetNumbers(bool bShown);
-	bool HasNumbers() const { return bNumbers; }
 	/** The next species picked in the tree takes the place of the first form; again: the first of the lineage comes back. */
 	UFUNCTION() void HandleOther();
 	const UEvoTreeOfLife* GetTree() const { return Tree; }
@@ -115,7 +114,6 @@ private:
 	bool bBirth = false;
 	bool bPicking = false;
 	EEvoTreeFilter Filter = EEvoTreeFilter::All;
-	static bool bNumbers;
 	TArray<FForm> Forms;
 	/** Which form stands in each of the three places (INDEX_NONE: nobody), and the scale they share. */
 	int32 Spots[3] = { INDEX_NONE, INDEX_NONE, INDEX_NONE };

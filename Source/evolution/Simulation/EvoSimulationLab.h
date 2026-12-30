@@ -75,6 +75,8 @@ public:
 
 	/** Whether an animal digests a food well enough to eat it. */
 	bool GetFoodDigestion(const FEvoCreature& C, int32 FoodIndex, float& OutScale, float& OutDigestion) const { return S.GetFoodDigestion(C.Phenotype, C.Archetype, FoodIndex, OutScale, OutDigestion); }
+	/** What an animal gets out of each food, as its next decision will read it: worked out before, or now if a rule has changed since. */
+	TConstArrayView<FEvoMeal> GetMeals(int32 CreatureId) { FEvoCreature* C = Find(CreatureId); return C ? MakeArrayView(S.GetMeals(*C), S.GetNumFoods()) : TConstArrayView<FEvoMeal>(); }
 	bool CanLandGlide(const FEvoCreature& C, int32 Target, uint8 TargetLayer) const { return S.CanLandGlide(C, Target, TargetLayer); }
 
 private:

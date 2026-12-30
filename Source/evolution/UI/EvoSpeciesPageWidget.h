@@ -37,7 +37,6 @@ public:
 	virtual bool GoBack() override;
 
 	void SetNumbers(bool bShown);
-	bool HasNumbers() const { return bNumbers; }
 	/** Remarkable animals on the page, by the number of the animal. */
 	const TArray<int32>& GetHeroes() const { return Heroes; }
 
@@ -110,8 +109,6 @@ private:
 	void StopNaming();
 
 	int32 Species = INDEX_NONE;
-	/** Kept from one page to the next, for the whole session. */
-	static bool bNumbers;
 	int32 CurveGene = 0;
 	/** Read again once a second: what needs every animal of the species. */
 	double Clock = 0.;

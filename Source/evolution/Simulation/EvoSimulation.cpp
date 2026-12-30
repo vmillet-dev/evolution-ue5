@@ -377,6 +377,7 @@ void UEvoSimulation::Step()
 	const float Dt = GetStepDuration();
 	EVO_STEP_SYSTEM(Total);
 	if (StepProfile) { StepProfile->Population.Add(Creatures.Num()); }
+	LiveScales = FEvoLiveScales::Read();
 
 	SimTime += Dt;
 	++StepCount;

@@ -45,8 +45,6 @@ void UEvoSpeciesPageWidget::DeclareLayout(FEvoLayoutReader& Layout)
 	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, HeroList), 6, HeroRows);
 }
 
-bool UEvoSpeciesPageWidget::bNumbers = false;
-
 using namespace EvoPageText;
 
 static FText Pair(const FText& Label, const FText& Value) { return FText::Format(LOCTEXT("Pair", "{0}: {1}"), Label, Value); }
@@ -86,7 +84,7 @@ void UEvoSpeciesPageWidget::Show(int32 SpeciesId)
 
 void UEvoSpeciesPageWidget::SetNumbers(bool bShown)
 {
-	bNumbers = bShown;
+	KeepNumbers(bShown);
 	Clock = 0.;
 	RefreshNow();
 }

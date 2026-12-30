@@ -5,6 +5,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Components/TextBlock.h"
+#include "Core/EvoSettings.h"
+#include "Game/EvoGameInstance.h"
 #include "Game/EvoPlayerController.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Narrative/EvoNames.h"
@@ -118,6 +120,25 @@ void FEvoScreenPageSpec::Define()
 			Hud.GetPages()->Make<UEvoAnimalPageWidget>()->SetNumbers(false);
 		});
 		ExpectUntouched();
+	});
+
+	It(TEXT("Une fiche lue en chiffres le reste d'une planète à l'autre, jusqu'à la fermeture du jeu"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		auto Open = []()
+		{
+			FEvoScreen::GetHUD()->ShowAnimal(FEvoScreen::GetSimulation()->GetCreatures()[0].Id);
+			return FEvoScreen::GetHUD()->GetPages()->Find<UEvoAnimalPageWidget>();
+		};
+		TestFalse(TEXT("La première fiche s'ouvre en mots"), FEvoScreen::InGame([&Open]() { return Open()->HasNumbers(); }));
+		Screen->Click(TEXT("WBP_AnimalPage/NumbersButton"));
+		Screen->Expect(TEXT("Un clic montre les chiffres"), []() { return FEvoScreen::GetHUD()->GetPages()->Find<UEvoAnimalPageWidget>()->HasNumbers(); });
+		FEvoScreen::InGame([]() { FEvoGameSetup Setup; Setup.Seed = 5; FEvoScreen::GetGame()->StartGame(UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous(), Setup); });
+		if (!Screen->ExpectPlanet()) { return; }
+		TestTrue(TEXT("Sur une autre planète, la fiche s'ouvre en chiffres"), FEvoScreen::InGame([&Open]() { return Open()->HasNumbers(); }));
+		TestFalse(TEXT("La page d'une espèce, elle, s'ouvre en mots"), FEvoScreen::InGame([]() { FEvoScreen::GetHUD()->ShowSpecies(0); return FEvoScreen::GetHUD()->GetPages()->Find<UEvoSpeciesPageWidget>()->HasNumbers(); }));
+		Screen->Quit();
+		if (!Screen->OpenPlanet(8919)) { return; }
+		TestFalse(TEXT("Au lancement suivant, de nouveau en mots"), FEvoScreen::InGame([&Open]() { return Open()->HasNumbers(); }));
 	});
 
 	It(TEXT("La page d'une espèce compte ses vivants et raconte toute sa durée, et son nom se change au clavier"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

@@ -263,7 +263,7 @@ void UEvoSimulation::UpdateFactors(float Dt)
 void UEvoSimulation::UpdatePlants(float Dt)
 {
 	const int32 N = Grid->Num();
-	const float GrowthScale = EvoCVars::PlantGrowthScale.GetValueOnGameThread();
+	const float GrowthScale = LiveScales.PlantGrowth;
 	const float GrowthRate = Config->PlantGrowthRate * GrowthScale;
 	const float SeedRate = Config->PlantSeedRate * GrowthScale;
 	const float SpreadRate = Config->PlantSpreadRate;
@@ -324,7 +324,7 @@ void UEvoSimulation::UpdatePlants(float Dt)
 void UEvoSimulation::UpdateTrees(float Dt)
 {
 	// Trees grow slowly towards what the climate allows and die back faster; their fruit grows back.
-	const float GrowthScale = EvoCVars::PlantGrowthScale.GetValueOnGameThread();
+	const float GrowthScale = LiveScales.PlantGrowth;
 	const float FruitStep = FMath::Min(1.f, Config->FruitGrowthRate * GrowthScale * Dt);
 	for (int32 Cell = 0; Cell < Grid->Num(); ++Cell)
 	{

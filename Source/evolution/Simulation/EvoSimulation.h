@@ -6,6 +6,7 @@
 #include "UObject/Object.h"
 #include "Core/EvoTypes.h"
 #include "Simulation/EvoSimulationDiagnostics.h"
+#include "Simulation/EvoSimulationCVars.h"
 #include "Simulation/EvoChronicleTypes.h"
 #include "Simulation/EvoCreatureTypes.h"
 #include "Simulation/EvoEventTypes.h"
@@ -988,6 +989,8 @@ private:
 	/** Fingerprint of every setting GetMeals depends on, taken at the start of each step: settings may change during a game. */
 	uint32 ComputeMealRules() const;
 	uint32 MealRules = 1;
+	/** As they were at the start of the step. */
+	FEvoLiveScales LiveScales;
 	/** Environment and heat of every animal where it stands at the start of the step, worked out in parallel. */
 	struct FPrepared
 	{

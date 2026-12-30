@@ -155,7 +155,7 @@ float UEvoSimulation::EstimateIntake(const FEvoPhenotype& P, int32 ArchetypeInde
 	for (const FChoice& One : Choices)
 	{
 		const float Value = T.PlantEnergyValue * One.Meal.DietScale * Foods[One.Food]->EnergyValue * One.Meal.Digestion;
-		const float Effort = One.Meal.Handling * P.BaseBurn * EvoCVars::MetabolismScale.GetValueOnGameThread() * Dt;
+		const float Effort = One.Meal.Handling * P.BaseBurn * LiveScales.Metabolism * Dt;
 		const float Most = P.EatRate * One.Meal.RateScale * Activity * Dt;
 		for (float Stock = GetFoodStock(One.Food)[Cell]; Left > 0 && Stock > One.Meal.Floor; --Left)
 		{
@@ -188,7 +188,7 @@ FEvoHabitatPerformance UEvoSimulation::EvaluatePerformance(const FEvoPhenotype& 
 	Out.bWalkable = IsWalkable(Cell);
 	Out.FoodIntake = EstimateIntake(P, ArchetypeIndex, Cell, Layer, Heat.Activity);
 	const FEvoHabitat* Home = Habitat(Layer);
-	Out.EnergyBurn = (P.BaseBurn * (Home ? Home->BurnScale : 1.f) + Environment.EnvironmentBurn + Heat.Upkeep) * EvoCVars::MetabolismScale.GetValueOnGameThread();
+	Out.EnergyBurn = (P.BaseBurn * (Home ? Home->BurnScale : 1.f) + Environment.EnvironmentBurn + Heat.Upkeep) * LiveScales.Metabolism;
 	Out.EnergyBalance = Out.FoodIntake - Out.EnergyBurn;
 	Out.HealthDamage = Environment.Damage;
 	Out.WorstCause = Environment.WorstCause;
@@ -823,7 +823,7 @@ FORCEINLINE void UEvoSimulation::SettleStep(const FLivingStep& Step)
 
 void UEvoSimulation::UpdateCreatures(float Dt)
 {
-	const float BurnScale = EvoCVars::MetabolismScale.GetValueOnGameThread();
+	const float BurnScale = LiveScales.Metabolism;
 	const int32 NumAtStart = Creatures.Num();
 	const bool bPrepared = PreparedStep == StepCount && Prepared.Num() >= NumAtStart;
 	MealRules = ComputeMealRules();

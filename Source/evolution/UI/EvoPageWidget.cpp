@@ -4,6 +4,7 @@
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoPagesWidget.h"
+#include "UI/EvoReadingHabits.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoPlayerController.h"
 #include "Core/EvoInputSettings.h"
@@ -14,6 +15,22 @@
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
 #include "Framework/Application/SlateApplication.h"
+
+void UEvoPageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	const UEvoReadingHabits* Habits = UEvoReadingHabits::Get(*this);
+	bNumbers = Habits && Habits->ReadsNumbers(*this);
+}
+
+void UEvoPageWidget::KeepNumbers(bool bInNumbers)
+{
+	bNumbers = bInNumbers;
+	if (UEvoReadingHabits* Habits = UEvoReadingHabits::Get(*this))
+	{
+		Habits->KeepNumbers(*this, bNumbers);
+	}
+}
 
 void UEvoPageWidget::NativeConstruct()
 {

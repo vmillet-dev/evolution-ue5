@@ -85,7 +85,7 @@ void UEvoSimulation::TryReproduce(int32 ParentIndex)
 	// Islands: parents born on different land masses (one crossed the sea or a new land bridge).
 	const bool bIslandMating = Mate && Parent.Ecology.BirthLand != INDEX_NONE && Mate->Ecology.BirthLand != INDEX_NONE && Parent.Ecology.BirthLand != Mate->Ecology.BirthLand;
 	TArray<float, TInlineAllocator<4>> MutationDistances;
-	const float MutationScale = EvoCVars::MutationScale.GetValueOnGameThread() * (1.f + (MutationBoost.IsValidIndex(Parent.Cell) ? MutationBoost[Parent.Cell] : 0.f));
+	const float MutationScale = LiveScales.Mutation * (1.f + (MutationBoost.IsValidIndex(Parent.Cell) ? MutationBoost[Parent.Cell] : 0.f));
 
 	// Litter: more offspring share a slightly bigger budget, each starts weaker (r / K trade-off). Birth cost grows slower than body mass: small species do
 	// not get offspring for free.

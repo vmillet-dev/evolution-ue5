@@ -34,8 +34,6 @@ void UEvoLineagePageWidget::DeclareLayout(FEvoLayoutReader& Layout)
 	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, FormPart), 3, Figures);
 }
 
-bool UEvoLineagePageWidget::bNumbers = false;
-
 using namespace EvoPageText;
 
 static int32 CountAlive(const UEvoLineagePageWidget& Page, int32 SpeciesId)
@@ -157,7 +155,7 @@ void UEvoLineagePageWidget::SetFilter(EEvoTreeFilter InFilter)
 
 void UEvoLineagePageWidget::SetNumbers(bool bShown)
 {
-	bNumbers = bShown;
+	KeepNumbers(bShown);
 	FormClock = 0.;
 	RefreshNow();
 }

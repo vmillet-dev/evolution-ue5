@@ -44,12 +44,17 @@ public:
 	/** Escape, before the page itself closes: true when something in it was closed instead. */
 	virtual bool GoBack() { return false; }
 
+	/** Read in numbers rather than in words, by the pages that offer both: kept from one planet to the next (UEvoReadingHabits). */
+	bool HasNumbers() const { return bNumbers; }
+
 	/** Opened or closed. */
 	UPROPERTY(BlueprintAssignable, Category = "Page")
 	FEvoPageChanged OnChanged;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
+	void KeepNumbers(bool bInNumbers);
 	virtual FReply NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
 	virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
 	/** Before the game: no planet is played, nobody else hears Escape. */
@@ -74,4 +79,8 @@ private:
 	UFUNCTION() void HandleClose();
 	UFUNCTION() void HandleBack();
 	bool bOpen = false;
+
+protected:
+	/** See HasNumbers. */
+	bool bNumbers = false;
 };

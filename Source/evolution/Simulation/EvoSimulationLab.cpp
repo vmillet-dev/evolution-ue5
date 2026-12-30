@@ -163,6 +163,7 @@ void FEvoSimulationLab::StepCreatures(int32 Steps)
 	{
 		S.SimTime += Dt;
 		++S.StepCount;
+		S.LiveScales = FEvoLiveScales::Read();
 		S.UpdateFieldsBeforeDecisions(Dt);
 		S.UpdateCreatures(Dt);
 		S.RemoveDeadCreatures();
