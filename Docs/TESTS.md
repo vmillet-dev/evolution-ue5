@@ -15,8 +15,13 @@ Les tests du jeu sont des tests d’Unreal. Ils se trouvent, se lancent et s’e
 `Evolution.Interface` ouvre une vraie fenêtre de jeu et y promène la souris : ne toucher ni la souris ni le clavier pendant ce temps.
 Pour continuer à travailler à côté, les lancer [sans fenêtre](#ligne).
 
-**Les parties du joueur sont à l’abri.** Un test natif joue avec un profil à lui, effacé à la fin : il ne lit ni n’écrit les planètes, les
-records, les photos, les options ou les touches de la personne qui le lance. Un test de carte n’enregistre rien.
+**Les parties du joueur sont à l’abri.** Un test natif joue avec un profil à lui (`FEvoTestProfile`), effacé à la fin. Planètes, records,
+modèles, photos, options et touches ont leur propre place, et l’éditeur retrouve ensuite ses réglages, même après un échec. Un test de carte
+n’enregistre rien. Seule la [mesure des images](#ligne) joue dans une partie déjà ouverte : elle refuse de commencer ailleurs que dans un
+espace vide.
+
+L’éditeur réécrit `GameUserSettings.ini` à chaque démarrage, avec les valeurs qu’il vient d’y lire. Une date récente ne dit donc pas
+qu’un test y a touché.
 
 <a id="choisir"></a>
 
@@ -76,7 +81,8 @@ Choisir la forme la plus simple qui montre la règle.
 | Ce que le jeu offre aux Blueprints | Test fonctionnel dans une carte de `Content/Tests` | `BP_Test_BlueprintPower` |
 
 - **Une partie sans écran.** `FEvoTestProfile` donne le profil, `FEvoTestGame` la partie : ouvrir une planète, avancer d’une image, jouer
-  des minutes, quitter, reprendre. [EvoTestGame.h](../Source/evolution/Tests/EvoTestGame.h) décrit chaque geste.
+  des minutes, quitter, reprendre. [EvoTestGame.h](../Source/evolution/Tests/EvoTestGame.h) décrit chaque geste. Ouvrir le profil d’abord :
+  les services choisissent leurs dossiers au démarrage de la partie. Deux parties dans le même profil sont deux lancements du même joueur.
 - **Une partie à l’écran.** [`FEvoScreen`](../Source/evolutionEditor/Private/Tests/EvoScreen.h) joue dans l’éditeur avec l’Automation
   Driver d’Epic. Un écran se nomme comme dans le Designer : `WBP_PauseMenu/OptionsButton`. Attendre un état avec `Expect`, jamais une durée.
 - **Une carte.** Dupliquer `L_Test_BlueprintPower` et son test. `BP_TestGameMode` ouvre une vraie partie et n’enregistre rien. L’étiquette
@@ -156,11 +162,15 @@ Pour une machine d’intégration, la même suite et le même rapport, sans fen�
 `Saved/Automation/Rapport/index.html` se lit dans un navigateur. Avec `-nullrhi`, les tests à l’écran sont laissés de côté. Pour les jouer,
 remplacer cette option par `-RenderOffscreen` : aucune fenêtre ne s’ouvre, et ils ne voient ni votre souris ni votre clavier. Pour les tests longs, écrire `Automation SetFilter All;RunTests Evolution.Regression;Quit`.
 
-`Evolution.Performances.Images` mesure le jeu, pas l’éditeur :
+`Evolution.Performances.Images` mesure le jeu, pas l’éditeur, et y joue une vraie partie. `-UserDir` lui donne un espace à lui dès le
+démarrage. Sans cette option, ou si le dossier contient déjà une partie, le test échoue avant de jouer :
 
 ```powershell
-& "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe" "$PWD\evolution.uproject" -game -windowed -ResX=1600 -ResY=900 -ExecCmds="Automation RunTests Evolution.Performances.Images;Quit" -ReportExportPath="$PWD\Saved\Automation\Rapport" -TestExit="Automation Test Queue Empty"
+$espace = Join-Path $env:TEMP "evolution-mesure"; Remove-Item $espace -Recurse -Force -ErrorAction SilentlyContinue
+& "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe" "$PWD\evolution.uproject" -game -windowed -ResX=1600 -ResY=900 -UserDir="$espace" -ExecCmds="Automation RunTests Evolution.Performances.Images;Quit" -ReportExportPath="$PWD\Saved\Automation\Rapport" -TestExit="Automation Test Queue Empty"
 ```
+
+Les chiffres partent alors dans `$espace\Saved\Automation\Telemetry`.
 
 Documentation d’Epic : [exécuter des tests](https://dev.epicgames.com/documentation/en-us/unreal-engine/run-automation-tests-in-unreal-engine) ·
 [Automation Spec](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-spec-in-unreal-engine) ·

@@ -1,7 +1,6 @@
 // Evolution — whose data this process works on.
 
 #include "Core/EvoProfile.h"
-#include "HAL/FileManager.h"
 #include "Misc/Paths.h"
 
 namespace
@@ -13,37 +12,20 @@ namespace
 	}
 }
 
-const FString& FEvoProfile::GetName() { return CurrentName(); }
-
-FString FEvoProfile::GetFolder(const TCHAR* Kind) { return FPaths::ProjectSavedDir() / TEXT("SaveGames") / GetName() + Kind; }
-
-/** A name too short to be one of ours removes nothing either. */
-static bool MayRemove() { return FEvoProfile::GetName().Len() >= 8; }
-
-void FEvoProfile::Forget()
+const FString& FEvoProfile::GetName()
 {
-	if (!MayRemove()) { return; }
-	IFileManager& Files = IFileManager::Get();
-	const FString Saves = FPaths::ProjectSavedDir() / TEXT("SaveGames");
-	TArray<FString> Found;
-	Files.FindFiles(Found, *(Saves / GetName() + TEXT("*")), true, true);
-	for (const FString& One : Found)
-	{
-		const FString Path = Saves / One;
-		if (Files.DirectoryExists(*Path)) { Files.DeleteDirectory(*Path, false, true); } else { Files.Delete(*Path); }
-	}
+	return CurrentName();
 }
 
-FEvoProfile::FScope::FScope(const FString& Name)
-	: Before(CurrentName())
+FString FEvoProfile::GetFolder(const TCHAR* Kind)
 {
-	check(Name.Len() >= 8);
+	return FPaths::ProjectSavedDir() / TEXT("SaveGames") / GetName() + Kind;
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+void FEvoProfile::SetName(const FString& Name)
+{
+	check(IsInGameThread());
 	CurrentName() = Name;
-	Forget();
 }
-
-FEvoProfile::FScope::~FScope()
-{
-	Forget();
-	CurrentName() = Before;
-}
+#endif

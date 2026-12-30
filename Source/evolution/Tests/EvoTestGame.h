@@ -6,8 +6,8 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "Core/EvoProfile.h"
 #include "Misc/AutomationTest.h"
+#include "Tests/EvoTestProfile.h"
 
 class UEvoGameInstance;
 class UEvoLevelDefinition;
@@ -35,12 +35,6 @@ namespace EvoTest
 	inline const TCHAR* Sandbox = TEXT("DA_Level_Prototype");
 	inline const TCHAR* Glaciation = TEXT("DA_Challenge_Glaciation");
 }
-
-/** A profile with a name of its own, forgotten with all its files at the end of the test. */
-struct FEvoTestProfile : FEvoProfile::FScope
-{
-	FEvoTestProfile();
-};
 
 /**
  * What the game mode puts together when a planet opens, without a map, a screen nor a player. Needs a FEvoTestProfile around it. Two games one after the

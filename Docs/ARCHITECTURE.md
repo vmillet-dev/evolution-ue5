@@ -82,7 +82,8 @@ et n’envoyer que les changements. Les effets visuels lisent les actions de la 
 - `UEvoPlanetPreview` produit les aperçus. `AEvoMenuGameMode` pilote le décor du menu.
   Un décor ne doit ni progresser, ni écrire des records, ni remplacer une sauvegarde. Séparer les records de défis des parties libres.
 - `UEvoSaveSubsystem::SaveBefore` garde l’état précédent. `StartSwap` et `FinishSwap` encadrent l’échange.
-- `FEvoProfile` donne leur place à toutes les données gardées. Le joueur n’a pas de nom ; un [test](TESTS.md#creer) reçoit un profil à lui, effacé à la fin.
+- `FEvoProfile` donne leur place à toutes les données gardées. Le joueur n’a pas de nom ; un [test](TESTS.md#creer) reçoit un profil à lui
+  (`FEvoTestProfile`), options et touches comprises, effacé à la fin.
 
 <a id="musee"></a>
 
@@ -118,7 +119,7 @@ des découvertes ont des durées de vie différentes. Une suppression de planèt
 | Pages | `UEvoPagesWidget` ouvre une page à la fois, la construit à sa première ouverture et garde le chemin du retour. Échap ou `BackButton` revient d’un niveau. `CloseButton` retourne au monde. |
 | Clavier et manette | `UEvoScreenWidget`, base des menus et des pages : première pièce, déplacements bornés à l’écran, retour à la pièce d’où l’on vient. Le reste est la navigation de Slate. La planète se joue à la souris et au clavier ; une flèche donne les touches à la page ouverte. Common UI n’apporterait rien de plus à une seule couche de pages et un seul joueur : le reconsidérer pour une version console. |
 | Saisie | `IMC_Planet` donne les touches du premier jour. `UEvoInputSettings` garde celles que le joueur change (Enhanced Input, `EvolutionKeys.sav`). Dans un texte, `UEvoInputSettings::Word` donne la touche du joueur : ne jamais l’écrire en dur. La vraie pause laisse passer `IA_Cancel`. Espace arrête uniquement la simulation. |
-| Options | `UEvoOptions` est le `UGameUserSettings` du projet. La fenêtre, les images par seconde et la qualité sont celles du moteur, le reste s’y ajoute. Un test garde les valeurs du premier jour et n’écrit rien. |
+| Options | `UEvoOptions` est le `UGameUserSettings` du projet. La fenêtre, les images par seconde et la qualité sont celles du moteur, le reste s’y ajoute. Un changement de format du moteur ne remet à zéro que sa part. |
 | Outils | `UEvoToolTrayWidget` lit `Shelf` et `Order`. `UEvoPowerAction::GetSettings` expose les réglages. `DescribeStakes` explique les conséquences. `UEvoAimWidget` projette via `FEvoProjector`. |
 | Animaux et lieux | `UEvoCensusSubsystem` fournit les nombres. `EvoTell` décrit les lieux sans montrer de numéro de case. `EvoTraitWords` traduit chaque nouveau caractère. `EvoNames` ne doit pas consommer le hasard de la simulation. |
 | Portraits et cartes | `UEvoPortraitSubsystem` photographie dans une scène d’aperçu. Renouveler les demandes d’image à chaque actualisation. `FEvoGlobePainter` peint la carte de `UEvoMiniPlanetWidget`. Pour les sommets Slate, utiliser `GenericWhiteBox` et `ToFColor(true)`. |

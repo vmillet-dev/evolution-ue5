@@ -12,7 +12,6 @@
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Editor.h"
 #include "Engine/GameViewportClient.h"
-#include "Engine/UserInterfaceSettings.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "Game/EvoGameInstance.h"
@@ -22,7 +21,6 @@
 #include "IAutomationDriver.h"
 #include "IAutomationDriverModule.h"
 #include "IDriverSequence.h"
-#include "Misc/Guid.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Planet/EvoPlanet.h"
 #include "PlayInEditorDataTypes.h"
@@ -47,9 +45,7 @@ bool FEvoScreen::Start(const TCHAR* Map, FIntPoint Size)
 		{
 			// No font of the game or of the engine holds the thin space of French numbers: it is drawn as a space, and the engine sometimes says so.
 			Test.AddExpectedMessage(TEXT("codepoint U\\+202f"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
-			Quality = Scalability::GetQualityLevels();
-			InterfaceScale = GetDefault<UUserInterfaceSettings>()->ApplicationScale;
-			Profile = MakeUnique<FEvoProfile::FScope>(TEXT("EvoTest_") + FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(12) + TEXT("_"));
+			Profile = MakeUnique<FEvoTestProfile>();
 			// The messages of the editor (shaders being compiled) rise over the corner of the game.
 			FSlateNotificationManager::Get().SetAllowNotifications(false);
 			IAutomationDriverModule::Get().Enable();
@@ -134,8 +130,6 @@ void FEvoScreen::Close()
 		IAutomationDriverModule::Get().Disable();
 		FSlateNotificationManager::Get().SetAllowNotifications(true);
 		Profile.Reset();
-		Scalability::SetQualityLevels(Quality);
-		GetMutableDefault<UUserInterfaceSettings>()->ApplicationScale = InterfaceScale;
 	});
 }
 

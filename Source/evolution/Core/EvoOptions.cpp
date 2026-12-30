@@ -9,6 +9,12 @@
 #include "Misc/App.h"
 #include "Misc/ConfigCacheIni.h"
 
+/** Where this profile keeps its options: the file of the engine for the player, one of its own for anybody else. */
+static FString GetOptionsFile()
+{
+	return FEvoProfile::IsPlayer() ? GGameUserSettingsIni : FEvoProfile::GetFolder(TEXT("Options.ini"));
+}
+
 UEvoOptions& UEvoOptions::Get()
 {
 	UEvoOptions* Mine = GEngine ? Cast<UEvoOptions>(GEngine->GetGameUserSettings()) : nullptr;
@@ -31,42 +37,95 @@ void UEvoOptions::SetToDefaults()
 
 void UEvoOptions::LoadSettings(bool bForceReload)
 {
-	const TCHAR* EnginePart = TEXT("/Script/Engine.GameUserSettings");
+	const TCHAR* const EnginePart = TEXT("/Script/Engine.GameUserSettings");
+	const FString File = GetOptionsFile();
 	const bool bPlayer = FEvoProfile::IsPlayer();
-	Super::LoadSettings(bForceReload);
-	// The engine writes its settings each time a game closes: a run that is not the player's leaves the file alone.
-	if (FConfigFile* File = GConfig ? GConfig->FindConfigFile(GGameUserSettingsIni) : nullptr) { File->NoSave = !bPlayer; }
-	if (!bPlayer)
+	if (bPlayer)
 	{
-		Kept = FEvoOptionValues();
-		SetFrameRateLimit(0.f);
-		PaintQuality(EEvoQuality::Beautiful);
-		return;
+		Super::LoadSettings(bForceReload);
 	}
-	if (bEngineAdopted) { return; }
-	bEngineAdopted = true;
-	if (GConfig && GConfig->DoesSectionExist(EnginePart, GGameUserSettingsIni)) { LoadConfig(UGameUserSettings::StaticClass(), *GGameUserSettingsIni); }
-	else { PaintQuality(EEvoQuality::Beautiful); }
+	else
+	{
+		// The engine reads and writes the file of the player only. This object served the player until now: nothing of theirs stays in it.
+		SetToDefaults();
+		bEngineAdopted = false;
+		LoadConfig(GetClass(), *File);
+	}
+	if (!bEngineAdopted)
+	{
+		bEngineAdopted = true;
+		if (GConfig && GConfig->DoesSectionExist(EnginePart, File))
+		{
+			LoadConfig(UGameUserSettings::StaticClass(), *File);
+		}
+		else
+		{
+			PaintQuality(EEvoQuality::Beautiful);
+		}
+	}
+	if (!bPlayer && GConfig)
+	{
+		// Read again from the disk at the next launch, as a player's would be.
+		GConfig->UnloadFile(File);
+	}
 }
 
-void UEvoOptions::SaveSettings() { if (FEvoProfile::IsPlayer()) { Super::SaveSettings(); } }
+void UEvoOptions::SaveSettings()
+{
+	if (FEvoProfile::IsPlayer())
+	{
+		Super::SaveSettings();
+		return;
+	}
+	// Not into the defaults of the class: the whole process shares them.
+	SaveConfig(CPF_Config, *GetOptionsFile(), GConfig, false);
+}
+
+void UEvoOptions::ValidateSettings()
+{
+	if (!IsVersionValid())
+	{
+		// Perhaps never read yet.
+		LoadSettings(true);
+	}
+	if (!IsVersionValid())
+	{
+		Super::SetToDefaults();
+		PaintQuality(EEvoQuality::Beautiful);
+		UpdateVersion();
+	}
+	Super::ValidateSettings();
+}
 
 void UEvoOptions::ApplyNonResolutionSettings()
 {
 	Super::ApplyNonResolutionSettings();
 	GetMutableDefault<UUserInterfaceSettings>()->ApplicationScale = FMath::Clamp(Kept.InterfaceScale, 80, 120) / 100.f;
 	// How many pixels are drawn follows the size of the screen (0: the rule of the engine, which then sharpens the image over the frames); the light quality draws half as many.
-	auto Tell = [](const TCHAR* Name, float Value, EConsoleVariableFlags By) { if (IConsoleVariable* One = IConsoleManager::Get().FindConsoleVariable(Name)) { One->Set(Value, By); } };
-	Tell(TEXT("r.ScreenPercentage"), 0.f, ECVF_SetByScalability);
-	Tell(TEXT("r.ScreenPercentage.Auto.PixelCountMultiplier"), GetQuality() == EEvoQuality::Light ? 0.5f : 1.f, ECVF_SetByGameSetting);
+	static IConsoleVariable* const Percentage = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
+	static IConsoleVariable* const PixelShare = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage.Auto.PixelCountMultiplier"));
+	if (Percentage)
+	{
+		Percentage->Set(0.f, ECVF_SetByScalability);
+	}
+	if (PixelShare)
+	{
+		PixelShare->Set(GetQuality() == EEvoQuality::Light ? 0.5f : 1.f, ECVF_SetByGameSetting);
+	}
+}
+
+void UEvoOptions::Reapply()
+{
+	++Serial;
+	ApplyNonResolutionSettings();
+	OnChanged.Broadcast();
 }
 
 void UEvoOptions::Settle()
 {
-	++Serial;
-	ApplyNonResolutionSettings();
+	// Applied first: the engine writes down the levels in force.
+	Reapply();
 	SaveSettings();
-	OnChanged.Broadcast();
 }
 
 void UEvoOptions::Change(TFunctionRef<void(FEvoOptionValues&)> How)

@@ -196,17 +196,19 @@ namespace
 		{ TEXT("Orbite x1"), 2.2f, 20.f, 40.f, EEvoTimeSpeed::Normal }, { TEXT("Mi-hauteur x1"), 0.6f, 20.f, 40.f, EEvoTimeSpeed::Normal }, { TEXT("Sol x1"), 0.06f, 10.f, -150.f, EEvoTimeSpeed::Normal },
 		{ TEXT("Orbite x100"), 2.2f, 20.f, 40.f, EEvoTimeSpeed::VeryFast }, { TEXT("Mi-hauteur x100"), 0.6f, 20.f, 40.f, EEvoTimeSpeed::VeryFast }, { TEXT("Sol x100"), 0.06f, 10.f, -150.f, EEvoTimeSpeed::VeryFast } };
 
-	/** One planet of two thousand animals, looked at from each view in turn. Asked at each frame until it says it is over. */
+	/**
+	 * One planet of two thousand animals, looked at from each view in turn. Asked at each frame until it says it is over. It plays as the player of a space
+	 * that belongs to nobody (EvoTest::FindExposedData): the game is already open, a test profile would come too late.
+	 */
 	struct FEvoShooting
 	{
 		static constexpr float WarmUp = 3.f, Length = 4.f;
 
 		FAutomationTestBase& Test;
 		UEvoGameInstance& Game;
-		FEvoTestProfile Profile;
+		const FEvoApplicationState StateBefore;
 		FFertileGround Ground;
 		TSharedRef<FEvoFrames> Frames = MakeShared<FEvoFrames>();
-		float LimitBefore = GEngine->GetMaxFPS();
 		const double Opened = FPlatformTime::Seconds();
 		bool bReady = false, bCounting = false;
 		int32 View = 0, Steps = 0;
@@ -217,6 +219,14 @@ namespace
 
 		FEvoShooting(FAutomationTestBase& InTest, UEvoGameInstance& InGame) : Test(InTest), Game(InGame)
 		{
+			// The options of the first day, whoever played before in this process, and as many images as the machine can draw.
+			UEvoOptions& Options = UEvoOptions::Get();
+			Options.SetToDefaults();
+			Options.SetFrames(0);
+			Options.Change([](FEvoOptionValues& Values) { Values.bStopTime = false; });
+			// No landmark is written in the middle of a measure.
+			Game.GetSubsystem<UEvoPlanetSubsystem>()->bLandmarks = false;
+
 			FEvoGameSetup Setup;
 			Setup.Seed = MeasuredSeed;
 			Setup.bFreeEvolution = true;
@@ -225,7 +235,8 @@ namespace
 		~FEvoShooting()
 		{
 			GEngine->RemovePerformanceDataConsumer(Frames);
-			GEngine->SetMaxFPS(LimitBefore);
+			Game.GetSubsystem<UEvoPlanetSubsystem>()->bLandmarks = true;
+			StateBefore.Restore();
 			Game.ReturnToMainMenu();
 		}
 
@@ -245,8 +256,6 @@ namespace
 			if (!bReady)
 			{
 				bReady = true;
-				GEngine->SetMaxFPS(0.f);
-				UEvoOptions::Get().Change([](FEvoOptionValues& Values) { Values.bStopTime = false; });
 				Time.SetTimeSpeed(EEvoTimeSpeed::Paused);
 				Sim->RunFor(60.f * MeasuredMinutes);
 				Point(*Player, Time, *Sim);
@@ -313,7 +322,7 @@ namespace
 	};
 }
 
-/** Needs the game and its window: "-game" on the command line, or Play > Standalone Game then its session in the panel of the tests. */
+/** Needs the game and its window, on a space of its own: "-game -UserDir=<empty folder>" on the command line (Docs/TESTS.md#ligne). Anywhere else it refuses to start. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoFrameTest, "Evolution.Performances.Images", MeasureFlags | EAutomationTestFlags::NonNullRHI)
 
 bool FEvoFrameTest::RunTest(const FString&)
@@ -321,6 +330,13 @@ bool FEvoFrameTest::RunTest(const FString&)
 	UWorld* World = AutomationCommon::GetAnyGameWorld();
 	UEvoGameInstance* Game = World ? World->GetGameInstance<UEvoGameInstance>() : nullptr;
 	if (!TestNotNull(TEXT("La partie ouverte"), Game)) { return false; }
+	// Before anything is played, changed or written.
+	const FString Exposed = EvoTest::FindExposedData(*Game);
+	if (!Exposed.IsEmpty())
+	{
+		AddError(FString::Printf(TEXT("La mesure ne commence pas : %s"), *Exposed));
+		return false;
+	}
 	SetTelemetryStorage(TEXT("Performances"));
 	const TSharedRef<FEvoShooting> Shooting = MakeShared<FEvoShooting>(*this, *Game);
 	AddCommand(new FFunctionLatentCommand([Shooting]() { return Shooting->Advance(); }));

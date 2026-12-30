@@ -5,8 +5,8 @@
 #include "CoreMinimal.h"
 
 /**
- * Everything the game keeps (planets, photographs, models, records, options) asks here for its place. The player has no name. A test has a profile of its
- * own: it can neither read nor write what belongs to the player.
+ * Everything the game keeps (planets, photographs, models, records, options, keys) asks here for its place. The player has no name. A test has a profile of its
+ * own (FEvoTestProfile): it can neither read nor write what belongs to the player.
  */
 struct EVOLUTION_API FEvoProfile
 {
@@ -14,22 +14,14 @@ struct EVOLUTION_API FEvoProfile
 	static const FString& GetName();
 	static bool IsPlayer() { return GetName().IsEmpty(); }
 
-	/** Folder of this profile for one kind of data: Saved/SaveGames/Planets for the player, Saved/SaveGames/<profile>Planets otherwise. */
+	/** Place of this profile for one kind of data: Saved/SaveGames/Planets for the player, Saved/SaveGames/<profile>Planets otherwise. */
 	static FString GetFolder(const TCHAR* Kind);
-	/** Removes every file and folder of this profile among the saves. Does nothing on the profile of the player. */
-	static void Forget();
 
+#if WITH_DEV_AUTOMATION_TESTS
 	/**
-	 * Another profile as long as this object lives, empty at its start and forgotten at its end. The game instance reads it once, when it starts: open the
-	 * scope first, and close the last game before it ends. Two games opened one after the other in the same scope are two launches by the same player.
+	 * Another profile takes the place of the present one. Only FEvoTestProfile calls it: it also moves what the engine keeps for a player, and gives everything back.
+	 * The services of a game read the name once, when the game starts: it is changed before, never during a game.
 	 */
-	struct EVOLUTION_API FScope
-	{
-		explicit FScope(const FString& Name);
-		~FScope();
-		UE_NONCOPYABLE(FScope);
-
-	private:
-		FString Before;
-	};
+	static void SetName(const FString& Name);
+#endif
 };

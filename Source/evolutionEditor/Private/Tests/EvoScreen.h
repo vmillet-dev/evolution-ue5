@@ -9,10 +9,9 @@
 #include "Async/Future.h"
 #include "AutomationDriverTypeDefs.h"
 #include "Containers/Ticker.h"
-#include "Core/EvoProfile.h"
 #include "InputCoreTypes.h"
 #include "Misc/AutomationTest.h"
-#include "Scalability.h"
+#include "Tests/EvoTestProfile.h"
 
 class AEvoPlayerController;
 class UEvoGameInstance;
@@ -138,10 +137,8 @@ private:
 
 	FAutomationTestBase& Test;
 	FAutomationDriverPtr Driver;
-	TUniquePtr<FEvoProfile::FScope> Profile;
-	/** What the options of the game change in the editor around it. */
-	Scalability::FQualityLevels Quality;
-	float InterfaceScale = 1.f;
+	/** Gives the editor back what the options of the game change in it. */
+	TUniquePtr<FEvoTestProfile> Profile;
 };
 
 #endif

@@ -61,8 +61,8 @@ struct EVOLUTION_API FEvoOptionValues
 
 /**
  * The settings of the player: those the engine keeps (window, frames, quality of the image) and those of Evolution, in the same file (GameUserSettings.ini).
- * DefaultEngine.ini gives this class to the engine. Whoever needs a value reads it here at the moment it needs it. A run that is not the player's (tests, captures,
- * measures) has the values of the first day and writes nothing.
+ * DefaultEngine.ini gives this class to the engine. Whoever needs a value reads it here at the moment it needs it. Another profile than the player's (a test) keeps
+ * its own in a file of its own: it starts from the values of the first day, and never reads nor writes those of the player.
  */
 UCLASS()
 class EVOLUTION_API UEvoOptions : public UGameUserSettings
@@ -78,6 +78,8 @@ public:
 	void Start();
 	/** Changes some values, applies them and writes them down. */
 	void Change(TFunctionRef<void(FEvoOptionValues&)> How);
+	/** Applies the values as they are and tells whoever follows them. Writes nothing. */
+	void Reapply();
 
 	// ---- Kept by the engine
 	EEvoQuality GetQuality() const;
@@ -93,6 +95,8 @@ public:
 	virtual void LoadSettings(bool bForceReload = false) override;
 	virtual void SaveSettings() override;
 	virtual void ApplyNonResolutionSettings() override;
+	/** The engine throws the whole file away when the format of its own part changes: only its part starts over here. */
+	virtual void ValidateSettings() override;
 
 	/** Any value has changed. */
 	FSimpleMulticastDelegate OnChanged;

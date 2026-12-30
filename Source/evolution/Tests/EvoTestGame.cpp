@@ -5,12 +5,12 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Game/EvoGameInstance.h"
+#include "Core/EvoProfile.h"
 #include "Core/EvoSettings.h"
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
-#include "Misc/Guid.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Powers/EvoPowerDefinition.h"
@@ -28,11 +28,6 @@ UEvoLevelDefinition* EvoTest::FindLevel(const TCHAR* Name)
 	for (const TSoftObjectPtr<UEvoLevelDefinition>& Challenge : Settings.Challenges) { All.Add(Challenge.LoadSynchronous()); }
 	UEvoLevelDefinition** Found = All.FindByPredicate([Name](const UEvoLevelDefinition* Level) { return Level && Level->GetName() == Name; });
 	return Found ? *Found : nullptr;
-}
-
-FEvoTestProfile::FEvoTestProfile()
-	: FScope(TEXT("EvoTest_") + FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(12) + TEXT("_"))
-{
 }
 
 FEvoTestGame::FEvoTestGame()
