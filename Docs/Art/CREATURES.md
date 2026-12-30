@@ -9,7 +9,7 @@ jeu étire et pose. Blender sert à faire ces pièces et la marche ; tout le res
 dessine en courbes dans l'éditeur, sans code (§7).
 
 Ces pièces sont celles d'aujourd'hui. La [refonte de l'univers 3D](UNIVERS.md) les remplacera par une seule peau continue, faite elle
-aussi dans Blender ; les gestes et les réglages de cette page resteront.
+aussi dans Blender et [importée d'une autre façon](PASSAGE.md) ; les gestes et les réglages de cette page resteront.
 
 ![Les 13 pièces fournies, rendues dans Blender](Creatures/08_pieces_blender.png)
 

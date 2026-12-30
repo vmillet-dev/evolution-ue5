@@ -67,7 +67,7 @@ Il doit pouvoir comprendre comment une forme de vie imprévue est apparue.
 Direction, règles du propriétaire et lots sont dans [UNIVERS.md](Docs/Art/UNIVERS.md). Le lire avant de toucher à l’allure des animaux,
 des plantes, du sol ou de la lumière. À ne jamais perdre de vue :
 
-- Blender fait les modèles, une seule commande les passe dans Unreal, et aucun script ne réécrit un modèle gardé dans un `.blend`.
+- Blender fait les modèles, [une seule commande](Docs/Art/PASSAGE.md) les passe dans Unreal (`.\Tools\Models.ps1`), et aucun script ne réécrit un modèle gardé dans un `.blend`.
   Mesurer avec des formes provisoires avant de modeler. Rien ne remplace le rendu du jeu avant l’accord du propriétaire.
 - Un animal est une seule peau continue, assemblée selon ses gènes, dans une seule direction, « grandes mèches » : adulte, regard doux,
   pupilles rondes. Ni modèle unique, ni couture visible, ni dessin animé. L’étrange vient de l’évolution.

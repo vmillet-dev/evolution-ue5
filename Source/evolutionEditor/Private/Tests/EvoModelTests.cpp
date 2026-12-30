@@ -1,0 +1,836 @@
+// Evolution — the models made in Blender reach Unreal as they are: what the command brings in, what it refuses, and an animal made of its pieces. Every test works on
+// copies of the files of the project, and its assets are never saved in the project. Blender must be installed.
+
+#include "EvoBlenderModels.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Animation/Skeleton.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Components/SceneCaptureComponent2D.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "DynamicMesh/DynamicMesh3.h"
+#include "DynamicMesh/DynamicMeshAABBTree3.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/TextureCube.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformProcess.h"
+#include "ImageUtils.h"
+#include "InterchangePipelineBase.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/App.h"
+#include "Misc/AutomationTest.h"
+#include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
+#include "Misc/Paths.h"
+#include "Misc/SecureHash.h"
+#include "PreviewScene.h"
+#include "Rendering/SkeletalMeshLODModel.h"
+#include "Rendering/SkeletalMeshModel.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "ShaderCompiler.h"
+#include "SkinnedAssetCompiler.h"
+#include "StaticMeshResources.h"
+#include "UObject/Package.h"
+#include "UObject/SavePackage.h"
+
+namespace EvoModelTests
+{
+	static FString Project(const TCHAR* Path) { return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Path); }
+
+	/** Runs a Blender without a window. Its words are in the message when it fails. */
+	static bool RunBlender(FAutomationTestBase& Test, const FString& Arguments)
+	{
+		int32 Code = -1;
+		FString Said, Wrong;
+		FPlatformProcess::ExecProcess(*UEvoBlenderModels::FindBlender(), *(TEXT("--background --factory-startup ") + Arguments), &Code, &Said, &Wrong);
+		if (Code != 0) { Test.AddError(FString::Printf(TEXT("Blender s'est arrêté (code %d) :\n%s\n%s"), Code, *Said.Right(1500), *Wrong.Right(1500))); }
+		return Code == 0;
+	}
+
+	/** Runs some Python on a file, as somebody would work on it by hand, and saves it. */
+	static bool Edit(FAutomationTestBase& Test, const FString& File, const FString& Python)
+	{
+		const FString Script = FPaths::ChangeExtension(File, TEXT("py"));
+		FFileHelper::SaveStringToFile(TEXT("import bpy\n") + Python + TEXT("\nbpy.ops.wm.save_mainfile(compress=True)\n"), *Script, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+		return RunBlender(Test, FString::Printf(TEXT("\"%s\" --python-exit-code 1 --python \"%s\""), *File, *Script));
+	}
+
+	/** One piece of each family and a tree, in a folder of their own, with the settings of the project. */
+	class FWorkshop
+	{
+	public:
+		/** The first test that needs it makes it, the next ones find it as they left it. */
+		static FWorkshop* Get(FAutomationTestBase& Test)
+		{
+			static FWorkshop Instance;
+			if (!Instance.bReady && !Instance.bTried) { Instance.bTried = true; Instance.bReady = Instance.Make(Test); }
+			if (!Instance.bReady) { Test.AddError(TEXT("L'atelier des tests n'a pas pu être préparé")); }
+			return Instance.bReady ? &Instance : nullptr;
+		}
+
+		const UEvoBlenderModels& Models() const { return *Settings; }
+		FString File(const TCHAR* Name) const { return Root / TEXT("animaux") / Name; }
+		FString Tree() const { return Root / TEXT("arbres/chene.blend"); }
+
+		template <typename TMesh>
+		TMesh* Find(const FString& Name) const
+		{
+			const FString Path = (std::is_same_v<TMesh, USkeletalMesh> ? Mount + TEXT("Animals/") : Mount + TEXT("Trees/")) + Name;
+			TMesh* Mesh = LoadObject<TMesh>(nullptr, *(Path + TEXT(".") + Name));
+			if (USkeletalMesh* Skinned = Cast<USkeletalMesh>(static_cast<UObject*>(Mesh))) { FSkinnedAssetCompilingManager::Get().FinishCompilation({ Skinned }); }
+			return Mesh;
+		}
+
+		/** Throws away what Blender made ready. */
+		void Forget() const { IFileManager::Get().DeleteDirectory(*(UEvoBlenderModels::WorkFolder() / Mount), false, true); }
+
+		/** Every file it holds, sources and assets, with its MD5 and the moment it was written. */
+		TMap<FString, FString> State() const
+		{
+			TArray<FString> Files;
+			IFileManager::Get().FindFilesRecursive(Files, *Root, TEXT("*.*"), true, false);
+			TMap<FString, FString> Out;
+			for (const FString& Path : Files)
+			{
+				const FString Kind = FPaths::GetExtension(Path);
+				if (Kind == TEXT("blend") || Kind == TEXT("uasset")) { Out.Add(Path, LexToString(FMD5Hash::HashFile(*Path)) + IFileManager::Get().GetTimeStamp(*Path).ToString()); }
+			}
+			return Out;
+		}
+
+		FString Root;
+		const FString Mount = TEXT("/EvoModelTest/");
+
+	private:
+		bool Make(FAutomationTestBase& Test)
+		{
+			if (UEvoBlenderModels::FindBlender().IsEmpty()) { Test.AddError(TEXT("Blender est introuvable : l'installer, ou donner son chemin dans la variable BLENDER")); return false; }
+			Root = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Automation/Modeles"));
+			IFileManager::Get().DeleteDirectory(*Root, false, true);
+			Forget();
+			FPackageName::RegisterMountPoint(Mount, Root / TEXT("Content/"));
+			const TCHAR* Kept[][2] = { { TEXT("troncs"), TEXT("Trunk_Plain") }, { TEXT("queues"), TEXT("Tail_Plain") }, { TEXT("tetes"), TEXT("Head_Grazer") }, { TEXT("membres"), TEXT("Limb_Plain") },
+				{ TEXT("pieds"), TEXT("End_Paw") }, { TEXT("bouchons"), TEXT("Cap_Plain") }, { TEXT("gabarit"), nullptr } };
+			for (const auto& [Name, Piece] : Kept)
+			{
+				const FString Copy = File(Name) + TEXT(".blend");
+				IFileManager::Get().Copy(*Copy, *(Project(TEXT("Tools/Art/Blender/animaux")) / Name + TEXT(".blend")));
+				// One piece of each is enough, and ten times faster.
+				if (Piece && !Edit(Test, Copy, FString::Printf(TEXT("for o in list(bpy.data.objects):\n    if o.type == 'MESH' and o.name != '%s': bpy.data.objects.remove(o)"), Piece))) { return false; }
+			}
+			IFileManager::Get().Copy(*Tree(), *Project(TEXT("Tools/Art/Blender/arbres/chene.blend")));
+
+			const UEvoBlenderModels* Real = LoadObject<UEvoBlenderModels>(nullptr, TEXT("/Game/Art/DA_BlenderModels.DA_BlenderModels"));
+			if (!Test.TestNotNull(TEXT("DA_BlenderModels"), Real)) { return false; }
+			UEvoBlenderModels* Copy = DuplicateObject<UEvoBlenderModels>(Real, GetTransientPackage());
+			for (FEvoModelSource& Source : Copy->Sources)
+			{
+				const bool bTrees = Source.Kind == EEvoModelKind::Trees;
+				Source.Files = bTrees ? FPaths::GetPath(Tree()) : FPaths::GetPath(File(TEXT("x")));
+				Source.Content = Mount + (bTrees ? TEXT("Trees") : TEXT("Animals"));
+			}
+			Settings.Reset(Copy);
+			const FEvoModelReport Report = Copy->Update();
+			Test.TestEqual(TEXT("Refus et erreurs du premier passage"), Report.Succeeded() ? FString() : FString::Join(Report.Lines(), TEXT("\n")), FString());
+			// The still body, three trunks, a tail, a head, both sides of a limb, of a foot and of three caps, and a tree.
+			Test.TestEqual(TEXT("Modèles du premier passage"), Report.Changed.Num(), 17);
+			return Report.Succeeded();
+		}
+
+		TStrongObjectPtr<UEvoBlenderModels> Settings;
+		bool bReady = false, bTried = false;
+	};
+
+	static TSharedPtr<FJsonObject> ReadJson(const FString& Path)
+	{
+		FString Text;
+		TSharedPtr<FJsonObject> Root;
+		if (FFileHelper::LoadFileToString(Text, *Path)) { FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root); }
+		return Root;
+	}
+
+	static TArray<FVector3f> ReadVectors(const FString& Path)
+	{
+		TArray<uint8> Bytes;
+		FFileHelper::LoadFileToArray(Bytes, *Path);
+		TArray<FVector3f> Out;
+		Out.SetNumUninitialized(Bytes.Num() / sizeof(FVector3f));
+		FMemory::Memcpy(Out.GetData(), Bytes.GetData(), Out.Num() * sizeof(FVector3f));
+		return Out;
+	}
+
+	static FVector Vector(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field)
+	{
+		const TArray<TSharedPtr<FJsonValue>>& V = Object->GetArrayField(Field);
+		return FVector(V[0]->AsNumber(), V[1]->AsNumber(), V[2]->AsNumber());
+	}
+
+	/** A vertex as the graphics card gets it, on the bones of a body. */
+	struct FSkinned
+	{
+		/** Which vertex of the file it comes from. */
+		int32 Source = 0;
+		FVector3f Position, Normal, Tangent;
+		const FSoftSkinVertex* Vertex = nullptr;
+
+		/** Where M_CreatureHide puts it: a lock leaves its root. It holds the binormal of the skin where the normal goes (evo_piece.py, put). */
+		FVector3f Unfolded(float Size) const
+		{
+			const FVector3f N = FVector3f::CrossProduct(Normal, Tangent).GetSafeNormal(), B = FVector3f::CrossProduct(Tangent, N);
+			return Position + (Tangent * Vertex->UVs[1].X + B * Vertex->UVs[1].Y + N * Vertex->UVs[2].X) * Size;
+		}
+		bool IsLock() const { return Vertex->UVs[2].Y > 0.5f; }
+	};
+
+	/** The vertices of a level of a mesh, moved by its bones (component space; none: at rest), with the same arithmetic as the graphics card. */
+	static TArray<FSkinned> Skin(USkeletalMesh& Mesh, int32 Level, TFunctionRef<FTransform(FName, const FTransform&)> Pose)
+	{
+		const FReferenceSkeleton& Bones = Mesh.GetRefSkeleton();
+		TArray<FMatrix44f> Matrices;
+		for (int32 Bone = 0; Bone < Bones.GetNum(); ++Bone)
+		{
+			const FTransform Rest = Bones.GetRefBonePose()[Bone];
+			Matrices.Add(Mesh.GetRefBasesInvMatrix()[Bone] * FMatrix44f((Bone == 0 ? Rest : Pose(Bones.GetBoneName(Bone), Rest)).ToMatrixWithScale()));
+		}
+		const FSkeletalMeshLODModel& Model = Mesh.GetImportedModel()->LODModels[Level];
+		TArray<FSkinned> Out;
+		for (const FSkelMeshSection& Section : Model.Sections)
+		{
+			for (const FSoftSkinVertex& Vertex : Section.SoftVertices)
+			{
+				FMatrix44f Sum(ForceInitToZero);
+				for (int32 K = 0; K < MAX_TOTAL_INFLUENCES; ++K)
+				{
+					if (Vertex.InfluenceWeights[K]) { Sum += Matrices[Section.BoneMap[Vertex.InfluenceBones[K]]] * (Vertex.InfluenceWeights[K] / static_cast<float>(MAX_uint16)); }
+				}
+				Sum.M[3][3] = 1.f;
+				FSkinned& Point = Out.AddDefaulted_GetRef();
+				Point.Source = Model.MeshToImportVertexMap[Out.Num() - 1];
+				Point.Position = Sum.TransformPosition(Vertex.Position);
+				Point.Normal = FVector3f(Sum.TransformVector(FVector3f(Vertex.TangentZ))).GetSafeNormal();
+				Point.Tangent = Sum.TransformVector(Vertex.TangentX).GetSafeNormal();
+				Point.Vertex = &Vertex;
+			}
+		}
+		return Out;
+	}
+
+	/** Unreal counts Y to the right, in centimetres. */
+	static FVector3f FromBlender(const FVector& P) { return FVector3f(P.X, -P.Y, P.Z); }
+	static FIntVector Cell(const FVector3f& P, float Size) { return FIntVector(FMath::RoundToInt32(P.X / Size), FMath::RoundToInt32(P.Y / Size), FMath::RoundToInt32(P.Z / Size)); }
+
+	/** The skin of a level: its triangles, and the ring of edges where it stops. Vertices at the same place are one. */
+	struct FHide
+	{
+		TArray<FSkinned> Points;
+		TArray<FIntVector> Triangles;
+		/** First point at the place of each point. */
+		TArray<int32> Same;
+		/** Open edges, by the points at their ends. */
+		TArray<FIntPoint> Rim;
+
+		FHide(USkeletalMesh& Mesh, int32 Level, TFunctionRef<FTransform(FName, const FTransform&)> Pose) : Points(Skin(Mesh, Level, Pose))
+		{
+			const TArray<FSkinned> Rest = Skin(Mesh, Level, [](FName, const FTransform& Still) { return Still; });
+			const FSkeletalMeshLODModel& Model = Mesh.GetImportedModel()->LODModels[Level];
+			TMap<FIntVector, int32> At;
+			for (int32 Index = 0; Index < Points.Num(); ++Index)
+			{
+				Same.Add(IsSkin(Index) ? At.FindOrAdd(Cell(Rest[Index].Position, 0.002f), Index) : Index);
+			}
+			TMap<FIntPoint, int32> Edges;
+			for (int32 Index = 0; Index + 2 < Model.IndexBuffer.Num(); Index += 3)
+			{
+				const int32 T[3] = { Same[Model.IndexBuffer[Index]], Same[Model.IndexBuffer[Index + 1]], Same[Model.IndexBuffer[Index + 2]] };
+				if (!IsSkin(T[0])) { continue; }
+				Triangles.Add(FIntVector(T[0], T[1], T[2]));
+				for (int32 K = 0; K < 3; ++K) { ++Edges.FindOrAdd(FIntPoint(FMath::Min(T[K], T[(K + 1) % 3]), FMath::Max(T[K], T[(K + 1) % 3]))); }
+			}
+			for (const auto& [Edge, Count] : Edges) { if (Count == 1) { Rim.Add(Edge); } }
+		}
+
+		bool IsSkin(int32 Point) const { return Points[Point].Vertex->Color.R == 0; }
+	};
+
+	/** Distances from points to a skin. */
+	class FNearSkin
+	{
+	public:
+		explicit FNearSkin(const FHide& Hide)
+		{
+			for (const FSkinned& Point : Hide.Points) { Mesh.AppendVertex(FVector3d(Point.Position)); }
+			for (const FIntVector& T : Hide.Triangles) { Mesh.AppendTriangle(T.X, T.Y, T.Z); }
+			Tree.SetMesh(&Mesh);
+		}
+		float To(const FVector3f& Point)
+		{
+			double Squared = 0.;
+			Tree.FindNearestTriangle(FVector3d(Point), Squared);
+			return static_cast<float>(FMath::Sqrt(Squared));
+		}
+
+	private:
+		UE::Geometry::FDynamicMesh3 Mesh;
+		UE::Geometry::FDynamicMeshAABBTree3 Tree;
+	};
+
+	/** One piece worn by the animal that animal.py put together. */
+	struct FWorn
+	{
+		USkeletalMesh* Mesh = nullptr;
+		TMap<FName, FTransform> Bones;
+		float LockSize = 1.f;
+		/** Where Blender has its vertices, and those of its locks once unfolded. */
+		TArray<FVector3f> Skin, Unfolded;
+
+		FTransform operator()(FName Bone, const FTransform& Rest) const { const FTransform* Found = Bones.Find(Bone); return Found ? *Found : Rest; }
+	};
+
+	struct FAnimal
+	{
+		TArray<FWorn> Pieces;
+		TSharedPtr<FJsonObject> View;
+	};
+
+	/** Has Blender put an animal together from the files of the workshop. */
+	static bool MakeAnimal(FAutomationTestBase& Test, const FWorkshop& Workshop, const FString& Folder, bool bDraw, FAnimal& Out)
+	{
+		if (!RunBlender(Test, FString::Printf(TEXT("--python-exit-code 1 --python \"%s\" -- OUT=\"%s\" FILES_FROM=\"%s\" IMAGE=%d"), *Project(TEXT("Tools/Art/Blender/passage/animal.py")), *Folder,
+			*FPaths::GetPath(Workshop.File(TEXT("x"))), bDraw ? 1 : 0))) { return false; }
+		const TSharedPtr<FJsonObject> Root = ReadJson(Folder / TEXT("animal.json"));
+		if (!Test.TestTrue(TEXT("animal.json se lit"), Root.IsValid())) { return false; }
+		Out.View = Root->GetObjectField(TEXT("view"));
+		for (const TSharedPtr<FJsonValue>& Value : Root->GetArrayField(TEXT("parts")))
+		{
+			const TSharedPtr<FJsonObject> Entry = Value->AsObject();
+			FWorn& Piece = Out.Pieces.AddDefaulted_GetRef();
+			Piece.Mesh = Workshop.Find<USkeletalMesh>(Entry->GetStringField(TEXT("mesh")));
+			if (!Test.TestNotNull(*Entry->GetStringField(TEXT("mesh")), Piece.Mesh)) { return false; }
+			Piece.LockSize = static_cast<float>(Entry->GetNumberField(TEXT("locks")));
+			for (const TSharedPtr<FJsonValue>& Bone : Entry->GetArrayField(TEXT("bones")))
+			{
+				const TSharedPtr<FJsonObject> B = Bone->AsObject();
+				const FMatrix Axes(Vector(B, TEXT("x")), Vector(B, TEXT("y")), Vector(B, TEXT("z")), FVector::ZeroVector);
+				Piece.Bones.Add(*B->GetStringField(TEXT("name")), FTransform(FQuat(Axes), Vector(B, TEXT("at")), Vector(B, TEXT("scale"))));
+			}
+			TArray<FVector3f> Points = ReadVectors(Folder / FString::Printf(TEXT("%d.bin"), Out.Pieces.Num() - 1));
+			Piece.Skin = TArray<FVector3f>(Points.GetData(), Points.Num() / 2);
+			Piece.Unfolded = TArray<FVector3f>(Points.GetData() + Points.Num() / 2, Points.Num() / 2);
+		}
+		return true;
+	}
+
+	/** Draws the animal seen as Blender saw it. */
+	static bool Draw(const FAnimal& Animal, const FString& Path)
+	{
+		const FVector Eye = Vector(Animal.View, TEXT("eye")), Aim = Vector(Animal.View, TEXT("aim"));
+		const int32 Width = static_cast<int32>(Animal.View->GetNumberField(TEXT("width"))), Height = static_cast<int32>(Animal.View->GetNumberField(TEXT("height")));
+		FPreviewScene Scene(FPreviewScene::ConstructionValues().SetLightRotation((-Vector(Animal.View, TEXT("sun"))).Rotation()).SetLightBrightness(3.2f).SetSkyBrightness(1.f).SetCreatePhysicsScene(false));
+		// The light of the picture of Blender: a sun, and a sky of one colour that is also the background.
+		const FLinearColor Sky(0.62f, 0.74f, 0.86f);
+		Scene.SetSkyCubemap(LoadObject<UTextureCube>(nullptr, TEXT("/Engine/EngineResources/GrayLightTextureCube.GrayLightTextureCube")));
+		Scene.SkyLight->SetLightColor(Sky);
+		Scene.SetSkyBrightness(0.45f);
+		Scene.SetLightColor(FColor::White);
+		UExponentialHeightFogComponent* Air = NewObject<UExponentialHeightFogComponent>(GetTransientPackage());
+		Air->SetFogInscatteringColor(Sky);
+		Air->SetFogDensity(1.f);
+		Air->SetFogHeightFalloff(0.0001f);
+		Air->SetStartDistance(9000.f);
+		Scene.AddComponent(Air, FTransform::Identity);
+		for (const FWorn& Piece : Animal.Pieces)
+		{
+			UPoseableMeshComponent* Component = NewObject<UPoseableMeshComponent>(GetTransientPackage());
+			Component->SetSkinnedAssetAndUpdate(Piece.Mesh);
+			Component->SetForcedLOD(1);
+			UMaterialInstanceDynamic* Hide = UMaterialInstanceDynamic::Create(Piece.Mesh->GetMaterials()[0].MaterialInterface, Component);
+			Hide->SetScalarParameterValue(TEXT("LockSize"), Piece.LockSize);
+			Component->SetMaterial(0, Hide);
+			// Its limits are those of its place on the still body, eleven metres away for a head.
+			Component->SetBoundsScale(20.f);
+			Scene.AddComponent(Component, FTransform::Identity);
+			for (const auto& [Bone, Transform] : Piece.Bones) { Component->SetBoneTransformByName(Bone, Transform, EBoneSpaces::ComponentSpace); }
+			Component->RefreshBoneTransforms();
+			Component->MarkRenderDynamicDataDirty();
+		}
+		UStaticMeshComponent* Floor = NewObject<UStaticMeshComponent>(GetTransientPackage());
+		Floor->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")));
+		UMaterialInstanceDynamic* Ground = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")), Floor);
+		Ground->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.42f, 0.45f, 0.42f));
+		Floor->SetMaterial(0, Ground);
+		Scene.AddComponent(Floor, FTransform(FQuat::Identity, FVector::ZeroVector, FVector(120., 120., 1.)));
+
+		UTextureRenderTarget2D* Target = NewObject<UTextureRenderTarget2D>(GetTransientPackage());
+		// Twice as fine as asked, then brought down: the edges of the locks are smooth.
+		Target->InitCustomFormat(Width * 2, Height * 2, PF_FloatRGBA, true);
+		USceneCaptureComponent2D* Camera = NewObject<USceneCaptureComponent2D>(GetTransientPackage());
+		Camera->TextureTarget = Target;
+		Camera->CaptureSource = ESceneCaptureSource::SCS_FinalColorLDR;
+		Camera->FOVAngle = FMath::RadiansToDegrees(2.f * FMath::Atan(36.f / (2.f * static_cast<float>(Animal.View->GetNumberField(TEXT("lens"))))));
+		Camera->bCaptureEveryFrame = Camera->bCaptureOnMovement = false;
+		Camera->bAlwaysPersistRenderingState = true;
+		Camera->ShowFlags.SetEyeAdaptation(false);
+		Camera->ShowFlags.SetBloom(false);
+		Camera->ShowFlags.SetVignette(false);
+		Camera->PostProcessSettings.bOverride_AutoExposureMethod = true;
+		Camera->PostProcessSettings.AutoExposureMethod = AEM_Manual;
+		Camera->PostProcessSettings.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
+		Camera->PostProcessSettings.AutoExposureApplyPhysicalCameraExposure = false;
+		// Colours as they are, without the curve of a film nor light that bounces.
+		Camera->PostProcessSettings.bOverride_ToneCurveAmount = Camera->PostProcessSettings.bOverride_ExpandGamut = Camera->PostProcessSettings.bOverride_BlueCorrection = true;
+		Camera->PostProcessSettings.ToneCurveAmount = Camera->PostProcessSettings.ExpandGamut = Camera->PostProcessSettings.BlueCorrection = 0.f;
+		Camera->PostProcessSettings.bOverride_DynamicGlobalIlluminationMethod = Camera->PostProcessSettings.bOverride_ReflectionMethod = true;
+		Camera->PostProcessSettings.DynamicGlobalIlluminationMethod = EDynamicGlobalIlluminationMethod::None;
+		Camera->PostProcessSettings.ReflectionMethod = EReflectionMethod::None;
+		Scene.AddComponent(Camera, FTransform((Aim - Eye).Rotation(), Eye));
+
+		// Nothing half made in the picture: a shader is only compiled once something asks for it, and the light builds up over a few frames.
+		for (int32 Frame = 0; Frame < 32; ++Frame)
+		{
+			Scene.GetWorld()->SendAllEndOfFrameUpdates();
+			Camera->CaptureScene();
+			FlushRenderingCommands();
+			if (GShaderCompilingManager && Frame < 8) { GShaderCompilingManager->FinishAllCompilation(); }
+			// The light of the sky is only worked out when it is asked for.
+			if (Frame == 0) { Scene.UpdateCaptureContents(); }
+		}
+		FImage Drawn, Image;
+		if (!FImageUtils::GetRenderTargetImage(Target, Drawn)) { return false; }
+		Drawn.ResizeTo(Image, Width, Height, ERawImageFormat::BGRA8, EGammaSpace::sRGB);
+		return FImageUtils::SaveImageByExtension(*Path, Image);
+	}
+}
+
+BEGIN_DEFINE_SPEC(FEvoModelSpec, "Evolution.Modeles", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+	EvoModelTests::FWorkshop* Workshop = nullptr;
+END_DEFINE_SPEC(FEvoModelSpec)
+
+void FEvoModelSpec::Define()
+{
+	using namespace EvoModelTests;
+
+	BeforeEach([this]() { Workshop = FWorkshop::Get(*this); });
+
+	It(TEXT("Unreal garde les os, les poids, les normales et les tangentes de Blender, et chaque mèche sa forme"), [this]()
+	{
+		if (!Workshop) { return; }
+		for (const auto& [File, Piece] : { TPair<const TCHAR*, const TCHAR*>(TEXT("queues"), TEXT("Tail_Plain")), { TEXT("tetes"), TEXT("Head_Grazer") }, { TEXT("membres"), TEXT("Limb_Plain") } })
+		{
+			// What anybody sees in the file: nothing here goes through the scripts of the command.
+			const FString Said = Workshop->Root / Piece + FString(TEXT(".json")), Script = Workshop->Root / TEXT("read.py");
+			FFileHelper::SaveStringToFile(FString::Printf(TEXT(
+				"import bpy, json\n"
+				"o = bpy.data.objects['%s']; m = o.data; rig = o.modifiers[0].object.data\n"
+				"kind = [0] * len(m.vertices)\n"
+				"for p in m.polygons:\n"
+				"    for i in p.vertices: kind[i] = p.material_index\n"
+				"n = m.vertex_normals\n"
+				"v = [dict(at=[100 * x for x in w.co], normal=list(n[i].vector), kind=kind[i], bones={o.vertex_groups[g.group].name: g.weight for g in w.groups}) for i, w in enumerate(m.vertices)]\n"
+				"b = [dict(name=b.name, at=[100 * x for x in b.head_local], along=list(b.y_axis)) for b in rig.bones]\n"
+				"json.dump(dict(vertices=v, bones=b), open(r'%s', 'w'))\n"), Piece, *Said), *Script);
+			if (!RunBlender(*this, FString::Printf(TEXT("\"%s\" --python-exit-code 1 --python \"%s\""), *(Workshop->File(File) + TEXT(".blend")), *Script))) { return; }
+			const TSharedPtr<FJsonObject> Source = ReadJson(Said);
+			const FString Name = FString(TEXT("SK_")) + Piece + (FCString::Strstr(Piece, TEXT("Limb")) ? TEXT("_L") : TEXT(""));
+			USkeletalMesh* Mesh = Workshop->Find<USkeletalMesh>(Name);
+			if (!TestTrue(TEXT("Le fichier se lit"), Source.IsValid()) || !TestNotNull(*Name, Mesh)) { return; }
+
+			const FReferenceSkeleton& Bones = Mesh->GetRefSkeleton();
+			const TArray<TSharedPtr<FJsonValue>>& Given = Source->GetArrayField(TEXT("bones"));
+			TestEqual(Name + TEXT(" : ses os, et leur racine immobile"), Bones.GetNum(), Given.Num() + 1);
+			for (const TSharedPtr<FJsonValue>& Value : Given)
+			{
+				const FString Bone = Value->AsObject()->GetStringField(TEXT("name"));
+				const int32 Index = Bones.FindBoneIndex(*Bone);
+				if (!TestTrue(Name + TEXT(" a l'os ") + Bone, Index != INDEX_NONE)) { continue; }
+				const FTransform& Rest = Bones.GetRefBonePose()[Index];
+				TestEqual(Bone + TEXT(" est accroché à la racine"), Bones.GetParentIndex(Index), 0);
+				TestTrue(Bone + TEXT(" est à sa place"), FVector::Dist(Rest.GetLocation(), FVector(FromBlender(Vector(Value->AsObject(), TEXT("at"))))) < 0.001);
+				TestTrue(Bone + TEXT(" pointe où il faut"), FVector::Dist(Rest.GetUnitAxis(EAxis::X), FVector(FromBlender(Vector(Value->AsObject(), TEXT("along"))))) < 0.0001);
+				TestTrue(Bone + TEXT(" n'a pas d'échelle"), Rest.GetScale3D().Equals(FVector::OneVector, 1.e-5));
+			}
+
+			const TArray<FSkinned> Points = Skin(*Mesh, 0, [](FName, const FTransform& Rest) { return Rest; });
+			TMultiMap<FIntVector, int32> At;
+			for (int32 Index = 0; Index < Points.Num(); ++Index)
+			{
+				const FVector3f Place = Points[Index].IsLock() ? Points[Index].Unfolded(1.f) : Points[Index].Position;
+				for (int32 K = 0; K < 8; ++K) { At.AddUnique(Cell(Place + FVector3f(K & 1 ? 0.02f : -0.02f, K & 2 ? 0.02f : -0.02f, K & 4 ? 0.02f : -0.02f), 0.1f), Index); }
+			}
+			const FSkeletalMeshLODModel& Model = Mesh->GetImportedModel()->LODModels[0];
+			int32 Lost = 0, Turned = 0, Twisted = 0, Heavy = 0, SkinPoints = 0;
+			for (const TSharedPtr<FJsonValue>& Value : Source->GetArrayField(TEXT("vertices")))
+			{
+				const TSharedPtr<FJsonObject> Entry = Value->AsObject();
+				const int32 Kind = static_cast<int32>(Entry->GetNumberField(TEXT("kind")));
+				const FVector3f Place = FromBlender(Vector(Entry, TEXT("at")));
+				const FSkinned* Found = nullptr;
+				TArray<int32> Near;
+				At.MultiFind(Cell(Place, 0.1f), Near);
+				for (const int32 Index : Near)
+				{
+					const FSkinned& Point = Points[Index];
+					if (Point.IsLock() == (Kind == 1) && FVector3f::Dist(Point.IsLock() ? Point.Unfolded(1.f) : Point.Position, Place) < 0.02f) { Found = &Point; break; }
+				}
+				if (!Found) { ++Lost; continue; }
+				if (Kind != 0) { continue; }
+				++SkinPoints;
+				const FVector3f Normal = FromBlender(Vector(Entry, TEXT("normal")));
+				// Around a collar both pieces take the normal of the guide: a few degrees at most from that of a piece alone.
+				Turned += FVector3f::DotProduct(Found->Normal, Normal) < 0.999f;
+				const FVector3f Along = (FVector3f::XAxisVector - Found->Normal * Found->Normal.X).GetSafeNormal();
+				Twisted += FMath::Abs(Found->Normal.X) < 0.99f && FVector3f::DotProduct(Found->Tangent, Along) < 0.9999f;
+				const FSkelMeshSection* Section = nullptr;
+				int32 Unused = 0;
+				Model.GetSectionFromVertexIndex(static_cast<int32>(Found - Points.GetData()), Unused, Unused);
+				Section = &Model.Sections[0];
+				for (const auto& [Bone, Weight] : Entry->GetObjectField(TEXT("bones"))->Values)
+				{
+					float Kept = 0.f;
+					for (int32 K = 0; K < MAX_TOTAL_INFLUENCES; ++K)
+					{
+						if (Found->Vertex->InfluenceWeights[K] && Bones.GetBoneName(Section->BoneMap[Found->Vertex->InfluenceBones[K]]).ToString() == FString(*Bone)) { Kept += Found->Vertex->InfluenceWeights[K] / static_cast<float>(MAX_uint16); }
+					}
+					Heavy += FMath::Abs(Kept - static_cast<float>(Weight->AsNumber())) > 0.004f;
+				}
+			}
+			TestTrue(Name + TEXT(" a une peau à comparer"), SkinPoints > 500);
+			TestEqual(Name + TEXT(" : sommets de Blender que l'on ne retrouve pas dans Unreal"), Lost, 0);
+			TestTrue(FString::Printf(TEXT("%s : %d normales sur %d ont tourné, hors des raccords"), *Name, Turned, SkinPoints), Turned <= 110);
+			TestEqual(Name + TEXT(" : tangentes qui ne vont pas vers le museau"), Twisted, 0);
+			TestTrue(FString::Printf(TEXT("%s : %d poids ont changé, hors des raccords"), *Name, Heavy), Heavy <= 110);
+		}
+	});
+
+	It(TEXT("Un animal fait de ses pièces côte à côte est le même que dans Blender"), [this]()
+	{
+		if (!Workshop) { return; }
+		const FString Folder = Workshop->Root / TEXT("animal");
+		const bool bDraw = FApp::CanEverRender();
+		FAnimal Animal;
+		if (!MakeAnimal(*this, *Workshop, Folder, bDraw, Animal)) { return; }
+		// Half the thickness of its trunk.
+		const float Girth = 0.5f * static_cast<float>(FBox3f(Animal.Pieces[0].Skin).GetSize().Y);
+		for (const FWorn& Piece : Animal.Pieces)
+		{
+			const FString Name = Piece.Mesh->GetName();
+			const FHide Full(*Piece.Mesh, 0, Piece);
+			FNearSkin Near(Full);
+			float Worst = 0.f, WorstLock = 0.f, Buried = 0.f;
+			for (const FSkinned& Point : Full.Points)
+			{
+				if (!TestTrue(Name + TEXT(" : ses sommets sont ceux de Blender"), Piece.Skin.IsValidIndex(Point.Source))) { return; }
+				Worst = FMath::Max(Worst, FVector3f::Dist(Point.Position, Piece.Skin[Point.Source]));
+				if (!Point.IsLock()) { continue; }
+				WorstLock = FMath::Max(WorstLock, FVector3f::Dist(Point.Unfolded(Piece.LockSize), Piece.Unfolded[Point.Source]));
+				Buried = FMath::Max(Buried, Near.To(Point.Position));
+			}
+			TestTrue(FString::Printf(TEXT("%s : sa peau est celle de Blender, à un dixième de millimètre près (%.4f cm)"), *Name, Worst), Worst < 0.01f);
+			TestTrue(FString::Printf(TEXT("%s : ses mèches sont celles de Blender, à un millimètre près (%.4f cm)"), *Name, WorstLock), WorstLock < 0.1f);
+			TestTrue(FString::Printf(TEXT("%s : ses mèches restent plantées dans la peau (%.2f épaisseur du corps)"), *Name, Buried / Girth), Buried < 0.05f * Girth);
+		}
+		if (bDraw) { TestTrue(TEXT("Son image est enregistrée"), Draw(Animal, Folder / TEXT("unreal.png"))); }
+	});
+
+	It(TEXT("Chaque niveau de détail plie avec ses os"), [this]()
+	{
+		if (!Workshop) { return; }
+		// The still body is straight, and a level that cannot bend looks right there: its back may be a few triangles from one end to the other. Rolled up, it shows.
+		constexpr double Radius = 250.;
+		auto Rolled = [](FName Bone, const FTransform& Rest)
+		{
+			const FVector At = Rest.GetLocation();
+			const double Angle = At.X / Radius;
+			return FTransform(FRotator(0., FMath::RadiansToDegrees(Angle), 0.), FVector(Radius * FMath::Sin(Angle), At.Y + Radius * (1. - FMath::Cos(Angle)), At.Z));
+		};
+		for (const TCHAR* Piece : { TEXT("SK_Trunk_Plain"), TEXT("SK_Trunk_Plain_Quarter"), TEXT("SK_Tail_Plain") })
+		{
+			USkeletalMesh* Mesh = Workshop->Find<USkeletalMesh>(Piece);
+			if (!TestNotNull(Piece, Mesh)) { return; }
+			const FHide Full(*Mesh, 0, Rolled);
+			FNearSkin Near(Full);
+			// In centimetres; the trunk is a metre thick.
+			const float Allowed[] = { 0.f, 3.f, 9.f, 15.f };
+			TestEqual(FString(Piece) + TEXT(" : ses niveaux de détail"), Mesh->GetLODNum(), 4);
+			int32 Before = Full.Triangles.Num();
+			for (int32 Level = 1; Level < Mesh->GetLODNum() && Level < 4; ++Level)
+			{
+				const FHide Lighter(*Mesh, Level, Rolled);
+				float Away = 0.f;
+				for (const FIntVector& T : Lighter.Triangles) { Away = FMath::Max(Away, Near.To((Lighter.Points[T.X].Position + Lighter.Points[T.Y].Position + Lighter.Points[T.Z].Position) / 3.f)); }
+				AddInfo(FString::Printf(TEXT("%s enroulé, niveau %d : %.1f cm de la vraie peau au plus, %d triangles"), Piece, Level, Away, Lighter.Triangles.Num()));
+				TestTrue(FString::Printf(TEXT("%s enroulé, niveau %d : sa peau s'écarte de la vraie de %.1f cm au plus"), Piece, Level, Away), Away < Allowed[Level]);
+				TestTrue(FString::Printf(TEXT("%s, niveau %d : plus léger que le précédent (%d triangles, puis %d)"), Piece, Level, Before, Lighter.Triangles.Num()), Lighter.Triangles.Num() < Before);
+				Before = Lighter.Triangles.Num();
+			}
+		}
+	});
+
+	It(TEXT("Les raccords restent fermés à chaque niveau de détail, à toutes les places et dans toutes les poses"), [this]()
+	{
+		if (!Workshop) { return; }
+		USkeletalMesh* Trunk = Workshop->Find<USkeletalMesh>(TEXT("SK_Trunk_Plain"));
+		USkeletalMesh* Limb = Workshop->Find<USkeletalMesh>(TEXT("SK_Limb_Plain_L"));
+		if (!TestNotNull(TEXT("SK_Trunk_Plain"), Trunk) || !TestNotNull(TEXT("SK_Limb_Plain_L"), Limb)) { return; }
+		// From one place for a limb to the next: two bones of the trunk.
+		const FReferenceSkeleton& Spine = Trunk->GetRefSkeleton();
+		auto Still = [&Spine](const FString& Bone) { return Spine.GetRefBonePose()[Spine.FindBoneIndex(*Bone)]; };
+		const FVector Step = Still(TEXT("spine_15")).GetLocation() - Still(TEXT("spine_13")).GetLocation();
+
+		struct FCase { const TCHAR* Piece; USkeletalMesh* Neighbour; int32 Place; };
+		const FCase Cases[] = { { TEXT("SK_Tail_Plain"), Trunk, 0 }, { TEXT("SK_Head_Grazer"), Trunk, 0 }, { TEXT("SK_Limb_Plain_L"), Trunk, 0 }, { TEXT("SK_Limb_Plain_R"), Trunk, 3 }, { TEXT("SK_Limb_Plain_L"), Trunk, 7 },
+			{ TEXT("SK_Cap_Plain_L"), Trunk, 5 }, { TEXT("SK_Cap_Plain_R"), Trunk, 1 }, { TEXT("SK_End_Paw_L"), Limb, 0 } };
+		for (const FCase& Case : Cases)
+		{
+			USkeletalMesh* Mesh = Workshop->Find<USkeletalMesh>(Case.Piece);
+			if (!TestNotNull(Case.Piece, Mesh)) { return; }
+			for (int32 Level = 0; Level < Mesh->GetLODNum(); ++Level)
+			{
+				for (int32 Try = 0; Try < 3; ++Try)
+				{
+					// Every bone anywhere, turned and stretched as no animal is.
+					auto Random = [Try](FName Bone, const FTransform& Rest)
+					{
+						FRandomStream R(GetTypeHash(Bone.ToString()) + Try * 7919);
+						const FVector Axis = R.VRand(), Move = R.VRand() * 20., Scale(R.FRandRange(0.3f, 2.f), R.FRandRange(0.3f, 2.f), R.FRandRange(0.3f, 2.f));
+						return Try == 0 ? Rest : FTransform(FQuat(Axis, R.FRandRange(-0.7f, 0.7f)) * Rest.GetRotation(), Rest.GetLocation() + Move, Scale);
+					};
+					// A limb set at another place follows the bones of that place.
+					auto Placed = [&](FName Bone, const FTransform& Rest)
+					{
+						FString Name = Bone.ToString();
+						if (Case.Place == 0) { return Random(Bone, Rest); }
+						if (!Name.StartsWith(TEXT("spine_"))) { return FTransform(Rest.GetRotation(), Rest.GetLocation() + Step * Case.Place); }
+						Name = FString::Printf(TEXT("spine_%d"), FCString::Atoi(*Name.RightChop(6)) + 2 * Case.Place);
+						if (Spine.FindBoneIndex(*Name) == INDEX_NONE) { return Rest; }
+						const FTransform There = Still(Name);
+						return Rest * FTransform(Step * Case.Place) * There.Inverse() * Random(*Name, There);
+					};
+					const FHide Mine(*Mesh, Level, Placed), Other(*Case.Neighbour, Level, Random);
+					const TArray<FSkinned> AtRest = Skin(*Mesh, Level, [](FName, const FTransform& Rest) { return Rest; });
+					TMap<FIntVector, int32> Beside;
+					TSet<FIntPoint> Edges;
+					for (const FIntPoint& Edge : Other.Rim)
+					{
+						for (const int32 Point : { Edge.X, Edge.Y })
+						{
+							for (int32 K = 0; K < 8; ++K) { Beside.Add(Cell(Other.Points[Point].Position + FVector3f(K & 1 ? 0.01f : -0.01f, K & 2 ? 0.01f : -0.01f, K & 4 ? 0.01f : -0.01f), 0.05f), Point); }
+						}
+						Edges.Append({ Edge, FIntPoint(Edge.Y, Edge.X) });
+					}
+					// The edges of a piece that end on its neighbour: all of them, except the ankle of a limb set on a trunk.
+					int32 Shared = 0, Open = 0, Creased = 0;
+					for (const FIntPoint& Edge : Mine.Rim)
+					{
+						if (Case.Neighbour == Trunk && FCString::Strstr(Case.Piece, TEXT("Limb")) && AtRest[Edge.X].Position.Z < -80.f) { continue; }
+						const int32* A = Beside.Find(Cell(Mine.Points[Edge.X].Position, 0.05f));
+						const int32* B = Beside.Find(Cell(Mine.Points[Edge.Y].Position, 0.05f));
+						++Shared;
+						if (!A || !B || !Edges.Contains(FIntPoint(*A, *B))) { ++Open; continue; }
+						Creased += (Mine.Points[Edge.X].Normal | Other.Points[*A].Normal) < 0.9999f;
+					}
+					const FString What = FString::Printf(TEXT("%s à la place %d, niveau %d, pose %d"), Case.Piece, Case.Place + 1, Level, Try);
+					TestTrue(What + TEXT(" : elle a un raccord"), Shared >= 6);
+					TestEqual(What + TEXT(" : bords restés ouverts"), Open, 0);
+					TestEqual(What + TEXT(" : normales différentes de part et d'autre"), Creased, 0);
+				}
+			}
+		}
+	});
+
+	It(TEXT("Le côté droit est le miroir du gauche"), [this]()
+	{
+		if (!Workshop) { return; }
+		for (const TCHAR* Piece : { TEXT("SK_Limb_Plain"), TEXT("SK_End_Paw"), TEXT("SK_Cap_Plain_Half") })
+		{
+			USkeletalMesh* Left = Workshop->Find<USkeletalMesh>(Piece + FString(TEXT("_L")));
+			USkeletalMesh* Right = Workshop->Find<USkeletalMesh>(Piece + FString(TEXT("_R")));
+			if (!TestNotNull(Piece, Left) || !TestNotNull(Piece, Right)) { return; }
+			auto Rest = [](FName, const FTransform& Still) { return Still; };
+			TMap<int32, FVector3f> Places;
+			for (const FSkinned& Point : Skin(*Left, 0, Rest)) { Places.Add(Point.Source, Point.IsLock() ? Point.Unfolded(1.f) : Point.Position); }
+			float Worst = 0.f;
+			for (const FSkinned& Point : Skin(*Right, 0, Rest))
+			{
+				const FVector3f* Other = Places.Find(Point.Source);
+				if (!TestNotNull(Piece, Other)) { return; }
+				Worst = FMath::Max(Worst, FVector3f::Dist(Point.IsLock() ? Point.Unfolded(1.f) : Point.Position, *Other * FVector3f(1.f, -1.f, 1.f)));
+			}
+			TestTrue(FString::Printf(TEXT("%s : les deux côtés se répondent, à un dixième de millimètre près (%.4f cm)"), Piece, Worst), Worst < 0.01f);
+			// A model turned inside out would be lit backwards.
+			const FHide Hide(*Right, 0, Rest);
+			int32 Inside = 0;
+			for (const FIntVector& T : Hide.Triangles)
+			{
+				const FVector3f Face = FVector3f::CrossProduct(Hide.Points[T.Z].Position - Hide.Points[T.X].Position, Hide.Points[T.Y].Position - Hide.Points[T.X].Position);
+				Inside += (Face | Hide.Points[T.X].Normal) < 0.f && (Face | Hide.Points[T.Y].Normal) < 0.f;
+			}
+			TestTrue(FString::Printf(TEXT("%s_R : %d faces à l'envers sur %d"), Piece, Inside, Hide.Triangles.Num()), Inside * 50 < Hide.Triangles.Num());
+		}
+	});
+
+	It(TEXT("Relancer sans rien changer ne touche à aucun fichier"), [this]()
+	{
+		if (!Workshop) { return; }
+		const TMap<FString, FString> Before = Workshop->State();
+		TestTrue(TEXT("L'atelier a ses fichiers et ses assets"), Before.Num() >= 8 + 17);
+		// Once as it is, and once with nothing left of what Blender made ready: it makes everything again, and gets the very same models.
+		for (const TCHAR* When : { TEXT("une deuxième fois"), TEXT("sans les fichiers intermédiaires") })
+		{
+			const FEvoModelReport Report = Workshop->Models().Update();
+			TestEqual(FString(TEXT("Refus et erreurs, ")) + When, Report.Refused.Num() + Report.Errors.Num(), 0);
+			TestEqual(FString(TEXT("Modèles réécrits, ")) + When, FString::Join(Report.Changed, TEXT(", ")), FString());
+			TestEqual(FString(TEXT("Modèles laissés tels quels, ")) + When, Report.Same, 17);
+			TestTrue(FString(TEXT("Aucun fichier n'a changé, pas même de date, ")) + When, Before.OrderIndependentCompareEqual(Workshop->State()));
+			Workshop->Forget();
+		}
+	});
+
+	It(TEXT("Une retouche à la main arrive dans Unreal par la même commande, et rien d'autre ne bouge"), [this]()
+	{
+		if (!Workshop) { return; }
+		// Thickness of the tail a metre and a half behind the rump.
+		auto Thickness = [this]()
+		{
+			float Out = 0.f;
+			for (const FSkinned& Point : Skin(*Workshop->Find<USkeletalMesh>(TEXT("SK_Tail_Plain")), 0, [](FName, const FTransform& Rest) { return Rest; }))
+			{
+				if (!Point.IsLock() && FMath::Abs(Point.Position.X + 150.f) < 12.f) { Out = FMath::Max(Out, FMath::Abs(Point.Position.Y)); }
+			}
+			return Out;
+		};
+		const float Before = Thickness();
+		const double Crown = Workshop->Find<UStaticMesh>(TEXT("SM_Oak"))->GetBounds().BoxExtent.X;
+		const TMap<FString, FString> Files = Workshop->State();
+		// A tail that swells, and a leaf twice as long. The files are saved as people leave them: still in Edit mode, and what was in the way hidden (H).
+		if (!Edit(*this, Workshop->File(TEXT("queues.blend")), TEXT("import bmesh\no = bpy.data.objects['Tail_Plain']\nbpy.context.view_layer.objects.active = o\nbpy.ops.object.mode_set(mode='EDIT')\n"
+				"for v in bmesh.from_edit_mesh(o.data).verts:\n    if -1.7 < v.co.x < -1.3: v.co.y *= 1.5; v.co.z *= 1.5\nbmesh.update_edit_mesh(o.data)"))
+			|| !Edit(*this, Workshop->Tree(), TEXT("for v in bpy.data.objects['Feuille de chêne'].data.vertices: v.co.x *= 2\nbpy.data.objects['Oak (feuilles)'].hide_set(True)"))) { return; }
+		const TMap<FString, FString> Edited = Workshop->State();
+
+		const FEvoModelReport Report = Workshop->Models().Update();
+		TestEqual(TEXT("Refus et erreurs"), Report.Succeeded() ? FString() : FString::Join(Report.Lines(), TEXT("\n")), FString());
+		TestEqual(TEXT("Modèles réécrits"), Report.Changed.Num(), 2);
+		TestTrue(TEXT("La queue et l'arbre, eux seuls"), Report.Changed.Num() == 2 && Report.Changed[0].StartsWith(TEXT("SK_Tail_Plain :")) && Report.Changed[1].StartsWith(TEXT("SM_Oak :")));
+		TestTrue(FString::Printf(TEXT("La queue est une fois et demie plus épaisse dans Unreal (%.1f puis %.1f cm)"), Before, Thickness()), FMath::IsNearlyEqual(Thickness(), Before * 1.5f, 0.1f));
+		TestTrue(TEXT("Le feuillage s'est élargi"), Workshop->Find<UStaticMesh>(TEXT("SM_Oak"))->GetBounds().BoxExtent.X > Crown + 3.);
+		for (const auto& [Path, State] : Workshop->State())
+		{
+			const FString Name = FPaths::GetBaseFilename(Path);
+			const bool bSource = Path.EndsWith(TEXT(".blend"));
+			if (bSource) { TestEqual(TEXT("La commande n'écrit pas dans ") + FPaths::GetCleanFilename(Path), State, Edited.FindRef(Path)); }
+			else if (Name != TEXT("SK_Tail_Plain") && Name != TEXT("SM_Oak")) { TestEqual(Name + TEXT(" n'a pas bougé"), State, Files.FindRef(Path)); }
+		}
+	});
+
+	It(TEXT("Un réglage changé dans Unreal refait les modèles qu'il concerne, et eux seuls"), [this]()
+	{
+		if (!Workshop) { return; }
+		// Two settings that Blender has no use for: how large a tree is on screen when its second level comes, and Nanite, in the import settings.
+		UEvoBlenderModels* Other = DuplicateObject<UEvoBlenderModels>(&Workshop->Models(), GetTransientPackage());
+		FEvoModelSource* Trees = Other->Sources.FindByPredicate([](const FEvoModelSource& Source) { return Source.Kind == EEvoModelKind::Trees; });
+		const FString Path = Workshop->Mount + TEXT("IP_Tree");
+		UPackage* Package = CreatePackage(*Path);
+		UInterchangePipelineBase* Pipeline = DuplicateObject<UInterchangePipelineBase>(Trees->Pipeline.LoadSynchronous(), Package, TEXT("IP_Tree"));
+		Pipeline->SetFlags(RF_Public | RF_Standalone);
+		UObject* Meshes = FindFProperty<FObjectProperty>(Pipeline->GetClass(), TEXT("MeshPipeline"))->GetObjectPropertyValue_InContainer(Pipeline);
+		FindFProperty<FBoolProperty>(Meshes->GetClass(), TEXT("bBuildNanite"))->SetPropertyValue_InContainer(Meshes, true);
+		if (!TestTrue(TEXT("Les autres réglages d'import sont enregistrés"), UPackage::SavePackage(Package, Pipeline, *FPackageName::LongPackageNameToFilename(Path, TEXT(".uasset")), {}))) { return; }
+
+		auto Try = [this](const UEvoBlenderModels& Settings, const TCHAR* What, float Screen, bool bNanite)
+		{
+			const FEvoModelReport Report = Settings.Update();
+			TestTrue(FString::Printf(TEXT("%s : l'arbre est refait, lui seul (%s)"), What, *FString::Join(Report.Lines(), TEXT(" / "))),
+				Report.Succeeded() && Report.Changed.Num() == 1 && Report.Changed[0].StartsWith(TEXT("SM_Oak :")) && Report.Same == 16);
+			const UStaticMesh* Oak = Workshop->Find<UStaticMesh>(TEXT("SM_Oak"));
+			TestEqual(What + FString(TEXT(" : taille à l'écran où vient le deuxième niveau")), Oak->GetSourceModel(1).ScreenSize.Default, Screen);
+			if (FApp::CanEverRender()) { TestEqual(What + FString(TEXT(" : la même quand Unreal le dessine")), Oak->GetRenderData()->ScreenSize[1].Default, Screen); }
+			TestEqual(What + FString(TEXT(" : Nanite")), static_cast<bool>(Oak->GetNaniteSettings().bEnabled), bNanite);
+		};
+		Other->TreeLevels[1].Screen = 0.5f;
+		Try(*Other, TEXT("Un autre niveau de détail"), 0.5f, false);
+		Trees->Pipeline = Pipeline;
+		Try(*Other, TEXT("D'autres réglages d'import"), 0.5f, true);
+		Try(Workshop->Models(), TEXT("Ceux du projet de nouveau"), Workshop->Models().TreeLevels[1].Screen, false);
+	});
+
+	It(TEXT("Une copie de fichier laissée dans le dossier n'écrase pas les modèles"), [this]()
+	{
+		if (!Workshop) { return; }
+		const TMap<FString, FString> Before = Workshop->State();
+		const FString Copy = Workshop->File(TEXT("queues - Copie.blend"));
+		IFileManager::Get().Copy(*Copy, *Workshop->File(TEXT("queues.blend")));
+		if (!Edit(*this, Copy, TEXT("for v in bpy.data.objects['Tail_Plain'].data.vertices:\n    if v.co.x < -1.3: v.co.z *= 1.2"))) { return; }
+		const FEvoModelReport Report = Workshop->Models().Update();
+		IFileManager::Get().Delete(*Copy);
+		TestTrue(TEXT("Les deux fichiers sont nommés, avec la pièce : ") + FString::Join(Report.Lines(), TEXT("\n")),
+			Report.Errors.Num() == 1 && Report.Errors[0].StartsWith(TEXT("queues - Copie.blend et queues.blend donnent le même modèle : SK_Tail_Plain.")));
+		TestEqual(TEXT("Modèles réécrits"), FString::Join(Report.Changed, TEXT(", ")), FString());
+		TestTrue(TEXT("Aucun fichier n'a changé"), Before.OrderIndependentCompareEqual(Workshop->State()));
+	});
+
+	It(TEXT("Une pièce abîmée est refusée avec sa raison, et l'ancienne reste dans Unreal"), [this]()
+	{
+		if (!Workshop) { return; }
+		struct FCase { const TCHAR* Name; const TCHAR* Break; const TCHAR* Reason; };
+		// o is the piece, m its mesh, rim the vertices of its collar, all around.
+		const FCase Cases[] = {
+			{ TEXT("Tail_Moved"), TEXT("m.vertices[rim[3]].co.y += 0.002"), TEXT("raccord « croupe » : 1 sommet sur 44 n’est pas à sa place, le plus loin de 0.20 cm") },
+			{ TEXT("Tail_Short"), TEXT("for i in rim: m.vertices[i].co.x -= 0.05"), TEXT("raccord « croupe » : 44 sommets sur 44 ne sont pas à leur place, le plus loin de 5.00 cm") },
+			{ TEXT("Tail_Hole"), TEXT("b = bmesh.new(); b.from_mesh(m); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[next(f for f in b.faces if f.material_index == 0 and all(v.co.x < -1 for v in f.verts))], context='FACES_ONLY'); b.to_mesh(m)"), TEXT("la peau est ouverte ailleurs qu'à ses raccords : 1 trou, 3 sommets") },
+			{ TEXT("Tail_Extra"), TEXT("b = bmesh.new(); b.from_mesh(m); e = next(e for e in b.edges if e.is_boundary and all(v.index in rim for v in e.verts)); bmesh.ops.subdivide_edges(b, edges=[e], cuts=1); b.to_mesh(m)"), TEXT("raccord « croupe » : des sommets de trop sur son bord, 1 sommet") },
+			{ TEXT("Tail_Bubble"), TEXT("b = bmesh.new(); b.from_mesh(m); bmesh.ops.create_icosphere(b, subdivisions=1, radius=0.1, matrix=__import__('mathutils').Matrix.Translation((-2, 1, 0))); b.to_mesh(m)"), TEXT("sa peau est en 2 morceaux séparés") },
+			{ TEXT("Tail_NineBones"), TEXT("i = next(p.vertices[0] for p in m.polygons if p.material_index == 0 and m.vertices[p.vertices[0]].co.x < -1)\nfor g in list(o.vertex_groups)[:9]: g.add([i], 0.1, 'REPLACE')"), TEXT("1 sommet suit plus de huit os") },
+			{ TEXT("Tail_NoBone"), TEXT("i = next(p.vertices[0] for p in m.polygons if p.material_index == 0 and m.vertices[p.vertices[0]].co.x < -1)\nfor g in o.vertex_groups: g.remove([i])"), TEXT("1 sommet ne suit aucun os") },
+			{ TEXT("Tail_Bone"), TEXT("r = o.parent; bpy.context.view_layer.objects.active = r; r.hide_set(False); bpy.ops.object.mode_set(mode='EDIT'); r.data.edit_bones['spine_10'].head.z += 0.05; bpy.ops.object.mode_set(mode='OBJECT')"), TEXT("raccord « croupe » : l'os spine_10 a bougé") },
+			{ TEXT("Tail_Lock"), TEXT("near = {}\nfor p in m.polygons:\n    if p.material_index == 1:\n        for a in p.vertices: near.setdefault(a, set()).update(p.vertices)\nlock = {min(near)}\nwhile True:\n    more = set().union(*(near[a] for a in lock))\n    if more == lock: break\n    lock = more\nfor a in lock: m.vertices[a].co.z += 2"), TEXT("1 mèche ne touche pas la peau") },
+			{ TEXT("Tail_Matter"), TEXT("m.materials.append(bpy.data.materials.new('Laine')); m.polygons[0].material_index = len(m.materials) - 1"), TEXT("matière inconnue : « Laine »") },
+			{ TEXT("Tail_Inside"), TEXT("m.flip_normals()"), TEXT("ses faces sont à l'envers") },
+			{ TEXT("Tail_Turned"), TEXT("o.scale = (1.1, 1.1, 1.1)"), TEXT("L'objet est tourné ou agrandi dans Blender") },
+			{ TEXT("Queue_Longue"), TEXT("pass"), TEXT("famille « Queue » inconnue") } };
+
+		// Good pieces first, one a case, that Unreal takes.
+		const FString File = Workshop->File(TEXT("abimees.blend"));
+		IFileManager::Get().Copy(*File, *Workshop->File(TEXT("queues.blend")));
+		FString Names, Breaks;
+		for (const FCase& Case : Cases)
+		{
+			Names += FString::Printf(TEXT("'%s', "), Case.Name);
+			Breaks += FString::Printf(TEXT("o = bpy.data.objects['%s']; m = o.data; bpy.context.view_layer.update(); rim = ring(m)\n%s\n"), Case.Name, Case.Break);
+		}
+		const FString Copy = FString::Printf(TEXT("old = bpy.data.objects['Tail_Plain']\nfor name in ('Tail_Kept', %s):\n    o, r = old.copy(), old.parent.copy(); o.data, r.data = old.data.copy(), old.parent.data.copy()\n    o.name = name if name != 'Queue_Longue' else 'Tail_Renamed'; o.parent = r; o.modifiers[0].object = r\n"
+			"    old.users_collection[0].objects.link(o); old.parent.users_collection[0].objects.link(r)\nbpy.data.objects.remove(old)"), *Names);
+		if (!Edit(*this, File, Copy)) { return; }
+		const FEvoModelReport Good = Workshop->Models().Update();
+		TestTrue(TEXT("Les pièces saines passent : ") + FString::Join(Good.Lines(), TEXT("\n")), Good.Succeeded() && Good.Changed.Num() == UE_ARRAY_COUNT(Cases) + 1);
+		const TMap<FString, FString> Before = Workshop->State();
+
+		// Then each one is spoilt in its own way, but for one that is only made thicker.
+		const FString Spoil = TEXT("import bmesh\ndef ring(m):\n    n = {}\n    for p in m.polygons:\n        if p.material_index == 0:\n            for e in p.edge_keys: n[e] = n.get(e, 0) + 1\n    return sorted({i for e, k in n.items() if k == 1 for i in e})\n"
+			"bpy.data.objects['Tail_Renamed'].name = 'Queue_Longue'\nfor v in bpy.data.objects['Tail_Kept'].data.vertices:\n    if v.co.x < -1.3: v.co.z *= 1.2\n") + Breaks;
+		if (!Edit(*this, File, Spoil)) { return; }
+		const FEvoModelReport Report = Workshop->Models().Update();
+		TestEqual(TEXT("Erreurs"), FString::Join(Report.Errors, TEXT("\n")), FString());
+		TestEqual(TEXT("Pièces refusées"), Report.Refused.Num(), static_cast<int32>(UE_ARRAY_COUNT(Cases)));
+		TestTrue(TEXT("La pièce saine du même fichier passe quand même"), Report.Changed.Num() == 1 && Report.Changed[0].StartsWith(TEXT("SK_Tail_Kept :")));
+		for (const FCase& Case : Cases)
+		{
+			const FEvoModelReport::FRefused* Found = Report.Refused.FindByPredicate([&Case](const FEvoModelReport::FRefused& R) { return R.Name == Case.Name; });
+			const FString Reasons = Found ? FString::Join(Found->Reasons, TEXT(" / ")) : TEXT("acceptée");
+			TestTrue(FString::Printf(TEXT("%s, attendu \"%s\" : %s"), Case.Name, Case.Reason, *Reasons), Reasons.Contains(Case.Reason) && Found->Reasons.Num() == 1);
+		}
+		for (const auto& [Path, State] : Workshop->State())
+		{
+			if (Path.EndsWith(TEXT(".uasset")) && !Path.EndsWith(TEXT("SK_Tail_Kept.uasset"))) { TestEqual(FPaths::GetBaseFilename(Path) + TEXT(" est resté tel quel"), State, Before.FindRef(Path)); }
+		}
+		IFileManager::Get().Delete(*File);
+	});
+}
+
+#endif

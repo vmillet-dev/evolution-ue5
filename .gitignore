@@ -49,3 +49,8 @@ Desktop.ini
 .claude/settings.local.json
 *.blend1
 __pycache__/
+
+# Pieces of animals: placeholders of 217 MB that .\Tools\Models.ps1 makes from their .blend files in a minute (Docs/Art/PASSAGE.md).
+# Remove these lines when the true pieces come.
+Content/Meshes/Animals/*
+!Content/Meshes/Animals/SK_Mannequin*.uasset

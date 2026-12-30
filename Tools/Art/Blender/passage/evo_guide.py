@@ -1,0 +1,97 @@
+"""Evolution, from Blender to Unreal: the guide that all the pieces of an animal are modelled on (Tools/Art/Blender/animaux/gabarit.blend).
+
+It holds a still body, its bones, and the collars: the rings of vertices where two pieces meet, with their places, their normals, their weights, and those that are
+left at each level of detail. Nobody edits a collar alone: every piece that ends there takes its numbers, and that is what keeps the skin closed.
+
+Lengths are in metres of Blender. X forward, Y left, Z up. The axes of a bone are given as rows: along it, to its left, up.
+"""
+
+import bpy
+import numpy as np
+
+LEVELS = 4  # levels of detail of a piece
+COLLARS, BONES = "Raccords", "Os"  # names in the file
+NORMAL, LEVEL, FAMILIES, SIZE = "normale", "niveau", "familles", "taille"
+
+
+def coordinates(m):
+    v = np.empty(len(m.vertices) * 3, np.float32)
+    m.vertices.foreach_get("co", v)
+    return v.reshape(-1, 3).astype(float)
+
+
+def weights(o, m, only=None):
+    """Weights of the vertices of a mesh: names of the groups, and one row a vertex."""
+    names = [g.name for g in o.vertex_groups]
+    w = np.zeros((len(m.vertices), len(names)))
+    for i in range(len(m.vertices)) if only is None else only:
+        for g in m.vertices[i].groups:
+            if g.group < len(names):
+                w[i, g.group] = g.weight
+    return names, w
+
+
+def give_weights(o, names, w):
+    """The other way round: groups of an object from one row a vertex."""
+    for k, name in enumerate(names):
+        g = o.vertex_groups.new(name=name)
+        value, which = np.unique(np.round(w[:, k], 7), return_inverse=True)
+        for j, x in enumerate(value):
+            if x > 0:
+                g.add(np.flatnonzero(which == j).tolist(), float(x), "REPLACE")
+
+
+def bones_of(o):
+    """Names, places, axes and sizes of the bones of an armature, at rest."""
+    out = [(b.name, b.head_local[:], (b.y_axis[:], (-b.x_axis)[:], b.z_axis[:]), b.get(SIZE, (0, 0, 0))) for b in o.data.bones]
+    names, place, axes, size = zip(*out)
+    return dict(names=list(names), place=np.array(place, float), axes=np.array(axes, float), size=np.array([tuple(s) for s in size], float))
+
+
+class Collar:
+    """One ring of vertices, in order all around it."""
+
+    def __init__(self, o):
+        m = o.data
+        self.name, self.families, self.v = o.name, o[FAMILIES].split(), coordinates(m)
+        n = np.empty(len(self.v) * 3, np.float32)
+        m.attributes[NORMAL].data.foreach_get("vector", n)
+        level = np.empty(len(self.v), np.int32)
+        m.attributes[LEVEL].data.foreach_get("value", level)
+        self.n, self.level = n.reshape(-1, 3).astype(float), level
+        self.bones, self.w = weights(o, m)
+
+
+class Guide:
+    """What the file holds: collars, bones, and the length of the still body, from the tip of its tail to its nose. path: none when it is the open file."""
+
+    def __init__(self, path=None):
+        if path:
+            with bpy.data.libraries.load(path, link=False) as (_, wanted):
+                wanted.collections, wanted.objects = [COLLARS], [BONES]
+            rings, rig = wanted.collections[0], wanted.objects[0]
+        else:
+            rings, rig = bpy.data.collections[COLLARS], bpy.data.objects[BONES]
+        self.collars = [Collar(o) for o in rings.objects]
+        self.bones, (self.tail, self.nose, self.radius) = bones_of(rig), rig[SIZE]
+        self.families = {f for c in self.collars for f in c.families}
+        if path:
+            for o in [*rings.objects, rig]:
+                bpy.data.objects.remove(o)
+            bpy.data.collections.remove(rings)
+
+    def of(self, family):
+        return [c for c in self.collars if family in c.families]
+
+    def place(self, v, t=None):
+        """Where points stand on the still body: along it (0 tip of the tail, 1 nose) and around it (0.5 the back, 0 and 1 under the belly). On a limb, the
+        second one goes on with the distance to the body. t: triangles; their corners are then given one by one, without a jump under the belly."""
+        far = np.hypot(v[:, 1], v[:, 2])
+        turn = np.arctan2(v[:, 1], v[:, 2])
+        turn = turn + np.sign(turn) * np.maximum(0, far - self.radius) / self.radius
+        out = np.stack([(v[:, 0] - self.tail) / (self.nose - self.tail), 0.5 + turn / (2 * np.pi)], 1)
+        if t is None:
+            return out
+        out = out[t]
+        out[:, :, 1] += (out[:, :, 1].max(1, keepdims=True) - out[:, :, 1] > 0.5) * 1.0
+        return out

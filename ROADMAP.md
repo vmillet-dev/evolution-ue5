@@ -4,7 +4,7 @@
 trancher le compromis thermique décrit ci-dessous. Le monde calcule déjà les champs. Les animaux ne les
 utilisent pas encore tous pour décider.
 
-**En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Prochain lot : B1, le passage de Blender à Unreal.
+**En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Prochains lots : V1, mesurer les arbres, et A1, mesurer les animaux. Ils peuvent avancer en même temps.
 
 [Travail prévu](#travail) · [Univers 3D](#univers) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
 
@@ -59,15 +59,15 @@ utilisent pas encore tous pour décider.
 
 Demande du propriétaire (23/12/2026) : garder le côté jouet, les couleurs vives et l’eau en dégradé, avec une nature plus détaillée, texturée et
 luxuriante, de belles lumières et des animaux texturés et détaillés, toujours générés. Planches, règles, technique et consignes pour reprendre :
-[UNIVERS.md](Docs/Art/UNIVERS.md). Les [animations des corps](Docs/PLANS_DU_CORPS.md#mouvement) sont dans le jeu et validées, le reste n’y est pas encore.
+[UNIVERS.md](Docs/Art/UNIVERS.md). Les [animations des corps](Docs/PLANS_DU_CORPS.md#mouvement) sont dans le jeu et validées, le reste n’y est pas encore. Les modèles passent
+de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md).
 
-- [ ] **B1 · De Blender à Unreal** en une seule commande, sans export ni import à la main.
 - [ ] **V1 à V5 · Végétation.** Mesurer avec des formes provisoires (V1), modeler des arbres entiers dans Blender (V2), les semer dans le jeu (V3) avec de vraies
   feuilles, un vent léger et une prairie visible à mi-hauteur ; petites plantes, pierres et fonds marins (V4) ; plantes à manger, pleines et mangées, et
   plantes du joueur (V5). *En cours : l’essai qui servira à mesurer est dans `Content/Foliage`, à adapter au lot V1 avant de conclure.*
 - [ ] **A1 à A6 · Animaux.** Mesurer avec des pièces provisoires (A1), gabarit et première tête (A2), pièces dans Blender (A3), assemblage selon les gènes (A4),
-  couleurs (A5), foule (A6). *En cours : 35 pièces provisoires à raccords communs, avec leurs mèches, essayées dans Blender ; 180 animaux au hasard sans une
-  ouverture, de zéro à huit paires de membres. Rien dans le jeu, coût non mesuré.*
+  couleurs (A5), foule (A6). *En cours : 35 pièces provisoires à raccords communs, avec leurs mèches, faites dans Blender et importées dans Unreal ; 180 animaux au
+  hasard sans une ouverture, de zéro à huit paires de membres. Rien dans le jeu, coût non mesuré.*
 - [ ] **M1 à M3 · Monde.** Sol et mi-hauteur ; lumière, ciel et eau ; les huit biomes un par un, comparés à leur image de référence, puis saisons, météo et nuit.
 
 <a id="ouverts"></a>

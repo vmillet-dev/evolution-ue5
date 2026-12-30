@@ -24,9 +24,14 @@ public class evolutionEditor : ModuleRules
 			// Geometry Processing (engine): marching cubes, simplification and ray casts of the flora generator.
 			"GeometryCore",
 			"DynamicMesh",
-			// Manifest and gait curves of the creature art exported from Blender.
+			// Manifest and gait curves of the creature art exported from Blender, and what its scripts say of the models they check.
 			"Json",
-			// The game played by a test in the editor: its widgets, its mouse and its keys (Tests/EvoScreen.h).
+			// The importer of the engine: the models made in Blender.
+			"InterchangeCore",
+			"InterchangeEngine",
+			// The game played by a test in the editor: its widgets, its mouse and its keys (Tests/EvoScreen.h), and the picture of an animal.
+			"RenderCore",
+			"ImageCore",
 			"ApplicationCore",
 			"AutomationDriver",
 			"InputCore",

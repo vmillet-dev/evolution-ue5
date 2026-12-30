@@ -1,0 +1,207 @@
+# De Blender à Unreal
+
+Les animaux et les arbres de la [refonte 3D](UNIVERS.md) se font dans Blender. **Une seule commande les contrôle et met leurs modèles à jour dans Unreal**, sans rien exporter
+ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
+
+**État au 30/12/2026 : la commande est en service. Les 35 pièces d'animaux et le chêne sont des formes provisoires, et rien dans le jeu ne les utilise encore.**
+
+[Retoucher](#retoucher) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Niveaux de détail](#niveaux) · [Dans Unreal](#unreal) ·
+[Ce que porte un sommet](#sommets) · [Comment elle marche](#fonctionnement) · [Vérifier](#verifier)
+
+![Le même animal et le même chêne, Blender à gauche, Unreal à droite](Univers/passage.jpg)
+
+<a id="retoucher"></a>
+
+## Retoucher un modèle
+
+1. Ouvrir son fichier dans Blender 5.3, le retoucher, l'enregistrer.
+2. Lancer la commande depuis la racine du projet :
+
+```powershell
+.\Tools\Models.ps1
+```
+
+| Fichier de `Tools/Art/Blender` | Contenu | Modèles dans Unreal |
+|---|---|---|
+| `animaux/troncs.blend` | 5 troncs | `SK_Trunk_*`, trois par tronc |
+| `animaux/queues.blend`, `tetes.blend` | 5 queues, 12 têtes | `SK_Tail_*`, `SK_Head_*` |
+| `animaux/membres.blend`, `pieds.blend` | 4 membres, 8 mains et pieds | `SK_Limb_*`, `SK_End_*`, un par côté |
+| `animaux/bouchons.blend` | 1 bouchon, pour une place de membre vide | `SK_Cap_*`, trois par côté |
+| `animaux/gabarit.blend` | Le corps de repos, ses os, ses raccords. **Ne pas y toucher** : toutes les pièces sont faites dessus | `SK_Mannequin`, et le squelette commun à toutes les pièces |
+| `arbres/chene.blend` | Un chêne | `SM_Oak` |
+
+- **L'éditeur d'Unreal peut rester ouvert** : il fait alors le travail lui-même, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, il attend qu'elle finisse.
+  Le bouton **Update From Blender** de `Content/Art/DA_BlenderModels` fait la même chose.
+- **Seul ce qui a changé est refait.** Tout refaire prend une minute. Relancer sans rien changer prend dix secondes et ne touche à aucun fichier.
+- **Blender aussi peut rester ouvert**, mais la commande lit le fichier enregistré, pas la fenêtre. Ce qui est masqué ou resté en mode Édition passe quand même.
+- **Une copie de sauvegarde se range ailleurs** : deux fichiers du même dossier qui donnent le même modèle sont refusés tous les deux.
+- **Renommer ou supprimer un modèle dans Blender** ne supprime pas l'ancien dans Unreal : l'y supprimer à la main.
+- Après une récupération du projet, lancer la commande une fois : elle fabrique les pièces d'animaux, qui [ne sont pas dans Git](#unreal). Compter trois à quatre minutes, le temps qu'Unreal découvre le projet.
+
+<a id="pieces"></a>
+
+## Modeler une pièce d'animal
+
+Les règles de la peau sont dans [UNIVERS.md, section 4](UNIVERS.md#des-pièces-libres-des-raccords-communs). En pratique :
+
+- **Une pièce est un objet de la collection « Pièces »**, avec son squelette. X vers le museau, Z vers le haut. On la range où l'on veut dans la scène, sans la tourner ni l'agrandir.
+- **Une pièce de plus** : dupliquer un objet et son squelette, changer le nom, retoucher. Le nom commence par la famille ; Unreal reçoit `SK_` et ce nom.
+- **Ne pas bouger le bord ouvert.** C'est le raccord avec la pièce voisine, et il est contrôlé au dixième de millimètre. Pour l'oublier : en mode Édition, Alt+clic sur le bord, puis H.
+- **Huit os par sommet au plus**, pris parmi ceux du gabarit. Les os eux-mêmes ne se déplacent pas.
+- Les modificateurs sont appliqués par la commande, sans toucher au fichier.
+
+| Famille | Elle finit à | La commande en tire |
+|---|---|---|
+| `Trunk_` | Croupe, nuque et seize flancs | Toutes les mèches, une sur deux (`_Half`), une sur quatre (`_Quarter`) : le jeu choisit selon la longueur du corps |
+| `Tail_` | Croupe | Un modèle |
+| `Head_` | Nuque | Un modèle |
+| `Limb_` | Flanc et cheville, du côté gauche | Le côté gauche (`_L`), et le droit en miroir (`_R`) |
+| `End_`, main ou pied | Cheville, du côté gauche | Les deux côtés |
+| `Cap_`, bouchon | Flanc, du côté gauche | Les deux côtés, trois modèles chacun |
+
+La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne servent qu'à travailler : celles du jeu sont dans Unreal.
+
+| Matière | Faces |
+|---|---|
+| Peau | La chair : une seule surface, ouverte seulement à ses raccords |
+| Mèches | Chaque mèche est une petite forme séparée. On la tire, on la copie, on la supprime. Son pied touche la peau |
+| Corne | Griffes, sabots, cornes, bec, plaques |
+| Œil | Un globe centré sur son os. La pupille est dessinée par la matière du jeu |
+| Voile | Oreilles, ailes, nageoires, palmes |
+| Truffe | Peau mouillée |
+
+<a id="arbres"></a>
+
+## Modeler un arbre
+
+- **Un arbre est un objet de la collection « Arbres »** : son bois. Sous lui, un nuage de points donne la place de ses feuilles, un point par feuille. Déplacer, copier ou supprimer un point
+  déplace, ajoute ou retire une feuille. Chaque point garde sa rotation (`tourne`) et sa taille (`taille`).
+- **La feuille est un seul objet**, dans la collection « Feuilles ». La retoucher change tout l'arbre. Elle part de son origine et pousse vers X, sa face du dessus vers Z.
+- **Matières du bois** : Écorce, Écorce claire, Bois mort ou Tige. Elles donnent les [couleurs de sommets de la flore](FLORE.md#couleur-des-sommets).
+- **Un arbre de plus** : copier le fichier sous un autre nom, puis renommer l'arbre. Unreal reçoit `SM_` et ce nom.
+
+<a id="refus"></a>
+
+## Un modèle refusé
+
+La commande dit lequel, où et pourquoi. L'ancien modèle reste dans Unreal, et les autres passent quand même.
+
+```
+REFUSÉ   Limb_Spur (membres.blend)
+         - raccord « cheville » : 2 sommets sur 26 ne sont pas à leur place, le plus loin de 0.30 cm, vers x 0.48, y 1.21, z -1.31.
+         Unreal garde l'ancien modèle.
+```
+
+Ces coordonnées se lisent en mode Édition : panneau N, onglet *Item*, bouton *Local*.
+
+| La commande dit | Que faire dans Blender |
+|---|---|
+| Des sommets d'un raccord « ne sont pas à leur place » | Annuler (Ctrl+Z). Trop tard : ajouter ce raccord depuis `gabarit.blend` (*File > Append > Object*) et aimanter chaque sommet dessus (*Snap > Vertex*) |
+| « des sommets de trop sur son bord » | Le bord a été subdivisé : dissoudre les sommets ajoutés |
+| « la peau est ouverte ailleurs qu'à ses raccords » | *Select > All by Trait > Non Manifold* montre le trou : le fermer (F) |
+| « sa peau est en 2 morceaux séparés », « plus de deux faces » | Supprimer le morceau perdu ou la face en trop |
+| « plus de huit os » | *Weights > Limit Total*, à 8 |
+| « ne suit aucun os » | Lui donner un poids, ou *Weights > Transfer Weights* depuis une pièce voisine |
+| « l'os … a bougé », « os inconnu du gabarit » | Reprendre le squelette d'une autre pièce de la famille |
+| « ne touche pas la peau » | Rapprocher le pied de la mèche : il doit être à moins de 3 cm de la peau |
+| « matière inconnue » | Choisir une matière du fichier |
+| « ses faces sont à l'envers » | *Mesh > Normals > Recalculate Outside* |
+| « L'objet est tourné ou agrandi » | Ctrl+A, *Rotation & Scale* |
+| « famille inconnue » | Commencer le nom par une famille du tableau plus haut |
+| « donnent le même modèle » | Sortir la copie du dossier, ou renommer l'objet |
+
+<a id="niveaux"></a>
+
+## Niveaux de détail
+
+On ne modèle que la version complète. La commande fait les autres, avec les réglages de `DA_BlenderModels` (*Levels of detail*). Les changer, enregistrer, relancer la commande : les modèles
+concernés sont refaits. **Ces réglages sont un point de départ : les mesures des lots V1 et A1 les fixeront.**
+
+| Niveau | Pièce d'animal | Arbre |
+|---|---|---|
+| 0 | Telle que modelée | Tel que modelé, avec un volume caché de 130 triangles qui ferme le feuillage |
+| 1 | 45 % de la peau ; 45 % des mèches, plus grandes | 42 % des feuilles, plus grandes |
+| 2 | 20 % de la peau ; la moitié des mèches du cou, du dos et de la queue, en deux triangles | 17 % des feuilles, plus grandes |
+| 3 | 8 % de la peau, aucune mèche | Un volume peint de 200 triangles |
+
+![Les quatre niveaux du quadrupède et du chêne, dans Unreal, tous vus de près](Univers/passage_niveaux.jpg)
+
+Avec ces réglages, ce quadrupède compte 82 272, 37 748, 9 650 puis 5 428 triangles, et le chêne 7 082, 1 600, 702 puis 314.
+
+- **Un animal change de niveau en entier.** Les raccords d'un niveau ne vont qu'avec ceux du même niveau : 44, 22, 11 et 11 sommets à la croupe et à la nuque, 65, 33, 17 et 9 au flanc, 26, 13, 7 et 7 à
+  la cheville. Le gabarit dit lesquels restent.
+- **Aucune peau allégée ne doit devenir raide.** Le corps de repos est tout droit : allégé sur sa seule forme, son dos se réduit à quelques triangles de plusieurs mètres, qu'aucune colonne ne plie. La commande
+  l'allège donc pendant que ses os le secouent, et garde plus de triangles là où la peau s'écarterait trop de la vraie.
+- **Une mèche ou une feuille gardée ne bouge pas** d'un niveau à l'autre : même place, même couleur, seulement plus grande.
+
+<a id="unreal"></a>
+
+## Dans Unreal
+
+| Asset | Rôle |
+|---|---|
+| `Content/Art/DA_BlenderModels` | Dossiers, niveaux de détail, taille à l'écran où chaque niveau d'arbre prend le relais, bouton **Update From Blender** |
+| `Content/Art/IP_AnimalPiece`, `IP_Tree` | Les réglages d'import d'Unreal (*Interchange Pipeline*) : normales, tangentes et poids gardés tels quels, Nanite, collisions. Les changer refait les modèles au passage suivant |
+| `Content/Materials/M_CreatureHide` | La matière provisoire des animaux : déplie les mèches (`LockSize` : leur taille), pose des couleurs simples. Couleurs et motifs du jeu : lot A5 |
+| `Content/Meshes/Animals`, `Content/Meshes/Trees` | Les modèles. Ne pas les retoucher dans Unreal : la commande les réécrit. Seule la matière choisie sur un modèle est gardée |
+
+- **Les pièces d'animaux ne sont pas dans Git** : 217 Mo de formes provisoires, que la commande refait en une minute. Seuls y sont le corps de repos et son squelette, dont dépendent les réglages d'import. Quand les
+  vraies pièces arrivent (lot A3), retirer la ligne de `.gitignore`.
+- **Les limites d'une pièce sont fausses sur un animal.** Unreal les calcule à sa place sur le corps de repos, jusqu'à une dizaine de mètres de là où l'animal la porte, et cesse alors de la dessiner. Le composant qui la montre
+  doit donner les siennes (`BoundsScale` suffit pour un essai).
+
+<a id="sommets"></a>
+
+## Ce que porte un sommet
+
+Pour qui écrit une matière ou un composant. Une mèche est **repliée sur sa racine** : tous ses sommets y sont, avec les os de la peau à cet endroit, et la matière les remet à leur place. Le corps peut étirer une
+pièce quatre fois sans étirer ses mèches.
+
+| Donnée | Peau, corne, œil, voile, truffe | Mèche |
+|---|---|---|
+| Place, os et poids | Les siens | Ceux de sa racine |
+| Tangente | Dans la peau, vers le museau | Celle de la peau à sa racine |
+| Normale | La sienne | **La binormale** de la peau à sa racine |
+| UV0 | Place sur le corps de repos. U : 0 au bout de la queue, 1 au museau. V : 0,5 sur le dos, 0 et 1 sous le ventre ; sur un membre, il continue avec la distance au corps | Celle de sa racine : une mèche, une couleur |
+| UV1 et UV2.x | 0 | Chemin de la racine à la vraie place, en centimètres, le long de la tangente, de la binormale et de la normale |
+| UV2.y | 0 | 1 |
+| UV3 | Œil : place vue de face, 0 au centre de la pupille, 1 au bord. Sinon 0 | Direction (x, y, z) dans ce même repère : x / (1 + z) et y / (1 + z) |
+| Rouge | Matière : peau 0, corne 0,4, œil 0,6, voile 0,8, truffe 1 | 0,2 |
+| Vert | 1 si les mèches absentes de ce niveau sont à peindre | 0 à la racine, 1 au bout |
+| Bleu | À quel point le pelage couvre cet endroit | Un nombre tiré pour chaque mèche |
+| Alpha | 0 | 0 au milieu de sa largeur, 1 aux bords |
+
+- **Pourquoi la binormale ?** Unreal déplace une normale comme un point, ce qui est faux dès que les os étirent la peau : sur une queue fine, les mèches se relevaient de 12 degrés, parfois de 51. Deux directions
+  couchées dans la peau suivent les os sans erreur, et la matière en tire la normale : `cross(binormale, tangente)`. Le même calcul peut servir à une peau nue très étirée.
+- **Un arbre** suit la [convention de la flore](FLORE.md#couleur-des-sommets), avec les UV de `M_Foliage`.
+- **Os** : les noms d'`evo_skin.py`, un membre portant toujours le numéro 0. Tous sont accrochés à `root`, immobile, l'axe X le long de l'os. Blender compte Y vers la gauche en mètres, Unreal vers la droite en centimètres.
+
+<a id="fonctionnement"></a>
+
+## Comment elle marche
+
+**FBX plutôt que glTF** : d'un FBX, Unreal 5.9 lit les huit os par sommet et les niveaux de détail ; d'un glTF, quatre os seulement et aucun niveau.
+
+1. `Tools/Models.ps1` lance Unreal sans fenêtre, ou demande à l'éditeur ouvert de s'en charger.
+2. [`UEvoBlenderModels`](../../Source/evolutionEditor/Private/EvoBlenderModels.h) ouvre chaque fichier changé dans un Blender sans fenêtre, quatre à la fois au plus.
+3. `passage.py` contrôle, replie les mèches, fait les niveaux et le côté droit, puis écrit un FBX par modèle dans `Intermediate/Models`. Un même modèle donne toujours le même fichier, à l'octet près.
+4. L'import d'Unreal (*Interchange*) reprend les FBX qui ont changé. Un asset garde l'empreinte du fichier dont il vient : c'est ce qui permet de ne rien toucher quand rien n'a changé.
+
+| `Tools/Art/Blender/passage` | Rôle |
+|---|---|
+| `passage.py` | Lancé par la commande : lit un fichier, écrit les FBX et le compte rendu |
+| `evo_piece.py`, `evo_guide.py` | Pièces d'animaux : contrôle, mèches, niveaux, miroir ; le gabarit |
+| `evo_tree.py` | Arbres |
+| `evo_fbx.py` | L'export de Blender, puis nos tangentes à la place des siennes |
+| `first.py` | La première version des fichiers `.blend`, faite une fois depuis les essais. Ne réécrit jamais un fichier présent |
+| `animal.py` | Assemble un animal au repos, pour le comparer à celui d'Unreal |
+
+- **Blender** : le plus récent installé, sauf si la variable d'environnement `BLENDER` en donne un autre.
+- **En cas de panne** : `Saved/Logs/Tools/models.log`. Pour refaire un modèle de force, le supprimer dans Unreal et relancer la commande.
+
+<a id="verifier"></a>
+
+## Vérifier
+
+`Evolution.Modeles` ([lancer les tests](../TESTS.md#lancer)) joue la commande sur des copies : os, poids, normales, tangentes et mèches gardés, raccords fermés à chaque niveau et à chaque place, côté droit en miroir, retouche, relance
+sans changement, réglages et refus. L'animal assemblé y est comparé à celui de Blender, point par point. Quand la carte graphique est disponible, ses deux images sont dans `Saved/Automation/Modeles/animal`.

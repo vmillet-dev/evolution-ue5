@@ -1,7 +1,7 @@
 # Refonte de l'univers 3D
 
 **Statut au 30/12/2026 : direction artistique et plan choisis par le propriétaire (section 7), lots à faire en section 9.** Dans le jeu, il y a pour l'instant les
-animations des corps, validées, et un essai des arbres que l'on montre à la demande.
+animations des corps, validées, et un essai des arbres que l'on montre à la demande. Les modèles passent de Blender à Unreal [en une seule commande](PASSAGE.md).
 
 - Blender produit les modèles 3D : des pièces d'animaux sans limite de nombre, et des arbres entiers. Unreal assemble les animaux selon leurs gènes et sème les arbres.
 - **La direction des animaux est « grandes mèches »** (section 4) : un pelage sculpté, de la même écriture que les feuilles, et des pupilles rondes pour tous.
@@ -31,7 +31,7 @@ Dans les scènes, l'herbe, les fleurs et les arbres sont des copies semées. Pou
 sont alignés derrière la caméra, et toute retouche change toutes leurs copies. Aucune image externe : toutes les matières sont calculées.
 
 **Ces quatre fichiers sont des maquettes, fabriquées par les scripts.** Les refaire écrase les retouches faites à la main : enregistrer sa version sous un autre nom.
-Les modèles du jeu auront leurs propres fichiers, dans `Tools/Art/Blender/animaux`, `arbres` et `plantes` (sections 4, 5 et 8), qu'aucun script n'écrase.
+Les modèles du jeu ont leurs propres fichiers, dans `Tools/Art/Blender/animaux`, `arbres`, puis `plantes` (lot V4), qu'aucun script n'écrase : [les retoucher](PASSAGE.md).
 Chaque appel est à graine : même commande, même image.
 
 | Fichier | Rôle |
@@ -102,8 +102,8 @@ Le catalogue des plantes et l'image de chaque biome sont en section 5.
 >    l'évolution**, jamais d'un modèle fait exprès.
 > 7. **La refonte ne retire aucune variante.** Tout ce que les gènes savent faire doit se voir : de zéro à huit paires de membres, chacune patte, bras, aile ou nageoire, avec ou sans griffes, doigts et pouce.
 
-**État : la direction est choisie et dessinée sur seize espèces. Les pièces marchent dans Blender : 35 pièces provisoires couvertes de leurs mèches, portées par de vrais os, de zéro à huit paires de membres. Rien n'est encore
-dans le jeu, et le coût n'est pas mesuré.** Dans le jeu, les animaux sont encore des perles et des pièces posées.
+**État : la direction est choisie et dessinée sur seize espèces. Les pièces marchent dans Blender : 35 pièces provisoires couvertes de leurs mèches, portées par de vrais os, de zéro à huit paires de membres. Elles passent dans
+Unreal, où un animal au repos est le même que dans Blender. Rien n'est encore dans le jeu, et le coût n'est pas mesuré.** Dans le jeu, les animaux sont encore des perles et des pièces posées.
 
 ### La direction : grandes mèches
 
@@ -224,16 +224,17 @@ Règles à garder pour les pièces et leurs os :
 
 ### Les mèches dans Unreal
 
-Recommandation, essayée dans Blender, **pas encore dans Unreal**.
+Essayé dans Blender, puis dans Unreal sur un animal au repos : chaque mèche s'y déplie à sa place, au millimètre près. **Pas encore essayé : une foule, le mouvement, le gène `Fur`.** Les données exactes sont dans le
+[guide du passage](PASSAGE.md#sommets).
 
 | Point | Façon de faire | Pourquoi |
 |---|---|---|
 | Forme | De petits solides opaques, modelés avec leur pièce : 10 à 14 triangles par mèche dans l'essai. Pièce et mèches : un seul modèle, une seule matière | Rien de transparent, et les mèches se dessinent en même temps que la peau |
-| Mouvement | **La racine suit les os, la mèche garde sa forme.** Tous les sommets d'une mèche sont posés sur sa racine, avec les os, la normale et la tangente de la peau à cet endroit. Leur vraie place est un décalage rangé dans deux jeux d'UV (pleine précision) ; la matière l'ajoute | Le tronc du mannequin, avec ses huit places, est long : un quadrupède ordinaire le serre deux à cinq fois plus en longueur qu'en épaisseur. Emportées entières par les os, la moitié des mèches se déformeraient 1,3 à 2,0 fois, et jusqu'à 11 |
+| Mouvement | **La racine suit les os, la mèche garde sa forme.** Tous les sommets d'une mèche sont posés sur sa racine, avec les os de la peau à cet endroit et deux directions couchées dans la peau. Leur vraie place est un décalage rangé dans deux jeux d'UV (pleine précision) ; la matière l'ajoute | Le tronc du mannequin, avec ses huit places, est long : un quadrupède ordinaire le serre deux à cinq fois plus en longueur qu'en épaisseur. Emportées entières par les os, la moitié des mèches se déformeraient 1,3 à 2,0 fois, et jusqu'à 11 |
 | Taille | Le décalage est multiplié par la taille de l'animal et par son gène `Fur` | La même pièce sert du ras au long |
 | Vie | Même calcul pour hérisser le pelage au froid (`FEvoRegulationLook`) et le faire bouger un peu au vent | Aucun os de plus |
 | Couleur | **Une mèche, une couleur** : lue à la place de sa racine sur le corps | Le motif se découpe mèche par mèche, net de près, sans bavure |
-| Lumière | Normale calculée d'après la place dans la largeur de la mèche : celle de la peau, penchée vers le bord | Une arête nette, sans donnée de plus |
+| Lumière | La direction de chaque sommet de la mèche modelée, rangée dans un jeu d'UV | La mèche prend la lumière comme dans Blender |
 | Corps court ou long | La commande fait trois versions de chaque tronc : toutes les mèches, une sur deux, une sur quatre. Le jeu prend celle qui va avec la longueur du corps | Sinon, un corps court porte quatre fois trop de mèches |
 | Distance | De moins en moins de mèches, faites par la commande : d'abord moins nombreuses et plus larges ; puis seulement celles de la silhouette (cou, dos, queue), les autres peintes dans la couleur et la normale ; enfin toutes peintes | C'est la silhouette qu'on reconnaît de loin. Même principe que les feuilles des arbres |
 
@@ -243,8 +244,8 @@ Recommandation, essayée dans Blender, **pas encore dans Unreal**.
 ![Le même animal, de plus en plus léger](Univers/animal_allege.jpg)
 
 - **Dans Blender, une mèche reste une forme ordinaire** : on la voit, on la tire, on la retouche. C'est la commande qui la replie sur sa racine au moment du passage.
-- **Le décalage** : [`VertexNormalWS` et `VertexTangentWS`](https://dev.epicgames.com/documentation/en-us/unreal-engine/coordinates-material-expressions-in-unreal-engine) donnent la normale et la tangente dans le monde, pour
-  *World Position Offset* ; à vérifier sur un corps à os. Agrandir les limites du composant d'autant (`BoundsScale`).
+- **Le décalage** : [`VertexNormalWS` et `VertexTangentWS`](https://dev.epicgames.com/documentation/en-us/unreal-engine/coordinates-material-expressions-in-unreal-engine) donnent les deux directions dans le monde, pour
+  *World Position Offset* : vérifié sur un corps à os (`M_CreatureHide`). La commande ajoute la longueur des mèches aux limites de chaque pièce, mais [ces limites sont à refaire sur l'animal](PASSAGE.md#unreal).
 - **À vérifier en tout premier au lot A1 : les données par animal arrivent-elles à la matière ?** Couleur, motif, taille et longueur du poil en dépendent. [Un utilisateur](https://forums.unrealengine.com/t/instancedskinnedmesh-material-ignoring-custom-values-per-instance-ue5-7/2688439)
   signale en 5.7 que la matière du composant de foule les ignore, même avec l'option « Used with Instanced Static Meshes » ; aucune solution confirmée. L'essayer avec deux animaux de couleurs différentes, avant
   tout autre travail. Si rien n'arrive, trouver une autre voie avant d'aller plus loin : un composant par famille de couleurs, ou une texture de données.
@@ -303,14 +304,13 @@ Recommandation, essayée dans Blender, **pas encore dans Unreal**.
 
 | Étape | Où | Rôle |
 |---|---|---|
-| Gabarit | `Tools/Art/Blender/animaux/gabarit.blend`, à créer | Le mannequin, ses os et les raccords verrouillés, à chaque niveau de détail. On n'y touche plus une fois validé |
-| Pièces | `Tools/Art/Blender/animaux/`, un fichier par famille : `tetes.blend`, `troncs.blend`… | Autant de pièces qu'on veut, chacune avec ses mèches. La première version peut venir d'`evo_pieces.py` ; ensuite, aucun script ne réécrit une pièce, car le propriétaire a pu la retoucher |
-| Contrôle | Début de la commande | Refuse une pièce dont le raccord a bougé et dit lequel (`lock`) : on ne peut pas casser la peau en retouchant |
-| Passage | La même commande, une seule | Exporte depuis Blender et importe dans Unreal, sans rien faire à la main. Même chemin que les pièces d'aujourd'hui (`creature_export.py`, `UEvoCreatureArt`), avec un format qui garde les os et les poids : FBX ou glTF. Replie les mèches sur leur racine, fait les niveaux de détail et le côté droit, en miroir |
+| Gabarit | `Tools/Art/Blender/animaux/gabarit.blend` : provisoire, à refaire au lot A2 | Le mannequin, ses os et les raccords verrouillés, à chaque niveau de détail. On n'y touche plus une fois validé |
+| Pièces | `Tools/Art/Blender/animaux/`, un fichier par famille : `tetes.blend`, `troncs.blend`… Provisoires jusqu'au lot A3 | Autant de pièces qu'on veut, chacune avec ses mèches. Aucun script ne réécrit une pièce, car le propriétaire a pu la retoucher |
+| Contrôle et passage | [Une seule commande](PASSAGE.md), en service | Refuse une pièce qui ouvrirait la peau et dit pourquoi, replie les mèches sur leur racine, fait les niveaux de détail et le côté droit, puis met les modèles à jour dans Unreal |
 | Choix des pièces | `DA_CreatureParts`, à créer | Quelle pièce pour quel gène, quel niveau, quel régime. Ajouter une tête : une pièce dans Blender et une ligne ici, sans code |
 | Os, à chaque image | `EvoSkinPose`, sans rendu | Transpose `bones` (`evo_skin.py`), `joints` (`evo_look.py`) et `sit` (`evo_pieces.py`) : traduit la pose d'`EvoSkeleton::Build` et le phénotype en os. Tous les gestes restent : marche, nage, vol, broutage, prise, lutte. Vérifiable sans affichage |
 | Dessin | `UEvoSkinCrowdComponent` | Toute la foule : un composant d'Unreal par pièce et par niveau de détail |
-| Matière | `M_CreatureHide`, et sa variante à deux faces pour les voiles | Chair, mèche, corne, œil, voile, lus dans la couleur des sommets. Motif d'après la place sur le mannequin : U de la queue au nez, V autour du corps, bord sous le ventre |
+| Matière | `M_CreatureHide`, provisoire : déplie les mèches, couleurs simples, deux faces partout. À finir au lot A5 | Chair, mèche, corne, œil, voile, lus dans la couleur des sommets. Motif d'après la place sur le mannequin : U de la queue au nez, V autour du corps, bord sous le ventre |
 | Comparaison | Variable `evo.WholeSkin`, à créer | Les anciennes pièces ou la peau dans la même partie, éteinte par défaut |
 
 **Pourquoi côte à côte et non soudées ?** À confirmer par la mesure du lot A1 :
@@ -331,7 +331,7 @@ MetaHumans, et sa page ne dit pas si les pièces y sont soudées : on en reprend
 - **C'est l'animal qui change de niveau de détail, jamais une pièce seule**, sinon une fente s'ouvre. Chaque niveau a ses propres raccords dans le gabarit. La page d'Epic ne montre aucun réglage du niveau par instance :
   le jeu choisit, en rangeant l'animal dans les composants de son niveau.
 - **Aucun nombre de triangles n'est fixé d'avance.** C'est la mesure du lot A1 qui donne le budget d'un animal, avant de modeler les vraies pièces (section 6).
-- **Importer les normales et les tangentes, ne jamais laisser Unreal les recalculer** : chaque pièce les calculerait sans connaître sa voisine, et une ligne apparaîtrait au raccord.
+- **Ne jamais laisser Unreal recalculer les normales et les tangentes** : chaque pièce les calculerait sans connaître sa voisine, et une ligne apparaîtrait au raccord. Les réglages d'import les gardent.
 - **Ce que la pose donne.** `FEvoSkeletonPose` contient la colonne (`SpineFirst`, `SpineNum` : place, épaisseur et hauteur de chaque section), la racine, l'articulation et le bout de chaque membre (`Marks`), et le
   repère de la tête. Il manque les doigts et le jarret. Les animations posent le corps en couches (`EvoSkeletonLayers.h`) : la peau lit la pose finie, donc les ressorts, les pas et les gestes la suivent sans rien de plus.
 - **Une peau continue existe déjà, pour les portraits de l'interface** : `EvoStillBody` fond les volumes d'un corps immobile. Elle reste en place en attendant, mais ne sert pas de base : les modèles viennent de Blender.
@@ -356,8 +356,10 @@ MetaHumans, et sa page ne dit pas si les pièces y sont soudées : on en reprend
 
 ### Contrôles
 
-- Dans Blender, au début de chaque passage : chaque pièce finit exactement par ses raccords, sans autre bord ouvert, avec huit os par sommet au plus ; sinon elle est refusée. Puis cent animaux au hasard, assemblés avec toutes
-  les pièces, de zéro à huit paires : aucun bord ouvert, aucun écart, 2 % de surface retournée au plus, aucune plaque de peau nue.
+- En service, au début de chaque passage : chaque pièce finit exactement par ses raccords, sans autre bord ouvert, avec huit os par sommet au plus ; sinon elle est refusée. `Evolution.Modeles` vérifie dans Unreal que les
+  raccords restent fermés à chaque niveau de détail, à toutes les places et dans toutes les poses.
+- À reprendre au lot A2 sur les vraies pièces (`scene_pieces.py` le fait sur celles de l'essai) : cent animaux au hasard, assemblés avec toutes les pièces, de zéro à huit paires. Aucun bord ouvert, aucun écart, 2 % de surface
+  retournée au plus, aucune plaque de peau nue.
 - À écrire, le test `Evolution.Creatures.Peau` : pour chaque ligne du tableau, pousser le gène du minimum au maximum. La peau doit changer au bon endroit, sans trou, sans triangle retourné, sans partie
   détachée. Même chose pour chaque ligne du tableau des variantes. Repères de l'essai : 3 à 10 % d'écart moyen, moins de 2 % de surface retournée.
 - Les seize corps du podium (`Evolution.Creatures.Demarches` et `.Passages`), les corps au hasard de `Evolution.Creatures.Poses`, et `Evolution.Interface.Monde` : le rendu ne touche
@@ -603,12 +605,12 @@ mi-hauteur (36 m). Le gain vient du volume caché sous les feuilles : on peut l'
 
 Décision du 26/12/2026 : des arbres complets, et non des morceaux à assembler.
 
-- **Dans Blender** (`Tools/Art/Blender/arbres/`, un fichier par essence, à créer) : 4 à 6 arbres complets par essence, puis buissons, touffes, fleurs, pierres et coraux (listes de la section 5). La première version vient d'`evo_flora.py` ; ensuite, on
-  retouche l'arbre entier, tel qu'on le verra dans le jeu, et aucun script ne le réécrit.
+- **Dans Blender** (`Tools/Art/Blender/arbres/`, un fichier par essence ; `chene.blend`, provisoire, est le premier) : 4 à 6 arbres complets par essence, puis buissons, touffes, fleurs, pierres et coraux (listes de la section 5).
+  On retouche l'arbre entier, tel qu'on le verra dans le jeu, et aucun script ne le réécrit.
 - **Un arbre, c'est son bois, une feuille, et la place de chacune de ses feuilles.** Retoucher la feuille change tout l'arbre.
 - **Dans Unreal** : à chaque emplacement, le jeu choisit un des arbres de l'essence, le tourne, et varie sa taille, sa largeur et sa teinte. Il sait déjà le faire (`Variants`, `WidthJitter`, `SizeFromGrowth` dans `DA_Flora`).
   Un arbre de plus : un modèle de plus, sans code.
-- **Passage de l'un à l'autre** : la même commande que pour les animaux.
+- **Passage de l'un à l'autre** : [la même commande](PASSAGE.md#arbres) que pour les animaux.
 
 ### Quatre niveaux de détail, faits par la commande
 
@@ -622,7 +624,7 @@ On ne modèle que l'arbre complet. La commande en tire les autres niveaux : elle
 | 3 | Vue d'orbite | Volume peint, réduit de moitié | 160 à 240 | 230 à 420 | Aucun |
 
 Les triangles sont ceux de l'essai actuel, dont les arbres sont calculés par du code. **La mesure du lot V1 fixe le vrai budget, avant tout modèle fini.** Les distances valent pour un arbre moyen de 2,3 m ; ce sont des tailles à l'écran
-dans les réglages (`LevelScreens`). Depuis l'orbite, une feuille mesure 2 à 3 pixels.
+dans les réglages : `LevelScreens` pour l'essai, [`DA_BlenderModels`](PASSAGE.md#niveaux) pour les arbres de Blender. Depuis l'orbite, une feuille mesure 2 à 3 pixels.
 
 ### Les bonnes pratiques retenues
 
@@ -721,20 +723,20 @@ file des ombres sans Nanite déborde : à reprendre au lot V1 (bonnes pratiques,
 
 ## 9. Reprendre ce travail
 
-Une session par lot, dans l'ordre de chaque série. Après B1, les séries V et A touchent des fichiers différents : deux sessions peuvent avancer en même temps. La série M vient après V.
+Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent des fichiers différents : deux sessions peuvent avancer en même temps. La série M vient après V.
 
 **On mesure avant de modeler** : V1 avant V2, A1 avant A2. Une session sans Unreal prépare le lot de mesure et laisse une seule commande à lancer sur le PC ; elle ne passe pas aux modèles finis.
 
 | Fait | Lot | Contenu | Unreal nécessaire |
 |---|---|---|---|
 | [x] | P1 | Les animations des corps : regardées en mouvement dans le jeu, corrigées, mesurées, et validées par le propriétaire le 30/12/2026 ([comment elles marchent, ce qui les contrôle](../PLANS_DU_CORPS.md#mouvement)) | Oui |
-| [ ] | B1 | Le passage de Blender à Unreal en une seule commande, essayé avec un arbre d'`evo_flora.py` et les 35 pièces provisoires d'`evo_pieces.py`, avec leurs mèches repliées sur leur racine. Un modèle retouché dans Blender arrive dans le jeu avec cette seule commande, rien n'écrase la retouche, et une pièce dont le raccord a bougé est refusée | Oui |
+| [x] | B1 | Le passage de Blender à Unreal en une seule commande, fait le 30/12/2026 avec les 35 pièces provisoires, leurs mèches repliées sur leur racine, et un chêne : retouche, relance sans changement et refus vérifiés, un animal au repos identique des deux côtés ([le guide](PASSAGE.md)) | Oui |
 | [ ] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, jusqu'à la densité d'herbe et de fleurs des images de la section 5 : adapter l'essai existant à la section 8 (quatre niveaux, vent de la simulation, ombres figées, Nanite à côté), le lancer, choisir entre nos niveaux et Nanite, fixer le budget de triangles | Oui |
 | [ ] | V2 | **Modeler les arbres dans Blender**, dans ce budget. D'abord un seul arbre fini, montré au propriétaire. Puis 4 à 6 par essence : chêne, cerisier, sapin, sapin élancé, bouleau, saule, palmier, arbre parasol, arbre mort (planche `arbres.jpg`) | Non |
 | [ ] | V3 | **Les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu ([vérifier](FLORE.md#7-vérifier)) | Oui |
 | [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender (`Tools/Art/Blender/plantes/`, un fichier par famille) puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
-| [ ] | A1 | **Mesurer les animaux** avec les pièces provisoires. D'abord : la couleur par animal arrive-t-elle à la matière ? Puis 2 000 animaux, les trois vues, 25 puis 100 puis 200 pièces différentes ; une foule ordinaire, puis une foule à huit paires ; **peau seule, puis avec ses mèches, repliées sur leur racine ou portées entières** ; places vides bouchées ou fermées d'avance ; pièces côte à côte contre peau soudée ; os, niveaux de détail, ombres. Vérifier de près qu'aucune ligne n'apparaît aux raccords, ni ombre fausse sur une peau très étirée. **Fixer le budget d'une pièce et le nombre de mèches** | Oui |
+| [ ] | A1 | **Mesurer les animaux** avec les pièces provisoires. D'abord : la couleur par animal arrive-t-elle à la matière ? Puis 2 000 animaux, les trois vues, 25 puis 100 puis 200 pièces différentes ; une foule ordinaire, puis une foule à huit paires ; **peau seule, puis avec ses mèches, repliées sur leur racine ou portées entières** ; places vides bouchées ou fermées d'avance ; pièces côte à côte contre peau soudée ; os, niveaux de détail, ombres. Vérifier de près qu'aucune ligne n'apparaît aux raccords, ni ombre fausse sur une peau très étirée. **Fixer le budget d'une pièce et le nombre de mèches**. Les pièces sont prêtes ([ce qu'il faut savoir](#pour-a1)) | Oui |
 | [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés à chaque niveau. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |
 | [ ] | A3 | **Modeler les pièces dans Blender**, une famille par session et par fichier, sans limite de nombre, chacune avec ses mèches. Pattes et griffes d'abord, les plus courantes. Contrôle des raccords, assemblage d'au moins six animaux différents, images à l'appui | Non |
 | [ ] | A4 | **Dans Unreal** : les gènes choisissent les pièces, de zéro à huit paires, et **chaque ligne du tableau des variantes (section 4) se voit** ; `MaxStubs` porté à 8 ; gestes, proportions, membres qui poussent ; éteint par défaut ; le test `Evolution.Creatures.Peau` pousse chaque gène à ses deux extrêmes, puisque l'étrange vient de là | Oui |
@@ -746,7 +748,17 @@ Une session par lot, dans l'ordre de chaque série. Après B1, les séries V et 
 
 **Si une mesure dépasse 6,94 ms par image**, gagner d'abord sur les niveaux de détail, le nombre de mèches au loin, les os au loin et les ombres. Jamais sur le nombre de pièces ni sur les vraies feuilles sans l'accord du propriétaire.
 
-**Au début.** Lire `CLAUDE.md`, cette section, puis seulement la section du lot : 4 pour B1 et A, 8 pour V, 5 pour M.
+<a id="pour-a1"></a>
+
+**Pour mesurer les animaux (A1).** `.\Tools\Models.ps1` fabrique les 62 modèles de pièces dans `Content/Meshes/Animals`, avec leurs quatre niveaux ([réglages](PASSAGE.md#niveaux)).
+
+- Un quadrupède en porte 23, dont douze bouchons, soit 82 272 triangles et 4 256 mèches de près. `worn` (`passage/animal.py`) donne ses pièces, et la place, le sens et l'échelle de chaque os : le modèle à suivre pour `EvoSkinPose`.
+- **Donner au composant ses propres limites** : celles d'une pièce sont fausses sur un animal, et Unreal cesse de la dessiner ([pourquoi](PASSAGE.md#unreal)).
+- **Le tronc est ce qui pèse au loin.** Ses seize flancs l'empêchent de s'alléger : 1 882 triangles au dernier niveau, un tiers de l'animal. Essayer les places fermées d'avance.
+- La matière dessine les deux faces partout : il le faut pour les mèches, qui sont ouvertes, pas pour la peau. Mesurer ce que coûte la seconde.
+- Peau nue très étirée : si l'ombre est fausse, essayer [deux directions couchées dans la peau](PASSAGE.md#sommets), comme pour les mèches.
+
+**Au début.** Lire `CLAUDE.md`, cette section, puis seulement la section du lot : 4 pour A, 8 pour V, 5 pour M, et [le guide du passage](PASSAGE.md) pour tout modèle.
 
 **Pendant.**
 

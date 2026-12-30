@@ -99,8 +99,9 @@ Chaque génération écrit aussi un fichier OBJ par modèle dans `Saved/FloraMod
 blender -b -P Tools/Art/Blender/archive_flora.py
 ```
 
-Ce fichier sert d'archive et de base de retouche ; il ne fait pas partie de la chaîne de production. Pour remplacer
-un modèle par une version faite à la main :
+Ce fichier sert d'archive et de base de retouche ; il ne fait pas partie de la chaîne de production. Les arbres de la
+refonte, eux, passent de Blender au jeu [en une seule commande](PASSAGE.md). Pour remplacer un modèle d'aujourd'hui par une
+version faite à la main :
 
 1. Retoucher le modèle dans `flora.blend` en gardant les couleurs de sommets (l'OBJ perd le canal A du vent : le
    repeindre si besoin).
