@@ -9,6 +9,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/SkinnedAssetCommon.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "FileHelpers.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "HAL/FileManager.h"
@@ -18,6 +19,7 @@
 #include "InterchangePipelineBase.h"
 #include "InterchangeSourceData.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialInstanceConstant.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
@@ -26,6 +28,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Subsystems/AssetEditorSubsystem.h"
+#include "UObject/MetaData.h"
 #include "UObject/Package.h"
 #include "Widgets/Notifications/SNotificationList.h"
 
@@ -47,6 +50,21 @@ namespace EvoBlenderModelsPrivate
 		TArray<int32> Triangles;
 		/** How far from the skin its locks reach, in centimetres: they are folded in the asset, which does not know. */
 		double Reach = 0.;
+		/** Names of the materials that a model of the decor wears. */
+		TArray<FString> Materials;
+	};
+
+	/** A picture of the decor, plugged into a material or painted by Blender. */
+	struct FPicture
+	{
+		FString Name, File, Md5, Kind;
+	};
+
+	/** What Blender says of a material of the decor (evo_decor.py, look). */
+	struct FLook
+	{
+		FString Name, Md5;
+		TSharedPtr<FJsonObject> Said;
 	};
 
 	/** One Blender file. */
@@ -61,7 +79,16 @@ namespace EvoBlenderModelsPrivate
 		FString Request;
 
 		TArray<FModel> Models;
+		TArray<FPicture> Pictures;
+		TArray<FLook> Looks;
+		/** Where its pictures and materials go: two files may give the same name to different ones. */
+		FString Wardrobe;
+		/** Files it depends on, pictures most of the time, with the MD5 they had. */
+		TMap<FString, FString> Others;
 		TArray<FEvoModelReport::FRefused> Refused;
+		TArray<FString> Remarks;
+		/** Blender has just read it. */
+		bool bFresh = false;
 
 		FProcHandle Process;
 		void* Read = nullptr;
@@ -107,12 +134,17 @@ namespace EvoBlenderModelsPrivate
 	/** What passage.py reads. */
 	static FString MakeRequest(const UEvoBlenderModels& Settings, const FJob& Job)
 	{
-		const bool bPieces = Job.Source->Kind == EEvoModelKind::Pieces;
+		const bool bPieces = Job.Source->Kind == EEvoModelKind::Pieces, bTrees = Job.Source->Kind == EEvoModelKind::Trees;
 		const bool bGuide = bPieces && FPaths::GetCleanFilename(Job.File) == Guide;
 		const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
-		Root->SetStringField(TEXT("kind"), bGuide ? TEXT("guide") : bPieces ? TEXT("pieces") : TEXT("trees"));
-		Root->SetStringField(TEXT("guide"), bPieces ? FPaths::GetPath(Job.File) / Guide : FString());
-		Root->SetArrayField(TEXT("levels"), bPieces ? LevelValues(Settings.PieceLevels) : LevelValues(Settings.TreeLevels));
+		Root->SetStringField(TEXT("kind"), bGuide ? TEXT("guide") : bPieces ? TEXT("pieces") : bTrees ? TEXT("trees") : TEXT("decor"));
+		if (bPieces) { Root->SetStringField(TEXT("guide"), FPaths::GetPath(Job.File) / Guide); }
+		if (bPieces || bTrees) { Root->SetArrayField(TEXT("levels"), bPieces ? LevelValues(Settings.PieceLevels) : LevelValues(Settings.TreeLevels)); }
+		else
+		{
+			Root->SetNumberField(TEXT("detail"), Settings.PictureDetail);
+			Root->SetNumberField(TEXT("largest"), Settings.LargestPicture);
+		}
 		Root->SetStringField(TEXT("material"), Job.Source->Material.GetAssetName());
 		Root->SetStringField(TEXT("prefix"), bPieces ? TEXT("SK_") : TEXT("SM_"));
 		Root->SetStringField(TEXT("out"), Job.Folder);
@@ -120,7 +152,7 @@ namespace EvoBlenderModelsPrivate
 		FString Pipeline;
 		FPackageName::DoesPackageExist(Job.Source->Pipeline.GetLongPackageName(), &Pipeline);
 		FString Mark = LexToString(FMD5Hash::HashFile(*Pipeline));
-		if (!bPieces) { for (const FEvoTreeLevel& L : Settings.TreeLevels) { Mark += FString::Printf(TEXT(" %g"), L.Screen); } }
+		if (bTrees) { for (const FEvoTreeLevel& L : Settings.TreeLevels) { Mark += FString::Printf(TEXT(" %g"), L.Screen); } }
 		Root->SetStringField(TEXT("settings"), Mark);
 		FString Text;
 		FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Text));
@@ -150,7 +182,27 @@ namespace EvoBlenderModelsPrivate
 			return false;
 		}
 		Job.Models.Reset();
+		Job.Pictures.Reset();
+		Job.Looks.Reset();
+		Job.Others.Reset();
 		Job.Refused.Reset();
+		Job.Remarks.Reset();
+		Job.Wardrobe = Job.Source->Content / Root->GetStringField(TEXT("folder"));
+		Root->TryGetStringArrayField(TEXT("remarks"), Job.Remarks);
+		for (const TSharedPtr<FJsonValue>& Value : Root->GetArrayField(TEXT("pictures")))
+		{
+			const TSharedPtr<FJsonObject> Entry = Value->AsObject();
+			Job.Pictures.Add({ Entry->GetStringField(TEXT("name")), Entry->GetStringField(TEXT("file")), Entry->GetStringField(TEXT("md5")), Entry->GetStringField(TEXT("kind")) });
+		}
+		for (const TSharedPtr<FJsonValue>& Value : Root->GetArrayField(TEXT("materials")))
+		{
+			const TSharedPtr<FJsonObject> Entry = Value->AsObject();
+			Job.Looks.Add({ Entry->GetStringField(TEXT("name")), Entry->GetStringField(TEXT("md5")), Entry });
+		}
+		for (const TSharedPtr<FJsonValue>& Value : Root->GetArrayField(TEXT("files")))
+		{
+			Job.Others.Add(Value->AsObject()->GetStringField(TEXT("file")), Value->AsObject()->GetStringField(TEXT("md5")));
+		}
 		for (const TSharedPtr<FJsonValue>& Value : Root->GetArrayField(TEXT("models")))
 		{
 			const TSharedPtr<FJsonObject> Entry = Value->AsObject();
@@ -158,7 +210,8 @@ namespace EvoBlenderModelsPrivate
 			Model.Name = Entry->GetStringField(TEXT("name"));
 			Model.File = Entry->GetStringField(TEXT("file"));
 			Model.Md5 = Entry->GetStringField(TEXT("md5"));
-			Model.Reach = Entry->GetNumberField(TEXT("reach"));
+			Entry->TryGetNumberField(TEXT("reach"), Model.Reach);
+			Entry->TryGetStringArrayField(TEXT("materials"), Model.Materials);
 			for (const TSharedPtr<FJsonValue>& L : Entry->GetArrayField(TEXT("levels"))) { Model.Triangles.Add(static_cast<int32>(L->AsObject()->GetNumberField(TEXT("triangles")))); }
 		}
 		for (const TSharedPtr<FJsonValue>& Value : Root->GetArrayField(TEXT("refused")))
@@ -190,7 +243,9 @@ namespace EvoBlenderModelsPrivate
 	{
 		FString Stamp, Error;
 		if (!FFileHelper::LoadFileToString(Stamp, *(Job.Folder / TEXT("stamp.txt"))) || Stamp != Job.Stamp || !ReadReport(Job, Error)) { return false; }
-		return !Job.Models.ContainsByPredicate([&Job](const FModel& Model) { return !IsCurrent(PackageOf(Job, Model), Model.Md5) && !FPaths::FileExists(Model.File); });
+		for (const auto& [File, Md5] : Job.Others) { if (LexToString(FMD5Hash::HashFile(*File)) != Md5) { return false; } }
+		return !Job.Models.ContainsByPredicate([&Job](const FModel& Model) { return !IsCurrent(PackageOf(Job, Model), Model.Md5) && !FPaths::FileExists(Model.File); })
+			&& !Job.Pictures.ContainsByPredicate([&Job](const FPicture& Picture) { return !IsCurrent(Job.Wardrobe / Picture.Name, Picture.Md5) && !FPaths::FileExists(Picture.File); });
 	}
 
 	static void Start(const FString& Blender, FJob& Job)
@@ -212,6 +267,7 @@ namespace EvoBlenderModelsPrivate
 		FPlatformProcess::ClosePipe(Job.Read, Job.Write);
 		FPlatformProcess::CloseProc(Job.Process);
 		FString Error;
+		Job.bFresh = true;
 		if (ReadReport(Job, Error))
 		{
 			FFileHelper::SaveStringToFile(Job.Stamp, *(Job.Folder / TEXT("stamp.txt")));
@@ -221,6 +277,8 @@ namespace EvoBlenderModelsPrivate
 		Report.Errors.Add(FString::Printf(TEXT("%s : %s"), *FPaths::GetCleanFilename(Job.File), Error.IsEmpty() ? *FString::Printf(TEXT("Blender s'est arrêté (code %d)"), Code) : *Error));
 		// What was made before it stopped is not to be trusted.
 		Job.Models.Reset();
+		Job.Pictures.Reset();
+		Job.Looks.Reset();
 	}
 
 	static void RunAll(const FString& Blender, TArray<FJob*> Waiting, FEvoModelReport& Report, FScopedSlowTask& Task)
@@ -256,47 +314,131 @@ namespace EvoBlenderModelsPrivate
 		return Skinned && Skinned->GetSkeleton() ? Skinned->GetSkeleton()->GetReferenceSkeleton().GetNum() : 0;
 	}
 
-	/** Brings one model in with the importer of Unreal, over the one that is there, and saves it. */
-	static bool Import(const UEvoBlenderModels& Settings, const FJob& Job, const FModel& Model, FString& OutError)
+	static UObject* LoadAsset(const FString& Package)
 	{
-		const UInterchangePipelineBase* Pipeline = Job.Source->Pipeline.LoadSynchronous();
-		UMaterialInterface* Material = Job.Source->Material.LoadSynchronous();
-		if (!Pipeline || !Material)
-		{
-			OutError = FString::Printf(TEXT("%s : ses réglages d'import ou sa matière sont introuvables (DA_BlenderModels)"), *Job.Source->Files);
-			return false;
-		}
-		const FString Package = PackageOf(Job, Model);
-		const UObject* Before = FPackageName::DoesPackageExist(Package) ? LoadObject<UObject>(nullptr, *(Package + TEXT(".") + Model.Name)) : nullptr;
-		const int32 BonesBefore = CountBones(Before);
+		return FPackageName::DoesPackageExist(Package) ? LoadObject<UObject>(nullptr, *(Package + TEXT(".") + FPackageName::GetShortName(Package))) : nullptr;
+	}
 
+	static bool Save(const TArray<UPackage*>& Packages, const FString& Name, FString& OutError)
+	{
+		for (UPackage* Package : Packages) { Package->MarkPackageDirty(); }
+		if (UEditorLoadingAndSavingUtils::SavePackages(Packages, false)) { return true; }
+		OutError = FString::Printf(TEXT("%s n'a pas pu être enregistré. Un autre Unreal l'a-t-il ouvert ?"), *Name);
+		return false;
+	}
+
+	/** Reads a file with the importer of Unreal, over the asset of that name if there is one. */
+	template <typename... TKinds>
+	static UObject* Bring(const FJob& Job, const FString& File, const FString& Package)
+	{
 		FImportAssetParameters Parameters;
 		Parameters.bIsAutomated = true;
 		Parameters.bReplaceExisting = true;
-		Parameters.OverridePipelines.Add(FSoftObjectPath(Pipeline));
+		Parameters.OverridePipelines.Add(Job.Source->Pipeline.ToSoftObjectPath());
 		TArray<UObject*> Made;
-		UInterchangeManager::GetInterchangeManager().ImportAsset(Job.Source->Content, UInterchangeManager::CreateSourceData(Model.File), Parameters, Made);
+		UInterchangeManager::GetInterchangeManager().ImportAsset(FPaths::GetPath(Package), UInterchangeManager::CreateSourceData(File), Parameters, Made);
+		const FString Name = FPackageName::GetShortName(Package);
+		UObject* const* Found = Made.FindByPredicate([&Name](const UObject* Object) { return Object && Object->GetName() == Name && (Object->IsA<TKinds>() || ...); });
+		return Found ? *Found : nullptr;
+	}
 
-		UObject* const* Found = Made.FindByPredicate([&Model](const UObject* Object) { return Object && Object->GetName() == Model.Name && (Object->IsA<USkeletalMesh>() || Object->IsA<UStaticMesh>()); });
-		UObject* Mesh = Found ? *Found : nullptr;
+	/** Brings a picture in, with the settings of what it shows. */
+	static bool ImportPicture(const FJob& Job, const FPicture& Picture, FString& OutError)
+	{
+		UTexture2D* Texture = Cast<UTexture2D>(Bring<UTexture2D>(Job, Picture.File, Job.Wardrobe / Picture.Name));
+		if (!Texture)
+		{
+			OutError = FString::Printf(TEXT("%s : Unreal n'a pas importé cette image"), *Picture.Name);
+			return false;
+		}
+		Texture->SRGB = Picture.Kind == TEXT("Color") || Picture.Kind == TEXT("Light");
+		Texture->CompressionSettings = Picture.Kind == TEXT("Relief") ? TC_Normalmap : TC_Default;
+		Texture->PostEditChange();
+		return Save({ Texture->GetPackage() }, Picture.Name, OutError);
+	}
+
+	/** Makes or updates a material of the decor: an instance of the one of the settings, with the values and the pictures that Blender gives. False: it already was so.
+	 *  bAnew: somebody deleted one of its pictures, and it lost it. */
+	static bool Wear(const FJob& Job, const FLook& Look, UMaterialInterface& Parent, bool bAnew, FString& OutError)
+	{
+		static const TCHAR* Mark = TEXT("BlenderLook");
+		const FString Package = Job.Wardrobe / Look.Name;
+		UMaterialInstanceConstant* Instance = Cast<UMaterialInstanceConstant>(LoadAsset(Package));
+		if (Instance && !bAnew && Instance->Parent == &Parent && Instance->GetPackage()->GetMetaData().GetValue(Instance, Mark) == Look.Md5) { return false; }
+		if (!Instance)
+		{
+			Instance = NewObject<UMaterialInstanceConstant>(CreatePackage(*Package), *Look.Name, RF_Public | RF_Standalone);
+			FAssetRegistryModule::AssetCreated(Instance);
+		}
+		Instance->ClearParameterValuesEditorOnly();
+		Instance->SetParentEditorOnly(&Parent);
+		auto Numbers = [&Look](const TCHAR* Field)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& V = Look.Said->GetArrayField(Field);
+			return FLinearColor(V[0]->AsNumber(), V[1]->AsNumber(), V[2]->AsNumber());
+		};
+		const FLinearColor Light = Numbers(TEXT("light")), Surface = Numbers(TEXT("surface"));
+		Instance->SetVectorParameterValueEditorOnly(FName(TEXT("BaseColor")), Numbers(TEXT("color")));
+		Instance->SetScalarParameterValueEditorOnly(FName(TEXT("Specular")), Surface.R);
+		Instance->SetScalarParameterValueEditorOnly(FName(TEXT("Roughness")), Surface.G);
+		Instance->SetScalarParameterValueEditorOnly(FName(TEXT("Metallic")), Surface.B);
+		if (!Light.IsAlmostBlack())
+		{
+			Instance->SetVectorParameterValueEditorOnly(FName(TEXT("Emissive")), Light);
+			Instance->SetStaticSwitchParameterValueEditorOnly(FName(TEXT("Glows")), true);
+		}
+		for (const auto& [Slot, Picture] : Look.Said->GetObjectField(TEXT("pictures"))->Values)
+		{
+			Instance->SetTextureParameterValueEditorOnly(FName(*Slot), Cast<UTexture>(LoadAsset(Job.Wardrobe / Picture->AsString())));
+		}
+		Instance->BasePropertyOverrides.bOverride_TwoSided = true;
+		Instance->BasePropertyOverrides.TwoSided = Look.Said->GetBoolField(TEXT("sides"));
+		Instance->BasePropertyOverrides.bOverride_BlendMode = Look.Said->GetBoolField(TEXT("cut"));
+		Instance->BasePropertyOverrides.BlendMode = Instance->BasePropertyOverrides.bOverride_BlendMode ? BLEND_Masked : BLEND_Opaque;
+		Instance->PostEditChange();
+		Instance->GetPackage()->GetMetaData().SetValue(Instance, Mark, *Look.Md5);
+		return Save({ Instance->GetPackage() }, Look.Name, OutError);
+	}
+
+	/** Brings one model in with the importer of Unreal, over the one that is there, and saves it. */
+	static bool Import(const UEvoBlenderModels& Settings, const FJob& Job, const FModel& Model, UMaterialInterface& Material, FString& OutError)
+	{
+		const FString Package = PackageOf(Job, Model);
+		const int32 BonesBefore = CountBones(LoadAsset(Package));
+		UObject* Mesh = Bring<USkeletalMesh, UStaticMesh>(Job, Model.File, Package);
 		USkeletalMesh* Skinned = Cast<USkeletalMesh>(Mesh);
 		const int32 Levels = Skinned ? Skinned->GetLODNum() : Mesh ? CastChecked<UStaticMesh>(Mesh)->GetNumSourceModels() : 0;
-		if (Levels != Model.Triangles.Num())
+		const bool bDecor = Job.Source->Kind == EEvoModelKind::Decor;
+		// Those of the decor are made by Unreal, for the models on which somebody asked for them.
+		if (bDecor ? Levels == 0 : Levels != Model.Triangles.Num())
 		{
-			OutError = FString::Printf(TEXT("%s : Unreal n'a pas importé ses %d niveaux de détail (%d reçus)"), *Model.Name, Model.Triangles.Num(), Levels);
+			OutError = bDecor ? FString::Printf(TEXT("%s : Unreal n'a pas importé ce modèle"), *Model.Name)
+				: FString::Printf(TEXT("%s : Unreal n'a pas importé ses %d niveaux de détail (%d reçus)"), *Model.Name, Model.Triangles.Num(), Levels);
 			return false;
 		}
 		TArray<UPackage*> Packages = { Mesh->GetPackage() };
-		auto Dress = [Material](auto& Slots)
+		auto Dress = [&Job, &Material](auto& Slots)
 		{
-			for (auto& Slot : Slots) { if (!Slot.MaterialInterface || Slot.MaterialInterface == UMaterial::GetDefaultMaterial(MD_Surface)) { Slot.MaterialInterface = Material; } }
+			for (auto& Slot : Slots)
+			{
+				// One that somebody chose stays. One that came from Blender for this very slot follows its file, even under another name.
+				const FString Name = Slot.ImportedMaterialSlotName.ToString();
+				const UMaterialInterface* Worn = Slot.MaterialInterface;
+				if (Worn && Worn != UMaterial::GetDefaultMaterial(MD_Surface) && !(Worn->GetName() == Name && Worn->GetPathName().StartsWith(Job.Source->Content + TEXT("/")))) { continue; }
+				const bool bOwn = Job.Looks.ContainsByPredicate([&Name](const FLook& Look) { return Look.Name == Name; });
+				UMaterialInterface* Own = bOwn ? Cast<UMaterialInterface>(LoadAsset(Job.Wardrobe / Name)) : nullptr;
+				Slot.MaterialInterface = Own ? Own : &Material;
+			}
 		};
 		if (UStaticMesh* Still = Cast<UStaticMesh>(Mesh))
 		{
 			Dress(Still->GetStaticMaterials());
-			// The importer only gives them to a new model.
-			Still->SetAutoComputeLODScreenSize(false);
-			for (int32 Index = 0; Index < Levels; ++Index) { Still->GetSourceModel(Index).ScreenSize = Settings.TreeLevels[Index].Screen; }
+			if (!bDecor)
+			{
+				// The importer only gives them to a new model.
+				Still->SetAutoComputeLODScreenSize(false);
+				for (int32 Index = 0; Index < Levels; ++Index) { Still->GetSourceModel(Index).ScreenSize = Settings.TreeLevels[Index].Screen; }
+			}
 			Still->PostEditChange();
 		}
 		if (Skinned)
@@ -310,13 +452,7 @@ namespace EvoBlenderModelsPrivate
 			UPackage* Skeleton = Skinned->GetSkeleton() ? Skinned->GetSkeleton()->GetPackage() : nullptr;
 			if (Skeleton && Skeleton->IsDirty() && CountBones(Skinned) != BonesBefore) { Packages.Add(Skeleton); }
 		}
-		Mesh->MarkPackageDirty();
-		if (!UEditorLoadingAndSavingUtils::SavePackages(Packages, false))
-		{
-			OutError = FString::Printf(TEXT("%s n'a pas pu être enregistré. Un autre Unreal l'a-t-il ouvert ?"), *Model.Name);
-			return false;
-		}
-		return true;
+		return Save(Packages, Model.Name, OutError);
 	}
 }
 
@@ -333,6 +469,7 @@ UEvoBlenderModels::UEvoBlenderModels()
 	};
 	Add(EEvoModelKind::Pieces, TEXT("Tools/Art/Blender/animaux"), TEXT("/Game/Meshes/Animals"), TEXT("/Game/Art/IP_AnimalPiece.IP_AnimalPiece"), TEXT("/Game/Materials/M_CreatureHide.M_CreatureHide"));
 	Add(EEvoModelKind::Trees, TEXT("Tools/Art/Blender/arbres"), TEXT("/Game/Meshes/Trees"), TEXT("/Game/Art/IP_Tree.IP_Tree"), TEXT("/Game/Foliage/M_Foliage.M_Foliage"));
+	Add(EEvoModelKind::Decor, TEXT("Tools/Art/Blender/decors"), TEXT("/Game/Meshes/Decor"), TEXT("/Game/Art/IP_Decor.IP_Decor"), TEXT("/Game/Materials/M_Decor.M_Decor"));
 
 	// The piece itself; fewer locks; those of the outline alone; none.
 	PieceLevels.SetNum(4);
@@ -417,19 +554,48 @@ FEvoModelReport UEvoBlenderModels::Update() const
 	}
 
 	int32 Total = 0;
-	for (const FJob& Job : Jobs) { Total += Job.Models.Num(); }
+	for (const FJob& Job : Jobs) { Total += Job.Pictures.Num() + Job.Models.Num(); }
 	FScopedSlowTask Task(static_cast<float>(Total), LOCTEXT("Importing", "Importing the models that changed"));
 	Task.MakeDialogDelayed(0.5f);
 	for (const FJob& Job : Jobs)
 	{
 		Report.Refused.Append(Job.Refused);
+		Report.Remarks.Append(Job.Remarks);
+		UMaterialInterface* Material = Job.Source->Material.LoadSynchronous();
+		if (!Material || !Job.Source->Pipeline.LoadSynchronous())
+		{
+			Report.Errors.AddUnique(FString::Printf(TEXT("%s : ses réglages d'import ou sa matière sont introuvables (DA_BlenderModels)"), *Job.Source->Files));
+			continue;
+		}
+		// What the models wear is there before them. What was not (a new object, or somebody deleted it) is given again to all that wear it.
+		TSet<FString> Missing;
+		for (const FPicture& Picture : Job.Pictures) { if (!FPackageName::DoesPackageExist(Job.Wardrobe / Picture.Name)) { Missing.Add(Picture.Name); } }
+		for (const FLook& Look : Job.Looks) { if (!FPackageName::DoesPackageExist(Job.Wardrobe / Look.Name)) { Missing.Add(Look.Name); } }
+		for (const FPicture& Picture : Job.Pictures)
+		{
+			Task.EnterProgressFrame(1.f, FText::FromString(Picture.Name));
+			FString Error;
+			if (IsCurrent(Job.Wardrobe / Picture.Name, Picture.Md5)) { continue; }
+			if (ImportPicture(Job, Picture, Error)) { Report.Dressed.Add(Picture.Name + TEXT(" : image")); }
+			else { Report.Errors.Add(Error); }
+		}
+		for (const FLook& Look : Job.Looks)
+		{
+			bool bAnew = false;
+			for (const auto& [Slot, Picture] : Look.Said->GetObjectField(TEXT("pictures"))->Values) { bAnew |= Missing.Contains(Picture->AsString()); }
+			FString Error;
+			if (!Job.bFresh && !bAnew && !Missing.Contains(Look.Name)) { continue; }
+			if (Wear(Job, Look, *Material, bAnew, Error)) { Report.Dressed.Add(Look.Name + TEXT(" : matière")); }
+			else if (!Error.IsEmpty()) { Report.Errors.Add(Error); }
+		}
 		for (const FModel& Model : Job.Models)
 		{
 			Task.EnterProgressFrame(1.f, FText::FromString(Model.Name));
 			if (Owners[PackageOf(Job, Model)].Num() > 1) { continue; }
-			if (IsCurrent(PackageOf(Job, Model), Model.Md5)) { ++Report.Same; continue; }
+			const bool bNaked = Model.Materials.ContainsByPredicate([&Missing](const FString& Name) { return Missing.Contains(Name); });
+			if (!bNaked && IsCurrent(PackageOf(Job, Model), Model.Md5)) { ++Report.Same; continue; }
 			FString Error;
-			if (Import(*this, Job, Model, Error))
+			if (Import(*this, Job, Model, *Material, Error))
 			{
 				Report.Changed.Add(FString::Printf(TEXT("%s : %s triangles"), *Model.Name, *FString::JoinBy(Model.Triangles, TEXT(", "), [](int32 Count) { return FString::FromInt(Count); })));
 			}
@@ -449,9 +615,12 @@ TArray<FString> FEvoModelReport::Lines() const
 		Out.Add(TEXT("         Unreal garde l'ancien modèle."));
 	}
 	for (const FString& Error : Errors) { Out.Add(TEXT("ERREUR   ") + Error); }
+	for (const FString& Remark : Remarks) { Out.Add(TEXT("À SAVOIR ") + Remark); }
 	for (const FString& Model : Changed) { Out.Add(TEXT("À JOUR   ") + Model); }
+	for (const FString& Name : Dressed) { Out.Add(TEXT("À JOUR   ") + Name); }
 	auto Count = [](int32 Number, const TCHAR* Word) { return FString::Printf(TEXT("%d %s%s"), Number, Word, Number > 1 ? TEXT("s") : TEXT("")); };
-	Out.Add(FString::Printf(TEXT("%s mis à jour, %s, %s, %s."), *Count(Changed.Num(), TEXT("modèle")), *Count(Same, TEXT("inchangé")), *Count(Refused.Num(), TEXT("refusé")), *Count(Errors.Num(), TEXT("erreur"))));
+	const FString Worn = Dressed.IsEmpty() ? FString() : FString::Printf(TEXT(" (et %d %s)"), Dressed.Num(), Dressed.Num() > 1 ? TEXT("images ou matières") : TEXT("image ou matière"));
+	Out.Add(FString::Printf(TEXT("%s mis à jour%s, %s, %s, %s."), *Count(Changed.Num(), TEXT("modèle")), *Worn, *Count(Same, TEXT("inchangé")), *Count(Refused.Num(), TEXT("refusé")), *Count(Errors.Num(), TEXT("erreur"))));
 	return Out;
 }
 

@@ -109,6 +109,8 @@ version faite à la main :
    `Content/Meshes`, qui est régénéré.
 3. Le choisir dans `DA_Flora`, dans le champ **Mesh** ou **Variants** du type.
 
+Un modèle qui a ses propres textures, et se passe du vent et des teintes du jeu, vient bien plus simplement [par la commande des décors](PASSAGE.md#decors).
+
 ## 3. Ce que le jeu affiche : `DA_Flora`
 
 ### Plantes des cases (`Types`)

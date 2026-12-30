@@ -89,7 +89,7 @@ def normals(v, t):
 
 class Tree:
     def __init__(self, o):
-        self.name, self.wrong = o.name, []
+        self.name, self.wrong, self.worn = o.name, [], [m for m in o.data.materials if m]
         home = np.array(o.matrix_world.inverted())
         v, t, n, slot = arrays(o)
         names = [spell(m.name) if m else "" for m in o.data.materials] or [""]
@@ -108,6 +108,7 @@ class Tree:
         if self.leaves:
             turn = np.diag([*size, 1]) @ home
             self.leaves = turn @ np.array(self.leaves)
+            self.worn += [m for m in self.leaf.data.materials if m]
             v, t, n, _ = arrays(self.leaf)
             self.leaf = v, t, n
             if v[:, 0].min() < -0.05 * np.ptp(v[:, 0]) or np.ptp(v[:, 0]) < 1e-6:

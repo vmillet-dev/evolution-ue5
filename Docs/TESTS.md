@@ -39,7 +39,7 @@ qu’un test y a touché.
 | `Evolution.Gameplay` | Outils, prodiges, objectifs, recherche, annonces, défis, fins de partie | 35 s |
 | `Evolution.Regression` | Corps comparés aux [témoins](#format), témoins complets et lisibles, défis laissés sans joueur | 10 s |
 | `Evolution.Interface` | Écrans joués à la souris et au clavier : menus, pages, outils, options, reprise | 7 min |
-| `Evolution.Modeles` | [Passage de Blender à Unreal](Art/PASSAGE.md) : modèles fidèles, raccords fermés, retouche, relance, refus. Blender doit être installé | 1 min 30 |
+| `Evolution.Modeles` | [Passage de Blender à Unreal](Art/PASSAGE.md) : modèles et textures fidèles, raccords fermés, retouche, relance, refus. Blender doit être installé | 1 min 45 |
 | `Project.Functional Tests` | Tests en Blueprint, dans une carte de `Content/Tests` | secondes |
 
 | Après avoir touché à… | Lancer au moins |
@@ -51,7 +51,7 @@ qu’un test y a touché.
 | Un écran | `Interface` |
 | Un Widget Blueprint, ses rangées, sa classe | `Interface.Gabarits` (secondes), puis `Interface.MiseEnPage` |
 | Le corps, la pose, l’animation | `Genetique`, `Creatures`, `Regression.Corps`, `Interface.Animaux` |
-| La commande des modèles, le gabarit, `M_CreatureHide` | `Modeles` |
+| La commande des modèles, le gabarit, `M_CreatureHide`, `M_Decor` | `Modeles` |
 
 Les tests longs n’apparaissent que si le menu des filtres est sur **All Tests** ou **Stress Tests** : les 30 parties témoins
 (`Evolution.Regression.Parties`, 2 min), l’écologie et les barrières (`Evolution.Simulation`, 40 s), les [expériences](#experiences).

@@ -16,8 +16,10 @@ enum class EEvoModelKind : uint8
 {
 	/** Pieces of animals: skeletal meshes, all made around gabarit.blend. */
 	Pieces,
-	/** Whole trees: static meshes. */
-	Trees
+	/** Whole trees: static meshes, with levels of detail and the material of the game. */
+	Trees,
+	/** Everything else, whatever its family: static meshes as they are in Blender, with their own materials and pictures. A new family needs nothing here. */
+	Decor
 };
 
 /** One level of detail of a piece of animal, made from the one that is modelled. The first one is the piece itself. */
@@ -105,7 +107,7 @@ struct FEvoModelSource
 	UPROPERTY(EditAnywhere, Category = "Source")
 	TSoftObjectPtr<UInterchangePipelineBase> Pipeline;
 
-	/** Given to a new model. A model that already has one keeps it. */
+	/** Given to a new model; the decor gets instances of it, with what its materials say in Blender. A model on which another one was put keeps it. */
 	UPROPERTY(EditAnywhere, Category = "Source")
 	TSoftObjectPtr<UMaterialInterface> Material;
 };
@@ -124,6 +126,10 @@ struct FEvoModelReport
 
 	/** Models written, with their triangles from near to far. */
 	TArray<FString> Changed;
+	/** Pictures and materials written for them. */
+	TArray<FString> Dressed;
+	/** What went through, but not as it looks in Blender. */
+	TArray<FString> Remarks;
 	/** Models that were up to date: neither they nor their files were touched. */
 	int32 Same = 0;
 	/** Models that would break an animal. Unreal keeps the ones it had. */
@@ -159,6 +165,14 @@ public:
 	/** Levels of detail of every tree, nearest first. */
 	UPROPERTY(EditAnywhere, Category = "Levels of detail")
 	TArray<FEvoTreeLevel> TreeLevels;
+
+	/** Pixels a metre of the pictures that Blender paints for the decor. Those that somebody put in a material keep their own size. */
+	UPROPERTY(EditAnywhere, Category = "Pictures of the decor", meta = (ClampMin = "16", ClampMax = "4096"))
+	int32 PictureDetail = 512;
+
+	/** Side of the largest picture given to the game, in pixels. */
+	UPROPERTY(EditAnywhere, Category = "Pictures of the decor", meta = (ClampMin = "64", ClampMax = "8192"))
+	int32 LargestPicture = 2048;
 
 	/** What the last update of this session said. */
 	UPROPERTY(VisibleAnywhere, Transient, Category = "Models")

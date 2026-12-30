@@ -47,7 +47,7 @@ dans `ValidateCompiledDefaults`. `Evolution.Rapide.Contenu` contrôle tous les a
 | Pictogramme | Garder le dessin dans `Tools/Art/Icons/<Nom>.svg`, puis le glisser dans `Content/UI/Icons`. La texture reçoit les bons réglages, **Reimport** la redessine. La nommer dans `DA_UIStyle > Signs`. |
 | Flore | [Guide de la flore](Art/FLORE.md). Modifier une recette de `DA_FloraRecipes`, puis **Generate Meshes**. |
 | Animaux | [Guide des créatures](Art/CREATURES.md). Exporter depuis Blender, puis **Import From Blender** sur `DA_CreatureArt`. |
-| Modèles de la refonte 3D | [De Blender à Unreal](Art/PASSAGE.md). Enregistrer le `.blend`, puis **Tools > Update From Blender** dans Unreal, ou `.\Tools\Models.ps1`. |
+| Modèles faits dans Blender, avec leurs textures | [De Blender à Unreal](Art/PASSAGE.md). Enregistrer le `.blend`, puis **Tools > Update From Blender** dans Unreal, ou `.\Tools\Models.ps1`. |
 | Police, affiches des défis | Import standard d’Unreal depuis `Tools/Art/Fonts` et `Tools/Art/Posters`. |
 
 Les deux boutons et la commande réécrivent les maillages existants, dont les références restent valables. Vérifier le résultat ; après un bouton, enregistrer.

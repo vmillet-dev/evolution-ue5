@@ -60,7 +60,7 @@ utilisent pas encore tous pour décider.
 Demande du propriétaire (23/12/2026) : garder le côté jouet, les couleurs vives et l’eau en dégradé, avec une nature plus détaillée, texturée et
 luxuriante, de belles lumières et des animaux texturés et détaillés, toujours générés. Planches, règles, technique et consignes pour reprendre :
 [UNIVERS.md](Docs/Art/UNIVERS.md). Les [animations des corps](Docs/PLANS_DU_CORPS.md#mouvement) sont dans le jeu et validées, le reste n’y est pas encore. Les modèles passent
-de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md).
+de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md), et n’importe quel décor avec ses textures.
 
 - [ ] **V1 à V5 · Végétation.** Mesurer avec des formes provisoires (V1), modeler des arbres entiers dans Blender (V2), les semer dans le jeu (V3) avec de vraies
   feuilles, un vent léger et une prairie visible à mi-hauteur ; petites plantes, pierres et fonds marins (V4) ; plantes à manger, pleines et mangées, et

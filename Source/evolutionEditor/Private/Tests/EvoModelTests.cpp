@@ -16,12 +16,14 @@
 #include "DynamicMesh/DynamicMeshAABBTree3.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "Engine/TextureCube.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
 #include "ImageUtils.h"
 #include "InterchangePipelineBase.h"
+#include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/App.h"
 #include "Misc/AutomationTest.h"
@@ -36,6 +38,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "ShaderCompiler.h"
 #include "SkinnedAssetCompiler.h"
+#include "StaticMeshAttributes.h"
 #include "StaticMeshResources.h"
 #include "ToolMenus.h"
 #include "UObject/Package.h"
@@ -63,7 +66,66 @@ namespace EvoModelTests
 		return RunBlender(Test, FString::Printf(TEXT("\"%s\" --python-exit-code 1 --python \"%s\""), *File, *Script));
 	}
 
-	/** One piece of each family and a tree, in a folder of their own, with the settings of the project. */
+	/** A picture whose colours say where one is: red to the right, green upwards, blue where asked. */
+	static bool SavePicture(const FString& Path, uint8 Blue)
+	{
+		FImage Image(16, 16, ERawImageFormat::BGRA8, EGammaSpace::sRGB);
+		for (int32 Y = 0; Y < 16; ++Y) { for (int32 X = 0; X < 16; ++X) { Image.AsBGRA8()[Y * 16 + X] = FColor(X * 17, (15 - Y) * 17, Blue); } }
+		return FImageUtils::SaveImageByExtension(*Path, Image);
+	}
+
+	/** Four objects of families that nothing in the command knows, all of them away from the origin. The colour of each point of the first two is known from its place. */
+	static const TCHAR* DecorScript = TEXT(R"(import bpy, math, sys
+bpy.ops.wm.read_factory_settings(use_empty=True)
+D = bpy.data; root = D.collections.new('Décor'); bpy.context.scene.collection.children.link(root); family = D.collections.new('Inconnue'); root.children.link(family)
+def box(name, size=(2, 1, 0.5)):
+    'Two metres along X, one wide, half of one high, on its origin.'
+    bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object; o.name = name
+    for v in o.data.vertices: v.co = (v.co.x + 0.5) * size[0], v.co.y * size[1], (v.co.z + 0.5) * size[2]
+    for c in o.users_collection: c.objects.unlink(o)
+    family.objects.link(o); return o
+def material(name):
+    m = D.materials.new(name); return m, m.node_tree, next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+def flat(name, rgb):
+    i = D.images.new(name, 8, 8, is_data=True); i.pixels.foreach_set([*rgb, 1] * 64); i.pack(); return i
+def plug(t, image, to):
+    n = t.nodes.new('ShaderNodeTexImage'); n.image = image; t.links.new(n.outputs['Color'], to)
+
+# Pictures plugged as they are. One of them is a file beside this one.
+o = box('Borne peinte.001'); o.location = 5, 3, 1; o.rotation_euler = 0, 0, math.radians(90); o.scale = 1, 1, 2
+for l in o.data.loops: p = o.data.vertices[l.vertex_index].co; o.data.uv_layers.active.data[l.index].uv = p.x / 2, p.y + 0.5
+m, t, p = material('Émail'); o.data.materials.append(m)
+plug(t, D.images.load(sys.argv[-1]), p.inputs['Base Color']); plug(t, flat('usure', (0.25, 0.25, 0.25)), p.inputs['Roughness']); p.inputs['Metallic'].default_value = 0.75
+n = t.nodes.new('ShaderNodeNormalMap'); plug(t, flat('creux', (0.6, 0.8, 0.9)), n.inputs['Color']); t.links.new(n.outputs[0], p.inputs['Normal'])
+
+# Colours that Blender works out from the place of each point, on a shape without any UV that a modifier doubles; and it shines in the dark.
+o = box('Galet'); o.data.uv_layers.remove(o.data.uv_layers[0]); o.location = -4, 0, 0; a = o.modifiers.new('double', 'ARRAY'); a.relative_offset_displace = 1.5, 0, 0
+m, t, p = material('Calcul'); o.data.materials.append(m); where, scale = t.nodes.new('ShaderNodeTexCoord'), t.nodes.new('ShaderNodeVectorMath')
+scale.operation = 'MULTIPLY_ADD'; scale.inputs[1].default_value = 0.2, 1, 2; scale.inputs[2].default_value = 0, 0.5, 0
+t.links.new(where.outputs['Object'], scale.inputs[0]); t.links.new(scale.outputs[0], p.inputs['Base Color']); p.inputs['Roughness'].default_value = 0.375
+p.inputs['Emission Color'].default_value = 0, 1, 0.5, 1; p.inputs['Emission Strength'].default_value = 2
+
+# Several shapes held together by an empty, with copies that Geometry Nodes scatter: one at each of the eight corners of a box. One is locked, another hidden.
+o = D.objects.new('Lampe', None); family.objects.link(o); o.location = 0, -6, 0; b = box('Pied'); b.parent = o; b.hide_select = True
+c = box('Verre', (0.5, 0.5, 0.5)); c.parent = o; c.location = 0, 0, 0.5; c.hide_viewport = True
+for x, name, rgb in ((b, 'Bois', (0.5, 0.25, 0.1)), (c, 'Vitre', (0.1, 0.4, 0.8))): m, t, p = material(name); p.inputs['Base Color'].default_value = *rgb, 1; x.data.materials.append(m)
+s = box('Semis'); s.parent = o; s.location = 0, 0, 1; g = D.node_groups.new('semis', 'GeometryNodeTree')
+for way in ('INPUT', 'OUTPUT'): g.interface.new_socket('Geometry', in_out=way, socket_type='NodeSocketGeometry')
+i, u, k, q = (g.nodes.new(x) for x in ('NodeGroupInput', 'NodeGroupOutput', 'GeometryNodeInstanceOnPoints', 'GeometryNodeMeshCube')); q.inputs['Size'].default_value = 0.1, 0.1, 0.1
+g.links.new(i.outputs[0], k.inputs['Points']); g.links.new(q.outputs[0], k.inputs['Instance']); g.links.new(k.outputs[0], u.inputs[0]); s.modifiers.new('semis', 'NODES').node_group = g
+
+# An open sheet, seen from both sides, with a picture that has holes on its left half.
+bpy.ops.mesh.primitive_plane_add(size=1); o = bpy.context.object; o.name = 'Feuille'
+for c in o.users_collection: c.objects.unlink(o)
+family.objects.link(o); m, t, p = material('Ajour'); o.data.materials.append(m); i = D.images.new('trous', 8, 8, alpha=True)
+i.pixels.foreach_set([x for k in range(64) for x in (0.2, 0.6, 0.4, float(k % 8 > 3))]); i.pack(); n = t.nodes.new('ShaderNodeTexImage'); n.image = i
+t.links.new(n.outputs['Color'], p.inputs['Base Color']); t.links.new(n.outputs['Alpha'], p.inputs['Alpha'])
+# Settings that somebody left for pictures of their own.
+r = bpy.context.scene; r.render.bake.use_selected_to_active = True; r.render.bake.normal_space = 'OBJECT'; r.cycles.film_exposure = 3
+bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-2], compress=True)
+)");
+
+	/** One piece of each family, a tree and some decor, in a folder of their own, with the settings of the project. */
 	class FWorkshop
 	{
 	public:
@@ -79,6 +141,9 @@ namespace EvoModelTests
 		const UEvoBlenderModels& Models() const { return *Settings; }
 		FString File(const TCHAR* Name) const { return Root / TEXT("animaux") / Name; }
 		FString Tree() const { return Root / TEXT("arbres/chene.blend"); }
+		FString Decor() const { return Root / TEXT("decors/decor d'essai.blend"); }
+		/** A picture that the decor uses, kept beside its file. */
+		FString Picture() const { return Root / TEXT("decors/couleurs.png"); }
 
 		template <typename TMesh>
 		TMesh* Find(const FString& Name) const
@@ -87,6 +152,14 @@ namespace EvoModelTests
 			TMesh* Mesh = LoadObject<TMesh>(nullptr, *(Path + TEXT(".") + Name));
 			if (USkeletalMesh* Skinned = Cast<USkeletalMesh>(static_cast<UObject*>(Mesh))) { FSkinnedAssetCompilingManager::Get().FinishCompilation({ Skinned }); }
 			return Mesh;
+		}
+
+		/** Something of the decor: a model, or in the folder of its file, a picture or a material. */
+		template <typename TAsset>
+		TAsset* FindDecor(const FString& Name) const
+		{
+			const FString Path = Mount + (std::is_same_v<TAsset, UStaticMesh> ? TEXT("Decor/") : TEXT("Decor/decor_d_essai/")) + Name;
+			return LoadObject<TAsset>(nullptr, *(Path + TEXT(".") + Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
 		}
 
 		/** Throws away what Blender made ready. */
@@ -101,18 +174,23 @@ namespace EvoModelTests
 			for (const FString& Path : Files)
 			{
 				const FString Kind = FPaths::GetExtension(Path);
-				if (Kind == TEXT("blend") || Kind == TEXT("uasset")) { Out.Add(Path, LexToString(FMD5Hash::HashFile(*Path)) + IFileManager::Get().GetTimeStamp(*Path).ToString()); }
+				if (Kind == TEXT("blend") || Kind == TEXT("png") || Kind == TEXT("uasset")) { Out.Add(Path, LexToString(FMD5Hash::HashFile(*Path)) + IFileManager::Get().GetTimeStamp(*Path).ToString()); }
 			}
 			return Out;
 		}
 
 		FString Root;
 		const FString Mount = TEXT("/EvoModelTest/");
+		/** The still body, three trunks, a tail, a head, both sides of a limb, of a foot and of three caps, a tree, and four objects of the decor. */
+		static constexpr int32 Num = 17 + 4;
 
 	private:
 		bool Make(FAutomationTestBase& Test)
 		{
 			if (UEvoBlenderModels::FindBlender().IsEmpty()) { Test.AddError(TEXT("Blender est introuvable : l'installer, ou donner son chemin dans la variable BLENDER")); return false; }
+			// Unreal checks what it saves a moment later, whichever test is running then, and knows no assets outside of the project: these are not for it.
+			UObject* Checks = FindObjectChecked<UClass>(nullptr, TEXT("/Script/DataValidation.DataValidationSettings"))->GetDefaultObject();
+			FindFProperty<FBoolProperty>(Checks->GetClass(), TEXT("bValidateOnSave"))->SetPropertyValue_InContainer(Checks, false);
 			Root = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Automation/Modeles"));
 			IFileManager::Get().DeleteDirectory(*Root, false, true);
 			Forget();
@@ -127,21 +205,24 @@ namespace EvoModelTests
 				if (Piece && !Edit(Test, Copy, FString::Printf(TEXT("for o in list(bpy.data.objects):\n    if o.type == 'MESH' and o.name != '%s': bpy.data.objects.remove(o)"), Piece))) { return false; }
 			}
 			IFileManager::Get().Copy(*Tree(), *Project(TEXT("Tools/Art/Blender/arbres/chene.blend")));
+			const FString Script = Root / TEXT("decor.py");
+			FFileHelper::SaveStringToFile(DecorScript, *Script, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+			IFileManager::Get().MakeDirectory(*FPaths::GetPath(Decor()), true);
+			if (!SavePicture(Picture(), 51) || !RunBlender(Test, FString::Printf(TEXT("--python-exit-code 1 --python \"%s\" -- \"%s\" \"%s\""), *Script, *Decor(), *Picture()))) { return false; }
 
 			const UEvoBlenderModels* Real = LoadObject<UEvoBlenderModels>(nullptr, TEXT("/Game/Art/DA_BlenderModels.DA_BlenderModels"));
 			if (!Test.TestNotNull(TEXT("DA_BlenderModels"), Real)) { return false; }
 			UEvoBlenderModels* Copy = DuplicateObject<UEvoBlenderModels>(Real, GetTransientPackage());
 			for (FEvoModelSource& Source : Copy->Sources)
 			{
-				const bool bTrees = Source.Kind == EEvoModelKind::Trees;
-				Source.Files = bTrees ? FPaths::GetPath(Tree()) : FPaths::GetPath(File(TEXT("x")));
-				Source.Content = Mount + (bTrees ? TEXT("Trees") : TEXT("Animals"));
+				const bool bTrees = Source.Kind == EEvoModelKind::Trees, bDecor = Source.Kind == EEvoModelKind::Decor;
+				Source.Files = FPaths::GetPath(bTrees ? Tree() : bDecor ? Decor() : File(TEXT("x")));
+				Source.Content = Mount + (bTrees ? TEXT("Trees") : bDecor ? TEXT("Decor") : TEXT("Animals"));
 			}
 			Settings.Reset(Copy);
 			const FEvoModelReport Report = Copy->Update();
 			Test.TestEqual(TEXT("Refus et erreurs du premier passage"), Report.Succeeded() ? FString() : FString::Join(Report.Lines(), TEXT("\n")), FString());
-			// The still body, three trunks, a tail, a head, both sides of a limb, of a foot and of three caps, and a tree.
-			Test.TestEqual(TEXT("Modèles du premier passage"), Report.Changed.Num(), 17);
+			Test.TestEqual(TEXT("Modèles du premier passage"), Report.Changed.Num(), Num);
 			return Report.Succeeded();
 		}
 
@@ -680,14 +761,15 @@ void FEvoModelSpec::Define()
 	{
 		if (!Workshop) { return; }
 		const TMap<FString, FString> Before = Workshop->State();
-		TestTrue(TEXT("L'atelier a ses fichiers et ses assets"), Before.Num() >= 8 + 17);
+		TestTrue(TEXT("L'atelier a ses fichiers et ses assets"), Before.Num() >= 9 + FWorkshop::Num);
 		// Once as it is, and once with nothing left of what Blender made ready: it makes everything again, and gets the very same models.
 		for (const TCHAR* When : { TEXT("une deuxième fois"), TEXT("sans les fichiers intermédiaires") })
 		{
 			const FEvoModelReport Report = Workshop->Models().Update();
 			TestEqual(FString(TEXT("Refus et erreurs, ")) + When, Report.Refused.Num() + Report.Errors.Num(), 0);
 			TestEqual(FString(TEXT("Modèles réécrits, ")) + When, FString::Join(Report.Changed, TEXT(", ")), FString());
-			TestEqual(FString(TEXT("Modèles laissés tels quels, ")) + When, Report.Same, 17);
+			TestEqual(FString(TEXT("Images et matières réécrites, ")) + When, FString::Join(Report.Dressed, TEXT(", ")), FString());
+			TestEqual(FString(TEXT("Modèles laissés tels quels, ")) + When, Report.Same, FWorkshop::Num);
 			TestTrue(FString(TEXT("Aucun fichier n'a changé, pas même de date, ")) + When, Before.OrderIndependentCompareEqual(Workshop->State()));
 			Workshop->Forget();
 		}
@@ -748,7 +830,7 @@ void FEvoModelSpec::Define()
 		{
 			const FEvoModelReport Report = Settings.Update();
 			TestTrue(FString::Printf(TEXT("%s : l'arbre est refait, lui seul (%s)"), What, *FString::Join(Report.Lines(), TEXT(" / "))),
-				Report.Succeeded() && Report.Changed.Num() == 1 && Report.Changed[0].StartsWith(TEXT("SM_Oak :")) && Report.Same == 16);
+				Report.Succeeded() && Report.Changed.Num() == 1 && Report.Changed[0].StartsWith(TEXT("SM_Oak :")) && Report.Same == FWorkshop::Num - 1);
 			const UStaticMesh* Oak = Workshop->Find<UStaticMesh>(TEXT("SM_Oak"));
 			TestEqual(What + FString(TEXT(" : taille à l'écran où vient le deuxième niveau")), Oak->GetSourceModel(1).ScreenSize.Default, Screen);
 			if (FApp::CanEverRender()) { TestEqual(What + FString(TEXT(" : la même quand Unreal le dessine")), Oak->GetRenderData()->ScreenSize[1].Default, Screen); }
@@ -759,6 +841,176 @@ void FEvoModelSpec::Define()
 		Trees->Pipeline = Pipeline;
 		Try(*Other, TEXT("D'autres réglages d'import"), 0.5f, true);
 		Try(Workshop->Models(), TEXT("Ceux du projet de nouveau"), Workshop->Models().TreeLevels[1].Screen, false);
+	});
+
+	It(TEXT("Un décor d'une famille inconnue est le même que dans Blender : forme, couleurs au bon endroit, relief, éclat et lumière"), [this]()
+	{
+		if (!Workshop) { return; }
+		struct FCase { const TCHAR* Name; FVector Size; int32 Triangles; TArray<const TCHAR*> Slots; };
+		// In centimetres, Y to the right: turned, stretched or doubled as they are seen in Blender, but on their own origin.
+		const FCase Cases[] = { { TEXT("SM_Borne_peinte_001"), FVector(100., 200., 100.), 12, { TEXT("M_Email") } }, { TEXT("SM_Galet"), FVector(500., 100., 50.), 24, { TEXT("M_Galet") } },
+			{ TEXT("SM_Lampe"), FVector(210., 110., 155.), 12 + 12 + 8 * 12, { TEXT("M_Bois"), TEXT("M_Vitre"), TEXT("M_Semis") } }, { TEXT("SM_Feuille"), FVector(100., 100., 0.), 2, { TEXT("M_Ajour") } } };
+		for (const FCase& Case : Cases)
+		{
+			UStaticMesh* Mesh = Workshop->FindDecor<UStaticMesh>(Case.Name);
+			if (!TestNotNull(Case.Name, Mesh)) { continue; }
+			TestTrue(FString::Printf(TEXT("%s : sa taille, %s"), Case.Name, *Mesh->GetBoundingBox().GetSize().ToString()), Mesh->GetBoundingBox().GetSize().Equals(Case.Size, 0.1));
+			TestEqual(Case.Name + FString(TEXT(" : ses triangles")), Mesh->GetMeshDescription(0)->Triangles().Num(), Case.Triangles);
+			TArray<FString> Worn, Expected;
+			for (const FStaticMaterial& Slot : Mesh->GetStaticMaterials()) { Worn.Add(GetNameSafe(Slot.MaterialInterface)); }
+			for (const TCHAR* Slot : Case.Slots) { Expected.Add(Slot); }
+			Worn.Sort();
+			Expected.Sort();
+			TestEqual(Case.Name + FString(TEXT(" : ses matières")), FString::Join(Worn, TEXT(", ")), FString::Join(Expected, TEXT(", ")));
+		}
+		const UStaticMesh* Post = Workshop->FindDecor<UStaticMesh>(TEXT("SM_Borne_peinte_001"));
+		TestTrue(TEXT("La borne est tournée comme dans Blender, et posée sur son origine"), Post && Post->GetBoundingBox().Min.Equals(FVector(-50., -200., 0.), 0.1));
+
+		// The colour that a model shows in the middle of each of its triangles, against the one that Blender shows there.
+		auto Compare = [this](const TCHAR* Name, const TCHAR* Picture, TFunctionRef<FLinearColor(const FVector3f&)> Expected, float Tolerance)
+		{
+			UStaticMesh* Mesh = Workshop->FindDecor<UStaticMesh>(Name);
+			UTexture2D* Texture = Workshop->FindDecor<UTexture2D>(Picture);
+			FImage Image;
+			if (!TestNotNull(Picture, Texture) || !Mesh || !TestTrue(TEXT("L'image se lit"), Texture->Source.GetMipImage(Image, 0))) { return; }
+			TestTrue(FString(Picture) + TEXT(" est une image de couleurs"), Texture->SRGB);
+			const FMeshDescription& Shape = *Mesh->GetMeshDescription(0);
+			const FStaticMeshConstAttributes Attributes(Shape);
+			float Worst = 0.f;
+			for (const FTriangleID Triangle : Shape.Triangles().GetElementIDs())
+			{
+				FVector3f Place(0.f);
+				FVector2f UV(0.f);
+				for (const FVertexInstanceID Corner : Shape.GetTriangleVertexInstances(Triangle))
+				{
+					Place += Attributes.GetVertexPositions()[Shape.GetVertexInstanceVertex(Corner)] / 3.f;
+					UV += Attributes.GetVertexInstanceUVs().Get(Corner, 0) / 3.f;
+				}
+				const FIntPoint Pixel(FMath::Clamp(FMath::FloorToInt32(UV.X * Image.SizeX), 0, Image.SizeX - 1), FMath::Clamp(FMath::FloorToInt32(UV.Y * Image.SizeY), 0, Image.SizeY - 1));
+				const FLinearColor Shown = Image.GetOnePixelLinear(Pixel.X, Pixel.Y), Wanted = Expected(Place);
+				Worst = FMath::Max3(Worst, FMath::Abs(Shown.R - Wanted.R), FMath::Max(FMath::Abs(Shown.G - Wanted.G), FMath::Abs(Shown.B - Wanted.B)));
+			}
+			TestTrue(FString::Printf(TEXT("%s montre les couleurs de Blender au bon endroit (écart %.3f au plus)"), Name, Worst), Worst < Tolerance);
+		};
+		// Along its length, which is now to the left, then across it.
+		Compare(TEXT("SM_Borne_peinte_001"), TEXT("T_couleurs"), [](const FVector3f& P)
+		{
+			auto Step = [](float Along) { return static_cast<uint8>(FMath::Clamp(FMath::FloorToInt32(Along * 16.f), 0, 15) * 17); };
+			return FLinearColor(FColor(Step(-P.Y / 200.f), Step(-P.X / 100.f + 0.5f), 51));
+		}, 0.01f);
+		Compare(TEXT("SM_Galet"), TEXT("T_Galet_BaseColor"), [](const FVector3f& P) { return FLinearColor(P.X * 0.002f, -P.Y * 0.01f + 0.5f, P.Z * 0.02f); }, 0.02f);
+
+		// What the rest of a material says. Unreal counts the green of a relief the other way.
+		auto Pixel = [this](const TCHAR* Picture)
+		{
+			UTexture2D* Texture = Workshop->FindDecor<UTexture2D>(Picture);
+			FImage Image;
+			if (!TestNotNull(Picture, Texture) || !Texture->Source.GetMipImage(Image, 0)) { return FColor::Black; }
+			TestFalse(FString(Picture) + TEXT(" n'est pas une image de couleurs"), Texture->SRGB);
+			Image.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::Linear);
+			return Image.AsBGRA8()[0];
+		};
+		auto Near = [](const FColor& A, const FColor& B) { return FMath::Abs(A.R - B.R) <= 1 && FMath::Abs(A.G - B.G) <= 1 && FMath::Abs(A.B - B.B) <= 1; };
+		TestTrue(TEXT("Éclat, rugosité et métal de la borne : ") + Pixel(TEXT("T_Email_Surface")).ToString(), Near(Pixel(TEXT("T_Email_Surface")), FColor(128, 64, 191)));
+		TestTrue(TEXT("Relief de la borne : ") + Pixel(TEXT("T_creux")).ToString(), Near(Pixel(TEXT("T_creux")), FColor(153, 51, 230)));
+		const UTexture2D* Relief = Workshop->FindDecor<UTexture2D>(TEXT("T_creux"));
+		TestTrue(TEXT("Unreal sait que c'est un relief"), Relief && Relief->CompressionSettings == TC_Normalmap);
+		auto Says = [this](const TCHAR* Name, const TCHAR* Slot, const TCHAR* Picture)
+		{
+			const UMaterialInstanceConstant* Material = Workshop->FindDecor<UMaterialInstanceConstant>(Name);
+			UTexture* Found = nullptr;
+			TestTrue(FString::Printf(TEXT("%s montre %s"), Name, Picture), Material && Material->GetTextureParameterValue(FName(Slot), Found) && GetNameSafe(Found) == Picture);
+		};
+		Says(TEXT("M_Email"), TEXT("BaseColorTexture"), TEXT("T_couleurs"));
+		Says(TEXT("M_Email"), TEXT("SurfaceTexture"), TEXT("T_Email_Surface"));
+		Says(TEXT("M_Email"), TEXT("NormalTexture"), TEXT("T_creux"));
+		Says(TEXT("M_Galet"), TEXT("BaseColorTexture"), TEXT("T_Galet_BaseColor"));
+		const UMaterialInstanceConstant* Pebble = Workshop->FindDecor<UMaterialInstanceConstant>(TEXT("M_Galet"));
+		const UMaterialInstanceConstant* Sheet = Workshop->FindDecor<UMaterialInstanceConstant>(TEXT("M_Ajour"));
+		const UMaterialInstanceConstant* Wood = Workshop->FindDecor<UMaterialInstanceConstant>(TEXT("M_Bois"));
+		if (!TestNotNull(TEXT("M_Galet"), Pebble) || !TestNotNull(TEXT("M_Ajour"), Sheet) || !TestNotNull(TEXT("M_Bois"), Wood)) { return; }
+		TestTrue(TEXT("Ces matières dérivent de celle des réglages"), Workshop->Models().Sources.ContainsByPredicate([Pebble](const FEvoModelSource& Source) { return Source.Material.Get() == Pebble->Parent; }));
+		FLinearColor Light, Color;
+		float Rough = 0.f;
+		TestTrue(TEXT("Le galet éclaire, deux fois plus fort que sa couleur"), Pebble->GetVectorParameterValue(FName(TEXT("Emissive")), Light) && Light.Equals(FLinearColor(0.f, 2.f, 1.f), 0.001f));
+		TestTrue(TEXT("Sa rugosité est la sienne"), Pebble->GetScalarParameterValue(FName(TEXT("Roughness")), Rough) && FMath::IsNearlyEqual(Rough, 0.375f, 0.001f));
+		TestTrue(TEXT("La couleur du bois est la sienne"), Wood->GetVectorParameterValue(FName(TEXT("BaseColor")), Color) && Color.Equals(FLinearColor(0.5f, 0.25f, 0.1f), 0.001f));
+		TestFalse(TEXT("Le galet est fermé : personne n'en voit l'intérieur"), Pebble->IsTwoSided());
+		TestTrue(TEXT("La feuille se voit des deux côtés"), Sheet->IsTwoSided());
+		FImage Holes;
+		UTexture2D* Lace = Workshop->FindDecor<UTexture2D>(TEXT("T_trous"));
+		TestTrue(TEXT("Et à travers ses trous"), Sheet->GetBlendMode() == BLEND_Masked && Lace && Lace->Source.GetMipImage(Holes, 0) && Holes.GetOnePixelLinear(1, 4).A == 0.f && Holes.GetOnePixelLinear(6, 4).A == 1.f);
+		TestTrue(TEXT("Le galet, lui, est plein"), Pebble->GetBlendMode() == BLEND_Opaque);
+	});
+
+	It(TEXT("Une texture retouchée suit toute seule ; ce que l'on a choisi dans Unreal reste"), [this]()
+	{
+		if (!Workshop) { return; }
+		// Somebody works on the picture alone, in another program: the Blender file does not even change. Nothing else is waiting, whatever the test before did.
+		Workshop->Models().Update();
+		TMap<FString, FString> Before = Workshop->State();
+		TestTrue(TEXT("L'image retouchée est enregistrée"), SavePicture(Workshop->Picture(), 204));
+		FEvoModelReport Report = Workshop->Models().Update();
+		TestEqual(TEXT("L'image seule est refaite"), FString::Join(Report.Lines(), TEXT(" / ")).Replace(TEXT("À JOUR   "), TEXT("")),
+			FString::Printf(TEXT("T_couleurs : image / 0 modèle mis à jour (et 1 image ou matière), %d inchangés, 0 refusé, 0 erreur."), FWorkshop::Num));
+		FImage Image;
+		UTexture2D* Texture = Workshop->FindDecor<UTexture2D>(TEXT("T_couleurs"));
+		TestTrue(TEXT("Unreal montre la nouvelle"), Texture && Texture->Source.GetMipImage(Image, 0) && FMath::IsNearlyEqual(Image.GetOnePixelLinear(3, 3).B, FLinearColor(FColor(204, 204, 204)).B, 0.01f));
+		for (const auto& [Path, State] : Workshop->State())
+		{
+			if (Path != Workshop->Picture() && FPaths::GetBaseFilename(Path) != TEXT("T_couleurs")) { TestEqual(FPaths::GetCleanFilename(Path) + TEXT(" n'a pas bougé"), State, Before.FindRef(Path)); }
+		}
+
+		// In Unreal: another material on one model, and Nanite. In Blender: the shape of this model, and a colour of another.
+		UStaticMesh* Post = Workshop->FindDecor<UStaticMesh>(TEXT("SM_Borne_peinte_001"));
+		UMaterialInterface* Chosen = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		if (!TestNotNull(TEXT("SM_Borne_peinte_001"), Post) || !TestNotNull(TEXT("Une matière d'Unreal"), Chosen)) { return; }
+		Post->SetMaterial(0, Chosen);
+		FMeshNaniteSettings Nanite = Post->GetNaniteSettings();
+		Nanite.bEnabled = true;
+		Post->SetNaniteSettings(Nanite);
+		Before = Workshop->State();
+		if (!Edit(*this, Workshop->Decor(), TEXT("for v in bpy.data.objects['Borne peinte.001'].data.vertices: v.co.x *= 1.5\nm = bpy.data.materials['Bois'].node_tree\nnext(n for n in m.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (0.1, 0.2, 0.9, 1)"))) { return; }
+		Report = Workshop->Models().Update();
+		TestEqual(TEXT("Ce modèle et cette matière, eux seuls"), FString::Join(Report.Changed, TEXT(" / ")) + TEXT(" / ") + FString::Join(Report.Dressed, TEXT(" / ")), FString(TEXT("SM_Borne_peinte_001 : 12 triangles / M_Bois : matière")));
+		TestTrue(TEXT("La borne s'est allongée"), FMath::IsNearlyEqual(Post->GetBoundingBox().GetSize().Y, 300., 0.1));
+		TestTrue(TEXT("Elle garde la matière choisie dans Unreal"), Post->GetMaterial(0) == Chosen);
+		TestTrue(TEXT("Et ses autres réglages"), static_cast<bool>(Post->GetNaniteSettings().bEnabled));
+		FLinearColor Color;
+		const UMaterialInstanceConstant* Wood = Workshop->FindDecor<UMaterialInstanceConstant>(TEXT("M_Bois"));
+		TestTrue(TEXT("Le bois a sa nouvelle couleur"), Wood && Wood->GetVectorParameterValue(FName(TEXT("BaseColor")), Color) && Color.Equals(FLinearColor(0.1f, 0.2f, 0.9f), 0.001f));
+		for (const auto& [Path, State] : Workshop->State())
+		{
+			const FString Name = FPaths::GetBaseFilename(Path);
+			if (Path.EndsWith(TEXT(".uasset")) && Name != TEXT("SM_Borne_peinte_001") && Name != TEXT("M_Bois")) { TestEqual(Name + TEXT(" n'a pas bougé"), State, Before.FindRef(Path)); }
+		}
+	});
+
+	It(TEXT("Un décor que l'on ne verrait pas bien est refusé ou signalé, et les autres passent"), [this]()
+	{
+		if (!Workshop) { return; }
+		const TMap<FString, FString> Before = Workshop->State();
+		const FString Hidden = Workshop->Picture() + TEXT(".absente"), Whole = Workshop->Decor() + TEXT(".entier");
+		IFileManager::Get().Copy(*Whole, *Workshop->Decor());
+		if (!Edit(*this, Workshop->Decor(), TEXT("m = bpy.data.materials['Vitre'].node_tree\nnext(n for n in m.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Transmission Weight'].default_value = 1\nbpy.data.objects['Feuille'].data.clear_geometry()"))) { return; }
+		IFileManager::Get().Move(*Hidden, *Workshop->Picture());
+		const FEvoModelReport Report = Workshop->Models().Update();
+		IFileManager::Get().Move(*Workshop->Picture(), *Hidden);
+		IFileManager::Get().Move(*Workshop->Decor(), *Whole);
+		auto Reason = [&Report](const TCHAR* Name)
+		{
+			const FEvoModelReport::FRefused* Found = Report.Refused.FindByPredicate([Name](const FEvoModelReport::FRefused& R) { return R.Name == Name; });
+			return Found ? FString::Join(Found->Reasons, TEXT(" / ")) : FString(TEXT("accepté"));
+		};
+		TestEqual(TEXT("Refusés"), Report.Refused.Num(), 2);
+		TestTrue(TEXT("Une image perdue est nommée : ") + Reason(TEXT("Borne peinte.001")), Reason(TEXT("Borne peinte.001")).StartsWith(TEXT("l'image « couleurs.png » de la matière « Émail » est introuvable, ou ne se lit pas : ")));
+		TestEqual(TEXT("Un objet vide"), Reason(TEXT("Feuille")), FString(TEXT("il n'a aucune face")));
+		TestEqual(TEXT("Ce qu'Unreal ne montrera pas est dit"), FString::Join(Report.Remarks, TEXT(" / ")), FString(TEXT("Lampe : Unreal ne montre pas le verre de la matière « Vitre »")));
+		TestEqual(TEXT("Erreurs"), FString::Join(Report.Errors, TEXT(" / ")), FString());
+		for (const auto& [Path, State] : Workshop->State())
+		{
+			if (Path.EndsWith(TEXT(".uasset"))) { TestEqual(FPaths::GetBaseFilename(Path) + TEXT(" est resté tel quel"), State, Before.FindRef(Path)); }
+		}
 	});
 
 	It(TEXT("Une copie de fichier laissée dans le dossier n'écrase pas les modèles"), [this]()

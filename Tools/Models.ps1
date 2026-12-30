@@ -1,6 +1,7 @@
-﻿# Brings the models made in Blender into Unreal, without exporting nor importing anything by hand: every .blend of Tools/Art/Blender/animaux and arbres that changed is
-# checked, made ready, imported and saved. The .blend files are never written, a model that did not change is left alone, and one that would break an animal is refused.
-# With the editor open on this project, the editor does it: two programs cannot write the same assets. Exit code 1: refused or failed. Docs/Art/PASSAGE.md.
+﻿# Brings the models made in Blender into Unreal, without exporting nor importing anything by hand: every .blend of Tools/Art/Blender/animaux, arbres and decors that changed
+# is checked, made ready, imported and saved, with its materials and pictures. The .blend files are never written, a model that did not change is left alone, and one that
+# would not look right is refused. With the editor open on this project, the editor does it: two programs cannot write the same assets. Exit code 1: refused or failed.
+# Docs/Art/PASSAGE.md.
 . "$PSScriptRoot\EvoEnv.ps1"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $work = Join-Path $EvoRoot "Intermediate\Models"

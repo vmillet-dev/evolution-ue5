@@ -1,11 +1,11 @@
 # De Blender à Unreal
 
-Les animaux et les arbres de la [refonte 3D](UNIVERS.md) se font dans Blender. **Une seule commande les contrôle et met leurs modèles à jour dans Unreal**, sans rien exporter
-ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
+Tous les modèles de la [refonte 3D](UNIVERS.md) se font dans Blender : animaux, arbres, et n'importe quel décor avec ses textures. **Une seule commande les contrôle et les met à jour dans Unreal**, sans
+rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
 
-**État au 30/12/2026 : la commande est en service. Les 35 pièces d'animaux et le chêne sont des formes provisoires, et rien dans le jeu ne les utilise encore.**
+**État au 30/12/2026 : la commande est en service. Les 35 pièces d'animaux, le chêne et les trois exemples de décor sont des formes provisoires, et rien dans le jeu ne les utilise encore.**
 
-[Retoucher](#retoucher) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Niveaux de détail](#niveaux) · [Dans Unreal](#unreal) ·
+[Retoucher](#retoucher) · [Un décor](#decors) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Niveaux de détail](#niveaux) · [Dans Unreal](#unreal) ·
 [Ce que porte un sommet](#sommets) · [Comment elle marche](#fonctionnement) · [Vérifier](#verifier)
 
 ![Le même animal et le même chêne, Blender à gauche, Unreal à droite](Univers/passage.jpg)
@@ -31,6 +31,7 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `animaux/bouchons.blend` | 1 bouchon, pour une place de membre vide | `SK_Cap_*`, trois par côté |
 | `animaux/gabarit.blend` | Le corps de repos, ses os, ses raccords. **Ne pas y toucher** : toutes les pièces sont faites dessus | `SK_Mannequin`, et le squelette commun à toutes les pièces |
 | `arbres/chene.blend` | Un chêne | `SM_Oak` |
+| `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
 - `Content/Art/DA_BlenderModels` garde les réglages, le même bouton et la liste complète du dernier passage.
@@ -39,6 +40,48 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 - **Une copie de sauvegarde se range ailleurs** : deux fichiers du même dossier qui donnent le même modèle sont refusés tous les deux.
 - **Renommer ou supprimer un modèle dans Blender** ne supprime pas l'ancien dans Unreal : l'y supprimer à la main.
 - Après une récupération du projet, lancer la commande une fois : elle fabrique les pièces d'animaux, qui [ne sont pas dans Git](#unreal). Compter trois à quatre minutes, le temps qu'Unreal découvre le projet.
+
+<a id="decors"></a>
+
+## Faire un décor
+
+Une pierre, un corail, une fleur, une lampe : **tout objet passe de la même façon, avec ses matières et ses images**. Une nouvelle famille ne se déclare nulle part, ni dans l'outil ni dans Unreal.
+
+1. Dans Blender, ouvrir `Tools/Art/Blender/decors/exemples.blend`, l'enregistrer sous un autre nom dans le même dossier (*File > Save As*), et y effacer les trois exemples. Un fichier par famille est commode, pas obligatoire.
+2. Modeler dans la collection « Décor ». **Un objet donne un modèle**, avec ce qui lui est attaché (Ctrl+P). Unreal reçoit `SM_` et son nom. On range comme on veut dans des sous-collections.
+3. Enregistrer, puis **Tools > Update From Blender**.
+
+L'objet arrive tel qu'on le voit : modificateurs, rotation et taille compris. Sa place dans la scène ne compte pas. Son origine est le point qui touchera le sol.
+
+![Les 48 modèles des maquettes, sans aucun réglage : Blender en haut, Unreal en bas](Univers/passage_decors.jpg)
+
+### Lui donner une texture
+
+1. Sélectionner l'objet, puis l'onglet *Material* (la sphère, à droite) et *New*.
+2. À côté de *Base Color*, cliquer le point jaune, choisir *Image Texture*, puis *Open* et l'image.
+3. L'image est absente ou étirée : la dérouler sur l'objet. Mode Édition (Tab), tout sélectionner (A), menu *UV > Smart UV Project*.
+4. *File > External Data > Pack Resources* range l'image dans le fichier, qui se suffit alors à lui-même.
+
+Le même point jaune sert pour *Roughness* (mat ou brillant), *Metallic* et *Emission* (l'objet éclaire). Pour le relief : *Normal*, puis *Normal Map*, avec une image réglée sur *Non-Color*.
+
+**Les autres matières passent aussi** : bruit, dégradés, mélanges, projections, couleurs peintes sur les sommets. Unreal ne sait pas les calculer, alors la commande les peint sur l'objet, dans ses propres images. Rien à faire de
+plus : `Exemple_Calcule` en est une. Ces images sont limitées à 2 048 pixels de côté : sur un objet de plus de quatre mètres environ, préférer une image qui se répète, posée comme ci-dessus.
+
+| Unreal montre | Unreal ne montre pas, et la commande le dit (« À SAVOIR ») |
+|---|---|
+| Couleur, éclat, rugosité, métal, relief, lumière propre, trous d'une image | Verre, vernis, velours, lumière à travers une feuille ou sous une surface |
+
+### Le retoucher
+
+- **Forme, couleur ou image : enregistrer et relancer.** Seul ce qui a changé est refait. Une image gardée à côté du fichier est suivie aussi : la retoucher dans un autre logiciel suffit.
+- **Ce que l'on choisit dans Unreal sur le modèle reste** : une autre matière, Nanite, un groupe de niveaux de détail. Les matières `M_` et les images `T_` venues de Blender, elles, sont réécrites : pour en faire une
+  variante dans Unreal, la dupliquer dans un autre dossier.
+- **Les noms relient tout.** Renommer un objet donne un nouveau modèle. Renommer une matière fait oublier celle que l'on avait choisie à sa place dans Unreal.
+
+### Le mettre dans le jeu
+
+Dans `DA_Flora`, le choisir comme **Mesh** ou **Variants** d'un type ([guide de la flore](FLORE.md#3-ce-que-le-jeu-affiche--da_flora)), donner sa hauteur en centimètres dans **MeshHeight** et laisser **Material** vide : le modèle garde les
+siennes. Il ne suit alors ni le vent ni les teintes que le jeu donne aux plantes.
 
 <a id="pieces"></a>
 
@@ -81,6 +124,8 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
 - **La feuille est un seul objet**, dans la collection « Feuilles ». La retoucher change tout l'arbre. Elle part de son origine et pousse vers X, sa face du dessus vers Z.
 - **Matières du bois** : Écorce, Écorce claire, Bois mort ou Tige. Elles donnent les [couleurs de sommets de la flore](FLORE.md#couleur-des-sommets).
 - **Un arbre de plus** : copier le fichier sous un autre nom, puis renommer l'arbre. Unreal reçoit `SM_` et ce nom.
+- **Un arbre avec ses propres textures** se range dans `decors`, comme [n'importe quel objet](#decors) : y déplacer son fichier suffit, feuilles semées comprises. Dans `arbres`, la commande lui donne les couleurs, le vent et les niveaux de détail du jeu, et le dit si elle
+  laisse des images de côté. Relier les deux se fera après la mesure du lot V1, qui choisit comment les arbres s'allègent au loin.
 
 <a id="refus"></a>
 
@@ -111,12 +156,19 @@ Ces coordonnées se lisent en mode Édition : panneau N, onglet *Item*, bouton *
 | « L'objet est tourné ou agrandi » | Ctrl+A, *Rotation & Scale* |
 | « famille inconnue » | Commencer le nom par une famille du tableau plus haut |
 | « donnent le même modèle » | Sortir la copie du dossier, ou renommer l'objet |
+| « l'image … est introuvable, ou ne se lit pas » | *File > External Data > Find Missing Files*, puis *Pack Resources* |
+| « Blender s'est arrêté sur lui » | Le détail est dans `Saved/Logs/Tools/models.log`. Souvent, un modificateur ou un nœud qui ne calcule rien |
+| « il n'a aucune face » | L'objet est vide : lui donner une forme, ou l'effacer |
+| « le fichier n'a pas de collection « Décor » » | La créer dans la liste à droite, et y glisser les objets |
 
 <a id="niveaux"></a>
 
 ## Niveaux de détail
 
-On ne modèle que la version complète. La commande fait les autres, avec les réglages de `DA_BlenderModels` (*Levels of detail*). Les changer, enregistrer, relancer la commande : les modèles
+**Un décor n'en a pas au départ.** Dans Unreal, ouvrir le modèle et choisir un *LOD Group* (`LargeProp` par exemple), ou cocher Nanite : Unreal les fait, et les refait après chaque retouche. Ce choix se règle d'avance pour les
+prochains modèles dans `IP_Decor`.
+
+Pour les animaux et les arbres, on ne modèle que la version complète. La commande fait les autres, avec les réglages de `DA_BlenderModels` (*Levels of detail*). Les changer, enregistrer, relancer la commande : les modèles
 concernés sont refaits. **Ces réglages sont un point de départ : les mesures des lots V1 et A1 les fixeront.**
 
 | Niveau | Pièce d'animal | Arbre |
@@ -142,10 +194,12 @@ Avec ces réglages, ce quadrupède compte 82 272, 37 748, 9 650 puis 5 428 trian
 
 | Asset | Rôle |
 |---|---|
-| `Content/Art/DA_BlenderModels` | Dossiers, niveaux de détail, taille à l'écran où chaque niveau d'arbre prend le relais, bouton **Update From Blender** |
-| `Content/Art/IP_AnimalPiece`, `IP_Tree` | Les réglages d'import d'Unreal (*Interchange Pipeline*) : normales, tangentes et poids gardés tels quels, Nanite, collisions. Les changer refait les modèles au passage suivant |
+| `Content/Art/DA_BlenderModels` | Dossiers, niveaux de détail, taille à l'écran où chaque niveau d'arbre prend le relais, finesse des images peintes (`PictureDetail`, 512 pixels par mètre) et taille de la plus grande (`LargestPicture`, 2048), bouton **Update From Blender** |
+| `Content/Art/IP_AnimalPiece`, `IP_Tree`, `IP_Decor` | Les réglages d'import d'Unreal (*Interchange Pipeline*) : normales, tangentes et poids gardés tels quels, Nanite, collisions. Les changer refait les modèles au passage suivant |
 | `Content/Materials/M_CreatureHide` | La matière provisoire des animaux : déplie les mèches (`LockSize` : leur taille), pose des couleurs simples. Couleurs et motifs du jeu : lot A5 |
+| `Content/Materials/M_Decor` | La matière de tous les décors : couleur, éclat, rugosité, métal, relief, lumière propre, et la lumière du ciel comme les autres matières de la planète. L'améliorer les améliore tous |
 | `Content/Meshes/Animals`, `Content/Meshes/Trees` | Les modèles. Ne pas les retoucher dans Unreal : la commande les réécrit. Seule la matière choisie sur un modèle est gardée |
+| `Content/Meshes/Decor` | Les décors, et un dossier par fichier de Blender pour ses matières (`M_`, dérivées de `M_Decor`) et ses images (`T_`) |
 
 - **Les pièces d'animaux ne sont pas dans Git** : 217 Mo de formes provisoires, que la commande refait en une minute. Seuls y sont le corps de repos et son squelette, dont dépendent les réglages d'import. Quand les
   vraies pièces arrivent (lot A3), retirer la ligne de `.gitignore`.
@@ -182,16 +236,19 @@ pièce quatre fois sans étirer ses mèches.
 
 ## Comment elle marche
 
-**FBX plutôt que glTF** : d'un FBX, Unreal 5.9 lit les huit os par sommet et les niveaux de détail ; d'un glTF, quatre os seulement et aucun niveau.
+**FBX pour les animaux et les arbres** : d'un FBX, Unreal 5.9 lit les huit os par sommet et les niveaux de détail ; d'un glTF, quatre os seulement et aucun niveau. **glTF pour les décors** : l'exporteur de Blender donne toujours le même
+fichier pour le même objet, et retourne bien un objet en miroir. Leurs images passent à part : retoucher une texture ne refait pas le modèle.
 
 1. `Tools/Models.ps1` lance Unreal sans fenêtre, ou demande à l'éditeur ouvert de s'en charger.
 2. [`UEvoBlenderModels`](../../Source/evolutionEditor/Private/EvoBlenderModels.h) ouvre chaque fichier changé dans un Blender sans fenêtre, quatre à la fois au plus.
-3. `passage.py` contrôle, replie les mèches, fait les niveaux et le côté droit, puis écrit un FBX par modèle dans `Intermediate/Models`. Un même modèle donne toujours le même fichier, à l'octet près.
-4. L'import d'Unreal (*Interchange*) reprend les FBX qui ont changé. Un asset garde l'empreinte du fichier dont il vient : c'est ce qui permet de ne rien toucher quand rien n'a changé.
+3. `passage.py` contrôle, replie les mèches, fait les niveaux et le côté droit, peint les matières des décors, puis écrit un fichier par modèle et par image dans `Intermediate/Models`. Un même modèle donne toujours le même fichier, à
+   l'octet près.
+4. L'import d'Unreal (*Interchange*) reprend les fichiers qui ont changé. Un asset garde l'empreinte du fichier dont il vient : c'est ce qui permet de ne rien toucher quand rien n'a changé.
 
 | `Tools/Art/Blender/passage` | Rôle |
 |---|---|
-| `passage.py` | Lancé par la commande : lit un fichier, écrit les FBX et le compte rendu |
+| `passage.py` | Lancé par la commande : lit un fichier, écrit les modèles et le compte rendu |
+| `evo_decor.py` | Décors : tout objet, ses matières, ses images. Aucune famille n'y est nommée |
 | `evo_piece.py`, `evo_guide.py` | Pièces d'animaux : contrôle, mèches, niveaux, miroir ; le gabarit |
 | `evo_tree.py` | Arbres |
 | `evo_fbx.py` | L'export de Blender, puis nos tangentes à la place des siennes |
@@ -199,11 +256,11 @@ pièce quatre fois sans étirer ses mèches.
 | `animal.py` | Assemble un animal au repos, pour le comparer à celui d'Unreal |
 
 - **Blender** : le plus récent installé, sauf si la variable d'environnement `BLENDER` en donne un autre.
-- **En cas de panne** : `Saved/Logs/Tools/models.log`. Pour refaire un modèle de force, le supprimer dans Unreal et relancer la commande.
+- **En cas de panne** : `Saved/Logs/Tools/models.log`. Pour refaire un modèle de force, le supprimer dans Unreal et relancer la commande ; pour les matières et les images d'un décor, supprimer le dossier de son fichier.
 
 <a id="verifier"></a>
 
 ## Vérifier
 
 `Evolution.Modeles` ([lancer les tests](../TESTS.md#lancer)) joue la commande sur des copies : os, poids, normales, tangentes et mèches gardés, raccords fermés à chaque niveau et à chaque place, côté droit en miroir, retouche, relance
-sans changement, réglages et refus. L'animal assemblé y est comparé à celui de Blender, point par point. Quand la carte graphique est disponible, ses deux images sont dans `Saved/Automation/Modeles/animal`.
+sans changement, réglages et refus. Des objets de familles inconnues y passent aussi : chaque point doit montrer dans Unreal la couleur qu'il a dans Blender. **Après un changement de version de Blender ou d'Unreal, le lancer suffit** : il dit ce qui a bougé. L'animal assemblé y est comparé à celui de Blender, point par point. Quand la carte graphique est disponible, ses deux images sont dans `Saved/Automation/Modeles/animal`.
