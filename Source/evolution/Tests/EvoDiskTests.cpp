@@ -329,6 +329,21 @@ void FEvoDiskSpec::Define()
 			TestTrue(TEXT("La raison est dite"), Result == EEvoReadResult::TooNew);
 		});
 
+		It(TEXT("s'écrit sans arrêter la partie, même le premier d'une session, qui lit aussi les records"), [this]()
+		{
+			// Another session: nothing of the player has been read yet.
+			Launch();
+			Game->Start();
+			TestTrue(TEXT("Le moment part"), Planets().Keep(Game->GetWorld(), EEvoMomentKind::Auto));
+			TestTrue(TEXT("Le jeu reprend pendant qu'il s'écrit"), Planets().GetKeeping() == EEvoKeeping::Writing);
+			Planets().Settle();
+			TestTrue(TEXT("Il finit par être gardé"), Planets().GetKeeping() == EEvoKeeping::Kept);
+			const FEvoGameRecord Mine = UEvoSaveSubsystem::Describe(Sim());
+			TestEqual(TEXT("Résultats de cette partie"), Game->Saves().GetRecords(Mine).Num(), 1);
+			Launch();
+			TestEqual(TEXT("Résultats de cette partie au lancement suivant"), Game->Saves().GetRecords(Mine).Num(), 1);
+		});
+
 		It(TEXT("écrit pendant que la partie continue et que le ramasse-miettes passe est le monde de l'instant demandé"), [this]()
 		{
 			Game->Start(EvoTest::Sandbox, 8919);

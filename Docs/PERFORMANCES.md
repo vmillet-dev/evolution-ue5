@@ -33,7 +33,7 @@ Avant le travail de décembre (`ae9083f`), le sol tournait à 19 images/s à ×1
 | dont animaux · champs · nourritures · climat · statistiques | 0,39 · 0,12 · 0,03 · 0,03 · 0,03 ms |
 | Une naissance, du génome au corps | 1,2 µs |
 | Ouvrir une planète, sans son décor | 5 ms |
-| Garder un moment | 0,5 ms prises au jeu, sur le disque en 0,5 s, 1,5 Mo |
+| Garder un moment | 0,5 ms prises au jeu, le premier d’une session compris, sur le disque en 0,5 s, 1,5 Mo |
 | Un animal en mémoire | 1 464 octets |
 | Première ouverture d’une page | recherche 27 ms, animal 9, comparaison 8, arbre 7, espèce 5, les autres sous 1,2 ; ensuite 1,7 au plus |
 

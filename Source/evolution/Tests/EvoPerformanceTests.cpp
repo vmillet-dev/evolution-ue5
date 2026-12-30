@@ -169,11 +169,12 @@ bool FEvoPlanetCostTest::RunTest(const FString&)
 		Sim.RunFor(1.f);
 	}
 	const FEvoPlanetEntry& Planet = *Planets.GetCurrent();
-	const double File = IFileManager::Get().FileSize(*Planets.GetPath(Planet.Id, Planet.GetNewest()->Number)) / 1048576., Living = double(sizeof(FEvoCreature)) * Sim.GetCreatures().Max() / 1048576., Hold = GetShare(Holds, 0.5);
-	AddTelemetryData({ { TEXT("Ouvrir (ms)"), Opened }, { TEXT("Garder : le jeu retenu (ms)"), Hold }, { TEXT("Garder : jusqu'au disque (ms)"), GetShare(Writes, 0.5) }, { TEXT("Fichier (Mo)"), File }, { TEXT("Un animal (octets)"), double(sizeof(FEvoCreature)) }, { TEXT("Les vivants (Mo)"), Living } }, TEXT("Planete pleine"));
-	AddInfo(FString::Printf(TEXT("Ouverte en %.0f ms ; un moment retient le jeu %.1f ms, est sur le disque en %.0f ms et pèse %.1f Mo ; un animal fait %d octets"), Opened, Hold, GetShare(Writes, 0.5), File, int32(sizeof(FEvoCreature))));
+	const double File = IFileManager::Get().FileSize(*Planets.GetPath(Planet.Id, Planet.GetNewest()->Number)) / 1048576., Living = double(sizeof(FEvoCreature)) * Sim.GetCreatures().Max() / 1048576., Hold = GetShare(Holds, 0.5), Longest = GetShare(Holds, 1.);
+	AddTelemetryData({ { TEXT("Ouvrir (ms)"), Opened }, { TEXT("Garder : le jeu retenu (ms)"), Hold }, { TEXT("Garder : le jeu retenu au pire (ms)"), Longest }, { TEXT("Garder : jusqu'au disque (ms)"), GetShare(Writes, 0.5) }, { TEXT("Fichier (Mo)"), File }, { TEXT("Un animal (octets)"), double(sizeof(FEvoCreature)) }, { TEXT("Les vivants (Mo)"), Living } }, TEXT("Planete pleine"));
+	AddInfo(FString::Printf(TEXT("Ouverte en %.0f ms ; un moment retient le jeu %.1f ms (au pire %.1f), est sur le disque en %.0f ms et pèse %.1f Mo ; un animal fait %d octets"), Opened, Hold, Longest, GetShare(Writes, 0.5), File, int32(sizeof(FEvoCreature))));
 	TestLessThan(TEXT("Ouvrir une planète, sans son décor (ms)"), Opened, 1000.);
-	TestLessThan(TEXT("Temps pendant lequel garder un moment retient le jeu (ms)"), Hold, 50.);
+	// The worst one, which is the first of a session: the player sees it.
+	TestLessThan(TEXT("Temps pendant lequel garder un moment retient le jeu, au pire (ms)"), Longest, 50.);
 	// All the animals pass through the caches of the processor at each step.
 	TestLessEqual(TEXT("Un animal en mémoire (octets)"), int32(sizeof(FEvoCreature)), 1600);
 	return TestTrue(TEXT("Le fichier d'un moment n'est ni vide ni plus gros que 16 Mo"), File > 0. && File < 16.);

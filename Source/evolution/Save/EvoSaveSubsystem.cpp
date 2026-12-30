@@ -156,8 +156,7 @@ FEvoRecordBook& UEvoSaveSubsystem::Book() const
 {
 	if (!Loaded)
 	{
-		// What is still being written first.
-		if (auto* Planets = GetGameInstance()->GetSubsystem<UEvoPlanetSubsystem>()) { Planets->Settle(); }
+		// Read once, before this session writes there: there is nothing to wait for. A planet may be on its way to the disk, and waiting for it would stop the game.
 		Loaded.Emplace();
 		uint32 Serial = 0;
 		TArray<uint8> Bytes;
