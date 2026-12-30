@@ -34,6 +34,8 @@
 #include "UI/EvoSpeciesPageWidget.h"
 #include "UI/EvoTimeline.h"
 #include "UI/EvoTreeOfLife.h"
+#include "UI/Kit/EvoLayout.h"
+#include "UI/Kit/EvoRows.h"
 
 BEGIN_DEFINE_SPEC(FEvoScreenPageSpec, "Evolution.Interface.Pages", EvoScreen::Flags)
 	TUniquePtr<FEvoScreen> Screen;
@@ -247,6 +249,28 @@ void FEvoScreenPageSpec::Define()
 				for (const FEvoCreature& C : Sim.GetCreatures()) { if (C.bAlive && ((Hero.Kind == EEvoSpecimenKind::Oldest && C.Age > Hero.Value + 0.01f) || (Hero.Kind == EEvoSpecimenKind::Prolific && C.Offspring > Hero.Value))) { Out.Add(FString::Printf(TEXT("%s fait mieux que le héros %s"), *EvoNames::Of(C.Id).ToString(), *Hero.Name.ToString())); break; } }
 			}
 		});
+		ExpectUntouched();
+	});
+
+	It(TEXT("Un clic sur une première fois de la collection mène à son moment dans la chronique"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen::InGame([]() { FEvoScreen::GetHUD()->ShowBook(EEvoBookPage::Collection); });
+		if (!Screen->Expect(TEXT("La collection montre une première fois déjà venue"), []() { return Book().GetPage() == EEvoBookPage::Collection && Book().GetCollection()->GetFirsts().ContainsByPredicate([](const FEvoFirstSeen& One) { return One.HasCome(); }); })) { return; }
+		// Where it stands among the rows of the panel it shares with the heroes, and what it tells.
+		const FIntPoint First = FEvoScreen::InGame([]()
+		{
+			const UEvoCollectionViewWidget& View = *Book().GetCollection();
+			const int32 Wanted = View.GetFirsts().IndexOfByPredicate([](const FEvoFirstSeen& One) { return One.HasCome(); });
+			TArray<TObjectPtr<UUserWidget>> Rows;
+			EvoRows::Find(View.WidgetTree->FindWidget(TEXT("SidePart")), Rows);
+			for (int32 Row = 0, Seen = 0; Row < Rows.Num(); ++Row)
+			{
+				if (Rows[Row]->IsA<UEvoFirstRow>() && Seen++ == Wanted) { return FIntPoint(Row, View.GetFirsts()[Wanted].EventId); }
+			}
+			return FIntPoint(INDEX_NONE);
+		});
+		if (!Screen->Click(*FString::Printf(TEXT("WBP_CollectionView/SidePart[%d]/Button"), First.X))) { return; }
+		Screen->Expect(TEXT("La chronique s'ouvre sur ce moment"), [First]() { return Book().GetPage() == EEvoBookPage::Chronicle && Book().GetChronicle()->GetEntry() == First.Y; });
 		ExpectUntouched();
 	});
 

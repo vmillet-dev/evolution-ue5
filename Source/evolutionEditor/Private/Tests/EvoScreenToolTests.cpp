@@ -124,6 +124,37 @@ void FEvoScreenToolSpec::Define()
 		TestTrue(TEXT("Le relief est intact"), GetRelief() == Before);
 	});
 
+	It(TEXT("La carte des enjeux ne retient jamais un clic : l'outil agit sur la case qu'elle couvrait en se plaçant"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		const FIntPoint Ground = LookAtGround();
+		if (!TakeTool(TEXT("DA_Power_Raise")) || !MoveToCell(Ground.X)) { return; }
+		Screen->ExpectShown(TEXT("WBP_StakesCard"));
+		// Once it stands still: its middle, in the window from 0 to 1, and the land closest to it on the screen.
+		Screen->Wait(0.6);
+		struct FUnder { FVector2D Share = FVector2D::ZeroVector; int32 Cell = INDEX_NONE; };
+		const FUnder Under = FEvoScreen::InGame([]()
+		{
+			FUnder Out;
+			const UWidget* Card = FEvoScreen::Find(TEXT("WBP_StakesCard"));
+			if (!Card) { return Out; }
+			const FGeometry& Window = FEvoScreen::GetHUD()->GetCachedGeometry();
+			Out.Share = FVector2D(Window.AbsoluteToLocal(Card->GetCachedGeometry().GetAbsolutePositionAtCoordinates(FVector2D(0.5, 0.5)))) / FVector2D(Window.GetLocalSize());
+			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+			double Nearest = 0.15;
+			for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell)
+			{
+				const TOptional<FVector2D> Share = Sim.GetAltitudes()[Cell] > 0.f ? FEvoScreen::LocateCell(Cell) : TOptional<FVector2D>();
+				if (Share.IsSet() && FVector2D::Distance(*Share, Out.Share) < Nearest) { Nearest = FVector2D::Distance(*Share, Out.Share); Out.Cell = Cell; }
+			}
+			return Out;
+		});
+		if (!TestTrue(TEXT("Il y a de la terre sous la carte"), Under.Cell != INDEX_NONE)) { return; }
+		const TArray<float> Before = GetRelief();
+		// At once: the card still covers that place, or is on its way out of it.
+		Screen->ClickAt(Under.Share);
+		TestTrue(TEXT("Le sol s'est élevé sous la carte"), GetRelief()[Under.Cell] > Before[Under.Cell]);
+	});
+
 	It(TEXT("Un prodige dangereux demande un second clic, sauf si le joueur ne veut plus de question"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 	{
 		const FIntPoint Ground = LookAtGround();
