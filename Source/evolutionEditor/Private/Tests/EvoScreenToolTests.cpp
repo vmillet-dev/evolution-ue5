@@ -15,12 +15,15 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "UI/EvoAimWidget.h"
+#include "UI/EvoBottomLineWidget.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoLensLegendWidget.h"
 #include "UI/EvoLensTrayWidget.h"
 #include "UI/EvoPickWidget.h"
 #include "UI/EvoSettingWidget.h"
 #include "UI/EvoToolTrayWidget.h"
+#include "UI/EvoWorldLayerWidget.h"
 
 BEGIN_DEFINE_SPEC(FEvoScreenToolSpec, "Evolution.Interface.Outils", EvoScreen::Flags)
 	TUniquePtr<FEvoScreen> Screen;
@@ -234,6 +237,125 @@ void FEvoScreenToolSpec::Define()
 			return Out;
 		});
 		for (const FString& One : Faults) { AddError(One); }
+	});
+
+	It(TEXT("L'axe de la planète se règle à la souris : le ciel préparé suit, et la planète attend"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		if (!TakeTool(TEXT("DA_Tool_Sky")) || !S.ExpectShown(TEXT("WBP_YearCard")) || !S.ExpectShown(TEXT("WBP_WorldLayer/AxisHandle"))) { return; }
+		S.Wait(0.5);
+		const float Now = S.InGame([]() { return FEvoScreen::GetSimulation()->GetSeasonTilt(); });
+		for (const float Wanted : { 0.f, 33.f, 60.f })
+		{
+			const FVector2D Target = S.InGame([Wanted]()
+			{
+				// The first line goes straight up, from 0.92 to 1.24 radius of the middle of the planet.
+				const FEvoAimLine& Line = CastChecked<UEvoAimWidget>(FEvoScreen::GetHUD()->GetLayer()->GetWidgetFromName(TEXT("Aim")))->GetLines()[0];
+				const FVector2D From(Line.Points[0]), Up = (FVector2D(Line.Points[1]) - From).GetSafeNormal();
+				const double Size = FVector2D::Distance(FVector2D(Line.Points[1]), From) / 0.32;
+				return (From - Up * Size * 0.92 + Up.GetRotated(Wanted) * Size * 1.24) / FVector2D(FEvoScreen::GetHUD()->GetCachedGeometry().GetLocalSize());
+			});
+			if (!S.Hover(TEXT("WBP_WorldLayer/AxisHandle"))) { return; }
+			S.Hold(EMouseButtons::Left, true);
+			S.MoveTo(Target);
+			S.Hold(EMouseButtons::Left, false);
+			S.Expect(*FString::Printf(TEXT("L'axe tiré à %.0f degrés s'y règle, ou s'arrête au plus loin permis"), Wanted), [Wanted]()
+			{
+				const auto& Sky = *FEvoScreen::GetPlayer()->GetSelectedPower()->FindAction<UEvoAction_SetSky>();
+				float Tilt = 0.f, Day = 0.f, Year = 0.f;
+				Sky.GetTargets(*FEvoScreen::GetSimulation(), Tilt, Day, Year);
+				return FMath::Abs(Tilt - FMath::Min(Wanted, Sky.MaxTilt)) <= 1.51f;
+			}, 3.);
+			S.Wait(0.3);
+		}
+		TestEqual(TEXT("Axe de la planète tant que rien n'est appliqué"), S.InGame([]() { return FEvoScreen::GetSimulation()->GetSeasonTilt(); }), Now);
+	});
+
+	It(TEXT("Une zone d'expérience pose ses questions, chaque réponse règle ses conditions, et c'est la dernière qui se lance"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		const FIntPoint Ground = LookAtGround();
+		if (!TakeTool(TEXT("DA_Power_Lab")) || !MoveToCell(Ground.X)) { return; }
+		S.InGame([]() { Powers().AddEnergy(500.f); });
+		S.Hold(EMouseButtons::Left, true);
+		S.Hold(EMouseButtons::Left, false);
+		if (!S.ExpectShown(TEXT("WBP_LabCard"))) { return; }
+		static auto GetZone = []() -> const UEvoAction_ExperimentZone& { return *FEvoScreen::GetPlayer()->GetSelectedPower()->FindAction<UEvoAction_ExperimentZone>(); };
+		const int32 Questions = S.InGame([]() { return GetZone().Questions.Num(); }), Zones = S.InGame([]() { return FEvoScreen::GetSimulation()->GetExperimentZones().Num(); });
+		TestGreaterEqual(TEXT("Questions proposées"), Questions, 3);
+		for (int32 I = Questions - 1; I >= 0; --I)
+		{
+			S.Click(*FString::Printf(TEXT("WBP_LabCard/QuestionBox[%d]/Button"), I));
+			S.Expect(*FString::Printf(TEXT("La question %d règle ses conditions"), I + 1), [I]() { return GetZone().Asks(GetZone().Questions[I]); });
+		}
+		const FEvoLabQuestion Asked = S.InGame([]() { return GetZone().Questions[0]; });
+		if (!S.Click(TEXT("WBP_LabCard/RunButton"))) { return; }
+		S.Expect(TEXT("L'expérience est en cours"), [Zones]() { return FEvoScreen::GetSimulation()->GetExperimentZones().Num() == Zones + 1; });
+		TestTrue(TEXT("À l'endroit cliqué, avec les conditions demandées"), S.InGame([&Asked, Ground]()
+		{
+			const FEvoExperimentZone& Zone = FEvoScreen::GetSimulation()->GetExperimentZones().Last();
+			const FEvoHexGrid& Grid = FEvoScreen::GetSimulation()->GetGrid();
+			return Zone.bExperiment && (Grid.GetCellCenter(Zone.CenterCell) | Grid.GetCellCenter(Ground.X)) > FMath::Cos(1.5f * Grid.GetMeanCellAngle()) && FMath::IsNearlyEqual(Zone.HuntingFactor, Asked.HuntingFactor) && FMath::IsNearlyEqual(Zone.FoodGrowth, Asked.FoodGrowth) && FMath::IsNearlyEqual(Zone.TemperatureOffset, Asked.TemperatureOffset);
+		}));
+		TestEqual(TEXT("Outil encore en main"), S.InGame([]() { return FEvoScreen::GetPlayer()->GetSelectedPowerIndex(); }), int32(INDEX_NONE));
+	});
+
+	It(TEXT("Un geste sur la planète ne change ni la vitesse, ni la carte, ni l'animal suivi"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		const int32 Followed = S.InGame([]()
+		{
+			// A calm animal inland: the ground around it can be raised.
+			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+			const FEvoCreature* Best = Sim.GetCreatures().FindByPredicate([&Sim](const FEvoCreature& C) { return Sim.GetAltitudes()[C.Cell] > 0.03f; });
+			Best = Best ? Best : &Sim.GetCreatures()[0];
+			FEvoScreen::GetPlayer()->GetCameraPawn()->FollowCreature(Best->Id);
+			return Best->Id;
+		});
+		S.Press(EKeys::H);
+		if (!TakeTool(TEXT("DA_Power_Raise"))) { return; }
+		S.InGame([]() { UEvoSimulationSubsystem::Get(FEvoScreen::GetWorld())->SetTimeSpeed(EEvoTimeSpeed::Normal); });
+		const int32 Map = S.InGame([]() { return FEvoScreen::GetPlayer()->GetHeatmap(); }), Before = S.InGame([]() { return Powers().GetUndoCount(); });
+		S.MoveTo(FVector2D(0.42, 0.42));
+		S.Wait(0.3);
+		S.Hold(EMouseButtons::Left, true);
+		S.Hold(EMouseButtons::Left, false);
+		if (!S.Expect(TEXT("Le geste est fait"), [Before]() { return Powers().GetUndoCount() > Before; })) { return; }
+		TestTrue(TEXT("La carte affichée est toujours là"), Map != 0 && S.InGame([Map]() { return FEvoScreen::GetPlayer()->GetHeatmap() == Map; }));
+		TestTrue(TEXT("Le temps passe à la même vitesse"), S.InGame([]() { return UEvoSimulationSubsystem::Get(FEvoScreen::GetWorld())->GetTimeSpeed() == EEvoTimeSpeed::Normal; }));
+		TestEqual(TEXT("Animal suivi par la caméra"), S.InGame([]() { return FEvoScreen::GetPlayer()->GetCameraPawn()->GetPlace().Followed; }), Followed);
+	});
+
+	It(TEXT("Le tiroir et la ligne du bas gardent leur place, quels que soient la famille ouverte et l'outil en main"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		static const FKey Digits[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six };
+		static auto GetPlaces = []()
+		{
+			TArray<FBox2f> Out;
+			for (const UWidget* Piece : { static_cast<const UWidget*>(FEvoScreen::GetHUD()->GetTray()), static_cast<const UWidget*>(FEvoScreen::GetHUD()->GetLine()) }) { const FSlateRect Rect = Piece->GetCachedGeometry().GetRenderBoundingRect(); Out.Add(FBox2f(FVector2f(Rect.Left, Rect.Top), FVector2f(Rect.Right, Rect.Bottom))); }
+			return Out;
+		};
+		TArray<FBox2f> First;
+		for (int32 Family = 0; Family < EvoShelf::Families; ++Family)
+		{
+			for (int32 InHand = 0; InHand < 2; ++InHand)
+			{
+				Screen->Press(InHand ? EKeys::One : Digits[Family]);
+				Screen->ExpectShown(TEXT("WBP_ToolTray"));
+				Screen->Wait(0.35);
+				const TArray<FBox2f> Now = FEvoScreen::InGame([]() { return GetPlaces(); });
+				if (First.IsEmpty()) { First = Now; }
+				for (int32 I = 0; I < 2; ++I)
+				{
+					const FString What = FString::Printf(TEXT("%s, famille %d%s"), I ? TEXT("La ligne") : TEXT("Le tiroir"), Family + 1, InHand ? TEXT(", outil en main") : TEXT(""));
+					TestTrue(What + TEXT(" : même place, même taille"), Now[I].Min.Equals(First[I].Min, 0.6f) && Now[I].Max.Equals(First[I].Max, 0.6f));
+				}
+				TestLessThan(TEXT("Écart entre le tiroir et la ligne (pixels)"), FMath::Abs(Now[0].Max.Y - Now[1].Min.Y), 2.f);
+			}
+			Screen->Press(EKeys::Escape);
+			Screen->Press(EKeys::Escape);
+			Screen->ExpectHidden(TEXT("WBP_ToolTray"));
+		}
 	});
 
 	AfterEach(EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]() { Screen.Reset(); });

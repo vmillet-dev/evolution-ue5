@@ -7,19 +7,28 @@
 #include "Core/EvoInputSettings.h"
 #include "Core/EvoOptions.h"
 #include "Core/EvoSettings.h"
+#include "Creatures/EvoCreatureRendererComponent.h"
 #include "Engine/UserInterfaceSettings.h"
 #include "Game/EvoGameInstance.h"
 #include "Game/EvoPlayerController.h"
 #include "Misc/FileHelper.h"
+#include "Planet/EvoOrbitCameraPawn.h"
+#include "Planet/EvoPlanet.h"
+#include "Powers/EvoPowerDefinition.h"
+#include "Powers/EvoPowerSubsystem.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Simulation/EvoSimulation.h"
+#include "UI/EvoCollectionTell.h"
+#include "UI/EvoCollectionViewWidget.h"
 #include "UI/EvoGameTell.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoMainMenuWidget.h"
+#include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoNewWorldPageWidget.h"
 #include "UI/EvoOptionsPageWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
+#include "UI/EvoUIStyle.h"
 #include "UI/Kit/EvoRows.h"
 
 BEGIN_DEFINE_SPEC(FEvoScreenMenuSpec, "Evolution.Interface.Menus", EvoScreen::Flags)
@@ -129,6 +138,32 @@ void FEvoScreenMenuSpec::Define()
 		});
 	});
 
+	It(TEXT("La collection réunit toutes les planètes : les vivants d'ici, ceux des autres, chacun sous le nom de la sienne"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		if (!S.OpenPlanet(8919, 15.f)) { return; }
+		if (!TestTrue(TEXT("La première planète est gardée"), S.InGame([]() { return Planets().KeepNow(FEvoScreen::GetWorld(), EEvoMomentKind::Kept); }))) { return; }
+		S.Quit();
+		if (!S.OpenPlanet(1000, 4.f)) { return; }
+		S.InGame([]() { FEvoScreen::GetHUD()->ShowBook(EEvoBookPage::Collection); });
+		if (!S.ExpectShown(TEXT("WBP_CollectionView/WherePart[0]")) || !S.Click(TEXT("WBP_CollectionView/WherePart[1]/Button"))) { return; }
+		static auto View = []() -> UEvoCollectionViewWidget& { return *CastChecked<UEvoCollectionViewWidget>(FEvoScreen::Find(TEXT("WBP_CollectionView"))); };
+		S.Expect(TEXT("Elle montre toutes les planètes"), []() { return View().ShowsAll() && !View().GetElsewhere().IsEmpty(); });
+		const TArray<FString> Faults = S.InGame([]()
+		{
+			TArray<FString> Out;
+			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+			int32 Here = 0, Elsewhere = 0;
+			for (const FEvoSpecies& One : Sim.GetAllSpecies()) { Here += EvoCollectionTell::Alive(FEvoScreen::GetWorld(), One) > 0; }
+			for (const FEvoPlanetEntry* One : Planets().GetPlanets()) { if (One != Planets().GetCurrent()) { Elsewhere += FMath::Min(5, One->GetNewest()->Species); } }
+			if (View().GetSpeciesHere().Num() != Here) { Out.Add(FString::Printf(TEXT("%d espèces d'ici sur %d"), View().GetSpeciesHere().Num(), Here)); }
+			if (View().GetElsewhere().Num() != Elsewhere) { Out.Add(FString::Printf(TEXT("%d espèces des autres planètes sur %d"), View().GetElsewhere().Num(), Elsewhere)); }
+			for (const auto& One : View().GetElsewhere()) { if (One.Place.IsEmpty()) { Out.Add(TEXT("Une espèce ne dit pas où elle vit")); } }
+			return Out;
+		});
+		for (const FString& One : Faults) { AddError(One); }
+	});
+
 	Describe(TEXT("La nouvelle planète"), [this]()
 	{
 		It(TEXT("est celle qui commence, avec le relief montré, même après un curseur déplacé"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
@@ -216,6 +251,120 @@ void FEvoScreenMenuSpec::Define()
 			S.Click(TEXT("WBP_PauseMenu/OptionsButton"));
 			S.ExpectShown(TEXT("WBP_OptionsPage"));
 			TestEqual(TEXT("Réponse à la réouverture"), S.InGame([]() { return OptionsPage().GetChoice(TEXT("Scale")); }), 0);
+		});
+
+		It(TEXT("font ce qu'elles disent, et laissent la partie comme elle est"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+		{
+			FEvoScreen& S = *Screen;
+			if (!S.OpenPlanet(64352, 1.f)) { return; }
+			const TArray<FString> Faults = S.InGame([]()
+			{
+				TArray<FString> Out;
+				auto Need = [&Out](bool bGood, const TCHAR* What) { if (!bGood) { Out.Add(What); } };
+				auto Answer = [&Out](const TCHAR* Option, int32 Index) { if (!UEvoOptionsPageWidget::Set(FEvoScreen::GetWorld(), Option, Index)) { Out.Add(FString::Printf(TEXT("%s refuse la réponse %d"), Option, Index)); } };
+				UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+				AEvoPlayerController& Player = *FEvoScreen::GetPlayer();
+				const uint32 World = Sim.ComputeStateChecksum();
+
+				// Fewer shadows on a small machine, never another light.
+				for (int32 Q = 0; Q < 3; ++Q)
+				{
+					Answer(TEXT("Quality"), Q);
+					const Scalability::FQualityLevels Now = Scalability::GetQualityLevels();
+					Need(Now.ShadowQuality == Q + 1, TEXT("La qualité ne règle pas les ombres"));
+					Need(Now.GlobalIlluminationQuality >= 2 && Now.PostProcessQuality >= 2 && Now.TextureQuality == 3, TEXT("La qualité change la lumière"));
+				}
+				Answer(TEXT("Rate"), 0);
+				Need(FMath::IsNearlyEqual(GEngine->GetMaxFPS(), 60.f, 0.5f) && UEvoOptions::GetTargetFrames(144.f) == 60.f, TEXT("Soixante images demandées, et ni l'image ni la simulation ne suivent"));
+				Answer(TEXT("Rate"), 3);
+				Need(GEngine->GetMaxFPS() < 0.5f, TEXT("Sans limite d'images, il en reste une"));
+				Answer(TEXT("Grass"), 0);
+				const float Little = UEvoOptions::GetGrassShare();
+				Answer(TEXT("Grass"), 2);
+				Need(Little < 1.f && UEvoOptions::GetGrassShare() > 1.f, TEXT("L'herbe ne suit pas"));
+				Answer(TEXT("Keep"), 1);
+				Need(UEvoOptions::GetKeepSeconds(120.f) == 300.f, TEXT("La sauvegarde automatique ne suit pas"));
+				Answer(TEXT("Keep"), 0);
+				Need(UEvoOptions::GetKeepSeconds(17.f) == 17.f, TEXT("La durée du projet est perdue"));
+
+				// Without a second click: the wonders, never the sea.
+				UEvoPowerSubsystem& Powers = *UEvoPowerSubsystem::Get(&Player);
+				for (const UEvoPowerDefinition* Tool : Powers.GetAvailablePowers())
+				{
+					if (!Tool->bRequiresConfirmation && !Tool->IsGlobalTool()) { continue; }
+					Answer(TEXT("Confirm"), 0);
+					Need(Powers.NeedsConfirmation(Tool, FEvoStakes()) == Tool->IsGlobalTool(), TEXT("Sans confirmation demandée, un prodige en demande une, ou la mer n'en demande plus"));
+					Answer(TEXT("Confirm"), 1);
+					Need(Powers.NeedsConfirmation(Tool, FEvoStakes()), TEXT("Le second clic ne revient pas"));
+				}
+
+				// All the news, those that matter, or the great ones. That the planet can no longer be kept is always said.
+				UEvoNewsSubsystem& News = *UEvoNewsSubsystem::Get(&Player);
+				auto IsTold = [&News](EEvoNewsSize Size) { FEvoNews One; One.Size = Size; One.Title = FText::AsCultureInvariant(TEXT("Essai")); const int32 Before = News.GetTold(Size); News.Tell(MoveTemp(One)); return News.GetTold(Size) > Before; };
+				for (int32 Told = 0; Told < 3; ++Told)
+				{
+					Answer(TEXT("Told"), Told);
+					Need(IsTold(EEvoNewsSize::Large) && IsTold(EEvoNewsSize::Medium) == (Told >= 1) && IsTold(EEvoNewsSize::Small) == (Told >= 2), TEXT("Les annonces ne sont pas celles demandées"));
+					const int32 Before = News.GetTold(EEvoNewsSize::Medium);
+					News.Tell(UEvoNewsSubsystem::WriteRefusal(FText::AsCultureInvariant(TEXT("Essai"))));
+					Need(News.GetTold(EEvoNewsSize::Medium) == Before + 1, TEXT("Une planète qui ne se garde plus n'est pas annoncée"));
+				}
+				News.Clear();
+
+				Answer(TEXT("Contrast"), 1);
+				Need(UEvoUIStyle::Get().GlassOpacity > 0.95f && UEvoUIStyle::Get().Quiet != UEvoUIStyle::GetPlain().Quiet, TEXT("Le contraste est le même"));
+				Answer(TEXT("Contrast"), 0);
+				Need(&UEvoUIStyle::Get() == &UEvoUIStyle::GetPlain(), TEXT("Le contraste reste"));
+
+				// Another scale of colours on the screen, the same hue in the genomes.
+				const FEvoCreature& Animal = Sim.GetCreatures()[0];
+				const float Hue = Animal.Genome.Hue;
+				TArray<TArray<FVector3f>> Seen;
+				for (int32 Palette = 0; Palette < 4; ++Palette)
+				{
+					Answer(TEXT("Palette"), Palette);
+					TArray<FVector3f>& Colours = Seen.AddDefaulted_GetRef();
+					FEvoGenome Painted = Animal.Genome;
+					for (int32 H = 0; H < 10; ++H)
+					{
+						Painted.Hue = H / 10.f;
+						const FLinearColor One = Player.GetPlanet()->GetCreatureRenderer()->GetBodyColour(Animal.Archetype, Painted);
+						Colours.Add(FVector3f(One.R, One.G, One.B));
+					}
+					for (int32 Other = 0; Other < Palette; ++Other)
+					{
+						float Most = 0.f;
+						for (int32 H = 0; H < 10; ++H) { Most = FMath::Max(Most, FVector3f::Dist(Seen[Other][H], Colours[H])); }
+						Need(Most > 0.08f, TEXT("Deux palettes peignent pareil"));
+					}
+					// Five neighbours of the round of hues, as those eyes see them: how light, and the axis they keep (yellow to blue, or red to green).
+					for (int32 A = 0; Palette > 0 && A < 5; ++A)
+					{
+						for (int32 B = A + 1; B < 5; ++B)
+						{
+							auto Light = [](const FLinearColor& L) { return FMath::Pow(L.GetLuminance(), 1.f / 2.2f); };
+							auto Axis = [Palette](const FLinearColor& L) { const FColor C = L.ToFColor(true); return Palette == 3 ? (C.R - C.G) / 255.f : (0.5f * (C.R + C.G) - C.B) / 255.f; };
+							FLinearColor First, Second;
+							UEvoOptions::MapHue(A / 5.f, First);
+							UEvoOptions::MapHue(B / 5.f, Second);
+							Need(FMath::Abs(Light(First) - Light(Second)) + FMath::Abs(Axis(First) - Axis(Second)) > 0.18f, TEXT("Deux couleurs d'une palette adaptée se confondent"));
+						}
+					}
+				}
+				Answer(TEXT("Palette"), 0);
+				Need(Animal.Genome.Hue == Hue, TEXT("Un génome a été repeint"));
+
+				// Fewer moves: the camera is there at once.
+				Answer(TEXT("Calm"), 1);
+				AEvoOrbitCameraPawn& Camera = *Player.GetCameraPawn();
+				const FVector There = FVector(-Camera.GetFocusDirection().X, -Camera.GetFocusDirection().Y, 0.3).GetSafeNormal();
+				Camera.FocusOnLocation(Player.GetPlanet()->GetPlanetCenter() + There * 6000., 0.5f);
+				Camera.Tick(0.016f);
+				Need((Camera.GetFocusDirection() | There) > 0.999, TEXT("Avec moins de mouvements, la caméra vole encore"));
+				Need(Sim.ComputeStateChecksum() == World, TEXT("Une option a changé le monde"));
+				return Out;
+			});
+			for (const FString& One : TSet<FString>(Faults)) { AddError(One); }
 		});
 
 		It(TEXT("changent une touche en l'appuyant, échangent celle qui est prise, refusent les chiffres, et reviennent au début"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

@@ -9,6 +9,7 @@
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Core/EvoSettings.h"
+#include "Creatures/EvoCreatureRendererComponent.h"
 #include "Editor.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/UserInterfaceSettings.h"
@@ -280,8 +281,11 @@ TOptional<FVector2D> FEvoScreen::LocateCell(int32 Cell) { return LocatePlace(Get
 
 TOptional<FVector2D> FEvoScreen::LocateAnimal(int32 CreatureId)
 {
-	FVector Place;
-	return GetPlayer()->GetPlanet()->GetCreatureLocation(CreatureId, Place) ? LocatePlace(Place) : TOptional<FVector2D>();
+	const AEvoPlanet& Planet = *GetPlayer()->GetPlanet();
+	FVector Feet;
+	float Half = 0.f, Middle = 0.f;
+	if (!Planet.GetCreatureLocation(CreatureId, Feet) || !Planet.GetCreatureRenderer()->GetCreatureSize(CreatureId, Half, Middle)) { return {}; }
+	return LocatePlace(Feet + (Feet - Planet.GetPlanetCenter()).GetSafeNormal() * Middle);
 }
 
 void FEvoScreen::AddSpecies(int32 Count, int32 Animals)

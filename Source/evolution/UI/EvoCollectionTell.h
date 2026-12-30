@@ -41,7 +41,7 @@ struct FEvoFirstSeen
 namespace EvoCollectionTell
 {
 	/** How many live now: the same count as the portraits of the bottom line. */
-	int32 Alive(const UObject* WorldContext, const FEvoSpecies& Species);
+	EVOLUTION_API int32 Alive(const UObject* WorldContext, const FEvoSpecies& Species);
 	/** Everyone ever known here: the living, the most numerous ahead, then those who are gone, the last to go ahead. */
 	TArray<int32> Species(const UObject* WorldContext, const UEvoSimulation& Simulation);
 	/** "164 alive", "minutes 12 to 31". */

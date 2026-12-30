@@ -131,6 +131,38 @@ void FEvoResearchSpec::Define()
 		TestGreaterThan(TEXT("Pistes qui ouvrent un outil"), Tools, 0);
 	});
 
+	It(TEXT("Trois idées se proposent : possibles, de branches différentes, chacune avec son prix, et les mêmes si on redemande"), [this]()
+	{
+		Sim().RunFor(420.f);
+		Grant(1);
+		const uint32 World = Sim().ComputeStateChecksum();
+		FEvoReasonReader Reader, Again;
+		const TArray<int32> Ideas = EvoResearchTell::GetIdeas(Sim(), Reader, 3);
+		TestTrue(TEXT("Une seconde lecture donne les mêmes, dans le même ordre"), EvoResearchTell::GetIdeas(Sim(), Again, 3) == Ideas);
+		TSet<EEvoResearchLimb> Possible, Offered;
+		for (const FEvoResearchNode* Node : ListOpen()) { Possible.Add(EvoResearchTell::GetLimb(*Node)); }
+		TestEqual(TEXT("Idées"), Ideas.Num(), FMath::Min(3, ListOpen().Num()));
+		float Strongest = 0.f;
+		for (int32 I = 0; I < Ideas.Num(); ++I)
+		{
+			const FEvoResearchNode& Node = Tree().Nodes[Ideas[I]];
+			const FString Name = Node.Id.ToString();
+			Offered.Add(EvoResearchTell::GetLimb(Node));
+			TestTrue(Name + TEXT(" peut être choisie"), Sim().CanChooseNode(Node.Id));
+			TestFalse(Name + TEXT(" ne dit pas ce qu'elle coûte"), EvoResearchTell::GetPrice(Sim(), Node).IsEmpty());
+			const TArray<FEvoReasonReading> Reasons = Reader.Read(Sim(), Node);
+			if (Reasons.IsEmpty()) { continue; }
+			TestFalse(Name + TEXT(" : une raison sans mots"), Reasons[0].Text.IsEmpty());
+			TestTrue(Name + TEXT(" : la raison montre un animal qui n'existe pas"), Reasons[0].Creature == INDEX_NONE || Sim().FindCreature(Reasons[0].Creature));
+			// Beyond three times the number from which it is told, a reason is as good as another.
+			const float Weight = FMath::Min(Reasons[0].Weight, 3.f);
+			if (I == 0) { Strongest = Weight; }
+			TestLessEqual(Name + TEXT(" passe après une raison plus forte"), Weight, Strongest);
+		}
+		TestEqual(TEXT("Branches de l'arbre proposées"), Offered.Num(), FMath::Min(Possible.Num(), Ideas.Num()));
+		TestEqual(TEXT("Le monde après cette lecture"), Sim().ComputeStateChecksum(), World);
+	});
+
 	It(TEXT("Un jalon vient de la vie née ici, par son nombre, ses espèces ou les deux, jamais d'un lâcher"), [this]()
 	{
 		Populate(4, 80, false);

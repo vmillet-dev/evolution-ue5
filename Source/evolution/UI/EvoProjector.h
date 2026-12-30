@@ -7,7 +7,7 @@
 class APlayerController;
 struct FGeometry;
 
-struct FEvoProjector
+struct EVOLUTION_API FEvoProjector
 {
 	/** Screen: geometry of a widget that covers the whole viewport; the points come out in its own pixels. */
 	FEvoProjector(const APlayerController& Player, const FGeometry& Screen);

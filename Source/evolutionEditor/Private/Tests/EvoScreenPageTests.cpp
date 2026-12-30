@@ -9,6 +9,7 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Narrative/EvoNames.h"
 #include "Objectives/EvoObjective.h"
+#include "Planet/EvoOrbitCameraPawn.h"
 #include "Research/EvoResearchTree.h"
 #include "Simulation/EvoChronicleTypes.h"
 #include "Simulation/EvoHexGrid.h"
@@ -24,9 +25,11 @@
 #include "UI/EvoComparisonPageWidget.h"
 #include "UI/EvoGameTell.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoIdeasPageWidget.h"
 #include "UI/EvoLineagePageWidget.h"
 #include "UI/EvoPagesWidget.h"
 #include "UI/EvoPlanetViewWidget.h"
+#include "UI/EvoResearchTell.h"
 #include "UI/EvoResearchViewWidget.h"
 #include "UI/EvoSpeciesPageWidget.h"
 #include "UI/EvoTimeline.h"
@@ -282,6 +285,58 @@ void FEvoScreenPageSpec::Define()
 		if (!Screen->Expect(TEXT("Sa carte s'ouvre"), [Node]() { return Book().GetResearch()->GetEntry() == Node && FEvoScreen::IsShown(TEXT("WBP_ResearchView/ChooseButton")); })) { return; }
 		Screen->Click(TEXT("WBP_ResearchView/ChooseButton"));
 		Screen->Expect(TEXT("La piste est ouverte"), [Node]() { const UEvoSimulation& Sim = *FEvoScreen::GetSimulation(); return Sim.GetResearch().Nodes.Contains(Sim.GetResearchTree()->Nodes[Node].Id); });
+	});
+
+	It(TEXT("Quand un choix attend, trois idées se proposent, la plus attendue au milieu ; en ouvrir une dit ce qu'elle change"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		static auto Ideas = []() -> UEvoIdeasPageWidget& { return *FEvoScreen::GetHUD()->GetPages()->Make<UEvoIdeasPageWidget>(); };
+		S.InGame([]() { FEvoSimulationLab(*FEvoScreen::GetSimulation()).GrantChoices(1); });
+		Mark();
+		S.Click(TEXT("WBP_HUD/ResearchButton"));
+		if (!S.ExpectShown(TEXT("WBP_IdeasPage/TitleText")) || !S.Expect(TEXT("Leurs images sont prises"), []() { return !Ideas().IsTaking(); }, 20.)) { return; }
+		Check([](UEvoSimulation& Sim, UEvoHUDWidget& Hud, TArray<FString>& Out)
+		{
+			FEvoReasonReader Reader;
+			const TArray<int32> Best = EvoResearchTell::GetIdeas(Sim, Reader, 3);
+			const TArray<int32>& Shown = Ideas().GetIdeas();
+			if (Best.IsEmpty() || !Shown.IsValidIndex(1) || Shown[1] != Best[0]) { Out.Add(TEXT("La plus attendue n'est pas au milieu")); }
+			for (int32 I = 0; I < Shown.Num(); ++I)
+			{
+				if (Shown[I] == INDEX_NONE) { continue; }
+				const FEvoResearchNode& Node = Sim.GetResearchTree()->Nodes[Shown[I]];
+				const FString Card = FString::Printf(TEXT("WBP_IdeasPage/CardPart[%d]"), I), Name = FEvoScreen::GetText(*(Card + TEXT("/NameText")));
+				if (Name != Node.DisplayName.ToString()) { Out.Add(FString::Printf(TEXT("La carte de %s s'appelle « %s »"), *Node.Id.ToString(), *Name)); }
+				if (FEvoScreen::GetText(*(Card + TEXT("/WhyText"))).IsEmpty() || FEvoScreen::GetText(*(Card + TEXT("/PriceText"))).IsEmpty()) { Out.Add(Name + TEXT(" : ni raison ni prix")); }
+			}
+		});
+		ExpectUntouched();
+		const int32 Node = S.InGame([]() { return Ideas().GetIdeas()[1]; });
+		S.Click(TEXT("WBP_IdeasPage/CardPart[1]/OpenButton"));
+		if (!S.ExpectShown(TEXT("WBP_OpenedPage/TitleText"))) { return; }
+		Check([Node](UEvoSimulation& Sim, UEvoHUDWidget&, TArray<FString>& Out)
+		{
+			const FEvoResearchNode& One = Sim.GetResearchTree()->Nodes[Node];
+			if (!Sim.GetResearch().Nodes.Contains(One.Id)) { Out.Add(One.Id.ToString() + TEXT(" n'est pas ouverte")); }
+			if (FEvoScreen::GetText(TEXT("WBP_OpenedPage/TitleText")) != One.Opened.ToString() || FEvoScreen::GetText(TEXT("WBP_OpenedPage/StoryText")).IsEmpty()) { Out.Add(TEXT("La page ne dit pas ce qu'elle change")); }
+		});
+	});
+
+	It(TEXT("La page de la planète la montre entière, puis la caméra revient où elle était"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		static auto Camera = []() { return FEvoScreen::GetPlayer()->GetCameraPawn()->GetPlace(); };
+		S.InGame([]() { FEvoScreen::LookAt(FEvoScreen::GetSimulation()->GetCreatures()[0].Cell, 0.3f); });
+		S.Wait(0.5);
+		const AEvoOrbitCameraPawn::FPlace Before = S.InGame([]() { return Camera(); });
+		S.InGame([]() { FEvoScreen::GetHUD()->ShowBook(EEvoBookPage::Planet); });
+		S.Expect(TEXT("La planète est vue entière"), []() { return FMath::Abs(Camera().Altitude - Book().GetPlanetView()->WholeAltitude) < 0.1f; });
+		S.Press(EKeys::Escape);
+		S.Expect(TEXT("La caméra est revenue"), [Before]()
+		{
+			const AEvoOrbitCameraPawn::FPlace Now = Camera();
+			return !Book().IsOpen() && FMath::Abs(Now.TargetAltitude - Before.TargetAltitude) < 0.02f * Before.TargetAltitude && (Now.Orientation.GetAxisX() | Before.Orientation.GetAxisX()) > FMath::Cos(FMath::DegreesToRadians(3.));
+		});
 	});
 
 	It(TEXT("Un clic sur un moment de la frise le raconte, un clic sur une branche de l'arbre ouvre son espèce"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

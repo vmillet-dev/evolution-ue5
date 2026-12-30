@@ -1,0 +1,269 @@
+// Evolution — what is laid over the planet: the card of a place, the marks of the herds, the news. And a camera that watches without changing anything.
+
+#include "Tests/EvoScreen.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Core/EvoOptions.h"
+#include "Game/EvoPlayerController.h"
+#include "Planet/EvoFieldArrowsComponent.h"
+#include "Planet/EvoOrbitCameraPawn.h"
+#include "Planet/EvoPlanet.h"
+#include "Simulation/EvoHexGrid.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationSnapshot.h"
+#include "Simulation/EvoSimulationSubsystem.h"
+#include "UI/EvoBannerWidget.h"
+#include "UI/EvoHerdSubsystem.h"
+#include "UI/EvoHUDWidget.h"
+#include "UI/EvoMarksWidget.h"
+#include "UI/EvoNewsSubsystem.h"
+#include "UI/EvoObserveWidget.h"
+#include "UI/EvoPlaceCardWidget.h"
+#include "UI/EvoWorldLayerWidget.h"
+
+BEGIN_DEFINE_SPEC(FEvoScreenWorldSpec, "Evolution.Interface.Monde", EvoScreen::Flags)
+	TUniquePtr<FEvoScreen> Screen;
+
+	/** Degrees between the ground in the middle of the screen and a cell. */
+	static double GetGap(int32 Cell)
+	{
+		const AEvoPlayerController& Player = *FEvoScreen::GetPlayer();
+		return FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Player.GetCameraPawn()->GetFocusDirection() | Player.GetPlanet()->GetCellNormal(Cell), -1., 1.)));
+	}
+	static FBox2D GetRect(const UWidget& Widget)
+	{
+		const FSlateRect Rect = Widget.GetCachedGeometry().GetRenderBoundingRect();
+		return FBox2D(FVector2D(Rect.Left, Rect.Top), FVector2D(Rect.Right, Rect.Bottom));
+	}
+	/** Dry ground with a mild climate, and another one a quarter of the planet away. */
+	static FIntPoint FindGrounds()
+	{
+		const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+		FIntPoint Out(INDEX_NONE);
+		for (int32 Cell = 0; Cell < Sim.GetNumCells() && Out.Y == INDEX_NONE; ++Cell)
+		{
+			if (Sim.GetAltitudes()[Cell] < 0.05f || FMath::Abs(Sim.GetGrid().GetLatitude(Cell)) > 35.f) { continue; }
+			if (Out.X == INDEX_NONE) { Out.X = Cell; }
+			else if (const float Near = Sim.GetGrid().GetCellCenter(Cell) | Sim.GetGrid().GetCellCenter(Out.X); Near < 0.5f && Near > -0.5f) { Out.Y = Cell; }
+		}
+		return Out;
+	}
+	/** News as the simulation tells them, about a place. */
+	static void TellNews(EEvoNewsSize Size, int32 Cell)
+	{
+		FEvoNews One;
+		One.Size = Size;
+		One.Kicker = FText::AsCultureInvariant(TEXT("Essai"));
+		One.Title = FText::AsCultureInvariant(TEXT("Une forêt pousse"));
+		One.Line = FText::AsCultureInvariant(TEXT("Loin d'ici"));
+		One.Sign = UEvoNewsSubsystem::GetSigns()[0];
+		One.Cell = Cell;
+		UEvoNewsSubsystem::Get(FEvoScreen::GetWorld())->Tell(MoveTemp(One));
+	}
+END_DEFINE_SPEC(FEvoScreenWorldSpec)
+
+void FEvoScreenWorldSpec::Define()
+{
+	BeforeEach(EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		Screen = MakeUnique<FEvoScreen>(*this);
+		Screen->OpenPlanet(1000, 4.f, true);
+	});
+
+	It(TEXT("Sous une carte du monde, la fiche d'un lieu suit la souris, se lit, ne le cache pas et ne retient aucun clic"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		const int32 Cell = S.InGame([]() { const int32 Out = FindGrounds().X; FEvoScreen::LookAt(Out, 0.6f); return Out; });
+		S.Press(EKeys::H);
+		S.Wait(0.5);
+		const TOptional<FVector2D> Place = S.InGame([Cell]() { return FEvoScreen::LocateCell(Cell); });
+		if (!TestTrue(TEXT("Le lieu est visible"), Place.IsSet())) { return; }
+		S.MoveTo(*Place);
+		if (!S.ExpectShown(TEXT("WBP_PlaceCard/TitleText"))) { return; }
+		S.Wait(0.5);
+		const TArray<FString> Faults = S.InGame([Place]()
+		{
+			TArray<FString> Out;
+			UEvoHUDWidget& Hud = *FEvoScreen::GetHUD();
+			const FBox2D Card = GetRect(*Hud.GetLayer()->GetPlaceCard()), Window = GetRect(Hud);
+			if (Hud.GetLayer()->GetPlaceCard()->GetCell() != FEvoScreen::GetPlayer()->GetHoveredCell()) { Out.Add(TEXT("Elle parle d'un autre lieu")); }
+			if (!Window.IsInsideOrOn(Card.Min) || !Window.IsInsideOrOn(Card.Max)) { Out.Add(TEXT("Elle sort de la fenêtre")); }
+			if (Card.IsInside(Window.Min + *Place * Window.GetSize())) { Out.Add(TEXT("Elle cache le lieu")); }
+			if (Hud.BlocksPlanetAt(Card.GetCenter())) { Out.Add(TEXT("Elle retient les clics")); }
+			for (const TCHAR* Part : { TEXT("WBP_PlaceCard/WhereText"), TEXT("WBP_PlaceCard/GaugePart[0]/ValueText"), TEXT("WBP_PlaceCard/GaugePart[1]/ValueText"), TEXT("WBP_PlaceCard/GaugePart[2]/ValueText"), TEXT("WBP_PlaceCard/GaugePart[0]/WordText") })
+			{
+				if (FEvoScreen::GetText(Part).IsEmpty()) { Out.Add(FString::Printf(TEXT("%s ne dit rien"), Part)); }
+			}
+			return Out;
+		});
+		for (const FString& One : Faults) { AddError(One); }
+		S.Hover(TEXT("WBP_TimePanel/Speeds"));
+		S.ExpectHidden(TEXT("WBP_PlaceCard"));
+	});
+
+	It(TEXT("Chaque troupeau de l'espèce montrée a sa marque au-dessus de lui, ou se compte au bord de l'écran"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		S.Click(TEXT("WBP_SpeciesStrip/CellBox[0]/Button"));
+		if (!S.ExpectShown(TEXT("WBP_FindTray"))) { return; }
+		S.Wait(1.5);
+		const TArray<FString> Faults = S.InGame([]()
+		{
+			TArray<FString> Out;
+			UEvoHUDWidget& Hud = *FEvoScreen::GetHUD();
+			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+			const FEvoHexGrid& Grid = Sim.GetGrid();
+			const TConstArrayView<FEvoHerd> Herds = UEvoHerdSubsystem::Get(&Hud)->GetHerds(Hud.GetChosenSpecies());
+			const TArray<FEvoHerdMark>& Marks = Hud.GetLayer()->GetMarks()->GetMarks();
+			int32 All = 0, Told = 0, Chosen = 0, Living = 0;
+			for (const FEvoCreature& C : Sim.GetCreatures()) { Living += C.SpeciesId == Hud.GetChosenSpecies(); }
+			for (const FEvoHerd& Herd : Herds)
+			{
+				All += Herd.Count;
+				const bool bAmong = Sim.GetCreatures().ContainsByPredicate([&](const FEvoCreature& C) { return C.SpeciesId == Herd.SpeciesId && (Grid.GetCellCenter(C.Cell) | Herd.Middle) >= FMath::Cos(2.2f * Grid.GetMeanCellAngle()); });
+				if (!bAmong) { Out.Add(FString::Printf(TEXT("Personne au milieu d'un troupeau de %d"), Herd.Count)); }
+			}
+			if (Herds.IsEmpty() || Marks.IsEmpty()) { Out.Add(TEXT("Aucun troupeau, ou aucune marque")); }
+			if (All > Living || All < 0.7f * Living) { Out.Add(FString::Printf(TEXT("%d animaux en troupeau sur %d vivants"), All, Living)); }
+			for (int32 I = 0; I < Marks.Num(); ++I)
+			{
+				const FEvoHerdMark& Mark = Marks[I];
+				if (!Herds.IsValidIndex(Mark.Herd)) { Out.Add(TEXT("Une marque sans troupeau")); continue; }
+				Told += Herds[Mark.Herd].Count;
+				Chosen += Mark.bChosen;
+				if (Mark.Number.ToString() != FText::AsNumber(Herds[Mark.Herd].Count).ToString()) { Out.Add(FString::Printf(TEXT("Une marque dit %s pour %d animaux"), *Mark.Number.ToString(), Herds[Mark.Herd].Count)); }
+				// The foot of the mark, against where the camera sees the cell of the herd.
+				const TOptional<FVector2D> Seen = FEvoScreen::LocateCell(Herds[Mark.Herd].Cell);
+				const FVector2D Size = Hud.GetCachedGeometry().GetLocalSize();
+				if (Seen && FVector2D::Distance(*Seen * Size, Mark.Foot) > 40.) { Out.Add(FString::Printf(TEXT("Une marque à %.0f pixels de son troupeau"), FVector2D::Distance(*Seen * Size, Mark.Foot))); }
+				for (int32 J = 0; J < I; ++J) { if (Marks[J].Pill.Intersect(Mark.Pill)) { Out.Add(FString::Printf(TEXT("Les marques %s et %s se recouvrent"), *Mark.Number.ToString(), *Marks[J].Number.ToString())); } }
+			}
+			FString Hidden = FEvoScreen::GetText(TEXT("WBP_EdgeCard/CountText"));
+			Hidden.RemoveSpacesInline();
+			for (const TCHAR* Space : { TEXT("\u202F"), TEXT("\u00A0"), TEXT(",") }) { Hidden.ReplaceInline(Space, TEXT("")); }
+			if (Told + FCString::Atoi(*Hidden) != All) { Out.Add(FString::Printf(TEXT("%d animaux sur les marques et « %s » au bord, sur %d"), Told, *Hidden, All)); }
+			if (Chosen > 1) { Out.Add(FString::Printf(TEXT("%d marques choisies"), Chosen)); }
+			return Out;
+		});
+		for (const FString& One : Faults) { AddError(One); }
+	});
+
+	It(TEXT("Une annonce se clique et mène à son lieu ; elle se fait petite quand le joueur est occupé"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		const FIntPoint Places = S.InGame([]()
+		{
+			const FIntPoint Out = FindGrounds();
+			UEvoNewsSubsystem::Get(FEvoScreen::GetWorld())->Clear();
+			FEvoScreen::LookAt(Out.X, 1.f);
+			TellNews(EEvoNewsSize::Medium, Out.Y);
+			return Out;
+		});
+		if (!TestNotEqual(TEXT("Case d'un second lieu"), Places.Y, int32(INDEX_NONE)) || !S.Click(TEXT("WBP_NewsCard/Button"))) { return; }
+		S.Expect(TEXT("Un clic sur la carte mène au lieu"), [Places]() { return GetGap(Places.Y) < 4.; });
+
+		S.InGame([Places]() { UEvoNewsSubsystem::Get(FEvoScreen::GetWorld())->Clear(); TellNews(EEvoNewsSize::Large, Places.X); });
+		S.Expect(TEXT("Une grande annonce prend sa place quand rien n'occupe le joueur"), []() { const UEvoBannerWidget& Banner = *FEvoScreen::GetHUD()->GetBanner(); return Banner.HasAppeared() && !Banner.IsCompact(); });
+		// A map on: the player is looking at something.
+		S.Press(EKeys::H);
+		S.Expect(TEXT("Elle devient une bande qui laisse passer la souris"), []() { const UEvoBannerWidget& Banner = *FEvoScreen::GetHUD()->GetBanner(); return Banner.IsCompact() && !Banner.CoversPoint(GetRect(Banner).GetCenter()); });
+		S.InGame([]() { FEvoScreen::GetPlayer()->SetHeatmap(0); });
+		S.Expect(TEXT("Et reprend sa place"), []() { return !FEvoScreen::GetHUD()->GetBanner()->IsCompact(); });
+		if (!S.Click(TEXT("WBP_Banner/GoButton"))) { return; }
+		S.Expect(TEXT("Son bouton mène au lieu"), [Places]() { return GetGap(Places.X) < 4.; });
+	});
+
+	It(TEXT("Au repos, la planète répond partout entre les deux bords, et les bords ne laissent rien passer"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		S.InGame([]() { UEvoNewsSubsystem::Get(FEvoScreen::GetWorld())->Clear(); });
+		S.Expect(TEXT("Aucune annonce à l'écran"), []() { return !FEvoScreen::GetHUD()->GetBanner()->IsVisible(); });
+		const TArray<FString> Faults = S.InGame([]()
+		{
+			TArray<FString> Out;
+			const UEvoHUDWidget& Hud = *FEvoScreen::GetHUD();
+			const FBox2D Window = GetRect(Hud);
+			auto Blocks = [&](double X, double Y) { return Hud.BlocksPlanetAt(Window.Min + FVector2D(X, Y) * Window.GetSize()); };
+			int32 Closed = 0, Points = 0;
+			// The goal stands on the left, the news on the right.
+			for (double X = 0.24; X < 0.76; X += 0.04) { for (double Y = 0.16; Y < 0.76; Y += 0.04) { ++Points; Closed += Blocks(X, Y); } }
+			if (Closed) { Out.Add(FString::Printf(TEXT("%d points du milieu sur %d ne répondent pas"), Closed, Points)); }
+			for (const FVector2D& Edge : { FVector2D(0.05, 0.05), FVector2D(0.5, 0.075), FVector2D(0.97, 0.04), FVector2D(0.15, 0.95), FVector2D(0.73, 0.95), FVector2D(0.93, 0.85) })
+			{
+				if (!Blocks(Edge.X, Edge.Y)) { Out.Add(FString::Printf(TEXT("Un clic en %.2f, %.2f traverse l'interface"), Edge.X, Edge.Y)); }
+			}
+			return Out;
+		});
+		for (const FString& One : Faults) { AddError(One); }
+	});
+
+	It(TEXT("Sur la carte du vent, une flèche pour chaque case où il souffle ; ailleurs, aucune"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		const int32 Map = S.InGame([]() { return FEvoScreen::GetSimulation()->GetHeatmapLayers().IndexOfByPredicate([](const FEvoHeatmapLayer& One) { return One.Source == EEvoHeatmapSource::WorldField && One.FactorIndex / 16 == static_cast<int32>(EEvoFieldMap::Wind); }); });
+		if (!TestNotEqual(TEXT("Rang de la carte du vent"), Map, int32(INDEX_NONE))) { return; }
+		S.InGame([Map]() { FEvoScreen::GetPlayer()->SetHeatmap(Map); });
+		S.Expect(TEXT("Une flèche par case où il souffle"), []()
+		{
+			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+			const UEvoFieldArrowsComponent& Arrows = *FEvoScreen::GetPlayer()->GetPlanet()->GetFieldArrows();
+			int32 Windy = 0;
+			for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell) { Windy += Sim.GetWind(Cell).Size() >= Arrows.CalmSpeed; }
+			return Windy > 0 && Arrows.GetArrowCount() == Windy;
+		});
+		S.InGame([]() { FEvoScreen::GetPlayer()->SetHeatmap(0); });
+		S.Expect(TEXT("Plus aucune flèche"), []() { return FEvoScreen::GetPlayer()->GetPlanet()->GetFieldArrows()->GetArrowCount() == 0; });
+	});
+
+	It(TEXT("Regarder ne change rien : de loin, de près, à la suite d'un animal, sous les cartes, en photographiant, la partie finit comme sans écran"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		struct FReplay { FEvoSimulationSnapshot Start; int64 End = 0; uint32 World = 0; };
+		const TSharedRef<FReplay> Replay = MakeShared<FReplay>();
+		S.InGame([Replay]()
+		{
+			// The same steps twice from the same state: here without a frame, then on the screen.
+			UEvoOptions::Get().Change([](FEvoOptionValues& Values) { Values.bStopTime = false; });
+			UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+			Sim.CaptureSnapshot(Replay->Start);
+			Sim.RestoreSnapshot(Sim.GetLevel(), Replay->Start);
+			Sim.RunFor(60.f);
+			Replay->World = Sim.ComputeStateChecksum();
+			Replay->End = Sim.GetStepCount();
+			Sim.RestoreSnapshot(Sim.GetLevel(), Replay->Start);
+			UEvoSimulationSubsystem& Clock = *UEvoSimulationSubsystem::Get(&Sim);
+			Clock.PauseAtStep(Replay->End);
+			Clock.SetTimeSpeed(EEvoTimeSpeed::Fast);
+		});
+		int32 Moves = 0;
+		for (; Moves < 60 && !S.WaitUntil([Replay]() { return FEvoScreen::GetSimulation()->GetStepCount() >= Replay->End; }, 0.4); ++Moves)
+		{
+			S.InGame([Moves]()
+			{
+				const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+				AEvoPlayerController& Player = *FEvoScreen::GetPlayer();
+				AEvoOrbitCameraPawn& Camera = *Player.GetCameraPawn();
+				UEvoHUDWidget& Hud = *FEvoScreen::GetHUD();
+				const FEvoCreature& Animal = Sim.GetCreatures()[(Moves * 7919) % Sim.GetCreatures().Num()];
+				const FVector There = Player.GetPlanet()->GetCellNormal(Animal.Cell);
+				switch (Moves % 6)
+				{
+				case 0: Camera.StopFollowing(); Camera.JumpTo(-There, 2.f); break;
+				case 1: Camera.JumpTo(There, 0.08f); break;
+				case 2: Camera.FollowCreature(Animal.Id); break;
+				case 3: Player.SetHeatmap(1 + Moves % (Sim.GetHeatmapLayers().Num() - 1)); Camera.Zoom(3.f); break;
+				case 4: Player.SetHeatmap(0); Camera.StopFollowing(); if (!Hud.IsObserving()) { Hud.ToggleObservation(); } break;
+				default: Hud.GetObserve()->SetHour(float(Moves * 5 % 24)); Hud.GetObserve()->Shoot(); Hud.ToggleObservation(); break;
+				}
+			});
+		}
+		TestGreaterThan(TEXT("Regards posés sur la planète"), Moves, 5);
+		TestEqual(TEXT("Pas joués"), S.InGame([]() { return FEvoScreen::GetSimulation()->GetStepCount(); }), Replay->End);
+		TestEqual(TEXT("État du monde, contre les mêmes pas sans écran"), S.InGame([]() { return FEvoScreen::GetSimulation()->ComputeStateChecksum(); }), Replay->World);
+	});
+
+	AfterEach(EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]() { Screen.Reset(); });
+}
+
+#endif

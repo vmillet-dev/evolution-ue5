@@ -14,13 +14,19 @@
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalPageWidget.h"
+#include "UI/EvoBannerWidget.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoFindTrayWidget.h"
 #include "UI/EvoHerdSubsystem.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoMiniPlanetWidget.h"
+#include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoPagesWidget.h"
+#include "UI/EvoPortraitSubsystem.h"
+#include "UI/EvoProjector.h"
+#include "UI/EvoWorldLayerWidget.h"
 
 BEGIN_DEFINE_SPEC(FEvoScreenAnimalSpec, "Evolution.Interface.Animaux", EvoScreen::Flags)
 	TUniquePtr<FEvoScreen> Screen;
@@ -36,7 +42,10 @@ BEGIN_DEFINE_SPEC(FEvoScreenAnimalSpec, "Evolution.Interface.Animaux", EvoScreen
 			int32 Crowded = 0;
 			for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell) { if (Sim.GetCreatureCounts()[Cell] > Sim.GetCreatureCounts()[Crowded]) { Crowded = Cell; } }
 			FEvoScreen::LookAt(Crowded, 0.16f);
+			// An announcement would stand over the animals.
+			UEvoNewsSubsystem::Get(&Sim)->Clear();
 		});
+		Screen->Expect(TEXT("Aucune annonce à l'écran"), []() { return !FEvoScreen::GetHUD()->GetBanner()->IsVisible(); });
 		Screen->Wait(0.5);
 		Place = FEvoScreen::InGame([]()
 		{
@@ -89,6 +98,99 @@ void FEvoScreenAnimalSpec::Define()
 		FEvoScreen::InGame([Id]() { UEvoSimulation& Sim = *FEvoScreen::GetSimulation(); FEvoSimulationLab(Sim).Kill(Id); Sim.RunFor(Sim.GetStepDuration()); });
 		Screen->ExpectHidden(TEXT("WBP_AnimalCard"));
 		Screen->Expect(TEXT("Un message dit ce qui lui est arrivé"), []() { return !FEvoScreen::GetPlayer()->GetStatusMessage().IsEmpty(); });
+	});
+
+	It(TEXT("Sa carte est entière, reliée à lui, et ne le cache pas ; sorti du cadre, elle l'attend au bord"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		const int32 Id = ClickAnimal();
+		if (Id == INDEX_NONE) { return; }
+		struct FSeen { bool bFront = false, bInside = false, bWhole = false, bHides = false, bThread = false; };
+		static auto Look = [](int32 Animal)
+		{
+			const UEvoHUDWidget& Hud = *FEvoScreen::GetHUD();
+			const FGeometry& View = Hud.GetCachedGeometry();
+			FSeen Out;
+			FVector2D Body;
+			float Reach = 0.f;
+			Out.bFront = Hud.GetLayer()->LocateAnimal(FEvoProjector(*FEvoScreen::GetPlayer(), View), Animal, Body, Reach);
+			Out.bInside = FSlateRect(FVector2f::ZeroVector, View.GetLocalSize()).ContainsPoint(FVector2f(Body));
+			const UWidget* Card = FEvoScreen::Find(TEXT("WBP_AnimalCard"));
+			if (!Card) { return Out; }
+			const FSlateRect Place = Card->GetCachedGeometry().GetRenderBoundingRect(), Whole = View.GetRenderBoundingRect();
+			Out.bWhole = Place.Left >= Whole.Left - 0.5f && Place.Top >= Whole.Top - 0.5f && Place.Right <= Whole.Right + 0.5f && Place.Bottom <= Whole.Bottom + 0.5f;
+			Out.bHides = Place.ContainsPoint(FVector2f(View.LocalToAbsolute(Body)));
+			// The thread: three points, the last one against the card.
+			Out.bThread = CastChecked<UEvoAimWidget>(Hud.GetLayer()->GetWidgetFromName(TEXT("Aim")))->GetLines().ContainsByPredicate([](const FEvoAimLine& One) { return One.Points.Num() == 3; });
+			return Out;
+		};
+		S.Expect(TEXT("La carte se pose à côté de lui, entière, un fil les relie"), [Id]() { const FSeen Now = Look(Id); return Now.bFront && Now.bInside && Now.bWhole && !Now.bHides && Now.bThread; });
+		S.InGame([Id]()
+		{
+			// Turned sideways until it leaves the frame, without going round the planet.
+			const FVector Up = FEvoScreen::GetPlayer()->GetPlanet()->GetCellNormal(FEvoScreen::GetSimulation()->FindCreature(Id)->Cell);
+			const FVector East = FVector::CrossProduct(Up, FVector::UpVector).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+			FEvoScreen::GetPlayer()->GetCameraPawn()->JumpTo(Up.RotateAngleAxis(30., FVector::CrossProduct(East, Up).GetSafeNormal()), 0.5f);
+		});
+		S.Expect(TEXT("Il est sorti du cadre, sa carte est au bord, entière, un fil part vers lui"), [Id]() { const FSeen Now = Look(Id); return Now.bFront && !Now.bInside && Now.bWhole && Now.bThread; });
+	});
+
+	It(TEXT("La souris trouve chaque animal en vue, et le sol nu n'en montre aucun"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		if (ClickAnimal() == INDEX_NONE) { return; }
+		S.Press(EKeys::Escape);
+		S.ExpectHidden(TEXT("WBP_AnimalCard"));
+		struct FTarget { int32 Id; FVector2D At; };
+		const TArray<FTarget> All = S.InGame([]()
+		{
+			TArray<FTarget> Out;
+			for (const FEvoCreature& C : FEvoScreen::GetSimulation()->GetCreatures()) { if (const TOptional<FVector2D> At = FEvoScreen::LocateAnimal(C.Id)) { Out.Add({ C.Id, *At }); } }
+			// From the middle of the screen: near the horizon, the relief hides some of them.
+			Out.Sort([](const FTarget& A, const FTarget& B) { return FVector2D::DistSquared(A.At, FVector2D(0.5)) < FVector2D::DistSquared(B.At, FVector2D(0.5)); });
+			return Out;
+		});
+		if (!TestGreaterThan(TEXT("Animaux en vue"), All.Num(), 1)) { return; }
+		for (int32 I = 0; I < FMath::Min(All.Num(), 12); ++I)
+		{
+			S.MoveTo(All[I].At);
+			// That one, or another drawn at the same place.
+			S.Expect(*FString::Printf(TEXT("La souris sur l'animal %d en trouve un"), All[I].Id), [&All, I]()
+			{
+				const int32 Found = FEvoScreen::GetHUD()->GetLayer()->GetHot().X;
+				const TOptional<FVector2D> There = FEvoScreen::LocateAnimal(Found);
+				return Found == All[I].Id || (There && FVector2D::Distance(*There, All[I].At) < 0.03);
+			}, 3.);
+		}
+		const TOptional<FVector2D> Bare = S.InGame([&All]()
+		{
+			for (double X = 0.3; X < 0.7; X += 0.05) { for (double Y = 0.3; Y < 0.7; Y += 0.05) { const FVector2D At(X, Y); if (!All.ContainsByPredicate([&At](const FTarget& One) { return FVector2D::Distance(One.At, At) < 0.12; })) { return TOptional<FVector2D>(At); } } }
+			return TOptional<FVector2D>();
+		});
+		if (!Bare) { return; }
+		S.MoveTo(*Bare);
+		S.Expect(TEXT("Sur le sol nu, aucun animal"), []() { return FEvoScreen::GetHUD()->GetLayer()->GetHot().X == INDEX_NONE; }, 3.);
+	});
+
+	It(TEXT("Chaque espèce a son portrait, différent des autres, et pris une seule fois tant que rien ne bouge"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		S.InGame([]() { FEvoScreen::AddSpecies(4); FEvoScreen::GetHUD()->RefreshNow(); });
+		static auto ListLiving = []() { TSet<int32> Out; for (const FEvoCreature& C : FEvoScreen::GetSimulation()->GetCreatures()) { Out.Add(C.SpeciesId); } return Out; };
+		auto CountPictures = []()
+		{
+			TSet<const UTexture*> Out;
+			for (const int32 Id : ListLiving()) { if (const UTexture* One = UEvoPortraitSubsystem::Get(FEvoScreen::GetWorld())->GetSpeciesPortrait(Id)) { Out.Add(One); } }
+			return Out.Num();
+		};
+		const int32 Living = S.InGame([]() { return ListLiving().Num(); });
+		TestGreaterEqual(TEXT("Espèces vivantes"), Living, 5);
+		if (!S.Expect(TEXT("Un portrait par espèce, tous différents"), [Living, CountPictures]() { return CountPictures() == Living; }, 20.)) { return; }
+		// The first picture of a material may be dark: it is taken once more, then kept.
+		S.WaitUntil([CountPictures]() { CountPictures(); return false; }, 4.);
+		const int32 Taken = S.InGame([]() { return UEvoPortraitSubsystem::Get(FEvoScreen::GetWorld())->GetPicturesTaken(); });
+		S.WaitUntil([CountPictures]() { CountPictures(); return false; }, 2.);
+		TestEqual(TEXT("Photographies, deux secondes plus tard"), S.InGame([]() { return UEvoPortraitSubsystem::Get(FEvoScreen::GetWorld())->GetPicturesTaken(); }), Taken);
 	});
 
 	It(TEXT("Un portrait mène à son espèce, Tab va de troupeau en troupeau, et la recherche trouve qui on demande"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

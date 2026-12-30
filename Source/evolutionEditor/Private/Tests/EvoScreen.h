@@ -82,7 +82,7 @@ public:
 	static bool HasKeys(const FString& Path);
 	/** Puts the camera over a cell, at that altitude (1: a radius away). */
 	static void LookAt(int32 Cell, float Altitude = 0.5f);
-	/** Where a cell, or an animal, is in the window, from 0 to 1. Not set: it cannot be seen, or the interface covers it. */
+	/** Where a cell, or the body of an animal, is in the window, from 0 to 1. Not set: it cannot be seen, or the interface covers it. */
 	static TOptional<FVector2D> LocateCell(int32 Cell);
 	static TOptional<FVector2D> LocateAnimal(int32 CreatureId);
 	/** Species with bodies of their own, each less numerous than the one before, on dry land: what the lists, the portraits and the marks must cope with. */

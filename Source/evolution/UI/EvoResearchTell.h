@@ -88,7 +88,7 @@ namespace EvoResearchTell
 	 * The nodes that would serve the most here, today, among those that can be chosen now: the strongest reason first, then others from other limbs.
 	 * No chance in it: the same planet gives the same ideas.
 	 */
-	TArray<int32> GetIdeas(const UEvoSimulation& Simulation, FEvoReasonReader& Reader, int32 Most = 3);
+	EVOLUTION_API TArray<int32> GetIdeas(const UEvoSimulation& Simulation, FEvoReasonReader& Reader, int32 Most = 3);
 
 	/** Nodes and discoveries open, and how many there are. */
 	void CountOpen(const UEvoSimulation& Simulation, int32& OutNodes, int32& OutAllNodes, int32& OutFound, int32& OutAllFound);

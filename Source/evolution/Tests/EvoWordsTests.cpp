@@ -1,4 +1,4 @@
-// Evolution — what the interface says and arranges, before any screen: names, announcements, seasons, the maps, the tree of life, who does better.
+// Evolution — what the interface says and arranges, before any screen: names, announcements, seasons, the maps, the places, the tree of life, who does better.
 
 #include "Tests/EvoTestGame.h"
 
@@ -9,6 +9,7 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Narrative/EvoNames.h"
 #include "Planet/EvoLensSet.h"
+#include "Research/EvoResearchTree.h"
 #include "Simulation/EvoChronicleDefinition.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulation.h"
@@ -17,9 +18,12 @@
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoCompareTell.h"
 #include "UI/EvoNewsSubsystem.h"
+#include "UI/EvoPlaceReading.h"
+#include "UI/EvoResearchTell.h"
 #include "UI/EvoSpeciesStripWidget.h"
 #include "UI/EvoTreeOfLife.h"
 #include "UI/EvoUIStyle.h"
+#include "UI/EvoYearCardWidget.h"
 
 BEGIN_DEFINE_SPEC(FEvoWordsSpec, "Evolution.Rapide.Mots", EvoTest::Quick)
 	static FEvoSpeciesReading Living(int32 Id, int32 Count, bool bDanger = false)
@@ -267,6 +271,69 @@ void FEvoNewsSpec::Define()
 		TestEqual(TEXT("Année, deux ans plus tard"), Sim().GetYear(), Year + 2);
 		Sim().SetSky(0.f, 0.f, 0.f);
 		TestTrue(TEXT("Une planète qui ne penche pas n'a pas de saison"), Sim().DescribeSeason(North).IsEmpty());
+	});
+
+	It(TEXT("Le premier porteur d'un trait que le joueur guettait est annoncé en grand, et c'est bien lui"), [this]()
+	{
+		FEvoSimulationLab(Sim()).GrantChoices(1);
+		const FEvoResearchNode* Node = Sim().GetResearchTree()->Nodes.FindByPredicate([this](const FEvoResearchNode& One) { return Sim().CanChooseNode(One.Id) && !One.Genes.IsEmpty(); });
+		if (!TestNotNull(TEXT("Une piste qui ouvre un gène"), Node) || !TestTrue(TEXT("Elle s'ouvre"), Sim().ChooseNode(Node->Id))) { return; }
+		const FName Trait = EvoResearchTell::GetTraits(*Node)[0];
+		UEvoNewsSubsystem& News = *UEvoNewsSubsystem::Get(Game->GetWorld());
+		News.Clear();
+		News.Watch(Trait);
+		const auto GetSpread = [this, Trait]() { return Sim().GetResearch().Traits.FindByPredicate([Trait](const FEvoTraitSpread& One) { return One.Trait == Trait; }); };
+		for (int32 I = 0; I < 180 && (!GetSpread() || GetSpread()->AppearedTime < 0.f); ++I) { Sim().RunFor(10.f); }
+		if (!TestTrue(FString::Printf(TEXT("%s apparaît en moins de trente minutes"), *Trait.ToString()), GetSpread() && GetSpread()->AppearedTime >= 0.f)) { return; }
+		const FString Asked = NSLOCTEXT("EvoNews", "YouAsked", "You asked to be told").ToString();
+		bool bTold = false;
+		for (int32 I = 0; I < 14 && !bTold; ++I)
+		{
+			News.Advance(I == 0 ? 0.1f : 10.f, false, false);
+			bTold = News.GetLarge() && News.GetLarge()->Kicker.ToString() == Asked;
+			if (!bTold) { News.DismissLarge(); }
+		}
+		if (!TestTrue(TEXT("Une grande annonce le dit au joueur qui l'a demandé"), bTold)) { return; }
+		TestFalse(TEXT("Elle serait dite deux fois"), News.IsWatched(Trait));
+		const FEvoCreature* First = Sim().FindCreature(GetSpread()->FirstCreature);
+		if (First && First->bAlive) { TestEqual(TEXT("Animal montré"), News.GetLarge()->CreatureId, First->Id); }
+	});
+
+	It(TEXT("Toute la planète se lit case par case, sous chaque carte, et les animaux vivent là où leur espèce pourrait vivre"), [this]()
+	{
+		const uint32 World = Sim().ComputeStateChecksum();
+		const TArray<FEvoHeatmapLayer> Maps = Sim().GetHeatmapLayers();
+		TSet<FString> Titles;
+		int32 Silent = 0;
+		for (int32 Cell = 0; Cell < Sim().GetNumCells(); Cell += 3)
+		{
+			const FEvoPlaceReading Place = EvoPlace::Read(Sim(), Cell, &Maps[Cell % Maps.Num()]);
+			Titles.Add(Place.Title.ToString());
+			Silent += Place.Title.IsEmpty() || Place.Where.IsEmpty() || Place.Gauges.Num() != 3 || Place.Gauges.ContainsByPredicate([](const FEvoPlaceReading::FGauge& One) { return One.Value.IsEmpty() || One.Word.IsEmpty(); });
+		}
+		TestEqual(TEXT("Lieux auxquels il manque une phrase ou une mesure"), Silent, 0);
+		TestGreaterEqual(TEXT("Phrases différentes sur la planète"), Titles.Num(), 6);
+		// The card names the species that could live there: most animals are where one of their own could.
+		TMap<int32, const FEvoCreature*> Models;
+		int32 Possible = 0;
+		for (const FEvoCreature& C : Sim().GetCreatures()) { Possible += Sim().CouldLive(*Models.FindOrAdd(C.SpeciesId, &C), C.Cell); }
+		TestGreaterThan(TEXT("Animaux vivants"), Sim().GetCreatures().Num(), 20);
+		TestGreaterEqual(TEXT("Animaux là où un des leurs pourrait vivre, contre la moitié"), 2 * Possible, Sim().GetCreatures().Num());
+		TestEqual(TEXT("Le monde après cette lecture"), Sim().ComputeStateChecksum(), World);
+	});
+
+	It(TEXT("L'année à venir : la même récolte quel que soit l'axe, un hiver plus dur quand il penche, rien à l'équateur"), [this]()
+	{
+		auto GetGrowth = [this](int32 Month, float Side, float Tilt) { return UEvoYearCardWidget::GetGrowth(Sim(), Month, Side, Tilt); };
+		for (const float Tilt : { 0.f, 10.f, 33.f })
+		{
+			float Year = 0.f;
+			for (int32 Month = 0; Month < 12; ++Month) { Year += GetGrowth(Month, 0.95f, Tilt); }
+			TestNearlyEqual(FString::Printf(TEXT("Récolte d'une année, axe à %.0f degrés"), Tilt), Year, 12.f, 0.01f);
+			TestNearlyEqual(TEXT("À l'équateur, l'hiver vaut les autres mois"), GetGrowth(0, 0.f, Tilt), 1.f);
+		}
+		TestLessThan(TEXT("Hiver d'un axe penché, contre un axe presque droit"), GetGrowth(0, 0.95f, 33.f), GetGrowth(0, 0.95f, 10.f));
+		TestLessThan(TEXT("Hiver contre été"), GetGrowth(0, 0.95f, 33.f), GetGrowth(6, 0.95f, 33.f));
 	});
 
 	It(TEXT("Chaque carte du monde est décrite : une famille, un mot, une phrase, un pictogramme"), [this]()
