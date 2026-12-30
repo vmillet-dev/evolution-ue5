@@ -4,34 +4,30 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Creatures/EvoCreatureAssembly.h"
+#include "Creatures/EvoCreatureCloseUps.h"
+#include "Creatures/EvoCreatureEffects.h"
+#include "Creatures/EvoCreatureLook.h"
+#include "Creatures/EvoCreaturePose.h"
+#include "Creatures/EvoCreatureSigns.h"
+#include "Creatures/EvoCreatureStill.h"
 #include "Simulation/EvoCreatureTypes.h"
-#include "Creatures/EvoCreatureVisualSet.h"
-#include "Creatures/EvoCreatureSkeleton.h"
-#include "Creatures/EvoLayerMoves.h"
-#include "Creatures/EvoStillBody.h"
-#include "Planet/EvoInstancedMeshComponent.h"
 #include "EvoCreatureRendererComponent.generated.h"
 
-struct FEvoSpecies;
 class AEvoPlanet;
-class AEvoCreatureActor;
 class UEvoCreatureVisualSet;
 class UEvoSimulation;
-class UInstancedStaticMeshComponent;
-class UStaticMeshComponent;
-class UMaterialInstanceDynamic;
+struct FEvoSpecies;
 
 /**
- * No actor per creature: for every archetype, the parts listed in its UEvoCreatureVisualSet
- * (body, head, eyes, ears, legs, horns...) become instanced static meshes whose transforms are
- * rewritten every frame from the genome and a procedural pose (walk, graze, blink, breathe).
- * Creatures near the camera can use a pooled Blueprint actor instead (CloseUpActorClass).
- * Poses and bodies are computed on worker threads, a chunk of the animals each, then written in the order of the chunks.
- *
- * Behaviours are shown by small particle effects of the visual set (wake, bubbles, clods, bites in
- * the colour of the food, births, hunts, watches, sickness, seeds...), by poses (swimmers float,
- * sentinels raise their head) and, for the followed creature, by its perception range at night.
- * Recent migrations are drawn as markers along the path the group really took. Rendering only.
+ * Draws the animals of the planet without an actor for each: their bodies are assembled every frame from the genome and a procedural pose, as instances of the meshes of
+ * their visual set. This component runs the frame; each part of the work has its own file:
+ *  - FEvoCreatureLook: a visual set read for the genome of the game, and its meshes;
+ *  - FEvoCreaturePlacement: where an animal stands on the relief, in the trees, in the water;
+ *  - EvoPoses: its pose, from what the simulation says it is doing;
+ *  - EvoAssembly: that pose as instances, the same for the portraits (FEvoCreatureStill);
+ *  - FEvoCreatureCloseUps, FEvoCreatureEffects, FEvoCreatureSigns: Blueprint actors, particles, marks around the animals.
+ * Poses and bodies are computed on worker threads, a chunk of the animals each, then written in the order of the chunks. Only reads the simulation.
  */
 UCLASS(ClassGroup = (Evolution), meta = (BlueprintSpawnableComponent))
 class EVOLUTION_API UEvoCreatureRendererComponent : public UActorComponent
@@ -44,55 +40,32 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void OnUnregister() override;
 
+	// ---------------------------------------------------------------- One animal, as it is drawn
+
 	/** World position of a rendered creature (follow camera). */
 	bool GetCreatureLocation(int32 CreatureId, FVector& OutLocation) const;
-
 	/** Which way it faces, along the ground (world space). */
 	bool GetCreatureHeading(int32 CreatureId, FVector& OutAhead) const;
-
-	/** Half of its length, and how high the middle of its body stands, as they are drawn (world units): for what the interface draws around it. */
+	/** Half of its length, and how high the middle of its body stands (world units): for what the interface draws around it. */
 	bool GetCreatureSize(int32 CreatureId, float& OutHalfLength, float& OutMiddle) const;
-	/** The living alone: no ring of perception, no path of a migration (the player watches, or takes a photograph). */
-	void SetBare(bool bInBare) { bBare = bInBare; }
-
 	/** How far it reaches from the place where it stands, neck and tail stretched: ahead, behind, and up with its head raised (world units). */
 	bool GetCreatureReach(int32 CreatureId, float& OutAhead, float& OutBehind, float& OutTop) const;
 
-	/**
-	 * One animal standing still in a space of its own (X ahead, Z up, feet at the origin), as instances of the meshes the planet shows: same
-	 * assembly, close-up detail, neutral response to heat. For the pictures of the interface (UEvoPortraitSubsystem).
-	 */
-	struct FStill
-	{
-		struct FMesh
-		{
-			/** The mesh of the planet it is like: geometry, material, number of custom values. */
-			TWeakObjectPtr<UInstancedStaticMeshComponent> Like;
-			TArray<FInstancedStaticMeshInstanceData> Instances;
-			TArray<float> Data;
-			/** Head, or something it carries (eyes, ears, horns): what a portrait frames. */
-			bool bHead = false;
-		};
-		TArray<FMesh> Meshes;
-		/** Trunk, neck, tail, haunches and limbs, to be melted into one skin (EvoStillBody), with the mesh they are like and their colour. */
-		FEvoStillShape Shape;
-		TWeakObjectPtr<UInstancedStaticMeshComponent> SkinLike;
-		/** The meshes it was read from are those of the world: a new game replaces them all, even while its skin is being made. */
-		bool IsLive() const { return !SkinLike.IsStale() && !Meshes.ContainsByPredicate([](const FMesh& One) { return !One.Like.IsValid(); }); }
-		FLinearColor SkinColour = FLinearColor::White;
-		FVector Head = FVector::ZeroVector;
-		FVector HeadExtent = FVector::OneVector;
-	};
-	/** Step: 0 stands still, 1 walks (whole bodies are caught in the middle of a small step). The soles stand at the origin, the animal looks along X. */
-	bool MakeStill(int32 Archetype, const FEvoGenome& Genome, const FEvoBodyPlan& Body, float Regulation, float Step, FStill& Out) const;
+	// ---------------------------------------------------------------- One body, for the pictures and the marks of the interface
 
-	/** Colour of a body: lineage hue, saturation, coat. For the marks of the interface that stand for animals. */
+	/** See FEvoCreatureStill::Read. */
+	bool MakeStill(int32 Archetype, const FEvoGenome& Genome, const FEvoBodyPlan& Body, float Regulation, float Step, FEvoCreatureStill& Out) const;
+	/** Colour of a body: lineage hue, saturation, coat. */
 	FLinearColor GetBodyColour(int32 Archetype, const FEvoGenome& Genome) const;
-
 	/** Genes that change what an animal of this archetype looks like (size, colour, coat, parts). */
 	void GetVisibleGenes(int32 Archetype, TArray<int32>& Out) const;
 	/** The living adult closest to the average of its species, in what shows of its body: the one that stands for it (null: none lives). */
 	const FEvoCreature* ChooseModel(const FEvoSpecies& Species) const;
+
+	/** The living alone: no ring of perception, no path of a migration (the player watches, or takes a photograph). */
+	void SetBare(bool bInBare) { bBare = bInBare; }
+
+	// ---------------------------------------------------------------- Settings
 
 	/** Used for archetypes whose visual set is missing. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")
@@ -122,71 +95,34 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creatures")
 	bool bAffectIndirectLighting = false;
 
-	/** Behaviour particles alive this frame (all looks), for budget checks. */
-	int32 GetBehaviourParticles() const { return BehaviourParticles; }
-	int32 GetRouteMarkers() const { return RouteMarkers; }
-	/** Creatures drawn this frame, those assembled in detail (feet on the relief), and skeleton beads. */
-	int32 GetDrawnCreatures() const { return DrawnCreatures; }
-	int32 GetDetailedCreatures() const { return DetailedCreatures; }
-	int32 GetSkeletonBeads() const { return SkeletonBeads; }
-	/** CPU time of the last creature update (poses, skeletons, instance buffers), in milliseconds. */
-	float GetLastUpdateMs() const { return LastUpdateMs; }
+	// ---------------------------------------------------------------- What the last frame cost
+
+	/** Behaviour particles alive, markers of the migrations. */
+	int32 GetBehaviourParticles() const { return Effects.Count(); }
+	int32 GetRouteMarkers() const { return Signs.CountMarkers(); }
+	/** Creatures drawn, those assembled in detail (feet on the relief), and skeleton beads. */
+	int32 GetDrawnCreatures() const { return Last.Drawn; }
+	int32 GetDetailedCreatures() const { return Last.Detailed; }
+	int32 GetSkeletonBeads() const { return Last.Beads; }
+	/** CPU time of the whole update (poses, skeletons, instance buffers), in milliseconds. */
+	float GetLastUpdateMs() const { return Last.UpdateMs; }
 	/** Parts of it: assembling the drawn creatures, writing the instance buffers; and the time of the skeletons summed over the threads. */
-	float GetLastAppendMs() const { return LastAppendMs; }
-	float GetLastBuildMs() const { return LastBuildMs; }
-	float GetLastFlushMs() const { return LastFlushMs; }
+	float GetLastAppendMs() const { return Last.AppendMs; }
+	float GetLastBuildMs() const { return Last.BuildMs; }
+	float GetLastFlushMs() const { return Last.FlushMs; }
 
 private:
-	struct FPose
+	/** One living animal of the frame; its pose is at the same index of Poses. */
+	struct FDrawItem
 	{
-		FVector Ground = FVector::ZeroVector;
-		FVector Up = FVector::UpVector;
-		FVector Forward = FVector::ForwardVector;
-		float WalkPhase = 0.f;
-		float WalkAmount = 0.f;
-		float GlideAmount = 0.f;
-		/** Powered flight (0..1): wings of the body graph beat. */
-		float FlyAmount = 0.f;
-		float EatAmount = 0.f;
-		/** Head raised by a sentinel after an attack (0..1). */
-		float AlertAmount = 0.f;
-		/** Floating at the water surface (0..1). */
-		float SwimAmount = 0.f;
-		/** Legs stretched in a leap between crowns (0..1), half width of the feet on a trunk. */
-		float LeapAmount = 0.f;
-		float Grip = 0.f;
-		/** Ground at the foot of a tree and its trunk, under a body changing layer; unset elsewhere. */
-		FEvoLayerSupport Support;
-		/** Wading or settling on the sea floor: the relief is the bottom, not the water surface. */
-		bool bUnderWater = false;
-		float Time = 0.f;
-		float Growth = 1.f;
-		float Fade = 1.f;
-		int32 Id = 0;
-		/** Cell the creature stands in (ground height of the skeleton's feet). */
-		int32 Cell = INDEX_NONE;
-		/** Near the camera: close beads, knees, feet and spine set on the relief. */
-		bool bDetail = false;
-		/** Contacts of this animal kept between frames (its render state), used near the camera on the ground. */
-		FEvoFootAnchors* Anchors = nullptr;
-		float TurnPerCycle = 0.f;
-		/** Standing on the rendered ground (ground or seabed layer): feet follow its height. */
-		bool bOnGround = false;
-		/** Free limbs: reaching for a stock (up in the crowns or down to the ground), closing on it, holding a
-		 *  load (its size relative to the body, 0 for a young drawn by itself), arms locked in a wrestle. */
-		float ReachAmount = 0.f;
-		float ReachHigh = 0.f;
-		float GraspClose = 0.f;
-		float HoldAmount = 0.f;
-		float HeldSize = 0.f;
-		float WrestleAmount = 0.f;
-		/** Thermal response of the step (FEvoRegulationLook): regulation, cold and heat felt; unset for the dead. */
-		bool bThermal = false;
-		float Regulation = 0.5f;
-		float Cold = 0.f;
-		float Heat = 0.f;
+		const FEvoCreature* Creature = nullptr;
+		const FEvoCreatureLook* Look = nullptr;
+		FEvoCreatureMemory* Memory = nullptr;
+		FEvoPoseNeeds Needs;
+		bool bDraw = false;
 	};
 
+	/** One that has just died, for as long as it fades. */
 	struct FGhost
 	{
 		FEvoDeathRecord Record;
@@ -196,257 +132,79 @@ private:
 		FEvoBodyPlan Body;
 	};
 
-	struct FRenderState
+	struct FCost
 	{
-		FVector Forward = FVector::ForwardVector;
-		float WalkPhase = 0.f;
-		/** Where the body was drawn last frame: step cycles follow the distance really shown. */
-		FVector LastGround = FVector::ZeroVector;
-		bool bHasLastGround = false;
-		/** Has feet kept planted in NearAnchors (drawn in detail on a support). */
-		bool bAnchors = false;
-		/** Heading change per step cycle, smoothed (feet land ahead in a turn). */
-		float TurnPerCycle = 0.f;
-		/** The move between layers under way (cells and layers) and the heading it began with. */
-		uint64 MoveKey = 0;
-		FVector MoveHeading = FVector::ForwardVector;
-		/** Length, height and front reach of the body (world units) for the path between layers. */
-		FVector MoveBody = FVector(1.f, 0.5f, 0.5f);
-		float AlertTime = -1000.f;
-		/** Last wrestle, and where its holding hand was drawn this frame (a young held is drawn there). */
-		float WrestleTime = -1000.f;
-		FVector Held = FVector::ZeroVector;
-		uint32 HeldFrame = 0;
-		uint32 Frame = 0;
-	};
-
-	/** Where a creature stands this frame, for its behaviour particles. */
-	struct FEmitter
-	{
-		FVector Ground = FVector::ZeroVector;
-		FVector Up = FVector::UpVector;
-		FVector Forward = FVector::ForwardVector;
-		float Scale = 1.f;
-		uint8 Archetype = 0;
-	};
-
-	struct FCueParticle
-	{
-		FVector Position = FVector::ZeroVector;
-		FVector Velocity = FVector::ZeroVector;
-		FVector Up = FVector::UpVector;
-		FLinearColor Color = FLinearColor::White;
-		float Age = 0.f;
-		float Life = 1.f;
-		float Size = 1.f;
-		float Phase = 0.f;
-		int32 FollowId = INDEX_NONE;
-	};
-
-	struct FEffectRuntime
-	{
-		TWeakObjectPtr<UInstancedStaticMeshComponent> Ism;
-		TArray<FCueParticle> Particles;
-		TArray<FTransform> Transforms;
-		TArray<float> Colors;
-		bool bWasEmpty = false;
-	};
-
-	/** Runtime data of one part: its instanced mesh, resolved gene indices and this frame's buffers. */
-	struct FPartRuntime
-	{
-		TWeakObjectPtr<UInstancedStaticMeshComponent> Ism;
-		int32 Parent = INDEX_NONE;
-		int32 VisibilityGene = INDEX_NONE;
-		int32 OffsetGene = INDEX_NONE;
-		int32 Module = INDEX_NONE;
-		/** Skeleton bone the part rides on (0 none, 1 trunk, 2 head, 3 tail), or skipped because the skeleton draws it. */
-		uint8 Bone = 0;
-		bool bReplaced = false;
-		TArray<int32, TInlineAllocator<4>> DriverGenes;
-		int32 NumCustomFloats = 4;
-		bool bHasMesh = false;
-	};
-
-	/** Frame of a placed part instance (children attach to it). */
-	struct FPartFrame
-	{
-		FVector Origin = FVector::ZeroVector;
-		FQuat Rotation = FQuat::Identity;
-		FVector Extent = FVector::OneVector;
-		float Side = 1.f;
-	};
-
-	struct FVisualRuntime
-	{
-		TWeakObjectPtr<const UEvoCreatureVisualSet> Set;
-		TArray<FPartRuntime> Parts;
-		/** Parts sorted so parents come first. */
-		TArray<int32> Order;
-		int32 SizeGene = INDEX_NONE;
-		int32 LegGene = INDEX_NONE;
-		int32 SaturationGene = INDEX_NONE;
-		int32 BreathRateGene = INDEX_NONE;
-		int32 BreathDepthGene = INDEX_NONE;
-		int32 FurGene = INDEX_NONE;
-		/** Module giving the number of leg pairs (LegPairs layout). */
-		int32 LegsModule = INDEX_NONE;
-		/** Body assembled from the body plan (FEvoSkeletonLook): one instanced mesh per piece (segment, limb, head, foot). */
-		bool bSkeleton = false;
-		static constexpr int32 NumPieces = static_cast<int32>(EEvoSkeletonPiece::Count);
-		TWeakObjectPtr<UInstancedStaticMeshComponent> SkeletonIsm[NumPieces];
-		/** Its instance buffers in each chunk: the pieces, then the parts. */
-		int32 FirstBuffer = 0;
-		TArray<int32, TInlineAllocator<4>> TrunkDrivers;
-		TArray<int32, TInlineAllocator<4>> HeadDrivers;
-		TSubclassOf<AEvoCreatureActor> CloseUpClass;
-		int32 CloseUpUsed = 0;
-		/** One runtime per behaviour effect of the set, and the effects of each cue. */
-		TArray<FEffectRuntime> Effects;
-		TArray<int32, TInlineAllocator<2>> CueEffects[static_cast<int32>(EEvoBehaviourCue::Seeds) + 1];
-	};
-
-	/** Instances one chunk of animals adds to one mesh. */
-	struct FInstanceBuffer
-	{
-		TArray<FInstancedStaticMeshInstanceData> Instances;
-		TArray<float> Data;
-	};
-
-	/** What a worker thread builds: instances per mesh (FVisualRuntime::FirstBuffer), scratch memory and counters. */
-	struct FDrawChunk
-	{
-		TArray<FInstanceBuffer> Buffers;
-		TArray<TArray<FPartFrame, TInlineAllocator<6>>> Frames;
-		FEvoSkeletonPose Skeleton;
 		int32 Drawn = 0;
 		int32 Detailed = 0;
 		int32 Beads = 0;
-		uint64 BuildCycles = 0;
-		/** Where the last creature appended held something with a hand (planet space), if it did. */
-		FVector LastHeld = FVector::ZeroVector;
-		bool bLastHeld = false;
-
-		void Reset(int32 NumBuffers);
-	};
-
-	/** One living animal of the frame; its pose is at the same index of Poses. */
-	struct FDrawItem
-	{
-		const FEvoCreature* Creature = nullptr;
-		FVisualRuntime* Visual = nullptr;
-		FRenderState* State = nullptr;
-		bool bVisible = false;
-		/** Near the camera, or followed: behaviour particles. */
-		bool bNear = false;
-		/** Planted feet to forget, to keep (NearAnchors is only touched by the game thread). */
-		bool bDropAnchors = false;
-		bool bWantAnchors = false;
-		bool bDraw = false;
-	};
-
-	/** What every pose of the frame reads. */
-	struct FFrameContext
-	{
-		const UEvoSimulation* Simulation = nullptr;
-		float DeltaTime = 0.f;
-		float Alpha = 0.f;
-		float StepDt = 0.f;
-		float AnimScale = 1.f;
-		float RealTime = 0.f;
-		float TurnAlpha = 1.f;
-		float HorizonCos = -2.f;
-		FVector CameraDir = FVector::UpVector;
-		int32 FollowedId = INDEX_NONE;
-		bool bRegulation = true;
-		bool bFootAnchors = true;
-
-		bool IsAboveHorizon(const FVector& Ground) const { return (Ground.GetSafeNormal() | CameraDir) >= HorizonCos; }
+		float UpdateMs = 0.f;
+		float AppendMs = 0.f;
+		float BuildMs = 0.f;
+		float FlushMs = 0.f;
 	};
 
 	AEvoPlanet* GetPlanet() const;
-	void BuildVisuals();
-	FVisualRuntime* GetVisual(int32 Archetype);
-	FVector CellPosition(int32 Cell, uint8 Layer, int32 CreatureId) const;
-	void ComputeGroundAndForward(int32 Cell, uint8 Layer, int32 TargetCell, uint8 TargetLayer, bool bGliding,
-		int32 FacingCell, float Progress, int32 Id, FVector& OutGround, FVector& OutForward, FVector& OutUp) const;
-	float ComputeCreatureScale(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FPose& Pose) const;
-	static FLinearColor ComputeBaseColour(const FVisualRuntime& Visual, const FEvoGenome& Genome);
-	/** Where a body changing layer is drawn (up a trunk, into a burrow, the air or the sea); false for a plain walk. */
-	bool SolveLayerMove(const FEvoCreature& C, float Progress, const FVector& Heading, const FVector& BodySize, FEvoLayerMovePose& Out) const;
-	/** Pose of a living animal; only writes its own item, pose and state (any thread). */
-	void PoseCreature(FDrawItem& Item, FPose& Pose) const;
+	/** Null: no planet, or nothing lives on it yet. */
+	const UEvoSimulation* GetWorldSimulation() const;
+	FEvoCreaturePlacement MakePlacement(const AEvoPlanet& Planet) const;
+	/** False: nobody, or nothing draws it. */
+	bool Measure(int32 CreatureId, FEvoBodyExtent& Out) const;
+	/** Null: this archetype has no visual set. */
+	const FEvoCreatureLook* FindLook(int32 Archetype) const { return Looks.IsValidIndex(Archetype) && Looks[Archetype].IsValid() ? &Looks[Archetype] : nullptr; }
+
+	void BuildLooks(AEvoPlanet& Planet, const UEvoSimulation& Simulation);
+	void ClearMeshes();
+
+	// The steps of a frame, in this order.
+	void BeginFrame(const AEvoPlanet& Planet, const UEvoSimulation& Simulation, float DeltaTime);
+	void GatherLiving();
+	void PoseLiving();
+	void GatherDead(UEvoSimulation& Simulation);
+	void DrawBodies();
+	void ShowActions(UEvoSimulation& Simulation);
+	void ForgetTheGone();
+	void UpdateSigns(AEvoPlanet& Planet);
+
+	/** Only writes its own item, pose and memory (any thread). */
+	void PoseItem(int32 Index);
 	/** What must stay on the game thread: planted feet, behaviour particles, close-up actors. */
-	void FinishPose(FDrawItem& Item, FPose& Pose);
-	void DrawItem(const FDrawItem& Item, const FPose& Pose, FDrawChunk& Out) const;
-	void DrawGhost(const FGhost& Ghost, FDrawChunk& Out) const;
-	/** Adds the instances of one animal to a chunk (any thread). */
-	void AppendCreature(const FVisualRuntime& Visual, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FPose& Pose, FDrawChunk& Out) const;
-	bool TryCloseUp(FVisualRuntime& Visual, const FEvoCreature& Creature, const FPose& Pose, float DeltaTime);
-	void ReleaseUnusedActors();
-	void Flush();
-	void EmitCue(FVisualRuntime& Visual, EEvoBehaviourCue Cue, const FEmitter& Emitter, float Amount, const FLinearColor* Tint, int32 FollowId);
-	void EmitContinuousCues(FVisualRuntime& Visual, const FEvoCreature& C, const FEmitter& Emitter, float DeltaTime);
-	void EmitActionCues(const TArray<FEvoActionRecord>& Records);
-	void UpdateBehaviourEffects(float DeltaTime);
-	void UpdatePerceptionRing();
-	bool bBare = false;
-	void UpdateRoutes();
-	void WriteInstances(UInstancedStaticMeshComponent* Ism, int32 Buffer, int32 NumCustomFloats);
+	void FinishItem(int32 Index);
+	void DrawItem(int32 Index, FEvoDrawChunk& Out) const;
+	void DrawGhost(const FGhost& Ghost, FEvoDrawChunk& Out) const;
 
 	/** One entry per simulation archetype. */
-	TArray<FVisualRuntime> Visuals;
+	TArray<FEvoCreatureLook> Looks;
 	int32 NumBuffers = 0;
-
-	/** Of the frame, kept from one to the next for their memory. */
-	FFrameContext Frame;
-	TArray<FDrawItem> Items;
-	TArray<FPose> Poses;
-	TArray<int32> HeldItems;
-	TArray<FDrawChunk> Chunks;
-	int32 UsedChunks = 0;
 	int32 BuiltWorldGeneration = INDEX_NONE;
 
 	UPROPERTY(Transient)
-	TArray<TObjectPtr<UInstancedStaticMeshComponent>> PartMeshes;
-
-	/** Close-up actors: in use (by creature id) and free. */
-	UPROPERTY(Transient)
-	TMap<int32, TObjectPtr<AEvoCreatureActor>> ActiveActors;
+	TArray<TObjectPtr<UInstancedStaticMeshComponent>> BodyMeshes;
 
 	UPROPERTY(Transient)
-	TArray<TObjectPtr<AEvoCreatureActor>> FreeActors;
+	FEvoCreatureCloseUps CloseUps;
 
-	TSet<int32> ActorsTouched;
-	TArray<FGhost> Ghosts;
-	TMap<int32, FRenderState> States;
-	/** Feet kept planted, only for the animals drawn in detail near the camera (a few dozen): kept apart from States, whose
-	 *  entries every animal reads each frame, so these stay small (anchors in every state cost 0.15 ms at 800 animals). */
-	TMap<int32, FEvoFootAnchors> NearAnchors;
-	uint32 FrameCounter = 0;
-	float CachedSpacing = 100.f;
-	FVector CameraLocation = FVector::ZeroVector;
-	FVector CameraLocal = FVector::ZeroVector;
+	UPROPERTY(Transient)
+	FEvoCreatureEffects Effects;
 
-	/** Behaviour particles: emitters of the frame, action records, random stream of the visuals only. */
-	TMap<int32, FEmitter> Emitters;
+	UPROPERTY(Transient)
+	FEvoCreatureSigns Signs;
+
+	/** Of the frame, kept from one to the next for their memory. */
+	FEvoPoseFrame Frame;
+	FVector CameraInWorld = FVector::ZeroVector;
+	TArray<FDrawItem> Items;
+	TArray<FEvoCreaturePose> Poses;
+	/** Items of the young held: drawn last, in the arms their carriers were just drawn with. */
+	TArray<int32> HeldItems;
+	FEvoDrawChunks Chunks;
 	TArray<FEvoActionRecord> ActionRecords;
-	FRandomStream EffectRng = FRandomStream(1337);
-	float EffectTimeScale = 1.f;
-	int32 BehaviourParticles = 0;
-	int32 RouteMarkers = 0;
-	int32 DrawnCreatures = 0;
-	int32 DetailedCreatures = 0;
-	int32 SkeletonBeads = 0;
-	float LastUpdateMs = 0.f;
-	float LastAppendMs = 0.f, LastBuildMs = 0.f, LastFlushMs = 0.f;
 
-	UPROPERTY(Transient)
-	TObjectPtr<UStaticMeshComponent> PerceptionRing;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UInstancedStaticMeshComponent> RouteMeshes;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> PerceptionMaterial;
+	TArray<FGhost> Ghosts;
+	TMap<int32, FEvoCreatureMemory> Memories;
+	/** Feet kept planted, only for the animals drawn in detail near the camera (a few dozen): kept apart from Memories, whose
+	 *  entries every animal reads each frame, so these stay small (anchors in every memory cost 0.15 ms at 800 animals). */
+	TMap<int32, FEvoFootAnchors> NearAnchors;
+	bool bFootAnchors = true;
+	bool bBare = false;
+	FCost Last;
 };

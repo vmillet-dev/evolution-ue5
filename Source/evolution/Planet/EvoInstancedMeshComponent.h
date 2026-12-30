@@ -6,6 +6,8 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "EvoInstancedMeshComponent.generated.h"
 
+class AEvoPlanet;
+
 /** What an instanced mesh of the planet draws (bits of evo.IndirectLighting). */
 enum class EEvoInstanceFamily : uint8
 {
@@ -29,8 +31,9 @@ class EVOLUTION_API UEvoInstancedMeshComponent : public UInstancedStaticMeshComp
 	GENERATED_BODY()
 
 public:
-	/** A new unregistered mesh owned by the planet; bIndirectLighting: takes part in Lumen and the distance fields. */
-	static UEvoInstancedMeshComponent* Make(AActor* Planet, EEvoInstanceFamily Family, bool bIndirectLighting);
+	/** A new mesh of the planet, which nothing touches and no path crosses. Left to register, once the caller has set what is its own. Without a material, those of the
+	 *  model stay. bIndirectLighting: takes part in Lumen and the distance fields. */
+	static UEvoInstancedMeshComponent* Make(AEvoPlanet& Planet, EEvoInstanceFamily Family, UStaticMesh* Model, UMaterialInterface* Material, int32 NumCustomFloats, bool bCastShadow, bool bIndirectLighting);
 
 	/** Applies evo.IndirectLighting (comparisons), or the setting the mesh was made with. */
 	void ApplyIndirectLighting();

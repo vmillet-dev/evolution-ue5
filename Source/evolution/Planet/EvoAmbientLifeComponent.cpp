@@ -67,17 +67,7 @@ void UEvoAmbientLifeComponent::Build()
 		{
 			continue;
 		}
-		UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(Planet, EEvoInstanceFamily::Particles, false);
-		Ism->SetupAttachment(Planet->GetRootComponent());
-		Ism->SetStaticMesh(Flock.Mesh);
-		if (Flock.Material)
-		{
-			Ism->SetMaterial(0, Flock.Material);
-		}
-		Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Ism->SetCanEverAffectNavigation(false);
-		Ism->SetCastShadow(Flock.bCastShadow);
-		Ism->NumCustomDataFloats = 4;
+		UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(*Planet, EEvoInstanceFamily::Particles, Flock.Mesh, Flock.Material, 4, Flock.bCastShadow, false);
 		Ism->RegisterComponent();
 		Data.Ism = Ism;
 		FlockMeshes.Add(Ism);

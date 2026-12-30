@@ -181,18 +181,7 @@ void UEvoVegetationComponent::BuildSlots()
 		}
 		for (UStaticMesh* Model : Models)
 		{
-			UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(Planet, EEvoInstanceFamily::Flora, bAffectIndirectLighting);
-			Ism->SetupAttachment(Planet->GetRootComponent());
-			Ism->SetStaticMesh(Model);
-			if (Type.Material)
-			{
-				Ism->SetMaterial(0, Type.Material);
-			}
-			Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			Ism->SetGenerateOverlapEvents(false);
-			Ism->SetCanEverAffectNavigation(false);
-			Ism->SetCastShadow(Type.bCastShadow);
-			Ism->NumCustomDataFloats = 4;
+			UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(*Planet, EEvoInstanceFamily::Flora, Model, Type.Material, 4, Type.bCastShadow, bAffectIndirectLighting);
 			if (Type.CullDistance > 0.f)
 			{
 				Ism->SetCullDistances(0, FMath::RoundToInt(Type.CullDistance));

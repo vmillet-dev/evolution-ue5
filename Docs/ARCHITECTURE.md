@@ -92,10 +92,19 @@ Pour les limites de budget et les mesures, lire [PERFORMANCES.md](PERFORMANCES.m
 `AEvoPlanet::GetSurfaceRadius` ou `GetGroundOrWaterRadius`. L’altitude de la case seule ne suffit pas. `AEvoSkyEnvironment` pilote le jour, le ciel et `MPC_Planet`.
 Les cartes suivent l’ordre de `GetHeatmapLayers`. Préserver les indices déjà utilisés.
 
-`UEvoCreatureRendererComponent` lit les ensembles visuels des archétypes. `EvoSkeleton::Build` place les pièces,
-`FEvoSkeletonLook` décrit les mouvements et `M_CreatureSkin` adoucit les raccords.
-Créer les instances via `UEvoInstancedMeshComponent::Make`. Répartir les envois périodiques au GPU sur plusieurs images
-et n’envoyer que les changements. Les effets visuels lisent les actions de la simulation sans modifier la partie.
+`UEvoCreatureRendererComponent` conduit l’image : réunir les vivants et les morts, les poser et les assembler sur plusieurs fils, envoyer les instances.
+Chaque travail a son fichier dans `Creatures`, et se lit seul :
+
+| Travail | Où |
+|---|---|
+| Un ensemble visuel lu pour le génome du jeu, ses maillages, la taille et la couleur d’un corps | `FEvoCreatureLook` |
+| Où un animal se tient : relief, arbre, eau, chemin d’une case à l’autre | `FEvoCreaturePlacement` |
+| Sa pose, d’après ce que la simulation dit qu’il fait | `EvoPoses` |
+| La pose en instances, la même pour la planète et pour un portrait | `EvoAssembly`, `EvoSkeleton::Build` ; un portrait ajoute `FEvoCreatureStill` et `EvoStillBody` |
+| Ce qui l’entoure : acteurs Blueprint, particules, repères | `FEvoCreatureCloseUps`, `FEvoCreatureEffects`, `FEvoCreatureSigns` |
+
+`FEvoSkeletonLook` décrit les mouvements et `M_CreatureSkin` adoucit les raccords. Créer les instances via `UEvoInstancedMeshComponent::Make`.
+Répartir les envois périodiques au GPU sur plusieurs images et n’envoyer que les changements. Rien de tout cela ne modifie la partie.
 
 ## Parties, planètes et voyages
 

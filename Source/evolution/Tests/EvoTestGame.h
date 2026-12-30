@@ -87,6 +87,8 @@ private:
 	UEvoGameInstance* Game = nullptr;
 	UWorld* World = nullptr;
 	class ULocalPlayer* Player = nullptr;
+	/** Frame of the engine this game began in, given back to it at the end. */
+	const uint64 FirstFrame = GFrameCounter;
 };
 
 #endif

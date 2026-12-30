@@ -178,7 +178,7 @@ bool UEvoPortraitSubsystem::MakeForm(int32 SpeciesId, FEvoForm& Out) const
 	return true;
 }
 
-bool UEvoPortraitSubsystem::MakeFormStill(const FEvoForm& Form, float Step, UEvoCreatureRendererComponent::FStill& Out) const
+bool UEvoPortraitSubsystem::MakeFormStill(const FEvoForm& Form, float Step, FEvoCreatureStill& Out) const
 {
 	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const AEvoPlanet* Planet = GetPlanet();
@@ -207,13 +207,13 @@ struct FEvoStillFrame
 	/** The floor under it: at its soles, or lower when the body rests on its belly and lets limbs that carry nothing hang below. */
 	FVector2D Sole = FVector2D::ZeroVector;
 
-	FEvoStillFrame(const UEvoCreatureRendererComponent::FStill& Still, const FRotationMatrix& View)
+	FEvoStillFrame(const FEvoCreatureStill& Still, const FRotationMatrix& View)
 	{
 		const FVector Right = View.GetUnitAxis(EAxis::Y), Up = View.GetUnitAxis(EAxis::Z), Back = -View.GetUnitAxis(EAxis::X);
 		auto Add = [&](const FVector& Centre, const FVector2D& Half, bool bHead) { Pieces.Add({ FVector(Centre | Right, Centre | Up, Centre | Back), Half, bHead }); };
 		// Pieces are round: the ellipsoid in their box, not its corners.
 		auto Reach = [](const FQuat& Rotation, const FVector& Radius, const FVector& Axis) { return (Rotation.UnrotateVector(Axis) * Radius).Size(); };
-		for (const UEvoCreatureRendererComponent::FStill::FMesh& From : Still.Meshes)
+		for (const FEvoCreatureStill::FMesh& From : Still.Meshes)
 		{
 			const UStaticMesh* Mesh = From.Like.IsValid() ? From.Like->GetStaticMesh().Get() : nullptr;
 			if (!Mesh) { continue; }
@@ -290,7 +290,7 @@ struct FEvoStillFrame
 float UEvoPortraitSubsystem::MeasureForm(const FEvoForm& Form) const
 {
 	const FEvoPortraitLook& Look = UEvoUIStyle::Get().Portrait;
-	UEvoCreatureRendererComponent::FStill Still;
+	FEvoCreatureStill Still;
 	if (!MakeFormStill(Form, Look.Step, Still)) { return 0.f; }
 	const FEvoStillFrame Frame(Still, FRotationMatrix((-FRotator(Look.Height, 90.f - Look.Turn, 0.f).Vector()).Rotation()));
 	double Radius = 0.;
@@ -500,7 +500,7 @@ void UEvoPortraitSubsystem::Finish(const FShoot& Done, FPortrait& Portrait)
 	const FEvoPortraitLook& Look = UEvoUIStyle::Get().Portrait;
 	const int32 Kind = KindOf(Done.Key);
 	const bool bWhole = Kind != int32(EEvoPicture::Head), bFloor = Kind >= int32(EEvoPicture::Large);
-	const UEvoCreatureRendererComponent::FStill& Still = Done.Still;
+	const FEvoCreatureStill& Still = Done.Still;
 	BuildStage();
 
 	// The animal takes its place on the stage.
@@ -532,7 +532,7 @@ void UEvoPortraitSubsystem::Finish(const FShoot& Done, FPortrait& Portrait)
 		Mesh->SetVisibility(true);
 	};
 	int32 Used = 0;
-	for (const UEvoCreatureRendererComponent::FStill::FMesh& From : Still.Meshes)
+	for (const FEvoCreatureStill::FMesh& From : Still.Meshes)
 	{
 		const UInstancedStaticMeshComponent* Like = From.Like.Get();
 		TArray<FTransform> Places;

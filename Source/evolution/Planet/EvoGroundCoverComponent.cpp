@@ -84,23 +84,12 @@ void UEvoGroundCoverComponent::BuildMeshes(const UEvoFloraSet& Flora)
 			{
 				continue;
 			}
-			UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(Planet, EEvoInstanceFamily::GroundCover, bAffectIndirectLighting);
-			Ism->SetupAttachment(Planet->GetRootComponent());
-			Ism->SetStaticMesh(Model);
-			if (Type.Material)
-			{
-				Ism->SetMaterial(0, Type.Material);
-			}
-			Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			Ism->SetGenerateOverlapEvents(false);
-			Ism->SetCanEverAffectNavigation(false);
-			Ism->SetCastShadow(Type.bCastShadow);
+			UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(*Planet, EEvoInstanceFamily::GroundCover, Model, Type.Material, 4, Type.bCastShadow, bAffectIndirectLighting);
 			// Translucent items (spray) draw after the translucent sea they stand in.
 			if (Type.Material && IsTranslucentBlendMode(Type.Material->GetBlendMode()))
 			{
 				Ism->TranslucencySortPriority = 1;
 			}
-			Ism->NumCustomDataFloats = 4;
 			Ism->RegisterComponent();
 			Meshes.AddDefaulted_GetRef().Ism = Ism;
 			MeshComponents.Add(Ism);

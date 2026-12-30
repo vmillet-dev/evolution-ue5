@@ -144,12 +144,12 @@ private:
 	const AEvoPlanet* GetPlanet() const;
 	/** Averages of what can be seen: genes read by the visual set, hue, modules. */
 	void ReadLooks(const FEvoSpecies& Species, TArray<float>& Out) const;
-	bool MakeFormStill(const FEvoForm& Form, float Step, UEvoCreatureRendererComponent::FStill& Out) const;
+	bool MakeFormStill(const FEvoForm& Form, float Step, FEvoCreatureStill& Out) const;
 	/** A picture on its way: posed on the game thread, its skin made by the other threads, then taken on a later frame. */
 	struct FShoot
 	{
 		int64 Key = INDEX_NONE;
-		UEvoCreatureRendererComponent::FStill Still;
+		FEvoCreatureStill Still;
 		TSharedRef<FEvoStillSkin> Skin = MakeShared<FEvoStillSkin>();
 		UE::Tasks::FTask Work;
 		TArray<float> Looks;

@@ -22,17 +22,25 @@ namespace EvoInstancedMeshPrivate
 		FConsoleVariableDelegate::CreateStatic(&Refresh));
 }
 
-UEvoInstancedMeshComponent* UEvoInstancedMeshComponent::Make(AActor* Planet, EEvoInstanceFamily InFamily, bool bIndirectLighting)
+UEvoInstancedMeshComponent* UEvoInstancedMeshComponent::Make(AEvoPlanet& Planet, EEvoInstanceFamily InFamily, UStaticMesh* Model, UMaterialInterface* Material, int32 NumCustomFloats, bool bInCastShadow, bool bIndirectLighting)
 {
-	UEvoInstancedMeshComponent* Mesh = NewObject<UEvoInstancedMeshComponent>(Planet, NAME_None, RF_Transient);
+	UEvoInstancedMeshComponent* Mesh = NewObject<UEvoInstancedMeshComponent>(&Planet, NAME_None, RF_Transient);
 	Mesh->Family = InFamily;
 	Mesh->bWantsIndirectLighting = bIndirectLighting;
 	// Spread over the planet anyway (CalcBounds).
-	if (const AEvoPlanet* Owner = Cast<AEvoPlanet>(Planet))
-	{
-		Mesh->PlanetBounds = 1.3f * Owner->PlanetRadius;
-	}
+	Mesh->PlanetBounds = 1.3f * Planet.PlanetRadius;
 	Mesh->ApplyIndirectLighting();
+	Mesh->SetupAttachment(Planet.GetRootComponent());
+	Mesh->SetStaticMesh(Model);
+	if (Material)
+	{
+		Mesh->SetMaterial(0, Material);
+	}
+	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Mesh->SetGenerateOverlapEvents(false);
+	Mesh->SetCanEverAffectNavigation(false);
+	Mesh->SetCastShadow(bInCastShadow);
+	Mesh->NumCustomDataFloats = NumCustomFloats;
 	return Mesh;
 }
 

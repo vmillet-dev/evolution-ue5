@@ -59,6 +59,7 @@ FEvoTestGame::~FEvoTestGame()
 	}
 	World->BeginTearingDown();
 	World->EndPlay(EEndPlayReason::Quit);
+	GFrameCounter = FirstFrame;
 	Game->Shutdown();
 	GEngine->DestroyWorldContext(World);
 	World->DestroyWorld(false);
@@ -107,6 +108,8 @@ void FEvoTestGame::Frame(float Seconds)
 {
 	World->Tick(LEVELTICK_All, Seconds);
 	Planets().Tick(Seconds);
+	// An actor or a component ticks once per frame of the engine: the next call is another one (as FTestWorldWrapper does).
+	++GFrameCounter;
 }
 
 UEvoInputSettings& FEvoTestGame::AddPlayer()

@@ -119,18 +119,7 @@ void UEvoCellParticlesComponent::Build()
 		{
 			continue;
 		}
-		UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(Planet, EEvoInstanceFamily::Particles, false);
-		Ism->SetupAttachment(Planet->GetRootComponent());
-		Ism->SetStaticMesh(Def.Mesh);
-		if (Def.Material)
-		{
-			Ism->SetMaterial(0, Def.Material);
-		}
-		Ism->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Ism->SetGenerateOverlapEvents(false);
-		Ism->SetCanEverAffectNavigation(false);
-		Ism->SetCastShadow(false);
-		Ism->NumCustomDataFloats = 4;
+		UInstancedStaticMeshComponent* Ism = UEvoInstancedMeshComponent::Make(*Planet, EEvoInstanceFamily::Particles, Def.Mesh, Def.Material, 4, false, false);
 		Ism->RegisterComponent();
 
 		// A fixed pool of instances: the budget never grows with the planet.
