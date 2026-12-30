@@ -15,7 +15,7 @@ jeu étire et pose. Blender sert à faire ces pièces et la marche ; tout le res
 | `Tools/Art/Blender/creature_pieces.py` | Modélise les pièces par défaut et reconstruit `creatures.blend` (à ne relancer que pour repartir de zéro). |
 | `Tools/Art/Blender/creature_export.py` | Exporte les pièces et la marche pour Unreal. |
 | `Tools/Art/Creatures/` | Fichiers d'échange, versionnés : `Meshes/*.obj`, `Gaits/*.json`, `manifest.json`. |
-| `Content/Art/DA_CreatureArt` | Bouton **Import From Blender** ; jamais supprimé par le générateur de contenu. |
+| `Content/Art/DA_CreatureArt` | Bouton **Import From Blender**. |
 | `Content/Meshes/Creatures/SM_*` | Les pièces importées. |
 | `Content/Data/Creatures/DA_Visuals_*` | Les apparences qui les utilisent : section *Skeleton* (pièces, proportions, allure) et liste *Parts* (organes). |
 | `Content/Materials/M_CreatureSkin` | Le matériau de la peau. |
@@ -109,7 +109,7 @@ retirer la pièce de la collection `Export`.
   de visibilité ou module), puis créer l'objet Blender avec `evo_slot` = `Part:<nom>`.
 - **Recaler les organes sur une nouvelle tête** : dans `DA_Visuals_*`, *Parts*, ajuster `Offset` (en demi-tailles de
   la boîte de la tête : X avant, Y côté, Z haut) et `Size` des yeux, oreilles, cornes, antennes. Les valeurs par défaut
-  sont posées sur les têtes fournies (`PlaceOnHead` dans `EvoGameplayDataBuilder.cpp`).
+  sont calées sur les têtes fournies.
 - **Une nouvelle apparence** (un nouvel archétype) : créer `DA_Visuals_<Nom>` (dupliquer une apparence existante),
   puis ajouter `<Nom>` dans `evo_visuals` des pièces qui la concernent.
 

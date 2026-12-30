@@ -2,7 +2,7 @@
 
 Les tests du jeu sont des tests d’Unreal. Ils se trouvent, se lancent et s’expliquent dans l’éditeur, sans script ni terminal.
 
-[Lancer](#lancer) · [Que lancer](#choisir) · [Lire un échec](#echec) · [Ajouter un test](#creer) · [Témoins](#format) · [Expériences](#experiences) · [Mesures](#mesures) · [Sans l’éditeur](#ligne)
+[Lancer](#lancer) · [Que lancer](#choisir) · [Avant de livrer](#livrer) · [Lire un échec](#echec) · [Ajouter un test](#creer) · [Témoins](#format) · [Expériences](#experiences) · [Mesures](#mesures) · [Sans l’éditeur](#ligne)
 
 <a id="lancer"></a>
 
@@ -49,10 +49,24 @@ qu’un test y a touché.
 | Un écran | `Interface` |
 | Un Widget Blueprint, ses rangées, sa classe | `Interface.Gabarits` (secondes), puis `Interface.MiseEnPage` |
 | Le corps, la pose, l’animation | `Genetique`, `Creatures`, `Regression.Corps` |
-| Avant de livrer | Le groupe **Evolution** entier, puis les tests longs |
 
 Les tests longs n’apparaissent que si le menu des filtres est sur **All Tests** ou **Stress Tests** : les 30 parties témoins
 (`Evolution.Regression.Parties`, 2 min), l’écologie et les barrières (`Evolution.Simulation`, 40 s), les [expériences](#experiences).
+
+<a id="livrer"></a>
+
+## Avant de livrer
+
+Sur la révision livrée, dans cet ordre. Un échec se corrige, puis la liste reprend.
+
+1. `.\Tools\Build.ps1 -Strict` : l’éditeur et le jeu, chaque fichier seul. Un en-tête oublié et une fonction qui ne s’assemble que par
+   chance s’y voient. Recompiler ensuite avec `.\Tools\Build.ps1`.
+2. **Validate Assets in Folder** sur `Content`, ou `-run=DataValidation`, puis `-run=CompileAllBlueprints -ProjectOnly`. Seuls les brouillons des
+   chartes donnent des avertissements.
+3. Le groupe **Evolution** entier, écrans compris, puis les tests longs. Un nombre de tests qui change s’explique.
+4. Un paquet Development et un paquet Shipping ([comment](../README.md#lancer)). Jouer le second dans un espace vide : créer une planète, agir,
+   fermer, reprendre, changer de langue.
+5. Si le pas ou l’affichage a changé, [comparer les performances](PERFORMANCES.md#mesurer) en alternance.
 
 <a id="echec"></a>
 
@@ -163,17 +177,19 @@ virgule dans les noms des mesures.
 
 ## Sans l’éditeur
 
-Pour une machine d’intégration, la même suite et le même rapport, sans fenêtre :
+La même suite et le même rapport, sans fenêtre. `-UserDir` donne au programme un espace à lui dès le démarrage, réglages de l’éditeur
+compris : le vider avant chaque lancement.
 
 ```powershell
-& "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\evolution.uproject" -ExecCmds="Automation RunTests Group:Evolution;Quit" -ReportExportPath="$PWD\Saved\Automation\Rapport" -TestExit="Automation Test Queue Empty" -unattended -nullrhi -nosplash
+$espace = Join-Path $env:TEMP "evolution-essai"; Remove-Item $espace -Recurse -Force -ErrorAction SilentlyContinue
+& "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\evolution.uproject" -UserDir="$espace" -ExecCmds="Automation RunTests Group:Evolution;Quit" -ReportExportPath="$PWD\Saved\Automation\Rapport" -TestExit="Automation Test Queue Empty" -unattended -nullrhi -nosplash
 ```
 
 `Saved/Automation/Rapport/index.html` se lit dans un navigateur. Avec `-nullrhi`, les tests à l’écran sont laissés de côté. Pour les jouer,
 remplacer cette option par `-RenderOffscreen` : aucune fenêtre ne s’ouvre, et ils ne voient ni votre souris ni votre clavier. Pour les tests longs, écrire `Automation SetFilter All;RunTests Evolution.Regression;Quit`.
 
-`Evolution.Performances.Images` mesure le jeu, pas l’éditeur, et y joue une vraie partie. `-UserDir` lui donne un espace à lui dès le
-démarrage. Sans cette option, ou si le dossier contient déjà une partie, le test échoue avant de jouer :
+`Evolution.Performances.Images` mesure le jeu, pas l’éditeur, et y joue une vraie partie. Sans `-UserDir`, ou si le dossier contient déjà
+une partie, le test échoue avant de jouer :
 
 ```powershell
 $espace = Join-Path $env:TEMP "evolution-mesure"; Remove-Item $espace -Recurse -Force -ErrorAction SilentlyContinue

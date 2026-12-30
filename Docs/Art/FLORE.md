@@ -5,15 +5,15 @@ placement, mais aucun maillage ni réglage n'y est écrit en dur.
 
 | Où | Rôle | Qui le lit |
 |---|---|---|
-| `Content/Art/DA_FloraRecipes` | Recettes des modèles 3D : générateur, style, graines (une graine = une variante), détail, LOD | Générateur de contenu (éditeur uniquement, jamais dans le jeu) |
+| `Content/Art/DA_FloraRecipes` | Recettes des modèles 3D : générateur, style, graines (une graine = une variante), détail, LOD | Son bouton **Generate Meshes** (éditeur uniquement, jamais dans le jeu) |
 | `Content/Meshes/SM_*` | Les modèles générés : `SM_TreePine`, `SM_TreePine_1`, `SM_TreePine_2`... | `DA_Flora` |
 | `Content/Data/DA_Flora` | Ce que le jeu affiche : types de plantes, variantes, tailles, densités, biomes, tapis de sol | `UEvoVegetationComponent`, `UEvoGroundCoverComponent` (sur `BP_Planet`) |
 | `M_Vegetation`, `M_Grass`, `M_Terrain`, `M_Water`, `M_Spray` | Couleurs, vent, détail du sol de près, eau et vagues, embruns | Instances de matériaux ou valeurs par défaut |
 
 ## 1. Modèles 3D générés dans Unreal
 
-Les arbres, plantes, plantes à nourriture, rochers, nuages et embruns sont générés par le commandlet de contenu avec le code Geometry Processing
-d'Unreal (`Source/evolutionEditor/Private/EvoFloraGenerator.cpp`). Aucun outil externe n'est nécessaire. Le générateur
+Les arbres, plantes, plantes à nourriture, rochers, nuages et embruns sont générés par le bouton **Generate Meshes** de `DA_FloraRecipes`, avec le
+code Geometry Processing d'Unreal (`Source/evolutionEditor/Private/EvoFloraGenerator.cpp`). Aucun outil externe n'est nécessaire. Le générateur
 assemble :
 
 - des tubes : troncs, branches, tiges, colonnes de cactus ;

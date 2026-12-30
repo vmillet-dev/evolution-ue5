@@ -1,8 +1,10 @@
 # Se repérer dans le code
 
 Le module [evolution](../Source/evolution) fait tourner le jeu. Ses dépendances sont dans
-[evolution.Build.cs](../Source/evolution/evolution.Build.cs). Le module [evolutionEditor](../Source/evolutionEditor)
-construit le [contenu](CONTENU.md). Les répertoires ci-dessous sont relatifs à `Source/evolution`.
+[evolution.Build.cs](../Source/evolution/evolution.Build.cs), publiques pour ce que ses en-têtes demandent, privées pour le reste.
+Le module [evolutionEditor](../Source/evolutionEditor) réunit ce qui n’existe que dans l’éditeur : fabrication des modèles,
+[contrôle du contenu](CONTENU.md#controler), tests des écrans. Le jeu ne dépend jamais de lui.
+Les répertoires ci-dessous sont relatifs à `Source/evolution`.
 
 <a id="dossiers"></a>
 
@@ -81,8 +83,7 @@ Pour les limites de budget et les mesures, lire [PERFORMANCES.md](PERFORMANCES.m
   `EvaluateEnvironment` calcule les effets d’une case. `EvaluatePerformance` ajoute l’alimentation et le bilan énergétique.
   `EvoBodyGraph` porte la structure.
   `IsViable` distingue un échec du développement d’un décès dans la population. Vérifier la cohérence des coûts, avantages et descriptions.
-- Les mises à niveau passent par `UEvoSimulationConfig::UpgradeRules`, `UEvoResearchTree::Upgrade` et `EvoCharterDefaults`.
-  Préserver la provenance des paires et l’historique des lignées. Le calcul des niches tient compte des couches accessibles.
+- Préserver la provenance des paires et l’historique des lignées. Le calcul des niches tient compte des couches accessibles.
 - Voir [le corps et le mouvement](PLANS_DU_CORPS.md), [le milieu et la perception](MONDE.md)
   et [le protocole de comparaison](TESTS.md#experiences).
 
