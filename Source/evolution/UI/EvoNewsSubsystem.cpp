@@ -357,6 +357,17 @@ FEvoNews UEvoNewsSubsystem::WriteRefusal(const FText& Why)
 	return Out;
 }
 
+FEvoNews UEvoNewsSubsystem::WriteInterruption(const FDateTime& KeptAt)
+{
+	FEvoNews Out;
+	Out.Title = LOCTEXT("EndMissing", "The end of your last game is missing");
+	Out.Line = FText::Format(LOCTEXT("EndMissingWhy", "The game closed before your planet could be saved. It is as it was {0}."), EvoTell::AgoFrom(KeptAt));
+	Out.Sign = TEXT("Lock");
+	Out.bDanger = true;
+	Out.Topic = EntryTopics | int64(GetTypeHash(FString(TEXT("Interruption"))));
+	return Out;
+}
+
 // ------------------------------------------------------------------------------------------------
 // The screen
 

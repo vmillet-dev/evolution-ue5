@@ -73,15 +73,20 @@ et n’envoyer que les changements. Les effets visuels lisent les actions de la 
 
 - `UEvoSaveSubsystem` capture et restaure `FEvoSimulationSnapshot`. La version écrite est `FEvoSimulationSnapshot::CurrentVersion`.
   Les références de gènes, modules, aliments et archétypes doivent survivre à un changement d’ordre. Examiner aussi les génomes archivés.
-- `UEvoPlanetSubsystem::Keep` prend une copie sur le fil du jeu. `EvoStore` écrit un fichier distinct par moment.
-  La liste existe en deux exemplaires. Conserver le dernier état valide en cas de panne. Les anciens emplacements servent à l’import.
+- `UEvoPlanetSubsystem` garde ce qui a besoin d’Unreal : les mondes en route, le fil qui touche au disque, les réponses au joueur. Le reste se
+  lit et se teste à part : `FEvoPlanetCatalogue` (la liste, et ce que les dossiers contiennent vraiment), `EvoMomentFile` (le fichier d’un moment),
+  `EvoRetention` (qui reste, qui part), `FEvoLandmarks` (les repères d’une histoire), `EvoFormerSlots` (les anciennes versions),
+  `EvoFaceMaker` (l’aperçu : caméra, globe, portraits).
+- `Keep` prend une copie sur le fil du jeu. `EvoStore` écrit un fichier distinct par moment, le relit, puis seulement lui donne son nom.
+  La liste existe en deux exemplaires. Une panne laisse toujours le dernier moment entier.
+- La liste note la planète jouée tant que sa fin n’est pas gardée. Une fermeture que le disque refuse, ou un arrêt brutal, se sait donc au
+  lancement suivant : la planète revient à son dernier moment, et une carte le dit.
 - Une planète garde au plus huit moments, dont trois automatiques qui tournent. Les plus légers partent d’abord, jamais le dernier
   ni le monde « d’avant » une transformation. Tant que le temps est arrêté ou que plus rien ne vit, le monde gardé de nouveau remplace
   le précédent, jamais un jour plus ancien. Disque plein : les plus anciens moments automatiques laissent leur place si cela suffit,
   sinon aucun ne part et une carte le dit. Une planète supprimée reste trente jours dans la corbeille.
 - `UEvoPlanetPreview` produit les aperçus. `AEvoMenuGameMode` pilote le décor du menu.
   Un décor ne doit ni progresser, ni écrire des records, ni remplacer une sauvegarde. Séparer les records de défis des parties libres.
-- `UEvoSaveSubsystem::SaveBefore` garde l’état précédent. `StartSwap` et `FinishSwap` encadrent l’échange.
 - `FEvoProfile` donne leur place à toutes les données gardées. Le joueur n’a pas de nom ; un [test](TESTS.md#creer) reçoit un profil à lui
   (`FEvoTestProfile`), options et touches comprises, effacé à la fin.
 

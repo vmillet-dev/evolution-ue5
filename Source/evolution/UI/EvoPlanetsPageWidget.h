@@ -85,7 +85,7 @@ class EVOLUTION_API UEvoPlanetsPageWidget : public UEvoPageWidget
 
 public:
 	static constexpr int32 MaxTiles = 4;
-	/** The first day, every moment kept (UEvoPlanetSubsystem::MaxMoments), now. */
+	/** The first day, every moment kept (EvoRetention::MaxMoments), now. */
 	static constexpr int32 MaxMarks = 10;
 
 	/** Its way back: "Menu", "Pause". */

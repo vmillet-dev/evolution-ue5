@@ -10,6 +10,7 @@
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoNewsSubsystem.h"
 
 BEGIN_DEFINE_SPEC(FEvoScreenPathSpec, "Evolution.Interface.Parcours", EvoScreen::Flags)
 	TUniquePtr<FEvoScreen> Screen;
@@ -66,6 +67,28 @@ void FEvoScreenPathSpec::Define()
 		TestTrue(TEXT("Animaux retrouvés"), FMath::Abs(FEvoScreen::InGame([]() { return FEvoScreen::GetSimulation()->GetTotalPopulation(); }) - Animals) <= 0.1f * Animals);
 	});
 
+	It(TEXT("La fenêtre fermée quand le disque refuse : la dernière copie revient au lancement suivant, et une carte dit ce qui manque"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		// The game says in its log too that nobody could be told.
+		AddExpectedError(TEXT("could not be kept as it was left"), EAutomationExpectedErrorFlags::Contains, 1);
+		AddExpectedMessage(TEXT("records could not be written"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
+		if (!S.OpenPlanet()) { return; }
+		S.InGame([]() { FEvoScreen::GetSimulation()->RunFor(90.f); });
+		const float Kept = GetTime();
+		if (!TestTrue(TEXT("La sauvegarde automatique réussit"), S.InGame([]() { return UEvoPlanetSubsystem::Get(FEvoScreen::GetWorld())->KeepNow(FEvoScreen::GetWorld(), EEvoMomentKind::Auto); }))) { return; }
+		S.InGame([]()
+		{
+			FEvoScreen::GetSimulation()->RunFor(300.f);
+			EvoStore::Fault = [](EEvoDiskStep, const FString&, int64) { return EEvoDiskFault::Refuse; };
+		});
+		S.Quit();
+		S.InGame([]() { EvoStore::Fault = nullptr; });
+		if (!S.OpenMenu() || !S.Click(TEXT("WBP_MainMenu/ResumeButton")) || !S.ExpectPlanet()) { return; }
+		ExpectSameTime(Kept);
+		S.Expect(TEXT("Une carte dit que la fin de la partie manque"), []() { return UEvoNewsSubsystem::Get(FEvoScreen::GetWorld())->GetTold(EEvoNewsSize::Medium) > 0 && FEvoScreen::Says(TEXT("WBP_HUD"), UEvoNewsSubsystem::WriteInterruption(FDateTime::UtcNow()).Title.ToString()); });
+	});
+
 	It(TEXT("Au clavier seul, sans jamais toucher la souris"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 	{
 		FEvoScreen& S = *Screen;
@@ -115,7 +138,11 @@ void FEvoScreenPathSpec::Define()
 		S.ExpectHidden(TEXT("WBP_OptionsPage"));
 	});
 
-	AfterEach(EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]() { Screen.Reset(); });
+	AfterEach(EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen::InGame([]() { EvoStore::Fault = nullptr; });
+		Screen.Reset();
+	});
 }
 
 BEGIN_DEFINE_SPEC(FEvoScreenPauseSpec, "Evolution.Interface.Pause", EvoScreen::Flags)
@@ -186,6 +213,7 @@ void FEvoScreenPauseSpec::Define()
 	{
 		FEvoScreen& S = *Screen;
 		if (!S.OpenPlanet(64352, 2.f)) { return; }
+		AddExpectedMessage(TEXT("records could not be written"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
 		S.InGame([]() { EvoStore::Fault = [](EEvoDiskStep, const FString&, int64) { return EEvoDiskFault::Refuse; }; });
 		S.Press(EKeys::Escape);
 		S.Click(TEXT("WBP_PauseMenu/SaveButton"));

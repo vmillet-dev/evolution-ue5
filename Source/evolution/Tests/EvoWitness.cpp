@@ -14,26 +14,26 @@
 namespace
 {
 	/** A column of numbers, and what a message calls it. */
-	struct FColumn
+	struct FWitnessColumn
 	{
 		const TCHAR* Name;
 		const TCHAR* Words;
 		int32 EvoWitness::FGameNumbers::* Value;
 	};
-	const FColumn Columns[] = {
+	const FWitnessColumn WitnessColumns[] = {
 		{ TEXT("population"), TEXT("Animaux"), &EvoWitness::FGameNumbers::Population },
 		{ TEXT("living_species"), TEXT("Espèces vivantes"), &EvoWitness::FGameNumbers::LivingSpecies },
 		{ TEXT("species_total"), TEXT("Espèces depuis le début"), &EvoWitness::FGameNumbers::Species },
 		{ TEXT("speciations"), TEXT("Séparations"), &EvoWitness::FGameNumbers::Speciations },
 		{ TEXT("extinctions"), TEXT("Extinctions"), &EvoWitness::FGameNumbers::Extinctions },
 		{ TEXT("max_generation"), TEXT("Générations"), &EvoWitness::FGameNumbers::Generations } };
-	const TCHAR* const SeedColumn = TEXT("seed");
-	const TCHAR* const MinutesColumn = TEXT("minutes");
-	const TCHAR* const HunterColumn = TEXT("predator_minute");
-	const TCHAR* const ChecksumColumn = TEXT("checksum");
+	const TCHAR* const WitnessSeed = TEXT("seed");
+	const TCHAR* const WitnessMinutes = TEXT("minutes");
+	const TCHAR* const WitnessHunters = TEXT("predator_minute");
+	const TCHAR* const WitnessChecksum = TEXT("checksum");
 
 	/** A whole number that is not negative, and nothing else. */
-	bool ReadCount(const FString& Text, int32& Out)
+	bool ReadWitnessCount(const FString& Text, int32& Out)
 	{
 		int32 Digits = 0;
 		for (const TCHAR One : Text)
@@ -48,7 +48,7 @@ namespace
 	}
 
 	/** Eight hexadecimal digits: one less, and the file was cut. */
-	bool ReadChecksum(const FString& Text, uint32& Out)
+	bool ReadWitnessChecksum(const FString& Text, uint32& Out)
 	{
 		if (Text.Len() != 8)
 		{
@@ -111,7 +111,7 @@ EvoWitness::FGameNumbers EvoWitness::FGameNumbers::Read(const UEvoSimulation& Si
 TArray<FString> EvoWitness::FGameNumbers::FindDifferences(const FGameNumbers& Reference) const
 {
 	TArray<FString> Out;
-	for (const FColumn& Column : Columns)
+	for (const FWitnessColumn& Column : WitnessColumns)
 	{
 		if (this->*Column.Value != Reference.*Column.Value)
 		{
@@ -162,8 +162,8 @@ TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadBench(const FString& Folde
 	{
 		Header.Add(FString(Cell).TrimStartAndEnd());
 	}
-	TArray<const TCHAR*> Needed = { SeedColumn, MinutesColumn, HunterColumn, ChecksumColumn };
-	for (const FColumn& Column : Columns)
+	TArray<const TCHAR*> Needed = { WitnessSeed, WitnessMinutes, WitnessHunters, WitnessChecksum };
+	for (const FWitnessColumn& Column : WitnessColumns)
 	{
 		Needed.Add(Column.Name);
 	}
@@ -192,13 +192,13 @@ TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadBench(const FString& Folde
 		auto Count = [&](const TCHAR* Name)
 		{
 			int32 Value = 0;
-			if (!ReadCount(Cell(Name), Value))
+			if (!ReadWitnessCount(Cell(Name), Value))
 			{
 				Fault(FString::Printf(TEXT("ligne %d, %s : « %s » n'est pas un nombre"), Row + 1, Name, *Cell(Name)));
 			}
 			return Value;
 		};
-		const int32 Seed = Count(SeedColumn);
+		const int32 Seed = Count(WitnessSeed);
 		if (!IsDeclaredSeed(Seed))
 		{
 			Fault(FString::Printf(TEXT("la graine %d n'est pas attendue"), Seed));
@@ -207,18 +207,18 @@ TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadBench(const FString& Folde
 		{
 			Fault(FString::Printf(TEXT("la graine %d y est deux fois"), Seed));
 		}
-		if (Count(MinutesColumn) != Bench.Minutes || Count(HunterColumn) != Bench.HunterMinute)
+		if (Count(WitnessMinutes) != Bench.Minutes || Count(WitnessHunters) != Bench.HunterMinute)
 		{
 			Fault(FString::Printf(TEXT("la graine %d n'a pas joué %d minutes avec des chasseurs à la minute %d"), Seed, Bench.Minutes, Bench.HunterMinute));
 		}
 		FGameNumbers& Game = Out.Add(Seed);
-		for (const FColumn& Column : Columns)
+		for (const FWitnessColumn& Column : WitnessColumns)
 		{
 			Game.*Column.Value = Count(Column.Name);
 		}
-		if (!ReadChecksum(Cell(ChecksumColumn), Game.Checksum))
+		if (!ReadWitnessChecksum(Cell(WitnessChecksum), Game.Checksum))
 		{
-			Fault(FString::Printf(TEXT("la somme de contrôle de la graine %d, « %s », n'a pas huit chiffres"), Seed, *Cell(ChecksumColumn)));
+			Fault(FString::Printf(TEXT("la somme de contrôle de la graine %d, « %s », n'a pas huit chiffres"), Seed, *Cell(WitnessChecksum)));
 		}
 		if (Game.LivingSpecies > Game.Species || Game.Extinctions > Game.Species || Game.Speciations >= FMath::Max(Game.Species, 1))
 		{
@@ -287,17 +287,17 @@ EvoWitness::FRecord::EResult EvoWitness::FRecord::WriteOnceWhole(FString& OutTex
 	const FString Folder = MakeSessionFolder(Root);
 	for (const FBench& Bench : Benches)
 	{
-		FString Text = FString::Join(TArray<FString>{ SeedColumn, MinutesColumn, HunterColumn }, TEXT(","));
-		for (const FColumn& Column : Columns)
+		FString Text = FString::Join(TArray<FString>{ WitnessSeed, WitnessMinutes, WitnessHunters }, TEXT(","));
+		for (const FWitnessColumn& Column : WitnessColumns)
 		{
 			Text += FString(TEXT(",")) + Column.Name;
 		}
-		Text += FString(TEXT(",")) + ChecksumColumn + TEXT("\n");
+		Text += FString(TEXT(",")) + WitnessChecksum + TEXT("\n");
 		for (int32 Index = 0; Index < SeedsPerBench; ++Index)
 		{
 			const FGameNumbers& Game = Lines.FindChecked(MakeKey(Bench, GetSeed(Index)));
 			Text += FString::Printf(TEXT("%d,%d,%d"), GetSeed(Index), Bench.Minutes, Bench.HunterMinute);
-			for (const FColumn& Column : Columns)
+			for (const FWitnessColumn& Column : WitnessColumns)
 			{
 				Text += FString::Printf(TEXT(",%d"), Game.*Column.Value);
 			}

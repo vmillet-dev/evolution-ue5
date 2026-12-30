@@ -122,7 +122,11 @@ void AEvoGameMode::EndPlay(const EEndPlayReason::Type Reason)
 	{
 		const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 		const bool bLived = Planets->GetCurrent() || Planets->GetSinceKept() > 60. || (Simulation && Simulation->GetSimTime() > 60.f);
-		if (bLived) { Planets->KeepNow(this, EEvoMomentKind::Left); }
+		if (bLived && !Planets->KeepNow(this, EEvoMomentKind::Left))
+		{
+			// Nobody can be told any more. Its last whole moment stays, and the next launch says what is missing (UEvoPlanetSubsystem::TakeInterruption).
+			UE_LOG(LogEvolution, Error, TEXT("The planet could not be kept as it was left: %s"), *Planets->GetRefusal().ToString());
+		}
 	}
 	Super::EndPlay(Reason);
 }
@@ -136,9 +140,21 @@ void AEvoGameMode::Tick(float DeltaSeconds)
 		return;
 	}
 
-	// The disk no longer takes what keeps itself: nobody asked, so it must be said.
 	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
-	if (Planets && Planets->TakeWarning()) { if (UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(this)) { News->Tell(UEvoNewsSubsystem::WriteRefusal(Planets->GetRefusal())); } }
+	UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(this);
+	if (Planets && News)
+	{
+		if (Planets->TakeWarning())
+		{
+			// The disk no longer takes what keeps itself: nobody asked, so it must be said.
+			News->Tell(UEvoNewsSubsystem::WriteRefusal(Planets->GetRefusal()));
+		}
+		const FEvoPlanetEntry* Planet = Planets->GetCurrent();
+		if (Planet && Planet->GetNewest() && Planets->TakeInterruption())
+		{
+			News->Tell(UEvoNewsSubsystem::WriteInterruption(Planet->GetNewest()->SavedAt));
+		}
+	}
 
 	const float Interval = UEvoOptions::GetKeepSeconds(UEvoProjectSettings::Get().AutoSaveInterval);
 	if (!bAutoSave || Interval <= 0.f)

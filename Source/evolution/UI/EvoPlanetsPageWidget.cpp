@@ -82,7 +82,7 @@ void UEvoPlanetTileWidget::Refresh()
 		bDressedChosen = bChosen;
 		NameText->SetFont(bChosen ? Style.MakeReadingFont(32.f, EEvoFontWeight::Medium) : Style.MakeReadingFont(26.f));
 	}
-	SetText(LineText, Entry->IsTrashed() ? FText::Format(LOCTEXT("Leaves", "leaves in {0} {0}|plural(one=day,other=days)"), FMath::Max(1, UEvoPlanetSubsystem::TrashDays - FMath::FloorToInt32((FDateTime::UtcNow() - Entry->TrashedAt).GetTotalDays())))
+	SetText(LineText, Entry->IsTrashed() ? FText::Format(LOCTEXT("Leaves", "leaves in {0} {0}|plural(one=day,other=days)"), FMath::Max(1, EvoRetention::TrashDays - FMath::FloorToInt32((FDateTime::UtcNow() - Entry->TrashedAt).GetTotalDays())))
 		: UEvoPlanetsPageWidget::AgeOf(*Entry));
 	SetShown(NamePart, !bNaming);
 	NameBox->SetVisibility(bNaming ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
@@ -323,7 +323,7 @@ void UEvoPlanetsPageWidget::Refresh()
 	if (bAsking)
 	{
 		SetText(QuestionTitle, FText::Format(LOCTEXT("DeleteTitle", "Take {0} away?"), NameOf(*Planets, *Entry)));
-		SetText(QuestionText, FText::Format(LOCTEXT("DeleteText", "It stays for {0} days under “Taken away”, on this page, where it can be put back."), UEvoPlanetSubsystem::TrashDays));
+		SetText(QuestionText, FText::Format(LOCTEXT("DeleteText", "It stays for {0} days under “Taken away”, on this page, where it can be put back."), EvoRetention::TrashDays));
 	}
 }
 

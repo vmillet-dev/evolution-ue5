@@ -96,7 +96,7 @@ void FEvoPlanetsSpec::Define()
 		TestTrue(TEXT("Elle revient entière"), Game->Planets().Restore(Id) && Load(Id, Number) == Good);
 
 		Game->Planets().Trash(Id);
-		const_cast<FEvoPlanetEntry*>(Kept())->TrashedAt = FDateTime::UtcNow() - FTimespan::FromDays(UEvoPlanetSubsystem::TrashDays + 1);
+		const_cast<FEvoPlanetEntry*>(Kept())->TrashedAt = FDateTime::UtcNow() - FTimespan::FromDays(EvoRetention::TrashDays + 1);
 		Game->Planets().NamePlanet(Copy, TEXT("Toujours là"));
 		const FString Path = Game->Planets().GetPath(Id, Number);
 		Reopen();
@@ -118,7 +118,7 @@ void FEvoPlanetsSpec::Define()
 			int32 Turning = 0;
 			for (const FEvoMomentCard& M : Kept()->Moments) { Turning += M.Weight <= 1; }
 			TestTrue(FString::Printf(TEXT("Après %d : %d moments, dont %d qui tournent"), I + 1, Kept()->Moments.Num(), Turning),
-				Kept()->Moments.Num() <= UEvoPlanetSubsystem::MaxMoments && Turning <= UEvoPlanetSubsystem::MaxTurning && Kept()->GetNewest()->Kind == Kind);
+				Kept()->Moments.Num() <= EvoRetention::MaxMoments && Turning <= EvoRetention::MaxTurning && Kept()->GetNewest()->Kind == Kind);
 			TestTrue(TEXT("Le dernier monde d'avant un changement est là"), LastBefore == 0 || (Kept()->GetBefore() && Kept()->GetBefore()->Number == LastBefore));
 		}
 		TestGreaterEqual(TEXT("Moments demandés par le joueur encore là"), Kept()->Moments.FilterByPredicate([](const FEvoMomentCard& M) { return M.Kind == EEvoMomentKind::Kept; }).Num(), 4);

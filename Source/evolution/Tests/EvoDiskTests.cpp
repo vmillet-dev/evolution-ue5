@@ -4,10 +4,14 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Core/EvoProfile.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Save/EvoMomentFile.h"
+#include "Save/EvoPack.h"
+#include "Save/EvoPlanetFace.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
@@ -23,6 +27,13 @@ BEGIN_DEFINE_SPEC(FEvoDiskSpec, "Evolution.Sauvegardes.Disque", EvoTest::Quick)
 
 	UEvoSimulation& Sim() const { return Game->Simulation(); }
 	UEvoPlanetSubsystem& Planets() const { return Game->Planets(); }
+	/** The game stops there, whatever it had not written, and starts again on a disk that writes. */
+	void Launch()
+	{
+		Game.Reset();
+		Mend();
+		Game = MakeUnique<FEvoTestGame>();
+	}
 	bool Keep(EEvoMomentKind Kind = EEvoMomentKind::Auto) { return Planets().KeepNow(Game->GetWorld(), Kind); }
 	const FEvoMomentCard& GetNewest() const { return *Planets().Find(Id)->GetNewest(); }
 
@@ -74,6 +85,7 @@ void FEvoDiskSpec::Define()
 		Id = TestTrue(TEXT("Le premier moment est gardé"), Keep(EEvoMomentKind::Kept)) ? Planets().GetCurrent()->Id : 0;
 		// The list is refused on purpose here and there: the game says so in its log too.
 		AddExpectedMessage(TEXT("the list could not be written"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
+		AddExpectedMessage(TEXT("records could not be written"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
 	});
 
 	Describe(TEXT("Le jeu meurt pendant qu'il garde un moment"), [this]()
@@ -173,8 +185,91 @@ void FEvoDiskSpec::Define()
 		});
 	});
 
+	Describe(TEXT("La fin d'une partie"), [this]()
+	{
+		It(TEXT("refusée par le disque à la fermeture, juste après une sauvegarde réussie, laisse la dernière copie et se sait au lancement suivant"), [this]()
+		{
+			Sim().RunFor(10.f);
+			TestTrue(TEXT("La sauvegarde automatique réussit"), Keep(EEvoMomentKind::Auto));
+			const uint32 Good = Sim().ComputeStateChecksum();
+			const int32 Last = GetNewest().Number;
+			Sim().RunFor(60.f);
+			Break(EEvoDiskStep::Write, EEvoDiskFault::Refuse);
+			TestFalse(TEXT("La planète est gardée telle qu'on la quitte"), Keep(EEvoMomentKind::Left));
+			Launch();
+			TestEqual(TEXT("Dernier moment de la liste"), GetNewest().Number, Last);
+			TestEqual(TEXT("Monde de ce moment"), Load(Id, Last), Good);
+			Planets().Resume(Game->GetWorld(), Id, Last);
+			TestTrue(TEXT("La fin manquante est dite"), Planets().TakeInterruption());
+			TestFalse(TEXT("Elle est dite deux fois"), Planets().TakeInterruption());
+
+			TestTrue(TEXT("Cette fois la planète est gardée telle qu'on la quitte"), Keep(EEvoMomentKind::Left));
+			Launch();
+			Planets().Resume(Game->GetWorld(), Id, GetNewest().Number);
+			TestFalse(TEXT("Une partie bien fermée laisse croire qu'il en manque la fin"), Planets().TakeInterruption());
+		});
+
+		It(TEXT("perdue dans un arrêt brutal se sait aussi, sauf si le joueur revient exprès à un jour plus ancien"), [this]()
+		{
+			const int32 First = GetNewest().Number;
+			Sim().RunFor(10.f);
+			TestTrue(TEXT("La sauvegarde automatique réussit"), Keep(EEvoMomentKind::Auto));
+			Sim().RunFor(60.f);
+			Launch();
+			Planets().Resume(Game->GetWorld(), Id, First);
+			TestFalse(TEXT("Un jour plus ancien, choisi, est annoncé comme une perte"), Planets().TakeInterruption());
+			Launch();
+			Planets().Resume(Game->GetWorld(), Id, GetNewest().Number);
+			TestTrue(TEXT("La fin manquante est dite"), Planets().TakeInterruption());
+		});
+	});
+
 	Describe(TEXT("Un fichier"), [this]()
 	{
+		It(TEXT("rend le monde, la carte et l'aperçu qu'on lui a donnés, et chaque octet compte"), [this]()
+		{
+			const FString Root = FEvoProfile::GetFolder(TEXT("Fichier"));
+			const FString Path = Root / TEXT("0000000a/000007.evo");
+			TArray<uint8> World;
+			for (int32 Index = 0; Index < 40000; ++Index)
+			{
+				World.Add(static_cast<uint8>((Index * Index) >> 5));
+			}
+			FEvoMomentCard Card;
+			Card.Planet = 10;
+			Card.Number = 7;
+			Card.Year = 12;
+			Card.Word = FText::AsCultureInvariant(TEXT("Un mot"));
+			FEvoPlanetFace Face;
+			Face.Subdivisions = 1;
+			Face.Cells = { 1, 2, 3 };
+			int64 Size = 0;
+			if (!TestTrue(TEXT("Le fichier s'écrit"), static_cast<bool>(EvoMomentFile::Write(Root, Path, Card, EvoPack::Pack(Face), World, Size))))
+			{
+				return;
+			}
+			FEvoMomentCard CardAgain;
+			TArray<uint8> WorldAgain;
+			TestTrue(TEXT("La carte est la même"), EvoMomentFile::ReadCard(Path, CardAgain) && CardAgain.Year == 12 && CardAgain.Word.ToString() == TEXT("Un mot") && CardAgain.Bytes == Size);
+			TestTrue(TEXT("Le monde est le même"), EvoMomentFile::ReadWorld(Path, WorldAgain) == EEvoReadResult::Read && WorldAgain == World);
+			const TSharedPtr<FEvoPlanetFace> FaceAgain = EvoMomentFile::ReadFace(Path);
+			TestTrue(TEXT("L'aperçu est le même"), FaceAgain && FaceAgain->Cells == Face.Cells);
+
+			TArray<uint8> Whole;
+			FFileHelper::LoadFileToArray(Whole, *Path);
+			TestEqual(TEXT("Taille annoncée"), static_cast<int64>(Whole.Num()), Size);
+			// The head, the card, the face, the world: whatever is touched, one of the three readings says so.
+			for (int32 At = 0; At < Whole.Num(); At += FMath::Max(1, Whole.Num() / 60))
+			{
+				TArray<uint8> Changed = Whole;
+				Changed[At] ^= 0x10;
+				FFileHelper::SaveArrayToFile(Changed, *Path);
+				const bool bSeen = EvoMomentFile::ReadWorld(Path, WorldAgain) != EEvoReadResult::Read || !EvoMomentFile::ReadCard(Path, CardAgain) || !EvoMomentFile::ReadFace(Path);
+				TestTrue(FString::Printf(TEXT("L'octet %d changé se voit"), At), bSeen);
+			}
+			TestTrue(TEXT("Sans fichier, il manque"), EvoMomentFile::ReadWorld(Root / TEXT("rien.evo"), WorldAgain) == EEvoReadResult::Missing);
+		});
+
 		It(TEXT("changé d'un octet, coupé ou disparu est signalé, jamais effacé, et son voisin reste lisible"), [this]()
 		{
 			const uint32 Good = Sim().ComputeStateChecksum();

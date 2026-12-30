@@ -133,4 +133,6 @@ struct EVOLUTION_API FEvoPlanetIndex
 	/** Files that must leave, named before they do. */
 	UPROPERTY() TArray<FString> ToRemove;
 	UPROPERTY() TArray<FEvoSlotImport> Imports;
+	/** The planet whose game was going on when this list was written (0: none, it was kept as it was left). Found at the next launch, its end is missing. */
+	UPROPERTY() uint32 Playing = 0;
 };

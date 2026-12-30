@@ -29,16 +29,6 @@ void UEvoSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	if (!FEvoProfile::IsPlayer()) { ModelPrefix = FEvoProfile::GetName() + TEXT("Model"); }
 }
 
-TArray<FString> UEvoSaveSubsystem::GetFormerSlots() const
-{
-	const FString Sandbox = UEvoProjectSettings::Get().SaveSlotName, Challenge = Sandbox + TEXT("Challenge");
-	TArray<FString> Out = { TEXT("EvolutionBeforeSwap"), TEXT("EvolutionBefore") };
-	// The later of the two games is the one the player would have resumed.
-	auto Date = [](const FString& Slot) { return IFileManager::Get().GetTimeStamp(*(FPaths::ProjectSavedDir() / TEXT("SaveGames") / Slot + TEXT(".sav"))); };
-	if (Date(Challenge) > Date(Sandbox)) { Out.Append({ Sandbox, Challenge }); } else { Out.Append({ Challenge, Sandbox }); }
-	return Out;
-}
-
 // ------------------------------------------------------------------------------------------------
 // The world
 

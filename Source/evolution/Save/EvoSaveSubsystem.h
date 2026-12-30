@@ -25,8 +25,6 @@ public:
 
 	/** Folder of the planets and of the records: Saved/SaveGames/Planets, or that of another profile. */
 	const FString& GetFolder() const { return Folder; }
-	/** Slots of the versions that knew one planet; the one "Resume" would have opened comes last. They are only read. */
-	TArray<FString> GetFormerSlots() const;
 
 	/** The world of now, as a save that nobody else holds. Null: no world, or that of a menu. */
 	UEvoSaveGame* Capture(const UObject* WorldContextObject) const;
