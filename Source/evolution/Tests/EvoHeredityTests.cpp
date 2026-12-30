@@ -61,10 +61,9 @@ BEGIN_DEFINE_SPEC(FEvoHereditySpec, "Evolution.Genetique.Heredite", EvoTest::Qui
 		return Out;
 	}
 
-	/** Going from the first body to the second must give something and take something. */
-	void TestCompromise(const FString& What, const FEvoGenome& Less, const FEvoGenome& More)
+	/** What a body gains and loses, compared with another. */
+	void Compare(const FEvoGenome& Less, const FEvoGenome& More, TArray<FString>& Gains, TArray<FString>& Costs) const
 	{
-		TArray<FString> Gains, Costs;
 		for (int32 Archetype = 0; Archetype < Sim().GetNumArchetypes(); ++Archetype)
 		{
 			const TArray<FMeasure> A = Measure(Less, Archetype), B = Measure(More, Archetype);
@@ -74,6 +73,12 @@ BEGIN_DEFINE_SPEC(FEvoHereditySpec, "Evolution.Genetique.Heredite", EvoTest::Qui
 				if (FMath::Abs(Change) > FMath::Max(1e-4f, 0.005f * FMath::Abs(A[I].Value))) { ((Change > 0.f) == A[I].bMoreIsBetter ? Gains : Costs).AddUnique(A[I].Name); }
 			}
 		}
+	}
+	/** Going from the first body to the second must give something and take something. */
+	void TestCompromise(const FString& What, const FEvoGenome& Less, const FEvoGenome& More)
+	{
+		TArray<FString> Gains, Costs;
+		Compare(Less, More, Gains, Costs);
 		if (Gains.IsEmpty() || Costs.IsEmpty())
 		{
 			AddError(FString::Printf(TEXT("%s n'a pas de %s. Il apporte : %s. Il coûte : %s."), *What, Gains.IsEmpty() ? TEXT("bénéfice") : TEXT("coût"), Gains.IsEmpty() ? TEXT("rien") : *FString::Join(Gains, TEXT(", ")), Costs.IsEmpty() ? TEXT("rien") : *FString::Join(Costs, TEXT(", "))));
@@ -90,17 +95,23 @@ void FEvoHereditySpec::Define()
 		Game->Start();
 	});
 
-	It(TEXT("Chaque gène apporte quelque chose et coûte quelque chose"), [this]()
+	It(TEXT("Chaque gène apporte au corps quelque chose et lui coûte quelque chose, sauf les trois du comportement"), [this]()
 	{
-		// These act through decisions: a herd hunts together and shares its food, a cautious animal flees and leaves food behind, a bold one hunts and is wounded.
+		// They act where an animal decides: what they give and take is measured in EvoBehaviourTests.cpp.
 		static const TSet<FName> Behaviours = { TEXT("Sociability"), TEXT("Caution"), TEXT("Aggression") };
 		const FEvoGenome Default = Genes().MakeDefaultGenome();
 		for (int32 G = 0; G < Genes().NumGenes(); ++G)
 		{
-			if (Behaviours.Contains(Genes().Genes[G].Id)) { continue; }
 			FEvoGenome Less = Default, More = Default;
 			Less.Genes[G] = 0.15f;
 			More.Genes[G] = 0.85f;
+			if (Behaviours.Contains(Genes().Genes[G].Id))
+			{
+				TArray<FString> Gains, Costs;
+				Compare(Less, More, Gains, Costs);
+				TestEqual(TEXT("Ce que le comportement ") + Genes().Genes[G].Id.ToString() + TEXT(" change au corps"), FString::Join(Gains, TEXT(", ")) + FString::Join(Costs, TEXT(", ")), FString());
+				continue;
+			}
 			TestCompromise(TEXT("Le gène ") + Genes().Genes[G].Id.ToString(), Less, More);
 		}
 	});
