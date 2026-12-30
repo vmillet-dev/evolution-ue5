@@ -3,7 +3,7 @@
 #include "Debug/EvoPodium.h"
 #include "Core/EvoTypes.h"
 #include "EngineUtils.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Genetics/EvoBodyGraph.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "HAL/IConsoleManager.h"
@@ -158,17 +158,16 @@ namespace EvoPodiumCommands
 			// In the open: the least wooded; in a forest: the most.
 			if (!Model || (bForest ? Cover(C) > Cover(*Model) : Cover(C) < Cover(*Model))) { Model = &C; }
 		}
-		AEvoPlanet* Planet = nullptr;
-		for (TActorIterator<AEvoPlanet> It(World); It; ++It) { Planet = *It; }
+		const AEvoPlanet* Planet = AEvoPlanet::Find(World);
 		if (!Model || !Planet) { return; }
 		const int32 Id = Model->Id, Cell = Model->Cell;
 		FEvoSimulationLab(*Sim).SetGenome(Id, Bodies[Wanted].Genome);
 		const FVector Direction = Planet->GetCellNormal(Cell);
 		for (TActorIterator<AEvoSkyEnvironment> It(World); It; ++It) { It->PointSunAt((Direction + FVector(0.f, 0.f, 0.35f)).GetSafeNormal()); }
-		if (AEvoPlayerController* Controller = Cast<AEvoPlayerController>(World->GetFirstPlayerController()))
+		if (UEvoSelectionComponent* Selection = UEvoSelectionComponent::Get(World))
 		{
-			if (AEvoOrbitCameraPawn* Camera = Cast<AEvoOrbitCameraPawn>(Controller->GetPawn())) { Camera->JumpTo(Direction, Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 0.022f); }
-			Controller->FollowCreature(Id);
+			if (AEvoOrbitCameraPawn* Camera = Selection->GetCamera()) { Camera->JumpTo(Direction, Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 0.022f); }
+			Selection->FollowCreature(Id);
 		}
 		UE_LOG(LogEvolution, Display, TEXT("evo.Podium %d: %s on creature %d"), Wanted, *Bodies[Wanted].Name, Id);
 	}
@@ -181,8 +180,8 @@ namespace EvoPodiumCommands
 	{
 		using L = EEvoHabitatLayer;
 		auto* Sim = UEvoSimulation::Get(World);
-		const AEvoPlayerController* Controller = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
-		const FEvoCreature* C = Sim && Controller ? Sim->FindCreature(Controller->GetFollowedCreature()) : nullptr;
+		const UEvoSelectionComponent* Selection = UEvoSelectionComponent::Get(World);
+		const FEvoCreature* C = Sim && Selection ? Sim->FindCreature(Selection->GetFollowedCreature()) : nullptr;
 		if (!C || Args.IsEmpty()) { UE_LOG(LogEvolution, Display, TEXT("evo.PodiumMove: follow an animal first (evo.Podium), then canopy|ground|branch|burrow|air|water|seabed")); return; }
 		const FString What = Args[0];
 		int32 Cell = C->Cell;

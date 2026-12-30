@@ -1,7 +1,6 @@
 // Evolution — pictures of the world.
 
-#include "Game/EvoPhotoSubsystem.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoPhotoSubsystem.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoSkyEnvironment.h"
 #include "Camera/PlayerCameraManager.h"
@@ -9,6 +8,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
 #include "UnrealClient.h"
 
@@ -51,8 +51,8 @@ void UEvoPhotoSubsystem::EndLight(float Seconds) const { for (TActorIterator<AEv
 void UEvoPhotoSubsystem::Frame(AEvoOrbitCameraPawn& Camera)
 {
 	const FShot& Shot = Queue[0];
-	const auto* Player = Cast<AEvoPlayerController>(GetWorld()->GetFirstPlayerController());
-	const AEvoPlanet* Planet = Player ? Player->GetPlanet() : nullptr;
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	const AEvoPlanet* Planet = Player ? AEvoPlanet::Find(this) : nullptr;
 	FVector Location;
 	FVector2D Here;
 	int32 Width = 0, Height = 0;

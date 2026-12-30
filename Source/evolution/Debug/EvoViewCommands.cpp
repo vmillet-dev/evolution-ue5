@@ -4,7 +4,7 @@
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Planet/EvoAmbientLifeComponent.h"
 #include "Planet/EvoCellParticlesComponent.h"
@@ -28,8 +28,8 @@ namespace EvoViewCommands
 
 	static void PlaceCamera(const TArray<FString>& Args, UWorld* World)
 	{
-		const auto* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
-		if (AEvoOrbitCameraPawn* Camera = Player ? Player->GetCameraPawn() : nullptr) { Camera->JumpTo(GetDirection(Args, 1, 25.f, 30.f), Args.IsEmpty() ? 2.f : FCString::Atof(*Args[0])); }
+		const UEvoSelectionComponent* Selection = UEvoSelectionComponent::Get(World);
+		if (AEvoOrbitCameraPawn* Camera = Selection ? Selection->GetCamera() : nullptr) { Camera->JumpTo(GetDirection(Args, 1, 25.f, 30.f), Args.IsEmpty() ? 2.f : FCString::Atof(*Args[0])); }
 	}
 
 	static void PlaceSun(const TArray<FString>& Args, UWorld* World)
@@ -45,8 +45,7 @@ namespace EvoViewCommands
 
 	static void Visuals(UWorld* World)
 	{
-		const auto* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
-		const AEvoPlanet* Planet = Player ? Player->GetPlanet() : nullptr;
+		const AEvoPlanet* Planet = AEvoPlanet::Find(World);
 		const UEvoVegetationComponent* Plants = Planet ? Planet->GetVegetation() : nullptr;
 		if (!Plants || !Plants->Flora) { return; }
 		const UEvoFloraSet& Flora = *Plants->Flora;

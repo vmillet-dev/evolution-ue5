@@ -145,7 +145,7 @@ protected:
 private:
 	FEvoLayerState State;
 	FEvoRestingPlaces Rest;
-	/** Stakes told by the card (AEvoPlayerController::GetStakesSerial). */
+	/** Stakes told by the card (UEvoToolComponent::GetStakesSerial). */
 	int32 ToldStakes = INDEX_NONE;
 	/** Rings on the ground, worked out when the zone changes: only their place on the screen follows the camera. */
 	struct FRing { int32 Cell = INDEX_NONE; float Radius = -1.f; int32 Surface = INDEX_NONE; TArray<FVector> Points; };

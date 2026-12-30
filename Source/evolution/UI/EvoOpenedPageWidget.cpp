@@ -6,7 +6,6 @@
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoResearchTell.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Simulation/EvoSimulation.h"
@@ -91,17 +90,16 @@ void UEvoOpenedPageWidget::Refresh()
 void UEvoOpenedPageWidget::HandleWatch()
 {
 	const UEvoSimulation* Simulation = GetSimulation();
-	const AEvoPlayerController* Controller = GetEvoController();
 	const FName Watched = GetWatched();
 	if (UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(this); News && !Watched.IsNone()) { News->Watch(Watched); RefreshNow(); return; }
 	const UEvoResearchTree* Tree = Simulation ? Simulation->GetResearchTree() : nullptr;
 	const int32 Tool = Tree && Tree->Nodes.IsValidIndex(Node) ? EvoResearchTell::FindTool(this, Tree->Nodes[Node]) : INDEX_NONE;
-	if (Tool != INDEX_NONE && Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->TakeTool(Tool); }
+	if (UEvoHUDWidget* Hud = GetHUD(); Hud && Tool != INDEX_NONE) { Hud->TakeTool(Tool); }
 }
 
 void UEvoOpenedPageWidget::HandleAgain()
 {
-	if (const AEvoPlayerController* Controller = GetEvoController(); Controller && Controller->GetHUDWidget()) { UEvoHUDWidget* Hud = Controller->GetHUDWidget(); Hud->ClosePages(); Hud->ShowIdeas(true); }
+	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ClosePages(); Hud->ShowIdeas(true); }
 }
 
 #undef LOCTEXT_NAMESPACE

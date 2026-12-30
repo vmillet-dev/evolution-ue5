@@ -9,8 +9,7 @@
 #include "UI/EvoSpeciesTell.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoGameInstance.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Core/EvoInputSettings.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulation.h"
@@ -83,10 +82,10 @@ void UEvoFindTrayWidget::StandAt(int32 Cell)
 void UEvoFindTrayWidget::Go()
 {
 	const TConstArrayView<FEvoHerd> Herds = GetHerds();
-	AEvoPlayerController* Controller = GetEvoController();
-	if (!Controller || !Herds.IsValidIndex(Herd)) { return; }
+	UEvoSelectionComponent* Selection = GetSelection();
+	if (!Selection || !Herds.IsValidIndex(Herd)) { return; }
 	bVisited = true;
-	Controller->FocusCell(Herds[Herd].Cell);
+	Selection->FocusCell(Herds[Herd].Cell);
 }
 
 void UEvoFindTrayWidget::GoTo(int32 Index)
@@ -108,8 +107,7 @@ void UEvoFindTrayWidget::HandleNext() { ChooseHerd(Herd + 1); RefreshNow(); }
 
 void UEvoFindTrayWidget::HandleSheet()
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowSpecies(Species); }
+	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowSpecies(Species); }
 }
 
 void UEvoFindTrayWidget::Refresh()
@@ -166,15 +164,15 @@ TArray<int32> UEvoFindTrayWidget::Find(const UEvoSimulation& Simulation, EEvoSea
 bool UEvoFindTrayWidget::Visit(EEvoSearch Search)
 {
 	const UEvoSimulation* Simulation = GetSimulation();
-	AEvoPlayerController* Controller = GetEvoController();
+	UEvoSelectionComponent* Selection = GetSelection();
 	const TArray<int32> Ids = Simulation ? Find(*Simulation, Search) : TArray<int32>();
-	if (Ids.IsEmpty() || !Controller) { return false; }
+	if (Ids.IsEmpty() || !Selection) { return false; }
 	// One after the other, then from the start again. At random: anyone but the last one (chance of the interface, never of the simulation).
 	int32& Before = Last[static_cast<int32>(Search)];
 	int32 Next = Search == EEvoSearch::Random ? FMath::RandHelper(Ids.Num()) : (Ids.IndexOfByKey(Before) + 1) % Ids.Num();
 	if (Ids[Next] == Before && Ids.Num() > 1) { Next = (Next + 1) % Ids.Num(); }
 	Before = Ids[Next];
-	Controller->VisitCreature(Before);
+	Selection->VisitCreature(Before);
 	return true;
 }
 

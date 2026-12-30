@@ -7,6 +7,8 @@
 #include "Components/TextBlock.h"
 #include "Core/EvoOptions.h"
 #include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
+#include "Powers/EvoToolComponent.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Powers/EvoPowerAction.h"
 #include "Powers/EvoPowerDefinition.h"
@@ -42,7 +44,7 @@ BEGIN_DEFINE_SPEC(FEvoScreenToolSpec, "Evolution.Interface.Outils", EvoScreen::F
 		{
 			for (int32 F = 0; F < EvoShelf::Families; ++F)
 			{
-				const int32 Place = UEvoToolTrayWidget::GetTools(Powers(), static_cast<EEvoShelf>(static_cast<int32>(EEvoShelf::Land) + F)).IndexOfByKey(FindTool(Name));
+				const int32 Place = UEvoToolTrayWidget::GetToolsOf(Powers(), static_cast<EEvoShelf>(static_cast<int32>(EEvoShelf::Land) + F)).IndexOfByKey(FindTool(Name));
 				if (Place != INDEX_NONE) { return FIntPoint(F, Place); }
 			}
 			return FIntPoint(INDEX_NONE);
@@ -161,7 +163,7 @@ void FEvoScreenToolSpec::Define()
 		if (!TakeTool(TEXT("DA_Power_Meteor")) || !MoveToCell(Ground.X)) { return; }
 		// On its way, or already told by the chronicle.
 		auto CountMeteors = []() { return FEvoScreen::InGame([]() { int32 Out = Powers().GetPendingImpacts().Num(); for (const FEvoIntervention& One : FEvoScreen::GetSimulation()->GetChronicle().Interventions) { Out += One.Strokes; } return Out; }); };
-		Screen->Expect(TEXT("La carte des enjeux dit ce que l'outil va faire, avant le clic"), []() { return FEvoScreen::GetPlayer()->HasStakes() && !FEvoScreen::GetText(TEXT("WBP_StakesCard/TitleText")).IsEmpty(); });
+		Screen->Expect(TEXT("La carte des enjeux dit ce que l'outil va faire, avant le clic"), []() { return FEvoScreen::GetPlayer()->GetTools().HasStakes() && !FEvoScreen::GetText(TEXT("WBP_StakesCard/TitleText")).IsEmpty(); });
 		auto Click = [this]() { Screen->Hold(EMouseButtons::Left, true); Screen->Hold(EMouseButtons::Left, false); };
 		// The card of the stakes takes its place beside the zone.
 		Screen->Wait(0.4);
@@ -190,7 +192,7 @@ void FEvoScreenToolSpec::Define()
 			TMap<int32, int32> Places;
 			for (int32 F = 0; F < EvoShelf::Families; ++F)
 			{
-				const TArray<int32> Here = UEvoToolTrayWidget::GetTools(Powers(), static_cast<EEvoShelf>(static_cast<int32>(EEvoShelf::Land) + F));
+				const TArray<int32> Here = UEvoToolTrayWidget::GetToolsOf(Powers(), static_cast<EEvoShelf>(static_cast<int32>(EEvoShelf::Land) + F));
 				if (Here.Num() > EvoShelf::MaxTools) { Out.Add(FString::Printf(TEXT("La famille %d a %d outils"), F + 1, Here.Num())); }
 				for (int32 Place = 0; Place < Here.Num(); ++Place)
 				{
@@ -340,7 +342,7 @@ void FEvoScreenToolSpec::Define()
 			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
 			const FEvoCreature* Best = Sim.GetCreatures().FindByPredicate([&Sim](const FEvoCreature& C) { return Sim.GetAltitudes()[C.Cell] > 0.03f; });
 			Best = Best ? Best : &Sim.GetCreatures()[0];
-			FEvoScreen::GetPlayer()->GetCameraPawn()->FollowCreature(Best->Id);
+			FEvoScreen::GetPlayer()->GetSelection().GetCamera()->FollowCreature(Best->Id);
 			return Best->Id;
 		});
 		S.Press(EKeys::H);
@@ -354,7 +356,7 @@ void FEvoScreenToolSpec::Define()
 		if (!S.Expect(TEXT("Le geste est fait"), [Before]() { return Powers().GetUndoCount() > Before; })) { return; }
 		TestTrue(TEXT("La carte affichée est toujours là"), Map != 0 && S.InGame([Map]() { return FEvoScreen::GetPlayer()->GetHeatmap() == Map; }));
 		TestTrue(TEXT("Le temps passe à la même vitesse"), S.InGame([]() { return UEvoSimulationSubsystem::Get(FEvoScreen::GetWorld())->GetTimeSpeed() == EEvoTimeSpeed::Normal; }));
-		TestEqual(TEXT("Animal suivi par la caméra"), S.InGame([]() { return FEvoScreen::GetPlayer()->GetCameraPawn()->GetPlace().Followed; }), Followed);
+		TestEqual(TEXT("Animal suivi par la caméra"), S.InGame([]() { return FEvoScreen::GetPlayer()->GetSelection().GetCamera()->GetPlace().Followed; }), Followed);
 	});
 
 	It(TEXT("Le tiroir et la ligne du bas gardent leur place, quels que soient la famille ouverte et l'outil en main"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

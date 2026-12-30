@@ -7,8 +7,8 @@
 #include "UI/EvoPlanetsPageWidget.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoGameInstance.h"
-#include "Game/EvoPlayerController.h"
+#include "UI/EvoJourneySubsystem.h"
+#include "UI/EvoScreensComponent.h"
 #include "Core/EvoInputSettings.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Simulation/EvoSimulation.h"
@@ -37,7 +37,7 @@ void UEvoPauseMenuWidget::NativeConstruct()
 	PlanetsPage->OnGo = [this](const FEvoWayBack& Way)
 	{
 		TWeakObjectPtr<UEvoPauseMenuWidget> Self = this;
-		if (AEvoPlayerController* Controller = GetEvoController()) { Controller->GoTo(Way, [Self](const FText& Why) { if (Self.IsValid()) { Self->PlanetsPage->Say(FText::Format(LOCTEXT("GoRefused", "{0} Nothing has moved."), Why), true); } }); }
+		if (UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this)) { Journeys->GoTo(Way, [Self](const FText& Why) { if (Self.IsValid()) { Self->PlanetsPage->Say(FText::Format(LOCTEXT("GoRefused", "{0} Nothing has moved."), Why), true); } }); }
 	};
 	RestartButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRestart);
 	ObserveButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleObserve);
@@ -89,10 +89,9 @@ void UEvoPauseMenuWidget::Say(const FText& Text, bool bFailed)
 
 void UEvoPauseMenuWidget::Refresh()
 {
-	const UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
 	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!Game || !Planets || !Simulation || !Simulation->GetLevel()) { return; }
+	if (!Planets || !Simulation || !Simulation->GetLevel()) { return; }
 	const FEvoMomentCard* Last = LastOf(Planets);
 	const int32 Kept = Planets->GetPlanets().Num();
 	SetText(PlanetsValue, Kept > 0 ? FText::Format(LOCTEXT("PlanetsKept", "{0} kept"), Kept) : FText::GetEmpty());
@@ -139,7 +138,7 @@ void UEvoPauseMenuWidget::Ask(EEvoPauseQuestion InQuestion)
 
 void UEvoPauseMenuWidget::HandleResume()
 {
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClosePauseMenu(); }
+	if (UEvoScreensComponent* Screens = GetScreens()) { Screens->ClosePause(); }
 }
 
 void UEvoPauseMenuWidget::HandleStay()
@@ -149,10 +148,10 @@ void UEvoPauseMenuWidget::HandleStay()
 
 void UEvoPauseMenuWidget::HandleObserve()
 {
-	AEvoPlayerController* Controller = GetEvoController();
-	if (!Controller) { return; }
-	Controller->ClosePauseMenu();
-	if (UEvoHUDWidget* Hud = Controller->GetHUDWidget(); Hud && !Hud->IsObserving()) { Hud->ToggleObservation(); }
+	UEvoScreensComponent* Screens = GetScreens();
+	if (!Screens) { return; }
+	Screens->ClosePause();
+	if (UEvoHUDWidget* Hud = GetHUD(); Hud && !Hud->IsObserving()) { Hud->ToggleObservation(); }
 }
 
 void UEvoPauseMenuWidget::HandlePlanets() { ShowPlanets(0); }
@@ -177,28 +176,27 @@ void UEvoPauseMenuWidget::HandleOptions() { OptionsPage->Open(); }
 // Leaving, restarting and going back all keep the world of now first. If it cannot be written, nothing is left and the menu says so.
 void UEvoPauseMenuWidget::HandleMainMenu()
 {
-	AEvoPlayerController* Controller = GetEvoController();
-	if (Controller && !Controller->LeaveToMainMenu()) { bAlone = false; Ask(EEvoPauseQuestion::LeaveAnyway); }
+	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
+	if (Journeys && !Journeys->LeaveForMenu()) { bAlone = false; Ask(EEvoPauseQuestion::LeaveAnyway); }
 }
 
 void UEvoPauseMenuWidget::HandleConfirm()
 {
-	AEvoPlayerController* Controller = GetEvoController();
-	UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
-	const UEvoSimulation* Simulation = GetSimulation();
-	if (!Controller || !Game || !Simulation) { return; }
+	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
+	UEvoScreensComponent* Screens = GetScreens();
+	if (!Journeys || !Screens || !GetSimulation()) { return; }
 	const EEvoPauseQuestion Asked = Question;
 	bool bDone = false;
 	FText Refused = LOCTEXT("LeaveNotSaved", "The game could not be saved, so it stays open.");
 	switch (Asked)
 	{
 	case EEvoPauseQuestion::Restart:
-		bDone = Controller->RestartPlanet();
+		bDone = Journeys->Restart();
 		Refused = LOCTEXT("RestartNotKept", "This world could not be kept: nothing was restarted.");
 		break;
 	default:
-		Controller->ClosePauseMenu();
-		Game->ReturnToMainMenu();
+		Screens->ClosePause();
+		Journeys->ReturnToMenu();
 		bDone = true;
 		break;
 	}

@@ -16,7 +16,8 @@
 #include "Core/EvoSettings.h"
 #include "Editor/WidgetCompilerLog.h"
 #include "Engine/GameViewportClient.h"
-#include "Game/EvoGameInstance.h"
+#include "UI/EvoJourneySubsystem.h"
+#include "Simulation/EvoSimulationSubsystem.h"
 #include "Game/EvoPlayerController.h"
 #include "Internationalization/TextLocalizationManager.h"
 #include "Research/EvoResearchTree.h"
@@ -332,14 +333,14 @@ END_DEFINE_SPEC(FEvoLayoutSpec)
 
 bool FEvoLayoutSpec::OpenLivelyPlanet()
 {
-	FEvoScreen::InGame([]() { FEvoGameSetup Setup; Setup.Seed = 64352; FEvoScreen::GetGame()->StartGame(UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous(), Setup); });
+	FEvoScreen::InGame([]() { FEvoGameSetup Setup; Setup.Seed = 64352; FEvoScreen::GetJourneys()->StartGame(UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous(), Setup); });
 	if (!Screen->ExpectPlanet())
 	{
 		return false;
 	}
 	FEvoScreen::InGame([]()
 	{
-		FEvoScreen::GetPlayer()->ToggleTime();
+		UEvoSimulationSubsystem::Get(FEvoScreen::GetWorld())->TogglePause();
 		FEvoScreen::GetSimulation()->RunFor(900.f);
 		FEvoScreen::AddSpecies(8);
 		FEvoScreen::GetSimulation()->RunFor(5.f);

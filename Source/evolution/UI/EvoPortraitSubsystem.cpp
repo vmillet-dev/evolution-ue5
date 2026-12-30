@@ -12,7 +12,6 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 #include "Misc/App.h"
 #include "PreviewScene.h"
 #include "Serialization/MemoryWriter.h"
@@ -70,7 +69,7 @@ const AEvoPlanet* UEvoPortraitSubsystem::GetPlanet() const
 {
 	if (!CachedPlanet.IsValid())
 	{
-		for (TActorIterator<AEvoPlanet> It(GetWorld()); It; ++It) { CachedPlanet = *It; break; }
+		CachedPlanet = AEvoPlanet::Find(this);
 	}
 	return CachedPlanet.Get();
 }

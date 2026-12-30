@@ -3,22 +3,22 @@
 #include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
 #include "Engine/World.h"
-#include "Game/EvoGameInstance.h"
 #include "HAL/IConsoleManager.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Simulation/EvoSimulation.h"
+#include "UI/EvoJourneySubsystem.h"
 
 #if !UE_BUILD_SHIPPING
 namespace EvoGameCommands
 {
 	static void NewGame(const TArray<FString>& Args, UWorld* World)
 	{
-		auto* Game = World ? World->GetGameInstance<UEvoGameInstance>() : nullptr;
-		if (!Game || Args.IsEmpty()) { return; }
+		UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(World);
+		if (!Journeys || Args.IsEmpty()) { return; }
 		FEvoGameSetup Setup;
 		Setup.Seed = FCString::Atoi(*Args[0]);
 		Setup.bFreeEvolution = Args.Contains(TEXT("free"));
-		Game->StartGame(UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous(), Setup);
+		Journeys->StartGame(UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous(), Setup);
 	}
 
 	static void Skip(const TArray<FString>& Args, UWorld* World)

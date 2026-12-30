@@ -10,8 +10,9 @@
 #include "Core/EvoSettings.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Engine/UserInterfaceSettings.h"
-#include "Game/EvoGameInstance.h"
+#include "UI/EvoJourneySubsystem.h"
 #include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Misc/FileHelper.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Planet/EvoPlanet.h"
@@ -106,7 +107,7 @@ void FEvoScreenMenuSpec::Define()
 			if (!S.Expect(TEXT("Le monde quitté est remplacé"), []() { return FEvoScreen::GetSimulation() && FEvoScreen::GetSimulation()->GetSimTime() < 200.f; }, 60.) || !S.ExpectPlanet()) { return; }
 			const float Now = S.InGame([]() { return FEvoScreen::GetSimulation()->GetSimTime(); });
 			TestTrue(FString::Printf(TEXT("La partie est à %.0f s, au moment gardé à la deuxième minute"), Now), Now > 119.f && Now < 150.f);
-			TestNearlyEqual(TEXT("Hauteur de la caméra, là où elle a été laissée"), S.InGame([]() { return FEvoScreen::GetPlayer()->GetCameraPawn()->GetPlace().TargetAltitude; }), 0.4f, 0.02f);
+			TestNearlyEqual(TEXT("Hauteur de la caméra, là où elle a été laissée"), S.InGame([]() { return FEvoScreen::GetPlayer()->GetSelection().GetCamera()->GetPlace().TargetAltitude; }), 0.4f, 0.02f);
 		});
 
 		It(TEXT("se renomment au clavier, se copient, se suppriment et reviennent"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
@@ -149,7 +150,7 @@ void FEvoScreenMenuSpec::Define()
 			});
 			S.Click(TEXT("WBP_PlanetsPage/GoButton"));
 			S.Expect(TEXT("La raison est écrite sur la page"), []() { return !FEvoScreen::GetText(TEXT("WBP_PlanetsPage/StatusText")).IsEmpty(); }, 30.);
-			S.Expect(TEXT("Le voyage est abandonné"), []() { return !FEvoScreen::GetGame()->IsTravelling(); });
+			S.Expect(TEXT("Le voyage est abandonné"), []() { return !FEvoScreen::GetJourneys()->IsTravelling(); });
 			TestEqual(TEXT("Heure du monde resté à l'écran (s)"), S.InGame([]() { return FEvoScreen::GetSimulation()->GetSimTime(); }), Before);
 		});
 	});
@@ -347,7 +348,7 @@ void FEvoScreenMenuSpec::Define()
 					for (int32 H = 0; H < 10; ++H)
 					{
 						Painted.Hue = H / 10.f;
-						const FLinearColor One = Player.GetPlanet()->GetCreatureRenderer()->GetBodyColour(Animal.Archetype, Painted);
+						const FLinearColor One = Player.GetSelection().GetPlanet()->GetCreatureRenderer()->GetBodyColour(Animal.Archetype, Painted);
 						Colours.Add(FVector3f(One.R, One.G, One.B));
 					}
 					for (int32 Other = 0; Other < Palette; ++Other)
@@ -375,9 +376,9 @@ void FEvoScreenMenuSpec::Define()
 
 				// Fewer moves: the camera is there at once.
 				Answer(TEXT("Calm"), 1);
-				AEvoOrbitCameraPawn& Camera = *Player.GetCameraPawn();
+				AEvoOrbitCameraPawn& Camera = *Player.GetSelection().GetCamera();
 				const FVector There = FVector(-Camera.GetFocusDirection().X, -Camera.GetFocusDirection().Y, 0.3).GetSafeNormal();
-				Camera.FocusOnLocation(Player.GetPlanet()->GetPlanetCenter() + There * 6000., 0.5f);
+				Camera.FocusOnLocation(Player.GetSelection().GetPlanet()->GetPlanetCenter() + There * 6000., 0.5f);
 				Camera.Tick(0.016f);
 				Need((Camera.GetFocusDirection() | There) > 0.999, TEXT("Avec moins de mouvements, la caméra vole encore"));
 				Need(Sim.ComputeStateChecksum() == World, TEXT("Une option a changé le monde"));

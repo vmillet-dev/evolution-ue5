@@ -63,7 +63,7 @@ class EVOLUTION_API UEvoToolTrayWidget : public UEvoUserWidget
 
 public:
 	/** Tools of a family in their order, ten at most: those of the level, locked ones included (they keep their place). */
-	static TArray<int32> GetTools(const UEvoPowerSubsystem& Powers, EEvoShelf Family);
+	static TArray<int32> GetToolsOf(const UEvoPowerSubsystem& Powers, EEvoShelf Family);
 	/** Keys that lead to a tool: its family, then its place (empty when it has none). */
 	static TArray<FText> GetKeys(const UEvoPowerSubsystem& Powers, int32 Tool);
 

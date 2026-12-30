@@ -2,7 +2,7 @@
 
 #include "UI/EvoLensTrayWidget.h"
 #include "UI/EvoPickWidget.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Core/EvoInputSettings.h"
 #include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
@@ -39,10 +39,10 @@ void UEvoLensTrayWidget::ShowFamily(EEvoLensFamily InFamily)
 
 void UEvoLensTrayWidget::HandlePicked(int32 Map)
 {
-	AEvoPlayerController* Controller = GetEvoController();
-	if (!Controller) { return; }
+	UEvoSelectionComponent* Selection = GetSelection();
+	if (!Selection) { return; }
 	// The same again: back to the planet as it is.
-	Controller->SetHeatmap(Controller->GetHeatmap() == Map ? 0 : Map);
+	Selection->ShowMap(Selection->GetMap() == Map ? 0 : Map);
 	RefreshNow();
 }
 
@@ -50,9 +50,9 @@ void UEvoLensTrayWidget::Refresh()
 {
 	SetText(MapKeyText, UEvoInputSettings::Word(this, TEXT("CycleHeatmap")));
 	const UEvoSimulation* Simulation = GetSimulation();
-	const AEvoPlayerController* Controller = GetEvoController();
-	if (!Simulation || !Simulation->HasWorld() || !Controller || !TileClass) { return; }
-	const int32 Shown = Controller->GetHeatmap();
+	const UEvoSelectionComponent* Selection = GetSelection();
+	if (!Simulation || !Simulation->HasWorld() || !Selection || !TileClass) { return; }
+	const int32 Shown = Selection->GetMap();
 	Lenses = UEvoLensSet::Get().Arrange(Simulation->GetHeatmapLayers());
 	if (LastMap != Shown)
 	{

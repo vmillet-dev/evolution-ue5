@@ -30,7 +30,9 @@
 #include "UI/EvoToolTrayWidget.h"
 #include "UI/EvoVerdictPageWidget.h"
 #include "UI/EvoWorldLayerWidget.h"
-#include "Game/EvoPlayerController.h"
+#include "Powers/EvoToolComponent.h"
+#include "Planet/EvoSelectionComponent.h"
+#include "UI/EvoScreensComponent.h"
 #include "Core/EvoInputSettings.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Planet/EvoOrbitCameraPawn.h"
@@ -115,15 +117,15 @@ void UEvoHUDWidget::HandleNewWorld()
 
 void UEvoHUDWidget::OpenShelf(EEvoShelf InShelf)
 {
-	AEvoPlayerController* Controller = GetEvoController();
+	UEvoToolComponent* Tools = GetTools();
 	if (InShelf == Shelf) { InShelf = EEvoShelf::None; }
 	if (InShelf != EEvoShelf::None)
 	{
 		if (bObserving) { ToggleObservation(); }
 		ClosePages();
 	}
-	const UEvoPowerDefinition* Tool = Controller ? Controller->GetSelectedPower() : nullptr;
-	if (Tool && Tool->GetShelf() != InShelf) { Controller->ClearPower(); }
+	const UEvoPowerDefinition* Tool = Tools ? Tools->GetTool() : nullptr;
+	if (Tool && Tool->GetShelf() != InShelf) { Tools->PutDown(); }
 	Shelf = InShelf;
 	if (Shelf != EEvoShelf::Species) { Chosen = INDEX_NONE; }
 	ApplyShelf();
@@ -138,42 +140,42 @@ bool UEvoHUDWidget::CloseShelf()
 
 void UEvoHUDWidget::PressDigit(int32 Digit)
 {
-	AEvoPlayerController* Controller = GetEvoController();
+	UEvoToolComponent* Tools = GetTools();
 	const UEvoPowerSubsystem* Powers = GetPowers();
-	if (!Controller || !Powers || IsPageOpen()) { return; }
-	const bool bHeld = Controller->GetSelectedPower() != nullptr;
+	if (!Tools || !Powers || IsPageOpen()) { return; }
+	const bool bHeld = Tools->GetTool() != nullptr;
 	if (EvoShelf::IsFamily(Shelf) && !bHeld)
 	{
-		const TArray<int32> Tools = UEvoToolTrayWidget::GetTools(*Powers, Shelf);
-		if (Tools.IsValidIndex(Digit)) { Controller->SelectPower(Tools[Digit]); Tray->RefreshNow(); }
+		const TArray<int32> Offered = UEvoToolTrayWidget::GetToolsOf(*Powers, Shelf);
+		if (Offered.IsValidIndex(Digit)) { Tools->Select(Offered[Digit]); Tray->RefreshNow(); }
 		return;
 	}
 	if (Digit >= EvoShelf::Families) { return; }
 	const EEvoShelf Wanted = static_cast<EEvoShelf>(static_cast<int32>(EEvoShelf::Land) + Digit);
 	// The family of the tool in hand: back to its list.
-	if (Wanted == Shelf) { Controller->ClearPower(); Tray->RefreshNow(); }
+	if (Wanted == Shelf) { Tools->PutDown(); Tray->RefreshNow(); }
 	else { OpenShelf(Wanted); }
 }
 
 void UEvoHUDWidget::ChooseSpecies(int32 SpeciesId)
 {
-	AEvoPlayerController* Controller = GetEvoController();
+	UEvoSelectionComponent* Selection = GetSelection();
 	if (SpeciesId == INDEX_NONE)
 	{
 		if (Shelf == EEvoShelf::Species) { CloseShelf(); }
 	}
 	else if (SpeciesId == Chosen && Shelf == EEvoShelf::Species) { FindTray->GoOn(); }
-	else if (Controller)
+	else if (Selection)
 	{
 		// Another subject than the animal met.
-		Controller->SelectCreature(INDEX_NONE);
+		Selection->SelectCreature(INDEX_NONE);
 		LightSpecies(SpeciesId);
 	}
 }
 
 void UEvoHUDWidget::LightSpecies(int32 SpeciesId)
 {
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->SetInspectedSpecies(SpeciesId); }
+	if (UEvoSelectionComponent* Selection = GetSelection()) { Selection->SetInspectedSpecies(SpeciesId); }
 	Chosen = SpeciesId;
 	if (Shelf == EEvoShelf::Species) { ApplyShelf(); }
 	else { OpenShelf(EEvoShelf::Species); }
@@ -181,14 +183,14 @@ void UEvoHUDWidget::LightSpecies(int32 SpeciesId)
 
 void UEvoHUDWidget::NextHerd()
 {
-	AEvoPlayerController* Controller = GetEvoController();
+	const UEvoSelectionComponent* Selection = GetSelection();
 	const UEvoSimulation* Simulation = GetSimulation();
 	UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(this);
-	if (!Controller || !Simulation || !Census || IsPageOpen()) { return; }
+	if (!Selection || !Simulation || !Census || IsPageOpen()) { return; }
 	if (Shelf != EEvoShelf::Species)
 	{
 		// Beside an animal: the herds of its species, from the one it lives in.
-		const FEvoCreature* Animal = Simulation->FindCreature(Controller->GetSelectedCreature());
+		const FEvoCreature* Animal = Simulation->FindCreature(Selection->GetSelectedCreature());
 		if (!Animal && Census->GetLiving().IsEmpty()) { return; }
 		const int32 Cell = Animal ? Animal->Cell : INDEX_NONE;
 		ChooseSpecies(Animal ? Animal->SpeciesId : Census->GetLiving()[0].SpeciesId);
@@ -222,11 +224,11 @@ void UEvoHUDWidget::HandleSpecies(int32 SpeciesId)
 
 void UEvoHUDWidget::ApplyShelf()
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	Line->SetOpen(Shelf, Controller && Controller->GetHeatmap() != 0);
+	const UEvoSelectionComponent* Selection = GetSelection();
+	Line->SetOpen(Shelf, Selection && Selection->GetMap() != 0);
 	// The portrait of the animal met is lit too.
 	const UEvoSimulation* Simulation = GetSimulation();
-	const FEvoCreature* Animal = Simulation && Controller ? Simulation->FindCreature(Controller->GetSelectedCreature()) : nullptr;
+	const FEvoCreature* Animal = Simulation && Selection ? Simulation->FindCreature(Selection->GetSelectedCreature()) : nullptr;
 	Line->GetSpecies()->SetChosen(Chosen != INDEX_NONE ? Chosen : Animal ? Animal->SpeciesId : INDEX_NONE);
 	FindTray->Show(Shelf == EEvoShelf::Species ? Chosen : INDEX_NONE);
 	MiniPlanet->SetChosen(Chosen);
@@ -245,7 +247,7 @@ void UEvoHUDWidget::MakeRoom()
 {
 	if (bObserving) { ToggleObservation(); }
 	CloseShelf();
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
+	if (UEvoToolComponent* Tools = GetTools()) { Tools->PutDown(); }
 }
 
 bool UEvoHUDWidget::IsSilent() const { return bObserving || (IsPageOpen() && Pages->GetOpen()->HoldsNews()); }
@@ -363,14 +365,14 @@ void UEvoHUDWidget::ShowOpened(int32 Node)
 
 void UEvoHUDWidget::TakeTool(int32 PowerIndex)
 {
-	AEvoPlayerController* Controller = GetEvoController();
+	UEvoToolComponent* Tools = GetTools();
 	const UEvoPowerSubsystem* Powers = GetPowers();
 	const UEvoPowerDefinition* Tool = Powers && Powers->GetAvailablePowers().IsValidIndex(PowerIndex) ? Powers->GetAvailablePowers()[PowerIndex] : nullptr;
-	if (!Controller || !Tool) { return; }
+	if (!Tools || !Tool) { return; }
 	ClosePages();
 	// The same family asked for again would close it, the same tool would put it down.
 	if (GetShelf() != Tool->GetShelf()) { OpenShelf(Tool->GetShelf()); }
-	if (Controller->GetSelectedPowerIndex() != PowerIndex) { Controller->SelectPower(PowerIndex); }
+	if (Tools->GetIndex() != PowerIndex) { Tools->Select(PowerIndex); }
 }
 
 void UEvoHUDWidget::ShowComparison(int32 SpeciesId)
@@ -404,7 +406,7 @@ void UEvoHUDWidget::ToggleResearch()
 
 void UEvoHUDWidget::OpenMenu()
 {
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->TogglePauseMenu(); }
+	if (UEvoScreensComponent* Screens = GetScreens()) { Screens->TogglePause(); }
 }
 
 // ------------------------------------------------------------------------------------------------ News
@@ -412,9 +414,9 @@ void UEvoHUDWidget::OpenMenu()
 void UEvoHUDWidget::HandleNews(int32 NewsId)
 {
 	UEvoNewsSubsystem* All = UEvoNewsSubsystem::Get(this);
-	AEvoPlayerController* Controller = GetEvoController();
+	UEvoSelectionComponent* Selection = GetSelection();
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!All || !Controller || !Simulation) { return; }
+	if (!All || !Selection || !Simulation) { return; }
 	if (NewsId == UEvoNewsThreadWidget::Births) { ShowBook(EEvoBookPage::Planet); return; }
 	if (NewsId == UEvoNewsThreadWidget::Folded) { ShowBook(EEvoBookPage::Chronicle); return; }
 	const FEvoNews* Found = All->Find(NewsId);
@@ -427,12 +429,12 @@ void UEvoHUDWidget::HandleNews(int32 NewsId)
 	{
 		// The very animal it speaks of.
 		ClosePages();
-		Controller->VisitCreature(One->Id);
+		Selection->VisitCreature(One->Id);
 	}
 	else if (Told.Cell != INDEX_NONE)
 	{
 		ClosePages();
-		Controller->FocusCell(Told.Cell);
+		Selection->FocusCell(Told.Cell);
 	}
 	else if (Species && !Species->bExtinct) { ChooseSpecies(Told.SpeciesId); }
 	else if (Told.EventId != INDEX_NONE) { ShowBook(EEvoBookPage::Chronicle, Told.EventId); }
@@ -456,15 +458,16 @@ void UEvoHUDWidget::HandleNewsClosed(int32 NewsId)
 void UEvoHUDWidget::UpdateNews()
 {
 	UEvoNewsSubsystem* All = UEvoNewsSubsystem::Get(this);
-	const AEvoPlayerController* Controller = GetEvoController();
-	if (!All || !Controller) { return; }
+	const UEvoToolComponent* Tools = GetTools();
+	const UEvoSelectionComponent* Selection = GetSelection();
+	if (!All || !Tools || !Selection) { return; }
 	const double Now = FPlatformTime::Seconds();
 	const float Seconds = NewsClock > 0. ? FMath::Min(float(Now - NewsClock), 1.f) : 0.f;
 	NewsClock = Now;
 	// Behind the pause menu nothing moves, announcements included.
 	if (GetWorld()->IsPaused()) { return; }
 	const bool bDialog = IsPageOpen();
-	const UEvoPowerDefinition* Tool = Controller->GetSelectedPower();
+	const UEvoPowerDefinition* Tool = Tools->GetTool();
 	// A tool that holds the whole planet speaks at the same place: the cards wait, and come back as they were.
 	const bool bThread = !bDialog && !bObserving && !(Tool && Tool->IsGlobalTool());
 	const TOptional<FVector2D> Mouse = GetMouse();
@@ -474,14 +477,15 @@ void UEvoHUDWidget::UpdateNews()
 	Banner->Tell(bSilent ? nullptr : All->GetLarge(), IsBusy());
 	// The card of a tool or of an animal needs the place more than what happens elsewhere.
 	// On a narrow screen, so does the reading of a place under a map.
-	const bool bFolded = Tool || Controller->GetSelectedCreature() != INDEX_NONE || (ReadsGround() && GetCachedGeometry().GetLocalSize().X < 1760.);
+	const bool bFolded = Tool || Selection->GetSelectedCreature() != INDEX_NONE || (ReadsGround() && GetCachedGeometry().GetLocalSize().X < 1760.);
 	News->Show(bThread, bFolded, GetNewsFloor() - NewsTop);
 }
 
 bool UEvoHUDWidget::IsBusy() const
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	return bObserving || IsPageOpen() || (Controller && (Controller->GetSelectedPower() || Controller->GetSelectedCreature() != INDEX_NONE || Controller->GetHeatmap() != 0));
+	const UEvoToolComponent* Tools = GetTools();
+	const UEvoSelectionComponent* Selection = GetSelection();
+	return bObserving || IsPageOpen() || (Tools && (Tools->GetTool() || Selection->GetSelectedCreature() != INDEX_NONE || Selection->GetMap() != 0));
 }
 
 FEvoLayerState UEvoHUDWidget::ReadState() const
@@ -510,10 +514,11 @@ FEvoLayerState UEvoHUDWidget::ReadState() const
 void UEvoHUDWidget::UpdateView()
 {
 	// Behind the page that names the planet, and above the tool that moves its sky.
-	const AEvoPlayerController* Controller = GetEvoController();
-	AEvoOrbitCameraPawn* Camera = Controller ? Controller->GetCameraPawn() : nullptr;
-	if (!Camera) { return; }
-	const UEvoPowerDefinition* Tool = !IsPageOpen() && !Controller->IsPauseMenuOpen() ? Controller->GetSelectedPower() : nullptr;
+	const UEvoScreensComponent* Screens = GetScreens();
+	const UEvoToolComponent* Tools = GetTools();
+	AEvoOrbitCameraPawn* Camera = GetCamera();
+	if (!Camera || !Screens || !Tools) { return; }
+	const UEvoPowerDefinition* Tool = !IsPageOpen() && !Screens->IsPaused() ? Tools->GetTool() : nullptr;
 	float Altitude = 0.f, Lift = -1.f;
 	const bool bPage = IsPageOpen() && Pages->GetOpen()->ReadWholeView(Altitude, Lift);
 	Camera->SetWholeView(bPage || (Tool && Tool->FindAction<UEvoAction_SetSky>()), bPage ? Altitude : 0.f, bPage ? Lift : -1.f);
@@ -528,7 +533,7 @@ void UEvoHUDWidget::ToggleObservation()
 		bObserveAgain = false;
 		ClosePages();
 		CloseShelf();
-		if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
+		if (UEvoToolComponent* Tools = GetTools()) { Tools->PutDown(); }
 		Observe->Enter(bAgain);
 	}
 	else { Observe->Leave(); }
@@ -569,10 +574,10 @@ bool UEvoHUDWidget::BlocksPlanetAt(const FVector2D& ScreenPoint) const { return 
 void UEvoHUDWidget::UpdateTip()
 {
 	const TOptional<FVector2D> Mouse = GetMouse();
-	const AEvoPlayerController* Controller = GetEvoController();
+	const UEvoScreensComponent* Screens = GetScreens();
 	FEvoTip Found, Alive;
 	FGeometry Anchor, Around;
-	if (!Mouse.IsSet() || !Controller || Controller->IsPauseMenuOpen()) { Tip->Leave(); return; }
+	if (!Mouse.IsSet() || !Screens || Screens->IsPaused()) { Tip->Leave(); return; }
 	const bool bPiece = ReadAnyTip(*Mouse, Found, Anchor) || ReadCornerTip(*Mouse, Found, Anchor);
 	// Then the world: read in any case, the cursor says what a click would do there.
 	const bool bWorld = Layer->ReadWorld(*Mouse, !BlocksPlanetAt(*Mouse), Alive, Around);
@@ -612,7 +617,10 @@ void UEvoHUDWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 	auto* Silence = Simulation && EvoEndTell::IsSilent(*Simulation) ? Pages->Make<UEvoSilencePageWidget>() : Pages->Find<UEvoSilencePageWidget>();
 	if (!IsPageOpen() && Silence && Silence->IsDue()) { ShowSilence(); }
 	if (bObserveAgain && !IsPageOpen() && !(Birth && Birth->IsPending())) { if (!bObserving) { ToggleObservation(); } bObserveAgain = false; }
-	if (const AEvoPlayerController* Controller = bObserving ? GetEvoController() : nullptr) { Observe->Watch(GetMouse(), Controller->IsInputKeyDown(EKeys::RightMouseButton) || Controller->IsInputKeyDown(EKeys::MiddleMouseButton) || Controller->IsInputKeyDown(EKeys::LeftMouseButton)); }
+	if (const APlayerController* Player = bObserving ? GetOwningPlayer() : nullptr)
+	{
+		Observe->Watch(GetMouse(), Player->IsInputKeyDown(EKeys::RightMouseButton) || Player->IsInputKeyDown(EKeys::MiddleMouseButton) || Player->IsInputKeyDown(EKeys::LeftMouseButton));
+	}
 	UpdateNews();
 	UpdateView();
 	Layer->Update(ReadState(), InDeltaTime);
@@ -625,20 +633,22 @@ void UEvoHUDWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 
 void UEvoHUDWidget::Refresh()
 {
-	const AEvoPlayerController* Controller = GetEvoController();
+	const UEvoToolComponent* Tools = GetTools();
+	const UEvoSelectionComponent* Selection = GetSelection();
+	const UEvoScreensComponent* Screens = GetScreens();
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!Controller || !Simulation) { return; }
+	if (!Tools || !Selection || !Screens || !Simulation) { return; }
 	// A tool taken with a key opens its family.
-	const UEvoPowerDefinition* Tool = Controller->GetSelectedPower();
+	const UEvoPowerDefinition* Tool = Tools->GetTool();
 	if (Tool && bObserving) { ToggleObservation(); }
-	if (Tool && LastTool != Controller->GetSelectedPowerIndex() && Tool->GetShelf() != Shelf)
+	if (Tool && LastTool != Tools->GetIndex() && Tool->GetShelf() != Shelf)
 	{
 		Shelf = Tool->GetShelf();
 		Chosen = INDEX_NONE;
 		ApplyShelf();
 	}
-	LastTool = Controller->GetSelectedPowerIndex();
-	Line->SetOpen(Shelf, Controller->GetHeatmap() != 0);
+	LastTool = Tools->GetIndex();
+	Line->SetOpen(Shelf, Selection->GetMap() != 0);
 
 	// The species and the goal are read at the same moment: they never give two numbers for the same herd.
 	if (UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(this)) { Census->Recount(); }
@@ -649,14 +659,14 @@ void UEvoHUDWidget::Refresh()
 	ShowAs(ResearchDot, Simulation->IsResearchActive() && Research.Choices > 0, ESlateVisibility::HitTestInvisible);
 	RefreshLegends();
 
-	const bool bDialog = IsPageOpen() || Controller->IsPauseMenuOpen();
-	const FText Status = Controller->GetStatusMessage();
+	const bool bDialog = IsPageOpen() || Screens->IsPaused();
+	const FText Status = Screens->GetSaid();
 	const UEvoObjectiveSubsystem* Objectives = GetObjectives();
 	const FText Hint = Objectives ? Objectives->GetActiveHint() : FText::GetEmpty();
 	SetText(StatusText, Status);
 	SetText(HintText, Hint);
 	ShowAs(StatusPill, !Status.IsEmpty() && !bDialog && !bObserving, ESlateVisibility::HitTestInvisible);
-	ShowAs(HintPill, !Hint.IsEmpty() && Status.IsEmpty() && !bDialog && !bObserving && !Tool && Controller->GetSelectedCreature() == INDEX_NONE, ESlateVisibility::HitTestInvisible);
+	ShowAs(HintPill, !Hint.IsEmpty() && Status.IsEmpty() && !bDialog && !bObserving && !Tool && Selection->GetSelectedCreature() == INDEX_NONE, ESlateVisibility::HitTestInvisible);
 	const bool bStopped = GetClock()->IsPaused();
 	ShowAs(StopFrame, bStopped && !bObserving && !IsSilent(), ESlateVisibility::HitTestInvisible);
 	// An announcement takes the place of the reminder.
@@ -668,15 +678,16 @@ void UEvoHUDWidget::Refresh()
 bool UEvoHUDWidget::ReadsGround() const
 {
 	// With a tool in hand, the card of the stakes speaks; beside an animal, its own.
-	const AEvoPlayerController* Controller = GetEvoController();
-	return Controller && !bObserving && !IsPageOpen() && !Controller->GetSelectedPower() && Controller->GetSelectedCreature() == INDEX_NONE
-		&& (Shelf == EEvoShelf::Lenses || (Shelf == EEvoShelf::None && Controller->GetHeatmap() != 0));
+	const UEvoToolComponent* Tools = GetTools();
+	const UEvoSelectionComponent* Selection = GetSelection();
+	return Tools && !bObserving && !IsPageOpen() && !Tools->GetTool() && Selection->GetSelectedCreature() == INDEX_NONE
+		&& (Shelf == EEvoShelf::Lenses || (Shelf == EEvoShelf::None && Selection->GetMap() != 0));
 }
 
 void UEvoHUDWidget::RefreshLegends()
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	const bool bMap = Controller && Controller->GetHeatmap() != 0 && !bObserving && !IsPageOpen();
+	const UEvoSelectionComponent* Selection = GetSelection();
+	const bool bMap = Selection && Selection->GetMap() != 0 && !bObserving && !IsPageOpen();
 	Legend->SetSpecies(Line->GetSpecies()->GetShown());
 	Legend->Show(bMap && Shelf == EEvoShelf::Lenses);
 	LensKey->Show(bMap && Shelf != EEvoShelf::Lenses);

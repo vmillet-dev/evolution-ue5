@@ -12,8 +12,8 @@
 #include "UI/EvoUIStyle.h"
 #include "Core/EvoOptions.h"
 #include "Planet/EvoOrbitCameraPawn.h"
-#include "Game/EvoPhotoSubsystem.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoPhotoSubsystem.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Core/EvoInputSettings.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoHexGrid.h"
@@ -64,12 +64,12 @@ void UEvoObserveWidget::Enter(bool bAgain)
 
 void UEvoObserveWidget::SetWorldBare(bool bBare)
 {
-	AEvoPlayerController* Player = GetEvoController();
-	const AEvoPlanet* Planet = Player ? Player->GetPlanet() : nullptr;
-	if (!Planet) { return; }
+	UEvoSelectionComponent* Selection = GetSelection();
+	const AEvoPlanet* Planet = GetPlanet();
+	if (!Selection || !Planet) { return; }
 	if (Planet->GetCreatureRenderer()) { Planet->GetCreatureRenderer()->SetBare(bBare); }
-	if (bBare) { LensBefore = Player->GetHeatmap(); }
-	if (LensBefore > 0) { Player->SetHeatmap(bBare ? 0 : LensBefore); }
+	if (bBare) { LensBefore = Selection->GetMap(); }
+	if (LensBefore > 0) { Selection->ShowMap(bBare ? 0 : LensBefore); }
 }
 
 void UEvoObserveWidget::Leave()
@@ -82,7 +82,7 @@ void UEvoObserveWidget::Leave()
 	if (AEvoSkyEnvironment* Sky = Hour >= 0.f ? GetSky() : nullptr) { Sky->HoldSun(FVector::ZeroVector, UEvoOptions::Values().bCalm ? 0.f : 0.5f); }
 	HourBefore = Hour;
 	Hour = -1.f;
-	if (AEvoPlayerController* Player = GetEvoController()) { Player->CurrentMouseCursor = EMouseCursor::Default; }
+	if (APlayerController* Player = GetOwningPlayer()) { Player->CurrentMouseCursor = EMouseCursor::Default; }
 }
 
 void UEvoObserveWidget::Wake()
@@ -90,7 +90,7 @@ void UEvoObserveWidget::Wake()
 	Moved = FPlatformTime::Seconds();
 	bAsleep = false;
 	Controls->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	if (AEvoPlayerController* Player = GetEvoController()) { Player->CurrentMouseCursor = EMouseCursor::Default; }
+	if (APlayerController* Player = GetOwningPlayer()) { Player->CurrentMouseCursor = EMouseCursor::Default; }
 }
 
 void UEvoObserveWidget::Watch(const TOptional<FVector2D>& Mouse, bool bTurning)
@@ -132,8 +132,7 @@ AEvoSkyEnvironment* UEvoObserveWidget::GetSky() const { for (TActorIterator<AEvo
 
 FVector UEvoObserveWidget::GetPlace() const
 {
-	const AEvoPlayerController* Player = GetEvoController();
-	const AEvoOrbitCameraPawn* Camera = Player ? Player->GetCameraPawn() : nullptr;
+	const AEvoOrbitCameraPawn* Camera = GetCamera();
 	return Camera ? Camera->GetFocusDirection() : FVector::UpVector;
 }
 
@@ -174,13 +173,13 @@ FText UEvoObserveWidget::SayHour(float H, bool bShort)
 
 void UEvoObserveWidget::FindSubject()
 {
-	const AEvoPlayerController* Player = GetEvoController();
-	const AEvoPlanet* Planet = Player ? Player->GetPlanet() : nullptr;
+	const UEvoSelectionComponent* Selection = GetSelection();
+	const AEvoPlanet* Planet = GetPlanet();
 	const UEvoSimulation* Simulation = GetSimulation();
 	Subject = INDEX_NONE;
 	if (!Planet || !Simulation || !Simulation->HasWorld()) { return; }
 	const FVector2D Size = GetCachedGeometry().GetLocalSize();
-	const FEvoProjector View(*Player, GetCachedGeometry());
+	const FEvoProjector View(*GetOwningPlayer(), GetCachedGeometry());
 	if (!View.IsReady() || Size.X < 1.) { return; }
 	const FBox2D Box = GetFrameBox(Size);
 	const FEvoHexGrid& Grid = Simulation->GetGrid();
@@ -199,7 +198,7 @@ void UEvoObserveWidget::FindSubject()
 		// Large enough to be recognised: a fortieth of the picture.
 		const double Reach = FVector2D::Distance(On, Side) * Half / FMath::Max(Middle, 1.f);
 		if (Reach < Box.GetSize().Y / 40.) { continue; }
-		const double Away = FVector2D::Distance(On, Box.GetCenter()) / Box.GetSize().Y - 0.35 * FMath::Min(Reach / Box.GetSize().Y, 1.) - (C.Id == Player->GetSelectedCreature() ? 10. : 0.);
+		const double Away = FVector2D::Distance(On, Box.GetCenter()) / Box.GetSize().Y - 0.35 * FMath::Min(Reach / Box.GetSize().Y, 1.) - (C.Id == Selection->GetSelectedCreature() ? 10. : 0.);
 		if (Away < Best) { Best = Away; Subject = C.Id; }
 	}
 }
@@ -207,8 +206,7 @@ void UEvoObserveWidget::FindSubject()
 void UEvoObserveWidget::Refresh()
 {
 	const UEvoSimulation* Simulation = GetSimulation();
-	const AEvoPlayerController* Player = GetEvoController();
-	const AEvoPlanet* Planet = Player ? Player->GetPlanet() : nullptr;
+	const AEvoPlanet* Planet = GetPlanet();
 	if (!bOn || !Simulation || !Simulation->HasWorld() || !Planet) { return; }
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	FindSubject();
@@ -266,7 +264,7 @@ void UEvoObserveWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 		// The mouse leaves with the rest. Hidden, not only transparent: thin outlines do not fade.
 		bAsleep = true;
 		Controls->SetVisibility(ESlateVisibility::Hidden);
-		if (AEvoPlayerController* Player = GetEvoController()) { Player->CurrentMouseCursor = EMouseCursor::None; }
+		GetOwningPlayer()->CurrentMouseCursor = EMouseCursor::None;
 	}
 	const FBox2D Box = GetFrameBox(Geometry.GetLocalSize());
 	if (UCanvasPanelSlot* Frame = Cast<UCanvasPanelSlot>(Caption->Slot))
@@ -323,7 +321,7 @@ void UEvoObserveWidget::Shoot()
 		Card.Species = Species ? Species->Name : FText::GetEmpty();
 		Card.Cell = Who->Cell;
 	}
-	else if (const AEvoPlanet* Planet = GetEvoController()->GetPlanet()) { Card.Cell = Simulation->GetGrid().FindNearestCell(FVector3f(Planet->GetActorTransform().InverseTransformVectorNoScale(GetPlace()))); }
+	else if (const AEvoPlanet* Planet = GetPlanet()) { Card.Cell = Simulation->GetGrid().FindNearestCell(FVector3f(Planet->GetActorTransform().InverseTransformVectorNoScale(GetPlace()))); }
 	if (const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this))
 	{
 		Card.Planet = Planets->GetCurrent() ? Planets->GetCurrent()->Id : 0;

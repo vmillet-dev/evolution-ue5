@@ -11,7 +11,8 @@
 #include "UI/EvoUIStyle.h"
 #include "Core/EvoOptions.h"
 #include "Planet/EvoOrbitCameraPawn.h"
-#include "Game/EvoPlayerController.h"
+#include "UI/EvoJourneySubsystem.h"
+#include "Powers/EvoToolComponent.h"
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Powers/EvoPowerAction.h"
@@ -68,8 +69,7 @@ int32 UEvoSilencePageWidget::FindLife() const
 void UEvoSilencePageWidget::Present()
 {
 	UEvoSimulation* Simulation = GetSimulation();
-	const AEvoPlayerController* Player = GetEvoController();
-	if (!Simulation || !Player || !EvoEndTell::IsSilent(*Simulation)) { return; }
+	if (!Simulation || !EvoEndTell::IsSilent(*Simulation)) { return; }
 	bTold = true;
 	Since = FPlatformTime::Seconds();
 	Fall = EvoEndTell::Read(*Simulation);
@@ -82,21 +82,20 @@ void UEvoSilencePageWidget::Present()
 	Doors.Add(EDoor::Restart);
 	SetText(RefusalText, FText::GetEmpty());
 	GetClock()->SetTimeSpeed(EEvoTimeSpeed::Paused);
-	if (AEvoOrbitCameraPawn* Camera = Player->GetCameraPawn()) { Camera->SetFrozenLook(true, UEvoOptions::Values().bCalm ? 0.f : FadeSeconds); }
+	if (AEvoOrbitCameraPawn* Camera = GetCamera()) { Camera->SetFrozenLook(true, UEvoOptions::Values().bCalm ? 0.f : FadeSeconds); }
 	Open();
 }
 
 void UEvoSilencePageWidget::OnClosed()
 {
-	const AEvoPlayerController* Player = GetEvoController();
-	if (AEvoOrbitCameraPawn* Camera = Player ? Player->GetCameraPawn() : nullptr) { Camera->SetFrozenLook(false, UEvoOptions::Values().bCalm ? 0.f : 0.6f); }
+	if (AEvoOrbitCameraPawn* Camera = GetCamera()) { Camera->SetFrozenLook(false, UEvoOptions::Values().bCalm ? 0.f : 0.6f); }
 }
 
 void UEvoSilencePageWidget::HandleDoor(int32 Id)
 {
-	AEvoPlayerController* Player = GetEvoController();
+	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
 	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
-	if (!Doors.IsValidIndex(Id) || !Player || !Planets) { return; }
+	if (!Doors.IsValidIndex(Id) || !Journeys || !Planets) { return; }
 	TWeakObjectPtr<ThisClass> Self(this);
 	auto Refused = [Self](const FText& Why) { if (Self.IsValid()) { SetText(Self->RefusalText, Why); } };
 	switch (Doors[Id])
@@ -107,7 +106,7 @@ void UEvoSilencePageWidget::HandleDoor(int32 Id)
 			FEvoWayBack Way;
 			Way.Planet = Planets->GetCurrent()->Id;
 			Way.Moment = Moment;
-			Player->GoTo(Way, Refused);
+			Journeys->GoTo(Way, Refused);
 		}
 		break;
 	case EDoor::Sow:
@@ -118,11 +117,11 @@ void UEvoSilencePageWidget::HandleDoor(int32 Id)
 		// The door must open: what is missing to bring a first herd is given.
 		const float Missing = Powers->GetCost(Powers->GetAvailablePowers()[Tool]) - Powers->GetEnergy();
 		if (Powers->UsesDivineEnergy() && Missing > 0.f) { Powers->AddEnergy(Missing); }
-		Player->GetHUDWidget()->OpenShelf(EEvoShelf::Animals);
-		Player->SelectPower(Tool);
+		GetHUD()->OpenShelf(EEvoShelf::Animals);
+		GetTools()->Select(Tool);
 		break;
 	}
-	case EDoor::Restart: if (!Player->RestartPlanet()) { Refused(Planets->GetRefusal()); } break;
+	case EDoor::Restart: if (!Journeys->Restart()) { Refused(Planets->GetRefusal()); } break;
 	}
 }
 

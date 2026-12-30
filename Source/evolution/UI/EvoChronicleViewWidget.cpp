@@ -14,7 +14,7 @@
 #include "Narrative/EvoTell.h"
 #include "UI/EvoTimeline.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoChronicleDefinition.h"
 #include "Planet/EvoPlanet.h"
@@ -88,12 +88,11 @@ bool UEvoChronicleViewWidget::GoBack()
 
 void UEvoChronicleViewWidget::RunAction(FName Command, int32 Value)
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	UEvoHUDWidget* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
+	UEvoHUDWidget* Hud = GetHUD();
 	if (Command == TEXT("Filter")) { HandleFilterPicked(Value); }
 	else if (Command == TEXT("Event")) { ShowEntry(Value); }
 	else if (Command == TEXT("Zoom")) { HandleBand(Value); }
-	else if (Command == TEXT("Place") && Hud && Value != INDEX_NONE) { Hud->ClosePages(); const_cast<AEvoPlayerController*>(Controller)->FocusCell(Value); }
+	else if (Command == TEXT("Place") && Hud && Value != INDEX_NONE) { Hud->ClosePages(); GetSelection()->FocusCell(Value); }
 }
 
 void UEvoChronicleViewWidget::HandleMoment(int32 Id) { ShowEntry(Id); RefreshNow(); }
@@ -118,7 +117,7 @@ void UEvoChronicleViewWidget::HandlePlace() { RunAction(TEXT("Place"), Story.Cel
 void UEvoChronicleViewWidget::HandleCause() { if (Story.Cause != INDEX_NONE) { ShowEntry(Story.Cause); RefreshNow(); } }
 void UEvoChronicleViewWidget::HandleFilter() { FilterList->SetVisibility(FilterList->IsVisible() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible); }
 void UEvoChronicleViewWidget::HandleMore() { ++Turned; RefreshNow(); }
-void UEvoChronicleViewWidget::HandleSpecies() { if (const AEvoPlayerController* Controller = GetEvoController(); Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowSpecies(Story.SpeciesId); } }
+void UEvoChronicleViewWidget::HandleSpecies() { if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowSpecies(Story.SpeciesId); } }
 
 void UEvoChronicleViewWidget::HandleFilterPicked(int32 Which)
 {
@@ -202,8 +201,7 @@ void UEvoChronicleViewWidget::ReadHistory()
 {
 	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
-	const AEvoPlayerController* Controller = GetEvoController();
-	const AEvoPlanet* Planet = Controller ? Controller->GetPlanet() : nullptr;
+	const AEvoPlanet* Planet = GetPlanet();
 	Moments = EvoChronicleTell::GetMoments(this, *Simulation, Filter);
 	if (Chosen == INDEX_NONE) { Asked = Chosen = FindFirst(); StoryClock = 0.; }
 

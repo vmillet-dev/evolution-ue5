@@ -3,7 +3,6 @@
 #include "Save/EvoFaceMaker.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "ImageUtils.h"
@@ -44,9 +43,9 @@ namespace
 void EvoFaceMaker::Take(const UObject* WorldContextObject, const UEvoSimulation& Simulation, FEvoPlanetFace& Out)
 {
 	UWorld* World = WorldContextObject->GetWorld();
-	const TActorIterator<AEvoPlanet> Planet(World);
+	const AEvoPlanet* Planet = AEvoPlanet::Find(World);
 	FEvoGlobeSource Source;
-	if (Planet && FEvoGlobePainter::Read(Simulation, **Planet, FEvoGlobePainter::GetWoods(), Source))
+	if (Planet && FEvoGlobePainter::Read(Simulation, *Planet, FEvoGlobePainter::GetWoods(), Source))
 	{
 		Out.SetGlobe(Source);
 	}

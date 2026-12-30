@@ -7,6 +7,7 @@
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Narrative/EvoNames.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Planet/EvoPlanet.h"
@@ -60,7 +61,7 @@ BEGIN_DEFINE_SPEC(FEvoScreenAnimalSpec, "Evolution.Interface.Animaux", EvoScreen
 	static double GetGap(const FVector3f& Direction)
 	{
 		const AEvoPlayerController& Player = *FEvoScreen::GetPlayer();
-		return FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Player.GetCameraPawn()->GetFocusDirection() | Player.GetPlanet()->GetActorTransform().TransformVectorNoScale(FVector(Direction)), -1., 1.)));
+		return FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Player.GetSelection().GetCamera()->GetFocusDirection() | Player.GetSelection().GetPlanet()->GetActorTransform().TransformVectorNoScale(FVector(Direction)), -1., 1.)));
 	}
 END_DEFINE_SPEC(FEvoScreenAnimalSpec)
 
@@ -128,9 +129,9 @@ void FEvoScreenAnimalSpec::Define()
 		S.InGame([Id]()
 		{
 			// Turned sideways until it leaves the frame, without going round the planet.
-			const FVector Up = FEvoScreen::GetPlayer()->GetPlanet()->GetCellNormal(FEvoScreen::GetSimulation()->FindCreature(Id)->Cell);
+			const FVector Up = FEvoScreen::GetPlayer()->GetSelection().GetPlanet()->GetCellNormal(FEvoScreen::GetSimulation()->FindCreature(Id)->Cell);
 			const FVector East = FVector::CrossProduct(Up, FVector::UpVector).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
-			FEvoScreen::GetPlayer()->GetCameraPawn()->JumpTo(Up.RotateAngleAxis(30., FVector::CrossProduct(East, Up).GetSafeNormal()), 0.5f);
+			FEvoScreen::GetPlayer()->GetSelection().GetCamera()->JumpTo(Up.RotateAngleAxis(30., FVector::CrossProduct(East, Up).GetSafeNormal()), 0.5f);
 		});
 		S.Expect(TEXT("Il est sorti du cadre, sa carte est au bord, entière, un fil part vers lui"), [Id]() { const FSeen Now = Look(Id); return Now.bFront && !Now.bInside && Now.bWhole && Now.bThread; });
 	});

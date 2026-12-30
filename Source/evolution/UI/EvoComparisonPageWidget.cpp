@@ -8,8 +8,8 @@
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPhotoSubsystem.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoPhotoSubsystem.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "UI/EvoPortraitSubsystem.h"
 #include "Planet/EvoPlanet.h"
@@ -106,8 +106,8 @@ void UEvoComparisonPageWidget::Refresh()
 	SetShown(ReadyPart, bReady);
 	SetShown(EmptyPart, !bReady);
 	SetShown(Cover, bReady);
-	const AEvoPlayerController* Controller = GetEvoController();
-	SetShown(BackButton ? BackButton->GetParent() : nullptr, Controller && Controller->GetHUDWidget() && Controller->GetHUDWidget()->GetPages()->HasWayBack());
+	const UEvoHUDWidget* Hud = GetHUD();
+	SetShown(BackButton ? BackButton->GetParent() : nullptr, Hud && Hud->GetPages()->HasWayBack());
 	if (bReady) { ReadPair(); TakePictures(); }
 	else { ReadOffer(); }
 }
@@ -169,8 +169,7 @@ void UEvoComparisonPageWidget::ReadPair()
 void UEvoComparisonPageWidget::TakePictures()
 {
 	const UEvoSimulation* Simulation = GetSimulation();
-	const AEvoPlayerController* Controller = GetEvoController();
-	const AEvoPlanet* Planet = Controller ? Controller->GetPlanet() : nullptr;
+	const AEvoPlanet* Planet = GetPlanet();
 	UEvoPhotoSubsystem* Photos = UEvoPhotoSubsystem::Get(this);
 	if (!Planet || !Photos || !Planet->GetGrid()) { return; }
 	const FEvoPopulationGroup* Groups[2] = { &Reading.Pair.A, &Reading.Pair.B };
@@ -244,12 +243,12 @@ void UEvoComparisonPageWidget::NativeTick(const FGeometry& Geometry, float InDel
 
 void UEvoComparisonPageWidget::See(int32 Side)
 {
-	AEvoPlayerController* Controller = GetEvoController();
+	UEvoHUDWidget* Hud = GetHUD();
 	const int32 Cell = Places[Side];
-	if (!Controller || !Controller->GetHUDWidget() || Cell == INDEX_NONE) { return; }
+	if (!Hud || Cell == INDEX_NONE) { return; }
 	// First the camera comes back from its pictures, then it goes there.
-	Controller->GetHUDWidget()->ClosePages();
-	Controller->FocusCell(Cell);
+	Hud->ClosePages();
+	GetSelection()->FocusCell(Cell);
 }
 
 void UEvoComparisonPageWidget::HandleKeep()
@@ -307,12 +306,11 @@ void UEvoComparisonPageWidget::ReadOffer()
 
 void UEvoComparisonPageWidget::HandleSettle()
 {
-	AEvoPlayerController* Controller = GetEvoController();
-	UEvoHUDWidget* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
+	UEvoHUDWidget* Hud = GetHUD();
 	const int32 Index = FindTool();
 	if (!Hud || Index == INDEX_NONE) { return; }
 	// The colonies are taken from the species the player looks at.
-	Controller->SetInspectedSpecies(Species);
+	GetSelection()->SetInspectedSpecies(Species);
 	Hud->TakeTool(Index);
 }
 

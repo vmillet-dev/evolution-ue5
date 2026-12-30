@@ -5,6 +5,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Game/EvoPlayerController.h"
+#include "UI/EvoScreensComponent.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoStore.h"
 #include "Simulation/EvoSimulation.h"
@@ -201,7 +202,7 @@ void FEvoScreenPauseSpec::Define()
 		TestTrue(TEXT("Répondre non ne recommence rien"), S.InGame([]() { return FEvoScreen::GetSimulation()->GetSimTime() > 100.f; }));
 		S.Click(TEXT("WBP_PauseMenu/RestartButton"));
 		S.Click(TEXT("WBP_PauseMenu/ConfirmButton"));
-		if (!S.Expect(TEXT("La planète repart du premier jour"), []() { return FEvoScreen::GetSimulation() && FEvoScreen::GetSimulation()->GetSimTime() < 60.f && !FEvoScreen::GetPlayer()->IsPauseMenuOpen(); }, 30.)) { return; }
+		if (!S.Expect(TEXT("La planète repart du premier jour"), []() { return FEvoScreen::GetSimulation() && FEvoScreen::GetSimulation()->GetSimTime() < 60.f && !FEvoScreen::GetPlayer()->GetScreens().IsPaused(); }, 30.)) { return; }
 		TestTrue(TEXT("Le jeu n'est pas resté en pause, et le monde d'avant est gardé"), S.InGame([]()
 		{
 			const FEvoPlanetEntry* Planet = UEvoPlanetSubsystem::Get(FEvoScreen::GetWorld())->GetCurrent();

@@ -6,6 +6,7 @@
 
 #include "Core/EvoOptions.h"
 #include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Planet/EvoFieldArrowsComponent.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Planet/EvoPlanet.h"
@@ -30,7 +31,7 @@ BEGIN_DEFINE_SPEC(FEvoScreenWorldSpec, "Evolution.Interface.Monde", EvoScreen::F
 	static double GetGap(int32 Cell)
 	{
 		const AEvoPlayerController& Player = *FEvoScreen::GetPlayer();
-		return FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Player.GetCameraPawn()->GetFocusDirection() | Player.GetPlanet()->GetCellNormal(Cell), -1., 1.)));
+		return FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Player.GetSelection().GetCamera()->GetFocusDirection() | Player.GetSelection().GetPlanet()->GetCellNormal(Cell), -1., 1.)));
 	}
 	static FBox2D GetRect(const UWidget& Widget)
 	{
@@ -219,13 +220,13 @@ void FEvoScreenWorldSpec::Define()
 		S.Expect(TEXT("Une flèche par case où il souffle"), []()
 		{
 			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
-			const UEvoFieldArrowsComponent& Arrows = *FEvoScreen::GetPlayer()->GetPlanet()->GetFieldArrows();
+			const UEvoFieldArrowsComponent& Arrows = *FEvoScreen::GetPlayer()->GetSelection().GetPlanet()->GetFieldArrows();
 			int32 Windy = 0;
 			for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell) { Windy += Sim.GetWind(Cell).Size() >= Arrows.CalmSpeed; }
 			return Windy > 0 && Arrows.GetArrowCount() == Windy;
 		});
 		S.InGame([]() { FEvoScreen::GetPlayer()->SetHeatmap(0); });
-		S.Expect(TEXT("Plus aucune flèche"), []() { return FEvoScreen::GetPlayer()->GetPlanet()->GetFieldArrows()->GetArrowCount() == 0; });
+		S.Expect(TEXT("Plus aucune flèche"), []() { return FEvoScreen::GetPlayer()->GetSelection().GetPlanet()->GetFieldArrows()->GetArrowCount() == 0; });
 	});
 
 	It(TEXT("Regarder ne change rien : de loin, de près, à la suite d'un animal, sous les cartes, en photographiant, la partie finit comme sans écran"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
@@ -255,10 +256,10 @@ void FEvoScreenWorldSpec::Define()
 			{
 				const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
 				AEvoPlayerController& Player = *FEvoScreen::GetPlayer();
-				AEvoOrbitCameraPawn& Camera = *Player.GetCameraPawn();
+				AEvoOrbitCameraPawn& Camera = *Player.GetSelection().GetCamera();
 				UEvoHUDWidget& Hud = *FEvoScreen::GetHUD();
 				const FEvoCreature& Animal = Sim.GetCreatures()[(Moves * 7919) % Sim.GetCreatures().Num()];
-				const FVector There = Player.GetPlanet()->GetCellNormal(Animal.Cell);
+				const FVector There = Player.GetSelection().GetPlanet()->GetCellNormal(Animal.Cell);
 				switch (Moves % 6)
 				{
 				case 0: Camera.StopFollowing(); Camera.JumpTo(-There, 2.f); break;

@@ -6,8 +6,7 @@
 #include "UI/EvoHUDWidget.h"
 #include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPhotoSubsystem.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoPhotoSubsystem.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoSimulation.h"
@@ -147,8 +146,7 @@ void UEvoIdeasPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaTim
 
 void UEvoIdeasPageWidget::TakePictures()
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	const AEvoPlanet* Planet = Controller ? Controller->GetPlanet() : nullptr;
+	const AEvoPlanet* Planet = GetPlanet();
 	UEvoPhotoSubsystem* Photos = UEvoPhotoSubsystem::Get(this);
 	++Round;
 	Waiting = 0;
@@ -189,22 +187,22 @@ void UEvoIdeasPageWidget::ReceivePicture(int32 Card, int32 Ticket, UTexture2D* P
 void UEvoIdeasPageWidget::HandleOpen(int32 Node)
 {
 	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
-	const AEvoPlayerController* Controller = GetEvoController();
 	const UEvoResearchTree* Tree = Simulation ? Simulation->GetResearchTree() : nullptr;
-	if (!Tree || !Tree->Nodes.IsValidIndex(Node) || !Controller || !Controller->GetHUDWidget()) { return; }
+	UEvoHUDWidget* Hud = GetHUD();
+	if (!Tree || !Tree->Nodes.IsValidIndex(Node) || !Hud) { return; }
 	if (!Simulation->ChooseNode(Tree->Nodes[Node].Id)) { return; }
 	Shown.Reset();
-	Controller->GetHUDWidget()->ShowOpened(Node);
+	Hud->ShowOpened(Node);
 }
 
 void UEvoIdeasPageWidget::HandleTree()
 {
-	if (const AEvoPlayerController* Controller = GetEvoController(); Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowBook(EEvoBookPage::Research); }
+	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowBook(EEvoBookPage::Research); }
 }
 
 void UEvoIdeasPageWidget::HandleLater()
 {
-	if (const AEvoPlayerController* Controller = GetEvoController(); Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->PutIdeasOff(); }
+	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->PutIdeasOff(); }
 }
 
 #undef LOCTEXT_NAMESPACE

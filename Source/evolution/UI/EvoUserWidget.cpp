@@ -10,7 +10,11 @@
 #include "Powers/EvoPowerSubsystem.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoOrbitCameraPawn.h"
+#include "Planet/EvoPlanet.h"
+#include "Planet/EvoSelectionComponent.h"
+#include "Powers/EvoToolComponent.h"
+#include "UI/EvoScreensComponent.h"
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
@@ -165,9 +169,42 @@ UEvoJournalSubsystem* UEvoUserWidget::GetJournal() const
 	return UEvoJournalSubsystem::Get(this);
 }
 
-AEvoPlayerController* UEvoUserWidget::GetEvoController() const
+AEvoPlanet* UEvoUserWidget::GetPlanet() const
 {
-	return Cast<AEvoPlayerController>(GetOwningPlayer());
+	if (!CachedPlanet.IsValid())
+	{
+		CachedPlanet = AEvoPlanet::Find(this);
+	}
+	return CachedPlanet.Get();
+}
+
+AEvoOrbitCameraPawn* UEvoUserWidget::GetCamera() const
+{
+	return GetOwningPlayerPawn<AEvoOrbitCameraPawn>();
+}
+
+UEvoSelectionComponent* UEvoUserWidget::GetSelection() const
+{
+	const APlayerController* Player = GetOwningPlayer();
+	return Player ? Player->FindComponentByClass<UEvoSelectionComponent>() : nullptr;
+}
+
+UEvoToolComponent* UEvoUserWidget::GetTools() const
+{
+	const APlayerController* Player = GetOwningPlayer();
+	return Player ? Player->FindComponentByClass<UEvoToolComponent>() : nullptr;
+}
+
+UEvoScreensComponent* UEvoUserWidget::GetScreens() const
+{
+	const APlayerController* Player = GetOwningPlayer();
+	return Player ? Player->FindComponentByClass<UEvoScreensComponent>() : nullptr;
+}
+
+UEvoHUDWidget* UEvoUserWidget::GetHUD() const
+{
+	const UEvoScreensComponent* Screens = GetScreens();
+	return Screens ? Screens->GetHUD() : nullptr;
 }
 
 void UEvoUserWidget::SetShown(UWidget* Widget, bool bShown)

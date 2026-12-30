@@ -36,6 +36,9 @@ class EVOLUTION_API AEvoPlanet : public AActor
 public:
 	AEvoPlanet();
 
+	/** The planet of that world (null: none). Searches: whoever asks at each frame keeps the answer. */
+	static AEvoPlanet* Find(const UObject* WorldContextObject);
+
 	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void BeginPlay() override;
 

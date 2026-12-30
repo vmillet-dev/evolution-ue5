@@ -3,7 +3,7 @@
 #include "Algo/Accumulate.h"
 #include "Core/EvoTypes.h"
 #include "Engine/World.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "HAL/IConsoleManager.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Simulation/EvoSimulation.h"
@@ -80,9 +80,9 @@ namespace EvoWorldCommands
 	static void Cell(const TArray<FString>& Args, UWorld* World)
 	{
 		const UEvoSimulation* Sim = UEvoSimulation::Get(World);
-		const auto* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
+		const UEvoSelectionComponent* Selection = UEvoSelectionComponent::Get(World);
 		if (!Sim || !Sim->HasWorld()) { return; }
-		const int32 Chosen = !Args.IsEmpty() ? FCString::Atoi(*Args[0]) : Player ? Player->GetHoveredCell() : INDEX_NONE;
+		const int32 Chosen = !Args.IsEmpty() ? FCString::Atoi(*Args[0]) : Selection ? Selection->GetHoveredCell() : INDEX_NONE;
 		if (Chosen < 0 || Chosen >= Sim->GetNumCells()) { UE_LOG(LogEvolution, Display, TEXT("evo.Cell: a number from 0 to %d, or the mouse on the planet"), Sim->GetNumCells() - 1); return; }
 		UE_LOG(LogEvolution, Display, TEXT("evo.Cell %d: %s"), Chosen, *EvoPlace::Describe(*Sim, Chosen).ToString());
 	}

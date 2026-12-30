@@ -34,6 +34,8 @@ public:
 
 	/** At the pace of the keyboard (-1 to 1, right and up). */
 	void OrbitBy(const FVector2D& Way, float DeltaSeconds);
+	/** The same towards the edge of the screen the mouse leans on. */
+	void TurnAtEdges(float DeltaSeconds);
 
 	/** Positive = zoom in. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")

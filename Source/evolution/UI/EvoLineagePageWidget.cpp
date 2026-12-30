@@ -12,7 +12,7 @@
 #include "UI/EvoSpeciesTell.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
@@ -77,7 +77,7 @@ void UEvoLineagePageWidget::Show(int32 SpeciesId, bool bInBirth)
 	MiddleForm = INDEX_NONE;
 	bPicking = false;
 	TreeClock = FormClock = 0.;
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->SetInspectedSpecies(SpeciesId); }
+	if (UEvoSelectionComponent* Selection = GetSelection()) { Selection->SetInspectedSpecies(SpeciesId); }
 	Open();
 }
 
@@ -127,8 +127,7 @@ void UEvoLineagePageWidget::HandleRoot(int32 RootId)
 
 void UEvoLineagePageWidget::HandlePage()
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowSpecies(Species); }
+	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowSpecies(Species); }
 }
 
 void UEvoLineagePageWidget::HandleOther()

@@ -6,8 +6,9 @@
 
 #include "Components/TextBlock.h"
 #include "Core/EvoSettings.h"
-#include "Game/EvoGameInstance.h"
+#include "UI/EvoJourneySubsystem.h"
 #include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Narrative/EvoNames.h"
 #include "Objectives/EvoObjective.h"
@@ -132,7 +133,7 @@ void FEvoScreenPageSpec::Define()
 		TestFalse(TEXT("La première fiche s'ouvre en mots"), FEvoScreen::InGame([&Open]() { return Open()->HasNumbers(); }));
 		Screen->Click(TEXT("WBP_AnimalPage/NumbersButton"));
 		Screen->Expect(TEXT("Un clic montre les chiffres"), []() { return FEvoScreen::GetHUD()->GetPages()->Find<UEvoAnimalPageWidget>()->HasNumbers(); });
-		FEvoScreen::InGame([]() { FEvoGameSetup Setup; Setup.Seed = 5; FEvoScreen::GetGame()->StartGame(UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous(), Setup); });
+		FEvoScreen::InGame([]() { FEvoGameSetup Setup; Setup.Seed = 5; FEvoScreen::GetJourneys()->StartGame(UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous(), Setup); });
 		if (!Screen->ExpectPlanet()) { return; }
 		TestTrue(TEXT("Sur une autre planète, la fiche s'ouvre en chiffres"), FEvoScreen::InGame([&Open]() { return Open()->HasNumbers(); }));
 		TestFalse(TEXT("La page d'une espèce, elle, s'ouvre en mots"), FEvoScreen::InGame([]() { FEvoScreen::GetHUD()->ShowSpecies(0); return FEvoScreen::GetHUD()->GetPages()->Find<UEvoSpeciesPageWidget>()->HasNumbers(); }));
@@ -370,7 +371,7 @@ void FEvoScreenPageSpec::Define()
 	It(TEXT("La page de la planète la montre entière, puis la caméra revient où elle était"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 	{
 		FEvoScreen& S = *Screen;
-		static auto Camera = []() { return FEvoScreen::GetPlayer()->GetCameraPawn()->GetPlace(); };
+		static auto Camera = []() { return FEvoScreen::GetPlayer()->GetSelection().GetCamera()->GetPlace(); };
 		S.InGame([]() { FEvoScreen::LookAt(FEvoScreen::GetSimulation()->GetCreatures()[0].Cell, 0.3f); });
 		S.Wait(0.5);
 		const AEvoOrbitCameraPawn::FPlace Before = S.InGame([]() { return Camera(); });

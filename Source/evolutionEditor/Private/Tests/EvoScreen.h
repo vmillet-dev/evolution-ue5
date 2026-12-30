@@ -14,7 +14,7 @@
 #include "Tests/EvoTestProfile.h"
 
 class AEvoPlayerController;
-class UEvoGameInstance;
+class UEvoJourneySubsystem;
 class UEvoHUDWidget;
 class UEvoSimulation;
 class UUserWidget;
@@ -71,7 +71,7 @@ public:
 	static AEvoPlayerController* GetPlayer();
 	static UEvoHUDWidget* GetHUD();
 	static UEvoSimulation* GetSimulation();
-	static UEvoGameInstance* GetGame();
+	static UEvoJourneySubsystem* GetJourneys();
 	/** A widget that can be seen. Null: it is not there, or hidden. */
 	static UWidget* Find(const FString& Path);
 	/** Why it is not found, for the message of a check. */

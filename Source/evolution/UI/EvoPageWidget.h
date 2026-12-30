@@ -58,7 +58,7 @@ protected:
 	virtual FReply NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
 	virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
 	/** Before the game: no planet is played, nobody else hears Escape. */
-	bool IsInMenu() const { return GetEvoController() == nullptr; }
+	bool IsInMenu() const { return GetScreens() == nullptr; }
 	/** The menu it opens in: the main one, or the pause. Null: it stands over the world. */
 	UEvoScreenWidget* GetMenu() const { return GetTypedOuter<UEvoScreenWidget>(); }
 	virtual void OnOpened() {}

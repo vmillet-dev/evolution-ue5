@@ -10,7 +10,9 @@
 #include "Core/EvoOptions.h"
 #include "Engine/Engine.h"
 #include "Game/EvoGameInstance.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
+#include "UI/EvoJourneySubsystem.h"
+#include "UI/EvoScreensComponent.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
@@ -230,7 +232,7 @@ namespace
 			FEvoGameSetup Setup;
 			Setup.Seed = MeasuredSeed;
 			Setup.bFreeEvolution = true;
-			Game.StartGame(EvoTest::FindLevel(EvoTest::Sandbox), Setup);
+			Game.GetSubsystem<UEvoJourneySubsystem>()->StartGame(EvoTest::FindLevel(EvoTest::Sandbox), Setup);
 		}
 		~FEvoShooting()
 		{
@@ -243,9 +245,11 @@ namespace
 		bool Advance()
 		{
 			UWorld* World = Game.GetWorld();
-			auto* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
+			const UEvoSelectionComponent* Eyes = UEvoSelectionComponent::Get(World);
+			const UEvoScreensComponent* Screens = UEvoScreensComponent::Get(World);
+			AEvoOrbitCameraPawn* Camera = Eyes ? Eyes->GetCamera() : nullptr;
 			UEvoSimulation* Sim = UEvoSimulation::Get(World);
-			const bool bThere = Player && Player->GetHUDWidget() && Player->GetCameraPawn() && Sim && Sim->IsRunning() && !Game.IsTravelling();
+			const bool bThere = Camera && Screens && Screens->GetHUD() && Sim && Sim->IsRunning() && !Game.GetSubsystem<UEvoJourneySubsystem>()->IsTravelling();
 			if (!bThere)
 			{
 				if (FPlatformTime::Seconds() - Opened < 60.) { return false; }
@@ -258,7 +262,7 @@ namespace
 				bReady = true;
 				Time.SetTimeSpeed(EEvoTimeSpeed::Paused);
 				Sim->RunFor(60.f * MeasuredMinutes);
-				Point(*Player, Time, *Sim);
+				Point(*Camera, Time, *Sim);
 				return false;
 			}
 			// A frame that prepared the world is no part of the warm-up.
@@ -283,16 +287,16 @@ namespace
 			Tell(*Sim);
 			GEngine->RemovePerformanceDataConsumer(Frames);
 			if (++View == UE_ARRAY_COUNT(MeasuredViews)) { return true; }
-			Point(*Player, Time, *Sim);
+			Point(*Camera, Time, *Sim);
 			return false;
 		}
 
 	private:
-		void Point(AEvoPlayerController& Player, UEvoSimulationSubsystem& Time, UEvoSimulation& Sim)
+		void Point(AEvoOrbitCameraPawn& Camera, UEvoSimulationSubsystem& Time, UEvoSimulation& Sim)
 		{
 			const FEvoView& One = MeasuredViews[View];
 			const float Lat = FMath::DegreesToRadians(One.Latitude), Lon = FMath::DegreesToRadians(One.Longitude);
-			Player.GetCameraPawn()->JumpTo(FVector(FMath::Cos(Lat) * FMath::Cos(Lon), FMath::Cos(Lat) * FMath::Sin(Lon), FMath::Sin(Lat)), One.Altitude);
+			Camera.JumpTo(FVector(FMath::Cos(Lat) * FMath::Cos(Lon), FMath::Cos(Lat) * FMath::Sin(Lon), FMath::Sin(Lat)), One.Altitude);
 			Time.SetTimeSpeed(One.Speed);
 			Fill(Sim);
 			Clock = NextFill = 0.f;

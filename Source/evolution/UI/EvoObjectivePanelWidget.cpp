@@ -5,7 +5,6 @@
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
 #include "Objectives/EvoDirectorSubsystem.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
@@ -24,8 +23,7 @@ void UEvoObjectivePanelWidget::NativeConstruct()
 
 void UEvoObjectivePanelWidget::HandleClicked()
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowBook(EEvoBookPage::Planet, 0); }
+	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowBook(EEvoBookPage::Planet, 0); }
 }
 
 bool UEvoObjectivePanelWidget::CoversPoint(const FVector2D& ScreenPoint) const { return IsUnder(Button, ScreenPoint); }

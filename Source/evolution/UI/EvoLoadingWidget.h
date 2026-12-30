@@ -42,8 +42,8 @@ class EVOLUTION_API UEvoLoadingWidget : public UEvoUserWidget
 public:
 	/** Reads that moment and goes there. Failed: nothing has moved, the screen is given back. */
 	void Leave(const FEvoJourney& Where, TFunction<void(const FText&)> Failed);
-	/** Somewhere made on the spot (a new planet): covered, then Go is called. */
-	void LeaveFor(const FEvoJourney& Where, TFunction<void()> Go);
+	/** Goes somewhere made on the spot (a new planet): nothing to read. */
+	void LeaveFor(const FEvoJourney& Where);
 	/** The other side. */
 	void Arrive(const FEvoJourney& From);
 
@@ -73,11 +73,13 @@ protected:
 
 private:
 	enum class EStep : uint8 { Idle, Covering, Reading, Going, Arriving, Revealing, GivingBack };
+	void Cover(const FEvoJourney& Where);
 	void Dress();
 	EStep Step = EStep::Idle;
 	FEvoJourney Journey;
 	TFunction<void(const FText&)> OnFailed;
-	TFunction<void()> OnCovered;
+	/** A moment is being read meanwhile. */
+	bool bReads = false;
 	double Since = 0.;
 	int32 Frames = 0;
 	float Share = 0.f;

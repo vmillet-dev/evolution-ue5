@@ -1,11 +1,10 @@
 // Evolution — game modes.
 
 #include "Game/EvoGameMode.h"
-#include "Game/EvoGameInstance.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoOptions.h"
 #include "Planet/EvoOrbitCameraPawn.h"
-#include "Game/EvoPhotoSubsystem.h"
+#include "Planet/EvoPhotoSubsystem.h"
 #include "Game/EvoPlayerController.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -16,6 +15,7 @@
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
+#include "UI/EvoJourneySubsystem.h"
 #include "UI/EvoMainMenuWidget.h"
 #include "UI/EvoNewsSubsystem.h"
 
@@ -58,13 +58,13 @@ void AEvoGameMode::StartPlay()
 		Journal->Reset();
 	}
 
-	UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>();
-	UEvoPlanetSubsystem* Planets = GameInstance ? GameInstance->GetSubsystem<UEvoPlanetSubsystem>() : nullptr;
+	UEvoJourneySubsystem* Journeys = bAllowLoading ? UEvoJourneySubsystem::Get(this) : nullptr;
+	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	uint32 Planet = 0;
 	int32 Moment = 0;
 	// Read and checked before the other world was left.
-	const UEvoSaveGame* Save = bAllowLoading && GameInstance ? GameInstance->ConsumePendingSave(Planet, Moment) : nullptr;
-	const bool bLoaded = Save && GameInstance->GetSubsystem<UEvoSaveSubsystem>()->Restore(this, *Save);
+	const UEvoSaveGame* Save = Journeys ? Journeys->TakeSave(Planet, Moment) : nullptr;
+	const bool bLoaded = Save && GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>()->Restore(this, *Save);
 	if (bLoaded) { Planets->Resume(this, Planet, Moment); }
 	else if (Save)
 	{
@@ -78,14 +78,14 @@ void AEvoGameMode::StartPlay()
 	{
 		FEvoGameSetup Setup;
 		FEvoPlanetModel Model;
-		Level = (bAllowLoading && GameInstance) ? GameInstance->ConsumePendingLevel(Setup, Model) : nullptr;
+		Level = Journeys ? Journeys->TakeLevel(Setup, Model) : nullptr;
 		if (!Level)
 		{
 			Level = ChooseLevel();
 		}
 		StartLevel(Level, Setup, Model);
 		// A planet of its own, written with its first moment: opening this map never replaces another game.
-		if (bAllowLoading && Planets) { Planets->Begin(this, false, GameInstance->ConsumePendingHome()); }
+		if (Journeys && Planets) { Planets->Begin(this, false, Journeys->TakeHome()); }
 	}
 	else if (const UEvoSimulation* Simulation = UEvoSimulation::Get(this))
 	{
@@ -136,7 +136,7 @@ void AEvoGameMode::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	if (bAbandoned)
 	{
-		if (UEvoGameInstance* GameInstance = GetGameInstance<UEvoGameInstance>()) { GameInstance->ReturnToMainMenu(); }
+		if (UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this)) { Journeys->ReturnToMenu(); }
 		return;
 	}
 
@@ -206,7 +206,7 @@ float AEvoMenuGameMode::ShowMade(UEvoLevelDefinition* Level, const FEvoGameSetup
 	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Level) { return 0.f; }
 	const double Start = FPlatformTime::Seconds();
-	if (!bMaking) { if (AEvoMenuPlayerController* Player = Cast<AEvoMenuPlayerController>(GetWorld()->GetFirstPlayerController())) { Player->SetMaking(true); } }
+	if (!bMaking) { SetMaking(true); }
 	bMaking = bDressed = true;
 	FEvoGameSetup Empty = Setup;
 	Empty.bWithLife = false;
@@ -215,11 +215,19 @@ float AEvoMenuGameMode::ShowMade(UEvoLevelDefinition* Level, const FEvoGameSetup
 	return float(1000. * (FPlatformTime::Seconds() - Start));
 }
 
+void AEvoMenuGameMode::SetMaking(bool bMakingNow, bool bLeaving)
+{
+	if (AEvoMenuPlayerController* Player = Cast<AEvoMenuPlayerController>(GetWorld()->GetFirstPlayerController()))
+	{
+		Player->SetMaking(bMakingNow, bLeaving);
+	}
+}
+
 void AEvoMenuGameMode::ShowLeft()
 {
 	if (!bMaking) { return; }
 	bMaking = false;
-	if (AEvoMenuPlayerController* Player = Cast<AEvoMenuPlayerController>(GetWorld()->GetFirstPlayerController())) { Player->SetMaking(false); }
+	SetMaking(false);
 	// The young planet stands there until the other one is read, or if there is none.
 	StartLevel(ChooseLevel(), FEvoGameSetup(), FEvoPlanetModel());
 	AskLeft();

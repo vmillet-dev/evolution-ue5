@@ -21,7 +21,7 @@ enum class EEvoPauseQuestion : uint8
 
 /**
  * Over the world, grey and blurred like a photograph. Leaving keeps the world first; what replaces it is asked for, with words that only promise what is
- * true. The engine is paused meanwhile (AEvoPlayerController::TogglePauseMenu).
+ * true. The engine is paused meanwhile (UEvoScreensComponent::OpenPause).
  */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoPauseMenuWidget : public UEvoScreenWidget

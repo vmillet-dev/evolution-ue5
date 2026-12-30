@@ -5,7 +5,10 @@
 #include "Core/EvoOptions.h"
 #include "UI/EvoSettingWidget.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
+#include "Powers/EvoToolComponent.h"
+#include "Save/EvoPlanetSubsystem.h"
+#include "UI/EvoScreensComponent.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Powers/EvoPowerWords.h"
@@ -16,7 +19,6 @@
 #include "Components/Image.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
-#include "Game/EvoGameInstance.h"
 #include "Core/EvoInputSettings.h"
 #include "Engine/Texture2D.h"
 #include "Fonts/FontMeasure.h"
@@ -94,7 +96,7 @@ void UEvoToolTileWidget::Refresh()
 
 // ------------------------------------------------------------------------------------------------ Tray
 
-TArray<int32> UEvoToolTrayWidget::GetTools(const UEvoPowerSubsystem& Powers, EEvoShelf Family)
+TArray<int32> UEvoToolTrayWidget::GetToolsOf(const UEvoPowerSubsystem& Powers, EEvoShelf Family)
 {
 	const TArray<UEvoPowerDefinition*>& All = Powers.GetAvailablePowers();
 	TArray<int32> Out;
@@ -107,7 +109,7 @@ TArray<FText> UEvoToolTrayWidget::GetKeys(const UEvoPowerSubsystem& Powers, int3
 {
 	const TArray<UEvoPowerDefinition*>& All = Powers.GetAvailablePowers();
 	const EEvoShelf Shelf = All.IsValidIndex(Tool) ? All[Tool]->GetShelf() : EEvoShelf::None;
-	const int32 Place = GetTools(Powers, Shelf).IndexOfByKey(Tool);
+	const int32 Place = GetToolsOf(Powers, Shelf).IndexOfByKey(Tool);
 	if (!EvoShelf::IsFamily(Shelf) || Place == INDEX_NONE || Place >= EvoShelf::MaxTools) { return {}; }
 	auto Key = [](int32 Digit) { return FText::AsCultureInvariant(FString::FromInt(Digit)); };
 	return { Key(static_cast<int32>(Shelf) - static_cast<int32>(EEvoShelf::Land) + 1), Key((Place + 1) % 10) };
@@ -140,7 +142,7 @@ void UEvoToolTrayWidget::RebuildTiles()
 {
 	const UEvoPowerSubsystem* Powers = GetPowers();
 	if (!Powers || !TileClass) { return; }
-	const TArray<int32> Tools = GetTools(*Powers, Family);
+	const TArray<int32> Tools = GetToolsOf(*Powers, Family);
 	const float Width = Tools.Num() * TileWidth > SettingsRoom + 239.f ? NarrowTile : TileWidth;
 	while (Tiles.Num() > Tools.Num()) { Tiles.Pop()->RemoveFromParent(); }
 	for (int32 I = 0; I < Tools.Num(); ++I)
@@ -160,18 +162,18 @@ void UEvoToolTrayWidget::RebuildTiles()
 
 void UEvoToolTrayWidget::Refresh()
 {
-	const AEvoPlayerController* Controller = GetEvoController();
+	const UEvoToolComponent* Tools = GetTools();
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!Controller || !Simulation || !EvoShelf::IsFamily(Family)) { return; }
+	if (!Tools || !Simulation || !EvoShelf::IsFamily(Family)) { return; }
 	if (BuiltFamily != Family || BuiltWorld != Simulation->GetWorldGeneration())
 	{
 		BuiltWorld = Simulation->GetWorldGeneration();
 		RebuildTiles();
 	}
-	UEvoPowerDefinition* Tool = Controller->GetSelectedPower();
-	if (ToolShown != Controller->GetSelectedPowerIndex())
+	UEvoPowerDefinition* Tool = Tools->GetTool();
+	if (ToolShown != Tools->GetIndex())
 	{
-		ToolShown = Controller->GetSelectedPowerIndex();
+		ToolShown = Tools->GetIndex();
 		// Overwriting the world kept before is never a habit: asked for again with each tool.
 		bKeepWorld = false;
 	}
@@ -223,7 +225,7 @@ void UEvoToolTrayWidget::RefreshSettings(UEvoPowerDefinition& Tool)
 {
 	const UEvoPowerSubsystem* Powers = GetPowers();
 	const UEvoSimulation* Simulation = GetSimulation();
-	const AEvoPlayerController* Controller = GetEvoController();
+	const UEvoToolComponent* Tools = GetTools();
 	SetText(ToolName, Tool.GetShortName());
 	if (Tool.Icon && ToolSign->GetBrush().GetResourceObject() != Tool.Icon) { ToolSign->SetBrushResourceObject(Tool.Icon); }
 
@@ -289,7 +291,7 @@ void UEvoToolTrayWidget::RefreshSettings(UEvoPowerDefinition& Tool)
 	const bool bLab = GetLabZone(Tool) != nullptr;
 	if (auto* Place = Cast<UHorizontalBoxSlot>(WordsPart->Slot)) { Place->SetPadding(FMargin(Controls.IsEmpty() ? 8.f : SettingGap, 0.f, 0.f, 0.f)); }
 	WordsPart->SetVisibility(Shows(Controls.IsEmpty() || bLab, ESlateVisibility::HitTestInvisible));
-	SetText(WordsText, bLab ? (Controller && Controller->GetPlacedCell() != INDEX_NONE ? LOCTEXT("LabPlaced", "Set the question on the card beside the zone. A click elsewhere moves it.") : LOCTEXT("LabPlace", "Click the place to study: its question comes next."))
+	SetText(WordsText, bLab ? (Tools && Tools->GetPlacedCell() != INDEX_NONE ? LOCTEXT("LabPlaced", "Set the question on the card beside the zone. A click elsewhere moves it.") : LOCTEXT("LabPlace", "Click the place to study: its question comes next."))
 		: Tool.Description);
 	WordsText->SetWrapTextAt(bLab ? 430.f : 690.f);
 	SetText(UseText, bLab ? FText::GetEmpty() : DescribeUse(*Powers, Tool));
@@ -306,8 +308,8 @@ FText UEvoToolTrayWidget::DescribeUse(const UEvoPowerSubsystem& Powers, const UE
 		if (const UEvoSimulation* Simulation = UEvoSimulation::Get(&Powers))
 		{
 			// The species comes from the portraits of the bottom line.
-			const auto* Controller = Cast<AEvoPlayerController>(Powers.GetWorld()->GetFirstPlayerController());
-			const FEvoSpecies* Species = Simulation->FindSpecies(Powers.FirstSite != INDEX_NONE ? Powers.ReleaseSpecies : Controller ? Controller->GetInspectedSpecies() : INDEX_NONE);
+			const UEvoSelectionComponent* Selection = UEvoSelectionComponent::Get(&Powers);
+			const FEvoSpecies* Species = Simulation->FindSpecies(Powers.FirstSite != INDEX_NONE ? Powers.ReleaseSpecies : Selection ? Selection->GetInspectedSpecies() : INDEX_NONE);
 			if (Species) { Help.Add(Species->Name); }
 		}
 	}
@@ -334,9 +336,9 @@ FText UEvoToolTrayWidget::DescribePrice(const UEvoPowerDefinition& Tool) const
 bool UEvoToolTrayWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const
 {
 	const UEvoPowerSubsystem* Powers = GetPowers();
-	const AEvoPlayerController* Controller = GetEvoController();
-	if (!Powers || !Controller || !IsUnder(this, ScreenPoint)) { return false; }
-	const UEvoPowerDefinition* Held = Controller->GetSelectedPower();
+	const UEvoToolComponent* Tools = GetTools();
+	if (!Powers || !Tools || !IsUnder(this, ScreenPoint)) { return false; }
+	const UEvoPowerDefinition* Held = Tools->GetTool();
 	auto Explain = [&](int32 Index, const UEvoPowerDefinition& Tool)
 	{
 		OutTip.Title = Tool.DisplayName;
@@ -370,7 +372,7 @@ bool UEvoToolTrayWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, 
 	if (IsUnder(Head, ScreenPoint))
 	{
 		OutAnchor = Head->GetCachedGeometry();
-		Explain(Controller->GetSelectedPowerIndex(), *Held);
+		Explain(Tools->GetIndex(), *Held);
 		OutTip.Note = FText::Format(LOCTEXT("HeadNote", "{0}\n{1}"), DescribeUse(*Powers, *Held), DescribePrice(*Held));
 		return true;
 	}
@@ -398,21 +400,21 @@ bool UEvoToolTrayWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, 
 
 void UEvoToolTrayWidget::HandleTaken(int32 Tool)
 {
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->SelectPower(Tool); }
+	if (UEvoToolComponent* Tools = GetTools()) { Tools->Select(Tool); }
 	RefreshNow();
 }
 
 void UEvoToolTrayWidget::HandleBack()
 {
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ClearPower(); }
+	if (UEvoToolComponent* Tools = GetTools()) { Tools->PutDown(); }
 	RefreshNow();
 }
 
 void UEvoToolTrayWidget::HandleChanged(int32 Index, float Value)
 {
 	UEvoPowerSubsystem* Powers = GetPowers();
-	const AEvoPlayerController* Controller = GetEvoController();
-	UEvoPowerDefinition* Tool = Controller ? Controller->GetSelectedPower() : nullptr;
+	const UEvoToolComponent* Tools = GetTools();
+	UEvoPowerDefinition* Tool = Tools ? Tools->GetTool() : nullptr;
 	if (!Powers || !Tool || !Controls.IsValidIndex(Index)) { return; }
 	const FControl Control = Controls[Index];
 	if (Control.Action.IsValid())
@@ -448,26 +450,39 @@ void UEvoToolTrayWidget::HandleToggled(int32 Index)
 
 void UEvoToolTrayWidget::HandleUndo()
 {
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->UndoTerraform(); }
+	if (UEvoToolComponent* Tools = GetTools()) { Tools->Undo(); }
 	RefreshNow();
 }
 
 void UEvoToolTrayWidget::HandleGiveUp()
 {
-	AEvoPlayerController* Controller = GetEvoController();
+	UEvoToolComponent* Tools = GetTools();
 	UEvoPowerSubsystem* Powers = GetPowers();
-	if (UEvoPowerDefinition* Tool = Controller ? Controller->GetSelectedPower() : nullptr)
+	if (UEvoPowerDefinition* Tool = Tools ? Tools->GetTool() : nullptr)
 	{
 		for (UEvoPowerAction* Action : Tool->Actions) { if (Action) { Action->CancelSettings(Powers); } }
 		Powers->TouchSettings();
-		Controller->ClearPower();
+		Tools->PutDown();
 	}
 	RefreshNow();
 }
 
 void UEvoToolTrayWidget::HandleApply()
 {
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->ApplyGlobalTool(bKeepWorld); }
+	UEvoToolComponent* Tools = GetTools();
+	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
+	const UEvoPowerDefinition* Tool = Tools ? Tools->GetTool() : nullptr;
+	if (Tool && Tool->IsGlobalTool())
+	{
+		if (bKeepWorld && !(Planets && Planets->KeepNow(this, EEvoMomentKind::BeforeChange)))
+		{
+			GetScreens()->Say(LOCTEXT("SaveBeforeFailed", "The world could not be saved: nothing was changed."));
+		}
+		else
+		{
+			Tools->ApplyToPlanet(bKeepWorld);
+		}
+	}
 	RefreshNow();
 }
 

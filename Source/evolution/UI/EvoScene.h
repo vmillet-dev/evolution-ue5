@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 
-class AEvoPlayerController;
+class APlayerController;
 
 /**
  * The camera comes close and turns around the animal until it is seen whole, from its front, at the place kept for it on the screen, and from the side where no other hides it.
@@ -29,9 +29,9 @@ struct EVOLUTION_API FEvoScene
 	ELight Light = ELight::Hour;
 
 	/** Asks the camera to be there; again while it is on its way, since the animal may turn. bFirst: chooses the side, sets the light. False: nobody to look at. */
-	bool Look(const AEvoPlayerController& Player, int32 Creature, bool bFirst = false);
+	bool Look(const APlayerController& Player, int32 Creature, bool bFirst = false);
 	/** The camera is free again, the light goes back to its course. */
-	static void End(const AEvoPlayerController& Player);
+	static void End(const APlayerController& Player);
 
 private:
 	/** It looks to the right of the screen (1) or to the left (-1), and how much towards us (0: from the side). */

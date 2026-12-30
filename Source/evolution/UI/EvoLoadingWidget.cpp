@@ -4,10 +4,10 @@
 #include "UI/EvoFaceSubsystem.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoGlobeDisc.h"
+#include "UI/EvoJourneySubsystem.h"
 #include "UI/EvoPageWidget.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoGameInstance.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Components/Image.h"
@@ -22,21 +22,24 @@ void UEvoLoadingWidget::NativeConstruct()
 
 void UEvoLoadingWidget::Leave(const FEvoJourney& Where, TFunction<void(const FText&)> Failed)
 {
-	Journey = Where;
 	OnFailed = MoveTemp(Failed);
-	Step = EStep::Covering;
-	Since = FPlatformTime::Seconds();
-	Share = 0.f;
-	SetRenderOpacity(0.f);
-	SetVisibility(ESlateVisibility::Visible);
-	if (UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this)) { Planets->Read(Journey.Planet, Journey.Moment); }
-	Dress();
+	bReads = true;
+	if (UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this))
+	{
+		Planets->Read(Where.Planet, Where.Moment);
+	}
+	Cover(Where);
 }
 
-void UEvoLoadingWidget::LeaveFor(const FEvoJourney& Where, TFunction<void()> Go)
+void UEvoLoadingWidget::LeaveFor(const FEvoJourney& Where)
+{
+	bReads = false;
+	Cover(Where);
+}
+
+void UEvoLoadingWidget::Cover(const FEvoJourney& Where)
 {
 	Journey = Where;
-	OnCovered = MoveTemp(Go);
 	Step = EStep::Covering;
 	Since = FPlatformTime::Seconds();
 	Share = 0.f;
@@ -101,8 +104,8 @@ void UEvoLoadingWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 {
 	Super::NativeTick(Geometry, InDeltaTime);
 	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
-	UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
-	if (Step == EStep::Idle || !Planets || !Game) { return; }
+	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
+	if (Step == EStep::Idle || !Planets || !Journeys) { return; }
 	const double Now = FPlatformTime::Seconds();
 	const float Dt = FMath::Min(InDeltaTime, 0.05f), Fade = FMath::Max(UEvoUIStyle::Get().Fade, 0.05f);
 	++Frames;
@@ -114,18 +117,18 @@ void UEvoLoadingWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 	case EStep::Covering:
 		SetRenderOpacity(FMath::Min(1.f, GetRenderOpacity() + Dt / Fade));
 		if (GetRenderOpacity() >= 1.f) { bCovers = true; Step = EStep::Reading; Since = Now; }
-		if (!OnCovered) { Share = FMath::Max(Share, 0.75f * Planets->GetReadingShare()); }
+		if (bReads) { Share = FMath::Max(Share, 0.75f * Planets->GetReadingShare()); }
 		break;
 	case EStep::Reading:
 	{
-		if (OnCovered) { Share = 0.9f; Step = EStep::Going; Frames = 0; break; }
+		if (!bReads) { Share = 0.9f; Step = EStep::Going; Frames = 0; break; }
 		Share = FMath::Max(Share, 0.75f * Planets->GetReadingShare());
 		if (Planets->GetReading() == EEvoReading::Reading) { break; }
 		// The words and the picture first: a screen without them would only blink.
 		UEvoFaceSubsystem* Faces = UEvoFaceSubsystem::Get(this);
 		if (Faces && !Faces->IsReady(Journey.Planet, Journey.Moment) && Now - Since < 0.6) { break; }
 		FText Why;
-		if (!Game->HoldRead(Journey, Why))
+		if (!Journeys->HoldRead(Journey, Why))
 		{
 			Step = EStep::GivingBack;
 			if (OnFailed) { OnFailed(Why); }
@@ -140,8 +143,7 @@ void UEvoLoadingWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 		// The line is drawn as it will stay while the engine changes worlds.
 		if (Frames < 3) { break; }
 		Step = EStep::Idle;
-		Game->SetJourney(Journey);
-		if (OnCovered) { OnCovered(); } else { Game->GoToPrepared(); }
+		Journeys->Go(Journey);
 		return;
 	case EStep::Arriving:
 		if (Frames == 2 && Journey.ViewAltitude > 0.f)

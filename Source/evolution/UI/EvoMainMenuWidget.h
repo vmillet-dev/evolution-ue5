@@ -11,7 +11,7 @@ class UTextBlock;
 
 /**
  * A thin pane on the left, the planet on the right. Nine times out of ten the player comes back to a planet: that is the only filled button, and it says which one. The
- * first time there is none, and the filled button makes one. The planet appears once it is dressed (AEvoMenuGameMode).
+ * first time there is none, and the filled button makes one. The planet appears once it is dressed (IEvoMenuBackdrop).
  */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoMainMenuWidget : public UEvoScreenWidget

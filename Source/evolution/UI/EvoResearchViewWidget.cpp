@@ -12,7 +12,6 @@
 #include "Narrative/EvoTell.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
@@ -152,9 +151,8 @@ void UEvoResearchViewWidget::RunAction(FName Command, int32 Value)
 	}
 	else if (Command == TEXT("Take"))
 	{
-		AEvoPlayerController* Controller = GetEvoController();
 		const int32 Tool = EvoResearchTell::FindTool(this, *Node);
-		if (Controller && Controller->GetHUDWidget() && Tool != INDEX_NONE) { Controller->GetHUDWidget()->TakeTool(Tool); }
+		if (UEvoHUDWidget* Hud = GetHUD(); Hud && Tool != INDEX_NONE) { Hud->TakeTool(Tool); }
 	}
 }
 

@@ -14,8 +14,9 @@
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Notifications/NotificationManager.h"
-#include "Game/EvoGameInstance.h"
 #include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
+#include "UI/EvoJourneySubsystem.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "IAutomationDriver.h"
@@ -93,7 +94,7 @@ bool FEvoScreen::OpenPlanet(int32 Seed, float Minutes, bool bFreeEvolution, FInt
 		FEvoGameSetup Setup;
 		Setup.Seed = Seed;
 		Setup.bFreeEvolution = bFreeEvolution;
-		GetGame()->StartGame(UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous(), Setup);
+		GetJourneys()->StartGame(UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous(), Setup);
 	});
 	if (!ExpectPlanet()) { return false; }
 	InGame([Minutes]()
@@ -110,7 +111,7 @@ bool FEvoScreen::ExpectPlanet()
 {
 	return Expect(TEXT("La planète est prête, et les touches vont au jeu"), []()
 	{
-		return GetHUD() && IsShown(TEXT("WBP_HUD")) && !IsShown(TEXT("WBP_Loading")) && !GetGame()->IsTravelling() && GetWorld()->GetGameViewport()->GetGameViewportWidget()->HasAnyUserFocusOrFocusedDescendants();
+		return GetHUD() && IsShown(TEXT("WBP_HUD")) && !IsShown(TEXT("WBP_Loading")) && !GetJourneys()->IsTravelling() && GetWorld()->GetGameViewport()->GetGameViewportWidget()->HasAnyUserFocusOrFocusedDescendants();
 	}, 60.);
 }
 
@@ -139,7 +140,7 @@ UWorld* FEvoScreen::GetWorld() { return GEditor ? GEditor->PlayWorld.Get() : nul
 AEvoPlayerController* FEvoScreen::GetPlayer() { return GetWorld() ? Cast<AEvoPlayerController>(GetWorld()->GetFirstPlayerController()) : nullptr; }
 UEvoHUDWidget* FEvoScreen::GetHUD() { return GetPlayer() ? GetPlayer()->GetHUDWidget() : nullptr; }
 UEvoSimulation* FEvoScreen::GetSimulation() { return UEvoSimulation::Get(GetWorld()); }
-UEvoGameInstance* FEvoScreen::GetGame() { return GetWorld() ? GetWorld()->GetGameInstance<UEvoGameInstance>() : nullptr; }
+UEvoJourneySubsystem* FEvoScreen::GetJourneys() { return UEvoJourneySubsystem::Get(GetWorld()); }
 
 namespace
 {
@@ -265,8 +266,8 @@ bool FEvoScreen::HasKeys(const FString& Path)
 
 void FEvoScreen::LookAt(int32 Cell, float Altitude)
 {
-	const AEvoPlanet& Planet = *GetPlayer()->GetPlanet();
-	GetPlayer()->GetCameraPawn()->JumpTo((Planet.GetCellWorldPosition(Cell) - Planet.GetPlanetCenter()).GetSafeNormal(), Altitude);
+	const AEvoPlanet& Planet = *AEvoPlanet::Find(GetWorld());
+	GetPlayer()->GetSelection().GetCamera()->JumpTo((Planet.GetCellWorldPosition(Cell) - Planet.GetPlanetCenter()).GetSafeNormal(), Altitude);
 }
 
 namespace
@@ -275,7 +276,7 @@ namespace
 	TOptional<FVector2D> LocatePlace(const FVector& Place)
 	{
 		const AEvoPlayerController& Player = *FEvoScreen::GetPlayer();
-		const FVector Up = (Place - Player.GetPlanet()->GetPlanetCenter()).GetSafeNormal();
+		const FVector Up = (Place - AEvoPlanet::Find(&Player)->GetPlanetCenter()).GetSafeNormal();
 		FVector2D Pixel, Size;
 		FEvoScreen::GetWorld()->GetGameViewport()->GetViewportSize(Size);
 		if ((Up | (Player.PlayerCameraManager->GetCameraLocation() - Place).GetSafeNormal()) < 0.2 || !Player.ProjectWorldLocationToScreen(Place, Pixel)) { return {}; }
@@ -286,11 +287,11 @@ namespace
 	}
 }
 
-TOptional<FVector2D> FEvoScreen::LocateCell(int32 Cell) { return LocatePlace(GetPlayer()->GetPlanet()->GetCellWorldPosition(Cell)); }
+TOptional<FVector2D> FEvoScreen::LocateCell(int32 Cell) { return LocatePlace(AEvoPlanet::Find(GetWorld())->GetCellWorldPosition(Cell)); }
 
 TOptional<FVector2D> FEvoScreen::LocateAnimal(int32 CreatureId)
 {
-	const AEvoPlanet& Planet = *GetPlayer()->GetPlanet();
+	const AEvoPlanet& Planet = *AEvoPlanet::Find(GetWorld());
 	FVector Feet;
 	float Half = 0.f, Middle = 0.f;
 	if (!Planet.GetCreatureLocation(CreatureId, Feet) || !Planet.GetCreatureRenderer()->GetCreatureSize(CreatureId, Half, Middle)) { return {}; }

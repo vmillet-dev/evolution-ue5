@@ -5,8 +5,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Core/EvoSettings.h"
-#include "Game/EvoGameInstance.h"
+#include "UI/EvoJourneySubsystem.h"
 #include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "EngineUtils.h"
 #include "HAL/FileManager.h"
 #include "Narrative/EvoNames.h"
@@ -57,7 +58,7 @@ BEGIN_DEFINE_SPEC(FEvoScreenMomentSpec, "Evolution.Interface.Moments", EvoScreen
 				if (Level->GetName() != Wanted) { continue; }
 				FEvoGameSetup Setup;
 				Setup.Seed = Level->Seed;
-				FEvoScreen::GetGame()->StartGame(Level, Setup);
+				FEvoScreen::GetJourneys()->StartGame(Level, Setup);
 			}
 		});
 		return Screen->ExpectPlanet();
@@ -199,14 +200,14 @@ void FEvoScreenMomentSpec::Define()
 		if (!S.OpenPlanet(1000, 4.f, true)) { return; }
 		static auto Sky = []() -> const AEvoSkyEnvironment& { return **TActorIterator<AEvoSkyEnvironment>(FEvoScreen::GetWorld()); };
 		static auto Album = []() -> UEvoAlbumSubsystem& { return *UEvoAlbumSubsystem::Get(FEvoScreen::GetWorld()); };
-		const int32 Animal = S.InGame([]() { const int32 Id = FEvoScreen::GetSimulation()->GetCreatures()[0].Id; FEvoScreen::GetPlayer()->VisitCreature(Id); return Id; });
+		const int32 Animal = S.InGame([]() { const int32 Id = FEvoScreen::GetSimulation()->GetCreatures()[0].Id; FEvoScreen::GetPlayer()->GetSelection().VisitCreature(Id); return Id; });
 		S.ExpectShown(TEXT("WBP_AnimalCard"));
 		const float Sun = S.InGame([]() { return Sky().GetSunAngle(); });
 		const uint32 World = S.InGame([]() { return FEvoScreen::GetSimulation()->ComputeStateChecksum(); });
 		S.Press(EKeys::P);
 		if (!S.ExpectShown(TEXT("WBP_Observe/WideButton"))) { return; }
 		S.ClickIn(TEXT("WBP_Observe/LightTrack"), FVector2D(0.5));
-		S.Expect(TEXT("Il est midi là où regarde la caméra"), []() { return FMath::Abs(Sky().GetHourAt(FEvoScreen::GetPlayer()->GetCameraPawn()->GetFocusDirection()) - 12.f) < 1.f; });
+		S.Expect(TEXT("Il est midi là où regarde la caméra"), []() { return FMath::Abs(Sky().GetHourAt(FEvoScreen::GetPlayer()->GetSelection().GetCamera()->GetFocusDirection()) - 12.f) < 1.f; });
 		struct FFrame { const TCHAR* Button; float Shape; };
 		int32 Kept = 0;
 		for (const FFrame& One : { FFrame{ TEXT("WBP_Observe/WideButton"), 16.f / 9.f }, FFrame{ TEXT("WBP_Observe/SquareButton"), 1.f } })

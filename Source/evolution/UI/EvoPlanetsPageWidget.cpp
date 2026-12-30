@@ -11,8 +11,6 @@
 #include "UI/EvoPortraitDisc.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoGameInstance.h"
-#include "Game/EvoPlayerController.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Simulation/EvoSimulation.h"
@@ -189,7 +187,7 @@ void UEvoPlanetsPageWidget::NativeConstruct()
 uint32 UEvoPlanetsPageWidget::GetPlayed() const
 {
 	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
-	return GetEvoController() && Planets && Planets->CanKeep(this) && Planets->GetCurrent() ? Planets->GetCurrent()->Id : 0;
+	return !IsInMenu() && Planets && Planets->CanKeep(this) && Planets->GetCurrent() ? Planets->GetCurrent()->Id : 0;
 }
 
 TArray<uint32> UEvoPlanetsPageWidget::GetList() const

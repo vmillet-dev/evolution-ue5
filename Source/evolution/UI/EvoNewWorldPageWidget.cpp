@@ -12,11 +12,11 @@
 #include "Narrative/EvoTell.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoGameInstance.h"
-#include "Game/EvoGameMode.h"
+#include "UI/EvoJourneySubsystem.h"
+#include "UI/EvoMenuBackdrop.h"
 #include "Core/EvoOptions.h"
 #include "Planet/EvoOrbitCameraPawn.h"
-#include "Game/EvoPhotoSubsystem.h"
+#include "Planet/EvoPhotoSubsystem.h"
 #include "Core/EvoSettings.h"
 #include "UI/EvoPortraitSubsystem.h"
 #include "Simulation/EvoSpeciesArchetype.h"
@@ -34,7 +34,6 @@
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformApplicationMisc.h"
 
@@ -116,7 +115,7 @@ void UEvoNewWorldPageWidget::OnOpened()
 void UEvoNewWorldPageWidget::OnClosed()
 {
 	bDirty = bTurning = bBegin = false;
-	if (AEvoMenuGameMode* Mode = GetWorld()->GetAuthGameMode<AEvoMenuGameMode>()) { Mode->ShowLeft(); }
+	if (IEvoMenuBackdrop* Backdrop = IEvoMenuBackdrop::Get(this)) { Backdrop->ShowLeft(); }
 }
 
 bool UEvoNewWorldPageWidget::GoBack()
@@ -252,13 +251,13 @@ bool UEvoNewWorldPageWidget::ReadCode(const FString& Code)
 void UEvoNewWorldPageWidget::ShowPlanet()
 {
 	const FEvoWorldChoice* One = GetChosen();
-	AEvoMenuGameMode* Mode = GetWorld()->GetAuthGameMode<AEvoMenuGameMode>();
+	IEvoMenuBackdrop* Backdrop = IEvoMenuBackdrop::Get(this);
 	bDirty = false;
 	ShownAt = FPlatformTime::Seconds();
-	if (!One || !Mode) { return; }
+	if (!One || !Backdrop) { return; }
 	if (bRealPlanet)
 	{
-		ShapeMs = Mode->ShowMade(Level, GetSetup(), Model);
+		ShapeMs = Backdrop->ShowMade(Level, GetSetup(), Model);
 		++Shaped;
 		CountLand();
 	}
@@ -285,10 +284,10 @@ void UEvoNewWorldPageWidget::CountLand()
 void UEvoNewWorldPageWidget::PaintTiles()
 {
 	const UEvoSimulation* World = GetSimulation();
-	TActorIterator<AEvoPlanet> Planet(GetWorld());
+	const AEvoPlanet* Planet = GetPlanet();
 	if (!World || !Planet) { return; }
 	if (!Painter) { Painter = NewObject<UEvoPlanetPreview>(this); Painter->SetSmall(); }
-	if (Painter->Update(*Planet) && !Painting.IsEmpty())
+	if (Painter->Update(Planet) && !Painting.IsEmpty())
 	{
 		Maps.Add(Painting, Painter->GetMap());
 		Painting.Reset();
@@ -367,8 +366,7 @@ void UEvoNewWorldPageWidget::NativeTick(const FGeometry& Geometry, float InDelta
 	if (bDirty && !bLeaving && Now - ShownAt > FMath::Max(EvoNewWorld::Every, 0.004 * ShapeMs)) { ShowPlanet(); }
 	if (!bRealPlanet && Preview)
 	{
-		TActorIterator<AEvoPlanet> Like(GetWorld());
-		const bool bNew = Preview->Update(Like ? *Like : nullptr);
+		const bool bNew = Preview->Update(GetPlanet());
 		if (bNew) { Globe->SetMap(Preview->GetMap()); }
 		if (Preview->GetNumShaped() != Shaped) { Shaped = Preview->GetNumShaped(); ShapeMs = Preview->GetShapeMs(); CountLand(); }
 		// It turns by itself, unless a hand has just turned it.
@@ -445,15 +443,15 @@ void UEvoNewWorldPageWidget::StayHere(const FText& Why)
 	bLeaving = false;
 	Refusal = Why;
 	SetRenderOpacity(1.f);
-	if (AEvoMenuPlayerController* Player = GetWorld()->GetFirstPlayerController<AEvoMenuPlayerController>()) { Player->SetMaking(true); }
+	if (IEvoMenuBackdrop* Backdrop = IEvoMenuBackdrop::Get(this)) { Backdrop->SetMaking(true); }
 	RefreshNow();
 }
 
 void UEvoNewWorldPageWidget::HandleStart()
 {
-	UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
+	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
 	const FEvoWorldChoice* One = GetChosen();
-	if (!Game || !One || bLeaving) { return; }
+	if (!Journeys || !One || bLeaving) { return; }
 	if (bDirty) { ShowPlanet(); }
 	bBegin = !IsShaped();
 	if (bBegin) { return; }
@@ -471,20 +469,18 @@ void UEvoNewWorldPageWidget::HandleStart()
 		if (Preview) { Where.Globe = TStrongObjectPtr<UTexture2D>(Preview->GetMap()); }
 		Where.View = FRotationMatrix::MakeFromXZ(FRotator(Latitude, Longitude, 0.f).Vector(), FVector::UpVector).ToQuat();
 		Where.ViewAltitude = GetDefault<AEvoOrbitCameraPawn>()->StartAltitude;
-		Game->TravelToNew(Level, Setup, From, Where, [Self](const FText& Why) { if (Self.IsValid()) { Self->StayHere(Why); } });
+		Journeys->TravelToNew(Level, Setup, From, Where, [Self](const FText& Why) { if (Self.IsValid()) { Self->StayHere(Why); } });
 		return;
 	}
-	AEvoMenuPlayerController* Player = GetWorld()->GetFirstPlayerController<AEvoMenuPlayerController>();
-	if (Player) { Player->SetMaking(true, true); }
+	if (IEvoMenuBackdrop* Backdrop = IEvoMenuBackdrop::Get(this)) { Backdrop->SetMaking(true, true); }
 	auto Go = [Self, Where, Setup, From](UTexture2D* Picture) mutable
 	{
-		UEvoGameInstance* Instance = Self.IsValid() ? Self->GetGameInstance<UEvoGameInstance>() : nullptr;
-		if (!Instance) { return; }
+		UEvoJourneySubsystem* Way = Self.IsValid() ? UEvoJourneySubsystem::Get(Self.Get()) : nullptr;
+		if (!Way) { return; }
 		// The world opens on the very image that is left: same planet, same side, same height.
-		const APlayerController* Controller = Self->GetWorld()->GetFirstPlayerController();
-		if (const AEvoOrbitCameraPawn* Camera = Controller ? Cast<AEvoOrbitCameraPawn>(Controller->GetPawn()) : nullptr) { Where.View = Camera->GetPlace().Orientation; Where.ViewAltitude = Camera->GetPlace().Altitude; }
+		if (const AEvoOrbitCameraPawn* Camera = Self->GetCamera()) { Where.View = Camera->GetPlace().Orientation; Where.ViewAltitude = Camera->GetPlace().Altitude; }
 		Where.Picture = TStrongObjectPtr<UTexture2D>(Picture);
-		Instance->TravelToNew(Self->Level, Setup, From, Where, [Self](const FText& Why) { if (Self.IsValid()) { Self->StayHere(Why); } });
+		Way->TravelToNew(Self->Level, Setup, From, Where, [Self](const FText& Why) { if (Self.IsValid()) { Self->StayHere(Why); } });
 	};
 	FTimerHandle Timer;
 	GetWorld()->GetTimerManager().SetTimer(Timer, FTimerDelegate::CreateWeakLambda(this, [this, Go]() mutable

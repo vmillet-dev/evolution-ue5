@@ -10,8 +10,8 @@
 #include "Narrative/EvoTell.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPhotoSubsystem.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoPhotoSubsystem.h"
+#include "UI/EvoScreensComponent.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Research/EvoResearchTree.h"
 #include "Save/EvoSaveSubsystem.h"
@@ -88,14 +88,14 @@ void UEvoPlanetViewWidget::NativeTick(const FGeometry& Geometry, float InDeltaTi
 
 void UEvoPlanetViewWidget::RunAction(FName Command, int32 Value)
 {
-	AEvoPlayerController* Controller = GetEvoController();
+	UEvoScreensComponent* Screens = GetScreens();
 	const UEvoSimulation* Simulation = GetSimulation();
 	UEvoSaveSubsystem* Saves = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>() : nullptr;
 	if (!Simulation || !Saves) { return; }
 	if (Command == TEXT("Restart"))
 	{
 		// Same question and same rule as in the pause menu: the world of now is kept apart first. The new world closes the book.
-		if (Controller) { Controller->OpenPauseMenu(EEvoPauseQuestion::Restart); }
+		if (Screens) { Screens->OpenPause(EEvoPauseQuestion::Restart); }
 	}
 	else if (Command == TEXT("Model"))
 	{

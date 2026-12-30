@@ -11,8 +11,8 @@
 #include "UI/EvoUIStyle.h"
 #include "Core/EvoOptionChoices.h"
 #include "Core/EvoOptions.h"
-#include "Game/EvoPhotoSubsystem.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoPhotoSubsystem.h"
+#include "UI/EvoScreensComponent.h"
 #include "UI/EvoPortraitSubsystem.h"
 #include "Core/EvoInputSettings.h"
 #include "Planet/EvoGlobePainter.h"
@@ -105,7 +105,7 @@ void UEvoOptionsPageWidget::ShowTab(int32 InTab)
 	RefreshNow();
 }
 
-void UEvoOptionsPageWidget::ShowColours(bool bShown) const { if (AEvoPlayerController* Player = GetEvoController()) { Player->ShowColoursBehindPause(bShown); } }
+void UEvoOptionsPageWidget::ShowColours(bool bShown) const { if (UEvoScreensComponent* Screens = GetScreens()) { Screens->ShowColours(bShown); } }
 
 void UEvoOptionsPageWidget::AskPreview(float Wait) { PreviewAt = FPlatformTime::Seconds() + Wait; }
 

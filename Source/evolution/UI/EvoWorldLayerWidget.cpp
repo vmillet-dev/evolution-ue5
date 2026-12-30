@@ -14,7 +14,9 @@
 #include "UI/EvoUIStyle.h"
 #include "UI/EvoYearCardWidget.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
-#include "Game/EvoPlayerController.h"
+#include "Powers/EvoToolComponent.h"
+#include "Planet/EvoSelectionComponent.h"
+#include "UI/EvoScreensComponent.h"
 #include "Narrative/EvoNames.h"
 #include "Narrative/EvoTell.h"
 #include "Planet/EvoOrbitCameraPawn.h"
@@ -70,12 +72,12 @@ void UEvoWorldLayerWidget::Update(FEvoLayerState&& InState, float InDeltaTime)
 	State = MoveTemp(InState);
 	// Watching: nothing of the game stays on the screen.
 	for (UWidget* Piece : TArray<UWidget*>{ TopVeil, Aim, Marks, Signs }) { ShowAs(Piece, !State.bObserving, ESlateVisibility::HitTestInvisible); }
-	const AEvoPlayerController* Controller = GetEvoController();
 	const UEvoSimulation* Simulation = GetSimulation();
 	TArray<FEvoAimLine> Lines;
-	if (Controller && Controller->GetPlanet() && Controller->GetPlanet()->GetGrid() && Simulation && Simulation->HasWorld())
+	const AEvoPlanet* Planet = GetPlanet();
+	if (Planet && Planet->GetGrid() && Simulation && Simulation->HasWorld())
 	{
-		const FEvoProjector View(*Controller, GetCachedGeometry());
+		const FEvoProjector View(*GetOwningPlayer(), GetCachedGeometry());
 		UpdateAim(View, InDeltaTime, Lines);
 		UpdateAnimal(View, InDeltaTime, Lines);
 		UpdatePlace(View, InDeltaTime, Lines);
@@ -87,7 +89,7 @@ void UEvoWorldLayerWidget::Update(FEvoLayerState&& InState, float InDeltaTime)
 
 bool UEvoWorldLayerWidget::LocateGround(const FEvoProjector& View, const FVector3f& Direction, int32 Cell, TConstArrayView<FBox2D> Edges, FVector2D& Out) const
 {
-	const AEvoPlanet* Planet = GetEvoController()->GetPlanet();
+	const AEvoPlanet* Planet = GetPlanet();
 	const FVector World = Planet->GetActorTransform().TransformPosition(FVector(Direction) * Planet->GetGroundOrWaterRadius(FVector(Direction), GetSimulation()->GetGrid().FindNearestCell(Direction, Cell)));
 	// On the very rim of the planet a place is seen from its side: it counts as hidden.
 	const FBox2D Room(FVector2D(12., 96.), FVector2D(View.GetSize().X - 12., State.TrayTop - 8.));
@@ -98,13 +100,12 @@ bool UEvoWorldLayerWidget::LocateGround(const FEvoProjector& View, const FVector
 
 bool UEvoWorldLayerWidget::LocateAnimal(const FEvoProjector& View, int32 CreatureId, FVector2D& OutBody, float& OutReach) const
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	const AEvoPlanet* Planet = Controller ? Controller->GetPlanet() : nullptr;
+	const AEvoPlanet* Planet = GetPlanet();
 	FVector Feet;
 	float Half = 1.f, Middle = 1.f;
 	if (!Planet || !View.IsReady() || !Planet->GetCreatureLocation(CreatureId, Feet) || !Planet->GetCreatureRenderer()->GetCreatureSize(CreatureId, Half, Middle)) { return false; }
 	const FVector Up = (Feet - Planet->GetPlanetCenter()).GetSafeNormal(), Body = Feet + Up * Middle;
-	const FVector Side = FRotationMatrix(Controller->PlayerCameraManager->GetCameraRotation()).GetUnitAxis(EAxis::Y);
+	const FVector Side = FRotationMatrix(GetOwningPlayer()->PlayerCameraManager->GetCameraRotation()).GetUnitAxis(EAxis::Y);
 	FVector2D End;
 	if ((Up | (View.GetCamera() - Feet)) <= 0. || !View.Project(Body, OutBody) || !View.Project(Body + Side * Half, End)) { return false; }
 	OutReach = float(FVector2D::Distance(OutBody, End));
@@ -114,10 +115,9 @@ bool UEvoWorldLayerWidget::LocateAnimal(const FEvoProjector& View, int32 Creatur
 int32 UEvoWorldLayerWidget::FindAnimal(int32 Cell) const
 {
 	const TOptional<FVector2D>& Mouse = State.Mouse;
-	const AEvoPlayerController* Controller = GetEvoController();
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!Mouse.IsSet() || !Controller || !Simulation || !Simulation->HasWorld() || !Simulation->GetGrid().IsValidCell(Cell)) { return INDEX_NONE; }
-	const FEvoProjector View(*Controller, GetCachedGeometry());
+	if (!Mouse.IsSet() || !Simulation || !Simulation->HasWorld() || !Simulation->GetGrid().IsValidCell(Cell)) { return INDEX_NONE; }
+	const FEvoProjector View(*GetOwningPlayer(), GetCachedGeometry());
 	const FVector2D Point = GetCachedGeometry().AbsoluteToLocal(*Mouse);
 	const FEvoHexGrid& Grid = Simulation->GetGrid();
 	// Seen at an angle, the ground under the mouse lies behind the animal.
@@ -139,18 +139,19 @@ int32 UEvoWorldLayerWidget::FindAnimal(int32 Cell) const
 
 bool UEvoWorldLayerWidget::ReadWorld(const FVector2D& Mouse, bool bOnWorld, FEvoTip& OutTip, FGeometry& OutAnchor)
 {
-	AEvoPlayerController* Controller = GetEvoController();
+	const UEvoToolComponent* Tools = GetTools();
+	const UEvoSelectionComponent* Selection = GetSelection();
 	const UEvoSimulation* Simulation = GetSimulation();
-	const bool bFree = Simulation && bOnWorld && !Controller->GetSelectedPower() && !State.bPage;
+	const bool bFree = Simulation && bOnWorld && !Tools->GetTool() && !State.bPage;
 	HotHerd = bFree ? Marks->GetHerdAt(Mouse) : INDEX_NONE;
 	HotNews = bFree && HotHerd == INDEX_NONE ? Signs->GetHerdAt(Mouse) : INDEX_NONE;
 	if (!bFree || HotHerd != INDEX_NONE || HotNews != INDEX_NONE) { HotAnimal = INDEX_NONE; }
 	else if (const double Now = FPlatformTime::Seconds(); Now >= NextLook)
 	{
 		NextLook = Now + 0.12;
-		HotAnimal = FindAnimal(Controller->GetHoveredCell());
+		HotAnimal = FindAnimal(Selection->GetHoveredCell());
 	}
-	Controller->CurrentMouseCursor = HotHerd != INDEX_NONE || HotNews != INDEX_NONE || HotAnimal != INDEX_NONE ? EMouseCursor::Hand : Controller->DefaultMouseCursor.GetValue();
+	GetOwningPlayer()->CurrentMouseCursor = HotHerd != INDEX_NONE || HotNews != INDEX_NONE || HotAnimal != INDEX_NONE ? EMouseCursor::Hand : GetOwningPlayer()->DefaultMouseCursor.GetValue();
 	const FGeometry& Geometry = GetCachedGeometry();
 	auto Anchor = [&](const FBox2D& Zone) { OutAnchor = Geometry.MakeChild(FVector2f(Zone.GetSize()), FSlateLayoutTransform(FVector2f(Zone.Min))); };
 	if (HotHerd != INDEX_NONE)
@@ -175,7 +176,7 @@ bool UEvoWorldLayerWidget::ReadWorld(const FVector2D& Mouse, bool bOnWorld, FEvo
 	const FEvoCreature* C = Simulation ? Simulation->FindCreature(HotAnimal) : nullptr;
 	FVector2D Body;
 	float Reach = 0.f;
-	if (!C || HotAnimal == Controller->GetSelectedCreature() || !LocateAnimal(FEvoProjector(*Controller, Geometry), HotAnimal, Body, Reach)) { return false; }
+	if (!C || HotAnimal == Selection->GetSelectedCreature() || !LocateAnimal(FEvoProjector(*GetOwningPlayer(), Geometry), HotAnimal, Body, Reach)) { return false; }
 	OutTip.Title = FText::Format(LOCTEXT("AnimalTip", "{0} · {1}"), EvoNames::Of(HotAnimal), EvoTell::Who(*Simulation, *C));
 	const FVector2D Around(FMath::Max(Reach, 14.f), FMath::Max(Reach * 0.9f, 14.f));
 	Anchor(FBox2D(Body - Around, Body + Around));
@@ -186,7 +187,7 @@ bool UEvoWorldLayerWidget::ReadWorld(const FVector2D& Mouse, bool bOnWorld, FEvo
 
 void UEvoWorldLayerWidget::DrawRing(const FEvoProjector& View, TArray<FEvoAimLine>& Lines, int32 Cell, float Radius, const FLinearColor& Colour, bool bDotted, FBox2D& OutZone)
 {
-	const AEvoPlanet* Planet = GetEvoController()->GetPlanet();
+	const AEvoPlanet* Planet = GetPlanet();
 	const FEvoHexGrid* Grid = Planet->GetGrid();
 	if (RingsUsed >= UE_ARRAY_COUNT(Rings) || !Grid || !Grid->IsValidCell(Cell)) { return; }
 	FRing& Ring = Rings[RingsUsed++];
@@ -307,10 +308,10 @@ void UEvoWorldLayerWidget::PlaceBeside(UEvoUserWidget* Card, const FBox2D& Zone,
 
 void UEvoWorldLayerWidget::DrawAxis(const FEvoProjector& View, TArray<FEvoAimLine>& Lines)
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	const AEvoPlanet* Planet = Controller->GetPlanet();
+	const UEvoToolComponent* Tools = GetTools();
+	const AEvoPlanet* Planet = GetPlanet();
 	const UEvoSimulation* Simulation = GetSimulation();
-	const auto* Sky = Controller->GetSelectedPower()->FindAction<UEvoAction_SetSky>();
+	const auto* Sky = Tools->GetTool()->FindAction<UEvoAction_SetSky>();
 	const FVector Middle = Planet->GetPlanetCenter(), Towards = View.GetCamera() - Middle;
 	const double Distance = Towards.Size(), Radius = Planet->PlanetRadius;
 	FVector2D Rim;
@@ -368,8 +369,8 @@ void UEvoWorldLayerWidget::DrawAxis(const FEvoProjector& View, TArray<FEvoAimLin
 
 void UEvoWorldLayerWidget::HandleAxis(FVector2D ScreenPoint)
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	const UEvoPowerDefinition* Tool = Controller ? Controller->GetSelectedPower() : nullptr;
+	const UEvoToolComponent* Tools = GetTools();
+	const UEvoPowerDefinition* Tool = Tools ? Tools->GetTool() : nullptr;
 	auto* Sky = Tool ? Tool->FindAction<UEvoAction_SetSky>() : nullptr;
 	const FVector2D Arm = GetCachedGeometry().AbsoluteToLocal(ScreenPoint) - AxisMiddle;
 	if (!Sky || Arm.IsNearlyZero()) { return; }
@@ -382,22 +383,23 @@ void UEvoWorldLayerWidget::HandleAxis(FVector2D ScreenPoint)
 
 void UEvoWorldLayerWidget::UpdateAim(const FEvoProjector& View, float InDeltaTime, TArray<FEvoAimLine>& Lines)
 {
-	const AEvoPlayerController* Controller = GetEvoController();
+	const UEvoScreensComponent* Screens = GetScreens();
+	const UEvoToolComponent* Tools = GetTools();
 	const UEvoPowerSubsystem* Powers = GetPowers();
-	const UEvoPowerDefinition* Tool = Powers && !State.bPage && !Controller->IsPauseMenuOpen() ? Controller->GetSelectedPower() : nullptr;
+	const UEvoPowerDefinition* Tool = Powers && !State.bPage && !Screens->IsPaused() ? Tools->GetTool() : nullptr;
 	const bool bGlobal = Tool && Tool->IsGlobalTool(), bSky = Tool && Tool->FindAction<UEvoAction_SetSky>();
-	const bool bPlaced = Tool && Controller->GetPlacedCell() != INDEX_NONE;
-	const int32 Cell = Tool && !bGlobal && Controller->HasStakes() ? Controller->GetAimCell() : INDEX_NONE;
-	const FEvoStakes* Stakes = Tool && Controller->HasStakes() ? &Controller->GetStakes() : nullptr;
+	const bool bPlaced = Tool && Tools->GetPlacedCell() != INDEX_NONE;
+	const int32 Cell = Tool && !bGlobal && Tools->HasStakes() ? Tools->GetAimCell() : INDEX_NONE;
+	const FEvoStakes* Stakes = Tool && Tools->HasStakes() ? &Tools->GetStakes() : nullptr;
 	// The sea says what it does only once another level is chosen.
 	const bool bTells = Stakes && !bPlaced && !bSky && (bGlobal ? !Stakes->Cells.IsEmpty() : Cell != INDEX_NONE);
 	LabCard->Appear(bPlaced);
 	YearCard->Appear(bSky);
 	bool bInView = true;
-	if (bTells && ToldStakes != Controller->GetStakesSerial())
+	if (bTells && ToldStakes != Tools->GetStakesSerial())
 	{
-		ToldStakes = Controller->GetStakesSerial();
-		StakesCard->Tell(*Stakes, Controller->IsAwaitingConfirmation() ? Controller->GetWarning() : FText::GetEmpty());
+		ToldStakes = Tools->GetStakesSerial();
+		StakesCard->Tell(*Stakes, Tools->IsAwaitingConfirmation() ? Tools->GetWarning() : FText::GetEmpty());
 	}
 
 	RingsUsed = 0;
@@ -407,7 +409,7 @@ void UEvoWorldLayerWidget::UpdateAim(const FEvoProjector& View, float InDeltaTim
 		if (bSky) { DrawAxis(View, Lines); }
 		else
 		{
-			const FLinearColor Ink = Controller->IsAwaitingConfirmation() ? Style.Ember : Style.Ivory;
+			const FLinearColor Ink = Tools->IsAwaitingConfirmation() ? Style.Ember : Style.Ivory;
 			const float Radius = FMath::Max(0.f, Tool->UsesSharedBrush() ? Powers->GetBrush(Tool).Radius : Tool->RadiusCells) + 0.5f;
 			FBox2D Zone(ForceInit), Inside(ForceInit);
 			DrawRing(View, Lines, Cell, Radius, Ink, bPlaced, Zone);
@@ -442,10 +444,12 @@ void UEvoWorldLayerWidget::UpdateAim(const FEvoProjector& View, float InDeltaTim
 
 void UEvoWorldLayerWidget::UpdateAnimal(const FEvoProjector& View, float InDeltaTime, TArray<FEvoAimLine>& Lines)
 {
-	AEvoPlayerController* Controller = GetEvoController();
-	const AEvoPlanet* Planet = Controller->GetPlanet();
+	UEvoSelectionComponent* Selection = GetSelection();
+	UEvoScreensComponent* Screens = GetScreens();
+	const UEvoToolComponent* Tools = GetTools();
+	const AEvoPlanet* Planet = GetPlanet();
 	const UEvoSimulation* Simulation = GetSimulation();
-	const int32 Selected = Controller->GetSelectedCreature();
+	const int32 Selected = Selection->GetSelectedCreature();
 	const FEvoCreature* Animal = Simulation->FindCreature(Selected);
 	if (Selected != INDEX_NONE && !Animal)
 	{
@@ -455,8 +459,8 @@ void UEvoWorldLayerWidget::UpdateAnimal(const FEvoProjector& View, float InDelta
 		const FText Cause = Entry != INDEX_NONE ? Simulation->GetDeathCauseName(Life.Causes[Entry]) : FText::GetEmpty();
 		// Also when the camera was still on its way: an empty meadow says nothing by itself.
 		const FText Who = EvoNames::Of(Selected);
-		Controller->ShowStatus(Cause.IsEmpty() ? FText::Format(LOCTEXT("AnimalDied", "{0} has just died."), Who) : FText::Format(LOCTEXT("AnimalDiedOf", "{0} has just died. Cause: {1}."), Who, Cause), 6.f);
-		Controller->SelectCreature(INDEX_NONE);
+		Screens->Say(Cause.IsEmpty() ? FText::Format(LOCTEXT("AnimalDied", "{0} has just died."), Who) : FText::Format(LOCTEXT("AnimalDiedOf", "{0} has just died. Cause: {1}."), Who, Cause), 6.f);
+		Selection->SelectCreature(INDEX_NONE);
 	}
 	if (const int32 Id = Animal ? Selected : INDEX_NONE; Id != INDEX_NONE && Id != Met.Id)
 	{
@@ -484,13 +488,13 @@ void UEvoWorldLayerWidget::UpdateAnimal(const FEvoProjector& View, float InDelta
 	const bool bFront = View.IsReady() && (Up | (View.GetCamera() - Met.Feet)) > 0. && View.Project(Met.Feet + Up * Met.Middle, Body) && View.Project(Met.Feet + Up * (2. * Met.Middle), Top);
 	const bool bInside = bFront && Body.X > 0. && Body.X < Screen.X && Body.Y > 0. && Body.Y < State.LineTop;
 	// On the way to it, the card waits for the camera to arrive.
-	const AEvoOrbitCameraPawn* Camera = Controller->GetCameraPawn();
+	const AEvoOrbitCameraPawn* Camera = GetCamera();
 	Met.bSeen |= bInside && !(Camera && Camera->IsFlying());
-	Met.Unseen = bInside ? 0.f : Met.Unseen + (Controller->IsPauseMenuOpen() ? 0.f : InDeltaTime);
+	Met.Unseen = bInside ? 0.f : Met.Unseen + (Screens->IsPaused() ? 0.f : InDeltaTime);
 	// It has walked out of the frame: the card stays a moment at the edge, on its side. Behind the planet, it closes.
 	const float Patience = !Met.bSeen ? 8.f : bFront ? 5.f : 1.2f;
-	if (Animal && Met.Unseen > Patience && Controller->GetFollowedCreature() != Met.Id) { Controller->SelectCreature(INDEX_NONE); }
-	AnimalCard->Show(Animal && bFront && Met.bSeen && !State.bObserving && !State.bPage && !Controller->GetSelectedPower() ? Met.Id : INDEX_NONE);
+	if (Animal && Met.Unseen > Patience && Selection->GetFollowedCreature() != Met.Id) { Selection->SelectCreature(INDEX_NONE); }
+	AnimalCard->Show(Animal && bFront && Met.bSeen && !State.bObserving && !State.bPage && !Tools->GetTool() ? Met.Id : INDEX_NONE);
 	if (!bFront) { return; }
 
 	// ---- A ring at its feet, a dot on its body, a thread to its card
@@ -498,7 +502,7 @@ void UEvoWorldLayerWidget::UpdateAnimal(const FEvoProjector& View, float InDelta
 	const FLinearColor Ink = UEvoUIStyle::WithAlpha(UEvoUIStyle::Get().Ivory, Animal && !State.bPage ? 1.f : Fade), Thin = UEvoUIStyle::WithAlpha(Ink, Fade);
 	FVector Side, Ahead;
 	Up.FindBestAxisVectors(Side, Ahead);
-	const FVector Across = FRotationMatrix(Controller->PlayerCameraManager->GetCameraRotation()).GetUnitAxis(EAxis::Y);
+	const FVector Across = FRotationMatrix(GetOwningPlayer()->PlayerCameraManager->GetCameraRotation()).GetUnitAxis(EAxis::Y);
 	FVector2D Edge;
 	const double Radius = Met.HalfLength * 1.25, Pixels = View.Project(Met.Feet + Across * Radius, Edge) ? FVector2D::Distance(Body, Edge) : 0.;
 	const double Wide = Radius * FMath::Max(1., 16. / FMath::Max(Pixels, 0.5));
@@ -540,8 +544,8 @@ FEvoAimLine UEvoWorldLayerWidget::MakeCircle(const FVector2D& Centre, double Rad
 
 void UEvoWorldLayerWidget::UpdateMarks(const FEvoProjector& View, float InDeltaTime)
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	const AEvoPlanet* Planet = Controller->GetPlanet();
+	const UEvoSelectionComponent* Selection = GetSelection();
+	const AEvoPlanet* Planet = GetPlanet();
 	const FEvoHexGrid& Grid = GetSimulation()->GetGrid();
 	const UEvoHerdSubsystem* All = UEvoHerdSubsystem::Get(this);
 	TArray<FEvoHerdMark> List;
@@ -552,7 +556,7 @@ void UEvoWorldLayerWidget::UpdateMarks(const FEvoProjector& View, float InDeltaT
 	EdgeHerd = INDEX_NONE;
 	if (MarkedSpecies != State.Species) { MarkedSpecies = State.Species; MarkPlaces.Reset(); }
 	// Beside an animal, its card is the subject.
-	if (State.Species != INDEX_NONE && Controller->GetSelectedCreature() == INDEX_NONE && All && View.IsReady())
+	if (State.Species != INDEX_NONE && Selection->GetSelectedCreature() == INDEX_NONE && All && View.IsReady())
 	{
 		const FTransform& Globe = Planet->GetActorTransform();
 		const FVector Centre = Planet->GetPlanetCenter();
@@ -601,7 +605,7 @@ void UEvoWorldLayerWidget::UpdateMarks(const FEvoProjector& View, float InDeltaT
 		{
 			// The way to the largest of those out of sight. Right behind the planet either side leads there: the card stays where it is.
 			const FVector Way = Globe.TransformVectorNoScale(FVector(Herds[EdgeHerd].Middle));
-			const double Aside = Way | FRotationMatrix(Controller->PlayerCameraManager->GetCameraRotation()).GetUnitAxis(EAxis::Y);
+			const double Aside = Way | FRotationMatrix(GetOwningPlayer()->PlayerCameraManager->GetCameraRotation()).GetUnitAxis(EAxis::Y);
 			if (FMath::Abs(Aside) > 0.15 || !EdgeCard->HasAppeared()) { bEdgeLeft = Aside < 0.; }
 			PlaceEdgeCard();
 		}
@@ -636,9 +640,10 @@ void UEvoWorldLayerWidget::PlaceEdgeCard()
 
 void UEvoWorldLayerWidget::UpdatePlace(const FEvoProjector& View, float InDeltaTime, TArray<FEvoAimLine>& Lines)
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	const AEvoPlanet* Planet = Controller->GetPlanet();
-	const int32 Cell = State.bGround && View.IsReady() && !Controller->IsPauseMenuOpen() ? Controller->GetHoveredCell() : INDEX_NONE;
+	const UEvoScreensComponent* Screens = GetScreens();
+	const UEvoSelectionComponent* Selection = GetSelection();
+	const AEvoPlanet* Planet = GetPlanet();
+	const int32 Cell = State.bGround && View.IsReady() && !Screens->IsPaused() ? Selection->GetHoveredCell() : INDEX_NONE;
 	if (Cell == INDEX_NONE)
 	{
 		PlaceSince = 0.;
@@ -660,14 +665,15 @@ void UEvoWorldLayerWidget::UpdatePlace(const FEvoProjector& View, float InDeltaT
 void UEvoWorldLayerWidget::UpdateSigns(const FEvoProjector& View, TArray<FEvoAimLine>& Lines)
 {
 	const UEvoNewsSubsystem* All = UEvoNewsSubsystem::Get(this);
-	const AEvoPlayerController* Controller = GetEvoController();
-	const AEvoPlanet* Planet = Controller->GetPlanet();
+	const UEvoToolComponent* Tools = GetTools();
+	const UEvoSelectionComponent* Selection = GetSelection();
+	const AEvoPlanet* Planet = GetPlanet();
 	const FEvoHexGrid& Grid = GetSimulation()->GetGrid();
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	TArray<FEvoHerdMark> List;
 	TArray<FBox2D> Kept;
 	// Beside an animal or with a tool in hand, the subject is there.
-	if (All && View.IsReady() && State.bNews && !Controller->GetSelectedPower() && Controller->GetSelectedCreature() == INDEX_NONE)
+	if (All && View.IsReady() && State.bNews && !Tools->GetTool() && Selection->GetSelectedCreature() == INDEX_NONE)
 	{
 		auto Plant = [&](const FEvoNews& One)
 		{

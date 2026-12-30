@@ -6,9 +6,11 @@
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Camera/CameraComponent.h"
+#include "Engine/GameViewportClient.h"
+#include "GameFramework/PlayerController.h"
+#include "UnrealClient.h"
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
-#include "EngineUtils.h"
 
 AEvoOrbitCameraPawn::AEvoOrbitCameraPawn()
 {
@@ -47,11 +49,7 @@ AEvoPlanet* AEvoOrbitCameraPawn::FindPlanet()
 {
 	if (!Planet.IsValid())
 	{
-		for (TActorIterator<AEvoPlanet> It(GetWorld()); It; ++It)
-		{
-			Planet = *It;
-			break;
-		}
+		Planet = AEvoPlanet::Find(this);
 	}
 	return Planet.Get();
 }
@@ -120,6 +118,24 @@ void AEvoOrbitCameraPawn::HandleKeyboardOrbit(const FInputActionValue& Value)
 }
 
 void AEvoOrbitCameraPawn::OrbitBy(const FVector2D& Way, float DeltaSeconds) { Orbit(Way * (KeyboardOrbitSpeed / FMath::Max(OrbitSensitivity, 0.001f)) * DeltaSeconds); }
+
+void AEvoOrbitCameraPawn::TurnAtEdges(float DeltaSeconds)
+{
+	const APlayerController* Player = GetController<APlayerController>();
+	const UGameViewportClient* View = GetWorld()->GetGameViewport();
+	FVector2D Mouse;
+	if (!Player || !View || !View->Viewport || !View->Viewport->HasFocus() || !Player->GetMousePosition(Mouse.X, Mouse.Y))
+	{
+		return;
+	}
+	int32 Width = 0, Height = 0;
+	Player->GetViewportSize(Width, Height);
+	const FVector2D Way(Mouse.X <= 2. ? -1. : Mouse.X >= Width - 3. ? 1. : 0., Mouse.Y <= 2. ? 1. : Mouse.Y >= Height - 3. ? -1. : 0.);
+	if (!Way.IsNearlyZero())
+	{
+		OrbitBy(Way, DeltaSeconds);
+	}
+}
 
 void AEvoOrbitCameraPawn::HandleZoom(const FInputActionValue& Value)
 {

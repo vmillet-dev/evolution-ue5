@@ -9,7 +9,7 @@
 #include "Narrative/EvoTell.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
@@ -49,16 +49,16 @@ void UEvoAnimalCardWidget::Show(int32 CreatureId)
 void UEvoAnimalCardWidget::Refresh()
 {
 	const UEvoSimulation* Simulation = GetSimulation();
-	const AEvoPlayerController* Controller = GetEvoController();
+	const UEvoSelectionComponent* Selection = GetSelection();
 	const FEvoCreature* C = Simulation && Creature != INDEX_NONE ? Simulation->FindCreature(Creature) : nullptr;
-	if (!C || !Controller) { return; }
+	if (!C || !Selection) { return; }
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	Portrait->ShowCreature(Creature);
 	SetText(NameText, EvoNames::Of(Creature));
 	SetText(WhoText, EvoTell::Who(*Simulation, *C));
 	SetText(PlaceText, EvoTell::Place(*Simulation, C->Cell));
 	SetText(WantText, EvoTell::Want(*Simulation, *C));
-	SetText(FollowText, Controller->GetFollowedCreature() == Creature ? LOCTEXT("Unfollow", "Stop following") : LOCTEXT("Follow", "Follow"));
+	SetText(FollowText, Selection->GetFollowedCreature() == Creature ? LOCTEXT("Unfollow", "Stop following") : LOCTEXT("Follow", "Follow"));
 
 	// ---- Hunger and fear always, then what weighs the most of the rest (the cold when nothing does)
 	const TArray<FEvoNeed> All = Simulation->GetNeeds(Creature);
@@ -89,26 +89,25 @@ void UEvoAnimalCardWidget::Refresh()
 
 void UEvoAnimalCardWidget::HandleKin(int32 Index)
 {
-	AEvoPlayerController* Controller = GetEvoController();
-	if (!Controller || !Kin.IsValidIndex(Index)) { return; }
+	UEvoSelectionComponent* Selection = GetSelection();
+	if (!Selection || !Kin.IsValidIndex(Index)) { return; }
 	// The camera goes to it, and stays with it if it was staying with this one.
 	const int32 Relative = Kin[Index];
-	if (Controller->GetFollowedCreature() != INDEX_NONE) { Controller->FollowCreature(Relative); }
-	else { Controller->VisitCreature(Relative); }
+	if (Selection->GetFollowedCreature() != INDEX_NONE) { Selection->FollowCreature(Relative); }
+	else { Selection->VisitCreature(Relative); }
 }
 
 void UEvoAnimalCardWidget::HandleMore()
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowAnimal(Creature); }
+	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowAnimal(Creature); }
 }
 
 void UEvoAnimalCardWidget::HandleFollow()
 {
-	AEvoPlayerController* Controller = GetEvoController();
-	if (!Controller) { return; }
-	if (Controller->GetFollowedCreature() == Creature) { Controller->StopFollowing(); }
-	else { Controller->FollowCreature(Creature); }
+	UEvoSelectionComponent* Selection = GetSelection();
+	if (!Selection) { return; }
+	if (Selection->GetFollowedCreature() == Creature) { Selection->StopFollowing(); }
+	else { Selection->FollowCreature(Creature); }
 	RefreshNow();
 }
 

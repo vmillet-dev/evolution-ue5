@@ -8,7 +8,7 @@
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoLensSet.h"
 #include "Simulation/EvoSimulation.h"
@@ -42,11 +42,11 @@ void UEvoPlaceCardWidget::Tell(int32 InCell)
 void UEvoPlaceCardWidget::Refresh()
 {
 	const UEvoSimulation* Simulation = GetSimulation();
-	const AEvoPlayerController* Controller = GetEvoController();
+	const UEvoSelectionComponent* Selection = GetSelection();
 	UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(this);
-	if (!Simulation || !Simulation->HasWorld() || !Controller || !Census || !Simulation->GetGrid().IsValidCell(Cell)) { return; }
+	if (!Simulation || !Simulation->HasWorld() || !Selection || !Census || !Simulation->GetGrid().IsValidCell(Cell)) { return; }
 	const TArray<FEvoHeatmapLayer> Maps = Simulation->GetHeatmapLayers();
-	const FEvoHeatmapLayer* Map = Maps.IsValidIndex(Controller->GetHeatmap()) ? &Maps[Controller->GetHeatmap()] : nullptr;
+	const FEvoHeatmapLayer* Map = Maps.IsValidIndex(Selection->GetMap()) ? &Maps[Selection->GetMap()] : nullptr;
 	const FEvoPlaceReading Reading = EvoPlace::Read(*Simulation, Cell, Map);
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	const UEvoLensSet& Lenses = UEvoLensSet::Get();

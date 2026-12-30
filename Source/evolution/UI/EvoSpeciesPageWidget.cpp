@@ -15,7 +15,7 @@
 #include "UI/EvoTrack.h"
 #include "UI/EvoTraitWords.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Environment/EvoEnvironmentFactor.h"
@@ -383,8 +383,8 @@ void UEvoSpeciesPageWidget::ReadNumbers(const FEvoSpecies& S)
 	SetFact(6, Said);
 
 	// ---- Every gene: at the beginning of the species, now, how much it varies, and the animal followed when it is one of them
-	const AEvoPlayerController* Controller = GetEvoController();
-	const FEvoCreature* Followed = Controller ? Simulation->FindCreature(Controller->GetFollowedCreature()) : nullptr;
+	const UEvoSelectionComponent* Selection = GetSelection();
+	const FEvoCreature* Followed = Selection ? Simulation->FindCreature(Selection->GetFollowedCreature()) : nullptr;
 	if (Followed && Followed->SpeciesId != S.Id) { Followed = nullptr; }
 	TArray<int32> Order;
 	for (int32 G = 0; G < Genome->NumGenes(); ++G) { Order.Add(G); }
@@ -453,8 +453,7 @@ void UEvoSpeciesPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaT
 
 void UEvoSpeciesPageWidget::HandleFind()
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	UEvoHUDWidget* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
+	UEvoHUDWidget* Hud = GetHUD();
 	if (!Hud) { return; }
 	const int32 Wanted = Species;
 	Hud->ClosePages();
@@ -463,10 +462,10 @@ void UEvoSpeciesPageWidget::HandleFind()
 	Hud->NextHerd();
 }
 
-void UEvoSpeciesPageWidget::HandleLineage() { if (const AEvoPlayerController* Controller = GetEvoController(); Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowLineage(Species); } }
-void UEvoSpeciesPageWidget::HandleCompare() { if (const AEvoPlayerController* Controller = GetEvoController(); Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowComparison(Species); } }
-void UEvoSpeciesPageWidget::HandleMoment(int32 EventId) { if (const AEvoPlayerController* Controller = GetEvoController(); Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowBook(EEvoBookPage::Chronicle, EventId); } }
-void UEvoSpeciesPageWidget::HandleHero(int32 CreatureId) { if (const AEvoPlayerController* Controller = GetEvoController(); Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowAnimal(CreatureId); } }
+void UEvoSpeciesPageWidget::HandleLineage() { if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowLineage(Species); } }
+void UEvoSpeciesPageWidget::HandleCompare() { if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowComparison(Species); } }
+void UEvoSpeciesPageWidget::HandleMoment(int32 EventId) { if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowBook(EEvoBookPage::Chronicle, EventId); } }
+void UEvoSpeciesPageWidget::HandleHero(int32 CreatureId) { if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowAnimal(CreatureId); } }
 
 void UEvoSpeciesPageWidget::HandleGene()
 {

@@ -5,7 +5,7 @@
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Environment/EvoEnvironmentFactor.h"
 #include "Planet/EvoLensSet.h"
 #include "Planet/EvoPlanet.h"
@@ -40,7 +40,7 @@ void UEvoLensLegendWidget::Show(bool bShown)
 
 void UEvoLensLegendWidget::HandleClose()
 {
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->SetHeatmap(0); }
+	if (UEvoSelectionComponent* Selection = GetSelection()) { Selection->ShowMap(0); }
 }
 
 TArray<FEvoStandingRange> UEvoLensLegendWidget::MeasureRanges(const UEvoSimulation& Simulation, int32 Factor, const TArray<int32>& Species)
@@ -71,11 +71,11 @@ TArray<FEvoStandingRange> UEvoLensLegendWidget::MeasureRanges(const UEvoSimulati
 void UEvoLensLegendWidget::Refresh()
 {
 	const UEvoSimulation* Simulation = GetSimulation();
-	const AEvoPlayerController* Controller = GetEvoController();
-	const AEvoPlanet* Planet = Controller ? Controller->GetPlanet() : nullptr;
-	if (!Simulation || !Simulation->HasWorld() || !Planet) { return; }
+	const UEvoSelectionComponent* Selection = GetSelection();
+	const AEvoPlanet* Planet = GetPlanet();
+	if (!Simulation || !Simulation->HasWorld() || !Selection || !Planet) { return; }
 	const TArray<FEvoHeatmapLayer> Maps = Simulation->GetHeatmapLayers();
-	const int32 Shown = Controller->GetHeatmap();
+	const int32 Shown = Selection->GetMap();
 	// Fading out, it keeps telling the map it was about.
 	if (!Maps.IsValidIndex(Shown) || Shown == 0) { return; }
 	const FEvoHeatmapLayer& Map = Maps[Shown];

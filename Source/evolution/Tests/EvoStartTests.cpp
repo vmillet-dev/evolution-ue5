@@ -4,7 +4,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "Game/EvoGameInstance.h"
+#include "UI/EvoJourneySubsystem.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Planet/EvoPlanetSliders.h"
 #include "Save/EvoPlanetSubsystem.h"
@@ -16,6 +16,7 @@
 BEGIN_DEFINE_SPEC(FEvoStartSpec, "Evolution.Gameplay.Depart", EvoTest::Quick)
 	TUniquePtr<FEvoTestProfile> Profile;
 	TUniquePtr<FEvoTestGame> Game;
+	UEvoJourneySubsystem& Journeys() const { return *UEvoJourneySubsystem::Get(Game->GetWorld()); }
 
 	/** The best result is found again under the choices of the new planet page, for a game that was started from them. */
 	void ExpectRecord(const TCHAR* Case, const FEvoGameSetup& Choice, uint32 Print, const FEvoPlanetModel* Model)
@@ -72,17 +73,17 @@ void FEvoStartSpec::Define()
 		Game->Simulation().RunFor(10.f);
 
 		FText Refused;
-		Game->Instance().TravelToFirstDay(B, EEvoMomentKind::Left, [&Refused](const FText& Why) { Refused = Why; });
+		Journeys().TravelToFirstDay(B, EEvoMomentKind::Left, [&Refused](const FText& Why) { Refused = Why; });
 		TestTrue(FString::Printf(TEXT("Voyage refusé : %s"), *Refused.ToString()), Refused.IsEmpty());
 		uint32 Planet = 0;
 		int32 Moment = 0;
-		TestNull(TEXT("Le dernier moment de B n'est pas rouvert"), Game->Instance().ConsumePendingSave(Planet, Moment));
+		TestNull(TEXT("Le dernier moment de B n'est pas rouvert"), Journeys().TakeSave(Planet, Moment));
 		FEvoGameSetup Setup;
 		FEvoPlanetModel Model;
-		UEvoLevelDefinition* Level = Game->Instance().ConsumePendingLevel(Setup, Model);
+		UEvoLevelDefinition* Level = Journeys().TakeLevel(Setup, Model);
 		if (!TestNotNull(TEXT("Un nouveau départ est préparé"), Level)) { return; }
 		TestEqual(TEXT("Graine de B"), Setup.Seed, 4242);
-		TestEqual(TEXT("La partie appartient à B"), Game->Instance().ConsumePendingHome(), B);
+		TestEqual(TEXT("La partie appartient à B"), Journeys().TakeHome(), B);
 		Game->Start(Level, Setup, &Model);
 		TestTrue(TEXT("Temps de partie proche de zéro"), Game->Simulation().GetSimTime() < 1.f);
 		TestTrue(TEXT("Relief d'origine"), Relief == TArray<float>(Game->Simulation().GetAltitudes()));
@@ -92,9 +93,9 @@ void FEvoStartSpec::Define()
 	{
 		FEvoGameSetup Setup;
 		FEvoPlanetModel Model;
-		TestFalse(TEXT("Départ annoncé"), Game->Instance().StartGame(EvoTest::FindLevel(EvoTest::Sandbox), Setup, TEXT("AucunModele")));
-		TestFalse(TEXT("Le refus est sans explication"), Game->Instance().GetRefusal().IsEmpty());
-		TestNull(TEXT("Rien n'est préparé"), Game->Instance().ConsumePendingLevel(Setup, Model));
+		TestFalse(TEXT("Départ annoncé"), Journeys().StartGame(EvoTest::FindLevel(EvoTest::Sandbox), Setup, TEXT("AucunModele")));
+		TestFalse(TEXT("Le refus est sans explication"), Journeys().GetRefusal().IsEmpty());
+		TestNull(TEXT("Rien n'est préparé"), Journeys().TakeLevel(Setup, Model));
 	});
 
 	It(TEXT("Le meilleur résultat est retrouvé pour un monde simple, des curseurs, un modèle et un modèle issu de curseurs"), [this]()

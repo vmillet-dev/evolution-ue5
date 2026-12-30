@@ -6,7 +6,7 @@
 #include "UI/EvoGameTell.h"
 #include "UI/EvoGlobeDisc.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoGameInstance.h"
+#include "UI/EvoJourneySubsystem.h"
 #include "Core/EvoSettings.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Planet/EvoPlanet.h"
@@ -17,7 +17,6 @@
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
-#include "EngineUtils.h"
 
 #define LOCTEXT_NAMESPACE "EvoChallenges"
 
@@ -182,10 +181,10 @@ bool UEvoChallengesPageWidget::IsSettled() const { return Painting == INDEX_NONE
 void UEvoChallengesPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 {
 	Super::NativeTick(Geometry, InDeltaTime);
-	TActorIterator<AEvoPlanet> Planet(GetWorld());
+	const AEvoPlanet* Planet = GetPlanet();
 	if (!IsOpen() || !Planet) { return; }
 	if (!Painter) { Painter = NewObject<UEvoPlanetPreview>(this); }
-	Painter->Update(*Planet);
+	Painter->Update(Planet);
 	if (Painting != INDEX_NONE && Painter->IsSettled())
 	{
 		if (Globes.IsValidIndex(Painting)) { Globes[Painting] = Painter->GetMap(); }
@@ -203,11 +202,11 @@ void UEvoChallengesPageWidget::NativeTick(const FGeometry& Geometry, float InDel
 
 void UEvoChallengesPageWidget::Go(UEvoChallengeCardWidget& Card, bool bResume)
 {
-	UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
+	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
 	UEvoLevelDefinition* Level = Card.GetLevel();
-	if (!Game || !Level) { return; }
+	if (!Journeys || !Level) { return; }
 	TWeakObjectPtr<UEvoChallengesPageWidget> Self = this;
-	if (bResume) { Game->TravelTo(Card.GetPlanet(), Card.GetMoment(), EEvoMomentKind::Auto, [Self](const FText& Why) { if (Self.IsValid()) { Self->Say(Why); } }); return; }
+	if (bResume) { Journeys->TravelTo(Card.GetPlanet(), Card.GetMoment(), EEvoMomentKind::Auto, [Self](const FText& Why) { if (Self.IsValid()) { Self->Say(Why); } }); return; }
 	FEvoGameSetup Setup;
 	Setup.Seed = Level->Seed;
 	FEvoJourney Where;
@@ -215,7 +214,7 @@ void UEvoChallengesPageWidget::Go(UEvoChallengeCardWidget& Card, bool bResume)
 	Where.Sentence = Level->Brief.IsEmpty() ? Level->Description : Level->Brief;
 	const int32 Index = Levels.IndexOfByKey(Level);
 	if (Globes.IsValidIndex(Index)) { Where.Globe = TStrongObjectPtr<UTexture2D>(Globes[Index]); }
-	Game->TravelToNew(Level, Setup, FString(), Where, [Self](const FText& Why) { if (Self.IsValid()) { Self->Say(Why); } });
+	Journeys->TravelToNew(Level, Setup, FString(), Where, [Self](const FText& Why) { if (Self.IsValid()) { Self->Say(Why); } });
 }
 
 #undef LOCTEXT_NAMESPACE

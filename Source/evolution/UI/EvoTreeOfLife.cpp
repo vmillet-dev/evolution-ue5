@@ -3,7 +3,6 @@
 #include "UI/EvoTreeOfLife.h"
 #include "Core/EvoOptions.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoGameInstance.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"

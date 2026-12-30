@@ -6,7 +6,7 @@
 #include "UI/EvoSettingWidget.h"
 #include "UI/EvoUIStyle.h"
 #include "UI/Kit/EvoRow.h"
-#include "Game/EvoPlayerController.h"
+#include "Powers/EvoToolComponent.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Simulation/EvoSimulation.h"
@@ -30,8 +30,8 @@ void UEvoLabCardWidget::NativeConstruct()
 
 UEvoAction_ExperimentZone* UEvoLabCardWidget::GetZone() const
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	const UEvoPowerDefinition* Tool = Controller ? Controller->GetSelectedPower() : nullptr;
+	const UEvoToolComponent* Tools = GetTools();
+	const UEvoPowerDefinition* Tool = Tools ? Tools->GetTool() : nullptr;
 	UEvoAction_ExperimentZone* Zone = Tool ? Tool->FindAction<UEvoAction_ExperimentZone>() : nullptr;
 	return Zone && Zone->bAdjustable ? Zone : nullptr;
 }
@@ -40,10 +40,10 @@ void UEvoLabCardWidget::Refresh()
 {
 	UEvoAction_ExperimentZone* Zone = GetZone();
 	UEvoPowerSubsystem* Powers = GetPowers();
-	const AEvoPlayerController* Controller = GetEvoController();
+	const UEvoToolComponent* Tools = GetTools();
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!Zone || !Powers || !Simulation || !HasAppeared()) { return; }
-	const FEvoStakes& Stakes = Controller->GetStakes();
+	if (!Zone || !Tools || !Powers || !Simulation || !HasAppeared()) { return; }
+	const FEvoStakes& Stakes = Tools->GetStakes();
 	SetText(InsideText, FText::Format(LOCTEXT("LabInside", "{0} {0}|plural(one=cell,other=cells), {1} {1}|plural(one=animal,other=animals) inside"), Stakes.Cells.Num(), Stakes.Animals));
 	if (OpenedWorld != Simulation->GetWorldGeneration())
 	{
@@ -79,7 +79,7 @@ void UEvoLabCardWidget::Refresh()
 	Zone->GetSettings(Powers, Settings);
 	for (int32 I = 0; I < Conditions.Num() && I < Settings.Num(); ++I) { Conditions[I]->Show(I, Settings[I]); }
 
-	const UEvoPowerDefinition* Tool = Controller->GetSelectedPower();
+	const UEvoPowerDefinition* Tool = Tools->GetTool();
 	const float Cost = Powers->UsesDivineEnergy() ? Powers->GetCost(Tool) : 0.f;
 	RunPrice->SetVisibility(Cost > 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	SetText(RunCost, FText::AsNumber(FMath::CeilToInt(Cost)));
@@ -114,13 +114,12 @@ void UEvoLabCardWidget::HandleChanged(int32 Index, float Value)
 
 void UEvoLabCardWidget::HandleRun()
 {
-	if (AEvoPlayerController* Controller = GetEvoController()) { Controller->RunPlacedTool(); }
+	if (UEvoToolComponent* Tools = GetTools()) { Tools->RunPlaced(); }
 }
 
 void UEvoLabCardWidget::HandleCompare()
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ShowComparison(Subject); }
+	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowComparison(Subject); }
 }
 
 #undef LOCTEXT_NAMESPACE

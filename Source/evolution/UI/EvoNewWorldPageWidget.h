@@ -36,7 +36,7 @@ struct FEvoWorldChoice
 
 /**
  * The planet is the form: the real one, on the whole screen, still and without anybody, changes as the sliders move and turns under the hand; the small ones below are painted.
- * Nothing is begun before "Give life". The page belongs to the main menu, whose planet it borrows (AEvoMenuGameMode).
+ * Nothing is begun before "Give life". The page belongs to the main menu, whose planet it borrows (IEvoMenuBackdrop).
  */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoNewWorldPageWidget : public UEvoPageWidget

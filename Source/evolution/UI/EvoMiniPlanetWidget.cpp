@@ -4,7 +4,7 @@
 #include "UI/EvoHerdSubsystem.h"
 #include "UI/EvoUIStyle.h"
 #include "Planet/EvoOrbitCameraPawn.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
@@ -51,12 +51,6 @@ void UEvoMiniPlanetWidget::NativeDestruct()
 	Super::NativeDestruct();
 }
 
-const AEvoPlanet* UEvoMiniPlanetWidget::GetPlanet() const
-{
-	const AEvoPlayerController* Controller = GetEvoController();
-	return Controller ? Controller->GetPlanet() : nullptr;
-}
-
 void UEvoMiniPlanetWidget::Refresh()
 {
 	const UEvoSimulation* Simulation = GetSimulation();
@@ -100,8 +94,8 @@ void UEvoMiniPlanetWidget::ReadCamera()
 {
 	const APlayerController* Player = GetOwningPlayer();
 	const AEvoPlanet* Planet = GetPlanet();
-	const AEvoOrbitCameraPawn* Orbit = Player ? Cast<AEvoOrbitCameraPawn>(Player->GetPawn()) : nullptr;
-	if (!Orbit || !Player->PlayerCameraManager || !Planet) { return; }
+	const AEvoOrbitCameraPawn* Orbit = GetCamera();
+	if (!Player || !Orbit || !Player->PlayerCameraManager || !Planet) { return; }
 	// The middle of the globe is the ground in the middle of the screen: close to it the camera stands back and leans towards the horizon.
 	const FTransform& Place = Planet->GetActorTransform();
 	const FVector Middle = Place.InverseTransformVectorNoScale(Orbit->GetFocusDirection()), Top = Place.InverseTransformVectorNoScale(Orbit->GetScreenUp());
@@ -193,9 +187,9 @@ bool UEvoMiniPlanetWidget::CoversPoint(const FVector2D& ScreenPoint) const
 FReply UEvoMiniPlanetWidget::NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	const int32 Cell = Event.GetEffectingButton() == EKeys::LeftMouseButton ? GetCellAt(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition())) : INDEX_NONE;
-	AEvoPlayerController* Controller = GetEvoController();
-	if (Cell == INDEX_NONE || !Controller) { return Super::NativeOnMouseButtonDown(Geometry, Event); }
-	Controller->FocusCell(Cell);
+	UEvoSelectionComponent* Selection = GetSelection();
+	if (Cell == INDEX_NONE || !Selection) { return Super::NativeOnMouseButtonDown(Geometry, Event); }
+	Selection->FocusCell(Cell);
 	return FReply::Handled();
 }
 

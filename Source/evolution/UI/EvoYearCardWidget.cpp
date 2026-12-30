@@ -4,7 +4,7 @@
 #include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
+#include "Powers/EvoToolComponent.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Powers/EvoPowerWords.h"
@@ -95,8 +95,8 @@ float UEvoYearCardWidget::GetGrowth(const UEvoSimulation& Simulation, int32 Mont
 void UEvoYearCardWidget::Refresh()
 {
 	const UEvoSimulation* Simulation = GetSimulation();
-	const AEvoPlayerController* Controller = GetEvoController();
-	const UEvoPowerDefinition* Tool = Controller ? Controller->GetSelectedPower() : nullptr;
+	const UEvoToolComponent* Tools = GetTools();
+	const UEvoPowerDefinition* Tool = Tools ? Tools->GetTool() : nullptr;
 	const auto* Sky = Tool ? Tool->FindAction<UEvoAction_SetSky>() : nullptr;
 	if (!Simulation || !Sky || !HasAppeared()) { return; }
 	float Tilt = 0.f, Day = 0.f, Year = 0.f;
@@ -130,7 +130,7 @@ void UEvoYearCardWidget::Refresh()
 		High = FMath::RoundToFloat(High * 10.f) / 10.f;
 		SetText(BandRows[I]->RangeText, High - Low < 0.05f ? LOCTEXT("YearEven", "the same all year") : FText::Format(LOCTEXT("YearRange", "from {0} to {1}"), EvoPowerWords::Times(Low), EvoPowerWords::Times(High)));
 	}
-	const FEvoStakes& Stakes = Controller->GetStakes();
+	const FEvoStakes& Stakes = Tools->GetStakes();
 	SetText(PossibleText, Stakes.Possible.IsEmpty() ? LOCTEXT("YearSame", "Move a slider, or turn the axis, to prepare another sky.") : FText::Join(FText::FromString(TEXT(" ")), Stakes.Possible));
 }
 

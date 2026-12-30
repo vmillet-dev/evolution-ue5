@@ -9,7 +9,7 @@
 #include "UI/EvoPostcard.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
+#include "UI/EvoScreensComponent.h"
 #include "Core/EvoInputSettings.h"
 #include "Save/EvoAlbum.h"
 #include "Save/EvoPlanetSubsystem.h"
@@ -107,8 +107,7 @@ UEvoAlbumViewWidget::ELead UEvoAlbumViewWidget::FindLead(const FEvoPhotoCard& Ca
 void UEvoAlbumViewWidget::RunAction(FName Command, int32 Value)
 {
 	UEvoAlbumSubsystem* Album = UEvoAlbumSubsystem::Get(this);
-	AEvoPlayerController* Controller = GetEvoController();
-	UEvoHUDWidget* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
+	UEvoHUDWidget* Hud = GetHUD();
 	if (!Album) { return; }
 	const TArray<FEvoPhotoCard>& All = Album->GetPhotos();
 	const int32 Place = All.IndexOfByPredicate([this](const FEvoPhotoCard& P) { return P.Number == Shown; });
@@ -141,7 +140,7 @@ void UEvoAlbumViewWidget::RunAction(FName Command, int32 Value)
 		if (bLeading) { Hud->ForgetObservation(); }
 		if (Lead == ELead::Animal) { Hud->ShowAnimal(Card.Creature); }
 		else if (Lead == ELead::Species) { Hud->ShowSpecies(Card.SpeciesId); }
-		else if (Lead == ELead::Planet) { Controller->OpenPlanets(Planet); }
+		else if (Lead == ELead::Planet) { GetScreens()->OpenPlanets(Planet); }
 		return;
 	}
 	RefreshNow();

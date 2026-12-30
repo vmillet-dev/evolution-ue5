@@ -10,7 +10,12 @@ class UEvoSimulation;
 class UEvoPowerSubsystem;
 class UEvoObjectiveSubsystem;
 class UEvoJournalSubsystem;
-class AEvoPlayerController;
+class UEvoSelectionComponent;
+class UEvoToolComponent;
+class UEvoScreensComponent;
+class UEvoHUDWidget;
+class AEvoPlanet;
+class AEvoOrbitCameraPawn;
 class FEvoLayoutReader;
 class UTextBlock;
 
@@ -99,8 +104,15 @@ protected:
 	UFUNCTION(BlueprintPure, Category = "Evolution|UI")
 	UEvoJournalSubsystem* GetJournal() const;
 
-	UFUNCTION(BlueprintPure, Category = "Evolution|UI")
-	AEvoPlayerController* GetEvoController() const;
+	/** The planet on the screen (null: none), and the camera around it. */
+	AEvoPlanet* GetPlanet() const;
+	AEvoOrbitCameraPawn* GetCamera() const;
+	/** What the player looks at, what they hold, and the screens of their game. Null in the main menu: nobody plays there. */
+	UEvoSelectionComponent* GetSelection() const;
+	UEvoToolComponent* GetTools() const;
+	UEvoScreensComponent* GetScreens() const;
+	/** The interface over the planet (null in the main menu). */
+	UEvoHUDWidget* GetHUD() const;
 
 	static void SetText(UTextBlock* Block, const FText& Text);
 	/** Collapsed or shown; shown, only a button answers the mouse. */
@@ -111,6 +123,7 @@ protected:
 	float RefreshInterval = 0.2f;
 
 private:
+	mutable TWeakObjectPtr<AEvoPlanet> CachedPlanet;
 	float RefreshTimer = 0.f;
 	/** Reading options its pieces were last dressed for. */
 	uint8 DressedFor = 0;

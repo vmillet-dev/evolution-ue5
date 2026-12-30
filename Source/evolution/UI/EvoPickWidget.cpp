@@ -4,7 +4,6 @@
 #include "UI/Kit/EvoStyled.h"
 #include "Core/EvoOptions.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoGameInstance.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
 #include "Components/SizeBox.h"

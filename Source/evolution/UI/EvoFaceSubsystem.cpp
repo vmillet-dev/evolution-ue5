@@ -12,7 +12,6 @@
 #include "Simulation/EvoSimulation.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Texture2D.h"
-#include "EngineUtils.h"
 #include "ImageUtils.h"
 
 UEvoFaceSubsystem* UEvoFaceSubsystem::Get(const UObject* WorldContextObject)
@@ -160,7 +159,7 @@ void UEvoFaceSubsystem::Tick(float DeltaTime)
 	UWorld* World = GetGameInstance()->GetWorld();
 	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(World);
 	const UEvoSimulation* Simulation = UEvoSimulation::Get(World);
-	const TActorIterator<AEvoPlanet> Like(World);
+	const AEvoPlanet* Like = AEvoPlanet::Find(World);
 	if (!Planets || !Simulation || !Simulation->HasWorld() || !Like) { return; }
 	for (const TUniquePtr<FEntry>& One : Entries)
 	{
@@ -171,13 +170,13 @@ void UEvoFaceSubsystem::Tick(float DeltaTime)
 		{
 			Entry.Face = Planets->GetFace(Entry.Planet, Entry.Number);
 			if (Entry.Face) { ReadForms(Entry); Entry.bNoGlobe = !Entry.Face->HasGlobe(); Entry.bNoPicture = Entry.Face->Picture.IsEmpty(); }
-			else if (Planets->LacksFace(Entry.Planet, Entry.Number)) { MakeFace(*Planets, Entry, **Like); }
+			else if (Planets->LacksFace(Entry.Planet, Entry.Number)) { MakeFace(*Planets, Entry, *Like); }
 			continue;
 		}
 		if (Entry.bWantsGlobe && !Entry.Globe && !Entry.bNoGlobe && !Painter.IsBusy())
 		{
 			FEvoGlobeSource Source;
-			if (Entry.Face->GetGlobe(Source, Simulation->ShareGrid())) { Painter.StartFrom(MoveTemp(Source), **Like); Painting = KeyOf(Entry); }
+			if (Entry.Face->GetGlobe(Source, Simulation->ShareGrid())) { Painter.StartFrom(MoveTemp(Source), *Like); Painting = KeyOf(Entry); }
 			else { Entry.bNoGlobe = true; }
 		}
 		if (Entry.bWantsPicture && !Entry.Picture && !Entry.bNoPicture && !Unpacking.IsValid())

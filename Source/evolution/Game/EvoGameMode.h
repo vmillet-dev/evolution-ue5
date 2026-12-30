@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
+#include "UI/EvoMenuBackdrop.h"
 #include "EvoGameMode.generated.h"
 
 class UEvoLevelDefinition;
@@ -29,6 +30,8 @@ public:
 	/** Starts the current level again from scratch. */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	void RestartLevel();
+	/** The way the engine asks the same: the planet starts again, no actor has to be reset. */
+	virtual void ResetLevel() override { RestartLevel(); }
 
 	/** Level to play when the menu did not choose one (null = project default level). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Evolution")
@@ -56,7 +59,7 @@ private:
 
 /** Main menu: behind it lives the planet the player left, or a young one the first time. It is only a picture: nothing of it is kept. */
 UCLASS(Blueprintable)
-class EVOLUTION_API AEvoMenuGameMode : public AEvoGameMode
+class EVOLUTION_API AEvoMenuGameMode : public AEvoGameMode, public IEvoMenuBackdrop
 {
 	GENERATED_BODY()
 
@@ -66,15 +69,13 @@ public:
 	virtual void StartPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
-	/** The planet stands there, dressed: it can be shown. */
-	bool IsDressed() const { return bDressed; }
+	virtual bool IsDressed() const override { return bDressed; }
+	virtual float ShowMade(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FEvoPlanetModel& Model) override;
+	virtual void ShowLeft() override;
+	virtual void SetMaking(bool bMaking, bool bLeaving = false) override;
+
 	/** The one behind the menu (0: the young planet of the settings). */
 	uint32 GetShown() const { return Shown; }
-
-	/** The page of a new planet borrows it: the planet on the screen becomes this one at once, still, without anybody. Milliseconds it took. */
-	float ShowMade(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FEvoPlanetModel& Model);
-	/** Gives it back: the planet left behind the menu, under the night until it is dressed. */
-	void ShowLeft();
 
 	/** Real seconds a planet takes to dress before it is shown. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Evolution")
@@ -106,8 +107,8 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	/** The whole planet beside the menu, turning slowly from that side. */
 	void LookFrom(const FQuat& View);
-	/** The planet comes to the middle of the screen, or goes back beside the menu. Leaving: exactly to the middle, still, as the game will show it. */
-	void SetMaking(bool bMaking, bool bLeaving = false);
+	/** See IEvoMenuBackdrop. */
+	void SetMaking(bool bMaking, bool bLeaving);
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")

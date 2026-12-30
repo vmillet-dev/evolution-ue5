@@ -9,17 +9,17 @@ construit le [contenu](CONTENU.md). Les répertoires ci-dessous sont relatifs à
 ## Dossiers et sens des dépendances
 
 Un dossier s’appuie sur ceux placés avant lui dans ce tableau, y compris dans une même ligne, jamais l’inverse. Un type partagé vit chez le premier
-qui le lit. Seul `Game` inclut des en-têtes de `UI`.
+qui le lit. Quand un dossier a besoin de ceux d’après, il déclare ce qu’il attend et les laisse répondre (`IEvoMenuBackdrop`, un délégué).
 
 | Dossiers | Rôle |
 |---|---|
 | `Core` | Types partagés, réglages du projet, profil et options du joueur. |
 | `Environment`, `Genetics`, `Ecology`, `Research`, `Charter` | Définitions lues par la simulation : facteurs, gènes, aliments, recherche, catalogue des corps. |
 | `Simulation` | La planète et son vivant : grille, relief, niveaux, climat, animaux, événements. Ignore le rendu, la caméra et l’interface. |
-| `Planet`, `Creatures` | Rendu de la planète et des animaux, caméra. |
+| `Planet`, `Creatures` | Rendu de la planète et des animaux, caméra, photos, ce que le joueur regarde. |
 | `Narrative`, `Powers`, `Objectives`, `Save` | Journal et mise en mots, gestes du joueur, buts, parties conservées. |
-| `UI` | Écrans, portraits, style. |
-| `Game` | Cadre d’Unreal qui assemble le reste : instance, modes de jeu, contrôleur, photos. `UI` et `Game` se connaissent mutuellement. |
+| `UI` | Écrans, voyages d’un monde à l’autre, portraits, style. |
+| `Game` | Cadre d’Unreal qui assemble le reste : instance, modes de jeu, contrôleur. Seuls `Debug` et `Tests` l’incluent. |
 | `Debug` | [Commandes de la console](COMMANDES.md). Rien ne l’inclut. Absent de Shipping. |
 | `Tests` | [Tests natifs](TESTS.md) des règles et des parties. Ceux des écrans sont dans `evolutionEditor/Private/Tests`. Absents d’un jeu livré. |
 
@@ -37,6 +37,8 @@ Une seule exception, dans un `.cpp` : l’acteur `AEvoPlanet` crée le composant
 | Où écrire tout cela | `FEvoProfile` : le joueur, ou un essai | Le processus. |
 | Multiplicateurs de la console (`evo.*`) | `FEvoLiveScales` | Lus une fois au début de chaque pas. Aucune règle n’interroge la console. |
 | Façon de lire les pages, en mots ou en chiffres | `UEvoReadingHabits` | Jusqu’à la fermeture du jeu. |
+| Ce que le joueur regarde, l’outil qu’il tient, les écrans ouverts | Les trois composants du [contrôleur](#interface) | Un monde. Remis à zéro quand un autre commence. |
+| Le monde vers lequel on va | `UEvoJourneySubsystem` | Du départ à l’arrivée. |
 | Repas d’un corps | `FEvoPhenotype::Meals`, clé `ComputeMealRules` | Tant qu’aucun réglage lu par `EvaluateFoodAccess` ne change. `Evolution.Rapide.Repas` essaie chacun d’eux et nomme celui qui manque à la clé. |
 
 Un état de plus reçoit un propriétaire de cette liste. Une variable statique n’en est pas un : elle passe d’une partie et d’un essai à l’autre.
@@ -111,7 +113,9 @@ et n’envoyer que les changements. Les effets visuels lisent les actions de la 
   ni le monde « d’avant » une transformation. Tant que le temps est arrêté ou que plus rien ne vit, le monde gardé de nouveau remplace
   le précédent, jamais un jour plus ancien. Disque plein : les plus anciens moments automatiques laissent leur place si cela suffit,
   sinon aucun ne part et une carte le dit. Une planète supprimée reste trente jours dans la corbeille.
-- `UEvoPlanetPreview` produit les aperçus. `AEvoMenuGameMode` pilote le décor du menu.
+- `UEvoJourneySubsystem` mène d’un monde à l’autre : lire celui où l’on va, garder celui que l’on quitte, couvrir l’écran, ouvrir la carte, puis
+  remettre le tout au mode de jeu. Rien n’est quitté avant que l’autre monde soit lu. Un voyage de plus passe par lui.
+- `UEvoPlanetPreview` produit les aperçus. `AEvoMenuGameMode` pilote le décor du menu, que les pages connaissent par `IEvoMenuBackdrop`.
   Un décor ne doit ni progresser, ni écrire des records, ni remplacer une sauvegarde. Séparer les records de défis des parties libres.
 - `FEvoProfile` donne leur place à toutes les données gardées. Le joueur n’a pas de nom ; un [test](TESTS.md#creer) reçoit un profil à lui
   (`FEvoTestProfile`), options et touches comprises, effacé à la fin.
@@ -141,10 +145,16 @@ des découvertes ont des durées de vie différentes. Une suppression de planèt
 - Le codex doit retrouver un fossile sans interroger le monde actif. Afficher son corps figé ou un substitut 3D
   si une définition manque. Vérifier la réouverture, les doublons, les dispositions inversées et l’écriture interrompue.
 
+<a id="interface"></a>
+
 ## Interface et commandes du joueur
 
 | Sujet | Responsabilité |
 |---|---|
+| Gestes | `AEvoPlayerController` traduit la souris, les touches et la manette, et décide qui répond le premier : un écran, l’outil, un animal, le sol. Ses fonctions Blueprint sont des relais vers ses trois composants, que le C++ interroge directement. |
+| Ce que le joueur regarde | `UEvoSelectionComponent` : case sous la souris, animal, espèce, carte affichée, et le chemin de la caméra jusqu’à eux. |
+| L’outil en main | `UEvoToolComponent` : outil, visée, enjeux, confirmation, trait en cours, carte allumée. Ce que le geste fait à la planète et ce qu’il coûte restent dans `UEvoPowerSubsystem`. |
+| Les écrans | `UEvoScreensComponent` : HUD, pause, ligne qui répond au joueur. |
 | HUD | `UEvoHUDWidget` tient les bords de l’écran : barres, plateau, nouvelles, observation. `BlocksPlanetAt` protège les clics. `UEvoTipWidget` suit la souris et explique la pièce qui répond à `ReadTip`. |
 | Ce qui est accroché au monde | `UEvoWorldLayerWidget` : repères des troupeaux, signes, viseur, cartes d’un animal, d’un lieu, d’un enjeu. Il lit son état dans `FEvoLayerState` et prévient le HUD par des délégués. |
 | Pages | `UEvoPagesWidget` ouvre une page à la fois, la construit à sa première ouverture et garde le chemin du retour. Échap ou `BackButton` revient d’un niveau. `CloseButton` retourne au monde. |

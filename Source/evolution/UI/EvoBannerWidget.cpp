@@ -6,7 +6,6 @@
 #include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoGameInstance.h"
 #include "UI/EvoPortraitSubsystem.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
@@ -46,8 +45,7 @@ void UEvoBannerWidget::Tell(const FEvoNews* News, bool bInCompact)
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	// Before the size of the title is chosen: the other words follow the setting of the player by themselves.
 	Restyle();
-	const UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>();
-	auto TitleFont = [&Style, Game](float Pixels) { FSlateFontInfo Font = Style.MakeFont(Pixels, EEvoFontWeight::Medium); Font.Size += UEvoOptions::Values().bLargeText ? 2.f : 0.f; return Font; };
+	auto TitleFont = [&Style](float Pixels) { FSlateFontInfo Font = Style.MakeFont(Pixels, EEvoFontWeight::Medium); Font.Size += UEvoOptions::Values().bLargeText ? 2.f : 0.f; return Font; };
 	SpeciesId = News->SpeciesId;
 	CreatureId = News->CreatureId;
 	const bool bBody = SpeciesId != INDEX_NONE, bFigure = bBody && (!News->bShape || CreatureId != INDEX_NONE);

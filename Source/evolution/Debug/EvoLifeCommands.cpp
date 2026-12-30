@@ -4,7 +4,7 @@
 #include "Ecology/EvoFoodResource.h"
 #include "Engine/World.h"
 #include "Environment/EvoEnvironmentFactor.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "HAL/IConsoleManager.h"
 #include "Narrative/EvoJournalSubsystem.h"
@@ -87,8 +87,8 @@ namespace EvoLifeCommands
 	static void Animal(const TArray<FString>& Args, UWorld* World)
 	{
 		UEvoSimulation* Sim = UEvoSimulation::Get(World);
-		const auto* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
-		const FEvoCreature* C = Sim ? Sim->FindCreature(!Args.IsEmpty() ? FCString::Atoi(*Args[0]) : Player ? Player->GetSelectedCreature() : INDEX_NONE) : nullptr;
+		const UEvoSelectionComponent* Selection = UEvoSelectionComponent::Get(World);
+		const FEvoCreature* C = Sim ? Sim->FindCreature(!Args.IsEmpty() ? FCString::Atoi(*Args[0]) : Selection ? Selection->GetSelectedCreature() : INDEX_NONE) : nullptr;
 		if (!C) { UE_LOG(LogEvolution, Display, TEXT("evo.Animal: open the card of an animal, or give its number")); return; }
 		const UEvoGenomeConfig& Genes = *Sim->GetGenomeConfig();
 		const FEvoPhenotype& P = C->Phenotype;

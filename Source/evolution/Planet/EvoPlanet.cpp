@@ -17,6 +17,7 @@
 #include "Simulation/EvoLevelDefinition.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 
 namespace EvoPlanetPrivate
 {
@@ -31,6 +32,17 @@ namespace EvoPlanetPrivate
 		Component->SetCastShadow(bCastShadow);
 		return Component;
 	}
+}
+
+AEvoPlanet* AEvoPlanet::Find(const UObject* WorldContextObject)
+{
+	const UWorld* World = WorldContextObject ? WorldContextObject->GetWorld() : nullptr;
+	if (!World)
+	{
+		return nullptr;
+	}
+	const TActorIterator<AEvoPlanet> Planet(World);
+	return Planet ? *Planet : nullptr;
 }
 
 AEvoPlanet::AEvoPlanet()

@@ -3,13 +3,13 @@
 #include "UI/EvoScene.h"
 #include "Core/EvoOptions.h"
 #include "Planet/EvoOrbitCameraPawn.h"
-#include "Game/EvoPhotoSubsystem.h"
-#include "Game/EvoPlayerController.h"
+#include "Planet/EvoPhotoSubsystem.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoSimulation.h"
 #include "Camera/PlayerCameraManager.h"
+#include "GameFramework/PlayerController.h"
 
 namespace
 {
@@ -32,10 +32,10 @@ namespace
 	}
 }
 
-bool FEvoScene::Look(const AEvoPlayerController& Player, int32 Creature, bool bFirst)
+bool FEvoScene::Look(const APlayerController& Player, int32 Creature, bool bFirst)
 {
-	const AEvoPlanet* Planet = Player.GetPlanet();
-	AEvoOrbitCameraPawn* Camera = Player.GetCameraPawn();
+	const AEvoPlanet* Planet = AEvoPlanet::Find(&Player);
+	AEvoOrbitCameraPawn* Camera = Player.GetPawn<AEvoOrbitCameraPawn>();
 	const UEvoSimulation* Simulation = Planet ? Planet->GetSimulation() : nullptr;
 	const FEvoCreature* Subject = Simulation ? Simulation->FindCreature(Creature) : nullptr;
 	FVector Feet, Heading;
@@ -81,8 +81,8 @@ bool FEvoScene::Look(const AEvoPlayerController& Player, int32 Creature, bool bF
 	return true;
 }
 
-void FEvoScene::End(const AEvoPlayerController& Player)
+void FEvoScene::End(const APlayerController& Player)
 {
-	if (AEvoOrbitCameraPawn* Camera = Player.GetCameraPawn()) { Camera->EndClose(); }
+	if (AEvoOrbitCameraPawn* Camera = Player.GetPawn<AEvoOrbitCameraPawn>()) { Camera->EndClose(); }
 	if (const UEvoPhotoSubsystem* Photos = UEvoPhotoSubsystem::Get(&Player)) { Photos->EndLight(UEvoOptions::Values().bCalm ? 0.f : 0.9f); }
 }

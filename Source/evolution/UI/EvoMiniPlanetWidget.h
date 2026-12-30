@@ -90,7 +90,6 @@ private:
 		int32 Count = 0;
 	};
 
-	const AEvoPlanet* GetPlanet() const;
 	void ReadCamera();
 	/** The dot under a point (INDEX_NONE: none). */
 	int32 FindDot(const FVector2D& Point) const;

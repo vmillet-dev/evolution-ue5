@@ -18,7 +18,7 @@
 #include "UI/EvoSpeciesTell.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
+#include "UI/EvoScreensComponent.h"
 #include "Simulation/EvoChronicleDefinition.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Simulation/EvoSimulation.h"
@@ -115,11 +115,11 @@ void UEvoCollectionViewWidget::RunAction(FName Command, int32 Value)
 	if (bPhotos) { AlbumView->RunAction(Command, Value); RefreshNow(); return; }
 	if (Command == TEXT("Turn")) { Turned = FMath::Clamp(Turned + Value, 0, GetNumPages() - 1); RefreshNow(); return; }
 	const UEvoSimulation* Simulation = GetSimulation();
-	AEvoPlayerController* Controller = GetEvoController();
-	UEvoHUDWidget* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
+	UEvoHUDWidget* Hud = GetHUD();
+	UEvoScreensComponent* Screens = GetScreens();
 	if (!Hud || !Simulation) { return; }
-	if (Command == TEXT("Species") && Cases.IsValidIndex(Value) && Cases[Value].Elsewhere != INDEX_NONE) { Controller->OpenPlanets(Elsewhere[Cases[Value].Elsewhere].Planet); }
-	else if (Command == TEXT("Hero") && bAll) { if (PlanetRows.IsValidIndex(Value)) { Controller->OpenPlanets(PlanetRows[Value]); } }
+	if (Command == TEXT("Species") && Cases.IsValidIndex(Value) && Cases[Value].Elsewhere != INDEX_NONE) { Screens->OpenPlanets(Elsewhere[Cases[Value].Elsewhere].Planet); }
+	else if (Command == TEXT("Hero") && bAll) { if (PlanetRows.IsValidIndex(Value)) { Screens->OpenPlanets(PlanetRows[Value]); } }
 	else if (Command == TEXT("Species") && Cases.IsValidIndex(Value)) { Hud->ShowSpecies(Cases[Value].Species); }
 	else if (Command == TEXT("Hero") && Heroes.IsValidIndex(Value))
 	{

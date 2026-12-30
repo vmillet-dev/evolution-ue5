@@ -6,8 +6,8 @@
 #include "UI/EvoPagesWidget.h"
 #include "UI/EvoReadingHabits.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoPlayerController.h"
 #include "Core/EvoInputSettings.h"
+#include "Simulation/EvoSimulationSubsystem.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
@@ -45,7 +45,7 @@ void UEvoPageWidget::Open()
 	const bool bFirst = !bOpen;
 	bOpen = true;
 	if (bFirst) { ForgetFocus(); OnOpened(); }
-	if (const AEvoPlayerController* Controller = GetEvoController(); BackText && Controller && Controller->GetHUDWidget()) { SetText(BackText, Controller->GetHUDWidget()->GetPages()->GetBackName()); }
+	if (const UEvoHUDWidget* Hud = GetHUD(); BackText && Hud) { SetText(BackText, Hud->GetPages()->GetBackName()); }
 	RefreshNow();
 	Appear(true);
 	if (bFirst && GetMenu()) { TakeFocus(); }
@@ -70,11 +70,10 @@ FReply UEvoPageWidget::NativeOnPreviewKeyDown(const FGeometry& Geometry, const F
 	// Space stops time over the world, even when a button has the keys and would take it for a press.
 	static const FName Button(TEXT("SButton"));
 	const UEvoInputSettings* Keys = UEvoInputSettings::Get(this);
-	AEvoPlayerController* Player = GetEvoController();
 	const TSharedPtr<SWidget> Piece = FSlateApplication::Get().GetUserFocusedWidget(Event.GetUserIndex());
-	if (Player && !GetMenu() && Keys && Event.GetKey() == Keys->GetKey(TEXT("TogglePause")) && Piece && Piece->GetType() == Button)
+	if (!IsInMenu() && !GetMenu() && Keys && Event.GetKey() == Keys->GetKey(TEXT("TogglePause")) && Piece && Piece->GetType() == Button)
 	{
-		if (!Event.IsRepeat()) { Player->ToggleTime(); }
+		if (!Event.IsRepeat()) { GetClock()->TogglePause(); }
 		return FReply::Handled();
 	}
 	return Super::NativeOnPreviewKeyDown(Geometry, Event);
@@ -95,15 +94,13 @@ void UEvoPageWidget::Close()
 void UEvoPageWidget::HandleClose()
 {
 	// In the game the HUD also forgets the way back; the menus have none.
-	const AEvoPlayerController* Controller = GetEvoController();
-	if (Controller && Controller->GetHUDWidget()) { Controller->GetHUDWidget()->ClosePages(); }
+	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ClosePages(); }
 	Close();
 }
 
 void UEvoPageWidget::HandleBack()
 {
-	const AEvoPlayerController* Controller = GetEvoController();
-	UEvoHUDWidget* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
+	UEvoHUDWidget* Hud = GetHUD();
 	// A page of the pause is not one of the HUD's, which would look for it among its own and close nothing, or the book behind.
 	if (!Hud || !Hud->GetPages()->Holds(this)) { Close(); return; }
 	Hud->CloseDialog(true);

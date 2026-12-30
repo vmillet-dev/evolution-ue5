@@ -15,7 +15,6 @@
 #include "Planet/EvoPlanet.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 
 #define LOCTEXT_NAMESPACE "EvoPowers"
 
@@ -269,11 +268,7 @@ AEvoPlanet* UEvoPowerSubsystem::FindPlanet() const
 {
 	if (!CachedPlanet.IsValid())
 	{
-		for (TActorIterator<AEvoPlanet> It(GetWorld()); It; ++It)
-		{
-			CachedPlanet = *It;
-			break;
-		}
+		CachedPlanet = AEvoPlanet::Find(this);
 	}
 	return CachedPlanet.Get();
 }
