@@ -10,6 +10,7 @@
 #include "Engine/SkinnedAssetCommon.h"
 #include "Engine/StaticMesh.h"
 #include "FileHelpers.h"
+#include "Framework/Notifications/NotificationManager.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformProcess.h"
@@ -24,7 +25,9 @@
 #include "Misc/SecureHash.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Subsystems/AssetEditorSubsystem.h"
 #include "UObject/Package.h"
+#include "Widgets/Notifications/SNotificationList.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogEvoModels, Log, All);
 
@@ -447,14 +450,40 @@ TArray<FString> FEvoModelReport::Lines() const
 	}
 	for (const FString& Error : Errors) { Out.Add(TEXT("ERREUR   ") + Error); }
 	for (const FString& Model : Changed) { Out.Add(TEXT("À JOUR   ") + Model); }
-	Out.Add(FString::Printf(TEXT("%d mis à jour, %d inchangés, %d refusés, %d erreurs."), Changed.Num(), Same, Refused.Num(), Errors.Num()));
+	auto Count = [](int32 Number, const TCHAR* Word) { return FString::Printf(TEXT("%d %s%s"), Number, Word, Number > 1 ? TEXT("s") : TEXT("")); };
+	Out.Add(FString::Printf(TEXT("%s mis à jour, %s, %s, %s."), *Count(Changed.Num(), TEXT("modèle")), *Count(Same, TEXT("inchangé")), *Count(Refused.Num(), TEXT("refusé")), *Count(Errors.Num(), TEXT("erreur"))));
 	return Out;
 }
 
 void UEvoBlenderModels::UpdateFromBlender()
 {
-	LastUpdate = Update().Lines();
+	const FEvoModelReport Report = Update();
+	LastUpdate = Report.Lines();
 	for (const FString& Line : LastUpdate) { UE_LOG(LogEvoModels, Display, TEXT("%s"), *Line); }
+
+	// The count, and under it what was refused and why, or what changed: as much as can be read at a glance. This asset keeps the whole list.
+	constexpr int32 Shown = 12;
+	TArray<FString> Details = LastUpdate;
+	FNotificationInfo Info(FText::FromString(Details.Pop()));
+	if (Details.Num() > Shown)
+	{
+		Details.SetNum(Shown);
+		Details.Add(TEXT("..."));
+	}
+	Info.SubText = FText::FromString(FString::Join(Details, TEXT("\n")));
+	Info.WidthOverride = 560.f;
+	Info.ExpireDuration = Report.Succeeded() ? 8.f : 40.f;
+	Info.Hyperlink = FSimpleDelegate::CreateWeakLambda(this, [this]() { GEditor->GetEditorSubsystem<UAssetEditorSubsystem>()->OpenEditorForAsset(this); });
+	Info.HyperlinkText = LOCTEXT("WholeList", "Show the whole list");
+	if (const TSharedPtr<SNotificationItem> Item = FSlateNotificationManager::Get().AddNotification(Info))
+	{
+		Item->SetCompletionState(Report.Succeeded() ? SNotificationItem::CS_Success : SNotificationItem::CS_Fail);
+	}
+}
+
+UEvoBlenderModels* UEvoBlenderModels::OfProject()
+{
+	return LoadObject<UEvoBlenderModels>(nullptr, TEXT("/Game/Art/DA_BlenderModels.DA_BlenderModels"));
 }
 
 bool UEvoBlenderModels::Run()
@@ -462,7 +491,7 @@ bool UEvoBlenderModels::Run()
 	const FString Path = WorkFolder() / TEXT("report.txt"), Draft = Path + TEXT(".part");
 	IFileManager::Get().Delete(*Path);
 	FEvoModelReport Report;
-	if (const UEvoBlenderModels* Models = LoadObject<UEvoBlenderModels>(nullptr, TEXT("/Game/Art/DA_BlenderModels.DA_BlenderModels"))) { Report = Models->Update(); }
+	if (const UEvoBlenderModels* Models = OfProject()) { Report = Models->Update(); }
 	else { Report.Errors.Add(TEXT("/Game/Art/DA_BlenderModels est introuvable")); }
 	// The command waits for this file: it appears whole.
 	FFileHelper::SaveStringArrayToFile(Report.Lines(), *Draft, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);

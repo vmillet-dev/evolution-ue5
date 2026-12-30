@@ -37,6 +37,7 @@
 #include "ShaderCompiler.h"
 #include "SkinnedAssetCompiler.h"
 #include "StaticMeshResources.h"
+#include "ToolMenus.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
 
@@ -830,6 +831,20 @@ void FEvoModelSpec::Define()
 			if (Path.EndsWith(TEXT(".uasset")) && !Path.EndsWith(TEXT("SK_Tail_Kept.uasset"))) { TestEqual(FPaths::GetBaseFilename(Path) + TEXT(" est resté tel quel"), State, Before.FindRef(Path)); }
 		}
 		IFileManager::Get().Delete(*File);
+	});
+}
+
+BEGIN_DEFINE_SPEC(FEvoModelMenuSpec, "Evolution.Modeles.Menu", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+END_DEFINE_SPEC(FEvoModelMenuSpec)
+
+void FEvoModelMenuSpec::Define()
+{
+	It(TEXT("Le menu Tools d'Unreal a la commande"), [this]()
+	{
+		// As the editor builds it when it is opened: an entry added to a menu that does not exist would be lost without a word.
+		const UToolMenu* Tools = UToolMenus::Get()->GenerateMenu("LevelEditor.MainMenu.Tools", FToolMenuContext());
+		TestTrue(TEXT("Tools > Update From Blender y est"), Tools && Tools->ContainsEntry("UpdateFromBlender"));
+		TestNotNull(TEXT("Les réglages qu'elle suit, DA_BlenderModels"), UEvoBlenderModels::OfProject());
 	});
 }
 

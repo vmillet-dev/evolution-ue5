@@ -15,7 +15,9 @@ ni importer à la main. Les fichiers `.blend` sont la source : la commande les l
 ## Retoucher un modèle
 
 1. Ouvrir son fichier dans Blender 5.3, le retoucher, l'enregistrer.
-2. Lancer la commande depuis la racine du projet :
+2. Dans Unreal, menu **Tools > Update From Blender**. Une notification dit ce qui a été mis à jour, ou refusé et pourquoi.
+
+Sans ouvrir Unreal, la même chose depuis la racine du projet :
 
 ```powershell
 .\Tools\Models.ps1
@@ -30,8 +32,8 @@ ni importer à la main. Les fichiers `.blend` sont la source : la commande les l
 | `animaux/gabarit.blend` | Le corps de repos, ses os, ses raccords. **Ne pas y toucher** : toutes les pièces sont faites dessus | `SK_Mannequin`, et le squelette commun à toutes les pièces |
 | `arbres/chene.blend` | Un chêne | `SM_Oak` |
 
-- **L'éditeur d'Unreal peut rester ouvert** : il fait alors le travail lui-même, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, il attend qu'elle finisse.
-  Le bouton **Update From Blender** de `Content/Art/DA_BlenderModels` fait la même chose.
+- **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
+- `Content/Art/DA_BlenderModels` garde les réglages, le même bouton et la liste complète du dernier passage.
 - **Seul ce qui a changé est refait.** Tout refaire prend une minute. Relancer sans rien changer prend dix secondes et ne touche à aucun fichier.
 - **Blender aussi peut rester ouvert**, mais la commande lit le fichier enregistré, pas la fenêtre. Ce qui est masqué ou resté en mode Édition passe quand même.
 - **Une copie de sauvegarde se range ailleurs** : deux fichiers du même dossier qui donnent le même modèle sont refusés tous les deux.

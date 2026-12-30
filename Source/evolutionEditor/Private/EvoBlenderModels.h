@@ -137,7 +137,8 @@ struct FEvoModelReport
 /**
  * The models made in Blender (DA_BlenderModels, in /Game/Art). The .blend files are the source: this reads them and never writes them. For each file changed since the
  * last time, a Blender without window checks its models and makes them ready (Tools/Art/Blender/passage), then the importer of Unreal brings them in. An asset knows
- * the MD5 of what it was made from: a model that did not change is left alone. Launched by Tools/Models.ps1, or by the button. Process: Docs/Art/PASSAGE.md.
+ * the MD5 of what it was made from: a model that did not change is left alone. Launched by Tools/Models.ps1, by the Tools menu of the editor, or by the button here.
+ * Process: Docs/Art/PASSAGE.md.
  */
 UCLASS()
 class UEvoBlenderModels : public UDataAsset
@@ -163,9 +164,12 @@ public:
 	UPROPERTY(VisibleAnywhere, Transient, Category = "Models")
 	TArray<FString> LastUpdate;
 
-	/** The same as Tools/Models.ps1: checks and imports what changed, and saves the assets. */
+	/** The same as Tools/Models.ps1: checks and imports what changed, saves the assets, and says what it did in a notification. */
 	UFUNCTION(CallInEditor, Category = "Models")
 	void UpdateFromBlender();
+
+	/** /Game/Art/DA_BlenderModels, or nothing. */
+	static UEvoBlenderModels* OfProject();
 
 	/** The same for whoever wants the details. */
 	FEvoModelReport Update() const;
