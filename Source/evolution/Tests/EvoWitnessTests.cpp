@@ -6,7 +6,9 @@
 
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Charter/EvoBodyQuantities.h"
+#include "Core/EvoProfile.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/Csv/CsvParser.h"
@@ -14,21 +16,10 @@
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Tests/EvoTestPose.h"
+#include "Tests/EvoWitness.h"
 
 namespace EvoWitness
 {
-	/** The references in force. A rule changed on purpose: Tools/Fixtures/Witness/LISEZMOI.md says how to write the next ones. */
-	static const TCHAR* const Bodies = TEXT("7E2");
-	static const TCHAR* const Games = TEXT("V20");
-	static const TCHAR* const Benches[] = { TEXT("bench_s10_m10_p0"), TEXT("bench_s10_m12_p3"), TEXT("bench_s10_m30_p5") };
-
-	static FString Read(const TCHAR* Witness, const TCHAR* Name)
-	{
-		FString Text;
-		FFileHelper::LoadFileToString(Text, *(FPaths::ProjectDir() / TEXT("Tools/Fixtures/Witness") / Witness / Name + TEXT(".csv")));
-		return Text.Replace(TEXT("\r\n"), TEXT("\n"));
-	}
-
 	/** The founders, every level of every module, and the four lengths at their limits for each number of legs. */
 	static TArray<TPair<FString, FEvoGenome>> MakeCases(const UEvoSimulation& Sim, int32 ArchetypeIndex)
 	{
@@ -140,6 +131,11 @@ namespace EvoWitness
 		if (X.Num() != Y.Num()) { Out.Add(FString::Printf(TEXT("%d lignes attendues, %d obtenues"), X.Num() - 1, Y.Num() - 1)); }
 		for (int32 Row = 1; Row < FMath::Min(X.Num(), Y.Num()); ++Row)
 		{
+			if (X[Row].Num() != X[0].Num())
+			{
+				Out.Add(FString::Printf(TEXT("la référence est abîmée : sa ligne %d a %d valeurs pour %d colonnes"), Row + 1, X[Row].Num(), X[0].Num()));
+				continue;
+			}
 			for (int32 Column = 0; Column < X[0].Num(); ++Column)
 			{
 				const int32 Same = Y[0].IndexOfByPredicate([&](const TCHAR* Name) { return FCString::Strcmp(Name, X[0][Column]) == 0; });
@@ -154,64 +150,23 @@ namespace EvoWitness
 		return Out;
 	}
 
-	/** Where the values of today are written, ready to become the next reference. */
-	static FString GetNewFile(const FString& Name) { return FPaths::ConvertRelativePathToFull(FPaths::AutomationDir() / TEXT("Temoins") / Name + TEXT(".csv")); }
-
-	/** The numbers of a game that are compared, by the name of their column. */
-	static const TCHAR* const Numbers[] = { TEXT("population"), TEXT("living_species"), TEXT("species_total"), TEXT("speciations"), TEXT("extinctions"), TEXT("max_generation"), TEXT("checksum") };
-
-	/** Notes what a game gave today, in place of the line this seed had: a whole run leaves a whole reference. */
-	static void Note(const FString& Bench, const FString& Start, const TMap<FString, FString>& Now)
-	{
-		FString Header = TEXT("seed,minutes,predator_minute"), Line = Start;
-		for (const TCHAR* Column : Numbers) { Header += FString(TEXT(",")) + Column; Line += TEXT(",") + Now.FindRef(Column); }
-		TArray<FString> Lines;
-		FFileHelper::LoadFileToStringArray(Lines, *GetNewFile(Bench));
-		if (Lines.IsEmpty() || Lines[0] != Header) { Lines = { Header }; }
-		const int32 Same = Lines.IndexOfByPredicate([&](const FString& One) { return One.StartsWith(Start + TEXT(",")); });
-		if (Same == INDEX_NONE) { Lines.Add(Line); } else { Lines[Same] = Line; }
-		FFileHelper::SaveStringArrayToFile(Lines, *GetNewFile(Bench), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
-	}
-
-	struct FGame
-	{
-		int32 Seed = 0;
-		int32 Minutes = 0;
-		int32 HunterMinute = 0;
-		TMap<FString, FString> Numbers;
-	};
-
-	/** "bench_s10_m30_p5 8919": the line of that seed in that bench. */
-	static bool ReadGame(const FString& Command, FGame& Out)
-	{
-		FString Bench, Seed;
-		if (!Command.Split(TEXT(" "), &Bench, &Seed)) { return false; }
-		const FCsvParser File(Read(Games, *Bench));
-		const FCsvParser::FRows& Rows = File.GetRows();
-		for (int32 Row = 1; Row < Rows.Num(); ++Row)
-		{
-			TMap<FString, FString> Line;
-			for (int32 Column = 0; Column < Rows[0].Num(); ++Column) { Line.Add(FString(Rows[0][Column]).TrimStart(), Rows[Row][Column]); }
-			if (Line.FindRef(TEXT("seed")) != Seed) { continue; }
-			Out.Seed = FCString::Atoi(*Seed);
-			Out.Minutes = FCString::Atoi(*Line.FindRef(TEXT("minutes")));
-			Out.HunterMinute = FCString::Atoi(*Line.FindRef(TEXT("predator_minute")));
-			Out.Numbers = MoveTemp(Line);
-			return true;
-		}
-		return false;
-	}
 }
 
 BEGIN_DEFINE_SPEC(FEvoBodiesWitnessSpec, "Evolution.Regression.Corps", EvoTest::Quick)
 	void TestSame(const TCHAR* Name, const FString& Actual, int32 Keys)
 	{
-		const TArray<FString> Differences = EvoWitness::Compare(EvoWitness::Read(EvoWitness::Bodies, Name), Actual, Keys);
-		if (Differences.IsEmpty()) { return; }
-		const FString File = EvoWitness::GetNewFile(Name);
-		FFileHelper::SaveStringToFile(Actual, *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
-		for (int32 I = 0; I < FMath::Min(Differences.Num(), 10); ++I) { AddError(Differences[I]); }
-		AddError(FString::Printf(TEXT("%d lignes différentes. Le nouveau relevé est dans %s."), Differences.Num(), *File));
+		const TArray<FString> Differences = EvoWitness::Compare(EvoWitness::ReadTable(EvoWitness::GetFolder(EvoWitness::Bodies), Name), Actual, Keys);
+		if (Differences.IsEmpty())
+		{
+			return;
+		}
+		for (int32 I = 0; I < FMath::Min(Differences.Num(), 10); ++I)
+		{
+			AddError(Differences[I]);
+		}
+		const FString File = EvoWitness::MakeSessionFolder(FPaths::AutomationDir() / TEXT("Temoins")) / Name + TEXT(".csv");
+		const bool bWritten = FFileHelper::SaveStringToFile(Actual, *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+		AddError(FString::Printf(TEXT("%d lignes différentes. %s %s"), Differences.Num(), bWritten ? TEXT("Le nouveau relevé est dans") : TEXT("Le nouveau relevé n'a pas pu être écrit dans"), *File));
 	}
 END_DEFINE_SPEC(FEvoBodiesWitnessSpec)
 
@@ -239,48 +194,293 @@ IMPLEMENT_COMPLEX_AUTOMATION_TEST(FEvoGamesWitnessTest, "Evolution.Regression.Pa
 
 void FEvoGamesWitnessTest::GetTests(TArray<FString>& OutNames, TArray<FString>& OutCommands) const
 {
-	for (const TCHAR* Bench : EvoWitness::Benches)
+	for (const EvoWitness::FBench& Bench : EvoWitness::Benches)
 	{
-		const FCsvParser File(EvoWitness::Read(EvoWitness::Games, Bench));
-		for (int32 Row = 1; Row < File.GetRows().Num(); ++Row)
+		for (int32 Index = 0; Index < EvoWitness::SeedsPerBench; ++Index)
 		{
-			const FString Seed = File.GetRows()[Row][0], Minutes = File.GetRows()[Row][1];
-			OutNames.Add(FString::Printf(TEXT("%s minutes.Graine %s"), *Minutes, *Seed));
-			OutCommands.Add(FString::Printf(TEXT("%s %s"), Bench, *Seed));
+			OutNames.Add(FString::Printf(TEXT("%d minutes.Graine %d"), Bench.Minutes, EvoWitness::GetSeed(Index)));
+			OutCommands.Add(FString::Printf(TEXT("%s %d"), Bench.Name, EvoWitness::GetSeed(Index)));
 		}
 	}
 }
 
 bool FEvoGamesWitnessTest::RunTest(const FString& Command)
 {
-	EvoWitness::FGame Expected;
-	if (!EvoWitness::ReadGame(Command, Expected)) { AddError(FString::Printf(TEXT("La référence ne contient pas « %s »"), *Command)); return false; }
-	FEvoTestProfile Profile;
-	uint32 Checksums[2] = {};
-	for (uint32& Checksum : Checksums)
+	FString BenchName;
+	FString SeedText;
+	Command.Split(TEXT(" "), &BenchName, &SeedText);
+	const EvoWitness::FBench* Bench = EvoWitness::FindBench(BenchName);
+	if (!TestNotNull(TEXT("Le banc demandé"), Bench))
+	{
+		return false;
+	}
+	const int32 Seed = FCString::Atoi(*SeedText);
+	TArray<FString> Faults;
+	const TMap<int32, EvoWitness::FGameNumbers> References = EvoWitness::ReadBench(EvoWitness::GetFolder(EvoWitness::Games), *Bench, Faults);
+	for (const FString& Fault : Faults)
+	{
+		AddError(FString::Printf(TEXT("Témoin %s inutilisable, %s"), EvoWitness::Games, *Fault));
+	}
+
+	// Played twice whatever the reference says: whether a game can be reproduced does not depend on it.
+	const FEvoTestProfile Profile;
+	EvoWitness::FGameNumbers Played[2];
+	for (EvoWitness::FGameNumbers& Numbers : Played)
 	{
 		FEvoTestGame Game;
-		Game.StartAlone(Expected.Seed);
-		Game.PlayMinutes(Expected.Minutes, Expected.HunterMinute);
-		const UEvoSimulation& Sim = Game.Simulation();
-		Checksum = Sim.ComputeStateChecksum();
-		if (&Checksum != &Checksums[0]) { break; }
-		int32 Split = 0, Gone = 0, Generation = 0;
-		for (const FEvoSpecies& S : Sim.GetAllSpecies()) { Split += S.ParentSpeciesId != INDEX_NONE; Gone += S.bExtinct; Generation = FMath::Max(Generation, S.MaxGeneration); }
-		TMap<FString, FString> Today;
-		auto Same = [&](const TCHAR* What, const TCHAR* Column, const FString& Now) { Today.Add(Column, Now); TestEqual(FString::Printf(TEXT("%s après %d minutes"), What, Expected.Minutes), Now, Expected.Numbers.FindRef(Column)); };
-		Same(TEXT("Animaux"), TEXT("population"), LexToString(Sim.GetTotalPopulation()));
-		Same(TEXT("Espèces vivantes"), TEXT("living_species"), LexToString(Sim.GetLivingSpeciesCount()));
-		Same(TEXT("Espèces depuis le début"), TEXT("species_total"), LexToString(Sim.GetAllSpecies().Num()));
-		Same(TEXT("Séparations"), TEXT("speciations"), LexToString(Split));
-		Same(TEXT("Extinctions"), TEXT("extinctions"), LexToString(Gone));
-		Same(TEXT("Générations"), TEXT("max_generation"), LexToString(Generation));
-		Same(TEXT("Somme de contrôle du monde"), TEXT("checksum"), FString::Printf(TEXT("%08x"), Checksum));
-		EvoWitness::Note(Command.Left(Command.Find(TEXT(" "))), FString::Printf(TEXT("%d,%d,%d"), Expected.Seed, Expected.Minutes, Expected.HunterMinute), Today);
-		if (HasAnyErrors()) { AddInfo(FString::Printf(TEXT("Les nombres d'aujourd'hui sont dans %s"), *EvoWitness::GetNewFile(Command.Left(Command.Find(TEXT(" ")))))); }
+		Game.StartAlone(Seed);
+		Game.PlayMinutes(Bench->Minutes, Bench->HunterMinute);
+		Numbers = EvoWitness::FGameNumbers::Read(Game.Simulation());
 	}
-	TestEqual(TEXT("La même partie rejouée"), Checksums[1], Checksums[0]);
+
+	const TArray<FString> Twice = Played[1].FindDifferences(Played[0]);
+	EvoWitness::FRecord& Record = EvoWitness::FRecord::Get();
+	if (Twice.IsEmpty())
+	{
+		Record.Add(*Bench, Seed, Played[0]);
+	}
+	else
+	{
+		Record.Spoil(*Bench, Seed);
+		AddError(FString::Printf(TEXT("La même partie rejouée n'est pas la même : %s. Ce n'est pas un changement du vivant, c'est un défaut de reproduction."), *Twice[0]));
+	}
+	if (const EvoWitness::FGameNumbers* Reference = References.Find(Seed))
+	{
+		const TArray<FString> Differences = Played[0].FindDifferences(*Reference);
+		for (const FString& Difference : Differences)
+		{
+			AddError(FString::Printf(TEXT("%s, après %d minutes"), *Difference, Bench->Minutes));
+		}
+		if (!Differences.IsEmpty() && Twice.IsEmpty())
+		{
+			AddInfo(FString::Printf(TEXT("La partie se reproduit à l'identique : la vie n'est plus celle du témoin %s. Voulu ? Lire Tools/Fixtures/Witness/LISEZMOI.md"), EvoWitness::Games));
+		}
+	}
+
+	FString Text;
+	switch (Record.WriteOnceWhole(Text))
+	{
+	case EvoWitness::FRecord::EResult::Written:
+		AddInfo(FString::Printf(TEXT("Les 30 parties d'aujourd'hui sont dans %s"), *Text));
+		break;
+	case EvoWitness::FRecord::EResult::Failed:
+		AddError(Text);
+		break;
+	default:
+		break;
+	}
 	return !HasAnyErrors();
+}
+
+/** What would let a game be lost without a word: a damaged reference, or a record made of several versions. */
+BEGIN_DEFINE_SPEC(FEvoWitnessFilesSpec, "Evolution.Regression.Temoins", EvoTest::Quick)
+	TUniquePtr<FEvoTestProfile> Profile;
+	FString Folder;
+
+	static const EvoWitness::FBench& GetBench() { return EvoWitness::Benches[2]; }
+	FString GetFile() const { return Folder / GetBench().Name + TEXT(".csv"); }
+
+	/** The lines of the copy, header included. */
+	TArray<FString> ReadLines() const
+	{
+		TArray<FString> Lines;
+		FFileHelper::LoadFileToStringArray(Lines, *GetFile());
+		return Lines;
+	}
+	void WriteLines(const TArray<FString>& Lines) { TestTrue(TEXT("La copie s'écrit"), FFileHelper::SaveStringToFile(FString::Join(Lines, TEXT("\n")) + TEXT("\n"), *GetFile())); }
+
+	/** The copy is refused as a whole, and one of the reasons holds these words. */
+	void ExpectRefused(const TCHAR* Words)
+	{
+		TArray<FString> Faults;
+		TestEqual(TEXT("Parties lues dans un témoin abîmé"), EvoWitness::ReadBench(Folder, GetBench(), Faults).Num(), 0);
+		TestTrue(FString::Printf(TEXT("« %s » est dit dans : %s"), Words, *FString::Join(Faults, TEXT(" | "))), Faults.ContainsByPredicate([Words](const FString& One) { return One.Contains(Words); }));
+	}
+
+	/** Every game of the three benches, but the last ones. */
+	static void Fill(EvoWitness::FRecord& Record, int32 Missing = 0)
+	{
+		int32 Left = UE_ARRAY_COUNT(EvoWitness::Benches) * EvoWitness::SeedsPerBench - Missing;
+		for (const EvoWitness::FBench& Bench : EvoWitness::Benches)
+		{
+			for (int32 Index = 0; Index < EvoWitness::SeedsPerBench && Left > 0; ++Index, --Left)
+			{
+				EvoWitness::FGameNumbers Numbers;
+				Numbers.Population = 100 + Index;
+				Numbers.Species = Numbers.LivingSpecies = 1;
+				Numbers.Checksum = 0xABCD0000u + Index;
+				Record.Add(Bench, EvoWitness::GetSeed(Index), Numbers);
+			}
+		}
+	}
+	TArray<FString> ListRecords() const
+	{
+		TArray<FString> Files;
+		IFileManager::Get().FindFilesRecursive(Files, *Folder, TEXT("*.csv"), true, false);
+		return Files;
+	}
+END_DEFINE_SPEC(FEvoWitnessFilesSpec)
+
+void FEvoWitnessFilesSpec::Define()
+{
+	It(TEXT("Les trente parties de référence sont toutes là, une fois chacune, avec des valeurs lisibles"), [this]()
+	{
+		for (const EvoWitness::FBench& Bench : EvoWitness::Benches)
+		{
+			TArray<FString> Faults;
+			TestEqual(FString::Printf(TEXT("Parties de %s"), Bench.Name), EvoWitness::ReadBench(EvoWitness::GetFolder(EvoWitness::Games), Bench, Faults).Num(), EvoWitness::SeedsPerBench);
+			for (const FString& Fault : Faults)
+			{
+				AddError(Fault);
+			}
+		}
+	});
+
+	Describe(TEXT("Une copie abîmée est refusée tout entière"), [this]()
+	{
+		BeforeEach([this]()
+		{
+			Profile = MakeUnique<FEvoTestProfile>();
+			Folder = FEvoProfile::GetFolder(TEXT("Temoin"));
+			const FString Whole = EvoWitness::ReadTable(EvoWitness::GetFolder(EvoWitness::Games), GetBench().Name);
+			TestTrue(TEXT("La copie s'écrit"), FFileHelper::SaveStringToFile(Whole, *GetFile()));
+			TArray<FString> Faults;
+			TestEqual(TEXT("Parties lues dans la copie intacte"), EvoWitness::ReadBench(Folder, GetBench(), Faults).Num(), EvoWitness::SeedsPerBench);
+		});
+
+		It(TEXT("quand une graine manque"), [this]()
+		{
+			TArray<FString> Lines = ReadLines();
+			Lines.RemoveAt(4);
+			WriteLines(Lines);
+			ExpectRefused(TEXT("manque"));
+		});
+
+		It(TEXT("quand une ligne y est deux fois"), [this]()
+		{
+			TArray<FString> Lines = ReadLines();
+			Lines.Insert(FString(Lines[3]), 3);
+			WriteLines(Lines);
+			ExpectRefused(TEXT("deux fois"));
+		});
+
+		It(TEXT("quand une graine en remplace une autre"), [this]()
+		{
+			TArray<FString> Lines = ReadLines();
+			Lines[2] = TEXT("4242") + Lines[2].Mid(Lines[2].Find(TEXT(",")));
+			WriteLines(Lines);
+			ExpectRefused(TEXT("n'est pas attendue"));
+		});
+
+		It(TEXT("quand le fichier est coupé, au milieu d'une ligne comme à sa toute fin"), [this]()
+		{
+			const FString Whole = EvoWitness::ReadTable(Folder, GetBench().Name);
+			for (const int32 Lost : { 1, 3, 60 })
+			{
+				FFileHelper::SaveStringToFile(Whole.LeftChop(Lost), *GetFile());
+				ExpectRefused(TEXT("coupé"));
+			}
+		});
+
+		It(TEXT("quand il n'en reste que les titres des colonnes, ou rien"), [this]()
+		{
+			WriteLines({ ReadLines()[0] });
+			ExpectRefused(TEXT("manque"));
+			IFileManager::Get().Delete(*GetFile());
+			ExpectRefused(TEXT("absent"));
+		});
+
+		It(TEXT("quand une colonne manque, ou qu'une valeur n'est pas un nombre"), [this]()
+		{
+			TArray<FString> Lines = ReadLines();
+			const FString Header = Lines[0];
+			Lines[0] = Header.Replace(TEXT("speciations"), TEXT("autre"));
+			WriteLines(Lines);
+			ExpectRefused(TEXT("speciations"));
+			Lines[0] = Header;
+			Lines[1] = Lines[1].Replace(TEXT("1000,30,5,1,41,"), TEXT("1000,30,5,1,4x,"));
+			WriteLines(Lines);
+			ExpectRefused(TEXT("« 4x »"));
+		});
+
+		It(TEXT("quand une partie n'a pas la durée du banc"), [this]()
+		{
+			TArray<FString> Lines = ReadLines();
+			Lines[1] = Lines[1].Replace(TEXT("1000,30,5,"), TEXT("1000,12,5,"));
+			WriteLines(Lines);
+			ExpectRefused(TEXT("minutes"));
+		});
+
+		AfterEach([this]()
+		{
+			Profile.Reset();
+		});
+	});
+
+	Describe(TEXT("Le relevé d'aujourd'hui"), [this]()
+	{
+		BeforeEach([this]()
+		{
+			Profile = MakeUnique<FEvoTestProfile>();
+			Folder = FPaths::ConvertRelativePathToFull(FEvoProfile::GetFolder(TEXT("Releves")));
+		});
+
+		It(TEXT("n'est écrit qu'une fois les trente parties jouées, chaque série dans son dossier"), [this]()
+		{
+			EvoWitness::FRecord Record(Folder);
+			FString Text;
+			Fill(Record, 1);
+			TestTrue(TEXT("Une partie manque : rien n'est écrit"), Record.WriteOnceWhole(Text) == EvoWitness::FRecord::EResult::Incomplete && ListRecords().IsEmpty());
+			Fill(Record);
+			TestTrue(TEXT("Toutes sont là"), Record.WriteOnceWhole(Text) == EvoWitness::FRecord::EResult::Written);
+			TestEqual(TEXT("Fichiers écrits"), ListRecords().Num(), int32(UE_ARRAY_COUNT(EvoWitness::Benches)));
+			for (const EvoWitness::FBench& Bench : EvoWitness::Benches)
+			{
+				TArray<FString> Faults;
+				TestEqual(TEXT("Le relevé peut servir de témoin"), EvoWitness::ReadBench(Text, Bench, Faults).Num(), EvoWitness::SeedsPerBench);
+			}
+			FString Again;
+			TestTrue(TEXT("Une seconde série n'écrit pas sur la première"), Record.WriteOnceWhole(Again) == EvoWitness::FRecord::EResult::Written && Again != Text);
+		});
+
+		It(TEXT("ne mélange pas deux séries"), [this]()
+		{
+			EvoWitness::FRecord Record(Folder);
+			FString Text;
+			Fill(Record, 10);
+			Record.Reset();
+			for (int32 Index = 0; Index < EvoWitness::SeedsPerBench; ++Index)
+			{
+				Record.Add(EvoWitness::Benches[2], EvoWitness::GetSeed(Index), EvoWitness::FGameNumbers());
+			}
+			TestTrue(TEXT("Les parties de la série interrompue ne comptent plus"), Record.WriteOnceWhole(Text) == EvoWitness::FRecord::EResult::Incomplete && ListRecords().IsEmpty());
+		});
+
+		It(TEXT("n'existe pas si une partie ne se reproduit pas"), [this]()
+		{
+			EvoWitness::FRecord Record(Folder);
+			FString Text;
+			Fill(Record);
+			Record.Spoil(EvoWitness::Benches[1], EvoWitness::GetSeed(3));
+			TestTrue(TEXT("Rien n'est écrit"), Record.WriteOnceWhole(Text) == EvoWitness::FRecord::EResult::Spoiled && ListRecords().IsEmpty());
+			TestTrue(TEXT("La partie en cause est nommée"), Text.Contains(TEXT("bench_s10_m12_p3 24757")));
+		});
+
+		It(TEXT("que le disque refuse est un échec, sans fichier à moitié écrit"), [this]()
+		{
+			// A file where the folder should be.
+			TestTrue(TEXT("Le dossier est barré"), FFileHelper::SaveStringToFile(TEXT("x"), *Folder));
+			EvoWitness::FRecord Record(Folder);
+			FString Text;
+			Fill(Record);
+			TestTrue(TEXT("Le refus est dit"), Record.WriteOnceWhole(Text) == EvoWitness::FRecord::EResult::Failed && Text.Contains(TEXT("n'a pas pu être écrit")));
+		});
+
+		AfterEach([this]()
+		{
+			Profile.Reset();
+		});
+	});
 }
 
 #endif

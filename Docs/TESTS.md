@@ -36,7 +36,7 @@ qu’un test y a touché.
 | `Evolution.Simulation` | Milieux, mémoire du monde, membres libres | 20 s |
 | `Evolution.Sauvegardes` | Reprise à l’identique, anciennes versions, planètes gardées, disque plein ou fichier abîmé | 20 s |
 | `Evolution.Gameplay` | Outils, prodiges, objectifs, recherche, annonces, défis, fins de partie | 35 s |
-| `Evolution.Regression` | Corps comparés aux [témoins](#format), défis laissés sans joueur | 10 s |
+| `Evolution.Regression` | Corps comparés aux [témoins](#format), témoins complets et lisibles, défis laissés sans joueur | 10 s |
 | `Evolution.Interface` | Écrans joués à la souris et au clavier : menus, pages, outils, options, reprise | 7 min |
 | `Project.Functional Tests` | Tests en Blueprint, dans une carte de `Content/Tests` | secondes |
 
@@ -90,6 +90,7 @@ Choisir la forme la plus simple qui montre la règle.
 - Écrire le nom et les messages en français, comme une règle du jeu : « Une météorite payée tombe une seule fois après une reprise ».
 - Prouver que le test sert : fausser la règle dans le jeu, voir l’échec et son message, rétablir.
 - `It` sans aucune vérification compte pour un succès. Une donnée absente doit donc échouer, avec `TestNotNull` ou `AddError`.
+- Une liste de cas s’écrit dans le test, jamais d’après le fichier qu’il vérifie : un cas perdu dans le fichier emporterait son test avec lui.
 - Un cas qui prend plus de quelques secondes porte `EvoTest::Long`.
 
 **Ne pas recréer d’outil de test maison.** Pas de scénario en texte, de lanceur, de commande qui rend un verdict ni d’analyse de journal :
@@ -113,8 +114,9 @@ utilisée : la planète vit, et ses images changent avec la carte graphique. Gau
 **Avant de changer le format des sauvegardes** : jouer une partie représentative, l’écrire avec `evo.ExportSave Tools/Fixtures/Saves/EvoV<N>.sav`,
 puis seulement changer le format et `FEvoSimulationSnapshot::CurrentVersion`. Le test des anciennes versions réclame le fichier de chaque version.
 
-**Après un changement voulu d’une règle du vivant**, les parties diffèrent des témoins. Vérifier d’abord que rien d’autre n’a changé. Les tests
-écrivent ce qu’ils obtiennent dans `Saved/Automation/Temoins` : [la notice](../Tools/Fixtures/Witness/LISEZMOI.md) dit comment en faire les suivants.
+**Après un changement voulu d’une règle du vivant**, les parties diffèrent des témoins. Vérifier d’abord que rien d’autre n’a changé. Une série
+complète et reproductible laisse son relevé dans `Saved/Automation/Temoins/<date>` : [la notice](../Tools/Fixtures/Witness/LISEZMOI.md) dit comment
+en faire le témoin suivant. Une partie qui ne se reproduit pas est un défaut, jamais un nouveau témoin.
 
 <a id="experiences"></a>
 

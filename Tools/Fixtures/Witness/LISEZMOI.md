@@ -8,12 +8,19 @@ des règles crée un nouveau dossier, et le test pointe vers lui.
 | `V20` | 30 parties (`bench_s10_m<minutes>_p<minute des chasseurs>.csv`, graines 1000 + 7919 × n) depuis le format de sauvegarde 20 | `Evolution.Regression.Parties` |
 | `7E2` | 139 corps fixes : plan du corps, physiologie, capacités (`bodies.csv`), articulations au repos (`joints.csv`) | `Evolution.Regression.Corps` |
 
+Les 30 parties attendues sont écrites dans `EvoWitness.h`, pas déduites des fichiers : une ligne perdue, doublée, coupée ou illisible fait
+échouer `Evolution.Regression.Temoins` et les dix parties de son banc.
+
+Chaque partie est jouée deux fois. Deux résultats différents sont un **défaut de reproduction**, à corriger dans le jeu. Deux résultats égaux mais
+différents du témoin sont un **changement du vivant** : voulu, il demande de nouveaux témoins.
+
 **Écrire de nouveaux témoins**, après un changement voulu d'une règle du vivant :
 
-1. Lancer `Evolution.Regression` en entier (menu des filtres sur **All Tests**). Chaque test écrit ce qu'il obtient dans `Saved/Automation/Temoins`.
+1. Lancer `Evolution.Regression` en entier, en une fois (menu des filtres sur **All Tests**). Quand les 30 parties sont jouées et reproduites, elles sont
+   écrites ensemble dans `Saved/Automation/Temoins/<date>`. Une série interrompue, incomplète ou qui ne se reproduit pas n'écrit rien.
 2. Lire les écarts. Rien d'autre que la règle changée ne doit les expliquer.
-3. Copier les fichiers dans un nouveau dossier d'ici, faire pointer `Games` ou `Bodies` vers lui en tête d'`EvoWitnessTests.cpp`, et ajouter une
-   ligne au tableau des archives. Le tout dans le commit qui change la règle.
+3. Copier les fichiers dans un nouveau dossier d'ici, faire pointer `Games` ou `Bodies` vers lui en tête d'`EvoWitness.h`, et ajouter une
+   ligne au tableau des archives. Le tout dans le commit qui change la règle. `Evolution.Regression.Temoins` vérifie que rien ne manque.
 
 Les autres dossiers sont des archives. Aucun test ne les lit, elles servent à comprendre d'où viennent les nombres actuels.
 
