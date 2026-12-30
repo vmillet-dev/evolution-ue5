@@ -1,0 +1,130 @@
+// Evolution — the challenges: never won by themselves, and what a simple player makes of them.
+
+#include "Tests/EvoTestGame.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Simulation/EvoLevelDefinition.h"
+#include "Objectives/EvoObjective.h"
+#include "Objectives/EvoObjectiveSubsystem.h"
+#include "Powers/EvoPowerDefinition.h"
+#include "Powers/EvoPowerSubsystem.h"
+#include "Research/EvoResearchTree.h"
+#include "Simulation/EvoSimulation.h"
+
+namespace
+{
+	/** One step at a time: a game stops on the very step that decides it. */
+	void RunUntilDecided(FEvoTestGame& Game, float Seconds)
+	{
+		UEvoSimulation& Sim = Game.Simulation();
+		const float Step = Sim.GetStepDuration();
+		for (int32 Left = FMath::RoundToInt(Seconds / Step); Left > 0 && Sim.GetSetup().Outcome == EEvoGameOutcome::Running; --Left) { Sim.RunFor(Step); }
+	}
+
+	/** Once a minute, within the energy allowed: carries life to the greenest empty land, shelters, waters and sows around the largest herd, takes the first research open. */
+	int32 PlayMinute(FEvoTestGame& Game, const UEvoLevelDefinition& Level, int32 Minute)
+	{
+		UEvoSimulation& Sim = Game.Simulation();
+		int32 Gestures = 0;
+		const TArray<uint16>& Counts = Sim.GetCreatureCounts();
+		int32 Herd = 0;
+		for (int32 Cell = 0; Cell < Counts.Num(); ++Cell) { if (Counts[Cell] > Counts[Herd]) { Herd = Cell; } }
+		if (Cast<UEvoObjective_Lands>(Game.Objectives().GetCurrentObjective()) && Minute > 2)
+		{
+			TMap<int32, int32> Animals;
+			for (const FEvoCreature& C : Sim.GetCreatures()) { ++Animals.FindOrAdd(Sim.GetLandId(C.Cell)); }
+			int32 Best = INDEX_NONE;
+			for (int32 Cell = 0; Cell < Counts.Num(); ++Cell)
+			{
+				if (Sim.IsCellLayerOpen(Cell, 0) && Sim.GetLandSize(Cell) > 25 && Animals.FindRef(Sim.GetLandId(Cell)) < 4 && (Best == INDEX_NONE || Sim.GetBiomass()[Cell] > Sim.GetBiomass()[Best])) { Best = Cell; }
+			}
+			Gestures += Best != INDEX_NONE && Game.Use(TEXT("DA_Power_Life"), Best);
+		}
+		if (Level.Challenge.bLineageMustSurvive && Minute % 4 == 0) { Gestures += Game.Use(TEXT("DA_Power_Sanctuary"), Herd, 3.f); }
+		Gestures += Game.Use(TEXT("DA_Power_Rain"), Herd, 3.f);
+		Gestures += Game.Use(TEXT("DA_Power_Seed"), Herd, 3.f);
+		while (Sim.GetResearch().Choices > 0)
+		{
+			const FEvoResearchNode* Pick = Level.ResearchTree->Nodes.FindByPredicate([&Sim](const FEvoResearchNode& Node) { return Sim.CanChooseNode(Node.Id); });
+			if (!Pick || !Sim.ChooseNode(Pick->Id)) { break; }
+		}
+		return Gestures;
+	}
+
+	/** The whole challenge. Gives the number of gestures. */
+	int32 PlayChallenge(FEvoTestGame& Game, UEvoLevelDefinition& Level, int32 Seed, bool bPlayer)
+	{
+		FEvoGameSetup Setup;
+		Setup.Seed = Seed;
+		Game.Start(&Level, Setup);
+		int32 Gestures = 0;
+		for (int32 Minute = 0; Minute < FMath::CeilToInt(Level.Challenge.MinutesLimit) && Game.Simulation().GetSetup().Outcome == EEvoGameOutcome::Running; ++Minute)
+		{
+			Game.Powers().RestoreEnergy(0.f);
+			if (bPlayer) { Gestures += PlayMinute(Game, Level, Minute); }
+			RunUntilDecided(Game, 60.f);
+		}
+		RunUntilDecided(Game, 5.f);
+		return Gestures;
+	}
+
+	const TCHAR* Challenges[] = { TEXT("Archipelago"), TEXT("Glaciation"), TEXT("Refuge") };
+}
+
+IMPLEMENT_COMPLEX_AUTOMATION_TEST(FEvoChallengeAloneTest, "Evolution.Regression.Defis.SansJoueur", EvoTest::Quick)
+
+void FEvoChallengeAloneTest::GetTests(TArray<FString>& OutNames, TArray<FString>& OutCommands) const
+{
+	for (const TCHAR* Name : Challenges) { OutNames.Add(Name); OutCommands.Add(Name); }
+}
+
+bool FEvoChallengeAloneTest::RunTest(const FString& Name)
+{
+	UEvoLevelDefinition* Level = EvoTest::FindLevel(*(TEXT("DA_Challenge_") + Name));
+	if (!TestNotNull(TEXT("Le défi est dans les réglages du projet"), Level)) { return false; }
+	const FEvoTestProfile Profile;
+	FEvoTestGame Game;
+	PlayChallenge(Game, *Level, Level->Seed, false);
+	const FEvoGameSetup& End = Game.Simulation().GetSetup();
+	TestEqual(FString::Printf(TEXT("Issue sur la planète du défi, graine %d, %d animaux à la fin"), Level->Seed, End.EndIndividuals), StaticEnum<EEvoGameOutcome>()->GetNameStringByValue(static_cast<int64>(End.Outcome)), FString(TEXT("Lost")));
+	return true;
+}
+
+/** Is a challenge neither won by itself nor lost whatever one does? Eight planets per lot, without a player then with a simple one. Reports, does not judge. */
+IMPLEMENT_COMPLEX_AUTOMATION_TEST(FEvoChallengeExperiment, "Evolution.Experiences.Defis", EvoTest::Long)
+
+void FEvoChallengeExperiment::GetTests(TArray<FString>& OutNames, TArray<FString>& OutCommands) const
+{
+	for (const TCHAR* Name : Challenges)
+	{
+		for (int32 Lot = 0; Lot < 3; ++Lot) { OutNames.Add(FString::Printf(TEXT("%s.Lot%d"), Name, Lot + 1)); OutCommands.Add(FString::Printf(TEXT("%s %d"), Name, Lot)); }
+	}
+}
+
+bool FEvoChallengeExperiment::RunTest(const FString& Parameters)
+{
+	FString Name, Lot;
+	Parameters.Split(TEXT(" "), &Name, &Lot);
+	UEvoLevelDefinition* Level = EvoTest::FindLevel(*(TEXT("DA_Challenge_") + Name));
+	if (!TestNotNull(TEXT("Le défi est dans les réglages du projet"), Level)) { return false; }
+	for (const bool bPlayer : { false, true })
+	{
+		int32 Won = 0;
+		for (int32 I = 0; I < 8; ++I)
+		{
+			const int32 Index = 8 * FCString::Atoi(*Lot) + I, Seed = Index == 0 ? Level->Seed : 1000 + Index * 7919;
+			const FEvoTestProfile Profile;
+			FEvoTestGame Game;
+			const int32 Gestures = PlayChallenge(Game, *Level, Seed, bPlayer);
+			const FEvoGameSetup& End = Game.Simulation().GetSetup();
+			Won += End.Outcome == EEvoGameOutcome::Won;
+			AddInfo(FString::Printf(TEXT("defi=%s joueur=%d graine=%d gagne=%d minute=%.1f animaux=%d especes=%d gestes=%d"), *Name, bPlayer, Seed, End.Outcome == EEvoGameOutcome::Won, End.EndTime / 60.f,
+				End.EndIndividuals, End.EndSpecies, Gestures));
+		}
+		AddInfo(FString::Printf(TEXT("%s, %s : %d gagnés sur 8"), *Name, bPlayer ? TEXT("joueur simple") : TEXT("sans joueur"), Won));
+	}
+	return true;
+}
+
+#endif
