@@ -4,12 +4,12 @@
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/Kit/EvoIdButton.h"
-#include "UI/EvoKeys.h"
 #include "Narrative/EvoNames.h"
 #include "UI/EvoPostcard.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoPlayerController.h"
+#include "Core/EvoInputSettings.h"
 #include "Save/EvoAlbum.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Simulation/EvoSimulation.h"
@@ -259,7 +259,7 @@ void UEvoAlbumViewWidget::Refresh()
 	SetShown(EmptyPart, bNone);
 	SetShown(ListPart, !bNone && Shown == 0);
 	SetShown(LargePart, Shown > 0);
-	SetText(WatchKeyText, EvoKeys::Word(TEXT("Observe")));
+	SetText(WatchKeyText, UEvoInputSettings::Word(this, TEXT("Observe")));
 	if (!bNone) { ShowList(*Album); }
 	if (Shown > 0) { ShowLarge(*Album); }
 }

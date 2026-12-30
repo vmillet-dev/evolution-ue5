@@ -2,7 +2,6 @@
 
 #include "UI/EvoFindTrayWidget.h"
 #include "UI/Kit/EvoStyled.h"
-#include "UI/EvoKeys.h"
 #include "Core/EvoOptions.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoHerdSubsystem.h"
@@ -12,6 +11,7 @@
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoGameInstance.h"
 #include "Game/EvoPlayerController.h"
+#include "Core/EvoInputSettings.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
@@ -200,7 +200,7 @@ bool UEvoFindTrayWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, 
 	{
 		OutAnchor = NextButton->GetCachedGeometry();
 		OutTip.Title = LOCTEXT("NextTip", "Next herd");
-		OutTip.Keys = { EvoKeys::Word(TEXT("NextHerd")) };
+		OutTip.Keys = { UEvoInputSettings::Word(this, TEXT("NextHerd")) };
 		return true;
 	}
 	return false;

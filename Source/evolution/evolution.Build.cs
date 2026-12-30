@@ -17,6 +17,7 @@ public class evolution : ModuleRules
 			"Engine",
 			"InputCore",
 			"EnhancedInput",
+			"GameplayTags",
 			"DeveloperSettings", "ImageCore",
 			"ProceduralMeshComponent",
 			"UMG",

@@ -17,7 +17,7 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
-#include "UI/EvoKeys.h"
+#include "Core/EvoInputSettings.h"
 #include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoOptionsPageWidget.h"
 #include "UI/EvoUIStyle.h"
@@ -157,38 +157,12 @@ namespace EvoOptionTests
 		Check(Sim->ComputeStateChecksum() == Before, TEXT("an option changed the world"));
 	}
 
-	static void Keys(UWorld* World)
-	{
-		AEvoPlayerController* Player = Cast<AEvoPlayerController>(World->GetFirstPlayerController());
-		const UEvoInputConfig* Config = Player ? Player->GetInputConfig() : nullptr;
-		if (!Config) { Check(false, TEXT("no keys")); return; }
-		auto Mapped = [Player, Config](const UInputAction* Action, const FKey& Key)
-		{
-			const UInputMappingContext* Context = EvoKeys::MakeContext(Player, *Config);
-			return Context->GetMappings().ContainsByPredicate([Action, &Key](const FEnhancedActionKeyMapping& M) { return M.Action == Action && M.Key == Key; });
-		};
-		for (const EvoKeys::FAction& Action : EvoKeys::GetAll())
-		{
-			Check(Config->*(Action.Bound) != nullptr && !Action.Does.IsEmpty() && EvoKeys::Get(Action.Id) == Action.Preset && Mapped(Config->*(Action.Bound), Action.Preset), FString::Printf(TEXT("%s has no key on the first day"), *Action.Id.ToString()));
-		}
-		// Another key; then one that is taken: they change places; then one that belongs to the tools.
-		Check(EvoKeys::Change(TEXT("NextHerd"), EKeys::G).IsEmpty() && EvoKeys::Get(TEXT("NextHerd")) == EKeys::G && Mapped(Config->NextHerd, EKeys::G) && !Mapped(Config->NextHerd, EKeys::Tab), TEXT("the next herd does not take G"));
-		Check(!EvoKeys::Change(TEXT("NextHerd"), EKeys::P).IsEmpty() && EvoKeys::Get(TEXT("NextHerd")) == EKeys::P && EvoKeys::Get(TEXT("Observe")) == EKeys::G && Mapped(Config->Observe, EKeys::G), TEXT("P and G do not change places"));
-		Check(!EvoKeys::Change(TEXT("Observe"), EKeys::Four).IsEmpty() && EvoKeys::Get(TEXT("Observe")) == EKeys::G, TEXT("a digit leaves the tools"));
-		Check(!EvoKeys::IsFree(EKeys::Escape) && !EvoKeys::IsFree(EKeys::LeftMouseButton) && !EvoKeys::IsFree(EKeys::LeftControl) && EvoKeys::IsFree(EKeys::B), TEXT("keys that keep their place"));
-		Check(!Config->MappingContext->GetMappings().ContainsByPredicate([](const FEnhancedActionKeyMapping& M) { return M.Key == EKeys::G; }), TEXT("the asset of the project was changed"));
-		TSet<FName> Taken;
-		for (const EvoKeys::FAction& Action : EvoKeys::GetAll()) { Check(!Taken.Contains(EvoKeys::Get(Action.Id).GetFName()), TEXT("two actions on one key")); Taken.Add(EvoKeys::Get(Action.Id).GetFName()); }
-		UEvoOptions::Get().Change([](FEvoOptionValues& V) { V.Keys.Reset(); });
-		Check(EvoKeys::Get(TEXT("NextHerd")) == EKeys::Tab && EvoKeys::Get(TEXT("Observe")) == EKeys::P, TEXT("the keys of the first day do not come back"));
-	}
-
-	static FAutoConsoleCommandWithWorldAndArgs TestCommand(TEXT("evo.TestOptions"), TEXT("evo.TestOptions values|keys: each option does what it says and leaves the world alone (scripted runs only)"),
+	static FAutoConsoleCommandWithWorldAndArgs TestCommand(TEXT("evo.TestOptions"), TEXT("evo.TestOptions values: each option does what it says and leaves the world alone (scripted runs only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			const FString Step = Args.IsEmpty() ? TEXT("values") : Args[0];
 			bOK = World && UEvoProjectSettings::IsScriptedRun();
-			if (bOK && Step == TEXT("keys")) { Keys(World); } else if (bOK) { Values(World); }
+			if (bOK) { Values(World); }
 			UE_LOG(LogEvolution, Display, TEXT("evo.TestOptions %s: %s"), *Step, bOK ? TEXT("PASSED") : TEXT("FAILED"));
 		}));
 
@@ -198,12 +172,13 @@ namespace EvoOptionTests
 			if (Args.Num() < 2 || !UEvoOptionsPageWidget::Set(World, FName(*Args[0]), FCString::Atoi(*Args[1]))) { UE_LOG(LogEvolution, Error, TEXT("evo.Option: no such choice")); }
 		}));
 
-	static FAutoConsoleCommand KeyCommand(TEXT("evo.Key"), TEXT("evo.Key <action> <key>: gives a key to an action (TogglePause, NextHerd, Follow, CycleHeatmap, Book, Undo, Observe, SpeedUp, SpeedDown)"),
-		FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+	static FAutoConsoleCommandWithWorldAndArgs KeyCommand(TEXT("evo.Key"), TEXT("evo.Key <action> <key>: gives a key to an action (TogglePause, NextHerd, Follow, CycleHeatmap, Book, Undo, Observe, SpeedUp, SpeedDown)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
-			if (Args.Num() < 2 || !EvoKeys::Find(FName(*Args[0]))) { UE_LOG(LogEvolution, Error, TEXT("evo.Key: no such action")); return; }
-			const FText Said = EvoKeys::Change(FName(*Args[0]), FKey(*Args[1]));
-			UE_LOG(LogEvolution, Display, TEXT("evo.Key %s: %s %s"), *Args[0], *EvoKeys::Word(FName(*Args[0])).ToString(), *Said.ToString());
+			UEvoInputSettings* Mine = UEvoInputSettings::Get(World);
+			if (Args.Num() < 2 || !Mine || !Mine->GetKey(FName(*Args[0])).IsValid()) { UE_LOG(LogEvolution, Error, TEXT("evo.Key: no such action")); return; }
+			const FText Said = Mine->Change(FName(*Args[0]), FKey(*Args[1]));
+			UE_LOG(LogEvolution, Display, TEXT("evo.Key %s: %s %s"), *Args[0], *UEvoInputSettings::Word(World, FName(*Args[0])).ToString(), *Said.ToString());
 		}));
 
 	/** What is kept, for a player who comes back (Tools/PlayCopy.ps1). */

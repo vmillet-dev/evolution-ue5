@@ -1,9 +1,9 @@
 // Evolution — tray of the lenses.
 
 #include "UI/EvoLensTrayWidget.h"
-#include "UI/EvoKeys.h"
 #include "UI/EvoPickWidget.h"
 #include "Game/EvoPlayerController.h"
+#include "Core/EvoInputSettings.h"
 #include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
@@ -48,7 +48,7 @@ void UEvoLensTrayWidget::HandlePicked(int32 Map)
 
 void UEvoLensTrayWidget::Refresh()
 {
-	SetText(MapKeyText, EvoKeys::Word(TEXT("CycleHeatmap")));
+	SetText(MapKeyText, UEvoInputSettings::Word(this, TEXT("CycleHeatmap")));
 	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	if (!Simulation || !Simulation->HasWorld() || !Controller || !TileClass) { return; }

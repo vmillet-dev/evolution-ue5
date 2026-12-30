@@ -213,9 +213,6 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
 	TSubclassOf<UEvoPauseMenuWidget> PauseMenuClass;
 
-	/** The mapping of the project with the keys of the player. */
-	UPROPERTY(Transient) TObjectPtr<class UInputMappingContext> OwnContext;
-
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Gameplay")
 	float DoubleClickTime = 0.32f;
 

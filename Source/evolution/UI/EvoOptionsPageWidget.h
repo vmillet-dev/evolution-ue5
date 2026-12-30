@@ -44,7 +44,7 @@ public:
 	/** The same without the page (checks, measures): the choice is applied and written. */
 	static bool Set(const UObject* WorldContext, FName Option, int32 Index);
 
-	/** Waits for a key for this action (EvoKeys). */
+	/** Waits for a key for this action (UEvoInputSettings). */
 	void Listen(FName Action);
 	FName GetListening() const { return Listening; }
 	/** A key pressed while it waits: given to the action, or refused with a reason. */

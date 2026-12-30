@@ -32,7 +32,7 @@
 #include "UI/EvoWorldLayerWidget.h"
 #include "Core/EvoSettings.h"
 #include "Game/EvoPlayerController.h"
-#include "UI/EvoKeys.h"
+#include "Core/EvoInputSettings.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Powers/EvoPowerAction.h"
@@ -634,7 +634,7 @@ void UEvoHUDWidget::Refresh()
 	const bool bStopped = GetClock()->IsPaused();
 	ShowAs(StopFrame, bStopped && !bObserving && !IsSilent(), ESlateVisibility::HitTestInvisible);
 	// An announcement takes the place of the reminder.
-	SetText(PausedKeyText, EvoKeys::Word(TEXT("TogglePause")));
+	SetText(PausedKeyText, UEvoInputSettings::Word(this, TEXT("TogglePause")));
 	ShowAs(PausedPill, bStopped && !bDialog && !bObserving && !Banner->IsVisible(), ESlateVisibility::HitTestInvisible);
 	Arrange();
 }

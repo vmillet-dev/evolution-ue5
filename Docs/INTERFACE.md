@@ -49,6 +49,8 @@ liées par leur nom (`BindWidget`) : le compilateur du Widget Blueprint signale 
   Le jeu l’ouvre avec `Pages->Open(*Pages->Make<MaPage>(), Sujet)`.
 - **Un réglage de plus.** Déposer un `WBP_Row_Option` dans l’onglet voulu de `WBP_OptionsPage`, remplir son nom, sa note et ses réponses
   (aucune réponse donne un interrupteur), puis relier son champ `Option` dans `EvoOptionTable`.
+- **Une touche de plus.** Dans l’Input Action, remplir **Player Mappable Key Settings** (nom et libellé), donner la touche dans `IMC_Planet`,
+  puis déposer un `WBP_Row_Key` de même nom dans l’onglet Touches.
 
 <a id="ecrans"></a>
 

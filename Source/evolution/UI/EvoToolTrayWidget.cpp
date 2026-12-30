@@ -2,7 +2,6 @@
 
 #include "UI/EvoToolTrayWidget.h"
 #include "UI/Kit/EvoStyled.h"
-#include "UI/EvoKeys.h"
 #include "Core/EvoOptions.h"
 #include "UI/EvoSettingWidget.h"
 #include "UI/EvoUIStyle.h"
@@ -18,6 +17,7 @@
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Game/EvoGameInstance.h"
+#include "Core/EvoInputSettings.h"
 #include "Engine/Texture2D.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
@@ -316,7 +316,7 @@ FText UEvoToolTrayWidget::DescribeUse(const UEvoPowerSubsystem& Powers, const UE
 		Help.Add(Tool.bRequiresConfirmation && (Tool.IsGlobalTool() || UEvoOptions::Values().bConfirm) ? LOCTEXT("UseTwice", "Click twice on the zone") : Tool.bContinuous ? LOCTEXT("UseHold", "Hold the left button and move") : LOCTEXT("UseClick", "One click"));
 	}
 	if (Tool.UsesSharedBrush() && Tool.bUndoable) { Help.Add(LOCTEXT("UsePick", "Alt + click picks an altitude")); }
-	if (Tool.bUndoable) { Help.Add(FText::Format(Powers.HasFreeEditing() ? LOCTEXT("UseUndo", "Ctrl+{0} undoes, Ctrl+Shift+{0} redoes") : LOCTEXT("UseUndoSoon", "Ctrl+{0} within 10 s undoes and refunds"), EvoKeys::Word(TEXT("Undo")))); }
+	if (Tool.bUndoable) { Help.Add(FText::Format(Powers.HasFreeEditing() ? LOCTEXT("UseUndo", "Ctrl+{0} undoes, Ctrl+Shift+{0} redoes") : LOCTEXT("UseUndoSoon", "Ctrl+{0} within 10 s undoes and refunds"), UEvoInputSettings::Word(&Powers, TEXT("Undo")))); }
 	return FText::Join(LOCTEXT("UseDot", " · "), Help);
 }
 
@@ -378,9 +378,9 @@ bool UEvoToolTrayWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, 
 	{
 		OutAnchor = UndoPart->GetCachedGeometry();
 		OutTip.Title = LOCTEXT("UndoTip", "Undo the last stroke");
-		OutTip.Keys = { FText::Format(LOCTEXT("KeyUndo", "Ctrl+{0}"), EvoKeys::Word(TEXT("Undo"))) };
+		OutTip.Keys = { FText::Format(LOCTEXT("KeyUndo", "Ctrl+{0}"), UEvoInputSettings::Word(this, TEXT("Undo"))) };
 		OutTip.Body = !Powers->CanUndo() ? LOCTEXT("UndoNone", "Nothing to undo for now.")
-			: Powers->HasFreeEditing() ? FText::Format(LOCTEXT("UndoSome", "{0} {0}|plural(one=stroke,other=strokes) can be undone. The relief comes back, not the life that was there. Ctrl+Shift+{1} does it again."), Powers->GetUndoCount(), EvoKeys::Word(TEXT("Undo")))
+			: Powers->HasFreeEditing() ? FText::Format(LOCTEXT("UndoSome", "{0} {0}|plural(one=stroke,other=strokes) can be undone. The relief comes back, not the life that was there. Ctrl+Shift+{1} does it again."), Powers->GetUndoCount(), UEvoInputSettings::Word(this, TEXT("Undo")))
 			: FText::Format(LOCTEXT("UndoSeconds", "Refunded for {0} s more."), FMath::CeilToInt(Powers->GetUndoTimeRemaining()));
 		return true;
 	}

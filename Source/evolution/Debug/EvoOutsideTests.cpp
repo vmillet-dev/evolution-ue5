@@ -21,7 +21,7 @@
 #include "UI/EvoGlobeDisc.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/Kit/EvoIdButton.h"
-#include "UI/EvoKeys.h"
+#include "Core/EvoInputSettings.h"
 #include "UI/EvoLoadingWidget.h"
 #include "UI/EvoMainMenuWidget.h"
 #include "UI/EvoNewWorldPageWidget.h"
@@ -248,7 +248,7 @@ namespace EvoOutsideTests
 			const FKey Wanted = Args.IsValidIndex(2) ? FKey(*Args[2]) : EKeys::Invalid;
 			if (!Options || !Options->IsOpen()) { Fail(TEXT("the options are not open")); }
 			else if (Options->GetListening() != (Args.IsValidIndex(3) ? FName(*First) : NAME_None)) { Fail(FString::Printf(TEXT("waits for \"%s\""), *Options->GetListening().ToString())); }
-			if (EvoKeys::Get(FName(*First)) != Wanted) { Fail(FString::Printf(TEXT("%s has %s"), *First, *EvoKeys::Get(FName(*First)).ToString())); }
+			if (UEvoInputSettings::Get(World)->GetKey(FName(*First)) != Wanted) { Fail(FString::Printf(TEXT("%s has %s"), *First, *UEvoInputSettings::Get(World)->GetKey(FName(*First)).ToString())); }
 		}
 		else if (Mode == TEXT("world") || Mode == TEXT("observing"))
 		{
@@ -277,11 +277,13 @@ namespace EvoOutsideTests
 			}
 			if (Tab == UEvoOptionsPageWidget::Keys)
 			{
-				for (int32 I = 0; I < EvoKeys::GetAll().Num(); ++I)
+				const UEvoInputSettings* Mine = UEvoInputSettings::Get(World);
+				static const TCHAR* Actions[] = { TEXT("TogglePause"), TEXT("NextHerd"), TEXT("Follow"), TEXT("CycleHeatmap"), TEXT("Book"), TEXT("Undo"), TEXT("Observe"), TEXT("SpeedUp"), TEXT("SpeedDown") };
+				for (int32 I = 0; I < UE_ARRAY_COUNT(Actions); ++I)
 				{
-					const EvoKeys::FAction& Action = EvoKeys::GetAll()[I];
-					if (TextOf(*Options, *FString::Printf(TEXT("KeyText%d"), I)) != EvoKeys::Word(Action.Id).ToString() || TextOf(*Options, *FString::Printf(TEXT("KeyDoes%d"), I)) != Action.Does.ToString()) { Fail(FString::Printf(TEXT("the key of %s is not the one written"), *Action.Id.ToString())); }
-					Line += EvoKeys::Word(Action.Id).ToString() + TEXT(" ");
+					const FString Word = UEvoInputSettings::Word(World, Actions[I]).ToString();
+					if (TextOf(*Options, *FString::Printf(TEXT("KeyText%d"), I)) != Word || TextOf(*Options, *FString::Printf(TEXT("KeyDoes%d"), I)) != Mine->Does(Actions[I]).ToString() || Word.IsEmpty()) { Fail(FString::Printf(TEXT("the key of %s is not the one written"), Actions[I])); }
+					Line += Word + TEXT(" ");
 				}
 			}
 			if (Tab == UEvoOptionsPageWidget::Image && (!Options->HasPreview() || TextOf(*Options, TEXT("FramesText")).Len() < 12)) { Fail(TEXT("no picture of the world")); }

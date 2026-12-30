@@ -3,8 +3,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GameFramework/GameUserSettings.h"
 #include "InputCoreTypes.h"
-#include "UObject/Object.h"
 #include "EvoOptions.generated.h"
 
 UENUM() enum class EEvoQuality : uint8 { Light, Balanced, Beautiful };
@@ -15,7 +15,7 @@ UENUM() enum class EEvoTold : uint8 { Major, Notable, All };
 /** Colours of the species: their own, or a scale told apart without red and green, without green, without blue. The genomes keep their hue. */
 UENUM() enum class EEvoPalette : uint8 { Natural, Protan, Deutan, Tritan };
 
-/** A key the player has changed. */
+/** A key the player had changed before Enhanced Input kept them (UEvoInputSettings). */
 USTRUCT()
 struct FEvoKeyChoice
 {
@@ -24,26 +24,23 @@ struct FEvoKeyChoice
 	UPROPERTY(Config) FKey Key;
 };
 
-/** Every value, at what it is on the first day: "as at the start" gives a tab these again. */
+/** What Evolution adds to the settings of the engine, at what it is on the first day: "as at the start" gives a tab these again. */
 USTRUCT()
 struct EVOLUTION_API FEvoOptionValues
 {
 	GENERATED_BODY()
 
 	// ---- Image
-	UPROPERTY(Config) EEvoQuality Quality = EEvoQuality::Beautiful;
-	UPROPERTY(Config) EEvoWindow Window = EEvoWindow::Borderless;
-	/** 0: free. */
-	UPROPERTY(Config) int32 FramesPerSecond = 0;
 	UPROPERTY(Config) EEvoGrass Grass = EEvoGrass::Normal;
 
 	// ---- Keys and mouse
-	UPROPERTY(Config) TArray<FEvoKeyChoice> Keys;
 	/** From 0 to 1, 0.5: as designed; half to twice as fast. */
 	UPROPERTY(Config) float Turning = 0.5f;
 	UPROPERTY(Config) float Zooming = 0.5f;
 	/** The mouse against an edge of the screen turns the planet. */
 	UPROPERTY(Config) bool bEdges = false;
+	/** Read once, from a file written before Enhanced Input kept the keys. */
+	UPROPERTY(Config) TArray<FEvoKeyChoice> Keys;
 
 	// ---- Game
 	UPROPERTY(Config) bool bStopTime = true;
@@ -63,22 +60,39 @@ struct EVOLUTION_API FEvoOptionValues
 };
 
 /**
- * One object for the application (Saved/Config, GameUserSettings.ini). Whoever needs a value reads it here at the moment it needs it; what the engine must be told is told
- * by Apply. A scripted run always plays with the values of the first day and writes nothing: captures and measures never depend on the player.
+ * The settings of the player: those the engine keeps (window, frames, quality of the image) and those of Evolution, in the same file (GameUserSettings.ini).
+ * DefaultEngine.ini gives this class to the engine. Whoever needs a value reads it here at the moment it needs it. A run that is not the player's (tests, captures,
+ * measures) has the values of the first day and writes nothing.
  */
-UCLASS(Config = GameUserSettings)
-class EVOLUTION_API UEvoOptions : public UObject
+UCLASS()
+class EVOLUTION_API UEvoOptions : public UGameUserSettings
 {
 	GENERATED_BODY()
 
 public:
-	static UEvoOptions& Get() { return *GetMutableDefault<UEvoOptions>(); }
+	static UEvoOptions& Get();
 	static const FEvoOptionValues& Values() { return Get().Kept; }
+	const FEvoOptionValues& GetKept() const { return Kept; }
 
-	/** Once per launch, by the game instance. */
+	/** Once per game, by the game instance: reads the file again and applies it. */
 	void Start();
 	/** Changes some values, applies them and writes them down. */
 	void Change(TFunctionRef<void(FEvoOptionValues&)> How);
+
+	// ---- Kept by the engine
+	EEvoQuality GetQuality() const;
+	void SetQuality(EEvoQuality Quality);
+	/** Alt+Enter and F11 change it too. */
+	EEvoWindow GetWindow() const;
+	void SetWindow(EEvoWindow Window);
+	/** Frames per second at most (0: free). */
+	int32 GetFrames() const { return FMath::RoundToInt32(GetFrameRateLimit()); }
+	void SetFrames(int32 PerSecond);
+
+	virtual void SetToDefaults() override;
+	virtual void LoadSettings(bool bForceReload = false) override;
+	virtual void SaveSettings() override;
+	virtual void ApplyNonResolutionSettings() override;
 
 	/** Any value has changed. */
 	FSimpleMulticastDelegate OnChanged;
@@ -97,10 +111,13 @@ public:
 	static bool MapHue(float Hue, FLinearColor& Out);
 
 private:
-	void Apply(const FEvoOptionValues* Before);
+	/** Levels of the engine for each quality: the colours are the same in the three. */
+	void PaintQuality(EEvoQuality Quality);
+	/** Applied, written down and told. */
+	void Settle();
 
 	UPROPERTY(Config) FEvoOptionValues Kept;
-	/** Written once: the values of the versions without this page have been taken over. */
-	UPROPERTY(Config) bool bStarted = false;
+	/** The part of the engine is read under the name of this class; until then it was under the name of its own. */
+	UPROPERTY(Config) bool bEngineAdopted = false;
 	int32 Serial = 1;
 };

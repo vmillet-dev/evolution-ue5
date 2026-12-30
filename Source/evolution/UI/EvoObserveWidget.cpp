@@ -3,7 +3,6 @@
 #include "UI/EvoObserveWidget.h"
 #include "UI/Kit/EvoStyled.h"
 #include "UI/EvoEndTell.h"
-#include "UI/EvoKeys.h"
 #include "Narrative/EvoNames.h"
 #include "UI/EvoPageWidget.h"
 #include "UI/EvoPostcard.h"
@@ -15,6 +14,7 @@
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Game/EvoPhotoSubsystem.h"
 #include "Game/EvoPlayerController.h"
+#include "Core/EvoInputSettings.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
@@ -225,7 +225,7 @@ void UEvoObserveWidget::Refresh()
 	if (!LightTrack->HasMouseCapture()) { LightTrack->SetValue(Now / 24.f); }
 	TimeSign->SetBrushFromTexture(Style.FindSign(GetClock()->IsPaused() ? TEXT("Play") : TEXT("Pause")));
 	TimeSign->SetDesiredSizeOverride(FVector2D(30.));
-	SetText(LeaveKeyText, EvoKeys::Name(EKeys::Escape));
+	SetText(LeaveKeyText, UEvoInputSettings::Name(EKeys::Escape));
 	auto Choose = [this](EEvoFraming One, UTextBlock* Text, UWidget* Mark)
 	{
 		EvoKit::SetTone(Text, One == Framing ? EEvoTone::Ivory : EEvoTone::Quiet);

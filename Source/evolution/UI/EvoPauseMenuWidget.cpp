@@ -3,13 +3,13 @@
 #include "UI/EvoPauseMenuWidget.h"
 #include "UI/Kit/EvoStyled.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoKeys.h"
 #include "UI/EvoOptionsPageWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoGameInstance.h"
 #include "Game/EvoPlayerController.h"
+#include "Core/EvoInputSettings.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Simulation/EvoSimulation.h"
 #include "Components/Button.h"
@@ -81,7 +81,7 @@ void UEvoPauseMenuWidget::Refresh()
 	const FEvoMomentCard* Last = LastOf(Planets);
 	const int32 Kept = Planets->GetPlanets().Num();
 	SetText(PlanetsValue, Kept > 0 ? FText::Format(LOCTEXT("PlanetsKept", "{0} kept"), Kept) : FText::GetEmpty());
-	SetText(ObserveKey, EvoKeys::Word(TEXT("Observe")));
+	SetText(ObserveKey, UEvoInputSettings::Word(this, TEXT("Observe")));
 	SetText(KeptText, Last ? FText::Format(LOCTEXT("Kept", "This planet was kept {0}. It will be again when leaving."), EvoTell::AgoFrom(Last->SavedAt)) : LOCTEXT("NotKept", "This planet has not been kept yet. It will be when leaving."));
 }
 

@@ -4,7 +4,6 @@
 #include "Blueprint/UserWidget.h"
 #include "Components/PanelWidget.h"
 #include "UI/EvoHUDWidget.h"
-#include "UI/EvoKeys.h"
 #include "UI/EvoOptionsPageWidget.h"
 #include "UI/EvoPagesWidget.h"
 #include "UI/EvoWorldLayerWidget.h"
@@ -296,9 +295,10 @@ namespace EvoFormer
 		{
 			if (Prefix != One.Prefix || !In.GetClass()->GetSuperClass()->GetName().Equals(One.Page)) { continue; }
 			int32 Place = Index;
-			if (FCString::Strcmp(One.Rows, TEXT("KeyRows")) == 0 && EvoKeys::GetAll().IsValidIndex(Index))
+			static const FName Actions[] = { TEXT("TogglePause"), TEXT("NextHerd"), TEXT("Follow"), TEXT("CycleHeatmap"), TEXT("Book"), TEXT("Undo"), TEXT("Observe"), TEXT("SpeedUp"), TEXT("SpeedDown") };
+			if (FCString::Strcmp(One.Rows, TEXT("KeyRows")) == 0 && Index < UE_ARRAY_COUNT(Actions))
 			{
-				for (Place = 0; const auto* Row = Cast<UEvoKeyRow>(At(&In, One.Rows, Place)); ++Place) { if (Row->Action == EvoKeys::GetAll()[Index].Id) { break; } }
+				for (Place = 0; const auto* Row = Cast<UEvoKeyRow>(At(&In, One.Rows, Place)); ++Place) { if (Row->Action == Actions[Index]) { break; } }
 			}
 			UObject* Row = At(&In, One.Rows, Place);
 			return Cast<UWidget>(*One.Piece ? Read(Row, One.Piece) : Row);

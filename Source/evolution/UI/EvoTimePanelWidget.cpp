@@ -2,11 +2,11 @@
 
 #include "UI/EvoTimePanelWidget.h"
 #include "UI/Kit/EvoStyled.h"
-#include "UI/EvoKeys.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoPlayerController.h"
 #include "Narrative/EvoJournalSubsystem.h"
+#include "Core/EvoInputSettings.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Components/Button.h"
@@ -84,10 +84,10 @@ bool UEvoTimePanelWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip,
 	}
 	struct FSpeed { const UButton* Button; FText Title; FText Key; };
 	const FSpeed Items[] = {
-		{ PauseButton, GetClock()->IsPaused() ? LOCTEXT("ResumeTip", "Let time run") : LOCTEXT("PauseTip", "Stop time"), EvoKeys::Word(TEXT("TogglePause")) },
+		{ PauseButton, GetClock()->IsPaused() ? LOCTEXT("ResumeTip", "Let time run") : LOCTEXT("PauseTip", "Stop time"), UEvoInputSettings::Word(this, TEXT("TogglePause")) },
 		{ NormalButton, LOCTEXT("NormalTip", "Normal speed"), FText::GetEmpty() },
-		{ FastButton, LOCTEXT("FastTip", "Ten times faster"), EvoKeys::Word(TEXT("SpeedUp")) },
-		{ VeryFastButton, LOCTEXT("VeryFastTip", "A hundred times faster"), EvoKeys::Word(TEXT("SpeedUp")) } };
+		{ FastButton, LOCTEXT("FastTip", "Ten times faster"), UEvoInputSettings::Word(this, TEXT("SpeedUp")) },
+		{ VeryFastButton, LOCTEXT("VeryFastTip", "A hundred times faster"), UEvoInputSettings::Word(this, TEXT("SpeedUp")) } };
 	for (const FSpeed& Item : Items)
 	{
 		if (!IsUnder(Item.Button, ScreenPoint)) { continue; }

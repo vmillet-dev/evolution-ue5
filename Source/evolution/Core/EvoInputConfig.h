@@ -7,23 +7,14 @@
 #include "EvoInputConfig.generated.h"
 
 class UInputAction;
-class UInputMappingContext;
 
-/**
- * Enhanced Input setup: rebind keys in the mapping context asset, no code involved.
- */
+/** What each action of the game is called by the code. Their keys stand in IMC_Planet, which DefaultInput.ini gives to every player. */
 UCLASS(BlueprintType)
 class EVOLUTION_API UEvoInputConfig : public UPrimaryDataAsset
 {
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
-	TObjectPtr<UInputMappingContext> MappingContext;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
-	int32 MappingPriority = 0;
-
 	// Camera
 	/** Mouse delta (Axis2D), applied while OrbitDrag is held. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera")

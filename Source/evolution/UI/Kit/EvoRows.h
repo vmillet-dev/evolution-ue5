@@ -444,7 +444,7 @@ class EVOLUTION_API UEvoKeyRow : public UEvoRow
 	GENERATED_BODY()
 
 public:
-	/** Which one (EvoKeys). */
+	/** Which one: the name written on its Input Action (UEvoInputSettings). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") FName Action;
 	/** Held with it ("Ctrl"). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") FText Modifier;

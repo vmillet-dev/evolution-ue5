@@ -22,10 +22,10 @@
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoWorldLayerWidget.h"
 #include "UI/EvoObserveWidget.h"
-#include "UI/EvoKeys.h"
 #include "UI/EvoPauseMenuWidget.h"
 #include "UI/EvoPlanetsPageWidget.h"
 #include "Game/EvoPhotoSubsystem.h"
+#include "Core/EvoInputSettings.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
@@ -101,14 +101,6 @@ void AEvoPlayerController::BeginPlay()
 
 void AEvoPlayerController::ApplyOptions()
 {
-	const ULocalPlayer* LocalPlayer = GetLocalPlayer();
-	UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer ? LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
-	if (Subsystem && InputConfig && InputConfig->MappingContext)
-	{
-		if (OwnContext) { Subsystem->RemoveMappingContext(OwnContext); }
-		OwnContext = EvoKeys::MakeContext(this, *InputConfig);
-		Subsystem->AddMappingContext(OwnContext, InputConfig->MappingPriority);
-	}
 	if (UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this))
 	{
 		const UEvoSimulationConfig* Config = Clock->GetSimulation()->GetConfig();
@@ -208,7 +200,7 @@ void AEvoPlayerController::SetupInputComponent()
 	}
 	if (InputConfig->Follow) { Input->BindAction(InputConfig->Follow, ETriggerEvent::Started, this, &ThisClass::HandleFollow); }
 	if (InputConfig->Book) { Input->BindAction(InputConfig->Book, ETriggerEvent::Started, this, &ThisClass::HandleBook); }
-	// Return is nobody's key in the game (EvoKeys::IsFree): while watching, it takes the picture.
+	// Return is nobody's key in the game (UEvoInputSettings::IsFree): while watching, it takes the picture.
 	static_cast<UInputComponent*>(Input)->BindKey(EKeys::Enter, IE_Pressed, this, &ThisClass::HandleShutter);
 	for (int32 Slot = 0; Slot < InputConfig->PowerSlots.Num(); ++Slot)
 	{
@@ -499,7 +491,7 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 	else
 	{
 		ShowStatus(bSaveFirst ? LOCTEXT("SeaDoneSaved", "The sea has moved. The living world from before is kept: pause menu, My planets.")
-			: FText::Format(LOCTEXT("SeaDone", "The sea has moved. Ctrl+{0} gives back the shores, not the animals lost."), EvoKeys::Word(TEXT("Undo"))), 5.f);
+			: FText::Format(LOCTEXT("SeaDone", "The sea has moved. Ctrl+{0} gives back the shores, not the animals lost."), UEvoInputSettings::Word(this, TEXT("Undo"))), 5.f);
 	}
 	ClearPower();
 }
