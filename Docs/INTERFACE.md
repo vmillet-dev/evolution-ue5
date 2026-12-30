@@ -53,7 +53,8 @@ liées par leur nom (`BindWidget`) : le compilateur du Widget Blueprint signale 
 - **Une page de plus.** Dériver une classe de `UEvoPageWidget`, dessiner son Widget Blueprint, puis l’ajouter à `Classes` dans `WBP_Pages`.
   Le jeu l’ouvre avec `Pages->Open(Pages->Make<MaPage>(), Sujet)`.
 - **Un réglage de plus.** Déposer un `WBP_Row_Option` dans l’onglet voulu de `WBP_OptionsPage`, remplir son nom, sa note et ses réponses
-  (aucune réponse donne un interrupteur), puis relier son champ `Option` dans `EvoOptionTable`.
+  (aucune réponse donne un interrupteur), puis décrire l’option du même nom dans [`EvoOptionChoices`](../Source/evolution/Core/EvoOptionChoices.cpp) :
+  ses réponses permises et ce que chacune change. Un nom inconnu ou un nombre de réponses différent fait échouer la compilation de la page.
 - **Clavier et manette.** Dans un menu ou une page, cocher `Is Focusable` sur les boutons et choisir le premier dans `Desired Focus Widget`.
   Les flèches, Tab ou la croix de la manette vont de l’un à l’autre, Entrée ou le bouton du bas valide, Échap ou celui de droite revient.
   Un bouton du HUD garde `Is Focusable` décoché, sinon il prendrait les touches du jeu.

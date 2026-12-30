@@ -10,7 +10,6 @@
 #include "Simulation/EvoLevelDefinition.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
-#include "Kismet/KismetInternationalizationLibrary.h"
 #include "Internationalization/Internationalization.h"
 #include "Internationalization/Culture.h"
 #include "UI/EvoPlanetsPageWidget.h"
@@ -216,13 +215,12 @@ void UEvoGameInstance::QuitGame()
 
 void UEvoGameInstance::SetLanguage(const FString& Culture)
 {
-	// Written down for the player only: a test changes the language of its own game.
-	UKismetInternationalizationLibrary::SetCurrentCulture(Culture, FEvoProfile::IsPlayer());
+	UEvoOptions::SetLanguage(Culture);
 }
 
 FString UEvoGameInstance::GetLanguage() const
 {
-	return FInternationalization::Get().GetCurrentCulture()->GetTwoLetterISOLanguageName();
+	return UEvoOptions::GetLanguage();
 }
 
 UEvoSaveGame* UEvoGameInstance::ConsumePendingSave(uint32& OutPlanet, int32& OutMoment)

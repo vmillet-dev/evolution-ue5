@@ -6,6 +6,8 @@
 #include "Engine/Engine.h"
 #include "Engine/UserInterfaceSettings.h"
 #include "HAL/IConsoleManager.h"
+#include "Internationalization/Culture.h"
+#include "Kismet/KismetInternationalizationLibrary.h"
 #include "Misc/App.h"
 #include "Misc/ConfigCacheIni.h"
 
@@ -13,6 +15,25 @@
 static FString GetOptionsFile()
 {
 	return FEvoProfile::IsPlayer() ? GGameUserSettingsIni : FEvoProfile::GetFolder(TEXT("Options.ini"));
+}
+
+/** One of the names of a list, or its first value: a number outside of the list has no meaning. */
+template <typename T>
+static T KeepNamed(T Value, T FirstDay)
+{
+	return StaticEnum<T>()->IsValidEnumValue(static_cast<int64>(Value)) ? Value : FirstDay;
+}
+
+void FEvoOptionValues::KeepWithinBounds()
+{
+	const FEvoOptionValues FirstDay;
+	Grass = KeepNamed(Grass, FirstDay.Grass);
+	Told = KeepNamed(Told, FirstDay.Told);
+	Palette = KeepNamed(Palette, FirstDay.Palette);
+	Turning = FMath::IsFinite(Turning) ? FMath::Clamp(Turning, 0.f, 1.f) : FirstDay.Turning;
+	Zooming = FMath::IsFinite(Zooming) ? FMath::Clamp(Zooming, 0.f, 1.f) : FirstDay.Zooming;
+	KeepMinutes = FMath::Clamp(KeepMinutes, 1, 60);
+	InterfaceScale = FMath::Clamp(InterfaceScale, 80, 120);
 }
 
 UEvoOptions& UEvoOptions::Get()
@@ -63,6 +84,7 @@ void UEvoOptions::LoadSettings(bool bForceReload)
 			PaintQuality(EEvoQuality::Beautiful);
 		}
 	}
+	Kept.KeepWithinBounds();
 	if (!bPlayer && GConfig)
 	{
 		// Read again from the disk at the next launch, as a player's would be.
@@ -100,7 +122,7 @@ void UEvoOptions::ValidateSettings()
 void UEvoOptions::ApplyNonResolutionSettings()
 {
 	Super::ApplyNonResolutionSettings();
-	GetMutableDefault<UUserInterfaceSettings>()->ApplicationScale = FMath::Clamp(Kept.InterfaceScale, 80, 120) / 100.f;
+	GetMutableDefault<UUserInterfaceSettings>()->ApplicationScale = Kept.InterfaceScale / 100.f;
 	// How many pixels are drawn follows the size of the screen (0: the rule of the engine, which then sharpens the image over the frames); the light quality draws half as many.
 	static IConsoleVariable* const Percentage = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
 	static IConsoleVariable* const PixelShare = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage.Auto.PixelCountMultiplier"));
@@ -131,6 +153,7 @@ void UEvoOptions::Settle()
 void UEvoOptions::Change(TFunctionRef<void(FEvoOptionValues&)> How)
 {
 	How(Kept);
+	Kept.KeepWithinBounds();
 	Settle();
 }
 
@@ -169,6 +192,16 @@ void UEvoOptions::SetFrames(int32 PerSecond)
 {
 	SetFrameRateLimit(float(FMath::Max(PerSecond, 0)));
 	Settle();
+}
+
+FString UEvoOptions::GetLanguage()
+{
+	return FInternationalization::Get().GetCurrentCulture()->GetTwoLetterISOLanguageName();
+}
+
+void UEvoOptions::SetLanguage(const FString& Culture)
+{
+	UKismetInternationalizationLibrary::SetCurrentCulture(Culture, FEvoProfile::IsPlayer());
 }
 
 EEvoWindow UEvoOptions::GetWindow() const { return GetFullscreenMode() == EWindowMode::Windowed ? EEvoWindow::Window : GetFullscreenMode() == EWindowMode::Fullscreen ? EEvoWindow::FullScreen : EEvoWindow::Borderless; }

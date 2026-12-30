@@ -1,6 +1,7 @@
 // Evolution — the rows of the pages.
 
 #include "UI/Kit/EvoRow.h"
+#include "Core/EvoOptionChoices.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoGlobeDisc.h"
@@ -13,6 +14,7 @@
 #include "Components/Image.h"
 #include "Components/OverlaySlot.h"
 #include "Components/SizeBox.h"
+#include "Editor/WidgetCompilerLog.h"
 
 void UEvoRow::NativePreConstruct()
 {
@@ -46,6 +48,27 @@ void UEvoChoiceRow::Dress()
 }
 
 // ------------------------------------------------------------------------------------------------ Options
+
+#if WITH_EDITOR
+void UEvoOptionRow::ValidateCompiledDefaults(IWidgetCompilerLog& CompileLog) const
+{
+	Super::ValidateCompiledDefaults(CompileLog);
+	if (HasAnyFlags(RF_ClassDefaultObject))
+	{
+		// The layout of the row itself stands for no option.
+		return;
+	}
+	const FEvoOptionChoice* Choice = EvoOptionChoices::Find(Option);
+	if (!Choice)
+	{
+		CompileLog.Error(FText::Format(INVTEXT("{0}: Option is \"{1}\", which changes nothing. Give it one of the names of EvoOptionChoices."), FText::FromString(GetName()), FText::FromName(Option)));
+	}
+	else if (Choice->NumAnswers != NumAnswers())
+	{
+		CompileLog.Error(FText::Format(INVTEXT("{0}: Answers has {1} of them and the option {2} takes {3}. None at all makes a switch, which takes two."), FText::FromString(GetName()), NumAnswers(), FText::FromName(Option), Choice->NumAnswers));
+	}
+}
+#endif
 
 void UEvoOptionRow::Dress()
 {

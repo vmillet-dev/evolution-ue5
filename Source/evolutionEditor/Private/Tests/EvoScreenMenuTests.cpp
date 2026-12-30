@@ -5,6 +5,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Core/EvoInputSettings.h"
+#include "Core/EvoOptionChoices.h"
 #include "Core/EvoOptions.h"
 #include "Core/EvoSettings.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
@@ -251,7 +252,7 @@ void FEvoScreenMenuSpec::Define()
 			TestGreaterThan(TEXT("Réponses essayées"), All.Num(), 20);
 			for (const TPair<FName, int32>& One : All)
 			{
-				const int32 Now = S.InGame([&One]() { UEvoOptionsPageWidget::Set(FEvoScreen::GetWorld(), One.Key, One.Value); return OptionsPage().GetChoice(One.Key); });
+				const int32 Now = S.InGame([&One]() { EvoOptionChoices::Answer(One.Key, One.Value); return EvoOptionChoices::GetAnswer(One.Key); });
 				TestEqual(FString::Printf(TEXT("Réponse gardée pour %s"), *One.Key.ToString()), Now, One.Value);
 			}
 			// A few of them by hand, with what they do.
@@ -259,13 +260,16 @@ void FEvoScreenMenuSpec::Define()
 			S.InGame([]() { UEvoOptions::Get().Change([](FEvoOptionValues& V) { V = FEvoOptionValues(); }); });
 			const int32 Scale = S.InGame([]() { return OptionsPage().GetOptions().IndexOfByPredicate([](const UEvoOptionRow* Row) { return Row->Option == TEXT("Scale"); }); });
 			TestNotEqual(TEXT("Rang de la taille de l'interface"), Scale, int32(INDEX_NONE));
-			S.InGame([]() { UEvoOptionsPageWidget::Set(FEvoScreen::GetWorld(), TEXT("Scale"), 0); });
+			// A real click on the answer of a line, found by its name in the designer.
+			const FString Line = S.InGame([Scale]() { return OptionsPage().GetOptions()[Scale]->GetName(); });
+			S.Click(*FString::Printf(TEXT("WBP_OptionsPage/%s/AnswerBox[0]/Button"), *Line));
+			S.Expect(TEXT("La réponse cliquée est en vigueur"), []() { return EvoOptionChoices::GetAnswer(TEXT("Scale")) == 0; });
 			TestNearlyEqual(TEXT("Taille de l'interface"), S.InGame([]() { return GetDefault<UUserInterfaceSettings>()->ApplicationScale; }), 0.9f, 0.001f);
 			S.Press(EKeys::Escape);
 			S.ExpectHidden(TEXT("WBP_OptionsPage"));
 			S.Click(TEXT("WBP_PauseMenu/OptionsButton"));
 			S.ExpectShown(TEXT("WBP_OptionsPage"));
-			TestEqual(TEXT("Réponse à la réouverture"), S.InGame([]() { return OptionsPage().GetChoice(TEXT("Scale")); }), 0);
+			TestEqual(TEXT("Réponse à la réouverture"), S.InGame([]() { return EvoOptionChoices::GetAnswer(TEXT("Scale")); }), 0);
 		});
 
 		It(TEXT("font ce qu'elles disent, et laissent la partie comme elle est"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
@@ -276,7 +280,7 @@ void FEvoScreenMenuSpec::Define()
 			{
 				TArray<FString> Out;
 				auto Need = [&Out](bool bGood, const TCHAR* What) { if (!bGood) { Out.Add(What); } };
-				auto Answer = [&Out](const TCHAR* Option, int32 Index) { if (!UEvoOptionsPageWidget::Set(FEvoScreen::GetWorld(), Option, Index)) { Out.Add(FString::Printf(TEXT("%s refuse la réponse %d"), Option, Index)); } };
+				auto Answer = [&Out](const TCHAR* Option, int32 Index) { if (!EvoOptionChoices::Answer(Option, Index)) { Out.Add(FString::Printf(TEXT("%s refuse la réponse %d"), Option, Index)); } };
 				UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
 				AEvoPlayerController& Player = *FEvoScreen::GetPlayer();
 				const uint32 World = Sim.ComputeStateChecksum();

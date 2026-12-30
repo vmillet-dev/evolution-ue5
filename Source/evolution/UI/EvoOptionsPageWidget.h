@@ -35,14 +35,10 @@ public:
 
 	void ShowTab(int32 InTab);
 	int32 GetTab() const { return Tab; }
-	/** As a click on the choice Index of that option (a switch: 1 is on). False: there is no such option. */
+	/** As a click on an answer of that option (a switch: 1 is on). False: there is no such answer, and nothing has changed. */
 	bool Choose(FName Option, int32 Index);
-	/** The choice shown now (INDEX_NONE: no such option). */
-	int32 GetChoice(FName Option) const;
 	/** Every line of the Widget Blueprint, whatever its tab. */
 	const TArray<TObjectPtr<UEvoOptionRow>>& GetOptions() const { return OptionRows; }
-	/** The same without the page (tests): the choice is applied and written. */
-	static bool Set(const UObject* WorldContext, FName Option, int32 Index);
 
 	/** Waits for a key for this action (UEvoInputSettings). */
 	void Listen(FName Action);

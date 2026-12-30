@@ -48,8 +48,8 @@ protected:
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEvoOptionAnswered, FName, Option, int32, Answer);
 
 /**
- * A line of the options: its name, a word on what it does, then its answers, or a switch when it has none. The page finds what it changes by the name of the
- * option (EvoOptionTable): another line is another row dropped on the page.
+ * A line of the options: its name, a word on what it does, then its answers, or a switch when it has none. What it changes is found by the name of the option
+ * (EvoOptionChoices): another line is another row dropped on the page. A name or a number of answers that match no option is an error of the page that holds it.
  */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoOptionRow : public UEvoRow
@@ -69,6 +69,9 @@ public:
 	int32 NumAnswers() const { return Answers.IsEmpty() ? 2 : Answers.Num(); }
 	void SetAnswer(int32 Index);
 	void SetNote(const FText& Text);
+#if WITH_EDITOR
+	virtual void ValidateCompiledDefaults(class IWidgetCompilerLog& CompileLog) const override;
+#endif
 
 protected:
 	virtual void Dress() override;

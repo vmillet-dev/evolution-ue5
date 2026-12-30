@@ -57,6 +57,9 @@ struct EVOLUTION_API FEvoOptionValues
 	UPROPERTY(Config) EEvoPalette Palette = EEvoPalette::Natural;
 	UPROPERTY(Config) bool bCalm = false;
 	UPROPERTY(Config) bool bContrast = false;
+
+	/** Brings back within its bounds what a file changed by hand or damaged may hold: every reader may count on it. */
+	void KeepWithinBounds();
 };
 
 /**
@@ -90,6 +93,9 @@ public:
 	/** Frames per second at most (0: free). */
 	int32 GetFrames() const { return FMath::RoundToInt32(GetFrameRateLimit()); }
 	void SetFrames(int32 PerSecond);
+	/** Two letters ("fr", "en"): kept by the engine beside its other languages. Another profile than the player's changes it for its own game only. */
+	static FString GetLanguage();
+	static void SetLanguage(const FString& Culture);
 
 	virtual void SetToDefaults() override;
 	virtual void LoadSettings(bool bForceReload = false) override;

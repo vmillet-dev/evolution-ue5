@@ -9,7 +9,7 @@
 #include "Narrative/EvoTell.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
-#include "Game/EvoGameInstance.h"
+#include "Core/EvoOptionChoices.h"
 #include "Core/EvoOptions.h"
 #include "Game/EvoPhotoSubsystem.h"
 #include "Game/EvoPlayerController.h"
@@ -27,41 +27,10 @@
 
 #define LOCTEXT_NAMESPACE "EvoOptionsPage"
 
-namespace EvoOptionTable
+/** How fast a slider makes the planet turn or come closer. */
+static FText DescribePace(float Slider)
 {
-	/** What a line of the page changes, by the name written on the line (UEvoOptionRow::Option). */
-	struct FOption
-	{
-		const TCHAR* Name;
-		int32 (*Get)(const UEvoOptions&);
-		void (*Set)(UEvoOptions&, int32);
-	};
-	static const int32 Rates[] = { 60, 120, 144, 0 }, Minutes[] = { 2, 5, 10 }, Scales[] = { 90, 100 };
-	template <int32 N> static int32 PlaceOf(const int32 (&List)[N], int32 Value) { for (int32 I = 0; I < N; ++I) { if (List[I] == Value) { return I; } } return INDEX_NONE; }
-#define EVO_KEPT(OptionName, Read, Write) { TEXT(OptionName), [](const UEvoOptions& O) { const FEvoOptionValues& V = O.GetKept(); return int32(Read); }, [](UEvoOptions& O, int32 I) { O.Change([I](FEvoOptionValues& V) { Write; }); } }
-
-	/** The language is kept by the engine too: read and changed apart. */
-	static const FOption All[] =
-	{
-		{ TEXT("Quality"), [](const UEvoOptions& O) { return int32(O.GetQuality()); }, [](UEvoOptions& O, int32 I) { O.SetQuality(EEvoQuality(I)); } },
-		{ TEXT("Window"), [](const UEvoOptions& O) { return int32(O.GetWindow()); }, [](UEvoOptions& O, int32 I) { O.SetWindow(EEvoWindow(I)); } },
-		{ TEXT("Rate"), [](const UEvoOptions& O) { return PlaceOf(Rates, O.GetFrames()); }, [](UEvoOptions& O, int32 I) { O.SetFrames(Rates[I]); } },
-		{ TEXT("Language"), nullptr, nullptr },
-		EVO_KEPT("Grass", V.Grass, V.Grass = EEvoGrass(I)),
-		EVO_KEPT("Edges", V.bEdges, V.bEdges = I > 0),
-		EVO_KEPT("StopTime", V.bStopTime, V.bStopTime = I > 0),
-		EVO_KEPT("Keep", PlaceOf(Minutes, V.KeepMinutes), V.KeepMinutes = Minutes[I]),
-		EVO_KEPT("Hints", V.bHints, V.bHints = I > 0),
-		EVO_KEPT("Confirm", V.bConfirm, V.bConfirm = I > 0),
-		EVO_KEPT("Told", V.Told, V.Told = EEvoTold(I)),
-		EVO_KEPT("TextSize", V.bLargeText, V.bLargeText = I > 0),
-		EVO_KEPT("Scale", PlaceOf(Scales, V.InterfaceScale), V.InterfaceScale = Scales[I]),
-		EVO_KEPT("Calm", V.bCalm, V.bCalm = I > 0),
-		EVO_KEPT("Contrast", V.bContrast, V.bContrast = I > 0),
-	};
-#undef EVO_KEPT
-	static const FOption* Find(FName Name) { for (const FOption& One : All) { if (Name == One.Name) { return &One; } } return nullptr; }
-	static FText Pace(float Slider) { return Slider < 0.35f ? LOCTEXT("PaceSlow", "gently") : Slider > 0.65f ? LOCTEXT("PaceFast", "quickly") : LOCTEXT("PaceNormal", "at the usual pace"); }
+	return Slider < 0.35f ? LOCTEXT("PaceSlow", "gently") : Slider > 0.65f ? LOCTEXT("PaceFast", "quickly") : LOCTEXT("PaceNormal", "at the usual pace");
 }
 
 void UEvoOptionsPageWidget::DeclareLayout(FEvoLayoutReader& Layout)
@@ -87,7 +56,6 @@ void UEvoOptionsPageWidget::NativeConstruct()
 	}
 	for (UEvoOptionRow* Row : OptionRows)
 	{
-		if (!EvoOptionTable::Find(Row->Option)) { UE_LOG(LogEvolution, Error, TEXT("Options: \"%s\" stands on the page and changes nothing (EvoOptionTable)"), *Row->Option.ToString()); }
 		Row->OnAnswered.AddUniqueDynamic(this, &ThisClass::HandleAnswer);
 	}
 	for (int32 I = 0; I < KeyRows.Num(); ++I)
@@ -143,33 +111,18 @@ void UEvoOptionsPageWidget::AskPreview(float Wait) { PreviewAt = FPlatformTime::
 
 // ------------------------------------------------------------------------------------------------ Choices
 
-int32 UEvoOptionsPageWidget::GetChoice(FName Option) const
-{
-	if (Option == TEXT("Palette")) { return int32(UEvoOptions::Values().Palette); }
-	const EvoOptionTable::FOption* One = EvoOptionTable::Find(Option);
-	if (!One) { return INDEX_NONE; }
-	if (One->Get) { return One->Get(UEvoOptions::Get()); }
-	const UEvoGameInstance* Instance = GetGameInstance<UEvoGameInstance>();
-	return Instance && Instance->GetLanguage() == TEXT("fr") ? 0 : 1;
-}
-
-bool UEvoOptionsPageWidget::Set(const UObject* WorldContext, FName Option, int32 Index)
-{
-	if (Option == TEXT("Palette") && Index >= 0 && Index < 4) { UEvoOptions::Get().Change([Index](FEvoOptionValues& Values) { Values.Palette = EEvoPalette(Index); }); return true; }
-	const EvoOptionTable::FOption* One = EvoOptionTable::Find(Option);
-	if (!One || Index < 0) { return false; }
-	const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
-	if (One->Set) { One->Set(UEvoOptions::Get(), Index); }
-	else if (UEvoGameInstance* Instance = World ? World->GetGameInstance<UEvoGameInstance>() : nullptr) { Instance->SetLanguage(Index == 0 ? TEXT("fr") : TEXT("en")); }
-	return true;
-}
-
 bool UEvoOptionsPageWidget::Choose(FName Option, int32 Index)
 {
-	if (!Set(this, Option, Index)) { return false; }
+	if (!EvoOptionChoices::Answer(Option, Index))
+	{
+		return false;
+	}
 	Said = FText::GetEmpty();
 	// What the choice changes is seen once the image has settled.
-	if (Tab == Image) { AskPreview(0.7f); }
+	if (Tab == Image)
+	{
+		AskPreview(0.7f);
+	}
 	RefreshNow();
 	return true;
 }
@@ -183,8 +136,12 @@ TArray<TObjectPtr<UEvoOptionRow>> UEvoOptionsPageWidget::GetTabOptions() const
 
 void UEvoOptionsPageWidget::HandlePalette()
 {
-	UEvoOptions::Get().Change([](FEvoOptionValues& Values) { Values.Palette = EEvoPalette((int32(Values.Palette) + 1) % 4); });
-	RefreshNow();
+	// One button for its answers, one after the other.
+	const FEvoOptionChoice* Palette = EvoOptionChoices::Find(TEXT("Palette"));
+	if (Palette)
+	{
+		Choose(Palette->Name, (EvoOptionChoices::GetAnswer(Palette->Name) + 1) % Palette->NumAnswers);
+	}
 }
 
 void UEvoOptionsPageWidget::HandleTurning(float Value) { UEvoOptions::Get().Change([Value](FEvoOptionValues& Values) { Values.Turning = Value; }); RefreshNow(); }
@@ -193,14 +150,22 @@ void UEvoOptionsPageWidget::HandleZooming(float Value) { UEvoOptions::Get().Chan
 void UEvoOptionsPageWidget::HandleReset()
 {
 	EndListening();
-	UEvoOptions* First = NewObject<UEvoOptions>();
-	First->SetToDefaults();
-	for (const UEvoOptionRow* Row : GetTabOptions()) { if (const EvoOptionTable::FOption* One = EvoOptionTable::Find(Row->Option); One && One->Set) { One->Set(UEvoOptions::Get(), One->Get(*First)); } }
-	if (Tab == Reading) { Set(this, TEXT("Palette"), 0); }
+	TArray<FName> Options;
+	for (const UEvoOptionRow* Row : GetTabOptions())
+	{
+		Options.Add(Row->Option);
+	}
+	if (Tab == Reading)
+	{
+		// It has a button instead of a line.
+		Options.Add(TEXT("Palette"));
+	}
+	EvoOptionChoices::Reset(Options);
 	bool bWritten = true;
 	if (Tab == Keys)
 	{
-		UEvoOptions::Get().Change([First](FEvoOptionValues& Values) { Values.Turning = First->GetKept().Turning; Values.Zooming = First->GetKept().Zooming; });
+		const FEvoOptionValues FirstDay;
+		UEvoOptions::Get().Change([&FirstDay](FEvoOptionValues& Values) { Values.Turning = FirstDay.Turning; Values.Zooming = FirstDay.Zooming; });
 		UEvoInputSettings* Mine = UEvoInputSettings::Get(this);
 		bWritten = !Mine || Mine->ResetKeys();
 	}
@@ -262,7 +227,7 @@ void UEvoOptionsPageWidget::Refresh()
 	}
 	for (UEvoOptionRow* Row : GetTabOptions())
 	{
-		Row->SetAnswer(GetChoice(Row->Option));
+		Row->SetAnswer(EvoOptionChoices::GetAnswer(Row->Option));
 		if (Row->Option == TEXT("Quality"))
 		{
 			const EEvoQuality Quality = UEvoOptions::Get().GetQuality();
@@ -287,8 +252,8 @@ void UEvoOptionsPageWidget::Refresh()
 		}
 		TurningTrack->SetValue(Values.Turning);
 		ZoomingTrack->SetValue(Values.Zooming);
-		SetText(TurningWord, EvoOptionTable::Pace(Values.Turning));
-		SetText(ZoomingWord, EvoOptionTable::Pace(Values.Zooming));
+		SetText(TurningWord, DescribePace(Values.Turning));
+		SetText(ZoomingWord, DescribePace(Values.Zooming));
 	}
 	else if (Tab == Reading)
 	{

@@ -125,6 +125,12 @@ namespace
 		return Out;
 	}
 
+	UWidgetBlueprintGeneratedClass* FindLayout(const TCHAR* Name)
+	{
+		UWidgetBlueprintGeneratedClass* const* Found = LoadLayouts().FindByPredicate([Name](const UWidgetBlueprintGeneratedClass* One) { return One->GetName() == Name; });
+		return Found ? *Found : nullptr;
+	}
+
 	/** The same layout, to be changed. */
 	UWidgetTree& Copy(UWidgetBlueprintGeneratedClass& Layout) { return *DuplicateObject<UWidgetTree>(Layout.GetWidgetTreeArchetype(), &Layout); }
 
@@ -230,20 +236,35 @@ void FEvoLayoutCheckSpec::Define()
 
 	It(TEXT("Une pièce que le code déplace doit rester sur un canevas : ailleurs, la compilation le dit"), [this]()
 	{
-		for (UWidgetBlueprintGeneratedClass* Layout : LoadLayouts())
+		UWidgetBlueprintGeneratedClass* Layout = FindLayout(TEXT("WBP_HUD_C"));
+		if (!TestNotNull(TEXT("Le HUD"), Layout)) { return; }
+		UWidgetTree& Tree = Copy(*Layout);
+		UOverlay* Elsewhere = Tree.ConstructWidget<UOverlay>();
+		CastChecked<UPanelWidget>(Tree.RootWidget)->AddChild(Elsewhere);
+		Elsewhere->AddChild(Tree.FindWidget(TEXT("Banner")));
+		TestTrue(TEXT("Le HUD dit que l'annonce n'est plus sur un canevas"), FCompilerLines(*Layout, Tree).Says(TEXT("Banner")));
+	});
+
+	It(TEXT("Une ligne des options qui ne correspond à aucun réglage, ou qui a une réponse de trop, est une erreur de compilation"), [this]()
+	{
+		UWidgetBlueprintGeneratedClass* Layout = FindLayout(TEXT("WBP_OptionsPage_C"));
+		if (!TestNotNull(TEXT("La page des options"), Layout)) { return; }
+		UWidgetTree& Tree = Copy(*Layout);
+		TArray<UEvoOptionRow*> Lines;
+		Tree.ForEachWidget([&Lines](UWidget* Widget)
 		{
-			if (Layout->GetName() != TEXT("WBP_HUD_C"))
-			{
-				continue;
-			}
-			UWidgetTree& Tree = Copy(*Layout);
-			UOverlay* Elsewhere = Tree.ConstructWidget<UOverlay>();
-			CastChecked<UPanelWidget>(Tree.RootWidget)->AddChild(Elsewhere);
-			Elsewhere->AddChild(Tree.FindWidget(TEXT("Banner")));
-			TestTrue(TEXT("Le HUD dit que l'annonce n'est plus sur un canevas"), FCompilerLines(*Layout, Tree).Says(TEXT("Banner")));
-			return;
-		}
-		AddError(TEXT("Le HUD n'a pas été trouvé"));
+			if (UEvoOptionRow* Line = Cast<UEvoOptionRow>(Widget)) { Lines.Add(Line); }
+		});
+		if (!TestTrue(TEXT("La page a des lignes"), Lines.Num() > 10)) { return; }
+		UEvoOptionRow& Longer = **Lines.FindByPredicate([](const UEvoOptionRow* Line) { return Line->Answers.Num() > 2; });
+		UEvoOptionRow& Misspelt = Lines[0] == &Longer ? *Lines[1] : *Lines[0];
+		const FString Option = Longer.Option.ToString();
+		Misspelt.Option = TEXT("Nothing");
+		Longer.Answers.Add(INVTEXT("One too many"));
+		const FCompilerLines Said(*Layout, Tree);
+		TestTrue(TEXT("Le nom faux est cité, avec sa ligne"), Said.Says(Misspelt.GetName() + TEXT(": Option is \"Nothing\"")));
+		TestTrue(TEXT("La réponse de trop est citée, avec son option"), Said.Says(Longer.GetName() + TEXT(": Answers has")) && Said.Says(TEXT("the option ") + Option));
+		TestEqual(TEXT("Erreurs, une par faute"), Said.Lines.Num(), 2);
 	});
 }
 
