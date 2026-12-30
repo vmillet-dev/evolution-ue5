@@ -2,6 +2,7 @@
 // everything, worlds kept before leaving them, announcements, research tree, census. Test worlds and test slots only (interface.txt).
 
 #include "Debug/EvoInterfaceTests.h"
+#include "Debug/EvoFormerNames.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Game/EvoPlayerController.h"
 #include "Core/EvoTypes.h"
@@ -15,7 +16,6 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Debug/EvoPageTests.h"
 #include "UI/EvoAnimalPageWidget.h"
-#include "UI/EvoComponentsWidget.h"
 #include "Narrative/EvoNames.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAnimalCardWidget.h"
@@ -228,8 +228,8 @@ namespace EvoInterfaceTests
 
 	static const UWidget* FindIn(const UEvoHUDWidget& Hud, const TCHAR* Panel, const TCHAR* Name)
 	{
-		const auto* Parent = Cast<UUserWidget>(const_cast<UEvoHUDWidget&>(Hud).GetWidgetFromName(Panel));
-		return Parent ? const_cast<UUserWidget*>(Parent)->GetWidgetFromName(Name) : nullptr;
+		const auto* Parent = Cast<UUserWidget>(EvoFormer::Find(Hud, Panel));
+		return Parent ? EvoFormer::Find(*Parent, Name) : nullptr;
 	}
 
 	/** A widget on screen by its name, in any user widget or in one class (the menus stand outside the HUD). */
@@ -252,7 +252,7 @@ namespace EvoInterfaceTests
 		for (TObjectIterator<UUserWidget> It; It; ++It)
 		{
 			if (It->GetWorld() != World || It->IsTemplate() || !It->IsA(In) || !It->GetCachedWidget().IsValid()) { continue; }
-			UWidget* Found = It->GetWidgetFromName(*Name);
+			UWidget* Found = EvoFormer::Find(**It, Name);
 			if (!Found || !Found->GetCachedWidget().IsValid()) { continue; }
 			if (IsShown(Found)) { return Found; }
 			if (!Any) { Any = Found; }
@@ -339,14 +339,6 @@ namespace EvoInterfaceTests
 			}
 			if (Living == 0) { Why = TEXT("nothing lives"); }
 		}
-		else if (Mode == TEXT("figures"))
-		{
-			// Every whole animal of the page of evo.Components on screen has its picture.
-			const UEvoComponentsWidget* Page = nullptr;
-			for (TObjectIterator<UEvoComponentsWidget> It; It; ++It) { if (It->GetWorld() == Hud.GetWorld() && !It->IsTemplate() && It->IsInViewport()) { Page = *It; } }
-			if (!Page || !Page->GetNumFigures()) { Why = TEXT("no whole animal on screen"); }
-			else if (Page->GetNumFiguresShown() < Page->GetNumFigures()) { Why = FString::Printf(TEXT("%d of %d without a picture"), Page->GetNumFigures() - Page->GetNumFiguresShown(), Page->GetNumFigures()); }
-		}
 		else if (Mode == TEXT("animal"))
 		{
 			// The picture of one animal, asked for by the last evo.UIState.
@@ -427,7 +419,7 @@ namespace EvoInterfaceTests
 				const FSlateRect Screen = Menu->GetCachedGeometry().GetRenderBoundingRect();
 				auto Whole = [&](const TCHAR* Name)
 				{
-					const UWidget* Piece = Menu->GetWidgetFromName(Name);
+					const UWidget* Piece = EvoFormer::Find(*Menu, Name);
 					if (!Piece || !Piece->IsVisible() || !Piece->GetCachedWidget().IsValid()) { Why += FString::Printf(TEXT("%s is missing; "), Name); return FSlateRect(); }
 					const FSlateRect Rect = Piece->GetCachedGeometry().GetRenderBoundingRect();
 					if (Rect.Left < Screen.Left || Rect.Top < Screen.Top || Rect.Right > Screen.Right || Rect.Bottom > Screen.Bottom || Rect.Bottom - Rect.Top < 10.f) { Why += FString::Printf(TEXT("%s is cut; "), Name); }
@@ -438,12 +430,12 @@ namespace EvoInterfaceTests
 					float Low = 0.f;
 					for (const TCHAR* Name : { TEXT("ResumeButton"), TEXT("SaveButton"), TEXT("RestartButton"), TEXT("ObserveButton"), TEXT("OptionsButton"), TEXT("MainMenuButton") }) { Low = FMath::Max(Low, Whole(Name).Bottom); }
 					if (Whole(TEXT("KeptText")).Top < Low) { Why += TEXT("the last save is written over the menu; "); }
-					UE_LOG(LogEvolution, Display, TEXT("  interface menu: \"%s\""), *TextOf(Menu->GetWidgetFromName(TEXT("KeptText"))));
+					UE_LOG(LogEvolution, Display, TEXT("  interface menu: \"%s\""), *TextOf(EvoFormer::Find(*Menu, TEXT("KeptText"))));
 				}
 				else
 				{
 					for (const TCHAR* Name : { TEXT("QuestionTitle"), TEXT("QuestionText"), TEXT("StayButton"), TEXT("ConfirmButton") }) { Whole(Name); }
-					UE_LOG(LogEvolution, Display, TEXT("  interface question: \"%s\" / \"%s\" / \"%s\""), *TextOf(Menu->GetWidgetFromName(TEXT("QuestionTitle"))), *TextOf(Menu->GetWidgetFromName(TEXT("QuestionText"))), *TextOf(Menu->GetWidgetFromName(TEXT("ConfirmText"))));
+					UE_LOG(LogEvolution, Display, TEXT("  interface question: \"%s\" / \"%s\" / \"%s\""), *TextOf(EvoFormer::Find(*Menu, TEXT("QuestionTitle"))), *TextOf(EvoFormer::Find(*Menu, TEXT("QuestionText"))), *TextOf(EvoFormer::Find(*Menu, TEXT("ConfirmText"))));
 				}
 				if (Hud.IsVisible()) { Why += TEXT("the interface of the game is still there; "); }
 			}
@@ -452,7 +444,7 @@ namespace EvoInterfaceTests
 		{
 			// Time stopped with Space: said in place of the season and by the line around the screen; everything else answers. Running: neither.
 			const bool bStopped = UEvoSimulationSubsystem::Get(Sim)->IsPaused();
-			const UWidget* Frame = Hud.GetWidgetFromName(TEXT("StopFrame"));
+			const UWidget* Frame = EvoFormer::Find(Hud, TEXT("StopFrame"));
 			if (Frame->IsVisible() != bStopped) { Why += bStopped ? TEXT("no line around the screen; ") : TEXT("the line is still there; "); }
 			const bool bSaid = TextOf(FindIn(Hud, TEXT("TimePanel"), TEXT("SeasonText"))) == NSLOCTEXT("EvoTime", "Stopped", "Time is stopped").ToString();
 			if (bSaid != bStopped) { Why += bStopped ? TEXT("the season is still written; ") : TEXT("time is said to be stopped; "); }
@@ -481,12 +473,12 @@ namespace EvoInterfaceTests
 				const FVector2D Middle((Place.Left + Place.Right) * 0.5, (Place.Top + Place.Bottom) * 0.5);
 				if (Banner->IsCompact() != bDialog) { Why += bDialog ? TEXT("large while the player is busy; ") : TEXT("a strip with nothing behind; "); }
 				if (Banner->CoversPoint(Middle) == bDialog) { Why += bDialog ? TEXT("the strip stops the mouse; ") : TEXT("a click goes through; "); }
-				if (TextOf(Large->GetWidgetFromName(bDialog ? TEXT("StripTitle") : TEXT("TitleText"))).IsEmpty() || TextOf(Large->GetWidgetFromName(bDialog ? TEXT("StripKicker") : TEXT("KickerText"))).IsEmpty()) { Why += TEXT("it says nothing; "); }
-				UE_LOG(LogEvolution, Display, TEXT("  interface banner: \"%s\" / \"%s\" / \"%s\""), *TextOf(Large->GetWidgetFromName(TEXT("KickerText"))), *TextOf(Large->GetWidgetFromName(TEXT("TitleText"))), *TextOf(Large->GetWidgetFromName(TEXT("SubtitleText"))));
+				if (TextOf(EvoFormer::Find(*Large, bDialog ? TEXT("StripTitle") : TEXT("TitleText"))).IsEmpty() || TextOf(EvoFormer::Find(*Large, bDialog ? TEXT("StripKicker") : TEXT("KickerText"))).IsEmpty()) { Why += TEXT("it says nothing; "); }
+				UE_LOG(LogEvolution, Display, TEXT("  interface banner: \"%s\" / \"%s\" / \"%s\""), *TextOf(EvoFormer::Find(*Large, TEXT("KickerText"))), *TextOf(EvoFormer::Find(*Large, TEXT("TitleText"))), *TextOf(EvoFormer::Find(*Large, TEXT("SubtitleText"))));
 				const UPanelWidget* Canvas = Banner->GetParent();
 				for (const TCHAR* Name : { TEXT("AnimalPage"), TEXT("SpeciesPage"), TEXT("LineagePage"), TEXT("ComparisonPage"), TEXT("Book"), TEXT("IdeasPage"), TEXT("OpenedPage") })
 				{
-					const auto* Dialog = Hud.GetWidgetFromName(Name);
+					const auto* Dialog = EvoFormer::Find(Hud, Name);
 					const auto* Other = Dialog ? Cast<UCanvasPanelSlot>(Dialog->Slot) : nullptr;
 					if (!Other) { continue; }
 					const bool bInFront = Slot->GetZOrder() > Other->GetZOrder() || (Slot->GetZOrder() == Other->GetZOrder() && Canvas->GetChildIndex(Banner) > Canvas->GetChildIndex(Dialog));
@@ -510,7 +502,7 @@ namespace EvoInterfaceTests
 				const FEvoNews* One = Card->IsVisible() && Thread->IsVisible() ? All->Find(Card->GetNews()) : nullptr;
 				if (!One) { continue; }
 				++Shown;
-				const FString Title = TextOf(Card->GetWidgetFromName(TEXT("TitleText")));
+				const FString Title = TextOf(EvoFormer::Find(*Card, TEXT("TitleText")));
 				if (Title.IsEmpty()) { Why += TEXT("a card without words; "); }
 				if (One->SpeciesId == INDEX_NONE && !UEvoUIStyle::Get().FindSign(One->Sign)) { Why += FString::Printf(TEXT("\"%s\" has neither an animal nor a pictogram; "), *Title); }
 				if (One->Id > Last) { Why += TEXT("an older one stands above; "); }
@@ -664,7 +656,7 @@ namespace EvoInterfaceTests
 					if (Sim->GetResearch().Nodes.Contains(Path[I])) { continue; }
 					// By real clicks: the node, then the button of its card.
 					Cast<UEvoIdButton>(All[Node]->GetWidgetFromName(TEXT("Press")))->OnClicked.Broadcast();
-					const auto* Open = Cast<UButton>(View->GetWidgetFromName(TEXT("ChooseButton")));
+					const auto* Open = Cast<UButton>(EvoFormer::Find(*View, TEXT("ChooseButton")));
 					if (View->GetEntry() != Node || !Open->IsVisible() || !Open->GetIsEnabled()) { Why += Path[I].ToString() + TEXT(" cannot be chosen; "); continue; }
 					Open->OnClicked.Broadcast();
 					if (!Sim->GetResearch().Nodes.Contains(Path[I])) { Why += Path[I].ToString() + TEXT(" was not chosen; "); }
@@ -766,7 +758,7 @@ namespace EvoInterfaceTests
 			auto Look = [&](const UWidget* Widget) { if (Widget && Widget->IsVisible() && Widget->GetCachedGeometry().GetLocalSize().X > 1.) { Parts.Emplace(Widget->GetName(), Widget->GetCachedGeometry().GetRenderBoundingRect()); } };
 			if (Player->GetSelectedPower())
 			{
-				for (const TCHAR* Name : { TEXT("BackButton"), TEXT("Head"), TEXT("WordsPart"), TEXT("PlateauPart"), TEXT("UndoPart"), TEXT("PricePart"), TEXT("GlobalPart") }) { Look(Tray->GetWidgetFromName(Name)); }
+				for (const TCHAR* Name : { TEXT("BackButton"), TEXT("Head"), TEXT("WordsPart"), TEXT("PlateauPart"), TEXT("UndoPart"), TEXT("PricePart"), TEXT("GlobalPart") }) { Look(EvoFormer::Find(*Tray, Name)); }
 				for (const UEvoSettingWidget* Setting : Tray->GetSettings()) { Look(Setting); }
 			}
 			else { for (const UEvoToolTileWidget* Tile : Tray->GetTiles()) { Look(Tile); } }
@@ -785,7 +777,7 @@ namespace EvoInterfaceTests
 		else if (Mode == TEXT("stakes"))
 		{
 			// The card stands beside the zone aimed at, whole on the screen, away from the two edges; it says what the stakes say.
-			auto* Card = Cast<UEvoStakesCardWidget>(Hud.GetWidgetFromName(TEXT("StakesCard")));
+			auto* Card = Cast<UEvoStakesCardWidget>(EvoFormer::Find(Hud, TEXT("StakesCard")));
 			const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect(), Place = Card->GetCachedGeometry().GetRenderBoundingRect(), Tray = Hud.GetTray()->GetCachedGeometry().GetRenderBoundingRect();
 			const FEvoStakes& Stakes = Player->GetStakes();
 			const bool bGlobal = Player->GetSelectedPower() && Player->GetSelectedPower()->IsGlobalTool();
@@ -795,7 +787,7 @@ namespace EvoInterfaceTests
 			else if (!bGlobal)
 			{
 				// The middle of the zone stays in sight, and a line goes round it.
-				const auto& Lines = Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines();
+				const auto& Lines = Cast<UEvoAimWidget>(EvoFormer::Find(Hud, TEXT("Aim")))->GetLines();
 				FBox2D Ring(ForceInit);
 				for (const FEvoAimLine& Line : Lines) { if (Line.Points.Num() > 4) { for (const FVector2f& Point : Line.Points) { Ring += FVector2D(Point); } } }
 				const FVector2D Middle = Ring.bIsValid ? Hud.GetCachedGeometry().LocalToAbsolute(Ring.GetCenter()) : FVector2D::ZeroVector;
@@ -825,12 +817,12 @@ namespace EvoInterfaceTests
 			// The axis is turned with the mouse: the tilt follows, the year ahead too, and nothing changes on the planet before it is applied.
 			UEvoPowerDefinition* Tool = Player->GetSelectedPower();
 			const auto* Sky = Tool ? Tool->FindAction<UEvoAction_SetSky>() : nullptr;
-			auto* Handle = Cast<UEvoHandle>(Hud.GetWidgetFromName(TEXT("AxisHandle")));
-			if (!Sky || !Handle->IsVisible() || !Cast<UUserWidget>(Hud.GetWidgetFromName(TEXT("YearCard")))->IsVisible()) { Why = TEXT("no axis to hold"); }
+			auto* Handle = Cast<UEvoHandle>(EvoFormer::Find(Hud, TEXT("AxisHandle")));
+			if (!Sky || !Handle->IsVisible() || !Cast<UUserWidget>(EvoFormer::Find(Hud, TEXT("YearCard")))->IsVisible()) { Why = TEXT("no axis to hold"); }
 			else
 			{
 				const FGeometry& Whole = Hud.GetCachedGeometry();
-				const auto& Lines = Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines();
+				const auto& Lines = Cast<UEvoAimWidget>(EvoFormer::Find(Hud, TEXT("Aim")))->GetLines();
 				// First line: straight up, away from the middle of the planet.
 				const FVector2D Up = (FVector2D(Lines[0].Points[1]) - FVector2D(Lines[0].Points[0])).GetSafeNormal();
 				const FVector2D Middle = FVector2D(Lines[0].Points[0]) - Up * (FVector2D::Distance(FVector2D(Lines[0].Points[0]), FVector2D(Lines[0].Points[1])) / 0.32 * 0.92);
@@ -854,7 +846,7 @@ namespace EvoInterfaceTests
 		else if (Mode == TEXT("lab"))
 		{
 			// A zone placed: its card asks a question, each answer sets the conditions, and the experiment runs with those of the last one.
-			auto* Card = Cast<UEvoLabCardWidget>(Hud.GetWidgetFromName(TEXT("LabCard")));
+			auto* Card = Cast<UEvoLabCardWidget>(EvoFormer::Find(Hud, TEXT("LabCard")));
 			const auto* Zone = Player->GetSelectedPower() ? Player->GetSelectedPower()->FindAction<UEvoAction_ExperimentZone>() : nullptr;
 			const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect(), Place = Card->GetCachedGeometry().GetRenderBoundingRect(), Tray = Hud.GetTray()->GetCachedGeometry().GetRenderBoundingRect();
 			if (!Zone || Player->GetPlacedCell() == INDEX_NONE || !Card->HasAppeared()) { Why = TEXT("no zone placed"); }
@@ -881,7 +873,7 @@ namespace EvoInterfaceTests
 			// At rest every point between the two edges belongs to the planet, veils included; the edges do not. An announcement answers a click for the time it is there.
 			int32 Closed = 0, Points = 0;
 			// The goal, on the left, takes a line or two more with a large text.
-			const FSlateRect Goal = Hud.GetWidgetFromName(TEXT("ObjectivePanel"))->GetCachedGeometry().GetRenderBoundingRect();
+			const FSlateRect Goal = EvoFormer::Find(Hud, TEXT("ObjectivePanel"))->GetCachedGeometry().GetRenderBoundingRect();
 			for (int32 X = 40; X < 1920; X += 40)
 			{
 				for (int32 Y = X < 400 ? 220 : 140; Y < 820; Y += 40)
@@ -957,7 +949,7 @@ namespace EvoInterfaceTests
 				if (Mark.Pill.Min.X < 0. || Mark.Pill.Max.X > Screen.X || Mark.Pill.Min.Y < 0. || Mark.Pill.Max.Y > Mark.Foot.Y) { Why += TEXT("a pill is cut; "); }
 				for (int32 J = 0; J < I; ++J) { if (Marks[J].Pill.Intersect(Mark.Pill)) { Why += FString::Printf(TEXT("the pills of %s and %s overlap; "), *Mark.Number.ToString(), *Marks[J].Number.ToString()); } }
 			}
-			const auto* Edge = Cast<UEvoUserWidget>(Hud.GetWidgetFromName(TEXT("EdgeCard")));
+			const auto* Edge = Cast<UEvoUserWidget>(EvoFormer::Find(Hud, TEXT("EdgeCard")));
 			const int32 Hidden = Edge->HasAppeared() ? FCString::Atoi(*TextOf(FindIn(Hud, TEXT("EdgeCard"), TEXT("CountText"))).Replace(TEXT("\u202F"), TEXT("")).Replace(TEXT("\u00A0"), TEXT("")).Replace(TEXT(","), TEXT(""))) : 0;
 			if (Herds.IsEmpty()) { Why += TEXT("no herd; "); }
 			if (UEvoSimulationSubsystem::Get(Sim)->IsPaused() && Told + Hidden != All) { Why += FString::Printf(TEXT("%d on marks and %d at the edge out of %d; "), Told, Hidden, All); }
@@ -992,7 +984,7 @@ namespace EvoInterfaceTests
 		else if (Mode == TEXT("card"))
 		{
 			// The card of the animal met: whole on the screen, tied to it, never over it, and it says who, what it wants and what it lacks.
-			auto* Card = Cast<UEvoAnimalCardWidget>(Hud.GetWidgetFromName(TEXT("AnimalCard")));
+			auto* Card = Cast<UEvoAnimalCardWidget>(EvoFormer::Find(Hud, TEXT("AnimalCard")));
 			const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect(), Place = Card->GetCachedGeometry().GetRenderBoundingRect(), Tray = Hud.GetFindTray()->GetCachedGeometry().GetRenderBoundingRect(), Line = Hud.GetLine()->GetCachedGeometry().GetRenderBoundingRect();
 			const FEvoCreature* Animal = Sim->FindCreature(Player->GetSelectedCreature());
 			FVector2D Body;
@@ -1018,13 +1010,13 @@ namespace EvoInterfaceTests
 				const float Low = Hud.GetShelf() == EEvoShelf::Species ? Tray.Top : Line.Top;
 				if (Place.Left < Screen.Left || Place.Right > Screen.Right || Place.Top < Screen.Top || Place.Bottom > Low) { Why += FString::Printf(TEXT("the card stands at %.0f %.0f, %.0f x %.0f; "), Place.Left, Place.Top, Place.Right - Place.Left, Place.Bottom - Place.Top); }
 				if (Place.ExtendBy(FMargin(4.f)).ContainsPoint(FVector2f(On))) { Why += TEXT("the card hides the animal; "); }
-				for (const TCHAR* Name : { TEXT("WhoText"), TEXT("PlaceText"), TEXT("WantText"), TEXT("Need0"), TEXT("NeedWord0"), TEXT("Need1"), TEXT("Need2"), TEXT("KinText") }) { if (TextOf(Card->GetWidgetFromName(Name)).IsEmpty()) { Why += FString::Printf(TEXT("%s is empty; "), Name); } }
+				for (const TCHAR* Name : { TEXT("WhoText"), TEXT("PlaceText"), TEXT("WantText"), TEXT("Need0"), TEXT("NeedWord0"), TEXT("Need1"), TEXT("Need2"), TEXT("KinText") }) { if (TextOf(EvoFormer::Find(*Card, Name)).IsEmpty()) { Why += FString::Printf(TEXT("%s is empty; "), Name); } }
 				// Read again now: it may just have grown up.
 				const_cast<UEvoAnimalCardWidget*>(Card)->RefreshNow();
-				if (Card->GetWho().ToString() != EvoNames::Of(Animal->Id).ToString() || TextOf(Card->GetWidgetFromName(TEXT("WhoText"))) != EvoTell::Who(*Sim, *Animal).ToString()) { Why += TEXT("another name; "); }
+				if (Card->GetWho().ToString() != EvoNames::Of(Animal->Id).ToString() || TextOf(EvoFormer::Find(*Card, TEXT("WhoText"))) != EvoTell::Who(*Sim, *Animal).ToString()) { Why += TEXT("another name; "); }
 				// A ring closed around its feet, and a line that reaches the card.
 				bool bRing = false, bThread = false;
-				for (const FEvoAimLine& One : Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines())
+				for (const FEvoAimLine& One : Cast<UEvoAimWidget>(EvoFormer::Find(Hud, TEXT("Aim")))->GetLines())
 				{
 					bRing |= One.Points.Num() == 57 && One.Points[0].Equals(One.Points.Last(), 0.5f);
 					const float End = One.Points.IsEmpty() ? 0.f : float(Hud.GetCachedGeometry().LocalToAbsolute(FVector2D(One.Points.Last())).X);
@@ -1032,19 +1024,19 @@ namespace EvoInterfaceTests
 				}
 				if (!bRing) { Why += TEXT("no ring at its feet; "); }
 				if (!bThread) { Why += TEXT("no thread to the card; "); }
-				UE_LOG(LogEvolution, Display, TEXT("  interface card: \"%s\" / \"%s\" / \"%s\" / \"%s\""), *TextOf(Card->GetWidgetFromName(TEXT("WhoText"))), *TextOf(Card->GetWidgetFromName(TEXT("PlaceText"))), *TextOf(Card->GetWidgetFromName(TEXT("WantText"))), *TextOf(Card->GetWidgetFromName(TEXT("KinText"))));
+				UE_LOG(LogEvolution, Display, TEXT("  interface card: \"%s\" / \"%s\" / \"%s\" / \"%s\""), *TextOf(EvoFormer::Find(*Card, TEXT("WhoText"))), *TextOf(EvoFormer::Find(*Card, TEXT("PlaceText"))), *TextOf(EvoFormer::Find(*Card, TEXT("WantText"))), *TextOf(EvoFormer::Find(*Card, TEXT("KinText"))));
 			}
 		}
 		else if (Mode == TEXT("edge"))
 		{
 			// It has walked out of the frame, on this side of the planet: its card waits at the edge, whole, with a thread that leads out of the screen.
-			const auto* Card = Cast<UEvoAnimalCardWidget>(Hud.GetWidgetFromName(TEXT("AnimalCard")));
+			const auto* Card = Cast<UEvoAnimalCardWidget>(EvoFormer::Find(Hud, TEXT("AnimalCard")));
 			const FVector2D Screen = Hud.GetCachedGeometry().GetLocalSize();
 			const FSlateRect Whole = Hud.GetCachedGeometry().GetRenderBoundingRect(), Place = Card->GetCachedGeometry().GetRenderBoundingRect();
 			FVector2D Body = FVector2D::ZeroVector;
 			float Reach = 0.f;
 			const bool bFront = Hud.LocateAnimal(FEvoProjector(*Player, Hud.GetCachedGeometry()), Player->GetSelectedCreature(), Body, Reach);
-			const TArray<FEvoAimLine>& Lines = Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines();
+			const TArray<FEvoAimLine>& Lines = Cast<UEvoAimWidget>(EvoFormer::Find(Hud, TEXT("Aim")))->GetLines();
 			const FEvoAimLine* Thread = Lines.FindByPredicate([](const FEvoAimLine& One) { return One.Points.Num() == 3; });
 			if (!bFront || (Body.X > 0. && Body.X < Screen.X && Body.Y > 0. && Body.Y < Screen.Y - 124.)) { Why = TEXT("the animal is not out of the frame"); }
 			else if (!Card->HasAppeared()) { Why = TEXT("the card is closed"); }
@@ -1054,8 +1046,8 @@ namespace EvoInterfaceTests
 		else if (Mode == TEXT("nocard"))
 		{
 			// Closed, nothing left of it over the world. After a death (second argument): the game says why.
-			const auto* Card = Cast<UEvoAnimalCardWidget>(Hud.GetWidgetFromName(TEXT("AnimalCard")));
-			const int32 Lines = Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines().Num();
+			const auto* Card = Cast<UEvoAnimalCardWidget>(EvoFormer::Find(Hud, TEXT("AnimalCard")));
+			const int32 Lines = Cast<UEvoAimWidget>(EvoFormer::Find(Hud, TEXT("Aim")))->GetLines().Num();
 			if (Card->IsVisible() || Player->GetSelectedCreature() != INDEX_NONE || Player->GetFollowedCreature() != INDEX_NONE) { Why = TEXT("the card is still there"); }
 			else if (Lines > 0) { Why = FString::Printf(TEXT("%d lines are left"), Lines); }
 			if (Args.IsValidIndex(1) && Args[1] == TEXT("dead"))
@@ -1070,7 +1062,7 @@ namespace EvoInterfaceTests
 			// Every map in turn: its legend gives its name, its sentence, and either its scale with two bounds or its kinds; those the animals stand or not
 			// place the species on the scale. The large card with the tray, the small one without (second argument: small).
 			const bool bSmall = Args.IsValidIndex(1) && Args[1] == TEXT("small");
-			auto* Card = Cast<UEvoLensLegendWidget>(Hud.GetWidgetFromName(bSmall ? TEXT("LensKey") : TEXT("Legend")));
+			auto* Card = Cast<UEvoLensLegendWidget>(EvoFormer::Find(Hud, bSmall ? TEXT("LensKey") : TEXT("Legend")));
 			const TArray<FEvoHeatmapLayer> Maps = Sim->GetHeatmapLayers();
 			const int32 Original = Player->GetHeatmap();
 			int32 Scales = 0, ByKind = 0, Placed = 0;
@@ -1079,17 +1071,17 @@ namespace EvoInterfaceTests
 				Player->SetHeatmap(I);
 				Card->RefreshNow();
 				const FString Id = Maps[I].Id.ToString();
-				if (TextOf(Card->GetWidgetFromName(TEXT("NameText"))).IsEmpty() || (!bSmall && TextOf(Card->GetWidgetFromName(TEXT("NoteText"))).IsEmpty())) { Why += Id + TEXT(" has no name or no sentence; "); }
-				if (Card->GetWidgetFromName(TEXT("ScalePart"))->GetVisibility() != ESlateVisibility::Collapsed)
+				if (TextOf(EvoFormer::Find(*Card, TEXT("NameText"))).IsEmpty() || (!bSmall && TextOf(EvoFormer::Find(*Card, TEXT("NoteText"))).IsEmpty())) { Why += Id + TEXT(" has no name or no sentence; "); }
+				if (EvoFormer::Find(*Card, TEXT("ScalePart"))->GetVisibility() != ESlateVisibility::Collapsed)
 				{
 					++Scales;
-					const FString Low = TextOf(Card->GetWidgetFromName(TEXT("LowText"))), High = TextOf(Card->GetWidgetFromName(TEXT("HighText")));
+					const FString Low = TextOf(EvoFormer::Find(*Card, TEXT("LowText"))), High = TextOf(EvoFormer::Find(*Card, TEXT("HighText")));
 					if (Low.IsEmpty() || High.IsEmpty() || Low == High) { Why += FString::Printf(TEXT("%s goes from \"%s\" to \"%s\"; "), *Id, *Low, *High); }
 				}
 				else
 				{
 					++ByKind;
-					if (Card->GetWidgetFromName(TEXT("Kind0"))->GetVisibility() == ESlateVisibility::Collapsed || Card->GetWidgetFromName(TEXT("Kind1"))->GetVisibility() == ESlateVisibility::Collapsed) { Why += Id + TEXT(" tells no kind; "); }
+					if (EvoFormer::Find(*Card, TEXT("Kind0"))->GetVisibility() == ESlateVisibility::Collapsed || EvoFormer::Find(*Card, TEXT("Kind1"))->GetVisibility() == ESlateVisibility::Collapsed) { Why += Id + TEXT(" tells no kind; "); }
 				}
 				if (Card->GetRows() > 0) { ++Placed; }
 				if (!bSmall && Maps[I].Source == EEvoHeatmapSource::Factor && Card->GetRows() != FMath::Min(5, Hud.GetLine()->GetSpecies()->GetShown().Num())) { Why += FString::Printf(TEXT("%s places %d species; "), *Id, Card->GetRows()); }
@@ -1107,7 +1099,7 @@ namespace EvoInterfaceTests
 			// The place under the mouse: a card tied to it, whole, beside it, that never stops a click; a sentence first, three gauges with their word.
 			const UEvoPlaceCardWidget* Card = Hud.GetPlaceCard();
 			const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect(), Place = Card->GetCachedGeometry().GetRenderBoundingRect(), Line = Hud.GetLine()->GetCachedGeometry().GetRenderBoundingRect();
-			auto Said = [Card](const TCHAR* Name) { return TextOf(const_cast<UEvoPlaceCardWidget*>(Card)->GetWidgetFromName(Name)); };
+			auto Said = [Card](const TCHAR* Name) { return TextOf(EvoFormer::Find(*Card, Name)); };
 			if (!Card->HasAppeared() || Card->GetRenderOpacity() < 0.9f || Card->GetCell() != Player->GetHoveredCell()) { Why = TEXT("no reading of this place"); }
 			else
 			{
@@ -1115,7 +1107,7 @@ namespace EvoInterfaceTests
 				if (Hud.BlocksPlanetAt(FVector2D((Place.Left + Place.Right) * 0.5, (Place.Top + Place.Bottom) * 0.5))) { Why += TEXT("the card stops the clicks; "); }
 				for (const TCHAR* Name : { TEXT("TitleText"), TEXT("WhereText"), TEXT("GaugeValue0"), TEXT("GaugeWord0"), TEXT("GaugeValue1"), TEXT("GaugeWord1"), TEXT("GaugeValue2"), TEXT("GaugeWord2") }) { if (Said(Name).IsEmpty()) { Why += FString::Printf(TEXT("%s is empty; "), Name); } }
 				bool bCircle = false;
-				for (const FEvoAimLine& One : Cast<UEvoAimWidget>(Hud.GetWidgetFromName(TEXT("Aim")))->GetLines())
+				for (const FEvoAimLine& One : Cast<UEvoAimWidget>(EvoFormer::Find(Hud, TEXT("Aim")))->GetLines())
 				{
 					bCircle |= One.Points.Num() == 41;
 					for (const FVector2f& Point : One.Points) { if (One.Points.Num() == 41 && Place.ContainsPoint(FVector2f(Hud.GetCachedGeometry().LocalToAbsolute(FVector2D(Point))))) { Why += TEXT("the card hides the place; "); break; } }
@@ -1310,7 +1302,7 @@ namespace EvoInterfaceTests
 			{
 				if (Path.Num() == 1) { At = FindOnScreen(World, Step); break; }
 				const auto* Inside = Cast<UUserWidget>(At);
-				At = Inside && Inside->IsVisible() ? Inside->GetWidgetFromName(*Step) : nullptr;
+				At = Inside && Inside->IsVisible() ? EvoFormer::Find(*Inside, Step) : nullptr;
 			}
 			auto* Button = Cast<UButton>(At);
 			if (Button && Button->GetIsEnabled()) { Button->OnClicked.Broadcast(); }
@@ -1329,9 +1321,9 @@ namespace EvoInterfaceTests
 			if (Shelf == EEvoShelf::Species)
 			{
 				const UEvoSpeciesCellWidget* Cell = Line->GetSpecies()->GetCell(Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 0);
-				Button = Cell ? Cast<UButton>(Cell->GetWidgetFromName(TEXT("Button"))) : nullptr;
+				Button = Cell ? Cast<UButton>(EvoFormer::Find(*Cell, TEXT("Button"))) : nullptr;
 			}
-			for (const UEvoShelfButtonWidget* One : Line->GetButtons()) { if (One->Shelf == Shelf) { Button = Cast<UButton>(One->GetWidgetFromName(TEXT("Button"))); } }
+			for (const UEvoShelfButtonWidget* One : Line->GetButtons()) { if (One->Shelf == Shelf) { Button = Cast<UButton>(EvoFormer::Find(*One, TEXT("Button"))); } }
 			if (Button) { Button->OnClicked.Broadcast(); }
 			else { UE_LOG(LogEvolution, Error, TEXT("evo.Shelf: no button %s"), *Args[0]); }
 		}));
@@ -1428,30 +1420,6 @@ namespace EvoInterfaceTests
 		{
 			auto* Player = PlayerOf(World);
 			if (Player && Player->GetHUDWidget() && !Args.IsEmpty()) { Player->GetHUDWidget()->GetBook()->RunAction(*Args[0], Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : INDEX_NONE); }
-		}));
-
-	/** Pieces of the interface side by side with their board, every sign, or panes over the world. */
-	static FAutoConsoleCommandWithWorldAndArgs ComponentsCommand(TEXT("evo.Components"), TEXT("evo.Components board|signs|portraits|animal|bodies|forms|planet|place|panes|none|close [noblur]: page of the common pieces of the interface (WBP_Components); place: over the game without its HUD; none: no interface at all"),
-		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
-		{
-			static TWeakObjectPtr<UUserWidget> Shown;
-			if (Shown.IsValid()) { Shown->RemoveFromParent(); }
-			auto* Player = PlayerOf(World);
-			UClass* Class = LoadObject<UClass>(nullptr, TEXT("/Game/UI/Widgets/WBP_Components.WBP_Components_C"));
-			if (Player && Player->GetHUDWidget()) { Player->GetHUDWidget()->SetVisibility(!Args.IsEmpty() && (Args[0] == TEXT("place") || Args[0] == TEXT("none") || Args[0] == TEXT("animal")) ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible); }
-			if (!Player || !Class || Args.IsEmpty() || Args[0] == TEXT("close")) { return; }
-			Shown = CreateWidget<UUserWidget>(Player, Class);
-			for (const TPair<FString, FName>& Page : { TPair<FString, FName>(TEXT("board"), TEXT("Board")), TPair<FString, FName>(TEXT("signs"), TEXT("Signs")), TPair<FString, FName>(TEXT("panes"), TEXT("Panes")),
-				TPair<FString, FName>(TEXT("portraits"), TEXT("Portraits")), TPair<FString, FName>(TEXT("place"), TEXT("Place")),
-				TPair<FString, FName>(TEXT("animal"), TEXT("Animal")), TPair<FString, FName>(TEXT("bodies"), TEXT("Bodies")), TPair<FString, FName>(TEXT("forms"), TEXT("Forms")), TPair<FString, FName>(TEXT("planet"), TEXT("Maker")) })
-			{
-				if (UWidget* Part = Shown->GetWidgetFromName(Page.Value)) { Part->SetVisibility(Page.Key == Args[0] ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed); }
-			}
-			if (Args.Contains(TEXT("noblur")))
-			{
-				Shown->WidgetTree->ForEachWidget([](UWidget* Widget) { if (Widget->IsA<UBackgroundBlur>()) { Widget->SetVisibility(ESlateVisibility::Collapsed); } });
-			}
-			Shown->AddToViewport(50);
 		}));
 
 	/** Many species at once, far apart in colour and in shape: what the portraits, the marks and the list of species must cope with. */

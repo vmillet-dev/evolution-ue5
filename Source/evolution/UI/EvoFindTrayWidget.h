@@ -72,6 +72,10 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> YoungButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> HuntersButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> RandomButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> HungrySign;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> YoungSign;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> HuntersSign;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> RandomSign;
 
 private:
 	TConstArrayView<FEvoHerd> GetHerds() const;

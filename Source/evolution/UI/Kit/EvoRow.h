@@ -9,6 +9,7 @@
 #include "EvoRow.generated.h"
 
 class UBorder;
+class UButton;
 class UImage;
 class UPanelWidget;
 class USizeBox;
@@ -17,6 +18,7 @@ class UTexture2D;
 class UEvoFigure;
 class UEvoGlobeDisc;
 class UEvoIdButton;
+class UEvoPane;
 class UEvoPortraitDisc;
 class UEvoTrack;
 class UEvoText;

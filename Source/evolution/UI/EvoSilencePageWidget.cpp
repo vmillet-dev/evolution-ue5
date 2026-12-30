@@ -1,6 +1,7 @@
 // Evolution — nothing lives any more.
 
 #include "UI/EvoSilencePageWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoPlanetsPageWidget.h"
@@ -26,9 +27,16 @@
 
 #define LOCTEXT_NAMESPACE "EvoEnd"
 
+void UEvoSilencePageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(RootCanvas, 3, StepRows);
+	EvoRows::Collect(DoorPart, 3, DoorRows);
+}
+
 void UEvoSilencePageWidget::NativeConstruct()
 {
-	for (int32 I = 0; I < MaxDoors; ++I) { if (UEvoIdButton* Door = Named<UEvoIdButton>(TEXT("Door"), I)) { Door->Id = I; Door->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleDoor); } }
+	for (int32 I = 0; I < MaxDoors; ++I) { if (UEvoIdButton* Door = DoorRows[I]->Button) { Door->Id = I; Door->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleDoor); } }
 	Super::NativeConstruct();
 }
 
@@ -129,10 +137,10 @@ void UEvoSilencePageWidget::Refresh()
 	for (int32 I = 0; I < MaxSteps && I < Steps.Num(); ++I)
 	{
 		const FEvoFallStep& Step = Steps[I];
-		SetText(Named<UTextBlock>(TEXT("StepTitle"), I), Step.Title);
-		SetText(Named<UTextBlock>(TEXT("StepLine"), I), Step.Line);
-		UImage* Sign = Named<UImage>(TEXT("StepSign"), I);
-		UEvoPortraitDisc* Portrait = Named<UEvoPortraitDisc>(TEXT("StepPortrait"), I);
+		SetText(StepRows[I]->TitleText, Step.Title);
+		SetText(StepRows[I]->LineText, Step.Line);
+		UImage* Sign = StepRows[I]->Sign;
+		UEvoPortraitDisc* Portrait = StepRows[I]->Portrait;
 		const bool bPortrait = !Step.Sign && Step.SpeciesId != INDEX_NONE;
 		SetShown(Sign, !bPortrait);
 		SetShown(Portrait, bPortrait);
@@ -144,7 +152,7 @@ void UEvoSilencePageWidget::Refresh()
 	const FEvoMomentCard* Before = Here ? Here->Moments.FindByPredicate([this](const FEvoMomentCard& Card) { return Card.Number == Moment; }) : nullptr;
 	for (int32 I = 0; I < MaxDoors; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("DoorSize"), I), Doors.IsValidIndex(I));
+		SetShown(DoorRows[I], Doors.IsValidIndex(I));
 		if (!Doors.IsValidIndex(I)) { continue; }
 		FText Title, Line;
 		FName Sign;
@@ -166,9 +174,9 @@ void UEvoSilencePageWidget::Refresh()
 			Sign = TEXT("Globe");
 			break;
 		}
-		SetText(Named<UTextBlock>(TEXT("DoorTitle"), I), Title);
-		SetText(Named<UTextBlock>(TEXT("DoorLine"), I), Line);
-		if (UImage* Picture = Named<UImage>(TEXT("DoorSign"), I)) { Picture->SetBrushFromTexture(Style.FindSign(Sign)); Picture->SetDesiredSizeOverride(FVector2D(44.)); }
+		SetText(DoorRows[I]->TitleText, Title);
+		SetText(DoorRows[I]->LineText, Line);
+		if (UImage* Picture = DoorRows[I]->Sign) { Picture->SetBrushFromTexture(Style.FindSign(Sign)); Picture->SetDesiredSizeOverride(FVector2D(44.)); }
 	}
 	SetShown(RefusalText, !RefusalText->GetText().IsEmpty());
 }
@@ -186,14 +194,12 @@ void UEvoSilencePageWidget::NativeTick(const FGeometry& Geometry, float InDeltaT
 	// One image after the other, then the doors: nobody waits more than three seconds.
 	TitleText->SetRenderOpacity(GetShown(0.2f, 0.9f));
 	FarewellText->SetRenderOpacity(GetShown(0.7f, 0.8f));
-	for (int32 I = 0; I < MaxSteps; ++I) { if (UWidget* Step = Named<UWidget>(TEXT("Step"), I)) { Step->SetRenderOpacity(GetShown(1.1f + 0.5f * I, 0.5f)); } }
+	for (int32 I = 0; I < MaxSteps; ++I) { if (UWidget* Step = StepRows[I]) { Step->SetRenderOpacity(GetShown(1.1f + 0.5f * I, 0.5f)); } }
 	const float Room = float(Geometry.GetLocalSize().X) - 220.f - 40.f * (MaxDoors - 1);
 	for (int32 I = 0; I < MaxDoors; ++I)
 	{
-		USizeBox* Door = Named<USizeBox>(TEXT("DoorSize"), I);
-		if (!Door) { continue; }
-		Door->SetWidthOverride(FMath::Clamp(Room / MaxDoors, 300.f, 540.f));
-		Door->SetRenderOpacity(GetShown(2.3f + 0.15f * I, 0.5f));
+		DoorRows[I]->Room->SetWidthOverride(FMath::Clamp(Room / MaxDoors, 300.f, 540.f));
+		DoorRows[I]->SetRenderOpacity(GetShown(2.3f + 0.15f * I, 0.5f));
 	}
 }
 
@@ -204,7 +210,7 @@ int32 UEvoSilencePageWidget::NativePaint(const FPaintArgs& Args, const FGeometry
 	// A dotted way from one image to the next.
 	for (int32 I = 0; I + 1 < MaxSteps; ++I)
 	{
-		const UWidget *From = Named<UWidget>(TEXT("StepDisc"), I), *To = Named<UWidget>(TEXT("StepDisc"), I + 1);
+		const UWidget *From = StepRows[I]->Disc, *To = StepRows[I + 1]->Disc;
 		if (!From || !To) { continue; }
 		const FGeometry &A = From->GetCachedGeometry(), &B = To->GetCachedGeometry();
 		const FVector2D Start = Geometry.AbsoluteToLocal(A.LocalToAbsolute(FVector2D(A.GetLocalSize().X, 0.5 * A.GetLocalSize().Y))), End = Geometry.AbsoluteToLocal(B.LocalToAbsolute(FVector2D(0., 0.5 * B.GetLocalSize().Y)));

@@ -106,7 +106,10 @@ enum class EEvoButtonLook : uint8
 	/** A card laid on the page. */
 	Card,
 	/** Nothing at all: what it holds shows the mouse by itself. */
-	Bare
+	Bare,
+	/** The cap of a key the player can change, then the same while it waits for another key. */
+	Cap,
+	Waiting
 };
 
 /** How the animals are photographed for the interface (UEvoPortraitSubsystem). Read when a picture is taken. */

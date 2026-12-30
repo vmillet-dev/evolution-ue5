@@ -105,6 +105,12 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> FreeButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> WideButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> SquareButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> FreeText;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> WideText;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SquareText;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> FreeMark;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> WideMark;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> SquareMark;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ShootButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LightText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoTrack> LightTrack;

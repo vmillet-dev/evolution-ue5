@@ -1,6 +1,7 @@
 // Evolution — the tray that finds animals.
 
 #include "UI/EvoFindTrayWidget.h"
+#include "UI/Kit/EvoStyled.h"
 #include "UI/EvoKeys.h"
 #include "Core/EvoOptions.h"
 #include "UI/EvoCensusSubsystem.h"
@@ -132,14 +133,11 @@ void UEvoFindTrayWidget::Refresh()
 	SetText(NameText, Herds.Num() > 1 ? FText::Format(LOCTEXT("FindHerd", "{0}, {1} of {2}"), Shown->Name, Herd + 1, Herds.Num()) : Shown->Name);
 	SetText(PlaceText, Herds.IsValidIndex(Herd) ? FText::Format(LOCTEXT("FindPlace", "{0}, {1}"), FText::AsNumber(Herds[Herd].Count), EvoTell::Small(EvoTell::Place(*Simulation, Herds[Herd].Cell))) : LOCTEXT("SpeciesGone", "None is left"));
 	SetText(StateText, Reading ? EvoTell::Capital(EvoSpeciesTell::State(*Simulation, *Reading)) : FText::GetEmpty());
-	StateText->SetColorAndOpacity(FSlateColor(Reading && Reading->bDanger ? Style.Ember : Style.Quiet));
+	EvoKit::SetTone(StateText, Reading && Reading->bDanger ? EEvoTone::Ember : EEvoTone::Quiet);
 	for (UButton* Step : { PreviousButton.Get(), NextButton.Get() }) { Step->SetVisibility(Herds.Num() > 1 ? ESlateVisibility::Visible : ESlateVisibility::Hidden); }
 	GoButton->SetIsEnabled(!Herds.IsEmpty());
 	// With a large text the pictograms of the searches give their room to the words.
-	for (const TCHAR* Name : { TEXT("HungrySign"), TEXT("YoungSign"), TEXT("HuntersSign"), TEXT("RandomSign") })
-	{
-		if (UWidget* Sign = GetWidgetFromName(Name)) { Sign->SetVisibility(UEvoOptions::Values().bLargeText ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible); }
-	}
+	for (UWidget* Sign : { HungrySign.Get(), YoungSign.Get(), HuntersSign.Get(), RandomSign.Get() }) { Sign->SetVisibility(UEvoOptions::Values().bLargeText ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible); }
 	UButton* const Buttons[] = { HungryButton, YoungButton, HuntersButton, RandomButton };
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Buttons); ++I)
 	{

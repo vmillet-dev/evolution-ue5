@@ -1,4 +1,4 @@
-// Evolution — editor module: content builder (meshes, textures, materials, data, Blueprints, widgets, maps).
+// Evolution — editor module: models of the flora, pieces of the creatures made in Blender, pictograms, validation of the charters.
 
 using System.IO;
 using UnrealBuildTool;
@@ -14,24 +14,11 @@ public class evolutionEditor : ModuleRules
 			"Core",
 			"CoreUObject",
 			"Engine",
-			"InputCore",
 			"UnrealEd",
-			"AssetTools",
 			"AssetRegistry",
-			"MaterialEditor",
 			"MeshDescription",
 			"StaticMeshDescription",
-			"ImageCore",
-			"UMG",
-			"UMGEditor",
-			"Slate",
-			"SlateCore",
-			"Kismet",
-			"KismetCompiler",
-			"BlueprintGraph",
-			"EnhancedInput",
-			"DeveloperSettings",
-			"ProceduralMeshComponent",
+			"DataValidation",
 			// Geometry Processing (engine): marching cubes, simplification and ray casts of the flora generator.
 			"GeometryCore",
 			"DynamicMesh",

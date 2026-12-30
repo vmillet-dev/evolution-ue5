@@ -7,9 +7,16 @@
 #include "UI/EvoSpeciesTell.h"
 #include "EvoSpeciesPageWidget.generated.h"
 
-class UEditableTextBox;
+class UEvoChangeRow;
+class UEvoFactRow;
 class UEvoFigure;
+class UEvoGaugeRow;
+class UEvoPortraitRow;
+class UEvoWeightRow;
+class UEditableTextBox;
+class UPanelWidget;
 class UTextBlock;
+class USizeBox;
 
 /**
  * The species in large on the left with its name, which the player can change; on the right its number along time with the strong moments planted on
@@ -35,6 +42,7 @@ public:
 	const TArray<int32>& GetHeroes() const { return Heroes; }
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
@@ -50,6 +58,10 @@ protected:
 	UFUNCTION() void HandleHero(int32 CreatureId);
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoFigure> Figure;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<USizeBox> LeftColumn;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<USizeBox> OrderColumn;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<USizeBox> NameFrame;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> HeroPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> NameRow;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> RenameButton;
@@ -65,7 +77,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> DeltaText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoTimeline> History;
 
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> WordPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> WordPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> WeightNone;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> MealNone;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ChangeNone;
@@ -107,4 +119,13 @@ private:
 	/** The name is being typed. */
 	bool bNaming = false;
 	TArray<int32> Heroes;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoWeightRow>> WeightRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoGaugeRow>> MealRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoChangeRow>> ChangeRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> FactPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFactRow>> FactRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> HeroList;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPortraitRow>> HeroRows;
 };

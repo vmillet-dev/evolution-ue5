@@ -7,7 +7,9 @@
 #include "UI/EvoUserWidget.h"
 #include "EvoYearCardWidget.generated.h"
 
+class UEvoBandRow;
 class SEvoYearBand;
+class UPanelWidget;
 class UTextBlock;
 
 /** Twelve months side by side: the year prepared, and above it, thinner, the year as it is now. */
@@ -44,13 +46,15 @@ public:
 	static float GetGrowth(const class UEvoSimulation& Simulation, int32 Month, float Side, float Tilt);
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 
-	static constexpr int32 Bands = 3;
-	/** "Band0" to "Band2" from the poles to the equator, with "BandLife0"... and "BandRange0"... */
-	UPROPERTY(Transient) TObjectPtr<UEvoYearBand> Years[Bands];
-	UPROPERTY(Transient) TObjectPtr<UTextBlock> Life[Bands];
-	UPROPERTY(Transient) TObjectPtr<UTextBlock> Range[Bands];
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> PossibleText;
+
+private:
+	/** From the poles to the equator. */
+	static constexpr int32 Bands = 3;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> BandPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoBandRow>> BandRows;
 };

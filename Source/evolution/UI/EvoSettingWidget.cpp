@@ -1,6 +1,7 @@
 // Evolution — one setting of a tool.
 
 #include "UI/EvoSettingWidget.h"
+#include "UI/Kit/EvoStyled.h"
 #include "UI/EvoPickWidget.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
@@ -53,7 +54,7 @@ void UEvoSettingWidget::Show(int32 InIndex, const FEvoToolSetting& InSetting, fl
 	const float Range = FMath::Max(Setting.Max - Setting.Min, KINDA_SMALL_NUMBER);
 	SetText(NameText, Setting.Name);
 	SetText(ReadingText, Setting.Reading);
-	NameText->SetColorAndOpacity(FSlateColor(Setting.bOff ? Style.Quiet : Style.Ivory));
+	EvoKit::SetTone(NameText, Setting.bOff ? EEvoTone::Quiet : EEvoTone::Ivory);
 	NameButton->SetVisibility(Setting.bOptional ? ESlateVisibility::Visible : ESlateVisibility::HitTestInvisible);
 	Track->SetScale(Style.GetScale(Setting.Scale));
 	Track->SetOrigin(Setting.Neutral > Setting.Min ? (Setting.Neutral - Setting.Min) / Range : 0.f);

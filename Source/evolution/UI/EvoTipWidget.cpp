@@ -1,7 +1,14 @@
 // Evolution — card of explanation.
 
 #include "UI/EvoTipWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "Components/TextBlock.h"
+
+void UEvoTipWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(KeyPart, 2, KeyRows);
+}
 
 void UEvoTipWidget::NativeConstruct()
 {
@@ -23,8 +30,9 @@ void UEvoTipWidget::Explain(const FEvoTip& Tip)
 	Say(ShortText, Tip.Title, !bLong);
 	Say(BodyText, Tip.Body, true);
 	Say(NoteText, Tip.Note, true);
-	Say(KeyText0, Tip.Keys.IsValidIndex(0) ? Tip.Keys[0] : FText::GetEmpty(), true);
-	Say(KeyText1, Tip.Keys.IsValidIndex(1) ? Tip.Keys[1] : FText::GetEmpty(), true);
-	KeyCap0->SetVisibility(Tip.Keys.IsValidIndex(0) ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	KeyCap1->SetVisibility(Tip.Keys.IsValidIndex(1) ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	for (int32 I = 0; I < KeyRows.Num(); ++I)
+	{
+		SetShown(KeyRows[I], Tip.Keys.IsValidIndex(I));
+		if (Tip.Keys.IsValidIndex(I)) { SetText(KeyRows[I]->Text, Tip.Keys[I]); }
+	}
 }

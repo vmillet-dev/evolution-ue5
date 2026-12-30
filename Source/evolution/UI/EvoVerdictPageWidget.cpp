@@ -1,6 +1,8 @@
 // Evolution — the end of a challenge.
 
 #include "UI/EvoVerdictPageWidget.h"
+#include "UI/Kit/EvoRows.h"
+#include "UI/Kit/EvoPane.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoTrack.h"
@@ -21,12 +23,22 @@
 
 #define LOCTEXT_NAMESPACE "EvoEnd"
 
+void UEvoVerdictPageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(PointPart, 4, PointRows);
+}
+
 void UEvoVerdictPageWidget::NativeConstruct()
 {
 	MainButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleMain);
 	OtherButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleOther);
 	FreeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::GoOn);
-	for (int32 I = 0; I < MaxPoints; ++I) { if (UEvoIdButton* Press = Named<UEvoIdButton>(TEXT("Point"), I)) { Press->Id = I; Press->OnPicked.AddUniqueDynamic(this, &ThisClass::HandlePoint); } }
+	for (int32 I = 0; I < MaxPoints; ++I)
+	{
+		PointRows[I]->Button->Id = I;
+		PointRows[I]->Button->OnPicked.AddUniqueDynamic(this, &ThisClass::HandlePoint);
+	}
 	Super::NativeConstruct();
 }
 
@@ -113,11 +125,10 @@ void UEvoVerdictPageWidget::HandleOther()
 void UEvoVerdictPageWidget::Refresh()
 {
 	if (!IsOpen() || !Verdict.bValid) { return; }
-	const UEvoUIStyle& Style = UEvoUIStyle::Get();
-	const FLinearColor Tone = Verdict.bWon ? Style.Glacier : Style.Ember;
+	const EEvoTone Tone = Verdict.bWon ? EEvoTone::Glacier : EEvoTone::Ember;
 	SetShown(Dusk, !Verdict.bWon);
 	SetText(KickerText, Verdict.Kicker);
-	KickerText->SetColorAndOpacity(FSlateColor(Tone));
+	EvoKit::SetTone(KickerText, Tone);
 	SetText(TitleText, Verdict.Title);
 	SetShown(WonPart, Verdict.bWon);
 	SetShown(LostPart, !Verdict.bWon);
@@ -140,17 +151,21 @@ void UEvoVerdictPageWidget::Refresh()
 	for (int32 I = 0; I < MaxPoints; ++I)
 	{
 		const bool bThere = Verdict.Points.IsValidIndex(I);
-		SetShown(Named<UWidget>(TEXT("PointPart"), I), bThere);
+		SetShown(PointRows[I], bThere);
 		if (!bThere) { continue; }
 		const FEvoVerdictPoint& Point = Verdict.Points[I];
 		const bool bTurn = Point.Kind == FEvoVerdictPoint::EKind::Turning;
-		const FLinearColor Ink = bTurn ? Tone : Style.Ivory;
-		if (UImage* Sign = Named<UImage>(TEXT("PointSign"), I)) { Sign->SetBrushFromTexture(Point.Sign); Sign->SetDesiredSizeOverride(FVector2D(25.)); Sign->SetColorAndOpacity(Ink); }
-		if (UBorder* Disc = Named<UBorder>(TEXT("PointDisc"), I)) { Disc->SetBrush(UEvoUIStyle::MakeBox(Style.Night.CopyWithNewOpacity(1.f), 25.f, Ink, 1.5f)); }
-		if (UTextBlock* Title = Named<UTextBlock>(TEXT("PointTitle"), I)) { SetText(Title, Point.Title); Title->SetColorAndOpacity(FSlateColor(Ink)); }
-		SetText(Named<UTextBlock>(TEXT("PointLine"), I), Point.Line);
+		const EEvoTone Ink = bTurn ? Tone : EEvoTone::Ivory;
+		const UEvoStepRow& Row = *PointRows[I];
+		Row.Sign->SetBrushFromTexture(Point.Sign);
+		Row.Sign->SetDesiredSizeOverride(FVector2D(25.));
+		EvoKit::SetTone(Row.Sign, Ink);
+		if (UEvoPane* Disc = Cast<UEvoPane>(Row.Disc)) { Disc->SetShape(FEvoShape(EEvoTone::Night, 1.f, 25.f, Ink, 1.f, 1.5f)); }
+		SetText(Row.TitleText, Point.Title);
+		EvoKit::SetTone(Row.TitleText, Ink);
+		SetText(Row.LineText, Point.Line);
 		// Only the turning point answers.
-		if (UEvoIdButton* Press = Named<UEvoIdButton>(TEXT("Point"), I)) { Press->SetVisibility(bTurn ? ESlateVisibility::Visible : ESlateVisibility::HitTestInvisible); }
+		Row.Button->SetVisibility(bTurn ? ESlateVisibility::Visible : ESlateVisibility::HitTestInvisible);
 	}
 }
 
@@ -173,7 +188,7 @@ int32 UEvoVerdictPageWidget::NativePaint(const FPaintArgs& Args, const FGeometry
 	// The way from one moment to the next.
 	for (int32 I = 0; IsOpen() && I + 1 < Verdict.Points.Num() && I + 1 < MaxPoints; ++I)
 	{
-		const UWidget *From = Named<UWidget>(TEXT("PointDisc"), I), *To = Named<UWidget>(TEXT("PointDisc"), I + 1);
+		const UWidget *From = PointRows[I]->Disc, *To = PointRows[I + 1]->Disc;
 		if (!From || !To) { continue; }
 		const FGeometry &A = From->GetCachedGeometry(), &B = To->GetCachedGeometry();
 		const FVector2D Start = Geometry.AbsoluteToLocal(A.LocalToAbsolute(FVector2D(A.GetLocalSize().X, 0.5 * A.GetLocalSize().Y))), End = Geometry.AbsoluteToLocal(B.LocalToAbsolute(FVector2D(0., 0.5 * B.GetLocalSize().Y)));

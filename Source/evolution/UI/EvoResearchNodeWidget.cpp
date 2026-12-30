@@ -1,6 +1,7 @@
 // Evolution — a node of the research tree.
 
 #include "UI/EvoResearchNodeWidget.h"
+#include "UI/Kit/EvoStyled.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoUIStyle.h"
 #include "Components/Image.h"
@@ -56,9 +57,10 @@ void UEvoResearchNodeWidget::SetLook(EEvoNodeState InState, bool bInChosen, int3
 		Halo->SetDesiredSizeOverride(FVector2D(86.f));
 		Portrait->SetChosen(bChosen);
 	}
-	SignImage->SetColorAndOpacity(bHorizon ? (bOpen ? S.Ivory : UEvoUIStyle::WithAlpha(S.Quiet, 0.75f)) : bOpen ? S.Night.CopyWithNewOpacity(1.f) : State == EEvoNodeState::Possible || bChosen ? S.Ivory : UEvoUIStyle::WithAlpha(S.Quiet, 0.75f));
+	const EEvoTone Ink = bOpen ? (bHorizon ? EEvoTone::Ivory : EEvoTone::Night) : !bHorizon && (State == EEvoNodeState::Possible || bChosen) ? EEvoTone::Ivory : EEvoTone::Quiet;
+	EvoKit::SetTone(SignImage, Ink, Ink == EEvoTone::Quiet ? 0.75f : 1.f);
 	const bool bStrong = bOpen || bChosen;
-	NameText->SetColorAndOpacity(FSlateColor(bStrong ? S.Ivory : S.Quiet));
+	EvoKit::SetTone(NameText, bStrong ? EEvoTone::Ivory : EEvoTone::Quiet);
 	FSlateFontInfo Font = NameText->GetFont();
 	Font.TypefaceFontName = bStrong ? TEXT("Medium") : TEXT("Regular");
 	NameText->SetFont(Font);

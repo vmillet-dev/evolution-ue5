@@ -1,6 +1,7 @@
 // Evolution — the research of life.
 
 #include "UI/EvoResearchViewWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoGrove.h"
@@ -37,6 +38,14 @@ namespace EvoResearchLayout
 			Out.Add(U * U * U * From + 3.f * U * U * T * A + 3.f * U * T * T * B + T * T * T * C);
 		}
 	}
+}
+
+void UEvoResearchViewWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(CardWords, 2, WhyRows);
+	EvoRows::Collect(NextPart, 2, NextRows);
+	EvoRows::Collect(LimbPart, 4, LimbTitles);
 }
 
 void UEvoResearchViewWidget::NativeConstruct()
@@ -357,12 +366,12 @@ void UEvoResearchViewWidget::ReadCard()
 	for (int32 I = 0; I < 2; ++I)
 	{
 		const bool bRow = Rows.IsValidIndex(I);
-		Show(GetWidgetFromName(*FString::Printf(TEXT("WhyRow%d"), I)), bRow);
+		Show(WhyRows[I], bRow);
 		if (!bRow) { continue; }
-		SetText(Cast<UTextBlock>(GetWidgetFromName(*FString::Printf(TEXT("WhyText%d"), I))), Rows[I].Text);
-		auto* Image = Cast<UImage>(GetWidgetFromName(*FString::Printf(TEXT("WhySign%d"), I)));
+		SetText(WhyRows[I]->Text, Rows[I].Text);
+		UImage* Image = WhyRows[I]->Sign;
 		UTexture2D* Sign = Style.FindSign(Rows[I].Sign);
-		Show(GetWidgetFromName(*FString::Printf(TEXT("WhyFrame%d"), I)), Sign != nullptr);
+		Show(WhyRows[I]->SignFrame, Sign != nullptr);
 		if (Image && Sign) { Image->SetBrushFromTexture(Sign); Image->SetDesiredSizeOverride(FVector2D(32.)); }
 	}
 	const FText Price = State == EEvoNodeState::Open && !bFree ? FText::GetEmpty() : EvoResearchTell::GetPrice(*Simulation, *Node);
@@ -385,16 +394,16 @@ void UEvoResearchViewWidget::ReadNext()
 	const TArray<FEvoNextMilestone> Next = EvoResearchTell::GetNext(*Simulation, 2);
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	SetText(NextTitle, State.Choices > 0 ? FText::Format(LOCTEXT("ChoicesWait", "{0} {0}|plural(one=choice waits,other=choices wait)"), State.Choices) : LOCTEXT("NextNode", "Next node"));
-	NextTitle->SetColorAndOpacity(FSlateColor(State.Choices > 0 ? Style.Glacier : Style.Ivory));
+	EvoKit::SetTone(NextTitle, State.Choices > 0 ? EEvoTone::Glacier : EEvoTone::Ivory);
 	for (int32 I = 0; I < 2; ++I)
 	{
-		UWidget* Row = GetWidgetFromName(*FString::Printf(TEXT("NextRow%d"), I));
+		UWidget* Row = NextRows[I];
 		const bool bRow = Next.IsValidIndex(I);
 		Row->SetVisibility(bRow ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 		if (!bRow) { continue; }
-		SetText(Cast<UTextBlock>(GetWidgetFromName(*FString::Printf(TEXT("NextText%d"), I))), Next[I].Wanted);
-		SetText(Cast<UTextBlock>(GetWidgetFromName(*FString::Printf(TEXT("NextNumber%d"), I))), Next[I].Held.IsEmpty() ? Next[I].Now : Next[I].Held);
-		if (auto* Bar = Cast<UEvoTrack>(GetWidgetFromName(*FString::Printf(TEXT("NextBar%d"), I)))) { Bar->SetValue(FMath::Min(Next[I].Share, 1.f)); }
+		SetText(NextRows[I]->NameText, Next[I].Wanted);
+		SetText(NextRows[I]->ValueText, Next[I].Held.IsEmpty() ? Next[I].Now : Next[I].Held);
+		if (UEvoTrack* Bar = NextRows[I]->Track) { Bar->SetValue(FMath::Min(Next[I].Share, 1.f)); }
 	}
 	SetText(NextNote, Next.IsEmpty() ? LOCTEXT("AllReached", "Every milestone has been reached. The records go on.") : FText::GetEmpty());
 	NextNote->SetVisibility(Next.IsEmpty() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
@@ -407,7 +416,7 @@ void UEvoResearchViewWidget::NativeTick(const FGeometry& Geometry, float InDelta
 	Super::NativeTick(Geometry, InDeltaTime);
 	const float Width = float(Geometry.GetLocalSize().X);
 	if (Width <= 1.f || Nodes.IsEmpty()) { return; }
-	const float Tall = float(NextBox->GetDesiredSize().Y), Card = CardBox->IsVisible() ? float(GetWidgetFromName(TEXT("CardWords"))->GetDesiredSize().Y) : CardHeight;
+	const float Tall = float(NextBox->GetDesiredSize().Y), Card = CardBox->IsVisible() ? float(CardWords->GetDesiredSize().Y) : CardHeight;
 	if (Width != LastWidth || FMath::Abs(Tall - NextHeight) > 0.5f || FMath::Abs(Card - CardHeight) > 0.5f) { NextHeight = Tall; CardHeight = Card; Place(Width); }
 	if (Grown < 1.f) { Grown = FMath::Min(1.f, Grown + InDeltaTime / 0.6f); WeaveFibres(); if (Grown >= 1.f) { Growing = INDEX_NONE; } }
 }
@@ -453,7 +462,7 @@ void UEvoResearchViewWidget::Place(float Width)
 	}
 	for (int32 I = 0; I < 4; ++I)
 	{
-		auto* Title = Cast<UTextBlock>(GetWidgetFromName(*FString::Printf(TEXT("LimbTitle%d"), I)));
+		UTextBlock* Title = LimbTitles[I];
 		auto* Slot_ = Title ? Cast<UCanvasPanelSlot>(Title->Slot) : nullptr;
 		if (!Slot_) { continue; }
 		const bool bLeft = I < 2;
@@ -503,7 +512,7 @@ void UEvoResearchViewWidget::WeaveFibres()
 	}
 	for (int32 I = 0; I < 4; ++I)
 	{
-		if (UWidget* Title = GetWidgetFromName(*FString::Printf(TEXT("LimbTitle%d"), I)))
+		if (UWidget* Title = LimbTitles[I])
 		{
 			const float X = Cast<UCanvasPanelSlot>(Title->Slot)->GetPosition().X, Wide = float(Title->GetDesiredSize().X);
 			Title->SetVisibility(Covered(I < 2 ? X - Wide : X, I < 2 ? X : X + Wide) ? ESlateVisibility::Hidden : ESlateVisibility::HitTestInvisible);

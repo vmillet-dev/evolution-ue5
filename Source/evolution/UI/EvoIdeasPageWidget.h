@@ -7,7 +7,10 @@
 #include "UI/EvoResearchTell.h"
 #include "EvoIdeasPageWidget.generated.h"
 
+class UEvoIdeaRow;
 class UBorder;
+class UButton;
+class UPanelWidget;
 class UTextBlock;
 class UTexture2D;
 
@@ -38,6 +41,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ideas", meta = (ClampMin = "1")) float AnimalLengths = 5.f;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
@@ -50,8 +54,8 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> Cover;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TitleText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SubtitleText;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UButton> TreeButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UButton> LaterButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> TreeButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> LaterButton;
 
 private:
 	void TakePictures();
@@ -66,4 +70,8 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UTexture2D>> Pictures;
 	int32 Waiting = 0;
 	int32 Round = 0;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> CardPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoIdeaRow>> CardRows;
 };

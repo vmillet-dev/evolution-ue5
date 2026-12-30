@@ -112,9 +112,9 @@ struct FEvoFloraRecipe
 };
 
 /**
- * The procedural flora models (DA_FloraRecipes, in /Game/Art, never deleted by the content builder): edit a recipe, add a
+ * The procedural flora models (DA_FloraRecipes, in /Game/Art): edit a recipe, add a
  * variant (a seed) or a species, then press Generate Meshes.
- * Existing meshes are updated in place, so DA_Flora keeps its references; add new variants to DA_Flora (or rebuild it).
+ * Existing meshes are updated in place, so DA_Flora keeps its references; add new variants to DA_Flora. The assets changed are left to be saved.
  * Every generated model is also written as an OBJ with vertex colours to Saved/FloraModels (Blender archive: flora.blend).
  * Editor only: nothing here is cooked into the game, which only reads the meshes through DA_Flora.
  */
@@ -127,29 +127,12 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Flora", meta = (TitleProperty = "Name"))
 	TArray<FEvoFloraRecipe> Recipes;
 
-	/** Version of the project's default recipes this asset has received. The content builder adds the recipes of newer versions
-	 *  whose name is missing (a recipe you deleted is not brought back unless a later version introduces it again). */
-	UPROPERTY(VisibleAnywhere, Category = "Flora")
-	int32 DefaultsVersion = 0;
-
-	/** 1: trees, plants, rocks, ground cover, clouds. 2: food plants (fruit, browse, grain, tubers, algae, seedlings, kelp,
-	 *  coral) and the spray of the shore. */
-	static constexpr int32 CurrentDefaultsVersion = 2;
-
 	/** Regenerates every mesh of the recipes (updates the existing assets) and writes the OBJ archive. */
 	UFUNCTION(CallInEditor, Category = "Flora")
 	void GenerateMeshes();
 
 	virtual bool IsEditorOnly() const override { return true; }
 
-	/** The recipes shipped with the project introduced after SinceVersion (all of them when the asset is created). */
-	static void FillDefaults(TArray<FEvoFloraRecipe>& Out, int32 SinceVersion = 0);
-
-	/** Adds the default recipes introduced since DefaultsVersion whose name is missing; true if the asset changed. */
-	bool UpgradeDefaults();
-
-	/** Builds the meshes of every recipe; bUpdateExisting rewrites meshes that already exist. Returns the number built. */
-	static int32 Generate(const TArray<FEvoFloraRecipe>& Recipes, bool bUpdateExisting);
-
+private:
 	static FString MeshPath(const FEvoFloraRecipe& Recipe, int32 Variant);
 };

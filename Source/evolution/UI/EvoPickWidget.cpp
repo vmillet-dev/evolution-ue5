@@ -1,6 +1,7 @@
 // Evolution — one choice among a few.
 
 #include "UI/EvoPickWidget.h"
+#include "UI/Kit/EvoStyled.h"
 #include "Core/EvoOptions.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoGameInstance.h"
@@ -71,9 +72,9 @@ void UEvoPickWidget::SetChosen(bool bInChosen)
 void UEvoPickWidget::Paint()
 {
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
-	const FLinearColor Ink = bSolid ? (bChosen ? Style.Night : Style.Ivory) : bChosen || bBright ? Style.Ivory : Style.Quiet;
-	Label->SetColorAndOpacity(FSlateColor(Ink));
-	if (Sign) { Sign->SetColorAndOpacity(Ink); }
+	const EEvoTone Ink = bSolid ? (bChosen ? EEvoTone::Night : EEvoTone::Ivory) : bChosen || bBright ? EEvoTone::Ivory : EEvoTone::Quiet;
+	EvoKit::SetTone(Label, Ink);
+	if (Sign) { EvoKit::SetTone(Sign, Ink); }
 	if (ChosenPart) { ChosenPart->SetVisibility(bChosen ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
 	if (bSolid) { Button->SetLook(bChosen ? EEvoButtonLook::Solid : EEvoButtonLook::Line); }
 }

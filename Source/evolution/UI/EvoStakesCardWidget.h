@@ -7,8 +7,9 @@
 #include "UI/EvoUserWidget.h"
 #include "EvoStakesCardWidget.generated.h"
 
-class UEvoPortraitDisc;
+class UEvoPortraitRow;
 class UEvoTrack;
+class UPanelWidget;
 class UTextBlock;
 
 /** Never answers the mouse. The words come from the stakes (UEvoPowerAction::DescribeStakes): facts, never a promise. */
@@ -22,6 +23,7 @@ public:
 	void Tell(const FEvoStakes& Stakes, const FText& Warning);
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 
 	/** Headline: a few words, or the first value before and after. */
@@ -43,8 +45,7 @@ protected:
 
 private:
 	static constexpr int32 MaxGroups = 3;
-	/** Rows of the species: "Group0", "Portrait0", "GroupText0"... */
-	UPROPERTY(Transient) TObjectPtr<UWidget> Rows[MaxGroups];
-	UPROPERTY(Transient) TObjectPtr<UEvoPortraitDisc> Portraits[MaxGroups];
-	UPROPERTY(Transient) TObjectPtr<UTextBlock> Names[MaxGroups];
+	/** The species that live there. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> GroupPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPortraitRow>> GroupRows;
 };

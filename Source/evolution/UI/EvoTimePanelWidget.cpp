@@ -1,6 +1,7 @@
 // Evolution — season and speed.
 
 #include "UI/EvoTimePanelWidget.h"
+#include "UI/Kit/EvoStyled.h"
 #include "UI/EvoKeys.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoUIStyle.h"
@@ -47,9 +48,9 @@ void UEvoTimePanelWidget::Refresh()
 	{
 		const bool bActive = Speed == Value;
 		Line->SetVisibility(bActive ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
-		const FLinearColor Ink = bActive ? Style.Ivory : Style.Quiet;
-		if (Sign) { Sign->SetColorAndOpacity(Ink); }
-		if (Text) { Text->SetColorAndOpacity(FSlateColor(Ink)); }
+		const EEvoTone Ink = bActive ? EEvoTone::Ivory : EEvoTone::Quiet;
+		if (Sign) { EvoKit::SetTone(Sign, Ink); }
+		if (Text) { EvoKit::SetTone(Text, Ink); }
 	};
 	Mark(EEvoTimeSpeed::Paused, PauseMark, PauseSign, nullptr);
 	Mark(EEvoTimeSpeed::Normal, NormalMark, NormalSign, nullptr);

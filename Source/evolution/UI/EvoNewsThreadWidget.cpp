@@ -5,6 +5,8 @@
 #include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoUIStyle.h"
+#include "UI/Kit/EvoRow.h"
+#include "UI/Kit/EvoStyled.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
@@ -39,7 +41,7 @@ void UEvoNewsCardWidget::Tell(const FEvoNews* News)
 	else
 	{
 		if (UTexture2D* Picture = Style.FindSign(News->Sign); Picture && Sign->GetBrush().GetResourceObject() != Picture) { Sign->SetBrushResourceObject(Picture); }
-		Sign->SetColorAndOpacity(News->bDanger ? Style.Ember : Style.Ivory);
+		EvoKit::SetTone(Sign, News->bDanger ? EEvoTone::Ember : EEvoTone::Ivory);
 	}
 	SetText(TitleText, News->Title);
 	SetText(LineText, News->Line);
@@ -54,11 +56,8 @@ void UEvoNewsCardWidget::Tell(const FEvoNews* News)
 void UEvoNewsThreadWidget::NativeConstruct()
 {
 	Cards.Reset();
-	while (auto* Card = Cast<UEvoNewsCardWidget>(GetWidgetFromName(*FString::Printf(TEXT("Card%d"), Cards.Num()))))
-	{
-		Card->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleCard);
-		Cards.Add(Card);
-	}
+	EvoRows::Find(WidgetTree->RootWidget, Cards);
+	for (UEvoNewsCardWidget* Card : Cards) { Card->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleCard); }
 	LineButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLine);
 	LinePart->SetVisibility(ESlateVisibility::Collapsed);
 	Super::NativeConstruct();
@@ -117,7 +116,7 @@ void UEvoNewsThreadWidget::Refresh()
 		bDanger = Thread.ContainsByPredicate([](const FEvoNews& One) { return One.bDanger; });
 	}
 	else { bLine = false; }
-	LineText->SetColorAndOpacity(FSlateColor(bDanger ? Style.Ember : Style.Ivory));
+	EvoKit::SetTone(LineText, bDanger ? EEvoTone::Ember : EEvoTone::Ivory);
 	LinePart->SetVisibility(bLine ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	LinePart->ForceLayoutPrepass();
 

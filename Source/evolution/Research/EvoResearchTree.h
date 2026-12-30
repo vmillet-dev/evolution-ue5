@@ -212,15 +212,6 @@ public:
 	/** A gene shows once it differs from its usual value by this much (first appearance, carriers, transmission). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Diffusion", meta = (ClampMin = "0.01", ClampMax = "1")) float ExpressionMargin = 0.1f;
 
-	/** Nodes and milestones added by later versions of the game (Upgrade): an asset made before them gets them on load. */
-	UPROPERTY() int32 DefaultsVersion = 0;
-	static constexpr int32 CurrentDefaultsVersion = 4;
-	/** Appends what newer versions add (an Id already there is never touched): owner edits are kept. */
-	void Upgrade();
-	/** Version 4: places, names, prices and reasons of the drawn tree, wherever they are still empty. */
-	void Dress();
-	virtual void PostLoad() override;
-
 	const FEvoResearchNode* FindNode(FName Id) const { return Nodes.FindByPredicate([Id](const FEvoResearchNode& N) { return N.Id == Id; }); }
 	const FEvoResearchMilestone* FindMilestone(FName Id) const { return Milestones.FindByPredicate([Id](const FEvoResearchMilestone& M) { return M.Id == Id; }); }
 };

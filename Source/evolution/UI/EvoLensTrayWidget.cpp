@@ -48,7 +48,7 @@ void UEvoLensTrayWidget::HandlePicked(int32 Map)
 
 void UEvoLensTrayWidget::Refresh()
 {
-	SetText(Named<UTextBlock>(TEXT("MapKeyText")), EvoKeys::Word(TEXT("CycleHeatmap")));
+	SetText(MapKeyText, EvoKeys::Word(TEXT("CycleHeatmap")));
 	const UEvoSimulation* Simulation = GetSimulation();
 	const AEvoPlayerController* Controller = GetEvoController();
 	if (!Simulation || !Simulation->HasWorld() || !Controller || !TileClass) { return; }

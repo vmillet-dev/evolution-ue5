@@ -6,6 +6,8 @@
 #include "UI/EvoUserWidget.h"
 #include "EvoTipWidget.generated.h"
 
+class UEvoFactRow;
+class UPanelWidget;
 class UTextBlock;
 
 /** Never answers the mouse. The HUD places it beside the piece it explains (UEvoUserWidget::ReadTip). */
@@ -19,6 +21,7 @@ public:
 	FString GetTitle() const;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 
 	/** Title of a card with a text under it, and the smaller one of a card that says nothing more. */
@@ -26,8 +29,8 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ShortText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> BodyText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NoteText;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> KeyCap0;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> KeyCap1;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> KeyText0;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> KeyText1;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> KeyPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFactRow>> KeyRows;
 };

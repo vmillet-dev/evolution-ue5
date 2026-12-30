@@ -1,6 +1,7 @@
 // Evolution — the tray of the tools and of their settings.
 
 #include "UI/EvoToolTrayWidget.h"
+#include "UI/Kit/EvoStyled.h"
 #include "UI/EvoKeys.h"
 #include "Core/EvoOptions.h"
 #include "UI/EvoSettingWidget.h"
@@ -82,9 +83,9 @@ void UEvoToolTileWidget::Refresh()
 	const float Room = Frame->GetWidthOverride() - 6.f, Wide = FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Label->GetText(), Font).X : 0.f;
 	if (Wide > Room && Room > 0.f) { Font.Size = FMath::FloorToFloat(Font.Size * 4.f * Room / Wide) / 4.f; }
 	if (!FMath::IsNearlyEqual(Label->GetFont().Size, Font.Size)) { Label->SetFont(Font); }
-	const FLinearColor Ink = bLocked || !Powers->CanAfford(Definition) ? Style.Quiet : Style.Ivory;
-	Label->SetColorAndOpacity(FSlateColor(Ink));
-	Sign->SetColorAndOpacity(Ink);
+	const EEvoTone Ink = bLocked || !Powers->CanAfford(Definition) ? EEvoTone::Quiet : EEvoTone::Ivory;
+	EvoKit::SetTone(Label, Ink);
+	EvoKit::SetTone(Sign, Ink);
 	LockSign->SetVisibility(Shows(bLocked, ESlateVisibility::HitTestInvisible));
 	PricePart->SetVisibility(Shows(!bLocked && Cost > 0.f, ESlateVisibility::HitTestInvisible));
 	SetText(PriceText, FText::AsNumber(FMath::CeilToInt(Cost)));
@@ -236,9 +237,7 @@ void UEvoToolTrayWidget::RefreshSettings(UEvoPowerDefinition& Tool)
 	SetText(PriceText, FText::AsNumber(FMath::CeilToInt(Cost)));
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	UndoButton->SetIsEnabled(Powers->CanUndo());
-	const FLinearColor UndoInk = Powers->CanUndo() ? Style.Ivory : UEvoUIStyle::WithAlpha(Style.Quiet, 0.6f);
-	UndoText->SetColorAndOpacity(FSlateColor(UndoInk));
-	UndoSign->SetColorAndOpacity(UndoInk);
+	for (UWidget* Piece : { static_cast<UWidget*>(UndoText), static_cast<UWidget*>(UndoSign) }) { EvoKit::SetTone(Piece, Powers->CanUndo() ? EEvoTone::Ivory : EEvoTone::Quiet, Powers->CanUndo() ? 1.f : 0.6f); }
 	SetText(ApplyText, Cost > 0.f ? FText::Format(LOCTEXT("ApplyFor", "Apply for {0}"), FText::AsNumber(FMath::CeilToInt(Cost))) : LOCTEXT("Apply", "Apply"));
 	KeepMark->SetVisibility(bKeepWorld ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
 

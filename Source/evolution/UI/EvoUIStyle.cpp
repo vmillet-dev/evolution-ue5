@@ -201,6 +201,14 @@ FButtonStyle UEvoUIStyle::MakeButton(EEvoButtonLook Look, const FMargin& Padding
 		Set(MakeBox(None, R, Line, LineWidth), MakeBox(Veil, R, Lit, LineWidth), MakeBox(WithAlpha(Veil, 1.6f), R, Lit, LineWidth), MakeBox(None, R, Faint, LineWidth));
 		break;
 	}
+	case EEvoButtonLook::Cap:
+	case EEvoButtonLook::Waiting:
+	{
+		const float R = Round(ButtonRadius);
+		const FLinearColor Edge = WithAlpha(Ivory, 0.45f);
+		Set(Look == EEvoButtonLook::Cap ? MakeBox(None, R, Edge, LineWidth) : MakeBox(None, R, Glacier, 2.f), MakeBox(Veil, R, Edge, LineWidth), MakeBox(WithAlpha(Veil, 1.6f), R, Edge, LineWidth), MakeBox(None, R, Faint, LineWidth));
+		break;
+	}
 	case EEvoButtonLook::Disc:
 	{
 		const float R = Round(22.f);

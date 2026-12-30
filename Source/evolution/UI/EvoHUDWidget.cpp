@@ -264,7 +264,7 @@ void UEvoHUDWidget::ApplyEdges()
 	for (UWidget* Piece : TArray<UWidget*>{ ObjectivePanel, TopRight, Line, MiniPlanet }) { ShowAs(Piece, !bObserving && !bPage); }
 	ShowAs(TimePanel, !bObserving && !bPage);
 	// Watching: nothing of the game stays on the screen.
-	for (const TCHAR* Piece : { TEXT("TopVeil"), TEXT("Aim"), TEXT("Marks"), TEXT("Signs") }) { ShowAs(GetWidgetFromName(Piece), !bObserving, ESlateVisibility::HitTestInvisible); }
+	for (UWidget* Piece : TArray<UWidget*>{ TopVeil, Aim, Marks, Signs }) { ShowAs(Piece, !bObserving, ESlateVisibility::HitTestInvisible); }
 	Refresh();
 }
 
@@ -1357,7 +1357,7 @@ void UEvoHUDWidget::Refresh()
 	const bool bStopped = GetClock()->IsPaused();
 	ShowAs(StopFrame, bStopped && !bObserving && !IsSilent(), ESlateVisibility::HitTestInvisible);
 	// An announcement takes the place of the reminder.
-	SetText(Named<UTextBlock>(TEXT("PausedKeyText")), EvoKeys::Word(TEXT("TogglePause")));
+	SetText(PausedKeyText, EvoKeys::Word(TEXT("TogglePause")));
 	ShowAs(PausedPill, bStopped && !bDialog && !bObserving && !Banner->IsVisible(), ESlateVisibility::HitTestInvisible);
 	Arrange();
 }

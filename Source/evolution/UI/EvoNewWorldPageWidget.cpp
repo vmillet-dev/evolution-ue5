@@ -1,6 +1,7 @@
 // Evolution — a new planet, before its first day.
 
 #include "UI/EvoNewWorldPageWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoGameTell.h"
 #include "UI/EvoGlobeDisc.h"
@@ -47,9 +48,15 @@ namespace EvoNewWorld
 	static float Notch(float Value) { return FMath::RoundToFloat(FMath::Clamp(Value, 0.f, 1.f) * 100.f) / 100.f; }
 }
 
+void UEvoNewWorldPageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(TilePart, 7, TileRows);
+}
+
 void UEvoNewWorldPageWidget::NativeConstruct()
 {
-	for (int32 I = 0; I < MaxTiles; ++I) { if (auto* One = Named<UEvoIdButton>(TEXT("Tile"), I)) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleTile); } }
+	for (int32 I = 0; I < MaxTiles; ++I) { if (UEvoIdButton* One = TileRows[I]->Button) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleTile); } }
 	TilesBack->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTilesBack);
 	TilesNext->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTilesNext);
 	WaterTrack->OnMoved.AddUniqueDynamic(this, &ThisClass::HandleWater);
@@ -567,12 +574,12 @@ void UEvoNewWorldPageWidget::Refresh()
 	{
 		const int32 Index = FirstTile + I;
 		const bool bThere = I < Shown && Choices.IsValidIndex(Index), bOn = Index == Chosen;
-		SetShown(Named<UWidget>(TEXT("TileBox"), I), bThere);
+		SetShown(TileRows[I], bThere);
 		if (!bThere) { continue; }
-		SetText(Named<UTextBlock>(TEXT("TileName"), I), Choices[Index].Name);
-		SetText(Named<UTextBlock>(TEXT("TileBrief"), I), Choices[Index].Brief);
-		if (UWidget* Lit = Named<UWidget>(TEXT("TileLit"), I)) { Lit->SetVisibility(bOn ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
-		if (UEvoGlobeDisc* Small = Named<UEvoGlobeDisc>(TEXT("TileGlobe"), I))
+		SetText(TileRows[I]->NameText, Choices[Index].Name);
+		SetText(TileRows[I]->LineText, Choices[Index].Brief);
+		if (UWidget* Lit = TileRows[I]->Lit) { Lit->SetVisibility(bOn ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
+		if (UEvoGlobeDisc* Small = TileRows[I]->Globe)
 		{
 			Small->SetMap(Maps.FindRef(Choices[Index].GetKey()));
 			Small->SetRing(bOn ? 2.f : 1.f, bOn ? 5.f : 0.f, bOn ? Style.Ivory : Style.Line);
@@ -603,7 +610,7 @@ void UEvoNewWorldPageWidget::Refresh()
 		const FText What = FText::Format(LOCTEXT("ModelFacts", "“{0}”, kept on {1}: {2} of land, in {3} {3}|plural(one=piece,other=pieces)."), One.Brief, FText::AsDate(One.Model.SavedAt, EDateTimeStyle::Short), FText::AsPercent(One.Model.LandShare), One.Model.Lands);
 		SetText(ModelText, FText::Join(FText::AsCultureInvariant(TEXT("\n\n")), What, LOCTEXT("ModelKeeps", "Its relief, its sea and its settings come back. The plants grow again, and other lives begin.")));
 		SetText(DeleteText, bAskDelete ? LOCTEXT("DeleteSure", "Delete for good?") : LOCTEXT("DeleteModel", "Delete this model"));
-		DeleteText->SetColorAndOpacity(FSlateColor(bAskDelete ? Style.Ember : Style.Ivory));
+		EvoKit::SetTone(DeleteText, bAskDelete ? EEvoTone::Ember : EEvoTone::Ivory);
 	}
 
 	// ---- The first inhabitants
@@ -620,7 +627,7 @@ void UEvoNewWorldPageWidget::Refresh()
 	SetText(LikesText, Likes);
 	SetText(FearsText, Fears);
 	SetText(LifePlace, bHard ? LOCTEXT("PlaceNone", "almost nowhere to live here") : FText::Format(LOCTEXT("PlaceShare", "at ease on about {0} of the land"), FText::AsPercent(FMath::RoundToFloat(FMath::Max(GoodShare, 0.f) * 20.f) / 20.f)));
-	LifePlace->SetColorAndOpacity(FSlateColor(bHard ? Style.Ember : Style.Ivory));
+	EvoKit::SetTone(LifePlace, bHard ? EEvoTone::Ember : EEvoTone::Ivory);
 	SetShown(LifeNote, !bAlive);
 	SetText(LifeNote, LOCTEXT("LifeLater", "Animals can be released at any time."));
 	FreeBox->SetBrush(UEvoUIStyle::MakeBox(bFree ? Style.Ivory : FLinearColor::Transparent, 3.f, UEvoUIStyle::WithAlpha(Style.Ivory, bFree ? 1.f : 0.45f), 1.5f));
@@ -637,7 +644,7 @@ void UEvoNewWorldPageWidget::Refresh()
 	Same.bFreeEvolution = bFree;
 	Same.bWithLife = Setup.bWithLife;
 	const TArray<FEvoGameRecord> Records = GetGameInstance()->GetSubsystem<UEvoSaveSubsystem>()->GetRecords(Same);
-	RecordText->SetColorAndOpacity(FSlateColor(Refusal.IsEmpty() ? Style.Quiet : Style.Ember));
+	EvoKit::SetTone(RecordText, Refusal.IsEmpty() ? EEvoTone::Quiet : EEvoTone::Ember);
 	SetText(RecordText, !Refusal.IsEmpty() ? Refusal : Records.IsEmpty() ? FText::GetEmpty() : FText::Format(LOCTEXT("Best", "Your best here: {0} {0}|plural(one=species,other=species), {1} animals"), Records[0].BestSpecies, FText::AsNumber(Records[0].BestIndividuals)));
 }
 

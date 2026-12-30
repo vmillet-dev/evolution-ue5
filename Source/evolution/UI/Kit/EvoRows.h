@@ -3,7 +3,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/Kit/EvoIdButton.h"
 #include "UI/Kit/EvoRow.h"
+#include "UI/Kit/EvoStyled.h"
 #include "EvoRows.generated.h"
 
 /** A tab, or a filter: underlined when it is the one chosen. */
@@ -34,11 +36,58 @@ class EVOLUTION_API UEvoChoiceRow : public UEvoRow
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoIdButton> Button;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> Text;
+	/** Between this answer and the one before. */
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UWidget> Divider;
 
 	void SetChosen(bool bChosen);
 
 protected:
 	virtual void Dress() override;
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEvoOptionAnswered, FName, Option, int32, Answer);
+
+/**
+ * A line of the options: its name, a word on what it does, then its answers, or a switch when it has none. The page finds what it changes by the name of the
+ * option (EvoOptionTable): another line is another row dropped on the page.
+ */
+UCLASS(Abstract)
+class EVOLUTION_API UEvoOptionRow : public UEvoRow
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") FName Option;
+	/** Under its name. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row", meta = (MultiLine)) FText Note;
+	/** In order. Empty: a switch, off (0) or on (1). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") TArray<FText> Answers;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Row") TSubclassOf<UEvoChoiceRow> AnswerClass;
+
+	UPROPERTY(BlueprintAssignable, Category = "Row") FEvoOptionAnswered OnAnswered;
+
+	int32 NumAnswers() const { return Answers.IsEmpty() ? 2 : Answers.Num(); }
+	void SetAnswer(int32 Index);
+	void SetNote(const FText& Text);
+
+protected:
+	virtual void Dress() override;
+	UFUNCTION() void HandleAnswer(int32 Index) { OnAnswered.Broadcast(Option, Index); }
+	UFUNCTION() void HandleSwitch() { OnAnswered.Broadcast(Option, Answer == 0 ? 1 : 0); }
+
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TitleText;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NoteText;
+	/** Holds the answers. */
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> AnswerPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> AnswerBox;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> SwitchPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoIdButton> SwitchButton;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoPane> Lane;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoPane> Knob;
+
+private:
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoChoiceRow>> AnswerRows;
+	int32 Answer = 0;
 };
 
 /** An animal, a species or a planet by its picture, and what is said of it. */
@@ -121,20 +170,58 @@ public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) TObjectPtr<UImage> Sign;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) TObjectPtr<UWidget> SignFrame;
 
+	/** Role of the colour of its pictogram (Own: as in the layout of the row). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") EEvoTone SignTone = EEvoTone::Own;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row", meta = (ClampMin = "0", ClampMax = "1")) float SignOpacity = 1.f;
+
 protected:
 	virtual void Dress() override;
 };
 
-/** The date over an ancestral form, and what changed between two of them (tree of the species). */
+/** One of the two populations compared, known by its letter. */
+UCLASS(Abstract)
+class EVOLUTION_API UEvoComparedRow : public UEvoRow
+{
+	GENERATED_BODY()
+
+public:
+	/** The letter stands on the other side of the portrait. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") bool bLetterOnTheRight = false;
+
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> LineText;
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) TObjectPtr<UTextBlock> NameText;
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) TObjectPtr<UEvoPortraitDisc> Portrait;
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> LetterText;
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UWidget> LetterPart;
+
+protected:
+	virtual void Dress() override;
+};
+
+/** The date over a form of the tree of the species. */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoDateRow : public UEvoRow
 {
 	GENERATED_BODY()
 
 public:
+	/** Others can take the place of this form: an arrow on each side. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") bool bArrows = false;
+
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> Text;
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UButton> OlderButton;
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UButton> NewerButton;
+
+	/** Without effect on a row without arrows. */
+	void SetArrows(bool bShown, bool bOlder, bool bNewer);
+
+protected:
+	virtual void Dress() override;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> OlderPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> NewerPart;
 };
 
+/** What changed between two forms of the tree of the species. */
 UCLASS(Abstract)
 class EVOLUTION_API UEvoFormChangeRow : public UEvoRow
 {
@@ -154,6 +241,7 @@ public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> TitleText;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UImage> Sign;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) TObjectPtr<UTextBlock> LineText;
+	/** Around the sign. */
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) TObjectPtr<UWidget> Disc;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) TObjectPtr<UEvoPortraitDisc> Portrait;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional)) TObjectPtr<UEvoIdButton> Button;
@@ -172,6 +260,12 @@ public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> TitleText;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> LineText;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<USizeBox> Room;
+
+	/** The one proposed first: written on ivory. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") bool bMain = false;
+
+protected:
+	virtual void Dress() override;
 };
 
 /** A photograph and its words. */
@@ -203,6 +297,16 @@ public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> LineText;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> HintText;
+};
+
+/** A pictogram among others: a discovery on the path of a game. */
+UCLASS(Abstract)
+class EVOLUTION_API UEvoSignRow : public UEvoRow
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UImage> Sign;
 };
 
 /** A first of the planet: its pictogram, ringed once it has come. */
@@ -237,6 +341,14 @@ public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UWidget> PriceRow;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> PriceText;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoIdButton> OpenButton;
+
+	/** The one in the middle: framed, its button filled. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") bool bFeatured = false;
+
+protected:
+	virtual void Dress() override;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> Frame;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> OpenText;
 };
 
 /** A starting world, or a relief kept by the player. */
@@ -291,6 +403,9 @@ public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> LineText;
 	/** One picture per step. */
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UPanelWidget> Steps;
+
+	/** Lights as many steps, in ember when all of them are. */
+	void SetLevel(int32 Level);
 };
 
 /** A branch of the tree of the species: its disc, its name, how many live. */
@@ -315,7 +430,11 @@ class EVOLUTION_API UEvoTraitRow : public UEvoRow
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
+	/** One box per form: its date over its values. */
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UPanelWidget> Columns;
+
+	void SetColumn(int32 Form, const FText& Date, const FText& Values);
+	void SetColumnWidth(float Width);
 };
 
 /** What a key does, and the key: a click on it waits for another one. */
@@ -325,9 +444,22 @@ class EVOLUTION_API UEvoKeyRow : public UEvoRow
 	GENERATED_BODY()
 
 public:
+	/** Which one (EvoKeys). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") FName Action;
+	/** Held with it ("Ctrl"). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") FText Modifier;
+
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> DoesText;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoIdButton> Button;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> KeyText;
+
+	/** Waiting for another key, it is outlined and says nothing. */
+	void ShowKey(const FText& Key, bool bWaits);
+
+protected:
+	virtual void Dress() override;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ModifierPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ModifierText;
 };
 
 /** What lives on a band of the year, and between which dates. */
@@ -340,4 +472,8 @@ public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> LifeText;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoYearBand> Band;
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> RangeText;
+
+protected:
+	virtual void Dress() override;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
 };

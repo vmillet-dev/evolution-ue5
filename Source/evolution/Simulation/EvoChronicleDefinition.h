@@ -153,11 +153,4 @@ public:
 
 	const FEvoFirstDefinition* FindFirst(FName Id) const { return Firsts.FindByPredicate([Id](const FEvoFirstDefinition& F) { return F.Id == Id; }); }
 	const FEvoEraDefinition* FindEra(FName Id) const { return Eras.FindByPredicate([Id](const FEvoEraDefinition& E) { return E.Id == Id; }); }
-
-	/** Version of the defaults this asset holds: newer ones add their firsts on load (by Id, the owner's edits kept). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chronicle") int32 DefaultsVersion = 0;
-	static constexpr int32 CurrentDefaultsVersion = 2;
-	/** Adds the firsts of the newer defaults that are missing (version 1: legs regained, upright, hands), then their pictograms and hints (version 2). */
-	void Upgrade();
-	virtual void PostLoad() override;
 };

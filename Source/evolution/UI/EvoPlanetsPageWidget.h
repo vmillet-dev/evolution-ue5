@@ -6,11 +6,14 @@
 #include "UI/EvoPageWidget.h"
 #include "EvoPlanetsPageWidget.generated.h"
 
-class UButton;
-class UEditableTextBox;
 class UEvoGlobeDisc;
 class UEvoIdButton;
 class UEvoPlanetSubsystem;
+class UEvoPortraitDisc;
+class UEvoStepRow;
+class UButton;
+class UEditableTextBox;
+class UPanelWidget;
 class UTextBlock;
 struct FEvoMomentCard;
 struct FEvoPlanetEntry;
@@ -33,6 +36,7 @@ public:
 	UEditableTextBox* GetNameBox() const { return NameBox; }
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
 
@@ -54,6 +58,10 @@ private:
 	bool bNaming = false;
 	bool bDressed = false, bDressedChosen = false;
 	float Longitude = 0.f;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> PortraitPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPortraitDisc>> Portraits;
 };
 
 /** Where to go, asked by the page and done by the menu that holds it. */
@@ -109,6 +117,7 @@ public:
 	static FText AgeOf(const FEvoPlanetEntry& Entry);
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
@@ -141,7 +150,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LineTitle;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> FactsText;
 	/** The moments stand along it (Mark0..6: button, MarkDisc, MarkSign, MarkText). */
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> LineArea;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> LineArea;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> LineBar;
 	/** The word of the one chosen, when they stand too close to one another to have one each. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CloseText;
@@ -165,7 +174,6 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> TakeButton;
 
 private:
-	UEvoPlanetTileWidget* TileAt(int32 Index) const { return Named<UEvoPlanetTileWidget>(TEXT("Tile"), Index); }
 	void Turn(int32 Step);
 	void Ask(bool bAsked);
 	void EndNaming();
@@ -184,5 +192,10 @@ private:
 	uint32 Removed = 0;
 	double SaidAt = 0.;
 	FText WayBack;
-	int32 Tiles = MaxTiles;
+	/** How many fit side by side. */
+	int32 Tiles = 1;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoStepRow>> MarkRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPlanetTileWidget>> TileWidgets;
 };

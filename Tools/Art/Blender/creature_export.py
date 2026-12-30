@@ -6,7 +6,7 @@
 #                       carries the colour attribute "Col" (linear), "vn" the smooth normals.
 #   Gaits/<name>.json   the action of every armature with a "stride" property (the gait rig): one cycle sampled per frame.
 #   manifest.json       what the Unreal import does with them (custom properties evo_slot, evo_visuals, evo_extent, evo_lods).
-# Then in Unreal: DA_CreatureArt > Import From Blender (or .\Tools\BuildContent.ps1 "-Force -Only=Creatures").
+# Then in Unreal: DA_CreatureArt > Import From Blender.
 #
 #   blender --background Tools/Art/Blender/creatures.blend --python Tools/Art/Blender/creature_export.py
 # or run it from Blender's Scripting tab with creatures.blend open (docs: Docs/Art/CREATURES.md).

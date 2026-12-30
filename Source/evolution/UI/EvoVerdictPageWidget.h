@@ -8,8 +8,11 @@
 #include "UI/EvoScene.h"
 #include "EvoVerdictPageWidget.generated.h"
 
+class UEvoStepRow;
+class UEvoTrack;
 class UButton;
 class UImage;
+class UPanelWidget;
 class UTextBlock;
 
 /**
@@ -46,6 +49,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Verdict", meta = (ClampMin = "0", ClampMax = "1")) float Evening = 0.62f;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Cull, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override;
@@ -67,7 +71,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> WonNeeded;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> LostPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LostNumber;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoTrack> LostTrack;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoTrack> LostTrack;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LostNeed;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> StoryText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> RecordText;
@@ -89,4 +93,8 @@ private:
 	FEvoScene Scene;
 	int32 Witness = INDEX_NONE;
 	double Since = 0.;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> PointPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoStepRow>> PointRows;
 };

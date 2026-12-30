@@ -22,7 +22,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Laboratory")
 	TSubclassOf<UEvoPickWidget> QuestionClass;
 
-	const TArray<UEvoPickWidget*>& GetQuestions() const { return Questions; }
+	const TArray<TObjectPtr<UEvoPickWidget>>& GetQuestions() const { return Questions; }
 
 protected:
 	virtual void NativeConstruct() override;
@@ -50,7 +50,7 @@ private:
 	bool bOwnWay = false;
 	/** World whose first zone has opened on the first question. */
 	int32 OpenedWorld = INDEX_NONE;
-	TArray<UEvoPickWidget*> Questions;
-	/** Settings of the Widget Blueprint: "Setting0" to "Setting5", in the order of UEvoAction_ExperimentZone::GetSettings. */
-	TArray<UEvoSettingWidget*> Conditions;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPickWidget>> Questions;
+	/** The settings of the Widget Blueprint, in the order of the designer: that of UEvoAction_ExperimentZone::GetSettings. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoSettingWidget>> Conditions;
 };

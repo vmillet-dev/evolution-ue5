@@ -1,6 +1,7 @@
 // Evolution — card of what is at stake.
 
 #include "UI/EvoStakesCardWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
@@ -9,14 +10,14 @@
 
 #define LOCTEXT_NAMESPACE "EvoTray"
 
+void UEvoStakesCardWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(GroupPart, 3, GroupRows);
+}
+
 void UEvoStakesCardWidget::NativeConstruct()
 {
-	for (int32 I = 0; I < MaxGroups; ++I)
-	{
-		Rows[I] = GetWidgetFromName(*FString::Printf(TEXT("Group%d"), I));
-		Portraits[I] = Cast<UEvoPortraitDisc>(GetWidgetFromName(*FString::Printf(TEXT("Portrait%d"), I)));
-		Names[I] = Cast<UTextBlock>(GetWidgetFromName(*FString::Printf(TEXT("GroupText%d"), I)));
-	}
 	SetVisibility(ESlateVisibility::Collapsed);
 	Super::NativeConstruct();
 }
@@ -68,15 +69,15 @@ void UEvoStakesCardWidget::Tell(const FEvoStakes& Stakes, const FText& Warning)
 	Groups.StableSort([](const FEvoStakesGroup& A, const FEvoStakesGroup& B) { return (A.Strained > 0) && !(B.Strained > 0); });
 	for (int32 I = 0; I < MaxGroups; ++I)
 	{
-		if (!Rows[I] || !Portraits[I] || !Names[I]) { continue; }
+		const UEvoPortraitRow& Row = *GroupRows[I];
 		const bool bShown = Groups.IsValidIndex(I) && Powers;
-		Rows[I]->SetVisibility(bShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		SetShown(GroupRows[I], bShown);
 		if (!bShown) { continue; }
 		const bool bStrained = Groups[I]->Strained > 0;
-		Portraits[I]->ShowSpecies(Groups[I]->SpeciesId);
-		Portraits[I]->SetDanger(bStrained);
-		SetText(Names[I], Powers->DescribeGroup(*Groups[I], Stakes));
-		Names[I]->SetColorAndOpacity(FSlateColor(bStrained ? Style.Ember : Style.Ivory));
+		Row.Portrait->ShowSpecies(Groups[I]->SpeciesId);
+		Row.Portrait->SetDanger(bStrained);
+		SetText(Row.LineText, Powers->DescribeGroup(*Groups[I], Stakes));
+		EvoKit::SetTone(Row.LineText, bStrained ? EEvoTone::Ember : EEvoTone::Ivory);
 	}
 	int32 Others = 0;
 	for (int32 I = MaxGroups; I < Groups.Num(); ++I) { Others += Groups[I]->Count; }

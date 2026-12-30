@@ -416,27 +416,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Modules", meta = (TitleProperty = "Id"))
 	TArray<FEvoModuleDefinition> Modules;
 
-	/** Set once Modules has been filled (configs made before modules get the Legs module on load). */
-	UPROPERTY()
-	bool bModulesInitialized = false;
-
 	/** Phenotype traits (at most 32): what the genes and modules make of the body. */
 	UPROPERTY(EditAnywhere, Category = "Phenotype", meta = (TitleProperty = "Id"))
 	TArray<FEvoTraitDefinition> Traits;
-
-	/** Set once Traits has been filled (configs made before traits get the default ones on load). */
-	UPROPERTY()
-	bool bTraitsInitialized = false;
-
-	/** Version of the built-in genes and traits this config holds (0: the first ones). Older configs get the newer
-	 *  ones on load, appended when their Id is missing (the owner's edits are kept): 1 = Thermoregulation gene, Regulation trait. */
-	UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "Genes")
-	int32 DefaultsVersion = 0;
-
-	static constexpr int32 CurrentDefaultsVersion = 1;
-
-	/** Appends the genes and traits of the versions above DefaultsVersion (also called by the content builder). */
-	void UpgradeDefaults();
 
 	// --- Core traits: which trait drives each built-in formula (None or missing = neutral value) ---
 	/** Body mass, energy reserves, lifespan; slows the creature down (neutral 0.5). */
@@ -466,40 +448,6 @@ public:
 	/** Ability to climb into the canopy and move in it (neutral 0: no climbing). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
 	FName ClimbingTrait = TEXT("Climbing");
-
-	/** Fruit digestion trait built by BuildDefaultTraits (the fruit food resource names the trait it reads). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
-	FName FruitDigestionTrait = TEXT("FruitDigestion");
-
-	/** Grass digestion trait built by BuildDefaultTraits (the grass food resource names the trait it reads). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
-	FName GrassDigestionTrait = TEXT("GrassDigestion");
-
-	// --- Genes the default canopy traits read (BuildDefaultTraits) ---
-	UPROPERTY(EditAnywhere, Category = "Default traits")
-	FName ClimbingGene = TEXT("Climbing");
-
-	UPROPERTY(EditAnywhere, Category = "Default traits")
-	FName FruitDietGene = TEXT("FruitDiet");
-
-	// --- Legacy: genes the built-in formulas read before traits; they only build the default traits ---
-	UPROPERTY(EditAnywhere, Category = "Legacy")
-	FName SizeGene = TEXT("Size");
-
-	UPROPERTY(EditAnywhere, Category = "Legacy")
-	FName SpeedGene = TEXT("Speed");
-
-	UPROPERTY(EditAnywhere, Category = "Legacy")
-	FName VisionGene = TEXT("Vision");
-
-	UPROPERTY(EditAnywhere, Category = "Legacy")
-	FName MetabolismGene = TEXT("Metabolism");
-
-	UPROPERTY(EditAnywhere, Category = "Legacy")
-	FName FertilityGene = TEXT("Fertility");
-
-	UPROPERTY(EditAnywhere, Category = "Legacy")
-	FName DefenseGene = TEXT("Defense");
 
 	/** Module counting leg pairs: body plan (0 = legless), leg layout of the visuals (None = always 2 pairs). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core modules")
@@ -555,19 +503,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0"))
 	float GlobalMutationScale = 1.f;
 
-	// --- Legacy: settings of the leg pairs before modules; they only build the Legs module of older configs ---
-	UPROPERTY(EditAnywhere, Category = "Legacy", meta = (ClampMin = "0", ClampMax = "1"))
-	float LegPairMutationChance = 0.01f;
-
-	UPROPERTY(EditAnywhere, Category = "Legacy", meta = (ClampMin = "1", ClampMax = "3"))
-	int32 MinLegPairs = 1;
-
-	UPROPERTY(EditAnywhere, Category = "Legacy", meta = (ClampMin = "1", ClampMax = "3"))
-	int32 MaxLegPairs = 3;
-
-	UPROPERTY(EditAnywhere, Category = "Legacy", meta = (ClampMin = "0"))
-	float LegPairEnergyCost = 0.08f;
-
 	/** Hue drift per birth (lineage colour stays recognisable). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mutation", meta = (ClampMin = "0", ClampMax = "0.1"))
 	float HueDrift = 0.004f;
@@ -584,10 +519,6 @@ public:
 	/** Largest litter, reached at fertility 1. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Linked genes", meta = (ClampMin = "1", ClampMax = "4"))
 	int32 MaxLitterSize = 3;
-
-	/** Legacy: speed bonus per leg pair before the body plan (unused, BodyPlan decides what legs do). */
-	UPROPERTY(EditAnywhere, Category = "Legacy", meta = (ClampMin = "0"))
-	float LegPairSpeedBonus = 0.12f;
 
 	// --- API ---
 	int32 NumGenes() const { return FMath::Min(Genes.Num(), EvoMaxGenes); }
@@ -608,13 +539,6 @@ public:
 
 	/** Body size trait of a genome (0.5 without one): births size their offspring with it. */
 	float GetBodySize(const FEvoGenome& Genome) const;
-
-	/**
-	 * Replaces Traits with the default ones, one per core trait, each reading its legacy core gene. With the
-	 * canopy genes: climbing (hindered by size), fruit and grass digestion (a fruit diet digests grass worse),
-	 * and climbers walk a little slower.
-	 */
-	void BuildDefaultTraits();
 
 	/** Index of a module in genomes, INDEX_NONE if unknown. */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Genetics")
@@ -779,10 +703,6 @@ private:
 
 	mutable FCoreIndices Core;
 
-	/** Configs made before modules: builds the Legs module from the legacy settings. */
-	void UpgradeModules();
-	/** Configs made before traits: builds the default traits from the legacy core genes. */
-	void UpgradeTraits();
 };
 
 /**

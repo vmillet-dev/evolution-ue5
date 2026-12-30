@@ -1,4 +1,5 @@
 // Evolution — scripted checks on the live UMG tree, without moving the system cursor.
+#include "Debug/EvoFormerNames.h"
 #include "UI/EvoHUDWidget.h"
 #include "Debug/EvoInterfaceTests.h"
 #include "UI/EvoPageWidget.h"
@@ -77,7 +78,7 @@ namespace EvoUITests
 		const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect();
 		for (const TCHAR* Name : { TEXT("TimePanel"), TEXT("ObjectivePanel"), TEXT("TopRight"), TEXT("Line"), TEXT("MiniPlanet") })
 		{
-			if (Hud.GetWidgetFromName(Name)->IsVisible()) { UE_LOG(LogEvolution, Warning, TEXT("%s is still there behind the page"), Name); bOK = false; }
+			if (EvoFormer::Find(Hud, Name)->IsVisible()) { UE_LOG(LogEvolution, Warning, TEXT("%s is still there behind the page"), Name); bOK = false; }
 		}
 		int32 Words = 0;
 		for (const UEvoPageWidget* Page : Hud.GetPages()) { if (Page->IsOpen()) { bOK &= EvoInterfaceTests::CheckWords(*Page, Screen, Words); } }
@@ -95,7 +96,7 @@ namespace EvoUITests
 		const float Touch = 1.5f * Hud.GetCachedGeometry().Scale;
 		TArray<UWidget*> Visible;
 		bool bOK = true;
-		auto Named = [&Hud](const TCHAR* Name) { return Hud.GetWidgetFromName(Name); };
+		auto Named = [&Hud](const TCHAR* Name) { return EvoFormer::Find(Hud, Name); };
 		const UWidget *Veil = Named(TEXT("TopVeil")), *Line = Named(TEXT("Line")), *Planet = Named(TEXT("MiniPlanet")), *Banner = Named(TEXT("Banner")), *Tip = Named(TEXT("Tip")), *Aim = Named(TEXT("Aim")), *Marks = Named(TEXT("Marks")), *Signs = Named(TEXT("Signs")), *Frame = Named(TEXT("StopFrame"));
 		if (Hud.IsPageOpen()) { return CheckPage(Hud); }
 		bool bDialog = false;
@@ -264,7 +265,7 @@ namespace EvoUITests
 				float Used = 0.f;
 				for (const TCHAR* Name : { TEXT("SettingBox"), TEXT("WordsPart"), TEXT("PlateauPart"), TEXT("UndoPart"), TEXT("PricePart"), TEXT("GlobalPart") })
 				{
-					const UWidget* Part = Tray->GetWidgetFromName(Name);
+					const UWidget* Part = EvoFormer::Find(*Tray, Name);
 					if (Part && Part->IsVisible()) { Used += Part->GetDesiredSize().X + (Used > 0.f ? 20.f : 0.f); }
 				}
 				Widest = FMath::Max(Widest, Used);
@@ -305,7 +306,7 @@ namespace EvoUITests
 		const bool bApplied = Powers->ExecutePower(Available[Raise], Sim->GetCreatures()[0].Cell, Error);
 		Powers->EndStroke();
 		Tray->RefreshNow();
-		auto* Undo = Cast<UButton>(Tray->GetWidgetFromName(TEXT("UndoButton")));
+		auto* Undo = Cast<UButton>(EvoFormer::Find(*Tray, TEXT("UndoButton")));
 		if (!bApplied || Original == Sim->GetAltitudes() || !Undo || !Undo->GetIsEnabled()) { Fail(TEXT("nothing to undo after a stroke")); return false; }
 		Undo->OnClicked.Broadcast();
 		if (!Powers->CanRedo() || Original != Sim->GetAltitudes() || !FMath::IsNearlyEqual(Energy, Powers->GetEnergy())) { Fail(TEXT("the tray does not undo the stroke")); }

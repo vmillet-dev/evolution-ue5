@@ -1,6 +1,7 @@
 // Evolution — page of the tree of life.
 
 #include "UI/EvoLineagePageWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
@@ -21,6 +22,18 @@
 
 #define LOCTEXT_NAMESPACE "EvoTree"
 
+void UEvoLineagePageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(RootPart, 8, RootRows);
+	EvoRows::Collect(FilterPart, 3, FilterRows);
+	EvoRows::Collect(RootCanvas, 18, BranchRows);
+	EvoRows::Collect(TraitPart, 3, TraitRows);
+	EvoRows::Collect(FormPart, 3, DateRows);
+	EvoRows::Collect(FormPart, 2, ChangeRows);
+	EvoRows::Collect(FormPart, 3, Figures);
+}
+
 bool UEvoLineagePageWidget::bNumbers = false;
 
 using namespace EvoPageText;
@@ -38,13 +51,18 @@ void UEvoLineagePageWidget::NativeConstruct()
 	NumbersButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNumbers);
 	OtherButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleOther);
 	PageButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePage);
-	OlderButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleOlder);
-	NewerButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNewer);
-	if (UButton* One = Named<UButton>(TEXT("FilterButton"), 0)) { One->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleFilter0); }
-	if (UButton* One = Named<UButton>(TEXT("FilterButton"), 1)) { One->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleFilter1); }
-	if (UButton* One = Named<UButton>(TEXT("FilterButton"), 2)) { One->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleFilter2); }
-	for (int32 I = 0; I < MaxRows; ++I) { if (UEvoIdButton* One = Named<UEvoIdButton>(TEXT("Row"), I)) { One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandlePicked); } }
-	for (int32 I = 0; I < MaxRoots; ++I) { if (UEvoIdButton* One = Named<UEvoIdButton>(TEXT("Root"), I)) { One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleRoot); } }
+	for (UEvoDateRow* Row : DateRows)
+	{
+		Row->OlderButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleOlder);
+		Row->NewerButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNewer);
+	}
+	for (int32 I = 0; I < FilterRows.Num(); ++I)
+	{
+		FilterRows[I]->Button->Id = I;
+		FilterRows[I]->Button->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleFilter);
+	}
+	for (int32 I = 0; I < MaxRows; ++I) { if (UEvoIdButton* One = BranchRows[I]->Button) { One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandlePicked); } }
+	for (int32 I = 0; I < MaxRoots; ++I) { if (UEvoIdButton* One = RootRows[I]->Button) { One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleRoot); } }
 	Super::NativeConstruct();
 }
 
@@ -151,14 +169,8 @@ void UEvoLineagePageWidget::Refresh()
 	const UEvoSimulation* Simulation = GetSimulation();
 	const FEvoSpecies* S = Simulation && Simulation->HasWorld() ? Simulation->FindSpecies(Species) : nullptr;
 	if (!IsOpen() || !S) { return; }
-	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	SetText(HeadingText, bBirth ? FText::Format(LOCTEXT("Born", "A species is born: the {0}"), S->Name) : LOCTEXT("TreeName", "The tree of life"));
-	for (int32 I = 0; I < 3; ++I)
-	{
-		const bool bThis = I == int32(Filter);
-		if (UWidget* Mark = Named<UWidget>(TEXT("FilterMark"), I)) { Mark->SetVisibility(bThis ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
-		if (UTextBlock* Text = Named<UTextBlock>(TEXT("FilterText"), I)) { Text->SetColorAndOpacity(FSlateColor(bThis ? Style.Ivory : Style.Quiet)); }
-	}
+	for (int32 I = 0; I < FilterRows.Num(); ++I) { FilterRows[I]->SetChosen(I == int32(Filter)); }
 	SetShown(NumbersMark, bNumbers);
 	SetShown(FormPart, !bNumbers);
 	SetShown(NumberPart, bNumbers);
@@ -169,12 +181,9 @@ void UEvoLineagePageWidget::Refresh()
 	ShowPictures();
 	PlaceNames();
 	// The buttons of the strip keep their place, whatever the size of the letters: the story takes the rest.
-	if (USizeBox* Story = Named<USizeBox>(TEXT("StoryFrame")))
-	{
-		float Taken = 76.f + 44.f + 24.f + 4.f + 12.f + 24.f;
-		for (const UWidget* One : TArray<const UWidget*>{ OtherButton, PageButton, NumbersButton, StoryNote }) { if (One->IsVisible()) { Taken += float(One->GetDesiredSize().X); } }
-		if (LastWidth > 1.f) { Story->SetMaxDesiredWidth(FMath::Max(200.f, LastWidth - Taken)); }
-	}
+	float Taken = 76.f + 44.f + 24.f + 4.f + 12.f + 24.f;
+	for (const UWidget* One : TArray<const UWidget*>{ OtherButton, PageButton, NumbersButton, StoryNote }) { if (One->IsVisible()) { Taken += float(One->GetDesiredSize().X); } }
+	if (LastWidth > 1.f) { StoryFrame->SetMaxDesiredWidth(FMath::Max(200.f, LastWidth - Taken)); }
 	SetText(OtherText, bPicking ? LOCTEXT("Pick", "Choose a species in the tree") : Reference == INDEX_NONE ? LOCTEXT("Other", "Compare with another species") : LOCTEXT("OtherBack", "Back to the first ones"));
 }
 
@@ -231,10 +240,10 @@ void UEvoLineagePageWidget::ReadTree()
 	for (int32 I = 0; I < MaxRoots; ++I)
 	{
 		const bool bThere = Roots.Num() > 1 && Roots.IsValidIndex(I) && !bBirth;
-		SetShown(Named<UWidget>(TEXT("RootBox"), I), bThere);
+		SetShown(RootRows[I], bThere);
 		if (!bThere) { continue; }
-		if (UEvoIdButton* Button = Named<UEvoIdButton>(TEXT("Root"), I)) { Button->Id = Roots[I].Id; }
-		if (UEvoPortraitDisc* Disc = Named<UEvoPortraitDisc>(TEXT("RootDisc"), I))
+		if (UEvoIdButton* Button = RootRows[I]->Button) { Button->Id = Roots[I].Id; }
+		if (UEvoPortraitDisc* Disc = RootRows[I]->Portrait)
 		{
 			Disc->SetGone(Roots[I].Alive == 0);
 			Disc->SetChosen(Roots[I].Id == Lineage);
@@ -250,15 +259,15 @@ void UEvoLineagePageWidget::ShowPictures()
 	if (const FEvoSpecies* Root = Branches.IsEmpty() ? nullptr : Simulation->FindSpecies(Branches[0].SpeciesId)) { RootPortrait->ShowForm(Founder(*Root)); }
 	for (int32 I = 0; I < MaxRoots; ++I)
 	{
-		const UEvoIdButton* Button = Named<UEvoIdButton>(TEXT("Root"), I);
-		UEvoPortraitDisc* Disc = Named<UEvoPortraitDisc>(TEXT("RootDisc"), I);
-		const FEvoSpecies* One = Button && Disc && Named<UWidget>(TEXT("RootBox"), I)->IsVisible() ? Simulation->FindSpecies(Button->Id) : nullptr;
+		const UEvoIdButton* Button = RootRows[I]->Button;
+		UEvoPortraitDisc* Disc = RootRows[I]->Portrait;
+		const FEvoSpecies* One = Button && Disc && RootRows[I]->IsVisible() ? Simulation->FindSpecies(Button->Id) : nullptr;
 		if (One && One->bExtinct) { Disc->ShowForm(Founder(*One)); }
 		else if (One) { Disc->ShowSpecies(One->Id); }
 	}
 	for (int32 I = 0; I < 3 && !bNumbers; ++I)
 	{
-		UEvoFigure* Figure = Named<UEvoFigure>(TEXT("Form"), I);
+		UEvoFigure* Figure = Figures[I];
 		if (Figure && Forms.IsValidIndex(Spots[I])) { Figure->ShowForm(Forms[Spots[I]].Body, Scale); }
 	}
 }
@@ -279,24 +288,24 @@ void UEvoLineagePageWidget::PlaceNames()
 	const bool bOneLine = Gap < 58.f;
 	for (int32 I = 0; I < MaxRows; ++I)
 	{
-		UWidget* Whole = Named<UWidget>(TEXT("RowBox"), I);
+		UWidget* Whole = BranchRows[I];
 		SetShown(Whole, Rows.IsValidIndex(I));
 		if (!Whole || !Rows.IsValidIndex(I)) { continue; }
 		const FEvoBranch& B = Branches[Rows[I]];
-		if (UEvoIdButton* Button = Named<UEvoIdButton>(TEXT("Row"), I)) { Button->Id = B.SpeciesId; }
-		if (USizeBox* Box = Named<USizeBox>(TEXT("RowSize"), I)) { Box->SetWidthOverride(Side); Box->SetHeightOverride(Side); }
-		if (UEvoPortraitDisc* Disc = Named<UEvoPortraitDisc>(TEXT("RowDisc"), I))
+		if (UEvoIdButton* Button = BranchRows[I]->Button) { Button->Id = B.SpeciesId; }
+		if (USizeBox* Box = BranchRows[I]->Room) { Box->SetWidthOverride(Side); Box->SetHeightOverride(Side); }
+		if (UEvoPortraitDisc* Disc = BranchRows[I]->Portrait)
 		{
 			if (Disc->Diameter != Side) { Disc->Diameter = Side; Disc->SynchronizeProperties(); }
 			Disc->SetChosen(B.SpeciesId == Species);
 			Disc->ShowSpecies(B.SpeciesId);
 		}
 		const FText Number = FText::AsNumber(B.Alive);
-		SetText(Named<UTextBlock>(TEXT("RowName"), I), bOneLine ? FText::Format(LOCTEXT("NameNumber", "{0} · {1}"), B.Name, Number) : B.Name);
-		UTextBlock* Count = Named<UTextBlock>(TEXT("RowCount"), I);
+		SetText(BranchRows[I]->NameText, bOneLine ? FText::Format(LOCTEXT("NameNumber", "{0} · {1}"), B.Name, Number) : B.Name);
+		UTextBlock* Count = BranchRows[I]->LineText;
 		SetShown(Count, !bOneLine);
 		SetText(Count, FText::Format(LOCTEXT("Alive", "{0} {0}|plural(one=alive,other=alive)"), B.Alive));
-		if (UTextBlock* Name = Named<UTextBlock>(TEXT("RowName"), I)) { Name->SetColorAndOpacity(FSlateColor(Filter == EEvoTreeFilter::Gone ? Style.Quiet : Style.Ivory)); }
+		if (UTextBlock* Name = BranchRows[I]->NameText) { EvoKit::SetTone(Name, Filter == EEvoTreeFilter::Gone ? EEvoTone::Quiet : EEvoTone::Ivory); }
 		if (auto* Place = Cast<UCanvasPanelSlot>(Whole->Slot)) { Place->SetPosition(FVector2D(Across + Tree->GetLayout().GetRight() + 24.f, Up + Tree->GetPlace(B.SpeciesId))); }
 	}
 	if (auto* Place = Cast<UCanvasPanelSlot>(RootPortrait->Slot)) { Place->SetPosition(FVector2D(Across + 114.f, Up + Tree->GetPlace(INDEX_NONE))); }
@@ -394,25 +403,22 @@ void UEvoLineagePageWidget::ReadForms()
 	for (int32 I = 0; I < 3; ++I)
 	{
 		const bool bThere = Forms.IsValidIndex(Spots[I]);
-		UEvoFigure* Figure = Named<UEvoFigure>(TEXT("Form"), I);
+		UEvoFigure* Figure = Figures[I];
 		SetShown(Figure, bThere);
-		SetShown(Named<UWidget>(TEXT("DateBox"), I), bThere);
+		SetShown(DateRows[I], bThere);
 		if (!Figure || !bThere) { continue; }
 		const FForm& Form = Forms[Spots[I]];
 		Figure->SetGone(I == 0 && Other ? Other->bExtinct : I == 2 && S.bExtinct);
-		SetText(Named<UTextBlock>(TEXT("FormDate"), I), Form.Date);
+		SetText(DateRows[I]->Text, Form.Date);
 	}
-	SetShown(OlderButton->GetParent(), Forms.Num() == 3);
-	SetShown(NewerButton->GetParent(), Forms.Num() == 3);
-	OlderButton->SetIsEnabled(MiddleForm > 0);
-	NewerButton->SetIsEnabled(MiddleForm + 1 < NumKept);
+	for (UEvoDateRow* Row : DateRows) { Row->SetArrows(Forms.Num() == 3, MiddleForm > 0, MiddleForm + 1 < NumKept); }
 	for (int32 I = 0; I < 2; ++I)
 	{
 		// With two forms, one change between them, in the middle.
 		const bool bThere = Forms.Num() == 3 || (Forms.Num() == 2 && I == 0);
-		SetShown(Named<UWidget>(TEXT("ChangeBox"), I), bThere);
+		SetShown(ChangeRows[I], bThere);
 		if (!bThere) { continue; }
-		SetText(Named<UTextBlock>(TEXT("ChangeText"), I), Lines(EvoSpeciesTell::Steps(*Simulation, S.Archetype, Forms[I].Body.Genome, Forms[I + 1].Body.Genome)));
+		SetText(ChangeRows[I]->Text, Lines(EvoSpeciesTell::Steps(*Simulation, S.Archetype, Forms[I].Body.Genome, Forms[I + 1].Body.Genome)));
 	}
 	LastWidth = 0.f;
 
@@ -433,11 +439,10 @@ void UEvoLineagePageWidget::ReadForms()
 			Names.Add(bGeneration ? LOCTEXT("Generation", "Generation") : bGene ? Genome->Genes[Which].DisplayName : Genome->Modules[Which].DisplayName);
 			for (int32 F = 0; F < Forms.Num(); ++F) { Values[F].Add(bGeneration ? FText::AsNumber(Forms[F].Generation) : bGene ? FText::AsPercent(Forms[F].Body.Genome.Genes[Which]) : FText::AsNumber(Forms[F].Body.Genome.GetModule(Which))); }
 		}
-		SetText(Named<UTextBlock>(TEXT("TraitNames"), Block), Lines(Names));
+		SetText(TraitRows[Block]->NameText, Lines(Names));
 		for (int32 F = 0; F < 3; ++F)
 		{
-			SetText(Named<UTextBlock>(*FString::Printf(TEXT("TraitValues%d_"), Block), F), Lines(Values[F]));
-			SetText(Named<UTextBlock>(*FString::Printf(TEXT("TraitHead%d_"), Block), F), Forms.IsValidIndex(F) ? Forms[F].Date : FText::GetEmpty());
+			TraitRows[Block]->SetColumn(F, Forms.IsValidIndex(F) ? Forms[F].Date : FText::GetEmpty(), Lines(Values[F]));
 		}
 	}
 }
@@ -456,20 +461,20 @@ void UEvoLineagePageWidget::NativeTick(const FGeometry& Geometry, float InDeltaT
 		const FIntPoint Shape = UEvoUIStyle::Get().Portrait.FormResolution;
 		for (int32 I = 0; I < 3; ++I)
 		{
-			UEvoFigure* Figure = Named<UEvoFigure>(TEXT("Form"), I);
+			UEvoFigure* Figure = Figures[I];
 			if (!Figure) { continue; }
 			const float Tall = Wide * Shape.Y / FMath::Max(Shape.X, 1);
 			Figure->SetDesiredSizeOverride(FVector2D(Wide, Tall));
 			if (auto* Frame = Cast<UCanvasPanelSlot>(Figure->Slot)) { Frame->SetPosition(FVector2D(Share[I] * Width, -32.f)); }
-			if (UWidget* Date = Named<UWidget>(TEXT("DateBox"), I)) { if (auto* Frame = Cast<UCanvasPanelSlot>(Date->Slot)) { Frame->SetPosition(FVector2D(Share[I] * Width, Frame->GetPosition().Y)); } }
+			if (UWidget* Date = DateRows[I]) { if (auto* Frame = Cast<UCanvasPanelSlot>(Date->Slot)) { Frame->SetPosition(FVector2D(Share[I] * Width, Frame->GetPosition().Y)); } }
 		}
 		for (int32 I = 0; I < 2; ++I)
 		{
-			UWidget* Change = Named<UWidget>(TEXT("ChangeBox"), I);
+			UWidget* Change = ChangeRows[I];
 			if (auto* Frame = Change ? Cast<UCanvasPanelSlot>(Change->Slot) : nullptr) { Frame->SetPosition(FVector2D((Forms.Num() == 2 ? 0.487f : I == 0 ? 0.317f : 0.653f) * Width, Frame->GetPosition().Y)); }
 		}
 		SetShown(StoryNote, Width > 1600.f || (bNumbers && Width > 1800.f));
-		for (int32 Block = 0; Block < 3; ++Block) { for (int32 Form = 0; Form < 3; ++Form) { if (USizeBox* Column = Named<USizeBox>(*FString::Printf(TEXT("TraitColumn%d_"), Block), Form)) { Column->SetWidthOverride(Width > 1700.f ? 114.f : 84.f); } } }
+		for (UEvoTraitRow* Row : TraitRows) { Row->SetColumnWidth(Width > 1700.f ? 114.f : 84.f); }
 		PlaceNames();
 	}
 }

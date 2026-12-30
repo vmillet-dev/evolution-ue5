@@ -1,6 +1,7 @@
 // Evolution — the year ahead.
 
 #include "UI/EvoYearCardWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoPlayerController.h"
 #include "Powers/EvoPowerDefinition.h"
@@ -73,14 +74,14 @@ namespace
 	constexpr FBand YearBands[] = { { 0.95f, 0.8f }, { 0.6f, 0.35f }, { 0.12f, 0.f } };
 }
 
+void UEvoYearCardWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(BandPart, 3, BandRows);
+}
+
 void UEvoYearCardWidget::NativeConstruct()
 {
-	for (int32 I = 0; I < Bands; ++I)
-	{
-		Years[I] = Cast<UEvoYearBand>(GetWidgetFromName(*FString::Printf(TEXT("Band%d"), I)));
-		Life[I] = Cast<UTextBlock>(GetWidgetFromName(*FString::Printf(TEXT("BandLife%d"), I)));
-		Range[I] = Cast<UTextBlock>(GetWidgetFromName(*FString::Printf(TEXT("BandRange%d"), I)));
-	}
 	SetVisibility(ESlateVisibility::Collapsed);
 	Super::NativeConstruct();
 }
@@ -123,11 +124,11 @@ void UEvoYearCardWidget::Refresh()
 			Low = FMath::Min(Low, Ahead);
 			High = FMath::Max(High, Ahead);
 		}
-		if (Years[I]) { Years[I]->SetMonths(Now, Next); }
-		SetText(Life[I], FText::Format(LOCTEXT("YearLife", "{0} {0}|plural(one=animal,other=animals)"), Count[I]));
+		BandRows[I]->Band->SetMonths(Now, Next);
+		SetText(BandRows[I]->LifeText, FText::Format(LOCTEXT("YearLife", "{0} {0}|plural(one=animal,other=animals)"), Count[I]));
 		Low = FMath::RoundToFloat(Low * 10.f) / 10.f;
 		High = FMath::RoundToFloat(High * 10.f) / 10.f;
-		SetText(Range[I], High - Low < 0.05f ? LOCTEXT("YearEven", "the same all year") : FText::Format(LOCTEXT("YearRange", "from {0} to {1}"), EvoPowerWords::Times(Low), EvoPowerWords::Times(High)));
+		SetText(BandRows[I]->RangeText, High - Low < 0.05f ? LOCTEXT("YearEven", "the same all year") : FText::Format(LOCTEXT("YearRange", "from {0} to {1}"), EvoPowerWords::Times(Low), EvoPowerWords::Times(High)));
 	}
 	const FEvoStakes& Stakes = Controller->GetStakes();
 	SetText(PossibleText, Stakes.Possible.IsEmpty() ? LOCTEXT("YearSame", "Move a slider, or turn the axis, to prepare another sky.") : FText::Join(FText::FromString(TEXT(" ")), Stakes.Possible));

@@ -5,6 +5,7 @@
 #include "UI/EvoPickWidget.h"
 #include "UI/EvoSettingWidget.h"
 #include "UI/EvoUIStyle.h"
+#include "UI/Kit/EvoRow.h"
 #include "Game/EvoPlayerController.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
@@ -19,13 +20,8 @@
 void UEvoLabCardWidget::NativeConstruct()
 {
 	Conditions.Reset();
-	for (int32 I = 0; I < 6; ++I)
-	{
-		auto* Setting = Cast<UEvoSettingWidget>(GetWidgetFromName(*FString::Printf(TEXT("Setting%d"), I)));
-		if (!Setting) { continue; }
-		Setting->OnChanged.AddUniqueDynamic(this, &ThisClass::HandleChanged);
-		Conditions.Add(Setting);
-	}
+	EvoRows::Find(WidgetTree->RootWidget, Conditions);
+	for (UEvoSettingWidget* Setting : Conditions) { Setting->OnChanged.AddUniqueDynamic(this, &ThisClass::HandleChanged); }
 	RunButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRun);
 	CompareButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleCompare);
 	SetVisibility(ESlateVisibility::Collapsed);
@@ -93,7 +89,7 @@ void UEvoLabCardWidget::Refresh()
 	FEvoPopulationComparison Pair;
 	const bool bCompare = Subject != INDEX_NONE && Simulation->ComparePopulations(Subject, Pair);
 	CompareButton->SetIsEnabled(bCompare);
-	CompareText->SetColorAndOpacity(FSlateColor(bCompare ? UEvoUIStyle::Get().Ivory : UEvoUIStyle::WithAlpha(UEvoUIStyle::Get().Quiet, 0.6f)));
+	EvoKit::SetTone(CompareText, bCompare ? EEvoTone::Ivory : EEvoTone::Quiet, bCompare ? 1.f : 0.6f);
 }
 
 void UEvoLabCardWidget::HandleQuestion(int32 Index)

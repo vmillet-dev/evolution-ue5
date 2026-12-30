@@ -8,11 +8,13 @@
 #include "UI/Kit/EvoButton.h"
 #include "EvoChallengesPageWidget.generated.h"
 
-class UButton;
+class UEvoFactRow;
 class UEvoGlobeDisc;
 class UEvoLevelDefinition;
 class UEvoPlanetPreview;
+class UButton;
 class UImage;
+class UPanelWidget;
 class UTextBlock;
 class UTexture2D;
 
@@ -37,6 +39,7 @@ public:
 	TFunction<void(UEvoChallengeCardWidget&, bool)> OnGo;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 
@@ -65,6 +68,10 @@ private:
 	uint32 Planet = 0;
 	int32 Moment = 0;
 	bool bRules = false;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> RootCanvas;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFactRow>> FactRows;
 };
 
 /** As many as fit side by side; the others with the arrows (a challenge is a level listed in the project settings). */
@@ -74,11 +81,10 @@ class EVOLUTION_API UEvoChallengesPageWidget : public UEvoPageWidget
 	GENERATED_BODY()
 
 public:
-	static constexpr int32 MaxCards = 3;
-
 	/** Brings that one on the screen: name of its asset. */
 	bool Choose(const FString& Key);
-	UEvoChallengeCardWidget* GetCard(int32 Index) const;
+	/** The places side by side, in the order of the designer. */
+	const TArray<TObjectPtr<UEvoChallengeCardWidget>>& GetCards() const { return Cards; }
 	int32 GetNumShown() const;
 	/** Why nothing happened. */
 	void Say(const FText& Text) { Said = Text; RefreshNow(); }
@@ -88,6 +94,7 @@ public:
 	virtual bool GoBack() override;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
@@ -101,6 +108,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SaidText;
 
 private:
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoChallengeCardWidget>> Cards;
 	void Scroll(int32 By);
 	void Go(UEvoChallengeCardWidget& Card, bool bResume);
 

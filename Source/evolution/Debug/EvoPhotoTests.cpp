@@ -1,5 +1,6 @@
 // Evolution — checks of the observation and of the album (scripted runs only: they write in a folder of their own).
 
+#include "Debug/EvoFormerNames.h"
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
@@ -53,9 +54,9 @@ namespace EvoPhotoTests
 		const UEvoAlbumViewWidget* View = Collection->GetAlbum();
 		const TArray<FEvoPhotoCard>& All = Album.GetPhotos();
 		if (!HUD.GetBook()->IsOpen() || !Collection->IsVisible() || !Collection->ShowsPhotos() || !View->IsVisible()) { Fail(TEXT("the album is not on the screen")); return; }
-		if (Collection->GetWidgetFromName(TEXT("CasesPart"))->IsVisible()) { Fail(TEXT("the cases are still there")); }
-		auto Is = [View](const TCHAR* Name) { return View->GetWidgetFromName(Name)->IsVisible(); };
-		auto Said = [View](const TCHAR* Name) { return Cast<UTextBlock>(View->GetWidgetFromName(Name))->GetText().ToString(); };
+		if (EvoFormer::Find(*Collection, TEXT("CasesPart"))->IsVisible()) { Fail(TEXT("the cases are still there")); }
+		auto Is = [View](const TCHAR* Name) { return EvoFormer::Find(*View, Name)->IsVisible(); };
+		auto Said = [View](const TCHAR* Name) { return Cast<UTextBlock>(EvoFormer::Find(*View, Name))->GetText().ToString(); };
 		const FSlateRect Screen = HUD.GetCachedGeometry().GetRenderBoundingRect();
 		int32 Words = 0;
 		if (!EvoInterfaceTests::CheckWords(*View, Screen, Words) || Words < 2) { Fail(FString::Printf(TEXT("words cut, lost or one over another (%d)"), Words)); }
@@ -72,7 +73,7 @@ namespace EvoPhotoTests
 			int32 Without = 0;
 			for (int32 I = 0; I < View->GetListed().Num(); ++I)
 			{
-				const auto* Picture = Cast<UImage>(View->GetWidgetFromName(*FString::Printf(TEXT("PhotoPicture%d"), I)));
+				const auto* Picture = Cast<UImage>(EvoFormer::Find(*View, FString::Printf(TEXT("PhotoPicture%d"), I)));
 				const auto* Texture = Picture->IsVisible() ? Cast<UTexture2D>(Picture->GetBrush().GetResourceObject()) : nullptr;
 				Without += !Texture;
 				const FVector2D Drawn = Picture->GetCachedGeometry().GetLocalSize();
@@ -98,9 +99,9 @@ namespace EvoPhotoTests
 		}
 		const FEvoPhotoCard* Card = Album.Find(View->GetShown());
 		if (!Card || !Is(TEXT("LargePart"))) { Fail(TEXT("no photograph in large")); return; }
-		const auto* Picture = Cast<UImage>(View->GetWidgetFromName(TEXT("LargePicture")));
+		const auto* Picture = Cast<UImage>(EvoFormer::Find(*View, TEXT("LargePicture")));
 		const auto* Texture = Picture->IsVisible() ? Cast<UTexture2D>(Picture->GetBrush().GetResourceObject()) : nullptr;
-		const FGeometry& Frame = View->GetWidgetFromName(TEXT("LargeFrame"))->GetCachedGeometry();
+		const FGeometry& Frame = EvoFormer::Find(*View, TEXT("LargeFrame"))->GetCachedGeometry();
 		const FVector2D Size = Frame.GetLocalSize();
 		if (!Texture || Texture->GetSizeX() != Card->Width || Texture->GetSizeY() != Card->Height) { Fail(FString::Printf(TEXT("the picture is not the whole one (%d for %d)"), Texture ? int32(Texture->GetSizeX()) : 0, Card->Width)); }
 		if (FMath::Abs(Size.X / FMath::Max(Size.Y, 1.) - double(Card->Width) / Card->Height) > 0.02) { Fail(TEXT("the picture is stretched")); }
@@ -133,7 +134,7 @@ namespace EvoPhotoTests
 			if (!HUD->IsObserving() || !Observe->IsOn()) { Fail(TEXT("nobody watches")); }
 			if (!bBare || Player->GetHeatmap() != 0) { Fail(TEXT("a lens, a ring or a path is drawn on the world")); }
 			if (Observe->IsAsleep() != (Mode == TEXT("asleep"))) { Fail(Observe->IsAsleep() ? TEXT("the controls are gone") : TEXT("the controls are there")); }
-			if (Mode == TEXT("asleep") && Observe->GetWidgetFromName(TEXT("Controls"))->GetRenderOpacity() > 0.f) { Fail(TEXT("something is still drawn")); }
+			if (Mode == TEXT("asleep") && EvoFormer::Find(*Observe, TEXT("Controls"))->GetRenderOpacity() > 0.f) { Fail(TEXT("something is still drawn")); }
 			if (Observe->GetTitle().IsEmpty() || Observe->GetLine().IsEmpty()) { Fail(TEXT("the postcard is blank")); }
 			const FEvoCreature* Who = Sim->FindCreature(Observe->GetSubject());
 			if (First == TEXT("animal") && !Who) { Fail(TEXT("nobody in the frame")); }
@@ -228,12 +229,12 @@ namespace EvoPhotoTests
 			for (int32 I = 0; I < Shots.Num(); ++I)
 			{
 				const FEvoPhotoCard* Card = Album->Find(Shots[I]);
-				const auto* Picture = Cast<UImage>(Sheet->GetWidgetFromName(*FString::Printf(TEXT("ShotPicture%d"), I)));
+				const auto* Picture = Cast<UImage>(EvoFormer::Find(*Sheet, FString::Printf(TEXT("ShotPicture%d"), I)));
 				if (!Card || Card->Creature != Sheet->GetCreature()) { Fail(TEXT("the photograph of somebody else")); }
 				else if (I > 0 && Album->Find(Shots[I - 1])->Seconds > Card->Seconds) { Fail(TEXT("not in the order of its life")); }
 				if (!Picture || !Picture->IsVisible() || !Cast<UTexture2D>(Picture->GetBrush().GetResourceObject())) { Fail(FString::Printf(TEXT("photograph %d has no picture"), I)); }
 			}
-			const bool bAround = Sheet->GetWidgetFromName(TEXT("AroundPart"))->IsVisible();
+			const bool bAround = EvoFormer::Find(*Sheet, TEXT("AroundPart"))->IsVisible();
 			if (bAround != Shots.IsEmpty()) { Fail(TEXT("photographs and relatives in the same place")); }
 		}
 		else { Fail(TEXT("unknown check")); }

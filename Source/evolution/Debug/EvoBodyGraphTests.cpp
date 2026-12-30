@@ -227,10 +227,10 @@ namespace EvoBodyGraphTests
 				FString::Printf(TEXT("one pair at the front rears up like a biped (upright %.2f)"), Front.Body.Uprightness));
 			// The same slender limbs carry a light, muscular body better than a heavy, weak one.
 			FEvoGenome Heavy = Long, Light = Long;
-			Heavy.Set(Config.FindGene(Config.SizeGene), 1.f);
-			Heavy.Set(Config.FindGene(Config.SpeedGene), 0.f);
-			Light.Set(Config.FindGene(Config.SizeGene), 0.f);
-			Light.Set(Config.FindGene(Config.SpeedGene), 1.f);
+			Heavy.Set(Config.FindGene(FName(TEXT("Size"))), 1.f);
+			Heavy.Set(Config.FindGene(FName(TEXT("Speed"))), 0.f);
+			Light.Set(Config.FindGene(FName(TEXT("Size"))), 0.f);
+			Light.Set(Config.FindGene(FName(TEXT("Speed"))), 1.f);
 			const FEvoPhenotype Sags = Phenotype(Grown(Heavy, Tuning.PelvisPosition, 1.f, 0.2f)), Holds = Phenotype(Grown(Light, Tuning.PelvisPosition, 1.f, 0.2f));
 			Check(Sags.Body.Support < 1.f && Sags.Body.Support < Holds.Body.Support && Sags.Body.PrincipalPairs < Holds.Body.PrincipalPairs,
 				FString::Printf(TEXT("slender limbs carry a heavy body as well as a light one (support %.2f / %.2f, bearing %.2f / %.2f)"), Sags.Body.Support, Holds.Body.Support, Sags.Body.PrincipalPairs, Holds.Body.PrincipalPairs));

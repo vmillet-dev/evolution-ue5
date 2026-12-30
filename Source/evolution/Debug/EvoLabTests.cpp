@@ -1,4 +1,5 @@
 // Evolution — paired releases, temporary interventions and observation-only tools.
+#include "Debug/EvoFormerNames.h"
 #include "Game/EvoPlayerController.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoOrbitCameraPawn.h"
@@ -278,7 +279,7 @@ namespace EvoLabTests
 				}
 				Controller->SetTestCell(Cell);
 			}
-			else if (auto* Button = Cast<UButton>(Hud->GetWidgetFromName(*Args[0]))) { Button->OnClicked.Broadcast(); }
+			else if (auto* Button = Cast<UButton>(EvoFormer::Find(*Hud, Args[0]))) { Button->OnClicked.Broadcast(); }
 			else { UE_LOG(LogEvolution, Error, TEXT("Unknown UI action %s"), *Args[0]); }
 		}));
 

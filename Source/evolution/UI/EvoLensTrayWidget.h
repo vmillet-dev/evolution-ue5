@@ -43,6 +43,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> PreviousButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> NextButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> FamilyText;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> MapKeyText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UHorizontalBox> TileBox;
 
 private:

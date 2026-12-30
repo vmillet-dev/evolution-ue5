@@ -1,6 +1,6 @@
 # Interface du jeu
 
-[Écrans et widgets](#ecrans) · [Captures](#captures) · [Vérifications](#verification) · [Évolutions prévues](#individu)
+[Modifier un écran](#modifier) · [Écrans et widgets](#ecrans) · [Captures](#captures) · [Vérifications](#verification) · [Évolutions prévues](#individu)
 
 ## Règles communes
 
@@ -13,8 +13,6 @@
   Associer les pictogrammes aux mots. La couleur seule ne doit pas indiquer le danger ou l’état sélectionné.
 - Échap revient d’un niveau. En pause, aucune animation ni interaction du monde. Espace suspend uniquement la simulation.
   Les textes de touches suivent les réglages du joueur. Afficher des lieux compréhensibles plutôt que des numéros de case.
-- Pour modifier un écran, lire les [règles de génération](CONTENU.md) et le [rôle des composants](ARCHITECTURE.md).
-  Vérifier la correspondance des noms `BindWidget` et des éléments numérotés avant toute régénération.
 
 ### Charte Verre
 
@@ -33,6 +31,22 @@ Un seul bouton plein par écran. Garder des formes simples, sans boutons en reli
 | Texte | Jost, jamais sous 16 px. Contraste d'au moins 4,5 pour 1 |
 | Ligne du bas, plateau | 124 px de haut. 1120 × 114 px, centré, posé dessus |
 | Mouvement | Fondu de 180 ms, sans rebond |
+
+<a id="modifier"></a>
+
+## Modifier un écran
+
+Chaque écran est un Widget Blueprint de `Content/UI/Widgets`, modifiable dans le Designer. Le code écrit dans les pièces
+liées par leur nom (`BindWidget`) : le compilateur du Widget Blueprint signale celle qui manque.
+
+- **Pièces.** Prendre celles du groupe **Evolution** de la palette (`Evo Text`, `Evo Picture`, `Evo Pane`, `Evo Button`…).
+  Elles portent un rôle, par exemple « secondaire » ou « danger ». `DA_UIStyle` dit à quoi ce rôle ressemble. Changer le style
+  change tous les écrans, y compris en grand texte et en contraste renforcé. Le rôle `Own` garde une couleur propre à la pièce.
+- **Lignes répétées.** Une rangée, une vignette ou un onglet est un `WBP_Row_*` de `Widgets/Rows`, placé autant de fois que nécessaire.
+  La page les prend dans l’ordre du Designer sous le panneau qui les tient. S’il en manque, le journal le dit.
+- **Dégradés.** Instances de `M_UIFade`, `M_UIGlow` et `M_UIVeil` dans `Content/UI/Fades`, teintées par le rôle de l’image.
+- **Un réglage de plus.** Déposer un `WBP_Row_Option` dans l’onglet voulu de `WBP_OptionsPage`, remplir son nom, sa note et ses réponses
+  (aucune réponse donne un interrupteur), puis relier son champ `Option` dans `EvoOptionTable`.
 
 <a id="ecrans"></a>
 

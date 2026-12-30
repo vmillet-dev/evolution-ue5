@@ -1,6 +1,7 @@
 // Evolution — the album.
 
 #include "UI/EvoAlbumViewWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoKeys.h"
@@ -30,10 +31,16 @@ namespace EvoAlbumLayout
 	constexpr float Arrows = 104.f, High = 118.f, Orders = 94.f;
 }
 
+void UEvoAlbumViewWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(ListPart, 24, PhotoRows);
+}
+
 void UEvoAlbumViewWidget::NativeConstruct()
 {
 	FollowParent();
-	for (int32 I = 0; I < MaxThumbs; ++I) { if (auto* One = Named<UEvoIdButton>(TEXT("Photo"), I)) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandlePhoto); } }
+	for (int32 I = 0; I < MaxThumbs; ++I) { if (UEvoIdButton* One = PhotoRows[I]->Button) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandlePhoto); } }
 	ListBefore->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleListBefore);
 	ListAfter->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleListAfter);
 	LargeBefore->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleBefore);
@@ -216,14 +223,11 @@ void UEvoAlbumViewWidget::PlaceList()
 	Rows = FMath::Clamp(FMath::FloorToInt((Lowest - Top + Between) / Step), 1, 3);
 	for (int32 I = 0; I < MaxThumbs; ++I)
 	{
-		auto* Box = Named<USizeBox>(TEXT("PhotoBox"), I);
-		auto* Plate = Named<USizeBox>(TEXT("PhotoPlate"), I);
-		auto* Place = Box ? Cast<UCanvasPanelSlot>(Box->Slot) : nullptr;
-		if (!Place || !Plate) { continue; }
-		Box->SetWidthOverride(Width);
-		Box->SetHeightOverride(Height + Words);
-		Plate->SetHeightOverride(Height);
-		Place->SetPosition(FVector2D(Edge + (Width + Gap) * (I % Columns), Top + Step * (I / Columns)));
+		const UEvoPictureRow& Row = *PhotoRows[I];
+		Row.Room->SetWidthOverride(Width);
+		Row.Room->SetHeightOverride(Height + Words);
+		Row.Plate->SetHeightOverride(Height);
+		if (auto* Place = Cast<UCanvasPanelSlot>(Row.Slot)) { Place->SetPosition(FVector2D(Edge + (Width + Gap) * (I % Columns), Top + Step * (I / Columns))); }
 	}
 }
 
@@ -269,12 +273,12 @@ void UEvoAlbumViewWidget::ShowList(UEvoAlbumSubsystem& Album)
 	for (int32 I = Turned * PerPage; I < FMath::Min((Turned + 1) * PerPage, All.Num()); ++I) { Listed.Add(All[I].Number); }
 	for (int32 I = 0; I < MaxThumbs; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("PhotoBox"), I), Listed.IsValidIndex(I));
+		SetShown(PhotoRows[I], Listed.IsValidIndex(I));
 		if (!Listed.IsValidIndex(I)) { continue; }
 		const FEvoPhotoCard& Card = All[Turned * PerPage + I];
-		if (UImage* Picture = Named<UImage>(TEXT("PhotoPicture"), I)) { Fill(*Picture, Album.GetPicture(Card.Number, false), EvoAlbumLayout::Shape); }
-		SetText(Named<UTextBlock>(TEXT("PhotoTitle"), I), Card.Title);
-		SetText(Named<UTextBlock>(TEXT("PhotoLine"), I), Card.Line);
+		if (UImage* Picture = PhotoRows[I]->Picture) { Fill(*Picture, Album.GetPicture(Card.Number, false), EvoAlbumLayout::Shape); }
+		SetText(PhotoRows[I]->TitleText, Card.Title);
+		SetText(PhotoRows[I]->LineText, Card.Line);
 	}
 	SetShown(ListPager, Pages > 1);
 	SetText(ListPage, FText::Format(LOCTEXT("PageOf", "{0} of {1}"), Turned + 1, Pages));
@@ -310,9 +314,9 @@ bool UEvoAlbumViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip,
 {
 	const UEvoAlbumSubsystem* Album = UEvoAlbumSubsystem::Get(this);
 	if (!Album || Shown > 0 || Album->GetPhotos().IsEmpty()) { return false; }
-	for (int32 I = 0; I < Listed.Num(); ++I)
+	for (int32 I = 0; I < FMath::Min(Listed.Num(), PhotoRows.Num()); ++I)
 	{
-		const UWidget* Box = Named<UWidget>(TEXT("PhotoBox"), I);
+		const UWidget* Box = PhotoRows[I];
 		const FEvoPhotoCard* Card = IsUnder(Box, ScreenPoint) ? Album->Find(Listed[I]) : nullptr;
 		if (!Card) { continue; }
 		OutAnchor = Box->GetCachedGeometry();

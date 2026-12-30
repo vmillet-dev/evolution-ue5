@@ -1,5 +1,6 @@
 // Evolution — checks of the book of the planet, and commands that prepare its captures.
 
+#include "Debug/EvoFormerNames.h"
 #include "Debug/EvoPageTests.h"
 
 #if !UE_BUILD_SHIPPING
@@ -71,7 +72,7 @@ namespace EvoBookTests
 
 	static FString Said(const UUserWidget& Page, const FString& Name)
 	{
-		const auto* Text = Cast<UTextBlock>(const_cast<UUserWidget&>(Page).GetWidgetFromName(*Name));
+		const auto* Text = Cast<UTextBlock>(EvoFormer::Find(Page, Name));
 		return Text ? Text->GetText().ToString() : FString();
 	}
 
@@ -206,7 +207,7 @@ namespace EvoBookTests
 		}
 		for (int32 I = 0; I < UEvoChronicleViewWidget::MaxFaces; ++I)
 		{
-			const auto* Face = Cast<UEvoPortraitDisc>(const_cast<UEvoChronicleViewWidget&>(View).GetWidgetFromName(*FString::Printf(TEXT("Face%d"), I)));
+			const auto* Face = Cast<UEvoPortraitDisc>(EvoFormer::Find(View, FString::Printf(TEXT("Face%d"), I)));
 			Faces += Face && Face->IsVisible() && Face->IsShown();
 		}
 		if (Blank != Faces) { Why += FString::Printf(TEXT("%d discs without a pictogram, %d portraits; "), Blank, Faces); }
@@ -283,7 +284,7 @@ namespace EvoBookTests
 		if (View.GetElsewhere().Num() != Expected || View.GetSpeciesHere().Num() != Living) { Why += FString::Printf(TEXT("%d and %d cases for %d species elsewhere and %d here; "), View.GetElsewhere().Num(), View.GetSpeciesHere().Num(), Expected, Living); }
 		for (int32 I = 0; I < View.GetCases().Num(); ++I)
 		{
-			const auto* Figure = Cast<UEvoFigure>(View.GetWidgetFromName(*FString::Printf(TEXT("CaseFigure%d"), I)));
+			const auto* Figure = Cast<UEvoFigure>(EvoFormer::Find(View, FString::Printf(TEXT("CaseFigure%d"), I)));
 			if (View.GetCases()[I].First != INDEX_NONE) { continue; }
 			if (!Figure || !Figure->IsVisible() || !Figure->IsShown()) { Why += FString::Printf(TEXT("case %d without its animal; "), I); }
 			const int32 Far = View.GetCases()[I].Elsewhere;
@@ -306,7 +307,7 @@ namespace EvoBookTests
 		for (int32 I = 0; I < View.GetCases().Num(); ++I)
 		{
 			const UEvoCollectionViewWidget::FCase& Case = View.GetCases()[I];
-			const auto* Figure = Cast<UEvoFigure>(View.GetWidgetFromName(*FString::Printf(TEXT("CaseFigure%d"), I)));
+			const auto* Figure = Cast<UEvoFigure>(EvoFormer::Find(View, FString::Printf(TEXT("CaseFigure%d"), I)));
 			if (Case.Species != INDEX_NONE) { Blank += !Figure || !Figure->IsShown() || !Figure->IsVisible(); }
 			else
 			{
@@ -433,7 +434,7 @@ namespace EvoBookTests
 			if (Game.bNow != (I == 0) || bKnown || !Game.Record.SameStart(View.GetGames()[0].Record) || Game.Share > 1.f || Game.Name.IsEmpty() || Game.Line.IsEmpty()) { Why += TEXT("a game that is not of this planet, or said twice; "); }
 		}
 		int32 Signs = 0;
-		for (int32 I = 0; I < UEvoPlanetViewWidget::MaxSigns; ++I) { const UWidget* Box = const_cast<UEvoPlanetViewWidget&>(View).GetWidgetFromName(*FString::Printf(TEXT("PathBox%d"), I)); Signs += Box && Box->IsVisible(); }
+		for (int32 I = 0; I < UEvoPlanetViewWidget::MaxSigns; ++I) { const UWidget* Box = EvoFormer::Find(View, FString::Printf(TEXT("PathBox%d"), I)); Signs += Box && Box->IsVisible(); }
 		if (Signs != FMath::Min(View.GetGames()[FMath::Max(View.GetEntry(), 0)].Record.Choices.Num(), UEvoPlanetViewWidget::MaxSigns)) { Why += FString::Printf(TEXT("%d signs on the path; "), Signs); }
 		if (Before != Sim.ComputeStateChecksum()) { Why += TEXT("reading changed the world; "); }
 		FString Told;

@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "EvoContentBuilder.h"
+#include "EvoMeshData.h"
 
 struct FEvoFloraRecipe;
 struct FEvoFloraVariant;

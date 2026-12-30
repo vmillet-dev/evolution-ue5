@@ -1,5 +1,6 @@
 // Evolution — checks of the comparison of two populations, and commands that make one for the captures.
 
+#include "Debug/EvoFormerNames.h"
 #include "Debug/EvoPageTests.h"
 
 #if !UE_BUILD_SHIPPING
@@ -26,7 +27,7 @@ namespace EvoCompareTests
 
 	static FString Said(const UUserWidget& Page, const FString& Name)
 	{
-		const auto* Text = Cast<UTextBlock>(const_cast<UUserWidget&>(Page).GetWidgetFromName(*Name));
+		const auto* Text = Cast<UTextBlock>(EvoFormer::Find(Page, Name));
 		return Text ? Text->GetText().ToString() : FString();
 	}
 
@@ -56,7 +57,7 @@ namespace EvoCompareTests
 		if (Page.IsReady() != (Wanted != TEXT("empty"))) { Why += Page.IsReady() ? TEXT("there are two populations; ") : TEXT("nothing to compare; "); return; }
 		if (!Page.IsReady())
 		{
-			const auto* Settle = Cast<UButton>(Page.GetWidgetFromName(TEXT("SettleButton")));
+			const auto* Settle = Cast<UButton>(EvoFormer::Find(Page, TEXT("SettleButton")));
 			if (Said(Page, TEXT("SettleNote")).IsEmpty() || !Settle || !Settle->IsVisible()) { Why += TEXT("the experiment is not offered; "); }
 			UE_LOG(LogEvolution, Display, TEXT("  compare, empty: %s"), *Page.Read().Replace(TEXT("\n"), TEXT(" | ")));
 			return;
@@ -89,8 +90,8 @@ namespace EvoCompareTests
 			if (L.Side != INDEX_NONE && (L.Values[L.Side] > L.Values[1 - L.Side]) == bLess) { Why += FString::Printf(TEXT("%s leans to the wrong side; "), *L.Id.ToString()); }
 			Told += FString::Printf(TEXT("%s %s|%s %s%.0f%%, "), *L.Name.ToString(), *L.Texts[0].ToString(), *L.Texts[1].ToString(), L.Side == 0 ? TEXT("A ") : L.Side == 1 ? TEXT("B ") : TEXT(""), 100.f * L.Gap);
 			if (I >= Page.GetNumShown()) { continue; }
-			const auto* A = Cast<UEvoTrack>(Page.GetWidgetFromName(*FString::Printf(TEXT("BarA%d"), I)));
-			const auto* B = Cast<UEvoTrack>(Page.GetWidgetFromName(*FString::Printf(TEXT("BarB%d"), I)));
+			const auto* A = Cast<UEvoTrack>(EvoFormer::Find(Page, FString::Printf(TEXT("BarA%d"), I)));
+			const auto* B = Cast<UEvoTrack>(EvoFormer::Find(Page, FString::Printf(TEXT("BarB%d"), I)));
 			const float Left = A->Value - A->Origin, Right = B->Value - B->Origin;
 			if (Left > 0.001f && Right > 0.001f) { Why += TEXT("both bars are filled; "); }
 			if (!FMath::IsNearlyEqual(L.Side == 0 ? Left : L.Side == 1 ? Right : 0.f, L.Gap, 0.01f)) { Why += FString::Printf(TEXT("the bar of %s is not its gap; "), *L.Id.ToString()); }
@@ -133,7 +134,7 @@ namespace EvoCompareTests
 			const FEvoEvent* Event = Sim->GetEvents().IsEmpty() ? nullptr : &Sim->GetEvents().Last();
 			if (Sim->GetEvents().Num() != Before + 1 || !Event || Event->Type != EEvoEventType::Custom) { Why = TEXT("it is not kept once"); }
 			else if (!UEvoJournalSubsystem::DescribeSimulationEvent(*Sim, *Event).ToString().Contains(Page.GetReading().Headline.ToString()) || Event->Context.Cell == INDEX_NONE || !Event->Involves(Page.GetSpecies())) { Why = TEXT("the chronicle tells something else"); }
-			else if (const auto* Button = Cast<UButton>(Page.GetWidgetFromName(TEXT("KeepButton"))); Button->GetIsEnabled()) { Why = TEXT("it can be kept again"); }
+			else if (const auto* Button = Cast<UButton>(EvoFormer::Find(Page, TEXT("KeepButton"))); Button->GetIsEnabled()) { Why = TEXT("it can be kept again"); }
 		}
 		else if (Mode == TEXT("twins"))
 		{

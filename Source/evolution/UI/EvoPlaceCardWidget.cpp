@@ -1,6 +1,7 @@
 // Evolution — reading of a place.
 
 #include "UI/EvoPlaceCardWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoPlaceReading.h"
 #include "UI/EvoPortraitDisc.h"
@@ -14,23 +15,16 @@
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
 
+void UEvoPlaceCardWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(GaugePart, 3, GaugeRows);
+	EvoRows::Collect(FoodPart, 4, FoodRows);
+	EvoRows::Collect(PortraitPart, 5, Portraits);
+}
+
 void UEvoPlaceCardWidget::NativeConstruct()
 {
-	auto Named = [this](const TCHAR* Name, int32 Index) { return GetWidgetFromName(*FString::Printf(TEXT("%s%d"), Name, Index)); };
-	for (int32 I = 0; I < MaxGauges; ++I)
-	{
-		GaugeSigns[I] = Cast<UImage>(Named(TEXT("GaugeSign"), I));
-		GaugeValues[I] = Cast<UTextBlock>(Named(TEXT("GaugeValue"), I));
-		Gauges[I] = Cast<UEvoTrack>(Named(TEXT("Gauge"), I));
-		GaugeWords[I] = Cast<UTextBlock>(Named(TEXT("GaugeWord"), I));
-	}
-	for (int32 I = 0; I < MaxFoods; ++I)
-	{
-		FoodParts[I] = Named(TEXT("Food"), I);
-		FoodSigns[I] = Cast<UImage>(Named(TEXT("FoodSign"), I));
-		FoodNames[I] = Cast<UTextBlock>(Named(TEXT("FoodName"), I));
-	}
-	for (int32 I = 0; I < MaxSpecies; ++I) { Portraits[I] = Cast<UEvoPortraitDisc>(Named(TEXT("Portrait"), I)); }
 	SetVisibility(ESlateVisibility::Collapsed);
 	Super::NativeConstruct();
 }
@@ -68,22 +62,21 @@ void UEvoPlaceCardWidget::Refresh()
 	for (int32 I = 0; I < MaxGauges; ++I)
 	{
 		const bool bTold = Reading.Gauges.IsValidIndex(I);
-		if (!GaugeValues[I] || !Gauges[I] || !GaugeWords[I]) { continue; }
-		SetText(GaugeValues[I], bTold ? Reading.Gauges[I].Value : FText::GetEmpty());
-		SetText(GaugeWords[I], bTold ? Reading.Gauges[I].Word : FText::GetEmpty());
+		const UEvoGaugeRow& Row = *GaugeRows[I];
+		SetText(Row.ValueText, bTold ? Reading.Gauges[I].Value : FText::GetEmpty());
+		SetText(Row.WordText, bTold ? Reading.Gauges[I].Word : FText::GetEmpty());
 		if (!bTold) { continue; }
-		Picture(GaugeSigns[I], Reading.Gauges[I].Factor);
-		if (Gauges[I]->Scale != Style.GetScale(Reading.Gauges[I].Scale)) { Gauges[I]->SetScale(Style.GetScale(Reading.Gauges[I].Scale)); }
-		Gauges[I]->SetValue(FMath::Clamp(Reading.Gauges[I].Place, 0.f, 1.f));
+		Picture(Row.Sign, Reading.Gauges[I].Factor);
+		if (Row.Track->Scale != Style.GetScale(Reading.Gauges[I].Scale)) { Row.Track->SetScale(Style.GetScale(Reading.Gauges[I].Scale)); }
+		Row.Track->SetValue(FMath::Clamp(Reading.Gauges[I].Place, 0.f, 1.f));
 	}
 	Optional(LensText, Reading.Lens);
 	for (int32 I = 0; I < MaxFoods; ++I)
 	{
-		if (!FoodParts[I]) { continue; }
-		FoodParts[I]->SetVisibility(Reading.Foods.IsValidIndex(I) ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		SetShown(FoodRows[I], Reading.Foods.IsValidIndex(I));
 		if (!Reading.Foods.IsValidIndex(I)) { continue; }
-		Picture(FoodSigns[I], Reading.Foods[I].Id);
-		SetText(FoodNames[I], Reading.Foods[I].Name.ToLower());
+		Picture(FoodRows[I]->Sign, Reading.Foods[I].Id);
+		SetText(FoodRows[I]->Text, Reading.Foods[I].Name.ToLower());
 	}
 	NoFoodText->SetVisibility(Reading.Foods.IsEmpty() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 
@@ -96,7 +89,6 @@ void UEvoPlaceCardWidget::Refresh()
 	}
 	for (int32 I = 0; I < MaxSpecies; ++I)
 	{
-		if (!Portraits[I]) { continue; }
 		Portraits[I]->SetVisibility(Species.IsValidIndex(I) ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 		if (Species.IsValidIndex(I)) { Portraits[I]->ShowSpecies(Species[I]); }
 	}

@@ -1,6 +1,7 @@
 // Evolution — three ideas for this planet, today.
 
 #include "UI/EvoIdeasPageWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoUIStyle.h"
@@ -18,9 +19,15 @@
 
 #define LOCTEXT_NAMESPACE "EvoResearchWords"
 
+void UEvoIdeasPageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(CardPart, 3, CardRows);
+}
+
 void UEvoIdeasPageWidget::NativeConstruct()
 {
-	for (int32 I = 0; I < 3; ++I) { if (auto* Open_ = Named<UEvoIdButton>(TEXT("OpenButton"), I)) { Open_->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleOpen); } }
+	for (int32 I = 0; I < 3; ++I) { if (UEvoIdButton* Open_ = CardRows[I]->OpenButton) { Open_->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleOpen); } }
 	TreeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTree);
 	LaterButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLater);
 	Super::NativeConstruct();
@@ -84,24 +91,24 @@ void UEvoIdeasPageWidget::Refresh()
 	for (int32 I = 0; I < 3; ++I)
 	{
 		const bool bThere = Nodes.IsValidIndex(Shown[I]);
-		SetShown(Named<UWidget>(TEXT("Card"), I), bThere);
+		SetShown(CardRows[I], bThere);
 		if (!bThere) { continue; }
 		const FEvoResearchNode& Node = Nodes[Shown[I]];
-		SetText(Named<UTextBlock>(TEXT("CardName"), I), Node.DisplayName);
-		SetText(Named<UTextBlock>(TEXT("CardBrief"), I), EvoResearchTell::GetBrief(Node));
+		SetText(CardRows[I]->NameText, Node.DisplayName);
+		SetText(CardRows[I]->BriefText, EvoResearchTell::GetBrief(Node));
 		const bool bWhy = !Why[I].IsEmpty();
-		SetText(Named<UTextBlock>(TEXT("WhyText"), I), bWhy ? Why[I][0].Text : Node.Pressure);
+		SetText(CardRows[I]->WhyText, bWhy ? Why[I][0].Text : Node.Pressure);
 		UTexture2D* Sign = bWhy ? Style.FindSign(Why[I][0].Sign) : nullptr;
-		SetShown(Named<UWidget>(TEXT("WhyFrame"), I), Sign != nullptr);
-		if (auto* Image = Named<UImage>(TEXT("WhySign"), I); Image && Sign) { Image->SetBrushFromTexture(Sign); Image->SetDesiredSizeOverride(FVector2D(34.)); }
+		SetShown(CardRows[I]->WhyFrame, Sign != nullptr);
+		if (UImage* Image = CardRows[I]->WhySign; Image && Sign) { Image->SetBrushFromTexture(Sign); Image->SetDesiredSizeOverride(FVector2D(34.)); }
 		const FText Price = EvoResearchTell::GetPrice(*Simulation, Node);
-		SetText(Named<UTextBlock>(TEXT("PriceText"), I), Price);
-		SetShown(Named<UWidget>(TEXT("PriceRow"), I), !Price.IsEmpty());
-		if (auto* Press = Named<UEvoIdButton>(TEXT("OpenButton"), I)) { Press->Id = Shown[I]; Press->SetIsEnabled(Simulation->CanChooseNode(Node.Id)); }
+		SetText(CardRows[I]->PriceText, Price);
+		SetShown(CardRows[I]->PriceRow, !Price.IsEmpty());
+		if (UEvoIdButton* Press = CardRows[I]->OpenButton) { Press->Id = Shown[I]; Press->SetIsEnabled(Simulation->CanChooseNode(Node.Id)); }
 		// The pictogram stands until the photograph comes, and stays when there is nothing to photograph.
 		const bool bPicture = HasPicture(I);
-		if (auto* Image = Named<UImage>(TEXT("CardSign"), I)) { Image->SetBrushFromTexture(Style.FindSign(Node.Sign)); Image->SetDesiredSizeOverride(FVector2D(104.)); SetShown(Image, !bPicture); }
-		if (auto* Image = Named<UImage>(TEXT("CardPicture"), I))
+		if (UImage* Image = CardRows[I]->Sign) { Image->SetBrushFromTexture(Style.FindSign(Node.Sign)); Image->SetDesiredSizeOverride(FVector2D(104.)); SetShown(Image, !bPicture); }
+		if (UImage* Image = CardRows[I]->Picture)
 		{
 			SetShown(Image, bPicture);
 			if (bPicture && Image->GetBrush().GetResourceObject() != Pictures[I])
@@ -130,12 +137,12 @@ void UEvoIdeasPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaTim
 	float Tallest = 0.f;
 	for (int32 I = 0; I < 3; ++I)
 	{
-		if (UWidget* Image = Named<UWidget>(TEXT("CardPicture"), I); Image && HasPicture(I) && Image->GetRenderOpacity() < 1.f) { Image->SetRenderOpacity(FMath::FInterpConstantTo(Image->GetRenderOpacity(), 1.f, Step, 3.f)); }
-		if (const UWidget* Words = Shown.IsValidIndex(I) && Shown[I] != INDEX_NONE ? Named<UWidget>(TEXT("CardWords"), I) : nullptr) { Tallest = FMath::Max(Tallest, float(Words->GetDesiredSize().Y)); }
+		if (UWidget* Image = CardRows[I]->Picture; Image && HasPicture(I) && Image->GetRenderOpacity() < 1.f) { Image->SetRenderOpacity(FMath::FInterpConstantTo(Image->GetRenderOpacity(), 1.f, Step, 3.f)); }
+		if (const UWidget* Words = Shown.IsValidIndex(I) && Shown[I] != INDEX_NONE ? CardRows[I]->Words : nullptr) { Tallest = FMath::Max(Tallest, float(Words->GetDesiredSize().Y)); }
 	}
 	// The same height for the three pictures: what the longest words leave.
 	const float Room = FMath::Clamp(682.f - 4.f - Tallest, 110.f, 270.f);
-	for (int32 I = 0; I < 3; ++I) { if (auto* Frame = Named<USizeBox>(TEXT("PictureFrame"), I); Frame && Tallest > 0.f && FMath::Abs(Frame->GetHeightOverride() - Room) > 0.5f) { Frame->SetHeightOverride(Room); } }
+	for (int32 I = 0; I < 3; ++I) { if (USizeBox* Frame = CardRows[I]->PictureFrame; Frame && Tallest > 0.f && FMath::Abs(Frame->GetHeightOverride() - Room) > 0.5f) { Frame->SetHeightOverride(Room); } }
 }
 
 void UEvoIdeasPageWidget::TakePictures()

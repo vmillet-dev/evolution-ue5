@@ -8,11 +8,13 @@
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "EvoBirthPageWidget.generated.h"
 
-class UButton;
-class UEditableTextBox;
+class UEvoFactRow;
 class UEvoFigure;
 class UEvoPortraitDisc;
+class UButton;
+class UEditableTextBox;
 class UImage;
+class UPanelWidget;
 class UTextBlock;
 class UTexture2D;
 struct FEvoSpecies;
@@ -72,6 +74,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Birth", meta = (ClampMin = "0")) float RestSeconds = 25.f;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Cull, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override;
@@ -133,4 +136,8 @@ private:
 	FEvoScene Scene;
 	int32 Draws = 0;
 	FString Typed;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> GapPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFactRow>> GapRows;
 };

@@ -1,0 +1,142 @@
+// Evolution — a mesh made by code, and the Static Mesh asset written from it.
+
+#include "EvoMeshData.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "Engine/StaticMesh.h"
+#include "MeshDescription.h"
+#include "Misc/PackageName.h"
+#include "StaticMeshAttributes.h"
+#include "StaticMeshCompiler.h"
+#include "UObject/Package.h"
+
+void FEvoMeshData::AddTriangle(const FVector3f& A, const FVector3f& B, const FVector3f& C, const FVector3f& OutwardHint, const FLinearColor& Color, bool bSmooth,
+	const FVector3f& NormalA, const FVector3f& NormalB, const FVector3f& NormalC)
+{
+	FVector3f P0 = A, P1 = B, P2 = C;
+	FVector3f N0 = NormalA, N1 = NormalB, N2 = NormalC;
+	FVector3f Cross = FVector3f::CrossProduct(P1 - P0, P2 - P0);
+
+	// Unreal front faces: the geometric cross product points away from the viewer.
+	if ((Cross | OutwardHint) > 0.f)
+	{
+		Swap(P1, P2);
+		Swap(N1, N2);
+		Cross = -Cross;
+	}
+	const FVector3f FaceNormal = (-Cross).GetSafeNormal();
+
+	Positions.Append({ P0, P1, P2 });
+	if (bSmooth)
+	{
+		Normals.Append({ N0.GetSafeNormal(), N1.GetSafeNormal(), N2.GetSafeNormal() });
+	}
+	else
+	{
+		Normals.Append({ FaceNormal, FaceNormal, FaceNormal });
+	}
+	UVs.Append({ FVector2f(0.f, 0.f), FVector2f(1.f, 0.f), FVector2f(0.f, 1.f) });
+	Colors.Append({ Color, Color, Color });
+}
+
+UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, bool bLODs) const
+{
+	const FString Name = FPackageName::GetShortName(PackagePath);
+	UStaticMesh* Mesh = FPackageName::DoesPackageExist(PackagePath) ? LoadObject<UStaticMesh>(nullptr, *(PackagePath + TEXT(".") + Name)) : nullptr;
+	if (Mesh)
+	{
+		// A mesh just loaded may still be compiling in the background: that is finished first.
+		FStaticMeshCompilingManager::Get().FinishCompilation({ Mesh });
+		Mesh->Modify();
+		Mesh->SetNumSourceModels(0);
+		Mesh->GetStaticMaterials().Reset();
+	}
+	else
+	{
+		Mesh = NewObject<UStaticMesh>(CreatePackage(*PackagePath), *Name, RF_Public | RF_Standalone);
+		FAssetRegistryModule::AssetCreated(Mesh);
+	}
+
+	FMeshDescription Description;
+	FStaticMeshAttributes Attributes(Description);
+	Attributes.Register();
+
+	TVertexAttributesRef<FVector3f> OutPositions = Attributes.GetVertexPositions();
+	TVertexInstanceAttributesRef<FVector3f> OutNormals = Attributes.GetVertexInstanceNormals();
+	TVertexInstanceAttributesRef<FVector2f> OutUVs = Attributes.GetVertexInstanceUVs();
+	TVertexInstanceAttributesRef<FVector4f> OutColors = Attributes.GetVertexInstanceColors();
+	TPolygonGroupAttributesRef<FName> SlotNames = Attributes.GetPolygonGroupMaterialSlotNames();
+
+	const FPolygonGroupID Group = Description.CreatePolygonGroup();
+	SlotNames[Group] = TEXT("Default");
+
+	const int32 VertexCount = Positions.Num();
+	Description.ReserveNewVertices(VertexCount);
+	Description.ReserveNewVertexInstances(VertexCount);
+	Description.ReserveNewTriangles(VertexCount / 3);
+
+	TArray<FVertexInstanceID> Instances;
+	Instances.Reserve(VertexCount);
+	// Corners at the same position share one vertex (normals and colours stay per corner): LODs can then be reduced.
+	TMap<FVector3f, FVertexID> Welded;
+	for (int32 Index = 0; Index < VertexCount; ++Index)
+	{
+		FVertexID Vertex;
+		if (const FVertexID* Found = Welded.Find(Positions[Index]))
+		{
+			Vertex = *Found;
+		}
+		else
+		{
+			Vertex = Description.CreateVertex();
+			OutPositions[Vertex] = Positions[Index];
+			Welded.Add(Positions[Index], Vertex);
+		}
+		const FVertexInstanceID Instance = Description.CreateVertexInstance(Vertex);
+		OutNormals[Instance] = Normals[Index];
+		OutUVs.Set(Instance, 0, UVs.IsValidIndex(Index) ? UVs[Index] : FVector2f::ZeroVector);
+		const FLinearColor& Color = Colors.IsValidIndex(Index) ? Colors[Index] : FLinearColor::White;
+		OutColors[Instance] = FVector4f(Color.R, Color.G, Color.B, Color.A);
+		Instances.Add(Instance);
+	}
+	for (int32 Index = 0; Index + 2 < VertexCount; Index += 3)
+	{
+		const FVertexInstanceID Triangle[3] = { Instances[Index], Instances[Index + 1], Instances[Index + 2] };
+		Description.CreateTriangle(Group, MakeArrayView(Triangle, 3));
+	}
+
+	Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr, TEXT("Default"), TEXT("Default")));
+	FStaticMeshSourceModel& SourceModel = Mesh->AddSourceModel();
+	SourceModel.BuildSettings.bRecomputeNormals = false;
+	SourceModel.BuildSettings.bRecomputeTangents = true;
+	SourceModel.BuildSettings.bUseMikkTSpace = true;
+	SourceModel.BuildSettings.bGenerateLightmapUVs = false;
+	SourceModel.BuildSettings.bRemoveDegenerates = false;
+	SourceModel.BuildSettings.bUseFullPrecisionUVs = false;
+
+	const FMeshBuildSettings BuildSettings = SourceModel.BuildSettings;
+	FMeshDescription* ModelDescription = Mesh->CreateMeshDescription(0);
+	*ModelDescription = MoveTemp(Description);
+	Mesh->CommitMeshDescription(0);
+
+	// Detailed models (trees, rocks...) get two lighter LODs, reduced automatically, for the many small instances far away.
+	if (bLODs && VertexCount / 3 >= 240)
+	{
+		const float Percent[] = { 0.45f, 0.2f };
+		const float Screen[] = { 0.1f, 0.035f };
+		for (int32 Lod = 0; Lod < 2; ++Lod)
+		{
+			FStaticMeshSourceModel& Model = Mesh->AddSourceModel();
+			Model.BuildSettings = BuildSettings;
+			Model.ReductionSettings.PercentTriangles = Percent[Lod];
+			Model.ReductionSettings.PercentVertices = Percent[Lod];
+			Model.ScreenSize.Default = Screen[Lod];
+		}
+		Mesh->SetAutoComputeLODScreenSize(false);
+		Mesh->GetSourceModel(0).ScreenSize.Default = 1.f;
+	}
+	Mesh->SetLightMapCoordinateIndex(0);
+	Mesh->Build(false);
+	Mesh->PostEditChange();
+	Mesh->MarkPackageDirty();
+	return Mesh;
+}

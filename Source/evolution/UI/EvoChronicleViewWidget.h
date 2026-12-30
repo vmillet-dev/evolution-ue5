@@ -7,9 +7,15 @@
 #include "UI/EvoChronicleTell.h"
 #include "EvoChronicleViewWidget.generated.h"
 
-class UButton;
 class UEvoAimWidget;
+class UEvoFigure;
+class UEvoIdButton;
+class UEvoPortraitDisc;
+class UEvoStepRow;
 class UEvoTimeline;
+class UButton;
+class UImage;
+class UPanelWidget;
 class UTextBlock;
 
 /**
@@ -44,6 +50,7 @@ public:
 	static constexpr int32 MaxFaces = 48;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
@@ -60,9 +67,9 @@ protected:
 	UFUNCTION() void HandleMore();
 	UFUNCTION() void HandleSpecies();
 
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UImage> Sky;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> Sky;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoTimeline> Line;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> StoryPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> StoryPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> EmptyText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> KickerText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TitleText;
@@ -78,12 +85,12 @@ protected:
 	/** Lines from what is told to what followed. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoAimWidget> Links;
 	/** Without anything that followed: the animal it is about. */
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoFigure> Figure;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoFigure> Figure;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> MoreButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> MoreText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> FilterButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> FilterText;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> FilterList;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> FilterList;
 
 private:
 	void ReadHistory();
@@ -113,4 +120,10 @@ private:
 	int64 Game = 0;
 	double HistoryClock = 0., StoryClock = 0.;
 	float LastWidth = 0.f;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoStepRow>> CardRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> FacePart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPortraitDisc>> Faces;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoIdButton>> FilterPicks;
 };

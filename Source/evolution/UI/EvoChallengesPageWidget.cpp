@@ -1,6 +1,7 @@
 // Evolution — the challenges.
 
 #include "UI/EvoChallengesPageWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoGameTell.h"
 #include "UI/EvoGlobeDisc.h"
 #include "UI/EvoUIStyle.h"
@@ -20,6 +21,12 @@
 #define LOCTEXT_NAMESPACE "EvoChallenges"
 
 // ------------------------------------------------------------------------------------------------ A poster
+
+void UEvoChallengeCardWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(RootCanvas, 3, FactRows);
+}
 
 void UEvoChallengeCardWidget::NativeConstruct()
 {
@@ -58,10 +65,10 @@ void UEvoChallengeCardWidget::Refresh()
 	const TArray<FEvoFact> Facts = EvoGameTell::Facts(*Level);
 	for (int32 I = 0; I < MaxFacts; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("FactBox"), I), Facts.IsValidIndex(I));
+		SetShown(FactRows[I], Facts.IsValidIndex(I));
 		if (!Facts.IsValidIndex(I)) { continue; }
-		SetText(Named<UTextBlock>(TEXT("FactText"), I), Facts[I].Text);
-		if (UImage* Sign = Named<UImage>(TEXT("FactSign"), I)) { Sign->SetBrushResourceObject(Style.FindSign(Facts[I].Sign)); }
+		SetText(FactRows[I]->Text, Facts[I].Text);
+		if (UImage* Sign = FactRows[I]->Sign) { Sign->SetBrushResourceObject(Style.FindSign(Facts[I].Sign)); }
 	}
 
 	// ---- Under way somewhere: the planet played last
@@ -89,12 +96,12 @@ void UEvoChallengeCardWidget::Refresh()
 	SetText(GoText, Running ? LOCTEXT("Resume", "Resume") : Best ? LOCTEXT("TryAgain", "Try again") : LOCTEXT("TakeUp", "Take it up"));
 	const bool bSolid = Running || Best;
 	GoButton->SetLook(bSolid ? EEvoButtonLook::Solid : EEvoButtonLook::Line);
-	GoText->SetColorAndOpacity(FSlateColor(bSolid ? Style.Night : Style.Ivory));
+	EvoKit::SetTone(GoText, bSolid ? EEvoTone::Night : EEvoTone::Ivory);
 	SetShown(AgainButton, Running != nullptr);
 	SetText(RecordText, Running ? FText::Format(LOCTEXT("Under", "minute {0}"), FMath::FloorToInt32(Running->GetNewest()->Seconds / 60.f)) : !Best ? LOCTEXT("Never", "Not tried yet")
 		: Best->Outcome == EEvoGameOutcome::Won ? FText::Format(LOCTEXT("Won", "Won in {0} min"), FMath::CeilToInt32(Best->EndMinutes))
 		: Best->LivingIndividuals > 0 ? FText::Format(LOCTEXT("Record", "Your record: {0} alive"), FText::AsNumber(Best->LivingIndividuals)) : FText::Format(LOCTEXT("RecordTime", "Your record: {0} min"), FMath::FloorToInt32(Best->EndMinutes)));
-	RecordText->SetColorAndOpacity(FSlateColor(Best || Running ? Style.Ivory : Style.Quiet));
+	EvoKit::SetTone(RecordText, Best || Running ? EEvoTone::Ivory : EEvoTone::Quiet);
 
 	SetShown(RulesPart, bRules);
 	SetShown(RulesButton, !bRules);
@@ -103,20 +110,24 @@ void UEvoChallengeCardWidget::Refresh()
 
 // ------------------------------------------------------------------------------------------------ The page
 
+void UEvoChallengesPageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Find(WidgetTree->RootWidget, Cards);
+}
+
 void UEvoChallengesPageWidget::NativeConstruct()
 {
 	BeforeButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleBefore);
 	AfterButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAfter);
-	for (int32 I = 0; I < MaxCards; ++I) { if (UEvoChallengeCardWidget* Card = GetCard(I)) { Card->OnGo = [this](UEvoChallengeCardWidget& One, bool bResume) { Go(One, bResume); }; } }
+	for (UEvoChallengeCardWidget* Card : Cards) { Card->OnGo = [this](UEvoChallengeCardWidget& One, bool bResume) { Go(One, bResume); }; }
 	Super::NativeConstruct();
 }
-
-UEvoChallengeCardWidget* UEvoChallengesPageWidget::GetCard(int32 Index) const { return Named<UEvoChallengeCardWidget>(TEXT("Card"), Index); }
 
 int32 UEvoChallengesPageWidget::GetNumShown() const
 {
 	const float Wide = float(GetCachedGeometry().GetLocalSize().X);
-	return Wide <= 0.f ? MaxCards : FMath::Clamp(FMath::FloorToInt32((Wide - 96.f + 36.f) / 620.f), 1, int32(MaxCards));
+	return Wide <= 0.f ? Cards.Num() : FMath::Clamp(FMath::FloorToInt32((Wide - 96.f + 36.f) / 620.f), 1, Cards.Num());
 }
 
 void UEvoChallengesPageWidget::OnOpened()
@@ -130,7 +141,7 @@ void UEvoChallengesPageWidget::OnOpened()
 
 bool UEvoChallengesPageWidget::GoBack()
 {
-	for (int32 I = 0; I < MaxCards; ++I) { UEvoChallengeCardWidget* Card = GetCard(I); if (Card && Card->IsVisible() && Card->ShowsRules()) { Card->SetRules(false); return true; } }
+	for (UEvoChallengeCardWidget* Card : Cards) { if (Card->IsVisible() && Card->ShowsRules()) { Card->SetRules(false); return true; } }
 	return false;
 }
 
@@ -154,13 +165,12 @@ void UEvoChallengesPageWidget::Refresh()
 	if (!IsOpen()) { return; }
 	const int32 Shown = GetNumShown();
 	First = FMath::Clamp(First, 0, FMath::Max(0, Levels.Num() - Shown));
-	for (int32 I = 0; I < MaxCards; ++I)
+	for (int32 I = 0; I < Cards.Num(); ++I)
 	{
-		UEvoChallengeCardWidget* Card = GetCard(I);
 		const int32 Index = First + I;
 		const bool bThere = I < Shown && Levels.IsValidIndex(Index);
-		SetShown(Card, bThere);
-		if (Card && bThere) { Card->Show(Levels[Index], Globes[Index]); }
+		SetShown(Cards[I], bThere);
+		if (bThere) { Cards[I]->Show(Levels[Index], Globes[Index]); }
 	}
 	SetShown(BeforeButton, First > 0);
 	SetShown(AfterButton, First + Shown < Levels.Num());

@@ -1,6 +1,7 @@
 // Evolution — watching without the interface, and keeping a picture of it.
 
 #include "UI/EvoObserveWidget.h"
+#include "UI/Kit/EvoStyled.h"
 #include "UI/EvoEndTell.h"
 #include "UI/EvoKeys.h"
 #include "Narrative/EvoNames.h"
@@ -225,12 +226,14 @@ void UEvoObserveWidget::Refresh()
 	TimeSign->SetBrushFromTexture(Style.FindSign(GetClock()->IsPaused() ? TEXT("Play") : TEXT("Pause")));
 	TimeSign->SetDesiredSizeOverride(FVector2D(30.));
 	SetText(LeaveKeyText, EvoKeys::Name(EKeys::Escape));
-	for (const TPair<EEvoFraming, const TCHAR*>& One : { TPair<EEvoFraming, const TCHAR*>(EEvoFraming::Free, TEXT("Free")), TPair<EEvoFraming, const TCHAR*>(EEvoFraming::Wide, TEXT("Wide")), TPair<EEvoFraming, const TCHAR*>(EEvoFraming::Square, TEXT("Square")) })
+	auto Choose = [this](EEvoFraming One, UTextBlock* Text, UWidget* Mark)
 	{
-		const bool bChosen = One.Key == Framing;
-		if (UTextBlock* Text = Named<UTextBlock>(*(FString(One.Value) + TEXT("Text")))) { Text->SetColorAndOpacity(FSlateColor(bChosen ? Style.Ivory : Style.Quiet)); }
-		if (UImage* Mark = Named<UImage>(*(FString(One.Value) + TEXT("Mark")))) { Mark->SetVisibility(bChosen ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
-	}
+		EvoKit::SetTone(Text, One == Framing ? EEvoTone::Ivory : EEvoTone::Quiet);
+		Mark->SetVisibility(One == Framing ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
+	};
+	Choose(EEvoFraming::Free, FreeText, FreeMark);
+	Choose(EEvoFraming::Wide, WideText, WideMark);
+	Choose(EEvoFraming::Square, SquareText, SquareMark);
 	// What became of the last one, for a few seconds.
 	const bool bSaid = FPlatformTime::Seconds() - SaidAt < 5.;
 	SetShown(KeptPart, bSaid);

@@ -1,6 +1,7 @@
 // Evolution — sheet of an animal.
 
 #include "UI/EvoAnimalPageWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "Save/EvoAlbum.h"
 #include "UI/EvoObserveWidget.h"
 #include "UI/EvoAlbumViewWidget.h"
@@ -33,6 +34,24 @@
 
 #define LOCTEXT_NAMESPACE "EvoAnimal"
 
+void UEvoAnimalPageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(TabBar, 4, TabRows);
+	EvoRows::Collect(NeedPart, 3, NeedRows);
+	EvoRows::Collect(ShotsPart, 3, ShotRows);
+	EvoRows::Collect(NearPart, 5, NearRows);
+	EvoRows::Collect(BodyPart, 5, SkillRows);
+	EvoRows::Collect(BodyPart, 3, AssetRows);
+	EvoRows::Collect(OriginWords, 3, OriginRows);
+	EvoRows::Collect(FamilyPart, 16, KinRows);
+	EvoRows::Collect(PlacePart, 3, FactorRows);
+	EvoRows::Collect(PlacePart, 6, LandRows);
+	EvoRows::Collect(PlacePart, 3, FoodRows);
+	EvoRows::Collect(TabArea, 4, Tabs);
+	EvoRows::Collect(OriginBars, 3, OriginSlices);
+}
+
 bool UEvoAnimalPageWidget::bNumbers = false;
 
 using namespace EvoPageText;
@@ -43,13 +62,14 @@ void UEvoAnimalPageWidget::NativeConstruct()
 	SpeciesButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleSpecies);
 	NumbersButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleNumbers);
 	OthersButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleOthers);
-	if (UButton* One = Named<UButton>(TEXT("TabButton"), 0)) { One->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab0); }
-	if (UButton* One = Named<UButton>(TEXT("TabButton"), 1)) { One->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab1); }
-	if (UButton* One = Named<UButton>(TEXT("TabButton"), 2)) { One->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab2); }
-	if (UButton* One = Named<UButton>(TEXT("TabButton"), 3)) { One->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab3); }
-	for (int32 I = 0; I < MaxRelatives; ++I) { if (UEvoIdButton* One = Named<UEvoIdButton>(TEXT("Kin"), I)) { One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleKin); } }
-	for (int32 I = 0; I < MaxShots; ++I) { if (UEvoIdButton* One = Named<UEvoIdButton>(TEXT("Shot"), I)) { One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleShot); } }
-	for (int32 I = 0; I < MaxNear; ++I) { if (UEvoIdButton* One = Named<UEvoIdButton>(TEXT("Near"), I)) { One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleKin); } }
+	for (int32 I = 0; I < TabRows.Num(); ++I)
+	{
+		TabRows[I]->Button->Id = I;
+		TabRows[I]->Button->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleTab);
+	}
+	for (UEvoPortraitRow* Row : KinRows) { Row->Button->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleKin); }
+	for (UEvoPictureRow* Row : ShotRows) { Row->Button->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleShot); }
+	for (UEvoPortraitRow* Row : NearRows) { Row->Button->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleKin); }
 	Super::NativeConstruct();
 	ApplyTab();
 }
@@ -146,13 +166,10 @@ void UEvoAnimalPageWidget::SetNumbers(bool bShown)
 
 void UEvoAnimalPageWidget::ApplyTab()
 {
-	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	for (int32 I = 0; I < 4; ++I)
 	{
-		const bool bThis = I == int32(Tab);
-		SetShown(Named<UWidget>(TEXT("Tab"), I), bThis);
-		if (UWidget* Mark = Named<UWidget>(TEXT("TabMark"), I)) { Mark->SetVisibility(bThis ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
-		if (UTextBlock* Text = Named<UTextBlock>(TEXT("TabText"), I)) { Text->SetColorAndOpacity(FSlateColor(bThis ? Style.Ivory : Style.Quiet)); }
+		SetShown(Tabs[I], I == int32(Tab));
+		TabRows[I]->SetChosen(I == int32(Tab));
 	}
 	SetShown(NumbersMark, bNumbers);
 }
@@ -232,15 +249,15 @@ void UEvoAnimalPageWidget::ReadLife(const FSubject& One)
 		}
 		for (int32 I = 0; I < MaxNeeds; ++I)
 		{
-			UTextBlock* Name = Named<UTextBlock>(TEXT("Need"), I);
-			UTextBlock* Word = Named<UTextBlock>(TEXT("NeedWord"), I);
-			UEvoTrack* Gauge = Named<UEvoTrack>(TEXT("NeedGauge"), I);
+			UTextBlock* Name = NeedRows[I]->NameText;
+			UTextBlock* Word = NeedRows[I]->WordText;
+			UEvoTrack* Gauge = NeedRows[I]->Track;
 			if (!Name || !Word || !Gauge) { continue; }
 			const FEvoNeed* Need = Told.IsValidIndex(I) ? Told[I] : nullptr;
 			const bool bUrgent = Need && Need->Urgency >= 0.8f;
 			SetText(Name, Need ? Need->Label : FText::GetEmpty());
 			SetText(Word, !Need ? FText::GetEmpty() : bNumbers ? FText::Format(LOCTEXT("WordAndShare", "{0}, {1}"), EvoTell::Urgency(Need->Urgency), FText::AsPercent(Need->Urgency)) : EvoTell::Urgency(Need->Urgency));
-			Word->SetColorAndOpacity(FSlateColor(bUrgent ? Style.Ember : Style.Quiet));
+			EvoKit::SetTone(Word, bUrgent ? EEvoTone::Ember : EEvoTone::Quiet);
 			Gauge->SetValue(Need ? Need->Urgency : 0.f);
 			Gauge->SetFill(bUrgent ? Style.Ember : Style.Ivory);
 		}
@@ -264,13 +281,13 @@ void UEvoAnimalPageWidget::ReadLife(const FSubject& One)
 	UEvoAlbumSubsystem* Album = UEvoAlbumSubsystem::Get(this);
 	for (int32 I = 0; I < MaxShots; ++I)
 	{
-		UEvoIdButton* Button = Named<UEvoIdButton>(TEXT("Shot"), I);
+		UEvoIdButton* Button = ShotRows[I]->Button;
 		const FEvoPhotoCard* Card = Shots.IsValidIndex(I) ? Album->Find(Shots[I]) : nullptr;
-		SetShown(Named<UWidget>(TEXT("ShotBox"), I), Card != nullptr);
+		SetShown(ShotRows[I], Card != nullptr);
 		if (!Button || !Card) { continue; }
 		Button->Id = Shots[I];
-		if (UImage* Picture = Named<UImage>(TEXT("ShotPicture"), I)) { UEvoAlbumViewWidget::Fill(*Picture, Album->GetPicture(Shots[I], false), 314.f / 150.f); }
-		SetText(Named<UTextBlock>(TEXT("ShotText"), I), FText::Format(LOCTEXT("ShotWhen", "{0}, {1}"), EvoTell::Capital(UEvoObserveWidget::SayHour(Card->Hour, false)), EvoTell::When(*Simulation, Card->Seconds, Card->Cell)));
+		if (UImage* Picture = ShotRows[I]->Picture) { UEvoAlbumViewWidget::Fill(*Picture, Album->GetPicture(Shots[I], false), 314.f / 150.f); }
+		SetText(ShotRows[I]->TitleText, FText::Format(LOCTEXT("ShotWhen", "{0}, {1}"), EvoTell::Capital(UEvoObserveWidget::SayHour(Card->Hour, false)), EvoTell::When(*Simulation, Card->Seconds, Card->Cell)));
 	}
 
 	// ---- Without any, those around it now: the closest relatives within a few cells. Once it is gone, those it leaves.
@@ -283,14 +300,14 @@ void UEvoAnimalPageWidget::ReadLife(const FSubject& One)
 	SetShown(NearNone, Near.IsEmpty());
 	for (int32 I = 0; I < MaxNear; ++I)
 	{
-		UWidget* Whole = Named<UWidget>(TEXT("NearBox"), I);
+		UWidget* Whole = NearRows[I];
 		SetShown(Whole, Near.IsValidIndex(I));
 		if (!Whole || !Near.IsValidIndex(I)) { continue; }
-		if (UEvoIdButton* Button = Named<UEvoIdButton>(TEXT("Near"), I)) { Button->Id = Near[I]; }
-		if (UEvoPortraitDisc* Disc = Named<UEvoPortraitDisc>(TEXT("NearPortrait"), I)) { ShowPortrait(*Disc, *this, Near[I]); }
-		SetText(Named<UTextBlock>(TEXT("NearName"), I), EvoNames::Of(Near[I]));
+		if (UEvoIdButton* Button = NearRows[I]->Button) { Button->Id = Near[I]; }
+		if (UEvoPortraitDisc* Disc = NearRows[I]->Portrait) { ShowPortrait(*Disc, *this, Near[I]); }
+		SetText(NearRows[I]->NameText, EvoNames::Of(Near[I]));
 		const int32 Record = Life.Find(Near[I]);
-		SetText(Named<UTextBlock>(TEXT("NearRole"), I), Record == Family.Mother ? LOCTEXT("ItsMother", "its mother") : Record == Family.Father ? LOCTEXT("ItsFather", "its father") : Family.Children.Contains(Record) ? LOCTEXT("ItsYoung", "its young") : LOCTEXT("ItsSibling", "its sibling"));
+		SetText(NearRows[I]->LineText, Record == Family.Mother ? LOCTEXT("ItsMother", "its mother") : Record == Family.Father ? LOCTEXT("ItsFather", "its father") : Family.Children.Contains(Record) ? LOCTEXT("ItsYoung", "its young") : LOCTEXT("ItsSibling", "its sibling"));
 	}
 
 	// ---- The line of its life: what the records know, and how far it may still go
@@ -387,9 +404,9 @@ void UEvoAnimalPageWidget::ReadBody(const FSubject& One)
 	}
 	for (int32 I = 0; I < MaxSkills; ++I)
 	{
-		UTextBlock* Name = Named<UTextBlock>(TEXT("Skill"), I);
-		UTextBlock* Word = Named<UTextBlock>(TEXT("SkillWord"), I);
-		UEvoTrack* Track = Named<UEvoTrack>(TEXT("SkillTrack"), I);
+		UTextBlock* Name = SkillRows[I]->NameText;
+		UTextBlock* Word = SkillRows[I]->WordText;
+		UEvoTrack* Track = SkillRows[I]->Track;
 		if (!Name || !Word || !Track || !Skills.IsValidIndex(I)) { continue; }
 		const FSkill& Skill = Skills[I];
 		// Against the mean of its own kind, on the scale of the planet: a tenth of the scale is a difference that shows.
@@ -399,7 +416,7 @@ void UEvoAnimalPageWidget::ReadBody(const FSubject& One)
 		SetText(Name, Skill.Name);
 		SetText(Word, bNone ? LOCTEXT("SkillNone", "none of them do") : Skill.Rank == 0 && Compared >= 4 && Gap > 0.03f ? LOCTEXT("SkillBest", "the best of all") : Gap > 0.25f ? LOCTEXT("SkillMuch", "much better") : Gap > 0.07f ? LOCTEXT("SkillMore", "a little better")
 			: Gap > -0.07f ? LOCTEXT("SkillSame", "like the others") : Gap > -0.25f ? LOCTEXT("SkillLess", "a little worse") : LOCTEXT("SkillPoor", "much worse"));
-		Word->SetColorAndOpacity(FSlateColor(bPoor ? Style.Ember : Style.Quiet));
+		EvoKit::SetTone(Word, bPoor ? EEvoTone::Ember : EEvoTone::Quiet);
 		Track->SetValue(Skill.Own / Skill.Most);
 		Track->SetFill(bPoor ? Style.Ember : Style.Ivory);
 		Track->SetBefore(Compared > 1 ? Skill.Mean / Skill.Most : -1.f);
@@ -414,11 +431,11 @@ void UEvoAnimalPageWidget::ReadBody(const FSubject& One)
 	SetShown(AssetNone, Assets.IsEmpty());
 	for (int32 I = 0; I < MaxAssets; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("Asset"), I), Assets.IsValidIndex(I));
+		SetShown(AssetRows[I], Assets.IsValidIndex(I));
 		if (!Assets.IsValidIndex(I)) { continue; }
-		SetText(Named<UTextBlock>(TEXT("AssetName"), I), Assets[I].Name);
-		SetText(Named<UTextBlock>(TEXT("AssetGain"), I), Assets[I].Gain);
-		SetText(Named<UTextBlock>(TEXT("AssetPrice"), I), Assets[I].Price);
+		SetText(AssetRows[I]->NameText, Assets[I].Name);
+		SetText(AssetRows[I]->GainText, Assets[I].Gain);
+		SetText(AssetRows[I]->PriceText, Assets[I].Price);
 	}
 
 	// ---- From whom it has its genes
@@ -428,7 +445,7 @@ void UEvoAnimalPageWidget::ReadBody(const FSubject& One)
 	int32 Counts[3] = {};
 	for (int32 G = 0; bKnown && G < Genome->NumGenes(); ++G) { ++Counts[Origins->IsMutated(G) ? 2 : Origins->IsFather(G) ? 1 : 0]; }
 	SetShown(OriginBars, bKnown);
-	SetShown(Named<UWidget>(TEXT("OriginWords")), bKnown);
+	SetShown(OriginWords, bKnown);
 	SetShown(OriginNone, !bKnown);
 	SetText(OriginNone, One.Living && One.Living->ParentId <= 0 ? LOCTEXT("OriginFounder", "Nobody: it was placed on the planet, without parents.") : LOCTEXT("OriginUnknown", "Nobody kept the origin of its genes."));
 	SetText(OriginCount, bKnown ? FText::Format(LOCTEXT("OriginCount", "{0} genes"), Genome->NumGenes()) : FText::GetEmpty());
@@ -437,12 +454,12 @@ void UEvoAnimalPageWidget::ReadBody(const FSubject& One)
 		Counts[2] > 0 ? FText::Format(LOCTEXT("FromItself", "{0} new"), Counts[2]) : LOCTEXT("FromNothing", "none new") };
 	for (int32 I = 0; I < 3; ++I)
 	{
-		UWidget* Bar = Named<UWidget>(TEXT("OriginBar"), I);
+		UWidget* Bar = OriginSlices[I];
 		if (!Bar) { continue; }
 		SetShown(Bar, Counts[I] > 0);
 		if (UHorizontalBoxSlot* Frame = Cast<UHorizontalBoxSlot>(Bar->Slot)) { FSlateChildSize Size(ESlateSizeRule::Fill); Size.Value = float(FMath::Max(Counts[I], 1)); Frame->SetSize(Size); }
-		SetShown(Named<UWidget>(TEXT("OriginSaid"), I), Counts[I] > 0 || I == 2);
-		SetText(Named<UTextBlock>(TEXT("OriginText"), I), Words[I]);
+		SetShown(OriginRows[I], Counts[I] > 0 || I == 2);
+		SetText(OriginRows[I]->Text, Words[I]);
 	}
 }
 
@@ -527,15 +544,15 @@ void UEvoAnimalPageWidget::ReadFamily(const FSubject& One)
 
 	for (int32 I = 0; I < MaxRelatives; ++I)
 	{
-		UWidget* Whole = Named<UWidget>(TEXT("KinBox"), I);
+		UWidget* Whole = KinRows[I];
 		SetShown(Whole, Relatives[I] != INDEX_NONE);
 		if (!Whole || Relatives[I] == INDEX_NONE) { continue; }
 		const int32 Record = Life.Find(Relatives[I]);
 		const bool bGone = Record != INDEX_NONE && Life.Died[Record] >= 0.f;
-		if (UEvoIdButton* Button = Named<UEvoIdButton>(TEXT("Kin"), I)) { Button->Id = I == 10 ? INDEX_NONE : Relatives[I]; }
-		if (UEvoPortraitDisc* Disc = Named<UEvoPortraitDisc>(TEXT("KinPortrait"), I)) { ShowPortrait(*Disc, *this, Relatives[I]); Disc->SetChosen(I == 10); }
-		if (UTextBlock* Name = Named<UTextBlock>(TEXT("KinName"), I)) { SetText(Name, EvoNames::Of(Relatives[I])); Name->SetColorAndOpacity(FSlateColor(bGone ? Style.Quiet : Style.Ivory)); }
-		UTextBlock* Role = Named<UTextBlock>(TEXT("KinRole"), I);
+		if (UEvoIdButton* Button = KinRows[I]->Button) { Button->Id = I == 10 ? INDEX_NONE : Relatives[I]; }
+		if (UEvoPortraitDisc* Disc = KinRows[I]->Portrait) { ShowPortrait(*Disc, *this, Relatives[I]); Disc->SetChosen(I == 10); }
+		if (UTextBlock* Name = KinRows[I]->NameText) { SetText(Name, EvoNames::Of(Relatives[I])); EvoKit::SetTone(Name, bGone ? EEvoTone::Quiet : EEvoTone::Ivory); }
+		UTextBlock* Role = KinRows[I]->LineText;
 		if (!Role) { continue; }
 		FText Line = Roles[I];
 		// Of another species: the parents of the first ones of a new species.
@@ -548,19 +565,19 @@ void UEvoAnimalPageWidget::ReadFamily(const FSubject& One)
 		SetText(Role, Line);
 	}
 
-	// ---- The links, from one place to the next: those of the tree of the builder (EvoGlassBuilder), in the pixels of this tab
+	// ---- The links, from one place to the next: where the rows of the family stand in the designer, in the pixels of this tab
 	TArray<FEvoAimLine> Links;
 	const FLinearColor Colour = UEvoUIStyle::WithAlpha(Style.Ivory, 0.42f);
 	auto Link = [&Links, &Colour](TArray<FVector2f> Points) { FEvoAimLine& L = Links.AddDefaulted_GetRef(); L.Points = MoveTemp(Points); L.Colour = Colour; L.Thickness = 1.5f; };
 	auto Middle = [this](int32 Spot)
 	{
-		const UWidget* Whole = Named<UWidget>(TEXT("KinBox"), Spot);
+		const UWidget* Whole = KinRows[Spot];
 		const auto* Frame = Whole ? Cast<UCanvasPanelSlot>(Whole->Slot) : nullptr;
-		const auto* Disc = Named<UEvoPortraitDisc>(TEXT("KinPortrait"), Spot);
+		const UEvoPortraitDisc* Disc = KinRows[Spot]->Portrait;
 		// Centred on its place, its portrait at the top.
 		return Frame && Disc ? FVector2f(Frame->GetPosition()) + FVector2f(0.f, Disc->Diameter * 0.5f) : FVector2f::ZeroVector;
 	};
-	auto Radius = [this](int32 Spot) { const auto* Disc = Named<UEvoPortraitDisc>(TEXT("KinPortrait"), Spot); return Disc ? Disc->Diameter * 0.5f + 3.f : 0.f; };
+	auto Radius = [this](int32 Spot) { const UEvoPortraitDisc* Disc = KinRows[Spot]->Portrait; return Disc ? Disc->Diameter * 0.5f + 3.f : 0.f; };
 	auto Has = [this](int32 Spot) { return Relatives[Spot] != INDEX_NONE; };
 	auto Couple = [&](int32 A, int32 B, const FVector2f& Child, float Rad)
 	{
@@ -614,30 +631,30 @@ void UEvoAnimalPageWidget::ReadPlaces(const FSubject& One)
 	for (const FEvoFactorFit& Fit : Fits)
 	{
 		const UEvoEnvironmentFactor* Factor = Simulation->GetFactor(Fit.Factor);
-		UEvoTrack* Track = Named<UEvoTrack>(TEXT("FactorTrack"), Shown);
-		if (!Factor || !Track || Shown >= MaxFactors) { continue; }
+		if (!Factor || Shown >= MaxFactors) { continue; }
+		UEvoTrack* Track = FactorRows[Shown]->Track;
 		const float Min = Factor->HeatmapRamp.Min, Max = FMath::Max(Factor->HeatmapRamp.Max, Min + KINDA_SMALL_NUMBER);
 		auto Place = [Min, Max](float Value) { return FMath::Clamp((Value - Min) / (Max - Min), 0.f, 1.f); };
 		const EEvoReadingScale Scale = Factor->IsA<UEvoTemperatureFactor>() ? EEvoReadingScale::Heat : Factor->IsA<UEvoHumidityFactor>() ? EEvoReadingScale::Moisture : Factor->IsA<UEvoAltitudeFactor>() ? EEvoReadingScale::Relief : EEvoReadingScale::Growth;
 		if (Track->Scale != Style.GetScale(Scale)) { Track->SetScale(Style.GetScale(Scale)); }
 		Track->SetRange(Fit.bHasLow ? Place(Fit.Low) : 0.f, Fit.bHasHigh ? Place(Fit.High) : 1.f);
-		SetText(Named<UTextBlock>(TEXT("Factor"), Shown), Factor->DisplayName);
-		UTextBlock* Value = Named<UTextBlock>(TEXT("FactorValue"), Shown);
+		SetText(FactorRows[Shown]->NameText, Factor->DisplayName);
+		UTextBlock* Value = FactorRows[Shown]->ValueText;
 		const bool bHere = One.Living != nullptr;
 		const FText Range = Fit.bHasLow && Fit.bHasHigh ? FText::Format(LOCTEXT("RangeBoth", "{0} to {1}"), Factor->FormatValue(Fit.Low), Factor->FormatValue(Fit.High)) : Fit.bHasLow ? FText::Format(LOCTEXT("RangeLow", "above {0}"), Factor->FormatValue(Fit.Low)) : FText::Format(LOCTEXT("RangeHigh", "below {0}"), Factor->FormatValue(Fit.High));
 		if (Value)
 		{
 			SetText(Value, bHere ? Factor->FormatValue(Fit.Value) : Range);
-			Value->SetColorAndOpacity(FSlateColor(bHere && Fit.Stress > 0.f ? Style.Ember : Style.Ivory));
+			EvoKit::SetTone(Value, bHere && Fit.Stress > 0.f ? EEvoTone::Ember : EEvoTone::Ivory);
 		}
-		UTextBlock* Word = Named<UTextBlock>(TEXT("FactorWord"), Shown);
+		UTextBlock* Word = FactorRows[Shown]->WordText;
 		if (Word)
 		{
 			const FText Verdict = !bHere ? FText::GetEmpty() : Fit.Stress <= 0.f ? LOCTEXT("FitGood", "suits it") : Fit.Damage > 0.004f ? LOCTEXT("FitHarm", "harms it") : LOCTEXT("FitCosts", "costs it energy");
 			SetText(Word, !bNumbers ? Verdict : bHere && Fit.Burn > 0.f ? FText::Format(LOCTEXT("FitNumbers", "{0} · {1} energy/s"), Range, Rounded(Fit.Burn, 2)) : Range);
-			Word->SetColorAndOpacity(FSlateColor(bHere && Fit.Stress > 0.f ? Style.Ember : Style.Quiet));
+			EvoKit::SetTone(Word, bHere && Fit.Stress > 0.f ? EEvoTone::Ember : EEvoTone::Quiet);
 		}
-		UEvoPortraitDisc* Disc = Named<UEvoPortraitDisc>(TEXT("FactorDisc"), Shown);
+		UEvoPortraitDisc* Disc = FactorRows[Shown]->Portrait;
 		SetShown(Disc, bHere);
 		if (Disc && bHere)
 		{
@@ -647,7 +664,7 @@ void UEvoAnimalPageWidget::ReadPlaces(const FSubject& One)
 		}
 		++Shown;
 	}
-	for (int32 I = Shown; I < MaxFactors; ++I) { SetShown(Named<UWidget>(TEXT("FactorRow"), I), false); }
+	for (int32 I = Shown; I < MaxFactors; ++I) { SetShown(FactorRows[I], false); }
 
 	// ---- The lands, counted once: the kindest first
 	if (Lands.IsEmpty())
@@ -665,18 +682,18 @@ void UEvoAnimalPageWidget::ReadPlaces(const FSubject& One)
 	const int32 Home = One.Living ? Simulation->GetBiomes()[One.Cell] : INDEX_NONE;
 	for (int32 I = 0; I < MaxLands; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("Land"), I), !bCounting && Order.IsValidIndex(I));
+		SetShown(LandRows[I], !bCounting && Order.IsValidIndex(I));
 		if (bCounting || !Order.IsValidIndex(I)) { continue; }
 		const int32 Land = Order[I];
 		const float Good = Share(Land);
 		const bool bHard = Good < 0.25f;
-		SetText(Named<UTextBlock>(TEXT("LandName"), I), Simulation->GetBiomeSet()->GetBiomeName(static_cast<EEvoBiome>(Land)));
-		if (UEvoTrack* Gauge = Named<UEvoTrack>(TEXT("LandGauge"), I)) { Gauge->SetValue(Good); Gauge->SetFill(bHard ? Style.Ember : Style.Ivory); }
-		if (UTextBlock* Word = Named<UTextBlock>(TEXT("LandWord"), I))
+		SetText(LandRows[I]->NameText, Simulation->GetBiomeSet()->GetBiomeName(static_cast<EEvoBiome>(Land)));
+		if (UEvoTrack* Gauge = LandRows[I]->Track) { Gauge->SetValue(Good); Gauge->SetFill(bHard ? Style.Ember : Style.Ivory); }
+		if (UTextBlock* Word = LandRows[I]->WordText)
 		{
 			const FText Says = Good > 0.85f ? LOCTEXT("LandGreat", "at ease") : Good > 0.6f ? LOCTEXT("LandGood", "fine") : Good > 0.4f ? LOCTEXT("LandSome", "possible") : Good > 0.25f ? LOCTEXT("LandHard", "hard") : Good > 0.04f ? LOCTEXT("LandVery", "very hard") : LOCTEXT("LandNone", "no");
 			SetText(Word, bNumbers ? FText::Format(LOCTEXT("LandNumbers", "{0}, {1}/s"), FText::AsPercent(Good), Rounded(Lands[Land].Balance / Lands[Land].Cells, 1)) : Land == Home && Good > 0.4f ? LOCTEXT("LandHome", "lives there") : Says);
-			Word->SetColorAndOpacity(FSlateColor(bHard ? Style.Ember : Style.Quiet));
+			EvoKit::SetTone(Word, bHard ? EEvoTone::Ember : EEvoTone::Quiet);
 		}
 	}
 	SetText(LandHelp, bCounting ? LOCTEXT("LandCounting", "Looking around the planet…") : LOCTEXT("LandHelp", "Where grazing alone would keep it alive"));
@@ -692,14 +709,14 @@ void UEvoAnimalPageWidget::ReadPlaces(const FSubject& One)
 	SetText(FoodMore, Rest.IsEmpty() ? FText::GetEmpty() : FText::Format(LOCTEXT("FoodMore", "And less well: {0}"), Commas(Rest)));
 	for (int32 I = 0; I < MaxFoods; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("Food"), I), Meals.IsValidIndex(I));
+		SetShown(FoodRows[I], Meals.IsValidIndex(I));
 		if (!Meals.IsValidIndex(I)) { continue; }
 		const UEvoFoodResource* Food = Simulation->GetFood(Meals[I].Food);
 		// Against what this body burns at rest while it eats.
 		const float Pays = Meals[I].Value * One.Phenotype.EatRate / FMath::Max(One.Phenotype.BaseBurn, 0.01f);
-		SetText(Named<UTextBlock>(TEXT("FoodName"), I), Food->DisplayName);
-		SetText(Named<UTextBlock>(TEXT("FoodWord"), I), bNumbers ? FText::Format(LOCTEXT("FoodNumbers", "×{0}"), Rounded(Meals[I].Value, 2)) : Pays > 3.f ? LOCTEXT("FoodGreat", "fills it up") : Pays > 1.6f ? LOCTEXT("FoodEnough", "is enough") : LOCTEXT("FoodLittle", "barely enough"));
-		if (UImage* Sign = Named<UImage>(TEXT("FoodSign"), I)) { if (UTexture2D* Picture = EvoTell::FindSign(Food->Id); Picture && Sign->GetBrush().GetResourceObject() != Picture) { Sign->SetBrushResourceObject(Picture); } }
+		SetText(FoodRows[I]->Text, Food->DisplayName);
+		SetText(FoodRows[I]->NoteText, bNumbers ? FText::Format(LOCTEXT("FoodNumbers", "×{0}"), Rounded(Meals[I].Value, 2)) : Pays > 3.f ? LOCTEXT("FoodGreat", "fills it up") : Pays > 1.6f ? LOCTEXT("FoodEnough", "is enough") : LOCTEXT("FoodLittle", "barely enough"));
+		if (UImage* Sign = FoodRows[I]->Sign) { if (UTexture2D* Picture = EvoTell::FindSign(Food->Id); Picture && Sign->GetBrush().GetResourceObject() != Picture) { Sign->SetBrushResourceObject(Picture); } }
 	}
 }
 
@@ -735,11 +752,8 @@ void UEvoAnimalPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaTi
 		PlaceFigure(*Figure, Room, 800.f, 728.f, 92.f);
 		// Its name in the same column.
 		const float Left = Room > 600.f ? 80.f : 32.f;
-		if (USizeBox* Column = Named<USizeBox>(TEXT("LeftColumn")))
-		{
-			Column->SetWidthOverride(Room - Left - 8.f);
-			if (auto* Frame = Cast<UCanvasPanelSlot>(Column->Slot)) { Frame->SetPosition(FVector2D(Left, Frame->GetPosition().Y)); }
-		}
+		LeftColumn->SetWidthOverride(Room - Left - 8.f);
+		if (auto* Frame = Cast<UCanvasPanelSlot>(LeftColumn->Slot)) { Frame->SetPosition(FVector2D(Left, Frame->GetPosition().Y)); }
 	}
 }
 

@@ -82,7 +82,6 @@ protected:
 	UFUNCTION() void HandleCard(int32 NewsId) { OnPicked.Broadcast(NewsId); }
 	UFUNCTION() void HandleLine() { OnPicked.Broadcast(LineNews); }
 
-	/** The places are Card0, Card1... */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> LinePart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> LineButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LineText;

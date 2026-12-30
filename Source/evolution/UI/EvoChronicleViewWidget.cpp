@@ -1,6 +1,7 @@
 // Evolution — the chronicle.
 
 #include "UI/EvoChronicleViewWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
@@ -33,6 +34,14 @@ namespace EvoChronicleLayout
 
 using EvoChronicleLayout::Numbered;
 
+void UEvoChronicleViewWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(StoryPart, 9, CardRows);
+	EvoRows::Collect(FacePart, 48, Faces);
+	EvoRows::Collect(FilterList, 4, FilterPicks);
+}
+
 void UEvoChronicleViewWidget::NativeConstruct()
 {
 	FollowParent();
@@ -45,8 +54,8 @@ void UEvoChronicleViewWidget::NativeConstruct()
 	FilterButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleFilter);
 	MoreButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleMore);
 	SpeciesButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleSpecies);
-	for (int32 I = 0; I < MaxCards; ++I) { if (auto* Card = Cast<UEvoIdButton>(GetWidgetFromName(*Numbered(TEXT("Card"), I)))) { Card->Id = I; Card->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleCard); } }
-	for (int32 I = 0; I < 4; ++I) { if (auto* One = Cast<UEvoIdButton>(GetWidgetFromName(*Numbered(TEXT("FilterPick"), I)))) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleFilterPicked); } }
+	for (int32 I = 0; I < MaxCards; ++I) { if (UEvoIdButton* Card = CardRows[I]->Button) { Card->Id = I; Card->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleCard); } }
+	for (int32 I = 0; I < 4; ++I) { if (UEvoIdButton* One = FilterPicks[I]) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleFilterPicked); } }
 	FilterList->SetVisibility(ESlateVisibility::Collapsed);
 	Super::NativeConstruct();
 }
@@ -312,7 +321,7 @@ void UEvoChronicleViewWidget::SeatCards()
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	for (int32 S = 0; S < MaxCards; ++S)
 	{
-		UWidget* Box = GetWidgetFromName(*Numbered(TEXT("CardBox"), S));
+		UWidget* Box = CardRows[S];
 		const bool bThere = Seats.IsValidIndex(S);
 		Box->SetVisibility(bThere ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 		if (!bThere) { continue; }
@@ -322,16 +331,16 @@ void UEvoChronicleViewWidget::SeatCards()
 			using namespace EvoChronicleLayout;
 			Frame->SetPosition(FVector2D(FirstColumn + ColumnStep * Seats[S].Column, FirstRow + RowStep * Seats[S].Row));
 		}
-		SetText(Cast<UTextBlock>(GetWidgetFromName(*Numbered(TEXT("CardTitle"), S))), Card.Title);
-		SetText(Cast<UTextBlock>(GetWidgetFromName(*Numbered(TEXT("CardLine"), S))), Card.Line);
-		auto* Sign = Cast<UImage>(GetWidgetFromName(*Numbered(TEXT("CardSign"), S)));
-		auto* Face = Cast<UEvoPortraitDisc>(GetWidgetFromName(*Numbered(TEXT("CardFace"), S)));
+		SetText(CardRows[S]->TitleText, Card.Title);
+		SetText(CardRows[S]->LineText, Card.Line);
+		UImage* Sign = CardRows[S]->Sign;
+		UEvoPortraitDisc* Face = CardRows[S]->Portrait;
 		const FEvoSpecies* Species = Card.Sign ? nullptr : GetSimulation()->FindSpecies(Card.SpeciesId);
 		Sign->SetVisibility(Card.Sign ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 		Face->SetVisibility(Species ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 		if (Card.Sign) { Sign->SetBrushFromTexture(Card.Sign); Sign->SetDesiredSizeOverride(FVector2D(34.)); }
 		if (Species) { Face->SetGone(Species->bExtinct); Face->ShowSpecies(Species->Id); }
-		Sign->SetColorAndOpacity(Card.Certainty == EEvoLinkCertainty::Contemporary ? Style.Quiet : Style.Ivory);
+		EvoKit::SetTone(Sign, Card.Certainty == EEvoLinkCertainty::Contemporary ? EEvoTone::Quiet : EEvoTone::Ivory);
 	}
 	MoreButton->GetParent()->SetVisibility(NumHidden > 0 ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	SetText(MoreText, FText::Format(LOCTEXT("More", "{0} more {0}|plural(one=consequence,other=consequences)"), NumHidden));
@@ -394,7 +403,7 @@ void UEvoChronicleViewWidget::PlaceFaces()
 		FVector2D Centre;
 		float Size;
 		if (!Species || !Line->GetDisc(I, Centre, Size)) { continue; }
-		auto* Face = Cast<UEvoPortraitDisc>(GetWidgetFromName(*Numbered(TEXT("Face"), Used)));
+		UEvoPortraitDisc* Face = Faces[Used];
 		if (!Face) { break; }
 		const float Inside = Size - 5.f;
 		if (Face->Diameter != Inside) { Face->Diameter = Inside; Face->SynchronizeProperties(); }
@@ -404,7 +413,7 @@ void UEvoChronicleViewWidget::PlaceFaces()
 		if (auto* Frame = Cast<UCanvasPanelSlot>(Face->Slot)) { Frame->SetPosition(FVector2D(Centre.X, EvoChronicleLayout::Hills + Centre.Y)); }
 		++Used;
 	}
-	for (; Used < MaxFaces; ++Used) { if (UWidget* Face = GetWidgetFromName(*Numbered(TEXT("Face"), Used))) { Face->SetVisibility(ESlateVisibility::Collapsed); } }
+	for (; Used < MaxFaces; ++Used) { if (UWidget* Face = Faces[Used]) { Face->SetVisibility(ESlateVisibility::Collapsed); } }
 }
 
 void UEvoChronicleViewWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
@@ -418,9 +427,9 @@ bool UEvoChronicleViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& Out
 {
 	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld() || FilterList->IsVisible()) { return false; }
-	for (int32 S = 0; S < Seats.Num(); ++S)
+	for (int32 S = 0; S < FMath::Min(Seats.Num(), CardRows.Num()); ++S)
 	{
-		const UWidget* Box = GetWidgetFromName(*Numbered(TEXT("CardBox"), S));
+		const UWidget* Box = CardRows[S];
 		if (!IsUnder(Box, ScreenPoint) || !Story.Cards.IsValidIndex(Seats[S].Card)) { continue; }
 		const FEvoStoryCard& Card = Story.Cards[Seats[S].Card];
 		OutAnchor = Box->GetCachedGeometry();

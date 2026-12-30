@@ -1,6 +1,7 @@
 // Evolution — the book of the planet: its tabs.
 
 #include "UI/EvoBookWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoChronicleViewWidget.h"
 #include "UI/EvoCollectionViewWidget.h"
 #include "UI/EvoPlanetViewWidget.h"
@@ -12,12 +13,19 @@
 
 #define LOCTEXT_NAMESPACE "EvoBook"
 
+void UEvoBookWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(TabBar, 4, TabRows);
+}
+
 void UEvoBookWidget::NativeConstruct()
 {
-	if (UButton* Tab = Named<UButton>(TEXT("TabButton"), 0)) { Tab->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab0); }
-	if (UButton* Tab = Named<UButton>(TEXT("TabButton"), 1)) { Tab->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab1); }
-	if (UButton* Tab = Named<UButton>(TEXT("TabButton"), 2)) { Tab->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab2); }
-	if (UButton* Tab = Named<UButton>(TEXT("TabButton"), 3)) { Tab->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleTab3); }
+	for (int32 I = 0; I < TabRows.Num(); ++I)
+	{
+		TabRows[I]->Button->Id = I;
+		TabRows[I]->Button->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleTab);
+	}
 	Super::NativeConstruct();
 }
 
@@ -79,13 +87,7 @@ void UEvoBookWidget::Refresh()
 {
 	const UEvoSimulation* Simulation = GetSimulation();
 	if (!IsOpen() || !Simulation || !Simulation->HasWorld()) { return; }
-	const UEvoUIStyle& Style = UEvoUIStyle::Get();
-	for (int32 I = 0; I < 4; ++I)
-	{
-		const bool bThis = I == static_cast<int32>(Page);
-		if (UWidget* Mark = Named<UWidget>(TEXT("TabMark"), I)) { Mark->SetVisibility(bThis ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
-		if (UTextBlock* Text = Named<UTextBlock>(TEXT("TabText"), I)) { Text->SetColorAndOpacity(FSlateColor(bThis ? Style.Ivory : Style.Quiet)); }
-	}
+	for (int32 I = 0; I < TabRows.Num(); ++I) { TabRows[I]->SetChosen(I == static_cast<int32>(Page)); }
 	UEvoBookViewWidget* View = GetView();
 	SetShown(ResearchView, View == ResearchView);
 	SetShown(ChronicleView, View == ChronicleView);

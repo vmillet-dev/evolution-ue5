@@ -16,7 +16,6 @@
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSnapshot.h"
 #include "Simulation/EvoSimulationSubsystem.h"
-#include "UI/EvoComponentsWidget.h"
 #include "Narrative/EvoNames.h"
 #include "Containers/Ticker.h"
 #include "Engine/World.h"
@@ -243,40 +242,7 @@ namespace EvoPreviewTests
 		UEvoSimulationSubsystem::Get(Sim)->SetTimeSpeed(EEvoTimeSpeed::Paused);
 	}
 
-	/** One slider moved at every frame, then left alone. Alone on the machine. */
-	struct FCost { double Start = 0., Last = 0.; int32 Phase = 0; TArray<float> Quiet, Moving; float Shape = 0.f, Quick = 0.f, Fine = 0.f, Settled = 0.f; int32 Shaped = 0; double Left = 0.; };
-	static bool Cost(TSharedRef<FCost> C, TWeakObjectPtr<UWorld> World, float)
-	{
-		UEvoComponentsWidget* Page = nullptr;
-		for (TObjectIterator<UEvoComponentsWidget> It; It; ++It) { if (It->GetWorld() == World.Get() && It->IsInViewport()) { Page = *It; } }
-		if (!Page) { UE_LOG(LogEvolution, Warning, TEXT("evo.TestPreview cost: open the page first (evo.Components planet)")); return false; }
-		const UEvoPlanetPreview* Preview = Page->GetPreview();
-		const double Now = FPlatformTime::Seconds(), Since = Now - C->Start;
-		if (C->Last > 0.) { (C->Phase == 0 ? C->Quiet : C->Moving).Add(float((Now - C->Last) * 1000.)); }
-		C->Last = Now;
-		if (C->Phase == 0 && Since > 3.) { C->Phase = 1; C->Shaped = Preview ? Preview->GetNumShaped() : 0; }
-		if (C->Phase == 1)
-		{
-			const float P = 0.5f + 0.48f * FMath::Sin(float(Since) * 1.7f);
-			Page->MoveSliders(P, -1.f, 1.f - P, 0);
-			if (Preview) { C->Shape = FMath::Max(C->Shape, Preview->GetShapeMs()); C->Quick = FMath::Max(C->Quick, Preview->GetQuickMs()); }
-			if (Since > 9.) { C->Phase = 2; C->Left = Now; C->Shaped = Preview->GetNumShaped() - C->Shaped; }
-			return true;
-		}
-		if (C->Phase == 2)
-		{
-			if (!Preview->IsSettled() && Now - C->Left < 10.) { return true; }
-			C->Settled = float(Now - C->Left);
-			C->Fine = Preview->GetFineMs();
-			auto Tell = [](TArray<float>& F) { F.Sort(); double Sum = 0.; for (const float V : F) { Sum += V; } return FString::Printf(TEXT("mean %.2f ms, 99th %.2f, longest %.2f"), Sum / FMath::Max(1, F.Num()), F[F.Num() * 99 / 100], F.Last()); };
-			UE_LOG(LogEvolution, Display, TEXT("evo.TestPreview cost: page at rest: %s; slider moving: %s"), *Tell(C->Quiet), *Tell(C->Moving));
-			UE_LOG(LogEvolution, Display, TEXT("evo.TestPreview cost: %d planets in 6 s, each shaped in %.1f ms at most on the game thread, painted in %.0f ms elsewhere; fine map %.0f ms, there %.2f s after the hand let go"), C->Shaped, C->Shape, C->Quick, C->Fine, C->Settled);
-			return false;
-		}
-		return true;
-	}
-
-	static FAutoConsoleCommandWithWorldAndArgs TestCommand(TEXT("evo.TestPreview"), TEXT("evo.TestPreview sliders|same|saves|cost: planets before their first day (scripted runs only)"),
+	static FAutoConsoleCommandWithWorldAndArgs TestCommand(TEXT("evo.TestPreview"), TEXT("evo.TestPreview sliders|same|saves: planets before their first day (scripted runs only)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			UEvoSimulation* Sim = UEvoSimulation::Get(World);
@@ -284,13 +250,6 @@ namespace EvoPreviewTests
 			const FString Step = Args.IsEmpty() ? TEXT("sliders") : Args[0];
 			TSharedRef<FTest> T = MakeShared<FTest>();
 			T->World = World;
-			if (Step == TEXT("cost"))
-			{
-				TSharedRef<FCost> C = MakeShared<FCost>();
-				C->Start = FPlatformTime::Seconds();
-				FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([C, Weak = TWeakObjectPtr<UWorld>(World)](float Dt) { return Cost(C, Weak, Dt); }));
-				return;
-			}
 			if (Step == TEXT("same"))
 			{
 				T->Preview = TStrongObjectPtr<UEvoPlanetPreview>(NewObject<UEvoPlanetPreview>());
@@ -357,13 +316,6 @@ namespace EvoPreviewTests
 				Run->Frames.Reset();
 				return true;
 			}));
-		}));
-
-	static FAutoConsoleCommandWithWorldAndArgs SlidersCommand(TEXT("evo.Sliders"), TEXT("evo.Sliders <water> <warmth> <relief> [seed]: moves those of the page of evo.Components planet (below 0: as it is)"),
-		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
-		{
-			auto Number = [&Args](int32 I) { return Args.IsValidIndex(I) ? FCString::Atof(*Args[I]) : -1.f; };
-			for (TObjectIterator<UEvoComponentsWidget> It; It; ++It) { if (It->GetWorld() == World && It->IsInViewport()) { It->MoveSliders(Number(0), Number(1), Number(2), int32(Number(3))); } }
 		}));
 }
 #endif

@@ -11,6 +11,8 @@ class UEvoChronicleViewWidget;
 class UEvoCollectionViewWidget;
 class UEvoPlanetViewWidget;
 class UEvoResearchViewWidget;
+class UEvoTabRow;
+class UPanelWidget;
 class UTextBlock;
 
 UENUM()
@@ -61,14 +63,13 @@ public:
 	FString GetDetailText() const { return Read(); }
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 	virtual void OnClosed() override;
 
-	UFUNCTION() void HandleTab0() { Show(EEvoBookPage::Research); }
-	UFUNCTION() void HandleTab1() { Show(EEvoBookPage::Chronicle); }
-	UFUNCTION() void HandleTab2() { Show(EEvoBookPage::Collection); }
-	UFUNCTION() void HandleTab3() { Show(EEvoBookPage::Planet); }
+	/** The tabs stand in the order of EEvoBookPage. */
+	UFUNCTION() void HandleTab(int32 Index) { Show(EEvoBookPage(Index)); }
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SummaryText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoResearchViewWidget> ResearchView;
@@ -81,4 +82,8 @@ protected:
 private:
 	EEvoBookPage Page = EEvoBookPage::Research;
 	bool bEntered = false;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> TabBar;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoTabRow>> TabRows;
 };

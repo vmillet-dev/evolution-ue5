@@ -1,10 +1,11 @@
 // Evolution — import of the creature pieces and gaits made in Blender.
 
 #include "EvoCreatureArt.h"
-#include "EvoContentBuilder.h"
+#include "EvoMeshData.h"
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Engine/StaticMesh.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
@@ -133,34 +134,17 @@ namespace EvoCreatureArtPrivate
 	}
 }
 
-UEvoCreatureArt* UEvoCreatureArt::Get(bool bCreate)
-{
-	if (FEvoContentBuilder::AssetExists(AssetPath))
-	{
-		return FEvoContentBuilder::LoadAsset<UEvoCreatureArt>(AssetPath);
-	}
-	if (!bCreate)
-	{
-		return nullptr;
-	}
-	UPackage* Package = CreatePackage(AssetPath);
-	UEvoCreatureArt* Art = NewObject<UEvoCreatureArt>(Package, TEXT("DA_CreatureArt"), RF_Public | RF_Standalone);
-	FEvoContentBuilder::SaveAsset(Art);
-	return Art;
-}
-
 void UEvoCreatureArt::ImportFromBlender()
 {
+	Modify();
 	LastImport.Reset();
-	if (!Import(Folder, true, bAssignToVisualSets, LastImport))
+	if (!Import(Folder, bAssignToVisualSets, LastImport))
 	{
 		LastImport.Add(FString::Printf(TEXT("No manifest.json in %s: run Tools/Art/Blender/creature_export.py first."), *Folder));
 	}
-	Modify();
-	FEvoContentBuilder::SaveAsset(this);
 }
 
-bool UEvoCreatureArt::Import(const FString& Folder, bool bRewriteMeshes, bool bAssign, TArray<FString>& OutLog)
+bool UEvoCreatureArt::Import(const FString& Folder, bool bAssign, TArray<FString>& OutLog)
 {
 	using namespace EvoCreatureArtPrivate;
 	const FString Root = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / Folder);
@@ -180,7 +164,7 @@ bool UEvoCreatureArt::Import(const FString& Folder, bool bRewriteMeshes, bool bA
 	{
 		if (UEvoCreatureVisualSet** Found = Sets.Find(Name)) { return *Found; }
 		const FString Path = VisualSetPath(Name);
-		UEvoCreatureVisualSet* Set = FEvoContentBuilder::AssetExists(Path) ? FEvoContentBuilder::LoadAsset<UEvoCreatureVisualSet>(Path) : nullptr;
+		UEvoCreatureVisualSet* Set = LoadObject<UEvoCreatureVisualSet>(nullptr, *(Path + TEXT(".") + FPackageName::GetShortName(Path)));
 		if (!Set) { Log(FString::Printf(TEXT("  no visual set %s"), *Path)); }
 		Sets.Add(Name, Set);
 		return Set;
@@ -196,27 +180,19 @@ bool UEvoCreatureArt::Import(const FString& Folder, bool bRewriteMeshes, bool bA
 			if (!Entry.IsValid()) { continue; }
 			const FString Name = Entry->GetStringField(TEXT("name"));
 			const FString MeshPath = TEXT("/Game/Meshes/Creatures/SM_") + Name;
-			UStaticMesh* Mesh = nullptr;
-			if (!bRewriteMeshes && FEvoContentBuilder::AssetExists(MeshPath))
+			FEvoMeshData Data;
+			const FString File = Root / Entry->GetStringField(TEXT("file"));
+			if (!ReadObj(File, Data))
 			{
-				Mesh = FEvoContentBuilder::LoadAsset<UStaticMesh>(MeshPath);
+				Log(FString::Printf(TEXT("%s: cannot read %s"), *Name, *File));
+				continue;
 			}
-			else
-			{
-				FEvoMeshData Data;
-				const FString File = Root / Entry->GetStringField(TEXT("file"));
-				if (!ReadObj(File, Data))
-				{
-					Log(FString::Printf(TEXT("%s: cannot read %s"), *Name, *File));
-					continue;
-				}
-				// Small pieces drawn by the thousand stay whole: automatic LODs facet them while the animal is still large on screen.
-				bool bLODs = true;
-				Entry->TryGetBoolField(TEXT("lods"), bLODs);
-				Mesh = FEvoContentBuilder::WriteStaticMesh(MeshPath, Data, bLODs);
-				Log(FString::Printf(TEXT("%s: %d triangles -> %s"), *Name, Data.Positions.Num() / 3, *MeshPath));
-			}
-			if (!Mesh || !bAssign) { continue; }
+			// Small pieces drawn by the thousand stay whole: automatic LODs facet them while the animal is still large on screen.
+			bool bLODs = true;
+			Entry->TryGetBoolField(TEXT("lods"), bLODs);
+			UStaticMesh* Mesh = Data.WriteAsset(MeshPath, bLODs);
+			Log(FString::Printf(TEXT("%s: %d triangles -> %s"), *Name, Data.Positions.Num() / 3, *MeshPath));
+			if (!bAssign) { continue; }
 
 			const FString Slot = Entry->GetStringField(TEXT("slot"));
 			FVector Extent(50.f);
@@ -305,9 +281,8 @@ bool UEvoCreatureArt::Import(const FString& Folder, bool bRewriteMeshes, bool bA
 
 	for (UEvoCreatureVisualSet* Set : Changed)
 	{
-		Set->Modify();
 		Set->PostEditChange();
-		FEvoContentBuilder::SaveAsset(Set);
+		Set->MarkPackageDirty();
 	}
 	return true;
 }

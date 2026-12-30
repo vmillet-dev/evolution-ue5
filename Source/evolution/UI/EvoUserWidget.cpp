@@ -2,6 +2,7 @@
 
 #include "UI/EvoUserWidget.h"
 #include "UI/EvoUIStyle.h"
+#include "UI/Kit/EvoRow.h"
 #include "UI/Kit/EvoStyled.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -30,7 +31,11 @@ void UEvoUserWidget::Restyle()
 	const uint8 Now = (Values.bLargeText ? 1 : 0) | (Values.bContrast ? 2 : 0);
 	if (Now == DressedFor || !WidgetTree) { return; }
 	DressedFor = Now;
-	WidgetTree->ForEachWidget([](UWidget* Widget) { if (IEvoStyled* Piece = Cast<IEvoStyled>(Widget)) { Piece->ApplyStyle(); } });
+	WidgetTree->ForEachWidget([](UWidget* Widget)
+	{
+		if (IEvoStyled* Piece = Cast<IEvoStyled>(Widget)) { Piece->ApplyStyle(); }
+		else if (UEvoRow* Row = Cast<UEvoRow>(Widget)) { Row->Restyle(); }
+	});
 }
 
 void UEvoUserWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)

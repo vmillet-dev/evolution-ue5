@@ -6,11 +6,12 @@
 #include "UI/EvoUserWidget.h"
 #include "EvoLensLegendWidget.generated.h"
 
-class UButton;
-class UEvoPortraitDisc;
+class UEvoFactRow;
+class UEvoGaugeRow;
 class UEvoTrack;
+class UButton;
+class UPanelWidget;
 class UTextBlock;
-class UWrapBox;
 
 /** Range of a factor the animals of a species stand on average. */
 struct FEvoStandingRange
@@ -39,6 +40,7 @@ public:
 	int32 GetRows() const { return Rows; }
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 	UFUNCTION() void HandleClose();
@@ -59,14 +61,13 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UButton> CloseButton;
 
 private:
-	/** "Row0", "RowPortrait0", "RowRange0"...; kinds: "Kind0", "KindSwatch0", "KindText0"... */
-	UPROPERTY(Transient) TObjectPtr<UWidget> RowParts[MaxRows];
-	UPROPERTY(Transient) TObjectPtr<UEvoPortraitDisc> RowPortraits[MaxRows];
-	UPROPERTY(Transient) TObjectPtr<UEvoTrack> RowRanges[MaxRows];
 	static constexpr int32 MaxKinds = 8;
-	UPROPERTY(Transient) TObjectPtr<UWidget> KindParts[MaxKinds];
-	UPROPERTY(Transient) TObjectPtr<class UImage> KindSwatches[MaxKinds];
-	UPROPERTY(Transient) TObjectPtr<UTextBlock> KindTexts[MaxKinds];
 	TArray<int32> Species;
 	int32 Rows = 0;
+
+	/** Where each species stands. The small card does not say it. */
+	UPROPERTY(meta = (BindWidgetOptional)) TObjectPtr<UPanelWidget> RangePart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoGaugeRow>> RangeRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> KindPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFactRow>> KindRows;
 };

@@ -7,9 +7,14 @@
 #include "UI/EvoCollectionTell.h"
 #include "EvoCollectionViewWidget.generated.h"
 
-class UButton;
 class UEvoAimWidget;
 class UEvoAlbumViewWidget;
+class UEvoCaseRow;
+class UEvoFirstRow;
+class UEvoPortraitRow;
+class UEvoTabRow;
+class UButton;
+class UPanelWidget;
 class UTextBlock;
 
 /**
@@ -59,6 +64,7 @@ public:
 	static constexpr int32 MaxFirsts = 28;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
@@ -68,15 +74,14 @@ protected:
 	UFUNCTION() void HandleFirst(int32 Place) { RunAction(TEXT("First"), Place); }
 	UFUNCTION() void HandleBefore() { RunAction(TEXT("Turn"), -1); }
 	UFUNCTION() void HandleAfter() { RunAction(TEXT("Turn"), 1); }
-	UFUNCTION() void HandleHere() { RunAction(TEXT("Where"), 0); }
-	UFUNCTION() void HandleAll() { RunAction(TEXT("Where"), 1); }
-	UFUNCTION() void HandlePhotos() { RunAction(TEXT("Where"), 2); }
+	/** This planet, all of them, the photographs. */
+	UFUNCTION() void HandleWhere(int32 Index) { RunAction(TEXT("Where"), Index); }
 
 	/** Cases, heroes and firsts; or the photographs. */
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> CasesPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> CasesPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoAlbumViewWidget> AlbumView;
 	/** The choice between the three: a photograph in large takes its place. */
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> WherePart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> WherePart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> Pager;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> PageText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> BeforeButton;
@@ -111,4 +116,11 @@ private:
 	int32 Turned = 0;
 	int64 Game = 0;
 	float LastWidth = 0.f;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoCaseRow>> CaseRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> SidePart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPortraitRow>> HeroRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFirstRow>> FirstRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoTabRow>> WhereRows;
 };

@@ -70,8 +70,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Forms", meta = (TitleProperty = "Id"))
 	TArray<FEvoFormRule> Rules;
 
-	UPROPERTY(VisibleAnywhere, Category = "Forms", AdvancedDisplay)
-	int32 DefaultsVersion = 0;
 
 	const FEvoFormRule* Find(FName Id) const { return Rules.FindByPredicate([Id](const FEvoFormRule& R) { return R.Id == Id; }); }
 };

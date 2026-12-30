@@ -1,6 +1,8 @@
 // Evolution — "My planets".
 
 #include "UI/EvoPlanetsPageWidget.h"
+#include "UI/Kit/EvoPane.h"
+#include "UI/Kit/EvoRows.h"
 #include "Core/EvoOptions.h"
 #include "UI/EvoFaceSubsystem.h"
 #include "UI/EvoGlobeDisc.h"
@@ -30,6 +32,12 @@ namespace EvoPlanetsWords
 }
 
 // ------------------------------------------------------------------------------------------------ One planet
+
+void UEvoPlanetTileWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(PortraitPart, 5, Portraits);
+}
 
 void UEvoPlanetTileWidget::Show(uint32 InPlanet, bool bInChosen, bool bInNaming)
 {
@@ -82,7 +90,7 @@ void UEvoPlanetTileWidget::Refresh()
 	const TArray<FEvoFaceForm>& Animals = Faces->GetAnimals(Planet, Last->Number);
 	for (int32 I = 0; I < 5; ++I)
 	{
-		UEvoPortraitDisc* Disc = Named<UEvoPortraitDisc>(TEXT("Portrait"), I);
+		UEvoPortraitDisc* Disc = Portraits[I];
 		if (!Disc) { continue; }
 		Disc->SetVisibility(Animals.IsValidIndex(I) ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 		if (Animals.IsValidIndex(I)) { Disc->ShowForm(Animals[I].Form); }
@@ -102,6 +110,14 @@ void UEvoPlanetTileWidget::NativeTick(const FGeometry& Geometry, float InDeltaTi
 TArray<FName> UEvoPlanetsPageWidget::GetSigns()
 {
 	return { TEXT("Young"), TEXT("Research"), TEXT("Night"), TEXT("Wings"), TEXT("Play"), TEXT("Hourglass"), TEXT("Star"), TEXT("Sun"), TEXT("Sea"), TEXT("Undo"), TEXT("Heart"), TEXT("Globe") };
+}
+
+void UEvoPlanetsPageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(LineArea, MaxMarks, MarkRows);
+	EvoRows::Find(WidgetTree->RootWidget, TileWidgets);
+	Tiles = TileWidgets.Num();
 }
 
 FText UEvoPlanetsPageWidget::NameOf(const UEvoPlanetSubsystem& Planets, const FEvoPlanetEntry& Entry)
@@ -138,16 +154,20 @@ FText UEvoPlanetsPageWidget::Tell(const FEvoMomentCard& Card)
 
 void UEvoPlanetsPageWidget::NativeConstruct()
 {
-	for (int32 I = 0; I < MaxTiles; ++I)
+	for (int32 I = 0; I < TileWidgets.Num(); ++I)
 	{
-		UEvoPlanetTileWidget* Tile = TileAt(I);
-		if (!Tile) { continue; }
+		UEvoPlanetTileWidget* Tile = TileWidgets[I];
 		Tile->FollowParent();
-		if (UEvoIdButton* Press = Tile->GetButton()) { Press->Id = I; Press->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleTile); }
-		if (UButton* Pen = Tile->GetRenameButton()) { Pen->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRename); }
-		if (UEditableTextBox* Box = Tile->GetNameBox()) { Box->OnTextCommitted.AddUniqueDynamic(this, &ThisClass::HandleNamed); }
+		Tile->GetButton()->Id = I;
+		Tile->GetButton()->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleTile);
+		Tile->GetRenameButton()->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRename);
+		Tile->GetNameBox()->OnTextCommitted.AddUniqueDynamic(this, &ThisClass::HandleNamed);
 	}
-	for (int32 I = 0; I < MaxMarks; ++I) { if (UEvoIdButton* Mark = Named<UEvoIdButton>(TEXT("Mark"), I)) { Mark->Id = I; Mark->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleMark); } }
+	for (int32 I = 0; I < MaxMarks; ++I)
+	{
+		MarkRows[I]->Button->Id = I;
+		MarkRows[I]->Button->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleMark);
+	}
 	EarlierButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleEarlier);
 	LaterButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleLater);
 	GoButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleGo);
@@ -180,7 +200,7 @@ TArray<uint32> UEvoPlanetsPageWidget::GetList() const
 int32 UEvoPlanetsPageWidget::CountTiles() const
 {
 	const float Width = GetCachedGeometry().GetLocalSize().X;
-	return Width < 100.f ? MaxTiles : FMath::Clamp(FMath::FloorToInt32((Width - 36.f) / 460.f), 1, MaxTiles);
+	return Width < 100.f ? TileWidgets.Num() : FMath::Clamp(FMath::FloorToInt32((Width - 36.f) / 460.f), 1, TileWidgets.Num());
 }
 
 void UEvoPlanetsPageWidget::OnOpened()
@@ -216,7 +236,7 @@ void UEvoPlanetsPageWidget::ChooseMoment(int32 Number)
 void UEvoPlanetsPageWidget::Say(const FText& Text, bool bFailed)
 {
 	SetText(StatusText, Text);
-	StatusText->SetColorAndOpacity(FSlateColor(bFailed ? UEvoUIStyle::Get().Ember : UEvoUIStyle::Get().Ivory));
+	EvoKit::SetTone(StatusText, bFailed ? EEvoTone::Ember : EEvoTone::Ivory);
 	SaidAt = FPlatformTime::Seconds();
 }
 
@@ -230,7 +250,11 @@ void UEvoPlanetsPageWidget::Refresh()
 	Tiles = CountTiles();
 	if (!List.Contains(Chosen)) { Chosen = List.IsEmpty() ? 0 : List[0]; Moment = 0; if (Chosen != 0) { Choose(Chosen); return; } }
 	First = FMath::Clamp(First, 0, FMath::Max(0, List.Num() - Tiles));
-	for (int32 I = 0; I < MaxTiles; ++I) { if (UEvoPlanetTileWidget* Tile = TileAt(I)) { const uint32 Who = I < Tiles && List.IsValidIndex(First + I) ? List[First + I] : 0; Tile->Show(Who, Who != 0 && Who == Chosen, bNaming && Who == Chosen); } }
+	for (int32 I = 0; I < TileWidgets.Num(); ++I)
+	{
+		const uint32 Who = I < Tiles && List.IsValidIndex(First + I) ? List[First + I] : 0;
+		TileWidgets[I]->Show(Who, Who != 0 && Who == Chosen, bNaming && Who == Chosen);
+	}
 	EarlierButton->SetVisibility(First > 0 ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
 	LaterButton->SetVisibility(First + Tiles < List.Num() ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
 
@@ -266,23 +290,22 @@ void UEvoPlanetsPageWidget::Refresh()
 	if (!Marks.Contains(Moment)) { Moment = Marks.IsEmpty() ? 0 : Marks.Last(); }
 	for (int32 I = 0; I < MaxMarks; ++I)
 	{
-		UWidget* Mark = Named<UWidget>(TEXT("Mark"), I);
-		if (!Mark) { continue; }
-		Mark->SetVisibility(Marks.IsValidIndex(I) ? (bTrash ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Visible) : ESlateVisibility::Collapsed);
+		SetShown(MarkRows[I], Marks.IsValidIndex(I));
+		MarkRows[I]->Button->SetVisibility(bTrash ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Visible);
 		if (!Marks.IsValidIndex(I)) { continue; }
 		const FEvoMomentCard* Card = Entry->FindMoment(Marks[I]);
 		const bool bNow = Marks[I] == FEvoWayBack::Now || (!bPlayed && Card == Newest), bOn = Marks[I] == Moment;
-		SetText(Named<UTextBlock>(TEXT("MarkText"), I), bNow ? LOCTEXT("Now", "Now") : Card ? Tell(*Card) : LOCTEXT("FirstDay", "First day"));
-		if (UTextBlock* Word = Named<UTextBlock>(TEXT("MarkText"), I)) { Word->SetColorAndOpacity(FSlateColor(bOn ? Style.Ivory : Style.Quiet)); }
+		SetText(MarkRows[I]->TitleText, bNow ? LOCTEXT("Now", "Now") : Card ? Tell(*Card) : LOCTEXT("FirstDay", "First day"));
+		if (UTextBlock* Word = MarkRows[I]->TitleText) { EvoKit::SetTone(Word, bOn ? EEvoTone::Ivory : EEvoTone::Quiet); }
 		const FName Icon = bNow ? FName(TEXT("Play")) : !Card ? FName(TEXT("Young")) : !Card->Sign.IsNone() ? Card->Sign : Card->Kind == EEvoMomentKind::Kept ? FName(TEXT("Star")) : Card->Kind == EEvoMomentKind::Imported ? FName(TEXT("Heart"))
 			: Card->Kind == EEvoMomentKind::BeforeChange ? FName(TEXT("Sea")) : FEvoPlanetEntry::IsBefore(Card->Kind) ? FName(TEXT("Undo")) : FName(TEXT("Hourglass"));
-		if (UImage* Sign = Named<UImage>(TEXT("MarkSign"), I))
+		if (UImage* Sign = MarkRows[I]->Sign)
 		{
 			UTexture2D* Picture = Style.FindSign(Icon);
 			if (Sign->GetBrush().GetResourceObject() != Picture) { FSlateBrush Brush = Sign->GetBrush(); Brush.SetResourceObject(Picture); Sign->SetBrush(Brush); }
-			Sign->SetColorAndOpacity(bOn ? Style.Night : Style.Ivory);
+			EvoKit::SetTone(Sign, bOn ? EEvoTone::Night : EEvoTone::Ivory);
 		}
-		if (UBorder* Disc = Named<UBorder>(TEXT("MarkDisc"), I)) { Disc->SetBrush(UEvoUIStyle::MakeBox(bOn ? Style.Ivory : Style.Night, 24.f, bOn ? Style.Ivory : UEvoUIStyle::WithAlpha(Style.Ivory, 0.75f), 1.5f)); }
+		if (UEvoPane* Disc = Cast<UEvoPane>(MarkRows[I]->Disc)) { Disc->SetShape(FEvoShape(bOn ? EEvoTone::Ivory : EEvoTone::Night, 1.f, 24.f, EEvoTone::Ivory, bOn ? 1.f : 0.75f, 1.5f)); }
 	}
 	LayLine(Room);
 
@@ -315,14 +338,13 @@ void UEvoPlanetsPageWidget::LayLine(float Width)
 	SetShown(CloseText, bClose);
 	for (int32 I = 0; I < N; ++I)
 	{
-		UWidget* Mark = Named<UWidget>(TEXT("Mark"), I);
-		auto* Frame = Mark ? Cast<UCanvasPanelSlot>(Mark->Slot) : nullptr;
+		auto* Frame = Cast<UCanvasPanelSlot>(MarkRows[I]->Slot);
 		if (!Frame) { continue; }
 		// The last one at the end of the line, as on a road.
 		const float Centre = Width - 0.5f * Side - Step * (N - 1 - I);
 		Frame->SetPosition(FVector2D(Centre - 0.5f * Each, Frame->GetPosition().Y));
 		Frame->SetSize(FVector2D(Each, Frame->GetSize().Y));
-		UTextBlock* Word = Named<UTextBlock>(TEXT("MarkText"), I);
+		UTextBlock* Word = MarkRows[I]->TitleText;
 		if (!Word) { continue; }
 		Word->SetWrapTextAt(Each - 8.f);
 		SetShown(Word, !bClose);
@@ -365,7 +387,12 @@ void UEvoPlanetsPageWidget::Turn(int32 Step)
 	RefreshNow();
 }
 
-void UEvoPlanetsPageWidget::HandleTile(int32 Index) { if (UEvoPlanetTileWidget* Tile = TileAt(Index); Tile && Tile->GetPlanet() != 0 && Tile->GetPlanet() != Chosen) { Choose(Tile->GetPlanet()); } }
+void UEvoPlanetsPageWidget::HandleTile(int32 Index)
+{
+	const uint32 Planet = TileWidgets[Index]->GetPlanet();
+	if (Planet != 0 && Planet != Chosen) { Choose(Planet); }
+}
+
 void UEvoPlanetsPageWidget::HandleMark(int32 Index) { if (Marks.IsValidIndex(Index)) { ChooseMoment(Marks[Index]); } }
 
 void UEvoPlanetsPageWidget::HandleGo()

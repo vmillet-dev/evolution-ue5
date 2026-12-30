@@ -1,5 +1,6 @@
 // Evolution — checks of the great moments: a birth, a silent planet, the end of a challenge (scripted runs only).
 
+#include "Debug/EvoFormerNames.h"
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
@@ -39,7 +40,7 @@ namespace EvoMomentTests
 	static float Height = 0.f;
 	static int32 Followed = INDEX_NONE;
 
-	static FString TextOf(const UUserWidget& In, const FString& Name) { const UTextBlock* Text = Cast<UTextBlock>(In.GetWidgetFromName(*Name)); return Text && Text->IsVisible() ? Text->GetText().ToString() : FString(); }
+	static FString TextOf(const UUserWidget& In, const FString& Name) { const UTextBlock* Text = Cast<UTextBlock>(EvoFormer::Find(In, Name)); return Text && Text->IsVisible() ? Text->GetText().ToString() : FString(); }
 
 	static bool Check(UWorld* World, const TArray<FString>& Args, FString& Why)
 	{
@@ -76,7 +77,7 @@ namespace EvoMomentTests
 			const FVector Up = (Feet - Planet->GetPlanetCenter()).GetSafeNormal();
 			if (!Player->ProjectWorldLocationToScreen(Feet + Up * Middle, On) || On.X < 0.4 * Width || On.X > 0.76 * Width || On.Y < 0.25 * Tall || On.Y > 0.64 * Tall) { Fail(FString::Printf(TEXT("she stands at %.2f, %.2f of the screen"), On.X / FMath::Max(Width, 1), On.Y / FMath::Max(Tall, 1))); }
 			// No frame of the HUD over the scene.
-			if (HUD->GetWidgetFromName(TEXT("StopFrame"))->IsVisible()) { Fail(TEXT("the frame of the stopped time is there")); }
+			if (EvoFormer::Find(*HUD, TEXT("StopFrame"))->IsVisible()) { Fail(TEXT("the frame of the stopped time is there")); }
 			// Told once: here.
 			const UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(World);
 			for (const FEvoNews& One : News->GetThread()) { if (One.SpeciesId == Born->Id && One.Sign == TEXT("Genes")) { Fail(TEXT("a card says it too")); } }
@@ -86,11 +87,11 @@ namespace EvoMomentTests
 		else if (Mode == TEXT("meeting"))
 		{
 			if (!Birth->IsOpen() || Birth->GetStep() != UEvoBirthPageWidget::EStep::Meeting || !Born) { Why = TEXT("no meeting"); return false; }
-			const UEvoFigure* Figure = Cast<UEvoFigure>(Birth->GetWidgetFromName(TEXT("Figure")));
+			const UEvoFigure* Figure = Cast<UEvoFigure>(EvoFormer::Find(*Birth, TEXT("Figure")));
 			if (!Figure || !Figure->IsShown()) { Fail(TEXT("nobody in the light")); }
 			if (Birth->GetTyped().IsEmpty()) { Fail(TEXT("no name")); }
 			// What is typed goes to her name at once.
-			if (!Birth->GetWidgetFromName(TEXT("NameBox"))->HasKeyboardFocus()) { Fail(TEXT("the name does not listen")); }
+			if (!EvoFormer::Find(*Birth, TEXT("NameBox"))->HasKeyboardFocus()) { Fail(TEXT("the name does not listen")); }
 			FString Gaps;
 			int32 Count = 0;
 			for (int32 I = 0; I < UEvoBirthPageWidget::MaxDifferences; ++I)

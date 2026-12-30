@@ -38,11 +38,9 @@ struct FEvoValidationIssue
 	FString ToString() const;
 };
 
-/** -run=EvoBuildContent -ValidateEvolution: validates the project, then checks that wrong copies are refused. */
+/** Reads the charters against the real assets. The editor tells what it finds (UEvoCharterValidator). */
 class FEvoEvolutionValidator
 {
 public:
 	static TArray<FEvoValidationIssue> Validate(const FEvoValidationSet& Set);
-	/** Returns the process exit code: 0 when the project is valid and every counter-example is refused. */
-	static int32 Run();
 };

@@ -1,6 +1,7 @@
 // Evolution — page of the comparison.
 
 #include "UI/EvoComparisonPageWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
@@ -24,6 +25,14 @@
 
 #define LOCTEXT_NAMESPACE "EvoCompare"
 
+void UEvoComparisonPageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(ReadyPart, 2, PlaceRows);
+	EvoRows::Collect(LinePart, 28, LineRows);
+	EvoRows::Collect(OfferPart, 2, OfferRows);
+}
+
 void UEvoComparisonPageWidget::NativeConstruct()
 {
 	FoldButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleFold);
@@ -39,8 +48,7 @@ FText UEvoComparisonPageWidget::GetPageName() const { return LOCTEXT("CompareNam
 
 float UEvoComparisonPageWidget::GetBannerTop() const
 {
-	const UWidget* Top = Named<UWidget>(TEXT("TopFrame"));
-	return 48.f + (Top ? float(Top->GetDesiredSize().Y) : 160.f) + 20.f;
+	return 48.f + float(TopFrame->GetDesiredSize().Y) + 20.f;
 }
 
 void UEvoComparisonPageWidget::Show(int32 SpeciesId)
@@ -113,11 +121,11 @@ void UEvoComparisonPageWidget::ReadPair()
 	{
 		// Where the letter leads: to those who live there, otherwise to the place itself.
 		Places[K] = Groups[K]->CrowdCell != INDEX_NONE ? Groups[K]->CrowdCell : Groups[K]->HomeCell;
-		SetText(Named<UTextBlock>(TEXT("PlaceName"), K), Reading.Names[K]);
-		SetText(Named<UTextBlock>(TEXT("PlaceUnder"), K), Reading.Under[K]);
-		SetText(Named<UTextBlock>(TEXT("SideName"), K), Reading.Names[K]);
-		SetShown(Named<UWidget>(TEXT("SideBox"), K), bUnfolded);
-		SetShown(Named<UWidget>(TEXT("PlaceBox"), K), !bUnfolded);
+		SetText(PlaceRows[K]->NameText, Reading.Names[K]);
+		SetText(PlaceRows[K]->LineText, Reading.Under[K]);
+		SetText(K ? SideNameB : SideNameA, Reading.Names[K]);
+		SetShown(K ? SideBoxB : SideBoxA, bUnfolded);
+		SetShown(PlaceRows[K], !bUnfolded);
 	}
 	SetText(SinceText, Reading.Seconds <= 0.f ? FText::GetEmpty() : Reading.Seconds < 90.f ? FText::Format(LOCTEXT("SinceSeconds", "After {0} seconds"), FText::AsNumber(FMath::RoundToInt(Reading.Seconds)))
 		: FText::Format(LOCTEXT("SinceMinutes", "After {0} minutes"), FText::AsNumber(FMath::RoundToInt(Reading.Seconds / 60.f))));
@@ -130,22 +138,22 @@ void UEvoComparisonPageWidget::ReadPair()
 	{
 		if (!Text) { return; }
 		SetText(Text, Value);
-		Text->SetColorAndOpacity(FSlateColor(bStrong ? Style.Ivory : Style.Quiet));
+		EvoKit::SetTone(Text, bStrong ? EEvoTone::Ivory : EEvoTone::Quiet);
 		FSlateFontInfo Font = Text->GetFont();
 		const FName Face = bStrong ? TEXT("Medium") : TEXT("Regular");
 		if (Font.TypefaceFontName != Face) { Font.TypefaceFontName = Face; Text->SetFont(Font); }
 	};
 	for (int32 I = 0; I < MaxLines; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("LineBox"), I), I < NumShown);
+		SetShown(LineRows[I], I < NumShown);
 		if (I >= NumShown) { continue; }
 		const FEvoGapLine& L = Reading.Lines[I];
-		SetText(Named<UTextBlock>(TEXT("LineName"), I), L.Name);
-		Say(Named<UTextBlock>(TEXT("LineA"), I), L.Texts[0], L.Side == 0);
-		Say(Named<UTextBlock>(TEXT("LineB"), I), L.Texts[1], L.Side == 1);
+		SetText(LineRows[I]->NameText, L.Name);
+		Say(LineRows[I]->TextA, L.Texts[0], L.Side == 0);
+		Say(LineRows[I]->TextB, L.Texts[1], L.Side == 1);
 		// From the names outwards, on the side the line favours.
-		if (UEvoTrack* Bar = Named<UEvoTrack>(TEXT("BarA"), I)) { Bar->SetRange(L.Side == 0 ? 1.f - L.Gap : 1.f, 1.f); }
-		if (UEvoTrack* Bar = Named<UEvoTrack>(TEXT("BarB"), I)) { Bar->SetRange(0.f, L.Side == 1 ? L.Gap : 0.f); }
+		if (UEvoTrack* Bar = LineRows[I]->BarA) { Bar->SetRange(L.Side == 0 ? 1.f - L.Gap : 1.f, 1.f); }
+		if (UEvoTrack* Bar = LineRows[I]->BarB) { Bar->SetRange(0.f, L.Side == 1 ? L.Gap : 0.f); }
 	}
 	const int32 Rest = All - Few;
 	SetShown(FoldButton->GetParent(), Rest > 0);
@@ -214,22 +222,18 @@ void UEvoComparisonPageWidget::NativeTick(const FGeometry& Geometry, float InDel
 	const FVector2D Size = Geometry.GetLocalSize();
 	if (Size.X <= 1. || Size.Y <= 1.) { return; }
 	const float Wide = FMath::Min(1400.f, float(Size.X) - 80.f);
-	USizeBox* Top = Named<USizeBox>(TEXT("TopFrame"));
-	USizeBox* Low = Named<USizeBox>(TEXT("LowFrame"));
-	USizeBox* List = Named<USizeBox>(TEXT("ListFrame"));
-	if (!Top || !Low || !List) { return; }
-	if (Top->GetWidthOverride() != Wide) { Top->SetWidthOverride(Wide); Low->SetWidthOverride(Wide); }
+	if (TopFrame->GetWidthOverride() != Wide) { TopFrame->SetWidthOverride(Wide); LowFrame->SetWidthOverride(Wide); }
 	const float Words = Wide - 32.f - 100.f - 26.f - 26.f - 52.f - 28.f - (BackButton && BackButton->IsVisible() ? 60.f : 0.f);
 	for (UTextBlock* Text : { HeadlineText.Get(), StoryText.Get() }) { if (Text->GetWrapTextAt() != Words) { Text->SetWrapTextAt(Words); } }
 	// The lines take what the result above leaves them, then they scroll.
-	const float Upper = 48.f + float(Top->GetDesiredSize().Y), Around = float(Low->GetDesiredSize().Y - List->GetDesiredSize().Y);
+	const float Upper = 48.f + float(TopFrame->GetDesiredSize().Y), Around = float(LowFrame->GetDesiredSize().Y - ListFrame->GetDesiredSize().Y);
 	const float Most = FMath::Max(150.f, float(Size.Y) - Upper - 24.f - 54.f - Around);
-	if (bReady && FMath::Abs(List->GetMaxDesiredHeight() - Most) > 1.f) { List->SetMaxDesiredHeight(Most); }
+	if (bReady && FMath::Abs(ListFrame->GetMaxDesiredHeight() - Most) > 1.f) { ListFrame->SetMaxDesiredHeight(Most); }
 	// The names of the places, in the middle of what is left between the two panes.
-	const float Lower = float(Size.Y) - 54.f - float(Low->GetDesiredSize().Y);
+	const float Lower = float(Size.Y) - 54.f - float(LowFrame->GetDesiredSize().Y);
 	for (int32 K = 0; K < 2; ++K)
 	{
-		UWidget* Box = Named<UWidget>(TEXT("PlaceBox"), K);
+		UWidget* Box = PlaceRows[K];
 		auto* Frame = Box ? Cast<UCanvasPanelSlot>(Box->Slot) : nullptr;
 		if (!Frame) { continue; }
 		const float Tall = float(Box->GetDesiredSize().Y), At = FMath::Min(341.f, FMath::Max(Upper + 12.f, 0.5f * (Upper + Lower - Tall)));
@@ -290,10 +294,10 @@ void UEvoComparisonPageWidget::ReadOffer()
 	SetText(HeadlineText, S->bExtinct ? FText::Format(LOCTEXT("GoneTitle", "The {0} are gone"), S->Name) : FText::Format(LOCTEXT("OneTitle", "Only one population of {0} for now"), S->Name));
 	SetText(StoryText, LOCTEXT("OneStory", "Settle twin colonies: the same animals in two places, and see what each place makes of them."));
 	const FText Number = FText::AsNumber(Release ? Release->GroupSize : 10);
-	SetText(Named<UTextBlock>(TEXT("OfferUnder"), 0), FText::Format(LOCTEXT("TenHere", "{0} animals here"), Number));
-	SetText(Named<UTextBlock>(TEXT("OfferUnder"), 1), FText::Format(LOCTEXT("TenThere", "the same {0} there"), Number));
-	if (UEvoPortraitDisc* Twin = Named<UEvoPortraitDisc>(TEXT("OfferDisc"), 0)) { if (S->bExtinct) { Twin->ShowForm(FEvoForm(S->Archetype, S->FounderGenome)); } else { Twin->ShowSpecies(Species); } }
-	if (UEvoPortraitDisc* Twin = Named<UEvoPortraitDisc>(TEXT("OfferDisc"), 1)) { if (S->bExtinct) { Twin->ShowForm(FEvoForm(S->Archetype, S->FounderGenome)); } else { Twin->ShowSpecies(Species); } }
+	SetText(OfferRows[0]->LineText, FText::Format(LOCTEXT("TenHere", "{0} animals here"), Number));
+	SetText(OfferRows[1]->LineText, FText::Format(LOCTEXT("TenThere", "the same {0} there"), Number));
+	if (UEvoPortraitDisc* Twin = OfferRows[0]->Portrait) { if (S->bExtinct) { Twin->ShowForm(FEvoForm(S->Archetype, S->FounderGenome)); } else { Twin->ShowSpecies(Species); } }
+	if (UEvoPortraitDisc* Twin = OfferRows[1]->Portrait) { if (S->bExtinct) { Twin->ShowForm(FEvoForm(S->Archetype, S->FounderGenome)); } else { Twin->ShowSpecies(Species); } }
 	SettleButton->SetIsEnabled(Reason.IsEmpty());
 	// A pair already followed belongs to another species, or this page would show it.
 	SetText(SettleNote, !Reason.IsEmpty() ? Reason : Simulation->GetColonies().IsEmpty() ? LOCTEXT("OtherWays", "Two lands where three of them live, or an experiment zone and its surroundings, are compared too.")
@@ -314,11 +318,10 @@ void UEvoComparisonPageWidget::HandleSettle()
 bool UEvoComparisonPageWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const
 {
 	if (!IsOpen() || !bReady) { return false; }
-	const UWidget* List = Named<UWidget>(TEXT("ListFrame"));
-	if (!List || !List->GetCachedGeometry().IsUnderLocation(ScreenPoint)) { return false; }
+	if (!ListFrame->GetCachedGeometry().IsUnderLocation(ScreenPoint)) { return false; }
 	for (int32 I = 0; I < NumShown; ++I)
 	{
-		const UWidget* Box = Named<UWidget>(TEXT("LineBox"), I);
+		const UWidget* Box = LineRows[I];
 		if (!Box || !Reading.Lines.IsValidIndex(I) || !Box->GetCachedGeometry().IsUnderLocation(ScreenPoint)) { continue; }
 		const FEvoGapLine& L = Reading.Lines[I];
 		OutAnchor = Box->GetCachedGeometry();

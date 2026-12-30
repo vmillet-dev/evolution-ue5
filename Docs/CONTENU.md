@@ -1,39 +1,44 @@
 # Créer et mettre à jour le contenu
 
-Le module `evolutionEditor` fournit le commandlet `EvoBuildContent`. Garder sa phase de chargement à `Default`.
-Utiliser PowerShell à la racine du dépôt sous Windows. Git Bash peut transformer les chemins `/Game/…`.
+Les assets de `Content` sont la référence. Les écrans, les données, les matériaux, les cartes et les Blueprints
+se modifient dans l’éditeur, et aucune commande ne les réécrit. Un nouveau contenu part d’un asset voisin
+dupliqué dans le Content Browser. Les `.uasset` et `.umap` passent par Git LFS.
 
-## Avant de toucher aux assets
+[Où intervenir](#ou) · [Art](#art) · [Chartes](#chartes) · [Traduire](#traduire)
 
-1. Fermer l’éditeur et compiler avec `.\Tools\Build.ps1`. Réserver `-IgnoreLiveCoding` au cas où l’éditeur utilise une autre copie du projet.
-2. Identifier qui détient la version à conserver pour chaque ressource, entre l’asset retouché et le générateur.
-   Vérifier Git et LFS, préserver les modifications locales et garder une copie récupérable des fichiers manuels.
-3. Pour les widgets, `.\Tools\BuildContent.ps1 "-Inspect"` écrit les arbres et les références dans `Saved/Logs/Tools/widgets.txt`.
-   Comparer à une référence connue. Cette comparaison ne prouve pas l’absence de toute retouche.
-4. `.\Tools\BuildContent.ps1` crée le contenu absent. Des étapes de mise à niveau peuvent aussi compléter des assets existants.
-   La commande échoue et nomme le fichier si un asset ne peut pas être enregistré.
-5. Un asset existant n’est jamais supprimé ni remplacé. Pour en refaire un, le supprimer d’abord dans le Content Browser,
-   ce qui montre qui l’utilise, puis relancer la commande avec `-Only=` et sa catégorie. Examiner le diff et rouvrir l’asset dans Unreal.
+<a id="ou"></a>
 
-Les catégories sont `Meshes`, `Textures`, `Style`, `Materials`, `Effects`, `Data`, `Charters`, `Creatures`,
-`Widgets`, `Blueprints`, `Maps` et `Settings`. Voir les [générateurs](../Source/evolutionEditor/Private).
-
-## Trouver la bonne source
+## Où intervenir
 
 | Ressource | Où intervenir |
 |---|---|
-| Réglage de jeu | Modifier l’asset ou le Blueprint si le champ y est exposé. Un nouveau défaut C++ peut affecter tous les assets sans surcharge. Une valeur déjà écrite par un générateur ne change pas quand seul son code change. |
-| Données | `EvoGameplayDataBuilder.cpp` définit notamment gènes, facteurs, archétypes, pouvoirs et niveaux. `EvoDataBuilder.cpp` gère aussi entrées, effets, Blueprints, cartes et réglages. |
-| Interface | `EvoWidgetBuilder.cpp` fixe l’ordre. `EvoGlassBuilder.cpp` assemble le HUD. Voir aussi `EvoPagesBuilder`, `EvoBookBuilder`, `EvoMomentsBuilder` et `EvoOutsideBuilder`. |
-| Style | Partir de `/Game/UI/DA_UIStyle` via `FEvoGlass` et `UEvoUIStyle::Get()`. Les valeurs copiées à la génération restent dans les widgets. Chaque pictogramme `Tools/Art/Icons/<Nom>.svg` donne `T_Icon_<Nom>`. |
-| Maillages et matériaux | `EvoMeshTextureBuilder.cpp` crée les maillages et les icônes. `EvoMaterialBuilder.cpp` construit les matériaux. Les composants `UEvoGeneratedMeshComponent` doivent reconstruire leur géométrie au chargement ou à `BeginPlay`. |
-| Flore | [Guide de la flore](Art/FLORE.md). Les recettes de `DA_FloraRecipes` sont versionnées. Incrémenter `CurrentDefaultsVersion` et ajouter les recettes manquantes par nom. **Generate Meshes** réécrit les maillages. |
-| Animaux | [Guide des créatures](Art/CREATURES.md). Les planches servent de références. L’export Blender fournit OBJ, courbes et `manifest.json`. **Import From Blender** sur `DA_CreatureArt` met à jour les pièces et `DA_Visuals_*`. |
+| Règles du jeu | `Content/Data` : gènes (`DA_Genome`), monde et aliments (`DA_SimulationConfig`), recherche (`DA_ResearchTree`), chronique (`DA_Chronicle`), niveaux et défis (`Levels`), pouvoirs (`Powers`), animaux (`Creatures`). |
+| Écrans | [Modifier un écran](INTERFACE.md#modifier). |
+| Style, pictogrammes, cartes du monde | `Content/UI/DA_UIStyle` et `DA_Lenses`. |
+| Matériaux, effets | `Content/Materials`, `Content/Effects`. |
+| Réglages du projet | **Project Settings > Game > Evolution** nomme les assets que le jeu charge au départ. |
 
-Les noms `BindWidget` doivent correspondre exactement. Renseigner les classes des instances filles (`TileClass`,
-`SettingClass`, `EntryClass`…). Les valeurs du CDO peuvent être perdues lors de la régénération.
-Pour les tableaux statiques, garder `EditAnywhere` sans exposition Blueprint. Pour les triangles procéduraux,
-`cross(B-A, C-A)` pointe à l’opposé de l’observateur. Écrire les couleurs de sommets en linéaire avec `bSRGBConversion = false`.
+Un défaut écrit en C++ change tous les assets qui ne le surchargent pas. Pour une valeur qui doit rester celle
+d’un asset, la régler dans l’asset.
+
+Pour les triangles fabriqués par le code, `cross(B-A, C-A)` pointe à l’opposé de l’observateur. Les couleurs de sommets
+s’écrivent en linéaire avec `bSRGBConversion = false`. Les composants `UEvoGeneratedMeshComponent` reconstruisent leur
+géométrie au chargement ou à `BeginPlay`.
+
+<a id="art"></a>
+
+## Art
+
+| Ressource | Procédure |
+|---|---|
+| Pictogramme | Garder le dessin dans `Tools/Art/Icons/<Nom>.svg`, puis le glisser dans `Content/UI/Icons`. La texture reçoit les bons réglages, **Reimport** la redessine. La nommer dans `DA_UIStyle > Signs`. |
+| Flore | [Guide de la flore](Art/FLORE.md). Modifier une recette de `DA_FloraRecipes`, puis **Generate Meshes**. |
+| Animaux | [Guide des créatures](Art/CREATURES.md). Exporter depuis Blender, puis **Import From Blender** sur `DA_CreatureArt`. |
+| Police, affiches des défis | Import standard d’Unreal depuis `Tools/Art/Fonts` et `Tools/Art/Posters`. |
+
+Les deux boutons réécrivent les maillages existants, dont les références restent valables. Vérifier le résultat avant d’enregistrer.
+
+<a id="chartes"></a>
 
 ## Déclarer une pièce, un champ ou un sens
 
@@ -47,12 +52,14 @@ Dans `Content/Charters`, partir d’une fiche existante, choisir un identifiant 
 | `DA_FormCatalog` | Critères de classement du corps développé. Aucun objectif morphologique imposé à la simulation. |
 | `DA_PathCatalog` | Étapes et [expériences témoins](TESTS.md#experiences) qui établissent l’utilité du caractère. |
 
-Réserver `ActiveParts` et `ActiveFields` aux fiches `Ready`. Les ajouts par `DefaultsVersion` doivent préserver
-les fiches existantes et les suppressions volontaires. Le validateur existant `.\Tools\BuildContent.ps1 "-ValidateEvolution"`
-contrôle entre autres les références, les cycles d’ancrage, les limites, les effets annoncés et l’existence d’un témoin.
+Réserver `ActiveParts` et `ActiveFields` aux fiches `Ready`. À l’enregistrement d’une fiche, ou avec
+**Validate Assets** dans le Content Browser, l’éditeur contrôle les références, les cycles d’ancrage, les limites,
+les effets annoncés et l’existence d’un témoin. Un brouillon ne donne que des avertissements.
+
+<a id="traduire"></a>
 
 ## Traduire un libellé
 
-Utiliser `LOCTEXT` ou `NSLOCTEXT` en anglais. Compléter le fichier `translations_fr_*.json` du lot dans
-[Tools/Localization](../Tools/Localization). Lancer `.\Tools\LocalizeAll.ps1` et traiter les entrées `MISSING`.
-Ce raccourci existant regroupe collecte, application des traductions et recompilation. Vérifier le texte dans les deux langues.
+Écrire les textes en anglais, avec `LOCTEXT` ou `NSLOCTEXT` dans le code et directement dans les assets.
+`.\Tools\Localize.ps1` collecte les textes et compile les traductions. Compléter les entrées vides de
+`Content/Localization/Game/fr/Game.po` avec un éditeur de fichiers PO, relancer la commande, puis vérifier le texte dans les deux langues.

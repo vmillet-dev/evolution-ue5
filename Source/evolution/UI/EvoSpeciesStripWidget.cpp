@@ -1,6 +1,7 @@
 // Evolution — the species of the bottom line.
 
 #include "UI/EvoSpeciesStripWidget.h"
+#include "UI/Kit/EvoStyled.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoPortraitDisc.h"
 #include "Narrative/EvoTell.h"
@@ -40,8 +41,8 @@ void UEvoSpeciesCellWidget::ShowSpecies(const FEvoSpeciesReading& Reading, bool 
 		ShownTrend = Reading.Trend;
 		bDanger = Reading.bDanger;
 		TrendSign->SetBrushResourceObject(ShownTrend > 0 ? Rising : ShownTrend < 0 ? Falling : Steady);
-		TrendSign->SetColorAndOpacity(bDanger ? Style.Ember : Style.Quiet);
-		CountText->SetColorAndOpacity(FSlateColor(bDanger ? Style.Ember : Style.Ivory));
+		EvoKit::SetTone(TrendSign, bDanger ? EEvoTone::Ember : EEvoTone::Quiet);
+		EvoKit::SetTone(CountText, bDanger ? EEvoTone::Ember : EEvoTone::Ivory);
 	}
 }
 
@@ -172,7 +173,7 @@ void UEvoSpeciesStripWidget::Refresh()
 		// The gravest state of a planet is not a calm one.
 		const bool bLived = !Simulation->GetAllSpecies().IsEmpty();
 		SetText(EmptyText, bLived ? LOCTEXT("NothingLives", "Nothing lives any more. What now?") : LOCTEXT("NoLifeYet", "No life yet"));
-		EmptyText->SetColorAndOpacity(FSlateColor(bLived ? UEvoUIStyle::Get().Ember : UEvoUIStyle::Get().Quiet));
+		EvoKit::SetTone(EmptyText, bLived ? EEvoTone::Ember : EEvoTone::Quiet);
 	}
 }
 

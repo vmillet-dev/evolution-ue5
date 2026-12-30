@@ -1,6 +1,7 @@
 // Evolution — the pause.
 
 #include "UI/EvoPauseMenuWidget.h"
+#include "UI/Kit/EvoStyled.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoKeys.h"
 #include "UI/EvoOptionsPageWidget.h"
@@ -68,7 +69,7 @@ bool UEvoPauseMenuWidget::GoBack()
 void UEvoPauseMenuWidget::Say(const FText& Text, bool bFailed)
 {
 	SetText(StatusText, Text);
-	StatusText->SetColorAndOpacity(FSlateColor(bFailed ? UEvoUIStyle::Get().Ember : UEvoUIStyle::Get().Ivory));
+	EvoKit::SetTone(StatusText, bFailed ? EEvoTone::Ember : EEvoTone::Ivory);
 }
 
 void UEvoPauseMenuWidget::Refresh()

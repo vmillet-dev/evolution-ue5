@@ -1,5 +1,6 @@
 // Evolution — checks of the starts, the models of planets (phase 6B3), the challenges and the records (phase 6F). Test worlds and test slots only.
 
+#include "Debug/EvoFormerNames.h"
 #include "Game/EvoGameInstance.h"
 #include "Game/EvoPlayerController.h"
 #include "Core/EvoSettings.h"
@@ -482,11 +483,11 @@ namespace EvoSetupTests
 				UE_LOG(LogEvolution, Display, TEXT("evo.NewGameMenu %s: %s"), *Key, bFound ? TEXT("shown") : TEXT("NOT FOUND"));
 				if (!bFound || !Args.IsValidIndex(1)) { return; }
 				UButton* Go = nullptr;
-				if (!bChallenge) { Go = Cast<UButton>(Worlds->GetWidgetFromName(TEXT("StartButton"))); }
-				for (int32 I = 0; I < UEvoChallengesPageWidget::MaxCards && bChallenge; ++I)
+				if (!bChallenge) { Go = Cast<UButton>(EvoFormer::Find(*Worlds, TEXT("StartButton"))); }
+				for (int32 I = 0; bChallenge && I < Challenges->GetCards().Num(); ++I)
 				{
-					const UEvoChallengeCardWidget* Card = Challenges->GetCard(I);
-					if (Card && Card->IsVisible() && Card->GetLevel() && Card->GetLevel()->GetName().Contains(Key)) { Go = Cast<UButton>(Card->GetWidgetFromName(TEXT("GoButton"))); }
+					const UEvoChallengeCardWidget* Card = Challenges->GetCards()[I];
+					if (Card && Card->IsVisible() && Card->GetLevel() && Card->GetLevel()->GetName().Contains(Key)) { Go = Cast<UButton>(EvoFormer::Find(*Card, TEXT("GoButton"))); }
 				}
 				if (Go) { Go->OnClicked.Broadcast(); }
 				return;

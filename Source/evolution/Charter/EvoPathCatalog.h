@@ -225,8 +225,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Judgement", meta = (ClampMin = "0.1", ClampMax = "1"))
 	float Saturation = 0.9f;
 
-	UPROPERTY(VisibleAnywhere, Category = "Paths", AdvancedDisplay)
-	int32 DefaultsVersion = 0;
 
 	const FEvoPath* Find(FName PathId) const { return Paths.FindByPredicate([PathId](const FEvoPath& P) { return P.Id == PathId; }); }
 	const FEvoPathStep* Find(FName PathId, FName StepId) const { const FEvoPath* Path = Find(PathId); return Path ? Path->Find(StepId) : nullptr; }

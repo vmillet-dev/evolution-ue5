@@ -8,13 +8,17 @@
 #include "UI/EvoPageWidget.h"
 #include "EvoNewWorldPageWidget.generated.h"
 
-class UButton;
-class UEditableTextBox;
 class UEvoFigure;
+class UEvoGlobeDisc;
 class UEvoLevelDefinition;
 class UEvoPlanetPreview;
 class UEvoTrack;
+class UEvoWorldRow;
+class UBorder;
+class UButton;
+class UEditableTextBox;
 class UImage;
+class UPanelWidget;
 class UTextBlock;
 class UTexture2D;
 
@@ -77,6 +81,7 @@ public:
 	virtual bool GoBack() override;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
@@ -106,7 +111,7 @@ protected:
 	/** Night, a light, and the painted planet; with the real one, none of it. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> SkyPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> Glow;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoGlobeDisc> Globe;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoGlobeDisc> Globe;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> Shade;
 	/** A world: three sliders, another seed, its number. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ShapePart;
@@ -141,7 +146,7 @@ protected:
 	/** In the place of the facts, when nobody lives there. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LifeNote;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> FreeButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UBorder> FreeBox;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UBorder> FreeBox;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> FreeSign;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> TilesBack;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> TilesNext;
@@ -210,4 +215,8 @@ private:
 
 	bool bTurning = false;
 	FVector2D TurnFrom = FVector2D::ZeroVector;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> TilePart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoWorldRow>> TileRows;
 };

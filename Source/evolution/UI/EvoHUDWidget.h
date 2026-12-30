@@ -231,6 +231,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoTimePanelWidget> TimePanel;
 	/** Research, or the book of the planet in free evolution, and the menu. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> TopRight;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> TopVeil;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ResearchButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ResearchLabel;
 	/** A choice waits. */
@@ -251,6 +252,7 @@ protected:
 	/** Time is stopped, the rest still answers: a line all around the screen, and what can be done meanwhile. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> StopFrame;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> PausedPill;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> PausedKeyText;
 	/** Watching without the interface: the only piece left then. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UEvoObserveWidget> Observe;
 	/** Advice of the level for a beginner. */

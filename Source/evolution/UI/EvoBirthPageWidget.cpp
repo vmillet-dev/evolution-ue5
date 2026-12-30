@@ -1,6 +1,7 @@
 // Evolution — a species is born.
 
 #include "UI/EvoBirthPageWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
 #include "Narrative/EvoNames.h"
@@ -28,6 +29,12 @@
 #include "Rendering/DrawElements.h"
 
 #define LOCTEXT_NAMESPACE "EvoBirth"
+
+void UEvoBirthPageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(GapPart, 3, GapRows);
+}
 
 void UEvoBirthPageWidget::NativeConstruct()
 {
@@ -324,10 +331,10 @@ void UEvoBirthPageWidget::Refresh()
 	const TArray<FEvoAsset> Gaps = Mother ? EvoTraitWords::Compare(*Simulation, EvoSpeciesTell::MeanBody(*Born), EvoSpeciesTell::MeanBody(*Mother), MaxDifferences) : TArray<FEvoAsset>();
 	for (int32 I = 0; I < MaxDifferences; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("GapBox"), I), Gaps.IsValidIndex(I));
+		SetShown(GapRows[I], Gaps.IsValidIndex(I));
 		if (!Gaps.IsValidIndex(I)) { continue; }
-		SetText(Named<UTextBlock>(TEXT("GapName"), I), Gaps[I].Name);
-		SetText(Named<UTextBlock>(TEXT("GapLine"), I), Gaps[I].Gain);
+		SetText(GapRows[I]->Text, Gaps[I].Name);
+		SetText(GapRows[I]->NoteText, Gaps[I].Gain);
 	}
 }
 

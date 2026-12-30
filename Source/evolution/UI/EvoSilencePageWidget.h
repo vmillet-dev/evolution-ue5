@@ -7,7 +7,10 @@
 #include "UI/EvoPageWidget.h"
 #include "EvoSilencePageWidget.generated.h"
 
+class UEvoDoorRow;
+class UEvoStepRow;
 class UImage;
+class UPanelWidget;
 class UTextBlock;
 
 /**
@@ -49,6 +52,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Silence", meta = (ClampMin = "0")) float FadeSeconds = 2.4f;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Cull, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override;
@@ -75,4 +79,10 @@ private:
 	int32 Moment = INDEX_NONE;
 	bool bTold = false;
 	double Since = -1.;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> RootCanvas;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoStepRow>> StepRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> DoorPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoDoorRow>> DoorRows;
 };

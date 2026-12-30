@@ -38,13 +38,7 @@ L'occlusion ambiante est cuite par lancer de rayons dans les couleurs des sommet
    `DA_Flora` garde ses références.
 4. Une nouvelle variante doit être ajoutée dans `DA_Flora` : liste **Variants** du type concerné.
 
-En ligne de commande, la même génération se lance avec `.\Tools\BuildContent.ps1 "-Force -Only=Meshes"`.
-`DA_FloraRecipes` vit dans `Content/Art`, un dossier que le générateur ne supprime jamais : tes recettes sont
-conservées.
-
-Quand le projet ajoute des recettes (`DefaultsVersion`, visible dans l'asset), le générateur de contenu ajoute à
-ton asset celles dont le nom manque, sans toucher aux autres. Une recette que tu as supprimée ne revient pas, sauf si
-une version plus récente la réintroduit. La version 2 a ajouté les plantes à nourriture et les embruns.
+Les maillages réécrits restent à enregistrer, comme toute modification dans l’éditeur.
 
 ### Générateurs et styles
 

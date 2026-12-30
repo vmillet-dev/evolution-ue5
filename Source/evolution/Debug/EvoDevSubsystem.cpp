@@ -473,7 +473,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoTestGlidingCommand(TEXT("evo.Test
 		Check(TEXT("insufficient membrane"), !Sim->CanLaunchGlide(Control));
 		Check(TEXT("membrane costs basal energy"), Control.Phenotype.BaseBurn < Flyer->Phenotype.BaseBurn);
 		Control = *Flyer;
-		Control.Genome.Set(Genome->FindGene(Genome->ClimbingGene), 0.f);
+		Control.Genome.Set(Genome->FindGene(FName(TEXT("Climbing"))), 0.f);
 		Control.Phenotype = Sim->ComputePhenotype(Control.Genome, Control.Archetype);
 		Check(TEXT("insufficient climbing"), !Sim->CanLaunchGlide(Control));
 		Control = *Flyer;
@@ -1240,7 +1240,7 @@ void UEvoDevSubsystem::TestTraits(UWorld* World)
 	UEvoGenomeConfig* Copy = DuplicateObject<UEvoGenomeConfig>(GenomeConfig, GetTransientPackage());
 	const FName Legs = GenomeConfig->LegsModule;
 	const int32 LegsIndex = GenomeConfig->FindModule(Legs);
-	const int32 SpeedIndex = GenomeConfig->FindGene(GenomeConfig->SpeedGene);
+	const int32 SpeedIndex = GenomeConfig->FindGene(FName(TEXT("Speed")));
 
 	auto AddTrait = [Copy](const TCHAR* Id, float Base, FName Gene, FName Module, float Weight, FName Required, float Max)
 	{
@@ -1255,12 +1255,12 @@ void UEvoDevSubsystem::TestTraits(UWorld* World)
 		Trait.MaxValue = Max;
 	};
 	AddTrait(TEXT("TestModuleTerm"), 0.f, NAME_None, Legs, 0.25f, NAME_None, 1.f);
-	AddTrait(TEXT("TestGated"), 0.2f, GenomeConfig->SpeedGene, NAME_None, 1.f, Legs, 2.f);
+	AddTrait(TEXT("TestGated"), 0.2f, FName(TEXT("Speed")), NAME_None, 1.f, Legs, 2.f);
 	AddTrait(TEXT("TestUnknownGene"), 0.3f, TEXT("NoSuchGene"), NAME_None, 5.f, NAME_None, 1.f);
 	// Threshold: only the part of the gene above it counts (below it, the term adds nothing).
-	AddTrait(TEXT("TestThresholdBelow"), 0.5f, GenomeConfig->SpeedGene, NAME_None, -1.f, NAME_None, 1.f);
+	AddTrait(TEXT("TestThresholdBelow"), 0.5f, FName(TEXT("Speed")), NAME_None, -1.f, NAME_None, 1.f);
 	Copy->Traits.Last().Terms[0].Threshold = 1.f;
-	AddTrait(TEXT("TestThresholdAbove"), 0.5f, GenomeConfig->SpeedGene, NAME_None, 1.f, NAME_None, 2.f);
+	AddTrait(TEXT("TestThresholdAbove"), 0.5f, FName(TEXT("Speed")), NAME_None, 1.f, NAME_None, 2.f);
 	Copy->Traits.Last().Terms[0].Threshold = 0.1f;
 
 	FEvoGenome NoLegs = C.Genome;
@@ -1290,7 +1290,7 @@ void UEvoDevSubsystem::TestTraits(UWorld* World)
 		Check(TEXT("same speed"), P.Speed, C.Phenotype.Speed);
 		Check(TEXT("same basal burn"), P.BaseBurn, C.Phenotype.BaseBurn);
 		// Default locomotion: the speed gene, lower for climbers (long arms, claws).
-		const int32 ClimbingGene = Copy->FindGene(Copy->ClimbingGene);
+		const int32 ClimbingGene = Copy->FindGene(FName(TEXT("Climbing")));
 		const float Climbing = ClimbingGene != INDEX_NONE ? C.Genome.Get(ClimbingGene) : 0.f;
 		Check(TEXT("locomotion = speed - 0.25 x climbing"), P.GetTrait(Copy->FindTrait(Copy->LocomotionTrait)), FMath::Clamp(Speed - (ClimbingGene != INDEX_NONE ? 0.25f * Climbing : 0.f), 0.f, 1.f));
 	}
@@ -2019,7 +2019,7 @@ namespace EvoDevPrivate
 		int32 Land = 0, Wooded = 0, InCanopy = 0, PlantEaters = 0, Climbers = 0;
 		double ClimbingSum = 0.0;
 		// The gene, not the trait: the trait also rises when bodies shrink (small bodies climb better).
-		const int32 ClimbingGene = Simulation.GetGenomeConfig()->FindGene(Simulation.GetGenomeConfig()->ClimbingGene);
+		const int32 ClimbingGene = Simulation.GetGenomeConfig()->FindGene(FName(TEXT("Climbing")));
 		const UEvoInnovationDefinition* Glide = Simulation.GetConfig()->Gliding;
 		const int32 Module = Glide ? Simulation.GetGenomeConfig()->FindModule(Glide->RequiredModule) : INDEX_NONE;
 		for (int32 Cell = 0; Cell < Simulation.GetNumCells(); ++Cell)

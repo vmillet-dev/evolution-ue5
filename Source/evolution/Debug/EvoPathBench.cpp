@@ -382,7 +382,7 @@ namespace EvoPathBench
 		Bench.Genome = Sim->GetGenomeConfig();
 		Bench.Step = &Step;
 		Bench.PathId = Path.Id.ToString();
-		const FString Revision = FString::Printf(TEXT("v%d"), Catalog.DefaultsVersion);
+		const FString Revision = TEXT("v1");
 		FString Csv = CsvHeader();
 		bool bExpected = true;
 		FString Line;

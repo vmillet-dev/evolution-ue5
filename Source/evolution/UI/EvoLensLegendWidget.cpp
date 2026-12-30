@@ -1,6 +1,7 @@
 // Evolution — legend of a map.
 
 #include "UI/EvoLensLegendWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
 #include "Game/EvoPlayerController.h"
@@ -17,21 +18,15 @@
 
 #define LOCTEXT_NAMESPACE "EvoLens"
 
+void UEvoLensLegendWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	if (RangePart) { EvoRows::Collect(RangePart, MaxRows, RangeRows); }
+	EvoRows::Collect(KindPart, MaxKinds, KindRows);
+}
+
 void UEvoLensLegendWidget::NativeConstruct()
 {
-	auto Named = [this](const TCHAR* Name, int32 Index) { return GetWidgetFromName(*FString::Printf(TEXT("%s%d"), Name, Index)); };
-	for (int32 I = 0; I < MaxRows; ++I)
-	{
-		RowParts[I] = Named(TEXT("Row"), I);
-		RowPortraits[I] = Cast<UEvoPortraitDisc>(Named(TEXT("RowPortrait"), I));
-		RowRanges[I] = Cast<UEvoTrack>(Named(TEXT("RowRange"), I));
-	}
-	for (int32 I = 0; I < MaxKinds; ++I)
-	{
-		KindParts[I] = Named(TEXT("Kind"), I);
-		KindSwatches[I] = Cast<UImage>(Named(TEXT("KindSwatch"), I));
-		KindTexts[I] = Cast<UTextBlock>(Named(TEXT("KindText"), I));
-	}
 	if (CloseButton) { CloseButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleClose); }
 	SetVisibility(ESlateVisibility::Collapsed);
 	Super::NativeConstruct();
@@ -124,16 +119,15 @@ void UEvoLensLegendWidget::Refresh()
 	}
 
 	// ---- Each species on that scale
-	const TArray<FEvoStandingRange> Ranges = Factor && RowParts[0] ? MeasureRanges(*Simulation, FactorIndex, Species) : TArray<FEvoStandingRange>();
+	const TArray<FEvoStandingRange> Ranges = Factor && !RangeRows.IsEmpty() ? MeasureRanges(*Simulation, FactorIndex, Species) : TArray<FEvoStandingRange>();
 	Rows = FMath::Min(Ranges.Num(), MaxRows);
-	for (int32 I = 0; I < MaxRows; ++I)
+	for (int32 I = 0; I < RangeRows.Num(); ++I)
 	{
-		if (!RowParts[I]) { continue; }
-		RowParts[I]->SetVisibility(I < Rows ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-		if (I >= Rows || !RowPortraits[I] || !RowRanges[I]) { continue; }
+		SetShown(RangeRows[I], I < Rows);
+		if (I >= Rows) { continue; }
 		const float Span = FMath::Max(Ramp.Max - Ramp.Min, KINDA_SMALL_NUMBER);
-		RowPortraits[I]->ShowSpecies(Ranges[I].SpeciesId);
-		RowRanges[I]->SetRange((Ranges[I].Low - Ramp.Min) / Span, (Ranges[I].High - Ramp.Min) / Span);
+		RangeRows[I]->Portrait->ShowSpecies(Ranges[I].SpeciesId);
+		RangeRows[I]->Track->SetRange((Ranges[I].Low - Ramp.Min) / Span, (Ranges[I].High - Ramp.Min) / Span);
 	}
 
 	if (ScaleIndent) { ScaleIndent->SetVisibility(Rows > 0 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed); }
@@ -155,11 +149,10 @@ void UEvoLensLegendWidget::Refresh()
 	}
 	for (int32 I = 0; I < MaxKinds; ++I)
 	{
-		if (!KindParts[I]) { continue; }
-		KindParts[I]->SetVisibility(Kinds.IsValidIndex(I) ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		SetShown(KindRows[I], Kinds.IsValidIndex(I));
 		if (!Kinds.IsValidIndex(I)) { continue; }
-		if (KindSwatches[I]) { KindSwatches[I]->SetColorAndOpacity(Kinds[I].Key.CopyWithNewOpacity(1.f)); }
-		SetText(KindTexts[I], Kinds[I].Value);
+		KindRows[I]->Sign->SetColorAndOpacity(Kinds[I].Key.CopyWithNewOpacity(1.f));
+		SetText(KindRows[I]->Text, Kinds[I].Value);
 	}
 }
 

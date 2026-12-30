@@ -8,11 +8,20 @@
 #include "EvoAnimalPageWidget.generated.h"
 
 class UEvoAimWidget;
+class UEvoAssetRow;
+class UEvoFactRow;
+class UEvoFactorRow;
 class UEvoFigure;
+class UEvoGaugeRow;
+class UEvoPictureRow;
 class UEvoPortraitDisc;
+class UEvoPortraitRow;
+class UEvoTabRow;
 class UEvoTimeline;
 class UEvoTrack;
 class UImage;
+class UPanelWidget;
+class USizeBox;
 class UTextBlock;
 struct FEvoCreature;
 struct FEvoSpecies;
@@ -59,6 +68,7 @@ public:
 	static constexpr int32 MaxRelatives = 16;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
@@ -66,15 +76,13 @@ protected:
 	UFUNCTION() void HandleFollow();
 	UFUNCTION() void HandleSpecies();
 	UFUNCTION() void HandleNumbers() { SetNumbers(!bNumbers); }
-	UFUNCTION() void HandleTab0() { ShowTab(EEvoAnimalTab::Life); }
-	UFUNCTION() void HandleTab1() { ShowTab(EEvoAnimalTab::Body); }
-	UFUNCTION() void HandleTab2() { ShowTab(EEvoAnimalTab::Family); }
-	UFUNCTION() void HandleTab3() { ShowTab(EEvoAnimalTab::Place); }
+	UFUNCTION() void HandleTab(int32 Index) { ShowTab(EEvoAnimalTab(Index)); }
 	UFUNCTION() void HandleKin(int32 CreatureId) { Show(CreatureId); }
 	UFUNCTION() void HandleShot(int32 Number);
 	UFUNCTION() void HandleOthers() { ++KinGroup; RefreshNow(); }
 
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoFigure> Figure;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<USizeBox> LeftColumn;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> KindText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> RankText;
@@ -87,25 +95,25 @@ protected:
 	// ---- Its life
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> WantText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> WhyText;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> NeedPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> NeedPart;
 	/** "All the rest is fine", with its sign, then what is fine; or what else it feels. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> FineTitle;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> FineText;
-	/** Those close to it now (or those it leaves); in their place, its photographs when the player has taken some (Shot, ShotPicture, ShotText). */
+	/** Those close to it now (or those it leaves); in their place, its photographs when the player has taken some. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> AroundPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> AroundTitle;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ShotsPart;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> NearPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> ShotsPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> NearPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> NearNone;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoTimeline> LifeLine;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoPortraitDisc> TodayDisc;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LifeNumbers;
 
 	// ---- Its body
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> BodyPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> BodyPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CompareTitle;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> AssetNone;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> OriginBars;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> OriginBars;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> OriginCount;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> OriginNone;
 	/** Every gene, in place of the rest, when the numbers are shown. */
@@ -124,7 +132,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> OthersText;
 
 	// ---- The places
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> PlacePart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> PlacePart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> LandHelp;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> FoodNone;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> FoodMore;
@@ -192,4 +200,23 @@ private:
 	/** Which of the relatives without a place are shown in the tree now. */
 	int32 KinGroup = 0;
 	float LastWidth = 0.f;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> TabBar;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoTabRow>> TabRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoGaugeRow>> NeedRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPictureRow>> ShotRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPortraitRow>> NearRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoGaugeRow>> SkillRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoAssetRow>> AssetRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> OriginWords;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFactRow>> OriginRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> FamilyPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPortraitRow>> KinRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFactorRow>> FactorRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoGaugeRow>> LandRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFactRow>> FoodRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> TabArea;
+	UPROPERTY(Transient) TArray<TObjectPtr<UPanelWidget>> Tabs;
+	UPROPERTY(Transient) TArray<TObjectPtr<UPanelWidget>> OriginSlices;
 };

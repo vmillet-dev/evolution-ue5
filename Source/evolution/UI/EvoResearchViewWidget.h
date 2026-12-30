@@ -7,12 +7,16 @@
 #include "UI/EvoResearchTell.h"
 #include "EvoResearchViewWidget.generated.h"
 
-class UButton;
-class UCanvasPanel;
 class UEvoAimWidget;
+class UEvoFactRow;
 class UEvoFigure;
+class UEvoGaugeRow;
 class UEvoGrove;
 class UEvoResearchNodeWidget;
+class UButton;
+class UCanvasPanel;
+class UImage;
+class UPanelWidget;
 class UTextBlock;
 class UVerticalBox;
 
@@ -42,6 +46,7 @@ public:
 	bool HasCard() const { return bCard; }
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
@@ -61,7 +66,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> CardBox;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> NextBox;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoFigure> CardFigure;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<class UImage> CardSign;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> CardSign;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CardName;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> CardBrief;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> WhyTitle;
@@ -106,4 +111,12 @@ private:
 	/** An animal that has what each open node made possible. */
 	TMap<int32, int32> Carriers;
 	uint32 Woven = 0;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> CardWords;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFactRow>> WhyRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> NextPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoGaugeRow>> NextRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> LimbPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UTextBlock>> LimbTitles;
 };

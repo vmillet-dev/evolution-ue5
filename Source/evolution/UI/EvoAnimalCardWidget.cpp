@@ -1,6 +1,7 @@
 // Evolution — card of an animal.
 
 #include "UI/EvoAnimalCardWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoHUDWidget.h"
 #include "Narrative/EvoNames.h"
 #include "UI/EvoPortraitDisc.h"
@@ -14,23 +15,20 @@
 
 #define LOCTEXT_NAMESPACE "EvoFind"
 
+void UEvoAnimalCardWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(NeedPart, 3, NeedRows);
+	EvoRows::Collect(KinPart, 3, KinRows);
+}
+
 void UEvoAnimalCardWidget::NativeConstruct()
 {
-	auto Named = [this](const TCHAR* Name, int32 Index) { return GetWidgetFromName(*FString::Printf(TEXT("%s%d"), Name, Index)); };
-	for (int32 I = 0; I < MaxNeeds; ++I)
-	{
-		NeedNames[I] = Cast<UTextBlock>(Named(TEXT("Need"), I));
-		NeedGauges[I] = Cast<UEvoTrack>(Named(TEXT("NeedGauge"), I));
-		NeedWords[I] = Cast<UTextBlock>(Named(TEXT("NeedWord"), I));
-	}
 	for (int32 I = 0; I < MaxKin; ++I)
 	{
-		KinButtons[I] = Cast<UButton>(Named(TEXT("Kin"), I));
-		KinPortraits[I] = Cast<UEvoPortraitDisc>(Named(TEXT("KinPortrait"), I));
+		KinRows[I]->Button->Id = I;
+		KinRows[I]->Button->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleKin);
 	}
-	if (KinButtons[0]) { KinButtons[0]->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleKin0); }
-	if (KinButtons[1]) { KinButtons[1]->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleKin1); }
-	if (KinButtons[2]) { KinButtons[2]->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleKin2); }
 	MoreButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleMore);
 	FollowButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleFollow);
 	SetVisibility(ESlateVisibility::Collapsed);
@@ -72,26 +70,25 @@ void UEvoAnimalCardWidget::Refresh()
 	if (Third) { Told.Add(Third); }
 	for (int32 I = 0; I < MaxNeeds; ++I)
 	{
-		if (!NeedNames[I] || !NeedGauges[I] || !NeedWords[I]) { continue; }
+		const UEvoGaugeRow& Row = *NeedRows[I];
 		const FEvoNeed* Need = Told.IsValidIndex(I) ? Told[I] : nullptr;
-		SetText(NeedNames[I], Need ? Need->Label : FText::GetEmpty());
-		SetText(NeedWords[I], Need ? EvoTell::Urgency(Need->Urgency) : FText::GetEmpty());
+		SetText(Row.NameText, Need ? Need->Label : FText::GetEmpty());
+		SetText(Row.WordText, Need ? EvoTell::Urgency(Need->Urgency) : FText::GetEmpty());
 		const bool bUrgent = Need && Need->Urgency >= 0.8f;
-		NeedGauges[I]->SetValue(Need ? Need->Urgency : 0.f);
-		NeedGauges[I]->SetFill(bUrgent ? Style.Ember : Style.Ivory);
-		NeedWords[I]->SetColorAndOpacity(FSlateColor(bUrgent ? Style.Ember : Style.Quiet));
+		Row.Track->SetValue(Need ? Need->Urgency : 0.f);
+		Row.Track->SetFill(bUrgent ? Style.Ember : Style.Ivory);
+		EvoKit::SetTone(Row.WordText, bUrgent ? EEvoTone::Ember : EEvoTone::Quiet);
 	}
 
 	SetText(KinText, EvoTell::Kin(*Simulation, *C, Kin));
 	for (int32 I = 0; I < MaxKin; ++I)
 	{
-		if (!KinButtons[I] || !KinPortraits[I]) { continue; }
-		KinButtons[I]->SetVisibility(Kin.IsValidIndex(I) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
-		if (Kin.IsValidIndex(I)) { KinPortraits[I]->ShowCreature(Kin[I]); }
+		SetShown(KinRows[I], Kin.IsValidIndex(I));
+		if (Kin.IsValidIndex(I)) { KinRows[I]->Portrait->ShowCreature(Kin[I]); }
 	}
 }
 
-void UEvoAnimalCardWidget::Meet(int32 Index)
+void UEvoAnimalCardWidget::HandleKin(int32 Index)
 {
 	AEvoPlayerController* Controller = GetEvoController();
 	if (!Controller || !Kin.IsValidIndex(Index)) { return; }

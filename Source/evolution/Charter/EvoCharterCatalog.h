@@ -17,9 +17,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charter", meta = (TitleProperty = "Id"))
 	TArray<FEvoPartSpec> Parts;
 
-	/** Version of the default sheets already received: the content builder only adds newer ones, by Id. */
-	UPROPERTY(VisibleAnywhere, Category = "Charter", AdvancedDisplay)
-	int32 DefaultsVersion = 0;
 
 	const FEvoPartSpec* Find(FName Id) const { return Parts.FindByPredicate([Id](const FEvoPartSpec& P) { return P.Id == Id; }); }
 };
@@ -34,8 +31,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charter", meta = (TitleProperty = "Id"))
 	TArray<FEvoFieldSenseSpec> Entries;
 
-	UPROPERTY(VisibleAnywhere, Category = "Charter", AdvancedDisplay)
-	int32 DefaultsVersion = 0;
 
 	const FEvoFieldSenseSpec* Find(FName Id) const { return Entries.FindByPredicate([Id](const FEvoFieldSenseSpec& E) { return E.Id == Id; }); }
 };

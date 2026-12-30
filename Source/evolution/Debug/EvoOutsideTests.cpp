@@ -1,5 +1,7 @@
 // Evolution — checks of what stands around a game: the planets kept, the way from one world to another, the menus. In the menu as on a planet (scripted runs only).
 
+#include "Debug/EvoFormerNames.h"
+#include "UI/Kit/EvoRows.h"
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
@@ -54,7 +56,7 @@ namespace EvoOutsideTests
 		return nullptr;
 	}
 
-	static FString TextOf(const UUserWidget& In, const TCHAR* Name) { const UTextBlock* Text = Cast<UTextBlock>(In.GetWidgetFromName(Name)); return Text ? Text->GetText().ToString() : FString(TEXT("?")); }
+	static FString TextOf(const UUserWidget& In, const TCHAR* Name) { const UTextBlock* Text = Cast<UTextBlock>(EvoFormer::Find(In, Name)); return Text ? Text->GetText().ToString() : FString(TEXT("?")); }
 
 	static bool Check(UWorld* World, const TArray<FString>& Args, FString& Why)
 	{
@@ -77,18 +79,18 @@ namespace EvoOutsideTests
 			int32 Shown = 0, Chosen = 0;
 			for (int32 I = 0; I < UEvoPlanetsPageWidget::MaxTiles; ++I)
 			{
-				const UEvoPlanetTileWidget* Tile = Cast<UEvoPlanetTileWidget>(Page->GetWidgetFromName(*FString::Printf(TEXT("Tile%d"), I)));
+				const UEvoPlanetTileWidget* Tile = Cast<UEvoPlanetTileWidget>(EvoFormer::Find(*Page, FString::Printf(TEXT("Tile%d"), I)));
 				if (!Tile || !Tile->IsVisible()) { continue; }
 				++Shown;
 				const FEvoPlanetEntry* Entry = Planets->Find(Tile->GetPlanet());
 				if (!Entry) { Fail(FString::Printf(TEXT("tile %d shows nobody"), I)); continue; }
 				if (TextOf(*Tile, TEXT("NameText")) != UEvoPlanetsPageWidget::NameOf(*Planets, *Entry).ToString()) { Fail(FString::Printf(TEXT("tile %d: another name"), I)); }
 				if (!Page->ShowsTrash() && TextOf(*Tile, TEXT("LineText")) != UEvoPlanetsPageWidget::AgeOf(*Entry).ToString()) { Fail(FString::Printf(TEXT("tile %d: another age"), I)); }
-				const UEvoGlobeDisc* Globe = Cast<UEvoGlobeDisc>(Tile->GetWidgetFromName(TEXT("Globe")));
+				const UEvoGlobeDisc* Globe = Cast<UEvoGlobeDisc>(EvoFormer::Find(*Tile, TEXT("Globe")));
 				if (!Tile->IsDressed() || !Globe || !Globe->HasMap()) { Fail(FString::Printf(TEXT("tile %d has no globe"), I)); }
 				const int32 Animals = Faces->GetAnimals(Entry->Id, Entry->GetNewest()->Number).Num();
 				int32 Portraits = 0;
-				for (int32 P = 0; P < 5; ++P) { const auto* Disc = Cast<UEvoPortraitDisc>(Tile->GetWidgetFromName(*FString::Printf(TEXT("Portrait%d"), P))); Portraits += Disc && Disc->IsVisible() && Disc->IsShown(); }
+				for (int32 P = 0; P < 5; ++P) { const auto* Disc = Cast<UEvoPortraitDisc>(EvoFormer::Find(*Tile, FString::Printf(TEXT("Portrait%d"), P))); Portraits += Disc && Disc->IsVisible() && Disc->IsShown(); }
 				if (Portraits != Animals || Animals != FMath::Min(5, Entry->GetNewest()->Species)) { Fail(FString::Printf(TEXT("tile %d: %d portraits for %d species"), I, Portraits, Entry->GetNewest()->Species)); }
 				Chosen += Globe && Globe->Diameter > 260.f;
 				UE_LOG(LogEvolution, Display, TEXT("  planets: \"%s\" / \"%s\", %d portraits, %d moments"), *TextOf(*Tile, TEXT("NameText")), *TextOf(*Tile, TEXT("LineText")), Portraits, Entry->Moments.Num());
@@ -116,7 +118,7 @@ namespace EvoOutsideTests
 			const UEvoMainMenuWidget* Menu = Open<UEvoMainMenuWidget>(World);
 			const FEvoPlanetEntry* Last = Planets->GetLast();
 			if (!Menu || !Sim) { Why = TEXT("no menu"); return false; }
-			auto IsThere = [Menu](const TCHAR* Name) { const UWidget* Part = Menu->GetWidgetFromName(Name); return Part && Part->IsVisible(); };
+			auto IsThere = [Menu](const TCHAR* Name) { const UWidget* Part = EvoFormer::Find(*Menu, Name); return Part && Part->IsVisible(); };
 			if ((First == TEXT("first")) != (Last == nullptr)) { Fail(FString::Printf(TEXT("%d planets kept"), Planets->GetPlanets().Num())); }
 			if (IsThere(TEXT("ResumePart")) != (Last != nullptr) || IsThere(TEXT("FirstPart")) != (Last == nullptr) || IsThere(TEXT("NewPart")) != (Last != nullptr)) { Fail(TEXT("not one filled button")); }
 			if (Menu->GetPage()) { Fail(Menu->GetPage()->GetName() + TEXT(" stands over it")); }
@@ -159,7 +161,7 @@ namespace EvoOutsideTests
 			if (!Shown) { Why = TEXT("no planet"); return false; }
 			if (Shown->GetSeed() != Maker->GetSeed() || Shown->GetSetup().GetPrint() != Print || Shown->GetSetup().World != Setup.World) { Fail(TEXT("another planet is shown")); }
 			if (!Shown->GetCreatures().IsEmpty() || !UEvoSimulationSubsystem::Get(Sim)->IsBackdrop() || Planets->CanKeep(World) || (Maker->bRealPlanet && !UEvoSimulationSubsystem::Get(Sim)->IsPaused())) { Fail(TEXT("it is not only a planet to look at")); }
-			const UEvoGlobeDisc* Middle = Cast<UEvoGlobeDisc>(Maker->GetWidgetFromName(TEXT("Globe")));
+			const UEvoGlobeDisc* Middle = Cast<UEvoGlobeDisc>(EvoFormer::Find(*Maker, TEXT("Globe")));
 			if (!Maker->bRealPlanet && (!Middle || !Middle->IsVisible() || !Middle->HasMap())) { Fail(TEXT("the planet is not painted")); }
 			if (!One->IsModel())
 			{
@@ -172,10 +174,10 @@ namespace EvoOutsideTests
 			int32 Tiles = 0;
 			for (int32 I = 0; I < UEvoNewWorldPageWidget::MaxTiles; ++I)
 			{
-				const UWidget* Box = Maker->GetWidgetFromName(*FString::Printf(TEXT("TileBox%d"), I));
+				const UWidget* Box = EvoFormer::Find(*Maker, FString::Printf(TEXT("TileBox%d"), I));
 				if (!Box || !Box->IsVisible()) { continue; }
 				++Tiles;
-				const UEvoGlobeDisc* Globe = Cast<UEvoGlobeDisc>(Maker->GetWidgetFromName(*FString::Printf(TEXT("TileGlobe%d"), I)));
+				const UEvoGlobeDisc* Globe = Cast<UEvoGlobeDisc>(EvoFormer::Find(*Maker, FString::Printf(TEXT("TileGlobe%d"), I)));
 				if (!Globe || !Globe->HasMap() || TextOf(*Maker, *FString::Printf(TEXT("TileName%d"), I)).IsEmpty()) { Fail(FString::Printf(TEXT("tile %d is empty"), I)); }
 			}
 			Made = { ReliefOf(*Shown), Print, Maker->GetSeed(), Setup.bWithLife, Setup.bFreeEvolution };
@@ -205,9 +207,9 @@ namespace EvoOutsideTests
 			if (!All || !All->IsOpen()) { Why = TEXT("the page is not open"); return false; }
 			if (!All->IsSettled()) { Fail(TEXT("still being painted")); }
 			int32 Shown = 0;
-			for (int32 I = 0; I < UEvoChallengesPageWidget::MaxCards; ++I)
+			for (int32 I = 0; I < All->GetCards().Num(); ++I)
 			{
-				const UEvoChallengeCardWidget* Card = All->GetCard(I);
+				const UEvoChallengeCardWidget* Card = All->GetCards()[I];
 				if (!Card || !Card->IsVisible()) { continue; }
 				++Shown;
 				const UEvoLevelDefinition* Level = Card->GetLevel();
@@ -225,7 +227,7 @@ namespace EvoOutsideTests
 			const UEvoMainMenuWidget* Menu = Open<UEvoMainMenuWidget>(World);
 			const UEvoChallengesPageWidget* All = Menu ? Menu->GetChallengesPage() : nullptr;
 			const UEvoChallengeCardWidget* Found = nullptr;
-			for (int32 I = 0; All && I < UEvoChallengesPageWidget::MaxCards; ++I) { const UEvoChallengeCardWidget* Card = All->GetCard(I); if (Card && Card->IsVisible() && Card->GetLevel() && Card->GetLevel()->GetName().Contains(First)) { Found = Card; } }
+			for (int32 I = 0; All && I < All->GetCards().Num(); ++I) { const UEvoChallengeCardWidget* Card = All->GetCards()[I]; if (Card && Card->IsVisible() && Card->GetLevel() && Card->GetLevel()->GetName().Contains(First)) { Found = Card; } }
 			const FString State = Args.IsValidIndex(2) ? Args[2] : FString();
 			if (!Found) { Why = TEXT("it is not on the screen"); return false; }
 			const FString Word = TextOf(*Found, TEXT("GoText"));
@@ -264,10 +266,12 @@ namespace EvoOutsideTests
 			const int32 Tab = First.IsEmpty() ? Options->GetTab() : FCString::Atoi(*First);
 			if (Options->GetTab() != Tab) { Fail(FString::Printf(TEXT("tab %d is open"), Options->GetTab())); }
 			FString Line;
-			for (const FName Name : UEvoOptionsPageWidget::GetOptions(Tab))
+			for (const UEvoOptionRow* Row : Options->GetOptions())
 			{
+				if (!Row->IsVisible() || !Row->GetParent()->IsVisible()) { continue; }
+				const FName Name = Row->Option;
 				const int32 Chosen = Options->GetChoice(Name);
-				if (Chosen < 0 || Chosen >= UEvoOptionsPageWidget::GetNumChoices(Name)) { Fail(FString::Printf(TEXT("%s has no choice"), *Name.ToString())); continue; }
+				if (Chosen < 0 || Chosen >= Row->NumAnswers()) { Fail(FString::Printf(TEXT("%s has no choice"), *Name.ToString())); continue; }
 				const FString Word = TextOf(*Options, *FString::Printf(TEXT("%sText%d"), *Name.ToString(), Chosen));
 				Line += FString::Printf(TEXT("%s %s, "), *Name.ToString(), Word == TEXT("?") ? (Chosen > 0 ? TEXT("on") : TEXT("off")) : *Word);
 			}
@@ -423,7 +427,7 @@ namespace EvoOutsideTests
 			const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(World);
 			if (!Page || !Page->IsOpen() || Args.IsEmpty() || !Planets) { UE_LOG(LogEvolution, Error, TEXT("evo.MyPlanets: the page is not open")); return; }
 			const FEvoPlanetEntry* Entry = Planets->Find(Page->GetChosen());
-			auto Tile = [Page](int32 I) { return Cast<UEvoPlanetTileWidget>(Page->GetWidgetFromName(*FString::Printf(TEXT("Tile%d"), I))); };
+			auto Tile = [Page](int32 I) { return Cast<UEvoPlanetTileWidget>(EvoFormer::Find(*Page, FString::Printf(TEXT("Tile%d"), I))); };
 			if (Args[0] == TEXT("pick") && Args.IsValidIndex(1)) { if (UEvoPlanetTileWidget* One = Tile(FCString::Atoi(*Args[1])); One && One->IsVisible()) { One->GetButton()->OnClicked.Broadcast(); return; } }
 			else if (Args[0] == TEXT("moment") && Args.IsValidIndex(1) && Entry)
 			{
@@ -432,7 +436,7 @@ namespace EvoOutsideTests
 				{
 					const FEvoMomentCard* Card = Entry->FindMoment(Marks[I]);
 					const FString Kind = Marks[I] == FEvoWayBack::Now ? TEXT("Now") : !Card ? TEXT("FirstDay") : StaticEnum<EEvoMomentKind>()->GetNameStringByValue(int64(Card->Kind));
-					auto* Mark = Kind == Args[1] || (Args[1].IsNumeric() && FCString::Atoi(*Args[1]) == I) ? Cast<UButton>(Page->GetWidgetFromName(*FString::Printf(TEXT("Mark%d"), I))) : nullptr;
+					auto* Mark = Kind == Args[1] || (Args[1].IsNumeric() && FCString::Atoi(*Args[1]) == I) ? Cast<UButton>(EvoFormer::Find(*Page, FString::Printf(TEXT("Mark%d"), I))) : nullptr;
 					if (Mark) { Mark->OnClicked.Broadcast(); return; }
 				}
 			}

@@ -8,9 +8,17 @@
 #include "UI/EvoPortraitSubsystem.h"
 #include "EvoLineagePageWidget.generated.h"
 
+class UEvoBranchRow;
+class UEvoDateRow;
 class UEvoFigure;
+class UEvoFormChangeRow;
 class UEvoPortraitDisc;
+class UEvoPortraitRow;
+class UEvoTabRow;
+class UEvoTraitRow;
+class UPanelWidget;
 class UTextBlock;
+class USizeBox;
 
 /** Which branches show. */
 enum class EEvoTreeFilter : uint8 { All, Living, Gone };
@@ -47,15 +55,15 @@ public:
 	virtual bool ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const override;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
 
 	UFUNCTION() void HandlePicked(int32 SpeciesId);
 	UFUNCTION() void HandleRoot(int32 SpeciesId);
-	UFUNCTION() void HandleFilter0() { SetFilter(EEvoTreeFilter::All); }
-	UFUNCTION() void HandleFilter1() { SetFilter(EEvoTreeFilter::Living); }
-	UFUNCTION() void HandleFilter2() { SetFilter(EEvoTreeFilter::Gone); }
+	/** The filters stand in the order of EEvoTreeFilter. */
+	UFUNCTION() void HandleFilter(int32 Index) { SetFilter(EEvoTreeFilter(Index)); }
 	UFUNCTION() void HandleNumbers() { SetNumbers(!bNumbers); }
 	UFUNCTION() void HandlePage();
 	UFUNCTION() void HandleOlder() { Move(-1); }
@@ -71,10 +79,9 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> StoryNote;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> OtherButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> OtherText;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<USizeBox> StoryFrame;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> PageButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> OlderButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> NewerButton;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> FormPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> FormPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> NumberPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> NumbersButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> NumbersMark;
@@ -117,4 +124,17 @@ private:
 	TArray<int32> Rows;
 	double TreeClock = 0., FormClock = 0.;
 	float LastWidth = 0.f;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> RootPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPortraitRow>> RootRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> FilterPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoTabRow>> FilterRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> RootCanvas;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoBranchRow>> BranchRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> TraitPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoTraitRow>> TraitRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoDateRow>> DateRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFormChangeRow>> ChangeRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFigure>> Figures;
 };

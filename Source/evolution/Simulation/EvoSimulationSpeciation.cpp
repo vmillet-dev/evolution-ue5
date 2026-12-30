@@ -210,7 +210,7 @@ void UEvoSimulation::UpdateSpeciation()
 		float Shape = 0.f;
 		// Visible body: size, coat, and the body plan's segment lengths (legs, trunk, neck, tail).
 		const FEvoBodyPlanTuning& Plan = GenomeConfig->BodyPlan;
-		for (FName Id : { GenomeConfig->SizeGene, FName("Fur"), Plan.LegLengthTrait, FName("Pigment"), Plan.BodyLengthTrait, Plan.NeckLengthTrait, Plan.TailLengthTrait })
+		for (FName Id : { FName("Size"), FName("Fur"), Plan.LegLengthTrait, FName("Pigment"), Plan.BodyLengthTrait, Plan.NeckLengthTrait, Plan.TailLengthTrait })
 		{
 			const int32 G = GenomeConfig->FindGene(Id);
 			if (G != INDEX_NONE) { Shape = FMath::Max(Shape, FMath::Abs(CenterA[G] - CenterB[G])); }

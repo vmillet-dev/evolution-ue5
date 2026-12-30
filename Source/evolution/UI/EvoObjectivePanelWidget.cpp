@@ -1,6 +1,7 @@
 // Evolution — the goal.
 
 #include "UI/EvoObjectivePanelWidget.h"
+#include "UI/Kit/EvoStyled.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
@@ -59,7 +60,7 @@ void UEvoObjectivePanelWidget::Refresh()
 			: FText::Format(LOCTEXT("BonusMany", "{0} bonus goals under way"), Bonus);
 	}
 	Say(SideText, Side);
-	SideText->SetColorAndOpacity(FSlateColor(bChallenge && bLost ? Style.Ember : Style.Ivory));
+	EvoKit::SetTone(SideText, bChallenge && bLost ? EEvoTone::Ember : EEvoTone::Ivory);
 
 	const UEvoObjective* Objective = Objectives->IsLevelComplete() ? nullptr : Objectives->GetCurrentObjective();
 	Gauge->SetVisibility(Objective ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);

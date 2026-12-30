@@ -7,11 +7,15 @@
 #include "UI/EvoCompareTell.h"
 #include "EvoComparisonPageWidget.generated.h"
 
-class UBorder;
+class UEvoCompareRow;
+class UEvoComparedRow;
 class UEvoPortraitDisc;
+class UBorder;
 class UImage;
+class UPanelWidget;
 class UTextBlock;
 class UTexture2D;
+class USizeBox;
 
 /**
  * The two places stand face to face, photographed by the camera of the player while the page hides the world (UEvoPhotoSubsystem). Above, the result in
@@ -63,6 +67,7 @@ public:
 	float PictureStand = 0.45f;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
@@ -78,7 +83,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoPortraitDisc> Portrait;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> HeadlineText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> StoryText;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ReadyPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> ReadyPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> EmptyPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SinceText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> FoldButton;
@@ -89,6 +94,13 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> KeepText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> SettleButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SettleNote;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<USizeBox> TopFrame;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<USizeBox> LowFrame;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<USizeBox> ListFrame;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> SideBoxA;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> SideBoxB;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SideNameA;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> SideNameB;
 
 private:
 	enum class EPicture : uint8 { None, Asked, There };
@@ -117,4 +129,11 @@ private:
 	EPicture Seen[2] = { EPicture::None, EPicture::None };
 	/** A picture asked for by an earlier opening is thrown away. */
 	int32 Round = 0;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoComparedRow>> PlaceRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> LinePart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoCompareRow>> LineRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> OfferPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoComparedRow>> OfferRows;
 };

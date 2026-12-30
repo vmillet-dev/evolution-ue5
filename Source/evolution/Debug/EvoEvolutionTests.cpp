@@ -134,7 +134,7 @@ namespace EvoExperiments
 				Low.SetModule(M, Level);
 				High.SetModule(M, Level + 1);
 				// Structures that open a habitat need a body able to use it: quick, light and climbing.
-				for (const TPair<FName, float>& Able : { TPair<FName, float>(Config->SpeedGene, 0.6f), TPair<FName, float>(Config->ClimbingGene, 0.6f), TPair<FName, float>(Config->SizeGene, 0.2f) })
+				for (const TPair<FName, float>& Able : { TPair<FName, float>(FName(TEXT("Speed")), 0.6f), TPair<FName, float>(FName(TEXT("Climbing")), 0.6f), TPair<FName, float>(FName(TEXT("Size")), 0.2f) })
 				{
 					const int32 Gene = Config->FindGene(Able.Key);
 					if (Gene != INDEX_NONE) { Low.Genes[Gene] = High.Genes[Gene] = Able.Value; }

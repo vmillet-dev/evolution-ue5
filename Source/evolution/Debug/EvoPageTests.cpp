@@ -1,6 +1,7 @@
 // Evolution — checks of the full pages, and commands that open them for the captures.
 
 #include "Debug/EvoPageTests.h"
+#include "Debug/EvoFormerNames.h"
 
 #if !UE_BUILD_SHIPPING
 #include "Game/EvoPlayerController.h"
@@ -32,7 +33,7 @@ namespace EvoPageTests
 	/** Text of a widget of a page by its name. */
 	static FString Said(const UUserWidget& Page, const FString& Name)
 	{
-		const auto* Text = Cast<UTextBlock>(const_cast<UUserWidget&>(Page).GetWidgetFromName(*Name));
+		const auto* Text = Cast<UTextBlock>(EvoFormer::Find(Page, Name));
 		return Text ? Text->GetText().ToString() : FString();
 	}
 	static bool IsShown(const UWidget* Widget)
@@ -58,9 +59,9 @@ namespace EvoPageTests
 		if (Said(Page, TEXT("NameText")) != EvoNames::Of(Id).ToString()) { Why += TEXT("another name; "); }
 		if (!Species || !Said(Page, TEXT("KindText")).Contains(Species->Name.ToString())) { Why += TEXT("its species is not told; "); }
 		if (!Page.HasNumbers() && Page.Read().Contains(FString::FromInt(Id)) && Id > 99) { Why += TEXT("its number shows; "); }
-		if (!Cast<UEvoFigure>(Page.GetWidgetFromName(TEXT("Figure")))->IsShown()) { Why += TEXT("the animal is not there; "); }
-		auto Need = [&](const FString& Name) { if (IsShown(Page.GetWidgetFromName(*Name)) && Said(Page, Name).IsEmpty()) { Why += FString::Printf(TEXT("%s is empty; "), *Name); } };
-		auto Must = [&](const FString& Name) { if (!IsShown(Page.GetWidgetFromName(*Name)) || Said(Page, Name).IsEmpty()) { Why += FString::Printf(TEXT("%s says nothing; "), *Name); } };
+		if (!Cast<UEvoFigure>(EvoFormer::Find(Page, TEXT("Figure")))->IsShown()) { Why += TEXT("the animal is not there; "); }
+		auto Need = [&](const FString& Name) { if (IsShown(EvoFormer::Find(Page, Name)) && Said(Page, Name).IsEmpty()) { Why += FString::Printf(TEXT("%s is empty; "), *Name); } };
+		auto Must = [&](const FString& Name) { if (!IsShown(EvoFormer::Find(Page, Name)) || Said(Page, Name).IsEmpty()) { Why += FString::Printf(TEXT("%s says nothing; "), *Name); } };
 		switch (Page.GetTab())
 		{
 		case EEvoAnimalTab::Life:
@@ -68,7 +69,7 @@ namespace EvoPageTests
 			Must(TEXT("WantText"));
 			Must(TEXT("WhyText"));
 			if (C) { for (int32 I = 0; I < 3; ++I) { Must(FString::Printf(TEXT("Need%d"), I)); Must(FString::Printf(TEXT("NeedWord%d"), I)); } }
-			const auto* Line = Cast<UEvoTimeline>(Page.GetWidgetFromName(TEXT("LifeLine")));
+			const auto* Line = Cast<UEvoTimeline>(EvoFormer::Find(Page, TEXT("LifeLine")));
 			const TArray<FEvoMoment>& Moments = Line->GetMoments();
 			if (Moments.Num() < 2) { Why += TEXT("a life without moments; "); }
 			else if (Record != INDEX_NONE && FMath::Abs(Moments[0].Time - Life.Born[Record]) > 0.01f) { Why += TEXT("another birth; "); }
@@ -79,7 +80,7 @@ namespace EvoPageTests
 			break;
 		}
 		case EEvoAnimalTab::Body:
-			if (Page.HasNumbers() && (C || !IsShown(Page.GetWidgetFromName(TEXT("LostText")))))
+			if (Page.HasNumbers() && (C || !IsShown(EvoFormer::Find(Page, TEXT("LostText")))))
 			{
 				TArray<FString> Lines;
 				Said(Page, TEXT("GeneNames")).ParseIntoArray(Lines, TEXT("\n"), false);
@@ -134,13 +135,13 @@ namespace EvoPageTests
 		const uint32 Before = Sim.ComputeStateChecksum();
 		Page.RefreshNow();
 		if (Before != Sim.ComputeStateChecksum()) { Why += TEXT("reading changed the world; "); }
-		auto Must = [&](const FString& Name) { if (!IsShown(Page.GetWidgetFromName(*Name)) || Said(Page, Name).IsEmpty()) { Why += FString::Printf(TEXT("%s says nothing; "), *Name); } };
+		auto Must = [&](const FString& Name) { if (!IsShown(EvoFormer::Find(Page, Name)) || Said(Page, Name).IsEmpty()) { Why += FString::Printf(TEXT("%s says nothing; "), *Name); } };
 		if (Said(Page, TEXT("NameText")) != S->Name.ToString()) { Why += TEXT("another name; "); }
 		const FEvoSpeciesReading* Now = UEvoCensusSubsystem::Get(&Hud)->Find(S->Id);
 		if (Said(Page, TEXT("AliveText")) != FText::AsNumber(Now ? Now->Count : 0).ToString()) { Why += TEXT("another number than the line of the species; "); }
 		for (const TCHAR* Name : { TEXT("OriginText"), TEXT("AliveWord"), TEXT("DeltaText"), TEXT("BackText") }) { Must(Name); }
-		if (!Cast<UEvoFigure>(Page.GetWidgetFromName(TEXT("Figure")))->IsShown()) { Why += TEXT("the animal is not there; "); }
-		const auto* History = Cast<UEvoTimeline>(Page.GetWidgetFromName(TEXT("History")));
+		if (!Cast<UEvoFigure>(EvoFormer::Find(Page, TEXT("Figure")))->IsShown()) { Why += TEXT("the animal is not there; "); }
+		const auto* History = Cast<UEvoTimeline>(EvoFormer::Find(Page, TEXT("History")));
 		const TArray<FVector2f> Curve = EvoSpeciesTell::Curve(Sim, *S);
 		const float To = S->bExtinct ? S->ExtinctTime : Sim.GetSimTime();
 		// A species of a few seconds has no curve yet.
@@ -165,10 +166,10 @@ namespace EvoPageTests
 			if (Eaten > 1.001f || (!Meals.IsEmpty() && Eaten < 0.9f)) { Why += FString::Printf(TEXT("they eat %.0f %% of what they eat; "), 100.f * Eaten); }
 			for (int32 I = 0; I < 3; ++I)
 			{
-				if (IsShown(Page.GetWidgetFromName(*FString::Printf(TEXT("Weight%d"), I))) != Weights.IsValidIndex(I) || IsShown(Page.GetWidgetFromName(*FString::Printf(TEXT("Meal%d"), I))) != Meals.IsValidIndex(I)) { Why += TEXT("a row too many or too few; "); }
+				if (IsShown(EvoFormer::Find(Page, FString::Printf(TEXT("Weight%d"), I))) != Weights.IsValidIndex(I) || IsShown(EvoFormer::Find(Page, FString::Printf(TEXT("Meal%d"), I))) != Meals.IsValidIndex(I)) { Why += TEXT("a row too many or too few; "); }
 				if (Weights.IsValidIndex(I)) { Must(FString::Printf(TEXT("WeightName%d"), I)); Must(FString::Printf(TEXT("WeightLine%d"), I)); }
 				if (Meals.IsValidIndex(I)) { Must(FString::Printf(TEXT("MealName%d"), I)); Must(FString::Printf(TEXT("MealShare%d"), I)); }
-				if (IsShown(Page.GetWidgetFromName(*FString::Printf(TEXT("Change%d"), I)))) { Must(FString::Printf(TEXT("ChangeName%d"), I)); Must(FString::Printf(TEXT("ChangeWord%d"), I)); }
+				if (IsShown(EvoFormer::Find(Page, FString::Printf(TEXT("Change%d"), I)))) { Must(FString::Printf(TEXT("ChangeName%d"), I)); Must(FString::Printf(TEXT("ChangeWord%d"), I)); }
 			}
 		}
 		FString Moments;
@@ -181,11 +182,11 @@ namespace EvoPageTests
 	static void CheckNaming(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		UEvoSpeciesPageWidget& Page = *Hud.GetSpeciesPage();
-		auto* Box = Cast<UEditableTextBox>(Page.GetWidgetFromName(TEXT("NameBox")));
+		auto* Box = Cast<UEditableTextBox>(EvoFormer::Find(Page, TEXT("NameBox")));
 		const FEvoSpecies* S = Sim.FindSpecies(Page.GetSpecies());
 		if (!Page.IsOpen() || !S || !Box) { Why = TEXT("no page of a species on screen"); return; }
 		const FText Real = S->Name;
-		auto Press = [&Page]() { Cast<UButton>(Page.GetWidgetFromName(TEXT("RenameButton")))->OnClicked.Broadcast(); };
+		auto Press = [&Page]() { Cast<UButton>(EvoFormer::Find(Page, TEXT("RenameButton")))->OnClicked.Broadcast(); };
 		Press();
 		if (!IsShown(Box) || Box->GetText().ToString() != Real.ToString()) { Why += TEXT("the name does not open with what it is; "); }
 		Box->OnTextCommitted.Broadcast(FText::AsCultureInvariant(TEXT("Zoubi")), ETextCommit::OnEnter);
@@ -274,7 +275,7 @@ namespace EvoPageTests
 		if (Branches.Num() != Expected) { Why += FString::Printf(TEXT("%d branches for %d species; "), Branches.Num(), Expected); }
 		for (int32 I = 0; I < 18; ++I)
 		{
-			if (!IsShown(Page.GetWidgetFromName(*FString::Printf(TEXT("RowBox%d"), I)))) { continue; }
+			if (!IsShown(EvoFormer::Find(Page, FString::Printf(TEXT("RowBox%d"), I)))) { continue; }
 			++Named;
 			if (Said(Page, FString::Printf(TEXT("RowName%d"), I)).IsEmpty()) { Why += TEXT("a branch without a name; "); }
 		}
@@ -283,7 +284,7 @@ namespace EvoPageTests
 		int32 Shown = 0;
 		for (int32 I = 0; I < 3; ++I)
 		{
-			const auto* Form = Cast<UEvoFigure>(Page.GetWidgetFromName(*FString::Printf(TEXT("Form%d"), I)));
+			const auto* Form = Cast<UEvoFigure>(EvoFormer::Find(Page, FString::Printf(TEXT("Form%d"), I)));
 			if (!IsShown(Form)) { continue; }
 			++Shown;
 			if (!Form->IsShown()) { Why += FString::Printf(TEXT("form %d is not there; "), I); }
@@ -300,7 +301,7 @@ namespace EvoPageTests
 		const TArray<FSlateRect> Words = Page.GetTree()->GetWords();
 		for (int32 I = 0; I < Words.Num(); ++I) { for (int32 K = 0; K < I; ++K) { if (FSlateRect::DoRectanglesIntersect(Words[I], Words[K])) { Why += TEXT("words over words on the tree; "); } } }
 		if (Said(Page, TEXT("StoryText")).IsEmpty() || Said(Page, TEXT("HeadingText")).IsEmpty()) { Why += TEXT("nothing is told; "); }
-		if ((Branches.Num() == 1) != IsShown(Page.GetWidgetFromName(TEXT("LonelyText")))) { Why += TEXT("a lonely species is not told; "); }
+		if ((Branches.Num() == 1) != IsShown(EvoFormer::Find(Page, TEXT("LonelyText")))) { Why += TEXT("a lonely species is not told; "); }
 		FString Told;
 		for (const FEvoBranch& B : Branches) { Told += FString::Printf(TEXT("%s %.0f-%.0f s (%s / %s%s%s), "), *B.Name.ToString(), B.Born, B.End < 0.f ? Sim.GetSimTime() : B.End, *B.SplitTitle.ToString(), *B.SplitLine.ToString(), B.EndLine.IsEmpty() ? TEXT("") : TEXT(" †"), *B.EndLine.ToString()); }
 		UE_LOG(LogEvolution, Display, TEXT("  tree: %d species, %d alive, %d words written, %d forms: %s"), Branches.Num(), Living, Words.Num(), Page.GetNumForms(), *Page.Read().Replace(TEXT("\n"), TEXT(" | ")).Left(700));

@@ -6,9 +6,11 @@
 #include "UI/EvoUserWidget.h"
 #include "EvoAnimalCardWidget.generated.h"
 
-class UButton;
+class UEvoGaugeRow;
 class UEvoPortraitDisc;
-class UEvoTrack;
+class UEvoPortraitRow;
+class UButton;
+class UPanelWidget;
 class UTextBlock;
 
 /** The HUD places it beside the animal, draws the thread and the ring at its feet, and closes it when the animal dies. */
@@ -25,15 +27,13 @@ public:
 	FText GetWho() const;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 	UFUNCTION() void HandleMore();
 	UFUNCTION() void HandleFollow();
-	UFUNCTION() void HandleKin0() { Meet(0); }
-	UFUNCTION() void HandleKin1() { Meet(1); }
-	UFUNCTION() void HandleKin2() { Meet(2); }
 	/** A relative takes its place on the card. */
-	void Meet(int32 Index);
+	UFUNCTION() void HandleKin(int32 Index);
 
 	static constexpr int32 MaxNeeds = 3;
 	static constexpr int32 MaxKin = 3;
@@ -52,10 +52,8 @@ protected:
 private:
 	int32 Creature = INDEX_NONE;
 	TArray<int32> Kin;
-	/** "Need0", "NeedGauge0", "NeedWord0"..., "Kin0" (button), "KinPortrait0"... */
-	UPROPERTY(Transient) TObjectPtr<UTextBlock> NeedNames[MaxNeeds];
-	UPROPERTY(Transient) TObjectPtr<UEvoTrack> NeedGauges[MaxNeeds];
-	UPROPERTY(Transient) TObjectPtr<UTextBlock> NeedWords[MaxNeeds];
-	UPROPERTY(Transient) TObjectPtr<UButton> KinButtons[MaxKin];
-	UPROPERTY(Transient) TObjectPtr<UEvoPortraitDisc> KinPortraits[MaxKin];
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> NeedPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoGaugeRow>> NeedRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> KinPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPortraitRow>> KinRows;
 };

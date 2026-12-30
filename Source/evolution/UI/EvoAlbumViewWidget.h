@@ -6,9 +6,11 @@
 #include "UI/EvoUserWidget.h"
 #include "EvoAlbumViewWidget.generated.h"
 
-class UButton;
 class UEvoAlbumSubsystem;
+class UEvoPictureRow;
+class UButton;
 class UImage;
+class UPanelWidget;
 class UTextBlock;
 struct FEvoPhotoCard;
 
@@ -49,6 +51,7 @@ public:
 	static constexpr int32 MaxThumbs = 24;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
@@ -72,7 +75,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> WatchKeyText;
 
 	// ---- All of them (PhotoBox, Photo, PhotoPlate, PhotoPicture, PhotoTitle, PhotoLine)
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ListPart;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> ListPart;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> ListPager;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> ListPage;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ListBefore;
@@ -123,4 +126,7 @@ private:
 	int32 Columns = 5;
 	int32 Rows = 3;
 	FVector2D Room = FVector2D::ZeroVector;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPictureRow>> PhotoRows;
 };

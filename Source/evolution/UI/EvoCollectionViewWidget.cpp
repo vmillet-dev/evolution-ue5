@@ -1,6 +1,7 @@
 // Evolution — the collection.
 
 #include "UI/EvoCollectionViewWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAlbumViewWidget.h"
 #include "UI/EvoChronicleTell.h"
@@ -37,6 +38,15 @@ namespace EvoCollectionLayout
 	constexpr int32 DiscsPerRow = 7;
 }
 
+void UEvoCollectionViewWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(CasesPart, 14, CaseRows);
+	EvoRows::Collect(SidePart, 6, HeroRows);
+	EvoRows::Collect(SidePart, 28, FirstRows);
+	EvoRows::Collect(WherePart, 3, WhereRows);
+}
+
 void UEvoCollectionViewWidget::NativeConstruct()
 {
 	using namespace EvoCollectionLayout;
@@ -45,13 +55,15 @@ void UEvoCollectionViewWidget::NativeConstruct()
 	AfterButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAfter);
 	for (int32 I = 0; I < MaxCases; ++I)
 	{
-		if (auto* One = Named<UEvoIdButton>(TEXT("Case"), I)) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleCase); }
+		if (UEvoIdButton* One = CaseRows[I]->Button) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleCase); }
 	}
-	for (int32 I = 0; I < MaxHeroes; ++I) { if (auto* One = Named<UEvoIdButton>(TEXT("Hero"), I)) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleHero); } }
-	for (int32 I = 0; I < MaxFirsts; ++I) { if (auto* One = Named<UEvoIdButton>(TEXT("First"), I)) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleFirst); } }
-	if (auto* Here = Named<UButton>(TEXT("WhereButton"), 0)) { Here->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleHere); }
-	if (auto* All = Named<UButton>(TEXT("WhereButton"), 1)) { All->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleAll); }
-	if (auto* Photos = Named<UButton>(TEXT("WhereButton"), 2)) { Photos->OnClicked.AddUniqueDynamic(this, &ThisClass::HandlePhotos); }
+	for (int32 I = 0; I < MaxHeroes; ++I) { if (UEvoIdButton* One = HeroRows[I]->Button) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleHero); } }
+	for (int32 I = 0; I < MaxFirsts; ++I) { if (UEvoIdButton* One = FirstRows[I]->Button) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleFirst); } }
+	for (int32 I = 0; I < WhereRows.Num(); ++I)
+	{
+		WhereRows[I]->Button->Id = I;
+		WhereRows[I]->Button->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleWhere);
+	}
 	PlaceCases();
 	Super::NativeConstruct();
 }
@@ -91,7 +103,7 @@ void UEvoCollectionViewWidget::PlaceCases()
 	const float Step = LastWidth > 1.f ? (LastWidth - Taken) / Columns : CaseStep;
 	for (int32 I = 0; I < MaxCases; ++I)
 	{
-		const UWidget* Box = Named<UWidget>(TEXT("CaseBox"), I);
+		const UWidget* Box = CaseRows[I];
 		if (auto* Place = Box ? Cast<UCanvasPanelSlot>(Box->Slot) : nullptr) { Place->SetPosition(FVector2D(CaseLeft + Step * (I % Columns), CaseTop + RowStep * (I / Columns))); }
 	}
 	if (auto* Place = Cast<UCanvasPanelSlot>(Pager->Slot)) { Place->SetPosition(FVector2D(CaseLeft + Step * (Columns - 1) + CaseWide, Place->GetPosition().Y)); }
@@ -131,11 +143,7 @@ void UEvoCollectionViewWidget::Refresh()
 	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld()) { return; }
 	const int32 Chosen = bPhotos ? 2 : bAll ? 1 : 0;
-	for (int32 I = 0; I < 3; ++I)
-	{
-		if (UTextBlock* Word = Named<UTextBlock>(TEXT("WhereText"), I)) { Word->SetColorAndOpacity(FSlateColor(I == Chosen ? UEvoUIStyle::Get().Ivory : UEvoUIStyle::Get().Quiet)); }
-		if (UWidget* Mark = Named<UWidget>(TEXT("WhereMark"), I)) { Mark->SetVisibility(I == Chosen ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
-	}
+	for (int32 I = 0; I < WhereRows.Num(); ++I) { WhereRows[I]->SetChosen(I == Chosen); }
 	SetShown(CasesPart, !bPhotos);
 	SetShown(AlbumView, bPhotos);
 	SetShown(WherePart, !bPhotos || AlbumView->GetShown() == 0);
@@ -152,8 +160,8 @@ void UEvoCollectionViewWidget::Refresh()
 	if (bAll) { ShowPlanets(); } else { ShowHeroes(*Simulation); }
 	for (int32 I = 0; I < MaxHeroes; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("PlanetGlobe"), I), bAll);
-		SetShown(Named<UWidget>(TEXT("HeroPortrait"), I), !bAll);
+		SetShown(HeroRows[I]->Globe, bAll);
+		SetShown(HeroRows[I]->Portrait, !bAll);
 	}
 	ShowFirsts(*Simulation);
 }
@@ -187,11 +195,11 @@ void UEvoCollectionViewWidget::ShowPlanets()
 	for (int32 I = 0; I < MaxHeroes; ++I)
 	{
 		const FEvoPlanetEntry* Entry = PlanetRows.IsValidIndex(I) ? Planets->Find(PlanetRows[I]) : nullptr;
-		SetShown(Named<UWidget>(TEXT("HeroBox"), I), Entry != nullptr);
+		SetShown(HeroRows[I], Entry != nullptr);
 		if (!Entry) { continue; }
-		if (UEvoGlobeDisc* Globe = Named<UEvoGlobeDisc>(TEXT("PlanetGlobe"), I)) { Globe->SetMap(Faces->GetGlobe(Entry->Id, Entry->GetNewest()->Number)); Globe->SetView(float(Entry->Id % 360u), 14.f); }
-		SetText(Named<UTextBlock>(TEXT("HeroName"), I), UEvoPlanetsPageWidget::NameOf(*Planets, *Entry));
-		SetText(Named<UTextBlock>(TEXT("HeroLine"), I), EvoTell::Capital(UEvoPlanetsPageWidget::AgeOf(*Entry)));
+		if (UEvoGlobeDisc* Globe = HeroRows[I]->Globe) { Globe->SetMap(Faces->GetGlobe(Entry->Id, Entry->GetNewest()->Number)); Globe->SetView(float(Entry->Id % 360u), 14.f); }
+		SetText(HeroRows[I]->NameText, UEvoPlanetsPageWidget::NameOf(*Planets, *Entry));
+		SetText(HeroRows[I]->LineText, EvoTell::Capital(UEvoPlanetsPageWidget::AgeOf(*Entry)));
 	}
 }
 
@@ -212,29 +220,29 @@ void UEvoCollectionViewWidget::ShowCases(const UEvoSimulation& Simulation)
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	for (int32 I = 0; I < MaxCases; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("CaseBox"), I), Cases.IsValidIndex(I));
+		SetShown(CaseRows[I], Cases.IsValidIndex(I));
 		if (!Cases.IsValidIndex(I)) { continue; }
 		const FEvoSpecies* S = Simulation.FindSpecies(Cases[I].Species);
 		const FElsewhere* Far = Elsewhere.IsValidIndex(Cases[I].Elsewhere) ? &Elsewhere[Cases[I].Elsewhere] : nullptr;
 		const FEvoFaceForm* Away = Far && Faces && Faces->GetAnimals(Far->Planet, Far->Number).IsValidIndex(Far->Animal) ? &Faces->GetAnimals(Far->Planet, Far->Number)[Far->Animal] : nullptr;
 		const FEvoFirstDefinition* Waiting = S || Far ? nullptr : Firsts[Cases[I].First].What;
-		if (UWidget* Button = Named<UWidget>(TEXT("Case"), I)) { Button->SetVisibility(S || Far ? ESlateVisibility::Visible : ESlateVisibility::HitTestInvisible); }
-		if (UEvoFigure* Figure = Named<UEvoFigure>(TEXT("CaseFigure"), I))
+		if (UWidget* Button = CaseRows[I]->Button) { Button->SetVisibility(S || Far ? ESlateVisibility::Visible : ESlateVisibility::HitTestInvisible); }
+		if (UEvoFigure* Figure = CaseRows[I]->Figure)
 		{
 			SetShown(Figure, S || Away);
 			if (Away) { Figure->SetGone(false); Figure->ShowForm(Away->Form); }
 			const bool bGone = S && EvoCollectionTell::Alive(this, *S) == 0;
 			if (S) { Figure->SetGone(bGone); if (bGone) { Figure->ShowForm(EvoSpeciesTell::LastBody(*S)); } else { Figure->ShowSpecies(S->Id); } }
 		}
-		if (UImage* Sign = Named<UImage>(TEXT("CaseSign"), I))
+		if (UImage* Sign = CaseRows[I]->Sign)
 		{
 			SetShown(Sign, Waiting != nullptr);
 			if (Waiting) { Sign->SetBrushResourceObject(Style.FindSign(Waiting->Sign)); }
 		}
-		SetText(Named<UTextBlock>(TEXT("CaseName"), I), S ? S->Name : Away ? Away->Species : FText::GetEmpty());
-		SetText(Named<UTextBlock>(TEXT("CaseLine"), I), S && !bAll ? EvoCollectionTell::Life(this, *S) : S ? FText::Format(LOCTEXT("AliveThere", "{0} on {1}"), EvoCollectionTell::Alive(this, *S), Here)
+		SetText(CaseRows[I]->NameText, S ? S->Name : Away ? Away->Species : FText::GetEmpty());
+		SetText(CaseRows[I]->LineText, S && !bAll ? EvoCollectionTell::Life(this, *S) : S ? FText::Format(LOCTEXT("AliveThere", "{0} on {1}"), EvoCollectionTell::Alive(this, *S), Here)
 			: Away ? FText::Format(LOCTEXT("AliveThere", "{0} on {1}"), Away->Living, Far->Place) : FText::GetEmpty());
-		SetText(Named<UTextBlock>(TEXT("CaseHint"), I), Waiting ? Waiting->Hint : FText::GetEmpty());
+		SetText(CaseRows[I]->HintText, Waiting ? Waiting->Hint : FText::GetEmpty());
 	}
 	SetShown(Pager, Pages > 1);
 	SetText(PageText, FText::Format(LOCTEXT("PageOf", "{0} of {1}"), Turned + 1, Pages));
@@ -246,16 +254,16 @@ void UEvoCollectionViewWidget::ShowHeroes(const UEvoSimulation& Simulation)
 {
 	for (int32 I = 0; I < MaxHeroes; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("HeroBox"), I), Heroes.IsValidIndex(I));
+		SetShown(HeroRows[I], Heroes.IsValidIndex(I));
 		if (!Heroes.IsValidIndex(I)) { continue; }
 		const FEvoHero& Hero = Heroes[I];
-		if (UEvoPortraitDisc* Disc = Named<UEvoPortraitDisc>(TEXT("HeroPortrait"), I))
+		if (UEvoPortraitDisc* Disc = HeroRows[I]->Portrait)
 		{
 			Disc->SetGone(!Hero.bAlive);
 			if (Hero.bAlive) { Disc->ShowCreature(Hero.CreatureId); } else { Disc->ShowForm(FEvoForm(Hero.Archetype, Hero.Genome)); }
 		}
-		SetText(Named<UTextBlock>(TEXT("HeroName"), I), Hero.Name);
-		SetText(Named<UTextBlock>(TEXT("HeroLine"), I), Hero.Line);
+		SetText(HeroRows[I]->NameText, Hero.Name);
+		SetText(HeroRows[I]->LineText, Hero.Line);
 	}
 }
 
@@ -267,16 +275,16 @@ void UEvoCollectionViewWidget::ShowFirsts(const UEvoSimulation& Simulation)
 	int32 Come = 0;
 	for (int32 I = 0; I < MaxFirsts; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("FirstBox"), I), Firsts.IsValidIndex(I));
+		SetShown(FirstRows[I], Firsts.IsValidIndex(I));
 		if (!Firsts.IsValidIndex(I)) { continue; }
 		const bool bCome = HasSeen(I);
 		Come += bCome;
-		if (UImage* Sign = Named<UImage>(TEXT("FirstSign"), I))
+		if (UImage* Sign = FirstRows[I]->Sign)
 		{
 			Sign->SetBrushResourceObject(Style.FindSign(Firsts[I].What->Sign));
-			Sign->SetColorAndOpacity(bCome ? Style.Ivory : UEvoUIStyle::WithAlpha(Style.Quiet, 0.6f));
+			EvoKit::SetTone(Sign, bCome ? EEvoTone::Ivory : EEvoTone::Quiet, bCome ? 1.f : 0.6f);
 		}
-		if (UWidget* Ring = Named<UWidget>(TEXT("FirstRing"), I)) { Ring->SetVisibility(bCome ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
+		if (UWidget* Ring = FirstRows[I]->Ring) { Ring->SetVisibility(bCome ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden); }
 		if (bCome) { continue; }
 		const FVector2f Centre(DiscLeft + DiscStep * (I % DiscsPerRow) + 0.5f * DiscSize, DiscTop + DiscRow * (I / DiscsPerRow) + 0.5f * DiscSize);
 		FEvoAimLine& Rim = Dashed.AddDefaulted_GetRef();
@@ -305,10 +313,10 @@ bool UEvoCollectionViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& Ou
 	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->HasWorld()) { return false; }
 	if (bPhotos) { return AlbumView->ReadTip(ScreenPoint, OutTip, OutAnchor); }
-	for (int32 I = 0; I < Cases.Num(); ++I)
+	for (int32 I = 0; I < FMath::Min(Cases.Num(), CaseRows.Num()); ++I)
 	{
 		const FEvoSpecies* S = Simulation->FindSpecies(Cases[I].Species);
-		const UWidget* Box = Named<UWidget>(TEXT("CaseBox"), I);
+		const UWidget* Box = CaseRows[I];
 		if (Elsewhere.IsValidIndex(Cases[I].Elsewhere) && IsUnder(Box, ScreenPoint))
 		{
 			const FElsewhere& Far = Elsewhere[Cases[I].Elsewhere];
@@ -325,9 +333,9 @@ bool UEvoCollectionViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& Ou
 		OutTip.Note = LOCTEXT("OpensPage", "A click opens its page");
 		return true;
 	}
-	for (int32 I = 0; I < Heroes.Num() && !bAll; ++I)
+	for (int32 I = 0; I < FMath::Min(Heroes.Num(), HeroRows.Num()) && !bAll; ++I)
 	{
-		const UWidget* Box = Named<UWidget>(TEXT("HeroBox"), I);
+		const UWidget* Box = HeroRows[I];
 		if (!IsUnder(Box, ScreenPoint)) { continue; }
 		const FEvoHero& Hero = Heroes[I];
 		const FEvoSpecies* S = Simulation->FindSpecies(Hero.SpeciesId);
@@ -340,7 +348,7 @@ bool UEvoCollectionViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& Ou
 	}
 	for (int32 I = 0; I < Firsts.Num() && I < MaxFirsts; ++I)
 	{
-		const UWidget* Box = Named<UWidget>(TEXT("FirstBox"), I);
+		const UWidget* Box = FirstRows[I];
 		if (!IsUnder(Box, ScreenPoint)) { continue; }
 		const FEvoFirstSeen& First = Firsts[I];
 		OutAnchor = Box->GetCachedGeometry();

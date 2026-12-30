@@ -1,6 +1,7 @@
 // Evolution — the line of the bottom.
 
 #include "UI/EvoBottomLineWidget.h"
+#include "UI/Kit/EvoStyled.h"
 #include "UI/EvoSpeciesStripWidget.h"
 #include "UI/EvoUIStyle.h"
 #include "Powers/EvoPowerSubsystem.h"
@@ -38,9 +39,9 @@ void UEvoShelfButtonWidget::Paint()
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	if (Sign && Picture) { Sign->SetBrushResourceObject(Picture); }
 	SetText(Label, Word);
-	const FLinearColor Ink = bOpen ? Style.Night : Style.Ivory;
-	if (Sign) { Sign->SetColorAndOpacity(Ink); }
-	if (Label) { Label->SetColorAndOpacity(FSlateColor(Ink)); }
+	const EEvoTone Ink = bOpen ? EEvoTone::Night : EEvoTone::Ivory;
+	if (Sign) { EvoKit::SetTone(Sign, Ink); }
+	if (Label) { EvoKit::SetTone(Label, Ink); }
 	// Square (its radius is 0): open, it stands on the whole height of the line.
 	if (Button) { Button->SetLook(bOpen ? EEvoButtonLook::Solid : EEvoButtonLook::Quiet); }
 }

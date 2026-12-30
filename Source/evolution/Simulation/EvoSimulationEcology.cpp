@@ -18,32 +18,7 @@ void UEvoSimulation::LoadFoods()
 			Foods.Add(Food);
 		}
 	}
-	if (Foods.Num() == 0)
-	{
-		// Configs made before the food web: grass on the ground and fruit in the canopy, with the numbers they had.
-		UEvoFoodResource* Grass = NewObject<UEvoFoodResource>(this, NAME_None, RF_Transient);
-		Grass->Id = TEXT("Grass");
-		Grass->DisplayName = NSLOCTEXT("EvoFood", "Grass", "Grass");
-		Grass->Source = EEvoFoodSource::Grass;
-		Grass->Layer = EEvoHabitatLayer::Ground;
-		Grass->EnergyValue = 1.f;
-		Grass->DigestionTrait = GenomeConfig ? GenomeConfig->GrassDigestionTrait : FName(TEXT("GrassDigestion"));
-		Grass->DefaultDigestion = 1.f;
-		Grass->MinAmountScale = 1.f;
-		Foods.Add(Grass);
-
-		UEvoFoodResource* TreeFruit = NewObject<UEvoFoodResource>(this, NAME_None, RF_Transient);
-		TreeFruit->Id = TEXT("Fruit");
-		TreeFruit->DisplayName = NSLOCTEXT("EvoFood", "Fruit", "Fruit");
-		TreeFruit->Source = EEvoFoodSource::Fruit;
-		TreeFruit->Layer = EEvoHabitatLayer::Canopy;
-		TreeFruit->EnergyValue = 2.f;
-		TreeFruit->DigestionTrait = GenomeConfig ? GenomeConfig->FruitDigestionTrait : FName(TEXT("FruitDigestion"));
-		TreeFruit->DefaultDigestion = 0.f;
-		TreeFruit->MinAmountScale = 0.5f;
-		UEvoSimulationConfig::UpgradeFood(*TreeFruit);
-		Foods.Add(TreeFruit);
-	}
+	if (Foods.IsEmpty()) { UE_LOG(LogEvolution, Error, TEXT("%s names no food: nothing will be able to live"), *GetNameSafe(Config)); }
 
 	constexpr int32 NumLayers = EvoLayerCount;
 	RawFoods.Reset();

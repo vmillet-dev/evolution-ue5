@@ -1,6 +1,7 @@
 // Evolution — the large announcement.
 
 #include "UI/EvoBannerWidget.h"
+#include "UI/Kit/EvoStyled.h"
 #include "Core/EvoOptions.h"
 #include "UI/EvoNewsSubsystem.h"
 #include "UI/EvoPortraitDisc.h"
@@ -50,7 +51,7 @@ void UEvoBannerWidget::Tell(const FEvoNews* News, bool bInCompact)
 	SpeciesId = News->SpeciesId;
 	CreatureId = News->CreatureId;
 	const bool bBody = SpeciesId != INDEX_NONE, bFigure = bBody && (!News->bShape || CreatureId != INDEX_NONE);
-	const FLinearColor Tone = News->bDanger ? Style.Ember : Style.Glacier;
+	const EEvoTone Tone = News->bDanger ? EEvoTone::Ember : EEvoTone::Glacier;
 	Figure->SetVisibility(bFigure ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	SignPart->SetVisibility(bFigure ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	StripPortrait->SetVisibility(bBody ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
@@ -60,10 +61,10 @@ void UEvoBannerWidget::Tell(const FEvoNews* News, bool bInCompact)
 		for (UImage* Place : { Sign.Get(), StripSign.Get() })
 		{
 			if (Place->GetBrush().GetResourceObject() != Pictogram) { Place->SetBrushResourceObject(Pictogram); }
-			Place->SetColorAndOpacity(Tone);
+			EvoKit::SetTone(Place, Tone);
 		}
 	}
-	for (UTextBlock* Place : { KickerText.Get(), StripKicker.Get() }) { SetText(Place, News->Kicker); Place->SetColorAndOpacity(FSlateColor(Tone)); }
+	for (UTextBlock* Place : { KickerText.Get(), StripKicker.Get() }) { SetText(Place, News->Kicker); EvoKit::SetTone(Place, Tone); }
 	SetText(TitleText, News->Title);
 	SetText(StripTitle, News->Title);
 	// On one line when it fits, smaller on two otherwise.

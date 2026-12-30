@@ -91,13 +91,11 @@ Le ventre plus clair et le dos plus sombre ne se peignent pas : le matériau les
    La console liste chaque pièce, son nombre de triangles et son emplacement.
 7. Dans Unreal : ouvrir `Content/Art/DA_CreatureArt` et cliquer sur **Import From Blender**. La liste *Last Import*
    dit ce qui a été fait (maillage réécrit, emplacement rempli dans chaque apparence). Les maillages existants sont
-   réécrits sur place, les références restent valides. Éditeur fermé, la même chose se lance avec
-   `.\Tools\BuildContent.ps1 "-Force -Only=Creatures"`.
+   réécrits sur place, les références restent valides. Enregistrer les assets modifiés.
 8. Vérifier en jeu : `.\Tools\RunGame.ps1 -Script Tools\Scripts\skeleton.txt` filme chaque forme de corps.
 9. Versionner ensemble : le `.blend`, `Tools/Art/Creatures/` et `Content/` (maillages, apparences).
 
-Le générateur de contenu refait l'import à chaque génération (catégorie `Creatures`, et après une régénération des
-données) : les pièces de Blender survivent à un `-Force -Only=Data`. Pour garder une pièce choisie à la main dans une
+Pour garder une pièce choisie à la main dans une
 apparence, décocher `bAssignToVisualSets` dans `DA_CreatureArt` (l'import ne construit plus que les maillages) ou
 retirer la pièce de la collection `Export`.
 

@@ -7,8 +7,13 @@
 #include "UI/EvoGameTell.h"
 #include "EvoPlanetViewWidget.generated.h"
 
+class UEvoFactRow;
+class UEvoGaugeRow;
+class UEvoSignRow;
+class UEvoStepRow;
 class UButton;
 class UImage;
+class UPanelWidget;
 class USizeBox;
 class UTextBlock;
 
@@ -46,6 +51,7 @@ public:
 	static constexpr int32 MaxNumbers = 4;
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
@@ -74,7 +80,7 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> RulesButton;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> RulesWord;
 
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> GamesBox;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> GamesBox;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UWidget> RulesBox;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> RulesText;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> PathTitle;
@@ -95,4 +101,14 @@ private:
 	/** What the last order did. */
 	FText Answer;
 	float LastWidth = 0.f;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> GoalList;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoStepRow>> GoalRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoGaugeRow>> GameRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> CountPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFactRow>> CountRows;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoFactRow>> NumberRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> Path;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoSignRow>> PathRows;
 };

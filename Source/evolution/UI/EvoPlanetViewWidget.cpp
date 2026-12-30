@@ -1,6 +1,7 @@
 // Evolution — "Your planet".
 
 #include "UI/EvoPlanetViewWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/Kit/EvoIdButton.h"
 #include "UI/EvoPageWidget.h"
@@ -23,13 +24,23 @@
 
 #define LOCTEXT_NAMESPACE "EvoGame"
 
+void UEvoPlanetViewWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(GoalList, 8, GoalRows);
+	EvoRows::Collect(GamesBox, 5, GameRows);
+	EvoRows::Collect(CountPart, 3, CountRows);
+	EvoRows::Collect(GamesBox, 4, NumberRows);
+	EvoRows::Collect(Path, MaxSigns, PathRows);
+}
+
 void UEvoPlanetViewWidget::NativeConstruct()
 {
 	FollowParent();
 	ModelButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleModel);
 	RestartButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRestart);
 	RulesButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRules);
-	for (int32 I = 0; I < MaxGames; ++I) { if (auto* One = Named<UEvoIdButton>(TEXT("Game"), I)) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleGame); } }
+	for (int32 I = 0; I < MaxGames; ++I) { if (UEvoIdButton* One = GameRows[I]->Button) { One->Id = I; One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleGame); } }
 	Super::NativeConstruct();
 }
 
@@ -120,8 +131,8 @@ void UEvoPlanetViewWidget::Refresh()
 		FText::Format(LOCTEXT("SpeciesTogether", "{0}|plural(one=species,other=species together)"), Living), FText::Format(LOCTEXT("Inhabitants", "{0}|plural(one=inhabitant,other=inhabitants)"), Animals) };
 	for (int32 I = 0; I < 3; ++I)
 	{
-		SetText(Named<UTextBlock>(TEXT("Count"), I), Values[I]);
-		SetText(Named<UTextBlock>(TEXT("Word"), I), Words[I]);
+		SetText(CountRows[I]->Text, Values[I]);
+		SetText(CountRows[I]->NoteText, Words[I]);
 	}
 	ShowGoals(*Simulation);
 	ShowGames(*Simulation);
@@ -140,7 +151,7 @@ void UEvoPlanetViewWidget::ShowGoals(const UEvoSimulation& Simulation)
 	SetShown(OutcomeText, bDecided);
 	SetText(OutcomeTitle, Title);
 	SetText(OutcomeText, Line);
-	OutcomeTitle->SetColorAndOpacity(FSlateColor(Games[0].Record.Outcome == EEvoGameOutcome::Lost ? Style.Ember : Style.Glacier));
+	EvoKit::SetTone(OutcomeTitle, Games[0].Record.Outcome == EEvoGameOutcome::Lost ? EEvoTone::Ember : EEvoTone::Glacier);
 	const bool bClock = bChallenge && !bDecided && Level->Challenge.MinutesLimit > 0.f;
 	SetShown(LeftText, bClock);
 	if (bClock) { SetText(LeftText, FText::Format(LOCTEXT("TimeLeft", "{0} min left"), FMath::Max(0, FMath::CeilToInt(Level->Challenge.MinutesLimit - Simulation.GetSimTime() / 60.f)))); }
@@ -149,31 +160,31 @@ void UEvoPlanetViewWidget::ShowGoals(const UEvoSimulation& Simulation)
 
 	for (int32 I = 0; I < MaxGoals; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("Goal"), I), Goals.IsValidIndex(I));
+		SetShown(GoalRows[I], Goals.IsValidIndex(I));
 		if (!Goals.IsValidIndex(I)) { continue; }
 		const FEvoGoalLine& Goal = Goals[I];
 		const bool bReached = Goal.State == EEvoGoalState::Reached, bLater = Goal.State == EEvoGoalState::Later, bMissed = Goal.State == EEvoGoalState::Missed;
-		if (UImage* Disc = Named<UImage>(TEXT("GoalDisc"), I))
+		if (UImage* Disc = Cast<UImage>(GoalRows[I]->Disc))
 		{
 			FSlateBrush Brush = UEvoUIStyle::MakeBox(bReached ? Style.Ivory : FLinearColor::Transparent, 17.f, bReached ? Style.Ivory : bMissed ? Style.Ember : bLater ? Style.Line : UEvoUIStyle::WithAlpha(Style.Glacier, Goal.State == EEvoGoalState::Bonus ? 0.55f : 1.f), 1.5f);
 			Brush.ImageSize = FVector2D(34., 34.);
 			Disc->SetBrush(Brush);
 		}
-		if (UImage* Sign = Named<UImage>(TEXT("GoalSign"), I))
+		if (UImage* Sign = GoalRows[I]->Sign)
 		{
 			SetShown(Sign, bReached || bLater);
 			Sign->SetBrushResourceObject(Style.FindSign(bReached ? TEXT("Check") : TEXT("Lock")));
-			Sign->SetColorAndOpacity(bReached ? Style.Night.CopyWithNewOpacity(1.f) : Style.Quiet);
+			EvoKit::SetTone(Sign, bReached ? EEvoTone::Night : EEvoTone::Quiet);
 		}
-		if (UTextBlock* Text = Named<UTextBlock>(TEXT("GoalTitle"), I))
+		if (UTextBlock* Text = GoalRows[I]->TitleText)
 		{
 			SetText(Text, Goal.Title);
-			Text->SetColorAndOpacity(FSlateColor(bLater ? Style.Quiet : Style.Ivory));
+			EvoKit::SetTone(Text, bLater ? EEvoTone::Quiet : EEvoTone::Ivory);
 		}
-		UTextBlock* Under = Named<UTextBlock>(TEXT("GoalLine"), I);
+		UTextBlock* Under = GoalRows[I]->LineText;
 		SetText(Under, Goal.Line);
 		SetShown(Under, !Goal.Line.IsEmpty());
-		if (UEvoTrack* Bar = Named<UEvoTrack>(TEXT("GoalBar"), I))
+		if (UEvoTrack* Bar = GoalRows[I]->Track)
 		{
 			Bar->Fill = bMissed ? Style.Ember : Style.Glacier;
 			SetShown(Bar->GetParent(), Goal.Progress >= 0.f);
@@ -192,37 +203,36 @@ void UEvoPlanetViewWidget::ShowGames(const UEvoSimulation& Simulation)
 	if (bRules) { SetText(RulesText, EvoGameTell::Rules(*Level)); }
 	for (int32 I = 0; I < MaxGames; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("GameBox"), I), Games.IsValidIndex(I));
+		SetShown(GameRows[I], Games.IsValidIndex(I));
 		if (!Games.IsValidIndex(I)) { continue; }
 		const FEvoGameLine& Game = Games[I];
-		if (UTextBlock* Text = Named<UTextBlock>(TEXT("GameName"), I)) { SetText(Text, Game.Name); Text->SetColorAndOpacity(FSlateColor(I == Chosen ? Style.Ivory : Style.Quiet)); }
-		SetText(Named<UTextBlock>(TEXT("GameLine"), I), Game.Line);
-		if (UEvoTrack* Bar = Named<UEvoTrack>(TEXT("GameBar"), I)) { Bar->Fill = Game.bNow ? Style.Glacier : Style.Ivory; Bar->SetValue(Game.Share); }
+		if (UTextBlock* Text = GameRows[I]->NameText) { SetText(Text, Game.Name); EvoKit::SetTone(Text, I == Chosen ? EEvoTone::Ivory : EEvoTone::Quiet); }
+		SetText(GameRows[I]->WordText, Game.Line);
+		if (UEvoTrack* Bar = GameRows[I]->Track) { Bar->Fill = Game.bNow ? Style.Glacier : Style.Ivory; Bar->SetValue(Game.Share); }
 	}
 
 	// ---- The path and the numbers of the one chosen
 	const FEvoGameLine& Game = Games[Chosen];
 	const UEvoResearchTree* Tree = Simulation.GetLevel() ? Simulation.GetLevel()->ResearchTree.Get() : nullptr;
-	const TArray<FName>& Path = Game.Record.Choices;
+	const TArray<FName>& Choices = Game.Record.Choices;
 	SetText(PathTitle, Game.bNow ? LOCTEXT("PathNow", "The path of this game") : LOCTEXT("PathThen", "The path of that game"));
-	const int32 Shown = FMath::Min(Path.Num(), MaxSigns);
+	const int32 Shown = FMath::Min(Choices.Num(), MaxSigns);
 	for (int32 I = 0; I < MaxSigns; ++I)
 	{
-		UImage* Sign = Named<UImage>(TEXT("PathSign"), I);
-		SetShown(Named<UWidget>(TEXT("PathBox"), I), I < Shown);
-		const FEvoResearchNode* Node = I < Shown && Tree ? Tree->FindNode(Path[I]) : nullptr;
+		UImage* Sign = PathRows[I]->Sign;
+		SetShown(PathRows[I], I < Shown);
+		const FEvoResearchNode* Node = I < Shown && Tree ? Tree->FindNode(Choices[I]) : nullptr;
 		if (Sign && Node) { Sign->SetBrushResourceObject(Style.FindSign(Node->Sign)); }
 	}
-	const FText Note = Game.bFree ? LOCTEXT("PathFree", "Free evolution: no path to choose.") : Path.IsEmpty() ? LOCTEXT("PathNone", "Nothing chosen yet.")
-		: Path.Num() > Shown ? FText::Format(LOCTEXT("PathMore", "and {0} more"), Path.Num() - Shown) : FText::GetEmpty();
+	const FText Note = Game.bFree ? LOCTEXT("PathFree", "Free evolution: no path to choose.") : Choices.IsEmpty() ? LOCTEXT("PathNone", "Nothing chosen yet.")
+		: Choices.Num() > Shown ? FText::Format(LOCTEXT("PathMore", "and {0} more"), Choices.Num() - Shown) : FText::GetEmpty();
 	SetText(PathNote, Note);
 	SetShown(PathNote, !Note.IsEmpty());
 	const TArray<FText> Numbers = EvoGameTell::Numbers(this, Simulation, Game);
 	for (int32 I = 0; I < MaxNumbers; ++I)
 	{
-		UTextBlock* Text = Named<UTextBlock>(TEXT("Number"), I);
-		SetText(Text, Numbers.IsValidIndex(I) ? Numbers[I] : FText::GetEmpty());
-		SetShown(Text, Numbers.IsValidIndex(I));
+		SetText(NumberRows[I]->Text, Numbers.IsValidIndex(I) ? Numbers[I] : FText::GetEmpty());
+		SetShown(NumberRows[I], Numbers.IsValidIndex(I));
 	}
 }
 
@@ -244,12 +254,12 @@ bool UEvoPlanetViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip
 		return true;
 	}
 	if (!GamesBox->IsVisible()) { return false; }
-	const TArray<FName>& Path = Games[Chosen].Record.Choices;
+	const TArray<FName>& Choices = Games[Chosen].Record.Choices;
 	const UEvoResearchTree* Tree = Simulation->GetLevel() ? Simulation->GetLevel()->ResearchTree.Get() : nullptr;
-	for (int32 I = 0; I < FMath::Min(Path.Num(), MaxSigns); ++I)
+	for (int32 I = 0; I < FMath::Min(Choices.Num(), MaxSigns); ++I)
 	{
-		const FEvoResearchNode* Node = Tree ? Tree->FindNode(Path[I]) : nullptr;
-		if (!Node || !Under(Named<UWidget>(TEXT("PathBox"), I))) { continue; }
+		const FEvoResearchNode* Node = Tree ? Tree->FindNode(Choices[I]) : nullptr;
+		if (!Node || !Under(PathRows[I])) { continue; }
 		OutTip.Title = Node->DisplayName;
 		OutTip.Body = Node->Brief;
 		// The minute is known for the game being played only.
@@ -257,7 +267,7 @@ bool UEvoPlanetViewWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip
 		if (Games[Chosen].bNow && Times.IsValidIndex(I)) { OutTip.Note = FText::Format(LOCTEXT("TipMinute", "Minute {0}"), FMath::FloorToInt(Times[I] / 60.f)); }
 		return true;
 	}
-	if (Games[Chosen].bNow && Under(Named<UWidget>(TEXT("Number"), 3)))
+	if (Games[Chosen].bNow && Under(NumberRows[3]->Text))
 	{
 		OutTip.Title = LOCTEXT("TipLastMinute", "The last minute");
 		OutTip.Body = EvoGameTell::LastMinute(this);

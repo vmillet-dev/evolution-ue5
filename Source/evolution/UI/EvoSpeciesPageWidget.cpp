@@ -1,6 +1,7 @@
 // Evolution — page of a species.
 
 #include "UI/EvoSpeciesPageWidget.h"
+#include "UI/Kit/EvoRows.h"
 #include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoFigure.h"
@@ -34,6 +35,16 @@
 
 #define LOCTEXT_NAMESPACE "EvoSpecies"
 
+void UEvoSpeciesPageWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	EvoRows::Collect(WordPart, 3, WeightRows);
+	EvoRows::Collect(WordPart, 3, MealRows);
+	EvoRows::Collect(WordPart, 3, ChangeRows);
+	EvoRows::Collect(FactPart, 7, FactRows);
+	EvoRows::Collect(HeroList, 6, HeroRows);
+}
+
 bool UEvoSpeciesPageWidget::bNumbers = false;
 
 using namespace EvoPageText;
@@ -50,7 +61,7 @@ void UEvoSpeciesPageWidget::NativeConstruct()
 	NameBox->OnTextCommitted.AddUniqueDynamic(this, &ThisClass::HandleNamed);
 	History->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleMoment);
 	GeneButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleGene);
-	for (int32 I = 0; I < MaxHeroes; ++I) { if (UEvoIdButton* One = Named<UEvoIdButton>(TEXT("Hero"), I)) { One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleHero); } }
+	for (int32 I = 0; I < MaxHeroes; ++I) { if (UEvoIdButton* One = HeroRows[I]->Button) { One->OnPicked.AddUniqueDynamic(this, &ThisClass::HandleHero); } }
 	Super::NativeConstruct();
 	StopNaming();
 }
@@ -132,7 +143,7 @@ void UEvoSpeciesPageWidget::Refresh()
 			: FText::Format(Gap > 0 ? (bYear ? LOCTEXT("MoreYear", "{0} more than a year ago") : LOCTEXT("MoreFirst", "{0} more than on their first day")) : (bYear ? LOCTEXT("LessYear", "{0} fewer than a year ago") : LOCTEXT("LessFirst", "{0} fewer than on their first day")), FText::AsNumber(FMath::Abs(Gap)));
 	}
 	SetText(DeltaText, Delta);
-	DeltaText->SetColorAndOpacity(FSlateColor(S->bExtinct || (Now && Now->bDanger) ? Style.Ember : Style.Glacier));
+	EvoKit::SetTone(DeltaText, S->bExtinct || (Now && Now->bDanger) ? EEvoTone::Ember : EEvoTone::Glacier);
 	SetShown(NumbersMark, bNumbers);
 	SetShown(WordPart, !bNumbers);
 	SetShown(NumberPart, bNumbers);
@@ -191,15 +202,12 @@ void UEvoSpeciesPageWidget::ReadWords(const FEvoSpecies& S)
 	SetText(WeightNone, S.bExtinct ? LOCTEXT("WeightGone", "Nothing any more.") : S.SelectionReport.WindowSeconds <= 0.f ? LOCTEXT("WeightSoon", "Known after a first minute of life.") : LOCTEXT("WeightNone", "Nothing weighs on them for now."));
 	for (int32 I = 0; I < MaxWeights; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("Weight"), I), Weights.IsValidIndex(I));
+		SetShown(WeightRows[I], Weights.IsValidIndex(I));
 		if (!Weights.IsValidIndex(I)) { continue; }
 		const FEvoWeight& One = Weights[I];
-		SetText(Named<UTextBlock>(TEXT("WeightName"), I), One.Name);
-		SetText(Named<UTextBlock>(TEXT("WeightLine"), I), One.Line);
-		for (int32 Step = 0; Step < 3; ++Step)
-		{
-			if (UImage* Bar = Named<UImage>(*FString::Printf(TEXT("WeightBar%d_"), I), Step)) { Bar->SetColorAndOpacity(Step >= One.Level ? Style.Track : One.Level == 3 ? Style.Ember : Style.Ivory); }
-		}
+		SetText(WeightRows[I]->NameText, One.Name);
+		SetText(WeightRows[I]->LineText, One.Line);
+		WeightRows[I]->SetLevel(One.Level);
 	}
 
 	// ---- What they eat
@@ -207,12 +215,12 @@ void UEvoSpeciesPageWidget::ReadWords(const FEvoSpecies& S)
 	SetShown(MealNone, Meals.IsEmpty());
 	for (int32 I = 0; I < MaxMeals; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("Meal"), I), Meals.IsValidIndex(I));
+		SetShown(MealRows[I], Meals.IsValidIndex(I));
 		if (!Meals.IsValidIndex(I)) { continue; }
-		SetText(Named<UTextBlock>(TEXT("MealName"), I), Meals[I].Name);
-		SetText(Named<UTextBlock>(TEXT("MealShare"), I), FText::AsPercent(Meals[I].Share));
-		if (UEvoTrack* Gauge = Named<UEvoTrack>(TEXT("MealGauge"), I)) { Gauge->SetValue(Meals[I].Share); }
-		if (UImage* Sign = Named<UImage>(TEXT("MealSign"), I)) { if (UTexture2D* Picture = EvoTell::FindSign(Meals[I].Id); Picture && Sign->GetBrush().GetResourceObject() != Picture) { Sign->SetBrushResourceObject(Picture); } }
+		SetText(MealRows[I]->NameText, Meals[I].Name);
+		SetText(MealRows[I]->ValueText, FText::AsPercent(Meals[I].Share));
+		if (UEvoTrack* Gauge = MealRows[I]->Track) { Gauge->SetValue(Meals[I].Share); }
+		if (UImage* Sign = MealRows[I]->Sign) { if (UTexture2D* Picture = EvoTell::FindSign(Meals[I].Id); Picture && Sign->GetBrush().GetResourceObject() != Picture) { Sign->SetBrushResourceObject(Picture); } }
 	}
 
 	// ---- What changed since the first day of their lineage
@@ -222,21 +230,21 @@ void UEvoSpeciesPageWidget::ReadWords(const FEvoSpecies& S)
 	SetShown(ChangeNone, Changes.IsEmpty());
 	for (int32 I = 0; I < MaxChanges; ++I)
 	{
-		SetShown(Named<UWidget>(TEXT("Change"), I), Changes.IsValidIndex(I));
+		SetShown(ChangeRows[I], Changes.IsValidIndex(I));
 		if (!Changes.IsValidIndex(I)) { continue; }
 		const FEvoAsset& One = Changes[I];
 		// The name tells what they are now ("Fewer legs"): the word, how far they have come.
 		const float Gap = FMath::Abs(One.Now - One.Before);
-		SetText(Named<UTextBlock>(TEXT("ChangeName"), I), One.Name);
-		SetText(Named<UTextBlock>(TEXT("ChangeWord"), I), One.Before <= 0.001f ? LOCTEXT("ChangeNew", "new") : Gap < 0.18f ? LOCTEXT("ChangeLittle", "a little") : Gap < 0.35f ? LOCTEXT("ChangeClear", "clearly") : LOCTEXT("ChangeLot", "a lot"));
-		if (UEvoTrack* Track = Named<UEvoTrack>(TEXT("ChangeTrack"), I)) { Track->SetValue(One.Now); Track->SetBefore(One.Before); }
+		SetText(ChangeRows[I]->NameText, One.Name);
+		SetText(ChangeRows[I]->WordText, One.Before <= 0.001f ? LOCTEXT("ChangeNew", "new") : Gap < 0.18f ? LOCTEXT("ChangeLittle", "a little") : Gap < 0.35f ? LOCTEXT("ChangeClear", "clearly") : LOCTEXT("ChangeLot", "a lot"));
+		if (UEvoTrack* Track = ChangeRows[I]->Track) { Track->SetValue(One.Now); Track->SetBefore(One.Before); }
 	}
 }
 
 void UEvoSpeciesPageWidget::SetFact(int32 Index, const TArray<FText>& Said)
 {
-	SetShown(Named<UWidget>(TEXT("Fact"), Index), !Said.IsEmpty());
-	SetText(Named<UTextBlock>(TEXT("FactText"), Index), Lines(Said));
+	SetShown(FactRows[Index], !Said.IsEmpty());
+	SetText(FactRows[Index]->NoteText, Lines(Said));
 }
 
 /** Everything the old page of the book measured, sorted by what it is about. */
@@ -414,16 +422,16 @@ void UEvoSpeciesPageWidget::ReadNumbers(const FEvoSpecies& S)
 	for (int32 I = 0, Kept = 0; I < MaxHeroes; ++I)
 	{
 		while (S.Specimens.IsValidIndex(Kept) && S.Specimens[Kept].CreatureId == INDEX_NONE) { ++Kept; }
-		SetShown(Named<UWidget>(TEXT("HeroBox"), I), Heroes.IsValidIndex(I));
+		SetShown(HeroRows[I], Heroes.IsValidIndex(I));
 		if (!Heroes.IsValidIndex(I)) { continue; }
 		const FEvoSpecimenRecord& One = S.Specimens[Kept++];
-		if (UEvoIdButton* Button = Named<UEvoIdButton>(TEXT("Hero"), I)) { Button->Id = One.CreatureId; }
-		if (UEvoPortraitDisc* Disc = Named<UEvoPortraitDisc>(TEXT("HeroPortrait"), I)) { UEvoAnimalPageWidget::ShowPortrait(*Disc, *this, One.CreatureId); }
-		SetText(Named<UTextBlock>(TEXT("HeroName"), I), EvoNames::Of(One.CreatureId));
-		SetText(Named<UTextBlock>(TEXT("HeroRole"), I), EvoSpeciesTell::HeroTitle(One.Kind));
-		SetText(Named<UTextBlock>(TEXT("HeroRecord"), I), EvoSpeciesTell::HeroRecord(One));
+		if (UEvoIdButton* Button = HeroRows[I]->Button) { Button->Id = One.CreatureId; }
+		if (UEvoPortraitDisc* Disc = HeroRows[I]->Portrait) { UEvoAnimalPageWidget::ShowPortrait(*Disc, *this, One.CreatureId); }
+		SetText(HeroRows[I]->NameText, EvoNames::Of(One.CreatureId));
+		SetText(HeroRows[I]->LineText, EvoSpeciesTell::HeroTitle(One.Kind));
+		SetText(HeroRows[I]->RecordText, EvoSpeciesTell::HeroRecord(One));
 	}
-	SetShown(Named<UWidget>(TEXT("HeroPart")), !Heroes.IsEmpty());
+	SetShown(HeroPart, !Heroes.IsEmpty());
 }
 
 void UEvoSpeciesPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
@@ -435,14 +443,12 @@ void UEvoSpeciesPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaT
 	const float Room = FMath::Min(GetRoom(Geometry, 900.f, 76.f), 944.f);
 	PlaceFigure(*Figure, Room, 930.f, 912.f, 200.f);
 	const float Left = Room > 700.f ? 76.f : 32.f;
-	for (const TCHAR* Name : { TEXT("LeftColumn"), TEXT("OrderColumn") })
+	for (USizeBox* Column : { LeftColumn.Get(), OrderColumn.Get() })
 	{
-		USizeBox* Column = Named<USizeBox>(Name);
-		if (!Column) { continue; }
 		Column->SetWidthOverride(Room - Left - 12.f);
 		if (auto* Frame = Cast<UCanvasPanelSlot>(Column->Slot)) { Frame->SetPosition(FVector2D(Left, Frame->GetPosition().Y)); }
 	}
-	if (USizeBox* Name = Named<USizeBox>(TEXT("NameFrame"))) { Name->SetMaxDesiredWidth(Room - Left - 12.f - 64.f); }
+	NameFrame->SetMaxDesiredWidth(Room - Left - 12.f - 64.f);
 }
 
 // ------------------------------------------------------------------------------------------------ What the player asks

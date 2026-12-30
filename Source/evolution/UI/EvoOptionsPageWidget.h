@@ -6,10 +6,14 @@
 #include "UI/EvoPageWidget.h"
 #include "EvoOptionsPageWidget.generated.h"
 
-class UButton;
+class UEvoKeyRow;
+class UEvoOptionRow;
 class UEvoPortraitDisc;
+class UEvoTabRow;
 class UEvoTrack;
+class UButton;
 class UImage;
+class UPanelWidget;
 class UTextBlock;
 class UTexture2D;
 
@@ -24,8 +28,7 @@ class EVOLUTION_API UEvoOptionsPageWidget : public UEvoPageWidget
 
 public:
 	enum ETab : int32 { Image, Keys, Game, Reading, NumTabs };
-	/** Keys that can be changed (EvoKeys::GetAll), species shown for their colours. */
-	static constexpr int32 NumKeys = 9;
+	/** Species shown for their colours. */
 	static constexpr int32 NumSwatches = 4;
 
 	virtual bool GoBack() override;
@@ -36,9 +39,8 @@ public:
 	bool Choose(FName Option, int32 Index);
 	/** The choice shown now (INDEX_NONE: no such option). */
 	int32 GetChoice(FName Option) const;
-	/** Options of a tab, by the names of their buttons in the tree. */
-	static TArray<FName> GetOptions(int32 InTab);
-	static int32 GetNumChoices(FName Option);
+	/** Every line of the Widget Blueprint, whatever its tab. */
+	const TArray<TObjectPtr<UEvoOptionRow>>& GetOptions() const { return OptionRows; }
 	/** The same without the page (checks, measures): the choice is applied and written. */
 	static bool Set(const UObject* WorldContext, FName Option, int32 Index);
 
@@ -53,6 +55,7 @@ public:
 	static TArray<FName> GetSigns() { return { TEXT("Screen"), TEXT("Keyboard"), TEXT("Gamepad"), TEXT("Reading") }; }
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
@@ -61,7 +64,7 @@ protected:
 	virtual void OnClosed() override;
 
 	UFUNCTION() void HandleTab(int32 Index) { ShowTab(Index); }
-	UFUNCTION() void HandleChoice(int32 Code);
+	UFUNCTION() void HandleAnswer(FName Option, int32 Index) { Choose(Option, Index); }
 	UFUNCTION() void HandleKey(int32 Index);
 	UFUNCTION() void HandleReset();
 	UFUNCTION() void HandlePalette();
@@ -71,7 +74,6 @@ protected:
 	/** Image: the world at the quality chosen, and how fast it is drawn. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UImage> Preview;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> FramesText;
-	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> QualityNote;
 	/** Keys: the pace of the mouse. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoTrack> TurningTrack;
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UTextBlock> TurningWord;
@@ -87,7 +89,8 @@ protected:
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UButton> ResetButton;
 
 private:
-	void ShowChoice(FName Option, int32 Count, bool bSwitch, int32 Chosen);
+	/** The options of the tab open. */
+	TArray<TObjectPtr<UEvoOptionRow>> GetTabOptions() const;
 	void AskPreview(float Wait);
 	/** Behind the pause the world is a grey photograph: with its colours while this tab is open. */
 	void ShowColours(bool bShown) const;
@@ -104,4 +107,16 @@ private:
 	int32 Frames = 0;
 	double FramesSince = 0.;
 	float FramesNow = 0.f;
+
+	// ---- The rows it writes in (UI/Kit/EvoRows.h)
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> TabPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoTabRow>> TabRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> KeyPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoKeyRow>> KeyRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> PageArea;
+	/** One panel per tab, in their order. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UPanelWidget>> Pages;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoOptionRow>> OptionRows;
+	UPROPERTY(meta = (BindWidget)) TObjectPtr<UPanelWidget> SwatchPart;
+	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPortraitDisc>> Swatches;
 };
