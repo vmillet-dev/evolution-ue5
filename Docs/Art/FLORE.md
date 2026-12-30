@@ -183,12 +183,10 @@ Un seul modèle suffit, Unreal se charge du reste :
 
 ## 6. Vérifier
 
-- `.\Tools\RunGame.ps1 -Script Tools\Scripts\beauty.txt` : vues sans interface, de l'orbite au ras du sol (forêts,
-  prairie, sol de près).
-- `.\Tools\RunGame.ps1 -Script Tools\Scripts\render_check.txt` : coût de l'affichage, à mi-hauteur et au sol, puis
-  terraformage, cartes, et `evo.TestCamera` (une partie affichée doit finir au même état qu'une partie sans
-  affichage).
-- `.\Tools\RunGame.ps1 -Script Tools\Scripts\shore.txt` : le rivage (vagues, remontée sur la plage, embruns) et
-  les plantes à nourriture. `evo.ViewShore <altitude> [n]` place la caméra sur la n-ième côte basse et chaude.
+- **À l'œil.** Lancer une partie, arrêter le temps, puis passer en mode photo (P) : l'interface disparaît. `evo.Camera <altitude> [latitude
+  longitude]` pose la caméra, de l'orbite (2) au ras du sol (0,06), et `evo.Sun` met le soleil derrière elle. Regarder une forêt, une
+  prairie, le sol de près et un rivage (vagues, remontée sur la plage, embruns).
+- **Le coût.** Test `Evolution.Performances.Images` ([mesurer](../PERFORMANCES.md#mesurer)).
+- **La vie.** Test `Evolution.Interface.Monde` : une partie affichée finit au même état qu'une partie sans affichage.
 - `evo.Visuals` : instances par type de flore, éléments du tapis de sol par type (dont `ShoreSpray`) et coût de leurs
   mises à jour.

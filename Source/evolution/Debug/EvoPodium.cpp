@@ -130,8 +130,12 @@ namespace EvoPodiumCommands
 		const UEvoGenomeConfig* Config = Sim ? Sim->GetGenomeConfig() : nullptr;
 		if (!Config) { return; }
 		const TArray<EvoPodium::FBody> Bodies = EvoPodium::MakeBodies(*Config);
-		const int32 Wanted = Args.Num() ? FCString::Atoi(*Args[0]) : 0;
-		if (!Bodies.IsValidIndex(Wanted)) { UE_LOG(LogEvolution, Display, TEXT("evo.Podium: %d bodies (0 to %d)"), Bodies.Num(), Bodies.Num() - 1); return; }
+		const int32 Wanted = Args.Num() ? FCString::Atoi(*Args[0]) : INDEX_NONE;
+		if (!Bodies.IsValidIndex(Wanted))
+		{
+			for (int32 I = 0; I < Bodies.Num(); ++I) { UE_LOG(LogEvolution, Display, TEXT("evo.Podium %d: %s"), I, *Bodies[I].Name); }
+			return;
+		}
 		const FEvoCreature* Model = nullptr;
 		// Where: in the open (default), under a canopy with another canopy next to it (forest), or next to the sea (shore).
 		const FString Place = Args.IsValidIndex(2) ? Args[2] : FString();
@@ -169,7 +173,7 @@ namespace EvoPodiumCommands
 		UE_LOG(LogEvolution, Display, TEXT("evo.Podium %d: %s on creature %d"), Wanted, *Bodies[Wanted].Name, Id);
 	}
 
-	static FAutoConsoleCommandWithWorldAndArgs PodiumCommand(TEXT("evo.Podium"), TEXT("evo.Podium <body> [altitude] [forest|shore]: gives a body of reference to a living adult (in the open, in a forest or on a shore) and follows it (disposable world)"),
+	static FAutoConsoleCommandWithWorldAndArgs PodiumCommand(TEXT("evo.Podium"), TEXT("evo.Podium <body> [altitude] [forest|shore]: gives a body of reference to a living adult (in the open, in a forest or on a shore) and follows it (disposable world). Without a body: their list"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Podium));
 
 	/** Sends the followed animal to another layer (disposable world): up its tree, down, to the next crown, into the sea... */

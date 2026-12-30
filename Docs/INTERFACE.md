@@ -122,18 +122,18 @@ Les images en français sont conservées dans [UI](UI), rangées par famille d�
 
 ## Vérifications
 
-1. Sur une partie jetable, choisir un outil, viser un terrain, ouvrir une page puis cliquer sur un bouton.
-   Aucune modification du relief ne doit traverser le panneau. Vérifier le retour par Échap et la fermeture complète.
-2. Trouver un animal, le suivre et examiner sa famille. Ouvrir la chronique et revenir au lieu de l’événement.
-   Changer de carte, passer en mode photo et vérifier le retour aux commandes.
-3. Contrôler le français et l’anglais, le texte normal et agrandi, les hauteurs 720, 1080 et 1440 et une largeur de 1440.
-   Examiner lisibilité, chevauchements, navigation et zones cliquables en jouant réellement. Comparer les coûts en dehors des autres essais.
-4. Pour une observation sans guidage, relever si le joueur crée une île, annule et lit l’altitude sans aide.
-   Les objectifs de l’essai sur deux rives sont dans la [feuille de route](../ROADMAP.md#ouverts).
+Les tests `Evolution.Interface` jouent ces écrans à la souris, au clavier et à la manette ([lancer](TESTS.md#lancer)).
 
-Les contrôles existants et la procédure de vérification sont dans le [guide des tests](TESTS.md).
-Le mode Disposition et les favoris de l’ancienne interface ne sont plus présents. Les raccourcis à deux chiffres
-donnent accès aux outils. La chronique et la page d’espèce reprennent le journal et l’inspecteur.
+| Suite | Ce qu’elle joue |
+|---|---|
+| `Parcours`, `Pause`, `Menus` | Du menu à la planète et retour, reprise, options, touches, mes planètes, défis, nouvelle planète |
+| `Outils`, `Monde` | Choisir, régler, viser, appliquer, annuler. Aucun clic sur un panneau ne touche la planète. Lieux, troupeaux, annonces |
+| `Animaux`, `Pages`, `Moments` | Trouver, suivre, lire une fiche, le livre, une naissance d’espèce, une fin de défi, une photo |
+| `MiseEnPage` | Tous les écrans en français et en anglais, en 1600 × 900, en 1280 × 720 et dans une fenêtre large, en grand texte et à 90 % : aucun texte coupé, aucune pièce hors de l’écran |
+
+Ce qu’un test ne dit pas, et qu’il faut regarder en jouant : est-ce lisible, est-ce beau, comprend-on quoi faire ? Pour une observation sans
+guidage, relever si le joueur crée une île, annule et lit l’altitude sans aide ([essai sur deux rives](../ROADMAP.md#ouverts)).
+Après une retouche, comparer aux [captures](#captures).
 
 <a id="individu"></a>
 

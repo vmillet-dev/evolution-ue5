@@ -4,6 +4,8 @@ Le module [evolution](../Source/evolution) fait tourner le jeu. Ses dépendances
 [evolution.Build.cs](../Source/evolution/evolution.Build.cs). Le module [evolutionEditor](../Source/evolutionEditor)
 construit le [contenu](CONTENU.md). Les répertoires ci-dessous sont relatifs à `Source/evolution`.
 
+<a id="dossiers"></a>
+
 ## Dossiers et sens des dépendances
 
 Un dossier s’appuie sur ceux placés avant lui dans ce tableau, jamais l’inverse. Seul `Game` inclut des en-têtes de `UI`.
@@ -17,6 +19,8 @@ Un dossier s’appuie sur ceux placés avant lui dans ce tableau, jamais l’inv
 | `Powers`, `Objectives`, `Narrative`, `Save` | Gestes du joueur, buts, récit et mise en mots, parties conservées. |
 | `UI` | Écrans, portraits, style. |
 | `Game` | Cadre d’Unreal qui assemble le reste : instance, modes de jeu, contrôleur, photos. `UI` et `Game` se connaissent mutuellement. |
+| `Debug` | [Commandes de la console](COMMANDES.md). Rien ne l’inclut. Absent de Shipping. |
+| `Tests` | [Tests natifs](TESTS.md) des règles et des parties. Ceux des écrans sont dans `evolutionEditor/Private/Tests`. Absents d’un jeu livré. |
 
 Exceptions limitées aux fichiers `.cpp` : `EvoSettings` charge les assets par défaut, un facteur du milieu lit la simulation
 et les pouvoirs écrivent dans le journal.
@@ -33,7 +37,7 @@ et les pouvoirs écrivent dans le journal.
 | Déplacer un animal | `RelocateCreature`, `SetCreatureLayer`, `StartMove` | Maintenir les effectifs par case et couche. Ne jamais écrire directement dans `Layer`. |
 | Nourrir un animal | `Ecology/EvoFoodResource.h`, `EvaluateFoodAccess` | `GetMeals` mémorise les résultats. Tout nouveau réglage lu par le calcul d’accès doit compter dans `ComputeMealRules`. |
 | Agir sur le milieu | `Environment`, `EvoSimulationClimate.cpp`, `EvoSimulationFields.cpp`, `EvoSimulationLevers.cpp` | Distinguer état du monde, réglage persistant et perception. Un levier neutre doit laisser la trajectoire intacte. |
-| Relater un événement | `EvoSimulationEvents.cpp`, `FEvoLifeRegistry`, `Narrative` | Les observations, statistiques et rapports de sélection ne consomment aucun tirage de la simulation. Les copies d’expérience sont signalées par `SetExperiment`. |
+| Relater un événement | `EvoSimulationEvents.cpp`, `FEvoLifeRegistry`, `Narrative` | Les observations, statistiques et rapports de sélection ne consomment aucun tirage de la simulation. Une simulation hors d’un monde n’annonce rien au joueur. |
 
 **Parallélisme.** Réserver `EvoParallel::Cells` aux calculs sans tirage aléatoire où chaque case ou animal écrit uniquement ses propres valeurs.
 Ne jamais copier `FEvoCreature` ou `FEvoPhenotype` avec `memcpy`. Le génome, les origines et le corps développé contiennent des références.
@@ -78,7 +82,7 @@ et n’envoyer que les changements. Les effets visuels lisent les actions de la 
 - `UEvoPlanetPreview` produit les aperçus. `AEvoMenuGameMode` pilote le décor du menu.
   Un décor ne doit ni progresser, ni écrire des records, ni remplacer une sauvegarde. Séparer les records de défis des parties libres.
 - `UEvoSaveSubsystem::SaveBefore` garde l’état précédent. `StartSwap` et `FinishSwap` encadrent l’échange.
-  Pour vérifier une reprise, voir [les règles d’isolation](TESTS.md).
+- `FEvoProfile` donne leur place à toutes les données gardées. Le joueur n’a pas de nom ; un [test](TESTS.md#creer) reçoit un profil à lui, effacé à la fin.
 
 <a id="musee"></a>
 
@@ -114,7 +118,7 @@ des découvertes ont des durées de vie différentes. Une suppression de planèt
 | Pages | `UEvoPagesWidget` ouvre une page à la fois, la construit à sa première ouverture et garde le chemin du retour. Échap ou `BackButton` revient d’un niveau. `CloseButton` retourne au monde. |
 | Clavier et manette | `UEvoScreenWidget`, base des menus et des pages : première pièce, déplacements bornés à l’écran, retour à la pièce d’où l’on vient. Le reste est la navigation de Slate. La planète se joue à la souris et au clavier ; une flèche donne les touches à la page ouverte. Common UI n’apporterait rien de plus à une seule couche de pages et un seul joueur : le reconsidérer pour une version console. |
 | Saisie | `IMC_Planet` donne les touches du premier jour. `UEvoInputSettings` garde celles que le joueur change (Enhanced Input, `EvolutionKeys.sav`). Dans un texte, `UEvoInputSettings::Word` donne la touche du joueur : ne jamais l’écrire en dur. La vraie pause laisse passer `IA_Cancel`. Espace arrête uniquement la simulation. |
-| Options | `UEvoOptions` est le `UGameUserSettings` du projet. La fenêtre, les images par seconde et la qualité sont celles du moteur, le reste s’y ajoute. Un test ou un script garde les valeurs du premier jour et n’écrit rien. |
+| Options | `UEvoOptions` est le `UGameUserSettings` du projet. La fenêtre, les images par seconde et la qualité sont celles du moteur, le reste s’y ajoute. Un test garde les valeurs du premier jour et n’écrit rien. |
 | Outils | `UEvoToolTrayWidget` lit `Shelf` et `Order`. `UEvoPowerAction::GetSettings` expose les réglages. `DescribeStakes` explique les conséquences. `UEvoAimWidget` projette via `FEvoProjector`. |
 | Animaux et lieux | `UEvoCensusSubsystem` fournit les nombres. `EvoTell` décrit les lieux sans montrer de numéro de case. `EvoTraitWords` traduit chaque nouveau caractère. `EvoNames` ne doit pas consommer le hasard de la simulation. |
 | Portraits et cartes | `UEvoPortraitSubsystem` photographie dans une scène d’aperçu. Renouveler les demandes d’image à chaque actualisation. `FEvoGlobePainter` peint la carte de `UEvoMiniPlanetWidget`. Pour les sommets Slate, utiliser `GenericWhiteBox` et `ToFColor(true)`. |

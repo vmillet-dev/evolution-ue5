@@ -1,101 +1,165 @@
-# Vérifier Evolution dans Unreal Engine 5.9
+# Vérifier Evolution dans Unreal
 
-**Aujourd’hui**, le jeu expose des commandes de développement. Aucun test propre au projet enregistré dans
-l’Automation Test Framework n’a été repéré dans `Source` à la révision `1d7ff28`.
-La [réécriture des tests](AUDIT.md#dernier-chantier) viendra en dernier. Les noms `Evolution.*` ci-dessous sont des exemples de classement.
+Les tests du jeu sont des tests d’Unreal. Ils se trouvent, se lancent et s’expliquent dans l’éditeur, sans script ni terminal.
 
-## Faire un premier contrôle aujourd’hui
+[Lancer](#lancer) · [Que lancer](#choisir) · [Lire un échec](#echec) · [Ajouter un test](#creer) · [Témoins](#format) · [Expériences](#experiences) · [Mesures](#mesures) · [Sans l’éditeur](#ligne)
 
-1. Sur une copie de travail avec un profil jetable, ouvrir `evolution.uproject` dans l’éditeur de développement.
-   Ouvrir `/Game/Maps/L_Planet` puis **Play**. Donner le focus au jeu.
-2. Ouvrir la console avec `Tilde`. Si le clavier diffère, rechercher **Console Keys** dans les réglages du projet.
-   Saisir `evo.` pour voir les suggestions. **Display Help in Auto-Complete** permet de consulter leur aide.
-3. Exécuter uniquement `evo.TestPathStats`. Ce contrôle emploie des exemples statistiques fictifs.
-   `evo.TestPath` lance, lui, des simulations longues.
-4. Filtrer **Output Log** sur `LogEvolution` et retrouver la dernière ligne de cette exécution.
-   Le [code du contrôle](../Source/evolution/Debug/EvoPathBench.cpp#L480-L516) prévoit ce résultat en cas de réussite.
+<a id="lancer"></a>
 
-```text
-evo.TestPathStats: PASSED (7 / 7 verdicts, saturation refused)
-```
+## Lancer
 
-En cas de `FAILED`, lire le premier écart entre résultat obtenu et attendu. Sans verdict final, le contrôle reste **non confirmé**.
-Ce contrôle concerne le calcul statistique. Il ne valide pas l’équilibrage des espèces.
+1. Ouvrir `evolution.uproject`, puis **Tools → Test Automation**. L’onglet **Automation** liste les tests.
+2. Dans le menu des groupes, choisir **Evolution**. Seuls les tests du projet restent.
+3. Cocher une catégorie ou un test, puis **Start Tests**. Un clic sur une ligne donne son résultat.
 
-## Vérifier une modification avant la migration
+`Evolution.Interface` ouvre une vraie fenêtre de jeu et y promène la souris : ne toucher ni la souris ni le clavier pendant ce temps.
 
-- Consulter le [répertoire des commandes internes](COMMANDES.md) pour les arguments, les risques et les exemples.
-  `evo.Stats` observe une partie. `evo.TestUI` peut effectuer une action sans vérifier son résultat.
-  `evo.TestTraits` peut rester silencieux si le monde est vide.
-- Utiliser uniquement les vérifications déjà disponibles. Pour un cas absent, décrire dans la tâche **état initial → action → résultat attendu**.
-  Consigner la preuve manuelle ou la raison pour laquelle la vérification reste ouverte. Ne pas créer de script.
-- Pour chaque exécution, relever la révision, le contexte, la graine et le pas si pertinents, les résultats attendus et les résultats obtenus.
-  Vérifier la fin normale du processus pour un lancement externe. Un seul `PASSED`, une interruption, un délai dépassé, un cas obligatoire ignoré,
-  une divergence ou zéro cas exécuté empêchent de valider la suite. Conserver les preuves utiles avant de relancer.
-- Dans le [scénario des planètes](../Tools/Scripts/planets.txt), vérifier séparément `stops`, `full`, `import`, `damaged`,
-  `turning`, `trash`, `threads` et `told`, puis la fermeture normale. Ne jamais essayer `trash` dans le profil du joueur.
+**Les parties du joueur sont à l’abri.** Un test natif joue avec un profil à lui, effacé à la fin : il ne lit ni n’écrit les planètes, les
+records, les photos, les options ou les touches de la personne qui le lance. Un test de carte n’enregistre rien.
 
-### Protéger les parties
+<a id="choisir"></a>
 
-Le mode `-EvoScript` isole certains fichiers, favorise l’évolution libre et change la sauvegarde à la fermeture.
-Il ne suffit donc pas pour prouver qu’un joueur retrouve sa partie. Pour une vraie fermeture, le dispositif existant
-[PlayCopy](../Tools/PlayCopy.ps1) utilise `-EvoPlay` et un `-UserDir` séparé. Prendre un nom de test neuf.
-Sans `-Keep`, le dossier de test portant ce nom est supprimé. Ne jamais cibler le profil réel.
-Les tests de panne, de suppression, d’options ou d’import nécessitent des copies jetables.
+## Que lancer
 
-### Choisir une référence
+| Catégorie | Ce qu’elle vérifie | Durée |
+|---|---|---|
+| `Evolution.Rapide` | Calculs, mots, chartes, dépendances au moteur | secondes |
+| `Evolution.Genetique` | Hérédité, corps, membres, ce que chaque caractère apporte et coûte | secondes |
+| `Evolution.Environnement` | Champs, chaleur, effets du milieu | secondes |
+| `Evolution.Creatures` | Gestes, poses, démarches | secondes |
+| `Evolution.Simulation` | Milieux, mémoire du monde, membres libres | 20 s |
+| `Evolution.Sauvegardes` | Reprise à l’identique, anciennes versions, planètes gardées, disque plein ou fichier abîmé | 20 s |
+| `Evolution.Gameplay` | Outils, prodiges, objectifs, recherche, annonces, défis, fins de partie | 35 s |
+| `Evolution.Regression` | Corps comparés aux [témoins](#format), défis laissés sans joueur | 10 s |
+| `Evolution.Interface` | Écrans joués à la souris et au clavier : menus, pages, outils, options, reprise | 7 min |
+| `Project.Functional Tests` | Tests en Blueprint, dans une carte de `Content/Tests` | secondes |
 
-| Modification | Contrôle à conserver |
+| Après avoir touché à… | Lancer au moins |
 |---|---|
-| Simulation | Rejouer les mêmes graines au même pas. Comparer aux [bancs V20](../Tools/Fixtures/Witness/V20/LISEZMOI.md). Vérifier chaque rejeu et chaque colonne utile. |
-| Corps et articulations | Comparer les poses et les corps fixes aux [témoins 7E2](../Tools/Fixtures/Witness/7E2). |
-| Format de sauvegarde | Préserver un témoin avant le changement. Pour chaque [témoin de V2 à V18](../Tools/Fixtures/Saves), ouvrir une copie, avancer, écrire en V19 et relire. Vérifier aussi les dispositions inversées. Signaler les étapes que le scénario actuel ne couvre pas. |
-| HUD | Vérifier les interactions, le grand texte, les formats étroit et haut, le français et l’anglais. Voir les [parcours](INTERFACE.md#verification). |
-| Performances | Mesurer séparément des autres essais avec Unreal Insights. Conserver les conditions de [mesure](PERFORMANCES.md). |
+| Une règle, un gène, un réglage de la simulation | `Rapide`, `Genetique`, `Environnement`, `Simulation`, puis `Regression` |
+| Un outil, un prodige, un objectif, la recherche | `Gameplay` et `Interface.Outils` |
+| Une donnée enregistrée | `Sauvegardes` et `Regression` |
+| Un écran | `Interface` |
+| Le corps, la pose, l’animation | `Genetique`, `Creatures`, `Regression.Corps` |
+| Avant de livrer | Le groupe **Evolution** entier, puis les tests longs |
+
+Les tests longs n’apparaissent que si le menu des filtres est sur **All Tests** ou **Stress Tests** : les 30 parties témoins
+(`Evolution.Regression.Parties`, 2 min), l’écologie et les barrières (`Evolution.Simulation`, 40 s), les [expériences](#experiences).
+
+<a id="echec"></a>
+
+## Lire un échec
+
+Chaque message dit ce qui était attendu et ce qui a été obtenu : le champ d’une sauvegarde, la graine et la colonne d’un témoin, le
+bouton couvert et la pièce qui le couvre. Le nom du test dit la règle : la lire avant de lire le code.
+
+- **La règle est juste, le jeu a tort.** Corriger le jeu.
+- **La règle a changé.** Changer le test dans le même commit que le jeu, et dire pourquoi. Ne jamais adoucir une règle du vivant ni une
+  tolérance pour faire passer un test.
+- **Le test passe seul, pas avec les autres.** Il dépend d’un état laissé par un autre, ou d’un délai. Corriger le test.
+
+Un délai dépassé, une erreur du moteur pendant le test ou une fermeture du programme sont des échecs. En ligne de commande, l’absence de
+rapport en est un aussi, quel que soit le code de sortie.
+
+<a id="creer"></a>
+
+## Ajouter un test
+
+Choisir la forme la plus simple qui montre la règle.
+
+| Ce qu’il faut vérifier | Forme | Exemple |
+|---|---|---|
+| Un calcul, une règle, une reprise | Automation Spec : `Describe` donne la situation, `It` la règle | [EvoHeredityTests](../Source/evolution/Tests/EvoHeredityTests.cpp), [EvoResumeTests](../Source/evolution/Tests/EvoResumeTests.cpp) |
+| Le même contrôle sur une liste de cas | Test complexe, un cas par ligne | [EvoWitnessTests](../Source/evolution/Tests/EvoWitnessTests.cpp) |
+| Un geste du joueur à l’écran | Spec avec `FEvoScreen` | [EvoScreenToolTests](../Source/evolutionEditor/Private/Tests/EvoScreenToolTests.cpp) |
+| Ce que le jeu offre aux Blueprints | Test fonctionnel dans une carte de `Content/Tests` | `BP_Test_BlueprintPower` |
+
+- **Une partie sans écran.** `FEvoTestProfile` donne le profil, `FEvoTestGame` la partie : ouvrir une planète, avancer d’une image, jouer
+  des minutes, quitter, reprendre. [EvoTestGame.h](../Source/evolution/Tests/EvoTestGame.h) décrit chaque geste.
+- **Une partie à l’écran.** [`FEvoScreen`](../Source/evolutionEditor/Private/Tests/EvoScreen.h) joue dans l’éditeur avec l’Automation
+  Driver d’Epic. Un écran se nomme comme dans le Designer : `WBP_PauseMenu/OptionsButton`. Attendre un état avec `Expect`, jamais une durée.
+- **Une carte.** Dupliquer `L_Test_BlueprintPower` et son test. `BP_TestGameMode` ouvre une vraie partie et n’enregistre rien. L’étiquette
+  de l’acteur dans la carte devient le nom du test. `Content/Tests` n’est jamais livré.
+- Écrire le nom et les messages en français, comme une règle du jeu : « Une météorite payée tombe une seule fois après une reprise ».
+- Prouver que le test sert : fausser la règle dans le jeu, voir l’échec et son message, rétablir.
+- `It` sans aucune vérification compte pour un succès. Une donnée absente doit donc échouer, avec `TestNotNull` ou `AddError`.
+- Un cas qui prend plus de quelques secondes porte `EvoTest::Long`.
+
+**Ne pas recréer d’outil de test maison.** Pas de scénario en texte, de lanceur, de commande qui rend un verdict ni d’analyse de journal :
+le moteur trouve, exécute et rapporte. Une exception se justifie d’abord dans la [feuille de route](../ROADMAP.md#decisions).
+
+Les parcours à l’écran passent par l’Automation Driver plutôt que par des tests fonctionnels : ils traversent plusieurs cartes, quittent
+et reprennent, et doivent éprouver la vraie souris, le vrai clavier et le profil d’un joueur. La comparaison de captures n’est pas
+utilisée : la planète vit, et ses images changent avec la carte graphique. Gauntlet n’apporterait rien tant qu’un seul poste vérifie le jeu.
+
+<a id="format"></a>
+
+## Témoins
+
+`Tools/Fixtures` garde ce que d’anciennes versions ont écrit. Ces fichiers ne se modifient jamais.
+
+| Dossier | Contenu | Test |
+|---|---|---|
+| [Saves](../Tools/Fixtures/Saves) | Une sauvegarde par format, de V2 à V19 | `Evolution.Sauvegardes.AnciennesVersions`, `.Importation` |
+| [Witness](../Tools/Fixtures/Witness/LISEZMOI.md) | Parties et corps de référence, chiffre par chiffre | `Evolution.Regression` |
+
+**Avant de changer le format des sauvegardes** : jouer une partie représentative, l’écrire avec `evo.ExportSave Tools/Fixtures/Saves/EvoV<N>.sav`,
+puis seulement changer le format et `FEvoSimulationSnapshot::CurrentVersion`. Le test des anciennes versions réclame le fichier de chaque version.
+
+**Après un changement voulu d’une règle du vivant**, les parties diffèrent des témoins. Vérifier d’abord que rien d’autre n’a changé, puis
+suivre [la notice des témoins](../Tools/Fixtures/Witness/LISEZMOI.md) pour en écrire de nouveaux dans un dossier à part.
 
 <a id="experiences"></a>
 
-## Comparer des simulations
+## Expériences sur le vivant
 
-- **Rejeu.** Comparer à révision, données, commandes et pas identiques. Les séries V20 comptent dix graines chacune,
-  sur 10 minutes sans prédateurs, 12 minutes avec introduction possible à la troisième et 30 minutes à partir de la cinquième.
-  Contrôler chaque valeur `deterministic` et chaque empreinte. Examiner séparément le coût, la biologie, les champs et le récit.
-- **Reprise.** Rejouer deux fois depuis le même état, puis comparer avec une partie ininterrompue. Inclure une action en cours,
-  une durée restante, le flux aléatoire, les récompenses et les états des champs. Une empreinte identique ne couvre pas
-  nécessairement toutes les données du [constat 18](AUDIT.md#c18).
-- **Sélection.** Pour chaque étape du catalogue `DA_PathCatalog`, comparer deux populations isolées qui diffèrent
-  uniquement par le caractère étudié. Fixer la prédiction, le milieu cible et le témoin avant l’essai. Restaurer les mêmes
-  conditions de départ et les mêmes graines avant chaque variante. Séparer les graines de référence et de confirmation.
-- **Interprétation.** `W` est le nombre de survivants de la lignée divisé par le nombre de fondateurs.
-  Calculer `s = moyenne(W_B) / moyenne(W_A) − 1`. Rééchantillonner des graines entières pour l’intervalle à 95 %.
-  Distinguer un avantage établi en cible, une neutralité dans ±2 % au témoin, un effet incertain ou défavorable.
-  Si tous les A meurent, le résultat est indéterminé. Un plafond atteint invalide la comparaison.
-  Les résultats détaillés du banc existant se trouvent dans `Saved/Paths`.
-- **Émergence.** Prévoir dix graines de référence et dix réservées, sur 150 minutes simulées chacune.
-  Une innovation doit apparaître naturellement sans favoriser ses mutations. Pour les extinctions, comparer aussi deux
-  séries de trente graines, départs 1000 et 3000, sur 30 minutes avec prédateurs à la cinquième.
-- **Corps.** Vérifier 1 000 génomes extrêmes, puis douze corps sur les mêmes trajectoires et à plusieurs fréquences
-  d’affichage. Contrôler les ancrages, symétries, valeurs finies, appuis et changements de couche.
-  Au 95ᵉ percentile, viser au plus 3 % de glissement et 2 % de pénétration. Vérifier aussi en mouvement les transitions.
-  Les commandes existantes `evo.GalleryExtremes`, `evo.TestBodyGraph` et `evo.TestGaits` sont dans le [répertoire](COMMANDES.md).
+Une expérience observe, un test vérifie. `Evolution.Experiences` joue des dizaines de parties pour répondre à une question d’équilibrage :
+un caractère donne-t-il un avantage, un défi se perd-il sans joueur ? Elle échoue seulement si l’essai n’a pas pu avoir lieu, et écrit ses
+chiffres dans le résultat du test et dans `Saved/Automation/Telemetry`.
 
-## Lancer la future suite depuis l’éditeur
+| Expérience | Question |
+|---|---|
+| `Voies` | Chaque étape de `DA_PathCatalog` donne-t-elle l’avantage annoncé dans son milieu, et aucun dans le témoin ? |
+| `Avantage`, `Naissances` | Un gène décalé change-t-il la descendance ? Quels petits ne naissent jamais ? |
+| `Defis` | Un défi se perd-il sans joueur et se gagne-t-il avec un joueur simple, sur 24 planètes ? |
+| `Diversite`, `Mondes`, `Recherche` | Que deviennent les espèces avec ou sans chasseurs, selon la planète, selon les pistes choisies ? |
 
-Après enregistrement et compilation des tests, activer **Functional Testing Editor** pour les essais fonctionnels si nécessaire.
-Redémarrer si l’éditeur le demande.
+- Comparer à graine, durée, données et réglages égaux. Changer un seul paramètre à la fois, et fixer la prédiction avant l’essai.
+- Garder des graines de confirmation que l’on n’a pas regardées pendant le réglage. Rapporter la médiane, les extrêmes et les
+  extinctions, jamais la seule moyenne.
+- `W` est le nombre de survivants d’une lignée divisé par ses fondateurs, `s = moyenne(W_B) / moyenne(W_A) − 1`. L’intervalle à 95 %
+  rééchantillonne des graines entières. Neutre : dans ±2 % au témoin. Si tous les A meurent, l’essai est indéterminé.
+- Une innovation doit apparaître sans favoriser ses mutations. Compter dix graines de référence et dix réservées, sur 150 minutes simulées.
 
-1. Ouvrir **Tools → Test Automation** puis **Automation** dans **Session Frontend**. Sélectionner la bonne instance dans **My Sessions**.
-2. Filtrer sur `Evolution`. Cocher la branche voulue, par exemple `Evolution.Rapide`, et vérifier la liste des cas attendus.
-   Un test de carte peut être classé sous le nom de sa carte. Si un cas manque, vérifier le module, la carte, les plugins et les filtres.
-3. Cliquer sur **Start Tests**. Ouvrir **Results** sur chaque échec. Conserver le nom du cas, l’attendu, la valeur obtenue et le rapport.
-   Pour une exécution sans interface, Unreal permet d’exporter le rapport avec `-ReportExportPath`.
+<a id="mesures"></a>
 
-### Documenter le comportement dans le test
+## Mesures
 
-Par exemple, `Evolution.Sauvegardes.Meteorite.UnSeulImpactApresReprise` indique la règle à vérifier.
-Le contexte précise que la météorite est déjà payée lorsque le joueur quitte. À la reprise, vérifier le nombre d’impacts et le solde d’énergie.
-Utiliser `Describe` et `It` pour une Spec ou décrire la scène dans le test fonctionnel. Rendre l’attente lisible dans l’assertion.
-Pour un diagnostic conservé, renseigner l’aide à l’enregistrement de la commande, avec usage, prérequis, effets, arguments, exemple et sortie.
+`Evolution.Performances` chronomètre le pas de simulation, une naissance, l’ouverture d’une planète et des pages. Il ne juge pas : comparer
+deux versions sur la même machine, sans autre programme, en suivant [le guide des performances](PERFORMANCES.md#mesurer).
 
-[Exécuter les tests dans Unreal](https://dev.epicgames.com/documentation/en-us/unreal-engine/run-automation-tests-in-unreal-engine) ·
-[Automation Spec](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-spec-in-unreal-engine)
+Les chiffres partent dans `Saved/Automation/Telemetry/<nom>.csv`. Le moteur y écrit de l’ASCII séparé par des virgules : ni accent ni
+virgule dans les noms des mesures.
+
+<a id="ligne"></a>
+
+## Sans l’éditeur
+
+Pour une machine d’intégration, la même suite et le même rapport, sans fenêtre :
+
+```powershell
+& "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\evolution.uproject" -ExecCmds="Automation RunTests Group:Evolution;Quit" -ReportExportPath="$PWD\Saved\Automation\Rapport" -TestExit="Automation Test Queue Empty" -unattended -nullrhi -nosplash
+```
+
+`Saved/Automation/Rapport/index.html` se lit dans un navigateur. Avec `-nullrhi`, les tests à l’écran sont laissés de côté : retirer cette
+option pour les jouer. Pour les tests longs, écrire `Automation SetFilter All;RunTests Evolution.Regression;Quit`.
+
+`Evolution.Performances.Images` mesure le jeu, pas l’éditeur :
+
+```powershell
+& "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe" "$PWD\evolution.uproject" -game -windowed -ResX=1600 -ResY=900 -ExecCmds="Automation RunTests Evolution.Performances.Images;Quit" -ReportExportPath="$PWD\Saved\Automation\Rapport" -TestExit="Automation Test Queue Empty"
+```
+
+Documentation d’Epic : [exécuter des tests](https://dev.epicgames.com/documentation/en-us/unreal-engine/run-automation-tests-in-unreal-engine) ·
+[Automation Spec](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-spec-in-unreal-engine) ·
+[tests fonctionnels](https://dev.epicgames.com/documentation/en-us/unreal-engine/functional-testing-in-unreal-engine)

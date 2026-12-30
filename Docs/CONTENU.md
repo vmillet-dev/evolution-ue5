@@ -17,6 +17,7 @@ dupliqué dans le Content Browser. Les `.uasset` et `.umap` passent par Git LFS.
 | Style, pictogrammes, cartes du monde | `Content/UI/DA_UIStyle` et `DA_Lenses`. |
 | Matériaux, effets | `Content/Materials`, `Content/Effects`. |
 | Réglages du projet | **Project Settings > Game > Evolution** nomme les assets que le jeu charge au départ. |
+| Tests en Blueprint | `Content/Tests` ([ajouter un test](TESTS.md#creer)). Ni livré ni traduit. |
 
 Un défaut écrit en C++ change tous les assets qui ne le surchargent pas. Pour une valeur qui doit rester celle
 d’un asset, la régler dans l’asset.

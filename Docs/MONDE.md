@@ -44,14 +44,24 @@ au pas approprié, sans avancer le temps, émettre, diffuser ou tirer un nombre 
 ## Régulation thermique et survie
 
 `Thermoregulation` alimente le trait `Regulation`. La valeur de référence des fondateurs est 0,5.
-`EvaluateThermal` calcule l’activité et l’entretien avant la première décision du pas.
+`EvaluateThermal` calcule l’activité et l’entretien avant la première décision du pas, `EvaluateThermalAt` la même chose pour une température donnée.
 Les valeurs transitoires `Activity` et `ThermalUpkeep` sont recalculées au chargement.
 Les réglages se trouvent dans `DA_SimulationConfig > Thermoregulation`.
 
-Une forte régulation maintient l’activité dans le froid et augmente l’entretien.
-Une faible régulation peut économiser l’énergie quand la nourriture manque. Le gain énergétique mesuré dans le froid
-n’a pas donné de gain de survie confirmé. Une source chaude modifie le ressenti. Les dégâts liés à l’air
-doivent être vérifiés séparément avant de présenter cette source comme un refuge. Voir [le constat 28](AUDIT.md#c28).
+Une forte régulation maintient l’activité dans le froid et augmente l’entretien. Une faible régulation économise l’énergie
+quand la nourriture manque. Une source de chaleur réchauffe le corps entier dès la pose, activité, entretien et santé : c’est un refuge.
+
+Pour un animal sans abri, 6 °C sous son confort, avec les réglages du projet au 30 décembre 2026 :
+
+| Régulation | Activité | Entretien ajouté au métabolisme de base | Blessure du froid |
+|---:|---:|---:|---:|
+| 0,10 | 73 % | −24 % | × 1,32 |
+| 0,60 | 88 % | +6 % | × 0,92 |
+| 0,90 | 97 % | +24 % | × 0,68 |
+
+Passer de 0,60 à 0,90 achète 9 points d’activité contre 18 % du métabolisme de base. Il faut donc manger plus du double de ce
+métabolisme pour y gagner, avant de compter la santé. Les essais y trouvent un désavantage de survie, même au froid avec un chasseur.
+Ce compromis reste [à trancher](../ROADMAP.md#travail).
 
 Pour trancher, comparer un milieu froid riche et un milieu doux pauvre avec et sans prédateur.
 Relever activité, dépense, stress, dégâts et descendance. Distinguer les corps nus des fondateurs déjà isolés.

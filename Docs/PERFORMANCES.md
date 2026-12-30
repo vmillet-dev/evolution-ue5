@@ -1,78 +1,92 @@
-# Performances : état avant et après (22/12/2026)
+# Tenir 144 images par seconde
 
-Objectif : 2 000 individus à 144 images par seconde (6,94 ms par image), sans perdre de fonction ni de facteur évolutif.
-Ces mesures ont été faites le 22 décembre 2026. Pour choisir les références actuelles, voir le [guide des tests](TESTS.md).
-Le [calcul sur un autre fil](#parallele) est une piste reportée.
+[État](#etat) · [Mesurer](#mesurer) · [Où va le temps](#couts) · [Décisions](#decisions) · [Complexité](#complexite) · [Écarts au moteur](#moteur) · [Autre fil](#parallele)
 
-## Résultat
+**Objectif.** 2 000 animaux à 144 images par seconde (6,94 ms par image), sans perdre de fonction ni de facteur évolutif.
+Il est tenu en moyenne dans toutes les vues et à toutes les vitesses. La vitesse ×100 n’est pas atteinte : la planète avance alors
+à environ ×65. Lever cette limite demande le [calcul sur un autre fil](#parallele), reporté.
 
-**L'objectif est tenu en moyenne dans toutes les vues mesurées et à toutes les vitesses. La vitesse ×100, elle, n'est pas atteinte :
-le jeu avance alors à ×41–×50 réels** (×33 en orbite et ×10 au sol avant). La case de la roadmap reste donc ouverte.
+<a id="etat"></a>
 
-Même monde avant et après : graine 8919 sur sol fertile, minute 15, 1 997 animaux, 1600 × 900, Ryzen 7 9800X3D et RTX 5070 Ti.
+## État au 30 décembre 2026
 
-| Vue | Vitesse demandée | Avant (`ae9083f`) | Après | Vitesse réelle avant → après |
+Graine 8919 sur sol fertile, quinzième minute, 2 000 animaux, 1600 × 900, Ryzen 7 9800X3D et RTX 5070 Ti, jeu lancé depuis
+l’éditeur (`-game`). Les deux colonnes viennent de la même séance, à deux passages chacune.
+
+| Vue | Vitesse | Avant l’assainissement (`39404c8`) | Après | Vitesse réelle |
 |---|---|---|---|---|
-| Mi-hauteur | ×1 | 7,16 ms, 140 images/s | 3,77 ms, **265 images/s** | ×1 |
-| Sol | ×1 | 52,4 ms, 19 images/s | 3,51 ms, **285 images/s** | ×1 |
-| Orbite | ×100 | 25,7 ms, 39 images/s | 6,27 ms, **159 images/s** | ×33 → ×41 |
-| Mi-hauteur | ×100 | 25,6 ms, 39 images/s | 6,29 ms, **159 images/s** | ×34 → ×46 |
-| Sol | ×100 | 84,0 ms, 12 images/s | 6,22 ms, **161 images/s** | ×10 → ×50 |
+| Orbite | ×1 | 4,28 ms, 234 images/s | 3,94 ms, **254 images/s** | ×1 |
+| Mi-hauteur | ×1 | 4,00 ms, 250 images/s | 3,58 ms, **280 images/s** | ×1 |
+| Sol | ×1 | 3,66 ms, 273 images/s | 3,73 ms, **268 images/s** | ×1 |
+| Orbite | ×100 | 6,32 ms | 6,48 ms, **154 images/s** | ×48 → ×62 |
+| Mi-hauteur | ×100 | 6,29 ms | 6,56 ms, **152 images/s** | ×50 → ×67 |
+| Sol | ×100 | 6,46 ms | 6,59 ms, **152 images/s** | ×60 → ×68 |
 
-- Orbite à ×1 : 234 images/s après. La mesure d'avant manque dans ce monde ; dans l'autre monde d'essai elle était de 103 images/s.
-- ×10, mesuré après seulement : 228 / 257 / 278 images/s (orbite, mi-hauteur, sol), vitesse demandée atteinte.
-- 2560 × 1440, après : 197 / 225 / 229 images/s à ×1, 159 à 160 à ×100.
-- **Ce sont des moyennes.** Images plus lentes que 6,94 ms : environ 2 % à ×1 et 15 % à ×100, contre 100 % avant à ×100. Les pics
-  de 10 à 15 ms relevés ce jour-là sont corrigés depuis : voir *Images isolées*.
+Un écart de 2 % entre deux passages est du bruit. À ×100, l’image vise 144 images/s et tout le temps gagné va à la simulation.
+Avant le travail de décembre (`ae9083f`), le sol tournait à 19 images/s à ×1 et 12 à ×100.
 
-Coût d'un pas de simulation à 1 997 animaux :
+| Mesure à 2 000 animaux | Valeur |
+|---|---|
+| Un pas de simulation | 0,63 ms en moyenne, 95 % sous 0,95 ms |
+| dont animaux · champs · nourritures · climat · statistiques | 0,39 · 0,12 · 0,03 · 0,03 · 0,03 ms |
+| Une naissance, du génome au corps | 1,2 µs |
+| Ouvrir une planète, sans son décor | 5 ms |
+| Garder un moment | 0,5 ms prises au jeu, sur le disque en 0,5 s, 1,5 Mo |
+| Un animal en mémoire | 1 464 octets |
+| Première ouverture d’une page | recherche 27 ms, animal 9, comparaison 8, arbre 7, espèce 5, les autres sous 1,2 ; ensuite 1,7 au plus |
 
-| Système | Avant | Après |
-|---|---|---|
-| Créatures (décisions, repas, déplacements, naissances) | 0,751 ms | 0,446 ms |
-| Plantes et nourritures | 0,135 | 0,049 |
-| Champs (lumière, vent, météo, odeurs, chaleur) | 0,133 | 0,125 |
-| Climat | 0,032 | 0,030 |
-| Statistiques, spéciation, arbres | 0,039 | 0,037 |
-| **Pas complet** | **1,090 ms** | **0,687 ms (−37 %)** |
+<a id="mesurer"></a>
 
-## Où était le goulot au-delà de 2 000 individus
+## Mesurer
 
-Ce n'était pas d'abord la simulation, mais l'affichage. À ×1, un pas ne coûte que 0,1 ms par image en moyenne.
+1. Fermer les autres programmes et l’éditeur. Mesurer l’ancienne version puis la nouvelle dans la même séance, deux fois chacune :
+   la même machine varie de 20 % d’un jour à l’autre.
+2. Lancer les tests `Evolution.Performances` ([comment](TESTS.md#lancer)). `Pas`, `Naissance`, `Planete` et `Pages` se jouent dans l’éditeur, `Images` dans
+   le jeu ([commande](TESTS.md#ligne)). Ils posent eux-mêmes la graine, les animaux, les caméras et la vitesse. Les chiffres s’ajoutent à
+   `Saved/Automation/Telemetry/Performances.csv`.
+3. Pour savoir d’où vient un écart, ouvrir une trace dans **Unreal Insights** : lancer le jeu avec `-trace=cpu,gpu,frame,bookmark` et filtrer les
+   minuteurs sur `Evo_`. Chaque système y a son nom, le pas (`Evo_StepTotal`, `Evo_StepCreatures`), l’affichage (`Evo_DrawCreatures`,
+   `Evo_ColourTerrain`, `Evo_HUD`) et les sauvegardes (`Evo_WriteMoment`). Le canal `stacksampling` dit quelle fonction coûte dans un système.
+4. Regarder la moyenne, la valeur sous laquelle passent 95 % des images et les pires. Une moyenne juste cache un à-coup.
+5. Vérifier ensuite que la vie n’a pas changé : `Evolution.Regression` ([témoins](TESTS.md#format)).
 
-1. **Près du sol : la carte graphique.** Chaque plante et chaque morceau de créature entrait dans l'éclairage indirect (Lumen) et ses
-   champs de distance, jusqu'à 88 ms par image.
-2. **De loin : le fil principal et celui du rendu.** Les créatures étaient posées, assemblées et envoyées une par une (4,7 à 10 ms),
-   la flore mise à jour d'un bloc, les limites des maillages recalculées à chaque image.
-3. **À ×100 : la simulation**, qui prenait ses 9 ms à chaque image, quoi que l'affichage laisse.
+Ces mesures passent par l’éditeur, qui ajoute ses contrôles et, de loin en loin, une image de 17 ms : le ramasse-miettes, dont 7 ms de Python absentes
+d’un jeu livré. Comparer deux versions reste juste. Pour un chiffre absolu, mesurer un paquet Development.
 
-## Ce qui a été corrigé
+<a id="couts"></a>
 
-| Commit | Correction | Effet principal |
-|---|---|---|
-| Perf 1 `b5d1296` | Maillages instanciés hors de l'éclairage indirect (`UEvoInstancedMeshComponent`, réglable) | Sol à ×1 : 35,2 → 5,7 ms (autre monde d'essai) |
-| Perf 2 `8962d6f` | Créatures posées et assemblées en parallèle ; seules les instances utiles sont envoyées | Orbite à ×1 : 10,1 → 4,9 ms |
-| Perf 3 `e50fd90` | Flore étalée sur plusieurs images, limites fixes, blocs identiques non renvoyés | Moins d'à-coups : 95 % des images sous 5,4 ms à ×1 |
-| Perf 4 `c6cddf1` | Plantes, nourritures, odeurs, environnement et chaleur en parallèle ; repas gardés par corps ; un animal passe de 3 360 à 1 464 octets dans le tableau | Pas : 1,09 → 0,73 ms |
-| Perf 5 `1537a93` | Lectures répétées de pointeurs d'objets supprimées | Pas : 0,73 → 0,69 ms |
-| Perf 6 `73984ce` | Les pas prennent le temps que l'image laisse libre, pour viser 144 images/s | ×100 : fluide au lieu de saccadé |
+## Où va le temps
 
-## Rien n'a changé dans l'évolution : vérifications
+À ×1, un pas ne coûte que 0,1 ms par image : l’affichage fait presque tout. À ×100, il faudrait 1 000 pas par seconde, soit 7 par image.
+L’affichage occupe environ 3,5 ms du fil principal et le reste laisse cinq pas. Le coût du pas est réparti sur des dizaines de petites
+fonctions : aucune correction isolée ne le divisera encore par deux.
 
-- Témoin : 30 graines et 30 rejeux **identiques** à la référence 7E2, somme de contrôle comprise.
-- 139 corps fixes et leurs articulations : identiques à 7E2, octet pour octet.
-- Une partie affichée avec la caméra en mouvement finit sur la même somme de contrôle que sans affichage.
-- Autotests réussis : actions, champs, effets des champs, mains, marches, graphe du corps, compromis, édition, chronique, famille,
-  recherche, départs. Les anciennes sauvegardes se chargent.
-- Captures avant / après : seuls le vent, le pollen et l'éclairage indirect des instances diffèrent.
-- Non relancés : l'expérience complète de la voie des pattes (`body_graph.txt`, prévue pour une heure ; son autotest passe) et les
-  captures des écrans du livre et de la lignée, que je n'ai pas modifiés.
+Ce qui a compté, et qu’il ne faut pas défaire sans mesurer :
+
+- **Les objets instanciés restent hors de l’éclairage par rebond** (`UEvoInstancedMeshComponent`). Chaque plante et chaque morceau d’animal
+  y entrait, jusqu’à 88 ms par image près du sol.
+- **Les animaux sont posés et assemblés en parallèle**, et seules les instances utiles partent à la carte graphique.
+- **La flore et les couleurs du terrain partent en plusieurs images.** Le terrain renvoyait d’un bloc tous ses sommets toutes les 0,35 s, soit
+  deux images de 10 à 15 ms de suite. Ses 20 morceaux partent maintenant sur 0,2 s (`ColorRefreshSpread`), et seulement s’ils ont changé.
+  Un geste du joueur et un changement de carte s’affichent toujours d’un coup.
+- **Les repas d’un corps sont gardés** (`GetMeals`), et un animal tient dans 1 464 octets : tous passent par les caches du processeur à chaque pas.
+- **Les pages naissent à leur première ouverture.** Le HUD fait 1 074 pièces en 19 à 35 ms, au lieu de 4 929 en 62 à 66 ms.
+
+<a id="decisions"></a>
+
+## Décisions du propriétaire (22 décembre 2026)
+
+1. **Fluidité avant vitesse** à ×10 et ×100. Le jeu vise 144 images/s et donne le reste à la simulation (`TargetFrameRate` dans
+   `DA_SimulationConfig > Time`, 0 pour l’ancien choix).
+2. **Pas d’éclairage par rebond** pour les plantes et les animaux. `evo.IndirectLighting 15` montre l’ancien rendu.
+3. **Interface redessinée à chaque image.** L’option d’Unreal qui ne redessine que les changements (0,65 ms de moins) reste éteinte.
+4. **Simulation à côté de l’affichage** : [reportée](#parallele).
+
+<a id="complexite"></a>
 
 ## Complexité du code
 
-Le tableau suivant vient de la lecture du code et des mesures du 22 décembre 2026.
-
-N animaux (2 000), C cellules (2 562), S espèces, F nourritures, G gènes, A animaux dans la cellule et ses voisines, V cellules en vue.
+Au 22 décembre 2026. N animaux (2 000), C cellules (2 562), S espèces, F nourritures, G gènes, A animaux dans la cellule et ses voisines, V cellules en vue.
 
 | Classe et méthode | Complexité | Fréquence | Remarque |
 |---|---|---|---|
@@ -81,8 +95,8 @@ N animaux (2 000), C cellules (2 562), S espèces, F nourritures, G gènes, A an
 | `ChooseDestination` | O(V · (F + A)) | par animal qui décide (~37 par pas) | 1,7 µs l'appel |
 | `TryHunt`, `FindMate` | O(A), × G pour la parenté | par chasse, par essai de naissance | Devient O(N²) si tous se massent |
 | `TryReproduce` | O(G) + `FindMate` | ~415 par pas | S'arrête tout de suite au plafond de population |
-| `PrepareCreatures` (nouveau) | O(N · facteurs) | chaque pas | En parallèle |
-| `RemoveDeadCreatures` | O(N) | seulement s'il y a un mort | Déplaçait 6,7 Mo, 2,9 Mo maintenant |
+| `PrepareCreatures` | O(N · facteurs) | chaque pas | En parallèle |
+| `RemoveDeadCreatures` | O(N) | seulement s'il y a un mort | Déplace 2,9 Mo |
 | `UpdatePlants`, `UpdateFoods` | O(C), O(C · F) | tous les 2 pas | En parallèle |
 | `UpdateClimate`, `UpdateTrees` | O(C) | tous les 3 et 10 pas | |
 | Champs : jour, vent, météo, sol, bruit | O(C) | cadence de chaque champ | Météo × fronts, sol × matières |
@@ -93,57 +107,12 @@ N animaux (2 000), C cellules (2 562), S espèces, F nourritures, G gènes, A an
 | `UpdateSpeciation` | O(C + Nₛ · G), pire cas O(Nₛ²) | 12 s | Nₛ : animaux de l'espèce ; 0,7 ms l'appel |
 | **`UEvoGenomeConfig`** : `Mutate`, `Recombine`, `ComputePhenotype` | O(G + traits) | par naissance | |
 | **`UEvoCreatureRendererComponent`** | O(N + morceaux visibles) | chaque image | En parallèle, 0,8 à 1,6 ms |
-| **`UEvoVegetationComponent`** | O(C · emplacements) | étalé sur 12 étapes | Était fait d'un bloc |
+| **`UEvoVegetationComponent`** | O(C · emplacements) | étalé sur 12 étapes | |
 | **`UEvoGroundCoverComponent`** | O(cellules proches) | quand la caméra bouge | |
 | **`UEvoPlanetTerrainComponent`** : couleurs | O(C) | 0,35 s | |
 | **`UEvoCellParticlesComponent`** : `Select` | O(C) | 0,3 s | |
-| **Interface** (`UEvoHUDWidget`, livre) | O(N + S + G) | 0,2 s, ou page ouverte | 0,3 ms par image avec 2 000 animaux, et 0,4 à 0,9 ms du fil de jeu (refonte, 12/2026) |
-| Construction du HUD, puis d’une page | pièces de l’écran | au départ, puis à la première ouverture | 1 074 pièces en 19 à 35 ms, au lieu de 4 929 en 62 à 66 ms avec toutes les pages. Une page : 12 ms en moyenne, 29 ms pour le livre (30/12/2026) |
+| **Interface** (`UEvoHUDWidget`, livre) | O(N + S + G) | 0,2 s, ou page ouverte | 0,3 ms par image et 0,4 à 0,9 ms du fil de jeu |
 | **Pouvoirs, édition, relief** | O(C) ou O(C + N) | à l'action du joueur | |
-
-## Ce qui bloque encore à ×100
-
-×100 demande 1 000 pas par seconde, soit 6,94 pas par image à 144 images/s. L'affichage occupe environ 3,7 ms du fil principal, il reste
-donc 3,2 ms : 4 pas à 0,7 ms. Le coût du pas est maintenant réparti sur des dizaines de petites fonctions ;
-aucune correction isolée ne le divisera encore par deux.
-
-La piste sérieuse est de faire tourner la simulation à côté de l'affichage, pendant que personne ne la lit :
-[simulation sur un autre fil](#parallele) (étapes, risques, gain attendu ×85 à ×95). Rien n'est encore codé.
-
-## Images isolées de 10 à 15 ms : cause et correction (22/12/2026)
-
-Trouvées dans une trace Unreal Insights : deux images lentes de suite, exactement toutes les 0,35 s.
-
-- **Cause.** Le terrain recalculait ses couleurs toutes les 0,35 s et renvoyait d'un bloc tous les sommets de la planète, même inchangés :
-  ~5 ms sur le fil principal, puis ~10 ms sur le fil de rendu, que l'image suivante attendait. En pause, rien n'est recolorié et aucune
-  image ne dépasse 5,2 ms.
-- **À ×100, une troisième image lente** suivait : le budget des pas voyait le fil de rendu en retard et donnait aussitôt plus de temps à la
-  simulation.
-- **Correction.** Les 20 morceaux du terrain partent sur 0,2 s (`ColorRefreshSpread`, 0 = l'ancien envoi) ; ceux dont les couleurs n'ont pas
-  changé ne partent pas ; de nouvelles couleurs ne refont plus les ombres de la planète. Un geste du joueur et un changement de carte
-  s'affichent toujours d'un coup. Le budget des pas ignore un retard isolé.
-
-Même session, 1 997 animaux, ancien code puis nouveau (orbite / mi-hauteur / sol) :
-
-| | Image la plus lente sur cent | Images de plus de 9 ms | Vitesse réelle |
-|---|---|---|---|
-| ×1 | 11,5 / 11,8 / 11,4 → **5,8 / 5,6 / 5,8 ms** | 2 % → **0 %** | ×1 |
-| ×100 | 13,8 / 13,9 / 12,8 → **8,6 / 8,6 / 8,6 ms** | 4 à 5 % → **0,2 à 0,4 %** | ×31 / ×35 / ×35 → ×33 / ×37 / ×39 |
-
-La machine était plus chargée que pour le tableau du haut (0,9 ms le pas au lieu de 0,7) : comparer les deux colonnes d'une ligne, pas les deux
-tableaux. À ×100, environ 15 % des images restent entre 6,94 et 9 ms : c'est le temps laissé à la simulation.
-
-Il reste une image d'environ 17 ms, vue une fois par lancement assez long : le ramasse-miettes d'Unreal. Près de 7 ms y viennent de Python,
-présent seulement dans l'éditeur, donc absent d'un jeu livré. Non corrigé.
-
-## Décisions du propriétaire (22/12/2026)
-
-1. **Fluidité avant vitesse** à ×10 et ×100 : le jeu vise 144 images/s et donne le reste à la simulation (`TargetFrameRate` = 144 dans
-   `DA_SimulationConfig > Time`, 0 = l'ancien choix). La vitesse réelle à ×100 se réglera quand l'affichage et la simulation seront séparés.
-2. **Pas d'éclairage par rebond** pour les plantes et les créatures : accepté. `evo.IndirectLighting 15` montre l'ancien rendu.
-3. **Interface redessinée à chaque image** : conservé. L'option d'Unreal qui ne redessine que les changements (0,65 ms de moins) reste
-   éteinte.
-4. **Simulation à côté de l'affichage** ([plan](#parallele)) : reporté.
 
 <a id="moteur"></a>
 
@@ -162,19 +131,6 @@ Chacune a été comparée à la solution d’Unreal 5.9 le 29 décembre 2026. À
 
 Un nouvel effet se crée dans Niagara et se branche sur `OnEffectStarted` du Blueprint de l’effet. Activer alors le plugin
 dans `evolution.uproject`.
-
-## Refaire les mesures
-
-Chaque système du jeu pose un événement `Evo_…` dans Unreal Insights : le pas (`Evo_StepTotal`, `Evo_StepCreatures`, `Evo_StepClimate`…),
-l’affichage (`Evo_DrawCreatures`, `Evo_ColourTerrain`, `Evo_HUD`…) et les sauvegardes (`Evo_WriteMoment`). Lancer le jeu avec
-`-trace=cpu,frame,bookmark`, ouvrir la trace dans Unreal Insights et filtrer les minuteurs sur `Evo_`.
-Pour savoir quelle fonction coûte dans un système, ajouter le canal `stacksampling`.
-
-Reprendre la même graine, le même pas, la même population, la même caméra et la même résolution.
-Isoler l’essai des autres charges. Distinguer éditeur et jeu empaqueté. Avec Unreal Insights, relever le temps du fil de jeu,
-du rendu et du GPU, les pas par image, la vitesse effective, la moyenne, le 95ᵉ percentile et les pointes.
-Les conditions de `frames_quick.txt` et `step_cost.txt` servent de repères. Vérifier le comportement séparément
-avec les [témoins de simulation](TESTS.md#experiences).
 
 <a id="parallele"></a>
 

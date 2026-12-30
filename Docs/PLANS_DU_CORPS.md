@@ -1,6 +1,6 @@
 # Du génome au mouvement
 
-[Architecture](ARCHITECTURE.md) · [Modèles et courbes Blender](Art/CREATURES.md) · [Vérifier une forme](TESTS.md#experiences)
+[Architecture](ARCHITECTURE.md) · [Modèles et courbes Blender](Art/CREATURES.md) · [Vérifier une forme](TESTS.md#choisir)
 
 La simulation développe le corps à partir du génome. Les noms « bipède », « main » ou « aile » décrivent
 le résultat. Ils ne guident ni les mutations ni les choix de l’animal. Toute structure doit avoir un coût,
@@ -89,3 +89,6 @@ dans le plan tangent. Près de la caméra, résoudre les deux os de chaque patte
 Vérifier sur les mêmes trajectoires la marche en pente, les virages, la reptation, le décollage et l’atterrissage,
 le passage du sol aux branches, la nage et les gestes de prise. Utiliser des séquences en mouvement pour juger les contacts.
 Les réglages visuels ne doivent changer ni le calcul des appuis ni la suite des tirages.
+
+`Evolution.Creatures` contrôle les poses, les gestes et seize démarches à plusieurs cadences d’image, `Evolution.Regression.Corps` compare
+139 corps à leurs témoins. Pour regarder un corps en jeu : `evo.Podium <corps>`, puis `evo.PodiumMove <couche>` ([commandes](COMMANDES.md)).

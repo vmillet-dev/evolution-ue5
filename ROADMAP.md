@@ -4,7 +4,7 @@
 trancher le compromis thermique décrit ci-dessous. Le monde calcule déjà les champs. Les animaux ne les
 utilisent pas encore tous pour décider.
 
-[Travail prévu](#travail) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Tests en dernier](#migration) · [Guides du projet](README.md#documentation)
+[Travail prévu](#travail) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
 
 <a id="travail"></a>
 
@@ -14,8 +14,8 @@ utilisent pas encore tous pour décider.
 
 - [ ] **Régulation thermique.** Distinguer gain d’énergie et survie. La sobriété aide en milieu pauvre,
   mais une forte régulation reste défavorable dans les essais de survie, même au froid avec un chasseur.
-  Définir aussi si un refuge chaud doit réduire les dégâts de froid. Comparer les variantes
-  [à conditions identiques](Docs/MONDE.md#thermique) avant de toucher aux coûts ou à la sélection.
+  Partir du [prix de chaque niveau](Docs/MONDE.md#thermique) et comparer les variantes à conditions identiques
+  (`Evolution.Experiences.Voies`) avant de toucher aux coûts ou à la sélection.
 
 ### Perception
 
@@ -61,8 +61,8 @@ utilisent pas encore tous pour décider.
 | Organisation du HUD | Vérifier les gestes avec des joueurs, les repères de temps, d’énergie, d’objectif et d’effectifs, la place du monde et les clics bloqués. L’ancien mode Disposition a été retiré. Confirmer le besoin de déplacer, redimensionner, épingler et réinitialiser les panneaux avant de le réintroduire. |
 | Animaux et animation | Poursuivre les modèles d’après les [planches](Docs/Art/CREATURES.md). Examiner en mouvement la montée le long du tronc, les passages entre branches, la marche, la reptation, le plané et la nage. Les images fixes ne suffisent pas. |
 | Préhension et sélection | Isoler l’apport du transport, du repas et de la lutte dans `FreeHands`. Revoir la griffe et le pouce sur les graines réservées. Expliquer la hausse des spéciations observée avec les extrémités, qui ne comptent pas dans la distance génétique. |
-| Vitesse | Cible de 144 images/s à 2 000 individus avec ×100 effectif. La mesure historique à ×100 atteint environ ×41 à ×50 réels. Le [calcul sur un autre fil](Docs/PERFORMANCES.md#parallele) reste reporté sur décision du propriétaire. |
-| Audit | Les [34 constats](Docs/AUDIT.md#index) sont des éléments à examiner. La continuité des parties, les erreurs de génération et le premier paquet autonome sont prioritaires dans l’audit. |
+| Vitesse | Cible de 144 images/s à 2 000 individus avec ×100 effectif. L’affichage la tient, la planète avance à environ ×65. Le [calcul sur un autre fil](Docs/PERFORMANCES.md#parallele) reste reporté sur décision du propriétaire. |
+| Manette | Menus et pages se parcourent à la manette, vérifiés par des touches envoyées au jeu. Les essayer manette en main. |
 
 <a id="decisions"></a>
 
@@ -94,18 +94,12 @@ restent dans le guide du sujet concerné.
 - **Technique.** Deux modules, `evolution` et `evolutionEditor`, organisés par dossiers.
   La simulation est indépendante de la caméra. Garder les cadences par système. Mesurer avant d’introduire
   des niveaux de détail. Préserver les [choix de fluidité et de rendu](Docs/PERFORMANCES.md).
-- **Tests.** Conserver les contrôles existants sans étendre les scripts, les lanceurs ou les commandes de test.
-  Utiliser les [vérifications disponibles](Docs/TESTS.md). Laisser ouverte toute tâche de code qui n’a pas été compilée et vérifiée.
+- **Tests.** Uniquement ceux d’Unreal, lancés depuis l’éditeur. Pas d’outil de test maison sans justification écrite ici.
+  Le [guide](Docs/TESTS.md) dit lesquels lancer. Laisser ouverte toute tâche de code qui n’a pas été compilée et vérifiée.
+- **Contenu.** Les assets de `Content` sont la référence. Aucun script ne les réécrit.
+- **Commandes.** Menus et pages au clavier et à la manette, planète à la souris et au clavier.
 
 ## En réserve
 
 Intelligence, civilisation, outils et culture des animaux, constructions, cavernes complexes, écosystèmes nocturnes complexes,
 hibernation, métamorphose, symétrie radiale, formes à plusieurs axes, eau et sel, gravité variable, écholocation et magnétoréception.
-
-<a id="migration"></a>
-
-## Dernier chantier de l’audit
-
-- [ ] Après les autres travaux retenus dans [l’audit](Docs/AUDIT.md#dernier-chantier), réécrire les comportements utiles
-  dans l’Automation Test Framework d’Unreal. Les tests courants doivent se lancer depuis l’éditeur.
-  Justifier chaque retrait ou regroupement. Le nombre de fichiers actuels ne fixe aucun quota.

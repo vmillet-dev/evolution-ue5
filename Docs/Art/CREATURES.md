@@ -92,7 +92,7 @@ Le ventre plus clair et le dos plus sombre ne se peignent pas : le matériau les
 7. Dans Unreal : ouvrir `Content/Art/DA_CreatureArt` et cliquer sur **Import From Blender**. La liste *Last Import*
    dit ce qui a été fait (maillage réécrit, emplacement rempli dans chaque apparence). Les maillages existants sont
    réécrits sur place, les références restent valides. Enregistrer les assets modifiés.
-8. Vérifier en jeu : `.\Tools\RunGame.ps1 -Script Tools\Scripts\skeleton.txt` filme chaque forme de corps.
+8. Vérifier en jeu : lancer une partie, puis `evo.Podium <corps>` dans la console. Un adulte prend un corps de référence et la caméra le suit.
 9. Versionner ensemble : le `.blend`, `Tools/Art/Creatures/` et `Content/` (maillages, apparences).
 
 Pour garder une pièce choisie à la main dans une
@@ -185,9 +185,11 @@ scènes ouvertes.
 
 ## 8. Vérifier
 
-- `skeleton.txt` : chaque forme de corps au sol, le plus long cou, un animal des cimes, la galerie, puis le coût
-  d'affichage (`evo.Visuals`, ligne « creatures » : animaux dessinés, en détail, perles, temps de mise à jour).
-- `render_check.txt` : `evo.TestCamera` doit rester PASSED (le rendu ne touche jamais la simulation).
+- `evo.Podium <corps> [altitude] [forest|shore]`, puis `evo.PodiumMove canopy|ground|branch|burrow|air|water|seabed` : chaque forme de
+  corps, dans chaque couche. `evo.Podium` seul liste les corps.
+- `evo.Visuals`, ligne « animals » : animaux dessinés, en détail, pièces de corps et temps de mise à jour.
+- Les tests `Evolution.Creatures` (poses, gestes, démarches) et `Evolution.Interface.Monde`, où une partie regardée de partout finit au même
+  état que sans écran : le rendu ne touche jamais la simulation.
 
 ## 9. Dépannage
 

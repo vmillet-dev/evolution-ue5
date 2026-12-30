@@ -8,8 +8,8 @@ Il doit pouvoir comprendre comment une forme de vie imprévue est apparue.
 1. Lire [la feuille de route](ROADMAP.md) pour le travail en cours et les arbitrages, sauf demande différente du propriétaire.
 2. Trouver le guide concerné dans [le sommaire du projet](README.md#documentation). Lire uniquement les sections utiles.
    La [vision](Docs/VISION.md) décrit le jeu. Les décisions actées dans la feuille de route priment en cas d’écart.
-3. Vérifier les hypothèses dans le code et les données de la révision utilisée. Les constats de l’audit et les
-   commandes inventoriées sont datés. Corriger un défaut reproduit ou démontré, jamais une simple hypothèse.
+3. Vérifier les hypothèses dans le code et les données de la révision utilisée. Corriger un défaut reproduit ou démontré,
+   jamais une simple hypothèse.
 
 ## Entretenir la documentation
 
@@ -24,18 +24,14 @@ Il doit pouvoir comprendre comment une forme de vie imprévue est apparue.
 
 ## Tests automatisés
 
-- **La réécriture est le dernier chantier de l’[audit](Docs/AUDIT.md#dernier-chantier).** Jusque-là, réutiliser les contrôles
-  existants dans un profil jetable. Pour un cas absent, décrire les conditions, l’action et le résultat attendu dans la tâche.
-  Vérifier manuellement si possible. Garder la tâche ouverte tant qu’une vérification requise manque.
-- Dès maintenant, ne plus ajouter de scénario `Tools/Scripts/*.txt`, de lanceur PowerShell ou Python, de commande de test
-  `evo.*`, d’analyseur de logs ni de système d’assertions maison. Ne pas étendre le dispositif historique.
-- Au dernier chantier, réécrire les comportements utiles dans l’**Automation Test Framework** d’Unreal.
-  Privilégier les tests fonctionnels en Blueprint pour les parcours en jeu. Pour les calculs, utiliser un test simple ou une Automation Spec.
-  Utiliser les assertions et rapports du moteur. Ne pas encapsuler les anciens scripts ou commandes dans des tests Unreal.
-- Regrouper les cas équivalents. Ne viser aucun quota. Retirer un ancien contrôle seulement après preuve de couverture
-  ou justification de son abandon. Suivre le [guide des tests](Docs/TESTS.md) pour l’exécution, l’isolation et les résultats.
-- Décrire chaque comportement dans le test lui-même. Pour une [commande interne](Docs/COMMANDES.md) conservée,
-  documenter l’usage, les paramètres, les effets de bord et la sortie dans son aide C++.
+- Tout nouveau test passe par l’**Automation Test Framework** d’Unreal : une Automation Spec pour une règle, `FEvoScreen` pour un geste
+  à l’écran, un test fonctionnel de `Content/Tests` pour ce que le jeu offre aux Blueprints. Suivre le [guide des tests](Docs/TESTS.md).
+- **Ne pas recréer d’infrastructure de test maison** : ni scénario en texte, ni lanceur, ni commande qui rend un verdict, ni analyse
+  de journal, ni système d’assertions. Une exception se justifie d’abord dans la feuille de route.
+- Une règle changée et son test vont dans le même commit. Fausser la règle et voir le test échouer avant de le garder.
+  Ne jamais modifier une règle du vivant, une tolérance ou un témoin pour faire passer un test.
+- Regrouper les cas équivalents, sans viser un nombre. Une [commande de la console](Docs/COMMANDES.md) aide à comprendre une partie :
+  documenter son usage, ses paramètres, ses effets de bord et sa sortie dans son aide C++.
 
 ## Règles du jeu et du code
 
@@ -47,11 +43,12 @@ Il doit pouvoir comprendre comment une forme de vie imprévue est apparue.
   Utiliser le flux aléatoire du sous-système, jamais `FMath::Rand`. Mesurer avant d’optimiser ou d’ajouter des niveaux de détail.
 - Conserver les modules `evolution` et `evolutionEditor`, organiser par dossiers. Voir l’[architecture](Docs/ARCHITECTURE.md).
 - Sauvegardes différentielles. Ne jamais changer le défaut d’un champ sauvegardé (`Version` reste à 2 par défaut).
-  Avant tout changement de format, garder un témoin de la version précédente. Incrémenter la version écrite par
-  `CaptureSnapshot`. Prévoir pour les nouveaux champs une valeur par défaut qui signifie « inconnu » dans les anciennes parties.
-- Textes visibles via `LOCTEXT` ou `NSLOCTEXT` en anglais avec traduction française. Lire les [règles de contenu](Docs/CONTENU.md)
-  avant toute génération. La génération crée ce qui manque et ne remplace jamais un asset existant.
-  Pour l’interface, lire aussi [INTERFACE.md](Docs/INTERFACE.md).
+  Avant tout changement de format, [garder un témoin](Docs/TESTS.md#format) de la version précédente, puis incrémenter
+  `FEvoSimulationSnapshot::CurrentVersion`. Prévoir pour les nouveaux champs une valeur par défaut qui signifie « inconnu »
+  dans les anciennes parties.
+- Les assets de `Content` sont la référence. Les modifier dans l’éditeur, jamais par un script qui les réécrit.
+  Lire les [règles de contenu](Docs/CONTENU.md) et, pour un écran, [INTERFACE.md](Docs/INTERFACE.md).
+- Textes visibles via `LOCTEXT` ou `NSLOCTEXT` en anglais, avec leur traduction française.
 
 ## Environnement
 

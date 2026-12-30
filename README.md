@@ -303,6 +303,9 @@ fin, et laisse toujours une porte : revenir à un moment gardé avant elle, seme
 
 Les touches se changent dans les options, sauf Échap, les chiffres et les flèches.
 
+Les menus et les pages se parcourent aussi sans souris : flèches ou Tab, Entrée pour valider, Échap pour revenir. À la
+manette, la croix, le bouton du bas et celui de droite.
+
 ## Autres fonctionnalités
 
 - Plusieurs planètes gardées, chacune avec ses moments ; sauvegarde automatique, sans à-coup.
@@ -339,15 +342,15 @@ Tout se règle dans l'éditeur, dans `Content/` :
 ## Lancer le jeu
 
 Ouvrez `evolution.uproject` avec Unreal Engine 5.9 puis cliquez sur *Play* (la carte du jeu est
-`L_Planet`, le menu principal `L_MainMenu`). Le dossier `Tools/` contient des scripts pour compiler,
-générer le contenu, traduire et lancer le jeu en ligne de commande.
-
-Depuis la racine du projet, en PowerShell et avec l’éditeur fermé :
+`L_Planet`, le menu principal `L_MainMenu`). Si le code C++ a changé, l’éditeur propose de le compiler.
+On peut aussi le faire depuis la racine du projet, en PowerShell et avec l’éditeur fermé :
 
 ```powershell
 .\Tools\Build.ps1
-.\Tools\RunGame.ps1 -Map /Game/Maps/L_MainMenu
 ```
+
+Pour un jeu autonome, choisissez **Platforms → Windows → Package Project** dans l’éditeur. Les cartes, les langues et
+la version viennent des réglages du projet. **Platforms → Project Launcher** donne le détail de chaque étape.
 
 Les créatures, plantes et effets sont des modèles provisoires, faits pour être remplacés.
 
@@ -366,8 +369,8 @@ Elle indique le travail en cours, les questions ouvertes et les décisions qui p
 | Retrouver un écran, son widget ou une capture | [Interface](Docs/INTERFACE.md) |
 | Modifier une ressource ou traduire un texte | [Contenu](Docs/CONTENU.md) · [Animaux dans Blender](Docs/Art/CREATURES.md) · [Flore](Docs/Art/FLORE.md) |
 | Vérifier une modification ou mesurer son coût | [Tests](Docs/TESTS.md) · [Performances](Docs/PERFORMANCES.md) |
-| Retrouver une commande de développement | [Répertoire des commandes internes](Docs/COMMANDES.md) |
-| Examiner un risque ou une recommandation | [Audit de code](Docs/AUDIT.md#index) |
+| Comprendre une partie depuis la console | [Commandes](Docs/COMMANDES.md) |
+| Savoir ce qui a été corrigé, et comment c’est prouvé | [Audit de code](Docs/AUDIT.md#index) |
 | Configurer le travail d’un agent | [Consignes du dépôt](CLAUDE.md) |
 
 Mettre à jour le guide du sujet quand une règle change. Les commits et les rapports de vérification conservent
