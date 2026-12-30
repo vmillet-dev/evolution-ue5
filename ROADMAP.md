@@ -10,6 +10,30 @@ utilisent pas encore tous pour décider.
 
 ## Travail prévu
 
+### Des vies qui comptent, un monde sans filet
+
+Demande du propriétaire (30/12/2026). On a le temps de s’attacher à un animal, et il peut lui arriver des choses terribles.
+Le dieu est libre de tout faire, sur des principes d’évolution justes. Rien n’est commencé.
+La place de ce travail par rapport aux sens (7F) reste à décider.
+
+- [ ] **Durée des vies.** Un herbivore vit au moins 3 à 4 minutes à ×1, contre 70 secondes. L’évolution ralentit avec lui.
+  Allonger ensemble le corps et les plantes, sans ralentir les gestes ni le ciel. La conception est écrite, avec l’inventaire des durées
+  et les réglages à reprendre (branche `claude/eloquent-hypatia-cw2il9`, `git show e9752c3:Docs/VIES_ET_APPRENTISSAGE.md`).
+  `LifePace` y vaudrait 3, et non 5.
+- [ ] **Équilibre sans joueur.** Une planète que personne ne touche garde ses herbivores et ses chasseurs.
+  Les dix planètes témoins vivent toutes à 30 minutes, mais les chasseurs n’ont tenu que sur une. Juger sur 60 graines.
+  Cet équilibre ne protège pas du joueur, qui peut tout ruiner.
+- [ ] **Naître cassé.** Un petit malformé, malade ou qui titube naît, vit ce qu’il peut et meurt. Retirer le filtre `IsViable`.
+  Il n’arrête presque personne : les corps naissent sains parce qu’aucune mutation ne casse un organe et que les membres vont par paires.
+  Prévoir des défauts héréditaires, un membre absent d’un seul côté avec sa boiterie, et des tumeurs. Chaque défaut se voit.
+- [ ] **Deux génomes entiers.** Demandé pour plus tard. Chaque parent transmet une copie complète, et les deux s’additionnent.
+  Une copie abîmée reste cachée tant que l’autre fonctionne : les défauts naissent de parents porteurs, plus souvent dans un petit groupe isolé.
+  Proposition à trancher : le faire avec « Naître cassé », puisque c’est ce qui produit les défauts.
+- [ ] **Donner un gène.** Le joueur peut offrir un gène à un animal. L’hérédité et la sélection décident de la suite.
+  Recenser ensuite les autres pouvoirs qui manquent.
+- [ ] **Le sommet.** Dans une même lignée, un serpent retrouve deux pieds, se lève et va cueillir des fruits.
+  Chaque étape doit rapporter assez pour que cela reste possible dans une longue partie, sans que rien ne le garantisse.
+
 ### Avant les sens
 
 - [ ] **Régulation thermique.** Distinguer gain d’énergie et survie. La sobriété aide en milieu pauvre,
@@ -63,6 +87,8 @@ utilisent pas encore tous pour décider.
 | Préhension et sélection | Isoler l’apport du transport, du repas et de la lutte dans `FreeHands`. Revoir la griffe et le pouce sur les graines réservées. Expliquer la hausse des spéciations observée avec les extrémités, qui ne comptent pas dans la distance génétique. |
 | Vitesse | Cible de 144 images/s à 2 000 individus avec ×100 effectif. L’affichage la tient, la planète avance entre ×45 et ×65. Le [calcul sur un autre fil](Docs/PERFORMANCES.md#parallele) reste reporté sur décision du propriétaire. |
 | Manette | Menus et pages se parcourent à la manette, vérifiés par des touches envoyées au jeu. Les essayer manette en main. |
+| Catastrophes | Décider si les pires arrivent d’elles-mêmes ou seulement par la main du joueur. Une planète laissée seule doit rester en équilibre. |
+| Échelle des modèles | Animaux, arbres et relief doivent sembler à la même échelle. À juger en jeu pendant la refonte 3D. |
 
 <a id="decisions"></a>
 
@@ -74,11 +100,13 @@ restent dans le guide du sujet concerné.
 - **Évolution.** Départ terrestre, huit biomes. La sélection agit sur des mutations sans orientation cachée.
   Une portée est décidée sur ses parents, puis tirée une seule fois : jamais retirée parce qu’elle serait trop lourde.
   Une bénédiction est une pression temporaire, coûteuse et affichée. La diversité n’est jamais maintenue artificiellement.
+  Un animal mal formé ou malade naît quand même : sa vie le juge, pas un filtre. Le joueur peut donner un gène, jamais son succès (30/12/2026).
 - **Écologie.** Le couvert arboré définit la forêt. L’ombre limite l’herbe et favorise la canopée.
   La chasse relève d’un archétype. Les traits de digestion autorisent un changement de régime sans devenir chasseur.
   Un aliment n’est mangé que s’il couvre la dépense de base (`MinFoodIntake`). Les malus d’un gène de régime n’agissent qu’au-delà
   d’un seuil de 0,15 : la dérive seule ne coûte presque rien, la spécialisation coûte cher.
   Un apport du joueur suit les mêmes règles de stock, de croissance et de repousse que les autres ressources.
+  Une planète laissée seule reste en équilibre. Le joueur garde le droit de la ruiner (30/12/2026).
 - **Espèces.** Sur terrain continu, une paire compatible de groupes voisins dans la même couche ou un hybride vivant
   suffit à empêcher la séparation, même si l’un de ses parents est mort. Le seuil `MaxHybridShare` reste facultatif et désactivé.
   Mesurer la divergence morphologique avant de renforcer son rôle dans la compatibilité.
