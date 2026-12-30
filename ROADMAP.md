@@ -59,7 +59,7 @@ utilisent pas encore tous pour décider.
 
 Demande du propriétaire (23/12/2026) : garder le côté jouet, les couleurs vives et l’eau en dégradé, avec une nature plus détaillée, texturée et
 luxuriante, de belles lumières et des animaux texturés et détaillés, toujours générés. Planches, règles, technique et consignes pour reprendre :
-[UNIVERS.md](Docs/Art/UNIVERS.md). Les [animations des corps](Docs/PLANS_DU_CORPS.md#mouvement) sont dans le jeu, le reste n’y est pas encore.
+[UNIVERS.md](Docs/Art/UNIVERS.md). Les [animations des corps](Docs/PLANS_DU_CORPS.md#mouvement) sont dans le jeu et validées, le reste n’y est pas encore.
 
 - [ ] **B1 · De Blender à Unreal** en une seule commande, sans export ni import à la main.
 - [ ] **V1 à V5 · Végétation.** Mesurer avec des formes provisoires (V1), modeler des arbres entiers dans Blender (V2), les semer dans le jeu (V3) avec de vraies

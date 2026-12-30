@@ -1,7 +1,7 @@
 # Refonte de l'univers 3D
 
 **Statut au 30/12/2026 : direction artistique et plan choisis par le propriétaire (section 7), lots à faire en section 9.** Dans le jeu, il y a pour l'instant les
-animations des corps, et un essai des arbres que l'on montre à la demande.
+animations des corps, validées, et un essai des arbres que l'on montre à la demande.
 
 - Blender produit les modèles 3D : des pièces d'animaux sans limite de nombre, et des arbres entiers. Unreal assemble les animaux selon leurs gènes et sème les arbres.
 - **La direction des animaux est « grandes mèches »** (section 4) : un pelage sculpté, de la même écriture que les feuilles, et des pupilles rondes pour tous.
@@ -566,7 +566,7 @@ L'ordre des lots est en section 9.
 
 Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution.Interface.Monde`), tout reste réglable dans des Data Assets, chaque gène reste visible.
 
-## 7. Décisions du propriétaire (du 23 au 27/12/2026)
+## 7. Décisions du propriétaire (du 23 au 30/12/2026)
 
 | Question | Choix |
 |---|---|
@@ -577,6 +577,7 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution
 | Allure | **Réaliste et adulte, regard doux.** Pas de dessin animé, pas de peluche : ce n'est pas un jeu pour enfants |
 | Couleurs des animaux | **Pigments naturels** : la teinte de la lignée choisit la famille de couleurs |
 | Motifs | **Signature de lignée** : hérités, sans effet sur la survie |
+| Animations des corps | **Validées** le 30/12/2026, sur des films du jeu, et allumées ([comment elles marchent](../PLANS_DU_CORPS.md#mouvement)) |
 | Animaux étranges | **L'évolution s'en charge** : aucun modèle fait exprès pour être « wtf » |
 | Animaux | **Une seule peau continue, tous les composants dedans** : aucune couture visible, aucune forme posée sur une autre, jamais un modèle unique (section 4) |
 | Pièces d'animaux | **Pas de limite de nombre**, et la peau recouvre bien l'animal. D'où les raccords communs (section 4) |
@@ -726,7 +727,7 @@ Une session par lot, dans l'ordre de chaque série. Après B1, les séries V et 
 
 | Fait | Lot | Contenu | Unreal nécessaire |
 |---|---|---|---|
-| [x] | P1 | Les animations des corps : contrôlées, regardées en mouvement dans le jeu, corrigées et mesurées le 30/12/2026 (« Les animations des corps », plus bas) | Oui |
+| [x] | P1 | Les animations des corps : regardées en mouvement dans le jeu, corrigées, mesurées, et validées par le propriétaire le 30/12/2026 ([comment elles marchent, ce qui les contrôle](../PLANS_DU_CORPS.md#mouvement)) | Oui |
 | [ ] | B1 | Le passage de Blender à Unreal en une seule commande, essayé avec un arbre d'`evo_flora.py` et les 35 pièces provisoires d'`evo_pieces.py`, avec leurs mèches repliées sur leur racine. Un modèle retouché dans Blender arrive dans le jeu avec cette seule commande, rien n'écrase la retouche, et une pièce dont le raccord a bougé est refusée | Oui |
 | [ ] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, jusqu'à la densité d'herbe et de fleurs des images de la section 5 : adapter l'essai existant à la section 8 (quatre niveaux, vent de la simulation, ombres figées, Nanite à côté), le lancer, choisir entre nos niveaux et Nanite, fixer le budget de triangles | Oui |
 | [ ] | V2 | **Modeler les arbres dans Blender**, dans ce budget. D'abord un seul arbre fini, montré au propriétaire. Puis 4 à 6 par essence : chêne, cerisier, sapin, sapin élancé, bouleau, saule, palmier, arbre parasol, arbre mort (planche `arbres.jpg`) | Non |
@@ -745,25 +746,6 @@ Une session par lot, dans l'ordre de chaque série. Après B1, les séries V et 
 
 **Si une mesure dépasse 6,94 ms par image**, gagner d'abord sur les niveaux de détail, le nombre de mèches au loin, les os au loin et les ombres. Jamais sur le nombre de pièces ni sur les vraies feuilles sans l'accord du propriétaire.
 
-### Les animations des corps (lot P1)
-
-Elles sont dans le jeu, sur la branche. [Comment elles marchent](../PLANS_DU_CORPS.md#mouvement).
-
-**Filmer avant de conclure.** Les défauts les plus visibles échappaient aux contrôles, qui menaient un corps à allure constante, sur un sol plat, devant un grand arbre. Le jeu arrête un animal dans chaque case, sur un
-terrain bosselé, contre des arbres pas plus hauts que lui. Chaque défaut vu à l'image a maintenant son contrôle, aux proportions du jeu.
-
-| Contrôle | Ce qu'on attend | État |
-|---|---|---|
-| `Evolution.Creatures` | Rien ne sursaute quand l'animal part, tourne, s'arrête, mange, s'alarme ou change de milieu ; pieds posés ; gestes des mains, des bras et des ailes | Passe, seize corps, avec des [à-coups mesurés](../PLANS_DU_CORPS.md#mouvement) |
-| `Evolution.Interface.Animaux` | La même douceur sur les animaux que le jeu dessine | Passe : au plus 12 % de son allure gagnés ou perdus en une image, contre 95 % sans les ressorts ; aucun degré tourné à l'arrêt, contre 116 |
-| `Evolution.Regression`, `Evolution.Interface` | Les 30 parties et les 139 corps témoins inchangés ; le rendu ne touche pas la simulation | Passe |
-| Portraits de l'interface | Inchangés | 2 016 poses immobiles ou en marche, identiques au bit près |
-| `Evolution.Performances` | 144 images par seconde avec 2 000 animaux | 4,2 à 4,9 ms par image à ×1, 6,2 à 6,6 à ×100. Cinq mesures en alternance avec la version d'avant : 0,15 ms de plus au pire, de l'orbite. Les ressorts et le mouvement des pièces coûtent 0,2 ms au plus |
-| À l'œil, en jeu | Départ, virage (la tête d'abord, la queue ensuite), arrêt, repas, alarme, bagarre, mort ; montée, branche et descente d'un arbre ; envol et atterrissage ; vol plané ; entrée dans l'eau et sortie | Vu image par image, à 60 images par seconde : quadrupèdes, bipèdes, serpent, nageur, ailé, planeur, grimpeurs, mains |
-| Contours | Nets avec `evo.PieceMotion 1`, dentelés avec 0 ; des flèches sur les animaux avec `show VisualizeMotionBlur` | Vu |
-
-Pour choisir un corps : `evo.Podium`. `evo.EasedPoses 0` remontre l'ancien mouvement. Pour en garder une trace : [filmer](../COMMANDES.md#filmer).
-
 **Au début.** Lire `CLAUDE.md`, cette section, puis seulement la section du lot : 4 pour B1 et A, 8 pour V, 5 pour M.
 
 **Pendant.**
@@ -773,6 +755,8 @@ Pour choisir un corps : `evo.Podium`. `evo.EasedPoses 0` remontre l'ancien mouve
   foules, os, vent, passage d'un niveau de détail à l'autre (avec nos propres modèles), réglages dans des assets. Si l'un d'eux ne suffit pas, dire pourquoi en une phrase.
 - Travailler et pousser sur `claude/refonte-3d`. Lire les autres branches si besoin, ne pas les modifier ni les fusionner sans accord.
 - Tout reste éteint par défaut tant que le propriétaire n'a pas vu le résultat et choisi. Lui envoyer des images.
+- **Regarder le résultat dans le jeu avant de conclure**, en mouvement et aux proportions du jeu ([filmer](../COMMANDES.md#filmer)). Au lot P1, tous les contrôles passaient alors que les animaux sautaient à l'image : ils menaient un
+  corps à allure constante, sur un sol plat, devant un grand arbre. Un défaut vu à l'image reçoit son contrôle.
 - Comparer chaque pièce aux planches de la section 4 avant de la montrer : mêmes mèches, même regard, pupilles rondes.
 - Si Blender manque sur la machine, l'installer.
 - Sans Unreal : vérifier ce qui peut l'être (formes, calculs, code de la matière), dire ce qui ne l'est pas, et laisser une seule commande à lancer sur le PC.
