@@ -18,6 +18,7 @@
 #include "UI/EvoJourneySubsystem.h"
 #include "UI/EvoMainMenuWidget.h"
 #include "UI/EvoNewsSubsystem.h"
+#include "Engine/GameInstance.h"
 
 AEvoGameMode::AEvoGameMode()
 {

@@ -9,6 +9,7 @@
 #include "Async/Future.h"
 #include "AutomationDriverTypeDefs.h"
 #include "Containers/Ticker.h"
+#include "GenericPlatform/GenericApplicationMessageHandler.h"
 #include "InputCoreTypes.h"
 #include "Misc/AutomationTest.h"
 #include "Tests/EvoTestProfile.h"

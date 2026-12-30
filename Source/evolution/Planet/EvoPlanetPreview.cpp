@@ -6,6 +6,8 @@
 #include "Simulation/EvoSimulation.h"
 #include "Engine/Texture2D.h"
 #include "Misc/App.h"
+#include "RHITypes.h"
+#include "UObject/Package.h"
 
 void UEvoPlanetPreview::Ask(UEvoLevelDefinition* Level, const FEvoGameSetup& Setup, const FEvoPlanetModel* Model)
 {

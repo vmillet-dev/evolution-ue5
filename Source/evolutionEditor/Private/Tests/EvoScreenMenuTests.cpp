@@ -9,6 +9,7 @@
 #include "Core/EvoOptions.h"
 #include "Core/EvoSettings.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
+#include "Engine/Engine.h"
 #include "Engine/UserInterfaceSettings.h"
 #include "UI/EvoJourneySubsystem.h"
 #include "Game/EvoPlayerController.h"

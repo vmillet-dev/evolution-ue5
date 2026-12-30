@@ -4,6 +4,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Engine/World.h"
 #include "HAL/FileManager.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoObjectiveSubsystem.h"

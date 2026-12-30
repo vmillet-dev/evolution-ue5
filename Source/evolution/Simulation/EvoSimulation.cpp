@@ -13,6 +13,7 @@
 #include "Simulation/EvoSimulationCVars.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSpeciesArchetype.h"
+#include "Misc/ScopeExit.h"
 
 namespace EvoCVars
 {

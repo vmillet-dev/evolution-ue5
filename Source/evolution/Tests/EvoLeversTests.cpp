@@ -16,6 +16,7 @@
 #include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoWorldFields.h"
 #include "Tests/EvoTestCompare.h"
+#include "Engine/World.h"
 
 BEGIN_DEFINE_SPEC(FEvoLeversSpec, "Evolution.Gameplay.Leviers", EvoTest::Quick)
 	static constexpr const TCHAR* Sky = TEXT("DA_Tool_Sky");

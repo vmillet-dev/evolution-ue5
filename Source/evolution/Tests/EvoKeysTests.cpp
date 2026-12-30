@@ -14,6 +14,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "PlayerMappableKeySettings.h"
+#include "UObject/Package.h"
 
 BEGIN_DEFINE_SPEC(FEvoKeysSpec, "Evolution.Sauvegardes.Touches", EvoTest::Quick)
 	TUniquePtr<FEvoTestProfile> Profile;

@@ -4,6 +4,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Algo/Find.h"
 #include "Engine/World.h"
 #include "HAL/PlatformProcess.h"
 #include "Planet/EvoGlobePainter.h"

@@ -13,6 +13,8 @@
 #include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Tests/EvoTestGame.h"
+#include "Engine/World.h"
+#include "UObject/Package.h"
 
 BEGIN_DEFINE_SPEC(FEvoTimelineSpec, "Evolution.Sauvegardes.Continuite", EvoTest::Quick)
 	TUniquePtr<FEvoTestProfile> Profile;

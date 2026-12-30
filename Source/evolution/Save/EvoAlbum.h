@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Save/EvoStore.h"
+#include "Containers/Queue.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Tasks/Pipe.h"
 #include "Tickable.h"

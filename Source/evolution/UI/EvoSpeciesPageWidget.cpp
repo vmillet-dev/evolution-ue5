@@ -1,6 +1,7 @@
 // Evolution — page of a species.
 
 #include "UI/EvoSpeciesPageWidget.h"
+#include "Engine/Texture2D.h"
 #include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoAnimalPageWidget.h"

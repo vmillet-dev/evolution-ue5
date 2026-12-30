@@ -12,7 +12,9 @@
 #include "Simulation/EvoSimulation.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Texture2D.h"
+#include "Engine/World.h"
 #include "ImageUtils.h"
+#include "UObject/Package.h"
 
 UEvoFaceSubsystem* UEvoFaceSubsystem::Get(const UObject* WorldContextObject)
 {

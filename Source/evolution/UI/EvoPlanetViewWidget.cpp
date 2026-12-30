@@ -1,6 +1,7 @@
 // Evolution — "Your planet".
 
 #include "UI/EvoPlanetViewWidget.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoCensusSubsystem.h"

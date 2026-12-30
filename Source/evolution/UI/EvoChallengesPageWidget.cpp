@@ -1,6 +1,7 @@
 // Evolution — the challenges.
 
 #include "UI/EvoChallengesPageWidget.h"
+#include "Engine/GameInstance.h"
 #include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoGameTell.h"

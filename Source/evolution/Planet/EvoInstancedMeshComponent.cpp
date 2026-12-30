@@ -4,6 +4,7 @@
 #include "Planet/EvoPlanet.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInterface.h"
+#include "MaterialShared.h"
 #include "UObject/UObjectIterator.h"
 
 namespace EvoInstancedMeshPrivate

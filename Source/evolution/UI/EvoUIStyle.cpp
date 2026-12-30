@@ -5,6 +5,7 @@
 #include "Core/EvoSettings.h"
 #include "Core/EvoOptions.h"
 #include "Engine/Font.h"
+#include "UObject/Package.h"
 
 namespace
 {

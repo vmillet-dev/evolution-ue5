@@ -6,6 +6,7 @@
 #include "Simulation/EvoSimulation.h"
 #include "Planet/EvoInstancedMeshComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 
 UEvoAmbientLifeComponent::UEvoAmbientLifeComponent()

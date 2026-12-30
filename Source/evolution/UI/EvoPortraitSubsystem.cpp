@@ -9,6 +9,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
+#include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
@@ -16,6 +17,7 @@
 #include "PreviewScene.h"
 #include "Serialization/MemoryWriter.h"
 #include "Serialization/ObjectAndNameAsStringProxyArchive.h"
+#include "UObject/Package.h"
 
 UEvoPortraitSubsystem::UEvoPortraitSubsystem() = default;
 UEvoPortraitSubsystem::~UEvoPortraitSubsystem() = default;
@@ -405,7 +407,7 @@ void UEvoPortraitSubsystem::BuildStage()
 {
 	if (Stage) { return; }
 	const FEvoPortraitLook& Look = UEvoUIStyle::Get().Portrait;
-	Stage = MakeUnique<FPreviewScene>(FPreviewScene::ConstructionValues().SetEditor(false).SetTransactional(false).SetCreatePhysicsScene(false)
+	Stage = MakePimpl<FPreviewScene>(FPreviewScene::ConstructionValues().SetEditor(false).SetTransactional(false).SetCreatePhysicsScene(false)
 		.SetForceMipsResident(false).SetCreateDefaultLighting(false));
 
 	// The camera stands on the right of an animal that looks along X: it looks to the right of the picture.

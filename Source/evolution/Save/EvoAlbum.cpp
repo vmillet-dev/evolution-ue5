@@ -11,6 +11,7 @@
 #include "HAL/FileManager.h"
 #include "ImageUtils.h"
 #include "Misc/Paths.h"
+#include "TextureResource.h"
 
 #define LOCTEXT_NAMESPACE "EvoAlbum"
 

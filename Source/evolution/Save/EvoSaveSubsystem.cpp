@@ -14,6 +14,7 @@
 #include "Objectives/EvoObjective.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Narrative/EvoJournalSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/Paths.h"

@@ -11,6 +11,7 @@
 #include "Serialization/MemoryWriter.h"
 #include "Serialization/ObjectAndNameAsStringProxyArchive.h"
 #include "StaticMeshResources.h"
+#include "UObject/Package.h"
 
 BEGIN_DEFINE_SPEC(FEvoEngineSpec, "Evolution.Rapide.Moteur", EvoTest::Quick)
 END_DEFINE_SPEC(FEvoEngineSpec)

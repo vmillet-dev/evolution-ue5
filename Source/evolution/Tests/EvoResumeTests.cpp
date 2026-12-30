@@ -12,6 +12,7 @@
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Tests/EvoTestCompare.h"
+#include "Engine/World.h"
 
 BEGIN_DEFINE_SPEC(FEvoResumeSpec, "Evolution.Sauvegardes.Reprise", EvoTest::Quick)
 	TUniquePtr<FEvoTestProfile> Profile;

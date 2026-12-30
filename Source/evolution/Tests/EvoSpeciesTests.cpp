@@ -12,6 +12,7 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationLab.h"
 #include "Tests/EvoTestCompare.h"
+#include "Engine/World.h"
 
 BEGIN_DEFINE_SPEC(FEvoSpeciesSpec, "Evolution.Genetique.Especes", EvoTest::Quick)
 	TUniquePtr<FEvoTestProfile> Profile;

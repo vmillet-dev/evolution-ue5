@@ -9,6 +9,7 @@
 #include "Async/Async.h"
 #include "Async/ParallelFor.h"
 #include "Engine/Texture2D.h"
+#include "TextureResource.h"
 
 void FEvoGlobePainter::Start(const AEvoPlanet& Planet, const FLinearColor& Woods)
 {

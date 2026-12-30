@@ -6,6 +6,7 @@
 
 #include "Core/EvoSettings.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -14,6 +15,7 @@
 #include "Save/EvoSaveSubsystem.h"
 #include "Simulation/EvoSimulation.h"
 #include "Tests/EvoTestCompare.h"
+#include "UObject/Package.h"
 
 BEGIN_DEFINE_SPEC(FEvoMigrationSpec, "Evolution.Sauvegardes.AnciennesVersions", EvoTest::Quick)
 	TUniquePtr<FEvoTestProfile> Profile;

@@ -1,6 +1,7 @@
 // Evolution — "My planets".
 
 #include "UI/EvoPlanetsPageWidget.h"
+#include "Engine/Texture2D.h"
 #include "UI/Kit/EvoPane.h"
 #include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"

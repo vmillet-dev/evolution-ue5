@@ -12,6 +12,7 @@
 #include "Simulation/EvoSimulationCVars.h"
 #include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSpeciesArchetype.h"
+#include "UObject/Package.h"
 
 BEGIN_DEFINE_SPEC(FEvoMealSpec, "Evolution.Rapide.Repas", EvoTest::Quick)
 	/** A number, a switch or a name of a list, in an object the rules of the meals may read. */

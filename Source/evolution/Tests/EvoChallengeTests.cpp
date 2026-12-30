@@ -15,6 +15,7 @@
 #include "Tests/EvoTestCompare.h"
 #include "UI/EvoEndTell.h"
 #include "UI/EvoGameTell.h"
+#include "Engine/World.h"
 #include "UObject/StrongObjectPtr.h"
 
 namespace

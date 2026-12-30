@@ -6,6 +6,7 @@
 
 #include "Core/EvoOptions.h"
 #include "Core/EvoProfile.h"
+#include "Engine/Engine.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Internationalization/Internationalization.h"

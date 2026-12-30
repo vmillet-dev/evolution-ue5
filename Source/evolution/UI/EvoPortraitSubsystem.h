@@ -8,6 +8,7 @@
 #include "Creatures/EvoForm.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Tasks/Task.h"
+#include "Templates/PimplPtr.h"
 #include "EvoPortraitSubsystem.generated.h"
 
 class AEvoPlanet;
@@ -168,7 +169,7 @@ private:
 	/** Skins are made a few at a time; one picture at most is taken per frame. */
 	static constexpr int32 MaxShoots = 3;
 	TArray<TUniquePtr<FShoot>> Shoots;
-	TUniquePtr<FPreviewScene> Stage;
+	TPimplPtr<FPreviewScene> Stage;
 	/** Owned by the stage. */
 	TArray<UInstancedStaticMeshComponent*> StageMeshes;
 	USceneCaptureComponent2D* Camera = nullptr;

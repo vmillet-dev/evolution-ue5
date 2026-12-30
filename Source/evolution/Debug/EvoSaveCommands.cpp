@@ -1,6 +1,7 @@
 // Evolution — reads the kept planets in the log, brings a save of another folder among them, and writes a witness of the format of today.
 
 #include "Core/EvoTypes.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"

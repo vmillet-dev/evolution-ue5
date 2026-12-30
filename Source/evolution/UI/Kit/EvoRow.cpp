@@ -3,6 +3,7 @@
 #include "UI/Kit/EvoRow.h"
 #include "Core/EvoInputSettings.h"
 #include "Core/EvoOptionChoices.h"
+#include "Engine/Texture2D.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoGlobeDisc.h"

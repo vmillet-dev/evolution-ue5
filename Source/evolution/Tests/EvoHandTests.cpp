@@ -4,6 +4,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Planet/EvoSelectionComponent.h"
 #include "Powers/EvoPowerDefinition.h"

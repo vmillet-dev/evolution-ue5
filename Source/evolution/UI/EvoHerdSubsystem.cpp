@@ -3,6 +3,7 @@
 #include "UI/EvoHerdSubsystem.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulation.h"
+#include "Engine/Engine.h"
 #include "Engine/World.h"
 
 UEvoHerdSubsystem* UEvoHerdSubsystem::Get(const UObject* WorldContextObject)

@@ -15,6 +15,7 @@
 #include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Tests/EvoTestCompare.h"
+#include "UObject/Package.h"
 
 BEGIN_DEFINE_SPEC(FEvoRulesSpec, "Evolution.Gameplay.Horloge", EvoTest::Quick)
 	TUniquePtr<FEvoTestProfile> Profile;

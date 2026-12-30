@@ -14,6 +14,7 @@
 #include "Simulation/EvoSimulationLab.h"
 #include "Tests/EvoTestCompare.h"
 #include "UI/EvoResearchTell.h"
+#include "Engine/World.h"
 
 BEGIN_DEFINE_SPEC(FEvoResearchSpec, "Evolution.Gameplay.Recherche", EvoTest::Quick)
 	TUniquePtr<FEvoTestProfile> Profile;

@@ -9,6 +9,7 @@
 #include "Simulation/EvoSimulation.h"
 #include "Tests/EvoTestCompare.h"
 #include "UI/EvoGameTell.h"
+#include "Engine/World.h"
 #include "UObject/StrongObjectPtr.h"
 
 BEGIN_DEFINE_SPEC(FEvoRecordsSpec, "Evolution.Gameplay.Resultats", EvoTest::Quick)

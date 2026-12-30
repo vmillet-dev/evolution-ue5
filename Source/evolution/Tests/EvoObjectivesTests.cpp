@@ -12,6 +12,8 @@
 #include "Simulation/EvoLevelDefinition.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSnapshot.h"
+#include "Engine/World.h"
+#include "UObject/Package.h"
 
 BEGIN_DEFINE_SPEC(FEvoObjectivesSpec, "Evolution.Gameplay.Objectifs", EvoTest::Quick)
 	TUniquePtr<FEvoTestProfile> Profile;

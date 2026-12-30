@@ -7,6 +7,7 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "UnrealClient.h"
 #include "EnhancedInputComponent.h"

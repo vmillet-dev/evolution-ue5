@@ -18,6 +18,7 @@
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "Engine/World.h"
 
 #define LOCTEXT_NAMESPACE "EvoEnd"
 

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Misc/EnumRange.h"
 #include "EvoTypes.generated.h"
 
 DECLARE_LOG_CATEGORY_EXTERN(LogEvolution, Log, All);

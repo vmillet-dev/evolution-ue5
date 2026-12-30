@@ -727,7 +727,7 @@ FORCEINLINE void UEvoSimulation::EatInCell(FEvoCreature& C, FLivingStep& Step)
 	HabitatMeasures.BiomeEnergy[Biome[C.Cell]] += Eaten * FoodValue;
 }
 
-FORCEINLINE float UEvoSimulation::GetHungerLevel(const FEvoCreature& C, const UEvoSpeciesArchetype& Archetype)
+float UEvoSimulation::GetHungerLevel(const FEvoCreature& C, const UEvoSpeciesArchetype& Archetype)
 {
 	return C.Phenotype.MaxEnergy * FMath::Min(1.f, Archetype.HungerThreshold + 0.25f * (C.Phenotype.Aggression - 0.5f));
 }

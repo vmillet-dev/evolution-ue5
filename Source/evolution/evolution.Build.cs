@@ -8,24 +8,34 @@ public class evolution : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
+		// Headers are included from the folder of their subject: "Simulation/EvoSimulation.h".
 		PublicIncludePaths.Add(ModuleDirectory);
 
+		// What the headers of this module need, for whoever includes them.
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
 			"Core",
 			"CoreUObject",
+			"DeveloperSettings",
 			"Engine",
-			"InputCore",
 			"EnhancedInput",
-			"GameplayTags",
-			"DeveloperSettings", "ImageCore",
+			"InputCore",
 			"ProceduralMeshComponent",
-			"UMG",
-			"Slate",
-			"SlateCore"
+			"SlateCore",
+			"UMG"
 		});
 
-		// Times of the last frame: the fast speeds give the simulation what the display leaves (EvoSimulationSubsystem). The clipboard: the code of a planet.
-		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI", "ApplicationCore" });
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			// The clipboard: the code of a planet.
+			"ApplicationCore",
+			// Why the engine refuses a key.
+			"GameplayTags",
+			"ImageCore",
+			// Times of the last frame: the fast speeds give the simulation what the display leaves (EvoSimulationSubsystem).
+			"RenderCore",
+			"RHI",
+			"Slate"
+		});
 	}
 }

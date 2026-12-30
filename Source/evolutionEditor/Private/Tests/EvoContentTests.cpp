@@ -23,6 +23,7 @@
 #include "Simulation/EvoLevelDefinition.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSpeciesArchetype.h"
+#include "UObject/UObjectIterator.h"
 
 namespace EvoContentTests
 {

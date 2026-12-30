@@ -1,6 +1,7 @@
 // Evolution — sheet of an animal.
 
 #include "UI/EvoAnimalPageWidget.h"
+#include "Engine/Texture2D.h"
 #include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "Save/EvoAlbum.h"

@@ -21,6 +21,7 @@
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UObject/GarbageCollection.h"
+#include "UObject/Package.h"
 
 #define LOCTEXT_NAMESPACE "EvoPlanets"
 

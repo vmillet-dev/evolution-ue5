@@ -1,6 +1,8 @@
 // Evolution — a new planet, before its first day.
 
 #include "UI/EvoNewWorldPageWidget.h"
+#include "Engine/GameInstance.h"
+#include "TimerManager.h"
 #include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoFigure.h"

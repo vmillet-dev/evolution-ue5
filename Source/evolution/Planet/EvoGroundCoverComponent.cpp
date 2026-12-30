@@ -10,10 +10,12 @@
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Planet/EvoInstancedMeshComponent.h"
+#include "Engine/World.h"
 #include "Materials/MaterialInterface.h"
 #include "Async/ParallelFor.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
+#include "MaterialShared.h"
 
 namespace EvoGroundCoverPrivate
 {

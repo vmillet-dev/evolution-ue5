@@ -11,6 +11,7 @@
 #include "Planet/EvoInstancedMeshComponent.h"
 #include "Async/ParallelFor.h"
 #include "Planet/EvoOrbitCameraPawn.h"
+#include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
 

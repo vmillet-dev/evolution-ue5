@@ -10,6 +10,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
+#include "TextureResource.h"
 #include "UnrealClient.h"
 
 UEvoPhotoSubsystem* UEvoPhotoSubsystem::Get(const UObject* WorldContextObject)
