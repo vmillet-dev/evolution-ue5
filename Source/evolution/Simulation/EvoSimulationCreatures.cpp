@@ -120,6 +120,53 @@ void UEvoSimulation::EvaluateEnvironment(const FEvoPhenotype& P, int32 Cell, FEv
 	}
 }
 
+/** What a body takes from a stock at once, above the floor under which it finds nothing more: no more than it can eat, and never the last crumbs. */
+static FORCEINLINE float GetBite(float Stock, float Floor, float Most)
+{
+	return FMath::Min(Stock - Floor * 0.5f, Most);
+}
+
+float UEvoSimulation::EstimateIntake(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 Cell, uint8 Layer, float Activity) const
+{
+	struct FChoice
+	{
+		int32 Food;
+		FEvoMeal Meal;
+	};
+	TArray<FChoice, TInlineAllocator<EvoMaxFoods>> Choices;
+	auto Consider = [&](int32 Food)
+	{
+		const FEvoMeal Meal = EvaluateMeal(P, ArchetypeIndex, Food, Cell, Layer);
+		if (Meal.bEaten && Meal.Worth > 0.f && GetFoodStock(Food)[Cell] > Meal.Floor)
+		{
+			Choices.Add({ Food, Meal });
+		}
+	};
+	for (const int32 Food : GetLayerFoods(Layer)) { Consider(Food); }
+	for (const int32 Food : GetExtractFoods(Layer)) { Consider(Food); }
+	// The best meal first, then the next one once it has eaten it up: the order of ChooseMeal.
+	Choices.StableSort([](const FChoice& A, const FChoice& B) { return A.Meal.Worth > B.Meal.Worth; });
+
+	const FEvoCreatureTuning& T = GetTuning(ArchetypeIndex);
+	const float Dt = GetStepDuration();
+	const int32 Steps = FMath::Max(1, FMath::RoundToInt32(T.ThinkInterval / Dt));
+	int32 Left = Steps;
+	float Energy = 0.f;
+	for (const FChoice& One : Choices)
+	{
+		const float Value = T.PlantEnergyValue * One.Meal.DietScale * Foods[One.Food]->EnergyValue * One.Meal.Digestion;
+		const float Effort = One.Meal.Handling * P.BaseBurn * EvoCVars::MetabolismScale.GetValueOnGameThread() * Dt;
+		const float Most = P.EatRate * One.Meal.RateScale * Activity * Dt;
+		for (float Stock = GetFoodStock(One.Food)[Cell]; Left > 0 && Stock > One.Meal.Floor; --Left)
+		{
+			const float Bite = GetBite(Stock, One.Meal.Floor, Most);
+			Stock -= Bite;
+			Energy += Bite * Value - Effort;
+		}
+	}
+	return Energy / (Steps * Dt);
+}
+
 FEvoHabitatPerformance UEvoSimulation::EvaluatePerformance(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 Cell, uint8 Layer) const
 {
 	FEvoHabitatPerformance Out;
@@ -130,32 +177,22 @@ FEvoHabitatPerformance UEvoSimulation::EvaluatePerformance(const FEvoPhenotype& 
 	FEvoPerformance Environment;
 	EvaluateEnvironment(P, Cell, Environment);
 
-	// Same terms as a step of an animal alone and at rest: the meal it would choose in that layer, at the pace its heat allows, then its basal burn there, the burn
-	// of the place and the upkeep of its heat (metabolism scale included).
-	const FEvoCreatureTuning& T = GetTuning(ArchetypeIndex);
+	// Same terms as the steps of an animal alone and at rest: the meals it would choose in that layer, at the pace its heat allows, then its basal burn there, the
+	// burn of the place and the upkeep of its heat (metabolism scale included).
 	const FEvoThermalResponse Heat = EvaluateThermal(P, Cell, Layer);
 	const UEvoSpeciesArchetype* Archetype = GetArchetype(ArchetypeIndex);
 	const bool bEatsPlants = !Archetype || Archetype->Diet != EEvoDiet::Carnivore;
 	Out.Cell = Cell;
 	Out.Biome = static_cast<EEvoBiome>(Biome[Cell]);
+	Out.Layer = static_cast<EEvoHabitatLayer>(Layer);
 	Out.bWalkable = IsWalkable(Cell);
-	float Worth = 0.f;
-	auto Consider = [&](int32 Food)
-	{
-		const FEvoMeal Meal = EvaluateMeal(P, ArchetypeIndex, Food, Cell, Layer);
-		if (!Meal.bEaten || !(GetFoodStock(Food)[Cell] > Meal.Floor) || Meal.Worth <= Worth) { return; }
-		Worth = Meal.Worth;
-		const float Value = T.PlantEnergyValue * Meal.DietScale * Foods[Food]->EnergyValue * Meal.Digestion;
-		Out.FoodIntake = P.EatRate * Meal.RateScale * Heat.Activity * Value - Meal.Handling * P.BaseBurn * EvoCVars::MetabolismScale.GetValueOnGameThread();
-	};
-	for (const int32 Food : GetLayerFoods(Layer)) { Consider(Food); }
-	for (const int32 Food : GetExtractFoods(Layer)) { Consider(Food); }
+	Out.FoodIntake = EstimateIntake(P, ArchetypeIndex, Cell, Layer, Heat.Activity);
 	const FEvoHabitat* Home = Habitat(Layer);
 	Out.EnergyBurn = (P.BaseBurn * (Home ? Home->BurnScale : 1.f) + Environment.EnvironmentBurn + Heat.Upkeep) * EvoCVars::MetabolismScale.GetValueOnGameThread();
 	Out.EnergyBalance = Out.FoodIntake - Out.EnergyBurn;
 	Out.HealthDamage = Environment.Damage;
 	Out.WorstCause = Environment.WorstCause;
-	Out.bViable = (Layer == EvoGroundLayer ? Out.bWalkable : IsLayerOpen(Cell, Layer)) && Environment.Damage <= 0.f && (!bEatsPlants || Out.EnergyBalance > 0.f);
+	Out.bViable = IsLayerOpen(Cell, Layer) && Environment.Damage <= 0.f && (!bEatsPlants || Out.EnergyBalance > 0.f);
 	const int32 NumFactors = FMath::Min(Factors.Num(), EvoMaxFactors);
 	Out.FactorStress.Append(Environment.FactorStress, NumFactors);
 	Out.FactorBurn.Append(Environment.FactorBurn, NumFactors);
@@ -175,6 +212,28 @@ FEvoCreature UEvoSimulation::MakeSample(const FEvoGenome& Genome, int32 Archetyp
 	return Out;
 }
 
+FEvoHabitatPerformance UEvoSimulation::EvaluateBestLayer(const FEvoCreature& Animal, int32 Cell) const
+{
+	FEvoHabitatPerformance Best;
+	bool bOpen = false;
+	for (uint8 L = 0; L < EvoLayerCount; ++L)
+	{
+		if (!CanOccupy(Animal, Cell, L))
+		{
+			continue;
+		}
+		FEvoHabitatPerformance There = EvaluatePerformance(Animal.Phenotype, Animal.Archetype, Cell, L);
+		const bool bBetter = There.bViable != Best.bViable ? There.bViable : There.EnergyBalance > Best.EnergyBalance;
+		if (!bOpen || bBetter)
+		{
+			Best = MoveTemp(There);
+			bOpen = true;
+		}
+	}
+	// Nowhere to stand: what the open ground would be for it, and it could not live there.
+	return bOpen ? Best : EvaluatePerformance(Animal.Phenotype, Animal.Archetype, Cell);
+}
+
 bool UEvoSimulation::CouldLive(const FEvoCreature& Animal, int32 Cell) const
 {
 	const bool bHunts = Animal.Diet != EEvoDiet::Herbivore;
@@ -183,7 +242,7 @@ bool UEvoSimulation::CouldLive(const FEvoCreature& Animal, int32 Cell) const
 		if (!CanOccupy(Animal, Cell, L)) { continue; }
 		const FEvoHabitatPerformance There = EvaluatePerformance(Animal.Phenotype, Animal.Archetype, Cell, L);
 		if (There.HealthDamage > 0.f) { continue; }
-		if (There.EnergyBalance > 0.f || (bHunts && HuntingOpportunity(Cell) >= 0.3f)) { return true; }
+		if (There.EnergyBalance > 0.f || (bHunts && HuntingOpportunity(Cell, L) >= 0.3f)) { return true; }
 	}
 	return false;
 }
@@ -191,7 +250,7 @@ bool UEvoSimulation::CouldLive(const FEvoCreature& Animal, int32 Cell) const
 FEvoHabitatPerformance UEvoSimulation::EvaluateCreaturePerformance(int32 CreatureId, int32 Cell) const
 {
 	const FEvoCreature* C = FindCreature(CreatureId);
-	return C ? EvaluatePerformance(C->Phenotype, C->Archetype, Cell) : FEvoHabitatPerformance();
+	return C ? EvaluateBestLayer(*C, Cell) : FEvoHabitatPerformance();
 }
 
 void UEvoSimulation::RebuildOccupancy()
@@ -609,9 +668,9 @@ FORCEINLINE void UEvoSimulation::EatInCell(FEvoCreature& C, FLivingStep& Step)
 	// Hands pick faster (or pull out slower) than the mouth alone; a body without them eats at its own rate.
 	// A body slowed by the cold also eats slower.
 	const float EatRate = (Meal.RateScale != 1.f ? C.Phenotype.EatRate * Meal.RateScale : C.Phenotype.EatRate) * C.Activity;
-	const float Eaten = FMath::Min(CellFood - Meal.Floor * 0.5f, EatRate * Dominance * Dt);
+	const float Eaten = GetBite(CellFood, Meal.Floor, EatRate * Dominance * Dt);
 	// Selection report: food eaten, and what body size won or lost compared with an even share.
-	const float EvenShare = FMath::Min(CellFood - Meal.Floor * 0.5f, EatRate * Dt);
+	const float EvenShare = GetBite(CellFood, Meal.Floor, EatRate * Dt);
 	if (Meal.Handling > 0.f)
 	{
 		// Grasping or pulling out costs effort while the meal lasts (counted with the activity of the body).

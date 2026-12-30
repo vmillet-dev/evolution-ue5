@@ -671,12 +671,19 @@ void UEvoAnimalPageWidget::ReadPlaces(const FSubject& One)
 	{
 		Lands.SetNum(EvoBiomeCount);
 		NextCell = 0;
-		CountedBody = One.Phenotype;
-		CountedArchetype = One.Archetype;
+		CountedBody = Simulation->MakeSample(One.Genome, One.Archetype);
 		bCounting = true;
 	}
 	TArray<int32> Order;
-	for (int32 Land = 1; Land < EvoBiomeCount; ++Land) { if (Lands[Land].Cells >= 3) { Order.Add(Land); } }
+	for (int32 Land = 0; Land < EvoBiomeCount; ++Land)
+	{
+		// The ocean only for who can live in it.
+		const bool bTold = Land != static_cast<int32>(EEvoBiome::Ocean) || Lands[Land].Good > 0;
+		if (bTold && Lands[Land].Cells >= 3)
+		{
+			Order.Add(Land);
+		}
+	}
 	auto Share = [this](int32 Land) { return float(Lands[Land].Good) / FMath::Max(Lands[Land].Cells, 1); };
 	Order.StableSort([&](int32 A, int32 B) { return Share(A) > Share(B); });
 	const int32 Home = One.Living ? Simulation->GetBiomes()[One.Cell] : INDEX_NONE;
@@ -696,7 +703,9 @@ void UEvoAnimalPageWidget::ReadPlaces(const FSubject& One)
 			EvoKit::SetTone(Word, bHard ? EEvoTone::Ember : EEvoTone::Quiet);
 		}
 	}
-	SetText(LandHelp, bCounting ? LOCTEXT("LandCounting", "Looking around the planet…") : LOCTEXT("LandHelp", "Where grazing alone would keep it alive"));
+	SetText(LandHelp, bCounting ? LOCTEXT("LandCounting", "Looking around the planet…")
+		: CountedBody.Diet == EEvoDiet::Carnivore ? LOCTEXT("LandHelpHunter", "An estimate: where the climate spares it, prey not counted")
+		: LOCTEXT("LandHelpNow", "An estimate: alone, on what is left to eat there now"));
 
 	// ---- What feeds it, the most energy first
 	struct FMeal { int32 Food; float Value; };
@@ -729,7 +738,7 @@ void UEvoAnimalPageWidget::CountLands()
 	// A third of the planet, a few cells at a time: the sheet opens at once.
 	for (int32 Done = 0; Done < 48 && NextCell < Simulation->GetNumCells(); ++Done, NextCell += 3)
 	{
-		const FEvoHabitatPerformance P = Simulation->EvaluatePerformance(CountedBody, CountedArchetype, NextCell);
+		const FEvoHabitatPerformance P = Simulation->EvaluateBestLayer(CountedBody, NextCell);
 		FLand& Land = Lands[static_cast<int32>(P.Biome)];
 		++Land.Cells;
 		Land.Good += P.bViable;

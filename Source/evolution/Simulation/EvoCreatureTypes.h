@@ -317,10 +317,14 @@ struct EVOLUTION_API FEvoHabitatPerformance
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	EEvoBiome Biome = EEvoBiome::Ocean;
 
+	/** Where it would live in that cell. */
+	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
+	EEvoHabitatLayer Layer = EEvoHabitatLayer::Ground;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	bool bWalkable = false;
 
-	/** Energy gained per second while eating there alone, the effort of the meal deducted (plant eaters only: prey are not counted). */
+	/** Energy gained per second until its next decision, from what is left to eat there, the effort of the meal deducted (prey are not counted). */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float FoodIntake = 0.f;
 
@@ -335,7 +339,7 @@ struct EVOLUTION_API FEvoHabitatPerformance
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	float HealthDamage = 0.f;
 
-	/** Walkable, harmless and (for plant eaters) feeding enough to gain energy. */
+	/** Open, harmless and (for plant eaters) feeding enough to gain energy. */
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	bool bViable = false;
 

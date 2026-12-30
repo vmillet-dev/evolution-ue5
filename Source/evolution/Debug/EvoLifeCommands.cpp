@@ -99,13 +99,13 @@ namespace EvoLifeCommands
 			P.Lifespan, P.MaturityAge, P.LitterSize, *Comfort);
 		UE_LOG(LogEvolution, Display, TEXT("  limbs:%s"), Pairs.IsEmpty() ? TEXT(" none") : *Pairs);
 		UE_LOG(LogEvolution, Display, TEXT("  foods from here:%s"), *Foods);
-		// How this very body would do on every cell of the planet.
+		// How this very body would do on every cell it could enter, in the layer it does best in.
 		struct FSum { int32 Cells = 0, Viable = 0; double Balance = 0.; };
 		TMap<EEvoBiome, FSum> Biomes;
 		for (int32 Cell = 0; Cell < Sim->GetNumCells(); ++Cell)
 		{
-			const FEvoHabitatPerformance There = Sim->EvaluatePerformance(P, C->Archetype, Cell);
-			if (!There.bWalkable) { continue; }
+			const FEvoHabitatPerformance There = Sim->EvaluateBestLayer(*C, Cell);
+			if (!Sim->CanOccupy(*C, Cell, static_cast<uint8>(There.Layer))) { continue; }
 			FSum& Sum = Biomes.FindOrAdd(There.Biome);
 			++Sum.Cells;
 			Sum.Viable += There.bViable;

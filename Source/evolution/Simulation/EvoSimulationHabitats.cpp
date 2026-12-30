@@ -297,16 +297,17 @@ float UEvoSimulation::LayerPotential(int32 Cell, uint8 Layer) const
 	return FMath::Clamp(FMath::Max(Foraging, Hunting) / (80.f * Cost), 0.f, 1.f);
 }
 
-float UEvoSimulation::HuntingOpportunity(int32 Cell) const
+float UEvoSimulation::HuntingOpportunity(int32 Cell, uint8 Layer) const
 {
-	if (!IsLayerOpen(Cell, 0)) { return 0.f; }
-	auto Available = [this](int32 At)
+	if (!IsLayerOpen(Cell, Layer)) { return 0.f; }
+	// A hunter only catches what lives in the same layer (FEvoCreature::IsInHuntingReach).
+	auto Available = [this, Layer](int32 At)
 	{
-		return FMath::Max(0, GetLayerCount(At, 0) - GetLayerPredators(At, 0)) * HuntingAt(At);
+		return FMath::Max(0, GetLayerCount(At, Layer) - GetLayerPredators(At, Layer)) * HuntingAt(At);
 	};
 	float Prey = Available(Cell);
 	for (int32 Neighbor : Grid->GetNeighbors(Cell)) { Prey += Available(Neighbor); }
-	return FMath::Clamp(Prey / (8.f + GetLayerPredators(Cell, 0)), 0.f, 1.f);
+	return FMath::Clamp(Prey / (8.f + GetLayerPredators(Cell, Layer)), 0.f, 1.f);
 }
 
 TArray<float> UEvoSimulation::GetEcologyMap(EEvoHeatmapSource Source) const

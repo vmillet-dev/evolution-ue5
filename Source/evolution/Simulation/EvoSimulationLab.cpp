@@ -83,6 +83,38 @@ bool FEvoSimulationLab::MakeYoung(int32 CreatureId, int32 ParentId, float AgeSha
 	return true;
 }
 
+bool FEvoSimulationLab::MakeChild(int32 CreatureId, int32 MotherId, int32 FatherId)
+{
+	FEvoCreature* Mother = Find(MotherId);
+	FEvoCreature* Father = Find(FatherId);
+	if (!Mother || !Father || !SetGenome(CreatureId, S.GenomeConfig->Recombine(Mother->Genome, Father->Genome, S.Rng)))
+	{
+		return false;
+	}
+	FEvoCreature& Child = *Find(CreatureId);
+	Child.ParentId = MotherId;
+	Child.OtherParentId = FatherId;
+	if (const int32 Record = S.Life.Find(CreatureId); Record != INDEX_NONE)
+	{
+		S.Life.Mothers[Record] = MotherId;
+		S.Life.Fathers[Record] = FatherId;
+	}
+	++Mother->Offspring;
+	++Father->Offspring;
+	return true;
+}
+
+bool FEvoSimulationLab::Rest(int32 CreatureId, float Seconds)
+{
+	FEvoCreature* C = Find(CreatureId);
+	if (C)
+	{
+		// Half a step more: it wakes after them, never during the last one.
+		C->ThinkTimer = Seconds + 0.5f * S.GetStepDuration();
+	}
+	return C != nullptr;
+}
+
 bool FEvoSimulationLab::ReadyToBreed(int32 CreatureId)
 {
 	FEvoCreature* C = Find(CreatureId);

@@ -205,18 +205,25 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
 	FText GetDeathCauseName(int32 CauseIndex) const;
 
-	/** Performance of a creature's phenotype in any cell (food, energy balance, damage, stress per factor). */
+	/** Performance of a creature in any cell, in the layer open to it where it would fare best (food, energy balance, damage, stress per factor). */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Life")
 	FEvoHabitatPerformance EvaluateCreaturePerformance(int32 CreatureId, int32 Cell) const;
 
-	/** Same for any phenotype of an archetype (species average, ancestor forms...). */
+	/**
+	 * How a body would fare in one layer of a cell, alone and at rest, from now until its next decision: what it would really eat of what is left there, what it
+	 * burns, the harm of the place. The rules are those of a step; it is an estimate all the same: rivals, prey, hunters, illness, the seasons to come and the
+	 * food that will grow back are not counted.
+	 */
 	FEvoHabitatPerformance EvaluatePerformance(const FEvoPhenotype& Phenotype, int32 ArchetypeIndex, int32 Cell, uint8 Layer = 0) const;
+
+	/** Same for an animal, in the layer open to it where it would fare best: the water for a swimmer, the crowns for a climber. */
+	FEvoHabitatPerformance EvaluateBestLayer(const FEvoCreature& Animal, int32 Cell) const;
 
 	/** An animal as a birth would make it, outside of the world: to ask what it could do somewhere. */
 	FEvoCreature MakeSample(const FEvoGenome& Genome, int32 ArchetypeIndex) const;
 	/**
-	 * Could it live in this cell, in one of the layers it has access to? An estimate for the player: alone, at rest, with what is there to eat now. Crowds,
-	 * hunters, illness, seasons and the food that will grow back are not counted.
+	 * Could it live in this cell, in one of the layers it has access to? The estimate of EvaluatePerformance, told to the player; a hunter also counts on the
+	 * prey of that layer.
 	 */
 	bool CouldLive(const FEvoCreature& Animal, int32 Cell) const;
 
@@ -614,7 +621,8 @@ public:
 	bool CanReleasePair(int32 SpeciesId, int32 A, int32 B, int32 Size) const;
 	void ReleasePair(int32 SpeciesId, int32 A, int32 B, int32 Size);
 	float LayerPotential(int32 Cell, uint8 Layer) const;
-	float HuntingOpportunity(int32 Cell) const;
+	/** Prey within a pounce of a cell, for a hunter of that layer, from 0 (none) to 1. */
+	float HuntingOpportunity(int32 Cell, uint8 Layer = 0) const;
 
 	/** Zone a cell belongs to (the most recent one), nullptr outside every zone. */
 	const FEvoExperimentZone* FindZoneAt(int32 Cell) const;
@@ -975,6 +983,8 @@ private:
 	const FEvoMeal* GetMeals(FEvoCreature& C) const;
 	/** EvaluateFoodAccess, reduced to what a meal needs. */
 	FEvoMeal EvaluateMeal(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 FoodIndex, int32 Cell, uint8 Layer) const;
+	/** Energy a second an animal alone gets from what is left to eat in a cell until its next decision, step by step as EatInCell would. */
+	float EstimateIntake(const FEvoPhenotype& P, int32 ArchetypeIndex, int32 Cell, uint8 Layer, float Activity) const;
 	/** Fingerprint of every setting GetMeals depends on, taken at the start of each step: settings may change during a game. */
 	uint32 ComputeMealRules() const;
 	uint32 MealRules = 1;

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Genetics/EvoGenome.h"
+#include "Simulation/EvoCreatureTypes.h"
 #include "UI/EvoPageWidget.h"
 #include "EvoAnimalPageWidget.generated.h"
 
@@ -186,12 +187,11 @@ private:
 	double SkillClock = 0.;
 	bool bBodyRead = false;
 
-	/** Share of the cells of each biome where it would live, counted along the frames. */
+	/** Share of the cells of each biome where it would live, in the layer its body does best in, counted along the frames. */
 	struct FLand { int32 Cells = 0, Good = 0; float Balance = 0.f; };
 	TArray<FLand> Lands;
 	int32 NextCell = 0;
-	FEvoPhenotype CountedBody;
-	int32 CountedArchetype = 0;
+	FEvoCreature CountedBody;
 	bool bCounting = false;
 
 	/** Shown by the family tab, by number of button, and the near ones of the first tab. */

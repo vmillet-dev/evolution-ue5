@@ -31,6 +31,10 @@ public:
 	bool StartMove(int32 CreatureId, int32 Cell, uint8 Layer);
 	/** Makes it the young of another, at this share of its maturity age. */
 	bool MakeYoung(int32 CreatureId, int32 ParentId, float AgeShare);
+	/** Makes it the child of two others: their genes mixed as in a birth, and one more young for each of them. */
+	bool MakeChild(int32 CreatureId, int32 MotherId, int32 FatherId);
+	/** Makes no decision before that many seconds: it stays where it is, and eats. */
+	bool Rest(int32 CreatureId, float Seconds);
 	/** Fed, rested and ready to breed at its next step. */
 	bool ReadyToBreed(int32 CreatureId);
 	/** Starts a grasp as its own decision would: food of its cell, or one of its young. */
@@ -49,6 +53,8 @@ public:
 	void ShiftGene(int32 SpeciesId, int32 Gene, float Delta);
 	/** Every animal counted as born on the planet. */
 	void MakeNatives();
+	/** Looks now for a species that has parted in two, as the simulation does from time to time. */
+	void CheckSpecies() { S.UpdateSpeciation(); }
 	/** Told of each litter paid for: its mother, her mate (null: alone), the young. Must not touch the world. */
 	void OnConception(TFunction<void(const FEvoGenome&, const FEvoGenome*, TConstArrayView<FEvoGenome>)> Told) { S.OnConception = MoveTemp(Told); }
 
