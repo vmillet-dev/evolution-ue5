@@ -186,11 +186,16 @@ void FEvoScreenAnimalSpec::Define()
 		const int32 Living = S.InGame([]() { return ListLiving().Num(); });
 		TestGreaterEqual(TEXT("Espèces vivantes"), Living, 5);
 		if (!S.Expect(TEXT("Un portrait par espèce, tous différents"), [Living, CountPictures]() { return CountPictures() == Living; }, 20.)) { return; }
-		// The first picture of a material may be dark: it is taken once more, then kept.
-		S.WaitUntil([CountPictures]() { CountPictures(); return false; }, 4.);
-		const int32 Taken = S.InGame([]() { return UEvoPortraitSubsystem::Get(FEvoScreen::GetWorld())->GetPicturesTaken(); });
-		S.WaitUntil([CountPictures]() { CountPictures(); return false; }, 2.);
-		TestEqual(TEXT("Photographies, deux secondes plus tard"), S.InGame([]() { return UEvoPortraitSubsystem::Get(FEvoScreen::GetWorld())->GetPicturesTaken(); }), Taken);
+		// The first pictures of a scene may be dark: they are taken again, the last time three seconds later, then kept.
+		int32 Taken = 0;
+		double Last = 0.;
+		S.Expect(TEXT("Tant que rien ne bouge, plus aucune photographie pendant quatre secondes"), [CountPictures, &Taken, &Last]()
+		{
+			CountPictures();
+			const double Now = FPlatformTime::Seconds();
+			if (const int32 All = UEvoPortraitSubsystem::Get(FEvoScreen::GetWorld())->GetPicturesTaken(); All != Taken) { Taken = All; Last = Now; }
+			return Now - Last > 4.;
+		}, 30.);
 	});
 
 	It(TEXT("Un portrait mène à son espèce, Tab va de troupeau en troupeau, et la recherche trouve qui on demande"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

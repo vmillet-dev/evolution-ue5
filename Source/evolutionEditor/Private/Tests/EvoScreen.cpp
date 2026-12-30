@@ -55,6 +55,8 @@ bool FEvoScreen::Start(const TCHAR* Map, FIntPoint Size)
 			IAutomationDriverModule::Get().Enable();
 			Driver = IAutomationDriverModule::Get().CreateDriver();
 		}
+		// Without a window on the desktop the engine leaves its mouse anywhere, and looks for what is clicked in the window it happens to be over: over none, it finds the game.
+		FSlateApplication::Get().SetCursorPos(FVector2D(-100000.));
 		ULevelEditorPlaySettings* Settings = NewObject<ULevelEditorPlaySettings>();
 		Settings->NewWindowWidth = Size.X;
 		Settings->NewWindowHeight = Size.Y;
@@ -332,24 +334,28 @@ bool FEvoScreen::Play(TFunctionRef<void(IActionSequence&)> Steps)
 	return bDone;
 }
 
+/** A piece that has not moved since then has stopped. */
+static bool IsStill(double Since) { return FPlatformTime::Seconds() - Since > 0.08; }
+
 TOptional<FVector2D> FEvoScreen::Reach(const TCHAR* Path, const FVector2D& Share)
 {
 	const FString Name = Path;
 	FVector2D At(-1.), Before(-2.);
-	// Pages slide in and lists fill up: the same place twice in a row, and nothing over it.
+	double Still = 0.;
+	// Pages slide in and lists fill up: at the same place for a moment, however many images that makes, and nothing over it.
 	const bool bThere = WaitUntil([&]()
 	{
 		const UWidget* Widget = Find(Name);
 		if (!Widget || !Widget->GetIsEnabled()) { return false; }
 		const FGeometry &Place = Widget->GetCachedGeometry(), &View = GetWorld()->GetGameViewport()->GetGameViewportWidget()->GetCachedGeometry();
 		const FVector2D Point(Place.LocalToAbsolute(Share * Place.GetLocalSize()));
-		Before = At;
 		At = FVector2D(View.AbsoluteToLocal(Point) / View.GetLocalSize());
+		if (!At.Equals(Before, 0.0005)) { Before = At; Still = FPlatformTime::Seconds(); }
 		// While something holds the mouse (the window that has just opened, a drag), every click goes to it.
-		return At.Equals(Before, 0.0005) && !FSlateApplication::Get().HasAnyMouseCaptor() && FindUnder(Point).ContainsWidget(Widget->GetCachedWidget().Get());
+		return IsStill(Still) && !FSlateApplication::Get().HasAnyMouseCaptor() && FindUnder(Point).ContainsWidget(Widget->GetCachedWidget().Get());
 	}, 10.);
 	if (bThere) { return At; }
-	const bool bMoving = At.X >= 0. && !At.Equals(Before, 0.0005);
+	const bool bMoving = At.X >= 0. && !IsStill(Still);
 	Test.AddError(FString::Printf(TEXT("%s ne peut pas être atteint par la souris : %s"), Path, bMoving ? *FString::Printf(TEXT("il bouge encore, de %s à %s"), *Before.ToString(), *At.ToString()) : *InGame([&Name]() { return Explain(Name); })));
 	return {};
 }

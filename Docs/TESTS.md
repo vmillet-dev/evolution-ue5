@@ -13,6 +13,7 @@ Les tests du jeu sont des tests d’Unreal. Ils se trouvent, se lancent et s’e
 3. Cocher une catégorie ou un test, puis **Start Tests**. Un clic sur une ligne donne son résultat.
 
 `Evolution.Interface` ouvre une vraie fenêtre de jeu et y promène la souris : ne toucher ni la souris ni le clavier pendant ce temps.
+Pour continuer à travailler à côté, les lancer [sans fenêtre](#ligne).
 
 **Les parties du joueur sont à l’abri.** Un test natif joue avec un profil à lui, effacé à la fin : il ne lit ni n’écrit les planètes, les
 records, les photos, les options ou les touches de la personne qui le lance. Un test de carte n’enregistre rien.
@@ -152,8 +153,8 @@ Pour une machine d’intégration, la même suite et le même rapport, sans fen�
 & "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\evolution.uproject" -ExecCmds="Automation RunTests Group:Evolution;Quit" -ReportExportPath="$PWD\Saved\Automation\Rapport" -TestExit="Automation Test Queue Empty" -unattended -nullrhi -nosplash
 ```
 
-`Saved/Automation/Rapport/index.html` se lit dans un navigateur. Avec `-nullrhi`, les tests à l’écran sont laissés de côté : retirer cette
-option pour les jouer. Pour les tests longs, écrire `Automation SetFilter All;RunTests Evolution.Regression;Quit`.
+`Saved/Automation/Rapport/index.html` se lit dans un navigateur. Avec `-nullrhi`, les tests à l’écran sont laissés de côté. Pour les jouer,
+remplacer cette option par `-RenderOffscreen` : aucune fenêtre ne s’ouvre, et ils ne voient ni votre souris ni votre clavier. Pour les tests longs, écrire `Automation SetFilter All;RunTests Evolution.Regression;Quit`.
 
 `Evolution.Performances.Images` mesure le jeu, pas l’éditeur :
 
