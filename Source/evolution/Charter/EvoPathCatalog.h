@@ -199,7 +199,7 @@ struct EVOLUTION_API FEvoPath
 	const FEvoPathStep* Find(FName StepId) const { return Steps.FindByPredicate([StepId](const FEvoPathStep& S) { return S.Id == StepId; }); }
 };
 
-/** The reference paths and how their results are judged (DA_PathCatalog). Run them with evo.TestPath. */
+/** The reference paths, how they are played and how their results are judged (DA_PathCatalog). Each step is a test, Evolution.Experiences.Voies. */
 UCLASS(BlueprintType)
 class EVOLUTION_API UEvoPathCatalog : public UPrimaryDataAsset
 {
@@ -209,6 +209,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Paths", meta = (TitleProperty = "Id"))
 	TArray<FEvoPath> Paths;
 
+	/** Planets each step is played on: this seed, then one every 7919. Change it to confirm a result on planets nobody has looked at. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Experiment")
+	int32 FirstSeed = 1000;
+
+	/** Number of planets. Some decisions needed a hundred. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Experiment", meta = (ClampMin = "1"))
+	int32 Seeds = 10;
+
+	/** Times both arms are played on each planet, with other draws. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Experiment", meta = (ClampMin = "1"))
+	int32 Repeats = 3;
+
 	/** Two arms are equivalent when the whole interval of s is within this margin (decision 11). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Judgement", meta = (ClampMin = "0"))
 	float NeutralMargin = 0.02f;
@@ -217,14 +229,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Judgement", meta = (ClampMin = "200"))
 	int32 Resamplings = 4000;
 
-	/** Fewer seeds than this: the result is only exploratory. */
+	/** Fewer planets than this: the result is only exploratory. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Judgement", meta = (ClampMin = "2"))
 	int32 MinSeeds = 8;
 
 	/** A trial ending above this share of the population cap proves nothing. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Judgement", meta = (ClampMin = "0.1", ClampMax = "1"))
 	float Saturation = 0.9f;
-
 
 	const FEvoPath* Find(FName PathId) const { return Paths.FindByPredicate([PathId](const FEvoPath& P) { return P.Id == PathId; }); }
 	const FEvoPathStep* Find(FName PathId, FName StepId) const { const FEvoPath* Path = Find(PathId); return Path ? Path->Find(StepId) : nullptr; }

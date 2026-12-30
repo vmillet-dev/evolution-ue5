@@ -9,6 +9,7 @@
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "GameFramework/WorldSettings.h"
 #include "Misc/Guid.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
@@ -43,12 +44,15 @@ FEvoTestGame::FEvoTestGame()
 	World = Game->GetWorld();
 	World->InitializeActorsForPlay(FURL());
 	World->BeginPlay();
+	// No game mode here to say it: from now on an actor starts to live as soon as it is spawned.
+	World->GetWorldSettings()->NotifyBeginPlay();
 }
 
 FEvoTestGame::~FEvoTestGame()
 {
 	EvoStore::Fault = nullptr;
 	World->BeginTearingDown();
+	World->EndPlay(EEndPlayReason::Quit);
 	Game->Shutdown();
 	GEngine->DestroyWorldContext(World);
 	World->DestroyWorld(false);

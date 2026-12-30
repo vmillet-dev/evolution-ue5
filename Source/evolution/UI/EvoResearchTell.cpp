@@ -256,7 +256,8 @@ int32 EvoResearchTell::FindTool(const UObject* WorldContext, const FEvoResearchN
 	if (!Powers) { return INDEX_NONE; }
 	for (const UEvoPowerDefinition* Tool : Node.Tools)
 	{
-		const int32 Index = Powers->GetAvailablePowers().IndexOfByPredicate([Tool](const UEvoPowerDefinition* One) { return One && One == Tool; });
+		// A tool with settings is a copy in this world: the path of its asset tells which one it is.
+		const int32 Index = Tool ? Powers->GetAvailablePowers().IndexOfByKey(Powers->FindTool(Tool->GetPathName())) : INDEX_NONE;
 		if (Index != INDEX_NONE) { return Index; }
 	}
 	return INDEX_NONE;

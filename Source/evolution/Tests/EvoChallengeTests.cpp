@@ -10,7 +10,11 @@
 #include "Powers/EvoPowerDefinition.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Research/EvoResearchTree.h"
+#include "Save/EvoSaveGame.h"
 #include "Simulation/EvoSimulation.h"
+#include "Tests/EvoTestCompare.h"
+#include "UI/EvoGameTell.h"
+#include "UObject/StrongObjectPtr.h"
 
 namespace
 {
@@ -85,8 +89,14 @@ bool FEvoChallengeAloneTest::RunTest(const FString& Name)
 	if (!TestNotNull(TEXT("Le défi est dans les réglages du projet"), Level)) { return false; }
 	const FEvoTestProfile Profile;
 	FEvoTestGame Game;
+	const FString Rules = EvoGameTell::Rules(*Level).ToString();
+	TestTrue(FString::Printf(TEXT("Les limites sont annoncées : %s"), *Rules), Rules.Contains(FString::FromInt(FMath::RoundToInt(Level->Challenge.MinutesLimit))) && Rules.Contains(FString::FromInt(Level->Challenge.MaxResearchChoices)));
 	PlayChallenge(Game, *Level, Level->Seed, false);
-	const FEvoGameSetup& End = Game.Simulation().GetSetup();
+	TestTrue(TEXT("Les limites sont appliquées"), !Game.Powers().HasFreeEditing() && Game.Simulation().GetResearch().MaxChoices == Level->Challenge.MaxResearchChoices);
+	const FEvoGameSetup End = Game.Simulation().GetSetup();
+	TestLessEqual(TEXT("Fin du défi, contre sa limite (minutes)"), End.EndTime / 60.f, Level->Challenge.MinutesLimit + 0.1f);
+	const TStrongObjectPtr<UEvoSaveGame> Kept(EvoTest::WriteAndRead(Game));
+	TestTrue(TEXT("Une reprise garde l'issue et son heure"), Kept && Game.Simulation().RestoreSnapshot(Level, Kept->Simulation) && Game.Simulation().GetSetup().Outcome == End.Outcome && Game.Simulation().GetSetup().EndTime == End.EndTime);
 	TestEqual(FString::Printf(TEXT("Issue sur la planète du défi, graine %d, %d animaux à la fin"), Level->Seed, End.EndIndividuals), StaticEnum<EEvoGameOutcome>()->GetNameStringByValue(static_cast<int64>(End.Outcome)), FString(TEXT("Lost")));
 	return true;
 }

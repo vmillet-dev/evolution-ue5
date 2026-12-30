@@ -1,7 +1,0 @@
-# Phase 6D: gestures and what followed, firsts, eras and titles, on disposable games.
-wait 2
-evo.TestChronicle strait
-evo.TestChronicle forest
-evo.TestChronicle firsts
-wait 1
-evo.Quit

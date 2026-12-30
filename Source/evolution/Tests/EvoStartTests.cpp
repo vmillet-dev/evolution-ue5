@@ -10,6 +10,7 @@
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulation.h"
 
 BEGIN_DEFINE_SPEC(FEvoStartSpec, "Evolution.Gameplay.Depart", EvoTest::Quick)
@@ -120,6 +121,47 @@ void FEvoStartSpec::Define()
 			Choice.World = Case.Value.World;
 			ExpectRecord(Case.Key, Choice, Case.Value.Print, &Model);
 		}
+	});
+
+	It(TEXT("Deux îles gardées en modèle rendent leur relief exact, sans leur passé, et deux graines y font deux vies"), [this]()
+	{
+		FEvoGameSetup Ocean;
+		Ocean.World = TEXT("Ocean");
+		Ocean.Seed = 31;
+		Game->Start(EvoTest::FindLevel(EvoTest::Sandbox), Ocean);
+		UEvoSimulation& Sim = Game->Simulation();
+		const int32 West = Sim.GetGrid().FindNearestCell(FVector3f(1.f, -0.42f, 0.1f).GetSafeNormal()), East = Sim.GetGrid().FindNearestCell(FVector3f(1.f, 0.42f, 0.1f).GetSafeNormal());
+		for (int32 Pass = 0; Pass < 24 && FMath::Min(Sim.GetAltitudes()[West], Sim.GetAltitudes()[East]) < 0.15f; ++Pass) { Game->Use(TEXT("DA_Power_Raise"), West, 4.f); Game->Use(TEXT("DA_Power_Raise"), East, 4.f); }
+		if (!TestTrue(TEXT("Deux îles séparées sortent de l'océan"), Sim.GetAltitudes()[West] > 0.f && Sim.GetAltitudes()[East] > 0.f && Sim.GetLandId(West) != Sim.GetLandId(East))) { return; }
+		Sim.RunFor(240.f);
+		TestTrue(TEXT("La vie est apportée sur l'une d'elles"), Game->Use(TEXT("DA_Power_Life"), West) && Sim.GetTotalPopulation() > 0);
+		const TArray<float> Relief(Sim.GetAltitudes());
+		const FEvoModelInfo Kept = KeepModel(TEXT("Deux îles"));
+		TestTrue(TEXT("Sa fiche dit son nom et ses terres"), Kept.Name == TEXT("Deux îles") && Kept.Lands == Sim.GetLandCount());
+
+		FEvoPlanetModel Model;
+		if (!TestTrue(TEXT("Le modèle se lit"), Game->Saves().LoadModel(Kept.Slot, Model))) { return; }
+		uint32 Ends[2] = {};
+		for (int32 Life = 0; Life < 2; ++Life)
+		{
+			FEvoGameSetup Setup;
+			Setup.Seed = 100 + Life;
+			Setup.ModelName = Kept.Name;
+			Game->Start(EvoTest::FindLevel(EvoTest::Sandbox), Setup, &Model);
+			TestTrue(TEXT("Le relief est celui du modèle"), Relief == TArray<float>(Sim.GetAltitudes()));
+			TestTrue(TEXT("Premier jour : une seule espèce, aucun geste, aucun passé"), Sim.GetTotalPopulation() > 0 && Sim.GetAllSpecies().Num() == 1 && Sim.GetSimTime() == 0.f && Sim.GetChronicle().Interventions.IsEmpty());
+			Sim.RunFor(60.f);
+			Ends[Life] = Sim.ComputeStateChecksum();
+			// Started again from the game itself, without the file of the model.
+			const FEvoGameSetup Own = Sim.GetSetup();
+			const FEvoPlanetModel Shape = Sim.GetStartModel();
+			Game->Start(EvoTest::FindLevel(EvoTest::Sandbox), Own, &Shape);
+			Sim.RunFor(60.f);
+			TestEqual(TEXT("La même graine y refait la même vie"), Sim.ComputeStateChecksum(), Ends[Life]);
+		}
+		TestNotEqual(TEXT("Vie de l'autre graine"), Ends[1], Ends[0]);
+		Game->Saves().DeleteModel(Kept.Slot);
+		TestTrue(TEXT("Supprimé, il quitte la liste"), Game->Saves().ListModels().IsEmpty());
 	});
 
 	AfterEach([this]()

@@ -38,6 +38,8 @@ public:
 
 	/** Path of the asset behind a tool (adjustable tools are copies): favourites, research, saves. */
 	FString GetToolKey(int32 Index) const { return ToolKeys.IsValidIndex(Index) ? ToolKeys[Index] : FString(); }
+	/** The tool of this world with that key (path of its asset). Null: the level does not have it. */
+	UEvoPowerDefinition* FindTool(const FString& Key) const;
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|Powers")
 	bool UsesDivineEnergy() const;
@@ -169,8 +171,6 @@ public:
 
 private:
 	void SpawnEffect(const UEvoPowerDefinition* Power, int32 Cell, float Delay) const;
-	/** The tool of this level behind a key (null: it is no longer there). */
-	UEvoPowerDefinition* FindTool(const FString& Key) const;
 	void ApplyActions(const UEvoPowerDefinition* Power, int32 Cell);
 	bool BuildContext(const UEvoPowerDefinition* Power, int32 Cell, FEvoPowerContext& OutContext);
 	AEvoPlanet* FindPlanet() const;

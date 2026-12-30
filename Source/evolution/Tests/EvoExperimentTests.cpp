@@ -4,9 +4,11 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Core/EvoSettings.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationLab.h"
+#include "Simulation/EvoSimulationSnapshot.h"
 
 /**
  * What becomes of the genomes drawn for a litter, and of the splits when a hybrid has lost a parent. Two series of thirty seeds, thirty minutes, hunters
@@ -141,6 +143,66 @@ bool FEvoBirthExperiment::RunTest(const FString& Parameters)
 	}
 	AddInfo(FString::Printf(TEXT("%d parties encore peuplées sur 10"), Alive));
 	return true;
+}
+
+/**
+ * Is it worth having more of a gene, here and now? Common garden: from the same planet after ten minutes and with the same draws, the species of the founders lives once as it is and once
+ * with this gene raised by 0.2 in every member. Five repeats of ten minutes. One test per gene: choose it in the list.
+ */
+IMPLEMENT_COMPLEX_AUTOMATION_TEST(FEvoAdvantageExperiment, "Evolution.Experiences.Avantage", EvoTest::Long)
+
+void FEvoAdvantageExperiment::GetTests(TArray<FString>& OutNames, TArray<FString>& OutCommands) const
+{
+	const UEvoGenomeConfig* Genes = UEvoProjectSettings::Get().GenomeConfig.LoadSynchronous();
+	for (int32 G = 0; Genes && G < Genes->NumGenes(); ++G) { OutNames.Add(Genes->Genes[G].Id.ToString()); OutCommands.Add(Genes->Genes[G].Id.ToString()); }
+}
+
+bool FEvoAdvantageExperiment::RunTest(const FString& GeneName)
+{
+	constexpr int32 Repeats = 5;
+	const FEvoTestProfile Profile;
+	FEvoTestGame Game;
+	Game.StartAlone(EvoTest::Seed);
+	UEvoSimulation& Sim = Game.Simulation();
+	const int32 Gene = Sim.GetGenomeConfig()->FindGene(*GeneName);
+	if (!TestNotEqual(TEXT("Rang du gène"), Gene, int32(INDEX_NONE))) { return false; }
+	Sim.RunFor(600.f);
+	const int32 Lineage = Sim.GetAllSpecies()[0].LineageId;
+	FEvoSimulationSnapshot Garden;
+	Sim.CaptureSnapshot(Garden);
+	struct FOutcome { int32 Animals = 0; int32 Births = 0; };
+	auto Live = [&](int32 Repeat, float Delta)
+	{
+		auto CountBirths = [&]() { int32 Out = 0; for (const FEvoSpecies& S : Sim.GetAllSpecies()) { if (S.LineageId == Lineage) { Out += S.TotalBirths; } } return Out; };
+		Sim.RestoreSnapshot(Sim.GetLevel(), Garden);
+		FEvoSimulationLab(Sim).Reseed(Repeat);
+		FOutcome Out;
+		const int32 Before = CountBirths();
+		if (Delta != 0.f) { FEvoSimulationLab(Sim).ShiftGene(0, Gene, Delta); }
+		Sim.RunFor(600.f);
+		for (const FEvoCreature& C : Sim.GetCreatures())
+		{
+			const int32 Own = Sim.GetAllSpecies()[C.SpeciesId].LineageId;
+			Out.Animals += Own == Lineage;
+			// A mutation changes genes, never the line an animal comes from.
+			if (const FEvoCreature* Parent = Sim.FindCreature(C.ParentId); Parent && Sim.GetAllSpecies()[Parent->SpeciesId].LineageId != Own) { AddError(FString::Printf(TEXT("L'animal %d n'est pas de la lignée de son parent"), C.Id)); }
+		}
+		Out.Births = CountBirths() - Before;
+		return Out;
+	};
+	int32 Ahead = 0;
+	FOutcome Same, More;
+	for (int32 Repeat = 0; Repeat < Repeats; ++Repeat)
+	{
+		const FOutcome A = Live(Repeat, 0.f), B = Live(Repeat, 0.2f);
+		Ahead += B.Animals > A.Animals;
+		Same.Animals += A.Animals; Same.Births += A.Births;
+		More.Animals += B.Animals; More.Births += B.Births;
+		AddInfo(FString::Printf(TEXT("Essai %d : %d animaux et %d naissances sans, %d et %d avec"), Repeat + 1, A.Animals, A.Births, B.Animals, B.Births));
+	}
+	const TCHAR* Verdict = More.Animals > 1.1f * Same.Animals && Ahead * 2 > Repeats ? TEXT("un avantage") : More.Animals < 0.9f * Same.Animals && Ahead * 2 < Repeats ? TEXT("un désavantage") : TEXT("pas de différence nette");
+	AddInfo(FString::Printf(TEXT("%s +0,2 : %s ici (en moyenne %.0f animaux contre %.0f, %.0f naissances contre %.0f, devant %d fois sur %d)"), *GeneName, Verdict, float(More.Animals) / Repeats, float(Same.Animals) / Repeats, float(More.Births) / Repeats, float(Same.Births) / Repeats, Ahead, Repeats));
+	return !HasAnyErrors();
 }
 
 #endif
