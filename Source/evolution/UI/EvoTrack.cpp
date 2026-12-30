@@ -3,6 +3,7 @@
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SLeafWidget.h"
@@ -103,6 +104,14 @@ public:
 	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override
 	{
 		return HasMouseCapture() ? FReply::Handled().ReleaseMouseCapture() : FReply::Unhandled();
+	}
+	virtual bool SupportsKeyboardFocus() const override { return Owner.IsValid() && Owner->bSlider && Owner->IsFocusable; }
+	virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override
+	{
+		const EUINavigation Way = FSlateApplication::Get().GetNavigationDirectionFromKey(Event);
+		if (!SupportsKeyboardFocus() || (Way != EUINavigation::Left && Way != EUINavigation::Right)) { return SLeafWidget::OnKeyDown(Geometry, Event); }
+		Owner->MoveTo(Owner->Value + (Way == EUINavigation::Right ? 0.05f : -0.05f));
+		return FReply::Handled();
 	}
 	virtual FCursorReply OnCursorQuery(const FGeometry&, const FPointerEvent&) const override
 	{

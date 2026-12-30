@@ -38,6 +38,7 @@ UEvoPageWidget* UEvoPagesWidget::GetOpen() const
 void UEvoPagesWidget::Open(UEvoPageWidget& Page, int32 Subject)
 {
 	UEvoPageWidget* Behind = GetOpen();
+	const bool bKeys = Behind && Behind != &Page && Behind->HasFocusInside(), bWalking = EvoKit::IsWalking();
 	OnOpening.ExecuteIfBound();
 	if (!Behind) { Trail.Reset(); }
 	else if (Behind != &Page)
@@ -45,10 +46,11 @@ void UEvoPagesWidget::Open(UEvoPageWidget& Page, int32 Subject)
 		// A page already on the way back: the way made since then is forgotten, never a loop.
 		const int32 Known = Trail.IndexOfByPredicate([&Page](const FStep& Step) { return Step.Page == &Page; });
 		if (Known != INDEX_NONE) { Trail.SetNum(Known); }
-		else { Trail.Add({ Behind, Behind->GetSubject() }); }
+		else { Trail.Add({ Behind, Behind->GetSubject(), Behind->GetLastFocus() }); }
 		Behind->Close();
 	}
 	Page.ShowSubject(Subject);
+	if (bKeys) { Page.TakeFocus(bWalking); }
 }
 
 void UEvoPagesWidget::CloseAll()
@@ -63,8 +65,11 @@ bool UEvoPagesWidget::StepBack(bool bWholePage)
 	if (!Page) { return false; }
 	if (!bWholePage && Page->GoBack()) { return true; }
 	const FStep Step = Trail.IsEmpty() ? FStep() : Trail.Pop();
+	const bool bKeys = Page->HasFocusInside(), bWalking = EvoKit::IsWalking();
 	Page->Close();
-	if (Step.Page.IsValid()) { Step.Page->ShowSubject(Step.Subject); }
+	if (!Step.Page.IsValid()) { return true; }
+	Step.Page->ShowSubject(Step.Subject);
+	if (bKeys) { Step.Page->TakeFocus(bWalking, Step.Focus); }
 	return true;
 }
 

@@ -45,6 +45,7 @@ void UEvoPauseMenuWidget::NativeConstruct()
 	MainMenuButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleMainMenu);
 	StayButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleStay);
 	ConfirmButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleConfirm);
+	SetVisibility(ESlateVisibility::Visible);
 	Super::NativeConstruct();
 }
 
@@ -53,14 +54,28 @@ void UEvoPauseMenuWidget::Open(EEvoPauseQuestion InQuestion)
 	bAlone = InQuestion != EEvoPauseQuestion::None;
 	PlanetsPage->Close();
 	OptionsPage->Close();
+	ForgetFocus();
 	Say(FText::GetEmpty());
 	Ask(InQuestion);
 	RefreshNow();
 }
 
+UEvoScreenWidget* UEvoPauseMenuWidget::GetFront() const
+{
+	for (UEvoPageWidget* Page : TArray<UEvoPageWidget*>{ PlanetsPage, OptionsPage }) { if (Page->IsOpen()) { return Page; } }
+	return nullptr;
+}
+
+// To a question, the answer that changes nothing.
+UWidget* UEvoPauseMenuWidget::GetFirstFocus() const { return Question == EEvoPauseQuestion::None ? Super::GetFirstFocus() : StayButton; }
+
 bool UEvoPauseMenuWidget::GoBack()
 {
-	for (UEvoPageWidget* Page : TArray<UEvoPageWidget*>{ PlanetsPage, OptionsPage }) { if (Page->IsOpen()) { if (!Page->GoBack()) { Page->Close(); } return true; } }
+	if (UEvoPageWidget* Page = Cast<UEvoPageWidget>(GetFront()))
+	{
+		if (!Page->GoBack()) { Page->Close(); }
+		return true;
+	}
 	if (Question == EEvoPauseQuestion::None || bAlone) { return false; }
 	Ask(EEvoPauseQuestion::None);
 	return true;
@@ -87,10 +102,13 @@ void UEvoPauseMenuWidget::Refresh()
 
 void UEvoPauseMenuWidget::Ask(EEvoPauseQuestion InQuestion)
 {
+	const bool bAsked = InQuestion != EEvoPauseQuestion::None, bWalking = EvoKit::IsWalking();
+	if (bAsked && Question == EEvoPauseQuestion::None) { Asker = GetLastFocus(); }
 	Question = InQuestion;
-	const bool bAsked = Question != EEvoPauseQuestion::None;
 	Column->SetVisibility(bAsked ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 	QuestionPart->SetVisibility(bAsked ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	if (bAsked) { ForgetFocus(); }
+	TakeFocus(bWalking, bAsked ? TWeakPtr<SWidget>() : Asker);
 	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	const UEvoSimulation* Simulation = GetSimulation();
 	if (!bAsked || !Planets || !Simulation || !Simulation->GetLevel()) { return; }

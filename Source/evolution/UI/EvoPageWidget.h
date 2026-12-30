@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/EvoUserWidget.h"
+#include "UI/EvoScreenWidget.h"
 #include "EvoPageWidget.generated.h"
 
 class UButton;
@@ -15,7 +15,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FEvoPageChanged);
  * answer (UEvoHUDWidget). Time goes on behind: a sheet tells what is happening now.
  */
 UCLASS(Abstract)
-class EVOLUTION_API UEvoPageWidget : public UEvoUserWidget
+class EVOLUTION_API UEvoPageWidget : public UEvoScreenWidget
 {
 	GENERATED_BODY()
 
@@ -53,9 +53,12 @@ public:
 
 protected:
 	virtual void NativeConstruct() override;
-	/** In the menus nobody else hears Escape. */
 	virtual FReply NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
+	virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
+	/** Before the game: no planet is played, nobody else hears Escape. */
 	bool IsInMenu() const { return GetEvoController() == nullptr; }
+	/** The menu it opens in: the main one, or the pause. Null: it stands over the world. */
+	UEvoScreenWidget* GetMenu() const { return GetTypedOuter<UEvoScreenWidget>(); }
 	virtual void OnOpened() {}
 	virtual void OnClosed() {}
 

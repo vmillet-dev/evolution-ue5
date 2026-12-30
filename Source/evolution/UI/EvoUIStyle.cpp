@@ -173,7 +173,7 @@ FSlateBrush UEvoUIStyle::MakeGlass(bool bDense, float Corner) const
 	return MakeBox(WithAlpha(Night, bDense ? DenseGlassOpacity : GlassOpacity), Corner >= 0.f ? Corner : GlassRadius, Line, LineWidth);
 }
 
-FButtonStyle UEvoUIStyle::MakeButton(EEvoButtonLook Look, const FMargin& Padding, float Corner) const
+FButtonStyle UEvoUIStyle::MakeButton(EEvoButtonLook Look, const FMargin& Padding, float Corner, bool bRinged) const
 {
 	const FLinearColor None = FLinearColor::Transparent;
 	FButtonStyle Style;
@@ -191,7 +191,9 @@ FButtonStyle UEvoUIStyle::MakeButton(EEvoButtonLook Look, const FMargin& Padding
 	case EEvoButtonLook::Solid:
 	{
 		const float R = Round(ButtonRadius);
-		Set(MakeBox(Ivory, R), MakeBox(FLinearColor::White, R), MakeBox(Quiet, R), MakeBox(WithAlpha(Ivory, 0.35f), R));
+		// Under the ring, a line of night: on ivory alone it would not show.
+		const float Gap = bRinged ? 4.f : 0.f;
+		Set(MakeBox(Ivory, R, Night, Gap), MakeBox(FLinearColor::White, R, Night, Gap), MakeBox(Quiet, R, Night, Gap), MakeBox(WithAlpha(Ivory, 0.35f), R));
 		break;
 	}
 	case EEvoButtonLook::Line:

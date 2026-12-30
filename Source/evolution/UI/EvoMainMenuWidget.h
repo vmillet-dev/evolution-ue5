@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/EvoUserWidget.h"
+#include "UI/EvoScreenWidget.h"
 #include "EvoMainMenuWidget.generated.h"
 
 class UButton;
@@ -14,7 +14,7 @@ class UTextBlock;
  * first time there is none, and the filled button makes one. The planet appears once it is dressed (AEvoMenuGameMode).
  */
 UCLASS(Abstract)
-class EVOLUTION_API UEvoMainMenuWidget : public UEvoUserWidget
+class EVOLUTION_API UEvoMainMenuWidget : public UEvoScreenWidget
 {
 	GENERATED_BODY()
 
@@ -31,6 +31,7 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
+	virtual UEvoScreenWidget* GetFront() const override;
 
 	UFUNCTION() void HandleResume();
 	UFUNCTION() void HandleNewGame();

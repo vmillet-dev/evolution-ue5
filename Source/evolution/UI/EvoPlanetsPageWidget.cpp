@@ -489,8 +489,7 @@ void UEvoPlanetsPageWidget::HandleNamed(const FText& Text, ETextCommit::Type Met
 
 void UEvoPlanetsPageWidget::EndNaming()
 {
-	// In the menus Escape is heard by this page alone.
-	if (bNaming && IsInMenu()) { SetKeyboardFocus(); }
+	if (bNaming && IsOpen()) { TakeFocus(); }
 	bNaming = false;
 }
 

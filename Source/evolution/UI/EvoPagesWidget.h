@@ -57,6 +57,6 @@ private:
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UEvoPageWidget>> Made;
 	/** The pages that led to the one open, the first one first. */
-	struct FStep { TWeakObjectPtr<UEvoPageWidget> Page; int32 Subject = INDEX_NONE; };
+	struct FStep { TWeakObjectPtr<UEvoPageWidget> Page; int32 Subject = INDEX_NONE; /** Its piece that had the keys. */ TWeakPtr<SWidget> Focus; };
 	TArray<FStep> Trail;
 };

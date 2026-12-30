@@ -121,6 +121,8 @@ public:
 	/** Escape: the menu opens and freezes everything (engine pause). Space only stops the time of the planet (TogglePause). */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|UI")
 	void TogglePauseMenu();
+	/** Space: the time of the planet stops, or goes on. */
+	void ToggleTime();
 	/** Stops everything and opens the menu, or a question asked elsewhere (the book): see UEvoPauseMenuWidget. */
 	void OpenPauseMenu(EEvoPauseQuestion Question);
 	/** The world goes on at the speed it had. */
@@ -173,6 +175,7 @@ protected:
 	void HandleUsePowerCompleted(const FInputActionValue& Value);
 	void HandleCancel(const FInputActionValue& Value);
 	void HandleTogglePause(const FInputActionValue& Value);
+	void HandleWalk(const FInputActionValue& Value);
 	void HandleSpeedUp(const FInputActionValue& Value);
 	void HandleSpeedDown(const FInputActionValue& Value);
 	void HandleUndo(const FInputActionValue& Value);

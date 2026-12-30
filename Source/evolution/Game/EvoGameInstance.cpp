@@ -13,13 +13,17 @@
 #include "Internationalization/Internationalization.h"
 #include "Internationalization/Culture.h"
 #include "UI/EvoPlanetsPageWidget.h"
+#include "UI/EvoUIStyle.h"
 #include "Misc/App.h"
+#include "Styling/StarshipCoreStyle.h"
 
 void UEvoGameInstance::Init()
 {
 	Super::Init();
 	for (UObject* Asset : UEvoProjectSettings::Get().LoadDefaults()) { DefaultAssets.Add(Asset); }
 	UEvoOptions::Get().Start();
+	// The ring belongs to the whole application: the editor keeps its own.
+	if (!GIsEditor) { FStarshipCoreStyle::SetFocusBrush(new FSlateBrush(UEvoUIStyle::Get().MakeFocusRing())); }
 }
 
 void UEvoGameInstance::OpenPlanetMap()

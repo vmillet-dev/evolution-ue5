@@ -428,7 +428,9 @@ public:
 	FSlateBrush MakeGlass(bool bDense = false, float Corner = -1.f) const;
 
 	/** Backgrounds of a button. The colour of its label is given by GetLabelColour. */
-	FButtonStyle MakeButton(EEvoButtonLook Look, const FMargin& Padding = FMargin(22.f, 0.f), float Corner = -1.f) const;
+	FButtonStyle MakeButton(EEvoButtonLook Look, const FMargin& Padding = FMargin(22.f, 0.f), float Corner = -1.f, bool bRinged = false) const;
+	/** Around the piece that has the keys, for whoever walks without a mouse. */
+	FSlateBrush MakeFocusRing() const { return MakeBox(FLinearColor::Transparent, GlassRadius, Glacier, 2.f); }
 	FLinearColor GetLabelColour(EEvoButtonLook Look) const { return Look == EEvoButtonLook::Solid ? Night : Ivory; }
 
 	/** Empty for a value without a scale. */

@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/EvoUserWidget.h"
+#include "UI/EvoScreenWidget.h"
 #include "EvoPauseMenuWidget.generated.h"
 
 class UButton;
@@ -24,7 +24,7 @@ enum class EEvoPauseQuestion : uint8
  * true. The engine is paused meanwhile (AEvoPlayerController::TogglePauseMenu).
  */
 UCLASS(Abstract)
-class EVOLUTION_API UEvoPauseMenuWidget : public UEvoUserWidget
+class EVOLUTION_API UEvoPauseMenuWidget : public UEvoScreenWidget
 {
 	GENERATED_BODY()
 
@@ -41,6 +41,8 @@ public:
 protected:
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
+	virtual UEvoScreenWidget* GetFront() const override;
+	virtual UWidget* GetFirstFocus() const override;
 
 	UFUNCTION() void HandleResume();
 	UFUNCTION() void HandleSave();
@@ -88,4 +90,6 @@ private:
 	EEvoPauseQuestion Question = EEvoPauseQuestion::None;
 	/** Asked from elsewhere: there is no menu behind it. */
 	bool bAlone = false;
+	/** The piece of the menu that led to the question. */
+	TWeakPtr<SWidget> Asker;
 };

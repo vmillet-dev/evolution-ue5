@@ -144,8 +144,7 @@ void UEvoBirthPageWidget::Begin(const FBirth& Birth)
 	Open();
 	RefreshNow();
 	// Return says "Get to know it"; what the page does not hear goes on to the game.
-	SetIsFocusable(true);
-	SetKeyboardFocus();
+	TakeFocus(false);
 }
 
 void UEvoBirthPageWidget::Settle()
@@ -189,7 +188,6 @@ void UEvoBirthPageWidget::OnClosed()
 {
 	Ended = FPlatformTime::Seconds();
 	if (const AEvoPlayerController* Player = GetEvoController()) { FEvoScene::End(*Player); }
-	if (FSlateApplication::IsInitialized()) { FSlateApplication::Get().SetAllUserFocusToGameViewport(); }
 }
 
 // ------------------------------------------------------------------------------------------------ The meeting

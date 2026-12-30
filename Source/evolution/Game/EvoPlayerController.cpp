@@ -20,6 +20,7 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoPagesWidget.h"
 #include "UI/EvoWorldLayerWidget.h"
 #include "UI/EvoObserveWidget.h"
 #include "UI/EvoPauseMenuWidget.h"
@@ -198,6 +199,7 @@ void AEvoPlayerController::SetupInputComponent()
 	{
 		Input->BindAction(InputConfig->NextHerd, ETriggerEvent::Started, this, &ThisClass::HandleNextHerd);
 	}
+	if (InputConfig->KeyboardOrbit) { Input->BindAction(InputConfig->KeyboardOrbit, ETriggerEvent::Started, this, &ThisClass::HandleWalk); }
 	if (InputConfig->Follow) { Input->BindAction(InputConfig->Follow, ETriggerEvent::Started, this, &ThisClass::HandleFollow); }
 	if (InputConfig->Book) { Input->BindAction(InputConfig->Book, ETriggerEvent::Started, this, &ThisClass::HandleBook); }
 	// Return is nobody's key in the game (UEvoInputSettings::IsFree): while watching, it takes the picture.
@@ -695,12 +697,17 @@ void AEvoPlayerController::HandleCancel(const FInputActionValue& Value)
 	}
 }
 
-void AEvoPlayerController::HandleTogglePause(const FInputActionValue& Value)
+void AEvoPlayerController::HandleTogglePause(const FInputActionValue& Value) { ToggleTime(); }
+
+void AEvoPlayerController::ToggleTime()
 {
-	if (UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this))
-	{
-		Clock->TogglePause();
-	}
+	if (UEvoSimulationSubsystem* Clock = UEvoSimulationSubsystem::Get(this)) { Clock->TogglePause(); }
+}
+
+void AEvoPlayerController::HandleWalk(const FInputActionValue& Value)
+{
+	// An arrow while a page is open: the planet is behind it, the arrow is for the page.
+	if (UEvoPageWidget* Page = HUDWidget && !IsPauseMenuOpen() ? HUDWidget->GetPages()->GetOpen() : nullptr) { Page->TakeFocus(true); }
 }
 
 void AEvoPlayerController::HandleSpeedUp(const FInputActionValue& Value)
@@ -961,6 +968,7 @@ void AEvoPlayerController::ClosePauseMenu()
 	if (PauseMenu)
 	{
 		PauseMenu->RemoveFromParent();
+		UEvoScreenWidget::FreeFocus();
 	}
 	if (HUDWidget) { HUDWidget->SetVisibility(ESlateVisibility::SelfHitTestInvisible); }
 	if (AEvoOrbitCameraPawn* CameraPawn = GetCameraPawn()) { CameraPawn->SetFrozenLook(false); }

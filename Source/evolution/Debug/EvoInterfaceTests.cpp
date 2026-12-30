@@ -70,6 +70,7 @@
 #include "UI/EvoPagesWidget.h"
 #include "UI/EvoWorldLayerWidget.h"
 #include "Components/PanelWidget.h"
+#include "Types/ReflectionMetadata.h"
 #include "Components/BackgroundBlur.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
@@ -1567,7 +1568,8 @@ namespace EvoInterfaceTests
 			const FKeyEvent Event(Key, FModifierKeysState(), App.GetUserIndexForKeyboard(), false, 0, 0);
 			const bool bTaken = App.ProcessKeyDownEvent(Event);
 			App.ProcessKeyUpEvent(Event);
-			UE_LOG(LogEvolution, Display, TEXT("evo.Type %s: %s (keyboard: %s)"), *Key.ToString(), bTaken ? TEXT("taken") : TEXT("left"), To.IsValid() ? *To->ToString() : TEXT("nobody"));
+			const TSharedPtr<SWidget> Now = App.GetKeyboardFocusedWidget();
+			UE_LOG(LogEvolution, Display, TEXT("evo.Type %s: %s (keyboard: %s, then %s%s)"), *Key.ToString(), bTaken ? TEXT("taken") : TEXT("left"), *FReflectionMetaData::GetWidgetDebugInfo(To.Get()), *FReflectionMetaData::GetWidgetDebugInfo(Now.Get()), EvoKit::IsWalking() ? TEXT(", ring") : TEXT(""));
 		}));
 
 	static FAutoConsoleCommandWithWorldAndArgs ExtinctCommand(TEXT("evo.Extinct"), TEXT("evo.Extinct: every animal dies (test worlds only)"),

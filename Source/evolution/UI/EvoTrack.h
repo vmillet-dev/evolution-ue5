@@ -67,6 +67,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track")
 	bool bSlider = false;
 
+	/** A slider of a menu or of a page: Left and Right move it when it has the keys. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track", meta = (EditCondition = "bSlider"))
+	bool IsFocusable = false;
+
 	/** A mark across the line instead of a filled part: where a value stands on its scale, and where it stood (Before). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Track")
 	bool bPointer = false;

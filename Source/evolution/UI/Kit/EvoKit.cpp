@@ -6,6 +6,8 @@
 #include "UI/Kit/EvoPicture.h"
 #include "UI/Kit/EvoText.h"
 #include "Core/EvoOptions.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Framework/Application/SlateUser.h"
 
 #define LOCTEXT_NAMESPACE "EvoKit"
 
@@ -65,6 +67,12 @@ void EvoKit::SetTone(UWidget* Piece, EEvoTone Tone, float Opacity)
 	else if (UEvoPicture* Picture = Cast<UEvoPicture>(Piece)) { Picture->SetTone(Tone, Opacity); }
 }
 
+bool EvoKit::IsWalking()
+{
+	const TSharedPtr<FSlateUser> Player = FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetUser(FSlateApplication::Get().GetUserIndexForKeyboard()) : nullptr;
+	return Player && Player->ShouldShowFocus(Player->GetFocusedWidget());
+}
+
 // ------------------------------------------------------------------------------------------------ Surfaces
 
 void UEvoPane::ApplyStyle()
@@ -106,7 +114,22 @@ void UEvoBlur::SynchronizeProperties()
 
 void UEvoButton::ApplyStyle()
 {
-	SetStyle(UEvoUIStyle::Get().MakeButton(Look, Inside, Radius));
+	SetStyle(UEvoUIStyle::Get().MakeButton(Look, Inside, Radius, bRinged));
+}
+
+TSharedRef<SWidget> UEvoButton::RebuildWidget()
+{
+	OnReceivedFocus.BindUObject(this, &ThisClass::ShowKeys, true);
+	OnLostFocus.BindUObject(this, &ThisClass::ShowKeys, false);
+	return Super::RebuildWidget();
+}
+
+void UEvoButton::ShowKeys(bool bHasKeys)
+{
+	const bool bNow = bHasKeys && EvoKit::IsWalking();
+	if (bRinged == bNow) { return; }
+	bRinged = bNow;
+	ApplyStyle();
 }
 
 void UEvoButton::SynchronizeProperties()
@@ -150,6 +173,8 @@ UEvoScroll::UEvoScroll()
 {
 	SetScrollbarThickness(FVector2D(4.f, 4.f));
 	SetScrollbarPadding(FMargin(10.f, 2.f, 0.f, 2.f));
+	// Whoever walks without a mouse sees where they are.
+	SetScrollWhenFocusChanges(EScrollWhenFocusChanges::InstantScroll);
 }
 
 void UEvoScroll::ApplyStyle()

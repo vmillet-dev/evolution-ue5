@@ -431,7 +431,7 @@ void UEvoNewWorldPageWidget::HandleCode(const FText& Text, ETextCommit::Type Met
 	const bool bRead = ReadCode(Text.ToString());
 	Said = bRead ? FText::GetEmpty() : LOCTEXT("BadCode", "No planet answers to that. A number, or what the game wrote.");
 	RefreshNow();
-	SetKeyboardFocus();
+	TakeFocus();
 }
 
 void UEvoNewWorldPageWidget::HandleLife() { SetLife(!bLife); }

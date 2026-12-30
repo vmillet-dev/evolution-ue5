@@ -30,4 +30,12 @@ public:
 	virtual const FText GetPaletteCategory() override;
 	virtual bool CanEditChange(const FProperty* InProperty) const override;
 #endif
+
+protected:
+	virtual TSharedRef<SWidget> RebuildWidget() override;
+
+private:
+	void ShowKeys(bool bHasKeys);
+	/** It has the keys, and that must be seen. */
+	bool bRinged = false;
 };

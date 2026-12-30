@@ -62,6 +62,7 @@ protected:
 	virtual void Refresh() override;
 	virtual void OnOpened() override;
 	virtual void OnClosed() override;
+	virtual UWidget* GetFirstFocus() const override;
 
 	UFUNCTION() void HandleTab(int32 Index) { ShowTab(Index); }
 	UFUNCTION() void HandleAnswer(FName Option, int32 Index) { Choose(Option, Index); }

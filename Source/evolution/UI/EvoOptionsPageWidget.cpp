@@ -112,6 +112,8 @@ void UEvoOptionsPageWidget::OnClosed()
 	PreviewTexture = nullptr;
 }
 
+UWidget* UEvoOptionsPageWidget::GetFirstFocus() const { return TabRows.IsValidIndex(Tab) ? TabRows[Tab] : nullptr; }
+
 bool UEvoOptionsPageWidget::GoBack()
 {
 	if (Listening.IsNone()) { return false; }
@@ -209,8 +211,8 @@ void UEvoOptionsPageWidget::Listen(FName Action)
 	Listening = Listening == Action ? NAME_None : Action;
 	if (Listening.IsNone()) { EndListening(); RefreshNow(); return; }
 	Said = FText::Format(LOCTEXT("Press", "Press a key for “{0}”. {1} leaves it as it is."), UEvoInputSettings::Get(this)->Does(Action), UEvoInputSettings::Name(EKeys::Escape));
-	SetIsFocusable(true);
-	SetKeyboardFocus();
+	// The next key is heard here first, wherever it goes afterwards.
+	if (!HasFocusInside()) { TakeFocus(); }
 	RefreshNow();
 }
 
@@ -219,8 +221,6 @@ void UEvoOptionsPageWidget::EndListening()
 	if (Listening.IsNone()) { return; }
 	Listening = NAME_None;
 	Said = FText::GetEmpty();
-	// Escape and the other keys go back to the game, or to the menu that holds this page.
-	if (IsInMenu()) { SetKeyboardFocus(); } else if (FSlateApplication::IsInitialized()) { FSlateApplication::Get().SetAllUserFocusToGameViewport(); }
 }
 
 void UEvoOptionsPageWidget::Hear(const FKey& Key)
@@ -230,7 +230,7 @@ void UEvoOptionsPageWidget::Hear(const FKey& Key)
 	if (Key.IsModifierKey()) { return; }
 	const FName Action = Listening;
 	EndListening();
-	if (Key != EKeys::Escape) { Said = UEvoInputSettings::Get(this)->Change(Action, Key); }
+	if (Key != EKeys::Escape && Key != EKeys::Virtual_Gamepad_Back.GetVirtualKey()) { Said = UEvoInputSettings::Get(this)->Change(Action, Key); }
 	RefreshNow();
 }
 

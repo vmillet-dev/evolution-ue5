@@ -40,6 +40,8 @@ void UEvoMainMenuWidget::NativeConstruct()
 	NewWorldPage->OnChanged.AddUniqueDynamic(this, &ThisClass::HandlePageChanged);
 	ChallengesPage->OnChanged.AddUniqueDynamic(this, &ThisClass::HandlePageChanged);
 	for (UEvoPageWidget* Page : TArray<UEvoPageWidget*>{ NewWorldPage, ChallengesPage }) { Page->SetWayBack(LOCTEXT("MenuBack", "Menu")); }
+	// A click beside everything stays here: the planet behind would keep the keys and do nothing with them.
+	SetVisibility(ESlateVisibility::Visible);
 	Super::NativeConstruct();
 	if (UEvoGameInstance* Game = GetGameInstance<UEvoGameInstance>(); Game && Game->TakePosters()) { ChallengesPage->Open(); }
 }
@@ -47,8 +49,6 @@ void UEvoMainMenuWidget::NativeConstruct()
 void UEvoMainMenuWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 {
 	Super::NativeTick(Geometry, InDeltaTime);
-	// A click beside everything gives the keyboard to the planet, which does nothing with it: Escape would be lost.
-	if (UEvoPageWidget* Page = GetPage(); Page && !HasKeyboardFocus() && !HasFocusedDescendants() && !Page->HasKeyboardFocus() && !Page->HasFocusedDescendants()) { Page->SetKeyboardFocus(); }
 	const AEvoMenuGameMode* Mode = GetWorld()->GetAuthGameMode<AEvoMenuGameMode>();
 	// The planet left comes back after another one was made: the night again, until it is dressed.
 	if (VeilLeft <= 0.f && Mode && !Mode->IsDressed()) { VeilLeft = 1.f; Veil->SetRenderOpacity(1.f); Veil->SetVisibility(ESlateVisibility::HitTestInvisible); }
@@ -96,11 +96,14 @@ void UEvoMainMenuWidget::HandleNewGame() { NewWorldPage->Open(); }
 void UEvoMainMenuWidget::HandleChallenges() { ChallengesPage->Open(); }
 
 void UEvoMainMenuWidget::HandlePlanets() { PlanetsPage->Open(); }
+
 UEvoPageWidget* UEvoMainMenuWidget::GetPage() const
 {
 	for (UEvoPageWidget* Page : TArray<UEvoPageWidget*>{ PlanetsPage, OptionsPage, NewWorldPage, ChallengesPage }) { if (Page->IsOpen()) { return Page; } }
 	return nullptr;
 }
+
+UEvoScreenWidget* UEvoMainMenuWidget::GetFront() const { return GetPage(); }
 
 void UEvoMainMenuWidget::HandlePageChanged()
 {

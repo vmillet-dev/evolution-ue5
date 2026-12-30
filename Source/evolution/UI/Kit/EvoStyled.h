@@ -29,4 +29,7 @@ namespace EvoKit
 {
 	/** Role of the colour of a text or of a pictogram; anything else is left as it is. */
 	EVOLUTION_API void SetTone(class UWidget* Piece, EEvoTone Tone, float Opacity = 1.f);
+
+	/** Does the player go from piece to piece without a mouse? A ring then shows the one that has the keys. */
+	EVOLUTION_API bool IsWalking();
 }

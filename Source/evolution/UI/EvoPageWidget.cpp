@@ -6,12 +6,14 @@
 #include "UI/EvoPagesWidget.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoPlayerController.h"
+#include "Core/EvoInputSettings.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
+#include "Framework/Application/SlateApplication.h"
 
 void UEvoPageWidget::NativeConstruct()
 {
@@ -25,11 +27,11 @@ void UEvoPageWidget::Open()
 {
 	const bool bFirst = !bOpen;
 	bOpen = true;
-	if (bFirst) { OnOpened(); }
+	if (bFirst) { ForgetFocus(); OnOpened(); }
 	if (const AEvoPlayerController* Controller = GetEvoController(); BackText && Controller && Controller->GetHUDWidget()) { SetText(BackText, Controller->GetHUDWidget()->GetPages()->GetBackName()); }
 	RefreshNow();
 	Appear(true);
-	if (IsInMenu()) { SetIsFocusable(true); SetKeyboardFocus(); }
+	if (bFirst && GetMenu()) { TakeFocus(); }
 	if (bFirst) { OnChanged.Broadcast(); }
 }
 
@@ -37,7 +39,8 @@ void UEvoPageWidget::SetWayBack(const FText& Name) { if (BackText) { SetText(Bac
 
 FReply UEvoPageWidget::NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
-	if (bOpen && IsInMenu() && Event.GetKey() == EKeys::Escape)
+	// In the game, the player controller hears it for everyone (IA_Cancel).
+	if (bOpen && IsInMenu() && FSlateApplication::Get().GetNavigationActionFromKey(Event) == EUINavigationAction::Back)
 	{
 		if (!GoBack()) { Close(); }
 		return FReply::Handled();
@@ -45,13 +48,31 @@ FReply UEvoPageWidget::NativeOnKeyDown(const FGeometry& Geometry, const FKeyEven
 	return Super::NativeOnKeyDown(Geometry, Event);
 }
 
+FReply UEvoPageWidget::NativeOnPreviewKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
+{
+	// Space stops time over the world, even when a button has the keys and would take it for a press.
+	static const FName Button(TEXT("SButton"));
+	const UEvoInputSettings* Keys = UEvoInputSettings::Get(this);
+	AEvoPlayerController* Player = GetEvoController();
+	const TSharedPtr<SWidget> Piece = FSlateApplication::Get().GetUserFocusedWidget(Event.GetUserIndex());
+	if (Player && !GetMenu() && Keys && Event.GetKey() == Keys->GetKey(TEXT("TogglePause")) && Piece && Piece->GetType() == Button)
+	{
+		if (!Event.IsRepeat()) { Player->ToggleTime(); }
+		return FReply::Handled();
+	}
+	return Super::NativeOnPreviewKeyDown(Geometry, Event);
+}
+
 void UEvoPageWidget::Close()
 {
 	if (!bOpen) { return; }
+	const bool bKeys = HasFocusInside(), bWalking = EvoKit::IsWalking();
 	bOpen = false;
 	OnClosed();
 	Appear(false);
 	OnChanged.Broadcast();
+	if (!bKeys) { return; }
+	if (UEvoScreenWidget* Menu = GetMenu()) { Menu->TakeFocus(bWalking); } else { FreeFocus(); }
 }
 
 void UEvoPageWidget::HandleClose()
