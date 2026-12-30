@@ -4,33 +4,35 @@
 
 **Objectif.** 2 000 animaux à 144 images par seconde (6,94 ms par image), sans perdre de fonction ni de facteur évolutif.
 Il est tenu en moyenne dans toutes les vues et à toutes les vitesses. La vitesse ×100 n’est pas atteinte : la planète avance alors
-entre ×45 et ×65. Lever cette limite demande le [calcul sur un autre fil](#parallele), reporté.
+entre ×49 et ×74. Lever cette limite demande le [calcul sur un autre fil](#parallele), reporté.
 
 <a id="etat"></a>
 
-## État au 30 décembre 2026
+## État au 31 décembre 2026
 
-Graine 8919 sur sol fertile, quinzième minute, 2 000 animaux, 1600 × 900, Ryzen 7 9800X3D et RTX 5070 Ti, jeu lancé depuis
-l’éditeur (`-game`). Les deux colonnes viennent de la même séance, à deux passages chacune.
+Paquet Development, graine 8919 sur sol fertile, quinzième minute, 1600 × 900, Ryzen 7 9800X3D et RTX 5070 Ti. Six séries, l’ancienne version (`3196a24`) et
+la nouvelle l’une après l’autre, dans un ordre qui alterne. 1 997 animaux en moyenne, jamais moins de 1 966.
 
-| Vue | Vitesse | Avant l’assainissement (`39404c8`) | Après | Vitesse réelle |
-|---|---|---|---|---|
-| Orbite | ×1 | 4,28 ms, 234 images/s | 3,94 ms, **254 images/s** | ×1 |
-| Mi-hauteur | ×1 | 4,00 ms, 250 images/s | 3,58 ms, **280 images/s** | ×1 |
-| Sol | ×1 | 3,66 ms, 273 images/s | 3,73 ms, **268 images/s** | ×1 |
-| Orbite | ×100 | 6,32 ms | 6,48 ms, **154 images/s** | ×48 → ×62 |
-| Mi-hauteur | ×100 | 6,29 ms | 6,56 ms, **152 images/s** | ×50 → ×67 |
-| Sol | ×100 | 6,46 ms | 6,59 ms, **152 images/s** | ×60 → ×68 |
+| Vue | Vitesse | Avant | Après | 95 % sous | 99 % sous | Vitesse réelle |
+|---|---|---|---|---|---|---|
+| Orbite | ×1 | 4,20 ms | 4,24 ms, **236 images/s** | 5,1 ms | 5,7 ms | ×1 |
+| Mi-hauteur | ×1 | 4,12 ms | 4,23 ms, **237 images/s** | 5,1 ms | 5,5 ms | ×1 |
+| Sol | ×1 | 4,04 ms | 4,21 ms, **238 images/s** | 5,1 ms | 5,4 ms | ×1 |
+| Orbite | ×100 | 6,56 ms | 6,63 ms, **151 images/s** | 7,7 ms | 8,5 ms | ×56 → ×54 |
+| Mi-hauteur | ×100 | 6,61 ms | 6,62 ms, **151 images/s** | 7,6 ms | 8,5 ms | ×64 → ×62 |
+| Sol | ×100 | 6,66 ms | 6,63 ms, **151 images/s** | 7,8 ms | 9,2 ms | ×65 → ×62 |
 
-À ×100, l’image vise 144 images/s et tout le temps gagné va à la simulation. Les images varient de quelques pour cent d’un passage à
-l’autre, la vitesse atteinte de 20 % : le test `Evolution.Performances.Images`, qui maintient 2 000 animaux, a donné le même jour 230 à 261 images/s
-à ×1, 153 à 160 à ×100, et de ×43 à ×59.
-Avant le travail de décembre (`ae9083f`), le sol tournait à 19 images/s à ×1 et 12 à ×100.
+À ×100, l’image vise 144 images/s en moyenne et tout le temps gagné va à la simulation : une image sur vingt dépasse alors 6,94 ms, et la vitesse
+atteinte va de ×49 à ×74 d’une série à l’autre.
+
+La consolidation de fin décembre coûte un peu : 0,013 ms par pas (1,9 %, dans les six séries), dont un tiers est le directeur du récit, appelé à pas
+fixes au lieu de l’être à chaque image, et la moitié la décision d’un animal, séparée en perception, jugement et action. Les calculs en flottants
+exacts ne coûtent rien au pas, et 0,06 ms par image près du sol.
 
 | Mesure à 2 000 animaux | Valeur |
 |---|---|
-| Un pas de simulation | 0,63 ms en moyenne, 95 % sous 0,95 ms |
-| dont animaux · champs · nourritures · climat · statistiques | 0,39 · 0,12 · 0,03 · 0,03 · 0,03 ms |
+| Un pas de simulation | 0,70 ms en moyenne (paquet) |
+| dont animaux · champs · nourritures · climat · statistiques | 0,44 · 0,13 · 0,04 · 0,03 · 0,03 ms |
 | Une naissance, du génome au corps | 1,2 µs |
 | Ouvrir une planète, sans son décor | 5 ms |
 | Garder un moment | 0,5 ms prises au jeu, le premier d’une session compris, sur le disque en 0,5 s, 1,5 Mo |
