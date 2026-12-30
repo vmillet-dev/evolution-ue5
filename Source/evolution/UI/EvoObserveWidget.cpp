@@ -66,10 +66,19 @@ void UEvoObserveWidget::SetWorldBare(bool bBare)
 {
 	UEvoSelectionComponent* Selection = GetSelection();
 	const AEvoPlanet* Planet = GetPlanet();
-	if (!Selection || !Planet) { return; }
+	if (!Selection || !Planet)
+	{
+		return;
+	}
 	if (Planet->GetCreatureRenderer()) { Planet->GetCreatureRenderer()->SetBare(bBare); }
-	if (bBare) { LensBefore = Selection->GetMap(); }
-	if (LensBefore > 0) { Selection->ShowMap(bBare ? 0 : LensBefore); }
+	if (bBare)
+	{
+		LensBefore = Selection->GetMap();
+	}
+	if (LensBefore > 0)
+	{
+		Selection->ShowMap(bBare ? 0 : LensBefore);
+	}
 }
 
 void UEvoObserveWidget::Leave()
@@ -82,7 +91,10 @@ void UEvoObserveWidget::Leave()
 	if (AEvoSkyEnvironment* Sky = Hour >= 0.f ? GetSky() : nullptr) { Sky->HoldSun(FVector::ZeroVector, UEvoOptions::Values().bCalm ? 0.f : 0.5f); }
 	HourBefore = Hour;
 	Hour = -1.f;
-	if (APlayerController* Player = GetOwningPlayer()) { Player->CurrentMouseCursor = EMouseCursor::Default; }
+	if (APlayerController* Player = GetOwningPlayer())
+	{
+		Player->CurrentMouseCursor = EMouseCursor::Default;
+	}
 }
 
 void UEvoObserveWidget::Wake()
@@ -90,7 +102,10 @@ void UEvoObserveWidget::Wake()
 	Moved = FPlatformTime::Seconds();
 	bAsleep = false;
 	Controls->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	if (APlayerController* Player = GetOwningPlayer()) { Player->CurrentMouseCursor = EMouseCursor::Default; }
+	if (APlayerController* Player = GetOwningPlayer())
+	{
+		Player->CurrentMouseCursor = EMouseCursor::Default;
+	}
 }
 
 void UEvoObserveWidget::Watch(const TOptional<FVector2D>& Mouse, bool bTurning)
@@ -321,7 +336,10 @@ void UEvoObserveWidget::Shoot()
 		Card.Species = Species ? Species->Name : FText::GetEmpty();
 		Card.Cell = Who->Cell;
 	}
-	else if (const AEvoPlanet* Planet = GetPlanet()) { Card.Cell = Simulation->GetGrid().FindNearestCell(FVector3f(Planet->GetActorTransform().InverseTransformVectorNoScale(GetPlace()))); }
+	else if (const AEvoPlanet* Planet = GetPlanet())
+	{
+		Card.Cell = Simulation->GetGrid().FindNearestCell(FVector3f(Planet->GetActorTransform().InverseTransformVectorNoScale(GetPlace())));
+	}
 	if (const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this))
 	{
 		Card.Planet = Planets->GetCurrent() ? Planets->GetCurrent()->Id : 0;

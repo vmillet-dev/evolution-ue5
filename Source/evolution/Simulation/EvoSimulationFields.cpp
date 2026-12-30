@@ -399,7 +399,10 @@ void UEvoSimulation::ComputeWindField(int64 Step)
 	// Lasting wind of the player: sheltered valleys and wind corridors.
 	if (CellLevers.GetWindLayer().Num() == WorldFields.NumCells)
 	{
-		for (int32 Cell = 0; Cell < WorldFields.NumCells; ++Cell) { WorldFields.Wind[Cell] *= CellLevers.GetWindLayer()[Cell]; }
+		for (int32 Cell = 0; Cell < WorldFields.NumCells; ++Cell)
+		{
+			WorldFields.Wind[Cell] *= CellLevers.GetWindLayer()[Cell];
+		}
 	}
 	WorldFields.LastStep[static_cast<int32>(EEvoWorldField::Wind)] = Step;
 }
@@ -443,7 +446,11 @@ void UEvoSimulation::ComputeDaylight()
 	FEvoWorldFields& W = WorldFields;
 	for (int32 Cell = 0; Cell < W.NumCells; ++Cell)
 	{
-		if (ZoneLayers.IsDark(Cell)) { W.Daylight[Cell] = 0.f; continue; }
+		if (ZoneLayers.IsDark(Cell))
+		{
+			W.Daylight[Cell] = 0.f;
+			continue;
+		}
 		const float Sun = FMath::SmoothStep(S.DuskEnd, S.DayStart, FVector3f::DotProduct(SunDirection, Grid->GetCellCenter(Cell)));
 		W.Daylight[Cell] = Sun * (1.f - S.CloudDim * FMath::Max(W.Rain[Cell], 0.6f * W.Fog[Cell]));
 	}
@@ -471,7 +478,10 @@ void UEvoSimulation::ComputeSubstrate()
 		}
 		// Painted ground: the painted shares replace as much of the mix the rules give.
 		float Painted = 0.f;
-		for (int32 Kind = 0; Kind < FMath::Min(K, CellLevers.GetGroundLayers().Num()); ++Kind) { Painted += CellLevers.GetGroundLayers()[Kind].IsValidIndex(Cell) ? CellLevers.GetGroundLayers()[Kind][Cell] : 0.f; }
+		for (int32 Kind = 0; Kind < FMath::Min(K, CellLevers.GetGroundLayers().Num()); ++Kind)
+		{
+			Painted += CellLevers.GetGroundLayers()[Kind].IsValidIndex(Cell) ? CellLevers.GetGroundLayers()[Kind][Cell] : 0.f;
+		}
 		if (Painted > 0.f)
 		{
 			const float Kept = FMath::Max(0.f, 1.f - Painted);
@@ -528,7 +538,10 @@ void UEvoSimulation::ComputeFeltTemperature()
 	// Heat (or cold) given off by the zones of the player, while they last.
 	if (ZoneLayers.Heat.Num() == W.NumCells)
 	{
-		for (int32 Cell = 0; Cell < W.NumCells; ++Cell) { W.FeltTemperature[Cell] += ZoneLayers.Heat[Cell]; }
+		for (int32 Cell = 0; Cell < W.NumCells; ++Cell)
+		{
+			W.FeltTemperature[Cell] += ZoneLayers.Heat[Cell];
+		}
 	}
 	W.LastStep[static_cast<int32>(EEvoWorldField::Heat)] = StepCount;
 }
@@ -545,7 +558,10 @@ void UEvoSimulation::ComputeAmbientNoise()
 	// Noise of the zones of the player: it covers the sounds of the place like the waves and the rain.
 	if (ZoneLayers.Noise.Num() == W.NumCells)
 	{
-		for (int32 Cell = 0; Cell < W.NumCells; ++Cell) { W.NoiseAmbient[Cell] += ZoneLayers.Noise[Cell]; }
+		for (int32 Cell = 0; Cell < W.NumCells; ++Cell)
+		{
+			W.NoiseAmbient[Cell] += ZoneLayers.Noise[Cell];
+		}
 	}
 	bAmbientDirty = false;
 }
@@ -710,7 +726,10 @@ float UEvoSimulation::GetFieldMapValue(int32 MapCode, int32 Cell) const
 int32 UEvoSimulation::GetSeason(int32 Cell, float YearPhase) const
 {
 	const float Side = WorldFields.SeasonLatitude.IsValidIndex(Cell) ? WorldFields.SeasonLatitude[Cell] : 0.f;
-	if (Calendar.GetTilt() <= 0.f || FMath::Abs(Side) < 0.1f) { return INDEX_NONE; }
+	if (Calendar.GetTilt() <= 0.f || FMath::Abs(Side) < 0.1f)
+	{
+		return INDEX_NONE;
+	}
 	// The year begins when the days of the north catch up with its nights; the other side is half a year away. A season is centred on its peak.
 	const float Year = FMath::Frac(YearPhase + (Side < 0.f ? 0.5f : 0.f) + 0.125f);
 	return FMath::Clamp(FMath::FloorToInt32(Year * 12.f), 0, 11);
@@ -783,7 +802,10 @@ FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCrea
 		if (Speed < 0.01f || W.East[Cell].IsNearlyZero())
 		{
 			Parts.Add(FText::Format(LOCTEXT("ReadCalm", "Calm air · {0}"), Age(EEvoWorldField::Wind)));
-			if (CellLevers.GetWind(Cell) != 1.f) { Parts.Add(FText::Format(LOCTEXT("ReadWindLever", "Your hand sets the wind here at {0}"), Times(CellLevers.GetWind(Cell)))); }
+			if (CellLevers.GetWind(Cell) != 1.f)
+			{
+				Parts.Add(FText::Format(LOCTEXT("ReadWindLever", "Your hand sets the wind here at {0}"), Times(CellLevers.GetWind(Cell))));
+			}
 			break;
 		}
 		// Compass of the direction the wind blows towards, from the east and north of the cell.
@@ -794,7 +816,10 @@ FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCrea
 		Parts.Add(FText::Format(LOCTEXT("ReadWind", "Wind {0} cell/s towards the {1} · {2}"), Number(Speed, 2), Towards[Sector], Age(EEvoWorldField::Wind)));
 		const float Glide = FMath::Clamp(1.f + S.Wind.GlideWind * Speed / FMath::Max(0.1f, Config->GlideSpeed), S.Wind.GlideWindRange.X, S.Wind.GlideWindRange.Y);
 		Parts.Add(FText::Format(LOCTEXT("ReadWindEffects", "Glides downwind {0}; felt {1} °C colder; fires spread that way"), Times(Glide), Number(S.Heat.WindChill * Speed, 1)));
-		if (CellLevers.GetWind(Cell) != 1.f) { Parts.Add(FText::Format(LOCTEXT("ReadWindLever", "Your hand sets the wind here at {0}"), Times(CellLevers.GetWind(Cell)))); }
+		if (CellLevers.GetWind(Cell) != 1.f)
+		{
+			Parts.Add(FText::Format(LOCTEXT("ReadWindLever", "Your hand sets the wind here at {0}"), Times(CellLevers.GetWind(Cell))));
+		}
 		break;
 	}
 	case EEvoFieldMap::Weather:
@@ -822,7 +847,10 @@ FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCrea
 	}
 	case EEvoFieldMap::NoiseAmbient:
 		Parts.Add(FText::Format(LOCTEXT("ReadAmbient", "Ambient noise {0} (waves, rain, thunder)"), Number(W.NoiseAmbient[Cell], 2)));
-		if (ZoneLayers.GetNoise(Cell) > 0.f) { Parts.Add(FText::Format(LOCTEXT("ReadNoiseLever", "A rumble of yours adds {0} while it lasts"), Number(ZoneLayers.GetNoise(Cell), 2))); }
+		if (ZoneLayers.GetNoise(Cell) > 0.f)
+		{
+			Parts.Add(FText::Format(LOCTEXT("ReadNoiseLever", "A rumble of yours adds {0} while it lasts"), Number(ZoneLayers.GetNoise(Cell), 2)));
+		}
 		break;
 	case EEvoFieldMap::Scent:
 		if (W.Scent.IsValidIndex(Channel) && S.Scent.Channels.IsValidIndex(Channel))
@@ -848,7 +876,10 @@ FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCrea
 		TArray<FText> Painted;
 		for (int32 K = 0; K < FMath::Min(CellLevers.GetGroundLayers().Num(), S.Substrate.Kinds.Num()); ++K)
 		{
-			if (CellLevers.GetGround(K, Cell) >= 0.05f) { Painted.Add(FText::Format(LOCTEXT("ReadGroundShare", "{0} {1}"), S.Substrate.Kinds[K].DisplayName, FText::AsPercent(CellLevers.GetGround(K, Cell)))); }
+			if (CellLevers.GetGround(K, Cell) >= 0.05f)
+			{
+				Painted.Add(FText::Format(LOCTEXT("ReadGroundShare", "{0} {1}"), S.Substrate.Kinds[K].DisplayName, FText::AsPercent(CellLevers.GetGround(K, Cell))));
+			}
 		}
 		if (!Painted.IsEmpty()) { Parts.Add(FText::Format(LOCTEXT("ReadGroundLever", "Painted by your hand: {0}"), FText::Join(FText::FromString(TEXT(" · ")), Painted))); }
 		break;

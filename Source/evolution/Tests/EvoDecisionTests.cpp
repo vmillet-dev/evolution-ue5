@@ -127,7 +127,10 @@ void FEvoDecisionSpec::Define()
 				Sim.RunFor(Sim.GetStepDuration());
 				const FEvoDecision* Choice = Sim.GetWatchedDecision();
 				const FEvoCreature* Animal = Sim.FindCreature(Id);
-				if (!Choice || !Animal || static_cast<float>(Choice->Time) != Sim.GetSimTime()) { continue; }
+				if (!Choice || !Animal || static_cast<float>(Choice->Time) != Sim.GetSimTime())
+				{
+					continue;
+				}
 				++Told;
 				TestEqual(TEXT("Le mot est celui que la fiche montre"), static_cast<int32>(Choice->Intention), static_cast<int32>(Animal->Intention));
 				TestTrue(TEXT("Le lieu choisi vaut au moins celui où il était"), Choice->Worth.Total >= Choice->HereWorth.Total);

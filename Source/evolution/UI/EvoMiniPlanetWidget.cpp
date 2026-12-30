@@ -95,7 +95,10 @@ void UEvoMiniPlanetWidget::ReadCamera()
 	const APlayerController* Player = GetOwningPlayer();
 	const AEvoPlanet* Planet = GetPlanet();
 	const AEvoOrbitCameraPawn* Orbit = GetCamera();
-	if (!Player || !Orbit || !Player->PlayerCameraManager || !Planet) { return; }
+	if (!Player || !Orbit || !Player->PlayerCameraManager || !Planet)
+	{
+		return;
+	}
 	// The middle of the globe is the ground in the middle of the screen: close to it the camera stands back and leans towards the horizon.
 	const FTransform& Place = Planet->GetActorTransform();
 	const FVector Middle = Place.InverseTransformVectorNoScale(Orbit->GetFocusDirection()), Top = Place.InverseTransformVectorNoScale(Orbit->GetScreenUp());
@@ -188,7 +191,10 @@ FReply UEvoMiniPlanetWidget::NativeOnMouseButtonDown(const FGeometry& Geometry, 
 {
 	const int32 Cell = Event.GetEffectingButton() == EKeys::LeftMouseButton ? GetCellAt(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition())) : INDEX_NONE;
 	UEvoSelectionComponent* Selection = GetSelection();
-	if (Cell == INDEX_NONE || !Selection) { return Super::NativeOnMouseButtonDown(Geometry, Event); }
+	if (Cell == INDEX_NONE || !Selection)
+	{
+		return Super::NativeOnMouseButtonDown(Geometry, Event);
+	}
 	Selection->FocusCell(Cell);
 	return FReply::Handled();
 }

@@ -105,7 +105,10 @@ void FEvoRulesSpec::Define()
 				}
 				Sim.RunFor(0.5f);
 				// A movement of nothing: the balance is settled, as any gesture or save does.
-				if (Half % Every == 0) { Game.Powers().AddEnergy(0.f); }
+				if (Half % Every == 0)
+				{
+					Game.Powers().AddEnergy(0.f);
+				}
 			}
 			TestEqual(TEXT("Espèces établies à la fin de l'essai"), Sim.GetLivingSpeciesCount(Sim.GetConfig()->EstablishedPopulation), 2);
 			const float Energy = Game.Powers().GetEnergy();
@@ -147,25 +150,41 @@ void FEvoRulesSpec::Define()
 		{
 			const bool bGrass = Sim.IsCellLayerOpen(Cell, 0) && Sim.GetFoodAmount(0, Cell) > 15.f;
 			const bool bFar = (Sim.GetGrid().GetCellCenter(Cell) | Sim.GetGrid().GetCellCenter(Home)) < 0.6f;
-			if (bGrass && bFar) { Meadow = Cell; break; }
+			if (bGrass && bFar)
+			{
+				Meadow = Cell;
+				break;
+			}
 		}
 		const FEvoGenome Founder = Sim.MakeFounderGenome(0);
 		const int32 Second = Sim.CreateSpecies(FText::GetEmpty(), Founder);
 		Sim.SpawnCreatures(Second, Founder, Meadow, 30, 3.f);
-		for (int32 I = 0; I < 100; ++I) { Step(); }
+		for (int32 I = 0; I < 100; ++I)
+		{
+			Step();
+		}
 		TestEqual(TEXT("Espèces établies, une fois la seconde arrivée"), CountEstablished(), 2);
 		// Near its end: only what remains of it below the threshold, then nobody.
 		for (int32 Killed = 0; const FEvoCreature* Next = Sim.GetCreatures().FindByPredicate([Second](const FEvoCreature& C) { return C.bAlive && C.SpeciesId == Second; });)
 		{
 			FEvoSimulationLab(Sim).Kill(Next->Id);
-			if (++Killed % 5 == 0) { Step(); }
+			if (++Killed % 5 == 0)
+			{
+				Step();
+			}
 		}
-		for (int32 I = 0; I < 6; ++I) { Step(); }
+		for (int32 I = 0; I < 6; ++I)
+		{
+			Step();
+		}
 		TestTrue(TEXT("La seconde espèce a disparu"), Sim.FindSpecies(Second)->bExtinct);
 		TestEqual(TEXT("Espèces établies, la première seule"), CountEstablished(), 1);
 		TestNearlyEqual(TEXT("Temps payé, contre le temps vécu, à l'extinction"), Sim.GetEstablishedSpeciesSeconds(), Lived, Late * (Changes + Before));
 		const double AtTheEnd = Sim.GetEstablishedSpeciesSeconds();
-		for (int32 I = 0; I < 200; ++I) { Step(); }
+		for (int32 I = 0; I < 200; ++I)
+		{
+			Step();
+		}
 		TestEqual(TEXT("La première vit encore"), CountEstablished(), 1);
 		TestNearlyEqual(TEXT("Vingt secondes plus tard, les vingt secondes de la seule espèce qui reste"), Sim.GetEstablishedSpeciesSeconds() - AtTheEnd, 200. * Dt, Late);
 

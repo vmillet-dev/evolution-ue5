@@ -39,7 +39,10 @@ BEGIN_DEFINE_SPEC(FEvoModelPartsSpec, "Evolution.Rapide.Modele", EvoTest::Quick)
 		for (const FEvoGeneVector& One : Members)
 		{
 			Genes.Add(One.Values);
-			for (int32 Gene = 0; Gene < 2; ++Gene) { Mean.Values[Gene] += One.Values[Gene] / Members.Num(); }
+			for (int32 Gene = 0; Gene < 2; ++Gene)
+			{
+				Mean.Values[Gene] += One.Values[Gene] / Members.Num();
+			}
 		}
 		return EvoSplit::Cluster(Genes, Mean.Values, 2, [](const float* A, const float* B) { return FMath::Sqrt(FMath::Square(A[0] - B[0]) + FMath::Square(A[1] - B[1])); });
 	}
@@ -101,23 +104,40 @@ void FEvoModelPartsSpec::Define()
 		for (int32 Cell = 0; Cell < Grid.Num() && Alone == INDEX_NONE; ++Cell)
 		{
 			bool bInside = FMath::Abs(Grid.GetCellCenter(Cell).Z) < 0.05f;
-			for (const int32 Neighbor : Grid.GetNeighbors(Cell)) { bInside &= IsBelt(Neighbor); }
+			for (const int32 Neighbor : Grid.GetNeighbors(Cell))
+			{
+				bInside &= IsBelt(Neighbor);
+			}
 			Alone = bInside ? Cell : INDEX_NONE;
 		}
-		if (!TestTrue(TEXT("Une case au milieu de la ceinture"), Alone != INDEX_NONE)) { return; }
+		if (!TestTrue(TEXT("Une case au milieu de la ceinture"), Alone != INDEX_NONE))
+		{
+			return;
+		}
 		const FEvoRegions Lands = FEvoRegions::Find(Grid, [&](int32 Cell) { return Cell == Alone || !IsBelt(Cell); });
 		TestEqual(TEXT("Régions : deux calottes et la case seule"), Lands.Num(), 3);
 		TestEqual(TEXT("Taille de la case seule"), Lands.GetSizeAround(Alone), 1);
 		int32 Total = 0;
-		for (int32 Region = 0; Region < Lands.Num(); ++Region) { Total += Lands.GetSize(Region); }
+		for (int32 Region = 0; Region < Lands.Num(); ++Region)
+		{
+			Total += Lands.GetSize(Region);
+		}
 		int32 Outside = 0;
 		for (int32 Cell = 0; Cell < Grid.Num(); ++Cell)
 		{
 			Outside += Lands.Of(Cell) == INDEX_NONE;
-			if ((Lands.Of(Cell) != INDEX_NONE) != (Cell == Alone || !IsBelt(Cell))) { AddError(FString::Printf(TEXT("La case %d n'est pas du bon côté"), Cell)); return; }
+			if ((Lands.Of(Cell) != INDEX_NONE) != (Cell == Alone || !IsBelt(Cell)))
+			{
+				AddError(FString::Printf(TEXT("La case %d n'est pas du bon côté"), Cell));
+				return;
+			}
 			for (const int32 Neighbor : Grid.GetNeighbors(Cell))
 			{
-				if (Lands.Of(Cell) != INDEX_NONE && Lands.Of(Neighbor) != INDEX_NONE && Lands.Of(Cell) != Lands.Of(Neighbor)) { AddError(TEXT("Deux cases voisines sont dans deux régions")); return; }
+				if (Lands.Of(Cell) != INDEX_NONE && Lands.Of(Neighbor) != INDEX_NONE && Lands.Of(Cell) != Lands.Of(Neighbor))
+				{
+					AddError(TEXT("Deux cases voisines sont dans deux régions"));
+					return;
+				}
 			}
 		}
 		TestEqual(TEXT("Chaque case est dans une région ou dehors"), Total + Outside, Grid.Num());
@@ -130,7 +150,10 @@ void FEvoModelPartsSpec::Define()
 		It(TEXT("n'existent que tant qu'ils disent quelque chose, et reviennent d'une sauvegarde par leur nom"), [this]()
 		{
 			TArray<FEvoSubstrateKind> Kinds;
-			for (const TCHAR* Id : { TEXT("Rock"), TEXT("Sand"), TEXT("Mud") }) { Kinds.AddDefaulted_GetRef().Id = Id; }
+			for (const TCHAR* Id : { TEXT("Rock"), TEXT("Sand"), TEXT("Mud") })
+			{
+				Kinds.AddDefaulted_GetRef().Id = Id;
+			}
 			FEvoCellLevers Levers;
 			TArray<FEvoModelLayer> Kept;
 			Levers.MoveWind(10, { 2, 3 }, { 1.f, 0.5f }, 2.f, 1.f);
@@ -170,11 +193,17 @@ void FEvoModelPartsSpec::Define()
 			for (const bool bFromFile : { false, true })
 			{
 				FEvoCellLevers Levers;
-				if (bFromFile) { Levers.Restore(Kinds, TooMuch, 4); }
+				if (bFromFile)
+				{
+					Levers.Restore(Kinds, TooMuch, 4);
+				}
 				Levers.PaintGround(4, 3, { 0 }, {}, 0, 0.7f, 0.5f);
 				Levers.PaintGround(4, 3, { 0 }, {}, 2, 0.9f, 0.2f);
 				float Total = 0.f;
-				for (int32 Kind = 0; Kind < 3; ++Kind) { Total += Levers.GetGround(Kind, 0); }
+				for (int32 Kind = 0; Kind < 3; ++Kind)
+				{
+					Total += Levers.GetGround(Kind, 0);
+				}
 				TestTrue(FString::Printf(TEXT("Parts peintes sur une case : %.3f"), Total), Total <= 1.0001f && Levers.GetGround(2, 0) > 0.1f);
 			}
 		});
@@ -209,7 +238,10 @@ void FEvoModelPartsSpec::Define()
 		TestEqual(TEXT("La case est à la zone la plus récente"), Layers.Owner[100], 8);
 		TestTrue(TEXT("Chaque zone connaît ses cases"), Zones[0].Cells.Num() > 1 && Zones[0].Cells.Difference(Zones[1].Cells).IsEmpty() && Zones[1].Cells.Num() == Zones[0].Cells.Num());
 		int32 Reached = 0;
-		for (int32 Cell = 0; Cell < Grid.Num(); ++Cell) { Reached += Layers.Owner[Cell] != INDEX_NONE; }
+		for (int32 Cell = 0; Cell < Grid.Num(); ++Cell)
+		{
+			Reached += Layers.Owner[Cell] != INDEX_NONE;
+		}
 		TestEqual(TEXT("Rien ne change hors des zones"), Reached, Zones[0].Cells.Num());
 		Zones.Reset();
 		Layers.Rebuild(Grid, Zones, {});
@@ -226,7 +258,10 @@ void FEvoModelPartsSpec::Define()
 			TestTrue(TEXT("Centres"), FMath::IsNearlyEqual(Groups.Centre[First][0], 0.2f, 0.01f) && FMath::IsNearlyEqual(Groups.Centre[1 - First][0], 0.8f, 0.01f));
 			for (int32 Member = 0; Member < Groups.InSecond.Num(); ++Member)
 			{
-				if ((Groups.InSecond[Member] == First) != (Member < Counts.X)) { AddError(FString::Printf(TEXT("Le membre %d est dans l'autre groupe"), Member)); }
+				if ((Groups.InSecond[Member] == First) != (Member < Counts.X))
+				{
+					AddError(FString::Printf(TEXT("Le membre %d est dans l'autre groupe"), Member));
+				}
 			}
 		}
 		TestEqual(TEXT("Une espèce sans membre n'a pas de groupe"), Cluster({}).InSecond.Num(), 0);

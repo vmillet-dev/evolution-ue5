@@ -33,7 +33,10 @@ void FEvoLayoutReader::OnCanvas(std::initializer_list<FName> Pieces)
 	for (const FName Name : Pieces)
 	{
 		const UWidget* Piece = Tree.FindWidget(Name);
-		if (Piece && !Cast<UCanvasPanelSlot>(Piece->Slot)) { Say(FString::Printf(TEXT("%s is moved by the code: it must lie directly on a Canvas Panel."), *Name.ToString())); }
+		if (Piece && !Cast<UCanvasPanelSlot>(Piece->Slot))
+		{
+			Say(FString::Printf(TEXT("%s is moved by the code: it must lie directly on a Canvas Panel."), *Name.ToString()));
+		}
 	}
 }
 
@@ -44,7 +47,10 @@ UWidget* EvoRows::MakeUnseen(UWidgetTree& Tree, const UClass& Class)
 	const UClass* Made = &Class == UWidget::StaticClass() ? USpacer::StaticClass() : &Class == UPanelWidget::StaticClass() ? UOverlay::StaticClass() : &Class;
 	UWidget* Widget = NewObject<UWidget>(&Tree, Made, NAME_None, RF_Transient);
 	UUserWidget* Row = Cast<UUserWidget>(Widget);
-	if (!Row) { return Widget; }
+	if (!Row)
+	{
+		return Widget;
+	}
 	Row->Initialize();
 	// A layout has bound its pieces. Without one they are made here: whoever writes in a row never asks whether they are there.
 	for (TFieldIterator<FObjectProperty> It(Made); It && !Made->HasAnyClassFlags(CLASS_CompiledFromBlueprint); ++It)
@@ -70,7 +76,10 @@ FVector2D EvoCanvas::GetPlace(const UWidget* Piece)
 FVector2D EvoCanvas::GetSize(const UWidget* Piece)
 {
 	const UCanvasPanelSlot* Frame = Piece ? Cast<UCanvasPanelSlot>(Piece->Slot) : nullptr;
-	if (Frame && !Frame->GetAutoSize()) { return Frame->GetSize(); }
+	if (Frame && !Frame->GetAutoSize())
+	{
+		return Frame->GetSize();
+	}
 	return Piece ? FVector2D(Piece->GetDesiredSize()) : FVector2D::ZeroVector;
 }
 
@@ -92,7 +101,10 @@ void EvoCanvas::Resize(UWidget* Piece, const FVector2D& Size)
 
 void FEvoRestingPlaces::Read(std::initializer_list<const UWidget*> Pieces)
 {
-	for (const UWidget* Piece : Pieces) { Places.Add(Piece, EvoCanvas::GetPlace(Piece)); }
+	for (const UWidget* Piece : Pieces)
+	{
+		Places.Add(Piece, EvoCanvas::GetPlace(Piece));
+	}
 }
 
 FVector2D FEvoRestingPlaces::Of(const UWidget* Piece) const { return Places.FindRef(Piece, FVector2D::ZeroVector); }

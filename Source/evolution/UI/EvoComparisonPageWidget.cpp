@@ -245,7 +245,10 @@ void UEvoComparisonPageWidget::See(int32 Side)
 {
 	UEvoHUDWidget* Hud = GetHUD();
 	const int32 Cell = Places[Side];
-	if (!Hud || Cell == INDEX_NONE) { return; }
+	if (!Hud || Cell == INDEX_NONE)
+	{
+		return;
+	}
 	// First the camera comes back from its pictures, then it goes there.
 	Hud->ClosePages();
 	GetSelection()->FocusCell(Cell);

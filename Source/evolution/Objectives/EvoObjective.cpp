@@ -384,7 +384,16 @@ FText UEvoObjective_BornSpecies::GetProgressValue_Implementation(const UEvoSimul
 int32 UEvoObjective_Lands::Count(const UEvoSimulation* Simulation) const
 {
 	TMap<int32, int32> Animals;
-	if (Simulation) { for (const FEvoCreature& C : Simulation->GetCreatures()) { if (C.bAlive) { ++Animals.FindOrAdd(Simulation->GetLands().Of(C.Cell)); } } }
+	if (Simulation)
+	{
+		for (const FEvoCreature& C : Simulation->GetCreatures())
+		{
+			if (C.bAlive)
+			{
+				++Animals.FindOrAdd(Simulation->GetLands().Of(C.Cell));
+			}
+		}
+	}
 	int32 Found = 0;
 	for (const TPair<int32, int32>& Land : Animals) { Found += Land.Key != INDEX_NONE && Land.Value >= MinAnimals; }
 	return Found;

@@ -45,7 +45,10 @@ void UEvoPageWidget::Open()
 	const bool bFirst = !bOpen;
 	bOpen = true;
 	if (bFirst) { ForgetFocus(); OnOpened(); }
-	if (const UEvoHUDWidget* Hud = GetHUD(); BackText && Hud) { SetText(BackText, Hud->GetPages()->GetBackName()); }
+	if (const UEvoHUDWidget* Hud = GetHUD(); BackText && Hud)
+	{
+		SetText(BackText, Hud->GetPages()->GetBackName());
+	}
 	RefreshNow();
 	Appear(true);
 	if (bFirst && GetMenu()) { TakeFocus(); }
@@ -73,7 +76,10 @@ FReply UEvoPageWidget::NativeOnPreviewKeyDown(const FGeometry& Geometry, const F
 	const TSharedPtr<SWidget> Piece = FSlateApplication::Get().GetUserFocusedWidget(Event.GetUserIndex());
 	if (!IsInMenu() && !GetMenu() && Keys && Event.GetKey() == Keys->GetKey(TEXT("TogglePause")) && Piece && Piece->GetType() == Button)
 	{
-		if (!Event.IsRepeat()) { GetClock()->TogglePause(); }
+		if (!Event.IsRepeat())
+		{
+			GetClock()->TogglePause();
+		}
 		return FReply::Handled();
 	}
 	return Super::NativeOnPreviewKeyDown(Geometry, Event);
@@ -94,7 +100,10 @@ void UEvoPageWidget::Close()
 void UEvoPageWidget::HandleClose()
 {
 	// In the game the HUD also forgets the way back; the menus have none.
-	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ClosePages(); }
+	if (UEvoHUDWidget* Hud = GetHUD())
+	{
+		Hud->ClosePages();
+	}
 	Close();
 }
 

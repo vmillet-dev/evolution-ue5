@@ -105,7 +105,10 @@ void UEvoLoadingWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 	Super::NativeTick(Geometry, InDeltaTime);
 	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
-	if (Step == EStep::Idle || !Planets || !Journeys) { return; }
+	if (Step == EStep::Idle || !Planets || !Journeys)
+	{
+		return;
+	}
 	const double Now = FPlatformTime::Seconds();
 	const float Dt = FMath::Min(InDeltaTime, 0.05f), Fade = FMath::Max(UEvoUIStyle::Get().Fade, 0.05f);
 	++Frames;
@@ -117,11 +120,20 @@ void UEvoLoadingWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 	case EStep::Covering:
 		SetRenderOpacity(FMath::Min(1.f, GetRenderOpacity() + Dt / Fade));
 		if (GetRenderOpacity() >= 1.f) { bCovers = true; Step = EStep::Reading; Since = Now; }
-		if (bReads) { Share = FMath::Max(Share, 0.75f * Planets->GetReadingShare()); }
+		if (bReads)
+		{
+			Share = FMath::Max(Share, 0.75f * Planets->GetReadingShare());
+		}
 		break;
 	case EStep::Reading:
 	{
-		if (!bReads) { Share = 0.9f; Step = EStep::Going; Frames = 0; break; }
+		if (!bReads)
+		{
+			Share = 0.9f;
+			Step = EStep::Going;
+			Frames = 0;
+			break;
+		}
 		Share = FMath::Max(Share, 0.75f * Planets->GetReadingShare());
 		if (Planets->GetReading() == EEvoReading::Reading) { break; }
 		// The words and the picture first: a screen without them would only blink.

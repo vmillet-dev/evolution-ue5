@@ -180,7 +180,10 @@ void UEvoAnimalPageWidget::Refresh()
 	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoSelectionComponent* Selection = GetSelection();
 	FSubject One;
-	if (!IsOpen() || !Selection || !ReadSubject(One)) { return; }
+	if (!IsOpen() || !Selection || !ReadSubject(One))
+	{
+		return;
+	}
 	const FEvoLifeRegistry& Life = Simulation->GetLifeRegistry();
 	const FEvoSpecies* Species = Simulation->FindSpecies(One.SpeciesId);
 	const FText Kind = Species ? Species->Name : FText::GetEmpty();
@@ -659,7 +662,10 @@ void UEvoAnimalPageWidget::ReadPlaces(const FSubject& One)
 		{
 			Disc->ShowCreature(Creature);
 			const float Width = float(Track->GetCachedGeometry().GetLocalSize().X);
-			if (auto* Frame = Cast<UCanvasPanelSlot>(Disc->Slot); Frame && Width > 1.f) { Frame->SetPosition(FVector2D(EvoCanvas::GetPlace(Track).X + Place(Fit.Value) * Width, Frame->GetPosition().Y)); }
+			if (auto* Frame = Cast<UCanvasPanelSlot>(Disc->Slot); Frame && Width > 1.f)
+			{
+				Frame->SetPosition(FVector2D(EvoCanvas::GetPlace(Track).X + Place(Fit.Value) * Width, Frame->GetPosition().Y));
+			}
 		}
 		++Shown;
 	}
@@ -767,14 +773,25 @@ void UEvoAnimalPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaTi
 
 void UEvoAnimalPageWidget::HandleShot(int32 Number)
 {
-	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowPhotos(Number); }
+	if (UEvoHUDWidget* Hud = GetHUD())
+	{
+		Hud->ShowPhotos(Number);
+	}
 }
 
 void UEvoAnimalPageWidget::HandleFollow()
 {
 	UEvoSelectionComponent* Selection = GetSelection();
-	if (!Selection) { return; }
-	if (Selection->GetFollowedCreature() == Creature) { Selection->StopFollowing(); RefreshNow(); return; }
+	if (!Selection)
+	{
+		return;
+	}
+	if (Selection->GetFollowedCreature() == Creature)
+	{
+		Selection->StopFollowing();
+		RefreshNow();
+		return;
+	}
 	// Back to the world, beside it.
 	Close();
 	Selection->FollowCreature(Creature);
@@ -783,7 +800,10 @@ void UEvoAnimalPageWidget::HandleFollow()
 void UEvoAnimalPageWidget::HandleSpecies()
 {
 	FSubject One;
-	if (UEvoHUDWidget* Hud = GetHUD(); Hud && ReadSubject(One)) { Hud->ShowSpecies(One.SpeciesId); }
+	if (UEvoHUDWidget* Hud = GetHUD(); Hud && ReadSubject(One))
+	{
+		Hud->ShowSpecies(One.SpeciesId);
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

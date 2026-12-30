@@ -133,7 +133,10 @@ void FEvoStartSpec::Define()
 		UEvoSimulation& Sim = Game->Simulation();
 		const int32 West = Sim.GetGrid().FindNearestCell(FVector3f(1.f, -0.42f, 0.1f).GetSafeNormal()), East = Sim.GetGrid().FindNearestCell(FVector3f(1.f, 0.42f, 0.1f).GetSafeNormal());
 		for (int32 Pass = 0; Pass < 24 && FMath::Min(Sim.GetAltitudes()[West], Sim.GetAltitudes()[East]) < 0.15f; ++Pass) { Game->Use(TEXT("DA_Power_Raise"), West, 4.f); Game->Use(TEXT("DA_Power_Raise"), East, 4.f); }
-		if (!TestTrue(TEXT("Deux îles séparées sortent de l'océan"), Sim.GetAltitudes()[West] > 0.f && Sim.GetAltitudes()[East] > 0.f && Sim.GetLands().Of(West) != Sim.GetLands().Of(East))) { return; }
+		if (!TestTrue(TEXT("Deux îles séparées sortent de l'océan"), Sim.GetAltitudes()[West] > 0.f && Sim.GetAltitudes()[East] > 0.f && Sim.GetLands().Of(West) != Sim.GetLands().Of(East)))
+		{
+			return;
+		}
 		Sim.RunFor(240.f);
 		TestTrue(TEXT("La vie est apportée sur l'une d'elles"), Game->Use(TEXT("DA_Power_Life"), West) && Sim.GetTotalPopulation() > 0);
 		const TArray<float> Relief(Sim.GetAltitudes());

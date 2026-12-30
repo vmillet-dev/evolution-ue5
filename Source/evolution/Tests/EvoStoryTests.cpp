@@ -78,7 +78,10 @@ void FEvoStorySpec::Define()
 				TArray<int32> Cells;
 				Sim().GetGrid().GatherCellsInRadius(Isthmus, 1.f, Cells, Weights);
 				for (const int32 Cell : Cells) { Cut[Cell] = -0.1f; }
-				if (Sim().FindLands(Cut).Num() > Sim().GetLands().Num()) { break; }
+				if (Sim().FindLands(Cut).Num() > Sim().GetLands().Num())
+				{
+					break;
+				}
 			}
 			if (!TestLessThan(TEXT("Rang d'un isthme"), Isthmus, Sim().GetNumCells()) || !Stroke(TEXT("DA_Power_Water"), Isthmus, 1.f, 3.f, 3)) { return; }
 			TestEqual(TEXT("Gestes racontés pour un seul trait"), Sim().GetChronicle().Interventions.Num(), 1);

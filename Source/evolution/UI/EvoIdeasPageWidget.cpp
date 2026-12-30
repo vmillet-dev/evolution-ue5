@@ -189,7 +189,10 @@ void UEvoIdeasPageWidget::HandleOpen(int32 Node)
 	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	const UEvoResearchTree* Tree = Simulation ? Simulation->GetResearchTree() : nullptr;
 	UEvoHUDWidget* Hud = GetHUD();
-	if (!Tree || !Tree->Nodes.IsValidIndex(Node) || !Hud) { return; }
+	if (!Tree || !Tree->Nodes.IsValidIndex(Node) || !Hud)
+	{
+		return;
+	}
 	if (!Simulation->ChooseNode(Tree->Nodes[Node].Id)) { return; }
 	Shown.Reset();
 	Hud->ShowOpened(Node);
@@ -197,12 +200,18 @@ void UEvoIdeasPageWidget::HandleOpen(int32 Node)
 
 void UEvoIdeasPageWidget::HandleTree()
 {
-	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowBook(EEvoBookPage::Research); }
+	if (UEvoHUDWidget* Hud = GetHUD())
+	{
+		Hud->ShowBook(EEvoBookPage::Research);
+	}
 }
 
 void UEvoIdeasPageWidget::HandleLater()
 {
-	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->PutIdeasOff(); }
+	if (UEvoHUDWidget* Hud = GetHUD())
+	{
+		Hud->PutIdeasOff();
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

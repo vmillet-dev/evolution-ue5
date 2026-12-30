@@ -83,7 +83,10 @@ public:
 	template <typename T>
 	static T* LoadRequired(const TSoftObjectPtr<T>& Asset)
 	{
-		if (T* Loaded = Asset.LoadSynchronous()) { return Loaded; }
+		if (T* Loaded = Asset.LoadSynchronous())
+		{
+			return Loaded;
+		}
 		ReportMissing(Asset.ToSoftObjectPath());
 		return GetMutableDefault<T>();
 	}

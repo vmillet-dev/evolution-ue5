@@ -119,7 +119,10 @@ void FEvoLeversSpec::Define()
 		TestLessThan(TEXT("Part du vent laissée"), Sim().GetCellLevers().GetWind(Valley), 0.05f, 0.f);
 		TestLessEqual(TEXT("Vent dans la vallée"), Sim().GetWind(Valley).Size(), Before * Sim().GetCellLevers().GetWind(Valley) + 1e-4f, 0.f);
 		int32 Outside = 0;
-		for (int32 Cell = 0; Cell < Sim().GetNumCells(); ++Cell) { Outside += Sim().GetCellLevers().GetWind(Cell) != 1.f && !Announced.Contains(Cell); }
+		for (int32 Cell = 0; Cell < Sim().GetNumCells(); ++Cell)
+		{
+			Outside += Sim().GetCellLevers().GetWind(Cell) != 1.f && !Announced.Contains(Cell);
+		}
 		TestEqual(TEXT("Cases abritées sans être annoncées"), Outside, 0);
 	});
 

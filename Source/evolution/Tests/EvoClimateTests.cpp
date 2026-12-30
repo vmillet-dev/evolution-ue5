@@ -42,7 +42,10 @@ BEGIN_DEFINE_SPEC(FEvoClimateSpec, "Evolution.Environnement.Chaleur", EvoTest::Q
 		const int32 Id = Sim.GetCreatures()[0].Id;
 		for (const FEvoCreature& C : TArray<FEvoCreature>(Sim.GetCreatures()))
 		{
-			if (C.Id != Id) { FEvoSimulationLab(Sim).Kill(C.Id); }
+			if (C.Id != Id)
+			{
+				FEvoSimulationLab(Sim).Kill(C.Id);
+			}
 		}
 		FEvoSimulationLab(Sim).StepCreatures(1);
 		return Id;
@@ -56,8 +59,14 @@ BEGIN_DEFINE_SPEC(FEvoClimateSpec, "Evolution.Environnement.Chaleur", EvoTest::Q
 		for (int32 Try = 0; Try < 400; ++Try)
 		{
 			FEvoGenome Body = Founder;
-			for (int32 G = 0; G < Genes.NumGenes() && Try > 0; ++G) { Body.Genes[G] = Draw.FRandRange(Genes.Genes[G].MinValue, Genes.Genes[G].MaxValue); }
-			for (int32 M = 0; M < Genes.NumModules() && Try > 0; ++M) { Body.SetModule(M, Draw.RandRange(Genes.Modules[M].MinLevel, Genes.Modules[M].MaxLevel)); }
+			for (int32 G = 0; G < Genes.NumGenes() && Try > 0; ++G)
+			{
+				Body.Genes[G] = Draw.FRandRange(Genes.Genes[G].MinValue, Genes.Genes[G].MaxValue);
+			}
+			for (int32 M = 0; M < Genes.NumModules() && Try > 0; ++M)
+			{
+				Body.SetModule(M, Draw.RandRange(Genes.Modules[M].MinLevel, Genes.Modules[M].MaxLevel));
+			}
 			const FEvoCreature Animal = Sim.MakeSample(Body, 0);
 			OutPlaces.Reset();
 			int32 Fed = 0;
@@ -69,7 +78,10 @@ BEGIN_DEFINE_SPEC(FEvoClimateSpec, "Evolution.Environnement.Chaleur", EvoTest::Q
 					Fed += Sim.EvaluatePerformance(Animal.Phenotype, Animal.Archetype, Cell, Layer).FoodIntake > 0.f;
 				}
 			}
-			if (Fed >= 60) { return Body; }
+			if (Fed >= 60)
+			{
+				return Body;
+			}
 		}
 		OutPlaces.Reset();
 		return Founder;
@@ -146,7 +158,11 @@ void FEvoClimateSpec::Define()
 					const FEvoHabitatPerformance There = Sim.EvaluatePerformance(Animal->Phenotype, Animal->Archetype, Places[I], Layer);
 					Lab.StepCreatures(Steps);
 					Animal = Sim.FindCreature(Id);
-					if (!Animal) { AddError(FString::Printf(TEXT("%s : l'animal est mort dans la case %d"), *Where, Places[I])); return; }
+					if (!Animal)
+					{
+						AddError(FString::Printf(TEXT("%s : l'animal est mort dans la case %d"), *Where, Places[I]));
+						return;
+					}
 					const float Got = (Animal->Energy - Had) / (Steps * Dt);
 					++Tried;
 					Cold += Meal == 0 && Sim.GetCellInfo(Places[I]).Temperature < 0.f && There.HealthDamage > 0.f;
@@ -156,7 +172,10 @@ void FEvoClimateSpec::Define()
 					{
 						AddError(FString::Printf(TEXT("%s, case %d, repas %d : bilan annoncé %.3f par seconde, obtenu %.3f"), *Where, Places[I], Meal + 1, There.EnergyBalance, Got));
 					}
-					if (There.FoodIntake <= 0.f) { break; }
+					if (There.FoodIntake <= 0.f)
+					{
+						break;
+					}
 				}
 			}
 			TestTrue(FString::Printf(TEXT("%s : assez de repas essayés (%d)"), *Where, Tried), Tried > 50);
@@ -181,7 +200,10 @@ void FEvoClimateSpec::Define()
 				bool bOpen = false, bBeaten = false, bViable = false;
 				for (uint8 Other = 0; Other < EvoLayerCount; ++Other)
 				{
-					if (!Sim.CanOccupy(Animal, Places[I], Other)) { continue; }
+					if (!Sim.CanOccupy(Animal, Places[I], Other))
+					{
+						continue;
+					}
 					const FEvoHabitatPerformance There = Sim.EvaluatePerformance(Animal.Phenotype, Animal.Archetype, Places[I], Other);
 					bOpen |= Other == static_cast<uint8>(Best.Layer);
 					bViable |= There.bViable;
@@ -200,13 +222,25 @@ void FEvoClimateSpec::Define()
 		UEvoSimulation& Sim = Game->Simulation();
 		constexpr uint8 Ground = static_cast<uint8>(EEvoHabitatLayer::Ground), Water = static_cast<uint8>(EEvoHabitatLayer::Water);
 		TArray<int32> Prey;
-		for (const FEvoCreature& C : Sim.GetCreatures()) { Prey.Add(C.Id); }
+		for (const FEvoCreature& C : Sim.GetCreatures())
+		{
+			Prey.Add(C.Id);
+		}
 		const int32 Land = Sim.GetCreatures()[0].Cell, Sea = Sim.GetAltitudes().IndexOfByPredicate([](float Altitude) { return Altitude < -0.02f && Altitude > -0.1f; });
-		if (!TestTrue(TEXT("La planète a une mer peu profonde"), Sea != INDEX_NONE)) { return; }
-		for (const int32 Id : Prey) { FEvoSimulationLab(Sim).Place(Id, Sea, Water); }
+		if (!TestTrue(TEXT("La planète a une mer peu profonde"), Sea != INDEX_NONE))
+		{
+			return;
+		}
+		for (const int32 Id : Prey)
+		{
+			FEvoSimulationLab(Sim).Place(Id, Sea, Water);
+		}
 		TestTrue(TEXT("Dans l'eau, les proies sont à portée"), Sim.HuntingOpportunity(Sea, Water) > 0.3f);
 		TestEqual(TEXT("Au sol, il n'y a plus rien à chasser"), Sim.HuntingOpportunity(Land, Ground), 0.f);
-		for (const int32 Id : Prey) { FEvoSimulationLab(Sim).Place(Id, Land, Ground); }
+		for (const int32 Id : Prey)
+		{
+			FEvoSimulationLab(Sim).Place(Id, Land, Ground);
+		}
 		TestTrue(TEXT("Revenues au sol, elles y sont à portée"), Sim.HuntingOpportunity(Land, Ground) > 0.3f);
 		TestEqual(TEXT("Et plus dans l'eau"), Sim.HuntingOpportunity(Sea, Water), 0.f);
 	});

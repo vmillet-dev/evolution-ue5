@@ -96,7 +96,10 @@ void UEvoPlanetViewWidget::RunAction(FName Command, int32 Value)
 	if (Command == TEXT("Restart"))
 	{
 		// Same question and same rule as in the pause menu: the world of now is kept apart first. The new world closes the book.
-		if (Screens) { Screens->OpenPause(EEvoPauseQuestion::Restart); }
+		if (Screens)
+		{
+			Screens->OpenPause(EEvoPauseQuestion::Restart);
+		}
 	}
 	else if (Command == TEXT("Model"))
 	{

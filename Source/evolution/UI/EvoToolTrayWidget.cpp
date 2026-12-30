@@ -164,7 +164,10 @@ void UEvoToolTrayWidget::Refresh()
 {
 	const UEvoToolComponent* Tools = GetTools();
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!Tools || !Simulation || !EvoShelf::IsFamily(Family)) { return; }
+	if (!Tools || !Simulation || !EvoShelf::IsFamily(Family))
+	{
+		return;
+	}
 	if (BuiltFamily != Family || BuiltWorld != Simulation->GetWorldGeneration())
 	{
 		BuiltWorld = Simulation->GetWorldGeneration();
@@ -337,7 +340,10 @@ bool UEvoToolTrayWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, 
 {
 	const UEvoPowerSubsystem* Powers = GetPowers();
 	const UEvoToolComponent* Tools = GetTools();
-	if (!Powers || !Tools || !IsUnder(this, ScreenPoint)) { return false; }
+	if (!Powers || !Tools || !IsUnder(this, ScreenPoint))
+	{
+		return false;
+	}
 	const UEvoPowerDefinition* Held = Tools->GetTool();
 	auto Explain = [&](int32 Index, const UEvoPowerDefinition& Tool)
 	{
@@ -400,13 +406,19 @@ bool UEvoToolTrayWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, 
 
 void UEvoToolTrayWidget::HandleTaken(int32 Tool)
 {
-	if (UEvoToolComponent* Tools = GetTools()) { Tools->Select(Tool); }
+	if (UEvoToolComponent* Tools = GetTools())
+	{
+		Tools->Select(Tool);
+	}
 	RefreshNow();
 }
 
 void UEvoToolTrayWidget::HandleBack()
 {
-	if (UEvoToolComponent* Tools = GetTools()) { Tools->PutDown(); }
+	if (UEvoToolComponent* Tools = GetTools())
+	{
+		Tools->PutDown();
+	}
 	RefreshNow();
 }
 
@@ -450,7 +462,10 @@ void UEvoToolTrayWidget::HandleToggled(int32 Index)
 
 void UEvoToolTrayWidget::HandleUndo()
 {
-	if (UEvoToolComponent* Tools = GetTools()) { Tools->Undo(); }
+	if (UEvoToolComponent* Tools = GetTools())
+	{
+		Tools->Undo();
+	}
 	RefreshNow();
 }
 

@@ -94,12 +94,19 @@ void UEvoOpenedPageWidget::HandleWatch()
 	if (UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(this); News && !Watched.IsNone()) { News->Watch(Watched); RefreshNow(); return; }
 	const UEvoResearchTree* Tree = Simulation ? Simulation->GetResearchTree() : nullptr;
 	const int32 Tool = Tree && Tree->Nodes.IsValidIndex(Node) ? EvoResearchTell::FindTool(this, Tree->Nodes[Node]) : INDEX_NONE;
-	if (UEvoHUDWidget* Hud = GetHUD(); Hud && Tool != INDEX_NONE) { Hud->TakeTool(Tool); }
+	if (UEvoHUDWidget* Hud = GetHUD(); Hud && Tool != INDEX_NONE)
+	{
+		Hud->TakeTool(Tool);
+	}
 }
 
 void UEvoOpenedPageWidget::HandleAgain()
 {
-	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ClosePages(); Hud->ShowIdeas(true); }
+	if (UEvoHUDWidget* Hud = GetHUD())
+	{
+		Hud->ClosePages();
+		Hud->ShowIdeas(true);
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

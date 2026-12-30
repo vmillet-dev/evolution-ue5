@@ -77,7 +77,10 @@ void UEvoLineagePageWidget::Show(int32 SpeciesId, bool bInBirth)
 	MiddleForm = INDEX_NONE;
 	bPicking = false;
 	TreeClock = FormClock = 0.;
-	if (UEvoSelectionComponent* Selection = GetSelection()) { Selection->SetInspectedSpecies(SpeciesId); }
+	if (UEvoSelectionComponent* Selection = GetSelection())
+	{
+		Selection->SetInspectedSpecies(SpeciesId);
+	}
 	Open();
 }
 
@@ -127,7 +130,10 @@ void UEvoLineagePageWidget::HandleRoot(int32 RootId)
 
 void UEvoLineagePageWidget::HandlePage()
 {
-	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowSpecies(Species); }
+	if (UEvoHUDWidget* Hud = GetHUD())
+	{
+		Hud->ShowSpecies(Species);
+	}
 }
 
 void UEvoLineagePageWidget::HandleOther()

@@ -328,11 +328,20 @@ FText EvoPlace::DescribeEffects(const UEvoSimulation& Simulation, int32 Cell)
 		const float Cover = Simulation.GetPlantingCover(Planting.Id, Cell);
 		if (Cover >= 0.01f) { Parts.Add(FText::Format(LOCTEXT("SetPlanted", "{0} planted {1}"), Simulation.GetPlantingName(Planting), FText::AsPercent(Cover))); }
 	}
-	if (Simulation.GetCellLevers().GetWind(Cell) != 1.f) { Parts.Add(FText::Format(LOCTEXT("SetWind", "wind {0}"), EvoPowerWords::Times(Simulation.GetCellLevers().GetWind(Cell)))); }
-	if (const float Sky = Simulation.GetCellLevers().GetWeather(Cell); Sky != 0.f) { Parts.Add(FText::Format(Sky > 0.f ? LOCTEXT("SetWetter", "wetter skies {0}") : LOCTEXT("SetClearer", "clearer skies {0}"), FText::AsPercent(FMath::Abs(Sky)))); }
+	if (Simulation.GetCellLevers().GetWind(Cell) != 1.f)
+	{
+		Parts.Add(FText::Format(LOCTEXT("SetWind", "wind {0}"), EvoPowerWords::Times(Simulation.GetCellLevers().GetWind(Cell))));
+	}
+	if (const float Sky = Simulation.GetCellLevers().GetWeather(Cell); Sky != 0.f)
+	{
+		Parts.Add(FText::Format(Sky > 0.f ? LOCTEXT("SetWetter", "wetter skies {0}") : LOCTEXT("SetClearer", "clearer skies {0}"), FText::AsPercent(FMath::Abs(Sky))));
+	}
 	for (int32 K = 0; K < Config->Fields.Substrate.Kinds.Num(); ++K)
 	{
-		if (Simulation.GetCellLevers().GetGround(K, Cell) >= 0.05f) { Parts.Add(FText::Format(LOCTEXT("SetGround", "{0} laid {1}"), Config->Fields.Substrate.Kinds[K].DisplayName, FText::AsPercent(Simulation.GetCellLevers().GetGround(K, Cell)))); }
+		if (Simulation.GetCellLevers().GetGround(K, Cell) >= 0.05f)
+		{
+			Parts.Add(FText::Format(LOCTEXT("SetGround", "{0} laid {1}"), Config->Fields.Substrate.Kinds[K].DisplayName, FText::AsPercent(Simulation.GetCellLevers().GetGround(K, Cell))));
+		}
 	}
 	if (!Parts.IsEmpty()) { Out.Add(FText::Format(LOCTEXT("EffectsLasting", "Set for good: {0}"), EvoPageText::Dots(Parts))); }
 

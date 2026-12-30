@@ -68,7 +68,10 @@ void UEvoVerdictPageWidget::Stage()
 	Scene.Light = Verdict.bWon ? FEvoScene::ELight::Day : FEvoScene::ELight::Evening;
 	const FEvoCreature* Alive = Simulation->FindCreature(Witness);
 	if (!Alive || !Alive->bAlive) { Witness = EvoEndTell::FindWitness(*Simulation); }
-	if (Witness != INDEX_NONE && !Scene.Look(*GetOwningPlayer(), Witness, true)) { Witness = INDEX_NONE; }
+	if (Witness != INDEX_NONE && !Scene.Look(*GetOwningPlayer(), Witness, true))
+	{
+		Witness = INDEX_NONE;
+	}
 	Camera->SetFrozenLook(!Verdict.bWon, UEvoOptions::Values().bCalm ? 0.f : 1.4f, Evening);
 	Open();
 	RefreshNow();
@@ -77,24 +80,36 @@ void UEvoVerdictPageWidget::Stage()
 void UEvoVerdictPageWidget::OnClosed()
 {
 	FEvoScene::End(*GetOwningPlayer());
-	if (AEvoOrbitCameraPawn* Camera = GetCamera()) { Camera->SetFrozenLook(false, UEvoOptions::Values().bCalm ? 0.f : 0.6f); }
+	if (AEvoOrbitCameraPawn* Camera = GetCamera())
+	{
+		Camera->SetFrozenLook(false, UEvoOptions::Values().bCalm ? 0.f : 0.6f);
+	}
 }
 
 void UEvoVerdictPageWidget::GoOn()
 {
 	UEvoSelectionComponent* Selection = GetSelection();
 	UEvoSimulation* Simulation = GetSimulation();
-	if (!Selection || !Simulation) { return; }
+	if (!Selection || !Simulation)
+	{
+		return;
+	}
 	GetHUD()->ClosePages();
 	// The camera rises above the one it was looking at.
-	if (AEvoOrbitCameraPawn* Camera = GetCamera()) { Camera->SetHeight(0.45f); }
+	if (AEvoOrbitCameraPawn* Camera = GetCamera())
+	{
+		Camera->SetHeight(0.45f);
+	}
 	Selection->StopFollowing();
 	if (GetClock()->IsPaused() && Simulation->GetTotalPopulation() > 0) { GetClock()->TogglePause(); }
 }
 
 void UEvoVerdictPageWidget::SeeTurning()
 {
-	if (Verdict.Turning != INDEX_NONE) { GetHUD()->ShowBook(EEvoBookPage::Chronicle, Verdict.Turning); }
+	if (Verdict.Turning != INDEX_NONE)
+	{
+		GetHUD()->ShowBook(EEvoBookPage::Chronicle, Verdict.Turning);
+	}
 }
 
 void UEvoVerdictPageWidget::HandlePoint(int32 Id) { if (Verdict.Points.IsValidIndex(Id) && Verdict.Points[Id].Kind == FEvoVerdictPoint::EKind::Turning) { SeeTurning(); } }
@@ -103,7 +118,10 @@ void UEvoVerdictPageWidget::HandleMain()
 {
 	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
 	if (Verdict.bWon) { GoOn(); }
-	else if (Journeys && !Journeys->Restart()) { SetText(RefusalText, UEvoPlanetSubsystem::Get(this)->GetRefusal()); }
+	else if (Journeys && !Journeys->Restart())
+	{
+		SetText(RefusalText, UEvoPlanetSubsystem::Get(this)->GetRefusal());
+	}
 }
 
 void UEvoVerdictPageWidget::HandleOther()
@@ -112,7 +130,10 @@ void UEvoVerdictPageWidget::HandleOther()
 	// This planet is kept, then the posters are open on the wall of the menu.
 	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
-	if (!Planets || !Journeys) { return; }
+	if (!Planets || !Journeys)
+	{
+		return;
+	}
 	if (!Planets->KeepNow(this, EEvoMomentKind::Left)) { SetText(RefusalText, Planets->GetRefusal()); return; }
 	Journeys->ReturnToChallenges();
 }
@@ -169,7 +190,10 @@ void UEvoVerdictPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaT
 	Super::NativeTick(Geometry, InDeltaTime);
 	if (!IsOpen()) { return; }
 	const float Age = float(FPlatformTime::Seconds() - Since);
-	if (Age < 1.5f && Witness != INDEX_NONE) { Scene.Look(*GetOwningPlayer(), Witness); }
+	if (Age < 1.5f && Witness != INDEX_NONE)
+	{
+		Scene.Look(*GetOwningPlayer(), Witness);
+	}
 	auto Come = [Age](float From, float Seconds) { return UEvoOptions::Values().bCalm ? 1.f : FMath::SmoothStep(0.f, 1.f, (Age - From) / Seconds); };
 	KickerText->SetRenderOpacity(Come(0.3f, 0.5f));
 	TitleText->SetRenderOpacity(Come(0.4f, 0.6f));

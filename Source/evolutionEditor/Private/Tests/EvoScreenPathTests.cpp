@@ -74,10 +74,16 @@ void FEvoScreenPathSpec::Define()
 		// The game says in its log too that nobody could be told.
 		AddExpectedError(TEXT("could not be kept as it was left"), EAutomationExpectedErrorFlags::Contains, 1);
 		AddExpectedMessage(TEXT("records could not be written"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
-		if (!S.OpenPlanet()) { return; }
+		if (!S.OpenPlanet())
+		{
+			return;
+		}
 		S.InGame([]() { FEvoScreen::GetSimulation()->RunFor(90.f); });
 		const float Kept = GetTime();
-		if (!TestTrue(TEXT("La sauvegarde automatique réussit"), S.InGame([]() { return UEvoPlanetSubsystem::Get(FEvoScreen::GetWorld())->KeepNow(FEvoScreen::GetWorld(), EEvoMomentKind::Auto); }))) { return; }
+		if (!TestTrue(TEXT("La sauvegarde automatique réussit"), S.InGame([]() { return UEvoPlanetSubsystem::Get(FEvoScreen::GetWorld())->KeepNow(FEvoScreen::GetWorld(), EEvoMomentKind::Auto); })))
+		{
+			return;
+		}
 		S.InGame([]()
 		{
 			FEvoScreen::GetSimulation()->RunFor(300.f);
@@ -85,7 +91,10 @@ void FEvoScreenPathSpec::Define()
 		});
 		S.Quit();
 		S.InGame([]() { EvoStore::Fault = nullptr; });
-		if (!S.OpenMenu() || !S.Click(TEXT("WBP_MainMenu/ResumeButton")) || !S.ExpectPlanet()) { return; }
+		if (!S.OpenMenu() || !S.Click(TEXT("WBP_MainMenu/ResumeButton")) || !S.ExpectPlanet())
+		{
+			return;
+		}
 		ExpectSameTime(Kept);
 		S.Expect(TEXT("Une carte dit que la fin de la partie manque"), []() { return UEvoNewsSubsystem::Get(FEvoScreen::GetWorld())->GetTold(EEvoNewsSize::Medium) > 0 && FEvoScreen::Says(TEXT("WBP_HUD"), UEvoNewsSubsystem::WriteInterruption(FDateTime::UtcNow()).Title.ToString()); });
 	});
@@ -202,7 +211,10 @@ void FEvoScreenPauseSpec::Define()
 		TestTrue(TEXT("Répondre non ne recommence rien"), S.InGame([]() { return FEvoScreen::GetSimulation()->GetSimTime() > 100.f; }));
 		S.Click(TEXT("WBP_PauseMenu/RestartButton"));
 		S.Click(TEXT("WBP_PauseMenu/ConfirmButton"));
-		if (!S.Expect(TEXT("La planète repart du premier jour"), []() { return FEvoScreen::GetSimulation() && FEvoScreen::GetSimulation()->GetSimTime() < 60.f && !FEvoScreen::GetPlayer()->GetScreens().IsPaused(); }, 30.)) { return; }
+		if (!S.Expect(TEXT("La planète repart du premier jour"), []() { return FEvoScreen::GetSimulation() && FEvoScreen::GetSimulation()->GetSimTime() < 60.f && !FEvoScreen::GetPlayer()->GetScreens().IsPaused(); }, 30.))
+		{
+			return;
+		}
 		TestTrue(TEXT("Le jeu n'est pas resté en pause, et le monde d'avant est gardé"), S.InGame([]()
 		{
 			const FEvoPlanetEntry* Planet = UEvoPlanetSubsystem::Get(FEvoScreen::GetWorld())->GetCurrent();

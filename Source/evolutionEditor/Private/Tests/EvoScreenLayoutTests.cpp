@@ -239,7 +239,10 @@ void FEvoLayoutCheckSpec::Define()
 	It(TEXT("Une pièce que le code déplace doit rester sur un canevas : ailleurs, la compilation le dit"), [this]()
 	{
 		UWidgetBlueprintGeneratedClass* Layout = FindLayout(TEXT("WBP_HUD_C"));
-		if (!TestNotNull(TEXT("Le HUD"), Layout)) { return; }
+		if (!TestNotNull(TEXT("Le HUD"), Layout))
+		{
+			return;
+		}
 		UWidgetTree& Tree = Copy(*Layout);
 		UOverlay* Elsewhere = Tree.ConstructWidget<UOverlay>();
 		CastChecked<UPanelWidget>(Tree.RootWidget)->AddChild(Elsewhere);
@@ -250,16 +253,28 @@ void FEvoLayoutCheckSpec::Define()
 	It(TEXT("Une ligne des options sans réglage ou avec une réponse de trop, et une touche sans action, sont des erreurs de compilation"), [this]()
 	{
 		UWidgetBlueprintGeneratedClass* Layout = FindLayout(TEXT("WBP_OptionsPage_C"));
-		if (!TestNotNull(TEXT("La page des options"), Layout)) { return; }
+		if (!TestNotNull(TEXT("La page des options"), Layout))
+		{
+			return;
+		}
 		UWidgetTree& Tree = Copy(*Layout);
 		TArray<UEvoOptionRow*> Lines;
 		UEvoKeyRow* Key = nullptr;
 		Tree.ForEachWidget([&Lines, &Key](UWidget* Widget)
 		{
-			if (UEvoOptionRow* Line = Cast<UEvoOptionRow>(Widget)) { Lines.Add(Line); }
-			if (UEvoKeyRow* One = Cast<UEvoKeyRow>(Widget)) { Key = One; }
+			if (UEvoOptionRow* Line = Cast<UEvoOptionRow>(Widget))
+			{
+				Lines.Add(Line);
+			}
+			if (UEvoKeyRow* One = Cast<UEvoKeyRow>(Widget))
+			{
+				Key = One;
+			}
 		});
-		if (!TestTrue(TEXT("La page a des lignes"), Lines.Num() > 10) || !TestNotNull(TEXT("et des touches"), Key)) { return; }
+		if (!TestTrue(TEXT("La page a des lignes"), Lines.Num() > 10) || !TestNotNull(TEXT("et des touches"), Key))
+		{
+			return;
+		}
 		UEvoOptionRow& Longer = **Lines.FindByPredicate([](const UEvoOptionRow* Line) { return Line->Answers.Num() > 2; });
 		UEvoOptionRow& Misspelt = Lines[0] == &Longer ? *Lines[1] : *Lines[0];
 		const FString Option = Longer.Option.ToString();
@@ -490,7 +505,10 @@ void FEvoLayoutSpec::Define()
 			FEvoScreen::InGame([&V]() { FTextLocalizationManager::Get().EnableGameLocalizationPreview(V.Culture); });
 			FEvoScreen::InGame([&V]() { UEvoOptions::Get().Change([&V](FEvoOptionValues& Values) { Values.bLargeText = V.bLargeText; Values.InterfaceScale = V.Scale; }); });
 			LookAtMenus();
-			if (!OpenLivelyPlanet()) { return; }
+			if (!OpenLivelyPlanet())
+			{
+				return;
+			}
 			LookAtPlanet();
 			LookAtPages();
 			LookAtPause();
@@ -503,9 +521,15 @@ void FEvoLayoutSpec::Define()
 		bBare = true;
 		FEvoScreen::InGame([this]() { Others = MakeUnique<FOtherLayouts>([](const FString&, UWidgetTree& Tree) { TakeRowsAway(Tree); }); });
 		Screen = MakeUnique<FEvoScreen>(*this);
-		if (!Screen->OpenMenu()) { return; }
+		if (!Screen->OpenMenu())
+		{
+			return;
+		}
 		LookAtMenus();
-		if (!OpenLivelyPlanet()) { return; }
+		if (!OpenLivelyPlanet())
+		{
+			return;
+		}
 		LookAtPlanet();
 		LookAtPages();
 		LookAtPause();
@@ -529,7 +553,10 @@ void FEvoLayoutSpec::Define()
 			});
 		});
 		Screen = MakeUnique<FEvoScreen>(*this);
-		if (!Screen->OpenPlanet()) { return; }
+		if (!Screen->OpenPlanet())
+		{
+			return;
+		}
 		Screen->Wait(0.5);
 		TestEqual(TEXT("Pièces déplacées"), Wanted.Num(), Moved.Num());
 		const TArray<FString> Faults = FEvoScreen::InGame([&Wanted]()
@@ -545,7 +572,10 @@ void FEvoLayoutSpec::Define()
 			}
 			return Out;
 		});
-		for (const FString& One : Faults) { AddError(One); }
+		for (const FString& One : Faults)
+		{
+			AddError(One);
+		}
 	});
 
 	AfterEach(EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

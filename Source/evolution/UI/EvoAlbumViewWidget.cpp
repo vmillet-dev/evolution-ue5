@@ -140,7 +140,10 @@ void UEvoAlbumViewWidget::RunAction(FName Command, int32 Value)
 		if (bLeading) { Hud->ForgetObservation(); }
 		if (Lead == ELead::Animal) { Hud->ShowAnimal(Card.Creature); }
 		else if (Lead == ELead::Species) { Hud->ShowSpecies(Card.SpeciesId); }
-		else if (Lead == ELead::Planet) { GetScreens()->OpenPlanets(Planet); }
+		else if (Lead == ELead::Planet)
+		{
+			GetScreens()->OpenPlanets(Planet);
+		}
 		return;
 	}
 	RefreshNow();

@@ -83,6 +83,9 @@ bool FEvoScene::Look(const APlayerController& Player, int32 Creature, bool bFirs
 
 void FEvoScene::End(const APlayerController& Player)
 {
-	if (AEvoOrbitCameraPawn* Camera = Player.GetPawn<AEvoOrbitCameraPawn>()) { Camera->EndClose(); }
+	if (AEvoOrbitCameraPawn* Camera = Player.GetPawn<AEvoOrbitCameraPawn>())
+	{
+		Camera->EndClose();
+	}
 	if (const UEvoPhotoSubsystem* Photos = UEvoPhotoSubsystem::Get(&Player)) { Photos->EndLight(UEvoOptions::Values().bCalm ? 0.f : 0.9f); }
 }

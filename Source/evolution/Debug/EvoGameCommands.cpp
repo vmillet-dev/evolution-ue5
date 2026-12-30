@@ -14,7 +14,10 @@ namespace EvoGameCommands
 	static void NewGame(const TArray<FString>& Args, UWorld* World)
 	{
 		UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(World);
-		if (!Journeys || Args.IsEmpty()) { return; }
+		if (!Journeys || Args.IsEmpty())
+		{
+			return;
+		}
 		FEvoGameSetup Setup;
 		Setup.Seed = FCString::Atoi(*Args[0]);
 		Setup.bFreeEvolution = Args.Contains(TEXT("free"));

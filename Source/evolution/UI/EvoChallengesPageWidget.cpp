@@ -205,9 +205,16 @@ void UEvoChallengesPageWidget::Go(UEvoChallengeCardWidget& Card, bool bResume)
 {
 	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
 	UEvoLevelDefinition* Level = Card.GetLevel();
-	if (!Journeys || !Level) { return; }
+	if (!Journeys || !Level)
+	{
+		return;
+	}
 	TWeakObjectPtr<UEvoChallengesPageWidget> Self = this;
-	if (bResume) { Journeys->TravelTo(Card.GetPlanet(), Card.GetMoment(), EEvoMomentKind::Auto, [Self](const FText& Why) { if (Self.IsValid()) { Self->Say(Why); } }); return; }
+	if (bResume)
+	{
+		Journeys->TravelTo(Card.GetPlanet(), Card.GetMoment(), EEvoMomentKind::Auto, [Self](const FText& Why) { if (Self.IsValid()) { Self->Say(Why); } });
+		return;
+	}
 	FEvoGameSetup Setup;
 	Setup.Seed = Level->Seed;
 	FEvoJourney Where;

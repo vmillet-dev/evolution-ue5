@@ -62,7 +62,10 @@ BEGIN_DEFINE_SPEC(FEvoScreenToolSpec, "Evolution.Interface.Outils", EvoScreen::F
 		{
 			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
 			int32 Cell = 0;
-			while (Cell < Sim.GetNumCells() && !(Sim.GetAltitudes()[Cell] > 0.05f && Sim.GetAltitudes()[Cell] < 0.3f && FMath::Abs(Sim.GetGrid().GetLatitude(Cell)) < 30.f && Sim.GetLands().GetSizeAround(Cell) > 200)) { ++Cell; }
+			while (Cell < Sim.GetNumCells() && !(Sim.GetAltitudes()[Cell] > 0.05f && Sim.GetAltitudes()[Cell] < 0.3f && FMath::Abs(Sim.GetGrid().GetLatitude(Cell)) < 30.f && Sim.GetLands().GetSizeAround(Cell) > 200))
+			{
+				++Cell;
+			}
 			int32 Far = Cell;
 			for (int32 Step = 0; Step < 4; ++Step)
 			{
@@ -129,7 +132,10 @@ void FEvoScreenToolSpec::Define()
 	It(TEXT("La carte des enjeux ne retient jamais un clic : l'outil agit sur la case qu'elle couvrait en se plaçant"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 	{
 		const FIntPoint Ground = LookAtGround();
-		if (!TakeTool(TEXT("DA_Power_Raise")) || !MoveToCell(Ground.X)) { return; }
+		if (!TakeTool(TEXT("DA_Power_Raise")) || !MoveToCell(Ground.X))
+		{
+			return;
+		}
 		Screen->ExpectShown(TEXT("WBP_StakesCard"));
 		// Once it stands still: its middle, in the window from 0 to 1, and the land closest to it on the screen.
 		Screen->Wait(0.6);
@@ -138,7 +144,10 @@ void FEvoScreenToolSpec::Define()
 		{
 			FUnder Out;
 			const UWidget* Card = FEvoScreen::Find(TEXT("WBP_StakesCard"));
-			if (!Card) { return Out; }
+			if (!Card)
+			{
+				return Out;
+			}
 			const FGeometry& Window = FEvoScreen::GetHUD()->GetCachedGeometry();
 			Out.Share = FVector2D(Window.AbsoluteToLocal(Card->GetCachedGeometry().GetAbsolutePositionAtCoordinates(FVector2D(0.5, 0.5)))) / FVector2D(Window.GetLocalSize());
 			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
@@ -146,11 +155,18 @@ void FEvoScreenToolSpec::Define()
 			for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell)
 			{
 				const TOptional<FVector2D> Share = Sim.GetAltitudes()[Cell] > 0.f ? FEvoScreen::LocateCell(Cell) : TOptional<FVector2D>();
-				if (Share.IsSet() && FVector2D::Distance(*Share, Out.Share) < Nearest) { Nearest = FVector2D::Distance(*Share, Out.Share); Out.Cell = Cell; }
+				if (Share.IsSet() && FVector2D::Distance(*Share, Out.Share) < Nearest)
+				{
+					Nearest = FVector2D::Distance(*Share, Out.Share);
+					Out.Cell = Cell;
+				}
 			}
 			return Out;
 		});
-		if (!TestTrue(TEXT("Il y a de la terre sous la carte"), Under.Cell != INDEX_NONE)) { return; }
+		if (!TestTrue(TEXT("Il y a de la terre sous la carte"), Under.Cell != INDEX_NONE))
+		{
+			return;
+		}
 		const TArray<float> Before = GetRelief();
 		// At once: the card still covers that place, or is on its way out of it.
 		Screen->ClickAt(Under.Share);

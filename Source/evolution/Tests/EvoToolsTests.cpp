@@ -64,7 +64,13 @@ BEGIN_DEFINE_SPEC(FEvoToolsSpec, "Evolution.Gameplay.Outils", EvoTest::Quick)
 		{
 			const bool bLand = Altitudes[Cell] >= 0.f;
 			Wrong += bLand != (Sim().GetLands().Of(Cell) != INDEX_NONE) || bLand == (Sim().GetBiomes()[Cell] == static_cast<uint8>(EEvoBiome::Ocean));
-			if (bLand) { for (const int32 Near : Sim().GetGrid().GetNeighbors(Cell)) { Wrong += Altitudes[Near] >= 0.f && Sim().GetLands().Of(Near) != Sim().GetLands().Of(Cell); } }
+			if (bLand)
+			{
+				for (const int32 Near : Sim().GetGrid().GetNeighbors(Cell))
+				{
+					Wrong += Altitudes[Near] >= 0.f && Sim().GetLands().Of(Near) != Sim().GetLands().Of(Cell);
+				}
+			}
 		}
 		TestEqual(FString::Printf(TEXT("%s, cases dont la terre ou le milieu ne suit pas le relief"), When), Wrong, 0);
 		TestEqual(FString::Printf(TEXT("%s, terres numérotées"), When), Sim().GetLands().Num(), Sim().FindLands(Altitudes).Num());
@@ -196,7 +202,10 @@ void FEvoToolsSpec::Define()
 	It(TEXT("Un climat réglé tient, une pluie s'efface de moitié en une minute et demie"), [this]()
 	{
 		int32 Cell = 0;
-		while (Cell < Sim().GetNumCells() && !(Sim().GetAltitudes()[Cell] > 0.05f && Sim().GetAltitudes()[Cell] < 0.3f && FMath::Abs(Sim().GetGrid().GetLatitude(Cell)) < 25.f && Sim().GetLands().GetSizeAround(Cell) > 50)) { ++Cell; }
+		while (Cell < Sim().GetNumCells() && !(Sim().GetAltitudes()[Cell] > 0.05f && Sim().GetAltitudes()[Cell] < 0.3f && FMath::Abs(Sim().GetGrid().GetLatitude(Cell)) < 25.f && Sim().GetLands().GetSizeAround(Cell) > 50))
+		{
+			++Cell;
+		}
 		UEvoPowerDefinition* Tool = Game->FindTool(TEXT("DA_Tool_Climate"));
 		UEvoAction_SetClimate* Action = Tool ? Tool->FindAction<UEvoAction_SetClimate>() : nullptr;
 		if (!TestTrue(TEXT("Une plaine chaude et l'outil de climat existent"), Cell < Sim().GetNumCells() && Action)) { return; }
@@ -252,7 +261,13 @@ void FEvoToolsSpec::Define()
 	It(TEXT("Une glaciation avance puis recule, et laisse une terre plus riche"), [this]()
 	{
 		int32 Cell = 0;
-		for (int32 I = 0; I < Sim().GetNumCells(); ++I) { if (Sim().GetLands().GetSizeAround(I) > Sim().GetLands().GetSizeAround(Cell)) { Cell = I; } }
+		for (int32 I = 0; I < Sim().GetNumCells(); ++I)
+		{
+			if (Sim().GetLands().GetSizeAround(I) > Sim().GetLands().GetSizeAround(Cell))
+			{
+				Cell = I;
+			}
+		}
 		Powers().AddEnergy(100.f);
 		if (!TestTrue(TEXT("La glaciation commence"), Stroke(TEXT("DA_Power_Ice"), { Cell }) && !Sim().GetExperimentZones().IsEmpty())) { return; }
 		auto Count = [this]() { return Sim().GetExperimentZones().IsEmpty() ? 0 : Sim().GetExperimentZones().Last().Cells.Num(); };

@@ -631,7 +631,10 @@ uint32 UEvoSimulation::ComputeStateChecksum() const
 	}
 	MixFloats(CellLevers.GetWindLayer());
 	MixFloats(CellLevers.GetWeatherLayer());
-	for (const TArray<float>& Paint : CellLevers.GetGroundLayers()) { MixFloats(Paint); }
+	for (const TArray<float>& Paint : CellLevers.GetGroundLayers())
+	{
+		MixFloats(Paint);
+	}
 	if (Research.bActive)
 	{
 		for (const FName Node : Research.Nodes) { Hash = HashCombine(Hash, GetTypeHash(Node.ToString())); }

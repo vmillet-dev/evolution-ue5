@@ -44,7 +44,10 @@ void UEvoPlaceCardWidget::Refresh()
 	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoSelectionComponent* Selection = GetSelection();
 	UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(this);
-	if (!Simulation || !Simulation->HasWorld() || !Selection || !Census || !Simulation->GetGrid().IsValidCell(Cell)) { return; }
+	if (!Simulation || !Simulation->HasWorld() || !Selection || !Census || !Simulation->GetGrid().IsValidCell(Cell))
+	{
+		return;
+	}
 	const TArray<FEvoHeatmapLayer> Maps = Simulation->GetHeatmapLayers();
 	const FEvoHeatmapLayer* Map = Maps.IsValidIndex(Selection->GetMap()) ? &Maps[Selection->GetMap()] : nullptr;
 	const FEvoPlaceReading Reading = EvoPlace::Read(*Simulation, Cell, Map);

@@ -42,7 +42,10 @@ void UEvoLabCardWidget::Refresh()
 	UEvoPowerSubsystem* Powers = GetPowers();
 	const UEvoToolComponent* Tools = GetTools();
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!Zone || !Tools || !Powers || !Simulation || !HasAppeared()) { return; }
+	if (!Zone || !Tools || !Powers || !Simulation || !HasAppeared())
+	{
+		return;
+	}
 	const FEvoStakes& Stakes = Tools->GetStakes();
 	SetText(InsideText, FText::Format(LOCTEXT("LabInside", "{0} {0}|plural(one=cell,other=cells), {1} {1}|plural(one=animal,other=animals) inside"), Stakes.Cells.Num(), Stakes.Animals));
 	if (OpenedWorld != Simulation->GetWorldGeneration())
@@ -114,12 +117,18 @@ void UEvoLabCardWidget::HandleChanged(int32 Index, float Value)
 
 void UEvoLabCardWidget::HandleRun()
 {
-	if (UEvoToolComponent* Tools = GetTools()) { Tools->RunPlaced(); }
+	if (UEvoToolComponent* Tools = GetTools())
+	{
+		Tools->RunPlaced();
+	}
 }
 
 void UEvoLabCardWidget::HandleCompare()
 {
-	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowComparison(Subject); }
+	if (UEvoHUDWidget* Hud = GetHUD())
+	{
+		Hud->ShowComparison(Subject);
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

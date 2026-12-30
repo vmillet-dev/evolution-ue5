@@ -69,7 +69,10 @@ int32 UEvoSilencePageWidget::FindLife() const
 void UEvoSilencePageWidget::Present()
 {
 	UEvoSimulation* Simulation = GetSimulation();
-	if (!Simulation || !EvoEndTell::IsSilent(*Simulation)) { return; }
+	if (!Simulation || !EvoEndTell::IsSilent(*Simulation))
+	{
+		return;
+	}
 	bTold = true;
 	Since = FPlatformTime::Seconds();
 	Fall = EvoEndTell::Read(*Simulation);
@@ -82,20 +85,29 @@ void UEvoSilencePageWidget::Present()
 	Doors.Add(EDoor::Restart);
 	SetText(RefusalText, FText::GetEmpty());
 	GetClock()->SetTimeSpeed(EEvoTimeSpeed::Paused);
-	if (AEvoOrbitCameraPawn* Camera = GetCamera()) { Camera->SetFrozenLook(true, UEvoOptions::Values().bCalm ? 0.f : FadeSeconds); }
+	if (AEvoOrbitCameraPawn* Camera = GetCamera())
+	{
+		Camera->SetFrozenLook(true, UEvoOptions::Values().bCalm ? 0.f : FadeSeconds);
+	}
 	Open();
 }
 
 void UEvoSilencePageWidget::OnClosed()
 {
-	if (AEvoOrbitCameraPawn* Camera = GetCamera()) { Camera->SetFrozenLook(false, UEvoOptions::Values().bCalm ? 0.f : 0.6f); }
+	if (AEvoOrbitCameraPawn* Camera = GetCamera())
+	{
+		Camera->SetFrozenLook(false, UEvoOptions::Values().bCalm ? 0.f : 0.6f);
+	}
 }
 
 void UEvoSilencePageWidget::HandleDoor(int32 Id)
 {
 	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
 	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
-	if (!Doors.IsValidIndex(Id) || !Journeys || !Planets) { return; }
+	if (!Doors.IsValidIndex(Id) || !Journeys || !Planets)
+	{
+		return;
+	}
 	TWeakObjectPtr<ThisClass> Self(this);
 	auto Refused = [Self](const FText& Why) { if (Self.IsValid()) { SetText(Self->RefusalText, Why); } };
 	switch (Doors[Id])

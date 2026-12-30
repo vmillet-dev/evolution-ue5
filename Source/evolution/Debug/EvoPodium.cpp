@@ -166,7 +166,10 @@ namespace EvoPodiumCommands
 		for (TActorIterator<AEvoSkyEnvironment> It(World); It; ++It) { It->PointSunAt((Direction + FVector(0.f, 0.f, 0.35f)).GetSafeNormal()); }
 		if (UEvoSelectionComponent* Selection = UEvoSelectionComponent::Get(World))
 		{
-			if (AEvoOrbitCameraPawn* Camera = Selection->GetCamera()) { Camera->JumpTo(Direction, Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 0.022f); }
+			if (AEvoOrbitCameraPawn* Camera = Selection->GetCamera())
+			{
+				Camera->JumpTo(Direction, Args.IsValidIndex(1) ? FCString::Atof(*Args[1]) : 0.022f);
+			}
 			Selection->FollowCreature(Id);
 		}
 		UE_LOG(LogEvolution, Display, TEXT("evo.Podium %d: %s on creature %d"), Wanted, *Bodies[Wanted].Name, Id);

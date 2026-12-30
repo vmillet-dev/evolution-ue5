@@ -152,7 +152,10 @@ void UEvoResearchViewWidget::RunAction(FName Command, int32 Value)
 	else if (Command == TEXT("Take"))
 	{
 		const int32 Tool = EvoResearchTell::FindTool(this, *Node);
-		if (UEvoHUDWidget* Hud = GetHUD(); Hud && Tool != INDEX_NONE) { Hud->TakeTool(Tool); }
+		if (UEvoHUDWidget* Hud = GetHUD(); Hud && Tool != INDEX_NONE)
+		{
+			Hud->TakeTool(Tool);
+		}
 	}
 }
 

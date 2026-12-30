@@ -172,13 +172,20 @@ void UEvoFaceSubsystem::Tick(float DeltaTime)
 		{
 			Entry.Face = Planets->GetFace(Entry.Planet, Entry.Number);
 			if (Entry.Face) { ReadForms(Entry); Entry.bNoGlobe = !Entry.Face->HasGlobe(); Entry.bNoPicture = Entry.Face->Picture.IsEmpty(); }
-			else if (Planets->LacksFace(Entry.Planet, Entry.Number)) { MakeFace(*Planets, Entry, *Like); }
+			else if (Planets->LacksFace(Entry.Planet, Entry.Number))
+			{
+				MakeFace(*Planets, Entry, *Like);
+			}
 			continue;
 		}
 		if (Entry.bWantsGlobe && !Entry.Globe && !Entry.bNoGlobe && !Painter.IsBusy())
 		{
 			FEvoGlobeSource Source;
-			if (Entry.Face->GetGlobe(Source, Simulation->ShareGrid())) { Painter.StartFrom(MoveTemp(Source), *Like); Painting = KeyOf(Entry); }
+			if (Entry.Face->GetGlobe(Source, Simulation->ShareGrid()))
+			{
+				Painter.StartFrom(MoveTemp(Source), *Like);
+				Painting = KeyOf(Entry);
+			}
 			else { Entry.bNoGlobe = true; }
 		}
 		if (Entry.bWantsPicture && !Entry.Picture && !Entry.bNoPicture && !Unpacking.IsValid())

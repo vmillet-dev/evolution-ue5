@@ -125,7 +125,10 @@ void UEvoHUDWidget::OpenShelf(EEvoShelf InShelf)
 		ClosePages();
 	}
 	const UEvoPowerDefinition* Tool = Tools ? Tools->GetTool() : nullptr;
-	if (Tool && Tool->GetShelf() != InShelf) { Tools->PutDown(); }
+	if (Tool && Tool->GetShelf() != InShelf)
+	{
+		Tools->PutDown();
+	}
 	Shelf = InShelf;
 	if (Shelf != EEvoShelf::Species) { Chosen = INDEX_NONE; }
 	ApplyShelf();
@@ -142,18 +145,29 @@ void UEvoHUDWidget::PressDigit(int32 Digit)
 {
 	UEvoToolComponent* Tools = GetTools();
 	const UEvoPowerSubsystem* Powers = GetPowers();
-	if (!Tools || !Powers || IsPageOpen()) { return; }
+	if (!Tools || !Powers || IsPageOpen())
+	{
+		return;
+	}
 	const bool bHeld = Tools->GetTool() != nullptr;
 	if (EvoShelf::IsFamily(Shelf) && !bHeld)
 	{
 		const TArray<int32> Offered = UEvoToolTrayWidget::GetToolsOf(*Powers, Shelf);
-		if (Offered.IsValidIndex(Digit)) { Tools->Select(Offered[Digit]); Tray->RefreshNow(); }
+		if (Offered.IsValidIndex(Digit))
+		{
+			Tools->Select(Offered[Digit]);
+			Tray->RefreshNow();
+		}
 		return;
 	}
 	if (Digit >= EvoShelf::Families) { return; }
 	const EEvoShelf Wanted = static_cast<EEvoShelf>(static_cast<int32>(EEvoShelf::Land) + Digit);
 	// The family of the tool in hand: back to its list.
-	if (Wanted == Shelf) { Tools->PutDown(); Tray->RefreshNow(); }
+	if (Wanted == Shelf)
+	{
+		Tools->PutDown();
+		Tray->RefreshNow();
+	}
 	else { OpenShelf(Wanted); }
 }
 
@@ -175,7 +189,10 @@ void UEvoHUDWidget::ChooseSpecies(int32 SpeciesId)
 
 void UEvoHUDWidget::LightSpecies(int32 SpeciesId)
 {
-	if (UEvoSelectionComponent* Selection = GetSelection()) { Selection->SetInspectedSpecies(SpeciesId); }
+	if (UEvoSelectionComponent* Selection = GetSelection())
+	{
+		Selection->SetInspectedSpecies(SpeciesId);
+	}
 	Chosen = SpeciesId;
 	if (Shelf == EEvoShelf::Species) { ApplyShelf(); }
 	else { OpenShelf(EEvoShelf::Species); }
@@ -186,7 +203,10 @@ void UEvoHUDWidget::NextHerd()
 	const UEvoSelectionComponent* Selection = GetSelection();
 	const UEvoSimulation* Simulation = GetSimulation();
 	UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(this);
-	if (!Selection || !Simulation || !Census || IsPageOpen()) { return; }
+	if (!Selection || !Simulation || !Census || IsPageOpen())
+	{
+		return;
+	}
 	if (Shelf != EEvoShelf::Species)
 	{
 		// Beside an animal: the herds of its species, from the one it lives in.
@@ -247,7 +267,10 @@ void UEvoHUDWidget::MakeRoom()
 {
 	if (bObserving) { ToggleObservation(); }
 	CloseShelf();
-	if (UEvoToolComponent* Tools = GetTools()) { Tools->PutDown(); }
+	if (UEvoToolComponent* Tools = GetTools())
+	{
+		Tools->PutDown();
+	}
 }
 
 bool UEvoHUDWidget::IsSilent() const { return bObserving || (IsPageOpen() && Pages->GetOpen()->HoldsNews()); }
@@ -368,11 +391,17 @@ void UEvoHUDWidget::TakeTool(int32 PowerIndex)
 	UEvoToolComponent* Tools = GetTools();
 	const UEvoPowerSubsystem* Powers = GetPowers();
 	const UEvoPowerDefinition* Tool = Powers && Powers->GetAvailablePowers().IsValidIndex(PowerIndex) ? Powers->GetAvailablePowers()[PowerIndex] : nullptr;
-	if (!Tools || !Tool) { return; }
+	if (!Tools || !Tool)
+	{
+		return;
+	}
 	ClosePages();
 	// The same family asked for again would close it, the same tool would put it down.
 	if (GetShelf() != Tool->GetShelf()) { OpenShelf(Tool->GetShelf()); }
-	if (Tools->GetIndex() != PowerIndex) { Tools->Select(PowerIndex); }
+	if (Tools->GetIndex() != PowerIndex)
+	{
+		Tools->Select(PowerIndex);
+	}
 }
 
 void UEvoHUDWidget::ShowComparison(int32 SpeciesId)
@@ -406,7 +435,10 @@ void UEvoHUDWidget::ToggleResearch()
 
 void UEvoHUDWidget::OpenMenu()
 {
-	if (UEvoScreensComponent* Screens = GetScreens()) { Screens->TogglePause(); }
+	if (UEvoScreensComponent* Screens = GetScreens())
+	{
+		Screens->TogglePause();
+	}
 }
 
 // ------------------------------------------------------------------------------------------------ News
@@ -416,7 +448,10 @@ void UEvoHUDWidget::HandleNews(int32 NewsId)
 	UEvoNewsSubsystem* All = UEvoNewsSubsystem::Get(this);
 	UEvoSelectionComponent* Selection = GetSelection();
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!All || !Selection || !Simulation) { return; }
+	if (!All || !Selection || !Simulation)
+	{
+		return;
+	}
 	if (NewsId == UEvoNewsThreadWidget::Births) { ShowBook(EEvoBookPage::Planet); return; }
 	if (NewsId == UEvoNewsThreadWidget::Folded) { ShowBook(EEvoBookPage::Chronicle); return; }
 	const FEvoNews* Found = All->Find(NewsId);
@@ -460,7 +495,10 @@ void UEvoHUDWidget::UpdateNews()
 	UEvoNewsSubsystem* All = UEvoNewsSubsystem::Get(this);
 	const UEvoToolComponent* Tools = GetTools();
 	const UEvoSelectionComponent* Selection = GetSelection();
-	if (!All || !Tools || !Selection) { return; }
+	if (!All || !Tools || !Selection)
+	{
+		return;
+	}
 	const double Now = FPlatformTime::Seconds();
 	const float Seconds = NewsClock > 0. ? FMath::Min(float(Now - NewsClock), 1.f) : 0.f;
 	NewsClock = Now;
@@ -517,7 +555,10 @@ void UEvoHUDWidget::UpdateView()
 	const UEvoScreensComponent* Screens = GetScreens();
 	const UEvoToolComponent* Tools = GetTools();
 	AEvoOrbitCameraPawn* Camera = GetCamera();
-	if (!Camera || !Screens || !Tools) { return; }
+	if (!Camera || !Screens || !Tools)
+	{
+		return;
+	}
 	const UEvoPowerDefinition* Tool = !IsPageOpen() && !Screens->IsPaused() ? Tools->GetTool() : nullptr;
 	float Altitude = 0.f, Lift = -1.f;
 	const bool bPage = IsPageOpen() && Pages->GetOpen()->ReadWholeView(Altitude, Lift);
@@ -533,7 +574,10 @@ void UEvoHUDWidget::ToggleObservation()
 		bObserveAgain = false;
 		ClosePages();
 		CloseShelf();
-		if (UEvoToolComponent* Tools = GetTools()) { Tools->PutDown(); }
+		if (UEvoToolComponent* Tools = GetTools())
+		{
+			Tools->PutDown();
+		}
 		Observe->Enter(bAgain);
 	}
 	else { Observe->Leave(); }
@@ -577,7 +621,11 @@ void UEvoHUDWidget::UpdateTip()
 	const UEvoScreensComponent* Screens = GetScreens();
 	FEvoTip Found, Alive;
 	FGeometry Anchor, Around;
-	if (!Mouse.IsSet() || !Screens || Screens->IsPaused()) { Tip->Leave(); return; }
+	if (!Mouse.IsSet() || !Screens || Screens->IsPaused())
+	{
+		Tip->Leave();
+		return;
+	}
 	const bool bPiece = ReadAnyTip(*Mouse, Found, Anchor) || ReadCornerTip(*Mouse, Found, Anchor);
 	// Then the world: read in any case, the cursor says what a click would do there.
 	const bool bWorld = Layer->ReadWorld(*Mouse, !BlocksPlanetAt(*Mouse), Alive, Around);
@@ -637,7 +685,10 @@ void UEvoHUDWidget::Refresh()
 	const UEvoSelectionComponent* Selection = GetSelection();
 	const UEvoScreensComponent* Screens = GetScreens();
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!Tools || !Selection || !Screens || !Simulation) { return; }
+	if (!Tools || !Selection || !Screens || !Simulation)
+	{
+		return;
+	}
 	// A tool taken with a key opens its family.
 	const UEvoPowerDefinition* Tool = Tools->GetTool();
 	if (Tool && bObserving) { ToggleObservation(); }

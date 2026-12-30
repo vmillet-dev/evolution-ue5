@@ -92,7 +92,11 @@ void UEvoChronicleViewWidget::RunAction(FName Command, int32 Value)
 	if (Command == TEXT("Filter")) { HandleFilterPicked(Value); }
 	else if (Command == TEXT("Event")) { ShowEntry(Value); }
 	else if (Command == TEXT("Zoom")) { HandleBand(Value); }
-	else if (Command == TEXT("Place") && Hud && Value != INDEX_NONE) { Hud->ClosePages(); GetSelection()->FocusCell(Value); }
+	else if (Command == TEXT("Place") && Hud && Value != INDEX_NONE)
+	{
+		Hud->ClosePages();
+		GetSelection()->FocusCell(Value);
+	}
 }
 
 void UEvoChronicleViewWidget::HandleMoment(int32 Id) { ShowEntry(Id); RefreshNow(); }

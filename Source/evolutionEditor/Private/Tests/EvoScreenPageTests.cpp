@@ -134,11 +134,17 @@ void FEvoScreenPageSpec::Define()
 		Screen->Click(TEXT("WBP_AnimalPage/NumbersButton"));
 		Screen->Expect(TEXT("Un clic montre les chiffres"), []() { return FEvoScreen::GetHUD()->GetPages()->Find<UEvoAnimalPageWidget>()->HasNumbers(); });
 		FEvoScreen::InGame([]() { FEvoGameSetup Setup; Setup.Seed = 5; FEvoScreen::GetJourneys()->StartGame(UEvoProjectSettings::Get().DefaultLevel.LoadSynchronous(), Setup); });
-		if (!Screen->ExpectPlanet()) { return; }
+		if (!Screen->ExpectPlanet())
+		{
+			return;
+		}
 		TestTrue(TEXT("Sur une autre planète, la fiche s'ouvre en chiffres"), FEvoScreen::InGame([&Open]() { return Open()->HasNumbers(); }));
 		TestFalse(TEXT("La page d'une espèce, elle, s'ouvre en mots"), FEvoScreen::InGame([]() { FEvoScreen::GetHUD()->ShowSpecies(0); return FEvoScreen::GetHUD()->GetPages()->Find<UEvoSpeciesPageWidget>()->HasNumbers(); }));
 		Screen->Quit();
-		if (!Screen->OpenPlanet(8919)) { return; }
+		if (!Screen->OpenPlanet(8919))
+		{
+			return;
+		}
 		TestFalse(TEXT("Au lancement suivant, de nouveau en mots"), FEvoScreen::InGame([&Open]() { return Open()->HasNumbers(); }));
 	});
 
@@ -277,7 +283,10 @@ void FEvoScreenPageSpec::Define()
 	It(TEXT("Un clic sur une première fois de la collection mène à son moment dans la chronique"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 	{
 		FEvoScreen::InGame([]() { FEvoScreen::GetHUD()->ShowBook(EEvoBookPage::Collection); });
-		if (!Screen->Expect(TEXT("La collection montre une première fois déjà venue"), []() { return Book().GetPage() == EEvoBookPage::Collection && Book().GetCollection()->GetFirsts().ContainsByPredicate([](const FEvoFirstSeen& One) { return One.HasCome(); }); })) { return; }
+		if (!Screen->Expect(TEXT("La collection montre une première fois déjà venue"), []() { return Book().GetPage() == EEvoBookPage::Collection && Book().GetCollection()->GetFirsts().ContainsByPredicate([](const FEvoFirstSeen& One) { return One.HasCome(); }); }))
+		{
+			return;
+		}
 		// Where it stands among the rows of the panel it shares with the heroes, and what it tells.
 		const FIntPoint First = FEvoScreen::InGame([]()
 		{
@@ -287,11 +296,17 @@ void FEvoScreenPageSpec::Define()
 			EvoRows::Find(View.WidgetTree->FindWidget(TEXT("SidePart")), Rows);
 			for (int32 Row = 0, Seen = 0; Row < Rows.Num(); ++Row)
 			{
-				if (Rows[Row]->IsA<UEvoFirstRow>() && Seen++ == Wanted) { return FIntPoint(Row, View.GetFirsts()[Wanted].EventId); }
+				if (Rows[Row]->IsA<UEvoFirstRow>() && Seen++ == Wanted)
+				{
+					return FIntPoint(Row, View.GetFirsts()[Wanted].EventId);
+				}
 			}
 			return FIntPoint(INDEX_NONE);
 		});
-		if (!Screen->Click(*FString::Printf(TEXT("WBP_CollectionView/SidePart[%d]/Button"), First.X))) { return; }
+		if (!Screen->Click(*FString::Printf(TEXT("WBP_CollectionView/SidePart[%d]/Button"), First.X)))
+		{
+			return;
+		}
 		Screen->Expect(TEXT("La chronique s'ouvre sur ce moment"), [First]() { return Book().GetPage() == EEvoBookPage::Chronicle && Book().GetChronicle()->GetEntry() == First.Y; });
 		ExpectUntouched();
 	});

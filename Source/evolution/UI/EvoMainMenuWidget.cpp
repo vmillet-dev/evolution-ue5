@@ -35,8 +35,14 @@ void UEvoMainMenuWidget::NativeConstruct()
 		TWeakObjectPtr<UEvoMainMenuWidget> Self = this;
 		TFunction<void(const FText&)> Failed = [Self](const FText& Why) { if (Self.IsValid()) { Self->PlanetsPage->Say(Why, true); } };
 		// The planet of the menu is only a picture: there is nothing to keep of it.
-		if (Journeys && Way.Moment == FEvoWayBack::FirstDay) { Journeys->TravelToFirstDay(Way.Planet, EEvoMomentKind::Auto, Failed); }
-		else if (Journeys) { Journeys->TravelTo(Way.Planet, Way.Moment, EEvoMomentKind::Auto, Failed); }
+		if (Journeys && Way.Moment == FEvoWayBack::FirstDay)
+		{
+			Journeys->TravelToFirstDay(Way.Planet, EEvoMomentKind::Auto, Failed);
+		}
+		else if (Journeys)
+		{
+			Journeys->TravelTo(Way.Planet, Way.Moment, EEvoMomentKind::Auto, Failed);
+		}
 	};
 	NewWorldPage->OnChanged.AddUniqueDynamic(this, &ThisClass::HandlePageChanged);
 	ChallengesPage->OnChanged.AddUniqueDynamic(this, &ThisClass::HandlePageChanged);
@@ -44,7 +50,10 @@ void UEvoMainMenuWidget::NativeConstruct()
 	// A click beside everything stays here: the planet behind would keep the keys and do nothing with them.
 	SetVisibility(ESlateVisibility::Visible);
 	Super::NativeConstruct();
-	if (UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this); Journeys && Journeys->TakeChallenges()) { ChallengesPage->Open(); }
+	if (UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this); Journeys && Journeys->TakeChallenges())
+	{
+		ChallengesPage->Open();
+	}
 }
 
 void UEvoMainMenuWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
@@ -53,8 +62,16 @@ void UEvoMainMenuWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime
 	const IEvoMenuBackdrop* Backdrop = IEvoMenuBackdrop::Get(this);
 	const bool bBare = Backdrop && !Backdrop->IsDressed();
 	// The planet left comes back after another one was made: the night again, until it is dressed.
-	if (VeilLeft <= 0.f && bBare) { VeilLeft = 1.f; Veil->SetRenderOpacity(1.f); Veil->SetVisibility(ESlateVisibility::HitTestInvisible); }
-	if (VeilLeft <= 0.f || bBare) { return; }
+	if (VeilLeft <= 0.f && bBare)
+	{
+		VeilLeft = 1.f;
+		Veil->SetRenderOpacity(1.f);
+		Veil->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+	if (VeilLeft <= 0.f || bBare)
+	{
+		return;
+	}
 	VeilLeft = FMath::Max(0.f, VeilLeft - FMath::Min(InDeltaTime, 0.05f) / 0.9f);
 	Veil->SetRenderOpacity(FMath::SmoothStep(0.f, 1.f, VeilLeft));
 	if (VeilLeft <= 0.f) { Veil->SetVisibility(ESlateVisibility::Collapsed); }
@@ -87,7 +104,10 @@ void UEvoMainMenuWidget::HandleResume()
 	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
 	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	const FEvoPlanetEntry* Last = Planets ? Planets->GetLast() : nullptr;
-	if (!Journeys || !Last) { return; }
+	if (!Journeys || !Last)
+	{
+		return;
+	}
 	TWeakObjectPtr<UEvoMainMenuWidget> Self = this;
 	// It cannot be read: its other moments are there, with the reason.
 	Journeys->TravelTo(Last->Id, Last->GetNewest()->Number, EEvoMomentKind::Auto, [Self](const FText& Why) { if (Self.IsValid()) { Self->HandlePlanets(); Self->PlanetsPage->Say(Why, true); } });

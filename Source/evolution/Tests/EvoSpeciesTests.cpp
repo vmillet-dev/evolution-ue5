@@ -137,7 +137,10 @@ void FEvoSpeciesSpec::Define()
 
 	It(TEXT("Deux troupeaux du même pays qui ne se rencontrent plus deviennent deux espèces"), [this]()
 	{
-		if (!PartHerds()) { return; }
+		if (!PartHerds())
+		{
+			return;
+		}
 		const int32 Before = Sim().GetAllSpecies().Num();
 		TestEqual(TEXT("Espèces, une de plus"), CountSpecies(), Before + 1);
 		TestEqual(TEXT("Aucun hybride ne les liait"), CountTies(), FIntPoint(0, 0));
@@ -146,15 +149,24 @@ void FEvoSpeciesSpec::Define()
 		TestNotEqual(TEXT("Un troupeau et l'autre"), First, Second);
 		for (int32 Side = 0; Side < 2; ++Side)
 		{
-			for (const int32 Id : Herds[Side]) { TestEqual(TEXT("Un animal et son troupeau"), Sim().FindCreature(Id)->SpeciesId, Side == 0 ? First : Second); }
+			for (const int32 Id : Herds[Side])
+			{
+				TestEqual(TEXT("Un animal et son troupeau"), Sim().FindCreature(Id)->SpeciesId, Side == 0 ? First : Second);
+			}
 		}
 	});
 
 	It(TEXT("Un seul hybride vivant les garde ensemble : avec ses deux parents, puis un, puis aucun, et après une reprise ; à sa mort, elles se séparent"), [this]()
 	{
-		if (!PartHerds()) { return; }
+		if (!PartHerds())
+		{
+			return;
+		}
 		const int32 Mother = Herds[0][0], Father = Herds[1][0], Before = Sim().GetAllSpecies().Num();
-		if (!TestTrue(TEXT("L'animal seul est leur enfant"), Lab().MakeChild(Alone, Mother, Father))) { return; }
+		if (!TestTrue(TEXT("L'animal seul est leur enfant"), Lab().MakeChild(Alone, Mother, Father)))
+		{
+			return;
+		}
 		TestEqual(TEXT("Espèces, ses deux parents en vie"), CountSpecies(), Before);
 		TestEqual(TEXT("Séparations retenues par lui, dont celles où un parent est mort"), CountTies(), FIntPoint(1, 0));
 
@@ -163,13 +175,19 @@ void FEvoSpeciesSpec::Define()
 		TestEqual(TEXT("Séparations retenues par lui, dont une sans sa mère"), CountTies(), FIntPoint(2, 1));
 
 		// The genes of the mother are in the save: nothing else says any more on which side she was.
-		if (!Resume()) { return; }
+		if (!Resume())
+		{
+			return;
+		}
 		TestEqual(TEXT("Espèces, sa mère morte, partie reprise"), CountSpecies(), Before);
 		TestEqual(TEXT("Séparations retenues dans la partie reprise"), CountTies(), FIntPoint(1, 1));
 
 		Lab().Kill(Father);
 		TestEqual(TEXT("Espèces, ses deux parents morts"), CountSpecies(), Before);
-		if (!Resume()) { return; }
+		if (!Resume())
+		{
+			return;
+		}
 		TestEqual(TEXT("Espèces, ses deux parents morts, partie reprise"), CountSpecies(), Before);
 		TestEqual(TEXT("Séparations retenues, partie reprise une seconde fois"), CountTies(), FIntPoint(1, 1));
 

@@ -72,7 +72,10 @@ void FEvoOptionsSpec::Define()
 	{
 		// A machine in a language the game does not have: it speaks English there, and nobody has chosen it.
 		UEvoOptions::SetLanguage(TEXT("de"));
-		for (const TCHAR* Option : { TEXT("Scale"), TEXT("Contrast"), TEXT("Rate"), TEXT("Grass") }) { EvoOptionChoices::Answer(Option, 0); }
+		for (const TCHAR* Option : { TEXT("Scale"), TEXT("Contrast"), TEXT("Rate"), TEXT("Grass") })
+		{
+			EvoOptionChoices::Answer(Option, 0);
+		}
 		EvoOptionChoices::Answer(TEXT("Contrast"), 1);
 		EvoOptionChoices::Reset({ TEXT("Scale"), TEXT("Contrast"), TEXT("Language"), TEXT("Nothing") });
 		TestEqual(TEXT("Taille de l'interface"), UEvoOptions::Values().InterfaceScale, FEvoOptionValues().InterfaceScale);

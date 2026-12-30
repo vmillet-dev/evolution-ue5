@@ -116,7 +116,10 @@ int32 UEvoWorldLayerWidget::FindAnimal(int32 Cell) const
 {
 	const TOptional<FVector2D>& Mouse = State.Mouse;
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!Mouse.IsSet() || !Simulation || !Simulation->HasWorld() || !Simulation->GetGrid().IsValidCell(Cell)) { return INDEX_NONE; }
+	if (!Mouse.IsSet() || !Simulation || !Simulation->HasWorld() || !Simulation->GetGrid().IsValidCell(Cell))
+	{
+		return INDEX_NONE;
+	}
 	const FEvoProjector View(*GetOwningPlayer(), GetCachedGeometry());
 	const FVector2D Point = GetCachedGeometry().AbsoluteToLocal(*Mouse);
 	const FEvoHexGrid& Grid = Simulation->GetGrid();
@@ -176,7 +179,10 @@ bool UEvoWorldLayerWidget::ReadWorld(const FVector2D& Mouse, bool bOnWorld, FEvo
 	const FEvoCreature* C = Simulation ? Simulation->FindCreature(HotAnimal) : nullptr;
 	FVector2D Body;
 	float Reach = 0.f;
-	if (!C || HotAnimal == Selection->GetSelectedCreature() || !LocateAnimal(FEvoProjector(*GetOwningPlayer(), Geometry), HotAnimal, Body, Reach)) { return false; }
+	if (!C || HotAnimal == Selection->GetSelectedCreature() || !LocateAnimal(FEvoProjector(*GetOwningPlayer(), Geometry), HotAnimal, Body, Reach))
+	{
+		return false;
+	}
 	OutTip.Title = FText::Format(LOCTEXT("AnimalTip", "{0} · {1}"), EvoNames::Of(HotAnimal), EvoTell::Who(*Simulation, *C));
 	const FVector2D Around(FMath::Max(Reach, 14.f), FMath::Max(Reach * 0.9f, 14.f));
 	Anchor(FBox2D(Body - Around, Body + Around));
@@ -493,7 +499,10 @@ void UEvoWorldLayerWidget::UpdateAnimal(const FEvoProjector& View, float InDelta
 	Met.Unseen = bInside ? 0.f : Met.Unseen + (Screens->IsPaused() ? 0.f : InDeltaTime);
 	// It has walked out of the frame: the card stays a moment at the edge, on its side. Behind the planet, it closes.
 	const float Patience = !Met.bSeen ? 8.f : bFront ? 5.f : 1.2f;
-	if (Animal && Met.Unseen > Patience && Selection->GetFollowedCreature() != Met.Id) { Selection->SelectCreature(INDEX_NONE); }
+	if (Animal && Met.Unseen > Patience && Selection->GetFollowedCreature() != Met.Id)
+	{
+		Selection->SelectCreature(INDEX_NONE);
+	}
 	AnimalCard->Show(Animal && bFront && Met.bSeen && !State.bObserving && !State.bPage && !Tools->GetTool() ? Met.Id : INDEX_NONE);
 	if (!bFront) { return; }
 

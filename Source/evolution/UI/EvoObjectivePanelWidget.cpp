@@ -23,7 +23,10 @@ void UEvoObjectivePanelWidget::NativeConstruct()
 
 void UEvoObjectivePanelWidget::HandleClicked()
 {
-	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowBook(EEvoBookPage::Planet, 0); }
+	if (UEvoHUDWidget* Hud = GetHUD())
+	{
+		Hud->ShowBook(EEvoBookPage::Planet, 0);
+	}
 }
 
 bool UEvoObjectivePanelWidget::CoversPoint(const FVector2D& ScreenPoint) const { return IsUnder(Button, ScreenPoint); }

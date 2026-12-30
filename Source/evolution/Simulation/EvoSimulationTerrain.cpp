@@ -196,7 +196,7 @@ void UEvoSimulation::DescribeResidents(FEvoStakes& Stakes) const
 			const float* Value = Aim.Values.Find(C.Cell);
 			const UEvoEnvironmentFactor* Factor = Value && Reason.IsEmpty() ? GetFactor(Aim.Factor) : nullptr;
 			bool bAbove = false;
-			if (Factor && Factor->ComputeStress(C.Phenotype.Tolerance[Aim.Factor], *Value, bAbove) > 0.f) 
+			if (Factor && Factor->ComputeStress(C.Phenotype.Tolerance[Aim.Factor], *Value, bAbove) > 0.f)
 			{
 				const FText& Said = bAbove ? Factor->TooHigh : Factor->TooLow;
 				Reason = !Said.IsEmpty() ? Said : bAbove ? Factor->HighStressName : Factor->LowStressName;

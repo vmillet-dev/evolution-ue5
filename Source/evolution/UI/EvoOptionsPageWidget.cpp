@@ -202,7 +202,10 @@ void UEvoOptionsPageWidget::Hear(const FKey& Key)
 	if (Key.IsModifierKey()) { return; }
 	const FName Action = Listening;
 	EndListening();
-	if (Key != EKeys::Escape && Key != EKeys::Virtual_Gamepad_Back.GetVirtualKey()) { Said = UEvoInputSettings::Get(this)->Change(Action, Key).Said; }
+	if (Key != EKeys::Escape && Key != EKeys::Virtual_Gamepad_Back.GetVirtualKey())
+	{
+		Said = UEvoInputSettings::Get(this)->Change(Action, Key).Said;
+	}
 	RefreshNow();
 }
 

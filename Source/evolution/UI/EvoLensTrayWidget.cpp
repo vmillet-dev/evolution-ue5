@@ -40,7 +40,10 @@ void UEvoLensTrayWidget::ShowFamily(EEvoLensFamily InFamily)
 void UEvoLensTrayWidget::HandlePicked(int32 Map)
 {
 	UEvoSelectionComponent* Selection = GetSelection();
-	if (!Selection) { return; }
+	if (!Selection)
+	{
+		return;
+	}
 	// The same again: back to the planet as it is.
 	Selection->ShowMap(Selection->GetMap() == Map ? 0 : Map);
 	RefreshNow();
@@ -51,7 +54,10 @@ void UEvoLensTrayWidget::Refresh()
 	SetText(MapKeyText, UEvoInputSettings::Word(this, TEXT("CycleHeatmap")));
 	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoSelectionComponent* Selection = GetSelection();
-	if (!Simulation || !Simulation->HasWorld() || !Selection || !TileClass) { return; }
+	if (!Simulation || !Simulation->HasWorld() || !Selection || !TileClass)
+	{
+		return;
+	}
 	const int32 Shown = Selection->GetMap();
 	Lenses = UEvoLensSet::Get().Arrange(Simulation->GetHeatmapLayers());
 	if (LastMap != Shown)

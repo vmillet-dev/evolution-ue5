@@ -387,9 +387,15 @@ void UEvoNewsSubsystem::TellEvent(const FEvoEvent& Event)
 	// It has its own scene (UEvoBirthPageWidget): a card would say it twice.
 	const UEvoScreensComponent* Screens = UEvoScreensComponent::Get(this);
 	const UEvoHUDWidget* Hud = Screens ? Screens->GetHUD() : nullptr;
-	if (Event.Type == EEvoEventType::Speciation && Event.Importance == EEvoEventImportance::Major && Hud && Hud->GetPages()->Make<UEvoBirthPageWidget>()->Shows(News.SpeciesId)) { return; }
+	if (Event.Type == EEvoEventType::Speciation && Event.Importance == EEvoEventImportance::Major && Hud && Hud->GetPages()->Make<UEvoBirthPageWidget>()->Shows(News.SpeciesId))
+	{
+		return;
+	}
 	// So does the silence of a whole planet (UEvoSilencePageWidget, or the end of a challenge), unless a page is being read.
-	if (Event.Type == EEvoEventType::Extinction && Simulation->GetTotalPopulation() == 0 && !UEvoSimulationSubsystem::Get(this)->IsBackdrop() && Hud && !Hud->IsPageOpen()) { return; }
+	if (Event.Type == EEvoEventType::Extinction && Simulation->GetTotalPopulation() == 0 && !UEvoSimulationSubsystem::Get(this)->IsBackdrop() && Hud && !Hud->IsPageOpen())
+	{
+		return;
+	}
 	const bool bFirst = (Event.Type == EEvoEventType::TraitSpread && Event.Consequence.Count <= 1) || (Event.Type == EEvoEventType::BodyMilestone && Event.Consequence.Count == 0);
 	if (bFirst && Watched.Remove(Event.Consequence.Trait) > 0)
 	{

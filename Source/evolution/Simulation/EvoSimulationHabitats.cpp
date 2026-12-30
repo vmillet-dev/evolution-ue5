@@ -294,7 +294,10 @@ float UEvoSimulation::LayerPotential(int32 Cell, uint8 Layer) const
 
 float UEvoSimulation::HuntingOpportunity(int32 Cell, uint8 Layer) const
 {
-	if (!IsLayerOpen(Cell, Layer)) { return 0.f; }
+	if (!IsLayerOpen(Cell, Layer))
+	{
+		return 0.f;
+	}
 	// A hunter only catches what lives in the same layer (FEvoCreature::IsInHuntingReach).
 	auto Available = [this, Layer](int32 At)
 	{
@@ -438,7 +441,13 @@ bool UEvoSimulation::ComparePopulations(int32 SpeciesId, FEvoPopulationCompariso
 	}
 	TArray<TPair<FText, TArray<int32>>> Groups;
 	TArray<TPair<int32, TArray<int32>>> Peopled;
-	for (TPair<int32, TArray<int32>>& Pair : ByLand) { if (Pair.Key != INDEX_NONE && Pair.Value.Num() >= 3) { Peopled.Emplace(Pair.Key, Pair.Value); } }
+	for (TPair<int32, TArray<int32>>& Pair : ByLand)
+	{
+		if (Pair.Key != INDEX_NONE && Pair.Value.Num() >= 3)
+		{
+			Peopled.Emplace(Pair.Key, Pair.Value);
+		}
+	}
 	Peopled.Sort([](const TPair<int32, TArray<int32>>& A, const TPair<int32, TArray<int32>>& B) { return A.Value.Num() > B.Value.Num(); });
 	if (bPaired)
 	{
@@ -448,7 +457,10 @@ bool UEvoSimulation::ComparePopulations(int32 SpeciesId, FEvoPopulationCompariso
 	else if (Peopled.Num() >= 2)
 	{
 		// The two most populated; each keeps its side while their numbers cross.
-		if (Peopled[0].Key > Peopled[1].Key) { Peopled.Swap(0, 1); }
+		if (Peopled[0].Key > Peopled[1].Key)
+		{
+			Peopled.Swap(0, 1);
+		}
 		for (int32 K = 0; K < 2; ++K)
 		{
 			Groups.Emplace(FText::Format(NSLOCTEXT("EvoExperiments", "LandGroup", "Land {0}"), FText::AsNumber(Peopled[K].Key + 1)), Peopled[K].Value);

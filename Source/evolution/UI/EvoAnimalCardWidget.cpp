@@ -51,7 +51,10 @@ void UEvoAnimalCardWidget::Refresh()
 	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoSelectionComponent* Selection = GetSelection();
 	const FEvoCreature* C = Simulation && Creature != INDEX_NONE ? Simulation->FindCreature(Creature) : nullptr;
-	if (!C || !Selection) { return; }
+	if (!C || !Selection)
+	{
+		return;
+	}
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();
 	Portrait->ShowCreature(Creature);
 	SetText(NameText, EvoNames::Of(Creature));
@@ -90,24 +93,45 @@ void UEvoAnimalCardWidget::Refresh()
 void UEvoAnimalCardWidget::HandleKin(int32 Index)
 {
 	UEvoSelectionComponent* Selection = GetSelection();
-	if (!Selection || !Kin.IsValidIndex(Index)) { return; }
+	if (!Selection || !Kin.IsValidIndex(Index))
+	{
+		return;
+	}
 	// The camera goes to it, and stays with it if it was staying with this one.
 	const int32 Relative = Kin[Index];
-	if (Selection->GetFollowedCreature() != INDEX_NONE) { Selection->FollowCreature(Relative); }
-	else { Selection->VisitCreature(Relative); }
+	if (Selection->GetFollowedCreature() != INDEX_NONE)
+	{
+		Selection->FollowCreature(Relative);
+	}
+	else
+	{
+		Selection->VisitCreature(Relative);
+	}
 }
 
 void UEvoAnimalCardWidget::HandleMore()
 {
-	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowAnimal(Creature); }
+	if (UEvoHUDWidget* Hud = GetHUD())
+	{
+		Hud->ShowAnimal(Creature);
+	}
 }
 
 void UEvoAnimalCardWidget::HandleFollow()
 {
 	UEvoSelectionComponent* Selection = GetSelection();
-	if (!Selection) { return; }
-	if (Selection->GetFollowedCreature() == Creature) { Selection->StopFollowing(); }
-	else { Selection->FollowCreature(Creature); }
+	if (!Selection)
+	{
+		return;
+	}
+	if (Selection->GetFollowedCreature() == Creature)
+	{
+		Selection->StopFollowing();
+	}
+	else
+	{
+		Selection->FollowCreature(Creature);
+	}
 	RefreshNow();
 }
 

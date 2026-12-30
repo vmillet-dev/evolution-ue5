@@ -136,7 +136,10 @@ FText EvoTell::WantAndWhy(const UEvoSimulation& Simulation, const FEvoCreature& 
 	{
 		if (C.Diet != EEvoDiet::Herbivore)
 		{
-			if (Simulation.HuntingOpportunity(C.Cell, C.Layer) < 0.3f) { Why = LOCTEXT("WhyNoPrey", "Hardly any prey within reach."); }
+			if (Simulation.HuntingOpportunity(C.Cell, C.Layer) < 0.3f)
+			{
+				Why = LOCTEXT("WhyNoPrey", "Hardly any prey within reach.");
+			}
 		}
 		else
 		{

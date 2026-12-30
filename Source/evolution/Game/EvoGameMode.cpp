@@ -86,7 +86,10 @@ void AEvoGameMode::StartPlay()
 		}
 		StartLevel(Level, Setup, Model);
 		// A planet of its own, written with its first moment: opening this map never replaces another game.
-		if (Journeys && Planets) { Planets->Begin(this, false, Journeys->TakeHome()); }
+		if (Journeys && Planets)
+		{
+			Planets->Begin(this, false, Journeys->TakeHome());
+		}
 	}
 	else if (const UEvoSimulation* Simulation = UEvoSimulation::Get(this))
 	{
@@ -137,7 +140,10 @@ void AEvoGameMode::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	if (bAbandoned)
 	{
-		if (UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this)) { Journeys->ReturnToMenu(); }
+		if (UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this))
+		{
+			Journeys->ReturnToMenu();
+		}
 		return;
 	}
 
@@ -207,7 +213,10 @@ float AEvoMenuGameMode::ShowMade(UEvoLevelDefinition* Level, const FEvoGameSetup
 	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!Simulation || !Level) { return 0.f; }
 	const double Start = FPlatformTime::Seconds();
-	if (!bMaking) { SetMaking(true); }
+	if (!bMaking)
+	{
+		SetMaking(true);
+	}
 	bMaking = bDressed = true;
 	FEvoGameSetup Empty = Setup;
 	Empty.bWithLife = false;

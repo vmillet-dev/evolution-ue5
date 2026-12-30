@@ -29,7 +29,10 @@ namespace EvoViewCommands
 	static void PlaceCamera(const TArray<FString>& Args, UWorld* World)
 	{
 		const UEvoSelectionComponent* Selection = UEvoSelectionComponent::Get(World);
-		if (AEvoOrbitCameraPawn* Camera = Selection ? Selection->GetCamera() : nullptr) { Camera->JumpTo(GetDirection(Args, 1, 25.f, 30.f), Args.IsEmpty() ? 2.f : FCString::Atof(*Args[0])); }
+		if (AEvoOrbitCameraPawn* Camera = Selection ? Selection->GetCamera() : nullptr)
+		{
+			Camera->JumpTo(GetDirection(Args, 1, 25.f, 30.f), Args.IsEmpty() ? 2.f : FCString::Atof(*Args[0]));
+		}
 	}
 
 	static void PlaceSun(const TArray<FString>& Args, UWorld* World)

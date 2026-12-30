@@ -117,7 +117,10 @@ void UEvoNewWorldPageWidget::OnOpened()
 void UEvoNewWorldPageWidget::OnClosed()
 {
 	bDirty = bTurning = bBegin = false;
-	if (IEvoMenuBackdrop* Backdrop = IEvoMenuBackdrop::Get(this)) { Backdrop->ShowLeft(); }
+	if (IEvoMenuBackdrop* Backdrop = IEvoMenuBackdrop::Get(this))
+	{
+		Backdrop->ShowLeft();
+	}
 }
 
 bool UEvoNewWorldPageWidget::GoBack()
@@ -256,7 +259,10 @@ void UEvoNewWorldPageWidget::ShowPlanet()
 	IEvoMenuBackdrop* Backdrop = IEvoMenuBackdrop::Get(this);
 	bDirty = false;
 	ShownAt = FPlatformTime::Seconds();
-	if (!One || !Backdrop) { return; }
+	if (!One || !Backdrop)
+	{
+		return;
+	}
 	if (bRealPlanet)
 	{
 		ShapeMs = Backdrop->ShowMade(Level, GetSetup(), Model);
@@ -445,7 +451,10 @@ void UEvoNewWorldPageWidget::StayHere(const FText& Why)
 	bLeaving = false;
 	Refusal = Why;
 	SetRenderOpacity(1.f);
-	if (IEvoMenuBackdrop* Backdrop = IEvoMenuBackdrop::Get(this)) { Backdrop->SetMaking(true); }
+	if (IEvoMenuBackdrop* Backdrop = IEvoMenuBackdrop::Get(this))
+	{
+		Backdrop->SetMaking(true);
+	}
 	RefreshNow();
 }
 
@@ -453,7 +462,10 @@ void UEvoNewWorldPageWidget::HandleStart()
 {
 	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
 	const FEvoWorldChoice* One = GetChosen();
-	if (!Journeys || !One || bLeaving) { return; }
+	if (!Journeys || !One || bLeaving)
+	{
+		return;
+	}
 	if (bDirty) { ShowPlanet(); }
 	bBegin = !IsShaped();
 	if (bBegin) { return; }
@@ -474,13 +486,23 @@ void UEvoNewWorldPageWidget::HandleStart()
 		Journeys->TravelToNew(Level, Setup, From, Where, [Self](const FText& Why) { if (Self.IsValid()) { Self->StayHere(Why); } });
 		return;
 	}
-	if (IEvoMenuBackdrop* Backdrop = IEvoMenuBackdrop::Get(this)) { Backdrop->SetMaking(true, true); }
+	if (IEvoMenuBackdrop* Backdrop = IEvoMenuBackdrop::Get(this))
+	{
+		Backdrop->SetMaking(true, true);
+	}
 	auto Go = [Self, Where, Setup, From](UTexture2D* Picture) mutable
 	{
 		UEvoJourneySubsystem* Way = Self.IsValid() ? UEvoJourneySubsystem::Get(Self.Get()) : nullptr;
-		if (!Way) { return; }
+		if (!Way)
+		{
+			return;
+		}
 		// The world opens on the very image that is left: same planet, same side, same height.
-		if (const AEvoOrbitCameraPawn* Camera = Self->GetCamera()) { Where.View = Camera->GetPlace().Orientation; Where.ViewAltitude = Camera->GetPlace().Altitude; }
+		if (const AEvoOrbitCameraPawn* Camera = Self->GetCamera())
+		{
+			Where.View = Camera->GetPlace().Orientation;
+			Where.ViewAltitude = Camera->GetPlace().Altitude;
+		}
 		Where.Picture = TStrongObjectPtr<UTexture2D>(Picture);
 		Way->TravelToNew(Self->Level, Setup, From, Where, [Self](const FText& Why) { if (Self.IsValid()) { Self->StayHere(Why); } });
 	};

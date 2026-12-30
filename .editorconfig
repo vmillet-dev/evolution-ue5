@@ -1,0 +1,11 @@
+# Visual Studio, Rider and VS Code read this file and keep the sources as they are written.
+# No .clang-format on purpose: formatting whole files would bury each change under lines it did not touch.
+root = true
+
+[*.{h,cpp,cs}]
+charset = utf-8
+indent_style = tab
+indent_size = 4
+tab_width = 4
+insert_final_newline = true
+trim_trailing_whitespace = true

@@ -91,7 +91,10 @@ void FEvoRecordsSpec::Define()
 		const int64 Best = Write(Book, 0, 9);
 		for (int32 Seed = 0; Seed < 60; ++Seed)
 		{
-			for (int32 I = 0; I < 9; ++I) { Write(Book, Seed, I == 4 ? 5 : 1); }
+			for (int32 I = 0; I < 9; ++I)
+			{
+				Write(Book, Seed, I == 4 ? 5 : 1);
+			}
 		}
 		TestEqual(TEXT("Parties gardées, après 541"), Book.Games.Num(), FEvoRecordBook::MaxGames);
 		TestTrue(TEXT("La plus ancienne y est encore : c'est la meilleure de sa planète"), Holds(Book, Best));
@@ -105,7 +108,10 @@ void FEvoRecordsSpec::Define()
 		TestTrue(TEXT("La toute dernière partie est là"), Holds(Book, NextId));
 
 		// Four hundred other planets: something has to go, and it is the oldest.
-		for (int32 Seed = 100; Seed < 100 + FEvoRecordBook::MaxGames; ++Seed) { Write(Book, Seed, 1); }
+		for (int32 Seed = 100; Seed < 100 + FEvoRecordBook::MaxGames; ++Seed)
+		{
+			Write(Book, Seed, 1);
+		}
 		TestEqual(TEXT("Parties gardées, une par planète"), Book.Games.Num(), FEvoRecordBook::MaxGames);
 		TestFalse(TEXT("Au-delà de quatre cents départs, la plus ancienne s'efface"), Holds(Book, Best));
 	});

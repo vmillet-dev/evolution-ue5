@@ -70,7 +70,10 @@ void UEvoBirthPageWidget::Present(int32 SpeciesId, int32 Cell)
 	if (!bStop || (IsOpen() && SpeciesId == Species) || Waiting.Num() >= MaxWaiting || Waiting.ContainsByPredicate([SpeciesId](const FBirth& B) { return B.Species == SpeciesId; })) { return; }
 	Waiting.Add(Birth);
 	// A page is read: time stops at once, the scene comes when it is closed.
-	if (const UEvoHUDWidget* Hud = GetHUD(); !IsOpen() && Hud && Hud->IsPageOpen()) { Hold(); }
+	if (const UEvoHUDWidget* Hud = GetHUD(); !IsOpen() && Hud && Hud->IsPageOpen())
+	{
+		Hold();
+	}
 }
 
 void UEvoBirthPageWidget::Hold()
@@ -123,7 +126,10 @@ void UEvoBirthPageWidget::Begin(const FBirth& Birth)
 	UEvoSelectionComponent* Selection = GetSelection();
 	UEvoSimulation* Simulation = GetSimulation();
 	AEvoOrbitCameraPawn* Camera = GetCamera();
-	if (!Born || !Simulation || !Selection || !Camera || !GetPlanet()) { return; }
+	if (!Born || !Simulation || !Selection || !Camera || !GetPlanet())
+	{
+		return;
+	}
 	Typed = Born->Name.ToString();
 	if (Place == INDEX_NONE) { if (const FEvoCreature* First = Simulation->FindCreature(Born->TypeSpecimen.CreatureId)) { Place = First->Cell; } }
 	Animal = FindAnimal();
@@ -131,8 +137,14 @@ void UEvoBirthPageWidget::Begin(const FBirth& Birth)
 	if (!bAway) { Before = Camera->GetPlace(); bAway = true; }
 	// The animal met before, if there was one: its card has no place here.
 	Selection->SelectCreature(INDEX_NONE);
-	if (Animal != INDEX_NONE) { Scene.Look(*GetOwningPlayer(), Animal, true); }
-	else if (Place != INDEX_NONE) { Camera->FocusOnLocation(GetPlanet()->GetCellWorldPosition(Place), 0.2f); }
+	if (Animal != INDEX_NONE)
+	{
+		Scene.Look(*GetOwningPlayer(), Animal, true);
+	}
+	else if (Place != INDEX_NONE)
+	{
+		Camera->FocusOnLocation(GetPlanet()->GetCellWorldPosition(Place), 0.2f);
+	}
 	bWaits = UEvoOptions::Values().bStopTime;
 	if (!GetClock()->IsPaused())
 	{
@@ -151,14 +163,22 @@ void UEvoBirthPageWidget::Settle()
 	if (IsOpen()) { return; }
 	const UEvoSimulation* Simulation = GetSimulation();
 	UEvoSelectionComponent* Selection = GetSelection();
-	if (!Simulation || !Selection) { return; }
+	if (!Simulation || !Selection)
+	{
+		return;
+	}
 	while (!Waiting.IsEmpty())
 	{
 		const FBirth Birth = Waiting[0];
 		Waiting.RemoveAt(0);
 		// A species already gone is not met any more: the chronicle tells it.
 		const FEvoSpecies* Born = Simulation->FindSpecies(Birth.Species);
-		if (Born && !Born->bExtinct) { GetHUD()->MakeRoom(); Begin(Birth); return; }
+		if (Born && !Born->bExtinct)
+		{
+			GetHUD()->MakeRoom();
+			Begin(Birth);
+			return;
+		}
 	}
 	if (bAway)
 	{
@@ -167,9 +187,16 @@ void UEvoBirthPageWidget::Settle()
 		FVector Her, There;
 		const bool bLives = GetPlanet()->GetCreatureLocation(Animal, Her);
 		// Sent elsewhere by the page that has just closed (a herd to find, an animal to follow): it goes there.
-		if (Selection->GetSelectedCreature() != INDEX_NONE || (bLives && Selection->GetFollowedCreature() != Animal)) { Camera = nullptr; }
+		if (Selection->GetSelectedCreature() != INDEX_NONE || (bLives && Selection->GetFollowedCreature() != Animal))
+		{
+			Camera = nullptr;
+		}
 		// The animal the camera was following is found again; otherwise it rises above her, as high as it was.
-		if (Camera && Before.Followed != INDEX_NONE && GetPlanet()->GetCreatureLocation(Before.Followed, There)) { Selection->FollowCreature(Before.Followed); Camera->SetHeight(Before.TargetAltitude); }
+		if (Camera && Before.Followed != INDEX_NONE && GetPlanet()->GetCreatureLocation(Before.Followed, There))
+		{
+			Selection->FollowCreature(Before.Followed);
+			Camera->SetHeight(Before.TargetAltitude);
+		}
 		else if (Camera && bLives) { Camera->FocusOnLocation(Her, Before.TargetAltitude); }
 		else if (Camera) { Camera->SetHeight(Before.TargetAltitude); }
 	}
@@ -240,7 +267,10 @@ void UEvoBirthPageWidget::Accept()
 {
 	if (!IsOpen()) { return; }
 	if (Step == EStep::Meeting) { Keep(); }
-	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ClosePages(); }
+	if (UEvoHUDWidget* Hud = GetHUD())
+	{
+		Hud->ClosePages();
+	}
 	Close();
 	Settle();
 }
@@ -249,7 +279,10 @@ void UEvoBirthPageWidget::ShowTree()
 {
 	Keep();
 	Typed = GetTyped();
-	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowLineage(Species, true); }
+	if (UEvoHUDWidget* Hud = GetHUD())
+	{
+		Hud->ShowLineage(Species, true);
+	}
 }
 
 void UEvoBirthPageWidget::HandleName(const FText& Text, ETextCommit::Type Method) { if (Method == ETextCommit::OnEnter && Step == EStep::Meeting) { Accept(); } }
@@ -349,7 +382,10 @@ void UEvoBirthPageWidget::NativeTick(const FGeometry& Geometry, float InDeltaTim
 		return;
 	}
 	// She may turn while the camera is on its way; afterwards it keeps its side.
-	if (Age < 1.5f) { Scene.Look(*GetOwningPlayer(), Animal); }
+	if (Age < 1.5f)
+	{
+		Scene.Look(*GetOwningPlayer(), Animal);
+	}
 	DrawRings();
 	TopBand->SetRenderTranslation(FVector2D(0.f, -74.f * (1.f - Come(0.f, 0.5f))));
 	Shade->SetRenderOpacity(Come(0.f, 0.6f));

@@ -83,7 +83,10 @@ void UEvoFindTrayWidget::Go()
 {
 	const TConstArrayView<FEvoHerd> Herds = GetHerds();
 	UEvoSelectionComponent* Selection = GetSelection();
-	if (!Selection || !Herds.IsValidIndex(Herd)) { return; }
+	if (!Selection || !Herds.IsValidIndex(Herd))
+	{
+		return;
+	}
 	bVisited = true;
 	Selection->FocusCell(Herds[Herd].Cell);
 }
@@ -107,7 +110,10 @@ void UEvoFindTrayWidget::HandleNext() { ChooseHerd(Herd + 1); RefreshNow(); }
 
 void UEvoFindTrayWidget::HandleSheet()
 {
-	if (UEvoHUDWidget* Hud = GetHUD()) { Hud->ShowSpecies(Species); }
+	if (UEvoHUDWidget* Hud = GetHUD())
+	{
+		Hud->ShowSpecies(Species);
+	}
 }
 
 void UEvoFindTrayWidget::Refresh()
@@ -166,7 +172,10 @@ bool UEvoFindTrayWidget::Visit(EEvoSearch Search)
 	const UEvoSimulation* Simulation = GetSimulation();
 	UEvoSelectionComponent* Selection = GetSelection();
 	const TArray<int32> Ids = Simulation ? Find(*Simulation, Search) : TArray<int32>();
-	if (Ids.IsEmpty() || !Selection) { return false; }
+	if (Ids.IsEmpty() || !Selection)
+	{
+		return false;
+	}
 	// One after the other, then from the start again. At random: anyone but the last one (chance of the interface, never of the simulation).
 	int32& Before = Last[static_cast<int32>(Search)];
 	int32 Next = Search == EEvoSearch::Random ? FMath::RandHelper(Ids.Num()) : (Ids.IndexOfByKey(Before) + 1) % Ids.Num();

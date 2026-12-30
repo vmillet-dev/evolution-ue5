@@ -130,7 +130,10 @@ void FEvoContentSpec::Define()
 		for (const FAssetData& One : Found)
 		{
 			UObject* Asset = One.GetAsset();
-			if (TestNotNull(One.PackageName.ToString(), Asset)) { TestEqual(One.PackageName.ToString(), GetFaults(*Asset), FString()); }
+			if (TestNotNull(One.PackageName.ToString(), Asset))
+			{
+				TestEqual(One.PackageName.ToString(), GetFaults(*Asset), FString());
+			}
 		}
 		TestGreaterThan(TEXT("Assets contrôlés"), Found.Num(), 50);
 		AddInfo(FString::Printf(TEXT("%d assets contrôlés"), Found.Num()));
@@ -142,7 +145,10 @@ void FEvoContentSpec::Define()
 		for (const FCase& Case : Cases)
 		{
 			UObject* Asset = LoadObject<UObject>(nullptr, *FString::Printf(TEXT("%s.%s"), Case.Asset, *FPaths::GetBaseFilename(Case.Asset)));
-			if (!TestNotNull(Case.Asset, Asset)) { continue; }
+			if (!TestNotNull(Case.Asset, Asset))
+			{
+				continue;
+			}
 			UObject* Copy = DuplicateObject(Asset, GetTransientPackage(), Asset->GetFName());
 			Case.Break(*Copy);
 			TArray<FString> Faults;
@@ -157,13 +163,19 @@ void FEvoContentSpec::Define()
 		int32 Named = 0;
 		for (TObjectIterator<UStruct> It; It; ++It)
 		{
-			if (It->GetOutermost() != UEvoLevelDefinition::StaticClass()->GetOutermost()) { continue; }
+			if (It->GetOutermost() != UEvoLevelDefinition::StaticClass()->GetOutermost())
+			{
+				continue;
+			}
 			for (TFieldIterator<FProperty> Property(*It, EFieldIteratorFlags::ExcludeSuper); Property; ++Property)
 			{
 				for (const TCHAR* Key : { TEXT("GetOptions"), TEXT("GetKeyOptions") })
 				{
 					FString Path = Property->GetMetaData(Key);
-					if (Path.IsEmpty()) { continue; }
+					if (Path.IsEmpty())
+					{
+						continue;
+					}
 					++Named;
 					TArray<UObject*> Containers;
 					TArray<FString> Options;

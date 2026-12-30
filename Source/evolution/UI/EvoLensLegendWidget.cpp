@@ -40,7 +40,10 @@ void UEvoLensLegendWidget::Show(bool bShown)
 
 void UEvoLensLegendWidget::HandleClose()
 {
-	if (UEvoSelectionComponent* Selection = GetSelection()) { Selection->ShowMap(0); }
+	if (UEvoSelectionComponent* Selection = GetSelection())
+	{
+		Selection->ShowMap(0);
+	}
 }
 
 TArray<FEvoStandingRange> UEvoLensLegendWidget::MeasureRanges(const UEvoSimulation& Simulation, int32 Factor, const TArray<int32>& Species)
@@ -73,7 +76,10 @@ void UEvoLensLegendWidget::Refresh()
 	const UEvoSimulation* Simulation = GetSimulation();
 	const UEvoSelectionComponent* Selection = GetSelection();
 	const AEvoPlanet* Planet = GetPlanet();
-	if (!Simulation || !Simulation->HasWorld() || !Selection || !Planet) { return; }
+	if (!Simulation || !Simulation->HasWorld() || !Selection || !Planet)
+	{
+		return;
+	}
 	const TArray<FEvoHeatmapLayer> Maps = Simulation->GetHeatmapLayers();
 	const int32 Shown = Selection->GetMap();
 	// Fading out, it keeps telling the map it was about.

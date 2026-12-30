@@ -34,7 +34,10 @@ BEGIN_DEFINE_SPEC(FEvoDrawingSpec, "Evolution.Rapide.Dessin", EvoTest::Quick)
 		Planet = World->SpawnActor<AEvoPlanet>(LoadClass<AEvoPlanet>(nullptr, TEXT("/Game/Blueprints/BP_Planet.BP_Planet_C")));
 		Camera = World->SpawnActor<AEvoOrbitCameraPawn>(LoadClass<AEvoOrbitCameraPawn>(nullptr, TEXT("/Game/Blueprints/BP_OrbitCamera.BP_OrbitCamera_C")));
 		Game->AddPlayer();
-		if (!TestNotNull(TEXT("La planète"), Planet) || !TestNotNull(TEXT("La caméra"), Camera)) { return false; }
+		if (!TestNotNull(TEXT("La planète"), Planet) || !TestNotNull(TEXT("La caméra"), Camera))
+		{
+			return false;
+		}
 		World->GetFirstPlayerController()->Possess(Camera);
 		Camera->JumpTo(Planet->GetCellNormal(Cell), Altitude);
 		Game->Clock().SetTimeSpeed(EEvoTimeSpeed::Paused);
@@ -80,7 +83,10 @@ void FEvoDrawingSpec::Define()
 		for (int32 Archetype = 0; Archetype < Sim().GetNumArchetypes(); ++Archetype)
 		{
 			const UEvoCreatureVisualSet* Set = Sim().GetArchetype(Archetype)->Visuals;
-			if (!TestNotNull(TEXT("L'apparence"), Set)) { continue; }
+			if (!TestNotNull(TEXT("L'apparence"), Set))
+			{
+				continue;
+			}
 			FEvoCreatureLook Look;
 			Look.Read(*Set, Config);
 			TArray<int32> Visible;
@@ -94,7 +100,10 @@ void FEvoDrawingSpec::Define()
 				Low.Genes[Gene] = 0.1f;
 				High.Genes[Gene] = 0.9f;
 				// Its breath moves the body, and is not a trait one tells an animal by.
-				if (Gene == Look.BreathRateGene || Gene == Look.BreathDepthGene || Draw(Look, Low, Body) == Draw(Look, High, Body)) { continue; }
+				if (Gene == Look.BreathRateGene || Gene == Look.BreathDepthGene || Draw(Look, Low, Body) == Draw(Look, High, Body))
+				{
+					continue;
+				}
 				++Changing;
 				TestTrue(FString::Printf(TEXT("%s, le gène %s est annoncé"), *Set->GetName(), *Config.Genes[Gene].Id.ToString()), Visible.Contains(Gene));
 			}
@@ -119,10 +128,16 @@ void FEvoDrawingSpec::Define()
 	It(TEXT("Chaque vivant est dessiné, un mort s'efface en un peu plus d'une seconde"), [this]()
 	{
 		const int32 Cell = Game->GetCrowdedCell();
-		if (!ShowPlanet(Cell, 2.f)) { return; }
+		if (!ShowPlanet(Cell, 2.f))
+		{
+			return;
+		}
 		const int32 Drawn = Animals().GetDrawnCreatures();
 		const FEvoCreature* One = Sim().GetCreatures().FindByPredicate([Cell](const FEvoCreature& C) { return C.bAlive && C.Cell == Cell; });
-		if (!TestGreaterThan(TEXT("Animaux dessinés"), Drawn, 0) || !TestNotNull(TEXT("Un animal sous la caméra"), One)) { return; }
+		if (!TestGreaterThan(TEXT("Animaux dessinés"), Drawn, 0) || !TestNotNull(TEXT("Un animal sous la caméra"), One))
+		{
+			return;
+		}
 		FEvoSimulationLab(Sim()).Kill(One->Id);
 		Game->Frames(6, 0.1f);
 		TestEqual(TEXT("Corps dessinés tant que le mort s'efface"), Animals().GetDrawnCreatures(), Drawn);
@@ -137,7 +152,10 @@ void FEvoDrawingSpec::Define()
 		const int32 Id = One.Id;
 		FEvoSimulationLab Lab(Sim());
 		Lab.Place(Id, Cell, static_cast<uint8>(EEvoHabitatLayer::Ground));
-		if (!ShowPlanet(Cell, 0.1f)) { return; }
+		if (!ShowPlanet(Cell, 0.1f))
+		{
+			return;
+		}
 		FVector Before;
 		Animals().GetCreatureHeading(Id, Before);
 		// Towards the neighbour furthest behind it.
@@ -146,9 +164,16 @@ void FEvoDrawingSpec::Define()
 		for (const int32 Near : Sim().GetGrid().GetNeighbors(Cell))
 		{
 			const double Ahead = (Planet->GetCellWorldPosition(Near) - Planet->GetCellWorldPosition(Cell)).GetSafeNormal() | Before;
-			if (Sim().IsCellLayerOpen(Near, static_cast<int32>(EEvoHabitatLayer::Ground)) && Ahead < Least) { Least = Ahead; Behind = Near; }
+			if (Sim().IsCellLayerOpen(Near, static_cast<int32>(EEvoHabitatLayer::Ground)) && Ahead < Least)
+			{
+				Least = Ahead;
+				Behind = Near;
+			}
 		}
-		if (!TestTrue(TEXT("Il part"), Behind != INDEX_NONE && Lab.StartMove(Id, Behind, static_cast<uint8>(EEvoHabitatLayer::Ground)))) { return; }
+		if (!TestTrue(TEXT("Il part"), Behind != INDEX_NONE && Lab.StartMove(Id, Behind, static_cast<uint8>(EEvoHabitatLayer::Ground))))
+		{
+			return;
+		}
 		Game->Frame();
 		const double First = GetTurnTo(Id, Before);
 		Game->Frames(300);
@@ -158,7 +183,10 @@ void FEvoDrawingSpec::Define()
 
 	It(TEXT("Ce que font les animaux se montre près de la caméra, dans la réserve prévue, et pas de loin"), [this]()
 	{
-		if (!ShowPlanet(Game->GetCrowdedCell(), 0.05f)) { return; }
+		if (!ShowPlanet(Game->GetCrowdedCell(), 0.05f))
+		{
+			return;
+		}
 		int32 Room = 0;
 		for (int32 Archetype = 0; Archetype < Sim().GetNumArchetypes(); ++Archetype)
 		{
@@ -167,7 +195,11 @@ void FEvoDrawingSpec::Define()
 		}
 		Game->Clock().SetTimeSpeed(EEvoTimeSpeed::Normal);
 		int32 Most = 0;
-		for (int32 Frame = 0; Frame < 120; ++Frame) { Game->Frame(); Most = FMath::Max(Most, Animals().GetBehaviourParticles()); }
+		for (int32 Frame = 0; Frame < 120; ++Frame)
+		{
+			Game->Frame();
+			Most = FMath::Max(Most, Animals().GetBehaviourParticles());
+		}
 		TestTrue(FString::Printf(TEXT("De près, %d grains pour %d places"), Most, Room), Most > 0 && Most <= Room);
 		// They go on living: the last grains fade, and nothing new comes.
 		Camera->JumpTo(-Planet->GetCellNormal(Game->GetCrowdedCell()), 3.f);

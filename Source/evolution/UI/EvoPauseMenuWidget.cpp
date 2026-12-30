@@ -37,7 +37,10 @@ void UEvoPauseMenuWidget::NativeConstruct()
 	PlanetsPage->OnGo = [this](const FEvoWayBack& Way)
 	{
 		TWeakObjectPtr<UEvoPauseMenuWidget> Self = this;
-		if (UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this)) { Journeys->GoTo(Way, [Self](const FText& Why) { if (Self.IsValid()) { Self->PlanetsPage->Say(FText::Format(LOCTEXT("GoRefused", "{0} Nothing has moved."), Why), true); } }); }
+		if (UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this))
+		{
+			Journeys->GoTo(Way, [Self](const FText& Why) { if (Self.IsValid()) { Self->PlanetsPage->Say(FText::Format(LOCTEXT("GoRefused", "{0} Nothing has moved."), Why), true); } });
+		}
 	};
 	RestartButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleRestart);
 	ObserveButton->OnClicked.AddUniqueDynamic(this, &ThisClass::HandleObserve);
@@ -91,7 +94,10 @@ void UEvoPauseMenuWidget::Refresh()
 {
 	const UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!Planets || !Simulation || !Simulation->GetLevel()) { return; }
+	if (!Planets || !Simulation || !Simulation->GetLevel())
+	{
+		return;
+	}
 	const FEvoMomentCard* Last = LastOf(Planets);
 	const int32 Kept = Planets->GetPlanets().Num();
 	SetText(PlanetsValue, Kept > 0 ? FText::Format(LOCTEXT("PlanetsKept", "{0} kept"), Kept) : FText::GetEmpty());
@@ -138,7 +144,10 @@ void UEvoPauseMenuWidget::Ask(EEvoPauseQuestion InQuestion)
 
 void UEvoPauseMenuWidget::HandleResume()
 {
-	if (UEvoScreensComponent* Screens = GetScreens()) { Screens->ClosePause(); }
+	if (UEvoScreensComponent* Screens = GetScreens())
+	{
+		Screens->ClosePause();
+	}
 }
 
 void UEvoPauseMenuWidget::HandleStay()
@@ -149,9 +158,15 @@ void UEvoPauseMenuWidget::HandleStay()
 void UEvoPauseMenuWidget::HandleObserve()
 {
 	UEvoScreensComponent* Screens = GetScreens();
-	if (!Screens) { return; }
+	if (!Screens)
+	{
+		return;
+	}
 	Screens->ClosePause();
-	if (UEvoHUDWidget* Hud = GetHUD(); Hud && !Hud->IsObserving()) { Hud->ToggleObservation(); }
+	if (UEvoHUDWidget* Hud = GetHUD(); Hud && !Hud->IsObserving())
+	{
+		Hud->ToggleObservation();
+	}
 }
 
 void UEvoPauseMenuWidget::HandlePlanets() { ShowPlanets(0); }
@@ -177,14 +192,21 @@ void UEvoPauseMenuWidget::HandleOptions() { OptionsPage->Open(); }
 void UEvoPauseMenuWidget::HandleMainMenu()
 {
 	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
-	if (Journeys && !Journeys->LeaveForMenu()) { bAlone = false; Ask(EEvoPauseQuestion::LeaveAnyway); }
+	if (Journeys && !Journeys->LeaveForMenu())
+	{
+		bAlone = false;
+		Ask(EEvoPauseQuestion::LeaveAnyway);
+	}
 }
 
 void UEvoPauseMenuWidget::HandleConfirm()
 {
 	UEvoJourneySubsystem* Journeys = UEvoJourneySubsystem::Get(this);
 	UEvoScreensComponent* Screens = GetScreens();
-	if (!Journeys || !Screens || !GetSimulation()) { return; }
+	if (!Journeys || !Screens || !GetSimulation())
+	{
+		return;
+	}
 	const EEvoPauseQuestion Asked = Question;
 	bool bDone = false;
 	FText Refused = LOCTEXT("LeaveNotSaved", "The game could not be saved, so it stays open.");

@@ -23,7 +23,10 @@ BEGIN_DEFINE_SPEC(FEvoLitterSpec, "Evolution.Genetique.Portees", EvoTest::Quick)
 	{
 		for (const FEvoCreature& C : TArray<FEvoCreature>(Sim().GetCreatures()))
 		{
-			if (C.Id != Parent) { Lab().Kill(C.Id); }
+			if (C.Id != Parent)
+			{
+				Lab().Kill(C.Id);
+			}
 		}
 	}
 
@@ -35,7 +38,10 @@ BEGIN_DEFINE_SPEC(FEvoLitterSpec, "Evolution.Genetique.Portees", EvoTest::Quick)
 		auto Set = [&Genes, &Out](FName Id, float Share)
 		{
 			const int32 Gene = Genes.FindGene(Id);
-			if (Gene != INDEX_NONE) { Out.Genes[Gene] = Out.Latent[Gene] = FMath::Lerp(Genes.Genes[Gene].MinValue, Genes.Genes[Gene].MaxValue, Share); }
+			if (Gene != INDEX_NONE)
+			{
+				Out.Genes[Gene] = Out.Latent[Gene] = FMath::Lerp(Genes.Genes[Gene].MinValue, Genes.Genes[Gene].MaxValue, Share);
+			}
 		};
 		Set(TEXT("Size"), Size);
 		Set(TEXT("Fertility"), 1.f);
@@ -88,7 +94,10 @@ void FEvoLitterSpec::Define()
 
 	It(TEXT("À la limite de sa réserve, un parent a le nombre de petits qu'elle peut payer, quels que soient les petits tirés"), [this]()
 	{
-		if (!TestTrue(TEXT("Un lieu sans rien à manger"), Desert != INDEX_NONE)) { return; }
+		if (!TestTrue(TEXT("Un lieu sans rien à manger"), Desert != INDEX_NONE))
+		{
+			return;
+		}
 		// A middling body stops at two, a large one at three: its reserve grows faster than the price of a birth.
 		struct FCase { float Size; int32 Young; };
 		for (const FCase& Case : { FCase{ 0.4f, 2 }, FCase{ 1.f, 3 } })
@@ -97,7 +106,10 @@ void FEvoLitterSpec::Define()
 			const FEvoCreature Sample = Sim().MakeSample(Body, 0);
 			const float Need = GetNeed(Sample, Case.Young), Most = Sample.Phenotype.MaxEnergy, Threshold = Sim().GetArchetype(0)->Tuning.ReproEnergyThreshold * Most;
 			const FString Name = FString::Printf(TEXT("Taille %.1f"), Case.Size);
-			if (!TestTrue(Name + TEXT(" : elle en voudrait davantage, et sa réserve s'arrête à ce nombre"), Sample.Phenotype.LitterSize >= Case.Young && Need < 0.98f * Most && 0.998f * Need > Threshold)) { continue; }
+			if (!TestTrue(Name + TEXT(" : elle en voudrait davantage, et sa réserve s'arrête à ce nombre"), Sample.Phenotype.LitterSize >= Case.Young && Need < 0.98f * Most && 0.998f * Need > Threshold))
+			{
+				continue;
+			}
 			TSet<uint32> Litters;
 			for (int32 Draw = 0; Draw < 40; ++Draw)
 			{

@@ -118,8 +118,17 @@ void UEvoCollectionViewWidget::RunAction(FName Command, int32 Value)
 	UEvoHUDWidget* Hud = GetHUD();
 	UEvoScreensComponent* Screens = GetScreens();
 	if (!Hud || !Simulation) { return; }
-	if (Command == TEXT("Species") && Cases.IsValidIndex(Value) && Cases[Value].Elsewhere != INDEX_NONE) { Screens->OpenPlanets(Elsewhere[Cases[Value].Elsewhere].Planet); }
-	else if (Command == TEXT("Hero") && bAll) { if (PlanetRows.IsValidIndex(Value)) { Screens->OpenPlanets(PlanetRows[Value]); } }
+	if (Command == TEXT("Species") && Cases.IsValidIndex(Value) && Cases[Value].Elsewhere != INDEX_NONE)
+	{
+		Screens->OpenPlanets(Elsewhere[Cases[Value].Elsewhere].Planet);
+	}
+	else if (Command == TEXT("Hero") && bAll)
+	{
+		if (PlanetRows.IsValidIndex(Value))
+		{
+			Screens->OpenPlanets(PlanetRows[Value]);
+		}
+	}
 	else if (Command == TEXT("Species") && Cases.IsValidIndex(Value)) { Hud->ShowSpecies(Cases[Value].Species); }
 	else if (Command == TEXT("Hero") && Heroes.IsValidIndex(Value))
 	{

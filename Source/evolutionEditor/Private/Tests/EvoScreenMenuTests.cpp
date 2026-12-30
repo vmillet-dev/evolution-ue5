@@ -417,7 +417,10 @@ void FEvoScreenMenuSpec::Define()
 		It(TEXT("écrivent la touche qui agit vraiment : la nouvelle fait l'action, l'ancienne plus rien"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 		{
 			FEvoScreen& S = *Screen;
-			if (!OpenOptions(1)) { return; }
+			if (!OpenOptions(1))
+			{
+				return;
+			}
 			const FKey Former = GetKey(TEXT("CycleHeatmap"));
 			const FString Row = FString::Printf(TEXT("WBP_OptionsPage/KeyPart[%d]"), FindKeyRow(TEXT("CycleHeatmap")));
 			S.Click(*(Row + TEXT("/Button")));
@@ -427,7 +430,10 @@ void FEvoScreenMenuSpec::Define()
 			S.Press(EKeys::Escape);
 			S.ExpectHidden(TEXT("WBP_OptionsPage"));
 			S.Press(EKeys::Escape);
-			if (!S.ExpectHidden(TEXT("WBP_PauseMenu"))) { return; }
+			if (!S.ExpectHidden(TEXT("WBP_PauseMenu")))
+			{
+				return;
+			}
 			S.Press(Former);
 			S.Wait(0.3);
 			TestEqual(TEXT("Carte montrée par l'ancienne touche"), S.InGame([]() { return FEvoScreen::GetPlayer()->GetHeatmap(); }), 0);

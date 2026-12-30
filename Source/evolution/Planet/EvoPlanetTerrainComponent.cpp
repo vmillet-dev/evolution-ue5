@@ -568,7 +568,10 @@ void UEvoPlanetTerrainComponent::ComputeCellColors()
 			if (const auto* Zone = Simulation->FindZoneAt(Cell))
 			{
 				Color = FMath::Lerp(Color, Zone->Color, Zone->CenterCell == Cell ? 0.7f : 0.28f);
-				if (Simulation->GetZoneLayers().Describe(Cell).bDarkness) { Color *= 0.45f; }
+				if (Simulation->GetZoneLayers().Describe(Cell).bDarkness)
+				{
+					Color *= 0.45f;
+				}
 			}
 		}
 		CellColors[Cell] = Color;

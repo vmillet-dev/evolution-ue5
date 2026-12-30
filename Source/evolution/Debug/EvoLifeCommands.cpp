@@ -131,7 +131,10 @@ namespace EvoLifeCommands
 		for (int32 Cell = 0; Cell < Sim->GetNumCells(); ++Cell)
 		{
 			const FEvoHabitatPerformance There = Sim->EvaluateBestLayer(*C, Cell);
-			if (!Sim->CanOccupy(*C, Cell, static_cast<uint8>(There.Layer))) { continue; }
+			if (!Sim->CanOccupy(*C, Cell, static_cast<uint8>(There.Layer)))
+			{
+				continue;
+			}
 			FSum& Sum = Biomes.FindOrAdd(There.Biome);
 			++Sum.Cells;
 			Sum.Viable += There.bViable;

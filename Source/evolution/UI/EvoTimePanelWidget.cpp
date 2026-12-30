@@ -38,7 +38,10 @@ bool UEvoTimePanelWidget::CoversPoint(const FVector2D& ScreenPoint) const { retu
 void UEvoTimePanelWidget::Refresh()
 {
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (!Simulation || !Simulation->HasWorld()) { return; }
+	if (!Simulation || !Simulation->HasWorld())
+	{
+		return;
+	}
 	SetText(SeasonText, GetClock()->IsPaused() ? LOCTEXT("Stopped", "Time is stopped") : DescribeNow());
 
 	const UEvoUIStyle& Style = UEvoUIStyle::Get();

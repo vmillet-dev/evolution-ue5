@@ -63,8 +63,14 @@ BEGIN_DEFINE_SPEC(FEvoMealSpec, "Evolution.Rapide.Repas", EvoTest::Quick)
 	{
 		TArray<FSetting> Out;
 		UEvoSimulationConfig& Config = *Sim().GetConfig();
-		for (UEvoFoodResource* Food : Config.FoodResources) { List(*Food->GetClass(), Food, Food->Id.ToString(), Out); }
-		for (UEvoSpeciesArchetype* Kind : Config.Archetypes) { List(*Kind->GetClass(), Kind, Kind->GetName(), Out); }
+		for (UEvoFoodResource* Food : Config.FoodResources)
+		{
+			List(*Food->GetClass(), Food, Food->Id.ToString(), Out);
+		}
+		for (UEvoSpeciesArchetype* Kind : Config.Archetypes)
+		{
+			List(*Kind->GetClass(), Kind, Kind->GetName(), Out);
+		}
 		Out.Add({ TEXT("MinFoodIntake"), UEvoSimulationConfig::StaticClass()->FindPropertyByName(TEXT("MinFoodIntake")), &Config.MinFoodIntake });
 		return Out;
 	}
@@ -72,11 +78,21 @@ BEGIN_DEFINE_SPEC(FEvoMealSpec, "Evolution.Rapide.Repas", EvoTest::Quick)
 	/** Another value than the one it has. */
 	static void Change(const FSetting& Setting)
 	{
-		if (const FBoolProperty* Switch = CastField<FBoolProperty>(Setting.Property)) { Switch->SetPropertyValue(Setting.Value, !Switch->GetPropertyValue(Setting.Value)); return; }
+		if (const FBoolProperty* Switch = CastField<FBoolProperty>(Setting.Property))
+		{
+			Switch->SetPropertyValue(Setting.Value, !Switch->GetPropertyValue(Setting.Value));
+			return;
+		}
 		const FEnumProperty* Named = CastField<FEnumProperty>(Setting.Property);
 		const FNumericProperty* Number = Named ? Named->GetUnderlyingProperty() : CastField<FNumericProperty>(Setting.Property);
-		if (Number->IsFloatingPoint()) { Number->SetFloatingPointPropertyValue(Setting.Value, 1.7 * Number->GetFloatingPointPropertyValue(Setting.Value) + 0.13); }
-		else { Number->SetIntPropertyValue(Setting.Value, Number->GetSignedIntPropertyValue(Setting.Value) == 0 ? int64(1) : int64(0)); }
+		if (Number->IsFloatingPoint())
+		{
+			Number->SetFloatingPointPropertyValue(Setting.Value, 1.7 * Number->GetFloatingPointPropertyValue(Setting.Value) + 0.13);
+		}
+		else
+		{
+			Number->SetIntPropertyValue(Setting.Value, Number->GetSignedIntPropertyValue(Setting.Value) == 0 ? int64(1) : int64(0));
+		}
 	}
 
 	/** The first animal whose next decision would read other meals than those worked out now. Empty: none. */
@@ -107,7 +123,10 @@ void FEvoMealSpec::Define()
 		Profile = MakeUnique<FEvoTestProfile>();
 		Level.Reset(DuplicateObject<UEvoLevelDefinition>(EvoTest::FindLevel(EvoTest::Sandbox), GetTransientPackage()));
 		UEvoSimulationConfig* Config = DuplicateObject<UEvoSimulationConfig>(Level->SimulationConfigOverride ? Level->SimulationConfigOverride.Get() : UEvoProjectSettings::LoadRequired(UEvoProjectSettings::Get().SimulationConfig), Level.Get());
-		for (TObjectPtr<UEvoSpeciesArchetype>& Kind : Config->Archetypes) { Kind = DuplicateObject<UEvoSpeciesArchetype>(Kind, Config); }
+		for (TObjectPtr<UEvoSpeciesArchetype>& Kind : Config->Archetypes)
+		{
+			Kind = DuplicateObject<UEvoSpeciesArchetype>(Kind, Config);
+		}
 		Level->SimulationConfigOverride = Config;
 		StartAgain();
 		TestTrue(TEXT("La partie est réglée par la copie"), Sim().GetConfig() == Config);
@@ -122,14 +141,20 @@ void FEvoMealSpec::Define()
 		auto Read = [this]()
 		{
 			TArray<float> Out;
-			for (const FEvoMeal& Meal : FEvoSimulationLab(Sim()).GetMeals(Sim().GetCreatures()[0].Id)) { Out.Append({ Meal.bEaten ? 1.f : 0.f, Meal.Worth, Meal.Floor, Meal.RateScale, Meal.Handling }); }
+			for (const FEvoMeal& Meal : FEvoSimulationLab(Sim()).GetMeals(Sim().GetCreatures()[0].Id))
+			{
+				Out.Append({ Meal.bEaten ? 1.f : 0.f, Meal.Worth, Meal.Floor, Meal.RateScale, Meal.Handling });
+			}
 			return Out;
 		};
 		const TArray<float> First = Read();
 		for (int32 I = 0; I < Settings.Num(); ++I)
 		{
 			// Some of these settings are hard on the animals, and they grow old.
-			if (I % 25 == 24) { StartAgain(); }
+			if (I % 25 == 24)
+			{
+				StartAgain();
+			}
 			FEvoSimulationLab Lab(Sim());
 			const FSetting& Setting = Settings[I];
 			TArray<uint8> Kept;

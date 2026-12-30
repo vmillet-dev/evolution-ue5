@@ -57,7 +57,10 @@ FORCEINLINE void UEvoSimulation::EvaluateFactor(const FEvoPhenotype& P, int32 F,
 	const FEvoToleranceWindow& Range = P.Tolerance[F];
 	float Value = FactorValues[F][Cell];
 	// A source of heat (or cold) of the player warms the body it is felt by: its health too, not only its activity.
-	if (F == TemperatureFactor && !ZoneLayers.Heat.IsEmpty()) { Value += ZoneLayers.Heat[Cell]; }
+	if (F == TemperatureFactor && !ZoneLayers.Heat.IsEmpty())
+	{
+		Value += ZoneLayers.Heat[Cell];
+	}
 	Stress = Factor->ComputeStress(Range, Value, bAbove) * Shelter;
 	// Regulation of the body's heat: eases the cold, weighs in the heat (1 for the founders' regulation).
 	if (F == TemperatureFactor && RegulationTrait != INDEX_NONE && Stress > 0.f)
@@ -142,8 +145,14 @@ float UEvoSimulation::EstimateIntake(const FEvoPhenotype& P, int32 ArchetypeInde
 			Choices.Add({ Food, Meal });
 		}
 	};
-	for (const int32 Food : GetLayerFoods(Layer)) { Consider(Food); }
-	for (const int32 Food : GetExtractFoods(Layer)) { Consider(Food); }
+	for (const int32 Food : GetLayerFoods(Layer))
+	{
+		Consider(Food);
+	}
+	for (const int32 Food : GetExtractFoods(Layer))
+	{
+		Consider(Food);
+	}
 	// The best meal first, then the next one once it has eaten it up: the order of ChooseMeal.
 	Choices.StableSort([](const FChoice& A, const FChoice& B) { return A.Meal.Worth > B.Meal.Worth; });
 
@@ -242,7 +251,10 @@ bool UEvoSimulation::CouldLive(const FEvoCreature& Animal, int32 Cell) const
 		if (!CanOccupy(Animal, Cell, L)) { continue; }
 		const FEvoHabitatPerformance There = EvaluatePerformance(Animal.Phenotype, Animal.Archetype, Cell, L);
 		if (There.HealthDamage > 0.f) { continue; }
-		if (There.EnergyBalance > 0.f || (bHunts && HuntingOpportunity(Cell, L) >= 0.3f)) { return true; }
+		if (There.EnergyBalance > 0.f || (bHunts && HuntingOpportunity(Cell, L) >= 0.3f))
+		{
+			return true;
+		}
 	}
 	return false;
 }

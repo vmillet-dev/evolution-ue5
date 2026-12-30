@@ -101,12 +101,30 @@ void FEvoCreatureEffects::Add(const FEvoCreature& Creature, const FEvoEmitter& E
 	const bool bGliding = Creature.State == EEvoCreatureState::Gliding;
 	const bool bEating = Creature.State == EEvoCreatureState::Eating;
 	const L Layer = static_cast<L>(Creature.Layer);
-	if (bMoving && !bGliding && Creature.TargetCell != Creature.Cell && Layer == L::Ground) { Show(EEvoBehaviourCue::Footsteps); }
-	if (bMoving && Layer == L::Water) { Show(EEvoBehaviourCue::Wake); }
-	if (Layer == L::Seabed) { Show(EEvoBehaviourCue::Bubbles); }
-	if ((Layer == L::Burrow || (bMoving && static_cast<L>(Creature.TargetLayer) == L::Burrow)) && (bMoving || bEating)) { Show(EEvoBehaviourCue::Clods); }
-	if (bMoving && Creature.TargetCell == Creature.Cell) { Show(EEvoBehaviourCue::Bark); }
-	if (Layer == L::Air) { Show(EEvoBehaviourCue::Wingbeat); }
+	if (bMoving && !bGliding && Creature.TargetCell != Creature.Cell && Layer == L::Ground)
+	{
+		Show(EEvoBehaviourCue::Footsteps);
+	}
+	if (bMoving && Layer == L::Water)
+	{
+		Show(EEvoBehaviourCue::Wake);
+	}
+	if (Layer == L::Seabed)
+	{
+		Show(EEvoBehaviourCue::Bubbles);
+	}
+	if ((Layer == L::Burrow || (bMoving && static_cast<L>(Creature.TargetLayer) == L::Burrow)) && (bMoving || bEating))
+	{
+		Show(EEvoBehaviourCue::Clods);
+	}
+	if (bMoving && Creature.TargetCell == Creature.Cell)
+	{
+		Show(EEvoBehaviourCue::Bark);
+	}
+	if (Layer == L::Air)
+	{
+		Show(EEvoBehaviourCue::Wingbeat);
+	}
 	if (bEating && Creature.MealFood != -1)
 	{
 		// Bites in the colour of what is eaten: grass, fruit, seeds, algae... or prey.
@@ -114,9 +132,18 @@ void FEvoCreatureEffects::Add(const FEvoCreature& Creature, const FEvoEmitter& E
 		const FLinearColor Tint = Food ? Food->DisplayColor : Set.Set->MeatColor;
 		Show(EEvoBehaviourCue::Bite, &Tint);
 	}
-	if (Creature.Ecology.Fever > 0.f) { Show(EEvoBehaviourCue::Fever); }
-	if (Creature.Ecology.Parasite > 0.f && Creature.Ecology.ParasiteHost == Creature.SpeciesId) { Show(EEvoBehaviourCue::Parasites); }
-	if (Creature.Ecology.SeedLife > 0.f) { Show(EEvoBehaviourCue::Seeds); }
+	if (Creature.Ecology.Fever > 0.f)
+	{
+		Show(EEvoBehaviourCue::Fever);
+	}
+	if (Creature.Ecology.Parasite > 0.f && Creature.Ecology.ParasiteHost == Creature.SpeciesId)
+	{
+		Show(EEvoBehaviourCue::Parasites);
+	}
+	if (Creature.Ecology.SeedLife > 0.f)
+	{
+		Show(EEvoBehaviourCue::Seeds);
+	}
 }
 
 bool FEvoCreatureEffects::Show(const FEvoActionRecord& Record, const UEvoSimulation& Simulation, const FEvoCreaturePlacement& Placement, const FVector& Camera)
