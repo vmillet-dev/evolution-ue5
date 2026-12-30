@@ -88,7 +88,7 @@ FORCEINLINE FEvoPlace UEvoSimulation::PerceivePlace(const FEvoCreature& C, const
 	Out.Cell = Cell;
 	Out.Layer = Layer;
 	Out.Hardship = Hardship;
-	Out.Rivalry = ZoneCompetition[Cell];
+	Out.Rivalry = ZoneLayers.Competition[Cell];
 	const int32 Self = Cell == C.Cell && Layer == C.Layer ? 1 : 0;
 	const int32 Everybody = GetLayerCount(Cell, Layer), Hunters = GetLayerPredators(Cell, Layer);
 	Out.Hunters = Hunters - (Who.bEatsMeat ? Self : 0);

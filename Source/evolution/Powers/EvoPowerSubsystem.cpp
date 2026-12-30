@@ -478,7 +478,7 @@ void UEvoPowerSubsystem::OpenGesture(const FText& Label, int32 Cell, TConstArray
 		Gesture = FEvoIntervention();
 		Gesture.Label = Label;
 		Gesture.Cell = Cell;
-		Gesture.LandsBefore = Simulation->GetLandCount();
+		Gesture.LandsBefore = Simulation->GetLands().Num();
 		GestureCells.Reset();
 		bGestureOpen = true;
 	}
@@ -502,7 +502,7 @@ void UEvoPowerSubsystem::CloseGesture(int32 EventId)
 	UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 	if (!bGestureOpen || !Simulation) { return; }
 	bGestureOpen = false;
-	Gesture.LandsAfter = Simulation->GetLandCount();
+	Gesture.LandsAfter = Simulation->GetLands().Num();
 	Gesture.EventId = EventId;
 	Simulation->RecordIntervention(MoveTemp(Gesture));
 	Gesture = FEvoIntervention();

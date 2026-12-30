@@ -69,9 +69,9 @@ FText EvoTell::Want(const UEvoSimulation& Simulation, const FEvoCreature& C)
 
 FText EvoTell::When(const UEvoSimulation& Simulation, float Time, int32 Cell)
 {
-	const int64 Step = Simulation.GetStepAt(Time);
-	const FText Season = Simulation.HasWorld() && Simulation.GetGrid().IsValidCell(Cell) ? Simulation.DescribeSeason(Cell, Simulation.GetYearPhase(Step)) : FText::GetEmpty();
-	return Season.IsEmpty() ? FText::Format(LOCTEXT("InYear", "year {0}"), Simulation.GetYearAt(Step)) : FText::Format(LOCTEXT("SeasonInYear", "{0}, year {1}"), Season, Simulation.GetYearAt(Step));
+	const int64 Step = Simulation.GetCalendar().GetStepAt(Time);
+	const FText Season = Simulation.HasWorld() && Simulation.GetGrid().IsValidCell(Cell) ? Simulation.DescribeSeason(Cell, Simulation.GetCalendar().GetYearPhase(Step)) : FText::GetEmpty();
+	return Season.IsEmpty() ? FText::Format(LOCTEXT("InYear", "year {0}"), Simulation.GetCalendar().GetYear(Step)) : FText::Format(LOCTEXT("SeasonInYear", "{0}, year {1}"), Season, Simulation.GetCalendar().GetYear(Step));
 }
 
 UTexture2D* EvoTell::FindSign(FName Id)

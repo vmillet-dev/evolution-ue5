@@ -60,17 +60,12 @@ bool UEvoSimulation::CanOccupy(const FEvoCreature& C, int32 Cell, uint8 Layer) c
 
 float UEvoSimulation::GetSunAngle(float Ahead) const
 {
-	// The length of the day of the levers; the shift keeps the sun where it was when the length changed.
-	if (SkyLevers.DayShift != 0.0)
-	{
-		return static_cast<float>(FMath::Fmod(35.0 + 360.0 * (GetSimTime() + Ahead) / FMath::Max(10.f, GetDaySeconds()) + SkyLevers.DayShift, 360.0));
-	}
-	return FMath::Fmod(35.f + 360.f * (GetSimTime() + Ahead) / FMath::Max(10.f, GetDaySeconds()), 360.f);
+	return Calendar.GetSunAngle(GetSimTime() + Ahead);
 }
 
 bool UEvoSimulation::IsNight(int32 Cell) const
 {
-	return (SunDirection | Grid->GetCellCenter(Cell)) < 0.f || (ZoneDark.IsValidIndex(Cell) && ZoneDark[Cell]);
+	return (SunDirection | Grid->GetCellCenter(Cell)) < 0.f || ZoneLayers.IsDark(Cell);
 }
 
 void UEvoSimulation::ObserveAbility(const FEvoCreature& C, EEvoAdaptation Ability)
@@ -108,7 +103,7 @@ void UEvoSimulation::TrackMove(FEvoCreature& C, int32 Destination)
 	if (C.Cell == Destination) { return; }
 	FEvoEcologyState& E = C.Ecology;
 	// Islands: arriving on another land mass than the last one stood on.
-	const int32 Land = GetLandId(Destination);
+	const int32 Land = Lands.Of(Destination);
 	if (Land != INDEX_NONE)
 	{
 		if (E.HomeLand != INDEX_NONE && E.HomeLand != Land) { ++Species[C.SpeciesId].Ecology.Crossings; }
@@ -291,8 +286,8 @@ float UEvoSimulation::LayerPotential(int32 Cell, uint8 Layer) const
 	// A niche for a body meeting the access requirements, not a forecast of its evolution.
 	float Energy = 0.f;
 	for (const int32 F : GetLayerFoods(Layer)) { Energy += GetFoodAmount(F, Cell) * Foods[F]->EnergyValue; }
-	const float Foraging = Energy / (1.f + 3.f * ZoneCompetition[Cell] * Prey + Hunters * HuntingAt(Cell));
-	const float Hunting = 20.f * Prey * HuntingAt(Cell) / (1.f + Hunters * ZoneCompetition[Cell]);
+	const float Foraging = Energy / (1.f + 3.f * ZoneLayers.Competition[Cell] * Prey + Hunters * HuntingAt(Cell));
+	const float Hunting = 20.f * Prey * HuntingAt(Cell) / (1.f + Hunters * ZoneLayers.Competition[Cell]);
 	const float Cost = H ? FMath::Max(H->BurnScale, 0.1f) : 1.f;
 	return FMath::Clamp(FMath::Max(Foraging, Hunting) / (80.f * Cost), 0.f, 1.f);
 }
@@ -438,25 +433,25 @@ bool UEvoSimulation::ComparePopulations(int32 SpeciesId, FEvoPopulationCompariso
 			continue;
 		}
 		if (C.SpeciesId != SpeciesId) { continue; }
-		const int32 Land = GetLandId(C.Cell) != INDEX_NONE ? GetLandId(C.Cell) : C.Ecology.HomeLand;
+		const int32 Land = Lands.Of(C.Cell) != INDEX_NONE ? Lands.Of(C.Cell) : C.Ecology.HomeLand;
 		ByLand.FindOrAdd(Land).Add(I);
 	}
 	TArray<TPair<FText, TArray<int32>>> Groups;
-	TArray<TPair<int32, TArray<int32>>> Lands;
-	for (TPair<int32, TArray<int32>>& Pair : ByLand) { if (Pair.Key != INDEX_NONE && Pair.Value.Num() >= 3) { Lands.Emplace(Pair.Key, Pair.Value); } }
-	Lands.Sort([](const TPair<int32, TArray<int32>>& A, const TPair<int32, TArray<int32>>& B) { return A.Value.Num() > B.Value.Num(); });
+	TArray<TPair<int32, TArray<int32>>> Peopled;
+	for (TPair<int32, TArray<int32>>& Pair : ByLand) { if (Pair.Key != INDEX_NONE && Pair.Value.Num() >= 3) { Peopled.Emplace(Pair.Key, Pair.Value); } }
+	Peopled.Sort([](const TPair<int32, TArray<int32>>& A, const TPair<int32, TArray<int32>>& B) { return A.Value.Num() > B.Value.Num(); });
 	if (bPaired)
 	{
 		Groups.Emplace(NSLOCTEXT("EvoExperiments", "SiteA", "Colony A"), ByLand.FindOrAdd(0));
 		Groups.Emplace(NSLOCTEXT("EvoExperiments", "SiteB", "Colony B"), ByLand.FindOrAdd(1));
 	}
-	else if (Lands.Num() >= 2)
+	else if (Peopled.Num() >= 2)
 	{
 		// The two most populated; each keeps its side while their numbers cross.
-		if (Lands[0].Key > Lands[1].Key) { Lands.Swap(0, 1); }
+		if (Peopled[0].Key > Peopled[1].Key) { Peopled.Swap(0, 1); }
 		for (int32 K = 0; K < 2; ++K)
 		{
-			Groups.Emplace(FText::Format(NSLOCTEXT("EvoExperiments", "LandGroup", "Land {0}"), FText::AsNumber(Lands[K].Key + 1)), Lands[K].Value);
+			Groups.Emplace(FText::Format(NSLOCTEXT("EvoExperiments", "LandGroup", "Land {0}"), FText::AsNumber(Peopled[K].Key + 1)), Peopled[K].Value);
 		}
 	}
 	else
@@ -468,7 +463,7 @@ bool UEvoSimulation::ComparePopulations(int32 SpeciesId, FEvoPopulationCompariso
 			int32 Local = 0;
 			for (const FEvoCreature& C : Creatures)
 			{
-				Local += C.bAlive && C.SpeciesId == SpeciesId && ZoneOfCell[C.Cell] == Z.Id ? 1 : 0;
+				Local += C.bAlive && C.SpeciesId == SpeciesId && ZoneLayers.Owner[C.Cell] == Z.Id ? 1 : 0;
 			}
 			if (Local >= 3) { Zone = &Z; }
 		}

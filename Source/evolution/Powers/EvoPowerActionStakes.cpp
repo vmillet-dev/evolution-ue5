@@ -356,7 +356,7 @@ void UEvoAction_PairedRelease::DescribeStakes_Implementation(const FEvoPowerCont
 	Stakes.Title = bSecond ? LOCTEXT("PairSecond", "The second colony") : LOCTEXT("PairFirst", "The first colony");
 	Stakes.Facts.Add(FText::Format(LOCTEXT("PairStakes", "{0} animals here and {0} on the other site, with the same genomes"), GroupSize));
 	if (Sim->GetAltitudes()[Context.CenterCell] < 0.f) { Stakes.Facts.Add(LOCTEXT("NeedLand", "Creatures need dry land.")); }
-	else if (bSecond && Sim->GetLandId(Context.CenterCell) == Sim->GetLandId(Context.Powers->FirstSite))
+	else if (bSecond && Sim->GetLands().Of(Context.CenterCell) == Sim->GetLands().Of(Context.Powers->FirstSite))
 	{
 		Stakes.Facts.Add(LOCTEXT("PairSameLand", "The same land as the first: they could meet"));
 	}

@@ -385,7 +385,7 @@ void UEvoSimulation::UpdateFoods(float Dt)
 				const float Step = FMath::Min(1.f, Foods[F]->GrowthRate * Dt);
 				for (int32 Cell = First; Cell < Last; ++Cell)
 				{
-					Stock[Cell] += (Capacity[Cell - First] - Stock[Cell]) * FMath::Min(1.f, Step * ZoneFood[Cell]);
+					Stock[Cell] += (Capacity[Cell - First] - Stock[Cell]) * FMath::Min(1.f, Step * ZoneLayers.Food[Cell]);
 				}
 			}
 		});

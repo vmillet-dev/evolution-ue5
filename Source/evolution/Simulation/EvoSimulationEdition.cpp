@@ -12,7 +12,7 @@
 
 float UEvoSimulation::GetSettledTemperature(int32 Cell) const
 {
-	return GetTargetTemperature(Cell) - TransientTemperature[Cell] - ZoneTemperature[Cell];
+	return GetTargetTemperature(Cell) - TransientTemperature[Cell] - ZoneLayers.Temperature[Cell];
 }
 
 float UEvoSimulation::ComputeNaturalHumidity(int32 Cell) const

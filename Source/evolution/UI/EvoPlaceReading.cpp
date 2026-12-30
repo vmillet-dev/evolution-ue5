@@ -79,7 +79,7 @@ namespace
 		{
 			const FText Season = Simulation.DescribeSeason(Cell), Day = FText::Format(LOCTEXT("FieldDay", "Daylight {0} of the time"), FText::AsPercent(Simulation.GetPhotoperiod(Cell)));
 			Parts.Add(Season.IsEmpty() ? Day : FText::Format(LOCTEXT("FieldSeason", "{0}, {1}"), EvoTell::Capital(Season), EvoTell::Small(Day)));
-			if (Simulation.GetSeasonTilt() > 0.f)
+			if (Simulation.GetCalendar().GetTilt() > 0.f)
 			{
 				const float Swing = Simulation.GetSeason(Cell);
 				Parts.Add(FText::Format(LOCTEXT("FieldGrowth", "Grass grows {0}, fruit {1}"), EvoPowerWords::Times(FMath::Max(0.05f, 1.f + Fields.Calendar.GrowthSwing * Swing)), EvoPowerWords::Times(FMath::Max(0.05f, 1.f + Fields.Calendar.FruitSwing * Swing))));
@@ -213,7 +213,7 @@ FEvoPlaceReading EvoPlace::Read(const UEvoSimulation& Simulation, int32 Cell, co
 	// ---- Where: the biome, the island, what is changing
 	const UEvoBiomeSet* Biomes = Simulation.GetBiomeSet();
 	Out.Where = Biomes ? Biomes->GetBiomeName(Info.Biome) : FText::GetEmpty();
-	const int32 Land = Info.bIsWater ? 0 : Simulation.GetLandSize(Cell);
+	const int32 Land = Info.bIsWater ? 0 : Simulation.GetLands().GetSizeAround(Cell);
 	if (Land > 0 && Land <= 80) { Out.Where = FText::Format(LOCTEXT("OnIsland", "{0}, on an island of {1} {1}|plural(one=cell,other=cells)"), Out.Where, Land); }
 	const float Delta = Info.TargetTemperature - Info.Temperature;
 	if (FMath::Abs(Delta) >= 0.5f) { Out.Where = FText::Format(Delta < 0.f ? LOCTEXT("Cooling", "{0}, and it is cooling down") : LOCTEXT("Warming", "{0}, and it is warming up"), Out.Where); }
@@ -328,11 +328,11 @@ FText EvoPlace::DescribeEffects(const UEvoSimulation& Simulation, int32 Cell)
 		const float Cover = Simulation.GetPlantingCover(Planting.Id, Cell);
 		if (Cover >= 0.01f) { Parts.Add(FText::Format(LOCTEXT("SetPlanted", "{0} planted {1}"), Simulation.GetPlantingName(Planting), FText::AsPercent(Cover))); }
 	}
-	if (Simulation.GetWindSetting(Cell) != 1.f) { Parts.Add(FText::Format(LOCTEXT("SetWind", "wind {0}"), EvoPowerWords::Times(Simulation.GetWindSetting(Cell)))); }
-	if (const float Sky = Simulation.GetWeatherSetting(Cell); Sky != 0.f) { Parts.Add(FText::Format(Sky > 0.f ? LOCTEXT("SetWetter", "wetter skies {0}") : LOCTEXT("SetClearer", "clearer skies {0}"), FText::AsPercent(FMath::Abs(Sky)))); }
+	if (Simulation.GetCellLevers().GetWind(Cell) != 1.f) { Parts.Add(FText::Format(LOCTEXT("SetWind", "wind {0}"), EvoPowerWords::Times(Simulation.GetCellLevers().GetWind(Cell)))); }
+	if (const float Sky = Simulation.GetCellLevers().GetWeather(Cell); Sky != 0.f) { Parts.Add(FText::Format(Sky > 0.f ? LOCTEXT("SetWetter", "wetter skies {0}") : LOCTEXT("SetClearer", "clearer skies {0}"), FText::AsPercent(FMath::Abs(Sky)))); }
 	for (int32 K = 0; K < Config->Fields.Substrate.Kinds.Num(); ++K)
 	{
-		if (Simulation.GetGroundPaint(K, Cell) >= 0.05f) { Parts.Add(FText::Format(LOCTEXT("SetGround", "{0} laid {1}"), Config->Fields.Substrate.Kinds[K].DisplayName, FText::AsPercent(Simulation.GetGroundPaint(K, Cell)))); }
+		if (Simulation.GetCellLevers().GetGround(K, Cell) >= 0.05f) { Parts.Add(FText::Format(LOCTEXT("SetGround", "{0} laid {1}"), Config->Fields.Substrate.Kinds[K].DisplayName, FText::AsPercent(Simulation.GetCellLevers().GetGround(K, Cell)))); }
 	}
 	if (!Parts.IsEmpty()) { Out.Add(FText::Format(LOCTEXT("EffectsLasting", "Set for good: {0}"), EvoPageText::Dots(Parts))); }
 
@@ -346,7 +346,7 @@ FText EvoPlace::DescribeEffects(const UEvoSimulation& Simulation, int32 Cell)
 	{
 		if (Zone.Cells.Contains(Cell)) { (Zone.bExperiment ? Tests : Parts).Add(FText::Format(LOCTEXT("ZoneLeft", "{0}, back to normal in {1} s"), Zone.Label, FText::AsNumber(FMath::CeilToInt(Zone.Remaining)))); }
 	}
-	const auto Local = Simulation.GetLocalEffects(Cell);
+	const auto Local = Simulation.GetZoneLayers().Describe(Cell);
 	if (Simulation.FindZoneAt(Cell))
 	{
 		TArray<FText>& Where = Tests.IsEmpty() ? Parts : Tests;

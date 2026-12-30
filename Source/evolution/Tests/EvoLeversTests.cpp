@@ -94,10 +94,10 @@ void FEvoLeversSpec::Define()
 
 	It(TEXT("Changer le ciel ne fait sauter ni le soleil ni la saison, puis le jour a sa nouvelle durée"), [this]()
 	{
-		const float Sun = Sim().GetSunAngle(), Year = Sim().GetYearPhase(Sim().GetStepCount());
+		const float Sun = Sim().GetSunAngle(), Year = Sim().GetCalendar().GetYearPhase(Sim().GetStepCount());
 		SetSky(35.f, 3.f, 15.f);
-		TestTrue(TEXT("Inclinaison, jour et année sont ceux choisis"), Sim().GetSeasonTilt() == 35.f && Sim().GetDaySeconds() == 180.f && Sim().GetYearSeconds() == 900.f);
-		const float Now = Sim().GetSunAngle(), Phase = Sim().GetYearPhase(Sim().GetStepCount());
+		TestTrue(TEXT("Inclinaison, jour et année sont ceux choisis"), Sim().GetCalendar().GetTilt() == 35.f && Sim().GetCalendar().GetDaySeconds() == 180.f && Sim().GetCalendar().GetYearSeconds() == 900.f);
+		const float Now = Sim().GetSunAngle(), Phase = Sim().GetCalendar().GetYearPhase(Sim().GetStepCount());
 		TestNearlyEqual(TEXT("Saut du soleil, en degrés"), FMath::FindDeltaAngleDegrees(Sun, Now), 0.f, 0.05f);
 		TestNearlyEqual(TEXT("Moment de l'année"), Phase, Year, 1e-4f);
 		TestNearlyEqual(TEXT("Hauteur du soleil"), Sim().GetSunDeclination(), Sim().GetConfig()->Fields.Calendar.BaseDeclination + 35.f * FMath::Sin(2.f * UE_PI * Phase), 1e-3f);
@@ -115,10 +115,10 @@ void FEvoLeversSpec::Define()
 		const TArray<int32> Announced = Powers().DescribeStakes(Game->FindTool(Wind), Valley).Cells;
 		const float Before = Sim().GetWind(Valley).Size();
 		Shelter(Valley);
-		TestLessThan(TEXT("Part du vent laissée"), Sim().GetWindSetting(Valley), 0.05f, 0.f);
-		TestLessEqual(TEXT("Vent dans la vallée"), Sim().GetWind(Valley).Size(), Before * Sim().GetWindSetting(Valley) + 1e-4f, 0.f);
+		TestLessThan(TEXT("Part du vent laissée"), Sim().GetCellLevers().GetWind(Valley), 0.05f, 0.f);
+		TestLessEqual(TEXT("Vent dans la vallée"), Sim().GetWind(Valley).Size(), Before * Sim().GetCellLevers().GetWind(Valley) + 1e-4f, 0.f);
 		int32 Outside = 0;
-		for (int32 Cell = 0; Cell < Sim().GetNumCells(); ++Cell) { Outside += Sim().GetWindSetting(Cell) != 1.f && !Announced.Contains(Cell); }
+		for (int32 Cell = 0; Cell < Sim().GetNumCells(); ++Cell) { Outside += Sim().GetCellLevers().GetWind(Cell) != 1.f && !Announced.Contains(Cell); }
 		TestEqual(TEXT("Cases abritées sans être annoncées"), Outside, 0);
 	});
 
@@ -129,13 +129,13 @@ void FEvoLeversSpec::Define()
 		const float Moisture = FMath::SmoothStep(S.DryAir, FMath::Min(1.f, S.DryAir + 0.5f), Sim().GetHumidities()[Coast]);
 		Set<UEvoAction_SetWeather>(Weather, 0, 1.f);
 		Stroke(Weather, Coast, 6);
-		const float Drizzle = (Sim().GetWeatherSetting(Coast) * S.TendencyDrizzle * Moisture - S.RainThreshold) / (1.f - S.RainThreshold);
-		TestGreaterThan(TEXT("Tendance humide installée"), Sim().GetWeatherSetting(Coast), 0.95f, 0.f);
+		const float Drizzle = (Sim().GetCellLevers().GetWeather(Coast) * S.TendencyDrizzle * Moisture - S.RainThreshold) / (1.f - S.RainThreshold);
+		TestGreaterThan(TEXT("Tendance humide installée"), Sim().GetCellLevers().GetWeather(Coast), 0.95f, 0.f);
 		TestGreaterThan(TEXT("Bruine attendue sur la terre la plus humide"), Drizzle, 0.f, 0.f);
 		TestGreaterEqual(TEXT("Pluie, contre cette bruine"), Fields().Rain[Coast], Drizzle, 1e-4f);
 		Set<UEvoAction_SetWeather>(Weather, 0, -1.f);
 		Stroke(Weather, Coast, 8);
-		TestLessThan(TEXT("Tendance sèche installée"), Sim().GetWeatherSetting(Coast), -0.95f, 0.f);
+		TestLessThan(TEXT("Tendance sèche installée"), Sim().GetCellLevers().GetWeather(Coast), -0.95f, 0.f);
 		TestEqual(TEXT("Pluie sous un ciel dégagé"), Fields().Rain[Coast], 0.f);
 	});
 
@@ -155,7 +155,7 @@ void FEvoLeversSpec::Define()
 		// The setting after the last ground: nature.
 		Set<UEvoAction_PaintGround>(Ground, 0, float(FMath::Min(S.Kinds.Num(), int32(FEvoWorldFields::MaxSubstrates))));
 		Stroke(Ground, Field, 10);
-		TestEqual(TEXT("Sable peint qui reste"), Sim().GetGroundPaint(Sand, Field), 0.f);
+		TestEqual(TEXT("Sable peint qui reste"), Sim().GetCellLevers().GetGround(Sand, Field), 0.f);
 		TestNearlyEqual(TEXT("Sable naturel"), Fields().Substrate[Sand][Field], Natural, 1e-4f);
 	});
 
@@ -176,7 +176,7 @@ void FEvoLeversSpec::Define()
 		Sim().RunFor(4.f);
 		TestGreaterThan(TEXT("Odeur de proie quatre secondes plus tard"), Fields().Scent[Prey][Coast], Smell + 10.f);
 		Sim().RunFor(150.f);
-		TestTrue(TEXT("La chaleur et le bruit ont cessé"), Sim().GetZoneHeat(Place) == 0.f && Sim().GetZoneNoise(Place) == 0.f);
+		TestTrue(TEXT("La chaleur et le bruit ont cessé"), Sim().GetZoneLayers().GetHeat(Place) == 0.f && Sim().GetZoneLayers().GetNoise(Place) == 0.f);
 	});
 
 	It(TEXT("Une partie reprise au milieu des réglages finit comme si elle n'avait pas été quittée"), [this]()
@@ -186,14 +186,14 @@ void FEvoLeversSpec::Define()
 		SetSky(35.f, 3.f, 15.f);
 		Shelter(Valley);
 		Stroke(Heat, Valley);
-		const float Left = Sim().GetWindSetting(Valley);
+		const float Left = Sim().GetCellLevers().GetWind(Valley);
 		const int32 Gestures = Sim().GetChronicle().Interventions.Num();
 		TestGreaterEqual(TEXT("Gestes dans la chronique"), Gestures, 3);
 		const TStrongObjectPtr<UEvoSaveGame> Kept(EvoTest::WriteAndRead(*Game));
 		Sim().RunFor(30.f);
 		const uint32 State = Sim().ComputeStateChecksum(), Field = Sim().ComputeFieldChecksum();
 		if (!TestTrue(TEXT("La partie est reprise"), Kept && Game->Saves().Restore(Game->GetWorld(), *Kept))) { return; }
-		TestTrue(TEXT("Chaque réglage est revenu"), Sim().GetSeasonTilt() == 35.f && Sim().GetDaySeconds() == 180.f && Sim().GetWindSetting(Valley) == Left && Sim().GetZoneHeat(Valley) == 12.f);
+		TestTrue(TEXT("Chaque réglage est revenu"), Sim().GetCalendar().GetTilt() == 35.f && Sim().GetCalendar().GetDaySeconds() == 180.f && Sim().GetCellLevers().GetWind(Valley) == Left && Sim().GetZoneLayers().GetHeat(Valley) == 12.f);
 		Sim().RunFor(30.f);
 		TestEqual(TEXT("Le vivant trente secondes plus tard"), Sim().ComputeStateChecksum(), State);
 		TestEqual(TEXT("Les champs trente secondes plus tard"), Sim().ComputeFieldChecksum(), Field);
@@ -208,7 +208,7 @@ void FEvoLeversSpec::Define()
 		Set<UEvoAction_SetWeather>(Weather, 0, -1.f);
 		Stroke(Weather, Coast, 8);
 		Stroke(Heat, Valley);
-		const float Left = Sim().GetWindSetting(Valley);
+		const float Left = Sim().GetCellLevers().GetWind(Valley);
 		FEvoPlanetModel Model;
 		Sim().CapturePlanet(Model);
 		auto Holds = [&Model](const TCHAR* Id) { return Model.Levers.ContainsByPredicate([Id](const FEvoModelLayer& L) { return L.Id == Id; }); };
@@ -229,8 +229,8 @@ void FEvoLeversSpec::Define()
 		Setup.Seed = 1000;
 		Setup.bFreeEvolution = true;
 		Game->Start(EvoTest::FindLevel(EvoTest::Sandbox), Setup, &Model);
-		TestTrue(TEXT("La partie qui en part a les réglages durables"), Sim().GetSeasonTilt() == 35.f && Sim().GetYearSeconds() == 900.f && Sim().GetWindSetting(Valley) == Left && Sim().GetWeatherSetting(Coast) < -0.95f);
-		TestTrue(TEXT("Elle n'a ni la source de chaleur ni l'heure du soleil"), Sim().GetExperimentZones().IsEmpty() && Sim().GetSkyLevers().DayShift == 0.);
+		TestTrue(TEXT("La partie qui en part a les réglages durables"), Sim().GetCalendar().GetTilt() == 35.f && Sim().GetCalendar().GetYearSeconds() == 900.f && Sim().GetCellLevers().GetWind(Valley) == Left && Sim().GetCellLevers().GetWeather(Coast) < -0.95f);
+		TestTrue(TEXT("Elle n'a ni la source de chaleur ni l'heure du soleil"), Sim().GetExperimentZones().IsEmpty() && Sim().GetCalendar().GetLevers().DayShift == 0.);
 	});
 
 	It(TEXT("Avec l'arbre de recherche, chaque levier attend sa piste"), [this]()

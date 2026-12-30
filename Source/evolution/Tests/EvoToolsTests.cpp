@@ -63,11 +63,11 @@ BEGIN_DEFINE_SPEC(FEvoToolsSpec, "Evolution.Gameplay.Outils", EvoTest::Quick)
 		for (int32 Cell = 0; Cell < Altitudes.Num(); ++Cell)
 		{
 			const bool bLand = Altitudes[Cell] >= 0.f;
-			Wrong += bLand != (Sim().GetLandId(Cell) != INDEX_NONE) || bLand == (Sim().GetBiomes()[Cell] == static_cast<uint8>(EEvoBiome::Ocean));
-			if (bLand) { for (const int32 Near : Sim().GetGrid().GetNeighbors(Cell)) { Wrong += Altitudes[Near] >= 0.f && Sim().GetLandId(Near) != Sim().GetLandId(Cell); } }
+			Wrong += bLand != (Sim().GetLands().Of(Cell) != INDEX_NONE) || bLand == (Sim().GetBiomes()[Cell] == static_cast<uint8>(EEvoBiome::Ocean));
+			if (bLand) { for (const int32 Near : Sim().GetGrid().GetNeighbors(Cell)) { Wrong += Altitudes[Near] >= 0.f && Sim().GetLands().Of(Near) != Sim().GetLands().Of(Cell); } }
 		}
 		TestEqual(FString::Printf(TEXT("%s, cases dont la terre ou le milieu ne suit pas le relief"), When), Wrong, 0);
-		TestEqual(FString::Printf(TEXT("%s, terres numérotées"), When), Sim().GetLandCount(), Sim().CountLands(Altitudes));
+		TestEqual(FString::Printf(TEXT("%s, terres numérotées"), When), Sim().GetLands().Num(), Sim().FindLands(Altitudes).Num());
 	}
 	TSet<int32> FindDrowned(const TArray<float>& Before) const
 	{
@@ -93,23 +93,23 @@ void FEvoToolsSpec::Define()
 		TArray<float> Deep;
 		Deep.Init(-0.3f, Everywhere.Num());
 		Sim().ApplyAltitudes(Everywhere, Deep);
-		TestEqual(TEXT("Terres d'un océan"), Sim().GetLandCount(), 0);
+		TestEqual(TEXT("Terres d'un océan"), Sim().GetLands().Num(), 0);
 
 		const float Energy = Powers().GetEnergy();
 		SetBrush(5.f, 2.f);
 		Stroke(TEXT("DA_Power_Raise"), { CellAt(0.f, 0.f) }, 4);
-		TestEqual(TEXT("Terres après avoir levé une île"), Sim().GetLandCount(), 1);
+		TestEqual(TEXT("Terres après avoir levé une île"), Sim().GetLands().Num(), 1);
 		TestFollowsRelief(TEXT("Île"));
 		const TArray<float> Island = Sim().GetAltitudes();
 		const int32 Steps = Powers().GetUndoCount();
 		SetBrush(0.f, 3.f);
 		Stroke(TEXT("DA_Power_Water"), WayBetween(CellAt(45.f, 0.f), CellAt(-45.f, 0.f)), 6);
 		const TArray<float> Cut = Sim().GetAltitudes();
-		TestGreaterEqual(TEXT("Terres après le détroit"), Sim().GetLandCount(), 2);
+		TestGreaterEqual(TEXT("Terres après le détroit"), Sim().GetLands().Num(), 2);
 		TestEqual(TEXT("Gestes à défaire"), Powers().GetUndoCount(), Steps + 1);
 		TestFollowsRelief(TEXT("Détroit"));
 
-		TestTrue(TEXT("Défaire rend l'île entière"), Powers().UndoLastTerraform() && Sim().GetAltitudes() == Island && Sim().GetLandCount() == 1);
+		TestTrue(TEXT("Défaire rend l'île entière"), Powers().UndoLastTerraform() && Sim().GetAltitudes() == Island && Sim().GetLands().Num() == 1);
 		TestFollowsRelief(TEXT("Défait"));
 		TestTrue(TEXT("Refaire rend le détroit"), Powers().RedoTerraform() && Sim().GetAltitudes() == Cut);
 		TestFollowsRelief(TEXT("Refait"));
@@ -142,7 +142,7 @@ void FEvoToolsSpec::Define()
 		Stroke(TEXT("DA_Power_Water"), { Cell });
 		TestGreaterThan(TEXT("Cases d'une région"), Wide.Cells.Num(), 200);
 		TestEqual(TEXT("Cases noyées, contre celles annoncées"), FindDrowned(Start).Num(), Wide.Submerged.Num());
-		TestEqual(TEXT("Terres, contre celles annoncées"), Sim().GetLandCount(), Wide.LandsAfter);
+		TestEqual(TEXT("Terres, contre celles annoncées"), Sim().GetLands().Num(), Wide.LandsAfter);
 		TestTrue(TEXT("Défaire rend la région"), Powers().UndoLastTerraform() && Sim().GetAltitudes() == Start);
 	});
 
@@ -196,7 +196,7 @@ void FEvoToolsSpec::Define()
 	It(TEXT("Un climat réglé tient, une pluie s'efface de moitié en une minute et demie"), [this]()
 	{
 		int32 Cell = 0;
-		while (Cell < Sim().GetNumCells() && !(Sim().GetAltitudes()[Cell] > 0.05f && Sim().GetAltitudes()[Cell] < 0.3f && FMath::Abs(Sim().GetGrid().GetLatitude(Cell)) < 25.f && Sim().GetLandSize(Cell) > 50)) { ++Cell; }
+		while (Cell < Sim().GetNumCells() && !(Sim().GetAltitudes()[Cell] > 0.05f && Sim().GetAltitudes()[Cell] < 0.3f && FMath::Abs(Sim().GetGrid().GetLatitude(Cell)) < 25.f && Sim().GetLands().GetSizeAround(Cell) > 50)) { ++Cell; }
 		UEvoPowerDefinition* Tool = Game->FindTool(TEXT("DA_Tool_Climate"));
 		UEvoAction_SetClimate* Action = Tool ? Tool->FindAction<UEvoAction_SetClimate>() : nullptr;
 		if (!TestTrue(TEXT("Une plaine chaude et l'outil de climat existent"), Cell < Sim().GetNumCells() && Action)) { return; }
@@ -252,7 +252,7 @@ void FEvoToolsSpec::Define()
 	It(TEXT("Une glaciation avance puis recule, et laisse une terre plus riche"), [this]()
 	{
 		int32 Cell = 0;
-		for (int32 I = 0; I < Sim().GetNumCells(); ++I) { if (Sim().GetLandSize(I) > Sim().GetLandSize(Cell)) { Cell = I; } }
+		for (int32 I = 0; I < Sim().GetNumCells(); ++I) { if (Sim().GetLands().GetSizeAround(I) > Sim().GetLands().GetSizeAround(Cell)) { Cell = I; } }
 		Powers().AddEnergy(100.f);
 		if (!TestTrue(TEXT("La glaciation commence"), Stroke(TEXT("DA_Power_Ice"), { Cell }) && !Sim().GetExperimentZones().IsEmpty())) { return; }
 		auto Count = [this]() { return Sim().GetExperimentZones().IsEmpty() ? 0 : Sim().GetExperimentZones().Last().Cells.Num(); };

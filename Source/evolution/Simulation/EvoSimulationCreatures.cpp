@@ -57,7 +57,7 @@ FORCEINLINE void UEvoSimulation::EvaluateFactor(const FEvoPhenotype& P, int32 F,
 	const FEvoToleranceWindow& Range = P.Tolerance[F];
 	float Value = FactorValues[F][Cell];
 	// A source of heat (or cold) of the player warms the body it is felt by: its health too, not only its activity.
-	if (F == TemperatureFactor && !ZoneHeat.IsEmpty()) { Value += ZoneHeat[Cell]; }
+	if (F == TemperatureFactor && !ZoneLayers.Heat.IsEmpty()) { Value += ZoneLayers.Heat[Cell]; }
 	Stress = Factor->ComputeStress(Range, Value, bAbove) * Shelter;
 	// Regulation of the body's heat: eases the cold, weighs in the heat (1 for the founders' regulation).
 	if (F == TemperatureFactor && RegulationTrait != INDEX_NONE && Stress > 0.f)
@@ -342,7 +342,7 @@ int32 UEvoSimulation::AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int
 	C.ThinkTimer = Rng.FRandRange(0.f, Tuning.ThinkInterval);
 	C.ReproCooldown = C.Phenotype.ReproCooldown;
 	if (bLandsDirty) { RefreshLands(); }
-	C.Ecology.BirthLand = C.Ecology.HomeLand = GetLandId(Cell);
+	C.Ecology.BirthLand = C.Ecology.HomeLand = Lands.Of(Cell);
 	C.Ecology.BornAt = ParentId != INDEX_NONE ? GetSimTime() : -1.f;
 	C.Ecology.BirthTemperature = Temperature.IsValidIndex(Cell) ? Temperature[Cell] : -1000.f;
 	C.HuntTimer = Rng.FRandRange(0.f, 1.f);
@@ -660,9 +660,9 @@ FORCEINLINE void UEvoSimulation::EatInCell(FEvoCreature& C, FLivingStep& Step)
 		const float LayerMass = LayerMasses[C.Layer][C.Cell];
 		const float MeanMass = LayerMass > 0.f ? LayerMass / Present : C.Phenotype.BodyMass;
 		Dominance = Present > 1 ? FMath::Clamp(C.Phenotype.BodyMass / MeanMass, 0.35f, 1.6f) : 1.f;
-		if (ZoneCompetition[C.Cell] != 1.f)
+		if (ZoneLayers.Competition[C.Cell] != 1.f)
 		{
-			Dominance = FMath::Clamp(FMath::Lerp(1.f, Dominance, ZoneCompetition[C.Cell]), 0.35f, 1.6f);
+			Dominance = FMath::Clamp(FMath::Lerp(1.f, Dominance, ZoneLayers.Competition[C.Cell]), 0.35f, 1.6f);
 		}
 	}
 	// Hands pick faster (or pull out slower) than the mouth alone; a body without them eats at its own rate.

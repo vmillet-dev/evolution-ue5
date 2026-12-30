@@ -211,13 +211,13 @@ TArray<FVector2f> EvoSpeciesTell::Curve(const UEvoSimulation& Simulation, const 
 namespace
 {
 	/** 0 spring, 1 summer, 2 autumn, 3 winter: a season is centred on its peak, and the two sides of the planet are half a year apart. */
-	int32 SeasonAt(const UEvoSimulation& Simulation, float Time, bool bSouth) { return FMath::Clamp(FMath::FloorToInt32(FMath::Frac(Simulation.GetYearPhase(Simulation.GetStepAt(Time)) + (bSouth ? 0.625f : 0.125f)) * 4.f), 0, 3); }
+	int32 SeasonAt(const UEvoSimulation& Simulation, float Time, bool bSouth) { return FMath::Clamp(FMath::FloorToInt32(FMath::Frac(Simulation.GetCalendar().GetYearPhase(Simulation.GetCalendar().GetStepAt(Time)) + (bSouth ? 0.625f : 0.125f)) * 4.f), 0, 3); }
 }
 
 TArray<FEvoTimeTick> EvoSpeciesTell::Years(const UEvoSimulation& Simulation, float From, float To, int32 Most, int32 SeasonCell)
 {
 	TArray<FEvoTimeTick> All;
-	auto YearAt = [&Simulation](float Time) { return Simulation.GetYearAt(Simulation.GetStepAt(Time)); };
+	auto YearAt = [&Simulation](float Time) { return Simulation.GetCalendar().GetYear(Simulation.GetCalendar().GetStepAt(Time)); };
 	All.Add({ From, FText::Format(LOCTEXT("Year", "Year {0}"), YearAt(From)) });
 	// The length of a year can be changed by the player: each new one is looked for.
 	const int32 Looks = 600;
@@ -262,7 +262,7 @@ TArray<FEvoTimeTick> EvoSpeciesTell::Years(const UEvoSimulation& Simulation, flo
 
 FText EvoSpeciesTell::LongAgo(const UEvoSimulation& Simulation, float Time)
 {
-	const float Years = FMath::Max(0.f, Simulation.GetSimTime() - Time) / FMath::Max(Simulation.GetYearSeconds(), 1.f);
+	const float Years = FMath::Max(0.f, Simulation.GetSimTime() - Time) / FMath::Max(Simulation.GetCalendar().GetYearSeconds(), 1.f);
 	if (Years >= 0.875f && Years < 1.5f) { return LOCTEXT("YearAgo", "A year ago"); }
 	if (Years >= 0.875f) { return FText::Format(LOCTEXT("YearsAgo", "{0} {0}|plural(one=year,other=years) ago"), FMath::Max(1, FMath::RoundToInt(Years))); }
 	return Years >= 0.125f && Years < 0.375f ? LOCTEXT("SeasonAgo", "A season ago") : Years >= 0.375f ? FText::Format(LOCTEXT("SeasonsAgo", "{0} {0}|plural(one=season,other=seasons) ago"), FMath::Max(1, FMath::RoundToInt(4.f * Years))) : LOCTEXT("NotLongAgo", "Not long ago");

@@ -70,8 +70,8 @@ void UEvoSimulation::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.SeaLevel = SeaLevel;
 	Out.Ground = Ground;
 	Out.HumiditySetting = HumiditySetting;
-	Out.Sky = SkyLevers;
-	CaptureCellLevers(Out.CellLevers);
+	Out.Sky = Calendar.GetLevers();
+	CellLevers.Capture(GetGroundKinds(), Out.CellLevers);
 	Out.Research = Research;
 	Out.Chronicle = Chronicle;
 	Out.Life = Life;
@@ -200,8 +200,8 @@ bool UEvoSimulation::RestoreSnapshot(UEvoLevelDefinition* InLevel, const FEvoSim
 	CopyLayer(Ground, Snapshot.Ground);
 	CopyLayer(HumiditySetting, Snapshot.HumiditySetting);
 	// Version 18: levers of the world (older saves: the config's sky, nothing painted nor sheltered).
-	SkyLevers = Snapshot.Sky;
-	RestoreCellLevers(Snapshot.CellLevers);
+	Calendar.RestoreLevers(Snapshot.Sky);
+	CellLevers.Restore(GetGroundKinds(), Snapshot.CellLevers, Grid->Num());
 	for (const FEvoFoodStockSave& Saved : Snapshot.Plantings)
 	{
 		if (FEvoPlanting* Planting = const_cast<FEvoPlanting*>(FindPlanting(Saved.Id))) { CopyLayer(Planting->Cover, Saved.Amounts); }
@@ -621,17 +621,17 @@ uint32 UEvoSimulation::ComputeStateChecksum() const
 	if (SeaLevel != 0.f) { MixFloats(Ground); }
 	MixFloats(HumiditySetting);
 	// Levers of the world: only once touched, so that a game without them keeps its checksum.
-	if (SkyLevers.IsSet())
+	if (const FEvoSkyLevers& Sky = Calendar.GetLevers(); Sky.IsSet())
 	{
-		Hash = HashCombine(Hash, GetTypeHash(SkyLevers.SeasonTilt));
-		Hash = HashCombine(Hash, GetTypeHash(SkyLevers.DaySeconds));
-		Hash = HashCombine(Hash, GetTypeHash(SkyLevers.YearSeconds));
-		Hash = HashCombine(Hash, GetTypeHash(SkyLevers.DayShift));
-		Hash = HashCombine(Hash, GetTypeHash(SkyLevers.YearShift));
+		Hash = HashCombine(Hash, GetTypeHash(Sky.SeasonTilt));
+		Hash = HashCombine(Hash, GetTypeHash(Sky.DaySeconds));
+		Hash = HashCombine(Hash, GetTypeHash(Sky.YearSeconds));
+		Hash = HashCombine(Hash, GetTypeHash(Sky.DayShift));
+		Hash = HashCombine(Hash, GetTypeHash(Sky.YearShift));
 	}
-	MixFloats(WindSetting);
-	MixFloats(WeatherSetting);
-	for (const TArray<float>& Paint : GroundPaint) { MixFloats(Paint); }
+	MixFloats(CellLevers.GetWindLayer());
+	MixFloats(CellLevers.GetWeatherLayer());
+	for (const TArray<float>& Paint : CellLevers.GetGroundLayers()) { MixFloats(Paint); }
 	if (Research.bActive)
 	{
 		for (const FName Node : Research.Nodes) { Hash = HashCombine(Hash, GetTypeHash(Node.ToString())); }

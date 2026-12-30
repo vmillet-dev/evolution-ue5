@@ -132,7 +132,7 @@ void UEvoDirectorSubsystem::Analyse()
 	for (const FEvoSpecies& S : Simulation->GetAllSpecies())
 	{
 		FEvoPopulationComparison Comparison;
-		if (!S.bExtinct && S.Population >= 10 && Simulation->ComparePopulations(S.Id, Comparison) && !Comparison.A.History.Founders && Simulation->GetLandId(Comparison.A.HomeCell) != Simulation->GetLandId(Comparison.B.HomeCell))
+		if (!S.bExtinct && S.Population >= 10 && Simulation->ComparePopulations(S.Id, Comparison) && !Comparison.A.History.Founders && Simulation->GetLands().Of(Comparison.A.HomeCell) != Simulation->GetLands().Of(Comparison.B.HomeCell))
 		{
 			Signal(FName(*FString::Printf(TEXT("Isolated%d"), S.Id)), 900.f, TEXT("Genes"),
 				FText::Format(LOCTEXT("IsolatedTitle", "The {0} live in two places"), S.Name), FText::Format(LOCTEXT("IsolatedBrief", "{0}; {1}"), EvoTell::Place(*Simulation, Comparison.A.HomeCell), EvoTell::Small(EvoTell::Place(*Simulation, Comparison.B.HomeCell))),

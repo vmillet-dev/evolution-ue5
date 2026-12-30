@@ -38,11 +38,11 @@ namespace
 		if (Cast<UEvoObjective_Lands>(Game.Objectives().GetCurrentObjective()) && Minute > 2)
 		{
 			TMap<int32, int32> Animals;
-			for (const FEvoCreature& C : Sim.GetCreatures()) { ++Animals.FindOrAdd(Sim.GetLandId(C.Cell)); }
+			for (const FEvoCreature& C : Sim.GetCreatures()) { ++Animals.FindOrAdd(Sim.GetLands().Of(C.Cell)); }
 			int32 Best = INDEX_NONE;
 			for (int32 Cell = 0; Cell < Counts.Num(); ++Cell)
 			{
-				if (Sim.IsCellLayerOpen(Cell, 0) && Sim.GetLandSize(Cell) > 25 && Animals.FindRef(Sim.GetLandId(Cell)) < 4 && (Best == INDEX_NONE || Sim.GetBiomass()[Cell] > Sim.GetBiomass()[Best])) { Best = Cell; }
+				if (Sim.IsCellLayerOpen(Cell, 0) && Sim.GetLands().GetSizeAround(Cell) > 25 && Animals.FindRef(Sim.GetLands().Of(Cell)) < 4 && (Best == INDEX_NONE || Sim.GetBiomass()[Cell] > Sim.GetBiomass()[Best])) { Best = Cell; }
 			}
 			Gestures += Best != INDEX_NONE && Game.Use(TEXT("DA_Power_Life"), Best);
 		}

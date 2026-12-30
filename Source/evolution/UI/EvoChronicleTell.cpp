@@ -139,7 +139,7 @@ using namespace EvoStoryWords;
 
 FText EvoChronicleTell::When(const UEvoSimulation& Sim, float Time)
 {
-	const int32 Minute = FMath::FloorToInt(Time / 60.f), Year = Sim.GetYearAt(Sim.GetStepAt(Time));
+	const int32 Minute = FMath::FloorToInt(Time / 60.f), Year = Sim.GetCalendar().GetYear(Sim.GetCalendar().GetStepAt(Time));
 	return Year > 1 ? FText::Format(LOCTEXT("YearMinute", "year {0}, minute {1}"), Year, Minute) : FText::Format(LOCTEXT("Minute", "minute {0}"), Minute);
 }
 

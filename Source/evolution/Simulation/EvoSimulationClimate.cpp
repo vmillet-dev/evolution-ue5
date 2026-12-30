@@ -191,7 +191,7 @@ void UEvoSimulation::UpdateClimate(float Dt)
 		else
 		{
 			Target = ComputeNaturalHumidity(Cell) + (HumiditySetting.IsValidIndex(Cell) ? HumiditySetting[Cell] : 0.f);
-			Target = FMath::Clamp(Target + HumidityOffset[Cell] + ZoneHumidity[Cell], 0.f, 1.f);
+			Target = FMath::Clamp(Target + HumidityOffset[Cell] + ZoneLayers.Humidity[Cell], 0.f, 1.f);
 		}
 		Humidity[Cell] += (Target - Humidity[Cell]) * HumAlpha;
 	}
@@ -289,10 +289,10 @@ void UEvoSimulation::UpdatePlants(float Dt)
 		if (Capacity > 0.5f && B < Capacity)
 		{
 			// Logistic growth plus wind-borne seeds on nearly empty ground.
-			B += GrowthRate * BiomeGrowth * ZoneFood[Cell] * B * (1.f - B / Capacity) * Dt;
+			B += GrowthRate * BiomeGrowth * ZoneLayers.Food[Cell] * B * (1.f - B / Capacity) * Dt;
 			if (B < Capacity * 0.15f)
 			{
-				B += SeedRate * BiomeGrowth * ZoneFood[Cell] * Capacity * Dt;
+				B += SeedRate * BiomeGrowth * ZoneLayers.Food[Cell] * Capacity * Dt;
 			}
 
 			// Slow dispersion from greener neighbours.
@@ -340,7 +340,7 @@ void UEvoSimulation::UpdateTrees(float Dt)
 		const float FruitMax = Trees * Config->FruitCapacity;
 		// Fruit grows back with the season, its yearly mean unchanged.
 		const float Season = FMath::Max(0.05f, 1.f + Config->Fields.Calendar.FruitSwing * GetSeason(Cell));
-		Fruit[Cell] = Fruit[Cell] < FruitMax ? Fruit[Cell] + (FruitMax - Fruit[Cell]) * FMath::Min(1.f, FruitStep * ZoneFood[Cell] * Season) : FruitMax;
+		Fruit[Cell] = Fruit[Cell] < FruitMax ? Fruit[Cell] + (FruitMax - Fruit[Cell]) * FMath::Min(1.f, FruitStep * ZoneLayers.Food[Cell] * Season) : FruitMax;
 	}
 	UpdatePlantings(Dt);
 }

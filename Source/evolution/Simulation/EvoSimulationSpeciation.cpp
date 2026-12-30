@@ -7,6 +7,7 @@
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSpeciesArchetype.h"
+#include "Simulation/EvoSplit.h"
 
 void UEvoSimulation::UpdateSpeciation()
 {
@@ -14,388 +15,384 @@ void UEvoSimulation::UpdateSpeciation()
 	{
 		return;
 	}
-	const int32 NumGenes = GenomeConfig->NumGenes();
-	const int32 NumSpecies = Species.Num();
-
-	// Flood fill the actual movement graph, then the dry land (including impassable ridges).
-	// A small disconnected land mass is an island. A valley behind a ridge is not.
-	TArray<int32> Region, Land, RegionSizes, LandSizes;
-	auto Label = [&](bool bIncludePeaks, TArray<int32>& Labels, TArray<int32>& Sizes)
+	const TArray<TArray<int32>> Members = GatherSpecies();
+	// Where an animal can go on foot. A small land mass apart is an island; a valley behind a ridge is not.
+	TOptional<FEvoRegions> Walk;
+	for (int32 SpeciesId = 0; SpeciesId < Members.Num(); ++SpeciesId)
 	{
-		Labels.Init(INDEX_NONE, Grid->Num());
-		TArray<int32> Queue;
-		auto Visit = [&](int32 Cell)
+		if (Members[SpeciesId].Num() < Config->MinSpeciationPopulation)
 		{
-			if (Labels[Cell] == INDEX_NONE && (bIncludePeaks ? Altitude[Cell] >= 0.f : IsWalkable(Cell)))
-			{
-				Labels[Cell] = Sizes.Num();
-				Queue.Add(Cell);
-			}
-		};
-		for (int32 Cell = 0; Cell < Grid->Num(); ++Cell)
-		{
-			Queue.Reset();
-			Visit(Cell);
-			for (int32 I = 0; I < Queue.Num(); ++I)
-			{
-				for (int32 N : Grid->GetNeighbors(Queue[I])) { Visit(N); }
-			}
-			if (!Queue.IsEmpty()) { Sizes.Add(Queue.Num()); }
+			continue;
 		}
-	};
+		if (!Walk.IsSet())
+		{
+			Walk = FEvoRegions::Find(*Grid, [this](int32 Cell) { return IsWalkable(Cell); });
+			if (bLandsDirty)
+			{
+				RefreshLands();
+			}
+		}
+		++SpeciationDiagnostics.Checks;
+		// One split per check keeps the journal readable.
+		if (PartSpecies(SpeciesId, Members[SpeciesId], *Walk))
+		{
+			return;
+		}
+	}
+}
 
-	// Members of each species. The dead without a living young have nothing left to tell.
-	TArray<TArray<int32>> Members;
-	Members.SetNum(NumSpecies);
+TArray<TArray<int32>> UEvoSimulation::GatherSpecies()
+{
+	TArray<TArray<int32>> Out;
+	Out.SetNum(Species.Num());
 	TSet<int32> Parents;
 	for (int32 Index = 0; Index < Creatures.Num(); ++Index)
 	{
 		const FEvoCreature& C = Creatures[Index];
-		if (!C.bAlive) { continue; }
+		if (!C.bAlive)
+		{
+			continue;
+		}
 		Parents.Add(C.ParentId);
 		Parents.Add(C.OtherParentId);
-		if (Members.IsValidIndex(C.SpeciesId))
+		if (Out.IsValidIndex(C.SpeciesId))
 		{
-			Members[C.SpeciesId].Add(Index);
+			Out[C.SpeciesId].Add(Index);
 		}
 	}
+	// The dead without a living young have nothing left to tell.
 	LostParents.KeepOnly(Parents);
+	return Out;
+}
 
-	for (int32 SpeciesId = 0; SpeciesId < NumSpecies; ++SpeciesId)
+bool UEvoSimulation::PartSpecies(int32 SpeciesId, const TArray<int32>& Members, const FEvoRegions& Walk)
+{
+	const int32 NumGenes = GenomeConfig->NumGenes();
+	const int32 Fewest = FMath::Max(4, FMath::CeilToInt(Members.Num() * Config->MinSplitFraction));
+	TArray<const float*> Genes;
+	Genes.Reserve(Members.Num());
+	for (const int32 Index : Members)
 	{
-		const TArray<int32>& Group = Members[SpeciesId];
-		if (Group.Num() < Config->MinSpeciationPopulation)
-		{
-			continue;
-		}
-		FEvoSpeciationDiagnostics& Diagnostics = SpeciationDiagnostics;
-		++Diagnostics.Checks;
+		Genes.Add(Creatures[Index].Genome.Genes);
+	}
 
-		if (Region.IsEmpty())
+	// Populations kept apart by the relief are compared as they stand; elsewhere the genes draw the groups.
+	const int32 Apart = FindRegionApart(Members, Fewest, Walk);
+	FEvoPartition Groups;
+	if (Apart != INDEX_NONE)
+	{
+		TArray<uint8> Beyond;
+		for (const int32 Index : Members)
 		{
-			Label(false, Region, RegionSizes);
-			Label(true, Land, LandSizes);
+			Beyond.Add(Walk.Of(Creatures[Index].Cell) == Apart);
 		}
-		const int32 MinCount = FMath::Max(4, FMath::CeilToInt(Group.Num() * Config->MinSplitFraction));
-		TArray<int32> Counts;
-		Counts.SetNumZeroed(RegionSizes.Num());
-		int32 LandResidents = 0;
-		for (int32 I : Group)
-		{
-			const int32 R = Region[Creatures[I].Cell];
-			if (Counts.IsValidIndex(R)) { ++Counts[R]; ++LandResidents; }
-		}
-		int32 Separate = INDEX_NONE;
-		for (int32 R = 0; R < Counts.Num(); ++R)
-		{
-			if (Counts[R] >= MinCount && LandResidents - Counts[R] >= MinCount
-				&& (Separate == INDEX_NONE || Counts[R] < Counts[Separate])) { Separate = R; }
-		}
+		Groups = EvoSplit::Share(Genes, MoveTemp(Beyond), NumGenes);
+	}
+	else
+	{
+		Groups = EvoSplit::Cluster(Genes, Species[SpeciesId].GeneMean.Values, NumGenes, [this](const float* A, const float* B) { return GenomeDistance(A, B); });
+	}
+	if (Groups.Count[0] < Fewest || Groups.Count[1] < Fewest || GenomeDistance(Groups.Centre[0], Groups.Centre[1]) < Config->SpeciationDistance)
+	{
+		++SpeciationDiagnostics.Close;
+		return false;
+	}
 
-		// Once the barrier is actually used, require the same gene-flow test as on continuous terrain.
-		if (LandResidents < Group.Num()) { Separate = INDEX_NONE; }
+	FEvoGroupProfile Profiles[2];
+	for (int32 Member = 0; Member < Members.Num(); ++Member)
+	{
+		const int32 Side = Groups.InSecond[Member];
+		AddToProfile(Creatures[Members[Member]], 1.f / Groups.Count[Side], Profiles[Side]);
+	}
+	const FEvoGroupGap Gap = EvoSplit::Compare(Profiles, Groups, FMath::Min(Foods.Num(), EvoMaxFoods), *Config, *GenomeConfig);
+	ObserveGap(Gap);
+	if (Gap.Shape < Config->MorphologyGap && !Gap.bClimate && !Gap.HasNiche())
+	{
+		++SpeciationDiagnostics.NoCriterion;
+		return false;
+	}
 
-		// Two-means clustering on the genes: seeds are the individual farthest from the mean and
-		// the one farthest from that first seed. Separated populations drift apart and split here.
-		const FEvoGeneVector& Mean = Species[SpeciesId].GeneMean;
-		int32 SeedA = Group[0];
-		float Far = -1.f;
-		for (const int32 Index : Group)
+	EEvoSplitKind Kind;
+	if (Apart != INDEX_NONE)
+	{
+		const int32 Land = *Profiles[1].Lands.CreateConstIterator();
+		const bool bIsland = Land != INDEX_NONE && !Profiles[0].Lands.Contains(Land) && Lands.GetSize(Land) <= Config->IslandSize;
+		Kind = bIsland ? EEvoSplitKind::Island : EEvoSplitKind::Geographic;
+	}
+	else
+	{
+		// On connected terrain a genetic cluster alone is insufficient: two groups that still exchange genes stay one species.
+		if (StillExchangeGenes(Members, Groups, Gap))
 		{
-			const float D = GenomeDistance(Creatures[Index].Genome.Genes, Mean.Values);
-			if (D > Far) { Far = D; SeedA = Index; }
+			SpeciationDiagnostics.NicheBridged += Gap.HasNiche();
+			return false;
 		}
-		int32 SeedB = Group[0];
-		Far = -1.f;
-		for (const int32 Index : Group)
+		if (Gap.bClimate)
 		{
-			const float D = GenomeDistance(Creatures[Index].Genome, Creatures[SeedA].Genome);
-			if (D > Far) { Far = D; SeedB = Index; }
+			Kind = EEvoSplitKind::Climatic;
 		}
-
-		float CenterA[EvoMaxGenes], CenterB[EvoMaxGenes];
-		FMemory::Memcpy(CenterA, Creatures[SeedA].Genome.Genes, sizeof(CenterA));
-		FMemory::Memcpy(CenterB, Creatures[SeedB].Genome.Genes, sizeof(CenterB));
-		TArray<uint8> InB;
-		InB.Init(0, Group.Num());
-		int32 CountB = 0;
-		for (int32 Iteration = 0; Iteration < (Separate == INDEX_NONE ? 4 : 1); ++Iteration)
+		else if (Gap.HasNiche())
 		{
-			double SumA[EvoMaxGenes] = {}, SumB[EvoMaxGenes] = {};
-			CountB = 0;
-			for (int32 K = 0; K < Group.Num(); ++K)
-			{
-				const float* Genes = Creatures[Group[K]].Genome.Genes;
-				InB[K] = Separate != INDEX_NONE ? Region[Creatures[Group[K]].Cell] == Separate
-					: GenomeDistance(Genes, CenterB) < GenomeDistance(Genes, CenterA);
-				CountB += InB[K];
-				double* Sum = InB[K] ? SumB : SumA;
-				for (int32 G = 0; G < NumGenes; ++G) { Sum[G] += Genes[G]; }
-			}
-			const int32 CountA = Group.Num() - CountB;
-			if (CountA == 0 || CountB == 0)
-			{
-				break;
-			}
-			for (int32 G = 0; G < NumGenes; ++G)
-			{
-				CenterA[G] = static_cast<float>(SumA[G] / CountA);
-				CenterB[G] = static_cast<float>(SumB[G] / CountB);
-			}
+			Kind = EEvoSplitKind::Ecological;
 		}
-
-		const int32 CountA = Group.Num() - CountB;
-		if (CountA < MinCount || CountB < MinCount || GenomeDistance(CenterA, CenterB) < Config->SpeciationDistance)
+		else if (FMath::Abs(Profiles[0].Temperament - Profiles[1].Temperament) > Config->MateTemperamentGap)
 		{
-			++Diagnostics.Close;
-			continue;
-		}
-
-		struct FProfile
-		{
-			float Modules[EvoMaxModules] = {};
-			float Canopy = 0.f, Climbers = 0.f, Climate = 0.f, Comfort = 0.f, Temperament = 0.f;
-			/** Developed body: bearing pairs, traction, uprightness, expressed pairs. */
-			float Bearing = 0.f, Traction = 0.f, Upright = 0.f, Expressed = 0.f;
-			/** Share of the members with access to each layer where they stand, and their diet on the foods within reach. */
-			float Access[EvoLayerCount] = {};
-			float Diet[EvoMaxFoods] = {};
-			TSet<int32> Lands;
-		} Profile[2];
-		const int32 NumFoods = FMath::Min(Foods.Num(), EvoMaxFoods);
-		for (int32 K = 0; K < Group.Num(); ++K)
-		{
-			const FEvoCreature& C = Creatures[Group[K]];
-			FProfile& P = Profile[InB[K]];
-			const float Weight = 1.f / (InB[K] ? CountB : CountA);
-			P.Lands.Add(Land[C.Cell]);
-			const bool bCanopyNiche = Config->bNicheFromAccess ? CanClimb(C.Phenotype) && HasCanopy(C.Cell)
-				: C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy);
-			P.Canopy += bCanopyNiche ? Weight : 0.f;
-			for (uint8 L = 0; L < EvoLayerCount; ++L)
-			{
-				const bool bAccess = L == static_cast<uint8>(EEvoHabitatLayer::Canopy) ? bCanopyNiche
-					: (Config->bNicheFromAccess ? CanOccupy(C, C.Cell, L) : C.Layer == L);
-				P.Access[L] += bAccess ? Weight : 0.f;
-			}
-			// What this body would eat here: the energy of each food within its reach, as shares.
-			float Values[EvoMaxFoods] = {};
-			float Total = 0.f;
-			for (int32 F = 0; F < NumFoods; ++F)
-			{
-				if (GetFoodLayer(F)[C.Cell] > 0.f && CanOccupy(C, C.Cell, static_cast<uint8>(Foods[F]->Layer)))
-				{
-					Values[F] = GetFoodValue(C.Phenotype, C.Archetype, F);
-					Total += Values[F];
-				}
-			}
-			for (int32 F = 0; F < NumFoods && Total > 0.f; ++F) { P.Diet[F] += Values[F] / Total * Weight; }
-			P.Climbers += CanClimb(C.Phenotype) ? Weight : 0.f;
-			P.Climate += Temperature[C.Cell] * Weight;
-			P.Temperament += C.Phenotype.Sociability * Weight;
-			if (TemperatureFactor != INDEX_NONE)
-			{
-				const FEvoToleranceWindow& Window = C.Phenotype.Tolerance[TemperatureFactor];
-				P.Comfort += 0.5f * (Window.Low + Window.High) * Weight;
-			}
-			for (int32 M = 0; M < GenomeConfig->NumModules(); ++M) { P.Modules[M] += C.Genome.GetModule(M) * Weight; }
-			const FEvoDevelopedBody& D = C.Phenotype.Developed;
-			P.Bearing += D.BearingPairs * Weight;
-			P.Traction += D.Traction * Weight;
-			P.Upright += D.Uprightness * Weight;
-			P.Expressed += D.ExpressedPairs * Weight;
-		}
-		const FProfile& A = Profile[0];
-		const FProfile& B = Profile[1];
-		float Shape = 0.f;
-		// Visible body: size, coat, and the body plan's segment lengths (legs, trunk, neck, tail).
-		const FEvoBodyPlanTuning& Plan = GenomeConfig->BodyPlan;
-		for (FName Id : { FName("Size"), FName("Fur"), Plan.LegLengthTrait, FName("Pigment"), Plan.BodyLengthTrait, Plan.NeckLengthTrait, Plan.TailLengthTrait })
-		{
-			const int32 G = GenomeConfig->FindGene(Id);
-			if (G != INDEX_NONE) { Shape = FMath::Max(Shape, FMath::Abs(CenterA[G] - CenterB[G])); }
-		}
-		for (int32 M = 0; M < GenomeConfig->NumModules(); ++M)
-		{
-			const FEvoModuleDefinition& Def = GenomeConfig->Modules[M];
-			Shape = FMath::Max(Shape, FMath::Abs(A.Modules[M] - B.Modules[M]) / FMath::Max(1, Def.MaxLevel - Def.MinLevel));
-		}
-		// Divergence of the developed bodies, measured apart (it does not decide a split yet: ROADMAP.md, Espèces).
-		const float BodyGap = FMath::Max(FMath::Max(FMath::Abs(A.Bearing - B.Bearing) / 4.f, FMath::Abs(A.Traction - B.Traction)),
-			FMath::Max(FMath::Abs(A.Upright - B.Upright), FMath::Abs(A.Expressed - B.Expressed) / 8.f));
-		const bool bClimate = FMath::Abs(A.Climate - B.Climate) >= Config->ThermalGap
-			&& (A.Comfort - B.Comfort) * FMath::Sign(A.Climate - B.Climate) >= Config->ThermalGap * 0.5f;
-		bool bNiche = FMath::Abs(A.Canopy - B.Canopy) >= Config->CanopyGap;
-		// Every layer counts like the canopy (burrows, water, seabed, air, undergrowth), and so does a local diet apart.
-		bool bLayerNiche = false;
-		for (int32 L = 0; L < EvoLayerCount && Config->bNicheAllLayers; ++L)
-		{
-			bLayerNiche |= L != static_cast<int32>(EEvoHabitatLayer::Canopy) && FMath::Abs(A.Access[L] - B.Access[L]) >= Config->CanopyGap;
-		}
-		double Dot = 0.0, NormA = 0.0, NormB = 0.0;
-		for (int32 F = 0; F < NumFoods; ++F) { Dot += A.Diet[F] * B.Diet[F]; NormA += A.Diet[F] * A.Diet[F]; NormB += B.Diet[F] * B.Diet[F]; }
-		const float Overlap = NormA > 0.0 && NormB > 0.0 ? static_cast<float>(Dot / FMath::Sqrt(NormA * NormB)) : 1.f;
-		const bool bDietNiche = Config->NicheDietOverlap > 0.f && Overlap < Config->NicheDietOverlap;
-		Diagnostics.LayerNiche += bLayerNiche && !bNiche;
-		Diagnostics.DietNiche += bDietNiche && !bNiche && !bLayerNiche;
-		bNiche |= bLayerNiche || bDietNiche;
-		const float CanopyGap = FMath::Abs(A.Canopy - B.Canopy), ClimberGap = FMath::Abs(A.Climbers - B.Climbers);
-		Diagnostics.CanopyGapSum += CanopyGap;
-		Diagnostics.ClimberGapSum += ClimberGap;
-		Diagnostics.MaxCanopyGap = FMath::Max(Diagnostics.MaxCanopyGap, CanopyGap);
-		Diagnostics.MaxClimberGap = FMath::Max(Diagnostics.MaxClimberGap, ClimberGap);
-		Diagnostics.Niche += bNiche;
-		Diagnostics.NicheClimatic += bNiche && bClimate;
-		Diagnostics.ClimberNiche += ClimberGap >= Config->CanopyGap;
-		if (Shape < Config->MorphologyGap && !bClimate && !bNiche) { ++Diagnostics.NoCriterion; continue; }
-
-		EEvoSplitKind Kind;
-		if (Separate != INDEX_NONE)
-		{
-			const int32 Island = *B.Lands.CreateConstIterator();
-			Kind = LandSizes.IsValidIndex(Island) && !A.Lands.Contains(Island) && LandSizes[Island] <= Config->IslandSize
-				? EEvoSplitKind::Island : EEvoSplitKind::Geographic;
+			Kind = EEvoSplitKind::Behavioural;
 		}
 		else
 		{
-			// On connected terrain a genetic cluster alone is insufficient. Veto a split if the groups
-			// exchange genes: realized hybrids above MaxHybridShare, or else any hybrid or any compatible
-			// neighbouring pair.
-			TMap<int32, uint8> ById;
-			for (int32 K = 0; K < Group.Num(); ++K) { ById.Add(Creatures[Group[K]].Id, InB[K]); }
-			// Realized gene flow: the share of the members with both parents alive whose parents belong to
-			// different groups.
-			int32 Families = 0, Hybrids = 0;
-			for (int32 K = 0; K < Group.Num(); ++K)
-			{
-				const uint8* First = ById.Find(Creatures[Group[K]].ParentId);
-				const uint8* Second = ById.Find(Creatures[Group[K]].OtherParentId);
-				if (First && Second) { ++Families; Hybrids += *First != *Second; }
-			}
-			if (Families > 0)
-			{
-				const float Share = static_cast<float>(Hybrids) / Families;
-				Diagnostics.HybridShareSum += Share;
-				// Under random mating between the two groups: 2 pA pB.
-				Diagnostics.RandomHybridShareSum += 2.f * CountA * CountB / FMath::Square(static_cast<float>(Group.Num()));
-				++Diagnostics.HybridSamples;
-				if (ClimberGap >= Config->CanopyGap) { Diagnostics.ClimberHybridShareSum += Share; ++Diagnostics.ClimberHybridSamples; }
-			}
-			bool bExchange = false;
-			if (Config->MaxHybridShare >= 0.f)
-			{
-				bExchange = Families < Config->MinHybridFamilies || Hybrids > Config->MaxHybridShare * Families;
-				Diagnostics.HybridVeto += bExchange;
-			}
-			// The group of a parent: its own while it lives here, that of its genes once it is dead (INDEX_NONE: not known, or gone with another species).
-			TMap<int32, int32> LostSides;
-			for (const int32 Id : LostParents.Ids)
-			{
-				const float* Genes = LostParents.Find(Id);
-				LostSides.Add(Id, GenomeDistance(Genes, CenterB) < GenomeDistance(Genes, CenterA) ? 1 : 0);
-			}
-			auto SideOf = [&ById, &LostSides](int32 ParentId)
-			{
-				const uint8* Living = ById.Find(ParentId);
-				const int32* Lost = Living ? nullptr : LostSides.Find(ParentId);
-				return Living ? static_cast<int32>(*Living) : Lost ? *Lost : INDEX_NONE;
-			};
-			for (int32 K = 0; K < Group.Num() && !bExchange && Config->MaxHybridShare < 0.f; ++K)
-			{
-				const FEvoCreature& C = Creatures[Group[K]];
-				const int32 First = SideOf(C.ParentId), Second = SideOf(C.OtherParentId);
-				if (First != INDEX_NONE && Second != INDEX_NONE && First != Second)
-				{
-					bExchange = true;
-					++Diagnostics.ParentBridge;
-					Diagnostics.LostParentBridge += !ById.Contains(C.ParentId) || !ById.Contains(C.OtherParentId);
-					break;
-				}
-				if (InB[K]) { continue; }
-				const auto Adjacent = Grid->GetNeighbors(C.Cell);
-				for (int32 J = 0; J < Group.Num(); ++J)
-				{
-					if (!InB[J]) { continue; }
-					const FEvoCreature& Peer = Creatures[Group[J]];
-					if (Peer.Layer == C.Layer && (Peer.Cell == C.Cell || Adjacent.Contains(Peer.Cell)) && Compatible(C, Peer))
-					{
-						bExchange = true;
-						++(C.Layer == static_cast<uint8>(EEvoHabitatLayer::Canopy) ? Diagnostics.CanopyBridge : Diagnostics.GroundBridge);
-						break;
-					}
-				}
-			}
-			if (bExchange) { Diagnostics.NicheBridged += bNiche; continue; }
-			if (bClimate) { Kind = EEvoSplitKind::Climatic; }
-			else if (bNiche) { Kind = EEvoSplitKind::Ecological; }
-			else if (FMath::Abs(A.Temperament - B.Temperament) > Config->MateTemperamentGap) { Kind = EEvoSplitKind::Behavioural; }
-			else { ++Diagnostics.NoKind; continue; }
+			++SpeciationDiagnostics.NoKind;
+			return false;
 		}
-
-		// The group farther from the founders becomes the daughter species.
-		const FEvoGenome& Founder = Species[SpeciesId].FounderGenome;
-		const bool bDaughterIsB = Separate != INDEX_NONE || GenomeDistance(CenterB, Founder.Genes) >= GenomeDistance(CenterA, Founder.Genes);
-		FEvoGenome DaughterFounder = Founder;
-		FMemory::Memcpy(DaughterFounder.Genes, bDaughterIsB ? CenterB : CenterA, sizeof(float) * EvoMaxGenes);
-		for (int32 M = 0; M < GenomeConfig->NumModules(); ++M)
-		{
-			DaughterFounder.SetModule(M, FMath::RoundToInt(Profile[bDaughterIsB].Modules[M]));
-		}
-		const float HueShift = (Rng.FRand() < 0.5f ? -1.f : 1.f) * Config->DaughterHueShift * Rng.FRandRange(0.8f, 1.3f);
-		DaughterFounder.Hue = FMath::Frac(Species[SpeciesId].MeanHue + HueShift + 1.f);
-
-		const int32 DaughterId = CreateSpecies(FText::GetEmpty(), DaughterFounder, Species[SpeciesId].Archetype, SpeciesId);
-		Species[DaughterId].SplitKind = Kind;
-		Species[DaughterId].SplitDistance = GenomeDistance(CenterA, CenterB);
-		Species[DaughterId].SplitMorphology = Shape;
-		Species[DaughterId].SplitBodyGap = BodyGap;
-		const float* DaughterCenter = bDaughterIsB ? CenterB : CenterA;
-		int32 TypeIndex = INDEX_NONE;
-		float TypeDistance = MAX_flt;
-		for (int32 K = 0; K < Group.Num(); ++K)
-		{
-			if ((InB[K] != 0) == bDaughterIsB)
-			{
-				FEvoCreature& C = Creatures[Group[K]];
-				C.SpeciesId = DaughterId;
-				C.Genome.Hue = FMath::Frac(DaughterFounder.Hue + Rng.FRandRange(-0.01f, 0.01f) + 1.f);
-				// Type specimen: the member closest to the centre of the daughter group.
-				const float Distance = GenomeDistance(C.Genome.Genes, DaughterCenter);
-				if (Distance < TypeDistance)
-				{
-					TypeDistance = Distance;
-					TypeIndex = Group[K];
-				}
-			}
-		}
-		if (TypeIndex != INDEX_NONE)
-		{
-			Species[DaughterId].TypeSpecimen = MakeSpecimen(Creatures[TypeIndex]);
-			// The founder's body is a real one: rounded means of shapes could make a body that never lived.
-			FEvoGenome& Founded = Species[DaughterId].FounderGenome;
-			Founded.BodyGraph = Creatures[TypeIndex].Genome.BodyGraph;
-			GenomeConfig->SyncBodyProjection(Founded);
-		}
-		const float Distance = GenomeDistance(CenterA, CenterB);
-		UE_LOG(LogEvolution, Log, TEXT("Speciation: %s splits from %s (%d individuals, distance %.2f, %s; daughter / parent: canopy niche %.2f / %.2f, climbers %.2f / %.2f, climate %.1f / %.1f, temperament %.2f / %.2f, shape gap %.2f, body gap %.2f)"),
-			*Species[DaughterId].Name.ToString(), *Species[SpeciesId].Name.ToString(), bDaughterIsB ? CountB : CountA, Distance,
-			*StaticEnum<EEvoSplitKind>()->GetNameStringByValue(static_cast<int64>(Kind)),
-			Profile[bDaughterIsB].Canopy, Profile[!bDaughterIsB].Canopy, Profile[bDaughterIsB].Climbers, Profile[!bDaughterIsB].Climbers,
-			Profile[bDaughterIsB].Climate, Profile[!bDaughterIsB].Climate, Profile[bDaughterIsB].Temperament, Profile[!bDaughterIsB].Temperament, Shape, BodyGap);
-		UpdateStatistics(false);
-		// The parent lost part of its population: keep its form at the moment of the split, and do not
-		// count the members that left as a collapse.
-		RecordAncestorForm(Species[SpeciesId]);
-		FEvoSpecies& Parent = Species[SpeciesId];
-		Parent.RecentHighPopulation = FMath::Max(Parent.Population, Parent.RecentHighPopulation - Species[DaughterId].Population);
-		RecordSpeciationEvent(DaughterId, SpeciesId, Group.Num(), Distance, bDaughterIsB ? CenterA : CenterB, DaughterCenter);
-		++Diagnostics.Splits;
-		OnSpeciation.Broadcast(DaughterId);
-
-		// One split per check keeps the journal readable.
-		return;
 	}
+	FoundDaughterSpecies(SpeciesId, Members, Groups, Profiles, Gap, Kind);
+	return true;
 }
+
+int32 UEvoSimulation::FindRegionApart(const TArray<int32>& Members, int32 Fewest, const FEvoRegions& Walk) const
+{
+	TArray<int32> Counts;
+	Counts.SetNumZeroed(Walk.Num());
+	for (const int32 Index : Members)
+	{
+		const int32 Region = Walk.Of(Creatures[Index].Cell);
+		if (Region == INDEX_NONE)
+		{
+			// One of them is where nobody walks: the barrier is actually crossed, and the same gene-flow test is required as on continuous terrain.
+			return INDEX_NONE;
+		}
+		++Counts[Region];
+	}
+	// The smallest one that holds enough of them, and leaves enough elsewhere.
+	int32 Out = INDEX_NONE;
+	for (int32 Region = 0; Region < Counts.Num(); ++Region)
+	{
+		const bool bEnough = Counts[Region] >= Fewest && Members.Num() - Counts[Region] >= Fewest;
+		if (bEnough && (Out == INDEX_NONE || Counts[Region] < Counts[Out]))
+		{
+			Out = Region;
+		}
+	}
+	return Out;
+}
+
+void UEvoSimulation::AddToProfile(const FEvoCreature& C, float Weight, FEvoGroupProfile& Profile) const
+{
+	Profile.Lands.Add(Lands.Of(C.Cell));
+	const bool bInCanopy = Config->bNicheFromAccess ? CanClimb(C.Phenotype) && HasCanopy(C.Cell) : C.Layer == EvoCanopyLayer;
+	Profile.Canopy += bInCanopy ? Weight : 0.f;
+	for (uint8 Layer = 0; Layer < EvoLayerCount; ++Layer)
+	{
+		const bool bAccess = Layer == EvoCanopyLayer ? bInCanopy : Config->bNicheFromAccess ? CanOccupy(C, C.Cell, Layer) : C.Layer == Layer;
+		Profile.Access[Layer] += bAccess ? Weight : 0.f;
+	}
+	// What this body would eat here: the energy of each food within its reach, as shares.
+	const int32 NumFoods = FMath::Min(Foods.Num(), EvoMaxFoods);
+	float Values[EvoMaxFoods] = {};
+	float Total = 0.f;
+	for (int32 Food = 0; Food < NumFoods; ++Food)
+	{
+		if (GetFoodStock(Food)[C.Cell] > 0.f && CanOccupy(C, C.Cell, static_cast<uint8>(Foods[Food]->Layer)))
+		{
+			Values[Food] = GetFoodValue(C.Phenotype, C.Archetype, Food);
+			Total += Values[Food];
+		}
+	}
+	for (int32 Food = 0; Food < NumFoods && Total > 0.f; ++Food)
+	{
+		Profile.Diet[Food] += Values[Food] / Total * Weight;
+	}
+	Profile.Climbers += CanClimb(C.Phenotype) ? Weight : 0.f;
+	Profile.Climate += Temperature[C.Cell] * Weight;
+	Profile.Temperament += C.Phenotype.Sociability * Weight;
+	if (TemperatureFactor != INDEX_NONE)
+	{
+		const FEvoToleranceWindow& Window = C.Phenotype.Tolerance[TemperatureFactor];
+		Profile.Comfort += 0.5f * (Window.Low + Window.High) * Weight;
+	}
+	for (int32 Module = 0; Module < GenomeConfig->NumModules(); ++Module)
+	{
+		Profile.Modules[Module] += C.Genome.GetModule(Module) * Weight;
+	}
+	const FEvoDevelopedBody& Body = C.Phenotype.Developed;
+	Profile.Bearing += Body.BearingPairs * Weight;
+	Profile.Traction += Body.Traction * Weight;
+	Profile.Upright += Body.Uprightness * Weight;
+	Profile.Expressed += Body.ExpressedPairs * Weight;
+}
+
+void UEvoSimulation::ObserveGap(const FEvoGroupGap& Gap)
+{
+	FEvoSpeciationDiagnostics& Diagnostics = SpeciationDiagnostics;
+	Diagnostics.LayerNiche += Gap.bLayerNiche && !Gap.bCanopyNiche;
+	Diagnostics.DietNiche += Gap.bDietNiche && !Gap.bCanopyNiche && !Gap.bLayerNiche;
+	Diagnostics.CanopyGapSum += Gap.Canopy;
+	Diagnostics.ClimberGapSum += Gap.Climbers;
+	Diagnostics.MaxCanopyGap = FMath::Max(Diagnostics.MaxCanopyGap, Gap.Canopy);
+	Diagnostics.MaxClimberGap = FMath::Max(Diagnostics.MaxClimberGap, Gap.Climbers);
+	Diagnostics.Niche += Gap.HasNiche();
+	Diagnostics.NicheClimatic += Gap.HasNiche() && Gap.bClimate;
+	Diagnostics.ClimberNiche += Gap.Climbers >= Config->CanopyGap;
+}
+
+// ------------------------------------------------------------------------------------------------ Gene flow
+
+bool UEvoSimulation::StillExchangeGenes(const TArray<int32>& Members, const FEvoPartition& Groups, const FEvoGroupGap& Gap)
+{
+	FEvoSpeciationDiagnostics& Diagnostics = SpeciationDiagnostics;
+	TMap<int32, uint8> Sides;
+	for (int32 Member = 0; Member < Members.Num(); ++Member)
+	{
+		Sides.Add(Creatures[Members[Member]].Id, Groups.InSecond[Member]);
+	}
+	// Realized gene flow: the share of the members with both parents alive whose parents belong to different groups.
+	int32 Families = 0, Hybrids = 0;
+	for (const int32 Index : Members)
+	{
+		const uint8* First = Sides.Find(Creatures[Index].ParentId);
+		const uint8* Second = Sides.Find(Creatures[Index].OtherParentId);
+		if (First && Second)
+		{
+			++Families;
+			Hybrids += *First != *Second;
+		}
+	}
+	if (Families > 0)
+	{
+		const float Share = static_cast<float>(Hybrids) / Families;
+		Diagnostics.HybridShareSum += Share;
+		// Under random mating between the two groups: 2 pA pB.
+		Diagnostics.RandomHybridShareSum += 2.f * Groups.Count[0] * Groups.Count[1] / FMath::Square(static_cast<float>(Members.Num()));
+		++Diagnostics.HybridSamples;
+		if (Gap.Climbers >= Config->CanopyGap)
+		{
+			Diagnostics.ClimberHybridShareSum += Share;
+			++Diagnostics.ClimberHybridSamples;
+		}
+	}
+	if (Config->MaxHybridShare >= 0.f)
+	{
+		const bool bExchange = Families < Config->MinHybridFamilies || Hybrids > Config->MaxHybridShare * Families;
+		Diagnostics.HybridVeto += bExchange;
+		return bExchange;
+	}
+	return HasBridge(Members, Groups, Sides);
+}
+
+bool UEvoSimulation::HasBridge(const TArray<int32>& Members, const FEvoPartition& Groups, const TMap<int32, uint8>& Sides)
+{
+	// The group of a parent: its own while it lives here, that of its genes once it is dead (INDEX_NONE: not known, or gone with another species).
+	TMap<int32, int32> LostSides;
+	for (const int32 Id : LostParents.Ids)
+	{
+		const float* Genes = LostParents.Find(Id);
+		LostSides.Add(Id, GenomeDistance(Genes, Groups.Centre[1]) < GenomeDistance(Genes, Groups.Centre[0]) ? 1 : 0);
+	}
+	auto SideOf = [&Sides, &LostSides](int32 ParentId)
+	{
+		const uint8* Living = Sides.Find(ParentId);
+		const int32* Lost = Living ? nullptr : LostSides.Find(ParentId);
+		return Living ? static_cast<int32>(*Living) : Lost ? *Lost : INDEX_NONE;
+	};
+	for (int32 Member = 0; Member < Members.Num(); ++Member)
+	{
+		// A hybrid that lives, whatever has become of its parents.
+		const FEvoCreature& C = Creatures[Members[Member]];
+		const int32 First = SideOf(C.ParentId), Second = SideOf(C.OtherParentId);
+		if (First != INDEX_NONE && Second != INDEX_NONE && First != Second)
+		{
+			++SpeciationDiagnostics.ParentBridge;
+			SpeciationDiagnostics.LostParentBridge += !Sides.Contains(C.ParentId) || !Sides.Contains(C.OtherParentId);
+			return true;
+		}
+		if (Groups.InSecond[Member])
+		{
+			continue;
+		}
+		// Two that could mate, within reach of each other.
+		const TConstArrayView<int32> Around = Grid->GetNeighbors(C.Cell);
+		for (int32 Other = 0; Other < Members.Num(); ++Other)
+		{
+			const FEvoCreature& Peer = Creatures[Members[Other]];
+			if (Groups.InSecond[Other] && Peer.Layer == C.Layer && (Peer.Cell == C.Cell || Around.Contains(Peer.Cell)) && Compatible(C, Peer))
+			{
+				++(C.Layer == EvoCanopyLayer ? SpeciationDiagnostics.CanopyBridge : SpeciationDiagnostics.GroundBridge);
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+// ------------------------------------------------------------------------------------------------ A new species
+
+void UEvoSimulation::FoundDaughterSpecies(int32 SpeciesId, const TArray<int32>& Members, const FEvoPartition& Groups, const FEvoGroupProfile (&Profiles)[2], const FEvoGroupGap& Gap, EEvoSplitKind Kind)
+{
+	// The group farther from the founders becomes the daughter species; the one beyond a barrier does in any case.
+	const FEvoGenome& Founder = Species[SpeciesId].FounderGenome;
+	const bool bByRelief = Kind == EEvoSplitKind::Geographic || Kind == EEvoSplitKind::Island;
+	const int32 Side = bByRelief || GenomeDistance(Groups.Centre[1], Founder.Genes) >= GenomeDistance(Groups.Centre[0], Founder.Genes) ? 1 : 0;
+	const float* Centre = Groups.Centre[Side];
+	const float* ParentCentre = Groups.Centre[1 - Side];
+	FEvoGenome DaughterFounder = Founder;
+	FMemory::Memcpy(DaughterFounder.Genes, Centre, sizeof(float) * EvoMaxGenes);
+	for (int32 Module = 0; Module < GenomeConfig->NumModules(); ++Module)
+	{
+		DaughterFounder.SetModule(Module, FMath::RoundToInt(Profiles[Side].Modules[Module]));
+	}
+	const float HueShift = (Rng.FRand() < 0.5f ? -1.f : 1.f) * Config->DaughterHueShift * Rng.FRandRange(0.8f, 1.3f);
+	DaughterFounder.Hue = FMath::Frac(Species[SpeciesId].MeanHue + HueShift + 1.f);
+
+	const float Distance = GenomeDistance(Groups.Centre[0], Groups.Centre[1]);
+	const int32 DaughterId = CreateSpecies(FText::GetEmpty(), DaughterFounder, Species[SpeciesId].Archetype, SpeciesId);
+	Species[DaughterId].SplitKind = Kind;
+	Species[DaughterId].SplitDistance = Distance;
+	Species[DaughterId].SplitMorphology = Gap.Shape;
+	Species[DaughterId].SplitBodyGap = Gap.Body;
+	// Type specimen: the member closest to the centre of the daughter group.
+	int32 Type = INDEX_NONE;
+	float Closest = MAX_flt;
+	for (int32 Member = 0; Member < Members.Num(); ++Member)
+	{
+		if (Groups.InSecond[Member] != Side)
+		{
+			continue;
+		}
+		FEvoCreature& C = Creatures[Members[Member]];
+		C.SpeciesId = DaughterId;
+		C.Genome.Hue = FMath::Frac(DaughterFounder.Hue + Rng.FRandRange(-0.01f, 0.01f) + 1.f);
+		const float Away = GenomeDistance(C.Genome.Genes, Centre);
+		if (Away < Closest)
+		{
+			Closest = Away;
+			Type = Members[Member];
+		}
+	}
+	if (Type != INDEX_NONE)
+	{
+		Species[DaughterId].TypeSpecimen = MakeSpecimen(Creatures[Type]);
+		// The founder's body is a real one: rounded means of shapes could make a body that never lived.
+		FEvoGenome& Founded = Species[DaughterId].FounderGenome;
+		Founded.BodyGraph = Creatures[Type].Genome.BodyGraph;
+		GenomeConfig->SyncBodyProjection(Founded);
+	}
+	const FEvoGroupProfile& Daughter = Profiles[Side];
+	const FEvoGroupProfile& Mother = Profiles[1 - Side];
+	UE_LOG(LogEvolution, Log, TEXT("Speciation: %s splits from %s (%d individuals, distance %.2f, %s; daughter / parent: canopy niche %.2f / %.2f, climbers %.2f / %.2f, climate %.1f / %.1f, temperament %.2f / %.2f, shape gap %.2f, body gap %.2f)"),
+		*Species[DaughterId].Name.ToString(), *Species[SpeciesId].Name.ToString(), Groups.Count[Side], Distance,
+		*StaticEnum<EEvoSplitKind>()->GetNameStringByValue(static_cast<int64>(Kind)),
+		Daughter.Canopy, Mother.Canopy, Daughter.Climbers, Mother.Climbers, Daughter.Climate, Mother.Climate, Daughter.Temperament, Mother.Temperament, Gap.Shape, Gap.Body);
+	UpdateStatistics(false);
+	// The parent lost part of its population: keep its form at the moment of the split, and do not count the members that left as a collapse.
+	RecordAncestorForm(Species[SpeciesId]);
+	FEvoSpecies& Parent = Species[SpeciesId];
+	Parent.RecentHighPopulation = FMath::Max(Parent.Population, Parent.RecentHighPopulation - Species[DaughterId].Population);
+	RecordSpeciationEvent(DaughterId, SpeciesId, Members.Num(), Distance, ParentCentre, Centre);
+	++SpeciationDiagnostics.Splits;
+	OnSpeciation.Broadcast(DaughterId);
+}
+
+// ------------------------------------------------------------------------------------------------ Names
 
 FText UEvoSimulation::GenerateSpeciesName(int32 ArchetypeIndex)
 {

@@ -27,25 +27,8 @@ void UEvoSimulation::AddBlessing(const FEvoBlessing& Blessing)
 
 const FEvoExperimentZone* UEvoSimulation::FindZoneAt(int32 Cell) const
 {
-	const int32 Id = ZoneOfCell.IsValidIndex(Cell) ? ZoneOfCell[Cell] : INDEX_NONE;
-	return Id == INDEX_NONE ? nullptr : Zones.FindByPredicate([Id](const FEvoExperimentZone& Z) { return Z.Id == Id; });
-}
-
-FEvoExperimentZone UEvoSimulation::GetLocalEffects(int32 Cell) const
-{
-	FEvoExperimentZone Local;
-	if (ZoneOfCell.IsValidIndex(Cell))
-	{
-		Local.TemperatureOffset = ZoneTemperature[Cell];
-		Local.HumidityOffset = ZoneHumidity[Cell];
-		Local.FoodGrowth = ZoneFood[Cell];
-		Local.HuntingFactor = ZoneHunting[Cell];
-		Local.Competition = ZoneCompetition[Cell];
-		Local.bDarkness = ZoneDark[Cell] != 0;
-		Local.NoiseEmission = GetZoneNoise(Cell);
-		Local.HeatEmission = GetZoneHeat(Cell);
-	}
-	return Local;
+	const int32 Id = ZoneLayers.Owner.IsValidIndex(Cell) ? ZoneLayers.Owner[Cell] : INDEX_NONE;
+	return Id == INDEX_NONE ? nullptr : Zones.FindByPredicate([Id](const FEvoExperimentZone& Zone) { return Zone.Id == Id; });
 }
 
 float UEvoSimulation::GetBlessingFactor(const FEvoCreature& C) const
@@ -73,58 +56,21 @@ float UEvoSimulation::GetBlessingFactor(const FEvoCreature& C) const
 void UEvoSimulation::RebuildZoneLayers()
 {
 	++ExperimentVersion;
-	const int32 N = Grid->Num();
-	ZoneTemperature.Init(0.f, N);
-	ZoneHumidity.Init(0.f, N);
-	ZoneFood.Init(1.f, N);
-	ZoneHunting.Init(1.f, N);
-	ZoneCompetition.Init(1.f, N);
-	ZoneDark.Init(0, N);
-	ZoneOfCell.Init(INDEX_NONE, N);
-	// Emissions of the fields: only allocated while a zone emits, so a game without them reads nothing new.
-	const bool bNoise = Zones.ContainsByPredicate([](const FEvoExperimentZone& Z) { return Z.NoiseEmission != 0.f; });
-	const bool bHeat = Zones.ContainsByPredicate([](const FEvoExperimentZone& Z) { return Z.HeatEmission != 0.f; });
-	if (bNoise) { ZoneNoise.Init(0.f, N); } else { ZoneNoise.Reset(); }
-	const bool bHadHeat = !ZoneHeat.IsEmpty();
-	if (bHeat) { ZoneHeat.Init(0.f, N); } else { ZoneHeat.Reset(); }
-	ZoneScents.Reset();
-	TArray<int32> Cells;
-	TArray<float> Weights;
-	for (FEvoExperimentZone& Zone : Zones)
-	{
-		Zone.Cells.Reset();
-		if (!Grid->IsValidCell(Zone.CenterCell))
-		{
-			continue;
-		}
-		Grid->GatherCellsInRadius(Zone.CenterCell, Zone.GetCurrentRadius(), Cells, Weights);
-		int32 ScentChannel = INDEX_NONE;
-		if (Zone.ScentEmission > 0.f && Config)
-		{
-			ScentChannel = Config->Fields.Scent.Channels.IndexOfByPredicate([&Zone](const FEvoScentChannel& C) { return C.Id == Zone.ScentChannel; });
-			if (ScentChannel >= WorldFields.ScentSources.Num()) { ScentChannel = INDEX_NONE; }
-		}
-		for (int32 K = 0; K < Cells.Num(); ++K)
-		{
-			const int32 Cell = Cells[K];
-			const float W = Weights.IsValidIndex(K) ? Weights[K] : 1.f;
-			Zone.Cells.Add(Cell);
-			ZoneTemperature[Cell] += Zone.TemperatureOffset * W;
-			ZoneHumidity[Cell] += Zone.HumidityOffset * W;
-			ZoneFood[Cell] = FMath::Min(8.f, ZoneFood[Cell] * FMath::Lerp(1.f, Zone.FoodGrowth, W));
-			ZoneHunting[Cell] = Zone.HuntingFactor == 0.f ? 0.f : FMath::Min(8.f, ZoneHunting[Cell] * FMath::Lerp(1.f, Zone.HuntingFactor, W));
-			ZoneCompetition[Cell] = FMath::Min(8.f, ZoneCompetition[Cell] * FMath::Lerp(1.f, Zone.Competition, W));
-			ZoneDark[Cell] |= Zone.bDarkness ? 1 : 0;
-			ZoneOfCell[Cell] = Zone.Id;
-			if (bNoise) { ZoneNoise[Cell] += Zone.NoiseEmission * W; }
-			if (bHeat) { ZoneHeat[Cell] += Zone.HeatEmission * W; }
-			if (ScentChannel != INDEX_NONE && W > 0.f) { ZoneScents.Add({ Cell, ScentChannel, Zone.ScentEmission * W }); }
-		}
-	}
+	const bool bHadHeat = !ZoneLayers.Heat.IsEmpty();
+	// Only the scents this planet carries.
+	const TConstArrayView<FEvoScentChannel> Channels = Config ? MakeArrayView(Config->Fields.Scent.Channels).Left(WorldFields.ScentSources.Num()) : TConstArrayView<FEvoScentChannel>();
+	ZoneLayers.Rebuild(*Grid, Zones, Channels);
+	const int32 NumCells = Grid->Num();
 	// The ambient noise is derived from the wind, the weather and these emissions: drawn again now (nothing advances).
-	if (WorldFields.IsReady() && WorldFields.NoiseAmbient.Num() == N && NextToWater.Num() == N) { ComputeAmbientNoise(); }
+	if (WorldFields.IsReady() && WorldFields.NoiseAmbient.Num() == NumCells && NextToWater.Num() == NumCells)
+	{
+		ComputeAmbientNoise();
+	}
 	// So is the felt temperature: a source of heat is felt at the next decision, and read on the map even while time is stopped.
-	if ((bHeat || bHadHeat) && WorldFields.IsReady() && WorldFields.FeltTemperature.Num() == N) { ComputeFeltTemperature(); }
+	if ((bHadHeat || !ZoneLayers.Heat.IsEmpty()) && WorldFields.IsReady() && WorldFields.FeltTemperature.Num() == NumCells)
+	{
+		ComputeFeltTemperature();
+	}
 }
 
 void UEvoSimulation::UpdateExperiments(float Dt)

@@ -178,7 +178,7 @@ void UEvoComparisonPageWidget::TakePictures()
 	for (int32 K = 0; K < 2; ++K)
 	{
 		// A picture stays the one of the day the page was opened, unless the letter now stands for another land.
-		const int32 Where = bColonies ? Groups[K]->HomeCell : Reading.Pair.By == EEvoComparedBy::Lands ? Simulation->GetLandId(Groups[K]->HomeCell) : K;
+		const int32 Where = bColonies ? Groups[K]->HomeCell : Reading.Pair.By == EEvoComparedBy::Lands ? Simulation->GetLands().Of(Groups[K]->HomeCell) : K;
 		if (Shown[K] == Where && Seen[K] != EPicture::None) { continue; }
 		Shown[K] = Where;
 		Seen[K] = EPicture::Asked;

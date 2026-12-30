@@ -127,7 +127,7 @@ FEvoFall EvoEndTell::Read(const UEvoSimulation& Simulation)
 
 FText EvoEndTell::Duration(const UEvoSimulation& Simulation, float Seconds)
 {
-	const float Years = Seconds / FMath::Max(Simulation.GetYearSeconds(), 1.f);
+	const float Years = Seconds / FMath::Max(Simulation.GetCalendar().GetYearSeconds(), 1.f);
 	if (Years >= 1.5f) { return FText::Format(LOCTEXT("Years", "{0} years"), FMath::RoundToInt(Years)); }
 	if (Years >= 0.875f) { return LOCTEXT("OneYear", "a year"); }
 	if (Years >= 0.375f) { return FText::Format(LOCTEXT("Seasons", "{0} seasons"), FMath::RoundToInt(4.f * Years)); }
@@ -245,7 +245,7 @@ const FEvoMomentCard* EvoEndTell::FindBefore(const UObject* WorldContext, const 
 
 FText EvoEndTell::BackTo(const UEvoSimulation& Simulation, float Time, int32 Cell)
 {
-	switch (Simulation.GetSeason(Cell, Simulation.GetYearPhase(Simulation.GetStepAt(Time))) / 3)
+	switch (Simulation.GetSeason(Cell, Simulation.GetCalendar().GetYearPhase(Simulation.GetCalendar().GetStepAt(Time))) / 3)
 	{
 	case 0: return LOCTEXT("BackSpring", "Back to spring");
 	case 1: return LOCTEXT("BackSummer", "Back to summer");

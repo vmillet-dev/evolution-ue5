@@ -29,6 +29,7 @@ void UEvoSimulation::LoadConfigs(UEvoLevelDefinition* InLevel)
 	Config = (InLevel && InLevel->SimulationConfigOverride) ? InLevel->SimulationConfigOverride.Get() : Settings.LoadSimulationConfig();
 	GenomeConfig = Settings.LoadGenomeConfig();
 	RawConfig = Config.Get();
+	Calendar.Follow(RawConfig);
 	BiomeSet = Settings.LoadBiomeSet();
 
 	Factors.Reset();
@@ -97,24 +98,13 @@ void UEvoSimulation::InitializeLayers(int32 Subdivisions)
 	SeaLevel = 0.f;
 	Ground.Reset();
 	HumiditySetting.Reset();
-	SkyLevers = FEvoSkyLevers();
-	WindSetting.Reset();
-	WeatherSetting.Reset();
-	GroundPaint.Reset();
-	ZoneNoise.Reset();
-	ZoneHeat.Reset();
-	ZoneScents.Reset();
+	Calendar.RestoreLevers(FEvoSkyLevers());
+	CellLevers.Clear();
+	ZoneLayers.Rebuild(*Grid, Zones, {});
 	for (FEvoPlanting& Planting : Plantings) { Planting.Cover.Reset(); }
 	RefreshFeatureLayers();
 	ConsumersStep = -1;
-	ZoneTemperature.Init(0.f, N);
-	ZoneHumidity.Init(0.f, N);
-	ZoneFood.Init(1.f, N);
-	ZoneHunting.Init(1.f, N);
-	ZoneCompetition.Init(1.f, N);
-	ZoneDark.Init(0, N);
-	ZoneOfCell.Init(INDEX_NONE, N);
-	LandId.Init(INDEX_NONE, N);
+	Lands = FEvoRegions();
 	bLandsDirty = true;
 	HabitatMeasures = FEvoHabitatMeasures();
 	TreeCover.Init(0.f, N);
@@ -185,10 +175,10 @@ void UEvoSimulation::CapturePlanet(FEvoPlanetModel& Out) const
 		}
 	}
 	// Levers of the world: lasting, so part of the model; the weather of the moment and the trails are not.
-	Out.SeasonTilt = SkyLevers.SeasonTilt;
-	Out.DaySeconds = SkyLevers.DaySeconds;
-	Out.YearSeconds = SkyLevers.YearSeconds;
-	CaptureCellLevers(Out.Levers);
+	Out.SeasonTilt = Calendar.GetLevers().SeasonTilt;
+	Out.DaySeconds = Calendar.GetLevers().DaySeconds;
+	Out.YearSeconds = Calendar.GetLevers().YearSeconds;
+	CellLevers.Capture(GetGroundKinds(), Out.Levers);
 }
 
 void UEvoSimulation::ChoosePlanet(FName World)
@@ -270,10 +260,13 @@ void UEvoSimulation::StartGame(UEvoLevelDefinition* InLevel, const FEvoGameSetup
 			if (F != INDEX_NONE) { Take(FactorOffsets[F], Layer.Values); }
 		}
 		// Its levers too: the sky and calendar it was shaped with, its sheltered valleys, wet coasts and painted grounds.
-		SkyLevers.SeasonTilt = Shape.SeasonTilt;
-		SkyLevers.DaySeconds = Shape.DaySeconds;
-		SkyLevers.YearSeconds = Shape.YearSeconds;
-		RestoreCellLevers(Shape.Levers);
+		// Without the shifts: the sun and the year of a new game begin at their beginning.
+		FEvoSkyLevers Sky;
+		Sky.SeasonTilt = Shape.SeasonTilt;
+		Sky.DaySeconds = Shape.DaySeconds;
+		Sky.YearSeconds = Shape.YearSeconds;
+		Calendar.RestoreLevers(Sky);
+		CellLevers.Restore(GetGroundKinds(), Shape.Levers, Grid->Num());
 		Setup.ModelPrint = Shape.Print();
 	}
 	StartModel = MoveTemp(Shape);
@@ -500,35 +493,12 @@ void UEvoSimulation::RecordAction(const FEvoCreature& C, EEvoCreatureAction Acti
 void UEvoSimulation::RefreshLands()
 {
 	bLandsDirty = false;
-	LandId.Init(INDEX_NONE, Grid->Num());
-	LandCells.Reset();
-	int32 Next = 0;
-	TArray<int32> Stack;
-	for (int32 Start = 0; Start < Grid->Num(); ++Start)
-	{
-		if (LandId[Start] != INDEX_NONE || Altitude[Start] < 0.f)
-		{
-			continue;
-		}
-		LandId[Start] = Next;
-		LandCells.Add(0);
-		Stack.Reset();
-		Stack.Add(Start);
-		while (Stack.Num() > 0)
-		{
-			const int32 Cell = Stack.Pop(EAllowShrinking::No);
-			++LandCells[Next];
-			for (const int32 Neighbor : Grid->GetNeighbors(Cell))
-			{
-				if (LandId[Neighbor] == INDEX_NONE && Altitude[Neighbor] >= 0.f)
-				{
-					LandId[Neighbor] = Next;
-					Stack.Add(Neighbor);
-				}
-			}
-		}
-		++Next;
-	}
+	Lands = FindLands(Altitude);
+}
+
+FEvoRegions UEvoSimulation::FindLands(const TArray<float>& Altitudes) const
+{
+	return FEvoRegions::Find(*Grid, [&Altitudes](int32 Cell) { return Altitudes[Cell] >= 0.f; });
 }
 
 bool UEvoSimulation::IsWalkable(int32 Cell) const

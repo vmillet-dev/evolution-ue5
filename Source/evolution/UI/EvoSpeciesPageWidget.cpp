@@ -128,7 +128,7 @@ void UEvoSpeciesPageWidget::Refresh()
 	SetText(AliveText, FText::AsNumber(Alive));
 	SetText(AliveWord, S->bExtinct ? LOCTEXT("AliveNone", "none is left") : FText::Format(LOCTEXT("Alive", "{0}|plural(one=alive,other=alive)"), Alive));
 	const TArray<FVector2f> Curve = EvoSpeciesTell::Curve(*Simulation, *S);
-	const float Today = Simulation->GetSimTime(), Year = Simulation->GetYearSeconds(), Then = Today - Year;
+	const float Today = Simulation->GetSimTime(), Year = Simulation->GetCalendar().GetYearSeconds(), Then = Today - Year;
 	FText Delta;
 	if (S->bExtinct) { Delta = FText::Format(LOCTEXT("DeltaPeak", "{0} at their best"), FText::AsNumber(S->PeakPopulation)); }
 	else if (!Curve.IsEmpty())

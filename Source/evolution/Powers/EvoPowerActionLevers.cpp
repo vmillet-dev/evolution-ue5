@@ -45,17 +45,17 @@ void UEvoAction_SeaLevel::CancelSettings(UEvoPowerSubsystem* Powers)
 
 void UEvoAction_SetSky::GetTargets(const UEvoSimulation& Simulation, float& OutTilt, float& OutDaySeconds, float& OutYearSeconds) const
 {
-	OutTilt = SeasonTilt >= 0.f ? SeasonTilt : Simulation.GetSeasonTilt();
-	OutDaySeconds = DayMinutes > 0.f ? DayMinutes * 60.f : Simulation.GetDaySeconds();
-	OutYearSeconds = YearMinutes > 0.f ? YearMinutes * 60.f : Simulation.GetYearSeconds();
+	OutTilt = SeasonTilt >= 0.f ? SeasonTilt : Simulation.GetCalendar().GetTilt();
+	OutDaySeconds = DayMinutes > 0.f ? DayMinutes * 60.f : Simulation.GetCalendar().GetDaySeconds();
+	OutYearSeconds = YearMinutes > 0.f ? YearMinutes * 60.f : Simulation.GetCalendar().GetYearSeconds();
 }
 
 bool UEvoAction_SetSky::CanApply_Implementation(const FEvoPowerContext& Context, FText& OutReason) const
 {
 	float Tilt, Day, Year;
 	GetTargets(*Context.Simulation, Tilt, Day, Year);
-	if (FMath::IsNearlyEqual(Tilt, Context.Simulation->GetSeasonTilt()) && FMath::IsNearlyEqual(Day, Context.Simulation->GetDaySeconds())
-		&& FMath::IsNearlyEqual(Year, Context.Simulation->GetYearSeconds()))
+	if (FMath::IsNearlyEqual(Tilt, Context.Simulation->GetCalendar().GetTilt()) && FMath::IsNearlyEqual(Day, Context.Simulation->GetCalendar().GetDaySeconds())
+		&& FMath::IsNearlyEqual(Year, Context.Simulation->GetCalendar().GetYearSeconds()))
 	{
 		OutReason = LOCTEXT("SkyUnchanged", "The sky already turns this way: move a slider first.");
 		return false;
@@ -77,7 +77,7 @@ void UEvoAction_SetSky::DescribeStakes_Implementation(const FEvoPowerContext& Co
 	float Tilt, Day, Year;
 	GetTargets(Sim, Tilt, Day, Year);
 	WholePlanet(Sim, Stakes);
-	const float TiltNow = Sim.GetSeasonTilt(), DayNow = Sim.GetDaySeconds(), YearNow = Sim.GetYearSeconds();
+	const float TiltNow = Sim.GetCalendar().GetTilt(), DayNow = Sim.GetCalendar().GetDaySeconds(), YearNow = Sim.GetCalendar().GetYearSeconds();
 	Stakes.Changes.Add(Change(LOCTEXT("TiltName", "Tilt"), Degrees(TiltNow), Degrees(Tilt)));
 	Stakes.Changes.Add(Change(LOCTEXT("DayName", "One day"), Minutes(DayNow), Minutes(Day)));
 	Stakes.Changes.Add(Change(LOCTEXT("YearName", "One year"), Minutes(YearNow), Minutes(Year)));
@@ -145,7 +145,7 @@ void UEvoAction_SetWind::DescribeStakes_Implementation(const FEvoPowerContext& C
 	using namespace EvoLeverActions;
 	const UEvoSimulation& Sim = *Context.Simulation;
 	const int32 Cell = Context.CenterCell;
-	const float Setting = Sim.GetWindSetting(Cell);
+	const float Setting = Sim.GetCellLevers().GetWind(Cell);
 	const float Speed = Sim.GetWind(Cell).Size();
 	const float Belts = Setting > 0.01f ? Speed / Setting : 0.f;
 	Stakes.Title = Factor <= 0.f ? LOCTEXT("WindTitleShelter", "A sheltered place") : Factor < 1.f ? LOCTEXT("WindTitleGentle", "A gentler wind") : Factor == 1.f ? LOCTEXT("WindTitleNature", "The wind of nature")

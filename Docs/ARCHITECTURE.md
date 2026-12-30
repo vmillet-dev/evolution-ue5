@@ -55,7 +55,15 @@ Un état de plus reçoit un propriétaire de cette liste. Une variable statique 
 | Déplacer un animal | `RelocateCreature`, `SetCreatureLayer`, `StartMove` | Maintenir les effectifs par case et couche. Ne jamais écrire directement dans `Layer`. |
 | Nourrir un animal | `Ecology/EvoFoodResource.h`, `EvaluateFoodAccess` | `GetMeals` mémorise les résultats, voir [les états](#etats). `GetBite` dit ce qu’un corps prend d’un stock ; `EstimateIntake` la suit pas à pas pour l’estimation montrée au joueur. |
 | Agir sur le milieu | `Environment`, `EvoSimulationClimate.cpp`, `EvoSimulationFields.cpp`, `EvoSimulationLevers.cpp` | Distinguer état du monde, réglage persistant et perception. Un levier neutre doit laisser la trajectoire intacte. |
+| Dater, connaître une saison | [`FEvoCalendar`](../Source/evolution/Simulation/EvoCalendar.h) | Jours, années et saisons sont une fonction pure du pas. Changer une durée ne déplace ni le soleil ni l’année. |
+| Réglages du joueur par case | [`FEvoCellLevers`](../Source/evolution/Simulation/EvoCellLevers.h) | Vent, temps, sol. Un calque neutre n’existe pas. Sauvegardés par leur nom. |
+| Zones d’expérience | [`FEvoZoneLayers`](../Source/evolution/Simulation/EvoZoneLayers.h) | Recalculés depuis la liste des zones, et d’elle seule. Jamais sauvegardés. |
+| Terres reliées | [`FEvoRegions`](../Source/evolution/Simulation/EvoRegions.h) | Une seule façon de remplir une région : les terres, un relief envisagé, ce qui se parcourt à pied. |
+| Séparer une espèce | `EvoSimulationSpeciation.cpp`, [`EvoSplit`](../Source/evolution/Simulation/EvoSplit.h) | `EvoSplit` trouve deux groupes et mesure ce qui les sépare, sans monde. Le modèle décide s’ils échangent encore des gènes. |
 | Relater un événement | `EvoSimulationEvents.cpp`, `FEvoLifeRegistry`, `Narrative` | Les observations, statistiques et rapports de sélection ne consomment aucun tirage de la simulation. Une simulation hors d’un monde n’annonce rien au joueur. Objectifs et directeur sont appelés par `OnStatisticsUpdated`, à pas fixes : ce qu’une partie raconte et récompense ne dépend ni de la vitesse, ni du nombre d’images. |
+
+**Une règle de plus.** Quand elle n’a besoin que de ses entrées, l’écrire à côté du modèle, comme les types ci-dessus, avec un essai dans
+[`Evolution.Rapide.Modele`](../Source/evolution/Tests/EvoModelPartsTests.cpp). `UEvoSimulation` garde l’ordre des pas, les tirages et l’état partagé.
 
 **Parallélisme.** Réserver `EvoParallel::Cells` aux calculs sans tirage aléatoire où chaque case ou animal écrit uniquement ses propres valeurs.
 Ne jamais copier `FEvoCreature` ou `FEvoPhenotype` avec `memcpy`. Le génome, les origines et le corps développé contiennent des références.

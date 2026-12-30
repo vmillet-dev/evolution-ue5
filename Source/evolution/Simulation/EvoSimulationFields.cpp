@@ -19,12 +19,6 @@ namespace EvoFieldsPrivate
 
 // ------------------------------------------------------------------------------------------------ Lifecycle
 
-double UEvoSimulation::GetFieldTime(int64 Step) const
-{
-	// From the step count, never from the summed time: the same step always gives the same moment.
-	return static_cast<double>(Step) / FMath::Max(1, Config->StepsPerSecond);
-}
-
 void UEvoSimulation::AllocateFields()
 {
 	WorldFields = FEvoWorldFields();
@@ -279,7 +273,7 @@ void UEvoSimulation::UpdateFieldsBeforeDecisions(float Dt)
 		}
 	}
 	// Lures of the player: scent laid by the zones while they last, carried like any other.
-	for (const FZoneScent& Lure : ZoneScents)
+	for (const FEvoZoneLayers::FScent& Lure : ZoneLayers.Scents)
 	{
 		if (W.ScentSources.IsValidIndex(Lure.Channel) && W.ScentSources[Lure.Channel].IsValidIndex(Lure.Cell)) { W.ScentSources[Lure.Channel][Lure.Cell] += Lure.Rate * Dt; }
 	}
@@ -364,14 +358,14 @@ void UEvoSimulation::DepositCall(const FEvoCreature& C, EEvoCreatureAction Actio
 void UEvoSimulation::UpdateSun(int64 Step)
 {
 	// The calendar of the step, then the sun of the last completed step (never the interpolated sky of the display).
-	const FEvoCalendarSettings& Calendar = Config->Fields.Calendar;
+	const FEvoCalendarSettings& Seasons = Config->Fields.Calendar;
 	// Length and tilt of the levers, or the config's.
-	WorldFields.YearPhase = GetYearPhase(Step);
+	WorldFields.YearPhase = Calendar.GetYearPhase(Step);
 	const float Swing = FMath::Sin(2.f * UE_PI * WorldFields.YearPhase);
-	const float TiltDegrees = GetSeasonTilt();
-	WorldFields.Declination = Calendar.BaseDeclination + TiltDegrees * Swing;
+	const float TiltDegrees = Calendar.GetTilt();
+	WorldFields.Declination = Seasons.BaseDeclination + TiltDegrees * Swing;
 	// The season of a cell is SeasonLatitude x SeasonSwing: exactly 0 without tilt, mean 0 over a year.
-	WorldFields.SeasonSwing = Swing * TiltDegrees / FMath::Max(1.f, Calendar.ReferenceTilt);
+	WorldFields.SeasonSwing = Swing * TiltDegrees / FMath::Max(1.f, Seasons.ReferenceTilt);
 	const FQuat Tilt = FRotator(0.f, 0.f, 23.f).Quaternion();
 	WorldFields.SunAxis = FVector3f(Tilt.RotateVector(FVector::UpVector));
 	// SeasonTilt 0 and BaseDeclination 12: the fixed course of a sun without seasons.
@@ -392,10 +386,10 @@ void UEvoSimulation::RefreshSlope()
 void UEvoSimulation::ComputeWindField(int64 Step)
 {
 	const FEvoWorldFieldSettings& S = Config->Fields;
-	const double Time = GetFieldTime(Step);
+	const double Time = Calendar.GetTime(Step);
 	// The belts follow the seasons (10 degrees of swing while the sun keeps its course).
-	const float Phase = GetYearPhase(Step);
-	const float Tilt = GetSeasonTilt();
+	const float Phase = Calendar.GetYearPhase(Step);
+	const float Tilt = Calendar.GetTilt();
 	const float Shift = S.Calendar.WindBeltShift * (Tilt > 0.f ? Tilt : 10.f) * FMath::Sin(2.f * UE_PI * Phase);
 	WorldFields.ComputeWindField(*Grid, Time, Seed, Shift, S.Wind, WorldFields.Wind);
 	for (int32 Cell = 0; Cell < WorldFields.NumCells; ++Cell)
@@ -403,9 +397,9 @@ void UEvoSimulation::ComputeWindField(int64 Step)
 		if (Altitude[Cell] > 0.f) { WorldFields.Wind[Cell] *= 1.f - S.Wind.HighlandDrag * FMath::Clamp(Altitude[Cell] / S.Wind.HighlandAltitude, 0.f, 1.f); }
 	}
 	// Lasting wind of the player: sheltered valleys and wind corridors.
-	if (WindSetting.Num() == WorldFields.NumCells)
+	if (CellLevers.GetWindLayer().Num() == WorldFields.NumCells)
 	{
-		for (int32 Cell = 0; Cell < WorldFields.NumCells; ++Cell) { WorldFields.Wind[Cell] *= WindSetting[Cell]; }
+		for (int32 Cell = 0; Cell < WorldFields.NumCells; ++Cell) { WorldFields.Wind[Cell] *= CellLevers.GetWindLayer()[Cell]; }
 	}
 	WorldFields.LastStep[static_cast<int32>(EEvoWorldField::Wind)] = Step;
 }
@@ -414,7 +408,7 @@ void UEvoSimulation::ComputeWeatherField()
 {
 	const FEvoWeatherSettings& S = Config->Fields.Weather;
 	TArray<FEvoFront> Fronts;
-	FEvoWorldFields::ComputeFronts(GetFieldTime(StepCount), Seed, Grid->GetMeanCellAngle(), Config->Fields.Wind, S, Fronts);
+	FEvoWorldFields::ComputeFronts(Calendar.GetTime(StepCount), Seed, Grid->GetMeanCellAngle(), Config->Fields.Wind, S, Fronts);
 	FEvoWorldFields& W = WorldFields;
 	for (int32 Cell = 0; Cell < W.NumCells; ++Cell)
 	{
@@ -429,7 +423,7 @@ void UEvoSimulation::ComputeWeatherField()
 		}
 		const float Moisture = Altitude[Cell] < 0.f ? 1.f : FMath::SmoothStep(S.DryAir, FMath::Min(1.f, S.DryAir + 0.5f), Humidity[Cell]);
 		// Lasting tendency of the player: a drizzle on wet skies, fronts that dissolve under clear ones.
-		const float Tendency = WeatherSetting.IsValidIndex(Cell) ? WeatherSetting[Cell] : 0.f;
+		const float Tendency = CellLevers.GetWeatherLayer().IsValidIndex(Cell) ? CellLevers.GetWeatherLayer()[Cell] : 0.f;
 		float Wet = (1.f - Clear) * Moisture;
 		if (Tendency > 0.f) { Wet += Tendency * S.TendencyDrizzle * Moisture; }
 		else if (Tendency < 0.f) { Wet *= 1.f + Tendency; }
@@ -449,7 +443,7 @@ void UEvoSimulation::ComputeDaylight()
 	FEvoWorldFields& W = WorldFields;
 	for (int32 Cell = 0; Cell < W.NumCells; ++Cell)
 	{
-		if (ZoneDark.IsValidIndex(Cell) && ZoneDark[Cell]) { W.Daylight[Cell] = 0.f; continue; }
+		if (ZoneLayers.IsDark(Cell)) { W.Daylight[Cell] = 0.f; continue; }
 		const float Sun = FMath::SmoothStep(S.DuskEnd, S.DayStart, FVector3f::DotProduct(SunDirection, Grid->GetCellCenter(Cell)));
 		W.Daylight[Cell] = Sun * (1.f - S.CloudDim * FMath::Max(W.Rain[Cell], 0.6f * W.Fog[Cell]));
 	}
@@ -477,14 +471,14 @@ void UEvoSimulation::ComputeSubstrate()
 		}
 		// Painted ground: the painted shares replace as much of the mix the rules give.
 		float Painted = 0.f;
-		for (int32 Kind = 0; Kind < FMath::Min(K, GroundPaint.Num()); ++Kind) { Painted += GroundPaint[Kind].IsValidIndex(Cell) ? GroundPaint[Kind][Cell] : 0.f; }
+		for (int32 Kind = 0; Kind < FMath::Min(K, CellLevers.GetGroundLayers().Num()); ++Kind) { Painted += CellLevers.GetGroundLayers()[Kind].IsValidIndex(Cell) ? CellLevers.GetGroundLayers()[Kind][Cell] : 0.f; }
 		if (Painted > 0.f)
 		{
 			const float Kept = FMath::Max(0.f, 1.f - Painted);
 			Best = -1.f;
 			for (int32 Kind = 0; Kind < K; ++Kind)
 			{
-				const float Share = W.Substrate[Kind][Cell] * Kept + GetGroundPaint(Kind, Cell);
+				const float Share = W.Substrate[Kind][Cell] * Kept + CellLevers.GetGround(Kind, Cell);
 				W.Substrate[Kind][Cell] = Share;
 				if (Share > Best) { Best = Share; Main = Kind; }
 			}
@@ -532,9 +526,9 @@ void UEvoSimulation::ComputeFeltTemperature()
 		W.FeltTemperature[Cell] = Temperature[Cell] - S.WindChill * W.Wind[Cell].Size() - S.RainChill * W.Rain[Cell] + S.SunWarmth * (W.Daylight[Cell] - 0.5f);
 	}
 	// Heat (or cold) given off by the zones of the player, while they last.
-	if (ZoneHeat.Num() == W.NumCells)
+	if (ZoneLayers.Heat.Num() == W.NumCells)
 	{
-		for (int32 Cell = 0; Cell < W.NumCells; ++Cell) { W.FeltTemperature[Cell] += ZoneHeat[Cell]; }
+		for (int32 Cell = 0; Cell < W.NumCells; ++Cell) { W.FeltTemperature[Cell] += ZoneLayers.Heat[Cell]; }
 	}
 	W.LastStep[static_cast<int32>(EEvoWorldField::Heat)] = StepCount;
 }
@@ -549,9 +543,9 @@ void UEvoSimulation::ComputeAmbientNoise()
 		W.NoiseAmbient[Cell] = S.WaveLoudness * Waves * W.Wind[Cell].Size() + S.RainLoudness * W.Rain[Cell] + S.StormLoudness * W.Storm[Cell];
 	}
 	// Noise of the zones of the player: it covers the sounds of the place like the waves and the rain.
-	if (ZoneNoise.Num() == W.NumCells)
+	if (ZoneLayers.Noise.Num() == W.NumCells)
 	{
-		for (int32 Cell = 0; Cell < W.NumCells; ++Cell) { W.NoiseAmbient[Cell] += ZoneNoise[Cell]; }
+		for (int32 Cell = 0; Cell < W.NumCells; ++Cell) { W.NoiseAmbient[Cell] += ZoneLayers.Noise[Cell]; }
 	}
 	bAmbientDirty = false;
 }
@@ -716,7 +710,7 @@ float UEvoSimulation::GetFieldMapValue(int32 MapCode, int32 Cell) const
 int32 UEvoSimulation::GetSeason(int32 Cell, float YearPhase) const
 {
 	const float Side = WorldFields.SeasonLatitude.IsValidIndex(Cell) ? WorldFields.SeasonLatitude[Cell] : 0.f;
-	if (GetSeasonTilt() <= 0.f || FMath::Abs(Side) < 0.1f) { return INDEX_NONE; }
+	if (Calendar.GetTilt() <= 0.f || FMath::Abs(Side) < 0.1f) { return INDEX_NONE; }
 	// The year begins when the days of the north catch up with its nights; the other side is half a year away. A season is centred on its peak.
 	const float Year = FMath::Frac(YearPhase + (Side < 0.f ? 0.5f : 0.f) + 0.125f);
 	return FMath::Clamp(FMath::FloorToInt32(Year * 12.f), 0, 11);
@@ -760,7 +754,7 @@ FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCrea
 	auto SeasonName = [this, Cell]()
 	{
 		const FText Season = DescribeSeason(Cell);
-		return !Season.IsEmpty() ? Season : GetSeasonTilt() <= 0.f ? LOCTEXT("NoSeasons", "no seasons") : LOCTEXT("FewSeasons", "hardly any season here");
+		return !Season.IsEmpty() ? Season : Calendar.GetTilt() <= 0.f ? LOCTEXT("NoSeasons", "no seasons") : LOCTEXT("FewSeasons", "hardly any season here");
 	};
 	TArray<FText> Parts;
 	switch (Map)
@@ -768,17 +762,17 @@ FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCrea
 	case EEvoFieldMap::Daylight:
 	case EEvoFieldMap::Photoperiod:
 	{
-		const FEvoCalendarSettings& Calendar = S.Calendar;
+		const FEvoCalendarSettings& Seasons = S.Calendar;
 		Parts.Add(FText::Format(LOCTEXT("ReadLight", "Daylight {0} · day length {1} · {2}"), FText::AsPercent(W.Daylight[Cell]), FText::AsPercent(GetPhotoperiod(Cell)), SeasonName()));
 		// The calendar in force (the levers of the player, or the config's).
-		Parts.Add(FText::Format(LOCTEXT("ReadCalendar", "Seasons {0}° · a day lasts {1} min, a year {2} min{3}"), Number(GetSeasonTilt(), 0), Number(GetDaySeconds() / 60.f, 1),
-			Number(GetYearSeconds() / 60.f, 0), SkyLevers.SeasonTilt >= 0.f || SkyLevers.DaySeconds > 0.f || SkyLevers.YearSeconds > 0.f ? LOCTEXT("ReadCalendarSet", " (set by your hand)") : FText::GetEmpty()));
+		Parts.Add(FText::Format(LOCTEXT("ReadCalendar", "Seasons {0}° · a day lasts {1} min, a year {2} min{3}"), Number(Calendar.GetTilt(), 0), Number(Calendar.GetDaySeconds() / 60.f, 1),
+			Number(Calendar.GetYearSeconds() / 60.f, 0), Calendar.IsChosen() ? LOCTEXT("ReadCalendarSet", " (set by your hand)") : FText::GetEmpty()));
 		const float Season = GetSeason(Cell);
-		if (GetSeasonTilt() > 0.f)
+		if (Calendar.GetTilt() > 0.f)
 		{
 			Parts.Add(FText::Format(LOCTEXT("ReadSeason", "Grass grows {0}, fruit {1}; breeding asks {2} of reserve"),
-				Times(FMath::Max(0.05f, 1.f + Calendar.GrowthSwing * Season)), Times(FMath::Max(0.05f, 1.f + Calendar.FruitSwing * Season)),
-				Times(1.f + Calendar.WinterBreeding * FMath::Max(0.f, -Season))));
+				Times(FMath::Max(0.05f, 1.f + Seasons.GrowthSwing * Season)), Times(FMath::Max(0.05f, 1.f + Seasons.FruitSwing * Season)),
+				Times(1.f + Seasons.WinterBreeding * FMath::Max(0.f, -Season))));
 		}
 		break;
 	}
@@ -789,7 +783,7 @@ FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCrea
 		if (Speed < 0.01f || W.East[Cell].IsNearlyZero())
 		{
 			Parts.Add(FText::Format(LOCTEXT("ReadCalm", "Calm air · {0}"), Age(EEvoWorldField::Wind)));
-			if (GetWindSetting(Cell) != 1.f) { Parts.Add(FText::Format(LOCTEXT("ReadWindLever", "Your hand sets the wind here at {0}"), Times(GetWindSetting(Cell)))); }
+			if (CellLevers.GetWind(Cell) != 1.f) { Parts.Add(FText::Format(LOCTEXT("ReadWindLever", "Your hand sets the wind here at {0}"), Times(CellLevers.GetWind(Cell)))); }
 			break;
 		}
 		// Compass of the direction the wind blows towards, from the east and north of the cell.
@@ -800,7 +794,7 @@ FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCrea
 		Parts.Add(FText::Format(LOCTEXT("ReadWind", "Wind {0} cell/s towards the {1} · {2}"), Number(Speed, 2), Towards[Sector], Age(EEvoWorldField::Wind)));
 		const float Glide = FMath::Clamp(1.f + S.Wind.GlideWind * Speed / FMath::Max(0.1f, Config->GlideSpeed), S.Wind.GlideWindRange.X, S.Wind.GlideWindRange.Y);
 		Parts.Add(FText::Format(LOCTEXT("ReadWindEffects", "Glides downwind {0}; felt {1} °C colder; fires spread that way"), Times(Glide), Number(S.Heat.WindChill * Speed, 1)));
-		if (GetWindSetting(Cell) != 1.f) { Parts.Add(FText::Format(LOCTEXT("ReadWindLever", "Your hand sets the wind here at {0}"), Times(GetWindSetting(Cell)))); }
+		if (CellLevers.GetWind(Cell) != 1.f) { Parts.Add(FText::Format(LOCTEXT("ReadWindLever", "Your hand sets the wind here at {0}"), Times(CellLevers.GetWind(Cell)))); }
 		break;
 	}
 	case EEvoFieldMap::Weather:
@@ -811,7 +805,7 @@ FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCrea
 		Parts.Add(W.Fog[Cell] >= Weather.FogBlind
 			? FText::Format(LOCTEXT("ReadWeatherBlind", "Sight in a hunt {0}; one ring less to look around"), Times(Sight))
 			: FText::Format(LOCTEXT("ReadWeatherSight", "Sight in a hunt {0}"), Times(Sight)));
-		const float Tendency = GetWeatherSetting(Cell);
+		const float Tendency = CellLevers.GetWeather(Cell);
 		if (Tendency != 0.f)
 		{
 			Parts.Add(FText::Format(Tendency > 0.f ? LOCTEXT("ReadWetLever", "Your hand makes the skies wetter here ({0})") : LOCTEXT("ReadClearLever", "Your hand clears the skies here ({0})"),
@@ -828,7 +822,7 @@ FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCrea
 	}
 	case EEvoFieldMap::NoiseAmbient:
 		Parts.Add(FText::Format(LOCTEXT("ReadAmbient", "Ambient noise {0} (waves, rain, thunder)"), Number(W.NoiseAmbient[Cell], 2)));
-		if (GetZoneNoise(Cell) > 0.f) { Parts.Add(FText::Format(LOCTEXT("ReadNoiseLever", "A rumble of yours adds {0} while it lasts"), Number(GetZoneNoise(Cell), 2))); }
+		if (ZoneLayers.GetNoise(Cell) > 0.f) { Parts.Add(FText::Format(LOCTEXT("ReadNoiseLever", "A rumble of yours adds {0} while it lasts"), Number(ZoneLayers.GetNoise(Cell), 2))); }
 		break;
 	case EEvoFieldMap::Scent:
 		if (W.Scent.IsValidIndex(Channel) && S.Scent.Channels.IsValidIndex(Channel))
@@ -852,9 +846,9 @@ FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCrea
 		Parts.Add(FText::Format(LOCTEXT("ReadGroundEffects", "Walk {0}, effort {1}, digging {2}, trails {3}"),
 			Times(GetWalkSpeed(Cell)), Times(GetWalkBurn(Cell)), Times(GetDigEase(Cell)), Times(W.TrackInverse.IsValidIndex(Cell) ? 1.f / FMath::Max(0.05f, W.TrackInverse[Cell]) : 1.f)));
 		TArray<FText> Painted;
-		for (int32 K = 0; K < FMath::Min(GroundPaint.Num(), S.Substrate.Kinds.Num()); ++K)
+		for (int32 K = 0; K < FMath::Min(CellLevers.GetGroundLayers().Num(), S.Substrate.Kinds.Num()); ++K)
 		{
-			if (GetGroundPaint(K, Cell) >= 0.05f) { Painted.Add(FText::Format(LOCTEXT("ReadGroundShare", "{0} {1}"), S.Substrate.Kinds[K].DisplayName, FText::AsPercent(GetGroundPaint(K, Cell)))); }
+			if (CellLevers.GetGround(K, Cell) >= 0.05f) { Painted.Add(FText::Format(LOCTEXT("ReadGroundShare", "{0} {1}"), S.Substrate.Kinds[K].DisplayName, FText::AsPercent(CellLevers.GetGround(K, Cell)))); }
 		}
 		if (!Painted.IsEmpty()) { Parts.Add(FText::Format(LOCTEXT("ReadGroundLever", "Painted by your hand: {0}"), FText::Join(FText::FromString(TEXT(" · ")), Painted))); }
 		break;
@@ -865,12 +859,12 @@ FText UEvoSimulation::DescribeFieldMap(int32 MapCode, int32 Cell, const FEvoCrea
 		float Heat = 0.f;
 		for (int32 L = 0; L < EvoLayerCount; ++L) { Heat += W.HeatEmitted[L][Cell]; }
 		Parts.Add(FText::Format(LOCTEXT("ReadHeat", "Felt {0} °C (air {1} °C) · body heat {2} · {3}"), Number(W.FeltTemperature[Cell], 1), Number(Temperature[Cell], 1), Number(Heat, 1), Age(EEvoWorldField::Heat)));
-		if (GetZoneHeat(Cell) != 0.f)
+		if (ZoneLayers.GetHeat(Cell) != 0.f)
 		{
 			FNumberFormattingOptions Signed;
 			Signed.AlwaysSign = true;
 			Signed.MaximumFractionalDigits = 1;
-			Parts.Add(FText::Format(LOCTEXT("ReadHeatLever", "A source of yours adds {0} °C felt while it lasts"), FText::AsNumber(GetZoneHeat(Cell), &Signed)));
+			Parts.Add(FText::Format(LOCTEXT("ReadHeatLever", "A source of yours adds {0} °C felt while it lasts"), FText::AsNumber(ZoneLayers.GetHeat(Cell), &Signed)));
 		}
 		// The followed animal here: its own response, as the metabolism would apply it in this cell.
 		if (Subject && Subject->bAlive)

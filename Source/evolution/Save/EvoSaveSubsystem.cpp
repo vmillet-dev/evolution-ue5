@@ -117,7 +117,7 @@ bool UEvoSaveSubsystem::SaveModel(const UObject* WorldContextObject, const FStri
 	Saved->SavedAt = FDateTime::Now();
 	Saved->Seed = Simulation->GetSeed();
 	for (const float Altitude : Saved->Planet.Altitude) { Saved->LandCells += Altitude >= 0.f; }
-	Saved->Lands = Simulation->GetLandCount();
+	Saved->Lands = Simulation->GetLands().Num();
 	if (OutSlot) { *OutSlot = Slot; }
 	// Written apart, then named: a full disk leaves no model cut in the middle.
 	TArray<uint8> Bytes;

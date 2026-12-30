@@ -77,9 +77,9 @@ bool UEvoTimePanelWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip,
 		int32 Generation = 0;
 		for (const FEvoSpecies& S : Simulation->GetAllSpecies()) { Generation = FMath::Max(Generation, S.MaxGeneration); }
 		// While time is stopped, the season is told here.
-		OutTip.Title = GetClock()->IsPaused() && GetEvoController() ? DescribeNow() : Simulation->GetSeasonTilt() > 0.f ? LOCTEXT("SeasonTip", "The season here") : LOCTEXT("NoSeasonTip", "A planet without seasons");
+		OutTip.Title = GetClock()->IsPaused() && GetEvoController() ? DescribeNow() : Simulation->GetCalendar().GetTilt() > 0.f ? LOCTEXT("SeasonTip", "The season here") : LOCTEXT("NoSeasonTip", "A planet without seasons");
 		OutTip.Body = FText::Format(LOCTEXT("SeasonTipBody", "Life began {0} ago and has reached generation {1}. A day lasts {2}, a year {3}."), UEvoJournalSubsystem::FormatDuration(Simulation->GetSimTime()), Generation,
-			UEvoJournalSubsystem::FormatDuration(Simulation->GetDaySeconds()), UEvoJournalSubsystem::FormatDuration(Simulation->GetYearSeconds()));
+			UEvoJournalSubsystem::FormatDuration(Simulation->GetCalendar().GetDaySeconds()), UEvoJournalSubsystem::FormatDuration(Simulation->GetCalendar().GetYearSeconds()));
 		return true;
 	}
 	struct FSpeed { const UButton* Button; FText Title; FText Key; };

@@ -7,6 +7,10 @@
 #include "Core/EvoTypes.h"
 #include "Simulation/EvoSimulationDiagnostics.h"
 #include "Simulation/EvoSimulationCVars.h"
+#include "Simulation/EvoCalendar.h"
+#include "Simulation/EvoCellLevers.h"
+#include "Simulation/EvoRegions.h"
+#include "Simulation/EvoZoneLayers.h"
 #include "Simulation/EvoDecision.h"
 #include "Simulation/EvoChronicleTypes.h"
 #include "Simulation/EvoCreatureTypes.h"
@@ -265,11 +269,8 @@ public:
 	const TArray<float>& GetTransientTemperatures() const { return TransientTemperature; }
 	/** Simulated time of the last seed carried into each cell by an animal (very negative: never). Observation only. */
 	const TArray<float>& GetSeedingTimes() const { return SeedingTime; }
-	/** Land mass of a cell (connected land cells), INDEX_NONE at sea. */
-	int32 GetLandId(int32 Cell) const { return LandId.IsValidIndex(Cell) ? LandId[Cell] : INDEX_NONE; }
-	/** Cells of the connected land a cell belongs to (0 at sea). */
-	int32 GetLandSize(int32 Cell) const { const int32 Land = GetLandId(Cell); return LandCells.IsValidIndex(Land) ? LandCells[Land] : 0; }
-	int32 GetLandCount() const { return LandCells.Num(); }
+	/** Lands of the planet: what an animal can walk across without swimming, ridges included. */
+	const FEvoRegions& GetLands() const { return Lands; }
 	/** Tree cover (0..1) per cell. */
 	const TArray<float>& GetTreeCover() const { return TreeCover; }
 	/** Ahead: seconds after the last step, for a sky that moves between two of them. The rules read the angle of the last step. */
@@ -290,9 +291,6 @@ public:
 	float GetSunDeclination() const { return WorldFields.Declination; }
 	/** Season of a cell, -1 (deep winter) to 1 (high summer): sine of its latitude about the sun's axis x the swing of the step. */
 	float GetSeason(int32 Cell) const { return WorldFields.SeasonLatitude.IsValidIndex(Cell) ? WorldFields.SeasonLatitude[Cell] * WorldFields.SeasonSwing : 0.f; }
-	/** Growth of the plants at a moment of the year (0..1, from the first day of spring in the north) for a tilt of the seasons, at a distance
-	 *  from their equator (sine of the latitude). The rule of UpdatePlants, for a sky that is only being prepared. */
-	float GetSeasonGrowth(float Side, float YearPhase, float Tilt) const;
 	/** Effects of the ground of a cell, mixed by the shares of its substrates: 1 on firm soil. */
 	float GetWalkSpeed(int32 Cell) const { return WorldFields.WalkSpeed.IsValidIndex(Cell) ? WorldFields.WalkSpeed[Cell] : 1.f; }
 	float GetWalkBurn(int32 Cell) const { return WorldFields.WalkBurn.IsValidIndex(Cell) ? WorldFields.WalkBurn[Cell] : 1.f; }
@@ -524,8 +522,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Planet")
 	float GetMetersPerAltitude() const;
 
-	/** Connected lands of a relief. */
-	int32 CountLands(const TArray<float>& Altitudes) const;
+	/** Lands another relief would have. */
+	FEvoRegions FindLands(const TArray<float>& Altitudes) const;
 	/** Shores, ridges and passages a change of altitudes would move. */
 	void DescribeRelief(TConstArrayView<int32> Cells, TConstArrayView<float> NewAltitudes, FEvoStakes& Stakes) const;
 	/** Who lives in the cells of the stakes. */
@@ -553,17 +551,10 @@ public:
 	bool HasConsumer(int32 FoodIndex) const;
 
 	// --- Levers of the world (EvoSimulationLevers.cpp): the player changes the milieu, never a lineage ---
-	/** Sky and calendar in force: the player's levers, or the config's values. */
-	float GetSeasonTilt() const;
-	float GetDaySeconds() const;
-	float GetYearSeconds() const;
-	/** Share of the year at a step (0..1), with the length and the shift the levers set. */
-	float GetYearPhase(int64 Step) const;
-	/** Year the planet is in (1: the first), without a jump when the levers change its length. */
-	int32 GetYear() const { return GetYearAt(StepCount); }
-	int32 GetYearAt(int64 Step) const { return 1 + FMath::Max(0, FMath::FloorToInt32(GetYears(Step))); }
-	/** Step nearest to a time of the simulation, in seconds. */
-	int64 GetStepAt(float Time) const;
+	/** Days, years and seasons of the planet, at any step. */
+	const FEvoCalendar& GetCalendar() const { return Calendar; }
+	/** Year the planet is in (1: the first). */
+	int32 GetYear() const { return Calendar.GetYear(StepCount); }
 	/** Month of its year where a place stands: 0 early spring, 1 mid spring... 11 late winter (INDEX_NONE: no season there). */
 	int32 GetSeason(int32 Cell, float YearPhase) const;
 	/** Season of a place in words ("late summer"), its longest day in the heart of the summer. Empty without tilt, and close to the
@@ -571,14 +562,10 @@ public:
 	FText DescribeSeason(int32 Cell) const { return DescribeSeason(Cell, WorldFields.YearPhase); }
 	/** The same at another moment of the year (GetYearPhase). */
 	FText DescribeSeason(int32 Cell, float YearPhase) const;
-	const FEvoSkyLevers& GetSkyLevers() const { return SkyLevers; }
-	/** Sets the sky and the calendar (a value at 0 or below: the config's). The sun and the year stay where they are (the shifts
-	 *  absorb the change of length); sun, light and wind are computed again at their own step. */
+	/** Sets the sky and the calendar (FEvoCalendar::SetLevers); sun, light and wind are computed again at their own step. */
 	void SetSky(float SeasonTilt, float DaySeconds, float YearSeconds);
-	/** Lasting wind factor (1: as the belts blow), weather tendency (-1 clear skies to +1 wet) and painted share of a ground kind. */
-	float GetWindSetting(int32 Cell) const { return WindSetting.IsValidIndex(Cell) ? WindSetting[Cell] : 1.f; }
-	float GetWeatherSetting(int32 Cell) const { return WeatherSetting.IsValidIndex(Cell) ? WeatherSetting[Cell] : 0.f; }
-	float GetGroundPaint(int32 Kind, int32 Cell) const { return GroundPaint.IsValidIndex(Kind) && GroundPaint[Kind].IsValidIndex(Cell) ? GroundPaint[Kind][Cell] : 0.f; }
+	/** Wind, weather and ground the player has set, cell by cell. */
+	const FEvoCellLevers& GetCellLevers() const { return CellLevers; }
 	/** Moves the lasting wind factor or weather tendency of the cells towards a target: Share of the gap per pass, times the weight.
 	 *  The field follows at once, at its own step (even paused). */
 	void SetWindTowards(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Target, float Share);
@@ -587,12 +574,6 @@ public:
 	 *  Amount, the other painted kinds give way. The substrate and its effects follow at once. */
 	void PaintGround(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, int32 Kind, float Amount, float Share);
 	int32 FindSubstrateKind(FName Id) const;
-	/** Emissions of the experiment zones in a cell (rebuilt with the zones): ambient noise and degrees added to the felt temperature. */
-	float GetZoneNoise(int32 Cell) const { return ZoneNoise.IsValidIndex(Cell) ? ZoneNoise[Cell] : 0.f; }
-	float GetZoneHeat(int32 Cell) const { return ZoneHeat.IsValidIndex(Cell) ? ZoneHeat[Cell] : 0.f; }
-	/** Per cell levers by Id ("Wind", "Weather", "Ground.<kind>"), only those touched (saves and models of planets). */
-	void CaptureCellLevers(TArray<FEvoModelLayer>& Out) const;
-	void RestoreCellLevers(const TArray<FEvoModelLayer>& In);
 
 	void AddTemperatureOffset(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float DeltaCelsius, bool bTransient);
 	void AddHumidityOffset(TConstArrayView<int32> Cells, TConstArrayView<float> Weights, float Delta);
@@ -633,8 +614,8 @@ public:
 
 	/** Zone a cell belongs to (the most recent one), nullptr outside every zone. */
 	const FEvoExperimentZone* FindZoneAt(int32 Cell) const;
-	/** Combined local values after falloff and overlap. */
-	FEvoExperimentZone GetLocalEffects(int32 Cell) const;
+	/** Effects of every zone, cell by cell, after falloff and overlap. */
+	const FEvoZoneLayers& GetZoneLayers() const { return ZoneLayers; }
 	int32 GetExperimentVersion() const { return ExperimentVersion; }
 
 	/** Reproduction energy threshold multiplier from the blessings on its lineage (1 without any). */
@@ -762,6 +743,8 @@ private:
 	friend class FEvoSimulationLab;
 
 	void LoadConfigs(UEvoLevelDefinition* InLevel);
+	/** Kinds of ground the planet can have. */
+	TConstArrayView<FEvoSubstrateKind> GetGroundKinds() const;
 	void InitializeLayers(int32 Subdivisions);
 	void MarkTerrainDirty(TConstArrayView<int32> Cells);
 	void RefreshTerrain(TConstArrayView<int32> Cells);
@@ -801,9 +784,6 @@ private:
 	void ComputeAmbientNoise();
 	/** A call or a cry: noise in its cell and layer for the next step. */
 	void DepositCall(const FEvoCreature& C, EEvoCreatureAction Action);
-	double GetFieldTime(int64 Step) const;
-	/** Years gone at a step, with the length and the shift the levers set. */
-	double GetYears(int64 Step) const;
 	FEvoWorldFields WorldFields;
 	bool bAmbientDirty = false;
 
@@ -970,7 +950,7 @@ private:
 	void Infect(FEvoCreature& C, bool bContact);
 	bool IsNight(int32 Cell) const;
 	/** Success of hunts in a cell: experiment zones and planted cover. */
-	float HuntingAt(int32 Cell) const { return ZoneHunting[Cell] * (FeatureHunting.IsValidIndex(Cell) ? FeatureHunting[Cell] : 1.f); }
+	float HuntingAt(int32 Cell) const { return ZoneLayers.Hunting[Cell] * (FeatureHunting.IsValidIndex(Cell) ? FeatureHunting[Cell] : 1.f); }
 	void AdjustLayer(const FEvoCreature& C, int32 Delta);
 	void SetCreatureLayer(FEvoCreature& Creature, uint8 Layer);
 	/** Starts a move: to a neighbour in the same layer, or up / down in the same cell. */
@@ -1053,7 +1033,20 @@ private:
 
 	// Statistics (EvoSimulationStats.cpp)
 	void UpdateStatistics(bool bRecordHistory);
+	// Species that part in two (EvoSimulationSpeciation.cpp)
 	void UpdateSpeciation();
+	/** Living members of each species. */
+	TArray<TArray<int32>> GatherSpecies();
+	/** Looks for two groups in a species, and makes them two species if they differ and no longer exchange genes. */
+	bool PartSpecies(int32 SpeciesId, const TArray<int32>& Members, const FEvoRegions& Walk);
+	/** The region that a part of the species cannot leave on foot (INDEX_NONE: they can all meet). */
+	int32 FindRegionApart(const TArray<int32>& Members, int32 Fewest, const FEvoRegions& Walk) const;
+	void AddToProfile(const FEvoCreature& C, float Weight, struct FEvoGroupProfile& Profile) const;
+	void ObserveGap(const struct FEvoGroupGap& Gap);
+	bool StillExchangeGenes(const TArray<int32>& Members, const struct FEvoPartition& Groups, const FEvoGroupGap& Gap);
+	/** A living hybrid, or two of them that could mate within reach of each other. */
+	bool HasBridge(const TArray<int32>& Members, const FEvoPartition& Groups, const TMap<int32, uint8>& Sides);
+	void FoundDaughterSpecies(int32 SpeciesId, const TArray<int32>& Members, const FEvoPartition& Groups, const FEvoGroupProfile (&Profiles)[2], const FEvoGroupGap& Gap, EEvoSplitKind Kind);
 	FText GenerateSpeciesName(int32 ArchetypeIndex);
 
 public:
@@ -1197,16 +1190,9 @@ private:
 	TArray<float> HumidityOffset;
 	/** Lasting humidity set by the player (empty until then). */
 	TArray<float> HumiditySetting;
-	/** Levers of the world: sky and calendar, lasting wind factor, weather tendency and painted ground per cell (empty
-	 *  until touched; GroundPaint: one layer per substrate kind). Saved (version 18), part of the models of planets. */
-	FEvoSkyLevers SkyLevers;
-	TArray<float> WindSetting;
-	TArray<float> WeatherSetting;
-	TArray<TArray<float>> GroundPaint;
-	/** Emissions of the experiment zones (rebuilt with them): ambient noise and felt degrees per cell, scent laid per second. */
-	TArray<float> ZoneNoise, ZoneHeat;
-	struct FZoneScent { int32 Cell = INDEX_NONE; int32 Channel = INDEX_NONE; float Rate = 0.f; };
-	TArray<FZoneScent> ZoneScents;
+	/** Levers of the player: the sky, then what is set cell by cell. Saved, and part of the models of planets. */
+	FEvoCalendar Calendar;
+	FEvoCellLevers CellLevers;
 	TArray<FEvoPlanting> Plantings;
 	TArray<float> FeatureHunting, FeatureDisease, FeatureStress, FeatureGrass;
 	mutable TBitArray<> Consumers;
@@ -1223,22 +1209,18 @@ private:
 	TArray<float> MutationBoost;
 	/** Observation for the visuals (seedlings): never read by the simulation, not saved. */
 	TArray<float> SeedingTime;
-	/** Experiments in progress and their per-cell effects (rebuilt when zones start or end). */
+	/** Experiments in progress, and what they do to each cell. */
 	TArray<FEvoExperimentZone> Zones;
+	FEvoZoneLayers ZoneLayers;
 	TArray<FEvoBlessing> Blessings;
 	int32 NextZoneId = 0;
 	int32 BlessingsGranted = 0;
 	int32 ExperimentVersion = 0;
 	TArray<FEvoColony> Colonies;
-	TArray<float> ZoneCompetition;
-	TArray<float> ZoneTemperature, ZoneHumidity, ZoneFood, ZoneHunting;
-	TArray<uint8> ZoneDark;
-	TArray<int32> ZoneOfCell;
 	void RebuildZoneLayers();
 	void UpdateExperiments(float Dt);
 	/** Land mass of each land cell (INDEX_NONE at sea), relabelled after the terrain changes. Counting only. */
-	TArray<int32> LandId;
-	TArray<int32> LandCells;
+	FEvoRegions Lands;
 	bool bLandsDirty = true;
 	void RefreshLands();
 	TArray<float> TreeCover;

@@ -89,7 +89,7 @@ void UEvoYearCardWidget::NativeConstruct()
 float UEvoYearCardWidget::GetGrowth(const UEvoSimulation& Simulation, int32 Month, float Side, float Tilt)
 {
 	// The year begins in spring: its lowest point is three quarters later.
-	return Simulation.GetSeasonGrowth(Side, 0.75f + (Month + 0.5f) / 12.f, Tilt);
+	return Simulation.GetCalendar().GetGrowth(Side, 0.75f + (Month + 0.5f) / 12.f, Tilt);
 }
 
 void UEvoYearCardWidget::Refresh()
@@ -110,7 +110,7 @@ void UEvoYearCardWidget::Refresh()
 		++Count[Side >= YearBands[0].From ? 0 : Side >= YearBands[1].From ? 1 : 2];
 	}
 	// Colours over the widest swing the tool can give, so that two tilts can be compared.
-	const float Swing = FMath::Max(0.05f, Simulation->GetSeasonGrowth(1.f, 0.25f, Sky->MaxTilt) - 1.f);
+	const float Swing = FMath::Max(0.05f, Simulation->GetCalendar().GetGrowth(1.f, 0.25f, Sky->MaxTilt) - 1.f);
 	const TArray<FLinearColor>& Colours = UEvoUIStyle::Get().GrowthScale;
 	for (int32 I = 0; I < Bands; ++I)
 	{
@@ -118,7 +118,7 @@ void UEvoYearCardWidget::Refresh()
 		float Low = 1.f, High = 1.f;
 		for (int32 Month = 0; Month < 12; ++Month)
 		{
-			const float Present = GetGrowth(*Simulation, Month, YearBands[I].Side, Simulation->GetSeasonTilt()), Ahead = GetGrowth(*Simulation, Month, YearBands[I].Side, Tilt);
+			const float Present = GetGrowth(*Simulation, Month, YearBands[I].Side, Simulation->GetCalendar().GetTilt()), Ahead = GetGrowth(*Simulation, Month, YearBands[I].Side, Tilt);
 			Now.Add(UEvoUIStyle::ReadScale(Colours, 0.5f + 0.5f * (Present - 1.f) / Swing));
 			Next.Add(UEvoUIStyle::ReadScale(Colours, 0.5f + 0.5f * (Ahead - 1.f) / Swing));
 			Low = FMath::Min(Low, Ahead);

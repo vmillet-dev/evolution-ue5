@@ -141,29 +141,6 @@ int32 UEvoSimulation::ResolveFlooded(TConstArrayView<int32> Cells)
 	return Victims;
 }
 
-int32 UEvoSimulation::CountLands(const TArray<float>& Altitudes) const
-{
-	// A land is what an animal can walk across without swimming: the same rule as RefreshLands.
-	TBitArray<> Seen(false, Altitudes.Num());
-	TArray<int32> Stack;
-	int32 Lands = 0;
-	for (int32 Start = 0; Start < Altitudes.Num(); ++Start)
-	{
-		if (Seen[Start] || Altitudes[Start] < 0.f) { continue; }
-		++Lands;
-		Seen[Start] = true;
-		Stack.Add(Start);
-		while (!Stack.IsEmpty())
-		{
-			for (const int32 Neighbor : Grid->GetNeighbors(Stack.Pop(EAllowShrinking::No)))
-			{
-				if (!Seen[Neighbor] && Altitudes[Neighbor] >= 0.f) { Seen[Neighbor] = true; Stack.Add(Neighbor); }
-			}
-		}
-	}
-	return Lands;
-}
-
 void UEvoSimulation::DescribeRelief(TConstArrayView<int32> Cells, TConstArrayView<float> NewAltitudes, FEvoStakes& Stakes) const
 {
 	TArray<float> After = Altitude;
@@ -190,8 +167,8 @@ void UEvoSimulation::DescribeRelief(TConstArrayView<int32> Cells, TConstArrayVie
 		Stakes.CentreBefore = Altitude[Cells[0]];
 		Stakes.CentreAfter = NewAltitudes[0];
 	}
-	Stakes.LandsBefore = CountLands(Altitude);
-	Stakes.LandsAfter = bShoreMoves ? CountLands(After) : Stakes.LandsBefore;
+	Stakes.LandsBefore = FindLands(Altitude).Num();
+	Stakes.LandsAfter = bShoreMoves ? FindLands(After).Num() : Stakes.LandsBefore;
 }
 
 void UEvoSimulation::DescribeResidents(FEvoStakes& Stakes) const

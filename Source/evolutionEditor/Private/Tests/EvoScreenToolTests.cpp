@@ -60,7 +60,7 @@ BEGIN_DEFINE_SPEC(FEvoScreenToolSpec, "Evolution.Interface.Outils", EvoScreen::F
 		{
 			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
 			int32 Cell = 0;
-			while (Cell < Sim.GetNumCells() && !(Sim.GetAltitudes()[Cell] > 0.05f && Sim.GetAltitudes()[Cell] < 0.3f && FMath::Abs(Sim.GetGrid().GetLatitude(Cell)) < 30.f && Sim.GetLandSize(Cell) > 200)) { ++Cell; }
+			while (Cell < Sim.GetNumCells() && !(Sim.GetAltitudes()[Cell] > 0.05f && Sim.GetAltitudes()[Cell] < 0.3f && FMath::Abs(Sim.GetGrid().GetLatitude(Cell)) < 30.f && Sim.GetLands().GetSizeAround(Cell) > 200)) { ++Cell; }
 			int32 Far = Cell;
 			for (int32 Step = 0; Step < 4; ++Step)
 			{
@@ -275,7 +275,7 @@ void FEvoScreenToolSpec::Define()
 		FEvoScreen& S = *Screen;
 		if (!TakeTool(TEXT("DA_Tool_Sky")) || !S.ExpectShown(TEXT("WBP_YearCard")) || !S.ExpectShown(TEXT("WBP_WorldLayer/AxisHandle"))) { return; }
 		S.Wait(0.5);
-		const float Now = S.InGame([]() { return FEvoScreen::GetSimulation()->GetSeasonTilt(); });
+		const float Now = S.InGame([]() { return FEvoScreen::GetSimulation()->GetCalendar().GetTilt(); });
 		for (const float Wanted : { 0.f, 33.f, 60.f })
 		{
 			const FVector2D Target = S.InGame([Wanted]()
@@ -299,7 +299,7 @@ void FEvoScreenToolSpec::Define()
 			}, 3.);
 			S.Wait(0.3);
 		}
-		TestEqual(TEXT("Axe de la planète tant que rien n'est appliqué"), S.InGame([]() { return FEvoScreen::GetSimulation()->GetSeasonTilt(); }), Now);
+		TestEqual(TEXT("Axe de la planète tant que rien n'est appliqué"), S.InGame([]() { return FEvoScreen::GetSimulation()->GetCalendar().GetTilt(); }), Now);
 	});
 
 	It(TEXT("Une zone d'expérience pose ses questions, chaque réponse règle ses conditions, et c'est la dernière qui se lance"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

@@ -30,7 +30,7 @@ float UEvoSimulation::GetTargetTemperature(int32 Cell) const
 		return 0.f;
 	}
 	const float GlobalOffset = PlanetParams.GlobalTemperatureOffset + GlobalTemperatureDrift;
-	return BaseTemperature[Cell] + GlobalOffset + TemperatureOffset[Cell] + TransientTemperature[Cell] + ZoneTemperature[Cell];
+	return BaseTemperature[Cell] + GlobalOffset + TemperatureOffset[Cell] + TransientTemperature[Cell] + ZoneLayers.Temperature[Cell];
 }
 
 FEvoCellInfo UEvoSimulation::GetCellInfo(int32 Cell) const
