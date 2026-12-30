@@ -94,7 +94,10 @@ void UEvoCollectionViewWidget::NativeTick(const FGeometry& Geometry, float InDel
 	// The same first case at the top left, whatever the width.
 	if (Fits != Columns) { Turned = Turned * Columns / Fits; Columns = Fits; }
 	PlaceCases();
-	if (Before != Columns) { RefreshNow(); }
+	if (Before == Columns) { return; }
+	RefreshNow();
+	// Cases that were hidden are drawn in this very frame: their words need a size first.
+	ForceLayoutPrepass();
 }
 
 void UEvoCollectionViewWidget::PlaceCases()

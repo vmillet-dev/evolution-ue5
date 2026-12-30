@@ -91,7 +91,7 @@ namespace EvoChronicleTell
 	/** In the order of time. */
 	TArray<FEvoStoryMoment> GetMoments(const UObject* WorldContext, const UEvoSimulation& Simulation, EEvoStoryFilter Filter);
 	/** What a moment tells. Id: a moment, or any event the history still holds, however small. False: nobody remembers it. */
-	bool Read(const UObject* WorldContext, const UEvoSimulation& Simulation, int32 Id, FEvoStory& Out);
+	EVOLUTION_API bool Read(const UObject* WorldContext, const UEvoSimulation& Simulation, int32 Id, FEvoStory& Out);
 	/** The moment that stands for an event: itself, or the birth or the end it speaks of. */
 	int32 FindMoment(const UEvoSimulation& Simulation, int32 EventId);
 

@@ -24,6 +24,9 @@ class EVOLUTION_API UEvoMiniPlanetWidget : public UEvoUserWidget
 	GENERATED_BODY()
 
 public:
+	/** It takes the clicks itself, on its globe: visible to the mouse, unlike the panels that only hold buttons. */
+	UEvoMiniPlanetWidget(const FObjectInitializer& Initializer) : Super(Initializer) { SetVisibilityInternal(ESlateVisibility::Visible); }
+
 	/** Where a direction from the centre of the planet stands on the widget (its own pixels), and whether it is on the side shown. */
 	FVector2D Project(const FVector3f& Direction, bool& bOutInFront) const;
 	/** Direction under a point of the widget; false outside the globe. */

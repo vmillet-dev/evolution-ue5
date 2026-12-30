@@ -239,7 +239,8 @@ bool UEvoHUDWidget::IsSilent() const { return bObserving || (IsPageOpen() && Pag
 void UEvoHUDWidget::ApplyEdges()
 {
 	const bool bPage = IsPageOpen();
-	for (UWidget* Piece : TArray<UWidget*>{ ObjectivePanel, TopRight, Line, MiniPlanet }) { ShowAs(Piece, !bObserving && !bPage); }
+	for (UWidget* Piece : TArray<UWidget*>{ ObjectivePanel, TopRight, Line }) { ShowAs(Piece, !bObserving && !bPage); }
+	ShowAs(MiniPlanet, !bObserving && !bPage, ESlateVisibility::Visible);
 	ShowAs(TimePanel, !bObserving && !bPage);
 	Refresh();
 }

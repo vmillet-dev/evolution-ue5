@@ -2,6 +2,7 @@
 
 #include "Game/EvoGameInstance.h"
 #include "Core/EvoOptions.h"
+#include "Core/EvoProfile.h"
 #include "Core/EvoSettings.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoSaveGame.h"
@@ -215,7 +216,8 @@ void UEvoGameInstance::QuitGame()
 
 void UEvoGameInstance::SetLanguage(const FString& Culture)
 {
-	UKismetInternationalizationLibrary::SetCurrentCulture(Culture, true);
+	// Written down for the player only: a test changes the language of its own game.
+	UKismetInternationalizationLibrary::SetCurrentCulture(Culture, FEvoProfile::IsPlayer());
 }
 
 FString UEvoGameInstance::GetLanguage() const

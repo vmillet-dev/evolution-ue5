@@ -71,7 +71,7 @@ namespace EvoGameTell
 	/** Four short lines. */
 	TArray<FText> Numbers(const UObject* WorldContext, const UEvoSimulation& Simulation, const FEvoGameLine& Game);
 	/** What a challenge asks and what it takes away, three lines at most, from the numbers of its asset. */
-	TArray<FEvoFact> Facts(const UEvoLevelDefinition& Level);
+	EVOLUTION_API TArray<FEvoFact> Facts(const UEvoLevelDefinition& Level);
 	/** All of it: goals, limits, tools and their costs. */
 	FText Rules(const UEvoLevelDefinition& Level);
 	/** The best that was done: "won in 24 min", "39 alive". */

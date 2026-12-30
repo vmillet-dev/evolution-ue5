@@ -29,6 +29,9 @@ class EVOLUTION_API UEvoAimWidget : public UWidget
 	GENERATED_BODY()
 
 public:
+	/** Drawn over what the player clicks: the mouse goes through it. */
+	UEvoAimWidget() { SetVisibilityInternal(ESlateVisibility::HitTestInvisible); }
+
 	void SetLines(TArray<FEvoAimLine>&& InLines);
 	const TArray<FEvoAimLine>& GetLines() const { return Lines; }
 

@@ -1,4 +1,4 @@
-// Evolution — editor module: models of the flora, pieces of the creatures made in Blender, pictograms, validation of the charters.
+// Evolution — editor module: models of the flora, pieces of the creatures made in Blender, pictograms, validation of the charters, tests of the screens.
 
 using System.IO;
 using UnrealBuildTool;
@@ -24,6 +24,13 @@ public class evolutionEditor : ModuleRules
 			"DynamicMesh",
 			// Manifest and gait curves of the creature art exported from Blender.
 			"Json",
+			// The game played by a test in the editor: its widgets, its mouse and its keys (Tests/EvoScreen.h).
+			"ApplicationCore",
+			"AutomationDriver",
+			"InputCore",
+			"Slate",
+			"SlateCore",
+			"UMG",
 			"evolution"
 		});
 

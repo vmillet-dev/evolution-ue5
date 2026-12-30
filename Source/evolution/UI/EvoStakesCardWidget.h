@@ -21,6 +21,8 @@ class EVOLUTION_API UEvoStakesCardWidget : public UEvoUserWidget
 public:
 	/** Warning: said last, in ember ("click again to confirm"). Shown at a glance while the player aims: three species at most. */
 	void Tell(const FEvoStakes& Stakes, const FText& Warning);
+	/** Not even while it moves beside the zone: the click is for the planet. */
+	virtual bool CoversPoint(const FVector2D& ScreenPoint) const override { return false; }
 
 protected:
 	virtual void NativeOnInitialized() override;
