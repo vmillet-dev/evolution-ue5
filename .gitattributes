@@ -21,3 +21,6 @@
 
 # Test fixtures (save games)
 *.sav binary
+
+# A planet kept by the delivered game (tests)
+*.evo binary

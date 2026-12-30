@@ -20,7 +20,7 @@ Les autres ne font que lire ou montrer.
 |---|---|
 | `evo.NewGame <graine> [free]` | Partir sur une nouvelle planète du bac à sable. `free` : tous les gènes possibles dès le premier jour, sans arbre de recherche. |
 | `evo.Skip [minutes]` | Jouer d’un coup ces minutes simulées. Le jeu attend pendant ce temps. |
-| `evo.State` | La planète, son pas, ses animaux et l’empreinte de son état. À graine et gestes égaux, l’empreinte est la même. |
+| `evo.State` | La planète, son pas, ses animaux et l’empreinte de son état. À graine et gestes égaux, l’empreinte est la même. Entre l’éditeur et le jeu livré, partir d’une [sauvegarde](ARCHITECTURE.md#planetes) et non d’une graine : le bruit d’Unreal y arrondit autrement le relief. |
 
 ## Comprendre le milieu
 

@@ -127,7 +127,7 @@ utilisée : la planète vit, et ses images changent avec la carte graphique. Gau
 
 | Dossier | Contenu | Test |
 |---|---|---|
-| [Saves](../Tools/Fixtures/Saves) | Une sauvegarde par format, de V2 à V19 | `Evolution.Sauvegardes.AnciennesVersions`, `.Importation` |
+| [Saves](../Tools/Fixtures/Saves) | Une sauvegarde par format, de V2 à V19, et une planète gardée par le jeu livré (`EvoV20_Jeu.evo`) | `Evolution.Sauvegardes.AnciennesVersions`, `.Importation`, `.JeuLivre` |
 | [Witness](../Tools/Fixtures/Witness/LISEZMOI.md) | Parties et corps de référence, chiffre par chiffre | `Evolution.Regression` |
 
 Les parties témoins sont **rejouées** depuis leur graine : aucun fichier n’y est relu. La **reprise** d’un fichier est vérifiée ailleurs, par

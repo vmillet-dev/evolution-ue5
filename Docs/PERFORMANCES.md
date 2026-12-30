@@ -53,7 +53,14 @@ Avant le travail de décembre (`ae9083f`), le sol tournait à 19 images/s à ×1
 5. Vérifier ensuite que la vie n’a pas changé : `Evolution.Regression` ([témoins](TESTS.md#format)).
 
 Ces mesures passent par l’éditeur, qui ajoute ses contrôles et, de loin en loin, une image de 17 ms : le ramasse-miettes, dont 7 ms de Python absentes
-d’un jeu livré. Comparer deux versions reste juste. Pour un chiffre absolu, mesurer un paquet Development.
+d’un jeu livré. Comparer deux versions reste juste. Pour un chiffre absolu, mesurer un paquet Development, qui contient les tests (Shipping n’en a aucun) :
+
+```powershell
+$espace = Join-Path $env:TEMP "evolution-mesure"; Remove-Item $espace -Recurse -Force -ErrorAction SilentlyContinue
+& "<paquet>\evolution.exe" -windowed -ResX=1600 -ResY=900 -UserDir="$espace" -ExecCmds="Automation SetFilter All;RunTests Evolution.Performances;Quit" -TestExit="Automation Test Queue Empty"
+```
+
+Ne jamais comparer un chiffre du paquet à un chiffre de l’éditeur.
 
 <a id="couts"></a>
 

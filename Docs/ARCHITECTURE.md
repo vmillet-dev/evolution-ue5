@@ -49,7 +49,7 @@ Un état de plus reçoit un propriétaire de cette liste. Une variable statique 
 
 | Besoin | Point d’entrée | Invariant |
 |---|---|---|
-| Avancer la planète | [`UEvoSimulation`](../Source/evolution/Simulation/EvoSimulation.h), `Step`, `UEvoSimulationConfig` | La planète et son vivant, sans monde ni rendu. Conserver le pas fixe, l’ordre des systèmes et le flux `FRandomStream`. Une cadence plus lente s’exprime en nombre de pas. |
+| Avancer la planète | [`UEvoSimulation`](../Source/evolution/Simulation/EvoSimulation.h), `Step`, `UEvoSimulationConfig` | La planète et son vivant, sans monde ni rendu. Conserver le pas fixe, l’ordre des systèmes et le flux `FRandomStream`. Une cadence plus lente s’exprime en nombre de pas. Le module calcule en flottants exacts (`FPSemantics`) : le même monde donne la même suite dans l’éditeur et dans le jeu livré. |
 | Faire passer le temps | [`UEvoSimulationSubsystem`](../Source/evolution/Simulation/EvoSimulationSubsystem.h), `SetTimeSpeed`, `Tick` | Le service possède la simulation jouée, règle la vitesse et le budget par image. Il ne change jamais un résultat. |
 | Simuler à part | `NewObject<UEvoSimulation>` dans le paquet temporaire | Aperçus, visages des planètes, expériences. Hors d’un monde, aucun service ne les écoute ni ne les sauvegarde. |
 | Expérimenter | [`FEvoSimulationLab`](../Source/evolution/Simulation/EvoSimulationLab.h) | Actes que le jeu ne fait jamais, réservés aux essais. Absent de Shipping. |
@@ -107,6 +107,8 @@ Chaque travail a son fichier dans `Creatures`, et se lit seul :
 `FEvoSkeletonLook` décrit les mouvements et `M_CreatureSkin` adoucit les raccords. Créer les instances via `UEvoInstancedMeshComponent::Make`.
 Répartir les envois périodiques au GPU sur plusieurs images et n’envoyer que les changements. Rien de tout cela ne modifie la partie.
 
+<a id="planetes"></a>
+
 ## Parties, planètes et voyages
 
 - `UEvoSaveSubsystem` capture et restaure `FEvoSimulationSnapshot`. La version écrite est `FEvoSimulationSnapshot::CurrentVersion`.
@@ -117,6 +119,9 @@ Répartir les envois périodiques au GPU sur plusieurs images et n’envoyer que
   `EvoFaceMaker` (l’aperçu : caméra, globe, portraits).
 - `Keep` prend une copie sur le fil du jeu. `EvoStore` écrit un fichier distinct par moment, le relit, puis seulement lui donne son nom.
   La liste existe en deux exemplaires. Une panne laisse toujours le dernier moment entier.
+- Une planète gardée par le jeu livré s’ouvre dans l’éditeur et s’y rejoue à l’identique : c’est ainsi que l’on comprend celle d’un joueur
+  (`evo.ImportSave`, ou son dossier). Unreal n’écrit pas les textes de la même façon des deux côtés, donc le jeu signe ce qu’il écrit (`EvoPack`).
+  L’inverse est vrai de la vie, pas des textes : une planète de l’éditeur ouverte dans le jeu livré perd son journal.
 - La liste note la planète jouée tant que sa fin n’est pas gardée. Une fermeture que le disque refuse, ou un arrêt brutal, se sait donc au
   lancement suivant : la planète revient à son dernier moment, et une carte le dit.
 - Une planète garde au plus huit moments, dont trois automatiques qui tournent. Les plus légers partent d’abord, jamais le dernier

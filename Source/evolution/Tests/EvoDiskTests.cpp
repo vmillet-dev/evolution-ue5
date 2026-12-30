@@ -386,6 +386,46 @@ void FEvoDiskSpec::Define()
 	});
 }
 
+/**
+ * The planet of a player, kept by a Development package on 30 December 2026. The engine does not write a text the same way in the editor and in a delivered game (EvoPack): without
+ * the signature of the game, the editor stopped on this file.
+ */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoDeliveredTest, "Evolution.Sauvegardes.JeuLivre", EvoTest::Quick)
+
+bool FEvoDeliveredTest::RunTest(const FString&)
+{
+	const FEvoTestProfile Profile;
+	{
+		const FEvoTestGame Before;
+		const FString Place = Before.Planets().GetRoot() / TEXT("10292c42/000001.evo"), File = FPaths::ProjectDir() / TEXT("Tools/Fixtures/Saves/EvoV20_Jeu.evo");
+		if (!TestTrue(TEXT("Le témoin est posé dans un espace vide"), IFileManager::Get().Copy(*Place, *File) == COPY_OK)) { return false; }
+	}
+	FEvoTestGame Game;
+	const FEvoPlanetEntry* Planet = Game.Planets().Find(0x10292c42);
+	if (!TestNotNull(TEXT("La planète est trouvée dans son dossier"), Planet) || !TestNotNull(TEXT("avec son moment"), Planet->GetNewest())) { return false; }
+	TestTrue(FString::Printf(TEXT("Mot de sa carte : %s"), *Planet->GetNewest()->Word.ToString()), Planet->GetNewest()->Word.ToString().Contains(TEXT("ice")));
+	EEvoReadResult Result = EEvoReadResult::Missing;
+	const UEvoSaveGame* Save = Game.Planets().Open(Planet->Id, Planet->GetNewest()->Number, Result);
+	if (!TestNotNull(TEXT("Son monde s'ouvre"), Save) || !TestTrue(TEXT("et se remet en place"), Game.Saves().Restore(Game.GetWorld(), *Save))) { return false; }
+	TestEqual(TEXT("Pas du monde"), Game.Simulation().GetStepCount(), int64(6000));
+	TestEqual(TEXT("Animaux"), Game.Simulation().GetTotalPopulation(), Planet->GetNewest()->Individuals);
+	int32 Told = 0, Silent = 0;
+	for (const FEvoJournalEntry& Entry : Save->Journal)
+	{
+		++(Entry.Message.IsEmpty() ? Silent : Told);
+	}
+	TestTrue(FString::Printf(TEXT("Lignes du journal avec leur texte : %d, sans : %d"), Told, Silent), Told > 20 && Silent == 0);
+
+	// The card of a planet, as each of the two writes it.
+	for (const bool bNotes : { true, false })
+	{
+		FEvoMomentCard Again;
+		TestTrue(TEXT("La carte se relit"), EvoPack::Unpack(EvoPack::Pack(*Planet->GetNewest(), bNotes), Again));
+		TestEqual(bNotes ? TEXT("Mot écrit par l'éditeur") : TEXT("Mot écrit par le jeu"), Again.Word.ToString(), Planet->GetNewest()->Word.ToString());
+	}
+	return true;
+}
+
 /** Saves of the former versions, in the folder of a player who comes back: copied once as planets, their own file never touched. */
 IMPLEMENT_COMPLEX_AUTOMATION_TEST(FEvoImportTest, "Evolution.Sauvegardes.Importation", EvoTest::Quick)
 

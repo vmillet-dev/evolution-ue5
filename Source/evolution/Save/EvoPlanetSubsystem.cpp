@@ -16,7 +16,6 @@
 #include "Save/EvoSaveGame.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Serialization/MemoryReader.h"
-#include "Serialization/ObjectAndNameAsStringProxyArchive.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -158,22 +157,9 @@ struct UEvoPlanetSubsystem::FReading
 		}
 		Result = EEvoReadResult::Damaged;
 		Share.store(ShareOfFile, std::memory_order_relaxed);
-		// As UGameplayStatics::LoadGameFromMemory, but nothing here may be collected meanwhile, and a file cut short is noticed.
-		FMemoryReader Header = UGameplayStatics::StripSaveGameHeader(World);
-		if (Header.IsError())
-		{
-			return;
-		}
 		FReader Reader(World, Share);
-		Reader.SetUEVer(Header.UEVer());
-		Reader.SetLicenseeUEVer(Header.LicenseeUEVer());
-		Reader.SetEngineVer(Header.EngineVer());
-		Reader.SetCustomVersions(Header.GetCustomVersions());
-		Reader.Seek(Header.Tell());
 		const FGCScopeGuard NothingIsCollected;
-		FObjectAndNameAsStringProxyArchive Archive(Reader, true);
-		Save->Serialize(Archive);
-		if (!Reader.IsError())
+		if (EvoPack::ReadWorld(World, Reader, *Save))
 		{
 			Result = EEvoReadResult::Read;
 		}
@@ -672,7 +658,7 @@ UEvoSaveGame* UEvoPlanetSubsystem::Open(uint32 Planet, int32 Number, EEvoReadRes
 	{
 		return nullptr;
 	}
-	UEvoSaveGame* Save = Cast<UEvoSaveGame>(UGameplayStatics::LoadGameFromMemory(World));
+	UEvoSaveGame* Save = EvoPack::LoadWorld(World);
 	return Saves->Check(Save, Out) ? Save : nullptr;
 }
 
@@ -881,7 +867,7 @@ bool UEvoPlanetSubsystem::Import(const FString& File, const FString& Slot, FStri
 		WriteList();
 		return Refuse(TEXT("already copied"));
 	}
-	const UEvoSaveGame* Save = Cast<UEvoSaveGame>(UGameplayStatics::LoadGameFromMemory(Bytes));
+	const UEvoSaveGame* Save = EvoPack::LoadWorld(Bytes);
 	EEvoReadResult Read = EEvoReadResult::Damaged;
 	if (!Saves->Check(Save, Read))
 	{
