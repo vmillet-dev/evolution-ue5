@@ -115,14 +115,14 @@ void AEvoGameMode::RestartLevel()
 
 void AEvoGameMode::EndPlay(const EEndPlayReason::Type Reason)
 {
-	// The window is closed, or the editor stops the game: what was played since the last keeping is kept, unless it was only a glance at a new planet (less than a minute,
-	// for the player and for the planet: at x100 a lot is lived in that time).
+	// The window is closed, or the editor stops the game: the planet is kept as it is left, even just after another keeping (five seconds at x100 are five of its minutes),
+	// unless it was only a glance at a new planet: less than a minute, for the player and for the planet.
 	UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(this);
 	if (Planets && bAutoSave && !bAbandoned && (Reason == EEndPlayReason::Quit || Reason == EEndPlayReason::EndPlayInEditor))
 	{
 		const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
 		const bool bLived = Planets->GetCurrent() || Planets->GetSinceKept() > 60. || (Simulation && Simulation->GetSimTime() > 60.f);
-		if (bLived && Planets->GetSinceKept() > 5.) { Planets->KeepNow(this, EEvoMomentKind::Left); }
+		if (bLived) { Planets->KeepNow(this, EEvoMomentKind::Left); }
 	}
 	Super::EndPlay(Reason);
 }

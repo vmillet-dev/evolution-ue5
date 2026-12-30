@@ -86,6 +86,7 @@ L’analyse complète d’origine, avec ses extraits de code et ses calculs, se 
 | Une piste de recherche ne retrouvait pas l’outil qu’elle ouvre quand il a des réglages. | Corrigé. `0576394` |
 | La meilleure partie d’une planète disparaissait des résultats après huit parties plus récentes. | Corrigé. `0576394` |
 | La carte des enjeux arrêtait un clic pendant qu’elle se plaçait. | Corrigé. `0bb0512` |
+| Fermer la fenêtre moins de cinq secondes après une sauvegarde automatique perdait ce qui avait été vécu depuis : cinq minutes de planète à ×100. | Corrigé. La planète est gardée telle qu’on la quitte. Test `Evolution.Interface.Parcours` |
 | Une pièce qui apparaissait pendant le dessin de l’interface provoquait une alerte du moteur et un à-coup. | Corrigé pour toutes les pages. `142500b` |
 | Les défis de l’Archipel et du Dernier refuge ne se perdaient plus sans joueur après la correction des naissances. | Nouvelle planète pour chacun, règles du vivant inchangées. `ecf778d` |
 

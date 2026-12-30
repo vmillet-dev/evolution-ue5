@@ -47,6 +47,25 @@ void FEvoScreenPathSpec::Define()
 		if (S.ExpectPlanet()) { ExpectSameTime(Left); }
 	});
 
+	It(TEXT("La fenêtre fermée d'un coup garde la planète telle qu'on la quitte, même juste après une sauvegarde"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		if (!S.OpenPlanet()) { return; }
+		// A moment keeps itself, then the planet lives five minutes in a few seconds, as it does at x100.
+		S.InGame([]()
+		{
+			UEvoPlanetSubsystem& Planets = *UEvoPlanetSubsystem::Get(FEvoScreen::GetWorld());
+			Planets.KeepNow(FEvoScreen::GetWorld(), EEvoMomentKind::Auto);
+			FEvoScreen::GetSimulation()->RunFor(300.f);
+		});
+		const float Left = GetTime();
+		const int32 Animals = FEvoScreen::InGame([]() { return FEvoScreen::GetSimulation()->GetTotalPopulation(); });
+		S.Quit();
+		if (!S.OpenMenu() || !S.Click(TEXT("WBP_MainMenu/ResumeButton")) || !S.ExpectPlanet()) { return; }
+		ExpectSameTime(Left);
+		TestTrue(TEXT("Animaux retrouvés"), FMath::Abs(FEvoScreen::InGame([]() { return FEvoScreen::GetSimulation()->GetTotalPopulation(); }) - Animals) <= 0.1f * Animals);
+	});
+
 	It(TEXT("Au clavier seul, sans jamais toucher la souris"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 	{
 		FEvoScreen& S = *Screen;
