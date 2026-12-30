@@ -135,7 +135,7 @@ void FEvoPlanetsSpec::Define()
 
 	It(TEXT("Naissance d'une espèce, première, ère et veille d'un grand froid se gardent seules, avec un titre, au pas dont elles parlent"), [this]()
 	{
-		Game->Planets().bLandmarksInTests = true;
+		Game->Planets().bLandmarks = true;
 		Game->Planets().LandmarkEvery = 0.;
 		TSet<EEvoMomentKind> Seen;
 		auto Look = [&](const FString& When)
@@ -177,7 +177,7 @@ void FEvoPlanetsSpec::Define()
 
 	It(TEXT("Une bousculade d'événements fait un seul moment par minute réelle"), [this]()
 	{
-		Game->Planets().bLandmarksInTests = true;
+		Game->Planets().bLandmarks = true;
 		Game->Start(EvoTest::Sandbox, 64352);
 		int32 Landmarks = 0;
 		for (int32 I = 0; I < 120; ++I)

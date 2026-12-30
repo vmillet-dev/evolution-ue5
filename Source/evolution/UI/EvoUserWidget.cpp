@@ -15,6 +15,7 @@
 #include "Components/Button.h"
 #include "Blueprint/WidgetTree.h"
 #include "Core/EvoOptions.h"
+#include "Framework/Application/SlateApplication.h"
 
 void UEvoUserWidget::NativeConstruct()
 {
@@ -49,13 +50,7 @@ void UEvoUserWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		if (!bFading && !bAppeared) { SetVisibility(ESlateVisibility::Collapsed); }
 	}
 	RefreshTimer -= InDeltaTime;
-	if (RefreshTimer <= 0.f && !bFollowsParent)
-	{
-		RefreshTimer = RefreshInterval;
-		Restyle();
-		Refresh();
-		OnRefreshed();
-	}
+	if (RefreshTimer <= 0.f && !bFollowsParent) { RefreshNow(); }
 }
 
 void UEvoUserWidget::Appear(bool bShown)
@@ -114,10 +109,17 @@ bool UEvoUserWidget::CoversPoint(const FVector2D& ScreenPoint) const
 
 void UEvoUserWidget::RefreshNow()
 {
-	RefreshTimer = RefreshInterval;
-	Restyle();
-	Refresh();
-	OnRefreshed();
+	static bool bInside = false;
+	const bool bOutermost = !bInside;
+	{
+		TGuardValue<bool> Inside(bInside, true);
+		RefreshTimer = RefreshInterval;
+		Restyle();
+		Refresh();
+		OnRefreshed();
+	}
+	// While the interface is being drawn, what has just been shown is painted in this very frame: it needs a size first, or its words are written at a scale of zero.
+	if (bOutermost && FSlateApplication::IsInitialized() && FSlateApplication::Get().IsTicking()) { ForceLayoutPrepass(); }
 }
 
 UEvoSimulationSubsystem* UEvoUserWidget::GetClock() const

@@ -74,7 +74,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Arrows")
 	float MinRebuildInterval = 0.25f;
 
-	/** Arrows drawn in the last build (tests, evo.Fields). */
+	/** Arrows drawn in the last build (tests). */
 	int32 GetArrowCount() const { return ArrowCount; }
 
 	/** Rebuilds now if the wind map is shown (tests and captures call it without waiting for a tick). */

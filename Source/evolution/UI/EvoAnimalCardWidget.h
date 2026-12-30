@@ -23,8 +23,6 @@ public:
 	/** INDEX_NONE: fades out and keeps saying what it said. */
 	void Show(int32 CreatureId);
 	int32 GetCreature() const { return Creature; }
-	/** Its name. */
-	FText GetWho() const;
 
 protected:
 	virtual void NativeOnInitialized() override;

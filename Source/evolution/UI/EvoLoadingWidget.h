@@ -47,13 +47,9 @@ public:
 	/** The other side. */
 	void Arrive(const FEvoJourney& From);
 
-	/** Share of the line that is full, from 0 to 1 (checks). */
+	/** Share of the line that is full, from 0 to 1. */
 	float GetShare() const { return Share; }
 	bool IsCovering() const { return bCovers; }
-	bool ShowsPicture() const { return bPictured; }
-
-	/** Checks: the screen covers, and waits there before it changes worlds. */
-	static inline bool bHold = false;
 
 protected:
 	virtual void NativeConstruct() override;

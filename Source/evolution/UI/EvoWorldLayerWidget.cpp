@@ -609,10 +609,8 @@ void UEvoWorldLayerWidget::UpdatePlace(const FEvoProjector& View, float InDeltaT
 		PlaceCard->Tell(INDEX_NONE);
 		return;
 	}
-	// Under the mouse; without one (checks), on the middle of the cell.
-	const TOptional<FVector2D>& Mouse = State.Mouse;
-	FVector2D On = Mouse.IsSet() ? FVector2D(GetCachedGeometry().AbsoluteToLocal(*Mouse)) : FVector2D::ZeroVector;
-	if (!Mouse.IsSet() && !View.Project(Planet->GetCellWorldPosition(Cell), On)) { return; }
+	if (!State.Mouse.IsSet()) { return; }
+	const FVector2D On(GetCachedGeometry().AbsoluteToLocal(*State.Mouse));
 	const double Now = FPlatformTime::Seconds();
 	if (PlaceSince == 0.) { PlaceSince = Now; }
 	constexpr double Around = 26.;

@@ -22,8 +22,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Laboratory")
 	TSubclassOf<UEvoPickWidget> QuestionClass;
 
-	const TArray<TObjectPtr<UEvoPickWidget>>& GetQuestions() const { return Questions; }
-
 protected:
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;

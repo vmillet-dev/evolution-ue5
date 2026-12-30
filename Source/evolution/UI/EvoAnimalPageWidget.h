@@ -55,9 +55,9 @@ public:
 	EEvoAnimalTab GetTab() const { return Tab; }
 	void SetNumbers(bool bShown);
 	bool HasNumbers() const { return bNumbers; }
-	/** Relatives shown by the family tab, in order (checks). */
+	/** Relatives shown by the family tab, in order. */
 	const TArray<int32>& GetRelatives() const { return Relatives; }
-	/** Its photographs on the first tab, by number (checks). */
+	/** Its photographs on the first tab, by number. */
 	const TArray<int32>& GetShots() const { return Shots; }
 
 	/** The portrait of an animal, living or not: its own body when it is known, the grey one of its species otherwise. */

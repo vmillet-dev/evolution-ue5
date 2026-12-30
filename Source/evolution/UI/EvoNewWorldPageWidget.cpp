@@ -282,15 +282,6 @@ void UEvoNewWorldPageWidget::CountLand()
 	RefreshNow();
 }
 
-void UEvoNewWorldPageWidget::SetReal(bool bReal)
-{
-	if (bReal == bRealPlanet) { return; }
-	bRealPlanet = bReal;
-	SetShown(SkyPart, !bRealPlanet);
-	if (AEvoMenuGameMode* Mode = bReal ? nullptr : GetWorld()->GetAuthGameMode<AEvoMenuGameMode>()) { Mode->ShowLeft(); }
-	Touch();
-}
-
 void UEvoNewWorldPageWidget::PaintTiles()
 {
 	const UEvoSimulation* World = GetSimulation();

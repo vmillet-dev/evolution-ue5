@@ -93,13 +93,12 @@ void UEvoVegetationComponent::TickComponent(float DeltaTime, ELevelTick TickType
 void UEvoVegetationComponent::AdvancePass()
 {
 	const double Start = FPlatformTime::Seconds();
-	if (PassStep == 0) { PassSeconds = PassLoopSeconds = 0.0; }
+	if (PassStep == 0) { PassSeconds = 0.0; }
 	if (PassStep < SlotSteps)
 	{
 		const int32 Ranges = FMath::Max(0, ChunkStarts.Num() - 1);
 		ChunkOutputs.SetNum(Ranges, EAllowShrinking::No);
 		UpdateSlots(Ranges * PassStep / SlotSteps, Ranges * (PassStep + 1) / SlotSteps);
-		PassLoopSeconds += FPlatformTime::Seconds() - Start;
 	}
 	else
 	{
@@ -111,7 +110,6 @@ void UEvoVegetationComponent::AdvancePass()
 	{
 		PassStep = INDEX_NONE;
 		LastUpdateMs = static_cast<float>(PassSeconds * 1000.0);
-		LastLoopMs = static_cast<float>(PassLoopSeconds * 1000.0);
 	}
 }
 

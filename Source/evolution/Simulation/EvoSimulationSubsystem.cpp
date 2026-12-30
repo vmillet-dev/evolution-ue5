@@ -116,7 +116,6 @@ void UEvoSimulationSubsystem::Tick(float DeltaTime)
 
 	// Never accumulate a backlog we cannot catch up with: the simulation slows down instead of freezing the game.
 	LastTickMs = (FPlatformTime::Seconds() - StartSeconds) * 1000.0;
-	DroppedSeconds += FMath::Max(0.f, Accumulator - StepDt);
 	Accumulator = FMath::Min(Accumulator, StepDt);
 }
 

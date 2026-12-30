@@ -101,7 +101,6 @@ public:
 	void VisitCreature(int32 CreatureId);
 
 	AEvoPlanet* GetPlanet() const;
-	const UEvoInputConfig* GetInputConfig() const { return InputConfig; }
 
 	UFUNCTION(BlueprintPure, Category = "Evolution|View")
 	int32 GetHoveredCell() const { return HoveredCell; }
@@ -150,9 +149,6 @@ public:
 	bool HasStakes() const { return bHasStakes; }
 	/** Applies a tool that concerns the whole planet (sea level), after its preview. bSaveFirst: keeps the living world in its own slot. */
 	void ApplyGlobalTool(bool bSaveFirst);
-	/** Tests: hovers a cell without the mouse (INDEX_NONE: back to the mouse). */
-	void SetTestCell(int32 Cell) { TestCell = Cell; }
-	void TestStroke(const TArray<int32>& Path);
 
 	UFUNCTION(BlueprintCallable, Category = "Evolution|UI")
 	void ShowStatus(const FText& Message, float Duration = 2.5f);
@@ -265,7 +261,6 @@ private:
 	int32 RestCell = INDEX_NONE;
 	float StakesAge = 0.f;
 	int32 LastStrokeCell = INDEX_NONE;
-	int32 TestCell = INDEX_NONE;
 	float PendingConfirmTime = 0.f;
 	FText Warning;
 	int32 PlacedCell = INDEX_NONE;

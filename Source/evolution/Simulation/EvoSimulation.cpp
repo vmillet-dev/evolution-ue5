@@ -18,7 +18,6 @@ namespace EvoCVars
 {
 	TAutoConsoleVariable<float> MutationScale(TEXT("evo.MutationScale"), 1.f, TEXT("Global multiplier on mutation strength."));
 	TAutoConsoleVariable<FString> LockGenes(TEXT("evo.LockGenes"), TEXT(""), TEXT("Genes and modules (comma separated Ids) that never mutate in new games without the research tree (control runs)."));
-	TAutoConsoleVariable<int32> FreeEvolution(TEXT("evo.FreeEvolution"), -1, TEXT("-1: the game's choice, 1: new games without the research tree (every gene possible), 0: with it."));
 	TAutoConsoleVariable<float> PlantGrowthScale(TEXT("evo.PlantGrowthScale"), 1.f, TEXT("Global multiplier on plant growth."));
 	TAutoConsoleVariable<float> MetabolismScale(TEXT("evo.MetabolismScale"), 1.f, TEXT("Global multiplier on creature energy burn."));
 }
@@ -357,7 +356,7 @@ void UEvoSimulation::Close()
 
 namespace EvoStepPrivate
 {
-	/** Adds the time of one system to the profile, when one runs (evo.StepCost). */
+	/** Adds the time of one system to the profile, when one runs (Evolution.Performances.Pas). */
 	struct FTimer
 	{
 		FEvoStepProfile* Profile;

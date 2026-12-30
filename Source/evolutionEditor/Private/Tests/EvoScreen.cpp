@@ -14,6 +14,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/UserInterfaceSettings.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Framework/Notifications/NotificationManager.h"
 #include "Game/EvoGameInstance.h"
 #include "Game/EvoPlayerController.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -25,6 +26,7 @@
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Planet/EvoPlanet.h"
 #include "PlayInEditorDataTypes.h"
+#include "Save/EvoPlanetSubsystem.h"
 #include "Settings/LevelEditorPlaySettings.h"
 #include "Types/ReflectionMetadata.h"
 #include "Simulation/EvoLevelDefinition.h"
@@ -46,6 +48,8 @@ bool FEvoScreen::Start(const TCHAR* Map, FIntPoint Size)
 			Quality = Scalability::GetQualityLevels();
 			InterfaceScale = GetDefault<UUserInterfaceSettings>()->ApplicationScale;
 			Profile = MakeUnique<FEvoProfile::FScope>(TEXT("EvoTest_") + FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(12) + TEXT("_"));
+			// The messages of the editor (shaders being compiled) rise over the corner of the game.
+			FSlateNotificationManager::Get().SetAllowNotifications(false);
 			IAutomationDriverModule::Get().Enable();
 			Driver = IAutomationDriverModule::Get().CreateDriver();
 		}
@@ -67,7 +71,12 @@ bool FEvoScreen::Start(const TCHAR* Map, FIntPoint Size)
 	});
 	if (!Test.TestTrue(TEXT("Aucune partie n'est déjà ouverte dans l'éditeur"), bFree) || !Expect(TEXT("La fenêtre du jeu s'ouvre"), []() { return GetWorld() && GetWorld()->GetGameViewport() && GetWorld()->GetFirstPlayerController(); }, 60.)) { return false; }
 	// The shortcuts of the editor while it plays: Escape would close the game before reaching it.
-	InGame([]() { GetWorld()->GetGameViewport()->OnGameViewportInputKey().Unbind(); });
+	InGame([]()
+	{
+		GetWorld()->GetGameViewport()->OnGameViewportInputKey().Unbind();
+		// Each moment kept is one a test asked for.
+		UEvoPlanetSubsystem::Get(GetWorld())->bLandmarks = false;
+	});
 	return true;
 }
 
@@ -92,12 +101,17 @@ bool FEvoScreen::OpenPlanet(int32 Seed, float Minutes, bool bFreeEvolution, FInt
 		UEvoSimulationSubsystem::Get(GetWorld())->SetTimeSpeed(EEvoTimeSpeed::Paused);
 		if (Minutes > 0.f) { GetSimulation()->RunFor(60.f * Minutes); }
 	});
+	// The game has things to say of these minutes (a goal, a food nobody eats): said before the test begins.
+	Wait(0.5);
 	return true;
 }
 
 bool FEvoScreen::ExpectPlanet()
 {
-	return Expect(TEXT("La planète est prête"), []() { return GetHUD() && IsShown(TEXT("WBP_HUD")) && !IsShown(TEXT("WBP_Loading")) && !GetGame()->IsTravelling(); }, 60.);
+	return Expect(TEXT("La planète est prête, et les touches vont au jeu"), []()
+	{
+		return GetHUD() && IsShown(TEXT("WBP_HUD")) && !IsShown(TEXT("WBP_Loading")) && !GetGame()->IsTravelling() && GetWorld()->GetGameViewport()->GetGameViewportWidget()->HasAnyUserFocusOrFocusedDescendants();
+	}, 60.);
 }
 
 void FEvoScreen::Quit()
@@ -114,6 +128,7 @@ void FEvoScreen::Close()
 	{
 		Driver.Reset();
 		IAutomationDriverModule::Get().Disable();
+		FSlateNotificationManager::Get().SetAllowNotifications(true);
 		Profile.Reset();
 		Scalability::SetQualityLevels(Quality);
 		GetMutableDefault<UUserInterfaceSettings>()->ApplicationScale = InterfaceScale;
@@ -198,12 +213,8 @@ FString FEvoScreen::Explain(const FString& Path)
 
 namespace
 {
-	/** What the mouse meets at a point of the desktop, from the window to the last piece. */
-	FWidgetPath FindUnder(const FVector2D& Point)
-	{
-		const TSharedPtr<SWindow> Window = FEvoScreen::GetWorld()->GetGameViewport()->GetWindow();
-		return FSlateApplication::Get().LocateWindowUnderMouse(Point, { Window.ToSharedRef() }, false);
-	}
+	/** What the mouse meets at a point of the desktop, from the window to the last piece: whatever window of the editor stands there. */
+	FWidgetPath FindUnder(const FVector2D& Point) { return FSlateApplication::Get().LocateWindowUnderMouse(Point, FSlateApplication::Get().GetInteractiveTopLevelWindows(), false); }
 }
 
 FString FEvoScreen::DescribeUnder(const FVector2D& Point)
@@ -314,7 +325,9 @@ bool FEvoScreen::Play(TFunctionRef<void(IActionSequence&)> Steps)
 	InGame([]() {});
 	const FDriverSequenceRef Sequence = Driver->CreateSequence();
 	Steps(Sequence->Actions());
-	return Sequence->Perform();
+	const bool bDone = Sequence->Perform();
+	Wait(0.);
+	return bDone;
 }
 
 TOptional<FVector2D> FEvoScreen::Reach(const TCHAR* Path, const FVector2D& Share)
@@ -330,10 +343,12 @@ TOptional<FVector2D> FEvoScreen::Reach(const TCHAR* Path, const FVector2D& Share
 		const FVector2D Point(Place.LocalToAbsolute(Share * Place.GetLocalSize()));
 		Before = At;
 		At = FVector2D(View.AbsoluteToLocal(Point) / View.GetLocalSize());
-		return At.Equals(Before, 0.0005) && FindUnder(Point).ContainsWidget(Widget->GetCachedWidget().Get());
+		// While something holds the mouse (the window that has just opened, a drag), every click goes to it.
+		return At.Equals(Before, 0.0005) && !FSlateApplication::Get().HasAnyMouseCaptor() && FindUnder(Point).ContainsWidget(Widget->GetCachedWidget().Get());
 	}, 10.);
 	if (bThere) { return At; }
-	Test.AddError(FString::Printf(TEXT("%s ne peut pas être atteint par la souris : %s"), Path, *InGame([&Name]() { return Explain(Name); })));
+	const bool bMoving = At.X >= 0. && !At.Equals(Before, 0.0005);
+	Test.AddError(FString::Printf(TEXT("%s ne peut pas être atteint par la souris : %s"), Path, bMoving ? *FString::Printf(TEXT("il bouge encore, de %s à %s"), *Before.ToString(), *At.ToString()) : *InGame([&Name]() { return Explain(Name); })));
 	return {};
 }
 
@@ -341,16 +356,27 @@ bool FEvoScreen::Click(const TCHAR* Path) { return ClickIn(Path, FVector2D(0.5))
 
 bool FEvoScreen::ClickIn(const TCHAR* Path, const FVector2D& Share)
 {
-	const TOptional<FVector2D> At = Reach(Path, Share);
-	if (At) { ClickAt(*At); }
-	return At.IsSet();
+	if (!Aim(Path, Share)) { return false; }
+	Hold(EMouseButtons::Left, true);
+	Hold(EMouseButtons::Left, false);
+	return true;
 }
 
-bool FEvoScreen::Hover(const TCHAR* Path)
+bool FEvoScreen::Hover(const TCHAR* Path) { return Aim(Path, FVector2D(0.5)); }
+
+bool FEvoScreen::Aim(const TCHAR* Path, const FVector2D& Share)
 {
-	const TOptional<FVector2D> At = Reach(Path, FVector2D(0.5));
-	if (At) { MoveTo(*At); }
-	return At.IsSet();
+	const FString Name = Path;
+	// It may go elsewhere while the mouse is on its way: a message leaves, and what stood below takes its place. Aimed at again, as anyone would.
+	for (int32 Try = 0; Try < 5; ++Try)
+	{
+		const TOptional<FVector2D> At = Reach(Path, Share);
+		if (!At) { return false; }
+		MoveTo(*At);
+		if (InGame([&Name]() { const UWidget* Widget = Find(Name); return Widget && FindUnder(FVector2D(FSlateApplication::Get().GetCursorPos())).ContainsWidget(Widget->GetCachedWidget().Get()); })) { return true; }
+	}
+	Test.AddError(FString::Printf(TEXT("%s se dérobe à la souris"), Path));
+	return false;
 }
 
 void FEvoScreen::MoveTo(const FVector2D& Share)
@@ -453,6 +479,13 @@ bool FEvoScreen::ExpectHidden(const TCHAR* Path, double Seconds)
 	return Expect(*FString::Printf(TEXT("%s a quitté l'écran"), Path), [Name]() { return Find(Name) == nullptr; }, Seconds);
 }
 
-void FEvoScreen::Wait(double Seconds) { FPlatformProcess::Sleep(static_cast<float>(Seconds)); }
+void FEvoScreen::Wait(double Seconds)
+{
+	// Some frames too, for a busy machine that draws none in a few hundredths of a second: what is pressed in one is read in the next, and the same key pressed
+	// again in the one after would be the first one, held.
+	const uint64 Frame = GFrameCounter + 3;
+	FPlatformProcess::Sleep(static_cast<float>(Seconds));
+	for (const double End = FPlatformTime::Seconds() + 10.; GFrameCounter < Frame && FPlatformTime::Seconds() < End; ) { FPlatformProcess::Sleep(0.002f); }
+}
 
 #endif

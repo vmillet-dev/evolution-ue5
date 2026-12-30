@@ -41,9 +41,6 @@ public:
 	virtual void RunAction(FName Command, int32 Value) override;
 	virtual bool ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const override;
 
-	const TArray<TObjectPtr<UEvoResearchNodeWidget>>& GetNodes() const { return Nodes; }
-	const UEvoGrove* GetGrove() const { return Grove; }
-	bool HasCard() const { return bCard; }
 
 protected:
 	virtual void NativeOnInitialized() override;

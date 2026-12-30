@@ -126,9 +126,6 @@ public:
 	const FEvoConceptionDiagnostics& GetConceptionDiagnostics() const { return ConceptionDiagnostics; }
 	/** Times each system of every step into Profile until it is stopped (null). */
 	void SetStepProfile(FEvoStepProfile* Profile) { StepProfile = Profile; }
-	/** Set while a test plays with copies of the world: journal, records and museum must ignore what happens. */
-	void SetExperiment(bool bOn) { bExperiment = bOn; }
-	bool IsExperiment() const { return bExperiment; }
 
 	// ---------------------------------------------------------------- Free limbs (EvoSimulationActions.cpp)
 	/** Food that went through the hands since the world was created or loaded (observation, tests). */
@@ -241,7 +238,7 @@ public:
 	/** Hands the renderer what animals did since the last call (births, hunts, shares, watches, escapes...). */
 	void ConsumeActionRecords(TArray<FEvoActionRecord>& OutRecords);
 
-	/** Access, meals, costs and births per layer and biome since the world was created or loaded (bench, evo.Habitats). */
+	/** Access, meals, costs and births per layer and biome since the world was created or loaded (evo.Habitats). */
 	const FEvoHabitatMeasures& GetHabitatMeasures() const { return HabitatMeasures; }
 
 	// Raw layers for rendering (indexed by cell).
@@ -751,7 +748,6 @@ private:
 
 	void LoadConfigs(UEvoLevelDefinition* InLevel);
 	void InitializeLayers(int32 Subdivisions);
-	void StepSimulation(float Dt);
 	void MarkTerrainDirty(TConstArrayView<int32> Cells);
 	void RefreshTerrain(TConstArrayView<int32> Cells);
 	int32 ResolveFlooded(TConstArrayView<int32> Cells);
@@ -1114,7 +1110,6 @@ private:
 	double SimTime = 0.0;
 	int64 StepCount = 0;
 	FEvoStepProfile* StepProfile = nullptr;
-	bool bExperiment = false;
 	double NextStatsTime = 0.0;
 	double NextHistoryTime = 0.0;
 	double NextSpeciationTime = 0.0;

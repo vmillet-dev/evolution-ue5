@@ -95,8 +95,6 @@ public:
 
 	/** What one pass of a tool would touch around a cell. Changes nothing. */
 	FEvoStakes DescribeStakes(const UEvoPowerDefinition* Power, int32 Cell);
-	/** The same in words: facts first, then possible consequences. */
-	FText DescribeStakesText(const FEvoStakes& Stakes) const;
 	/** What moves between the sea and the land, one short sentence each. */
 	static TArray<FText> DescribeShores(const FEvoStakes& Stakes);
 	/** "3 of 8 Solaebus: too cold": the animals of one species in the footprint. */

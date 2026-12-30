@@ -24,7 +24,7 @@ struct FEvoAsset
 };
 
 /**
- * Nothing is free: every gene and structure with a benefit has a cost (evo.TestTradeoffs measures them), and the interface always tells both. The words
+ * Nothing is free: every gene and structure with a benefit has a cost (Evolution.Genetique.Heredite measures them), and the interface always tells both. The words
  * of a gene can be given in the genome asset (FEvoGeneDefinition::Description stands for the gain of a gene nobody has words for).
  */
 namespace EvoTraitWords

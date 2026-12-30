@@ -18,29 +18,15 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/Paths.h"
 
+/** Name of the records in the folder of the planets. */
+static const TCHAR* const RecordsName = TEXT("records");
+
 void UEvoSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	Folder = FEvoProfile::GetFolder(TEXT("Planets"));
-	if (!FEvoProfile::IsPlayer())
-	{
-		// Another profile leaves, restarts, keeps models and breaks records like a player, on slots of its own. A scripted run starts from nothing.
-		ModelPrefix = FEvoProfile::GetName() + TEXT("Model");
-		ClearProfileSlots();
-	}
-}
-
-void UEvoSaveSubsystem::Deinitialize()
-{
-	ClearProfileSlots();
-	Super::Deinitialize();
-}
-
-void UEvoSaveSubsystem::ClearProfileSlots() const
-{
-	// Never those of the player.
-	if (!UEvoProjectSettings::IsScriptedRun() || FEvoProfile::IsPlayer() || !ModelPrefix.StartsWith(FEvoProfile::GetName())) { return; }
-	for (int32 I = 1; I <= MaxModels; ++I) { UGameplayStatics::DeleteGameInSlot(FString::Printf(TEXT("%s%d"), *ModelPrefix, I), 0); }
+	// Another profile keeps models like a player, on slots of its own.
+	if (!FEvoProfile::IsPlayer()) { ModelPrefix = FEvoProfile::GetName() + TEXT("Model"); }
 }
 
 TArray<FString> UEvoSaveSubsystem::GetFormerSlots() const
@@ -104,22 +90,6 @@ bool UEvoSaveSubsystem::Restore(const UObject* WorldContextObject, const UEvoSav
 	}
 	if (UEvoObjectiveSubsystem* Objectives = UEvoObjectiveSubsystem::Get(WorldContextObject)) { Objectives->StartLevel(Level, Save.ObjectiveIndex, Save.ObjectiveStartTime); }
 	return true;
-}
-
-bool UEvoSaveSubsystem::SaveWorldToSlot(const UObject* WorldContextObject, const FString& SlotName) const
-{
-	UEvoSaveGame* Save = Capture(WorldContextObject);
-	if (!Save) { return false; }
-	const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, SlotName, 0);
-	UE_LOG(LogEvolution, Log, TEXT("Save %s to slot %s (version %d, %d creatures)"), bSaved ? TEXT("written") : TEXT("FAILED"), *SlotName, Save->Simulation.Version, Save->Simulation.Creatures.Num());
-	return bSaved;
-}
-
-bool UEvoSaveSubsystem::LoadWorldFromSlot(const UObject* WorldContextObject, const FString& SlotName)
-{
-	const UEvoSaveGame* Save = Cast<UEvoSaveGame>(UGameplayStatics::LoadGameFromSlot(SlotName, 0));
-	EEvoReadResult Result;
-	return Check(Save, Result) && Restore(WorldContextObject, *Save);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -186,30 +156,21 @@ void UEvoSaveSubsystem::DeleteModel(const FString& Slot)
 
 FEvoRecordBook& UEvoSaveSubsystem::Book() const
 {
-	if (LoadedName != RecordsName)
+	if (!Loaded)
 	{
 		// What is still being written first.
 		if (auto* Planets = GetGameInstance()->GetSubsystem<UEvoPlanetSubsystem>()) { Planets->Settle(); }
-		Loaded = FEvoRecordBook();
-		LoadedName = RecordsName;
+		Loaded.Emplace();
 		uint32 Serial = 0;
 		TArray<uint8> Bytes;
-		if (EvoStore::ReadTwin(Folder / RecordsName, Serial, Bytes)) { if (!EvoPack::Unpack(Bytes, Loaded)) { Loaded = FEvoRecordBook(); } }
+		if (EvoStore::ReadTwin(Folder / RecordsName, Serial, Bytes)) { if (!EvoPack::Unpack(Bytes, *Loaded)) { Loaded.Emplace(); } }
 		// Those of the former versions, read once: their file is left as it is.
 		else if (FEvoProfile::IsPlayer() && UGameplayStatics::DoesSaveGameExist(TEXT("EvolutionRecords"), 0))
 		{
-			if (const auto* Old = Cast<UEvoRecordsSave>(UGameplayStatics::LoadGameFromSlot(TEXT("EvolutionRecords"), 0))) { Loaded.Games = Old->Games; }
+			if (const auto* Old = Cast<UEvoRecordsSave>(UGameplayStatics::LoadGameFromSlot(TEXT("EvolutionRecords"), 0))) { Loaded->Games = Old->Games; }
 		}
 	}
-	return Loaded;
-}
-
-void UEvoSaveSubsystem::ForgetRecords()
-{
-	if (FEvoProfile::IsPlayer()) { return; }
-	if (auto* Planets = GetGameInstance()->GetSubsystem<UEvoPlanetSubsystem>()) { Planets->Settle(); }
-	for (const TCHAR* Copy : { TEXT("_a.evo"), TEXT("_b.evo") }) { EvoStore::Remove(Folder, Folder / RecordsName + Copy); }
-	LoadedName.Reset();
+	return *Loaded;
 }
 
 FEvoGameRecord UEvoSaveSubsystem::Describe(const UEvoSimulation& Simulation)

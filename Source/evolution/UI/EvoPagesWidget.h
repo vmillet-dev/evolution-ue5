@@ -25,7 +25,6 @@ public:
 	/** Null: the world is alone on the screen. */
 	UEvoPageWidget* GetOpen() const;
 	bool Holds(const UEvoPageWidget* Page) const { return Made.Contains(Page); }
-	const TArray<TObjectPtr<UEvoPageWidget>>& GetMade() const { return Made; }
 
 	/** Puts a page on the screen; the one that led to it is kept on the way back. */
 	void Open(UEvoPageWidget& Page, int32 Subject);

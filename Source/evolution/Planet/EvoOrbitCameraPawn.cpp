@@ -181,7 +181,7 @@ void AEvoOrbitCameraPawn::JumpTo(const FVector& Direction, float InAltitude)
 	PendingOrbit = FVector2D::ZeroVector;
 	UpdateCameraTransform();
 	const AEvoPlanet* P = Planet.Get();
-	UE_LOG(LogEvolution, Display, TEXT("Camera jump: altitude %.2f, distance to centre %.0f (planet radius %.0f)"), Altitude, P ? FVector::Dist(GetActorLocation(), P->GetPlanetCenter()) : -1.f, P ? P->PlanetRadius : -1.f);
+	UE_LOG(LogEvolution, Verbose, TEXT("Camera jump: altitude %.2f, distance to centre %.0f (planet radius %.0f)"), Altitude, P ? FVector::Dist(GetActorLocation(), P->GetPlanetCenter()) : -1.f, P ? P->PlanetRadius : -1.f);
 }
 
 void AEvoOrbitCameraPawn::SetPlace(const FPlace& Place)

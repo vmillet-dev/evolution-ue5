@@ -223,25 +223,19 @@ void FEvoScreenAnimalSpec::Define()
 	{
 		FEvoScreen& S = *Screen;
 		S.ExpectShown(TEXT("WBP_HUD/MiniPlanet"));
-		struct FTarget { int32 Cell = INDEX_NONE; FVector2D Share = FVector2D::ZeroVector; };
-		const FTarget Target = S.InGame([]()
+		// A place on the side it shows, away from its middle and from its rim. The globe turns with the camera: read once both are still.
+		static auto Globe = []() -> const UEvoMiniPlanetWidget& { return *CastChecked<UEvoMiniPlanetWidget>(FEvoScreen::Find(TEXT("WBP_HUD/MiniPlanet"))); };
+		const FVector2D Place(148., 72.);
+		int32 Target = INDEX_NONE, Still = 0;
+		S.Expect(TEXT("Le globe est au repos"), [&Target, &Still, Place]()
 		{
-			// On the side it shows, away from its middle and from its rim.
-			const UEvoMiniPlanetWidget& Globe = *CastChecked<UEvoMiniPlanetWidget>(FEvoScreen::Find(TEXT("WBP_HUD/MiniPlanet")));
-			const FGeometry &Place = Globe.GetCachedGeometry(), &View = FEvoScreen::GetHUD()->GetCachedGeometry();
-			FTarget Out;
-			for (int32 Cell = 0; Cell < FEvoScreen::GetSimulation()->GetNumCells() && Out.Cell == INDEX_NONE; ++Cell)
-			{
-				bool bFront = false;
-				const FVector2D At = Globe.Project(FEvoScreen::GetSimulation()->GetGrid().GetCellCenter(Cell), bFront);
-				const double Away = FVector2D::Distance(At, FVector2D(109.));
-				if (bFront && Away > 45. && Away < 60. && At.X > 109. && At.Y < 109.) { Out.Cell = Globe.GetCellAt(At); Out.Share = View.AbsoluteToLocal(Place.LocalToAbsolute(At)) / FVector2D(View.GetLocalSize()); }
-			}
-			return Out;
+			const int32 Now = Globe().GetCellAt(Place);
+			Still = Now == Target ? Still + 1 : 0;
+			Target = Now;
+			return Target != INDEX_NONE && Still >= 5;
 		});
-		if (!TestNotEqual(TEXT("Rang d'une case de la petite planète"), Target.Cell, int32(INDEX_NONE))) { return; }
-		S.ClickAt(Target.Share);
-		S.Expect(TEXT("La case cliquée arrive au milieu de l'écran"), [Target]() { return GetGap(FEvoScreen::GetSimulation()->GetGrid().GetCellCenter(Target.Cell)) < 4.; });
+		S.ClickIn(TEXT("WBP_HUD/MiniPlanet"), Place / S.InGame([]() { return FVector2D(Globe().GetCachedGeometry().GetLocalSize()); }));
+		S.Expect(TEXT("La case cliquée arrive au milieu de l'écran"), [Target]() { return GetGap(FEvoScreen::GetSimulation()->GetGrid().GetCellCenter(Target)) < 4.; });
 	});
 
 	It(TEXT("La ligne des espèces et le but disent les nombres de la simulation"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

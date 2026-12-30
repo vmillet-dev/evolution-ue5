@@ -31,9 +31,6 @@ public:
 	void SetAxis(float InAxis);
 	/** Height of the horizon there, in pixels of the widget. */
 	float GetGround(float X) const;
-	int32 GetNumFibres() const { return Fibres.Num(); }
-	/** Triangles sent to the screen for the planet at the last frame (checks). */
-	int32 GetNumTriangles() const { return NumTriangles; }
 
 	/** Radius of the planet on the page, and how high its edge stands at the axis. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Grove") float Radius = 3000.f;
@@ -58,6 +55,5 @@ private:
 	friend class SEvoGrove;
 	TArray<FEvoFibre> Fibres;
 	float Axis = 960.f;
-	mutable int32 NumTriangles = 0;
 	TSharedPtr<SEvoGrove> Drawing;
 };

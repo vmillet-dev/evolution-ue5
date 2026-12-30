@@ -9,7 +9,6 @@
 #include "Engine/GameViewportClient.h"
 #include "UnrealClient.h"
 #include "Game/EvoGameMode.h"
-#include "Core/EvoSettings.h"
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoLensSet.h"
@@ -253,8 +252,7 @@ void AEvoPlayerController::PlayerTick(float DeltaTime)
 void AEvoPlayerController::UpdateHover()
 {
 	if (HoveredCell != INDEX_NONE) { RestCell = HoveredCell; }
-	HoveredCell = TestCell;
-	if (TestCell != INDEX_NONE) { return; }
+	HoveredCell = INDEX_NONE;
 	// Also guard a held stroke that started on the planet and crossed a panel.
 	if (IsPauseMenuOpen() || (HUDWidget && HUDWidget->BlocksPlanetInput()))
 	{
@@ -264,11 +262,7 @@ void AEvoPlayerController::UpdateHover()
 	RestCell = INDEX_NONE;
 	const AEvoPlanet* Planet = GetPlanet();
 	FVector WorldLocation, WorldDirection;
-	FVector2D Test = FVector2D::ZeroVector;
-	const bool bTest = HUDWidget && HUDWidget->GetTestPixel(Test);
-	// A game driven by a script runs without a window: where the mouse of the desktop is means nothing there.
-	if (!bTest && UEvoProjectSettings::IsScriptedRun()) { return; }
-	if (Planet && (bTest ? DeprojectScreenPositionToWorld(Test.X, Test.Y, WorldLocation, WorldDirection) : DeprojectMousePositionToWorld(WorldLocation, WorldDirection)))
+	if (Planet && DeprojectMousePositionToWorld(WorldLocation, WorldDirection))
 	{
 		FVector Hit;
 		Planet->TraceCell(WorldLocation, WorldDirection, HoveredCell, Hit);
@@ -498,19 +492,6 @@ void AEvoPlayerController::ApplyGlobalTool(bool bSaveFirst)
 	ClearPower();
 }
 
-void AEvoPlayerController::TestStroke(const TArray<int32>& Path)
-{
-	for (int32 Index = 0; Index < Path.Num(); ++Index)
-	{
-		SetTestCell(Path[Index]);
-		if (Index == 0) { HandleUsePowerStarted(FInputActionValue()); continue; }
-		UpdateHover();
-		ContinueStroke();
-	}
-	HandleUsePowerCompleted(FInputActionValue());
-	SetTestCell(INDEX_NONE);
-}
-
 void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 {
 	UpdateHover();
@@ -543,8 +524,8 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 	const bool bDoubleClick = (Now - LastClickTime) < DoubleClickTime && bSameArea;
 	LastClickTime = Now;
 	LastClickCell = HoveredCell;
-	// The animal under the mouse, as it is drawn. A check aims at a cell, without a mouse: the closest one then.
-	auto Pick = [&]() { return TestCell != INDEX_NONE ? Simulation->FindCreatureNearCell(HoveredCell, 1) : HUDWidget ? HUDWidget->GetLayer()->FindAnimal(HoveredCell) : INDEX_NONE; };
+	// The animal under the mouse, as it is drawn.
+	auto Pick = [&]() { return HUDWidget ? HUDWidget->GetLayer()->FindAnimal(HoveredCell) : INDEX_NONE; };
 	if (bDoubleClick && !GetSelectedPower())
 	{
 		// The first click opened its card; the animal may have walked on since.

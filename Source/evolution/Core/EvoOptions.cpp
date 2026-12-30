@@ -7,7 +7,6 @@
 #include "Engine/UserInterfaceSettings.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/App.h"
-#include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 
 UEvoOptions& UEvoOptions::Get()
@@ -40,7 +39,6 @@ void UEvoOptions::LoadSettings(bool bForceReload)
 	if (!bPlayer)
 	{
 		Kept = FEvoOptionValues();
-		Kept.bLargeText = FParse::Param(FCommandLine::Get(), TEXT("EvoLargeText"));
 		SetFrameRateLimit(0.f);
 		PaintQuality(EEvoQuality::Beautiful);
 		return;

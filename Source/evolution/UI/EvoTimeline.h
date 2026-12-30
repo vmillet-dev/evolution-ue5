@@ -96,7 +96,7 @@ public:
 	/** The moment under the mouse (index, INDEX_NONE: none), and the time under it. */
 	int32 GetHot() const;
 	float TimeAt(float X) const;
-	/** Titles of the bands that had no room (checks and explanations). */
+	/** Was there room for the title of this band? Without it, the page tells it under the mouse. */
 	bool IsBandNamed(int32 Band) const;
 	const TArray<FEvoTimeBand>& GetBands() const { return Bands; }
 

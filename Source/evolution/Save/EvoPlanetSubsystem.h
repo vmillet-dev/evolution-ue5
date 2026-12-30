@@ -118,7 +118,7 @@ public:
 	bool Import(const FString& File, const FString& Slot, FString* OutWhy = nullptr);
 	/** A list of its own in the same folder, written in two copies after everything else (the records). */
 	void WriteAside(const FString& Name, TArray<uint8>&& Bytes);
-	/** Everything read again, as at the start of the game (checks). */
+	/** Everything read again, as at the start of the game (tests). */
 	void Reopen();
 	/** Those of the former versions, in the order they are copied. */
 	int32 ImportFormerSlots();
@@ -127,17 +127,14 @@ public:
 	static constexpr int32 MaxTurning = 3;
 	static constexpr int32 MaxMoments = 8;
 	static constexpr int32 TrashDays = 30;
-	/** Landmarks also on a profile that is not the player's (tests). */
-	bool bLandmarksInTests = false;
+	/** Keeps a moment by itself before what changes a planet for good. Off when each moment has to be counted. */
+	bool bLandmarks = true;
 	/** Seconds of real time between two landmarks. */
 	double LandmarkEvery = 60.;
 
 	FString GetRoot() const { return Root; }
 	FString GetPath(uint32 Planet, int32 Number) const;
 
-	/** How long the last keeping took, step by step (evo.KeepCost). */
-	struct FCost { double CopyMs = 0., SerialMs = 0., PackMs = 0., WriteMs = 0., EndMs = 0.; int64 Raw = 0, Written = 0; };
-	const FCost& GetLastCost() const { return LastCost; }
 
 private:
 	struct FJob;
@@ -209,7 +206,6 @@ private:
 	EEvoKeeping Keeping = EEvoKeeping::Idle;
 	FText Refusal;
 	bool bWarning = false, bWarned = false;
-	FCost LastCost;
 	bool bReady = false;
 
 	/** The landmark that waits for the end of the step, and when the last one was kept. */

@@ -53,12 +53,9 @@ public:
 	/** Nothing paints any more after this (the grid of the simulation is about to go). */
 	void Wait() { if (Work.IsValid()) { Work.Wait(); Work.Reset(); } }
 
-	/** Milliseconds the last painting took on its thread, and those of the game thread to start it. */
-	float GetPaintMs() const { return Shared->PaintMs; }
-	float GetStartMs() const { return StartMs; }
 
 private:
-	void Paint(FEvoGlobeSource&& Source, const AEvoPlanet& Like, bool bOwnRelief, double Begin);
+	void Paint(FEvoGlobeSource&& Source, const AEvoPlanet& Like, bool bOwnRelief);
 
 	int32 Width;
 	int32 Height;
@@ -69,10 +66,8 @@ private:
 		TArray<FVector3f> Weights;
 		TArray<uint8> Heights;
 		int32 Relief = INDEX_NONE;
-		float PaintMs = 0.f;
 	};
 	TSharedRef<FShared, ESPMode::ThreadSafe> Shared = MakeShared<FShared, ESPMode::ThreadSafe>();
 	TFuture<TArray<FColor>> Work;
 	TSharedPtr<const FEvoHexGrid> PaintedGrid;
-	float StartMs = 0.f;
 };

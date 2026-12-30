@@ -22,7 +22,6 @@ class EVOLUTION_API UEvoSaveSubsystem : public UGameInstanceSubsystem
 
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
-	virtual void Deinitialize() override;
 
 	/** Folder of the planets and of the records: Saved/SaveGames/Planets, or that of another profile. */
 	const FString& GetFolder() const { return Folder; }
@@ -47,23 +46,13 @@ public:
 	/** The current game, as it would be recorded now. */
 	static FEvoGameRecord Describe(const UEvoSimulation& Simulation);
 
-	/** Prefix of the slots of models, and name of the records in the folder (tests use their own). */
-	FString ModelPrefix = TEXT("EvolutionModel");
-	FString RecordsName = TEXT("records");
-	/** Records of a test, forgotten (never those of the player). */
-	void ForgetRecords();
 	static constexpr int32 MaxModels = 24;
 
-	/** One world in one slot of the engine (development tools, tests, saves of former versions). */
-	bool SaveWorldToSlot(const UObject* WorldContextObject, const FString& SlotName) const;
-	bool LoadWorldFromSlot(const UObject* WorldContextObject, const FString& SlotName);
-
 private:
-	/** Slots of a scripted run, at its start and at its end. */
-	void ClearProfileSlots() const;
 	FEvoRecordBook& Book() const;
 
 	FString Folder;
-	mutable FEvoRecordBook Loaded;
-	mutable FString LoadedName;
+	/** Of the slots of the models. */
+	FString ModelPrefix = TEXT("EvolutionModel");
+	mutable TOptional<FEvoRecordBook> Loaded;
 };

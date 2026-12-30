@@ -6,8 +6,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "Async/Async.h"
+#include "Async/Future.h"
 #include "AutomationDriverTypeDefs.h"
+#include "Containers/Ticker.h"
 #include "Core/EvoProfile.h"
 #include "InputCoreTypes.h"
 #include "Misc/AutomationTest.h"
@@ -59,7 +60,12 @@ public:
 	static auto InGame(FWork&& Work) -> decltype(Work())
 	{
 		check(!IsInGameThread());
-		return Async(EAsyncExecution::TaskGraphMainThread, Forward<FWork>(Work)).Get();
+		using FAnswer = decltype(Work());
+		TPromise<FAnswer> Answer;
+		TFuture<FAnswer> Coming = Answer.GetFuture();
+		// Between two frames, never in the middle of what the engine is doing.
+		ExecuteOnGameThread(UE_SOURCE_LOCATION, [&Work, &Answer]() { if constexpr (std::is_void_v<FAnswer>) { Work(); Answer.SetValue(); } else { Answer.SetValue(Work()); } });
+		return Coming.Get();
 	}
 	/** Game thread only, once a map is open. */
 	static UWorld* GetWorld();
@@ -119,7 +125,7 @@ public:
 	bool ExpectHidden(const TCHAR* Path, double Seconds = 10.);
 	/** The journey is over: the planet answers the player. */
 	bool ExpectPlanet();
-	/** Lets the game go on. */
+	/** Lets the game go on: these seconds, and three frames at least. */
 	void Wait(double Seconds);
 
 private:
@@ -127,6 +133,8 @@ private:
 	bool Play(TFunctionRef<void(class IActionSequence&)> Steps);
 	/** Waits until a place of a piece stands still and answers the mouse: where it is in the window. Not set: said by the test. */
 	TOptional<FVector2D> Reach(const TCHAR* Path, const FVector2D& Share);
+	/** Puts the mouse on that place of a piece. False: said by the test. */
+	bool Aim(const TCHAR* Path, const FVector2D& Share);
 
 	FAutomationTestBase& Test;
 	FAutomationDriverPtr Driver;

@@ -115,7 +115,7 @@ void UEvoPhotoSubsystem::Return()
 	bAway = false;
 	HoldSun(false);
 	if (AEvoOrbitCameraPawn* Camera = GetCamera()) { Camera->SetPlace(Kept); }
-	UE_LOG(LogEvolution, Display, TEXT("Photos: %d taken in %.2f s, longest frame %.0f ms, light %.2f, subject %.3f away"), Taken, FPlatformTime::Seconds() - Left, 1000.f * Longest, GetLight(), Off.Size());
+	UE_LOG(LogEvolution, Log, TEXT("Photos: %d taken in %.2f s, longest frame %.0f ms, subject %.3f away"), Taken, FPlatformTime::Seconds() - Left, 1000.f * Longest, Off.Size());
 }
 
 void UEvoPhotoSubsystem::Tick(float DeltaTime)
@@ -184,11 +184,6 @@ void UEvoPhotoSubsystem::Receive(int32 Width, int32 Height, const TArray<FColor>
 			for (int32 I = 0; I < Width * Height; ++I) { Out[I] = Pixels[I]; Out[I].A = 255; }
 			Mip.BulkData.Unlock();
 			Picture->UpdateResource();
-			double Sum = 0.;
-			int32 Read = 0;
-			for (int32 I = 0; I < Width * Height; I += 997) { Sum += Pixels[I].R + Pixels[I].G + Pixels[I].B; ++Read; }
-			LightBefore = Light;
-			Light = float(Sum / FMath::Max(765 * Read, 1));
 		}
 	}
 	Taken += Picture != nullptr;

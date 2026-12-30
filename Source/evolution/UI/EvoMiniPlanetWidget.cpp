@@ -232,23 +232,3 @@ int32 UEvoMiniPlanetWidget::NativePaint(const FPaintArgs& Args, const FGeometry&
 	for (int32 I = 0; I < Dots.Num(); ++I) { Disc(Places[I].Key, Places[I].Value ? DotSize - 3.f : DotSize * 0.72 - 3.f, Shade(I, Places[I].Value ? Dots[I].Colour : Look.Night)); }
 	return Z;
 }
-
-#if !UE_BUILD_SHIPPING
-#include "HAL/IConsoleManager.h"
-#include "UObject/UObjectIterator.h"
-
-static FAutoConsoleCommandWithWorld GEvoMiniPlanetCommand(TEXT("evo.MiniPlanet"), TEXT("evo.MiniPlanet: what the small planet and the herds cost"),
-	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
-	{
-		const UEvoHerdSubsystem* Herds = World ? World->GetSubsystem<UEvoHerdSubsystem>() : nullptr;
-		if (!Herds) { return; }
-		int32 Count = 0;
-		for (const TPair<int32, TArray<FEvoHerd>>& Item : Herds->GetAll()) { Count += Item.Value.Num(); }
-		UE_LOG(LogEvolution, Display, TEXT("evo.MiniPlanet: %d herds of %d species, the last grouping in %.3f ms"), Count, Herds->GetAll().Num(), Herds->GetLastMs());
-		for (TObjectIterator<UEvoMiniPlanetWidget> It; It; ++It)
-		{
-			if (It->GetWorld() != World || It->IsTemplate() || !It->IsReady()) { continue; }
-			UE_LOG(LogEvolution, Display, TEXT("  %s: painted in %.0f ms on a worker thread, started in %.2f ms of the game thread"), *It->GetName(), It->GetPainter().GetPaintMs(), It->GetPainter().GetStartMs());
-		}
-	}));
-#endif

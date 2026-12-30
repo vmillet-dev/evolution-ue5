@@ -36,12 +36,11 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void OnUnregister() override;
 
-	/** Instances drawn for a flora type (all its variants) at the last update, and slots per planet (rendering budget checks). */
+	/** Instances drawn for a flora type (all its variants) at the last update, and slots per planet (evo.Visuals). */
 	int32 GetDrawnInstances(int32 TypeIndex) const;
 	int32 GetSlotCount() const { return Slots.Num(); }
-	/** Milliseconds spent by the last whole update (spread over several frames), and by its slots. */
+	/** Milliseconds spent by the last whole update (spread over several frames). */
 	float GetLastUpdateMs() const { return LastUpdateMs; }
-	float GetLastLoopMs() const { return LastLoopMs; }
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Vegetation")
 	TObjectPtr<UEvoFloraSet> Flora;
@@ -137,13 +136,11 @@ private:
 	int32 BuiltWorldGeneration = INDEX_NONE;
 	float Timer = 0.f;
 	float LastUpdateMs = 0.f;
-	float LastLoopMs = 0.f;
 	static constexpr int32 SlotSteps = 8;
 	static constexpr int32 MeshSteps = 4;
 	/** Step of the update under way (INDEX_NONE: waiting for the next one), time it covers, its cost so far. */
 	int32 PassStep = INDEX_NONE;
 	float PassDelta = 0.f;
-	double PassLoopSeconds = 0.0;
 	double PassSeconds = 0.0;
 	/** Per-range outputs of the parallel update (per mesh), joined in range order. */
 	struct FChunkOutput

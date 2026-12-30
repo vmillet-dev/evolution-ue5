@@ -38,7 +38,6 @@ public:
 		struct FBand { float From, To; FLinearColor A, B; };
 		const FBand Bands[] = { { -G->AirHeight, 0.f, G->Air.CopyWithNewOpacity(0.f), G->Air }, { 0.f, 45.f, G->Edge, G->Under }, { 45.f, 180.f, G->Under, G->Deep }, { 180.f, 2000.f, G->Deep, G->Deep } };
 		const FSlateResourceHandle Handle = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("GenericWhiteBox"));
-		G->NumTriangles = 0;
 		if (Handle.IsValid())
 		{
 			const FSlateRenderTransform& To = Geometry.GetAccumulatedRenderTransform();
@@ -61,7 +60,6 @@ public:
 				}
 			}
 			FSlateDrawElement::MakeCustomVerts(Elements, Layer + 2, Handle, Vertices, Indices, nullptr, 0, 0);
-			G->NumTriangles = Indices.Num() / 3;
 			// Its edge, smooth.
 			TArray<FVector2f> Rim;
 			for (int32 C = 0; C < Columns; ++C) { const float X = Size.X * C / (Columns - 1); Rim.Add(FVector2f(X, G->GetGround(X))); }

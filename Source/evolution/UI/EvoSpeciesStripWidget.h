@@ -28,8 +28,6 @@ public:
 	void ShowOthers(int32 Others);
 	/** INDEX_NONE for the place of the others. */
 	int32 GetSpecies() const { return Species; }
-	FString GetNumber() const;
-	bool IsInDanger() const { return bDanger; }
 
 	/** Clicked: the species, or INDEX_NONE for the others. */
 	UPROPERTY(BlueprintAssignable, Category = "Evolution|UI")
@@ -87,7 +85,7 @@ public:
 	/** Species shown when that many live: all of them if they fit, otherwise one place is kept for the count of the others. */
 	int32 GetPlaces(int32 Living) const;
 
-	/** Species on show, in their order (checks). */
+	/** Species on show, in their order. */
 	const TArray<int32>& GetShown() const { return Shown; }
 	const UEvoSpeciesCellWidget* GetCell(int32 Place) const { return Cells.IsValidIndex(Place) ? Cells[Place] : nullptr; }
 

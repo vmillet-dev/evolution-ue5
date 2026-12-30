@@ -35,7 +35,6 @@ public:
 	void Forget() { bTold = false; Since = -1.; }
 
 	const TArray<EDoor>& GetDoors() const { return Doors; }
-	const FEvoFall& GetFall() const { return Fall; }
 	/** The moment the first door leads to (INDEX_NONE: there is none). */
 	int32 GetMoment() const { return Moment; }
 

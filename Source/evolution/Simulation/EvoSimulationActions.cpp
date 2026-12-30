@@ -399,7 +399,7 @@ void UEvoSimulation::RebuildMilestoneSeen()
 
 void UEvoSimulation::ObserveBirthMilestones(const FEvoCreature& Child, uint8 ParentForms)
 {
-	if (!Child.Milestones || bExperiment) { return; }
+	if (!Child.Milestones) { return; }
 	FEvoMilestoneMeasure Measures[EvoMilestones::Count];
 	EvaluateMilestones(Child.Genome, Child.Phenotype, Measures);
 	for (int32 Form = 0; Form < EvoMilestones::Count; ++Form)
@@ -419,7 +419,7 @@ void UEvoSimulation::ObserveBirthMilestones(const FEvoCreature& Child, uint8 Par
 void UEvoSimulation::ObserveMilestoneUse(const FEvoCreature& C, uint8 Forms)
 {
 	const uint8 Shown = C.Milestones & Forms;
-	if (!Shown || bExperiment) { return; }
+	if (!Shown) { return; }
 	FEvoMilestoneMeasure Measures[EvoMilestones::Count];
 	bool bMeasured = false;
 	for (int32 Form = 0; Form < EvoMilestones::Count; ++Form)

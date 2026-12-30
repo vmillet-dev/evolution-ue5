@@ -45,7 +45,6 @@ void UEvoAnimalCardWidget::Show(int32 CreatureId)
 	Appear(CreatureId != INDEX_NONE);
 }
 
-FText UEvoAnimalCardWidget::GetWho() const { return NameText->GetText(); }
 
 void UEvoAnimalCardWidget::Refresh()
 {

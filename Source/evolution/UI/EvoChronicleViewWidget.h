@@ -42,7 +42,6 @@ public:
 	const TArray<FEvoHill>& GetHills() const { return Hills; }
 	const UEvoTimeline* GetLine() const { return Line; }
 	int32 GetNumCards() const { return Seats.Num(); }
-	bool IsZoomed() const { return Zoomed != INDEX_NONE; }
 
 	static constexpr int32 HillSteps = 240;
 	static constexpr int32 MaxCards = 9;

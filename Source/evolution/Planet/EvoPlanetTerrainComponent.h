@@ -31,10 +31,10 @@ public:
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	/** Index in UEvoSimulation::GetHeatmapLayers() (0 = biomes). */
-	/** Of every vertex and triangle as they were built (checks). */
+	/** Of every vertex and triangle as they were built (tests). */
 	uint32 GetGeometryPrint() const;
 
+	/** Index in UEvoSimulation::GetHeatmapLayers() (0 = biomes). */
 	void SetHeatmapLayer(int32 LayerIndex);
 	int32 GetHeatmapLayer() const { return HeatmapLayer; }
 

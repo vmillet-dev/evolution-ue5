@@ -4,7 +4,6 @@
 #include "Save/EvoPack.h"
 #include "Save/EvoSaveSubsystem.h"
 #include "Core/EvoProfile.h"
-#include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -95,7 +94,6 @@ void UEvoAlbumSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Folder = FEvoProfile::IsPlayer() ? FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Photos")) : FEvoProfile::GetFolder(TEXT("Photos"));
 	Disk = MakeUnique<UE::Tasks::FPipe>(TEXT("EvoAlbum"));
 	Finished = MakeShared<TQueue<TFunction<void()>, EQueueMode::Mpsc>>();
-	if (UEvoProjectSettings::IsScriptedRun()) { FEvoProfile::RemoveFolder(TEXT("Photos")); }
 	Reopen();
 }
 
@@ -103,7 +101,6 @@ void UEvoAlbumSubsystem::Deinitialize()
 {
 	Settle();
 	Disk.Reset();
-	if (UEvoProjectSettings::IsScriptedRun()) { FEvoProfile::RemoveFolder(TEXT("Photos")); }
 	Super::Deinitialize();
 }
 

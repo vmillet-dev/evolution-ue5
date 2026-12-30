@@ -39,7 +39,6 @@ public:
 	/** bAgain: after a look at the album, with the same light. */
 	void Enter(bool bAgain = false);
 	void Leave();
-	bool IsOn() const { return bOn; }
 
 	UFUNCTION() void Shoot();
 	void SetFraming(EEvoFraming InFraming);
@@ -57,7 +56,6 @@ public:
 
 	/** The mouse has moved, or something was asked: the controls are there for a while. */
 	void Wake();
-	bool IsAsleep() const { return bAsleep; }
 	/** Tells where the mouse is, and whether it is turning the planet. */
 	void Watch(const TOptional<FVector2D>& Mouse, bool bTurning);
 
@@ -69,10 +67,8 @@ public:
 	/** Pictograms it asks for by name (EvoStyleBuilder). */
 	static TArray<FName> GetSigns() { return { TEXT("Play"), TEXT("Pause") }; }
 
-	/** Number of the last photograph kept, or of none; why it was refused. */
+	/** Number of the last photograph kept (0: none). */
 	int32 GetLastPhoto() const { return LastPhoto; }
-	bool IsShooting() const { return bShooting; }
-	const FText& GetSaid() const { return Said; }
 
 	/** Back to the game; to the photographs. */
 	UPROPERTY(BlueprintAssignable, Category = "Observe") FEvoObserveEvent OnLeave;

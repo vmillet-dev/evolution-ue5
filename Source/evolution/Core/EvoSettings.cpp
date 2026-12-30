@@ -6,7 +6,6 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "Core/EvoTypes.h"
 #include "Simulation/EvoLevelDefinition.h"
-#include "Misc/CommandLine.h"
 #include "Planet/EvoLensSet.h"
 
 UEvoProjectSettings::UEvoProjectSettings()
@@ -16,12 +15,6 @@ UEvoProjectSettings::UEvoProjectSettings()
 	UIStyle = TSoftObjectPtr<UEvoUIStyle>(FSoftObjectPath(TEXT("/Game/UI/DA_UIStyle.DA_UIStyle")));
 	Lenses = TSoftObjectPtr<UEvoLensSet>(FSoftObjectPath(TEXT("/Game/UI/DA_Lenses.DA_Lenses")));
 	LoadingClass = TSoftClassPtr<UEvoLoadingWidget>(FSoftObjectPath(TEXT("/Game/UI/Widgets/WBP_Loading.WBP_Loading_C")));
-}
-
-bool UEvoProjectSettings::IsScriptedRun()
-{
-	static const bool bScripted = FString(FCommandLine::Get()).Contains(TEXT("EvoScript="));
-	return bScripted;
 }
 
 namespace EvoSettingsPrivate

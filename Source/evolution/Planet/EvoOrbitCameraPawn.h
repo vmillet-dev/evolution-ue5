@@ -121,8 +121,6 @@ public:
 
 	/** Behind the pause menu the world loses its colours, like a photograph. Seconds: little by little, when nothing lives any more. Part: not all of them (0 to 1). */
 	void SetFrozenLook(bool bFrozen, float Seconds = 0.f, float Part = 1.f);
-	/** How much of its colours the world has lost, from 0 to 1. */
-	float GetFrozen() const { return Frozen; }
 
 	/** What is left of the colours then (0: none, 1: all). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Pause", meta = (ClampMin = "0", ClampMax = "1"))

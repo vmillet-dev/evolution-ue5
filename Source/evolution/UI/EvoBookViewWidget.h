@@ -27,6 +27,6 @@ public:
 	virtual FText GetSummary() const { return FText::GetEmpty(); }
 	/** Where an announcement may pass: from the left (beyond the screen: in the middle), and from the top. */
 	virtual FVector2D GetBannerPlace() const { return FVector2D(10000., 104.); }
-	/** Orders of its buttons, by name (also for the checks). */
+	/** Orders of its buttons, by name. */
 	virtual void RunAction(FName Command, int32 Value) {}
 };

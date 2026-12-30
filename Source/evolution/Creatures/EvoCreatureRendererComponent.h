@@ -54,7 +54,6 @@ public:
 	bool GetCreatureSize(int32 CreatureId, float& OutHalfLength, float& OutMiddle) const;
 	/** The living alone: no ring of perception, no path of a migration (the player watches, or takes a photograph). */
 	void SetBare(bool bInBare) { bBare = bInBare; }
-	bool IsBare() const { return bBare; }
 
 	/** How far it reaches from the place where it stands, neck and tail stretched: ahead, behind, and up with its head raised (world units). */
 	bool GetCreatureReach(int32 CreatureId, float& OutAhead, float& OutBehind, float& OutTop) const;

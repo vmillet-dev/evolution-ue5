@@ -83,7 +83,6 @@ public:
 	/** Costs of the last frame: steps run, milliseconds they took, and simulated seconds given up since the start because the budget was too short (0: the chosen speed is really reached). */
 	int32 GetLastTickSteps() const { return LastTickSteps; }
 	double GetLastTickMs() const { return LastTickMs; }
-	double GetDroppedSeconds() const { return DroppedSeconds; }
 
 private:
 	/** A new planet stands there: time starts again at the normal speed. */
@@ -106,7 +105,6 @@ private:
 	float FrameGoal = -1.f;
 	int32 LastTickSteps = 0;
 	double LastTickMs = 0.0;
-	double DroppedSeconds = 0.0;
 	/** What the game thread needs per frame besides the steps (milliseconds, smoothed). */
 	double RestOfFrameMs = 0.0;
 	/** Time the render thread or the graphics card needs for a frame, single late frames smoothed out. */

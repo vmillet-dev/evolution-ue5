@@ -1,6 +1,6 @@
 // Evolution — levers of the world (Docs/MONDE.md): the sky and the calendar, and per cell a lasting wind,
 // a weather tendency and a painted ground. The player changes the milieu the living read, never a lineage. Untouched levers
-// leave a game exactly as before them (checksum, bench, print of the models of planets).
+// leave a game exactly as before them (checksum, witness games, print of the models of planets).
 
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationConfig.h"

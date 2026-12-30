@@ -38,8 +38,6 @@ public:
 	virtual bool ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const override;
 
 	const TArray<FEvoGoalLine>& GetGoals() const { return Goals; }
-	const TArray<FEvoGameLine>& GetGames() const { return Games; }
-	const FText& GetAnswer() const { return Answer; }
 
 	/** How far the camera stands, and how much it lifts the planet to leave room for its name (UEvoHUDWidget). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet") float WholeAltitude = 3.7f;

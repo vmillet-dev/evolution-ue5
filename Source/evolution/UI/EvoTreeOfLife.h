@@ -76,9 +76,7 @@ public:
 	float GetPlace(int32 SpeciesId) const;
 	/** The species under the mouse (its branch, or where it left its mother), and where. */
 	int32 GetHot(FVector2D& OutPlace) const;
-	/** What is written on the tree, for the checks: never over a branch, never over other words. */
-	TArray<FSlateRect> GetWords() const;
-	/** Triangles sent to the screen for the branches at the last frame (checks: a tree without them is a tree without branches). */
+	/** Triangles sent to the screen for the branches at the last frame. */
 	int32 GetNumTriangles() const;
 
 	UPROPERTY(BlueprintAssignable, Category = "Tree")

@@ -43,8 +43,6 @@ public:
 	/** Forgets the pictures asked for; the camera comes back at once. */
 	void Cancel();
 	bool IsBusy() const { return bAway || !Queue.IsEmpty(); }
-	/** How light the darkest of the last two pictures is, from 0 to 1 (checks: a picture that shows nothing is black). */
-	float GetLight() const { return FMath::Min(Light, LightBefore); }
 
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
@@ -77,8 +75,6 @@ private:
 	AEvoOrbitCameraPawn::FPlace Kept;
 	bool bStanding = false;
 	bool bAsked = false;
-	float Light = 0.f;
-	float LightBefore = 0.f;
 	/** What the pictures cost: how long the camera was away, and its longest frame (log). */
 	double Asked = 0.;
 	double Left = 0.;

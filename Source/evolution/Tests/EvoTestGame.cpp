@@ -44,6 +44,8 @@ FEvoTestGame::FEvoTestGame()
 	World = Game->GetWorld();
 	World->InitializeActorsForPlay(FURL());
 	World->BeginPlay();
+	// Each moment kept is one a test asked for.
+	Planets().bLandmarks = false;
 	// No game mode here to say it: from now on an actor starts to live as soon as it is spawned.
 	World->GetWorldSettings()->NotifyBeginPlay();
 }

@@ -773,7 +773,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
 	TArray<FName> ActiveFields = { TEXT("Temperature") };
 
-	/** Reference paths and their controls (evo.TestPath). */
+	/** Reference paths and their controls (Evolution.Experiences.Voies). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
 	TSoftObjectPtr<UEvoPathCatalog> PathCatalog = TSoftObjectPtr<UEvoPathCatalog>(FSoftObjectPath(TEXT("/Game/Charters/DA_PathCatalog.DA_PathCatalog")));
 

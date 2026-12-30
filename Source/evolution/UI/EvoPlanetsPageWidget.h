@@ -101,7 +101,6 @@ public:
 	void Choose(uint32 Planet);
 	void ChooseMoment(int32 Number);
 	bool IsAsking() const { return bAsking; }
-	bool ShowsTrash() const { return bTrash; }
 	/** The planets of the list, in order, whatever the page shows of them. */
 	TArray<uint32> GetList() const;
 	/** Moments on the line, the first day and the world of now included. */

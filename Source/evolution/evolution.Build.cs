@@ -25,7 +25,7 @@ public class evolution : ModuleRules
 			"SlateCore"
 		});
 
-		// Frame costs of the development tools (evo.FrameCost): game and render thread times, GPU time.
+		// Times of the last frame: the fast speeds give the simulation what the display leaves (EvoSimulationSubsystem). The clipboard: the code of a planet.
 		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI", "ApplicationCore" });
 	}
 }

@@ -81,9 +81,9 @@ public:
 
 	const FString& GetFolder() const { return Folder; }
 	void OpenFolder() const;
-	/** Waits for everything under way (checks, the end of the game). */
+	/** Waits for everything under way (the end of the game, tests). */
 	void Settle();
-	/** The folder read again, as at the start of the game (checks). */
+	/** The folder read again, as at the start of the game (tests). */
 	void Reopen();
 
 private:

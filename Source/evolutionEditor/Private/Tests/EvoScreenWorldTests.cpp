@@ -18,6 +18,7 @@
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoMarksWidget.h"
 #include "UI/EvoNewsSubsystem.h"
+#include "UI/EvoNewsThreadWidget.h"
 #include "UI/EvoObserveWidget.h"
 #include "UI/EvoPlaceCardWidget.h"
 #include "UI/EvoWorldLayerWidget.h"
@@ -160,7 +161,16 @@ void FEvoScreenWorldSpec::Define()
 			TellNews(EEvoNewsSize::Medium, Out.Y);
 			return Out;
 		});
-		if (!TestNotEqual(TEXT("Case d'un second lieu"), Places.Y, int32(INDEX_NONE)) || !S.Click(TEXT("WBP_NewsCard/Button"))) { return; }
+		if (!TestNotEqual(TEXT("Case d'un second lieu"), Places.Y, int32(INDEX_NONE))) { return; }
+		// The game may have something to say as well: the card that tells this very news.
+		FString Card;
+		static auto FindCard = [](int32 Cell)
+		{
+			const UEvoNewsSubsystem& News = *UEvoNewsSubsystem::Get(FEvoScreen::GetWorld());
+			for (const UEvoNewsCardWidget* One : FEvoScreen::GetHUD()->GetNews()->GetCards()) { if (const FEvoNews* Told = News.Find(One->GetNews()); Told && Told->Cell == Cell) { return One->GetName(); } }
+			return FString();
+		};
+		if (!S.Expect(TEXT("Une carte dit la nouvelle"), [&Card, Places]() { Card = FindCard(Places.Y); return !Card.IsEmpty(); }) || !S.Click(*FString::Printf(TEXT("WBP_NewsThread/%s/Button"), *Card))) { return; }
 		S.Expect(TEXT("Un clic sur la carte mène au lieu"), [Places]() { return GetGap(Places.Y) < 4.; });
 
 		S.InGame([Places]() { UEvoNewsSubsystem::Get(FEvoScreen::GetWorld())->Clear(); TellNews(EEvoNewsSize::Large, Places.X); });
@@ -170,6 +180,8 @@ void FEvoScreenWorldSpec::Define()
 		S.Expect(TEXT("Elle devient une bande qui laisse passer la souris"), []() { const UEvoBannerWidget& Banner = *FEvoScreen::GetHUD()->GetBanner(); return Banner.IsCompact() && !Banner.CoversPoint(GetRect(Banner).GetCenter()); });
 		S.InGame([]() { FEvoScreen::GetPlayer()->SetHeatmap(0); });
 		S.Expect(TEXT("Et reprend sa place"), []() { return !FEvoScreen::GetHUD()->GetBanner()->IsCompact(); });
+		// The name of the map stood above it for a moment.
+		S.ExpectHidden(TEXT("WBP_HUD/StatusPill"));
 		if (!S.Click(TEXT("WBP_Banner/GoButton"))) { return; }
 		S.Expect(TEXT("Son bouton mène au lieu"), [Places]() { return GetGap(Places.X) < 4.; });
 	});

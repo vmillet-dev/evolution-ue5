@@ -53,7 +53,6 @@ public:
 	/** The same, then the tree of life. */
 	UFUNCTION() void ShowTree();
 
-	EStep GetStep() const { return Step; }
 	int32 GetNumWaiting() const { return Waiting.Num(); }
 	/** The animal of the scene. */
 	int32 GetAnimal() const { return Animal; }

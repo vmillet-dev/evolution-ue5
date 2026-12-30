@@ -39,10 +39,8 @@ public:
 	/** Nothing is being shaped nor painted, and the fine map is there. */
 	bool IsSettled() const { return !bAsked && !bFineWanted && !Quick.IsBusy() && !Small.IsBusy() && !Fine.IsBusy() && (bSmall || FineSerial == Serial); }
 
-	/** Milliseconds: to shape the last world (game thread), to paint it (other threads). */
+	/** Milliseconds of the game thread to shape the last world. */
 	float GetShapeMs() const { return ShapeMs; }
-	float GetQuickMs() const { return Quick.GetPaintMs(); }
-	float GetFineMs() const { return Fine.GetPaintMs(); }
 	int32 GetNumShaped() const { return Serial; }
 
 	virtual void BeginDestroy() override;

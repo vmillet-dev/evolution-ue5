@@ -13,7 +13,6 @@
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "HAL/IConsoleManager.h"
 #include "Misc/App.h"
 #include "PreviewScene.h"
 #include "Serialization/MemoryWriter.h"
@@ -608,21 +607,4 @@ void UEvoPortraitSubsystem::Finish(const FShoot& Done, FPortrait& Portrait)
 	Portrait.Looks = Done.Looks;
 	++PicturesTaken;
 	LastPictureMs = FMath::Max(float((FPlatformTime::Seconds() - Start) * 1000.), Done.GameMs);
-	LongestMs[Kind] = FMath::Max(LongestMs[Kind], LastPictureMs);
-	SkinMs[Kind] += Done.Skin->Milliseconds;
-	++Skins[Kind];
 }
-
-#if !UE_BUILD_SHIPPING
-static FAutoConsoleCommandWithWorldAndArgs GEvoPortraitsCommand(TEXT("evo.Portraits"), TEXT("evo.Portraits [clear]: pictures of the animals taken for the interface, and what the last one cost; clear takes them all again"),
-	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
-	{
-		UEvoPortraitSubsystem* Portraits = World ? World->GetSubsystem<UEvoPortraitSubsystem>() : nullptr;
-		if (!Portraits) { return; }
-		if (Args.Contains(TEXT("clear"))) { Portraits->Clear(); }
-		UE_LOG(LogEvolution, Display, TEXT("evo.Portraits: %d kept in %.0f MB, %d taken, the last one in %.2f ms of the game thread; longest: head %.2f, figure %.2f, large %.2f, form %.2f"), Portraits->GetNumPortraits(), Portraits->GetMemoryMb(),
-			Portraits->GetPicturesTaken(), Portraits->GetLastPictureMs(), Portraits->GetLongestPictureMs(EEvoPicture::Head), Portraits->GetLongestPictureMs(EEvoPicture::Figure), Portraits->GetLongestPictureMs(EEvoPicture::Large), Portraits->GetLongestPictureMs(EEvoPicture::Form));
-		UE_LOG(LogEvolution, Display, TEXT("evo.Portraits: skins made by the other threads, mean: head %.1f ms, figure %.1f, large %.1f, form %.1f"), Portraits->GetMeanSkinMs(EEvoPicture::Head), Portraits->GetMeanSkinMs(EEvoPicture::Figure),
-			Portraits->GetMeanSkinMs(EEvoPicture::Large), Portraits->GetMeanSkinMs(EEvoPicture::Form));
-	}));
-#endif

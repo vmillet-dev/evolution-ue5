@@ -44,9 +44,6 @@ public:
 	/** Escape, before the page itself closes: true when something in it was closed instead. */
 	virtual bool GoBack() { return false; }
 
-	/** Everything the page says, for the checks: the texts on screen, in the order of the tree. */
-	FString Read() const;
-
 	/** Opened or closed. */
 	UPROPERTY(BlueprintAssignable, Category = "Page")
 	FEvoPageChanged OnChanged;

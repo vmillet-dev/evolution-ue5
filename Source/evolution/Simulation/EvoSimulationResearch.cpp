@@ -1,13 +1,11 @@
 // Evolution — research of the planet: milestones, choices, genes made possible, capacity, diffusion of traits.
 
 #include "Simulation/EvoSimulation.h"
-#include "Core/EvoSettings.h"
 #include "Simulation/EvoSimulationCVars.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Research/EvoResearchTree.h"
-#include "Misc/CommandLine.h"
 
 bool UEvoSimulation::IsAbout(const FEvoEvent& Event, FName Subject)
 {
@@ -23,12 +21,8 @@ const UEvoResearchTree* UEvoSimulation::GetResearchTree() const
 
 void UEvoSimulation::StartResearch(bool bFreeEvolution, int32 MaxChoices)
 {
-	// Scripts and benches measure the whole genome: no research unless they ask for it (evo.FreeEvolution 0).
-	const bool bScripted = UEvoProjectSettings::IsScriptedRun();
-	const int32 Chosen = EvoCVars::FreeEvolution.GetValueOnGameThread();
-	const int32 Forced = Chosen < 0 && bScripted ? 1 : Chosen;
 	Research = FEvoResearchState();
-	Research.bActive = GetResearchTree() && (Forced < 0 ? !bFreeEvolution : Forced == 0);
+	Research.bActive = GetResearchTree() && !bFreeEvolution;
 	Research.MaxChoices = MaxChoices;
 	RefreshResearch();
 }

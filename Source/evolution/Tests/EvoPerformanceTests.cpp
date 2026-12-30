@@ -27,8 +27,8 @@
 namespace
 {
 	/** Out of the usual selection: measures ask for a machine at rest. */
-	constexpr EAutomationTestFlags Measure = EAutomationTestFlags::ClientContext | EAutomationTestFlags::PerfFilter;
-	constexpr int32 Animals = 2000;
+	constexpr EAutomationTestFlags MeasureFlags = EAutomationTestFlags::ClientContext | EAutomationTestFlags::PerfFilter;
+	constexpr int32 MeasuredAnimals = 2000;
 	/** The reference world: this seed, fifteen minutes on a fertile ground. */
 	constexpr int32 MeasuredSeed = 8919;
 	constexpr float MeasuredMinutes = 15.f;
@@ -45,7 +45,7 @@ namespace
 	/** Brings the planet back to that many animals, with founders of its first species spread over the green land. Gives how many were added. */
 	int32 Fill(UEvoSimulation& Sim)
 	{
-		const int32 Missing = Animals - Sim.GetTotalPopulation(), Cells = Sim.GetNumCells();
+		const int32 Missing = MeasuredAnimals - Sim.GetTotalPopulation(), Cells = Sim.GetNumCells();
 		int32 Added = 0;
 		for (int32 Cell = 0, Tries = 0; Added < Missing && Tries < 4 * Cells; ++Tries, Cell = (Cell + 97) % Cells)
 		{
@@ -73,7 +73,7 @@ namespace
 // ------------------------------------------------------------------------------------------------ The simulation, without a screen
 
 /** A step at two thousand animals, system by system. */
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoStepCostTest, "Evolution.Performances.Pas", EAutomationTestFlags::EditorContext | Measure)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoStepCostTest, "Evolution.Performances.Pas", EAutomationTestFlags::EditorContext | MeasureFlags)
 
 bool FEvoStepCostTest::RunTest(const FString&)
 {
@@ -96,7 +96,7 @@ bool FEvoStepCostTest::RunTest(const FString&)
 	static const TCHAR* Names[] = { TEXT("Climat"), TEXT("Plantes"), TEXT("Nourritures"), TEXT("Arbres"), TEXT("Animaux"), TEXT("Experiences"), TEXT("Statistiques"), TEXT("Especes"), TEXT("Bilans"), TEXT("Champs"), TEXT("Pas entier") };
 	static_assert(UE_ARRAY_COUNT(Names) == static_cast<int32>(EEvoStepSystem::Count));
 	const int32 Steps = Costs.Population.Num();
-	TestNearlyEqual(TEXT("Animaux en moyenne"), GetSum(Costs.Population) / FMath::Max(Steps, 1), double(Animals), 40.);
+	TestNearlyEqual(TEXT("Animaux en moyenne"), GetSum(Costs.Population) / FMath::Max(Steps, 1), double(MeasuredAnimals), 40.);
 	for (int32 S = 0; S < UE_ARRAY_COUNT(Names); ++S)
 	{
 		// Slow systems do not run at each step: their cost is spread over all of them.
@@ -109,7 +109,7 @@ bool FEvoStepCostTest::RunTest(const FString&)
 }
 
 /** The body of a newborn, worked out from its genome: paid once for each birth. */
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoBirthCostTest, "Evolution.Performances.Naissance", EAutomationTestFlags::EditorContext | Measure)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoBirthCostTest, "Evolution.Performances.Naissance", EAutomationTestFlags::EditorContext | MeasureFlags)
 
 bool FEvoBirthCostTest::RunTest(const FString&)
 {
@@ -139,7 +139,7 @@ bool FEvoBirthCostTest::RunTest(const FString&)
 }
 
 /** A full planet: opened, held in memory, kept while the game goes on. */
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoPlanetCostTest, "Evolution.Performances.Planete", EAutomationTestFlags::EditorContext | Measure)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoPlanetCostTest, "Evolution.Performances.Planete", EAutomationTestFlags::EditorContext | MeasureFlags)
 
 bool FEvoPlanetCostTest::RunTest(const FString&)
 {
@@ -192,7 +192,7 @@ namespace
 	};
 
 	struct FEvoView { const TCHAR* Name; float Altitude, Latitude, Longitude; EEvoTimeSpeed Speed; };
-	const FEvoView Views[] = {
+	const FEvoView MeasuredViews[] = {
 		{ TEXT("Orbite x1"), 2.2f, 20.f, 40.f, EEvoTimeSpeed::Normal }, { TEXT("Mi-hauteur x1"), 0.6f, 20.f, 40.f, EEvoTimeSpeed::Normal }, { TEXT("Sol x1"), 0.06f, 10.f, -150.f, EEvoTimeSpeed::Normal },
 		{ TEXT("Orbite x100"), 2.2f, 20.f, 40.f, EEvoTimeSpeed::VeryFast }, { TEXT("Mi-hauteur x100"), 0.6f, 20.f, 40.f, EEvoTimeSpeed::VeryFast }, { TEXT("Sol x100"), 0.06f, 10.f, -150.f, EEvoTimeSpeed::VeryFast } };
 
@@ -254,7 +254,7 @@ namespace
 			}
 			// A frame that prepared the world is no part of the warm-up.
 			Clock += FMath::Min(float(FApp::GetDeltaTime()), 0.1f);
-			const float Every = Views[View].Speed == EEvoTimeSpeed::VeryFast ? 0.1f : 1.f;
+			const float Every = MeasuredViews[View].Speed == EEvoTimeSpeed::VeryFast ? 0.1f : 1.f;
 			const bool bFilled = Clock >= NextFill && Fill(*Sim) > 0;
 			if (Clock >= NextFill) { NextFill = Clock + Every; }
 			if (!bCounting && Clock >= WarmUp)
@@ -273,7 +273,7 @@ namespace
 			if (Clock < WarmUp + Length) { return false; }
 			Tell(*Sim);
 			GEngine->RemovePerformanceDataConsumer(Frames);
-			if (++View == UE_ARRAY_COUNT(Views)) { return true; }
+			if (++View == UE_ARRAY_COUNT(MeasuredViews)) { return true; }
 			Point(*Player, Time, *Sim);
 			return false;
 		}
@@ -281,7 +281,7 @@ namespace
 	private:
 		void Point(AEvoPlayerController& Player, UEvoSimulationSubsystem& Time, UEvoSimulation& Sim)
 		{
-			const FEvoView& One = Views[View];
+			const FEvoView& One = MeasuredViews[View];
 			const float Lat = FMath::DegreesToRadians(One.Latitude), Lon = FMath::DegreesToRadians(One.Longitude);
 			Player.GetCameraPawn()->JumpTo(FVector(FMath::Cos(Lat) * FMath::Cos(Lon), FMath::Cos(Lat) * FMath::Sin(Lon), FMath::Sin(Lat)), One.Altitude);
 			Time.SetTimeSpeed(One.Speed);
@@ -301,7 +301,7 @@ namespace
 				Drawing.Add(1000. * One.RenderThreadTimeSeconds);
 				Card.Add(1000. * One.GPUTimeSeconds);
 			}
-			const FString Name = Views[View].Name;
+			const FString Name = MeasuredViews[View].Name;
 			if (!Test.TestGreaterThan(Name + TEXT(" : images comptées"), Whole.Num(), 60)) { return; }
 			const double Seconds = GetSum(Whole) / 1000., Mean = 1000. * Seconds / Whole.Num(), Reached = Steps * Sim.GetStepDuration() / Seconds;
 			Test.AddTelemetryData({ { TEXT("Image moyenne (ms)"), Mean }, { TEXT("95 % sous (ms)"), GetShare(Whole, 0.95) }, { TEXT("99 % sous (ms)"), GetShare(Whole, 0.99) }, { TEXT("Pire (ms)"), GetShare(Whole, 1.) }, { TEXT("Fil du jeu (ms)"), GetShare(Main, 0.5) },
@@ -314,7 +314,7 @@ namespace
 }
 
 /** Needs the game and its window: "-game" on the command line, or Play > Standalone Game then its session in the panel of the tests. */
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoFrameTest, "Evolution.Performances.Images", Measure | EAutomationTestFlags::NonNullRHI)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoFrameTest, "Evolution.Performances.Images", MeasureFlags | EAutomationTestFlags::NonNullRHI)
 
 bool FEvoFrameTest::RunTest(const FString&)
 {

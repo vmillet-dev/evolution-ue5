@@ -38,7 +38,7 @@ public:
 
 	void SetNumbers(bool bShown);
 	bool HasNumbers() const { return bNumbers; }
-	/** Remarkable animals on the page, by the number of the animal (checks). */
+	/** Remarkable animals on the page, by the number of the animal. */
 	const TArray<int32>& GetHeroes() const { return Heroes; }
 
 protected:

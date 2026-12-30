@@ -39,7 +39,6 @@ public:
 	/** The same in two steps: read and held in memory; then gone to. */
 	bool Prepare(uint32 Planet, int32 Moment);
 	bool GoToPrepared();
-	void DropPrepared() { PendingSave = nullptr; }
 	const FText& GetRefusal() const { return Refusal; }
 
 	/** The same behind a screen that tells something of the world to come. Keep: the world on the screen is kept as that kind of moment once the other one is read (Auto: it is not).

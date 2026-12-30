@@ -488,10 +488,3 @@ int32 UEvoTreeOfLife::GetHot(FVector2D& OutPlace) const
 }
 
 int32 UEvoTreeOfLife::GetNumTriangles() const { return Drawing ? Drawing->Drawn : 0; }
-
-TArray<FSlateRect> UEvoTreeOfLife::GetWords() const
-{
-	TArray<FSlateRect> Out;
-	if (Drawing) { for (const SEvoTreeOfLife::FWords& W : Drawing->Kept.Words) { Out.Add(W.Box); } }
-	return Out;
-}

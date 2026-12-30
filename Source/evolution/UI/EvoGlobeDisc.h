@@ -23,7 +23,6 @@ public:
 	void SetView(float Longitude, float Latitude);
 	void SetDiameter(float InDiameter);
 	void SetRing(float Width, float InGap, const FLinearColor& Colour);
-	bool HasMap() const { return Map != nullptr; }
 
 	/** M_UIGlobe. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Globe")

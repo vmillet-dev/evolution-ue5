@@ -21,7 +21,6 @@ void UEvoSpeciesCellWidget::NativeConstruct()
 	Super::NativeConstruct();
 }
 
-FString UEvoSpeciesCellWidget::GetNumber() const { return CountText->GetText().ToString(); }
 
 void UEvoSpeciesCellWidget::ShowSpecies(const FEvoSpeciesReading& Reading, bool bChosen)
 {

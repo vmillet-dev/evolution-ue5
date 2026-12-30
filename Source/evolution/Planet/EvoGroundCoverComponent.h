@@ -29,7 +29,7 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void OnUnregister() override;
 
-	/** Items drawn at the last rebuild, and its cost (rendering budget checks, evo.Visuals). */
+	/** Items drawn at the last rebuild, and its cost (evo.Visuals). */
 	int32 GetDrawnItems() const { return DrawnItems; }
 
 	/** Items drawn of one type of DA_Flora > GroundCover (index), at the last rebuild. */

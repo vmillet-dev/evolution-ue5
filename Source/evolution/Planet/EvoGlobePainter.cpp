@@ -12,22 +12,20 @@
 
 void FEvoGlobePainter::Start(const AEvoPlanet& Planet, const FLinearColor& Woods)
 {
-	const double Begin = FPlatformTime::Seconds();
 	FEvoGlobeSource Source;
 	const UEvoSimulation* Simulation = Planet.GetSimulation();
-	if (!IsBusy() && Simulation && Planet.GetTerrain() && Planet.GetTerrain()->GetSurface().IsValid() && Read(*Simulation, Planet, Woods, Source)) { Paint(MoveTemp(Source), Planet, false, Begin); }
+	if (!IsBusy() && Simulation && Planet.GetTerrain() && Planet.GetTerrain()->GetSurface().IsValid() && Read(*Simulation, Planet, Woods, Source)) { Paint(MoveTemp(Source), Planet, false); }
 }
 
 void FEvoGlobePainter::StartFrom(const UEvoSimulation& World, const AEvoPlanet& Like, const FLinearColor& Woods)
 {
-	const double Begin = FPlatformTime::Seconds();
 	FEvoGlobeSource Source;
-	if (!IsBusy() && Read(World, Like, Woods, Source)) { Paint(MoveTemp(Source), Like, true, Begin); }
+	if (!IsBusy() && Read(World, Like, Woods, Source)) { Paint(MoveTemp(Source), Like, true); }
 }
 
 void FEvoGlobePainter::StartFrom(FEvoGlobeSource&& Source, const AEvoPlanet& Like)
 {
-	if (!IsBusy() && Source.IsSet() && Like.GetTerrain()) { Paint(MoveTemp(Source), Like, true, FPlatformTime::Seconds()); }
+	if (!IsBusy() && Source.IsSet() && Like.GetTerrain()) { Paint(MoveTemp(Source), Like, true); }
 }
 
 bool FEvoGlobePainter::Read(const UEvoSimulation& World, const AEvoPlanet& Like, const FLinearColor& Woods, FEvoGlobeSource& Out)
@@ -50,7 +48,7 @@ bool FEvoGlobePainter::Read(const UEvoSimulation& World, const AEvoPlanet& Like,
 	return true;
 }
 
-void FEvoGlobePainter::Paint(FEvoGlobeSource&& Source, const AEvoPlanet& Planet, bool bOwnRelief, double Begin)
+void FEvoGlobePainter::Paint(FEvoGlobeSource&& Source, const AEvoPlanet& Planet, bool bOwnRelief)
 {
 	const UEvoPlanetTerrainComponent* Terrain = Planet.GetTerrain();
 	const TSharedPtr<const FEvoHexGrid> Grid = Source.Grid;
@@ -73,7 +71,6 @@ void FEvoGlobePainter::Paint(FEvoGlobeSource&& Source, const AEvoPlanet& Planet,
 	Work = Async(EAsyncExecution::ThreadPool, [Shared = Shared, Grid, Ground = MoveTemp(Source.Ground), Surface = bOwnRelief ? FEvoTerrainSurface() : Terrain->GetSurface(), Water = Planet.GetWaterRadius(), Radii = MoveTemp(Radii),
 		Settings = Terrain->GetSurfaceSettings(), Around = Planet.PlanetRadius, Shore = Planet.AltitudeToRadius(0.f), Relief = Planet.PlanetRadius * Planet.ReliefHeight, Width = Width, Height = Height]() mutable
 	{
-		const double Begin = FPlatformTime::Seconds();
 		FShared& S = *Shared;
 		const bool bOwn = !Radii.IsEmpty();
 		if (bOwn) { Surface.Build(*Grid, Radii, Around, Shore, Relief, Water, Settings); }
@@ -109,10 +106,8 @@ void FEvoGlobePainter::Paint(FEvoGlobeSource&& Source, const AEvoPlanet& Planet,
 			}
 		}, Width < 1024 ? EParallelForFlags::ForceSingleThread : EParallelForFlags::None);
 		S.Relief = bOwn ? INDEX_NONE : Surface.GetVersion();
-		S.PaintMs = float((FPlatformTime::Seconds() - Begin) * 1000.);
 		return Out;
 	});
-	StartMs = float((FPlatformTime::Seconds() - Begin) * 1000.);
 }
 
 UTexture2D* FEvoGlobePainter::MakeMap(const TArray<FColor>& Pixels, int32 Width, int32 Height)

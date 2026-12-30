@@ -61,7 +61,7 @@ namespace
 		return Capacity > 0.5f ? LOCTEXT("Pasture", "Grass in plenty") : LOCTEXT("Sparse", "Thin grass");
 	}
 
-	/** A field of the world in a few plain words (the whole reading with every number, for the checks: UEvoSimulation::DescribeFieldMap). */
+	/** A field of the world in a few plain words (with every number: UEvoSimulation::DescribeFieldMap). */
 	FText ReadField(const UEvoSimulation& Simulation, int32 Cell, int32 MapCode)
 	{
 		const FEvoWorldFields& W = Simulation.GetWorldFields();

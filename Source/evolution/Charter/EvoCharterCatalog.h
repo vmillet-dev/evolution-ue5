@@ -1,4 +1,4 @@
-// Evolution — catalogues of charters: body parts, fields and senses. Read by the tools only (validator, gallery, benches).
+// Evolution — catalogues of charters: body parts, fields and senses. Read by the tools only (validator, tests).
 
 #pragma once
 

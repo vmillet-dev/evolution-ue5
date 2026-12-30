@@ -249,43 +249,6 @@ FText UEvoPowerSubsystem::DescribeGroup(const FEvoStakesGroup& Group, const FEvo
 	return FText::Format(Stakes.Aims.IsEmpty() || !Stakes.Dangers.IsEmpty() ? LOCTEXT("GroupHere", "{0} {1} here") : LOCTEXT("GroupBears", "{0} {1} at ease"), Group.Count, Species->Name);
 }
 
-FText UEvoPowerSubsystem::DescribeStakesText(const FEvoStakes& Stakes) const
-{
-	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
-	if (!Simulation || !Simulation->HasWorld()) { return FText::GetEmpty(); }
-	const FText Dot = LOCTEXT("FactSeparator", " · ");
-	TArray<FText> Facts, Lines;
-	if (!Stakes.Title.IsEmpty()) { Facts.Add(Stakes.Title); }
-	Facts.Add(FText::Format(LOCTEXT("StakesCells", "{0} {0}|plural(one=cell,other=cells)"), Stakes.Cells.Num()));
-	for (const FEvoStakesChange& One : Stakes.Changes) { Facts.Add(FText::Format(LOCTEXT("StakesChange", "{0} {1} → {2}"), One.Name, One.Before, One.After)); }
-	Facts.Append(DescribeShores(Stakes));
-	Facts.Append(Stakes.Facts);
-	Lines.Add(FText::Join(Dot, Facts));
-
-	TArray<FText> Here;
-	for (int32 Index = 0; Index < FMath::Min(3, Stakes.Groups.Num()); ++Index) { Here.Add(DescribeGroup(Stakes.Groups[Index], Stakes)); }
-	if (Stakes.Animals == 0) { Here.Add(LOCTEXT("StakesEmpty", "No animal here")); }
-	// The three largest food stocks of the zone.
-	TArray<TPair<int32, float>> Stocks;
-	for (int32 Food = 0; Food < Simulation->GetNumFoods(); ++Food)
-	{
-		float Sum = 0.f;
-		for (const int32 Cell : Stakes.Cells) { Sum += Simulation->GetFoodAmount(Food, Cell); }
-		if (Sum >= 1.f) { Stocks.Emplace(Food, Sum); }
-	}
-	Stocks.Sort([](const auto& A, const auto& B) { return A.Value > B.Value; });
-	for (int32 Index = 0; Index < FMath::Min(3, Stocks.Num()); ++Index)
-	{
-		Here.Add(FText::Format(LOCTEXT("StakesStock", "{0} {1}"), Simulation->GetFood(Stocks[Index].Key)->DisplayName, FText::AsNumber(FMath::RoundToInt(Stocks[Index].Value))));
-	}
-	Lines.Add(FText::Join(Dot, Here));
-	if (!Stakes.Possible.IsEmpty())
-	{
-		Lines.Add(FText::Format(LOCTEXT("StakesPossible", "May follow: {0}"), FText::Join(LOCTEXT("SentenceSeparator", " "), Stakes.Possible)));
-	}
-	return FText::Join(FText::FromString(TEXT("\n")), Lines);
-}
-
 bool UEvoPowerSubsystem::NeedsConfirmation(const UEvoPowerDefinition* Power, const FEvoStakes& Stakes) const
 {
 	if (!Power) { return false; }

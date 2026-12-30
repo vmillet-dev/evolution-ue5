@@ -34,8 +34,6 @@ public:
 	virtual FText GetSummary() const override;
 	/** The album, or one of its photographs in large (its number), asked for from elsewhere. */
 	void ShowPhotos(int32 Number);
-	bool ShowsPhotos() const { return bPhotos; }
-	UEvoAlbumViewWidget* GetAlbum() const { return AlbumView; }
 	virtual bool GoBack() override;
 	virtual void OnLeft() override;
 	/** Species, Hero, First (a case, a row or a disc by its place), Turn (-1, 1), Where (0: this planet, 1: all of them, 2: the photographs; those have orders of their own). */

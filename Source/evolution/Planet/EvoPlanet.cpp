@@ -119,14 +119,6 @@ void AEvoPlanet::BeginPlay()
 	Super::BeginPlay();
 }
 
-void AEvoPlanet::SetBrushPreviewHidden(bool bHide)
-{
-	if (BrushPreview)
-	{
-		BrushPreview->SetHiddenInGame(bHide);
-	}
-}
-
 UEvoSimulation* AEvoPlanet::GetSimulation() const
 {
 	if (!CachedSimulation.IsValid())

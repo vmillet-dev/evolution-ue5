@@ -465,7 +465,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core modules")
 	FName AntennaeModule = TEXT("Sensors");
 
-	// --- Charters: read by the tools only (validator, gallery, benches), never by the simulation ---
+	// --- Charters: read by the tools only (validator, tests), never by the simulation ---
 	/** Sheets of the body parts. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Charters")
 	TSoftObjectPtr<UEvoPartCatalog> PartCatalog = TSoftObjectPtr<UEvoPartCatalog>(FSoftObjectPath(TEXT("/Game/Charters/DA_PartCharter.DA_PartCharter")));

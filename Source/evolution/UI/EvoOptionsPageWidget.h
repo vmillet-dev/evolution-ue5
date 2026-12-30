@@ -41,7 +41,7 @@ public:
 	int32 GetChoice(FName Option) const;
 	/** Every line of the Widget Blueprint, whatever its tab. */
 	const TArray<TObjectPtr<UEvoOptionRow>>& GetOptions() const { return OptionRows; }
-	/** The same without the page (checks, measures): the choice is applied and written. */
+	/** The same without the page (tests): the choice is applied and written. */
 	static bool Set(const UObject* WorldContext, FName Option, int32 Index);
 
 	/** Waits for a key for this action (UEvoInputSettings). */
@@ -49,8 +49,6 @@ public:
 	FName GetListening() const { return Listening; }
 	/** A key pressed while it waits: given to the action, or refused with a reason. */
 	void Hear(const FKey& Key);
-	/** The picture shows the world as it is drawn now. */
-	bool HasPreview() const { return PreviewTexture != nullptr && PreviewAt <= 0.; }
 
 	static TArray<FName> GetSigns() { return { TEXT("Screen"), TEXT("Keyboard"), TEXT("Gamepad"), TEXT("Reading") }; }
 

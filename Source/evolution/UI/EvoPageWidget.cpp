@@ -100,24 +100,3 @@ void UEvoPageWidget::PlaceFigure(UEvoFigure& Figure, float Room, float MaxRoom, 
 	if (auto* Frame = Cast<UCanvasPanelSlot>(Figure.Slot)) { Frame->SetPosition(FVector2D(FMath::Min(Room, MaxRoom) * 0.5f, FMath::Max(Top, Ground - Tall))); }
 }
 
-FString UEvoPageWidget::Read() const
-{
-	FString Out;
-	auto IsShown = [](const UWidget* Widget)
-	{
-		for (; Widget; Widget = Widget->GetParent()) { if (Widget->GetVisibility() == ESlateVisibility::Collapsed || Widget->GetVisibility() == ESlateVisibility::Hidden) { return false; } }
-		return true;
-	};
-	TFunction<void(const UUserWidget*)> Walk = [&](const UUserWidget* Page)
-	{
-		if (!Page || !Page->WidgetTree) { return; }
-		Page->WidgetTree->ForEachWidget([&](UWidget* Widget)
-		{
-			if (const UTextBlock* Text = Cast<UTextBlock>(Widget)) { if (IsShown(Text) && !Text->GetText().IsEmpty()) { Out += Text->GetText().ToString() + TEXT("\n"); } }
-			else if (const UUserWidget* Inside = Cast<UUserWidget>(Widget)) { if (IsShown(Inside)) { Walk(Inside); } }
-		});
-	};
-	Walk(this);
-	return Out;
-}
-

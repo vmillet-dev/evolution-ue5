@@ -33,7 +33,6 @@ public:
 	void Open(EEvoPauseQuestion Question = EEvoPauseQuestion::None);
 	/** Escape: leaves the question for the menu. False: there is nothing to go back to, the menu closes. */
 	bool GoBack();
-	EEvoPauseQuestion GetQuestion() const { return Question; }
 	class UEvoPlanetsPageWidget* GetPlanetsPage() const { return PlanetsPage; }
 	/** Asked for from elsewhere (the collection): its way back leads there. 0: the one being played. */
 	void ShowPlanets(uint32 Planet);

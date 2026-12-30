@@ -41,7 +41,6 @@ public:
 	const FEvoGapReading& GetReading() const { return Reading; }
 	/** There is something to compare (otherwise the page offers the experiment). */
 	bool IsReady() const { return bReady; }
-	bool IsUnfolded() const { return bUnfolded; }
 	int32 GetNumShown() const { return NumShown; }
 	/** The photograph of a place has come. */
 	bool HasPicture(int32 Side) const { return Seen[Side & 1] == EPicture::There; }

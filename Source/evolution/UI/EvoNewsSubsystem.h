@@ -97,7 +97,7 @@ public:
 	const FEvoNews* Find(int32 Id) const;
 	/** Changes with anything shown. */
 	int32 GetSerial() const { return Serial; }
-	/** Told since the start of the planet, by size (checks). */
+	/** Told since the start of the planet, by size (tests). */
 	int32 GetTold(EEvoNewsSize Size) const { return Told[static_cast<int32>(Size)]; }
 	int32 GetNumWaiting() const { return Waiting.Num() + Arriving.Num(); }
 

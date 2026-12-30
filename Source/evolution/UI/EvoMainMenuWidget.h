@@ -20,12 +20,8 @@ class EVOLUTION_API UEvoMainMenuWidget : public UEvoScreenWidget
 
 public:
 	class UEvoPlanetsPageWidget* GetPlanetsPage() const { return PlanetsPage; }
-	class UEvoNewWorldPageWidget* GetNewWorldPage() const { return NewWorldPage; }
-	class UEvoChallengesPageWidget* GetChallengesPage() const { return ChallengesPage; }
 	/** The one that stands over the menu (null: the menu itself). */
 	class UEvoPageWidget* GetPage() const;
-	/** How much of the planet is still hidden, from 0 to 1. */
-	float GetVeil() const { return VeilLeft; }
 
 protected:
 	virtual void NativeConstruct() override;

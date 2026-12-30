@@ -144,8 +144,6 @@ public:
 	UEvoGroundCoverComponent* GetGroundCover() const { return GroundCover; }
 	UEvoSphereMeshComponent* GetWater() const { return Water; }
 
-	/** Hides the cells highlighted under the cursor (scene screenshots without interface). */
-	void SetBrushPreviewHidden(bool bHide);
 	UEvoCellParticlesComponent* GetCellParticles() const { return CellParticles; }
 	UEvoAmbientLifeComponent* GetAmbientLife() const { return AmbientLife; }
 	UEvoCreatureRendererComponent* GetCreatureRenderer() const { return CreatureRenderer; }

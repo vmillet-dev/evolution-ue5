@@ -20,7 +20,7 @@ namespace EvoBody
 	/** 1: more is better for the animal, -1: less is better, 0: neither by itself. */
 	EVOLUTION_API int32 GetPreference(FName Quantity);
 
-	/** Every physiology field Read knows, in a fixed order (witness files, gallery). */
+	/** Every physiology field Read knows, in a fixed order (witness files). */
 	EVOLUTION_API TConstArrayView<FName> GetPhysiologyNames();
 	/** Every field of the body plan, in declaration order. */
 	EVOLUTION_API const TArray<FName>& GetBodyPlanNames();

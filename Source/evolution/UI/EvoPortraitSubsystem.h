@@ -95,10 +95,7 @@ public:
 	/** Pictures taken since the start of the level, and milliseconds the last one and the longest one kept the game thread. */
 	int32 GetPicturesTaken() const { return PicturesTaken; }
 	float GetLastPictureMs() const { return LastPictureMs; }
-	float GetLongestPictureMs(EEvoPicture Picture) const { return LongestMs[int32(Picture)]; }
 	int32 GetNumPortraits() const { return Portraits.Num(); }
-	/** Mean time to make the skin of a body, away from the game thread. */
-	float GetMeanSkinMs(EEvoPicture Picture) const { return SkinMs[int32(Picture)] / FMath::Max(Skins[int32(Picture)], 1); }
 	/** Memory of the textures on the graphics card, in megabytes. */
 	float GetMemoryMb() const;
 
@@ -191,7 +188,4 @@ private:
 	mutable TWeakObjectPtr<const AEvoPlanet> CachedPlanet;
 	int32 PicturesTaken = 0;
 	float LastPictureMs = 0.f;
-	float LongestMs[Kinds] = {};
-	float SkinMs[Kinds] = {};
-	int32 Skins[Kinds] = {};
 };

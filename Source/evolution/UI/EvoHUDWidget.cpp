@@ -30,7 +30,6 @@
 #include "UI/EvoToolTrayWidget.h"
 #include "UI/EvoVerdictPageWidget.h"
 #include "UI/EvoWorldLayerWidget.h"
-#include "Core/EvoSettings.h"
 #include "Game/EvoPlayerController.h"
 #include "Core/EvoInputSettings.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
@@ -47,7 +46,6 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Components/TextBlock.h"
 #include "Engine/GameInstance.h"
-#include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
 
 #define LOCTEXT_NAMESPACE "EvoUI"
@@ -516,9 +514,7 @@ void UEvoHUDWidget::ShowPhotos(int32 Number)
 
 TOptional<FVector2D> UEvoHUDWidget::GetMouse() const
 {
-	if (TestMouse.IsSet()) { return TestMouse; }
-	// A game driven by a script runs without a window: where the mouse of the desktop is means nothing there.
-	if (UEvoProjectSettings::IsScriptedRun() || !FSlateApplication::IsInitialized()) { return {}; }
+	if (!FSlateApplication::IsInitialized()) { return {}; }
 	return FVector2D(FSlateApplication::Get().GetCursorPos());
 }
 
@@ -529,17 +525,6 @@ bool UEvoHUDWidget::BlocksPlanetInput() const
 }
 
 bool UEvoHUDWidget::BlocksPlanetAt(const FVector2D& ScreenPoint) const { return CoversAny(ScreenPoint); }
-
-bool UEvoHUDWidget::GetTestPixel(FVector2D& Out) const
-{
-	const UGameViewportClient* Viewport = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
-	const FVector2D Size = GetCachedGeometry().GetLocalSize();
-	if (!TestMouse.IsSet() || !Viewport || Size.X < 1.) { return false; }
-	FVector2D Pixels;
-	Viewport->GetViewportSize(Pixels);
-	Out = GetCachedGeometry().AbsoluteToLocal(*TestMouse) / Size * Pixels;
-	return true;
-}
 
 void UEvoHUDWidget::UpdateTip()
 {

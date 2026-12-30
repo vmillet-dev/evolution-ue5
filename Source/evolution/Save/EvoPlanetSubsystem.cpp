@@ -6,7 +6,6 @@
 #include "Save/EvoSaveSubsystem.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Core/EvoProfile.h"
-#include "Core/EvoSettings.h"
 #include "Core/EvoTypes.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoSpeciesArchetype.h"
@@ -166,7 +165,9 @@ struct UEvoPlanetSubsystem::FJob
 	TArray<uint8> Raw;
 	UE::Tasks::FTask Work;
 	EvoStore::FResult Result;
-	FCost Cost;
+	/** Milliseconds: of the game to copy the world, then of another thread to write it; and its bytes before they are packed. */
+	double CopyMs = 0., WriteMs = 0.;
+	int64 RawBytes = 0;
 	/** Of the game being played (an import and a copy are not). */
 	bool bOfNow = true;
 	/** Room was made for it once already. */
@@ -176,8 +177,7 @@ struct UEvoPlanetSubsystem::FJob
 	void Write(const FString& Root)
 	{
 		TRACE_CPUPROFILER_EVENT_SCOPE(Evo_WriteMoment);
-		double Clock = FPlatformTime::Seconds();
-		auto Lap = [&Clock]() { const double Now = FPlatformTime::Seconds(), Ms = 1000. * (Now - Clock); Clock = Now; return Ms; };
+		const double Start = FPlatformTime::Seconds();
 		if (Raw.IsEmpty() && Save)
 		{
 			// Off the game thread, where the engine writes its own saves: 15 ms there would be a late frame. The object is made for this job and held by
@@ -188,7 +188,6 @@ struct UEvoPlanetSubsystem::FJob
 			Save->Simulation = FEvoSimulationSnapshot();
 			Save->Journal.Empty();
 		}
-		Cost.SerialMs = Lap();
 		FHead Head;
 		TArray<uint8> Packed;
 		EvoPlanetFile::Compress(Raw, Packed, Head.Packing);
@@ -207,13 +206,11 @@ struct UEvoPlanetSubsystem::FJob
 		Head.PackedSize = Packed.Num();
 		Head.PackedPrint = EvoStore::Print(Packed);
 		Head.HeadPrint = EvoPlanetFile::PrintOf(Head);
-		Cost.PackMs = Lap();
 		const TConstArrayView<uint8> Blocks[] = { TConstArrayView<uint8>(reinterpret_cast<const uint8*>(&Head), sizeof(Head)), CardBytes, FaceBytes, Packed };
 		Result = Raw.IsEmpty() ? EvoStore::FResult() : EvoStore::WriteNew(Root, Path, Blocks);
 		Card.Bytes = int64(sizeof(Head)) + CardBytes.Num() + FaceBytes.Num() + Packed.Num();
-		Cost.WriteMs = Lap();
-		Cost.Raw = Raw.Num();
-		Cost.Written = Card.Bytes;
+		RawBytes = Raw.Num();
+		WriteMs = 1000. * (FPlatformTime::Seconds() - Start);
 	}
 };
 
@@ -284,10 +281,9 @@ void UEvoPlanetSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	// Pictures are written on another thread, where no module can be loaded.
 	FModuleManager::Get().LoadModule(TEXT("ImageWrapper"));
 	ListOnDisk = MakeShared<FListOnDisk>();
-	// A scripted run starts from nothing. Another profile than the player's copies former saves only when it asks for it.
-	if (UEvoProjectSettings::IsScriptedRun()) { FEvoProfile::RemoveFolder(TEXT("Planets")); }
 	Reopen();
 	bReady = true;
+	// Another profile than the player's copies former saves only when it asks for it.
 	if (FEvoProfile::IsPlayer()) { ImportFormerSlots(); }
 }
 
@@ -299,7 +295,6 @@ void UEvoPlanetSubsystem::Deinitialize()
 	if (ListOnDisk->bLate) { WriteIndex().Wait(); }
 	for (const EEvoReader Who : { EEvoReader::Loading, EEvoReader::Face, EEvoReader::Backdrop }) { DropRead(Who); }
 	FacesComing.Reset();
-	if (UEvoProjectSettings::IsScriptedRun()) { FEvoProfile::RemoveFolder(TEXT("Planets")); }
 	Disk.Reset();
 	Super::Deinitialize();
 }
@@ -415,7 +410,7 @@ void UEvoPlanetSubsystem::Tick(float DeltaTime)
 
 	// ---- Landmarks: outside of a step of the simulation, one a minute at most
 	const UEvoSimulation* Simulation = Watched.Get();
-	if (!Simulation || (!FEvoProfile::IsPlayer() && !bLandmarksInTests)) { return; }
+	if (!Simulation || !bLandmarks) { return; }
 	const UEvoObjectiveSubsystem* Goals = UEvoObjectiveSubsystem::Get(Simulation);
 	const UEvoObjective* Goal = Goals ? Goals->GetCurrentObjective() : nullptr;
 	const bool bCold = Goal && Goal->ClimateDriftPerMinute != 0.f;
@@ -597,7 +592,7 @@ TSharedPtr<UEvoPlanetSubsystem::FJob> UEvoPlanetSubsystem::MakeJob(const UObject
 	MakeFace(WorldContextObject, *Simulation, Job->Face);
 	if (Seen.Step == Simulation->GetStepCount() && Seen.Game == Simulation->GetSetup().GameId) { Job->Seen = Seen; }
 	Job->Path = GetPath(Card.Planet, Card.Number);
-	Job->Cost.CopyMs = 1000. * (FPlatformTime::Seconds() - Start);
+	Job->CopyMs = 1000. * (FPlatformTime::Seconds() - Start);
 	return Job;
 }
 
@@ -672,10 +667,8 @@ void UEvoPlanetSubsystem::Finish(FJob& Job)
 	Keeping = EEvoKeeping::Kept;
 	Refusal = FText::GetEmpty();
 	bWarning = bWarned = false;
-	LastCost = Job.Cost;
-	LastCost.EndMs = 1000. * (FPlatformTime::Seconds() - Start);
-	UE_LOG(LogEvolution, Log, TEXT("Planets: moment %06d of %08x kept (%d animals, %.1f MB in %.1f; copy %.1f ms, then %.0f ms elsewhere, end %.1f ms)"), Job.Card.Number, Job.Card.Planet, Job.Card.Individuals,
-		Job.Cost.Raw / 1048576., Job.Cost.Written / 1048576., Job.Cost.CopyMs, Job.Cost.SerialMs + Job.Cost.PackMs + Job.Cost.WriteMs, LastCost.EndMs);
+	UE_LOG(LogEvolution, Log, TEXT("Planets: moment %06d of %08x kept (%d animals, %.1f MB in %.1f; it held the game for %.1f ms, then took %.0f ms elsewhere)"), Job.Card.Number, Job.Card.Planet, Job.Card.Individuals,
+		Job.RawBytes / 1048576., Job.Card.Bytes / 1048576., Job.CopyMs, Job.WriteMs);
 }
 
 FText UEvoPlanetSubsystem::DescribeRefusal(const EvoStore::FResult& Result)

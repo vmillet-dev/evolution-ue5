@@ -47,10 +47,6 @@ public:
 	bool BlocksPlanetAt(const FVector2D& ScreenPoint) const;
 	/** The herd or the news whose mark is under the mouse: flies there. False: no mark there. */
 	bool PressMark();
-	/** Checks: the mouse is there, in the pixels of the screen (unset: the real one, or none in a game driven by a script). */
-	void SetTestMouse(const TOptional<FVector2D>& Point) { TestMouse = Point; }
-	/** The same in the pixels of the viewport, for the ground under it. False: no mouse of the checks. */
-	bool GetTestPixel(FVector2D& Out) const;
 
 	// ---------------------------------------------------------------- Watching without the interface
 
@@ -133,7 +129,6 @@ public:
 	UEvoLensTrayWidget* GetLensTray() const { return LensTray; }
 	const UEvoNewsThreadWidget* GetNews() const { return News; }
 	const UEvoBannerWidget* GetBanner() const { return Banner; }
-	const UEvoTipWidget* GetTip() const { return Tip; }
 
 protected:
 	virtual void NativeConstruct() override;
@@ -240,5 +235,4 @@ private:
 	double NewsClock = 0.;
 	/** Where the thread begins when it is unfolded. */
 	float NewsTop = 430.f;
-	TOptional<FVector2D> TestMouse;
 };

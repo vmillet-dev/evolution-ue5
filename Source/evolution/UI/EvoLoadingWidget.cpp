@@ -118,7 +118,6 @@ void UEvoLoadingWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 		break;
 	case EStep::Reading:
 	{
-		if (bHold) { Share = FMath::Max(Share, 0.75f * Planets->GetReadingShare()); break; }
 		if (OnCovered) { Share = 0.9f; Step = EStep::Going; Frames = 0; break; }
 		Share = FMath::Max(Share, 0.75f * Planets->GetReadingShare());
 		if (Planets->GetReading() == EEvoReading::Reading) { break; }

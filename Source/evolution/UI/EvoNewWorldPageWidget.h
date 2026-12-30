@@ -55,7 +55,6 @@ public:
 	const UEvoSimulation* GetShown() const;
 	/** World Id or slot of a model. */
 	bool Choose(const FString& Key);
-	const TArray<FEvoWorldChoice>& GetChoices() const { return Choices; }
 	const FEvoWorldChoice* GetChosen() const { return Choices.IsValidIndex(Chosen) ? &Choices[Chosen] : nullptr; }
 	UEvoLevelDefinition* GetLevel() const { return Level; }
 	/** Positions from 0 to 1; below 0: as they are. */
@@ -72,11 +71,6 @@ public:
 	bool ReadCode(const FString& Code);
 	/** The planet on the screen is the one described, and every small one is painted. */
 	bool IsSettled() const;
-	/** Milliseconds the last change took, and how many there were. */
-	float GetShapeMs() const { return ShapeMs; }
-	int32 GetNumShaped() const { return Shaped; }
-	/** From one planet in the middle to the other (checks). */
-	void SetReal(bool bReal);
 
 	virtual bool GoBack() override;
 

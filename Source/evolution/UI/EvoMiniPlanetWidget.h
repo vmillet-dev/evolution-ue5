@@ -33,7 +33,6 @@ public:
 	bool Unproject(const FVector2D& Point, FVector3f& OutDirection) const;
 
 	bool IsReady() const { return bPainted; }
-	const FEvoGlobePainter& GetPainter() const { return Painter; }
 	/** The cell a click at this point flies to (INDEX_NONE: outside the globe). */
 	int32 GetCellAt(const FVector2D& Point) const;
 

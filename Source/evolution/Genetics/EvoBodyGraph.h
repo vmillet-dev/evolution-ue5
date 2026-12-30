@@ -606,7 +606,7 @@ struct EVOLUTION_API FEvoBodyGraphTuning
 	/**
 	 * A newborn whose reserves would not cover this many seconds of its basal burn does not develop: the parent has paid,
 	 * nobody is born, no carcass is left, the failure counts under "development". Independent of the place: legless,
-	 * intermediate and blind bodies all pass (evo.TestBodyGraph: the lowest legacy body has 7.4 s, keep below it).
+	 * intermediate and blind bodies all pass (Evolution.Genetique.Corps: the lowest legacy body has 7.4 s, keep below it).
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Viability", meta = (ClampMin = "0"))
 	float MinReserveSeconds = 5.f;
@@ -686,7 +686,7 @@ struct FEvoHeadAnchor
 /**
  * The body a graph develops into, computed with the phenotype (once per birth, load or test edit, never changed during
  * life). The body plan (FEvoBodyPlan) is its summary for the simulation and the renderer; this keeps the details for the
- * tools (inspector, gallery, tests). Not saved.
+ * tools (evo.Animal, tests). Not saved.
  */
 struct FEvoDevelopedBody
 {

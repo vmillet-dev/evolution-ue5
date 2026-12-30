@@ -58,10 +58,8 @@ public:
 	virtual float GetBannerTop() const override;
 	virtual bool ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const override;
 
-	/** Order of a button of the open tab, by name (checks). */
+	/** Order of a button of the open tab, by name. */
 	void RunAction(FName Command, int32 Value);
-	/** Everything the open tab says (checks). */
-	FString GetDetailText() const { return Read(); }
 
 protected:
 	virtual void NativeOnInitialized() override;
