@@ -7,6 +7,7 @@
 #include "Core/EvoTypes.h"
 #include "Simulation/EvoSimulationDiagnostics.h"
 #include "Simulation/EvoSimulationCVars.h"
+#include "Simulation/EvoDecision.h"
 #include "Simulation/EvoChronicleTypes.h"
 #include "Simulation/EvoCreatureTypes.h"
 #include "Simulation/EvoEventTypes.h"
@@ -459,6 +460,11 @@ public:
 	/** How each environment factor of a cell suits a body: value, comfort range, what it costs. */
 	TArray<FEvoFactorFit> GetFactorFit(const FEvoPhenotype& Phenotype, int32 Cell) const;
 	FText DescribeIntention(const FEvoCreature& C) const;
+	/** Keeps the next decisions of this animal with their reasons, as they are made: nothing is worked out nor drawn again. INDEX_NONE: nobody is watched. */
+	void WatchDecisions(int32 CreatureId);
+	int32 GetWatchedCreature() const { return WatchedCreature; }
+	/** The last choice of a place by the animal watched. Null: it has made none since. */
+	const FEvoDecision* GetWatchedDecision() const { return WatchedDecision.Compared > 0 ? &WatchedDecision : nullptr; }
 
 	// ---------------------------------------------------------------- Chronicle (EvoSimulationChronicle.cpp)
 
@@ -912,11 +918,48 @@ private:
 	int32 ChooseMeal(FEvoCreature& C, FEvoMeal& OutMeal) const;
 	/** Energy under which a hunter looks for prey. */
 	static float GetHungerLevel(const FEvoCreature& C, const UEvoSpeciesArchetype& Archetype);
+	/** Looks around, weighs what it sees and goes there (EvoSimulationDecisions.cpp). The parts below, in this order; only Wander and ChoosePlace draw. */
 	void ChooseDestination(FEvoCreature& Creature);
+	FEvoChooser ReadChooser(FEvoCreature& C) const;
+	/** Goes to a neighbour at random, from time to time. */
+	bool Wander(FEvoCreature& C, const FEvoChooser& Who);
+	FEvoDecision ChoosePlace(const FEvoCreature& C, const FEvoChooser& Who);
+	FEvoPlace PerceivePlace(const FEvoCreature& C, const FEvoChooser& Who, int32 Cell, uint8 Layer, float Hardship) const;
+	void PerceiveKin(const FEvoCreature& C, const FEvoChooser& Who, FEvoPlace& Place) const;
+	/** The first step of the way, by the layers its body gives access to. */
+	void GoTowards(FEvoCreature& C, const FEvoChooser& Who, const FEvoPlace& Place);
+	/** The animal whose decisions are kept, and the last one. Observation only: not saved, and never read by a rule. */
+	int32 WatchedCreature = INDEX_NONE;
+	FEvoDecision WatchedDecision;
 	bool Compatible(const FEvoCreature& A, const FEvoCreature& B) const;
 	const FEvoCreature* FindMate(const FEvoCreature& Parent) const;
 	void TryReproduce(int32 ParentIndex);
+
+	// The hunt (EvoSimulationHunting.cpp)
+	/** A hunter, the prey it has chosen within a pounce, and who stands beside each of them. For the time of one attack. */
+	struct FHunt
+	{
+		const UEvoSpeciesArchetype& Archetype;
+		FEvoCreature& Hunter;
+		FEvoCreature& Prey;
+		/** Shares the attack, then the meat (null: alone). */
+		FEvoCreature* Helper = nullptr;
+		/** Gives the alarm (null: nobody). */
+		const FEvoCreature* Guard = nullptr;
+		bool bPounce = false;
+	};
+	/** Looks for a prey, judges its chances, then the luck of the draw: CatchPrey or MissPrey. */
 	void TryHunt(int32 HunterIndex);
+	int32 FindPrey(int32 HunterIndex, const UEvoSpeciesArchetype& Archetype, bool& bOutPounce);
+	/** An adult of its own kind beside it, free to help or to watch. */
+	FEvoCreature* FindCompanion(const FEvoCreature& Lead);
+	void RecordAttack(const FHunt& Hunt);
+	/** What limbs that hold add to the chances of the hunter, or take away. Both pay for it. */
+	float Wrestle(FEvoCreature& Hunter, FEvoCreature& Prey);
+	/** Every advantage of one over the other, multiplied. */
+	float GetHuntChance(const FHunt& Hunt, float Wrestling) const;
+	void CatchPrey(FHunt& Hunt);
+	void MissPrey(FHunt& Hunt);
 	void Flee(FEvoCreature& Prey, int32 FromCell);
 	int32 AddCreature(int32 SpeciesId, const FEvoGenome& Genome, int32 Cell, int32 Generation, float EnergyFraction, int32 ParentId = INDEX_NONE, float MutationDistance = 0.f, uint8 Layer = 0, const FEvoPhenotype* Developed = nullptr);
 	/** Moves a creature to another habitat layer of its cell (keeps the per-cell canopy counts right). */

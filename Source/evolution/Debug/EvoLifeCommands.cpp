@@ -68,9 +68,25 @@ namespace EvoLifeCommands
 		}
 	}
 
+	/** Where an animal went last and why: a line for the place, one for each side of the scale. */
+	static void TellDecision(const UEvoSimulation& Sim, const FEvoDecision& Choice)
+	{
+		auto Tell = [](const TCHAR* Which, const FEvoPlace& Place, const FEvoWorth& Worth)
+		{
+			UE_LOG(LogEvolution, Display, TEXT("    %s, cell %d (%s, %d away): %.2f = food %.2f, company %.2f, hardship %.2f, distance %.2f, fear %.2f, prey %.2f, crowd %.2f, other layer %.2f, luck %.2f"), Which, Place.Cell, *NameOf(static_cast<EEvoHabitatLayer>(Place.Layer)), Place.Ring,
+				Worth.Total, Worth.Food, Worth.Company, Worth.Hardship, Worth.Distance, Worth.Fear, Worth.Prey, Worth.Crowd, Worth.LayerChange, Worth.Luck);
+		};
+		UE_LOG(LogEvolution, Display, TEXT("  last choice, %.1f s ago, among %d places:"), Sim.GetSimTime() - static_cast<float>(Choice.Time), Choice.Compared);
+		Tell(TEXT("where it went"), Choice.Place, Choice.Worth);
+		if (Choice.Leaves())
+		{
+			Tell(TEXT("where it was"), Choice.Here, Choice.HereWorth);
+		}
+	}
+
 	static void Animal(const TArray<FString>& Args, UWorld* World)
 	{
-		const UEvoSimulation* Sim = UEvoSimulation::Get(World);
+		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		const auto* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 		const FEvoCreature* C = Sim ? Sim->FindCreature(!Args.IsEmpty() ? FCString::Atoi(*Args[0]) : Player ? Player->GetSelectedCreature() : INDEX_NONE) : nullptr;
 		if (!C) { UE_LOG(LogEvolution, Display, TEXT("evo.Animal: open the card of an animal, or give its number")); return; }
@@ -99,6 +115,16 @@ namespace EvoLifeCommands
 			P.Lifespan, P.MaturityAge, P.LitterSize, *Comfort);
 		UE_LOG(LogEvolution, Display, TEXT("  limbs:%s"), Pairs.IsEmpty() ? TEXT(" none") : *Pairs);
 		UE_LOG(LogEvolution, Display, TEXT("  foods from here:%s"), *Foods);
+		const FEvoDecision* Choice = Sim->GetWatchedCreature() == C->Id ? Sim->GetWatchedDecision() : nullptr;
+		if (Choice)
+		{
+			TellDecision(*Sim, *Choice);
+		}
+		else
+		{
+			UE_LOG(LogEvolution, Display, TEXT("  its next choices are kept with their reasons: ask again in a moment"));
+		}
+		Sim->WatchDecisions(C->Id);
 		// How this very body would do on every cell it could enter, in the layer it does best in.
 		struct FSum { int32 Cells = 0, Viable = 0; double Balance = 0.; };
 		TMap<EEvoBiome, FSum> Biomes;
@@ -188,7 +214,7 @@ namespace EvoLifeCommands
 	static FAutoConsoleCommandWithWorldAndArgs SpeciesCommand(TEXT("evo.Species"), TEXT("evo.Species [number]: the living species, or one of them: animals, means of the genes, causes of death"), FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Species));
 	static FAutoConsoleCommandWithWorldAndArgs SelectionCommand(TEXT("evo.Selection"), TEXT("evo.Selection [species]: what an animal eats and spends each second, and every pressure measured on its species, the heaviest first"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Selection));
-	static FAutoConsoleCommandWithWorldAndArgs AnimalCommand(TEXT("evo.Animal"), TEXT("evo.Animal [number]: genome, traits, body, limbs and foods of the animal whose card is open, and how it would do in each biome"),
+	static FAutoConsoleCommandWithWorldAndArgs AnimalCommand(TEXT("evo.Animal"), TEXT("evo.Animal [number]: genome, traits, body, limbs and foods of the animal whose card is open, how it would do in each biome, and from the second time on where it last chose to go and why"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Animal));
 	static FAutoConsoleCommandWithWorldAndArgs EventsCommand(TEXT("evo.Events"), TEXT("evo.Events [how many] [species]: the last events of the history with all their fields (20 by default), those of one species if asked"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Events));

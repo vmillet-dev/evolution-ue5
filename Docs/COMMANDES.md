@@ -36,7 +36,7 @@ Les autres ne font que lire ou montrer.
 |---|---|
 | `evo.Species [numéro]` | Les espèces vivantes, ou l’une d’elles : effectif, gènes moyens, causes de mort. |
 | `evo.Selection [espèce]` | Ce qu’un animal mange et dépense par seconde, et les pressions mesurées sur son espèce, la plus lourde d’abord. |
-| `evo.Animal [numéro]` | Génome, caractères, corps, membres et régime de l’animal dont la fiche est ouverte. |
+| `evo.Animal [numéro]` | Génome, caractères, corps, membres et régime de l’animal dont la fiche est ouverte. Redemandée un peu plus tard : son dernier choix de lieu, et ce que chaque raison a pesé. |
 | `evo.Events [combien] [espèce]` | Les derniers événements de l’histoire, avec tous leurs champs. |
 | `evo.Milestones` | Les formes atteintes (pattes retrouvées, station droite, mains), par qui et quand. |
 | `evo.BodyChanges [animal]` | Bourgeons, pertes et retours de membres depuis le début, ou la lignée d’un animal. |
