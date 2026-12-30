@@ -168,7 +168,7 @@ void FEvoScreenAnimalSpec::Define()
 			for (double X = 0.3; X < 0.7; X += 0.05) { for (double Y = 0.3; Y < 0.7; Y += 0.05) { const FVector2D At(X, Y); if (!All.ContainsByPredicate([&At](const FTarget& One) { return FVector2D::Distance(One.At, At) < 0.12; })) { return TOptional<FVector2D>(At); } } }
 			return TOptional<FVector2D>();
 		});
-		if (!Bare) { return; }
+		if (!TestTrue(TEXT("Un endroit du sol est nu"), Bare.IsSet())) { return; }
 		S.MoveTo(*Bare);
 		S.Expect(TEXT("Sur le sol nu, aucun animal"), []() { return FEvoScreen::GetHUD()->GetLayer()->GetHot().X == INDEX_NONE; }, 3.);
 	});

@@ -11,7 +11,7 @@ public class evolution : ModuleRules
 		// A Development package measures itself (Evolution.Performances, Docs/PERFORMANCES.md). Shipping has no test.
 		bForceIncludeTestsFolder = Target.Configuration == UnrealTargetConfiguration.Development;
 
-		// The same seed gives the same planet and the same life in the editor and in the game delivered: Unreal lets the compiler round a game as it likes.
+		// The same world lives the same life in the editor and in the game delivered, where Unreal would let the compiler round as it likes.
 		FPSemantics = FPSemanticsMode.Precise;
 
 		// Headers are included from the folder of their subject: "Simulation/EvoSimulation.h".
